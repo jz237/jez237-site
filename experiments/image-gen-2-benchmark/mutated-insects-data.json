@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-11-28-mutated-insects-cellular-opalwarden-treehopper-diatom",
+  "title": "Opalwarden Treehopper",
+  "description": "A fictional thorn-crowned insect on a rain-wet tea stem, with imagined opalescent lattice cells.",
+  "prompt": "Create one original fictional mutated insect as a convincing photorealistic macro nature photograph, portrait composition. Subject: Opalwarden Treehopper, an invented hemipteran insect with diatom-inspired mineral lattice traits coherently integrated into its own anatomy. One single complete insect, dominant and entirely visible from antenna tips to all six hooked feet, occupies approximately 80 percent of the composition on a rain-wet tea stem in a misty terraced tea garden. Its compact wedge-shaped body has a tall backward-curving thorn helmet grown from its pronotum, smoky folded rooflike wings, small copper compound eyes, and pale ivory and petrol-turquoise porous armor with restrained opalescent highlights. An unsettling armored miniature, not a monster collage. Evolutionary fusion expressed through homologous structures and analogous traits within a single insect body plan; seamless tissue integration and epidermal continuity where the mineralized cuticle transitions into flexible joint membranes, delicate subcutaneous chitin visible at the neck. Load-bearing architecture, jointed biomechanics and articulated segments support the heavy hollow helmet; all six legs attach naturally to the thorax and grip the wet stem. Fine tracheal openings, realistic mouthparts, tiny molting scars, asymmetric abrasion and moist joint membranes give physiological realism. Ecological niche and camouflage adaptation echo pale lichen flecks on the tea stem; biological weathering, dew and natural debris ground it in the habitat. Shoot as an expert documentary macro photograph with 100mm macro lens, restrained focus stacking keeping the whole insect sharp, diffuse early morning overcast light, soft emerald bokeh and physically believable water droplets. Add one small clearly separate circular microscope-style inset at lower right occupying no more than 16 percent of image area, bounded by a thin clean neutral rim, not overlapping the insect. The inset depicts this same fictional insect's imagined altered epidermal cells: irregular contiguous translucent cells, each containing a tiny opalescent hexagonal lattice plate around a dark oval nucleus, subtle ivory-turquoise transmitted-light appearance and realistic optical softness. This is a fictional visual concept, not actual microscopy or a claim of real modified anatomy. Main macro photograph remains dominant; inset is visibly distinct and subordinate. No diagrams, arrows, labels, lettering, on-screen text or watermark. No engineering methods or protocols.",
+  "image": "images/mutated-insects/2026-11-28-opalwarden-treehopper-db0d9c3d.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-11-28-opalwarden-treehopper-db0d9c3d.jpg",
+  "date": "2026-11-28",
+  "slot": "2026-11-28T19:30",
+  "size": "1199x1312",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1576395168159113316"
+ },
+ {
   "id": "2026-11-27-mutated-insects-cellular-velvetcowl-caddisfly-red-alga",
   "title": "Velvetcowl Caddisfly",
   "description": "A fictional streamside insect with wine-dark pleated wings and imagined branching-vacuole cells.",
