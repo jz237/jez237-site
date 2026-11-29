@@ -25,6 +25,31 @@
     }
   },
   {
+    "id": "2026-11-29-random-image-style-glassblowing-the-deep-sea-bell",
+    "title": "Glassblowing: The Deep-Sea Bell",
+    "tests": "; archive_slot=2026-11-29T08:20; concept=deep-sea-bell-summons-luminous-jellyfish; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork whose visual logic is an underwater ritual: a great hand-blown glass bell hangs asymmetrically in a dark abyss, summoning a procession of tiny luminous jellyfish from the lower right toward its open mouth. The bell is a real sculptural form made of hot-worked glass: stretched translucent cobalt and emerald layers, flowing molten folds, tiny trapped bubbles and irregular hand-shaped lip, refracting and distorting the creatures beyond it. Fine glass threads trail like currents. Light gathers in pools of turquoise, violet and amber against deep midnight blue; a few suspended particles give the water scale. Dramatic diagonal composition with generous dark water and a sense of quiet mystery. Make the glassblowing process unmistakable, richly detailed, tactile and dimensional, not a flat illustration or product advertisement. No text, border, logo or watermark.",
+    "image": "images/2026-11-29-random-image-style-glassblowing-the-deep-sea-bell.jpg",
+    "thumb": "thumbs/2026-11-29-random-image-style-glassblowing-the-deep-sea-bell.webp",
+    "color": "#102839",
+    "date": "2026-11-29",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1122x1402",
+    "dedup": {
+      "conceptKey": "deep-sea-bell-summons-luminous-jellyfish",
+      "imageSha256": "664a622e30d706154143e58c9de2c7dac0d752e961e0d525184dfba4038ddf71",
+      "imageDHash": "5f6d2f1b5f1f0f04",
+      "styleFamily": "glassblowing"
+    },
+    "randomRenderingStyle": {
+      "medium": "glassblowing",
+      "description": "Hot-worked blown glass with layered translucent color, stretched bubbles, molten folds and polished refractive surfaces.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-11-29-random-image-style-charcoal-the-dune-migration",
     "title": "Charcoal: The Dune Migration",
     "tests": "; archive_slot=2026-11-29T04:20; concept=desert-dunes-migrate-swallow-abandoned-railway; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
