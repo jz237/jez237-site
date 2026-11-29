@@ -38083,5 +38083,30 @@
       "description": "Camera-less photographic contact exposure, objects masking light on sensitized paper, tonal silhouettes and overlapping translucent shadows.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-11-29-random-image-style-charcoal-the-dune-migration",
+    "title": "Charcoal: The Dune Migration",
+    "tests": "; archive_slot=2026-11-29T04:20; concept=desert-dunes-migrate-swallow-abandoned-railway; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, monumental hand-drawn charcoal work on warm rough paper: an abandoned desert railway is being slowly swallowed by migrating dunes. From a low oblique viewpoint the rusted rails enter from the bottom right and disappear beneath a towering wind-shaped dune on the left, while a distant signal post almost vanishes into a thin horizon of drifting sand. The scene reads as a quiet geological migration, not a disaster. Use dry vine charcoal and compressed charcoal exclusively: sweeping arm-length strokes describe wind, softly rubbed carbon builds vast dune shadows, broken granular marks reveal the tooth of the paper, and kneaded-eraser lifts create sharp pale ridgelines and drifting sand. Loose charcoal dust collects along the lower edge; a few precise dark strokes define railway ties. Restrained palette of carbon black, ash gray and warm ivory paper. Asymmetric composition, immense negative space and a delicate balance between architectural straight lines and flowing sand. No lettering, frame, logo, watermark, color paint or photographic gloss.",
+    "image": "images/2026-11-29-random-image-style-charcoal-the-dune-migration.jpg",
+    "thumb": "thumbs/2026-11-29-random-image-style-charcoal-the-dune-migration.webp",
+    "color": "#baa386",
+    "date": "2026-11-29",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "desert-dunes-migrate-swallow-abandoned-railway",
+      "imageSha256": "3ce124f1b974200678f691e4bac18eb97c2d5644e0fad4b9d7505ac107625ab1",
+      "imageDHash": "810a04000121701b",
+      "styleFamily": "charcoal"
+    },
+    "randomRenderingStyle": {
+      "medium": "charcoal-drawing",
+      "description": "Dry charcoal drawing on textured paper, with broad rubbed tonal fields, expressive broken strokes, eraser-lifted highlights and loose carbon dust.",
+      "template": ""
+    }
   }
 ]
