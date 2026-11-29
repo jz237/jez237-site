@@ -1,5 +1,88 @@
 [
   {
+    "id": "2026-11-28-factual-infographic-factual-infographic-nephophobia",
+    "title": "Factual infographic: Nephophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Nephophobia; Dictionary.com English pronunciation nef-uh-FOH-bee-uh; fictional photography; archive_slot=2026-11-28T20:08; concept=nephophobia-cloud-canopy-courtyard-threshold; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a complete artwork-led photographic educational phobia infographic, portrait composition, directly on canvas, not a photographed printed poster. Realistic lifelike very scary photography; no painting, cartoons, monsters, gore or fantasy clouds. The actual cloud trigger dominates roughly two thirds of the composition, with carefully readable flowing open annotations in naturally dark negative space, never a boxed grid.\nHeadline stack, exact text, in this vertical order: bold large Nephophobia; directly beneath, Disproportionate fear of clouds or cloudy weather; third line smaller but clearly readable, Pronunciation: nef-uh-FOH-bee-uh. Do not print markdown symbols.\nImmersive shoulder-height wide-angle view looking almost straight upward from a cramped courtyard doorway, beside a fictional 72-year-old brown-skinned woman with silver braid, petite build, olive coat, lined narrow face seen mainly from behind, shoulders tense and one hand against the inner doorframe. Viewer is just inches behind her shoulder inside the threshold. Two close masonry walls rise sharply at the edges, cutting off the horizon. Above, huge realistic layered cloud undersides fill almost the entire sky opening: densely folded gray-white vapor, sharply resolved nearer textures transitioning into immense soft receding cloud masses, a low oppressive ceiling with no comfortable scenic overlook. Use realistic cloud scale and perspective, no clouds inside the building, no faces or claws in vapor, no lightning, tornado, destruction or invented imminent disaster. The apparent looming proximity and restricted sky opening convey the subjective fear; daylight tonal contrast and authentic stone grain, coat weave, silver hair and cloud texture create intensity without generic horror darkness. The protagonist is secondary to the overwhelming cloud canopy, not a frightened-face poster. This fictional photographic depiction is not a real patient or documentary event.\nWeave substantial but concise factual explanation into the doorway shadow and gaps along the masonry, varied type size with elegant organic leader lines. Exact short headings and text: 'Trigger: clouds or cloudy weather'; 'Body alarm: anxiety, palpitations, trembling or dizziness may occur'; 'Avoidance: severe anxiety can disrupt daily activities and keep people at home'; 'Perceived threat is not proof of actual danger'; 'An established term, not a separate diagnosis here'; 'Help: cognitive behavioral therapy can help manage phobia symptoms'; 'Clinical assessment matters when symptoms affect daily life.' Add a small unobtrusive line 'General phobia education. Fictional scene, not a weather forecast.' Symptoms and severity vary; do not invent percentages, brain pathways or a guaranteed cure. No unsafe exposure demonstration or instruction to go into bad weather. Maintain rich photographic detail, coherent natural light, realistic anatomy and dominant immediate cloud trigger. No tiny bibliography, logos or watermarks.",
+    "image": "images/2026-11-28-factual-infographic-factual-infographic-nephophobia.jpg",
+    "thumb": "thumbs/2026-11-28-factual-infographic-factual-infographic-nephophobia.webp",
+    "color": "#56544f",
+    "date": "2026-11-28",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "nephophobia-cloud-canopy-courtyard-threshold",
+      "imageSha256": "fec3d76b6a0e802388e722b9b383e1d0d6ff151fd9405a5555c1dff0ae9cf0ae",
+      "imageDHash": "29379f1f170d0d3e"
+    },
+    "factualInfographic": {
+      "topic": "Nephophobia: disproportionate fear of clouds or cloudy weather, bodily anxiety, avoidance and evidence-based help",
+      "description": "Photographic educational infographic about nephophobia with general clinical context and help.",
+      "sourceNote": "NHS https://www.nhs.uk/mental-health/conditions/phobias/ and NIMH https://www.nimh.nih.gov/health/topics/anxiety-disorders support general clinical context. Dictionary.com supports the exact term, definition and pronunciation; its fetched URL and transcription are retained separately in evidence lexicalResearch.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-11-29T01:09:26.622733+00:00",
+        "sources": [
+          {
+            "id": "NHS",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          },
+          {
+            "id": "NIMH",
+            "publisher": "National Institute of Mental Health",
+            "title": "Anxiety Disorders",
+            "sourceType": "government-agency",
+            "url": "https://www.nimh.nih.gov/health/topics/anxiety-disorders"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Nephophobia means disproportionate fear of clouds or cloudy weather. This established dictionary term is not presented as a separate formal diagnosis; terminology and pronunciation are supported by the separately recorded Dictionary.com lexical source, not the general clinical sources.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Pronunciation: nef-uh-FOH-bee-uh, transcribed from Dictionary.com English pronunciation in lexicalResearch.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "General phobia symptoms can include severe anxiety, palpitations, chest tightness, dizziness and trembling; symptoms vary between people.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Anxiety disorder symptoms can interfere with daily activities; severe anxiety may involve avoidance or refusing to leave home. The cloud-related avoidance in the scene is an illustrative example, not a documented patient.",
+            "sourceIds": [
+              "NIMH"
+            ]
+          },
+          {
+            "claim": "Disproportionate fear describes the fear response, not proof of objective danger. The scene depicts fictional perceived threat, not a weather forecast or evidence that clouds are themselves an immediate hazard.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Phobias differ between people. Talking therapies such as cognitive behavioral therapy can help manage symptoms; symptoms affecting daily life warrant clinical assessment. This is general phobia education, not individualized diagnosis or treatment or advice to enter hazardous weather.",
+            "sourceIds": [
+              "NHS"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
+  },
+  {
     "id": "2026-11-28-factual-infographic-factual-infographic-heliophobia",
     "title": "Factual infographic: Heliophobia",
     "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Heliophobia; pronunciation Wordsmith.org (hee-lee-uh-FO-bee-uh); fictional photography; archive_slot=2026-11-28T12:08; concept=heliophobia-sunlight-boundary-shaded-room; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

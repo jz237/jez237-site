@@ -20288,5 +20288,45 @@
     ]
    }
   ]
+ },
+ "2026-11-28-factual-infographic-factual-infographic-nephophobia": {
+  "dek": "Nephophobia is disproportionate fear of clouds or cloudy weather. The name describes a fear trigger, while clinical assessment considers symptoms and their effect on daily life.",
+  "glance": [
+   [
+    "Term",
+    "Nephophobia"
+   ],
+   [
+    "Meaning",
+    "Disproportionate fear of clouds or cloudy weather"
+   ],
+   [
+    "Help",
+    "Cognitive behavioral therapy can help manage phobia symptoms"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Clouds as a fear trigger",
+    "body": [
+     "Nephophobia is an established dictionary term for disproportionate fear of clouds or cloudy weather. It is not presented here as a separate formal diagnosis. The pronunciation is nef-uh-FOH-bee-uh. A disproportionate fear response is not proof of objective danger.",
+     "The cloud-related avoidance depicted is a fictional example, not a documented patient. The scene represents perceived threat, not a weather forecast or evidence that clouds are themselves an immediate hazard."
+    ],
+    "sources": [
+     "NHS"
+    ]
+   },
+   {
+    "heading": "Symptoms and daily life",
+    "body": [
+     "General phobia symptoms can include severe anxiety, palpitations, chest tightness, dizziness and trembling. Symptoms vary between people. Anxiety disorder symptoms can interfere with daily activities, and severe anxiety may involve avoidance or refusing to leave home.",
+     "Talking therapies such as cognitive behavioral therapy can help manage phobia symptoms. Symptoms affecting daily life warrant clinical assessment. This is general phobia education, not individualized diagnosis or treatment, and it is not advice to enter hazardous weather."
+    ],
+    "sources": [
+     "NHS",
+     "NIMH"
+    ]
+   }
+  ]
  }
 }
