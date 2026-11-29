@@ -38158,5 +38158,30 @@
       "description": "Handwoven weft-faced pictorial tapestry, with interlocking dyed wool threads, stepped contours and visible warp and weft.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-11-29-random-image-style-watercolor-the-returning-swallows",
+    "title": "Watercolor: The Returning Swallows",
+    "tests": "; archive_slot=2026-11-29T16:20; concept=swallows-return-flooded-village-bell-tower; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished transparent watercolor painting, a lyrical aerial view over a flooded old village at early spring dawn. A great sweeping flock of returning swallows wheels diagonally across the scene toward their familiar nesting ledges under the eaves of a half-submerged bell tower. Reflections of rooftops dissolve into shallow rose-gold water; small boats lie tethered among blossoming branches. Tell the story through the birds’ converging flight and the contrast between a village altered by water and their unchanged destination. Exploit the medium: luminous unpainted cotton-paper highlights, transparent layered washes, soft wet-on-wet blooms in the mist, granulating ultramarine shadows, precise dry-brush silhouettes for the nearest birds and broken edges in the reflections. Asymmetric expansive composition with breathing room, pale celadon, warm coral and violet-gray, intimate yet hopeful. No lettering, logos or watermark.",
+    "image": "images/2026-11-29-random-image-style-watercolor-the-returning-swallows.jpg",
+    "thumb": "thumbs/2026-11-29-random-image-style-watercolor-the-returning-swallows.webp",
+    "color": "#d7bdb2",
+    "date": "2026-11-29",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "swallows-return-flooded-village-bell-tower",
+      "imageSha256": "918b59c0d721b275d19ac0f4282f2324b769dabbeb8b9da0a10e93f9d6939923",
+      "imageDHash": "de76c65fb66dbb96",
+      "styleFamily": "watercolor"
+    },
+    "randomRenderingStyle": {
+      "medium": "watercolor",
+      "description": "Transparent watercolor washes, wet-on-wet blooms, granulating pigments and reserved paper highlights.",
+      "template": ""
+    }
   }
 ]
