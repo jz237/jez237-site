@@ -1,5 +1,30 @@
 [
   {
+    "id": "2026-11-29-random-image-style-tapestry-the-orchard-of-lost-winds",
+    "title": "Tapestry: The Orchard of Lost Winds",
+    "tests": "; archive_slot=2026-11-29T12:20; concept=orchard-catches-escaped-winds-in-boughs; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished handwoven pictorial tapestry: an impossible orchard serves as a catcher of lost winds. Across a broad horizontal composition, gnarled fruit trees bend in different directions while long ribbon-like currents wind between branches, each carrying tiny leaves, seed pods and feathers to a quiet basin at the far edge. A small solitary orchard keeper gathers the currents with a forked pole, providing scale; the narrative reads from turbulent left to calm right. Everything is constructed as traditional weft-faced tapestry weaving, not embroidery: visible dyed wool wefts crossing taut warp, interlocking color shapes, fine woven ridges, stepped edges and slight irregularities of handmade work, natural linen fringe at the edges. Deep indigo, rust, muted gold, moss and warm cream; flat, rhythmically layered shapes with deliberate negative space and subtle fiber texture. Even gallery light reveals the textile surface without turning it into a room scene. Rich detail, no text, labels, logos or watermark.",
+    "image": "images/2026-11-29-random-image-style-tapestry-the-orchard-of-lost-winds.jpg",
+    "thumb": "thumbs/2026-11-29-random-image-style-tapestry-the-orchard-of-lost-winds.webp",
+    "color": "#7a5f4a",
+    "date": "2026-11-29",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "orchard-catches-escaped-winds-in-boughs",
+      "imageSha256": "1aa113896c980ccd869f25b443e7f301a4cc17999c8b7aecdac731f824413800",
+      "imageDHash": "eaf2d6aab99c96ce",
+      "styleFamily": "tapestry-weaving"
+    },
+    "randomRenderingStyle": {
+      "medium": "tapestry-weaving",
+      "description": "Handwoven weft-faced pictorial tapestry, with interlocking dyed wool threads, stepped contours and visible warp and weft.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-11-29-random-image-style-photogram-the-lighthouse-shadow-choir",
     "title": "Photogram: The Lighthouse Shadow Choir",
     "tests": "; archive_slot=2026-11-29T00:20; concept=lighthouse-shadow-choir-storm; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
