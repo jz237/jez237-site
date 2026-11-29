@@ -4,6 +4,413 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
+      "currentDate": "2026-11-29",
+      "historicDate": "1985-12-02",
+      "displayDate": "Week of December 2-8, 1985",
+      "edition": "Issue 175 - Weekly 1985 Computer & Culture Chronicle",
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 175 - Weekly 1985 Computer & Culture Chronicle",
+        "dateline": "Week of December 2-8, 1985",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "Holiday computer weekly with an enchanted text-adventure centerpiece",
+        "motifs": [
+          "Commodore 64 keyboard, game disk, illustrated fantasy town and glowing stone",
+          "NEC portable and modem halftones"
+        ],
+        "layout": "Warm aged newsprint, dense columns, red and blue section headers, boxed modules, halftone photographs, paper grain, no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Wishbringer gaming feature gets the largest headline and illustration; Commodore restructuring is the main hard-news follow-up.",
+        "secondaryRail": "Top 5 Music, Top 5 Movies, Top 5 Computer Games; feature headlines verbatim and fixed-page jump lines."
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1985-12-02.jpg",
+        "alt": "Newspaper front page for December 2-8, 1985, featuring Wishbringer",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "The holiday shelf offers an inviting adventure, portable office tools and a different way to pay for distant bulletin boards.",
+      "morningLine": "A magic stone on the game shelf; a new operating chief at Commodore.",
+      "lead": {
+        "headline": "Wishbringer opens the door to adventure",
+        "body": [
+          "A postal clerk, a mysterious stone and a town in trouble give Infocom’s Wishbringer a modest-looking beginning. December’s COMPUTE! review finds a text adventure that welcomes newcomers without draining the puzzles of their bite. James V. Trunzo tested the Commodore 64 edition; this is a holiday review selection, not a newly announced December release.",
+          "Its smaller narrative scope and partly supplied mapping offer a foothold for readers who have found larger adventures forbidding. The player still has to observe, experiment and put clues together. Trunzo estimates 20 to 30 hours of play, against 60 to 70 for harder adventures—his estimates, not a promise printed on every player’s clock.",
+          "There are no pictures on the screen to do the imagining. Descriptive prose supplies the scenery, while a parser accepts compound sentences. Saved games make room for another attempt, and printer output lets a reader carry the words away from the monitor.",
+          "The package gives those words a curious physical companion: an illustrated Legend of Wishbringer storybook and a plastic glow-in-the-dark stone. A game built from sentences has found a way to put a little of its magic on the desk."
+        ],
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-month",
+        "dek": "Infocom’s text-only holiday prospect pairs approachable puzzles with a tangible glowing stone."
+      },
+      "stories": [
+        {
+          "headline": "Commodore puts Rattigan in charge of operations",
+          "body": [
+            "Commodore International has selected Thomas J. Rattigan as president and chief operating officer, the Los Angeles Times reports December 3. The former North American operations president also joins the board. He came to Commodore from PepsiCo earlier this year.",
+            "Marshall F. Smith becomes vice chairman while remaining chief executive. Spokesman Dan Janal says Smith will concentrate on financial duties. Rattigan’s new title is therefore not a change of chief executive, but a reassignment of day-to-day operating responsibility.",
+            "The maker of the Commodore 64, 128 and Amiga is continuing a restructuring that has already cut employment and consolidated semiconductor operations. The report cites a $113 million loss last year and a $39.2 million net loss for the fiscal quarter ended September 30. The machines on the holiday counter now sit against a demanding financial backdrop."
+          ],
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "headline": "PC Pursuit puts a monthly price on distant BBS calls",
+          "body": [
+            "Long-distance telephone charges can turn a bulletin-board habit into an expensive pastime. In December’s COMPUTE!, Arlan R. Levitan examines GTE Telenet’s PC Pursuit, which uses spare off-hours packet-network capacity. Registration is $25 and the monthly charge is another $25.",
+            "The column lists twelve metropolitan areas, including New York, Chicago, Los Angeles and San Francisco. Access is tied to one registered telephone number, with weekday service from 6 p.m. to 7 a.m. and weekend service from Friday evening to Monday morning. The account does not specify a time zone. Individual connections are capped at 60 minutes, though callers can call again.",
+            "Levitan reports a little under 1,000 bits per second through a 1,200-bps modem and 720–950 bps for XMODEM transfers. His estimate that the first month’s calls would otherwise have exceeded $200 is a personal comparison, not a savings guarantee. The attraction is clear: distant boards become something a household can budget for."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "NEC puts four office tools inside a $999 portable",
+          "body": [
+            "NEC’s PC-8401A arrives on the December review desk with 64K of RAM, 96K of ROM and an 80-column by 16-line display. Gregg Keizer’s COMPUTE! review lists a $999 price. Its CP/M office includes Wordstar-to-Go, Calc-to-Go, Personal Filer and Telecom in ROM.",
+            "An internal 300-bps modem handles communications; a faster external 1,200-bps unit is optional. Four C batteries supply a reported three to eight hours, depending on type, while rechargeable internal cells maintain RAM. The review says saved files can survive up to five days without main batteries or external power.",
+            "A 320K external disk drive, 32K battery-powered RAM cartridge and printer or monitor cables extend the machine, but they are not all part of that base price. This is a reviewed portable with an unusually self-contained working kit, not evidence of a launch this week."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "A stained-glass knight steps onto the movie screen",
+          "body": [
+            "Young Sherlock Holmes opens over December 6–8 with $2,538,234 in 920 theaters, fifth on the domestic weekend chart. Barry Levinson’s film, written by Chris Columbus, brings a hallucinated knight out of a stained-glass window—a computer-made visitor amid a live-action mystery.",
+            "The effect is work by Industrial Light & Magic with the Lucasfilm Computer Division. The glass figure offers a striking glimpse of what computer imagery can contribute to storytelling: not simply a diagram or a glowing display, but a character that seems to leave its frame and enter the scene."
+          ],
+          "sourceRefs": [
+            4,
+            5
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "NEC PC-8401A",
+          "summary": "Reviewed $999 portable: 64K RAM, 96K ROM, CP/M, 80×16 display, internal 300-bps modem.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "title": "Amiga and Atari 520ST on Computer Chronicles",
+          "summary": "Archive metadata dates the comparison December 3, 1985; description more cautiously says originally broadcast December 1985. Guests include Rick Geiger, Tim Mott, Bryan Kerr, Jim Tittsler, Gary Kildall and Tim Bajarin; do not treat the program as either machine’s launch.",
+          "sourceRefs": [
+            2
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "Wordstar-to-Go / Calc-to-Go / Personal Filer / Telecom",
+          "detail": "Four programs in ROM on the NEC PC-8401A; spreadsheet supports up to 64 columns and 256 rows, with a smaller visible window.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "name": "Remember!",
+          "detail": "Karen McCullough reviews a study/memorization tool that reuses question-and-answer entries with pictorial, musical or written hints; C64, Apple II and IBM-family requirements are listed. No verified price extracted.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — December review-desk selection, not sales ranking",
+          "items": [
+            "Wishbringer",
+            "Rescue Raiders",
+            "Phantasie",
+            "Mudpies",
+            "Field of Fire"
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "label": "Top 5 Movies — December 6-8 domestic weekend box office",
+          "items": [
+            "Rocky IV",
+            "Spies Like Us",
+            "White Nights",
+            "Santa Claus",
+            "Young Sherlock Holmes"
+          ],
+          "sourceRefs": [
+            4
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "NEC PC-8401A",
+          "price": "$999",
+          "note": "$999, review price; optional peripherals extra.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "PC Pursuit",
+          "price": "$25 registration + $25/month",
+          "note": "$25 one-time registration plus $25 per month; off-hours and session restrictions apply.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Hayes Smartmodem 1200",
+          "price": "$389",
+          "note": "$389 dealer advertisement in December COMPUTE!, not manufacturer MSRP.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Hayes Smartmodem 2400",
+          "price": "$629",
+          "note": "$629 in the same dealer advertisement; not a product launch or market-average price.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Anchor Volksmodem 300/1200",
+          "price": "$189.99",
+          "note": "$189.99 advertised dealer price.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "CompuServe bundles a $25 usage credit",
+          "summary": "December advertisement describes subscription kit with $25 usage credit, hardcover user guide and subscription to Online Today. Credit is not evidence of a $25 kit price.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "musicChart": [
+        {
+          "chart": "Billboard Top Rock Tracks (archive now labeled Mainstream Rock Airplay)",
+          "chartDate": "1985-12-07",
+          "rank": 1,
+          "title": "Tonight She Comes",
+          "artist": "The Cars",
+          "confidence": "exact-date",
+          "song": "Tonight She Comes",
+          "sourceRefs": [
+            3
+          ],
+          "basis": "Rock radio airplay, not Hot 100"
+        },
+        {
+          "chart": "Billboard Top Rock Tracks (archive now labeled Mainstream Rock Airplay)",
+          "chartDate": "1985-12-07",
+          "rank": 2,
+          "title": "Alive & Kicking",
+          "artist": "Simple Minds",
+          "confidence": "exact-date",
+          "song": "Alive & Kicking",
+          "sourceRefs": [
+            3
+          ],
+          "basis": "Rock radio airplay, not Hot 100"
+        },
+        {
+          "chart": "Billboard Top Rock Tracks (archive now labeled Mainstream Rock Airplay)",
+          "chartDate": "1985-12-07",
+          "rank": 3,
+          "title": "Face The Face",
+          "artist": "Pete Townshend",
+          "confidence": "exact-date",
+          "song": "Face The Face",
+          "sourceRefs": [
+            3
+          ],
+          "basis": "Rock radio airplay, not Hot 100"
+        },
+        {
+          "chart": "Billboard Top Rock Tracks (archive now labeled Mainstream Rock Airplay)",
+          "chartDate": "1985-12-07",
+          "rank": 4,
+          "title": "Talk To Me",
+          "artist": "Stevie Nicks",
+          "confidence": "exact-date",
+          "song": "Talk To Me",
+          "sourceRefs": [
+            3
+          ],
+          "basis": "Rock radio airplay, not Hot 100"
+        },
+        {
+          "chart": "Billboard Top Rock Tracks (archive now labeled Mainstream Rock Airplay)",
+          "chartDate": "1985-12-07",
+          "rank": 5,
+          "title": "Sleeping Bag",
+          "artist": "ZZ Top",
+          "confidence": "exact-date",
+          "song": "Sleeping Bag",
+          "sourceRefs": [
+            3
+          ],
+          "basis": "Rock radio airplay, not Hot 100"
+        }
+      ],
+      "periodAd": {
+        "headline": "A modem for the holiday desk",
+        "summary": "A December COMPUTE! dealer advertisement lists the Hayes Smartmodem 1200 at $389, Smartmodem 2400 at $629 and Anchor Volksmodem 300/1200 at $189.99.",
+        "tagline": "Editorial reconstruction of period dealer advertising; not manufacturer MSRP.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "market": {
+        "headline": "The cost of getting connected",
+        "summary": "PC Pursuit asks $25 registration and $25 monthly, while a dealer lists the Hayes Smartmodem 1200 at $389. Hardware and service are separate purchases; off-hours access and session limits remain part of the calculation.",
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-month"
+      },
+      "worldAnchor": {
+        "headline": "Reagan uses an imaginary space threat to illustrate common ground with Moscow",
+        "summary": "Speaking at Fallston High School on December 4, President Reagan recalled telling Mikhail Gorbachev that an imagined threat from another planet would erase national differences. It was a rhetorical illustration of common ground after Geneva, not a warning of a real invasion.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          6,
+          7
+        ]
+      },
+      "bbsNote": {
+        "headline": "A flat monthly price opens distant BBSs to home callers",
+        "summary": "December COMPUTE! reports GTE Telenet PC Pursuit at $25 monthly plus registration, restricted to off-hours and twelve listed metropolitan areas.",
+        "posts": [
+          {
+            "topic": "National BBS economics",
+            "platform": "GTE Telenet PC Pursuit",
+            "text": "Reported subscription: $25 registration and $25 monthly; individual calls capped at 60 minutes. Reported usable throughput is lower than nominal modem speed."
+          },
+          {
+            "topic": "Commercial online starter packages",
+            "platform": "CompuServe",
+            "text": "The December kit advertisement includes $25 usage credit, a user guide and Online Today subscription. This is ad copy, not a fictional user post."
+          }
+        ],
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-month"
+      },
+      "curiosity": {
+        "headline": "An adventure game that comes with its own glowing magic stone",
+        "summary": "Wishbringer’s package includes a plastic glow-in-the-dark stone, according to the December review.",
+        "detail": "Trunzo describes both the illustrated Legend of Wishbringer storybook and a physical glowing stone alongside a text-only computer adventure. A tangible novelty in a game whose images otherwise live in the reader’s imagination.",
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-month"
+      },
+      "accuracyLedger": {
+        "items": [
+          "Coverage window ends December 8; do not borrow December 16 holiday-price news.",
+          "Complete means a usable researched dossier, not that all leads are exact-day launches.",
+          "No milestone: strong weekly stories do not justify an Extra Edition.",
+          "Gadget check found no independently verified breaking noncomputer consumer-electronics development in this week/month; field omitted.",
+          "Underground check located a retrospective scene timeline; any use must retain its retrospective provenance.",
+          "Billboard rankings were verified from original page HTML chart rows because readable extraction omits them; do not substitute Tunecaster’s different rock chart.",
+          "No invented reader posts or quotations; modem posts are sourced editorial topic notes.",
+          "Mudpies and Field of Fire verified in December COMPUTE! contents; five games are editorial review selections, not a chart.",
+          "Gaming leads under the gaming-first rule; Commodore is the exact-week hard-news feature.",
+          "ILM retrospective supports technical attribution, not period quotations or an unqualified CGI first.",
+          "Underground retrospective omitted to keep period coverage focused."
+        ]
+      },
+      "sources": [
+        {
+          "title": "COMPUTE! issue 67; reviews, dealer advertisements, Telecomputing Today p.129",
+          "url": "https://archive.org/stream/1985-12-compute-magazine/Compute_Issue_067_1985_Dec_djvu.txt",
+          "date": "1985-12"
+        },
+        {
+          "title": "NATION: Commodore management restructuring",
+          "url": "https://www.latimes.com/archives/la-xpm-1985-12-03-fi-12931-story.html",
+          "date": "1985-12-03"
+        },
+        {
+          "title": "Computer Chronicles: Amiga and Atari",
+          "url": "https://archive.org/details/Amigaand1985",
+          "date": "1985-12-03 (archive metadata; description gives December only)"
+        },
+        {
+          "title": "Billboard Top Rock Tracks",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1985-12-07/",
+          "date": "1985-12-07"
+        },
+        {
+          "title": "Domestic weekend 49",
+          "url": "https://www.boxofficemojo.com/weekend/1985W49/",
+          "date": "1985-12-06/1985-12-08"
+        },
+        {
+          "title": "Young Sherlock Holmes: ILM interview with Dennis Muren",
+          "url": "https://www.ilm.com/young-sherlock-holmes-ilm-dennis-muren-interview/",
+          "date": "2026-03-19 (retrospective)"
+        },
+        {
+          "title": "Fallston High School remarks",
+          "url": "https://www.reaganlibrary.gov/archives/speech/remarks-students-and-faculty-fallston-high-school-fallston-maryland",
+          "date": "1985-12-04"
+        },
+        {
+          "title": "UPI: Reagan space-invasion analogy",
+          "url": "https://www.upi.com/Archives/1985/12/04/Reagan-told-Gorbachev-US-Soviets-would-unite-in-space-invasion/7431502520400/",
+          "date": "1985-12-04 (search-index corroboration; full fetch blocked)"
+        },
+        {
+          "title": "Phrack issue 20 file 3: scene timeline",
+          "url": "https://archives.phrack.org/issues/20/3.txt",
+          "date": "1988-10-12 (retrospective)"
+        }
+      ]
+    },
+    {
       "currentDate": "2026-11-28",
       "historicDate": "1985-11-25",
       "displayDate": "Week of November 25-December 1, 1985",

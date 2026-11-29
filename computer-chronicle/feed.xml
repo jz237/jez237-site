@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 28 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of December 2-8, 1985 — Wishbringer opens the door to adventure</title>
+      <link>https://jez237.com/computer-chronicle/?date=1985-12-02</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-02</guid>
+      <pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+      <description>Infocom’s text-only holiday prospect pairs approachable puzzles with a tangible glowing stone. A postal clerk, a mysterious stone and a town in trouble give Infocom’s Wishbringer a modest-looking beginning. December’s COMPUTE! review finds a text adventure that welcomes newcomers without draining the puzzles of their bite. James V. Trunzo tested the Commodore 64 edition; this is a holiday review selection, not a newly announced December release. Also this week: Commodore puts Rattigan in charge of operations · PC Pursuit puts a monthly price on distant BBS calls · NEC puts four office tools inside a $999 portable · A stained-glass knight steps onto the movie screen.</description>
+    </item>
     <item>
       <title>Week of November 25-December 1, 1985 — Atari holiday shelf offers worlds to conquer</title>
       <link>https://jez237.com/computer-chronicle/?date=1985-11-25</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-07-22</guid>
       <pubDate>Tue, 10 Nov 2026 12:00:00 GMT</pubDate>
       <description>A $1,295 computer makes its New York debut, with September shipments promised. Commodore unveiled its Amiga on July 23 at the Vivian Beaumont Theater in New York’s Lincoln Center. The Motorola 68000-based computer arrives with a striking brief: make color graphics, sound and creative work central to the personal-computer experience. The announced computer price is $1,295; that figure should not be confused with a monitor-inclusive package. Also this week: Kennedy Approach puts talking aircraft on the home-computer radar · Atari 130XE keeps 8-bit compatibility while doubling memory · One disk, three jobs: HomePak courts the home office.</description>
-    </item>
-    <item>
-      <title>Week of July 15-21, 1985 — British Telecom prepares MUD 2: shared adventures by telephone</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-07-15</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-07-15</guid>
-      <pubDate>Mon, 09 Nov 2026 12:00:00 GMT</pubDate>
-      <description>A commercial multiplayer adventure is planned for September, with forty lines to start. British Telecom is preparing to turn the shared computer adventure into a commercial telephone service. Popular Computing Weekly reports on July 18 that MUD 2 is being developed for a planned unveiling at September’s Personal Computer World Show. This is a service in preparation, not a July opening. Also this week: Sinclair puts its name on a floppy drive for the QL · Credit-card software takes aim at tapes and piracy · Amstrad 6128 may reach Britain this autumn.</description>
     </item>
   </channel>
 </rss>

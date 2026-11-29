@@ -2,6 +2,23 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-11-29",
+      "historicDate": "1985-12-02",
+      "displayDate": "Week of December 2-8, 1985",
+      "edition": "Issue 175 - Weekly 1985 Computer & Culture Chronicle",
+      "morningLine": "A magic stone on the game shelf; a new operating chief at Commodore.",
+      "leadHeadline": "Wishbringer opens the door to adventure",
+      "storyHeadlines": [
+        "Commodore puts Rattigan in charge of operations",
+        "PC Pursuit puts a monthly price on distant BBS calls",
+        "NEC puts four office tools inside a $999 portable",
+        "A stained-glass knight steps onto the movie screen"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1985-12-02.jpg",
+      "thumb": "media/thumbs/1985-12-02.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-11-28",
       "historicDate": "1985-11-25",
       "displayDate": "Week of November 25-December 1, 1985",
