@@ -1,5 +1,30 @@
 [
   {
+    "id": "2026-11-29-random-image-style-photogram-the-lighthouse-shadow-choir",
+    "title": "Photogram: The Lighthouse Shadow Choir",
+    "tests": "; archive_slot=2026-11-29T00:20; concept=lighthouse-shadow-choir-storm; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished camera-less silver gelatin photogram, a poetic record of a lighthouse calling to a choir of shadows during a storm. On textured photographic paper, arrange the lighthouse silhouette off-center at the lower left; arcs of translucent gauze and cut silhouettes of seabirds sweep diagonally upward like an answering chorus. Layer exposures to create luminous gray penumbras, overlapping ghostly forms and deep black areas, with precise contact-print edges and subtle chemical mottling. Limit the palette to silver, charcoal and warm paper white. The image should feel like light itself composed the scene, not a conventional photograph or a printed diagram. Richly detailed, dramatic negative space, no lettering, labels, borders, logos or watermark.",
+    "image": "images/2026-11-29-random-image-style-photogram-the-lighthouse-shadow-choir.jpg",
+    "thumb": "thumbs/2026-11-29-random-image-style-photogram-the-lighthouse-shadow-choir.webp",
+    "color": "#685e52",
+    "date": "2026-11-29",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "lighthouse-shadow-choir-storm",
+      "imageSha256": "438ec5d2154d660a96437e1fc01e1bd86c7b401e950b9035024255dd73bdb807",
+      "imageDHash": "c282c4011a263e96",
+      "styleFamily": "photogram"
+    },
+    "randomRenderingStyle": {
+      "medium": "photogram",
+      "description": "Camera-less photographic contact exposure, objects masking light on sensitized paper, tonal silhouettes and overlapping translucent shadows.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-11-28-factual-infographic-factual-infographic-nephophobia",
     "title": "Factual infographic: Nephophobia",
     "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Nephophobia; Dictionary.com English pronunciation nef-uh-FOH-bee-uh; fictional photography; archive_slot=2026-11-28T20:08; concept=nephophobia-cloud-canopy-courtyard-threshold; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
