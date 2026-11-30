@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-11-29-mutated-insects-cellular-amberglass-lacewing-glass-sponge",
+  "title": "Amberglass Lacewing",
+  "description": "A fictional dune-grass insect with smoky amber wings and imagined crescent-stacked cells.",
+  "prompt": "Create one original fictional mutated insect as a convincing photorealistic macro nature photograph, portrait composition. Subject: the Amberglass Lacewing, an invented lacewing (Neuroptera) with subtly integrated glass-sponge-inspired structural traits, NOT a real organism or a claim about real biology. One coherent insect only: narrow abdomen, exactly six articulated slender legs attached to the thorax, two long antennae, small ominous bronze compound eyes, curved mouthparts and four long smoky amber lace wings held rooflike with delicate transparent ribbing. The wing ribs contain restrained translucent spicules continuous with the cuticle, not separate organisms glued on. Entire insect visible and dominant, occupying roughly 78 percent of frame, perched diagonally on a dry rolled marram-grass blade in a coastal sand dune hollow. Ivory silica-like thorax, smoke-gray abdomen, warm honey translucent wings, sparse salt and windblown sand grains. Scary yet anatomically coherent, quietly predatory. Homologous structures and analogous traits expressed through a single evolutionary fusion body plan; seamless tissue integration and epidermal continuity at each wing base; load-bearing architecture and jointed biomechanics with believable articulated segments and flexor attachments supporting its stance; subtle tracheal openings, moist mouthparts, asymmetrical wing-edge wear and scarring from molting make it look alive. Ecological niche is a dune-grass crepuscular ambusher, with camouflage adaptation, biological weathering, natural debris and precise contact shadows on the grass. Low late-afternoon sun filtered through sea mist, low viewpoint, 100 mm macro documentary field photography, realistic focus stacking across the whole animal with soft defocused sand beyond; not illustration, not CGI, no excessive glow. Add ONE small clearly separate circular microscope-style inset at the lower right, about 19 percent of image width, thin neutral border, not overlapping the insect. This inset depicts the SAME invented insect's entirely fictional altered wing cells as a plausible-looking phase-contrast microscopy visualization: irregular translucent honey-colored polygonal cells with tiny graphite crescent-shaped inclusions arranged in stacked nested arcs around pale nuclei, varying naturally from cell to cell. These imagined crescent-stacked cell inclusions echo the amber wing ribbing but do not depict a second insect. Microscopy inset is a conceptual fictional visualization, no procedural or engineering content. Main insect photograph remains overwhelmingly dominant. No labels, no on-screen text, no watermark, no scale bars, no extra panels, no humans.",
+  "image": "images/mutated-insects/2026-11-29-amberglass-lacewing-845534e6.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-11-29-amberglass-lacewing-845534e6.jpg",
+  "date": "2026-11-29",
+  "slot": "2026-11-29T19:30",
+  "size": "1024x1536",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1576757514941243473"
+ },
+ {
   "id": "2026-11-28-mutated-insects-cellular-opalwarden-treehopper-diatom",
   "title": "Opalwarden Treehopper",
   "description": "A fictional thorn-crowned insect on a rain-wet tea stem, with imagined opalescent lattice cells.",
