@@ -1,0 +1,406 @@
+{
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "aged newsprint, column rules, slight ink bleed"
+  },
+  "currentDate": "2026-11-30",
+  "historicDate": "1985-12-09",
+  "displayDate": "Week of December 9-15, 1985",
+  "edition": "Issue 176 - Weekly 1985 Computer & Culture Chronicle",
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 176 - Weekly 1985 Computer & Culture Chronicle",
+    "dateline": "Week of December 9-15, 1985",
+    "price": "75 cents"
+  },
+  "visualProfile": {
+    "tone": "Arcade action meets the new Atari ST games shelf",
+    "motifs": [
+      "Atari 520ST color monitor showing circus clowns and flying pies",
+      "joystick, floppy disks and Hardcard halftones"
+    ],
+    "layout": "Warm aged newsprint, dense believable columns, red and blue headers, boxed modules, halftone photographs, paper grain, slight ink bleed, no dead footer space"
+  },
+  "layoutPlan": {
+    "leadPlacement": "Mudpies gets largest headline and Atari ST gaming illustration; Hardcard is the hardware follow-up.",
+    "secondaryRail": "Top 5 Music, Top 5 Movies, Top 5 Computer Games; feature headlines verbatim and fixed-page jump lines."
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1985-12-09.jpg",
+    "alt": "Newspaper front page for December 9-15, 1985, featuring Mudpies on Atari ST",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "editorNote": "The holiday games shelf puts a new computer through its paces, while a disk on a card promises a tidier PC desk.",
+  "morningLine": "Flying pies for the ST; ten megabytes for a single PC expansion card.",
+  "lead": {
+    "headline": "Mudpies puts the Atari 520ST through an arcade workout",
+    "dek": "December’s hands-on review finds fast circus action—and some rough edges—on Atari’s color computer.",
+    "body": [
+      "MichTron’s Mudpies gives the Atari 520ST a thoroughly undignified workout: Arnold must throw pies at pursuing circus clowns, moving through six rooms on each level. Gregg Keizer’s December COMPUTE! review finds an arcade-style diversion for the new machine’s growing games shelf. This is a current review, not an announcement of a release this week.",
+      "The $29.95 game requires a color monitor. A mouse will work, but Keizer recommends a joystick for players trained by the arcades. He compares the pace with Robotron; two players can alternate turns, and a 30-second Mudslinging Round offers a chance to pile up bonus points.",
+      "Food restores Arnold’s energy, but overeating slows him down. That small wrinkle makes the circus more than a simple matter of holding down the fire button. Speed and positioning matter when clowns close in from several directions.",
+      "The polish is less consistent than the action. Keizer notes repetitive scoring, no disk-saved high-score table and no GEM menus or icons; leaving for the desktop requires a reboot. His test also encountered unintended pauses, music switching itself on and one return to the title screen. The result is an energetic glimpse of ST gaming, with room left for refinement."
+    ],
+    "sourceRefs": [
+      0
+    ],
+    "confidence": "same-month"
+  },
+  "stories": [
+    {
+      "headline": "A 10-megabyte disk rides on a PC expansion card",
+      "body": [
+        "Plus Development’s Hardcard puts a 10-megabyte Winchester disk and its controller on a full-size expansion card. Winn L. Rosch examines the $1,095 device in the December 10 PC Magazine, offering PC owners a way to add fixed storage without surrendering both floppy drives.",
+        "The review lists the IBM PC and XT, COMPAQ Portable and Plus, and AT&T PC 6300 among supported machines, with DOS 2.0 or later. Rosch reports an automatic setup of about ten minutes and describes the unit as faster and quieter than the original XT disk.",
+        "Convenience does not eliminate compatibility or fit questions. The tested software had trouble with an unsupported compatible, and the card reaches roughly an inch thick at its widest point. XT owners must consider neighboring slots as well as price before clearing room for their new disk."
+      ],
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "headline": "Wishbringer makes room for the adventure beginner",
+      "body": [
+        "Infocom’s Wishbringer starts with a postal clerk and turns an ordinary town into a threatening magical place. Reviewing the Commodore 64 edition in December COMPUTE!, James V. Trunzo presents it as an inviting entrance to text adventures rather than another ordeal for hardened puzzle solvers.",
+        "There are no graphics: descriptive prose and a compound-sentence parser carry the journey. Saved games and printer output make experimentation easier. Trunzo estimates 20 to 30 hours, compared with 60 to 70 for harder adventures; those are his assessments, not a timetable every player will meet.",
+        "A storybook, map and plastic glow-in-the-dark wishing stone extend the fiction beyond the screen. For a game that makes all its pictures from words, the physical props provide a surprisingly tangible welcome."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "NEC’s $999 portable carries a small office and a modem",
+      "body": [
+        "NEC’s PC-8401A carries a small working office in a $999 portable. The December COMPUTE! review describes an 80-column, 16-line screen, a full-stroke keyboard, 64K of RAM and 96K of ROM, with CP/M underneath four built-in applications.",
+        "Wordstar-to-Go handles writing, Calc-to-Go supplies a spreadsheet, Personal Filer keeps card-file records and Telecom connects the machine to distant systems. Its internal modem runs at 300 bits per second; an external 1200-bps modem is an option, not part of the base package.",
+        "Four C batteries provide a claimed three to eight hours depending on type. An internal NiCad preserves memory, with the review reporting up to five days of file retention after the external batteries fail. External disk storage and a 32K RAM cartridge are among the extra-cost choices."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "NEC PC-8401A",
+      "summary": "64K RAM, 96K ROM, 80×16 screen, CP/M, integrated 300-bps modem; $999.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "title": "Plus Development Hardcard",
+      "summary": "10 MB hard disk/controller expansion card; $1,095 list; supported PC/XT and selected compatibles.",
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "PageMaker",
+      "detail": "Keizer discusses Macintosh page layout in his mouse-versus-keyboard editorial.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "name": "COMPUTE! DISK",
+      "detail": "December editor’s note previews January 1986 C64/128 quarterly disk containing January plus November/December programs and SpeedScript 3.2. Apple scheduled February, Atari March, IBM April. These are announced future plans, not current deliveries.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "name": "BASIC XE",
+      "detail": "Review for Atari XL/XE with at least 64K; disk drive recommended, p. 84.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — December review-desk selection, not sales ranking",
+      "items": [
+        "Mudpies",
+        "Wishbringer",
+        "Rescue Raiders",
+        "Phantasie",
+        "Field of Fire"
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "label": "Top 5 Movies — domestic weekend December 13-15, 1985",
+      "items": [
+        "Rocky IV",
+        "The Jewel of the Nile",
+        "Spies Like Us",
+        "White Nights",
+        "Santa Claus"
+      ],
+      "sourceRefs": [
+        3
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Mudpies",
+      "price": "$29.95",
+      "note": "$29.95 review price; US dollars.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "NEC PC-8401A",
+      "price": "$999",
+      "note": "$999 review price; accessories extra.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "Hardcard",
+      "price": "$1,095",
+      "note": "$1,095 list, not a street-price quote.",
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "item": "Hayes Smartmodem 1200",
+      "price": "$389",
+      "note": "$389.00 advertised; 2400 model $629.00; 300 model $139.00. Dealer ad, not manufacturer list or guaranteed stock.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "Anchor Volksmodem",
+      "price": "$59.99",
+      "note": "$59.99 advertised; Volksmodem 300/1200 $189.99. Dealer ad, US dollars.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "CompuServe Subscription Kit",
+      "price": "$39.95 + handling",
+      "note": "$39.95 plus $2.50 handling; includes $25 usage credit. This is the kit price, not unlimited service.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Mouse menus challenge command memory",
+      "summary": "In December COMPUTE!, Gregg Keizer argues for pointing, menus and icons, citing his own PageMaker experience. The usability debate is contemporary editorial opinion.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "Type-ins head toward disk",
+      "summary": "COMPUTE! previews a January 1986 C64/128 quarterly disk, including SpeedScript 3.2 and programs from several issues. Apple, Atari and IBM editions are planned later.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "musicChart": [
+    {
+      "chart": "Billboard Top Rock Tracks",
+      "chartDate": "1985-12-14",
+      "rank": 1,
+      "title": "Talk to Me",
+      "song": "Talk to Me",
+      "artist": "Stevie Nicks",
+      "sourceRefs": [
+        2
+      ],
+      "confidence": "exact-date",
+      "basis": "Printed page 18; album-oriented radio airplay, NOT Hot 100 or sales."
+    },
+    {
+      "chart": "Billboard Top Rock Tracks",
+      "chartDate": "1985-12-14",
+      "rank": 2,
+      "title": "Alive & Kicking",
+      "song": "Alive & Kicking",
+      "artist": "Simple Minds",
+      "sourceRefs": [
+        2
+      ],
+      "confidence": "exact-date",
+      "basis": "Printed page 18; album-oriented radio airplay, NOT Hot 100 or sales."
+    },
+    {
+      "chart": "Billboard Top Rock Tracks",
+      "chartDate": "1985-12-14",
+      "rank": 3,
+      "title": "Face the Face",
+      "song": "Face the Face",
+      "artist": "Pete Townshend",
+      "sourceRefs": [
+        2
+      ],
+      "confidence": "exact-date",
+      "basis": "Printed page 18; album-oriented radio airplay, NOT Hot 100 or sales."
+    },
+    {
+      "chart": "Billboard Top Rock Tracks",
+      "chartDate": "1985-12-14",
+      "rank": 4,
+      "title": "Tonight She Comes",
+      "song": "Tonight She Comes",
+      "artist": "The Cars",
+      "sourceRefs": [
+        2
+      ],
+      "confidence": "exact-date",
+      "basis": "Printed page 18; album-oriented radio airplay, NOT Hot 100 or sales."
+    },
+    {
+      "chart": "Billboard Top Rock Tracks",
+      "chartDate": "1985-12-14",
+      "rank": 5,
+      "title": "Silent Running",
+      "song": "Silent Running",
+      "artist": "Mike & The Mechanics",
+      "sourceRefs": [
+        2
+      ],
+      "confidence": "exact-date",
+      "basis": "Printed page 18; album-oriented radio airplay, NOT Hot 100 or sales."
+    }
+  ],
+  "periodAd": {
+    "headline": "Put a modem on the holiday desk",
+    "summary": "December dealer advertising lists the Hayes Smartmodem 1200 at $389, the 2400 at $629 and an Anchor Volksmodem at $59.99. These are advertised prices, not manufacturer list prices or guaranteed stock.",
+    "tagline": "Editorial reconstruction of period dealer advertising.",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "market": {
+    "headline": "Storage convenience carries a premium",
+    "summary": "Hardcard lists at $1,095 for 10 MB on a PC expansion card; NEC’s portable lists at $999 before optional peripherals. Different jobs and different machines: compact packaging does not make either purchase inexpensive.",
+    "sourceRefs": [
+      0,
+      1
+    ],
+    "confidence": "same-week"
+  },
+  "worldAnchor": {
+    "headline": "Doctors receive the Nobel Peace Prize",
+    "summary": "Oslo presentation speech dated December 10, 1985 by committee chairman Egil Aarvik honors International Physicians for the Prevention of Nuclear War; emphasizes medical evidence and nuclear-war prevention.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      4
+    ]
+  },
+  "bbsNote": {
+    "headline": "Online services sell conversation, games, shopping—and simpler menus",
+    "summary": "December COMPUTE! advertisements document the commercial online pitch. Attribute features and competitive claims to the advertisers, not independent testing. No invented BBS posts or sysop news.",
+    "posts": [
+      {
+        "topic": "Forums and bulletin boards",
+        "platform": "CompuServe",
+        "text": "Advertisement promotes more than 100 forums, national and forum bulletin boards, EasyPlex electronic mail, CB Simulator, and electronic conferencing."
+      },
+      {
+        "topic": "Online play",
+        "platform": "CompuServe",
+        "text": "Ad names MegaWars III and “You Guessed It!” alongside games against other subscribers. No claim that either launched this month."
+      },
+      {
+        "topic": "Onboarding",
+        "platform": "The Source",
+        "text": "Ad on p. 69 promotes shorter menus, simpler commands, and introductory lessons without online charges. Its superiority claims remain advertising."
+      },
+      {
+        "topic": "Portable access",
+        "platform": "NEC PC-8401A / Telecom",
+        "text": "December review describes built-in 300-bps access to services and bulletin boards; external 1200-bps modem optional."
+      }
+    ],
+    "sourceRefs": [
+      0
+    ],
+    "confidence": "same-month"
+  },
+  "curiosity": {
+    "headline": "The adventure game comes with its own glowing wishing stone",
+    "summary": "Infocom supplies a physical magical prop for a game that draws its pictures entirely in words.",
+    "detail": "December COMPUTE! Wishbringer review explicitly describes the illustrated “The Legend of Wishbringer” storybook and a plastic Wishbringer stone that glows in the dark. Present as a verified package detail, not a new invention this week.",
+    "sourceRefs": [
+      0
+    ],
+    "confidence": "same-month"
+  },
+  "accuracyLedger": {
+    "items": [
+      "No independently verified major computer launch or business event dated December 9–15 was established. Lead is a December review, NOT a launch this week.",
+      "Consumer-electronics search located a December 7 camcorder-sales article, but full text was inaccessible; omit rather than extrapolate.",
+      "No named cracking crew or handle verified in December coverage. Underground item concerns a contemporary protection-tools advertisement, not an arrest or demonstrated infringement.",
+      "Prices from magazine OCR are included only where legible; Wishbringer list price is ambiguous and omitted. Exact announcement dates are not inferred from cover dates.",
+      "Field of Fire is a December COMPUTE! review selection retained from verified prior-issue research, not a sales-chart rank.",
+      "All five games are editorial selections; music is rock airplay, movies are weekend gross ranks.",
+      "No named underground group or verified breaking gadget event: omit both sections."
+    ]
+  },
+  "sources": [
+    {
+      "title": "COMPUTE! issue 67: reviews, editorial, online-service and dealer advertisements",
+      "url": "https://archive.org/stream/1985-12-compute-magazine/Compute_Issue_067_1985_Dec_djvu.txt",
+      "date": "1985-12"
+    },
+    {
+      "title": "PC Magazine vol. 4 no. 25: The Hardcard: A 10-Meg Marvel, p. 160 onward",
+      "url": "https://archive.org/stream/PC-Mag-1985-12-10/PC-Mag-1985-12-10_djvu.txt",
+      "date": "1985-12-10"
+    },
+    {
+      "title": "Billboard vol. 97 no. 50: Top Rock Tracks, printed p. 18",
+      "url": "https://www.worldradiohistory.com/Archive-All-Music/Billboard/80s/1985/BB-1985-12-14.pdf",
+      "date": "1985-12-14"
+    },
+    {
+      "title": "Box Office Mojo: domestic weekend December 13–15, 1985 (retrospective table)",
+      "url": "https://www.boxofficemojo.com/weekend/1985W50/",
+      "date": "1985-12-13/1985-12-15"
+    },
+    {
+      "title": "Nobel Peace Prize 1985: Egil Aarvik presentation speech",
+      "url": "https://www.nobelprize.org/prizes/peace/1985/ceremony-speech/",
+      "date": "1985-12-10"
+    }
+  ]
+}

@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 30 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of December 9-15, 1985 — Mudpies puts the Atari 520ST through an arcade workout</title>
+      <link>https://jez237.com/computer-chronicle/?date=1985-12-09</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-09</guid>
+      <pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
+      <description>December’s hands-on review finds fast circus action—and some rough edges—on Atari’s color computer. MichTron’s Mudpies gives the Atari 520ST a thoroughly undignified workout: Arnold must throw pies at pursuing circus clowns, moving through six rooms on each level. Gregg Keizer’s December COMPUTE! review finds an arcade-style diversion for the new machine’s growing games shelf. This is a current review, not an announcement of a release this week. Also this week: A 10-megabyte disk rides on a PC expansion card · Wishbringer makes room for the adventure beginner · NEC’s $999 portable carries a small office and a modem.</description>
+    </item>
     <item>
       <title>Week of December 2-8, 1985 — Wishbringer opens the door to adventure</title>
       <link>https://jez237.com/computer-chronicle/?date=1985-12-02</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-07-29</guid>
       <pubDate>Wed, 11 Nov 2026 12:00:00 GMT</pubDate>
       <description>BBC Micro maker avoids liquidation in its second rescue package of the year. Acorn has been saved from liquidation by a complex financial restructuring, according to the August 1 issue of Popular Computing Weekly. The magazine describes the arrangement as the BBC Micro maker’s second rescue package of the year, with Olivetti increasing its stake to 78.9 percent. Also this week: The Way of the Exploding Fist earns its five stars · HomePak brings three jobs to one disk · WordStar heads for the Amstrad CPC.</description>
-    </item>
-    <item>
-      <title>Week of July 22-28, 1985 — Amiga takes the stage: Commodore bets on color and creativity</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-07-22</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-07-22</guid>
-      <pubDate>Tue, 10 Nov 2026 12:00:00 GMT</pubDate>
-      <description>A $1,295 computer makes its New York debut, with September shipments promised. Commodore unveiled its Amiga on July 23 at the Vivian Beaumont Theater in New York’s Lincoln Center. The Motorola 68000-based computer arrives with a striking brief: make color graphics, sound and creative work central to the personal-computer experience. The announced computer price is $1,295; that figure should not be confused with a monitor-inclusive package. Also this week: Kennedy Approach puts talking aircraft on the home-computer radar · Atari 130XE keeps 8-bit compatibility while doubling memory · One disk, three jobs: HomePak courts the home office.</description>
     </item>
   </channel>
 </rss>

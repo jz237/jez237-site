@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-11-30",
+      "historicDate": "1985-12-09",
+      "displayDate": "Week of December 9-15, 1985",
+      "edition": "Issue 176 - Weekly 1985 Computer & Culture Chronicle",
+      "morningLine": "Flying pies for the ST; ten megabytes for a single PC expansion card.",
+      "leadHeadline": "Mudpies puts the Atari 520ST through an arcade workout",
+      "storyHeadlines": [
+        "A 10-megabyte disk rides on a PC expansion card",
+        "Wishbringer makes room for the adventure beginner",
+        "NEC’s $999 portable carries a small office and a modem"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1985-12-09.jpg",
+      "thumb": "media/thumbs/1985-12-09.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-11-29",
       "historicDate": "1985-12-02",
       "displayDate": "Week of December 2-8, 1985",
