@@ -4991,5 +4991,30 @@
       "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
       "entryDescription": "A gust drives short hops of dark sand along the dune windward slope."
     }
+  },
+  {
+    "id": "2026-11-30-weekly-world-umber-traverse-the-loaded-crest",
+    "title": "Umber Traverse: The Loaded Crest",
+    "tests": "NASA Mars Facts and NASA MRO dune-motion report fetched and read 2026-11-30. Thin air and hopping sand supported; crest accumulation is conditional physical inference, not an observation of this invented planet. Sources: https://science.nasa.gov/mars/facts/ https://www.nasa.gov/news-release/nasa-orbiter-catches-mars-sand-dunes-in-motion/; archive_slot=2026-11-30T10:20; concept=umber-crest-lee-edge-sand-accumulation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 3/7",
+    "prompt": "Create a finished realistic scientific-documentary artist's impression of UMBER TRAVERSE: THE LOADED CREST. The next connected story beat on a wholly invented cold thin-air desert planet, informed by Mars but not Mars. A dramatic close oblique view ALONG the knife-like curving crest of a black basaltic crescent dune: the crest sweeps from lower left to upper right, separating the gently rising windward surface on the left from a steep intact lee face dropping into shadow on the right. Focus on a narrow freshly accumulated granular lip at the crest, individual dark grains arriving in sparse short low wind-driven hops from the left and settling at the edge. Show grounded grain piles and little point impacts, not a waterfall, huge avalanche or collapsing dune. The dominant visual discovery is the loaded edge poised above its intact steep slipface, not the previous ground-level saltation view. Natural tactile fine angular basalt grains, tiny glints, subtle contrasting windward ripples, grounded gravity, realistic granular scale, sparse airborne grains never flying rocks or sparks. No depiction of an ongoing large slip event: that is the following story beat. Camera is slightly above and aligned along the crest so BOTH gentle windward slope and steep lee face are readable. Environment remains recognizable behind: an ochre crater floor, a flat triangular basalt Witness Stone lying upwind at left middle distance, the distant pale buff eroded Split Fin ridge with ONE clear V-shaped notch. Sharp low sunlight FROM LEFT, rightward shadows, copper fine dust as only a restrained distant haze, thin dusty peach sky, rich natural black/copper/buff mineral colors. No water, ice, plants, animals, people, cities, machinery, spacecraft, moons, glowing minerals, eruptions, enormous airborne stones or dense storm walls. Credible photographic material detail and environmental perspective; crisp crest detail with moderately softer distant landmarks. Not illustration, fantasy concept art, charts, boxes, collage or poster mockup. Keep almost the whole composition as terrain. Small refined title in open sky 'UMBER TRAVERSE' with 'The Loaded Crest' beneath; a compact clearly readable footer 'Science-informed speculative world / artist’s impression'. No invented measurements or exact speeds. All geography and chronology are speculative; Mars only provides the real scientific analogue for wind-driven hopping sand in thin air.",
+    "image": "images/2026-11-30-weekly-world-umber-traverse-the-loaded-crest.jpg",
+    "thumb": "thumbs/2026-11-30-weekly-world-umber-traverse-the-loaded-crest.webp",
+    "color": "#5b4133",
+    "date": "2026-11-30",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "umber-crest-lee-edge-sand-accumulation",
+      "imageSha256": "9b94dfdcba8013fe28195fc49d1d0425c39db0dda1795f9c9c620d158f3a1bec",
+      "imageDHash": "3136beed9ab165c6"
+    },
+    "world": {
+      "name": "Umber Traverse",
+      "description": "An explicitly hypothetical cold desert planet explores intermittent wind-driven sand transport through a crater corridor, using Mars as a physical analogue, not depicting Mars.",
+      "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
+      "entryDescription": "A crest-scale view reveals grains arriving at the lee edge and accumulating."
+    }
   }
 ]
