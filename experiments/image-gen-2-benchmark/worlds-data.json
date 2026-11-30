@@ -5016,5 +5016,30 @@
       "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
       "entryDescription": "A crest-scale view reveals grains arriving at the lee edge and accumulating."
     }
+  },
+  {
+    "id": "2026-11-30-weekly-world-umber-traverse-a-slipface-gives-way",
+    "title": "Umber Traverse: A Slipface Gives Way",
+    "tests": "NASA Mars Facts and MRO dune-motion report fetched and read 2026-11-30; HiRISE Kaiser dune avalanche observation page also fetched (https://www.uahirise.org/PSP_001862_1330). Slipface redistribution is conditional physical inference, not measured exoplanet behavior. Sources: https://science.nasa.gov/mars/facts/ https://www.nasa.gov/news-release/nasa-orbiter-catches-mars-sand-dunes-in-motion/; archive_slot=2026-11-30T14:20; concept=umber-slipface-granular-avalanche-lobe; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 4/7",
+    "prompt": "Create a finished realistic scientific-documentary artist's impression: UMBER TRAVERSE — A SLIPFACE GIVES WAY. Science-informed invented cold thin-air rocky desert, not Mars itself. This is the next connected beat AFTER crest loading: show a small, shallow gravity-driven granular avalanche actively sliding DOWN the steep lee slope of a black basaltic crescent dune. Camera faces the lee face obliquely from near its foot, slightly elevated, so a broad diagonal slope dominates the frame, crest high at upper left and toe toward lower right. A localized fresh tongue of dark fine sand descends from a small scalloped release just below the crest, flares gently into a rounded depositional lobe at the base. A few delicate branching grainflow streaks and subtle tiny rolling grains make direction of descent legible. Most of the dune remains intact; only a narrow patch of the surface layer slips. Clearly granular DRY sand, not flowing liquid, molten rock, a waterfall, smoke, giant landslide or mountain collapse. Contrast freshly shifted subtly smoother grains with undisturbed fine ripples at the margins. Exquisite angular basalt grain texture and realistic coherent scale, restrained movement, natural tiny contact shadows. No implausible spray or suspended boulders. The story's discovery is surface redistribution under gravity, not airborne saltation or the previous intact crest study.\n\nMaintain the world's established landmarks: ochre crater floor exposed around the dune foot, pale buff eroded distant Split Fin ridge with a SINGLE V-shaped notch behind the right side; flat triangular dark basalt Witness Stone lying upwind in the left middle distance beyond the dune flank, never floating or upright. Low sunlight FROM LEFT, grounded shadows toward right, black sand, copper fine dust, buff bedrock, thin dusty peach sky. Tactile photographic scientific reconstruction, moderately wide lens, crisp foreground and readable landmarks with natural atmospheric perspective. No liquid, ice, plants, animals, people, settlements, technology, machinery, spacecraft, moons, glowing minerals, erupting mountains or dense storm walls. All terrain and chronology invented, gravity-driven redistribution conditional on this hypothetical world's assumptions; no rates, measured angles, exact times or claimed exoplanet observations. Keep terrain almost the whole image; only restrained refined title in sky 'UMBER TRAVERSE' with 'A Slipface Gives Way' beneath, plus small legible footer 'Science-informed speculative world / artist’s impression'. Not a chart, collage, boxed grid, painting, fantasy concept art or photographed poster.",
+    "image": "images/2026-11-30-weekly-world-umber-traverse-a-slipface-gives-way.jpg",
+    "thumb": "thumbs/2026-11-30-weekly-world-umber-traverse-a-slipface-gives-way.webp",
+    "color": "#634b3e",
+    "date": "2026-11-30",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "umber-slipface-granular-avalanche-lobe",
+      "imageSha256": "181b5fcd67a277f9220a1a26f2957646b6efa86e6dc02901748573ceefb4ec87",
+      "imageDHash": "0e85b1d8cfc7a884"
+    },
+    "world": {
+      "name": "Umber Traverse",
+      "description": "An explicitly hypothetical cold desert planet explores intermittent wind-driven sand transport through a crater corridor, using Mars as a physical analogue, not depicting Mars.",
+      "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
+      "entryDescription": "A small lee-slope avalanche redistributes accumulated sand, not a mountain collapse."
+    }
   }
 ]
