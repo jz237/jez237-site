@@ -4966,5 +4966,30 @@
       "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
       "entryDescription": "Low ground view shows fine dust lifting around Witness Stone before sand transport."
     }
+  },
+  {
+    "id": "2026-11-30-weekly-world-umber-traverse-hopping-grains",
+    "title": "Umber Traverse: Hopping Grains",
+    "tests": "NASA Mars Facts and NASA MRO dune-motion report fetched and read 2026-11-30. Hopping sand, thin air and dust/sand distinction supported; no exoplanet observations or exact transport rate claimed. Sources: https://science.nasa.gov/mars/facts/ https://www.nasa.gov/news-release/nasa-orbiter-catches-mars-sand-dunes-in-motion/; archive_slot=2026-11-30T07:20; concept=umber-windward-sand-saltation-closeup; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 2/7",
+    "prompt": "Create a finished realistic scientific-documentary artist impression, not a poster mockup. UMber Traverse, story beat 2, Hopping Grains: a wholly invented cold dry thin-air desert planet, Mars-informed but not Mars. A distinctive intimate surface-level oblique macro-to-landscape shot across the WINDWARD slope of a black basalt crescent dune, almost grazing the rippled surface. The narrative subject is a sparse lively stream of individual small dark sand grains making short low ballistic hops downwind up the gentle incline, a few sharp sunlit airborne grains with tiny coherent shadows and restrained brief motion streaks; most sand remains grounded. This is sand saltation, not flying boulders, smoke, sparks or levitation. Strong tactile granular texture, fine ripple ridges and troughs, angular mineral glints, small impacts. Do not depict enormous pebbles or dense airborne sand clouds. Near foreground is detailed sand, not the dust-lifting stone portrait of the previous beat. A very thin copper dust haze occupies only the middle distance, distinct from the larger dark grains. At the left middle distance show the established flat triangular basalt Witness Stone lying on the ochre crater floor, partly recessed and subordinate; beyond, the pale buff eroded Split Fin ridge has a single clear V notch. Same continuity: copper dust, black basaltic sand, pale buff silicate rock, thin dusty peach sky, sharp low sunlight FROM LEFT with shadows right. Gentle windward slope dominates, with crest away toward upper right, without an active lee avalanche or a large collapse. No biology, ice, liquid, buildings, people, robots, spacecraft, moons, glowing grains, eruption or dense storm wall. Realistic focus falloff but sufficient environmental clarity to recognize landmarks, credible sharp direct light and restrained atmospheric perspective, rich natural mineral colors, no fantasy lighting. Use small elegant unobtrusive text in open sky: 'UMBER TRAVERSE' and 'Hopping Grains'. A readable compact footer must say 'Science-informed speculative world / artist’s impression'. Optional tiny subline 'Sand transport informed by Mars; landscape invented'. Not a factual observed exoplanet photograph; do not place measured speeds, scale bars or invented numerical results. The natural action fills nearly the whole composition, not boxes, charts, arrows or an infographic grid.",
+    "image": "images/2026-11-30-weekly-world-umber-traverse-hopping-grains.jpg",
+    "thumb": "thumbs/2026-11-30-weekly-world-umber-traverse-hopping-grains.webp",
+    "color": "#6f5545",
+    "date": "2026-11-30",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "umber-windward-sand-saltation-closeup",
+      "imageSha256": "1099187ae606364fd939451ae1da50d8d197c7ca11ecd016f82f77b4119c66ee",
+      "imageDHash": "b3cfbdf7ccb366cc"
+    },
+    "world": {
+      "name": "Umber Traverse",
+      "description": "An explicitly hypothetical cold desert planet explores intermittent wind-driven sand transport through a crater corridor, using Mars as a physical analogue, not depicting Mars.",
+      "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
+      "entryDescription": "A gust drives short hops of dark sand along the dune windward slope."
+    }
   }
 ]
