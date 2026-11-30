@@ -4941,5 +4941,30 @@
       "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
       "entryDescription": "Field atlas establishes the wind corridor and evidence boundaries."
     }
+  },
+  {
+    "id": "2026-11-30-weekly-world-umber-traverse-dust-before-sand",
+    "title": "Umber Traverse: Dust Before Sand",
+    "tests": "NASA Mars Facts and NASA MRO dune report fetched and read 2026-11-30. Fine dust versus harder-to-move dark sand supported; scene chronology and planet invented. Sources: https://science.nasa.gov/mars/facts/ https://www.nasa.gov/news-release/nasa-orbiter-catches-mars-sand-dunes-in-motion/; archive_slot=2026-11-30T03:20; concept=umber-witness-stone-lifting-dust; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 1/7",
+    "prompt": "Create a finished realistic planetary-science artist's impression, a richly textured ground-level environmental photograph of an explicitly invented planet, Umber Traverse, not Mars. This is story beat 1, DUST BEFORE SAND: the first faint gust disturbs fine dust without yet mobilizing the coarse sand.\nComposition: very low camera, a few centimetres above the ochre crater floor, a flat triangular basalt slab called Witness Stone occupying the near left third, dark chipped edges and worn mineral pitting in exquisite sharp detail. Threadlike translucent copper dust veils peel from the loose fines along the stone's grounded base, drift low toward the right and disperse into clear air. Individual coarse black grains remain settled and crisply visible among the copper fines. Dust is subtle suspended particulate scattering, never liquid smoke ribbons, magical light, sparks or solid ropes. Show only a light localized lifting event, not a towering vortex or storm front. The dust doesn't carry rocks.\nBehind the stone, natural black crescent dunes recede diagonally across a dry copper crater floor toward a pale buff eroded ridge, Split Fin, with one distinctive V-notch. The ridge is recognizable but subordinate in the distance. Low sharp sunlight enters from left and casts long physically aligned shadows to right; airborne dust catches subdued warm side light. Thin dusty peach sky, realistic contrast, no saturated sunset fantasy. Tactile basalt, natural irregular ripples, scale-consistent weathering, fine sediment gradients and open negative space. Grounded rock contact shadow, no floating objects. Use photographic planetary documentary realism with restrained cinematic depth, close foreground resolving grain texture while the distant ridge remains legible. Not a chart, split screen or repeated panorama; a single immersive low-angle moment, distinct from the introductory atlas.\nSmall elegant unobtrusive editorial text in open sky: 'UMBER TRAVERSE — DUST BEFORE SAND'. Beneath in smaller readable type: 'Science-informed speculative world / artist’s impression'. One compact footer: 'Mars observations inform the physics; this planet and scene are invented.' No measured wind speed, exact lifting threshold or inferred exoplanet observations. The ordering of this gust is speculative, not a universal assertion that dust always precedes sand. The premise uses thin CO2 air and intermittent wind as conditional design assumptions.\nMaintain the established palette of black sand, copper fines, buff rock and peach sky. No liquids, ice, organisms, humans, vehicles, buildings, machines, vegetation, moons, eruptions, glowing minerals, enormous flying grains, arrows or schematic hop paths. No sand avalanche or widespread hopping yet; reserve those subsequent story beats. Render the actual finished image, no frame, mockup or physical placard.",
+    "image": "images/2026-11-30-weekly-world-umber-traverse-dust-before-sand.jpg",
+    "thumb": "thumbs/2026-11-30-weekly-world-umber-traverse-dust-before-sand.webp",
+    "color": "#7e563c",
+    "date": "2026-11-30",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "umber-witness-stone-lifting-dust",
+      "imageSha256": "ed8e3b64b2976dc78fe5e0ba309848a92cd228888cb35e6b96406b2b5abfb253",
+      "imageDHash": "7a09b0e0c0881ef0"
+    },
+    "world": {
+      "name": "Umber Traverse",
+      "description": "An explicitly hypothetical cold desert planet explores intermittent wind-driven sand transport through a crater corridor, using Mars as a physical analogue, not depicting Mars.",
+      "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
+      "entryDescription": "Low ground view shows fine dust lifting around Witness Stone before sand transport."
+    }
   }
 ]
