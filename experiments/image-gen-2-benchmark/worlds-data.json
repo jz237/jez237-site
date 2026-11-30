@@ -4916,5 +4916,30 @@
       "continuity": "Saffron haze over ochre organic sediment and pale water-ice bedrock. A forked channel called Split Reed crosses a low ice terrace into a scalloped methane lake called Quiet Basin. Three rounded ice cobbles mark the channel mouth. Diffuse amber illumination, no visible ringed planet, no trees, organisms, settlements or machines.",
       "entryDescription": "The wide watershed returns under thinning clouds, linking rainfall, transport and storage."
     }
+  },
+  {
+    "id": "2026-11-30-weekly-world-umber-traverse-the-wind-ledger",
+    "title": "Umber Traverse: The Wind Ledger",
+    "tests": "NASA pages fetched and read 2026-11-30. Hypothetical parameter set; no measured exoplanet claims. Sources: https://science.nasa.gov/mars/facts/ https://www.nasa.gov/news-release/nasa-orbiter-catches-mars-sand-dunes-in-motion/; archive_slot=2026-11-30T00:20; concept=umber-traverse-wind-dune-field-atlas; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 0/7",
+    "prompt": "Create the finished artistic scientific field atlas itself, not a photographed poster or framed object. Title UMBER TRAVERSE, subtitle THE WIND LEDGER. Prominently label: Science-informed speculative world / artist’s impression. A dominant photorealistic oblique crater panorama sweeps diagonally through the composition: tactile black crescent dunes, rust-copper fine dust in troughs, pale buff eroded rock ridge with one V-notch (Split Fin), triangular flat basalt Witness Stone upwind. Sharp low sun from left, long charcoal shadows, thin dusty peach sky. Geological texture, cross-bedded exposed sand edges, fine natural ripples, varied grain scale, convincing physical lighting. Keep the landscape spacious and richly detailed. This is an uninhabited imagined cold desert planet, NOT an image of Mars.\nWeave explanatory studies organically into open negative space with fine curved leaders, no rigid boxes, no dashboard or equal panel grid. A large flowing cutaway through a dune at lower right connects a gentle windward face to a steeper lee face; tiny schematic dark grain-hop arcs travel toward the crest and a restrained arrow shows gravity-driven downslope settling. Label it “Inferred mechanism • wind + gravity”; diagram arrows are editorial marks, never glowing real particles. A magnified naturalistic grain study at lower left distinguishes fine copper dust from coarser dark sand, labeled “Dust is easier to lift than sand”. Nest a delicate wind-path sketch around the V-notched ridge, labeled “Speculative geography • Split Fin / Witness Stone”. No arbitrary measured grain sizes or wind speeds.\nTypography is crisp, concise and spacious. Open evidence ribbon across upper margin: “OBSERVED ON MARS: thin CO₂ air; dust storms; moving dunes and ripples”. A second short line: “INFERRED HERE: episodic gusts transport grains”. Under the title place “SPECULATIVE: planet, terrain and chronology invented”. In small readable footnote: “No observations exist for Umber Traverse. No life depicted.” A compact design-assumption arc near the sky reads “Assumed: Sun-like star • 1.5 AU • 3.7 m/s² • 8 mbar CO₂ • ~240 K daytime”; clearly prefix ASSUMED, never imply measured. Small source footer “Physical analogues: NASA Mars Facts; NASA MRO dune observations”.\nLet the panorama occupy most of the art; varied scale, natural pathways, elegant editorial hierarchy, no detached cards, no filler text. Study and terrain geometry physically coherent: sand sits on ground, no floating terrain, no water or ice, no organisms, astronauts, buildings, wheels, trees, giant grains, volcanic eruptions, neon effects or fanciful mineral powers. This introductory atlas establishes a calm before later gusts; no giant storm wall or catastrophic avalanche in this beat.",
+    "image": "images/2026-11-30-weekly-world-umber-traverse-the-wind-ledger.jpg",
+    "thumb": "thumbs/2026-11-30-weekly-world-umber-traverse-the-wind-ledger.webp",
+    "color": "#bb9b7e",
+    "date": "2026-11-30",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "umber-traverse-wind-dune-field-atlas",
+      "imageSha256": "ba7a9ac293188a50b86acfbd3f6416569b6ab8621e9d17dc299bcfd88498b1bf",
+      "imageDHash": "afaf07a160e43e3a"
+    },
+    "world": {
+      "name": "Umber Traverse",
+      "description": "An explicitly hypothetical cold desert planet explores intermittent wind-driven sand transport through a crater corridor, using Mars as a physical analogue, not depicting Mars.",
+      "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
+      "entryDescription": "Field atlas establishes the wind corridor and evidence boundaries."
+    }
   }
 ]
