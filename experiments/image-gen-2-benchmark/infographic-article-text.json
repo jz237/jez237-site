@@ -20425,5 +20425,50 @@
     ]
    }
   ]
+ },
+ "2026-12-01-factual-infographic-factual-infographic-lava-tube-river-ben": {
+  "dek": "A lava tube forms when a solid roof develops over flowing lava. If the molten lava drains away, it may leave an open cave.",
+  "glance": [
+   [
+    "Material",
+    "Basalt lava"
+   ],
+   [
+    "Formation",
+    "A solid roof over molten lava"
+   ],
+   [
+    "After drainage",
+    "An open cave may remain"
+   ],
+   [
+    "Roof collapse",
+    "Can create cave entrances"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A roof over flowing lava",
+    "body": [
+     "Molten basalt lava flows downhill from a vent. Lava at the surface and sides cools and solidifies, forming a roof over the molten lava that continues to flow beneath it.",
+     "When the lava supply stops or shifts, molten lava can drain downhill. An open lava tube cave may remain after the flow has passed."
+    ],
+    "sources": [
+     "nps",
+     "usgs"
+    ]
+   },
+   {
+    "heading": "After the tube forms",
+    "body": [
+     "New lava can refill an existing tube or overflow and extend a flow. Some tube roofs collapse, leaving entrances and piles of broken rock.",
+     "Some lava tubes have hanging lava stalactites. These form when molten portions of the ceiling drip and cool while lava is still flowing through the tube."
+    ],
+    "sources": [
+     "nps",
+     "usgs"
+    ]
+   }
+  ]
  }
 }

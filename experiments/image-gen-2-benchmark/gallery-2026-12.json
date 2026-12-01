@@ -191,5 +191,91 @@
       },
       "group": "nature-science"
     }
+  },
+  {
+    "id": "2026-12-01-factual-infographic-factual-infographic-lava-tube-river-ben",
+    "title": "Factual infographic: Lava Tube: River Beneath a Crust",
+    "tests": "factual_subtype: factual-infographic; ; archive_slot=2026-12-01T08:20; concept=basalt-lava-tube-crust-drainage; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished factual science infographic titled “Lava Tube: River Beneath a Crust”. A magnificent oblique geological cutaway dominates: a dark basalt flow on a volcanic slope, its solid roof bridging a glowing molten river moving downhill. In a flowing unboxed composition, weave a sequence of open studies from vent and exposed stream to cooling roof and then a drained hollow cave. Show a roof collapse with angular rubble and an entrance, and a close study of hanging lava stalactites formed by molten ceiling drips. Use fine geological ink and luminous mineral pigments, intricate rock textures, warm orange against deep blue-black, spacious cream annotations and graceful curved leaders. Short accurate labels: “basalt lava”, “solid roof”, “molten lava flows downhill”, “drainage may leave a cave”, “collapsed roof”, “lava stalactites”. A small subsidiary study shows new lava refilling a tube or overflowing to extend a flow. No invented dimensions or statistics; no rigid boxes, photo of a poster, citations, watermark, or logos.",
+    "image": "images/2026-12-01-factual-infographic-factual-infographic-lava-tube-river-ben.jpg",
+    "thumb": "thumbs/2026-12-01-factual-infographic-factual-infographic-lava-tube-river-ben.webp",
+    "color": "#af9887",
+    "date": "2026-12-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1216x1293",
+    "dedup": {
+      "conceptKey": "basalt-lava-tube-crust-drainage",
+      "imageSha256": "5aea5345d90b5a443333aed5bb998ada2feb88a3456eaa48d3021137265d1e93",
+      "imageDHash": "282c86e0fece8ec2"
+    },
+    "factualInfographic": {
+      "topic": "How lava tubes form beneath basalt flows and drain into caves",
+      "description": "How a basalt lava flow develops a roof and can leave a cave after drainage.",
+      "sourceNote": "National Park Service: https://www.nps.gov/subjects/caves/lava-caves-or-tubes.htm; US Geological Survey: https://www.usgs.gov/volcanoes/medicine-lake/science/lava-tubes-lava-beds-national-monument. Verified formation, drainage and cave features.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-01T17:20:53.687681+00:00",
+        "sources": [
+          {
+            "id": "nps",
+            "publisher": "National Park Service",
+            "title": "Lava Caves/Tubes",
+            "sourceType": "government-agency",
+            "url": "https://www.nps.gov/subjects/caves/lava-caves-or-tubes.htm"
+          },
+          {
+            "id": "usgs",
+            "publisher": "US Geological Survey",
+            "title": "Lava tubes at Lava Beds National Monument",
+            "sourceType": "government-agency",
+            "url": "https://www.usgs.gov/volcanoes/medicine-lake/science/lava-tubes-lava-beds-national-monument"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Molten basalt lava flows downhill from a vent.",
+            "sourceIds": [
+              "nps",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Cooling lava at the surface and sides forms a solid roof over flowing molten lava.",
+            "sourceIds": [
+              "nps",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "When the lava supply stops or shifts, molten lava may drain downhill and leave an open cave.",
+            "sourceIds": [
+              "nps",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "New lava can refill an existing tube or overflow and extend a flow.",
+            "sourceIds": [
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Some tube roofs collapse, creating entrances and piles of broken rock.",
+            "sourceIds": [
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Some lava tubes contain hanging lava stalactites formed by molten ceiling drips.",
+            "sourceIds": [
+              "nps"
+            ]
+          }
+        ]
+      },
+      "group": "nature-science"
+    }
   }
 ]
