@@ -9,6 +9,375 @@
         "secondary": "royal blue",
         "texture": "aged newsprint, column rules, slight ink bleed"
       },
+      "currentDate": "2026-12-01",
+      "historicDate": "1985-12-16",
+      "displayDate": "Week of December 16-22, 1985",
+      "edition": "Issue 177 - Weekly 1985 Computer & Culture Chronicle",
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 177 - Weekly 1985 Computer & Culture Chronicle",
+        "dateline": "Week of December 16-22, 1985",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "Year-end computer gaming awards: tactical wargames take the honors",
+        "motifs": [
+          "1980s home computer with tactical map and disk boxes",
+          "halftone miniature-like WWII land units, not modern warfare"
+        ],
+        "layout": "Warm aged newsprint, dense columns, red and blue headers, boxed modules, paper grain, slight ink bleed, no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Kampfgruppe award receives biggest headline and gaming halftone; label awards Nov–Dec magazine coverage, not a release this week.",
+        "secondaryRail": "Top 5 Music; Top 5 Movies explicitly editorial selection with actual box-office ranks; Top 5 Computer Games explicitly awards/review selections, not sales ranks. Feature headlines verbatim, fixed-page jump lines."
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1985-12-16.jpg",
+        "alt": "Computer Chronicle newspaper artifact for December 16-22, 1985",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "December’s gaming awards and magazine reviews share the desk with this week’s rock-radio and cinema listings.",
+      "morningLine": "A tactical battlefield wins readers’ votes; packet networks promise a smaller BBS bill.",
+      "lead": {
+        "headline": "Kampfgruppe wins Computer Gaming World’s first annual Game of the Year",
+        "dek": "SSI’s tactical simulation takes overall and wargame honors in the Nov–Dec reader ballot.",
+        "body": [
+          "Computer Gaming World’s first annual reader-ballot awards give SSI’s Kampfgruppe both Game of the Year and the wargame honor. The results appear in the November–December issue: a year-end verdict on computer play, not a newly announced release for this December week.",
+          "Gary Grigsby’s game puts tactical Second World War land battles in Europe on the home computer. Its random scenario generator gives players fresh situations, while the machine handles the line-of-sight and opportunity-fire bookkeeping that can make tabletop battles laborious.",
+          "The magazine reports that Kampfgruppe led throughout the voting and finished well ahead of its nearest non-wargame rival, Ultima III. SSI president Joel Billings points to the tactical scale, European setting, designer and miniatures-like feel as reasons for its appeal.",
+          "The ballot also honors Ultima III for adventure, Seven Cities of Gold for strategy and F-15 Strike Eagle for action. SSI reported 8,000 Kampfgruppe sales and projected an eventual 25,000; those are the company’s figures and forecast, not audited totals. The magazine contrasts them with the other winners’ sales of more than 100,000, a reminder that the most enthusiastic electorate need not follow the biggest seller."
+        ],
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-month"
+      },
+      "stories": [
+        {
+          "headline": "PC Pursuit puts distant bulletin boards on a flat monthly bill",
+          "dek": "Practical online-culture story for home modem owners.",
+          "body": [
+            "Arlan R. Levitan reviews GTE Telenet’s PC Pursuit in COMPUTE!, December 1985, p.129. Price: $25 registration plus $25 monthly. Available in 12 listed metropolitan areas, including New York, Chicago, Los Angeles and Washington.",
+            "Off-hours access: 6 p.m.–7 a.m. weekdays and Friday evening through Monday morning; single registered originating telephone number; 60-minute connections, repeat calls allowed. Levitan measured under 1,000 bps with a 1,200-bps modem, and 720–950 bps for XMODEM transfers. Report these as his observations, not guarantees."
+          ],
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "A $999 NEC portable brings four ROM applications and a modem",
+          "dek": "Portable computing is becoming an integrated writing and communications tool.",
+          "body": [
+            "Gregg Keizer reviews NEC PC-8401A in COMPUTE!, December 1985, p.86, at $999. 64K RAM, 96K ROM, CP/M and an 80-column by 16-line display. ROM programs: Wordstar-to-Go, Calc-to-Go, Personal Filer and Telecom. Internal 300-bps modem; external 1,200-bps option.",
+            "Four C cells provide a reported three to eight hours; internal rechargeable batteries preserve memory. Optional 320K 3½-inch external disk and 32K RAM cartridge. Telecom handles BBS and information-service connections, file transfers and automated log-ons; Modem 7 protocol supported."
+          ],
+          "sourceRefs": [
+            2
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "Creative Computing reaches its final issue",
+          "dek": "The broad hobbyist magazine gives way to a segmented, business-oriented market.",
+          "body": [
+            "December is the final issue of Creative Computing. Founded by David Ahl in 1974 and sold to Ziff-Davis in 1981, the magazine carried a broad hobbyist view of the microcomputer world; Ahl remained editor-in-chief. His last editorial bears the title Great While It Lasted.",
+            "The general-interest shelf is thinning as readers separate into more specialized markets. Matthew Reed’s later history quotes the publisher’s rationale that broad microcomputer magazines had failed to expand as the market segmented. This is December’s press-culture turning point, without an established announcement date within this particular week."
+          ],
+          "sourceRefs": [
+            5
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "NEC PC-8401A",
+          "summary": "$999 CP/M portable with built-in applications and 300-bps modem; see story candidate.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "BASIC XE",
+          "detail": "Reviewed by Robert L. Riggs, COMPUTE!, December, p.84. Requires XL/XE with 64K; disk drive recommended. XTEND exploits 130XE expanded RAM; disk extensions include FAST and SORT. Extended saved programs are not readable by BASIC XL or Atari BASIC.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — Nov–Dec awards and review selections, not a sales chart",
+          "items": [
+            "Kampfgruppe",
+            "Ultima III",
+            "Seven Cities of Gold",
+            "F-15 Strike Eagle",
+            "The Bard’s Tale"
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "period"
+        },
+        {
+          "label": "Top 5 Movies — five selections from December 20-22 box office, not the top-five ranking",
+          "items": [
+            "Rocky IV (box-office rank 1)",
+            "The Jewel of the Nile (box-office rank 2)",
+            "Spies Like Us (box-office rank 3)",
+            "Out of Africa (box-office rank 4)",
+            "The Color Purple (box-office rank 8)"
+          ],
+          "sourceRefs": [
+            7
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "NEC PC-8401A",
+          "price": "$999",
+          "note": "December magazine review price, not verified local street price",
+          "sourceRefs": [
+            2
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "BASIC XE",
+          "price": "$79",
+          "note": "December magazine review price, not verified local street price",
+          "sourceRefs": [
+            4
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Mudpies",
+          "price": "$29.95",
+          "note": "December magazine review price, not verified local street price",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "PC Pursuit monthly service",
+          "price": "$25",
+          "note": "December magazine review price, not verified local street price",
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "CGW expands its publishing schedule",
+          "summary": "The Nov–Dec issue announces nine issues annually beginning January 1986. Treat as a publishing announcement, not a new game launch.",
+          "sourceRefs": [
+            9
+          ],
+          "confidence": "period"
+        }
+      ],
+      "musicChart": [
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1985-12-21",
+          "rank": 1,
+          "title": "Talk To Me",
+          "artist": "Stevie Nicks",
+          "confidence": "exact-date",
+          "song": "Talk To Me",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks radio-airplay chart; not Hot 100 or record sales."
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1985-12-21",
+          "rank": 2,
+          "title": "Silent Running",
+          "artist": "Mike + The Mechanics",
+          "confidence": "exact-date",
+          "song": "Silent Running",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks radio-airplay chart; not Hot 100 or record sales."
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1985-12-21",
+          "rank": 3,
+          "title": "Face The Face",
+          "artist": "Pete Townshend",
+          "confidence": "exact-date",
+          "song": "Face The Face",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks radio-airplay chart; not Hot 100 or record sales."
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1985-12-21",
+          "rank": 4,
+          "title": "Alive And Kicking",
+          "artist": "Simple Minds",
+          "confidence": "exact-date",
+          "song": "Alive And Kicking",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks radio-airplay chart; not Hot 100 or record sales."
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1985-12-21",
+          "rank": 5,
+          "title": "Sex As A Weapon",
+          "artist": "Pat Benatar",
+          "confidence": "exact-date",
+          "song": "Sex As A Weapon",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks radio-airplay chart; not Hot 100 or record sales."
+        }
+      ],
+      "periodAd": {
+        "headline": "Take your desk on the road",
+        "summary": "NEC PC-8401A: $999 in December’s COMPUTE! review, with writing, calculating, filing and communications programs in ROM. Optional peripherals extra.",
+        "tagline": "Editorial period-style display, not a reproduced dealer advertisement.",
+        "sourceRefs": [
+          2
+        ]
+      },
+      "market": {
+        "headline": "A flat fee changes the long-distance calculation",
+        "summary": "PC Pursuit asks $25 to register and $25 monthly for off-hours access in its listed metropolitan areas. Sixty-minute sessions and registered-origin restrictions matter as much as the headline price.",
+        "sourceRefs": [
+          3
+        ],
+        "confidence": "same-month"
+      },
+      "worldAnchor": {
+        "headline": "Hong Kong pact reaches its first anniversary",
+        "summary": "A December 20 report marks the first anniversary of the Sino-British agreement on Hong Kong, signed December 19, 1984. A Chinese vice foreign minister stresses both governments’ responsibility for implementation.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          8
+        ]
+      },
+      "bbsNote": {
+        "headline": "The BBS phone bill meets packet switching",
+        "summary": "December COMPUTE! reviews PC Pursuit’s $25 monthly off-hours access; see story for restrictions and measured transfer speeds. These are sourced desk paraphrases, not invented historical BBS posts.",
+        "posts": [
+          {
+            "topic": "Flat-rate distant BBS access",
+            "platform": "GTE Telenet PC Pursuit",
+            "text": "Levitan describes using surplus off-hours packet-network capacity for home bulletin-board calls."
+          },
+          {
+            "topic": "Portable terminal",
+            "platform": "NEC PC-8401A Telecom",
+            "text": "December review documents a built-in 300-bps modem, automated log-on sequences and Modem 7 file transfers."
+          }
+        ],
+        "sourceRefs": [
+          3,
+          2
+        ]
+      },
+      "curiosity": {
+        "headline": "Too many hamburgers slow your computer-game hero",
+        "summary": "An early ST arcade game makes fast food both fuel and a handicap.",
+        "detail": "In Mudpies, Arnold slows if he eats too little or too much; the December reviewer describes hamburgers, fries and shakes. A tiny balancing act beneath the clown-and-pie mayhem.",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "No independently verified exact-week computer launch was established; do not date month-level reviews or the CGW awards to this week.",
+          "Underground and consumer-electronics searches did not establish suitable week/month developments; optional fields omitted rather than padded.",
+          "No milestone asserted.",
+          "NYT December 16 This Season’s Computer War was identified but inaccessible; no facts rely on its unseen text.",
+          "Dossier remains partial: more exact-week newspaper/InfoWorld coverage and additional primary corroboration would strengthen the lead.",
+          "Five movies are editorial selections with actual ranks, not the five highest-grossing titles. Five games are awards/review selections, not a sales ranking.",
+          "Hong Kong agreement signed in 1984; this is anniversary coverage in 1985."
+        ]
+      },
+      "sources": [
+        {
+          "title": "Computer Gaming World 5.5, Nov–Dec 1985 (downloaded PDF, text inspected)",
+          "url": "https://www.cgwmuseum.org/galleries/issues/cgw_5.5.pdf",
+          "date": "1985-11/1985-12"
+        },
+        {
+          "title": "COMPUTE! 67, Mudpies review, p.80",
+          "url": "https://www.atarimagazines.com/compute/issue67/317_1_Reviews_Mudpies_For_Atari_520ST.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "COMPUTE! 67, NEC PC-8401A review, p.86",
+          "url": "https://www.atarimagazines.com/compute/issue67/320_1_Reviews_NEC_PC-8401A_Portable_Computer.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "COMPUTE! 67, Telecomputing Today, p.129",
+          "url": "https://www.atarimagazines.com/compute/issue67/357_1_Telecomputing_Today.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "COMPUTE! 67, BASIC XE review, p.84",
+          "url": "https://www.atarimagazines.com/compute/issue67/318_1_Reviews_BASIC_XE_For_Atari_XL_XE.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "Matthew Reed, Creative Computing history (retrospective)",
+          "url": "https://www.trs-80.org/creative-computing.html",
+          "date": null
+        },
+        {
+          "title": "ChartVault transcription: Billboard Top Rock Tracks",
+          "url": "https://www.chartvault.fm/charts/billboard-mainstream-rock/1985-12-21",
+          "date": "1985-12-21"
+        },
+        {
+          "title": "The Numbers: weekend domestic box office",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1985/12/20",
+          "date": "1985-12-20"
+        },
+        {
+          "title": "Cayman Compass: Both sides responsible for agreement, Chinese official says",
+          "url": "https://www.caymancompass.com/1985/12/20/both-sides-responsible-for-agreement-chinese-official-says",
+          "date": "1985-12-20"
+        },
+        {
+          "title": "Retromags issue 24 contents",
+          "url": "https://www.retromags.com/magazines/usa/computer-gaming-world/computer-gaming-world-issue-24/",
+          "date": "1985-11/1985-12"
+        }
+      ]
+    },
+    {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
       "currentDate": "2026-11-30",
       "historicDate": "1985-12-09",
       "displayDate": "Week of December 9-15, 1985",

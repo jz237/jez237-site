@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 30 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 01 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of December 16-22, 1985 — Kampfgruppe wins Computer Gaming World’s first annual Game of the Year</title>
+      <link>https://jez237.com/computer-chronicle/?date=1985-12-16</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-16</guid>
+      <pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+      <description>SSI’s tactical simulation takes overall and wargame honors in the Nov–Dec reader ballot. Computer Gaming World’s first annual reader-ballot awards give SSI’s Kampfgruppe both Game of the Year and the wargame honor. The results appear in the November–December issue: a year-end verdict on computer play, not a newly announced release for this December week. Also this week: PC Pursuit puts distant bulletin boards on a flat monthly bill · A $999 NEC portable brings four ROM applications and a modem · Creative Computing reaches its final issue.</description>
+    </item>
     <item>
       <title>Week of December 9-15, 1985 — Mudpies puts the Atari 520ST through an arcade workout</title>
       <link>https://jez237.com/computer-chronicle/?date=1985-12-09</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-08-05</guid>
       <pubDate>Thu, 12 Nov 2026 12:00:00 GMT</pubDate>
       <description>Electronic Arts’ strategy-and-action sequel earns an enthusiastic August review. The battlefield is magical, but the accounting is exacting. Archon II: Adept, developed by Free Fall Associates and published by Electronic Arts, earns an enthusiastic review from Arthur Leyenberger in August’s COMPUTE! The sequel keeps the mixture of strategic planning and real-time fighting while changing the armies and the decisions that sustain them. Also this week: Epyx lines up winter sports, Lucasfilm adventures and a dungeon trilogy · Atari demonstrates an encyclopedia on one optical disc · Commodore fills out the 128’s peripheral shelf.</description>
-    </item>
-    <item>
-      <title>Week of July 29-August 4, 1985 — Acorn saved again as Olivetti raises its stake to 78.9%</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-07-29</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-07-29</guid>
-      <pubDate>Wed, 11 Nov 2026 12:00:00 GMT</pubDate>
-      <description>BBC Micro maker avoids liquidation in its second rescue package of the year. Acorn has been saved from liquidation by a complex financial restructuring, according to the August 1 issue of Popular Computing Weekly. The magazine describes the arrangement as the BBC Micro maker’s second rescue package of the year, with Olivetti increasing its stake to 78.9 percent. Also this week: The Way of the Exploding Fist earns its five stars · HomePak brings three jobs to one disk · WordStar heads for the Amstrad CPC.</description>
     </item>
   </channel>
 </rss>
