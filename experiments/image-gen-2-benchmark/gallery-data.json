@@ -38298,5 +38298,108 @@
       },
       "group": "nature-science"
     }
+  },
+  {
+    "id": "2026-12-01-factual-infographic-factual-infographic-the-spotted-lantern",
+    "title": "Factual infographic: The Spotted Lanternfly’s Sap-Fed Life",
+    "tests": "factual_subtype: bizarre-insect-life; ; archive_slot=2026-12-01T04:20; concept=spotted-lanternfly-phloem-feeding-development; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished flowing unboxed natural-history atlas of the spotted lanternfly Lycorma delicatula, richly rendered in naturalistic macro detail. Dominant whole adult on woody host, six legs, gray black-spotted forewings; show the red black and white hindwings accurately in a distinct close-up. Prominent labeled internal study explicitly titled Generalized insect body plan, not species dissection: alimentary canal, dorsal pumping vessel, spiracles and branching tracheal tubes deliver oxygen to tissues. Weave three large close-ups: piercing tubular mouthparts feeding on plant phloem, spotted black young nymph and red-patched older nymph, and patterned wings. Add egg mass overwintering and four nymphal instars leading to summer adult, a curved sequence; show honeydew and potential sooty mold on a leaf as a separate ecological study. Include woody host and grape context and approximately 1 inch adult scale. Curved delicate leaders, concise readable labels, asymmetric composition and breathing room, no boxes, no fake labels, no bibliography, no poster mockup. Insect biology dominates the canvas.",
+    "image": "images/2026-12-01-factual-infographic-factual-infographic-the-spotted-lantern.jpg",
+    "thumb": "thumbs/2026-12-01-factual-infographic-factual-infographic-the-spotted-lantern.webp",
+    "color": "#cbb99f",
+    "date": "2026-12-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1094x1438",
+    "dedup": {
+      "conceptKey": "spotted-lanternfly-phloem-feeding-development",
+      "imageSha256": "2f74280e2913c0b121edb05c43b00fccd2974c9506616ec69fb27c68c609f1fd",
+      "imageDHash": "5494e2ba9060266a"
+    },
+    "factualInfographic": {
+      "topic": "How spotted lanternfly Lycorma delicatula feeds on phloem and develops through spotted nymph stages",
+      "description": "Spotted lanternfly sap feeding, development and generalized insect anatomy.",
+      "sourceNote": "University of Illinois Extension https://extension.illinois.edu/insects/spotted-lanternfly; University of Wisconsin Madison Extension https://hort.extension.wisc.edu/articles/spotted-lanternfly/; Purdue University https://extension.entm.purdue.edu/401Book/default.php?page=insect_physiology",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-01T09:21:15.522355+00:00",
+        "sources": [
+          {
+            "id": "ill",
+            "publisher": "University of Illinois Extension",
+            "title": "Spotted Lanternfly",
+            "sourceType": "university",
+            "url": "https://extension.illinois.edu/insects/spotted-lanternfly"
+          },
+          {
+            "id": "wis",
+            "publisher": "University of Wisconsin Madison Extension",
+            "title": "Spotted Lanternfly",
+            "sourceType": "university",
+            "url": "https://hort.extension.wisc.edu/articles/spotted-lanternfly/"
+          },
+          {
+            "id": "pur",
+            "publisher": "Purdue University",
+            "title": "Insect Physiology",
+            "sourceType": "university",
+            "url": "https://extension.entm.purdue.edu/401Book/default.php?page=insect_physiology"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Spotted lanternfly (Lycorma delicatula) is a planthopper invasive in North America and established in parts of the eastern United States.",
+            "sourceIds": [
+              "wis"
+            ]
+          },
+          {
+            "claim": "Adults are approximately 1 inch long at rest; gray forewings have black spots, while red and black hindwings have white bands.",
+            "sourceIds": [
+              "ill",
+              "wis"
+            ]
+          },
+          {
+            "claim": "Young wingless nymphs are black with white spots; older nymphs develop red patches.",
+            "sourceIds": [
+              "wis"
+            ]
+          },
+          {
+            "claim": "Egg masses overwinter, hatch into nymphs that pass through four instars, and adults emerge in summer.",
+            "sourceIds": [
+              "wis"
+            ]
+          },
+          {
+            "claim": "Nymphs and adults use tubular sucking mouthparts to pierce plants and feed on phloem sap.",
+            "sourceIds": [
+              "wis"
+            ]
+          },
+          {
+            "claim": "Honeydew excreted during feeding can promote sooty mold growth and reduce photosynthesis.",
+            "sourceIds": [
+              "wis"
+            ]
+          },
+          {
+            "claim": "Hosts include grapes and tree of heaven; adults are primarily found on woody plants.",
+            "sourceIds": [
+              "wis"
+            ]
+          },
+          {
+            "claim": "A generalized insect body plan includes an alimentary canal, spiracles and branching tracheal tubes that deliver oxygen to tissues, and a dorsal pumping vessel.",
+            "sourceIds": [
+              "pur"
+            ]
+          }
+        ]
+      },
+      "group": "insects"
+    }
   }
 ]

@@ -20372,5 +20372,58 @@
     ]
    }
   ]
+ },
+ "2026-12-01-factual-infographic-factual-infographic-the-spotted-lantern": {
+  "dek": "The spotted lanternfly is a planthopper that feeds on plant sap. Its spotted juveniles change color as they develop, and its feeding produces sugary honeydew.",
+  "glance": [
+   [
+    "Scientific name",
+    "Lycorma delicatula"
+   ],
+   [
+    "Adult length",
+    "Approximately 1 inch at rest"
+   ],
+   [
+    "Food",
+    "Plant phloem sap"
+   ],
+   [
+    "Hosts",
+    "Grapes and tree of heaven"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Appearance and development",
+    "body": [
+     "The spotted lanternfly is invasive in North America and established in parts of the eastern United States. Adults have gray forewings with black spots. Their red and black hindwings have white bands. Young wingless nymphs are black with white spots, while older nymphs develop red patches.",
+     "Egg masses overwinter and hatch into nymphs. The nymphs pass through four instars, and adults emerge in summer. Adults are approximately 1 inch long at rest."
+    ],
+    "sources": [
+     "ill",
+     "wis"
+    ]
+   },
+   {
+    "heading": "Feeding on plants",
+    "body": [
+     "Both nymphs and adults use tubular sucking mouthparts to pierce plants and feed on phloem sap. Hosts include grapes and tree of heaven, and adults are primarily found on woody plants.",
+     "The insect excretes honeydew during feeding. This sugary material can promote sooty mold growth, which can reduce photosynthesis."
+    ],
+    "sources": [
+     "wis"
+    ]
+   },
+   {
+    "heading": "A generalized insect body plan",
+    "body": [
+     "A generalized insect body plan includes an alimentary canal and a dorsal pumping vessel. Spiracles open to branching tracheal tubes that deliver oxygen to tissues. This is a general insect schematic rather than a measured dissection of the spotted lanternfly."
+    ],
+    "sources": [
+     "pur"
+    ]
+   }
+  ]
  }
 }
