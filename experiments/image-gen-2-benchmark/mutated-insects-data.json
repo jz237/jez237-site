@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-11-30-mutated-insects-cellular-frostcomb-earwig-snowflake-coral",
+  "title": "Frostcomb Earwig",
+  "description": "A fictional ice-blue, fan-tailed insect on a lichen-crusted fence, with imagined radial rosette cells.",
+  "prompt": "Create one original fictional mutated insect as a convincing photorealistic macro nature photograph, portrait composition. The Frostcomb Earwig is a wholly imaginary Dermaptera insect with snowflake soft-coral-inspired analogous traits integrated into a single coherent earwig body plan, not a composite of separate animals. Entire insect dominates 80 percent of the frame, all six legs, antennae and paired forceps fully visible; low oblique three-quarter view on an old lichen-crusted wooden pasture fence during a cold pale dawn. Long flattened midnight-navy abdomen, short matte charcoal wing covers, pale ice-blue living comb ridges down the segmented abdomen, menacing paired curved cerci with delicate radial fan edges, minute ivory hairs and cold dew droplets. Convergent evolution, homologous structures and fictional evolutionary fusion expressed through one consistent arthropod architecture. Seamless tissue integration and epidermal continuity where flexible cuticle becomes denser chitin combs. Load-bearing architecture, articulated segments, jointed biomechanics, realistic tendon attachments and small muscles adapted for gripping splintered timber. Physiological realism: tiny spiracles, subtle tracheal tubes visible through thin lateral cuticle, asymmetrical growth and healed scarring from molting, damp flexible joint membranes, no gore. Ecological niche and camouflage adaptation suggested by matching pale lichen, biological weathering, natural debris and tiny wood fibers; real interacting dawn light and damp surface reflections. 100mm macro lens, restrained focus stacking on the whole insect with softly blurred pasture background, diffuse blue skylight and a faint warm sunrise rim, documentary photographic texture rather than CGI. Add exactly one small clearly distinct microscope-style circular inset in the lower right, taking only 15 percent of the image and not covering the insect: a fictional microscopy visualization of this same insect's imagined altered cells, smoky violet cell membranes containing six-spoked icy white rosettes around dark round nuclei, translucent cytoplasm, realistic optical microscopy texture. The inset visually echoes the insect's comb pattern but is explicitly an artistic fictional cellular concept, not evidence of real anatomy. Keep whole insect dominant; inset has a thin neutral border and no labels. Scary but anatomically coherent. No text, no watermark, no diagrams outside the inset, no extra insects. This is speculative fiction only, no real organism engineering, protocols or claims that altered anatomy exists.",
+  "image": "images/mutated-insects/2026-11-30-frostcomb-earwig-6370110d.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-11-30-frostcomb-earwig-6370110d.jpg",
+  "date": "2026-11-30",
+  "slot": "2026-11-30T19:30",
+  "size": "1024x1536",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1577119877796335787"
+ },
+ {
   "id": "2026-11-29-mutated-insects-cellular-amberglass-lacewing-glass-sponge",
   "title": "Amberglass Lacewing",
   "description": "A fictional dune-grass insect with smoky amber wings and imagined crescent-stacked cells.",
