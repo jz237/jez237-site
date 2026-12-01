@@ -20328,5 +20328,49 @@
     ]
    }
   ]
+ },
+ "2026-12-01-factual-infographic-factual-infographic-mangrove-roots-shap": {
+  "dek": "Mangrove forests occupy coastal tidal habitats, where their roots slow water and provide shelter for marine life.",
+  "glance": [
+   [
+    "Habitat",
+    "Coastal tidal waters"
+   ],
+   [
+    "Example",
+    "Red mangrove, Rhizophora mangle"
+   ],
+   [
+    "Roots",
+    "Stilt-like prop roots"
+   ],
+   [
+    "Sediment",
+    "Settles as tidal water slows"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Roots and sediment",
+    "body": [
+     "Mangroves are salt-tolerant trees and shrubs that grow in coastal tidal habitats. Red mangroves have distinctive stilt-like roots. Many mangrove forests grow in low-oxygen soil where fine sediments accumulate.",
+     "The roots slow the movement of tidal water. Sediment settles out of the water and builds up the muddy bottom. Mangrove forests help stabilize coastlines, reducing erosion from waves, currents, tides and storm surges."
+    ],
+    "sources": [
+     "noaa",
+     "nps"
+    ]
+   },
+   {
+    "heading": "Shelter in tidal water",
+    "body": [
+     "The intricate root systems provide food and shelter for fish and other organisms. Mangrove habitat also serves as a nursery for a variety of marine species. These coastal forests connect the muddy bottom and tidal water through their roots."
+    ],
+    "sources": [
+     "noaa",
+     "nps"
+    ]
+   }
+  ]
  }
 }

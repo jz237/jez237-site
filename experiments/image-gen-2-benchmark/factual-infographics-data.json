@@ -28629,5 +28629,95 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-01-factual-infographic-factual-infographic-mangrove-roots-shap",
+    "title": "Factual infographic: Mangrove Roots Shape a Tidal Coast",
+    "tests": "factual_subtype: factual-infographic; ; archive_slot=2026-12-01T00:20; concept=mangrove-roots-trap-tidal-sediment; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished factual scientific infographic directly on canvas titled “Mangrove Roots Shape a Tidal Coast”. An immersive, richly detailed coastal cross-section dominates: red mangrove trees with stilt-like prop roots arching into tidal water and muddy sediment, warm sunlight filtering through green leaves into clear shallow water. Show delicate flowing arrows around the roots labeled “Tidal water slows” and fine particles settling to a muddy bottom labeled “Sediment settles”. Integrate a naturalistic close view of fish sheltering among roots, labeled “Food and shelter”; an open callout states “Mangrove habitat is a nursery for a variety of marine species”. Include concise labels “Salt-tolerant coastal trees”, “Red mangrove: Rhizophora mangle”, “Low-oxygen soil” and “Roots help stabilize the coast”. Render as luminous precise natural-history illustration with intricate bark, submerged root textures and a restrained teal and ochre palette. Organically integrate annotations and studies with graceful leader lines, asymmetrical layout and generous breathing room; no boxed grid, bibliography, logos or invented numbers. Do not imply that all mangroves have prop roots.",
+    "image": "images/2026-12-01-factual-infographic-factual-infographic-mangrove-roots-shap.jpg",
+    "thumb": "thumbs/2026-12-01-factual-infographic-factual-infographic-mangrove-roots-shap.webp",
+    "color": "#8b835b",
+    "date": "2026-12-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1122x1402",
+    "dedup": {
+      "conceptKey": "mangrove-roots-trap-tidal-sediment",
+      "imageSha256": "b868205ace728767abceca01e471b3845dab59ada3a3fc28bac45a50406cd586",
+      "imageDHash": "c042818113070d1b"
+    },
+    "factualInfographic": {
+      "topic": "How mangrove prop roots slow tidal water, trap sediment and shelter coastal marine life",
+      "description": "How mangrove prop roots influence tidal sediment and provide marine habitat.",
+      "sourceNote": "NOAA https://oceanservice.noaa.gov/facts/mangroves.html and National Park Service https://www.nps.gov/ever/learn/nature/mangroves.htm verify coastal roots, sediment and habitat.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-01T05:21:10.188919+00:00",
+        "sources": [
+          {
+            "id": "noaa",
+            "publisher": "NOAA",
+            "title": "What is a mangrove forest?",
+            "sourceType": "government-agency",
+            "url": "https://oceanservice.noaa.gov/facts/mangroves.html"
+          },
+          {
+            "id": "nps",
+            "publisher": "National Park Service",
+            "title": "Ecosystems: Mangrove",
+            "sourceType": "government-agency",
+            "url": "https://www.nps.gov/ever/learn/nature/mangroves.htm"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Mangroves are salt-tolerant trees and shrubs of coastal tidal habitats.",
+            "sourceIds": [
+              "nps",
+              "noaa"
+            ]
+          },
+          {
+            "claim": "Red mangroves (Rhizophora mangle) have stilt-like roots.",
+            "sourceIds": [
+              "nps"
+            ]
+          },
+          {
+            "claim": "Many mangrove forests grow in low-oxygen soil where fine sediments accumulate.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "Prop roots slow tidal water, allowing sediments to settle and build the muddy bottom.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "Mangrove forests help stabilize coasts and reduce erosion from waves, currents, tides and storm surges.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "Root systems offer food and shelter to fish and other organisms.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "Mangrove habitat serves as a nursery for a variety of marine species.",
+            "sourceIds": [
+              "nps"
+            ]
+          }
+        ]
+      },
+      "group": "nature-science"
+    }
   }
 ]
