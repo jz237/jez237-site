@@ -1,11 +1,101 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-11-30",
+  "coverageEnd": "2026-12-01",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "lab",
+      "modelNote": "Gemini 4 Argon generated hypotheses and protocols. Maria supplied planning, robotic testing and analysis; its underlying language-model version was not specified.",
+      "sources": [
+        "https://www.molecule.one/posts/near-autonomous-chemical-reaction-discovery-with-gemini-and-maria",
+        "https://chemrxiv.org/doi/full/10.26434/chemrxiv.15012886/v2"
+      ],
+      "status": "Early laboratory result reported by the developers—not independently replicated; human-supervised, not an unattended discovery.",
+      "takeaway": "An AI team proposed joining common chemical building blocks in one vessel, then removing a nitrogen atom to leave a carbon-to-carbon link. Molecule.one and Google reported on November 30 that laboratory tests produced and identified the resulting compounds during a 31-day campaign. Gemini proposed the route and Maria planned experiments and found patterns; chemists selected ideas, approved every stage and fixed a solvent problem. This could broaden the structures chemists can make, but yields remain uneven, independent replication is missing, and no medical or manufacturing benefit has been demonstrated.",
+      "title": "AI proposes a simpler way to join chemical building blocks",
+      "id": "d-1577342669271601326-gemini-maria-one-pot-carbon-links",
+      "coveredOn": "2026-12-01",
+      "context": "🔬 **AI Discovery Watch · December 1, 2026**\n\n**AI proposes a simpler way to join chemical building blocks**\nAn AI team proposed joining common chemical building blocks in one vessel, then removing a nitrogen atom to leave a carbon-to-carbon link. Molecule.one and Google reported on November 30 that laboratory tests produced and identified the resulting compounds during a 31-day campaign. Gemini proposed the route and Maria planned experiments and found patterns; chemists selected ideas, approved every stage and fixed a solvent problem. This could broaden the structures chemists can make, but yields remain uneven, independent replication is missing, and no medical or manufacturing benefit has been demonstrated.\n\n**AI used:** Gemini 4 Argon generated hypotheses and protocols. Maria supplied planning, robotic testing and analysis; its underlying language-model version was not specified.\n**Evidence:** Early laboratory result reported by the developers—not independently replicated; human-supervised, not an unattended discovery.\nOriginal source: <https://www.molecule.one/posts/near-autonomous-chemical-reaction-discovery-with-gemini-and-maria>\nSupporting source: <https://chemrxiv.org/doi/full/10.26434/chemrxiv.15012886/v2>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "early",
+      "modelNote": "ShinkaEvolve used GPT-5.3 Codex, GPT-5.6 Terra/Sol, Gemini 3.5 Flash and Gemini 3.1 Pro Preview; GPT-5.6 Luna screened novelty.",
+      "sources": [
+        "https://arxiv.org/abs/2611.40024",
+        "https://arxiv.org/html/2611.40024v1#A7"
+      ],
+      "status": "Early computational result—author-tested on held-out data, not independently reproduced or guaranteed for arbitrary inputs.",
+      "takeaway": "AI-generated calculation methods fitted models to large datasets faster while meeting researchers’ chosen accuracy targets. A November 29 preprint reports roughly twice the speed of its best comparison method on one million-row particle-physics task. The AI changed how calculations were organized and when to stop, rather than merely rewriting code; people designed the tests, supplied a starting method and analyzed the results. These are task-specific combinations of known ideas, not a universal breakthrough: reliability beyond the tests is unproved, and searching for a faster method only pays off after repeated use.",
+      "title": "AI finds faster ways to fit a model to large datasets",
+      "id": "d-1577342990865797275-ai-tailored-least-squares-solvers",
+      "coveredOn": "2026-12-01",
+      "context": "🔬 **AI Discovery Watch · December 1, 2026**\n\n**AI finds faster ways to fit a model to large datasets**\nAI-generated calculation methods fitted models to large datasets faster while meeting researchers’ chosen accuracy targets. A November 29 preprint reports roughly twice the speed of its best comparison method on one million-row particle-physics task. The AI changed how calculations were organized and when to stop, rather than merely rewriting code; people designed the tests, supplied a starting method and analyzed the results. These are task-specific combinations of known ideas, not a universal breakthrough: reliability beyond the tests is unproved, and searching for a faster method only pays off after repeated use.\n\n**AI used:** ShinkaEvolve used GPT-5.3 Codex, GPT-5.6 Terra/Sol, Gemini 3.5 Flash and Gemini 3.1 Pro Preview; GPT-5.6 Luna screened novelty.\n**Evidence:** Early computational result—author-tested on held-out data, not independently reproduced or guaranteed for arbitrary inputs.\nOriginal source: <https://arxiv.org/abs/2611.40024>\nSupporting source: <https://arxiv.org/html/2611.40024v1#A7>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "The experimental agent’s exact model was not specified in the inspected text. GPT-6.2 Sol, Opus 5.5 and Sonnet 5.5 appear in calibration comparisons, not confirmed campaign identities.",
+      "sources": [
+        "https://arxiv.org/abs/2611.36672",
+        "https://arxiv.org/html/2611.36672v1#S3"
+      ],
+      "status": "Early physical-experiment demonstration—author-reported preprint, not independently replicated.",
+      "takeaway": "Mineral grains that looked similar in electron images retained very different amounts of magnetism. A November 26 preprint describes an AI system operating a diamond-based magnetic microscope, choosing follow-up measurements and comparing them with existing electron images. Among 70 resolved grains, it found nearly tenfold differences, helping distinguish iron minerals that ordinary images could not separate. People prepared the sample, set goals and reviewed interpretations and safety. This is an early supervised research demonstration, not a proven mining improvement; some mineral identities remain ambiguous and independent replication is missing.",
+      "title": "An AI-run microscope finds magnetic differences ordinary images miss",
+      "id": "d-1577343156775682069-ai-microscope-magnetic-mine-grains",
+      "coveredOn": "2026-12-01",
+      "context": "🔬 **AI Discovery Watch · December 1, 2026**\n\n**An AI-run microscope finds magnetic differences ordinary images miss**\nMineral grains that looked similar in electron images retained very different amounts of magnetism. A November 26 preprint describes an AI system operating a diamond-based magnetic microscope, choosing follow-up measurements and comparing them with existing electron images. Among 70 resolved grains, it found nearly tenfold differences, helping distinguish iron minerals that ordinary images could not separate. People prepared the sample, set goals and reviewed interpretations and safety. This is an early supervised research demonstration, not a proven mining improvement; some mineral identities remain ambiguous and independent replication is missing.\n\n**AI used:** The experimental agent’s exact model was not specified in the inspected text. GPT-6.2 Sol, Opus 5.5 and Sonnet 5.5 appear in calibration comparisons, not confirmed campaign identities.\n**Evidence:** Early physical-experiment demonstration—author-reported preprint, not independently replicated.\nOriginal source: <https://arxiv.org/abs/2611.36672>\nSupporting source: <https://arxiv.org/html/2611.36672v1#S3>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "demo",
+      "modelNote": "The workflow names GPT and DeepSeek as model families, without exact campaign versions in the inspected main text. Lean is proof-checking software, not the discovery model.",
+      "sources": [
+        "https://arxiv.org/abs/2611.37608",
+        "https://arxiv.org/html/2611.37608v1"
+      ],
+      "status": "Early author-reported proof claims and research-process demonstration—not independently confirmed; software checking is reported for the transport result.",
+      "takeaway": "An AI research team used counterexamples to abandon failing proof plans and choose better intermediate questions. A November 27 preprint reports solutions about spreading randomly placed material evenly, distances on randomly drawn surfaces, and possible plasma volumes inside slightly distorted ring-shaped vessels. People supplied the questions and reference material; AI workers developed arguments, challenged assumptions and revised the route. The authors report a software-checked proof for the material-spreading result, but their other AI reviewers are not independent mathematicians, the full supporting proofs have not been audited here, and the claims remain preliminary.",
+      "title": "AI proof teams change direction instead of defending a failing idea",
+      "id": "d-1577343425592819723-ai-proof-teams-change-the-question",
+      "coveredOn": "2026-12-01",
+      "context": "🔬 **AI Discovery Watch · December 1, 2026**\n\n**AI proof teams change direction instead of defending a failing idea**\nAn AI research team used counterexamples to abandon failing proof plans and choose better intermediate questions. A November 27 preprint reports solutions about spreading randomly placed material evenly, distances on randomly drawn surfaces, and possible plasma volumes inside slightly distorted ring-shaped vessels. People supplied the questions and reference material; AI workers developed arguments, challenged assumptions and revised the route. The authors report a software-checked proof for the material-spreading result, but their other AI reviewers are not independent mathematicians, the full supporting proofs have not been audited here, and the claims remain preliminary.\n\n**AI used:** The workflow names GPT and DeepSeek as model families, without exact campaign versions in the inspected main text. Lean is proof-checking software, not the discovery model.\n**Evidence:** Early author-reported proof claims and research-process demonstration—not independently confirmed; software checking is reported for the transport result.\nOriginal source: <https://arxiv.org/abs/2611.37608>\nSupporting source: <https://arxiv.org/html/2611.37608v1>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Two Claude Opus 5.5 agents in Claude Code performed coding and research prompting. Lean 4 proved checking rules sound; it is not the discovery model.",
+      "sources": [
+        "https://arxiv.org/abs/2611.35799",
+        "https://arxiv.org/html/2611.35799v1#S5"
+      ],
+      "status": "Early computational proof claim—authors report certificate checks with formally justified checking rules; independent replay not established.",
+      "takeaway": "An AI team ruled out smaller arrangements in a mathematical puzzle showing why quantum measurements cannot always reveal fixed, pre-existing answers. A November 26 preprint raises the minimum number of directions needed from 24 to 25; the smallest known working example still uses 31. People chose the problem and rules, while AI agents developed faster searches and checking methods. The authors report complete checked coverage, but the conclusion still relies on software execution, files and assembled logs—not one self-contained formally checked proof—and has not been independently reproduced.",
+      "title": "AI tightens the minimum size of a classic quantum puzzle",
+      "id": "d-1577343651149775039-skyladder-quantum-proof-lower-bound",
+      "coveredOn": "2026-12-01",
+      "context": "🔬 **AI Discovery Watch · December 1, 2026**\n\n**AI tightens the minimum size of a classic quantum puzzle**\nAn AI team ruled out smaller arrangements in a mathematical puzzle showing why quantum measurements cannot always reveal fixed, pre-existing answers. A November 26 preprint raises the minimum number of directions needed from 24 to 25; the smallest known working example still uses 31. People chose the problem and rules, while AI agents developed faster searches and checking methods. The authors report complete checked coverage, but the conclusion still relies on software execution, files and assembled logs—not one self-contained formally checked proof—and has not been independently reproduced.\n\n**AI used:** Two Claude Opus 5.5 agents in Claude Code performed coding and research prompting. Lean 4 proved checking rules sound; it is not the discovery model.\n**Evidence:** Early computational proof claim—authors report certificate checks with formally justified checking rules; independent replay not established.\nOriginal source: <https://arxiv.org/abs/2611.35799>\nSupporting source: <https://arxiv.org/html/2611.35799v1#S5>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "early",
+      "modelNote": "The authors disclose substantive exchanges with language models but deliberately do not identify the models or versions.",
+      "sources": [
+        "https://arxiv.org/abs/2611.34710",
+        "https://arxiv.org/html/2611.34710v1"
+      ],
+      "status": "Unverified human–AI proof claim—the authors have not fully checked it; no independent validation or formal proof checking established.",
+      "takeaway": "Researchers working with AI claim a much tighter rule for when a tangled network of one-way connections must contain a grid-like pattern. Their November 25 preprint replaces an enormous stack of growth rates with a far slower-growing bound, an important theoretical change in understanding network structure. People began the research and often chose proof strategies; weeks of mathematical exchanges with AI produced the submitted argument. The authors explicitly say they have not checked the entire proof themselves and will not submit this version for publication; the bound also remains far too large to promise practical speedups.",
+      "title": "Human–AI team claims a big theoretical advance for one-way networks",
+      "id": "d-1577343782997983468-human-ai-directed-grid-proof-claim",
+      "coveredOn": "2026-12-01",
+      "context": "🔬 **AI Discovery Watch · December 1, 2026**\n\n**Human–AI team claims a big theoretical advance for one-way networks**\nResearchers working with AI claim a much tighter rule for when a tangled network of one-way connections must contain a grid-like pattern. Their November 25 preprint replaces an enormous stack of growth rates with a far slower-growing bound, an important theoretical change in understanding network structure. People began the research and often chose proof strategies; weeks of mathematical exchanges with AI produced the submitted argument. The authors explicitly say they have not checked the entire proof themselves and will not submit this version for publication; the bound also remains far too large to promise practical speedups.\n\n**AI used:** The authors disclose substantive exchanges with language models but deliberately do not identify the models or versions.\n**Evidence:** Unverified human–AI proof claim—the authors have not fully checked it; no independent validation or formal proof checking established.\nOriginal source: <https://arxiv.org/abs/2611.34710>\nSupporting source: <https://arxiv.org/html/2611.34710v1>"
+    },
     {
       "category": "Physics & materials",
       "evidenceKind": "early",
