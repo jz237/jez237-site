@@ -20700,5 +20700,65 @@
     ]
    }
   ]
+ },
+ "2026-12-02-factual-infographic-factual-infographic-sunburst-anthias": {
+  "dek": "The sunburst anthias is a yellow, pink and violet reef fish of the tropical western Pacific. It feeds mainly on zooplankton and can swim belly-up beneath reef overhangs.",
+  "glance": [
+   [
+    "Scientific name",
+    "Serranocirrhitus latus"
+   ],
+   [
+    "Reported maximum",
+    "13 cm total length"
+   ],
+   [
+    "Range",
+    "Tropical western Pacific"
+   ],
+   [
+    "Habitat",
+    "Caves and overhangs, 15 to 70 m"
+   ],
+   [
+    "Diet",
+    "Mainly zooplankton"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A rounded, colorful body",
+    "body": [
+     "The sunburst anthias has a deep oval body, flattened from side to side, with a rounded back. Yellow on the upper body grades through orange and pink to violet on the belly. Yellow spots on its visible scales become smaller toward the belly.",
+     "Yellow rings surround the eyes, and yellow lines trail behind them. A yellow patch marks the gill cover. The mouth is small and tilted, and the crescent tail has yellow edging with a fine violet border. The reported maximum total length is 13 cm, not a typical adult-size guarantee."
+    ],
+    "sources": [
+     "doris",
+     "fb"
+    ]
+   },
+   {
+    "heading": "Life beneath a ledge",
+    "body": [
+     "This fish lives in the tropical western Pacific, from Indonesia to Fiji and Tonga and from southern Japan to the Great Barrier Reef and New Caledonia. It uses coral reefs, especially outer reefs, passes, caves and overhangs, at reported depths of 15 to 70 m.",
+     "It feeds mainly on zooplankton and stays close to the substrate. Secretive fish occur alone or in small loose groups near caves, ledges and drop-offs. They can swim normally or belly-up beneath an overhang ceiling. Inverted swimming in that setting is not presented as illness."
+    ],
+    "sources": [
+     "doris",
+     "fb"
+    ]
+   },
+   {
+    "heading": "Aquarium suitability has caveats",
+    "body": [
+     "Tropical Marine Centre lists intermediate care, medium light requirements and a carnivorous diet with meaty foods. The supplier lists the species as reef safe and suited to reef tanks. These are supplier recommendations, not a guarantee for every individual or tank mate. Wild zooplankton feeding does not establish universal aquarium compatibility.",
+     "DORIS reports local population declines, notably in the Philippines, linked to aquarium demand. This is a local-pressure caveat rather than a claim that the species is globally threatened."
+    ],
+    "sources": [
+     "tmc",
+     "doris"
+    ]
+   }
+  ]
  }
 }

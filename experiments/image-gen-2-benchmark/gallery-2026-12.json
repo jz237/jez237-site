@@ -1,5 +1,133 @@
 [
   {
+    "id": "2026-12-02-factual-infographic-factual-infographic-sunburst-anthias",
+    "title": "Factual infographic: Sunburst Anthias",
+    "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-02T12:20; concept=sunburst-anthias-inverted-swimming-reef-overhang-ceiling; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Serranocirrhitus latus",
+    "prompt": "Create the finished fancy, richly colorful, extremely detailed PHOTOREALISTIC aquarium reef-fish infographic itself. Not a printed poster photograph, book, frame or UI. A dramatic underwater cave-ceiling composition with a broad luminous SUNBURST ANTHIAS as the dominant hero, shown naturally swimming belly-up beneath an arching reef ledge. Make the upside-down orientation unmistakable but biologically credible: dorsal fin directed toward the rocky ceiling, belly toward the open water below, fins relaxed in life, not a dead fish. Rich navy and petrol-teal water surrounds glowing saffron, peach, pink and violet fish colors; a slanting blue shaft of daylight grazes the arch and lights suspended plankton. Realistic high-end macro underwater photography, microcontrast, detailed living scales, delicate fin rays, translucent membranes, accurate reflected light and depth. Encrusted reef rock and muted coral textures make an organic arch around the fish without hiding its silhouette. Avoid fantasy coral forms and gratuitous extra species.\nExact large upper-water headline 'SUNBURST ANTHIAS'. Directly beneath, elegant italic 'Serranocirrhitus latus'. Secondary line 'Fathead anthias • Swallowtail basslet'. The hero's anatomy: deep oval laterally flattened body, rounded back, small oblique terminal mouth, large yellow-ringed eyes, yellow patch on gill cover, two yellow lines trailing behind the eye. Bright yellow upper body grades through orange-pink flanks to violet belly; remember body-relative colors remain correct when fish is inverted. Distinct visible ctenoid scales with yellow spots diminishing toward belly. Continuous translucent yellow dorsal fin, violet pelvic and anal fins, crescent tail edged yellow with fine violet outer border. No invented stripes, no tang tail spine, no ornamental elongated fins.\nOrganically integrate several beautiful studies rather than boxed panels: an enlarged eye-and-gill-cover detail dissolving into the left open water with thin curved leaders 'Yellow eye ring', 'Yellow cheek lines' and 'Yellow gill-cover patch'; a flowing magnification of the scales labeled 'Yellow scale spots fade toward the violet belly'; and a much smaller upright external side-profile study of this same species near the cave opening, linked by a curved orientation arrow to the inverted hero, text 'Can swim belly-up beneath overhangs'. Both fish studies must have matching diagnostic markings; no dense schooling. A tiny, explicitly magnified schematic cloud of animal plankton connects to the hero's small mouth with label 'Mainly zooplankton'. This is an explanatory inset, not giant prey in real scale.\nUse generous negative water for readable, concise open annotations: 'Secretive • solitary or small loose groups'; 'Caves, ledges and reef overhangs'; 'Tropical western Pacific'; 'Reported depth: 15–70 m'; 'Reported maximum: 13 cm total length'. One delicate geographic ribbon says 'Indonesia to Fiji & Tonga; southern Japan to the Great Barrier Reef & New Caledonia' without an invented range map. Main narrative is orientation beneath a reef ceiling, not an algae-feeding diagram or repeated fish-in-a-center grid.\nLower flowing water typography under 'Aquarium guidance — Tropical Marine Centre': 'Intermediate care • meaty foods • medium light'; 'Supplier lists reef safe; compatibility is not guaranteed for every fish or tank mate'. A small integrated caveat reads 'DORIS reports local collection pressure, notably in the Philippines'. Do not invent a tank volume, medical claim, global threatened classification, temperature range or guaranteed temperament. Keep the caveat readable. Do not add irrelevant ornamental text. Art first, substantial useful facts, asymmetric visual rhythm, varied study scales, fine gold-white curved leaders and clear sophisticated typography. Richly photorealistic natural fish, not painterly or cartoon. No rigid grid, detached cards, faux handwritten gibberish, dense text wall or mockup. Small source footer 'DORIS / FFESSM • FishBase • WoRMS • Tropical Marine Centre'.",
+    "image": "images/2026-12-02-factual-infographic-factual-infographic-sunburst-anthias.jpg",
+    "thumb": "thumbs/2026-12-02-factual-infographic-factual-infographic-sunburst-anthias.webp",
+    "color": "#434643",
+    "date": "2026-12-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "sunburst-anthias-inverted-swimming-reef-overhang-ceiling",
+      "imageSha256": "89d9d703e75f58aba12c5a2357bff5f01e30c10a82a36d3c70f858aa5762b40a",
+      "imageDHash": "d29fcff37133b3c7"
+    },
+    "factualInfographic": {
+      "topic": "Sunburst anthias (Serranocirrhitus latus) inverted swimming beneath reef overhangs, zooplankton feeding and aquarium compatibility",
+      "description": "Photorealistic cave-ceiling atlas of sunburst anthias inverted swimming, diagnostic coloration, zooplankton diet and attributed aquarium guidance.",
+      "sourceNote": "Read DORIS/FFESSM and FishBase independently for natural biology; WoRMS accepted taxon and synonyms; Tropical Marine Centre manufacturer species-care specifications for attributed aquarium guidance, not a universal compatibility guarantee. Fishes of Australia and AFD were inaccessible; no claims derived from their search snippets. Sources: https://doris.ffessm.fr/Especes/Serranocirrhitus-latus-Anthias-faucon-1613 https://fishbase.se/summary/Serranocirrhitus-latus.html https://www.marinespecies.org/aphia.php?p=taxdetails&id=282763 https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/282763 https://tropicalmarinecentre.com/uk/fat-head-anthias-07510",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-02T17:22:04.871782+00:00",
+        "sources": [
+          {
+            "id": "doris",
+            "publisher": "DORIS, French Federation of Underwater Studies and Sports (FFESSM)",
+            "title": "Serranocirrhitus latus, Anthias-faucon",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://doris.ffessm.fr/Especes/Serranocirrhitus-latus-Anthias-faucon-1613"
+          },
+          {
+            "id": "fb",
+            "publisher": "FishBase scientific consortium",
+            "title": "Serranocirrhitus latus, Hawkfish anthias",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://fishbase.se/summary/Serranocirrhitus-latus.html"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species (VLIZ)",
+            "title": "Serranocirrhitus latus accepted taxon",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=282763"
+          },
+          {
+            "id": "syn",
+            "publisher": "World Register of Marine Species (VLIZ)",
+            "title": "Synonyms of AphiaID 282763",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/282763"
+          },
+          {
+            "id": "tmc",
+            "publisher": "Tropical Marine Centre",
+            "title": "Fat Head Anthias, species care and reef suitability specifications",
+            "sourceType": "manufacturer-technical-documentation",
+            "url": "https://tropicalmarinecentre.com/uk/fat-head-anthias-07510"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Accepted marine species Serranocirrhitus latus Watanabe, 1949; synonym Dactylanthias mcmichaeli Whitley, 1962. Common names include sunburst anthias, fathead anthias and swallowtail basslet.",
+            "sourceIds": [
+              "worms",
+              "syn",
+              "doris"
+            ]
+          },
+          {
+            "claim": "Deep oval, laterally compressed body with a rounded back; bright yellow upper body grades through orange and pink flanks to a violet belly. Visible ctenoid scales carry yellow spots that diminish toward the belly.",
+            "sourceIds": [
+              "doris"
+            ]
+          },
+          {
+            "claim": "Small oblique terminal mouth; eyes ringed with yellow, yellow opercular patch and two yellow lines trailing behind the eye. Continuous translucent yellow dorsal fin; translucent violet pelvic and anal fins; crescent tail with yellow edging and a fine violet border.",
+            "sourceIds": [
+              "doris"
+            ]
+          },
+          {
+            "claim": "Reported maximum total length 13 cm, not a typical adult-size guarantee.",
+            "sourceIds": [
+              "fb",
+              "doris"
+            ]
+          },
+          {
+            "claim": "Tropical western Pacific: Indonesia to Fiji and Tonga, southern Japan to the Great Barrier Reef and New Caledonia. Coral reefs, particularly outer reefs, passes, overhangs and caves; reported depth 15 to 70 m.",
+            "sourceIds": [
+              "doris",
+              "fb"
+            ]
+          },
+          {
+            "claim": "Feeds mainly on zooplankton. Show tiny suspended animal plankton near the mouth, not algae grazing or coral biting.",
+            "sourceIds": [
+              "doris"
+            ]
+          },
+          {
+            "claim": "Secretive fish, solitary or in small loose groups near caves, ledges and drop-offs. Stays close to the substrate; can swim belly-up beneath an overhang ceiling as well as normally oriented. Do not depict a dense open-water school or inverted swimming as illness.",
+            "sourceIds": [
+              "doris",
+              "fb"
+            ]
+          },
+          {
+            "claim": "DORIS reports local population declines, notably in the Philippines, linked to aquarium demand; this is a local-pressure caveat, not a claim of global threatened status.",
+            "sourceIds": [
+              "doris"
+            ]
+          },
+          {
+            "claim": "Aquarium guidance from Tropical Marine Centre: intermediate care, carnivorous diet with meaty foods, medium light requirements, suited to reef tanks and listed reef safe. These are supplier recommendations, not a guarantee for every individual or tank mate; wild zooplankton feeding does not establish universal aquarium compatibility. No sourced minimum tank capacity is asserted.",
+            "sourceIds": [
+              "tmc",
+              "doris"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
+  },
+  {
     "id": "2026-12-02-factual-infographic-factual-infographic-sailfin-tang",
     "title": "Factual infographic: Sailfin Tang",
     "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-02T00:20; concept=sailfin-tang-leafy-algae-cropping-lagoon-reef; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Zebrasoma velifer",
