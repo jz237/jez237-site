@@ -20640,5 +20640,65 @@
     ]
    }
   ]
+ },
+ "2026-12-02-factual-infographic-factual-infographic-purple-tang": {
+  "dek": "The purple tang is a deep blue reef fish with a yellow tail. It feeds on bottom-growing algae by day and moves into reef-wall shelter at sunset.",
+  "glance": [
+   [
+    "Scientific name",
+    "Zebrasoma xanthurum"
+   ],
+   [
+    "Other common name",
+    "Yellowtail tang"
+   ],
+   [
+    "Range",
+    "Western Indian Ocean, Red Sea to Persian Gulf; records from Maldives"
+   ],
+   [
+    "Reported maximum",
+    "36.7 cm total length"
+   ],
+   [
+    "Diet",
+    "Benthic algae"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Blue body, yellow tail",
+    "body": [
+     "The purple tang has a deep blue body and a bright yellow tail. Small dark spots on its head become lines toward the tail. Its dorsal fin is continuous, and extremely small scales give the skin a leathery appearance.",
+     "FishBase reports a maximum total length of 36.7 cm. That is a reported maximum, not a typical adult length. The accepted scientific name is Zebrasoma xanthurum, in the family Acanthuridae."
+    ],
+    "sources": [
+     "oca",
+     "fb",
+     "worms"
+    ]
+   },
+   {
+    "heading": "From feeding grounds to shelter",
+    "body": [
+     "This fish lives in coral-rich and rocky reef habitat in the western Indian Ocean, from the Red Sea to the Persian Gulf, with records from Maldives. It eats benthic algae. FishBase reports that small, numerous pharyngeal teeth suggest a diet mainly of filamentous algae.",
+     "Oregon Coast Aquarium describes purple tangs living in small groups but feeding mostly alone or in pairs during the day. At sunset they stop feeding and move toward shelter near the reef wall, taking cover among coral colonies and in crevices. Like other tangs, they have a sharp defensive spine."
+    ],
+    "sources": [
+     "fb",
+     "oca"
+    ]
+   },
+   {
+    "heading": "Aquarium guidance and compatibility",
+    "body": [
+     "The Ornamental Aquatic Trade Association gives group-level guidance for tangs, not a purple-tang-specific tank minimum. It recommends a mature filtered setup, swimming room, rockwork cover and algae-rich foods such as nori, algae-based flake and grazing tabs. Space needs to accommodate the full-grown fish.",
+     "Tangs can be territorial and bully newcomers, particularly fish with similar body shapes. Wild groups do not promise peaceful aquarium groups. Tank mates and species-specific requirements need specialist assessment. Corals and other sensitive reef inhabitants may need different water parameters, so algae feeding is not a guarantee of universal reef compatibility. Ammonia and nitrite should be zero. Tang tail spines can injure people."
+    ],
+    "sources": [
+     "oata"
+    ]
+   }
+  ]
  }
 }

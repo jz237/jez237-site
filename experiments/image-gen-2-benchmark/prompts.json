@@ -38834,5 +38834,138 @@
       },
       "group": "reef-fish"
     }
+  },
+  {
+    "id": "2026-12-02-factual-infographic-factual-infographic-purple-tang",
+    "title": "Factual infographic: Purple Tang",
+    "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-02T08:20; concept=purple-tang-sunset-refuge-reef-wall-crevice; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Zebrasoma xanthurum",
+    "prompt": "Create the finished fancy, highly detailed, colorful PHOTOREALISTIC aquarium reef-fish infographic itself, not a photographed poster, frame or UI. A luxurious flowing underwater atlas with cinematic reef-wall twilight: sapphire and violet water grading to warm amber caustics, coral rose and muted turquoise rock, brilliant lemon-yellow tail as the focal accent. Dominant exquisitely resolved adult PURPLE TANG, Zebrasoma xanthurum, sweeping diagonally toward an open reef-wall crevice at sunset, side view readable, natural proportions, continuous dorsal fin, very fine leathery scales, deep blue body, dark head spots resolving into fine body lines, vivid yellow caudal fin. No imaginary rainbow markings. Rich foreground coral texture, suspended particles and convincing water depth, realistic macro optics. Keep hero uncluttered and large. This plate emphasizes the DAY-TO-SHELTER transition, not a repeated tang algae-bite-and-tail-scalpel poster.\nProminent upper title exact 'PURPLE TANG', directly beneath in refined italic 'Zebrasoma xanthurum', smaller 'Yellowtail tang'. Interweave open delicate labels into the negative water, asymmetrical composition, no rigid panel grid, no identical cards. A soft curved light pathway leads from a small sunlit rock/algae feeding vignette to the dominant twilight hero and finally the dark but visible sheltered crevice. Label this pathway 'By day: benthic algae' and 'At sunset: shelter among coral and crevices'. These small studies show the same species, not extra species profiles. A magnified biological surface study dissolved into the upper water shows dark head spots turning into fine lines and the tiny-scale leathery skin, labels 'Head spots become body lines' and 'Fine scales, leathery appearance'. Use scientifically credible external anatomy only; no invented internal cutaway. Small elegant Western Indian Ocean coastline locator, Red Sea to Persian Gulf, label 'Records from Maldives' with a separate locator point, no continuous range overclaim.\nConcise readable open typesetting in a naturally widening lower-water area: 'Coral-rich and rocky reefs'; 'Reported maximum: 36.7 cm total length'; 'Small groups; feeds mostly alone or in pairs'. A delicate leader can identify the tail base 'Sharp defensive spine: handle with care', but do not make this the main study or claim venom.\nLower flowing aquarium note headed 'Aquarium guidance, not a wild-life rule': 'Mature filtration, swimming room and rockwork shelter'; 'Algae-rich foods: nori and grazing foods'; 'Territorial: assess similar-shaped tank mates'; 'Reef compatibility is not guaranteed; corals may need different water parameters'; 'Ammonia and nitrite: zero'. Tiny attribution 'Care guidance: OATA (tangs as a group). Plan for full-grown size; seek species-specific advice.' Do not invent a tank volume, depth range or typical adult size. All facts must match these exact qualified statements. Refined confident title, genuinely readable scientific labels, thin curved leaders, generous breathing room and organically connected biological studies. Extremely detailed photorealistic fish and reef, not painterly, schematic fish silhouette or cartoon. Render directly as one coherent premium educational artwork. Source footer small and readable: 'Oregon Coast Aquarium · FishBase · WoRMS · OATA'.",
+    "image": "images/2026-12-02-factual-infographic-factual-infographic-purple-tang.jpg",
+    "thumb": "thumbs/2026-12-02-factual-infographic-factual-infographic-purple-tang.webp",
+    "color": "#3e384d",
+    "date": "2026-12-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "purple-tang-sunset-refuge-reef-wall-crevice",
+      "imageSha256": "cfe062fe204935a3e366428a613ebf9e765889c1a1bd1044a32cadf0e7877b1f",
+      "imageDHash": "39438343e7385841"
+    },
+    "factualInfographic": {
+      "topic": "Purple tang (Zebrasoma xanthurum) sunset reef-wall shelter, diagnostic markings and aquarium compatibility",
+      "description": "Photorealistic purple tang atlas centered on sunset shelter, diagnostic markings, algae diet and qualified aquarium guidance.",
+      "sourceNote": "Read Oregon Coast Aquarium, FishBase, WoRMS records and OATA PDF. Excluded Oregon size unit typo and inconsistent depth ranges. Group care guidance explicitly attributed; no universal reef-safety promise. Sources: https://aquarium.org/animals/purple-tang/ https://www.fishbase.se/summary/Zebrasoma-xanthurum.html https://www.marinespecies.org/rest/AphiaRecordsByName/Zebrasoma%20xanthurum?like=false&marine_only=true https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/219681 https://ornamentalfish.org/wp-content/uploads/Tangs-and-rabbitfish-Sept-2022.pdf",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-02T13:22:03.187124+00:00",
+        "sources": [
+          {
+            "id": "oca",
+            "publisher": "Oregon Coast Aquarium",
+            "title": "Purple Tang",
+            "sourceType": "museum",
+            "url": "https://aquarium.org/animals/purple-tang/"
+          },
+          {
+            "id": "fb",
+            "publisher": "FishBase",
+            "title": "Zebrasoma xanthurum",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.fishbase.se/summary/Zebrasoma-xanthurum.html"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Accepted Zebrasoma xanthurum record",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaRecordsByName/Zebrasoma%20xanthurum?like=false&marine_only=true"
+          },
+          {
+            "id": "syn",
+            "publisher": "World Register of Marine Species",
+            "title": "Synonyms of AphiaID 219681",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/219681"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to care for tangs & rabbitfish, September 2022",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://ornamentalfish.org/wp-content/uploads/Tangs-and-rabbitfish-Sept-2022.pdf"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Purple tang, also called yellowtail tang, is the accepted marine species Zebrasoma xanthurum (Blyth, 1852), family Acanthuridae. WoRMS lists Acanthurus xanthurus and the misspelling Zebrasoma xanthurus as unaccepted synonyms.",
+            "sourceIds": [
+              "oca",
+              "worms",
+              "syn"
+            ]
+          },
+          {
+            "claim": "Deep blue body with bright yellow tail; small dark spots on the head become lines toward the tail; a single continuous dorsal fin and extremely small scales give a leathery appearance.",
+            "sourceIds": [
+              "oca"
+            ]
+          },
+          {
+            "claim": "FishBase reports maximum total length 36.7 cm. This is a reported maximum, not typical adult length. The Oregon Coast Aquarium page has an apparent unit error (25 m), which is excluded.",
+            "sourceIds": [
+              "fb"
+            ]
+          },
+          {
+            "claim": "Western Indian Ocean, Red Sea to Persian Gulf, with records from Maldives; coral-rich and rocky reef habitat. Depth accounts differ, so no precise depth range is asserted on this plate.",
+            "sourceIds": [
+              "fb",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Feeds on benthic algae. FishBase reports small numerous pharyngeal teeth suggesting a diet mainly of filamentous algae; this inference is not a demonstrated mechanism diagram on this plate.",
+            "sourceIds": [
+              "oca",
+              "fb"
+            ]
+          },
+          {
+            "claim": "Purple tangs live in small groups but feed mostly alone or in pairs during the day. At sunset they stop feeding and move to shelter near the reef wall, taking cover among coral colonies and crevices.",
+            "sourceIds": [
+              "oca"
+            ]
+          },
+          {
+            "claim": "Like other tangs, the purple tang has a sharp defensive spine. OATA describes tang tail-region modified scales as scalpel-like and capable of injuring people; no species-specific venom claim is made.",
+            "sourceIds": [
+              "oca",
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level aquarium guidance: mature filtered setup, swimming room with rockwork cover, algae-rich foods such as nori, algae-based flake and grazing tabs. Check species-specific requirements.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level compatibility guidance: tangs can be territorial and bully newcomers, particularly similar body shapes; do not assume wild groups will be harmonious in an aquarium. Check all tank mates with a specialist.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level reef-aquarium caveat: corals and other sensitive species may require different water parameters. Algae feeding is not a guarantee of universal reef compatibility. Ammonia and nitrite should be zero; plan space for full-grown fish rather than infer a species-specific tank minimum from generic guidance. No tank capacity is asserted.",
+            "sourceIds": [
+              "oata"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
   }
 ]
