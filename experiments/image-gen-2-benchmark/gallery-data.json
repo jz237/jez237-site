@@ -38697,5 +38697,142 @@
       },
       "group": "reef-fish"
     }
+  },
+  {
+    "id": "2026-12-02-factual-infographic-factual-infographic-powder-blue-surgeon",
+    "title": "Factual infographic: Powder Blue Surgeonfish",
+    "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-02T04:20; concept=powder-blue-surgeonfish-crevice-grazing-tail-scalpel-reef; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Acanthurus leucosternon",
+    "prompt": "Create a fancy, richly colorful PHOTOREALISTIC aquarium reef-fish educational atlas, an intricate flowing artwork rather than a boxed infographic grid. Render the finished artwork directly, not a poster mockup. Headline exact text \"POWDER BLUE SURGEONFISH\", scientific name \"Acanthurus leucosternon\" directly underneath in elegant italic. Secondary small text \"Also called the powder blue tang\". A huge lifelike oval blue fish sweeps diagonally above an algae-flecked reef ledge, taking most of the composition; nose lowered toward a rock crevice, tail toward upper right. Accurate laterally flattened deep body, fine scales, small pointed beak-like mouth, black head, broad white throat band running toward pectoral base, brilliant yellow dorsal fin and yellow caudal base, white pelvic and anal fins, crescent tail, anatomically credible fin rays and clear pectoral fin. No invented stripes or sailfin shape. Bright natural underwater caustics, dimensional cyan water, blue shadows, scattered restrained peach and violet coral accents, genuine photographic skin and reef textures. Crisp delicate pale-gold leaders and ivory type in open water connect the animal to organically nested biological studies. Avoid detached cards, rigid columns, crowded text or dense prose.\nAt lower left, a large detailed mouth close-up shows tiny teeth and algae at the lip of a narrow rock crevice, with concise text \"Crevice grazer\" and \"Benthic algae reached with a small, beak-like mouth\". No coral bite or speculative internal anatomy. A curving leader travels from the hero's actual tail base into a labeled external close-up: \"Tail-base scalpel\" / \"A sharp defensive spine on each side; handling can cause injury\". The spine must be at the caudal peduncle, never the tail-fin tip, not a gigantic weapon; no species venom claim.\nAt upper left, shallow reef habitat dissolves into a subtle range ribbon reading \"Indian Ocean to Bali\" / \"Clear shallow reefs, reef flats and upper seaward slopes\". Add a slim length annotation under the hero: \"Average 19–23 cm (7.5–9 in)\" and smaller \"Reported maximum 54 cm (21 in), not typical adult size\". Integrate a clear behavior note into the reef's open-water edge: \"Territorial grazer\" / \"Often solitary; may feed in large groups when food is plentiful\". Do not portray a compulsory aquarium school.\nAlong the lower sweeping reef edge integrate legible aquarium guidance in concise open annotations with a small rocky refuge silhouette: \"Aquarium guidance, not wild biology\" / \"Mature filtered system • Swimming space • Rockwork cover • Secure lid\"; \"Algae-rich foods, including nori; avoid overfeeding\"; \"Ammonia and nitrite: zero\". Prominent caution: \"Territorial: may bully newcomers; avoid shy tank mates\". Smaller caveat \"Check species-specific compatibility. Reef water requirements must also suit sensitive inhabitants; no blanket reef-safety promise.\" No numerical tank capacity or universal minimum. Tiny footer \"Sources: Aquarium of the Pacific • Georgia Aquarium • WoRMS • OATA\". Maintain substantial readable information but preserve beautiful spacious visual flow. All studies depict this same species, no second species, no decorative invented organs, no fantasy fluorescence, no branding or watermarks.",
+    "image": "images/2026-12-02-factual-infographic-factual-infographic-powder-blue-surgeon.jpg",
+    "thumb": "thumbs/2026-12-02-factual-infographic-factual-infographic-powder-blue-surgeon.webp",
+    "color": "#405e66",
+    "date": "2026-12-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "powder-blue-surgeonfish-crevice-grazing-tail-scalpel-reef",
+      "imageSha256": "c7cb384b3cbe32a434b72f118105deb735e5a3c058ab10c8d35d35db1f7ec7f6",
+      "imageDHash": "c489b2a989b4cbd8"
+    },
+    "factualInfographic": {
+      "topic": "Powder blue surgeonfish (Acanthurus leucosternon) crevice algae grazing, tail defense and territorial reef biology",
+      "description": "Photorealistic reef atlas of powder blue surgeonfish identification, crevice algae grazing, tail defense, habitat and qualified aquarium guidance.",
+      "sourceNote": "Read Aquarium of the Pacific and Georgia Aquarium species accounts, WoRMS accepted record and synonym API, and OATA group care sheet. https://www.aquariumofpacific.org/onlinelearningcenter/species/powder_blue_tang https://www.georgiaaquarium.org/animal/powder-blue-surgeonfish/ https://www.marinespecies.org/rest/AphiaRecordByAphiaID/219628 https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/219628 https://ornamentalfish.org/wp-content/uploads/Tangs-and-rabbitfish-Sept-2022.pdf",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-02T09:22:13.127050+00:00",
+        "sources": [
+          {
+            "id": "aop",
+            "publisher": "Aquarium of the Pacific",
+            "title": "Powder Blue Tang",
+            "sourceType": "museum",
+            "url": "https://www.aquariumofpacific.org/onlinelearningcenter/species/powder_blue_tang"
+          },
+          {
+            "id": "ga",
+            "publisher": "Georgia Aquarium",
+            "title": "Powder Blue Surgeonfish",
+            "sourceType": "museum",
+            "url": "https://www.georgiaaquarium.org/animal/powder-blue-surgeonfish/"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Acanthurus leucosternon accepted record",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaRecordByAphiaID/219628"
+          },
+          {
+            "id": "syn",
+            "publisher": "World Register of Marine Species",
+            "title": "Acanthurus leucosternon synonyms",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/219628"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to care for tangs and rabbitfish",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://ornamentalfish.org/wp-content/uploads/Tangs-and-rabbitfish-Sept-2022.pdf"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Accepted marine species Acanthurus leucosternon, family Acanthuridae; powder blue tang and powder blue surgeonfish are common names. Verified synonyms and misspelling records: Acanthurus delisiani, Acanthurus delisianus, Acanthurus leucosternum, Hepatus leucosternon, Rhombotides leucosternon.",
+            "sourceIds": [
+              "worms",
+              "syn",
+              "aop",
+              "ga"
+            ]
+          },
+          {
+            "claim": "Deep, laterally compressed oval vivid blue body, black head, broad white band from pectoral fin to throat, yellow dorsal fin and caudal-fin base, white pelvic and anal fins, crescent-shaped tail; small pointed beak-like mouth with tiny sharp teeth.",
+            "sourceIds": [
+              "aop",
+              "ga"
+            ]
+          },
+          {
+            "claim": "Aquarium of the Pacific reports average length 19 to 23 cm (7.5 to 9 inches), and maximum 54 cm (21 inches); maximum is not typical adult size.",
+            "sourceIds": [
+              "aop"
+            ]
+          },
+          {
+            "claim": "Range: Indian Ocean from eastern Africa to the Andaman Sea, southwest Indonesia and Christmas Island, extending into the western Pacific to Bali. Clear shallow coral reefs, especially reef flats and upper seaward slopes; Georgia Aquarium reports depths down to 25 m.",
+            "sourceIds": [
+              "aop",
+              "ga"
+            ]
+          },
+          {
+            "claim": "Herbivore grazing benthic algae, including algae in small crevices accessed by the beak-like mouth; can graze singly or in large feeding groups.",
+            "sourceIds": [
+              "aop"
+            ]
+          },
+          {
+            "claim": "Typically solitary and territorial; may become aggressive toward fish invading its territory when food is scarce; feeds in groups when food is plentiful. Wild feeding groups do not guarantee aquarium compatibility.",
+            "sourceIds": [
+              "aop",
+              "oata"
+            ]
+          },
+          {
+            "claim": "Sharp defensive scalpel spine on each side of the caudal peduncle (tail base). Tangs can inflict handling injuries. Show a labeled external tail-base close-up, not a venom claim for this species.",
+            "sourceIds": [
+              "ga",
+              "aop",
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level aquarium guidance for tangs: mature filtered system, rockwork cover, swimming space and a secure lid; match aquarium size to full-grown fish, larger active species need larger aquariums. No species-specific minimum tank volume is asserted here.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level aquarium guidance: algae-rich foods such as nori, algae-based flake and grazing tabs; avoid overfeeding. Ammonia and nitrite should be zero; regular testing and good husbandry matter because tangs may be sensitive to poor water quality and some are prone to white spot parasites.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level compatibility caveat: active tangs should not be mixed with shy fish, territorial tangs may bully new additions; seek species-specific advice. In reef aquariums water parameters may need adjustment for more sensitive species. Algal feeding is not a blanket promise of reef safety.",
+            "sourceIds": [
+              "oata",
+              "aop"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
   }
 ]
