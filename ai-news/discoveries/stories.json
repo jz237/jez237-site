@@ -1,11 +1,103 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-01",
+  "coverageEnd": "2026-12-02",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "proof",
+      "modelNote": "Internal research Claude discovered the results; version undisclosed. AI models wrote Lean 4 proofs.",
+      "sources": [
+        "https://github.com/anthropics/formal-math/tree/main/lattices",
+        "https://blog.cloudflare.com/pq-is-still-safe/",
+        "https://www.nature.com/articles/d41586-026-03913-3"
+      ],
+      "status": "New theoretical result; formal checks reported by Anthropic, not rerun here. Some formal statements differ from the papers.",
+      "takeaway": "Anthropic reports that a research version of Claude found new quantum-computer methods for solving mathematical puzzles behind some quantum-resistant encryption. The work changes what researchers know about these puzzles, not whether today’s internet connections are safe. Anthropic released four papers and computer-checkable proofs, but has not described the human guidance in detail. Independent cryptographers say the attacks need nonexistent hardware and fantastically long runtimes; they do not break deployed encryption in practice.",
+      "title": "AI finds new theoretical routes through encryption’s mathematical locks · November 30",
+      "id": "d-1577705137567178934-claude-lattice-quantum-algorithms",
+      "coveredOn": "2026-12-02",
+      "context": "🔬 **AI Discovery Watch · December 2, 2026**\n\n**AI finds new theoretical routes through encryption’s mathematical locks · November 30**\nAnthropic reports that a research version of Claude found new quantum-computer methods for solving mathematical puzzles behind some quantum-resistant encryption. The work changes what researchers know about these puzzles, not whether today’s internet connections are safe. Anthropic released four papers and computer-checkable proofs, but has not described the human guidance in detail. Independent cryptographers say the attacks need nonexistent hardware and fantastically long runtimes; they do not break deployed encryption in practice.\n\n**AI used:** Internal research Claude discovered the results; version undisclosed. AI models wrote Lean 4 proofs.\n**Evidence:** New theoretical result; formal checks reported by Anthropic, not rerun here. Some formal statements differ from the papers.\nOriginal source: <https://github.com/anthropics/formal-math/tree/main/lattices>\nSupporting source: <https://blog.cloudflare.com/pq-is-still-safe/>\nSupporting source: <https://www.nature.com/articles/d41586-026-03913-3>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "LabApprentice used Claude Opus 5.5 to write, run and revise robot/instrument code; model weights stayed fixed.",
+      "sources": [
+        "https://arxiv.org/abs/2611.40568",
+        "https://arxiv.org/html/2611.40568v1"
+      ],
+      "status": "AI running experiments; preliminary preprint, one bench and one run per condition. Not independently replicated.",
+      "takeaway": "A lab robot used instrument readings to improve its own working instructions, then reused those lessons to make and measure electrically conducting gels. For example, it learned to stop pouring early because liquid kept arriving afterward. Across repeated tasks, planning and robot-motion time fell 22–59%; that does not mean entire experiments finished that much faster. People designed the tasks and safety controls, supplied the recipe, and still helped with cables and other bench work. This shows reusable experimental skills, not a new material discovery.",
+      "title": "A lab robot keeps lessons from its experiments · November 30",
+      "id": "d-1577705377125105727-labapprentice-physical-experiment-memory",
+      "coveredOn": "2026-12-02",
+      "context": "🔬 **AI Discovery Watch · December 2, 2026**\n\n**A lab robot keeps lessons from its experiments · November 30**\nA lab robot used instrument readings to improve its own working instructions, then reused those lessons to make and measure electrically conducting gels. For example, it learned to stop pouring early because liquid kept arriving afterward. Across repeated tasks, planning and robot-motion time fell 22–59%; that does not mean entire experiments finished that much faster. People designed the tasks and safety controls, supplied the recipe, and still helped with cables and other bench work. This shows reusable experimental skills, not a new material discovery.\n\n**AI used:** LabApprentice used Claude Opus 5.5 to write, run and revise robot/instrument code; model weights stayed fixed.\n**Evidence:** AI running experiments; preliminary preprint, one bench and one run per condition. Not independently replicated.\nOriginal source: <https://arxiv.org/abs/2611.40568>\nSupporting source: <https://arxiv.org/html/2611.40568v1>"
+    },
+    {
+      "category": "Medicine & biology",
+      "evidenceKind": "lab",
+      "modelNote": "CellGemma, based on Gemma 4 E4B, predicted cell responses and prioritized candidates; humans ran the experiments.",
+      "sources": [
+        "https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf",
+        "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/"
+      ],
+      "status": "Laboratory results reported in a preprint by Google and academic collaborators; not independent replication or clinical evidence.",
+      "takeaway": "CellGemma helped researchers find drugs that make some thyroid cancer cells easier for engineered immune cells to recognize and attack. The AI predicted which treatments would increase a target protein on the cancer cells’ surface; human researchers chose candidates and tested them in the lab. Some previously resistant cells became vulnerable, but another tested cancer cell line gained little benefit. This is a cell-culture proof of concept, not a proven cancer treatment: effects in patients and on healthy tissue remain unknown.",
+      "title": "AI-guided drugs help immune cells recognize some cancer cells · December 1",
+      "id": "d-1577705698836348995-cellgemma-thyroid-immune-sensitization",
+      "coveredOn": "2026-12-02",
+      "context": "🔬 **AI Discovery Watch · December 2, 2026**\n\n**AI-guided drugs help immune cells recognize some cancer cells · December 1**\nCellGemma helped researchers find drugs that make some thyroid cancer cells easier for engineered immune cells to recognize and attack. The AI predicted which treatments would increase a target protein on the cancer cells’ surface; human researchers chose candidates and tested them in the lab. Some previously resistant cells became vulnerable, but another tested cancer cell line gained little benefit. This is a cell-culture proof of concept, not a proven cancer treatment: effects in patients and on healthy tissue remain unknown.\n\n**AI used:** CellGemma, based on Gemma 4 E4B, predicted cell responses and prioritized candidates; humans ran the experiments.\n**Evidence:** Laboratory results reported in a preprint by Google and academic collaborators; not independent replication or clinical evidence.\nOriginal source: <https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf>\nSupporting source: <https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Unnamed, unreleased internal OpenAI model. Exact version and paper-specific human guidance not disclosed.",
+      "sources": [
+        "https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf",
+        "https://www.scientificamerican.com/article/openais-new-math-breakthrough-might-yield-better-ai-someday/"
+      ],
+      "status": "Early proof claim; independent reporting describes ongoing scrutiny, not completed verification or practical acceleration.",
+      "takeaway": "OpenAI claims a proof that multiplying large grids of numbers has an exact theoretical speed limit, matching an earlier proposed method. The new claim rules out doing fundamentally better within the paper’s mathematical model, rather than just offering another faster method. These calculations underpin scientific simulations and AI, but the result does not demonstrate faster software today. OpenAI credits an unpublished research model; people organized the research and release, while this paper’s human guidance remains unclear. Outside mathematicians are still working to understand and verify the proof.",
+      "title": "AI proof claims an unavoidable limit for multiplying grids of numbers · November 24",
+      "id": "d-1577705924468940861-openai-matrix-multiplication-lower-bound",
+      "coveredOn": "2026-12-02",
+      "context": "🔬 **AI Discovery Watch · December 2, 2026**\n\n**AI proof claims an unavoidable limit for multiplying grids of numbers · November 24**\nOpenAI claims a proof that multiplying large grids of numbers has an exact theoretical speed limit, matching an earlier proposed method. The new claim rules out doing fundamentally better within the paper’s mathematical model, rather than just offering another faster method. These calculations underpin scientific simulations and AI, but the result does not demonstrate faster software today. OpenAI credits an unpublished research model; people organized the research and release, while this paper’s human guidance remains unclear. Outside mathematicians are still working to understand and verify the proof.\n\n**AI used:** Unnamed, unreleased internal OpenAI model. Exact version and paper-specific human guidance not disclosed.\n**Evidence:** Early proof claim; independent reporting describes ongoing scrutiny, not completed verification or practical acceleration.\nOriginal source: <https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf>\nSupporting source: <https://www.scientificamerican.com/article/openais-new-math-breakthrough-might-yield-better-ai-someday/>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "ChatGPT Astra found the construction; exact model version not specified. Human author revised exposition and prior-work context.",
+      "sources": [
+        "https://arxiv.org/abs/2611.13281",
+        "https://arxiv.org/html/2611.13281#S1.SS3"
+      ],
+      "status": "Author-reported new construction in a preprint; no independent or machine verification established.",
+      "takeaway": "A new mathematical construction can recover a damaged number by checking only a fixed handful of other entries, even as the amount of encoded information grows. It works with idealized exact numbers in a setting where researchers had conjectured this was impossible. Mathematician Zeev Dvir credits ChatGPT Astra with the complete construction; he simplified its presentation and explained earlier research. The codes require extremely bulky encodings. This is a theoretical preprint, not a tested storage technology, and independent verification has not been established.",
+      "title": "AI finds error-correcting codes that defy a mathematical expectation · November 9",
+      "id": "d-1577706199493775441-astra-real-number-local-correction",
+      "coveredOn": "2026-12-02",
+      "context": "🔬 **AI Discovery Watch · December 2, 2026**\n\n**AI finds error-correcting codes that defy a mathematical expectation · November 9**\nA new mathematical construction can recover a damaged number by checking only a fixed handful of other entries, even as the amount of encoded information grows. It works with idealized exact numbers in a setting where researchers had conjectured this was impossible. Mathematician Zeev Dvir credits ChatGPT Astra with the complete construction; he simplified its presentation and explained earlier research. The codes require extremely bulky encodings. This is a theoretical preprint, not a tested storage technology, and independent verification has not been established.\n\n**AI used:** ChatGPT Astra found the construction; exact model version not specified. Human author revised exposition and prior-work context.\n**Evidence:** Author-reported new construction in a preprint; no independent or machine verification established.\nOriginal source: <https://arxiv.org/abs/2611.13281>\nSupporting source: <https://arxiv.org/html/2611.13281#S1.SS3>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Group Evolution ran ten Claude Opus 5.5 agents at high effort. Lean checked proofs; other named models were comparisons.",
+      "sources": [
+        "https://arxiv.org/abs/2612.00750",
+        "https://arxiv.org/html/2612.00750v1#S5",
+        "https://github.com/xingsixue123/polylog-memory-bandits"
+      ],
+      "status": "Preliminary preprint; Lean proof checks reported, not rerun here. One research run; AI reviewers are not independent researchers.",
+      "takeaway": "Ten AI agents claim a mathematical way to learn from repeated choices with slowly growing memory needs. The computer sees only its chosen option’s outcome, and the possible outcomes are fixed beforehand. The claimed guarantee nearly matches the best possible average performance without the same memory restriction. People supplied the problem and built the system; agents developed the method and proof. The team reports machine verification, but enormous constants make the method impractical, and independent confirmation is missing.",
+      "title": "AI teammates claim a new limit for learning with restricted memory · December 1",
+      "id": "d-1577706355563823397-group-evolution-limited-memory-learning",
+      "coveredOn": "2026-12-02",
+      "context": "🔬 **AI Discovery Watch · December 2, 2026**\n\n**AI teammates claim a new limit for learning with restricted memory · December 1**\nTen AI agents claim a mathematical way to learn from repeated choices with slowly growing memory needs. The computer sees only its chosen option’s outcome, and the possible outcomes are fixed beforehand. The claimed guarantee nearly matches the best possible average performance without the same memory restriction. People supplied the problem and built the system; agents developed the method and proof. The team reports machine verification, but enormous constants make the method impractical, and independent confirmation is missing.\n\n**AI used:** Group Evolution ran ten Claude Opus 5.5 agents at high effort. Lean checked proofs; other named models were comparisons.\n**Evidence:** Preliminary preprint; Lean proof checks reported, not rerun here. One research run; AI reviewers are not independent researchers.\nOriginal source: <https://arxiv.org/abs/2612.00750>\nSupporting source: <https://arxiv.org/html/2612.00750v1#S5>\nSupporting source: <https://github.com/xingsixue123/polylog-memory-bandits>"
+    },
     {
       "category": "Physics & materials",
       "evidenceKind": "lab",
