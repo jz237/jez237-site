@@ -20470,5 +20470,46 @@
     ]
    }
   ]
+ },
+ "2026-12-01-factual-infographic-factual-infographic-ocean-tides-the-mov": {
+  "dek": "Ocean tides are long-period waves driven by forces exerted by the Moon and Sun. Their rise and fall can be described by crests, troughs, and tidal range.",
+  "glance": [
+   [
+    "Main influences",
+    "Moon and Sun"
+   ],
+   [
+    "High tide",
+    "Wave crest"
+   ],
+   [
+    "Low tide",
+    "Wave trough"
+   ],
+   [
+    "Tidal range",
+    "Height difference between high and low tide"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "The tide wave",
+    "body": [
+     "Tides are long-period waves moving through the ocean in response to forces exerted by the Moon and Sun. When the crest reaches a location, high tide occurs. The trough corresponds to low tide. The difference between their heights is the tidal range."
+    ],
+    "sources": [
+     "noaa"
+    ]
+   },
+   {
+    "heading": "The Moon and Sun",
+    "body": [
+     "The Moon’s gravitational pull causes ocean bulges on both the near and far sides of Earth in an idealized diagram. The Sun also influences tides. Local tides do not always align perfectly with the Moon, so the idealized diagram is not a precise map of real ocean heights."
+    ],
+    "sources": [
+     "nasa"
+    ]
+   }
+  ]
  }
 }

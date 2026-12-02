@@ -28908,5 +28908,82 @@
       },
       "group": "nature-science"
     }
+  },
+  {
+    "id": "2026-12-01-factual-infographic-factual-infographic-ocean-tides-the-mov",
+    "title": "Factual infographic: Ocean Tides, the Moving Wave",
+    "tests": "factual_subtype: factual-infographic; ; archive_slot=2026-12-01T16:20; concept=ocean-tidal-wave-lunar-gravity; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly detailed, artwork-led scientific infographic titled Ocean Tides: The Moving Wave. Dominant luminous coastal ocean cross-section, with tidal wave crest and trough flowing toward a realistic shore, annotated high tide, low tide and tidal range. Integrate an explicitly labeled idealized, not-to-scale Earth–Moon diagram showing lunar gravitational influence and near and far ocean bulges, plus a smaller Sun and its influence. Explain that local tides need not align perfectly with the Moon. Flowing open callouts and fine leader lines, natural ocean blues, exquisite scientific illustration, readable concise type, no rigid boxes, no photographed poster. Do not imply the idealized diagram is an actual map of ocean heights.",
+    "image": "images/2026-12-01-factual-infographic-factual-infographic-ocean-tides-the-mov.jpg",
+    "thumb": "thumbs/2026-12-01-factual-infographic-factual-infographic-ocean-tides-the-mov.webp",
+    "color": "#91b5ba",
+    "date": "2026-12-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "ocean-tidal-wave-lunar-gravity",
+      "imageSha256": "2ba4da6ed7f758033db3b7cd50b9fbc807a756c5dbf88e5c7161e291c3158a75",
+      "imageDHash": "cd73320da4b10103"
+    },
+    "factualInfographic": {
+      "topic": "How lunar and solar gravity drive ocean tides",
+      "description": "An artwork-led depiction of ocean tides, tidal range and an idealized lunar influence schematic.",
+      "sourceNote": "Sources: https://oceanservice.noaa.gov/facts/tides.html ; https://science.nasa.gov/moon/tides/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-02T01:21:06.368099+00:00",
+        "sources": [
+          {
+            "id": "noaa",
+            "publisher": "NOAA National Ocean Service",
+            "title": "What are tides?",
+            "sourceType": "government-agency",
+            "url": "https://oceanservice.noaa.gov/facts/tides.html"
+          },
+          {
+            "id": "nasa",
+            "publisher": "NASA Science",
+            "title": "Tides",
+            "sourceType": "government-agency",
+            "url": "https://science.nasa.gov/moon/tides/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Tides are long-period ocean waves produced in response to forces exerted by the Moon and Sun.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "A high tide corresponds to the crest of the tidal wave; a low tide corresponds to its trough.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "The difference in height between high tide and low tide is called tidal range.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "The Moon’s gravitational pull causes ocean bulges on both the near and far sides of Earth in an idealized diagram.",
+            "sourceIds": [
+              "nasa"
+            ]
+          },
+          {
+            "claim": "The Sun also influences tides, and local tides do not always align perfectly with the Moon.",
+            "sourceIds": [
+              "nasa"
+            ]
+          }
+        ]
+      },
+      "group": "nature-science"
+    }
   }
 ]
