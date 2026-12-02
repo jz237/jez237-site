@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-02",
+      "historicDate": "1985-12-23",
+      "displayDate": "Week of December 23-29, 1985",
+      "edition": "Issue 178 - Weekly 1985 Computer & Culture Chronicle",
+      "morningLine": "Pies fly on the ST; a pocket-sized office and a smaller modem bill beckon.",
+      "leadHeadline": "Mudpies gives the Atari 520ST an early arcade test",
+      "storyHeadlines": [
+        "Wishbringer makes text adventuring less forbidding",
+        "A $999 NEC portable puts four applications in ROM",
+        "PC Pursuit takes the sting out of long-distance BBS calls"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1985-12-23.jpg",
+      "thumb": "media/thumbs/1985-12-23.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-01",
       "historicDate": "1985-12-16",
       "displayDate": "Week of December 16-22, 1985",

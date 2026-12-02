@@ -1,8 +1,401 @@
 {
-  "generatedAt": "2026-11-27",
+  "generatedAt": "2026-12-02",
   "editorialPriority": "When there is a choice, prefer personal computers, home computing, office PC software, and personal computer or console gaming over broad enterprise technology.",
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
+    {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 178 - Weekly 1985 Computer & Culture Chronicle",
+        "dateline": "Week of December 23-29, 1985",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "Holiday arcade fun on the Atari ST",
+        "motifs": [
+          "Atari 520ST color monitor showing circus clowns and flying pies",
+          "1985 software boxes and portable computer"
+        ],
+        "layout": "Warm aged newsprint, dense columns, red and blue headers, halftones, paper grain, no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Mudpies gets biggest headline and gaming halftone; December review, not a launch this week.",
+        "secondaryRail": "Top 5 Music; Top 5 Movies; Top 5 Computer Games explicitly editorial review/award selections, not sales ranks. Feature headlines verbatim; fixed-page jump lines."
+      },
+      "currentDate": "2026-12-02",
+      "historicDate": "1985-12-23",
+      "displayDate": "Week of December 23-29, 1985",
+      "edition": "Issue 178 - Weekly 1985 Computer & Culture Chronicle",
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1985-12-23.jpg",
+        "alt": "Computer Chronicle newspaper artifact for December 23-29, 1985",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "sources": [
+        {
+          "title": "COMPUTE! Mudpies review, p.80",
+          "url": "https://www.atarimagazines.com/compute/issue67/317_1_Reviews_Mudpies_For_Atari_520ST.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "COMPUTE! Wishbringer review, p.78",
+          "url": "https://www.atarimagazines.com/compute/issue67/316_1_Reviews_Wishbringer.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "COMPUTE! NEC PC-8401A review, p.86",
+          "url": "https://www.atarimagazines.com/compute/issue67/320_1_Reviews_NEC_PC-8401A_Portable_Computer.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "COMPUTE! Telecomputing Today, p.129",
+          "url": "https://www.atarimagazines.com/compute/issue67/357_1_Telecomputing_Today.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "COMPUTE! Million-Color Palette, p.99",
+          "url": "https://www.atarimagazines.com/compute/issue67/327_1_Million-Color_Palette_For_IBM_PC_PCjr.php",
+          "date": "1985-12"
+        },
+        {
+          "title": "Popular Computing Weekly Vol.4 No.51",
+          "url": "https://www.computinghistory.org.uk/det/28818/Popular-Computing-Weekly-Vol-4-No-51-19-25-December-1985/",
+          "date": "1985-12-19/1985-12-25"
+        },
+        {
+          "title": "ChartVault transcription: Billboard Top Rock Tracks",
+          "url": "https://www.chartvault.fm/charts/billboard-mainstream-rock/1985-12-28",
+          "date": "1985-12-28"
+        },
+        {
+          "title": "The Numbers: domestic weekend box office",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1985/12/27",
+          "date": "1985-12-27"
+        },
+        {
+          "title": "UPI: Rome and Vienna airport attacks",
+          "url": "https://www.upi.com/Archives/1985/12/27/Arab-terrorist-teams-opened-fire-with-submachine-guns-and/8836504507600/",
+          "date": "1985-12-27"
+        },
+        {
+          "title": "PC World December 1985: Postscript to Piracy",
+          "url": "https://vintageapple.org/pcworld/pdf/PC_World_8512_December_1985.pdf#page=96",
+          "date": "1985-12"
+        },
+        {
+          "title": "Radio-Electronics December 1985: Innovative Products",
+          "url": "https://www.worldradiohistory.com/Archive-Radio-Electronics/80s/1985/Radio-Electronics-1985-12.pdf#page=51",
+          "date": "1985-12"
+        },
+        {
+          "title": "Computer Gaming World 5.5, Nov–Dec 1985 (downloaded PDF, text inspected)",
+          "url": "https://www.cgwmuseum.org/galleries/issues/cgw_5.5.pdf",
+          "date": "1985-11/1985-12"
+        }
+      ],
+      "editorNote": "Holiday-week reading from December’s computer magazines, alongside this week’s rock radio and cinema.",
+      "morningLine": "Pies fly on the ST; a pocket-sized office and a smaller modem bill beckon.",
+      "lead": {
+        "headline": "Mudpies gives the Atari 520ST an early arcade test",
+        "dek": "MichTron’s circus game puts a new color computer through its paces in December’s COMPUTE! review.",
+        "body": [
+          "The Atari 520ST has a circus on its screen. Mudpies, MichTron’s $29.95 arcade-style game, sends Arnold through rooms full of clowns with a supply of flying pies. Gregg Keizer’s December COMPUTE! review offers an early look at what the new machine can do for players; this is a holiday software appraisal, not a newly established release this week.",
+          "A color-monitor 520ST is required. Players can use the mouse or an optional joystick, and two players take turns. Six rooms make up each level, giving the pie-throwing contest a sequence of small arenas rather than a single stationary screen.",
+          "The food is not merely decoration. Arnold’s movement depends on eating, with too little or too much proving a handicap. Beneath the clowning lies a small balancing act: keep the hero moving while making those pies count.",
+          "Keizer calls it “a good beginning,” but his report is not unqualified applause. Repetition, high scores that cannot be saved and intermittent control bugs temper the novelty. He calls it the first arcade-style ST game the magazine has seen—a useful measure of this young software shelf, not proof of an absolute first-ever title."
+        ],
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-month"
+      },
+      "stories": [
+        {
+          "headline": "Wishbringer makes text adventuring less forbidding",
+          "body": [
+            "Infocom’s Wishbringer invites the hesitant adventurer to try a world built entirely from words. In December’s COMPUTE!, James V. Trunzo reviews the Commodore 64 version at $39.95. The player begins as a postal clerk, then faces a transformed town and the search for a magical stone.",
+            "The sentence parser, saved games and optional printed transcripts put familiar text-adventure tools within reach. The package supplies a storybook and a glow-in-the-dark plastic stone, letting an object from the fiction occupy the player’s desk. Several computer versions are listed; the review does not establish a December launch date."
+          ],
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "A $999 NEC portable puts four applications in ROM",
+          "body": [
+            "NEC’s $999 PC-8401A packs a small office into a portable case. Gregg Keizer’s December COMPUTE! review lists 64K RAM, 96K ROM, CP/M and an 80-column by 16-line screen. Wordstar-to-Go, Calc-to-Go, Personal Filer and Telecom reside in ROM, ready for writing, calculations, filing and communications.",
+            "An internal 300-bps modem links the portable to telephone services, with an external 1200-bps option available. Four C batteries provide a reported three to eight hours, while rechargeable internal batteries preserve memory. An optional 320K 3½-inch disk drive extends storage beyond the self-contained machine."
+          ],
+          "sourceRefs": [
+            2
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "PC Pursuit takes the sting out of long-distance BBS calls",
+          "body": [
+            "A distant bulletin board can run up a very local telephone bill. Arlan R. Levitan’s December COMPUTE! column examines GTE Telenet’s PC Pursuit: a $25 registration charge and $25 monthly fee for off-hours calling in 12 metropolitan areas.",
+            "The limits deserve as much attention as the price. Access is tied to a registered originating telephone number, connections are limited to 60 minutes, and weekday evening-to-morning and weekend hours define the service. Levitan reports throughput below nominal 1200 bps; his estimate that a month’s calls would otherwise exceed $200 is a personal comparison, not a savings guarantee."
+          ],
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "NEC PC-8401A",
+          "summary": "$999 CP/M portable, four ROM applications and internal 300-bps modem.",
+          "sourceRefs": [
+            2
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "Wishbringer",
+          "detail": "Infocom text adventure; Commodore 64 review price $39.95. Storybook and glowing stone included.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "name": "Wordstar-to-Go / Calc-to-Go / Personal Filer / Telecom",
+          "detail": "Four applications bundled in NEC PC-8401A ROM; not separately priced here.",
+          "sourceRefs": [
+            2
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — editorial December review / Nov–Dec award selections, not sales ranks",
+          "items": [
+            "Mudpies",
+            "Wishbringer",
+            "Kampfgruppe",
+            "Ultima III",
+            "Seven Cities of Gold"
+          ],
+          "sourceRefs": [
+            0,
+            1,
+            11
+          ],
+          "confidence": "period"
+        },
+        {
+          "label": "Top 5 Movies — December 27-29 domestic weekend box office",
+          "items": [
+            "Rocky IV",
+            "The Jewel of the Nile",
+            "Spies Like Us",
+            "Out of Africa",
+            "101 Dalmatians"
+          ],
+          "sourceRefs": [
+            7
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Mudpies",
+          "price": "$29.95",
+          "note": "US magazine review listing",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Wishbringer",
+          "price": "$39.95",
+          "note": "US magazine review listing",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "item": "NEC PC-8401A",
+          "price": "$999",
+          "note": "US magazine review listing",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "item": "PC Pursuit",
+          "price": "$25 registration + $25/month",
+          "note": "Contemporary column; restricted hours and geography apply.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Weekly magazine advertises Skyfox for January 6",
+          "summary": "Popular Computing Weekly December 19–25 p.37 carries an Ariolasoft advertisement indexed as “Out on 6th Jan!” Treat as an advertised future date, not a release during this week.",
+          "confidence": "same-week",
+          "sourceRefs": [
+            5
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Silent Running",
+          "artist": "Mike + The Mechanics",
+          "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+          "chartDate": "1985-12-28",
+          "confidence": "exact-date",
+          "song": "Silent Running",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks airplay, not Hot 100 or sales."
+        },
+        {
+          "rank": 2,
+          "title": "Talk To Me",
+          "artist": "Stevie Nicks",
+          "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+          "chartDate": "1985-12-28",
+          "confidence": "exact-date",
+          "song": "Talk To Me",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks airplay, not Hot 100 or sales."
+        },
+        {
+          "rank": 3,
+          "title": "Stages",
+          "artist": "ZZ Top",
+          "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+          "chartDate": "1985-12-28",
+          "confidence": "exact-date",
+          "song": "Stages",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks airplay, not Hot 100 or sales."
+        },
+        {
+          "rank": 4,
+          "title": "Face The Face",
+          "artist": "Pete Townshend",
+          "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+          "chartDate": "1985-12-28",
+          "confidence": "exact-date",
+          "song": "Face The Face",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks airplay, not Hot 100 or sales."
+        },
+        {
+          "rank": 5,
+          "title": "Sex As A Weapon",
+          "artist": "Pat Benatar",
+          "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+          "chartDate": "1985-12-28",
+          "confidence": "exact-date",
+          "song": "Sex As A Weapon",
+          "sourceRefs": [
+            6
+          ],
+          "basis": "Top Rock Tracks airplay, not Hot 100 or sales."
+        }
+      ],
+      "periodAd": {
+        "headline": "A circus for your color ST",
+        "summary": "Mudpies from MichTron: $29.95 in December’s COMPUTE! review. Color-monitor 520ST required.",
+        "tagline": "Editorial period-style display, not a reproduced dealer advertisement.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "market": {
+        "headline": "The cost of calling farther afield",
+        "summary": "PC Pursuit offers $25 monthly off-hours access after $25 registration. Coverage, registered-origin restrictions and 60-minute sessions shape the bargain.",
+        "sourceRefs": [
+          3
+        ],
+        "confidence": "same-month"
+      },
+      "worldAnchor": {
+        "headline": "Rome and Vienna airports attacked on December 27",
+        "summary": "UPI reports coordinated armed attacks on travelers at the two airports. Early casualty totals changed; avoid presenting an initial wire total as final.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          8
+        ]
+      },
+      "gadgetWatch": {
+        "headline": "CD audio goes portable in a boom box",
+        "summary": "Radio-Electronics December 1985’s innovative-products roundup includes Sony’s CFD-5 portable stereo with built-in CD playback. This is a same-month roundup, not evidence of a launch during December 23–29.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          10
+        ]
+      },
+      "bbsNote": {
+        "headline": "Flat-fee long-distance BBS access",
+        "summary": "December’s PC Pursuit column documents the cost of reaching distant bulletin boards; these are researched desk notes, not recovered user posts.",
+        "posts": [
+          {
+            "topic": "Access costs",
+            "platform": "GTE Telenet / PC Pursuit",
+            "text": "$25 monthly plus a one-time $25 fee; off-hours service in 12 metropolitan areas."
+          },
+          {
+            "topic": "Performance caveat",
+            "platform": "PC Pursuit",
+            "text": "Levitan measured under 1000 bps on a nominal 1200-bps connection; XMODEM transfers measured 720–950 bps."
+          }
+        ],
+        "sourceRefs": [
+          3
+        ]
+      },
+      "curiosity": {
+        "headline": "A million apparent colors from a PCjr?",
+        "summary": "A December COMPUTE! graphics article claims a startling palette through display tricks, not new video hardware.",
+        "detail": "John and Jeff Klein’s p.99 article describes tile patterns and composite-display effects, claiming 256 simultaneous apparent colors on PCjr and over a million variations. RGB results are more limited; preserve the distinction between apparent colors and native hardware color modes.",
+        "sourceRefs": [
+          4
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "No independently verified major computing announcement dated December 23–29 located; leads are explicitly same-month review features, not launch news.",
+          "Popular Computing Weekly full PDF viewer did not expose article text; 260ST delay is index-level corroboration only.",
+          "No verified scene handles or named warez boards for this week; hobbyist editorial search found Zzap! archive but direct retrieval was blocked.",
+          "No exact-week BBS messages reproduced; modem posts are clearly labeled desk summaries.",
+          "Milestone omitted: no substantiated era-defining event in this week.",
+          "Games are editorial selections from December reviews and Nov–Dec awards, not a sales chart.",
+          "CD stereo item is same-month roundup coverage, not an exact-week launch."
+        ]
+      }
+    },
     {
       "sectionChrome": {
         "primary": "brick red",

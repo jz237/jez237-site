@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 01 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 02 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of December 23-29, 1985 — Mudpies gives the Atari 520ST an early arcade test</title>
+      <link>https://jez237.com/computer-chronicle/?date=1985-12-23</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-23</guid>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+      <description>MichTron’s circus game puts a new color computer through its paces in December’s COMPUTE! review. The Atari 520ST has a circus on its screen. Mudpies, MichTron’s $29.95 arcade-style game, sends Arnold through rooms full of clowns with a supply of flying pies. Gregg Keizer’s December COMPUTE! review offers an early look at what the new machine can do for players; this is a holiday software appraisal, not a newly established release this week. Also this week: Wishbringer makes text adventuring less forbidding · A $999 NEC portable puts four applications in ROM · PC Pursuit takes the sting out of long-distance BBS calls.</description>
+    </item>
     <item>
       <title>Week of December 16-22, 1985 — Kampfgruppe wins Computer Gaming World’s first annual Game of the Year</title>
       <link>https://jez237.com/computer-chronicle/?date=1985-12-16</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-08-12</guid>
       <pubDate>Fri, 13 Nov 2026 12:00:00 GMT</pubDate>
       <description>Ballblazer and Rescue on Fractalus bring split-screen sport and mountain rescue to the Atari disk drive. Lucasfilm’s long-awaited Atari games receive an enthusiastic examination in the August Antic. Michael Ciraolo reviews Ballblazer and Rescue on Fractalus, distributed by Epyx, at $40 apiece for 48K Atari disk systems. These are this month’s review-room attractions, not newly dated launches for the week. Also this week: Atari puts an encyclopedia on an optical disc · The ST’s next test is software, not specifications · A construction set for the neighborhood bulletin board.</description>
-    </item>
-    <item>
-      <title>Week of August 5-11, 1985 — Archon II: Adept brings a new war of magic to home computers</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-08-05</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-08-05</guid>
-      <pubDate>Thu, 12 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Electronic Arts’ strategy-and-action sequel earns an enthusiastic August review. The battlefield is magical, but the accounting is exacting. Archon II: Adept, developed by Free Fall Associates and published by Electronic Arts, earns an enthusiastic review from Arthur Leyenberger in August’s COMPUTE! The sequel keeps the mixture of strategic planning and real-time fighting while changing the armies and the decisions that sustain them. Also this week: Epyx lines up winter sports, Lucasfilm adventures and a dungeon trilogy · Atari demonstrates an encyclopedia on one optical disc · Commodore fills out the 128’s peripheral shelf.</description>
     </item>
   </channel>
 </rss>
