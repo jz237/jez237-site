@@ -1,5 +1,33 @@
 [
  {
+  "id": "2026-12-01-mutated-insects-cellular-twinhead-glassflank-mantis",
+  "title": "Twinhead Glassflank Mantis",
+  "description": "A fictional rainforest mantis with a half-formed second head, nine uneven branching legs, mismatched extra eyes, a third pair of wings and glassy swollen growths along one flank, with imagined fused multi-nucleated cells.",
+  "prompt": "Photorealistic macro nature photograph of one living, original fictional insect that is unmistakably a grotesque mutant at first glance: a large mantis-like predatory insect clinging to a wet, lichen-covered branch in a dim temperate rainforest at dawn. Its body plan is wildly abnormal and clearly grown that way as one continuous organism. It has nine legs of unequal length, two of them branching at the knee into smaller secondary legs with their own claws. A second, smaller, half-formed head with its own cluster of mismatched compound eyes and a twitching pair of mandibles bulges from the left side of the thorax. The main head carries five compound eyes of different sizes, one of them displaced onto the cheek, and three antennae, one forked into a feathered double tip. Three pairs of wings emerge, one crumpled extra pair sprouting from the abdomen in the wrong segment, veined and translucent. The abdomen is swollen and strongly asymmetrical, with glassy, fluid-filled translucent bulbous outgrowths along the right flank through which pale internal structures are visible, and two abdominal segments fused and twisted into a spiral. Seamless tissue integration, chitin flowing continuously into every extra part, wet glossy cuticle, fine hairs, dew droplets, natural rim light, shallow depth of field, extreme detail. Unsettling and eerie but not gory, no blood, no wounds. The whole insect dominates the frame. In the lower right corner, a small, clearly separate circular microscope-style inset shows the same insect's fictional altered cells: irregular, misshapen, multi-nucleated cells fused into chains, some with spiralled violet nuclei and amber pigment granules, on a pale stained-slide background. No text, no labels, no watermark.",
+  "image": "images/mutated-insects/2026-12-01-twinhead-glassflank-mantis-0d620992.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-01-twinhead-glassflank-mantis-0d620992.jpg",
+  "date": "2026-12-01",
+  "slot": "2026-12-01T20:00",
+  "size": "1536x1024",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1577489626258481182"
+ },
+ {
+  "id": "2026-12-01-mutated-insects-cellular-cinnabar-bellows-mole-cricket",
+  "title": "Cinnabar Bellows Cricket",
+  "description": "A fictional shovel-limbed insect in a mossy brick drain, with imagined nested hourglass cells.",
+  "prompt": "Create one original fictional mutated mole cricket as a convincing photorealistic macro nature photograph, portrait composition. One entire insect dominates 80 percent of the image, all six legs and both antennae visible, low three-quarter view on damp moss inside a crumbling red-brick garden drain at blue hour. Unmistakable squat tunneling cricket silhouette, huge muscular spade-shaped forelegs, narrow tucked hind wings, a frightening black face with small copper eyes, and an elongated segmented abdomen with paired soft bellows-like folds of cinnabar red translucent cuticle. Restrained charcoal, vermilion and olive palette, wet mineral grit, tiny moss leaves for scale, cool ambient light and soft bounced macro flash, 100mm macro lens, realistic focus stacking on the insect with softly blurred background. Invented anatomy only, anatomically coherent speculative natural-history art, not a real species or real biological claim. Homologous structures and evolutionary fusion unite the articulated body plan; seamless tissue integration and epidermal continuity at flexible chitin boundaries; load-bearing architecture and jointed biomechanics support its digging stance, fine tendon visibility at foreleg joints; living physiological textures include tiny spiracles, tracheal tube hints behind translucent abdominal folds, minute molting scars, damp mouth membranes and sparse tactile hairs; ecological niche and camouflage adaptation expressed through biological weathering and natural debris caught on claws. Include ONE clearly distinct small circular microscope-style inset in the upper right, taking at most 16 percent of the image area, separated by a thin neutral border, not overlapping the insect. This inset is an imagined microscopy view of THIS insect's fictional altered abdominal cells: irregular tightly packed smoky polygonal cell outlines, each with a nested pair of red-orange hourglass-shaped internal compartments connected at a fine waist, tiny gold granular inclusions; coherent transmitted-light microscopy aesthetics with subtle optical falloff, entirely imaginary cellular morphology, not a protocol or factual cellular claim. Keep insect whole and dominant, inset subordinate and visually separate. Scary yet credible nature photograph, no humans, no extra insects, no diagrams besides that single inset, no text, labels, letters, watermark or logo.",
+  "image": "images/mutated-insects/2026-12-01-cinnabar-bellows-cricket-53a0dfe1.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-01-cinnabar-bellows-cricket-53a0dfe1.jpg",
+  "date": "2026-12-01",
+  "slot": "2026-12-01T19:30",
+  "size": "1199x1312",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1577482300395102398"
+ },
+ {
   "id": "2026-11-30-mutated-insects-cellular-frostcomb-earwig-snowflake-coral",
   "title": "Frostcomb Earwig",
   "description": "A fictional ice-blue, fan-tailed insect on a lichen-crusted fence, with imagined radial rosette cells.",
