@@ -38564,5 +38564,138 @@
       },
       "group": "nature-science"
     }
+  },
+  {
+    "id": "2026-12-02-factual-infographic-factual-infographic-sailfin-tang",
+    "title": "Factual infographic: Sailfin Tang",
+    "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-02T00:20; concept=sailfin-tang-leafy-algae-cropping-lagoon-reef; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Zebrasoma velifer",
+    "prompt": "Create a fancy, highly detailed, richly colorful PHOTOREALISTIC aquarium reef-fish infographic, the artwork itself, not a photographed poster. Prominent headline “SAILFIN TANG”, directly below in elegant italic type “Zebrasoma velifer”. A premium flowing unboxed underwater natural-history atlas, asymmetrical, coherent and exquisitely legible, no rigid grid, no cards. Dominant adult hero in a three-quarter lateral view facing down-left, with an immense but anatomically proportionate rounded dorsal sail and anal fin fanned against deep peacock-blue open water. Its laterally compressed deep body has diagnostic broad black-brown bars alternating with narrow white bars and fine yellow lines; luminous yellowish unspotted tail. Preserve true adult markings and natural fin rays, no spotted Desjardin's tang pattern. Photorealistic fine scales, clear eye, subtle gill covers, delicate translucent fin edges, believable water caustics and brilliant warm gold highlights. A curving coral-rock ledge rises at lower left; hero's small mouth crops a green leafy macroalgal edge on rock, never coral. Reef context in restrained magenta, cobalt and turquoise, anatomically plausible corals kept secondary. Ample uncluttered dark negative space follows the fin silhouette for ivory text.\nWeave supporting studies into this one underwater artwork through fine gold leader lines and curved open annotations, varied scales and soft natural transitions. Lower left: beautifully resolved enlarged mouth-and-leafy-alga feeding study labeled “Leafy macroalgae” and “Grazes on algae, not shown biting coral”. Upper right: a small graceful reef depth profile marked “Lagoon & seaward reefs” and “Usually 2 to 30 m”; readable range line “Eastern Indian Ocean & Pacific” with “Christmas Island • Indonesia • Hawaii • Japan • Australia”. Beside the enormous sail, clean labels “Enlarged dorsal fin” and “Deep, compressed body”. A fine head-to-tail length indication reads “Adults can reach 40 cm (15.7 inches)” and smaller attribution “Georgia Aquarium; upper size, not typical”. Near tail, a magnified external tail-base detail is clearly labeled “Defensive scalpel” and “Sharp modified scale; avoid handling injuries”, a modest realistic spine, no oversized weapon, gore, venom claim or internal cutaway. A small sheltered-juvenile study among rocks dissolves into the lower reef, captioned “Juveniles shelter among rocks or coral”; adult behavior line “Mostly solitary; sometimes pairs”.\nA flowing care ribbon along the lower edge, not boxed, headed “AQUARIUM CONTEXT · OATA group guidance”: “Mature filtration • swimming room • rockwork cover • secure lid”; “Algae-rich foods: nori, algae-based flake, grazing tabs”; “Ammonia & nitrite: zero”. Crucial caveat in readable type: “A large adult needs size-appropriate housing, not a small reef tank.” Compatibility annotation: “Tangs may bully new additions, especially similar-shaped tangs.” Reef caveat: “Assess all tank mates; sensitive reef species may need different water parameters.” No numerical tank volume or blanket ‘reef safe’ badge. Keep scientific studies spacious, no tiny dense prose, trim decorative coral rather than essential caveats. Tiny unobtrusive source line “Georgia Aquarium · Oregon Coast Aquarium · FishBase · OATA”. High-end editorial typography, flowing biological narrative, vivid but realistic reef colors, beautiful volumetric lighting, extreme anatomical fidelity, opaque finished composition.",
+    "image": "images/2026-12-02-factual-infographic-factual-infographic-sailfin-tang.jpg",
+    "thumb": "thumbs/2026-12-02-factual-infographic-factual-infographic-sailfin-tang.webp",
+    "color": "#3c473e",
+    "date": "2026-12-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "sailfin-tang-leafy-algae-cropping-lagoon-reef",
+      "imageSha256": "97182fb8304b255a68041b27e1149239fc17bb612293e90d7c569d8785519e29",
+      "imageDHash": "2d1d397ded66430f"
+    },
+    "factualInfographic": {
+      "topic": "Sailfin tang (Zebrasoma velifer) leafy-algae grazing, sail-like fins and reef aquarium implications",
+      "description": "An artwork-led photorealistic atlas of sailfin tang identification, algae feeding, reef habitat and cautious aquarium care.",
+      "sourceNote": "Read Georgia Aquarium, Oregon Coast Aquarium, FishBase identity and synonym tables, and OATA group guidance. https://www.georgiaaquarium.org/animal/sailfin-tang/ https://aquarium.org/animals/sailfin-tang/ https://fishbase.se/summary/Zebrasoma-velifer https://fishbase.se/Nomenclature/1266 https://ornamentalfish.org/wp-content/uploads/Tangs-and-rabbitfish-Sept-2022.pdf",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-02T05:22:56.356511+00:00",
+        "sources": [
+          {
+            "id": "ga",
+            "publisher": "Georgia Aquarium",
+            "title": "Sailfin Tang",
+            "sourceType": "museum",
+            "url": "https://www.georgiaaquarium.org/animal/sailfin-tang/"
+          },
+          {
+            "id": "oca",
+            "publisher": "Oregon Coast Aquarium",
+            "title": "Sailfin Tang",
+            "sourceType": "museum",
+            "url": "https://aquarium.org/animals/sailfin-tang/"
+          },
+          {
+            "id": "fb",
+            "publisher": "FishBase",
+            "title": "Zebrasoma velifer",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://fishbase.se/summary/Zebrasoma-velifer"
+          },
+          {
+            "id": "tax",
+            "publisher": "FishBase",
+            "title": "Synonyms of Zebrasoma velifer",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://fishbase.se/Nomenclature/1266"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to care for tangs and rabbitfish, September 2022",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://ornamentalfish.org/wp-content/uploads/Tangs-and-rabbitfish-Sept-2022.pdf"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Accepted species Zebrasoma velifer (Bloch, 1795), sailfin tang. Synonym Acanthurus velifer; Zebrasoma veliferum and Zebrasoma verifellum are listed synonym spellings. Zebrasoma desjardinii is a separate species, not a synonym for reservation.",
+            "sourceIds": [
+              "tax",
+              "fb"
+            ]
+          },
+          {
+            "claim": "Deep, laterally compressed body with greatly enlarged, rounded dorsal and anal fins; alternating broad black-brown and narrow white body bars with yellow lines; yellowish tail without spots. Preserve adult diagnostic stripes, not Desjardin's spotted pattern.",
+            "sourceIds": [
+              "ga",
+              "oca",
+              "fb"
+            ]
+          },
+          {
+            "claim": "Adults can reach 40 cm (15.7 inches) in length according to Georgia Aquarium; this is an upper size, not typical size. FishBase separately reports maximum 40 cm standard length. Do not conflate measurement types.",
+            "sourceIds": [
+              "ga",
+              "fb"
+            ]
+          },
+          {
+            "claim": "Eastern Indian Ocean and Pacific range, including Christmas Island, Indonesia, Hawaii, southern Japan and Australia. Lagoon and seaward coral reefs; usually 2 to 30 m deep per FishBase.",
+            "sourceIds": [
+              "fb",
+              "ga",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Feeds on leafy macroalgae. Show the mouth cropping a leafy algal edge, not eating coral.",
+            "sourceIds": [
+              "ga",
+              "fb"
+            ]
+          },
+          {
+            "claim": "Mostly solitary, sometimes adults in pairs; juveniles shelter among rocks or coral in protected shallow reefs.",
+            "sourceIds": [
+              "oca",
+              "ga",
+              "fb"
+            ]
+          },
+          {
+            "claim": "Sharp modified scales near the tail function as defensive scalpels; a rapid sideways tail movement can slash other fish and handling can injure people. Depict a small tail-base spine, not venom injection or a giant blade.",
+            "sourceIds": [
+              "oca",
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level aquarium guidance for tangs and rabbitfish: provide a mature filtered aquarium, rockwork cover, swimming space and a secure lid; algae-rich foods such as nori, algae-based flake and grazing tabs. Ammonia and nitrite should be zero. These are group recommendations, not species-specific experimental thresholds.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA compatibility guidance: tangs may be territorial and bully new additions, especially similar-shaped tangs; assess all tank mates. Reef aquariums may require different water parameters for sensitive species, so do not promise universal reef safety. A large adult sailfin tang needs size-appropriate long-term housing, not a small reef tank; no numerical tank minimum is asserted here.",
+            "sourceIds": [
+              "oata",
+              "ga"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
   }
 ]

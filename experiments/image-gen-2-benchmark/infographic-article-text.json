@@ -20511,5 +20511,64 @@
     ]
    }
   ]
+ },
+ "2026-12-02-factual-infographic-factual-infographic-sailfin-tang": {
+  "dek": "The sailfin tang is a striped reef fish with enlarged dorsal and anal fins. It grazes on leafy algae and carries sharp defensive scales near its tail.",
+  "glance": [
+   [
+    "Scientific name",
+    "Zebrasoma velifer"
+   ],
+   [
+    "Adult upper size",
+    "40 cm (15.7 inches), according to Georgia Aquarium"
+   ],
+   [
+    "Habitat",
+    "Lagoon and seaward coral reefs"
+   ],
+   [
+    "Diet",
+    "Leafy macroalgae"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Stripes and spreading fins",
+    "body": [
+     "The sailfin tang has a deep body flattened from side to side. Its rounded dorsal and anal fins are greatly enlarged. Broad black-brown bars alternate with narrow white bars and yellow lines, and its yellowish tail has no spots.",
+     "Georgia Aquarium reports that adults can reach 40 cm (15.7 inches). This is an upper size, not a typical size. FishBase separately reports a maximum standard length of 40 cm, so the measurements are not interchangeable."
+    ],
+    "sources": [
+     "ga",
+     "oca",
+     "fb"
+    ]
+   },
+   {
+    "heading": "Grazing on the reef",
+    "body": [
+     "This species lives in the eastern Indian Ocean and Pacific, including Christmas Island, Indonesia, Hawaii, southern Japan and Australia. It occupies lagoon and seaward coral reefs, usually 2 to 30 m deep according to FishBase.",
+     "It feeds on leafy macroalgae. Adults are mostly solitary but sometimes live in pairs. Juveniles shelter among rocks or coral on protected shallow reefs. Sharp modified scales near the tail serve as defensive scalpels. A rapid sideways tail movement can slash other fish, and handling can injure people."
+    ],
+    "sources": [
+     "fb",
+     "ga",
+     "oca",
+     "oata"
+    ]
+   },
+   {
+    "heading": "Aquarium care and compatibility",
+    "body": [
+     "OATA guidance for tangs and rabbitfish recommends a mature filtered aquarium with swimming space, rockwork cover and a secure lid. Algae-rich foods include nori, algae-based flake and grazing tabs. Ammonia and nitrite should be zero. These are group care recommendations rather than species-specific experimental thresholds.",
+     "Tangs may be territorial and bully new arrivals, especially similar-shaped tangs. Compatibility needs assessment rather than a promise of universal reef safety. Sensitive reef inhabitants may require different water parameters. A large adult sailfin tang needs size-appropriate long-term housing, not a small reef tank."
+    ],
+    "sources": [
+     "oata",
+     "ga"
+    ]
+   }
+  ]
  }
 }
