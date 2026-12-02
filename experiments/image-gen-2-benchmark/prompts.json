@@ -39095,5 +39095,131 @@
       },
       "group": "reef-fish"
     }
+  },
+  {
+    "id": "2026-12-02-factual-infographic-factual-infographic-yellow-wrasse",
+    "title": "Factual infographic: Yellow Wrasse",
+    "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-02T16:20; concept=yellow-wrasse-dorsal-spot-sand-rubble-reef-edge; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Halichoeres chrysus",
+    "prompt": "Create a finished premium extremely detailed PHOTOREALISTIC reef-aquarium fish infographic, a luminous underwater photographic atlas with flowing unboxed annotations. A sinuous diagonal reef-edge sand channel sweeps from lower left into distant ultramarine water, framed by richly textured reef rock and restrained peach and lavender coral forms. A dominant beautifully lit adult male YELLOW WRASSE swims just above the sand/rubble boundary, oblique side view keeping every fin readable. Hero occupies over half the visual area; elegant negative blue water wraps around him. Golden caustic light, razor-sharp scale detail, translucent fin membranes, real suspended particles and convincing underwater depth. Not a painting, cartoon, framed poster, book, photographed print or UI.\nExact large headline 'YELLOW WRASSE', scientific name directly below 'Halichoeres chrysus', smaller 'Canary wrasse • Golden wrasse'. Anatomically accurate slender compressed fusiform wrasse, bright yellow body and yellow-orange head/thorax, faint irregular light-green snout/head bands, black white-rimmed spot at anterior dorsal fin, transparent tail corners, correct paired fins, continuous dorsal fin and natural small mouth. Adult male hero with single anterior dorsal spot; do not pile juvenile dorsal and tail ocelli onto the adult. No tang scalpel, no butterflyfish snout, no fantasy elongated fins or invented markings.\nA lovely enlarged head-and-anterior-dorsal macro study dissolves into the upper right water, linked to the hero by hairline curved leaders: 'Faint green head bands', 'Anterior dorsal spot'. A separate flowing tail-detail magnification beside the lower current ribbon says 'Transparent tail corners'. Let bubbles and sand contours guide the eye, not rectangular fact cards. A small natural reef-edge habitat study nestled into the sand curve shows a few much smaller same-species silhouettes, labeled 'Usually in small groups'. No invented feeding or burial sequence. No internal anatomy claims.\nReadable concise open typography around this artwork: 'Reef edges • sand & rubble'; 'Eastern Indian Ocean & western Pacific'; 'Reported depth: 2–70 m'; 'Reported maximum: 12 cm total length'; 'Dorsal spot pattern varies with sex and size'. A very small distribution line says 'Christmas Island & Indonesia to Marshall & Phoenix islands; southern Japan to New South Wales & New Caledonia'. Do not invent a precise range map.\nAn organic lower-water care ribbon clearly headed 'Aquarium guidance • OATA' with text 'Relatively docile; assess every tank mate' and 'Small frozen meaty foods; avoid overfeeding'. Include tiny clearly labeled illustrative frozen-food study, not a claimed wild predation scene, with 'Copepods • finely chopped mysis'. Neighboring open note: 'Mature filtration • zero ammonia & nitrite • secure lid'. A subtle sand-grain study joins note 'Wrasse-group guidance: many species need fine sand; check species-specific needs'. Important clear caveat 'Reef compatibility is not universal: check shrimp, crabs, fan worms & corals'. This caveat is general wrasse-group guidance, not a statement that yellow wrasses invariably eat corals. No tank volume, exact wild diet, guaranteed pest control, species-specific sleep burial or invented temperature range. Rich reef color complements rather than replaces diagnostic yellow. Sophisticated clear typography in warm ivory and pale gold, asymmetric varied scales, fine curved leaders, abundant breathing room, substantive readable information woven into the photograph-like artwork. Source footer: 'California Academy of Sciences • Reef Life Survey • FishBase • OATA'.",
+    "image": "images/2026-12-02-factual-infographic-factual-infographic-yellow-wrasse.jpg",
+    "thumb": "thumbs/2026-12-02-factual-infographic-factual-infographic-yellow-wrasse.webp",
+    "color": "#565e50",
+    "date": "2026-12-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "yellow-wrasse-dorsal-spot-sand-rubble-reef-edge",
+      "imageSha256": "20bc71586c2b09ea7246ea4dec66808ce7d664c4646926d0aad556c62062240e",
+      "imageDHash": "107187e78ec63182"
+    },
+    "factualInfographic": {
+      "topic": "Yellow wrasse (Halichoeres chrysus) reef-edge sand and rubble habitat, diagnostic dorsal spot and qualified aquarium compatibility",
+      "description": "Photorealistic yellow wrasse atlas of diagnostic markings, reef-edge sand and rubble habitat and attributed aquarium guidance.",
+      "sourceNote": "Actually read California Academy of Sciences, Reef Life Survey, FishBase and full OATA care sheet. General wrasse guidance remains explicitly attributed and is not species-specific wild behavior evidence. Fishes of Australia/AFD were inaccessible and not used. https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=8838 https://reeflifesurvey.com/species/halichoeres-chrysus/ https://www.fishbase.se/summary/Halichoeres-chrysus.html https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-marine-fish/how-to-look-after-wrasse/ https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/275759",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-02T21:21:58.156347+00:00",
+        "sources": [
+          {
+            "id": "cas",
+            "publisher": "California Academy of Sciences",
+            "title": "Eschmeyer’s Catalog of Fishes: Halichoeres chrysus",
+            "sourceType": "museum",
+            "url": "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=8838"
+          },
+          {
+            "id": "rls",
+            "publisher": "Reef Life Survey",
+            "title": "Halichoeres chrysus - Yellow wrasse",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://reeflifesurvey.com/species/halichoeres-chrysus/"
+          },
+          {
+            "id": "fb",
+            "publisher": "FishBase",
+            "title": "Halichoeres chrysus species summary",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.fishbase.se/summary/Halichoeres-chrysus.html"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to look after wrasse (veterinary-endorsed care sheet)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-marine-fish/how-to-look-after-wrasse/"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Aphia synonyms query 275759 (204, no synonyms returned)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/275759"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Accepted species Halichoeres chrysus Randall 1981, family Labridae, a marine fish. Catalog of Fishes records alternative combinations Biochoeres chrysus and Hemicoris chrysus; include these in permanent identity exclusion. WoRMS synonym endpoint returned no additional synonyms.",
+            "sourceIds": [
+              "cas",
+              "worms"
+            ]
+          },
+          {
+            "claim": "Yellow wrasse, also called canary wrasse or golden wrasse: bright yellow compressed fusiform body, yellow-orange head and thorax, irregular faint light-green head bands, black mark at start of dorsal fin and transparent tail corners. Adult male may have a single large black white-rimmed anterior dorsal spot; spot pattern varies with sex and size. Juvenile ocelli differ, so do not combine all age/sex patterns on the adult hero.",
+            "sourceIds": [
+              "rls",
+              "fb"
+            ]
+          },
+          {
+            "claim": "Reported maximum total length 12 cm; this is a maximum, not a typical adult size.",
+            "sourceIds": [
+              "fb",
+              "rls"
+            ]
+          },
+          {
+            "claim": "Range is eastern Indian Ocean and western Pacific, including Christmas Island and Indonesia east to Marshall and Phoenix islands, north to southern Japan, south to southern New South Wales and New Caledonia.",
+            "sourceIds": [
+              "cas"
+            ]
+          },
+          {
+            "claim": "Reef-associated fish found at reef edges in sand and rubble areas, usually in small groups. Reported depth range 2 to 70 m.",
+            "sourceIds": [
+              "fb",
+              "rls"
+            ]
+          },
+          {
+            "claim": "Aquarium feeding guidance for wrasses from OATA: most need appropriately sized frozen meaty foods; smaller species can be offered frozen copepods or finely chopped krill or mysis. Many accept prepared foods. Wrasses spend the day searching for food; avoid overfeeding. This is group care guidance, not a species-specific wild gut-content study.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA specifically describes yellow wrasse Halichoeres chrysus as relatively docile and suitable to mix with more timid fish such as cardinalfish or dartfish. This is qualified aquarium guidance, not a guarantee of compatibility for every individual.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "General wrasse care guidance from OATA: mature filtered system, zero ammonia and nitrite, secure lid because wrasses can jump, open swimming space and shelter. Many species require fine sand deep enough to bury in; substrate needs depend on species and individual size. Do not portray this as direct documentation of wild burial in this species.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "Reef compatibility caveat from OATA: some wrasses eat invertebrates or nibble corals. Check species-specific compatibility with shrimp, crabs, fan worms and corals rather than promise universal reef safety. This general caution does not establish that every yellow wrasse attacks corals.",
+            "sourceIds": [
+              "oata"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
   }
 ]

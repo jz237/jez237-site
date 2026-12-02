@@ -20760,5 +20760,64 @@
     ]
    }
   ]
+ },
+ "2026-12-02-factual-infographic-factual-infographic-yellow-wrasse": {
+  "dek": "The yellow wrasse is a bright yellow marine fish found along reef edges in sand and rubble areas. Its markings vary with sex and size, and aquarium compatibility needs individual assessment.",
+  "glance": [
+   [
+    "Scientific name",
+    "Halichoeres chrysus"
+   ],
+   [
+    "Family",
+    "Labridae"
+   ],
+   [
+    "Maximum length",
+    "12 cm total length"
+   ],
+   [
+    "Habitat",
+    "Reef edges with sand and rubble"
+   ],
+   [
+    "Reported depth",
+    "2 to 70 m"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Yellow body, changing spots",
+    "body": [
+     "The yellow wrasse is also called the canary wrasse or golden wrasse. Its compressed body is bright yellow, with a yellow-orange head and thorax, faint light-green head bands and transparent tail corners. A black mark sits near the front of the dorsal fin.",
+     "Adult males may have a single large, white-rimmed black spot at the front of that fin. Spot patterns change with sex and size, and juveniles have different markings. The reported maximum total length is 12 cm, not a typical adult size."
+    ],
+    "sources": [
+     "rls",
+     "fb"
+    ]
+   },
+   {
+    "heading": "Along the reef edge",
+    "body": [
+     "This marine fish occurs in the eastern Indian Ocean and western Pacific. Its range includes Christmas Island and Indonesia, extends east to the Marshall and Phoenix islands, north to southern Japan and south to southern New South Wales and New Caledonia. It is found along reef edges in sand and rubble areas, usually in small groups, at reported depths of 2 to 70 m."
+    ],
+    "sources": [
+     "cas",
+     "fb",
+     "rls"
+    ]
+   },
+   {
+    "heading": "Qualified aquarium guidance",
+    "body": [
+     "OATA describes the yellow wrasse as relatively docile and suitable to mix with timid fish such as cardinalfish or dartfish. That does not guarantee compatibility for every individual. Its general wrasse guidance recommends appropriately sized frozen meaty foods, such as frozen copepods or finely chopped krill or mysis for smaller species, without overfeeding.",
+     "The group guidance calls for a mature filtered system, zero ammonia and nitrite, a secure lid, swimming space and shelter. Many wrasses need fine sand for burial, with substrate needs depending on species and size. Some wrasses eat invertebrates or nibble corals, so species-specific compatibility needs checking. This general caution does not mean every yellow wrasse attacks corals."
+    ],
+    "sources": [
+     "oata"
+    ]
+   }
+  ]
  }
 }
