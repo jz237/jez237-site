@@ -1,11 +1,58 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-02",
+  "coverageEnd": "2026-12-03",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "demo",
+      "modelNote": "Dora uses Monte Carlo Tree Search, not a language model. Dave verifies candidates using the SPIN model checker.",
+      "sources": [
+        "https://arxiv.org/abs/2611.39410",
+        "https://arxiv.org/html/2611.39410v1"
+      ],
+      "status": "Early research demonstration; author-reported model checks and proofs, not independently reproduced.",
+      "takeaway": "An AI search system designed rules that let computers share the same message even when some machines stop working or fail to pass messages along. Dora explored possible rules while Dave checked them; some matched human-designed methods, and one reduced communication costs under the paper’s assumptions. People supplied the allowed building blocks, failure conditions and scoring rules. This is a demonstration of automated algorithm discovery, not a solution for every network: machine checks covered small fixed groups, and the authors give broader proofs for two selected designs. Independent confirmation is missing.",
+      "title": "AI search designs ways for computers to agree on a message · November 29",
+      "id": "d-1578067529736265850-dora-dave-broadcast-algorithms",
+      "coveredOn": "2026-12-03",
+      "context": "🔬 **AI Discovery Watch · December 3, 2026**\n\n**AI search designs ways for computers to agree on a message · November 29**\nAn AI search system designed rules that let computers share the same message even when some machines stop working or fail to pass messages along. Dora explored possible rules while Dave checked them; some matched human-designed methods, and one reduced communication costs under the paper’s assumptions. People supplied the allowed building blocks, failure conditions and scoring rules. This is a demonstration of automated algorithm discovery, not a solution for every network: machine checks covered small fixed groups, and the authors give broader proofs for two selected designs. Independent confirmation is missing.\n\n**AI used:** Dora uses Monte Carlo Tree Search, not a language model. Dave verifies candidates using the SPIN model checker.\n**Evidence:** Early research demonstration; author-reported model checks and proofs, not independently reproduced.\nOriginal source: <https://arxiv.org/abs/2611.39410>\nSupporting source: <https://arxiv.org/html/2611.39410v1>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Chau/Roy/Saha: ChatGPT-5.6 and 6 Sol; Claude Opus 5.5 suggestions. Chen/Hu: ChatGPT-6.2 Astra; 6.2 Sol Codex for Lean.",
+      "sources": [
+        "https://arxiv.org/abs/2612.02034",
+        "https://arxiv.org/html/2612.02034#S1",
+        "https://arxiv.org/abs/2611.41902",
+        "https://arxiv.org/html/2611.41902v1"
+      ],
+      "status": "Preliminary proof claims; author checks reported. Chen/Hu report Lean verification; not independently reproduced.",
+      "takeaway": "Two teams claim that two different recipes for building algebra from a network of points and links always have the same measure of complexity. This would settle Minh’s conjecture beyond previously known special cases. Chau, Roy and Saha say ChatGPT developed their strategy and proofs, which they rewrote and checked; Chen and Hu separately disclose AI-generated proofs and report machine verification. These are different approaches, not outside confirmation of each other. Both are preliminary claims, and the exact discovery contribution in Chen and Hu’s work is not broken down.",
+      "title": "Two AI-assisted teams claim the same long-sought algebra result · November 30–December 1",
+      "id": "d-1578067839015854173-minh-conjecture-two-ai-assisted-proof-claims",
+      "coveredOn": "2026-12-03",
+      "context": "🔬 **AI Discovery Watch · December 3, 2026**\n\n**Two AI-assisted teams claim the same long-sought algebra result · November 30–December 1**\nTwo teams claim that two different recipes for building algebra from a network of points and links always have the same measure of complexity. This would settle Minh’s conjecture beyond previously known special cases. Chau, Roy and Saha say ChatGPT developed their strategy and proofs, which they rewrote and checked; Chen and Hu separately disclose AI-generated proofs and report machine verification. These are different approaches, not outside confirmation of each other. Both are preliminary claims, and the exact discovery contribution in Chen and Hu’s work is not broken down.\n\n**AI used:** Chau/Roy/Saha: ChatGPT-5.6 and 6 Sol; Claude Opus 5.5 suggestions. Chen/Hu: ChatGPT-6.2 Astra; 6.2 Sol Codex for Lean.\n**Evidence:** Preliminary proof claims; author checks reported. Chen/Hu report Lean verification; not independently reproduced.\nOriginal source: <https://arxiv.org/abs/2612.02034>\nSupporting source: <https://arxiv.org/html/2612.02034#S1>\nSupporting source: <https://arxiv.org/abs/2611.41902>\nSupporting source: <https://arxiv.org/html/2611.41902v1>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "demo",
+      "modelNote": "Qwen3-30B proposed designs; gpt-oss-20b critiqued them; Qwen3-Coder-30B implemented and analysed them, served locally.",
+      "sources": [
+        "https://arxiv.org/abs/2611.31611",
+        "https://arxiv.org/html/2611.31611v1"
+      ],
+      "status": "Early algorithm-design demonstration; author-run numerical tests, not independently replicated.",
+      "takeaway": "A team of locally running AI models assembled and tested combinations of mathematical tools for simulating sound, bending objects and heat-driven motion. The agents proposed designs, challenged mistakes and used experimental results to improve later attempts. Some combinations solved the sound and bending tests about two to three times faster than the chosen comparison methods once setup was finished. People supplied the problems, component library and tests. These are narrow, single-run results: setup can erase the speed advantage, the coupled heat-and-motion tests missed their accuracy target, and independent confirmation is missing.",
+      "title": "Small AI models assemble faster methods for physics calculations · November 23",
+      "id": "d-1578067977230622872-local-ai-teams-evolve-physics-solvers",
+      "coveredOn": "2026-12-03",
+      "context": "🔬 **AI Discovery Watch · December 3, 2026**\n\n**Small AI models assemble faster methods for physics calculations · November 23**\nA team of locally running AI models assembled and tested combinations of mathematical tools for simulating sound, bending objects and heat-driven motion. The agents proposed designs, challenged mistakes and used experimental results to improve later attempts. Some combinations solved the sound and bending tests about two to three times faster than the chosen comparison methods once setup was finished. People supplied the problems, component library and tests. These are narrow, single-run results: setup can erase the speed advantage, the coupled heat-and-motion tests missed their accuracy target, and independent confirmation is missing.\n\n**AI used:** Qwen3-30B proposed designs; gpt-oss-20b critiqued them; Qwen3-Coder-30B implemented and analysed them, served locally.\n**Evidence:** Early algorithm-design demonstration; author-run numerical tests, not independently replicated.\nOriginal source: <https://arxiv.org/abs/2611.31611>\nSupporting source: <https://arxiv.org/html/2611.31611v1>"
+    },
     {
       "category": "Computing & engineering",
       "evidenceKind": "proof",
