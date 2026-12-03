@@ -1,5 +1,113 @@
 [
   {
+    "id": "2026-12-03-factual-infographic-factual-infographic-pulmonary-embolism",
+    "title": "Factual infographic: Pulmonary Embolism",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T14:20; concept=pulmonary-embolism-clot-lung-artery-blockage; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished medical educational infographic itself, not a photograph of a poster. Title: \"PULMONARY EMBOLISM\". Subtitle: \"When a traveling clot blocks a lung artery\". An exquisitely detailed anatomical watercolor and technical-ink composition on cool ivory with deep petrol-blue vessels, muted coral lung tissue and burgundy clot. Dominant large branching pulmonary arterial tree embedded in translucent lungs, with a beautifully rendered vessel cutaway showing a clot obstructing the lumen. Put the enlarged cutaway off-center, not in a box. Below it a small schematic deep leg vein containing a clot, linked by a single sweeping dotted journey line toward the lung study labeled \"Clot travels through the bloodstream\". This is a conceptual route, not a misleading direct leg-to-lung vessel. Label the source \"Deep leg vein\" and destination \"Lung artery\". A soft fading vessel branch beyond the blockage communicates reduced flow, never imply a blocked airway. Fine crosshatching, translucent tissue washes, convincing wet vessel wall texture and layered anatomical depth; readable elegant typography, generous negative space, asymmetric organic callouts rather than cards or a grid. Integrate the following concise factual statements along the flowing anatomy, with selective bold emphasis: \"Usually starts as a deep vein clot\"; \"May lower blood oxygen and damage the lungs\"; \"PE can occur without leg symptoms\". Place a clear warm-red open typographic warning in natural space: \"URGENT: Difficulty breathing, chest pain worse with breathing, coughing blood or fainting need immediate medical attention.\" Small adjacent text: \"A fast heartbeat may also occur.\" An open clinical path at the lower edge reads \"Assessment: history, examination, blood tests and imaging\" then \"Anticoagulants limit clot growth and prevent new clots; bleeding risk\" then \"Severe, life-threatening PE: clot-dissolving medicine or catheter treatment may be needed\". A discreet supporting note says \"Risks include surgery, prolonged immobility, some illnesses and estrogen medicines\". Another says \"Prevention is individualized: movement and clinician-directed medicines or compression\". Footer: \"General education, not a diagnosis. Treatment is selected by clinicians.\" Do not depict anticoagulants dissolving the existing clot. Do not promise every patient receives the same care. No doses, statistics, invented structures, bibliography, URLs, logos, repeated panels or tiny filler text. Preserve essential warnings and clinical meaning; omit decorative secondary study before compromising legibility. Detailed artwork remains the hero.",
+    "image": "images/2026-12-03-factual-infographic-factual-infographic-pulmonary-embolism.jpg",
+    "thumb": "thumbs/2026-12-03-factual-infographic-factual-infographic-pulmonary-embolism.webp",
+    "color": "#d5b8b4",
+    "date": "2026-12-03",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "pulmonary-embolism-clot-lung-artery-blockage",
+      "imageSha256": "6931ee97be3034e7b2b94b6f978be0ce921516cfb1f091c04466e2cc44109a29",
+      "imageDHash": "eae1f0d8b43224a4"
+    },
+    "factualInfographic": {
+      "topic": "How pulmonary embolism blocks a lung artery, causes breathing symptoms, and is evaluated and treated",
+      "description": "An artwork-led anatomical guide to pulmonary artery blockage, warning symptoms, evaluation and individualized treatment.",
+      "sourceNote": "MedlinePlus https://medlineplus.gov/pulmonaryembolism.html and CDC https://www.cdc.gov/blood-clots/about/ support clot origin, symptoms, risk, evaluation, treatment and prevention.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-03T19:21:13.601862+00:00",
+        "sources": [
+          {
+            "id": "M",
+            "publisher": "National Library of Medicine, MedlinePlus",
+            "title": "Pulmonary Embolism",
+            "sourceType": "government-agency",
+            "url": "https://medlineplus.gov/pulmonaryembolism.html"
+          },
+          {
+            "id": "C",
+            "publisher": "Centers for Disease Control and Prevention",
+            "title": "About Venous Thromboembolism (Blood Clots)",
+            "sourceType": "government-agency",
+            "url": "https://www.cdc.gov/blood-clots/about/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Pulmonary embolism is a sudden blockage in a lung artery, usually by a blood clot that travels through the bloodstream from a deep vein in the leg.",
+            "sourceIds": [
+              "M",
+              "C"
+            ]
+          },
+          {
+            "claim": "PE can damage the lungs, lower blood oxygen, and be life-threatening.",
+            "sourceIds": [
+              "M",
+              "C"
+            ]
+          },
+          {
+            "claim": "Symptoms can include difficulty breathing, chest pain that worsens with a deep breath or cough, a fast heartbeat, coughing up blood, lightheadedness or fainting. These require immediate medical attention.",
+            "sourceIds": [
+              "M",
+              "C"
+            ]
+          },
+          {
+            "claim": "PE can occur without symptoms of deep vein thrombosis. DVT may cause swelling, pain, warmth or discoloration in an affected leg.",
+            "sourceIds": [
+              "C"
+            ]
+          },
+          {
+            "claim": "Risk factors include surgery, prolonged immobility, certain medical illnesses and estrogen-containing medicines; risk does not mean certainty.",
+            "sourceIds": [
+              "M",
+              "C"
+            ]
+          },
+          {
+            "claim": "Evaluation includes medical history, physical examination, blood tests and imaging; symptoms alone do not establish the diagnosis.",
+            "sourceIds": [
+              "M",
+              "C"
+            ]
+          },
+          {
+            "claim": "Anticoagulants prevent clots from growing and new clots from forming; they can cause bleeding. They are not the same as clot-dissolving medicines.",
+            "sourceIds": [
+              "M"
+            ]
+          },
+          {
+            "claim": "Severe, life-threatening PE may require thrombolytic medicines to dissolve the clot or a catheter procedure. Treatment is selected by clinicians; thrombolytics can cause serious bleeding.",
+            "sourceIds": [
+              "M",
+              "C"
+            ]
+          },
+          {
+            "claim": "Prevention can include movement after immobility and clinician-directed anticoagulants or compression stockings according to individual risk. This is general education, not individualized diagnosis or treatment.",
+            "sourceIds": [
+              "M",
+              "C"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-03-factual-infographic-factual-infographic-myasthenia-gravis",
     "title": "Factual infographic: Myasthenia Gravis",
     "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T05:20; concept=myasthenia-antibodies-neuromuscular-transmission; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

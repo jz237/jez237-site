@@ -21047,5 +21047,57 @@
     ]
    }
   ]
+ },
+ "2026-12-03-factual-infographic-factual-infographic-pulmonary-embolism": {
+  "dek": "Pulmonary embolism is a sudden blockage in a lung artery, usually caused by a clot traveling from a deep leg vein. It can be life-threatening and requires immediate medical attention.",
+  "glance": [
+   [
+    "Site",
+    "Lung artery"
+   ],
+   [
+    "Common origin",
+    "Blood clot in a deep leg vein"
+   ],
+   [
+    "Urgency",
+    "Immediate medical attention"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A clot reaches the lungs",
+    "body": [
+     "A pulmonary embolism usually begins when a blood clot travels through the bloodstream from a deep vein in the leg and blocks a lung artery. It can damage the lungs, lower blood oxygen and become life-threatening.",
+     "Deep vein thrombosis may cause swelling, pain, warmth or discoloration in an affected leg. Pulmonary embolism can also occur without these leg symptoms. Surgery, prolonged immobility, certain medical illnesses and estrogen-containing medicines increase risk, but risk does not mean certainty."
+    ],
+    "sources": [
+     "M",
+     "C"
+    ]
+   },
+   {
+    "heading": "Symptoms and evaluation",
+    "body": [
+     "Symptoms can include difficulty breathing, chest pain that worsens with a deep breath or cough, a fast heartbeat, coughing up blood, lightheadedness or fainting. These symptoms require immediate medical attention.",
+     "Clinical evaluation includes a medical history, physical examination, blood tests and imaging. Symptoms alone do not establish the diagnosis."
+    ],
+    "sources": [
+     "M",
+     "C"
+    ]
+   },
+   {
+    "heading": "Treatment and prevention",
+    "body": [
+     "Anticoagulants prevent clots from growing and new clots from forming, but can cause bleeding. They are not the same as clot-dissolving medicines. Severe, life-threatening pulmonary embolism may require thrombolytic medicines or a catheter procedure. Clinicians select treatment, and thrombolytics can cause serious bleeding.",
+     "Prevention can include movement after immobility and clinician-directed anticoagulants or compression stockings according to individual risk. This is general education, not individualized diagnosis or treatment."
+    ],
+    "sources": [
+     "M",
+     "C"
+    ]
+   }
+  ]
  }
 }
