@@ -91,9 +91,14 @@ export function assessUrgency(input) {
   const ammonia = numeric(input.ammonia), nitrite = numeric(input.nitrite);
   if (ammonia !== null && ammonia > 0) checks.push(`Ammonia is detectable—${UNSAFE_DETOX}`);
   if (ammonia !== null && ammonia >= 1) urgent.push(`Ammonia ${ammonia} ppm is toxic`);
-  if (numeric(input.nitrite) !== null && numeric(input.nitrite) >= 1) urgent.push(`Nitrite ${numeric(input.nitrite)} ppm is toxic`);
+  // Saltwater: the salt protects the gills, so nitrite is far less harmful than in freshwater and is not called toxic or an
+  // emergency on its own; it still means the biological filter is behind (Lab fix, Nov 28 2026; port to jez237-site).
+  const saltNitrite = input.water === 'marine' && nitrite !== null && nitrite >= 1;
+  if (nitrite !== null && nitrite >= 1 && !saltNitrite) urgent.push(`Nitrite ${nitrite} ppm is toxic`);
   if (nitrite !== null && nitrite > 0) checks.push(input.water === 'marine'
-    ? 'Nitrite is detectable—your biological filter may be struggling. Do a water change.'
+    ? saltNitrite
+      ? `Nitrite ${nitrite} ppm means your biological filter is behind. Saltwater fish cope with nitrite far better than freshwater fish, because the salt protects their gills, so this is not an emergency on its own. Do a water change, feed lightly and test every day until it reads 0.`
+      : 'Nitrite is detectable—your biological filter may be struggling. Do a water change.'
     : CATFISH.includes(input.fishType) ? 'Nitrite is detectable—do a water change. Skip aquarium salt: corys and plecos don’t tolerate it.'
     : 'Nitrite is detectable—do a water change and consider aquarium salt for salt-tolerant fish to protect the gills.');
   // Readings: outside the usual range → a water check; far outside → urgent as well.
@@ -129,7 +134,9 @@ export function assessUrgency(input) {
   const salinity = readSalinity(input.salinity);
   if (marine && salinity?.unreadable) checks.push(`The salinity reading “${String(input.salinity).trim()}” doesn’t look right—enter it as ppt (e.g. 35) or specific gravity (e.g. 1.025), and re-check your refractometer or hydrometer.`);
   else if (marine && salinity) {
-    const ppt = salinity.ppt;
+    // The whole number that is shown is the one judged (Lab fix, Nov 27 2026; port to jez237-site): 1.019 converts to 24.9 and
+    // was called "about 25 ppt, dangerously low", while a typed 25 was not.
+    const ppt = Math.round(salinity.ppt);
     if (ppt < 25 || ppt > 42) urgent.push(`Salinity about ${Math.round(ppt)} ppt is dangerously ${ppt < 25 ? 'low' : 'high'}`);
     if (ppt < 30 || ppt > 37) checks.push(`Salinity looks ${ppt < 30 ? 'low' : 'high'} (about ${Math.round(ppt)} ppt; reef tanks usually run 33–35 ppt, about 1.025–1.026). Correct it slowly—no more than about 1 ppt a day.`);
   }
@@ -141,7 +148,7 @@ export function assessUrgency(input) {
   const action = onlySalinity ? 'Add aeration and correct the salinity slowly—about 1 ppt a day, not with one big water change.'
     : salinityAlarm ? 'Add aeration and do a water change now with water at the tank’s current salinity; then correct the salinity itself slowly (about 1 ppt a day).'
     : 'Add aeration, test the water and do a water change now.';
-  return { urgent, checks, action, level: urgent.length ? 'urgent' : checks.length ? 'check-water' : 'observe', waterUnknown: ammonia === null || nitrite === null,
+  return { urgent, checks, action, level: urgent.length ? 'urgent' : checks.length ? 'check-water' : 'observe', saltNitrite, waterUnknown: ammonia === null || nitrite === null,
     waterMissing: [ammonia === null ? 'ammonia' : '', nitrite === null ? 'nitrite' : ''].filter(Boolean) };
 }
 
@@ -174,6 +181,17 @@ export function rankConditions(input) {
 export function rankForFeature(feature, input) {
   const behaviors = (input.signs || []).filter(id => BEHAVIORS.some(b => b.id === id));
   const fish = fishTypeFor(input.water, input.fishType);
+  // Swim bladder trouble is one fish's problem and does not spread or kill tankmates. With deaths, other fish affected,
+  // gasping or a fish that barely responds, swimming trouble points to the water first (Lab fix, Nov 28 2026; port to
+  // jez237-site). Swim bladder stays the first "could also be".
+  const alarm = ALARMS.some(id => (input.signs || []).includes(id)) || input.affected === 'several';
+  const ranked = rankAll(feature, input, behaviors, fish);
+  const sb = ranked.findIndex(c => c.id === 'swim-bladder'), water = ranked.findIndex(c => c.id === 'water');
+  if (alarm && sb === 0 && water > 0) ranked.splice(0, 0, ...ranked.splice(water, 1));
+  return ranked;
+}
+
+function rankAll(feature, input, behaviors, fish) {
   return CONDITIONS.filter(c => inScope(c, input.water))
     .map(c => {
       // An entry can be limited to certain fish types (pregnancy: livebearers only).
@@ -243,7 +261,8 @@ export function checkFor(condition, fits, signs = []) {
 function reasonFor(condition, input, fits) {
   const fish = fishTypeFor(input.water, input.fishType);
   const seen = fits.map(id => labelFor(id, input)).join(' + ');
-  const behaviors = (input.signs || []).filter(id => BEHAVIORS.some(b => b.id === id) && (weightsFor(condition, input.water)[id] || 0) > 0).map(id => labelFor(id, input).toLowerCase());
+  // An answer already named as what was picked (raised scales) is not repeated after "plus" (Lab fix, Nov 27 2026; port to jez237-site).
+  const behaviors = (input.signs || []).filter(id => BEHAVIORS.some(b => b.id === id) && !fits.includes(id) && (weightsFor(condition, input.water)[id] || 0) > 0).map(id => labelFor(id, input).toLowerCase());
   return [
     `You picked “${seen}”${behaviors.length ? `, plus ${behaviors.join(', ')}` : ''}.`,
     condition.id === 'bloat' && CATFISH.includes(input.fishType) ? 'A full, soft belly in a cory or pleco is most often bloat or constipation.' : condition.id === 'dropsy' && CATFISH.includes(input.fishType) ? 'A tight, stiff swelling all over is how dropsy shows in corys and plecos—they have no scales to stick out.' : checkFor(condition, fits, input.signs || []),
@@ -329,7 +348,8 @@ export function assessDiagnosis(input) {
   const assessment = assessUrgency(input);
   // Care-form alarms count too, including after a look-alike swap. Never put
   // "it may be normal" beside toxic readings or several affected fish.
-  if (assessment.urgent.length || input.affected === 'several') { natural = ''; alternatives = alternatives.filter(c => c.id !== 'pregnant'); }
+  // Saltwater nitrite of 1 ppm or more is no emergency, but the filter is behind: no "it may be normal" beside it either.
+  if (assessment.urgent.length || assessment.saltNitrite || input.affected === 'several') { natural = ''; alternatives = alternatives.filter(c => c.id !== 'pregnant'); }
   const contextConcerns = [];
   if (assessment.checks.length && !findings.some(c => c.id === 'water')) {
     contextConcerns.push({ ...CONDITIONS.find(c => c.id === 'water'), reason: assessment.checks.join(' ') });

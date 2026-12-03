@@ -268,10 +268,12 @@ export function carePlanFor(id, water, fishType = '') {
   // Goldfish are coldwater fish: their hospital tank needs air, not a heater.
   if (fishType === 'goldfish') steps = steps.map(step => step.replace(/tank with a heater and air stone—/i, 'tank with an air stone (goldfish need no heater)—'));
   if (['cory', 'pleco'].includes(fishType)) steps = steps.map(step => step.replace(/\s*;?\s*aquarium salt helps salt-tolerant fish\./i, '. Skip salt—corys and plecos don’t tolerate it.').replace(/\.\. /, '. '));
+  // Corys and plecos have armour plates, not scales (Lab fix, Nov 27 2026; port to jez237-site).
+  const recovery = (variant.recovery || plan.recovery || '').replace(/scales grow back slowly/i, ['cory', 'pleco'].includes(fishType) ? 'the skin heals over slowly' : '$&');
   return {
     steps,
     treatment,
-    recovery: variant.recovery || plan.recovery,
+    recovery,
     medicated: Boolean(variant.medicated ?? plan.medicated),
     reefUnsafe,
   };

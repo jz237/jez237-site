@@ -322,18 +322,24 @@ function slotArt(condition, slot, compact = false) {
 
 // Library card: the disease's lead picture, three close-ups and a picture count (library-visuals.mjs).
 const pic = (image, cls = '') => image ? `<img${cls ? ` class="${cls}"` : ''} src="${escape(image.url)}" width="${image.width || 362}" height="${image.height || 362}" alt="${escape(image.alt || '')}" loading="lazy" decoding="async">` : '';
+// The water type being looked at: the library's filter, or the check's answer. '' when it is not one of the two.
+// (Lab fix, Nov 27 2026; port to jez237-site: saltwater pages showed freshwater fish.)
+function viewWater() {
+  const w = activeView === 'library' ? $('#library-water').value : form.elements.water.value;
+  return ['fresh', 'marine'].includes(w) ? w : '';
+}
 function card(condition, matched = false) {
-  const lead = leadImageFor(condition.id), close = closeupsFor(condition.id).slice(0, 3), count = libraryPictureCount(condition.id);
+  const lead = leadImageFor(condition.id, viewWater()), close = closeupsFor(condition.id, viewWater()).slice(0, 3), count = libraryPictureCount(condition.id);
   return `<article class="condition-card visual-card"><button class="card-image ${lead ? 'filled' : ''}" data-condition="${condition.id}" aria-label="Open ${escape(condition.title)} visual page">${pic(lead)}<span class="slot-count">${count} pictures</span></button>${close.length ? `<div class="card-slot-strip">${close.map(im => `<button class="mini-slot filled" data-condition="${condition.id}" aria-label="${escape(condition.title)}: ${escape(im.caption || '')}">${pic(im)}</button>`).join('')}</div>` : ''}<div class="condition-body"><div class="card-meta"><span>${escape(condition.kind)}</span><span>${scopeName(condition.scope)}</span></div><h3>${escape(condition.title)}</h3>${scienceLine(condition.id)}${badge(condition.urgency)}<p>${escape(condition.summary)}</p>${matched ? `<p class="matches"><strong>${condition.comparisonReason ? 'Why compare:' : 'Relevant clues:'}</strong> ${escape(condition.comparisonReason || condition.matched.join(', ') || 'Tank history / water readings')}</p>` : ''}<div class="card-actions"><button class="text-button" data-condition="${condition.id}">Open visual page ↗</button><button class="compare-toggle" data-compare="${condition.id}" aria-pressed="${comparisons.has(condition.id)}">${comparisons.has(condition.id) ? '✓ Selected' : '+ Compare'}</button></div></div></article>`;
 }
 
 // The visual guide on a disease page: four numbered close-ups, where it shows on the
 // fish, how it changes, and the most common look-alike (Nov 6 2026).
 const zoomAttrs = (src, title, alt) => `data-zoom-src="${escape(src)}" data-zoom-title="${escape(title)}" data-zoom-alt="${escape(alt || '')}"`;
-function infographic(condition, water) {
-  const info = LIB_INFO[condition.id], close = closeupsFor(condition.id);
+function infographic(condition, water, picWater = '') {
+  const info = LIB_INFO[condition.id], close = closeupsFor(condition.id, picWater);
   if (!info && !close.length) return '';
-  const look = lookalikesFor(condition.id, water)[0], lookImage = look && leadImageFor(look.id);
+  const look = lookalikesFor(condition.id, water)[0], lookImage = look && leadImageFor(look.id, picWater);
   const closeups = close.length ? `<ol class="ig-closeups">${close.map((im, i) => `<li><button type="button" class="ig-zoom" ${zoomAttrs(im.url, `${condition.title} · ${im.caption || ''}`, im.alt)} aria-label="Enlarge: ${escape(im.caption || '')}">${pic(im)}<b aria-hidden="true">${i + 1}</b></button><span><b>${i + 1}</b> ${escape(im.caption || '')}</span></li>`).join('')}</ol>` : '';
   const where = info ? `<div class="ig-where"><h4>Where it shows</h4>${fishMap(info.zones)}<p>${info.zones.map(z => `<span class="ig-zone">${escape(ZONES[z])}</span>`).join('')}</p></div>` : '';
   const time = info ? `<div class="ig-time"><h4>How it can change</h4><ol class="ig-timeline">${['Early', 'Common', 'Advanced'].map((label, i) => `<li><strong>${label}</strong><span>${escape(info.time[i])}</span></li>`).join('')}</ol><small class="ig-time-note">Not every fish goes through every stage.</small></div>` : '';
@@ -351,11 +357,11 @@ function moreSheets(condition) {
 
 // The same disease on every kind of fish that has its own picture (in the library,
 // only the water type being browsed).
-function fishStrip(condition) {
-  const browsing = activeView === 'library' ? $('#library-water').value : 'all';
+function fishStrip(condition, only = '') {
+  const browsing = only || (activeView === 'library' ? $('#library-water').value : 'all');
   const strip = fishStripFor(condition.id).filter(s => !['fresh', 'marine'].includes(browsing) || s.water === browsing);
   if (!strip.length) return '';
-  return `<section class="fish-strip" data-fish-strip="${condition.id}"><h3>${condition.id === 'normal' ? 'Healthy fish of each kind' : 'On different fish'} <small>${strip.length}</small></h3><div class="fish-strip-row">${strip.map(s => `<button type="button" class="strip-item" data-strip-fish="${s.fish}" ${zoomAttrs(s.url, `${condition.title} · ${s.title}`, s.alt)}>${pic(s)}<span>${escape(s.title)}</span></button>`).join('')}</div></section>`;
+  return `<section class="fish-strip" data-fish-strip="${condition.id}"><h3>${condition.id === 'normal' ? 'Healthy fish of each kind' : browsing === 'marine' && condition.scope === 'both' ? 'On saltwater fish' : 'On different fish'} <small>${strip.length}</small></h3><div class="fish-strip-row">${strip.map(s => `<button type="button" class="strip-item" data-strip-fish="${s.fish}" ${zoomAttrs(s.url, `${condition.title} · ${s.title}`, s.alt)}>${pic(s)}<span>${escape(s.title)}</span></button>`).join('')}</div></section>`;
 }
 
 function galleryDisplay(condition, slot) {
@@ -389,7 +395,7 @@ function updateCompareTray(message = '') {
 }
 
 function compareVisual(c) {
-  const lead = leadImageFor(c.id), close = closeupsFor(c.id).slice(0, 4);
+  const lead = leadImageFor(c.id, viewWater()), close = closeupsFor(c.id, viewWater()).slice(0, 4);
   return `<div class="compare-visual">${lead ? `<button type="button" class="ig-zoom compare-lead" ${zoomAttrs(lead.url, c.title, lead.alt)}>${pic(lead)}</button>` : ''}${close.length ? `<div class="compare-closeups">${close.map(im => `<button type="button" class="ig-zoom" ${zoomAttrs(im.url, `${c.title} · ${im.caption || ''}`, im.alt)}>${pic(im)}</button>`).join('')}</div>` : ''}</div>`;
 }
 
@@ -425,7 +431,10 @@ function openDetail(id, slotId = 'overview') {
   const condition = shown ? { ...base, summary: shown.summary || base.summary, urgency: shown.urgencyLevel, plan: shown.plan || carePlanFor(id, readInput().water, readInput().fishType) } : base;
   const water = imageWater(base) || 'fresh';
   const others = lookalikesFor(id, water);
-  $('#detail-content').innerHTML = `<p class="eyebrow">${escape(condition.kind)} · ${scopeName(condition.scope)}</p><h2 id="detail-title">${escape(condition.title)}</h2>${scienceLine(condition.id)}${badge(condition.urgency)}<p class="lead">${escape(condition.summary)}</p>${fishGallery(base, water)}${infographic(condition, water)}${fishStrip(condition)}${moreSheets(condition)}<div class="detail-visual-actions"><button class="button secondary" data-use-pattern="${condition.id}">Check this visible pattern →</button><button class="compare-toggle" data-compare="${condition.id}" aria-pressed="${comparisons.has(condition.id)}">${comparisons.has(condition.id) ? '✓ Selected' : '+ Compare'}</button></div><h3>What to look for</h3>${list(condition.clues)}<h3>Easy to confuse with</h3><p>${escape(condition.distinguish)}</p>${others.length ? `<ul class="detail-lookalikes">${others.map(o => `<li><button class="text-button" data-condition="${o.id}">${escape(o.title)} →</button> ${escape(o.comparisonReason)}</li>`).join('')}</ul>` : ''}${(!fromResult && activeView === 'library' && base.scope === 'both' && !['fresh', 'marine'].includes($('#library-water').value) ? `<h3 class="plan-water">Freshwater</h3>${todoCard({ ...base, plan: carePlanFor(id, 'fresh') }, 'fresh')}<h3 class="plan-water">Saltwater</h3>${todoCard({ ...base, plan: carePlanFor(id, 'marine') }, 'marine')}` : todoCard(condition, water))}<p class="avoid"><strong>Avoid:</strong> ${escape(condition.avoid)}</p><div class="sources"><h4>Read the references</h4>${sourceLinks(condition.source)}</div>`;
+  // Opened from a check, the strip shows only that water's fish. The pictures follow the page's water: an illness of one
+  // water shows that water's fish; one found in both follows the library's filter or the check (neither: the usual set).
+  const strip = fishStrip(condition, fromResult ? viewWater() : ''), picWater = base.scope !== 'both' ? base.scope : viewWater();
+  $('#detail-content').innerHTML = `<p class="eyebrow">${escape(condition.kind)} · ${scopeName(condition.scope)}</p><h2 id="detail-title">${escape(condition.title)}</h2>${scienceLine(condition.id)}${badge(condition.urgency)}<p class="lead">${escape(condition.summary)}</p>${fishGallery(base, water)}${infographic(condition, water, picWater)}${strip}${moreSheets(condition)}<div class="detail-visual-actions"><button class="button secondary" data-use-pattern="${condition.id}">Check this visible pattern →</button><button class="compare-toggle" data-compare="${condition.id}" aria-pressed="${comparisons.has(condition.id)}">${comparisons.has(condition.id) ? '✓ Selected' : '+ Compare'}</button></div><h3>What to look for</h3>${list(condition.clues)}<h3>Easy to confuse with</h3><p>${escape(condition.distinguish)}</p>${others.length ? `<ul class="detail-lookalikes">${others.map(o => `<li><button class="text-button" data-condition="${o.id}">${escape(o.title)} →</button> ${escape(o.comparisonReason)}</li>`).join('')}</ul>` : ''}${(!fromResult && activeView === 'library' && base.scope === 'both' && !['fresh', 'marine'].includes($('#library-water').value) ? `<h3 class="plan-water">Freshwater</h3>${todoCard({ ...base, plan: carePlanFor(id, 'fresh') }, 'fresh')}<h3 class="plan-water">Saltwater</h3>${todoCard({ ...base, plan: carePlanFor(id, 'marine') }, 'marine')}` : todoCard(condition, water))}<p class="avoid"><strong>Avoid:</strong> ${escape(condition.avoid)}</p><div class="sources"><h4>Read the references</h4>${sourceLinks(condition.source)}</div>`;
   $('#detail-dialog').showModal();
 }
 
