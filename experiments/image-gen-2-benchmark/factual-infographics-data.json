@@ -29642,5 +29642,143 @@
       },
       "group": "reef-fish"
     }
+  },
+  {
+    "id": "2026-12-02-factual-infographic-factual-infographic-kole-tang",
+    "title": "Factual infographic: Kole Tang",
+    "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-02T20:20; concept=kole-tang-comb-teeth-detritus-brushing-hawaiian-reef-rock; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Ctenochaetus strigosus",
+    "prompt": "Create a finished, lavishly detailed colorful PHOTOREALISTIC marine aquarium reef-fish educational atlas, artwork itself not photographed poster or framed print. Flowing asymmetrical underwater composition, no grid, no detached rectangular cards. Hero KOLE TANG occupies the central and right two-thirds, head angled down-left close to a reef-rock surface in a natural surface-brushing feeding posture. Cinematic oblique underwater macro photography, exquisitely sharp scales, wet translucent fins, small rounded protruding lips, accurate deep laterally compressed surgeonfish body, ochre-brown coloration with delicate pale blue longitudinal lines, small blue head spots, broad luminous gold-yellow orbital ring strongest behind the eye, continuous dorsal and anal fins, natural paired fins, slightly concave tail. No fantasy fins, no body recoloring for decoration, no other fish species. Rich turquoise water and cobalt distance, sunset-gold caustic light on fish, russet and lavender reef textures, particles sparkling naturally, convincing underwater depth. Colorful living reef context without pretending it is a reef-safety guarantee.\nTop left in large elegant readable typography: 'KOLE TANG', immediately below italic 'Ctenochaetus strigosus', subordinate 'Goldring surgeonfish'. Main open annotation 'A comb-toothed detritus feeder'. Build a sweeping visual journey from enlarged eye-ring macro at upper left, through huge whole-fish hero, down a curving substrate contour to a highly legible enlarged mouth study at lower left. Eye macro labels 'Broad yellow eye ring' and 'Small blue head spots'. Mouth study is a delicate clearly labeled 'Feeding schematic', showing comb-like tooth tips brushing the surface layer of fine detritus as the mouth closes. Two subtle curved arrows show brushing and mouth closure; labels 'Comb-like teeth', 'Detritus on the reef surface', 'Brushes the bottom as the mouth closes'. Not coral biting, not ripping large algae leaves, no invented internal organs or tooth counts. The substrate and leaders organically connect studies, no boxes or dashboard.\nFine readable facts in open water: 'Hawaiian Islands & Johnston Island', 'Coral, rock & rubble', 'Reported depth: 1–113 m', 'Solitary • mainly active by day'. A slim measurement trace under the fish, snout to tail-fin base only, reads 'Reported maximum: 15.4 cm standard length'; tiny note 'Tail fin excluded'. Do not call it total length or typical adult size. No invented geographic dots or broader Indo-Pacific range.\nA flowing lower-right aquarium-care ribbon with clear heading 'Aquarium guidance • OATA (tangs & rabbitfish)' integrates a small illustrative rockwork-and-open-water silhouette and a tiny feeding-food study explicitly labeled 'Aquarium foods'. Concise legible care text: 'Mature filtration • rockwork cover • moderate flow • secure lid'; 'Zero ammonia & nitrite'; 'Algae-rich foods + small meaty frozen foods; avoid overfeeding'; 'Territorial: assess every tank mate'; 'Tail scalpel can injure handlers'. Include careful readable capacity note 'Group guidance: at least 300 liters / 79 US gallons for one fish under 20 cm. Larger or more active species need more space.' Immediately below 'Not a species-specific minimum or a reef-safety guarantee'. Final small important line 'Reef inhabitants may require different water parameters'. This is general attributed husbandry guidance, kept distinct from the wild feeding mechanism. No venom claim or claim of current legal collecting permission. Elegant warm-white and gold typography with precise thin curved leaders, detailed biological studies, varied scale and generous breathing room. Render the infographic directly with substantial readable text woven through the gorgeous photorealistic reef artwork; not a painting, cartoon, textbook-page mockup or UI. Footer 'Sources: FishBase • WoRMS • Hawaii DAR • OATA'.",
+    "image": "images/2026-12-02-factual-infographic-factual-infographic-kole-tang.jpg",
+    "thumb": "thumbs/2026-12-02-factual-infographic-factual-infographic-kole-tang.webp",
+    "color": "#52574f",
+    "date": "2026-12-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "kole-tang-comb-teeth-detritus-brushing-hawaiian-reef-rock",
+      "imageSha256": "71ab53821bf7448690035f5614f5f021824c6ee43cac9bc50b58be6b8c9faa4b",
+      "imageDHash": "50c40dd86a2f6377"
+    },
+    "factualInfographic": {
+      "topic": "Kole tang (Ctenochaetus strigosus) comb-tooth detritus feeding over Hawaiian reef rock and aquarium compatibility",
+      "description": "Photorealistic kole tang atlas centered on comb-tooth surface brushing, with diagnostic markings, restricted natural range and explicitly attributed group-level aquarium guidance.",
+      "sourceNote": "Actually read FishBase summary and synonym table, WoRMS REST accepted/synonym records, Hawaii DAR PDF (downloaded and pdftotext), full OATA PDF (downloaded and pdftotext), and viewed FishBase reference photograph. WoRMS FishBase record is not counted as an independent publisher from FishBase; DAR and OATA are independent. RLS redirected to a different species and was not used. https://fishbase.se/summary/Ctenochaetus-strigosus.html https://fishbase.se/images/species/Ctstr_u3.jpg https://www.marinespecies.org/rest/AphiaRecordByAphiaID/219658 https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/219658 https://dlnr.hawaii.gov/dar/files/2014/05/WHI_Aquarium_Background.pdf https://ornamentalfish.org/wp-content/uploads/Tangs-and-rabbitfish-Sept-2022.pdf",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-03T01:23:43.729845+00:00",
+        "sources": [
+          {
+            "id": "fb",
+            "publisher": "FishBase",
+            "title": "Ctenochaetus strigosus species summary",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://fishbase.se/summary/Ctenochaetus-strigosus.html"
+          },
+          {
+            "id": "photo",
+            "publisher": "FishBase",
+            "title": "Ctenochaetus strigosus reference photograph Ctstr_u3",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://fishbase.se/images/species/Ctstr_u3.jpg"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Accepted record for Ctenochaetus strigosus",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaRecordByAphiaID/219658"
+          },
+          {
+            "id": "syn",
+            "publisher": "World Register of Marine Species",
+            "title": "Synonyms for Ctenochaetus strigosus",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/219658"
+          },
+          {
+            "id": "dar",
+            "publisher": "Hawaii Division of Aquatic Resources",
+            "title": "Background Paper on West Hawaii Aquarium White List, March 2013",
+            "sourceType": "government-agency",
+            "url": "https://dlnr.hawaii.gov/dar/files/2014/05/WHI_Aquarium_Background.pdf"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to care for tangs and rabbitfish, September 2022",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://ornamentalfish.org/wp-content/uploads/Tangs-and-rabbitfish-Sept-2022.pdf"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Accepted marine species Ctenochaetus strigosus (Bennett, 1828), family Acanthuridae. Synonym Acanthurus strigosus; Ctenochaetus stigosus is an incorrect subsequent spelling, not a distinct species. Ctenochaetus striatus is a misapplied name in the FishBase synonym table, not a true synonym and not merged here.",
+            "sourceIds": [
+              "fb",
+              "worms",
+              "syn"
+            ]
+          },
+          {
+            "claim": "Kole and Goldring Surgeonfish are common names used by Hawaii DAR for Ctenochaetus strigosus; it is collected for aquariums in West Hawaii. The DAR account is historical, dated 2013, and is not evidence of current collection permission.",
+            "sourceIds": [
+              "dar"
+            ]
+          },
+          {
+            "claim": "Deep, laterally compressed body; broad conspicuous yellow orbital ring, particularly posteriorly, and small blue spots on the head. The viewed FishBase reference photograph shows an ochre-brown body, fine pale blue longitudinal lines, blue head spots, small protruding lips, a continuous dorsal fin, anal fin, paired fins, and slightly concave tail. Keep diagnostic markings natural, not invented.",
+            "sourceIds": [
+              "fb",
+              "photo"
+            ]
+          },
+          {
+            "claim": "Endemic to the Hawaiian Islands and Johnston Island in the Eastern Central Pacific. Older country records outside this range refer to different species. Marine reef-associated fish over coral, rock and rubble; reported depth 1 to 113 m.",
+            "sourceIds": [
+              "fb"
+            ]
+          },
+          {
+            "claim": "Reported maximum length 15.4 cm SL (standard length), not total length or a typical adult size. A standard-length diagram runs from snout to tail-fin base, excluding the tail fin.",
+            "sourceIds": [
+              "fb"
+            ]
+          },
+          {
+            "claim": "Solitary and mainly diurnal. Feeds on detritus by whisking comb-like teeth over the bottom as the mouth closes. Show surface brushing, not biting chunks of coral or grazing long seaweed as the specific wild mechanism. Comb-tooth close-up is a labeled schematic, not a claimed microscopic photograph.",
+            "sourceIds": [
+              "fb"
+            ]
+          },
+          {
+            "claim": "OATA general tang and rabbitfish aquarium guidance, not a species-specific experiment: use a mature filtered aquarium with rockwork cover, moderate flow and a secure lid; ammonia and nitrite should be zero. Reef aquariums may need different group water parameters for more sensitive species, so do not promise universal reef compatibility.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA general guidance recommends at least 300 liters (79 US gallons, whole-number conversion) for a single individual under 20 cm; larger or more active species need larger aquariums. This is group guidance, not a proven species-specific minimum or a guarantee of suitability.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA aquarium feeding guidance for the group: algae-rich foods such as nori, algae-based flakes and grazing tabs, with small meaty frozen foods also taken; avoid overfeeding. Keep this aquarium recommendation distinct from the species-specific wild detritus-feeding account.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA warns tangs can be territorial, bully new arrivals and should not be mixed with shy species; assess tank mates individually. Sharp modified scales near the tail can injure handlers; do not claim this species is venomous from group-level warnings about some tangs.",
+            "sourceIds": [
+              "oata"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
   }
 ]

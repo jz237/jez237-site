@@ -20819,5 +20819,63 @@
     ]
    }
   ]
+ },
+ "2026-12-02-factual-infographic-factual-infographic-kole-tang": {
+  "dek": "The kole tang is a reef fish of Hawaii and Johnston Island that brushes detritus from the bottom with comb-like teeth. Its yellow eye ring and fine markings distinguish a solitary, mainly daytime feeder.",
+  "glance": [
+   [
+    "Scientific name",
+    "Ctenochaetus strigosus"
+   ],
+   [
+    "Range",
+    "Hawaiian Islands and Johnston Island"
+   ],
+   [
+    "Reported maximum",
+    "15.4 cm standard length"
+   ],
+   [
+    "Wild food",
+    "Detritus"
+   ],
+   [
+    "Behavior",
+    "Solitary and mainly diurnal"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A gold ring and fine lines",
+    "body": [
+     "The kole tang has a deep body flattened from side to side, a broad yellow ring around the eye and small blue spots on the head. The FishBase reference photograph shows an ochre-brown body with fine pale blue lines and a slightly concave tail.",
+     "FishBase reports a maximum standard length of 15.4 cm. Standard length ends at the base of the tail fin, not its tip. This is a reported maximum, not a typical adult size."
+    ],
+    "sources": [
+     "fb",
+     "photo"
+    ]
+   },
+   {
+    "heading": "Brushing the reef bottom",
+    "body": [
+     "The species is endemic to the Hawaiian Islands and Johnston Island. It occurs over coral, rock and rubble at reported depths of 1 to 113 m. Older records from outside this range refer to other species.",
+     "This solitary, mainly daytime feeder takes detritus by whisking comb-like teeth over the bottom as its mouth closes. The feeding study is a schematic of surface brushing, not a microscopic photograph."
+    ],
+    "sources": [
+     "fb"
+    ]
+   },
+   {
+    "heading": "Aquarium guidance with limits",
+    "body": [
+     "OATA guidance for tangs and rabbitfish recommends mature filtration, rockwork cover, moderate flow and a secure lid, with zero ammonia and nitrite. Its group recommendation is at least 300 liters (79 US gallons) for a single fish under 20 cm; larger or more active species need more space. This is not a species-specific minimum or a guarantee of suitability.",
+     "The group feeding guidance includes algae-rich foods and small meaty frozen foods, without overfeeding. This aquarium guidance is distinct from the kole tang’s wild detritus feeding. Tangs can be territorial and bully new arrivals, so tank mates need individual assessment. Sharp scales near the tail can injure handlers. Reef compatibility is not universal, and sensitive tank inhabitants may need different water parameters."
+    ],
+    "sources": [
+     "oata"
+    ]
+   }
+  ]
  }
 }
