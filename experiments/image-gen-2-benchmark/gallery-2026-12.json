@@ -313,6 +313,119 @@
     }
   },
   {
+    "id": "2026-12-03-factual-infographic-factual-infographic-dupuytren-contractu",
+    "title": "Factual infographic: Dupuytren Contracture",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T17:20; concept=dupuytren-palmar-fascia-finger-contracture; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork-led medical infographic titled “DUPUYTREN CONTRACTURE” with subtitle “When palmar fascia tightens”. Direct canvas, no photographed chart or mockup. Richly shaded anatomical gouache and precise fine ink on cool ivory, copper-russet diseased fascia contrasted with pale healthy tissue, teal leader lines and charcoal typography. Dominant oblique palm-up adult hand, warm brown skin with believable fine creases and nail texture, ring and little fingers held bent toward the palm. An elegant partially transparent skin window reveals thickened superficial palmar fascia and a taut cord. Clearly distinguish pale flexor tendons beneath it: label “Palmar fascia: beneath skin, above tendons” and “Tendons are not the diseased tissue”. Do not imply that fascia is a tendon or draw a tendon snapping. A graceful curved annotation leads from a magnified palmar nodule and dimple into the fibrous cord, then to a gently curved ring finger; caption “Nodules → cords → limited straightening”, qualified “Can progress slowly; some cases stay mild”. Include a small open side-view comparison with uncontracted and contracted finger silhouettes, anatomically consistent with the main hand, no invented joints. Asymmetric flowing layout, no grid, no detached cards, beautiful negative space around hand. Open callouts: “Ring and little fingers most often affected”, “May affect both hands”, “Usually not painful; early nodules may be tender”. In upper-right natural negative space: “Cause not fully known”, “Family history matters; diabetes is associated”, “No convincing evidence that hand overuse causes it”. A quiet lower visual arc includes a hand resting unsuccessfully flat on a minimal reference plane, labeled “Cannot lay the hand flat or daily tasks are difficult? Medical assessment is appropriate, usually non-urgent.” Nearby readable text: “Exam: nodules, cords and finger motion”. Bottom flowing clinical notes, not a checklist wall: “Mild disease may need no treatment”; “Specialist treatment: needle division of cords or removal of affected fascia”; “Goal: better movement, not a cure. Full straightening is not guaranteed; recurrence is possible.” Small caution “Do not force-stretch: injury is possible.” Footer “General education, not personal diagnosis or treatment.” Do not add emergency alarms, doses, cure promises, statistics, instrument operation steps, citations, URLs, logos or watermarks. Keep anatomy richly tactile but not bloody. Prioritize the palm illustration and readable core mechanism over decorative density.",
+    "image": "images/2026-12-03-factual-infographic-factual-infographic-dupuytren-contractu.jpg",
+    "thumb": "thumbs/2026-12-03-factual-infographic-factual-infographic-dupuytren-contractu.webp",
+    "color": "#ddc2aa",
+    "date": "2026-12-03",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "dupuytren-palmar-fascia-finger-contracture",
+      "imageSha256": "fa3a562e1aa9399724d0494e22c06b12ebae6f2b05cd5aff98efced02df57123",
+      "imageDHash": "ea7278f4c4c6a2e4"
+    },
+    "factualInfographic": {
+      "topic": "How Dupuytren contracture thickens palmar fascia, bends fingers toward the palm, and is evaluated and managed",
+      "description": "Anatomical study of palmar fascia, nodules and cords, finger contracture, assessment and individualized management.",
+      "sourceNote": "AAOS https://www.orthoinfo.org/bodypart/hand-wrist/dupuytrens-disease/ and NHS https://www.nhs.uk/conditions/dupuytrens-contracture/; anatomy, symptoms, uncertainty, assessment and management verified against fetched guidance.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-03T22:21:08.242960+00:00",
+        "sources": [
+          {
+            "id": "aaos",
+            "publisher": "American Academy of Orthopaedic Surgeons",
+            "title": "Dupuytren's Disease",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.orthoinfo.org/bodypart/hand-wrist/dupuytrens-disease/"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Dupuytren’s contracture",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/dupuytrens-contracture/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Dupuytren disease affects the palmar fascia, a fibrous layer beneath the skin and above the tendons, nerves and blood vessels; the tendons are not involved.",
+            "sourceIds": [
+              "aaos"
+            ]
+          },
+          {
+            "claim": "Small palmar nodules and skin dimples may develop; thickened fascia can form tough cords that pull fingers toward the palm and prevent full straightening.",
+            "sourceIds": [
+              "aaos",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "The ring and little fingers are most commonly affected; the condition can affect both hands.",
+            "sourceIds": [
+              "aaos",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Progression is often slow over months or years; it is not usually painful, although early nodules may be tender, and some cases remain mild.",
+            "sourceIds": [
+              "aaos",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Bent fingers can interfere with everyday activities; inability to place the hand flat or difficulty using the hand warrants medical assessment, usually non-urgent.",
+            "sourceIds": [
+              "nhs"
+            ]
+          },
+          {
+            "claim": "The exact cause is unknown; family history is important, and diabetes is associated with the condition. There is no convincing evidence that hand overuse causes it.",
+            "sourceIds": [
+              "aaos",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Clinical assessment includes examining nodules and cords and measuring finger motion.",
+            "sourceIds": [
+              "aaos"
+            ]
+          },
+          {
+            "claim": "Early mild disease may need no treatment. If hand function is affected, specialist options include needle division of cords or surgery to remove affected fascia. Benefits and risks vary by patient.",
+            "sourceIds": [
+              "aaos",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Treatment aims to improve movement, not cure the disease. Fingers may not become fully straight, and contracture can recur.",
+            "sourceIds": [
+              "aaos",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Forceful stretching is not helpful and can injure the hand. This is general education, not an individual diagnosis or treatment plan.",
+            "sourceIds": [
+              "aaos"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-03-factual-infographic-factual-infographic-crohn-s-disease",
     "title": "Factual infographic: Crohn's Disease",
     "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T02:20; concept=crohns-ileum-inflammation-complications; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

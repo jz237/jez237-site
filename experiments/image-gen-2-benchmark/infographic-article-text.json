@@ -21099,5 +21099,61 @@
     ]
    }
   ]
+ },
+ "2026-12-03-factual-infographic-factual-infographic-dupuytren-contractu": {
+  "dek": "Dupuytren contracture affects the fibrous tissue beneath the palm skin. Thickened cords can pull fingers toward the palm and limit how the hand works.",
+  "glance": [
+   [
+    "Tissue involved",
+    "Palmar fascia, not the tendons"
+   ],
+   [
+    "Commonly affected",
+    "Ring and little fingers"
+   ],
+   [
+    "Course",
+    "Often slow; some cases remain mild"
+   ],
+   [
+    "Treatment goal",
+    "Improve movement, not cure the disease"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Beneath the palm",
+    "body": [
+     "Dupuytren disease affects the palmar fascia, a fibrous layer beneath the skin and above the tendons, nerves and blood vessels. The tendons are not involved. Small nodules and skin dimples may develop. Thickened fascia can form tough cords that pull fingers toward the palm and prevent full straightening.",
+     "The ring and little fingers are most commonly affected, and both hands can be involved. Progression is often slow over months or years. The condition is not usually painful, although early nodules may be tender. Some cases remain mild."
+    ],
+    "sources": [
+     "aaos",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Cause and assessment",
+    "body": [
+     "The exact cause is unknown. Family history is important, and diabetes is associated with the condition. There is no convincing evidence that overusing the hand causes it. Clinical assessment includes examining nodules and cords and measuring finger motion.",
+     "Bent fingers can interfere with everyday activities. Inability to place the hand flat or difficulty using the hand warrants medical assessment, usually non-urgent."
+    ],
+    "sources": [
+     "aaos",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Improving hand movement",
+    "body": [
+     "Early mild disease may need no treatment. When hand function is affected, specialist options include needle division of cords or surgery to remove affected fascia. Benefits and risks vary by patient.",
+     "Treatment aims to improve movement, not cure the disease. Fingers may not become fully straight, and contracture can recur. Forceful stretching is not helpful and can injure the hand. This is general education, not an individual diagnosis or treatment plan."
+    ],
+    "sources": [
+     "aaos",
+     "nhs"
+    ]
+   }
+  ]
  }
 }
