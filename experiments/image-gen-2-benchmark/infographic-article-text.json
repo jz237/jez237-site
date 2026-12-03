@@ -20877,5 +20877,64 @@
     ]
    }
   ]
+ },
+ "2026-12-03-factual-infographic-factual-infographic-crohn-s-disease": {
+  "dek": "Crohn's disease is a chronic inflammatory bowel disease that can affect any part of the digestive tract. Symptoms and treatment needs vary, and care aims to control inflammation and maintain remission.",
+  "glance": [
+   [
+    "Common sites",
+    "Ileum and beginning of colon"
+   ],
+   [
+    "Common symptoms",
+    "Diarrhea, abdominal cramps, weight loss"
+   ],
+   [
+    "Course",
+    "Flares and remission"
+   ],
+   [
+    "Treatment goal",
+    "Control inflammation and maintain remission"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Inflammation and its complications",
+    "body": [
+     "Crohn's disease involves abnormal immune reactions in the digestive tract. Its cause is not fully understood. Genes and environmental factors may play a role. The lower small intestine, or ileum, and the beginning of the colon are the most commonly affected sites, but disease can occur anywhere from mouth to anus.",
+     "Inflammation can cause ulcers, narrowed bowel called strictures, and abnormal tunnels called fistulas. Strictures may obstruct passage through the bowel. These complications are possibilities, not inevitable stages."
+    ],
+    "sources": [
+     "NIDDK",
+     "AGA",
+     "NHS"
+    ]
+   },
+   {
+    "heading": "Symptoms and evaluation",
+    "body": [
+     "Common symptoms include diarrhea, abdominal pain and cramping, and weight loss. Fatigue and rectal bleeding can also occur. Symptoms vary with the location and severity of inflammation, and flares alternate with remission.",
+     "Diagnosis combines medical history and examination with blood and stool tests, endoscopy with biopsies, and sometimes imaging. No single test establishes the diagnosis. Black or dark red stool or bloody diarrhea warrants urgent medical assessment."
+    ],
+    "sources": [
+     "NIDDK",
+     "AGA",
+     "NHS"
+    ]
+   },
+   {
+    "heading": "Individualized care, not a cure",
+    "body": [
+     "Medicines reduce inflammation and help maintain remission. Treatment may include biologics or immunosuppressants, while corticosteroids are used only short term. Nutrition support may be needed. Surgery can treat complications or symptoms that do not respond to medicines, but is not a cure.",
+     "Smoking raises disease risk and can increase the risk of flares. Food does not cause Crohn's disease, though some foods may worsen symptoms. Dietary advice is individualized by the healthcare team. This is general education, not a diagnosis or a personal treatment plan."
+    ],
+    "sources": [
+     "NIDDK",
+     "AGA",
+     "NHS"
+    ]
+   }
+  ]
  }
 }

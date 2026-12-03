@@ -1,5 +1,123 @@
 [
   {
+    "id": "2026-12-03-factual-infographic-factual-infographic-crohn-s-disease",
+    "title": "Factual infographic: Crohn's Disease",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T02:20; concept=crohns-ileum-inflammation-complications; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, artwork-led medical infographic titled “CROHN'S DISEASE”, subtitle “Inflammation, flares and individualized care”. Direct canvas only, no mockup. A refined contemporary anatomical atlas in luminous gouache and precision ink on cool ivory, deep teal labels, coral inflamed tissue and indigo shadows. Dominant oblique intestinal illustration curves diagonally across most of the canvas: recognizable small-intestinal loops joining the beginning of the colon, the terminal ileum and beginning of colon clearly identified. Selectively open a short bowel segment to reveal irritated lining and an ulcer, with subtle tissue translucency, glancing highlights, finely controlled mucosal texture and believable folds. No gore or fantasy anatomy. Set the rest of the bowel into pale atmospheric negative space rather than implying all bowel is diseased. Label “Common sites: ileum and beginning of colon” and “Can affect the digestive tract from mouth to anus”.\nLet the bowel's own curve lead to two open, nested schematic studies, not rectangular panels: a narrowed bowel segment labeled “Stricture: narrowing may obstruct passage”, and a simple tunnel joining bowel to nearby skin labeled “Fistula: an abnormal connection”. Label the opened lining “Ulcer: an open sore”. Clearly caption these as “Possible complications, not inevitable stages”. No unverified microscopic pathways or invented cell identities. Make anatomy the visual anchor with curved hairline leaders and spacious typographic hierarchy.\nAcross upper negative space integrate concise text: “Abnormal immune reactions drive inflammation. The cause is not fully understood; genes and environment may play a role.” Along left flowing margin: “Symptoms vary” with “Diarrhea • abdominal cramps • weight loss”, then “Fatigue and rectal bleeding can occur”, and a gently undulating line labeled “Flares and remission”, not a quantified graph.\nAlong lower anatomical arc integrate “Evaluation” and concise open lines “History and examination”, “Blood and stool tests”, “Endoscopy with biopsy; imaging when needed”, “No single diagnostic test”. Continue to “Care is individualized”: “Medicines reduce inflammation and maintain remission”, “Biologics / immunosuppressants”, “Steroids: short-term use only”, “Nutrition support when needed”, “Surgery for complications or persistent symptoms, not a cure”. Small final lines: “Smoking raises risk and can worsen flares” and “Food does not cause Crohn's; symptom triggers and nutrition advice vary”. Use an unmistakable but restrained rust-red safety line in clear space: “Urgent assessment: black or dark red stool, or bloody diarrhea”. Footer “General education, not diagnosis or a personal treatment plan. No current cure.” Keep every caveat readable. No drug doses, no treatment promises, no bibliography, URLs, logos or decorative fact grids. Prioritize exquisite sculptural anatomical drawing and organic visual journey; typography supports the artwork. Do not add unsupported facts or statistics.",
+    "image": "images/2026-12-03-factual-infographic-factual-infographic-crohn-s-disease.jpg",
+    "thumb": "thumbs/2026-12-03-factual-infographic-factual-infographic-crohn-s-disease.webp",
+    "color": "#dbc8bd",
+    "date": "2026-12-03",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "crohns-ileum-inflammation-complications",
+      "imageSha256": "2ed6f98259dc8a679e68fae35b91106fb813d5fe90f6eca48b09ecf69d668927",
+      "imageDHash": "909ed8c096929086"
+    },
+    "factualInfographic": {
+      "topic": "How Crohn's disease inflames the digestive tract, causes intestinal complications, and is evaluated and managed",
+      "description": "An artwork-led intestinal atlas explaining Crohn's disease, possible ulcers, strictures and fistulas, symptoms, clinical evaluation, management and urgent bleeding signs.",
+      "sourceNote": "National Institute of Diabetes and Digestive and Kidney Diseases: https://www.niddk.nih.gov/health-information/digestive-diseases/crohns-disease/all-content; American Gastroenterological Association: https://patient.gastro.org/crohns-disease/; National Health Service: https://www.nhs.uk/conditions/crohns-disease/. Verified anatomy, clinical context, treatment limitations and warning signs.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-03T07:21:40.686449+00:00",
+        "sources": [
+          {
+            "id": "NIDDK",
+            "publisher": "National Institute of Diabetes and Digestive and Kidney Diseases",
+            "title": "Crohn's Disease",
+            "sourceType": "government-agency",
+            "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/crohns-disease/all-content"
+          },
+          {
+            "id": "AGA",
+            "publisher": "American Gastroenterological Association",
+            "title": "Crohn’s disease",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://patient.gastro.org/crohns-disease/"
+          },
+          {
+            "id": "NHS",
+            "publisher": "National Health Service",
+            "title": "Crohn’s disease",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/crohns-disease/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Crohn's disease is chronic inflammatory bowel disease involving abnormal immune reactions in the digestive tract; its cause is not fully understood. Genes and environmental factors may play a role.",
+            "sourceIds": [
+              "NIDDK",
+              "AGA"
+            ]
+          },
+          {
+            "claim": "It most commonly affects the lower small intestine (ileum) and beginning of the colon, but can affect any part of the digestive tract from mouth to anus.",
+            "sourceIds": [
+              "NIDDK",
+              "AGA"
+            ]
+          },
+          {
+            "claim": "Common symptoms include diarrhea, abdominal pain and cramping, and weight loss; fatigue and rectal bleeding can also occur. Symptoms vary with location and severity, and flares alternate with remission.",
+            "sourceIds": [
+              "NIDDK",
+              "AGA"
+            ]
+          },
+          {
+            "claim": "Inflammation can cause ulcers (open sores), strictures (narrowed bowel that may obstruct passage), and fistulas (abnormal tunnels between the bowel and other parts of the body); these complications are possibilities, not inevitable stages.",
+            "sourceIds": [
+              "NIDDK",
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Diagnosis combines history and examination with blood and stool tests, endoscopy with biopsies, and sometimes imaging. No single test establishes the diagnosis.",
+            "sourceIds": [
+              "NIDDK",
+              "AGA",
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Treatment is individualized to location, severity, and response. Medicines including biologics and immunosuppressants reduce inflammation and help maintain remission; corticosteroids are used only short term. Nutrition support may be needed.",
+            "sourceIds": [
+              "NIDDK",
+              "AGA"
+            ]
+          },
+          {
+            "claim": "Surgery may treat complications or symptoms that do not respond to medicines; it is not a cure. There is currently no cure for Crohn's disease.",
+            "sourceIds": [
+              "NIDDK",
+              "AGA"
+            ]
+          },
+          {
+            "claim": "Smoking raises the risk of Crohn's disease and can increase the risk of flares. Dietary advice should be individualized by the healthcare team; food does not cause Crohn's disease, though some foods may worsen symptoms.",
+            "sourceIds": [
+              "NIDDK",
+              "AGA",
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Black or dark red stool or bloody diarrhea warrants urgent medical assessment. This graphic provides general education, not a diagnosis or a personal treatment plan.",
+            "sourceIds": [
+              "NHS"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-02-factual-infographic-factual-infographic-yellow-wrasse",
     "title": "Factual infographic: Yellow Wrasse",
     "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-02T16:20; concept=yellow-wrasse-dorsal-spot-sand-rubble-reef-edge; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Halichoeres chrysus",
