@@ -105,6 +105,106 @@
     }
   },
   {
+    "id": "2026-12-03-factual-infographic-factual-infographic-lymphedema",
+    "title": "Factual infographic: Lymphedema",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T11:20; concept=lymphedema-lymph-drainage-tissue-swelling; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork-led medical educational infographic titled “LYMPHEDEMA” with subtitle “When lymph drainage slows, tissues swell”. Refined luminous anatomical gouache and precise technical ink on cool ivory, sage lymph vessels, soft coral tissue and restrained amber warning accents. Asymmetric flowing atlas, no boxed grid, no photographed poster or UI. Dominant oblique anatomical arm-and-upper-chest cutaway showing an illustrative post-treatment arm swelling pathway: delicate lymph vessel network converging toward the underarm region, a clearly labeled “Example: disrupted drainage after underarm cancer treatment”, and expanded fluid-rich soft tissues of hand and forearm. Keep anatomical context credible, gently translucent skin, layered tissue textures and fine leader lines. Do not depict a blood clot, pus, arterial blockage or a literal pool of water. Small magnified tissue study nested beside the forearm links “Impaired lymph drainage” to “Fluid builds up in tissues”; label “Lymph vessels” and “Tissue swelling”. A subtle open comparison of early soft swelling and later thickened skin is schematic, not a mandatory progression. Add a small dignified fictional patient study, a stocky middle-aged man with medium brown skin, short salt-and-pepper hair and teal short sleeve shirt, noting heaviness in the affected arm; not a portrait of a real patient. Integrate concise readable text organically around the dominant artwork: “Signs: swelling • heaviness • tightness • reduced movement”; “Early swelling may leave a dent; longstanding skin may thicken”; “Primary: altered lymphatic development”; “Secondary: damage or impaired drainage”; “Cancer treatment is one possible cause, not the only cause”. Along the lower flowing edge show tactile fabric of a properly fitted compression sleeve, an open hand movement gesture, and a skin-care motif, linked to “Individualized care: compression • skin care • exercise • specialized gentle drainage massage”. Include “No cure, but symptoms can be managed” and “Assessment: history, examination, limb measurements; tests when needed”. A compact amber open warning callout reads “Prompt medical attention: warmth, pain, increased swelling, redness or fever. Possible cellulitis.” Beneath it, “Redness may be harder to see on brown and black skin.” Footer “General education, not a diagnosis. Care is clinician-guided.” Only these evidence-backed claims, no statistics, doses, cure promises, extra treatment protocols, URLs or bibliography. Richly textured anatomy and elegant typography with generous breathing room; omit redundant secondary decoration rather than shrinking essential clinical text.",
+    "image": "images/2026-12-03-factual-infographic-factual-infographic-lymphedema.jpg",
+    "thumb": "thumbs/2026-12-03-factual-infographic-factual-infographic-lymphedema.webp",
+    "color": "#d9c4ac",
+    "date": "2026-12-03",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "lymphedema-lymph-drainage-tissue-swelling",
+      "imageSha256": "7b6673475d4cb07fa9037bf2dfea5c80be973e1377c2a7adf9fb477702e1b5df",
+      "imageDHash": "969cb8a48f8c6c0b"
+    },
+    "factualInfographic": {
+      "topic": "How lymphedema impairs lymph drainage, causes tissue swelling, and is evaluated and managed",
+      "description": "An artwork-led anatomical study of impaired lymph drainage, swelling, individualized management and cellulitis warning signs.",
+      "sourceNote": "National Cancer Institute https://www.cancer.gov/about-cancer/treatment/side-effects/lymphedema and NHS https://www.nhs.uk/conditions/lymphoedema/; verified mechanism, causes, symptoms, assessment, management and infection warnings.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-03T16:21:25.911985+00:00",
+        "sources": [
+          {
+            "id": "nci",
+            "publisher": "National Cancer Institute",
+            "title": "Lymphedema and Cancer",
+            "sourceType": "government-agency",
+            "url": "https://www.cancer.gov/about-cancer/treatment/side-effects/lymphedema"
+          },
+          {
+            "id": "nhs",
+            "publisher": "National Health Service",
+            "title": "Lymphoedema",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/lymphoedema/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Lymphedema is chronic tissue swelling from lymph fluid buildup when lymph drainage does not work properly; arms and legs are common sites.",
+            "sourceIds": [
+              "nci",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "The lymphatic system is a network of vessels and glands that drains excess fluid from tissues and helps fight infection.",
+            "sourceIds": [
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Primary lymphedema involves genes affecting lymphatic development. Secondary lymphedema can follow cancer treatment, infection, injury, inflammation or reduced limb movement.",
+            "sourceIds": [
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Breast cancer surgery removing underarm lymph nodes or radiation damage can disrupt drainage and cause swelling of the hand, arm or chest on the affected side. This is an illustrative example, not the only cause.",
+            "sourceIds": [
+              "nci"
+            ]
+          },
+          {
+            "claim": "Symptoms can include limb swelling, heaviness, tightness and difficulty moving. Early swelling may leave a dent when pressed; longstanding swelling may become hard and thickened.",
+            "sourceIds": [
+              "nci",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Assessment includes symptoms, medical history, examination and limb measurements; additional tests may be needed to assess the cause of swelling.",
+            "sourceIds": [
+              "nhs",
+              "nci"
+            ]
+          },
+          {
+            "claim": "There is no cure, but symptoms can be managed. Clinician-guided care includes properly fitted compression garments, skin care, movement and exercise, and specialized gentle lymphatic drainage massage. Management is individualized.",
+            "sourceIds": [
+              "nci",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Lymphedema increases vulnerability to cellulitis, a bacterial skin infection. Warmth, pain, increased swelling, redness or fever need prompt medical attention; fever or other signs of cellulitis warrant calling a doctor right away. Redness may be harder to see on brown and black skin.",
+            "sourceIds": [
+              "nci",
+              "nhs"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-03-factual-infographic-factual-infographic-crohn-s-disease",
     "title": "Factual infographic: Crohn's Disease",
     "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T02:20; concept=crohns-ileum-inflammation-complications; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

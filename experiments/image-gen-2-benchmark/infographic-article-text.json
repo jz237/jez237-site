@@ -20992,5 +20992,60 @@
     ]
    }
   ]
+ },
+ "2026-12-03-factual-infographic-factual-infographic-lymphedema": {
+  "dek": "Lymphedema is chronic tissue swelling caused by impaired lymph drainage. Symptoms can be managed, although there is no cure.",
+  "glance": [
+   [
+    "Main change",
+    "Lymph fluid builds up in tissues"
+   ],
+   [
+    "Common sites",
+    "Arms and legs"
+   ],
+   [
+    "Symptoms",
+    "Swelling, heaviness, tightness and difficulty moving"
+   ],
+   [
+    "Management",
+    "Individualized care to control symptoms"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "When drainage is disrupted",
+    "body": [
+     "The lymphatic system drains excess fluid from tissues and helps fight infection. Lymphedema develops when that drainage does not work properly, allowing lymph fluid to build up. Primary lymphedema involves genes affecting lymphatic development. Secondary lymphedema can follow cancer treatment, infection, injury, inflammation or reduced limb movement.",
+     "Removal of underarm lymph nodes during breast cancer surgery or radiation damage can disrupt drainage. Swelling may develop in the hand, arm or chest on the affected side. This is an example, not the only cause."
+    ],
+    "sources": [
+     "nci",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Recognizing and assessing swelling",
+    "body": [
+     "Symptoms can include swelling, heaviness, tightness and difficulty moving. Early swelling may leave a dent when pressed. Longstanding swelling may become hard and thickened. Assessment includes symptoms, medical history, examination and limb measurements. Additional tests may be needed to assess the cause of swelling."
+    ],
+    "sources": [
+     "nci",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Managing symptoms and infection risk",
+    "body": [
+     "There is no cure, but symptoms can be managed. Individualized, clinician-guided care includes properly fitted compression garments, skin care, movement and exercise, and specialized gentle lymphatic drainage massage.",
+     "Lymphedema increases vulnerability to cellulitis, a bacterial skin infection. Warmth, pain, increased swelling, redness or fever need prompt medical attention. Fever or other signs of cellulitis warrant calling a doctor right away. Redness may be harder to see on brown and black skin."
+    ],
+    "sources": [
+     "nci",
+     "nhs"
+    ]
+   }
+  ]
  }
 }
