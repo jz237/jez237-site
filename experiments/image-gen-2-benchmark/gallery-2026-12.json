@@ -1,5 +1,110 @@
 [
   {
+    "id": "2026-12-03-factual-infographic-factual-infographic-myasthenia-gravis",
+    "title": "Factual infographic: Myasthenia Gravis",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T05:20; concept=myasthenia-antibodies-neuromuscular-transmission; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished medical infographic directly on the canvas, not a poster mockup. Title “MYASTHENIA GRAVIS”, subtitle “When nerve-to-muscle signals falter”. Artwork-led flowing anatomical atlas in luminous technical gouache and fine ink, ivory negative space, deep teal nerve fibers, warm coral muscle, amber acetylcholine and restrained plum antibodies. A spectacular large oblique neuromuscular-junction cutaway dominates the diagonal: a rounded nerve terminal above a folded muscle membrane, delicate vesicle textures, a narrow open synaptic gap, carefully drawn membrane receptor proteins. Clearly label “Nerve ending”, “Acetylcholine”, “Muscle receptor”, “Muscle”. Use readable open leader lines and curved arrows, no boxed grid. An organically nested small normal-signaling comparison shows acetylcholine reaching receptors; the dominant disease study shows antibodies interfering with receptor availability and reduced activation. Caption this “Simplified acetylcholine-receptor mechanism; other subtypes exist”. Do not imply antibodies clog the entire gap or that the nerve itself is severed. A restrained margin note: “Other antibodies, including MuSK, can also impair transmission.”\nFlow into an elegant illustrated bust of a fictional man in his late sixties with deep brown skin, short gray curls, broad nose, lean build and a slate open-collar shirt, natural mild asymmetric eyelid droop, dignified expression. A ghosted eye-position study explains double vision without extra eyes on the portrait. Open symptom annotations: “Drooping eyelids • Double vision”, “Chewing, swallowing or speech difficulty”, “Neck or limb weakness”. Connect with a light curving ribbon reading “Often worse with tiredness; may improve after sleep. Patterns vary.” Do not depict paralysis, muscle wasting or an inevitable progression.\nBelow the junction, flowing fine-ink clinical annotations, concise and readable: “Evaluation: history and examination, antibody blood tests, nerve/muscle electrical tests.” Small note “Some patients have no detectable antibodies.” A subtle chest silhouette with a restrained thymus highlight connects to “Thymus involvement; why autoimmunity starts is unclear.” A broad low arc carries management facts without pill-dose imagery: “Pyridostigmine slows acetylcholine breakdown”; “Immune treatments require monitoring”; “Thymus removal for selected patients”; “Severe cases: plasma exchange or IV immunoglobulin, temporary benefit”. Include “Treatments can improve weakness; no known cure. Care is individualized.”\nAn unmistakable but proportionate rust-red safety callout integrated into the bottom negative space reads “EMERGENCY: sudden severe breathing or swallowing difficulty” and below “Respiratory muscle weakness can cause a myasthenic crisis.” Footer: “General education, not diagnosis or a personal treatment plan.” Keep key anatomy large, specific textured rendering, varied scale, clinical clarity, spacious asymmetric composition. No detached cards, bibliography, URLs, statistics, logos or invented anatomical labels. All factual material is limited to the supplied facts; no unsupported cures or universal treatment promises.",
+    "image": "images/2026-12-03-factual-infographic-factual-infographic-myasthenia-gravis.jpg",
+    "thumb": "thumbs/2026-12-03-factual-infographic-factual-infographic-myasthenia-gravis.webp",
+    "color": "#d2c5b5",
+    "date": "2026-12-03",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "myasthenia-antibodies-neuromuscular-transmission",
+      "imageSha256": "f012c7d9d2c99bdfea29211e47529b4683731cd9f7822886aeddf7e5e829dfe1",
+      "imageDHash": "20e2989998b4aac4"
+    },
+    "factualInfographic": {
+      "topic": "How myasthenia gravis disrupts neuromuscular transmission, causes fatigable weakness, and is evaluated and managed",
+      "description": "An anatomical clinical atlas of autoimmune neuromuscular transmission failure, variable symptoms, evaluation, management and emergency warning signs.",
+      "sourceNote": "NINDS https://www.ninds.nih.gov/health-information/disorders/myasthenia-gravis and NHS https://www.nhs.uk/conditions/myasthenia-gravis/; verified neuromuscular mechanism, symptoms, evaluation, treatment caveats and crisis warning signs.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-03T10:21:12.351900+00:00",
+        "sources": [
+          {
+            "id": "N",
+            "publisher": "National Institute of Neurological Disorders and Stroke",
+            "title": "Myasthenia Gravis",
+            "sourceType": "government-agency",
+            "url": "https://www.ninds.nih.gov/health-information/disorders/myasthenia-gravis"
+          },
+          {
+            "id": "H",
+            "publisher": "NHS",
+            "title": "Myasthenia gravis",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/myasthenia-gravis/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Myasthenia gravis is a chronic autoimmune condition affecting communication between nerves and voluntary muscles; weakness varies among individuals.",
+            "sourceIds": [
+              "N",
+              "H"
+            ]
+          },
+          {
+            "claim": "At the neuromuscular junction nerve endings release acetylcholine, which binds muscle receptors and initiates contraction.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "In the common acetylcholine-receptor antibody mechanism, antibodies block, alter or destroy receptors and impair muscle activation; other antibodies including MuSK can also impair transmission. The illustration is a simplified schematic of the acetylcholine-receptor mechanism, not every subtype.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Symptoms can include drooping eyelids, double vision, chewing or swallowing difficulty, slurred speech, weak neck or limbs and breathing difficulty. Symptoms tend to worsen with tiredness and can improve after sleep; patterns vary.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "The autoimmune process is linked to the thymus gland, but why it starts is not clear.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Evaluation includes history, physical and neurological examination, blood antibody tests and nerve or muscle electrical tests; some patients have no detectable acetylcholine-receptor or MuSK antibodies.",
+            "sourceIds": [
+              "N",
+              "H"
+            ]
+          },
+          {
+            "claim": "Treatment can improve weakness but there is no known cure. Pyridostigmine slows acetylcholine breakdown; immunosuppressive medicines reduce abnormal immune activity and require medical monitoring. Thymus removal is an option for selected patients, not everyone.",
+            "sourceIds": [
+              "N",
+              "H"
+            ]
+          },
+          {
+            "claim": "Severe cases may require plasma exchange or intravenous immunoglobulin with temporary benefit. Treatment is individualized.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Sudden severe breathing or swallowing difficulty requires emergency medical care. Respiratory muscle weakness can cause a myasthenic crisis.",
+            "sourceIds": [
+              "N",
+              "H"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-03-factual-infographic-factual-infographic-crohn-s-disease",
     "title": "Factual infographic: Crohn's Disease",
     "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T02:20; concept=crohns-ileum-inflammation-complications; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

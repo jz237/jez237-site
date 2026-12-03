@@ -20936,5 +20936,61 @@
     ]
    }
   ]
+ },
+ "2026-12-03-factual-infographic-factual-infographic-myasthenia-gravis": {
+  "dek": "Myasthenia gravis is a chronic autoimmune condition that disrupts communication between nerves and voluntary muscles. Weakness varies among individuals and can affect movement, swallowing and breathing.",
+  "glance": [
+   [
+    "Main site",
+    "Neuromuscular junction"
+   ],
+   [
+    "Mechanism",
+    "Autoimmune disruption of nerve-to-muscle communication"
+   ],
+   [
+    "Symptoms",
+    "Variable muscle weakness, including drooping eyelids and double vision"
+   ],
+   [
+    "Emergency signs",
+    "Sudden severe breathing or swallowing difficulty"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Where communication breaks down",
+    "body": [
+     "Nerve endings release acetylcholine at the neuromuscular junction. It binds to receptors on the muscle and initiates contraction. In a common form of myasthenia gravis, antibodies block, alter or destroy these receptors, impairing muscle activation. Other antibodies, including those directed at MuSK, can also impair transmission.",
+     "The autoimmune process is linked to the thymus gland, but why it starts is not clear. The receptor illustration represents a simplified mechanism, not every subtype."
+    ],
+    "sources": [
+     "N",
+     "H"
+    ]
+   },
+   {
+    "heading": "Symptoms and evaluation",
+    "body": [
+     "Symptoms can include drooping eyelids, double vision, chewing or swallowing difficulty, slurred speech and weakness of the neck or limbs. Breathing can also be affected. Symptoms tend to worsen with tiredness and can improve after sleep, but patterns vary.",
+     "Evaluation includes medical history, physical and neurological examination, antibody blood tests and nerve or muscle electrical tests. Some patients have no detectable acetylcholine-receptor or MuSK antibodies."
+    ],
+    "sources": [
+     "N",
+     "H"
+    ]
+   },
+   {
+    "heading": "Treatment and urgent changes",
+    "body": [
+     "Treatment can improve weakness, but there is no known cure. Pyridostigmine slows acetylcholine breakdown. Immunosuppressive medicines reduce abnormal immune activity and require medical monitoring. Thymus removal is an option for selected patients, not everyone. Severe cases may require plasma exchange or intravenous immunoglobulin, with temporary benefit. Treatment is individualized.",
+     "Sudden severe breathing or swallowing difficulty requires emergency medical care. Weakness of respiratory muscles can cause a myasthenic crisis. This is general education, not an individual diagnosis or treatment plan."
+    ],
+    "sources": [
+     "N",
+     "H"
+    ]
+   }
+  ]
  }
 }
