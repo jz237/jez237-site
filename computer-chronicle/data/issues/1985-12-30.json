@@ -1,0 +1,427 @@
+{
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "aged newsprint, column rules, slight ink bleed"
+  },
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 179 - Weekly 1985 Computer & Culture Chronicle",
+    "dateline": "Week of December 30, 1985-January 5, 1986",
+    "price": "75 cents"
+  },
+  "visualProfile": {
+    "tone": "A quest for virtue opens the new year",
+    "motifs": [
+      "Apple II fantasy role-playing map and eight virtue emblems",
+      "Commodore 64 beside a MIDI keyboard",
+      "Macintosh talking faces"
+    ],
+    "layout": "Warm aged newsprint, dense columns, red and blue section headers, halftones, paper grain, slight ink bleed, no dead footer space"
+  },
+  "layoutPlan": {
+    "leadPlacement": "Ultima IV gets largest gaming headline and fantasy-map halftone. Jan-Feb magazine-period review, not a release this week.",
+    "secondaryRail": "Top 5 Music: frozen holiday rock chart carried from December 28. Top 5 Movies: January 3-5. Top 5 Computer Games: January magazine table with October 26 data. Feature headlines verbatim and fixed-page jump lines."
+  },
+  "currentDate": "2026-12-03",
+  "historicDate": "1985-12-30",
+  "displayDate": "Week of December 30, 1985-January 5, 1986",
+  "edition": "Issue 179 - Weekly 1985 Computer & Culture Chronicle",
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1985-12-30.jpg",
+    "alt": "Computer Chronicle newspaper artifact for December 30, 1985-January 5, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "sources": [
+    {
+      "title": "COMPUTE! no. 68: January 1986, full period magazine scan",
+      "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20%28Clean%29/Compute_Issue_068_1986_Jan.pdf",
+      "date": "1986-01"
+    },
+    {
+      "title": "Computer Gaming World no. 25, full period magazine scan",
+      "url": "https://www.cgwmuseum.org/galleries/issues/cgw_25.pdf",
+      "date": "1986-01/1986-02"
+    },
+    {
+      "title": "Billboard chart archive: January 4 frozen-chart notice",
+      "url": "https://www.worldradiohistory.com/Archive-All-Music/Billboard/80s/1986/BB1986.pdf#page=1",
+      "date": "1986-01-04"
+    },
+    {
+      "title": "Domestic weekend box office, January 3–5",
+      "url": "https://www.boxofficemojo.com/weekend/1986W01/",
+      "date": "1986-01-05"
+    },
+    {
+      "title": "New Year messages: Reagan and Gorbachev, official transcript via American Presidency Project",
+      "url": "https://www.presidency.ucsb.edu/documents/new-years-messages-president-reagan-and-soviet-general-secretary-gorbachev",
+      "date": "1986-01-01"
+    },
+    {
+      "title": "Council of the EU treaty record, Spain and Portugal accession",
+      "url": "https://www.consilium.europa.eu/en/documents/treaties-agreements/agreement/?docLanguage=en&id=1985005",
+      "date": "1986-01-01"
+    },
+    {
+      "title": "EU historical timeline, enlargement to twelve",
+      "url": "https://europa.eu/abc/12lessons/key_dates_en.htm",
+      "date": "1986-01-01"
+    },
+    {
+      "title": "Casio review correction, COMPUTE! no. 74",
+      "url": "https://www.atarimagazines.com/compute/issue74/readers_feedback_6.php",
+      "date": "1986-07"
+    },
+    {
+      "title": "Atari chronology, used only to exclude next-week CES",
+      "url": "https://mcurrent.name/atarihistory/tramel_technology.html",
+      "date": "1986-01-09/1986-01-12"
+    },
+    {
+      "title": "Billboard rock number-one chronology, secondary cross-check",
+      "url": "https://en.wikipedia.org/wiki/List_of_Billboard_Mainstream_Rock_number-one_songs_of_the_1980s",
+      "date": "1985-12-28/1986-01-25"
+    },
+    {
+      "title": "December 28 Top Rock Tracks transcription; carried into frozen January 4 holiday chart",
+      "url": "https://www.chartvault.fm/charts/billboard-mainstream-rock/1985-12-28",
+      "date": "1985-12-28"
+    }
+  ],
+  "editorNote": "New-year reading from January and January–February computer magazines; cover dates are not launch dates.",
+  "morningLine": "Virtue enters the dungeon; MIDI enters the den; modem callers acquire voices.",
+  "lead": {
+    "headline": "Ultima IV makes character—not a final villain—the quest",
+    "dek": "Scorpia’s January–February Computer Gaming World review finds a different purpose for the computer adventure.",
+    "body": [
+      "A familiar fantasy journey has acquired an unfamiliar destination. Ultima IV asks the player to seek Avatarhood, not simply hunt down one great enemy. Scorpia’s review in the January–February Computer Gaming World provides our period look at this ambitious change in role-playing; its cover date does not establish a release during this holiday week.",
+      "The road is marked by eight virtues: Compassion, Valor, Honor, Justice, Humility, Sacrifice, Spirituality and Honesty. Seven opening ethical questions determine the character’s profession. The result is more than a choice of weapons: the adventure makes conduct part of the character being built.",
+      "Lying, stealing and cowardice are tracked. A convenient shortcut can therefore count against the very goal the traveler hopes to reach. Companions can enlarge the party to eight, representing eight professions, while the moral accounting remains a challenge that cannot be settled by one final battle.",
+      "Scorpia calls it “an incredible game,” but objects to the tedium of combat-only experience. That reservation matters in a world that asks so much more than fighting. Without giving away the puzzles, the review points to a striking proposition for the computer-game shelf: winning might mean becoming worthy."
+    ],
+    "sourceRefs": [
+      1
+    ],
+    "confidence": "period"
+  },
+  "stories": [
+    {
+      "headline": "The home computer joins the MIDI band",
+      "body": [
+        "January’s COMPUTE! puts music-making on the editorial agenda, with features by Selby Bateman and Kathy Yakal. Philip I. Nelson’s Casio CZ-101 review pairs the synthesizer with a Commodore 64 and Passport Designs MIDI interface, turning a familiar home machine into a partner at the keyboard. This is January magazine coverage, not a launch established for this week.",
+        "The listed components put a price on that partnership: $499 for the CZ-101, $129.95 for the C64 interface and $99.95 each for The Music Shop for MIDI or MIDI/4 Plus. The synthesizer offers 32 built-in tones and 16 programmable tones, with polyphony depending on the tone selected.",
+        "The Music Shop supplies notation-based visual editing; MIDI/4 Plus offers four-track recording and overdubbing with a claimed 5,000-note capacity. Together they suggest a computer desk becoming a small studio, although a keyboard, interface and software remain separate purchases."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "Online conferences acquire talking faces",
+      "body": [
+        "The modem conference need not remain a procession of silent names. Arlan R. Levitan’s January COMPUTE! column describes Macintosh experiments that combine stored faces, moving lips and synthesized speech. The work began in summer 1985; the column is a report on that work, not a January service launch.",
+        "Harry Chesley combined MacinTalk with Visual Conference in Delphi’s IconTact Macintosh SIG. Bob Perez’s VMCO adapted visual and vocal conferencing for CompuServe’s MAUG; the magazine reproduces a conference with 19 participants. Typed words become speech while a locally stored face stands in for each caller.",
+        "A 512K Macintosh and supporting files are required, and downloading them could take a little over two hours. Missing portraits receive a generic face. The novelty is social as much as technical: callers separated by telephone lines can now watch a little cast of speakers instead of reading names alone."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "A small newsroom fits on a home-computer disk",
+      "body": [
+        "Springboard’s The Newsroom offers banners, clip art, copy, layout and printing under one roof. Kathy Yakal’s January COMPUTE! review lists it at $59.95 for Apple II, IBM PC/PCjr and Commodore 64 users, with a disk drive and printer required. Apple and IBM configurations in the review specify 64K.",
+        "The layout system assembles panels into letter- or legal-sized pages. School papers, small-business newsletters and computer-club publications are obvious customers for a program that supplies much of the furniture of a small press.",
+        "Its Wire Service exchanges articles and pictures by modem—even across the Apple, Commodore and IBM versions. A club can gather copy from different machines before putting ink on paper, making the telephone line part of the publishing shop."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Commodore 64 MIDI workstation",
+      "summary": "January review pairs C64, Passport interface and Casio CZ-101; existing equipment in use, not new computer introductions.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "title": "512K Macintosh",
+      "summary": "Required for the visual/vocal conference software described in January COMPUTE!.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "The Newsroom",
+      "detail": "Springboard publishing software; January review lists $59.95.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "name": "SpeedCalc",
+      "detail": "Kevin Martin’s Commodore 64/128 magazine calculator program, beginning on printed page 44.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "name": "The Music Shop for MIDI / MIDI/4 Plus",
+      "detail": "Notation editing or four-track MIDI recording; review-listed $99.95 each.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — January COMPUTE! HOTWARE; data as of October 26, 1985, not this week’s sales",
+      "items": [
+        "F-15 Strike Eagle",
+        "Flight Simulator II",
+        "Jet",
+        "Gato",
+        "Karateka"
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "period"
+    },
+    {
+      "label": "Top 5 Movies — January 3-5 domestic weekend box office",
+      "items": [
+        "Rocky IV",
+        "Out of Africa",
+        "The Jewel of the Nile",
+        "Spies Like Us",
+        "One Hundred and One Dalmatians (1985 re-release)"
+      ],
+      "sourceRefs": [
+        3
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Casio CZ-101",
+      "price": "$499.00",
+      "note": "January 1986 review-listed price; Synthesizer",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "item": "Passport C64 MIDI interface",
+      "price": "$129.95",
+      "note": "January 1986 review-listed price; Interface only",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "item": "The Music Shop for MIDI",
+      "price": "$99.95",
+      "note": "January 1986 review-listed price; Software",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "item": "MIDI/4 Plus",
+      "price": "$99.95",
+      "note": "January 1986 review-listed price; Software",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "item": "The Newsroom",
+      "price": "$59.95",
+      "note": "January 1986 review-listed price; Software",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Silent Service takes the patrol desk",
+      "summary": "CGW’s January–February review lists the MicroProse submarine simulation for C64 and Apple at $39.95. Rick Teverbaugh praises accessible execution but notes no save feature in War Patrol scenarios.",
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "period"
+    },
+    {
+      "headline": "An introduction for AmigaDOS newcomers",
+      "summary": "Charles Brannon’s January COMPUTE! tutorial begins on printed page 127; this is instruction for users, not an OS launch announcement.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "Silent Running",
+      "artist": "Mike + The Mechanics",
+      "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+      "chartDate": "1986-01-04",
+      "confidence": "same-week",
+      "song": "Silent Running",
+      "sourceRefs": [
+        2,
+        10
+      ],
+      "basis": "Frozen January 4 holiday chart carries December 28 Top Rock Tracks positions; not Hot 100 or sales."
+    },
+    {
+      "rank": 2,
+      "title": "Talk To Me",
+      "artist": "Stevie Nicks",
+      "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+      "chartDate": "1986-01-04",
+      "confidence": "same-week",
+      "song": "Talk To Me",
+      "sourceRefs": [
+        2,
+        10
+      ],
+      "basis": "Frozen January 4 holiday chart carries December 28 Top Rock Tracks positions; not Hot 100 or sales."
+    },
+    {
+      "rank": 3,
+      "title": "Stages",
+      "artist": "ZZ Top",
+      "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+      "chartDate": "1986-01-04",
+      "confidence": "same-week",
+      "song": "Stages",
+      "sourceRefs": [
+        2,
+        10
+      ],
+      "basis": "Frozen January 4 holiday chart carries December 28 Top Rock Tracks positions; not Hot 100 or sales."
+    },
+    {
+      "rank": 4,
+      "title": "Face The Face",
+      "artist": "Pete Townshend",
+      "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+      "chartDate": "1986-01-04",
+      "confidence": "same-week",
+      "song": "Face The Face",
+      "sourceRefs": [
+        2,
+        10
+      ],
+      "basis": "Frozen January 4 holiday chart carries December 28 Top Rock Tracks positions; not Hot 100 or sales."
+    },
+    {
+      "rank": 5,
+      "title": "Sex As A Weapon",
+      "artist": "Pat Benatar",
+      "chart": "Billboard Top Rock Tracks / mainstream rock airplay",
+      "chartDate": "1986-01-04",
+      "confidence": "same-week",
+      "song": "Sex As A Weapon",
+      "sourceRefs": [
+        2,
+        10
+      ],
+      "basis": "Frozen January 4 holiday chart carries December 28 Top Rock Tracks positions; not Hot 100 or sales."
+    }
+  ],
+  "periodAd": {
+    "headline": "Make your own front page",
+    "summary": "The Newsroom — Springboard Software, $59.95 in January COMPUTE!’s review. Printer required.",
+    "tagline": "Editorial period-style display, not a reproduced dealer advertisement.",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "market": {
+    "headline": "A music studio is more than one purchase",
+    "summary": "The review-listed CZ-101 and C64 MIDI interface total $628.95 before the computer or $99.95 music software. These are component list prices, not a verified retail bundle.",
+    "sourceRefs": [
+      0
+    ],
+    "confidence": "same-month"
+  },
+  "worldAnchor": {
+    "headline": "Reagan and Gorbachev exchange televised New Year greetings",
+    "summary": "On January 1, Reagan and Gorbachev broadcast New Year messages to one another’s peoples after the Geneva summit. Reagan’s remarks were recorded December 28; January 1 is the broadcast date.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      4
+    ]
+  },
+  "bbsNote": {
+    "headline": "Talking avatars reach modem conferences",
+    "summary": "January COMPUTE! documents Delphi’s IconTact and CompuServe MAUG experiments. This is period reporting of work begun in 1985, not a January service launch. Posts below are editorial topic summaries, not historical messages or quotations.",
+    "posts": [
+      {
+        "topic": "Visual/vocal conferencing",
+        "platform": "CompuServe Macintosh forum / MAUG",
+        "text": "Bob Perez’s VMCO combines stored participant faces with MacinTalk speech; the column illustrates 19 participants."
+      },
+      {
+        "topic": "Origins and hardware",
+        "platform": "Delphi IconTact",
+        "text": "Harry Chesley’s Visual Conference/MacinTalk experiment precedes VMCO. A 512K Macintosh and several supporting files are required."
+      },
+      {
+        "topic": "Cross-platform newspaper exchange",
+        "platform": "The Newsroom Wire Service",
+        "text": "The Newsroom review describes exchanging text and pictures by modem among Apple II, C64 and IBM users; no public BBS or subscription rate is established."
+      }
+    ],
+    "sourceRefs": [
+      0
+    ]
+  },
+  "curiosity": {
+    "headline": "A free calculator with every box of floppies",
+    "summary": "A January COMPUTE! advertisement offers a calculator alongside Verbatim storage media.",
+    "detail": "USA*FLEX ad on printed page 91 says a free calculator comes with every box of Verbatim Datalife 5¼-inch diskettes. Boxes contain ten; advertised single-sided double-density prices are $1.48 each at 50+ and $1.39 each at 100+. The ad specifies a $50 minimum order and additional shipping. This is an advertisement, not an independent quality claim.",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "No exact-week computer launch or dated gaming announcement was verified; the substantive technology desk uses explicitly labeled January or Jan–Feb magazine coverage.",
+      "Full Billboard weekly rock chart remains unverified beyond number one and the frozen-chart notice.",
+      "Underground check included contemporary-magazine piracy searches and scene-history indexes. No sufficiently dated week/month report with verified scene identities was established; omit rather than backdate later coverage.",
+      "No verified breaking noncomputer consumer gadget story for this week; no gadget field or milestone included.",
+      "Magazine cover dates do not establish on-sale dates. January–February CGW content is period context, not proof it was available by January 5.",
+      "January 4 rock positions carried from the prior issue’s December 28 chart because Billboard combined the holiday weeks; chart source currently blocks automated fetch.",
+      "Casio review’s later-corrected same-tone assertion omitted.",
+      "No underground or gadget item established; omitted.",
+      "Modem posts are editorial desk summaries, not recovered historical messages."
+    ]
+  }
+}

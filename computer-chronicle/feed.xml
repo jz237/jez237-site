@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 02 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 03 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of December 30, 1985-January 5, 1986 — Ultima IV makes character—not a final villain—the quest</title>
+      <link>https://jez237.com/computer-chronicle/?date=1985-12-30</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-30</guid>
+      <pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Scorpia’s January–February Computer Gaming World review finds a different purpose for the computer adventure. A familiar fantasy journey has acquired an unfamiliar destination. Ultima IV asks the player to seek Avatarhood, not simply hunt down one great enemy. Scorpia’s review in the January–February Computer Gaming World provides our period look at this ambitious change in role-playing; its cover date does not establish a release during this holiday week. Also this week: The home computer joins the MIDI band · Online conferences acquire talking faces · A small newsroom fits on a home-computer disk.</description>
+    </item>
     <item>
       <title>Week of December 23-29, 1985 — Mudpies gives the Atari 520ST an early arcade test</title>
       <link>https://jez237.com/computer-chronicle/?date=1985-12-23</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-08-19</guid>
       <pubDate>Sat, 14 Nov 2026 12:00:00 GMT</pubDate>
       <description>Two mouse-driven 68000 machines promise more picture for the money, but stock and software demand a close look. The new color-computer contest is moving from announcements to dealer showrooms. In his August 19 Los Angeles Times column, Richard O’Reilly compares the Atari 520ST and Commodore Amiga as bargains worth hunting down. That last qualification matters: shoppers may still have trouble finding a machine to examine. This is a market comparison, not a fresh launch announcement. Also this week: Lucasfilm puts sport and mountain rescue on the Atari · ST software makers race to fill the new machine’s shelves · Adventure Master turns players into authors.</description>
-    </item>
-    <item>
-      <title>Week of August 12-18, 1985 — Lucasfilm brings the movie studio’s flair to Atari game screens</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-08-12</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-08-12</guid>
-      <pubDate>Fri, 13 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Ballblazer and Rescue on Fractalus bring split-screen sport and mountain rescue to the Atari disk drive. Lucasfilm’s long-awaited Atari games receive an enthusiastic examination in the August Antic. Michael Ciraolo reviews Ballblazer and Rescue on Fractalus, distributed by Epyx, at $40 apiece for 48K Atari disk systems. These are this month’s review-room attractions, not newly dated launches for the week. Also this week: Atari puts an encyclopedia on an optical disc · The ST’s next test is software, not specifications · A construction set for the neighborhood bulletin board.</description>
     </item>
   </channel>
 </rss>

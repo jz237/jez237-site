@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-03",
+      "historicDate": "1985-12-30",
+      "displayDate": "Week of December 30, 1985-January 5, 1986",
+      "edition": "Issue 179 - Weekly 1985 Computer & Culture Chronicle",
+      "morningLine": "Virtue enters the dungeon; MIDI enters the den; modem callers acquire voices.",
+      "leadHeadline": "Ultima IV makes character—not a final villain—the quest",
+      "storyHeadlines": [
+        "The home computer joins the MIDI band",
+        "Online conferences acquire talking faces",
+        "A small newsroom fits on a home-computer disk"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1985-12-30.jpg",
+      "thumb": "media/thumbs/1985-12-30.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-02",
       "historicDate": "1985-12-23",
       "displayDate": "Week of December 23-29, 1985",
