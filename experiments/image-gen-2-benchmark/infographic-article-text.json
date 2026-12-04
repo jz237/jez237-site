@@ -21210,5 +21210,59 @@
     ]
    }
   ]
+ },
+ "2026-12-04-factual-infographic-factual-infographic-cats-and-ethylene-g": {
+  "dek": "Ethylene glycol antifreeze is a household chemical hazard for cats. Possible ingestion needs prompt veterinary attention because this highly toxic substance can lead to kidney failure and death.",
+  "glance": [
+   [
+    "Hazard",
+    "Ethylene glycol antifreeze"
+   ],
+   [
+    "Possible outcome",
+    "Kidney failure and death"
+   ],
+   [
+    "Response",
+    "Immediate veterinary contact"
+   ],
+   [
+    "Prevention",
+    "Closed storage and prompt spill cleanup"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A chemical kept out of reach",
+    "body": [
+     "Cornell identifies ethylene glycol antifreeze as a household chemical hazard for cats. Illinois veterinary guidance describes ethylene glycol as highly toxic and potentially fatal, and treats any amount of exposure as serious.",
+     "Cornell recommends keeping household chemicals where cats cannot reach them and cleaning spills promptly. Illinois recommends keeping antifreeze in a closed cabinet and avoiding animal exposure during use."
+    ],
+    "sources": [
+     "cornell",
+     "illinois"
+    ]
+   },
+   {
+    "heading": "Signs and urgent contact",
+    "body": [
+     "Illinois lists loss of coordination, lethargy, vomiting, increased urination and increased heart rate among primary signs in pets. The final stage can be kidney failure and death. These are possible signs, not a guaranteed sequence in every cat.",
+     "Possible antifreeze ingestion warrants veterinary care as soon as possible. Cornell advises an immediate veterinarian call for suspected toxic ingestion, with an emergency veterinary clinic or animal poison control hotline as alternatives if unavailable. Serious harm may already be present when a problem is recognized."
+    ],
+    "sources": [
+     "illinois",
+     "cornell"
+    ]
+   },
+   {
+    "heading": "Information for the veterinary team",
+    "body": [
+     "If the toxin is known, Cornell advises bringing a sample or label, or providing that information to the veterinarian or hotline. Its guidance cautions against inducing vomiting unless specifically directed, because certain poisons can cause more damage during vomiting."
+    ],
+    "sources": [
+     "cornell"
+    ]
+   }
+  ]
  }
 }

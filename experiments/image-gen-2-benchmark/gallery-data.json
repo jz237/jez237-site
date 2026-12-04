@@ -40010,5 +40010,89 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-04-factual-infographic-factual-infographic-cats-and-ethylene-g",
+    "title": "Factual infographic: Cats and Ethylene Glycol Antifreeze",
+    "tests": "factual_subtype: cat-infographic; cat_category: household-hazards; ; archive_slot=2026-12-04T00:20; concept=cat-antifreeze-spill-kidney-risk; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished artistic Cat Atlas infographic itself, not a photographed poster. Headline: “CATS & ANTIFREEZE” with subtitle “Ethylene glycol: a household poisoning hazard”. A dominant exquisitely rendered silver mackerel tabby cat in three-quarter crouching profile occupies the left two-thirds, with believable whiskers, ear structure, paws and layered graphite-silver fur, watchful but not distressed. Refined colored-pencil and translucent gouache scientific illustration on cool ivory with petrol-blue shadows and restrained amber safety accents. At lower right a small stylized garage-floor spill and generic closed container labeled “ETHYLENE GLYCOL ANTIFREEZE” are separated from the cat by open negative space and a warning curve; do not show the cat licking or touching it. This is hazard education, not a safe arrangement. Above the spill, a flowing arrow leads to a delicate pair of schematic feline kidney silhouettes labeled “Can cause kidney failure”. No invented cellular pathway, crystal deposit, toxin dose, timeline or exposed organs. Connect the cat, spill and organ consequence through elegant curved leader lines, asymmetric scale changes and airy annotations, not boxed panels or a grid.\nIntegrate readable precise text into the open composition: “Highly toxic • potentially fatal”; “Possible signs: loss of coordination, lethargy, vomiting, increased urination and heart rate”; small qualifying line “Signs vary; do not wait for symptoms”. A prominent amber typographic ribbon reads “Suspected ingestion? Contact a veterinarian immediately.” Beneath it: “If unavailable: emergency veterinary clinic or animal poison control.” A fine open annotation by the closed container reads “Keep out of reach • clean spills promptly • prevent exposure during use”. Final safety text: “Bring the product label or toxin information.” and “Do not induce vomiting unless specifically directed.” Source footer: “Cornell Feline Health Center • University of Illinois Veterinary Medicine”. Keep text readable, ample breathing room, varied organic visual flow, materially rich fur and quiet garage-floor texture dissolving into the ivory background. No humans, logos, fake seal, QR, decorative medical numbers, safe-dose claim, dramatic suffering, gore, fantasy organs, anthropomorphic cat, rigid fact-card dashboard or tiny exhaustive paragraphs. The hero cat remains visually dominant; kidney silhouettes are explanatory only. General hazard education, not home treatment instructions.",
+    "image": "images/2026-12-04-factual-infographic-factual-infographic-cats-and-ethylene-g.jpg",
+    "thumb": "thumbs/2026-12-04-factual-infographic-factual-infographic-cats-and-ethylene-g.webp",
+    "color": "#c7c2b5",
+    "date": "2026-12-04",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "cat-antifreeze-spill-kidney-risk",
+      "imageSha256": "ea572ada2515b71a5ba0af0ca9970f709977c597f1d8e5a8a422ea9a284371f4",
+      "imageDHash": "9c82120686968ec0"
+    },
+    "factualInfographic": {
+      "topic": "Ethylene glycol antifreeze exposure as a household poisoning hazard for cats",
+      "description": "An artistic cat-centered hazard plate linking ethylene glycol antifreeze exposure to possible poisoning signs and kidney failure, with urgent veterinary guidance and prevention.",
+      "sourceNote": "Sources read: https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/common-cat-hazards ; https://vetmed.illinois.edu/pet-health-columns/keep-pets-safe-preparing-household-colder-weather/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-04T05:21:36.287967+00:00",
+        "sources": [
+          {
+            "id": "cornell",
+            "publisher": "Cornell University College of Veterinary Medicine",
+            "title": "Common Cat Hazards",
+            "sourceType": "university",
+            "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/common-cat-hazards"
+          },
+          {
+            "id": "illinois",
+            "publisher": "University of Illinois College of Veterinary Medicine",
+            "title": "Keep Pets Safe When Preparing Household for Colder Weather",
+            "sourceType": "university",
+            "url": "https://vetmed.illinois.edu/pet-health-columns/keep-pets-safe-preparing-household-colder-weather/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Cornell identifies ethylene glycol antifreeze as a household chemical hazard for cats. Chemicals should be kept out of cats’ reach and spills cleaned promptly.",
+            "sourceIds": [
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Ethylene glycol in antifreeze is highly toxic and potentially fatal; Illinois veterinary guidance treats any amount of exposure as serious.",
+            "sourceIds": [
+              "illinois"
+            ]
+          },
+          {
+            "claim": "Illinois lists loss of coordination, lethargy, vomiting, increased urination and increased heart rate among primary signs of ethylene glycol toxicity in pets; the final stage can be kidney failure and death. These are possible signs, not a guaranteed sequence in every cat.",
+            "sourceIds": [
+              "illinois"
+            ]
+          },
+          {
+            "claim": "Possible antifreeze ingestion warrants veterinary care as soon as possible. Cornell advises an immediate veterinarian call for suspected toxic ingestion, or an emergency veterinary clinic or animal poison control hotline if unavailable. Prompt consultation is essential because serious harm may already be present when a problem is recognized.",
+            "sourceIds": [
+              "cornell",
+              "illinois"
+            ]
+          },
+          {
+            "claim": "If the toxin is known, Cornell advises bringing a sample or label or providing that information to the veterinarian or hotline. Do not induce vomiting unless specifically directed; certain poisons can cause more damage during vomiting.",
+            "sourceIds": [
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Illinois recommends keeping antifreeze in a closed cabinet and avoiding animal exposure during use. The illustration uses a closed labeled container, a stylized spill kept separate from the cat, and an anatomical kidney silhouette solely to indicate the possible organ outcome, not a specific microscopic mechanism.",
+            "sourceIds": [
+              "illinois"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
