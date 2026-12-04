@@ -1,5 +1,87 @@
 [
   {
+    "id": "2026-12-04-factual-infographic-factual-infographic-the-cat-s-vertical-",
+    "title": "Factual infographic: The Cat’s Vertical-Slit Pupil",
+    "tests": "factual_subtype: cat-infographic; cat_category: extraordinary-senses; ; archive_slot=2026-12-04T08:20; concept=feline-vertical-pupil-aperture-depth-cues; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly detailed artistic Cat Atlas infographic titled “THE VERTICAL-SLIT PUPIL”, subtitle “Light control and a proposed advantage for judging distance”. Finished artwork, no mockup. An exquisite cream-and-russet domestic cat face seen obliquely at close range dominates a deep midnight-teal field, its near amber iris with a fine vertical black slit rendered with delicate radial iris fibers, translucent corneal highlights, and individual fur strands. Use luminous scientific gouache and fine technical ink, amber and cyan accents, sophisticated editorial typography. Keep credible feline proportions and eye placement. No tapetum discussion or whisker mechanism. The subject is pupil optics, not a broad senses overview.\nOrganic unboxed composition: a flowing amber light ribbon leads from the hero eye to two large, beautifully drawn matching eye studies labeled “Constricted” and “Dilated”, with slit and broader rounded openings respectively. Label “135-fold reported change in pupil AREA”, smaller “Area, not diameter”. Add “Dilation increases retinal illumination; constriction decreases it”. Do not imply the illustrated eye pair is a precisely scaled measurement.\nBelow the hero, weave a precise optical study into the dark negative space. Label it “Schematic optical effect, not a literal view through a cat’s eyes”. Draw cross-shaped targets at a focused distance and at other distances, vertical strokes relatively sharp and horizontal strokes more blurred away from focus; make this direction correct. Open callouts: “Vertical contours: greater depth of field”, “Horizontal contours: stronger defocus blur”. No numeric distances or invented measurements. A small graceful paired-eye diagram connects to text “Proposed complementary depth cues” with “Stereopsis: vertical contours” and “Defocus blur: horizontal contours”. A restrained line at bottom reads “Functional hypothesis, not proof of how every pounce is judged.” Another concise contextual line: “In studied land animals, vertical pupils are associated with low-to-ground ambush predators active day and night, not all predators.” Preserve breathing room, asymmetric visual flow, large legible labels and substantial illustration. No boxes, grids, stock icons, fake citations or additional factual claims. Render the artwork directly, not a poster in a room.",
+    "image": "images/2026-12-04-factual-infographic-factual-infographic-the-cat-s-vertical-.jpg",
+    "thumb": "thumbs/2026-12-04-factual-infographic-factual-infographic-the-cat-s-vertical-.webp",
+    "color": "#3f4636",
+    "date": "2026-12-04",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "feline-vertical-pupil-aperture-depth-cues",
+      "imageSha256": "dc933cab98c895929c41898f2b0770099133a801a335186a0a3c25614b636f7b",
+      "imageDHash": "d99937354b4b3ba2"
+    },
+    "factualInfographic": {
+      "topic": "How vertical-slit feline pupils regulate light and may support complementary depth cues",
+      "description": "Feline pupil light regulation and the proposed optical advantage of vertical-slit pupils, with explicit hypothesis caveats.",
+      "sourceNote": "Sources: https://pmc.ncbi.nlm.nih.gov/articles/PMC4643806/; https://news.berkeley.edu/2015/08/07/pupil-shape-and-ecological-niche/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-04T13:21:27.240507+00:00",
+        "sources": [
+          {
+            "id": "sa",
+            "publisher": "Science Advances (AAAS)",
+            "title": "Why do animal eyes have pupils of different shapes?",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4643806/"
+          },
+          {
+            "id": "ucb",
+            "publisher": "University of California, Berkeley",
+            "title": "Pupil shape linked to animals’ place in ecological web",
+            "sourceType": "university",
+            "url": "https://news.berkeley.edu/2015/08/07/pupil-shape-and-ecological-niche/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Domestic cats have vertical-slit pupils. Pupil dilation increases retinal illumination and constriction decreases it. Slit pupils allow a large range of light regulation for activity in dim light and daylight.",
+            "sourceIds": [
+              "sa",
+              "ucb"
+            ]
+          },
+          {
+            "claim": "The cited study reports a 135-fold area change between constricted and dilated domestic-cat pupils; this is an area ratio, not a change in pupil diameter.",
+            "sourceIds": [
+              "sa",
+              "ucb"
+            ]
+          },
+          {
+            "claim": "For a vertical-slit aperture, vertical contours remain relatively sharp over a larger depth range than horizontal contours. Away from the focused distance, horizontal contours blur more than vertical contours. This optical effect is illustrated schematically, not as a literal photograph of cat vision.",
+            "sourceIds": [
+              "sa",
+              "ucb"
+            ]
+          },
+          {
+            "claim": "The researchers propose that vertical pupils support complementary distance cues: stereopsis for vertical contours and defocus blur for horizontal contours. This is a functional hypothesis, not proof that every cat estimates every pounce this way.",
+            "sourceIds": [
+              "sa",
+              "ucb"
+            ]
+          },
+          {
+            "claim": "In the studied terrestrial species, vertical pupils were associated with ambush predators active both day and night, especially animals close to the ground. This is an association, not a universal rule for predators.",
+            "sourceIds": [
+              "sa",
+              "ucb"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
     "id": "2026-12-04-factual-infographic-factual-infographic-inside-a-cat-s-toot",
     "title": "Factual infographic: Inside a Cat’s Tooth",
     "tests": "factual_subtype: cat-infographic; cat_category: inside-the-cat; ; archive_slot=2026-12-04T04:20; concept=feline-canine-tooth-layered-architecture; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

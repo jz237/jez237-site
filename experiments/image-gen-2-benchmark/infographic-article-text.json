@@ -21308,5 +21308,45 @@
     ]
    }
   ]
+ },
+ "2026-12-04-factual-infographic-factual-infographic-the-cat-s-vertical-": {
+  "dek": "Domestic cats have vertical-slit pupils that allow a large change in light entry. Researchers propose that the same shape also supports complementary cues for judging distance.",
+  "glance": [
+   [
+    "Pupil shape",
+    "Vertical slit"
+   ],
+   [
+    "Reported area change",
+    "135-fold between constricted and dilated states"
+   ],
+   [
+    "Depth-cue explanation",
+    "A functional hypothesis, not a universal rule"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A changing opening",
+    "body": [
+     "Domestic cats have vertical-slit pupils. Dilation increases the light reaching the retina, while constriction decreases it. Slit pupils allow a large range of light regulation for activity in dim light and daylight. The cited study reports a 135-fold area change between constricted and dilated cat pupils. This compares areas, not pupil diameters."
+    ],
+    "sources": [
+     "sa",
+     "ucb"
+    ]
+   },
+   {
+    "heading": "Different contours, different blur",
+    "body": [
+     "A vertical-slit aperture keeps vertical contours relatively sharp over a larger depth range than horizontal contours. Away from the focused distance, horizontal contours blur more than vertical ones. The optical effect is shown schematically, not as a literal photograph of cat vision.",
+     "The researchers propose that this supports complementary distance cues: stereopsis for vertical contours and defocus blur for horizontal contours. It is a functional hypothesis, not proof that every cat estimates every pounce this way. In the studied terrestrial species, vertical pupils were associated with ambush predators active both day and night, especially animals close to the ground. That association is not a universal rule for predators."
+    ],
+    "sources": [
+     "sa",
+     "ucb"
+    ]
+   }
+  ]
  }
 }
