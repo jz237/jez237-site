@@ -21264,5 +21264,49 @@
     ]
    }
   ]
+ },
+ "2026-12-04-factual-infographic-factual-infographic-inside-a-cat-s-toot": {
+  "dek": "A cat’s teeth have different roles in grasping and processing food. A canine tooth combines an enamel-covered crown with a rooted structure attached to the surrounding bone.",
+  "glance": [
+   [
+    "Normal permanent set",
+    "30 teeth"
+   ],
+   [
+    "Canines",
+    "Penetrate, grasp and defend"
+   ],
+   [
+    "Crown covering",
+    "Enamel"
+   ],
+   [
+    "Root covering",
+    "Cementum"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Different teeth, different roles",
+    "body": [
+     "Cats normally have 30 permanent teeth, although injury or disease can lead to tooth loss. Incisors cut, grasp and help with grooming. Canines penetrate and grasp, and also serve in defense.",
+     "The cheek teeth, or premolars and molars, hold, carry, break and tear food. The upper fourth premolar and lower first molar are called the carnassial teeth."
+    ],
+    "sources": [
+     "oral",
+     "cornell"
+    ]
+   },
+   {
+    "heading": "Inside a canine tooth",
+    "body": [
+     "Enamel covers the crown, while cementum covers the root. Dentin forms most of the mature tooth. The pulp cavity includes a chamber inside the crown and a canal inside the root.",
+     "Canines and incisors are single-rooted teeth. The periodontal ligament attaches the root to alveolar bone, linking the tooth with the bone around it."
+    ],
+    "sources": [
+     "oral"
+    ]
+   }
+  ]
  }
 }

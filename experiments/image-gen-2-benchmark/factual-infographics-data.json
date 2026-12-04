@@ -30515,5 +30515,89 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-04-factual-infographic-factual-infographic-inside-a-cat-s-toot",
+    "title": "Factual infographic: Inside a Cat’s Tooth",
+    "tests": "factual_subtype: cat-infographic; cat_category: inside-the-cat; ; archive_slot=2026-12-04T04:20; concept=feline-canine-tooth-layered-architecture; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artistic veterinary-anatomy infographic titled “INSIDE A CAT’S TOOTH”, subtitle “Tooth types and living structure”. A beautifully modeled silver-gray shorthaired domestic cat head in relaxed side profile occupies the upper left, its cheek transitioning into a clean non-gory anatomical illustration of normal dentition. Compose an elegant sweeping diagonal from this feline face to an enormous single canine tooth section at lower right. Use luminous ivory enamel, warm ochre dentin, muted coral pulp, pale blue ligament and deep indigo background with generous negative space. Refined colored-pencil and gouache scientific illustration with delicate ink leaders, credible fur, subtle enamel highlights and careful soft lighting. Deliver the infographic itself edge to edge, no physical poster, photograph of a page, frame or room.\n\nThe dominant magnified canine is single-rooted and shows enamel only over the crown, cementum over the root, dentin forming the bulk and a continuous central pulp cavity with pulp chamber in crown and root canal in root. Show the root in alveolar bone with a fine periodontal ligament between root and socket. Clearly label ENAMEL, DENTIN, PULP CHAMBER, ROOT CANAL, CEMENTUM, PERIODONTAL LIGAMENT and ALVEOLAR BONE using short open leader lines with no boxes. Keep anatomy schematic but physically coherent; do not draw enamel extending down the root or invent extra canals.\n\nLet a curved open row of enlarged tooth silhouettes flow from the cat's jaw toward the cutaway. Identify INCISORS: cut, grasp, groom; CANINES: penetrate, grasp, defend; CHEEK TEETH: hold, carry, break, tear. A restrained paired detail identifies “Carnassials: upper fourth premolar + lower first molar”. It must not imply these are canines or human grinding molars. A compact note reads “Normal permanent set: 30 teeth” and beneath it “Injury or disease can cause tooth loss.” Do not make an eruption timeline, disease profile or care guide. Do not add prey, feeding advice, surgical instruments, decay or procedures. Anatomical tooth placement must be feline rather than human. Use asymmetry, nested close-ups, varied scales and generous visual breathing room, never a rigid panel grid. All text concise and legible, graceful typographic hierarchy and factual detail integrated into the art. Only these supplied normal anatomy facts; no invented counts, claims or decorative labels.",
+    "image": "images/2026-12-04-factual-infographic-factual-infographic-inside-a-cat-s-toot.jpg",
+    "thumb": "thumbs/2026-12-04-factual-infographic-factual-infographic-inside-a-cat-s-toot.webp",
+    "color": "#524356",
+    "date": "2026-12-04",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "feline-canine-tooth-layered-architecture",
+      "imageSha256": "c14c841a3948f039c80b18efb9afe0ed9a2af7553d0079fe48b71d98d0bd4abd",
+      "imageDHash": "d13736bc71636393"
+    },
+    "factualInfographic": {
+      "topic": "Normal feline tooth types and the layered structure of a canine tooth",
+      "description": "Normal feline tooth types and a labeled canine section showing crown, root and attachment.",
+      "sourceNote": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11044610/ ; https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/when-kitty-needs-dentist",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-04T09:21:21.585920+00:00",
+        "sources": [
+          {
+            "id": "oral",
+            "publisher": "Journal of Feline Medicine and Surgery",
+            "title": "Applied Feline Oral Anatomy and Tooth Extraction Techniques: An illustrated guide",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11044610/"
+          },
+          {
+            "id": "cornell",
+            "publisher": "Cornell University College of Veterinary Medicine",
+            "title": "When Kitty Needs a Dentist",
+            "sourceType": "university",
+            "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/when-kitty-needs-dentist"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Cats normally have 30 permanent teeth; teeth may be lost through injury or disease.",
+            "sourceIds": [
+              "oral",
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Incisors cut, prehend and groom; canines penetrate, grasp and defend; cheek teeth (premolars and molars) hold, carry, break and tear food.",
+            "sourceIds": [
+              "oral"
+            ]
+          },
+          {
+            "claim": "The upper fourth premolar and lower first molar are the carnassial teeth.",
+            "sourceIds": [
+              "oral"
+            ]
+          },
+          {
+            "claim": "Enamel covers the crown, cementum covers the root, and dentin forms most of the mature tooth.",
+            "sourceIds": [
+              "oral"
+            ]
+          },
+          {
+            "claim": "The pulp cavity includes a pulp chamber in the crown and a root canal in the root.",
+            "sourceIds": [
+              "oral"
+            ]
+          },
+          {
+            "claim": "Incisors and canines are single-rooted; the periodontal ligament attaches the root to alveolar bone.",
+            "sourceIds": [
+              "oral"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
