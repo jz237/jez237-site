@@ -21348,5 +21348,45 @@
     ]
    }
   ]
+ },
+ "2026-12-04-factual-infographic-factual-infographic-the-feline-slow-bli": {
+  "dek": "Feline slow blinking involves eye narrowing and closure. Experiments support a role in positive cat-human communication, but a blink is not proof of a particular thought or a guaranteed invitation to approach.",
+  "glance": [
+   [
+    "Signal",
+    "Relaxed eye narrowing and closure"
+   ],
+   [
+    "Evidence",
+    "More slow blinking after owners slow blinked"
+   ],
+   [
+    "Interpretation",
+    "Context and individual differences matter"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "An exchange through the eyes",
+    "body": [
+     "Slow blinking involves narrowing the eyes and closing them. Veterinary guidance associates this behavior with relaxation and contentment. Its interpretation still depends on the cat’s overall posture, environment and situation, and on the individual animal.",
+     "In the reported experiments, cats were more likely to slow blink after their owners slow blinked than when the owners did not interact. Cats were also more likely to approach an unfamiliar experimenter’s outstretched hand after slow blinking than after a neutral expression."
+    ],
+    "sources": [
+     "sussex",
+     "vt"
+    ]
+   },
+   {
+    "heading": "What a blink cannot prove",
+    "body": [
+     "These results support slow blinking as a form of positive communication between cats and humans. They do not establish that every blink means love or that a cat will always approach.",
+     "The origin of slow blinking remains unsettled. Learning through human rewards and interruption of an unbroken stare are proposed explanations, not demonstrated origins. The evidence for communication should not be confused with certainty about why the behavior developed."
+    ],
+    "sources": [
+     "sussex"
+    ]
+   }
+  ]
  }
 }

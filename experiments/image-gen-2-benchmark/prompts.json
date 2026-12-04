@@ -40260,5 +40260,88 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-04-factual-infographic-factual-infographic-the-feline-slow-bli",
+    "title": "Factual infographic: The Feline Slow Blink",
+    "tests": "factual_subtype: cat-infographic; cat_category: body-language; ; archive_slot=2026-12-04T12:20; concept=feline-slow-blink-eye-exchange; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished elaborate artistic feline science infographic titled \"THE SLOW BLINK\", subtitle \"Eye narrowing in cat–human communication\". Artwork-led, unboxed asymmetric composition in luminous colored-pencil and gouache with delicate technical ink on deep blue-gray subtly textured ground. A dominant exquisitely detailed cream-and-ginger domestic shorthair head and shoulders seen at eye level fills the right two thirds; credible whisker follicles, translucent ear rims and soft fur catch warm amber light. Its eyes are gently narrowed, face relaxed, not cartoon smiling. Along an open sweeping curve beneath the hero, show the same cat’s eyes in two large detailed sequential studies: \"Eye narrowing\" and \"Eye closure\". Thin curved leaders connect eyelid contours, without invented internal anatomy. At upper left integrate a small fictional human face (older dark-skinned man, short silver hair, round glasses removed, moss-green shirt) gently narrowing his eyes, with generous negative space between human and cat. This is an illustrative exchange, no touch or forced handling. Below, a tiny open research vignette shows a cat freely approaching a stationary open palm, label \"More approach after slow blinking in the reported experiment\". Keep this subordinate to the gorgeous feline portrait.\nWeave exact concise source-backed annotations organically into the negative space: \"Cats slow blinked more after owners slow blinked.\" \"Studies support positive communication, not a guaranteed response.\" \"Read posture, setting and the individual cat.\" \"Not proof that every blink means love.\" At bottom a restrained readable note: \"Why it developed remains uncertain. Learning and interruption of staring are proposed explanations.\" Small footer \"Sources: University of Sussex; Virginia Tech Veterinary Teaching Hospital\". Elegant readable typography with generous breathing room. Do not add statistics, emotional certainty, medical claims, thought bubbles, hearts, panel boxes or a rigid grid. No physical poster mockup, frames or screens. Preserve scientific nuance while making fur texture and the changing eyelids visually compelling. Render the composition directly.",
+    "image": "images/2026-12-04-factual-infographic-factual-infographic-the-feline-slow-bli.jpg",
+    "thumb": "thumbs/2026-12-04-factual-infographic-factual-infographic-the-feline-slow-bli.webp",
+    "color": "#726050",
+    "date": "2026-12-04",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1086x1448",
+    "dedup": {
+      "conceptKey": "feline-slow-blink-eye-exchange",
+      "imageSha256": "02c98edf8de54cc65072d618312392495383f1d8f70d0f91e1777811d3274c37",
+      "imageDHash": "5d474f4c1909372f"
+    },
+    "factualInfographic": {
+      "topic": "Feline slow blinking as contextual cat-human communication",
+      "description": "Slow-blink eye narrowing and closure, reported experimental responses and limits of interpretation.",
+      "sourceNote": "Sources read: https://www.sussex.ac.uk/broadcast/read/53423; https://vth.vetmed.vt.edu/animal-care-tips/pet-communication.html",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-04T17:21:15.992247+00:00",
+        "sources": [
+          {
+            "id": "sussex",
+            "publisher": "University of Sussex",
+            "title": "Feline friendly? How to build rap-paw with your cat",
+            "sourceType": "university",
+            "url": "https://www.sussex.ac.uk/broadcast/read/53423"
+          },
+          {
+            "id": "vt",
+            "publisher": "Virginia Tech Veterinary Teaching Hospital",
+            "title": "Love languages: Understanding how your pet communicates",
+            "sourceType": "university",
+            "url": "https://vth.vetmed.vt.edu/animal-care-tips/pet-communication.html"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Slow blinking involves eye narrowing and eye closure; illustrate relaxed narrowing followed by closure, not a claim of literal human smiling.",
+            "sourceIds": [
+              "sussex"
+            ]
+          },
+          {
+            "claim": "In the reported experiments cats were more likely to slow blink after owners slow blinked than when owners did not interact.",
+            "sourceIds": [
+              "sussex"
+            ]
+          },
+          {
+            "claim": "Cats were more likely to approach an unfamiliar experimenter’s outstretched hand after slow blinking than after a neutral expression in the reported experiment.",
+            "sourceIds": [
+              "sussex"
+            ]
+          },
+          {
+            "claim": "The results support slow blinking as a form of positive cat-human communication, not proof that every blink means love or guarantees approach.",
+            "sourceIds": [
+              "sussex"
+            ]
+          },
+          {
+            "claim": "Veterinary guidance associates feline slow blinking with relaxation and contentment; body language depends on overall posture, environment, situation and the individual cat.",
+            "sourceIds": [
+              "vt"
+            ]
+          },
+          {
+            "claim": "Why slow blinking occurs is not settled: learning through human rewards and interruption of an unbroken stare are proposed explanations, not demonstrated origins.",
+            "sourceIds": [
+              "sussex"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
