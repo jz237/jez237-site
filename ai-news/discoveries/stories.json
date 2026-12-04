@@ -1,11 +1,71 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-03",
+  "coverageEnd": "2026-12-04",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "demo",
+      "modelNote": "AgenticEvolve used GPT-6.1-sol to propose and test physics models.",
+      "sources": [
+        "https://arxiv.org/abs/2612.03968",
+        "https://arxiv.org/html/2612.03968v1#S5"
+      ],
+      "status": "Early preprint—author-reported simulations, not independently confirmed or an observation of black holes.",
+      "takeaway": "In a December 2 preprint, AI agents built 64 candidate explanations for how tiny black holes could have formed in the early universe while fitting selected telescope measurements. The agents proposed ideas, ran simulations and revised failures; researchers supplied goals, a starting model and calculation tools, then rechecked results. This shows AI doing a multi-step physics investigation. It does not show that these black holes exist or explain the universe’s unseen matter: results depend on simplifying assumptions, and some candidates fail when those assumptions change.",
+      "title": "AI tests new ways tiny black holes might have formed",
+      "id": "d-1578429872450183190-agenticevolve-early-universe-black-holes",
+      "coveredOn": "2026-12-04",
+      "context": "🔬 **AI Discovery Watch · December 4, 2026**\n\n**AI tests new ways tiny black holes might have formed**\nIn a December 2 preprint, AI agents built 64 candidate explanations for how tiny black holes could have formed in the early universe while fitting selected telescope measurements. The agents proposed ideas, ran simulations and revised failures; researchers supplied goals, a starting model and calculation tools, then rechecked results. This shows AI doing a multi-step physics investigation. It does not show that these black holes exist or explain the universe’s unseen matter: results depend on simplifying assumptions, and some candidates fail when those assumptions change.\n\n**AI used:** AgenticEvolve used GPT-6.1-sol to propose and test physics models.\n**Evidence:** Early preprint—author-reported simulations, not independently confirmed or an observation of black holes.\nOriginal source: <https://arxiv.org/abs/2612.03968>\nSupporting source: <https://arxiv.org/html/2612.03968v1#S5>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "AI-Morphologist: Claude Fable 5.2 for mathematical reasoning; Opus 5.5 for checking calculations and helper tasks.",
+      "sources": [
+        "https://arxiv.org/abs/2612.05644",
+        "https://github.com/dmarcondes/ai_morphologist"
+      ],
+      "status": "Early preprint—author-reported tests on existing datasets; not independent or clinical validation.",
+      "takeaway": "In a December 3 preprint, AI agents designed step-by-step methods for examining mammograms and drone pictures of landmines, without training a new image model. The agents proposed mathematical rules, tested them and challenged one another’s mistakes; humans supplied examples, built the research setup and decided when to stop. The useful advance is an inspectable record of how the methods were developed, not just a prediction. These are unreplicated demonstrations: the breast test produced many false alarms, and the mine detector missed most anti-personnel mines. Neither method is established as safe for real-world use.",
+      "title": "An AI research team designs image-reading rules people can inspect",
+      "id": "d-1578430087114526811-ai-morphologist-inspectable-image-rules",
+      "coveredOn": "2026-12-04",
+      "context": "🔬 **AI Discovery Watch · December 4, 2026**\n\n**An AI research team designs image-reading rules people can inspect**\nIn a December 3 preprint, AI agents designed step-by-step methods for examining mammograms and drone pictures of landmines, without training a new image model. The agents proposed mathematical rules, tested them and challenged one another’s mistakes; humans supplied examples, built the research setup and decided when to stop. The useful advance is an inspectable record of how the methods were developed, not just a prediction. These are unreplicated demonstrations: the breast test produced many false alarms, and the mine detector missed most anti-personnel mines. Neither method is established as safe for real-world use.\n\n**AI used:** AI-Morphologist: Claude Fable 5.2 for mathematical reasoning; Opus 5.5 for checking calculations and helper tasks.\n**Evidence:** Early preprint—author-reported tests on existing datasets; not independent or clinical validation.\nOriginal source: <https://arxiv.org/abs/2612.05644>\nSupporting source: <https://github.com/dmarcondes/ai_morphologist>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "followup",
+      "modelNote": "OpenAI generated the original proof and Lean formalization; exact model version and human prompting are not specified in this audit. Lean is the proof checker.",
+      "sources": [
+        "https://arxiv.org/abs/2612.02169",
+        "https://arxiv.org/html/2612.02169v1#S2"
+      ],
+      "status": "Outside expert reports successful proof and computer-code checks; the audit is a preprint, not journal-reviewed.",
+      "takeaway": "A new outside audit supports an earlier AI-generated geometry proof by checking that its computer-checked version really answers the original question. In a December 1 preprint, Liverpool mathematician Thomas Eckl reports rebuilding the proof and inspecting its definitions, rather than trusting a green check mark alone. The question concerns how complicated a curve must be to pass repeatedly through at least ten generally positioned points. OpenAI supplied the original proof; Eckl rewrote and inspected it, while criticizing its confusing presentation and code. This is an expert check, not journal acceptance or validation of OpenAI’s other claims.",
+      "title": "Update: an outside expert checks what an AI geometry proof actually proves",
+      "id": "d-1578430300097224746-nagata-eckl-outside-proof-audit",
+      "coveredOn": "2026-12-04",
+      "context": "🔬 **AI Discovery Watch · December 4, 2026**\n\n**Update: an outside expert checks what an AI geometry proof actually proves**\nA new outside audit supports an earlier AI-generated geometry proof by checking that its computer-checked version really answers the original question. In a December 1 preprint, Liverpool mathematician Thomas Eckl reports rebuilding the proof and inspecting its definitions, rather than trusting a green check mark alone. The question concerns how complicated a curve must be to pass repeatedly through at least ten generally positioned points. OpenAI supplied the original proof; Eckl rewrote and inspected it, while criticizing its confusing presentation and code. This is an expert check, not journal acceptance or validation of OpenAI’s other claims.\n\n**AI used:** OpenAI generated the original proof and Lean formalization; exact model version and human prompting are not specified in this audit. Lean is the proof checker.\n**Evidence:** Outside expert reports successful proof and computer-code checks; the audit is a preprint, not journal-reviewed.\nOriginal source: <https://arxiv.org/abs/2612.02169>\nSupporting source: <https://arxiv.org/html/2612.02169v1#S2>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "MATSIM-AGENTS used a language model through Copilot, with its exact identity not established in the inspected methods; MACE-MH-1 OMat-PBE supplied atomic predictions.",
+      "sources": [
+        "https://arxiv.org/abs/2612.03341",
+        "https://arxiv.org/html/2612.03341v1#S4.SS3.SSS2"
+      ],
+      "status": "Early computational research demonstration; no independently confirmed new material or proven advantage from AI guidance.",
+      "takeaway": "An AI materials system used its own simulation results to decide what to investigate next across six families of materials. In a December 2 preprint, MATSIM-AGENTS launched 1,088 calculations and changed its expectations and search choices between rounds without further human direction. People had defined the allowed materials, possible changes, calculation tools and budgets. This demonstrates a research loop rather than a fixed calculation queue. It does not establish a new useful material or prove the AI searches better: predictions need stronger checks, and the study had no matching comparison without adaptive guidance.",
+      "title": "AI changes its materials investigation as results come back",
+      "id": "d-1578430587730002023-matsim-agents-adaptive-materials-investigation",
+      "coveredOn": "2026-12-04",
+      "context": "🔬 **AI Discovery Watch · December 4, 2026**\n\n**AI changes its materials investigation as results come back**\nAn AI materials system used its own simulation results to decide what to investigate next across six families of materials. In a December 2 preprint, MATSIM-AGENTS launched 1,088 calculations and changed its expectations and search choices between rounds without further human direction. People had defined the allowed materials, possible changes, calculation tools and budgets. This demonstrates a research loop rather than a fixed calculation queue. It does not establish a new useful material or prove the AI searches better: predictions need stronger checks, and the study had no matching comparison without adaptive guidance.\n\n**AI used:** MATSIM-AGENTS used a language model through Copilot, with its exact identity not established in the inspected methods; MACE-MH-1 OMat-PBE supplied atomic predictions.\n**Evidence:** Early computational research demonstration; no independently confirmed new material or proven advantage from AI guidance.\nOriginal source: <https://arxiv.org/abs/2612.03341>\nSupporting source: <https://arxiv.org/html/2612.03341v1#S4.SS3.SSS2>"
+    },
     {
       "category": "Computing & engineering",
       "evidenceKind": "demo",
