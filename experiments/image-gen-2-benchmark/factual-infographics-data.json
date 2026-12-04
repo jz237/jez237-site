@@ -30764,5 +30764,95 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-04-factual-infographic-factual-infographic-the-window-chatter",
+    "title": "Factual infographic: The Window Chatter",
+    "tests": "factual_subtype: cat-infographic; cat_category: curious-behaviors; ; archive_slot=2026-12-04T16:20; concept=feline-window-prey-chattering-uncertain-function; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly detailed, artwork-led feline behavioral atlas, the finished infographic itself, not a photographed page. Title: “THE WINDOW CHATTER”. Subtitle: “Prey-directed chattering: recognizable behavior, uncertain function”. A dominant exquisite smoke-gray shorthaired cat occupies a flowing diagonal composition, crouched on an interior slate window ledge, its head in clear three-quarter profile, ears forward, eyes focused on a small ordinary bird outdoors beyond visibly closed glass. Render luxurious individual fur, whiskers, subtle window reflections, cool blue daylight and warm copper accents in luminous gouache with delicate technical ink. The mouth is slightly open in a natural chattering posture, not snarling, speaking or smiling. No hunting contact or injury. Integrate an enlarged side-profile head study in airy negative space showing two successive natural jaw positions with a delicate curved motion arrow: “Rapid jaw movement” and “Clicks, stutters, sometimes chirps”. A fine line links that study to the hero, without boxes. Let the cat's tail form an elegant compositional curve; open annotations read “Forward ears”, “Focused gaze”, “Crouched posture”, and the small qualifier “Signs may accompany chattering; context matters”.\nAcross the upper-right open sky beyond the glass, a delicate branching ink pathway carries heading “Why do it?” and the exact statements “Function not known for certain”, “Excitement or frustration: proposed explanations”, and “Prey mimicry: anecdotal, not research-backed”. Do not depict mimicry as fact, a kill-bite mechanism or a known neurological circuit. Toward the lower margin, weave the compact contextual notes “Not all cats chatter” and “Greeting chirps can mean something different”. Finish with one small clear education line: “New or markedly increased chattering? Cats Protection recommends a veterinary check.” No treatment, diagnosis or claims about what this cat is thinking. Tiny source credit: “Sources: Cats Protection; VCA Animal Hospitals”. Give the hero most of the visual area while retaining readable, carefully typeset facts. Asymmetrical organic visual journey, generous breathing room, finely observed feline anatomy, no rigid panel grid, no detached fact cards, no decorative pseudo-data or invented sound wave measurements. Source-backed content only.",
+    "image": "images/2026-12-04-factual-infographic-factual-infographic-the-window-chatter.jpg",
+    "thumb": "thumbs/2026-12-04-factual-infographic-factual-infographic-the-window-chatter.webp",
+    "color": "#b1aaa3",
+    "date": "2026-12-04",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1086x1448",
+    "dedup": {
+      "conceptKey": "feline-window-prey-chattering-uncertain-function",
+      "imageSha256": "45e588fed79766acf265cd9bcfedc478366547b416d90fec51fef41e133ae3ad",
+      "imageDHash": "53323399a183862c"
+    },
+    "factualInfographic": {
+      "topic": "Feline prey-directed chattering at a closed window and uncertainty about its function",
+      "description": "Prey-directed feline chattering at a closed window, observable jaw movements and contextual posture, with explicit limits on explanations.",
+      "sourceNote": "Read Cats Protection and VCA veterinary behavior guidance: https://www.cats.org.uk/cats-blog/why-do-cats-chatter-and-chirp-at-birds; https://vcahospitals.com/pediatric/kitten/behavior-training/meaning-of-cat-sounds",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-04T21:21:30.549772+00:00",
+        "sources": [
+          {
+            "id": "cp",
+            "publisher": "Cats Protection",
+            "title": "Cat chattering",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.cats.org.uk/cats-blog/why-do-cats-chatter-and-chirp-at-birds"
+          },
+          {
+            "id": "vca",
+            "publisher": "VCA Animal Hospitals",
+            "title": "Meaning Of Different Cat Sounds",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://vcahospitals.com/pediatric/kitten/behavior-training/meaning-of-cat-sounds"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Some cats chatter while watching birds, rodents or other prey through a window or door; not all cats chatter.",
+            "sourceIds": [
+              "cp",
+              "vca"
+            ]
+          },
+          {
+            "claim": "Chattering involves rapid opening and closing of the mouth, often with stuttering or clicking sounds and sometimes high-pitched chirps or tweets.",
+            "sourceIds": [
+              "cp"
+            ]
+          },
+          {
+            "claim": "Accompanying signs may include a crouched body, forward-facing ears, wide eyes, a focused stare and a tail moving side to side. These signs are contextual, not proof of a single emotion.",
+            "sourceIds": [
+              "cp"
+            ]
+          },
+          {
+            "claim": "The function of prey-directed chattering is not known for certain. Excitement or frustration when prey is out of reach are proposed explanations, not established conclusions.",
+            "sourceIds": [
+              "cp"
+            ]
+          },
+          {
+            "claim": "VCA describes chittering as thought to relate to predatory instincts. Prey-sound mimicry is anecdotal and not backed by research; do not depict it as a proven hunting trick.",
+            "sourceIds": [
+              "vca"
+            ]
+          },
+          {
+            "claim": "Friendly greeting chirps and trills are distinct contextual uses of vocalization; a chirp alone does not identify prey-directed chattering.",
+            "sourceIds": [
+              "vca"
+            ]
+          },
+          {
+            "claim": "Cats Protection describes chattering as natural behavior, but recommends a veterinary check for new chattering or a marked increase, to check for a medical reason.",
+            "sourceIds": [
+              "cp"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]

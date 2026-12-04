@@ -21388,5 +21388,59 @@
     ]
    }
   ]
+ },
+ "2026-12-04-factual-infographic-factual-infographic-the-window-chatter": {
+  "dek": "Some cats rapidly open and close their mouths while watching prey through a window. The behavior is recognizable, but its function is not known for certain.",
+  "glance": [
+   [
+    "Behavior",
+    "Prey-directed chattering"
+   ],
+   [
+    "Typical context",
+    "Watching birds or other prey through a window"
+   ],
+   [
+    "Sound",
+    "Clicks, stutters and sometimes high-pitched chirps"
+   ],
+   [
+    "Function",
+    "Uncertain; excitement or frustration are proposed explanations"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "What chattering looks like",
+    "body": [
+     "Some cats chatter while watching birds, rodents or other prey through a window or door. Not all cats do it. The mouth opens and closes rapidly, often producing stuttering or clicking sounds. High-pitched chirps or tweets may accompany the movement.",
+     "A cat may crouch, face its ears forward, open its eyes wide and stare intently while moving its tail from side to side. These accompanying signs belong to the situation. They do not prove a single emotion."
+    ],
+    "sources": [
+     "cp",
+     "vca"
+    ]
+   },
+   {
+    "heading": "What remains uncertain",
+    "body": [
+     "The function of prey-directed chattering is not known for certain. Excitement or frustration when prey is out of reach are proposed explanations, not established conclusions. VCA describes chittering as thought to relate to predatory instincts.",
+     "The idea that cats imitate prey sounds as a hunting trick is anecdotal and is not backed by research, according to VCA. Friendly greeting chirps and trills also occur in a different context, so a chirp alone does not identify prey-directed chattering."
+    ],
+    "sources": [
+     "cp",
+     "vca"
+    ]
+   },
+   {
+    "heading": "When the pattern changes",
+    "body": [
+     "Cats Protection describes chattering as natural behavior. Its guidance recommends a veterinary check when chattering is new or increases markedly, so a veterinarian can check whether there is a medical reason for the change."
+    ],
+    "sources": [
+     "cp"
+    ]
+   }
+  ]
  }
 }
