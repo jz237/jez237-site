@@ -9,6 +9,443 @@
         "secondary": "royal blue",
         "texture": "aged newsprint, column rules, slight ink bleed"
       },
+      "currentDate": "2026-12-04",
+      "historicDate": "1986-01-06",
+      "displayDate": "Week of January 6-12, 1986",
+      "edition": "Issue 180 - Weekly 1986 Computer & Culture Chronicle",
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 180 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of January 6-12, 1986",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "Atari returns to the console contest at Winter CES",
+        "motifs": [
+          "Atari 7800 and joystick halftone",
+          "Atari ST keyboard and disk drive",
+          "CD-ROM encyclopedia"
+        ],
+        "layout": "Warm aged newsprint, dense believable columns, red and blue section headers, paper grain, ink bleed, no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Gaming-first: biggest headline and photo for Atari 7800 comeback; 1040ST secondary feature.",
+        "secondaryRail": "Top 5 games are a period shelf selection, not a sales chart. Feature headlines verbatim; fixed page-map jump lines."
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-01-06.jpg",
+        "alt": "Newspaper front page for January 6-12, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "sources": [
+        {
+          "title": "Tom R. Halfhill, COMPUTE! 71, p.30, Winter CES report",
+          "url": "https://www.atarimagazines.com/compute/issue71/electronics_show.php",
+          "date": "1986-04"
+        },
+        {
+          "title": "Michael D. Current, Atari history, January 9–12 entry",
+          "url": "https://mcurrent.name/atarihistory/tramel_technology.html",
+          "date": "retrospective; event 1986-01-09/12"
+        },
+        {
+          "title": "Happy Computer, Winter-CES: Messe hinter tausend Türen",
+          "url": "https://www.stcarchiv.de/happy-computer/1986/03/winter-ces",
+          "date": "1986-03"
+        },
+        {
+          "title": "Antic 4/9, Antic Online adds new features",
+          "url": "https://www.atarimagazines.com/v4n9/anticonline.php",
+          "date": "1986-01"
+        },
+        {
+          "title": "Brad Kershaw, Antic 4/9, Two Hot New Modems",
+          "url": "https://www.atarimagazines.com/v4n9/modem.php",
+          "date": "1986-01"
+        },
+        {
+          "title": "Antic 4/9, 8-Bit Product Reviews",
+          "url": "https://www.atarimagazines.com/v4n9/products.php",
+          "date": "1986-01"
+        },
+        {
+          "title": "Christopher Chabris, Antic 4/9, BASIC XE",
+          "url": "https://www.atarimagazines.com/v4n9/basicxe.php",
+          "date": "1986-01"
+        },
+        {
+          "title": "Billboard, Top Rock Tracks; original PDF downloaded and text checked",
+          "url": "https://www.worldradiohistory.com/Archive-All-Music/Billboard/80s/1986/BB-1986-01-11.pdf",
+          "date": "1986-01-11"
+        },
+        {
+          "title": "The Numbers, domestic weekend box office",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1986/01/10",
+          "date": "1986-01-10"
+        },
+        {
+          "title": "Reagan Library, Executive Order 12543",
+          "url": "https://www.reaganlibrary.gov/archives/speech/executive-order-12543-prohibiting-trade-and-certain-transactions-involving-libya",
+          "date": "1986-01-07"
+        },
+        {
+          "title": "Cash Box, CES coverage, p.5",
+          "url": "https://www.worldradiohistory.com/Archive-All-Music/Cash-Box/Cash-Box/80s/1986/CB-1986-01-25.pdf",
+          "date": "1986-01-25"
+        },
+        {
+          "title": "COMPUTE! no. 68: January 1986, full period magazine scan",
+          "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20%28Clean%29/Compute_Issue_068_1986_Jan.pdf",
+          "date": "1986-01"
+        }
+      ],
+      "editorNote": "Winter CES brings fresh promises for the living room and the computer desk.",
+      "morningLine": "Las Vegas lights up a new Atari campaign: consoles, a megabyte ST and reference books on disc.",
+      "lead": {
+        "headline": "Atari brings the 7800 back into play",
+        "dek": "Winter CES revives the console campaign, with March shipment promised and a smaller 2600 alongside.",
+        "body": [
+          "Atari is returning to the television game contest. At Winter CES in Las Vegas, January 9-12, the company reintroduces the 7800 and presents the smaller 2600jr to the American market. The message is a renewed commitment to consoles, not merely another computer announcement.",
+          "The 7800 is promised for March at $79, with two Pro-Line controllers and Pole Position II. That is a show-floor promise rather than confirmation that a buyer can carry one home this week. The machine was originally introduced on May 21, 1984; this is a comeback, not its first unveiling.",
+          "The compact 2600jr gives the older game platform another place in the campaign. Together, the two systems put familiar cartridge gaming back beside Atari’s home computers, offering a different living-room proposition from the ST keyboard and monitor.",
+          "CES also finds Atari pressing prices in its eight-bit computer line: the 130XE is recorded at $149, with a sub-$100 65XE promised. For households weighing a game console against a computer, the company is assembling a ladder of prices. The important next test will come after the exhibition, when promises meet dealer shelves."
+        ],
+        "sourceRefs": [
+          1
+        ],
+        "confidence": "same-week"
+      },
+      "stories": [
+        {
+          "headline": "A megabyte ST breaks the $1,000 line",
+          "body": [
+            "Atari announces the 1040ST at Winter CES with 1,024K of memory, an integrated double-sided 3½-inch disk drive and an internal power supply. A monitor-inclusive monochrome package is listed at $999.95; the RGB color package is $1,199.95. Announcement is established, but immediate delivery is not.",
+            "The machine retains the GEM/ST software proposition and its MIDI and serial interfaces. Integration is the practical attraction: the disk drive and power supply move into the system rather than remaining separate desk companions.",
+            "Atari plans dealer-only distribution for the new model while moving the 520ST toward mass-market outlets. The older system’s monochrome and color packages fall to $699 and $899. Different prices and different sales channels now distinguish the two ST offerings."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "headline": "Twenty encyclopedia volumes fit on a disc",
+          "body": [
+            "An Activenture/Grolier demonstration at CES puts the Academic American Encyclopedia on CD-ROM. The reported $999 package includes a ROMulus drive, an IBM PC/XT/AT controller, the complete 20-volume reference work and KRS retrieval software.",
+            "The drive without software is listed at $849, and the controller can support as many as four drives. Those figures describe the exhibited package, not verified widespread retail stock. Still, the demonstration offers a clear purpose for optical storage: a reference shelf accessible from a personal computer."
+          ],
+          "sourceRefs": [
+            2
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "headline": "BASIC XE reaches into the 130XE memory bank",
+          "body": [
+            "January Antic examines Optimized Systems Software’s BASIC XE for Atari XL and XE computers. Christopher Chabris describes a 27K implementation combining a 16K bank-selected cartridge with 11K of optional disk extensions. It is current review coverage, not proof of a launch this week.",
+            "The cartridge occupies 8K of address space. The extensions add facilities but are not required for basic operation, letting the language offer more without reserving the whole implementation in the ordinary memory map.",
+            "Bill Wilkinson and OSS bring experience from Atari BASIC and DOS. Owners of the older 400 and 800 must look elsewhere: BASIC XE targets the XL/XE family, while BASIC XL remains an option for those earlier machines."
+          ],
+          "sourceRefs": [
+            6
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "1040ST",
+          "summary": "One-megabyte ST with integrated floppy; announced at CES; delivery date unconfirmed.",
+          "confidence": "same-week",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "title": "520ST distribution changes",
+          "summary": "Monochrome system $699, color $899: $100 reductions; mass-market distribution planned. TOS in ROM and TV output feature in revised machines.",
+          "confidence": "same-week",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "BASIC XE",
+          "detail": "OSS cartridge plus optional disk extensions; January review, not a newly proven January launch.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            6
+          ]
+        },
+        {
+          "name": "Kennedy Approach",
+          "detail": "MicroProse real-time air-traffic-control simulation; Atari 48K disk, $29.95. Charles Jackson describes consultation with controllers and software-synthesized radio voices.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "name": "The Halley Project",
+          "detail": "Mindscape solar-system exploration, 48K disk, $44.95. David Plotkin finds the navigation demanding and completion laborious; comet is the mission base rather than the entire subject.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "name": "Wishbringer",
+          "detail": "Infocom introductory text adventure, 48K disk, $34.95. Harvey Bernstein praises its accessible but nonjuvenile prose; wishes offer help while puzzles also have nonmagical solutions.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            5
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — period shelf selection, not a sales ranking",
+          "items": [
+            "Kennedy Approach",
+            "The Halley Project",
+            "Wishbringer",
+            "F-15 Strike Eagle",
+            "Flight Simulator II"
+          ],
+          "sourceRefs": [
+            5,
+            11
+          ],
+          "confidence": "period"
+        },
+        {
+          "label": "Top 5 Movies — January 10-12 domestic weekend box office",
+          "items": [
+            "Out of Africa",
+            "Rocky IV",
+            "The Jewel of the Nile",
+            "Spies Like Us",
+            "The Color Purple"
+          ],
+          "sourceRefs": [
+            8
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "1040ST monochrome package",
+          "price": "$999.95",
+          "note": "Announced with monitor; delivery unconfirmed",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "item": "1040ST RGB package",
+          "price": "$1,199.95",
+          "note": "Announced monitor-inclusive price",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "item": "Tel-A-Modem",
+          "price": "$599",
+          "note": "January review; 300/1200 baud and telephone",
+          "sourceRefs": [
+            4
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "MultiModem 224",
+          "price": "$795",
+          "note": "January review; supports 2400 baud",
+          "sourceRefs": [
+            4
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Kennedy Approach",
+          "summary": "MicroProse real-time air-traffic-control simulation; Atari 48K disk, $29.95. Charles Jackson describes consultation with controllers and software-synthesized radio voices.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "headline": "The Halley Project",
+          "summary": "Mindscape solar-system exploration, 48K disk, $44.95. David Plotkin finds the navigation demanding and completion laborious; comet is the mission base rather than the entire subject.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "headline": "Wishbringer",
+          "summary": "Infocom introductory text adventure, 48K disk, $34.95. Harvey Bernstein praises its accessible but nonjuvenile prose; wishes offer help while puzzles also have nonmagical solutions.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            5
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Silent Running",
+          "artist": "Mike + the Mechanics",
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-11",
+          "confidence": "exact-date",
+          "song": "Silent Running",
+          "sourceRefs": [
+            7
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "Stages",
+          "artist": "ZZ Top",
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-11",
+          "confidence": "exact-date",
+          "song": "Stages",
+          "sourceRefs": [
+            7
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "Kyrie",
+          "artist": "Mr. Mister",
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-11",
+          "confidence": "exact-date",
+          "song": "Kyrie",
+          "sourceRefs": [
+            7
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "Talk to Me",
+          "artist": "Stevie Nicks",
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-11",
+          "confidence": "exact-date",
+          "song": "Talk to Me",
+          "sourceRefs": [
+            7
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "Face the Face",
+          "artist": "Pete Townshend",
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-11",
+          "confidence": "exact-date",
+          "song": "Face the Face",
+          "sourceRefs": [
+            7
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "A reference shelf for your PC",
+        "summary": "ROMulus encyclopedia package: $999 as reported from CES; includes drive, controller, encyclopedia and retrieval software.",
+        "tagline": "Editorial period-style display, not a reproduced advertisement.",
+        "sourceRefs": [
+          2
+        ]
+      },
+      "market": {
+        "headline": "Atari separates the showroom from the mass market",
+        "summary": "Dealer-only 1040ST plans contrast with mass-market ambitions for the less expensive 520ST. Announced prices are not observed street transactions.",
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-week"
+      },
+      "worldAnchor": {
+        "headline": "Reagan orders Libya trade restrictions",
+        "summary": "On January 7, President Reagan signs Executive Order 12543, declaring a national emergency and restricting trade and transactions involving Libya. The administration cites terrorism as its rationale.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          9
+        ]
+      },
+      "bbsNote": {
+        "headline": "Atari online community splits into specialist forums; 2400 baud comes at a premium",
+        "summary": "January Antic describes SIG*Atari expanding into eight-bit, ST and developer forums. The article tells readers changes were arriving in December: current January coverage, not a January launch. Ron Luks is chief sysop. Separate modem review supplies concrete hardware prices.",
+        "posts": [
+          {
+            "topic": "Forum expansion",
+            "platform": "CompuServe SIG*Atari / ANTIC ONLINE",
+            "text": "Editorial digest, not a fabricated user post: three specialist forums each have the space of the former SIG; part of developer forum is restricted to professionals."
+          },
+          {
+            "topic": "Developer help",
+            "platform": "ANTIC ONLINE",
+            "text": "Tim Oren contributes a twice-monthly Professional GEM Helpline; Luks is no longer uploading ANTIC ONLINE or SIG*Atari onto Delphi."
+          },
+          {
+            "topic": "Speed costs",
+            "platform": "January Antic modem review",
+            "text": "Brad Kershaw reviews $599 Tel-A-Modem, $499 MultiModem and $795 MultiModem 224. The 224 supports 2400 baud as well as 300/1200; matching remote speed is necessary."
+          }
+        ],
+        "sourceRefs": [
+          3,
+          4
+        ]
+      },
+      "curiosity": {
+        "headline": "A modem that is also a telephone",
+        "summary": "The $599 Code-A-Phone Tel-A-Modem combines computing communications with a memory-dial telephone.",
+        "detail": "January Antic describes nine-number dialing memory with battery backup, hold and last-number redial. Simultaneous voice and computer use requires two telephone lines, not a miraculous shared-line connection.",
+        "sourceRefs": [
+          4
+        ]
+      },
+      "gadgetWatch": {
+        "headline": "Small screens and 8mm video crowd CES",
+        "summary": "Cash Box’s January 25 CES report describes Sony televisions with built-in 8mm VCRs, Casio and Citizen wrist TVs, miniature LCD TVs, and Goldstar/Samsung 8mm camcorders. These are show exhibits, not verified shipment announcements; prices not established.",
+        "confidence": "same-week",
+        "sourceRefs": [
+          10
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "Announcement does not establish retail availability: CES reports and later histories disagree on immediate 1040ST delivery; do not say it shipped this week.",
+          "April COMPUTE! and March Happy Computer are later reports of January CES. Do not import their later Macintosh developments into this week.",
+          "The Mentor essay bears a January 8 writing date but appeared in September Phrack; treat as retrospective-only, not January public news.",
+          "Magazine review dates establish current coverage, not game launch dates. No milestone: strong CES update, not an era-defining first launch.",
+          "Games are an editorial period shelf selection, not a weekly sales chart. Last two selections carry January COMPUTE! context.",
+          "Modem posts are editorial summaries, not historical user messages.",
+          "CES gadget report documents exhibits, not shipment dates.",
+          "The Mentor essay is held for its September publication; no underground article this week."
+        ]
+      }
+    },
+    {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
       "masthead": {
         "title": "Computer Chronicle",
         "subtitle": "Issue 179 - Weekly 1985 Computer & Culture Chronicle",

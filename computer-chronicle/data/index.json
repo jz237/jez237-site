@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-04",
+      "historicDate": "1986-01-06",
+      "displayDate": "Week of January 6-12, 1986",
+      "edition": "Issue 180 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Las Vegas lights up a new Atari campaign: consoles, a megabyte ST and reference books on disc.",
+      "leadHeadline": "Atari brings the 7800 back into play",
+      "storyHeadlines": [
+        "A megabyte ST breaks the $1,000 line",
+        "Twenty encyclopedia volumes fit on a disc",
+        "BASIC XE reaches into the 130XE memory bank"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-01-06.jpg",
+      "thumb": "media/thumbs/1986-01-06.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-03",
       "historicDate": "1985-12-30",
       "displayDate": "Week of December 30, 1985-January 5, 1986",

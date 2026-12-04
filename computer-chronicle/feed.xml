@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 03 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 04 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of January 6-12, 1986 — Atari brings the 7800 back into play</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-01-06</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-06</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Winter CES revives the console campaign, with March shipment promised and a smaller 2600 alongside. Atari is returning to the television game contest. At Winter CES in Las Vegas, January 9-12, the company reintroduces the 7800 and presents the smaller 2600jr to the American market. The message is a renewed commitment to consoles, not merely another computer announcement. Also this week: A megabyte ST breaks the $1,000 line · Twenty encyclopedia volumes fit on a disc · BASIC XE reaches into the 130XE memory bank.</description>
+    </item>
     <item>
       <title>Week of December 30, 1985-January 5, 1986 — Ultima IV makes character—not a final villain—the quest</title>
       <link>https://jez237.com/computer-chronicle/?date=1985-12-30</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-08-26</guid>
       <pubDate>Sun, 15 Nov 2026 12:00:00 GMT</pubDate>
       <description>Free Fall’s fantasy contest trades familiar territory for an elemental struggle over energy. Archon II: Adept brings the meeting of strategy and arcade combat back to the home computer, but not as a simple second helping of the original board. Arthur Leyenberger’s review in the August COMPUTE! describes a contest built around magical energy and the four elements. Electronic Arts publishes the Free Fall Associates game. Also this week: Atari puts an encyclopedia on an optical disc · WordPerfect makes a blank screen its selling point · Behind the SIG, an online business.</description>
-    </item>
-    <item>
-      <title>Week of August 19-25, 1985 — Amiga and Atari ST bring color and a new price war to the showroom</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-08-19</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-08-19</guid>
-      <pubDate>Sat, 14 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Two mouse-driven 68000 machines promise more picture for the money, but stock and software demand a close look. The new color-computer contest is moving from announcements to dealer showrooms. In his August 19 Los Angeles Times column, Richard O’Reilly compares the Atari 520ST and Commodore Amiga as bargains worth hunting down. That last qualification matters: shoppers may still have trouble finding a machine to examine. This is a market comparison, not a fresh launch announcement. Also this week: Lucasfilm puts sport and mountain rescue on the Atari · ST software makers race to fill the new machine’s shelves · Adventure Master turns players into authors.</description>
     </item>
   </channel>
 </rss>
