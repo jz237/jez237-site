@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-03-mutated-insects-cellular-crookspine-amber-sawfly",
+  "title": "Crookspine Sawfly",
+  "description": "A fictional mutant with a corkscrew-split abdomen, a fan of extra dorsal legs and misplaced compound eyes along its thorax; inset reveals jagged fused cells with clustered nuclei.",
+  "prompt": "Create one original fictional mutant sawfly as the dominant entire living animal in a photorealistic macro nature photograph, portrait composition. It must be unmistakably grossly mutated at first glance, not a normal insect with decorative colors. Three huge structural abnormalities define its silhouette: (1) the abdomen divides after its second segment into two thick unequal living branches, one curled into a corkscrew above the body and the other dragging low; (2) four extra fully articulated walking legs sprout from the upper thorax in a crooked dorsal fan, visibly growing through continuous cuticle and flexing with real joints, alongside its ventral supporting limbs; (3) three large misplaced convex compound eyes are embedded down the side of its swollen thorax, in addition to its head eyes. One wing is crumpled and doubled at its root while the opposite wing is long and smoky, emphasizing pronounced left-right asymmetry. One coherent living insect grown this way, not attached spare parts, no other animals. Tawny amber and soot-black chitin, dark wine-red eye facets, pale waxy intersegmental membranes. Show the whole insect in a sharp three-quarter side view, all abdominal branches and dorsal limbs clearly separated against the background. It clings to a dry curled chestnut leaf caught on rough granite in an upland woodland seep, with tiny droplets beneath its gripping feet. Low late-afternoon raking light, 100mm macro, convincing focus-stacked documentary detail with softly blurred distant ochre leaf litter. Homologous structures transformed into an aberrant single body plan; seamless tissue integration and epidermal continuity between extra appendages and thorax, subcutaneous chitin, jointed biomechanics, articulated segments and load-bearing architecture adapted to its crooked stance. Alive tactile cuticle, asymmetrical growth, scarring from molting, tracheal openings and natural debris, convincing ecological niche and biological weathering. Unsettling practical biological realism, not gore. Include a small clearly distinct circular microscope-style inset in the lower right occupying about one sixth of the frame, away from the animal: an imagined micrograph of this same fictional insect's altered cells, jagged angular cells fused into crooked chains, massively unequal cell sizes, clusters of five to eight dark nuclei inside shared cell boundaries, amber-black pigment pooled at warped junctions, believable transmitted-light microscopy texture. The animal remains far larger and dominant; the inset is separated by a fine clean circular border. All anatomy and cells are fictional artistic invention, no claim of a real organism. No text, letters, labels, watermark or diagram arrows.",
+  "image": "images/mutated-insects/2026-12-03-crookspine-sawfly-9cbb9cca.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-03-crookspine-sawfly-9cbb9cca.jpg",
+  "date": "2026-12-03",
+  "slot": "2026-12-03T19:30",
+  "size": "1199x1312",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1578207131751157931"
+ },
+ {
   "id": "2026-12-02-mutated-insects-cellular-splitcrown-root-lantern-planthopper",
   "title": "Splitcrown Lanternhopper",
   "description": "A fictional mutant with a forked double head, branching forelegs, abdominal wings and a translucent swollen flank; inset shows fused, multinucleated cells.",
