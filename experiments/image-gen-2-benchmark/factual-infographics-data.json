@@ -30324,5 +30324,112 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-03-factual-infographic-factual-infographic-achalasia",
+    "title": "Factual infographic: Achalasia",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical education; archive_slot=2026-12-03T23:20; concept=achalasia-esophageal-swallowing-sphincter-relaxation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished richly detailed medical infographic itself, not a photographed poster or mockup. Title: ACHALASIA. Subtitle: When the swallowing pathway does not relax. Use luminous anatomical gouache and precise technical ink on pale cool ivory, plum muscular tissue, coral mucosa and restrained teal explanatory arrows. An asymmetric dominant long esophageal cutaway sweeps from upper left toward the stomach at lower right, occupying most of the canvas: show realistic layered muscular wall, softly folded mucosa, retained food and liquid above a tightly nonrelaxing lower esophageal sphincter. Label Esophagus, Lower esophageal sphincter (LES), Stomach. Place a smaller normal-swallow comparison nestled beside the upper sweep: coordinated downward peristaltic arrows and a relaxed open junction, clearly separate from achalasia. Do not depict a tumor or foreign-body blockage. Flowing fine leader lines, generous negative space and short readable clinical captions, no rigid panels or identical card grid. Include the following source-backed text and visual ideas only: 'Peristalsis disrupted'; 'LES fails to relax normally'; 'Food and liquid may collect above the outlet'. Small open symptom callouts: 'Difficulty swallowing solids and liquids', 'Regurgitation', 'Chest pain', 'Weight loss'; a delicate regurgitation arrow must travel upward within the esophagus, not imply normal stomach reflux as the primary mechanism. A concise note: 'Aspiration can cause pneumonia'. Integrate a fine manometry catheter study with 'Manometry measures swallowing pressure' and 'Endoscopy and esophagram help exclude other causes'. Along the bottom curve, subtle sphincter-focused schematic studies labeled 'Balloon dilation' and 'Myotomy: Heller surgery or endoscopic POEM', connected to 'Treatment improves passage, not a cure'. Show balloon expansion and a controlled muscle cut only schematically, not step-by-step surgical instruction. Add 'Botulinum toxin: temporary relief in selected cases' and 'Treatment is individualized; reflux may follow myotomy'. Quiet footer: 'Cause not fully understood. Contact a clinician for swallowing difficulty, painful swallowing or persistent symptoms. General education, not diagnosis.' Anatomically credible, no invented numbers, no unsupported immune mechanism diagrams, no citations or URLs on image. Text secondary to sculptural anatomy; readable hierarchy and intricate tissue detail without crowding.",
+    "image": "images/2026-12-03-factual-infographic-factual-infographic-achalasia.jpg",
+    "thumb": "thumbs/2026-12-03-factual-infographic-factual-infographic-achalasia.webp",
+    "color": "#e3bbb2",
+    "date": "2026-12-03",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "achalasia-esophageal-swallowing-sphincter-relaxation",
+      "imageSha256": "56731fa5864b207d6ca33d79c90b7a24f4184d86a505c52e79a8a7def8e85e64",
+      "imageDHash": "3493caa0e6e8b092"
+    },
+    "factualInfographic": {
+      "topic": "How achalasia disrupts esophageal peristalsis and sphincter relaxation, impairs swallowing, and is evaluated and managed",
+      "description": "An anatomical explanation of achalasia, symptoms, diagnostic evaluation and individualized management.",
+      "sourceNote": "MedlinePlus https://medlineplus.gov/ency/article/000267.htm and UCLA Health https://www.uclahealth.org/medical-services/gastro/esophageal-health/diseases-we-treat/achalasia support anatomy, symptoms, evaluation, treatment and caveats.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-04T04:22:02.024886+00:00",
+        "sources": [
+          {
+            "id": "M",
+            "publisher": "U.S. National Library of Medicine, MedlinePlus",
+            "title": "Achalasia",
+            "sourceType": "government-agency",
+            "url": "https://medlineplus.gov/ency/article/000267.htm"
+          },
+          {
+            "id": "U",
+            "publisher": "University of California, Los Angeles",
+            "title": "Achalasia",
+            "sourceType": "university",
+            "url": "https://www.uclahealth.org/medical-services/gastro/esophageal-health/diseases-we-treat/achalasia"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The esophagus carries swallowed food to the stomach; the lower esophageal sphincter (LES) is the muscular ring at their junction and normally relaxes during swallowing.",
+            "sourceIds": [
+              "M",
+              "U"
+            ]
+          },
+          {
+            "claim": "In achalasia, damage to esophageal nerves disrupts coordinated peristalsis and the LES fails to relax normally, obstructing passage into the stomach; swallowed food and fluid may collect above it.",
+            "sourceIds": [
+              "M",
+              "U"
+            ]
+          },
+          {
+            "claim": "The exact underlying cause is uncertain; immune attack on nerves is a theory, not an established cause.",
+            "sourceIds": [
+              "U"
+            ]
+          },
+          {
+            "claim": "Symptoms can include difficulty swallowing solids and liquids, regurgitation of undigested food, chest pain, cough, heartburn and unintentional weight loss; symptoms vary.",
+            "sourceIds": [
+              "M",
+              "U"
+            ]
+          },
+          {
+            "claim": "Regurgitated food can enter the lungs (aspiration) and cause pneumonia.",
+            "sourceIds": [
+              "M",
+              "U"
+            ]
+          },
+          {
+            "claim": "Symptoms are not specific to achalasia; evaluation excludes other causes such as tumors and strictures. High-resolution manometry measures swallowing pressure and helps confirm the diagnosis; upper endoscopy and esophagram support evaluation.",
+            "sourceIds": [
+              "U"
+            ]
+          },
+          {
+            "claim": "Treatment aims to lower sphincter resistance and improve passage, not restore damaged nerves or cure achalasia. Options include pneumatic balloon dilation, surgical Heller myotomy or endoscopic POEM to cut muscle; selection is individualized.",
+            "sourceIds": [
+              "M",
+              "U"
+            ]
+          },
+          {
+            "claim": "Botulinum toxin injections can temporarily relax the sphincter in selected cases; symptoms may recur and more than one treatment can be needed. Reflux can occur after myotomy.",
+            "sourceIds": [
+              "M",
+              "U"
+            ]
+          },
+          {
+            "claim": "Trouble swallowing or painful swallowing, or symptoms continuing despite treatment, warrant contacting a health care provider. This is general education, not a personal diagnosis or treatment plan.",
+            "sourceIds": [
+              "M"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

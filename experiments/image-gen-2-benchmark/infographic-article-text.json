@@ -21155,5 +21155,60 @@
     ]
    }
   ]
+ },
+ "2026-12-03-factual-infographic-factual-infographic-achalasia": {
+  "dek": "Achalasia disrupts the coordinated muscle activity that moves swallowed food into the stomach. The lower esophageal sphincter does not relax normally, and food or liquid may collect above it.",
+  "glance": [
+   [
+    "Affected anatomy",
+    "Esophagus and lower esophageal sphincter"
+   ],
+   [
+    "Main symptom",
+    "Difficulty swallowing solids and liquids"
+   ],
+   [
+    "Diagnostic test",
+    "High-resolution manometry"
+   ],
+   [
+    "Treatment goal",
+    "Improve passage into the stomach"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Where swallowing stalls",
+    "body": [
+     "The esophagus carries swallowed food to the stomach; the lower esophageal sphincter (LES) is the muscular ring at their junction and normally relaxes during swallowing. In achalasia, damage to esophageal nerves disrupts coordinated peristalsis and the LES fails to relax normally, obstructing passage into the stomach; swallowed food and fluid may collect above it. The exact underlying cause is uncertain; immune attack on nerves is a theory, not an established cause."
+    ],
+    "sources": [
+     "M",
+     "U"
+    ]
+   },
+   {
+    "heading": "Symptoms and evaluation",
+    "body": [
+     "Symptoms can include difficulty swallowing solids and liquids, regurgitation of undigested food, chest pain, cough, heartburn and unintentional weight loss; symptoms vary. Regurgitated food can enter the lungs (aspiration) and cause pneumonia.",
+     "Symptoms are not specific to achalasia; evaluation excludes other causes such as tumors and strictures. High-resolution manometry measures swallowing pressure and helps confirm the diagnosis; upper endoscopy and esophagram support evaluation."
+    ],
+    "sources": [
+     "M",
+     "U"
+    ]
+   },
+   {
+    "heading": "Lowering the resistance",
+    "body": [
+     "Treatment aims to lower sphincter resistance and improve passage, not restore damaged nerves or cure achalasia. Options include pneumatic balloon dilation, surgical Heller myotomy or endoscopic POEM to cut muscle; selection is individualized.",
+     "Botulinum toxin injections can temporarily relax the sphincter in selected cases; symptoms may recur and more than one treatment can be needed. Reflux can occur after myotomy. Trouble swallowing or painful swallowing, or symptoms continuing despite treatment, warrant contacting a health care provider. This is general education, not a personal diagnosis or treatment plan."
+    ],
+    "sources": [
+     "M",
+     "U"
+    ]
+   }
+  ]
  }
 }
