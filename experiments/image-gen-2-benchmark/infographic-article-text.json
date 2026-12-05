@@ -21495,5 +21495,49 @@
     ]
    }
   ]
+ },
+ "2026-12-05-factual-infographic-factual-infographic-bathmophobia": {
+  "dek": "Bathmophobia is an extreme fear of stairs or slopes. Anxiety may begin at the mere sight of a staircase and persist while going up or down it.",
+  "glance": [
+   [
+    "Name",
+    "Bathmophobia"
+   ],
+   [
+    "Triggers",
+    "Stairs and slopes"
+   ],
+   [
+    "Classification",
+    "Specific phobic disorder"
+   ],
+   [
+    "Help",
+    "Cognitive behavioral therapy and clinical assessment"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "When stairs become a trigger",
+    "body": [
+     "Bathmophobia is an extreme fear of stairs or slopes, including a steep hill. The mere sight of stairs or an incline may trigger anxiety. Fear may persist while a person goes up or down them. Cleveland Clinic describes it as a type of specific phobic disorder.",
+     "Feared outcomes can include tripping, falling or slipping through an opening between steps. Narrow or steep stairs may be feared. These concerns describe what someone fears, not a prediction that these events will happen. Phobias involve extreme fear of something that will not typically cause harm, but that does not make every staircase risk-free."
+    ],
+    "sources": [
+     "S1"
+    ]
+   },
+   {
+    "heading": "Bodily alarm and getting help",
+    "body": [
+     "Phobia symptoms can include severe anxiety, a noticeable heartbeat, dizziness and trembling. Experiences differ between people. Bathmophobia can be triggered by sight alone, while climacophobia refers to fear during the act of climbing.",
+     "The NHS lists cognitive behavioral therapy among treatments for phobias. When symptoms affect daily life, assessment by a healthcare professional is appropriate. These general descriptions do not establish a diagnosis for an individual."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   }
+  ]
  }
 }

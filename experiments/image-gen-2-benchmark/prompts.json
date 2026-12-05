@@ -40512,5 +40512,94 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-05-factual-infographic-factual-infographic-bathmophobia",
+    "title": "Factual infographic: Bathmophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Bathmophobia; pronunciation checked against Collins indexed dictionary IPA, bath-muh-FOH-bee-uh; no subjective review; archive_slot=2026-12-05T00:08; concept=bathmophobia-stairwell-descent-landing; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished portrait-oriented factual educational infographic directly on canvas, lifelike photographic imagery with flowing unboxed editorial typography, not a printed poster mockup. The fear trigger must dominate: an immersive over-the-shoulder camera at the very top of a steep narrow stairwell, looking sharply downward immediately past the viewer's toes. The nearest wooden tread is within a foot of the lens; repeated foreshortened steps drop away through a tall vertical void. Convincing wide-angle photographic depth, realistic tread wear, polished rail grain, softly reflected cold window light, detailed plaster, hard shadow beneath each step. The staircase is structurally intact with continuous handrails: do not manufacture a collapsing staircase, missing safety barriers, or depict a fall. Fear comes from the immediate descending geometry, tight walls and overwhelming perspective rather than gloomy atmosphere. No distant scenic overlook. Natural neutral light keeps the actual depth plainly visible. This imagined photographic fear depiction is not an exposure exercise or a documentary patient photograph.\nCASTING: Fictional man in his early sixties, medium-brown skin, broad square face, close-cropped silver hair, stocky build, olive overshirt, seen only over his shoulder with one hand holding the intact rail and weight paused at the landing.\nKeep the dominant stair photograph large and sharply legible. Reserve pale upper plaster negative space for three exact readable lines, stacked in this order: first prominent bold lettering 'Bathmophobia'; directly beneath 'Extreme fear of stairs or slopes'; directly beneath, smaller but clearly readable 'Pronunciation: bath-muh-FOH-bee-uh'. No literal asterisks. Set text in refined charcoal sans-serif with enough breathing room.\nWeave concise explanations along the wall and open dark negative space, not cards or a rigid grid. Use fine curved leaders and a descending visual pathway connecting these readable annotations: 'Sight alone may trigger anxiety'; 'Feared outcomes: tripping, falling, slipping between steps'; 'Body alarm: palpitations, dizziness, trembling'; 'Avoidance: stairs or slopes may become difficult to face'. Label the last as a possible response, not a universal mechanism. A tiny open line motif may connect sight of steps to body alarm; no invented brain pathways or numerical data. A lower calm text area reads 'Perceived danger is not a prediction. Phobic fear can exceed the typical threat; real stair safety still matters.' Add 'A type of specific phobic disorder' as subordinate terminology, never the headline. At the foot of the composition put readable 'Help: cognitive behavioral therapy (CBT). Seek professional assessment when fear disrupts daily life.' and 'Experiences vary. General education, not a diagnosis.' All clinical text must stay concise and accurate; no self-directed or unsafe exposure instructions. No monsters, gore, attack imagery, cartoon, painting, generic frightened-face poster, citations, logos, or watermarks. Rich photographic material details, coherent anatomy, natural scale, substantial educational content without crowding the hero.",
+    "image": "images/2026-12-05-factual-infographic-factual-infographic-bathmophobia.jpg",
+    "thumb": "thumbs/2026-12-05-factual-infographic-factual-infographic-bathmophobia.webp",
+    "color": "#807467",
+    "date": "2026-12-05",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "bathmophobia-stairwell-descent-landing",
+      "imageSha256": "df399054282ea2604c2389597ab46e067152458d4423be9f88ffe417376793bc",
+      "imageDHash": "262c303039291e1f"
+    },
+    "factualInfographic": {
+      "topic": "Bathmophobia: extreme fear of stairs or slopes, sight-related anxiety, bodily alarm and evidence-based help",
+      "description": "A photographic stairwell infographic explaining Bathmophobia, its triggers, bodily symptoms and professional help.",
+      "sourceNote": "Cleveland Clinic https://my.clevelandclinic.org/health/diseases/22576-bathmophobia-fear-of-stairs verifies name, definition, sight triggers and feared outcomes. NHS https://www.nhs.uk/mental-health/conditions/phobias/ verifies symptoms, variation, CBT and assessment.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-05T05:09:39.115424+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "Cleveland Clinic",
+            "title": "Bathmophobia (Fear of Stairs)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://my.clevelandclinic.org/health/diseases/22576-bathmophobia-fear-of-stairs"
+          },
+          {
+            "id": "S2",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Bathmophobia is an extreme fear of stairs or slopes and is a type of specific phobic disorder.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "The mere sight of stairs or a steep incline may cause anxiety; fear may persist during ascent or descent.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Feared outcomes can include falling, tripping or slipping through an opening between stair steps; narrow or steep stairs can be feared. These are feared outcomes, not predictions of what will happen.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Phobias bring extreme fear of something that will not typically cause harm; this does not mean every stairway is risk-free.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Phobia symptoms can include severe anxiety, palpitations, dizziness and trembling. Experiences differ between people.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Treatment for phobias can include cognitive behavioral therapy (CBT); symptoms affecting daily life warrant assessment by a healthcare professional.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Fear of climbing (climacophobia) differs from bathmophobia, which can be triggered by sight alone.",
+            "sourceIds": [
+              "S1"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]
