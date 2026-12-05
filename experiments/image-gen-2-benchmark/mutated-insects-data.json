@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-04-mutated-insects-cellular-vaultjaw-lichen-earwig",
+  "title": "Vaultjaw Earwig",
+  "description": "A fictional mutant with an inflated arched thorax, three stacked tail pincers, unequal paddle-shaped hindlegs and doubled sideways mouthparts; inset shows perforated, crescent-nucleated cells.",
+  "prompt": "One original fictional living mutant earwig, unmistakably and dramatically malformed in silhouette, photographed whole on a curled silver birch bark flake amid dry violet-gray lichens on a coastal heath at blue hour. Vertical photorealistic macro nature photograph, low oblique three-quarter lateral view, 90mm macro, diffused cool sky and warm grazing field flash, detailed complete animal occupying 80 percent of frame with every major abnormality readable. Its rust-black head bears two stacked pairs of sideways-opening living mouthparts grown from one broad continuous jaw base; its thorax is grossly inflated into a high asymmetric arch with ribbed semi-translucent jade membranes between dark sclerites; the abdominal tip carries THREE stacked pairs of huge curved forceps, each independently articulated from a thick shared terminal segment, spreading like an irregular six-pronged cage; its hindlegs are unequal broad flattened paddles, the left twice the size of the right, planted against bark with bent weight-bearing joints. These are major congenital fictional body-plan abnormalities, grown together as one living animal, not attached objects or a collage. The organism must look disturbing and radically mutant at first glance, not a normal earwig with ornamental details. Homologous structures and integrated articulated segments support this wildly altered body plan; seamless tissue integration, epidermal continuity, tendon visibility at the joints and interwoven muscle and shell give convincing jointed biomechanics and load-bearing architecture. Moist mouth membranes, stretched cuticle, scarring from molting, fine tracheal openings, asymmetrical growth, dirt lodged in folds, natural debris and interacting shadows root it in its ecological niche. Unsettling but not gory, no wounds, no detached parts. Small distinctly bordered circular microscope-style inset in the upper right, occupying about 15 percent of the image, visually separate from the dominant whole insect: an imagined micrograph of this same fictional insect's altered cells, irregular honeycomb membranes pierced by large vacuole-like holes, stretched crescent-shaped paired nuclei and murky violet pigment concentrated in lopsided internal spirals, abnormal shapes and scale unmistakable, plausible optical microscopy texture. The inset is an illustrative fictional cellular view, not a claim of real biology. No text, labels, lettering or watermark.",
+  "image": "images/mutated-insects/2026-12-04-vaultjaw-earwig-9df1ead3.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-04-vaultjaw-earwig-9df1ead3.jpg",
+  "date": "2026-12-04",
+  "slot": "2026-12-04T19:30",
+  "size": "1199x1312",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1578569533470412983"
+ },
+ {
   "id": "2026-12-03-mutated-insects-cellular-crookspine-amber-sawfly",
   "title": "Crookspine Sawfly",
   "description": "A fictional mutant with a corkscrew-split abdomen, a fan of extra dorsal legs and misplaced compound eyes along its thorax; inset reveals jagged fused cells with clustered nuclei.",

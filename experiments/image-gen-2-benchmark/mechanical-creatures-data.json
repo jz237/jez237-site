@@ -1,1 +1,16 @@
-[]
+[
+ {
+  "id": "2026-12-04-mechanical-creatures-mechanical-torsion-ibis-ceramic-saltworks",
+  "title": "Torsion Ibis",
+  "description": "A fictional fully mechanical wader stalks an abandoned saltworks on cable-driven stilts, its skeletal flywheel chest winding a segmented steel bill.",
+  "prompt": "One original fictional fully mechanical creature, an unsettling ibis-inspired autonomous wader, photographed as a real moving machine in a deserted coastal saltworks at blue hour. Full body dominant in portrait composition, low three-quarter documentary view, 70mm lens. Machinery IS its anatomy and silhouette: an open narrow ribcage made of rotating eccentric flywheels and load-bearing bronze wishbones, tall reverse-folding legs built from paired tension cables and exposed screw-driven linkages, three splayed articulated ceramic toes pressing into wet salt crust. A long S-curved neck is a continuous chain of differential joints with taut tendons of braided steel; its curved bill consists of nested blackened steel shears, slightly open. Tiny recessed optical lenses sit within a forked ceramic sensor skull. Two folded fan assemblies made of thin linked copper plates rise directly from the chest axle like skeletal wings. Entirely mechanical, no flesh, no ordinary bird wearing armor. Plausible moving joints, bearings, counterweights, cable routing, load paths and foot contact; one raised foot with salt falling away suggests deliberate stalking motion. A terrifying lean predatory silhouette, off-white crazed ceramic, green oxidized bronze, dark greasy steel, rubbed metal edges, accumulated salt and lubricant at joint seals. Cold sky reflected in shallow pink brine, distant rectangular evaporation pools blurred, faint warm maintenance light grazing the mechanisms. Photorealistic documentary still with physically convincing materials, natural exposure, contact shadows, fine mechanical wear and atmospheric depth. One coherent machine only, no people, no text, no watermark.",
+  "image": "images/mechanical-creatures/2026-12-04-torsion-ibis-7a661229.jpg",
+  "thumb": "images/mechanical-creatures/thumbs/2026-12-04-torsion-ibis-7a661229.jpg",
+  "date": "2026-12-04",
+  "slot": "2026-12-04T21:30",
+  "size": "1024x1536",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #creatures",
+  "discordMessageId": "1578599591467683860"
+ }
+]
