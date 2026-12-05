@@ -1,11 +1,57 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-04",
+  "coverageEnd": "2026-12-05",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Unnamed internal OpenAI research model; Lean is the proof checker, not the discovery model.",
+      "sources": [
+        "https://github.com/openai/math/blob/main/preprints/Exotic-four-spheres-detected-by-Khovanov-homology-December-4-2026/README.md",
+        "https://github.com/openai/math/blob/main/lean/docs/381.md",
+        "https://www.nature.com/articles/d41586-026-03994-0"
+      ],
+      "status": "Preliminary proof claim; different Lean proof reported by OpenAI. Independent verification pending.",
+      "takeaway": "OpenAI says its AI found four-dimensional spaces that behave like ordinary spheres but cannot be smoothly reshaped into them without creating kinks. That would disprove the four-dimensional smooth Poincaré conjecture—not the three-dimensional problem Perelman already solved. OpenAI supplied research problems and released six manuscripts; the detailed human guidance for this result is not disclosed. The company also reports a machine-checked proof using a different argument. Outside mathematicians have only begun examining the work, so this is a major claim, not an accepted result.",
+      "title": "OpenAI claims four-dimensional spheres can have different smooth shapes · December 4–5",
+      "id": "d-1578792290485534791-openai-exotic-four-spheres-claim",
+      "coveredOn": "2026-12-05",
+      "context": "🔬 **AI Discovery Watch · December 5, 2026**\n\n**OpenAI claims four-dimensional spheres can have different smooth shapes · December 4–5**\nOpenAI says its AI found four-dimensional spaces that behave like ordinary spheres but cannot be smoothly reshaped into them without creating kinks. That would disprove the four-dimensional smooth Poincaré conjecture—not the three-dimensional problem Perelman already solved. OpenAI supplied research problems and released six manuscripts; the detailed human guidance for this result is not disclosed. The company also reports a machine-checked proof using a different argument. Outside mathematicians have only begun examining the work, so this is a major claim, not an accepted result.\n\n**AI used:** Unnamed internal OpenAI research model; Lean is the proof checker, not the discovery model.\n**Evidence:** Preliminary proof claim; different Lean proof reported by OpenAI. Independent verification pending.\nOriginal source: <https://github.com/openai/math/blob/main/preprints/Exotic-four-spheres-detected-by-Khovanov-homology-December-4-2026/README.md>\nSupporting source: <https://github.com/openai/math/blob/main/lean/docs/381.md>\nSupporting source: <https://www.nature.com/articles/d41586-026-03994-0>"
+    },
+    {
+      "category": "Medicine & biology",
+      "evidenceKind": "lab",
+      "modelNote": "Chemistry42 generative chemistry platform; underlying model/version not disclosed. Human-led laboratory testing.",
+      "sources": [
+        "https://insilico.com/news/pr6d52c6e98d89388963ce-ai-against-aging-target-insilico-medicine-nominates-oral-biased-apj-agonist-ism3167-as-preclinical-c"
+      ],
+      "status": "Company-reported preclinical experiments; no peer-reviewed study or human trial established by this announcement.",
+      "takeaway": "Insilico Medicine reports that a new molecule, ISM3167, increased weight loss while preserving muscle when combined with existing obesity medicines in mice. Its researchers used Chemistry42 to generate and improve molecules, then ran repeated laboratory design-and-test cycles. Humans chose the biological target and the desired balance of cellular signals. The result is an early drug candidate, not a proven treatment: the evidence comes from the company, with no human benefit or independent replication established.",
+      "title": "AI-assisted drug candidate combines weight loss with muscle preservation in mice · December 3",
+      "id": "d-1578792667515457579-chemistry42-ism3167-mouse-combination-study",
+      "coveredOn": "2026-12-05",
+      "context": "🔬 **AI Discovery Watch · December 5, 2026**\n\n**AI-assisted drug candidate combines weight loss with muscle preservation in mice · December 3**\nInsilico Medicine reports that a new molecule, ISM3167, increased weight loss while preserving muscle when combined with existing obesity medicines in mice. Its researchers used Chemistry42 to generate and improve molecules, then ran repeated laboratory design-and-test cycles. Humans chose the biological target and the desired balance of cellular signals. The result is an early drug candidate, not a proven treatment: the evidence comes from the company, with no human benefit or independent replication established.\n\n**AI used:** Chemistry42 generative chemistry platform; underlying model/version not disclosed. Human-led laboratory testing.\n**Evidence:** Company-reported preclinical experiments; no peer-reviewed study or human trial established by this announcement.\nOriginal source: <https://insilico.com/news/pr6d52c6e98d89388963ce-ai-against-aging-target-insilico-medicine-nominates-oral-biased-apj-agonist-ism3167-as-preclinical-c>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "proof",
+      "modelNote": "OpenAI Astra 6.2 generated the main ideas. Claude Code agents and Lean supported outside formal checking; Codex assisted coordination.",
+      "sources": [
+        "https://arxiv.org/abs/2611.31187",
+        "https://arxiv.org/html/2611.31187v1#S1.SS4",
+        "https://github.com/cslib-community/cslib-frontier/issues/8624"
+      ],
+      "status": "Preprint; outside project reports Lean checks, with agent rather than human review. Full general running-time claim not fully formalized.",
+      "takeaway": "Imagine choosing the cheapest roads that still connect every town. Researchers say Astra 6.2 found a way whose guaranteed running time grows only with the number of possible roads, without relying on lucky random choices. Humans repeatedly steered the search, then checked and rewrote the argument. An outside AI-assisted project reports machine checks of the key comparison bound and a restricted running-time version; broader verification remains unfinished. This is a theoretical advance, not a demonstrated practical speedup, and the paper is not peer reviewed.",
+      "title": "AI finds a theoretical shortcut for connecting a network cheaply · November 23; December checks",
+      "id": "d-1578793186036285541-astra-minimum-spanning-tree-comparison-proof",
+      "coveredOn": "2026-12-05",
+      "context": "🔬 **AI Discovery Watch · December 5, 2026**\n\n**AI finds a theoretical shortcut for connecting a network cheaply · November 23; December checks**\nImagine choosing the cheapest roads that still connect every town. Researchers say Astra 6.2 found a way whose guaranteed running time grows only with the number of possible roads, without relying on lucky random choices. Humans repeatedly steered the search, then checked and rewrote the argument. An outside AI-assisted project reports machine checks of the key comparison bound and a restricted running-time version; broader verification remains unfinished. This is a theoretical advance, not a demonstrated practical speedup, and the paper is not peer reviewed.\n\n**AI used:** OpenAI Astra 6.2 generated the main ideas. Claude Code agents and Lean supported outside formal checking; Codex assisted coordination.\n**Evidence:** Preprint; outside project reports Lean checks, with agent rather than human review. Full general running-time claim not fully formalized.\nOriginal source: <https://arxiv.org/abs/2611.31187>\nSupporting source: <https://arxiv.org/html/2611.31187v1#S1.SS4>\nSupporting source: <https://github.com/cslib-community/cslib-frontier/issues/8624>"
+    },
     {
       "category": "Physics & materials",
       "evidenceKind": "demo",
