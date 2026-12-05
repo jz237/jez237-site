@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 04 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 05 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of January 13-19, 1986 — Apple gives the Macintosh a Plus: more memory, larger disks and SCSI</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-01-13</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-13</guid>
+      <pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Apple’s January 16 introduction brings 1 MB, an 800 KB drive and SCSI at $2,599. Apple introduces the Macintosh Plus on January 16, giving its compact personal computer more working room without abandoning the familiar nine-inch monochrome screen. The original U.S. price is $2,599. The new model addresses the memory and storage limits that have become central questions for Macintosh buyers. Also this week: Hex makes the Atari ST a thinking player’s game machine · After CES, Atari promises a megabyte and a renewed games push · A Commodore 64 joins the MIDI music studio · Online faces speak: Macintosh teleconferences get personal.</description>
+    </item>
     <item>
       <title>Week of January 6-12, 1986 — Atari brings the 7800 back into play</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-01-06</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-09-02</guid>
       <pubDate>Mon, 16 Nov 2026 12:00:00 GMT</pubDate>
       <description>Commodore’s 68000 machine brings multitasking and custom graphics into the home-computer debate. A personal computer that can keep several jobs moving while drawing colorful scenes and playing stereo sound is a different proposition from the familiar single-program machine. Tom R. Halfhill’s September COMPUTE! examination of the already unveiled Amiga describes Commodore’s bid to make that proposition practical. It is a report from prerelease sessions, not a new unveiling this week. Also this week: Lucasfilm games escape limbo through Epyx · SIG wars ask who owns an online community · Powerhouse promises home control without leaving the computer on.</description>
-    </item>
-    <item>
-      <title>Week of August 26-September 1, 1985 — Archon II: Adept makes every spell count</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-08-26</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-08-26</guid>
-      <pubDate>Sun, 15 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Free Fall’s fantasy contest trades familiar territory for an elemental struggle over energy. Archon II: Adept brings the meeting of strategy and arcade combat back to the home computer, but not as a simple second helping of the original board. Arthur Leyenberger’s review in the August COMPUTE! describes a contest built around magical energy and the four elements. Electronic Arts publishes the Free Fall Associates game. Also this week: Atari puts an encyclopedia on an optical disc · WordPerfect makes a blank screen its selling point · Behind the SIG, an online business.</description>
     </item>
   </channel>
 </rss>

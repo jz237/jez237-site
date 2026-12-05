@@ -2,6 +2,23 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-05",
+      "historicDate": "1986-01-13",
+      "displayDate": "Week of January 13-19, 1986",
+      "edition": "Issue 181 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Macintosh gets a Plus; a unicorn tests ST strategy, and the Commodore joins the MIDI studio.",
+      "leadHeadline": "Apple gives the Macintosh a Plus: more memory, larger disks and SCSI",
+      "storyHeadlines": [
+        "Hex makes the Atari ST a thinking player’s game machine",
+        "After CES, Atari promises a megabyte and a renewed games push",
+        "A Commodore 64 joins the MIDI music studio",
+        "Online faces speak: Macintosh teleconferences get personal"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-01-13.jpg",
+      "thumb": "media/thumbs/1986-01-13.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-04",
       "historicDate": "1986-01-06",
       "displayDate": "Week of January 6-12, 1986",

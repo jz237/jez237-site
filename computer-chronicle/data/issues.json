@@ -9,6 +9,555 @@
         "secondary": "royal blue",
         "texture": "aged newsprint, column rules, slight ink bleed"
       },
+      "currentDate": "2026-12-05",
+      "historicDate": "1986-01-13",
+      "displayDate": "Week of January 13-19, 1986",
+      "edition": "Issue 181 - Weekly 1986 Computer & Culture Chronicle",
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 181 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of January 13-19, 1986",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "A bigger future inside the compact Macintosh; colorful ST strategy below the fold",
+        "motifs": [
+          "Macintosh Plus with compact monochrome display and floppy disk",
+          "Hex unicorn and nineteen colored pillars",
+          "C64 and compact MIDI keyboard"
+        ],
+        "layout": "Warm aged newsprint, dense believable columns, red and blue headers, halftones, paper grain, ink bleed, no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Macintosh Plus is the stronger exact-week historical lead; largest headline and compact Mac halftone. Hex gets the prominent color gaming feature.",
+        "secondaryRail": "Top 5 games are a period shelf selection, not a sales chart. Print feature headlines verbatim and fixed page-map jump lines."
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-01-13.jpg",
+        "alt": "GPT Image newspaper artifact for January 13-19, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "A megabyte, bigger disks and a new peripheral connection sharpen Apple’s compact computer.",
+      "morningLine": "Macintosh gets a Plus; a unicorn tests ST strategy, and the Commodore joins the MIDI studio.",
+      "lead": {
+        "headline": "Apple gives the Macintosh a Plus: more memory, larger disks and SCSI",
+        "dek": "Apple’s January 16 introduction brings 1 MB, an 800 KB drive and SCSI at $2,599.",
+        "body": [
+          "Apple introduces the Macintosh Plus on January 16, giving its compact personal computer more working room without abandoning the familiar nine-inch monochrome screen. The original U.S. price is $2,599. The new model addresses the memory and storage limits that have become central questions for Macintosh buyers.",
+          "The Plus arrives with one megabyte of RAM, twice the memory of the preceding 512K Macintosh, and can be expanded to four megabytes. That is internal memory expansion, not an external cartridge. The Motorola 68000 architecture and compact all-in-one arrangement remain at the heart of the machine.",
+          "An 800 KB double-sided 3½-inch floppy drive takes the place of the earlier 400 KB arrangement. More room on each disk should mean fewer interruptions for users juggling applications and documents, but the base machine should not be mistaken for a hard-disk system.",
+          "The important new connection is SCSI, presented through a DB-25 peripheral port. It opens a route to external storage rather than placing a hard disk inside the advertised package. For buyers whose work has outgrown floppy disks, the expansion connection is as significant as the larger memory.",
+          "The launch does not settle every question about expandability. Contemporary Los Angeles Times coverage reports analysts still seeking further expansion and describes upgrade kits for earlier Macintosh owners. The Plus is a substantial strengthening of the compact Mac, with the cost and choice of added equipment still part of the buying decision."
+        ],
+        "sourceRefs": [
+          0,
+          1,
+          2
+        ],
+        "confidence": "exact-date"
+      },
+      "stories": [
+        {
+          "headline": "Hex makes the Atari ST a thinking player’s game machine",
+          "body": [
+            "A unicorn stands on a board of nineteen colored hexagonal pillars, with the task of turning them green. Mark of the Unicorn’s Hex, reviewed in January Antic at $39.95, gives the Atari ST an unusual showcase: a game that looks lively but asks the player to think before moving. Steven Linhart is the designer.",
+            "Twelve computer opponents and 120 rounds provide the resistance. Spells consume energy, the player can hold five at once, and opponents have magic of their own. The entirely mouse-operated contest is turn-based strategy rather than a test of joystick reflexes.",
+            "There are practical limits behind the color. High scores can be stored on disk, but the review finds no saved game position and no two-human-player option. January’s review establishes a game worth examining, not a newly verified launch during this particular week."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "headline": "After CES, Atari promises a megabyte and a renewed games push",
+          "body": [
+            "The Winter Consumer Electronics Show closed in Las Vegas on January 12, just before this issue’s week. Its Atari announcements now frame the competition: a 1040ST with 1,024 KB and an integrated double-sided disk drive, described in COMPUTE!’s later account of the show as an under-$1,000 proposition.",
+            "Announcement is not delivery. The Atari chronology records the 1040STFM as announced but not shown; it does not establish buyers carrying production machines home from CES. The same campaign includes $100 reductions for monochrome and color 520ST systems and plans for broader department-store distribution.",
+            "Games remain part of the promise. The revived 7800 is slated for March at $79 with two Pro-Line controllers and Pole Position II, alongside the smaller 2600jr’s U.S. introduction. These are announced plans, not January shipment totals."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            5,
+            6
+          ]
+        },
+        {
+          "headline": "A Commodore 64 joins the MIDI music studio",
+          "body": [
+            "A Commodore 64, a disk drive and a MIDI interface can form the center of a small electronic music desk. Philip I. Nelson’s January COMPUTE! review pairs that computer with Casio’s CZ-101, a $499 synthesizer; the Passport Designs interface costs another $129.95.",
+            "The Music Shop for MIDI is listed separately at $99.95. The synthesizer supplies 32 built-in tones, with eight-note polyphony on four tones and four-note polyphony on the rest. Programmable sounds and MIDI control make this a different proposition from simply playing the C64’s internal SID chip.",
+            "The review also examines MIDI/4 Plus, which records performance instructions for playback and control rather than microphone audio. Headphones or external amplification are needed, and battery life is measured in hours. The tested Music Shop version exposes only sixteen built-in tones: a limitation of that reviewed setup, not a verdict on every MIDI configuration."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        },
+        {
+          "headline": "Online faces speak: Macintosh teleconferences get personal",
+          "body": [
+            "Macintosh conferences are acquiring faces and voices without cameras. Arlan R. Levitan’s January COMPUTE! column describes Bob Perez’s VMCO for CompuServe’s Macintosh forum: stored face files represent participants while MacinTalk speaks their typed remarks.",
+            "The mouths move and participants can change faces to convey emotion. A nineteen-person conference appears in the column, but this is not live video or a stream of human voices. The pictures are stored illustrations and the speech is synthesized locally.",
+            "The program requires a 512K Macintosh and several files; downloading the collection can take a little over two hours. Levitan credits Harry Chesley’s earlier Visual Conference work on Delphi’s IconTact SIG. January’s account describes work already developing during 1985, not an invention made this week."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Macintosh Plus",
+          "summary": "January 16; 1 MB expandable to 4 MB, SCSI, 800 KB floppy, compact monochrome display; original price $2,599.",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            0,
+            1
+          ]
+        },
+        {
+          "title": "1040ST announcement",
+          "summary": "January 9–12 CES; 1 MB, integrated double-sided drive, announced under-$1,000 threshold in the later COMPUTE! report. Not evidence of immediate availability.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            5,
+            6
+          ]
+        },
+        {
+          "title": "Casio CZ-101 and Passport MIDI interface",
+          "summary": "Period C64 music-review pairing: $499 synthesizer and $129.95 interface; computer, disk drive and amplification are additional.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "Chat",
+          "detail": "SST Systems’ ST telecommunications package is listed at $19.95 in January Antic. Supports 300/1200 baud, XMODEM, capture/upload and a 24-entry phone directory; requires a suitable modem.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "name": "Express Letter Processor",
+          "detail": "Mirage Concepts, Atari ST, $49.95. Jack Powell describes short letters, mail merge, envelope output and a simple terminal mode. Not a full-featured word processor; no binary-transfer protocol.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "name": "SpeedCalc",
+          "detail": "Kevin Martin’s spreadsheet for Commodore 64 and 128 appears in COMPUTE!’s January issue; treat as a magazine-program item rather than a new commercial software launch.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        },
+        {
+          "name": "The Newsroom",
+          "detail": "Kathy Yakal reviews this newspaper-making package in the January issue; layout, banners and clip art provide a useful home-publishing sidebar. No exact January release asserted.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — period shelf selection, not a sales ranking",
+          "items": [
+            "Hex",
+            "Wireball",
+            "Solitaire",
+            "Pole Position II — promised 7800 package",
+            "Kennedy Approach"
+          ],
+          "sourceRefs": [
+            3,
+            4,
+            6,
+            15,
+            16
+          ],
+          "confidence": "period"
+        },
+        {
+          "label": "Top 5 Movies — January 17-19 domestic weekend box office",
+          "items": [
+            "Iron Eagle",
+            "The Color Purple",
+            "Out of Africa",
+            "The Jewel of the Nile",
+            "Rocky IV"
+          ],
+          "sourceRefs": [
+            9
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Macintosh Plus",
+          "price": "$2,599",
+          "note": "Original U.S. launch price, January 16; no hard disk included in this claim.",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "item": "Hex",
+          "price": "$39.95",
+          "note": "January review price, Atari ST.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "item": "Chat",
+          "price": "$19.95",
+          "note": "Terminal software only, modem separate.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "item": "Express",
+          "price": "$49.95",
+          "note": "Letter processor, not a full-featured word processor.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "item": "Casio CZ-101",
+          "price": "$499",
+          "note": "Synthesizer alone, January review.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        },
+        {
+          "item": "Passport MIDI interface for C64",
+          "price": "$129.95",
+          "note": "Separate interface; computer and software extra.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        },
+        {
+          "item": "The Music Shop for MIDI",
+          "price": "$99.95",
+          "note": "January review listing; separate software.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Antic puts an ST programmer helpline online",
+          "summary": "The January ST Product News page announces Tim Oren’s Professional GEM Helpline on ANTIC ONLINE via CompuServe; Oren is identified as a former Digital Research programmer.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "headline": "Learning AmigaDOS",
+          "summary": "Charles Brannon’s Introduction to AmigaDOS, Part 1, is listed in COMPUTE!’s January issue: evidence of the support/education ecosystem around new 16-bit home computers, not an OS launch that week.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-18",
+          "rank": 1,
+          "title": "Silent Running",
+          "artist": "Mike + the Mechanics",
+          "confidence": "same-week",
+          "song": "Silent Running",
+          "sourceRefs": [
+            7,
+            8
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-18",
+          "rank": 2,
+          "title": "Kyrie",
+          "artist": "Mr. Mister",
+          "confidence": "same-week",
+          "song": "Kyrie",
+          "sourceRefs": [
+            7,
+            8
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-18",
+          "rank": 3,
+          "title": "Stages",
+          "artist": "ZZ Top",
+          "confidence": "same-week",
+          "song": "Stages",
+          "sourceRefs": [
+            7,
+            8
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-18",
+          "rank": 4,
+          "title": "Talk to Me",
+          "artist": "Stevie Nicks",
+          "confidence": "same-week",
+          "song": "Talk to Me",
+          "sourceRefs": [
+            7,
+            8
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-18",
+          "rank": 5,
+          "title": "Day by Day",
+          "artist": "The Hooters",
+          "confidence": "same-week",
+          "song": "Day by Day",
+          "sourceRefs": [
+            7,
+            8
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "Put your ST on the line",
+        "summary": "SST Systems Chat: $19.95 in January Antic; 300/1200 baud, XMODEM and a 24-entry directory. Suitable modem extra.",
+        "tagline": "Editorial period-style display, not a reproduced advertisement.",
+        "sourceRefs": [
+          4
+        ]
+      },
+      "market": {
+        "headline": "Memory and peripherals become the battleground",
+        "summary": "The $2,599 Macintosh Plus brings 1 MB and SCSI. Atari’s CES megabyte ST announcement promises a lower price threshold, but announcement is not retail availability and the systems are not identical packages.",
+        "sourceRefs": [
+          0,
+          1,
+          5,
+          6
+        ],
+        "confidence": "same-month"
+      },
+      "worldAnchor": {
+        "headline": "Gorbachev proposes eliminating nuclear weapons by 2000",
+        "summary": "Gorbachev’s public January 15 initiative proposes eliminating nuclear weapons by 2000. His letter is dated January 14 and reached Secretary of State George Shultz through Ambassador Anatoly Dobrynin on January 15; this is a proposal, not an agreement.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          10,
+          11
+        ]
+      },
+      "bbsNote": {
+        "headline": "ST terminal bargains and speaking Macintosh conference avatars",
+        "summary": "January magazines document a real online scene: Chat connects the ST to CompuServe, Delphi and BBSs, while VMCO adds stored faces and synthesized speech to Macintosh conferences. No fabricated subscriber posts.",
+        "posts": [
+          {
+            "topic": "Terminal software and compatibility",
+            "platform": "Atari ST / SST Chat",
+            "text": "January Antic’s Charles Jackson reviews Chat at $19.95, 300/1200 baud, with XMODEM and a 24-number directory. Antic reports successful transfers above 125K but warns about nonstandard AMODEM XMODEM implementations. Direct-connect Atari 1030 and MPP-1000C modems are not ST-compatible substitutes."
+          },
+          {
+            "topic": "Online services and user support",
+            "platform": "CompuServe / Delphi / Atari BBSs",
+            "text": "Chat’s review names CompuServe and Delphi as compatible services. The same page announces Tim Oren’s GEM programming helpline on ANTIC ONLINE. These are magazine-reported facilities, not firsthand observations of surviving boards."
+          },
+          {
+            "topic": "Voice and avatar culture",
+            "platform": "CompuServe MAUG Macintosh forum / Delphi IconTact",
+            "text": "COMPUTE! p.117 describes Bob Perez’s VMCO and Harry Chesley’s earlier Delphi work. Typed remarks are spoken locally by MacinTalk through stored face avatars. Requires a 512K Mac and multiple downloaded files; no live video or voice stream."
+          }
+        ],
+        "sourceRefs": [
+          4,
+          3
+        ]
+      },
+      "curiosity": {
+        "headline": "The invisible opponent whose cigarette gives him away",
+        "summary": "January Antic’s Hex review describes Sir Jake, an invisible man made visible only by accessories and a smoking cigarette.",
+        "detail": "Suede Barstow says Sir Jake consists of a hat, muffler, glowing cigarette and tennis shoes; a jump sends ashes floating around his invisible head. He can also turn most of the board’s hexes invisible. A specific reviewed-game oddity, not a claim about a newly launched peripheral.",
+        "sourceRefs": [
+          4
+        ]
+      },
+      "undergroundDesk": {
+        "headline": "Phrack’s January issue maps a small, named underground publishing network",
+        "dek": "A January electronic magazine links editors, contributors and distribution boards.",
+        "body": [
+          "Phrack’s second issue identifies Taran King and Knight Lightning and names Broadway Show and Newsweek Elite as regular distribution boards. The magazine’s credits outline a small publishing network carried through bulletin-board culture rather than a newsstand.",
+          "Forest Ranger contributes an editorial about preventing unauthorized telephone-account changes. That defensive concern sits beside scene reporting in a publication associated with the underground. The historical interest is the people and circulation network, not a set of operational instructions.",
+          "The surviving archive dates the issue January 1, while a later index gives January 5. This is January coverage; neither source establishes a release during January 13-19."
+        ],
+        "groups": [
+          {
+            "name": "Taran King",
+            "note": "Named editor, contributor or distribution board in issue 2."
+          },
+          {
+            "name": "Knight Lightning",
+            "note": "Named editor, contributor or distribution board in issue 2."
+          },
+          {
+            "name": "Forest Ranger",
+            "note": "Named editor, contributor or distribution board in issue 2."
+          },
+          {
+            "name": "Broadway Show",
+            "note": "Named editor, contributor or distribution board in issue 2."
+          },
+          {
+            "name": "Newsweek Elite",
+            "note": "Named editor, contributor or distribution board in issue 2."
+          }
+        ],
+        "sourceRefs": [
+          12,
+          13,
+          14
+        ],
+        "confidence": "same-month"
+      },
+      "accuracyLedger": {
+        "items": [
+          "Use the Macintosh Plus as the lead despite the gaming preference: an exact-week personal-computer launch outweighs a same-month game review. No milestone flag: this is an important evolutionary product update, not an automatic Extra Edition.",
+          "Confidence describes the event or magazine date, not proof that every product first shipped that week. January cover dates do not establish January release days.",
+          "Atari CES ran January 9–12, immediately BEFORE this issue week. The detailed COMPUTE! CES report was published in April; use only its retrospective account of the January announcements, not April conditions or later success claims as contemporary knowledge.",
+          "Box-office figures are the January 17–19 weekend, not the January 17–23 weekly chart. They would not have been final in a real January 16 newspaper.",
+          "No verified breaking noncomputer gadget launch established; gadgetCandidates omitted rather than padding with ordinary CD-player advertisements. Underground issue date has a documented January 1/January 5 discrepancy; do not claim an exact-day issue-2 release.",
+          "Historical sources only; no original BBS messages have been fabricated. modemNotes.posts are editorial research notes, not purported quotations from subscribers.",
+          "Games shelf is an editorial period selection, not a sales ranking; Kennedy Approach carries forward a verified January review.",
+          "Magazine publication dates do not establish exact product launch dates."
+        ]
+      },
+      "sources": [
+        {
+          "title": "Macintosh Plus: Technical Specifications",
+          "url": "https://support.apple.com/en-ca/112183",
+          "date": "1986-01-16"
+        },
+        {
+          "title": "Apple Macintosh Plus 1MB — Centre for Computing History",
+          "url": "https://www.computinghistory.org.uk/det/11814/Apple-Macintosh-Plus-1MB/",
+          "date": "undated; retrospective"
+        },
+        {
+          "title": "Analysts Say Machine Needs Further Expandability: Apple Unveiling Macintosh Plus",
+          "url": "https://www.latimes.com/archives/la-xpm-1986-01-16-fi-28736-story.html",
+          "date": "1986-01-16"
+        },
+        {
+          "title": "COMPUTE! issue 68, January 1986 (scan)",
+          "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20%28Clean%29/Compute_Issue_068_1986_Jan.pdf",
+          "date": "1986-01"
+        },
+        {
+          "title": "ST Product News: Hex, Chat, Express — Antic 4(9), p.75 onward",
+          "url": "https://www.atarimagazines.com/v4n9/stproducts.html",
+          "date": "1986-01"
+        },
+        {
+          "title": "A Turning Point for Atari? Report from the Winter Consumer Electronics Show — COMPUTE! 71",
+          "url": "https://www.atarimagazines.com/compute/issue71/electronics_show.php",
+          "date": "1986-04"
+        },
+        {
+          "title": "A History of Tramel Technology / Atari",
+          "url": "https://mcurrent.name/atarihistory/tramel_technology.html",
+          "date": "undated; retrospective chronology"
+        },
+        {
+          "title": "Billboard, January 18, 1986; Top Rock Tracks, printed p.15",
+          "url": "https://www.worldradiohistory.com/Archive-All-Music/Billboard/80s/1986/BB-1986-01-18.pdf",
+          "date": "1986-01-18"
+        },
+        {
+          "title": "Top Rock Tracks, week ending January 18, 1986 — transcription",
+          "url": "https://www.chartvault.fm/charts/billboard-mainstream-rock/1986-01-18",
+          "date": "1986-01-18"
+        },
+        {
+          "title": "The Numbers: Weekend Domestic Box Office, January 17, 1986",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1986/01/17",
+          "date": "1986-01-17/1986-01-19; retrospective table"
+        },
+        {
+          "title": "FRUS: Soviet arms-control proposal and U.S. response",
+          "url": "https://history.state.gov/historicaldocuments/frus1981-88v11/d127",
+          "date": "1986; archival editorial note"
+        },
+        {
+          "title": "Gorbachev letter to Reagan, January 14, 1986 — National Security Archive",
+          "url": "https://nsarchive.gwu.edu/document/22092-document-01-general-secretary-mikhail-gorbachev",
+          "date": "1986-01-14"
+        },
+        {
+          "title": "Phrack issue 2: Phrack Inc. Index",
+          "url": "https://phrack.org/issues/2/phrack-inc-index",
+          "date": "1986-01; current archive labels January 1"
+        },
+        {
+          "title": "Phrack 25th Anniversary Index",
+          "url": "https://phrack.org/issues/25/25th-anniversary-index",
+          "date": "1989-03-29; retrospective index labels issue 2 January 5, 1986"
+        },
+        {
+          "title": "Prevention of the Billing Office Blues — Forest Ranger, Phrack 2",
+          "url": "https://phrack.org/issues/2/prevention-of-the-billing-office-blues",
+          "date": "1986-01"
+        },
+        {
+          "title": "Antic software archive: January 1986 disk contents",
+          "url": "https://www.atarimagazines.com/software/software.php",
+          "date": "1986-01; archive index"
+        },
+        {
+          "title": "Antic 4/9, 8-Bit Product Reviews",
+          "url": "https://www.atarimagazines.com/v4n9/products.php",
+          "date": "1986-01"
+        }
+      ]
+    },
+    {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
       "currentDate": "2026-12-04",
       "historicDate": "1986-01-06",
       "displayDate": "Week of January 6-12, 1986",
