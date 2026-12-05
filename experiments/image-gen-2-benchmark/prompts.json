@@ -40690,5 +40690,94 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-05-factual-infographic-factual-infographic-ergophobia",
+    "title": "Factual infographic: Ergophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Ergophobia; Dictionary.com pronunciation ur-guh-FOH-bee-uh; fictional distinct casting; no subjective review; archive_slot=2026-12-05T08:08; concept=ergophobia-office-threshold-workplace-avoidance; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a complete artwork-led factual phobia infographic as a direct finished canvas, portrait composition, dominated by very scary lifelike photorealistic photography, not an illustrated chart, mockup, or frightened-face poster. Render with openai/gpt-image-2.6-sunburst, medium quality, auto size, opaque background.\nThe top typography must read EXACTLY these THREE vertically stacked lines, in this order:\nErgophobia\nDisproportionate fear of work\nPronunciation: ur-guh-FOH-bee-uh\nFirst line large bold confident type, second line immediately beneath, third line smaller but clearly readable beneath the meaning. No literal Markdown asterisks.\nFear-impact shot: immersive over-the-shoulder view from immediately behind a fictional middle-aged dark-skinned woman with braided bun, round face, tall build and burgundy suit, arrested at the office doorway. Her shoulder and visibly trembling hand gripping her work bag occupy the close lower edge; do not center a frightened face. A real office desk is immediately beyond the threshold at arm's reach, keyboard, ringing handset implied by a tiny vibration, unfinished paper stacks and bright monitor crowding the immediate field of view. Narrow perspective between close glass partitions funnels toward a looming but ordinary desk and occupied workstations; edge cropping makes the workspace feel inescapably close without portraying a locked door or a literal trap. A few realistic colleagues are absorbed in work, not attackers. The doorway, ID lanyard and approaching desk are the fear trigger, not generic darkness. Hard cool overhead light, monitor spill, crisp glass reflections, tiny fingerprints, woven suit fibers, damp knuckles, realistically scaled paper edges, convincing 28mm perspective and deep office depth. Ordinary actual proportions, no surreal stretching. This is a fictional photographic depiction of the experience of disproportionate alarm, not evidence of physical danger or workplace persecution. Keep the hero photograph dominant, visually immediate and oppressive rather than scenic, cozy, or merely atmospheric.\nIntegrate richly informative but concise unboxed explanation through the desk's negative space, dark glass margin and soft pale header space. Use elegant ivory/charcoal typography and restrained amber leader lines, varied scale, generous breathing room, no dashboard, grid, cards or boxes. A subtle flowing technical path connects doorway to hand close-up to receding exit reflection. Label: 'Anticipatory anxiety: thinking of or approaching work can trigger alarm.' Near the hand: 'Body alarm: palpitations, trembling or nausea may occur. Symptoms vary.' Along a fine open arrow: 'Avoidance: leaving may reduce bodily arousal, but work participation can suffer.' Small secondary photographic detail shows work bag and ID as workplace reminders, not weapons. A lower open annotation reads: 'Perceived threat is not proof of physical danger. Actual workplace problems still matter.' Subordinate terminology note: 'Established name for fear of work; clinical literature discusses workplace phobia. Distinct from bullying and burnout.' Finish with a calm readable lower support pathway: 'Help: professional assessment when symptoms affect life. Cognitive behavioral therapy (CBT) can help treat phobias.' 'Education, not diagnosis. No forced exposure.' Do not add unsourced causes, diagnostic codes, statistics, brain circuitry, medication advice, invented hazards, monsters, gore, threatening coworkers, unsafe exposure tasks, logos, citations or URLs. A flowing substantial educational composition with believable anatomy, precise optical detail and legible text, never a sparse title poster. All clinical statements refer to possible experiences, not every person. The source-backed facts and frightening photographic experience must coexist without exaggerating objective danger.",
+    "image": "images/2026-12-05-factual-infographic-factual-infographic-ergophobia.jpg",
+    "thumb": "thumbs/2026-12-05-factual-infographic-factual-infographic-ergophobia.webp",
+    "color": "#696361",
+    "date": "2026-12-05",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "ergophobia-office-threshold-workplace-avoidance",
+      "imageSha256": "34ea9d699322a3968e96fbd16d00d15d5c73ea19cd923f99a3ad1b58882b5a27",
+      "imageDHash": "e01306065391a3b0"
+    },
+    "factualInfographic": {
+      "topic": "Ergophobia: disproportionate fear of work, anticipatory anxiety, bodily alarm, workplace avoidance and evidence-based help",
+      "description": "Photographic infographic about fear of work and workplace phobic anxiety.",
+      "sourceNote": "BioMed Research International: https://pmc.ncbi.nlm.nih.gov/articles/PMC5727632/ ; NHS: https://www.nhs.uk/mental-health/conditions/phobias/ . Verified workplace phobic anxiety, symptoms and treatment; supplemental Dictionary.com definition and pronunciation retained in evidence research notes.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-05T13:09:52.843959+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "BioMed Research International",
+            "title": "Workplace Phobic Anxiety as a Mental Health Phenomenon in the Job Demands-Resources Model",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5727632/"
+          },
+          {
+            "id": "S2",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Ergophobia is an established dictionary term for irrational or disproportionate fear of or anxiety about work. Dictionary.com supports the name and definition; the clinical literature discusses workplace phobia, not a separate named diagnosis here.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Workplace phobia can involve panic-like physiological arousal when thinking of or approaching the workplace and clear avoidance of it.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Workplace-associated reminders, colleagues and supervisors may become feared stimuli; symptoms can impair daily work duties.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Phobia symptoms may include palpitations, trembling, nausea and severe anxiety; symptoms vary between people.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Leaving the workplace can reduce physiological responses; avoidance and work-related impairment are characteristic of workplace phobia.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Workplace phobia must be distinguished from bullying and burnout; actual adverse job conditions and phobic alarm are not interchangeable. The scene depicts perceived threat, not evidence that an ordinary office is physically dangerous.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Talking therapies such as cognitive behavioral therapy (CBT) are treatments for phobias. Professional assessment is appropriate when symptoms affect life. No forced or unsafe exposure is recommended here.",
+            "sourceIds": [
+              "S2"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]

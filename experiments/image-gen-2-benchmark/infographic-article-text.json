@@ -21592,5 +21592,58 @@
     ]
    }
   ]
+ },
+ "2026-12-05-factual-infographic-factual-infographic-ergophobia": {
+  "dek": "Ergophobia names a disproportionate fear of work. Workplace phobic anxiety can involve bodily alarm when approaching work, avoidance and difficulty carrying out daily duties.",
+  "glance": [
+   [
+    "Meaning",
+    "Disproportionate fear of work"
+   ],
+   [
+    "Trigger",
+    "Thinking of or approaching the workplace"
+   ],
+   [
+    "Body alarm",
+    "Palpitations, trembling or nausea may occur"
+   ],
+   [
+    "Help",
+    "Professional assessment and cognitive behavioral therapy"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "When work becomes a trigger",
+    "body": [
+     "Ergophobia is an established dictionary term for irrational or disproportionate fear of or anxiety about work. Clinical literature discusses workplace phobia; the name here does not imply a separate named diagnosis. Thinking of or approaching the workplace can bring panic-like physiological arousal.",
+     "Workplace-associated reminders, colleagues and supervisors may become feared stimuli. Symptoms can impair daily work duties, and avoidance of the workplace can become a characteristic part of the problem."
+    ],
+    "sources": [
+     "S1"
+    ]
+   },
+   {
+    "heading": "Alarm and avoidance",
+    "body": [
+     "Phobia symptoms may include palpitations, trembling, nausea and severe anxiety. Symptoms vary between people. Leaving the workplace can reduce physiological responses, while avoidance and work-related impairment remain characteristic features of workplace phobia.",
+     "Workplace phobia must be distinguished from bullying and burnout. Actual adverse job conditions and phobic alarm are not interchangeable. Perceived threat in an ordinary office is not evidence of physical danger."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Assessment and support",
+    "body": [
+     "Professional assessment is appropriate when symptoms affect life. Talking therapies such as cognitive behavioral therapy (CBT) are treatments for phobias. This educational account does not recommend forced or unsafe exposure."
+    ],
+    "sources": [
+     "S2"
+    ]
+   }
+  ]
  }
 }
