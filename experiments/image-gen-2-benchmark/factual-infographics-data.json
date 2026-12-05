@@ -30854,5 +30854,84 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-04-factual-infographic-factual-infographic-abyssinian",
+    "title": "Factual infographic: Abyssinian",
+    "tests": "factual_subtype: cat-infographic; cat_category: cat-breeds; ; archive_slot=2026-12-04T20:20; concept=abyssinian-breed-ticked-coat-portrait; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly detailed finished artistic Cat Atlas infographic titled “ABYSSINIAN”, with subtitle “A ticked coat, a lithe silhouette”. A flowing editorial natural-history illustration in finely layered colored pencil, opaque gouache and precision ink on cool ivory, copper and smoky teal accents. Dominant full-body ruddy Abyssinian in a graceful standing three-quarter pose, large attentive ears, rounded almond green eyes with fine dark outline and lighter surrounding fur, muscular but lithe anatomy, short exquisitely resolved burnt-sienna fur with black ticking, orange-brown undercoat, unstriped legs and underside, no tail rings. Naturalistic feline proportions, never a wildcat hybrid. Hero occupies most of the composition; airy asymmetrical studies curve around it. A fine leader draws the eye from shoulder fur to a large magnified study of several individual hair shafts with alternating dark and undercoat-colored bands, labeled “Ticking: contrasting bands along each hair” and “GCCF: at least four color bands”. This is a labeled magnified hair study, not a coat cutaway organ diagram. Along a sweeping lower margin, three smaller beautifully modeled head-and-shoulder portraits accompany the ruddy hero to show CFA color variation, all same breed morphology: “Cinnamon” warm red ticked chocolate-brown, “Blue” warm beige ticked slate blue, “Fawn” warm rose-beige ticked light cocoa brown; hero label “Ruddy”. Open callouts at ears and eyes: “Large ears”, “Rounded almond-shaped eyes”, “Gold or green eyes”; near flank “Lithe, muscular build • Short coat”. Integrate a restrained historical ink flourish with readable text: “CFA history: Zula exhibited in England, 1871” and “The name recalls early imports from Ethiopia; it does not prove Ethiopian ancestry.” Smaller line “CFA places ancestral origins around the Indian Ocean and Southeast Asia.” No Egyptian artifacts, no speculative migration map, no temperament stereotypes, no disease notes. Compact footer source credits “Sources: CFA • GCCF”. Clear elegant typography, substantive readable facts, generous breathing room, highly tactile fur and nuanced warm reflected light. Organic open leaders, varied scales, no boxed grids, no detached dashboard cards, no photographed poster or frame. Render the infographic directly. All substantive information limited to these supplied facts.",
+    "image": "images/2026-12-04-factual-infographic-factual-infographic-abyssinian.jpg",
+    "thumb": "thumbs/2026-12-04-factual-infographic-factual-infographic-abyssinian.webp",
+    "color": "#d5bba2",
+    "date": "2026-12-04",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "abyssinian-breed-ticked-coat-portrait",
+      "imageSha256": "8b4f77be9182724ecdc5c0b88dd99a770814c32e8c2ea7e05236097dc424e717",
+      "imageDHash": "e986e0d854d496b6"
+    },
+    "factualInfographic": {
+      "topic": "Abyssinian",
+      "description": "Abyssinian breed profile: physical traits, CFA coat variants, hair ticking and attributed breed history.",
+      "sourceNote": "Read CFA and GCCF breed profiles: https://cfa.org/breed/abyssinian/ https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/abyssinian/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-05T01:21:13.591702+00:00",
+        "sources": [
+          {
+            "id": "cfa",
+            "publisher": "The Cat Fanciers’ Association",
+            "title": "Abyssinian",
+            "sourceType": "standards-body",
+            "url": "https://cfa.org/breed/abyssinian/"
+          },
+          {
+            "id": "gccf",
+            "publisher": "Governing Council of the Cat Fancy",
+            "title": "Abyssinian",
+            "sourceType": "standards-body",
+            "url": "https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/abyssinian/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The Abyssinian is a recognized shorthaired breed with a lithe muscular body, large ears and rounded almond-shaped eyes.",
+            "sourceIds": [
+              "gccf",
+              "cfa"
+            ]
+          },
+          {
+            "claim": "Distinct ticking consists of contrasting dark and undercoat-colored bands along individual hairs; GCCF describes at least four bands of color.",
+            "sourceIds": [
+              "gccf",
+              "cfa"
+            ]
+          },
+          {
+            "claim": "CFA recognizes ruddy, cinnamon, blue and fawn: ruddy is burnt-sienna brown ticked black over orange-brown; cinnamon is warm red ticked chocolate-brown; blue is warm beige ticked slate blue; fawn is warm rose-beige ticked light cocoa brown. These are coat variants of the same breed.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "CFA specifies gold or green eyes, dark eye outlines with lighter surrounding areas, and facial lines and cheek shading. Its standard prefers unmarked undersides, chest and legs and a tail without rings.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "CFA reports that Zula appeared at the Crystal Palace show in England in 1871. The name reflects early show imports from Ethiopia, formerly Abyssinia, rather than proof of an Ethiopian genetic origin. CFA places ancestral origins in Indian Ocean coastal areas and Southeast Asia. Attribute this historical account to CFA; do not portray ancient Egyptian ancestry as established.",
+            "sourceIds": [
+              "cfa"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]

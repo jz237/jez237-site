@@ -21442,5 +21442,58 @@
     ]
    }
   ]
+ },
+ "2026-12-04-factual-infographic-factual-infographic-abyssinian": {
+  "dek": "The Abyssinian is a shorthaired cat breed with a lithe, muscular body and a ticked coat. Contrasting bands along individual hairs give the coat its characteristic appearance.",
+  "glance": [
+   [
+    "Breed",
+    "Abyssinian"
+   ],
+   [
+    "Coat",
+    "Shorthaired and distinctly ticked"
+   ],
+   [
+    "Eyes",
+    "Gold or green"
+   ],
+   [
+    "CFA colors",
+    "Ruddy, cinnamon, blue and fawn"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Build and markings",
+    "body": [
+     "The Abyssinian has a lithe, muscular body, large ears and rounded almond-shaped eyes. CFA specifies gold or green eyes with dark outlines and lighter surrounding areas. Facial lines and cheek shading help define the face. Its standard prefers unmarked undersides, chest and legs, with a tail without rings."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   },
+   {
+    "heading": "Bands within each hair",
+    "body": [
+     "Ticking consists of contrasting dark and undercoat-colored bands along individual hairs. GCCF describes at least four bands of color. CFA recognizes ruddy, cinnamon, blue and fawn as coat variants of the same breed.",
+     "Ruddy is burnt-sienna brown ticked with black over an orange-brown undercoat. Cinnamon is warm red ticked with chocolate-brown. Blue is warm beige ticked with slate blue, while fawn is warm rose-beige ticked with light cocoa brown."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   },
+   {
+    "heading": "A name and its history",
+    "body": [
+     "CFA reports that Zula appeared at the Crystal Palace show in England in 1871. The breed name reflects early show imports from Ethiopia, formerly Abyssinia, rather than proof of an Ethiopian genetic origin. CFA places ancestral origins in Indian Ocean coastal areas and Southeast Asia. Resemblance to ancient Egyptian cats does not establish that ancestry."
+    ],
+    "sources": [
+     "cfa"
+    ]
+   }
+  ]
  }
 }
