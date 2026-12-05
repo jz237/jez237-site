@@ -31200,5 +31200,89 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-05-factual-infographic-factual-infographic-siderodromophobia",
+    "title": "Factual infographic: Siderodromophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Siderodromophobia; Wordsmith pronunciation sid-uh-ruh-droh-muh-FOH-bee-uh; distinct fictional casting; no subjective review; archive_slot=2026-12-05T12:08; concept=siderodromophobia-arriving-train-enclosed-platform; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished richly detailed photographic phobia infographic directly, portrait-oriented if suitable, not a printed poster mockup. Photorealistic, lifelike, viscerally frightening train encounter; no painting, cartoons, monsters or gore. Dominant hero photograph fills most of the composition: shoulder-height wide-angle viewpoint immediately behind the fictional protagonist, inside a narrow enclosed rail platform. The enormous realistic steel flank and front quarter of an arriving train occupies the right foreground, looming within the track corridor beyond the safety line. Hard windshield reflections, ribbed metal, realistic wheel/rail alignment, blurred lateral rivets and fluorescent reflections communicate mass and proximity. Train stays on its rails, person well behind the safety line: no collision, derailment or invented hazard. The confined platform ceiling and closely spaced pillars compress depth; the near train flank runs out of frame, not a distant scenic train. Sharp near coat fibers and curled fingers against the colossal near vehicle give immediate scale. Bright utilitarian station lighting, concrete pores, worn yellow safety marking, real reflections and restrained motion blur, not generic dark horror. Fear comes from overwhelming trigger proximity and confined perspective, not a generic frightened face. Fictional elderly light-skinned man with white beard, narrow long face, thinning white hair, slender build and navy wool coat, seen over his shoulder with shoulders tensed, hand curled around a bag strap, standing well behind the intact safety line.\nPlace these exact three readable text lines vertically in natural quiet wall space above the near train, with the first in prominent bold lettering, meaning immediately below, pronunciation third below meaning:\nSiderodromophobia\nFear of trains\nPronunciation: sid-uh-ruh-droh-muh-FOH-bee-uh\nUse highly legible warm ivory typography against quiet charcoal surfaces; no literal Markdown asterisks. The photograph remains dominant. Organically weave concise educational annotations in asymmetrical negative space, thin curving leader lines and a subtle open pathway, never rigid boxes or cards. Include these readable labels and explanations: 'Encounter anxiety: a feared train can trigger immediate intense anxiety.' 'Body alarm: palpitations, trembling, chest tightness or nausea; symptoms vary.' 'Anticipation and avoidance: worry about encounters can restrict daily life.' 'Perceived threat is not actual danger: phobic fear is out of proportion to the situation. No accident is shown.' 'Help: CBT changes ways of thinking and reacting; exposure therapy addresses avoided fears with professional care.' Small subordinate note: 'Established descriptive name, not a separate diagnosis. General education; seek professional assessment when symptoms affect life. No unsafe or forced exposure.' No bibliography, URLs, invented statistics, brain diagrams or additional unsupported claims. Maintain safety line and intact protective infrastructure throughout. Render the whole flowing unboxed infographic with substantial educational content and photographic scene, not a sparse title poster.",
+    "image": "images/2026-12-05-factual-infographic-factual-infographic-siderodromophobia.jpg",
+    "thumb": "thumbs/2026-12-05-factual-infographic-factual-infographic-siderodromophobia.webp",
+    "color": "#585042",
+    "date": "2026-12-05",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "siderodromophobia-arriving-train-enclosed-platform",
+      "imageSha256": "403b05140a919ba24a646e43e8326d6fd2504f55cca70f9325e98c51256c3830",
+      "imageDHash": "eda2a399cfc34066"
+    },
+    "factualInfographic": {
+      "topic": "Siderodromophobia: fear of trains, encounter-related anxiety, bodily alarm, avoidance and evidence-based help",
+      "description": "A photographic train-platform encounter explains train fear, phobic alarm, avoidance and evidence-based support.",
+      "sourceNote": "NIMH https://www.nimh.nih.gov/health/publications/phobias-and-phobia-related-disorders and NHS https://www.nhs.uk/mental-health/conditions/phobias/ support general phobia mechanisms, symptoms and treatment. Lexical name/definition and exact pronunciation checked by reading Wordsmith entry; supplemental lexical research retained in evidence notes.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-05T17:09:34.272333+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "NIMH",
+            "title": "Phobias and Phobia-Related Disorders",
+            "sourceType": "government-agency",
+            "url": "https://www.nimh.nih.gov/health/publications/phobias-and-phobia-related-disorders"
+          },
+          {
+            "id": "S2",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Siderodromophobia means fear of trains. Wordsmith A.Word.A.Day directly supports the lexical name and definition; this is an established descriptive term, not a claim of a separate named diagnosis.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Phobias involve fear out of proportion to actual danger; encountering a feared object or situation can produce immediate intense anxiety. The train scene represents perceived threat, not evidence of an impending accident.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "People with phobias may worry excessively about encountering a trigger, actively avoid it, or endure it with intense anxiety. Trains are the named trigger here; individual experiences vary.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Phobia symptoms can include palpitations, trembling, chest tightness, nausea and severe anxiety. Symptoms vary between people.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "CBT teaches different ways of thinking, behaving and reacting to situations to reduce anxiety and fear. Exposure therapy is a particularly effective CBT method for phobias and addresses feared situations people have avoided. This infographic offers no self-directed or unsafe exposure instructions.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Professional help is appropriate when phobia symptoms affect life. Train fear does not by itself establish agoraphobia or panic disorder. This is general phobia education, not a diagnosis.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]
