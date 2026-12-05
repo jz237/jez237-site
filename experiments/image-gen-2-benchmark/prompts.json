@@ -40863,5 +40863,100 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-05-factual-infographic-factual-infographic-cibophobia",
+    "title": "Factual infographic: Cibophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Cibophobia; Farlex pronunciation sy-boh-FOH-bee-uh; distinct fictional casting; no subjective review; archive_slot=2026-12-05T16:08; concept=cibophobia-meal-plate-withdrawal; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the complete finished portrait educational infographic directly on canvas, a lifelike photographic fear encounter with organically integrated readable facts, not a photographed poster or app. Photorealistic, immediate, viscerally frightening to someone afraid of food, without inventing contamination or objective danger. The hero photograph occupies roughly two thirds of the composition. Immersive seated first-person/very close over-shoulder camera at the lip of a dining table: a normal-sized freshly served plate is immediately in front of the viewer, within forearm reach, dominating the lower center. Focus-stacked realistic close perspective makes glossy sauce, irregular cooked vegetable surfaces, rice grains and wet highlights unnervingly tangible, a fork paused beside the plate, no ingestion shown. The narrow dining booth and tabletop edge tightly frame the body, creating psychological pressure without physical restraint or a blocked exit. Ordinary food, not rotten, poisoned, monstrous or crawling. No choking scene, gore or monsters. Avoid a pretty food advertisement: cold directional side light, hard reflected highlights, plate looming in intimate near field, shallow booth depth, hand withdrawing instead of inviting a bite. The fear is the encounter with food itself, not a dangerous food claim.\nFictional protagonist: middle-aged tan-skinned man, shaved head, slim build, long angular face, dark brows and green knitted sweater; show shoulder, tense wrist and trembling fingertips at the edge, only a partial profile, not a generic frightened-face poster. Anatomically plausible hands, tactile skin, sweater fibers, glazed ceramic, condensation on plain water glass, scratched wooden tabletop. Dignified depiction, not documentary evidence of a real patient.\nAt the upper left on calm negative space set three exact readable lines, stacked with meaning immediately beneath the bold large name and pronunciation immediately beneath meaning:\nCibophobia\nFear of food\nPronunciation: sy-boh-FOH-bee-uh\nUse elegant bold sans-serif for name, crisp ivory main lettering and restrained muted amber annotations, never literal markdown asterisks. No other competing headline.\nWeave concise open annotations into negative space around the dominant photo using delicate curved leader lines, no rectangular fact cards or rigid grid. An open visual path follows the paused fork, withdrawing hand and untouched plate, labeled 'Food encounter → anxiety → avoidance'. Add a small photographic wrist detail with an understated pulse trace, not a medical measurement. Include these readable source-backed explanations, concise but substantive:\n'Body alarm: palpitations, nausea or trembling may occur.'\n'Food-related fear can reduce intake. Experiences vary.'\n'Perceived threat is not proof the meal is unsafe.' Treat that as a distinction in this fictional scene, not a guarantee about every food.\n'Specific phobia of food: the name does not establish a diagnosis.'\n'Eating difficulty also needs assessment for medical causes.'\n'Avoidance can compromise nutrition and hydration.'\nAlong the naturally lighter lower margin integrate a flowing help passage with generous readable spacing: 'Help: individualized clinical care; CBT and clinician-guided graded exposure may be considered. No forced eating or do-it-yourself exposure.' No step-by-step exposure instructions, no suggestion to ignore allergies, swallowing problems or real food safety. Small subordinate text: 'Not the same as fear of weight gain.'\nKeep actual photographic food encounter overwhelming at first glance, rich camera realism and depth, but essential facts clearly readable. Omit optional decoration instead of shrinking the hero or lettering. No URLs, citations, logos, invented statistics, fantasy anatomy, paintings or cartoons. Educational factual infographic, empathetic and clinically cautious.",
+    "image": "images/2026-12-05-factual-infographic-factual-infographic-cibophobia.jpg",
+    "thumb": "thumbs/2026-12-05-factual-infographic-factual-infographic-cibophobia.webp",
+    "color": "#54493f",
+    "date": "2026-12-05",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "cibophobia-meal-plate-withdrawal",
+      "imageSha256": "48ab557999cab4e8496800bdf031058f1f94073aae0a980f8dc9876a529a39c7",
+      "imageDHash": "b9e5cac4cec9ab85"
+    },
+    "factualInfographic": {
+      "topic": "Cibophobia: fear of food, meal-related anxiety, bodily alarm, food avoidance and evidence-based help",
+      "description": "Photographic meal encounter explaining fear of food, bodily anxiety, reduced intake, clinical distinctions and evidence-based care.",
+      "sourceNote": "Clinical scope: Journal of the Academy of Consultation-Liaison Psychiatry https://pmc.ncbi.nlm.nih.gov/articles/PMC11531996/; NHS https://www.nhs.uk/mental-health/conditions/phobias/. Pronunciation: Farlex Partner Medical Dictionary (sy-boh-FOH-bee-uh).",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-05T21:10:04.875464+00:00",
+        "sources": [
+          {
+            "id": "R",
+            "publisher": "Journal of the Academy of Consultation-Liaison Psychiatry",
+            "title": "Psychiatric explanations of poor oral intake: A clinically focused review",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11531996/"
+          },
+          {
+            "id": "N",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Cibophobia means fear of food; the review describes it as a specific phobia pertaining to food avoidance.",
+            "sourceIds": [
+              "R"
+            ]
+          },
+          {
+            "claim": "Food-related fears can contribute to reduced oral intake; medical causes must also be considered rather than assuming all eating difficulty is psychiatric.",
+            "sourceIds": [
+              "R"
+            ]
+          },
+          {
+            "claim": "Phobia symptoms can include severe anxiety, palpitations, chest tightness, nausea and trembling; experiences vary.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Phobias can be triggered by contact with a feared object or situation and can affect everyday life.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Graded exposure therapy is a treatment consideration for food-related specific phobias, within individualized clinical care.",
+            "sourceIds": [
+              "R"
+            ]
+          },
+          {
+            "claim": "CBT is a talking therapy used for phobias; assessment is appropriate when symptoms affect life.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Poor oral intake can lead to malnutrition and dehydration; the reason for reduced intake needs clinical assessment.",
+            "sourceIds": [
+              "R"
+            ]
+          },
+          {
+            "claim": "Food-related specific phobias are distinguished from anorexia nervosa characterized by fear of weight gain and body-image disturbance; a descriptive phobia name alone is not an individual diagnosis.",
+            "sourceIds": [
+              "R"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]

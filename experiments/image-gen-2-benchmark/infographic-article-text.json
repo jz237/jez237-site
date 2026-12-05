@@ -21694,5 +21694,58 @@
     ]
    }
   ]
+ },
+ "2026-12-05-factual-infographic-factual-infographic-cibophobia": {
+  "dek": "Cibophobia is fear of food. Food-related anxiety can contribute to avoidance and reduced intake, but medical causes of eating difficulty also require consideration.",
+  "glance": [
+   [
+    "Name",
+    "Cibophobia"
+   ],
+   [
+    "Meaning",
+    "Fear of food"
+   ],
+   [
+    "Possible symptoms",
+    "Anxiety, palpitations, nausea and trembling"
+   ],
+   [
+    "Help",
+    "Individualized clinical assessment and treatment"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Fear at mealtimes",
+    "body": [
+     "Cibophobia is described as a specific phobia of food. Food-related fears can contribute to reduced oral intake. This is different from assuming that all difficulty eating has a psychiatric cause. Medical causes also need consideration.",
+     "The review distinguishes food-related specific phobias from anorexia nervosa, which involves fear of weight gain and body-image disturbance. A descriptive phobia name alone does not establish an individual diagnosis."
+    ],
+    "sources": [
+     "R"
+    ]
+   },
+   {
+    "heading": "Body alarm and daily life",
+    "body": [
+     "Phobias can be triggered by contact with a feared object or situation. Symptoms can include severe anxiety, a noticeable heartbeat, chest tightness, nausea and trembling. Experiences vary, and symptoms can affect everyday life."
+    ],
+    "sources": [
+     "N"
+    ]
+   },
+   {
+    "heading": "Assessment and treatment",
+    "body": [
+     "Poor oral intake can lead to malnutrition and dehydration. Clinical assessment considers why intake has fallen rather than attributing the problem to fear alone.",
+     "Graded exposure therapy is a treatment consideration for food-related specific phobias within individualized clinical care. Cognitive behavioral therapy is a talking therapy used for phobias. Assessment is appropriate when symptoms affect life."
+    ],
+    "sources": [
+     "R",
+     "N"
+    ]
+   }
+  ]
  }
 }
