@@ -31022,5 +31022,94 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-05-factual-infographic-factual-infographic-chromophobia",
+    "title": "Factual infographic: Chromophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Chromophobia; Longman pronunciation kroh-muh-FOH-bee-uh; distinct fictional casting; no subjective review; archive_slot=2026-12-05T04:08; concept=chromophobia-saturated-passage-color-encounter; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a complete artwork-led photographic educational phobia infographic, portrait-oriented if appropriate, directly on canvas, not a photographed page. Lifelike very scary photography, no painting or cartoon. Exact three-line title stack in the quiet upper left: prominent bold lettering \"Chromophobia\"; immediately below \"Intense fear of colors\"; immediately below, smaller but comfortably readable \"Pronunciation: kroh-muh-FOH-bee-uh\". No literal Markdown asterisks.\nThe fear-specific dominant hero is an immersive shoulder-height close photographic encounter with overwhelming saturated color in an ordinary indoor passage, not a beautiful abstract color swatch. Viewer stands immediately behind a fictional young pale-skinned nonbinary adult with auburn curls, angular face, lean build and gray jacket, shoulders braced and hand half-raised in hesitation. A vivid yellow glossy wall curves into the immediate foreground within arm's reach, a saturated blue doorjamb cuts across the other edge; the narrow visual aperture and long receding corridor make the colored surfaces feel inescapably close without depicting an actual locked exit. A plain ordinary open doorway remains physically possible to pass. Render real paint texture, tiny roller stipple, sharp reflected white ceiling light, shallow near-field lens perspective, pores and jacket fibers. Color, its overwhelming proximity and enclosing field are the trigger, NOT darkness, ghosts, monsters, bodily threat, fire, toxic paint, distorted faces or physical hazards. No claim that colors are dangerous. Scene dominates at a glance; uncomfortable subjective engulfment rather than a cheerful design showroom or scenic view. Fictional illustrative photograph, not an actual patient.\nLet the colored architectural curves carry the eye into calm neutral negative spaces for short readable unboxed explanations. Open curved leader lines and a small photographic hand detail, naturally trembling, support the technical notes without becoming a frightened-face poster. Use elegant neutral black/white typography with high contrast. Rich tactile photographic detail and generous hierarchy; no rigid grid, detached cards, bibliography or tiny filler text.\nWeave exactly these concise factual notes through the composition: \"Triggers vary: particular colors, all colors, or bright colors.\" \"Body alarm: anxiety, sweating or breathing difficulty; symptoms vary.\" \"Phobias may also cause palpitations and trembling.\" \"Avoidance can disrupt relationships and work.\" \"Perceived danger is not the same as actual danger. A color itself need not be harmful.\" \"Specific phobia is the broader clinical category.\" \"Help: cognitive behavioral therapy (CBT). Therapy and medications can help.\" \"Professional assessment when symptoms affect daily life.\" Keep these concise but legible, not a wall of prose. No invented brain circuit, diagnostic code, statistics, causal feedback loop, or universal symptoms. No gore, monsters or unsafe self-exposure instructions. Maintain a dignified fictional person and accurate ordinary environment. The image must remain an informative flowing infographic rather than a sparse title poster.",
+    "image": "images/2026-12-05-factual-infographic-factual-infographic-chromophobia.jpg",
+    "thumb": "thumbs/2026-12-05-factual-infographic-factual-infographic-chromophobia.webp",
+    "color": "#9a8c56",
+    "date": "2026-12-05",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "chromophobia-saturated-passage-color-encounter",
+      "imageSha256": "cba7448eb654f31043ffbd68a370527412e42fa70bb95ee5b298aeef322d60ab",
+      "imageDHash": "3816868482407164"
+    },
+    "factualInfographic": {
+      "topic": "Chromophobia: intense fear of colors, color-triggered anxiety, bodily alarm, avoidance and evidence-based help",
+      "description": "Photographic color encounter with source-backed clinical context and pronunciation.",
+      "sourceNote": "Cleveland Clinic https://my.clevelandclinic.org/health/diseases/22580-chromophobia-fear-of-colors ; NHS https://www.nhs.uk/mental-health/conditions/phobias/ . Verified definition, variable triggers, symptoms, functional impact and treatment.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-05T09:09:08.473114+00:00",
+        "sources": [
+          {
+            "id": "CC",
+            "publisher": "Cleveland Clinic",
+            "title": "Chromophobia (Fear of Colors)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://my.clevelandclinic.org/health/diseases/22580-chromophobia-fear-of-colors"
+          },
+          {
+            "id": "NHS",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Chromophobia is an intense fear of colors. Some people fear particular colors, all colors, or bright colors.",
+            "sourceIds": [
+              "CC"
+            ]
+          },
+          {
+            "claim": "Seeing a triggering color can cause extreme discomfort or anxiety, sweating, breathing difficulty or a panic attack; symptoms vary.",
+            "sourceIds": [
+              "CC"
+            ]
+          },
+          {
+            "claim": "People may avoid leaving home or interacting with others, affecting relationships and work.",
+            "sourceIds": [
+              "CC"
+            ]
+          },
+          {
+            "claim": "Chromophobia is described as a specific phobia, not a separate diagnostic code here. The feared color itself need not be harmful; perceived danger and actual danger differ.",
+            "sourceIds": [
+              "CC"
+            ]
+          },
+          {
+            "claim": "Phobias can involve severe worry, palpitations and trembling.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Cognitive behavioral therapy (CBT) is among treatments for phobias. Professional assessment is appropriate when symptoms affect daily life.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Therapy and medications can help people manage chromophobia.",
+            "sourceIds": [
+              "CC"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]

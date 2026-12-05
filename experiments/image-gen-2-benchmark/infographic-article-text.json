@@ -21539,5 +21539,58 @@
     ]
    }
   ]
+ },
+ "2026-12-05-factual-infographic-factual-infographic-chromophobia": {
+  "dek": "Chromophobia is an intense fear of colors. Seeing a triggering color can cause extreme anxiety, and avoidance may affect relationships and work.",
+  "glance": [
+   [
+    "Name",
+    "Chromophobia"
+   ],
+   [
+    "Meaning",
+    "Intense fear of colors"
+   ],
+   [
+    "Triggers",
+    "Particular colors, all colors, or bright colors"
+   ],
+   [
+    "Help",
+    "Cognitive behavioral therapy (CBT)"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Color as a trigger",
+    "body": [
+     "Chromophobia is described as a specific phobia. Some people fear particular colors, while others fear all colors or bright colors. The feared color itself need not be harmful. Perceived danger and actual danger differ."
+    ],
+    "sources": [
+     "CC"
+    ]
+   },
+   {
+    "heading": "Body alarm and avoidance",
+    "body": [
+     "Seeing a triggering color can cause extreme discomfort or anxiety, sweating, breathing difficulty or a panic attack. Symptoms vary. Phobias can also involve severe worry, palpitations and trembling.",
+     "People may avoid leaving home or interacting with others. This avoidance can affect relationships and work. Professional assessment is appropriate when symptoms affect daily life."
+    ],
+    "sources": [
+     "CC",
+     "NHS"
+    ]
+   },
+   {
+    "heading": "Evidence-based help",
+    "body": [
+     "Cognitive behavioral therapy (CBT) is among treatments for phobias. Therapy and medications can help people manage chromophobia. Professional assessment is appropriate when symptoms affect daily life."
+    ],
+    "sources": [
+     "CC",
+     "NHS"
+    ]
+   }
+  ]
  }
 }
