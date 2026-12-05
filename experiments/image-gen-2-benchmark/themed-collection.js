@@ -55,7 +55,7 @@
   // A factual infographic's picture opens its text page; any other picture, or a failure, opens the enlarged view.
   const showImage = (image) => {
     if (image.dataset.article && window.InfographicReader && window.InfographicReader.open(image.dataset.article)) return;
-    openViewer(image.currentSrc || image.src, image.alt, image.dataset.article);
+    openViewer(image.dataset.full || image.currentSrc || image.src, image.alt, image.dataset.article);
   };
 
   const escapeHtml = (value) => String(value || '').replace(/[&<>'"]/g, (char) => ({
@@ -80,12 +80,13 @@
     const source = imageUrl(item.image);
     return `<article class="collection-card">
       <div class="collection-image${sizeClass(item.size)}">
-        <img src="${escapeHtml(source)}" alt="${escapeHtml(item.title)}" loading="lazy"${isFactual ? ` data-article="${escapeHtml(articleUrl(item))}"` : ''}>
+        <img src="${escapeHtml(item.thumb ? imageUrl(item.thumb) : source)}"${item.thumb ? ` data-full="${escapeHtml(source)}"` : ''} alt="${escapeHtml(item.title)}" loading="lazy"${isFactual ? ` data-article="${escapeHtml(articleUrl(item))}"` : ''}>
       </div>
       <div class="collection-content">
         <div class="collection-kicker">${escapeHtml(item.date)} · ${escapeHtml(label)}</div>
         <h2>${isFactual ? `<a href="${escapeHtml(articleUrl(item))}">${escapeHtml(item.title)}</a>` : escapeHtml(item.title)}</h2>
         ${isFactual ? `<p class="collection-read"><a href="${escapeHtml(articleUrl(item))}">Read about it <span aria-hidden="true">→</span></a></p>` : ''}
+        ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
         <details><summary>Show prompt</summary><pre>${escapeHtml(item.prompt)}</pre></details>
       </div>
     </article>`;
