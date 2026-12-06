@@ -31379,5 +31379,95 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-05-factual-infographic-factual-infographic-zoophobia",
+    "title": "Factual infographic: Zoophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Zoophobia; Dictionary.com pronunciation zoh-uh-FOH-bee-uh; fictional distinct casting; no subjective review; archive_slot=2026-12-05T20:08; concept=zoophobia-multiple-animals-enclosure-encounter; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the complete finished portrait factual educational infographic directly on canvas, not a photo of a printed poster. Photographic realism, lifelike intensely frightening animal encounter, flowing unboxed typography with a dominant hero photograph taking most of the canvas. The fear is broad animal encounter, not a species profile. Immersive close over-shoulder viewpoint of a fictional older fair-skinned woman, short gray curls, broad freckled face, sturdy build and red raincoat. We see her rigid shoulder and tense hand at the near edge, not a generic frightened-face portrait. The camera is at her waist looking across an intact farm enclosure rail: immediately on the other side, a normal adult goat leans its ordinary head close to the lens, its rectangular pupil, moist nostril, coarse individual muzzle hairs and blunt horn texture sharply rendered within apparent arm's reach. Its flank fills the midground; a second goat behind it gives natural animal scale. A pigeon on the rail farther to the side reinforces multiple animal triggers, anatomically correct and life-sized. No lunging, bared predator teeth, impossible animal size or invented attack. The rail remains intact and viewer stays outside. Fear arises from unavoidable near-field animal presence in the composition, muzzle filling the near field, tactile fur and abrupt overlap, not real confinement or unsafe advice. Tight foreground crop and receding rail compress the view without removing an exit. Bright cold overcast daylight with fine wet wood grain, droplets on red cloth, realistic horn ridges and animal anatomy. Not a picturesque distant farm view or beautiful scenic landscape. Dominant actual animal trigger, natural size, no monsters, gore, danger exaggeration or cartoons. Fictional photographic depiction, not documentary patient evidence.\nIn calm negative space above the photograph, set these THREE exact lines in vertical order: bold large phobia name; plain-English meaning immediately below; readable slightly smaller pronunciation immediately below meaning:\nZoophobia\nExtreme fear of animals\nPronunciation: zoh-uh-FOH-bee-uh\nNo competing headline, no literal markdown asterisks. Elegant ivory and graphite typography with restrained red accents, high contrast and generous breathing room.\nOrganically weave concise factual explanations along the receding rail, upper blank sky and lower dark coat area using fine curved open leaders and varying scale, never a rigid grid or boxed cards. Main labels: 'One animal type, many types or all animals'; 'Encounter → anxiety → avoidance'. A small photographic hand detail is joined to a subtle nonquantitative pulse motif with text 'Body alarm: palpitations, trembling or nausea may occur.' Another open annotation: 'Fear intensity can exceed the actual threat, even when the person recognizes it.' This is not a claim that every animal encounter is safe. Add 'Avoidance can disrupt daily life.' Subordinate terminology: 'An animal-related specific phobia; a name alone is not a diagnosis.' A clear flowing lower help passage: 'Help: cognitive behavioral therapy (CBT) can help manage phobia symptoms. Symptoms affecting daily life warrant professional assessment.' No forced exposure, unsafe animal contact, self-exposure instructions or promises of cure. Preserve readable substantive education and photographic depth; trim decoration rather than shrinking the hero or text. No URLs, bibliography, invented brain pathways, prevalence figures, logos, fantasy, paintings or engravings.",
+    "image": "images/2026-12-05-factual-infographic-factual-infographic-zoophobia.jpg",
+    "thumb": "thumbs/2026-12-05-factual-infographic-factual-infographic-zoophobia.webp",
+    "color": "#8c7a76",
+    "date": "2026-12-05",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "zoophobia-multiple-animals-enclosure-encounter",
+      "imageSha256": "4147661c8700d163ce85db5848cef16fa1b5a802cc6225737e121ee5918d358f",
+      "imageDHash": "563274642a635616"
+    },
+    "factualInfographic": {
+      "topic": "Zoophobia: extreme fear of animals, encounter-related anxiety, bodily alarm, avoidance and evidence-based help",
+      "description": "Close photographic animal encounter with integrated explanations of animal fear, body alarm, avoidance and evidence-based help.",
+      "sourceNote": "Cleveland Clinic https://my.clevelandclinic.org/health/diseases/22727-zoophobia-fear-of-animals; NHS https://www.nhs.uk/mental-health/conditions/phobias/; NIMH https://www.nimh.nih.gov/health/topics/anxiety-disorders. Definition, symptoms, perceived threat, avoidance and CBT. Pronunciation: Dictionary.com (URL retained in evidence research notes), zoh-uh-FOH-bee-uh.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-06T01:09:51.043263+00:00",
+        "sources": [
+          {
+            "id": "CC",
+            "publisher": "Cleveland Clinic",
+            "title": "Zoophobia (Fear of Animals)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://my.clevelandclinic.org/health/diseases/22727-zoophobia-fear-of-animals"
+          },
+          {
+            "id": "NHS",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          },
+          {
+            "id": "NIMH",
+            "publisher": "National Institute of Mental Health",
+            "title": "Anxiety Disorders",
+            "sourceType": "government-agency",
+            "url": "https://www.nimh.nih.gov/health/topics/anxiety-disorders"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Zoophobia is an extreme fear of animals; some people fear one type, others many types or all animals.",
+            "sourceIds": [
+              "CC"
+            ]
+          },
+          {
+            "claim": "Animal fear can be a specific phobia; the name alone does not establish an individual diagnosis.",
+            "sourceIds": [
+              "CC"
+            ]
+          },
+          {
+            "claim": "Many people with specific phobias know their fear intensity is not proportionate to the actual threat, yet symptoms can be challenging to manage.",
+            "sourceIds": [
+              "CC"
+            ]
+          },
+          {
+            "claim": "An animal encounter can trigger phobia symptoms; severe anxiety, palpitations, trembling and nausea may occur.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Anxiety disorders can interfere with daily life and routine activities and can involve avoidance.",
+            "sourceIds": [
+              "NIMH"
+            ]
+          },
+          {
+            "claim": "Talking therapies such as cognitive behavioral therapy (CBT) can help manage phobia symptoms. Symptoms affecting life warrant professional assessment.",
+            "sourceIds": [
+              "NHS"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]

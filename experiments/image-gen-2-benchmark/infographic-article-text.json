@@ -21747,5 +21747,49 @@
     ]
    }
   ]
+ },
+ "2026-12-05-factual-infographic-factual-infographic-zoophobia": {
+  "dek": "Zoophobia is an extreme fear of animals. It can focus on one kind of animal, many kinds or all animals, and symptoms may be difficult to manage even when the fear feels disproportionate.",
+  "glance": [
+   [
+    "Name",
+    "Zoophobia"
+   ],
+   [
+    "Meaning",
+    "Extreme fear of animals"
+   ],
+   [
+    "Possible symptoms",
+    "Severe anxiety, palpitations, trembling or nausea"
+   ],
+   [
+    "Help",
+    "Cognitive behavioral therapy can help manage phobia symptoms"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "An animal encounter",
+    "body": [
+     "Zoophobia is an extreme fear of animals. Some people fear one specific type, while others fear many types or all animals. Animal fear can be a specific phobia, but the name alone does not establish an individual diagnosis.",
+     "Many people with specific phobias know that the intensity of their fear is not proportionate to the actual threat. That awareness does not necessarily make the symptoms easy to manage."
+    ],
+    "sources": [
+     "CC"
+    ]
+   },
+   {
+    "heading": "Body alarm and daily life",
+    "body": [
+     "An animal encounter can trigger phobia symptoms. Severe anxiety, palpitations, trembling and nausea may occur. Anxiety disorders can involve avoidance and interfere with daily life and routine activities.",
+     "Talking therapies such as cognitive behavioral therapy (CBT) can help manage phobia symptoms. Symptoms that affect daily life warrant professional assessment."
+    ],
+    "sources": [
+     "NHS",
+     "NIMH"
+    ]
+   }
+  ]
  }
 }
