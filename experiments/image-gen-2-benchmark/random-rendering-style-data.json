@@ -1726,5 +1726,30 @@
       "description": "Crystallized salt grown from evaporating saline solution; delicate branching dendrites, faceted white crusts and translucent deposits on a dark substrate.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-06-random-image-style-frottage-forest-listening-path",
+    "title": "Frottage: Forest Listening Path",
+    "tests": "; archive_slot=2026-12-06T04:20; concept=forest-listening-path-woodland-soundwalk; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed frottage artwork on warm ivory paper: a winding woodland listening path reconstructed entirely through layered graphite rubbings taken from real textured surfaces. Tree bark ridges rise at the edges, leaf veins drift across the route, pebbles and wood grain form an irregular trail. The visual logic is a sensory walk: clusters of dense repeated marks suggest the rustling canopy, sparse pale impressions create a silent clearing, and concentric rubbed rings suggest a distant hollow tree resonating. Use rubbed graphite, delicate soft smudges, torn-edged overlapping paper impressions and varied pressure; preserve convincing physical paper fibers and textured transfers, not ordinary pencil outlines. Asymmetrical sweeping composition with generous breathing room, graphite black, warm cream and very subtle earth-brown graphite. Intimate, contemplative and inventive, with no readable text, labels, logos or watermark.",
+    "image": "images/2026-12-06-random-image-style-frottage-forest-listening-path.jpg",
+    "thumb": "thumbs/2026-12-06-random-image-style-frottage-forest-listening-path.webp",
+    "color": "#c4ae94",
+    "date": "2026-12-06",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1039x1514",
+    "dedup": {
+      "conceptKey": "forest-listening-path-woodland-soundwalk",
+      "imageSha256": "a604fb8502ac8e8eeba665a7553ab0d816eafbf77e13eaac24281c2eb80298f2",
+      "imageDHash": "a08307828ece8a82",
+      "styleFamily": "frottage"
+    },
+    "randomRenderingStyle": {
+      "medium": "frottage",
+      "description": "Graphite rubbings transferred from textured surfaces onto paper, with irregular pressure, overlapping impressions and visible paper grain.",
+      "template": ""
+    }
   }
 ]
