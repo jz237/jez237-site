@@ -50,6 +50,31 @@
     }
   },
   {
+    "id": "2026-12-06-random-image-style-point-cloud-the-echo-cartographer",
+    "title": "Point Cloud: The Echo Cartographer",
+    "tests": "; archive_slot=2026-12-06T16:20; concept=echo-cartographer-maps-underground-cavern; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished digital point-cloud rendering: an impossible viewpoint suspended high inside a vast underground cavern, where an echo cartographer stands on a narrow ledge at the lower left, sending a single pulse into darkness. Discrete luminous spatial sample points map the returning echoes across towering scalloped limestone walls, hanging formations, and a deep unseen chasm. The pulse expands as an interrupted arc of denser points, revealing surfaces only where it reaches; beyond it, surfaces dissolve into sparse data and black negative space. Use a restrained ultraviolet, electric cyan and deep indigo palette with a few warm amber points marking the human figure and instruments. Strong asymmetrical composition, rich depth, variable point density and size, natural occlusion gaps, subtle atmospheric depth falloff, precise three-dimensional structure without solid shaded polygons. Convey the act of discovering a space through sound, not a diagram or interface. No text, labels, logos, watermark or frame.",
+    "image": "images/2026-12-06-random-image-style-point-cloud-the-echo-cartographer.jpg",
+    "thumb": "thumbs/2026-12-06-random-image-style-point-cloud-the-echo-cartographer.webp",
+    "color": "#0b1530",
+    "date": "2026-12-06",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1774x887",
+    "dedup": {
+      "conceptKey": "echo-cartographer-maps-underground-cavern",
+      "imageSha256": "384586df9dc9a499c176eb9aacdff51ea955b91d9773ef85f76062b125391edf",
+      "imageDHash": "42655121b3d2c1d1",
+      "styleFamily": "point-cloud-rendering"
+    },
+    "randomRenderingStyle": {
+      "medium": "point-cloud-rendering",
+      "description": "Digital point-cloud rendering built from discrete luminous spatial samples, irregular scan density, depth falloff, and occlusion gaps.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-12-06-random-image-style-gouache-the-night-market-constellation",
     "title": "Gouache: The Night Market Constellation",
     "tests": "; archive_slot=2026-12-06T08:20; concept=night-market-vendors-constellation-navigation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
