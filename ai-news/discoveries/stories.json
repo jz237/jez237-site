@@ -1,11 +1,57 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-05",
+  "coverageEnd": "2026-12-06",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "An internal Claude research model found the construction and wrote the Lean proof; its exact version is not disclosed.",
+      "sources": [
+        "https://github.com/anthropics/formal-math/tree/main/isp-hilbert-spaces",
+        "https://vibemathlab.com/news/anthropic-invariant-subspace-problem-counterexample-2026-12"
+      ],
+      "status": "Author-reported proof and machine checks; not peer reviewed. The machine-checked statement still needs human scrutiny.",
+      "takeaway": "Imagine a rule that moves points around a space with infinitely many directions. Mathematicians have long asked whether some smaller flat region, larger than a single point, must always stay inside itself. Anthropic says Claude found a rule with no such region, answering that question negatively. Humans read the argument and helped improve its presentation; Claude also wrote a computer-checkable proof. The company reports successful checks, but outside expert verification is not established and earlier papers claimed the opposite answer.",
+      "title": "Claude claims a counterexample to a long-standing rule about infinite spaces · December 2",
+      "id": "d-1579154746315645022-claude-invariant-subspace-counterexample",
+      "coveredOn": "2026-12-06",
+      "context": "🔬 **AI Discovery Watch · December 6, 2026**\n\n**Claude claims a counterexample to a long-standing rule about infinite spaces · December 2**\nImagine a rule that moves points around a space with infinitely many directions. Mathematicians have long asked whether some smaller flat region, larger than a single point, must always stay inside itself. Anthropic says Claude found a rule with no such region, answering that question negatively. Humans read the argument and helped improve its presentation; Claude also wrote a computer-checkable proof. The company reports successful checks, but outside expert verification is not established and earlier papers claimed the opposite answer.\n\n**AI used:** An internal Claude research model found the construction and wrote the Lean proof; its exact version is not disclosed.\n**Evidence:** Author-reported proof and machine checks; not peer reviewed. The machine-checked statement still needs human scrutiny.\nOriginal source: <https://github.com/anthropics/formal-math/tree/main/isp-hilbert-spaces>\nSupporting source: <https://vibemathlab.com/news/anthropic-invariant-subspace-problem-counterexample-2026-12>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Internal Gemini 4 through Cogentic generated proof advances and formalizations; Aletheia 2 helped analyze, extend and rewrite the work.",
+      "sources": [
+        "https://github.com/google-deepmind/superhuman/tree/main/cohen_lenstra",
+        "https://raw.githubusercontent.com/google-deepmind/superhuman/main/cohen_lenstra/average_5_torsion.pdf",
+        "https://raw.githubusercontent.com/google-deepmind/superhuman/main/cohen_lenstra/second_moment_3_torsion.pdf"
+      ],
+      "status": "Preprints; author-reported Lean checks. Checking code promised, not yet available for outside inspection; no independent validation established.",
+      "takeaway": "Some number systems have hidden repeating patterns that track how their factorization rules differ from ordinary arithmetic. Google DeepMind and Carlo Pagano claim a proof that one family of five-step patterns has an average count of two, matching a 1984 prediction. A companion paper bounds how often related three-step patterns can bunch together. Gemini 4 supplied breakthroughs; Pagano steered the work, generalized its ideas and helped rewrite it. These are unreviewed proof claims: the team reports computer checks, but the checking code is not public yet.",
+      "title": "Gemini helps tackle a 1984 prediction about hidden number patterns · December 3",
+      "id": "d-1579155015686168607-gemini-cogentic-cohen-lenstra-proof-claims",
+      "coveredOn": "2026-12-06",
+      "context": "🔬 **AI Discovery Watch · December 6, 2026**\n\n**Gemini helps tackle a 1984 prediction about hidden number patterns · December 3**\nSome number systems have hidden repeating patterns that track how their factorization rules differ from ordinary arithmetic. Google DeepMind and Carlo Pagano claim a proof that one family of five-step patterns has an average count of two, matching a 1984 prediction. A companion paper bounds how often related three-step patterns can bunch together. Gemini 4 supplied breakthroughs; Pagano steered the work, generalized its ideas and helped rewrite it. These are unreviewed proof claims: the team reports computer checks, but the checking code is not public yet.\n\n**AI used:** Internal Gemini 4 through Cogentic generated proof advances and formalizations; Aletheia 2 helped analyze, extend and rewrite the work.\n**Evidence:** Preprints; author-reported Lean checks. Checking code promised, not yet available for outside inspection; no independent validation established.\nOriginal source: <https://github.com/google-deepmind/superhuman/tree/main/cohen_lenstra>\nSupporting source: <https://raw.githubusercontent.com/google-deepmind/superhuman/main/cohen_lenstra/average_5_torsion.pdf>\nSupporting source: <https://raw.githubusercontent.com/google-deepmind/superhuman/main/cohen_lenstra/second_moment_3_torsion.pdf>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "demo",
+      "modelNote": "An AI data agent coordinates design and simulation tools; its underlying model name and version are not specified in the inspected paper.",
+      "sources": [
+        "https://arxiv.org/abs/2612.03403",
+        "https://arxiv.org/html/2612.03403v1"
+      ],
+      "status": "Preprint; author-reported simulation results and adaptive research demonstration. No physical or independent replication established.",
+      "takeaway": "A material's inner pattern can change its behavior as much as what it is made from. Researchers report an AI agent that chooses shapes, runs computer tests and changes its search based on the results. It added more than 13,000 tested designs and helped identify related patterns that resist squeezing while allowing very different sideways deformation. Humans built the design tools and approved the search targets. This is a computer-based research demonstration, not a lab-tested material; physical experiments and stronger comparisons of the agent's contribution are still needed.",
+      "title": "An AI agent explores shapes that resist squeezing but bend differently · December 2",
+      "id": "d-1579155197442129981-agentic-mechanical-metamaterials-shape-search",
+      "coveredOn": "2026-12-06",
+      "context": "🔬 **AI Discovery Watch · December 6, 2026**\n\n**An AI agent explores shapes that resist squeezing but bend differently · December 2**\nA material's inner pattern can change its behavior as much as what it is made from. Researchers report an AI agent that chooses shapes, runs computer tests and changes its search based on the results. It added more than 13,000 tested designs and helped identify related patterns that resist squeezing while allowing very different sideways deformation. Humans built the design tools and approved the search targets. This is a computer-based research demonstration, not a lab-tested material; physical experiments and stronger comparisons of the agent's contribution are still needed.\n\n**AI used:** An AI data agent coordinates design and simulation tools; its underlying model name and version are not specified in the inspected paper.\n**Evidence:** Preprint; author-reported simulation results and adaptive research demonstration. No physical or independent replication established.\nOriginal source: <https://arxiv.org/abs/2612.03403>\nSupporting source: <https://arxiv.org/html/2612.03403v1>"
+    },
     {
       "category": "Mathematics",
       "evidenceKind": "proof",
