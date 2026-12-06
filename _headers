@@ -74,6 +74,13 @@
 /stock-market-src/*
   X-Robots-Tag: noindex
 
+# The Multimedia screening room is unlisted for search engines (Jez, 2026-12-06):
+# every page there also carries <meta name="robots" content="noindex">.
+/multimedia
+  X-Robots-Tag: noindex
+/multimedia/*
+  X-Robots-Tag: noindex
+
 /stock-market/sw.js
   Cache-Control: no-cache, must-revalidate
 
