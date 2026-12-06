@@ -1701,5 +1701,30 @@
       "description": "Computer-rendered light transport with precise specular reflections, refraction, caustics and physically modeled geometry.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-06-random-image-style-salt-crystallization-the-vanishing-footb",
+    "title": "Salt crystallization: The Vanishing Footbridge",
+    "tests": "; archive_slot=2026-12-06T00:20; concept=vanishing-footbridge-tide-crossing; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork using actual-looking salt crystallization as its visual language: a precarious footbridge emerges across a dark tidal basin as a tide recedes, its path narrated by a sequence of fading footprints and disappearing stepping stones. The bridge is built of delicate branching salt dendrites and faceted white crystalline crust on deep indigo substrate, with fine microcrystals and sparse translucent pools. Use a high overhead composition, asymmetrical negative space, cool slate blue and luminous silver-white with a subtle copper dusk horizon reflection. The crystals should behave like evaporated saline deposits, not painted lines or snow. The visual story is a crossing revealed briefly and then erased by the returning tide. Rich physical detail, clear legible shapes, no words, no labels, no logos, no watermark.",
+    "image": "images/2026-12-06-random-image-style-salt-crystallization-the-vanishing-footb.jpg",
+    "thumb": "thumbs/2026-12-06-random-image-style-salt-crystallization-the-vanishing-footb.webp",
+    "color": "#444d59",
+    "date": "2026-12-06",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "vanishing-footbridge-tide-crossing",
+      "imageSha256": "9422b77ec4bb71d9476123ce556aa5ad0a055f2d22759acdf08113306cc55fa9",
+      "imageDHash": "61c68c187f7fbfd9",
+      "styleFamily": "salt-crystallization"
+    },
+    "randomRenderingStyle": {
+      "medium": "salt-crystallization",
+      "description": "Crystallized salt grown from evaporating saline solution; delicate branching dendrites, faceted white crusts and translucent deposits on a dark substrate.",
+      "template": ""
+    }
   }
 ]
