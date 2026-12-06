@@ -41123,5 +41123,30 @@
       "description": "Opaque water-based gouache with velvety matte pigment, visible brush edges, layered flat color and restrained dry-brush texture.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-06-random-image-style-sand-casting-the-fallen-star-foundry",
+    "title": "Sand casting: The Fallen Star Foundry",
+    "tests": "; archive_slot=2026-12-06T12:20; concept=fallen-star-foundry-casts-constellation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished image of a fictional foundry ritual in which a fallen star is divided into a constellation of small bronze bells. The entire scene is a sand-cast metal bas-relief: a great diagonal cracked star at upper left feeds branching casting channels toward small bell-shaped molds arranged in an asymmetrical orbital sweep; tiny foundry workers tend the gates and break away packed sand. Make the physical sand-casting process legible in coarse granular impressions, dark recessed voids, irregular parting seams, sprues, oxidized bronze and burnished high points. Warm copper and tarnished green against charcoal foundry sand, dramatic low raking light, tactile macro depth, densely worked surfaces and a quiet ceremonial atmosphere. An original sculptural composition, not a poster or diagram; no text, logos or watermarks.",
+    "image": "images/2026-12-06-random-image-style-sand-casting-the-fallen-star-foundry.jpg",
+    "thumb": "thumbs/2026-12-06-random-image-style-sand-casting-the-fallen-star-foundry.webp",
+    "color": "#755033",
+    "date": "2026-12-06",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "fallen-star-foundry-casts-constellation",
+      "imageSha256": "91a1886fc148550274e67a116d866e632a936e3d1f3c5129ba82619d724adfe9",
+      "imageDHash": "6e34d797578a82d5",
+      "styleFamily": "sand-casting"
+    },
+    "randomRenderingStyle": {
+      "medium": "sand-casting",
+      "description": "Sand-cast metal sculpture with granular mold texture, parting seams, gates, oxidized patina and polished high points.",
+      "template": ""
+    }
   }
 ]
