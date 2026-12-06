@@ -4,6 +4,391 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "currentDate": "2026-12-06",
+      "historicDate": "1986-01-20",
+      "displayDate": "Week of January 20-26, 1986",
+      "edition": "Issue 182 - Weekly 1986 Computer & Culture Chronicle",
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 182 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of January 20-26, 1986",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "Nintendo prepares its next American markets; cartridge gaming leads",
+        "motifs": [
+          "NES console and cartridges in a period shop",
+          "compact Macintosh Plus",
+          "home-published newspaper"
+        ],
+        "layout": "Warm aged newsprint, dense columns, red and blue headers, boxed modules, halftones, paper grain and slight ink bleed; no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Nintendo gaming lead gets the biggest headline and halftone; expansion is planned, not already nationwide.",
+        "secondaryRail": "Print feature headlines verbatim with fixed page-map jump lines. Top five games are a period selection, not a ranking."
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-01-20.jpg",
+        "alt": "GPT Image newspaper artifact for January 20-26, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "sources": [
+        {
+          "title": "Computer Entertainer, volume 4 number 10; pp. 1–3",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/4/43/Computer_Entertainer_4-10.pdf",
+          "date": "1986-01"
+        },
+        {
+          "title": "COMPUTE!, issue 68; pp. 85–86, 117",
+          "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20%28Clean%29/Compute_Issue_068_1986_Jan.pdf",
+          "date": "1986-01"
+        },
+        {
+          "title": "Apple: Macintosh Plus technical specifications (retrospective support record)",
+          "url": "https://support.apple.com/en-ca/112183",
+          "date": "1986-01-16 introduction; page publication date not supplied"
+        },
+        {
+          "title": "Centre for Computing History: Apple Macintosh Plus 1MB",
+          "url": "https://www.computinghistory.org.uk/det/11814/Apple-Macintosh-Plus-1MB/",
+          "date": "1986-01-16 event; retrospective catalog"
+        },
+        {
+          "title": "Billboard Top Rock Tracks, reproduced by ChartVault",
+          "url": "https://www.chartvault.fm/charts/billboard-mainstream-rock/1986-01-25",
+          "date": "1986-01-25 chart"
+        },
+        {
+          "title": "The Numbers: Weekend Domestic Box Office",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1986/01/24",
+          "date": "1986-01-24 through 1986-01-26"
+        },
+        {
+          "title": "NASA Voyager fact sheet",
+          "url": "https://science.nasa.gov/mission/voyager/fact-sheet/",
+          "date": "1986-01-24 encounter; retrospective"
+        },
+        {
+          "title": "NASA: 35 Years Ago: Voyager 2 Explores Uranus",
+          "url": "https://www.nasa.gov/history/35-years-ago-voyager-2-explores-uranus/",
+          "date": "2021-01 retrospective"
+        },
+        {
+          "title": "TRIAD: Jeff Smart’s Illegal; interview rewritten from In Medias Res",
+          "url": "https://www.triad.se/articles/jeff-smarts-illegal",
+          "date": "undated later interview recalling January 1986"
+        }
+      ],
+      "editorNote": "January’s computer magazines meet the week of January 20-26: retail plans, expandable machines and small publishing desks.",
+      "morningLine": "Nintendo looks beyond New York; Voyager looks beyond Saturn.",
+      "lead": {
+        "headline": "Nintendo prepares California shipments as its U.S. test market widens",
+        "dek": "California shipments are due at month’s end; a gradual expansion is planned, not an overnight national launch.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ],
+        "body": [
+          "Nintendo is preparing to take its American console test beyond the New York City area. January’s Computer Entertainer reports that the system is selling well in its initial market, though it provides no unit-sales total. For game buyers elsewhere, the important news is what the company plans next.",
+          "The newsletter describes a gradual move into twelve to fifteen major markets during the first six months of 1986. Production capacity and other considerations govern the pace. Los Angeles and Chicago appear as examples of target markets, not as evidence that every shop already has stock.",
+          "California shipments are due to begin at the end of January. Computer Entertainer expects California readers to find systems in stores during February. That distinction matters this week: a shipment forecast is not a January retail launch.",
+          "The report supplies neither a firm nationwide launch date nor a hardware price. What it does show is a measured attempt to widen a regional foothold. The cartridge console is the gaming story to watch as winter shop windows give way to the next round of deliveries."
+        ]
+      },
+      "stories": [
+        {
+          "headline": "Macintosh Plus makes expansion central to the compact Mac",
+          "body": [
+            "Apple’s Macintosh Plus, introduced January 16, enters this week with expansion at the center of its appeal. The compact machine begins with one megabyte of memory and can grow to four through four 30-pin SIMM slots. Its processor remains an 8 MHz Motorola 68000.",
+            "The built-in floppy holds 800K, while a DB-25 SCSI connection offers a route to external storage. There is no internal hard disk. The familiar monochrome display is 512 by 342 pixels: the change is working room, not a new processor generation.",
+            "The introductory U.S. price is $2,599. Buyers weighing that figure must still consider peripherals and storage separately; the new port should not be confused with a hard disk included in the box."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            2,
+            3
+          ]
+        },
+        {
+          "headline": "Alternate Reality plans a larger world across more machines",
+          "body": [
+            "Alternate Reality’s The City is the starting point for an ambitious expansion plan. January’s Computer Entertainer describes the game as recently released for Apple II, Atari XL/XE and Commodore 64/128, with more machines on the drawing board.",
+            "H-P Software Productions, described as Datasoft’s new owners, is aiming at June versions for Amiga, Atari ST, IBM PC/PCjr and Macintosh. Programmers plan expanded features, including temporary shop work to earn money inside The City.",
+            "The Dungeon, second in a proposed seven-game series, is reported about halfway programmed, with June targeted for the existing Apple, Atari and Commodore families. Characters are intended to carry over from The City, though The Dungeon is also intended to stand alone. These are publisher forecasts, not finished releases."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "headline": "A sixty-dollar newsroom puts small publishers at the keyboard",
+          "body": [
+            "Springboard’s The Newsroom turns a home computer toward the school paper, club newsletter or small-business handout. Kathy Yakal’s January COMPUTE! review lists the package at $59.95 and describes an icon-driven route from banner and clip art to finished page.",
+            "Text entry, layout, file exchange and printing have separate places in the workflow. Graphics can be altered or drawn by the user. A printer is required, along with a supported computer and disk equipment; the listing covers Apple II-series and IBM PC/PCjr with at least 64K, or Commodore 64.",
+            "The Wire Service adds a particularly useful connection: copies of the program can exchange text and pictures by modem, even across Apple, Commodore and IBM platforms. This is a review of available software, not a newly established launch date."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Macintosh Plus",
+          "summary": "January 16 introduction; 1–4 MB RAM, 800K floppy, external SCSI and no internal hard disk. Hardware specifications verified against Apple.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "title": "Casio CZ-101",
+          "summary": "Philip I. Nelson’s COMPUTE! January review, pp. 85–86, examines the programmable synthesizer as a Commodore 64 MIDI partner; synthesizer listed at $499, interface and software extra.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "SpeedCalc",
+          "detail": "January COMPUTE! contents identify Kevin Martin’s SpeedCalc for Commodore 64 and 128; no commercial release or retail price inferred.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "name": "The Music Shop for MIDI / MIDI/4 Plus",
+          "detail": "COMPUTE! January, pp. 85–86 discusses Passport’s Music Shop for MIDI and MIDI/4 Plus, each listed at $99.95, with a Commodore 64 MIDI interface listed separately at $129.95.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "name": "The Newsroom",
+          "detail": "Springboard home-publishing package, reviewed at $59.95 in January COMPUTE!; printer required.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — January poll selections, not a ranked top five",
+          "items": [
+            "Little Computer People",
+            "The Hitchhiker’s Guide to the Galaxy",
+            "Hacker",
+            "Winter Games",
+            "Silent Service"
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "label": "Top 5 Movies — January 24-26 domestic weekend box office",
+          "items": [
+            "The Color Purple",
+            "Iron Eagle",
+            "My Chauffeur",
+            "Out of Africa",
+            "The Jewel of the Nile"
+          ],
+          "sourceRefs": [
+            5
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Macintosh Plus launch list price",
+          "price": "$2,599",
+          "note": "US$2,599; not a dealer sale or complete printer/hard-disk package.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        },
+        {
+          "item": "The Newsroom",
+          "price": "$59.95",
+          "note": "Review listing $59.95, COMPUTE! January p. 86; printer and computer not included.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "item": "Casio CZ-101",
+          "price": "$499",
+          "note": "Review listing $499; adding the separately listed $129.95 MIDI interface and $99.95 software makes the computing setup more expensive.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-25",
+          "rank": 1,
+          "title": "Silent Running",
+          "song": "Silent Running",
+          "artist": "Mike + the Mechanics",
+          "confidence": "same-week",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-25",
+          "rank": 2,
+          "title": "Kyrie",
+          "song": "Kyrie",
+          "artist": "Mr. Mister",
+          "confidence": "same-week",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-25",
+          "rank": 3,
+          "title": "Stages",
+          "song": "Stages",
+          "artist": "ZZ Top",
+          "confidence": "same-week",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-25",
+          "rank": 4,
+          "title": "Day By Day",
+          "song": "Day By Day",
+          "artist": "The Hooters",
+          "confidence": "same-week",
+          "sourceRefs": [
+            4
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-01-25",
+          "rank": 5,
+          "title": "Give Blood",
+          "song": "Give Blood",
+          "artist": "Pete Townshend",
+          "confidence": "same-week",
+          "sourceRefs": [
+            4
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Little Computer People leads the newsletter poll",
+          "summary": "The Commodore version is No. 1 in Computer Entertainer’s January retailer/distributor telephone poll; this is not an audited national sales chart.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "headline": "SpeedCalc on the magazine desk",
+          "summary": "Kevin Martin’s Commodore 64/128 spreadsheet appears in January COMPUTE!; no commercial release or retail price is implied.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "Make your own front page",
+        "summary": "The Newsroom: $59.95 in January COMPUTE!; supported computer, disk equipment and printer required.",
+        "tagline": "Editorial period-style display, not a reproduced advertisement.",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "market": {
+        "headline": "Expansion comes in stages",
+        "summary": "Nintendo plans a gradual market rollout; Macintosh Plus buyers weigh the cost of external storage. Availability and the full equipment bill matter as much as the headline specification.",
+        "sourceRefs": [
+          0,
+          2,
+          3
+        ],
+        "confidence": "same-month"
+      },
+      "worldAnchor": {
+        "headline": "Voyager 2 reaches Uranus",
+        "summary": "On January 24, Voyager 2 made the first spacecraft encounter with Uranus, passing about 81,500 km above the cloud tops. NASA records returned observations of moons, rings and magnetic field.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          6,
+          7
+        ]
+      },
+      "bbsNote": {
+        "headline": "Faces and synthesized voices enliven modem conferences",
+        "summary": "January COMPUTE! describes faces and locally synthesized speech in typed conferences, reporting software status as of October 1985—not live audio or video transmission.",
+        "posts": [
+          {
+            "topic": "CompuServe conference avatars",
+            "platform": "CompuServe Macintosh forum / MAUG",
+            "text": "Reported feature, not an invented user post: Bob Perez’s VMCO pairs participant face files with MacinTalk speech. A 512K Macintosh is required; an illustration shows a 19-person conference."
+          },
+          {
+            "topic": "Earlier visual conference work",
+            "platform": "Delphi IconTact Macintosh SIG",
+            "text": "Reported feature, not an invented user post: Harry Chesley linked his Visual Conference program with Apple’s MacinTalk. Typed contributions are rendered by on-screen faces."
+          }
+        ],
+        "sourceRefs": [
+          1
+        ],
+        "confidence": "same-month"
+      },
+      "curiosity": {
+        "headline": "A newsletter loses its stars to a LaserWriter",
+        "summary": "A mundane publishing upgrade changes Computer Entertainer’s review symbols.",
+        "detail": "January 1986, printed page 2: the editors explain that bringing in an Apple LaserWriter shortly before deadline left them without star symbols in its built-in font memory, so review ratings now use diamonds. A contemporary desktop-publishing hiccup, not a new printer launch.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "Partial rather than complete: no sufficiently documented personal-computing announcement specifically dated January 20–26 was established. Lead and supporting computer stories rely honestly on January coverage.",
+          "Primary magazine PDFs were retrieved and text-inspected; Computer Entertainer reports plans and a proprietary poll, not eventual release outcomes. Period COMPUTE! prices are review listings, not verified current dealer offers.",
+          "No contemporary exact-week scene bust or gadget launch verified. Illegal rests on later first-person recollection; omit if the composer requires contemporary evidence only. No gadgetCandidates or milestone field added.",
+          "No fabricated quotes: quote arrays intentionally empty. Primary page anchors are printed page numbers, not assumed PDF page indices. Further dated wire/InfoWorld reporting would strengthen the issue.",
+          "Game shelf selects five named entries from the January poll; their displayed sequence is not a contiguous top-five ranking. No claim of Nintendo retail availability in California during this issue week."
+        ]
+      }
+    },
+    {
       "sectionChrome": {
         "primary": "brick red",
         "secondary": "royal blue",

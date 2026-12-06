@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-06",
+      "historicDate": "1986-01-20",
+      "displayDate": "Week of January 20-26, 1986",
+      "edition": "Issue 182 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Nintendo looks beyond New York; Voyager looks beyond Saturn.",
+      "leadHeadline": "Nintendo prepares California shipments as its U.S. test market widens",
+      "storyHeadlines": [
+        "Macintosh Plus makes expansion central to the compact Mac",
+        "Alternate Reality plans a larger world across more machines",
+        "A sixty-dollar newsroom puts small publishers at the keyboard"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-01-20.jpg",
+      "thumb": "media/thumbs/1986-01-20.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-05",
       "historicDate": "1986-01-13",
       "displayDate": "Week of January 13-19, 1986",

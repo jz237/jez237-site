@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 05 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 06 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of January 20-26, 1986 — Nintendo prepares California shipments as its U.S. test market widens</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-01-20</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-20</guid>
+      <pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
+      <description>California shipments are due at month’s end; a gradual expansion is planned, not an overnight national launch. Nintendo is preparing to take its American console test beyond the New York City area. January’s Computer Entertainer reports that the system is selling well in its initial market, though it provides no unit-sales total. For game buyers elsewhere, the important news is what the company plans next. Also this week: Macintosh Plus makes expansion central to the compact Mac · Alternate Reality plans a larger world across more machines · A sixty-dollar newsroom puts small publishers at the keyboard.</description>
+    </item>
     <item>
       <title>Week of January 13-19, 1986 — Apple gives the Macintosh a Plus: more memory, larger disks and SCSI</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-01-13</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-09-09</guid>
       <pubDate>Tue, 17 Nov 2026 12:00:00 GMT</pubDate>
       <description>Nintendo sends Mario across a scrolling Mushroom Kingdom on September 13. Japan’s Famicom has a new adventure this Friday, September 13: Nintendo’s Super Mario Bros. The cartridge puts running and jumping at the center of a journey through the Mushroom Kingdom, giving Mario a landscape of obstacles rather than a single fixed screen. This is the Japanese release; it is not a simultaneous worldwide launch. Also this week: Jobs tells Apple board he intends to start another computer company · COMPUTE! puts the Amiga under the microscope · Atari ST expansion promises fill the autumn calendar.</description>
-    </item>
-    <item>
-      <title>Week of September 2-8, 1985 — Amiga opens a new frontier in color and sound</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-09-02</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-09-02</guid>
-      <pubDate>Mon, 16 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Commodore’s 68000 machine brings multitasking and custom graphics into the home-computer debate. A personal computer that can keep several jobs moving while drawing colorful scenes and playing stereo sound is a different proposition from the familiar single-program machine. Tom R. Halfhill’s September COMPUTE! examination of the already unveiled Amiga describes Commodore’s bid to make that proposition practical. It is a report from prerelease sessions, not a new unveiling this week. Also this week: Lucasfilm games escape limbo through Epyx · SIG wars ask who owns an online community · Powerhouse promises home control without leaving the computer on.</description>
     </item>
   </channel>
 </rss>
