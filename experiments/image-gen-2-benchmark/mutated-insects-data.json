@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-05-mutated-insects-cellular-bladderwing-riftback-stonefly",
+  "title": "Riftback Stonefly",
+  "description": "A fictional mutant with a sideways second thorax, a giant bladder-wing, forked walking legs and a row of abdominal eyes; inset shows fused star-shaped cells with black clustered nuclei.",
+  "prompt": "Create a photorealistic macro nature photograph of ONE living fictional mutant stonefly, unmistakably grossly mutated at first glance, entire insect dominant and fully visible diagonally across a wet rust-red slate beside a cold mountain seep. Its silhouette is radically deformed: (1) a large second thorax has grown sideways out of the right flank, continuous living segmented cuticle, carrying two articulated walking legs at right angles to the main body; (2) the left forewing has developed into an enormous translucent smoke-yellow inflated bladder, nearly abdomen-sized, with branching tracheal tubes visibly stretched through its membrane, while the opposite wings are narrow crumpled smoky blades; (3) both rear legs bifurcate at thick jointed knees into two independently planted hook-foot branches each, all conspicuously visible against bare stone; (4) five glossy black compound-eye domes protrude along the exposed dorsal abdomen, sharply distinct from the normal head eyes. Make these abnormalities huge, tangible, readable without magnification, organically grown rather than attached. One continuous living insect, unsettling but not gory, not a swarm. Body dark iron-brown with waxy olive joints and water beads, warped sutures, folded membrane and uneven sclerotization, natural growth asymmetry. Ground the impossible fictional anatomy with homologous structures and shared segmental lineage, seamless tissue integration and epidermal continuity; jointed biomechanics and load-bearing architecture support the lopsided weight with planted feet. Show tracheal tubes, moist mouthpart membranes, scarring from molting and biological weathering. Ecological niche a mountain seep predator, natural sand grains and a wet thread of moss, overcast blue-hour sky reflected on slate with gentle side flash. Low three-quarter macro viewpoint, 100mm macro lens focus-stacked documentary detail, convincing photographic shadows and shallow distant background, animal occupies approximately 80 percent of frame, no cropping of mutant appendages. Add a clearly separate small circular microscope-style inset in the upper right, occupying about 15 percent of the image, showing this same insect's FICTIONAL altered cells: wildly irregular star-shaped fused cell bodies, stretched bridges of cytoplasm, multiple densely black clustered nuclei within single shared cell boundaries, ochre pigment pooled at distorted tips, transmitted-light microscopy texture and believable optical falloff. Keep inset distinct from the main habitat with a thin pale circular boundary; no other insects in inset. Fictional speculative animal imagery only, not a claim of real anatomy. No text, labels, lettering or watermark.",
+  "image": "images/mutated-insects/2026-12-05-riftback-stonefly-0b057995.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-05-riftback-stonefly-0b057995.jpg",
+  "date": "2026-12-05",
+  "slot": "2026-12-05T19:30",
+  "size": "1536x1024",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1578931911726997524"
+ },
+ {
   "id": "2026-12-04-mutated-insects-cellular-vaultjaw-lichen-earwig",
   "title": "Vaultjaw Earwig",
   "description": "A fictional mutant with an inflated arched thorax, three stacked tail pincers, unequal paddle-shaped hindlegs and doubled sideways mouthparts; inset shows perforated, crescent-nucleated cells.",
