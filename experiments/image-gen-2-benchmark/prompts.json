@@ -41098,5 +41098,30 @@
       "description": "Graphite rubbings transferred from textured surfaces onto paper, with irregular pressure, overlapping impressions and visible paper grain.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-06-random-image-style-gouache-the-night-market-constellation",
+    "title": "Gouache: The Night Market Constellation",
+    "tests": "; archive_slot=2026-12-06T08:20; concept=night-market-vendors-constellation-navigation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed opaque gouache painting: at twilight, a bustling open-air night market occupies the lower third of a wide composition, viewed from a slightly elevated angle. Vendors on rooftops and at stalls are collaboratively raising small colored lanterns into a deliberate constellation, an improvised navigational signal for a solitary late visitor arriving along a narrow street. The lanterns form a sweeping asymmetrical arc against a vast deep indigo sky; their arrangement, not a diagram or written label, tells the story. Paint in unmistakable traditional gouache: velvety matte opaque pigment, small visible brushstroke edges, layered flat shapes, occasional dry-brush grain and subtle paper tooth. Luminous vermilion, saffron and jade stalls punctuate cool blue shadows; warm cream lantern halos retain painted edges. Include fabric awnings, baskets, ceramic vessels, varied figures and tiny gestures without overcrowding. Inventive visual logic: the people build a temporary constellation as a navigational act. No text, logos, watermarks, photorealism or prompt card.",
+    "image": "images/2026-12-06-random-image-style-gouache-the-night-market-constellation.jpg",
+    "thumb": "thumbs/2026-12-06-random-image-style-gouache-the-night-market-constellation.webp",
+    "color": "#574d64",
+    "date": "2026-12-06",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "night-market-vendors-constellation-navigation",
+      "imageSha256": "157dc83c465e8a35a516c422c8f509f7e5d0a15484acf36eb742e2f85631df90",
+      "imageDHash": "46163b61ba9e4e69",
+      "styleFamily": "gouache"
+    },
+    "randomRenderingStyle": {
+      "medium": "gouache-painting",
+      "description": "Opaque water-based gouache with velvety matte pigment, visible brush edges, layered flat color and restrained dry-brush texture.",
+      "template": ""
+    }
   }
 ]
