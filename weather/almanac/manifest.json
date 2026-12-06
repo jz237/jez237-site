@@ -1,9 +1,9 @@
 {
   "title": "Philly Weather Almanac",
   "location": "Philly 19111",
-  "date": "Saturday, December 5, 2026",
+  "date": "Sunday, December 6, 2026",
   "image": "almanac/latest.jpg",
   "imageWebp": "almanac/latest.webp",
-  "archiveImage": "almanac/philly-weather-almanac-2026-12-05.jpg",
+  "archiveImage": "almanac/philly-weather-almanac-2026-12-06.jpg",
   "source": "GPT Image 2 weather almanac"
 }
