@@ -41173,5 +41173,30 @@
       "description": "Digital point-cloud rendering built from discrete luminous spatial samples, irregular scan density, depth falloff, and occlusion gaps.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-06-random-image-style-aquatint-the-fog-bell-tribunal",
+    "title": "Aquatint: The Fog Bell Tribunal",
+    "tests": "; archive_slot=2026-12-06T20:20; concept=fog-bell-tribunal-harbor-hearing; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished aquatint intaglio print: an improbable harbor tribunal convenes on a tilted stone pier to judge a silent fog bell. Seen from high above at an oblique angle, a semicircle of tiny witnesses in dark coats face the suspended bell; ropes run diagonally across wet cobbles toward a vacant chair and a scattering of shells, suggesting testimony without any lettering. Beyond the pier, dense fog swallows the water and the far shore. Make the process unmistakable: granular resin-grain tonal fields bitten into a copper plate, velvety graduated ink washes, crisp etched contours, irregular ink pooling, and a visible plate impression on warm textured paper. Restrained sepia-black, smoky umber and paper ivory; dramatic pale negative space and asymmetrical composition. Rich minute detail, tactile handmade impression, no captions, no text, no logos or watermark.",
+    "image": "images/2026-12-06-random-image-style-aquatint-the-fog-bell-tribunal.jpg",
+    "thumb": "thumbs/2026-12-06-random-image-style-aquatint-the-fog-bell-tribunal.webp",
+    "color": "#ab9175",
+    "date": "2026-12-06",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "fog-bell-tribunal-harbor-hearing",
+      "imageSha256": "9aeb364cb10f765061ca3ad6bafee066f5f8914690b47ea999c2bb72f56de92f",
+      "imageDHash": "8c8c9cc48c889090",
+      "styleFamily": "aquatint"
+    },
+    "randomRenderingStyle": {
+      "medium": "aquatint",
+      "description": "Intaglio aquatint printmaking with granular acid-bitten tonal fields, ink pooled in a plate, and embossed paper edges.",
+      "template": ""
+    }
   }
 ]
