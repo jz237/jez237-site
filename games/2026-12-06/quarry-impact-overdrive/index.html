@@ -111,26 +111,28 @@
 	</div>
 
 	<script>
-		// Transparently serve gzip-compressed .wasm.gz (stays well under Cloudflare Pages 25 MiB limit
-		// and downloads ~4x faster) when available, falling back to plain .wasm if not.
+		// Transparently serve gzip-compressed .wasm.gz and .pck.gz (stays well under Cloudflare Pages 25 MiB limit
+		// and downloads ~3x faster) when available, falling back to plain files if not.
 		(function () {
 			if (typeof window.DecompressionStream === 'undefined') return;
 			const origFetch = window.fetch.bind(window);
 			window.fetch = async function (input, init) {
 				const url = typeof input === 'string' ? input : (input && input.url) || '';
-				if (url.endsWith('.wasm') && !url.endsWith('.wasm.gz')) {
+				const isWasm = url.endsWith('.wasm') && !url.endsWith('.wasm.gz');
+				const isPck = url.endsWith('.pck') && !url.endsWith('.pck.gz');
+				if (isWasm || isPck) {
 					try {
 						const gzResp = await origFetch(url + '.gz', init);
 						if (gzResp.ok && gzResp.body) {
 							const decompressed = gzResp.body.pipeThrough(new DecompressionStream('gzip'));
 							const headers = new Headers(gzResp.headers);
-							headers.set('Content-Type', 'application/wasm');
+							headers.set('Content-Type', isWasm ? 'application/wasm' : 'application/octet-stream');
 							headers.delete('Content-Length');
 							headers.delete('Content-Encoding');
 							return new Response(decompressed, { status: 200, statusText: 'OK', headers });
 						}
 					} catch (e) {
-						console.warn('wasm.gz fallback:', e);
+						console.warn('gz fallback:', e);
 					}
 				}
 				return origFetch(input, init);
@@ -139,7 +141,7 @@
 	</script>
 	<script src="index.js"></script>
 	<script>
-		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":25819456,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":25832528,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
 		const engine = new Engine(GODOT_CONFIG);
 		const statusOverlay = document.getElementById('status');
 		const statusProgressInner = document.getElementById('status-progress-inner');
