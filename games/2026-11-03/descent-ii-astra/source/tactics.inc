@@ -122,15 +122,38 @@ typedef struct {int signature;fix64 dodge_until,next_scan;vms_vector dodge;} dm_
 static dm_state dm_states[MAX_OBJECTS];
 static int dm_on(void){static int on=1,calls;if(calls++%240==0)on=EM_ASM_INT(return Module.comfort?.robots===false?0:1);return on;}
 int astra_boost_enabled(void){static int on,calls;if(calls++%60==0)on=EM_ASM_INT(return Module.comfort?.boost?1:0);return on;}
+/* pyre113: which robots move this way. Original and Vertigo robots with the volley-warning
+ * exclusions, and Overload robots except the stationary sentries and the bosses. Solo, or in a
+ * co-op game only the robots this player controls (the one who moves a robot sends its position,
+ * so everyone sees the same dodge). */
+static int dm_enabled(object *o){
+    extern int astra_ov_enabled(void);
+    if(Player_is_dead||o->type!=OBJ_ROBOT||o->id>=N_robot_types||o->control_type!=CT_AI||o->flags&(OF_EXPLODING|OF_SHOULD_BE_DEAD))return 0;
+    if(Game_mode&GM_MULTI&&(!(Game_mode&GM_MULTI_COOP)||o->ctype.ai_info.REMOTE_OWNER!=Player_num))return 0;
+    robot_info *r=&Robot_info[o->id];
+    if(astra_ov_enabled())return o->id<25&&o->id!=13&&o->id!=14&&!(o->id>=19&&o->id<=21);
+    return !r->companion&&!r->thief&&!r->attack_type&&!r->kamikaze&&!o->ctype.ai_info.dying_start_time&&!(r->boss_flag&&Boss_dying_start_time);
+}
+/* The player ship nearest to a robot: in solo the pilot, in co-op any connected pilot. */
+static object *dm_nearest_player(object *o){
+    if(!(Game_mode&GM_MULTI))return ConsoleObject;
+    object *best=NULL;fix closest=0;
+    for(int i=0;i<N_players;i++){
+        if(Players[i].connected!=CONNECT_PLAYING||Players[i].objnum<0)continue;object *p=&Objects[Players[i].objnum];if(p->type!=OBJ_PLAYER)continue;
+        fix d=vm_vec_dist_quick(&p->pos,&o->pos);if(!best||d<closest){best=p;closest=d;}
+    }
+    return best;
+}
 void astra_d2_move_frame(object *o){
-    if(!o||o<Objects||o>Objects+Highest_object_index||!ConsoleObject||!dt_enabled(o)||!dm_on())return;
+    if(!o||o<Objects||o>Objects+Highest_object_index||!ConsoleObject||!dm_enabled(o)||!dm_on())return;
+    extern int astra_ov_enabled(void);int evade=astra_ov_enabled()?2:Robot_info[o->id].evade_speed[Difficulty_level];
     robot_info *r=&Robot_info[o->id];ai_local *ail=&Ai_local_info[o-Objects];
     if(o->ctype.ai_info.behavior==AIB_STILL||ail->previous_visibility<1)return;
     dm_state *s=&dm_states[o-Objects];
     if(s->signature!=o->signature||GameTime64+F1_0<s->next_scan){memset(s,0,sizeof *s);s->signature=o->signature;}
     fix top=r->max_speed[Difficulty_level];if(top<=0)return;
     vms_vector *vel=&o->mtype.phys_info.velocity;int moved=0;
-    if(r->evade_speed[Difficulty_level]>0&&GameTime64>=s->next_scan&&GameTime64>=s->dodge_until){
+    if(evade>0&&GameTime64>=s->next_scan&&GameTime64>=s->dodge_until){
         s->next_scan=GameTime64+F1_0/10;
         for(int i=0;i<=Highest_object_index;i++){
             object *w=&Objects[i];if(w->type!=OBJ_WEAPON||w->ctype.laser_info.parent_type!=OBJ_PLAYER)continue;
@@ -139,14 +162,16 @@ void astra_d2_move_frame(object *o){
             vm_vec_sub(&rel,&o->pos,&w->pos);fix along=vm_vec_dot(&rel,&dir);if(along<=0||along>i2f(70))continue;
             off=rel;vm_vec_scale_add2(&off,&dir,-along);fix miss=vm_vec_mag_quick(&off);if(miss>o->size+i2f(3))continue;
             if(miss<F1_0/8){off=o->orient.rvec;if((o-Objects)&1)vm_vec_negate(&off);}else vm_vec_scale(&off,fixdiv(F1_0,miss));
-            vm_vec_copy_scale(&s->dodge,&off,fixmul(top,fl2f(.65f+.12f*r->evade_speed[Difficulty_level])));s->dodge_until=GameTime64+fl2f(.4f);
+            vm_vec_copy_scale(&s->dodge,&off,fixmul(top,fl2f(.65f+.12f*evade)));s->dodge_until=GameTime64+fl2f(.4f);
+            if(Game_mode&GM_MULTI)multi_send_robot_position(o-Objects,1);
             EM_ASM(Module.d2Dodges=(Module.d2Dodges||0)+1);break;
         }
     }
     if(GameTime64<s->dodge_until){
         vms_vector unit=s->dodge;vm_vec_normalize_quick(&unit);fix part=vm_vec_dot(vel,&unit);vm_vec_scale_add2(vel,&unit,-part);vm_vec_add2(vel,&s->dodge);moved=1;
     }else if(!r->boss_flag&&o->shields<fixmul(r->strength,fl2f(.3f))){
-        vms_vector away;vm_vec_sub(&away,&o->pos,&ConsoleObject->pos);fix dist=vm_vec_normalize_quick(&away);
+        object *pilot=dm_nearest_player(o);if(!pilot)return;
+        vms_vector away;vm_vec_sub(&away,&o->pos,&pilot->pos);fix dist=vm_vec_normalize_quick(&away);
         if(dist<i2f(45)){fix part=vm_vec_dot(vel,&away),want=fixmul(top,fl2f(.55f));if(part<want){vm_vec_scale_add2(vel,&away,fixmul(want-part,min(F1_0,FrameTime*6)));moved=1;}}
     }
     if(moved){fix limit=fixmul(top,fl2f(1.3f)),now=vm_vec_mag_quick(vel);if(now>limit)vm_vec_scale(vel,fixdiv(limit,now));}

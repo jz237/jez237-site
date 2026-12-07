@@ -2284,6 +2284,55 @@ static float aa_film_depth(vms_matrix *m,float spread){
     return deepest;
 }
 static int aa_film_filled(vms_matrix *m,float spread){return aa_film_depth(m,spread)<32;}
+/* pyre113: chase view for hands-free demos (Flight comfort > Gameplay > Chase view in demos).
+ * The camera trails behind and a little above the ship along its direction of travel and looks
+ * at a point ahead of it, both eased, so the picture follows the path rather than every turn of
+ * the nose. It never passes through a wall: when blocked it moves in toward the ship, and where
+ * no clear place is found the cockpit view is used for that frame. View only. */
+static vms_vector ach_cam,ach_aim,ach_travel,ach_last_f;static fix64 ach_time,ach_stat_next;
+static int ach_sig=-1,ach_level=-999,ach_samples;static float ach_turn;
+int astra_chase_shown;
+/* Travel direction eased over 1 s, camera position over 0.3 s, aim over 0.25 s; the camera trails
+ * 14 units behind and looks at the ship itself. Compared in one hands-free flight of Counterstrike 1
+ * against looking 14 or 8 units ahead of the ship: this turned least (0.35 and 0.78 of the ship's
+ * own turning in two 25 s phases, against 1.06 to 1.49 and 0.86 to 0.97). */
+static const float ach_tune[5]={1.f,.30f,.25f,0,14};
+static int ach_on(void){static int on=1,calls;if(calls++%60==0)on=EM_ASM_INT(return Module.comfort?.chase===false?0:1);return on;}
+int astra_chase_view(object *ship,object *camera){
+    if(!ach_on()||!ship||ship!=ConsoleObject||Player_is_dead||ship->segnum<0)return 0;
+    float dt=aa_clamp(f2fl(FrameTime),0,.05f);
+    vms_vector up=aa_horizon_level==Current_level_num?aa_horizon_up:ship->orient.uvec;
+    vms_vector travel=ship->mtype.phys_info.velocity;fix speed=vm_vec_normalize_quick(&travel);
+    if(speed<i2f(6))travel=ship->orient.fvec;
+    int reset=ship->signature!=ach_sig||Current_level_num!=ach_level||GameTime64-ach_time>F1_0/2||GameTime64<ach_time;
+    if(reset)ach_travel=travel;
+    else{vms_vector d;vm_vec_sub(&d,&travel,&ach_travel);vm_vec_scale_add2(&ach_travel,&d,fl2f(1-expf(-dt/ach_tune[0])));if(vm_vec_normalize_quick(&ach_travel)<F1_0/10)ach_travel=travel;}
+    vms_vector want=ship->pos;vm_vec_scale_add2(&want,&ach_travel,-fl2f(ach_tune[4]));vm_vec_scale_add2(&want,&up,fl2f(3.5f));
+    fvi_query q;fvi_info hit;
+    memset(&q,0,sizeof q);q.p0=&ship->pos;q.p1=&want;q.startseg=ship->segnum;q.rad=F1_0/2;q.thisobjnum=ship-Objects;
+    if(find_vector_intersection(&q,&hit)!=HIT_NONE){vms_vector back;vm_vec_sub(&back,&ship->pos,&hit.hit_pnt);fix room=vm_vec_normalize_quick(&back);want=hit.hit_pnt;vm_vec_scale_add2(&want,&back,min(room,F1_0*3/2));}
+    vms_vector aim=ship->pos;vm_vec_scale_add2(&aim,&ach_travel,fl2f(ach_tune[3]));
+    if(reset){ach_cam=want;ach_aim=aim;}
+    else{vms_vector d;vm_vec_sub(&d,&want,&ach_cam);vm_vec_scale_add2(&ach_cam,&d,fl2f(1-expf(-dt/ach_tune[1])));vm_vec_sub(&d,&aim,&ach_aim);vm_vec_scale_add2(&ach_aim,&d,fl2f(1-expf(-dt/ach_tune[2])));}
+    /* The eased camera must still see the ship. */
+    memset(&q,0,sizeof q);q.p0=&ship->pos;q.p1=&ach_cam;q.startseg=ship->segnum;q.rad=F1_0/4;q.thisobjnum=ship-Objects;
+    int room=ship->segnum;
+    if(find_vector_intersection(&q,&hit)!=HIT_NONE){vms_vector back;vm_vec_sub(&back,&ship->pos,&hit.hit_pnt);fix gap=vm_vec_normalize_quick(&back);ach_cam=hit.hit_pnt;vm_vec_scale_add2(&ach_cam,&back,min(gap,F1_0));}
+    if(hit.hit_seg>=0)room=hit.hit_seg;
+    ach_sig=ship->signature;ach_level=Current_level_num;ach_time=GameTime64;
+    int seg=find_point_seg(&ach_cam,room);if(seg<0)return 0;
+    vms_vector fwd;vm_vec_sub(&fwd,&ach_aim,&ach_cam);if(vm_vec_normalize_quick(&fwd)<F1_0/8)fwd=ship->orient.fvec;
+    vms_vector u=up;if(abs(vm_vec_dot(&fwd,&u))>fl2f(.95f))u=ship->orient.uvec;
+    memset(camera,0,sizeof *camera);camera->type=OBJ_ROBOT;camera->pos=ach_cam;camera->segnum=seg;camera->signature=-2;
+    vm_vector_2_matrix(&camera->orient,&fwd,&u,NULL);
+    if(GameTime64>=ach_stat_next||GameTime64<ach_stat_next-F1_0){
+        ach_stat_next=GameTime64+F1_0/10;
+        if(!reset){ach_turn+=acosf(aa_clamp(f2fl(vm_vec_dot(&ach_last_f,&camera->orient.fvec)),-1,1))*57.29578f;ach_samples++;}
+        ach_last_f=camera->orient.fvec;
+        if(ach_samples%20==0)EM_ASM(Module.chaseCamera=({samples:$0,turn:$1});,ach_samples,ach_turn);
+    }
+    return 1;
+}
 int astra_auto_camera(object *viewer,vms_matrix *view,fix *zoom){
     if(!astra_auto_enabled()||!viewer||viewer->type!=OBJ_PLAYER||aa_horizon_level!=Current_level_num)return 0;
     int own=viewer==ConsoleObject,index=viewer-Objects;

@@ -129,7 +129,7 @@ static void astra_init_shader(void)
         "for(int i=0;i<4;i++){vec3 F=fixturePos[i].xyz-p;F+=fixtureAxis[i].xyz*clamp(dot(-F,fixtureAxis[i].xyz),-fixtureAxis[i].w,fixtureAxis[i].w);float fd=length(F);F/=max(.01,fd);float fall=pow(max(0.,1.-fd/max(.01,fixturePos[i].w)),2.);vec3 fc=fixtureColor[i].rgb*fall;float diffuse=max(0.,dot(n,F));float spec=pow(max(0.,dot(n,normalize(F+eye))),expn);col+=fc*(a.rgb*(.12+.20*fixtureColor[i].w+.70*diffuse)*cavity+spec*(.08+.23*metal)"
         "+materialPass*spec*(.56*moist*(.35+.65*detailFade)-.055*rock*(1.-moist))"
         "+satin*.29*spec*(1.-min(1.,abs(dot(normalize(F+eye),basis[0]))*4.)));"
-        "vec3 dv=F-R0*dot(R0,F);float al=dot(dv,Tg),sd=dot(dv,Bg);col+=fc*sheen*.85*exp(-(sd*sd*260.+al*al*12.))*step(0.,dot(R0,F));}"
+        "if(sheen>0.){vec3 dv=F-R0*dot(R0,F);float al=dot(dv,Tg),sd=dot(dv,Bg);col+=fc*sheen*.85*exp(-(sd*sd*260.+al*al*12.))*step(0.,dot(R0,F));}}"
         "vec3 H=normalize(beam+eye);float tangent=dot(H,basis[0]),across=dot(H,basis[1]);"
         "float brushed=exp(-(tangent*tangent*260.+across*across*16.))*max(0.,dot(n,beam));"
         "col+=refinement*hard*(1.-ceramic)*vec3(.19,.24,.27)*brushed*(.35+.65*metal)*room;"
