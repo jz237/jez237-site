@@ -5191,5 +5191,30 @@
       "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
       "entryDescription": "Reflected-light view reveals hypothetical dirty ice beneath Shade Pillar; darkness is not proof of ice."
     }
+  },
+  {
+    "id": "2026-12-07-weekly-world-nacre-hollow-grains-that-keep-the-record",
+    "title": "Nacre Hollow: Grains That Keep the Record",
+    "tests": "NASA Mercury Facts and Moon Facts fetched and read 2026-12-07: https://science.nasa.gov/mercury/facts/ https://science.nasa.gov/moon/facts/ . Lunar regolith comprises powder and rocky debris; polar shadow ice and airless thermal contrast are analogues only. All depicted grains, dust coverage and ice distribution invented. No dating or composition inference from appearance.; archive_slot=2026-12-07T17:20; concept=dust-mantled-fragments-macrotexture; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 4/7",
+    "prompt": "Create a finished realistic scientific-documentary extreme macro artist's impression: NACRE HOLLOW — GRAINS THAT KEEP THE RECORD. This is the next connected beat, now a tightly cropped material study INSIDE the hypothetical shaded white crescent beneath Shade Pillar. The hero is a small cluster of angular pewter mineral splinters partially embedded in matte chalk-white dirty ice-bearing regolith, with discontinuous charcoal powder caught in sheltered crevices and fine grains draped over rough pale substrate. The camera is near surface level with macro optics; one broad sloping pale granular ridge sweeps diagonally from bottom left toward upper right, with several distinct sharply faceted opaque rock chips breaking its edge. Closest surfaces have tactile micro-pits, irregular powder aggregates and minute occlusion shadows. Gradual shallow-to-moderate depth of field softens the remote material, retaining generous detailed focus across the central splinters. No wide crater panorama, undercroft reveal or sun-shadow dividing line: the scale has radically tightened from the preceding scene. Do not create a transparent gem, crystal garden, snowflake forest or polished glass surface. Pale material is dusty, subdued, opaque and partly buried. Its actual ice content is a world-building assumption, not identifiable proof from appearance. No invented ages, erosion rates, mineral species or calibrated scale bar.\nEntire crop is shaded. Only faint neutral reflected illumination from the LEFT models relief; exposure raised to reveal the shelter interior. No direct sunlight on the pale deposit, self-luminescence, thermal glow or neon. Charcoal, pewter and chalk palette, physically coherent grounded fragments with realistic contacts. Background is more out-of-focus regolith, not a sky or atmospheric mist. The larger off-camera geography remains Hollow Bowl, smooth far rim, broad near saddle, right-hand white crescent below the blunt Shade Pillar; do not depict a new landscape or new material system. Vacuum: no airborne dust, fog, clouds, wind, liquids, organisms, machinery, footprints or structures. Static grain arrangement is invented; no before/after claims. Science-first, photographic mineral detail, subtle reflected highlights, no illustration brushwork, glossy game rendering, collage, diagrams or boxed labels.\nPlace small elegant title 'NACRE HOLLOW' and subtitle 'Grains That Keep the Record' in quiet upper negative space. Footer: 'Science-informed speculative world / artist’s impression'. A subordinate line reads 'Hypothetical surface textures • no age inference'. All typography secondary to the macro material image, readable and restrained. No other text, logos or watermarks.",
+    "image": "images/2026-12-07-weekly-world-nacre-hollow-grains-that-keep-the-record.jpg",
+    "thumb": "thumbs/2026-12-07-weekly-world-nacre-hollow-grains-that-keep-the-record.webp",
+    "color": "#6d6d6d",
+    "date": "2026-12-07",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "dust-mantled-fragments-macrotexture",
+      "imageSha256": "fd100bf9559a8aeac38f80e9e643fa0ec781a0023e7fe314bced7a6267b8b556",
+      "imageDHash": "a0831d66cce3c9b3"
+    },
+    "world": {
+      "name": "Nacre Hollow",
+      "description": "An invented airless rocky planet reveals how polar crater geometry separates sunlit rock from a persistent cold trap.",
+      "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
+      "entryDescription": "Macro study of dust-covered ice and sharp fragments, invented surface texture without dating claims."
+    }
   }
 ]
