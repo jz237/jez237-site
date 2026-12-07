@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-06-mutated-insects-cellular-doublemask-fanbelly-lace-bug",
+  "title": "Doublemask Lace Bug",
+  "description": "A fictional mutant with a sideways partial second head, a five-lobed swollen abdomen and stalked wings growing from its forelegs; inset shows fused ribbon cells with ring-shaped nuclei.",
+  "prompt": "One original fictional mutant lace bug, alive on the underside of a curled dry sycamore leaf above pale limestone gravel, photorealistic macro nature documentary photograph. Unmistakably severely mutated body plan visible at first glance, not an ordinary ornate insect. Three dramatic structural abnormalities dominate its silhouette: its head is bifurcated into a main forward face and a smaller sideways partial second head sharing a continuous broad neck, each with uneven bulging compound eyes and its own jointed antennae; its abdomen has expanded into five enormous unequal fleshy segmented lobes in a spreading hand-like fan, with translucent ivory cuticle revealing amber tracheal networks; both enlarged forelegs bear great asymmetric reticulated lace wings sprouting directly from the middle leg segments, raised off the ground on living stalked wing joints, while the other gripping legs support its heavy fan-shaped trunk. Show those anatomical attachment points clearly. The main head faces the camera in a high three-quarter view, entire insect including all lobes and wing tips in frame and dominating about 80 percent of the portrait. Dirty bone-white, smoked umber and sulfur-yellow palette, natural dusty cuticle with tiny hairs and dark molting seams. All abnormalities grown organically as one living animal, seamless tissue integration and epidermal continuity, homologous structures transformed within a single fictional body plan, interwoven muscle and shell, jointed biomechanics and load-bearing architecture supporting the distorted body, articulated segments and tendon attachment contours. Physiologically tangible translucent cuticle, tracheal tubes, asymmetrical growth and scarring from molting. Ecological niche and camouflage adaptation suggested by dried leaf veins, biological weathering, natural debris and tiny grit with believable contact shadows. Hard low winter sunshine through the leaf edge, cool reflected skylight, 100mm macro lens, focus-stacked specimen-level sharpness across the whole creature, softly blurred real background. Unsettling, not gory, no detached pieces or glued-on parts. Add a small clearly distinct circular microscope-style inset in the bottom right occupying about 14 percent of the picture, separated by a thin dark border, showing this same fictional insect's imagined altered cells: long fused ribbon-shaped cells looping around huge irregular clear vacuoles, multiple ring-shaped purple nuclei in each fused cell, mustard pigment trapped at knotted membrane junctions, convincing transmitted-light micrograph texture. The insect remains the dominant subject, the inset never covers its anatomy. Fictional speculative anatomy and fictional cell imagery, not a claim about a real organism. No lettering, no labels, no watermark.",
+  "image": "images/mutated-insects/2026-12-06-doublemask-lace-bug-5748a3ac.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-06-doublemask-lace-bug-5748a3ac.jpg",
+  "date": "2026-12-06",
+  "slot": "2026-12-06T19:30",
+  "size": "1122x1402",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1579294236866642040"
+ },
+ {
   "id": "2026-12-05-mutated-insects-cellular-bladderwing-riftback-stonefly",
   "title": "Riftback Stonefly",
   "description": "A fictional mutant with a sideways second thorax, a giant bladder-wing, forked walking legs and a row of abdominal eyes; inset shows fused star-shaped cells with black clustered nuclei.",
