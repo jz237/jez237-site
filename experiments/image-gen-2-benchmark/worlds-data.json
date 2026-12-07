@@ -5116,5 +5116,30 @@
       "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
       "entryDescription": "Establish the crater, assumptions and evidence distinctions."
     }
+  },
+  {
+    "id": "2026-12-07-weekly-world-nacre-hollow-the-rim-catches-sun",
+    "title": "Nacre Hollow: The Rim Catches Sun",
+    "tests": "Read NASA Mercury Facts and Moon Facts on 2026-12-07: https://science.nasa.gov/mercury/facts/ https://science.nasa.gov/moon/facts/ . Cratered regolith, sun/shade thermal contrast and polar ice are real analogue concepts; this planet, terrain and ice deposit are invented, not measured.; archive_slot=2026-12-07T03:20; concept=nacre-hollow-tangential-sunlit-rim; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 1/7",
+    "prompt": "Create a finished realistic scientific-documentary artist's impression of NACRE HOLLOW, the invented airless rocky planet. Second beat, THE RIM CATCHES SUN: not another atlas or aerial diagram, but a breathtaking low tangential surface view along the curved near outer lip of Hollow Bowl. Camera just above jagged silicate rubble looks lengthwise across a broad shallow saddle toward the continuous smooth far rim. The sunlit rim forms a slender sweeping diagonal from intimately detailed foreground breccia at lower left to a distant pale arc. Low sunlight FROM LEFT grazes fractured pewter-gray stone, revealing rough granular faces, tiny impact pits, interlocking angular fragments and fine settled dust. Deep crater shadow occupies the right half, a huge quiet sheltered volume; exposure preserves faint physically plausible reflected gray detail, not self-illumination. Tall blunt Shade Pillar rises within the right-hand interior, sheltering a SMALL chalk-white crescent of hypothetical dirty ice-bearing regolith deep below it, partially occluded at this low viewpoint. Keep the far rim unbroken, near saddle broad, no notch-shaped ridge. Show geological depth with occlusion and scale change, not atmospheric haze. Restrained pewter gray, muted silver highlights, chalk-white trace, black vacuum sky without visible stars. Exact crisp attached shadows; the light is reflected sunlight, not hot glowing stone. No invented visible thermal glow. No atmosphere, blue sky, fog, clouds, dunes, windblown dust, liquid, organisms, settlements, machinery, eruptions, crystalline fantasy towers or luminous ice. No later time evolution or collapsing terrain. Continuity is the same crater and same left-hand illumination established in the introductory field chart, now viewed nearly edge-on instead of overhead. Detailed tactile photographic mineral textures and natural contrast; not painting, game screenshot, toy scene or science-fiction city. Landscape dominates, with elegant small readable marginal title 'NACRE HOLLOW' and subtitle 'The Rim Catches Sun'; unobtrusive footer 'Science-informed speculative world / artist’s impression'. A tiny secondary line 'Invented terrain and ice distribution' distinguishes the visual assumptions. No data panels, collage, diagram, numbers, logos, frame or watermark. The discovery is geometrical: an illuminated outer lip above a deeply sheltered interior, not an ice discovery or proof of temperatures.",
+    "image": "images/2026-12-07-weekly-world-nacre-hollow-the-rim-catches-sun.jpg",
+    "thumb": "thumbs/2026-12-07-weekly-world-nacre-hollow-the-rim-catches-sun.webp",
+    "color": "#323232",
+    "date": "2026-12-07",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "nacre-hollow-tangential-sunlit-rim",
+      "imageSha256": "af2cbd2279175565b169b23a784d70378336140356a254ae54ceb0c6173f8954",
+      "imageDHash": "409e79735b6f2313"
+    },
+    "world": {
+      "name": "Nacre Hollow",
+      "description": "An invented airless rocky planet reveals how polar crater geometry separates sunlit rock from a persistent cold trap.",
+      "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
+      "entryDescription": "A low tangential view reveals the illuminated outer rim above the black interior."
+    }
   }
 ]
