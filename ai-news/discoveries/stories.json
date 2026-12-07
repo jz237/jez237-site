@@ -1,11 +1,41 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-06",
+  "updated": "2026-12-07",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-06",
+  "coverageEnd": "2026-12-07",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "GPT-6.2 Astra developed most proofs; Fable 5.2 helped in the final stages. Lean is the proof checker.",
+      "sources": [
+        "https://hexagonmath.org/2612.00180v2",
+        "https://blog.computationalcomplexity.org/2026/12/matching-upper-and-lower-bounds-on.html"
+      ],
+      "status": "Early proof claim—not independently confirmed; only parts are reported computer-checked.",
+      "takeaway": "An AI-led proof proposes how to share a cake so nobody prefers someone else’s portion, even when people like different toppings. It also claims to show the fewest preference questions any fixed-rule method needs as the group grows. Researchers supplied starting ideas and earlier mathematics; AI developed most of the proofs through repeated revisions. The December 2 preprint does not bound total computing time, and computer checking of its final sharing method is still unfinished.",
+      "title": "AI proposes a faster way to share a cake without envy",
+      "id": "d-1579517157941714967-ai-fair-division-matching-limits",
+      "coveredOn": "2026-12-07",
+      "context": "🔬 **AI Discovery Watch · December 7, 2026**\n\n**AI proposes a faster way to share a cake without envy**\nAn AI-led proof proposes how to share a cake so nobody prefers someone else’s portion, even when people like different toppings. It also claims to show the fewest preference questions any fixed-rule method needs as the group grows. Researchers supplied starting ideas and earlier mathematics; AI developed most of the proofs through repeated revisions. The December 2 preprint does not bound total computing time, and computer checking of its final sharing method is still unfinished.\n\n**AI used:** GPT-6.2 Astra developed most proofs; Fable 5.2 helped in the final stages. Lean is the proof checker.\n**Evidence:** Early proof claim—not independently confirmed; only parts are reported computer-checked.\nOriginal source: <https://hexagonmath.org/2612.00180v2>\nSupporting source: <https://blog.computationalcomplexity.org/2026/12/matching-upper-and-lower-bounds-on.html>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "lab",
+      "modelNote": "FAIR-Chem/GemNet screened candidates; GPT-5.1 extracted chemistry rules; GPT-4.1-based CO2RRChat proposed synthesis.",
+      "sources": [
+        "https://www.nature.com/articles/s41467-026-79906-7",
+        "https://www.nature.com/articles/s41467-026-79906-7_reference.pdf"
+      ],
+      "status": "Peer-reviewed study with laboratory tests by its authors; independent replication not established.",
+      "takeaway": "A chemistry-trained AI proposed a staged recipe for a copper–hafnium catalyst that helps turn carbon dioxide into ethylene, a building block for plastics and other chemicals. Another AI screened 3,927 candidate surfaces to identify the target. Researchers designed the system, checked its training rules, and made and tested the material themselves. The December 7 study tackles the gap between predicting a useful material and actually making it. Laboratory performance was competitive with earlier catalysts, but this does not establish affordable industrial production or independent replication.",
+      "title": "AI works out how to make a promising catalyst",
+      "id": "d-1579517814971175088-ai-copper-hafnium-catalyst-recipe",
+      "coveredOn": "2026-12-07",
+      "context": "🔬 **AI Discovery Watch · December 7, 2026**\n\n**AI works out how to make a promising catalyst**\nA chemistry-trained AI proposed a staged recipe for a copper–hafnium catalyst that helps turn carbon dioxide into ethylene, a building block for plastics and other chemicals. Another AI screened 3,927 candidate surfaces to identify the target. Researchers designed the system, checked its training rules, and made and tested the material themselves. The December 7 study tackles the gap between predicting a useful material and actually making it. Laboratory performance was competitive with earlier catalysts, but this does not establish affordable industrial production or independent replication.\n\n**AI used:** FAIR-Chem/GemNet screened candidates; GPT-5.1 extracted chemistry rules; GPT-4.1-based CO2RRChat proposed synthesis.\n**Evidence:** Peer-reviewed study with laboratory tests by its authors; independent replication not established.\nOriginal source: <https://www.nature.com/articles/s41467-026-79906-7>\nSupporting source: <https://www.nature.com/articles/s41467-026-79906-7_reference.pdf>"
+    },
     {
       "category": "Mathematics",
       "evidenceKind": "proof",
