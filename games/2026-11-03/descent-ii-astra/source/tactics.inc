@@ -111,3 +111,43 @@ static void astra_d2_fired(object *o,int gun){
 }
 
 static void astra_d2_tactics_reset(void){memset(dt_states,0,sizeof dt_states);}
+
+
+/* pyre112: gentle modern movement for Original / Vertigo robots, solo only (the same gate as the
+ * volley warning). A robot the original data makes evasive at this difficulty (evade_speed above 0)
+ * sidesteps a player shot that would hit it, out of the shot's line; a badly damaged robot that is
+ * not a boss backs away from a close player instead of closing in. It keeps firing as before.
+ * Flight comfort > Gameplay turns it off. No random numbers. */
+typedef struct {int signature;fix64 dodge_until,next_scan;vms_vector dodge;} dm_state;
+static dm_state dm_states[MAX_OBJECTS];
+static int dm_on(void){static int on=1,calls;if(calls++%240==0)on=EM_ASM_INT(return Module.comfort?.robots===false?0:1);return on;}
+int astra_boost_enabled(void){static int on,calls;if(calls++%60==0)on=EM_ASM_INT(return Module.comfort?.boost?1:0);return on;}
+void astra_d2_move_frame(object *o){
+    if(!o||o<Objects||o>Objects+Highest_object_index||!ConsoleObject||!dt_enabled(o)||!dm_on())return;
+    robot_info *r=&Robot_info[o->id];ai_local *ail=&Ai_local_info[o-Objects];
+    if(o->ctype.ai_info.behavior==AIB_STILL||ail->previous_visibility<1)return;
+    dm_state *s=&dm_states[o-Objects];
+    if(s->signature!=o->signature||GameTime64+F1_0<s->next_scan){memset(s,0,sizeof *s);s->signature=o->signature;}
+    fix top=r->max_speed[Difficulty_level];if(top<=0)return;
+    vms_vector *vel=&o->mtype.phys_info.velocity;int moved=0;
+    if(r->evade_speed[Difficulty_level]>0&&GameTime64>=s->next_scan&&GameTime64>=s->dodge_until){
+        s->next_scan=GameTime64+F1_0/10;
+        for(int i=0;i<=Highest_object_index;i++){
+            object *w=&Objects[i];if(w->type!=OBJ_WEAPON||w->ctype.laser_info.parent_type!=OBJ_PLAYER)continue;
+            fix speed=vm_vec_mag_quick(&w->mtype.phys_info.velocity);if(speed<i2f(20))continue;
+            vms_vector dir=w->mtype.phys_info.velocity,rel,off;vm_vec_scale(&dir,fixdiv(F1_0,speed));
+            vm_vec_sub(&rel,&o->pos,&w->pos);fix along=vm_vec_dot(&rel,&dir);if(along<=0||along>i2f(70))continue;
+            off=rel;vm_vec_scale_add2(&off,&dir,-along);fix miss=vm_vec_mag_quick(&off);if(miss>o->size+i2f(3))continue;
+            if(miss<F1_0/8){off=o->orient.rvec;if((o-Objects)&1)vm_vec_negate(&off);}else vm_vec_scale(&off,fixdiv(F1_0,miss));
+            vm_vec_copy_scale(&s->dodge,&off,fixmul(top,fl2f(.65f+.12f*r->evade_speed[Difficulty_level])));s->dodge_until=GameTime64+fl2f(.4f);
+            EM_ASM(Module.d2Dodges=(Module.d2Dodges||0)+1);break;
+        }
+    }
+    if(GameTime64<s->dodge_until){
+        vms_vector unit=s->dodge;vm_vec_normalize_quick(&unit);fix part=vm_vec_dot(vel,&unit);vm_vec_scale_add2(vel,&unit,-part);vm_vec_add2(vel,&s->dodge);moved=1;
+    }else if(!r->boss_flag&&o->shields<fixmul(r->strength,fl2f(.3f))){
+        vms_vector away;vm_vec_sub(&away,&o->pos,&ConsoleObject->pos);fix dist=vm_vec_normalize_quick(&away);
+        if(dist<i2f(45)){fix part=vm_vec_dot(vel,&away),want=fixmul(top,fl2f(.55f));if(part<want){vm_vec_scale_add2(vel,&away,fixmul(want-part,min(F1_0,FrameTime*6)));moved=1;}}
+    }
+    if(moved){fix limit=fixmul(top,fl2f(1.3f)),now=vm_vec_mag_quick(vel);if(now>limit)vm_vec_scale(vel,fixdiv(limit,now));}
+}

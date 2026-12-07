@@ -370,6 +370,8 @@ void astra_mine_preview(int index,float clock,float zoom){
         am_set_door(id,open,&doors[0]);am_set_door(other,open,&doors[1]);
     }
     extern void astra_inspection_render(const vms_vector*,const vms_matrix*,int);astra_inspection_render(&eye,&orient,room);
+    /* pyre112: the tour is drawn through the same lens as flight (glow, film finish); Original surfaces stay as they were. */
+    if(!astra_native_compare){extern void astra_lens(int,int,int,int);astra_lens(0,0,SWIDTH,SHEIGHT);}
     am_restore_door(&doors[1]);am_restore_door(&doors[0]);
     astra_gallery_scene=astra_gallery_room=astra_gallery_side=-1;astra_refinement=1;astra_native_compare=0;astra_detail_upgrade=1;
     astra_material_pass=1;astra_mine_inspecting=0;astra_mine_clock=astra_mine_door=-1;astra_mine_wall=astra_mine_wall2=-1;

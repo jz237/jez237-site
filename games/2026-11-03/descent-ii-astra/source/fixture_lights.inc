@@ -69,10 +69,33 @@ static int ac_lamp_color(int room,int s,float out[3]){
     }
     ac_native_color(t,out);return tex&&tex->handle>0;
 }
+/* Corner shading (pyre112). A corner where several solid faces of the mine meet
+ * gets less of the light, like the soft occlusion of modern engines. For each
+ * vertex: the share of the faces touching it, over all rooms containing it, that
+ * are solid. About a third in the middle of a large floor or wall (no shading),
+ * two thirds along the foot of a wall, all of them in a closed corner. Doors
+ * count as open. Computed once per mine from the geometry. */
+static float ac_ao[MAX_VERTICES];
+static void ac_build_ao(int verts){
+    static unsigned short solid[MAX_VERTICES],total[MAX_VERTICES];
+    memset(solid,0,sizeof solid);memset(total,0,sizeof total);
+    for(int r=0;r<=Highest_segment_index;r++){
+        segment *g=&Segments[r];
+        for(int s=0;s<6;s++){
+            int closed=g->children[s]<0;
+            for(int k=0;k<4;k++){int v=g->verts[Side_to_verts[s][k]];if(v<0||v>=verts)continue;total[v]++;if(closed)solid[v]++;}
+        }
+    }
+    for(int v=0;v<MAX_VERTICES;v++){
+        float f=v<verts&&total[v]?(float)solid[v]/total[v]:0,t=fminf(1.f,fmaxf(0.f,(f-.34f)/.66f));
+        ac_ao[v]=t*t*(3-2*t);
+    }
+}
 static void ac_build(void){
     static int stamp[MAX_VERTICES],seen[MAX_SEGMENTS];static short queue[MAX_SEGMENTS],depth[MAX_SEGMENTS];static float acc[MAX_VERTICES][4];
     int verts=Highest_vertex_index+1;if(verts>MAX_VERTICES)verts=MAX_VERTICES;if(verts<0)verts=0;
     memset(acc,0,sizeof acc);memset(stamp,0,sizeof stamp);memset(seen,0,sizeof seen);
+    ac_build_ao(verts);
     const float reach=38.f*38.f;int id=0;ac_pending=0;ac_lamps=0;
     for(int room=0;room<=Highest_segment_index;room++)for(int s=0;s<6;s++){
         segment *seg=&Segments[room];side *face=&seg->sides[s];int base=face->tmap_num,top=face->tmap_num2&0x3fff;
@@ -128,6 +151,8 @@ void astra_cinema_vertex(g3s_lrgb *light,int v){
     /* Contrast about a middle light level: dim corners darker, lamp-lit corners brighter. */
     float scale=powf(fminf(l,1.f)/ac_tune[1],ac_tune[0]*k);const float *t=ac_tint[v];float amount=k*ac_tune[2]*t[3];
     r*=scale*(1+amount*(t[0]-1));g*=scale*(1+amount*(t[1]-1));b*=scale*(1+amount*(t[2]-1));
+    /* Corner shading: up to 45 percent less light in a closed corner at full strength. */
+    float occlusion=1-.45f*k*ac_ao[v];r*=occlusion;g*=occlusion;b*=occlusion;
     light->r=fl2f(fminf(1.f,fmaxf(0.f,r)));light->g=fl2f(fminf(1.f,fmaxf(0.f,g)));light->b=fl2f(fminf(1.f,fmaxf(0.f,b)));
 }
 /* Lamp selection for one room and one camera, reused by every face of the room

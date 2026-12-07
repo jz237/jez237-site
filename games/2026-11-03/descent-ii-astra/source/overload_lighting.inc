@@ -22,7 +22,8 @@ static void ov_apply_lights(ov_batch *p,float *basis){
         positions[k*4]=f2fl(view.p3_x);positions[k*4+1]=f2fl(view.p3_y);positions[k*4+2]=-f2fl(view.p3_z);positions[k*4+3]=l->radius;
         for(int a=0;a<3;a++){colors[k*4+a]=l->color[a];directions[k*4+a]=basis[a]*l->direction[0]+basis[3+a]*l->direction[1]+basis[6+a]*l->direction[2];}colors[k*4+3]=l->cone;
     }
-    glUniform1f(af_light_on,1);glUniform4fv(af_lpos,4,positions);glUniform4fv(af_lcolor,4,colors);glUniform4fv(af_ldir,4,directions);
+    /* pyre112: Overload rooms are lit mainly by their own lamps at the Cinematic lighting strength, the light that follows the camera dimmed. */
+    glUniform1f(af_room_cinema,astra_cinema());glUniform1f(af_light_on,1);glUniform4fv(af_lpos,4,positions);glUniform4fv(af_lcolor,4,colors);glUniform4fv(af_ldir,4,directions);
     glUniform1f(af_shadow_on,ov_shadow_stamp==ov_frame&&p->chunk==ov_shadow_chunk?1:0);
 }
 static void ov_shadow_bind(void){

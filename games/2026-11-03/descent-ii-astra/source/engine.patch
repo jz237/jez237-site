@@ -1206,6 +1206,32 @@ index fdb2e78..5ad8914 100644
  }
  
  #define ENABLE_COLLISION(type1,type2)					\
+diff --git a/d2/main/controls.c b/d2/main/controls.c
+index 3081a08..bc6f3f7 100644
+--- a/d2/main/controls.c
++++ b/d2/main/controls.c
+@@ -171,6 +171,21 @@ void read_flying_controls( object * obj )
+ 				multi_send_ship_status();
+ 		}
+ 	}
++	/* pyre112: Overload-style boost (Flight comfort > Gameplay, off by default; solo only). Without the
++	 * afterburner, the afterburner key gives a short burst from a built-in tank (about 1.2 seconds) that
++	 * refills by itself over about 4 seconds once the key is released. No energy is used. */
++	else if (!(Game_mode & GM_MULTI)) {
++		extern int astra_boost_enabled(void);
++		static fix boost_tank=F1_0;
++		if (astra_boost_enabled()) {
++			if (Controls.afterburner_state && boost_tank > 0) {
++				forward_thrust_time = fixmul(FrameTime, f1_0 + fixmul(min(f1_0/2, boost_tank) * 2, fl2f(.8f)));
++				boost_tank -= fixdiv(FrameTime, fl2f(1.2f));
++				if (boost_tank < 0) boost_tank = 0;
++			} else if (!Controls.afterburner_state)
++				boost_tank = min(f1_0, boost_tank + FrameTime/4);
++		}
++	}
+ 
+ 	// Set object's thrust vector for forward/backward
+ 	vm_vec_copy_scale(&obj->mtype.phys_info.thrust,&obj->orient.fvec, forward_thrust_time );
 diff --git a/d2/main/digiobj.c b/d2/main/digiobj.c
 index 4bb803a..b9fd4ae 100644
 --- a/d2/main/digiobj.c
@@ -3437,7 +3463,7 @@ index 163e08a..b4b8672 100644
  	lb->item = items;
  	lb->citem = default_item;
 diff --git a/d2/main/object.c b/d2/main/object.c
-index 602b2d5..56acfe6 100644
+index 602b2d5..c47dada 100644
 --- a/d2/main/object.c
 +++ b/d2/main/object.c
 @@ -425,6 +425,12 @@ void draw_cloaked_object(object *obj,g3s_lrgb light,fix *glow,fix64 cloak_start_
@@ -3541,15 +3567,16 @@ index 602b2d5..56acfe6 100644
  
  		// the following line uncommented by WraithX, 4-12-00
  		if (time_dead < DEATH_SEQUENCE_EXPLODE_TIME + F1_0 * 2)
-@@ -1962,6 +1993,7 @@ void object_move_one( object * obj )
+@@ -1962,6 +1993,8 @@ void object_move_one( object * obj )
  			//NOTE LINK TO CT_MORPH ABOVE!!!
  			if (Game_suspended & SUSP_ROBOTS) return;
  			do_ai_frame(obj);
 +            {extern void astra_ov_tactics_frame(object*);astra_ov_tactics_frame(obj);}
++            {extern void astra_d2_move_frame(object*);astra_d2_move_frame(obj);}
  			break;
  
  		case CT_WEAPON:		Laser_do_weapon_sequence(obj, doHomerFrame, idealHomerFrameTime, homerFrameCount); break; // CED
-@@ -2145,7 +2177,11 @@ void object_move_all()
+@@ -2145,7 +2178,11 @@ void object_move_all()
  
  	obj_delete_all_that_should_be_dead();
  
@@ -3562,7 +3589,7 @@ index 602b2d5..56acfe6 100644
  		ConsoleObject->mtype.phys_info.flags |= PF_LEVELLING;
  	else
  		ConsoleObject->mtype.phys_info.flags &= ~PF_LEVELLING;
-@@ -2630,3 +2666,5 @@ void set_homing_update_rate(int update_rate) {
+@@ -2630,3 +2667,5 @@ void set_homing_update_rate(int update_rate) {
  
  	con_printf(CON_DEBUG, "Homing update rate: %d\n", update_rate);
  }
