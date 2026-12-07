@@ -4,6 +4,435 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 183 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of January 27-February 2, 1986",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "Lucasfilm fractal adventures lead the games shelf; a small sober Challenger bulletin anchors the week",
+        "motifs": [
+          "fractal alien terrain on a Commodore CRT",
+          "The Eidolon and Koronis Rift disk boxes",
+          "compact Macintosh Plus and MIDI keyboard"
+        ],
+        "layout": "Warm aged newsprint, dense columns, red and blue headers, boxed modules, halftones, paper grain and slight ink bleed; no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Lucasfilm games get the largest headline and halftone. These are January-February magazine listings, not launches this week.",
+        "secondaryRail": "Print feature headlines verbatim with fixed page-map jump lines. Top 5 Music must explicitly say January 25 chart retrospective; do not label those positions February 1. Top 5 Computer Games is an unranked period selection."
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
+      "currentDate": "2026-12-07",
+      "historicDate": "1986-01-27",
+      "displayDate": "Week of January 27-February 2, 1986",
+      "edition": "Issue 183 - Weekly 1986 Computer & Culture Chronicle",
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-01-27.jpg",
+        "alt": "Newspaper-style Computer Chronicle front page for January 27-February 2, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "sources": [
+        {
+          "title": "COMPUTE! No. 68: MIDI, Newsroom, Telecomputing Today",
+          "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20%28Clean%29/Compute_Issue_068_1986_Jan.pdf",
+          "date": "1986-01"
+        },
+        {
+          "title": "Computer Gaming World No. 25",
+          "url": "https://manuals.plus/m/424c96650dd09a9fe4a04edc74d7006354bf991fffa776f1a745cc7b20653a70",
+          "date": "1986-01/1986-02"
+        },
+        {
+          "title": "Centre for Computing History: Macintosh Plus 1MB",
+          "url": "https://www.computinghistory.org.uk/det/11814/Apple-Macintosh-Plus-1MB/",
+          "date": "1986-01-16 (event; retrospective record)"
+        },
+        {
+          "title": "Polsson: 1986 chronology",
+          "url": "https://www.islandnet.com/~kpolsson/comphist/comp1986.htm",
+          "date": "retrospective"
+        },
+        {
+          "title": "Early Macintosh system chronology",
+          "url": "https://www.earlymacintosh.org/",
+          "date": "retrospective"
+        },
+        {
+          "title": "Billboard Top Rock Tracks",
+          "url": "https://www.worldradiohistory.com/Archive-All-Music/Billboard/80s/1986/BB-1986-02-01.pdf#page=20",
+          "date": "1986-02-01"
+        },
+        {
+          "title": "Mainstream Rock number-one chronology",
+          "url": "https://en.wikipedia.org/wiki/List_of_Billboard_Mainstream_Rock_number-one_songs_of_the_1980s",
+          "date": "retrospective"
+        },
+        {
+          "title": "The Numbers weekend box office",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1986/01/31",
+          "date": "1986-01-31/1986-02-02"
+        },
+        {
+          "title": "Rogers Commission report chapter III",
+          "url": "https://www.nasa.gov/history/rogersrep/v1ch3.htm",
+          "date": "1986-06 (retrospective investigation)"
+        },
+        {
+          "title": "NASA Challenger accident overview",
+          "url": "https://www.nasa.gov/challenger-sts-51l-accident/",
+          "date": "retrospective"
+        },
+        {
+          "title": "New Yorker: Technology Alone Is Not Enough",
+          "url": "https://www.newyorker.com/news/news-desk/steve-jobs-technology-alone-is-not-enough",
+          "date": "2011-10"
+        },
+        {
+          "title": "Pixar first press release",
+          "url": "https://alvyray.com/Pixar/documents/PixarsFirstPressRelease.pdf",
+          "date": "1986-02-10"
+        },
+        {
+          "title": "Billboard Top Rock Tracks, reproduced by ChartVault",
+          "url": "https://www.chartvault.fm/charts/billboard-mainstream-rock/1986-01-25",
+          "date": "1986-01-25 chart"
+        }
+      ],
+      "editorNote": "A winter games shelf of fractal worlds, a roomier Macintosh and music-making on the Commodore desk.",
+      "morningLine": "New worlds on a disk; a newsroom and recording studio at home.",
+      "lead": {
+        "headline": "Lucasfilm brings fractal worlds to the home-computer games shelf",
+        "dek": "The Eidolon and Koronis Rift put strange landscapes on the C64 and Atari shelf in January-February magazine coverage.",
+        "body": [
+          "Home-computer adventure is taking on an unfamiliar landscape. Computer Gaming World’s January-February issue lists two Lucasfilm games distributed by Epyx: The Eidolon and Koronis Rift. Both make fractal graphics a selling point, turning the machine’s screen into a window on worlds rather than a flat playing board.",
+          "The Eidolon sets its journey in a magical dimension. Its listing names the Commodore 64/128 and 64K Atari and gives a $39.95 price. The attraction is the meeting of an adventure setting with computer-generated scenery: an invitation to explore a place that looks unlike the usual corridor or platform.",
+          "Koronis Rift takes a different route into the same visual frontier. The player pilots a Surface Rover on the planet Koronis in the year 2249. The magazine again lists Commodore 64/128 and Atari versions at $39.95, placing two distinct excursions beside one another on the winter software shelf.",
+          "These are games of the moment in the January-February magazine, not announcements of a January 27 release. Alongside the same issue’s coverage of Elite, Ultima IV and Silent Service, they show a games desk increasingly occupied with exploration, simulated worlds and adventures large enough to outgrow a single screen."
+        ],
+        "sourceRefs": [
+          1
+        ],
+        "confidence": "period"
+      },
+      "stories": [
+        {
+          "headline": "Macintosh Plus adds room to grow",
+          "body": [
+            "Introduced January 16, the Macintosh Plus reaches the end of the month with a larger working memory and a clearer path to expansion. Its one megabyte can grow to four through SIMMs, giving the compact all-in-one more headroom without abandoning the familiar Macintosh form.",
+            "The specifications include an 8 MHz 68000, an 800 KB 3.5-inch disk drive and a SCSI connector. Cursor keys and a numeric keypad make the keyboard another practical change. This is a January introduction being weighed at the shop counter, not a new announcement this week.",
+            "The museum record gives a U.S. introductory price of $2,599. Buyers are purchasing working room and an expansion route as much as a familiar-looking computer; the cost of additional equipment still belongs in the household calculation."
+          ],
+          "sourceRefs": [
+            2,
+            3
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "A Commodore 64 can conduct a MIDI studio",
+          "body": [
+            "January COMPUTE! brings a small recording desk within sight of the Commodore owner. Philip I. Nelson reviews the Casio CZ-101 with Passport’s MIDI interface and software, linking a home computer to a digital synthesizer rather than asking its sound chip to do every job.",
+            "The CZ-101 offers 32 built-in tones and 16 programmable tone memories. MIDI/4 Plus records four tracks and allows overdubbing and editing; its maker claims a 5,000-note capacity. These are musical instructions, not sampled recordings of sound.",
+            "Review prices are $499 for the synthesizer, $129.95 for the Commodore interface and $99.95 each for Music Shop for MIDI and MIDI/4 Plus. The C64, disk drive and amplification or headphones remain additional requirements. Music Shop supplies score editing, although Nelson reports access to only 16 of the Casio’s built-in tones."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "Home publishing puts the newsroom on an eight-bit desk",
+          "body": [
+            "A school, user group or small business can become its own publisher with Springboard’s The Newsroom. Kathy Yakal’s January COMPUTE! review describes an icon-driven route from banner and clip art through copy, page layout and printing, at a listed $59.95.",
+            "The review covers Apple II and IBM PC/PCjr versions with 64K, plus the Commodore 64. A printer is required, and letter- or legal-size sheets provide the paper canvas. The attraction is not merely typing a letter but arranging a complete page.",
+            "The modem adds a particularly useful twist: Newsroom users can exchange stories and pictures across Apple, Commodore and IBM machines. The publication desk can therefore be a collaboration rather than an island, even when its contributors own incompatible computers."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Macintosh Plus",
+          "summary": "January model: 1MB RAM, expandable to 4MB; 8MHz 68000, SCSI and 800KB disk drive.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2,
+            3
+          ]
+        },
+        {
+          "title": "Casio CZ-101",
+          "summary": "Computer-linked digital synthesizer reviewed with a C64 MIDI interface; also playable standalone.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "The Newsroom",
+          "detail": "Page layout and printing for Apple II, IBM PC/PCjr and C64; $59.95 review price.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "name": "Print Shop Companion",
+          "detail": "Apple 64K; 12 fonts, 50 borders, 16 drawing tools and mouse control; $39.95 magazine listing.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "period"
+        },
+        {
+          "name": "System 3.0 / Finder 5.1",
+          "detail": "January Macintosh system bundle in Early Macintosh chronology.",
+          "sourceRefs": [
+            4
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — unranked January-February magazine selection",
+          "items": [
+            "The Eidolon",
+            "Koronis Rift",
+            "Elite",
+            "Ultima IV",
+            "Silent Service"
+          ],
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "period"
+        },
+        {
+          "label": "Top 5 Movies — January 31-February 2 domestic weekend",
+          "items": [
+            "Down and Out in Beverly Hills",
+            "The Color Purple",
+            "Murphy’s Romance",
+            "Youngblood",
+            "Out of Africa"
+          ],
+          "sourceRefs": [
+            7
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "The Eidolon / Koronis Rift",
+          "price": "$39.95 each",
+          "note": "CGW listing; not a universal dealer offer.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "item": "The Newsroom",
+          "price": "$59.95",
+          "note": "January review; printer and computer extra.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Casio CZ-101",
+          "price": "$499",
+          "note": "January review price; MIDI interface extra.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Passport C64 MIDI interface",
+          "price": "$129.95",
+          "note": "January review price.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Macintosh Plus",
+          "price": "$2,599",
+          "note": "US introductory price, not a weekly discount.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "chart": "Billboard Top Rock Tracks — January 25 chart retrospective",
+          "chartDate": "1986-01-25",
+          "rank": 1,
+          "title": "Silent Running",
+          "song": "Silent Running",
+          "artist": "Mike + the Mechanics",
+          "confidence": "period",
+          "sourceRefs": [
+            12
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks — January 25 chart retrospective",
+          "chartDate": "1986-01-25",
+          "rank": 2,
+          "title": "Kyrie",
+          "song": "Kyrie",
+          "artist": "Mr. Mister",
+          "confidence": "period",
+          "sourceRefs": [
+            12
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks — January 25 chart retrospective",
+          "chartDate": "1986-01-25",
+          "rank": 3,
+          "title": "Stages",
+          "song": "Stages",
+          "artist": "ZZ Top",
+          "confidence": "period",
+          "sourceRefs": [
+            12
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks — January 25 chart retrospective",
+          "chartDate": "1986-01-25",
+          "rank": 4,
+          "title": "Day By Day",
+          "song": "Day By Day",
+          "artist": "The Hooters",
+          "confidence": "period",
+          "sourceRefs": [
+            12
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks — January 25 chart retrospective",
+          "chartDate": "1986-01-25",
+          "rank": 5,
+          "title": "Give Blood",
+          "song": "Give Blood",
+          "artist": "Pete Townshend",
+          "confidence": "period",
+          "sourceRefs": [
+            12
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Kyrie reaches the rock summit",
+          "summary": "Mr. Mister is No. 1 on Billboard Top Rock Tracks dated February 1. The five-song music panel retains the explicitly dated January 25 chart.",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            5,
+            6
+          ]
+        },
+        {
+          "headline": "CGW adds more issues",
+          "summary": "Computer Gaming World No. 25 announces nine issues annually and whole-number issue numbering, not a fully monthly schedule.",
+          "confidence": "period",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "Build a home music desk",
+        "summary": "Casio CZ-101 $499; Passport C64 MIDI interface $129.95. Computer, disk equipment and listening equipment extra. January COMPUTE! review figures.",
+        "tagline": "Editorial period-style display, not a reproduced advertisement.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "market": {
+        "headline": "The whole system has a price",
+        "summary": "A $39.95 game assumes a computer; a $499 synthesizer is only part of a MIDI desk. Review and introductory prices describe individual pieces, not complete packages.",
+        "sourceRefs": [
+          0,
+          1,
+          2
+        ],
+        "confidence": "same-month"
+      },
+      "worldAnchor": {
+        "headline": "Challenger lost with seven aboard",
+        "summary": "Space shuttle Challenger launched January 28 at 11:38 a.m. EST and broke apart about 73 seconds later. All seven crew members, including teacher Christa McAuliffe, were lost.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          8,
+          9
+        ]
+      },
+      "bbsNote": {
+        "headline": "Faces and voices arrive in modem conferences",
+        "summary": "Arlan R. Levitan’s January COMPUTE! column, printed page 117, reports actual avatar-like visual/vocal conferencing, not live video. It describes earlier 1985 work and an October 1985 configuration; January is publication date.",
+        "posts": [
+          {
+            "topic": "Delphi origins",
+            "platform": "Delphi IconTact Macintosh SIG",
+            "text": "Harry Chesley combined his Visual Conference software with MacinTalk speech synthesis."
+          },
+          {
+            "topic": "CompuServe implementation",
+            "platform": "CompuServe Macintosh forum / MAUG",
+            "text": "Bob Perez’s VMCO displays participant face files and speaks typed words; generic faces substitute for missing files. The column illustrates a 19-person conference."
+          },
+          {
+            "topic": "Practical limits",
+            "platform": "512K Macintosh",
+            "text": "Requires a 512K Mac and several files; downloading the package could take over two hours. Face creation with Resource Editor was difficult for casual users. These are reported period experiences, not current access instructions."
+          }
+        ],
+        "sourceRefs": [
+          0
+        ]
+      },
+      "curiosity": {
+        "headline": "Your newspaper can travel between rival computers",
+        "summary": "The Newsroom treats the modem as a bridge between otherwise incompatible home machines.",
+        "detail": "January COMPUTE! says a Newsroom-equipped Apple II can exchange story and picture files with Commodore 64 or IBM versions. The $59.95 publishing package makes a surprisingly early cross-platform collaboration story.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "Computer coverage is January or January-February magazine material, not falsely dated launches.",
+          "February 1 rock No. 1 is verified; the five-song panel explicitly retains the January 25 chart because full February 1 positions were not verified.",
+          "Games are an unranked period selection; movies are the January 31-February 2 domestic weekend.",
+          "Challenger coverage gives the event and losses, not later investigative conclusions.",
+          "No verified gadget or underground event; those optional sections are omitted."
+        ]
+      }
+    },
+    {
       "currentDate": "2026-12-06",
       "historicDate": "1986-01-20",
       "displayDate": "Week of January 20-26, 1986",

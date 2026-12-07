@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-07",
+      "historicDate": "1986-01-27",
+      "displayDate": "Week of January 27-February 2, 1986",
+      "edition": "Issue 183 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "New worlds on a disk; a newsroom and recording studio at home.",
+      "leadHeadline": "Lucasfilm brings fractal worlds to the home-computer games shelf",
+      "storyHeadlines": [
+        "Macintosh Plus adds room to grow",
+        "A Commodore 64 can conduct a MIDI studio",
+        "Home publishing puts the newsroom on an eight-bit desk"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-01-27.jpg",
+      "thumb": "media/thumbs/1986-01-27.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-06",
       "historicDate": "1986-01-20",
       "displayDate": "Week of January 20-26, 1986",
