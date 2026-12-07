@@ -5091,5 +5091,30 @@
       "continuity": "Dry basaltic crescent dunes cross an ochre crater floor toward a pale eroded ridge called the Split Fin, with a single V-notch. A flat triangular basalt slab called Witness Stone lies upwind of the ridge. Black sand, copper dust, pale buff rock, thin dusty peach sky, sharp low sunlight from left. No ice, liquid, biology, settlements or machines.",
       "entryDescription": "A wide return links the changed dune edge to the unchanged Witness Stone and ridge; movement is illustrative, not a measured rate."
     }
+  },
+  {
+    "id": "2026-12-07-weekly-world-nacre-hollow-polar-light-field-chart",
+    "title": "Nacre Hollow: Polar Light Field Chart",
+    "tests": "NASA Mercury Facts and Moon Facts fetched and read 2026-12-07. Analogue facts only; all planetary values, geography and ice distribution hypothetical. Sources: https://science.nasa.gov/mercury/facts/ https://science.nasa.gov/moon/facts/; archive_slot=2026-12-07T00:20; concept=nacre-polar-crater-shadow-coldtrap-atlas; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 0/7",
+    "prompt": "Create the finished introductory scientific field atlas NACRE HOLLOW — POLAR LIGHT FIELD CHART, an exquisitely detailed realistic scientific-documentary artist's impression of an explicitly invented airless rocky planet. Artwork-led, organically integrated annotations, NOT rigid panels, cards or a mockup. Dominant sweeping elevated oblique landscape fills most of the image: a pewter-gray polar impact crater, Hollow Bowl, curving rim with smooth unbroken far skyline, broad shallow saddle in near rim. Low sunlight FROM LEFT rakes sharp silicate rubble on the outer lip; crater interior lies in deep shadow with physically subtle reflected illumination, not total featureless black. Inside at right a tall blunt rock buttress, Shade Pillar, shelters a SMALL chalk-white crescent of dirty ice-bearing regolith on the deepest floor. Ice is an explicitly hypothetical deposit, not confirmed observation. Black vacuum sky, no haze or blue atmospheric limb; no stars in sunlit exposure. Tactile angular breccia, fine powder, fractured boulders, crisp attached shadows and subtle gray variations. No dunes, ripples, rivers, liquid, windblown dust, life, people, machines, architecture, erupting rock or luminous ice.\n\nWeave a slender curved shadow-geometry sketch through natural negative space beside the main crater: small Sun-direction rays stop at the buttress, dark floor sheltered behind it; label 'Conditional inference: rim geometry blocks direct sunlight'. Integrate an intimate magnified study of rough dark grains partly covering dull white ice at lower right, connected with delicate open leader lines; label 'Speculative: ice-bearing regolith'. No glass crystals, blue glacier or floating cutaway. Add a restrained small planetary silhouette near the title with low axial tilt diagram marked 'Assumed low tilt'; avoid an invented star system chart. Preserve ample breathing room, the rich landscape dominates. Refined legible typography with exact title 'NACRE HOLLOW', subtitle 'Polar Light Field Chart'. Three concise open text groups, not boxes: 'OBSERVED ANALOGUES — Mercury and the Moon have polar shadow regions and evidence of water ice.'; 'CONDITIONAL INFERENCE — Persistent shade can favor cold trapping if temperatures and supply allow.'; 'SPECULATIVE WORLD — Invented planet, crater and ice distribution. No life assumed.' Small line 'Darkness alone does not prove ice.' Small footer 'Science-informed speculative world / artist’s impression'. Place tiny source line 'NASA: Mercury Facts; Moon Facts'. All scientific facts refer to real analogues, not observations of Nacre Hollow. Visual realism, careful exposure showing shadow detail without self-lit surfaces, monochrome mineral palette and exquisite geological scale. Direct finished atlas, no frame, watermark, logo or photographed paper. The chart begins a seven-part exploration of sunlight, shade and possible ice; do not depict future time changes or multiple scenes of collapsing terrain.",
+    "image": "images/2026-12-07-weekly-world-nacre-hollow-polar-light-field-chart.jpg",
+    "thumb": "thumbs/2026-12-07-weekly-world-nacre-hollow-polar-light-field-chart.webp",
+    "color": "#343432",
+    "date": "2026-12-07",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1230x1278",
+    "dedup": {
+      "conceptKey": "nacre-polar-crater-shadow-coldtrap-atlas",
+      "imageSha256": "c425155b2eb0ad0092737dea79d27d87d62fdf60c1cb48c7a2932dbe81ae9b67",
+      "imageDHash": "1bf8f93b9e8e4b4c"
+    },
+    "world": {
+      "name": "Nacre Hollow",
+      "description": "An invented airless rocky planet reveals how polar crater geometry separates sunlit rock from a persistent cold trap.",
+      "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
+      "entryDescription": "Establish the crater, assumptions and evidence distinctions."
+    }
   }
 ]
