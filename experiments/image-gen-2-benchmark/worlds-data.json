@@ -5166,5 +5166,30 @@
       "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
       "entryDescription": "A close surface study contrasts warm illuminated rubble and adjacent shaded rubble; no visible thermal glow."
     }
+  },
+  {
+    "id": "2026-12-07-weekly-world-nacre-hollow-the-hidden-crescent",
+    "title": "Nacre Hollow: The Hidden Crescent",
+    "tests": "Read NASA Mercury Facts and Moon Facts on 2026-12-07: https://science.nasa.gov/mercury/facts/ https://science.nasa.gov/moon/facts/ . Cratered regolith, sun/shade thermal contrast and polar ice are real analogue concepts; this planet, terrain and ice deposit are invented, not measured. Current composition revised to enclosed looking-out undercroft reveal, not the earlier open crater and rubble-boundary compositions; same next unposted story beat 3 retained.; archive_slot=2026-12-07T14:20; concept=buttress-undercroft-deposit-reveal; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 3/7",
+    "prompt": "Create a finished realistic scientific-documentary artist's impression of NACRE HOLLOW: THE HIDDEN CRESCENT. Advance the fourth connected story beat by revealing the hypothetical deposit from within the buttress undercroft. A low nearly horizontal camera sits entirely inside Shade Pillar's deepest recess looking OUT, an intimate sheltered interior composition, not a crater panorama, atlas, or sun-shadow boundary study. The huge blunt pewter-gray buttress fills the upper right two-thirds as a dark rough overhanging mass, with its foot grounded in regolith. Beneath it the full tapering white crescent is newly visible along the right-hand concave wall, curving toward the center of the frame. Make this shelter-and-deposit relationship the unmistakable hero. A narrow distant opening at LEFT admits only reflected illumination from a sunlit wall beyond. The deposit itself is completely shaded, softly modeled in faint neutral reflected light with subtle grain relief and occlusion, never self-luminous or under a direct beam. Exposure is adjusted to see shadow detail; the distant lit wall may be very bright. Camera geometry occludes most of the far rim; what little is visible remains smooth and unbroken. This new enclosed looking-out viewpoint is materially different from earlier open rim views and downward rubble-boundary closeups.\nThe invented dirty ice-bearing regolith forms a low matte chalk-white crescent mottled with charcoal dust, partially buried edges, irregular patches of settled powder and sparse angular inclusions, not transparent gemstones, a flowing glacier or pristine snow. Do not turn this into the following beat's macro grain study: use medium-wide depth and strong buttress enclosure. No age claims or measurements. Preserve Hollow Bowl's circular crater, broad near saddle outside the crop, right-hand interior deposit and blunt Shade Pillar. Low Sun outside from LEFT; all directly illuminated distant surfaces agree. Black vacuum in the tiny upper-left opening, no stars, haze, fog, wind or floating dust. No atmosphere, organisms, machines, structures, footprints, dunes, liquid, active volcanism, fantasy crystals, thermal glow or false color. The shelter is plausible geometric inference; the terrain and deposit are invented assumptions, not an observed alien discovery, and darkness alone does not prove ice.\nTactile photographic mineral detail, layered occlusion, restrained pewter/chalk/charcoal palette, asymmetry and breathing room. No painting, game sheen, collage, mockup or boxed diagrams. Small elegant title in quiet negative space 'NACRE HOLLOW', subtitle 'The Hidden Crescent'; unobtrusive readable footer 'Science-informed speculative world / artist’s impression' and subordinate line 'Hypothetical ice deposit • darkness alone is not proof'. No other text, logos or watermarks.",
+    "image": "images/2026-12-07-weekly-world-nacre-hollow-the-hidden-crescent.jpg",
+    "thumb": "thumbs/2026-12-07-weekly-world-nacre-hollow-the-hidden-crescent.webp",
+    "color": "#2f2f2c",
+    "date": "2026-12-07",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "buttress-undercroft-deposit-reveal",
+      "imageSha256": "ba2465ee98e52fac71ab85452820e24b0c8d71221bbe8ec4d59e2c625df416ba",
+      "imageDHash": "36e4d47019034204"
+    },
+    "world": {
+      "name": "Nacre Hollow",
+      "description": "An invented airless rocky planet reveals how polar crater geometry separates sunlit rock from a persistent cold trap.",
+      "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
+      "entryDescription": "Reflected-light view reveals hypothetical dirty ice beneath Shade Pillar; darkness is not proof of ice."
+    }
   }
 ]
