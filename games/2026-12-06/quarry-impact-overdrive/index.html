@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+	<meta name="theme-color" content="#141a18">
+	<title>Quarry Impact: Overdrive — Godot 3D Demolition Derby</title>
+	<meta name="description" content="Quarry Impact: Overdrive — an enhanced Godot 4.3 3D demolition derby and banger racing edition with real 4-wheel suspension physics, detachable body panels, dynamic weather, and AI rivals. Play free on Jez237.">
+	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23141a18'/%3E%3Cpath d='M32 8L56 32 32 56 8 32Z' fill='none' stroke='%23e5a93c' stroke-width='4'/%3E%3C/svg%3E">
+	<style>
+		html, body, #canvas {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background-color: #101513;
+			font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+			touch-action: none;
+			user-select: none;
+			-webkit-user-select: none;
+		}
+		#canvas {
+			display: block;
+		}
+		#canvas:focus {
+			outline: none;
+		}
+		#status {
+			position: fixed;
+			inset: 0;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			background: radial-gradient(circle at 50% 35%, #232c27 0%, #101513 70%);
+			color: #e9d9a9;
+			z-index: 20;
+			transition: opacity 0.35s ease;
+		}
+		#status.hidden {
+			opacity: 0;
+			pointer-events: none;
+		}
+		.badge {
+			font-size: 11px;
+			letter-spacing: 3px;
+			text-transform: uppercase;
+			color: #e5a93c;
+			border: 1px solid rgba(229, 169, 60, 0.45);
+			background: rgba(229, 169, 60, 0.1);
+			padding: 5px 12px;
+			border-radius: 999px;
+			margin-bottom: 14px;
+		}
+		h1 {
+			margin: 0;
+			font-size: clamp(1.8rem, 5vw, 3rem);
+			letter-spacing: 4px;
+			font-weight: 900;
+			text-transform: uppercase;
+			color: #f6ecd0;
+			text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+		}
+		.sub {
+			margin: 8px 0 24px;
+			font-size: 13px;
+			letter-spacing: 1.5px;
+			color: #a9b8b0;
+			text-transform: uppercase;
+		}
+		.bar-wrap {
+			width: min(380px, 82vw);
+			height: 10px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.08);
+			border: 1px solid rgba(229, 169, 60, 0.3);
+			overflow: hidden;
+		}
+		#status-progress-inner {
+			height: 100%;
+			width: 0%;
+			background: linear-gradient(90deg, #d9822b, #f3c453);
+			transition: width 0.12s linear;
+		}
+		#status-notice {
+			margin-top: 14px;
+			font-size: 12px;
+			letter-spacing: 1px;
+			color: #c7d1cb;
+			text-align: center;
+			max-width: min(460px, 88vw);
+		}
+		#status-notice.error {
+			color: #ff8e8e;
+		}
+	</style>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+	<canvas id="canvas">Your browser does not support the HTML5 canvas.</canvas>
+	<div id="status">
+		<div class="badge">Godot 4.3 Engine · 3D Physics Edition</div>
+		<h1>Quarry Impact: Overdrive</h1>
+		<div class="sub">Demolition Derby &amp; Banger Racing</div>
+		<div class="bar-wrap"><div id="status-progress-inner"></div></div>
+		<div id="status-notice">Loading Godot 3D engine &amp; quarry assets…</div>
+	</div>
+
+	<script>
+		// Transparently serve gzip-compressed .wasm.gz (stays well under Cloudflare Pages 25 MiB limit
+		// and downloads ~4x faster) when available, falling back to plain .wasm if not.
+		(function () {
+			if (typeof window.DecompressionStream === 'undefined') return;
+			const origFetch = window.fetch.bind(window);
+			window.fetch = async function (input, init) {
+				const url = typeof input === 'string' ? input : (input && input.url) || '';
+				if (url.endsWith('.wasm') && !url.endsWith('.wasm.gz')) {
+					try {
+						const gzResp = await origFetch(url + '.gz', init);
+						if (gzResp.ok && gzResp.body) {
+							const decompressed = gzResp.body.pipeThrough(new DecompressionStream('gzip'));
+							const headers = new Headers(gzResp.headers);
+							headers.set('Content-Type', 'application/wasm');
+							headers.delete('Content-Length');
+							headers.delete('Content-Encoding');
+							return new Response(decompressed, { status: 200, statusText: 'OK', headers });
+						}
+					} catch (e) {
+						console.warn('wasm.gz fallback:', e);
+					}
+				}
+				return origFetch(input, init);
+			};
+		})();
+	</script>
+	<script src="index.js"></script>
+	<script>
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6359040,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+		const engine = new Engine(GODOT_CONFIG);
+		const statusOverlay = document.getElementById('status');
+		const statusProgressInner = document.getElementById('status-progress-inner');
+		const statusNotice = document.getElementById('status-notice');
+
+		function setError(err) {
+			console.error(err);
+			statusNotice.classList.add('error');
+			statusNotice.textContent = (err && err.message) ? err.message : String(err);
+		}
+
+		engine.startGame({
+			onProgress: function (current, total) {
+				if (total > 0) {
+					const pct = Math.min(100, Math.round((current / total) * 100));
+					statusProgressInner.style.width = pct + '%';
+					statusNotice.textContent = 'Loading Quarry Impact: Overdrive… ' + pct + '%';
+				} else {
+					statusProgressInner.style.width = '65%';
+					statusNotice.textContent = 'Compiling 3D shaders & physics…';
+				}
+			}
+		}).then(() => {
+			statusProgressInner.style.width = '100%';
+			statusOverlay.classList.add('hidden');
+			setTimeout(() => statusOverlay.remove(), 450);
+		}, setError);
+	</script>
+</body>
+</html>
+
