@@ -5141,5 +5141,30 @@
       "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
       "entryDescription": "A low tangential view reveals the illuminated outer rim above the black interior."
     }
+  },
+  {
+    "id": "2026-12-07-weekly-world-nacre-hollow-across-the-shadow-boundary",
+    "title": "Nacre Hollow: Across the Shadow Boundary",
+    "tests": "Read NASA Mercury Facts and Moon Facts on 2026-12-07: https://science.nasa.gov/mercury/facts/ https://science.nasa.gov/moon/facts/ . Cratered regolith, sun/shade thermal contrast and polar ice are real analogue concepts; this planet, terrain and ice deposit are invented, not measured.; archive_slot=2026-12-07T07:20; concept=nacre-hollow-rubble-shadow-boundary; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 2/7",
+    "prompt": "Create a finished realistic scientific-documentary artist's impression of NACRE HOLLOW: ACROSS THE SHADOW BOUNDARY, third connected beat of the same invented airless polar crater. A close, downward oblique surface study, emphatically different from an aerial atlas or the previous sweeping tangential rim vista. Foreground and middle ground are dominated by intimately tactile angular pewter-gray silicate rubble and settled powder. A single sharply defined cast-shadow boundary runs diagonally from upper left to lower right across this continuous rubble bed. LEFT-side low sunlight picks out fracture planes, impact pits, grains and fine dust on one side; the adjacent shaded side shows faint neutral reflected-light detail, without becoming blue or luminous. Warm and cold here refer to the hypothetical thermal setting, NOT visible thermal emission: rocks remain neutral gray, no orange heat, no thermal glow, no false-color overlay and no numerical temperatures. Shadows on individual fragments consistently agree with the low Sun from LEFT. Sharp rock silhouettes transition naturally into the larger terrain shadow. Compose with a few large foreground fragments and progressively finer rubble beyond, not identical repeated pebbles; mineral detail with convincing occlusion and grounded contact shadows. Uppermost background gives just enough geography for continuity: the smooth unbroken distant curve of Hollow Bowl, its broad near saddle and the blunt interior buttress Shade Pillar on the right. A tiny partly hidden chalk-white crescent of hypothetical dirty ice-bearing regolith remains sheltered beneath that buttress, subordinate and not enlarged into a glacier or river. Close ground study is the hero; crater landmarks are modest background anchors. Black vacuum sky only if a narrow sliver is visible; no stars in sunlit exposure, no atmospheric haze. No life, people, machines, buildings, windblown dust, dunes, flowing liquid, weather, eruption or fantasy crystals. No claim that shadow alone proves ice. The landscape and ice distribution are invented assumptions constrained by real airless-body analogues. Photographic mineral texture and plausible reflected-light exposure, no illustration, painting, videogame sheen, collage or diagram. Elegant small readable title in upper negative space 'NACRE HOLLOW', subtitle 'Across the Shadow Boundary'. Unobtrusive footer 'Science-informed speculative world / artist’s impression' and small secondary line 'Invented terrain • reflected light, not a temperature map'. No boxed information panels, measurements, logo, watermark, frame or mockup. Preserve generous visual breathing room and rich natural detail.",
+    "image": "images/2026-12-07-weekly-world-nacre-hollow-across-the-shadow-boundary.jpg",
+    "thumb": "thumbs/2026-12-07-weekly-world-nacre-hollow-across-the-shadow-boundary.webp",
+    "color": "#494947",
+    "date": "2026-12-07",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "nacre-hollow-rubble-shadow-boundary",
+      "imageSha256": "b958975ac7e03e1b62563f49be0c87b1fee1f09398a95994a8c4dbec9d55e700",
+      "imageDHash": "f6cdf13c9739584e"
+    },
+    "world": {
+      "name": "Nacre Hollow",
+      "description": "An invented airless rocky planet reveals how polar crater geometry separates sunlit rock from a persistent cold trap.",
+      "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
+      "entryDescription": "A close surface study contrasts warm illuminated rubble and adjacent shaded rubble; no visible thermal glow."
+    }
   }
 ]
