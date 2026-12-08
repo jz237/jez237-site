@@ -31469,5 +31469,103 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-08-factual-infographic-factual-infographic-how-sinkholes-form",
+    "title": "Factual infographic: How sinkholes form",
+    "tests": "factual_subtype: factual-infographic; ; archive_slot=2026-12-08T00:20; concept=limestone-dissolution-sinkhole-collapse; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed scientific infographic titled “SINKHOLES: WHEN ROCK DISSOLVES”. A dominant luminous landscape cross-section in naturalistic geological painting shows rainfall entering fractures in soluble limestone, dissolved rock carried away, an underground space, and a surface depression. Integrate graceful open callouts and fine leader lines, no boxes. Show contrasting small studies: gradual subsidence in permeable sandy cover and abrupt collapse in clay-rich cover where support is lost. Indicate that groundwater pumping lowering levels can trigger sinkholes in susceptible areas. Include a spring and sinking stream as karst landscape context. Readable concise labels, precise rock and soil textures, flowing asymmetric composition, generous space, no invented figures or citations, no framed poster.",
+    "image": "images/2026-12-08-factual-infographic-factual-infographic-how-sinkholes-form.jpg",
+    "thumb": "thumbs/2026-12-08-factual-infographic-factual-infographic-how-sinkholes-form.webp",
+    "color": "#b3aa89",
+    "date": "2026-12-08",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "limestone-dissolution-sinkhole-collapse",
+      "imageSha256": "2efcfe2a0c0d276cfd4e2d69abac3c7155db7daf6a09c36d88c5c015e9293739",
+      "imageDHash": "1f13cecc989c3b8c"
+    },
+    "factualInfographic": {
+      "topic": "How dissolution and collapse create sinkholes in soluble bedrock",
+      "description": "A geological cutaway of dissolution, subsidence and collapse in karst terrain.",
+      "sourceNote": "USGS https://www.usgs.gov/water-science-school/science/sinkholes and National Park Service https://www.nps.gov/subjects/caves/karst-landscapes.htm describe soluble rock, karst and sinkhole formation.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-08T05:20:59.930030+00:00",
+        "sources": [
+          {
+            "id": "usgs",
+            "publisher": "U.S. Geological Survey",
+            "title": "Sinkholes",
+            "sourceType": "government-agency",
+            "url": "https://www.usgs.gov/water-science-school/science/sinkholes"
+          },
+          {
+            "id": "nps",
+            "publisher": "National Park Service",
+            "title": "Karst Landscapes",
+            "sourceType": "government-agency",
+            "url": "https://www.nps.gov/subjects/caves/karst-landscapes.htm"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Sinkholes are depressions with no natural external surface drainage; water typically drains into the subsurface.",
+            "sourceIds": [
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Groundwater dissolves soluble rock such as limestone, creating underground spaces.",
+            "sourceIds": [
+              "usgs",
+              "nps"
+            ]
+          },
+          {
+            "claim": "Rain and surface water percolate through joints in limestone, carrying dissolved carbonate away and gradually forming a depression.",
+            "sourceIds": [
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Where overlying land lacks sufficient support over underground spaces, the surface can collapse suddenly.",
+            "sourceIds": [
+              "usgs",
+              "nps"
+            ]
+          },
+          {
+            "claim": "Cover-subsidence sinkholes tend to develop gradually in permeable sandy cover.",
+            "sourceIds": [
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Cover-collapse sinkholes can develop abruptly where covering sediments contain significant clay.",
+            "sourceIds": [
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Karst landscapes can include sinkholes, sinking streams, caves and springs.",
+            "sourceIds": [
+              "usgs",
+              "nps"
+            ]
+          },
+          {
+            "claim": "Groundwater pumping that lowers groundwater levels can trigger sinkholes in susceptible areas.",
+            "sourceIds": [
+              "usgs"
+            ]
+          }
+        ]
+      },
+      "group": "nature-science"
+    }
   }
 ]

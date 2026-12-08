@@ -21791,5 +21791,48 @@
     ]
    }
   ]
+ },
+ "2026-12-08-factual-infographic-factual-infographic-how-sinkholes-form": {
+  "dek": "Sinkholes are depressions where water typically drains underground. Dissolution of soluble rock and loss of support can shape the surface gradually or abruptly.",
+  "glance": [
+   [
+    "Landscape",
+    "Karst"
+   ],
+   [
+    "Rock",
+    "Soluble limestone"
+   ],
+   [
+    "Drainage",
+    "Typically into the subsurface"
+   ],
+   [
+    "Processes",
+    "Dissolution and collapse"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Water and soluble rock",
+    "body": [
+     "Rain and surface water percolate through joints in limestone. Groundwater dissolves soluble rock and creates underground spaces. Dissolved carbonate is carried away, and a surface depression can gradually form. Karst landscapes can include sinkholes, sinking streams, caves and springs."
+    ],
+    "sources": [
+     "usgs",
+     "nps"
+    ]
+   },
+   {
+    "heading": "Subsidence and collapse",
+    "body": [
+     "Cover-subsidence sinkholes tend to develop gradually where covering sediments are permeable and contain sand. Cover-collapse sinkholes can develop abruptly where the covering sediments contain significant clay. If the land above underground spaces lacks sufficient support, the surface can collapse suddenly. Groundwater pumping that lowers groundwater levels can trigger sinkholes in susceptible areas."
+    ],
+    "sources": [
+     "usgs",
+     "nps"
+    ]
+   }
+  ]
  }
 }
