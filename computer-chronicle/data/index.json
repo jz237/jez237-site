@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-08",
+      "historicDate": "1986-02-03",
+      "displayDate": "Week of February 3-9, 1986",
+      "edition": "Issue 184 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Jobs backs Pixar; Carmen Sandiego puts the almanac on the games desk.",
+      "leadHeadline": "Jobs backs Pixar as Lucasfilm graphics unit goes independent",
+      "storyHeadlines": [
+        "Carmen Sandiego makes the almanac part of the chase",
+        "Three rival computers share the 68000 family tree",
+        "ST terminal software schedules the online night shift"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-02-03.jpg",
+      "thumb": "media/thumbs/1986-02-03.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-07",
       "historicDate": "1986-01-27",
       "displayDate": "Week of January 27-February 2, 1986",

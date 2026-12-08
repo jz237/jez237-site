@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 07 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of February 3-9, 1986 — Jobs backs Pixar as Lucasfilm graphics unit goes independent</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-02-03</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-03</guid>
+      <pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Majority investment puts Jobs in the chairman’s seat; Catmull stays president of the 43-person operation. Steven Jobs has acquired a majority interest in Lucasfilm’s graphics operation, putting the former Apple executive behind a specialist computer company called Pixar. A spokeswoman disclosed the sale Friday, February 7, according to Donna K. H. Walters’s February 8 Los Angeles Times report. The price was not disclosed, but was described as several million dollars; the 43 employees own the remaining interest. Also this week: Carmen Sandiego makes the almanac part of the chase · Three rival computers share the 68000 family tree · ST terminal software schedules the online night shift.</description>
+    </item>
     <item>
       <title>Week of January 27-February 2, 1986 — Lucasfilm brings fractal worlds to the home-computer games shelf</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-01-27</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-09-23</guid>
       <pubDate>Thu, 19 Nov 2026 12:00:00 GMT</pubDate>
       <description>A $5-million suit turns the cofounder’s new venture into a legal battleground. Apple sued Steve Jobs on September 23, escalating the dispute surrounding its departed cofounder and his new computer venture. The Los Angeles Times reports the action in its September 24 edition under a headline describing a $5-million lawsuit. Also this week: Lucasfilm’s delayed games reach Atari owners through Epyx · Amiga review makes the case for a multimedia personal computer · Atari’s ST roadmap promises cheaper machines and compact-disc storage.</description>
-    </item>
-    <item>
-      <title>Week of September 16-22, 1985 — Jobs resigns from Apple</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-09-16</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-09-16</guid>
-      <pubDate>Wed, 18 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Cofounder leaves the chairmanship and turns toward a higher-education computer venture. Steve Jobs has resigned as chairman of Apple Computer. His September 17 letter to A. C. Markkula Jr., reproduced in the September 18 Mercury News, brings a formal break between the 30-year-old cofounder and the company he helped build. A proposed new venture aimed at higher education now occupies his attention. Also this week: Ultima IV makes virtue the object of the adventure · Amiga promises a multimedia desktop, but buyers must separate promise from delivery · A modem becomes a route to college credit · Britain gives computer programs explicit copyright protection.</description>
     </item>
   </channel>
 </rss>

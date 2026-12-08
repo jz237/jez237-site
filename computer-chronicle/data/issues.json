@@ -4,6 +4,400 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
+      "currentDate": "2026-12-08",
+      "historicDate": "1986-02-03",
+      "displayDate": "Week of February 3-9, 1986",
+      "edition": "Issue 184 - Weekly 1986 Computer & Culture Chronicle",
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 184 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of February 3-9, 1986",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "A graphics hardware company leaves Lucasfilm; home-computer detective games supply colorful shelf imagery",
+        "motifs": [
+          "1980s specialized graphics workstation and halftone computer imagery",
+          "Apple II detective game, atlas and floppy disks",
+          "Atari ST with modem"
+        ],
+        "layout": "Warm aged newsprint, dense columns, red and blue section headers, boxed modules, halftones, grain and slight ink bleed; no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Jobs and Pixar are the strongest exact-week computing development and the main headline. Carmen Sandiego detective-play feature gets a large colorful Apple II halftone.",
+        "secondaryRail": "Use fixed page-map jumps and verbatim feature headlines. Top 5 Computer Games is an unranked period selection, never a sales chart."
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-02-03.jpg",
+        "alt": "Computer Chronicle newspaper-style front page for February 3-9, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "sources": [
+        {
+          "title": "Jobs Acquires Lucasfilm’s Graphics Unit — Donna K. H. Walters, Los Angeles Times",
+          "url": "https://www.latimes.com/archives/la-xpm-1986-02-08-fi-5742-story.html",
+          "date": "1986-02-08"
+        },
+        {
+          "title": "COMPUTE! issue 69, February 1986 — full issue OCR; pp.18–28,36–38,47,49,88,103 and advertisements",
+          "url": "https://archive.org/stream/1986-02-compute-magazine/Compute_Issue_069_1986_Feb_djvu.txt",
+          "date": "1986-02"
+        },
+        {
+          "title": "Billboard vol.98 no.6 — Top Rock Tracks p.18 and Home Video / Fast Forward",
+          "url": "https://www.worldradiohistory.com/Archive-All-Music/Billboard/80s/1986/BB-1986-02-08.pdf",
+          "date": "1986-02-08"
+        },
+        {
+          "title": "Box Office Mojo domestic weekend 6",
+          "url": "https://www.boxofficemojo.com/weekend/1986W06/",
+          "date": "1986-02-07/1986-02-09"
+        },
+        {
+          "title": "UPI — Julie Brossy: Duvalier flees (search-index verification)",
+          "url": "https://www.upi.com/Archives/1986/02/07/President-for-Life-Jean-Claude-Duvalier-fled-to-France-aboard-a-US/8487508136400/",
+          "date": "1986-02-07"
+        },
+        {
+          "title": "UPI — Fernando del Mundo: Philippine vote count (search-index verification)",
+          "url": "https://www.upi.com/Archives/1986/02/08/Philippine-vote-count-is-a-lengthy-process/4181508222800/",
+          "date": "1986-02-08"
+        },
+        {
+          "title": "Computer Gaming World No. 25",
+          "url": "https://manuals.plus/m/424c96650dd09a9fe4a04edc74d7006354bf991fffa776f1a745cc7b20653a70",
+          "date": "1986-01/1986-02"
+        }
+      ],
+      "editorNote": "Graphics machines seek new markets while home computers chase thieves, build empires and call online services.",
+      "morningLine": "Jobs backs Pixar; Carmen Sandiego puts the almanac on the games desk.",
+      "lead": {
+        "headline": "Jobs backs Pixar as Lucasfilm graphics unit goes independent",
+        "dek": "Majority investment puts Jobs in the chairman’s seat; Catmull stays president of the 43-person operation.",
+        "body": [
+          "Steven Jobs has acquired a majority interest in Lucasfilm’s graphics operation, putting the former Apple executive behind a specialist computer company called Pixar. A spokeswoman disclosed the sale Friday, February 7, according to Donna K. H. Walters’s February 8 Los Angeles Times report. The price was not disclosed, but was described as several million dollars; the 43 employees own the remaining interest.",
+          "Jobs becomes chairman without day-to-day operating duties. Edwin Catmull remains president. For Jobs, who started Next Inc. last September after leaving Apple, the investment is a separate foothold in computer graphics rather than a return to running Apple.",
+          "Lucasfilm formed its computer division in 1979. Its technology has served Industrial Light & Magic and Lucasfilm games, and Lucasfilm will continue using it for film animation. But Catmull describes filmmaking as only a minute market for this specialized hardware and software: medicine, printing and geophysics offer other possible customers.",
+          "The planned Pixar Image Computer is expected within 90 days at about $125,000. That is a prospective introduction, not a machine announced as shipping this week. The immediate story is an independent graphics-hardware business seeking markets beyond the film studio."
+        ],
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-week"
+      },
+      "stories": [
+        {
+          "headline": "Carmen Sandiego makes the almanac part of the chase",
+          "body": [
+            "An international thief is on the move, and the Apple II detective needs more than quick reflexes. Karen G. McCullough’s February COMPUTE! review of Where in the World Is Carmen Sandiego? describes a pursuit built around geographic clues and reference-book work. Broderbund’s $39.95 package includes the World Almanac and Book of Facts.",
+            "The player consults a fictional Interpol crime computer, follows clues between cities and must secure a warrant before making the arrest. The review counts 10 suspects, 30 cities and nearly 1,000 clues, with harder cases accompanying promotion.",
+            "McCullough recommends the game for fourth grade upward and finds learning opportunities for adults too. That is the reviewer’s judgment, not a measured educational result. The reviewed version requires an Apple II-series machine with 64K and a disk drive; February coverage does not establish a February launch."
+          ],
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "headline": "Three rival computers share the 68000 family tree",
+          "body": [
+            "The Macintosh, Atari 520ST and Commodore Amiga cannot simply exchange software, yet their family trees meet at Motorola’s 68000. Selby Bateman’s February COMPUTE! feature explains the hybrid 16/32-bit architecture behind the three rival machines.",
+            "The processor is not the whole computer. The magazine credits the Amiga’s three custom VLSI support chips with offloading sophisticated work, illustrating why machines with a common CPU can behave quite differently.",
+            "The feature also looks ahead to the 68020, capable of addressing four gigabytes. Its discussion of possible future Macs, Amigas and STs is speculation, not a list of announced products. The reported 20 MHz testing announcement dates from the preceding November."
+          ],
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "headline": "ST terminal software schedules the online night shift",
+          "body": [
+            "Atari 520ST owners have a commercial terminal package to consider in Mark of the Unicorn’s PC/InterComm. George Miller’s February COMPUTE! review lists it at $124 and tests it on CompuServe with a Hayes Smartmodem 1200. He calls it the first commercial terminal program marketed for the ST.",
+            "Stored connection settings, VT100/VT102 emulation, XMODEM and Kermit support reduce the routine work of a session. Scheduled dialing and unattended file transfers suggest leaving the computer to work overnight when communications rates are lower.",
+            "The selectable 50–19,200 bps range includes direct computer-to-computer connections; it does not promise a 19,200-bps ordinary dial-up modem. Miller also notes limitations: no directory command and no easy trip to the GEM desktop and back."
+          ],
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "68000 family",
+          "summary": "February feature connects Macintosh, Amiga and ST; 68020 future-machine discussion is speculation.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "title": "Pixar Image Computer",
+          "summary": "Contemporary report: planned within 90 days, about $125,000; medical, printing and geophysical applications.",
+          "confidence": "same-week",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "PC/InterComm",
+          "detail": "Mark of the Unicorn terminal package, $124; February review, not established release date.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "name": "SpeedCalc for Apple II",
+          "detail": "Kevin Martin spreadsheet program featured beginning p.88 in February COMPUTE!; editorial type-in software, not a newly priced retail release.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — unranked January-February magazine selection",
+          "items": [
+            "Where in the World Is Carmen Sandiego?",
+            "Reach for the Stars",
+            "High Rise",
+            "The Eidolon",
+            "Koronis Rift"
+          ],
+          "sourceRefs": [
+            1,
+            6
+          ],
+          "confidence": "period"
+        },
+        {
+          "label": "Top 5 Movies — February 7-9 domestic weekend",
+          "items": [
+            "Down and Out in Beverly Hills",
+            "The Color Purple",
+            "Murphy’s Romance",
+            "Out of Africa",
+            "F/X"
+          ],
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Carmen Sandiego",
+          "price": "$39.95",
+          "note": "$39.95 publisher/package price in review, p.47.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Reach for the Stars",
+          "price": "$45",
+          "note": "$45 review price, p.36.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "PC/InterComm",
+          "price": "$124",
+          "note": "$124 review price, p.38.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Hayes Smartmodem 2400",
+          "price": "$599.00",
+          "note": "$599.00 advertised dealer price in February COMPUTE!; not MSRP or confirmed transaction.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Hayes Smartmodem 300",
+          "price": "$139.00",
+          "note": "$139.00 advertised dealer price in same modem listing.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Radio Shack telephone-line surge protector",
+          "price": "$12.95",
+          "note": "$12.95, part 43-102, quoted by Arlan R. Levitan on p.103.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "musicChart": [
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-02-08",
+          "song": "Stages",
+          "title": "Stages",
+          "artist": "ZZ Top",
+          "rank": 1,
+          "confidence": "exact-date",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-02-08",
+          "song": "Kyrie",
+          "title": "Kyrie",
+          "artist": "Mr. Mister",
+          "rank": 2,
+          "confidence": "exact-date",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-02-08",
+          "song": "Day by Day",
+          "title": "Day by Day",
+          "artist": "The Hooters",
+          "rank": 3,
+          "confidence": "exact-date",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-02-08",
+          "song": "Sanctify Yourself",
+          "title": "Sanctify Yourself",
+          "artist": "Simple Minds",
+          "rank": 4,
+          "confidence": "exact-date",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "chart": "Billboard Top Rock Tracks",
+          "chartDate": "1986-02-08",
+          "song": "Silent Running",
+          "title": "Silent Running",
+          "artist": "Mike & the Mechanics",
+          "rank": 5,
+          "confidence": "exact-date",
+          "sourceRefs": [
+            2
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "F/X opens fifth; Hannah and Her Sisters opens in limited release",
+          "summary": "F/X takes $3,240,695 on 914 screens; Hannah and Her Sisters takes $1,265,826 on 54 screens, tenth overall, during February 7–9.",
+          "confidence": "same-week",
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "Put a reference library on the games desk",
+        "summary": "Where in the World Is Carmen Sandiego? — $39.95 with World Almanac and Book of Facts. Apple II-series, 64K and disk drive required; February review price.",
+        "tagline": "Editorial period-style display, not a reproduced advertisement.",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "market": {
+        "headline": "Graphics seeks customers beyond the movies",
+        "summary": "Catmull identifies medicine, printing and geophysics as applications for specialist graphics. The planned roughly $125,000 Pixar Image Computer addresses a different market from the home-computer shelf.",
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-week"
+      },
+      "worldAnchor": {
+        "headline": "Duvalier leaves Haiti",
+        "summary": "Jean-Claude Duvalier fled Haiti for France on February 7 aboard a U.S. Air Force plane, according to the contemporary UPI dispatch.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          4
+        ]
+      },
+      "bbsNote": {
+        "headline": "ST callers automate the night shift; telecom gadgets protect the connection",
+        "summary": "February COMPUTE! supplies an actual terminal review, a practical telecom column and a contemporary CompuServe advertisement. These are documented notes, not invented BBS transcripts.",
+        "posts": [
+          {
+            "topic": "Scheduled sessions",
+            "platform": "Atari 520ST / PC/InterComm",
+            "text": "Miller reports scheduled dialing and unattended transfers, suggesting overnight use when communications rates are lower; tested on CompuServe with a Hayes 1200."
+          },
+          {
+            "topic": "Protect the phone line too",
+            "platform": "Telecomputing Today, p.103",
+            "text": "Arlan R. Levitan distinguishes AC surge protection from telephone-line protection and quotes $12.95 for Radio Shack’s line protector; also discusses RS-232 protection and printer buffers."
+          },
+          {
+            "topic": "National online social space",
+            "platform": "CompuServe advertisement",
+            "text": "Ad promotes electronic mail, national bulletin boards, special-interest forums, multichannel CB simulation, games, shopping and banking; these are advertiser claims, not an independent subscriber census."
+          }
+        ],
+        "sourceRefs": [
+          1
+        ]
+      },
+      "curiosity": {
+        "headline": "One phone line for the writer, three for lonely computers",
+        "summary": "Telecomputing columnist’s four-line computer room provokes a telephone technician’s puzzled question.",
+        "detail": "In Gadgets for Better Telecomputing (COMPUTE!, February, p.103), Arlan R. Levitan jokes that his computers get lonely and call their friends, then invokes WarGames. It is an authorial anecdote, not evidence of autonomous machine calls. The practical point is to keep voice and modem lines separate.",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "gadgetWatch": {
+        "headline": "Unified remotes promise relief from the living-room handset pile",
+        "summary": "Frank Lovece’s Fast Forward column in Billboard, February 8, describes unified infrared remote controls as a growing product category. RCA Dimensia’s Intelligent Audio/Video unit handles eight components; a simpler unit is supplied with RCA’s $349 MSR140 AM/FM receiver. The RCA units remain limited to RCA components. Coverage date is verified; not a claim that the products launched this week.",
+        "confidence": "same-week",
+        "sourceRefs": [
+          2
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "Same-month magazine coverage does not establish exact release dates.",
+          "No milestone designation: a strong weekly lead does not require an Extra Edition; future Pixar film history must not leak into period narration.",
+          "InfoWorld February 3 was located bibliographically but full text could not be retrieved; no unsupported facts were taken from it.",
+          "An obsolete World Radio History URL returned a November 1985 issue despite its filename; rejected. Chart comes exclusively from the alternate URL whose masthead and chart both read February 8, 1986.",
+          "No named underground crews verified; company names intentionally excluded from groups.",
+          "Top 5 Computer Games is an unranked period selection: three February COMPUTE! items plus two January-February CGW selections, not a sales ranking.",
+          "Pixar announcement follows the contemporary February 7 disclosure; no later film history or retrospective sale price imported."
+        ]
+      }
+    },
+    {
       "masthead": {
         "title": "Computer Chronicle",
         "subtitle": "Issue 183 - Weekly 1986 Computer & Culture Chronicle",
