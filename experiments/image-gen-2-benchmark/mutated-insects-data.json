@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-07-mutated-insects-cellular-crookspine-triplicate-mole-cricket",
+  "title": "Crookspine Mole Cricket",
+  "description": "A fictional mutant with triplicated digging forelimbs, a corkscrew abdomen and a huge translucent thoracic sac; inset shows angular fused cells packed with unequal nuclei.",
+  "prompt": "Photorealistic macro nature photograph of ONE living fictional severely mutated mole cricket on damp red clay among exposed grass roots at twilight, whole animal dominant and fully visible in three-quarter lateral view. Unmistakably grotesque mutant body plan at first glance, not an ordinary pretty insect: three enormous shovel forelimbs grow side by side from each shoulder, creating a crowded six-shovel front digging assembly with visibly independent rooted joints; its elongated abdomen bends upward into a tight irregular corkscrew of articulated segments; a gigantic translucent amber thoracic sac bulges asymmetrically off its right side, almost the size of the abdomen, with dark branching tracheal tubes visible inside. Short rear walking limbs brace the twisted body against wet clay. All abnormalities clearly visible in silhouette, organically grown from continuous living cuticle, not glued-on parts. Fully nonhuman cricket head, small dark compound eyes and chewing mandibles, no human facial structures. Homologous structures and shared lineage anchor this fictional evolutionary fusion; seamless tissue integration, epidermal continuity, vascularized exoskeleton and interwoven muscle and shell connect the duplicated shoulders and swollen thorax. Load-bearing architecture, jointed biomechanics, articulated segments and tendon visibility convey muscular hypertrophy adapted for digging despite asymmetrical growth. Damp mouth membranes, tracheal tubes, scarring from molting, tiny adhering clay grains and biological weathering establish a living organism in its soil ecological niche. Earthy burgundy cuticle, amber sac, cold blue twilight and a soft low raking macro flash; 100mm macro lens, focus-stacked documentary detail, realistic shadows, unsettling but not gory. In the upper right corner add one small sharply distinct circular microscope-style inset, occupying about one sixth of the frame, showing the same insect's fictional altered cells: jagged interlocking polygonal cells fused into uneven giant chambers, each containing many unequal copper-coloured nuclei and cloudy violet cytoplasm with dense angular inclusions. Inset clearly separate from the environment, microscopy appearance, not a second insect. Main insect occupies most of the portrait composition. Fictional anatomy, no real biology claim. No text, letters, labels or watermark.",
+  "image": "images/mutated-insects/2026-12-07-crookspine-mole-cricket-78c524ae.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-07-crookspine-mole-cricket-78c524ae.jpg",
+  "date": "2026-12-07",
+  "slot": "2026-12-07T19:30",
+  "size": "1086x1448",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1579656681183252560"
+ },
+ {
   "id": "2026-12-06-mutated-insects-cellular-doublemask-fanbelly-lace-bug",
   "title": "Doublemask Lace Bug",
   "description": "A fictional mutant with a sideways partial second head, a five-lobed swollen abdomen and stalked wings growing from its forelegs; inset shows fused ribbon cells with ring-shaped nuclei.",
