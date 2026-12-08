@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T03:46:23.771Z",
+  "updatedAt": "2026-12-08T04:57:35.655Z",
   "source": "yahoo-finance-chart",
   "stocks": [
     {
@@ -948,7 +948,7 @@
       "change": -6.9085,
       "changeAmount": -12.97,
       "prevClose": 187.74,
-      "dayLow": 172.99,
+      "dayLow": 173,
       "dayHigh": 182.28,
       "range52w": [
         147.82,
@@ -2062,9 +2062,9 @@
         "Bank/healthcare moves"
       ],
       "kind": "instrument",
-      "price": 50420.61,
+      "price": 50420.6,
       "change": -0.7932,
-      "changeAmount": -403.12,
+      "changeAmount": -403.13,
       "prevClose": 50823.73,
       "dayLow": 50322.21,
       "dayHigh": 50905.92,
@@ -2135,10 +2135,10 @@
         51257.3203,
         51156.8711,
         50760.7891,
-        50420.6094
+        50420.6016
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-07T21:48:23.000Z",
+      "quoteUpdatedAt": "2026-12-07T21:00:00.000Z",
       "yahooSymbol": "^DJI"
     },
     {
@@ -2364,12 +2364,12 @@
         "Global growth data"
       ],
       "kind": "instrument",
-      "price": 104.727,
-      "change": -0.1078,
-      "changeAmount": -0.113,
+      "price": 104.749,
+      "change": -0.0868,
+      "changeAmount": -0.091,
       "prevClose": 104.84,
       "dayLow": 104.61,
-      "dayHigh": 104.734,
+      "dayHigh": 104.756,
       "range52w": [
         95.55,
         105.31
@@ -2437,10 +2437,10 @@
         105.04,
         104.9,
         104.64,
-        104.727
+        104.749
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-08T03:36:44.000Z",
+      "quoteUpdatedAt": "2026-12-08T04:47:44.000Z",
       "yahooSymbol": "DX-Y.NYB"
     },
     {
@@ -2464,9 +2464,9 @@
         "Dollar/yield moves"
       ],
       "kind": "instrument",
-      "price": 47083.87,
-      "change": 3.8043,
-      "changeAmount": 1725.58,
+      "price": 47262.45,
+      "change": 4.198,
+      "changeAmount": 1904.16,
       "prevClose": 45358.29,
       "dayLow": 46555.207,
       "dayHigh": 47523.47,
@@ -2474,7 +2474,7 @@
         40863.93,
         97860.6
       ],
-      "volume": 44231987200,
+      "volume": 43623104512,
       "currency": "USD",
       "exchange": "CCC",
       "chart": [
@@ -2537,10 +2537,10 @@
         45358.2891,
         43018.3359,
         46408.9492,
-        47083.8711
+        47262.4492
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-08T03:46:43.000Z",
+      "quoteUpdatedAt": "2026-12-08T04:57:44.000Z",
       "yahooSymbol": "BTC-USD"
     },
     {
@@ -2565,9 +2565,9 @@
         "Geopolitics"
       ],
       "kind": "instrument",
-      "price": 81.27,
-      "change": -6.5755,
-      "changeAmount": -5.72,
+      "price": 81.17,
+      "change": -6.6904,
+      "changeAmount": -5.82,
       "prevClose": 86.99,
       "dayLow": 80.8,
       "dayHigh": 81.34,
@@ -2575,7 +2575,7 @@
         54.98,
         119.48
       ],
-      "volume": 10420,
+      "volume": 11426,
       "currency": "USD",
       "exchange": "NY Mercantile",
       "chart": [
@@ -2638,10 +2638,10 @@
         84.36,
         83.15,
         81.59,
-        81.27
+        81.17
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-08T03:36:45.000Z",
+      "quoteUpdatedAt": "2026-12-08T04:47:38.000Z",
       "yahooSymbol": "CL=F"
     },
     {
@@ -2666,9 +2666,9 @@
         "Geopolitical risk"
       ],
       "kind": "instrument",
-      "price": 3808.8,
-      "change": 3.5141,
-      "changeAmount": 129.3,
+      "price": 3796.4,
+      "change": 3.1771,
+      "changeAmount": 116.9,
       "prevClose": 3679.5,
       "dayLow": 3786.6,
       "dayHigh": 3820.9,
@@ -2676,7 +2676,7 @@
         3425.2,
         5586.2
       ],
-      "volume": 16566,
+      "volume": 19206,
       "currency": "USD",
       "exchange": "COMEX",
       "chart": [
@@ -2739,10 +2739,10 @@
         3770.8999,
         3783.3,
         3784.8,
-        3808.8
+        3796.3999
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-08T03:36:43.000Z",
+      "quoteUpdatedAt": "2026-12-08T04:47:24.000Z",
       "yahooSymbol": "GC=F"
     }
   ],
