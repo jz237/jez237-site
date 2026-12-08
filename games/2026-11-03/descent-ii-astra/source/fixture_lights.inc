@@ -4,6 +4,14 @@ static float afx_lamps[4][4],afx_colors[4][4],afx_light_world[4][4],afx_axes[4][
 /* Object draws use a local g3 instance. Transform world fixture positions into
  * that instance before projecting; otherwise light would rotate with the robot. */
 static object *afx_instance;
+/* pyre114: lights gathered once per rendered view before the mine is drawn (astra_frame_lights in
+ * astra_lens.inc), in view space: the shots that light the view most, for the walls, Overload rooms,
+ * robots and the ship. Only with Cinematic lighting above 0%: at 0% every shader keeps its earlier single
+ * orange shot light. */
+static float astra_shot_pos[4][4],astra_shot_col[4][4];
+static int astra_shot_frame=-1;
+extern int framecount;
+static float astra_shots_live(void){return astra_shot_frame==framecount?1.f:0.f;}
 static void afx_point(g3s_point *out,const vms_vector *world){
     if(!afx_instance){g3_rotate_point(out,world);return;}
     vms_vector d,local;vm_vec_sub(&d,world,&afx_instance->pos);vm_vec_rotate(&local,&d,&afx_instance->orient);g3_rotate_point(out,&local);

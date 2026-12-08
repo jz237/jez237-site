@@ -90,7 +90,7 @@ int astra_overload_side(int room){
     GLboolean cull=glIsEnabled(GL_CULL_FACE),depth=glIsEnabled(GL_DEPTH_TEST),blend=glIsEnabled(GL_BLEND),depthmask=astra_depth_write;
     GLenum blend_source=astra_blend_source,blend_dest=astra_blend_dest;float blend_color[4];memcpy(blend_color,astra_blend_value,sizeof blend_color);
     glDisable(GL_CULL_FACE);glEnable(GL_DEPTH_TEST);glUseProgram(fleet_program);
-    ov_shadow_bind();
+    ov_shadow_bind();af_shot_uniforms();glUniform1f(af_actor_rim,0);
     glUniform3f(af_energy,.58,.58,.58);glUniform4fv(af_flash,1,astra_flash);glUniform1f(af_clock,astra_visual_clock());
     vms_vector origin={0,0,0};g3s_point pt;g3_rotate_point(&pt,&origin);glUniform3f(af_origin,f2fl(pt.p3_x),f2fl(pt.p3_y),-f2fl(pt.p3_z));
     float basis[9];for(int k=0;k<3;k++){vms_vector axis={0,0,0},rot;if(k==0)axis.x=F1_0;else if(k==1)axis.y=F1_0;else axis.z=F1_0;g3_rotate_delta_vec(&rot,&axis);basis[k*3]=f2fl(rot.x);basis[k*3+1]=f2fl(rot.y);basis[k*3+2]=-f2fl(rot.z);}

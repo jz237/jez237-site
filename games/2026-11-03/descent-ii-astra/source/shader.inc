@@ -53,7 +53,7 @@ static void astra_init_shader(void)
         "void main(){gl_Position=ftransform();uv=gl_MultiTexCoord0.xy;light=gl_Color;p=gl_Vertex.xyz;}";
     const char *fs="precision highp float;varying highp vec2 uv;varying mediump vec4 light;varying highp vec3 p;"
         "uniform vec4 crease[4];"
-        "uniform sampler2D colorMap,detailMap,nativeMap,nativeTop,doorMap;uniform float doorActive,doorLayer;uniform vec4 doorTiles;uniform vec3 doorScale;uniform vec3 generatedTint,topGeneratedTint;uniform float generatedShape,topGeneratedShape;uniform vec4 generatedRect,topGeneratedRect;uniform mat3 geologyWorld;uniform vec3 geologyEye;uniform vec4 boundaryPlane;uniform float geologyOn;uniform float district;uniform float faithful,topFaithful,nativeCompare;uniform mat3 basis;uniform vec4 lamp,shot,surface;uniform vec4 fixturePos[4],fixtureColor[4],fixtureAxis[4];uniform vec4 hazeLamp[3],hazeColor[3];uniform float cinemaGloss;uniform float doorMotion;uniform vec2 density;uniform float refinement,detailUpgrade,materialPass;uniform sampler2D topMap,topDetail;uniform float paired,topTurn;"
+        "uniform sampler2D colorMap,detailMap,nativeMap,nativeTop,doorMap;uniform float doorActive,doorLayer;uniform vec4 doorTiles;uniform vec3 doorScale;uniform vec3 generatedTint,topGeneratedTint;uniform float generatedShape,topGeneratedShape;uniform vec4 generatedRect,topGeneratedRect;uniform mat3 geologyWorld;uniform vec3 geologyEye;uniform vec4 boundaryPlane;uniform float geologyOn;uniform float district;uniform float faithful,topFaithful,nativeCompare;uniform mat3 basis;uniform vec4 lamp,shot,surface;uniform vec4 fixturePos[4],fixtureColor[4],fixtureAxis[4];uniform vec4 hazeLamp[3],hazeColor[3];uniform float cinemaGloss;uniform vec4 shots[4],shotColor[4];uniform float shotMix;uniform float doorMotion;uniform vec2 density;uniform float refinement,detailUpgrade,materialPass;uniform sampler2D topMap,topDetail;uniform float paired,topTurn;"
         AR_ROOM_GLSL AS_STRATA_GLSL
         "float hash(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}"
         "float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}"
@@ -120,7 +120,10 @@ static void astra_init_shader(void)
         "col+=vec3(.84,.91,1.)*pow(max(0.,dot(n,beam)),expn)*(.07+.15*metal)*room;"
         "vec3 lampTint=mix(vec3(1.,.75,.46),vec3(.40,.76,.85),step(1.5,surface.y)*(1.-step(2.5,surface.y)));"
         "col+=lampTint*glint*(.12+.35*metal)*(1.-rock*.8);"
-        "col+=vec3(1.,.29,.085)*fire*(a.rgb*.64*max(0.,dot(n,D))+.38*pow(max(dot(n,normalize(D+eye)),0.),25.));"
+        "col+=(1.-shotMix)*vec3(1.,.29,.085)*fire*(a.rgb*.64*max(0.,dot(n,D))+.38*pow(max(dot(n,normalize(D+eye)),0.),25.));"
+        /* pyre114: with Cinematic lighting, up to four nearby shots light the walls, each in its own colour. */
+        "if(shotMix>0.){for(int i=0;i<4;i++){if(shotColor[i].w<=0.||shotColor[i].w>1.5)continue;vec3 S=shots[i].xyz-p;float sl=length(S);S/=max(.01,sl);float sf=pow(max(0.,1.-sl/max(1.,shots[i].w)),2.);"
+        "col+=shotColor[i].rgb*sf*(a.rgb*(.10+.90*max(0.,dot(n,S)))*cavity+pow(max(dot(n,normalize(S+eye)),0.),max(12.,expn*.6))*(.16+.34*metal)*(1.-rock*.7));}}"
         /* Cinematic lighting (pyre112): a glossy floor or wall shows each lamp as a soft streak stretched toward
            the viewer, as wet or polished metal does. Rock barely, metal and wet surfaces most. */
         /* The streak follows the face, mostly ignoring small bumps (a bumpy normal scattered it into blotches), and rock has none. */
@@ -294,6 +297,7 @@ static int astra_material_begin(ogl_texture *tex,const float *p,const float *uv)
     glUniform4fv(AS_UNIFORM(astra_program,"fixtureAxis[0]"),4,&afx_axes[0][0]);
     glUniform4fv(AS_UNIFORM(astra_program,"fixturePos[0]"),4,&afx_lamps[0][0]);glUniform4fv(AS_UNIFORM(astra_program,"fixtureColor[0]"),4,&afx_colors[0][0]);
     glUniform4fv(astra_fixture,1,astra_lamp);glUniform4fv(astra_moving,1,astra_flash);
+    {float live=astra_shots_live();glUniform1f(AS_UNIFORM(astra_program,"shotMix"),live);if(live>0){glUniform4fv(AS_UNIFORM(astra_program,"shots[0]"),4,&astra_shot_pos[0][0]);glUniform4fv(AS_UNIFORM(astra_program,"shotColor[0]"),4,&astra_shot_col[0][0]);}}
     ++astra_shaded;return 1;
 }
 

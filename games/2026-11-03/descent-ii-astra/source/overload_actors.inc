@@ -31,11 +31,44 @@ static int ov_robot_bind(int id){
     }
     glActiveTexture(GL_TEXTURE0);return 1;
 }
+/* pyre114: the authored Overload lamps nearest a point (up to four, from the chunk of its room, the
+ * same lamps that light that room), in view space. inst is the object whose g3 instance is active
+ * when the lights are used (see afx_point), or NULL. */
+static int ov_nearest_lights(const vms_vector *where,int room,object *inst,float pos[4][4],float col[4][4],float dir[4][4]){
+    memset(pos,0,sizeof(float)*16);memset(col,0,sizeof(float)*16);memset(dir,0,sizeof(float)*16);
+    if(!ov_loaded||room<0||room>Highest_segment_index)return 0;int chunk=ov_chunk_for_room[room];if(chunk<0)return 0;
+    float p[3]={f2fl(where->x),f2fl(where->y),f2fl(where->z)},best[4];int pick[4],n=0;
+    for(int i=0;i<ov_light_count;i++){
+        ov_light *l=&ov_lights[i];if(l->chunk!=chunk)continue;
+        float d=0;for(int a=0;a<3;a++)d+=(p[a]-l->position[a])*(p[a]-l->position[a]);if(d>(l->radius+3)*(l->radius+3))continue;
+        if(n==4&&d>=best[3])continue;int k=n<4?n++:3;while(k>0&&best[k-1]>d){best[k]=best[k-1];pick[k]=pick[k-1];k--;}best[k]=d;pick[k]=i;
+    }
+    object *saved=afx_instance;afx_instance=inst;
+    for(int k=0;k<n;k++){
+        ov_light *l=&ov_lights[pick[k]];g3s_point v;vms_vector r;
+        vms_vector w={fl2f(l->position[0]),fl2f(l->position[1]),fl2f(l->position[2])},a={fl2f(l->direction[0]),fl2f(l->direction[1]),fl2f(l->direction[2])};
+        afx_point(&v,&w);pos[k][0]=f2fl(v.p3_x);pos[k][1]=f2fl(v.p3_y);pos[k][2]=-f2fl(v.p3_z);pos[k][3]=l->radius;
+        afx_axis(&r,&a);float m=fmaxf(.0001f,f2fl(vm_vec_mag(&r)));dir[k][0]=f2fl(r.x)/m;dir[k][1]=f2fl(r.y)/m;dir[k][2]=-f2fl(r.z)/m;
+        for(int c=0;c<3;c++)col[k][c]=l->color[c];col[k][3]=l->cone;
+    }
+    afx_instance=saved;return n;
+}
+/* pyre114: Overload robots had no lamp light at all. With Cinematic lighting they are lit by the
+ * lamps of the room they are in, like the room itself, with a lamp-coloured edge against lamps
+ * behind them, and by nearby shots. */
+static void ov_actor_lights(object *obj){
+    float pos[4][4],col[4][4],dir[4][4],cinema=astra_cinema();
+    int n=cinema>0?ov_nearest_lights(&obj->pos,obj->segnum,NULL,pos,col,dir):0;
+    if(!n){memset(pos,0,sizeof pos);memset(col,0,sizeof col);memset(dir,0,sizeof dir);}
+    glUseProgram(fleet_program);glUniform4fv(af_lpos,4,&pos[0][0]);glUniform4fv(af_lcolor,4,&col[0][0]);glUniform4fv(af_ldir,4,&dir[0][0]);
+    glUniform1f(af_light_on,n?1:0);glUniform1f(af_room_cinema,n?cinema:0);glUniform1f(af_actor_rim,n?1:0);glUniform1f(af_shadow_on,0);af_shot_uniforms();
+}
 int astra_overload_robot(object *obj){
     extern int astra_ov_hide_proxy(object*);if(astra_ov_hide_proxy(obj))return 1;
     if(obj->type!=OBJ_ROBOT||!EM_ASM_INT(return !!Module.overload)||!ov_robot_mesh(obj->id))return 0;
     if(!fleet_program)af_program_init();if(fleet_failed)return 0;
     astra_chassis *ch=&ov_robots[obj->id];float radius=ov_robot_radius[obj->id];
+    ov_actor_lights(obj);
     g3_start_instance_matrix(&obj->pos,&obj->orient);
     GLboolean cull=glIsEnabled(GL_CULL_FACE),depth=glIsEnabled(GL_DEPTH_TEST);glDisable(GL_CULL_FACE);glEnable(GL_DEPTH_TEST);glUseProgram(fleet_program);
     extern float astra_ov_telegraph(object*);glUniform1f(af_charge,astra_ov_telegraph(obj));
@@ -47,6 +80,6 @@ int astra_overload_robot(object *obj){
         GLuint *buffer=&ov_robot_buffers[obj->id][i];if(!*buffer){glGenBuffers(1,buffer);glBindBuffer(GL_ARRAY_BUFFER,*buffer);glBufferData(GL_ARRAY_BUFFER,b->count*44,b->v,GL_STATIC_DRAW);}else glBindBuffer(GL_ARRAY_BUFFER,*buffer);
         glVertexPointer(3,GL_FLOAT,44,(void*)0);glColorPointer(4,GL_FLOAT,44,(void*)12);glTexCoordPointer(4,GL_FLOAT,44,(void*)28);glDrawArrays(GL_TRIANGLES,0,b->count);
     }
-    glBindBuffer(GL_ARRAY_BUFFER,0);glDisableClientState(GL_TEXTURE_COORD_ARRAY);glDisableClientState(GL_COLOR_ARRAY);glDisableClientState(GL_VERTEX_ARRAY);glUniform1f(af_charge,0);glUseProgram(0);if(cull)glEnable(GL_CULL_FACE);if(!depth)glDisable(GL_DEPTH_TEST);g3_done_instance();
+    glBindBuffer(GL_ARRAY_BUFFER,0);glDisableClientState(GL_TEXTURE_COORD_ARRAY);glDisableClientState(GL_COLOR_ARRAY);glDisableClientState(GL_VERTEX_ARRAY);glUniform1f(af_charge,0);glUniform1f(af_light_on,0);glUniform1f(af_room_cinema,0);glUniform1f(af_actor_rim,0);glUseProgram(0);if(cull)glEnable(GL_CULL_FACE);if(!depth)glDisable(GL_DEPTH_TEST);g3_done_instance();
     EM_ASM(Module.overloadRobots=(Module.overloadRobots||0)+1;Module.overloadRobotTypes=Module.overloadRobotTypes||{};Module.overloadRobotTypes[$0]=true;,obj->id);return 1;
 }

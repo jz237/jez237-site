@@ -1648,3 +1648,70 @@ Chase view for demos, smarter robots in co-op and in Overload (2026-12-07, pyre1
 - Measured in one hands-free flight of Counterstrike 1, alternating 25-second phases: with the camera looking at the ship, the picture turned 0.35 and 0.78 times as much as the ship itself (the cockpit view turns as much as the ship). Looking 14 units ahead of the ship turned 1.06 to 1.49 times as much (the camera was swung by walls in narrow passages) and looking 8 units ahead 0.86 to 0.97. A longer look ahead for the cockpit view was not shown to help (pyre112 note), so the chase view is the change for the turning demo picture.
 - Smarter robots (tactics.inc). Now also in co-op games, for the robots this player controls; the robot's position is sent at once when it starts a dodge, so every player sees the same move. Overload campaign robots dodge too (as evasive robots of level 2), except the stationary sentries and the bosses. A badly damaged robot backs away from the nearest player rather than only from this one. Deathmatch has no robots and is unchanged.
 - Cinematic lighting at 0 percent now skips the lamp-streak arithmetic as well as the haze and the wide glow, so a slow device can drop to the earlier cost. The cost on phones and slower graphics chips has not been measured.
+
+pyre114 (2026-12-07): robots and the ship lit like the rooms, coloured shot light, sparks and
+missile smoke, circling robots, an optional smoother hands-free route.
+
+- Cinematic lighting above 0% now also lights robots (Original, Vertigo and Overload) and the
+  pilot ship by the lamps around them, in the lamps' colours, with a lamp-coloured edge against
+  lamps behind them. Overload robots had no lamp light before. The ship's fragment shader comes
+  from pyro.js; astra_pyro.inc adds the lamp lines when compiling it and keeps the original if
+  its text is not the expected one.
+- Shots light walls, Overload rooms, robots and the ship in their own colours: the four that
+  light the view most, gathered once per view before the mine is drawn (astra_frame_lights in
+  astra_lens.inc). At 0% every shader keeps the earlier single orange shot light.
+- Light shafts were tried (a radial blur of the picture's bright parts toward the camera room's
+  lamps) and left out: strong enough to show as rays, they washed bright rooms out to white;
+  weak enough not to, they could not be seen.
+- Sparks where shots strike walls and robots, and lingering smoke trails behind missiles
+  (astra_debris.inc). Display only.
+- Smarter robots: an attacking robot that sees its target circles across the line of fire at
+  two fifths of its top speed, turning back at walls (not bosses or stationary robots).
+- Hands-free route: an option to pull the route straight past doorway centres it can skip (two
+  and a half hull radii of room) with wider corners. Off: in 20 alternating 26 s phases of one
+  hands-free Counterstrike 1 flight it was not shown to reduce turning (ship 615 vs 538 degrees
+  per phase with and without, chase picture 386 vs 444; phases ranged 231 to 1178).
+  Module.routePull=true turns it on for further testing.
+- Flight comfort: the performance check saves the Cinematic lighting level with its result and,
+  after a slow run, offers a lower level (after a smooth run below 75%, offers 75%). Nothing
+  changes until the button is used.
+- Engine pyre114.
+- Checked: walls, robots and the ship lit by coloured lamps and shots in Counterstrike 1 hands-free
+  flights (paused and headless frames); sparks and missile smoke counted in flight; Overload robots
+  dodged (3) and circled with a test-only build that moved a robot in front of the ship; in a local
+  two-player co-op room (headless Chrome, local relay) a robot claimed by player A dodged twice and
+  circled on A's client only, and player B saw it within about 0.3 units of A's position.
+
+pyre115 (2026-12-08): scorch marks, smoke from damaged robots, blast light on robots and the ship, a
+ring of distortion from large blasts, lamp-lit dust in the air, dithering in the lens.
+
+- Scorch marks (astra_debris.inc, drawn with each wall face from render.c). Where a shot strikes a solid
+  wall it leaves a mark that glows in the shot's colour, cools to an orange ember and leaves a ragged
+  soot blot with splashes past its rim; missiles and blasts near walls (robot deaths, missiles) blacken
+  a wider patch. Up to 160 marks, each kept 45 s and faded over its last 15 s; every other cannon round
+  marks. Not on doors, grates, water, lava or force fields; a mark that would hang past the edge of its
+  face is shrunk to fit. Drawn with the face itself, so robots, glows and smoke in front cover it. Not
+  in the Overload campaign, whose own rooms replace the walls. Astra enhanced materials only.
+- Damaged robots smoke (astra_debris.inc). Below 60% of its shields a robot trails smoke from the
+  section last struck, thicker and darker as the damage grows, lit by its room, with embers past 70%
+  damage. Original, Vertigo and Overload robots.
+- Blast light (fireball.c, astra_lens.inc). With Cinematic lighting the Astra blasts are ranked with the
+  shots that light the view, so explosions light robots, the ship and Overload rooms in their own colours
+  (the walls of the D2 mine already took blast light from their own lit-face pass).
+- Blast ring (astra_lens.inc). A large blast near the camera (2.5 units across or more, not a hit on our
+  own hull) sends a ring of distortion across the picture for 0.6 s, scaled by Cinematic lighting.
+- Dust (astra_debris.inc). 120 motes fixed in the mine around the camera, in a box 36 units across, seen
+  only where the lamps of the camera's room or nearby shots and blasts light them. Scaled by Cinematic
+  lighting.
+- Lens: a half-step of dither with Cinematic lighting, so deepened dark tones and haze do not band.
+- Flight comfort: the Cinematic lighting description names the shot and blast light, the blast ring and
+  the dust.
+- Engine pyre115.
+- Checked with a test-only build (not this one) in paused cockpit-view frames of a hands-free
+  Counterstrike 1 flight: marks hot and cooled on rock and metal walls; smoke trails at 85% and 50%
+  damage; the blast ring (difference against the same frame with the ring off) and the ship lit by a blast
+  16 units away (difference against the same frame without blast light). With this engine: hands-free
+  Counterstrike 1 flights (scorch marks, smoke, dust and rings counted; about 64 frames per second with
+  the frame cap); with the frame cap off, 71 to 72 against 72 to 74 for pyre114 in two 45 s flights each
+  on the test desktop, within the spread of single flights; an Overload campaign flight rendered normally
+  with dust and no marks. The cost on phones and slower graphics chips has not been measured.

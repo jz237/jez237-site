@@ -1052,7 +1052,7 @@ index 522a2b7..482b177 100644
  	//	Hook in the rumble sound effect here.
  
 diff --git a/d2/main/collide.c b/d2/main/collide.c
-index fdb2e78..5ad8914 100644
+index fdb2e78..6814337 100644
 --- a/d2/main/collide.c
 +++ b/d2/main/collide.c
 @@ -451,8 +451,15 @@ int check_volatile_wall(object *obj,int segnum,int sidenum,vms_vector *hitpt)
@@ -1071,18 +1071,22 @@ index fdb2e78..5ad8914 100644
  		}
  
  		return (d>0)?1:2;
-@@ -649,6 +656,10 @@ int check_effect_blowup(segment *seg,int side,vms_vector *pnt, object *blower, i
+@@ -649,6 +656,14 @@ int check_effect_blowup(segment *seg,int side,vms_vector *pnt, object *blower, i
  void collide_weapon_and_wall( object * weapon, fix hitspeed, short hitseg, short hitwall, vms_vector * hitpt)
  {
  	segment *seg = &Segments[hitseg];
 +    /* Presentation notification only; all native collision logic below is intact. */
 +    {extern void astra_environment_hit(int,int,const vms_vector*,float);
 +     astra_environment_hit(hitseg,hitwall,hitpt,weapon->id==FLARE_ID?.22f:Weapon_info[weapon->id].damage_radius?1.8f:.65f);}
++    /* pyre114: sparks off the wall (display only). */
++    {extern void astra_spark_event(object*,const vms_vector*,const vms_vector*,int);
++     int t=Segments[hitseg].sides[hitwall].tmap_num;if(t>=0&&t<NumTextures&&!(TmapInfo[t].flags&(TMI_WATER|TMI_FORCE_FIELD)))astra_spark_event(weapon,hitpt,&Segments[hitseg].sides[hitwall].normals[0],0);}
++    {extern void astra_scorch_hit(object*,int,int,const vms_vector*);astra_scorch_hit(weapon,hitseg,hitwall,hitpt);} /* pyre115: scorch marks (display only) */
 +
  	int blew_up;
  	int wall_type;
  	int playernum;
-@@ -745,6 +756,10 @@ void collide_weapon_and_wall( object * weapon, fix hitspeed, short hitseg, short
+@@ -745,6 +760,10 @@ void collide_weapon_and_wall( object * weapon, fix hitspeed, short hitseg, short
  		smega_rock_stuff();
  
  	wall_type = wall_hit_process( seg, hitwall, weapon->shields, playernum, weapon );
@@ -1093,7 +1097,7 @@ index fdb2e78..5ad8914 100644
  
  	// Wall is volatile if either tmap 1 or 2 is volatile
  	if ((TmapInfo[seg->sides[hitwall].tmap_num].flags & TMI_VOLATILE) || (seg->sides[hitwall].tmap_num2 && (TmapInfo[seg->sides[hitwall].tmap_num2&0x3fff].flags & TMI_VOLATILE))) {
-@@ -996,6 +1011,7 @@ void collide_robot_and_player( object * robot, object * playerobj, vms_vector *c
+@@ -996,6 +1015,7 @@ void collide_robot_and_player( object * robot, object * playerobj, vms_vector *c
  				Last_thief_hit_time = GameTime64;
  		}
  
@@ -1101,7 +1105,7 @@ index fdb2e78..5ad8914 100644
  		create_awareness_event(playerobj, PA_PLAYER_COLLISION);			// object robot can attract attention to player
  		do_ai_robot_hit_attack(robot, playerobj, collision_point);
  		do_ai_robot_hit(robot, PA_WEAPON_ROBOT_COLLISION);
-@@ -1048,6 +1064,7 @@ void net_destroy_controlcen(object *controlcen)
+@@ -1048,6 +1068,7 @@ void net_destroy_controlcen(object *controlcen)
  //	-----------------------------------------------------------------------------
  void apply_damage_to_controlcen(object *controlcen, fix damage, short who)
  {
@@ -1109,7 +1113,7 @@ index fdb2e78..5ad8914 100644
  	int	whotype;
  
  	//	Only allow a player to damage the control center.
-@@ -1190,6 +1207,7 @@ void maybe_kill_weapon(object *weapon, object *other_obj)
+@@ -1190,6 +1211,7 @@ void maybe_kill_weapon(object *weapon, object *other_obj)
  
  void collide_weapon_and_controlcen( object * weapon, object *controlcen, vms_vector *collision_point  )
  {
@@ -1117,7 +1121,7 @@ index fdb2e78..5ad8914 100644
  
  	if (weapon->id == OMEGA_ID)
  		if (!ok_to_do_omega_damage(weapon)) // see comment in laser.c
-@@ -1239,6 +1257,7 @@ void collide_weapon_and_controlcen( object * weapon, object *controlcen, vms_vec
+@@ -1239,6 +1261,7 @@ void collide_weapon_and_controlcen( object * weapon, object *controlcen, vms_vec
  }
  
  void collide_weapon_and_clutter( object * weapon, object *clutter, vms_vector *collision_point  )	{
@@ -1125,7 +1129,7 @@ index fdb2e78..5ad8914 100644
  	short exp_vclip = VCLIP_SMALL_EXPLOSION;
  
  	if ( clutter->shields >= 0 )
-@@ -1341,6 +1360,7 @@ int apply_damage_to_robot(object *robot, fix damage, int killer_objnum)
+@@ -1341,6 +1364,7 @@ int apply_damage_to_robot(object *robot, fix damage, int killer_objnum)
  //		Boss_been_hit = 1;
  
  	robot->shields -= damage;
@@ -1133,7 +1137,16 @@ index fdb2e78..5ad8914 100644
  
  	//	Do unspeakable hacks to make sure player doesn't die after killing boss.  Or before, sort of.
  	if (Robot_info[robot->id].boss_flag)
-@@ -1656,10 +1676,11 @@ void collide_robot_and_weapon( object * robot, object * weapon, vms_vector *coll
+@@ -1551,6 +1575,8 @@ int do_boss_weapon_collision(object *robot, object *weapon, vms_vector *collisio
+ //	------------------------------------------------------------------------------------------------------
+ void collide_robot_and_weapon( object * robot, object * weapon, vms_vector *collision_point )
+ {
++    /* pyre114: sparks off the robot (display only). */
++    {extern void astra_spark_event(object*,const vms_vector*,const vms_vector*,int);vms_vector out;vm_vec_sub(&out,collision_point,&robot->pos);astra_spark_event(weapon,collision_point,&out,1);}
+ 	int	damage_flag=1;
+ 	int	boss_invul_flag=0;
+ 
+@@ -1656,10 +1682,11 @@ void collide_robot_and_weapon( object * robot, object * weapon, vms_vector *coll
  			multi_robot_request_change(robot, Objects[weapon->ctype.laser_info.parent_num].id);
  #endif
  
@@ -1147,7 +1160,7 @@ index fdb2e78..5ad8914 100644
  
  		if (expl_obj)
  			obj_attach(robot,expl_obj);
-@@ -1789,6 +1810,7 @@ void collide_hostage_and_player( object * hostage, object * player, vms_vector *
+@@ -1789,6 +1816,7 @@ void collide_hostage_and_player( object * hostage, object * player, vms_vector *
  
  void collide_player_and_player( object * player1, object * player2, vms_vector *collision_point )
  {
@@ -1155,7 +1168,7 @@ index fdb2e78..5ad8914 100644
  	if ((player1->id == Player_num || player2->id == Player_num) && is_observer()) {
  		return;
  	}
-@@ -2215,6 +2237,10 @@ extern fix64 Buddy_sorry_time;
+@@ -2215,6 +2243,10 @@ extern fix64 Buddy_sorry_time;
  
  void apply_damage_to_player(object *playerobj, object *killer, fix damage, ubyte possibly_friendly)
  {
@@ -1166,7 +1179,7 @@ index fdb2e78..5ad8914 100644
  	if (Player_is_dead)
  		return;
  
-@@ -2238,6 +2264,7 @@ void apply_damage_to_player(object *playerobj, object *killer, fix damage, ubyte
+@@ -2238,6 +2270,7 @@ void apply_damage_to_player(object *playerobj, object *killer, fix damage, ubyte
  
  	if (playerobj->id == Player_num) {		//is this the local player?
  		Players[Player_num].shields -= damage;
@@ -1174,7 +1187,7 @@ index fdb2e78..5ad8914 100644
  		PALETTE_FLASH_ADD(f2i(damage)*4,-f2i(damage/2),-f2i(damage/2));	//flash red
  
  		if (Players[Player_num].shields < 0)	{
-@@ -2403,6 +2430,7 @@ void collide_player_and_weapon( object * playerobj, object * weapon, vms_vector
+@@ -2403,6 +2436,7 @@ void collide_player_and_weapon( object * playerobj, object * weapon, vms_vector
  
  	maybe_kill_weapon(weapon,playerobj);
  
@@ -1182,7 +1195,7 @@ index fdb2e78..5ad8914 100644
  	bump_two_objects(playerobj, weapon, 0);	//no damage from bump
  
  	if ( !Weapon_info[weapon->id].damage_radius ) {
-@@ -2567,6 +2595,7 @@ void collide_robot_and_materialization_center(object *objp)
+@@ -2567,6 +2601,7 @@ void collide_robot_and_materialization_center(object *objp)
  extern int Network_got_powerup; // HACK!!!
  
  void collide_player_and_powerup( object * playerobj, object * powerup, vms_vector *collision_point ) {
@@ -1190,7 +1203,7 @@ index fdb2e78..5ad8914 100644
  	if (object_is_observer(playerobj)) {
  		return;
  	}
-@@ -2768,6 +2797,7 @@ void collide_two_objects( object * A, object * B, vms_vector *collision_point )
+@@ -2768,6 +2803,7 @@ void collide_two_objects( object * A, object * B, vms_vector *collision_point )
  		return;
  	}
  
@@ -1198,7 +1211,7 @@ index fdb2e78..5ad8914 100644
  	collision_type = COLLISION_OF(A->type,B->type);
  
  	switch( collision_type )	{
-@@ -2825,6 +2855,7 @@ void collide_two_objects( object * A, object * B, vms_vector *collision_point )
+@@ -2825,6 +2861,7 @@ void collide_two_objects( object * A, object * B, vms_vector *collision_point )
  	default:
  		Int3();	//Error( "Unhandled collision_type in collide.c!\n" );
  	}
@@ -1299,7 +1312,7 @@ index 4bb803a..b9fd4ae 100644
                                     &SoundObjects[i].volume, &SoundObjects[i].pan, SoundObjects[i].max_distance );
  				}
 diff --git a/d2/main/fireball.c b/d2/main/fireball.c
-index fe9b0d1..beec202 100644
+index fe9b0d1..f1e9fbb 100644
 --- a/d2/main/fireball.c
 +++ b/d2/main/fireball.c
 @@ -22,6 +22,7 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
@@ -1310,7 +1323,7 @@ index fe9b0d1..beec202 100644
  #include "fix.h"
  #include "vecmat.h"
  #include "gr.h"
-@@ -65,7 +66,226 @@ fix	Flash_effect=0;
+@@ -65,7 +66,276 @@ fix	Flash_effect=0;
  
  int	PK1=1, PK2=8;
  
@@ -1431,6 +1444,7 @@ index fe9b0d1..beec202 100644
 +    if(tier==ASTRA_HULL_SPARK)radius=fl2f(fminf(1.1f,fmaxf(.4f,f2fl(o->size)*.18f)));
 +    pyro_events[slot]=(astra_event){o->pos,radius,GameTime64-elapsed,fl2f(seconds),seed,kind,tier,o->segnum,0,closeImpact,profile};
 +    if(tier>=1&&!elapsed)astra_environment_blast(o->segnum,&o->pos,f2fl(radius));
++    {extern void astra_scorch_blast(int,const vms_vector*,float);if(tier>=1&&!elapsed)astra_scorch_blast(o->segnum,&o->pos,f2fl(radius));} /* pyre115 */
 +}
 +static int astra_owns_plume(object *o)
 +{
@@ -1502,6 +1516,55 @@ index fe9b0d1..beec202 100644
 +    }
 +}
 +
++/* pyre115: the Astra blasts that light the view most, ranked with the frame's shots (astra_frame_lights
++ * in astra_lens.inc), for robots, the ship and Overload rooms; same light as astra_plume_lights. The
++ * fourth colour value is 2: the D2 walls take blasts from their own lit-face pass. */
++void astra_plume_view_lights(const vms_vector *eye,float rank[4],vms_vector at[4],float col[4][4],float reach_out[4])
++{
++    for(int i=0;i<ASTRA_PLUMES;i++){
++        const astra_event *e=pyro_events+i;
++        if(e->tier==ASTRA_HULL_SPARK||!pyro_alive(e))continue;
++        float t=(float)(GameTime64-e->born)/e->length,r=f2fl(e->radius);
++        float glow=.65f*expf(-t*18)+1.35f*(1-expf(-t*11))*(1-t)*(1-t);
++        if(e->tier==2)for(int j=0;j<4;j++)glow+=.67f*pyro_chain_heat(t,astra_death_burst_time(e->seed,j));
++        if(e->profile)glow=astra_pattern_light(e->profile,t);
++        float reach=fminf(85,7+r*5.1f),power=glow*(.70f+fminf(1.8f,r*.125f));
++        if(e->closeImpact){power*=.38f;reach*=.68f;}
++        if(power<.05f)continue;
++        float dist=f2fl(vm_vec_dist_quick(eye,&e->pos));if(dist>reach+120)continue;
++        float weight=1.3f*power/(1+dist*dist/3600);
++        int k=0;for(int n=1;n<4;n++)if(rank[n]<rank[k])k=n;
++        if(weight<=rank[k])continue;
++        rank[k]=weight;at[k]=e->pos;reach_out[k]=reach;
++        int palette=e->profile?astra_detonations[e->profile].palette:e->kind;
++        const float *original=astra_effect_color(palette);
++        float accent=e->profile?.84f:(e->tier?.035f:.30f);
++        const float fire[]={1.f,.28f+.32f*(1-t),.046f+.12f*expf(-t*9)};
++        float c[3],top=.001f;for(int a=0;a<3;a++){c[a]=fire[a]*(1-accent)+original[a]*accent;top=fmaxf(top,c[a]);}
++        float strength=fminf(1.5f,power*.95f);
++        for(int a=0;a<3;a++)col[k][a]=c[a]/top*strength;
++        col[k][3]=2;
++    }
++}
++/* pyre115: the youngest large blasts near the camera, for the lens's ring of distortion: where, how
++ * strong, and how far the ring has spread in world units. */
++int astra_plume_waves(const vms_vector *eye,vms_vector where[3],float strength[3],float spread[3])
++{
++    float rank[3]={0};
++    for(int k=0;k<3;k++){strength[k]=0;spread[k]=0;where[k]=*eye;}
++    for(int i=0;i<ASTRA_PLUMES;i++){
++        const astra_event *e=pyro_events+i;
++        if(e->tier<1||e->closeImpact||!pyro_alive(e))continue;
++        float r=f2fl(e->radius),age=f2fl((fix)(GameTime64-e->born));if(r<2.5f||age>.6f)continue;
++        float dist=f2fl(vm_vec_dist_quick(eye,&e->pos));if(dist>160)continue;
++        float s=fminf(1,r/9)*powf(1-age/.6f,1.5f),weight=s/(1+dist*dist/6400);
++        int k=0;for(int j=1;j<3;j++)if(rank[j]<rank[k])k=j;
++        if(weight<=rank[k])continue;
++        rank[k]=weight;where[k]=e->pos;strength[k]=s;spread[k]=r*(.5f+6.5f*age);
++    }
++    return 3;
++}
++
 +#include "astra_mine_preview.inc"
 +#include "astra_preview.inc"
 +
@@ -1538,7 +1601,7 @@ index fe9b0d1..beec202 100644
  {
  	int objnum;
  	object *obj;
-@@ -87,6 +307,9 @@ object *object_create_explosion_sub(object *objp, short segnum, vms_vector * pos
+@@ -87,6 +357,9 @@ object *object_create_explosion_sub(object *objp, short segnum, vms_vector * pos
  	//now set explosion-specific data
  
  	obj->lifeleft = Vclip[vclip_type ].play_time;
@@ -1548,7 +1611,7 @@ index fe9b0d1..beec202 100644
  	obj->ctype.expl_info.spawn_time = -1;
  	obj->ctype.expl_info.delete_objnum = -1;
  	obj->ctype.expl_info.delete_time = -1;
-@@ -287,7 +510,8 @@ object *object_create_explosion_sub(object *objp, short segnum, vms_vector * pos
+@@ -287,7 +560,8 @@ object *object_create_explosion_sub(object *objp, short segnum, vms_vector * pos
  									}
  
  									// Explosions CAN be friendly fire.
@@ -1558,7 +1621,7 @@ index fe9b0d1..beec202 100644
  								}
  							}
  								break;
-@@ -311,19 +535,27 @@ object *object_create_explosion_sub(object *objp, short segnum, vms_vector * pos
+@@ -311,19 +585,27 @@ object *object_create_explosion_sub(object *objp, short segnum, vms_vector * pos
  
  object *object_create_muzzle_flash(short segnum, vms_vector * position, fix size, int vclip_type )
  {
@@ -1589,7 +1652,7 @@ index fe9b0d1..beec202 100644
  
  	if ((objp != NULL) && (objp->type == OBJ_WEAPON))
  		create_smart_children(objp, NUM_SMART_CHILDREN);
-@@ -439,10 +671,13 @@ object *object_create_debris(object *parent, int subobj_num)
+@@ -439,10 +721,13 @@ object *object_create_debris(object *parent, int subobj_num)
  
  }
  
@@ -1605,7 +1668,7 @@ index fe9b0d1..beec202 100644
  
  }
  
-@@ -1206,6 +1441,10 @@ int get_explosion_vclip(object *obj,int stage)
+@@ -1206,6 +1491,10 @@ int get_explosion_vclip(object *obj,int stage)
  //blow up a polygon model
  void explode_model(object *obj)
  {
@@ -1616,7 +1679,7 @@ index fe9b0d1..beec202 100644
  	Assert(obj->render_type == RT_POLYOBJ);
  
  	if (Dying_modelnums[obj->rtype.pobj_info.model_num] != -1)
-@@ -1216,7 +1455,7 @@ void explode_model(object *obj)
+@@ -1216,7 +1505,7 @@ void explode_model(object *obj)
  
  		for (i=1;i<Polygon_models[obj->rtype.pobj_info.model_num].n_models;i++)
  			if (!(obj->type == OBJ_ROBOT && obj->id == 44 && i == 5)) 	//energy sucker energy part
@@ -1625,7 +1688,7 @@ index fe9b0d1..beec202 100644
  
  		//make parent object only draw center part
  		obj->rtype.pobj_info.subobj_flags=1;
-@@ -1620,3 +1859,7 @@ void expl_wall_read_n_swap(expl_wall *ew, int n, int swap, PHYSFS_file *fp)
+@@ -1620,3 +1909,7 @@ void expl_wall_read_n_swap(expl_wall *ew, int n, int swap, PHYSFS_file *fp)
  			expl_wall_swap(&ew[i], swap);
  }
  
@@ -3483,10 +3546,10 @@ index 163e08a..b4b8672 100644
  	lb->item = items;
  	lb->citem = default_item;
 diff --git a/d2/main/object.c b/d2/main/object.c
-index 602b2d5..c47dada 100644
+index 602b2d5..3c5d207 100644
 --- a/d2/main/object.c
 +++ b/d2/main/object.c
-@@ -425,6 +425,12 @@ void draw_cloaked_object(object *obj,g3s_lrgb light,fix *glow,fix64 cloak_start_
+@@ -425,6 +425,13 @@ void draw_cloaked_object(object *obj,g3s_lrgb light,fix *glow,fix64 cloak_start_
  //draw an object which renders as a polygon model
  void draw_polygon_object(object *obj)
  {
@@ -3495,11 +3558,20 @@ index 602b2d5..c47dada 100644
 +	extern int astra_hull,astra_robot_id;
 +    astra_robot_id=(obj->type==OBJ_ROBOT)?obj->id:-1;
 +    extern object *astra_robot_object;astra_robot_object=(obj->type==OBJ_ROBOT)?obj:NULL;
++    extern object *astra_pyro_object;astra_pyro_object=(obj->type==OBJ_PLAYER||obj->type==OBJ_GHOST)?obj:NULL; /* pyre114: ship lighting */
 +	astra_hull=(obj->type==OBJ_PLAYER || obj->type==OBJ_ROBOT || obj->type==OBJ_COOP);
  	g3s_lrgb light;
  	int	imsave;
  	fix engine_glow_value[2];		//element 0 is for engine glow, 1 for headlight
-@@ -776,6 +782,10 @@ void render_object(object *obj)
+@@ -591,6 +598,7 @@ void draw_polygon_object(object *obj)
+ 	}
+ 
+ 	Interpolation_method = imsave;
++	astra_pyro_object=NULL;
+ 
+ }
+ 
+@@ -776,6 +784,10 @@ void render_object(object *obj)
  	mld_save = Max_linear_depth;
  	Max_linear_depth = Max_linear_depth_objects;
  
@@ -3510,7 +3582,7 @@ index 602b2d5..c47dada 100644
  	switch (obj->render_type)
  	{
  		case RT_NONE:
-@@ -785,7 +795,10 @@ void render_object(object *obj)
+@@ -785,7 +797,10 @@ void render_object(object *obj)
  			if ( PlayerCfg.AlphaEffects && obj->type == OBJ_MARKER ) // set nice transparency/blending for certrain objects
  				gr_settransblend( 10, GR_BLEND_ADDITIVE_A );
  
@@ -3522,7 +3594,7 @@ index 602b2d5..c47dada 100644
  
  			if (obj->type == OBJ_ROBOT) //"warn" robot if being shot at
  				set_robot_location_info(obj);
-@@ -841,6 +854,7 @@ void render_object(object *obj)
+@@ -841,6 +856,7 @@ void render_object(object *obj)
  			Error("Unknown render_type <%d>",obj->render_type);
  	}
  
@@ -3530,7 +3602,7 @@ index 602b2d5..c47dada 100644
  	gr_settransblend( GR_FADE_OFF, GR_BLEND_NORMAL ); // revert any transparency/blending setting back to normal
  
  	if ( obj->render_type != RT_NONE && Newdemo_state == ND_STATE_RECORDING )
-@@ -910,6 +924,9 @@ void init_player_object()
+@@ -910,6 +926,9 @@ void init_player_object()
  //sets up the free list & init player & whatever else
  void init_objects()
  {
@@ -3540,7 +3612,7 @@ index 602b2d5..c47dada 100644
  	int i;
  
  	collide_init();
-@@ -1433,6 +1450,7 @@ void obj_delete(int objnum)
+@@ -1433,6 +1452,7 @@ void obj_delete(int objnum)
  {
  	int pnum;
  	object *obj = &Objects[objnum];
@@ -3548,7 +3620,7 @@ index 602b2d5..c47dada 100644
  
  	Assert(objnum != -1);
  	Assert(objnum != 0 );
-@@ -1454,6 +1472,11 @@ void obj_delete(int objnum)
+@@ -1454,6 +1474,11 @@ void obj_delete(int objnum)
  	if (obj == Viewer)		//deleting the viewer?
  		Viewer = ConsoleObject;						//..make the player the viewer
  
@@ -3560,7 +3632,7 @@ index 602b2d5..c47dada 100644
  	if (obj->flags & OF_ATTACHED)		//detach this from object
  		obj_detach_one(obj);
  
-@@ -1498,7 +1521,8 @@ void dead_player_end(void)
+@@ -1498,7 +1523,8 @@ void dead_player_end(void)
  
  	Player_is_dead = 0;
  	Player_exploded = 0;
@@ -3570,7 +3642,7 @@ index 602b2d5..c47dada 100644
  	//Dead_player_camera = NULL;
  	select_cockpit(PlayerCfg.PreferredCockpitMode);
  	Viewer = Viewer_save;
-@@ -1609,8 +1633,15 @@ void dead_player_frame(void)
+@@ -1609,8 +1635,15 @@ void dead_player_frame(void)
  
  		Camera_to_player_dist_goal = min(time_dead*8, F1_0*20) + ConsoleObject->size;
  
@@ -3587,7 +3659,7 @@ index 602b2d5..c47dada 100644
  
  		// the following line uncommented by WraithX, 4-12-00
  		if (time_dead < DEATH_SEQUENCE_EXPLODE_TIME + F1_0 * 2)
-@@ -1962,6 +1993,8 @@ void object_move_one( object * obj )
+@@ -1962,6 +1995,8 @@ void object_move_one( object * obj )
  			//NOTE LINK TO CT_MORPH ABOVE!!!
  			if (Game_suspended & SUSP_ROBOTS) return;
  			do_ai_frame(obj);
@@ -3596,7 +3668,7 @@ index 602b2d5..c47dada 100644
  			break;
  
  		case CT_WEAPON:		Laser_do_weapon_sequence(obj, doHomerFrame, idealHomerFrameTime, homerFrameCount); break; // CED
-@@ -2145,7 +2178,11 @@ void object_move_all()
+@@ -2145,7 +2180,11 @@ void object_move_all()
  
  	obj_delete_all_that_should_be_dead();
  
@@ -3609,7 +3681,7 @@ index 602b2d5..c47dada 100644
  		ConsoleObject->mtype.phys_info.flags |= PF_LEVELLING;
  	else
  		ConsoleObject->mtype.phys_info.flags &= ~PF_LEVELLING;
-@@ -2630,3 +2667,5 @@ void set_homing_update_rate(int update_rate) {
+@@ -2630,3 +2669,5 @@ void set_homing_update_rate(int update_rate) {
  
  	con_printf(CON_DEBUG, "Homing update rate: %d\n", update_rate);
  }
@@ -3753,7 +3825,7 @@ index 650f69e..7271753 100644
  }
 +
 diff --git a/d2/main/render.c b/d2/main/render.c
-index 517bc8a..9ecc7ae 100644
+index 517bc8a..dbd117c 100644
 --- a/d2/main/render.c
 +++ b/d2/main/render.c
 @@ -84,6 +84,7 @@ short Rotated_last[MAX_VERTICES];
@@ -3832,7 +3904,7 @@ index 517bc8a..9ecc7ae 100644
  
  		// add light color
  		dyn_light[i].r += Dynamic_light[vp[i]].r;
-@@ -326,13 +351,23 @@ void render_face(int segnum, int sidenum, int nv, int *vp, int tmap1, int tmap2,
+@@ -326,13 +351,24 @@ void render_face(int segnum, int sidenum, int nv, int *vp, int tmap1, int tmap2,
  #endif
  
  #ifdef OGL
@@ -3854,11 +3926,12 @@ index 517bc8a..9ecc7ae 100644
 +    if(astra_drawing_mine){
 +        extern void astra_environment_face(int,const g3s_point**,const int*,g3s_lrgb*,int,int,int);
 +        astra_environment_face(nv,pointlist,vp,dyn_light,segnum,sidenum,wid_flags);
++        {extern void astra_scorch_face(int,int);if(!(wid_flags&WID_CLOAKED_FLAG))astra_scorch_face(segnum,sidenum);} /* pyre115 */
 +    }
  
  #ifndef NDEBUG
  	if (Outline_mode) draw_outline(nv, pointlist);
-@@ -409,6 +444,7 @@ extern fix	Obj_light_xlate[16];
+@@ -409,6 +445,7 @@ extern fix	Obj_light_xlate[16];
  //	Check for normal facing.  If so, render faces on side dictated by sidep->type.
  void render_side(segment *segp, int sidenum)
  {
@@ -3866,7 +3939,7 @@ index 517bc8a..9ecc7ae 100644
  	int		vertnum_list[4];
  	side		*sidep = &segp->sides[sidenum];
  	vms_vector	tvec;
-@@ -633,6 +669,10 @@ extern ubyte DemoDoingRight,DemoDoingLeft;
+@@ -633,6 +670,10 @@ extern ubyte DemoDoingRight,DemoDoingLeft;
  
  void do_render_object(int objnum, int window_num)
  {
@@ -3877,7 +3950,7 @@ index 517bc8a..9ecc7ae 100644
  	#ifdef EDITOR
  	int save_3d_outline=0;
  	#endif
-@@ -701,6 +741,8 @@ void do_render_object(int objnum, int window_num)
+@@ -701,6 +742,8 @@ void do_render_object(int objnum, int window_num)
  		//NOTE LINK TO ABOVE
  		render_object(obj);
  
@@ -3886,7 +3959,7 @@ index 517bc8a..9ecc7ae 100644
  	for (n=obj->attached_obj;n!=-1;n=Objects[n].ctype.expl_info.next_attach) {
  
  		Assert(Objects[n].type == OBJ_FIREBALL);
-@@ -1677,7 +1719,23 @@ void render_frame(fix eye_offset, int window_num)
+@@ -1677,7 +1720,25 @@ void render_frame(fix eye_offset, int window_num)
  		gr_clear_canvas(Clear_window_color);
  	#endif
  
@@ -3902,15 +3975,17 @@ index 517bc8a..9ecc7ae 100644
 +        Viewer=camera;Viewer_eye=eye;g3_set_view_matrix(&Viewer_eye,&Viewer->orient,Render_zoom);
 +     }else astra_auto_sight_begin(window_num);
 +    }
++    {extern void astra_frame_lights(int,int);astra_frame_lights(window_num,start_seg_num);} /* pyre114 */
  	render_mine(start_seg_num, eye_offset, window_num);
 +    {extern void astra_environment_rooms(const short*,int,int);astra_environment_rooms(Render_list,N_render_segs,window_num);}
 +    {extern void astra_render_omega(int);astra_render_omega(window_num);}
 +    astra_render_water();
 +    {extern void astra_render_plumes(const short*,int,int);astra_render_plumes(Render_list,N_render_segs,window_num);}
++    {extern void astra_render_sparks(int);astra_render_sparks(window_num);} /* pyre114 */
  
  	g3_end_frame();
  
-@@ -1901,6 +1959,7 @@ done_list:
+@@ -1901,6 +1962,7 @@ done_list:
  //renders onto current canvas
  void render_mine(int start_seg_num,fix eye_offset, int window_num)
  {
@@ -3918,7 +3993,7 @@ index 517bc8a..9ecc7ae 100644
  #ifndef NDEBUG
  	int		i;
  #endif
-@@ -2253,3 +2312,30 @@ int find_seg_side_face(short x,short y,int *seg,int *side,int *face,int *poly)
+@@ -2253,3 +2315,31 @@ int find_seg_side_face(short x,short y,int *seg,int *side,int *face,int *poly)
  }
  
  #endif
@@ -3930,6 +4005,7 @@ index 517bc8a..9ecc7ae 100644
 +    object *saved=Viewer;vms_vector saved_eye=Viewer_eye;
 +    unsigned char rendered[sizeof Window_rendered_data];memcpy(rendered,Window_rendered_data,sizeof rendered);
 +    Viewer=&camera;Viewer_eye=*eye;g3_start_frame();g3_set_view_matrix(eye,orient,Render_zoom);
++    {extern void astra_frame_lights(int,int);astra_frame_lights(0,room);} /* pyre114 */
 +    render_mine(room,1,0);
 +    {extern void astra_environment_rooms(const short*,int,int);astra_environment_rooms(Render_list,N_render_segs,0);}
 +    g3_end_frame();Viewer=saved;Viewer_eye=saved_eye;memcpy(Window_rendered_data,rendered,sizeof rendered);

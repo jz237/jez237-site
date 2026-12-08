@@ -118,7 +118,7 @@ static void astra_d2_tactics_reset(void){memset(dt_states,0,sizeof dt_states);}
  * sidesteps a player shot that would hit it, out of the shot's line; a badly damaged robot that is
  * not a boss backs away from a close player instead of closing in. It keeps firing as before.
  * Flight comfort > Gameplay turns it off. No random numbers. */
-typedef struct {int signature;fix64 dodge_until,next_scan;vms_vector dodge;} dm_state;
+typedef struct {int signature;fix64 dodge_until,next_scan,circle_until;vms_vector dodge;int circle_dir;} dm_state;
 static dm_state dm_states[MAX_OBJECTS];
 static int dm_on(void){static int on=1,calls;if(calls++%240==0)on=EM_ASM_INT(return Module.comfort?.robots===false?0:1);return on;}
 int astra_boost_enabled(void){static int on,calls;if(calls++%60==0)on=EM_ASM_INT(return Module.comfort?.boost?1:0);return on;}
@@ -173,6 +173,27 @@ void astra_d2_move_frame(object *o){
         object *pilot=dm_nearest_player(o);if(!pilot)return;
         vms_vector away;vm_vec_sub(&away,&o->pos,&pilot->pos);fix dist=vm_vec_normalize_quick(&away);
         if(dist<i2f(45)){fix part=vm_vec_dot(vel,&away),want=fixmul(top,fl2f(.55f));if(part<want){vm_vec_scale_add2(vel,&away,fixmul(want-part,min(F1_0,FrameTime*6)));moved=1;}}
+    }else if(!r->boss_flag&&ail->previous_visibility==2&&(ail->mode==AIM_CHASE_OBJECT||ail->mode==AIM_STILL)){
+        /* pyre114: a robot that sees its target and is attacking keeps moving across the line of fire,
+         * at two fifths of its top speed, changing direction every two to three and a half seconds,
+         * or at once when a wall is close on that side. */
+        object *pilot=dm_nearest_player(o);if(!pilot)return;
+        vms_vector line;vm_vec_sub(&line,&pilot->pos,&o->pos);fix dist=vm_vec_normalize_quick(&line);
+        if(dist>i2f(10)&&dist<i2f(80)){
+            if(!s->circle_dir||GameTime64>=s->circle_until){
+                s->circle_dir=s->circle_dir?-s->circle_dir:((o->signature*7)&2?1:-1);
+                s->circle_until=GameTime64+i2f(2)+(((unsigned)o->signature*3u+(unsigned)(GameTime64>>16))%3)*F1_0*3/4;
+            }
+            vms_vector side;vm_vec_cross(&side,&line,&o->orient.uvec);
+            if(vm_vec_normalize_quick(&side)<F1_0/10){vm_vec_cross(&side,&line,&o->orient.rvec);vm_vec_normalize_quick(&side);}
+            if(s->circle_dir<0)vm_vec_negate(&side);
+            vms_vector probe=o->pos;vm_vec_scale_add2(&probe,&side,o->size+i2f(4));
+            fvi_query q={&o->pos,&probe,o->segnum,o->size/2,o-Objects,NULL,0};fvi_info hit;
+            if(find_vector_intersection(&q,&hit)!=HIT_NONE){s->circle_dir=-s->circle_dir;vm_vec_negate(&side);s->circle_until=GameTime64+F1_0*3/2;}
+            fix part=vm_vec_dot(vel,&side),want=fixmul(top,fl2f(.40f));
+            if(part<want){vm_vec_scale_add2(vel,&side,fixmul(want-part,min(F1_0,FrameTime*4)));moved=1;}
+            static int circling;if(++circling%30==0)EM_ASM(Module.d2Circling=$0;,circling);
+        }
     }
     if(moved){fix limit=fixmul(top,fl2f(1.3f)),now=vm_vec_mag_quick(vel);if(now>limit)vm_vec_scale(vel,fixdiv(limit,now));}
 }

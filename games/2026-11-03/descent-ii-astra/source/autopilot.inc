@@ -669,6 +669,10 @@ static int aa_line_clear(vms_vector *points,int count){
     }
     return count>1;
 }
+static int aa_route_pulls;
+/* Off unless Module.routePull is true: in a 20-phase hands-free comparison (Counterstrike 1, alternating every
+ * 26 s) it was not shown to reduce turning (ship 615 vs 538 degrees per phase, chase picture 386 vs 444). */
+static int aa_route_pull(void){static int on,calls;if(calls++%30==0)on=EM_ASM_INT(return Module.routePull===true?1:0);if(calls%20==1)EM_ASM(Module.routePulls=$0;,aa_route_pulls);return on;}
 static void aa_line_build(void){
     aa_line_builds++;aa_line_count=0;aa_line_next=GameTime64+F1_0/4;
     int seg=ConsoleObject->segnum;aa_line_room=seg;aa_line_goal=aa_goal;
@@ -686,15 +690,24 @@ static void aa_line_build(void){
     }
     if(n<2)return;
     compute_segment_center(&nodes[n++],&Segments[from]);
+    /* pyre114: pull the route straight past doorway centres it can skip with room to spare (two and a
+     * half hull radii), and round the remaining corners more widely, so the ship stops weaving through
+     * the middle of every doorway. The exact centre route below still takes over if this one is blocked. */
+    int pulled=aa_route_pull();
+    if(pulled){
+        vms_vector keep[7];int m=0,i=0,room=ConsoleObject->segnum;keep[m++]=nodes[0];fix margin=fixmul(ConsoleObject->size,fl2f(2.5f));
+        while(i<n-1&&room>=0){int j=n-1;while(j>i+1&&!aa_hull_path(&nodes[i],room,&nodes[j],margin))j--;room=find_point_seg(&nodes[j],room);keep[m++]=nodes[j];i=j;}
+        if(room>=0&&m>=2){if(m<n)aa_route_pulls++;memcpy(nodes,keep,m*sizeof *nodes);n=m;}
+    }
     aa_line_append(nodes[0]);
     for(int i=1;i<n-1;i++){
         float before=aa_len(&nodes[i-1],&nodes[i]),after=aa_len(&nodes[i],&nodes[i+1]);
-        float cut=fminf(12,fminf(before,after)*.30f);
+        float cut=pulled?fminf(18,fminf(before,after)*.40f):fminf(12,fminf(before,after)*.30f);
         if(cut<1){aa_line_append(nodes[i]);continue;}
         vms_vector entry=aa_lerp(nodes[i],nodes[i-1],cut/before),leave=aa_lerp(nodes[i],nodes[i+1],cut/after);
         aa_line_append(entry);
-        for(int k=1;k<=3;k++){
-            float t=k/3.f;vms_vector a=aa_lerp(entry,nodes[i],t),b=aa_lerp(nodes[i],leave,t);
+        for(int k=1;k<=(pulled?4:3);k++){
+            float t=k/(pulled?4.f:3.f);vms_vector a=aa_lerp(entry,nodes[i],t),b=aa_lerp(nodes[i],leave,t);
             aa_line_append(aa_lerp(a,b,t));
         }
     }
