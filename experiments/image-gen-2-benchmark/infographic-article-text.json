@@ -21834,5 +21834,50 @@
     ]
    }
   ]
+ },
+ "2026-12-08-factual-infographic-factual-infographic-the-peanut-headed-l": {
+  "dek": "Fulgora laternaria is a tropical planthopper with a peanut-shaped head projection. It feeds on tree sap and displays eyespots on its hindwings when threatened.",
+  "glance": [
+   [
+    "Species",
+    "Fulgora laternaria"
+   ],
+   [
+    "Adult length",
+    "Up to 10 cm"
+   ],
+   [
+    "Food",
+    "Phloem sap"
+   ],
+   [
+    "Habitat",
+    "Tropical and dry forests"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Form and habitat",
+    "body": [
+     "The adult has a prominent peanut-shaped head projection and yellow-brown coloring mottled with black and white. Adults measure up to 10 cm, and the hindwings carry large yellow eyespots.",
+     "The species occurs in tropical and dry forests of Central and South America, including Trinidad and Tobago. It rests on tree trunks. Despite their name, fulgorid lanternflies do not emit light."
+    ],
+    "sources": [
+     "uwi",
+     "del"
+    ]
+   },
+   {
+    "heading": "Feeding and defense",
+    "body": [
+     "Fulgora laternaria draws phloem sap from trees using a tubular articulated rostrum. When threatened, it displays its hindwing eyespots. Females lay eggs on host bark and coat the egg masses with wax.",
+     "A generalized insect body plan includes a dorsal pumping vessel and an alimentary canal. Spiracles lead to branching tracheal tubes. This is a generalized insect schematic, not a species-specific dissection."
+    ],
+    "sources": [
+     "uwi",
+     "pur"
+    ]
+   }
+  ]
  }
 }

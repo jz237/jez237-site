@@ -1,5 +1,107 @@
 [
   {
+    "id": "2026-12-08-factual-infographic-factual-infographic-the-peanut-headed-l",
+    "title": "Factual infographic: The peanut-headed lanternfly",
+    "tests": "factual_subtype: bizarre-insect-life; ; archive_slot=2026-12-08T04:20; concept=fulgora-laternaria-sap-feeding-eyespot-display; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly detailed flowing unboxed scientific atlas of Fulgora laternaria, the peanut-headed lanternfly. Dominant whole adult macro on a tropical tree trunk, yellow-brown with black and white mottling and characteristic peanut-shaped head projection. Integrate a prominent labeled Generalized insect body plan, not a species-specific dissection, showing dorsal pumping vessel, alimentary canal, spiracles and branching tracheal tubes. Weave large biological close-ups of the head projection, articulated rostrum taking phloem sap, and unfolded hindwings with yellow eyespots. Show a curved threat-to-eyespot-display sequence, a wax-coated egg mass on bark, and forest habitat and scale up to 10 cm. Clearly state lanternflies do not emit light. Naturalistic textures, precise readable callouts, delicate leaders, asymmetrical composition with breathing room, no boxes, no invented structures, no poster mockup.",
+    "image": "images/2026-12-08-factual-infographic-factual-infographic-the-peanut-headed-l.jpg",
+    "thumb": "thumbs/2026-12-08-factual-infographic-factual-infographic-the-peanut-headed-l.webp",
+    "color": "#c1b497",
+    "date": "2026-12-08",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1122x1402",
+    "dedup": {
+      "conceptKey": "fulgora-laternaria-sap-feeding-eyespot-display",
+      "imageSha256": "9398dfb3e881bbf63c27ce04054d869b923a51498f2b0b4e7bcde43358c0d35a",
+      "imageDHash": "260c4be4adda3a61"
+    },
+    "factualInfographic": {
+      "topic": "How Fulgora laternaria feeds on sap and displays hindwing eyespots",
+      "description": "Fulgora laternaria sap feeding, defensive display and generalized insect anatomy.",
+      "sourceNote": "University of the West Indies https://sta.uwi.edu/fst/lifesciences/sites/default/files/lifesciences/documents/ogatt/Fulgora_laternaria%20-%20Alligator%20Bug.pdf; Purdue University https://extension.entm.purdue.edu/401Book/default.php?page=insect_physiology; University of Delaware https://sites.udel.edu/planthoppers/north-america/north-american-fulgoridae/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-08T13:21:10.296126+00:00",
+        "sources": [
+          {
+            "id": "uwi",
+            "publisher": "University of the West Indies",
+            "title": "Fulgora laternaria (Alligator Bug)",
+            "sourceType": "university",
+            "url": "https://sta.uwi.edu/fst/lifesciences/sites/default/files/lifesciences/documents/ogatt/Fulgora_laternaria%20-%20Alligator%20Bug.pdf"
+          },
+          {
+            "id": "pur",
+            "publisher": "Purdue University",
+            "title": "Insect Physiology",
+            "sourceType": "university",
+            "url": "https://extension.entm.purdue.edu/401Book/default.php?page=insect_physiology"
+          },
+          {
+            "id": "del",
+            "publisher": "University of Delaware",
+            "title": "North American Fulgoridae",
+            "sourceType": "university",
+            "url": "https://sites.udel.edu/planthoppers/north-america/north-american-fulgoridae/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Fulgora laternaria is an insect with a prominent peanut-shaped head projection and mottled yellow-brown, black and white markings.",
+            "sourceIds": [
+              "uwi"
+            ]
+          },
+          {
+            "claim": "Adults measure up to 10 cm; hindwings have large yellow eyespots.",
+            "sourceIds": [
+              "uwi"
+            ]
+          },
+          {
+            "claim": "It occurs in tropical and dry forests of Central and South America, including Trinidad and Tobago.",
+            "sourceIds": [
+              "uwi"
+            ]
+          },
+          {
+            "claim": "It rests on tree trunks and feeds on phloem sap using a tubular articulated rostrum.",
+            "sourceIds": [
+              "uwi"
+            ]
+          },
+          {
+            "claim": "Females lay eggs on host bark and coat egg masses with wax.",
+            "sourceIds": [
+              "uwi"
+            ]
+          },
+          {
+            "claim": "When threatened it displays the hindwing eyespots.",
+            "sourceIds": [
+              "uwi"
+            ]
+          },
+          {
+            "claim": "Fulgorid lanternflies do not emit light.",
+            "sourceIds": [
+              "del"
+            ]
+          },
+          {
+            "claim": "Generalized insect anatomy includes a dorsal pumping vessel, alimentary canal, spiracles and branching tracheal tubes.",
+            "sourceIds": [
+              "pur"
+            ]
+          }
+        ]
+      },
+      "group": "insects"
+    }
+  },
+  {
     "id": "2026-12-08-factual-infographic-factual-infographic-how-sinkholes-form",
     "title": "Factual infographic: How sinkholes form",
     "tests": "factual_subtype: factual-infographic; ; archive_slot=2026-12-08T00:20; concept=limestone-dissolution-sinkhole-collapse; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
