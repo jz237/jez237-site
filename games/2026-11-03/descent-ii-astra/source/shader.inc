@@ -133,6 +133,8 @@ static void astra_init_shader(void)
         "+materialPass*spec*(.56*moist*(.35+.65*detailFade)-.055*rock*(1.-moist))"
         "+satin*.29*spec*(1.-min(1.,abs(dot(normalize(F+eye),basis[0]))*4.)));"
         "if(sheen>0.){vec3 dv=F-R0*dot(R0,F);float al=dot(dv,Tg),sd=dot(dv,Bg);col+=fc*sheen*.85*exp(-(sd*sd*260.+al*al*12.))*step(0.,dot(R0,F));}}"
+        /* pyre116: shots and blasts show as soft streaks in glossy floors and walls too, like the lamps. */
+        "if(sheen>0.&&shotMix>0.){for(int i=0;i<4;i++){if(shotColor[i].w<=0.)continue;vec3 F=shots[i].xyz-p;float fd=length(F);F/=max(.01,fd);float fall=pow(max(0.,1.-fd/max(1.,shots[i].w*1.3)),2.);vec3 dv=F-R0*dot(R0,F);float al=dot(dv,Tg),sd=dot(dv,Bg);col+=shotColor[i].rgb*fall*sheen*.9*exp(-(sd*sd*220.+al*al*9.))*step(0.,dot(R0,F));}}"
         "vec3 H=normalize(beam+eye);float tangent=dot(H,basis[0]),across=dot(H,basis[1]);"
         "float brushed=exp(-(tangent*tangent*260.+across*across*16.))*max(0.,dot(n,beam));"
         "col+=refinement*hard*(1.-ceramic)*vec3(.19,.24,.27)*brushed*(.35+.65*metal)*room;"

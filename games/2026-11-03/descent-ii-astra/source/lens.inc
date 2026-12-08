@@ -77,6 +77,8 @@ void astra_frame_lights(int window_num,int room){
         int id=o->id;if(id==PROXIMITY_ID||id==SUPERPROX_ID||id==ROBOT_SUPERPROX_ID||id==PMINE_ID)continue;
         float power=id==FLARE_ID?1.6f:astra_weapon_missile(o)?1.2f:(id==VULCAN_ID||id==GAUSS_ID)?.3f:(id==FUSION_ID||id==PLASMA_ID||id==PHOENIX_ID)?1.25f:1.f;
         float d=f2fl(vm_vec_dist_quick(&o->pos,&View_position));if(d>180)continue;
+        /* pyre116: a shot fired in the last 70 ms flashes brighter and wider (muzzle flash). */
+        float age=f2fl(Weapon_info[id].lifetime-o->lifeleft),flash=Weapon_info[id].lifetime<i2f(60)&&age>=0&&age<.07f?1-age/.07f:0;power*=1+1.5f*flash;
         float weight=power/(1+d*d/3600);int k=0;for(int j=1;j<4;j++)if(rank[j]<rank[k])k=j;
         if(weight<=rank[k])continue;rank[k]=weight;at[k]=o->pos;
         float r=24,strength=.95f;
@@ -88,7 +90,18 @@ void astra_frame_lights(int window_num,int room){
         }
         float top=fmaxf(.001f,fmaxf(ax_color[0],fmaxf(ax_color[1],ax_color[2])));
         for(int c=0;c<3;c++)col[k][c]=ax_color[c]/top*strength;
-        col[k][3]=1;reach[k]=r;
+        col[k][3]=1;reach[k]=r*(1+.7f*flash);if(flash>0)for(int c=0;c<3;c++)col[k][c]*=1+1.6f*flash;
+    }
+    /* pyre116: in the chase view the ship's engines light the walls around it, brighter at speed. */
+    if(!window_num&&ConsoleObject&&ConsoleObject->type==OBJ_PLAYER&&!Player_is_dead&&vm_vec_dist_quick(&View_position,&ConsoleObject->pos)>i2f(6)){
+        object *ship=ConsoleObject;float speed=f2fl(vm_vec_mag_quick(&ship->mtype.phys_info.velocity)),thrust=fminf(1,speed/45);
+        vms_vector engine=ship->pos;vm_vec_scale_add2(&engine,&ship->orient.fvec,-fixmul(ship->size,fl2f(.85f)));
+        float d=f2fl(vm_vec_dist_quick(&engine,&View_position)),weight=.9f/(1+d*d/3600);int k=0;for(int j=1;j<4;j++)if(rank[j]<rank[k])k=j;
+        if(weight>rank[k]){
+            float glow=(.45f+.55f*thrust)*(.92f+.08f*sinf(astra_visual_clock()*31));
+            rank[k]=weight;at[k]=engine;reach[k]=16+10*thrust;col[k][0]=.42f*glow;col[k][1]=.85f*glow;col[k][2]=1.2f*glow;col[k][3]=1;
+            static int lit;if(++lit%30==1)EM_ASM(Module.engineLightFrames=$0;,lit);
+        }
     }
     astra_plume_view_lights(&View_position,rank,at,col,reach);
     for(int k=0;k<4;k++){

@@ -1715,3 +1715,44 @@ ring of distortion from large blasts, lamp-lit dust in the air, dithering in the
   the frame cap); with the frame cap off, 71 to 72 against 72 to 74 for pyre114 in two 45 s flights each
   on the test desktop, within the spread of single flights; an Overload campaign flight rendered normally
   with dust and no marks. The cost on phones and slower graphics chips has not been measured.
+
+pyre116 (2026-12-08): engine glow and muzzle flashes, glossy reflections of shots and blasts, smoke
+softened at walls, burns and smoke on the ship's hull, a low-shield retreat for the hands-free pilot, and a
+resolution suggestion after a slow performance check.
+
+- Engine glow (astra_lens.inc). In the chase view the ship's engines light the walls, floor and hull around
+  them in their cyan colour, brighter at speed. With Cinematic lighting.
+- Muzzle flashes (astra_lens.inc). A shot fired in the last 70 ms lights its surroundings brighter and wider,
+  so firing robots and the ship flash on the walls around them. With Cinematic lighting.
+- Reflections (astra_shader.inc). Shots and blasts show as soft streaks in glossy floors and walls, as the
+  lamps already did (pyre112). With Cinematic lighting.
+- Soft smoke (astra_debris.inc). Smoke from missiles and damaged robots fades and shrinks as the nearest wall
+  of the room it was left in comes within its radius, instead of ending in a hard line where it meets the
+  wall. A true depth-based softening (and screen-space ambient occlusion or reflections of the scene) needs
+  the picture's depth, which this WebGL 1 renderer draws but cannot read back.
+- The ship's hull (astra_combat.inc, astra_pyro.inc, astra_debris.inc). Hits leave burn marks on the hull
+  where the shots came from, on the hull mesh itself, glowing orange for a moment when fresh; they darken as
+  the shields fall and clear once the ship is fully repaired or respawned. In the chase view the ship smokes
+  below 40% shields, from its newest burn. Blasts light the ship 1.7 times as strongly as before.
+- Hands-free pilot deaths (Counterstrike 1, Rookie). A four-minute flight logging every hit: 307 damage and three
+  deaths; PESTs (fast robots with rock-cutter streams) did 171 of the damage and two of the deaths, the reactor's
+  guns 60 and one death, PIGs and Internal Tactical Droids the rest. The pilot takes cover only from attackers
+  farther than 25 units, so a low-shield retreat was tried (astra_autopilot.inc: below 40% shields with an
+  attacker within 35 units, back away or slide across its line of fire while still firing). In two paired
+  6-minute flights, on and off side by side, it was not shown to help (78 against 77.5 damage per minute, 9
+  deaths each way), so it is off; Module.pilotRetreat=true turns it on for further testing.
+- Flight comfort: after a slow performance check, a button sets the next lower resolution for the next
+  flight, with the share of pixels it draws. Measured on the test desktop with pyre115, on paused frames of a
+  hands-free Counterstrike 1 flight: with the frame cap off, 106 to 144 frames per second at every Cinematic
+  lighting level (0, 50, 75 and 100%); with the CPU slowed four times, about 52 at 0% and 48 at 50 to 75%,
+  no more than the drift between two runs at 0%; with software rendering standing in for a weak graphics
+  chip, about 1.2 at every level. The Cinematic lighting description names the engine light and the glossy
+  reflections.
+- Engine pyre116.
+- Checked with a test-only build (not this one): hull burns on the ship in a paused chase-view frame after
+  hits recorded by a test switch (a first version placed them inside the hull; they are now moved onto the
+  hull mesh); the engine glow against the same frame with it off (faint at first, now stronger); Overload
+  frames at 75% against 0% Cinematic lighting with a burning robot lit orange by its fire; hands-free flights
+  showing shot light and glints on floors and smoke behind the damaged ship. The soft smoke edge and the muzzle
+  flash were not checked in isolation. Cost on phones and slower graphics chips is still not measured on a real
+  device; see the figures above.

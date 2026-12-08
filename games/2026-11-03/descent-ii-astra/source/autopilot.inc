@@ -1675,6 +1675,10 @@ static vms_vector aa_cover_hide,aa_cover_peek,aa_cover_observed;
 static fix64 aa_cover_until,aa_cover_next,aa_cover_started,aa_cover_seen;
 static int aa_cover_returned;
 static void aa_cover_reset(void){aa_cover_phase=0;aa_cover_enemy=-1;aa_cover_next=GameTime64+i2f(3);}
+static int aa_retreats;
+/* pyre116: off unless Module.pilotRetreat is true. In two paired 6-minute hands-free flights of Counterstrike 1 (on and off
+ * side by side) it was not shown to help: 78 against 77.5 damage per minute, 9 deaths each way. */
+static int aa_retreat_on(void){static int on=0,calls;if(calls++%30==0)on=EM_ASM_INT(return Module.pilotRetreat===true?1:0);if(calls%30==1)EM_ASM(Module.pilotRetreats=$0;,aa_retreats);return on;}
 static int aa_sheltered(vms_vector point,int room,vms_vector observed){
     fvi_query q={&point,&observed,room,0,ConsoleObject-Objects,NULL,FQ_TRANSPOINT};fvi_info hit;
     if(find_vector_intersection(&q,&hit)!=HIT_WALL)return 0;
@@ -2036,6 +2040,19 @@ void astra_auto_frame(void){
         aa_cover_plan(enemy,Objects[enemy].pos);
     int covering=aa_cover_step(enemy,&target,&aim,&speed);
     if(covering){positioning=1;searching=0;door=flare_door=-1;aa_watch_until=0;aa_mode=13;vm_vec_zero(&aa_target_velocity);}
+    /* pyre116: with shields below 40% and an attacker within 35 units, back away from it (or slide across its line of fire
+     * where there is no room behind) while still facing and firing at it. Cover is only sought from attackers farther than
+     * 25 units; in four hands-free minutes of Counterstrike 1, most of the damage taken and two of three deaths came from
+     * fast close-range PESTs. */
+    if(attacking&&!covering&&enemy>=0&&aa_hostile(enemy)&&Players[Player_num].shields<i2f(40)&&aa_retreat_on()){
+        float near=aa_len(&Objects[enemy].pos,&ConsoleObject->pos);
+        if(near<35){
+            vms_vector away,back=ConsoleObject->pos;vm_vec_normalized_dir(&away,&ConsoleObject->pos,&Objects[enemy].pos);vm_vec_scale_add2(&back,&away,i2f(18));
+            if(aa_visible(&back,ConsoleObject->size)){target=back;speed=fmaxf(speed,18);positioning=1;aa_retreats++;}
+            else{vms_vector side=ConsoleObject->pos;vm_vec_scale_add2(&side,&ConsoleObject->orient.rvec,i2f((aa_retreats&1)?14:-14));
+                if(aa_visible(&side,ConsoleObject->size)){target=side;speed=fmaxf(speed,16);positioning=1;aa_retreats++;}}
+        }
+    }
     int investigating=contact&&!Control_center_destroyed&&(aa_contact_ram||enemy<0||!aa_threat(enemy)||aa_len(&Objects[enemy].pos,&ConsoleObject->pos)>40);
     /* Look toward the bearing a hit came from only when that way is open.
      * Turning to face a wall tells the pilot nothing, and the search that

@@ -113,7 +113,7 @@ void astra_debris_lights(int room,const vms_vector *center,float rank[3],float p
 enum { AS_SPARKS=40, AS_TRAILS=10, AS_TRAIL_POINTS=48 };
 typedef struct {vms_vector pos,normal;fix64 born;int id,enemy,robot;unsigned seed;} as_spark;
 static as_spark as_sparks[AS_SPARKS];static unsigned as_spark_serial;
-typedef struct {int signature,count,head;fix64 seen;vms_vector p[AS_TRAIL_POINTS];fix64 t[AS_TRAIL_POINTS];} as_trail;
+typedef struct {int signature,count,head;fix64 seen;vms_vector p[AS_TRAIL_POINTS];fix64 t[AS_TRAIL_POINTS];short seg[AS_TRAIL_POINTS];} as_trail;
 static as_trail as_trails[AS_TRAILS];
 void astra_spark_event(object *weapon,const vms_vector *where,const vms_vector *normal,int robot){
     if(!ax_on()||!weapon||weapon->type!=OBJ_WEAPON||weapon->id>=N_weapon_types)return;
@@ -146,6 +146,18 @@ static void as_draw_spark(as_spark *s,float clock){
     if(t<.25f){ax_count=0;ax_paint(.6f+.4f*tint[0],.6f+.4f*tint[1],.6f+.4f*tint[2],1);af_particle(0,0,.12f,.65f*(1-t*3),.75f*(1-t*4),s->seed);af_flush_tinted(clock,0,1);}
     g3_done_instance();
 }
+/* pyre116: smoke softened where it meets a wall: a puff is faded and drawn smaller as the nearest solid
+ * side of the room it was left in comes within its radius, so it no longer ends in a hard line. */
+static void as_soften(int seg,const vms_vector *p,float *radius,float *alpha){
+    if(seg<0||seg>Highest_segment_index)return;segment *s=&Segments[seg];float best=1e9f;
+    for(int side=0;side<6;side++){
+        if(s->children[side]>=0&&(WALL_IS_DOORWAY(s,side)&WID_RENDPAST_FLAG))continue;
+        int v[4];get_side_verts(v,seg,side);vms_vector d;vm_vec_sub(&d,p,&Vertices[v[0]]);
+        float gap=fabsf(f2fl(vm_vec_dot(&d,&s->sides[side].normals[0])));if(gap<best)best=gap;
+    }
+    float r=*radius;if(best>=r)return;
+    float t=fmaxf(0,best/r);*alpha*=t*t*(3-2*t)*.85f+.15f*t;*radius=fmaxf(r*.45f,fminf(r,best*1.25f+r*.2f));
+}
 static void as_record_trails(void){
     static fix64 last;if(GameTime64==last)return;last=GameTime64;
     for(int i=0;i<=Highest_object_index;i++){
@@ -155,7 +167,7 @@ static void as_record_trails(void){
         tr->seen=GameTime64;
         vms_vector rear=o->pos;vm_vec_scale_add2(&rear,&o->orient.fvec,-o->size);
         if(!tr->count||vm_vec_dist_quick(&rear,&tr->p[(tr->head+AS_TRAIL_POINTS-1)%AS_TRAIL_POINTS])>F1_0*6/5){
-            tr->p[tr->head]=rear;tr->t[tr->head]=GameTime64;tr->head=(tr->head+1)%AS_TRAIL_POINTS;if(tr->count<AS_TRAIL_POINTS)tr->count++;
+            tr->p[tr->head]=rear;tr->t[tr->head]=GameTime64;tr->seg[tr->head]=o->segnum;tr->head=(tr->head+1)%AS_TRAIL_POINTS;if(tr->count<AS_TRAIL_POINTS)tr->count++;
         }
     }
 }
@@ -168,7 +180,7 @@ static void as_draw_trails(float clock){
             if(age<0||age>life)continue;
             g3s_point v;g3_rotate_point(&v,&tr->p[at]);if(v.p3_z<F1_0/2)continue;
             float u=age/life;ax_paint(.36f,.37f,.39f,1);
-            af_particle(f2fl(tr->p[at].x),f2fl(tr->p[at].y),f2fl(tr->p[at].z),.45f+1.9f*u,.30f*(1-u)*(1-u)*fminf(1,age*8),tr->signature+j*.37f);puffs++;
+            {float r=.45f+1.9f*u,a=.30f*(1-u)*(1-u)*fminf(1,age*8);as_soften(tr->seg[at],&tr->p[at],&r,&a);af_particle(f2fl(tr->p[at].x),f2fl(tr->p[at].y),f2fl(tr->p[at].z),r,a,tr->signature+j*.37f);}puffs++;
             if(ax_count>17000){af_flush(clock,2);ax_count=0;}
         }
     }
@@ -332,13 +344,16 @@ void astra_scorch_face(int room,int side){
 /* Smoke from damaged robots: once a robot is down to 60% of its shields it trails smoke from where it was
  * last struck, thicker and darker as the damage grows, with embers past 70%. */
 enum { AK_ROBOTS=12, AK_PUFFS=40 };
-typedef struct {int signature;fix64 seen,last;int head,count;vms_vector p[AK_PUFFS];fix64 t[AK_PUFFS];float damage[AK_PUFFS],light[AK_PUFFS];} ak_trail;
+typedef struct {int signature;fix64 seen,last;int head,count;vms_vector p[AK_PUFFS];fix64 t[AK_PUFFS];float damage[AK_PUFFS],light[AK_PUFFS];short seg[AK_PUFFS];} ak_trail;
 static ak_trail ak_trails[AK_ROBOTS];static unsigned ak_puffs;
 static void ak_record(void){
     static fix64 last;if(GameTime64==last||!Viewer)return;last=GameTime64;
     for(int i=0;i<=Highest_object_index;i++){
-        object *o=&Objects[i];if(o->type!=OBJ_ROBOT||o->flags&(OF_SHOULD_BE_DEAD|OF_EXPLODING)||o->ctype.ai_info.CLOAKED||o->segnum<0)continue;
-        float damage=ac_damage_for(o);if(damage<.40f)continue;
+        object *o=&Objects[i];
+        /* pyre116: the ship itself, seen in the chase view, smokes once its shields are below 40%. */
+        int ship=o==ConsoleObject&&o->type==OBJ_PLAYER&&!Player_is_dead&&vm_vec_dist_quick(&View_position,&o->pos)>i2f(6);
+        if(!ship&&(o->type!=OBJ_ROBOT||o->flags&(OF_SHOULD_BE_DEAD|OF_EXPLODING)||o->ctype.ai_info.CLOAKED||o->segnum<0))continue;
+        float damage=ship?fminf(.99f,fmaxf(0,1-f2fl(Players[Player_num].shields)/100)):ac_damage_for(o);if(damage<(ship?.60f:.40f))continue;
         if(vm_vec_dist_quick(&o->pos,&Viewer->pos)>i2f(170))continue;
         ak_trail *tr=NULL;for(int k=0;k<AK_ROBOTS;k++)if(ak_trails[k].count&&ak_trails[k].signature==o->signature){tr=&ak_trails[k];break;}
         if(!tr){int slot=0;for(int k=1;k<AK_ROBOTS;k++)if(ak_trails[k].seen<ak_trails[slot].seen)slot=k;tr=&ak_trails[slot];memset(tr,0,sizeof *tr);tr->signature=o->signature;}
@@ -349,10 +364,15 @@ static void ak_record(void){
         /* From the section last struck (ac_region numbering), or the top of the hull. */
         int index=ac_index(o),part=index>=0&&ac_robots[index].signature==o->signature?ac_robots[index].struck_part:0;
         float c[3]={0,.55f,0};if(part==1)c[0]=-.7f;else if(part==2)c[0]=.7f;else if(part==3)c[1]=-.7f;else if(part==4)c[1]=.7f;else if(part==5){c[2]=-.7f;c[1]=.2f;}else if(part==6){c[2]=.7f;c[1]=.2f;}
-        polymodel *pm=&Polygon_models[Robot_info[o->id].model_num];
+        polymodel *pm=&Polygon_models[ship?o->rtype.pobj_info.model_num:Robot_info[o->id].model_num];
         float lx=f2fl(pm->maxs.x+pm->mins.x)*.5f+c[0]*f2fl(pm->maxs.x-pm->mins.x)*.5f,ly=f2fl(pm->maxs.y+pm->mins.y)*.5f+c[1]*f2fl(pm->maxs.y-pm->mins.y)*.5f,lz=f2fl(pm->maxs.z+pm->mins.z)*.5f+c[2]*f2fl(pm->maxs.z-pm->mins.z)*.5f;
+        if(ship){
+            /* From the newest burn on the hull, or above the engines. */
+            int best=-1;for(int h=0;h<6;h++)if(astra_ship_hits[h][3]>0&&(best<0||astra_ship_hit_time[h]>astra_ship_hit_time[best]))best=h;
+            float s=f2fl(o->size);lx=best>=0?astra_ship_hits[best][0]:0;ly=best>=0?astra_ship_hits[best][1]:s*.25f;lz=best>=0?astra_ship_hits[best][2]:-s*.6f;
+        }
         vms_vector at=o->pos;vm_vec_scale_add2(&at,&o->orient.rvec,fl2f(lx));vm_vec_scale_add2(&at,&o->orient.uvec,fl2f(ly));vm_vec_scale_add2(&at,&o->orient.fvec,fl2f(lz));
-        tr->p[tr->head]=at;tr->t[tr->head]=GameTime64;tr->damage[tr->head]=damage;
+        tr->p[tr->head]=at;tr->t[tr->head]=GameTime64;tr->damage[tr->head]=damage;tr->seg[tr->head]=o->segnum;
         tr->light[tr->head]=fminf(1,f2fl(Segments[o->segnum].static_light));
         tr->head=(tr->head+1)%AK_PUFFS;if(tr->count<AK_PUFFS)tr->count++;ak_puffs++;
     }
@@ -367,7 +387,7 @@ static void ak_draw(float clock){
             g3s_point v;g3_rotate_point(&v,&tr->p[at]);if(v.p3_z<F1_0/2||v.p3_z>i2f(170))continue;
             float u=age/life,grey=(.42f-.18f*damage)*(.35f+.85f*tr->light[at]);
             ax_paint(grey,grey*.97f,grey*.94f,1);
-            af_particle(f2fl(tr->p[at].x),f2fl(tr->p[at].y),f2fl(tr->p[at].z),(.45f+1.9f*u)*(.75f+.5f*damage),1.1f*(.45f+.7f*damage)*(1-u)*(1-u)*fminf(1,age*10),tr->signature*.13f+j*.37f);drawn++;
+            {float r=(.45f+1.9f*u)*(.75f+.5f*damage),a=1.1f*(.45f+.7f*damage)*(1-u)*(1-u)*fminf(1,age*10);as_soften(tr->seg[at],&tr->p[at],&r,&a);af_particle(f2fl(tr->p[at].x),f2fl(tr->p[at].y),f2fl(tr->p[at].z),r,a,tr->signature*.13f+j*.37f);}drawn++;
             if(ax_count>17000){af_flush(clock,2);ax_count=0;}
         }
     }

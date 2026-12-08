@@ -111,6 +111,27 @@ int astra_robot_breakup(object *robot){
     state->missing=127;state->exploded=1;
     EM_ASM(Module.robotBreakups=(Module.robotBreakups||0)+1;);return 1;
 }
+/* pyre116: where the ship's hull has been hit, in the ship's own frame, for the burn marks drawn on it
+ * (astra_pyro.inc) and the smoke it trails when badly damaged (astra_debris.inc). Display only. */
+static float astra_ship_hits[6][4],astra_ship_hit_dir[6][3];static fix64 astra_ship_hit_time[6];static unsigned astra_ship_hit_serial;static int astra_ship_hit_level=-999,astra_ship_hit_snapped[6];
+static void astra_ship_hits_reset(void){memset(astra_ship_hits,0,sizeof astra_ship_hits);memset(astra_ship_hit_time,0,sizeof astra_ship_hit_time);memset(astra_ship_hit_snapped,0,sizeof astra_ship_hit_snapped);}
+static void astra_ship_hit(const object *player,const vms_vector *dir,fix damage){
+    if(astra_ship_hit_level!=Current_level_num){astra_ship_hit_level=Current_level_num;astra_ship_hits_reset();}
+    float x=f2fl(vm_vec_dot(dir,&player->orient.rvec)),y=f2fl(vm_vec_dot(dir,&player->orient.uvec)),z=f2fl(vm_vec_dot(dir,&player->orient.fvec)),dx0=x,dy0=y,dz0=z;
+    /* Until it is drawn (when astra_pyro.inc moves it onto the hull mesh), the point in that direction on an ellipsoid
+     * fitted to the ship model's bounds. */
+    polymodel *pm=&Polygon_models[player->rtype.pobj_info.model_num];
+    float ax=fmaxf(.5f,f2fl(pm->maxs.x-pm->mins.x)*.5f),ay=fmaxf(.3f,f2fl(pm->maxs.y-pm->mins.y)*.5f),az=fmaxf(.5f,f2fl(pm->maxs.z-pm->mins.z)*.5f);
+    float t=.85f/sqrtf(x*x/(ax*ax)+y*y/(ay*ay)+z*z/(az*az)+1e-6f),cx=f2fl(pm->maxs.x+pm->mins.x)*.5f,cy=f2fl(pm->maxs.y+pm->mins.y)*.5f,cz=f2fl(pm->maxs.z+pm->mins.z)*.5f;
+    x=cx+x*t;y=cy+y*t;z=cz+z*t;
+    /* A fresh hit close to an earlier mark deepens it rather than taking another slot. */
+    int slot=-1;for(int i=0;i<6;i++){if(astra_ship_hits[i][3]<=0)continue;float dx=astra_ship_hits[i][0]-x,dy=astra_ship_hits[i][1]-y,dz=astra_ship_hits[i][2]-z;if(dx*dx+dy*dy+dz*dz<.6f){slot=i;break;}}
+    if(slot<0)slot=astra_ship_hit_serial++%6;
+    float strength=fminf(1,.40f+f2fl(damage)/10);
+    astra_ship_hits[slot][0]=x;astra_ship_hits[slot][1]=y;astra_ship_hits[slot][2]=z;astra_ship_hits[slot][3]=fminf(1,fmaxf(astra_ship_hits[slot][3],0)+strength*.6f);
+    astra_ship_hit_dir[slot][0]=dx0;astra_ship_hit_dir[slot][1]=dy0;astra_ship_hit_dir[slot][2]=dz0;astra_ship_hit_snapped[slot]=0;
+    astra_ship_hit_time[slot]=GameTime64;
+}
 void astra_player_hit(object *player,object *killer,fix damage){
     if(damage<=0||!EM_ASM_INT(return !!Module.astra))return;
     vms_vector dir;
@@ -118,6 +139,7 @@ void astra_player_hit(object *player,object *killer,fix damage){
     else if(killer&&killer!=player)vm_vec_sub(&dir,&killer->pos,&player->pos);
     else {dir=player->mtype.phys_info.velocity;vm_vec_negate(&dir);}
     if(vm_vec_normalize(&dir)<F1_0/100)dir=player->orient.fvec;
+    if(player==ConsoleObject)astra_ship_hit(player,&dir,damage);
     EM_ASM(window.astraImpact?.hit($0,$1,$2,$3);,
       f2fl(vm_vec_dot(&dir,&player->orient.rvec)),f2fl(vm_vec_dot(&dir,&player->orient.uvec)),
       f2fl(vm_vec_dot(&dir,&player->orient.fvec)),f2fl(damage));
