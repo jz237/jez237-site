@@ -5216,5 +5216,30 @@
       "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
       "entryDescription": "Macro study of dust-covered ice and sharp fragments, invented surface texture without dating claims."
     }
+  },
+  {
+    "id": "2026-12-07-weekly-world-nacre-hollow-a-geometry-of-shelter",
+    "title": "Nacre Hollow: A Geometry of Shelter",
+    "tests": "NASA Mercury Facts and Moon Facts fetched and read 2026-12-07: https://science.nasa.gov/mercury/facts/ https://science.nasa.gov/moon/facts/ . Airless thermal contrast and polar shadow ice are analogues only; geometry, materials and ice distribution here are hypothetical. Shade alone is not proof of ice.; archive_slot=2026-12-07T21:20; concept=buttress-occlusion-oblique-terrain; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; Story beat: 5/7",
+    "prompt": "Create a finished realistic scientific-documentary artist's impression, NACRE HOLLOW — A GEOMETRY OF SHELTER. Next connected story beat: pull far back from the previous macro grains into an ELEVATED OBLIQUE TERRAIN SURVEY, looking diagonally down into Hollow Bowl. The dominant subject is the tall BLUNT INTERIOR BUTTRESS called Shade Pillar and its readable three-dimensional occlusion of grazing light. Place the buttress slightly right of center; show its illuminated left-facing crest and broad shadow stretching down-right across the deep floor. A small low chalk-white crescent of dirty ice-bearing regolith hugs the right-hand deepest interior, entirely inside this shadow, never directly sunlit. Give the viewer a clear line of sight over the buttress to the sheltered deposit: no cave roof or overhead bridge.\nThe crater is circular with a smooth unbroken far rim and a single BROAD SADDLE in the near rim, visible in the lower foreground. Show the complete spatial relationship between this near saddle, the tall interior blunt buttress, the dark floor and far rim. Low sunlight comes from LEFT, skimming across the basin; all cast shadows point consistently away from left. Physically coherent opaque terrain blocks direct light. A very subtle reflected fill makes shaded granular textures discernible, without making ice luminous or blue. Vacuum black sky is only a narrow strip above the far rim. No atmospheric perspective haze. This is a distinctive elevated geometric revelation, not another low-angle rim vista, shadow-boundary close-up or macro mineral study. Use restrained science-documentary photographic realism with exquisite rocky microrelief, impact regolith, scattered angular fragments, dark pewter strata and chalk dust; sharp vacuum shadows, deep focus across landforms. No claimed calibrated dimensions, temperatures, ages, elapsed time or measured shadow simulation.\nCompose one immersive terrain image, not a boxed infographic, collage or cross-section. Two delicate unobtrusive open leader lines identify 'Shade Pillar' and 'Sheltered crescent — hypothetical ice-bearing ground'. If useful one very fine directional arrow in the upper left negative space reads 'Low sunlight'; it is a graphic annotation, not a visible glowing beam. Small elegant header 'NACRE HOLLOW' with subtitle 'A Geometry of Shelter'. Footer 'Science-informed speculative world / artist’s impression'. Small subordinate qualifier 'Invented terrain • shade alone does not prove ice'. Typography secondary, readable, with breathing room.\nPewter gray silicate, chalk-white dirty ice, black vacuum sky. No blue sky, clouds, haze, airborne dust, wind, dunes, rivers, flowing liquids, vegetation, organisms, inhabitants, settlements, machines, stars visible at sunlit exposure, footprints, neon, fantasy towers, notch-shaped ridges, luminous ice, thermal glow or artificial structures. Preserve the established abiotic world. The supporting science is that real airless bodies exhibit thermal contrasts and polar shadow ice; this particular landscape and deposit are hypothetical, not observed planetary data. No extra text, logos or watermark.",
+    "image": "images/2026-12-07-weekly-world-nacre-hollow-a-geometry-of-shelter.jpg",
+    "thumb": "thumbs/2026-12-07-weekly-world-nacre-hollow-a-geometry-of-shelter.webp",
+    "color": "#363636",
+    "date": "2026-12-07",
+    "batch": "Daily Prompt",
+    "slot": "weekly-world",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "buttress-occlusion-oblique-terrain",
+      "imageSha256": "ad89019c8bb6b2c8f6713e0c161da751a0804bd5dc8783b08808f90002bd68ee",
+      "imageDHash": "47e1d89e9cf003e0"
+    },
+    "world": {
+      "name": "Nacre Hollow",
+      "description": "An invented airless rocky planet reveals how polar crater geometry separates sunlit rock from a persistent cold trap.",
+      "continuity": "A circular polar impact crater called Hollow Bowl has a smooth unbroken far rim and one broad saddle on the near rim. A low white crescent of dirty ice-bearing regolith hugs the deepest right-hand interior below a tall interior buttress called Shade Pillar. No notch-shaped ridge, dunes or rivers. Pewter gray silicate, chalk-white dirty ice, black vacuum sky. Low Sun from left, no haze; crisp shadows, subtle reflected light within the crater.",
+      "entryDescription": "Elevated oblique view shows why the high buttress blocks direct sunlight from the crescent."
+    }
   }
 ]
