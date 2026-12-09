@@ -1,11 +1,103 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-07",
+  "updated": "2026-12-09",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-07",
+  "coverageEnd": "2026-12-09",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Claude Fable 5.2 selected and tested search methods; people guided follow-up checks.",
+      "sources": [
+        "https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data",
+        "https://arxiv.org/abs/2611.18452",
+        "https://www.scientificamerican.com/article/astronomer-discovers-new-dwarf-planet-with-anthropics-claude/"
+      ],
+      "status": "Newly reported AI-led search; separate astronomers found the same object. Underlying paper is a preprint, not peer-reviewed.",
+      "takeaway": "A December 8 account describes Claude choosing where and how to search old telescope images, testing its methods, and tracking a faint moving object across several archives. The November search found a possible dwarf planet beyond Neptune, independently found by an MIT team. This shows AI directing a research search rather than only writing requested code. An astrophysics student set the goal, and astronomers helped check extra images and improve the orbit. The object is not Planet Nine; its size and official dwarf-planet status remain uncertain.",
+      "title": "A new account shows Claude leading a search for a distant world",
+      "id": "d-1580241757151559752-claude-directed-search-distant-world",
+      "coveredOn": "2026-12-09",
+      "context": "🔬 **AI Discovery Watch · December 9, 2026**\n\n**A new account shows Claude leading a search for a distant world**\nA December 8 account describes Claude choosing where and how to search old telescope images, testing its methods, and tracking a faint moving object across several archives. The November search found a possible dwarf planet beyond Neptune, independently found by an MIT team. This shows AI directing a research search rather than only writing requested code. An astrophysics student set the goal, and astronomers helped check extra images and improve the orbit. The object is not Planet Nine; its size and official dwarf-planet status remain uncertain.\n\n**AI used:** Claude Fable 5.2 selected and tested search methods; people guided follow-up checks.\n**Evidence:** Newly reported AI-led search; separate astronomers found the same object. Underlying paper is a preprint, not peer-reviewed.\nOriginal source: <https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data>\nSupporting source: <https://arxiv.org/abs/2611.18452>\nSupporting source: <https://www.scientificamerican.com/article/astronomer-discovers-new-dwarf-planet-with-anthropics-claude/>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Osprey used frontier models such as Claude; live versions unspecified. Claude Code Opus 5 developed tuning guidance.",
+      "sources": [
+        "https://arxiv.org/abs/2612.12438",
+        "https://arxiv.org/html/2612.12438v1#S3"
+      ],
+      "status": "Team-reported physical demonstrations in a preprint; no independent replication established. Human approval remains required.",
+      "takeaway": "AI agents adjusted real particle accelerators by choosing tuning methods, reading measurements and deciding what to try next. A December 8 preprint reports tests at three facilities, including five equipment-startup runs lasting 16–24 minutes versus the one to two hours operators typically report. This could leave more time for scientific experiments, but it is a capability demonstration, not a new law of physics. People supplied the tools, instructions and safety limits, approved plans, and accepted or reversed results. The speed comparison was not a controlled head-to-head trial.",
+      "title": "AI plans and checks tuning at three particle-accelerator facilities",
+      "id": "d-1580242103974498305-ai-plans-real-accelerator-tuning",
+      "coveredOn": "2026-12-09",
+      "context": "🔬 **AI Discovery Watch · December 9, 2026**\n\n**AI plans and checks tuning at three particle-accelerator facilities**\nAI agents adjusted real particle accelerators by choosing tuning methods, reading measurements and deciding what to try next. A December 8 preprint reports tests at three facilities, including five equipment-startup runs lasting 16–24 minutes versus the one to two hours operators typically report. This could leave more time for scientific experiments, but it is a capability demonstration, not a new law of physics. People supplied the tools, instructions and safety limits, approved plans, and accepted or reversed results. The speed comparison was not a controlled head-to-head trial.\n\n**AI used:** Osprey used frontier models such as Claude; live versions unspecified. Claude Code Opus 5 developed tuning guidance.\n**Evidence:** Team-reported physical demonstrations in a preprint; no independent replication established. Human approval remains required.\nOriginal source: <https://arxiv.org/abs/2612.12438>\nSupporting source: <https://arxiv.org/html/2612.12438v1#S3>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "early",
+      "modelNote": "DeepSeek V4 Pro derived and coded the rules. Qwen, SAIL and InternVL were test models; GPT-6.2 Astra helped formatting only.",
+      "sources": [
+        "https://arxiv.org/abs/2612.13312",
+        "https://github.com/newLLing/AI-Math-AI"
+      ],
+      "status": "Preprint with public algorithms and search records; not independently reproduced. Each matched search comparison used one run.",
+      "takeaway": "AI derived three rules for choosing which image features a picture-reading model should keep. On 11 tests outside development, the methods preserved about 78–79% of full-input performance, compared with 72% for a tested competitor, while keeping just 5% of the image features. The December 8 preprint describes a search that tries mathematical ideas, builds algorithms and tests them. People built the task and tests and reviewed the results. These are early computer experiments, not independent confirmation or a claim that discarding information has no cost.",
+      "title": "AI derives three ways to preserve more image information with less input",
+      "id": "d-1580242368525770844-ai-derived-image-selection-rules",
+      "coveredOn": "2026-12-09",
+      "context": "🔬 **AI Discovery Watch · December 9, 2026**\n\n**AI derives three ways to preserve more image information with less input**\nAI derived three rules for choosing which image features a picture-reading model should keep. On 11 tests outside development, the methods preserved about 78–79% of full-input performance, compared with 72% for a tested competitor, while keeping just 5% of the image features. The December 8 preprint describes a search that tries mathematical ideas, builds algorithms and tests them. People built the task and tests and reviewed the results. These are early computer experiments, not independent confirmation or a claim that discarding information has no cost.\n\n**AI used:** DeepSeek V4 Pro derived and coded the rules. Qwen, SAIL and InternVL were test models; GPT-6.2 Astra helped formatting only.\n**Evidence:** Preprint with public algorithms and search records; not independently reproduced. Each matched search comparison used one run.\nOriginal source: <https://arxiv.org/abs/2612.13312>\nSupporting source: <https://github.com/newLLing/AI-Math-AI>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "GPT-6 Astra and GPT-6.2 Astra helped develop and check the argument. Lean and Nanoda are proof checkers, not discovery models.",
+      "sources": [
+        "https://github.com/jbrukh/thomasse-path-conjecture",
+        "https://x.com/jbrukh/status/2129457070294368500",
+        "https://vibemathlab.com/news/thomasse-directed-path-conjecture-gpt-astra-2026-12"
+      ],
+      "status": "Proof claim with author-reported Lean and Nanoda checks; neither rerun here. Not established as independently confirmed.",
+      "takeaway": "Imagine towns joined by one-way roads, with no pair connected in both directions. A new proof claims that if every town has at least ten exits, a route through twenty roads without revisiting a town must exist—and gives the matching guarantee for any number of exits. Jake Brukhman’s December 5 paper would settle a question open since 2005. He says AI helped develop the argument, including a key intermediate bound, while he takes responsibility for the manuscript. Computer checks are reported by the author; outside confirmation and peer review remain unestablished.",
+      "title": "An AI-assisted proof claims an exact answer about one-way routes",
+      "id": "d-1580242687695655095-ai-assisted-one-way-route-proof-claim",
+      "coveredOn": "2026-12-09",
+      "context": "🔬 **AI Discovery Watch · December 9, 2026**\n\n**An AI-assisted proof claims an exact answer about one-way routes**\nImagine towns joined by one-way roads, with no pair connected in both directions. A new proof claims that if every town has at least ten exits, a route through twenty roads without revisiting a town must exist—and gives the matching guarantee for any number of exits. Jake Brukhman’s December 5 paper would settle a question open since 2005. He says AI helped develop the argument, including a key intermediate bound, while he takes responsibility for the manuscript. Computer checks are reported by the author; outside confirmation and peer review remain unestablished.\n\n**AI used:** GPT-6 Astra and GPT-6.2 Astra helped develop and check the argument. Lean and Nanoda are proof checkers, not discovery models.\n**Evidence:** Proof claim with author-reported Lean and Nanoda checks; neither rerun here. Not established as independently confirmed.\nOriginal source: <https://github.com/jbrukh/thomasse-path-conjecture>\nSupporting source: <https://x.com/jbrukh/status/2129457070294368500>\nSupporting source: <https://vibemathlab.com/news/thomasse-directed-path-conjecture-gpt-astra-2026-12>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "early",
+      "modelNote": "Gemini 4 Neon helped discover the optimizer; the finished LuWu tool runs without language-model calls.",
+      "sources": [
+        "https://arxiv.org/abs/2612.04231",
+        "https://github.com/ZhangTao1999/LuWu_Quantum_Compiler"
+      ],
+      "status": "Early preprint with author-reported computational tests; no independent replication established.",
+      "takeaway": "An AI team helped discover LuWu, a tool that removes unnecessary steps from quantum-computer programs while preserving what they calculate. Researchers supplied the mathematical rules and testing setup; the AI searched for useful combinations of those rules. In 131 previously unseen test programs, the authors report about 51% fewer operations overall—not a 51% speedup on a real quantum computer. The December 2 preprint, expanded December 7, suggests the shortcuts transfer from small examples to much larger programs, but independent replication and hardware benefits remain unestablished.",
+      "title": "AI finds ways to shorten quantum-computer programs",
+      "id": "d-1579879832714612868-ai-shortcuts-for-quantum-programs",
+      "coveredOn": "2026-12-08",
+      "context": "🔬 **AI Discovery Watch · December 8, 2026**\n\n**AI finds ways to shorten quantum-computer programs**\nAn AI team helped discover LuWu, a tool that removes unnecessary steps from quantum-computer programs while preserving what they calculate. Researchers supplied the mathematical rules and testing setup; the AI searched for useful combinations of those rules. In 131 previously unseen test programs, the authors report about 51% fewer operations overall—not a 51% speedup on a real quantum computer. The December 2 preprint, expanded December 7, suggests the shortcuts transfer from small examples to much larger programs, but independent replication and hardware benefits remain unestablished.\n\n**AI used:** Gemini 4 Neon helped discover the optimizer; the finished LuWu tool runs without language-model calls.\n**Evidence:** Early preprint with author-reported computational tests; no independent replication established.\nOriginal source: <https://arxiv.org/abs/2612.04231>\nSupporting source: <https://github.com/ZhangTao1999/LuWu_Quantum_Compiler>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "early",
+      "modelNote": "Claude (version not specified) designed checks, wrote analysis code and interpreted results; people supplied goals and requested audits.",
+      "sources": [
+        "https://github.com/Lossfunk/lo4-discovery/blob/main/docs/executive_summary_LO4_2026-12-02.pdf",
+        "https://github.com/Lossfunk/lo4-discovery"
+      ],
+      "status": "Early author-reported computational study; comparison limited to five other asteroids; independent replication not established.",
+      "takeaway": "AI-assisted calculations suggest asteroid 2026 LO4, which shares Venus’s orbit, follows a more regular path than five similar asteroids the team tested. People set the research goal and requested checks; Claude built and tested the orbital models. The report, updated December 3, also corrects the team’s discovery claim: astronomers had already identified the asteroid and its shared orbit. The narrower comparison could help investigate chaotic motion, but it is a preliminary computer-model result—not proof of long-term safety or of what causes the difference.",
+      "title": "AI-assisted study compares the motion of an asteroid near Venus",
+      "id": "d-1579880511663247484-claude-venus-asteroid-orbit-comparison",
+      "coveredOn": "2026-12-08",
+      "context": "🔬 **AI Discovery Watch · December 8, 2026**\n\n**AI-assisted study compares the motion of an asteroid near Venus**\nAI-assisted calculations suggest asteroid 2026 LO4, which shares Venus’s orbit, follows a more regular path than five similar asteroids the team tested. People set the research goal and requested checks; Claude built and tested the orbital models. The report, updated December 3, also corrects the team’s discovery claim: astronomers had already identified the asteroid and its shared orbit. The narrower comparison could help investigate chaotic motion, but it is a preliminary computer-model result—not proof of long-term safety or of what causes the difference.\n\n**AI used:** Claude (version not specified) designed checks, wrote analysis code and interpreted results; people supplied goals and requested audits.\n**Evidence:** Early author-reported computational study; comparison limited to five other asteroids; independent replication not established.\nOriginal source: <https://github.com/Lossfunk/lo4-discovery/blob/main/docs/executive_summary_LO4_2026-12-02.pdf>\nSupporting source: <https://github.com/Lossfunk/lo4-discovery>"
+    },
     {
       "category": "Mathematics",
       "evidenceKind": "proof",
