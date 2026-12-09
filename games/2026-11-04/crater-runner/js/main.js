@@ -5,7 +5,7 @@ import { Autopilot } from './ai.js?v=2';
 import { Renderer, pickQuality, CALM } from './render.js?v=2';
 import { Audio } from './audio.js?v=2';
 import { Input } from './input.js?v=2';
-import { Scores, NO_POST } from './scores.js?v=2';
+import { Scores, NO_POST } from './scores.js?v=world-save-1';
 import { Recorder, Replay } from './replay.js?v=2';
 import { Online, ROOM, randomCode, cleanCode } from './online.js?v=2';
 
@@ -710,6 +710,7 @@ async function renderScores(tab) {
   G.scoreTab = tab;
   for (const b of document.querySelectorAll('[data-tab]')) b.classList.toggle('primary', b.dataset.tab === tab);
   const board = tab === 'longhaul' ? HSL : HS;
+  board.showPending();
   const row = (r, i) => `<tr><td>${i + 1}</td><td>${r.initials}</td><td>${tab === 'longhaul' ? (r.level || 0).toLocaleString() + ' m' : 'S' + (r.level || 1)}</td><td>${r.score.toLocaleString()}</td></tr>`;
   const L = board.local();
   $('hs-local').innerHTML = L.length ? L.map(row).join('') : '<tr><td></td><td>No scores yet</td></tr>';

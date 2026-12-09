@@ -2,7 +2,7 @@
 import { Sim, bot, W, H, DT, clamp } from './sim.js?v=130';
 import { Renderer } from './render.js?v=130';
 import { Sound } from './audio.js?v=130';
-import { Scores } from './scores.js?v=130';
+import { Scores } from './scores.js?v=world-save-1';
 
 const VERSION = '1.3.0', $ = (id) => document.getElementById(id), P = new URLSearchParams(location.search);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
@@ -65,7 +65,7 @@ function fx() {
 }
 document.querySelectorAll('[data-back]').forEach((b) => (b.onclick = () => { A.sfx('ui'); show('title'); }));
 $('m-play').onclick = () => startGame(); $('m-ai').onclick = () => startGame({ ai: true }); $('m-help').onclick = () => { A.init(); show('s-help'); };
-$('m-scores').onclick = async () => { A.init(); const rows = (a) => (a && a.length ? a.map((r, i) => `<tr><td>${i + 1}</td><td>${String(r.initials || '???').slice(0, 3)}</td><td>${r.level ? 'W' + r.level : ''}</td><td>${(+r.score).toLocaleString()}</td></tr>`).join('') : '<tr><td>No scores yet</td><td></td></tr>'); $('sc-local').innerHTML = rows(board.local()); $('sc-global').innerHTML = '<tr><td>Loading…</td><td></td></tr>'; show('s-scores'); const g = await board.fetchGlobal(); $('sc-global').innerHTML = g ? rows(g) : '<tr><td>Offline</td><td></td></tr>'; };
+$('m-scores').onclick = async () => { A.init(); const rows = (a) => (a && a.length ? a.map((r, i) => `<tr><td>${i + 1}</td><td>${String(r.initials || '???').slice(0, 3)}</td><td>${r.level ? 'W' + r.level : ''}</td><td>${(+r.score).toLocaleString()}</td></tr>`).join('') : '<tr><td>No scores yet</td><td></td></tr>'); $('sc-local').innerHTML = rows(board.local()); $('sc-global').innerHTML = '<tr><td>Loading…</td><td></td></tr>'; show('s-scores'); board.showPending(); const g = await board.fetchGlobal(); $('sc-global').innerHTML = g ? rows(g) : '<tr><td>Offline</td><td></td></tr>'; };
 $('p-resume').onclick = resume; $('p-quit').onclick = () => { A.pause(false); startDemo(); }; $('ov-quit').onclick = startDemo; $('ov-again').onclick = () => startGame();
 $('ov-submit').onclick = async () => { $('ov-entry').classList.add('hidden'); await board.submit($('initials').value, S.score, S.wave); };
 const tb = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); }); tb('t-beam', () => (tBeam = true)); tb('t-pause', pause);
