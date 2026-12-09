@@ -32044,5 +32044,153 @@
       },
       "group": "reef-fish"
     }
+  },
+  {
+    "id": "2026-12-09-factual-infographic-factual-infographic-emperor-angelfish",
+    "title": "Factual infographic: Emperor angelfish",
+    "tests": "factual_subtype: reef-fish-infographic; factual_subtype: reef-fish-infographic; taxonomy and all historical aliases checked; max length not typical size; aquarium guidance separated from wild biology; no tank-volume claim; archive_slot=2026-12-09T12:20; concept=emperor-angelfish-sponge-foraging-striped-reef-ledge; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Pomacanthus imperator",
+    "prompt": "Create a fancy, highly detailed, richly colorful PHOTOREALISTIC aquarium reef-fish infographic, the finished artwork directly, not a photographed poster. Bold elegant headline EMPEROR ANGELFISH, italic scientific name Pomacanthus imperator directly underneath. A dramatic oblique reef ledge sweeps from lower left to upper right around a magnificent adult hero fish shown almost side-on facing left, taking most of the center, mouth approaching an encrusting sponge. Accurate oval laterally compressed body, extremely fine realistic scales, alternating slender yellow and purplish-blue stripes sloping gently along the flanks and across much of the dorsal fin, curved dark eye bar, pale blue facial highlights, luminous yellow tail. Anatomically believable fins and fin rays, no extra fins or fantasy ornament. Turquoise caustics meet deep violet water, amber-lit sponge surfaces, coral-rich ledges and shaded caves in convincing depth. Coral is environment, not a guarantee of reef safety. Richly colored but never alter diagnostic markings.\nUnboxed flowing photographic atlas: airy ivory type in the natural dark-water negative space, delicate curved gold leader lines, asymmetrical scale changes, no grid or identical cards. Connect the hero snout to an enlarged photorealistic external study of sponge pores and tunicate siphons labeled SPONGES & TUNICATES / Core wild foods. Keep this a feeding detail, not an invented anatomical mechanism. A smaller juvenile under a reef ledge at upper right, clearly labeled SAME SPECIES, DIFFERENT LIFE STAGE, dark blue-black with rear white ring and incomplete blue-white circles, never an adult pattern on a juvenile. Small line reading Juveniles have been reported cleaning parasites from other fish, not a universal behavior. Adult dominates, juvenile only supporting comparison. A graceful length guide below hero: Up to 40 cm (16 inches), reported maximum.\nOther concise integrated readable callouts: INDIAN & PACIFIC OCEANS / Coral-rich reefs, lagoons, channels, ledges and caves. NEAR LEDGES & CAVES / Adult reef refuge. CORAL-RICH DOES NOT MEAN REEF-SAFE / Eats coral polyps and other invertebrates; aquarium compatibility is not guaranteed. A flowing lower margin aquarium note explicitly headed AQUARIUM GUIDANCE (OATA): Large adult needs a very large mature system, rockwork cover, swimming room and species-specific sizing. Ammonia & nitrite: zero. Temperament varies; assess tank mates, especially similar-looking angelfish. Varied suitable foods; sponge-feeding needs specialist advice. Do not show a numeric tank volume or a small home tank. Do not add sexual-change diagrams, lifespan, depth, unsupported physiological claims or conservation statistics. Optional smaller food list: Also barnacles, algae and small invertebrates. Fine source footer: Australian Museum • Mote Marine Laboratory • Oregon Coast Aquarium • WoRMS • OATA. Premium marine natural-history photography aesthetic, exquisite biological microtexture, refined large readable lettering and plentiful visual breathing room. No detached dashboard, cartoon, frame, props or invented cutaways.",
+    "image": "images/2026-12-09-factual-infographic-factual-infographic-emperor-angelfish.jpg",
+    "thumb": "thumbs/2026-12-09-factual-infographic-factual-infographic-emperor-angelfish.webp",
+    "color": "#474941",
+    "date": "2026-12-09",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "emperor-angelfish-sponge-foraging-striped-reef-ledge",
+      "imageSha256": "056a85b2dbb64bfb91c85808c6b31163735ac93141227be57682499f2408c855",
+      "imageDHash": "3f1c9fc94cf25a19"
+    },
+    "factualInfographic": {
+      "topic": "Emperor angelfish (Pomacanthus imperator) sponge feeding, adult stripes and reef aquarium compatibility",
+      "description": "Photorealistic adult sponge-foraging hero with same-species juvenile comparison and qualified aquarium guidance.",
+      "sourceNote": "Read sources: https://australian.museum/learn/animals/fishes/emperor-angelfish-pomacanthus-imperator/ ; https://mote.org/animal-encyclopedia/emperor-angelfish/ ; https://aquarium.org/animals/emperor-angelfish/ ; https://www.marinespecies.org/rest/AphiaRecordByAphiaID/220001 ; https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/220001 ; https://ornamentalfish.org/wp-content/uploads/Angelfish-Sept-2022.pdf",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-09T17:22:12.946241+00:00",
+        "sources": [
+          {
+            "id": "am",
+            "publisher": "Australian Museum",
+            "title": "Emperor Angelfish, Pomacanthus imperator",
+            "sourceType": "museum",
+            "url": "https://australian.museum/learn/animals/fishes/emperor-angelfish-pomacanthus-imperator/"
+          },
+          {
+            "id": "mote",
+            "publisher": "Mote Marine Laboratory & Aquarium",
+            "title": "Emperor angelfish",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://mote.org/animal-encyclopedia/emperor-angelfish/"
+          },
+          {
+            "id": "oca",
+            "publisher": "Oregon Coast Aquarium",
+            "title": "Emperor Angelfish",
+            "sourceType": "museum",
+            "url": "https://aquarium.org/animals/emperor-angelfish/"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Pomacanthus imperator accepted record",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaRecordByAphiaID/220001"
+          },
+          {
+            "id": "syn",
+            "publisher": "World Register of Marine Species",
+            "title": "Synonyms of Pomacanthus imperator",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/220001"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to care for angelfish, September 2022",
+            "sourceType": "standards-body",
+            "url": "https://ornamentalfish.org/wp-content/uploads/Angelfish-Sept-2022.pdf"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Accepted marine species Pomacanthus imperator (Bloch, 1787), family Pomacanthidae. Verified historical synonyms and spelling aliases: Acanthochaetodon imperator, Acanthochaetodon nicobariensis, Chaetodon imperator, Chaetodon nicobariensis, Holacanthus bishopi, Holacanthus imperator, Holacanthus nicobariensis, Pomacanthodes imperator, Pomacanthodes nicobariensis, Pomacanthus imperatur, Pomacanthus nicobariensis.",
+            "sourceIds": [
+              "worms",
+              "syn"
+            ]
+          },
+          {
+            "claim": "Adult has an oval body with alternating yellow and blue stripes across the body and much of the dorsal fin, a yellow tail and a curved black eye bar. Stripes slope diagonally; keep the diagnostic pattern accurate.",
+            "sourceIds": [
+              "am",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Juveniles are dark blue-black with a white ring on the rear body surrounded by incomplete blue and white circles. Juveniles are the same species, not a separate candidate.",
+            "sourceIds": [
+              "am"
+            ]
+          },
+          {
+            "claim": "Mote reports a maximum length up to 16 inches (40 cm); this is an upper size, not a typical adult measurement.",
+            "sourceIds": [
+              "mote"
+            ]
+          },
+          {
+            "claim": "Occurs in the Indian and Pacific Oceans on coral-rich reefs, ledges, caves, clear lagoons and channels. Adults live near ledges and caves in coral-rich areas; juveniles often occur under ledges.",
+            "sourceIds": [
+              "am",
+              "mote",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Feeds on sponges and tunicates; Mote also lists barnacles, coral polyps, algae and other small invertebrates. Show external sponge and tunicate foraging, not invented internal anatomy.",
+            "sourceIds": [
+              "mote",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Juveniles have been known to remove parasites from other fish; this is reported behavior, not universal cleaning by every individual.",
+            "sourceIds": [
+              "oca"
+            ]
+          },
+          {
+            "claim": "Aquarium guidance from OATA for marine angelfish: emperor angels need significantly larger aquariums than smaller angelfish; size the system for the full-grown fish and seek species-specific advice. No specific emperor tank volume is claimed here. Provide mature filtration, rockwork cover, swimming space, and monitor water quality with ammonia and nitrite at zero.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level guidance: angelfish temperament varies and many will not tolerate their own species or similar-looking fish. Assess individual tank mates; no promise of peaceful compatibility.",
+            "sourceIds": [
+              "oata"
+            ]
+          },
+          {
+            "claim": "Reef compatibility is not guaranteed: the species eats coral polyps and other invertebrates; OATA warns angelfish may prey on corals, shrimp, crabs and fan worms. Coral-rich wild habitat does not establish aquarium reef safety.",
+            "sourceIds": [
+              "mote",
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA group-level feeding guidance is a varied diet including suitable meaty frozen feeds and vegetable matter; sponge-eating specialists can be difficult to nourish in aquariums. Species-specific diet advice is essential, not a claim that generic flakes alone meet emperor needs.",
+            "sourceIds": [
+              "oata",
+              "oca"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
   }
 ]

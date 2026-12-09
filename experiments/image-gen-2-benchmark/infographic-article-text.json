@@ -22072,5 +22072,65 @@
     ]
    }
   ]
+ },
+ "2026-12-09-factual-infographic-factual-infographic-emperor-angelfish": {
+  "dek": "The emperor angelfish is an Indian and Pacific Ocean reef fish with yellow and blue adult stripes. Its sponge and tunicate feeding, large adult size and invertebrate diet matter when considering aquarium compatibility.",
+  "glance": [
+   [
+    "Scientific name",
+    "Pomacanthus imperator"
+   ],
+   [
+    "Upper size",
+    "16 inches (40 cm)"
+   ],
+   [
+    "Range",
+    "Indian and Pacific Oceans"
+   ],
+   [
+    "Diet",
+    "Sponges, tunicates and other invertebrates"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Stripes and circles",
+    "body": [
+     "Adult emperor angelfish have oval bodies, alternating yellow and blue stripes, yellow tails and curved black bars over the eyes. Much of the dorsal fin is striped too. Juveniles look different: dark blue-black bodies carry a white rear ring surrounded by incomplete blue and white circles. These are life stages of the same species.",
+     "Mote reports a maximum length of 16 inches (40 cm). This is an upper size, not a typical adult measurement."
+    ],
+    "sources": [
+     "am",
+     "oca",
+     "mote"
+    ]
+   },
+   {
+    "heading": "Feeding among reef ledges",
+    "body": [
+     "Emperor angelfish occur in the Indian and Pacific Oceans among coral-rich reefs, ledges, caves, clear lagoons and channels. Adults live near ledges and caves, while juveniles often stay beneath ledges. Their food includes sponges and tunicates. Mote also lists barnacles, coral polyps, algae and other small invertebrates.",
+     "Juveniles have been known to remove parasites from other fish. This reported behavior does not mean that every individual acts as a cleaner."
+    ],
+    "sources": [
+     "am",
+     "mote",
+     "oca"
+    ]
+   },
+   {
+    "heading": "Aquarium limits",
+    "body": [
+     "OATA guidance for marine angelfish calls for a mature, filtered system, rockwork cover, swimming space and water-quality monitoring, with ammonia and nitrite at zero. Emperor angels need significantly larger aquariums than smaller angelfish. Tank size needs species-specific advice and must accommodate the full-grown fish.",
+     "Temperament varies, and many angelfish do not tolerate their own species or similar-looking fish. Compatibility needs individual assessment. Coral-rich habitat does not establish aquarium reef safety: emperor angelfish eat coral polyps and other invertebrates, and OATA warns of predation on aquarium invertebrates.",
+     "OATA recommends varied meaty frozen feeds and vegetable matter for the group, while warning that sponge-eating specialists can be difficult to nourish. Species-specific feeding advice remains essential; generic flakes alone are not established here as sufficient."
+    ],
+    "sources": [
+     "oata",
+     "mote",
+     "oca"
+    ]
+   }
+  ]
  }
 }
