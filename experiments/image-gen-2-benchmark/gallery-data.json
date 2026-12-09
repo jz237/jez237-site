@@ -41398,5 +41398,129 @@
       },
       "group": "insects"
     }
+  },
+  {
+    "id": "2026-12-09-factual-infographic-factual-infographic-red-lionfish",
+    "title": "Factual infographic: Red lionfish",
+    "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-09T00:20; concept=red-lionfish-pectoral-fan-cornering-pacific-reef; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Pterois volitans",
+    "prompt": "Create a fancy, highly detailed, richly colorful PHOTOREALISTIC reef-fish educational atlas infographic. Finished artwork itself, no framed print or photographed poster. Flowing asymmetrical unboxed composition, with a spectacular large adult RED LIONFISH occupying the central diagonal, viewed at a low three-quarter angle beneath a Pacific rocky reef overhang. Its expansive translucent pectoral fans arc through turquoise negative space like finely striped silk, its red-brown and cream banding is anatomically faithful, intricate fleshy head tabs and small eye reflections sharply resolved, individual fin rays visible and softly backlit. Show correct continuous fish anatomy, long separate dorsal spines, spotted soft fins and rounded tail, not fantasy wings or excess limbs. Native Pacific coral and rock context with muted magenta reef growth and gold caustic light, navy crevice shadow, burgundy fish markings; extreme underwater photographic realism with convincing depth. Avoid decorative alteration of diagnostic patterns. The title in prominent elegant cream lettering is “RED LIONFISH”, directly underneath “Pterois volitans”. Small secondary phrase “The hunting fan and the defensive spines”.\nWeave explanatory studies into the curved pathways of the fins, with delicate leaders, crisp readable headings and short sentences. No rigid grid, repeated cards or walls of prose. A beautiful magnified pectoral-ray detail at upper right connects to a small, clearly labeled hunting sequence: a generic shrimp is cornered by the expanded pectoral fan, followed by a jaw-snap silhouette. Labels “Spread the fan”, “Corner small prey”, “Snap and swallow”. No gore, no injection through the fan. A restrained separate anatomical fin-location schematic at left, explicitly labeled “Spine locations · schematic”, highlights dorsal, pelvic and anal fin spines and labels “Venomous spines”; the pectoral fans remain unhighlighted. Do not invent gland cross-sectional anatomy. Add “Pectoral fans help corner prey; they do not inject venom.”\nIntegrate habitat and feeding facts into open water around the hero: “Native: western and central Pacific”, “Coral and rocky reefs”, “Often shelters beneath ledges by day”, “Daytime feeding also occurs”, “Solitary predator: small fishes, shrimps and crabs”. A subtle small native-Pacific locator outline may be omitted rather than crowd the illustration; no unsourced borders or current invasion range map.\nLower flowing reef edge carries an elegant open caution ribbon, not boxes: “AQUARIUM CAUTIONS”, “Small fish, ornamental shrimp and crabs can become prey”, “Not universally safe for a reef community”, “Venomous spines: avoid contact; seek medical attention after a sting.” Keep this sober and practical, without depicting handling, treatment procedures or promising coral safety. No unsupported tank volume or feeding recipe. A small size annotation reads “Size estimates vary: Florida Museum 30–38 cm total length; USGS lionfish profile 47 cm”, not a definitive 38 cm maximum. A final small conservation note reads “Invasive Atlantic lionfish include P. volitans and P. miles; aquarium releases are a plausible pathway.” Make clear this hero is a native-Pacific species illustration, not a claimed visually confirmed Atlantic field identification. Type hierarchy and generous breathing room; substantial readable biological detail woven into one magnificent reef artwork. Fine small source footer: “Florida Museum · USGS · NOAA · WoRMS”.",
+    "image": "images/2026-12-09-factual-infographic-factual-infographic-red-lionfish.jpg",
+    "thumb": "thumbs/2026-12-09-factual-infographic-factual-infographic-red-lionfish.webp",
+    "color": "#4a5b57",
+    "date": "2026-12-09",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "red-lionfish-pectoral-fan-cornering-pacific-reef",
+      "imageSha256": "fcd1de8023376544fb48737cc2b7d1143f2a1db70e4f3115309c7cd1760e33da",
+      "imageDHash": "54620935663b4b67"
+    },
+    "factualInfographic": {
+      "topic": "Red lionfish (Pterois volitans) pectoral-fan prey cornering, venomous spine defense and reef aquarium cautions",
+      "description": "Photorealistic flowing atlas of red lionfish hunting fans, native reef shelter, venomous spine locations and qualified aquarium compatibility.",
+      "sourceNote": "Read Florida Museum and USGS species accounts, NOAA invasion account, and live WoRMS accepted-name and synonym API records. Size estimates differ and are attributed. Aquarium prey cautions are biological implications, not tank-size prescriptions. Sources: https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/red-lionfish/ ; https://nas.er.usgs.gov/queries/FactSheet.aspx?speciesID=963 ; https://www.fisheries.noaa.gov/southeast/ecosystems/impacts-invasive-lionfish ; https://www.marinespecies.org/rest/AphiaRecordByAphiaID/159559 ; https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/159559",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-09T05:22:04.980301+00:00",
+        "sources": [
+          {
+            "id": "fm",
+            "publisher": "Florida Museum of Natural History",
+            "title": "Red Lionfish",
+            "sourceType": "museum",
+            "url": "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/red-lionfish/"
+          },
+          {
+            "id": "usgs",
+            "publisher": "U.S. Geological Survey",
+            "title": "Lionfish (Pterois volitans/miles) species profile",
+            "sourceType": "government-agency",
+            "url": "https://nas.er.usgs.gov/queries/FactSheet.aspx?speciesID=963"
+          },
+          {
+            "id": "noaa",
+            "publisher": "NOAA Fisheries",
+            "title": "Impacts of Invasive Lionfish",
+            "sourceType": "government-agency",
+            "url": "https://www.fisheries.noaa.gov/southeast/ecosystems/impacts-invasive-lionfish"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Pterois volitans accepted taxon record",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaRecordByAphiaID/159559"
+          },
+          {
+            "id": "syn",
+            "publisher": "World Register of Marine Species",
+            "title": "Pterois volitans synonyms",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/159559"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Red lionfish is the accepted marine species Pterois volitans, family Scorpaenidae. WoRMS lists Gasterosteus volitans as a synonym; Florida Museum also lists Pterois zebra, Pterois geniserra, Pterois cristatus and Pterois volitans castus. Pterois miles is a separate species, not a synonym for this plate.",
+            "sourceIds": [
+              "worms",
+              "syn",
+              "fm",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "The body has red to reddish-brown and white or cream vertical bands, long dorsal spines, expansive pectoral fins, fleshy head tabs and spots on the soft dorsal, anal and caudal fins. The red lionfish usually has 11 soft dorsal-fin rays and 7 anal-fin rays.",
+            "sourceIds": [
+              "fm",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Native range is the western and central Pacific, including southern Japan, Australia, Micronesia and French Polynesia. Coral and rocky reefs provide ledges, caves and crevices for daytime shelter.",
+            "sourceIds": [
+              "fm",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Adult size estimates differ among sources: Florida Museum estimates maximum total length between 30 and 38 cm (11.8 to 15 inches); USGS lists 47 cm for its combined lionfish profile. Do not present the museum estimate as an absolute species maximum.",
+            "sourceIds": [
+              "fm",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "A solitary predator of small fishes, shrimps and crabs, the red lionfish spreads its pectoral fins to corner prey, then snaps its jaws and swallows prey whole. It often shelters by day but daytime feeding is also observed; do not call it strictly nocturnal.",
+            "sourceIds": [
+              "fm"
+            ]
+          },
+          {
+            "claim": "Venom is delivered through dorsal, anal and pelvic fin spines. The pectoral fan is used in prey-cornering, not a venom-injection structure. Stings can cause severe pain; professional medical attention is appropriate after envenomation.",
+            "sourceIds": [
+              "fm"
+            ]
+          },
+          {
+            "claim": "Aquarium compatibility caution based on feeding biology: small fish, ornamental shrimp and crabs are potential prey, so this is not a universally safe reef-community companion. Venomous spines also require care around the aquarium. Do not promise coral safety or give an unsupported minimum tank volume or diet recipe.",
+            "sourceIds": [
+              "fm",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Atlantic invasive lionfish include two closely related species, Pterois volitans and Pterois miles. Aquarium releases are a plausible introduction pathway, not a proven single release event. They threaten native reef communities by predation. The plate must distinguish native Pacific habitat from the invaded Atlantic and avoid asserting that visual identification of Atlantic specimens is certain.",
+            "sourceIds": [
+              "noaa",
+              "usgs"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
   }
 ]

@@ -21879,5 +21879,74 @@
     ]
    }
   ]
+ },
+ "2026-12-09-factual-infographic-factual-infographic-red-lionfish": {
+  "dek": "The red lionfish is a Pacific reef predator that spreads its pectoral fins to corner small prey. Its venomous spines and appetite for fish and crustaceans complicate aquarium compatibility.",
+  "glance": [
+   [
+    "Scientific name",
+    "Pterois volitans"
+   ],
+   [
+    "Native range",
+    "Western and central Pacific"
+   ],
+   [
+    "Habitat",
+    "Coral and rocky reefs, with ledges and crevices"
+   ],
+   [
+    "Food",
+    "Small fishes, shrimps and crabs"
+   ],
+   [
+    "Defense",
+    "Venomous dorsal, anal and pelvic fin spines"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Bands and branching fin rays",
+    "body": [
+     "Red to reddish-brown bands alternate with white or cream on the body. Long dorsal spines, expansive pectoral fins and fleshy head tabs shape its outline. The soft dorsal, anal and tail fins carry spots. The red lionfish usually has 11 soft dorsal-fin rays and 7 anal-fin rays.",
+     "Size estimates differ. Florida Museum estimates maximum total length between 30 and 38 cm (11.8 to 15 inches). USGS lists 47 cm in its combined lionfish profile, so the museum estimate is not an absolute species maximum."
+    ],
+    "sources": [
+     "fm",
+     "usgs"
+    ]
+   },
+   {
+    "heading": "Shelter and the hunting fan",
+    "body": [
+     "The native range includes southern Japan, Australia, Micronesia and French Polynesia. Coral and rocky reefs provide ledges, caves and crevices for daytime shelter. Daytime feeding also occurs, so this fish is not strictly nocturnal.",
+     "The red lionfish is a solitary predator of small fishes, shrimps and crabs. It spreads its pectoral fins to corner prey, then snaps its jaws and swallows the prey whole."
+    ],
+    "sources": [
+     "fm",
+     "usgs"
+    ]
+   },
+   {
+    "heading": "Aquarium compatibility and spine safety",
+    "body": [
+     "Feeding biology creates an aquarium compatibility caution: small fish, ornamental shrimp and crabs are potential prey. The red lionfish is not a universally safe reef-community companion. Its hunting fan is not a venom-injection structure. Venom is delivered through dorsal, anal and pelvic fin spines. Stings can cause severe pain, and professional medical attention is appropriate after envenomation."
+    ],
+    "sources": [
+     "fm",
+     "usgs"
+    ]
+   },
+   {
+    "heading": "Native reef, invaded ocean",
+    "body": [
+     "Atlantic invasive lionfish include the closely related species Pterois volitans and Pterois miles. They threaten native reef communities through predation. Aquarium releases are a plausible introduction pathway, not a proven single release event. Visual identification of Atlantic specimens is not certain."
+    ],
+    "sources": [
+     "noaa",
+     "usgs"
+    ]
+   }
+  ]
  }
 }
