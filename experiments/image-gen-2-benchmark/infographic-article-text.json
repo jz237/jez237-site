@@ -21948,5 +21948,66 @@
     ]
    }
   ]
+ },
+ "2026-12-09-factual-infographic-factual-infographic-threadfin-butterfly": {
+  "dek": "The threadfin butterflyfish is an Indo-Pacific reef fish with a long adult dorsal-fin filament. Its omnivorous diet includes coral polyps and small animals, which calls for caution in reef aquariums.",
+  "glance": [
+   [
+    "Scientific name",
+    "Chaetodon auriga"
+   ],
+   [
+    "Family",
+    "Chaetodontidae"
+   ],
+   [
+    "Upper reported size",
+    "23 cm"
+   ],
+   [
+    "Habitat",
+    "Tropical coral reefs, 1 to 35 meters"
+   ],
+   [
+    "Activity",
+    "Active during the day"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A trailing dorsal filament",
+    "body": [
+     "The threadfin butterflyfish has a broad body flattened from side to side, an elongated snout and small sharp teeth. A black band crosses the eye. Black lines mark the body, the rear is yellow, and a dark eyespot sits toward the back. Adults have a long filament extending from the dorsal fin.",
+     "Animal Diversity Web reports adults reaching up to 23 cm, while Churaumi reports 20 cm. The larger figure is an upper reported size rather than a typical adult length."
+    ],
+    "sources": [
+     "adw",
+     "oca"
+    ]
+   },
+   {
+    "heading": "Searching the reef by day",
+    "body": [
+     "Chaetodon auriga lives on tropical coral reefs in the Indian and Pacific Oceans, including the Red Sea. Reported depths are 1 to 35 meters. It is active during the day and occurs in pairs, sometimes singly or in feeding groups.",
+     "The fish investigates coral holes and crevices with its snout and can scrape coral surfaces. Its omnivorous diet includes coral polyps, algae, shrimp, gastropods and worms. Churaumi also lists sea anemones and bottom-dwelling animals."
+    ],
+    "sources": [
+     "adw",
+     "oca"
+    ]
+   },
+   {
+    "heading": "Aquarium cautions",
+    "body": [
+     "Its diet makes coral polyps, anemones and small invertebrates potential food in an aquarium. This is a diet-based caution, not a prediction of every individual fish’s behavior or a promise of reef safety. Wild pair behavior does not establish aquarium compatibility.",
+     "OATA’s general butterflyfish guidance calls for advice on appropriate aquarium size, a mature filter and slow additions of livestock. Ammonia and nitrite should be zero, with salinity and water quality monitored. These are general husbandry notes, not a species-specific tank-size prescription."
+    ],
+    "sources": [
+     "adw",
+     "oca",
+     "oata"
+    ]
+   }
+  ]
  }
 }

@@ -31793,5 +31793,129 @@
       },
       "group": "reef-fish"
     }
+  },
+  {
+    "id": "2026-12-09-factual-infographic-factual-infographic-threadfin-butterfly",
+    "title": "Factual infographic: Threadfin butterflyfish",
+    "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-09T04:20; concept=threadfin-butterflyfish-dorsal-filament-reef-crevice-foraging; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Chaetodon auriga",
+    "prompt": "Create a fancy, highly detailed, colorful PHOTOREALISTIC aquarium reef-fish infographic as a single flowing, unboxed work of art, not a grid, not a photographed poster. Headline in elegant clear large type: \"THREADFIN BUTTERFLYFISH\". Directly underneath in italic scientific typography: \"Chaetodon auriga\". Secondary title: \"A filament above the reef\". Compose an immersive jewel-toned reef scene with one spectacular large adult hero fish angled slightly down and left toward a rocky coral crevice, fully visible and dominating the central field. Anatomically correct broad laterally flattened fish, delicate individual scales, silvery white body bearing orderly black diagonal lines, yellow posterior body and fins, strong black band crossing the eye, dark posterior eyespot, and the characteristic very long slender trailing dorsal-fin filament. Keep realistic fin membranes, eye and mouth placement; no invented ornaments. Raking tropical sunbeams and sparkling turquoise caustics, cobalt depth, warm gold fish, naturally colored coral architecture, high microdetail and dimensional photographic lighting. Large soft dark-water negative spaces hold readable ivory and pale-gold labels.\n\nLet the dorsal thread arc into fine open annotations: \"Adult dorsal-fin filament\", \"Black eye band\", \"Yellow rear body\". Lead the eye from the hero's snout to an enlarged photorealistic snout-and-crevice study at lower left, connected by a thin curved leader: \"Daytime reef forager\" and \"Probes holes and crevices; can scrape coral surfaces\". An organically nested dietary study shows recognizable small shrimp, algae, a worm and coral polyps without sensationalized destruction; caption \"Omnivore: coral polyps, algae and small animals\". A subtle water-depth sweep behind the coral reads \"Tropical Indo-Pacific reefs, including the Red Sea\" and \"Reported depth: 1–35 m\". Small graceful size measure under the hero reads \"Up to 23 cm reported; Churaumi lists 20 cm\". Do not suggest this is a typical adult size. A small distant same-species companion, subordinate and naturally placed, supports the readable behavior note \"Often in pairs; also singly or in feeding groups\". No other fish species featured.\n\nWeave useful aquarium cautions into the right-hand open water, integrated with reef contours, not a detached dashboard: heading \"Aquarium caution\" followed by \"Coral polyps, anemones and small invertebrates may become food. Do not assume reef safety.\" Add smaller clear heading \"General butterflyfish care (OATA)\" with concise lines \"Mature filtration • add livestock slowly\", \"Ammonia & nitrite: zero\", \"Monitor salinity and water quality\", \"Seek species-specific tank-size and compatibility advice\". No invented tank volume, temperature, lifespan, mating assurance, or exaggerated safety claim. Clearly separate wild observations from aquarium guidance. Footer sources in modest but readable type: \"University of Michigan • Okinawa Churaumi Aquarium • WoRMS • OATA\". Preserve substantial information, generous breathing room, curved annotation pathways, asymmetry and richly textured biological close-ups; no cards, rectangular panel matrix, decorative fake data, cutaway organs, fantasy markings or cartoon rendering. Render the finished infographic itself.",
+    "image": "images/2026-12-09-factual-infographic-factual-infographic-threadfin-butterfly.jpg",
+    "thumb": "thumbs/2026-12-09-factual-infographic-factual-infographic-threadfin-butterfly.webp",
+    "color": "#44544c",
+    "date": "2026-12-09",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "threadfin-butterflyfish-dorsal-filament-reef-crevice-foraging",
+      "imageSha256": "271cdbcea30bd5bab020e6b2b9d975e7ba9ba83677f94ead6b1e8d8a5809aec0",
+      "imageDHash": "41c7961ff3114f63"
+    },
+    "factualInfographic": {
+      "topic": "Threadfin butterflyfish (Chaetodon auriga) dorsal filament, reef-crevice foraging and aquarium compatibility",
+      "description": "A photorealistic reef atlas of the adult threadfin butterflyfish, its diagnostic markings, daytime foraging and qualified aquarium guidance.",
+      "sourceNote": "Read authoritative biological accounts and taxonomy; aquarium cautions distinguish wild diet from general trade guidance. Sources: https://animaldiversity.org/accounts/Chaetodon_auriga/ https://churaumi.okinawa/en/fishbook/00000123/ https://www.marinespecies.org/rest/AphiaRecordByAphiaID/218730 https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/218730 https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-marine-fish/how-to-look-after-butterfly-fish/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-09T09:21:33.258293+00:00",
+        "sources": [
+          {
+            "id": "adw",
+            "publisher": "University of Michigan, Animal Diversity Web",
+            "title": "Chaetodon auriga (Cross-stripe butterfly)",
+            "sourceType": "university",
+            "url": "https://animaldiversity.org/accounts/Chaetodon_auriga/"
+          },
+          {
+            "id": "oca",
+            "publisher": "Okinawa Churaumi Aquarium",
+            "title": "Threadfin butterflyfish",
+            "sourceType": "museum",
+            "url": "https://churaumi.okinawa/en/fishbook/00000123/"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Chaetodon auriga accepted species",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaRecordByAphiaID/218730"
+          },
+          {
+            "id": "syn",
+            "publisher": "World Register of Marine Species",
+            "title": "Chaetodon auriga synonyms",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/218730"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to look after butterfly fish",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-marine-fish/how-to-look-after-butterfly-fish/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Threadfin butterflyfish is the accepted marine species Chaetodon auriga, family Chaetodontidae; verified synonyms: Anisochaetodon auriga, Chaetodon auriga setifier, Chaetodon lunaris, Chaetodon satifer, Chaetodon sebanus, Chaetodon setifer, Linophora auriga, Pomacanthus filamentosus, Pomacentrus setifer, Rabdophorus linophora auriga, Sarothrodus auriga, Tetragonoptrus auriga, Tetragonoptrus setifer.",
+            "sourceIds": [
+              "worms",
+              "syn",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Broad laterally compressed body, elongated snout with small sharp teeth, black eye band, black body lines, yellow rear body, posterior dark eyespot, and long adult dorsal-fin filament.",
+            "sourceIds": [
+              "adw",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Adults can reach up to 23 cm according to Animal Diversity Web; Churaumi reports 20 cm. Present 23 cm as an upper reported size, not a typical size.",
+            "sourceIds": [
+              "adw",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Inhabits tropical coral reefs of the Indian and Pacific Oceans, including the Red Sea; reported depths 1 to 35 meters.",
+            "sourceIds": [
+              "adw",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Omnivorous: eats coral polyps, algae, shrimp, gastropods and worms; Churaumi also lists sea anemones and bottom-dwelling animals. Do not claim it is an obligate coral feeder or quantify its diet.",
+            "sourceIds": [
+              "adw",
+              "oca"
+            ]
+          },
+          {
+            "claim": "Active during the day, uses its snout to investigate coral holes and crevices for prey and can scrape coral surfaces; found in pairs, sometimes singly or in feeding groups.",
+            "sourceIds": [
+              "adw"
+            ]
+          },
+          {
+            "claim": "Aquarium compatibility caveat inferred from its documented diet: coral polyps, anemones and small invertebrates are potential food, so do not promise reef safety. This is a diet-based caution, not a guarantee about any individual fish.",
+            "sourceIds": [
+              "adw",
+              "oca"
+            ]
+          },
+          {
+            "claim": "OATA general butterflyfish husbandry guidance, not a species-specific tank-size prescription: seek advice on appropriate aquarium size, use a mature filter, add livestock slowly, and keep ammonia and nitrite at zero. Monitor salinity and water quality; do not infer compatibility of a home aquarium from wild pair behavior.",
+            "sourceIds": [
+              "oata",
+              "adw"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
   }
 ]
