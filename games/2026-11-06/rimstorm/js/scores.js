@@ -1,3 +1,4 @@
+import { queueArcadeScore, showPendingScore } from '../../../../shared/arcade-score-upload.mjs?v=1';
 // High scores: top 10 on this device + the site's global game-scores worker (one board per mode and
 // difficulty: rimstorm-2026[-easy|-hard|-nightmare] and rimstorm-2026-endless[-easy|-hard|-nightmare]).
 // Test runs (?test, ?autoplay, ?fixed, ?noscores, ?demo, ?playthrough or a WebDriver browser) never post.
@@ -31,6 +32,7 @@ export class Scores {
     } catch { this.global = null; }
     return this.global;
   }
+  showPending() { if (!NO_POST) showPendingScore(this, API); }
   async submit(initials, score, level, extra = '') {
     initials = (initials || 'AAA').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'AAA';
     try { localStorage.setItem(INITIALS_KEY, initials); } catch { /* ignore */ }
@@ -41,12 +43,7 @@ export class Scores {
     // what would go to the world board (the systems check reads this; nothing is sent when NO_POST)
     Scores.last = { board: this.game, body, sent: !NO_POST };
     if (NO_POST) return e;
-    try {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
-      await fetch(API + this.game, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
-      clearTimeout(timer);
-      this.global = null; // the next look at the board fetches it fresh, with this score on it
-    } catch { /* offline */ }
+    await queueArcadeScore(this, API, body);
     return e;
   }
 }

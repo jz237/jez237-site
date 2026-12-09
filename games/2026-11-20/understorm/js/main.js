@@ -5,7 +5,7 @@ import { Sim } from './sim.js?v=150';
 import { Renderer } from './render.js?v=150';
 import { Sound } from './audio.js?v=150';
 import { Input, ACTIONS, LABELS } from './input.js?v=150';
-import { Scores } from './scores.js?v=150';
+import { Scores } from './scores.js?v=world-save-1';
 import { botInput } from './bot.js?v=150';
 
 const $ = (id) => document.getElementById(id);
@@ -117,7 +117,7 @@ let tab = 'normal';
 async function buildScores() {
   $('sc-tabs').innerHTML = ''; for (const k of ['easy', 'normal', 'hard']) { const b = document.createElement('button'); b.className = 'btn sm' + (k === tab ? ' on' : ''); b.textContent = DIFFS[k].name; b.onclick = () => { tab = k; buildScores(); }; $('sc-tabs').appendChild(b); }
   const rows = (a) => (a && a.length ? a.map((r, i) => `<tr><td>${i + 1}</td><td>${String(r.initials || '???').slice(0, 3)}</td><td>${r.level ? 'ST ' + r.level : ''}</td><td>${(+r.score).toLocaleString()}</td></tr>`).join('') : '<tr><td>No scores yet</td><td></td></tr>');
-  $('sc-local').innerHTML = rows(boards[tab].local()); $('sc-global').innerHTML = '<tr><td>Loading…</td><td></td></tr>'; const t = tab, g = await boards[t].fetchGlobal(); if (t === tab) $('sc-global').innerHTML = g ? rows(g) : '<tr><td>Offline</td><td></td></tr>';
+  $('sc-local').innerHTML = rows(boards[tab].local()); $('sc-global').innerHTML = '<tr><td>Loading…</td><td></td></tr>'; const t = tab; boards[t].showPending(); const g = await boards[t].fetchGlobal(); if (t === tab) $('sc-global').innerHTML = g ? rows(g) : '<tr><td>Offline</td><td></td></tr>';
 }
 // every effect by name, so a bad one can be found and named
 const SOUNDS = ['shot', 'rel1', 'rel2', 'rel3', 'boom', 'boomM', 'bigboom', 'hit', 'tink', 'absorb', 'hurt', 'die', 'pickup', 'launch', 'recall', 'dock', 'swap', 'thunk', 'zap', 'rico', 'burrow', 'strike', 'thunder', 'cp', 'clear', 'warn', 'lock', 'grow', 'shatter', 'clank', 'growl', 'panic', 'life']; let soundI = 0;

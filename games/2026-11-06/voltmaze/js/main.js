@@ -6,7 +6,7 @@ import { Autopilot } from './ai.js?v=10';
 import { Renderer, pickQuality, CALM, LOOKS } from './render.js?v=10';
 import { Audio } from './audio.js?v=10';
 import { Input } from './input.js?v=10';
-import { Scores, NO_POST } from './scores.js?v=10';
+import { Scores, NO_POST } from './scores.js?v=world-save-1';
 import { Recorder, Replay } from './replay.js?v=10';
 import { Online, ROOM as NET_ROOM, randomCode, cleanCode } from './online.js?v=10';
 
@@ -974,6 +974,7 @@ async function renderScores(tab, diff = G.scoreDiff || settings.diff) {
   for (const b of document.querySelectorAll('[data-tab]')) b.classList.toggle('primary', b.dataset.tab === tab);
   for (const b of document.querySelectorAll('[data-hd]')) b.classList.toggle('primary', b.dataset.hd === diff);
   const board = boardOf(tab, diff);
+  board.showPending();
   const L = board.local();
   $('hs-local').innerHTML = L.length ? L.map(rowHTML).join('') : '<tr><td></td><td>No scores yet</td></tr>';
   $('hs-global').innerHTML = '<tr><td></td><td>Loading…</td></tr>';

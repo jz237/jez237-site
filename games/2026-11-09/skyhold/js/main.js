@@ -6,7 +6,7 @@ import { Autopilot } from './ai.js?v=belt-rescue-2';
 import { Renderer, pickQuality, CALM, LOOKS, PW, PH } from './render.js?v=belt-rescue-2';
 import { Audio } from './audio.js?v=26';
 import { Input } from './input.js?v=26';
-import { Scores, NO_POST } from './scores.js?v=26';
+import { Scores, NO_POST } from './scores.js?v=world-save-1';
 import { Recorder, Replay } from './replay.js?v=belt-rescue-2';
 import { Online, ROOM, QUICK, QUICK_R, randomCode, cleanCode } from './online.js?v=belt-rescue-2';
 
@@ -1102,6 +1102,7 @@ async function renderScores(tab, diff = G.scoreDiff || settings.diff) {
   for (const b of document.querySelectorAll('[data-tab]')) b.classList.toggle('primary', (b.dataset.tab === 'deep' ? 'endless' : b.dataset.tab) === tab);
   for (const b of document.querySelectorAll('[data-hd]')) b.classList.toggle('primary', b.dataset.hd === diff);
   const board = boardOf(tab, diff);
+  board.showPending();
   const row = (r, i) => `<tr><td>${i + 1}</td><td>${r.initials}</td><td>${tab === 'endless' ? 'W' + (r.level || 0) : 'W' + (r.level || 1)}</td><td>${r.score.toLocaleString()}</td></tr>`;
   const L = board.local();
   $('hs-local').innerHTML = L.length ? L.map(row).join('') : '<tr><td></td><td>No scores yet</td></tr>';

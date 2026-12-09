@@ -1,3 +1,4 @@
+import { queueArcadeScore, showPendingScore } from '../../../../shared/arcade-score-upload.mjs?v=1';
 // High scores: top 10 on this device + the site's global game-scores worker.
 // Test runs (?test, ?autoplay, ?fixed, ?noscores, ?demo, ?playthrough or a WebDriver browser) never post to the real boards.
 const API = 'https://game-scores.jez237.workers.dev/scores/';
@@ -32,6 +33,7 @@ export class Scores {
     } catch { this.global = null; }
     return this.global;
   }
+  showPending() { if (!NO_POST) showPendingScore(this, API); }
   async submit(initials, score, level, o = {}) {
     initials = (initials || 'AAA').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'AAA';
     try { localStorage.setItem(INITIALS_KEY, initials); localStorage.setItem(SITE_INITIALS, initials); } catch { /* ignore */ }
@@ -40,12 +42,7 @@ export class Scores {
     this.saveLocal(rows);
     if (NO_POST || o.local) return e;
     posted.push(this.game);
-    try {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
-      await fetch(API + this.game, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initials, score: Math.max(0, Math.floor(score)), level, extra: String(o.extra || '').slice(0, 40) }), signal: ctl.signal });
-      clearTimeout(timer);
-    } catch { /* offline */ }
-    this.fetchedAt = 0;   // the next board view refetches
+    await queueArcadeScore(this, API, { initials, score: Math.max(0, Math.floor(score)), level, extra: String(o.extra || '').slice(0, 40) });
     return e;
   }
 }

@@ -6,7 +6,7 @@ import { Autopilot } from './ai.js?v=17';
 import { Renderer, pickQuality, CALM } from './render.js?v=17';
 import { Audio } from './audio.js?v=17';
 import { Input } from './input.js?v=17';
-import { Scores, NO_POST, posted } from './scores.js?v=17';
+import { Scores, NO_POST, posted } from './scores.js?v=world-save-1';
 import { Recorder, Replay } from './replay.js?v=17';
 import { Online, ROOM, randomCode, cleanCode } from './online.js?v=17';
 
@@ -593,7 +593,7 @@ async function submitIni() {
   if (!G.ini) return;
   const q = G.ini, board = G.board;
   G.ini = null; $('ini-wrap').classList.add('hidden');
-  const el = $('ini-saved'); el.textContent = `SCORE SAVED · ${q.chars.join('')}`; el.classList.remove('hidden');
+  const el = $('ini-saved'); el.textContent = `LOCAL RESULT · ${q.chars.join('')}`; el.classList.remove('hidden');
   const e = await board.submit(q.chars.join(''), q.score, q.level, { extra: q.extra, local: G.run && G.run.auto });
   G.lastEntry = e && e.ts;
 }
@@ -775,6 +775,7 @@ async function renderScores(tab = 'campaign', diff = G.scoreDiff || settings.dif
   for (const b of document.querySelectorAll('#scores .tab')) b.classList.toggle('on', b.dataset.tab === tab);
   for (const b of document.querySelectorAll('#scores [data-hd]')) b.classList.toggle('on', b.dataset.hd === diff);
   const board = boardOf(tab, diff);
+  board.showPending();
   $('hs-local').innerHTML = rows(board.local(), G.lastEntry);
   $('hs-global').innerHTML = '<tr><td></td><td>LOADING…</td><td></td><td></td></tr>';
   $('besttimes').innerHTML = SECTORS.map((s, i) => { const k = bestKey(diff, i); return `<div class="stat"><span>S${i + 1} ${s.name}</span><b>${best[k] ? fmtT(best[k]) + ' · ' + (bestSc[k] || 0).toLocaleString() : '-'}</b></div>`; }).join('');

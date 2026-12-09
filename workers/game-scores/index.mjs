@@ -84,17 +84,25 @@ async function postScore(request, env, gameId, ip) {
   }
   const clean = initials.toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 4) || '???';
 
-  const cooldownKey = `rl:${gameId}:${ip}`;
-  if (await env.SCORES.get(cooldownKey)) return tooFast();
-
   const boardKey = `lb:${gameId}`;
   const raw = await env.SCORES.get(boardKey);
-  if (raw === null && !(await allowed(env.NEW_BOARD_LIMIT, ip))) return tooFast();
   const current = readBoard(raw);
+  const id = body.submissionId;
+  if (id !== undefined && (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))) {
+    return json({ error: 'invalid submission id' }, 400);
+  }
+  if (id) {
+    const existing = current.findIndex((row) => row?.submissionId === id);
+    if (existing >= 0) return json({ ok: true, rank: existing + 1, total: current.length });
+  }
 
+  const cooldownKey = `rl:${gameId}:${ip}`;
+  if (await env.SCORES.get(cooldownKey)) return tooFast();
+  if (raw === null && !(await allowed(env.NEW_BOARD_LIMIT, ip))) return tooFast();
   await env.SCORES.put(cooldownKey, '1', { expirationTtl: 60 });
 
   const entry = { initials: clean, score: Math.floor(score), ts: Date.now() };
+  if (id) entry.submissionId = id;
   for (const field of EXTRA_FIELDS) {
     if (body[field] === undefined) continue;
     const value = Math.floor(Number(body[field]));
@@ -127,7 +135,12 @@ export default {
         if (!gameId) return json({ error: 'invalid game id' }, 400);
         if (request.method === 'POST') return await postScore(request, env, gameId, ip);
         if (!(await allowed(env.READ_LIMIT, ip))) return tooFast();
-        return json(readBoard(await env.SCORES.get(`lb:${gameId}`)));
+        const rows = readBoard(await env.SCORES.get(`lb:${gameId}`));
+        return json(rows.map((row) => {
+          if (!row || !Object.hasOwn(row, 'submissionId')) return row;
+          const { submissionId, ...publicRow } = row;
+          return publicRow;
+        }));
       }
 
       if (request.method === 'GET' && parts[0] === 'games') {

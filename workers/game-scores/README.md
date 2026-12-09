@@ -33,7 +33,12 @@ writes. A score that cannot enter a full board is acknowledged without a write.
 
 ## Deploy
 
-    node --test workers/game-scores/
+    node --test workers/game-scores/index.test.mjs
     cd workers/game-scores && npx wrangler deploy
 
 Roll back with `npx wrangler rollback` from the same directory.
+
+Ranked arcade clients may include a v4 UUID as `submissionId`. Retrying the
+same ID returns the existing rank while it remains on that board instead of
+adding another row. IDs are not part of the public scores response. The
+cross-board write limit still applies to retries.

@@ -109,3 +109,17 @@ test('errors do not leak internals; other routes answer as before', async () => 
   const pre = await worker.fetch(new Request('https://x/scores/g', { method: 'OPTIONS' }), makeEnv());
   assert.equal(pre.headers.get('Access-Control-Allow-Origin'), '*');
 });
+
+test('retry after an unconfirmed response returns the original result without consuming the board cooldown or making a duplicate', async () => {
+  const env = makeEnv();
+  const submission = { initials: 'TST', score: 23456, level: 2, submissionId: 'a6d8c47f-20cd-4949-a540-ff3788b180c1' };
+  assert.deepEqual(await (await post(env, 'skyhold-test', submission)).json(), { ok: true, rank: 1, total: 1 });
+  const writes = env.writes.length;
+  assert.deepEqual(await (await post(env, 'skyhold-test', submission)).json(), { ok: true, rank: 1, total: 1 });
+  assert.equal(env.writes.length, writes);
+  const rows = await (await get(env, '/scores/skyhold-test')).json();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].submissionId, undefined);
+  assert.equal((await post(env, 'skyhold-test', { ...submission, submissionId: 'invalid' })).status, 400);
+  assert.equal((await post(env, 'skyhold-test', { ...submission, submissionId: 'b6d8c47f-20cd-4949-a540-ff3788b180c1' })).status, 429);
+});
