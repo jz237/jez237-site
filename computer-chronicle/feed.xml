@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 08 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of February 10-16, 1986 — Sinclair brings the 128K Spectrum home to Britain</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-02-10</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-10</guid>
+      <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+      <description>London presentation puts more memory, three-channel sound and a new BASIC in the familiar games-computer family. Sinclair presented the Spectrum 128 in London on February 13, bringing Britain a new version of a machine already sold in Spain. The British launch price is £179.95. This is a regional introduction, not the computer’s first appearance anywhere in the world. Also this week: Carmen Sandiego turns the family Apple into a geography detective bureau · Galactic empires demand diplomacy as well as warships · The Atari ST learns to work the overnight phone shift.</description>
+    </item>
     <item>
       <title>Week of February 3-9, 1986 — Jobs backs Pixar as Lucasfilm graphics unit goes independent</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-02-03</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-09-30</guid>
       <pubDate>Fri, 20 Nov 2026 12:00:00 GMT</pubDate>
       <description>Activision makes the unknown system itself the puzzle in October’s fall-game reports. The screen appears to have gone wrong. At a press demonstration described in October’s COMPUTE!, Activision president Jim Levy seems to struggle with a computer logon. Then comes the reveal: “That, ladies and gentlemen, is the game.” Hacker makes that uncertainty its opening invitation. Also this week: Winter Games takes the Epyx sports formula onto snow and ice · Atari’s 520ST puts a mouse-driven 512K system below $1,000 · Sinclair creditors back a Christmas survival campaign.</description>
-    </item>
-    <item>
-      <title>Week of September 23-29, 1985 — Apple takes Steve Jobs to court over his new computer venture</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-09-23</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-09-23</guid>
-      <pubDate>Thu, 19 Nov 2026 12:00:00 GMT</pubDate>
-      <description>A $5-million suit turns the cofounder’s new venture into a legal battleground. Apple sued Steve Jobs on September 23, escalating the dispute surrounding its departed cofounder and his new computer venture. The Los Angeles Times reports the action in its September 24 edition under a headline describing a $5-million lawsuit. Also this week: Lucasfilm’s delayed games reach Atari owners through Epyx · Amiga review makes the case for a multimedia personal computer · Atari’s ST roadmap promises cheaper machines and compact-disc storage.</description>
     </item>
   </channel>
 </rss>

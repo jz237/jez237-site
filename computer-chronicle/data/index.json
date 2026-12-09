@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-09",
+      "historicDate": "1986-02-10",
+      "displayDate": "Week of February 10-16, 1986",
+      "edition": "Issue 185 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Britain gets a closer look at Sinclair’s 128K future; the Apple II sends detectives around the globe.",
+      "leadHeadline": "Sinclair brings the 128K Spectrum home to Britain",
+      "storyHeadlines": [
+        "Carmen Sandiego turns the family Apple into a geography detective bureau",
+        "Galactic empires demand diplomacy as well as warships",
+        "The Atari ST learns to work the overnight phone shift"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-02-10.jpg",
+      "thumb": "media/thumbs/1986-02-10.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-08",
       "historicDate": "1986-02-03",
       "displayDate": "Week of February 3-9, 1986",

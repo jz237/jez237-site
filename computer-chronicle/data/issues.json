@@ -9,6 +9,441 @@
         "secondary": "royal blue",
         "texture": "aged newsprint, column rules, slight ink bleed"
       },
+      "currentDate": "2026-12-09",
+      "historicDate": "1986-02-10",
+      "displayDate": "Week of February 10-16, 1986",
+      "edition": "Issue 185 - Weekly 1986 Computer & Culture Chronicle",
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 185 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of February 10-16, 1986",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "A British games-machine upgrade takes center stage",
+        "motifs": [
+          "Spectrum 128 black keyboard with external heat sink and colorful game imagery",
+          "Apple II detective game, atlas and floppy disks",
+          "Atari ST and telephone modem"
+        ],
+        "layout": "Warm aged newsprint, dense columns, real color accents, red and blue section headers, boxed modules, halftones, grain and slight ink bleed; no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Spectrum 128 is the big gaming-led headline and main halftone. Supporting Apple II geography detective imagery.",
+        "secondaryRail": "Use fixed page-map jumps and verbatim feature headlines. Top 5 Computer Games is an unranked period selection, never a sales chart."
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-02-10.jpg",
+        "alt": "Newspaper-style Computer Chronicle front page for February 10-16, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "sources": [
+        {
+          "title": "COMPUTE! issue 69: reviews and telecomputing column, original issue OCR",
+          "url": "https://archive.org/download/1986-02-compute-magazine/Compute_Issue_069_1986_Feb_djvu.txt",
+          "date": "1986-02"
+        },
+        {
+          "title": "COMPUTE! February issue index",
+          "url": "https://www.atarimagazines.com/compute/index/index.php?issue=issue69",
+          "date": "1986-02"
+        },
+        {
+          "title": "Happy Computer: Spectrum 128 test, Manfred-D. Kotting",
+          "url": "https://www.stcarchiv.de/hc1986/05/spectrum-128",
+          "date": "1986-05"
+        },
+        {
+          "title": "Sinclair User 48: news and Spectrum 128 preview",
+          "url": "https://sinclairuser.com/048/news.htm",
+          "date": "1986-03"
+        },
+        {
+          "title": "RetroTechHub: Spectrum 128K hardware reference",
+          "url": "https://retrotechhub.co.uk/spectrum-128k/",
+          "date": null
+        },
+        {
+          "title": "Billboard rock chart original HTML",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-02-15/",
+          "date": "1986-02-15"
+        },
+        {
+          "title": "The Numbers domestic weekend chart",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1986/02/14",
+          "date": "1986-02-14"
+        },
+        {
+          "title": "Ken Polsson chronology of personal computers",
+          "url": "http://kpolsson.com/comphist/comp1986.htm",
+          "date": "1986 chronology; retrospective"
+        },
+        {
+          "title": "UPI: Shcharansky freed",
+          "url": "https://www.upi.com/Archives/1986/02/11/Soviet-dissident-Anatoly-Shcharansky-freed-today-in-a-major/8700508482000/",
+          "date": "1986-02-11"
+        },
+        {
+          "title": "2600 Volume 3 Number 2; indexed byline",
+          "url": "http://www.gbppr.net/2600/pdf/2600_3-2.pdf",
+          "date": "1986-02"
+        },
+        {
+          "title": "Library Systems Newsletter: CD interactive media announced",
+          "url": "https://librarytechnology.org/document/4200",
+          "date": "1986-04"
+        },
+        {
+          "title": "Computer Gaming World No. 25",
+          "url": "https://manuals.plus/m/424c96650dd09a9fe4a04edc74d7006354bf991fffa776f1a745cc7b20653a70",
+          "date": "1986-01/1986-02"
+        },
+        {
+          "title": "COMPUTE! issue 69, February 1986 — full issue OCR; pp.18–28,36–38,47,49,88,103 and advertisements",
+          "url": "https://archive.org/stream/1986-02-compute-magazine/Compute_Issue_069_1986_Feb_djvu.txt",
+          "date": "1986-02"
+        }
+      ],
+      "editorNote": "A week of bigger game worlds, brighter sound and computers learning the night shift.",
+      "morningLine": "Britain gets a closer look at Sinclair’s 128K future; the Apple II sends detectives around the globe.",
+      "lead": {
+        "headline": "Sinclair brings the 128K Spectrum home to Britain",
+        "dek": "London presentation puts more memory, three-channel sound and a new BASIC in the familiar games-computer family.",
+        "body": [
+          "Sinclair presented the Spectrum 128 in London on February 13, bringing Britain a new version of a machine already sold in Spain. The British launch price is £179.95. This is a regional introduction, not the computer’s first appearance anywhere in the world.",
+          "The extra memory is only part of the attraction. The 128 KB machine adds AY-3-8912A three-channel sound, an RGB monitor connection and an RS-232 interface. Its sound can emerge through the television, while the prominent external heat sink gives the keyboard a distinctive silhouette.",
+          "For programmers, 128 BASIC replaces the old single-keystroke keyword routine with typed-out commands, a full-screen editor and PLAY for music. Extra memory can serve as a RAM disk. A separate 48 BASIC mode keeps older software in view, although compatibility should not be confused with a promise that every expansion will work: a period test found trouble with several third-party disk interfaces.",
+          "The games pitch is tangible. Sinclair User describes Ocean’s The NeverEnding Story and Daley Thompson’s Supertest as bundled 128K titles that can load in one pass rather than in separate sections. An optional numeric keypad is quoted at £19.95. Reports differ on delivery timing, so the London presentation should not be read as proof of immediate availability at every shop."
+        ],
+        "confidence": "exact-date",
+        "sourceRefs": [
+          2,
+          3,
+          4
+        ]
+      },
+      "stories": [
+        {
+          "headline": "Carmen Sandiego turns the family Apple into a geography detective bureau",
+          "body": [
+            "Broderbund’s Where in the World Is Carmen Sandiego? gives the family Apple II a new occupation: tracking stolen treasures across the globe. Karen G. McCullough’s February COMPUTE! review lists a $39.95 package for an Apple II-series machine with at least 64K and a disk drive.",
+            "The World Almanac and Book of Facts comes in the box, and it has real work to do. Geography clues guide journeys between cities; evidence about the culprit feeds a fictional Interpol computer. Finding a hideout is not enough. A detective must secure the correct arrest warrant before making the capture.",
+            "The review counts 30 cities, ten possible suspects and nearly 1,000 clues. Cases vary and the difficulty rises with rank. McCullough recommends it from fourth grade through adulthood: an educational game whose detective chase remains the attraction. This is a current review, not a newly established release date."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "Galactic empires demand diplomacy as well as warships",
+          "body": [
+            "Reach for the Stars asks whether a space empire can survive its own budget. James V. Trunzo’s February COMPUTE! review lists the Strategic Studies Group game, distributed by Electronic Arts, at $45 for Commodore 64/128 or an Apple II-series computer with 64K; a disk drive is required.",
+            "Up to four human or computer players explore systems, plant colonies and divide resources among industry, social needs and defense. Exploration neglected today can become encirclement tomorrow. An empire that starves its social programs risks riots, sabotage, disease and a falling birth rate.",
+            "Production, movement, combat and planetary conquest provide the turn’s framework, but human diplomacy adds another layer. Safe-passage bargains and temporary alliances can check a stronger neighbor. Novae, plague and famine ensure that a fleet is not the only thing worth watching."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "The Atari ST learns to work the overnight phone shift",
+          "body": [
+            "Mark of the Unicorn’s $124 PC/InterComm turns the Atari 520ST toward bulletin boards and commercial online services. George Miller’s February COMPUTE! review describes stored connection settings, automatic dialing and VT100/VT102 emulation; a compatible modem is still required.",
+            "The program supports XMODEM, Kermit, ASCII and its own Inter-PC/InterComm transfer protocol. Miller tested mainly on CompuServe with a Hayes Smartmodem 1200. Its selectable 50–19,200-bit-per-second range includes fast direct computer-to-computer connections; it is not a claim that an ordinary telephone modem runs at 19,200.",
+            "Scheduled unattended transfers offer a way to use cheaper nighttime calling rates. The convenience has limits: the reviewer objects to leaving for the GEM desktop only at the cost of restarting the program, and misses a built-in disk-directory command. Even the automated night shift needs preparation."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Sinclair Spectrum 128",
+          "summary": "128 KB; three-channel sound; RGB; serial interface; external heat sink; UK presentation February 13.",
+          "sourceRefs": [
+            2,
+            3,
+            4
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "title": "Motorola 68000 family",
+          "summary": "February COMPUTE! feature connects Macintosh, Atari ST and Amiga; not a February launch.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "PC/InterComm",
+          "detail": "Mark of the Unicorn terminal package for Atari 520ST; February review price $124.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "name": "SpeedCalc for Apple II Computers",
+          "detail": "Kevin Martin type-in spreadsheet article appears in the February issue; do not assign a commercial retail price.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — unranked January-February magazine selection",
+          "items": [
+            "Where in the World Is Carmen Sandiego?",
+            "Reach for the Stars",
+            "High Rise",
+            "The Eidolon",
+            "Koronis Rift"
+          ],
+          "sourceRefs": [
+            0,
+            11,
+            12
+          ],
+          "confidence": "period"
+        },
+        {
+          "label": "Top 5 Movies — February 14 domestic weekend chart",
+          "items": [
+            "Down and Out in Beverly Hills",
+            "The Color Purple",
+            "The Delta Force",
+            "Wildcats",
+            "Out of Africa"
+          ],
+          "sourceRefs": [
+            6
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Spectrum 128",
+          "price": "£179.95",
+          "note": "Retrospective launch-price reference; period German review rounds to £179.",
+          "sourceRefs": [
+            4,
+            2
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Optional Spectrum numeric keypad",
+          "price": "£19.95",
+          "note": "Sinclair User report; not included with UK model.",
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "period"
+        },
+        {
+          "item": "Radio Shack telephone-line surge protector #43-102",
+          "price": "$12.95",
+          "note": "Arlan R. Levitan column, COMPUTE! February 1986 p.103.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Where in the World Is Carmen Sandiego?",
+          "price": "$39.95",
+          "note": "February review price, not release-date evidence.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Reach for the Stars",
+          "price": "$45.00",
+          "note": "February review price, not release-date evidence.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "song": "Stages",
+          "title": "Stages",
+          "artist": "ZZ Top",
+          "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+          "chartDate": "1986-02-15",
+          "sourceRefs": [
+            5
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "rank": 2,
+          "song": "All The Kings Horses",
+          "title": "All The Kings Horses",
+          "artist": "The Firm",
+          "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+          "chartDate": "1986-02-15",
+          "sourceRefs": [
+            5
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "rank": 3,
+          "song": "Sanctify Yourself",
+          "title": "Sanctify Yourself",
+          "artist": "Simple Minds",
+          "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+          "chartDate": "1986-02-15",
+          "sourceRefs": [
+            5
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "rank": 4,
+          "song": "These Dreams",
+          "title": "These Dreams",
+          "artist": "Heart",
+          "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+          "chartDate": "1986-02-15",
+          "sourceRefs": [
+            5
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "rank": 5,
+          "song": "Stereotomy",
+          "title": "Stereotomy",
+          "artist": "The Alan Parsons Project",
+          "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+          "chartDate": "1986-02-15",
+          "sourceRefs": [
+            5
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "A shared processor, three different machines",
+          "summary": "February COMPUTE! connects the Motorola 68000 to Macintosh, Atari 520ST and Amiga. Dedicated graphics and sound hardware help explain why the common processor does not make them identical.",
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "A spreadsheet from the printed page",
+          "summary": "Kevin Martin’s SpeedCalc for Apple II Computers appears as a February COMPUTE! type-in project, not a newly priced retail package.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "periodAd": {
+        "headline": "Send the family detective around the world",
+        "summary": "Where in the World Is Carmen Sandiego? — $39.95 with The World Almanac and Book of Facts. Apple II-series, 64K and disk drive required; February review price.",
+        "tagline": "Editorial period-style display, not a reproduced advertisement.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "market": {
+        "headline": "More memory meets an installed library",
+        "summary": "Sinclair’s regional upgrade sells richer sound and memory alongside an existing software world. The 48 BASIC mode matters, but reported disk-interface incompatibilities make blanket compatibility claims unwise.",
+        "sourceRefs": [
+          2,
+          3,
+          4
+        ],
+        "confidence": "same-month"
+      },
+      "worldAnchor": {
+        "headline": "Shcharansky freed in East–West prisoner exchange",
+        "summary": "Soviet dissident Anatoly Shcharansky was freed in a Berlin East–West prisoner exchange on February 11 and arrived in Israel.",
+        "sourceRefs": [
+          8
+        ],
+        "confidence": "exact-date"
+      },
+      "bbsNote": {
+        "headline": "ST automation and a desk full of telephone gadgets",
+        "summary": "February telecomputing desk notes: editorial summaries of published reporting, not recovered BBS messages.",
+        "posts": [
+          {
+            "topic": "Night-shift transfers",
+            "platform": "Atari 520ST / PC/InterComm / CompuServe",
+            "text": "Miller describes scheduling unattended calls and uploads/downloads for lower-rate nighttime sessions; his tests used a Hayes Smartmodem 1200."
+          },
+          {
+            "topic": "Protect the other wire",
+            "platform": "Telecomputing Today, COMPUTE! p.103",
+            "text": "Levitan warns that telephone-line surges can bypass AC protection, citing a damaged Atari setup and a $12.95 Radio Shack telephone-line protector."
+          },
+          {
+            "topic": "The paper-log bottleneck",
+            "platform": "Home online sessions",
+            "text": "Levitan discusses printer buffers to prevent slow printers from stalling incoming online text and switch boxes for sharing one modem across computers."
+          }
+        ],
+        "sourceRefs": [
+          0
+        ]
+      },
+      "curiosity": {
+        "headline": "One telephone line for the human, three for the computers",
+        "summary": "Arlan R. Levitan opens his February column with a puzzled installer confronting four phone lines.",
+        "detail": "He jokes that his computers get lonely and like to call their friends, invoking WarGames. This is the author’s narrated anecdote, not a survey of typical households; COMPUTE! February 1986 p.103.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "gadgetWatch": {
+        "headline": "Philips and Sony sketch interactive compact disc",
+        "summary": "February chronology records tentative CD-I specifications from Philips and Sony. This is interactive-disc standards work, not a consumer-player launch; the exact day is not established.",
+        "sourceRefs": [
+          7,
+          10
+        ],
+        "confidence": "same-month"
+      },
+      "accuracyLedger": {
+        "items": [
+          "Spectrum February 13 presentation is retrospectively dated by a period May review; not worldwide debut.",
+          "UK delivery accounts differ; no universal immediate availability asserted.",
+          "Magazine reviews do not establish release dates.",
+          "Games list is an unranked period selection, not a bestseller chart.",
+          "Movies follow The Numbers weekend chart, not combined four-day holiday totals.",
+          "Underground feature omitted: indexed byline alone offers insufficient detail for an article.",
+          "No future Infocom acquisition news pulled into this week."
+        ]
+      }
+    },
+    {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
       "currentDate": "2026-12-08",
       "historicDate": "1986-02-03",
       "displayDate": "Week of February 3-9, 1986",
