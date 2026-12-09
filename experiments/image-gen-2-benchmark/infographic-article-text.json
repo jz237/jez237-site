@@ -22132,5 +22132,63 @@
     ]
    }
   ]
+ },
+ "2026-12-09-factual-infographic-factual-infographic-moorish-idol": {
+  "dek": "The Moorish idol is a high-bodied reef fish with a long white dorsal fin. Its crevice-feeding diet includes sponges and helps explain why it can be difficult to maintain in aquariums.",
+  "glance": [
+   [
+    "Scientific name",
+    "Zanclus cornutus"
+   ],
+   [
+    "Range",
+    "Indo-Pacific and tropical eastern Pacific"
+   ],
+   [
+    "Usual adult length",
+    "18 cm (7 inches), as reported by Dallas World Aquarium"
+   ],
+   [
+    "Food",
+    "Sponges, coralline algae and other benthic foods"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A sickle above the reef",
+    "body": [
+     "The Moorish idol has a compressed, high oval body marked with black, white and yellow bars. Its long white dorsal fin forms a sickle-shaped extension. A yellow to orange saddle crosses its snout, the tail is black, and adults have small bony projections in front of the eyes. Unlike surgeonfishes, it lacks a tail scalpel.",
+     "Dallas World Aquarium reports a usual adult length of 18 cm (7 inches), with some individuals reported to 23 cm (9.1 inches). The larger figure is a reported upper size, not the typical adult length."
+    ],
+    "sources": [
+     "am",
+     "wa",
+     "dwa"
+    ]
+   },
+   {
+    "heading": "Food in cracks and crevices",
+    "body": [
+     "This species ranges across the Indo-Pacific and tropical eastern Pacific, from East Africa to the Pacific coasts of the tropical Americas. It occurs on reefs and in rocky shallows. Individuals may be solitary, paired or in larger schools. They are active during the day and rest at the reef bottom at night.",
+     "The long snout reaches into cracks and crevices for food. Sponges and coralline algae are part of the diet. Dallas World Aquarium also lists corals, tunicates and other bottom-dwelling invertebrates. The fish is omnivorous, with much animal material in its diet."
+    ],
+    "sources": [
+     "am",
+     "wa",
+     "dwa"
+    ]
+   },
+   {
+    "heading": "An aquarium feeding challenge",
+    "body": [
+     "Waikiki Aquarium reports that this diet makes the species difficult to maintain. Its staff have trained younger individuals onto prepared gelatin food. That is institutional experience, not a guarantee for every fish or a general recipe for home feeding.",
+     "The aquarium caution follows from the wild diet and the reported maintenance difficulty: coral and other attached invertebrates cannot be assumed safe. Specialized feeding makes this a poor routine beginner reef choice. That guidance is an inference from the sources, not a measured outcome for every individual."
+    ],
+    "sources": [
+     "wa",
+     "dwa"
+    ]
+   }
+  ]
  }
 }

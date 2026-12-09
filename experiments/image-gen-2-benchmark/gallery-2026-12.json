@@ -375,6 +375,135 @@
     }
   },
   {
+    "id": "2026-12-09-factual-infographic-factual-infographic-moorish-idol",
+    "title": "Factual infographic: Moorish idol",
+    "tests": "factual_subtype: reef-fish-infographic; factual_subtype: reef-fish-infographic; permanent species and alias history checked; aquarium guidance explicitly inferred; institutional feeding experience not universal; no unsupported volume; archive_slot=2026-12-09T16:20; concept=moorish-idol-sickle-fin-sponge-crevice-foraging; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Zanclus cornutus",
+    "prompt": "Create a fancy, extremely detailed, richly colorful PHOTOREALISTIC aquarium reef-fish educational atlas, directly as the finished artwork, opaque background. Premium underwater macro photography realism and crisp editorial typography; no painted fish, no cartoon, no poster mockup, no rigid grid or boxed cards. Subject ONLY the real Moorish idol, Zanclus cornutus. Prominent title “MOORISH IDOL” with “Zanclus cornutus” directly beneath, smaller strapline “A sickle-fin specialist of reef crevices”.\nCompose a luminous diagonal reef ledge: the oversized adult hero glides down toward a sponge-lined crack at lower right, its long WHITE sickle-shaped dorsal streamer curves upward through a broad midnight-teal negative-space arc. Show the entire fish, complete tail and streamer, not cropped; realistic laterally compressed high oval body, diagnostic black-white-yellow pattern and TWO broad black body bars, yellow-orange saddle on upper snout, BLACK tail, delicate translucent pectorals, subtle adult brow projections, accurate eye and small mouth at end of elongated snout. Oblique side view with convincing scale texture, individual fin rays, translucent edge light and natural underwater caustics. Keep anatomy biologically accurate; no tang scalpel, no invented organs. Reef colors turquoise, deep cobalt, amber, violet and warm orange sponge accents; beautiful depth, realistic substrate and particulate light. The fish and luminous fin arc dominate, text remains readable.\nWeave supporting studies organically along that arc: a large naturalistic enlarged snout close-up beside the actual sponge-lined crevice, connected by a fine white leader, showing an external view of the mouth reaching into a crack, no invented cutaway. Caption “CREVICE FEEDER” / “Long snout reaches sponges and coralline algae.” A small edge-detail study of the adult head with a precise callout “Small bony projections in front of the eyes”; another delicate open label on the streamer “Elongated white dorsal fin”. Do not decorate the diagnostic markings. A tiny restrained schematic range ribbon, not a precision boundary map, reads “Indo-Pacific + tropical eastern Pacific” and “Reefs and rocky shallows”.\nPlace concise well-spaced typesetting in natural water spaces, aligned to organic curves, not panels: “SIZE” / “Usually 18 cm (7 in), per Dallas World Aquarium” / “Reported to 23 cm (9.1 in), not typical size.” “DAILY LIFE” / “Day-active; alone, in pairs or occasional schools.” Lower reef-edge care note clearly separated from wild biology: “AQUARIUM CAUTION” / “Specialized diet: difficult to maintain.” / “Corals and attached invertebrates are not assumed safe.” / “Not a routine beginner reef choice.” Smaller explanatory sentence: “Waikiki Aquarium has trained younger fish onto prepared gelatin food; results are not guaranteed.” Keep that as institutional experience, never a generic recipe. No aquarium volume or unsupported water parameters. No universal aggression or compatibility promises. Diet note may include “Also takes corals, tunicates and other bottom-dwelling invertebrates.” Source credit in a discreet readable footer: “Australian Museum • Waikiki Aquarium, University of Hawaii • Dallas World Aquarium • WoRMS”. Elegant title hierarchy, concise labels, fine flowing annotation, generous breathing room; a scientifically faithful reef scene with integrated information, not a wall of text. Omit decorative extras if needed to preserve the large fish and legibility.",
+    "image": "images/2026-12-09-factual-infographic-factual-infographic-moorish-idol.jpg",
+    "thumb": "thumbs/2026-12-09-factual-infographic-factual-infographic-moorish-idol.webp",
+    "color": "#3f433c",
+    "date": "2026-12-09",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "moorish-idol-sickle-fin-sponge-crevice-foraging",
+      "imageSha256": "76efd57872c687d28bc42e67b69479ba24fa05dbba887fd2f80f4acbf02b820a",
+      "imageDHash": "36d98d2c5a705052"
+    },
+    "factualInfographic": {
+      "topic": "Moorish idol (Zanclus cornutus) sickle-fin anatomy, reef-crevice feeding and specialized aquarium maintenance",
+      "description": "Photorealistic Moorish idol atlas showing diagnostic external anatomy, reef-crevice foraging, social behavior and qualified aquarium cautions.",
+      "sourceNote": "Sources read December 9, 2026. https://australian.museum/learn/animals/fishes/moorish-idol-zanclus-cornutus-linnaeus-1758/ https://www.waikikiaquarium.org/experience/animal-guide/fishes/moorish-idol/moorish-idol/ https://dwazoo.com/animal/moorish-idol/ https://www.marinespecies.org/rest/AphiaRecordByAphiaID/220083 https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/220083",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-09T21:21:51.248141+00:00",
+        "sources": [
+          {
+            "id": "am",
+            "publisher": "Australian Museum",
+            "title": "Moorish Idol, Zanclus cornutus",
+            "sourceType": "museum",
+            "url": "https://australian.museum/learn/animals/fishes/moorish-idol-zanclus-cornutus-linnaeus-1758/"
+          },
+          {
+            "id": "wa",
+            "publisher": "University of Hawaii, Waikiki Aquarium",
+            "title": "Moorish Idol",
+            "sourceType": "university",
+            "url": "https://www.waikikiaquarium.org/experience/animal-guide/fishes/moorish-idol/moorish-idol/"
+          },
+          {
+            "id": "dwa",
+            "publisher": "Dallas World Aquarium",
+            "title": "Moorish idol",
+            "sourceType": "museum",
+            "url": "https://dwazoo.com/animal/moorish-idol/"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Zanclus cornutus accepted taxon",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaRecordByAphiaID/220083"
+          },
+          {
+            "id": "syn",
+            "publisher": "World Register of Marine Species",
+            "title": "Zanclus cornutus synonyms",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/220083"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Accepted marine species Zanclus cornutus (Linnaeus, 1758), family Zanclidae; listed synonyms and spelling aliases: Chaetodon canescens, Chaetodon cornutus, Zanclus canescens, Zanclus cornatus, Zanclus cornotus.",
+            "sourceIds": [
+              "worms",
+              "syn"
+            ]
+          },
+          {
+            "claim": "Moorish idol has a compressed high oval body, black, white and yellow bars, two broad black body bars, a yellow to orange saddle across the snout, a black tail and an elongated white sickle-shaped dorsal fin. Adults have small bony projections in front of both eyes.",
+            "sourceIds": [
+              "am",
+              "wa",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Dallas World Aquarium reports adults usually reach 18 cm (7 inches), with some reported to 23 cm (9.1 inches); reported largest size is not typical adult size.",
+            "sourceIds": [
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Widely distributed in the Indo-Pacific and tropical eastern Pacific, from East Africa to the Pacific coasts of the tropical Americas; seen on reefs and rocky shallows.",
+            "sourceIds": [
+              "wa"
+            ]
+          },
+          {
+            "claim": "Its long snout extracts food from cracks and crevices; feeds on sponges and coralline algae. Omnivorous, with much animal material in its diet. Dallas World Aquarium also lists corals, tunicates and other benthic invertebrates.",
+            "sourceIds": [
+              "am",
+              "wa",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Sometimes solitary, often in pairs and occasionally larger schools; active during the day, resting at the reef bottom at night.",
+            "sourceIds": [
+              "am",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Waikiki Aquarium reports the diet makes this species difficult to maintain; staff have trained younger individuals onto their prepared gelatin food. This is institutional experience, not a guarantee for every fish or a general home-feeding recipe.",
+            "sourceIds": [
+              "wa"
+            ]
+          },
+          {
+            "claim": "Aquarium compatibility caution inferred from the documented wild diet: do not assume it is coral- or sessile-invertebrate-safe. Specialized feeding needs mean it is not a routine beginner reef choice; this is care guidance inferred from diet and institutional maintenance difficulty, not a measured universal outcome. No unsupported tank capacity is specified.",
+            "sourceIds": [
+              "wa",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Unlike surgeonfishes, the Moorish idol lacks the characteristic tail scalpel.",
+            "sourceIds": [
+              "wa"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
+  },
+  {
     "id": "2026-12-09-factual-infographic-factual-infographic-emperor-angelfish",
     "title": "Factual infographic: Emperor angelfish",
     "tests": "factual_subtype: reef-fish-infographic; factual_subtype: reef-fish-infographic; taxonomy and all historical aliases checked; max length not typical size; aquarium guidance separated from wild biology; no tank-volume claim; archive_slot=2026-12-09T12:20; concept=emperor-angelfish-sponge-foraging-striped-reef-ledge; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Pomacanthus imperator",
