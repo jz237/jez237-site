@@ -22009,5 +22009,68 @@
     ]
    }
   ]
+ },
+ "2026-12-09-factual-infographic-factual-infographic-raccoon-butterflyfi": {
+  "dek": "The raccoon butterflyfish is a yellow Indo-Pacific reef fish with a black-and-white face mask. Its broad diet includes bottom-dwelling invertebrates and coral polyps, an important caveat for reef aquariums.",
+  "glance": [
+   [
+    "Scientific name",
+    "Chaetodon lunula"
+   ],
+   [
+    "Family",
+    "Chaetodontidae"
+   ],
+   [
+    "Upper length",
+    "20 cm (8 inches)"
+   ],
+   [
+    "Habitat",
+    "Shallow reef flats, lagoons and seaward reefs"
+   ],
+   [
+    "Activity",
+    "Reported mainly night-active"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Recognizing the mask",
+    "body": [
+     "The raccoon butterflyfish has a deep, oval body flattened from side to side. Its black eye bar is followed by a broad white bar. Thin brownish diagonal bars cross the yellow sides, and the upper back is brownish. A black blotch marks the base of the tail.",
+     "The dorsal fin is continuous, the pectoral fins are rounded, and the snout is only slightly pronounced. It reaches 20 cm (8 inches), an upper length rather than a typical-size promise."
+    ],
+    "sources": [
+     "usgs",
+     "ga",
+     "wa"
+    ]
+   },
+   {
+    "heading": "Reef habitat and feeding",
+    "body": [
+     "The species occurs in the Indo-Pacific from East Africa through Hawaii, including southern Japan and Lord Howe Island. It inhabits shallow reef flats, lagoons and seaward reefs, but is absent from the Red Sea.",
+     "Its food includes nudibranchs, tubeworm tentacles and other bottom-dwelling invertebrates, as well as algae and coral polyps. Waikiki Aquarium also lists sea anemones and worms. Fish occur in pairs or small groups. Georgia Aquarium describes them as primarily nocturnal, while Waikiki notes reports of night activity."
+    ],
+    "sources": [
+     "wa",
+     "ga",
+     "usgs"
+    ]
+   },
+   {
+    "heading": "Aquarium implications",
+    "body": [
+     "Eating nuisance anemones does not make this fish coral-safe. Its diet includes coral polyps and other invertebrates. Georgia Aquarium reports predation on Aiptasia and Majano, but that is not a promise of reliable pest control or compatibility with every reef aquarium.",
+     "OATA gives general butterflyfish guidance, not a raccoon-specific tank minimum: a mature filtered system, rockwork cover, swimming space, and zero ammonia and nitrite. Tank size and tank mates need species-specific assessment. Butterflyfish temperaments vary, and some are aggressive toward similar fish. Wild pairs do not guarantee peaceful aquarium groups."
+    ],
+    "sources": [
+     "wa",
+     "ga",
+     "oata"
+    ]
+   }
+  ]
  }
 }

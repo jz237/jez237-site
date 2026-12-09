@@ -248,6 +248,133 @@
     }
   },
   {
+    "id": "2026-12-09-factual-infographic-factual-infographic-raccoon-butterflyfi",
+    "title": "Factual infographic: Raccoon butterflyfish",
+    "tests": "factual_subtype: reef-fish-infographic; factual_subtype: reef-fish-infographic; no species overlap; night activity hedged; aquarium advice separated from wild biology; no unsupported tank volume; archive_slot=2026-12-09T08:20; concept=raccoon-butterflyfish-mask-tubeworm-foraging-twilight-reef; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Chaetodon lunula",
+    "prompt": "Create a fancy, highly detailed, colorful PHOTOREALISTIC aquarium reef-fish educational infographic, the finished artwork itself, not a photographed print. ONE focal species, raccoon butterflyfish (Chaetodon lunula). Bold prominent title \"RACCOON BUTTERFLYFISH\", elegant italic \"Chaetodon lunula\" directly beneath. Secondary poetic line \"A masked forager after dusk\". A richly luminous underwater twilight reef atlas with asymmetrical flowing visual storytelling, not boxes, dashboard or a rigid grid. Ink-blue open water, golden fish light, turquoise rim illumination, warm peach reef and violet shadows. Natural believable underwater depth and clean negative space for readable explanatory typography.\nA single huge adult hero fish curves diagonally through center-right, side visible, with meticulously resolved scales, fine fin rays, rounded pectoral fins and credible deep laterally compressed oval proportions. Slight snout, steep forehead, continuous dorsal fin. Accurate diagnostic pattern: yellow body shading brown across upper back, narrow brown diagonal side stripes, black eye bar immediately followed by broad white band, broad dark dorsal wedge behind the white band, black blotch at tail base and fine dark fin edges. No long dorsal streamer, no angelfish cheek spine, no invented ornament. Keep whole hero unobscured. Let elegant thin curved leader lines arc from its mask and tail base to enlarged biological texture studies, labeled \"Black eye bar + broad white band\" and \"Dark tail-base blotch\". These external anatomical details are enlarged views, not internal dissection.\nAt lower left, a magnified open reef-foraging vignette of this same species' small mouth close to tubeworm tentacles, connected with fine gold curves to a short list \"Bottom-dwelling invertebrates: nudibranchs, worms, tubeworm tentacles\" and \"Also algae, anemones and coral polyps\". Anatomically plausible natural prey, not fantasy organisms or an oversized mouth. A smaller distant pair of this species beside reef rock suggests natural social context without competing with hero. Label \"Pairs or small groups\" and \"Reported mainly night-active, not exclusively nocturnal\". Underwater dusk but bright enough for diagnostic color and all typography to read clearly.\nIn an airy sweeping water ribbon, integrate \"INDO-PACIFIC\", \"East Africa to Hawaii\", \"Shallow reef flats, lagoons and seaward reefs\", \"Absent from the Red Sea\" and \"Up to 20 cm (8 inches)\" with a delicate dimension line beside the hero, not a false measured individual. Do not draw a misleading detailed range map.\nReef folds support an unboxed practical caveat section: \"REEF AQUARIUM CAUTION\"; \"Coral polyps and other invertebrates are food\"; \"Nuisance-anemone predation does not mean coral-safe\". Separate the following clearly as \"General butterflyfish care guidance (OATA)\": \"Mature filtered system • rockwork cover • swimming space\", \"Ammonia and nitrite: zero\", \"Check species-specific tank size and tank mates; similar fish may clash\". No tank volume or unsupported species-specific minimum. Do not promise peaceful pairs or dependable pest control. Fine source footer \"University of Hawaii / Waikiki Aquarium • USGS • Georgia Aquarium • OATA\". Gorgeous living reef colors, credible coral textures and small natural particles, richly detailed photographic realism, refined gold/ivory typography, flowing visual pathways and substantial breathing room. Keep factual studies readable, beautifully integrated and secondary to the stunning fish. No decorative scientific assertions, invented statistics or additional unrelated fish species.",
+    "image": "images/2026-12-09-factual-infographic-factual-infographic-raccoon-butterflyfi.jpg",
+    "thumb": "thumbs/2026-12-09-factual-infographic-factual-infographic-raccoon-butterflyfi.webp",
+    "color": "#434439",
+    "date": "2026-12-09",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "raccoon-butterflyfish-mask-tubeworm-foraging-twilight-reef",
+      "imageSha256": "219a7e233b316c86e925ab8768a7d59c37de1eb95785a5464c6133294527d2dc",
+      "imageDHash": "45b71b85f573b65b"
+    },
+    "factualInfographic": {
+      "topic": "Raccoon butterflyfish (Chaetodon lunula) masked reef foraging, nocturnal activity and aquarium compatibility",
+      "description": "Photorealistic reef atlas of raccoon butterflyfish diagnostic markings, habitat, feeding and qualified aquarium compatibility.",
+      "sourceNote": "Read institutional species profiles, taxonomic synonym list and OATA care guidance. Sources: https://www.waikikiaquarium.org/experience/animal-guide/fishes/butterflyfishes/raccoon-butterflyfish/; https://nas.er.usgs.gov/queries/factsheet.aspx?SpeciesID=2301; https://www.georgiaaquarium.org/animal/raccoon-butterflyfish/; https://fishbase.se/Nomenclature/SynonymsList.php?GenusName=Chaetodon&ID=5565&SpeciesName=lunula&SynCode=25697; https://ornamentalfish.org/wp-content/uploads/Butterflyfish-Sept-2022.pdf",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-09T13:22:06.505700+00:00",
+        "sources": [
+          {
+            "id": "wa",
+            "publisher": "Waikiki Aquarium, University of Hawaii",
+            "title": "Raccoon Butterflyfish",
+            "sourceType": "university",
+            "url": "https://www.waikikiaquarium.org/experience/animal-guide/fishes/butterflyfishes/raccoon-butterflyfish/"
+          },
+          {
+            "id": "usgs",
+            "publisher": "U.S. Geological Survey",
+            "title": "Chaetodon lunula species profile",
+            "sourceType": "government-agency",
+            "url": "https://nas.er.usgs.gov/queries/factsheet.aspx?SpeciesID=2301"
+          },
+          {
+            "id": "ga",
+            "publisher": "Georgia Aquarium",
+            "title": "Raccoon Butterflyfish",
+            "sourceType": "museum",
+            "url": "https://www.georgiaaquarium.org/animal/raccoon-butterflyfish/"
+          },
+          {
+            "id": "fb",
+            "publisher": "FishBase",
+            "title": "Synonyms of Chaetodon lunula",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://fishbase.se/Nomenclature/SynonymsList.php?GenusName=Chaetodon&ID=5565&SpeciesName=lunula&SynCode=25697"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to care for butterflyfish, September 2022",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://ornamentalfish.org/wp-content/uploads/Butterflyfish-Sept-2022.pdf"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Accepted species Chaetodon lunula (Lacepède, 1802), raccoon butterflyfish, family Chaetodontidae. Verified synonyms: Pomacentrus lunula, Chaetodontops lunula, Tetragonoptrus lunula, Chaetodon iunula, Chaetodon luluna, Chaetodon biocellatus, Tetragonoptrus biocellatus. FishBase marks Chaetodon iunula and Chaetodon luluna as misspellings; Chaetodon lunulatus Shaw, 1803 is ambiguous, not a confident synonym; misapplied Chaetodon fasciatus is not a synonym of the distinct Red Sea species.",
+            "sourceIds": [
+              "fb",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Body deep, oval and compressed, single continuous dorsal fin, rounded pectoral fins, slightly pronounced snout and steep head profile; primarily yellow with brownish upper back, thin diagonal brownish side bars, black eye bar followed by a broad white bar, dark upper dorsal wedge and black caudal-peduncle blotch; dark fin edging. Do not add angelfish cheek spines or a threadfin dorsal streamer.",
+            "sourceIds": [
+              "usgs",
+              "ga"
+            ]
+          },
+          {
+            "claim": "Reaches 20 cm (8 inches); this is an upper length, not a typical-size promise.",
+            "sourceIds": [
+              "wa",
+              "usgs",
+              "ga"
+            ]
+          },
+          {
+            "claim": "Indo-Pacific, from East Africa through Hawaii; also southern Japan and Lord Howe Island. Shallow reef flats, lagoons and seaward reefs; absent from the Red Sea.",
+            "sourceIds": [
+              "wa",
+              "ga",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Diet includes nudibranchs, tubeworm tentacles and other bottom-dwelling invertebrates; also eats algae and coral polyps. Waikiki additionally lists sea anemones and worms. Show a small feeding study with tubeworm tentacles, not a coral-only specialist.",
+            "sourceIds": [
+              "wa",
+              "ga",
+              "usgs"
+            ]
+          },
+          {
+            "claim": "Occurs in pairs or small groups; Georgia Aquarium describes it as primarily nocturnal, while Waikiki notes that some researchers report night activity. Label as reported mainly night-active, not exclusively nocturnal.",
+            "sourceIds": [
+              "wa",
+              "ga"
+            ]
+          },
+          {
+            "claim": "Reef aquarium caution: feeds on coral polyps and other invertebrates; nuisance-anemone predation does not mean coral-safe. Georgia Aquarium notes predation on Aiptasia and Majano; do not promise reliable pest control or universal compatibility.",
+            "sourceIds": [
+              "wa",
+              "ga",
+              "oata"
+            ]
+          },
+          {
+            "claim": "OATA general butterflyfish aquarium guidance, not a species-specific minimum: mature filtered system, rockwork cover, swimming space, zero ammonia and nitrite; check species-specific tank size and tank mates. Butterflyfish temperaments vary and some are aggressive to similar fish; do not infer aquarium group compatibility from wild pairs. Omit tank capacity rather than imply a verified raccoon-specific minimum.",
+            "sourceIds": [
+              "oata"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
+  },
+  {
     "id": "2026-12-08-factual-infographic-factual-infographic-the-peanut-headed-l",
     "title": "Factual infographic: The peanut-headed lanternfly",
     "tests": "factual_subtype: bizarre-insect-life; ; archive_slot=2026-12-08T04:20; concept=fulgora-laternaria-sap-feeding-eyespot-display; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
