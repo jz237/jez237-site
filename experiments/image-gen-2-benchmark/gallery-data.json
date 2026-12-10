@@ -42298,5 +42298,114 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-10-factual-infographic-factual-infographic-ulcerative-colitis-",
+    "title": "Factual infographic: Ulcerative Colitis — Inflamed Colon Lining",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; archive_slot=2026-12-10T05:20; concept=ulcerative-colitis-inflamed-colon-lining; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished artwork-led medical infographic directly, not a poster mockup. Headline: “ULCERATIVE COLITIS”; subtitle “Inflammation of the colon lining”. Exquisitely rendered anatomical watercolor and fine technical ink on pale blue-white ground, warm coral mucosa and deep indigo annotations. Dominant sweeping large-intestine anatomical silhouette fills the central two-thirds, with a peeled-open illustrative segment exposing inflamed inner lining and shallow ulcers, not a full-thickness wound. Use a soft contextual colon silhouette rather than marking a precise universal disease extent. A large nested magnified mucosal surface study flows from the open segment with fine curved leader lines: “Inner lining”, “Inflammation”, “Ulcers”. Richly shaded folds, delicate surface texture and translucent outer-wall edges, credible anatomy, restrained clinical rather than gory rendering. Asymmetrical organic pathways, no cards, boxes, grid or dashboard. A small quiet healthy lining comparison is explicitly a schematic contrast, not a before-after treatment promise. Weave readable open annotations into negative space: “Abnormal immune reactions inflame the lining”; “Cause not fully understood; genes may play a role”. Along the lower curve set “Diarrhea • Rectal bleeding • Cramps • Urgency” and “Tenesmus: urge even when the bowel is empty”. A flowing two-state ribbon reads “Flares ↔ Remission” with “Symptoms can disappear in remission”. On the right a delicate endoscopy line leads to “Evaluation: blood and stool tests; colonoscopy with biopsy”. Below, “Treatment is individualized” with concise labels “Aminosalicylates”, “Short-term steroids for flares”, “Immune and targeted medicines”; subtitle “Goal: maintain remission”. Small open note “Surgery may be considered if treatment fails or complications are severe”. At the foot a restrained rust-red safety accent reads “Emergency: severe abdominal pain or heavy / nonstop rectal bleeding” and “Urgent assessment: bloody diarrhea with fever or fast heartbeat”. A quiet final line “Anemia can occur. Longstanding extensive disease can increase colorectal cancer risk; screening may be closer.” Footer “General education, not a diagnosis”. Elegant readable hierarchy, no citations or URLs, no invented statistics or additional labels. Keep ample breathing room and the richly detailed colon illustration dominant. All medical labels and causal statements must be restricted to the supplied wording; no implied guaranteed cures, doses or universal treatment sequence.",
+    "image": "images/2026-12-10-factual-infographic-factual-infographic-ulcerative-colitis-.jpg",
+    "thumb": "thumbs/2026-12-10-factual-infographic-factual-infographic-ulcerative-colitis-.webp",
+    "color": "#e0c6c8",
+    "date": "2026-12-10",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "ulcerative-colitis-inflamed-colon-lining",
+      "imageSha256": "902564c0d022dd40469ddc061fbd51e1222848a722a547b14a80e9a9c1ed2d07",
+      "imageDHash": "cadab2a2e3e8ccb2"
+    },
+    "factualInfographic": {
+      "topic": "How ulcerative colitis inflames the colon lining, causes bowel symptoms, and is evaluated and managed",
+      "description": "An anatomical guide to ulcerative colitis, symptoms, evaluation, individualized treatment and urgent warning signs.",
+      "sourceNote": "NIDDK and NHS: colon-lining inflammation, variable symptoms, clinical evaluation, management and warning signs. https://www.niddk.nih.gov/health-information/digestive-diseases/ulcerative-colitis/definition-facts https://www.niddk.nih.gov/health-information/digestive-diseases/ulcerative-colitis/symptoms-causes https://www.nhs.uk/conditions/ulcerative-colitis/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-10T10:20:57.384322+00:00",
+        "sources": [
+          {
+            "id": "N1",
+            "publisher": "NIDDK",
+            "title": "Definition & Facts of Ulcerative Colitis",
+            "sourceType": "government-agency",
+            "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/ulcerative-colitis/definition-facts"
+          },
+          {
+            "id": "N2",
+            "publisher": "NIDDK",
+            "title": "Symptoms & Causes of Ulcerative Colitis",
+            "sourceType": "government-agency",
+            "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/ulcerative-colitis/symptoms-causes"
+          },
+          {
+            "id": "H",
+            "publisher": "NHS",
+            "title": "Ulcerative colitis",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/ulcerative-colitis/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Ulcerative colitis is a chronic inflammatory bowel disease in which abnormal immune reactions cause inflammation and ulcers on the inner lining of the large intestine.",
+            "sourceIds": [
+              "N1"
+            ]
+          },
+          {
+            "claim": "The cause is not fully understood; genes and abnormal immune reactions may play a role.",
+            "sourceIds": [
+              "N2"
+            ]
+          },
+          {
+            "claim": "Symptoms vary and commonly include diarrhea, rectal bleeding, abdominal cramps, urgency and tenesmus, the urge to pass stool even when the bowel is empty.",
+            "sourceIds": [
+              "N2",
+              "H"
+            ]
+          },
+          {
+            "claim": "Symptoms may alternate between flares and remission, when symptoms disappear; treatment aims to maintain remission.",
+            "sourceIds": [
+              "N1"
+            ]
+          },
+          {
+            "claim": "Evaluation may include blood and stool tests, colonoscopy and biopsy of the bowel lining.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Treatment depends on symptoms and how much bowel is affected. Options include aminosalicylates, short-term steroids for flares, immunosuppressants, biologics and targeted medicines to reduce inflammation.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Surgery may be considered when other treatments do not help or severe complications occur.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Severe abdominal pain or heavy or nonstop rectal bleeding requires emergency medical care. Bloody diarrhea with fever or a fast heartbeat requires urgent assessment.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Ulcerative colitis can lead to anemia; longstanding disease involving more of the colon increases colorectal cancer risk and may require closer screening.",
+            "sourceIds": [
+              "N1"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

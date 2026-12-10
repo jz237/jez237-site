@@ -22304,5 +22304,55 @@
     ]
    }
   ]
+ },
+ "2026-12-10-factual-infographic-factual-infographic-ulcerative-colitis-": {
+  "dek": "Ulcerative colitis is a chronic inflammatory bowel disease that causes inflammation and ulcers in the inner lining of the large intestine. Symptoms can alternate between flares and remission.",
+  "glance": [
+   [
+    "Site",
+    "Inner lining of the large intestine"
+   ],
+   [
+    "Common symptoms",
+    "Diarrhea, rectal bleeding, cramps and urgency"
+   ],
+   [
+    "Treatment goal",
+    "Maintain remission"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Inflammation and bowel symptoms",
+    "body": [
+     "Abnormal immune reactions cause inflammation and ulcers in the inner lining of the large intestine. The cause is not fully understood; genes and abnormal immune reactions may play a role. Symptoms vary and commonly include diarrhea, rectal bleeding, abdominal cramps and urgency. Tenesmus is the urge to pass stool even when the bowel is empty.",
+     "Symptoms may alternate between flares and remission, when symptoms disappear. Ulcerative colitis can lead to anemia. Longstanding disease involving more of the colon increases colorectal cancer risk and may require closer screening."
+    ],
+    "sources": [
+     "N1",
+     "N2",
+     "H"
+    ]
+   },
+   {
+    "heading": "Evaluation and treatment",
+    "body": [
+     "Evaluation may include blood and stool tests, colonoscopy and biopsy of the bowel lining. Treatment depends on symptoms and how much bowel is affected. Options include aminosalicylates, short-term steroids for flares, immunosuppressants, biologics and targeted medicines to reduce inflammation. Treatment aims to maintain remission. Surgery may be considered when other treatments do not help or severe complications occur."
+    ],
+    "sources": [
+     "N1",
+     "H"
+    ]
+   },
+   {
+    "heading": "Symptoms needing urgent care",
+    "body": [
+     "Severe abdominal pain or heavy or nonstop rectal bleeding requires emergency medical care. Bloody diarrhea with fever or a fast heartbeat requires urgent assessment."
+    ],
+    "sources": [
+     "H"
+    ]
+   }
+  ]
  }
 }
