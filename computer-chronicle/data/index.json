@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-10",
+      "historicDate": "1986-02-17",
+      "displayDate": "Week of February 17-23, 1986",
+      "edition": "Issue 186 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Nintendo opens Hyrule in Japan; Sinclair weighs discs while independent boards keep the telephone lines busy.",
+      "leadHeadline": "Nintendo opens Hyrule on the Famicom Disk System",
+      "storyHeadlines": [
+        "Sinclair explores discs and CP/M beyond the Spectrum 128",
+        "Commodore balances losses against a £199.99 C64 package",
+        "Amstrad communications kit reaches beyond the terminal"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-02-17.jpg",
+      "thumb": "media/thumbs/1986-02-17.webp",
+      "milestone": true
+    },
+    {
       "currentDate": "2026-12-09",
       "historicDate": "1986-02-10",
       "displayDate": "Week of February 10-16, 1986",

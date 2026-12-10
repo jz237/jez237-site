@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 09 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 10 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of February 17-23, 1986 — Nintendo opens Hyrule on the Famicom Disk System</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-02-17</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-17</guid>
+      <pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+      <description>A new Japanese adventure and a rewritable disk peripheral put persistent exploration at the heart of console play. Nintendo brings a new adventure to Japanese living rooms on February 21. The Legend of Zelda arrives alongside the Family Computer Disk System, pairing an overhead world of exploration and puzzles with a rewritable disk format. This is the Japanese launch, not an American cartridge release. Also this week: Sinclair explores discs and CP/M beyond the Spectrum 128 · Commodore balances losses against a £199.99 C64 package · Amstrad communications kit reaches beyond the terminal.</description>
+    </item>
     <item>
       <title>Week of February 10-16, 1986 — Sinclair brings the 128K Spectrum home to Britain</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-02-10</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-10-07</guid>
       <pubDate>Sat, 21 Nov 2026 12:00:00 GMT</pubDate>
       <description>Activision’s simulated mystery connection enters Billboard at No.7. An unexplained connection is finding an audience. Hacker enters the computer-software chart in Billboard dated October 12 at No.7, marked NEW and described as a Mystery Adventure Game. It is a sales-chart arrival, not a newly established release date, but it gives the season’s most unusual keyboard puzzle a place alongside familiar flight simulations. Also this week: Commodore 128 reaches British shops as Amiga courts developers · Apple–Digital Research dispute changes GEM’s screen furniture · Amstrad’s computer gamble drives record profits.</description>
-    </item>
-    <item>
-      <title>Week of September 30-October 6, 1985 — Hacker turns a mysterious computer connection into the game</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-09-30</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-09-30</guid>
-      <pubDate>Fri, 20 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Activision makes the unknown system itself the puzzle in October’s fall-game reports. The screen appears to have gone wrong. At a press demonstration described in October’s COMPUTE!, Activision president Jim Levy seems to struggle with a computer logon. Then comes the reveal: “That, ladies and gentlemen, is the game.” Hacker makes that uncertainty its opening invitation. Also this week: Winter Games takes the Epyx sports formula onto snow and ice · Atari’s 520ST puts a mouse-driven 512K system below $1,000 · Sinclair creditors back a Christmas survival campaign.</description>
     </item>
   </channel>
 </rss>

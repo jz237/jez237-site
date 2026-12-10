@@ -1,0 +1,435 @@
+{
+  "currentDate": "2026-12-10",
+  "historicDate": "1986-02-17",
+  "displayDate": "Week of February 17-23, 1986",
+  "edition": "Issue 186 - Weekly 1986 Computer & Culture Chronicle",
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "aged newsprint, column rules, slight ink bleed"
+  },
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 186 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of February 17-23, 1986",
+    "price": "75 cents"
+  },
+  "visualProfile": {
+    "tone": "Extra Edition: a disk-powered adventure opens Hyrule",
+    "motifs": [
+      "Japanese Famicom Disk System with RAM adapter and yellow disk cards",
+      "overhead fantasy exploration and labyrinth map halftone",
+      "British home computers and telephone modem"
+    ],
+    "layout": "Warm aged newsprint, dense columns, red and blue headers, color accents, boxed modules, halftones, paper grain and slight ink bleed; no dead footer space"
+  },
+  "layoutPlan": {
+    "leadPlacement": "Zelda and the Japanese Disk System dominate the headline and main picture. No American cartridge launch imagery.",
+    "secondaryRail": "Verbatim feature headlines and fixed page-map jumps. Top 5 Computer Games is an unranked period selection including a console launch, not a sales chart."
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-02-17.jpg",
+    "alt": "Computer Chronicle newspaper-style front page for February 17-23, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "sources": [
+    {
+      "title": "Popular Computing Weekly Vol.5 No.8",
+      "url": "https://archive.org/details/popular-computing-weekly-1986-02-20",
+      "date": "1986-02-20"
+    },
+    {
+      "title": "Popular Computing Weekly OCR",
+      "url": "https://archive.org/download/popular-computing-weekly-1986-02-20/PopularComputing_Weekly_Issue_1986-02-20_djvu.txt",
+      "date": "1986-02-20"
+    },
+    {
+      "title": "GAME Watch: Zelda and Disk System 40th anniversary",
+      "url": "https://game.watch.impress.co.jp/docs/kikaku/2086758.html",
+      "date": "2026-02-21"
+    },
+    {
+      "title": "RCGS collection: Zelda package",
+      "url": "https://collection.rcgs.jp/page/PACKAGE0000063",
+      "date": "1986-02-21 (cataloged release date)"
+    },
+    {
+      "title": "Billboard rock chart",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-02-22/",
+      "date": "1986-02-22"
+    },
+    {
+      "title": "ChartVault rock chart (access blocked)",
+      "url": "https://www.chartvault.fm/charts/billboard-mainstream-rock/1986-02-22",
+      "date": "1986-02-22"
+    },
+    {
+      "title": "Domestic weekend box office",
+      "url": "https://boxofficehistory.com/weekend/1986-8",
+      "date": "1986-02-21/1986-02-23"
+    },
+    {
+      "title": "Box Office Mojo weekend 8",
+      "url": "https://www.boxofficemojo.com/weekend/1986W08/",
+      "date": "1986-02-21/1986-02-23"
+    },
+    {
+      "title": "NASA: Mir first module",
+      "url": "https://www.nasa.gov/history/35-years-ago-launch-of-mir-space-stations-first-module/",
+      "date": "2021-02-22"
+    },
+    {
+      "title": "ESA archives: Mir",
+      "url": "https://historicalarchives.esa.int/mir",
+      "date": "undated retrospective"
+    },
+    {
+      "title": "COMPUTE! issue 69: reviews and telecomputing column, original issue OCR",
+      "url": "https://archive.org/download/1986-02-compute-magazine/Compute_Issue_069_1986_Feb_djvu.txt",
+      "date": "1986-02"
+    }
+  ],
+  "milestone": {
+    "title": "The Legend of Zelda debuts alongside the Famicom Disk System",
+    "note": "The Japanese launch begins an era-defining action-adventure series built around exploration, puzzles and persistent progress."
+  },
+  "editorNote": "An adventure on a rewritable disk leads a week of expanding home-computer horizons.",
+  "morningLine": "Nintendo opens Hyrule in Japan; Sinclair weighs discs while independent boards keep the telephone lines busy.",
+  "lead": {
+    "headline": "Nintendo opens Hyrule on the Famicom Disk System",
+    "body": [
+      "Nintendo brings a new adventure to Japanese living rooms on February 21. The Legend of Zelda arrives alongside the Family Computer Disk System, pairing an overhead world of exploration and puzzles with a rewritable disk format. This is the Japanese launch, not an American cartridge release.",
+      "The Disk System costs ¥15,000, with the Famicom itself sold separately; Zelda is ¥2,600. A drive connects through a RAM adapter in the cartridge slot. Six C batteries or an AC adapter power the drive, making the new format a substantial addition to an existing console rather than a replacement machine.",
+      "Hyrule offers 128 overworld screens and nine labyrinths. Exploration, equipment and puzzle solving matter alongside combat, and saved progress lets a long expedition survive the end of an evening. An altered second quest gives the disk another challenge beyond the first journey.",
+      "Rewritable disk cards also change the shop counter. A retail rewriting service is priced around ¥500, with the Zelda manual an additional ¥100 on a rewrite according to the launch retrospective. The game and hardware facts reconstruct this week’s Japanese debut; they do not announce later overseas editions."
+    ],
+    "sourceRefs": [
+      2,
+      3
+    ],
+    "confidence": "exact-date",
+    "dek": "A new Japanese adventure and a rewritable disk peripheral put persistent exploration at the heart of console play."
+  },
+  "stories": [
+    {
+      "headline": "Sinclair explores discs and CP/M beyond the Spectrum 128",
+      "body": [
+        "Sinclair is actively planning a disc drive for the Spectrum 128, reports Popular Computing Weekly in its February 20-26 issue. Clive Sinclair discussed the plans at the previous week’s London presentation, opening another possible direction for the expanded home computer.",
+        "CP/M is a possibility tied to disc hardware, not an announced shipping operating system. The proposed portable Pandora also enters that discussion as a potential CP/M machine, but neither proposal should be mistaken for stock already on a dealer’s shelf.",
+        "A spokesman says Microdrive support for the Spectrum 128 will continue. The weekly also describes disc-based QL-successor plans while saying a new QL is unlikely this year: several paths under discussion, rather than one finished product roadmap."
+      ],
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "headline": "Commodore balances losses against a £199.99 C64 package",
+      "body": [
+        "Commodore has reported a fourth consecutive quarterly loss, according to this week’s British computing paper. The accounting period ended December 31, 1985; plant-closure costs feature in the report, including Corby assembly operations and a California semiconductor plant.",
+        "The company expects a satisfactory agreement with bankers and predicts an earnings recovery. Those are management expectations, not results already achieved. Conflicting figures in the available financial-report transcription make an exact loss total unsuitable for this edition.",
+        "At the shop counter the C64 compendium remains £199.99, with Christmas removed from the packaging. A promotion involving holiday-discount vouchers gives the familiar computer a travel-season sales pitch even as the financial pages tell a harder story."
+      ],
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "headline": "Amstrad communications kit reaches beyond the terminal",
+      "body": [
+        "A communications package reviewed this week joins Modem House’s Voyager 7, Skywave’s Multiport interface and Skycom software on ROM. The Voyager supports common 75, 300 and 1200-baud combinations, including reverse Prestel, with mains power and automatic dialing.",
+        "Multiport supplies RS-232 and a parallel connection described as quasi BBC User Port compatible. Existing software offers Prestel, an 80-column bulletin-board terminal mode, Telecom Gold access and telesoftware downloading.",
+        "Auto-answer support broadens the package’s ambitions, but the reviewer criticizes confusing mode labels and reports that full approval is not yet secured. Additional file-transfer, auto-logon and home-BBS facilities are promises, not a list of functions all already delivered."
+      ],
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Alidin Scope",
+      "summary": "Spectrum expansion-port oscilloscope add-on with external inputs and TV waveform display. Hardware £49.95; tape software £34.95.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "title": "Volex teletext adaptor",
+      "summary": "Spectrum package includes adaptor, PROM software and separate power supply; UK broadcast teletext and telesoftware downloading, £99.99.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "The Knife",
+      "detail": "HiSoft disc-sector editor for Amstrad CP/M and PCW; £12.95 in this week’s review.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "name": "Skycom",
+      "detail": "ROM communications software with Prestel, bulletin-board terminal mode and Telecom Gold support; part of this week’s reviewed package.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — unranked period selection, including a console debut",
+      "items": [
+        "The Legend of Zelda",
+        "Ultima IV",
+        "Brian! / Survival",
+        "Where in the World Is Carmen Sandiego?",
+        "Reach for the Stars"
+      ],
+      "sourceRefs": [
+        0,
+        1,
+        2,
+        3,
+        10
+      ],
+      "confidence": "period"
+    },
+    {
+      "label": "Top 5 Movies — February 21-23 domestic weekend",
+      "items": [
+        "Down and Out in Beverly Hills",
+        "Wildcats",
+        "The Color Purple",
+        "The Delta Force",
+        "Murphy’s Romance"
+      ],
+      "sourceRefs": [
+        6,
+        7
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Famicom Disk System",
+      "price": "¥15,000",
+      "note": "Japanese add-on; Famicom sold separately.",
+      "sourceRefs": [
+        2
+      ],
+      "confidence": "exact-date"
+    },
+    {
+      "item": "The Legend of Zelda",
+      "price": "¥2,600",
+      "note": "Japanese Disk System launch price.",
+      "sourceRefs": [
+        2
+      ],
+      "confidence": "exact-date"
+    },
+    {
+      "item": "C64 compendium",
+      "price": "£199.99",
+      "note": "UK package price reported this week.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "item": "The Knife",
+      "price": "£12.95",
+      "note": "UK review price.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "item": "Alidin Scope hardware",
+      "price": "£49.95",
+      "note": "Tape software separately £34.95.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "song": "All The Kings Horses",
+      "title": "All The Kings Horses",
+      "artist": "The Firm",
+      "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+      "chartDate": "1986-02-22",
+      "sourceRefs": [
+        4
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 2,
+      "song": "These Dreams",
+      "title": "These Dreams",
+      "artist": "Heart",
+      "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+      "chartDate": "1986-02-22",
+      "sourceRefs": [
+        4
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 3,
+      "song": "Sanctify Yourself",
+      "title": "Sanctify Yourself",
+      "artist": "Simple Minds",
+      "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+      "chartDate": "1986-02-22",
+      "sourceRefs": [
+        4
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 4,
+      "song": "What You Need",
+      "title": "What You Need",
+      "artist": "INXS",
+      "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+      "chartDate": "1986-02-22",
+      "sourceRefs": [
+        4
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 5,
+      "song": "Stereotomy",
+      "title": "Stereotomy",
+      "artist": "The Alan Parsons Project",
+      "chart": "Billboard Mainstream Rock Airplay (historical rock tracks chart)",
+      "chartDate": "1986-02-22",
+      "sourceRefs": [
+        4
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Ultima IV puts virtues on the games page",
+      "summary": "Roger Garrett reviews the quest for virtues in this week’s paper; the package includes a Britannia map and two books. Current review coverage, not a newly established release date.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "headline": "A £2.99 double adventure",
+      "summary": "Central Solutions’ Spectrum cassette Brian! / Survival brings two Quilled adventures to this week’s review pages.",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "periodAd": {
+    "headline": "Put a waveform on the family television",
+    "summary": "Alidin Scope: Spectrum expansion-port oscilloscope hardware £49.95; tape software £34.95 separately. Prices reported in this week’s computing press.",
+    "tagline": "Editorial period-style display, not a reproduced advertisement.",
+    "sourceRefs": [
+      0,
+      1
+    ]
+  },
+  "market": {
+    "headline": "A new disk economy, a familiar computer bargain",
+    "summary": "Nintendo’s Japanese add-on offers rewritable games and persistent progress; Britain’s C64 promotion keeps a £199.99 package in view. Different markets and currencies, not directly comparable retail offers.",
+    "sourceRefs": [
+      0,
+      1,
+      2
+    ],
+    "confidence": "same-week"
+  },
+  "worldAnchor": {
+    "headline": "Mir’s first module reaches orbit",
+    "summary": "The first module of the Soviet modular space station launches this week. NASA dates the launch February 19; ESA records February 20, reflecting the differing date conventions around the event.",
+    "sourceRefs": [
+      8,
+      9
+    ],
+    "confidence": "same-week"
+  },
+  "bbsNote": {
+    "headline": "Two telephone lines, 800 weekly calls: the independent viewdata scene",
+    "summary": "Graham Taylor’s MicroGnome profile and Peter Worlock’s American services survey anchor a communications special in Popular Computing Weekly, February 20–26.",
+    "posts": [
+      {
+        "topic": "Sysop profile",
+        "platform": "MicroGnome",
+        "text": "Glyn Phillips runs the independent system from two rooms in north London, with linked BBC micros, Econet and an SJ Research file server. Two incoming lines handle around 800 calls weekly; five more lines are awaited."
+      },
+      {
+        "topic": "Community culture",
+        "platform": "MicroGnome",
+        "text": "Political comment, role-playing, technical tips, news, reviews and conversation boards share the service. The article reports £1.50 monthly subscriptions and only 18 subscribers, making finances precarious."
+      },
+      {
+        "topic": "American online services",
+        "platform": "CompuServe / The Source",
+        "text": "The survey describes special-interest groups, news, teleshopping and multiplayer games; CompuServe’s CB simulator has 72 channels. More services offer 1200-baud and some 2400-baud connections. These are contemporary reported capabilities, not new service launch claims."
+      }
+    ],
+    "sourceRefs": [
+      0,
+      1
+    ]
+  },
+  "curiosity": {
+    "headline": "Buy a Commodore, get holiday vouchers",
+    "summary": "The C64 promotion moves from Christmas computing to summer travel.",
+    "detail": "The February 20–26 product page reports five £50 holiday-discount vouchers in qualifying packages, subject to booking conditions; several can be redeemed for one holiday and the vouchers run to October 1987. They are conditional discounts, not £250 cash.",
+    "sourceRefs": [
+      0,
+      1
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "Zelda and Disk System are Japanese February 21 launches, not American releases.",
+      "Rock top five independently extracted from dated Billboard chart HTML this morning.",
+      "Games shelf is an unranked period selection, not a bestseller chart.",
+      "Commodore exact deficit omitted because available transcription conflicts.",
+      "Sinclair CP/M and further communications features are proposals or promises, not released products.",
+      "No verified underground or separate gadget event; optional desks omitted.",
+      "Mir dates retain explicit NASA/ESA attribution."
+    ]
+  }
+}
