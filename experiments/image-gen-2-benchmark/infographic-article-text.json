@@ -22190,5 +22190,65 @@
     ]
    }
   ]
+ },
+ "2026-12-09-factual-infographic-factual-infographic-clown-triggerfish": {
+  "dek": "The clown triggerfish is a territorial reef fish with bold white spots, powerful jaws and a dorsal spine that can lock erect. It feeds on hard-bodied invertebrates in the Indian and Pacific oceans.",
+  "glance": [
+   [
+    "Scientific name",
+    "Balistoides conspicillum"
+   ],
+   [
+    "Family",
+    "Balistidae"
+   ],
+   [
+    "Reported maximum",
+    "50 cm, approximately 20 inches"
+   ],
+   [
+    "Habitat",
+    "Outer edges of outer reefs"
+   ],
+   [
+    "Activity",
+    "Mainly by day"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Spots, scales and a locking spine",
+    "body": [
+     "The adult has a robust black body flattened from side to side. Large white round blotches cover the lower half, while a yellow patch with small black spots marks the back. Orange-yellow surrounds the mouth, a pale bar crosses below the eyes, and another pale bar crosses the rounded black tail. Thick leathery skin carries diagonal scale plates.",
+     "The first dorsal spine can lock erect. Triggerfish wedge into crevices using locking spines; depressing the smaller trigger spine releases the larger one. The reported maximum length is 50 cm, approximately 20 inches, rather than a typical adult size."
+    ],
+    "sources": [
+     "stri",
+     "dwa"
+    ]
+   },
+   {
+    "heading": "Outer reefs and hard-bodied prey",
+    "body": [
+     "Clown triggerfish occur in the Indian and Pacific oceans, normally along the outer edges of outer reefs. Smithsonian reports a depth range of 1 to 105 m. Their powerful jaws and heavy teeth take sea urchins, crabs, other crustaceans, mollusks and sea squirts.",
+     "They are mainly active by day and quite territorial. Normally solitary, they can also be seen in pairs. They hide in crevices when threatened, and aggression is especially evident when guarding nests."
+    ],
+    "sources": [
+     "stri",
+     "dwa"
+    ]
+   },
+   {
+    "heading": "Aquarium risks and care guidance",
+    "body": [
+     "The documented diet and territorial behavior imply risks for ornamental crustaceans, mollusks and urchins, along with a need to assess individual tank mates. This compatibility caution is an inference from biology, not a blanket coral-safety guarantee or a recommendation for a peaceful community aquarium.",
+     "OATA general triggerfish guidance calls for an aquarium sized appropriately for the chosen species, a mature filter and slow stocking. Ammonia and nitrite should be zero, with water quality and salinity monitored. These are general care recommendations, not species-specific experimental findings, and no minimum tank capacity is asserted."
+    ],
+    "sources": [
+     "dwa",
+     "oata"
+    ]
+   }
+  ]
  }
 }

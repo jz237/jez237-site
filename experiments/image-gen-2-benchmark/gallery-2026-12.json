@@ -652,6 +652,135 @@
     }
   },
   {
+    "id": "2026-12-09-factual-infographic-factual-infographic-clown-triggerfish",
+    "title": "Factual infographic: Clown triggerfish",
+    "tests": "factual_subtype: reef-fish-infographic; factual_subtype: reef-fish-infographic; permanent species and synonym exclusion checked; corrected provisional deck genus to accepted Balistoides; maximum not typical size; no unsupported tank volume; compatibility inference labeled.; archive_slot=2026-12-09T20:20; concept=clown-triggerfish-locking-spine-urchin-outer-reef-ledge; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Balistoides conspicillum",
+    "prompt": "Create a fancy, highly detailed, richly colorful PHOTOREALISTIC aquarium reef-fish educational atlas, the finished artwork itself, not a poster mockup. An immersive asymmetric outer-reef ledge scene becomes a flowing scientific composition, not a grid. Main title exact: \"CLOWN TRIGGERFISH\"; immediately below in refined italic type: \"Balistoides conspicillum\". Dominant adult hero fills the middle diagonally, head pointing lower left, tail upper right; very robust laterally compressed body, glossy black leathery diagonal scale plates, accurate large white rounded blotches on lower body, irregular black freckles inside the yellow dorsal saddle, orange-yellow mouth, pale cross-snout band below the eyes and pale vertical band on rounded black tail. Preserve real fin placement, small gill slit before pectoral fin, believable teeth rather than monstrous fangs. Make the animal lifelike and precisely lit, with turquoise caustics, warm yellow highlights, pearly white spots and dark navy water; luminous orange reef growth and violet shadowed stone provide depth without overwhelming labels. No other fish species or juvenile morphs.\nThe hero approaches an intact sea urchin on a rocky ledge; no gore, no invented feeding mechanism. Open curved leader lines connect the mouth to a handsome macro study of the small mouth/heavy teeth labeled \"Powerful jaws • heavy teeth\" and a graceful cluster of small naturalistic prey studies labeled \"Urchins • crabs • mollusks • sea squirts\". These are feeding references, not tank-mate recommendations. Integrate a clearly labeled \"Simplified external spine schematic\" into the upper-right negative space: first dorsal spine erect, smaller trigger spine adjacent, delicate release arrow, caption \"First dorsal spine locks erect; smaller trigger releases it\". Keep schematic separate from the photoreal hero, no invented internal tissue or mechanical parts. A small contextual crevice vignette of the SAME species illustrates \"Crevice refuge\" without suggesting a second featured species. Preserve accurate adult pattern throughout.\nLet concise readable text float in intentional clear water and reef contours, connected by fine cream and aqua lines rather than boxes. Exact principal labels: \"Indian & Pacific oceans\", \"Outer edges of outer reefs\", \"Reported depth: 1–105 m\", \"Reported maximum: 50 cm (about 20 in)\", \"Mainly active by day\", \"Usually solitary; territorial\". A subdued open ribbon at the bottom clearly distinguished from wild biology reads \"AQUARIUM CAUTIONS\" then \"Inferred from diet: ornamental crustaceans, mollusks and urchins are at risk\" and \"Assess individual tank mates; not a coral-safety guarantee\". Adjacent short care note labeled \"General triggerfish guidance • OATA\": \"Mature filtration • slow stocking • zero ammonia and nitrite • monitor salinity\". No aquarium volume claim, no unsupported temperature or lifespan. Avoid claiming universal aggression or coral consumption. A small unobtrusive source line may read \"Smithsonian STRI • Dallas World Aquarium • WoRMS • OATA\". Elegant legible typography, substantial biological information, sophisticated editorial hierarchy, richly textured reef and dazzling accurate hero, generous breathing room, no identical panels or rigid fact-box matrix. Opaque finished image.",
+    "image": "images/2026-12-09-factual-infographic-factual-infographic-clown-triggerfish.jpg",
+    "thumb": "thumbs/2026-12-09-factual-infographic-factual-infographic-clown-triggerfish.webp",
+    "color": "#3c4544",
+    "date": "2026-12-09",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "clown-triggerfish-locking-spine-urchin-outer-reef-ledge",
+      "imageSha256": "00134d880c20a9ac7cd944d4e43bbb69569d688ac63cd7113b8f83ff211ba254",
+      "imageDHash": "464fcaa4b2436a9e"
+    },
+    "factualInfographic": {
+      "topic": "Clown triggerfish (Balistoides conspicillum) locking dorsal spine, armored markings and outer-reef invertebrate feeding",
+      "description": "Adult diagnostic markings, locking dorsal spine, outer-reef habitat, invertebrate feeding and qualified aquarium guidance.",
+      "sourceNote": "Read Smithsonian and Dallas species accounts, WoRMS accepted-name and synonym API records, and OATA general triggerfish care guidance. Aquarium predation/compatibility caveat explicitly inferred from diet and territoriality. Sources: https://biogeodb.stri.si.edu/caribbean/en/thefishes/species/5557 ; https://dwazoo.com/animal/clown-triggerfish/ ; https://www.marinespecies.org/rest/AphiaRecordsByName/Balistoides%20conspicillum?like=false&marine_only=true ; https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/219876 ; https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-marine-fish/how-to-look-after-triggerfish/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-10T01:22:09.213944+00:00",
+        "sources": [
+          {
+            "id": "stri",
+            "publisher": "Smithsonian Tropical Research Institute",
+            "title": "Shorefishes: Balistoides conspicillum",
+            "sourceType": "museum",
+            "url": "https://biogeodb.stri.si.edu/caribbean/en/thefishes/species/5557"
+          },
+          {
+            "id": "dwa",
+            "publisher": "The Dallas World Aquarium",
+            "title": "Clown triggerfish",
+            "sourceType": "museum",
+            "url": "https://dwazoo.com/animal/clown-triggerfish/"
+          },
+          {
+            "id": "worms",
+            "publisher": "World Register of Marine Species",
+            "title": "Accepted species record: Balistoides conspicillum",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaRecordsByName/Balistoides%20conspicillum?like=false&marine_only=true"
+          },
+          {
+            "id": "aliases",
+            "publisher": "World Register of Marine Species",
+            "title": "Synonyms of AphiaID 219876",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.marinespecies.org/rest/AphiaSynonymsByAphiaID/219876"
+          },
+          {
+            "id": "oata",
+            "publisher": "Ornamental Aquatic Trade Association",
+            "title": "How to look after triggerfish",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://ornamentalfish.org/what-we-do/advice-information/care-sheets/caresheets-marine-fish/how-to-look-after-triggerfish/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Clown triggerfish is the accepted marine species Balistoides conspicillum, family Balistidae. WoRMS lists Balistapus conspicillum and Balistes conspicillum as unaccepted synonyms, and Balistoides conspicillium as an unaccepted misspelling.",
+            "sourceIds": [
+              "worms",
+              "aliases",
+              "stri"
+            ]
+          },
+          {
+            "claim": "Adult has a robust compressed black body, large white round blotches on its lower half, a yellow patch with small black spots on the back, orange-yellow around the mouth, a pale bar across the snout below the eyes, and a black rounded tail crossed by a pale bar. Thick leathery skin has diagonal scale plates; the short gill slit sits before the pectoral base.",
+            "sourceIds": [
+              "stri",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Reported maximum length is 50 cm, approximately 20 inches, not a typical adult size.",
+            "sourceIds": [
+              "stri",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Occurs in Indian and Pacific oceans; normally lives on outer edges of outer reefs. Smithsonian reports depth range 1 to 105 m; depict a natural reef ledge with crevices, not an invented endemic locality.",
+            "sourceIds": [
+              "stri",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Powerful jaws with heavy teeth; clown triggerfish feeds on sea urchins, crabs, other crustaceans, mollusks and sea squirts. Show an intact urchin as prey context, no speculative dissection or bite-force number.",
+            "sourceIds": [
+              "stri",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Mainly active by day, quite territorial, normally solitary though also seen in pairs; hides in crevices when threatened. Aggression is especially evident in nest guarding.",
+            "sourceIds": [
+              "dwa"
+            ]
+          },
+          {
+            "claim": "The first dorsal spine can lock erect; triggerfish wedge into crevices with locking spines. Depressing the smaller trigger spine disengages the larger spine. Label a simplified external spine schematic, not internal anatomy.",
+            "sourceIds": [
+              "stri",
+              "dwa"
+            ]
+          },
+          {
+            "claim": "Aquarium compatibility caveat inferred from the documented diet and territoriality: predation risk for ornamental crustaceans, mollusks and urchins; territorial aggression requires individual tank-mate assessment. This is not a blanket coral-safety guarantee and not a peaceful community-fish recommendation. No unsupported minimum tank volume or universal compatibility claim.",
+            "sourceIds": [
+              "dwa"
+            ]
+          },
+          {
+            "claim": "OATA general triggerfish care guidance, not species-specific experimental evidence: confirm aquarium size is appropriate for the chosen species; mature the filter, stock slowly, keep ammonia and nitrite at zero, and monitor water quality and salinity. No specific tank capacity is asserted.",
+            "sourceIds": [
+              "oata"
+            ]
+          }
+        ]
+      },
+      "group": "reef-fish"
+    }
+  },
+  {
     "id": "2026-12-08-factual-infographic-factual-infographic-the-peanut-headed-l",
     "title": "Factual infographic: The peanut-headed lanternfly",
     "tests": "factual_subtype: bizarre-insect-life; ; archive_slot=2026-12-08T04:20; concept=fulgora-laternaria-sap-feeding-eyespot-display; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
