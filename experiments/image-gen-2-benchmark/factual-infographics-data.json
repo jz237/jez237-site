@@ -32767,5 +32767,117 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-10-factual-infographic-factual-infographic-frozen-shoulder-a-t",
+    "title": "Factual infographic: Frozen Shoulder — A Tightening Capsule",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; archive_slot=2026-12-10T14:20; concept=adhesive-capsulitis-shoulder-capsule-restricted-motion; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished medical educational infographic directly on the canvas, not a photographed poster. Headline: \"FROZEN SHOULDER\" with subtitle \"Adhesive capsulitis\". Artwork-led anatomical atlas in luminous gouache, translucent tissue washes and precise graphite/ink linework on a cool ivory ground; teal shadows, warm coral capsule and restrained indigo typography. A dominant oblique cutaway of the shoulder occupies the center-right, with the rounded humeral head seated in the scapular socket, collarbone above, connective capsule enveloping the joint. Beautiful tactile bone shading, fibrous capsule texture, layered transparency and fine leader lines, not gore. Clearly label humerus, scapula, clavicle, joint capsule. Show the affected capsule thickened, tight and stiff, with fibrous adhesions; a small organically nested normal-capsule comparison makes the tightening understandable without depicting bone erosion or a torn tendon. Label \"Capsule thickens and tightens\" and \"Adhesions restrict motion\". Synovial fluid may be labeled as joint lubrication, not an invented guaranteed absence.\nA broad curved arc of ghosted arm outlines flows away from the anatomy, illustrating limited motion, explicitly labeled \"Both active and assisted movement are limited\"; avoid quantitative angles. At upper left use short open callouts \"Pain and stiffness\" and \"May disturb sleep\". A loose sweeping timeline below the hero reads \"Freezing: pain increases, motion decreases\", \"Frozen: stiffness persists; pain may ease\", \"Thawing: motion slowly improves\" and \"Recovery can take months or years\". This is a qualitative progression, no promises or numeric timetable.\nA smaller integrated vignette at lower left shows a fictional older man, medium brown skin, close-cropped gray hair, broad nose, sturdy build, soft green short-sleeved shirt, calmly discussing shoulder movement with a clinician; the scene is dignified, no forced stretching or specific unsourced exercise protocol. Nearby concise callouts: \"Clinician-guided movement and physical therapy\", \"Pain relief; steroid injections may help\", \"Persistent symptoms may need specialist procedures\". A slim open annotation near the capsule reads \"Cause not fully understood\" and \"Associated risks: diabetes, thyroid conditions, immobilization after injury or surgery\". Do not imply these always cause the disorder. In small readable type add \"Examination compares active and passive movement; imaging may exclude other causes\".\nAn unboxed dark-coral safety note along the bottom reads \"Urgent assessment: sudden severe pain, inability to move the arm, deformity or major swelling, persistent numbness, or feeling feverish/unwell.\" Clarify beneath: \"General shoulder warning signs, not proof of frozen shoulder.\" End with \"General education, not a diagnosis. Treatment and recovery vary; some stiffness may persist.\" Keep labels legible, asymmetrical visual rhythm and breathing room. No rigid grid, dashboard cards, bibliography, URLs, invented statistics, doses, guarantees, logos or watermarks. Supporting studies connect through curved fine leaders; the detailed anatomy remains the visual anchor.",
+    "image": "images/2026-12-10-factual-infographic-factual-infographic-frozen-shoulder-a-t.jpg",
+    "thumb": "thumbs/2026-12-10-factual-infographic-factual-infographic-frozen-shoulder-a-t.webp",
+    "color": "#d7c8c1",
+    "date": "2026-12-10",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "adhesive-capsulitis-shoulder-capsule-restricted-motion",
+      "imageSha256": "3ad8b63cc16c3e658a8a06b91ff87bdd37b9c9b98b745993f918a36ca476fefd",
+      "imageDHash": "94bc78f0e6aa29c8"
+    },
+    "factualInfographic": {
+      "topic": "How adhesive capsulitis tightens the shoulder capsule, limits movement, and is evaluated and managed",
+      "description": "An anatomical guide to frozen shoulder, restricted active and passive movement, clinical assessment, management and general urgent shoulder warning signs.",
+      "sourceNote": "AAOS and NHS guidance on anatomy, symptoms, risk associations, evaluation, management and shoulder warning signs. https://www.orthoinfo.org/bodypart/shoulder/frozen-shoulder/ https://www.nhs.uk/conditions/frozen-shoulder/ https://www.nhs.uk/symptoms/shoulder-pain/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-10T19:21:15.919494+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "American Academy of Orthopaedic Surgeons",
+            "title": "Frozen Shoulder",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.orthoinfo.org/bodypart/shoulder/frozen-shoulder/"
+          },
+          {
+            "id": "S2",
+            "publisher": "NHS",
+            "title": "Frozen shoulder",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/frozen-shoulder/"
+          },
+          {
+            "id": "S3",
+            "publisher": "NHS",
+            "title": "Shoulder pain",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/symptoms/shoulder-pain/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Adhesive capsulitis, also called frozen shoulder, causes shoulder pain and stiffness. Pain may be worse at night and disturb sleep.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "The shoulder is a ball-and-socket joint: the humeral head fits into a shallow socket in the scapula; the clavicle is the collarbone. Connective tissue called the shoulder capsule surrounds the joint; synovial fluid lubricates it.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "In frozen shoulder the capsule thickens, stiffens and tightens; thick bands called adhesions develop. This limits shoulder movement.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Causes are not fully understood. Diabetes and thyroid conditions are associated with increased risk; immobilization after injury or surgery can precede frozen shoulder. These are risk factors, not inevitable causes.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Both active motion (moving the shoulder oneself) and passive motion (someone else moving it) are limited. Examination compares these; imaging may rule out other causes rather than being required for diagnosis.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "During freezing pain increases and movement decreases; during frozen stiffness remains even if pain improves; during thawing movement slowly improves. Recovery can take months or years.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Treatment focuses on pain relief and restoring movement. Physical therapy and clinician-guided gentle stretching are central; anti-inflammatory medicines and steroid injections may help. Treatment depends on pain and stiffness; no single treatment suits everyone.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Persistent symptoms despite conservative care may lead to discussion of procedures or surgery. Recovery varies and some stiffness can persist; improvement is not guaranteed to be complete.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Sudden severe shoulder pain, inability to move the arm, deformity or major swelling, persistent numbness, or feeling feverish or unwell warrant urgent assessment. These are general shoulder warning signs, not typical proof of frozen shoulder.",
+            "sourceIds": [
+              "S3"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

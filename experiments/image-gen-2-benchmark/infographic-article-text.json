@@ -22406,5 +22406,70 @@
     ]
    }
   ]
+ },
+ "2026-12-10-factual-infographic-factual-infographic-frozen-shoulder-a-t": {
+  "dek": "Frozen shoulder, or adhesive capsulitis, causes pain and stiffness as the joint capsule thickens and tightens. Both self-directed and assisted movement become limited, and recovery can take months or years.",
+  "glance": [
+   [
+    "Also called",
+    "Adhesive capsulitis"
+   ],
+   [
+    "Main symptoms",
+    "Shoulder pain and stiffness"
+   ],
+   [
+    "Movement",
+    "Active and passive motion are limited"
+   ],
+   [
+    "Recovery",
+    "Can take months or years"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A capsule that tightens",
+    "body": [
+     "The shoulder is a ball-and-socket joint. The upper arm bone fits into a shallow socket in the shoulder blade. A connective tissue capsule surrounds the joint, and synovial fluid lubricates it. In frozen shoulder, the capsule thickens, stiffens and tightens, with thick bands called adhesions developing.",
+     "The causes are not fully understood. Diabetes and thyroid conditions are associated with increased risk, and immobilization after injury or surgery can precede frozen shoulder. These risk factors do not make the condition inevitable."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Pain and restricted movement",
+    "body": [
+     "Pain may worsen at night and disturb sleep. During freezing, pain increases as movement decreases. During the frozen phase, stiffness remains even if pain improves. Movement slowly improves during thawing, but recovery can take months or years.",
+     "Examination compares movement made by the person with movement assisted by someone else. Both are limited in frozen shoulder. Imaging may help rule out other causes; it is not required for diagnosis."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Relief and recovery",
+    "body": [
+     "Treatment focuses on relieving pain and restoring movement. Physical therapy and clinician-guided gentle stretching are central. Anti-inflammatory medicines and steroid injections may help, with treatment depending on pain and stiffness rather than a single approach for everyone.",
+     "Persistent symptoms despite conservative care may lead to discussion of procedures or surgery. Recovery varies, some stiffness can persist, and complete improvement is not guaranteed."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Warning signs need assessment",
+    "body": [
+     "Sudden severe shoulder pain, inability to move the arm, deformity or major swelling, persistent numbness, or feeling feverish or unwell warrant urgent assessment. These are general shoulder warning signs, not typical proof of frozen shoulder."
+    ],
+    "sources": [
+     "S3"
+    ]
+   }
+  ]
  }
 }
