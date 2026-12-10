@@ -1,0 +1,543 @@
+// Talonfall 2026 graphics: streamed terrain, water and scenery.
+// The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
+// so one region melts into the next across real distance instead of the whole screen morphing at once.
+import * as THREE from '../../vendor/three.module.min.js?v=2';
+import { REGIONS } from '../config.js?v=2';
+import { sampleRegionTerrain, valueNoise2D } from '../rng.js?v=2';
+import { LOOKS } from './looks.js?v=2';
+import { hexLin, clamp, smooth, rng } from './util.js?v=2';
+import { createPropLibrary } from './scatter.js?v=2';
+
+const TERRAIN_VERT_HEAD = /* glsl */`
+attribute vec4 aD;
+uniform float uWorldZ;
+varying vec3 vTW; varying vec4 vTD; varying vec3 vTN;
+`;
+const TERRAIN_VERT_BODY = /* glsl */`
+vec4 tfW = modelMatrix * vec4(transformed, 1.0);
+vTW = vec3(tfW.x, tfW.y, uWorldZ - tfW.z);
+vTD = aD; vTN = normal;
+`;
+const TERRAIN_FRAG_HEAD = /* glsl */`
+uniform sampler2D uNoise; uniform sampler2D uGrad;
+uniform float uTime; uniform float uBase;
+uniform vec3 uCol[10]; uniform vec4 uPat[6]; uniform vec3 uCrk[2]; uniform vec3 uCloud;
+varying vec3 vTW; varying vec4 vTD; varying vec3 vTN;
+vec3 tAlb; float tRgh; vec3 tEmi; vec3 tBmp;
+float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void terrainShade() {
+  tEmi = vec3(0.0);
+  float m = clamp(vTD.x - uBase, 0.0, 1.0);
+  vec3 cShore = mix(uCol[0], uCol[5], m);
+  vec3 cLow = mix(uCol[1], uCol[6], m);
+  vec3 cMid = mix(uCol[2], uCol[7], m);
+  vec3 cHigh = mix(uCol[3], uCol[8], m);
+  vec3 cCliff = mix(uCol[4], uCol[9], m);
+  vec4 p0 = mix(uPat[0], uPat[3], m);   // strata, fields, hex, cracks
+  vec4 p1 = mix(uPat[1], uPat[4], m);   // snow, urban, wet, sparkle
+  vec4 p2 = mix(uPat[2], uPat[5], m);   // relief, snowLine, moss, rough
+  vec3 crk = mix(uCrk[0], uCrk[1], m);
+  vec2 w = vTW.xz;
+  vec4 n1 = texture2D(uNoise, w * 0.0093);
+  vec4 n2 = texture2D(uNoise, w * 0.041 + vec2(0.37, 0.11));
+  vec4 n3 = texture2D(uNoise, w * 0.19 + vec2(0.13, 0.71));
+  float rel = vTD.z;
+  float relief = max(p2.x, 0.6);
+  float hn = clamp(rel / (relief * 1.15) + (n1.r - 0.5) * 0.22 + (n2.g - 0.5) * 0.1, 0.0, 1.5);
+  float slope = clamp(1.0 - vTN.y, 0.0, 1.0);
+  float flatK = 1.0 - smoothstep(0.03, 0.16, slope);
+  float steep = smoothstep(0.14, 0.38, slope + (n2.r - 0.5) * 0.08);
+
+  vec3 c = mix(cLow, cMid, smoothstep(0.06, 0.42, hn));
+  c = mix(c, cHigh, smoothstep(0.5, 0.95, hn));
+  float rough = p2.w;
+
+  float mossK = p2.z * smoothstep(0.45, 0.7, n2.r + n1.g * 0.4) * (1.0 - steep);
+  c = mix(c, cLow * vec3(0.72, 0.95, 0.62), mossK * 0.6);
+
+  if (p0.y > 0.01) { // patchwork fields with dikes and flooded paddies
+    vec2 g = w * 0.16 + (n1.rg - 0.5) * 1.2;
+    vec2 id = floor(g); vec2 f = fract(g);
+    float hsh = tHash(id);
+    float dike = 1.0 - smoothstep(0.0, 0.07, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+    float k = p0.y * flatK * (1.0 - smoothstep(0.75, 1.0, hn)) * smoothstep(0.02, 0.2, rel);
+    vec3 fc = mix(cLow, cMid, hsh) * (0.75 + 0.5 * tHash(id + 7.3));
+    float flooded = step(0.58, hsh);
+    fc = mix(fc, cShore * 0.45 + vec3(0.02, 0.07, 0.08), flooded * 0.8);
+    float dirK = step(0.3, tHash(id + 2.1));
+    float rows = 0.5 + 0.5 * sin((f.x * dirK + f.y * (1.0 - dirK)) * 40.0);
+    fc *= 0.9 + 0.14 * rows * (1.0 - flooded);
+    fc = mix(fc, cShore * 0.8, dike * 0.8);
+    c = mix(c, fc, k);
+    rough = mix(rough, mix(rough, 0.07, flooded * (1.0 - dike)), k);
+  }
+  if (p0.z > 0.01) { // polygonal salt crust
+    vec4 hx = texture2D(uNoise, w * 0.028 + 0.5);
+    float edge = 1.0 - smoothstep(0.0, 0.07, hx.a);
+    float k = p0.z * flatK;
+    c = mix(c, c * 1.12 + 0.03, k * (1.0 - edge) * (0.4 + 0.6 * hx.b));
+    c = mix(c, cShore * 0.78, k * edge * 0.75);
+  }
+  if (p0.w > 0.01) { // glowing fissures
+    vec4 k1 = texture2D(uNoise, w * 0.021 + 0.25);
+    vec4 k2 = texture2D(uNoise, w * 0.083 + 0.6);
+    float e = (1.0 - smoothstep(0.0, 0.055, k1.a)) + 0.5 * (1.0 - smoothstep(0.0, 0.05, k2.a));
+    float pulse = 0.7 + 0.3 * sin(uTime * 1.7 + n1.r * 12.0);
+    float lowK = 1.0 - smoothstep(0.25, 0.9, hn);
+    tEmi += crk * e * pulse * p0.w * lowK * 2.2;
+    c *= 1.0 - 0.35 * p0.w * e;
+  }
+  float band = sin(vTW.y * 9.0 + n2.r * 5.0 + n1.g * 7.0);
+  float band2 = sin(vTW.y * 23.0 + n2.g * 9.0);
+  vec3 rock = cCliff * (0.82 + 0.3 * n3.r);
+  rock = mix(rock, rock * (0.72 + 0.4 * (band * 0.5 + 0.5)) + cHigh * 0.12 * step(0.6, band2), p0.x);
+  c = mix(c, rock, steep);
+  c = mix(c, c * (0.86 + 0.2 * (band * 0.5 + 0.5)), p0.x * 0.5 * (1.0 - steep));
+
+  if (p1.y > 0.01) { // built-up ground: blocks, streets and lit windows
+    vec2 u = w * 0.22; vec2 id = floor(u); vec2 f = fract(u);
+    float hsh = tHash(id);
+    float street = 1.0 - step(0.1, f.x) * step(0.1, f.y);
+    float k = p1.y * flatK * smoothstep(0.05, 0.25, rel);
+    vec3 block = mix(cMid, cHigh, hsh) * (0.7 + 0.4 * tHash(id + 3.1));
+    vec2 ff = fract(u * 4.0); float cell = step(0.12, ff.x) * step(0.12, ff.y);
+    block *= 0.85 + 0.15 * cell;
+    c = mix(c, mix(block, cLow * 0.55, street), k * 0.85);
+    float lamp = step(0.972, tHash(floor(u * 4.0) + 11.0)) * (1.0 - street) * cell;
+    tEmi += crk * lamp * k * 1.6;
+    rough = mix(rough, 0.55, k * 0.5);
+  }
+  float snowK = p1.x * smoothstep(p2.y - 0.16, p2.y + 0.12, hn + (n2.r - 0.5) * 0.35) * (1.0 - steep * 0.85);
+  c = mix(c, vec3(0.86, 0.91, 0.98) * (0.9 + 0.12 * n3.g), snowK);
+  rough = mix(rough, 0.5, snowK);
+
+  float sh = 1.0 - smoothstep(0.0, 0.55 + n2.r * 0.3, rel);
+  c = mix(c, cShore * (0.85 + 0.25 * n3.r), sh * 0.9);
+  float wetLine = 1.0 - smoothstep(0.0, 0.22, abs(rel - 0.05));
+  c *= 1.0 - 0.3 * wetLine; rough = mix(rough, 0.3, wetLine * 0.7);
+  c = mix(c, cShore * 0.5, smoothstep(0.0, -0.9, rel));
+
+  float puddle = p1.z * flatK * smoothstep(0.5, 0.68, n2.g + n3.r * 0.3);
+  c *= 1.0 - 0.28 * p1.z * (0.5 + 0.5 * puddle);
+  rough = mix(rough, 0.1, puddle); rough = mix(rough, rough * 0.6, p1.z * 0.5);
+
+  c *= 0.8 + 0.4 * n1.g;
+  c *= 0.9 + 0.2 * n3.r;
+  vec4 n4 = texture2D(uNoise, w * 0.83 + vec2(0.4, 0.2));
+  c *= 0.9 + 0.2 * n4.g;
+  c = mix(c, c * vec3(1.07, 1.0, 0.9), (n2.b - 0.5) * 0.4);
+  c *= mix(1.0, clamp(vTD.y, 0.3, 1.1), 0.9);
+
+  vec2 sid = floor(w * 9.0);
+  float spk = step(0.985, tHash(sid)) * p1.w * (0.5 + 0.5 * sin(uTime * 6.0 + tHash(sid + 1.0) * 30.0));
+  tEmi += vec3(spk * 0.9 * (0.3 + snowK + p0.z));
+
+  vec2 cuv = (w + uCloud.yz) * 0.0052;
+  float cs = texture2D(uNoise, cuv).r * 0.65 + texture2D(uNoise, cuv * 2.7 + 0.3).g * 0.35;
+  c *= 1.0 - 0.5 * smoothstep(0.5, 0.68, cs) * uCloud.x;
+
+  vec4 gA = texture2D(uGrad, w * 0.19 + vec2(0.13, 0.71));
+  vec4 gB = texture2D(uGrad, w * 0.041 + vec2(0.37, 0.11));
+  vec2 bg = (gA.rg - 0.5) * 0.9 + (gB.ba - 0.5) * 0.6 + (texture2D(uGrad, w * 0.83 + vec2(0.4, 0.2)).ba - 0.5) * 0.7;
+  float bk = mix(0.9, 0.25, snowK) * (1.0 - 0.7 * step(rough, 0.12));
+  tBmp = vec3(-bg.x, 0.0, bg.y) * bk;
+  tAlb = c; tRgh = clamp(rough, 0.04, 1.0);
+}
+`;
+
+const WATER_VERT_HEAD = /* glsl */`
+attribute vec2 aW;
+uniform float uWorldZ;
+varying vec2 vWW; varying vec2 vWD;
+`;
+const WATER_VERT_BODY = /* glsl */`
+vec4 wfW = modelMatrix * vec4(transformed, 1.0);
+vWW = vec2(wfW.x, uWorldZ - wfW.z); vWD = aW;
+`;
+const WATER_FRAG_HEAD = /* glsl */`
+uniform sampler2D uNoise; uniform sampler2D uGrad;
+uniform float uTime; uniform float uBase;
+uniform vec3 uWCol[6]; uniform vec4 uWPar[6]; uniform vec3 uCloud;
+uniform vec3 uSunV; uniform vec3 uSunC; uniform vec3 uSkyC;
+varying vec2 vWW; varying vec2 vWD;
+vec3 wAlb; float wA; float wRgh; vec3 wEmi; vec3 wBmp; float wGl;
+void waterShade() {
+  float m = clamp(vWD.x - uBase, 0.0, 1.0);
+  vec3 shallow = mix(uWCol[0], uWCol[3], m);
+  vec3 deep = mix(uWCol[1], uWCol[4], m);
+  vec3 foamC = mix(uWCol[2], uWCol[5], m);
+  vec4 q0 = mix(uWPar[0], uWPar[3], m);   // foam, lava, floes, cloudsea
+  vec4 q1 = mix(uWPar[1], uWPar[4], m);   // rough, opacity, scale, flow
+  vec4 q2 = mix(uWPar[2], uWPar[5], m);   // glint
+  float d = vWD.y;
+  vec2 w = vWW; float t = uTime;
+  vec2 fl = vec2(0.0, t * q1.w * 0.35);
+  vec2 uv1 = (w + fl) * 0.085 * q1.z + vec2(t * 0.011, 0.0);
+  vec2 uv2 = (w + fl * 1.7) * 0.21 * q1.z - vec2(t * 0.017, t * 0.009);
+  vec4 g1 = texture2D(uGrad, uv1); vec4 g2 = texture2D(uGrad, uv2);
+  vec4 nA = texture2D(uNoise, uv1 * 0.6 + 0.2);
+  vec2 grad = (g1.rg - 0.5) * 0.7 + (g2.ba - 0.5) * 0.5;
+  float fade = 1.0 - exp(-max(d, 0.0) * 1.15);
+  vec3 c = mix(shallow, deep, fade);
+  c *= 0.9 + 0.2 * nA.r;
+  float shoreF = 1.0 - smoothstep(0.0, 0.55, d + (nA.g - 0.5) * 0.5);
+  float lace = smoothstep(0.62, 0.8, texture2D(uNoise, (w + fl * 2.2) * 0.13).a * 0.6 + nA.r * 0.5);
+  float foam = clamp(shoreF * (0.55 + 0.6 * lace) + lace * 0.1 * q1.w, 0.0, 1.0) * q0.x;
+  c = mix(c, foamC, foam);
+  float alpha = max(mix(0.42, 1.0, fade), foam) * q1.y;
+  float edgeA = smoothstep(-0.04, 0.1, d);
+  float rough = mix(q1.x, 0.6, foam);
+  vec3 emi = vec3(0.0);
+  if (q0.z > 0.01) { // drifting ice plates
+    vec4 fc = texture2D(uNoise, w * 0.035 + 0.4);
+    float plate = smoothstep(0.08, 0.16, fc.a) * smoothstep(0.4, 0.55, texture2D(uNoise, w * 0.0113 + 0.7).g + fc.r * 0.25);
+    plate *= q0.z * smoothstep(0.15, 0.6, d);
+    c = mix(c, vec3(0.82, 0.92, 0.98) * (0.85 + 0.2 * nA.g), plate);
+    rough = mix(rough, 0.45, plate); alpha = max(alpha, plate); grad *= 1.0 - plate * 0.8;
+  }
+  if (q0.y > 0.01) { // molten rock with a drifting crust
+    vec2 lu = (w + fl * 0.6) * 0.05;
+    vec4 l1 = texture2D(uNoise, lu); vec4 l2 = texture2D(uNoise, lu * 2.9 + 0.31 + vec2(0.0, t * 0.004));
+    float crust = smoothstep(0.08, 0.3, l1.a) * smoothstep(0.35, 0.6, l2.r + l1.r * 0.5);
+    float heat = (1.0 - crust) * (0.6 + 0.4 * sin(t * 1.3 + l1.r * 9.0));
+    c = mix(c, mix(mix(deep, shallow, heat) * 0.4, vec3(0.045, 0.03, 0.035), crust), q0.y);
+    emi += (shallow * 2.6 * heat * heat + deep * 0.5 * heat) * q0.y;
+    rough = mix(rough, 0.85, q0.y); alpha = mix(alpha, 1.0, q0.y); grad *= 1.0 - 0.6 * q0.y;
+  }
+  if (q0.w > 0.01) { // a sea of cloud tops
+    vec2 cu = w * 0.018 + vec2(t * 0.004, t * 0.002);
+    float b = texture2D(uNoise, cu).r * 0.6 + texture2D(uNoise, cu * 3.1 + 0.5).g * 0.4;
+    vec3 cc = mix(deep, shallow, smoothstep(0.3, 0.75, b));
+    c = mix(c, cc, q0.w); rough = mix(rough, 1.0, q0.w);
+    alpha = mix(alpha, 1.0, q0.w); edgeA = mix(edgeA, smoothstep(-0.3, 0.25, d + (b - 0.5) * 0.8), q0.w);
+    emi += cc * 0.12 * q0.w;
+    grad = mix(grad, (texture2D(uGrad, cu).rg - 0.5) * 2.2, q0.w);
+  }
+  vec2 cuv = (w + uCloud.yz) * 0.0052;
+  float cs = texture2D(uNoise, cuv).r * 0.65 + texture2D(uNoise, cuv * 2.7 + 0.3).g * 0.35;
+  c *= 1.0 - 0.4 * smoothstep(0.5, 0.68, cs) * uCloud.x;
+  wAlb = c; wA = clamp(alpha * edgeA, 0.0, 1.0); wRgh = clamp(rough, 0.03, 1.0); wEmi = emi;
+  wBmp = vec3(-grad.x, 0.0, grad.y) * mix(0.55, 0.15, foam);
+  wGl = q2.x * (1.0 - foam) * (1.0 - q0.y) * (1.0 - q0.w);
+}
+`;
+
+function patch(material, key, vertHead, vertBody, fragHead, fragSteps, uniforms) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + vertHead)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vertBody);
+    let fs = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + fragHead);
+    for (const [chunk, extra] of fragSteps) fs = fs.replace(chunk, chunk + '\n' + extra);
+    shader.fragmentShader = fs;
+  };
+  material.customProgramCacheKey = () => key;
+}
+
+export function createTerrain({ scene, tier, tex }) {
+  const HI = tier === 'high';
+  const STEP = HI ? 0.6 : 0.9;
+  const XH = HI ? 84 : 81;          // wide enough for 21:9 screens
+  const D = HI ? 12 : 12.6;
+  const NX = Math.round((2 * XH) / STEP);
+  const NZ = Math.round(D / STEP);
+  const FAR = 84, NEAR = 42;
+  const PROP_MULT = HI ? 3.2 : 1.5;
+  const PROP_CAP = HI ? 720 : 320;
+
+  // ---- uniforms shared by terrain and water ------------------------------------------------
+  const U = {
+    uNoise: { value: tex.noise }, uGrad: { value: tex.grad },
+    uTime: { value: 0 }, uWorldZ: { value: 0 }, uBase: { value: 1 },
+    uCol: { value: new Float32Array(30) }, uPat: { value: new Float32Array(24) }, uCrk: { value: new Float32Array(6) },
+    uCloud: { value: new THREE.Vector3(0.4, 0, 0) },
+    uWCol: { value: new Float32Array(18) }, uWPar: { value: new Float32Array(24) },
+    uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uSkyC: { value: new THREE.Color(0.5, 0.7, 1) },
+  };
+
+  const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+  patch(terrainMat, 'tf-terrain', TERRAIN_VERT_HEAD, TERRAIN_VERT_BODY, TERRAIN_FRAG_HEAD, [
+    ['#include <color_fragment>', 'terrainShade(); diffuseColor.rgb = tAlb;'],
+    ['#include <roughnessmap_fragment>', 'roughnessFactor = tRgh;'],
+    ['#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * tBmp);'],
+    ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += tEmi;'],
+  ], U);
+
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0, transparent: true, depthWrite: false });
+  patch(waterMat, 'tf-water', WATER_VERT_HEAD, WATER_VERT_BODY, WATER_FRAG_HEAD, [
+    ['#include <color_fragment>', 'waterShade(); diffuseColor = vec4(wAlb, wA);'],
+    ['#include <roughnessmap_fragment>', 'roughnessFactor = wRgh;'],
+    ['#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * wBmp);'],
+    ['#include <emissivemap_fragment>', `
+      vec3 wH = normalize(uSunV + normalize(vViewPosition));
+      float wSpec = pow(max(dot(normal, wH), 0.0), 900.0);
+      totalEmissiveRadiance += wEmi + uSunC * min(wSpec, 1.0) * wGl * 1.1 + uSkyC * 0.04 * wGl;`],
+  ], U);
+
+  const props = createPropLibrary(U, tier);
+
+  // ---- region ordinal bookkeeping -----------------------------------------------------------
+  let ord = 1;
+  let bps = [];
+  let lastWZ = 0, lastBlend = 0;
+  let base = -999;
+  const regOfOrd = (o) => REGIONS[(((o - 1) % 15) + 15) % 15];
+  // scenery must stay under flying height: squash anything above 3.6 so the flanks top out near 5
+  const cap = (h) => (h > 3.6 ? 3.6 + Math.tanh((h - 3.6) / 5) * 1.7 : h);
+
+  function aAt(wz) {
+    const n = bps.length;
+    if (n === 0) return ord;
+    if (wz >= bps[n - 1].wz) return bps[n - 1].a;
+    if (wz <= bps[0].wz) return bps[0].a;
+    let i = n - 1;
+    while (i > 0 && bps[i - 1].wz > wz) i--;
+    const p = bps[i - 1], q = bps[i];
+    return p.a + (q.a - p.a) * ((wz - p.wz) / Math.max(1e-6, q.wz - p.wz));
+  }
+
+  const _s = { h: 0, w: 0, a: 0 };
+  function sampleWorld(wx, wz, out = _s) {
+    const a = aAt(wz);
+    const o = Math.floor(a + 1e-5), s = a - o;
+    const rA = regOfOrd(o);
+    const hA = cap(sampleRegionTerrain(rA, wx, wz).height);
+    if (s < 0.002) { out.h = hA; out.w = rA.waterLevel; }
+    else {
+      const rB = regOfOrd(o + 1);
+      const hB = cap(sampleRegionTerrain(rB, wx, wz).height);
+      out.h = hA + (hB - hA) * s; out.w = rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
+    }
+    out.a = a;
+    return out;
+  }
+
+  // ---- chunk pool -----------------------------------------------------------------------------
+  const cols = NX + 1, rowsN = NZ + 1;
+  const vCount = cols * rowsN;
+  const index = [];
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
+    index.push(a, b, c, b, d, c);
+  }
+  const indexAttr = new THREE.BufferAttribute(vCount > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1);
+  const wCols = NX / 2 + 1, wRows = NZ / 2 + 1;
+  const wIndex = [];
+  for (let j = 0; j < NZ / 2; j++) for (let i = 0; i < NX / 2; i++) {
+    const a = j * wCols + i, b = a + 1, c = a + wCols, d = c + 1;
+    wIndex.push(a, b, c, b, d, c);
+  }
+  const wIndexAttr = new THREE.BufferAttribute(new Uint16Array(wIndex), 1);
+
+  const GW = NX + 3, GH = NZ + 3;
+  const hg = new Float32Array(GW * GH), wl = new Float32Array(GH), ar = new Float32Array(GH);
+
+  const chunks = new Map();
+  const pool = [];
+  function makeChunk() {
+    const group = new THREE.Group();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vCount * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(vCount * 3), 3));
+    geo.setAttribute('aD', new THREE.BufferAttribute(new Float32Array(vCount * 4), 4));
+    geo.setIndex(indexAttr);
+    const terr = new THREE.Mesh(geo, terrainMat);
+    terr.frustumCulled = false; terr.receiveShadow = true; terr.castShadow = HI;
+    group.add(terr);
+    const wgeo = new THREE.BufferGeometry();
+    wgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(wCols * wRows * 3), 3));
+    wgeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(wCols * wRows * 3).fill(0).map((v, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    wgeo.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(wCols * wRows * 2), 2));
+    wgeo.setIndex(wIndexAttr);
+    const water = new THREE.Mesh(wgeo, waterMat);
+    water.frustumCulled = false; water.receiveShadow = true; water.renderOrder = 1;
+    group.add(water);
+    scene.add(group);
+    return { k: 0, group, terr, water, propMeshes: new Map() };
+  }
+
+  function buildChunk(k) {
+    const ch = pool.pop() || makeChunk();
+    ch.k = k; ch.group.visible = true;
+    const wz0 = k * D;
+    for (let j = -1; j <= NZ + 1; j++) {
+      const wz = wz0 + j * STEP;
+      const a = aAt(wz), o = Math.floor(a + 1e-5), s = a - o;
+      const rA = regOfOrd(o), rB = regOfOrd(o + 1);
+      const row = (j + 1) * GW;
+      ar[j + 1] = a;
+      wl[j + 1] = s < 0.002 ? rA.waterLevel : rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
+      for (let i = -1; i <= NX + 1; i++) {
+        const x = -XH + i * STEP;
+        let h = cap(sampleRegionTerrain(rA, x, wz).height);
+        if (s >= 0.002) h += (cap(sampleRegionTerrain(rB, x, wz).height) - h) * s;
+        hg[row + i + 1] = h;
+      }
+    }
+    const pos = ch.terr.geometry.attributes.position.array;
+    const nor = ch.terr.geometry.attributes.normal.array;
+    const ad = ch.terr.geometry.attributes.aD.array;
+    const inv = 1 / (2 * STEP);
+    for (let j = 0; j <= NZ; j++) {
+      for (let i = 0; i <= NX; i++) {
+        const gi = (j + 1) * GW + i + 1, vi = j * cols + i;
+        const h = hg[gi], hL = hg[gi - 1], hR = hg[gi + 1], hU = hg[gi + GW], hDn = hg[gi - GW];
+        pos[vi * 3] = -XH + i * STEP; pos[vi * 3 + 1] = h; pos[vi * 3 + 2] = -j * STEP;
+        let nx = (hL - hR) * inv, nz = (hU - hDn) * inv;
+        const l = 1 / Math.sqrt(nx * nx + 1 + nz * nz);
+        nor[vi * 3] = nx * l; nor[vi * 3 + 1] = l; nor[vi * 3 + 2] = nz * l;
+        const lap = (hL + hR + hU + hDn) * 0.25 - h;
+        ad[vi * 4] = ar[j + 1]; ad[vi * 4 + 1] = clamp(1 - lap * 1.5, 0.4, 1.08);
+        ad[vi * 4 + 2] = h - wl[j + 1]; ad[vi * 4 + 3] = lap;
+      }
+    }
+    ch.terr.geometry.attributes.position.needsUpdate = true;
+    ch.terr.geometry.attributes.normal.needsUpdate = true;
+    ch.terr.geometry.attributes.aD.needsUpdate = true;
+
+    const wp = ch.water.geometry.attributes.position.array;
+    const wa = ch.water.geometry.attributes.aW.array;
+    let wet = false;
+    for (let j = 0; j < wRows; j++) for (let i = 0; i < wCols; i++) {
+      const gi = (j * 2 + 1) * GW + i * 2 + 1, vi = j * wCols + i;
+      const depth = wl[j * 2 + 1] - hg[gi];
+      wp[vi * 3] = -XH + i * 2 * STEP; wp[vi * 3 + 1] = wl[j * 2 + 1]; wp[vi * 3 + 2] = -j * 2 * STEP;
+      wa[vi * 2] = ar[j * 2 + 1]; wa[vi * 2 + 1] = depth;
+      if (depth > -0.06) wet = true;
+    }
+    ch.water.visible = wet;
+    ch.water.geometry.attributes.position.needsUpdate = true;
+    ch.water.geometry.attributes.aW.needsUpdate = true;
+
+    scatterChunk(ch, wz0);
+    chunks.set(k, ch);
+  }
+
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _sc = new THREE.Vector3(), _e = new THREE.Euler();
+  const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+  function scatterChunk(ch, wz0) {
+    for (const im of ch.propMeshes.values()) { im.count = 0; im.visible = false; }
+    const aMid = ar[(NZ >> 1) + 1];
+    const look = LOOKS[regOfOrd(Math.round(aMid)).id];
+    const rand = rng((ch.k * 7919) ^ 0x51f3a);
+    const area = (2 * XH * D) / 100;
+    for (const spec of look.props) {
+      const def = props.types[spec.type];
+      if (!def) continue;
+      let im = ch.propMeshes.get(spec.type);
+      if (!im) {
+        im = props.makeMesh(spec.type, PROP_CAP);
+        im.castShadow = HI; im.receiveShadow = false; im.frustumCulled = false;
+        ch.group.add(im); ch.propMeshes.set(spec.type, im);
+      }
+      const want = Math.min(PROP_CAP, Math.round(spec.density * area * PROP_MULT * def.densityK));
+      const c1 = im.geometry.attributes.iC1.array, c2 = im.geometry.attributes.iC2.array;
+      let n = 0;
+      for (let t = 0; t < want * 3 && n < want; t++) {
+        const fi = rand() * NX, fj = rand() * NZ;
+        const i = Math.min(NX - 1, Math.floor(fi)), j = Math.min(NZ - 1, Math.floor(fj));
+        const gi = (j + 1) * GW + i + 1;
+        const h = hg[gi], rel = h - wl[j + 1];
+        if (rel < spec.rel[0] || rel > spec.rel[1]) continue;
+        const sl = Math.max(Math.abs(hg[gi + 1] - hg[gi - 1]), Math.abs(hg[gi + GW] - hg[gi - GW])) / (2 * STEP);
+        if (sl > spec.slope) continue;
+        const x = -XH + fi * STEP, wz = wz0 + fj * STEP;
+        if (def.cluster > 0 && valueNoise2D(x * 0.06, wz * 0.06, 77 + def.seed) < def.cluster) continue;
+        // nothing on the ground may reach flying height
+        const sc = Math.min(spec.scale[0] + rand() * (spec.scale[1] - spec.scale[0]), 5.2 / def.h);
+        _e.set(def.tilt * (rand() - 0.5), rand() * Math.PI * 2, def.tilt * (rand() - 0.5));
+        _q.setFromEuler(_e);
+        _p.set(x, h - def.sink * sc, -fj * STEP);
+        _sc.set(sc, sc * (0.85 + rand() * 0.3), sc);
+        _m.compose(_p, _q, _sc);
+        im.setMatrixAt(n, _m);
+        const v = rand();
+        _c1.set(spec.color).multiplyScalar(0.8 + v * 0.4);
+        _c2.set(spec.color2).multiplyScalar(0.85 + rand() * 0.3);
+        c1[n * 3] = _c1.r; c1[n * 3 + 1] = _c1.g; c1[n * 3 + 2] = _c1.b;
+        c2[n * 3] = _c2.r; c2[n * 3 + 1] = _c2.g; c2[n * 3 + 2] = _c2.b;
+        n++;
+      }
+      im.count = n; im.visible = n > 0;
+      im.instanceMatrix.needsUpdate = true;
+      im.geometry.attributes.iC1.needsUpdate = true; im.geometry.attributes.iC2.needsUpdate = true;
+    }
+  }
+
+  function freeChunk(k) {
+    const ch = chunks.get(k);
+    if (!ch) return;
+    ch.group.visible = false;
+    chunks.delete(k); pool.push(ch);
+  }
+
+  function setLooks(b) {
+    base = b; U.uBase.value = b;
+    for (let side = 0; side < 2; side++) {
+      const reg = regOfOrd(b + side), L = LOOKS[reg.id];
+      const co = side * 15, po = side * 12, wo = side * 9, wq = side * 12;
+      hexLin(L.shore, U.uCol.value, co); hexLin(L.low, U.uCol.value, co + 3); hexLin(L.mid, U.uCol.value, co + 6);
+      hexLin(L.high, U.uCol.value, co + 9); hexLin(L.cliff, U.uCol.value, co + 12);
+      U.uPat.value.set([L.strata, L.fields, L.hex, L.cracks, L.snow, L.urban, L.wet, L.sparkle, reg.relief, L.snowLine, L.moss, L.rough], po);
+      hexLin(L.crackColor, U.uCrk.value, side * 3);
+      hexLin(L.wShallow, U.uWCol.value, wo); hexLin(L.wDeep, U.uWCol.value, wo + 3); hexLin(L.wFoam, U.uWCol.value, wo + 6);
+      U.uWPar.value.set([L.foam, L.lava, L.floes, L.cloudsea, L.wRough, L.wOpacity, L.wScale, L.wFlow, L.glint, 0, 0, 0], wq);
+    }
+  }
+
+  function reset(state) {
+    for (const k of [...chunks.keys()]) freeChunk(k);
+    ord = state.region;
+    const a = ord + smooth(clamp(state.transitionBlend || 0, 0, 1));
+    bps = [{ wz: state.worldZ - 400, a }, { wz: state.worldZ + FAR + D + 4, a }];
+    lastWZ = state.worldZ;
+    base = -999;
+  }
+
+  let started = false;
+  function update(state, time) {
+    const wz = state.worldZ;
+    if (!started) { started = true; reset(state); }
+    const dz = wz - lastWZ;
+    if (state.region !== regOfOrd(ord).id) {
+      // a real hand-over only ever follows a finished blend; anything else is a jump
+      if (state.region === regOfOrd(ord + 1).id && Math.abs(dz) < 40 && lastBlend > 0.85) ord++;
+      else reset(state);
+    } else if (Math.abs(dz) > 40 || dz < -1.5) reset(state);
+    lastWZ = wz; lastBlend = state.transitionBlend || 0;
+
+    const aNow = ord + smooth(clamp(state.transitionBlend || 0, 0, 1));
+    const want = wz + FAR + D + 4;
+    const last = bps[bps.length - 1];
+    if (want - last.wz >= 2) bps.push({ wz: want, a: Math.max(aNow, last.a) });
+    while (bps.length > 3 && bps[1].wz < wz - NEAR - 2 * D) bps.shift();
+
+    const kMin = Math.floor((wz - NEAR) / D), kMax = Math.floor((wz + FAR) / D);
+    for (const k of [...chunks.keys()]) if (k < kMin || k > kMax) freeChunk(k);
+    let built = 0;
+    const budget = chunks.size === 0 ? 99 : 1;
+    for (let k = kMin; k <= kMax && built < budget; k++) {
+      if (!chunks.has(k)) { buildChunk(k); built++; }
+    }
+    for (const ch of chunks.values()) ch.group.position.z = wz - ch.k * D;
+
+    const b = Math.floor(aAt(kMin * D) + 1e-4);
+    if (b !== base) setLooks(b);
+    U.uTime.value = time; U.uWorldZ.value = wz;
+  }
+
+  // visual ground height under a point given in screen coordinates
+  const _o = { h: 0, w: 0, a: 0 };
+  function groundAt(x, sz) {
+    sampleWorld(x, lastWZ - sz, _o);
+    return _o;
+  }
+  // the region mix at the middle of the screen: { a: look of regA, b: look of regB, t }
+  function centreMix() {
+    const a = aAt(lastWZ), o = Math.floor(a + 1e-5);
+    return { regA: regOfOrd(o), regB: regOfOrd(o + 1), t: a - o };
+  }
+
+  return { U, update, reset, groundAt, centreMix, props, XH, D };
+}

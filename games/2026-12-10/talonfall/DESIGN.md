@@ -1,4 +1,4 @@
-# TALONFALL 2026 — Game Design & Art Direction Bible (v1.0.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v2.0.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -154,3 +154,28 @@ All difficulty numbers live in one `RAMP` table in `js/config.js` (per region 1�
 - **NO voices during gameplay** (not in campaign, endless, daily, co-op, attract demo, or AI playthrough). Warnings are pure SFX, music tension, and HUD cues.
 - **Voice ONLY in cutscenes** (sparse ElevenLabs narration, Narration ON/OFF toggle).
 - **Enemy shot contrast:** Reserved Magenta-Crimson (`#ff1a6c`) + white core + thick `#0c0410` dark halo; always rendered *above* smoke, explosions, flashes, and debris (renderOrder + depthTest layering), with screen flashes/bloom automatically attenuated when high projectile density is present.
+
+
+---
+
+## v2.0.0: the graphics engine was rebuilt
+
+The game logic (`sim.js`, `config.js`, `ai.js`, saves, scores, achievements, co-op) is unchanged apart from one event fix.
+Everything that draws was replaced. The new code is in `js/render.js` and `js/gfx/`:
+
+| File | What it does |
+|---|---|
+| `gfx/terrain.js` | Ground and water built in strips as they scroll in. Each row stores how far it is between two regions, so regions melt into each other across real distance. One shader paints fields and paddies, rock strata, salt polygons, glowing fissures, snow, city blocks, wet ground and cloud shadows from per-region weights. Water has depth colour, shore foam, sun glitter, drifting ice plates, molten rock and a cloud sea. |
+| `gfx/scatter.js` | 31 small scenery models (trees, rocks, huts, towers, stacks...) drawn by GPU instancing, with wind sway. Nothing on the ground reaches flying height. |
+| `gfx/looks.js` | One hand-tuned look per region: materials, water, clouds, weather, exposure and colour grade, scenery mix. Presentation only. |
+| `gfx/sky.js` | Sky dome (also the source of environment reflections), a cloud deck under the craft and one over it, rain, snow, ash, embers, dust, lightning and aurora. |
+| `gfx/fx.js` | GPU particles (fire, smoke, sparks, shock rings, splashes, scorch marks), tumbling debris that bounces on the ground, burning wrecks, flash lights and screen shock rings. |
+| `gfx/post.js` | HDR target with MSAA, bloom pyramid, and one composite pass: shock distortion, heat shimmer, grade, ACES tone map, vignette, grain. Effects are switched by uniforms, so nothing compiles mid-game, and they ease off when many enemy shots are on screen. |
+| `gfx/craft.js`, `gfx/bosses.js` | The player craft and the five bosses, rebuilt as larger, more detailed original models. |
+
+Fix carried with it: `emit()` in `sim.js` let an event's data overwrite the event name, so `air_kill` and `ground_kill`
+arrived named after the enemy type and nothing reacted to them (no kill explosion, no kill sound). The name now wins and the
+enemy type is kept as `kind`.
+
+Quality tiers: `high` (desktop: 4096 shadow map, 4x MSAA, full particle counts) and `mobile` (1024 shadow map, 2x MSAA,
+coarser ground, about half the particles and scenery).

@@ -2,8 +2,8 @@
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow,
-} from './config.js?v=1';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=1';
+} from './config.js?v=2';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=2';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',
@@ -156,7 +156,8 @@ export function createSim(options = {}) {
   };
 
   function emit(type, data = {}) {
-    state.events.push({ type, tick: state.tick, ...data });
+    // the event name must win: several events also carry the enemy's own type, kept here as `kind`
+    state.events.push({ ...data, kind: data.type, type, tick: state.tick });
   }
 
   function shuffleFormations() {

@@ -11,7 +11,8 @@ export const { chromium } = require('playwright-core');
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, '..', '..');
 export const GAME_DIR = path.join(REPO_ROOT, 'games', '2026-12-10', 'talonfall');
-export const OUT_DIR = 'C:/Users/jrb04/.gemini/antigravity/brain/eae83743-e207-4956-a460-4f16c56cfbe0/talonfall_shots';
+// screenshots go to TF_SHOTS if set, otherwise to a folder in the system temp directory
+export const OUT_DIR = process.env.TF_SHOTS || path.join(process.env.TEMP || process.env.TMPDIR || '.', 'talonfall_shots');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const MIME = {
@@ -55,13 +56,10 @@ export async function launchBrowser() {
   return chromium.launch({
     executablePath: chromePath,
     headless: true,
-    args: [
-      '--use-gl=angle',
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
-      '--ignore-gpu-blocklist',
-      '--no-sandbox',
-    ],
+    // the v2 renderer is too heavy for software rendering: use the real GPU unless TF_SOFTWARE=1
+    args: process.env.TF_SOFTWARE
+      ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox']
+      : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'],
   });
 }
 
