@@ -22250,5 +22250,59 @@
     ]
    }
   ]
+ },
+ "2026-12-10-factual-infographic-factual-infographic-sj-gren-s-disease-m": {
+  "dek": "Sjögren's disease is a chronic autoimmune condition that attacks moisture-producing glands. Dry eyes and dry mouth are main symptoms, but effects can extend beyond dryness.",
+  "glance": [
+   [
+    "Mechanism",
+    "Immune attack on moisture-producing glands"
+   ],
+   [
+    "Main symptoms",
+    "Dry eyes and dry mouth"
+   ],
+   [
+    "Other symptoms",
+    "Fatigue and joint and muscle pain"
+   ],
+   [
+    "Treatment",
+    "Symptom-dependent management, not a cure"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Glands and symptoms",
+    "body": [
+     "Sjögren's disease occurs when the immune system attacks moisture-producing glands in the eyes, mouth and elsewhere. Dry eyes and dry mouth are main symptoms. Fatigue and muscle and joint pain can also occur, with severity varying between people.",
+     "Salivary glands in the cheeks and under the jaw may swell. Very dry mouth can cause swallowing difficulties, tooth decay and gum disease. The disease can also damage the lungs, kidneys and nervous system. The exact reason for the immune attack is unclear, and the condition can occur alone or alongside other autoimmune conditions."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Assessment and symptom care",
+    "body": [
+     "Similar symptoms can have other causes. Assessment may include blood tests, eye tests, measurement of saliva and a lip biopsy containing salivary glands. These tests help clinicians evaluate the condition rather than treating dryness alone as a diagnosis.",
+     "There is no current cure. Treatment depends on symptoms and their impact. Eye drops and mouth gels can help dryness. Doctors may prescribe medicines to increase tears and saliva or reduce immune activity. NHS symptom care includes regular dental and eye checks and fluoride toothpaste."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Eye symptoms that need urgent care",
+    "body": [
+     "A painful red eye needs urgent medical assessment. Loss of vision or pain when looking at light requires immediate emergency assessment, rather than being assumed to be routine dryness. This is general education, not an individualized diagnosis or treatment plan."
+    ],
+    "sources": [
+     "S3"
+    ]
+   }
+  ]
  }
 }

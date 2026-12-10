@@ -1,5 +1,124 @@
 [
   {
+    "id": "2026-12-10-factual-infographic-factual-infographic-sj-gren-s-disease-m",
+    "title": "Factual infographic: Sjögren's Disease — Moisture Glands Under Attack",
+    "tests": "factual_subtype: medical-health-infographic; {\"factual_subtype\": \"medical-health-infographic\"}; archive_slot=2026-12-10T02:20; concept=sjogren-autoimmune-moisture-gland-dryness; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished medical and health infographic directly, not a photographed poster or screen. Headline: 'SJÖGREN’S DISEASE', subtitle 'When the immune system attacks moisture-producing glands'. An artwork-led flowing anatomical atlas in luminous gouache and precise medical ink on pale cool ivory, with deep teal, warm coral and muted gold. Dominant large three-quarter anatomical head study of a fictional 58-year-old man with medium brown skin, short gray curls, broad nose, trimmed gray beard and average build; dignified neutral expression, not a clinical photograph. Selective transparent cheek and jaw cutaways reveal the salivary gland locations, organically connected to an enlarged eye region and moisture-gland schematic. Render gland lobules with delicately shaded tissue and immune-cell dots nearby; label schematic, not microscopic diagnosis. Avoid invented pathways, ducts or cell-specific claims. A fine coral annotation path reads 'Autoimmune attack → moisture glands affected → dry eyes / dry mouth'. Large eye study with delicate reflective surface highlights beside readable 'Dry eyes'; salivary gland cutaway beside 'Dry mouth'. Anatomical location and causal meaning must remain clear. Curve short callouts through open space: 'Fatigue • muscle and joint pain', 'Symptoms vary', 'Swollen salivary glands may occur', 'Very dry mouth: swallowing difficulty, tooth decay, gum disease'. A small subtle whole-body silhouette joins the same flowing path: 'Can also affect lungs, kidneys and nerves'. No rigid grid, cards or rectangular panels. Compose broad asymmetrical areas of breathing room, tactile shading and detailed tissue with elegant, legible typography. Lower sweep of open annotations: 'Assessment: blood and eye tests, saliva measurement, sometimes lip biopsy', 'Similar symptoms have other causes', 'No current cure; care depends on symptoms', 'Eye drops and mouth gels; prescribed medicines may increase tears/saliva or reduce immune activity', 'Regular dental and eye checks; fluoride toothpaste'. Keep treatments general, no doses or self-prescribing. Modest but clearly readable coral warning ribbon integrated along bottom: 'Painful red eye: urgent assessment. Vision loss or pain with light: emergency assessment.' Footer 'General education, not a diagnosis'. Include a concise note 'Exact cause unclear; may occur alone or with other autoimmune conditions'. No statistics, cure promises, bibliography, URLs, logos or watermark. Facts woven around the hero anatomy, not a wall of text; rich specific detail, sophisticated visual hierarchy, accurate clinical context. Opaque background, auto size, medium quality.",
+    "image": "images/2026-12-10-factual-infographic-factual-infographic-sj-gren-s-disease-m.jpg",
+    "thumb": "thumbs/2026-12-10-factual-infographic-factual-infographic-sj-gren-s-disease-m.webp",
+    "color": "#d8bfae",
+    "date": "2026-12-10",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1173x1341",
+    "dedup": {
+      "conceptKey": "sjogren-autoimmune-moisture-gland-dryness",
+      "imageSha256": "cbe3e5958e17d8b8e6bf7dd159c2369d180240cd148b2c5e32300ea18f19d03e",
+      "imageDHash": "c4c8accc9ae89db2"
+    },
+    "factualInfographic": {
+      "topic": "How Sjögren's disease attacks moisture-producing glands, causes eye and mouth dryness, and is evaluated and managed",
+      "description": "An anatomical guide to autoimmune moisture-gland damage, variable symptoms, assessment, management and urgent eye warning signs.",
+      "sourceNote": "NIAMS https://www.niams.nih.gov/health-topics/sjogrens-disease and NHS https://www.nhs.uk/conditions/sjogrens-syndrome/; urgent eye context: https://www.nhs.uk/symptoms/dry-eyes/. Verified gland involvement, variable symptoms and symptom-dependent care.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-10T07:21:39.785740+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "NIAMS",
+            "title": "Sjögren’s Disease",
+            "sourceType": "government-agency",
+            "url": "https://www.niams.nih.gov/health-topics/sjogrens-disease"
+          },
+          {
+            "id": "S2",
+            "publisher": "NHS",
+            "title": "Sjögren’s syndrome",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/sjogrens-syndrome/"
+          },
+          {
+            "id": "S3",
+            "publisher": "NHS",
+            "title": "Dry eyes",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/symptoms/dry-eyes/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Sjögren's disease is a chronic autoimmune disorder in which the immune system attacks moisture-producing glands in the eyes, mouth and other parts of the body.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Dry eyes and dry mouth are main symptoms; fatigue and joint and muscle pain can also occur. Symptoms and severity vary between people.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Salivary glands in the cheeks and under the jaw may swell. Very dry mouth can cause difficulty swallowing, tooth decay and gum disease.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "The disease can damage the lungs, kidneys and nervous system; it is not only a dryness condition.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "The exact reason for the immune attack is unclear. The disease can occur alone or alongside other autoimmune conditions.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Similar symptoms have other causes. Assessment may include blood tests, eye tests, saliva measurement and a lip biopsy containing salivary glands.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "There is no current cure. Treatment depends on the symptoms and their impact; eye drops and mouth gels can help dryness, and doctors may prescribe medicines to increase tears and saliva or reduce immune activity.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Regular dental and eye checks and fluoride toothpaste are part of symptom care described by the NHS.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "A painful red eye needs urgent medical assessment; loss of vision or pain when looking at light requires immediate emergency assessment rather than assuming it is routine dryness.",
+            "sourceIds": [
+              "S3"
+            ]
+          },
+          {
+            "claim": "General education, not a diagnosis or an individualized treatment plan.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-09-factual-infographic-factual-infographic-threadfin-butterfly",
     "title": "Factual infographic: Threadfin butterflyfish",
     "tests": "factual_subtype: reef-fish-infographic; ; archive_slot=2026-12-09T04:20; concept=threadfin-butterflyfish-dorsal-filament-reef-crevice-foraging; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; fish_scientific_name: Chaetodon auriga",
