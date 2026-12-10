@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-09-mutated-insects-cellular-eyekeel-wingjaw-stonefly",
+  "title": "Eyekeel Stonefly",
+  "description": "A fictional mutant with a ridge of extra abdominal eyes, a massive sideways-fused hind leg and paired wings sprouting from its jaws; inset shows crescent cells enclosing unequal clusters of amber nuclei.",
+  "prompt": "One original fictional living mutant stonefly in a photorealistic macro nature photograph, portrait composition. Show the entire insect dominating the frame on wet black willow bark beside a cold upland stream, tiny water beads and pale lichen, blurred rushing water behind. Three enormous unmistakable body-plan abnormalities are the main subject: a raised fleshy keel along the abdomen bearing five large fully developed compound eyes facing alternate directions; the right hind leg grotesquely expanded into a sideways fused double femur with two separately articulated lower limbs and gripping feet, greatly larger than the left hind leg; two broad veined membranous wings growing directly out of enlarged mandibular bases beside the mouth, spread low and forward, in addition to folded dorsal stonefly wings. Make every mutation prominent and legible at first glance, radically deformed silhouette, strong left-right asymmetry. This is one alive organism grown this way, fully nonhuman insect head with compound eyes and mandibulate mouth, no human facial features anywhere. Soot-gray cuticle, cloudy ivory joint membranes, amber abdominal eyes and smoke-colored wing veins. Homologous structures and shared lineage unite the altered parts; seamless tissue integration, epidermal continuity and vascularized exoskeleton at the distorted limb and jaw-wing roots; load-bearing architecture, jointed biomechanics, articulated segments and visible flexor tendons support its actual pose. Scarring from molting, damp intersegmental membranes, tracheal openings and biological weathering convey living physiology. Convincing ecological niche, clinging feet compress moss and cast contact shadows. Low three-quarter lateral viewpoint revealing all abnormalities and the entire animal, 100mm macro lens, focus-stacked anatomical detail, cold overcast daylight with warm reflected bark light. Unsettling practical natural-history realism, not gore, not a collage or glued-together parts. Include a small clearly separate circular microscope-style inset in the upper right occupying about one sixth of the image: fictional altered cells from this same insect, strongly irregular crescent and hook-shaped cell outlines, large fused cytoplasmic bridges, unequal clusters of amber nuclei and dark pigment vacuoles, realistic transmitted-light microscopy appearance. Keep inset distinct from the nature scene and the whole insect dominant. Fictional anatomy, not a claim about any real species. No text, no labels, no watermark.",
+  "image": "images/mutated-insects/2026-12-09-eyekeel-stonefly-c7aa01e8.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-09-eyekeel-stonefly-c7aa01e8.jpg",
+  "date": "2026-12-09",
+  "slot": "2026-12-09T19:30",
+  "size": "1199x1312",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1580381487843246201"
+ },
+ {
   "id": "2026-12-08-mutated-insects-cellular-splitkeel-mandible-caddisfly",
   "title": "Splitkeel Caddisfly",
   "description": "A fictional mutant with a forked twin abdomen, giant branching mandibles and an extra fan of jointed legs erupting from its left wing base; inset shows lobulated cells sharing violet nuclear chains.",
