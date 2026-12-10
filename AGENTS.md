@@ -102,3 +102,15 @@ Cloudflare, which serves jez237.com, is not affected by a mirror failure.
   The other galleries keep the plain enlarged view.
 - Scripts that locate themselves must use `fileURLToPath(import.meta.url)`, not `new URL(import.meta.url).pathname`,
   which yields `D:\D:\...` on Windows.
+
+# Cloudflare Pages 20,000-file limit (2026-12-10)
+
+Pages rejects any deployment with more than 20,000 files. On 2026-12-10 the repository root crossed that, so every Git
+build failed. The Pages build command is now
+`node scripts/guard_cloudflare_deploy.mjs && node scripts/prune_pages_build_output.mjs && rm -rf scripts`.
+`prune_pages_build_output.mjs` removes the same non-public paths the direct-upload release leaves out (tests, tmp,
+`*.py`, `*.sh`, Worker sources, AI-news data and so on) and fails the build with a clear count if the site itself is still
+over the limit. It refuses to delete anything outside a Pages build; `--count-only` measures headroom safely. Keep its
+exclusion list in step with the workspace `scripts/deploy_cloudflare_pages_site.sh` rsync excludes. Published files
+were 18,975 on 2026-12-10, growing about 150 a week: bulk assets (games are the largest folder) need to move to R2
+before the limit is reached again.
