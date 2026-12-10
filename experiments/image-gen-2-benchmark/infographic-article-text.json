@@ -22354,5 +22354,57 @@
     ]
    }
   ]
+ },
+ "2026-12-10-factual-infographic-factual-infographic-aortic-stenosis-a-n": {
+  "dek": "Aortic stenosis narrows the valve between the left ventricle and the aorta. The restricted opening makes the heart work harder and may eventually cause symptoms or heart failure.",
+  "glance": [
+   [
+    "Location",
+    "Aortic valve"
+   ],
+   [
+    "Mechanism",
+    "Narrowed opening limits blood flow"
+   ],
+   [
+    "Assessment",
+    "Echocardiography"
+   ],
+   [
+    "Management",
+    "Depends on cause and severity"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A narrowed exit",
+    "body": [
+     "Aortic stenosis limits blood flow from the left ventricle into the aorta. The ventricle works harder to push blood through the narrowed opening. Its muscle can thicken over time, and heart failure can result.",
+     "Calcium buildup and scarring with age can stiffen the valve. A congenital bicuspid valve, which has two cusps instead of three, and prior rheumatic fever are other causes or risk factors."
+    ],
+    "sources": [
+     "AHA"
+    ]
+   },
+   {
+    "heading": "Symptoms and assessment",
+    "body": [
+     "Some people have no symptoms. Others may develop chest pain, shortness of breath, dizziness, fainting, fatigue or reduced activity. Echocardiography checks the valve and helps guide treatment decisions.",
+     "Regular checkups may be recommended when symptoms are absent or mild. Management depends on the cause and severity. Medicines, valve repair or valve replacement may be options selected with the healthcare team."
+    ],
+    "sources": [
+     "AHA"
+    ]
+   },
+   {
+    "heading": "Emergency warning signs",
+    "body": [
+     "Severe breathing difficulty, sudden chest pain spreading to the arms, back, neck or jaw, or chest pain with breathlessness or palpitations requires emergency care. These symptoms do not by themselves diagnose valve disease."
+    ],
+    "sources": [
+     "NHS"
+    ]
+   }
+  ]
  }
 }

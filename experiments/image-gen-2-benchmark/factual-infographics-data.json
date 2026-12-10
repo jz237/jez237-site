@@ -32678,5 +32678,94 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-10-factual-infographic-factual-infographic-aortic-stenosis-a-n",
+    "title": "Factual infographic: Aortic Stenosis — A Narrowed Valve",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; archive_slot=2026-12-10T11:20; concept=aortic-stenosis-narrowed-valve-outflow; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, artwork-led medical infographic titled \"AORTIC STENOSIS\" with subtitle \"A narrowed valve, a harder-working heart\". A dramatic diagonal anatomical heart cutaway dominates the composition, the left ventricular outflow tract and aortic root opened toward the viewer. Exquisitely shaded anatomical gouache and fine technical ink, deep wine myocardium, pearly ivory valve tissue with irregular chalky calcium deposits, luminous vermilion directional blood-flow ribbons, restrained teal annotations on a pale cool-gray ground. Accurate chamber relationships, no decorative invented anatomy. Label left ventricle, aortic valve, aorta. Show flow from the ventricle through the restricted opening into the aorta; no backflow arrows. An organically connected magnified en-face study compares an open normal three-cusp valve to a stiff narrowed calcified valve, with clear short labels. A small adjacent myocardial profile suggests thickening, explicitly labeled \"Can thicken over time\", not universal. Use asymmetrical open callouts and fine curved leaders, no boxed grid or dashboard. Rich tactile muscle fibers and delicate valve edges, readable type and generous breathing room.\nWeave these exact concise facts into the anatomical journey: \"Narrow opening limits blood flow\"; \"Calcium buildup and scarring can stiffen the valve\"; \"Other risks: bicuspid valve or past rheumatic fever\"; \"The left ventricle works harder; heart failure can result\". A spacious symptom arc reads \"May cause breathlessness, chest pain, dizziness, fainting or fatigue\" and \"Sometimes no symptoms\". A lower flowing clinical pathway reads \"Echocardiography checks the valve\" then \"Monitoring when appropriate\" and \"Treatment depends on cause and severity: medicines, repair or replacement\". Do not imply medicines reopen a narrowed valve or all options fit everyone. A small but conspicuous red emergency callout reads \"Emergency care: severe breathing difficulty; sudden chest pain spreading to arm, back, neck or jaw; chest pain with breathlessness or palpitations\". Footer: \"General education, not a diagnosis. Symptoms can have other causes.\" No statistics, doses, URLs, bibliography, branding or invented extra facts. No photographed poster, frame, mockup or props. Render the infographic itself.",
+    "image": "images/2026-12-10-factual-infographic-factual-infographic-aortic-stenosis-a-n.jpg",
+    "thumb": "thumbs/2026-12-10-factual-infographic-factual-infographic-aortic-stenosis-a-n.webp",
+    "color": "#c5a8a6",
+    "date": "2026-12-10",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "aortic-stenosis-narrowed-valve-outflow",
+      "imageSha256": "899d885abcc025be3fb5e33b129544d2635cb8e5f33625d947570c55c3de3cff",
+      "imageDHash": "e4a642cad939a692"
+    },
+    "factualInfographic": {
+      "topic": "How aortic stenosis narrows the aortic valve, restricts blood flow, and is evaluated and managed",
+      "description": "An anatomical guide to aortic valve narrowing, ventricular workload, symptoms, evaluation, management and emergency warning signs.",
+      "sourceNote": "American Heart Association https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/heart-valve-problems-and-causes/problem-aortic-valve-stenosis and NHS https://www.nhs.uk/conditions/heart-valve-disease/; verified mechanism, clinical context and urgent warning signs.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-10T16:21:12.785133+00:00",
+        "sources": [
+          {
+            "id": "AHA",
+            "publisher": "American Heart Association",
+            "title": "Aortic Stenosis Overview",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/heart-valve-problems-and-causes/problem-aortic-valve-stenosis"
+          },
+          {
+            "id": "NHS",
+            "publisher": "NHS",
+            "title": "Heart valve disease",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/heart-valve-disease/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Aortic stenosis narrows the aortic valve opening and limits blood flow from the left ventricle into the aorta.",
+            "sourceIds": [
+              "AHA"
+            ]
+          },
+          {
+            "claim": "Age-related calcium buildup and scarring can stiffen the valve; a congenital bicuspid valve and prior rheumatic fever are other causes or risk factors. A bicuspid valve has two cusps instead of three.",
+            "sourceIds": [
+              "AHA"
+            ]
+          },
+          {
+            "claim": "The left ventricle works harder against the narrowed valve; its muscle can thicken over time and heart failure can result.",
+            "sourceIds": [
+              "AHA"
+            ]
+          },
+          {
+            "claim": "Some people have no symptoms. Symptoms may include chest pain, shortness of breath, dizziness, fainting and fatigue or reduced activity.",
+            "sourceIds": [
+              "AHA"
+            ]
+          },
+          {
+            "claim": "Echocardiography checks the valve and helps guide treatment decisions. Regular checkups may be recommended when symptoms are absent or mild.",
+            "sourceIds": [
+              "AHA"
+            ]
+          },
+          {
+            "claim": "Management depends on cause and severity; options may include medicines, valve repair or valve replacement, selected with the healthcare team.",
+            "sourceIds": [
+              "AHA"
+            ]
+          },
+          {
+            "claim": "Severe breathing difficulty, sudden chest pain spreading to the arms, back, neck or jaw, or chest pain with breathlessness or palpitations requires emergency care. These symptoms do not by themselves diagnose valve disease.",
+            "sourceIds": [
+              "NHS"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]
