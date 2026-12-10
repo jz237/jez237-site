@@ -1,0 +1,156 @@
+# TALONFALL 2026 — Game Design & Art Direction Bible (v1.0.0)
+
+## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
+
+Research into early-1980s dual-plane vertical scrolling shooters identified six core mechanical pillars that make this subgenre timeless, tactical, and deeply replayable:
+
+1. **Dual-Plane Combat Split (Air vs. Ground):**
+   - Separating threats into an aerial plane (fast-moving craft destroyed with forward cannon fire) and a surface plane (emplacements, mobile armor, naval units, and structures destroyed with dropped ordnance) forces continuous micro-decisions. Players cannot simply sweep across the bottom edge spamming one fire button—they must align horizontally for air intercepts while timing vertical lead positions for ground strikes.
+2. **Fixed-Lead Ground Bomb Sight:**
+   - Projecting a ground targeting reticle a fixed vertical distance ahead of the player craft creates an intuitive spatial contract: the bomb's ballistic flight time matches the craft's forward advance so that whatever sits inside the sight at release is struck when the bomb lands.
+   - Making the sight visibly react (snap/lock ring + tactile audio click) whenever it sweeps over *any* bombable target—including concealed underground secrets—turns flying over terrain into active reconnaissance.
+3. **Adaptive Enemy Pressure (Performance-Responsive Waves):**
+   - Early genre pioneers tracked survival streaks, destruction accuracy, and weapon state to modulate wave aggression subtly rather than running purely static scripts. In *Talonfall 2026*, this lives inside a deterministic, seeded **Adaptive Pressure Director** layered gently atop our explicit `RAMP` table so skilled streaks draw brisker formations and higher scoring opportunities while deaths reset pressure cleanly.
+4. **Hidden Ground Secrets:**
+   - Concealed caches buried along landmarks and terrain edges—completely invisible until the bomb sight flickers over them—reward spatial memory, exploration, and risk-taking off the safe center line. Bombing a cache cracks open the surface to expose Relic Spires, Weapon Cores, Extra Craft, or Score Vaults.
+5. **Multi-Part Fortress Bosses:**
+   - Rather than a single floating health-bar sponge, iconic bosses are massive architectural war-machines (amphibious dreadnoughts, armored rail fortresses, offshore sea-rigs, airborne carriers, citadel cores) built from independent destructible turrets, shield emitters, hangar bays, and phased weak cores. Stripping parts visibly damages the machine and shifts its attack rhythm.
+6. **One Unbroken Continuous Map:**
+   - Moving seamlessly from river valley to desert canyon to salt-pan sea wall to monsoon delta without black loading screens or stage-clear cuts gives the campaign a true reconnaissance-sortie sense of geographic scale. Procedural terrain heightfields blended smoothly across region boundaries keep the journey continuous while hand-crafted unique landmarks anchor memory.
+
+---
+
+## 2. Three Candidate Art Directions
+
+### Option A (CHOSEN): **Sun-Baked Cartographic Reconnaissance** *(Tactile PBR Diorama & Ceramic-Brass Aviation)*
+- **Colour Language:** Rich atmospheric Earth palettes shifting per region—morning emerald & turquoise river valleys, high-noon vermilion mesas, golden-hour rose salt pans, slate monsoon rains, amber rail-yard dusk, blue-hour alpine snow, tropical coral shoals, obsidian lava fissures, misty art-deco ruins, bleached alkali flats, dappled redwood canyons, copper cloud-sea sunset, stormy iron quarry, polar aurora ice, and bronze-gold eclipse citadel. Zero dark-void neon wireframe cliches.
+- **Lighting:** Physical directional sun/moon key light + sky/ground hemisphere bounce, crisp grounded craft shadow projected onto terrain relief (communicating altitude instantly), drifting volumetric cloud shadows, water specular/reflection shimmer, and PBR roughness/metalness contrast between matte earth, concrete, and glazed ceramic/metal airframes.
+- **Camera:** High oblique aerial reconnaissance camera (~66°–70° downward pitch) with subtle roll lean when banking, gentle zoom-breathing on bosses, and crisp miniature-diorama depth feel (optional shallow tilt-shift feel in Cinematic Effects).
+- **HUD & Typeface:** Precision aviation cartography—condensed geometric sans (`Barlow Condensed` / `Bahnschrift` / `Segoe UI` fallback) + technical monospace (`JetBrains Mono` / `Consolas` fallback) on translucent charcoal-brass instrument strips at top/bottom margins, crisp crosshair altimeter ticks, compass bar, and unobtrusive chain/special gauges.
+- **Explosion Style:** Miniature-pyrotechnic realism—brief incandescent core flash, billowing dark soot and sunlit dust plumes, tumbling hot metallic debris chunks, expanding shockwave dust/water rings, and permanent scorched craters & smoldering wrecks left behind on the scrolling terrain.
+- **Title Screen:** Real-time 3D flyover of Region 1's sunlit terraced river valley with cloud decks drifting above and below, the ivory-and-vermilion **KF-9 Kestrel** banking lazily over the aqueduct, bold stamped cartographic brass/ivory title **TALONFALL 2026** (`v1.0.0`), launch menu on the left, and live **WORLD / LOCAL** score table immediately visible on the right.
+- **Sound Palette:** Mechanical-tactile ordnance + layered dynamic tactical orchestral-percussion score. Crisp bolt-action autocannon clicks, Doppler whistling bomb drop into earthen sub-bass thump and masonry shatter, turbine pitch shift on bank, mechanical relay click on sight lock. Music shifts smoothly per act across Calm Patrol → Skirmish Drive → Boss Brass/Percussion intensity layers.
+
+### Option B (Rejected): **Brutalist Monochrome FLIR Reconnaissance**
+- **Colour Language:** Stark grey concrete, rain-slick basalt, overcast steel sky, punctuated only by thermal orange/white heat signatures.
+- **Lighting:** Flat overcast diffuse light with hard searchlights.
+- **HUD & Typeface:** Green/white military FLIR corner brackets and monospaced telemetry.
+- **Explosion Style:** Overexposed white-hot thermal blooms fading to cold ash.
+- **Sound Palette:** Cold industrial drone, radio bursts, dry turbine rumble.
+- **Why Rejected:** Compressing 15 regions into desaturated monochrome would undermine visual variety; screenshots from different regions would look too similar.
+
+### Option C (Rejected): **Woodblock Cel-Shaded Sky Armada**
+- **Colour Language:** Flat mineral pigments (Prussian indigo, vermilion lacquer, gold-leaf clouds) with thick ink outlines on every polygon.
+- **Lighting:** Hard two-tone cel ramp with paper-grain screen overlay.
+- **HUD & Typeface:** Vertical lacquer seals and brush-calligraphy numerals.
+- **Explosion Style:** Flat graphic ink bursts and painted spiral clouds.
+- **Sound Palette:** Traditional taiko, plucked strings, woodblocks, bamboo flutes.
+- **Why Rejected:** Flat cel shading works against PBR materials, realistic reflective water, terrain relief lighting, and atmospheric weather/time-of-day transitions.
+
+### Why Option A Is Boldest & Best
+Option A completely avoids the dark-space-with-glowing-outlines default while giving all 15 regions unmistakable photographic/illustrative geographic identities. Furthermore, reserving **Electric Magenta-Crimson (`#ff1a6c`) with a bright white core (`#fff4f8`) and a thick ink-black halo (`#0c0410`)** exclusively for enemy projectiles guarantees extreme readability against every natural daylight, storm, dusk, snow, and volcanic palette. (Color-blind-safe mode swaps enemy shots to **High-Vis Electric Cyan `#00eeff` + white core + black halo**.)
+
+---
+
+## 3. Premise & Story (Concise, Environmental)
+
+**Premise (4 lines on title screen):**
+> The **Aurelia Directorate** has sealed the continental corridor behind fifteen automated bastion zones.  
+> Piloting the **KF-9 Kestrel**, you fly an unbroken north-bound sortie from the outer river valleys to the **Solar Spire**.  
+> Clear the skies with twin rail-guns; break the ground network with lead-sighted ordnance.  
+> Fifteen territories. Five fortress engines. One continuous flight.
+
+**Cutscenes (All live in-engine 3D models, ≤30s each, skippable, subtitled, sparse ElevenLabs narration toggleable):**
+- **Opening (~18s):** Kestrel launches off a terraced valley cliff strip, wings unfold, bomb sight calibrates over an aqueduct as Directorate patrols sweep north.
+- **Act 1 → 2 (~14s):** Smoking Iron Leviathan sinks behind the seawall as monsoon storm fronts gather over the inland canal delta.
+- **Act 2 → 3 (~14s):** Derailment of the Colossus Express echoes through alpine peaks as the Kestrel breaks through cloud cover toward sunlit turquoise atolls.
+- **Act 3 → 4 (~14s):** Typhoon Bastion collapses into steaming reef water while the craft climbs past volcanic plumes toward the bleached inland radar basins.
+- **Act 4 → 5 (~14s):** Aegis Monolith spirals down through the sunset cloud sea as the bronze eclipse glow of the Solar Spire Citadel looms ahead.
+- **Ending + Credits (~26s):** Solaris Sovereign's core shatters, sunlight breaks cleanly across the restored continent in a sweeping flyover, followed by rolling credits and **LOOP 2 UNLOCKED**.
+
+---
+
+## 4. Playfield Geometry & Cross-Device Parity
+
+- **Logical Simulation Playfield:** Fixed world width `W = 36` units (`x ∈ [-18, +18]`), visible vertical span `H = 54` units (`z ∈ [-27, +27]`, where `-z` is forward/north up the screen and `+z` is south/bottom).
+- **Player Movement Envelope:** `x ∈ [-16.2, +16.2]`, `z ∈ [-9.0, +23.0]` (full lower two-thirds of the screen, responsive lateral speed with banked roll inertia).
+- **Bomb Sight Lead Distance:** Fixed `11.5` world units ahead of craft nose (`sightZ = player.z - 11.5`), bomb flight time `0.42s` (parabolic drop arc from craft altitude `y = 6.5` down to terrain height `h(x,z)`).
+- **Portrait & Landscape Parity:** Camera FOV/distance always guarantees the exact `[-18, +18]` playfield width fits inside the viewport on portrait phones, landscape phones, and widescreen desktops. Wider displays reveal extra rich scenic flanks (`x ∈ [-42, -18]` and `[+18, +42]`) without altering gameplay bounds or determinism!
+
+---
+
+## 5. Enemy Roster (11 Air + 11 Ground + 5 Multi-Part Bosses)
+
+### Air Threats (11 Types)
+1. **Dart (`dart`)** — Act 1 R1: Fast delta scout in V-flights, single slow aimed bolt.
+2. **Weaver (`weaver`)** — Act 1 R1: Twin-boom sinuous weaver sweeping lateral arcs.
+3. **Diver (`diver`)** — Act 1 R2: High-altitude spotter that flashes wings (telegraph) then dives down player's lane.
+4. **Tri-Split (`splitter`)** — Act 1 R3: Armored carrier pod that splits into 3 nimble shard-drones when cracked.
+5. **Shutter (`shutter`)** — Act 2 R4: Ceramic-plated octagon whose armor petals close (deflecting gunfire) and open briefly to fire a 3-way burst.
+6. **Interceptor (`interceptor`)** — Act 2 R5: High-speed flanking needle entering on curved swoop trajectories.
+7. **Gunship (`gunship`)** — Act 2 R6: Heavy twin-rotor aerial cruiser that holds position and lays radial spread volleys.
+8. **Minelayer (`minelayer`)** — Act 3 R7: Drifting heavy craft dropping pulsing proximity air-mines that burst into 4-way bolts.
+9. **Reflector (`mirror`)** — Act 3 R8: Angled mirror-baffle wedge that reflects frontal shots back when its baffle glows amber.
+10. **Dodger (`harrier`)** — Act 4 R10: Agile twin-fin skirmisher that sidesteps incoming player gunfire and fires tight 2-shot salvos.
+11. **Beacon Drone (`escort`)** — Act 2+ (Radar/Boss spawn): Orbiting reinforcement drone firing spiral pairs.
+
+### Ground Threats (11 Types)
+1. **Flak Turret (`turret`)** — Act 1 R1: Rotating twin-barrel pillbox firing aimed AA bolts.
+2. **Fuel Depot (`fueldepot`)** — Act 1 R1: Pressurized fuel tanks that trigger massive chain-reaction blasts damaging nearby ground units.
+3. **Crawler (`crawler`)** — Act 1 R2: Mobile armored treads moving across roads/bridges, requiring bomb-sight lead.
+4. **SAM Pad (`sam`)** — Act 1 R3: Surface-to-air missile launcher firing smoke-trailed curving interceptors (shootable or dodgeable).
+5. **Radar Dish (`radar`)** — Act 2 R4: Spinning dish that summons air reinforcement squads until bombed.
+6. **Gunboat (`gunboat`)** — Act 1 R3 / Act 3 R7: Armored watercraft cruising rivers/lagoons with foam wakes and deck cannons.
+7. **Armored Train (`train`)** — Act 2 R5 / R6: Multi-car armored locomotive + turret wagons running on rail corridors.
+8. **Shield Pylon (`shieldgen`)** — Act 3 R8: Projects an energy dome protecting nearby ground targets from bombs until the pylon is destroyed.
+9. **Launch Silo (`silo`)** — Act 4 R10: Heavy subterranean hatch with warning siren before launching radial barrages.
+10. **Command Bunker (`bunker`)** — Act 4 R11: Multi-hit reinforced citadel blockhouse collapsing in pieces.
+11. **Hidden Cache (`cache`)** — Every Region R1–R15: Invisible beneath ground until swept by the bomb sight; bombing exposes a Relic Spire (Weapon Core / Shield / Extra Craft / Secret Medal).
+
+### 5 Multi-Part Act Bosses
+1. **Act 1 — Iron Leviathan** (Amphibious Sea-Wall Dreadnought: 4 deck turrets, 2 AA towers, bow reactor core).
+2. **Act 2 — Colossus Express** (Armored Viaduct Rail Fortress: locomotive prow gun, missile tender, shield flatcar, furnace core).
+3. **Act 3 — Typhoon Bastion** (Rotating Offshore Sea-Rig: 6 rotating perimeter shields/guns, central missile silo, drone decks).
+4. **Act 4 — Aegis Monolith** (Airborne Cloud-Sea Carrier: twin wing shield emitters, deck catapults, sweeping laser emitter, gyro core).
+5. **Act 5 — Solaris Sovereign** (3-Phase Eclipse Citadel Core: outer bastion towers → rotating armored carapace → inner Solar Engine finale).
+
+---
+
+## 6. Fifteen Distinct Regions (Zero Visual Repetition)
+
+| # | Act | Name | Terrain & Palette | Time & Weather | Unique Landmarks (Never Reused) |
+|---|---|---|---|---|---|
+| 1 | 1 | Veridian Basin | Emerald rice terraces, turquoise river | Crisp morning, high cumulus | Stone Aqueduct, Timber Watermill, Terrace Shrine |
+| 2 | 1 | Ochre Gorge | Vermilion/ochre stratified mesas, dry canyon | High noon, heat shimmer | Cable Suspension Bridge, Solar Mirror Array, Ore Hopper |
+| 3 | 1 | Brine Reach | White/rose/teal salt evaporation pans, seawall | Golden late afternoon, sea mist | Harbor Gantry Crane, Drydock Basin, Breakwater Lighthouse |
+| 4 | 2 | Monsoon Fen | Flooded slate-green paddies, canal locks | Overcast monsoon rain & lightning | Canal Lock Gate, Stilted Pump House, Barge Wharf |
+| 5 | 2 | Cinder Yards | Blackened slag, rust-red rail yards | Amber industrial dusk, rising embers | Twin Blast Furnaces, Rail Turntable, Tank Farm Silos |
+| 6 | 2 | Frostpass | Snow-draped granite ridges, pine ravines | Blue-hour snowfall | Stone Railway Viaduct, Cable-Car Pylon, Frozen Spillway |
+| 7 | 3 | Azure Shoals | Turquoise coral atolls, white sandbars | Bright tropical noon, ocean glint | Seaplane Hangar Pier, Coral Ring Atoll, Naval Fuel Jetty |
+| 8 | 3 | Brimstone Shelf | Cracked black obsidian, glowing lava seams | Smoldering volcanic twilight, ash | Geothermal Dome, Obsidian Drill Rig, Magma Arch |
+| 9 | 3 | Tidal Spire | Submerged art-deco skyscrapers in mirror bay | Misty silver-teal dawn, low fog | Sunken Clocktower, Broken Freeway Span, Flooded Rotunda |
+| 10 | 4 | Mirage Basin | Bleached hexagonal alkali salt flats | Blinding midday mirage | Parabolic Radio Array, Subterranean Hatch Ring, Salt Crawler Yard |
+| 11 | 4 | Canopy Gorge | Giant russet redwoods, foaming river gorge | Dappled golden afternoon sunbeams | Concrete Hydro Dam, Timber Flume Trestle, Cliff Bunker Gate |
+| 12 | 4 | Stratus Span | High cloud sea, suspended steel sky-bridges | Copper-violet sunset, passing clouds | Mega Wind Turbines, Cloud-Sea Skybridge, Aerial Mooring Tower |
+| 13 | 5 | Iron Scar | Concentric terraced strip-mine quarry | Stormy crimson-violet twilight, rain | Bucket-Wheel Excavator, Floodlight Watchtower, Trench Bastion |
+| 14 | 5 | Whiteout Bastion | Polar blue ice crevasses, heated bunkers | Emerald-indigo aurora twilight, snow | Icebreaker Drydock, Heated Radar Dome, Glacier Causeway |
+| 15 | 5 | Aurelia Core | Monumental bronze-and-limestone citadel | Dramatic bronze-gold solar eclipse | Solar Collector Ring, Grand Approach Causeway, Sovereign Spire |
+
+---
+
+## 7. Difficulty Curve & RAMP Architecture
+
+All difficulty numbers live in one `RAMP` table in `js/config.js` (per region 1–15, checkpoint 0 & 1):
+- `scrollSpeed`, `airRate`, `groundRate`, `maxEnemies`, `enemyFireRate`, `shotSpeed`, `warningTime`, `aimPrecision`, `hpScale`, `airGroundBlend`.
+- **Region 1 Warm-Up:** First 30s cannot kill the player (grace armor + sparse telegraphed scouts); first 15s teaches anti-air gun only; next 15s introduces bomb sight + stationary fuel depots; 2.0s telegraph warnings; generous early shields/extra craft in Acts 1–2.
+- **Progression:** Smooth monotonic steps with zero cliffs; combined air+ground pressure ramps from Act 2; warning time shrinks smoothly from `2.0s` (R1) to `0.7s` (Act 5).
+- **EASY & HARD:** Derived strictly via one compact multiplier table (`DIFFICULTY_MULT`) applied to `RAMP`, never separate hand tuning.
+- **Target Human-Like Bot Clear Rates (NORMAL, 48+ runs/act):** Act 1 ~95%, Act 2 ~80%, Act 3 ~60%, Act 4 ~40%, Act 5 ~25%, with monotonic difficulty across regions.
+
+---
+
+## 8. Audio & Readability Contracts
+
+- **NO voices during gameplay** (not in campaign, endless, daily, co-op, attract demo, or AI playthrough). Warnings are pure SFX, music tension, and HUD cues.
+- **Voice ONLY in cutscenes** (sparse ElevenLabs narration, Narration ON/OFF toggle).
+- **Enemy shot contrast:** Reserved Magenta-Crimson (`#ff1a6c`) + white core + thick `#0c0410` dark halo; always rendered *above* smoke, explosions, flashes, and debris (renderOrder + depthTest layering), with screen flashes/bloom automatically attenuated when high projectile density is present.

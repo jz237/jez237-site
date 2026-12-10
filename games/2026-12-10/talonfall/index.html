@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2c4438" />
+  <title>Talonfall 2026 — Vertical Air &amp; Ground Strike</title>
+  <link rel="stylesheet" href="./style.css?v=1" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
+
+  <!-- Loading Progress Ribbon (Title stays responsive while core assets warm up) -->
+  <div id="load-bar-wrap" class="load-bar-wrap" aria-live="polite">
+    <div class="load-bar-track"><div id="load-bar-fill" class="load-bar-fill"></div></div>
+    <span id="load-bar-text">Initializing flight telemetry...</span>
+  </div>
+
+  <!-- TITLE SCREEN OVERLAY -->
+  <section id="title-screen" class="overlay title-layout">
+    <div class="title-left panel">
+      <div class="eyebrow">AURELIA CORRIDOR RECONNAISSANCE · <span id="title-version">v1.0.0</span></div>
+      <h1 class="game-logo">TALONFALL <span class="logo-year">2026</span></h1>
+      <p class="premise">
+        The Aurelia Directorate has sealed fifteen continental territories behind automated bastions.
+        Fly the <strong>KF-9 Kestrel</strong> north in one unbroken sortie: twin rail-guns for the sky,
+        lead-sighted bombs for the ground. Fifteen biomes. Five fortress engines.
+      </p>
+
+      <div id="save-notice" class="notice-banner" hidden></div>
+
+      <div class="diff-row" role="group" aria-label="Difficulty">
+        <button class="pill-btn" data-diff="easy">EASY</button>
+        <button class="pill-btn active" data-diff="normal">NORMAL</button>
+        <button class="pill-btn" data-diff="hard">HARD</button>
+      </div>
+
+      <div class="menu-grid">
+        <button id="btn-campaign" class="btn-primary">LAUNCH CAMPAIGN</button>
+        <button id="btn-continue" class="btn-accent" hidden>CONTINUE CHECKPOINT</button>
+        <button id="btn-endless" class="btn-sec">LONG PATROL (ENDLESS)</button>
+        <button id="btn-daily" class="btn-sec">DAILY RUN</button>
+        <button id="btn-act-select" class="btn-sec">ACT SELECT (PRACTICE)</button>
+        <button id="btn-coop" class="btn-sec">2P CO-OP</button>
+        <button id="btn-ai-watch" class="btn-sec">AI PLAYTHROUGH</button>
+        <button id="btn-trophy" class="btn-sec">TROPHY ROOM</button>
+        <button id="btn-howto" class="btn-sec">HOW TO PLAY</button>
+        <button id="btn-options" class="btn-sec">OPTIONS</button>
+      </div>
+      <div class="title-foot">
+        <button id="btn-fullscreen-title" class="link-btn">Fullscreen</button>
+        <span class="sep">·</span>
+        <span id="attract-countdown">Attract demo in 18s</span>
+      </div>
+    </div>
+
+    <aside class="title-right panel">
+      <div class="board-head">
+        <h2>FLIGHT RECORDS</h2>
+        <div class="tab-group">
+          <button id="tab-world" class="tab-btn active">WORLD</button>
+          <button id="tab-local" class="tab-btn">LOCAL</button>
+        </div>
+      </div>
+      <div class="board-filter-row">
+        <select id="title-board-mode" aria-label="Leaderboard Mode">
+          <option value="campaign">Campaign</option>
+          <option value="endless">Long Patrol</option>
+          <option value="daily">Daily Run (Today)</option>
+          <option value="coop">2P Co-op</option>
+        </select>
+        <span id="title-board-id" class="mono-dim">talonfall-2026</span>
+      </div>
+      <div id="title-scores-list" class="scores-table">Loading world records...</div>
+    </aside>
+  </section>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hud" hidden>
+    <div class="hud-top">
+      <div class="hud-chip">
+        <span class="lbl">SCORE</span>
+        <strong id="hud-score" class="mono">0</strong>
+        <span id="hud-chain" class="chain-badge" hidden>x1</span>
+      </div>
+      <div class="hud-chip hud-center">
+        <strong id="hud-region">R1 · VERIDIAN BASIN</strong>
+        <span id="hud-sub" class="mono-dim">ACT 1 · NORMAL</span>
+        <div class="region-bar"><div id="hud-region-fill"></div></div>
+      </div>
+      <div class="hud-chip hud-right">
+        <span id="hud-lives" class="mono">CRAFT ×3</span>
+        <span id="hud-shield" class="mono">SHD 2</span>
+        <span id="hud-weapons" class="mono">G1 · B1 · SP2</span>
+        <button id="btn-hud-pause" class="hud-icon-btn" title="Pause">II</button>
+        <button id="btn-hud-photo" class="hud-icon-btn" title="Photo Mode">CAM</button>
+        <button id="btn-hud-fs" class="hud-icon-btn" title="Fullscreen">FS</button>
+      </div>
+    </div>
+
+    <!-- Boss Telemetry Bar -->
+    <div id="boss-bar" class="boss-bar" hidden>
+      <div class="boss-bar-meta">
+        <strong id="boss-name">IRON LEVIATHAN</strong>
+        <span id="boss-sub">Amphibious Sea-Wall Dreadnought</span>
+      </div>
+      <div class="boss-hp-track"><div id="boss-hp-fill"></div></div>
+    </div>
+
+    <!-- Region 1 Warm-up / Status Banner -->
+    <div id="hud-banner" class="hud-banner" hidden></div>
+
+    <!-- Smart AI Intent Panel (Attract Demo & AI Playthrough) -->
+    <div id="ai-panel" class="ai-panel" hidden>
+      <div class="ai-head">
+        <span class="ai-dot"></span>
+        <strong id="ai-mode-label">AI AUTOPILOT</strong>
+        <button id="btn-ai-exit" class="mini-btn">EXIT DEMO</button>
+      </div>
+      <div id="ai-intent" class="mono-dim">Scanning valley corridor...</div>
+    </div>
+
+    <!-- Touch Controls (Portrait & Landscape Phone Thumb Reach) -->
+    <div id="touch-controls" class="touch-controls" hidden>
+      <div class="touch-hint">DRAG ANYWHERE TO STEER · AUTO-GUN ON</div>
+      <div class="touch-btns">
+        <button id="btn-touch-special" class="touch-btn touch-special">PULSE<span id="touch-sp-cnt">2</span></button>
+        <button id="btn-touch-bomb" class="touch-btn touch-bomb">BOMB</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENT TOAST (Never covers playfield center) -->
+  <div id="ach-toast" class="ach-toast" hidden role="status" aria-live="polite">
+    <div class="ach-toast-tier" id="ach-toast-tier">MEDAL</div>
+    <div>
+      <strong id="ach-toast-name">Wings Unfolded</strong>
+      <div id="ach-toast-desc" class="mono-dim">+10 pts</div>
+    </div>
+  </div>
+
+  <!-- CUTSCENE OVERLAY -->
+  <div id="cutscene-overlay" class="cutscene-overlay" hidden>
+    <div class="cs-top">
+      <strong id="cs-title">OPERATION TALONFALL</strong>
+      <div class="cs-actions">
+        <span id="cs-paused-tag" class="pill-warn" hidden>PAUSED — PRESS RESUME</span>
+        <button id="btn-cs-resume" class="mini-btn" hidden>RESUME</button>
+        <button id="btn-cs-skip" class="mini-btn">SKIP ›</button>
+      </div>
+    </div>
+    <div class="cs-bottom">
+      <p id="cs-subtitle" class="cs-subtitle"></p>
+      <div class="cs-bar"><div id="cs-progress"></div></div>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pause-modal" class="modal" hidden>
+    <div class="modal-card panel">
+      <h2>FLIGHT PAUSED</h2>
+      <p id="pause-reason" class="mono-dim">System paused</p>
+      <div class="stack-btns">
+        <button id="btn-resume" class="btn-primary">RESUME SORTIE</button>
+        <button id="btn-restart-cp" class="btn-accent">RESTART LAST CHECKPOINT</button>
+        <button id="btn-replay-last" class="btn-sec" hidden>WATCH INSTANT REPLAY</button>
+        <button id="btn-pause-options" class="btn-sec">OPTIONS</button>
+        <button id="btn-quit-title" class="btn-sec">SAVE &amp; RETURN TO TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO MODE BAR -->
+  <div id="photo-bar" class="photo-bar" hidden>
+    <span>PHOTO MODE · Drag to orbit · Wheel to zoom</span>
+    <button id="btn-photo-exit" class="mini-btn">EXIT PHOTO MODE (P)</button>
+  </div>
+
+  <!-- GAME OVER / VICTORY & SCORE UPLOAD MODAL -->
+  <div id="end-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <h2 id="end-title">SORTIE COMPLETE</h2>
+      <p id="end-summary" class="mono-dim"></p>
+      <div id="end-initials-box" class="initials-box">
+        <label for="input-initials">PILOT CALLSIGN (1–4 CHARS)</label>
+        <div class="initials-row">
+          <input id="input-initials" type="text" maxlength="4" value="ACE" autocomplete="off" />
+          <button id="btn-submit-score" class="btn-primary">POST SCORE</button>
+        </div>
+        <div id="end-rank-msg" class="mono-dim"></div>
+      </div>
+      <div class="board-head">
+        <h3>RECORDS</h3>
+        <div class="tab-group">
+          <button id="end-tab-world" class="tab-btn active">WORLD</button>
+          <button id="end-tab-local" class="tab-btn">LOCAL</button>
+        </div>
+      </div>
+      <div id="end-scores-list" class="scores-table"></div>
+      <div class="row-btns">
+        <button id="btn-end-replay" class="btn-sec" hidden>INSTANT REPLAY</button>
+        <button id="btn-end-loop2" class="btn-accent" hidden>START LOOP 2</button>
+        <button id="btn-end-retry" class="btn-primary">FLY AGAIN</button>
+        <button id="btn-end-title" class="btn-sec">TITLE SCREEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTIONS MODAL -->
+  <div id="options-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head"><h2>FLIGHT OPTIONS</h2><button class="close-x" data-close="options-modal">×</button></div>
+      <div class="opt-grid">
+        <label>Music Volume <input id="opt-music" type="range" min="0" max="1" step="0.05" /></label>
+        <label>Effects Volume <input id="opt-sfx" type="range" min="0" max="1" step="0.05" /></label>
+        <label>Cutscene Voice <input id="opt-voice" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="chk"><input id="opt-narration" type="checkbox" /> Cutscene Narration ON</label>
+        <label class="chk"><input id="opt-autofire" type="checkbox" /> Auto-Fire Gun</label>
+        <label class="chk"><input id="opt-togglefire" type="checkbox" /> Toggle Fire Mode (vs Hold)</label>
+        <label class="chk"><input id="opt-cinematic" type="checkbox" /> Cinematic Effects (Bloom / Haze)</label>
+        <label class="chk"><input id="opt-reducedflash" type="checkbox" /> Reduced Flash</label>
+        <label class="chk"><input id="opt-shake" type="checkbox" /> Screen Shake</label>
+        <label class="chk"><input id="opt-colorblind" type="checkbox" /> Colour-Blind-Safe Shot Colours</label>
+      </div>
+      <h3>KEY &amp; GAMEPAD REMAPPING</h3>
+      <div id="remap-list" class="remap-grid"></div>
+      <div class="row-btns">
+        <button id="btn-reset-opts" class="btn-sec">RESET DEFAULTS</button>
+        <button class="btn-primary" data-close="options-modal">SAVE &amp; CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TROPHY ROOM MODAL -->
+  <div id="trophy-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head">
+        <h2>TROPHY ROOM · <span id="trophy-pts" class="mono">0 / 0 PTS</span></h2>
+        <button class="close-x" data-close="trophy-modal">×</button>
+      </div>
+      <div class="tab-group" style="margin-bottom:10px">
+        <button id="trophy-tab-list" class="tab-btn active">MEDALS (<span id="trophy-cnt">0/42</span>)</button>
+        <button id="trophy-tab-world" class="tab-btn">WORLD RANKING</button>
+      </div>
+      <div id="trophy-list" class="trophy-grid"></div>
+      <div id="trophy-world" class="scores-table" hidden>Loading worldwide trophy standings...</div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="howto-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head"><h2>HOW TO PLAY</h2><button class="close-x" data-close="howto-modal">×</button></div>
+      <div class="howto-grid">
+        <div class="howto-card">
+          <h3>1. TWO WEAPONS</h3>
+          <p><strong>Forward Rail-Gun</strong> clears aerial fighters and incoming SAM missiles. <strong>Ground Bombs</strong> strike emplacements, armor, naval gunboats, trains, and buried caches.</p>
+        </div>
+        <div class="howto-card">
+          <h3>2. THE GROUND SIGHT</h3>
+          <p>Your bomb sight sits a fixed distance ahead of the Kestrel. When it snaps red/gold, a ground target is lined up. When it flashes <strong>cyan</strong> over empty earth, you found a <strong>Hidden Cache</strong>—bomb it!</p>
+        </div>
+        <div class="howto-card">
+          <h3>3. PICK-UPS &amp; SPECIAL</h3>
+          <p>Collect yellow Weapon Cores, orange Bomb Packs, cyan Shields, purple Tempest Pulse charges (clears bullets &amp; crowds), and green Extra Craft. Quick kills build score chains up to x5.</p>
+        </div>
+        <div class="howto-card">
+          <h3>4. CONTROLS</h3>
+          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · P Photo · Esc Pause.<br/>
+          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB/RB Special (with rumble).<br/>
+          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap BOMB / PULSE.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACT SELECT (PRACTICE) MODAL -->
+  <div id="act-modal" class="modal" hidden>
+    <div class="modal-card panel">
+      <div class="modal-head"><h2>ACT SELECT (PRACTICE)</h2><button class="close-x" data-close="act-modal">×</button></div>
+      <p class="mono-dim">Practice runs unlock no achievements and do not post to world boards.</p>
+      <div id="act-select-list" class="stack-btns"></div>
+    </div>
+  </div>
+
+  <!-- AI PLAYTHROUGH PICKER MODAL -->
+  <div id="ai-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head"><h2>AI PLAYTHROUGH DIRECTOR</h2><button class="close-x" data-close="ai-modal">×</button></div>
+      <p class="mono-dim">Watch the smart autopilot play any region, boss fight, or showcase a specific enemy machine.</p>
+      <div class="ai-picker-row">
+        <label>Region (1–15) <select id="ai-pick-region"></select></label>
+        <label>Or Jump to Boss <select id="ai-pick-boss">
+          <option value="0">Normal Region Scroll</option>
+          <option value="1">Act 1: Iron Leviathan</option>
+          <option value="2">Act 2: Colossus Express</option>
+          <option value="3">Act 3: Typhoon Bastion</option>
+          <option value="4">Act 4: Aegis Monolith</option>
+          <option value="5">Act 5: Solaris Sovereign</option>
+        </select></label>
+      </div>
+      <div class="ai-picker-row">
+        <label>Feature This Machine <select id="ai-pick-machine"></select></label>
+      </div>
+      <div class="row-btns">
+        <button id="btn-ai-launch" class="btn-primary">WATCH AI PLAYTHROUGH</button>
+        <button class="btn-sec" data-close="ai-modal">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CO-OP MODAL (LOCAL DESKTOP + ONLINE TF- RELAY) -->
+  <div id="coop-modal" class="modal" hidden>
+    <div class="modal-card panel">
+      <div class="modal-head"><h2>2-PLAYER CO-OP</h2><button class="close-x" data-close="coop-modal">×</button></div>
+      <div id="local-coop-box" class="coop-sec">
+        <h3>SAME DEVICE (DESKTOP ONLY)</h3>
+        <p class="mono-dim">Keyboard + Gamepad, or Two Gamepads.</p>
+        <button id="btn-local-coop" class="btn-primary">LAUNCH LOCAL 2P CO-OP</button>
+      </div>
+      <div class="coop-sec">
+        <h3>ONLINE CO-OP (ROOM PREFIX TF-)</h3>
+        <div class="initials-row">
+          <input id="coop-room-input" type="text" maxlength="10" placeholder="TF-XXXX" />
+          <button id="btn-coop-connect" class="btn-accent">JOIN / CREATE</button>
+        </div>
+        <div id="coop-status" class="mono-dim">Not connected</div>
+        <div id="coop-peers" class="mono-dim"></div>
+        <button id="btn-coop-start-online" class="btn-primary" hidden>START ONLINE SORTIE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ?test=1 SELF-TEST OVERLAY -->
+  <pre id="selftest-out" class="selftest-out" hidden></pre>
+
+  <script type="module" src="./js/main.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+// scripts/talonfall/_server.mjs — Lightweight local static HTTP server + Chrome launcher helper for Talonfall tests
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire('D:/Projects/.tmp/tf-tools/package.json');
+export const { chromium } = require('playwright-core');
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = path.resolve(__dirname, '..', '..');
+export const GAME_DIR = path.join(REPO_ROOT, 'games', '2026-12-10', 'talonfall');
+export const OUT_DIR = 'C:/Users/jrb04/.gemini/antigravity/brain/eae83743-e207-4956-a460-4f16c56cfbe0/talonfall_shots';
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js':   'application/javascript; charset=utf-8',
+  '.mjs':  'application/javascript; charset=utf-8',
+  '.css':  'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.mp3':  'audio/mpeg',
+  '.webp': 'image/webp',
+  '.png':  'image/png',
+  '.svg':  'image/svg+xml',
+};
+
+export async function startStaticServer(rootDir = REPO_ROOT) {
+  const server = http.createServer((req, res) => {
+    const cleanUrl = (req.url || '/').split('?')[0];
+    let filePath = path.join(rootDir, decodeURIComponent(cleanUrl));
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(filePath, 'index.html');
+    }
+    if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+      res.writeHead(404);
+      res.end('Not Found');
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    fs.createReadStream(filePath).pipe(res);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  return {
+    url: `http://127.0.0.1:${port}`,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+export async function launchBrowser() {
+  const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  return chromium.launch({
+    executablePath: chromePath,
+    headless: true,
+    args: [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--no-sandbox',
+    ],
+  });
+}
+
+// Mock score endpoint so tests NEVER hit real worldwide leaderboards
+export async function mockScoreEndpoint(page) {
+  let postHits = 0;
+  await page.route('https://game-scores.jez237.workers.dev/**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'POST') {
+      postHits++;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, rank: 1, total: 1 }) });
+    } else {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          { initials: 'JEZ', score: 184200, wave: 4, level: 11, phase: 1, ts: Date.now() },
+          { initials: 'KST', score: 142900, wave: 3, level: 9, phase: 0, ts: Date.now() },
+          { initials: 'ACE', score: 96500, wave: 2, level: 6, phase: 2, ts: Date.now() },
+        ]),
+      });
+    }
+  });
+  return { getPostHits: () => postHits };
+}
