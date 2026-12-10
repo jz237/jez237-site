@@ -22471,5 +22471,59 @@
     ]
    }
   ]
+ },
+ "2026-12-10-factual-infographic-factual-infographic-rosacea-persistent-": {
+  "dek": "Rosacea is a long-term skin condition centered on the face. Flushing, persistent redness, visible vessels and acne-like bumps can vary between people and between flares.",
+  "glance": [
+   [
+    "Main area",
+    "Central face"
+   ],
+   [
+    "Course",
+    "Long-term, with flares and remission"
+   ],
+   [
+    "Cause",
+    "Not known"
+   ],
+   [
+    "Treatment",
+    "Symptom control, not a cure"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Changes across the face",
+    "body": [
+     "Flushing can become persistent redness, with thin visible vessels on the cheeks and nose. Red or pus-filled bumps may resemble acne. Skin may burn or sting and can feel dry. Some people develop thickened skin, particularly on the nose, but this is not universal. Redness may be harder to see on brown or black skin."
+    ],
+    "sources": [
+     "N",
+     "H"
+    ]
+   },
+   {
+    "heading": "Triggers and symptom control",
+    "body": [
+     "The cause is not known. Sunlight, temperature extremes, hot drinks and spicy foods can worsen symptoms, but triggers vary among individuals. Rosacea is not caused by poor hygiene and is not contagious. Clinical evaluation matters because other skin conditions can resemble it.",
+     "There is no cure. Clinician-selected prescription creams or gels and oral antibiotics can help control symptoms. Gentle sensitive-skin care, regular moisturizer, SPF 30 or higher sun protection and identifying personal triggers are management measures. Treatment varies between people."
+    ],
+    "sources": [
+     "H",
+     "L"
+    ]
+   },
+   {
+    "heading": "When the eyes are involved",
+    "body": [
+     "Ocular rosacea can cause gritty, sore, red, watery or dry eyes and irritated eyelids. Untreated eye involvement can damage vision. Painful eyes, blurred vision, light sensitivity or red gritty eyes with rosacea warrant urgent medical assessment."
+    ],
+    "sources": [
+     "N",
+     "H"
+    ]
+   }
+  ]
  }
 }

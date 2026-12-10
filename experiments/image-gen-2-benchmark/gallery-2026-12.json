@@ -228,6 +228,136 @@
     }
   },
   {
+    "id": "2026-12-10-factual-infographic-factual-infographic-rosacea-persistent-",
+    "title": "Factual infographic: Rosacea — Persistent Facial Inflammation",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; archive_slot=2026-12-10T17:20; concept=rosacea-facial-redness-visible-vessels; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished medical infographic directly, not a mockup. Title: ROSACEA. Subtitle: Persistent facial redness and inflammation. Artwork-led contemporary anatomical gouache and fine technical ink, ivory background with petrol-blue type and coral-red skin details. A large dignified three-quarter portrait of a fictional 48-year-old man with warm medium complexion, short salt-and-pepper curls, broad nose and clean-shaven rounded face dominates the left and center. Show localized cheek and nose erythema, delicate visible surface vessels and a few inflammatory bumps with nuanced realistic pores, soft side lighting and precise skin texture. This is an educational illustration, not a real patient. A curved magnifying pathway from the cheek opens into an enlarged skin-surface study showing fine visible vessels and raised red bumps, explicitly labeled schematic; do not invent immune pathways, microbes or microscopic causes. Open fine leader lines connect short labels: Flushing and persistent redness; Visible facial vessels; Acne-like bumps; Burning or stinging. A small nose contour study, organically nested below, says Skin thickening can occur, not in everyone. On the right, a small exquisitely shaded eye and eyelid study connects to Ocular rosacea: gritty, red, dry or watery eyes. Give the urgent line clear readable emphasis: Painful eyes, blurred vision, light sensitivity or red gritty eyes: urgent medical assessment. Sweep a loose arc of tiny sun, warm drink and temperature icons through negative space with the text Triggers vary: sunlight, temperature extremes, hot drinks, spicy foods. Separate trigger association from unknown cause: Cause not known. At the bottom weave a broad unboxed management ribbon: Gentle skin care and moisturizer; SPF 30+ sun protection; Identify personal triggers; Clinician-selected creams, gels or oral antibiotics. Small concise notes: No cure, but symptoms can be controlled. Redness may be harder to see on darker skin. Not contagious. Diagnosis requires clinical evaluation. Footer: General education, not a diagnosis. Symptoms vary; flares and remission occur. Use generous breathing room, asymmetric scales, graceful curved connectors and precise readable typography. No rigid grid, detached cards, bibliography, URLs, logos, invented statistics, drug doses or promises of cure. Rich facial and skin detail without gore. Only depict supported surface findings, not speculative disease mechanisms.",
+    "image": "images/2026-12-10-factual-infographic-factual-infographic-rosacea-persistent-.jpg",
+    "thumb": "thumbs/2026-12-10-factual-infographic-factual-infographic-rosacea-persistent-.webp",
+    "color": "#d7bfad",
+    "date": "2026-12-10",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "rosacea-facial-redness-visible-vessels",
+      "imageSha256": "3e07c1531f169cf30830963a9cf3fc295037aeaf135f132b5d990b0fedd97de6",
+      "imageDHash": "c08e0ece8cbcbaaa"
+    },
+    "factualInfographic": {
+      "topic": "How rosacea causes persistent facial redness and visible vessels, varies between flares, and is evaluated and managed",
+      "description": "An artwork-led guide to rosacea, variable facial and eye symptoms, triggers, clinical evaluation and management.",
+      "sourceNote": "NIAMS and NHS: verified symptoms, variable triggers, management and urgent eye assessment. https://www.niams.nih.gov/health-topics/rosacea https://www.niams.nih.gov/health-topics/rosacea/diagnosis-treatment-and-steps-to-take https://www.nhs.uk/conditions/rosacea/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-10T22:21:06.607543+00:00",
+        "sources": [
+          {
+            "id": "N",
+            "publisher": "NIAMS",
+            "title": "Rosacea symptoms",
+            "sourceType": "government-agency",
+            "url": "https://www.niams.nih.gov/health-topics/rosacea"
+          },
+          {
+            "id": "L",
+            "publisher": "NIAMS",
+            "title": "Living with rosacea",
+            "sourceType": "government-agency",
+            "url": "https://www.niams.nih.gov/health-topics/rosacea/diagnosis-treatment-and-steps-to-take"
+          },
+          {
+            "id": "H",
+            "publisher": "NHS",
+            "title": "Rosacea",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/rosacea/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Rosacea is a long-term skin condition mainly affecting the central face; symptoms vary among people and can alternate between flares and remission.",
+            "sourceIds": [
+              "N",
+              "H"
+            ]
+          },
+          {
+            "claim": "Facial flushing can become persistent redness; thin visible blood vessels can appear on cheeks and nose.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Red or pus-filled bumps may resemble acne; skin may burn or sting and can feel dry.",
+            "sourceIds": [
+              "N",
+              "H"
+            ]
+          },
+          {
+            "claim": "Skin can thicken, especially on the nose; this is not present in every person.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "The cause is not known; sunlight, temperature extremes, hot drinks and spicy foods can trigger worsening symptoms, with triggers varying among individuals.",
+            "sourceIds": [
+              "H",
+              "L"
+            ]
+          },
+          {
+            "claim": "Redness may be harder to see on brown or black skin.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Rosacea is not caused by poor hygiene and is not contagious.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Clinical evaluation is needed because rosacea can resemble acne, dermatitis and other conditions.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "There is no cure, but clinician-selected prescription creams or gels and oral antibiotics can help control symptoms; treatment varies.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Gentle sensitive-skin care, regular moisturizer, sun protection with SPF 30 or higher and identifying personal triggers can help manage rosacea.",
+            "sourceIds": [
+              "L",
+              "H"
+            ]
+          },
+          {
+            "claim": "Ocular rosacea can cause gritty, sore, red, watery or dry eyes and irritated eyelids; untreated eye involvement can damage vision.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Painful eyes, blurred vision, light sensitivity or red gritty eyes with rosacea warrant urgent medical assessment.",
+            "sourceIds": [
+              "H"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-10-factual-infographic-factual-infographic-frozen-shoulder-a-t",
     "title": "Factual infographic: Frozen Shoulder — A Tightening Capsule",
     "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; archive_slot=2026-12-10T14:20; concept=adhesive-capsulitis-shoulder-capsule-restricted-motion; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
