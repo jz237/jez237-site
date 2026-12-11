@@ -16,10 +16,12 @@ checked against its Git SHA-256 by public download. `app.js` loads `sids/` paths
 `https://media.jez237.com/experiments/sid-player/`; `_redirects` forwards old URLs. Add new
 SID tunes to R2, not Git. The files stay in Git history if they are ever needed.
 
-GitHub Pages has no server-side redirect support for binary URLs. Its build
-therefore restores only previously served video files from R2 into the disposable
-payload, verifying every checksum. This is an intentional compatibility exception,
-not source storage. Do not run `scripts/restore_legacy_media.py` for Cloudflare.
+As of December 11, 2026, the GitHub Pages mirror no longer runs
+`scripts/restore_legacy_media.py` to rehydrate the 21 legacy R2 videos (~421 MiB)
+into its disposable payload, keeping the mirror well under GitHub's 1 GB limit
+and avoiding deploy sync timeouts. `scripts/restore_legacy_media.py` remains in
+Git for reference only; never run it for Cloudflare. `jez237.com` (Cloudflare
+Pages) continues serving and redirecting all manifest objects from `media.jez237.com`.
 
 ## GitHub mirror size budget (November 9, 2026)
 
@@ -36,10 +38,10 @@ and move their own open windows to the canonical game; unrelated apps and caches
 are untouched. The mirror 404 also forwards deep navigation in those two sections.
 The shared `demos/assets/` thumbnails remain local for the main landing page.
 The mirror is no longer an independent offline host for games/demos; raw asset
-fetches must use the canonical site. This does not change the checksum-verified
-legacy video restoration described above, which still runs after stub generation.
+fetches must use the canonical site. Legacy R2 video rehydration on the mirror
+was subsequently retired on December 11, 2026 (see above).
 
-`scripts/prepare_pages_mirror.py check _site` runs **after** restoration and rejects
+`scripts/prepare_pages_mirror.py check _site` rejects
 payloads exceeding 900,000,000 bytes including a per-file tar-header reserve. This
 is an aggregate GitHub limit, separate from the Cloudflare 25 MiB per-file guard.
 Do not raise the budget or pass this GitHub-only payload to Cloudflare. Further

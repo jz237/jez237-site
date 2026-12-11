@@ -72,7 +72,6 @@ jobs:
             /scripts/prune_pages_artifacts.test.mjs
             /scripts/prepare_pages_mirror.py
             /scripts/prepare_pages_mirror_test.py
-            /scripts/restore_legacy_media.py
             /scripts/media-r2.test.mjs
             /media-r2-manifest.json
             /shared/media-redirects.mjs
@@ -190,9 +189,6 @@ jobs:
           cp -a demos/assets _site/demos/assets
           # Keep gallery previews; the interactive film opens on the canonical site.
           cp multimedia/port-richmond-halloween-intro/{og.jpg,poster.jpg,thumb.webp} _site/multimedia/port-richmond-halloween-intro/
-
-      - name: Preserve legacy direct video URLs from R2
-        run: python3 scripts/restore_legacy_media.py _site
 
       - name: Enforce GitHub Pages total-size budget
         run: |
