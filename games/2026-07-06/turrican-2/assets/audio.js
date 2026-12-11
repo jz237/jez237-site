@@ -832,15 +832,11 @@
       oneup: ['Extra life!', 'One up! Reinforcements locked in.'],
       lowenergy: ['Armor critical! Find energy, now!', 'Warning! Suit integrity failing!'],
       lowtime: ["Clock's running out. Move it!", 'Time critical! Hurry, trooper!'],
-      weapon: ['Weapon upgraded!', 'Firepower boosted!', "Now that's firepower!"],
       'weapon-scatter': ['Scatter!'], 'weapon-lance': ['Arc Lance!'], 'weapon-ricochet': ['Ricochet!'],
       'weapon-seeker': ['Seeker Swarm!'], 'weapon-flare': ['Solar Flare!'], 'weapon-prism': ['Prism Cannon!'],
       death: ['Trooper down! Get back in there!', "You're hit! Shake it off!"],
       gameover: ['Mission failed. Kethra falls to the Sovereign.', 'Signal lost. The Sovereign endures... for now.'],
       victory: ['The Sovereign is shattered! Kethra is free! Magnificent work, trooper!', "It's over! The Spire has fallen, and Kethra is free!"],
-      shmup: ['Fighter online! Punch it through the rift!', "You've got the ship. Fly hard, trooper!"],
-      freeze: ['Cryo burst!', 'Freeze them solid!'],
-      shockwall: ['Shockwall!'],
       world1: ['World one. Shattered Mesa.'], world2: ['World two. Drowned Vaults.'], world3: ['World three. Rift Run.'],
       world4: ['World four. Cinder Foundry.'], world5: ['World five. The Hollow Spire.'],
       'bosswarn-warden': ['Warning! The Dune Warden approaches!'],
@@ -860,8 +856,8 @@
     //   'big'  the clock running out: only after the gap
     //   0..1   routine callouts: the gap, then this chance, and the same event
     //          not again within VO_SAME ms
-    //   none   never spoken (cryo, shockwall, the shmup "fighter online" line,
-    //          generic "weapon upgraded")
+    //   none   never spoken (the cryo, shockwall, fighter-ship and generic
+    //          "weapon upgraded" lines were cut, and their files removed, on 2026-12-10)
     const VO_GAP = 25000, VO_SAME = 90000, VO_BUSY = 8000, VO_WAIT = 9000;
     const VO_RULE = {
       title: 'key', start: 'key', victory: 'key', gameover: 'key', bosswarn: 'key',
@@ -888,7 +884,7 @@
       if (voNow() - pk.at < VO_WAIT) speak(pk.name);
     }
     // A DIFFERENT announcer every game: voice sets live at assets/audio/vo/<voice>-<event>-<i>.mp3
-    const VOICES = ['harry', 'bella', 'brian', 'callum', 'charlie', 'chris', 'eric', 'jessica', 'liam', 'lily', 'matilda'];
+    const VOICES = ['harry', 'bella', 'brian', 'lily'];   // trimmed from 11 on 2026-12-10 to stay under Pages' file limit
     let voiceName = VOICES[Math.floor(Math.random() * VOICES.length)], lastVoiceName = null;
     function rollVoice() {
       let vn = VOICES[Math.floor(Math.random() * VOICES.length)];
