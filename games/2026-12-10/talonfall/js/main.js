@@ -1,19 +1,19 @@
 // Talonfall 2026 — Application Orchestrator (UI, Loop, Modes, Replay, Photo, Co-op, ?test=1 Self-Test)
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
-  getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD,
-} from './config.js?v=2';
-import { hashString, getRegionById } from './rng.js?v=2';
-import { createSim } from './sim.js?v=2';
-import { createDemoAI } from './ai.js?v=2';
-import { createRenderer } from './render.js?v=2';
-import { createAudioEngine } from './audio.js?v=2';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=2';
-import { createSaveManager } from './save.js?v=2';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=2';
-import { createAchievementManager } from './achievements.js?v=2';
-import { createCutsceneController } from './cutscenes.js?v=2';
-import { createCoopClient, makeRoomCode } from './net.js?v=2';
+  getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
+} from './config.js?v=3';
+import { hashString, getRegionById } from './rng.js?v=3';
+import { createSim } from './sim.js?v=3';
+import { createDemoAI } from './ai.js?v=3';
+import { createRenderer } from './render.js?v=3';
+import { createAudioEngine } from './audio.js?v=3';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=3';
+import { createSaveManager } from './save.js?v=3';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=3';
+import { createAchievementManager } from './achievements.js?v=3';
+import { createCutsceneController } from './cutscenes.js?v=3';
+import { createCoopClient, makeRoomCode } from './net.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -37,7 +37,7 @@ const defaultOpts = {
   padmap: { ...DEFAULT_PADMAP },
 };
 let userOpts = saveMgr.loadOptions(defaultOpts);
-// options saved by an older version have no binding for newer actions
+// Saves from before v3 have no morph binding: fill any missing action from the defaults.
 userOpts.keymap = { ...DEFAULT_KEYMAP, ...(userOpts.keymap || {}) };
 userOpts.padmap = { ...DEFAULT_PADMAP, ...(userOpts.padmap || {}) };
 
@@ -85,6 +85,9 @@ let replayState = null;
 let bannerTimer = 0;
 let remappingKey = null;
 let activeEndCtx = null;
+let morphTipShown = false;
+let salvageTipShown = false;
+let popCount = 0;
 
 // Cutscene controller
 const cutscenes = createCutsceneController({
@@ -139,10 +142,84 @@ const input = createInputManager(canvas, {
   },
 });
 
-function showBanner(text, dur = 3.2) {
-  $('hud-banner').textContent = text;
-  $('hud-banner').hidden = false;
+function showBanner(text, dur = 3.2, kind = '') {
+  const b = $('hud-banner');
+  b.textContent = text;
+  b.className = 'hud-banner' + (kind ? ' ' + kind : '');
+  b.hidden = false;
   bannerTimer = dur;
+}
+
+// Floating call-out at a world position (score, salvage, kills)
+function pop(text, wx, wz, cls = '', wy = 3) {
+  if (popCount >= 16 || renderer.visual.photoMode) return;
+  const s = renderer.projectToScreen(wx, wy, wz);
+  if (!s.inView) return;
+  const el = document.createElement('span');
+  el.className = 'pop' + (cls ? ' ' + cls : '');
+  el.textContent = text;
+  el.style.left = `${Math.round(s.x)}px`;
+  el.style.top = `${Math.round(s.y)}px`;
+  popCount++;
+  el.addEventListener('animationend', () => { el.remove(); popCount--; });
+  $('pop-layer').appendChild(el);
+}
+
+function morphKeyLabel() {
+  if (input.isTouchDevice) return 'TAP MORPH';
+  return `PRESS ${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')}`;
+}
+
+// Banners, call-outs, hit-stop and rumble for the v3 systems
+function handleFeedback(ev, st) {
+  const human = !st.isDemo;
+  switch (ev.type) {
+    case 'score_pop':
+      if (ev.pts >= 400 || ev.chain >= 3) pop(`+${ev.pts.toLocaleString()}${ev.chain >= 2 ? ` x${ev.chain}` : ''}`, ev.x, ev.z, ev.pts >= 1500 ? 'big' : '', PLAYFIELD.CRAFT_Y);
+      break;
+    case 'salvage':
+      pop(`SALVAGE +${ev.pts.toLocaleString()}`, ev.x, ev.z, 'salv', 1.5);
+      if (human) input.rumble(50, 0.2, 0.3);
+      break;
+    case 'ground_kill':
+      if (ev.source === 'cannon' && human && !salvageTipShown && st.salvage.length) {
+        salvageTipShown = true;
+        showBanner('GREEN SALVAGE CORES — DRIVE OVER THEM AS THE PROWLER', 3.4, 'gold');
+      }
+      break;
+    case 'morph':
+      if (human) input.rumble(60, 0.3, 0.2);
+      break;
+    case 'ram':
+      pop('IMPACT', ev.x, ev.z, 'hot', 1.5);
+      break;
+    case 'overdrive_start':
+      showBanner('OVERDRIVE — SCORE ×2 · GUNS HOT', 2.2, 'gold');
+      slowMoTimer = Math.max(slowMoTimer, 0.16);
+      if (human) input.rumble(260, 0.6, 0.9);
+      break;
+    case 'warden_spawn':
+      showBanner('WARNING — WARDEN SENTINEL INBOUND', 2.8, 'alert');
+      break;
+    case 'warden_kill':
+      showBanner('WARDEN DESTROYED · +4,000', 2.4, 'gold');
+      pop('WARDEN DOWN', ev.x, ev.z, 'big hot', PLAYFIELD.CRAFT_Y);
+      slowMoTimer = Math.max(slowMoTimer, 0.55);
+      if (human) input.rumble(320, 0.7, 1.0);
+      break;
+    case 'warden_escaped':
+      showBanner('WARDEN WITHDREW', 1.8);
+      break;
+    case 'boss_defeated':
+      slowMoTimer = Math.max(slowMoTimer, 0.9);
+      break;
+    case 'extra_life': {
+      const p = st.players[0];
+      if (p) pop('EXTRA CRAFT', p.x, p.z, 'big salv', PLAYFIELD.CRAFT_Y);
+      break;
+    }
+    default:
+  }
 }
 
 function closeAllModals() {
@@ -180,7 +257,7 @@ function renderScoresHtml(rows, highlight = null, isAchievements = false) {
     : '<div class="score-row hdr"><span>#</span><span>TAG</span><span>SCORE</span><span>ACT/REG</span><span>RST</span></div>';
   return hdr + rows.slice(0, 20).map((r, i) => {
     const mine = highlight && r.initials === highlight.initials && r.score === highlight.score;
-    const col4 = isAchievements ? `${r.level || 0}/42` : `A${r.wave || 1}·R${r.level || 1}`;
+    const col4 = isAchievements ? `${r.level || 0}/${ACHIEVEMENT_DEFS.length}` : `A${r.wave || 1}·R${r.level || 1}`;
     const col5 = isAchievements ? '' : `${r.phase || 0}`;
     return `<div class="score-row${mine ? ' mine' : ''}"><span>${i + 1}</span><strong>${r.initials || '---'}</strong><span>${Number(r.score || 0).toLocaleString()}</span><span>${col4}</span><span>${col5}</span></div>`;
   }).join('');
@@ -247,6 +324,10 @@ function startRun(opts = {}) {
   if (opts.restoreSave) sim.restoreFromSave(opts.restoreSave);
   demoAI = createDemoAI();
   replayState = null;
+  morphTipShown = isDemo; salvageTipShown = isDemo;
+  slowMoTimer = 0;
+  audio.setMusicMuffled(false);
+  $('pop-layer').textContent = ''; popCount = 0;
 
   $('title-screen').hidden = true;
   $('load-bar-wrap').hidden = true;
@@ -278,6 +359,7 @@ function pauseGame(reason = 'Paused') {
   $('pause-reason').textContent = reason;
   $('btn-replay-last').hidden = !(sim.state.lastDeathReplay || sim.state.lastBossReplay);
   $('pause-modal').hidden = false;
+  audio.setMusicMuffled(true);
 }
 
 function resumeGame() {
@@ -286,6 +368,7 @@ function resumeGame() {
   renderer.visual.photoMode = false;
   $('photo-bar').hidden = true;
   screen = 'playing';
+  audio.setMusicMuffled(false);
 }
 
 function togglePhotoMode() {
@@ -294,6 +377,7 @@ function togglePhotoMode() {
   if (renderer.visual.photoMode) {
     screen = 'paused';
     $('pause-modal').hidden = true;
+    audio.setMusicMuffled(false);
   } else {
     screen = 'playing';
   }
@@ -306,7 +390,10 @@ function returnToTitle() {
   $('photo-bar').hidden = true;
   $('hud').hidden = true;
   $('title-screen').hidden = false;
-  audio.stopMusic();
+  $('od-vignette').hidden = true;
+  $('pop-layer').textContent = ''; popCount = 0;
+  audio.setMusicMuffled(false);
+  audio.playTrack('title');
   input.releaseWakeLock();
   screen = 'title';
   attractIdle = 0;
@@ -319,6 +406,8 @@ function returnToTitle() {
 async function showEndScreen(isVictory) {
   screen = 'ended';
   $('hud').hidden = true;
+  audio.setMusicMuffled(false);
+  if (!isVictory) audio.playTrack('gameover');
   input.releaseWakeLock();
   if (sim.state.mode === 'campaign' && !sim.state.isDemo) saveMgr.clearActiveRun();
   if (isVictory && sim.state.mode === 'campaign') saveMgr.markActReached(5, true);
@@ -397,7 +486,7 @@ function renderRemapList() {
   $('remap-list').innerHTML = actions.map((a) => `
     <div class="remap-item">
       <span>${a.toUpperCase()}</span>
-      <button class="mini-btn" data-remap="${a}">${remappingKey === a ? 'PRESS KEY...' : userOpts.keymap[a]}</button>
+      <button class="mini-btn" data-remap="${a}">${remappingKey === a ? 'PRESS KEY...' : (userOpts.keymap[a] || DEFAULT_KEYMAP[a])}</button>
     </div>
   `).join('');
   $('remap-list').querySelectorAll('[data-remap]').forEach((b) => {
@@ -438,11 +527,42 @@ function updateHud() {
   if (p0) {
     $('hud-lives').textContent = `CRAFT ×${p0.lives}`;
     $('hud-shield').textContent = `SHD ${p0.shield}`;
-    const hold = p0.form ? ` · HOLD ${Math.max(0, st.brake || 0).toFixed(1)}s${st.scrollK < -0.05 ? ' ◄◄' : st.scrollK < 0.5 ? ' ■' : ''}` : '';
-    $('hud-weapons').textContent = `${p0.form ? 'CRAWLER' : 'FLIGHT'}${hold} · G${p0.gunLevel} · B${p0.bombLevel} · SP${p0.specials}`;
+    $('hud-weapons').textContent = `G${p0.gunLevel} · B${p0.bombLevel} · SP${p0.specials}`;
     $('touch-sp-cnt').textContent = String(p0.specials);
+    const ground = p0.form === 'ground';
+    const fb = $('hud-form');
+    fb.textContent = ground ? 'PROWLER' : 'FLYER';
+    $('hud-morph-hint').textContent = ground
+      ? `HOLD ${Math.max(0, st.brake || 0).toFixed(1)}s${st.scrollK < -0.05 ? ' ◄◄' : st.scrollK < 0.5 ? ' ■' : ''}`
+      : `${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')} · MORPH`;
+    fb.className = 'form-badge' + (ground ? ' ground' : '') + (p0.morphCd > 0 ? ' cooling' : '');
+    $('btn-touch-morph').classList.toggle('ground', ground);
+    $('btn-touch-morph').textContent = ground ? 'FLY' : 'PROWL';
+    $('pip-d1').className = p0.drones >= 1 ? 'on' : '';
+    $('pip-d2').className = p0.drones >= 2 ? 'on' : '';
+    $('pip-m1').className = p0.missileLevel >= 1 ? 'on' : '';
+    $('pip-m2').className = p0.missileLevel >= 2 ? 'on' : '';
   }
-  if (st.boss && !st.boss.defeated) {
+  const odOn = st.overdriveTimer > 0;
+  $('hud-od-fill').style.width = `${Math.round((odOn ? st.overdriveTimer / 8 : st.overdrive) * 100)}%`;
+  $('hud-od-label').textContent = odOn ? `OVERDRIVE ×2 · ${st.overdriveTimer.toFixed(1)}s` : 'OVERDRIVE';
+  $('hud-deck').classList.toggle('od-on', odOn);
+  $('od-vignette').hidden = !odOn;
+
+  // One-time coaching for the morph, once ground machines are on screen
+  if (!morphTipShown && !st.isDemo && bannerTimer <= 0 && st.regionTime > 9 && st.groundEnemies.length >= 2) {
+    morphTipShown = true;
+    if (st.stats.morphs === 0) showBanner(`${morphKeyLabel()} — DROP TO PROWLER FORM: DECK CANNON, AIR FIRE PASSES OVERHEAD`, 5.2, 'gold');
+  }
+
+  const warden = (!st.boss || st.boss.defeated) ? st.airEnemies.find((e) => e.type === 'warden') : null;
+  $('boss-bar').classList.toggle('warden', !!warden);
+  if (warden) {
+    $('boss-bar').hidden = false;
+    $('boss-name').textContent = 'WARDEN SENTINEL';
+    $('boss-sub').textContent = 'Elite escort · destroy it before it withdraws';
+    $('boss-hp-fill').style.width = `${Math.max(0, Math.round((warden.hp / (warden.maxHp || warden.hp || 1)) * 100))}%`;
+  } else if (st.boss && !st.boss.defeated) {
     $('boss-bar').hidden = false;
     $('boss-name').textContent = st.boss.name;
     $('boss-sub').textContent = st.boss.subtitle;
@@ -632,7 +752,7 @@ function bindUI() {
 
   // Reset attract timer on title interaction
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) {
-    window.addEventListener(ev, () => { attractIdle = 0; }, { passive: true });
+    window.addEventListener(ev, () => { attractIdle = 0; audio.unlock(); }, { passive: true });
   }
 }
 
@@ -728,6 +848,7 @@ function frame(ts) {
     // Handle checkpoints, rumble, achievements, act cutscenes & game end
     achMgr.processSimEvents(evs, sim.state);
     for (const ev of evs) {
+      handleFeedback(ev, sim.state);
       if (ev.type === 'checkpoint' && sim.state.mode === 'campaign' && !sim.state.isDemo) {
         saveMgr.saveCheckpointRun(sim.exportSaveData());
         saveMgr.markActReached(ev.act, false);
@@ -778,6 +899,19 @@ async function runSelfTest() {
 
   log('WebGL2 Context', renderer.renderer.capabilities.isWebGL2, `tier=${renderer.qualityTier}`);
   log('Regions Defined', REGIONS.length === 15, `count=${REGIONS.length}`);
+  // v3 systems: morph, prowler cannon, overdrive, warden
+  const s3 = createSim({ mode: 'campaign', startRegion: 2, seed: 777, isTest: true, ranked: false });
+  s3.step([{ morph: true }]);
+  for (let i = 0; i < 30; i++) s3.step([{}]);
+  log('Morph to Prowler', s3.state.players[0].form === 'ground' && s3.state.players[0].morphT === 1);
+  const s4 = createSim({ mode: 'demo', startRegion: 4, seed: 4242, isDemo: true, isTest: true, ranked: false });
+  const a4 = createDemoAI();
+  let sawWarden = false;
+  for (let i = 0; i < 60 * 75; i++) { const e = s4.step([a4.compute(s4.state)]); if (e.some((x) => x.type === 'warden_spawn')) sawWarden = true; }
+  log('Warden Sentinel Arrives', sawWarden, `morphs=${s4.state.stats.morphs} salvage=${s4.state.stats.salvageCollected} od=${s4.state.stats.overdrives}`);
+  log('Synth Soundtrack Wired', typeof audio.playTrack === 'function' && ACHIEVEMENT_DEFS.length === 50, `medals=${ACHIEVEMENT_DEFS.length}`);
+  for (let i = 0; i < 120; i++) s3.step([{ mz: 1 }]);
+  log('Prowler Holds the Scroll', s3.state.scrollK <= 0 && s3.state.brake < 6, `k=${s3.state.scrollK.toFixed(2)} hold=${s3.state.brake.toFixed(1)}s`);
   log('Air & Ground Rosters', Object.keys(AIR_TYPES).length >= 10 && Object.keys(GROUND_TYPES).length >= 10, `air=${Object.keys(AIR_TYPES).length} ground=${Object.keys(GROUND_TYPES).length}`);
 
   // Determinism & Region 1 warm-up
@@ -855,6 +989,7 @@ window.__TALONFALL = {
 initPickers();
 bindUI();
 applyAllOptions();
+audio.playTrack('title');
 renderer.warmup(sim.state);
 refreshTitleMeta();
 scores.checkPending(getBoardId('campaign', userOpts.difficulty));

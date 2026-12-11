@@ -1,8 +1,8 @@
 // Talonfall 2026 graphics: scenery library. Thirty-odd small original models (trees, rocks, huts, towers...)
 // built from primitives once, then drawn thousands of times with GPU instancing.
 // Per-vertex attribute aK = (kind, sway): kind 0 = first instance colour, 1 = second, 2 = second + glowing, 3 = bark.
-import * as THREE from '../../vendor/three.module.min.js?v=2';
-import { rng } from './util.js?v=2';
+import * as THREE from '../../vendor/three.module.min.js?v=3';
+import { rng } from './util.js?v=3';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const part = (g, kind, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, sway = 0) => ({ g, kind, x, y, z, rx, ry, rz, sx, sy, sz, sway });

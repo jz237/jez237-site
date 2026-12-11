@@ -1,11 +1,18 @@
 // Talonfall 2026 graphics: the player's strike craft, an original cranked-delta design with twin engines,
 // canted fins and a glazed canopy. Faces -z (up the screen). Wingspan about 3.8 units.
-import * as THREE from '../../vendor/three.module.min.js?v=2';
+// v3: the craft morphs. Its wings fold up, hover pods swing out and a cannon turret rises, turning the
+// flyer into a ground prowler. `userData.setMorph(m, turretAngle, time)` drives the whole change (m: 0 flyer, 1 prowler).
+import * as THREE from '../../vendor/three.module.min.js?v=3';
 
-function planform(points, depth, bevel) {
+function planform(points, depth, bevel, half = 0) {
   const sh = new THREE.Shape();
-  points.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
-  for (let i = points.length - 1; i >= 0; i--) sh.lineTo(-points[i][0], points[i][1]);
+  if (half) {
+    // one wing only (half = +1 right, -1 left), closed along the root chord
+    points.forEach(([x, y], i) => (i ? sh.lineTo(x * half, y) : sh.moveTo(x * half, y)));
+  } else {
+    points.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+    for (let i = points.length - 1; i >= 0; i--) sh.lineTo(-points[i][0], points[i][1]);
+  }
   sh.closePath();
   const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, steps: 1 });
   g.translate(0, 0, -depth / 2);
@@ -31,12 +38,20 @@ export function buildHeroCraft(playerIndex = 0) {
     g.add(m); return m;
   };
 
-  // main wing: cranked delta with a notched trailing edge
-  const wing = add(planform([[0.28, 1.05], [0.62, 0.35], [1.2, -0.2], [1.92, -0.7], [1.92, -1.02], [1.15, -0.92], [0.7, -1.2], [0.28, -1.05]], 0.1, 0.035), hull, 0, 0, 0);
-  // accent chevrons on the outer panels
-  const chevA = add(planform([[1.22, -0.26], [1.9, -0.74], [1.9, -0.9], [1.1, -0.44]], 0.02, 0.01), accent, 0, 0.075, 0);
-  const chevB = add(planform([[0.3, -0.72], [0.7, -0.84], [0.7, -1.16], [0.3, -1.03]], 0.02, 0.01), accent, 0, 0.075, 0);
-  const tips = [];
+  // centre section of the wing stays fixed; the outer panels are hinged and fold up for the prowler
+  add(planform([[0.28, 1.05], [0.62, 0.35], [0.62, -1.14], [0.28, -1.05]], 0.1, 0.035), hull, 0, 0, 0);
+  add(planform([[0.3, -0.72], [0.6, -0.82], [0.6, -1.12], [0.3, -1.03]], 0.02, 0.01), accent, 0, 0.075, 0);
+  const wings = [];
+  for (const s of [-1, 1]) {
+    const hinge = new THREE.Group(); hinge.position.set(s * 0.62, 0, 0); g.add(hinge);
+    const put = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x - s * 0.62, y, z); hinge.add(m); return m; };
+    put(planform([[0.62, 0.35], [1.2, -0.2], [1.92, -0.7], [1.92, -1.02], [1.15, -0.92], [0.7, -1.2], [0.62, -1.14]], 0.1, 0.035, s), hull);
+    put(planform([[1.22, -0.26], [1.9, -0.74], [1.9, -0.9], [1.1, -0.44]], 0.02, 0.01, s), accent, 0, 0.075, 0);
+    const rail = new THREE.CapsuleGeometry(0.06, 0.7, 4, 8); rail.rotateX(Math.PI / 2);
+    put(rail, dark, s * 1.92, 0.02, -0.82);
+    put(new THREE.SphereGeometry(0.055, 8, 6), lamp, s * 1.92, 0.02, -1.25);
+    wings.push({ hinge, s });
+  }
   // fuselage spine and nose
   const body = new THREE.CapsuleGeometry(0.33, 1.9, 6, 14); body.rotateX(Math.PI / 2);
   add(body, hull, 0, 0.1, 0.05, 0, 0, 0, 1, 0.78, 1);
@@ -69,10 +84,39 @@ export function buildHeroCraft(playerIndex = 0) {
     // guns and wingtip rails
     const gun = new THREE.CylinderGeometry(0.045, 0.045, 1.0, 8); gun.rotateX(Math.PI / 2);
     add(gun, dark, s * 0.42, -0.02, -1.05);
-    const rail = new THREE.CapsuleGeometry(0.06, 0.7, 4, 8); rail.rotateX(Math.PI / 2);
-    tips.push(add(rail, dark, s * 1.92, 0.02, -0.82));
-    tips.push(add(new THREE.SphereGeometry(0.055, 8, 6), lamp, s * 1.92, 0.02, -1.25));
   }
+
+  // ---- prowler parts: hover pods on swing arms, a skirt of light and a twin-barrel turret ----
+  const prowl = new THREE.Group(); g.add(prowl);
+  const hover = new THREE.MeshBasicMaterial({ color: new THREE.Color(glowHex).multiplyScalar(2.6), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
+  const pods = [];
+  for (const s of [-1, 1]) {
+    const pod = new THREE.Group(); prowl.add(pod);
+    const pm = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); pod.add(m); return m; };
+    const shell = new THREE.CapsuleGeometry(0.3, 1.9, 5, 12); shell.rotateX(Math.PI / 2);
+    pm(shell, hull, 0, 0, 0).scale.set(1, 0.72, 1);
+    pm(new THREE.BoxGeometry(0.5, 0.12, 1.5), accent, 0, 0.2, 0);
+    pm(new THREE.BoxGeometry(0.62, 0.1, 0.5), dark, -s * 0.42, 0.05, 0.3);          // swing arm
+    pm(new THREE.BoxGeometry(0.62, 0.1, 0.4), dark, -s * 0.42, 0.05, -0.6);
+    for (const z of [-0.7, 0, 0.7]) pm(new THREE.CylinderGeometry(0.2, 0.26, 0.12, 12), dark, 0, -0.24, z);
+    for (const z of [-0.7, 0, 0.7]) { const d = pm(new THREE.CircleGeometry(0.2, 12), hover, 0, -0.31, z, Math.PI / 2); d.name = 'hoverGlow'; }
+    pm(new THREE.SphereGeometry(0.07, 8, 6), lamp, 0, 0.1, -1.22);
+    pods.push({ pod, s });
+  }
+  const turret = new THREE.Group(); turret.position.set(0, 0.42, 0.25); prowl.add(turret);
+  {
+    const tm = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); turret.add(m); return m; };
+    tm(new THREE.CylinderGeometry(0.5, 0.6, 0.26, 14), dark, 0, 0, 0);
+    tm(new THREE.SphereGeometry(0.44, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), accent, 0, 0.1, 0);
+    for (const s of [-1, 1]) {
+      const barrel = new THREE.CylinderGeometry(0.07, 0.085, 1.7, 8); barrel.rotateX(Math.PI / 2);
+      tm(barrel, dark, s * 0.2, 0.2, -1.0);
+      tm(new THREE.SphereGeometry(0.075, 8, 6), lamp, s * 0.2, 0.2, -1.86);
+    }
+    tm(new THREE.BoxGeometry(0.64, 0.2, 0.5), hull, 0, 0.2, -0.28);
+  }
+  const skirt = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.9, 36), hover.clone());
+  skirt.rotation.x = -Math.PI / 2; skirt.position.y = -0.5; skirt.material.opacity = 0.35; prowl.add(skirt);
   // belly ordnance
   const bomb = new THREE.CapsuleGeometry(0.1, 0.55, 4, 8); bomb.rotateX(Math.PI / 2);
   add(bomb, dark, 0, -0.2, 0.1);
@@ -83,43 +127,23 @@ export function buildHeroCraft(playerIndex = 0) {
   const rim = add(new THREE.TorusGeometry(2.25, 0.035, 6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.2, 2.8), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), 0, 0, -0.1, Math.PI / 2);
   shield.add(rim); rim.position.set(0, 0, 0);
 
-  // crawler kit: track pods that swing out under the hull when the craft drops to the deck
-  const gk = new THREE.Group();
-  const tread = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.85, metalness: 0.3 });
-  const headlamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c8).multiplyScalar(3), fog: false });
-  const gadd = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); gk.add(m); return m; };
-  const podShape = new THREE.Shape();
-  [[-1.25, -0.28], [1.05, -0.28], [1.3, -0.05], [1.1, 0.2], [-1.1, 0.2], [-1.3, -0.05]].forEach(([z, y], i) => (i ? podShape.lineTo(z, y) : podShape.moveTo(z, y)));
-  podShape.closePath();
-  const podGeo = new THREE.ExtrudeGeometry(podShape, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
-  podGeo.translate(0, 0, -0.21); podGeo.rotateY(-Math.PI / 2);
-  const wheelGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.46, 10); wheelGeo.rotateZ(Math.PI / 2);
-  for (const s of [-1, 1]) {
-    gadd(podGeo, tread, s * 0.98, -0.42, 0.1);
-    gadd(new THREE.BoxGeometry(0.5, 0.12, 2.1), hull, s * 0.98, -0.16, 0.1);
-    gadd(new THREE.BoxGeometry(0.52, 0.05, 0.5), accent, s * 0.98, -0.09, -0.6);
-    for (let i = 0; i < 5; i++) gadd(wheelGeo, dark, s * 0.98, -0.5, -0.85 + i * 0.47);
-    gadd(new THREE.BoxGeometry(0.5, 0.1, 0.3), dark, s * 0.5, -0.3, 0.1);
-    gadd(new THREE.SphereGeometry(0.09, 8, 6), headlamp, s * 0.98, -0.3, -1.28);
-  }
-  gadd(new THREE.BoxGeometry(1.5, 0.14, 0.5), dark, 0, -0.3, 0.6);
-  gk.visible = false;
-  g.add(gk);
-  g.userData.form = { wings: [wing, chevA, chevB], tips: tips.map((m) => ({ m, x: m.position.x })), kit: gk };
+  const flames = g.children.filter((c) => c.name === 'exhaust');
+  g.userData.setMorph = (m, turretAngle = 0, time = 0) => {
+    const fold = m * 1.32;
+    for (const w of wings) w.hinge.rotation.z = w.s * fold;
+    prowl.visible = m > 0.02;
+    const k = Math.max(0.001, m);
+    for (const p of pods) {
+      p.pod.position.set(p.s * (0.5 + 0.72 * m), -0.12 - 0.22 * m, 0.1);
+      p.pod.scale.setScalar(0.25 + 0.75 * k);
+    }
+    turret.scale.setScalar(k);
+    turret.rotation.y = -turretAngle;
+    skirt.scale.setScalar(k * (1 + Math.sin(time * 9) * 0.05));
+    for (const f of flames) f.visible = m < 0.9;
+  };
+  g.userData.setMorph(0);
 
   g.scale.setScalar(1.18);
   return g;
-}
-
-// morph: 0 = flight, 1 = crawler. Folds the wings in and swings the track pods out.
-export function poseCraft(g, morph) {
-  const f = g.userData.form;
-  if (!f) return;
-  const k = morph * morph * (3 - 2 * morph);
-  const sx = 1 - 0.6 * k;
-  for (const w of f.wings) w.scale.x = sx;
-  for (const t of f.tips) t.m.position.x = t.x * sx;
-  f.kit.visible = k > 0.03;
-  f.kit.scale.set(0.4 + 0.6 * k, Math.max(k, 0.01), 1);
-  g.traverse((ch) => { if (ch.name === 'exhaust') ch.visible = k < 0.5; });
 }

@@ -5,8 +5,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-const require = createRequire('D:/Projects/.tmp/tf-tools/package.json');
-export const { chromium } = require('playwright-core');
+// Playwright is not a dependency of this repository. Look for it where it is usually installed:
+// TF_PLAYWRIGHT_DIR (a folder holding node_modules), the original Windows tools folder, then global installs.
+function loadChromium() {
+  const bases = [
+    process.env.TF_PLAYWRIGHT_DIR && path.join(process.env.TF_PLAYWRIGHT_DIR, 'package.json'),
+    'D:/Projects/.tmp/tf-tools/package.json',
+    path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'x.js'),
+    path.join(path.dirname(process.execPath), 'node_modules', 'x.js'),
+    fileURLToPath(import.meta.url),
+  ].filter(Boolean);
+  for (const base of bases) {
+    for (const name of ['playwright-core', 'playwright']) {
+      try { return createRequire(base)(name).chromium; } catch {}
+    }
+  }
+  throw new Error('Playwright not found. Set TF_PLAYWRIGHT_DIR to a folder whose node_modules has playwright or playwright-core.');
+}
+export const chromium = loadChromium();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, '..', '..');

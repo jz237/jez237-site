@@ -1,8 +1,8 @@
 // Talonfall 2026 graphics: particles, explosions, debris, flash lights and screen shock rings.
 // Particles are simulated entirely on the GPU: each one is written once into a ring buffer with its start
 // position, velocity and lifetime, and the vertex shader works out where it is now.
-import * as THREE from '../../vendor/three.module.min.js?v=2';
-import { SPR, rng } from './util.js?v=2';
+import * as THREE from '../../vendor/three.module.min.js?v=3';
+import { SPR, rng } from './util.js?v=3';
 
 const STRIDE = 24;
 

@@ -2,8 +2,8 @@
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow,
-} from './config.js?v=2';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=2';
+} from './config.js?v=3';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=3';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',
@@ -48,10 +48,6 @@ export function createSim(options = {}) {
       shield: dm.startShield,
       maxShield: 3,
       gunLevel: 1,     // 1..4
-      form: 0,         // 0 = flight, 1 = crawler (on the deck)
-      morph: 0,        // 0..1 animation toward the crawler form
-      morphCd: 0,
-      prevMorph: false,
       bombLevel: 1,    // 1..3
       specials: 2,
       maxSpecials: 4,
@@ -70,8 +66,20 @@ export function createSim(options = {}) {
       hitsTakenRegion: 0,
       hitsTakenBoss: 0,
       hitsTakenAct: 0,
+      // v3: morphing strike craft (flyer <-> ground prowler), wing drones, seeker missiles
+      form: 'air',       // 'air' | 'ground'
+      morphT: 0,         // 0 = flyer, 1 = prowler (eases over ~0.28s)
+      morphCd: 0,
+      morphShield: 0,    // brief phase-shift invulnerability while changing form
+      prevMorph: false,
+      turretAngle: 0,    // prowler cannon heading (0 = up the screen)
+      drones: 0,         // 0..2
+      droneCd: 0,
+      missileLevel: 0,   // 0..2
+      missileCd: 0,
     };
   }
+  const grounded = (p) => p.morphT >= 0.5;
 
   const state = {
     tick: 0,
@@ -90,7 +98,7 @@ export function createSim(options = {}) {
     regionTime: 0,
     regionDuration,
     worldZ: 0,           // Continuous north-bound scroll distance
-    maxWorldZ: 0,        // furthest point reached (a crawler may back up a little way from it)
+    maxWorldZ: 0,        // furthest point reached (a prowler may back up a little way from it)
     scrollK: 1,          // 1 = rolling forward, 0 = held, negative = backing up
     brake: 6,            // seconds of hold left; refills while rolling
     brakeMax: 6,
@@ -126,6 +134,12 @@ export function createSim(options = {}) {
     craters: [],
     landmarks: [],
     specialWaves: [],
+    groundShots: [],     // prowler cannon rounds (travel along the deck)
+    playerMissiles: [],  // seeker missiles (air or ground plane)
+    salvage: [],         // data cores left on the deck by wrecked ground machines (prowler-only pick-up)
+    overdrive: 0,        // 0..1 meter filled by kills and salvage
+    overdriveTimer: 0,   // > 0 while OVERDRIVE is running
+    wardenSpawned: false,
     events: [],          // Per-tick event stream for render, audio, achievements
     regionMedals: [],
     stats: {
@@ -146,6 +160,13 @@ export function createSim(options = {}) {
       noDmgActs: 0,
       noHitBosses: [],
       patrolSeconds: 0,
+      morphs: 0,
+      cannonKills: 0,
+      salvageCollected: 0,
+      overdrives: 0,
+      wardenKills: 0,
+      droneKills: 0,
+      missileKills: 0,
     },
     densityTicks: 0,
     densityOccupiedTicks: 0,
@@ -207,7 +228,7 @@ export function createSim(options = {}) {
   }
 
   function addScore(basePoints, isChainEligible = true) {
-    const mult = isChainEligible ? Math.min(5, 1 + Math.floor(state.chain / 5) * 0.5) : 1;
+    const mult = (isChainEligible ? Math.min(5, 1 + Math.floor(state.chain / 5) * 0.5) : 1) * (state.overdriveTimer > 0 ? 2 : 1);
     const total = Math.round(basePoints * mult);
     const chainPart = Math.max(0, total - basePoints);
     state.score += total;
@@ -233,6 +254,18 @@ export function createSim(options = {}) {
     emit('score_pop', { x, z, pts, chain: state.chain });
   }
 
+  const OVERDRIVE_TIME = 8;
+  function chargeOverdrive(amount) {
+    if (state.overdriveTimer > 0) return;
+    state.overdrive = Math.min(1, state.overdrive + amount);
+    if (state.overdrive >= 1) {
+      state.overdrive = 1;
+      state.overdriveTimer = OVERDRIVE_TIME;
+      state.stats.overdrives++;
+      emit('overdrive_start', {});
+    }
+  }
+
   function captureCheckpoint() {
     state.checkpointSnapshot = {
       region: state.region,
@@ -252,16 +285,22 @@ export function createSim(options = {}) {
         shield: Math.max(p.shield, state.act <= 2 ? 1 : 0), // generous early shield in Acts 1-2
         specials: Math.max(p.specials, 2),
         lives: Math.max(p.lives, dm.startLives),
+        drones: p.drones,
+        missileLevel: p.missileLevel,
       })),
     };
     emit('checkpoint', { region: state.region, act: state.act, cp: state.checkpoint, snapshot: state.checkpointSnapshot });
   }
 
   function spawnPickup(x, z, kind) {
-    const valid = kind || (nextRand() < 0.35 ? 'weapon' : nextRand() < 0.62 ? 'bomb' : nextRand() < 0.80 ? 'shield' : 'special');
+    let valid = kind;
+    if (!valid) {
+      const r = nextRand();
+      valid = r < 0.27 ? 'weapon' : r < 0.46 ? 'bomb' : r < 0.62 ? 'shield' : r < 0.75 ? 'special' : r < 0.89 ? 'drone' : 'missile';
+    }
     state.pickups.push({
       id: state.nextEntityId++,
-      kind: valid, // 'weapon' | 'bomb' | 'shield' | 'special' | 'life' | 'relic'
+      kind: valid, // 'weapon' | 'bomb' | 'shield' | 'special' | 'drone' | 'missile' | 'life' | 'relic'
       x: clamp(x, -14.5, 14.5),
       z: clamp(z, -20, 14),
       vz: 4.4,
@@ -273,7 +312,7 @@ export function createSim(options = {}) {
     const reg = getRegionById(state.region);
     // Region 1 warm-up pacing: first 15s darts only, 15-30s sparse darts, then weavers
     let type;
-    if (state.featureMachine && AIR_TYPES[state.featureMachine] && nextRand() < 0.72) {
+    if (state.featureMachine && AIR_TYPES[state.featureMachine] && !AIR_TYPES[state.featureMachine].elite && nextRand() < 0.72) {
       type = state.featureMachine;
     } else if (state.region === 1 && state.regionTime < 22 && state.mode === 'campaign') {
       type = 'dart';
@@ -466,10 +505,13 @@ export function createSim(options = {}) {
     emit('boss_intro', { act: def.act, id: def.id, name: def.name, subtitle: def.subtitle });
   }
 
-  function fireEnemyShot(x, z, vx, vz, kind = 'orb') {
+  // src: 'air' shots are fired level at flying height and pass over a grounded prowler;
+  // 'ground' and 'boss' fire reaches both forms.
+  function fireEnemyShot(x, z, vx, vz, kind = 'orb', src = 'ground') {
     state.enemyShots.push({
       id: state.nextEntityId++,
       x, z, vx, vz,
+      src,
       kind, // 'orb' | 'dart' | 'missile' | 'reflected'
       r: kind === 'missile' ? 0.82 : 0.52,
       hp: kind === 'missile' ? 1 : 99,
@@ -501,7 +543,7 @@ export function createSim(options = {}) {
   }
 
   function damagePlayer(p, cause = 'shot') {
-    if (!p.alive || p.invuln > 0) return;
+    if (!p.alive || p.invuln > 0 || p.morphShield > 0) return;
     // Region 1 first 30 seconds: impossible to die (warm-up grace shield!)
     if (state.region === 1 && state.regionTime < 30 && state.mode === 'campaign') {
       p.invuln = 1.2;
@@ -535,6 +577,10 @@ export function createSim(options = {}) {
     p.lives--;
     p.gunLevel = Math.max(1, p.gunLevel - 1);
     p.bombLevel = Math.max(1, p.bombLevel - 1);
+    p.drones = Math.max(0, p.drones - 1);
+    p.missileLevel = Math.max(0, p.missileLevel - 1);
+    p.form = 'air'; p.morphT = 0; p.morphCd = 0.6;
+    if (state.overdriveTimer <= 0) state.overdrive *= 0.5;
     emit('player_hit', { playerId: p.id, x: p.x, z: p.z, lives: p.lives, cause });
 
     if (p.lives <= 0) {
@@ -547,7 +593,6 @@ export function createSim(options = {}) {
       }
     } else {
       p.invuln = 2.8;
-      p.form = 0; p.morph = 0; p.morphCd = 0.4;
       p.x = state.coop ? (p.id === 0 ? -4.5 : 4.5) : 0;
       p.z = 16.5;
       p.vx = 0; p.vz = 0;
@@ -558,10 +603,14 @@ export function createSim(options = {}) {
     }
   }
 
-  function destroyGroundUnit(g, byChain = false) {
+  const SALVAGE_SURE = { bunker: 1, silo: 1, radar: 1, shieldgen: 1, train: 1 };
+  function destroyGroundUnit(g, byChain = false, source = 'bomb') {
     if (g._dead) return;
     g._dead = true;
     state.stats.groundKills++;
+    if (source === 'cannon') state.stats.cannonKills++;
+    else if (source === 'missile') state.stats.missileKills++;
+    chargeOverdrive(0.016);
     if (g.type === 'crawler' || g.type === 'train' || g.type === 'gunboat') state.stats.movingGroundBombed++;
     if (g.type === 'radar' && !g.radarSummoned) state.stats.radarsSilenced++;
     if (g.type === 'shieldgen') state.stats.shieldsBroken++;
@@ -579,7 +628,12 @@ export function createSim(options = {}) {
     } else {
       state.craters.push({ x: g.x, z: g.z, y: terr.height, r: g.r * 1.15, burning: true, age: 0 });
       if (state.craters.length > 40) state.craters.shift();
-      emit('ground_kill', { x: g.x, z: g.z, y: terr.height, type: g.type, chain: byChain });
+      emit('ground_kill', { x: g.x, z: g.z, y: terr.height, type: g.type, chain: byChain, source });
+
+      // Wrecks can leave a data core on the deck: only the grounded prowler can pick it up
+      if (!g.passiveCar && state.salvage.length < 10 && (SALVAGE_SURE[g.type] || nextRand() < 0.22)) {
+        state.salvage.push({ id: state.nextEntityId++, x: g.x, z: g.z, age: 0, value: 600 + state.act * 200 });
+      }
 
       // Generous early pickups in Acts 1-2, measured drops later
       const dropChance = state.act <= 2 ? 0.24 : 0.14;
@@ -594,7 +648,7 @@ export function createSim(options = {}) {
           if (other._dead || other.id === g.id || other.hidden) continue;
           if (dist2(g.x, g.z, other.x, other.z) <= 7.8 * 7.8) {
             chainCount++;
-            destroyGroundUnit(other, true);
+            destroyGroundUnit(other, true, source);
           }
         }
         if (chainCount >= 2) {
@@ -663,6 +717,7 @@ export function createSim(options = {}) {
     if (part.hp <= 0) {
       part.alive = false;
       bumpChain(part.x, part.z, part.isCore ? state.boss.score : 1500);
+      chargeOverdrive(0.05);
       emit('boss_part_destroyed', { x: part.x, z: part.z, partId: part.id, isCore: !!part.isCore });
 
       // Update core shield & boss phase
@@ -677,6 +732,7 @@ export function createSim(options = {}) {
         state.enemyShots.length = 0;
         state.enemyMines.length = 0;
         state.stats.bossKills++;
+        state.salvage.push({ id: state.nextEntityId++, x: clamp(part.x, -13, 13), z: part.z + 3, age: 0, value: 5000 });
         const noHit = state.players.every((p) => p.hitsTakenBoss === 0);
         if (noHit && !state.stats.noHitBosses.includes(state.boss.act)) {
           state.stats.noHitBosses.push(state.boss.act);
@@ -695,6 +751,91 @@ export function createSim(options = {}) {
     }
   }
 
+  function makeAir(type, x, z, extra = {}) {
+    return {
+      id: state.nextEntityId++, type, x, z, baseX: x, vx: 0, vz: 10,
+      hp: 1, maxHp: 1, r: AIR_TYPES[type].r, age: 0, phase: nextRand() * Math.PI * 2,
+      fireCd: 1.5, warnTimer: 0, diving: false, diveVx: 0,
+      shutterOpen: true, shutterTimer: 2, baffleOn: false, baffleTimer: 2,
+      triggeredRicochet: false, dodgeCd: 0, hitFlash: 0, score: AIR_TYPES[type].score,
+      ...extra,
+    };
+  }
+
+  // Mid-region elite: one Warden per region, a heavy sentinel that parks at the top of the screen
+  function spawnWarden(ramp) {
+    const spec = AIR_TYPES.warden;
+    const hp = Math.round(spec.hp * ramp.hpScale * (state.coop ? 1.5 : 1));
+    state.airEnemies.push(makeAir('warden', 0, PLAYFIELD.Z_TOP - 6, {
+      vz: spec.speed, hp, maxHp: hp, fireCd: 2.4, pattern: 0, leaving: false, elite: true,
+    }));
+    state.wardenSpawned = true;
+    emit('warden_spawn', { region: state.region, hp });
+  }
+
+  function killAirEnemy(e, source = 'gun', split = true) {
+    if (e._dead) return;
+    e._dead = true;
+    state.stats.airKills++;
+    if (source === 'drone') state.stats.droneKills++;
+    else if (source === 'missile') state.stats.missileKills++;
+    if (e.type === 'mirror' && !e.triggeredRicochet) state.stats.mirrorCleanKills++;
+    bumpChain(e.x, e.z, e.score);
+    chargeOverdrive(e.type === 'warden' ? 0.2 : 0.011);
+    state.adaptiveRank = Math.min(0.25, state.adaptiveRank + 0.006);
+    emit('air_kill', { x: e.x, z: e.z, type: e.type, source });
+
+    if (e.type === 'warden') {
+      state.stats.wardenKills++;
+      spawnPickup(e.x - 2.2, e.z, nextRand() < 0.5 ? 'drone' : 'missile');
+      spawnPickup(e.x + 2.2, e.z);
+      emit('warden_kill', { x: e.x, z: e.z, region: state.region });
+      return;
+    }
+    if (split && e.type === 'splitter') {
+      for (let k = -1; k <= 1; k++) {
+        state.airEnemies.push(makeAir('escort', e.x + k * 1.4, e.z, { vx: k * 5.2, vz: 10.5, hp: 1.0, maxHp: 1.0, r: 0.9, score: 150 }));
+      }
+    }
+    if (e.type === 'gunship' || e.type === 'minelayer' || nextRand() < (state.act <= 2 ? 0.14 : 0.08)) {
+      spawnPickup(e.x, e.z);
+    }
+  }
+
+  // Shared target pickers for the prowler cannon, drones and seeker missiles
+  function nearestAirTarget(x, z, range) {
+    let best = null, bestD = range * range;
+    for (const e of state.airEnemies) {
+      if (e._dead || e.z < PLAYFIELD.Z_TOP - 1 || e.z > PLAYFIELD.Z_BOTTOM) continue;
+      const d = dist2(x, z, e.x, e.z);
+      if (d < bestD) { bestD = d; best = e; }
+    }
+    if (state.boss && !state.boss.defeated && state.status === 'boss') {
+      for (const part of state.boss.parts) {
+        if (!part.alive || part.kind === 'ground' || (part.isCore && state.boss.coreShielded)) continue;
+        const d = dist2(x, z, part.x, part.z);
+        if (d < bestD) { bestD = d; best = part; }
+      }
+    }
+    return best;
+  }
+  function nearestGroundTarget(x, z, range) {
+    let best = null, bestD = range * range;
+    for (const g of state.groundEnemies) {
+      if (g._dead || (g.hidden && !g.detected) || g.z < PLAYFIELD.Z_TOP - 1 || g.z > PLAYFIELD.Z_BOTTOM) continue;
+      const d = dist2(x, z, g.x, g.z);
+      if (d < bestD) { bestD = d; best = g; }
+    }
+    if (state.boss && !state.boss.defeated && state.status === 'boss') {
+      for (const part of state.boss.parts) {
+        if (!part.alive || part.kind === 'air' || (part.isCore && state.boss.coreShielded)) continue;
+        const d = dist2(x, z, part.x, part.z);
+        if (d < bestD) { bestD = d; best = part; }
+      }
+    }
+    return best;
+  }
+
   function fireSpecial(p) {
     if (p.specials <= 0 || p.specialCd > 0) return;
     p.specials--;
@@ -710,17 +851,14 @@ export function createSim(options = {}) {
       e.hp -= 8;
       e.hitFlash = 0.2;
       if (e.hp <= 0) {
-        e._dead = true;
         kills++;
-        state.stats.airKills++;
-        bumpChain(e.x, e.z, e.score);
-        emit('air_kill', { x: e.x, z: e.z, type: e.type });
+        killAirEnemy(e, 'special', false);
       }
     }
     for (const g of state.groundEnemies) {
       if (g._dead || g.hidden || g.z < PLAYFIELD.Z_TOP || g.z > PLAYFIELD.Z_BOTTOM) continue;
       g.hp -= 4;
-      if (g.hp <= 0) { kills++; destroyGroundUnit(g, false); }
+      if (g.hp <= 0) { kills++; destroyGroundUnit(g, false, 'special'); }
     }
     if (state.boss && !state.boss.defeated && state.status === 'boss') {
       for (const part of state.boss.parts) {
@@ -763,6 +901,7 @@ export function createSim(options = {}) {
       state.regionTime = 0;
       state.transitionBlend = 0;
       state.cachesSpawnedRegion = 0;
+      state.wardenSpawned = false;
       shuffleFormations();
       scheduleRegionLandmarks(getRegionById(state.region));
       return;
@@ -792,6 +931,7 @@ export function createSim(options = {}) {
     state.regionStartZ = state.worldZ;
     state.transitionBlend = 0;
     state.cachesSpawnedRegion = 0;
+    state.wardenSpawned = false;
     shuffleFormations();
     scheduleRegionLandmarks(getRegionById(state.region));
 
@@ -881,24 +1021,24 @@ export function createSim(options = {}) {
         part.fireCd = Math.max(1.35, (2.6 / Math.max(0.42, ramp.fireRate * 0.85)) * (part.isCore ? 0.95 : 1.35));
         if (part.fire === 'aimed') {
           const v = aimedVelocity(part.x, part.z, shotSpd, ramp.aimBias);
-          fireEnemyShot(part.x, part.z, v.vx, v.vz, 'orb');
+          fireEnemyShot(part.x, part.z, v.vx, v.vz, 'orb', 'boss');
         } else if (part.fire === 'fan3' || part.fire === 'fan5') {
           const n = part.fire === 'fan5' ? 5 : 3;
           const v0 = aimedVelocity(part.x, part.z, shotSpd * 0.92, ramp.aimBias);
           const baseA = Math.atan2(v0.vx, v0.vz);
           for (let i = 0; i < n; i++) {
             const a = baseA + (i - (n - 1) / 2) * 0.22;
-            fireEnemyShot(part.x, part.z, Math.sin(a) * shotSpd * 0.92, Math.cos(a) * shotSpd * 0.92, 'dart');
+            fireEnemyShot(part.x, part.z, Math.sin(a) * shotSpd * 0.92, Math.cos(a) * shotSpd * 0.92, 'dart', 'boss');
           }
         } else if (part.fire === 'missile') {
-          fireEnemyShot(part.x, part.z, (nextRand() - 0.5) * 4, shotSpd * 0.65, 'missile');
+          fireEnemyShot(part.x, part.z, (nextRand() - 0.5) * 4, shotSpd * 0.65, 'missile', 'boss');
           emit('missile_launch', { x: part.x, z: part.z });
         } else if (part.fire === 'radial' || part.fire === 'spiral' || part.fire === 'sweep' || part.fire === 'finale') {
           const spokes = part.fire === 'finale' ? 10 : part.fire === 'sweep' ? 7 : 8;
           const base = b.age * 1.4;
           for (let i = 0; i < spokes; i++) {
             const a = base + (i / spokes) * Math.PI * 2;
-            fireEnemyShot(part.x, part.z, Math.sin(a) * shotSpd * 0.82, Math.cos(a) * shotSpd * 0.82, 'orb');
+            fireEnemyShot(part.x, part.z, Math.sin(a) * shotSpd * 0.82, Math.cos(a) * shotSpd * 0.82, 'orb', 'boss');
           }
         } else if (part.fire === 'spawn' && state.airEnemies.length < 5) {
           state.airEnemies.push({
@@ -943,7 +1083,7 @@ export function createSim(options = {}) {
         region: state.region,
         worldZ: state.worldZ,
         score: state.score,
-        players: state.players.map((p) => ({ x: p.x, z: p.z, gunLevel: p.gunLevel, bombLevel: p.bombLevel })),
+        players: state.players.map((p) => ({ x: p.x, z: p.z, gunLevel: p.gunLevel, bombLevel: p.bombLevel, form: p.form, drones: p.drones, missileLevel: p.missileLevel })),
       };
       state.replayInputRing = [];
     }
@@ -951,13 +1091,17 @@ export function createSim(options = {}) {
     if (state.replayInputRing.length > 900) state.replayInputRing.shift();
 
     const ramp = currentRamp();
-    // A crawler drives the scroll: pull back to hold it, keep holding to back up. The hold meter limits how long,
-    // so the scroll cannot be parked to farm points. Flight form, boss fights and co-op with anyone airborne roll on.
+    // A grounded prowler slows the advance: the deck crawls by while it hunts
+    let groundFrac = 0, aliveN = 0;
+    for (const p of state.players) { if (p.alive) { aliveN++; groundFrac += p.morphT; } }
+    groundFrac = aliveN ? groundFrac / aliveN : 0;
+    // A prowler drives the scroll (from v2.3): pull back to hold it, keep holding to back up. The hold meter limits
+    // how long, so the scroll cannot be parked to farm points. Flyers, boss fights and co-op with anyone airborne roll on.
     let wantK = 1;
     if (state.status === 'playing') {
-      let alive = 0, onDeck = 0, pull = -1;
-      state.players.forEach((p, i) => { if (p.alive) { alive++; if (p.morph > 0.5) onDeck++; pull = Math.max(pull, normInputs[i].mz); } });
-      if (alive > 0 && onDeck === alive && pull >= 0.25 && state.brake > 0) {
+      let onDeck = 0, pull = -1;
+      state.players.forEach((p, i) => { if (p.alive) { if (p.morphT > 0.5) onDeck++; pull = Math.max(pull, normInputs[i] ? normInputs[i].mz : -1); } });
+      if (aliveN > 0 && onDeck === aliveN && pull >= 0.25 && state.brake > 0) {
         state.brakeHoldT += dt;
         wantK = state.brakeHoldT > 0.6 && state.worldZ > state.maxWorldZ - 30 ? -0.6 : 0;
       } else state.brakeHoldT = 0;
@@ -966,11 +1110,19 @@ export function createSim(options = {}) {
     if (Math.abs(wantK - state.scrollK) < 0.005) state.scrollK = wantK;
     if (state.scrollK < 0.97) state.brake = Math.max(0, state.brake - dt * (1 - state.scrollK));
     else state.brake = Math.min(state.brakeMax, state.brake + dt * 0.5);
-    const scrollDz = ramp.scrollSpeed * dt * (state.status === 'boss' || state.status === 'boss_intro' ? 0.35 : 1.0) * state.scrollK;
+    const scrollDz = ramp.scrollSpeed * dt * (state.status === 'boss' || state.status === 'boss_intro' ? 0.35 : 1.0) * (1 - 0.42 * groundFrac) * state.scrollK;
     state.worldZ += scrollDz;
     // only new ground counts toward finishing the region
     const progressK = state.worldZ >= state.maxWorldZ - 0.01 ? Math.max(0, state.scrollK) : 0;
     if (state.worldZ > state.maxWorldZ || state.maxWorldZ - state.worldZ > 60) state.maxWorldZ = state.worldZ;
+
+    // Overdrive countdown
+    if (state.overdriveTimer > 0) {
+      state.overdriveTimer -= dt;
+      state.overdrive = Math.max(0, state.overdriveTimer / OVERDRIVE_TIME);
+      if (state.overdriveTimer <= 0) { state.overdriveTimer = 0; state.overdrive = 0; emit('overdrive_end', {}); }
+    }
+    const od = state.overdriveTimer > 0;
 
     // Chain timer decay
     if (state.chain > 0) {
@@ -979,7 +1131,7 @@ export function createSim(options = {}) {
     }
 
     // Combat heat for dynamic music layering
-    const threatScore = (state.airEnemies.length * 0.09) + (state.groundEnemies.length * 0.06) + (state.enemyShots.length * 0.03) + (state.boss ? 0.85 : 0);
+    const threatScore = (state.airEnemies.length * 0.09) + (state.groundEnemies.length * 0.06) + (state.enemyShots.length * 0.03) + (state.boss ? 0.85 : 0) + (state.airEnemies.some((e) => e.type === 'warden') ? 0.5 : 0) + (od ? 0.3 : 0);
     const targetHeat = clamp(threatScore, 0, 1);
     state.combatHeat += (targetHeat - state.combatHeat) * Math.min(1, dt * 1.8);
 
@@ -1043,6 +1195,13 @@ export function createSim(options = {}) {
         }
       }
 
+      if (state.featureMachine === 'warden' && state.regionTime > 3 && !state.airEnemies.some((e) => e.type === 'warden')) spawnWarden(ramp);
+      // One Warden sentinel per region, just before the mid-region checkpoint
+      if (!state.wardenSpawned && ratio >= 0.40 && ratio < 0.8 && !state.featureMachine && !state.bossOnly
+        && !(state.region === 1 && state.mode === 'campaign' && state.regionTime < 40)) {
+        spawnWarden(ramp);
+      }
+
       if (ratio >= 1.0) {
         finishRegion();
       }
@@ -1057,22 +1216,26 @@ export function createSim(options = {}) {
       if (p.gunCd > 0) p.gunCd = Math.max(0, p.gunCd - dt);
       if (p.bombCd > 0) p.bombCd = Math.max(0, p.bombCd - dt);
       if (p.specialCd > 0) p.specialCd = Math.max(0, p.specialCd - dt);
-
-      // Change form: flight <-> crawler. The crawler rides the deck: its guns hit ground targets directly,
-      // air machines pass overhead without touching it, and it cannot bomb or shoot upward.
       if (p.morphCd > 0) p.morphCd = Math.max(0, p.morphCd - dt);
+      if (p.morphShield > 0) p.morphShield = Math.max(0, p.morphShield - dt);
+      if (p.droneCd > 0) p.droneCd = Math.max(0, p.droneCd - dt);
+      if (p.missileCd > 0) p.missileCd = Math.max(0, p.missileCd - dt);
+
+      // Morph: flyer <-> ground prowler. A brief phase shift protects the craft while it changes.
       if (inp.morph && !p.prevMorph && p.morphCd <= 0) {
-        p.form = p.form ? 0 : 1;
-        p.morphCd = 0.55;
+        p.form = p.form === 'air' ? 'ground' : 'air';
+        p.morphCd = 0.85;
+        p.morphShield = 0.42;
+        state.stats.morphs++;
         emit('morph', { playerId: p.id, x: p.x, z: p.z, form: p.form });
       }
-      p.prevMorph = !!inp.morph;
-      p.morph = clamp(p.morph + (p.form ? 1 : -1) * dt / 0.3, 0, 1);
-      const grounded = p.morph > 0.5;
-      const morphing = p.morph > 0.02 && p.morph < 0.98;
+      p.prevMorph = inp.morph;
+      const mTarget = p.form === 'ground' ? 1 : 0;
+      p.morphT = clamp(p.morphT + Math.sign(mTarget - p.morphT) * dt / 0.28, 0, 1);
+      const isGround = grounded(p);
 
-      // Quick & precise steering with subtle weight and banking
-      const maxSpd = 21.5 - 5.0 * p.morph;
+      // Quick & precise steering with subtle weight and banking (the prowler is heavier)
+      const maxSpd = 21.5 - 6.0 * p.morphT;
       const targetVx = inp.mx * maxSpd;
       const targetVz = inp.mz * maxSpd;
       const accel = 18.0;
@@ -1080,30 +1243,17 @@ export function createSim(options = {}) {
       p.vz += (targetVz - p.vz) * Math.min(1, accel * dt);
       p.x = clamp(p.x + p.vx * dt, -PLAYFIELD.PLAYER_X_MAX, PLAYFIELD.PLAYER_X_MAX);
       p.z = clamp(p.z + p.vz * dt, PLAYFIELD.PLAYER_Z_MIN, PLAYFIELD.PLAYER_Z_MAX);
-      p.bank += (-p.vx * 0.032 - p.bank) * Math.min(1, 12 * dt);
-      p.pitch += (-p.vz * 0.012 - p.pitch) * Math.min(1, 10 * dt);
+      p.bank += (-p.vx * 0.032 * (1 - p.morphT * 0.8) - p.bank) * Math.min(1, 12 * dt);
+      p.pitch += (-p.vz * 0.012 * (1 - p.morphT) - p.pitch) * Math.min(1, 10 * dt);
 
-      if (grounded) {
-        for (const g of state.groundEnemies) {
-          if (g._dead) continue;
-          const dx = p.x - g.x, dz = p.z - g.z, d2 = dx * dx + dz * dz;
-          if (g.hidden) { if (d2 <= (g.r + 2.2) * (g.r + 2.2)) g.detected = true; if (!g.detected) continue; }
-          const rr = g.r * 0.7 + 0.9;
-          if (d2 < rr * rr && d2 > 1e-6) {          // ground units block the crawler: slide around them
-            const d = Math.sqrt(d2), k = (rr - d) / d;
-            p.x = clamp(p.x + dx * k, -PLAYFIELD.PLAYER_X_MAX, PLAYFIELD.PLAYER_X_MAX);
-            p.z = clamp(p.z + dz * k, PLAYFIELD.PLAYER_Z_MIN, PLAYFIELD.PLAYER_Z_MAX);
-          }
-        }
-      }
-
-      // Fixed-lead ground bomb sight (flight form only)
+      // Fixed-lead ground bomb sight (shorter mortar lead for the prowler)
+      const lead = PLAYFIELD.SIGHT_LEAD - (PLAYFIELD.SIGHT_LEAD - PLAYFIELD.SIGHT_LEAD_GROUND) * p.morphT;
       p.sightX = p.x;
-      p.sightZ = p.z - PLAYFIELD.SIGHT_LEAD;
+      p.sightZ = p.z - lead;
       let overTarget = false;
       let overHidden = false;
       for (const g of state.groundEnemies) {
-        if (g._dead || grounded) continue;
+        if (g._dead) continue;
         if (dist2(p.sightX, p.sightZ, g.x, g.z) <= (g.r + 1.45) * (g.r + 1.45)) {
           overTarget = true;
           if (g.hidden) {
@@ -1111,8 +1261,13 @@ export function createSim(options = {}) {
             g.detected = true;
           }
         }
+        // A prowler's ground scanner also picks up buried caches it drives close to
+        if (isGround && g.hidden && !g.detected && dist2(p.x, p.z, g.x, g.z) <= 5.2 * 5.2) {
+          g.detected = true;
+          emit('sight_lock', { playerId: p.id, x: g.x, z: g.z, hidden: true });
+        }
       }
-      if (state.boss && !state.boss.defeated && !grounded) {
+      if (state.boss && !state.boss.defeated) {
         for (const part of state.boss.parts) {
           if (!part.alive || part.kind === 'air') continue;
           if (dist2(p.sightX, p.sightZ, part.x, part.z) <= (part.r + 1.6) * (part.r + 1.6)) {
@@ -1127,44 +1282,108 @@ export function createSim(options = {}) {
       }
       p.prevSightLocked = p.sightLocked;
 
-      // Forward gun: anti-air in flight, deck-level in crawler form
-      if (inp.fire && p.gunCd <= 0 && !morphing) {
-        p.gunCd = p.gunLevel >= 4 ? 0.105 : p.gunLevel >= 3 ? 0.12 : 0.135;
-        const spd = 56;
-        const dmg = p.gunLevel >= 4 ? 1.35 : 1.0;
-        const spawnShot = (ox, vx = 0) => {
-          state.playerBullets.push({
-            id: state.nextEntityId++,
-            owner: p.id,
-            x: p.x + ox, z: p.z - 1.4,
-            vx, vz: -spd,
-            dmg,
-            level: p.gunLevel,
-            ground: grounded,
-          });
-        };
-        if (p.gunLevel === 1) {
-          spawnShot(-0.55); spawnShot(0.55);
-        } else if (p.gunLevel === 2) {
-          spawnShot(-0.75, -1.2); spawnShot(0); spawnShot(0.75, 1.2);
-        } else if (p.gunLevel === 3) {
-          spawnShot(-0.9, -4.5); spawnShot(-0.35); spawnShot(0.35); spawnShot(0.9, 4.5);
-        } else {
-          spawnShot(-1.05, -6.5); spawnShot(-0.45); spawnShot(0); spawnShot(0.45); spawnShot(1.05, 6.5);
+      const odRate = od ? 0.62 : 1;
+      const odDmg = od ? 1.5 : 1;
+
+      if (!isGround) {
+        // Forward Anti-Air Gun
+        if (inp.fire && p.gunCd <= 0) {
+          p.gunCd = (p.gunLevel >= 4 ? 0.105 : p.gunLevel >= 3 ? 0.12 : 0.135) * odRate;
+          const spd = 56;
+          const dmg = (p.gunLevel >= 4 ? 1.35 : 1.0) * odDmg;
+          const spawnShot = (ox, vx = 0) => {
+            state.playerBullets.push({
+              id: state.nextEntityId++,
+              owner: p.id,
+              x: p.x + ox, z: p.z - 1.4,
+              vx, vz: -spd,
+              dmg,
+              level: p.gunLevel,
+              od,
+            });
+          };
+          if (p.gunLevel === 1) {
+            spawnShot(-0.55); spawnShot(0.55);
+          } else if (p.gunLevel === 2) {
+            spawnShot(-0.75, -1.2); spawnShot(0); spawnShot(0.75, 1.2);
+          } else if (p.gunLevel === 3) {
+            spawnShot(-0.9, -4.5); spawnShot(-0.35); spawnShot(0.35); spawnShot(0.9, 4.5);
+          } else {
+            spawnShot(-1.05, -6.5); spawnShot(-0.45); spawnShot(0); spawnShot(0.45); spawnShot(1.05, 6.5);
+          }
+          emit('player_gun', { playerId: p.id, level: p.gunLevel });
         }
-        emit('player_gun', { playerId: p.id, level: p.gunLevel });
+      } else {
+        // Prowler turret: tracks the nearest ground machine and fires along the deck.
+        // Its rounds travel under Aegis domes, so shielded units are not safe from it.
+        const tgt = nearestGroundTarget(p.x, p.z - 2, 17);
+        const want = tgt ? Math.atan2(tgt.x - p.x, -(tgt.z - p.z)) : 0;
+        let dA = want - p.turretAngle;
+        while (dA > Math.PI) dA -= Math.PI * 2;
+        while (dA < -Math.PI) dA += Math.PI * 2;
+        p.turretAngle += clamp(dA, -11 * dt, 11 * dt);
+        if (inp.fire && p.gunCd <= 0) {
+          p.gunCd = (p.gunLevel >= 3 ? 0.1 : 0.118) * odRate;
+          const dmg = (0.36 + 0.07 * (p.gunLevel - 1)) * odDmg;
+          const spd = 46;
+          const shot = (da, side) => {
+            const a = p.turretAngle + da;
+            const sx = Math.sin(a), sz = -Math.cos(a);
+            state.groundShots.push({
+              id: state.nextEntityId++, owner: p.id,
+              x: p.x + sx * 1.5 + -sz * side, z: p.z + sz * 1.5 + sx * side,
+              vx: sx * spd, vz: sz * spd, dmg, age: 0, ttl: 0.4, od,
+            });
+          };
+          if (p.gunLevel <= 2) shot(0, 0);
+          else if (p.gunLevel === 3) { shot(0, -0.34); shot(0, 0.34); }
+          else { shot(-0.13, -0.3); shot(0, 0); shot(0.13, 0.3); }
+          emit('player_cannon', { playerId: p.id, level: p.gunLevel, a: p.turretAngle });
+        }
       }
 
-      // Ground Ordnance Bombs (flight form only)
-      if (inp.bomb && p.bombCd <= 0 && !grounded && !morphing) {
-        p.bombCd = p.bombLevel >= 3 ? 0.25 : 0.32;
+      // Wing drones: fly beside the flyer and fire with it; over a grounded prowler they stay up
+      // at flying height and cover the sky with aimed fire.
+      if (p.drones > 0 && inp.fire && p.droneCd <= 0) {
+        p.droneCd = 0.21 * odRate;
+        for (let k = 0; k < p.drones; k++) {
+          const dx = p.x + (k === 0 ? -2.7 : 2.7), dz = p.z + 0.9;
+          let vx = 0, vz = -56;
+          const e = nearestAirTarget(dx, dz - 4, isGround ? 26 : 20);
+          if (e) {
+            const ax = e.x - dx, az = e.z - dz, len = Math.hypot(ax, az) || 1;
+            if (isGround || (az < 0 && Math.abs(ax) < -az * 0.45)) { vx = (ax / len) * 56; vz = (az / len) * 56; }
+          }
+          state.playerBullets.push({ id: state.nextEntityId++, owner: p.id, x: dx, z: dz - 0.6, vx, vz, dmg: 0.5 * odDmg, level: 1, drone: true, od });
+        }
+        emit('drone_fire', { playerId: p.id });
+      }
+
+      // Seeker missiles: lock the nearest machine on the craft's own plane
+      if (p.missileLevel > 0 && inp.fire && p.missileCd <= 0) {
+        const tgt = isGround ? nearestGroundTarget(p.x, p.z, 24) : nearestAirTarget(p.x, p.z, 30);
+        if (tgt) {
+          p.missileCd = (p.missileLevel >= 2 ? 0.8 : 1.25) * odRate;
+          const side = (state.tick & 1) ? 1 : -1;
+          state.playerMissiles.push({
+            id: state.nextEntityId++, owner: p.id, plane: isGround ? 'ground' : 'air',
+            x: p.x + side * 1.1, z: p.z, vx: side * 9, vz: -6, age: 0, dmg: 1.8 * odDmg,
+          });
+          emit('player_missile', { playerId: p.id, x: p.x, z: p.z });
+        } else p.missileCd = 0.15;
+      }
+
+      // Ground Ordnance: bombs from the flyer, lobbed mortar shells from the prowler
+      if (inp.bomb && p.bombCd <= 0) {
+        p.bombCd = (p.bombLevel >= 3 ? 0.25 : 0.32) * (od ? 0.75 : 1);
         p.bombsFiredRegion++;
+        const y0 = PLAYFIELD.CRAFT_Y * (1 - p.morphT) + 1.2 * p.morphT;
         state.playerBombs.push({
           id: state.nextEntityId++,
           owner: p.id,
           sx: p.x, sz: p.z - 0.8,
           tx: p.sightX, tz: p.sightZ,
-          x: p.x, y: PLAYFIELD.CRAFT_Y, z: p.z - 0.8,
+          x: p.x, y: y0, y0, lob: isGround, z: p.z - 0.8,
           t: 0,
           dur: PLAYFIELD.BOMB_FLIGHT,
           level: p.bombLevel,
@@ -1174,6 +1393,33 @@ export function createSim(options = {}) {
 
       // Screen-clearing Tempest Pulse Special
       if (inp.special) fireSpecial(p);
+
+      // Prowler on the deck: salvage data cores, and ramming a ground machine hurts both
+      if (isGround) {
+        for (const sv of state.salvage) {
+          if (sv._dead) continue;
+          if (dist2(sv.x, sv.z, p.x, p.z) <= 2.7 * 2.7) {
+            sv._dead = true;
+            state.stats.salvageCollected++;
+            addScore(sv.value, false);
+            state.chainTimer = Math.max(state.chainTimer, 3.6);
+            chargeOverdrive(0.07);
+            emit('salvage', { playerId: p.id, x: sv.x, z: sv.z, pts: sv.value * (od ? 2 : 1) });
+            if (state.stats.salvageCollected % 6 === 0) spawnPickup(sv.x, sv.z - 2);
+          }
+        }
+        for (const g of state.groundEnemies) {
+          if (g._dead || g.hidden || g.type === 'cache') continue;
+          const rr = g.r * 0.72 + 0.7;
+          if (dist2(g.x, g.z, p.x, p.z) <= rr * rr && (g.ramCd || 0) <= 0) {
+            g.ramCd = 0.6;
+            g.hp -= 1.5; g.hitFlash = 0.16;
+            emit('ram', { x: g.x, z: g.z });
+            if (g.hp <= 0) destroyGroundUnit(g, false, 'ram');
+            damagePlayer(p, 'ram');
+          }
+        }
+      }
     }
 
     // Update Player Bullets
@@ -1187,38 +1433,6 @@ export function createSim(options = {}) {
       }
 
       let consumed = false;
-      if (b.ground) {
-        // crawler fire travels along the deck: ground units and the ground-level parts of a boss
-        for (const g of state.groundEnemies) {
-          if (g._dead || (g.hidden && !g.detected)) continue;
-          if (dist2(b.x, b.z, g.x, g.z) <= (g.r * 0.8 + 0.6) * (g.r * 0.8 + 0.6)) {
-            consumed = true;
-            if (g.type !== 'shieldgen' && g.type !== 'cache'
-              && state.groundEnemies.some((py) => !py._dead && py.type === 'shieldgen' && dist2(py.x, py.z, g.x, g.z) <= 8.5 * 8.5)) {
-              emit('shield_deflect', { x: g.x, z: g.z });
-              break;
-            }
-            g.hp -= 0.24 * b.dmg;
-            g.hitFlash = 0.1;
-            emit('ground_hit', { x: b.x, z: b.z });
-            if (g.hp <= 0) destroyGroundUnit(g, false);
-            break;
-          }
-        }
-        if (!consumed && state.boss && !state.boss.defeated && state.status === 'boss') {
-          for (const part of state.boss.parts) {
-            if (!part.alive || part.kind === 'air') continue;
-            if (part.isCore && state.boss.coreShielded) continue;
-            if (dist2(b.x, b.z, part.x, part.z) <= (part.r + 0.65) * (part.r + 0.65)) {
-              damageBossPart(part, b.dmg * 0.85, b.x, b.z);
-              consumed = true;
-              break;
-            }
-          }
-        }
-        if (consumed) state.playerBullets.splice(i, 1);
-        continue;
-      }
       // Shoot down curving SAM missiles!
       for (let j = state.enemyShots.length - 1; j >= 0; j--) {
         const s = state.enemyShots[j];
@@ -1248,39 +1462,14 @@ export function createSim(options = {}) {
             if ((e.reflectCd || 0) <= 0) {
               e.reflectCd = 0.85;
               const v = aimedVelocity(e.x, e.z, ramp.shotSpeed * 1.0, 0.85);
-              fireEnemyShot(e.x, e.z + 1.0, v.vx, v.vz, 'reflected');
+              fireEnemyShot(e.x, e.z + 1.0, v.vx, v.vz, 'reflected', 'air');
               emit('reflect', { x: e.x, z: e.z });
             }
             break;
           }
           e.hp -= b.dmg;
           e.hitFlash = 0.11;
-          if (e.hp <= 0) {
-            e._dead = true;
-            state.stats.airKills++;
-            if (e.type === 'mirror' && !e.triggeredRicochet) state.stats.mirrorCleanKills++;
-            bumpChain(e.x, e.z, e.score);
-            state.adaptiveRank = Math.min(0.25, state.adaptiveRank + 0.006);
-            emit('air_kill', { x: e.x, z: e.z, type: e.type });
-
-            if (e.type === 'splitter') {
-              for (let k = -1; k <= 1; k++) {
-                state.airEnemies.push({
-                  id: state.nextEntityId++,
-                  type: 'escort',
-                  x: e.x + k * 1.4, z: e.z, baseX: e.x + k * 1.4,
-                  vx: k * 5.2, vz: 10.5,
-                  hp: 1.0, maxHp: 1.0, r: 0.9, age: 0, phase: nextRand() * 6,
-                  fireCd: 1.5, warnTimer: 0, diving: false, diveVx: 0,
-                  shutterOpen: true, shutterTimer: 2, baffleOn: false, baffleTimer: 2,
-                  triggeredRicochet: false, dodgeCd: 0, hitFlash: 0, score: 150,
-                });
-              }
-            }
-            if (e.type === 'gunship' || e.type === 'minelayer' || nextRand() < (state.act <= 2 ? 0.14 : 0.08)) {
-              spawnPickup(e.x, e.z);
-            }
-          }
+          if (e.hp <= 0) killAirEnemy(e, b.drone ? 'drone' : 'gun');
           break;
         }
       }
@@ -1309,11 +1498,74 @@ export function createSim(options = {}) {
       b.x = b.sx + (b.tx - b.sx) * u;
       b.z = b.sz + (b.tz - b.sz) * u;
       const terr = getTerrainAt(b.x, b.z);
-      b.y = PLAYFIELD.CRAFT_Y * (1 - u * u) + terr.height * (u * u);
+      const y0 = b.y0 === undefined ? PLAYFIELD.CRAFT_Y : b.y0;
+      b.y = b.lob ? y0 + (terr.height - y0) * u + Math.sin(u * Math.PI) * 4.2 : y0 * (1 - u * u) + terr.height * (u * u);
       if (u >= 1) {
         triggerBombBlast(b);
         state.playerBombs.splice(i, 1);
       }
+    }
+
+    // Update Prowler Cannon Rounds (deck plane: ground machines and boss ground parts)
+    for (let i = state.groundShots.length - 1; i >= 0; i--) {
+      const b = state.groundShots[i];
+      b.age += dt;
+      b.x += b.vx * dt;
+      b.z += b.vz * dt + scrollDz;
+      let hit = b.age >= b.ttl || Math.abs(b.x) > PLAYFIELD.HALF_W + 2 || b.z < PLAYFIELD.Z_TOP - 2;
+      if (!hit) {
+        for (const g of state.groundEnemies) {
+          if (g._dead || (g.hidden && !g.detected)) continue;
+          if (dist2(b.x, b.z, g.x, g.z) <= (g.r * 0.85 + 0.4) * (g.r * 0.85 + 0.4)) {
+            hit = true;
+            g.hp -= b.dmg;
+            g.hitFlash = 0.1;
+            emit('cannon_hit', { x: b.x, z: b.z });
+            if (g.hp <= 0) destroyGroundUnit(g, false, 'cannon');
+            break;
+          }
+        }
+      }
+      if (!hit && state.boss && !state.boss.defeated && state.status === 'boss') {
+        for (const part of state.boss.parts) {
+          if (!part.alive || part.kind === 'air') continue;
+          if (part.isCore && state.boss.coreShielded) continue;
+          if (dist2(b.x, b.z, part.x, part.z) <= (part.r + 0.4) * (part.r + 0.4)) {
+            hit = true;
+            damageBossPart(part, b.dmg * 2.6, b.x, b.z);
+            break;
+          }
+        }
+      }
+      if (hit) state.groundShots.splice(i, 1);
+    }
+
+    // Update Seeker Missiles
+    for (let i = state.playerMissiles.length - 1; i >= 0; i--) {
+      const m = state.playerMissiles[i];
+      m.age += dt;
+      const tgt = m.plane === 'ground' ? nearestGroundTarget(m.x, m.z, 40) : nearestAirTarget(m.x, m.z, 40);
+      const spd = Math.min(38, 14 + m.age * 60);
+      if (tgt) {
+        const dx = tgt.x - m.x, dz = tgt.z - m.z, len = Math.hypot(dx, dz) || 1;
+        const k = Math.min(1, (3 + m.age * 14) * dt);
+        m.vx += ((dx / len) * spd - m.vx) * k;
+        m.vz += ((dz / len) * spd - m.vz) * k;
+        if (len <= (tgt.r || 1) + 0.7) {
+          emit('missile_hit', { x: m.x, z: m.z, plane: m.plane });
+          if (tgt.maxHp !== undefined && tgt.ox !== undefined) damageBossPart(tgt, m.dmg * 1.6, m.x, m.z);
+          else if (m.plane === 'ground') { tgt.hp -= m.dmg; tgt.hitFlash = 0.14; if (tgt.hp <= 0) destroyGroundUnit(tgt, false, 'missile'); }
+          else { tgt.hp -= m.dmg; tgt.hitFlash = 0.14; if (tgt.hp <= 0) killAirEnemy(tgt, 'missile'); }
+          state.playerMissiles.splice(i, 1);
+          continue;
+        }
+      } else {
+        m.vz += (-spd - m.vz) * Math.min(1, 4 * dt);
+        m.vx *= Math.pow(0.1, dt);
+      }
+      m.x += m.vx * dt;
+      m.z += m.vz * dt;
+      if (m.age > 2.6 || m.z < PLAYFIELD.Z_TOP - 4 || m.z > PLAYFIELD.Z_BOTTOM + 4 || Math.abs(m.x) > PLAYFIELD.HALF_W + 4) state.playerMissiles.splice(i, 1);
     }
 
     // Update Air Enemies
@@ -1323,7 +1575,47 @@ export function createSim(options = {}) {
       e.age += dt;
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
 
-      if (e.type === 'weaver') {
+      if (e.type === 'warden') {
+        if (!e.leaving && (e.age > 34 || state.status !== 'playing' || state.regionTime / state.regionDuration > 0.93)) {
+          e.leaving = true;
+          emit('warden_escaped', { x: e.x, z: e.z });
+        }
+        if (e.leaving) {
+          e.z -= 16 * dt;
+          if (e.z < PLAYFIELD.Z_TOP - 9) { state.airEnemies.splice(i, 1); continue; }
+        } else {
+          if (e.z < -7) e.z += e.vz * dt;
+          const sway = Math.sin(e.age * 0.55 + e.phase) * 9.5;
+          e.vx = (sway - e.x) * 2;
+          e.x += e.vx * dt;
+          e.fireCd -= dt * (0.5 + ramp.fireRate * 0.55);
+          if (e.fireCd <= 0 && e.z > -20) {
+            const spd = ramp.shotSpeed * 0.72 + 2.2;
+            const pat = e.pattern++ % 3;
+            if (pat === 0) {
+              const v0 = aimedVelocity(e.x, e.z, spd, 0.9);
+              const a0 = Math.atan2(v0.vx, v0.vz);
+              for (let k = -2; k <= 2; k++) fireEnemyShot(e.x, e.z + 1.6, Math.sin(a0 + k * 0.2) * spd, Math.cos(a0 + k * 0.2) * spd, 'dart', 'boss');
+            } else if (pat === 1) {
+              const n = state.act >= 3 ? 12 : 9;
+              for (let k = 0; k < n; k++) {
+                const a = e.age * 0.9 + (k / n) * Math.PI * 2;
+                fireEnemyShot(e.x, e.z, Math.sin(a) * spd * 0.85, Math.cos(a) * spd * 0.85, 'orb', 'boss');
+              }
+            } else {
+              for (const ox of [-2.6, 2.6]) {
+                const v = aimedVelocity(e.x + ox, e.z + 0.8, spd * 1.08, 0.95);
+                fireEnemyShot(e.x + ox, e.z + 0.8, v.vx, v.vz, 'orb', 'boss');
+              }
+              if (state.act >= 2 && state.airEnemies.length < ramp.maxAir + 2) {
+                for (const sx of [-1, 1]) state.airEnemies.push(makeAir('escort', e.x + sx * 3, e.z + 1, { vx: sx * 4.5, vz: 11, hp: 1.2, maxHp: 1.2, r: 0.95, score: 200 }));
+              }
+            }
+            e.fireCd = 1.55;
+            emit('warden_fire', { x: e.x, z: e.z, pat });
+          }
+        }
+      } else if (e.type === 'weaver') {
         e.x = clamp(e.baseX + Math.sin(e.age * 2.8 + e.phase) * 5.2, -16, 16);
         e.z += e.vz * dt;
       } else if (e.type === 'diver') {
@@ -1385,7 +1677,7 @@ export function createSim(options = {}) {
       }
 
       // Enemy Air Firing with telegraph warning!
-      if (e.z > PLAYFIELD.Z_TOP + 2 && e.z < 10) {
+      if (e.type !== 'warden' && e.z > PLAYFIELD.Z_TOP + 2 && e.z < 10) {
         e.fireCd -= dt * ramp.fireRate;
         if (e.fireCd <= 0) {
           if (e.type === 'minelayer') {
@@ -1397,12 +1689,12 @@ export function createSim(options = {}) {
             const v0 = aimedVelocity(e.x, e.z, ramp.shotSpeed * 0.9, ramp.aimBias);
             const a0 = Math.atan2(v0.vx, v0.vz);
             for (let s = -1; s <= 1; s++) {
-              fireEnemyShot(e.x, e.z + 1, Math.sin(a0 + s * 0.28) * ramp.shotSpeed * 0.9, Math.cos(a0 + s * 0.28) * ramp.shotSpeed * 0.9, 'orb');
+              fireEnemyShot(e.x, e.z + 1, Math.sin(a0 + s * 0.28) * ramp.shotSpeed * 0.9, Math.cos(a0 + s * 0.28) * ramp.shotSpeed * 0.9, 'orb', 'air');
             }
             e.fireCd = 2.0;
           } else {
             const v = aimedVelocity(e.x, e.z, ramp.shotSpeed, ramp.aimBias);
-            fireEnemyShot(e.x, e.z + 0.8, v.vx, v.vz, e.type === 'interceptor' ? 'dart' : 'orb');
+            fireEnemyShot(e.x, e.z + 0.8, v.vx, v.vz, e.type === 'interceptor' ? 'dart' : 'orb', 'air');
             e.fireCd = AIR_TYPES[e.type].fireCd;
           }
         }
@@ -1410,9 +1702,9 @@ export function createSim(options = {}) {
 
       // Air-to-player collision
       for (const p of state.players) {
-        if (!p.alive || p.morph > 0.5) continue;      // air machines pass over a crawler
+        if (!p.alive || grounded(p)) continue;   // machines in the air pass over a grounded prowler
         if (dist2(e.x, e.z, p.x, p.z) <= (e.r + PLAYFIELD.PLAYER_HIT_R) * (e.r + PLAYFIELD.PLAYER_HIT_R)) {
-          e._dead = true;
+          if (e.type !== 'warden') e._dead = true;
           damagePlayer(p, 'collision');
         }
       }
@@ -1429,7 +1721,7 @@ export function createSim(options = {}) {
         const spd = ramp.shotSpeed * 0.78;
         for (let k = 0; k < 4; k++) {
           const a = k * (Math.PI * 0.5) + Math.PI * 0.25;
-          fireEnemyShot(m.x, m.z, Math.sin(a) * spd, Math.cos(a) * spd, 'orb');
+          fireEnemyShot(m.x, m.z, Math.sin(a) * spd, Math.cos(a) * spd, 'orb', 'air');
         }
         emit('mine_burst', { x: m.x, z: m.z });
         state.enemyMines.splice(i, 1);
@@ -1442,6 +1734,7 @@ export function createSim(options = {}) {
       if (g._dead) { state.groundEnemies.splice(i, 1); continue; }
       g.age += dt;
       if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt);
+      if (g.ramCd > 0) g.ramCd -= dt;
       g.z += scrollDz + g.vzOffset * dt;
       if (g.vx) {
         g.x += g.vx * dt;
@@ -1457,13 +1750,7 @@ export function createSim(options = {}) {
             g.fireCd = 6.2;
             if (state.airEnemies.length < ramp.maxAir + 2) {
               for (const sx of [-12, 12]) {
-                state.airEnemies.push({
-                  id: state.nextEntityId++, type: 'escort',
-                  x: sx, z: PLAYFIELD.Z_TOP - 2, baseX: sx, vx: sx < 0 ? 3.5 : -3.5, vz: 12.5,
-                  hp: 1.3, maxHp: 1.3, r: 0.95, age: 0, phase: 0, fireCd: 1.6, warnTimer: 0,
-                  diving: false, diveVx: 0, shutterOpen: true, shutterTimer: 2, baffleOn: false, baffleTimer: 2,
-                  triggeredRicochet: false, dodgeCd: 0, hitFlash: 0, score: 200,
-                });
+                state.airEnemies.push(makeAir('escort', sx, PLAYFIELD.Z_TOP - 2, { vx: sx < 0 ? 3.5 : -3.5, vz: 12.5, hp: 1.3, maxHp: 1.3, r: 0.95, phase: 0, fireCd: 1.6, score: 200 }));
               }
               emit('radar_alert', { x: g.x, z: g.z });
             }
@@ -1516,7 +1803,7 @@ export function createSim(options = {}) {
         continue;
       }
       for (const p of state.players) {
-        if (!p.alive) continue;
+        if (!p.alive || (s.src === 'air' && grounded(p))) continue;
         if (dist2(s.x, s.z, p.x, p.z) <= (s.r + PLAYFIELD.PLAYER_HIT_R) * (s.r + PLAYFIELD.PLAYER_HIT_R)) {
           s._dead = true;
           damagePlayer(p, s.kind);
@@ -1540,6 +1827,8 @@ export function createSim(options = {}) {
           else if (pk.kind === 'bomb') p.bombLevel = Math.min(3, p.bombLevel + 1);
           else if (pk.kind === 'shield') p.shield = Math.min(p.maxShield, p.shield + 1);
           else if (pk.kind === 'special') p.specials = Math.min(p.maxSpecials, p.specials + 1);
+          else if (pk.kind === 'drone') p.drones = Math.min(2, p.drones + 1);
+          else if (pk.kind === 'missile') p.missileLevel = Math.min(2, p.missileLevel + 1);
           else if (pk.kind === 'life') p.lives = Math.min(7, p.lives + 1);
           else addScore(1500, false);
           addScore(250, false);
@@ -1548,6 +1837,14 @@ export function createSim(options = {}) {
         }
       }
       if (taken || pk.z > PLAYFIELD.Z_BOTTOM + 4) state.pickups.splice(i, 1);
+    }
+
+    // Salvage cores ride the deck
+    for (let i = state.salvage.length - 1; i >= 0; i--) {
+      const sv = state.salvage[i];
+      sv.z += scrollDz;
+      sv.age += dt;
+      if (sv._dead || sv.z > PLAYFIELD.Z_BOTTOM + 5) state.salvage.splice(i, 1);
     }
 
     // Scroll craters, landmarks & special waves
@@ -1608,18 +1905,26 @@ export function createSim(options = {}) {
     state.enemyShots.length = 0;
     state.enemyMines.length = 0;
     state.pickups.length = 0;
+    state.groundShots.length = 0;
+    state.playerMissiles.length = 0;
+    state.salvage.length = 0;
+    state.wardenSpawned = false;
+    state.overdriveTimer = 0;
+    state.overdrive = Math.min(state.overdrive, 0.5);
     state.players.forEach((p, idx) => {
       const ps = snap.players[idx] || snap.players[0];
       p.alive = true;
       p.x = state.coop ? (idx === 0 ? -4.5 : 4.5) : 0;
       p.z = 14.5;
       p.vx = 0; p.vz = 0; p.bank = 0;
-      p.form = 0; p.morph = 0; p.morphCd = 0;
       p.lives = ps.lives;
       p.shield = ps.shield;
       p.gunLevel = ps.gunLevel;
       p.bombLevel = ps.bombLevel;
       p.specials = ps.specials;
+      p.drones = ps.drones || 0;
+      p.missileLevel = ps.missileLevel || 0;
+      p.form = 'air'; p.morphT = 0; p.morphCd = 0; p.morphShield = 0;
       p.invuln = 2.5;
     });
     emit('checkpoint_restart', { region: state.region, cp: state.checkpoint, restarts: state.restarts, score: state.score });
@@ -1633,6 +1938,7 @@ export function createSim(options = {}) {
       nextExtraLifeAt: state.nextExtraLifeAt, loop: state.loop,
       players: state.players.map((p) => ({
         gunLevel: p.gunLevel, bombLevel: p.bombLevel, shield: p.shield, specials: p.specials, lives: p.lives,
+        drones: p.drones, missileLevel: p.missileLevel,
       })),
     };
     return {

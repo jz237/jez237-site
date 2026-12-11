@@ -1,8 +1,8 @@
 // Talonfall 2026 graphics: the eleven air machines, eleven ground targets and the pick-ups.
 // Original designs. Air machines face +z (down the screen, toward the player). Sizes match the first build
 // so hit areas still line up. Contract with render.js: userData.animParts, petals, baffle, turretHead.
-import * as THREE from '../../vendor/three.module.min.js?v=2';
-import { Kit, MAT, box, cyl, cone, sph, dome, torus, octa, slab, profile, instance, lamp } from './kit.js?v=2';
+import * as THREE from '../../vendor/three.module.min.js?v=3';
+import { Kit, MAT, box, cyl, cone, sph, dome, torus, octa, slab, profile, instance, lamp } from './kit.js?v=3';
 
 const H = Math.PI / 2;
 const sub = (kit, name, x = 0, y = 0, z = 0) => { const g = kit.build(new THREE.Group(), name); g.position.set(x, y, z); return g; };
@@ -89,6 +89,26 @@ const AIR = {
     k.pair(sph(0.06, 6, 4), MAT.amber, 0.95, 0.03, -1.0);
     jet(k, 0.18, 0, -1.2, 0.12, 1.1); jet(k, -0.18, 0, -1.2, 0.12, 1.1);
     return { root: k.build() };
+  },
+  warden() { // mid-region elite: a broad armoured sentinel with a ring array and two gun pods
+    const k = new Kit();
+    k.add(slab([[0, 2.3], [1.1, 1.5], [2.5, 0.6], [2.7, -0.7], [1.5, -1.7], [0.6, -2.0]], 0.7, 0.1, true), MAT.graphite, 0, -0.4, 0);
+    k.add(slab([[0, 1.7], [0.8, 1.0], [1.5, 0.3], [1.5, -0.8], [0.6, -1.3]], 0.42, 0.08, true), MAT.plate, 0, 0.28, 0);
+    k.add(slab([[0, 1.0], [0.5, 0.5], [0.5, -0.6]], 0.3, 0.05, true), MAT.ochre, 0, 0.7, 0);
+    k.add(box(0.9, 0.16, 0.6), MAT.glassRed, 0, 0.82, 0.9);
+    k.pair(cyl(0.46, 0.52, 2.3, 12), MAT.plate, 2.1, -0.2, 0.2, H);
+    k.pair(cone(0.46, 0.8, 12), MAT.rustRed, 2.1, -0.2, 1.75, H);
+    k.pair(cyl(0.09, 0.09, 1.3, 6), MAT.dark, 2.1, -0.2, 2.2, H);
+    k.pair(box(0.9, 0.2, 1.1), MAT.graphite, 1.3, -0.1, 0.1);
+    for (const z of [-0.9, 0, 0.9]) k.pair(box(0.5, 0.06, 0.2), MAT.amber, 1.2, 0.74, z);
+    k.add(cyl(0.7, 0.85, 0.4, 14), MAT.brass, 0, -0.7, 0.6);
+    k.add(sph(0.42, 12, 8), MAT.glassRed, 0, -0.95, 0.6);
+    k.pair(profile([[-2.0, 0.1], [-1.1, 0.1], [-1.9, 1.2]], 0.09), MAT.ochre, 0.9);
+    k.pair(sph(0.1, 6, 4), MAT.amber, 2.6, -0.1, -0.7);
+    jet(k, 0.8, -0.1, -1.9, 0.26, 1.3); jet(k, -0.8, -0.1, -1.9, 0.26, 1.3); jet(k, 0, -0.1, -2.0, 0.2, 1.0);
+    const root = k.build();
+    root.add(sub(new Kit().add(torus(1.55, 0.09, 36), MAT.brass, 0, 0, 0, H).add(box(3.1, 0.06, 0.12), MAT.dark).add(box(0.12, 0.06, 3.1), MAT.dark), 'ring', 0, 1.15, -0.2));
+    return { root, anim: [{ name: 'ring', spinY: 1.8 }] };
   },
   gunship() { // heavy twin-rotor cruiser
     const k = new Kit();
@@ -308,7 +328,7 @@ const GROUND = {
   },
 };
 
-const PICK = { weapon: 0xffe04a, bomb: 0xff7b29, shield: 0x3be8ff, special: 0xc97bff, life: 0x66ff88, relic: 0xffd466 };
+const PICK = { weapon: 0xffe04a, bomb: 0xff7b29, shield: 0x3be8ff, special: 0xc97bff, life: 0x66ff88, relic: 0xffd466, drone: 0xb6ff3a, missile: 0xf2f6ff };
 const pickMats = {};
 function pickup(kind) {
   const hex = PICK[kind] || PICK.weapon;
@@ -320,8 +340,36 @@ function pickup(kind) {
   else if (kind === 'bomb') k.add(sph(0.3, 10, 8), glowM.shell, 0, -0.05, 0);
   else if (kind === 'shield') k.add(dome(0.62, 12, 5), glowM.shell, 0, -0.1, 0);
   else if (kind === 'life') k.add(box(0.9, 0.12, 0.25), glowM.shell).add(box(0.25, 0.12, 0.9), glowM.shell);
+  else if (kind === 'drone') k.add(slab([[0, 0.6], [0.55, -0.35], [0, -0.15]], 0.1, 0.02, true), glowM.shell, 0, -0.05, 0);
+  else if (kind === 'missile') k.add(cone(0.16, 0.5, 8), glowM.shell, 0, 0, -0.45, -H).add(cyl(0.16, 0.16, 0.7, 8), glowM.shell, 0, 0, 0.15, H);
   return { root: k.build() };
 }
+
+// wing drone: a small escort that flies beside the craft
+function drone(i) {
+  const k = new Kit();
+  const acc = i === 0 ? MAT.rustRed : MAT.roofBlue;
+  k.add(slab([[0, 0.85], [0.2, 0.2], [0.8, -0.45], [0.7, -0.62], [0.2, -0.4]], 0.09, 0.02, true), MAT.bone, 0, -0.04, 0);
+  k.add(cone(0.17, 1.2, 8), acc, 0, 0.05, -0.1, -H);
+  k.add(sph(0.1, 8, 6), MAT.cyan, 0, 0.14, -0.25);
+  k.pair(cyl(0.035, 0.035, 0.6, 6), MAT.dark, 0.3, 0, -0.5, H);
+  k.add(cone(0.1, 0.55, 8), MAT.jet, 0, 0.04, 0.72, H);
+  return { root: k.build() };
+}
+// salvage core: a data core on a cracked base with a tall locator beam
+const beamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.4, 1.3), transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
+const coreLamp = lamp(0x5cff8a, 2.6);
+function salvage() {
+  const k = new Kit();
+  k.add(cyl(0.9, 1.1, 0.22, 8), MAT.steelDark, 0, 0.11, 0);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; k.add(box(0.14, 0.7, 0.14), MAT.steel, Math.cos(a) * 0.8, 0.4, Math.sin(a) * 0.8, 0, 0, Math.cos(a) * 0.25); }
+  k.add(cyl(0.1, 0.34, 7.5, 10, true), beamMat, 0, 4.2, 0);
+  const root = k.build();
+  root.add(sub(new Kit().add(octa(0.5), coreLamp).add(torus(0.75, 0.05, 20), coreLamp, 0, 0, 0, H), 'core', 0, 0.95, 0));
+  return { root, anim: [{ name: 'core', spinY: 3.2 }] };
+}
+export const buildDroneModel = (i) => instance('drone:' + i, () => drone(i));
+export const buildSalvageModel = () => instance('salvage', salvage);
 
 export const buildAirModelV2 = (type) => instance('air:' + type, AIR[type] || AIR.escort);
 export const buildGroundModelV2 = (type) => instance('ground:' + type, GROUND[type] || GROUND.cache);

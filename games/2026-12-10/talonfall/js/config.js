@@ -1,5 +1,5 @@
 // Talonfall 2026 — Master Configuration, RAMP Table, 15 Regions, Entities, Achievements
-export const VERSION = '2.3.0';
+export const VERSION = '3.0.0';
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'talonfall2026.save.v1';
 export const ACH_KEY = 'talonfall2026.ach.v1';
@@ -21,6 +21,7 @@ export const PLAYFIELD = {
   PLAYER_Z_MAX: 21.8,
   CRAFT_Y: 6.5,
   SIGHT_LEAD: 11.5,
+  SIGHT_LEAD_GROUND: 7.0,
   BOMB_FLIGHT: 0.42,
   BOMB_BLAST_R: 3.1,
   PLAYER_HIT_R: 0.50,
@@ -149,11 +150,16 @@ export const RAMP = [
   { region: 15, act: 5, cp: 1, scrollSpeed: 17.3, airInterval: 0.78, groundInterval: 1.00, maxAir: 8, maxGround: 8, fireRate: 0.78, shotSpeed: 14.8, warningTime: 0.70, aimBias: 0.99, hpScale: 1.42, combined: true, bossHp: 0.50 },
 ];
 
+// v3: drones, seeker missiles, overdrive and the prowler make the craft stronger, so enemy fire
+// in the later acts is scaled up to keep the measured clear rates near their targets.
+export const ARSENAL_PRESSURE = [1.0, 1.25, 1.42, 1.1, 1.5];
+
 export function getRampRow(regionIndex, checkpoint = 0, difficulty = 'normal', loop = 1) {
   const idx = Math.max(0, Math.min(RAMP.length - 1, (regionIndex - 1) * 2 + (checkpoint ? 1 : 0)));
   const base = RAMP[idx];
   const m = DIFFICULTY_MULT[difficulty] || DIFFICULTY_MULT.normal;
   const loopBoost = loop > 1 ? 1 + (loop - 1) * 0.28 : 1;
+  const press = ARSENAL_PRESSURE[base.act - 1] || 1;
   return {
     ...base,
     scrollSpeed: base.scrollSpeed * m.scroll * (loop > 1 ? 1.08 : 1),
@@ -161,7 +167,7 @@ export function getRampRow(regionIndex, checkpoint = 0, difficulty = 'normal', l
     groundInterval: base.groundInterval / (m.spawnRate * loopBoost),
     maxAir: Math.round(base.maxAir * m.spawnRate),
     maxGround: Math.round(base.maxGround * m.spawnRate),
-    fireRate: base.fireRate * m.fireRate * loopBoost,
+    fireRate: base.fireRate * m.fireRate * loopBoost * press,
     shotSpeed: base.shotSpeed * m.shotSpeed * (loop > 1 ? 1.12 : 1),
     warningTime: Math.max(0.55, base.warningTime * m.warning / (loop > 1 ? 1.12 : 1)),
     aimBias: Math.min(0.99, base.aimBias * m.aim),
@@ -416,6 +422,7 @@ export const AIR_TYPES = {
   minelayer:   { name: 'Cinder Minelayer', hp: 4.0,  score: 480,  r: 1.65, speed: 7.4,  fireCd: 2.6, desc: 'Drops proximity air-mines bursting 4 ways' },
   mirror:      { name: 'Prism Reflector',  hp: 2.6,  score: 420,  r: 1.30, speed: 9.2,  fireCd: 2.5, desc: 'Reflects frontal shots when baffle glows' },
   harrier:     { name: 'Skirmish Dodger',  hp: 2.0,  score: 450,  r: 1.15, speed: 12.2, fireCd: 2.4, desc: 'Sidesteps incoming gunfire in bursts' },
+  warden:      { name: 'Warden Sentinel',  hp: 120,  score: 4000, r: 2.7,  speed: 5.5,  fireCd: 1.6, elite: true, desc: 'Mid-region elite: heavy plating, three fire patterns' },
   escort:      { name: 'Beacon Drone',     hp: 1.4,  score: 200,  r: 0.95, speed: 13.5, fireCd: 2.1, desc: 'Radar-summoned agile flanker' },
 };
 
@@ -549,6 +556,16 @@ export const ACHIEVEMENT_DEFS = [
   { id: 'daily_streak3',   name: 'Three-Day Pilot',      tier: 'silver',   pts: 25,  cat: 'Daily',     target: 3,   desc: 'Play Daily Runs on 3 consecutive days' },
   { id: 'coop_sortie',     name: 'Wingman Formation',    tier: 'bronze',   pts: 10,  cat: 'Co-op',     target: 1,   desc: 'Complete a region in 2-Player Co-op (local or online)' },
   { id: 'coop_boss',       name: 'Twin Talons',          tier: 'silver',   pts: 25,  cat: 'Co-op',     target: 1,   desc: 'Defeat an Act Boss in 2-Player Co-op' },
+
+  // v3 Morph Arsenal (8)
+  { id: 'morph_first',     name: 'Shape Shifter',        tier: 'bronze',   pts: 10,  cat: 'Arsenal',   target: 1,   desc: 'Drop to Prowler form and wreck a ground machine with the deck cannon' },
+  { id: 'prowler_60',      name: 'Deck Runner',          tier: 'silver',   pts: 25,  cat: 'Arsenal',   target: 60,  desc: 'Destroy 60 ground machines with the Prowler cannon across runs' },
+  { id: 'salvage_40',      name: 'Scrap Baron',          tier: 'silver',   pts: 25,  cat: 'Arsenal',   target: 40,  desc: 'Collect 40 Salvage Cores across runs' },
+  { id: 'overdrive_first', name: 'Redline',              tier: 'bronze',   pts: 10,  cat: 'Arsenal',   target: 1,   desc: 'Fill the meter and trigger Overdrive' },
+  { id: 'overdrive_10',    name: 'Past the Stops',       tier: 'silver',   pts: 25,  cat: 'Arsenal',   target: 10,  desc: 'Trigger Overdrive 10 times across runs' },
+  { id: 'warden_first',    name: 'Sentinel Down',        tier: 'bronze',   pts: 10,  cat: 'Arsenal',   target: 1,   desc: 'Destroy a Warden Sentinel before it withdraws' },
+  { id: 'warden_15',       name: 'Warden Hunter',        tier: 'gold',     pts: 50,  cat: 'Arsenal',   target: 15,  desc: 'Destroy 15 Warden Sentinels across runs' },
+  { id: 'full_wing',       name: 'Full Wing',            tier: 'silver',   pts: 25,  cat: 'Arsenal',   target: 1,   desc: 'Fly with two Wing Drones and twin Seeker racks at the same time' },
 ];
 
 export const MAX_ACHIEVEMENT_POINTS = ACHIEVEMENT_DEFS.reduce((s, a) => s + a.pts, 0);

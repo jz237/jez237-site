@@ -1,6 +1,6 @@
 // Talonfall 2026 — Deterministic PRNG & Procedural Continuous Terrain Heightfield
 // Shared by sim.js (headless deterministic) and render.js (3D terrain mesh & shadows)
-import { REGIONS } from './config.js?v=2';
+import { REGIONS } from './config.js?v=3';
 
 export function mulberry32(seed) {
   let a = (seed >>> 0) || 1;

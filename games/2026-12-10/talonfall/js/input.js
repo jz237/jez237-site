@@ -7,7 +7,7 @@ export const DEFAULT_KEYMAP = {
   fire: 'Space',
   bomb: 'KeyJ',
   special: 'KeyK',
-  morph: 'KeyL',
+  morph: 'KeyE',
   pause: 'Escape',
   photo: 'KeyP',
 };
@@ -40,7 +40,7 @@ export function createInputManager(canvas, callbacks = {}) {
     dy: 0,
     bombHeld: false,
     specialPressed: false,
-    morphFrames: 0,
+    morphPressed: false,
   };
 
   // Connected gamepad tracking (for disconnect auto-pause + local 2P)
@@ -179,7 +179,7 @@ export function createInputManager(canvas, callbacks = {}) {
       fire: btn(padmap.fire) || btn(7),
       bomb: btn(padmap.bomb) || btn(6),
       special: spEdge,
-      morph: btn(padmap.morph ?? 3),
+      morph: btn(padmap.morph),
     };
   }
 
@@ -195,11 +195,9 @@ export function createInputManager(canvas, callbacks = {}) {
     const kFireRaw = keys.has(keymap.fire) || keys.has('KeyZ');
     const kBomb = keys.has(keymap.bomb) || keys.has('KeyX') || keys.has('ShiftLeft') || keys.has('ShiftRight');
     const kSpecRaw = keys.has(keymap.special) || keys.has('KeyC');
-    const kMorph = keys.has(keymap.morph || 'KeyL') || keys.has('KeyV');
-    const tMorph = touch.morphFrames > 0;
-    if (touch.morphFrames > 0) touch.morphFrames--;
     const kSpecEdge = kSpecRaw && !prevSpecialKey;
     prevSpecialKey = kSpecRaw;
+    const kMorph = keys.has(keymap.morph) || keys.has('KeyV') || keys.has('KeyL');
 
     if (toggleFireMode) {
       if (kFireRaw && !prevFireHeld) fireToggledOn = !fireToggledOn;
@@ -218,6 +216,8 @@ export function createInputManager(canvas, callbacks = {}) {
     }
     const tSpec = touch.specialPressed;
     touch.specialPressed = false;
+    const tMorph = touch.morphPressed;
+    touch.morphPressed = false;
 
     const pad0 = readPad(0);
     const pad1 = readPad(1);
@@ -231,7 +231,7 @@ export function createInputManager(canvas, callbacks = {}) {
       const p1Src = twoPads ? pad1 : pad0;
       const p1 = p1Src
         ? { mx: p1Src.mx, mz: p1Src.mz, fire: autoFire || p1Src.fire, bomb: p1Src.bomb, special: p1Src.special, morph: p1Src.morph }
-        : { mx: 0, mz: 0, fire: false, bomb: false, special: false };
+        : { mx: 0, mz: 0, fire: false, bomb: false, special: false, morph: false };
       return [p0, p1];
     }
 
@@ -282,7 +282,7 @@ export function createInputManager(canvas, callbacks = {}) {
     releaseWakeLock,
     setTouchBomb: (held) => { touch.bombHeld = !!held; },
     triggerTouchSpecial: () => { touch.specialPressed = true; },
-    triggerTouchMorph: () => { touch.morphFrames = 4; },
+    triggerTouchMorph: () => { touch.morphPressed = true; },
     setOptions: (o = {}) => {
       if (o.autoFire !== undefined) autoFire = !!o.autoFire;
       if (o.toggleFire !== undefined) { toggleFireMode = !!o.toggleFire; fireToggledOn = false; }

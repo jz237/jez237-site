@@ -1,25 +1,28 @@
 // Talonfall 2026 — Two Separate AI Profiles:
 // 1. createDemoAI(): Smart AI with intent panel, sight-leading, dodging, cache-hunting, boss weak-point focus.
 // 2. createHumanBot(): Human-like autopilot (~0.35s reaction delay, slight jitter) strictly for ramp_check.mjs!
-import { PLAYFIELD } from './config.js?v=2';
-import { mulberry32 } from './rng.js?v=2';
+import { PLAYFIELD } from './config.js?v=3';
+import { mulberry32 } from './rng.js?v=3';
 
 function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 export function createDemoAI() {
-  let intent = 'Patrolling valley corridor';
+  let intent = 'Patrolling the machine corridor';
   let slowMoRequest = 0;
+  let formHold = 0;      // seconds left before the AI may change form again
 
-  let formTimer = 0, lastMorphOut = false;
   function compute(state, playerIndex = 0) {
     const p = state.players[playerIndex];
-    if (!p || !p.alive) return { mx: 0, mz: 0, fire: false, bomb: false, special: false, intent: 'Standby' };
+    if (!p || !p.alive) return { mx: 0, mz: 0, fire: false, bomb: false, special: false, morph: false, intent: 'Standby' };
+    const onGround = p.morphT >= 0.5;
+    formHold = Math.max(0, formHold - 1 / 60);
 
     // 1. Evaluate bullet danger field & avoid edge hugging (predictive ray check)
     let dodgeX = 0;
     let dodgeZ = 0;
     let imminentThreats = 0;
     for (const s of state.enemyShots) {
+      if (onGround && s.src === 'air') continue;   // passes overhead
       for (const look of [0.12, 0.28, 0.45]) {
         const fx = s.x + s.vx * look;
         const fz = s.z + s.vz * look;
@@ -36,16 +39,26 @@ export function createDemoAI() {
       }
     }
     for (const e of state.airEnemies) {
-      if (e._dead) continue;
+      if (e._dead || onGround) continue;
       const dx = p.x - e.x, dz = p.z - e.z;
       const d = Math.hypot(dx, dz);
-      if (d < 5.5) {
+      const safe = e.type === 'warden' ? 8.5 : 5.5;
+      if (d < safe) {
         imminentThreats++;
         dodgeX += (dx / (d || 1)) * 4.5;
         dodgeZ += (dz / (d || 1)) * 3.5;
       }
     }
+    if (onGround) {
+      for (const g of state.groundEnemies) {
+        if (g._dead || g.hidden) continue;
+        const dx = p.x - g.x, dz = p.z - g.z;
+        const d = Math.hypot(dx, dz);
+        if (d < g.r + 3.2) { dodgeX += (dx / (d || 1)) * 3.2; dodgeZ += (dz / (d || 1)) * 2.4 + 0.8; }
+      }
+    }
     for (const m of state.enemyMines) {
+      if (onGround) break;
       const dx = p.x - m.x, dz = p.z - m.z;
       const d = Math.hypot(dx, dz);
       if (d < 6.5) {
@@ -78,7 +91,49 @@ export function createDemoAI() {
     const cache = state.groundEnemies.find((g) => !g._dead && g.type === 'cache' && g.z > -20 && g.z < 10);
     const boss = state.boss && !state.boss.defeated && state.status === 'boss' ? state.boss : null;
 
-    if (imminentThreats >= 2) {
+    // Form choice: drop to the deck to salvage cores, crack shielded machines and hunt ground clusters;
+    // climb again when the sky fills up or the deck is empty.
+    const airNear = state.airEnemies.filter((e) => !e._dead && e.type !== 'warden' && e.z > -24 && e.z < p.z + 4).length;
+    const warden = state.airEnemies.find((e) => e.type === 'warden' && !e._dead);
+    const groundVis = state.groundEnemies.filter((g) => !g._dead && !g.hidden && g.z > -22 && g.z < 12);
+    const salvage = (state.salvage || []).filter((sv) => !sv._dead && sv.z > -14 && sv.z < 19).sort((a, b) => b.z - a.z)[0];
+    const shieldedTarget = groundVis.some((g) => g.type === 'shieldgen');
+    let wantMorph = false;
+    if (formHold <= 0 && p.morphCd <= 0) {
+      if (!onGround) {
+        const calmSky = airNear <= 1 && !warden;
+        if (imminentThreats < 2 && calmSky && (salvage || shieldedTarget || groundVis.length >= 3)) {
+          wantMorph = true; formHold = 2.6;
+          intent = salvage ? 'Morphing to PROWLER — salvaging data core' : 'Morphing to PROWLER — hunting ground cluster';
+        }
+      } else if (airNear >= 3 || warden || (!salvage && groundVis.length === 0) || (boss && !boss.parts.some((pt) => pt.alive && pt.kind !== 'air' && !(pt.isCore && boss.coreShielded)))) {
+        wantMorph = true; formHold = 2.2;
+        intent = 'Morphing to FLYER — sky contact';
+      }
+    }
+
+    if (onGround && !wantMorph) {
+      const gT = groundVis.slice().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+      if (imminentThreats >= 2) {
+        intent = 'Prowler evading ground fire';
+        goalX = clamp(p.x + dodgeX * 3.0, -13.5, 13.5);
+        goalZ = clamp(p.z + dodgeZ * 2.4, 4.0, 20.0);
+      } else if (salvage) {
+        intent = 'Prowler collecting salvage core';
+        goalX = salvage.x; goalZ = clamp(salvage.z + 0.6, -6, 20.5);
+      } else if (boss) {
+        const part = boss.parts.find((pt) => pt.alive && pt.kind !== 'air' && !(pt.isCore && boss.coreShielded));
+        if (part) { intent = `Prowler cannon on ${boss.name}: ${part.label}`; goalX = clamp(part.x, -14, 14); goalZ = clamp(part.z + 11, 2, 19); }
+      } else if (gT) {
+        intent = `Prowler cannon tracking ${gT.type.toUpperCase()}`;
+        goalX = clamp(gT.x + (gT.x > p.x ? -2.5 : 2.5), -14, 14);
+        goalZ = clamp(gT.z + 9.5, 3, 20);
+      } else {
+        goalX = p.x * 0.5; goalZ = 13;
+      }
+      wantFire = true;
+      wantBomb = p.sightLocked;
+    } else if (imminentThreats >= 2) {
       intent = 'Weaving through incoming fire';
       goalX = clamp(p.x + dodgeX * 3.2, -13.5, 13.5);
       goalZ = clamp(p.z + dodgeZ * 2.5, 2.0, 19.5);
@@ -122,7 +177,7 @@ export function createDemoAI() {
 
       const aTarget = state.airEnemies
         .filter((e) => !e._dead && e.z > -22 && e.z < p.z - 2)
-        .sort((a, b) => b.z - a.z)[0];
+        .sort((a, b) => (a.type === 'warden') - (b.type === 'warden') || b.z - a.z)[0];
 
       if (gTarget && (!aTarget || aTarget.z < -8 || gTarget.type === 'shieldgen' || gTarget.type === 'radar')) {
         // Lead moving ground targets by BOMB_FLIGHT seconds!
@@ -141,58 +196,29 @@ export function createDemoAI() {
         wantFire = !avoidMirror && Math.abs(p.x - aTarget.x) < 4.0;
         wantBomb = p.sightLocked;
       } else {
-        intent = 'Sweeping valley corridor';
+        intent = 'Sweeping the machine corridor';
         goalX = Math.sin(state.time * 0.7) * 7.5;
         goalZ = 12.5;
         wantFire = false;
       }
     }
 
-    // Change form: drop to the deck when the sky is clear and ground targets are ahead; climb when air machines arrive
-    formTimer += 1 / 60;
-    let wantMorph = false, holdScroll = false;
-    {
-      let airNear = 0, groundAhead = 0, best = null, bestD = 1e9;
-      for (const e of state.airEnemies) if (!e._dead && e.z > -26 && e.z < p.z + 6) airNear++;
-      for (const g of state.groundEnemies) {
-        if (g._dead || (g.hidden && !g.detected) || g.z > p.z - 1.5 || g.z < -24) continue;
-        groundAhead++;
-        const d = Math.abs(g.x - p.x) + (p.z - g.z) * 0.35;
-        if (d < bestD) { bestD = d; best = g; }
-      }
-      const bossFight = state.status === 'boss' || state.status === 'boss_intro';
-      if (!p.form && formTimer > 4 && airNear === 0 && groundAhead >= 2 && imminentThreats === 0 && !bossFight && state.regionTime > 40) wantMorph = true;
-      if (p.form && formTimer > 2.2 && (airNear >= 2 || groundAhead === 0 || bossFight)) wantMorph = true;
-      if (p.form && best) {          // line the guns up on the nearest ground target and keep firing
-        goalX = best.x; goalZ = Math.min(p.z + 2, Math.max(8, best.z + 12));
-        wantFire = true; wantBomb = false;
-        intent = `Crawler form: guns on ${best.type.toUpperCase()}`;
-        // hold the scroll to finish a target that is lined up and about to slide past
-        holdScroll = Math.abs(best.x - p.x) < 1.6 && best.z > p.z - 13 && best.z < p.z - 3 && (state.brake || 0) > 1.5 && imminentThreats === 0;
-        if (holdScroll) intent = `Holding the scroll: finishing ${best.type.toUpperCase()}`;
-      } else if (p.form) intent = 'Crawler form: sweeping the deck';
-    }
-    const morph = wantMorph && !lastMorphOut && p.morphCd <= 0;
-    lastMorphOut = morph;
-    if (morph) { formTimer = 0; intent = p.form ? 'Lifting off: flight form' : 'Dropping to the deck: crawler form'; }
-
     // Blend steering with dodge vector
     const rawMx = clamp((goalX - p.x) * 0.34 + dodgeX + centerPull, -1, 1);
-    let rawMz = clamp((goalZ - p.z) * 0.34 + dodgeZ, -1, 1);
-    if (p.form) rawMz = holdScroll ? 0.4 : Math.min(rawMz, 0.2);   // on the deck, pulling back holds the scroll: only do it on purpose
+    const rawMz = clamp((goalZ - p.z) * 0.34 + dodgeZ, -1, 1);
 
     // Opportunistic bomb whenever sight sweeps over any target
-    if (p.sightLocked && p.bombCd <= 0 && !p.form) wantBomb = true;
+    if (p.sightLocked && p.bombCd <= 0) wantBomb = true;
 
     const outSlowMo = slowMoRequest;
     slowMoRequest = 0;
     return {
       mx: rawMx,
-      mz: rawMz,
+      mz: p.morphT >= 0.5 ? Math.min(rawMz, 0.2) : rawMz,   // on the deck, pulling back holds the scroll: do not do it by accident
       fire: wantFire,
       bomb: wantBomb,
       special: useSpecial,
-      morph,
+      morph: wantMorph,
       intent,
       slowMo: outSlowMo,
     };
@@ -209,10 +235,13 @@ export function createHumanBot(seed = 1337) {
   const queue = [];
   let driftX = 0;
   let driftTimer = 0;
+  let formHold = 0;
 
   function compute(state, playerIndex = 0) {
     const p = state.players[playerIndex];
-    if (!p || !p.alive) return { mx: 0, mz: 0, fire: false, bomb: false, special: false };
+    if (!p || !p.alive) return { mx: 0, mz: 0, fire: false, bomb: false, special: false, morph: false };
+    const onGround = p.morphT >= 0.5;
+    formHold = Math.max(0, formHold - 1 / 60);
 
     driftTimer -= 1 / 60;
     if (driftTimer <= 0) {
@@ -223,6 +252,7 @@ export function createHumanBot(seed = 1337) {
     // Perceptual snapshot (realistic screen vision ~12u, but delayed by 0.35s reaction lag + jitter)
     let threatX = 0, threatZ = 0, nearCount = 0;
     for (const s of state.enemyShots) {
+      if (onGround && s.src === 'air') continue;
       const fx = s.x + s.vx * 0.35;
       const fz = s.z + s.vz * 0.35;
       const dx = p.x - fx, dz = p.z - fz;
@@ -236,10 +266,10 @@ export function createHumanBot(seed = 1337) {
       }
     }
     for (const e of state.airEnemies) {
-      if (e._dead) continue;
+      if (e._dead || onGround) continue;
       const dx = p.x - e.x, dz = p.z - e.z;
       const d = Math.hypot(dx, dz);
-      if (d < 6.0) {
+      if (d < (e.type === 'warden' ? 8.5 : 6.0)) {
         nearCount++;
         threatX += (dx / (d || 1)) * 2.8;
         threatZ += (dz / (d || 1)) * 1.8;
@@ -285,17 +315,36 @@ export function createHumanBot(seed = 1337) {
     }
     if (p.sightLocked && rng() < 0.78) bomb = true;
 
+    // A typical player morphs now and then: down for salvage or a quiet deck, up when the sky fills
+    let morph = false;
+    const airN = state.airEnemies.filter((e) => !e._dead && e.z > -24).length;
+    const sv = (state.salvage || []).find((k) => !k._dead && k.z > -10 && k.z < 18 && Math.abs(k.x - p.x) < 10);
+    const gN = state.groundEnemies.filter((x) => !x._dead && !x.hidden && x.z > -20 && x.z < 10).length;
+    if (formHold <= 0) {
+      if (!onGround && airN === 0 && nearCount === 0 && (sv || gN >= 2) && rng() < 0.05) { morph = true; formHold = 3.5; }
+      else if (onGround && (airN >= 2 || (!sv && gN === 0)) && rng() < 0.08) { morph = true; formHold = 2.5; }
+    }
+    if (onGround && nearCount === 0) {
+      fire = true;
+      if (sv) { gx = sv.x; gz = clamp(sv.z + 0.5, 0, 20); }
+      else {
+        const g = state.groundEnemies.find((x) => !x._dead && !x.hidden && x.z > -19 && x.z < 9);
+        if (g) { gx = g.x + (g.x > p.x ? -3 : 3) + driftX; gz = clamp(g.z + 10, 4, 20); }
+      }
+    }
+
     const planned = {
       mx: clamp((gx - p.x) * 0.30, -1, 1),
-      mz: clamp((gz - p.z) * 0.30, -1, 1),
+      mz: p.morphT >= 0.5 ? Math.min(clamp((gz - p.z) * 0.30, -1, 1), 0.2) : clamp((gz - p.z) * 0.30, -1, 1),
       fire,
       bomb,
       special,
+      morph,
     };
 
     queue.push(planned);
     if (queue.length <= DELAY_TICKS) {
-      return { mx: 0, mz: 0, fire: false, bomb: false, special: false };
+      return { mx: 0, mz: 0, fire: false, bomb: false, special: false, morph: false };
     }
     return queue.shift();
   }

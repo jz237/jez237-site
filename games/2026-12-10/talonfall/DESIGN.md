@@ -1,4 +1,4 @@
-# TALONFALL 2026 — Game Design & Art Direction Bible (v2.3.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v3.0.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -152,7 +152,8 @@ All difficulty numbers live in one `RAMP` table in `js/config.js` (per region 1�
 ## 8. Audio & Readability Contracts
 
 - **NO voices during gameplay** (not in campaign, endless, daily, co-op, attract demo, or AI playthrough). Warnings are pure SFX, music tension, and HUD cues.
-- **Voice ONLY in cutscenes** (sparse ElevenLabs narration, Narration ON/OFF toggle).
+- **Voice ONLY in cutscenes** (sparse recorded narration, Narration ON/OFF toggle).
+- **Music is synthesized in the browser** since v3.0.0 (`js/music.js`); there are no music files. See the v3.0.0 section.
 - **Enemy shot contrast:** Reserved Magenta-Crimson (`#ff1a6c`) + white core + thick `#0c0410` dark halo; always rendered *above* smoke, explosions, flashes, and debris (renderOrder + depthTest layering), with screen flashes/bloom automatically attenuated when high projectile density is present.
 
 
@@ -239,3 +240,66 @@ The craft now changes between a flight form and a crawler form (key L or V, game
 - The demo AI holds the scroll on purpose to finish a lined-up ground target, and otherwise never pulls back on the deck.
 - The renderer already copes with the scroll running backwards (terrain strips are rebuilt behind as needed).
 - `transform_check.mjs` covers hold, reverse, the meter, the 30-unit limit and region progress.
+
+---
+
+## v3.0.0: the craft changes shape
+
+v2.2.0 and v2.3.0 (released from another branch on 2026-12-11) added a first crawler form and the scroll hold.
+v3 replaces that crawler with the prowler described here, keeps the scroll hold, and rebuilds the soundtrack. Still none of the reference game's name, craft,
+enemies, levels or music.
+
+### Two forms (`sim.js`, `gfx/craft.js`)
+
+- **Morph** (E / V / L, pad Y, touch MORPH; remappable). 0.28 s change, 0.85 s cooldown, 0.42 s of phase-shift
+  invulnerability. A death puts you back in flyer form.
+- **Flyer**: as before. Rail-guns hit air machines, bombs land on the lead sight.
+- **Prowler**: the wings fold, hover pods and a twin-barrel turret come out, and the craft drops to the deck.
+  - Top speed 15.5 instead of 21.5, and the scroll slows by up to 42% (by the share of living players on the ground).
+  - The turret tracks the nearest ground machine by itself and fires while Fire is held (`groundShots`).
+    Boss ground parts take 2.6x from it.
+  - Shots fired by aircraft, mines and reflected shots (`src: 'air'`) pass overhead. Ground and boss shots still hit.
+  - Driving into a ground machine hurts both (`ram`). Air machines cannot be collided with from the ground.
+  - Bombs are lobbed a shorter distance (`SIGHT_LEAD_GROUND` 7.0).
+  - **Scroll hold and reverse** (carried over from v2.3.0): pulling back holds the scroll, and after 0.6 s backs it up
+    (at most 30 units). A 6 s hold meter, refilled while rolling, limits it. Region progress only counts new ground and
+    ground-unit arrivals are paced by the scroll. Flyers, boss fights and co-op with anyone airborne always roll on.
+  - The cache scanner works by proximity (5.2) instead of the sight.
+- **Salvage cores**: wrecked ground machines may leave one (always for bunkers, silos, radars, shield pylons and
+  trains, otherwise 22%). Only a prowler can collect them. Worth 600 + 200 per act, 0.07 of the Overdrive meter,
+  and every sixth one drops a pick-up. Boss cores leave a 5,000-point one.
+
+### Arsenal
+
+- **Wing drones** (lime pick-up, up to two): fly beside the craft in both forms and fire aimed shots at air machines.
+- **Seeker racks** (white pick-up, two levels): homing missiles that choose the air or ground plane by target.
+- **Overdrive**: a meter filled by kills, salvage and boss parts. When full it runs 8 s: score x2, gun cooldown
+  x0.62, gun damage x1.5. A death halves the meter.
+- A death also costs one drone and one missile level. Checkpoints save both.
+
+### Warden Sentinel
+
+One per region (not in the first 40 s of Region 1, not in boss-only runs), arriving between 40% and 80% of the way
+through. It parks near the top of the screen, cycles three patterns (five-shot fan, ring, twin aimed shots with
+escorts from Act 2) and leaves after 34 s. Killing it gives 4,000 points, two pick-ups and 0.2 Overdrive.
+It can be picked in the AI Playthrough machine list.
+
+### Balance
+
+The new weapons made the old ramp too easy, so `ARSENAL_PRESSURE` in `config.js` multiplies enemy fire rate per act.
+Check with the human-like bot (96 runs per act), target clear rates 95 / 80 / 60 / 40 / 25%:
+measured 96.9 / 90.6 / 65.6 / 42.7 / 18.8% on 2026-12-11 with `ARSENAL_PRESSURE = [1.0, 1.25, 1.42, 1.1, 1.5]` (`node scripts/talonfall/ramp_check.mjs 96`), Region 1 idle 30 s safe.
+
+### Soundtrack (`js/music.js`)
+
+All twelve music files were removed. Music is now played by a small step sequencer on Web Audio: nine tracks
+(title, one per act, boss, victory, game over), each with its own key, tempo, chords and written melody.
+Drums are pre-rendered buffers; bass, arpeggio and lead are persistent voices; pads, a convolver reverb, a
+tempo-synced delay, kick ducking and a compressor sit on the bus. Layers come in with combat heat, Overdrive
+opens the filters and adds a double-time hat, and pausing muffles the mix. The title screen, cutscenes and the
+game-over screen now have music as well. Sound effects for the new systems are synthesized too (`audio.js`).
+
+### Interface
+
+Systems deck (form, drone and missile pips, Overdrive meter), Warden health bar, floating score and salvage
+call-outs, alert banners, hit-stop on Warden and boss kills, a one-time morph hint, and eight new medals (50 total).

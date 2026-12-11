@@ -1,6 +1,9 @@
-// Talonfall 2026 — ElevenLabs Spatial Audio, Layered Dynamic Music & Cutscene-Only Voice Engine
+// Talonfall 2026 — Audio: sampled effects, synthesized effects, the generated soundtrack (music.js)
+// and the cutscene-only voice channel
 // HARD RULE: NO voices during gameplay in ANY mode (campaign, endless, daily, co-op, attract demo, AI playthrough).
 // Voice clips may ONLY play inside active cutscenes when Narration is ON.
+
+import { createMusic } from './music.js?v=3';
 
 const SFX_FILES = [
   'sfx_gun_1', 'sfx_gun_2', 'sfx_gun_3',
@@ -11,13 +14,6 @@ const SFX_FILES = [
   'sfx_reflect', 'sfx_missile', 'sfx_achievement', 'sfx_ui_click', 'sfx_checkpoint',
 ];
 
-const MUSIC_BY_ACT = {
-  1: ['mus_act1_patrol', 'mus_act1_combat'],
-  2: ['mus_act2_patrol', 'mus_act2_combat'],
-  3: ['mus_act3_patrol', 'mus_act3_combat'],
-  4: ['mus_act4_patrol', 'mus_act4_combat'],
-  5: ['mus_act5_patrol', 'mus_act5_combat'],
-};
 
 const VOICE_IDS = new Set(['cs_intro', 'cs_act2', 'cs_act3', 'cs_act4', 'cs_act5', 'cs_ending']);
 
@@ -28,13 +24,9 @@ export function createAudioEngine(basePath = './assets/audio/') {
   const loading = new Map();
   let inCutscene = false;
   let voiceSource = null;
-  let activeAct = 0;
-  let activePatrol = null;
-  let activeCombat = null;
-  let activeBoss = null;
-  let patrolGainNode = null;
-  let combatGainNode = null;
-  let bossGainNode = null;
+  let music = null;
+  let noiseBuf = null;
+  let lastCannon = 0, lastDrone = 0, lastTick = 0;
   let gunIdx = 0;
   let bombIdx = 0;
   let airIdx = 0;
@@ -48,6 +40,58 @@ export function createAudioEngine(basePath = './assets/audio/') {
     voice: 0.85,
     narration: true,
     muted: false,
+  };
+
+  let pendingTrack = null;
+  function playTrack(id, opts = {}) {
+    if (!ctx) { pendingTrack = { id, opts }; return; }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    music.play(id, opts);
+  }
+
+  // ---- synthesized effects for the v3 mechanics (no files) ----
+  function tone(type, f0, f1, dur, vol, opts = {}) {
+    const ac = ctx; if (!ac || vols.muted) return;
+    const t = ac.currentTime + (opts.delay || 0);
+    const o = ac.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (opts.attack || 0.006));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let out = g;
+    if (opts.pan !== undefined && ac.createStereoPanner) { const pn = ac.createStereoPanner(); pn.pan.value = Math.max(-0.85, Math.min(0.85, opts.pan)); g.connect(pn); out = pn; }
+    o.connect(g); out.connect(sfxGain); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(dur, vol, f0, f1, q = 1, opts = {}) {
+    const ac = ctx; if (!ac || vols.muted || !noiseBuf) return;
+    const t = ac.currentTime + (opts.delay || 0);
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = opts.type || 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (opts.attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(sfxGain); src.start(t); src.stop(t + dur + 0.05);
+  }
+  const synth = {
+    morphDown() { tone('sawtooth', 900, 140, 0.28, 0.22); noise(0.3, 0.3, 4000, 300, 1.2); tone('sine', 120, 48, 0.32, 0.5, { delay: 0.2 }); noise(0.18, 0.35, 900, 200, 0.8, { delay: 0.22 }); },
+    morphUp() { tone('sawtooth', 160, 1100, 0.3, 0.2); noise(0.36, 0.3, 300, 5200, 1.2); tone('triangle', 660, 1320, 0.16, 0.18, { delay: 0.2 }); },
+    cannon(pan) { tone('square', 300, 80, 0.07, 0.2, { pan }); noise(0.06, 0.22, 2200, 700, 0.9); },
+    drone() { tone('triangle', 1700, 900, 0.045, 0.07); },
+    missile() { noise(0.34, 0.2, 700, 3800, 1.6, { attack: 0.03 }); tone('sawtooth', 220, 520, 0.22, 0.08); },
+    missileHit(pan) { noise(0.2, 0.34, 1800, 220, 0.7); tone('sine', 190, 60, 0.18, 0.36, { pan }); },
+    tick(pan) { tone('square', 2100, 1500, 0.025, 0.06, { pan }); },
+    salvage() { [880, 1108.7, 1318.5, 1760].forEach((f, i) => tone('triangle', f, f, 0.16, 0.2, { delay: i * 0.055 })); tone('sine', 1760, 3520, 0.3, 0.1, { delay: 0.22 }); },
+    overdrive() { tone('sawtooth', 110, 880, 0.55, 0.22, { attack: 0.3 }); noise(0.6, 0.3, 400, 8000, 2, { attack: 0.4 }); [659.3, 830.6, 987.8, 1318.5].forEach((f, i) => tone('square', f, f, 0.2, 0.13, { delay: 0.5 + i * 0.07 })); },
+    overdriveEnd() { tone('sawtooth', 700, 110, 0.5, 0.16); },
+    wardenAlarm() { for (let i = 0; i < 3; i++) { tone('square', 440, 440, 0.16, 0.16, { delay: i * 0.36 }); tone('square', 311.1, 311.1, 0.16, 0.16, { delay: i * 0.36 + 0.18 }); } },
+    wardenFire(pan) { tone('sawtooth', 520, 130, 0.2, 0.16, { pan }); },
+    ram() { noise(0.22, 0.5, 1400, 180, 0.6); tone('sine', 150, 40, 0.25, 0.5); },
+    extraLife() { [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone('triangle', f, f, 0.2, 0.2, { delay: i * 0.09 })); },
+    chain(level) { const f = 660 * Math.pow(2, Math.min(12, level) / 12); tone('triangle', f, f * 1.5, 0.12, 0.14); },
   };
 
   function ensureContext() {
@@ -66,7 +110,12 @@ export function createAudioEngine(basePath = './assets/audio/') {
     musicGain.connect(masterGain);
     voiceGain.connect(masterGain);
     masterGain.connect(ctx.destination);
+    music = createMusic(ctx, musicGain);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     applyVolumes();
+    if (pendingTrack) { const pt = pendingTrack; pendingTrack = null; playTrack(pt.id, pt.opts); }
     return ctx;
   }
 
@@ -113,7 +162,7 @@ export function createAudioEngine(basePath = './assets/audio/') {
   }
 
   async function preloadCore(onProgress) {
-    const core = [...SFX_FILES, 'mus_act1_patrol', 'mus_act1_combat', 'mus_boss', 'cs_intro'];
+    const core = [...SFX_FILES, 'cs_intro'];
     let done = 0;
     const chunk = 5;
     for (let i = 0; i < core.length; i += chunk) {
@@ -126,11 +175,10 @@ export function createAudioEngine(basePath = './assets/audio/') {
   }
 
   function preloadActInBackground(act) {
-    const list = MUSIC_BY_ACT[act] || [];
     const csMap = { 2: 'cs_act2', 3: 'cs_act3', 4: 'cs_act4', 5: 'cs_act5' };
     const extra = csMap[act] ? [csMap[act]] : [];
-    if (act === 5) extra.push('cs_ending', 'mus_victory');
-    for (const id of [...list, ...extra]) {
+    if (act === 5) extra.push('cs_ending');
+    for (const id of extra) {
       if (!buffers.has(id) && !loading.has(id)) loadClip(id);
     }
   }
@@ -170,80 +218,22 @@ export function createAudioEngine(basePath = './assets/audio/') {
   }
 
   function stopMusic() {
-    for (const s of [activePatrol, activeCombat, activeBoss]) {
-      try { s?.stop(); } catch {}
-    }
-    activePatrol = activeCombat = activeBoss = null;
-    activeAct = 0;
+    pendingTrack = null;
+    if (music) music.stop(0.5);
   }
 
-  async function ensureActMusic(act, isBoss = false, isVictory = false) {
-    const ac = ensureContext();
-    if (!ac) return;
-    if (isVictory) {
-      if (activeAct === 99) return;
-      stopMusic();
-      activeAct = 99;
-      const buf = await loadClip('mus_victory');
-      if (!buf || activeAct !== 99) return;
-      const src = ac.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      src.connect(musicGain);
-      src.start();
-      activePatrol = src;
-      return;
-    }
-    if (activeAct === act && activePatrol) return;
-    stopMusic();
-    activeAct = act;
-    const [pId, cId] = MUSIC_BY_ACT[act] || MUSIC_BY_ACT[1];
-    const [pBuf, cBuf, bBuf] = await Promise.all([loadClip(pId), loadClip(cId), loadClip('mus_boss')]);
-    if (activeAct !== act) return;
-
-    const startAt = ac.currentTime + 0.04;
-    if (pBuf) {
-      patrolGainNode = ac.createGain();
-      patrolGainNode.gain.value = isBoss ? 0.0 : 0.85;
-      patrolGainNode.connect(musicGain);
-      activePatrol = ac.createBufferSource();
-      activePatrol.buffer = pBuf;
-      activePatrol.loop = true;
-      activePatrol.connect(patrolGainNode);
-      activePatrol.start(startAt);
-    }
-    if (cBuf) {
-      combatGainNode = ac.createGain();
-      combatGainNode.gain.value = 0.0;
-      combatGainNode.connect(musicGain);
-      activeCombat = ac.createBufferSource();
-      activeCombat.buffer = cBuf;
-      activeCombat.loop = true;
-      activeCombat.connect(combatGainNode);
-      activeCombat.start(startAt);
-    }
-    if (bBuf) {
-      bossGainNode = ac.createGain();
-      bossGainNode.gain.value = isBoss ? 0.92 : 0.0;
-      bossGainNode.connect(musicGain);
-      activeBoss = ac.createBufferSource();
-      activeBoss.buffer = bBuf;
-      activeBoss.loop = true;
-      activeBoss.connect(bossGainNode);
-      activeBoss.start(startAt);
-    }
+  // The soundtrack is generated (music.js). One theme per act, one for bosses, one for victory.
+  function ensureActMusic(act, isBoss = false, isVictory = false) {
+    if (!ensureContext()) return;
+    playTrack(isVictory ? 'victory' : isBoss ? 'boss' : `act${Math.max(1, Math.min(5, act))}`);
   }
 
-  function updateDynamicMusic(act, heat, isBoss) {
-    if (!ctx) return;
-    if (activeAct !== act) {
-      ensureActMusic(act, isBoss, false);
-      return;
-    }
-    const now = ctx.currentTime;
-    if (patrolGainNode) patrolGainNode.gain.setTargetAtTime(isBoss ? 0.0 : (1 - heat * 0.55) * 0.85, now, 0.35);
-    if (combatGainNode) combatGainNode.gain.setTargetAtTime(isBoss ? 0.0 : Math.max(0, (heat - 0.15) * 1.1) * 0.85, now, 0.35);
-    if (bossGainNode) bossGainNode.gain.setTargetAtTime(isBoss ? 0.92 : 0.0, now, 0.30);
+  function updateDynamicMusic(act, heat, isBoss, od = false) {
+    if (!ctx || !music) return;
+    const want = isBoss ? 'boss' : `act${Math.max(1, Math.min(5, act))}`;
+    if (music.current() !== want && music.current() !== 'victory') playTrack(want);
+    music.setHeat(heat);
+    music.setOverdrive(od);
   }
 
   // Cutscene-ONLY voice channel
@@ -291,15 +281,39 @@ export function createAudioEngine(basePath = './assets/audio/') {
         case 'bomb_drop':
           playSfx('sfx_bomb_drop', { volume: 0.72 });
           break;
-        case 'morph':
-          playSfx('sfx_sight_lock', { volume: 0.9, rate: ev.form ? 0.7 : 1.25 });
-          playSfx('sfx_checkpoint', { volume: 0.35, rate: ev.form ? 0.8 : 1.3 });
-          break;
         case 'bomb_impact':
           playSfx(bombIdx++ % 2 === 0 ? 'sfx_bomb_hit_1' : 'sfx_bomb_hit_2', { volume: ev.hit ? 0.90 : 0.50, pan: panFor(ev.x) });
           break;
         case 'air_kill':
           playSfx(airIdx++ % 2 === 0 ? 'sfx_air_pop_1' : 'sfx_air_pop_2', { volume: 0.72, pan: panFor(ev.x), rate: 0.94 + (airIdx % 4) * 0.04 });
+          break;
+        case 'ground_kill':
+          playSfx(bombIdx++ % 2 === 0 ? 'sfx_bomb_hit_2' : 'sfx_bomb_hit_1', { volume: 0.8, pan: panFor(ev.x), rate: 0.86 });
+          break;
+        case 'morph':
+          if (ev.form === 'ground') synth.morphDown(); else synth.morphUp();
+          break;
+        case 'player_cannon':
+          if (ctx && ctx.currentTime - lastCannon > 0.08) { lastCannon = ctx.currentTime; synth.cannon(0); }
+          break;
+        case 'cannon_hit':
+          if (ctx && ctx.currentTime - lastTick > 0.05) { lastTick = ctx.currentTime; synth.tick(panFor(ev.x)); }
+          break;
+        case 'drone_fire':
+          if (ctx && ctx.currentTime - lastDrone > 0.2) { lastDrone = ctx.currentTime; synth.drone(); }
+          break;
+        case 'player_missile': synth.missile(); break;
+        case 'missile_hit': synth.missileHit(panFor(ev.x)); break;
+        case 'salvage': synth.salvage(); break;
+        case 'overdrive_start': synth.overdrive(); break;
+        case 'overdrive_end': synth.overdriveEnd(); break;
+        case 'warden_spawn': synth.wardenAlarm(); break;
+        case 'warden_fire': synth.wardenFire(panFor(ev.x)); break;
+        case 'warden_kill': playSfx('sfx_boss_boom', { volume: 1.0, pan: panFor(ev.x), rate: 1.15 }); break;
+        case 'ram': synth.ram(); break;
+        case 'extra_life': synth.extraLife(); break;
+        case 'score_pop':
+          if (ev.chain > 0 && ev.chain % 10 === 0) synth.chain(ev.chain / 10);
           break;
         case 'chain_reaction':
           playSfx('sfx_chain_boom', { volume: 0.95, pan: panFor(ev.x) });
@@ -342,7 +356,7 @@ export function createAudioEngine(basePath = './assets/audio/') {
       }
     }
     if (state) {
-      updateDynamicMusic(state.act, state.combatHeat, state.status === 'boss' || state.status === 'boss_intro');
+      updateDynamicMusic(state.act, state.combatHeat, state.status === 'boss' || state.status === 'boss_intro', state.overdriveTimer > 0);
       if (state.act < 5) preloadActInBackground(state.act + 1);
     }
   }
@@ -358,6 +372,10 @@ export function createAudioEngine(basePath = './assets/audio/') {
     ensureActMusic,
     updateDynamicMusic,
     stopMusic,
+    playTrack,                                    // 'title' | 'act1'..'act5' | 'boss' | 'victory' | 'gameover'
+    setMusicMuffled: (on) => { if (music) music.setMuffled(on); },
+    currentTrack: () => (music ? music.current() : (pendingTrack ? pendingTrack.id : null)),
+    isRunning: () => !!ctx && ctx.state === 'running',
     setCutsceneMode,
     playCutsceneVoice,
     stopVoice,

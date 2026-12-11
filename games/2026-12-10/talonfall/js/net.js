@@ -2,7 +2,7 @@
 // Uses workers/iron-ridge-online.js protocol verbatim:
 // - WebSocket endpoint: wss://iron-ridge-online.jez237.workers.dev/ws/TF-<CODE>
 // - Relayed COOP_TYPES: 'es' (input/state sync), 'wv' (seed/start), 'pg' (ready/ping), 'down'
-import { RELAY_HTTP, RELAY_WS, ROOM_PREFIX } from './config.js?v=2';
+import { RELAY_HTTP, RELAY_WS, ROOM_PREFIX } from './config.js?v=3';
 
 export function makeRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

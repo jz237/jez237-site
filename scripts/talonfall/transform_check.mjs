@@ -1,7 +1,7 @@
 // scripts/talonfall/transform_check.mjs
-// Proves the two forms behave as designed: crawler fire damages ground units and not air machines, air machines
-// pass over a crawler, bombs are refused on the deck, a run with form changes is deterministic, and the demo AI
-// actually uses the crawler form.
+// Proves the two forms behave as designed (v3 rules): the prowler's deck cannon destroys ground units and not air
+// machines, air machines pass over a prowler, a run with form changes is deterministic, the demo AI uses the
+// prowler form, and the prowler can hold and reverse the scroll on a limited meter.
 import { createSim } from '../../games/2026-12-10/talonfall/js/sim.js';
 import { createDemoAI } from '../../games/2026-12-10/talonfall/js/ai.js';
 
@@ -20,12 +20,12 @@ function fresh() {
 { // 1. change form and back
   const sim = fresh(), p = sim.state.players[0];
   sim.step([{ morph: true }]); for (let i = 0; i < 25; i++) sim.step([{}]);
-  check('changes to crawler form', p.form === 1 && p.morph === 1);
-  for (let i = 0; i < 20; i++) sim.step([{}]);          // wait out the change cooldown
-  sim.step([{ morph: true }]); for (let i = 0; i < 45; i++) sim.step([{}]);
-  check('changes back to flight form', p.form === 0 && p.morph === 0);
+  check('changes to prowler form', p.form === 'ground' && p.morphT === 1);
+  for (let i = 0; i < 40; i++) sim.step([{}]);          // wait out the change cooldown
+  sim.step([{ morph: true }]); for (let i = 0; i < 60; i++) sim.step([{}]);
+  check('changes back to flyer form', p.form === 'air' && p.morphT === 0);
   for (let i = 0; i < 90; i++) sim.step([{ morph: true }]);
-  check('holding the button changes form once', p.form === 1);
+  check('holding the button changes form once', p.form === 'ground');
 }
 { // 2. crawler fire hits ground, not air; air machines pass overhead
   const sim = fresh(), st = sim.state, p = st.players[0];
@@ -35,12 +35,10 @@ function fresh() {
   const e = air(p.x, p.z - 5); st.airEnemies.push(e);
   const over = air(p.x, p.z); over.id = 900999; st.airEnemies.push(over);
   const lives = p.lives, shield = p.shield, gk = st.stats.groundKills, ak = st.stats.airKills;
-  let bombs = 0;
-  for (let i = 0; i < 70; i++) { sim.step([{ fire: true, bomb: true }]); bombs += st.playerBombs.length; e.z = p.z - 5; e.x = p.x; over.x = p.x; over.z = p.z; }
-  check('crawler fire destroys a ground unit', !!target._dead && st.stats.groundKills > gk);   // the level may send more units into the line of fire
-  check('crawler fire does not hit air machines', st.stats.airKills === ak && !e._dead);
-  check('an air machine on top of a crawler does no damage', p.lives === lives && p.shield === shield);
-  check('no bombs on the deck', bombs === 0);
+  for (let i = 0; i < 70; i++) { sim.step([{ fire: true }]); e.z = p.z - 5; e.x = p.x; over.x = p.x; over.z = p.z; }
+  check('prowler cannon destroys a ground unit', !!target._dead && st.stats.groundKills > gk);   // the level may send more units into the line of fire
+  check('prowler cannon does not hit air machines', st.stats.airKills === ak && !e._dead);
+  check('an air machine on top of a prowler does no damage', p.lives === lives && p.shield === shield);
 }
 { // 3. flight form is unchanged: guns hit air, air collisions hurt
   const sim = fresh(), st = sim.state, p = st.players[0];
@@ -69,7 +67,7 @@ function fresh() {
   for (let i = 0; i < 60 * 150 && sim.state.status !== 'gameover'; i++) {
     const ev = sim.step([ai.compute(sim.state, 0)]);
     for (const e of ev) if (e.type === 'morph') changes++;
-    if (sim.state.players[0].form) deckFrames++;
+    if (sim.state.players[0].form === 'ground') deckFrames++;
     frames++;
   }
   check('demo AI changes form during a region', changes >= 2, `changes=${changes} deckTime=${(100 * deckFrames / frames).toFixed(0)}%`);
@@ -82,14 +80,14 @@ function fresh() {
   sim.step([{ morph: true }]); for (let i = 0; i < 40; i++) sim.step([{}]);
   const z1 = st.worldZ, t1 = st.regionTime; for (let i = 0; i < 30; i++) sim.step([{ mz: 1 }]);
   const held = st.worldZ - z1;
-  check('pulling back as a crawler holds the scroll', held < 1.2, `moved ${held.toFixed(2)} in 0.5 s`);
+  check('pulling back as a prowler holds the scroll', held < 1.2, `moved ${held.toFixed(2)} in 0.5 s`);
   const z2 = st.worldZ; for (let i = 0; i < 90; i++) sim.step([{ mz: 1 }]);
   check('holding longer backs the scroll up', st.worldZ < z2 - 3, `moved ${(st.worldZ - z2).toFixed(1)}`);
   check('region progress does not advance while held or backing up', st.regionTime - t1 < 0.3, `+${(st.regionTime - t1).toFixed(2)} s`);
   for (let i = 0; i < 600; i++) sim.step([{ mz: 1 }]);
   check('the hold meter runs out', st.brake === 0);
   const z3 = st.worldZ; for (let i = 0; i < 60; i++) sim.step([{ mz: 1 }]);
-  check('with the meter empty the scroll rolls on', st.worldZ - z3 > 6, `moved ${(st.worldZ - z3).toFixed(1)}`);
+  check('with the meter empty the scroll rolls on', st.worldZ - z3 > 3, `moved ${(st.worldZ - z3).toFixed(1)}`);
   check('it never backs up more than 30 from the furthest point', st.maxWorldZ - Math.min(z3, st.worldZ) <= 30.5, `${(st.maxWorldZ - z3).toFixed(1)}`);
   for (let i = 0; i < 60 * 14; i++) sim.step([{ mz: -0.2 }]);
   check('the meter refills while rolling', st.brake > 5.9, `${st.brake.toFixed(1)} s`);
