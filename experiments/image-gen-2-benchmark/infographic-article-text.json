@@ -22580,5 +22580,54 @@
     ]
    }
   ]
+ },
+ "2026-12-11-factual-infographic-factual-infographic-cat-food-protein-re": {
+  "dek": "Moisture changes the crude protein percentages printed on cat food labels. A dry matter comparison removes that difference in water content, but does not rank overall diet quality.",
+  "glance": [
+   [
+    "Label basis",
+    "As-fed, including moisture"
+   ],
+   [
+    "Comparison basis",
+    "Dry matter, excluding moisture"
+   ],
+   [
+    "Purpose",
+    "Compare nutrient concentrations, not feeding quantities"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Why water changes the comparison",
+    "body": [
+     "Commercial cat foods differ in moisture and protein content. The guaranteed analysis includes water in its percentages, while nutrient profiles use a moisture-free, dry matter basis. Foods with widely different moisture contents need conversion before comparison. Foods with similar moisture contents can be compared directly."
+    ],
+    "sources": [
+     "fda",
+     "cornell"
+    ]
+   },
+   {
+    "heading": "Working through the labels",
+    "body": [
+     "Dry matter percentage is 100 minus moisture percentage. Divide the as-fed nutrient percentage by the dry matter percentage, then multiply by 100. In the FDA example, canned food with 12% minimum crude protein and 78% moisture has 22% dry matter and 54.5% crude protein on a dry matter basis.",
+     "The example dry food has 37% minimum crude protein and 12% moisture. Its dry matter is 88%, and its crude protein on a dry matter basis is 42%. These are illustrative label guarantees, not laboratory measurements or prescriptions."
+    ],
+    "sources": [
+     "fda"
+    ]
+   },
+   {
+    "heading": "What protein cannot establish",
+    "body": [
+     "This comparison describes nutrient concentrations, not feeding quantities or overall diet quality. Crude protein percentage alone does not establish complete nutrition. Cats also need vitamins, minerals, fatty acids and amino acids. Cornell advises a complete and balanced diet."
+    ],
+    "sources": [
+     "cornell",
+     "fda"
+    ]
+   }
+  ]
  }
 }

@@ -1,5 +1,89 @@
 [
   {
+    "id": "2026-12-11-factual-infographic-factual-infographic-cat-food-protein-re",
+    "title": "Factual infographic: Cat Food Protein — Removing the Water",
+    "tests": "factual_subtype: cat-infographic; cat_category: food-and-hydration; ; archive_slot=2026-12-11T00:20; concept=cat-food-protein-dry-matter-comparison; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly illustrated, flowing Cat Atlas educational infographic, the finished artwork directly, not a photographed poster. Title: \"CAT FOOD PROTEIN\" with subtitle \"Compare on a dry matter basis\". An exquisitely detailed silver tabby domestic cat reclines diagonally through the left half, natural anatomy, alert green eyes, layered graphite and watercolor fur with cool silver highlights; a luminous cobalt and cream scientific still-life of a small unbranded wet-food tin and dry-food scoop curls around its paws. Deep indigo background fading into pale ivory negative space, copper technical lettering, elegant readable hierarchy. No boxed grid, cards, brand marks or claims of a superior food. The dominant cat occupies about half the artwork. Organic watercolor streams lead from two clearly labeled illustrative label samples into two open circular composition studies. Render distinct water washes versus textured dry-matter stippling, mathematically faithful proportional sectors: wet sample 78% water / 22% dry matter; dry sample 12% water / 88% dry matter. Water removal is a conceptual calculation, not cooking or drying instructions. Typography beneath each sample: \"Canned example: 12% minimum crude protein; 78% moisture\" and \"Dry example: 37% minimum crude protein; 12% moisture\". Follow with large clear results \"54.5% crude protein, dry matter basis\" and \"42% crude protein, dry matter basis\" respectively. A graceful shared curved equation ribbon reads \"Dry matter % = 100 − moisture %\" and \"Protein % (dry matter) = protein % (as-fed) ÷ dry matter % × 100\". Do not imply the dry matter is entirely protein. A small annotated water droplet explains \"As-fed includes water. Dry matter excludes it.\" Integrate a short bottom note with generous breathing room: \"Illustrative label guarantees, not laboratory measurements or feeding amounts. Protein alone does not rank diet quality. Cats need complete and balanced nutrition, including vitamins, minerals, fatty acids and amino acids.\" Tiny source credit \"Sources: FDA; Cornell Feline Health Center\". Balanced asymmetric composition with fine ink leader lines, detailed tin metal and food textures, luminous feline fur, clear arithmetic and beautiful open space; no extra numbers, disease information, human figures or invented nutrient claims.",
+    "image": "images/2026-12-11-factual-infographic-factual-infographic-cat-food-protein-re.jpg",
+    "thumb": "thumbs/2026-12-11-factual-infographic-factual-infographic-cat-food-protein-re.webp",
+    "color": "#bab3b0",
+    "date": "2026-12-11",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "cat-food-protein-dry-matter-comparison",
+      "imageSha256": "2dbc9ad3727e22993fd7cfcefdef08b3b4765fe36f65952cfe3d80df36a489bf",
+      "imageDHash": "c0644c644444021a"
+    },
+    "factualInfographic": {
+      "topic": "Comparing cat food crude protein on a dry matter basis",
+      "description": "An artistic cat-food label comparison showing as-fed versus dry matter crude protein and the limits of that comparison.",
+      "sourceNote": "Sources read: https://www.fda.gov/animal-veterinary/animal-health-literacy/complete-and-balanced-pet-food ; https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feeding-your-cat",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-11T05:21:06.008272+00:00",
+        "sources": [
+          {
+            "id": "fda",
+            "publisher": "US Food and Drug Administration",
+            "title": "Complete and Balanced Pet Food",
+            "sourceType": "government-agency",
+            "url": "https://www.fda.gov/animal-veterinary/animal-health-literacy/complete-and-balanced-pet-food"
+          },
+          {
+            "id": "cornell",
+            "publisher": "Cornell University College of Veterinary Medicine",
+            "title": "Feeding Your Cat",
+            "sourceType": "university",
+            "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feeding-your-cat"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Commercial cat foods differ in water content and protein level; Cornell describes dry, semimoist and canned forms.",
+            "sourceIds": [
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Guaranteed analysis expresses nutrient levels as-fed, including moisture; nutrient profiles use a dry matter, moisture-free basis.",
+            "sourceIds": [
+              "fda"
+            ]
+          },
+          {
+            "claim": "For foods with widely different moisture contents, convert guaranteed nutrient percentages to dry matter before comparison. Similar moisture products can be compared directly.",
+            "sourceIds": [
+              "fda"
+            ]
+          },
+          {
+            "claim": "Dry matter percentage = 100 minus moisture percentage. Dry matter nutrient percentage = as-fed nutrient percentage divided by dry matter percentage, multiplied by 100.",
+            "sourceIds": [
+              "fda"
+            ]
+          },
+          {
+            "claim": "FDA example: canned food with minimum crude protein 12% and moisture guarantee 78% has 22% dry matter and 54.5% crude protein on a dry matter basis. Dry food with minimum crude protein 37% and moisture guarantee 12% has 88% dry matter and 42% crude protein on a dry matter basis. These are illustrative label guarantees, not laboratory measurements or prescriptions.",
+            "sourceIds": [
+              "fda"
+            ]
+          },
+          {
+            "claim": "Crude protein percentage alone does not establish complete nutrition: cats also need vitamins, minerals, fatty acids and amino acids. Cornell advises a complete and balanced diet. This is a comparison of nutrient concentrations, not a feeding quantity or a ranking of overall diet quality.",
+            "sourceIds": [
+              "cornell",
+              "fda"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
     "id": "2026-12-10-factual-infographic-factual-infographic-ulcerative-colitis-",
     "title": "Factual infographic: Ulcerative Colitis — Inflamed Colon Lining",
     "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; archive_slot=2026-12-10T05:20; concept=ulcerative-colitis-inflamed-colon-lining; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
