@@ -1,6 +1,6 @@
 // Talonfall 2026 — In-Engine 3D Cutscenes (Opening, 4 Act Transitions, Ending + Credits)
-// Rendered live using the game's real 3D models, <= 30s each, skippable, subtitled, optional ElevenLabs narration.
-import { VERSION } from './config.js?v=2';
+// Rendered live using the game's real 3D models, <= 30s each, skippable, subtitled, optional narration.
+import { VERSION } from './config.js?v=3';
 
 export const CUTSCENE_SCRIPTS = {
   intro: {
@@ -79,7 +79,7 @@ export const CUTSCENE_SCRIPTS = {
       { t: 0.5, end: 5.5, text: 'Solaris Sovereign destroyed. The eclipse veil breaks.' },
       { t: 5.6, end: 11.5, text: 'Across fifteen territories, the continental corridor stands open once more.' },
       { t: 11.6, end: 16.5, text: 'Kestrel Nine, welcome home. Loop 2 unlocked for veteran pilots.' },
-      { t: 16.6, end: 21.8, text: `TALONFALL 2026 v${VERSION} — Design, 3D Engine & Code by Jez237 · Audio via ElevenLabs` },
+      { t: 16.6, end: 21.8, text: `TALONFALL 2026 v${VERSION} — Design, 3D Engine & Code by Jez237 · Soundtrack synthesized live in your browser` },
     ],
     cameraAt: (u) => ({
       x: Math.sin(u * Math.PI * 1.5) * 18,
@@ -107,6 +107,7 @@ export function createCutsceneController({ renderer, audio, dom, onFinish }) {
     audio.setCutsceneMode(true);
     audio.playCutsceneVoice(script.voiceId);
     if (scriptKey === 'ending') audio.ensureActMusic(1, false, true);
+    else audio.playTrack('title', { heat: 0.25 });
 
     if (dom.overlay) {
       dom.overlay.hidden = false;

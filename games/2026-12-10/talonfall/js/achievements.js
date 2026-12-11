@@ -1,5 +1,5 @@
-// Talonfall 2026 — 42 Original Achievements, Progress Persistence, Toasts & World Trophy Board
-import { ACH_KEY, ACHIEVEMENT_DEFS, MAX_ACHIEVEMENT_POINTS } from './config.js?v=2';
+// Talonfall 2026 — 50 Original Achievements, Progress Persistence, Toasts & World Trophy Board
+import { ACH_KEY, ACHIEVEMENT_DEFS, MAX_ACHIEVEMENT_POINTS } from './config.js?v=3';
 
 function getStorage(customStorage) {
   if (customStorage) return customStorage;
@@ -100,6 +100,7 @@ export function createAchievementManager(opts = {}) {
     }
     const p0 = simState.players[0];
     if (p0 && p0.gunLevel >= 4 && p0.bombLevel >= 3) check('max_arsenal', 1);
+    if (p0 && p0.drones >= 2 && p0.missileLevel >= 2) check('full_wing', 1);
     check('moving_lead', (data.progress.moving_lead || 0) + 0); // updated on ground_kill
     check('radar_silencer', Math.max(data.progress.radar_silencer || 0, simState.stats.radarsSilenced));
     check('shield_breaker', Math.max(data.progress.shield_breaker || 0, simState.stats.shieldsBroken));
@@ -130,7 +131,7 @@ export function createAchievementManager(opts = {}) {
       } else if (ev.type === 'chain_reaction') {
         if (ev.count >= 3) check('chain_reaction', 1);
       } else if (ev.type === 'ground_kill') {
-        if (ev.type === 'ground_kill' && (ev.typeName || '')) {}
+        if (ev.source === 'cannon') { check('morph_first', 1); inc('prowler_60', 1); }
         if (simState.stats.movingGroundBombed > 0) {
           check('moving_lead', Math.max(data.progress.moving_lead || 0, simState.stats.movingGroundBombed));
         }
@@ -142,6 +143,14 @@ export function createAchievementManager(opts = {}) {
           persist();
         }
         check('cache_all_regions', data.cacheRegions.length);
+      } else if (ev.type === 'salvage') {
+        inc('salvage_40', 1);
+      } else if (ev.type === 'overdrive_start') {
+        check('overdrive_first', 1);
+        inc('overdrive_10', 1);
+      } else if (ev.type === 'warden_kill') {
+        check('warden_first', 1);
+        inc('warden_15', 1);
       } else if (ev.type === 'special') {
         if ((ev.kills || 0) + Math.floor((ev.clearedShots || 0) / 2) >= 8) check('special_sweep', 1);
       }

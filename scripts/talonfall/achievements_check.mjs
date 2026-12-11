@@ -1,5 +1,5 @@
 // scripts/talonfall/achievements_check.mjs
-// Proves every one of the 42 achievements can be reached by driving the sim,
+// Proves every one of the achievements can be reached by driving the sim,
 // NONE unlock in demo, test, or picker runs, and the points add up cleanly.
 import { createSim } from '../../games/2026-12-10/talonfall/js/sim.js?v=1';
 import { createDemoAI } from '../../games/2026-12-10/talonfall/js/ai.js?v=1';
@@ -31,7 +31,7 @@ for (const blockedMode of [
 }
 console.log('PASS: 0 achievements unlocked in demo, test, and practice picker modes');
 
-// 2. Drive human-ranked sim scenarios to reach ALL 42 achievements cleanly through processSimEvents & recordDailyCompletion
+// 2. Drive human-ranked sim scenarios to reach ALL achievements cleanly through processSimEvents & recordDailyCompletion
 const mgr = createAchievementManager({ storage: makeMockStorage() });
 const sim = createSim({ mode: 'campaign', difficulty: 'hard', startRegion: 1, seed: 2026, regionDuration: 20, ranked: true, isDemo: false, isTest: false });
 const st = sim.state;
@@ -67,6 +67,14 @@ const synthEvents = [
   { type: 'victory', score: 260000, difficulty: 'hard', restarts: 0 },
 ];
 for (let r = 1; r <= 15; r++) synthEvents.push({ type: 'cache_revealed', region: r });
+
+// v3 morph arsenal: cannon kills, salvage, overdrive, wardens, full wing
+st.players[0].drones = 2;
+st.players[0].missileLevel = 2;
+for (let i = 0; i < 60; i++) synthEvents.push({ type: 'ground_kill', type2: 'crawler', source: 'cannon' });
+for (let i = 0; i < 40; i++) synthEvents.push({ type: 'salvage', pts: 600 });
+for (let i = 0; i < 10; i++) synthEvents.push({ type: 'overdrive_start' });
+for (let i = 0; i < 15; i++) synthEvents.push({ type: 'warden_kill' });
 
 st.coop = true;
 mgr.processSimEvents(synthEvents, st);

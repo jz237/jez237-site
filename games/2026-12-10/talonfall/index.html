@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#2c4438" />
-  <title>Talonfall 2026 — Vertical Air &amp; Ground Strike</title>
-  <link rel="stylesheet" href="./style.css?v=2" />
+  <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
+  <link rel="stylesheet" href="./style.css?v=3" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
@@ -19,13 +19,16 @@
   <!-- TITLE SCREEN OVERLAY -->
   <section id="title-screen" class="overlay title-layout">
     <div class="title-left panel">
-      <div class="eyebrow">AURELIA CORRIDOR RECONNAISSANCE · <span id="title-version">v2.1.0</span></div>
+      <div class="eyebrow">AURELIA CORRIDOR RECONNAISSANCE · <span id="title-version">v3.0.0</span></div>
       <h1 class="game-logo">TALONFALL <span class="logo-year">2026</span></h1>
       <p class="premise">
         The Aurelia Directorate has sealed fifteen continental territories behind automated bastions.
-        Fly the <strong>KF-9 Kestrel</strong> north in one unbroken sortie: twin rail-guns for the sky,
-        lead-sighted bombs for the ground. Fifteen biomes. Five fortress engines.
+        Take the <strong>KF-9 Kestrel</strong> north in one unbroken sortie. It is two machines in one:
+        a <strong>flyer</strong> with rail-guns and bombs, and a ground-hugging <strong>prowler</strong> with a tracking deck cannon.
+        Change shape whenever you like. Fifteen biomes. Five fortress engines.
       </p>
+      <p class="whats-new"><strong>NEW IN v3</strong> · Morph between flyer and prowler · Wing drones &amp; seeker missiles ·
+        Overdrive meter · Salvage cores · Warden Sentinels · All-new synthesized soundtrack</p>
 
       <div id="save-notice" class="notice-banner" hidden></div>
 
@@ -98,6 +101,21 @@
       </div>
     </div>
 
+    <!-- Systems Deck: craft form, overdrive meter, wing loadout -->
+    <div id="hud-deck" class="hud-deck">
+      <div class="deck-row">
+        <span id="hud-form" class="form-badge">FLYER</span>
+        <span id="hud-morph-hint" class="mono-dim">E · MORPH</span>
+        <span class="deck-pips" title="Wing drones"><i id="pip-d1"></i><i id="pip-d2"></i><em>DRN</em></span>
+        <span class="deck-pips msl" title="Seeker missiles"><i id="pip-m1"></i><i id="pip-m2"></i><em>MSL</em></span>
+      </div>
+      <div class="od-track"><div id="hud-od-fill"></div><span id="hud-od-label">OVERDRIVE</span></div>
+    </div>
+
+    <!-- Floating score / salvage call-outs -->
+    <div id="pop-layer" class="pop-layer" aria-hidden="true"></div>
+    <div id="od-vignette" class="od-vignette" hidden></div>
+
     <!-- Boss Telemetry Bar -->
     <div id="boss-bar" class="boss-bar" hidden>
       <div class="boss-bar-meta">
@@ -124,6 +142,7 @@
     <div id="touch-controls" class="touch-controls" hidden>
       <div class="touch-hint">DRAG ANYWHERE TO STEER · AUTO-GUN ON</div>
       <div class="touch-btns">
+        <button id="btn-touch-morph" class="touch-btn touch-morph">MORPH</button>
         <button id="btn-touch-special" class="touch-btn touch-special">PULSE<span id="touch-sp-cnt">2</span></button>
         <button id="btn-touch-bomb" class="touch-btn touch-bomb">BOMB</button>
       </div>
@@ -239,7 +258,7 @@
         <button class="close-x" data-close="trophy-modal">×</button>
       </div>
       <div class="tab-group" style="margin-bottom:10px">
-        <button id="trophy-tab-list" class="tab-btn active">MEDALS (<span id="trophy-cnt">0/42</span>)</button>
+        <button id="trophy-tab-list" class="tab-btn active">MEDALS (<span id="trophy-cnt">0/50</span>)</button>
         <button id="trophy-tab-world" class="tab-btn">WORLD RANKING</button>
       </div>
       <div id="trophy-list" class="trophy-grid"></div>
@@ -253,22 +272,30 @@
       <div class="modal-head"><h2>HOW TO PLAY</h2><button class="close-x" data-close="howto-modal">×</button></div>
       <div class="howto-grid">
         <div class="howto-card">
-          <h3>1. TWO WEAPONS</h3>
-          <p><strong>Forward Rail-Gun</strong> clears aerial fighters and incoming SAM missiles. <strong>Ground Bombs</strong> strike emplacements, armor, naval gunboats, trains, and buried caches.</p>
+          <h3>1. TWO MACHINES IN ONE</h3>
+          <p>Press <strong>E</strong> (pad Y, or tap MORPH) to change shape. The <strong>Flyer</strong> is fast: rail-guns for the sky, bombs for the ground. The <strong>Prowler</strong> hugs the deck: an auto-tracking cannon shreds ground machines, shots from aircraft pass overhead, and the scroll slows. Ground guns and anything you drive into still hurt. Changing shape gives a split second of phase-shift safety.</p>
         </div>
         <div class="howto-card">
-          <h3>2. THE GROUND SIGHT</h3>
+          <h3>2. SALVAGE &amp; OVERDRIVE</h3>
+          <p>Wrecked ground machines leave green <strong>Salvage Cores</strong>. Only the Prowler can scoop them up: big points and a chunk of the <strong>Overdrive</strong> meter. Kills fill it too. When it is full, Overdrive fires for 8 seconds: double score, faster and harder-hitting guns.</p>
+        </div>
+        <div class="howto-card">
+          <h3>3. WARDEN SENTINELS</h3>
+          <p>Partway through most regions a <strong>Warden</strong> drops in and parks at the top of the screen. It has three attack patterns and leaves after half a minute. Destroy it first for 4,000 points and two pick-ups.</p>
+        </div>
+        <div class="howto-card">
+          <h3>4. THE GROUND SIGHT</h3>
           <p>Your bomb sight sits a fixed distance ahead of the Kestrel. When it snaps red/gold, a ground target is lined up. When it flashes <strong>cyan</strong> over empty earth, you found a <strong>Hidden Cache</strong>—bomb it!</p>
         </div>
         <div class="howto-card">
-          <h3>3. PICK-UPS &amp; SPECIAL</h3>
-          <p>Collect yellow Weapon Cores, orange Bomb Packs, cyan Shields, purple Tempest Pulse charges (clears bullets &amp; crowds), and green Extra Craft. Quick kills build score chains up to x5.</p>
+          <h3>5. PICK-UPS &amp; SPECIAL</h3>
+          <p>Yellow Weapon Cores, orange Bomb Packs, cyan Shields, purple Tempest Pulse charges (clears bullets &amp; crowds), green Extra Craft, lime <strong>Wing Drones</strong> (up to two escorts that shoot with you) and white <strong>Seeker Racks</strong> (homing missiles). Quick kills build score chains up to x5.</p>
         </div>
         <div class="howto-card">
-          <h3>4. CONTROLS</h3>
-          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · P Photo · Esc Pause.<br/>
-          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB/RB Special (with rumble).<br/>
-          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap BOMB / PULSE.</p>
+          <h3>6. CONTROLS</h3>
+          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · E/V/L Morph · P Photo · Esc Pause.<br/>
+          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB/RB Special · Y Morph (with rumble).<br/>
+          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap MORPH / BOMB / PULSE.</p>
         </div>
       </div>
     </div>
@@ -334,6 +361,6 @@
   <!-- ?test=1 SELF-TEST OVERLAY -->
   <pre id="selftest-out" class="selftest-out" hidden></pre>
 
-  <script type="module" src="./js/main.js?v=2"></script>
+  <script type="module" src="./js/main.js?v=3"></script>
 </body>
 </html>

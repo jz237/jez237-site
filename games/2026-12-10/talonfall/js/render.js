@@ -1,21 +1,21 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=2';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=2';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2 } from './gfx/units.js?v=2';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=2';
-import { buildBossModelV2 } from './gfx/bosses.js?v=2';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=2';
-import { LOOKS } from './gfx/looks.js?v=2';
-import { createTerrain } from './gfx/terrain.js?v=2';
-import { createFX } from './gfx/fx.js?v=2';
-import { createSky } from './gfx/sky.js?v=2';
-import { createPost } from './gfx/post.js?v=2';
-import { buildHeroCraft } from './gfx/craft.js?v=2';
+import * as THREE from '../vendor/three.module.min.js?v=3';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=3';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=3';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=3';
+import { buildBossModelV2 } from './gfx/bosses.js?v=3';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=3';
+import { LOOKS } from './gfx/looks.js?v=3';
+import { createTerrain } from './gfx/terrain.js?v=3';
+import { createFX } from './gfx/fx.js?v=3';
+import { createSky } from './gfx/sky.js?v=3';
+import { createPost } from './gfx/post.js?v=3';
+import { buildHeroCraft } from './gfx/craft.js?v=3';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
-const AIR_SIZE = { gunship: 1.5, minelayer: 1.4, splitter: 1.2, shutter: 1.2, mirror: 1.1, missile: 0.5, escort: 0.8 };
+const AIR_SIZE = { warden: 2.4, gunship: 1.5, minelayer: 1.4, splitter: 1.2, shutter: 1.2, mirror: 1.1, missile: 0.5, escort: 0.8 };
 
 export function createRenderer(canvas, opts = {}) {
   const isPhone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') || Math.min(window.innerWidth, window.innerHeight) < 620;
@@ -91,8 +91,24 @@ export function createRenderer(canvas, opts = {}) {
     line.renderOrder = 93; line.visible = false; line.frustumCulled = false; scene.add(line); dropLines.push(line);
   }
 
+  // Prowler locator: a thin ring drawn over everything, so the craft is never lost behind deck structures
+  const prowlRings = [];
+  for (let i = 0; i < 2; i++) {
+    const g = new THREE.Group();
+    const mk = (r0, r1, color, op, order) => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 6), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: op, depthTest: false, depthWrite: false, fog: false }));
+      m.rotation.x = -Math.PI / 2; m.renderOrder = order; g.add(m); return m;
+    };
+    mk(2.15, 2.75, 0x05060a, 0.7, 90);
+    mk(2.3, 2.6, i === 0 ? 0x5ce8ff : 0xffb23c, 0.95, 91);
+    g.visible = false; scene.add(g); prowlRings.push(g);
+  }
+
   // ---- entity maps ----
-  const airMap = new Map(), groundMap = new Map(), pickupMap = new Map(), landmarkMap = new Map();
+  const airMap = new Map(), groundMap = new Map(), pickupMap = new Map(), landmarkMap = new Map(), salvageMap = new Map();
+  const droneMeshes = [[buildDroneModel(0), buildDroneModel(0)], [buildDroneModel(1), buildDroneModel(1)]];
+  for (const pair of droneMeshes) for (const d of pair) { d.visible = false; d.scale.setScalar(1.25); scene.add(d); }
+  const deckY = [0, 0];            // smoothed deck height under each player (the prowler rides it)
   let bossMesh = null, bossMeshId = null;
 
   // ---- instanced projectiles ----
@@ -102,7 +118,16 @@ export function createRenderer(canvas, opts = {}) {
 
   const pBulletGeo = new THREE.CapsuleGeometry(0.12, 1.7, 3, 8); pBulletGeo.rotateX(Math.PI / 2);
   const pBulletMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 3.0, 1.7), fog: false });
-  const pBullets = inst(pBulletGeo, pBulletMat, 160, 23);
+  const pBullets = inst(pBulletGeo, pBulletMat, 220, 23);
+  // prowler cannon rounds: short cyan-white bolts along the deck
+  const gShotGeo = new THREE.CapsuleGeometry(0.16, 1.5, 3, 8); gShotGeo.rotateX(Math.PI / 2);
+  const gShotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 3.2, 3.6), fog: false });
+  const gShots = inst(gShotGeo, gShotMat, 96, 23);
+  // seeker missiles
+  const mslGeo = new THREE.ConeGeometry(0.2, 1.3, 8); mslGeo.rotateX(-Math.PI / 2);
+  const mslMat = new THREE.MeshStandardMaterial({ color: 0xf2f4f8, roughness: 0.3, metalness: 0.6, emissive: 0xff8a2a, emissiveIntensity: 1.4 });
+  const msls = inst(mslGeo, mslMat, 32, 22);
+  const OD_COL = new THREE.Color(1.4, 3.4, 3.8), GUN_COL = new THREE.Color(3.4, 3.0, 1.7);
 
   let shotTheme = SHOT_THEMES.standard;
   const shotGeo = new THREE.SphereGeometry(1, 14, 10);
@@ -276,6 +301,47 @@ export function createRenderer(canvas, opts = {}) {
         case 'missile_launch': { const y = groundY(ev.x, ev.z); fx.smokeBurst(ev.x, y + 0.5, ev.z, 8, 0.8, 0.75, 1.5, 3, 1.4); fx.flare(ev.x, y + 1, ev.z, 4, 0.15, [3.4, 2.6, 1.4, 1], [2, 0.8, 0.1, 0]); break; }
         case 'pickup': fx.ringPulse(ev.x, CY, ev.z, [1.2, 3.2, 2.0, 1], 8, 0.45); for (let i = 0; i < 10; i++) fx.glint(ev.x, CY, ev.z, [1.6, 3.4, 2.2, 1]); break;
         case 'cache_revealed': { const y = groundY(ev.x, ev.z); fx.smokeBurst(ev.x, y + 0.3, ev.z, 8, 0.9, 0.7, 1, 3, 1.2); for (let i = 0; i < 14; i++) fx.glint(ev.x, y + 1, ev.z, [3.6, 3.0, 1.2, 1]); fx.ringPulse(ev.x, y + 0.3, ev.z, [3.0, 2.6, 1.2, 1], 9, 0.6, true); break; }
+        case 'morph': {
+          const y = ev.form === 'ground' ? groundY(ev.x, ev.z) + 0.4 : CY;
+          fx.ringPulse(ev.x, y, ev.z, [1.2, 3.0, 3.6, 1], 12, 0.45, ev.form === 'ground');
+          fx.flare(ev.x, CY * 0.6, ev.z, 9, 0.22, [1.4, 3.0, 3.6, 1], [0.2, 0.8, 1.6, 0]);
+          for (let i = 0; i < 12; i++) fx.glint(ev.x, y, ev.z, [1.4, 3.2, 3.6, 1]);
+          if (ev.form === 'ground') { fx.smokeBurst(ev.x, y, ev.z, 10, 0.8, 0.35, 0.6, 5, 0.9); visual.shakeMag = Math.max(visual.shakeMag, 0.35); }
+          break;
+        }
+        case 'player_cannon': {
+          const p = state.players[ev.playerId] || state.players[0];
+          if (p) fx.muzzle(p.x + Math.sin(ev.a) * 2.0, deckY[ev.playerId || 0] + 1.6, p.z - Math.cos(ev.a) * 2.0);
+          break;
+        }
+        case 'cannon_hit': fx.hitSpark(ev.x, groundY(ev.x, ev.z) + 1.2, ev.z, true); break;
+        case 'missile_hit': {
+          const y = ev.plane === 'ground' ? groundY(ev.x, ev.z) + 1 : CY;
+          fx.fireBurst(ev.x, y, ev.z, 6, 0.7, 4); fx.sparks(ev.x, y, ev.z, 8, 10); fx.flashLight(ev.x, y, ev.z, [3.2, 2.2, 1.0], 5, 0.25);
+          break;
+        }
+        case 'salvage': {
+          const y = groundY(ev.x, ev.z) + 1;
+          fx.ringPulse(ev.x, y, ev.z, [0.8, 3.4, 1.8, 1], 10, 0.5, true);
+          for (let i = 0; i < 18; i++) fx.glint(ev.x, y, ev.z, [0.8, 3.4, 1.8, 1]);
+          break;
+        }
+        case 'ram': fx.sparks(ev.x, groundY(ev.x, ev.z) + 1, ev.z, 16, 12); visual.shakeMag = Math.max(visual.shakeMag, 0.7); break;
+        case 'overdrive_start': {
+          const p = state.players[0];
+          if (p) { fx.ringPulse(p.x, CY, p.z, [1.4, 3.4, 3.8, 1], 60, 0.8); fx.shock(p.x, CY, p.z, 1.2, 0.9, 0.7); }
+          visual.flashMag = Math.max(visual.flashMag, 0.45);
+          break;
+        }
+        case 'warden_spawn': visual.shakeMag = Math.max(visual.shakeMag, 0.5); break;
+        case 'warden_kill': {
+          fx.megaBurst(ev.x, CY, ev.z, 2.2); fx.shock(ev.x, CY, ev.z, 1.5, 0.8, 0.8);
+          for (let i = 0; i < 5; i++) fx.airBurst(ev.x + (Math.random() - 0.5) * 6, CY, ev.z + (Math.random() - 0.5) * 5, 1.2);
+          visual.shakeMag = 1.3; visual.flashMag = Math.max(visual.flashMag, 0.7);
+          break;
+        }
+        case 'warden_fire': fx.flare(ev.x, CY, ev.z + 1.5, 6, 0.16, [3.4, 1.2, 0.4, 1], [2, 0.3, 0.1, 0]); break;
+        case 'player_missile': { const p = state.players[ev.playerId] || state.players[0]; if (p) fx.smokeBurst(p.x, CY * (1 - p.morphT) + 1, p.z, 3, 0.4, 0.7, 0.5, 2, 0.5); break; }
         case 'player_gun': { const p = state.players[ev.playerId] || state.players[0]; if (p) { fx.muzzle(p.x - 0.39, CY, p.z - 1.5); fx.muzzle(p.x + 0.39, CY, p.z - 1.5); } break; }
         case 'checkpoint':
         case 'extra_life': { const p = state.players[0]; if (p) for (let i = 0; i < 16; i++) fx.glint(p.x, CY, p.z, [1.8, 3.2, 3.6, 1]); break; }
@@ -297,18 +363,41 @@ export function createRenderer(canvas, opts = {}) {
     frameN++;
     for (let i = 0; i < 2; i++) {
       const p = state.players[i], mesh = playerMeshes[i], sg = bombSights[i], ln = dropLines[i];
-      if (!p || !p.alive) { mesh.visible = sg.visible = ln.visible = false; continue; }
+      if (!p || !p.alive) { mesh.visible = sg.visible = ln.visible = prowlRings[i].visible = false; continue; }
       mesh.visible = sg.visible = ln.visible = true;
-      mesh.position.set(p.x, CY, p.z);
+      const mt = p.morphT || 0, me = mt * mt * (3 - 2 * mt);
+      // ride the highest point under the hull, not just the centre, so pods do not sink into a step in the deck
+      const gy = Math.max(groundY(p.x, p.z), groundY(p.x - 1.3, p.z), groundY(p.x + 1.3, p.z), groundY(p.x, p.z - 1.5), groundY(p.x, p.z + 1.3));
+      if (mt < 0.05) deckY[i] = gy;   // airborne: no smoothing needed, and the drop always starts from the true deck
+      else deckY[i] += (gy - deckY[i]) * Math.min(1, (dt > 0.002 ? dt : 0.016) * 9);
+      const py = CY + (deckY[i] + 1.35 + Math.sin(visual.time * 5 + i) * 0.06 - CY) * me;
+      mesh.position.set(p.x, py, p.z);
+      const pr = prowlRings[i];
+      pr.visible = me > 0.05;
+      if (pr.visible) { pr.position.set(p.x, py + 0.2, p.z); pr.rotation.y = visual.time * 0.9; pr.scale.setScalar(1.6 - 0.6 * me); }
       mesh.rotation.set(p.pitch || 0, 0, p.bank || 0);
+      mesh.userData.setMorph(me, p.turretAngle || 0, visual.time);
       mesh.visible = !(p.invuln > 0 && Math.floor(visual.time * 16) % 2 === 0);
+      // wing drones hold flying height, also over a grounded prowler
+      for (let k = 0; k < 2; k++) {
+        const d = droneMeshes[i][k];
+        d.visible = k < (p.drones || 0);
+        if (!d.visible) continue;
+        const sx = k === 0 ? -2.7 : 2.7;
+        d.position.set(p.x + sx, CY + Math.sin(visual.time * 3.2 + k * 2) * 0.18, p.z + 0.9);
+        d.rotation.set(0, 0, (p.bank || 0) * 0.8 - sx * 0.03);
+        if (dt > 0.002 && (frameN + k) % 2 === 0) fx.exhaust(p.x + sx, CY, p.z + 1.9, [0.8, 2.6, 3.4, 0.8], [0.1, 0.5, 1.6, 0], 0.4);
+      }
+      if (state.overdriveTimer > 0 && dt > 0.002 && frameN % 2 === 0) fx.glint(p.x + (Math.random() - 0.5) * 3, py, p.z + (Math.random() - 0.5) * 3, [1.4, 3.4, 3.8, 1]);
       const shieldMesh = mesh.getObjectByName('shieldMesh');
       if (shieldMesh) shieldMesh.visible = p.shield > 0;
       mesh.traverse((ch) => { if (ch.name === 'exhaust') ch.scale.z = 0.75 + Math.sin(visual.time * 41 + i + ch.position.x * 9) * 0.3; });
-      if (dt > 0.002) {
+      if (dt > 0.002 && mt < 0.5) {
         const c0 = i === 0 ? [3.2, 2.0, 0.8, 0.9] : [0.9, 2.4, 3.4, 0.9], c1 = i === 0 ? [1.6, 0.3, 0.05, 0] : [0.1, 0.5, 1.8, 0];
-        fx.exhaust(p.x - 0.52, CY + 0.05, p.z + 1.7, c0, c1); fx.exhaust(p.x + 0.52, CY + 0.05, p.z + 1.7, c0, c1);
-        if (Math.abs(p.bank || 0) > 0.16) { fx.vapour(p.x - 1.75, CY, p.z + 0.85); fx.vapour(p.x + 1.75, CY, p.z + 0.85); }
+        fx.exhaust(p.x - 0.52, py + 0.05, p.z + 1.7, c0, c1); fx.exhaust(p.x + 0.52, py + 0.05, p.z + 1.7, c0, c1);
+        if (Math.abs(p.bank || 0) > 0.16) { fx.vapour(p.x - 1.75, py, p.z + 0.85); fx.vapour(p.x + 1.75, py, p.z + 0.85); }
+      } else if (dt > 0.002 && (frameN + i) % 3 === 0 && (Math.abs(p.vx) + Math.abs(p.vz) > 3)) {
+        fx.trailSmoke(p.x + (Math.random() - 0.5) * 2.4, deckY[i] + 0.3, p.z + 1.4, 0.6, 0.25);   // dust kicked up by the hover pods
       }
       const sy = groundY(p.sightX, p.sightZ) + 0.25;
       sg.position.set(p.sightX, sy, p.sightZ);
@@ -320,7 +409,7 @@ export function createRenderer(canvas, opts = {}) {
         else if (ch.name === 'innerDot') ch.material.color.setHex(p.sightOverHidden ? 0xffffff : p.sightLocked ? 0xffe84a : 0xff3a2f);
       }
       const lp = ln.geometry.attributes.position;
-      lp.setXYZ(0, p.x, CY - 0.3, p.z - 1.2); lp.setXYZ(1, p.sightX, sy, p.sightZ); lp.needsUpdate = true;
+      lp.setXYZ(0, p.x, py - 0.3, p.z - 1.2); lp.setXYZ(1, p.sightX, sy, p.sightZ); lp.needsUpdate = true;
       ln.material.opacity = p.sightLocked ? 0.55 : 0.22;
     }
 
@@ -340,7 +429,8 @@ export function createRenderer(canvas, opts = {}) {
           ? (m.userData.baffleGlowMat || (m.userData.baffleGlowMat = new THREE.MeshStandardMaterial({ color: 0xffe49c, emissive: 0xff8c1a, emissiveIntensity: 3.0, metalness: 0.8, roughness: 0.15 })))
           : (m.userData.baffleIdleMat || (m.userData.baffleIdleMat = new THREE.MeshStandardMaterial({ color: 0xbcc7cf, metalness: 0.85, roughness: 0.2 })));
       }
-      m.scale.setScalar(e.hitFlash > 0 ? 1.5 : 1.32);
+      m.scale.setScalar(e.type === 'warden' ? (e.hitFlash > 0 ? 1.46 : 1.4) : e.hitFlash > 0 ? 1.5 : 1.32);
+      if (e.type === 'warden') m.rotation.z = -(e.vx || 0) * 0.02;
       if (e.hitFlash > 0 && (frameN & 1)) fx.hitSpark(e.x, CY, e.z);
       if (dt > 0.002 && (frameN + e.id) % 3 === 0) fx.exhaust(e.x, CY, e.z - 1.2, [3.0, 1.5, 0.4, 0.7], [1.0, 0.2, 0.0, 0], 0.6);
     }
@@ -408,9 +498,44 @@ export function createRenderer(canvas, opts = {}) {
     }
     prune(pickupMap, livePk);
 
+    const liveSv = new Set();
+    for (const sv of state.salvage || []) {
+      liveSv.add(sv.id);
+      const m = addModel(salvageMap, sv.id, buildSalvageModel, false);
+      m.position.set(sv.x, groundY(sv.x, sv.z), sv.z);
+      spin(m, dt);
+      m.scale.setScalar(Math.min(1, sv.age * 3) * (1 + Math.sin(visual.time * 6 + sv.id) * 0.06));
+    }
+    prune(salvageMap, liveSv);
+
     let n = Math.min(pBullets.instanceMatrix.count, state.playerBullets.length);
-    for (let i = 0; i < n; i++) { const b = state.playerBullets[i]; _m.makeTranslation(b.x, CY, b.z); pBullets.setMatrixAt(i, _m); }
+    for (let i = 0; i < n; i++) {
+      const b = state.playerBullets[i];
+      _p.set(b.x, CY, b.z); _q.setFromEuler(_e.set(0, Math.atan2(-b.vx, -b.vz), 0));
+      pBullets.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(b.drone ? 0.7 : 1)));
+    }
     pBullets.count = n; pBullets.instanceMatrix.needsUpdate = true;
+    pBulletMat.color.copy(state.overdriveTimer > 0 ? OD_COL : GUN_COL);
+
+    const gs = state.groundShots || [];
+    n = Math.min(gShots.instanceMatrix.count, gs.length);
+    for (let i = 0; i < n; i++) {
+      const b = gs[i];
+      _p.set(b.x, deckY[b.owner || 0] + 1.25, b.z); _q.setFromEuler(_e.set(0, Math.atan2(-b.vx, -b.vz), 0));
+      gShots.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(1)));
+    }
+    gShots.count = n; gShots.instanceMatrix.needsUpdate = true;
+
+    const pm = state.playerMissiles || [];
+    n = Math.min(msls.instanceMatrix.count, pm.length);
+    for (let i = 0; i < n; i++) {
+      const b = pm[i];
+      const y = b.plane === 'ground' ? deckY[b.owner || 0] + 1.3 : CY;
+      _p.set(b.x, y, b.z); _q.setFromEuler(_e.set(0, Math.atan2(-b.vx, -b.vz), 0));
+      msls.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(1)));
+      if (dt > 0.002) { fx.trailSmoke(b.x, y, b.z, 0.35, 0.75); fx.exhaust(b.x, y, b.z, [3.4, 2.2, 0.8, 0.9], [1.6, 0.3, 0.05, 0], 0.5); }
+    }
+    msls.count = n; msls.instanceMatrix.needsUpdate = true;
 
     while (bombPool.length < state.playerBombs.length) { const m = new THREE.Mesh(bombGeo, bombMat); m.castShadow = true; scene.add(m); bombPool.push(m); }
     for (let i = 0; i < bombPool.length; i++) {
@@ -425,12 +550,15 @@ export function createRenderer(canvas, opts = {}) {
     n = Math.min(sHalo.instanceMatrix.count, state.enemyShots.length);
     for (let i = 0; i < n; i++) {
       const s = state.enemyShots[i];
-      const pulse = s.kind === 'missile' ? 1.38 : 1.0 + Math.sin(visual.time * 18 + s.id) * 0.12;
-      _p.set(s.x, CY + 0.4, s.z);
+      // shots that can reach a grounded prowler are drawn down at its level; the rest pass overhead, drawn smaller
+      const low = p0 ? (p0.morphT || 0) : 0, over = s.src === 'air';
+      const pulse = (s.kind === 'missile' ? 1.38 : 1.0 + Math.sin(visual.time * 18 + s.id) * 0.12) * (over ? 1 - 0.4 * low : 1);
+      const sy = over ? CY + 0.4 : CY + 0.4 + (deckY[0] + 1.3 - CY - 0.4) * low;
+      _p.set(s.x, sy, s.z);
       sHalo.setMatrixAt(i, _m.compose(_p, _q.identity(), _s.setScalar(0.98 * pulse)));
       sMid.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(0.7 * pulse)));
       sCore.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(0.38 * pulse)));
-      if (s.kind === 'missile' && dt > 0.002) fx.trailSmoke(s.x, CY + 0.4, s.z, 0.45, 0.7);
+      if (s.kind === 'missile' && dt > 0.002) fx.trailSmoke(s.x, sy, s.z, 0.45, 0.7);
     }
     sHalo.count = sMid.count = sCore.count = n;
     sHalo.instanceMatrix.needsUpdate = sMid.instanceMatrix.needsUpdate = sCore.instanceMatrix.needsUpdate = true;
@@ -518,7 +646,7 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   function clearEntities() {
-    for (const map of [airMap, groundMap, pickupMap, landmarkMap]) { for (const m of map.values()) scene.remove(m); map.clear(); }
+    for (const map of [airMap, groundMap, pickupMap, landmarkMap, salvageMap]) { for (const m of map.values()) scene.remove(m); map.clear(); }
     if (bossMesh) { scene.remove(bossMesh); bossMesh = null; bossMeshId = null; }
     fx.clear(); sky.reset();
   }
