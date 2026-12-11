@@ -22726,5 +22726,54 @@
     ]
    }
   ]
+ },
+ "2026-12-11-factual-infographic-factual-infographic-feline-airways-the-": {
+  "dek": "A cat’s airways carry inhaled air to tiny alveoli in the lungs. Across a thin barrier, oxygen enters the blood and carbon dioxide moves out to be exhaled.",
+  "glance": [
+   [
+    "Air route",
+    "Trachea, bronchi, bronchioles, alveoli"
+   ],
+   [
+    "Exchange site",
+    "Tiny alveolar air sacs beside capillaries"
+   ],
+   [
+    "Ventilation driver",
+    "Muscular activity of the diaphragm"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "The branching air route",
+    "body": [
+     "Inhaled air enters through the nose or mouth and travels down the trachea. The trachea divides into right and left bronchi, which lead to smaller bronchioles in the lungs. These smaller airways end in tiny air sacs called alveoli.",
+     "The lungs are elastic organs in the chest, positioned on opposite sides of the heart. Ventilation is the rhythmic inhalation and exhalation of air. Its primary driver is muscular activity of the diaphragm, which separates the chest and abdominal cavities."
+    ],
+    "sources": [
+     "msd",
+     "cornell"
+    ]
+   },
+   {
+    "heading": "Where gases cross",
+    "body": [
+     "A thin membrane separates alveolar air from blood. Neighboring capillaries allow gases to pass between them. Oxygen moves from the air into blood for distribution throughout the body. Carbon dioxide moves from blood into alveolar air and leaves during exhalation."
+    ],
+    "sources": [
+     "msd",
+     "cornell"
+    ]
+   },
+   {
+    "heading": "Conditioning incoming air",
+    "body": [
+     "The airways warm and humidify incoming air while filtering particles. Large particles can become trapped on the mucous lining of the airways. They can then be carried toward the throat and swallowed or coughed up."
+    ],
+    "sources": [
+     "msd"
+    ]
+   }
+  ]
  }
 }

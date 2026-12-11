@@ -43108,5 +43108,90 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-11-factual-infographic-factual-infographic-feline-airways-the-",
+    "title": "Factual infographic: Feline Airways — The Alveolar Crossing",
+    "tests": "factual_subtype: cat-infographic; cat_category: inside-the-cat; ; archive_slot=2026-12-11T12:20; concept=cat-airway-alveolar-gas-exchange; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly detailed, artwork-led feline anatomical infographic titled “Feline Airways” with subtitle “The alveolar crossing”. Render the finished artwork directly, not a photographed page or framed display. A luminous copper-and-white shorthaired domestic cat in a relaxed standing three-quarter side pose dominates the lower-left and center, mouth closed, realistic delicate fur and whiskers. Against a deep midnight teal field, an elegant translucent anatomical window in the chest reveals paired soft coral lungs with a branching ivory airway tree; discreet heart silhouette between the lungs, no disease or gore. A continuous fine gold pathway starts at the nose, follows the trachea down the neck, divides into right and left bronchi and tapers into bronchioles. Use true feline proportions, natural chest placement, no human upright anatomy. Labels: “Trachea”, “Bronchi”, “Bronchioles”, “Lungs”. A subtle pale curved diaphragm under the lungs carries the open annotation “Diaphragm: muscular driver of ventilation” and “Separates chest and abdomen”. No unsupported contraction diagrams.\nThe branching airway leads organically upward and right into a large exquisite microscopic schematic, explicitly labeled “Alveolar gas exchange • enlarged schematic”. Show a cluster of delicate translucent rose air sacs with a magnified cut edge and external capillary mesh wrapping their walls, separate air space and blood space. At the thin interface show clearly differentiated opposing fine arrows: “Oxygen → blood” and “Carbon dioxide → air”. Blood stays outside the air sac; do not portray airway tubes as blood vessels. Label “Alveolus: tiny air sac”, “Thin exchange barrier”, “Capillary”. A small exhalation arrow at the airway pathway explains “Carbon dioxide leaves in exhaled air”. A fine curling ribbon in the spare left margin reads “Airways warm, humidify and filter incoming air”; a modest mucus study shows trapped particles moving toward the throat with the short caption “Mucus carries trapped particles toward the throat”. End with “Ventilation = inhalation and exhalation”. Scientific illustration in luminous gouache and exceptionally fine technical ink, polished copper/ivory/teal palette, natural fur microtexture against restrained anatomical translucency. Asymmetric flowing composition, visually dominant cat and generous enlarged gas exchange study, curved leaders, ample breathing room and elegant readable typography. No rigid grid, detached cards, extraneous numbers, disease advice, invented structures or filler labels. Preserve normal physiology, not a disease profile.",
+    "image": "images/2026-12-11-factual-infographic-factual-infographic-feline-airways-the-.jpg",
+    "thumb": "thumbs/2026-12-11-factual-infographic-factual-infographic-feline-airways-the-.webp",
+    "color": "#5d5348",
+    "date": "2026-12-11",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "cat-airway-alveolar-gas-exchange",
+      "imageSha256": "77b1850de7c6116c8f41dce26018f4aea9315043411aac749a98415da102a855",
+      "imageDHash": "47e763633b32733b"
+    },
+    "factualInfographic": {
+      "topic": "How feline airways deliver air to alveoli for oxygen and carbon dioxide exchange",
+      "description": "Normal feline airway branching, diaphragm-driven ventilation and alveolar gas exchange.",
+      "sourceNote": "Sources read: https://www.msdvetmanual.com/cat-owners/lung-and-airway-disorders-of-cats/introduction-to-lung-and-airway-disorders-of-cats; https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/lung-ailments-widespread-source-feline-woe",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-11T17:21:12.571167+00:00",
+        "sources": [
+          {
+            "id": "msd",
+            "publisher": "MSD Veterinary Manual",
+            "title": "Introduction to Lung and Airway Disorders of Cats",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.msdvetmanual.com/cat-owners/lung-and-airway-disorders-of-cats/introduction-to-lung-and-airway-disorders-of-cats"
+          },
+          {
+            "id": "cornell",
+            "publisher": "Cornell University College of Veterinary Medicine",
+            "title": "Lung Ailments: A Widespread Source of Feline Woe",
+            "sourceType": "university",
+            "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/lung-ailments-widespread-source-feline-woe"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "In cats, inhaled air travels through the nose or mouth into the trachea, then right and left bronchi, smaller bronchioles, and finally alveoli. Show a normal cat breathing through its nose with mouth closed.",
+            "sourceIds": [
+              "msd"
+            ]
+          },
+          {
+            "claim": "The lungs are paired elastic organs in the chest, on opposite sides of the heart.",
+            "sourceIds": [
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Alveoli are tiny air sacs with a thin membrane separating air from blood; neighboring capillaries facilitate gas exchange.",
+            "sourceIds": [
+              "msd",
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Oxygen passes from alveolar air into blood, which distributes it through the body; carbon dioxide passes from blood into alveolar air and leaves in exhaled air. Use opposing arrows across a thin alveolar-capillary barrier, not blood flowing inside the air space.",
+            "sourceIds": [
+              "msd",
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Ventilation means rhythmic inhalation and exhalation. Muscular activity of the diaphragm, separating the chest and abdominal cavities, is its primary driver.",
+            "sourceIds": [
+              "cornell"
+            ]
+          },
+          {
+            "claim": "The airways warm and humidify incoming air and filter particles. Large particles caught on airway mucus can be moved toward the throat and swallowed or coughed up.",
+            "sourceIds": [
+              "msd"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
