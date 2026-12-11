@@ -22673,5 +22673,58 @@
     ]
    }
   ]
+ },
+ "2026-12-11-factual-infographic-factual-infographic-ibuprofen-protectio": {
+  "dek": "Ibuprofen is a human pain reliever that can poison cats. Its effects on protective prostaglandins help explain the potential for digestive injury and kidney damage.",
+  "glance": [
+   [
+    "Drug class",
+    "Nonsteroidal anti-inflammatory drug (NSAID)"
+   ],
+   [
+    "Feline vulnerability",
+    "Limited glucuronide conjugating capacity"
+   ],
+   [
+    "Main concerns",
+    "Digestive injury and kidney damage"
+   ],
+   [
+    "Suspected exposure",
+    "Prompt veterinary contact"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Why cats are vulnerable",
+    "body": [
+     "Ibuprofen is available for people as tablets, capsules and liquids. Cats can encounter human analgesics accidentally or receive them from owners trying to relieve pain. Cats are especially susceptible to ibuprofen poisoning because their capacity for glucuronide conjugation is limited. Human pain relievers are not interchangeable with veterinary prescriptions."
+    ],
+    "sources": [
+     "msd",
+     "fda"
+    ]
+   },
+   {
+    "heading": "Protection interrupted",
+    "body": [
+     "NSAIDs inhibit cyclooxygenase enzymes and reduce prostaglandin synthesis. Prostaglandins contribute to pain and inflammation, but they also protect the stomach and intestinal lining and help maintain blood flow to the kidneys. Interference with these protective functions can lead to ulcers and reduced kidney blood flow, with possible kidney damage or sudden-onset kidney failure. These are potential consequences, not inevitable outcomes."
+    ],
+    "sources": [
+     "fda",
+     "msd"
+    ]
+   },
+   {
+    "heading": "Recognizing a possible exposure",
+    "body": [
+     "Reported NSAID side effects in dogs and cats include vomiting, reduced appetite, decreased activity and diarrhea. These signs are not specific to ibuprofen and cannot confirm poisoning. Early detection and proper management of human analgesic ingestion generally improve the outcome. Suspected exposure calls for prompt veterinary contact. FDA guidance recommends consulting a veterinarian before giving a cat any NSAID and storing medicines securely out of reach of pets."
+    ],
+    "sources": [
+     "fda",
+     "msd"
+    ]
+   }
+  ]
  }
 }

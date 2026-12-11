@@ -1,5 +1,97 @@
 [
   {
+    "id": "2026-12-11-factual-infographic-factual-infographic-ibuprofen-protectio",
+    "title": "Factual infographic: Ibuprofen — Protection Interrupted",
+    "tests": "factual_subtype: cat-infographic; cat_category: household-hazards; ; archive_slot=2026-12-11T08:20; concept=cat-ibuprofen-prostaglandin-protection-kidneys; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly artistic Cat Atlas educational infographic titled \"IBUPROFEN\" with subtitle \"Protection interrupted\". Fine technical ink with luminous gouache shading on cool ivory, deep teal and restrained coral warnings. A magnificent large silver tabby cat in three-quarter seated profile dominates the center-right, anatomically credible, sharply detailed fur and whiskers, calm natural posture, not suffering. An elegantly translucent schematic torso overlay locates stomach, intestinal loop and paired kidneys in anatomically plausible positions. Flowing curved open annotations connect the cat to an enlarged protective stomach-lining study on the left and a kidney blood-flow study below; studies are explicitly labeled \"Schematic: potential effects\", never a diagnosis. A small closed medicine bottle labeled \"Human ibuprofen\" at upper left is separated from the cat, not an administration scene. No spilled pills, no brands, no dosage, no home treatment. Art-led asymmetric composition, generous negative space, no boxed grid, no repeated cards. Weave readable typography and fine leader lines through the artwork. Show a conceptual pathway with exact labels \"COX inhibition\", \"Fewer prostaglandins\", then two branching arrows: \"Less digestive protection: ulcers may occur\" and \"Reduced kidney blood flow: kidney injury may occur\". The stomach study contrasts an intact protective lining with a small schematic erosion, no gore; kidney study uses restrained flow arrows rather than invented microscopic structures. Beside the feline flank include \"Cats have limited glucuronide conjugating capacity\" and the gloss \"Especially susceptible to ibuprofen poisoning\". A subtle lower open text ribbon reads \"Possible NSAID signs: vomiting, reduced appetite, decreased activity, diarrhea. Signs alone do not confirm poisoning.\" Prominent coral safety line: \"Suspected exposure? Contact a veterinarian promptly.\" Small footer: \"Consult a veterinarian before giving any NSAID. Store medicines securely away from pets. No home dosing advice.\" All claims concern potential effects, not guaranteed damage. Do not imply all veterinary NSAIDs are forbidden or human ibuprofen is safe in small amounts. Richly modeled cat anatomy and exquisite fur remain the visual anchor; explanatory studies flow naturally around it. Render the infographic itself, no mockup, frame, screen or photographed book. Source footer: \"FDA | MSD Veterinary Manual\". No extra facts, chemical structures, numeric thresholds or invented statistics.",
+    "image": "images/2026-12-11-factual-infographic-factual-infographic-ibuprofen-protectio.jpg",
+    "thumb": "thumbs/2026-12-11-factual-infographic-factual-infographic-ibuprofen-protectio.webp",
+    "color": "#d2c5b8",
+    "date": "2026-12-11",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "cat-ibuprofen-prostaglandin-protection-kidneys",
+      "imageSha256": "ae352b70387c54e26d6c3542ab98b9c9f21d1e145a9e94895dda6a976159c7eb",
+      "imageDHash": "681ab99c9cdad8a0"
+    },
+    "factualInfographic": {
+      "topic": "Why human ibuprofen threatens feline digestive protection and kidney blood flow",
+      "description": "Feline ibuprofen household hazard: protective prostaglandins, potential digestive and kidney injury, and prompt veterinary contact.",
+      "sourceNote": "Sources read: https://www.fda.gov/animal-veterinary/animal-health-literacy/get-facts-about-pain-relievers-pets; https://www.msdvetmanual.com/toxicology/toxicoses-from-human-analgesics/toxicoses-from-human-analgesics-in-animals",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-11T13:21:19.872535+00:00",
+        "sources": [
+          {
+            "id": "fda",
+            "publisher": "US Food and Drug Administration",
+            "title": "Get the Facts about Pain Relievers for Pets",
+            "sourceType": "government-agency",
+            "url": "https://www.fda.gov/animal-veterinary/animal-health-literacy/get-facts-about-pain-relievers-pets"
+          },
+          {
+            "id": "msd",
+            "publisher": "MSD Veterinary Manual",
+            "title": "Toxicoses From Human Analgesics in Animals",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.msdvetmanual.com/toxicology/toxicoses-from-human-analgesics/toxicoses-from-human-analgesics-in-animals"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Ibuprofen is a human nonsteroidal anti-inflammatory drug (NSAID), available in tablets, capsules and liquid formulations. Human analgesic exposure in cats can be accidental or follow owner administration.",
+            "sourceIds": [
+              "msd",
+              "fda"
+            ]
+          },
+          {
+            "claim": "Cats are especially susceptible to ibuprofen toxicosis because they have limited glucuronide conjugating capacity. Do not translate canine toxic doses to cats or show a safe feline dose.",
+            "sourceIds": [
+              "msd"
+            ]
+          },
+          {
+            "claim": "NSAIDs inhibit cyclooxygenase (COX) enzymes and reduce prostaglandin synthesis. Prostaglandins also protect stomach and intestinal lining and help maintain kidney blood flow.",
+            "sourceIds": [
+              "fda",
+              "msd"
+            ]
+          },
+          {
+            "claim": "NSAID interference with protective prostaglandins can lead to stomach and intestinal ulcers and reduced kidney blood flow, with possible kidney damage and sudden-onset kidney failure. Diagram these as potential consequences, not inevitable outcomes or a clinical diagnosis.",
+            "sourceIds": [
+              "fda"
+            ]
+          },
+          {
+            "claim": "Reported NSAID side effects in dogs and cats include vomiting, reduced appetite, decreased activity and diarrhea. Signs are not specific to ibuprofen and cannot confirm poisoning.",
+            "sourceIds": [
+              "fda"
+            ]
+          },
+          {
+            "claim": "FDA guidance is to consult a veterinarian before giving a cat any NSAID and keep all medicines securely out of reach of pets. Human pain relievers are not interchangeable with veterinary prescriptions.",
+            "sourceIds": [
+              "fda"
+            ]
+          },
+          {
+            "claim": "Early detection and proper management of human analgesic ingestion generally improve outcome. Suspected ibuprofen exposure calls for prompt veterinary contact; no home treatment or dose advice is provided.",
+            "sourceIds": [
+              "msd",
+              "fda"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
     "id": "2026-12-11-factual-infographic-factual-infographic-fgf5-the-long-hair-",
     "title": "Factual infographic: FGF5 — The Long-Hair Inheritance",
     "tests": "factual_subtype: cat-infographic; cat_category: coats-and-genetics; ; archive_slot=2026-12-11T04:20; concept=cat-fgf5-long-hair-inheritance; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
