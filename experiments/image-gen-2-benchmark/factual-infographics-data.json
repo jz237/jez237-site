@@ -33009,5 +33009,114 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-10-factual-infographic-factual-infographic-diabetic-retinopath",
+    "title": "Factual infographic: Diabetic Retinopathy — Retinal Vessel Damage",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; archive_slot=2026-12-10T23:20; concept=diabetic-retinopathy-retinal-vessel-leakage; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork-led medical infographic titled \"DIABETIC RETINOPATHY\" with subtitle \"When retinal blood vessels are damaged\". Anatomically precise luminous scientific illustration, deep midnight blue negative space, warm coral retinal tissue, crimson vessels and delicate cyan explanatory lines. Dominant oblique cutaway of an eye fills the center and left, its posterior retinal surface opening into an enlarged curved retinal landscape. Show the light-sensitive retina at the back, vitreous gel in the cavity and macula identified for sharp central vision. Use fine translucent tissue shading, convincing curved surfaces, delicate vessel branching and exquisitely controlled highlights. No generic boxes, detached cards or rigid grid. Render the composition itself, not a framed print or room.\nFollow a flowing illustrated pathway through open, differently scaled close-ups: small damaged vessel leaking fluid into the macula, with subtle swelling labeled \"Macular edema: fluid blurs central vision\"; an obstructed retinal vessel with label \"High blood sugar over time damages small vessels\"; an expanded retinal-surface study of fragile abnormal branching vessels bleeding into the vitreous labeled \"Proliferative disease: fragile new vessels can bleed\". Show a small subordinate curved study of scar traction lifting the retina labeled \"Possible complication: tractional retinal detachment\", clearly optional, not inevitable progression. Avoid implying every patient develops all complications. Distinguish retinal tissue from vitreous anatomically, no invented microscopic cell labels.\nIn spacious negative areas integrate concise readable callouts with fine curved leaders: \"Early disease may have no symptoms\"; \"Later: blurry vision, dark floaters or cobweb-like streaks\"; prominent safety line \"New vision changes need prompt eye care\". At bottom a flowing clinical annotation path reads \"Dilated eye exam\" and \"OCT: retinal thickness and fluid\", beside a modest schematic retinal cross-section labeled schematic rather than a diagnostic patient scan. An open treatment ribbon reads \"Care depends on severity: monitoring, anti-VEGF injections, laser or vitrectomy\" with small explanatory line \"Surgery may address significant bleeding or scar tissue\". Adjacent prevention line: \"Manage blood sugar, blood pressure and cholesterol. Regular eye exams matter.\" Include \"Longer diabetes duration increases risk\" if room. Footer \"General education, not a diagnosis. Treatment is individualized.\" No cure promises, doses, statistics, URLs, citations, branding or invented clinical claims. Keep typography large, polished and legible, varied asymmetrical scale with breathing room and fine anatomical detail. These are illustrative studies, not documentary patient images.",
+    "image": "images/2026-12-10-factual-infographic-factual-infographic-diabetic-retinopath.jpg",
+    "thumb": "thumbs/2026-12-10-factual-infographic-factual-infographic-diabetic-retinopath.webp",
+    "color": "#5f484b",
+    "date": "2026-12-10",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "diabetic-retinopathy-retinal-vessel-leakage",
+      "imageSha256": "871e9fbca80218aeb9f3ce05a72dff8f2b308b93bca89e6c1b5fe08dbc1815c9",
+      "imageDHash": "7d4c4f33951f4731"
+    },
+    "factualInfographic": {
+      "topic": "How diabetic retinopathy damages retinal blood vessels, threatens vision, and is evaluated and managed",
+      "description": "An anatomical guide to retinal vessel damage, macular edema, proliferative disease, symptoms, evaluation and individualized care.",
+      "sourceNote": "National Eye Institute https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/diabetic-retinopathy and American Society of Retina Specialists https://www.asrs.org/patients/retinal-diseases/3/diabetic-retinopathy; verified retinal anatomy, vessel damage, complications, symptoms, evaluation and management.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-11T04:20:59.181051+00:00",
+        "sources": [
+          {
+            "id": "NEI",
+            "publisher": "National Eye Institute",
+            "title": "Diabetic Retinopathy",
+            "sourceType": "government-agency",
+            "url": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/diabetic-retinopathy"
+          },
+          {
+            "id": "ASRS",
+            "publisher": "American Society of Retina Specialists",
+            "title": "Diabetic Retinopathy",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.asrs.org/patients/retinal-diseases/3/diabetic-retinopathy"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Diabetic retinopathy damages blood vessels in the retina, the light-sensitive tissue lining the back of the eye.",
+            "sourceIds": [
+              "NEI",
+              "ASRS"
+            ]
+          },
+          {
+            "claim": "High blood sugar over time damages small retinal vessels; damaged vessels may become blocked, leak fluid or bleed.",
+            "sourceIds": [
+              "NEI",
+              "ASRS"
+            ]
+          },
+          {
+            "claim": "Fluid leaking into the macula, which supports sharp central vision, causes diabetic macular edema and blurry vision.",
+            "sourceIds": [
+              "NEI",
+              "ASRS"
+            ]
+          },
+          {
+            "claim": "Poor retinal circulation can stimulate abnormal new blood vessels on the retinal surface, called proliferative diabetic retinopathy. These fragile vessels can bleed into the vitreous, the gel filling the eye.",
+            "sourceIds": [
+              "NEI",
+              "ASRS"
+            ]
+          },
+          {
+            "claim": "Scar tissue can pull the retina away from the back of the eye, causing tractional retinal detachment. This is a possible complication, not an inevitable stage.",
+            "sourceIds": [
+              "NEI",
+              "ASRS"
+            ]
+          },
+          {
+            "claim": "Early diabetic retinopathy may have no symptoms. Later symptoms can include blurry vision and dark floating spots or cobweb-like streaks; these changes require prompt treatment.",
+            "sourceIds": [
+              "NEI"
+            ]
+          },
+          {
+            "claim": "A dilated eye exam checks for diabetic retinopathy. Optical coherence tomography (OCT) provides retinal cross-sections to assess thickness and fluid.",
+            "sourceIds": [
+              "NEI",
+              "ASRS"
+            ]
+          },
+          {
+            "claim": "Managing blood sugar, blood pressure and cholesterol helps lower the risk of vision loss; longer diabetes duration increases risk. Regular eye examinations matter even without symptoms.",
+            "sourceIds": [
+              "NEI",
+              "ASRS"
+            ]
+          },
+          {
+            "claim": "Treatment depends on disease severity and may include monitoring, anti-VEGF eye injections, laser treatment or vitrectomy surgery for significant vitreous bleeding or scar tissue. No treatment is presented as suitable for everyone or a guaranteed cure.",
+            "sourceIds": [
+              "NEI",
+              "ASRS"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

@@ -22525,5 +22525,60 @@
     ]
    }
   ]
+ },
+ "2026-12-10-factual-infographic-factual-infographic-diabetic-retinopath": {
+  "dek": "Diabetic retinopathy damages the small blood vessels in the retina. Leakage, poor circulation and abnormal new vessels can threaten vision, even when the condition causes no symptoms at first.",
+  "glance": [
+   [
+    "Affected tissue",
+    "Retina, the light-sensitive lining at the back of the eye"
+   ],
+   [
+    "Early symptoms",
+    "May be absent"
+   ],
+   [
+    "Detection",
+    "Dilated eye exam"
+   ],
+   [
+    "Possible treatments",
+    "Monitoring, eye injections, laser treatment or surgery"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Leakage and abnormal vessel growth",
+    "body": [
+     "High blood sugar over time damages the small vessels that supply the retina. Damaged vessels may become blocked, leak fluid or bleed. Fluid leaking into the macula, the part that supports sharp central vision, causes diabetic macular edema and blurry vision.",
+     "Poor retinal circulation can stimulate abnormal new vessels on the retinal surface, called proliferative diabetic retinopathy. These fragile vessels can bleed into the vitreous, the gel filling the eye. Scar tissue can pull the retina away from the back of the eye. This tractional retinal detachment is a possible complication, not an inevitable stage."
+    ],
+    "sources": [
+     "NEI",
+     "ASRS"
+    ]
+   },
+   {
+    "heading": "Symptoms and eye examinations",
+    "body": [
+     "Early diabetic retinopathy may cause no symptoms. Later changes can include blurry vision, dark floating spots or cobweb-like streaks. These changes require prompt treatment. Regular eye examinations matter even when symptoms are absent.",
+     "A dilated eye exam checks for diabetic retinopathy. Optical coherence tomography (OCT) provides cross-sectional views of the retina to assess its thickness and fluid."
+    ],
+    "sources": [
+     "NEI",
+     "ASRS"
+    ]
+   },
+   {
+    "heading": "Reducing risk and choosing treatment",
+    "body": [
+     "Longer diabetes duration increases risk. Managing blood sugar, blood pressure and cholesterol helps lower the risk of vision loss. Treatment depends on disease severity and may include monitoring, anti-VEGF eye injections, laser treatment or vitrectomy surgery for significant vitreous bleeding or scar tissue. These options are not suitable for everyone or guaranteed cures."
+    ],
+    "sources": [
+     "NEI",
+     "ASRS"
+    ]
+   }
+  ]
  }
 }
