@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#2c4438" />
+  <meta name="theme-color" content="#05080c" />
   <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
-  <link rel="stylesheet" href="./style.css?v=3" />
+  <link rel="stylesheet" href="./style.css?v=4" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
@@ -19,13 +19,15 @@
   <!-- TITLE SCREEN OVERLAY -->
   <section id="title-screen" class="overlay title-layout">
     <div class="title-left panel">
-      <div class="eyebrow">AURELIA CORRIDOR RECONNAISSANCE · <span id="title-version">v3.0.0</span></div>
+      <div class="eyebrow">AURELIA CORRIDOR · MACHINE WORLD · <span id="title-version">v3.1.0</span></div>
       <h1 class="game-logo">TALONFALL <span class="logo-year">2026</span></h1>
+      <div class="logo-rule" aria-hidden="true"></div>
       <p class="premise">
-        The Aurelia Directorate has sealed fifteen continental territories behind automated bastions.
-        Take the <strong>KF-9 Kestrel</strong> north in one unbroken sortie. It is two machines in one:
-        a <strong>flyer</strong> with rail-guns and bombs, and a ground-hugging <strong>prowler</strong> with a tracking deck cannon.
-        Change shape whenever you like. Fifteen biomes. Five fortress engines.
+        A machine world has closed the Aurelia corridor: fifteen plated territories of decks, canals and
+        deep trenches, each run by its own engines. Take the <strong>KF-9 Kestrel</strong> north in one
+        unbroken sortie. It is two machines in one: a <strong>flyer</strong> with rail-guns and bombs, and a
+        deck-hugging <strong>prowler</strong> with a tracking cannon. Change shape whenever you like.
+        Fifteen regions. Five fortress engines.
       </p>
       <p class="whats-new"><strong>NEW IN v3</strong> · Morph between flyer and prowler · Wing drones &amp; seeker missiles ·
         Overdrive meter · Salvage cores · Warden Sentinels · All-new synthesized soundtrack</p>
@@ -59,7 +61,7 @@
 
     <aside class="title-right panel">
       <div class="board-head">
-        <h2>FLIGHT RECORDS</h2>
+        <h2>RECORDS</h2>
         <div class="tab-group">
           <button id="tab-world" class="tab-btn active">WORLD</button>
           <button id="tab-local" class="tab-btn">LOCAL</button>
@@ -81,23 +83,27 @@
   <!-- IN-GAME HUD -->
   <div id="hud" class="hud" hidden>
     <div class="hud-top">
-      <div class="hud-chip">
+      <div class="hud-chip hud-left">
         <span class="lbl">SCORE</span>
-        <strong id="hud-score" class="mono">0</strong>
-        <span id="hud-chain" class="chain-badge" hidden>x1</span>
+        <div class="hud-score-row">
+          <strong id="hud-score" class="mono">0</strong>
+          <span id="hud-chain" class="chain-badge" hidden>x1</span>
+        </div>
       </div>
       <div class="hud-chip hud-center">
-        <strong id="hud-region">R1 · VERIDIAN BASIN</strong>
+        <div class="reg-row"><span id="hud-reg-tag" class="reg-tag">R01</span><strong id="hud-region">VERIDIAN BASIN</strong></div>
         <span id="hud-sub" class="mono-dim">ACT 1 · NORMAL</span>
         <div class="region-bar"><div id="hud-region-fill"></div></div>
       </div>
       <div class="hud-chip hud-right">
-        <span id="hud-lives" class="mono">CRAFT ×3</span>
-        <span id="hud-shield" class="mono">SHD 2</span>
-        <span id="hud-weapons" class="mono">G1 · B1 · SP2</span>
-        <button id="btn-hud-pause" class="hud-icon-btn" title="Pause">II</button>
-        <button id="btn-hud-photo" class="hud-icon-btn" title="Photo Mode">CAM</button>
-        <button id="btn-hud-fs" class="hud-icon-btn" title="Fullscreen">FS</button>
+        <div class="stat" title="Craft left"><span class="lbl">CRAFT</span><span id="hud-lives-pips" class="pips pips-green"></span><span id="hud-lives" class="mono stat-num">3</span></div>
+        <div class="stat" title="Shield"><span class="lbl">SHLD</span><span id="hud-shield-pips" class="pips"></span></div>
+        <div class="stat" title="Gun level, bomb level, pulse charges"><span class="lbl">GUN</span><span id="hud-gun-pips" class="pips"></span><span class="lbl">BOMB</span><span id="hud-bomb-pips" class="pips pips-amber"></span><span class="lbl">PULSE</span><span id="hud-sp" class="mono stat-num">2</span></div>
+        <div class="hud-btns">
+          <button id="btn-hud-pause" class="hud-icon-btn" title="Pause">II</button>
+          <button id="btn-hud-photo" class="hud-icon-btn" title="Photo Mode">CAM</button>
+          <button id="btn-hud-fs" class="hud-icon-btn" title="Fullscreen">FS</button>
+        </div>
       </div>
     </div>
 
@@ -106,6 +112,7 @@
       <div class="deck-row">
         <span id="hud-form" class="form-badge">FLYER</span>
         <span id="hud-morph-hint" class="mono-dim">E · MORPH</span>
+        <span id="hud-hold" class="hold-meter" title="Scroll hold time" hidden><i id="hud-hold-fill"></i></span>
         <span class="deck-pips" title="Wing drones"><i id="pip-d1"></i><i id="pip-d2"></i><em>DRN</em></span>
         <span class="deck-pips msl" title="Seeker missiles"><i id="pip-m1"></i><i id="pip-m2"></i><em>MSL</em></span>
       </div>
@@ -126,7 +133,7 @@
     </div>
 
     <!-- Region 1 Warm-up / Status Banner -->
-    <div id="hud-banner" class="hud-banner" hidden></div>
+    <div id="hud-banner" class="hud-banner" hidden><span id="bn-kicker" class="bn-kicker"></span><strong id="bn-main" class="bn-main"></strong><span id="bn-sub" class="bn-sub"></span></div>
 
     <!-- Smart AI Intent Panel (Attract Demo & AI Playthrough) -->
     <div id="ai-panel" class="ai-panel" hidden>
@@ -135,7 +142,7 @@
         <strong id="ai-mode-label">AI AUTOPILOT</strong>
         <button id="btn-ai-exit" class="mini-btn">EXIT DEMO</button>
       </div>
-      <div id="ai-intent" class="mono-dim">Scanning valley corridor...</div>
+      <div id="ai-intent" class="mono-dim">Scanning the corridor...</div>
     </div>
 
     <!-- Touch Controls (Portrait & Landscape Phone Thumb Reach) -->
@@ -285,7 +292,7 @@
         </div>
         <div class="howto-card">
           <h3>4. THE GROUND SIGHT</h3>
-          <p>Your bomb sight sits a fixed distance ahead of the Kestrel. When it snaps red/gold, a ground target is lined up. When it flashes <strong>cyan</strong> over empty earth, you found a <strong>Hidden Cache</strong>—bomb it!</p>
+          <p>Your bomb sight sits a fixed distance ahead of the Kestrel. When it snaps red/gold, a ground target is lined up. When it flashes <strong>cyan</strong> over bare deck, you found a <strong>Hidden Cache</strong>—bomb it!</p>
         </div>
         <div class="howto-card">
           <h3>5. PICK-UPS &amp; SPECIAL</h3>
@@ -361,6 +368,6 @@
   <!-- ?test=1 SELF-TEST OVERLAY -->
   <pre id="selftest-out" class="selftest-out" hidden></pre>
 
-  <script type="module" src="./js/main.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=4"></script>
 </body>
 </html>

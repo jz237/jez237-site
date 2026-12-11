@@ -1,11 +1,13 @@
 // Talonfall 2026 graphics: scenery library. Thirty-odd small original models (trees, rocks, huts, towers...)
 // built from primitives once, then drawn thousands of times with GPU instancing.
-// Per-vertex attribute aK = (kind, sway): kind 0 = first instance colour, 1 = second, 2 = second + glowing, 3 = bark.
-import * as THREE from '../../vendor/three.module.min.js?v=3';
-import { rng } from './util.js?v=3';
+// Per-vertex attribute aK = (kind, sway, spin): kind 0 = first instance colour, 1 = second, 2 = second + glowing, 3 = bark.
+// spin is radians per second about the model's own upright axis, so one model can have a fixed base and a turning part.
+import * as THREE from '../../vendor/three.module.min.js?v=4';
+import { rng } from './util.js?v=4';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const part = (g, kind, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, sway = 0) => ({ g, kind, x, y, z, rx, ry, rz, sx, sy, sz, sway });
+const spin = (rate, ...ps) => { for (const p of ps) p.spin = rate; return ps; };
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (rt, rb, h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
 const cone = (r, h, seg = 7) => new THREE.ConeGeometry(r, h, seg, 1);
@@ -37,19 +39,19 @@ function merge(parts) {
     total += g.attributes.position.count;
     return g;
   });
-  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), ak = new Float32Array(total * 2);
+  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), ak = new Float32Array(total * 3);
   let o = 0, maxY = 0.001;
   flat.forEach((g, gi) => {
     pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
     const n = g.attributes.position.count;
-    for (let i = 0; i < n; i++) { ak[(o + i) * 2] = parts[gi].kind; ak[(o + i) * 2 + 1] = parts[gi].sway; maxY = Math.max(maxY, pos[(o + i) * 3 + 1]); }
+    for (let i = 0; i < n; i++) { ak[(o + i) * 3] = parts[gi].kind; ak[(o + i) * 3 + 1] = parts[gi].sway; ak[(o + i) * 3 + 2] = parts[gi].spin || 0; maxY = Math.max(maxY, pos[(o + i) * 3 + 1]); }
     o += n;
   });
-  for (let i = 0; i < total; i++) ak[i * 2 + 1] *= Math.max(0, pos[i * 3 + 1]) / maxY;
+  for (let i = 0; i < total; i++) ak[i * 3 + 1] *= Math.max(0, pos[i * 3 + 1]) / maxY;
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  out.setAttribute('aK', new THREE.BufferAttribute(ak, 2));
+  out.setAttribute('aK', new THREE.BufferAttribute(ak, 3));
   out.userData.h = maxY;
   return out;
 }
@@ -138,7 +140,7 @@ const BUILD = {
   },
   ruin: () => [part(box(1.4, 1.3, 0.22), 0, 0, 0.65, -0.5), part(box(0.22, 0.9, 1.1), 0, -0.6, 0.45, 0), part(box(0.6, 0.5, 0.22), 0, 0.5, 0.25, 0.45, 0, 0.2, 0), part(box(1.42, 0.1, 0.26), 1, 0, 1.33, -0.5), part(box(0.26, 0.1, 1.12), 1, -0.6, 0.92, 0), part(lump(0.3, 0, 121, 0.5), 1, 0.2, 0.1, 0)],
   pylon: () => { const ps = [part(cyl(0.05, 0.3, 3.0, 4), 0, 0, 1.5, 0), part(box(1.4, 0.06, 0.08), 0, 0, 2.5, 0), part(box(1.0, 0.06, 0.08), 0, 0, 2.9, 0)]; for (const x of [-0.65, 0.65]) ps.push(part(cyl(0.02, 0.02, 0.2, 4), 3, x, 2.4, 0)); return ps; },
-  dish: () => [part(cyl(0.12, 0.2, 1.1, 8), 1, 0, 0.55, 0), part(new THREE.SphereGeometry(0.95, 14, 6, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), 0, 0, 2.0, 0.2, 0.5, 0, 0), part(cyl(0.02, 0.02, 0.8, 4), 3, 0, 1.6, 0.42, 0.5, 0, 0), part(sph(0.07, 6, 4), 2, 0, 1.95, 0.62)],
+  dish: () => [part(cyl(0.12, 0.2, 1.1, 8), 1, 0, 0.55, 0), ...spin(0.5, part(new THREE.SphereGeometry(0.95, 14, 6, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), 0, 0, 2.0, 0.2, 0.5, 0, 0), part(cyl(0.02, 0.02, 0.8, 4), 3, 0, 1.6, 0.42, 0.5, 0, 0), part(sph(0.07, 6, 4), 2, 0, 1.95, 0.62))],
   turbine: () => { const ps = [part(cyl(0.07, 0.14, 3.3, 8), 0, 0, 1.65, 0), part(box(0.22, 0.2, 0.5), 1, 0, 3.35, 0.05), part(sph(0.1, 8, 5), 2, 0, 3.35, 0.32)]; for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.4; ps.push(part(box(0.1, 1.3, 0.03), 0, Math.sin(a) * 0.65, 3.35 + Math.cos(a) * 0.65, 0.33, 0, 0, -a)); } return ps; },
   floodlight: () => [part(cyl(0.04, 0.07, 2.8, 5), 0, 0, 1.4, 0), part(box(0.7, 0.26, 0.12), 0, 0, 2.85, 0, 0.5, 0, 0), part(box(0.6, 0.18, 0.02), 2, 0, 2.82, 0.07, 0.5, 0, 0)],
   obelisk: () => [part(box(0.7, 0.25, 0.7), 1, 0, 0.12, 0), part(cyl(0.2, 0.32, 2.7, 4), 0, 0, 1.6, 0, 0, Math.PI / 4, 0), part(cone(0.28, 0.42, 4), 2, 0, 3.16, 0, 0, Math.PI / 4, 0)],
@@ -186,6 +188,31 @@ const BUILD = {
     for (let f = 0; f < 4; f++) { const a = f * Math.PI / 2, half = f % 2 ? 0.86 : 0.76; for (let y = 0; y < 2; y++) for (let x = 0; x < 3; x++) { if (r() < 0.45) continue; const lx = -0.5 + x * 0.5; ps.push(part(box(0.3, 0.26, 0.02), 2, Math.sin(a) * half + Math.cos(a) * lx, 0.5 + y * 0.6, Math.cos(a) * half - Math.sin(a) * lx, 0, a, 0)); } }
     return ps;
   },
+  // ---- working machinery (v2.4) ----
+  // a big extractor fan for the floor of a shaft: fixed housing, turning rotor
+  fan: () => {
+    const ps = [part(cyl(2.5, 2.7, 0.5, 20), 3, 0, 0.25, 0), part(cyl(2.3, 2.3, 0.12, 20), 0, 0, 0.56, 0), part(cyl(2.36, 2.36, 0.08, 20), 2, 0, 0.36, 0)];
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.78; ps.push(part(box(0.5, 0.7, 0.5), 1, Math.cos(a) * 2.55, 0.35, Math.sin(a) * 2.55, 0, -a, 0)); }
+    const rot = [part(cyl(0.46, 0.5, 0.5, 10), 1, 0, 0.75, 0), part(cyl(0.3, 0.3, 0.1, 10), 2, 0, 1.03, 0)];
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; rot.push(part(box(1.75, 0.07, 0.62), 0, Math.cos(a) * 1.25, 0.78, Math.sin(a) * 1.25, 0.34, -a, 0)); }
+    return ps.concat(spin(2.6, ...rot));
+  },
+  // a slewing crane for the rim of a shaft: fixed mast, turning jib with its counterweight and hook
+  crane: () => {
+    const ps = [part(box(1.0, 0.3, 1.0), 3, 0, 0.15, 0), part(box(0.34, 2.5, 0.34), 0, 0, 1.5, 0), part(cyl(0.34, 0.34, 0.16, 10), 1, 0, 2.8, 0)];
+    const jib = [part(box(4.6, 0.2, 0.26), 0, 1.5, 3.0, 0), part(box(0.9, 0.5, 0.6), 1, -1.0, 3.0, 0), part(box(0.5, 0.42, 0.5), 1, 0.15, 3.28, 0),
+      part(box(0.03, 1.5, 0.03), 3, 3.5, 2.2, 0), part(box(0.34, 0.26, 0.34), 1, 3.5, 1.4, 0), part(box(0.16, 0.12, 0.16), 2, 3.72, 3.16, 0), part(box(0.16, 0.12, 0.16), 2, -1.4, 3.3, 0)];
+    for (let i = 0; i < 5; i++) jib.push(part(box(0.05, 0.34, 0.05), 3, 0.3 + i * 0.75, 3.26, 0, 0, 0, (i % 2 ? 1 : -1) * 0.7));
+    jib.push(part(box(3.3, 0.05, 0.05), 3, 1.8, 3.42, 0));
+    return ps.concat(spin(0.22, ...jib));
+  },
+  // a pipe-and-truss span that crosses a shaft part-way down (model length runs along x)
+  span: () => {
+    const ps = [part(box(7.4, 0.2, 0.2), 0, 0, 0.5, -0.42), part(box(7.4, 0.2, 0.2), 0, 0, 0.5, 0.42), part(cyl(0.2, 0.2, 7.4, 8), 1, 0, 0.3, 0, 0, 0, Math.PI / 2), part(box(7.4, 0.05, 0.7), 3, 0, 0.62, 0)];
+    for (let i = 0; i < 6; i++) ps.push(part(box(0.1, 0.12, 0.9), 0, -3.2 + i * 1.28, 0.5, 0));
+    for (const x of [-2.6, 0, 2.6]) ps.push(part(box(0.3, 0.08, 0.12), 2, x, 0.68, 0.3));
+    return ps;
+  },
   gantry: () => {
     const ps = [];
     for (const x of [-1.5, 1.5]) for (const z of [-0.5, 0.5]) ps.push(part(box(0.14, 2.9, 0.14), 0, x, 1.45, z));
@@ -206,6 +233,7 @@ const META = {
   floodlight: {}, obelisk: { cluster: 0.45 }, colonnade: { cluster: 0.5 },
   pipes: { cluster: 0.3, tilt: 0 }, crates: { cluster: 0.4, tilt: 0 }, reactor: { cluster: 0.45, tilt: 0 }, radiator: { cluster: 0.4, tilt: 0 }, antenna: { tilt: 0 },
   beacon: { densityK: 1.3, tilt: 0 }, block: { cluster: 0.35, tilt: 0 }, gantry: { cluster: 0.45, tilt: 0 },
+  fan: { tilt: 0, sink: 0 }, crane: { tilt: 0, sink: 0 }, span: { tilt: 0, sink: 0 },
 };
 
 export function createPropLibrary(U, tier) {
@@ -214,9 +242,19 @@ export function createPropLibrary(U, tier) {
     shader.uniforms.uTime = U.uTime;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec2 aK; attribute vec3 iC1; attribute vec3 iC2; uniform float uTime;
+        attribute vec3 aK; attribute vec3 iC1; attribute vec3 iC2; uniform float uTime;
         varying vec3 vPC; varying float vPE; varying float vPY;`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        float spC = 1.0, spS = 0.0;
+        #ifdef USE_INSTANCING
+          if (aK.z != 0.0) {
+            float spA = aK.z * uTime + (instanceMatrix[3].x + instanceMatrix[3].z) * 1.7;
+            spC = cos(spA); spS = sin(spA);
+            objectNormal.xz = vec2(spC * objectNormal.x + spS * objectNormal.z, spC * objectNormal.z - spS * objectNormal.x);
+          }
+        #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed.xz = vec2(spC * transformed.x + spS * transformed.z, spC * transformed.z - spS * transformed.x);
         vPC = aK.x > 2.5 ? vec3(0.13, 0.09, 0.06) : mix(iC1, iC2, clamp(aK.x, 0.0, 1.0));
         vPE = step(1.5, aK.x) * step(aK.x, 2.5); vPY = position.y;
         #ifdef USE_INSTANCING

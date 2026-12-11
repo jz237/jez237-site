@@ -1,12 +1,12 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=3';
-import { REGIONS } from '../config.js?v=3';
-import { valueNoise2D } from '../rng.js?v=3';
-import { LOOKS } from './looks.js?v=3';
-import { hexLin, clamp, smooth, rng } from './util.js?v=3';
-import { createPropLibrary } from './scatter.js?v=3';
+import * as THREE from '../../vendor/three.module.min.js?v=4';
+import { REGIONS } from '../config.js?v=4';
+import { valueNoise2D } from '../rng.js?v=4';
+import { LOOKS } from './looks.js?v=4';
+import { hexLin, clamp, smooth, rng } from './util.js?v=4';
+import { createPropLibrary } from './scatter.js?v=4';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD;
@@ -133,6 +133,15 @@ void terrainShade() {
     float hatch = step(0.72, h2) * step(h2, 0.8) * (1.0 - smoothstep(0.015, 0.035, abs(length(pf - 0.5) - 0.3)));
     tc = mix(tc, cCliff * 0.5, hatch);
     float strip = step(0.9, h1) * (1.0 - smoothstep(0.02, 0.04, abs(pf.y - 0.5))) * step(0.15, pf.x) * step(pf.x, 0.85);
+    // sliding blast doors: two leaves part over a lit bay, then close again
+    float isDoor = step(0.8, h2) * step(h2, 0.87) * step(abs(pf.y - 0.5), 0.3) * step(abs(pf.x - 0.5), 0.36);
+    float dOpen = 0.34 * smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(uTime * 0.55 + h1 * 40.0));
+    float dGap = isDoor * step(abs(pf.x - 0.5), dOpen);
+    float dLeaf = isDoor * (1.0 - dGap);
+    tc = mix(tc, cHigh * (0.55 + 0.25 * step(0.5, fract((pf.x + pf.y) * 9.0))), dLeaf * 0.8);
+    tc = mix(tc, vec3(0.008), dGap);
+    float dEdge = isDoor * (1.0 - smoothstep(0.0, 0.02, abs(abs(pf.x - 0.5) - dOpen)));
+    float dGlow = dGap * (0.35 + 0.65 * step(0.5, fract(pf.y * 7.0 + uTime * 0.8)));
     float lampDot = step(0.93, h2) * (1.0 - smoothstep(0.03, 0.06, length(pf - 0.5)));
     tc *= 1.0 - 0.75 * max(seam, qseam * 0.6);
     // walls
@@ -152,14 +161,14 @@ void terrainShade() {
     float lz = (1.0 - smoothstep(0.0, 0.018, abs(cf.y - 0.5))) * step(0.5, tHash(cid + 9.1));
     float pulse = 0.25 + 0.75 * pow(0.5 + 0.5 * sin((w.x + w.y) * 0.55 - uTime * 2.6 + tHash(cid) * 20.0), 8.0);
     float circ = max(lx, lz) * pulse * T.z * (1.0 - steep);
-    tEmi += crk * (circ * 2.4 + strip * 2.0 + lampDot * 3.0 + win * steep * 1.8) * T.x;
+    tEmi += crk * (circ * 2.4 + strip * 2.0 + lampDot * 3.0 + win * steep * 1.8 + (dGlow * 1.5 + dEdge * 1.2) * (1.0 - steep)) * T.x;
     float bk2 = 1.1 / max(S * 0.3, 0.5);
     techBmp.x = (smoothstep(0.93, 0.98, pf.x) - smoothstep(0.07, 0.02, pf.x)) * bk2;
     techBmp.z = (smoothstep(0.07, 0.02, pf.y) - smoothstep(0.93, 0.98, pf.y)) * bk2;
     techBmp *= T.x * (1.0 - steep);
     c = mix(c, tc, T.x);
     rough = mix(rough, clamp(tr, 0.12, 0.95), T.x);
-    met = T.w * (1.0 - vent) * T.x;
+    met = T.w * (1.0 - vent) * (1.0 - dGap) * T.x;
     // overgrowth creeping over the plating
     float og = mossK * T.x;
     c = mix(c, vec3(0.13, 0.27, 0.09) * (0.7 + 0.6 * n3.g), og * 0.9);
@@ -193,6 +202,45 @@ void terrainShade() {
   vec2 cuv = (w + uCloud.yz) * 0.0052;
   float cs = texture2D(uNoise, cuv).r * 0.65 + texture2D(uNoise, cuv * 2.7 + 0.3).g * 0.35;
   c *= 1.0 - 0.5 * smoothstep(0.5, 0.68, cs) * uCloud.x;
+
+  // ---- the lower level: floors and walls of the deep shafts, with rail traffic ----
+  float dk = smoothstep(-2.4, -4.4, rel);
+  if (dk > 0.001) {
+    float fl = 1.0 - steep;
+    vec3 dc = cCliff * 0.3 * (0.8 + 0.4 * n3.r);
+    float pitch = 2.3;
+    float lane = floor(w.x / pitch); float lf = fract(w.x / pitch);
+    float rail = (1.0 - smoothstep(0.02, 0.045, abs(lf - 0.3))) + (1.0 - smoothstep(0.02, 0.045, abs(lf - 0.7)));
+    float tie = step(0.7, fract(w.y * 1.3)) * step(0.22, lf) * step(lf, 0.78);
+    dc = mix(dc, dc * 0.5, tie * fl);
+    dc = mix(dc, cMid * 0.6, rail * fl * 0.8);
+    float seamD = 1.0 - smoothstep(0.0, 0.03, min(lf, 1.0 - lf));
+    dc *= 1.0 - 0.6 * seamD * fl;
+    // shuttles: lit cars running along each lane, some lanes one way and some the other, headlamps on the rails ahead
+    float lh = tHash(vec2(lane, 4.7));
+    float spd = 8.0 + 12.0 * tHash(vec2(lane, 8.3));
+    float u = (lh > 0.5 ? w.y + uTime * spd : -w.y + uTime * spd) / 34.0 + lh * 7.0 + 0.09;
+    float car = fract(u);
+    float has = step(0.25, tHash(vec2(lane, floor(u))));
+    float inLane = step(0.16, lf) * step(lf, 0.84) * has * fl;
+    float body = step(0.1, car) * step(car, 0.22) * inLane;
+    float beam = smoothstep(0.0, 0.1, car) * step(car, 0.1) * inLane * (0.4 + 0.6 * (1.0 - abs(lf - 0.5) * 2.0));
+    float head = (1.0 - smoothstep(0.0, 0.012, abs(car - 0.103))) * inLane;
+    float tail = (1.0 - smoothstep(0.0, 0.008, abs(car - 0.218))) * inLane;
+    float cab = step(0.5, fract(car * 50.0));
+    dc = mix(dc, cHigh * (0.5 + 0.3 * cab), body);
+    vec3 de = crk * (beam * beam * 2.2 + head * 6.0 + body * (1.0 - cab) * 0.9) + vec3(2.4, 0.5, 0.15) * tail;
+    // light gutters where floor meets wall, and rings of light down the walls
+    de += crk * smoothstep(0.25, 1.3, vTD.w) * fl * 0.9;
+    float ring = step(0.86, fract(vTW.y * 0.42 + 0.1));
+    de += crk * ring * steep * 1.3;
+    float glow = 0.55 + 0.45 * sin(uTime * 0.9 + w.y * 0.05);
+    de += crk * 0.05 * glow;
+    c = mix(c, dc * 0.75, dk * fl);
+    c *= mix(1.0, 0.62, dk * steep);
+    rough = mix(rough, 0.34, dk * fl); met = mix(met, 0.75, dk * fl);
+    tEmi += de * dk;
+  }
 
   vec4 gA = texture2D(uGrad, w * 0.19 + vec2(0.13, 0.71));
   vec4 gB = texture2D(uGrad, w * 0.041 + vec2(0.37, 0.11));
@@ -282,6 +330,39 @@ void waterShade() {
 }
 `;
 
+// Open lattice decking that carries the corridor across the shafts.
+const GRATE_VERT_HEAD = /* glsl */`
+attribute vec2 aG;
+uniform float uWorldZ;
+varying vec2 vGW; varying vec2 vGD;
+`;
+const GRATE_VERT_BODY = /* glsl */`
+vec4 gfW = modelMatrix * vec4(transformed, 1.0);
+vGW = vec2(gfW.x, uWorldZ - gfW.z); vGD = aG;
+`;
+const GRATE_FRAG_HEAD = /* glsl */`
+uniform float uBase; uniform float uTime;
+uniform vec3 uCol[10]; uniform vec3 uCrk[2];
+varying vec2 vGW; varying vec2 vGD;
+vec3 gAlb; float gAlpha; vec3 gEmi;
+void grateShade() {
+  float m = clamp(vGD.x - uBase, 0.0, 1.0);
+  vec3 cMid = mix(uCol[2], uCol[7], m), cHigh = mix(uCol[3], uCol[8], m), crk = mix(uCrk[0], uCrk[1], m);
+  vec2 f1 = abs(fract(vGW / 1.6) - 0.5) * 1.6;
+  float d1 = max(f1.x, f1.y) - 0.74;                  // > 0 inside a lattice bar
+  vec2 f2 = abs(fract(vGW / 4.8) - 0.5) * 4.8;
+  float d2 = max(f2.x, f2.y) - 2.2;                   // > 0 inside a girder
+  float d = max(d1, d2);
+  d = min(d, (vGD.y - 0.14) * 1.5);                   // only over a shaft
+  gAlpha = clamp(0.5 + d * 4.0, 0.0, 1.0);
+  float gird = step(0.0, d2);
+  float hz = step(0.5, fract((vGW.x + vGW.y) * 0.9));
+  gAlb = mix(cHigh * 0.5, mix(cMid * 0.8, mix(vec3(0.03), vec3(0.8, 0.56, 0.05), hz), step(2.3, min(f2.x, f2.y) + 0.14) * 0.0), gird);
+  float lamp = 1.0 - smoothstep(0.08, 0.2, length(f2 - vec2(2.4)));
+  gEmi = crk * lamp * 2.6;
+}
+`;
+
 function patch(material, key, vertHead, vertBody, fragHead, fragSteps, uniforms) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -336,6 +417,12 @@ export function createTerrain({ scene, tier, tex }) {
       totalEmissiveRadiance += wEmi + uSunC * min(wSpec, 1.0) * wGl * 1.1 + uSkyC * 0.04 * wGl;`],
   ], U);
 
+  const grateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.8, alphaTest: 0.5, alphaToCoverage: HI, side: THREE.DoubleSide });
+  patch(grateMat, 'tf-grate', GRATE_VERT_HEAD, GRATE_VERT_BODY, GRATE_FRAG_HEAD, [
+    ['#include <color_fragment>', 'grateShade(); diffuseColor = vec4(gAlb, gAlpha);'],
+    ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += gEmi;'],
+  ], U);
+
   const props = createPropLibrary(U, tier);
 
   // ---- region ordinal bookkeeping -----------------------------------------------------------
@@ -365,6 +452,22 @@ export function createTerrain({ scene, tier, tex }) {
   const ih = (x, z, sd) => { let n = (Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(sd | 0, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const BX = 9.5, BZ = 12.5, PAD = 3.1;
+  // ---- the lower level (v2.4) ----
+  // Some columns of deck blocks are cut away into deep shafts: long trenches broken by solid blocks that read as
+  // bridges, and the odd single pit. Inside the corridor the shafts are decked over with open lattice, which is
+  // what ground units and the crawler stand on; out on the flanks they are left open.
+  const WALL = 1.3, SEG = 14, LANE = 18.5;
+  const cellKind = (seed, cx, cz, p) => {
+    const seg = Math.floor((cz + Math.floor(ih(cx, 5, seed) * SEG)) / SEG);
+    if (ih(cx, seg, seed + 501) < p) return ih(cx, cz, seed + 733) >= 0.24 ? 1 : 0;   // 1 = stretch of trench
+    return ih(cx, cz, seed + 877) < p * 0.16 ? 2 : 0;                                  // 2 = single pit
+  };
+  const cellDepth = (seed, cx, cz, kind) => (kind === 1
+    ? 6.5 + 3.5 * ih(cx, Math.floor((cz + Math.floor(ih(cx, 5, seed) * SEG)) / SEG), seed + 611)
+    : 5 + 4 * ih(cx, cz, seed + 612));
+  const cellGrated = (cx) => Math.abs((cx + 0.5) * BX - 1000) < LANE + BX * 0.5 - WALL;
+  const shaftP = (reg) => LOOKS[reg.id].shaft ?? 0.3;
+  let _walk = 0, _pit = 0, _shaft = 0;   // set by deckH: the surface things stand on, lattice cover (0..1), shaft (0..1)
   function deckH(reg, wx, wz) {
     const seed = reg.seed, wl = reg.waterLevel, deck = wl + 0.85;
     const meander = Math.sin(wz * 0.017 + seed * 0.13) * 7.5 + Math.cos(wz * 0.0073 + seed * 0.29) * 5.2;
@@ -372,37 +475,54 @@ export function createTerrain({ scene, tier, tex }) {
     const gx = (wx + 1000) / BX, cx = Math.floor(gx);
     const gz = wz / BZ + ih(cx, 7, seed), cz = Math.floor(gz);
     const fx = gx - cx, fz = gz - cz;
-    const r = ih(cx, cz, seed), r2 = ih(cx, cz, seed + 91);
-    const flank = ss(16.5, 27, Math.abs(wx));
-    const lvl = r < 0.42 ? 0 : r < 0.74 ? 1 : r < 0.93 ? 2 : 3;
-    const bh = lvl * 0.5 * (0.6 + reg.relief * 0.18) + flank * (1.0 + r2 * 3.4);
-    const edge = Math.min(Math.min(fx, 1 - fx) * BX, Math.min(fz, 1 - fz) * BZ);
-    let h = deck + bh * ss(0.25, 0.85, edge);
-    const qx = (wx + 1000) / PAD, qz = wz / PAD, px = Math.floor(qx), pz = Math.floor(qz);
-    const pr = ih(px, pz, seed + 13);
-    if (pr > 0.84 || pr < 0.06) {
-      const e = Math.min(Math.min(qx - px, 1 - qx + px), Math.min(qz - pz, 1 - qz + pz));
-      h += (pr > 0.84 ? 0.16 : -0.22) * ss(0.08, 0.22, e);
+    const P = shaftP(reg);
+    const kind = cellKind(seed, cx, cz, P);
+    let h = deck;
+    if (!kind) {
+      const r = ih(cx, cz, seed), r2 = ih(cx, cz, seed + 91);
+      const flank = ss(16.5, 27, Math.abs(wx));
+      const lvl = r < 0.42 ? 0 : r < 0.74 ? 1 : r < 0.93 ? 2 : 3;
+      const bh = lvl * 0.5 * (0.6 + reg.relief * 0.18) + flank * (1.0 + r2 * 3.4);
+      const edge = Math.min(Math.min(fx, 1 - fx) * BX, Math.min(fz, 1 - fz) * BZ);
+      h = deck + bh * ss(0.25, 0.85, edge);
+      const qx = (wx + 1000) / PAD, qz = wz / PAD, px = Math.floor(qx), pz = Math.floor(qz);
+      const pr = ih(px, pz, seed + 13);
+      if (pr > 0.84 || pr < 0.06) {
+        const e = Math.min(Math.min(qx - px, 1 - qx + px), Math.min(qz - pz, 1 - qz + pz));
+        h += (pr > 0.84 ? 0.16 : -0.22) * ss(0.08, 0.22, e);
+      }
     }
     if (dist < half + 2.0) {
       const floor = wl - 1.1, bank = Math.max(Math.min(h, deck + 0.9), deck + 0.28);
       if (dist < half + 0.55) h = floor + (bank - floor) * ss(half, half + 0.55, dist);
       else h = bank + (h - bank) * ss(half + 1.2, half + 2.0, dist);
     }
+    _walk = h; _pit = 0; _shaft = 0;
+    if (kind) {
+      let e = Math.min(fx, 1 - fx) * BX - WALL;
+      if (kind === 2 || cellKind(seed, cx, cz - 1, P) !== 1) e = Math.min(e, fz * BZ - WALL);
+      if (kind === 2 || cellKind(seed, cx, cz + 1, P) !== 1) e = Math.min(e, (1 - fz) * BZ - WALL);
+      const k = ss(0, 0.5, e) * ss(half + 2.6, half + 4.0, dist);
+      if (k > 0) {
+        h -= cellDepth(seed, cx, cz, kind) * k; _shaft = k;
+        if (cellGrated(cx)) _pit = k; else _walk = h;
+      }
+    }
     return h;
   }
 
-  const _s = { h: 0, w: 0, a: 0 };
+  // h is the surface things stand on (the lattice where a shaft is decked over); floor is the real bottom
+  const _s = { h: 0, w: 0, a: 0, floor: 0 };
   function sampleWorld(wx, wz, out = _s) {
     const a = aAt(wz);
     const o = Math.floor(a + 1e-5), s = a - o;
     const rA = regOfOrd(o);
-    const hA = cap(deckH(rA, wx, wz));
-    if (s < 0.002) { out.h = hA; out.w = rA.waterLevel; }
+    const hA = cap(deckH(rA, wx, wz)), wA = cap(_walk);
+    if (s < 0.002) { out.h = wA; out.floor = hA; out.w = rA.waterLevel; }
     else {
       const rB = regOfOrd(o + 1);
-      const hB = cap(deckH(rB, wx, wz));
-      out.h = hA + (hB - hA) * s; out.w = rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
+      const hB = cap(deckH(rB, wx, wz)), wB = cap(_walk);
+      out.h = wA + (wB - wA) * s; out.floor = hA + (hB - hA) * s; out.w = rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
     }
     out.a = a;
     return out;
@@ -427,6 +547,7 @@ export function createTerrain({ scene, tier, tex }) {
 
   const GW = NX + 3, GH = NZ + 3;
   const hg = new Float32Array(GW * GH), wl = new Float32Array(GH), ar = new Float32Array(GH);
+  const wk = new Float32Array(GW * GH), pg = new Float32Array(GW * GH), sg = new Float32Array(GW * GH);   // standing surface, lattice cover, shaft
 
   const chunks = new Map();
   const pool = [];
@@ -448,8 +569,16 @@ export function createTerrain({ scene, tier, tex }) {
     const water = new THREE.Mesh(wgeo, waterMat);
     water.frustumCulled = false; water.receiveShadow = true; water.renderOrder = 1;
     group.add(water);
+    const ggeo = new THREE.BufferGeometry();
+    ggeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(wCols * wRows * 3), 3));
+    ggeo.setAttribute('normal', wgeo.attributes.normal);
+    ggeo.setAttribute('aG', new THREE.BufferAttribute(new Float32Array(wCols * wRows * 2), 2));
+    ggeo.setIndex(wIndexAttr);
+    const grate = new THREE.Mesh(ggeo, grateMat);
+    grate.frustumCulled = false; grate.receiveShadow = true; grate.visible = false;
+    group.add(grate);
     scene.add(group);
-    return { k: 0, group, terr, water, propMeshes: new Map() };
+    return { k: 0, group, terr, water, grate, propMeshes: new Map() };
   }
 
   function buildChunk(k) {
@@ -465,9 +594,9 @@ export function createTerrain({ scene, tier, tex }) {
       wl[j + 1] = s < 0.002 ? rA.waterLevel : rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
       for (let i = -1; i <= NX + 1; i++) {
         const x = -XH + i * STEP;
-        let h = cap(deckH(rA, x, wz));
-        if (s >= 0.002) h += (cap(deckH(rB, x, wz)) - h) * s;
-        hg[row + i + 1] = h;
+        let h = cap(deckH(rA, x, wz)), w = _walk, p = _pit, sh = _shaft;
+        if (s >= 0.002) { h += (cap(deckH(rB, x, wz)) - h) * s; w += (_walk - w) * s; p += (_pit - p) * s; sh = Math.max(sh, _shaft); }
+        hg[row + i + 1] = h; wk[row + i + 1] = w; pg[row + i + 1] = p; sg[row + i + 1] = sh;
       }
     }
     const pos = ch.terr.geometry.attributes.position.array;
@@ -496,7 +625,8 @@ export function createTerrain({ scene, tier, tex }) {
     let wet = false;
     for (let j = 0; j < wRows; j++) for (let i = 0; i < wCols; i++) {
       const gi = (j * 2 + 1) * GW + i * 2 + 1, vi = j * wCols + i;
-      const depth = wl[j * 2 + 1] - hg[gi];
+      // a shaft is dry: the canal fluid must not fill it (anything the standing surface is well above is a shaft)
+      const depth = sg[gi] > 0.01 ? -1 : wl[j * 2 + 1] - hg[gi];
       wp[vi * 3] = -XH + i * 2 * STEP; wp[vi * 3 + 1] = wl[j * 2 + 1]; wp[vi * 3 + 2] = -j * 2 * STEP;
       wa[vi * 2] = ar[j * 2 + 1]; wa[vi * 2 + 1] = depth;
       if (depth > -0.06) wet = true;
@@ -504,6 +634,18 @@ export function createTerrain({ scene, tier, tex }) {
     ch.water.visible = wet;
     ch.water.geometry.attributes.position.needsUpdate = true;
     ch.water.geometry.attributes.aW.needsUpdate = true;
+
+    const gp = ch.grate.geometry.attributes.position.array;
+    const ga = ch.grate.geometry.attributes.aG.array;
+    let decked = false;
+    for (let j = 0; j < wRows; j++) for (let i = 0; i < wCols; i++) {
+      const gi = (j * 2 + 1) * GW + i * 2 + 1, vi = j * wCols + i;
+      gp[vi * 3] = -XH + i * 2 * STEP; gp[vi * 3 + 1] = wk[gi] - 0.05; gp[vi * 3 + 2] = -j * 2 * STEP;
+      ga[vi * 2] = ar[j * 2 + 1]; ga[vi * 2 + 1] = pg[gi];
+      if (pg[gi] > 0.1) decked = true;
+    }
+    ch.grate.visible = decked;
+    if (decked) { ch.grate.geometry.attributes.position.needsUpdate = true; ch.grate.geometry.attributes.aG.needsUpdate = true; }
 
     scatterChunk(ch, wz0);
     chunks.set(k, ch);
@@ -557,6 +699,78 @@ export function createTerrain({ scene, tier, tex }) {
       im.count = n; im.visible = n > 0;
       im.instanceMatrix.needsUpdate = true;
       im.geometry.attributes.iC1.needsUpdate = true; im.geometry.attributes.iC2.needsUpdate = true;
+    }
+    placeMachines(ch, wz0, regOfOrd(Math.round(aMid)), look);
+  }
+
+  // Working machinery belongs to particular shafts, so it is placed cell by cell instead of scattered:
+  // extractor fans on shaft floors, pipe spans crossing part-way down, slewing cranes on the rims.
+  const MACH = ['fan', 'span', 'crane'], MACH_CAP = 28;
+  const _mo = { h: 0, w: 0, a: 0, floor: 0 };
+  function placeMachines(ch, wz0, reg, look) {
+    const cnt = { fan: 0, span: 0, crane: 0 };
+    const mesh = {};
+    for (const t of MACH) {
+      let im = ch.propMeshes.get(t);
+      if (!im) {
+        im = props.makeMesh(t, MACH_CAP);
+        im.castShadow = false; im.receiveShadow = false; im.frustumCulled = false;
+        ch.group.add(im); ch.propMeshes.set(t, im);
+      }
+      mesh[t] = im;
+    }
+    const put = (t, x, y, wz, yaw, sc, colA, colB) => {
+      const n = cnt[t]; if (n >= MACH_CAP) return;
+      const im = mesh[t];
+      _e.set(0, yaw, 0); _q.setFromEuler(_e); _p.set(x, y, -(wz - wz0)); _sc.set(sc, sc, sc);
+      _m.compose(_p, _q, _sc); im.setMatrixAt(n, _m);
+      const c1 = im.geometry.attributes.iC1.array, c2 = im.geometry.attributes.iC2.array;
+      _c1.set(colA); _c2.set(colB);
+      c1[n * 3] = _c1.r; c1[n * 3 + 1] = _c1.g; c1[n * 3 + 2] = _c1.b;
+      c2[n * 3] = _c2.r; c2[n * 3 + 1] = _c2.g; c2[n * 3 + 2] = _c2.b;
+      cnt[t] = n + 1;
+    };
+    const seed = reg.seed, P = shaftP(reg);
+    const glow = look.crackColor, metal = look.mid, dark = look.cliff;
+    const cx0 = Math.floor((-XH + 1000) / BX), cx1 = Math.floor((XH + 1000) / BX);
+    for (let cx = cx0; cx <= cx1; cx++) {
+      const off = ih(cx, 7, seed);
+      const czA = Math.floor(wz0 / BZ + off), czB = Math.floor((wz0 + D) / BZ + off);
+      for (let cz = czA; cz <= czB; cz++) {
+        const kind = cellKind(seed, cx, cz, P);
+        if (!kind) continue;
+        const x = (cx + 0.5) * BX - 1000, zc = (cz + 0.5 - off) * BZ;
+        const r = ih(cx, cz, seed + 941), r2 = ih(cx, cz, seed + 942);
+        const inChunk = (wz) => wz >= wz0 && wz < wz0 + D;
+        // fan on the floor
+        if (inChunk(zc) && r < 0.62) {
+          sampleWorld(x, zc, _mo);
+          if (_mo.h - _mo.floor > 4 || (_mo.h === _mo.floor && _mo.floor < _mo.w - 3)) put('fan', x, _mo.floor, zc, 0, 1.05 + r2 * 0.2, dark, glow);
+        }
+        // one or two spans across the shaft, at different depths
+        for (let i = 0; i < 2; i++) {
+          const zs = (cz + 0.2 + 0.6 * ih(cx, cz, seed + 950 + i) - off) * BZ;
+          if (!inChunk(zs) || ih(cx, cz, seed + 960 + i) > 0.6) continue;
+          sampleWorld(x, zs, _mo);
+          const top = _mo.h === _mo.floor ? _mo.w + 0.85 : _mo.h;
+          if (top - _mo.floor < 4.5) continue;
+          put('span', x, top - 1.9 - 2.6 * ih(cx, cz, seed + 970 + i), zs, 0, 1, metal, glow);
+        }
+        // crane on the rim, jib swinging out over the shaft
+        if (r2 > 0.55) {
+          const zr = (cz + 0.25 + 0.5 * r - off) * BZ;
+          if (inChunk(zr)) {
+            const side = r > 0.5 ? 1 : -1, xr = x + side * (BX * 0.5 - WALL * 0.5);
+            sampleWorld(xr, zr, _mo);
+            if (_mo.h > _mo.w + 0.5 && _mo.h < _mo.w + 2.2 && _mo.h - _mo.floor < 0.5) put('crane', xr, _mo.h, zr, 0, 0.85, metal, glow);
+          }
+        }
+      }
+    }
+    for (const t of MACH) {
+      const im = mesh[t];
+      im.count = cnt[t]; im.visible = cnt[t] > 0;
+      if (cnt[t]) { im.instanceMatrix.needsUpdate = true; im.geometry.attributes.iC1.needsUpdate = true; im.geometry.attributes.iC2.needsUpdate = true; }
     }
   }
 
@@ -624,7 +838,7 @@ export function createTerrain({ scene, tier, tex }) {
   }
 
   // visual ground height under a point given in screen coordinates
-  const _o = { h: 0, w: 0, a: 0 };
+  const _o = { h: 0, w: 0, a: 0, floor: 0 };
   function groundAt(x, sz) {
     sampleWorld(x, lastWZ - sz, _o);
     return _o;

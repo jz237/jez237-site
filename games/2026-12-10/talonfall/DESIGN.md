@@ -1,4 +1,4 @@
-# TALONFALL 2026 — Game Design & Art Direction Bible (v3.0.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v3.1.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -303,3 +303,41 @@ game-over screen now have music as well. Sound effects for the new systems are s
 
 Systems deck (form, drone and missile pips, Overdrive meter), Warden health bar, floating score and salvage
 call-outs, alert banners, hit-stop on Warden and boss kills, a one-time morph hint, and eight new medals (50 total).
+
+## v3.1.0: instrument HUD, and a lower level under the deck
+
+Built at the same time as v3.0.0 in another session, then ported on top of it. Presentation only: no game rule changed.
+
+### HUD, menus and title (`style.css`, `index.html`, `main.js`)
+- The beige map style is gone. Everything is a "plate": dark glass with two cut corners and a lit edge (one shared
+  rule at the top of `style.css`; `--c` sets the cut, `--line`, `--line-hi` and `--fill` recolour a plate). Cyan is
+  instrument light, amber is the player's own actions, red is danger, violet is the Warden. Magenta is never used in
+  the UI: it is reserved for enemy shots.
+- HUD: score with chain badge; region plate with a number tag and a segmented progress bar; segmented read-outs
+  (`.pips`, driven by the CSS variables `--n` and `--max`) for craft, shield, gun and bomb. The v3 systems deck keeps
+  its contents and gains a scroll-hold meter beside the form badge.
+- `updateHud()` only touches the page when a value changes (`hudTxt`, `hudPips`).
+- Banners have a kicker, a main line and a sub line: `showBanner(text, seconds, kind, kicker, sub)`. Long lines get
+  the smaller `.long` style automatically.
+- Phones: at 860 px and under the status cluster drops to its own row; in short landscape it goes back to one row
+  without labels.
+- Scripts are cached for four hours by the site, so every local import carries `?v=4`: bump them all together when
+  any script changes (the shared score-upload import stays at `?v=1`).
+- Cutscene subtitles were left as they are, because they match the recorded narration.
+
+### The lower level (`gfx/terrain.js`, `gfx/scatter.js`)
+- `deckH()` cuts shafts into the deck. `cellKind()` decides per deck block: a column of blocks becomes a trench
+  for a stretch of 14 blocks (`shaftP`, default 0.3 per column and stretch, override with `shaft` in a look), with
+  about a quarter of its blocks left solid as bridges; a few single pits elsewhere. Depth is 5 to 10 units.
+- Inside the corridor (`cellGrated`) a shaft is decked over with open lattice (`grateMat`, alpha to coverage on the
+  desktop tier, plain cut-out on phones). `terrain.groundAt()` returns the lattice as the standing height (`h`) and
+  the real bottom as `floor`, so ground units, the prowler, shadows and effects sit on the lattice. Out on the
+  flanks the shafts are open and `h` is the floor.
+- Shafts are dry: the canal fluid mesh is switched off over them (`sg`), and they keep clear of the canal.
+- The terrain shader shades anything more than about 2.4 below the fluid level as the lower level: dark floor,
+  rails and sleepers, shuttles with head and tail lamps running both ways, light gutters at the wall foot and rings
+  of light down the walls.
+- Deck panels include sliding blast doors that open over a lit bay and close again.
+- Scenery parts can turn: the third component of `aK` is radians per second about the model's upright axis
+  (`spin(rate, ...parts)` in a model). New models: `fan` (shaft floor), `span` (pipes crossing part-way down),
+  `crane` (shaft rim); the dish now turns. `placeMachines()` puts them cell by cell, not by scatter.

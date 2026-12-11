@@ -2,18 +2,18 @@
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
-} from './config.js?v=3';
-import { hashString, getRegionById } from './rng.js?v=3';
-import { createSim } from './sim.js?v=3';
-import { createDemoAI } from './ai.js?v=3';
-import { createRenderer } from './render.js?v=3';
-import { createAudioEngine } from './audio.js?v=3';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=3';
-import { createSaveManager } from './save.js?v=3';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=3';
-import { createAchievementManager } from './achievements.js?v=3';
-import { createCutsceneController } from './cutscenes.js?v=3';
-import { createCoopClient, makeRoomCode } from './net.js?v=3';
+} from './config.js?v=4';
+import { hashString, getRegionById } from './rng.js?v=4';
+import { createSim } from './sim.js?v=4';
+import { createDemoAI } from './ai.js?v=4';
+import { createRenderer } from './render.js?v=4';
+import { createAudioEngine } from './audio.js?v=4';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=4';
+import { createSaveManager } from './save.js?v=4';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=4';
+import { createAchievementManager } from './achievements.js?v=4';
+import { createCutsceneController } from './cutscenes.js?v=4';
+import { createCoopClient, makeRoomCode } from './net.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -142,10 +142,14 @@ const input = createInputManager(canvas, {
   },
 });
 
-function showBanner(text, dur = 3.2, kind = '') {
+function showBanner(text, dur = 3.2, kind = '', kicker = '', sub = '') {
   const b = $('hud-banner');
-  b.textContent = text;
+  $('bn-kicker').textContent = kicker;
+  $('bn-main').textContent = text;
+  $('bn-main').classList.toggle('long', text.length > 26);
+  $('bn-sub').textContent = sub;
   b.className = 'hud-banner' + (kind ? ' ' + kind : '');
+  b.hidden = true; void b.offsetWidth;      // restart the entry animation
   b.hidden = false;
   bannerTimer = dur;
 }
@@ -346,7 +350,7 @@ function startRun(opts = {}) {
     audio.ensureActMusic(sim.state.act, !!opts.bossOnly, false);
     if (!opts.bossOnly) {
       const reg = getRegionById(sim.state.region);
-      showBanner(`REGION ${reg.id}: ${reg.name.toUpperCase()} — ${reg.subtitle.toUpperCase()}`, 2.6);
+      showBanner(reg.name.toUpperCase(), 2.8, '', `REGION ${String(reg.id).padStart(2, '0')} · ACT ${reg.act || sim.state.act}`, reg.subtitle.toUpperCase());
     } else {
       $('hud-banner').hidden = true;
     }
@@ -514,40 +518,68 @@ function renderTrophyRoom() {
   }).join('');
 }
 
+// the HUD is rewritten every frame, so only touch the page when a value really changed
+const hudCache = {};
+function hudTxt(id, v, prop) {
+  const key = prop ? id + ':' + prop : id;
+  if (hudCache[key] === v) return;
+  hudCache[key] = v;
+  if (prop === 'class') $(id).className = v; else if (prop) $(id).style[prop] = v; else $(id).textContent = v;
+}
+function hudPips(id, n, max) {
+  const key = `${n}/${max}`;
+  if (hudCache[id] === key) return;
+  hudCache[id] = key;
+  $(id).style.setProperty('--n', n); $(id).style.setProperty('--max', max);
+}
+
 function updateHud() {
   const st = sim.state;
   const p0 = st.players[0];
   const reg = getRegionById(st.region);
-  $('hud-score').textContent = st.score.toLocaleString();
+  hudTxt('hud-score', st.score.toLocaleString());
   $('hud-chain').hidden = st.chain < 2;
-  $('hud-chain').textContent = `x${st.chain}`;
-  $('hud-region').textContent = `R${reg.id} · ${reg.name.toUpperCase()}`;
-  $('hud-sub').textContent = `ACT ${st.act} · ${st.difficulty.toUpperCase()}${st.loop > 1 ? ` · LOOP ${st.loop}` : ''}`;
-  $('hud-region-fill').style.width = `${Math.min(100, Math.round((st.regionTime / st.regionDuration) * 100))}%`;
+  hudTxt('hud-chain', `x${st.chain}`);
+  hudTxt('hud-reg-tag', `R${String(reg.id).padStart(2, '0')}`);
+  hudTxt('hud-region', reg.name.toUpperCase());
+  hudTxt('hud-sub', `ACT ${st.act} · ${st.difficulty.toUpperCase()}${st.loop > 1 ? ` · LOOP ${st.loop}` : ''}`);
+  hudTxt('hud-region-fill', `${Math.min(100, Math.round((st.regionTime / st.regionDuration) * 100))}%`, 'width');
   if (p0) {
-    $('hud-lives').textContent = `CRAFT ×${p0.lives}`;
-    $('hud-shield').textContent = `SHD ${p0.shield}`;
-    $('hud-weapons').textContent = `G${p0.gunLevel} · B${p0.bombLevel} · SP${p0.specials}`;
-    $('touch-sp-cnt').textContent = String(p0.specials);
-    const ground = p0.form === 'ground';
-    const fb = $('hud-form');
-    fb.textContent = ground ? 'PROWLER' : 'FLYER';
-    $('hud-morph-hint').textContent = ground
-      ? `HOLD ${Math.max(0, st.brake || 0).toFixed(1)}s${st.scrollK < -0.05 ? ' ◄◄' : st.scrollK < 0.5 ? ' ■' : ''}`
-      : `${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')} · MORPH`;
-    fb.className = 'form-badge' + (ground ? ' ground' : '') + (p0.morphCd > 0 ? ' cooling' : '');
-    $('btn-touch-morph').classList.toggle('ground', ground);
-    $('btn-touch-morph').textContent = ground ? 'FLY' : 'PROWL';
-    $('pip-d1').className = p0.drones >= 1 ? 'on' : '';
-    $('pip-d2').className = p0.drones >= 2 ? 'on' : '';
-    $('pip-m1').className = p0.missileLevel >= 1 ? 'on' : '';
-    $('pip-m2').className = p0.missileLevel >= 2 ? 'on' : '';
+    hudPips('hud-lives-pips', Math.min(p0.lives, 6), Math.max(3, Math.min(p0.lives, 6)));
+    hudTxt('hud-lives', String(p0.lives));
+    hudPips('hud-shield-pips', p0.shield, p0.maxShield || 3);
+    hudPips('hud-gun-pips', p0.gunLevel, 4);
+    hudPips('hud-bomb-pips', p0.bombLevel, 3);
+    hudTxt('hud-sp', String(p0.specials));
+    hudTxt('touch-sp-cnt', String(p0.specials));
+    const ground = p0.form === 'ground', brake = Math.max(0, st.brake || 0);
+    const mode = ground ? (st.scrollK < -0.05 ? 'rev' : st.scrollK < 0.5 ? 'hold' : 'roll') : 'off';
+    hudTxt('hud-form', ground ? 'PROWLER' : 'FLYER');
+    hudTxt('hud-morph-hint', ground
+      ? `HOLD ${brake.toFixed(1)}s${mode === 'rev' ? ' ◄◄' : mode === 'hold' ? ' ■' : ''}`
+      : `${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')} · MORPH`);
+    hudTxt('hud-form', 'form-badge' + (ground ? ' ground' : '') + (p0.morphCd > 0 ? ' cooling' : ''), 'class');
+    if (hudCache.formMode !== mode) {
+      hudCache.formMode = mode;
+      $('hud-hold').hidden = !ground;
+      $('hud-hold').classList.toggle('holding', mode === 'hold' || mode === 'rev');
+      $('btn-touch-morph').classList.toggle('ground', ground);
+      $('btn-touch-morph').textContent = ground ? 'FLY' : 'PROWL';
+    }
+    if (ground) {
+      hudTxt('hud-hold-fill', `${Math.round((brake / (st.brakeMax || 6)) * 100)}%`, 'width');
+      const low = brake < 1.5;
+      if (hudCache.holdLow !== low) { hudCache.holdLow = low; $('hud-hold').classList.toggle('low', low); }
+    }
+    hudTxt('pip-d1', p0.drones >= 1 ? 'on' : '', 'class');
+    hudTxt('pip-d2', p0.drones >= 2 ? 'on' : '', 'class');
+    hudTxt('pip-m1', p0.missileLevel >= 1 ? 'on' : '', 'class');
+    hudTxt('pip-m2', p0.missileLevel >= 2 ? 'on' : '', 'class');
   }
   const odOn = st.overdriveTimer > 0;
-  $('hud-od-fill').style.width = `${Math.round((odOn ? st.overdriveTimer / 8 : st.overdrive) * 100)}%`;
-  $('hud-od-label').textContent = odOn ? `OVERDRIVE ×2 · ${st.overdriveTimer.toFixed(1)}s` : 'OVERDRIVE';
-  $('hud-deck').classList.toggle('od-on', odOn);
-  $('od-vignette').hidden = !odOn;
+  hudTxt('hud-od-fill', `${Math.round((odOn ? st.overdriveTimer / 8 : st.overdrive) * 100)}%`, 'width');
+  hudTxt('hud-od-label', odOn ? `OVERDRIVE ×2 · ${st.overdriveTimer.toFixed(1)}s` : 'OVERDRIVE');
+  if (hudCache.odOn !== odOn) { hudCache.odOn = odOn; $('hud-deck').classList.toggle('od-on', odOn); $('od-vignette').hidden = !odOn; }
 
   // One-time coaching for the morph, once ground machines are on screen
   if (!morphTipShown && !st.isDemo && bannerTimer <= 0 && st.regionTime > 9 && st.groundEnemies.length >= 2) {
@@ -564,7 +596,7 @@ function updateHud() {
     $('boss-hp-fill').style.width = `${Math.max(0, Math.round((warden.hp / (warden.maxHp || warden.hp || 1)) * 100))}%`;
   } else if (st.boss && !st.boss.defeated) {
     $('boss-bar').hidden = false;
-    $('boss-name').textContent = st.boss.name;
+    $('boss-name').textContent = st.boss.name.toUpperCase();
     $('boss-sub').textContent = st.boss.subtitle;
     const curHp = st.boss.parts.reduce((s, pt) => s + (pt.alive ? Math.max(0, pt.hp) : 0), 0);
     const maxHp = st.boss.parts.reduce((s, pt) => s + pt.maxHp, 0) || 1;
@@ -852,7 +884,7 @@ function frame(ts) {
       if (ev.type === 'checkpoint' && sim.state.mode === 'campaign' && !sim.state.isDemo) {
         saveMgr.saveCheckpointRun(sim.exportSaveData());
         saveMgr.markActReached(ev.act, false);
-        showBanner(`CHECKPOINT SAVED · ACT ${ev.act} REGION ${ev.region}`, 2.2);
+        showBanner('CHECKPOINT SAVED', 2.2, '', '', `ACT ${ev.act} · REGION ${ev.region}`);
       } else if (ev.type === 'player_hit' || ev.type === 'boss_part_destroyed') {
         input.rumble(180, 0.5, 0.9);
       } else if (ev.type === 'bomb_impact' && ev.hit) {
