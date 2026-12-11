@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-10-mutated-insects-cellular-doublethorax-rostrum-lanternfly",
+  "title": "Lanternfold Doppelthorax",
+  "description": "A fictional mutant lanternfly with a sideways second partial head, an accordion-doubled thorax and enormous branching antennae rooted in its abdomen; inset shows fused star-shaped cells with black twin nuclei.",
+  "prompt": "Photorealistic macro nature documentary photograph of ONE living fictional mutant lanternfly resting across the cracked rind of a fallen cacao pod in damp tropical leaf litter. The entire animal dominates the portrait frame, fully visible in three-quarter side view, with the body and bizarre silhouette sharp. Unmistakably severely MUTATED body plan, not a normal decorative insect: (1) the thorax has grown into TWO massive sequential accordion-folded thoracic chambers, the rear chamber tilted sideways and bearing a pair of short functional jointed balancing limbs; (2) a large second partial insect head grows laterally from the front thorax, with its own compound eye and downward curved sucking rostrum, continuous living cuticle joining both heads; (3) two enormous many-branched segmented antennae emerge from the middle abdominal segments instead of the head, arching around the body like asymmetrical skeletal trees, each with clearly articulated sensory branches. Main head has a lanternfly's tapered snout and compound eyes. Fully nonhuman insect heads and face, wholly insectoid body, no human facial anatomy. Ash-gray and bruised rust cuticle, smoky folded wings pushed apart by the doubled thorax, matte charcoal antenna branches with tiny moisture beads. All abnormalities are large, immediately visible, and grown as parts of ONE animal, not assembled pieces. Homologous structures and shared lineage support this invented evolutionary fusion; seamless tissue integration, epidermal continuity and interwoven muscle and shell connect the deformed segments. Load-bearing architecture and jointed biomechanics let its uneven limbs grip the pod; articulated segments, living tracheal openings, asymmetrical growth and scarring from molting make it convincingly alive. Convincing ecological niche, biological weathering and natural debris. Unsettling, not gory. 100mm macro lens, focus-stacked documentary detail, warm low dawn light from the right and cool wet forest shadows, physically convincing contact shadows. Small circular microscope-style inset in upper left, clearly separated by a fine plain border and occupying only about one sixth of the image, shows this same fictional insect's imagined altered cells: wildly irregular fused star-shaped cell membranes with tangled extensions, each swollen cytoplasm enclosing paired black lobulated nuclei and uneven copper pigment clots, photomicrograph appearance. Main insect remains dominant and unobscured by inset. Fictional visual concept, not a real anatomy claim. No text, no labels, no watermark.",
+  "image": "images/mutated-insects/2026-12-10-lanternfold-doppelthorax-b927522b.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-10-lanternfold-doppelthorax-b927522b.jpg",
+  "date": "2026-12-10",
+  "slot": "2026-12-10T19:30",
+  "size": "1199x1312",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1580743868708560908"
+ },
+ {
   "id": "2026-12-09-mutated-insects-cellular-eyekeel-wingjaw-stonefly",
   "title": "Eyekeel Stonefly",
   "description": "A fictional mutant with a ridge of extra abdominal eyes, a massive sideways-fused hind leg and paired wings sprouting from its jaws; inset shows crescent cells enclosing unequal clusters of amber nuclei.",
