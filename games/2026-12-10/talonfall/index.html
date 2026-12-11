@@ -19,7 +19,7 @@
   <!-- TITLE SCREEN OVERLAY -->
   <section id="title-screen" class="overlay title-layout">
     <div class="title-left panel">
-      <div class="eyebrow">AURELIA CORRIDOR RECONNAISSANCE · <span id="title-version">v2.1.0</span></div>
+      <div class="eyebrow">AURELIA CORRIDOR RECONNAISSANCE · <span id="title-version">v2.2.0</span></div>
       <h1 class="game-logo">TALONFALL <span class="logo-year">2026</span></h1>
       <p class="premise">
         The Aurelia Directorate has sealed fifteen continental territories behind automated bastions.
@@ -124,6 +124,7 @@
     <div id="touch-controls" class="touch-controls" hidden>
       <div class="touch-hint">DRAG ANYWHERE TO STEER · AUTO-GUN ON</div>
       <div class="touch-btns">
+        <button id="btn-touch-morph" class="touch-btn touch-special touch-morph">FORM</button>
         <button id="btn-touch-special" class="touch-btn touch-special">PULSE<span id="touch-sp-cnt">2</span></button>
         <button id="btn-touch-bomb" class="touch-btn touch-bomb">BOMB</button>
       </div>
@@ -261,14 +262,18 @@
           <p>Your bomb sight sits a fixed distance ahead of the Kestrel. When it snaps red/gold, a ground target is lined up. When it flashes <strong>cyan</strong> over empty earth, you found a <strong>Hidden Cache</strong>—bomb it!</p>
         </div>
         <div class="howto-card">
-          <h3>3. PICK-UPS &amp; SPECIAL</h3>
+          <h3>3. TWO FORMS</h3>
+          <p><strong>Flight:</strong> guns hit air machines, bombs hit the ground through the sight. <strong>Crawler:</strong> change form to drop onto the deck. Your guns now hit ground targets directly, air machines pass overhead without touching you, but you cannot bomb or shoot upward, you move slower, and enemy shots still hurt.</p>
+        </div>
+        <div class="howto-card">
+          <h3>4. PICK-UPS &amp; SPECIAL</h3>
           <p>Collect yellow Weapon Cores, orange Bomb Packs, cyan Shields, purple Tempest Pulse charges (clears bullets &amp; crowds), and green Extra Craft. Quick kills build score chains up to x5.</p>
         </div>
         <div class="howto-card">
-          <h3>4. CONTROLS</h3>
-          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · P Photo · Esc Pause.<br/>
-          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB/RB Special (with rumble).<br/>
-          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap BOMB / PULSE.</p>
+          <h3>5. CONTROLS</h3>
+          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · L/V Change form · P Photo · Esc Pause.<br/>
+          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB/RB Special · Y Change form (with rumble).<br/>
+          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap BOMB / PULSE / FORM.</p>
         </div>
       </div>
     </div>

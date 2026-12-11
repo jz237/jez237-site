@@ -291,6 +291,10 @@ export function createAudioEngine(basePath = './assets/audio/') {
         case 'bomb_drop':
           playSfx('sfx_bomb_drop', { volume: 0.72 });
           break;
+        case 'morph':
+          playSfx('sfx_sight_lock', { volume: 0.9, rate: ev.form ? 0.7 : 1.25 });
+          playSfx('sfx_checkpoint', { volume: 0.35, rate: ev.form ? 0.8 : 1.3 });
+          break;
         case 'bomb_impact':
           playSfx(bombIdx++ % 2 === 0 ? 'sfx_bomb_hit_1' : 'sfx_bomb_hit_2', { volume: ev.hit ? 0.90 : 0.50, pan: panFor(ev.x) });
           break;

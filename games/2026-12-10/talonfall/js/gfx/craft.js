@@ -32,10 +32,11 @@ export function buildHeroCraft(playerIndex = 0) {
   };
 
   // main wing: cranked delta with a notched trailing edge
-  add(planform([[0.28, 1.05], [0.62, 0.35], [1.2, -0.2], [1.92, -0.7], [1.92, -1.02], [1.15, -0.92], [0.7, -1.2], [0.28, -1.05]], 0.1, 0.035), hull, 0, 0, 0);
+  const wing = add(planform([[0.28, 1.05], [0.62, 0.35], [1.2, -0.2], [1.92, -0.7], [1.92, -1.02], [1.15, -0.92], [0.7, -1.2], [0.28, -1.05]], 0.1, 0.035), hull, 0, 0, 0);
   // accent chevrons on the outer panels
-  add(planform([[1.22, -0.26], [1.9, -0.74], [1.9, -0.9], [1.1, -0.44]], 0.02, 0.01), accent, 0, 0.075, 0);
-  add(planform([[0.3, -0.72], [0.7, -0.84], [0.7, -1.16], [0.3, -1.03]], 0.02, 0.01), accent, 0, 0.075, 0);
+  const chevA = add(planform([[1.22, -0.26], [1.9, -0.74], [1.9, -0.9], [1.1, -0.44]], 0.02, 0.01), accent, 0, 0.075, 0);
+  const chevB = add(planform([[0.3, -0.72], [0.7, -0.84], [0.7, -1.16], [0.3, -1.03]], 0.02, 0.01), accent, 0, 0.075, 0);
+  const tips = [];
   // fuselage spine and nose
   const body = new THREE.CapsuleGeometry(0.33, 1.9, 6, 14); body.rotateX(Math.PI / 2);
   add(body, hull, 0, 0.1, 0.05, 0, 0, 0, 1, 0.78, 1);
@@ -69,8 +70,8 @@ export function buildHeroCraft(playerIndex = 0) {
     const gun = new THREE.CylinderGeometry(0.045, 0.045, 1.0, 8); gun.rotateX(Math.PI / 2);
     add(gun, dark, s * 0.42, -0.02, -1.05);
     const rail = new THREE.CapsuleGeometry(0.06, 0.7, 4, 8); rail.rotateX(Math.PI / 2);
-    add(rail, dark, s * 1.92, 0.02, -0.82);
-    add(new THREE.SphereGeometry(0.055, 8, 6), lamp, s * 1.92, 0.02, -1.25);
+    tips.push(add(rail, dark, s * 1.92, 0.02, -0.82));
+    tips.push(add(new THREE.SphereGeometry(0.055, 8, 6), lamp, s * 1.92, 0.02, -1.25));
   }
   // belly ordnance
   const bomb = new THREE.CapsuleGeometry(0.1, 0.55, 4, 8); bomb.rotateX(Math.PI / 2);
@@ -82,6 +83,43 @@ export function buildHeroCraft(playerIndex = 0) {
   const rim = add(new THREE.TorusGeometry(2.25, 0.035, 6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.2, 2.8), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), 0, 0, -0.1, Math.PI / 2);
   shield.add(rim); rim.position.set(0, 0, 0);
 
+  // crawler kit: track pods that swing out under the hull when the craft drops to the deck
+  const gk = new THREE.Group();
+  const tread = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.85, metalness: 0.3 });
+  const headlamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c8).multiplyScalar(3), fog: false });
+  const gadd = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); gk.add(m); return m; };
+  const podShape = new THREE.Shape();
+  [[-1.25, -0.28], [1.05, -0.28], [1.3, -0.05], [1.1, 0.2], [-1.1, 0.2], [-1.3, -0.05]].forEach(([z, y], i) => (i ? podShape.lineTo(z, y) : podShape.moveTo(z, y)));
+  podShape.closePath();
+  const podGeo = new THREE.ExtrudeGeometry(podShape, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
+  podGeo.translate(0, 0, -0.21); podGeo.rotateY(-Math.PI / 2);
+  const wheelGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.46, 10); wheelGeo.rotateZ(Math.PI / 2);
+  for (const s of [-1, 1]) {
+    gadd(podGeo, tread, s * 0.98, -0.42, 0.1);
+    gadd(new THREE.BoxGeometry(0.5, 0.12, 2.1), hull, s * 0.98, -0.16, 0.1);
+    gadd(new THREE.BoxGeometry(0.52, 0.05, 0.5), accent, s * 0.98, -0.09, -0.6);
+    for (let i = 0; i < 5; i++) gadd(wheelGeo, dark, s * 0.98, -0.5, -0.85 + i * 0.47);
+    gadd(new THREE.BoxGeometry(0.5, 0.1, 0.3), dark, s * 0.5, -0.3, 0.1);
+    gadd(new THREE.SphereGeometry(0.09, 8, 6), headlamp, s * 0.98, -0.3, -1.28);
+  }
+  gadd(new THREE.BoxGeometry(1.5, 0.14, 0.5), dark, 0, -0.3, 0.6);
+  gk.visible = false;
+  g.add(gk);
+  g.userData.form = { wings: [wing, chevA, chevB], tips: tips.map((m) => ({ m, x: m.position.x })), kit: gk };
+
   g.scale.setScalar(1.18);
   return g;
+}
+
+// morph: 0 = flight, 1 = crawler. Folds the wings in and swings the track pods out.
+export function poseCraft(g, morph) {
+  const f = g.userData.form;
+  if (!f) return;
+  const k = morph * morph * (3 - 2 * morph);
+  const sx = 1 - 0.6 * k;
+  for (const w of f.wings) w.scale.x = sx;
+  for (const t of f.tips) t.m.position.x = t.x * sx;
+  f.kit.visible = k > 0.03;
+  f.kit.scale.set(0.4 + 0.6 * k, Math.max(k, 0.01), 1);
+  g.traverse((ch) => { if (ch.name === 'exhaust') ch.visible = k < 0.5; });
 }

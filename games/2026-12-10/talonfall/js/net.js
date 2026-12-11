@@ -66,6 +66,7 @@ export function createCoopClient(opts = {}) {
           fire: !!data.fire,
           bomb: !!data.bomb,
           special: !!data.special,
+          morph: !!data.morph,
         };
         handlers.onRemoteInput(remoteInput, data.tick || 0);
       }
@@ -100,6 +101,7 @@ export function createCoopClient(opts = {}) {
       fire: !!inp.fire,
       bomb: !!inp.bomb,
       special: !!inp.special,
+      morph: !!inp.morph,
     });
   }
 

@@ -48,6 +48,10 @@ export function createSim(options = {}) {
       shield: dm.startShield,
       maxShield: 3,
       gunLevel: 1,     // 1..4
+      form: 0,         // 0 = flight, 1 = crawler (on the deck)
+      morph: 0,        // 0..1 animation toward the crawler form
+      morphCd: 0,
+      prevMorph: false,
       bombLevel: 1,    // 1..3
       specials: 2,
       maxSpecials: 4,
@@ -538,6 +542,7 @@ export function createSim(options = {}) {
       }
     } else {
       p.invuln = 2.8;
+      p.form = 0; p.morph = 0; p.morphCd = 0.4;
       p.x = state.coop ? (p.id === 0 ? -4.5 : 4.5) : 0;
       p.z = 16.5;
       p.vx = 0; p.vz = 0;
@@ -924,6 +929,7 @@ export function createSim(options = {}) {
         fire: !!inp.fire,
         bomb: !!inp.bomb,
         special: !!inp.special,
+        morph: !!inp.morph,
       };
     });
     if (state.tick % 450 === 1 || !state.replaySnapshot) {
@@ -1029,8 +1035,21 @@ export function createSim(options = {}) {
       if (p.bombCd > 0) p.bombCd = Math.max(0, p.bombCd - dt);
       if (p.specialCd > 0) p.specialCd = Math.max(0, p.specialCd - dt);
 
+      // Change form: flight <-> crawler. The crawler rides the deck: its guns hit ground targets directly,
+      // air machines pass overhead without touching it, and it cannot bomb or shoot upward.
+      if (p.morphCd > 0) p.morphCd = Math.max(0, p.morphCd - dt);
+      if (inp.morph && !p.prevMorph && p.morphCd <= 0) {
+        p.form = p.form ? 0 : 1;
+        p.morphCd = 0.55;
+        emit('morph', { playerId: p.id, x: p.x, z: p.z, form: p.form });
+      }
+      p.prevMorph = !!inp.morph;
+      p.morph = clamp(p.morph + (p.form ? 1 : -1) * dt / 0.3, 0, 1);
+      const grounded = p.morph > 0.5;
+      const morphing = p.morph > 0.02 && p.morph < 0.98;
+
       // Quick & precise steering with subtle weight and banking
-      const maxSpd = 21.5;
+      const maxSpd = 21.5 - 5.0 * p.morph;
       const targetVx = inp.mx * maxSpd;
       const targetVz = inp.mz * maxSpd;
       const accel = 18.0;
@@ -1041,13 +1060,27 @@ export function createSim(options = {}) {
       p.bank += (-p.vx * 0.032 - p.bank) * Math.min(1, 12 * dt);
       p.pitch += (-p.vz * 0.012 - p.pitch) * Math.min(1, 10 * dt);
 
-      // Fixed-lead ground bomb sight
+      if (grounded) {
+        for (const g of state.groundEnemies) {
+          if (g._dead) continue;
+          const dx = p.x - g.x, dz = p.z - g.z, d2 = dx * dx + dz * dz;
+          if (g.hidden) { if (d2 <= (g.r + 2.2) * (g.r + 2.2)) g.detected = true; if (!g.detected) continue; }
+          const rr = g.r * 0.7 + 0.9;
+          if (d2 < rr * rr && d2 > 1e-6) {          // ground units block the crawler: slide around them
+            const d = Math.sqrt(d2), k = (rr - d) / d;
+            p.x = clamp(p.x + dx * k, -PLAYFIELD.PLAYER_X_MAX, PLAYFIELD.PLAYER_X_MAX);
+            p.z = clamp(p.z + dz * k, PLAYFIELD.PLAYER_Z_MIN, PLAYFIELD.PLAYER_Z_MAX);
+          }
+        }
+      }
+
+      // Fixed-lead ground bomb sight (flight form only)
       p.sightX = p.x;
       p.sightZ = p.z - PLAYFIELD.SIGHT_LEAD;
       let overTarget = false;
       let overHidden = false;
       for (const g of state.groundEnemies) {
-        if (g._dead) continue;
+        if (g._dead || grounded) continue;
         if (dist2(p.sightX, p.sightZ, g.x, g.z) <= (g.r + 1.45) * (g.r + 1.45)) {
           overTarget = true;
           if (g.hidden) {
@@ -1056,7 +1089,7 @@ export function createSim(options = {}) {
           }
         }
       }
-      if (state.boss && !state.boss.defeated) {
+      if (state.boss && !state.boss.defeated && !grounded) {
         for (const part of state.boss.parts) {
           if (!part.alive || part.kind === 'air') continue;
           if (dist2(p.sightX, p.sightZ, part.x, part.z) <= (part.r + 1.6) * (part.r + 1.6)) {
@@ -1071,8 +1104,8 @@ export function createSim(options = {}) {
       }
       p.prevSightLocked = p.sightLocked;
 
-      // Forward Anti-Air Gun
-      if (inp.fire && p.gunCd <= 0) {
+      // Forward gun: anti-air in flight, deck-level in crawler form
+      if (inp.fire && p.gunCd <= 0 && !morphing) {
         p.gunCd = p.gunLevel >= 4 ? 0.105 : p.gunLevel >= 3 ? 0.12 : 0.135;
         const spd = 56;
         const dmg = p.gunLevel >= 4 ? 1.35 : 1.0;
@@ -1084,6 +1117,7 @@ export function createSim(options = {}) {
             vx, vz: -spd,
             dmg,
             level: p.gunLevel,
+            ground: grounded,
           });
         };
         if (p.gunLevel === 1) {
@@ -1098,8 +1132,8 @@ export function createSim(options = {}) {
         emit('player_gun', { playerId: p.id, level: p.gunLevel });
       }
 
-      // Ground Ordnance Bombs
-      if (inp.bomb && p.bombCd <= 0) {
+      // Ground Ordnance Bombs (flight form only)
+      if (inp.bomb && p.bombCd <= 0 && !grounded && !morphing) {
         p.bombCd = p.bombLevel >= 3 ? 0.25 : 0.32;
         p.bombsFiredRegion++;
         state.playerBombs.push({
@@ -1130,6 +1164,38 @@ export function createSim(options = {}) {
       }
 
       let consumed = false;
+      if (b.ground) {
+        // crawler fire travels along the deck: ground units and the ground-level parts of a boss
+        for (const g of state.groundEnemies) {
+          if (g._dead || (g.hidden && !g.detected)) continue;
+          if (dist2(b.x, b.z, g.x, g.z) <= (g.r * 0.8 + 0.6) * (g.r * 0.8 + 0.6)) {
+            consumed = true;
+            if (g.type !== 'shieldgen' && g.type !== 'cache'
+              && state.groundEnemies.some((py) => !py._dead && py.type === 'shieldgen' && dist2(py.x, py.z, g.x, g.z) <= 8.5 * 8.5)) {
+              emit('shield_deflect', { x: g.x, z: g.z });
+              break;
+            }
+            g.hp -= 0.24 * b.dmg;
+            g.hitFlash = 0.1;
+            emit('ground_hit', { x: b.x, z: b.z });
+            if (g.hp <= 0) destroyGroundUnit(g, false);
+            break;
+          }
+        }
+        if (!consumed && state.boss && !state.boss.defeated && state.status === 'boss') {
+          for (const part of state.boss.parts) {
+            if (!part.alive || part.kind === 'air') continue;
+            if (part.isCore && state.boss.coreShielded) continue;
+            if (dist2(b.x, b.z, part.x, part.z) <= (part.r + 0.65) * (part.r + 0.65)) {
+              damageBossPart(part, b.dmg * 0.85, b.x, b.z);
+              consumed = true;
+              break;
+            }
+          }
+        }
+        if (consumed) state.playerBullets.splice(i, 1);
+        continue;
+      }
       // Shoot down curving SAM missiles!
       for (let j = state.enemyShots.length - 1; j >= 0; j--) {
         const s = state.enemyShots[j];
@@ -1321,7 +1387,7 @@ export function createSim(options = {}) {
 
       // Air-to-player collision
       for (const p of state.players) {
-        if (!p.alive) continue;
+        if (!p.alive || p.morph > 0.5) continue;      // air machines pass over a crawler
         if (dist2(e.x, e.z, p.x, p.z) <= (e.r + PLAYFIELD.PLAYER_HIT_R) * (e.r + PLAYFIELD.PLAYER_HIT_R)) {
           e._dead = true;
           damagePlayer(p, 'collision');
@@ -1525,6 +1591,7 @@ export function createSim(options = {}) {
       p.x = state.coop ? (idx === 0 ? -4.5 : 4.5) : 0;
       p.z = 14.5;
       p.vx = 0; p.vz = 0; p.bank = 0;
+      p.form = 0; p.morph = 0; p.morphCd = 0;
       p.lives = ps.lives;
       p.shield = ps.shield;
       p.gunLevel = ps.gunLevel;

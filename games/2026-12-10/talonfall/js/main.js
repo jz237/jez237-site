@@ -37,6 +37,9 @@ const defaultOpts = {
   padmap: { ...DEFAULT_PADMAP },
 };
 let userOpts = saveMgr.loadOptions(defaultOpts);
+// options saved by an older version have no binding for newer actions
+userOpts.keymap = { ...DEFAULT_KEYMAP, ...(userOpts.keymap || {}) };
+userOpts.padmap = { ...DEFAULT_PADMAP, ...(userOpts.padmap || {}) };
 
 const renderer = createRenderer(canvas);
 const audio = createAudioEngine('./assets/audio/');
@@ -390,7 +393,7 @@ function startInstantReplay() {
 }
 
 function renderRemapList() {
-  const actions = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'special', 'pause', 'photo'];
+  const actions = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'special', 'morph', 'pause', 'photo'];
   $('remap-list').innerHTML = actions.map((a) => `
     <div class="remap-item">
       <span>${a.toUpperCase()}</span>
@@ -435,7 +438,7 @@ function updateHud() {
   if (p0) {
     $('hud-lives').textContent = `CRAFT ×${p0.lives}`;
     $('hud-shield').textContent = `SHD ${p0.shield}`;
-    $('hud-weapons').textContent = `G${p0.gunLevel} · B${p0.bombLevel} · SP${p0.specials}`;
+    $('hud-weapons').textContent = `${p0.form ? 'CRAWLER' : 'FLIGHT'} · G${p0.gunLevel} · B${p0.bombLevel} · SP${p0.specials}`;
     $('touch-sp-cnt').textContent = String(p0.specials);
   }
   if (st.boss && !st.boss.defeated) {
@@ -609,6 +612,7 @@ function bindUI() {
   bombBtn.addEventListener('touchend', () => input.setTouchBomb(false));
   bombBtn.addEventListener('touchcancel', () => input.setTouchBomb(false));
   $('btn-touch-special').addEventListener('touchstart', (e) => { e.preventDefault(); input.triggerTouchSpecial(); }, { passive: false });
+  $('btn-touch-morph').addEventListener('touchstart', (e) => { e.preventDefault(); input.triggerTouchMorph(); }, { passive: false });
 
   // Photo mode drag orbit + wheel zoom
   let draggingPhoto = false, px = 0, py = 0;

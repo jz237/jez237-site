@@ -11,7 +11,7 @@ import { createTerrain } from './gfx/terrain.js?v=2';
 import { createFX } from './gfx/fx.js?v=2';
 import { createSky } from './gfx/sky.js?v=2';
 import { createPost } from './gfx/post.js?v=2';
-import { buildHeroCraft } from './gfx/craft.js?v=2';
+import { buildHeroCraft, poseCraft } from './gfx/craft.js?v=2';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -276,7 +276,16 @@ export function createRenderer(canvas, opts = {}) {
         case 'missile_launch': { const y = groundY(ev.x, ev.z); fx.smokeBurst(ev.x, y + 0.5, ev.z, 8, 0.8, 0.75, 1.5, 3, 1.4); fx.flare(ev.x, y + 1, ev.z, 4, 0.15, [3.4, 2.6, 1.4, 1], [2, 0.8, 0.1, 0]); break; }
         case 'pickup': fx.ringPulse(ev.x, CY, ev.z, [1.2, 3.2, 2.0, 1], 8, 0.45); for (let i = 0; i < 10; i++) fx.glint(ev.x, CY, ev.z, [1.6, 3.4, 2.2, 1]); break;
         case 'cache_revealed': { const y = groundY(ev.x, ev.z); fx.smokeBurst(ev.x, y + 0.3, ev.z, 8, 0.9, 0.7, 1, 3, 1.2); for (let i = 0; i < 14; i++) fx.glint(ev.x, y + 1, ev.z, [3.6, 3.0, 1.2, 1]); fx.ringPulse(ev.x, y + 0.3, ev.z, [3.0, 2.6, 1.2, 1], 9, 0.6, true); break; }
-        case 'player_gun': { const p = state.players[ev.playerId] || state.players[0]; if (p) { fx.muzzle(p.x - 0.39, CY, p.z - 1.5); fx.muzzle(p.x + 0.39, CY, p.z - 1.5); } break; }
+        case 'player_gun': { const p = state.players[ev.playerId] || state.players[0]; if (p) { const y = (p.morph || 0) > 0.5 ? groundY(p.x, p.z) + 0.95 : CY; fx.muzzle(p.x - 0.39, y, p.z - 1.5); fx.muzzle(p.x + 0.39, y, p.z - 1.5); } break; }
+        case 'morph': {
+          const gy = groundY(ev.x, ev.z);
+          fx.ringPulse(ev.x, ev.form ? gy + 0.4 : CY, ev.z, [3.2, 2.6, 1.2, 0.9], 9, 0.45, !!ev.form);
+          fx.sparks(ev.x, ev.form ? gy + 0.8 : CY, ev.z, 16, 12, [3.6, 3.0, 1.6, 1], [2.4, 0.8, 0.1, 0], 12);
+          if (ev.form) fx.smokeBurst(ev.x, gy + 0.4, ev.z, 8, 0.8, 0.6, 0.8, 4, 0.9);
+          fx.shock(ev.x, CY, ev.z, 0.3, 0.5, 0.35);
+          break;
+        }
+        case 'ground_hit': fx.hitSpark(ev.x, groundY(ev.x, ev.z) + 1.0, ev.z); break;
         case 'checkpoint':
         case 'extra_life': { const p = state.players[0]; if (p) for (let i = 0; i < 16; i++) fx.glint(p.x, CY, p.z, [1.8, 3.2, 3.6, 1]); break; }
         default: break;
@@ -298,16 +307,23 @@ export function createRenderer(canvas, opts = {}) {
     for (let i = 0; i < 2; i++) {
       const p = state.players[i], mesh = playerMeshes[i], sg = bombSights[i], ln = dropLines[i];
       if (!p || !p.alive) { mesh.visible = sg.visible = ln.visible = false; continue; }
-      mesh.visible = sg.visible = ln.visible = true;
-      mesh.position.set(p.x, CY, p.z);
-      mesh.rotation.set(p.pitch || 0, 0, p.bank || 0);
+      const mo = p.morph || 0, mk = mo * mo * (3 - 2 * mo);
+      const deckY = groundY(p.x, p.z) + 0.85;
+      const py = CY + (deckY - CY) * mk;
+      mesh.visible = true; sg.visible = ln.visible = mo < 0.5;
+      mesh.position.set(p.x, py, p.z);
+      mesh.rotation.set((p.pitch || 0) * (1 - mk), 0, (p.bank || 0) * (1 - mk));
+      poseCraft(mesh, mo);
       mesh.visible = !(p.invuln > 0 && Math.floor(visual.time * 16) % 2 === 0);
       const shieldMesh = mesh.getObjectByName('shieldMesh');
       if (shieldMesh) shieldMesh.visible = p.shield > 0;
       mesh.traverse((ch) => { if (ch.name === 'exhaust') ch.scale.z = 0.75 + Math.sin(visual.time * 41 + i + ch.position.x * 9) * 0.3; });
-      if (dt > 0.002) {
+      if (dt > 0.002 && mo > 0.5) {
+        // crawler: dust kicked up behind the tracks while it moves
+        if ((frameN & 1) === 0 && Math.hypot(p.vx || 0, p.vz || 0) > 2) { fx.trailSmoke(p.x - 1.1, deckY - 0.6, p.z + 1.6, 0.4, 0.55); fx.trailSmoke(p.x + 1.1, deckY - 0.6, p.z + 1.6, 0.4, 0.55); }
+      } else if (dt > 0.002) {
         const c0 = i === 0 ? [3.2, 2.0, 0.8, 0.9] : [0.9, 2.4, 3.4, 0.9], c1 = i === 0 ? [1.6, 0.3, 0.05, 0] : [0.1, 0.5, 1.8, 0];
-        fx.exhaust(p.x - 0.52, CY + 0.05, p.z + 1.7, c0, c1); fx.exhaust(p.x + 0.52, CY + 0.05, p.z + 1.7, c0, c1);
+        fx.exhaust(p.x - 0.52, py + 0.05, p.z + 1.7, c0, c1); fx.exhaust(p.x + 0.52, py + 0.05, p.z + 1.7, c0, c1);
         if (Math.abs(p.bank || 0) > 0.16) { fx.vapour(p.x - 1.75, CY, p.z + 0.85); fx.vapour(p.x + 1.75, CY, p.z + 0.85); }
       }
       const sy = groundY(p.sightX, p.sightZ) + 0.25;
@@ -409,7 +425,7 @@ export function createRenderer(canvas, opts = {}) {
     prune(pickupMap, livePk);
 
     let n = Math.min(pBullets.instanceMatrix.count, state.playerBullets.length);
-    for (let i = 0; i < n; i++) { const b = state.playerBullets[i]; _m.makeTranslation(b.x, CY, b.z); pBullets.setMatrixAt(i, _m); }
+    for (let i = 0; i < n; i++) { const b = state.playerBullets[i]; _m.makeTranslation(b.x, b.ground ? groundY(b.x, b.z) + 0.95 : CY, b.z); pBullets.setMatrixAt(i, _m); }
     pBullets.count = n; pBullets.instanceMatrix.needsUpdate = true;
 
     while (bombPool.length < state.playerBombs.length) { const m = new THREE.Mesh(bombGeo, bombMat); m.castShadow = true; scene.add(m); bombPool.push(m); }

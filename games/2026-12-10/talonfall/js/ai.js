@@ -10,6 +10,7 @@ export function createDemoAI() {
   let intent = 'Patrolling valley corridor';
   let slowMoRequest = 0;
 
+  let formTimer = 0, lastMorphOut = false;
   function compute(state, playerIndex = 0) {
     const p = state.players[playerIndex];
     if (!p || !p.alive) return { mx: 0, mz: 0, fire: false, bomb: false, special: false, intent: 'Standby' };
@@ -147,12 +148,37 @@ export function createDemoAI() {
       }
     }
 
+    // Change form: drop to the deck when the sky is clear and ground targets are ahead; climb when air machines arrive
+    formTimer += 1 / 60;
+    let wantMorph = false;
+    {
+      let airNear = 0, groundAhead = 0, best = null, bestD = 1e9;
+      for (const e of state.airEnemies) if (!e._dead && e.z > -26 && e.z < p.z + 6) airNear++;
+      for (const g of state.groundEnemies) {
+        if (g._dead || (g.hidden && !g.detected) || g.z > p.z - 1.5 || g.z < -24) continue;
+        groundAhead++;
+        const d = Math.abs(g.x - p.x) + (p.z - g.z) * 0.35;
+        if (d < bestD) { bestD = d; best = g; }
+      }
+      const bossFight = state.status === 'boss' || state.status === 'boss_intro';
+      if (!p.form && formTimer > 4 && airNear === 0 && groundAhead >= 2 && imminentThreats === 0 && !bossFight && state.regionTime > 40) wantMorph = true;
+      if (p.form && formTimer > 2.2 && (airNear >= 2 || groundAhead === 0 || bossFight)) wantMorph = true;
+      if (p.form && best) {          // line the guns up on the nearest ground target and keep firing
+        goalX = best.x; goalZ = Math.min(p.z + 2, Math.max(8, best.z + 12));
+        wantFire = true; wantBomb = false;
+        intent = `Crawler form: guns on ${best.type.toUpperCase()}`;
+      } else if (p.form) intent = 'Crawler form: sweeping the deck';
+    }
+    const morph = wantMorph && !lastMorphOut && p.morphCd <= 0;
+    lastMorphOut = morph;
+    if (morph) { formTimer = 0; intent = p.form ? 'Lifting off: flight form' : 'Dropping to the deck: crawler form'; }
+
     // Blend steering with dodge vector
     const rawMx = clamp((goalX - p.x) * 0.34 + dodgeX + centerPull, -1, 1);
     const rawMz = clamp((goalZ - p.z) * 0.34 + dodgeZ, -1, 1);
 
     // Opportunistic bomb whenever sight sweeps over any target
-    if (p.sightLocked && p.bombCd <= 0) wantBomb = true;
+    if (p.sightLocked && p.bombCd <= 0 && !p.form) wantBomb = true;
 
     const outSlowMo = slowMoRequest;
     slowMoRequest = 0;
@@ -162,6 +188,7 @@ export function createDemoAI() {
       fire: wantFire,
       bomb: wantBomb,
       special: useSpecial,
+      morph,
       intent,
       slowMo: outSlowMo,
     };

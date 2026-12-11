@@ -7,6 +7,7 @@ export const DEFAULT_KEYMAP = {
   fire: 'Space',
   bomb: 'KeyJ',
   special: 'KeyK',
+  morph: 'KeyL',
   pause: 'Escape',
   photo: 'KeyP',
 };
@@ -15,6 +16,7 @@ export const DEFAULT_PADMAP = {
   fire: 0,    // A / Cross
   bomb: 2,    // X / Square
   special: 1, // B / Circle
+  morph: 3,   // Y / Triangle
   pause: 9,   // Start
 };
 
@@ -38,6 +40,7 @@ export function createInputManager(canvas, callbacks = {}) {
     dy: 0,
     bombHeld: false,
     specialPressed: false,
+    morphFrames: 0,
   };
 
   // Connected gamepad tracking (for disconnect auto-pause + local 2P)
@@ -176,6 +179,7 @@ export function createInputManager(canvas, callbacks = {}) {
       fire: btn(padmap.fire) || btn(7),
       bomb: btn(padmap.bomb) || btn(6),
       special: spEdge,
+      morph: btn(padmap.morph ?? 3),
     };
   }
 
@@ -191,6 +195,9 @@ export function createInputManager(canvas, callbacks = {}) {
     const kFireRaw = keys.has(keymap.fire) || keys.has('KeyZ');
     const kBomb = keys.has(keymap.bomb) || keys.has('KeyX') || keys.has('ShiftLeft') || keys.has('ShiftRight');
     const kSpecRaw = keys.has(keymap.special) || keys.has('KeyC');
+    const kMorph = keys.has(keymap.morph || 'KeyL') || keys.has('KeyV');
+    const tMorph = touch.morphFrames > 0;
+    if (touch.morphFrames > 0) touch.morphFrames--;
     const kSpecEdge = kSpecRaw && !prevSpecialKey;
     prevSpecialKey = kSpecRaw;
 
@@ -219,11 +226,11 @@ export function createInputManager(canvas, callbacks = {}) {
       // Desktop 2P: Keyboard + Gamepad0, OR Gamepad0 + Gamepad1
       const twoPads = !!pad0 && !!pad1;
       const p0 = twoPads
-        ? { mx: pad0.mx, mz: pad0.mz, fire: autoFire || pad0.fire, bomb: pad0.bomb, special: pad0.special }
-        : { mx: kmx, mz: kmz, fire: kFire, bomb: kBomb, special: kSpecEdge };
+        ? { mx: pad0.mx, mz: pad0.mz, fire: autoFire || pad0.fire, bomb: pad0.bomb, special: pad0.special, morph: pad0.morph }
+        : { mx: kmx, mz: kmz, fire: kFire, bomb: kBomb, special: kSpecEdge, morph: kMorph };
       const p1Src = twoPads ? pad1 : pad0;
       const p1 = p1Src
-        ? { mx: p1Src.mx, mz: p1Src.mz, fire: autoFire || p1Src.fire, bomb: p1Src.bomb, special: p1Src.special }
+        ? { mx: p1Src.mx, mz: p1Src.mz, fire: autoFire || p1Src.fire, bomb: p1Src.bomb, special: p1Src.special, morph: p1Src.morph }
         : { mx: 0, mz: 0, fire: false, bomb: false, special: false };
       return [p0, p1];
     }
@@ -236,6 +243,7 @@ export function createInputManager(canvas, callbacks = {}) {
       fire: kFire || !!pad0?.fire || (isTouchDevice && autoFire),
       bomb: kBomb || !!pad0?.bomb || touch.bombHeld,
       special: kSpecEdge || !!pad0?.special || tSpec,
+      morph: kMorph || !!pad0?.morph || tMorph,
     }];
   }
 
@@ -274,6 +282,7 @@ export function createInputManager(canvas, callbacks = {}) {
     releaseWakeLock,
     setTouchBomb: (held) => { touch.bombHeld = !!held; },
     triggerTouchSpecial: () => { touch.specialPressed = true; },
+    triggerTouchMorph: () => { touch.morphFrames = 4; },
     setOptions: (o = {}) => {
       if (o.autoFire !== undefined) autoFire = !!o.autoFire;
       if (o.toggleFire !== undefined) { toggleFireMode = !!o.toggleFire; fireToggledOn = false; }

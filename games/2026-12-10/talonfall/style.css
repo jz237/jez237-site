@@ -351,3 +351,6 @@ select, input[type="text"] {
   .touch-btn { width: 58px; height: 58px; font-size: 11px; }
   .touch-special { width: 50px; height: 50px; }
 }
+
+/* change-form touch button */
+.touch-morph { border-color: #e8b04a; color: #ffe2a8; }

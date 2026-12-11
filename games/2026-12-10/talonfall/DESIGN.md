@@ -1,4 +1,4 @@
-# TALONFALL 2026 — Game Design & Art Direction Bible (v2.1.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v2.2.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -204,5 +204,23 @@ that game's craft, enemies, tiles, levels or name is used.
 - **Landmarks** (`gfx/landmarks.js`): 15 archetypes x 3 size variants x regional alloy = 45 distinct structures, none
   taller than 5.7 (flying height is 6.5). `models.js` is no longer imported.
 
-Not in v2.1: the reference game lets the craft change between a ground vehicle and an aircraft. That is a change to the
-game rules (sim, AI, balance, co-op) and has not been made.
+## v2.2.0: two forms
+
+The craft now changes between a flight form and a crawler form (key L or V, gamepad Y, touch FORM button).
+
+| | Flight | Crawler |
+|---|---|---|
+| Guns | hit air machines | hit ground units and the ground-level parts of a boss (0.24 of a bomb per shot) |
+| Bombs and sight | yes | no |
+| Air machines touching you | damage | pass overhead |
+| Enemy shots | hurt | hurt |
+| Speed | 21.5 | 16.5 |
+| Ground units | flown over | block the crawler (it slides round them); driving near a hidden cache reveals it |
+
+- Rules are in `sim.js`: player fields `form`, `morph` (0..1 over 0.3 s), `morphCd` (0.55 s); input field `morph`
+  (edge-triggered in the sim); bullets carry `ground`; events `morph` and `ground_hit`. A lost craft respawns in flight.
+- Staying in flight form is exactly the v2.1 game, so the RAMP measurement still stands: the human-like test bot never
+  changes form. The demo AI does (when the sky is clear and ground targets are ahead), and shows it in its intent panel.
+- Co-op sends the new input field. Old saved key bindings are merged with the new default.
+- `gfx/craft.js` `poseCraft()` folds the wings and swings out the track pods; crawler fire is drawn at deck height.
+- `scripts/talonfall/transform_check.mjs` proves the table above, determinism with form changes, and AI use.
