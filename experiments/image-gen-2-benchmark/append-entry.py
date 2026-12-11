@@ -37,6 +37,13 @@ WORLD_THAT_NEVER_WAS = ROOT / "world-that-never-was-data.json"
 MACHINE_DREAMS = ROOT / "machine-dreams-data.json"
 IMPOSSIBLE_DOCUMENTARY = ROOT / "impossible-documentary-data.json"
 STRANGE_BOTANICALS = ROOT / "strange-botanicals-data.json"
+# Retro series (Jez, 2026-12-10, 1580775659264020634): one collection per daily series.
+RETRO_SERIES = {
+    "ghost-sign": ROOT / "ghost-signs-data.json",
+    "one-corner-four-eras": ROOT / "four-eras-data.json",
+    "lost-prog-album": ROOT / "lost-prog-albums-data.json",
+    "retro-tech-ad": ROOT / "retro-tech-ads-data.json",
+}
 OCEAN_SCENES = ROOT / "ocean-scenes-data.json"
 GALACTIC_PICTURES = ROOT / "galactic-pictures-data.json"
 IMAGES = ROOT / "images"
@@ -559,6 +566,8 @@ def main() -> None:
             paths = (*paths, IMPOSSIBLE_DOCUMENTARY)
         if args.slot == "strange-botanical":
             paths = (*paths, STRANGE_BOTANICALS)
+        if args.slot in RETRO_SERIES:
+            paths = (*paths, RETRO_SERIES[args.slot])
         if args.slot == "ocean-exploration":
             paths = (*paths, OCEAN_SCENES)
         if args.slot == "outer-space-exploration":
