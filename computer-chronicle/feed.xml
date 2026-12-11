@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 10 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 11 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of February 24-March 2, 1986 — Galactic conquest becomes a balancing act in Reach for the Stars</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-02-24</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-24</guid>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
+      <description>February’s strategy review puts planetary welfare alongside conquest. A star fleet may seize the attention, but Reach for the Stars makes the condition of an empire just as important as the size of its navy. James V. Trunzo’s February COMPUTE! review examines a galactic contest in which exploration, colonization and resource allocation must work together. Up to four human or computer players can compete. Also this week: Carmen Sandiego makes the almanac a detective’s tool · Compaq trims the luggable without surrendering the 286 · Atari ST terminal software links the new desktop to online services.</description>
+    </item>
     <item>
       <title>Week of February 17-23, 1986 — Nintendo opens Hyrule on the Famicom Disk System</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-02-17</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-10-14</guid>
       <pubDate>Sun, 22 Nov 2026 12:00:00 GMT</pubDate>
       <description>A robot, a light gun and a cautious test market give the living-room console another chance. Nintendo is bringing its Entertainment System to the New York area in a mid-October test of American appetite for home video games. Computer Entertainer reports that the introduction is on schedule. Rather than promise an immediate national comeback for consoles, the company is starting with a single metropolitan market. Also this week: Intel introduces the 32-bit 80386 · Atari 520ST brings a mouse desktop under $800 · Fall games trade instructions for discovery and richer simulations.</description>
-    </item>
-    <item>
-      <title>Week of October 7-13, 1985 — No manual, no map: Hacker makes the software chart</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-10-07</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-10-07</guid>
-      <pubDate>Sat, 21 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Activision’s simulated mystery connection enters Billboard at No.7. An unexplained connection is finding an audience. Hacker enters the computer-software chart in Billboard dated October 12 at No.7, marked NEW and described as a Mystery Adventure Game. It is a sales-chart arrival, not a newly established release date, but it gives the season’s most unusual keyboard puzzle a place alongside familiar flight simulations. Also this week: Commodore 128 reaches British shops as Amiga courts developers · Apple–Digital Research dispute changes GEM’s screen furniture · Amstrad’s computer gamble drives record profits.</description>
     </item>
   </channel>
 </rss>

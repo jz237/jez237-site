@@ -1,0 +1,369 @@
+{
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "aged newsprint, column rules, slight ink bleed"
+  },
+  "currentDate": "2026-12-11",
+  "historicDate": "1986-02-24",
+  "displayDate": "Week of February 24-March 2, 1986",
+  "edition": "Issue 187 - Weekly 1986 Computer & Culture Chronicle",
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 187 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of February 24-March 2, 1986",
+    "price": "75 cents"
+  },
+  "visualProfile": {
+    "tone": "Galactic strategy on the home computer",
+    "motifs": [
+      "Commodore 64 keyboard and disk drive",
+      "halftone planetary strategy display and star chart",
+      "Apple II detective game and almanac"
+    ],
+    "layout": "Warm aged newsprint, dense columns, red and blue headers, boxed modules, real color accents, paper grain, slight ink bleed; no dead footer space"
+  },
+  "layoutPlan": {
+    "leadPlacement": "Reach for the Stars dominates headline and illustration; smaller Compaq portable sidebar. February review coverage, not a new release announcement.",
+    "secondaryRail": "Feature headlines verbatim with fixed page-map jump lines. Top 5 Computer Games is an unranked February magazine selection, not a sales chart."
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-02-24.jpg",
+    "alt": "Newspaper artifact for February 24-March 2, 1986, led by galactic computer strategy",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "sources": [
+    {
+      "title": "COMPUTE! issue 69, reviews pp.36–47 and telecom column p.103",
+      "url": "https://archive.org/stream/1986-02-compute-magazine/Compute_Issue_069_1986_Feb_djvu.txt",
+      "date": "1986-02"
+    },
+    {
+      "title": "Computerworld vol.20 no.8, Portable II pp.1,8",
+      "url": "https://archive.org/stream/computerworld208unse/computerworld208unse_djvu.txt",
+      "date": "1986-02-24"
+    },
+    {
+      "title": "Billboard Top Rock Tracks archive",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-03-01/",
+      "date": "1986-03-01"
+    },
+    {
+      "title": "Box Office Mojo domestic weekend 9",
+      "url": "https://www.boxofficemojo.com/weekend/1986W09/",
+      "date": "1986-02-28/1986-03-02"
+    },
+    {
+      "title": "Swedish Prime Minister Palme assassinated, Chris Lund, UPI",
+      "url": "https://www.upi.com/Archives/1986/02/28/Swedish-Prime-Minister-Palme-assassinated/4711472288129/",
+      "date": "1986-02-28"
+    },
+    {
+      "title": "Philippine Proclamation No.1",
+      "url": "https://lawphil.net/executive/proc/proc1986/proc_1_1986.html",
+      "date": "1986-02-25"
+    },
+    {
+      "title": "NYT Personal Computers; Windows Are Open at Last (title/date only)",
+      "url": "https://www.nytimes.com/1986/02/25/science/personal-computers-windows-are-open-at-last.html",
+      "date": "1986-02-25"
+    }
+  ],
+  "editorNote": "February magazine reviews share the desk with this week’s dated reporting; review coverage does not imply a new release.",
+  "morningLine": "An empire needs more than a fleet; a detective needs more than a hunch.",
+  "lead": {
+    "headline": "Galactic conquest becomes a balancing act in Reach for the Stars",
+    "dek": "February’s strategy review puts planetary welfare alongside conquest.",
+    "body": [
+      "A star fleet may seize the attention, but Reach for the Stars makes the condition of an empire just as important as the size of its navy. James V. Trunzo’s February COMPUTE! review examines a galactic contest in which exploration, colonization and resource allocation must work together. Up to four human or computer players can compete.",
+      "Environmental quality, civil harmony and industrial growth are linked. Building ships while neglecting social programs can bring riots, sabotage, disease and falling birth rates. Staying home is no safe answer either: an opponent allowed to expand may establish bases uncomfortably close to one’s worlds.",
+      "Production, movement, combat and conquest use full-screen displays and keyboard commands. A tutorial game and rule book help the novice learn the machinery before committing to a serious campaign. Novae, debris, plague and famine add disturbances that no tidy budget can entirely eliminate.",
+      "Human rivals introduce another resource: trust. Diplomacy and alliances can change the balance, while betrayal makes even a promising agreement uncertain. Strategic Studies Group’s game, distributed by Electronic Arts, is listed at $45 for Commodore 64 or 128 with disk, or an Apple II-series machine with at least 64K and disk. This is February review coverage, not an announcement of a debut this week."
+    ],
+    "sourceRefs": [
+      0
+    ],
+    "confidence": "same-month"
+  },
+  "stories": [
+    {
+      "headline": "Carmen Sandiego makes the almanac a detective’s tool",
+      "body": [
+        "An almanac becomes detective equipment in Where in the World Is Carmen Sandiego? Karen G. McCullough’s February COMPUTE! review follows the player through cities, clues and the business of identifying an international thief. Broderbund includes the World Almanac and Book of Facts with the $39.95 Apple II package.",
+        "The review counts 10 suspects, 30 cities and nearly 1,000 clues. The detective must investigate, consult Interpol’s crime computer and obtain a warrant, not merely catch up with a traveler. Promotion brings harder puzzles and gives the same reference book renewed purpose.",
+        "McCullough recommends the game for fourth grade and up, adults included. Geography and research skills are part of the chase rather than a separate lesson. The specified machine is an Apple II-series computer with 64K and a disk drive; the magazine review supplies the month’s peg, not a release date."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "Compaq trims the luggable without surrendering the 286",
+      "body": [
+        "Compaq’s Portable II arrives in the February 24 Computerworld as a smaller answer to the transportable-PC question. Eric Bender reports a prior-week unveiling, with an 80286 running at 6 or 8 MHz, a standard nine-inch monitor and models weighing 24 to 26 pounds.",
+        "The company has cut size by 30 percent and weight by 17 percent. The $3,499 base configuration supplies 256K and one 360K floppy; $3,599 buys two floppies, while $4,799 provides 640K, a floppy and a 10MB hard disk. The report describes immediate availability.",
+        "Two expansion slots preserve room for additions, and the original Portable drops to $2,199 while the Portable Plus becomes $3,199. President Rod Canion argues that laptops still demand too many compromises in displays, battery power and expandability. The new machine is lighter luggage, not a battery-powered notebook."
+      ],
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "Atari ST terminal software links the new desktop to online services",
+      "body": [
+        "Atari’s 520ST can reach beyond its desktop with PC/InterComm. George Miller’s February COMPUTE! review describes what he calls the first commercial terminal program marketed for the machine, tested mainly on CompuServe with a Hayes Smartmodem 1200.",
+        "VT100 and VT102 emulation, online help, automatic dialing and saved connection parameters address the repeated chores of connecting to services, bulletin boards and remote computers. Compatible modem hardware is required alongside the ST.",
+        "The program offers rates from 50 to 19,200 bits per second, but the high end is relevant to direct null-modem links. It is not a promise that a 1200-bps modem can suddenly make a telephone connection at 19,200. The practical attraction is software that remembers how to get back online."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Compaq Portable II",
+      "summary": "80286 6/8MHz; 24–26 pounds; standard 9-inch display; February 24 reporting describes prior-week unveiling.",
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "PC/InterComm",
+      "detail": "Atari 520ST terminal program reviewed by George Miller; CompuServe/Hayes 1200 test.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "name": "Microsoft BASIC 2.1 for Macintosh",
+      "detail": "Charles Brannon review appears on p.44 of February COMPUTE!; index verifies coverage, not release timing or price.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — unranked February magazine selection",
+      "items": [
+        "Reach for the Stars",
+        "Where in the World Is Carmen Sandiego?",
+        "Ultima IV",
+        "Skyfox",
+        "F-15 Strike Eagle"
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "label": "Top 5 Movies — domestic weekend February 28-March 2",
+      "items": [
+        "Pretty in Pink",
+        "House",
+        "Down and Out in Beverly Hills",
+        "The Color Purple",
+        "Hannah and Her Sisters"
+      ],
+      "sourceRefs": [
+        3
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Reach for the Stars",
+      "price": "$45.00",
+      "note": "$45 publisher/distributor price in review, not a dealer discount.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "Carmen Sandiego",
+      "price": "$39.95",
+      "note": "$39.95 price in review.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "Compaq Portable II base",
+      "price": "$3,499.00",
+      "note": "$3,499; 256K RAM and one 360K floppy.",
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "Radio Shack telephone-line surge protector",
+      "price": "$12.95",
+      "note": "$12.95, part 43-102, in Arlan R. Levitan column p.103.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "All The Kings Horses",
+      "artist": "The Firm",
+      "chart": "Billboard Top Rock Tracks (site archive label: Mainstream Rock Airplay)",
+      "chartDate": "1986-03-01",
+      "confidence": "exact-date",
+      "song": "All The Kings Horses",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "These Dreams",
+      "artist": "Heart",
+      "chart": "Billboard Top Rock Tracks (site archive label: Mainstream Rock Airplay)",
+      "chartDate": "1986-03-01",
+      "confidence": "exact-date",
+      "song": "These Dreams",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "What You Need",
+      "artist": "INXS",
+      "chart": "Billboard Top Rock Tracks (site archive label: Mainstream Rock Airplay)",
+      "chartDate": "1986-03-01",
+      "confidence": "exact-date",
+      "song": "What You Need",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "rank": 4,
+      "title": "Lying",
+      "artist": "Peter Frampton",
+      "chart": "Billboard Top Rock Tracks (site archive label: Mainstream Rock Airplay)",
+      "chartDate": "1986-03-01",
+      "confidence": "exact-date",
+      "song": "Lying",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "rank": 5,
+      "title": "Stereotomy",
+      "artist": "The Alan Parsons Project",
+      "chart": "Billboard Top Rock Tracks (site archive label: Mainstream Rock Airplay)",
+      "chartDate": "1986-03-01",
+      "confidence": "exact-date",
+      "song": "Stereotomy",
+      "sourceRefs": [
+        2
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Windows gets a newspaper assessment",
+      "summary": "The February 25 New York Times carries “Personal Computers; Windows Are Open at Last.” This is a dated column, not the Windows launch.",
+      "sourceRefs": [
+        6
+      ],
+      "confidence": "exact-date"
+    },
+    {
+      "headline": "BASIC on the Macintosh review desk",
+      "summary": "Charles Brannon reviews Microsoft BASIC 2.1 for Macintosh in February COMPUTE!, page 44.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "periodAd": {
+    "headline": "Pack an almanac for the chase",
+    "summary": "Where in the World Is Carmen Sandiego? — $39.95; Apple II-series, 64K and disk. World Almanac and Book of Facts included.",
+    "tagline": "Editorial period-style display based on a published review, not a reproduced advertisement.",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "market": {
+    "headline": "A smaller portable, a wider price ladder",
+    "summary": "Compaq’s $3,499 Portable II base sits above the reduced $2,199 original Portable; $4,799 buys the new machine with 640K and a 10MB hard disk. Compare complete configurations, not just the processor name.",
+    "sourceRefs": [
+      1
+    ],
+    "confidence": "same-week"
+  },
+  "worldAnchor": {
+    "headline": "Swedish prime minister Olof Palme assassinated",
+    "summary": "Olof Palme is shot in Stockholm on February 28. The assassination shocks Sweden and becomes one of the week’s defining international events.",
+    "sourceRefs": [
+      4
+    ],
+    "confidence": "exact-date"
+  },
+  "bbsNote": {
+    "headline": "The ST goes online, while telephone-line surges threaten the whole system",
+    "summary": "February COMPUTE! pairs a CompuServe-tested ST terminal review with Arlan R. Levitan’s practical telecom accessories column, p.103. These are magazine notes, not recovered BBS messages.",
+    "posts": [
+      {
+        "topic": "ST terminal software",
+        "platform": "Atari 520ST / CompuServe",
+        "text": "Editorial paraphrase: Miller tested PC/InterComm mostly on CompuServe with Hayes Smartmodem 1200; automatic dialing and saved settings make repeat connections easier."
+      },
+      {
+        "topic": "Protecting the telephone side",
+        "platform": "Telecomputing Today, COMPUTE!, February 1986",
+        "text": "Editorial paraphrase: Levitan warns that AC protection does not protect against telephone-line surges, cites Radio Shack’s $12.95 protector and Data Spec’s RS-232 protector."
+      },
+      {
+        "topic": "Printer bottlenecks",
+        "platform": "Telecomputing Today",
+        "text": "Editorial paraphrase: online printing above 300 baud can stall on slow printers; the column discusses printer buffers from 8K to 2MB."
+      }
+    ],
+    "sourceRefs": [
+      0
+    ]
+  },
+  "curiosity": {
+    "headline": "Four phone lines, three for lonely computers",
+    "summary": "Arlan R. Levitan opens his February telecom column with a technician puzzled by four telephone lines.",
+    "detail": "In the anecdote, Levitan jokes that one line is for him and three for the computers, which get lonely and call friends, then invokes WarGames. Treat this as the columnist’s humorous anecdote, not a claim of autonomous dialing. COMPUTE!, February 1986, p.103.",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "Computing review pegs are February magazine coverage, not newly asserted release dates.",
+      "Portable II unveiling occurred the previous week; February 24 reporting supplies the current peg.",
+      "Games selection is unranked; Ultima IV advertisement and Skyfox/F-15 dealer listings were spot-checked in February COMPUTE! OCR. Dealer listings do not establish release dates or stock.",
+      "Rock rankings are the dated March 1 chart; movies use February 28-March 2 weekend.",
+      "Terminal software rates do not change modem hardware speed.",
+      "No verified gadget or underground event; optional desks omitted."
+    ]
+  }
+}

@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-11",
+      "historicDate": "1986-02-24",
+      "displayDate": "Week of February 24-March 2, 1986",
+      "edition": "Issue 187 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "An empire needs more than a fleet; a detective needs more than a hunch.",
+      "leadHeadline": "Galactic conquest becomes a balancing act in Reach for the Stars",
+      "storyHeadlines": [
+        "Carmen Sandiego makes the almanac a detective’s tool",
+        "Compaq trims the luggable without surrendering the 286",
+        "Atari ST terminal software links the new desktop to online services"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-02-24.jpg",
+      "thumb": "media/thumbs/1986-02-24.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-10",
       "historicDate": "1986-02-17",
       "displayDate": "Week of February 17-23, 1986",
