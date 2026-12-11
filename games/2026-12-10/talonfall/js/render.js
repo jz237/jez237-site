@@ -1,17 +1,17 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=4';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=4';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=4';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=4';
-import { buildBossModelV2 } from './gfx/bosses.js?v=4';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=4';
-import { LOOKS } from './gfx/looks.js?v=4';
-import { createTerrain } from './gfx/terrain.js?v=4';
-import { createFX } from './gfx/fx.js?v=4';
-import { createSky } from './gfx/sky.js?v=4';
-import { createPost } from './gfx/post.js?v=4';
-import { buildHeroCraft } from './gfx/craft.js?v=4';
+import * as THREE from '../vendor/three.module.min.js?v=5';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=5';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=5';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=5';
+import { buildBossModelV2 } from './gfx/bosses.js?v=5';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=5';
+import { LOOKS } from './gfx/looks.js?v=5';
+import { createTerrain } from './gfx/terrain.js?v=5';
+import { createFX } from './gfx/fx.js?v=5';
+import { createSky } from './gfx/sky.js?v=5';
+import { createPost } from './gfx/post.js?v=5';
+import { buildHeroCraft } from './gfx/craft.js?v=5';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -103,6 +103,34 @@ export function createRenderer(canvas, opts = {}) {
     mk(2.3, 2.6, i === 0 ? 0x5ce8ff : 0xffb23c, 0.95, 91);
     g.visible = false; scene.add(g); prowlRings.push(g);
   }
+
+  // ---- form gates and the boss-core side marker ----
+  const gateMap = new Map();
+  function buildGate(kind) {
+    const g = new THREE.Group();
+    const glow = (geo, color, op, order = 60) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      m.userData.pulse = op; m.renderOrder = order; g.add(m); return m;
+    };
+    if (kind === 'beam') {
+      // a barrier at flying height: pass underneath as the prowler
+      const bar = glow(new THREE.BoxGeometry(64, 0.22, 0.3), new THREE.Color(3.2, 0.9, 0.3), 0.95); bar.position.y = PLAYFIELD.CRAFT_Y;
+      const halo = glow(new THREE.BoxGeometry(64, 1.5, 0.08), new THREE.Color(1.6, 0.4, 0.1), 0.35); halo.position.y = PLAYFIELD.CRAFT_Y;
+      for (const sx of [-1, 1]) {
+        const py = new THREE.Mesh(new THREE.BoxGeometry(0.9, PLAYFIELD.CRAFT_Y + 1.2, 0.9), new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.5, metalness: 0.7 }));
+        py.position.set(sx * 17.6, (PLAYFIELD.CRAFT_Y + 1.2) / 2, 0); g.add(py);
+        const cap = glow(new THREE.SphereGeometry(0.7, 10, 8), new THREE.Color(3.4, 1.2, 0.4), 0.9); cap.position.set(sx * 17.6, PLAYFIELD.CRAFT_Y, 0);
+      }
+    } else {
+      // live deck plating: cross it in the air
+      const strip = glow(new THREE.PlaneGeometry(64, 4), new THREE.Color(0.5, 1.6, 3.2), 0.5, 20); strip.rotation.x = -Math.PI / 2; strip.position.y = 1.2; strip.material.depthTest = false;
+      for (const dz of [-2, 2]) { const edge = glow(new THREE.PlaneGeometry(64, 0.25), new THREE.Color(1.2, 3.0, 3.6), 0.95, 21); edge.rotation.x = -Math.PI / 2; edge.position.set(0, 1.25, dz); edge.material.depthTest = false; }
+      for (let k = -4; k <= 4; k++) { const arc = glow(new THREE.PlaneGeometry(0.12, 3.6), new THREE.Color(2.4, 3.2, 3.6), 0.8, 21); arc.rotation.x = -Math.PI / 2; arc.rotation.z = (k % 2 ? 0.5 : -0.5); arc.position.set(k * 4, 1.26, 0); arc.material.depthTest = false; }
+    }
+    return g;
+  }
+  const coreRing = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.18, 8), new THREE.MeshBasicMaterial({ color: 0x5ce8ff, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  coreRing.rotation.x = -Math.PI / 2; coreRing.renderOrder = 92; coreRing.visible = false; scene.add(coreRing);
 
   // ---- entity maps ----
   const airMap = new Map(), groundMap = new Map(), pickupMap = new Map(), landmarkMap = new Map(), salvageMap = new Map();
@@ -334,6 +362,8 @@ export function createRenderer(canvas, opts = {}) {
           break;
         }
         case 'warden_spawn': visual.shakeMag = Math.max(visual.shakeMag, 0.5); break;
+        case 'gate_hit': fx.sparks(ev.x, ev.kind === 'beam' ? CY : groundY(ev.x, ev.z) + 1, ev.z, 22, 14); visual.shakeMag = Math.max(visual.shakeMag, 0.8); visual.flashMag = Math.max(visual.flashMag, 0.3); break;
+        case 'boss_core_plane': visual.flashMag = Math.max(visual.flashMag, 0.18); break;
         case 'warden_kill': {
           fx.megaBurst(ev.x, CY, ev.z, 2.2); fx.shock(ev.x, CY, ev.z, 1.5, 0.8, 0.8);
           for (let i = 0; i < 5; i++) fx.airBurst(ev.x + (Math.random() - 0.5) * 6, CY, ev.z + (Math.random() - 0.5) * 5, 1.2);
@@ -417,6 +447,15 @@ export function createRenderer(canvas, opts = {}) {
     for (const e of state.airEnemies) {
       liveAir.add(e.id);
       const m = addModel(airMap, e.id, () => buildAirModelV2(e.type), false);
+      if (e.type === 'warden' && !m.userData.crest) {
+        // each act's Warden wears its own colours
+        const col = [0xffc94a, 0xff6a2a, 0x3ad8ff, 0xb48cff, 0xff3a6a][(e.variant || 1) - 1];
+        const crest = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.09, 6, 5 + (e.variant || 1)), new THREE.MeshBasicMaterial({ color: col }));
+        crest.rotation.x = Math.PI / 2; crest.position.y = 0.5; m.add(crest);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), new THREE.MeshBasicMaterial({ color: col })); eye.position.set(0, 0.75, 0.9); m.add(eye);
+        m.userData.crest = crest;
+      }
+      if (m.userData.crest) m.userData.crest.rotation.z = visual.time * 1.4;
       m.position.set(e.x, CY, e.z);
       m.rotation.z = -(e.vx || 0) * 0.035;
       spin(m, dt);
@@ -507,6 +546,31 @@ export function createRenderer(canvas, opts = {}) {
       m.scale.setScalar(Math.min(1, sv.age * 3) * (1 + Math.sin(visual.time * 6 + sv.id) * 0.06));
     }
     prune(salvageMap, liveSv);
+
+    // form gates
+    const liveGates = new Set();
+    for (const g of state.gates || []) {
+      liveGates.add(g.id);
+      let m = gateMap.get(g.id);
+      if (!m) { m = buildGate(g.kind); gateMap.set(g.id, m); scene.add(m); }
+      m.position.set(0, 0, g.z);
+      const pulse = 0.7 + 0.3 * Math.sin(visual.time * 14 + g.id);
+      for (const c of m.children) if (c.userData.pulse) c.material.opacity = c.userData.pulse * pulse;
+    }
+    prune(gateMap, liveGates);
+
+    // which side of a boss core is open
+    const bs = state.boss, core = bs && !bs.defeated && state.status === 'boss' ? bs.parts.find((pt) => pt.isCore && pt.alive) : null;
+    coreRing.visible = !!core;
+    if (core) {
+      const keel = bs.corePlane === 'ground';
+      coreRing.position.set(core.x, keel ? groundY(core.x, core.z) + 0.6 : CY + 0.2, core.z);
+      coreRing.material.color.setHex(keel ? 0xffa030 : 0x5ce8ff);
+      coreRing.material.opacity = bs.coreShielded ? 0.25 : 0.6 + 0.3 * Math.sin(visual.time * 8);
+      coreRing.rotation.z = visual.time * (keel ? -1.2 : 1.2);
+      coreRing.scale.setScalar(core.r * (keel ? 1.5 : 1.25));
+    }
+    if (terrain.U.uCraft) { const pp = state.players[0]; terrain.U.uCraft.value.set(pp ? pp.x : 0, pp ? pp.z : 0, pp && pp.alive && (pp.morphT || 0) > 0.5 ? 1 : 0); }
 
     let n = Math.min(pBullets.instanceMatrix.count, state.playerBullets.length);
     for (let i = 0; i < n; i++) {
@@ -646,7 +710,7 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   function clearEntities() {
-    for (const map of [airMap, groundMap, pickupMap, landmarkMap, salvageMap]) { for (const m of map.values()) scene.remove(m); map.clear(); }
+    for (const map of [airMap, groundMap, pickupMap, landmarkMap, salvageMap, gateMap]) { for (const m of map.values()) scene.remove(m); map.clear(); }
     if (bossMesh) { scene.remove(bossMesh); bossMesh = null; bossMeshId = null; }
     fx.clear(); sky.reset();
   }

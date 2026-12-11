@@ -16,6 +16,11 @@ checked against its Git SHA-256 by public download. `app.js` loads `sids/` paths
 `https://media.jez237.com/experiments/sid-player/`; `_redirects` forwards old URLs. Add new
 SID tunes to R2, not Git. The files stay in Git history if they are ever needed.
 
+Bulk game assets are the next candidates (prepared December 11, 2026, not yet moved):
+`python3 scripts/move_game_assets_to_r2.py` lists a proposed 2,061 files (511 MB) in five game folders.
+`--upload` needs `CLOUDFLARE_API_TOKEN` and verifies every object by public download; `--apply` then adds the
+`_redirects` rules and removes the files from Git. Play-test each game touched before committing.
+
 GitHub Pages has no server-side redirect support for binary URLs. Its build
 therefore restores only previously served video files from R2 into the disposable
 payload, verifying every checksum. This is an intentional compatibility exception,

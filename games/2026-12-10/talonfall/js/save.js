@@ -1,5 +1,5 @@
 // Talonfall 2026 — Versioned Checkpoint Save/Continue, Reached Acts & Options Storage
-import { SAVE_KEY, SAVE_VERSION, OPT_KEY, VERSION } from './config.js?v=4';
+import { SAVE_KEY, SAVE_VERSION, OPT_KEY, VERSION } from './config.js?v=5';
 
 function getStorage(customStorage) {
   if (customStorage) return customStorage;

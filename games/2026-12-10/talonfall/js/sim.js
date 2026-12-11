@@ -1,9 +1,9 @@
 // Talonfall 2026 — Fixed-Step Deterministic Simulation Engine (60 Hz, Zero DOM / Zero Three.js)
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
-  DIFFICULTY_MULT, getRampRow,
-} from './config.js?v=4';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=4';
+  DIFFICULTY_MULT, getRampRow, UPGRADES,
+} from './config.js?v=5';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=5';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',
@@ -140,6 +140,11 @@ export function createSim(options = {}) {
     overdrive: 0,        // 0..1 meter filled by kills and salvage
     overdriveTimer: 0,   // > 0 while OVERDRIVE is running
     wardenSpawned: false,
+    gates: [],           // form gates: 'beam' (fly-height barrier, pass as prowler) and 'deck' (live plating, pass as flyer)
+    gateTimer: 30,
+    upgrades: {},        // bought between acts with salvage cores
+    salvageBank: 0,
+    overdriveMax: 8,
     events: [],          // Per-tick event stream for render, audio, achievements
     regionMedals: [],
     stats: {
@@ -163,6 +168,8 @@ export function createSim(options = {}) {
       morphs: 0,
       cannonKills: 0,
       salvageCollected: 0,
+      gatesCleared: 0,
+      gatesHit: 0,
       overdrives: 0,
       wardenKills: 0,
       droneKills: 0,
@@ -254,13 +261,13 @@ export function createSim(options = {}) {
     emit('score_pop', { x, z, pts, chain: state.chain });
   }
 
-  const OVERDRIVE_TIME = 8;
+  const odTime = () => (state.upgrades.longOverdrive ? 11 : 8);
   function chargeOverdrive(amount) {
     if (state.overdriveTimer > 0) return;
     state.overdrive = Math.min(1, state.overdrive + amount);
     if (state.overdrive >= 1) {
       state.overdrive = 1;
-      state.overdriveTimer = OVERDRIVE_TIME;
+      state.overdriveTimer = odTime(); state.overdriveMax = odTime();
       state.stats.overdrives++;
       emit('overdrive_start', {});
     }
@@ -496,6 +503,8 @@ export function createSim(options = {}) {
       age: 0,
       parts,
       coreShielded: parts.some((p) => p.shieldsCore && p.alive),
+      corePlane: 'air',    // which form can hurt the core right now: 'air' flyer guns, 'ground' prowler cannon
+      corePlaneT: 0,
       defeated: false,
       deathTimer: 0,
     };
@@ -695,7 +704,7 @@ export function createSim(options = {}) {
         const d = Math.sqrt(dist2(b.tx, b.tz, part.x, part.z));
         if (d <= blastR + part.r) {
           hitSomething = true;
-          damageBossPart(part, 3.2 + (b.level - 1) * 1.1, b.tx, b.tz);
+          damageBossPart(part, 3.2 + (b.level - 1) * 1.1, b.tx, b.tz, 'bomb');
         }
       }
     }
@@ -709,8 +718,18 @@ export function createSim(options = {}) {
     emit('bomb_impact', { x: b.tx, z: b.tz, y: terr.height, r: blastR, hit: hitSomething, isWater: terr.isWater });
   }
 
-  function damageBossPart(part, dmg, hx, hz) {
+  // The core opens to one form at a time: sky-side to the flyer's guns, keel vent to the prowler's cannon.
+  const CORE_MULT = {
+    air:    { gun: 1, missile: 1, special: 1, bomb: 0.2, cannon: 0.12 },
+    ground: { gun: 0.12, missile: 0.5, special: 1, bomb: 0.35, cannon: 1 },
+  };
+  function damageBossPart(part, dmg, hx, hz, source = 'gun') {
     if (!part.alive) return;
+    if (part.isCore && state.boss) {
+      const m = CORE_MULT[state.boss.corePlane][source] ?? 1;
+      if (m < 0.5 && state.tick % 6 === 0) emit('shield_deflect', { x: hx, z: hz });
+      dmg *= m;
+    }
     part.hp -= dmg;
     part.hitFlash = 0.12;
     emit('boss_part_hit', { x: hx, z: hz, partId: part.id });
@@ -763,14 +782,51 @@ export function createSim(options = {}) {
   }
 
   // Mid-region elite: one Warden per region, a heavy sentinel that parks at the top of the screen
+  // ---- salvage upgrades, offered between acts ----
+  const UPGRADE_IDS = ['quickMorph', 'holdPlus', 'tractor', 'cannonPlus', 'longOverdrive', 'plating'];
+  function upgradeOffer() {
+    const pool = UPGRADE_IDS.filter((id) => !state.upgrades[id]);
+    if (!pool.length) return [];
+    const start = (state.act * 2) % pool.length;
+    const out = [];
+    for (let i = 0; i < Math.min(3, pool.length); i++) out.push(pool[(start + i) % pool.length]);
+    return out.map((id) => ({ id, ...UPGRADES[id], affordable: state.salvageBank >= UPGRADES[id].cost }));
+  }
+  function applyUpgrade(id) {
+    state.upgrades[id] = true;
+    if (id === 'holdPlus') { state.brakeMax = 9; state.brake = 9; }
+    if (id === 'plating') for (const p of state.players) { p.maxShield = 4; p.shield = Math.min(4, p.shield + 1); }
+  }
+  function buyUpgrade(id) {
+    const def = UPGRADES[id];
+    if (!def || state.upgrades[id] || state.salvageBank < def.cost) return false;
+    state.salvageBank -= def.cost;
+    applyUpgrade(id);
+    emit('upgrade', { id });
+    return true;
+  }
+
+  // ---- form gates ----
+  function spawnGateRun() {
+    const kind = nextRand() < 0.5 ? 'beam' : 'deck';
+    let n = 1;
+    if (state.act >= 2 && nextRand() < 0.5) n++;
+    if (state.act >= 4 && nextRand() < 0.45) n++;
+    for (let i = 0; i < n; i++) {
+      state.gates.push({ id: state.nextEntityId++, kind, z: PLAYFIELD.Z_TOP - 7 - i * 8, half: kind === 'deck' ? 2.0 : 0.7, hit: {}, age: 0 });
+    }
+    emit('gate_warn', { kind, count: n });
+  }
+
+  const WARDEN_NAMES = ['WARDEN SENTINEL', 'WARDEN HAMMER', 'WARDEN TEMPEST', 'WARDEN AEGIS', 'WARDEN SOVEREIGN'];
   function spawnWarden(ramp) {
     const spec = AIR_TYPES.warden;
     const hp = Math.round(spec.hp * ramp.hpScale * (state.coop ? 1.5 : 1));
     state.airEnemies.push(makeAir('warden', 0, PLAYFIELD.Z_TOP - 6, {
-      vz: spec.speed, hp, maxHp: hp, fireCd: 2.4, pattern: 0, leaving: false, elite: true,
+      vz: spec.speed, hp, maxHp: hp, fireCd: 2.4, pattern: 0, leaving: false, elite: true, variant: clamp(state.act, 1, 5),
     }));
     state.wardenSpawned = true;
-    emit('warden_spawn', { region: state.region, hp });
+    emit('warden_spawn', { region: state.region, hp, variant: clamp(state.act, 1, 5), name: WARDEN_NAMES[clamp(state.act, 1, 5) - 1] });
   }
 
   function killAirEnemy(e, source = 'gun', split = true) {
@@ -863,7 +919,7 @@ export function createSim(options = {}) {
     if (state.boss && !state.boss.defeated && state.status === 'boss') {
       for (const part of state.boss.parts) {
         if (!part.alive || (part.isCore && state.boss.coreShielded)) continue;
-        damageBossPart(part, 8, part.x, part.z);
+        damageBossPart(part, 8, part.x, part.z, 'special');
       }
     }
     state.stats.maxSpecialKills = Math.max(state.stats.maxSpecialKills, kills + Math.floor(clearedShots / 2));
@@ -951,6 +1007,14 @@ export function createSim(options = {}) {
     const b = state.boss;
     if (!b) return;
     b.age += dt;
+    if (state.status === 'boss' && !b.defeated) {
+      b.corePlaneT += dt;
+      if (b.corePlaneT >= 9) {
+        b.corePlaneT = 0;
+        b.corePlane = b.corePlane === 'air' ? 'ground' : 'air';
+        emit('boss_core_plane', { plane: b.corePlane, shielded: b.coreShielded });
+      }
+    }
     if (state.status === 'boss_intro') {
       state.bossIntroTimer -= dt;
       b.z += (b.targetZ - b.z) * Math.min(1, dt * 2.5);
@@ -1074,6 +1138,7 @@ export function createSim(options = {}) {
         fire: !!inp.fire,
         bomb: !!inp.bomb,
         special: !!inp.special,
+        hold: !!inp.hold,
         morph: !!inp.morph,
       };
     });
@@ -1095,13 +1160,13 @@ export function createSim(options = {}) {
     let groundFrac = 0, aliveN = 0;
     for (const p of state.players) { if (p.alive) { aliveN++; groundFrac += p.morphT; } }
     groundFrac = aliveN ? groundFrac / aliveN : 0;
-    // A prowler drives the scroll (from v2.3): pull back to hold it, keep holding to back up. The hold meter limits
+    // A prowler drives the scroll (from v2.3): hold the HOLD button to stop it, keep holding to back up. The hold meter limits
     // how long, so the scroll cannot be parked to farm points. Flyers, boss fights and co-op with anyone airborne roll on.
     let wantK = 1;
     if (state.status === 'playing') {
-      let onDeck = 0, pull = -1;
-      state.players.forEach((p, i) => { if (p.alive) { if (p.morphT > 0.5) onDeck++; pull = Math.max(pull, normInputs[i] ? normInputs[i].mz : -1); } });
-      if (aliveN > 0 && onDeck === aliveN && pull >= 0.25 && state.brake > 0) {
+      let onDeck = 0, holding = false;
+      state.players.forEach((p, i) => { if (p.alive) { if (p.morphT > 0.5) onDeck++; if (normInputs[i] && normInputs[i].hold) holding = true; } });
+      if (aliveN > 0 && onDeck === aliveN && holding && state.brake > 0) {
         state.brakeHoldT += dt;
         wantK = state.brakeHoldT > 0.6 && state.worldZ > state.maxWorldZ - 30 ? -0.6 : 0;
       } else state.brakeHoldT = 0;
@@ -1119,7 +1184,7 @@ export function createSim(options = {}) {
     // Overdrive countdown
     if (state.overdriveTimer > 0) {
       state.overdriveTimer -= dt;
-      state.overdrive = Math.max(0, state.overdriveTimer / OVERDRIVE_TIME);
+      state.overdrive = Math.max(0, state.overdriveTimer / odTime());
       if (state.overdriveTimer <= 0) { state.overdriveTimer = 0; state.overdrive = 0; emit('overdrive_end', {}); }
     }
     const od = state.overdriveTimer > 0;
@@ -1195,6 +1260,14 @@ export function createSim(options = {}) {
         }
       }
 
+      // Form gates: the level asks for a change of form
+      if (!state.bossOnly && !(state.region === 1 && state.mode === 'campaign' && state.regionTime < 55)) {
+        state.gateTimer -= dt * Math.max(0, state.scrollK);
+        if (state.gateTimer <= 0 && ratio < 0.9 && state.gates.length === 0) {
+          spawnGateRun();
+          state.gateTimer = 30 + nextRand() * 14 - state.act * 1.5;
+        }
+      }
       if (state.featureMachine === 'warden' && state.regionTime > 3 && !state.airEnemies.some((e) => e.type === 'warden')) spawnWarden(ramp);
       // One Warden sentinel per region, just before the mid-region checkpoint
       if (!state.wardenSpawned && ratio >= 0.40 && ratio < 0.8 && !state.featureMachine && !state.bossOnly
@@ -1224,8 +1297,8 @@ export function createSim(options = {}) {
       // Morph: flyer <-> ground prowler. A brief phase shift protects the craft while it changes.
       if (inp.morph && !p.prevMorph && p.morphCd <= 0) {
         p.form = p.form === 'air' ? 'ground' : 'air';
-        p.morphCd = 0.85;
-        p.morphShield = 0.42;
+        p.morphCd = state.upgrades.quickMorph ? 0.45 : 0.85;
+        p.morphShield = state.upgrades.quickMorph ? 0.6 : 0.42;
         state.stats.morphs++;
         emit('morph', { playerId: p.id, x: p.x, z: p.z, form: p.form });
       }
@@ -1395,12 +1468,13 @@ export function createSim(options = {}) {
       if (inp.special) fireSpecial(p);
 
       // Prowler on the deck: salvage data cores, and ramming a ground machine hurts both
-      if (isGround) {
+      if (isGround || state.upgrades.tractor) {
         for (const sv of state.salvage) {
           if (sv._dead) continue;
           if (dist2(sv.x, sv.z, p.x, p.z) <= 2.7 * 2.7) {
             sv._dead = true;
             state.stats.salvageCollected++;
+            state.salvageBank++;
             addScore(sv.value, false);
             state.chainTimer = Math.max(state.chainTimer, 3.6);
             chargeOverdrive(0.07);
@@ -1408,7 +1482,7 @@ export function createSim(options = {}) {
             if (state.stats.salvageCollected % 6 === 0) spawnPickup(sv.x, sv.z - 2);
           }
         }
-        for (const g of state.groundEnemies) {
+        if (isGround) for (const g of state.groundEnemies) {
           if (g._dead || g.hidden || g.type === 'cache') continue;
           const rr = g.r * 0.72 + 0.7;
           if (dist2(g.x, g.z, p.x, p.z) <= rr * rr && (g.ramCd || 0) <= 0) {
@@ -1481,7 +1555,7 @@ export function createSim(options = {}) {
           if (!part.alive || part.kind === 'ground') continue;
           if (part.isCore && state.boss.coreShielded) continue;
           if (dist2(b.x, b.z, part.x, part.z) <= (part.r + 0.65) * (part.r + 0.65)) {
-            damageBossPart(part, b.dmg, b.x, b.z);
+            damageBossPart(part, b.dmg, b.x, b.z, 'gun');
             consumed = true;
             break;
           }
@@ -1518,7 +1592,7 @@ export function createSim(options = {}) {
           if (g._dead || (g.hidden && !g.detected)) continue;
           if (dist2(b.x, b.z, g.x, g.z) <= (g.r * 0.85 + 0.4) * (g.r * 0.85 + 0.4)) {
             hit = true;
-            g.hp -= b.dmg;
+            g.hp -= b.dmg * (state.upgrades.cannonPlus ? 1.35 : 1);
             g.hitFlash = 0.1;
             emit('cannon_hit', { x: b.x, z: b.z });
             if (g.hp <= 0) destroyGroundUnit(g, false, 'cannon');
@@ -1532,7 +1606,7 @@ export function createSim(options = {}) {
           if (part.isCore && state.boss.coreShielded) continue;
           if (dist2(b.x, b.z, part.x, part.z) <= (part.r + 0.4) * (part.r + 0.4)) {
             hit = true;
-            damageBossPart(part, b.dmg * 2.6, b.x, b.z);
+            damageBossPart(part, b.dmg * 2.6 * (state.upgrades.cannonPlus ? 1.35 : 1), b.x, b.z, 'cannon');
             break;
           }
         }
@@ -1553,7 +1627,7 @@ export function createSim(options = {}) {
         m.vz += ((dz / len) * spd - m.vz) * k;
         if (len <= (tgt.r || 1) + 0.7) {
           emit('missile_hit', { x: m.x, z: m.z, plane: m.plane });
-          if (tgt.maxHp !== undefined && tgt.ox !== undefined) damageBossPart(tgt, m.dmg * 1.6, m.x, m.z);
+          if (tgt.maxHp !== undefined && tgt.ox !== undefined) damageBossPart(tgt, m.dmg * 1.6, m.x, m.z, 'missile');
           else if (m.plane === 'ground') { tgt.hp -= m.dmg; tgt.hitFlash = 0.14; if (tgt.hp <= 0) destroyGroundUnit(tgt, false, 'missile'); }
           else { tgt.hp -= m.dmg; tgt.hitFlash = 0.14; if (tgt.hp <= 0) killAirEnemy(tgt, 'missile'); }
           state.playerMissiles.splice(i, 1);
@@ -1591,8 +1665,23 @@ export function createSim(options = {}) {
           e.fireCd -= dt * (0.5 + ramp.fireRate * 0.55);
           if (e.fireCd <= 0 && e.z > -20) {
             const spd = ramp.shotSpeed * 0.72 + 2.2;
-            const pat = e.pattern++ % 3;
-            if (pat === 0) {
+            const v = e.variant || 1;
+            const pat = e.pattern++ % (v >= 2 ? 4 : 3);
+            if (pat === 3) {
+              // signature attack of the act's Warden
+              if (v === 2) {            // Hammer: three fast heavy bolts
+                for (let k = 0; k < 3; k++) { const a = aimedVelocity(e.x, e.z + 1.4, spd * (1.25 + k * 0.12), 0.9); fireEnemyShot(e.x + (k - 1) * 1.6, e.z + 1.4, a.vx, a.vz, 'orb', 'boss'); }
+              } else if (v === 3) {     // Tempest: two-armed spiral
+                for (let k = 0; k < 8; k++) for (const arm of [0, Math.PI]) {
+                  const a = e.age * 1.3 + arm + k * 0.34;
+                  fireEnemyShot(e.x, e.z, Math.sin(a) * spd * (0.6 + k * 0.05), Math.cos(a) * spd * (0.6 + k * 0.05), 'dart', 'boss');
+                }
+              } else {                  // Aegis / Sovereign: a wall of bolts with one gap to slip through
+                const gap = Math.floor(nextRand() * 9);
+                for (let k = 0; k < 11; k++) { if (k === gap || k === gap + 1) continue; fireEnemyShot(-15 + k * 3, e.z + 1, 0, spd * 0.8, 'orb', 'boss'); }
+                if (v >= 5) { const a = aimedVelocity(e.x, e.z + 1, spd * 1.15, 0.95); fireEnemyShot(e.x, e.z + 1, a.vx, a.vz, 'orb', 'boss'); }
+              }
+            } else if (pat === 0) {
               const v0 = aimedVelocity(e.x, e.z, spd, 0.9);
               const a0 = Math.atan2(v0.vx, v0.vz);
               for (let k = -2; k <= 2; k++) fireEnemyShot(e.x, e.z + 1.6, Math.sin(a0 + k * 0.2) * spd, Math.cos(a0 + k * 0.2) * spd, 'dart', 'boss');
@@ -1847,6 +1936,31 @@ export function createSim(options = {}) {
       if (sv._dead || sv.z > PLAYFIELD.Z_BOTTOM + 5) state.salvage.splice(i, 1);
     }
 
+    // Form gates ride the deck. A beam gate catches flyers, live plating catches prowlers.
+    for (let i = state.gates.length - 1; i >= 0; i--) {
+      const g = state.gates[i];
+      g.z += scrollDz;
+      g.age += dt;
+      for (const p of state.players) {
+        if (!p.alive || g.hit[p.id]) continue;
+        const wrong = g.kind === 'beam' ? p.morphT < 0.5 : p.morphT >= 0.5;
+        if (wrong && Math.abs(p.z - g.z) <= g.half + 0.9) {
+          g.hit[p.id] = true;
+          state.stats.gatesHit++;
+          emit('gate_hit', { x: p.x, z: g.z, kind: g.kind, playerId: p.id });
+          damagePlayer(p, 'gate');
+        }
+      }
+      if (g.z > PLAYFIELD.Z_BOTTOM + 4) {
+        if (!Object.keys(g.hit).length && state.status === 'playing') {
+          state.stats.gatesCleared++;
+          addScore(250, false);
+          emit('gate_clear', { kind: g.kind });
+        }
+        state.gates.splice(i, 1);
+      }
+    }
+
     // Scroll craters, landmarks & special waves
     for (let i = state.craters.length - 1; i >= 0; i--) {
       const c = state.craters[i];
@@ -1908,6 +2022,7 @@ export function createSim(options = {}) {
     state.groundShots.length = 0;
     state.playerMissiles.length = 0;
     state.salvage.length = 0;
+    state.gates.length = 0; state.gateTimer = 18;
     state.wardenSpawned = false;
     state.overdriveTimer = 0;
     state.overdrive = Math.min(state.overdrive, 0.5);
@@ -1949,6 +2064,8 @@ export function createSim(options = {}) {
       restarts: state.restarts,
       ranked: state.ranked,
       snapshot: snap,
+      upgrades: Object.keys(state.upgrades),
+      salvageBank: state.salvageBank,
     };
   }
 
@@ -1958,6 +2075,8 @@ export function createSim(options = {}) {
     state.restarts = save.restarts || 0;
     state.ranked = !!save.ranked;
     restartFromCheckpoint();
+    for (const id of save.upgrades || []) if (UPGRADES[id]) applyUpgrade(id);
+    state.salvageBank = save.salvageBank || 0;
     // Restoring a saved run is NOT a death restart — keep exact saved restart count
     state.restarts = save.restarts || 0;
     return true;
@@ -1976,6 +2095,8 @@ export function createSim(options = {}) {
     step,
     restartFromCheckpoint,
     exportSaveData,
+    upgradeOffer,
+    buyUpgrade,
     restoreFromSave,
     getTerrainAt,
     currentRamp,
