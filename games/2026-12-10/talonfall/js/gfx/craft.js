@@ -82,6 +82,6 @@ export function buildHeroCraft(playerIndex = 0) {
   const rim = add(new THREE.TorusGeometry(2.25, 0.035, 6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.2, 2.8), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), 0, 0, -0.1, Math.PI / 2);
   shield.add(rim); rim.position.set(0, 0, 0);
 
-  g.scale.setScalar(0.92);
+  g.scale.setScalar(1.18);
   return g;
 }

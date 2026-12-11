@@ -2,7 +2,8 @@
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
 import * as THREE from '../vendor/three.module.min.js?v=2';
 import { PLAYFIELD, SHOT_THEMES } from './config.js?v=2';
-import { buildAirModel, buildGroundModel, buildLandmarkModel, buildPickupModel } from './models.js?v=2';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2 } from './gfx/units.js?v=2';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=2';
 import { buildBossModelV2 } from './gfx/bosses.js?v=2';
 import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=2';
 import { LOOKS } from './gfx/looks.js?v=2';
@@ -224,7 +225,7 @@ export function createRenderer(canvas, opts = {}) {
       if (envRT) envRT.dispose();
       envRT = next; scene.environment = envRT.texture;
     }
-    scene.environmentIntensity = 0.45 * L.ambient;
+    scene.environmentIntensity = 0.95 * L.ambient;
 
     const U = terrain.U;
     U.uCloud.value.set(L.cloudShadow * clamp(0.35 + L.cloudLow + L.cloudHigh, 0, 1), visual.time * 2.2, visual.time * 0.8);
@@ -326,7 +327,7 @@ export function createRenderer(canvas, opts = {}) {
     const liveAir = new Set();
     for (const e of state.airEnemies) {
       liveAir.add(e.id);
-      const m = addModel(airMap, e.id, () => buildAirModel(e.type), false);
+      const m = addModel(airMap, e.id, () => buildAirModelV2(e.type), false);
       m.position.set(e.x, CY, e.z);
       m.rotation.z = -(e.vx || 0) * 0.035;
       spin(m, dt);
@@ -339,9 +340,9 @@ export function createRenderer(canvas, opts = {}) {
           ? (m.userData.baffleGlowMat || (m.userData.baffleGlowMat = new THREE.MeshStandardMaterial({ color: 0xffe49c, emissive: 0xff8c1a, emissiveIntensity: 3.0, metalness: 0.8, roughness: 0.15 })))
           : (m.userData.baffleIdleMat || (m.userData.baffleIdleMat = new THREE.MeshStandardMaterial({ color: 0xbcc7cf, metalness: 0.85, roughness: 0.2 })));
       }
-      m.scale.setScalar(e.hitFlash > 0 ? 1.16 : 1.0);
+      m.scale.setScalar(e.hitFlash > 0 ? 1.5 : 1.32);
       if (e.hitFlash > 0 && (frameN & 1)) fx.hitSpark(e.x, CY, e.z);
-      if (dt > 0.002 && (frameN + e.id) % 3 === 0) fx.exhaust(e.x, CY, e.z - 0.9, [2.6, 0.8, 2.2, 0.7], [0.6, 0.05, 0.8, 0], 0.55);
+      if (dt > 0.002 && (frameN + e.id) % 3 === 0) fx.exhaust(e.x, CY, e.z - 1.2, [3.0, 1.5, 0.4, 0.7], [1.0, 0.2, 0.0, 0], 0.6);
     }
     prune(airMap, liveAir);
 
@@ -349,13 +350,13 @@ export function createRenderer(canvas, opts = {}) {
     const p0 = state.players[0];
     for (const g of state.groundEnemies) {
       liveGround.add(g.id);
-      const m = addModel(groundMap, g.id, () => buildGroundModel(g.type), true);
+      const m = addModel(groundMap, g.id, () => buildGroundModelV2(g.type), true);
       m.visible = !g.hidden || g.detected;
       const t = terrain.groundAt(g.x, g.z);
       m.position.set(g.x, g.type === 'gunboat' ? Math.max(t.w, t.h) : Math.max(t.h, t.w - 0.1), g.z);
       spin(m, dt);
       if (m.userData.turretHead && p0) m.userData.turretHead.rotation.y = Math.atan2(p0.x - g.x, p0.z - g.z);
-      m.scale.setScalar(g.hitFlash > 0 ? 1.12 : 1.0);
+      m.scale.setScalar(g.hitFlash > 0 ? 1.34 : 1.2);
       if (g.type === 'gunboat' && dt > 0.002 && (frameN + g.id) % 4 === 0) fx.vapour(g.x, t.w + 0.1, g.z + 1.6);
     }
     prune(groundMap, liveGround);
@@ -363,7 +364,7 @@ export function createRenderer(canvas, opts = {}) {
     const liveLm = new Set();
     for (const lm of state.landmarks) {
       liveLm.add(lm.id);
-      const m = addModel(landmarkMap, lm.id, () => buildLandmarkModel(lm.id), true);
+      const m = addModel(landmarkMap, lm.id, () => buildLandmarkV2(lm.id), true);
       m.position.set(lm.x, groundY(lm.x, lm.z), lm.z);
       spin(m, dt);
     }
@@ -399,7 +400,7 @@ export function createRenderer(canvas, opts = {}) {
     const livePk = new Set();
     for (const pk of state.pickups) {
       livePk.add(pk.id);
-      const m = addModel(pickupMap, pk.id, () => buildPickupModel(pk.kind), false);
+      const m = addModel(pickupMap, pk.id, () => buildPickupModelV2(pk.kind), false);
       m.position.set(pk.x, CY, pk.z);
       m.rotation.y += 2.6 * dt;
       m.scale.setScalar(1 + Math.sin(visual.time * 8 + pk.id) * 0.12);

@@ -3,7 +3,7 @@
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
 import * as THREE from '../../vendor/three.module.min.js?v=2';
 import { REGIONS } from '../config.js?v=2';
-import { sampleRegionTerrain, valueNoise2D } from '../rng.js?v=2';
+import { valueNoise2D } from '../rng.js?v=2';
 import { LOOKS } from './looks.js?v=2';
 import { hexLin, clamp, smooth, rng } from './util.js?v=2';
 import { createPropLibrary } from './scatter.js?v=2';
@@ -21,9 +21,9 @@ vTD = aD; vTN = normal;
 const TERRAIN_FRAG_HEAD = /* glsl */`
 uniform sampler2D uNoise; uniform sampler2D uGrad;
 uniform float uTime; uniform float uBase;
-uniform vec3 uCol[10]; uniform vec4 uPat[6]; uniform vec3 uCrk[2]; uniform vec3 uCloud;
+uniform vec3 uCol[10]; uniform vec4 uPat[6]; uniform vec3 uCrk[2]; uniform vec3 uCloud; uniform vec4 uTech[2];
 varying vec3 vTW; varying vec4 vTD; varying vec3 vTN;
-vec3 tAlb; float tRgh; vec3 tEmi; vec3 tBmp;
+vec3 tAlb; float tRgh; vec3 tEmi; vec3 tBmp; float tMet;
 float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void terrainShade() {
   tEmi = vec3(0.0);
@@ -51,6 +51,7 @@ void terrainShade() {
   vec3 c = mix(cLow, cMid, smoothstep(0.06, 0.42, hn));
   c = mix(c, cHigh, smoothstep(0.5, 0.95, hn));
   float rough = p2.w;
+  float met = 0.0;
 
   float mossK = p2.z * smoothstep(0.45, 0.7, n2.r + n1.g * 0.4) * (1.0 - steep);
   c = mix(c, cLow * vec3(0.72, 0.95, 0.62), mossK * 0.6);
@@ -107,6 +108,63 @@ void terrainShade() {
     tEmi += crk * lamp * k * 1.6;
     rough = mix(rough, 0.55, k * 0.5);
   }
+
+  // ---- machine-world plating: bevelled panels, vents, hatches, lit strips, circuits, ribbed walls ----
+  vec4 T = mix(uTech[0], uTech[1], m);     // weight, panel size, circuit glow, metalness
+  vec3 techBmp = vec3(0.0);
+  if (T.x > 0.01) {
+    float S = T.y;
+    vec2 pw = w / S;
+    pw.x += step(0.5, fract(floor(pw.y) * 0.5)) * 0.5;
+    vec2 pid = floor(pw); vec2 pf = fract(pw);
+    float h1 = tHash(pid), h2 = tHash(pid + 17.7);
+    float ed = min(min(pf.x, 1.0 - pf.x), min(pf.y, 1.0 - pf.y));
+    float seam = 1.0 - smoothstep(0.012, 0.03, ed);
+    vec2 qf = fract(pw * 3.0); float qh = tHash(floor(pw * 3.0) + 5.1);
+    float sub = step(0.5, h1);
+    float qseam = (1.0 - smoothstep(0.02, 0.06, min(min(qf.x, 1.0 - qf.x), min(qf.y, 1.0 - qf.y)))) * sub;
+    vec3 tc = mix(cLow, cMid, h1);
+    tc = mix(tc, cHigh, step(0.86, h2));
+    tc *= 0.86 + 0.22 * qh * sub;
+    float tr = mix(0.2, 0.55, tHash(pid + 3.3)) + (n3.r - 0.5) * 0.25;
+    float inner = step(0.18, pf.x) * step(pf.x, 0.82) * step(0.22, pf.y) * step(pf.y, 0.78);
+    float vent = step(h2, 0.14) * inner * step(0.5, fract(pf.y * 10.0));
+    tc = mix(tc, vec3(0.012), vent); tr = mix(tr, 0.9, vent);
+    float hatch = step(0.72, h2) * step(h2, 0.8) * (1.0 - smoothstep(0.015, 0.035, abs(length(pf - 0.5) - 0.3)));
+    tc = mix(tc, cCliff * 0.5, hatch);
+    float strip = step(0.9, h1) * (1.0 - smoothstep(0.02, 0.04, abs(pf.y - 0.5))) * step(0.15, pf.x) * step(pf.x, 0.85);
+    float lampDot = step(0.93, h2) * (1.0 - smoothstep(0.03, 0.06, length(pf - 0.5)));
+    tc *= 1.0 - 0.75 * max(seam, qseam * 0.6);
+    // walls
+    vec2 wv = vec2((w.x + w.y) * 1.1, vTW.y * 2.2);
+    vec2 wfr = fract(wv);
+    vec3 wc = cCliff * (0.7 + 0.3 * step(0.12, wfr.x)) * (0.8 + 0.4 * tHash(floor(wv)));
+    float win = step(0.86, tHash(floor(wv) + 2.7)) * step(0.25, wfr.x) * step(wfr.x, 0.75) * step(0.3, wfr.y) * step(wfr.y, 0.7);
+    tc = mix(tc, wc, steep);
+    // worn rims, some with hazard striping
+    float rim = smoothstep(0.05, 0.16, -vTD.w) * (1.0 - steep);
+    float hz = step(0.5, fract((w.x + w.y) * 0.85));
+    tc = mix(tc, mix(vec3(0.02), vec3(0.85, 0.6, 0.05), hz), rim * step(0.6, tHash(floor(w / 9.5) + 1.3)) * 0.9);
+    tc += rim * 0.12;
+    // circuits with travelling pulses
+    vec2 cw = w / (S * 3.0); vec2 cf = fract(cw); vec2 cid = floor(cw);
+    float lx = (1.0 - smoothstep(0.0, 0.018, abs(cf.x - 0.5))) * step(0.5, tHash(cid + 3.3));
+    float lz = (1.0 - smoothstep(0.0, 0.018, abs(cf.y - 0.5))) * step(0.5, tHash(cid + 9.1));
+    float pulse = 0.25 + 0.75 * pow(0.5 + 0.5 * sin((w.x + w.y) * 0.55 - uTime * 2.6 + tHash(cid) * 20.0), 8.0);
+    float circ = max(lx, lz) * pulse * T.z * (1.0 - steep);
+    tEmi += crk * (circ * 2.4 + strip * 2.0 + lampDot * 3.0 + win * steep * 1.8) * T.x;
+    float bk2 = 1.1 / max(S * 0.3, 0.5);
+    techBmp.x = (smoothstep(0.93, 0.98, pf.x) - smoothstep(0.07, 0.02, pf.x)) * bk2;
+    techBmp.z = (smoothstep(0.07, 0.02, pf.y) - smoothstep(0.93, 0.98, pf.y)) * bk2;
+    techBmp *= T.x * (1.0 - steep);
+    c = mix(c, tc, T.x);
+    rough = mix(rough, clamp(tr, 0.12, 0.95), T.x);
+    met = T.w * (1.0 - vent) * T.x;
+    // overgrowth creeping over the plating
+    float og = mossK * T.x;
+    c = mix(c, vec3(0.13, 0.27, 0.09) * (0.7 + 0.6 * n3.g), og * 0.9);
+    rough = mix(rough, 0.92, og); met *= 1.0 - og;
+  }
   float snowK = p1.x * smoothstep(p2.y - 0.16, p2.y + 0.12, hn + (n2.r - 0.5) * 0.35) * (1.0 - steep * 0.85);
   c = mix(c, vec3(0.86, 0.91, 0.98) * (0.9 + 0.12 * n3.g), snowK);
   rough = mix(rough, 0.5, snowK);
@@ -140,8 +198,8 @@ void terrainShade() {
   vec4 gB = texture2D(uGrad, w * 0.041 + vec2(0.37, 0.11));
   vec2 bg = (gA.rg - 0.5) * 0.9 + (gB.ba - 0.5) * 0.6 + (texture2D(uGrad, w * 0.83 + vec2(0.4, 0.2)).ba - 0.5) * 0.7;
   float bk = mix(0.9, 0.25, snowK) * (1.0 - 0.7 * step(rough, 0.12));
-  tBmp = vec3(-bg.x, 0.0, bg.y) * bk;
-  tAlb = c; tRgh = clamp(rough, 0.04, 1.0);
+  tBmp = vec3(-bg.x, 0.0, bg.y) * bk * (1.0 - 0.75 * T.x) + techBmp * (1.0 - snowK);
+  tAlb = c; tRgh = clamp(rough, 0.04, 1.0); tMet = met * (1.0 - snowK) * (1.0 - puddle * 0.3);
 }
 `;
 
@@ -168,7 +226,7 @@ void waterShade() {
   vec3 foamC = mix(uWCol[2], uWCol[5], m);
   vec4 q0 = mix(uWPar[0], uWPar[3], m);   // foam, lava, floes, cloudsea
   vec4 q1 = mix(uWPar[1], uWPar[4], m);   // rough, opacity, scale, flow
-  vec4 q2 = mix(uWPar[2], uWPar[5], m);   // glint
+  vec4 q2 = mix(uWPar[2], uWPar[5], m);   // glint, self-glow
   float d = vWD.y;
   vec2 w = vWW; float t = uTime;
   vec2 fl = vec2(0.0, t * q1.w * 0.35);
@@ -218,6 +276,8 @@ void waterShade() {
   c *= 1.0 - 0.4 * smoothstep(0.5, 0.68, cs) * uCloud.x;
   wAlb = c; wA = clamp(alpha * edgeA, 0.0, 1.0); wRgh = clamp(rough, 0.03, 1.0); wEmi = emi;
   wBmp = vec3(-grad.x, 0.0, grad.y) * mix(0.55, 0.15, foam);
+  emi += mix(deep, shallow, 0.65) * q2.y * (0.55 + 0.6 * nA.r) * (1.0 - foam * 0.5);
+  wEmi = emi;
   wGl = q2.x * (1.0 - foam) * (1.0 - q0.y) * (1.0 - q0.w);
 }
 `;
@@ -243,7 +303,7 @@ export function createTerrain({ scene, tier, tex }) {
   const NX = Math.round((2 * XH) / STEP);
   const NZ = Math.round(D / STEP);
   const FAR = 84, NEAR = 42;
-  const PROP_MULT = HI ? 3.2 : 1.5;
+  const PROP_MULT = HI ? 1.5 : 0.8;
   const PROP_CAP = HI ? 720 : 320;
 
   // ---- uniforms shared by terrain and water ------------------------------------------------
@@ -252,7 +312,7 @@ export function createTerrain({ scene, tier, tex }) {
     uTime: { value: 0 }, uWorldZ: { value: 0 }, uBase: { value: 1 },
     uCol: { value: new Float32Array(30) }, uPat: { value: new Float32Array(24) }, uCrk: { value: new Float32Array(6) },
     uCloud: { value: new THREE.Vector3(0.4, 0, 0) },
-    uWCol: { value: new Float32Array(18) }, uWPar: { value: new Float32Array(24) },
+    uWCol: { value: new Float32Array(18) }, uWPar: { value: new Float32Array(24) }, uTech: { value: new Float32Array(8) },
     uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uSkyC: { value: new THREE.Color(0.5, 0.7, 1) },
   };
 
@@ -260,6 +320,7 @@ export function createTerrain({ scene, tier, tex }) {
   patch(terrainMat, 'tf-terrain', TERRAIN_VERT_HEAD, TERRAIN_VERT_BODY, TERRAIN_FRAG_HEAD, [
     ['#include <color_fragment>', 'terrainShade(); diffuseColor.rgb = tAlb;'],
     ['#include <roughnessmap_fragment>', 'roughnessFactor = tRgh;'],
+    ['#include <metalnessmap_fragment>', 'metalnessFactor = tMet;'],
     ['#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * tBmp);'],
     ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += tEmi;'],
   ], U);
@@ -297,16 +358,50 @@ export function createTerrain({ scene, tier, tex }) {
     return p.a + (q.a - p.a) * ((wz - p.wz) / Math.max(1e-6, q.wz - p.wz));
   }
 
+
+  // ---- machine-world surface --------------------------------------------------------------------
+  // The visible ground is a deck of raised blocks, pads and service slots, with a hard-walled canal that
+  // follows the same meander the sim uses for water, and taller superstructure rising beside the corridor.
+  const ih = (x, z, sd) => { let n = (Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(sd | 0, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const BX = 9.5, BZ = 12.5, PAD = 3.1;
+  function deckH(reg, wx, wz) {
+    const seed = reg.seed, wl = reg.waterLevel, deck = wl + 0.85;
+    const meander = Math.sin(wz * 0.017 + seed * 0.13) * 7.5 + Math.cos(wz * 0.0073 + seed * 0.29) * 5.2;
+    const dist = Math.abs(wx - meander), half = reg.riverWidth * 0.5 + 0.4;
+    const gx = (wx + 1000) / BX, cx = Math.floor(gx);
+    const gz = wz / BZ + ih(cx, 7, seed), cz = Math.floor(gz);
+    const fx = gx - cx, fz = gz - cz;
+    const r = ih(cx, cz, seed), r2 = ih(cx, cz, seed + 91);
+    const flank = ss(16.5, 27, Math.abs(wx));
+    const lvl = r < 0.42 ? 0 : r < 0.74 ? 1 : r < 0.93 ? 2 : 3;
+    const bh = lvl * 0.5 * (0.6 + reg.relief * 0.18) + flank * (1.0 + r2 * 3.4);
+    const edge = Math.min(Math.min(fx, 1 - fx) * BX, Math.min(fz, 1 - fz) * BZ);
+    let h = deck + bh * ss(0.25, 0.85, edge);
+    const qx = (wx + 1000) / PAD, qz = wz / PAD, px = Math.floor(qx), pz = Math.floor(qz);
+    const pr = ih(px, pz, seed + 13);
+    if (pr > 0.84 || pr < 0.06) {
+      const e = Math.min(Math.min(qx - px, 1 - qx + px), Math.min(qz - pz, 1 - qz + pz));
+      h += (pr > 0.84 ? 0.16 : -0.22) * ss(0.08, 0.22, e);
+    }
+    if (dist < half + 2.0) {
+      const floor = wl - 1.1, bank = Math.max(Math.min(h, deck + 0.9), deck + 0.28);
+      if (dist < half + 0.55) h = floor + (bank - floor) * ss(half, half + 0.55, dist);
+      else h = bank + (h - bank) * ss(half + 1.2, half + 2.0, dist);
+    }
+    return h;
+  }
+
   const _s = { h: 0, w: 0, a: 0 };
   function sampleWorld(wx, wz, out = _s) {
     const a = aAt(wz);
     const o = Math.floor(a + 1e-5), s = a - o;
     const rA = regOfOrd(o);
-    const hA = cap(sampleRegionTerrain(rA, wx, wz).height);
+    const hA = cap(deckH(rA, wx, wz));
     if (s < 0.002) { out.h = hA; out.w = rA.waterLevel; }
     else {
       const rB = regOfOrd(o + 1);
-      const hB = cap(sampleRegionTerrain(rB, wx, wz).height);
+      const hB = cap(deckH(rB, wx, wz));
       out.h = hA + (hB - hA) * s; out.w = rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
     }
     out.a = a;
@@ -370,8 +465,8 @@ export function createTerrain({ scene, tier, tex }) {
       wl[j + 1] = s < 0.002 ? rA.waterLevel : rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
       for (let i = -1; i <= NX + 1; i++) {
         const x = -XH + i * STEP;
-        let h = cap(sampleRegionTerrain(rA, x, wz).height);
-        if (s >= 0.002) h += (cap(sampleRegionTerrain(rB, x, wz).height) - h) * s;
+        let h = cap(deckH(rA, x, wz));
+        if (s >= 0.002) h += (cap(deckH(rB, x, wz)) - h) * s;
         hg[row + i + 1] = h;
       }
     }
@@ -446,7 +541,7 @@ export function createTerrain({ scene, tier, tex }) {
         if (def.cluster > 0 && valueNoise2D(x * 0.06, wz * 0.06, 77 + def.seed) < def.cluster) continue;
         // nothing on the ground may reach flying height
         const sc = Math.min(spec.scale[0] + rand() * (spec.scale[1] - spec.scale[0]), 5.2 / def.h);
-        _e.set(def.tilt * (rand() - 0.5), rand() * Math.PI * 2, def.tilt * (rand() - 0.5));
+        _e.set(def.tilt * (rand() - 0.5), def.tilt === 0 ? Math.floor(rand() * 4) * Math.PI / 2 : rand() * Math.PI * 2, def.tilt * (rand() - 0.5));
         _q.setFromEuler(_e);
         _p.set(x, h - def.sink * sc, -fj * STEP);
         _sc.set(sc, sc * (0.85 + rand() * 0.3), sc);
@@ -482,7 +577,8 @@ export function createTerrain({ scene, tier, tex }) {
       U.uPat.value.set([L.strata, L.fields, L.hex, L.cracks, L.snow, L.urban, L.wet, L.sparkle, reg.relief, L.snowLine, L.moss, L.rough], po);
       hexLin(L.crackColor, U.uCrk.value, side * 3);
       hexLin(L.wShallow, U.uWCol.value, wo); hexLin(L.wDeep, U.uWCol.value, wo + 3); hexLin(L.wFoam, U.uWCol.value, wo + 6);
-      U.uWPar.value.set([L.foam, L.lava, L.floes, L.cloudsea, L.wRough, L.wOpacity, L.wScale, L.wFlow, L.glint, 0, 0, 0], wq);
+      U.uWPar.value.set([L.foam, L.lava, L.floes, L.cloudsea, L.wRough, L.wOpacity, L.wScale, L.wFlow, L.glint, L.wGlow, 0, 0], wq);
+      U.uTech.value.set([L.tech, L.panel, L.circuit, L.metal], side * 4);
     }
   }
 

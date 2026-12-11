@@ -1,4 +1,4 @@
-# TALONFALL 2026 — Game Design & Art Direction Bible (v2.0.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v2.1.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -179,3 +179,30 @@ enemy type is kept as `kind`.
 
 Quality tiers: `high` (desktop: 4096 shadow map, 4x MSAA, full particle counts) and `mobile` (1024 shadow map, 2x MSAA,
 coarser ground, about half the particles and scenery).
+
+---
+
+## v2.1.0: machine world
+
+The owner's reference for this game was a late-80s Amiga vertical shooter set on a metal installation, not the open
+landscapes of v1 and v2.0. v2.1 changes the art direction to match that kind of setting with our own designs. None of
+that game's craft, enemies, tiles, levels or name is used.
+
+- **Ground** (`gfx/terrain.js`, `deckH()`): the visible surface no longer uses the sim's hills. It is a deck of raised
+  blocks, pads and service slots, with a hard-walled canal that follows the same meander the sim uses for water, and
+  taller superstructure beside the corridor. The sim still uses its own height function for logic.
+- **Plating shader**: bevelled panels in running bond, sub-panels, vents, hatches, light strips, circuits with
+  travelling pulses, ribbed walls with lit windows, worn rims with hazard striping. Per-region weights add frost,
+  overgrowth, wet decks and glowing fissures. Metalness is per region, so the sky reflects in the deck.
+- **Regions** (`gfx/looks.js`): all 15 are now alloys and light colours of the same machine world. Subtitles in
+  `config.js` were renamed to match (names, ids and boards are unchanged).
+- **Structures** (`gfx/scatter.js`): added pipe runs, container stacks, reactors, radiators, antennas, beacons, blocks
+  and gantries. Built structures stand square to the deck grid.
+- **Units** (`gfx/units.js`, `gfx/kit.js`): all 11 air machines, 11 ground targets and the pick-ups remodelled.
+  Parts that share a material are merged, and finished models are cached and cloned, so a detailed machine costs a
+  few draw calls. Drawn 1.2-1.3x larger than v1; hit areas are unchanged.
+- **Landmarks** (`gfx/landmarks.js`): 15 archetypes x 3 size variants x regional alloy = 45 distinct structures, none
+  taller than 5.7 (flying height is 6.5). `models.js` is no longer imported.
+
+Not in v2.1: the reference game lets the craft change between a ground vehicle and an aircraft. That is a change to the
+game rules (sim, AI, balance, co-op) and has not been made.

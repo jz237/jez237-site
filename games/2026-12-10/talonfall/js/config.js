@@ -1,5 +1,5 @@
 // Talonfall 2026 — Master Configuration, RAMP Table, 15 Regions, Entities, Achievements
-export const VERSION = '2.0.0';
+export const VERSION = '2.1.0';
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'talonfall2026.save.v1';
 export const ACH_KEY = 'talonfall2026.ach.v1';
@@ -173,7 +173,7 @@ export function getRampRow(regionIndex, checkpoint = 0, difficulty = 'normal', l
 // 15 Visually Distinct Regions — zero reused palettes, skies, or landmarks
 export const REGIONS = [
   {
-    id: 1, act: 1, name: 'Veridian Basin', subtitle: 'Terraced River Valley',
+    id: 1, act: 1, name: 'Veridian Basin', subtitle: 'Hydro Terrace Works',
     seed: 1011, timeOfDay: 'Crisp Morning', weather: 'clear',
     skyZenith: '#3b7fc4', skyHorizon: '#cbe6f2', fog: '#b9dbe8',
     sunColor: '#fff3d6', sunIntensity: 2.35, sunPos: [28, 46, 22],
@@ -188,7 +188,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 2, act: 1, name: 'Ochre Gorge', subtitle: 'Redrock Mesa Canyon',
+    id: 2, act: 1, name: 'Ochre Gorge', subtitle: 'Bronze Refinery Canyon',
     seed: 2029, timeOfDay: 'High Noon', weather: 'heat',
     skyZenith: '#2c68a8', skyHorizon: '#f2d39b', fog: '#e3bd84',
     sunColor: '#fff0c2', sunIntensity: 2.65, sunPos: [14, 58, 10],
@@ -203,7 +203,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 3, act: 1, name: 'Brine Reach', subtitle: 'Coastal Saltworks & Sea Wall',
+    id: 3, act: 1, name: 'Brine Reach', subtitle: 'Ceramic Docks & Coolant Sea',
     seed: 3047, timeOfDay: 'Golden Afternoon', weather: 'mist',
     skyZenith: '#4b6c9e', skyHorizon: '#f7b97e', fog: '#e6b385',
     sunColor: '#ffc882', sunIntensity: 2.30, sunPos: [-36, 26, 18],
@@ -219,7 +219,7 @@ export const REGIONS = [
     hasBoss: 1,
   },
   {
-    id: 4, act: 2, name: 'Monsoon Fen', subtitle: 'Flooded Delta & Canal Locks',
+    id: 4, act: 2, name: 'Monsoon Fen', subtitle: 'Storm Drain Locks',
     seed: 4063, timeOfDay: 'Storm Overcast', weather: 'rain',
     skyZenith: '#394b54', skyHorizon: '#7e9694', fog: '#6c8280',
     sunColor: '#c4dbd9', sunIntensity: 1.55, sunPos: [18, 40, -14],
@@ -234,7 +234,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 5, act: 2, name: 'Cinder Yards', subtitle: 'Smelter Rail Corridor',
+    id: 5, act: 2, name: 'Cinder Yards', subtitle: 'Smelter Rail Foundry',
     seed: 5081, timeOfDay: 'Amber Dusk', weather: 'ash',
     skyZenith: '#422c38', skyHorizon: '#d97b43', fog: '#9e5c3e',
     sunColor: '#ff964f', sunIntensity: 2.05, sunPos: [-32, 18, -16],
@@ -249,7 +249,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 6, act: 2, name: 'Frostpass', subtitle: 'High Alpine Viaduct',
+    id: 6, act: 2, name: 'Frostpass', subtitle: 'Frostbound Cryo Works',
     seed: 6099, timeOfDay: 'Alpine Blue Hour', weather: 'snow',
     skyZenith: '#284575', skyHorizon: '#b9d4ee', fog: '#a3c1de',
     sunColor: '#e0eeff', sunIntensity: 1.95, sunPos: [30, 32, 24],
@@ -265,7 +265,7 @@ export const REGIONS = [
     hasBoss: 2,
   },
   {
-    id: 7, act: 3, name: 'Azure Shoals', subtitle: 'Coral Atoll & Carrier Lagoon',
+    id: 7, act: 3, name: 'Azure Shoals', subtitle: 'Reactor Lagoon',
     seed: 7121, timeOfDay: 'Tropical Midday', weather: 'clear',
     skyZenith: '#1478bd', skyHorizon: '#a8eef5', fog: '#94e3eb',
     sunColor: '#fffbe6', sunIntensity: 2.70, sunPos: [8, 62, 12],
@@ -280,7 +280,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 8, act: 3, name: 'Brimstone Shelf', subtitle: 'Caldera Obsidian Flats',
+    id: 8, act: 3, name: 'Brimstone Shelf', subtitle: 'Obsidian Magma Forge',
     seed: 8147, timeOfDay: 'Volcanic Twilight', weather: 'ash',
     skyZenith: '#361f2c', skyHorizon: '#bf4c28', fog: '#7d3424',
     sunColor: '#ff7b3b', sunIntensity: 1.95, sunPos: [-24, 22, -26],
@@ -295,7 +295,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 9, act: 3, name: 'Tidal Spire', subtitle: 'Sunken Megacity Ruins',
+    id: 9, act: 3, name: 'Tidal Spire', subtitle: 'Drowned Megacity',
     seed: 9173, timeOfDay: 'Silver-Teal Dawn', weather: 'mist',
     skyZenith: '#3c5f6e', skyHorizon: '#c5ded9', fog: '#a9c7c2',
     sunColor: '#ffe7cc', sunIntensity: 1.85, sunPos: [36, 20, 14],
@@ -311,7 +311,7 @@ export const REGIONS = [
     hasBoss: 3,
   },
   {
-    id: 10, act: 4, name: 'Mirage Basin', subtitle: 'Alkali Salt Flats & Dish Array',
+    id: 10, act: 4, name: 'Mirage Basin', subtitle: 'Mirror Array Flats',
     seed: 10211, timeOfDay: 'Blinding Midday', weather: 'heat',
     skyZenith: '#487cb8', skyHorizon: '#f5efe1', fog: '#e8e0cf',
     sunColor: '#fffdf2', sunIntensity: 2.60, sunPos: [10, 64, 6],
@@ -326,7 +326,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 11, act: 4, name: 'Canopy Gorge', subtitle: 'Redwood Timberworks & Hydro Dam',
+    id: 11, act: 4, name: 'Canopy Gorge', subtitle: 'Overgrown Arbor Works',
     seed: 11239, timeOfDay: 'Dappled Golden Hour', weather: 'clear',
     skyZenith: '#39617a', skyHorizon: '#e8b974', fog: '#cfa56d',
     sunColor: '#ffd48c', sunIntensity: 2.25, sunPos: [-34, 28, 20],
@@ -341,7 +341,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 12, act: 4, name: 'Stratus Span', subtitle: 'Cloud-Sea Skybridges & Turbines',
+    id: 12, act: 4, name: 'Stratus Span', subtitle: 'Cloud-Sea Gantries',
     seed: 12263, timeOfDay: 'Copper-Violet Sunset', weather: 'clouds',
     skyZenith: '#4c3e78', skyHorizon: '#f28c68', fog: '#d98878',
     sunColor: '#ff9c6e', sunIntensity: 2.20, sunPos: [38, 16, -12],
@@ -357,7 +357,7 @@ export const REGIONS = [
     hasBoss: 4,
   },
   {
-    id: 13, act: 5, name: 'Iron Scar', subtitle: 'Strip-Mine Crater & Trench Works',
+    id: 13, act: 5, name: 'Iron Scar', subtitle: 'Scrap Pit in a Storm',
     seed: 13291, timeOfDay: 'Crimson Storm Twilight', weather: 'rain',
     skyZenith: '#3b243d', skyHorizon: '#a64d59', fog: '#753c48',
     sunColor: '#f0868b', sunIntensity: 1.75, sunPos: [-28, 24, -18],
@@ -372,7 +372,7 @@ export const REGIONS = [
     caches: 2,
   },
   {
-    id: 14, act: 5, name: 'Whiteout Bastion', subtitle: 'Polar Aurora Ice Fortress',
+    id: 14, act: 5, name: 'Whiteout Bastion', subtitle: 'Aurora Ice Station',
     seed: 14321, timeOfDay: 'Aurora Polar Twilight', weather: 'snow',
     skyZenith: '#18384a', skyHorizon: '#48b89b', fog: '#3a7a78',
     sunColor: '#9ef2d8', sunIntensity: 1.70, sunPos: [20, 26, -24],
