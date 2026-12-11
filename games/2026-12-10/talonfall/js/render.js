@@ -1,17 +1,17 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=3';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=3';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=3';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=3';
-import { buildBossModelV2 } from './gfx/bosses.js?v=3';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=3';
-import { LOOKS } from './gfx/looks.js?v=3';
-import { createTerrain } from './gfx/terrain.js?v=3';
-import { createFX } from './gfx/fx.js?v=3';
-import { createSky } from './gfx/sky.js?v=3';
-import { createPost } from './gfx/post.js?v=3';
-import { buildHeroCraft } from './gfx/craft.js?v=3';
+import * as THREE from '../vendor/three.module.min.js?v=4';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=4';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=4';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=4';
+import { buildBossModelV2 } from './gfx/bosses.js?v=4';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=4';
+import { LOOKS } from './gfx/looks.js?v=4';
+import { createTerrain } from './gfx/terrain.js?v=4';
+import { createFX } from './gfx/fx.js?v=4';
+import { createSky } from './gfx/sky.js?v=4';
+import { createPost } from './gfx/post.js?v=4';
+import { buildHeroCraft } from './gfx/craft.js?v=4';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];

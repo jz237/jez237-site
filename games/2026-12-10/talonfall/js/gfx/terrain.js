@@ -1,12 +1,12 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=3';
-import { REGIONS } from '../config.js?v=3';
-import { valueNoise2D } from '../rng.js?v=3';
-import { LOOKS } from './looks.js?v=3';
-import { hexLin, clamp, smooth, rng } from './util.js?v=3';
-import { createPropLibrary } from './scatter.js?v=3';
+import * as THREE from '../../vendor/three.module.min.js?v=4';
+import { REGIONS } from '../config.js?v=4';
+import { valueNoise2D } from '../rng.js?v=4';
+import { LOOKS } from './looks.js?v=4';
+import { hexLin, clamp, smooth, rng } from './util.js?v=4';
+import { createPropLibrary } from './scatter.js?v=4';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD;
