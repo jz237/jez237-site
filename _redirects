@@ -14,6 +14,7 @@ https://www.jez237.com/* https://jez237.com/:splat 301
 /news.html /ai-news/ 301
 /news /ai-news/ 301
 /photos/garden/images/* https://media.jez237.com/photos/garden/images/:splat 302
+/experiments/sid-player/sids/* https://media.jez237.com/experiments/sid-player/sids/:splat 302
 /stock-command-center/* /stock-market/:splat 301
 /experiments/vauxhall-cat/* /experiments/particle-graphics-cat/:splat 301
 /experiments/ai-explainer/* /how-ai-works/:splat 301

@@ -10,6 +10,12 @@ from R2. Video pages use R2 too. Cloudflare Pages middleware redirects exact old
 URLs, including known retired video aliases. The global CSP permits this origin.
 R2 CORS allows the existing site, mirror and local test origins.
 
+The SID player library (`experiments/sid-player/sids/`, 2,465 files) moved to R2 at the
+same path on December 11, 2026 to keep Pages under its 20,000-file limit. Every object was
+checked against its Git SHA-256 by public download. `app.js` loads `sids/` paths from
+`https://media.jez237.com/experiments/sid-player/`; `_redirects` forwards old URLs. Add new
+SID tunes to R2, not Git. The files stay in Git history if they are ever needed.
+
 GitHub Pages has no server-side redirect support for binary URLs. Its build
 therefore restores only previously served video files from R2 into the disposable
 payload, verifying every checksum. This is an intentional compatibility exception,

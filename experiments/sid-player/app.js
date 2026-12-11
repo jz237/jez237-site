@@ -1,5 +1,8 @@
 (function () {
   const PLAYER_BASE = new URL("./", window.location.href).href;
+  // The SID library (sids/) lives on R2 since 2026-12-11 to keep the site under Pages' file limit.
+  const SID_BASE = "https://media.jez237.com/experiments/sid-player/";
+  const trackHref = (path) => new URL(path, /^sids\//.test(path) ? SID_BASE : PLAYER_BASE).href;
   const tracks = Array.isArray(window.SID_LIBRARY) ? window.SID_LIBRARY : [];
   const composers = Array.isArray(window.SID_COMPOSERS) ? window.SID_COMPOSERS : [];
   const stilNotes = window.SID_STIL && typeof window.SID_STIL === "object" ? window.SID_STIL : {};
@@ -300,7 +303,7 @@
 
   function currentTrackUrl() {
     if (!state.currentTrack) return "";
-    return new URL(state.currentTrack.path, PLAYER_BASE).href;
+    return trackHref(state.currentTrack.path);
   }
 
   function updateStil(track) {
@@ -470,7 +473,7 @@
     try {
       const player = await ensurePlayer();
       await ScriptNodePlayer.loadMusicFromURL(
-        new URL(track.path, PLAYER_BASE).href,
+        trackHref(track.path),
         { track: -1, timeout: -1, traceSID: false },
         () => {
           throw new Error(`Could not load ${track.fileName}`);
