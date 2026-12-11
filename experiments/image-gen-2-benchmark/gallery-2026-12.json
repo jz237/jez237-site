@@ -1,5 +1,96 @@
 [
   {
+    "id": "2026-12-11-factual-infographic-factual-infographic-the-feline-hearing-",
+    "title": "Factual infographic: The Feline Hearing Relay",
+    "tests": "factual_subtype: cat-infographic; cat_category: extraordinary-senses; ; archive_slot=2026-12-11T16:20; concept=cat-eardrum-ossicles-cochlea-hearing-relay; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a complete richly informative Cat Atlas scientific art infographic titled \"THE FELINE HEARING RELAY\" with subtitle \"From vibration to nervous signal\". Render the artwork itself, no frame, mockup, boxes or cards. A beautifully shaded charcoal-and-white shorthaired cat in three-quarter head profile anchors the left lower sweep, with an anatomically credible large transparent cutaway through the ear in the upper right, linked by a graceful magnification ribbon. Indigo, copper and warm ivory on a subtle slate ground, jewel-like light on fur, precise technical ink and sumptuous anatomical gouache. The educational center is the middle-ear relay and cochlea, not mobile pinnae or an overview of all senses. Use legible, substantial explanations and meaningful connected studies, with no huge empty decorative areas or tiny filler. An open sequence runs from canal to taut eardrum, through a connected chain of 3 tiny ossicles in the air-filled middle ear, to the snail-shaped cochlea deep in the skull, then a clearly schematic nerve signal arrow toward the brain. Use anatomically credible relative placement, not a literal snail or bones floating in the canal. A larger side study of eardrum and ossicle chain shows incoming wave arcs and vibration arrows; keep the membrane intact. Small open orientation labels distinguish OUTER EAR, MIDDLE EAR, INNER EAR. A separate subtle balance-system outline is clearly marked as context, not part of the sound relay. A curved auditory tube descends toward a small back-of-nose orientation silhouette, not toward the external canal.\nExact educational copy woven into the illustration with fine leader lines:\n\"Ear canal — carries sound vibrations inward.\"\n\"Eardrum — a taut membrane that vibrates with incoming sound waves.\"\n\"Auditory ossicles — 3 tiny bones relay the eardrum’s vibrations to the inner ear.\"\n\"Air-filled middle ear — the chamber surrounding the tiny bones.\"\n\"Oval window — an opening in the middle ear.\"\n\"Auditory tube — connects to the back of the nose and admits air to the middle ear.\"\n\"Cochlea — the snail-shaped hearing center deep within the skull.\"\n\"From motion to signal — cochlear nerve endings receive vibrations and pass nervous system signals to the brain.\"\n\"Different job: balance — fluid-filled semicircular canals are part of the balance system, not the hearing center.\"\n\"Wider does not mean unlimited — cats hear a wider frequency range than people and most dogs.\"\nNo invented numeric hearing limits, frequency scale, disease profile, treatment claims or unsupported microscopic cell anatomy. Keep the source distinctions and essential relay accurate. Prioritize readable text and luxurious but purposeful anatomical detail in an asymmetrical flowing composition, not an even grid. Small footer: \"Cat Atlas • Extraordinary Senses | Sources: Cornell Feline Health Center; MSD Veterinary Manual\".",
+    "image": "images/2026-12-11-factual-infographic-factual-infographic-the-feline-hearing-.jpg",
+    "thumb": "thumbs/2026-12-11-factual-infographic-factual-infographic-the-feline-hearing-.webp",
+    "color": "#695550",
+    "date": "2026-12-11",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "cat-eardrum-ossicles-cochlea-hearing-relay",
+      "imageSha256": "4512e323ca685d064c3f3ef64f27c26d609834d34213d4e3aba0f933fadd6d46",
+      "imageDHash": "442627cdb52ca5b7"
+    },
+    "factualInfographic": {
+      "topic": "How feline eardrum and auditory ossicles relay vibrations to the cochlea for hearing",
+      "description": "Normal feline hearing through the eardrum, middle-ear ossicles and cochlea, with balance structures distinguished.",
+      "sourceNote": "Sources read: https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/deafness; https://www.msdvetmanual.com/cat-owners/ear-disorders-of-cats/ear-structure-and-function-in-cats",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-11T21:21:05.184226+00:00",
+        "sources": [
+          {
+            "id": "cornell",
+            "publisher": "Cornell University College of Veterinary Medicine",
+            "title": "Deafness",
+            "sourceType": "university",
+            "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/deafness"
+          },
+          {
+            "id": "msd",
+            "publisher": "MSD Veterinary Manual",
+            "title": "Ear Structure and Function in Cats",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.msdvetmanual.com/cat-owners/ear-disorders-of-cats/ear-structure-and-function-in-cats"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The feline ear has outer, middle and inner regions. Sound vibrations travel through the ear canal to the eardrum.",
+            "sourceIds": [
+              "cornell",
+              "msd"
+            ]
+          },
+          {
+            "claim": "The eardrum is a taut membrane that vibrates in response to incoming sound waves.",
+            "sourceIds": [
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Auditory ossicles are tiny bones that transmit eardrum vibrations to the inner ear; the middle ear contains 3 tiny bones in an air-filled chamber.",
+            "sourceIds": [
+              "cornell",
+              "msd"
+            ]
+          },
+          {
+            "claim": "The middle ear includes the oval window and an auditory tube. The auditory tube connects to the back of the nose and allows air into the middle ear.",
+            "sourceIds": [
+              "msd"
+            ]
+          },
+          {
+            "claim": "The cochlea is a snail-shaped structure deep within the skull. Its nerve endings receive vibrations and pass nervous system signals to the brain, enabling hearing.",
+            "sourceIds": [
+              "cornell"
+            ]
+          },
+          {
+            "claim": "The inner ear contains both the cochlea, the hearing center, and a balance system. Fluid-filled semicircular canals belong to the balance system; distinguish them from the cochlea rather than depicting them as the hearing center.",
+            "sourceIds": [
+              "msd"
+            ]
+          },
+          {
+            "claim": "Cats hear a wider range of frequencies than people and most dogs. Do not imply unlimited hearing, give unsupported frequency limits, or depict balance canals as sound receivers.",
+            "sourceIds": [
+              "msd"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
     "id": "2026-12-11-factual-infographic-factual-infographic-ibuprofen-protectio",
     "title": "Factual infographic: Ibuprofen — Protection Interrupted",
     "tests": "factual_subtype: cat-infographic; cat_category: household-hazards; ; archive_slot=2026-12-11T08:20; concept=cat-ibuprofen-prostaglandin-protection-kidneys; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

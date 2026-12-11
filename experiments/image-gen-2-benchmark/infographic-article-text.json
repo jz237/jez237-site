@@ -22775,5 +22775,50 @@
     ]
    }
   ]
+ },
+ "2026-12-11-factual-infographic-factual-infographic-the-feline-hearing-": {
+  "dek": "A cat’s eardrum and tiny middle-ear bones carry sound vibrations inward. The cochlea passes nervous system signals to the brain, turning this mechanical relay into hearing.",
+  "glance": [
+   [
+    "Input",
+    "Sound vibrations through the ear canal"
+   ],
+   [
+    "Relay",
+    "Eardrum and auditory ossicles"
+   ],
+   [
+    "Hearing center",
+    "Cochlea"
+   ],
+   [
+    "Separate function",
+    "Semicircular canals belong to the balance system"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "The mechanical relay",
+    "body": [
+     "Sound enters the feline ear through the outer ear canal and reaches the eardrum. This taut membrane vibrates in response to incoming sound waves. Auditory ossicles, the tiny bones of the middle ear, transmit those vibrations to the inner ear.",
+     "The middle ear contains 3 tiny bones within an air-filled chamber. It also includes the oval window and the auditory tube. The tube connects the middle ear to the back of the nose and allows air into the chamber."
+    ],
+    "sources": [
+     "cornell",
+     "msd"
+    ]
+   },
+   {
+    "heading": "From cochlea to brain",
+    "body": [
+     "Deep within the skull, the snail-shaped cochlea contains nerve endings that receive vibrations and pass nervous system signals to the brain. The cochlea is the hearing center, while fluid-filled semicircular canals belong to the inner ear’s separate balance system.",
+     "Cats hear a wider range of frequencies than people and most dogs. That comparison does not mean their hearing is unlimited, and the balance canals are not the hearing center."
+    ],
+    "sources": [
+     "cornell",
+     "msd"
+    ]
+   }
+  ]
  }
 }
