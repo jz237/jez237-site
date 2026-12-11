@@ -22629,5 +22629,49 @@
     ]
    }
   ]
+ },
+ "2026-12-11-factual-infographic-factual-infographic-fgf5-the-long-hair-": {
+  "dek": "Long hair in domestic cats follows recessive inheritance involving FGF5. A short-haired cat can carry a long-hair variant without showing the long-haired coat.",
+  "glance": [
+   [
+    "Gene",
+    "FGF5"
+   ],
+   [
+    "Inheritance",
+    "Autosomal recessive"
+   ],
+   [
+    "Carrier example",
+    "N/M1: short hair"
+   ],
+   [
+    "Long-hair example",
+    "M1/M1: long hair"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A gene with several variants",
+    "body": [
+     "FGF5 encodes a member of the fibroblast growth factor family. Long hair in cats has autosomal recessive inheritance involving this gene. Several different FGF5 variants lead to long hair in different breeds and populations, so long hair is not restricted to a single breed."
+    ],
+    "sources": [
+     "bern",
+     "langford"
+    ]
+   },
+   {
+    "heading": "Reading the coat-length notation",
+    "body": [
+     "Langford describes the wild-type form as dominant and associated with short hair. In its test notation, N/N cats have short hair. Cats labeled N/M1, N/M2, N/M3 or N/M4 carry a long-hair variant but also have short hair.",
+     "Cats with matching long-hair mutations, such as M1/M1, have long hair. A long-haired cat may instead have different long-hair mutations. These genotype examples explain coat length, not breed identity or coat color."
+    ],
+    "sources": [
+     "langford",
+     "bern"
+    ]
+   }
+  ]
  }
 }

@@ -42931,5 +42931,90 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-11-factual-infographic-factual-infographic-fgf5-the-long-hair-",
+    "title": "Factual infographic: FGF5 — The Long-Hair Inheritance",
+    "tests": "factual_subtype: cat-infographic; cat_category: coats-and-genetics; ; archive_slot=2026-12-11T04:20; concept=cat-fgf5-long-hair-inheritance; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly illustrated feline genetics atlas titled “FGF5: The Long-Hair Inheritance”. Artwork-led asymmetric composition, not cards or a grid. Use exquisitely shaded colored-pencil and delicate technical ink on cool ivory, muted indigo lettering and warm amber accents. A magnificent generic long-haired brown domestic cat in a relaxed side-on seated pose dominates the right two-thirds, with credible ears, paws, whiskers, anatomy and flowing individually resolved fur. A smaller generic short-haired brown domestic cat at lower left establishes the coat-length contrast, not a different breed or a color mechanism. Allow generous unprinted breathing room. Sweeping fine annotation curves connect the cats to a restrained open genetic notation study in the upper left, with carefully legible labels: “FGF5”, “Autosomal recessive”, “N/N: short hair”, “N/M1: short-haired carrier”, “M1/M1: long hair”. Show paired abstract allele tokens, explicitly labeled “Schematic genotype examples”, not molecular structures or chromosomes with invented positions. Add a separate airy caption “Different long-hair variants can also occur together” and “Several FGF5 variants occur across breeds and populations”. Short explanatory text under the main heading: “The wild-type form is dominant. A cat can carry a long-hair variant while remaining short-haired.” Fine botanical-style fur studies echo the actual short versus long coats without invented cellular mechanisms. Do not imply a gene changes color or assigns breed. No breed names, Punnett probability calculations, disease implications, molecular sequence, hair-growth timing or invented facts. Typography confidently readable, ornate fur detail and gentle natural side light; educational studies integrated along an organic arc rather than boxed panels. Render the artwork itself edge to edge, not a photographed page, prop, frame or screen. Keep this a substantial informative scientific illustration, not a sparse title poster.",
+    "image": "images/2026-12-11-factual-infographic-factual-infographic-fgf5-the-long-hair-.jpg",
+    "thumb": "thumbs/2026-12-11-factual-infographic-factual-infographic-fgf5-the-long-hair-.webp",
+    "color": "#cdb49a",
+    "date": "2026-12-11",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1086x1448",
+    "dedup": {
+      "conceptKey": "cat-fgf5-long-hair-inheritance",
+      "imageSha256": "90ec3d599809b850b180a9f5d7f4ae381ac17a07c3e8afa0a0a895559f375d89",
+      "imageDHash": "b4b330ba921858d8"
+    },
+    "factualInfographic": {
+      "topic": "How recessive FGF5 variants produce long hair in domestic cats",
+      "description": "Generic feline coat-length comparison with schematic FGF5 genotype labels and recessive inheritance explanations.",
+      "sourceNote": "Sources read: https://www.genetics.unibe.ch/research/cat___documents/hair_length_in_cats/index_eng.html; https://www.langfordvets.co.uk/diagnostic-laboratories/cat-genetic-testing/genetic-disease-and-trait-tests/coat-length/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-11T09:21:04.770856+00:00",
+        "sources": [
+          {
+            "id": "bern",
+            "publisher": "University of Bern Institute of Genetics",
+            "title": "Hair Length in Cats",
+            "sourceType": "university",
+            "url": "https://www.genetics.unibe.ch/research/cat___documents/hair_length_in_cats/index_eng.html"
+          },
+          {
+            "id": "langford",
+            "publisher": "Langford Vets, University of Bristol",
+            "title": "Coat Length",
+            "sourceType": "university",
+            "url": "https://www.langfordvets.co.uk/diagnostic-laboratories/cat-genetic-testing/genetic-disease-and-trait-tests/coat-length/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Long hair in cats has autosomal recessive inheritance and involves the FGF5 gene, encoding a fibroblast growth factor family member.",
+            "sourceIds": [
+              "bern",
+              "langford"
+            ]
+          },
+          {
+            "claim": "Several different variants of FGF5 lead to long hair in different cat breeds and populations; long hair is not restricted to a single breed.",
+            "sourceIds": [
+              "bern"
+            ]
+          },
+          {
+            "claim": "The wild-type FGF5 form produces short hair and is dominant over the long-hair variants described by Langford.",
+            "sourceIds": [
+              "langford"
+            ]
+          },
+          {
+            "claim": "In Langford test notation, N/N cats have short hair; N/M1, N/M2, N/M3 or N/M4 cats carry a long-hair variant but have short hair.",
+            "sourceIds": [
+              "langford"
+            ]
+          },
+          {
+            "claim": "Cats with two copies of the same long-hair mutation, such as M1/M1, have long hair. Long-haired cats may instead have two different long-hair mutations.",
+            "sourceIds": [
+              "langford"
+            ]
+          },
+          {
+            "claim": "Genotype examples are schematic explanations of coat length, not breed identification; the artwork compares generic short-haired and long-haired domestic cats without assigning a breed or predicting color.",
+            "sourceIds": [
+              "bern",
+              "langford"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
