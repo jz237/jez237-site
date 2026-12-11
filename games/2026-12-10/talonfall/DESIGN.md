@@ -322,7 +322,7 @@ Built at the same time as v3.0.0 in another session, then ported on top of it. P
   the smaller `.long` style automatically.
 - Phones: at 860 px and under the status cluster drops to its own row; in short landscape it goes back to one row
   without labels.
-- Scripts are cached for four hours by the site, so every local import carries `?v=7`: bump them all together when
+- Scripts are cached for four hours by the site, so every local import carries `?v=8`: bump them all together when
   any script changes (the shared score-upload import stays at `?v=1`).
 - Cutscene subtitles were left as they are, because they match the recorded narration.
 
@@ -411,3 +411,17 @@ them a different landform, applied inside `deckH()`, so silhouette and the amoun
 
 Presentation only: the sim does not read it, so rules, balance and replays are unchanged. A ground machine that ends
 up over fluid or a drop rides a float (`render.js`). No two neighbouring regions share a form except 10 and 11.
+
+### Camera (also v3.4.0)
+
+Owner feedback: one fixed angle and zoom for the whole game. `render.js` now solves the playfield fit for pitches
+from 44 to 80 degrees (`rig.fits`) and moves between them (`updateRig`):
+
+- **Landform sets the angle**: canyon 8 degrees lower, void 5 lower, sea 3 lower, city 7 higher, flood 5 higher.
+- **Prowler**: 6 degrees lower, 13% closer, and the camera leans toward the craft. This crops the far edges of the
+  playfield on purpose; the flyer view always shows all of it.
+- **Boss fights**: 7 degrees higher and 4% further out.
+- **Each region opens** on a low establishing angle that settles over 4.5 s.
+- Overdrive widens the lens slightly, the camera rolls a little with sideways movement, and morphing or a Warden
+  arriving gives a short push-in.
+- With "Cinematic camera" off in Options all of these are reduced to about a third.

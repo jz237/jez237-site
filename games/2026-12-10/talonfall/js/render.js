@@ -1,17 +1,17 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=7';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=7';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=7';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=7';
-import { buildBossModelV2 } from './gfx/bosses.js?v=7';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=7';
-import { LOOKS } from './gfx/looks.js?v=7';
-import { createTerrain } from './gfx/terrain.js?v=7';
-import { createFX } from './gfx/fx.js?v=7';
-import { createSky } from './gfx/sky.js?v=7';
-import { createPost } from './gfx/post.js?v=7';
-import { buildHeroCraft } from './gfx/craft.js?v=7';
+import * as THREE from '../vendor/three.module.min.js?v=8';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=8';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=8';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=8';
+import { buildBossModelV2 } from './gfx/bosses.js?v=8';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=8';
+import { LOOKS } from './gfx/looks.js?v=8';
+import { createTerrain } from './gfx/terrain.js?v=8';
+import { createFX } from './gfx/fx.js?v=8';
+import { createSky } from './gfx/sky.js?v=8';
+import { createPost } from './gfx/post.js?v=8';
+import { buildHeroCraft } from './gfx/craft.js?v=8';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -228,6 +228,51 @@ export function createRenderer(canvas, opts = {}) {
     camera.fov = fov; camera.aspect = aspect; camera.updateProjectionMatrix();
     camBase.pos.set(0, best.d * Math.sin(pitch), best.tz + best.d * Math.cos(pitch));
     camBase.tz = best.tz;
+    // v3.4 camera rigs: the same fit solved for a range of pitches, so the angle can change during play
+    // and the whole playfield still fits at zoom 1.
+    rig.fov = fov; rig.aspect = aspect; rig.basePitch = aspect < 0.8 ? 70 : 62; rig.fits = [];
+    for (let deg = 44; deg <= 80; deg += 4) {
+      const pr = THREE.MathUtils.degToRad(deg);
+      let b2 = null;
+      for (let tz = -9; tz <= 3; tz += 1) {
+        let lo = 20, hi = 600;
+        for (let it = 0; it < 18; it++) { const d = (lo + hi) / 2; if (fits(d, tz, pr, aspect, fov)) hi = d; else lo = d; }
+        if (!b2 || hi < b2.d) b2 = { d: hi, tz };
+      }
+      rig.fits.push({ deg, d: b2.d, tz: b2.tz });
+    }
+  }
+  const rig = { fits: [], fov: 40, aspect: 16 / 9, basePitch: 62, pitch: 62, zoom: 1, follow: 0, roll: 0, fovAdd: 0, region: 0, introT: 0, punch: 0 };
+  function rigFit(deg) {
+    const f = rig.fits;
+    if (!f.length) return null;
+    const c = Math.max(f[0].deg, Math.min(f[f.length - 1].deg, deg));
+    const i = Math.min(f.length - 2, Math.floor((c - f[0].deg) / 4)), t = (c - f[i].deg) / 4;
+    return { d: f[i].d + (f[i + 1].d - f[i].d) * t, tz: f[i].tz + (f[i + 1].tz - f[i].tz) * t, deg: c };
+  }
+  // What the camera wants right now: the region's landform sets the angle, the craft's form and the fight set the zoom.
+  const FORM_CAM = { deck: 0, canyon: -8, sea: -3, atoll: 2, city: 7, flood: 5, void: -5 };
+  function updateRig(state, dt) {
+    const p = state.players[0];
+    if (state.region !== rig.region) { rig.region = state.region; rig.introT = 4.5; }
+    rig.introT = Math.max(0, rig.introT - dt);
+    rig.punch = Math.max(0, rig.punch - dt * 1.8);
+    const boss = state.boss && !state.boss.defeated && (state.status === 'boss' || state.status === 'boss_intro');
+    const ground = p && p.alive ? (p.morphT || 0) : 0, od = state.overdriveTimer > 0 ? 1 : 0;
+    const k = visual.cinematic ? 1 : 0.35;                       // "cinematic camera" off keeps it close to the fixed view
+    let pitch = rig.basePitch + (FORM_CAM[terrain.formOf(state.region)] || 0) * k;
+    let zoom = 1, follow = 0;
+    if (boss) { pitch = rig.basePitch + 7 * k; zoom = 1.04; }            // tactical: higher and a little further out
+    else {
+      pitch -= 6 * ground * k;                                           // the prowler is seen from lower down...
+      zoom -= 0.13 * ground * k; follow = 0.45 * ground * k;             // ...and closer, with the camera leaning toward it
+      const e = Math.min(1, rig.introT / 4.5); pitch -= 13 * e * e * k;  // each region opens on a low establishing angle
+    }
+    zoom -= 0.035 * od * k + rig.punch * 0.06;
+    const r = Math.min(1, dt * 1.5);
+    rig.pitch += (pitch - rig.pitch) * r; rig.zoom += (zoom - rig.zoom) * r; rig.follow += (follow - rig.follow) * r;
+    rig.fovAdd += ((od ? 3.5 : 0) * k - rig.fovAdd) * Math.min(1, dt * 3);
+    rig.roll += ((p ? -(p.vx || 0) * 0.0016 * k : 0) - rig.roll) * Math.min(1, dt * 3);
   }
 
   // ---- atmosphere ----
@@ -331,6 +376,7 @@ export function createRenderer(canvas, opts = {}) {
         case 'pickup': fx.ringPulse(ev.x, CY, ev.z, [1.2, 3.2, 2.0, 1], 8, 0.45); for (let i = 0; i < 10; i++) fx.glint(ev.x, CY, ev.z, [1.6, 3.4, 2.2, 1]); break;
         case 'cache_revealed': { const y = groundY(ev.x, ev.z); fx.smokeBurst(ev.x, y + 0.3, ev.z, 8, 0.9, 0.7, 1, 3, 1.2); for (let i = 0; i < 14; i++) fx.glint(ev.x, y + 1, ev.z, [3.6, 3.0, 1.2, 1]); fx.ringPulse(ev.x, y + 0.3, ev.z, [3.0, 2.6, 1.2, 1], 9, 0.6, true); break; }
         case 'morph': {
+          rig.punch = Math.max(rig.punch, 0.5);
           const y = ev.form === 'ground' ? groundY(ev.x, ev.z) + 0.4 : CY;
           fx.ringPulse(ev.x, y, ev.z, [1.2, 3.0, 3.6, 1], 12, 0.45, ev.form === 'ground');
           fx.flare(ev.x, CY * 0.6, ev.z, 9, 0.22, [1.4, 3.0, 3.6, 1], [0.2, 0.8, 1.6, 0]);
@@ -362,7 +408,7 @@ export function createRenderer(canvas, opts = {}) {
           visual.flashMag = Math.max(visual.flashMag, 0.45);
           break;
         }
-        case 'warden_spawn': visual.shakeMag = Math.max(visual.shakeMag, 0.5); break;
+        case 'warden_spawn': visual.shakeMag = Math.max(visual.shakeMag, 0.5); rig.punch = 0.6; break;
         case 'gate_hit': fx.sparks(ev.x, ev.kind === 'beam' ? CY : groundY(ev.x, ev.z) + 1, ev.z, 22, 14); visual.shakeMag = Math.max(visual.shakeMag, 0.8); visual.flashMag = Math.max(visual.flashMag, 0.3); break;
         case 'boss_core_plane': visual.flashMag = Math.max(visual.flashMag, 0.18); break;
         case 'warden_kill': {
@@ -662,9 +708,10 @@ export function createRenderer(canvas, opts = {}) {
     // camera: cutscene > photo mode > gameplay
     if (visual.cutsceneCam) {
       const c = visual.cutsceneCam;
-      camera.position.set(c.x, c.y, c.z); camera.lookAt(c.lx, c.ly, c.lz);
+      camera.up.set(0, 1, 0); camera.position.set(c.x, c.y, c.z); camera.lookAt(c.lx, c.ly, c.lz);
     } else if (visual.photoMode) {
       const p0 = state.players[0] || { x: 0, z: 6 }, r = visual.photoDist;
+      camera.up.set(0, 1, 0);
       camera.position.set(p0.x + Math.sin(visual.photoYaw) * Math.cos(visual.photoPitch) * r, 6 + Math.sin(visual.photoPitch) * r, p0.z + Math.cos(visual.photoYaw) * Math.cos(visual.photoPitch) * r);
       camera.lookAt(p0.x, 4, p0.z - 2);
     } else {
@@ -672,8 +719,20 @@ export function createRenderer(canvas, opts = {}) {
       const shake = visual.screenShake ? visual.shakeMag : 0;
       const sx = Math.sin(visual.time * 67) * shake * 0.7, sz = Math.cos(visual.time * 59) * shake * 0.7, sy = Math.sin(visual.time * 83) * shake * 0.4;
       const camX = (p0.x || 0) * 0.12;
-      camera.position.set(camBase.pos.x + camX + sx, camBase.pos.y + sy, camBase.pos.z + sz);
-      camera.lookAt(camX * 0.5 + sx * 0.5, 0, camBase.tz);
+      updateRig(state, dt > 0.002 ? Math.min(dt, 0.05) : 0);
+      const f = rigFit(rig.pitch);
+      if (f) {
+        const pr = THREE.MathUtils.degToRad(f.deg), d = f.d * rig.zoom;
+        const fx0 = (p0.x || 0) * rig.follow, fz0 = ((p0.z ?? 8) - 8) * rig.follow * 0.55;
+        camera.position.set(camX + fx0 + sx, d * Math.sin(pr) + sy, f.tz + fz0 + d * Math.cos(pr) + sz);
+        camera.up.set(Math.sin(rig.roll), Math.cos(rig.roll), 0);
+        camera.lookAt(camX * 0.5 + fx0 + sx * 0.5, 0, f.tz + fz0);
+        const fv = rig.fov + rig.fovAdd;
+        if (Math.abs(camera.fov - fv) > 0.02) { camera.fov = fv; camera.updateProjectionMatrix(); }
+      } else {
+        camera.position.set(camBase.pos.x + camX + sx, camBase.pos.y + sy, camBase.pos.z + sz);
+        camera.lookAt(camX * 0.5 + sx * 0.5, 0, camBase.tz);
+      }
     }
     camera.updateMatrixWorld(true);
 

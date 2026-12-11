@@ -1,12 +1,12 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=7';
-import { REGIONS } from '../config.js?v=7';
-import { valueNoise2D } from '../rng.js?v=7';
-import { LOOKS } from './looks.js?v=7';
-import { hexLin, clamp, smooth, rng } from './util.js?v=7';
-import { createPropLibrary } from './scatter.js?v=7';
+import * as THREE from '../../vendor/three.module.min.js?v=8';
+import { REGIONS } from '../config.js?v=8';
+import { valueNoise2D } from '../rng.js?v=8';
+import { LOOKS } from './looks.js?v=8';
+import { hexLin, clamp, smooth, rng } from './util.js?v=8';
+import { createPropLibrary } from './scatter.js?v=8';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD;
@@ -880,5 +880,5 @@ export function createTerrain({ scene, tier, tex }) {
     return { regA: regOfOrd(o), regB: regOfOrd(o + 1), t: a - o };
   }
 
-  return { U, update, reset, groundAt, centreMix, props, XH, D };
+  return { formOf: (id) => FORM[id] || 'deck', U, update, reset, groundAt, centreMix, props, XH, D };
 }
