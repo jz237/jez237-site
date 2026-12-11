@@ -1,12 +1,12 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=6';
-import { REGIONS } from '../config.js?v=6';
-import { valueNoise2D } from '../rng.js?v=6';
-import { LOOKS } from './looks.js?v=6';
-import { hexLin, clamp, smooth, rng } from './util.js?v=6';
-import { createPropLibrary } from './scatter.js?v=6';
+import * as THREE from '../../vendor/three.module.min.js?v=7';
+import { REGIONS } from '../config.js?v=7';
+import { valueNoise2D } from '../rng.js?v=7';
+import { LOOKS } from './looks.js?v=7';
+import { hexLin, clamp, smooth, rng } from './util.js?v=7';
+import { createPropLibrary } from './scatter.js?v=7';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD;
@@ -468,8 +468,18 @@ export function createTerrain({ scene, tier, tex }) {
   const cellGrated = (cx) => Math.abs((cx + 0.5) * BX - 1000) < LANE + BX * 0.5 - WALL;
   const shaftP = (reg) => LOOKS[reg.id].shaft ?? 0.3;
   let _walk = 0, _pit = 0, _shaft = 0;   // set by deckH: the surface things stand on, lattice cover (0..1), shaft (0..1)
+  // v3.4: the corridor is not one kind of place. Each region has a landform, so the silhouette, the amount of open
+  // fluid and the height of what stands beside the corridor change, not only the colours.
+  //   deck    plated blocks and one canal (the original)
+  //   canyon  the corridor runs between high continuous walls
+  //   sea     open fluid with irregular platform islands
+  //   atoll   open fluid with round reactor islands
+  //   city    every block is a building: low roofs in the corridor, towers beside it ('flood' = streets under water)
+  //   void    only gantry beams; everything else drops away to the cloud sea
+  const FORM = { 2: 'canyon', 3: 'sea', 5: 'city', 6: 'sea', 7: 'atoll', 8: 'canyon', 9: 'flood', 12: 'void', 13: 'canyon', 14: 'sea', 15: 'city' };
   function deckH(reg, wx, wz) {
     const seed = reg.seed, wl = reg.waterLevel, deck = wl + 0.85;
+    const form = FORM[reg.id] || 'deck', city = form === 'city' || form === 'flood';
     const meander = Math.sin(wz * 0.017 + seed * 0.13) * 7.5 + Math.cos(wz * 0.0073 + seed * 0.29) * 5.2;
     const dist = Math.abs(wx - meander), half = reg.riverWidth * 0.5 + 0.4;
     const gx = (wx + 1000) / BX, cx = Math.floor(gx);
@@ -482,9 +492,10 @@ export function createTerrain({ scene, tier, tex }) {
       const r = ih(cx, cz, seed), r2 = ih(cx, cz, seed + 91);
       const flank = ss(16.5, 27, Math.abs(wx));
       const lvl = r < 0.42 ? 0 : r < 0.74 ? 1 : r < 0.93 ? 2 : 3;
-      const bh = lvl * 0.5 * (0.6 + reg.relief * 0.18) + flank * (1.0 + r2 * 3.4);
+      const bh = city ? 0.5 + r * 1.6 + flank * (1.6 + r2 * 4.6) : lvl * 0.5 * (0.6 + reg.relief * 0.18) + flank * (1.0 + r2 * 3.4);
       const edge = Math.min(Math.min(fx, 1 - fx) * BX, Math.min(fz, 1 - fz) * BZ);
-      h = deck + bh * ss(0.25, 0.85, edge);
+      if (city) { const street = form === 'flood' ? wl - 0.9 : deck - 0.25; h = street + (deck + bh - street) * ss(0.55, 0.78, edge); }
+      else h = deck + bh * ss(0.25, 0.85, edge);
       const qx = (wx + 1000) / PAD, qz = wz / PAD, px = Math.floor(qx), pz = Math.floor(qz);
       const pr = ih(px, pz, seed + 13);
       if (pr > 0.84 || pr < 0.06) {
@@ -492,7 +503,27 @@ export function createTerrain({ scene, tier, tex }) {
         h += (pr > 0.84 ? 0.16 : -0.22) * ss(0.08, 0.22, e);
       }
     }
-    if (dist < half + 2.0) {
+    if (form === 'sea' || form === 'atoll') {
+      let m;
+      if (form === 'sea') m = ss(0.47, 0.53, valueNoise2D(wx * 0.034, wz * 0.034, seed + 5));
+      else {
+        const ax = (wx + 1000) / 15, cxa = Math.floor(ax), az = wz / 15 + ih(cxa, 3, seed) * 0.9, cza = Math.floor(az);
+        const rr = 0.27 + ih(cxa, cza, seed + 3) * 0.18;
+        m = 1 - ss(rr - 0.035, rr, Math.hypot(ax - cxa - 0.5, az - cza - 0.5));
+      }
+      h = (wl - 1.7) + (h - (wl - 1.7)) * m;
+    } else if (form === 'void') {
+      const bx = Math.abs((wx + 1000) % 14 - 7), bz = Math.abs(((wz % 22) + 22) % 22 - 11);
+      const m = Math.max(1 - ss(1.7, 2.0, bx), 1 - ss(1.4, 1.7, bz));
+      h = (wl - 7) + (h - (wl - 7)) * m;
+    } else if (form === 'canyon') {
+      // two sheer steps up from a flat, sunken floor: a shelf, then the rim
+      const ax = Math.abs(wx - meander * 0.25), n = valueNoise2D(wx * 0.05, wz * 0.03, seed + 9);
+      const shelf = ss(10.6 + n * 1.6, 11.1 + n * 1.6, ax) * 1.9;
+      const rim = ss(14.7, 15.3, Math.abs(wx) + n * 1.2) * (2.2 + valueNoise2D(wx * 0.09, wz * 0.06, seed + 19) * 1.8);
+      h = Math.min(h, deck + 0.45) + shelf + rim;
+    }
+    if (dist < half + 2.0 && form !== 'void') {
       const floor = wl - 1.1, bank = Math.max(Math.min(h, deck + 0.9), deck + 0.28);
       if (dist < half + 0.55) h = floor + (bank - floor) * ss(half, half + 0.55, dist);
       else h = bank + (h - bank) * ss(half + 1.2, half + 2.0, dist);

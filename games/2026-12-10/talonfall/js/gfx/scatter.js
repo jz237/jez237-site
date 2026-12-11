@@ -2,8 +2,8 @@
 // built from primitives once, then drawn thousands of times with GPU instancing.
 // Per-vertex attribute aK = (kind, sway, spin): kind 0 = first instance colour, 1 = second, 2 = second + glowing, 3 = bark.
 // spin is radians per second about the model's own upright axis, so one model can have a fixed base and a turning part.
-import * as THREE from '../../vendor/three.module.min.js?v=6';
-import { rng } from './util.js?v=6';
+import * as THREE from '../../vendor/three.module.min.js?v=7';
+import { rng } from './util.js?v=7';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const part = (g, kind, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, sway = 0) => ({ g, kind, x, y, z, rx, ry, rz, sx, sy, sz, sway });

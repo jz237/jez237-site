@@ -1,17 +1,17 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=6';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=6';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=6';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=6';
-import { buildBossModelV2 } from './gfx/bosses.js?v=6';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=6';
-import { LOOKS } from './gfx/looks.js?v=6';
-import { createTerrain } from './gfx/terrain.js?v=6';
-import { createFX } from './gfx/fx.js?v=6';
-import { createSky } from './gfx/sky.js?v=6';
-import { createPost } from './gfx/post.js?v=6';
-import { buildHeroCraft } from './gfx/craft.js?v=6';
+import * as THREE from '../vendor/three.module.min.js?v=7';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=7';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=7';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=7';
+import { buildBossModelV2 } from './gfx/bosses.js?v=7';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=7';
+import { LOOKS } from './gfx/looks.js?v=7';
+import { createTerrain } from './gfx/terrain.js?v=7';
+import { createFX } from './gfx/fx.js?v=7';
+import { createSky } from './gfx/sky.js?v=7';
+import { createPost } from './gfx/post.js?v=7';
+import { buildHeroCraft } from './gfx/craft.js?v=7';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -132,6 +132,7 @@ export function createRenderer(canvas, opts = {}) {
   const coreRing = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.18, 8), new THREE.MeshBasicMaterial({ color: 0x5ce8ff, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide }));
   coreRing.rotation.x = -Math.PI / 2; coreRing.renderOrder = 92; coreRing.visible = false; scene.add(coreRing);
 
+  const floatMat = new THREE.MeshStandardMaterial({ color: 0x2b3238, roughness: 0.55, metalness: 0.6 });
   // ---- entity maps ----
   const airMap = new Map(), groundMap = new Map(), pickupMap = new Map(), landmarkMap = new Map(), salvageMap = new Map();
   const droneMeshes = [[buildDroneModel(0), buildDroneModel(0)], [buildDroneModel(1), buildDroneModel(1)]];
@@ -483,6 +484,13 @@ export function createRenderer(canvas, opts = {}) {
       m.visible = !g.hidden || g.detected;
       const t = terrain.groundAt(g.x, g.z);
       m.position.set(g.x, g.type === 'gunboat' ? Math.max(t.w, t.h) : Math.max(t.h, t.w - 0.1), g.z);
+      // over open fluid or a drop, a ground machine rides its own float
+      const afloat = t.h < t.w - 0.35 && g.type !== 'gunboat';
+      if (afloat && !m.userData.float) {
+        const f = new THREE.Mesh(new THREE.CylinderGeometry(g.r * 1.25 + 0.5, g.r * 1.05 + 0.3, 0.5, 8), floatMat);
+        f.position.y = -0.2; f.castShadow = true; m.add(f); m.userData.float = f;
+      }
+      if (m.userData.float) m.userData.float.visible = afloat;
       spin(m, dt);
       if (m.userData.turretHead && p0) m.userData.turretHead.rotation.y = Math.atan2(p0.x - g.x, p0.z - g.z);
       m.scale.setScalar(g.hitFlash > 0 ? 1.34 : 1.2);

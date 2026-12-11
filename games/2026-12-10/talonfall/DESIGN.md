@@ -322,7 +322,7 @@ Built at the same time as v3.0.0 in another session, then ported on top of it. P
   the smaller `.long` style automatically.
 - Phones: at 860 px and under the status cluster drops to its own row; in short landscape it goes back to one row
   without labels.
-- Scripts are cached for four hours by the site, so every local import carries `?v=6`: bump them all together when
+- Scripts are cached for four hours by the site, so every local import carries `?v=7`: bump them all together when
   any script changes (the shared score-upload import stays at `?v=1`).
 - Cutscene subtitles were left as they are, because they match the recorded narration.
 
@@ -389,3 +389,25 @@ all instrumental, in a late-80s home-computer shooter style: title, one per act,
 - **Balance**: `ARSENAL_PRESSURE = [1.0, 1.25, 1.36, 1.1, 1.2]`. Human-like bot, 96 runs per act:
   95.8 / 77.1 / 63.5 / 34.4 / 19.8% (targets 95 / 80 / 60 / 40 / 25). The bots read gates and core sides.
 - Checks: `scripts/talonfall/transform_check.mjs` covers the hold button, gates, core sides and upgrades.
+
+
+---
+
+## v3.4.0: landforms
+
+Owner feedback (Dec 11 2026): the ground looks great at first but every region is the same place in new colours.
+That was true: all fifteen used one deck of blocks and one canal. `FORM` in `gfx/terrain.js` now gives eleven of
+them a different landform, applied inside `deckH()`, so silhouette and the amount of open fluid change:
+
+| Form | Regions | What it is |
+|---|---|---|
+| deck | 1, 4, 10, 11 | the original plated blocks and canal |
+| canyon | 2, 8, 13 | a flat sunken floor between two sheer steps (a shelf, then the rim) |
+| sea | 3, 6, 14 | open fluid with irregular platform islands (ice floes where the look has them) |
+| atoll | 7 | open fluid with round reactor islands |
+| city | 5, 15 | every block is a building: low roofs in the corridor, towers beside it |
+| flood | 9 | the city with its streets under water |
+| void | 12 | gantry beams only; the rest drops away to the cloud sea |
+
+Presentation only: the sim does not read it, so rules, balance and replays are unchanged. A ground machine that ends
+up over fluid or a drop rides a float (`render.js`). No two neighbouring regions share a form except 10 and 11.
