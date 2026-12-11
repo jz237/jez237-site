@@ -2,8 +2,8 @@
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow, UPGRADES,
-} from './config.js?v=6';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=6';
+} from './config.js?v=7';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=7';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',

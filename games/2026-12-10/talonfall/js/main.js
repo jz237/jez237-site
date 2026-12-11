@@ -2,18 +2,18 @@
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
-} from './config.js?v=6';
-import { hashString, getRegionById } from './rng.js?v=6';
-import { createSim } from './sim.js?v=6';
-import { createDemoAI } from './ai.js?v=6';
-import { createRenderer } from './render.js?v=6';
-import { createAudioEngine } from './audio.js?v=6';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=6';
-import { createSaveManager } from './save.js?v=6';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=6';
-import { createAchievementManager } from './achievements.js?v=6';
-import { createCutsceneController } from './cutscenes.js?v=6';
-import { createCoopClient, makeRoomCode } from './net.js?v=6';
+} from './config.js?v=7';
+import { hashString, getRegionById } from './rng.js?v=7';
+import { createSim } from './sim.js?v=7';
+import { createDemoAI } from './ai.js?v=7';
+import { createRenderer } from './render.js?v=7';
+import { createAudioEngine } from './audio.js?v=7';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=7';
+import { createSaveManager } from './save.js?v=7';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=7';
+import { createAchievementManager } from './achievements.js?v=7';
+import { createCutsceneController } from './cutscenes.js?v=7';
+import { createCoopClient, makeRoomCode } from './net.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);

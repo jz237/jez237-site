@@ -3,7 +3,7 @@
 // HARD RULE: NO voices during gameplay in ANY mode (campaign, endless, daily, co-op, attract demo, AI playthrough).
 // Voice clips may ONLY play inside active cutscenes when Narration is ON.
 
-import { createMusic } from './music.js?v=6';
+import { createMusic } from './music.js?v=7';
 
 const SFX_FILES = [
   'sfx_gun_1', 'sfx_gun_2', 'sfx_gun_3',
