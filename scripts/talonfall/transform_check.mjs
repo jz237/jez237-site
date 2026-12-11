@@ -75,5 +75,24 @@ function fresh() {
   check('demo AI changes form during a region', changes >= 2, `changes=${changes} deckTime=${(100 * deckFrames / frames).toFixed(0)}%`);
   check('demo AI is still alive after 150 s', sim.state.status !== 'gameover', `lives=${sim.state.players[0].lives}`);
 }
+{ // 6. the crawler can hold and reverse the scroll, on a limited meter
+  const sim = fresh(), st = sim.state, p = st.players[0];
+  const z0 = st.worldZ; for (let i = 0; i < 60; i++) sim.step([{ mz: 1 }]);
+  check('pulling back in flight does not hold the scroll', st.worldZ - z0 > 8, `moved ${(st.worldZ - z0).toFixed(1)}`);
+  sim.step([{ morph: true }]); for (let i = 0; i < 40; i++) sim.step([{}]);
+  const z1 = st.worldZ, t1 = st.regionTime; for (let i = 0; i < 30; i++) sim.step([{ mz: 1 }]);
+  const held = st.worldZ - z1;
+  check('pulling back as a crawler holds the scroll', held < 1.2, `moved ${held.toFixed(2)} in 0.5 s`);
+  const z2 = st.worldZ; for (let i = 0; i < 90; i++) sim.step([{ mz: 1 }]);
+  check('holding longer backs the scroll up', st.worldZ < z2 - 3, `moved ${(st.worldZ - z2).toFixed(1)}`);
+  check('region progress does not advance while held or backing up', st.regionTime - t1 < 0.3, `+${(st.regionTime - t1).toFixed(2)} s`);
+  for (let i = 0; i < 600; i++) sim.step([{ mz: 1 }]);
+  check('the hold meter runs out', st.brake === 0);
+  const z3 = st.worldZ; for (let i = 0; i < 60; i++) sim.step([{ mz: 1 }]);
+  check('with the meter empty the scroll rolls on', st.worldZ - z3 > 6, `moved ${(st.worldZ - z3).toFixed(1)}`);
+  check('it never backs up more than 30 from the furthest point', st.maxWorldZ - Math.min(z3, st.worldZ) <= 30.5, `${(st.maxWorldZ - z3).toFixed(1)}`);
+  for (let i = 0; i < 60 * 14; i++) sim.step([{ mz: -0.2 }]);
+  check('the meter refills while rolling', st.brake > 5.9, `${st.brake.toFixed(1)} s`);
+}
 if (failed) { console.error('FAIL: transform check'); process.exit(1); }
 console.log('PASS: both forms behave as designed');

@@ -438,7 +438,8 @@ function updateHud() {
   if (p0) {
     $('hud-lives').textContent = `CRAFT ×${p0.lives}`;
     $('hud-shield').textContent = `SHD ${p0.shield}`;
-    $('hud-weapons').textContent = `${p0.form ? 'CRAWLER' : 'FLIGHT'} · G${p0.gunLevel} · B${p0.bombLevel} · SP${p0.specials}`;
+    const hold = p0.form ? ` · HOLD ${Math.max(0, st.brake || 0).toFixed(1)}s${st.scrollK < -0.05 ? ' ◄◄' : st.scrollK < 0.5 ? ' ■' : ''}` : '';
+    $('hud-weapons').textContent = `${p0.form ? 'CRAWLER' : 'FLIGHT'}${hold} · G${p0.gunLevel} · B${p0.bombLevel} · SP${p0.specials}`;
     $('touch-sp-cnt').textContent = String(p0.specials);
   }
   if (st.boss && !st.boss.defeated) {

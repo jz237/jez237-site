@@ -150,7 +150,7 @@ export function createDemoAI() {
 
     // Change form: drop to the deck when the sky is clear and ground targets are ahead; climb when air machines arrive
     formTimer += 1 / 60;
-    let wantMorph = false;
+    let wantMorph = false, holdScroll = false;
     {
       let airNear = 0, groundAhead = 0, best = null, bestD = 1e9;
       for (const e of state.airEnemies) if (!e._dead && e.z > -26 && e.z < p.z + 6) airNear++;
@@ -167,6 +167,9 @@ export function createDemoAI() {
         goalX = best.x; goalZ = Math.min(p.z + 2, Math.max(8, best.z + 12));
         wantFire = true; wantBomb = false;
         intent = `Crawler form: guns on ${best.type.toUpperCase()}`;
+        // hold the scroll to finish a target that is lined up and about to slide past
+        holdScroll = Math.abs(best.x - p.x) < 1.6 && best.z > p.z - 13 && best.z < p.z - 3 && (state.brake || 0) > 1.5 && imminentThreats === 0;
+        if (holdScroll) intent = `Holding the scroll: finishing ${best.type.toUpperCase()}`;
       } else if (p.form) intent = 'Crawler form: sweeping the deck';
     }
     const morph = wantMorph && !lastMorphOut && p.morphCd <= 0;
@@ -175,7 +178,8 @@ export function createDemoAI() {
 
     // Blend steering with dodge vector
     const rawMx = clamp((goalX - p.x) * 0.34 + dodgeX + centerPull, -1, 1);
-    const rawMz = clamp((goalZ - p.z) * 0.34 + dodgeZ, -1, 1);
+    let rawMz = clamp((goalZ - p.z) * 0.34 + dodgeZ, -1, 1);
+    if (p.form) rawMz = holdScroll ? 0.4 : Math.min(rawMz, 0.2);   // on the deck, pulling back holds the scroll: only do it on purpose
 
     // Opportunistic bomb whenever sight sweeps over any target
     if (p.sightLocked && p.bombCd <= 0 && !p.form) wantBomb = true;

@@ -90,6 +90,11 @@ export function createSim(options = {}) {
     regionTime: 0,
     regionDuration,
     worldZ: 0,           // Continuous north-bound scroll distance
+    maxWorldZ: 0,        // furthest point reached (a crawler may back up a little way from it)
+    scrollK: 1,          // 1 = rolling forward, 0 = held, negative = backing up
+    brake: 6,            // seconds of hold left; refills while rolling
+    brakeMax: 6,
+    brakeHoldT: 0,
     regionStartZ: 0,
     transitionBlend: 0,  // 0..1 smooth blend into next region near region end
     nextRegionId: startRegion < 15 ? startRegion + 1 : 1,
@@ -946,8 +951,26 @@ export function createSim(options = {}) {
     if (state.replayInputRing.length > 900) state.replayInputRing.shift();
 
     const ramp = currentRamp();
-    const scrollDz = ramp.scrollSpeed * dt * (state.status === 'boss' || state.status === 'boss_intro' ? 0.35 : 1.0);
+    // A crawler drives the scroll: pull back to hold it, keep holding to back up. The hold meter limits how long,
+    // so the scroll cannot be parked to farm points. Flight form, boss fights and co-op with anyone airborne roll on.
+    let wantK = 1;
+    if (state.status === 'playing') {
+      let alive = 0, onDeck = 0, pull = -1;
+      state.players.forEach((p, i) => { if (p.alive) { alive++; if (p.morph > 0.5) onDeck++; pull = Math.max(pull, normInputs[i].mz); } });
+      if (alive > 0 && onDeck === alive && pull >= 0.25 && state.brake > 0) {
+        state.brakeHoldT += dt;
+        wantK = state.brakeHoldT > 0.6 && state.worldZ > state.maxWorldZ - 30 ? -0.6 : 0;
+      } else state.brakeHoldT = 0;
+    } else state.brakeHoldT = 0;
+    state.scrollK += (wantK - state.scrollK) * Math.min(1, dt * (wantK < state.scrollK ? 7 : 4));
+    if (Math.abs(wantK - state.scrollK) < 0.005) state.scrollK = wantK;
+    if (state.scrollK < 0.97) state.brake = Math.max(0, state.brake - dt * (1 - state.scrollK));
+    else state.brake = Math.min(state.brakeMax, state.brake + dt * 0.5);
+    const scrollDz = ramp.scrollSpeed * dt * (state.status === 'boss' || state.status === 'boss_intro' ? 0.35 : 1.0) * state.scrollK;
     state.worldZ += scrollDz;
+    // only new ground counts toward finishing the region
+    const progressK = state.worldZ >= state.maxWorldZ - 0.01 ? Math.max(0, state.scrollK) : 0;
+    if (state.worldZ > state.maxWorldZ || state.maxWorldZ - state.worldZ > 60) state.maxWorldZ = state.worldZ;
 
     // Chain timer decay
     if (state.chain > 0) {
@@ -962,7 +985,7 @@ export function createSim(options = {}) {
 
     // Region progression & smooth boundary blending
     if (state.status === 'playing') {
-      state.regionTime += dt;
+      state.regionTime += dt * progressK;
       const ratio = state.regionTime / state.regionDuration;
 
       // Mid-region checkpoint
@@ -993,7 +1016,7 @@ export function createSim(options = {}) {
 
       // Air & Ground Wave Spawning
       state.waveTimerAir -= dt;
-      state.waveTimerGround -= dt;
+      state.waveTimerGround -= dt * Math.max(0, state.scrollK);   // ground units arrive with the scroll
 
       // On-screen target density guarantee: never leave screen empty for long!
       const visibleAir = state.airEnemies.filter((e) => e.z > PLAYFIELD.Z_TOP && e.z < PLAYFIELD.Z_BOTTOM - 2).length;
@@ -1567,7 +1590,7 @@ export function createSim(options = {}) {
     state.act = snap.act;
     state.checkpoint = snap.checkpoint;
     state.regionTime = snap.regionTime;
-    state.worldZ = snap.worldZ;
+    state.worldZ = snap.worldZ; state.maxWorldZ = snap.worldZ; state.scrollK = 1; state.brake = state.brakeMax; state.brakeHoldT = 0;
     state.regionStartZ = snap.regionStartZ;
     state.score = snap.score;
     state.baseScore = snap.baseScore;

@@ -1,4 +1,4 @@
-# TALONFALL 2026 — Game Design & Art Direction Bible (v2.2.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v2.3.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -224,3 +224,18 @@ The craft now changes between a flight form and a crawler form (key L or V, game
 - Co-op sends the new input field. Old saved key bindings are merged with the new default.
 - `gfx/craft.js` `poseCraft()` folds the wings and swings out the track pods; crawler fire is drawn at deck height.
 - `scripts/talonfall/transform_check.mjs` proves the table above, determinism with form changes, and AI use.
+
+## v2.3.0: the crawler controls the scroll
+
+- As a crawler, pulling back (stick or key down past a quarter) holds the scroll; after 0.6 s of holding it backs up at
+  0.6x speed, to at most 30 units behind the furthest point reached. Flight form, boss fights and co-op with anyone
+  airborne always roll on.
+- A hold meter (`state.brake`, 6 s) limits it: holding costs 1 per second, backing up 1.6, and it refills at 0.5 per
+  second while rolling. With the meter empty the scroll rolls on by itself. This stops the scroll being parked to farm
+  points on the ranked boards. The HUD shows `HOLD 4.2s`.
+- Region progress (`regionTime`) only advances while the scroll is covering new ground, and ground-unit arrivals are
+  paced by the scroll, so holding does not shorten a region or pile units up off screen. Air waves keep coming.
+- sim.js state: `scrollK`, `brake`, `brakeHoldT`, `maxWorldZ`. Flight-only play is still identical to v2.1.
+- The demo AI holds the scroll on purpose to finish a lined-up ground target, and otherwise never pulls back on the deck.
+- The renderer already copes with the scroll running backwards (terrain strips are rebuilt behind as needed).
+- `transform_check.mjs` covers hold, reverse, the meter, the 30-unit limit and region progress.
