@@ -1,11 +1,103 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-09",
+  "updated": "2026-12-11",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-09",
+  "coverageEnd": "2026-12-11",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "followup",
+      "modelNote": "QDisc combines a variational autoencoder—a pattern-learning network—with PySR formula search; no chatbot model was used.",
+      "sources": [
+        "https://www.nature.com/articles/s42005-026-02977-x",
+        "https://arxiv.org/html/2604.16015"
+      ],
+      "status": "New peer-reviewed publication of earlier work; analysis of existing measurements, not independent experimental replication.",
+      "takeaway": "AI found an overlooked pattern in existing pictures of an atom grid: its corners could become ordered before the rest. A December 10 peer-reviewed publication develops work first posted in April, rather than announcing a new experiment. Researchers built the system, interpreted its clues and narrowed the search for a short mathematical description. This shows how AI can help reveal subtle physical behaviour, but it was not an autonomous laboratory, and no independent repeat experiment is reported.",
+      "title": "AI-spotted pattern at the corners of an atom grid passes peer review",
+      "id": "d-1580966576574693388-qdisc-corner-pattern-peer-reviewed",
+      "coveredOn": "2026-12-11",
+      "context": "🔬 **AI Discovery Watch · December 11, 2026**\n\n**AI-spotted pattern at the corners of an atom grid passes peer review**\nAI found an overlooked pattern in existing pictures of an atom grid: its corners could become ordered before the rest. A December 10 peer-reviewed publication develops work first posted in April, rather than announcing a new experiment. Researchers built the system, interpreted its clues and narrowed the search for a short mathematical description. This shows how AI can help reveal subtle physical behaviour, but it was not an autonomous laboratory, and no independent repeat experiment is reported.\n\n**AI used:** QDisc combines a variational autoencoder—a pattern-learning network—with PySR formula search; no chatbot model was used.\n**Evidence:** New peer-reviewed publication of earlier work; analysis of existing measurements, not independent experimental replication.\nOriginal source: <https://www.nature.com/articles/s42005-026-02977-x>\nSupporting source: <https://arxiv.org/html/2604.16015>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "demo",
+      "modelNote": "The month-long run used Claude Opus 5.4/5.5 and GPT-6.1 Sol inside SEEK-MATH.",
+      "sources": [
+        "https://arxiv.org/abs/2612.16233",
+        "https://arxiv.org/html/2612.16233#S5.SS2"
+      ],
+      "status": "Early research-capability report; AI-checked proof claims remain under human audit, not independently confirmed.",
+      "takeaway": "AI agents worked through a 32-day mathematics project, abandoned a stalled approach and reused earlier ideas to claim a proof that certain curved three-dimensional shapes exist. The December 10 preprint describes SEEK-MATH, which keeps a shared research notebook of results, mistakes and dependencies. People supplied the question and starting theory, built the system and restarted it when execution stopped. The claimed proof is still under human audit: checks by other AI sessions are not independent mathematical confirmation, and the study does not isolate how much the notebook system itself helped.",
+      "title": "AI research agents change strategy during a month-long mathematics project",
+      "id": "d-1580966844573941812-seek-math-month-long-research",
+      "coveredOn": "2026-12-11",
+      "context": "🔬 **AI Discovery Watch · December 11, 2026**\n\n**AI research agents change strategy during a month-long mathematics project**\nAI agents worked through a 32-day mathematics project, abandoned a stalled approach and reused earlier ideas to claim a proof that certain curved three-dimensional shapes exist. The December 10 preprint describes SEEK-MATH, which keeps a shared research notebook of results, mistakes and dependencies. People supplied the question and starting theory, built the system and restarted it when execution stopped. The claimed proof is still under human audit: checks by other AI sessions are not independent mathematical confirmation, and the study does not isolate how much the notebook system itself helped.\n\n**AI used:** The month-long run used Claude Opus 5.4/5.5 and GPT-6.1 Sol inside SEEK-MATH.\n**Evidence:** Early research-capability report; AI-checked proof claims remain under human audit, not independently confirmed.\nOriginal source: <https://arxiv.org/abs/2612.16233>\nSupporting source: <https://arxiv.org/html/2612.16233#S5.SS2>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "An unnamed language model helped derive the argument; Lean 4.24.0 is the proof checker, not the discovery model.",
+      "sources": [
+        "https://hexagonmath.org/2612.00557v1",
+        "https://github.com/slakov/pisot"
+      ],
+      "status": "Preliminary proof claim with author-reported Lean checks; human understanding and assumption checks remain incomplete.",
+      "takeaway": "Some patterns never repeat exactly but still have a hidden mathematical order. Andrew Best and Yuval Peres claim a proof explaining that order for a long-studied family of rule-generated sequences and tilings. Their December 6 preprint credits extensive work with an unnamed AI model, building on their earlier research. The authors say two sections are not yet fully understood by a human. Their repository reports computer-checked reasoning, but five imported mathematical results remain assumptions, and people still need to check those assumptions and the translation into code.",
+      "title": "Mathematicians report an AI-assisted proof about patterns that never repeat",
+      "id": "d-1580967168613290066-best-peres-pisot-proof-claim",
+      "coveredOn": "2026-12-11",
+      "context": "🔬 **AI Discovery Watch · December 11, 2026**\n\n**Mathematicians report an AI-assisted proof about patterns that never repeat**\nSome patterns never repeat exactly but still have a hidden mathematical order. Andrew Best and Yuval Peres claim a proof explaining that order for a long-studied family of rule-generated sequences and tilings. Their December 6 preprint credits extensive work with an unnamed AI model, building on their earlier research. The authors say two sections are not yet fully understood by a human. Their repository reports computer-checked reasoning, but five imported mathematical results remain assumptions, and people still need to check those assumptions and the translation into code.\n\n**AI used:** An unnamed language model helped derive the argument; Lean 4.24.0 is the proof checker, not the discovery model.\n**Evidence:** Preliminary proof claim with author-reported Lean checks; human understanding and assumption checks remain incomplete.\nOriginal source: <https://hexagonmath.org/2612.00557v1>\nSupporting source: <https://github.com/slakov/pisot>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "GPT-6.2 Astra performed the analysis in Codex; GPT-6.2 Sol also appears as a comparison model.",
+      "sources": [
+        "https://openai.com/index/reconstructing-molecular-structures-with-ai/"
+      ],
+      "status": "Developer-reported capability demonstration on known structures; not a new biological discovery or independent replication.",
+      "takeaway": "An AI agent turned noisy microscope movies into three-dimensional molecular maps, writing its own processing software and using intermediate results to choose what to try next. OpenAI’s December 10 report compares GPT-6.2 Astra with expert reconstructions of already studied molecules—not newly discovered proteins. People supplied the samples, data, tasks and scoring rules. Some reconstructions matched expert detail within hours, but the strongest results were mainly on easier targets; early mistakes could derail harder cases. This is an autonomous-analysis demonstration, not an AI running physical experiments or independent confirmation by another laboratory.",
+      "title": "AI builds its own tools to reconstruct molecular shapes from microscope data",
+      "id": "d-1580967495584579616-astra-cryoem-autonomous-analysis",
+      "coveredOn": "2026-12-11",
+      "context": "🔬 **AI Discovery Watch · December 11, 2026**\n\n**AI builds its own tools to reconstruct molecular shapes from microscope data**\nAn AI agent turned noisy microscope movies into three-dimensional molecular maps, writing its own processing software and using intermediate results to choose what to try next. OpenAI’s December 10 report compares GPT-6.2 Astra with expert reconstructions of already studied molecules—not newly discovered proteins. People supplied the samples, data, tasks and scoring rules. Some reconstructions matched expert detail within hours, but the strongest results were mainly on easier targets; early mistakes could derail harder cases. This is an autonomous-analysis demonstration, not an AI running physical experiments or independent confirmation by another laboratory.\n\n**AI used:** GPT-6.2 Astra performed the analysis in Codex; GPT-6.2 Sol also appears as a comparison model.\n**Evidence:** Developer-reported capability demonstration on known structures; not a new biological discovery or independent replication.\nOriginal source: <https://openai.com/index/reconstructing-molecular-structures-with-ai/>"
+    },
+    {
+      "category": "Medicine & biology",
+      "evidenceKind": "early",
+      "modelNote": "SpecDeck used Claude Opus 5.5 for the structure and Fable 5.2 for its chemical implications; Astra 6.2 also took part in the broader evaluation.",
+      "sources": [
+        "https://arxiv.org/abs/2612.13505",
+        "https://arxiv.org/html/2612.13505v1#Sx2",
+        "https://github.com/oxpig/SpecDeck"
+      ],
+      "status": "Early preprint; original researchers checked the interpretation, but the old reaction has not been independently repeated.",
+      "takeaway": "AI agents re-examining old measurements found that a 2017 experiment had changed a molecule at a different spot than researchers thought. Reported December 8, the revised structure suggests an enzyme made a change also found in the cancer drug Taxol. Chemists supplied the data and checked the interpretation; they are now revisiting related reactions. The discovery is the newly recognised chemistry, not a newly performed experiment. It has not been independently confirmed, and no better drug or manufacturing process has been demonstrated.",
+      "title": "AI finds a missed chemical result in nine-year-old laboratory data",
+      "id": "d-1580604348453359669-specdeck-finds-missed-taxane-reaction",
+      "coveredOn": "2026-12-10",
+      "context": "🔬 **AI Discovery Watch · December 10, 2026**\n\n**AI finds a missed chemical result in nine-year-old laboratory data**\nAI agents re-examining old measurements found that a 2017 experiment had changed a molecule at a different spot than researchers thought. Reported December 8, the revised structure suggests an enzyme made a change also found in the cancer drug Taxol. Chemists supplied the data and checked the interpretation; they are now revisiting related reactions. The discovery is the newly recognised chemistry, not a newly performed experiment. It has not been independently confirmed, and no better drug or manufacturing process has been demonstrated.\n\n**AI used:** SpecDeck used Claude Opus 5.5 for the structure and Fable 5.2 for its chemical implications; Astra 6.2 also took part in the broader evaluation.\n**Evidence:** Early preprint; original researchers checked the interpretation, but the old reaction has not been independently repeated.\nOriginal source: <https://arxiv.org/abs/2612.13505>\nSupporting source: <https://arxiv.org/html/2612.13505v1#Sx2>\nSupporting source: <https://github.com/oxpig/SpecDeck>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "early",
+      "modelNote": "Gemini agents worked with mathematical search and checking programs; exact Gemini version is not disclosed.",
+      "sources": [
+        "https://aixiv.online/abs/2612.02722",
+        "https://aixiv.online/api/v1/papers/2612.02722",
+        "https://erich-friedman.github.io/packing/cubincub/",
+        "https://github.com/l4rp7/formal-conjectures-proofs"
+      ],
+      "status": "Preprint with author-reported computer checks; outside catalogue lists several packings, not an independent replication of the AI workflow.",
+      "takeaway": "An AI-assisted search found ways to fit identical cubes into smaller cube-shaped boxes—a mathematical version of packing a moving box more efficiently. In a December 8 preprint, Shlok Bendkule describes organising Gemini agents, search programs and separate checking programs to find and test these arrangements. An outside packing catalogue now credits several of the arrangements to him. These improve known examples, not prove the smallest possible boxes. The AI workflow and reported computer checks have not been independently reproduced here.",
+      "title": "AI-assisted search finds tighter ways to pack cubes",
+      "id": "d-1580604791757737995-veribound-ai-assisted-cube-packings",
+      "coveredOn": "2026-12-10",
+      "context": "🔬 **AI Discovery Watch · December 10, 2026**\n\n**AI-assisted search finds tighter ways to pack cubes**\nAn AI-assisted search found ways to fit identical cubes into smaller cube-shaped boxes—a mathematical version of packing a moving box more efficiently. In a December 8 preprint, Shlok Bendkule describes organising Gemini agents, search programs and separate checking programs to find and test these arrangements. An outside packing catalogue now credits several of the arrangements to him. These improve known examples, not prove the smallest possible boxes. The AI workflow and reported computer checks have not been independently reproduced here.\n\n**AI used:** Gemini agents worked with mathematical search and checking programs; exact Gemini version is not disclosed.\n**Evidence:** Preprint with author-reported computer checks; outside catalogue lists several packings, not an independent replication of the AI workflow.\nOriginal source: <https://aixiv.online/abs/2612.02722>\nSupporting source: <https://aixiv.online/api/v1/papers/2612.02722>\nSupporting source: <https://erich-friedman.github.io/packing/cubincub/>\nSupporting source: <https://github.com/l4rp7/formal-conjectures-proofs>"
+    },
     {
       "category": "Research in action",
       "evidenceKind": "demo",
