@@ -2,18 +2,18 @@
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
-} from './config.js?v=4';
-import { hashString, getRegionById } from './rng.js?v=4';
-import { createSim } from './sim.js?v=4';
-import { createDemoAI } from './ai.js?v=4';
-import { createRenderer } from './render.js?v=4';
-import { createAudioEngine } from './audio.js?v=4';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=4';
-import { createSaveManager } from './save.js?v=4';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=4';
-import { createAchievementManager } from './achievements.js?v=4';
-import { createCutsceneController } from './cutscenes.js?v=4';
-import { createCoopClient, makeRoomCode } from './net.js?v=4';
+} from './config.js?v=6';
+import { hashString, getRegionById } from './rng.js?v=6';
+import { createSim } from './sim.js?v=6';
+import { createDemoAI } from './ai.js?v=6';
+import { createRenderer } from './render.js?v=6';
+import { createAudioEngine } from './audio.js?v=6';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=6';
+import { createSaveManager } from './save.js?v=6';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=6';
+import { createAchievementManager } from './achievements.js?v=6';
+import { createCutsceneController } from './cutscenes.js?v=6';
+import { createCoopClient, makeRoomCode } from './net.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -108,12 +108,79 @@ const cutscenes = createCutsceneController({
     } else if (key === 'ending') {
       showEndScreen(true);
     } else {
-      screen = 'playing';
-      $('hud').hidden = false;
-      audio.ensureActMusic(sim.state.act, false, false);
+      if (!offerUpgrades()) {
+        screen = 'playing';
+        $('hud').hidden = false;
+        audio.ensureActMusic(sim.state.act, false, false);
+      }
     }
   },
 });
+
+// ---- salvage upgrades between acts ----
+function autoUpgrade() {
+  const pick = sim.upgradeOffer().filter((o) => o.affordable).sort((a, b) => a.cost - b.cost)[0];
+  if (pick) sim.buyUpgrade(pick.id);
+}
+function offerUpgrades() {
+  const offer = sim.upgradeOffer();
+  if (!offer.length || onlineCoop) { if (onlineCoop) autoUpgrade(); return false; }
+  const done = () => {
+    $('upgrade-modal').hidden = true;
+    screen = 'playing';
+    $('hud').hidden = false;
+    audio.ensureActMusic(sim.state.act, false, false);
+  };
+  $('upgrade-bank').textContent = `${sim.state.salvageBank} SALVAGE CORE${sim.state.salvageBank === 1 ? '' : 'S'} BANKED`;
+  $('upgrade-list').innerHTML = offer.map((o) => `
+    <button class="upgrade-card" data-up="${o.id}" ${o.affordable ? '' : 'disabled'}>
+      <strong>${o.name}</strong>
+      <span class="mono-dim">${o.desc}</span>
+      <em>${o.cost} cores${o.affordable ? '' : ' — not enough'}</em>
+    </button>`).join('');
+  $('upgrade-list').querySelectorAll('[data-up]').forEach((b) => {
+    b.onclick = () => { if (sim.buyUpgrade(b.dataset.up)) { audio.playAchievement(); done(); } };
+  });
+  $('btn-upgrade-skip').onclick = done;
+  screen = 'upgrade';
+  $('upgrade-modal').hidden = false;
+  return true;
+}
+
+// ---- guided first sortie: each step waits for the pilot to do the thing ----
+const COACH_KEY = 'talonfall_coach_v1';
+let coach = null;
+function coachDone() { try { return localStorage.getItem(COACH_KEY) === '1'; } catch { return true; } }
+function keyName(action) { return String(userOpts.keymap[action] || DEFAULT_KEYMAP[action]).replace(/^Key/, '').replace('Space', 'SPACE'); }
+function startCoach() {
+  const touchUi = input.isTouchDevice;
+  const s0 = { x: 0, z: 0, moved: 0 };
+  coach = { i: 0, t: 0, steps: [
+    { text: touchUi ? 'DRAG anywhere to steer' : `${keyName('up')}${keyName('left')}${keyName('down')}${keyName('right')} or ARROWS to steer`, max: 7,
+      ok: (st, p) => { s0.moved += Math.abs(p.x - s0.x) + Math.abs(p.z - s0.z); s0.x = p.x; s0.z = p.z; return s0.moved > 14; } },
+    { text: touchUi ? 'Rail-guns fire by themselves — line up on aircraft' : `HOLD ${keyName('fire')} — rail-guns hit aircraft`, max: 12, ok: (st) => st.stats.airKills >= 2 },
+    { text: touchUi ? 'Tap BOMB when the sight ring covers a ground machine' : `${keyName('bomb')} — BOMB what the sight ring covers`, wait: (st) => st.groundEnemies.length > 0, max: 16, ok: (st) => st.stats.groundKills >= 1 },
+    { text: touchUi ? 'Tap PROWL — change into the ground prowler' : `${keyName('morph')} — MORPH into the ground prowler`, max: 20, ok: (st, p) => p.form === 'ground' },
+    { text: 'The deck cannon aims itself. Air fire passes overhead.', max: 9, ok: (st) => st.stats.cannonKills >= 1 },
+    { text: 'Drive over green SALVAGE cores — they buy upgrades', wait: (st) => st.salvage.length > 0, max: 12, ok: (st) => st.stats.salvageCollected >= 1 },
+    { text: touchUi ? 'Hold HOLD to stop the scroll while you work' : `HOLD ${keyName('hold')} to stop the scroll while you work`, max: 8, ok: (st) => st.scrollK < 0.5 },
+    { text: touchUi ? 'Tap FLY — back into the air for the next wave' : `${keyName('morph')} again — back into the air`, max: 20, ok: (st, p) => p.form === 'air' },
+    { text: 'Watch for gates: low barriers need the PROWLER, live plating needs the FLYER', max: 6, ok: () => false },
+  ] };
+}
+function updateCoach(dt) {
+  const el = $('coach');
+  if (!coach) { el.hidden = true; return; }
+  const st = sim.state, p = st.players[0], step = coach.steps[coach.i];
+  if (!step || !p || st.region !== 1) { coach = null; el.hidden = true; try { localStorage.setItem(COACH_KEY, '1'); } catch {} return; }
+  if (step.wait && !step.shown && !step.wait(st)) { coach.w = (coach.w || 0) + dt; if (coach.w < 12) { el.hidden = true; return; } }
+  step.shown = true; coach.w = 0;
+  coach.t += dt;
+  el.hidden = false;
+  el.textContent = step.text;
+  el.dataset.step = `${coach.i + 1}/${coach.steps.length}`;
+  if ((coach.t > 0.8 && step.ok(st, p)) || coach.t > step.max) { coach.i++; coach.t = 0; if (coach.i < coach.steps.length) audio.playUiClick(); }
+}
 
 // Input manager
 const input = createInputManager(canvas, {
@@ -203,7 +270,24 @@ function handleFeedback(ev, st) {
       if (human) input.rumble(260, 0.6, 0.9);
       break;
     case 'warden_spawn':
-      showBanner('WARNING — WARDEN SENTINEL INBOUND', 2.8, 'alert');
+      showBanner(`WARNING — ${ev.name || 'WARDEN SENTINEL'} INBOUND`, 2.8, 'alert');
+      break;
+    case 'gate_warn':
+      showBanner(ev.kind === 'beam' ? 'LOW BARRIER AHEAD — DROP TO PROWLER' : 'LIVE DECK PLATING AHEAD — TAKE OFF', 3.0, 'alert');
+      break;
+    case 'gate_hit':
+      pop(ev.kind === 'beam' ? 'BARRIER!' : 'LIVE DECK!', ev.x, ev.z, 'big hot', ev.kind === 'beam' ? PLAYFIELD.CRAFT_Y : 1.5);
+      break;
+    case 'gate_clear': {
+      const gp = st.players[0];
+      if (gp) pop('CLEAN PASS +250', gp.x, gp.z - 2, 'salv', 3);
+      break;
+    }
+    case 'boss_core_plane':
+      if (!ev.shielded) showBanner(ev.plane === 'ground' ? 'KEEL VENT OPEN — PROWLER CANNON' : 'CORE OPEN SKY-SIDE — FLYER GUNS', 2.4, 'gold');
+      break;
+    case 'upgrade':
+      showBanner('UPGRADE FITTED', 2.0, 'gold');
       break;
     case 'warden_kill':
       showBanner('WARDEN DESTROYED · +4,000', 2.4, 'gold');
@@ -329,6 +413,9 @@ function startRun(opts = {}) {
   demoAI = createDemoAI();
   replayState = null;
   morphTipShown = isDemo; salvageTipShown = isDemo;
+  coach = null;
+  if (!isDemo && !isTestParam && (opts.mode || 'campaign') === 'campaign' && (opts.startRegion || 1) === 1 && !opts.restoreSave && !opts.coop && !coachDone()) { startCoach(); morphTipShown = true; salvageTipShown = true; }
+  $('upgrade-modal').hidden = true;
   slowMoTimer = 0;
   audio.setMusicMuffled(false);
   $('pop-layer').textContent = ''; popCount = 0;
@@ -486,7 +573,7 @@ function startInstantReplay() {
 }
 
 function renderRemapList() {
-  const actions = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'special', 'morph', 'pause', 'photo'];
+  const actions = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'special', 'morph', 'hold', 'pause', 'photo'];
   $('remap-list').innerHTML = actions.map((a) => `
     <div class="remap-item">
       <span>${a.toUpperCase()}</span>
@@ -556,7 +643,7 @@ function updateHud() {
     const mode = ground ? (st.scrollK < -0.05 ? 'rev' : st.scrollK < 0.5 ? 'hold' : 'roll') : 'off';
     hudTxt('hud-form', ground ? 'PROWLER' : 'FLYER');
     hudTxt('hud-morph-hint', ground
-      ? `HOLD ${brake.toFixed(1)}s${mode === 'rev' ? ' ◄◄' : mode === 'hold' ? ' ■' : ''}`
+      ? `${input.isTouchDevice ? '' : keyName('hold') + ' · '}HOLD ${brake.toFixed(1)}s${mode === 'rev' ? ' ◄◄' : mode === 'hold' ? ' ■' : ''}`
       : `${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')} · MORPH`);
     hudTxt('hud-form', 'form-badge' + (ground ? ' ground' : '') + (p0.morphCd > 0 ? ' cooling' : ''), 'class');
     if (hudCache.formMode !== mode) {
@@ -565,6 +652,7 @@ function updateHud() {
       $('hud-hold').classList.toggle('holding', mode === 'hold' || mode === 'rev');
       $('btn-touch-morph').classList.toggle('ground', ground);
       $('btn-touch-morph').textContent = ground ? 'FLY' : 'PROWL';
+      $('btn-touch-hold').hidden = !ground;
     }
     if (ground) {
       hudTxt('hud-hold-fill', `${Math.round((brake / (st.brakeMax || 6)) * 100)}%`, 'width');
@@ -577,9 +665,10 @@ function updateHud() {
     hudTxt('pip-m2', p0.missileLevel >= 2 ? 'on' : '', 'class');
   }
   const odOn = st.overdriveTimer > 0;
-  hudTxt('hud-od-fill', `${Math.round((odOn ? st.overdriveTimer / 8 : st.overdrive) * 100)}%`, 'width');
+  hudTxt('hud-od-fill', `${Math.round((odOn ? st.overdriveTimer / (st.overdriveMax || 8) : st.overdrive) * 100)}%`, 'width');
   hudTxt('hud-od-label', odOn ? `OVERDRIVE ×2 · ${st.overdriveTimer.toFixed(1)}s` : 'OVERDRIVE');
   if (hudCache.odOn !== odOn) { hudCache.odOn = odOn; $('hud-deck').classList.toggle('od-on', odOn); $('od-vignette').hidden = !odOn; }
+  hudTxt('hud-cores', `◆ ${st.salvageBank || 0}`);
 
   // One-time coaching for the morph, once ground machines are on screen
   if (!morphTipShown && !st.isDemo && bannerTimer <= 0 && st.regionTime > 9 && st.groundEnemies.length >= 2) {
@@ -591,13 +680,15 @@ function updateHud() {
   $('boss-bar').classList.toggle('warden', !!warden);
   if (warden) {
     $('boss-bar').hidden = false;
-    $('boss-name').textContent = 'WARDEN SENTINEL';
+    $('boss-name').textContent = ['WARDEN SENTINEL', 'WARDEN HAMMER', 'WARDEN TEMPEST', 'WARDEN AEGIS', 'WARDEN SOVEREIGN'][(warden.variant || 1) - 1];
     $('boss-sub').textContent = 'Elite escort · destroy it before it withdraws';
     $('boss-hp-fill').style.width = `${Math.max(0, Math.round((warden.hp / (warden.maxHp || warden.hp || 1)) * 100))}%`;
   } else if (st.boss && !st.boss.defeated) {
     $('boss-bar').hidden = false;
     $('boss-name').textContent = st.boss.name.toUpperCase();
-    $('boss-sub').textContent = st.boss.subtitle;
+    $('boss-sub').textContent = st.status !== 'boss' ? st.boss.subtitle
+      : st.boss.coreShielded ? 'Core shielded — destroy the shield emitters'
+      : st.boss.corePlane === 'ground' ? 'KEEL VENT OPEN — prowler cannon' : 'CORE OPEN SKY-SIDE — flyer guns';
     const curHp = st.boss.parts.reduce((s, pt) => s + (pt.alive ? Math.max(0, pt.hp) : 0), 0);
     const maxHp = st.boss.parts.reduce((s, pt) => s + pt.maxHp, 0) || 1;
     $('boss-hp-fill').style.width = `${Math.round((curHp / maxHp) * 100)}%`;
@@ -766,6 +857,10 @@ function bindUI() {
   bombBtn.addEventListener('touchcancel', () => input.setTouchBomb(false));
   $('btn-touch-special').addEventListener('touchstart', (e) => { e.preventDefault(); input.triggerTouchSpecial(); }, { passive: false });
   $('btn-touch-morph').addEventListener('touchstart', (e) => { e.preventDefault(); input.triggerTouchMorph(); }, { passive: false });
+  const holdBtn = $('btn-touch-hold');
+  holdBtn.addEventListener('touchstart', (e) => { e.preventDefault(); input.setTouchHold(true); }, { passive: false });
+  holdBtn.addEventListener('touchend', () => input.setTouchHold(false));
+  holdBtn.addEventListener('touchcancel', () => input.setTouchHold(false));
 
   // Photo mode drag orbit + wheel zoom
   let draggingPhoto = false, px = 0, py = 0;
@@ -828,7 +923,7 @@ function frame(ts) {
     return;
   }
 
-  if (screen === 'paused' || screen === 'ended') {
+  if (screen === 'paused' || screen === 'ended' || screen === 'upgrade') {
     renderer.render(sim.state, 0.001, []);
     return;
   }
@@ -889,7 +984,9 @@ function frame(ts) {
         input.rumble(180, 0.5, 0.9);
       } else if (ev.type === 'bomb_impact' && ev.hit) {
         input.rumble(70, 0.25, 0.45);
-      } else if (ev.type === 'act_clear' && !sim.state.isDemo && !isTestParam) {
+      } else if (ev.type === 'act_clear' && (sim.state.isDemo || isTestParam)) {
+        autoUpgrade();
+      } else if (ev.type === 'act_clear') {
         const key = `act${ev.nextAct}`;
         screen = 'cutscene';
         $('hud').hidden = true;
@@ -914,6 +1011,7 @@ function frame(ts) {
     }
   }
 
+  updateCoach(rawDt);
   audio.handleSimEvents(allEvents, sim.state);
   renderer.render(sim.state, rawDt, allEvents);
   updateHud();
@@ -942,7 +1040,7 @@ async function runSelfTest() {
   for (let i = 0; i < 60 * 75; i++) { const e = s4.step([a4.compute(s4.state)]); if (e.some((x) => x.type === 'warden_spawn')) sawWarden = true; }
   log('Warden Sentinel Arrives', sawWarden, `morphs=${s4.state.stats.morphs} salvage=${s4.state.stats.salvageCollected} od=${s4.state.stats.overdrives}`);
   log('Synth Soundtrack Wired', typeof audio.playTrack === 'function' && ACHIEVEMENT_DEFS.length === 50, `medals=${ACHIEVEMENT_DEFS.length}`);
-  for (let i = 0; i < 120; i++) s3.step([{ mz: 1 }]);
+  for (let i = 0; i < 120; i++) s3.step([{ hold: true }]);
   log('Prowler Holds the Scroll', s3.state.scrollK <= 0 && s3.state.brake < 6, `k=${s3.state.scrollK.toFixed(2)} hold=${s3.state.brake.toFixed(1)}s`);
   log('Air & Ground Rosters', Object.keys(AIR_TYPES).length >= 10 && Object.keys(GROUND_TYPES).length >= 10, `air=${Object.keys(AIR_TYPES).length} ground=${Object.keys(GROUND_TYPES).length}`);
 

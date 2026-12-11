@@ -75,22 +75,72 @@ function fresh() {
 }
 { // 6. the crawler can hold and reverse the scroll, on a limited meter
   const sim = fresh(), st = sim.state, p = st.players[0];
-  const z0 = st.worldZ; for (let i = 0; i < 60; i++) sim.step([{ mz: 1 }]);
-  check('pulling back in flight does not hold the scroll', st.worldZ - z0 > 8, `moved ${(st.worldZ - z0).toFixed(1)}`);
+  const z0 = st.worldZ; for (let i = 0; i < 60; i++) sim.step([{ hold: true }]);
+  check('HOLD in flight does not stop the scroll', st.worldZ - z0 > 8, `moved ${(st.worldZ - z0).toFixed(1)}`);
   sim.step([{ morph: true }]); for (let i = 0; i < 40; i++) sim.step([{}]);
-  const z1 = st.worldZ, t1 = st.regionTime; for (let i = 0; i < 30; i++) sim.step([{ mz: 1 }]);
+  const z1 = st.worldZ, t1 = st.regionTime; for (let i = 0; i < 30; i++) sim.step([{ hold: true }]);
   const held = st.worldZ - z1;
-  check('pulling back as a prowler holds the scroll', held < 1.2, `moved ${held.toFixed(2)} in 0.5 s`);
-  const z2 = st.worldZ; for (let i = 0; i < 90; i++) sim.step([{ mz: 1 }]);
+  check('HOLD as a prowler stops the scroll', held < 1.2, `moved ${held.toFixed(2)} in 0.5 s`);
+  const z2 = st.worldZ; for (let i = 0; i < 90; i++) sim.step([{ hold: true }]);
   check('holding longer backs the scroll up', st.worldZ < z2 - 3, `moved ${(st.worldZ - z2).toFixed(1)}`);
   check('region progress does not advance while held or backing up', st.regionTime - t1 < 0.3, `+${(st.regionTime - t1).toFixed(2)} s`);
-  for (let i = 0; i < 600; i++) sim.step([{ mz: 1 }]);
+  for (let i = 0; i < 600; i++) sim.step([{ hold: true }]);
   check('the hold meter runs out', st.brake === 0);
-  const z3 = st.worldZ; for (let i = 0; i < 60; i++) sim.step([{ mz: 1 }]);
+  const z3 = st.worldZ; for (let i = 0; i < 60; i++) sim.step([{ hold: true }]);
   check('with the meter empty the scroll rolls on', st.worldZ - z3 > 3, `moved ${(st.worldZ - z3).toFixed(1)}`);
   check('it never backs up more than 30 from the furthest point', st.maxWorldZ - Math.min(z3, st.worldZ) <= 30.5, `${(st.maxWorldZ - z3).toFixed(1)}`);
   for (let i = 0; i < 60 * 14; i++) sim.step([{ mz: -0.2 }]);
   check('the meter refills while rolling', st.brake > 5.9, `${st.brake.toFixed(1)} s`);
+}
+{ // 6b. pulling back no longer touches the scroll
+  const sim = fresh(), st = sim.state;
+  sim.step([{ morph: true }]); for (let i = 0; i < 40; i++) sim.step([{}]);
+  const z = st.worldZ; for (let i = 0; i < 60; i++) sim.step([{ mz: 1 }]);
+  check('retreating as a prowler does not stop the scroll', st.worldZ - z > 3, `moved ${(st.worldZ - z).toFixed(1)}`);
+}
+{ // 7. form gates: a beam catches a flyer and spares a prowler; live plating does the opposite
+  const run = (kind, morph) => {
+    const sim = fresh(), st = sim.state, p = st.players[0];
+    st.gateTimer = 999;
+    if (morph) { sim.step([{ morph: true }]); for (let i = 0; i < 30; i++) sim.step([{}]); }
+    st.gates.push({ id: 1, kind, z: p.z - 6, half: kind === 'deck' ? 2 : 0.7, hit: {}, age: 0 });
+    p.invuln = 0; p.shield = 2;
+    let hit = false;
+    for (let i = 0; i < 240; i++) { for (const e of sim.step([{}])) if (e.type === 'gate_hit') hit = true; st.airEnemies.length = 0; st.groundEnemies.length = 0; st.enemyShots.length = 0; }
+    return hit;
+  };
+  check('a beam gate hits a flyer', run('beam', false) === true);
+  check('a beam gate spares a prowler', run('beam', true) === false);
+  check('live plating hits a prowler', run('deck', true) === true);
+  check('live plating spares a flyer', run('deck', false) === false);
+}
+{ // 8. boss core: sky-side to guns, keel vent to the cannon, alternating
+  const sim = createSim({ mode: 'demo', difficulty: 'normal', startRegion: 3, seed: 5, bossOnly: 1, isDemo: true, ranked: false });
+  const st = sim.state;
+  for (let i = 0; i < 60 * 12 && st.status !== 'boss'; i++) sim.step([{}]);
+  const b = st.boss, core = b.parts.find((x) => x.isCore);
+  for (const pt of b.parts) if (!pt.isCore) pt.alive = false;
+  b.coreShielded = false;
+  check('boss fight starts with the core sky-side', st.status === 'boss' && b.corePlane === 'air');
+  let flips = 0;
+  for (let i = 0; i < 60 * 20; i++) { st.players[0].invuln = 1; for (const e of sim.step([{}])) if (e.type === 'boss_core_plane') flips++; }
+  check('the core changes side about every 9 s', flips === 2, `flips=${flips}`);
+  // same hit, both sides
+  b.corePlane = 'air'; let h0 = core.hp; st.playerBullets.push({ x: core.x, z: core.z, vx: 0, vz: 0, dmg: 1, level: 1 }); st.players[0].invuln = 1; sim.step([{}]);
+  const gunAir = h0 - core.hp;
+  b.corePlane = 'ground'; b.corePlaneT = 0; h0 = core.hp; st.playerBullets.push({ x: core.x, z: core.z, vx: 0, vz: 0, dmg: 1, level: 1 }); st.players[0].invuln = 1; sim.step([{}]);
+  const gunGround = h0 - core.hp;
+  check('guns hurt the core sky-side and barely on the keel side', gunAir > 0.9 && gunGround < 0.2, `air=${gunAir.toFixed(2)} keel=${gunGround.toFixed(2)}`);
+}
+{ // 9. salvage upgrades
+  const sim = fresh(), st = sim.state;
+  const offer = sim.upgradeOffer();
+  check('three upgrades are offered', offer.length === 3 && offer.every((o) => o.cost > 0 && !o.affordable));
+  st.salvageBank = 10;
+  const ok = sim.buyUpgrade('holdPlus');
+  check('buying spends cores and applies', ok && st.salvageBank === 7 && st.brakeMax === 9 && !sim.buyUpgrade('holdPlus'));
+  const save = sim.exportSaveData();
+  check('upgrades are saved with the run', save.upgrades.includes('holdPlus') && save.salvageBank === 7);
 }
 if (failed) { console.error('FAIL: transform check'); process.exit(1); }
 console.log('PASS: both forms behave as designed');

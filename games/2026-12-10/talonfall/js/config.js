@@ -1,5 +1,5 @@
 // Talonfall 2026 — Master Configuration, RAMP Table, 15 Regions, Entities, Achievements
-export const VERSION = '3.1.0';
+export const VERSION = '3.3.0';
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'talonfall2026.save.v1';
 export const ACH_KEY = 'talonfall2026.ach.v1';
@@ -152,7 +152,17 @@ export const RAMP = [
 
 // v3: drones, seeker missiles, overdrive and the prowler make the craft stronger, so enemy fire
 // in the later acts is scaled up to keep the measured clear rates near their targets.
-export const ARSENAL_PRESSURE = [1.0, 1.25, 1.42, 1.1, 1.5];
+export const ARSENAL_PRESSURE = [1.0, 1.25, 1.36, 1.1, 1.2];
+
+// Salvage upgrades offered between acts (cost in salvage cores)
+export const UPGRADES = {
+  quickMorph:    { name: 'Quick-Change Actuators', cost: 3, desc: 'Morph cooldown almost halved, and the phase-shift protection lasts longer.' },
+  holdPlus:      { name: 'Deck Anchors',           cost: 3, desc: 'The scroll HOLD meter grows from 6 to 9 seconds.' },
+  tractor:       { name: 'Salvage Tractor',        cost: 4, desc: 'The flyer can pick up salvage cores too.' },
+  cannonPlus:    { name: 'Rifled Deck Cannon',     cost: 5, desc: 'Prowler cannon hits 35% harder.' },
+  longOverdrive: { name: 'Overdrive Reservoir',    cost: 5, desc: 'Overdrive lasts 11 seconds instead of 8.' },
+  plating:       { name: 'Ceramic Plating',        cost: 6, desc: 'One more shield cell (4 in total), filled now.' },
+};
 
 export function getRampRow(regionIndex, checkpoint = 0, difficulty = 'normal', loop = 1) {
   const idx = Math.max(0, Math.min(RAMP.length - 1, (regionIndex - 1) * 2 + (checkpoint ? 1 : 0)));

@@ -23,6 +23,11 @@ and avoiding deploy sync timeouts. `scripts/restore_legacy_media.py` remains in
 Git for reference only; never run it for Cloudflare. `jez237.com` (Cloudflare
 Pages) continues serving and redirecting all manifest objects from `media.jez237.com`.
 
+Bulk game assets are the next candidates (prepared December 11, 2026, not yet moved):
+`python3 scripts/move_game_assets_to_r2.py` lists a proposed 2,061 files (511 MB) in five game folders.
+`--upload` needs `CLOUDFLARE_API_TOKEN` and verifies every object by public download; `--apply` then adds the
+`_redirects` rules and removes the files from Git. Play-test each game touched before committing.
+
 ## GitHub mirror size budget (November 9, 2026)
 
 GitHub Pages is a secondary mirror, not the canonical host. Its previous payload

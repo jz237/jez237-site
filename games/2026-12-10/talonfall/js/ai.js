@@ -1,10 +1,26 @@
 // Talonfall 2026 — Two Separate AI Profiles:
 // 1. createDemoAI(): Smart AI with intent panel, sight-leading, dodging, cache-hunting, boss weak-point focus.
 // 2. createHumanBot(): Human-like autopilot (~0.35s reaction delay, slight jitter) strictly for ramp_check.mjs!
-import { PLAYFIELD } from './config.js?v=4';
-import { mulberry32 } from './rng.js?v=4';
+import { PLAYFIELD } from './config.js?v=6';
+import { mulberry32 } from './rng.js?v=6';
 
 function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+// The form the level demands right now, if any: a gate about to reach the craft, or the open side of a boss core.
+export function requiredForm(state, p) {
+  let near = null;
+  for (const g of state.gates || []) {
+    const ahead = p.z - g.z;                       // gates come down the screen toward the craft
+    if (ahead > -(g.half + 1.5) && ahead < 13 && (!near || ahead < p.z - near.z)) near = g;
+  }
+  if (near) return near.kind === 'beam' ? 'ground' : 'air';
+  const b = state.boss;
+  if (b && !b.defeated && state.status === 'boss' && !b.coreShielded) {
+    const others = b.parts.some((pt) => pt.alive && !pt.isCore);
+    if (!others) return b.corePlane === 'ground' ? 'ground' : 'air';
+  }
+  return null;
+}
 
 export function createDemoAI() {
   let intent = 'Patrolling the machine corridor';
@@ -210,11 +226,20 @@ export function createDemoAI() {
     // Opportunistic bomb whenever sight sweeps over any target
     if (p.sightLocked && p.bombCd <= 0) wantBomb = true;
 
+    const need = requiredForm(state, p);
+    if (need === 'ground' && onGround && boss && state.status === 'boss') {
+      const core = boss.parts.find((pt) => pt.isCore && pt.alive);
+      if (core) { goalX = core.x; goalZ = core.z + 11; wantFire = true; }   // the deck cannon reaches 17
+    }
+    if (need) {
+      wantMorph = need !== p.form && p.morphCd <= 0;
+      if (wantMorph) { formHold = 1.2; intent = need === 'ground' ? 'Dropping to PROWLER — form gate / keel vent' : 'Lifting to FLYER — form gate / sky-side core'; }
+    }
     const outSlowMo = slowMoRequest;
     slowMoRequest = 0;
     return {
       mx: rawMx,
-      mz: p.morphT >= 0.5 ? Math.min(rawMz, 0.2) : rawMz,   // on the deck, pulling back holds the scroll: do not do it by accident
+      mz: rawMz,
       fire: wantFire,
       bomb: wantBomb,
       special: useSpecial,
@@ -324,6 +349,16 @@ export function createHumanBot(seed = 1337) {
       if (!onGround && airN === 0 && nearCount === 0 && (sv || gN >= 2) && rng() < 0.05) { morph = true; formHold = 3.5; }
       else if (onGround && (airN >= 2 || (!sv && gN === 0)) && rng() < 0.08) { morph = true; formHold = 2.5; }
     }
+    // Most players read a gate or a core change in time; some react late
+    const need = requiredForm(state, p);
+    if (need === 'ground' && onGround && state.boss && state.status === 'boss') {
+      const core = state.boss.parts.find((pt) => pt.isCore && pt.alive);
+      if (core) { gx = core.x + driftX * 0.5; gz = core.z + 11.5; fire = true; }
+    }
+    if (need) {
+      morph = false;
+      if (need !== p.form && p.morphCd <= 0 && rng() < 0.12) { morph = true; formHold = 1.5; }
+    }
     if (onGround && nearCount === 0) {
       fire = true;
       if (sv) { gx = sv.x; gz = clamp(sv.z + 0.5, 0, 20); }
@@ -335,7 +370,7 @@ export function createHumanBot(seed = 1337) {
 
     const planned = {
       mx: clamp((gx - p.x) * 0.30, -1, 1),
-      mz: p.morphT >= 0.5 ? Math.min(clamp((gz - p.z) * 0.30, -1, 1), 0.2) : clamp((gz - p.z) * 0.30, -1, 1),
+      mz: clamp((gz - p.z) * 0.30, -1, 1),
       fire,
       bomb,
       special,

@@ -2,8 +2,8 @@
 // built from primitives once, then drawn thousands of times with GPU instancing.
 // Per-vertex attribute aK = (kind, sway, spin): kind 0 = first instance colour, 1 = second, 2 = second + glowing, 3 = bark.
 // spin is radians per second about the model's own upright axis, so one model can have a fixed base and a turning part.
-import * as THREE from '../../vendor/three.module.min.js?v=4';
-import { rng } from './util.js?v=4';
+import * as THREE from '../../vendor/three.module.min.js?v=6';
+import { rng } from './util.js?v=6';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const part = (g, kind, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, sway = 0) => ({ g, kind, x, y, z, rx, ry, rz, sx, sy, sz, sway });
@@ -239,11 +239,13 @@ const META = {
 export function createPropLibrary(U, tier) {
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.3 });
   material.onBeforeCompile = (shader) => {
+    U.uCraft = U.uCraft || { value: new THREE.Vector3() };   // prowler x, z and on/off: structures around it go see-through
     shader.uniforms.uTime = U.uTime;
+    shader.uniforms.uCraft = U.uCraft;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 aK; attribute vec3 iC1; attribute vec3 iC2; uniform float uTime;
-        varying vec3 vPC; varying float vPE; varying float vPY;`)
+        varying vec3 vPC; varying float vPE; varying float vPY; varying vec2 vPW;`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         float spC = 1.0, spS = 0.0;
         #ifdef USE_INSTANCING
@@ -261,13 +263,16 @@ export function createPropLibrary(U, tier) {
           float ph = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.9;
           transformed.x += sin(uTime * 1.7 + ph) * aK.y * 0.12;
           transformed.z += cos(uTime * 1.3 + ph * 1.3) * aK.y * 0.08;
+          vPW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz;
+        #else
+          vPW = (modelMatrix * vec4(transformed, 1.0)).xz;
         #endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPC; varying float vPE; varying float vPY;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vPC * mix(0.5, 1.0, smoothstep(0.0, 1.5, vPY));')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPC; varying float vPE; varying float vPY; varying vec2 vPW; uniform vec3 uCraft;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (uCraft.z > 0.5 && vPY > 0.6) { float dC = distance(vPW, uCraft.xy); if (dC < 2.4 || (dC < 3.8 && mod(gl_FragCoord.x + gl_FragCoord.y, 2.0) < 1.0)) discard; }\ndiffuseColor.rgb = vPC * mix(0.5, 1.0, smoothstep(0.0, 1.5, vPY));')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vPC * vPE * 2.4;');
   };
-  material.customProgramCacheKey = () => 'tf-prop';
+  material.customProgramCacheKey = () => 'tf-prop2';
 
   const types = {};
   let seed = 1;

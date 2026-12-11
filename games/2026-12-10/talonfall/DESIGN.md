@@ -1,4 +1,5 @@
 # TALONFALL 2026 — Game Design & Art Direction Bible (v3.1.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v3.3.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -321,7 +322,7 @@ Built at the same time as v3.0.0 in another session, then ported on top of it. P
   the smaller `.long` style automatically.
 - Phones: at 860 px and under the status cluster drops to its own row; in short landscape it goes back to one row
   without labels.
-- Scripts are cached for four hours by the site, so every local import carries `?v=4`: bump them all together when
+- Scripts are cached for four hours by the site, so every local import carries `?v=6`: bump them all together when
   any script changes (the shared score-upload import stays at `?v=1`).
 - Cutscene subtitles were left as they are, because they match the recorded narration.
 
@@ -359,3 +360,32 @@ all instrumental, in a late-80s home-computer shooter style: title, one per act,
 - Game state still shapes it: calm stretches sit about 3 dB lower, Overdrive runs the track 6% fast, pausing muffles it.
 - If a file is missing or cannot be decoded, `music.js` plays its synthesized version of that track instead.
 - The prompts used are in the commit message of that release.
+- The prompts used are in the commit message of the v3.1.0 release.
+
+
+---
+
+## v3.3.0: the level asks for both forms
+
+- **Scroll hold has its own button** (Q or Left Ctrl, pad RB, touch HOLD). Pulling back no longer touches the scroll,
+  so a prowler can retreat from fire without stopping the level. Pad RB is no longer a second Special button.
+- **Form gates** (`state.gates`, from 55 s into Region 1, about every 30 s of scrolling, one to three in a run):
+  a *beam* is a barrier at flying height that hits a flyer and lets a prowler pass under; *live deck plating*
+  hits a prowler and lets a flyer cross. A banner warns when a run spawns (about 4 s ahead). A clean pass is 250 points.
+- **Boss cores open one side at a time** (`boss.corePlane`, changing every 9 s): sky-side, flyer guns and missiles do
+  full damage and the cannon 12%; keel vent, the prowler cannon does full damage, bombs 35% and guns 12%.
+  A ring marks the open side (cyan up high, orange on the deck) and the boss bar says which it is.
+- **Five Wardens**, one per act (Sentinel, Hammer, Tempest, Aegis, Sovereign), each with its own colours and, from
+  Act 2, a fourth signature attack: three fast heavy bolts, a two-armed spiral, or a wall of bolts with one gap.
+- **Field Refit**: every salvage core also goes in a bank. After each act's cutscene three upgrades are offered
+  (`UPGRADES` in `config.js`, 3 to 6 cores): quicker morph, longer hold meter, flyer picks up salvage, stronger
+  cannon, longer Overdrive, a fourth shield cell. One purchase per refit, or keep the cores. Demo, test and online
+  co-op runs buy the cheapest affordable one automatically so both peers stay in step. Saved with the run.
+- **Guided first sortie**: the first campaign start shows nine short steps in Region 1, each waiting for the action
+  (steer, shoot, bomb, morph, cannon, salvage, hold, morph back, gates) or timing out. Stored in `localStorage`
+  under `talonfall_coach_v1`.
+- **Readability**: deck structures within about 2.4 units of a prowler are cut away and those out to 3.8 are
+  dithered (`uCraft` in the prop shader), so the hull is not lost behind them. The locator ring stays.
+- **Balance**: `ARSENAL_PRESSURE = [1.0, 1.25, 1.36, 1.1, 1.2]`. Human-like bot, 96 runs per act:
+  95.8 / 77.1 / 63.5 / 34.4 / 19.8% (targets 95 / 80 / 60 / 40 / 25). The bots read gates and core sides.
+- Checks: `scripts/talonfall/transform_check.mjs` covers the hold button, gates, core sides and upgrades.

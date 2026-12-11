@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#05080c" />
   <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
-  <link rel="stylesheet" href="./style.css?v=4" />
+  <link rel="stylesheet" href="./style.css?v=6" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
@@ -19,7 +19,7 @@
   <!-- TITLE SCREEN OVERLAY -->
   <section id="title-screen" class="overlay title-layout">
     <div class="title-left panel">
-      <div class="eyebrow">AURELIA CORRIDOR · MACHINE WORLD · <span id="title-version">v3.1.0</span></div>
+      <div class="eyebrow">AURELIA CORRIDOR · MACHINE WORLD · <span id="title-version">v3.3.0</span></div>
       <h1 class="game-logo">TALONFALL <span class="logo-year">2026</span></h1>
       <div class="logo-rule" aria-hidden="true"></div>
       <p class="premise">
@@ -30,7 +30,7 @@
         Fifteen regions. Five fortress engines.
       </p>
       <p class="whats-new"><strong>NEW IN v3</strong> · Morph between flyer and prowler · Wing drones &amp; seeker missiles ·
-        Overdrive meter · Salvage cores · Warden Sentinels · All-new soundtrack</p>
+        Form gates · Two-sided boss cores · Field Refit upgrades · Five Wardens · Guided first sortie · New soundtrack</p>
 
       <div id="save-notice" class="notice-banner" hidden></div>
 
@@ -113,6 +113,7 @@
         <span id="hud-form" class="form-badge">FLYER</span>
         <span id="hud-morph-hint" class="mono-dim">E · MORPH</span>
         <span id="hud-hold" class="hold-meter" title="Scroll hold time" hidden><i id="hud-hold-fill"></i></span>
+        <span id="hud-cores" class="deck-cores" title="Salvage cores banked">◆ 0</span>
         <span class="deck-pips" title="Wing drones"><i id="pip-d1"></i><i id="pip-d2"></i><em>DRN</em></span>
         <span class="deck-pips msl" title="Seeker missiles"><i id="pip-m1"></i><i id="pip-m2"></i><em>MSL</em></span>
       </div>
@@ -121,6 +122,7 @@
 
     <!-- Floating score / salvage call-outs -->
     <div id="pop-layer" class="pop-layer" aria-hidden="true"></div>
+    <div id="coach" class="coach" hidden role="status" aria-live="polite"></div>
     <div id="od-vignette" class="od-vignette" hidden></div>
 
     <!-- Boss Telemetry Bar -->
@@ -149,6 +151,7 @@
     <div id="touch-controls" class="touch-controls" hidden>
       <div class="touch-hint">DRAG ANYWHERE TO STEER · AUTO-GUN ON</div>
       <div class="touch-btns">
+        <button id="btn-touch-hold" class="touch-btn touch-hold" hidden>HOLD</button>
         <button id="btn-touch-morph" class="touch-btn touch-morph">MORPH</button>
         <button id="btn-touch-special" class="touch-btn touch-special">PULSE<span id="touch-sp-cnt">2</span></button>
         <button id="btn-touch-bomb" class="touch-btn touch-bomb">BOMB</button>
@@ -178,6 +181,16 @@
     <div class="cs-bottom">
       <p id="cs-subtitle" class="cs-subtitle"></p>
       <div class="cs-bar"><div id="cs-progress"></div></div>
+    </div>
+  </div>
+
+  <!-- SALVAGE UPGRADES (between acts) -->
+  <div id="upgrade-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <h2>FIELD REFIT</h2>
+      <p id="upgrade-bank" class="mono-dim">0 SALVAGE CORES BANKED</p>
+      <div id="upgrade-list" class="upgrade-list"></div>
+      <div class="row-btns"><button id="btn-upgrade-skip" class="btn-sec">KEEP THE CORES · CONTINUE</button></div>
     </div>
   </div>
 
@@ -280,15 +293,16 @@
       <div class="howto-grid">
         <div class="howto-card">
           <h3>1. TWO MACHINES IN ONE</h3>
-          <p>Press <strong>E</strong> (pad Y, or tap MORPH) to change shape. The <strong>Flyer</strong> is fast: rail-guns for the sky, bombs for the ground. The <strong>Prowler</strong> hugs the deck: an auto-tracking cannon shreds ground machines, shots from aircraft pass overhead, and the scroll slows. Pull back to <strong>hold the scroll</strong>, and keep holding to back up a little; the HOLD meter (6 s, refills while rolling) limits it. Ground guns and anything you drive into still hurt. Changing shape gives a split second of phase-shift safety.</p>
+          <p>Press <strong>E</strong> (pad Y, or tap MORPH) to change shape. The <strong>Flyer</strong> is fast: rail-guns for the sky, bombs for the ground. The <strong>Prowler</strong> hugs the deck: an auto-tracking cannon shreds ground machines, shots from aircraft pass overhead, and the scroll slows. Hold <strong>Q</strong> (pad RB, or the HOLD button) to <strong>stop the scroll</strong>, and keep holding to back up a little; the HOLD meter (6 s, refills while rolling) limits it. Ground guns and anything you drive into still hurt. Changing shape gives a split second of phase-shift safety.</p>
         </div>
         <div class="howto-card">
           <h3>2. SALVAGE &amp; OVERDRIVE</h3>
-          <p>Wrecked ground machines leave green <strong>Salvage Cores</strong>. Only the Prowler can scoop them up: big points and a chunk of the <strong>Overdrive</strong> meter. Kills fill it too. When it is full, Overdrive fires for 8 seconds: double score, faster and harder-hitting guns.</p>
+          <p>Wrecked ground machines leave green <strong>Salvage Cores</strong>. Only the Prowler can scoop them up: big points, a chunk of the <strong>Overdrive</strong> meter, and a core for the bank. After each act a <strong>Field Refit</strong> lets you spend banked cores on one upgrade. Kills fill it too. When it is full, Overdrive fires for 8 seconds: double score, faster and harder-hitting guns.</p>
         </div>
         <div class="howto-card">
           <h3>3. WARDEN SENTINELS</h3>
-          <p>Partway through most regions a <strong>Warden</strong> drops in and parks at the top of the screen. It has three attack patterns and leaves after half a minute. Destroy it first for 4,000 points and two pick-ups.</p>
+          <p>Partway through most regions a <strong>Warden</strong> drops in and parks at the top of the screen. It has three attack patterns and leaves after half a minute. Destroy it first for 4,000 points and two pick-ups. Each act has its own Warden with a signature attack.</p>
+          <p><strong>Gates:</strong> a glowing <strong>low barrier</strong> across the sky must be passed as the Prowler; crackling <strong>live deck plating</strong> must be crossed as the Flyer. <strong>Boss cores</strong> open one side at a time: sky-side to the Flyer's guns, keel vent to the Prowler's cannon.</p>
         </div>
         <div class="howto-card">
           <h3>4. THE GROUND SIGHT</h3>
@@ -300,9 +314,9 @@
         </div>
         <div class="howto-card">
           <h3>6. CONTROLS</h3>
-          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · E/V/L Morph · P Photo · Esc Pause.<br/>
-          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB/RB Special · Y Morph (with rumble).<br/>
-          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap MORPH / BOMB / PULSE.</p>
+          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · E/V/L Morph · Q/Ctrl Hold scroll · P Photo · Esc Pause.<br/>
+          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB Special · Y Morph · RB Hold scroll (with rumble).<br/>
+          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap PROWL/FLY, HOLD, BOMB, PULSE.</p>
         </div>
       </div>
     </div>
@@ -368,6 +382,6 @@
   <!-- ?test=1 SELF-TEST OVERLAY -->
   <pre id="selftest-out" class="selftest-out" hidden></pre>
 
-  <script type="module" src="./js/main.js?v=4"></script>
+  <script type="module" src="./js/main.js?v=6"></script>
 </body>
 </html>
