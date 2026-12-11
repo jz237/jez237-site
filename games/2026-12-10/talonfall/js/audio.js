@@ -43,10 +43,103 @@ export function createAudioEngine(basePath = './assets/audio/') {
   };
 
   let pendingTrack = null;
+
+  // ---- recorded soundtrack (v3.1): one MP3 per track, decoded and looped sample-accurately. The files are made by
+  // scripts/talonfall/make_music_loop.py, which prints the loop points below. The synthesizer in music.js is the
+  // fallback when a file is missing or cannot be decoded. ----
+  const MUSIC_LOOPS = {
+    title:    { loopStart: 2.1, period: 64.4934 },
+    act1:     { loopStart: 2.1, period: 103.6345 },
+    act2:     { loopStart: 2.1, period: 107.1415 },
+    act3:     { loopStart: 2.1, period: 107.8299 },
+    act4:     { loopStart: 2.1, period: 100.2871 },
+    act5:     { loopStart: 2.1, period: 100.1224 },
+    boss:     { loopStart: 2.1, period: 93.9465 },
+    victory:  { loopStart: 2.1, period: 64.1392 },
+    gameover: { period: 0 },                      // plays once
+  };
+  const MUSIC_FILE_VERSION = 4;
+  const musicBytes = new Map();   // id -> Promise<ArrayBuffer> (compressed; decoded only when played)
+  let rec = null;                 // { id, src, gain, filt, level }
+  let recWant = null;             // id being loaded
+  let recMuffled = false;
+  let synthFallback = false;      // true while the synthesizer is standing in for the current track
+
+  function fetchMusic(id) {
+    if (!musicBytes.has(id)) {
+      musicBytes.set(id, fetch(`${basePath}mus_${id}.mp3?v=${MUSIC_FILE_VERSION}`).then((r) => {
+        if (!r.ok) throw new Error(`music ${id}: ${r.status}`);
+        return r.arrayBuffer();
+      }));
+      musicBytes.get(id).catch(() => musicBytes.delete(id));
+    }
+    return musicBytes.get(id);
+  }
+
+  function stopRecorded(fade = 0.5) {
+    recWant = null;
+    const r = rec; rec = null;
+    if (!r) return;
+    try {
+      r.gain.gain.cancelScheduledValues(ctx.currentTime);
+      r.gain.gain.setTargetAtTime(0, ctx.currentTime, Math.max(0.02, fade / 3));
+      r.src.stop(ctx.currentTime + fade + 0.2);
+    } catch {}
+    setTimeout(() => { try { r.gain.disconnect(); } catch {} }, fade * 1000 + 400);
+  }
+
+  function currentTrackId() {
+    if (rec) return rec.id;
+    if (recWant) return recWant;
+    if (music && synthFallback) return music.current();
+    return pendingTrack ? pendingTrack.id : null;
+  }
+
   function playTrack(id, opts = {}) {
     if (!ctx) { pendingTrack = { id, opts }; return; }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    music.play(id, opts);
+    if (!opts.restart && ((rec && rec.id === id) || recWant === id)) return;
+    const loop = MUSIC_LOOPS[id];
+    if (!loop) { stopRecorded(); synthFallback = true; music.play(id, opts); return; }
+    if (synthFallback && music.current() === id && !opts.restart) return;   // already standing in for this track
+    stopRecorded(0.6);
+    music.stop(0.4); synthFallback = false;
+    recWant = id;
+    fetchMusic(id)
+      .then((bytes) => ctx.decodeAudioData(bytes.slice(0)))
+      .then((buf) => {
+        if (recWant !== id) return;            // something else was asked for while this loaded
+        recWant = null;
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        if (loop.period) {
+          src.loop = true;
+          src.loopStart = loop.loopStart;
+          src.loopEnd = Math.min(buf.duration, loop.loopStart + loop.period);
+        }
+        const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = recMuffled ? 520 : 20000; filt.Q.value = 0.5;
+        const gain = ctx.createGain(); gain.gain.value = 0;
+        src.connect(filt); filt.connect(gain); gain.connect(musicGain);
+        const level = opts.heat !== undefined ? 0.7 + 0.3 * opts.heat : 0.85;
+        rec = { id, src, gain, filt, level };
+        gain.gain.setTargetAtTime(level, ctx.currentTime, 0.12);
+        src.start();
+      })
+      .catch(() => {
+        if (recWant !== id) return;
+        recWant = null;
+        synthFallback = true; music.play(id, opts);
+      });
+  }
+
+  // Fetch (not decode) tracks that are about to be needed, so a change of act or a boss starts without a gap.
+  function preloadMusic(ids) { for (const id of ids) if (MUSIC_LOOPS[id]) fetchMusic(id).catch(() => {}); }
+
+  // Calm stretches sit a little lower, Overdrive runs the tape slightly fast.
+  function driveRecorded(heat, od) {
+    if (!rec) return;
+    const lvl = 0.7 + 0.3 * Math.max(0, Math.min(1, heat));
+    if (Math.abs(lvl - rec.level) > 0.02) { rec.level = lvl; rec.gain.gain.setTargetAtTime(lvl, ctx.currentTime, 0.6); }
+    rec.src.playbackRate.setTargetAtTime(od ? 1.06 : 1, ctx.currentTime, 0.25);
   }
 
   // ---- synthesized effects for the v3 mechanics (no files) ----
@@ -172,6 +265,7 @@ export function createAudioEngine(basePath = './assets/audio/') {
         if (onProgress) onProgress(done / core.length);
       }));
     }
+    preloadMusic(['title', 'act1']);
   }
 
   function preloadActInBackground(act) {
@@ -219,10 +313,12 @@ export function createAudioEngine(basePath = './assets/audio/') {
 
   function stopMusic() {
     pendingTrack = null;
+    if (ctx) stopRecorded(0.5);
+    synthFallback = false;
     if (music) music.stop(0.5);
   }
 
-  // The soundtrack is generated (music.js). One theme per act, one for bosses, one for victory.
+  // The soundtrack is recorded (assets/audio/mus_*.mp3), with the music.js synthesizer as fallback. One theme per act, one for bosses, one for victory.
   function ensureActMusic(act, isBoss = false, isVictory = false) {
     if (!ensureContext()) return;
     playTrack(isVictory ? 'victory' : isBoss ? 'boss' : `act${Math.max(1, Math.min(5, act))}`);
@@ -231,9 +327,12 @@ export function createAudioEngine(basePath = './assets/audio/') {
   function updateDynamicMusic(act, heat, isBoss, od = false) {
     if (!ctx || !music) return;
     const want = isBoss ? 'boss' : `act${Math.max(1, Math.min(5, act))}`;
-    if (music.current() !== want && music.current() !== 'victory') playTrack(want);
+    const cur = currentTrackId();
+    if (cur !== want && cur !== 'victory') playTrack(want);
     music.setHeat(heat);
     music.setOverdrive(od);
+    driveRecorded(heat, od);
+    preloadMusic(['boss', `act${Math.min(5, act + 1)}`]);
   }
 
   // Cutscene-ONLY voice channel
@@ -373,14 +472,19 @@ export function createAudioEngine(basePath = './assets/audio/') {
     updateDynamicMusic,
     stopMusic,
     playTrack,                                    // 'title' | 'act1'..'act5' | 'boss' | 'victory' | 'gameover'
-    setMusicMuffled: (on) => { if (music) music.setMuffled(on); },
-    currentTrack: () => (music ? music.current() : (pendingTrack ? pendingTrack.id : null)),
+    setMusicMuffled: (on) => {
+      recMuffled = !!on;
+      if (music) music.setMuffled(on);
+      if (rec) rec.filt.frequency.setTargetAtTime(on ? 520 : 20000, ctx.currentTime, 0.12);
+    },
+    currentTrack: currentTrackId,
     isRunning: () => !!ctx && ctx.state === 'running',
     setCutsceneMode,
     playCutsceneVoice,
     stopVoice,
     handleSimEvents,
     getDiagnostics: () => ({
+      musicSource: rec ? 'recorded' : (synthFallback ? 'synth' : (recWant ? 'loading' : 'none')),
       loadedCount: buffers.size,
       inCutscene,
       voicePlayedInCutscene,

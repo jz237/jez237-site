@@ -79,7 +79,7 @@ export const CUTSCENE_SCRIPTS = {
       { t: 0.5, end: 5.5, text: 'Solaris Sovereign destroyed. The eclipse veil breaks.' },
       { t: 5.6, end: 11.5, text: 'Across fifteen territories, the continental corridor stands open once more.' },
       { t: 11.6, end: 16.5, text: 'Kestrel Nine, welcome home. Loop 2 unlocked for veteran pilots.' },
-      { t: 16.6, end: 21.8, text: `TALONFALL 2026 v${VERSION} — Design, 3D Engine & Code by Jez237 · Soundtrack synthesized live in your browser` },
+      { t: 16.6, end: 21.8, text: `TALONFALL 2026 v${VERSION} — Design, 3D Engine & Code by Jez237 · Soundtrack made with ElevenLabs Music` },
     ],
     cameraAt: (u) => ({
       x: Math.sin(u * Math.PI * 1.5) * 18,

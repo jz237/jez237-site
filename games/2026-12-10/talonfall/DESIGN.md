@@ -153,7 +153,7 @@ All difficulty numbers live in one `RAMP` table in `js/config.js` (per region 1â
 
 - **NO voices during gameplay** (not in campaign, endless, daily, co-op, attract demo, or AI playthrough). Warnings are pure SFX, music tension, and HUD cues.
 - **Voice ONLY in cutscenes** (sparse recorded narration, Narration ON/OFF toggle).
-- **Music is synthesized in the browser** since v3.0.0 (`js/music.js`); there are no music files. See the v3.0.0 section.
+- **Music** is nine recorded tracks since v3.1.0 (`assets/audio/mus_*.mp3`); the v3.0.0 browser synthesizer (`js/music.js`) is kept as the fallback. See the v3.1.0 section.
 - **Enemy shot contrast:** Reserved Magenta-Crimson (`#ff1a6c`) + white core + thick `#0c0410` dark halo; always rendered *above* smoke, explosions, flashes, and debris (renderOrder + depthTest layering), with screen flashes/bloom automatically attenuated when high projectile density is present.
 
 
@@ -341,3 +341,21 @@ Built at the same time as v3.0.0 in another session, then ported on top of it. P
 - Scenery parts can turn: the third component of `aK` is radians per second about the model's upright axis
   (`spin(rate, ...parts)` in a model). New models: `fan` (shaft floor), `span` (pipes crossing part-way down),
   `crane` (shaft rim); the dish now turns. `placeMachines()` puts them cell by cell, not by scatter.
+
+---
+
+## v3.2.0: recorded soundtrack
+
+The v3.0.0 synthesized soundtrack is replaced by nine recorded tracks generated with ElevenLabs Music (v2.5),
+all instrumental, in a late-80s home-computer shooter style: title, one per act, boss, victory and game over.
+
+- Files: `assets/audio/mus_<id>.mp3` (128 kbit/s). `scripts/talonfall/make_music_loop.py` makes each one from the
+  generated track: trims silence and any ring-out, finds a point near the end whose beat pattern matches the opening,
+  crossfades back into the opening there, appends a second of the loop so decoder padding cannot expose the seam,
+  and levels it. It prints `loopStart` and `period`, which go in `MUSIC_LOOPS` in `js/audio.js`.
+- Playback (`audio.js`): the file is fetched, decoded and played from the start by an `AudioBufferSourceNode` that
+  loops over `[loopStart, loopStart + period]`, so the first pass has the real opening and the loop is sample-accurate.
+  The next act's track and the boss track are fetched ahead of time; only the playing track is held decoded.
+- Game state still shapes it: calm stretches sit about 3 dB lower, Overdrive runs the track 6% fast, pausing muffles it.
+- If a file is missing or cannot be decoded, `music.js` plays its synthesized version of that track instead.
+- The prompts used are in the commit message of that release.
