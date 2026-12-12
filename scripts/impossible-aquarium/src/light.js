@@ -114,8 +114,25 @@ float shadeAt(vec3 pos,vec3 n){
  a+=smoothstep(-.0008,.0004,texture2D(shadow,uv+vec2(-s.y,s.x)).r-d);
  a+=smoothstep(-.0008,.0004,texture2D(shadow,uv-vec2(-s.y,s.x)).r-d);
  a*=.25;
- float f=smoothstep(-.002,.001,texture2D(swimmerShadow,uv).r-d+.001);
- return a*mix(.31,1.,f);
+ // Compare with a separate bias for the animal drawing its own moving silhouette.
+ // The projected beam through the gills and thin fins is very soft.
+ #ifdef SWIMMER
+   vec2 s2=vec2(.00103,.00178);
+   float f=smoothstep(-.009,.0004,texture2D(swimmerShadow,uv).r-d+.004);
+   a*=.36;
+   a+=.16*smoothstep(-.0024,.0004,texture2D(shadow,uv+s2).r-d+.0007);
+   a+=.16*smoothstep(-.0024,.0004,texture2D(shadow,uv-s2).r-d+.0007);
+   a+=.16*smoothstep(-.0024,.0004,texture2D(shadow,uv+vec2(-s2.y,s2.x)).r-d+.0007);
+   a+=.16*smoothstep(-.0024,.0004,texture2D(shadow,uv-vec2(-s2.y,s2.x)).r-d+.0007);
+   return a*mix(.89,1.,f);
+ #else
+   vec2 b=vec2(.00041,.00063);
+   float f=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv+b).r-d+.0011);
+   f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv-b).r-d+.0011);
+   f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv+vec2(b.y,-b.x)).r-d+.0011);
+   f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv+vec2(-b.y,b.x)).r-d+.0011);
+   return a*mix(.35,1.,f*.25);
+ #endif
 }
 vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  float above=sat(.56+.095*p.y), direct=shadeAt(p,n);
@@ -127,14 +144,23 @@ vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  float daylight=.15+.85*day;
  float light=max(ndl,0.)+translucency*(.17+max(-ndl,0.)*.7);
  float h=light*flick*direct;
- float rush=film-322.67;
- float passer=peak(1.8*(p.x+.34*p.z+1.97-rush*2.02))*peak((p.z+2.6)*.82);
+ float rush=film-324.619;
+ // The sun hits the sand first through the leading, sparse edge of
+ // the shoal. Darker groups cross together at the end of the cue.
+ vec2 crossing=vec2(p.x-.39*p.z-.48+rush*2.109,p.z+2.918);
+ float flock=sin(crossing.x*18.7+crossing.y*4.28)+.6*sin(crossing.x*8.72-crossing.y*18.17);
+ float passer=peak(1.744*(crossing.x+.136*crossing.y*crossing.y+.076*flock))*peak(crossing.y*.646);
  passer*=1.-smoothstep(-3.4,-2.05,p.y);
- h*=1.-.91*passer;
+ passer*=.942+.097*flock;
+ h*=max(.016,1.-1.04*passer);
  vec3 energy=(sky*ao*(.41+.23*above)+1.68*beam*h*mix(.55,1.,ao));
- energy*=1.-.46*passer;
- vec3 impact=vec3(-1.8,-1.79,1.33)-p;
- energy+=vec3(.64,.87,1.)*flash*(.072+.58*max(0.,n.y)+1.6/(.85+.23*dot(impact,impact)));
+ energy*=1.-.68*passer;
+ // A sweep of sun reflected from the school onto the arch and its floor.
+ vec3 impact=vec3(-2.23,-2.33,.76)-p;
+ float sweep=peak((p.x+2.26+.56*p.z-.84*(film-351.37))*2.24);
+ float backscatter=.354+.18*min(2.74,ca)+sweep*1.71;
+ float bounce=.31+.77*max(.0,dot(n,normalize(impact+.001)));
+ energy+=vec3(.786,1.036,1.218)*flash*(.014+backscatter*bounce*1.74/(.91+.389*dot(impact,impact)));
  return energy*mix(vec3(.018,.067,.16)+vec3(.02,.1,.19)*stars,vec3(1.),day);
 }
 vec3 wet(vec3 color,vec3 p){

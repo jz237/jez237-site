@@ -1,0 +1,96 @@
+[
+  {
+    "name": "01-the-weight-of-water",
+    "time": 2.38,
+    "cue": 0,
+    "title": "The weight of water",
+    "alt": "A lone silver fish and its reflection above a black stone floor.",
+    "caption": "Watch the two silver shapes. The lower one follows the floor. Above it, a second outline starts to peel away from the fish."
+  },
+  {
+    "name": "02-the-other-side",
+    "time": 85.25,
+    "cue": 70,
+    "title": "The other side",
+    "alt": "The copperband turning in front of a scarlet sea fan.",
+    "caption": "Look for the notch in the dorsal fin. It’s the easiest way to recognise this fish when the camera follows it through the surface."
+  },
+  {
+    "name": "03-the-cleaning-station",
+    "time": 189.5,
+    "cue": 140,
+    "title": "The cleaning station",
+    "alt": "A red and white cleaner shrimp with long white antennae on a blue tang.",
+    "caption": "The tang tilts under the shelf. The white threads just above it are the first sign of the cleaner."
+  },
+  {
+    "name": "04-a-forest-the-size-of-a-hand",
+    "time": 249.57,
+    "cue": 225,
+    "title": "A forest the size of a hand",
+    "alt": "Open flowerpot coral polyps with translucent tips and tiny central mouths.",
+    "caption": "Follow a single grain into the coral. When the shadow passes, look through the retreating polyps for a pair of eyes."
+  },
+  {
+    "name": "05-the-turn",
+    "time": 347.7,
+    "cue": 300,
+    "title": "The turn",
+    "alt": "A school of silvery fish catching the sunlight above the camera.",
+    "caption": "Watch the drifting particles, then the red fan. By the time the school turns, the current has already changed."
+  },
+  {
+    "name": "06-the-night-shift",
+    "time": 430.88,
+    "cue": 380,
+    "title": "The night shift",
+    "alt": "Orange feeding tentacles open from cups on a dark reef.",
+    "caption": "The day fish settle under the rock. Give your eyes time to adjust. The first speck of living light comes later."
+  },
+  {
+    "name": "07-the-ocean-remembers",
+    "time": 490.1,
+    "cue": 460,
+    "title": "The ocean remembers",
+    "alt": "A copperband passes behind a curving strand of glowing blue plankton.",
+    "caption": "Touch the sphere earlier in the film and your gestures return as trails of light. Without a touch, the film recalls the paths of the fish."
+  },
+  {
+    "name": "08-a-second-ocean",
+    "time": 577.4,
+    "cue": 540,
+    "title": "A second ocean",
+    "alt": "The floating reef and an inverted reef in the reflection beneath it.",
+    "caption": "One bubble leads out of the water. Follow the reflection back down to the floor and wait for the small drop to return."
+  },
+  {
+    "name": "09-the-gallery",
+    "time": 20.21,
+    "alt": "Sunlight traces a ribbon up the gallery wall behind a floating sphere of seawater."
+  },
+  {
+    "name": "10-into-the-water",
+    "time": 99.91,
+    "alt": "A moving ridge of water crosses the lens behind the copperband."
+  },
+  {
+    "name": "11-glass-shrimp",
+    "time": 273.64,
+    "alt": "A translucent shrimp amongst the tips of the coral."
+  },
+  {
+    "name": "12-light-on-the-water",
+    "time": 522.48,
+    "alt": "The inner surface of the sphere sparkles above the school like a sky."
+  },
+  {
+    "name": "13-the-drop",
+    "time": 584.372,
+    "alt": "A single bead of water falls into the reflection."
+  },
+  {
+    "name": "14-the-juvenile",
+    "time": 598.65,
+    "alt": "A smaller silverside joins the fish from the opening scene."
+  }
+]

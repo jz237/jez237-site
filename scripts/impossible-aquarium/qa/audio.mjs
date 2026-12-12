@@ -7,12 +7,25 @@ import path from 'node:path';
 const opts=JSON.parse(process.argv[2]||'{}');
 const dir=path.resolve(opts.dir||'qa/audio');
 fs.mkdirSync(dir,{recursive:true});
+function header(rate,length){
+ const head=Buffer.alloc(44);
+ head.write('RIFF');head.writeUInt32LE(36+length,4);head.write('WAVEfmt ',8);
+ head.writeUInt32LE(16,16);head.writeUInt16LE(1,20);head.writeUInt16LE(2,22);
+ head.writeUInt32LE(rate,24);head.writeUInt32LE(rate*4,28);head.writeUInt16LE(4,32);head.writeUInt16LE(16,34);
+ head.write('data',36);head.writeUInt32LE(length,40);
+ return head;
+}
 const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--mute-audio']});
 try{
  const page=await b.newPage();
  await page.goto('about:blank');
  const bundle=await build({stdin:{contents:"import {acousticSpace} from './src/sound.js'; window.buses=acousticSpace;",resolveDir:process.cwd()},write:false,bundle:true,minify:true,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
+ if(opts.path){
+   const rows=JSON.parse(fs.readFileSync(opts.path,'utf8'));
+   const coordinates=rows.map(row=>[...row[1],...row[2]]);
+   await page.evaluate(poses=>window.track=poses,coordinates);
+ }
  const test=async(task)=>{
    let data=await page.evaluate(async({name,length,rate=48000,ambience=.79,score=.73,mode='play',start=0,change=false})=>{
      const C=new OfflineAudioContext(2,Math.floor(length*rate),rate);
@@ -34,7 +47,14 @@ try{
          if(at>26){t=85+at;free=false}
          levels.muted=(at>23&&at<25);
        }
-       out.tick(t,dist(t),levels,free,at,i===0);
+       let pose=null,d=dist(t);
+       if(window.track){
+         const m=(window.track.length-1)*Math.min(t,600)/600,k=Math.floor(m);
+         const q=window.track[k],r=window.track[Math.min(window.track.length-1,k+1)];
+         const [x,y,z,dx,dy,dz]=q.map((v,i)=>v+(m-k)*(r[i]-v));
+         pose={pos:{x,y,z},aim:{x:x+dx,y:y+dy,z:z+dz}};d=Math.hypot(x,y,z);
+       }
+       out.tick(t,d,levels,free,at,i===0,pose);
        if(change&&i>299&&i<347&&i%3===0)out.gesture(.76,.35,at);
      }
            const split=next<length?C.suspend(next-.046):null;
@@ -74,8 +94,11 @@ try{
    if(task.name==='score')console.log('Silence',[521,524,528,536,539,544].map(s=>seconds[s]?.rms));
    if(task.name==='mix')console.log('Transitions',[0,1,3,62,98,99,100,101,117,305,348,397,440,522,530,540,549,551,552,584,599].map(s=>[s,seconds[s]?.rms]));
    if(data.clipped||data.bad||data.peak>=-.25||data.rms< -55)process.exitCode=1;
-   if(opts.samples&&task.name==='mix'){
-     for(const start of opts.samples){
+   if((opts.samples||opts.exportMix)&&task.name==='mix'){
+     const file=path.join(dir,'mix.wav');
+     if(opts.exportMix)fs.writeFileSync(file,header(data.rate,data.rate*4*data.length));
+     const chunks=opts.exportMix?Array.from({length:Math.ceil(data.length/12)},(_,j)=>12*j):[];
+     for(const start of new Set([...chunks,...(opts.samples||[])])){
        const wav=await page.evaluate(start=>{
          const {l,r,rate}=window.take;
          const n=Math.min(l.length-start*rate,12*rate);
@@ -89,12 +112,8 @@ try{
          return btoa(s);
        },start);
        let pcm=Buffer.from(wav,'base64');
-       const head=Buffer.alloc(44);
-       head.write('RIFF');head.writeUInt32LE(36+pcm.length,4);head.write('WAVEfmt ',8);
-       head.writeUInt32LE(16,16);head.writeUInt16LE(1,20);head.writeUInt16LE(2,22);
-       head.writeUInt32LE(data.rate,24);head.writeUInt32LE(data.rate*4,28);head.writeUInt16LE(4,32);head.writeUInt16LE(16,34);
-       head.write('data',36);head.writeUInt32LE(pcm.length,40);
-       fs.writeFileSync(path.join(dir,'cue-'+start+'.wav'),Buffer.concat([head,pcm]));
+       if(chunks.includes(start))fs.appendFileSync(file,pcm);
+       if(opts.samples?.includes(start))fs.writeFileSync(path.join(dir,'cue-'+start+'.wav'),Buffer.concat([header(data.rate,pcm.length),pcm]));
      }
    }
    await page.evaluate(()=>{window.take=null});

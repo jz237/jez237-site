@@ -207,7 +207,7 @@ export function forest(w){
  [245,1.34,-1.787,1.361],[250,1.326,-1.795,1.353],[255,1.328,-1.811,1.346],[265,1.331,-1.837,1.343]];
  function update(t,e){
    let d=w.camera.position.distanceToSquared(location);
-   let near=d<1.39||t>230&&t<294;
+   let near=d<1.39||t>230&&t<294&&w.roam<.25;
    prim.visible=near;simple.visible=!near;skeleton.visible=near||d<17;
    grain.visible=t>=217&&t<266;
    if(grain.visible){

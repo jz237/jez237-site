@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {v,meshData,put,TAU,mix,clamp,smooth,sat,rng,unit} from './base.js';
 import {common,lens,marine} from './light.js';
+import {aragonite} from './calcium.js';
 import stoneData from './data/stone.gz';
 
 const V=common+lens+`
@@ -12,6 +13,23 @@ const V=common+lens+`
    gl_Position=projectWet(position);
  }`;
 const material=common+marine+`
+ uniform sampler2D carbonate;
+ #ifdef IS_SAND
+ uniform sampler2D contacts;
+ #endif
+ vec2 substructure(vec3 p, vec3 weights, out vec3 gradients){
+  vec4 a=texture2D(carbonate,p.zy);
+  vec4 b=texture2D(carbonate,p.xz);
+  vec4 c=texture2D(carbonate,p.xy);
+  gradients=vec3(.0);
+  gradients.zy+=weights.x*(a.gb-.5);
+  gradients.xz+=weights.y*(b.gb-.5);
+  gradients.xy+=weights.z*(c.gb-.5);
+  return a.ra*weights.x+b.ra*weights.y+c.ra*weights.z;
+ }
+ vec3 grainNormal(vec3 n,vec3 slope){
+   return normalize(n+(slope-n*dot(n,slope)));
+ }
  varying vec3 P,N;
  varying float A;
  vec4 rockTex(vec3 p,vec3 wn){
@@ -22,7 +40,8 @@ const material=common+marine+`
    vec3 dx=dFdx(p),dy=dFdy(p),r1=cross(dy,n),r2=cross(n,dx);
    float det=dot(dx,r1);
    vec3 grad=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);
-   return normalize(abs(det)*n-grad+1.e-11);
+   vec3 bump=grad/max(1.e-11,abs(det));
+   return normalize(n-bump*min(1.,.78/max(.0001,length(bump))));
  }
  void main(){
    vec3 n=normalize(N);
@@ -35,15 +54,21 @@ const material=common+marine+`
    vec3 c;
  #ifdef IS_SAND
    vec2 xz=P.xz;
-   vec2 uv=xz*.213;
+   vec4 grain=texture2D(carbonate,xz*1.97);
    float w=sin((xz.y+.3*xz.x+.25*fat.g)*42.+sin(xz.x*3.46)*.93+2.5*fat.r);
    float mound=texture2D(stone,xz*.64).r;
    float seam=smoothstep(-.4,.93,w);
    float contact=smoothstep(.32,.79,.6*fat.g+.4*mound);
    c=mix(vec3(.44,.29,.157),vec3(.96,.833,.617),.39+.61*sat(fat.g*1.35));
-   c*=.74+seam*.21+.15*detail.g+.16*detail.b+.26*(sand.a-.5);
+   c*=.68+seam*.18+.16*detail.g+.16*detail.b+.14*(sand.a-.5);
+   c*=1.+.56*(grain.r-.5)+.81*(grain.a-.5);
+   c=mix(c,c*vec3(.64,.74,.59),contact*.33);
+   c+=vec3(.17,.16,.145)*smoothstep(.66,.84,grain.a);
+   c*=.74+.26*smoothstep(.104,.423,grain.a);
    c*=.49+.51*ao;
-   n=relief(P,n,.0045*seam+.003*detail.b+.008*sand.r+.001*sand.a);
+   c*=.14+.86*texture2D(contacts,P.xz*.1+.5).r;
+   n=relief(P,n,.0035*seam+.0018*detail.b+.004*sand.r+.00036*sand.a);
+   n=grainNormal(n,vec3(grain.g-.5,0.,grain.b-.5)*.92);
    c*=.89+.11*smoothstep(-5.18,-4.31,P.y);
    c=mix(vec3(.036,.024,.018)*(.62+.86*fat.r+.23*sand.b),c,smoothstep(.09,.43,ao));
  #else
@@ -51,19 +76,33 @@ const material=common+marine+`
    float strata=smoothstep(.1,.69,fat.g+.25*detail.r-.2);
    float plate=detail.g+.26*fat.g+.19*detail.b;
    float coating=smoothstep(.65,.815,plate-.19*fat.r);
-   float holes=smoothstep(.46,.285,.44*detail.b+.31*detail.r+.25*sand.r);
+   float holes=1.-smoothstep(.276,.453,.44*detail.b+.31*detail.r+.25*sand.r);
    float beads=smoothstep(.55,.73,.71*sand.g+.29*detail.r);
    float ledge=smoothstep(.22,.93,n.y);
+   vec3 bump;
+   vec2 crust=substructure(P*vec3(1.36,1.53,1.41)+.078*fat.rgb+.016*detail.bgr,nw,bump);
+   float pits=1.-smoothstep(.102,.426,crust.x);
+   float scrape=smoothstep(.67,.86,crust.y);
+   float seam=1.-smoothstep(.0,.052,abs(.371-fat.b*.33-detail.r*.28-.178*detail.g+.054*sand.g));
+   float rim=1.-smoothstep(.0,.058,abs(.752-plate+.19*fat.r+.016*detail.g));
+   float filmGrain=.25*detail.g+.22*sand.b+.43*fat.g+.21*detail.b;
    vec3 lime=mix(vec3(.094,.052,.043),vec3(.45,.329,.23),chalk);
    lime=mix(lime,vec3(.094,.106,.052),.58*ledge*strata);
    vec3 coralline=mix(vec3(.256,.051,.089),vec3(.54,.187,.246),strata);
    c=mix(lime,coralline,.89*coating);
-   c=mix(c,vec3(.72,.55,.351),beads*.61);
-   c*=.62+.32*detail.b+.34*sand.b;
-   c*=1.-.84*holes;
+   c=mix(c,vec3(.69,.542,.328),beads*.52);
+   c=mix(c,c*vec3(.45,.57,.48),smoothstep(.56,.84,filmGrain)*.61);
+   c+=vec3(.16,.091,.103)*rim*(.18+.8*coating);
+   c*=.625+.29*detail.b+.36*sand.b;
+   c*=1.-.81*holes;
+   c*=1.-.41*pow(seam,3.)*smoothstep(.35,.57,detail.r);
+   c*=1.+.65*(crust.x-.5)+.67*(crust.y-.5);
+   c*=1.-.62*pits;
+   c=mix(c,vec3(.75,.692,.47),scrape*.83);
    c*=.4+.6*ao;
-   float h=.0055*detail.b+.0035*sand.r+.0018*sand.b+.006*beads-.012*holes;
+   float h=.004*detail.b+.0017*sand.r+.0007*sand.b+.0034*beads-.007*holes+.0014*rim-.002*seam;
    n=relief(P,n,h);
+   n=grainNormal(n,bump*(1.16-.68*coating));
  #endif
    vec3 color=c*illumination(P,n,ao,.0);
    color*=.72+.28*ao;
@@ -93,6 +132,15 @@ async function decode(){
    pos.set([coords[i]/5200,coords[i+n]/5200,coords[i+2*n]/5200],3*i);
  }
  const [sx,sy,sz]=pull(Uint32Array,3),field=pull(Int8Array,sx*sy*sz);
+ // Preserve the growth distribution when the offline mesh loses loose
+ // chips. Only the sparse index changes are stored alongside the field.
+ const nRedirect=pull(Uint32Array,1)[0],redirect=pull(Uint32Array,nRedirect*2);
+ const bank=new Uint32Array(n+nRedirect);
+ for(let i=0,k=0;i<bank.length;i++){
+   if(i===redirect[2*k]){bank[i]=redirect[2*k+1];k++}
+   else bank[i]=i-k;
+ }
+ function siteIndex(random){return 3*bank[Math.floor(random(0,bank.length))]}
  function distance(x,y,z){
    x=(x+5)/.12;y=(y+5)/.12;z=(z+4.5)/.12;
    if(x<0||y<0||z<0||x>=sx-1||y>=sy-1||z>=sz-1)return 1.27;
@@ -108,7 +156,7 @@ async function decode(){
    return v(distance(x+d,y,z)-distance(x-d,y,z),distance(x,y+d,z)-distance(x,y-d,z),distance(x,y,z+d)-distance(x,y,z-d)).normalize();
  }
  const geo=meshData(pos,new T.BufferAttribute(indices,1),normals);geo.setAttribute('occ',new T.Uint8BufferAttribute(ao,1,true));
- return {geo,distance,normal,pos,normals,ao};
+ return {geo,distance,normal,pos,normals,ao,siteIndex};
 }
 export function bed(x,z){
  let r=Math.hypot(x,z);
@@ -120,7 +168,7 @@ export function bed(x,z){
 }
 function sediment(stone){
  const d=meshData;
- const N=260,M=84;
+ const N=408,M=96;
  const rim=a=>4.21-.34*Math.cos(2*a)-.51*Math.cos(a)-.29*Math.cos(4*a-.18)+.11*Math.sin(a*11.)+.08*Math.cos(a*17);
  const pos=[],idx=[],ao=[];
  for(let j=0;j<=M;j++)for(let i=0;i<N;i++){
@@ -147,18 +195,42 @@ function sediment(stone){
    const p=(j+M-1)*N+i,q=(j+M-1)*N+(i+1)%N;
    idx.push(p,p+N,q,p+N,q+N,q);
  }
- return d(pos,idx,null,null,{occ:[ao,1]});
+ // Sample the same irregular top, skirt and underside the viewer sees.
+ // This leaves the opening pocket under the reef accessible to a diver.
+ const heights=new Float32Array(pos.length/3),radii=new Float32Array(N);
+ for(let i=0;i<N;i++)radii[i]=rim(TAU*i/N);
+ for(let i=0;i<heights.length;i++)heights[i]=pos[3*i+1];
+ function at(k,i,j,u){
+   const a=Math.floor(k)*N,f=k-Math.floor(k);
+   return mix(mix(heights[a+i],heights[a+j],u),mix(heights[a+N+i],heights[a+N+j],u),f);
+ }
+ function sandTop(x,z){
+   const a=(Math.atan2(x,z)/TAU+1)%1*N,i=Math.floor(a),j=(i+1)%N,u=a-i;
+   const limit=mix(radii[i],radii[j],u),s=Math.min(1,Math.hypot(x,z)/limit);
+   return at(M*Math.pow(s,1/.94),i,j,u);
+ }
+ function sandGap(x,y,z){
+   if(y>-2.41)return 2;
+   const a=(Math.atan2(x,z)/TAU+1)%1*N,i=Math.floor(a),j=(i+1)%N,u=a-i;
+   const r=Math.hypot(x,z),limit=mix(radii[i],radii[j],u);
+   if(r>limit+.15)return r-limit;
+   const s=Math.min(1,r/limit);
+   const hi=at(M*Math.pow(s,1/.94),i,j,u),lo=at(M+Math.min(47.99999,(1.-s)*48),i,j,u);
+   return Math.max(r-limit,y-hi,lo-y);
+ }
+ return {geometry:d(pos,idx,null,null,{occ:[ao,1]}),sandGap,sandTop};
 }
 export async function geology(engine){
  const stone=await decode(),{U,land}=engine;
- const opts={vertexShader:V,fragmentShader:material,uniforms:U,side:T.DoubleSide};
+ const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
  const rock=put(land,stone.geo,new T.ShaderMaterial(opts),'Archive limestone');
- const sand=put(land,sediment(stone),new T.ShaderMaterial({...opts,defines:{IS_SAND:1}}),'Aragonite channel');
+ const {geometry,sandGap,sandTop}=sediment(stone);
+ const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(aragonite(true))},defines:{IS_SAND:1}}),'Aragonite channel');
  const ray=new T.Raycaster();
  function site(p,dir=v(0,-1,0)){
    ray.set(p,dir);const hit=ray.intersectObject(rock,false)[0];
    if(!hit)return null;
    return {p:hit.point,n:hit.normal};
  }
- return {...stone,rock,sand,site,bed};
+ return {...stone,rock,sand,site,bed,sandGap,sandTop};
 }

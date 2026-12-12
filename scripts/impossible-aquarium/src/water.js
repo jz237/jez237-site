@@ -111,7 +111,16 @@ export function horizon(U,scene){
    vec3 refra=waterIndex*ray+(sqrt(max(0.,ct2))-waterIndex*dot(ray,normal))*normal;
    vec3 outColor=fetchRoom(exitPoint,normalize(refra));
    vec3 witness=normalize(exitPoint+refl*max(3.,-2.*dot(refl,exitPoint)));
-   vec3 internal=textureCube(garden,normalize(witness-.29*nx)).rgb;
+   vec3 probe=witness-.29*nx;
+   // Parallax-correct the reflected ray against a shallow reef envelope.
+   // Beyond the rim of Snell's window the ray remains in the water.
+   float nearSurface=1.-smoothstep(5.93,6.08,dist);
+   float aft=smoothstep(4.18,5.26,dist)*nearSurface;
+   float surfacePath=max(.2,-2.*dot(refl,exitPoint));
+   float schoolPlane=clamp((-1.63-exitPoint.y)/min(-.012,refl.y),.18,1.*surfacePath);
+   vec3 wall=exitPoint+refl*schoolPlane;
+   vec3 fix=mix(probe,wall-vec3(.0,.46,.0),smoothstep(.04,.36,-refl.y)*aft*.71);
+   vec3 internal=textureCube(garden,normalize(fix)).rgb;
    float height=sat(.43+.51*mix(nx.y,normalize(origin).y,smoothstep(6.,9.,dist)*.66));
    float beam=pow(max(.0,dot(normalize(refra),sun)),14.);
    float ca=caustic(exitPoint);
@@ -121,12 +130,19 @@ export function horizon(U,scene){
    ambient+=beam*vec3(.28,.52,.47);
    vec3 hue=mix(vec3(.009,.019,.057)+vec3(.014,.056,.111)*stars,vec3(1.),day);
    internal=(internal+.18*ambient)*hue;
+   float snell=smoothstep(.12,.61,F);
+   float arc=peak(ct2*7.41);
+   internal*=1.+aft*(.68+.41*arc);
+   outColor+=aft*vec3(.003,.004,.006)*hue;
+   outColor+=aft*outColor*(1.-smoothstep(.13,.5,lum(outColor)))*1.24;
+   outColor+=aft*arc*vec3(.086,.117,.09)*hue;
+   outColor+=aft*vec3(.026,.043,.052)*sat(nx.y+.2)*hue;
    outColor=outColor*(1.28+.41*exp(-path*.44));
    // The eye adapts to the panels of sky visible inside Snell's window.
    outColor*=mix(.033,1.,smoothstep(.0,.44,day))/(1.+.46*max(0.,lum(outColor)-.47));
    float mist=1.-exp(-.29*path);
    vec3 c=mix(outColor,internal,F)*exp(-vec3(.32,.153,.125)*path);
-   c+=ambient*hue*mist*(1.-.42*F);
+   c+=ambient*hue*mist*(1.-.42*F)*(1.-.39*snell*aft);
    c+=vec3(.001,.004,.014)*(1.-F)*(.5+height)*hue;
    c+=vec3(.001,.006,.011)*stars;
    c+=vec3(.015,.15,.19)*flash*ca;
@@ -201,7 +217,22 @@ export function waterLens(U){
    if(through<=.001||raw.a<start-.044||uMono>.5){gl_FragColor=raw;return;}
    vec3 entry=o+start*ray,n=normalize(entry+.00001);
    float edge=hit.y/R;
-   float ext=smoothstep(-.035,.065,h);
+   // A real split view samples a finite entrance pupil. Estimate its intersection
+   // with the local tangent plane, then bend it by the propagating wave.
+   vec2 uvLens=(tc-.5)*vec2(eyeSize.x/eyeSize.y,1.);
+   vec3 centre=normalize(o+vec3(.0001));
+   float crossing=1.-smoothstep(.072,.143,abs(h));
+   float motion=0.;
+   vec2 slope=vec2(.126,.808);
+   if(crossing>.0){
+     vec3 surface=normalize(centre*R+.132*(wCam[0].xyz*uvLens.x+wCam[1].xyz*uvLens.y));
+     vec3 refNormal=surface+ripple(surface)+swell(surface*R)*1.61;
+     slope+=vec2(dot(refNormal,wCam[0].xyz),dot(refNormal,wCam[1].xyz))*.81;
+     motion=.0069*sin(uvLens.x*5.7+time*2.72)+.0034*cos(11.37*uvLens.y+9.47*uvLens.x-time*2.1);
+     motion+=.016*dot(refNormal-centre,wCam[1].xyz);
+   }
+   float port=h+crossing*(.096*dot(slope,uvLens)+motion);
+   float ext=smoothstep(-.005,.004,port);
    vec3 def=1.4*swell(entry)+ripple(n);
    float crest=smoothstep(.56,.96,n.y)*ext;
    def+=swell(2.6*entry+.21)*crest*1.74;
@@ -214,9 +245,14 @@ export function waterLens(U){
    vec2 shape=vec2(eyeSize.y/eyeSize.x,1.);
    float s=smoothstep(.0,.41,edge)*ext;
    warp*=shape*min(.46,3.3/(start+.1))*(.28+.52*(1.-edge))*s;
-   float meniscus=peak((h+.016)/.081);
-   vec2 streak=vec2(.033*sin(20.*tc.y+time*1.3),.048*cos(13.*tc.x-2.*time))*shape*meniscus;
-   vec4 c=texture2D(frame,clamp(tc+warp+streak,.001,.999));
+   float meniscus=peak(port/.0088);
+   float lip=peak((port+.001)/.0024);
+   vec2 axial=normalize(slope+vec2(.0,.0001))*shape;
+   vec2 streak=axial*(.081*meniscus-.061*lip)*tanh(port*430.)
+      +.021*meniscus*shape*vec2(sin(tc.x*16.+time),cos(tc.x*11.3-time));
+   float power=peak(h/.068);
+   vec2 focusUV=(tc-.5)*(1.-.183*power*ext)+.5;
+   vec4 c=texture2D(frame,clamp(focusUV+warp+streak,.001,.999));
    if(accent>.001){
      // A second image blooms as the long flank of the wave traverses the fish.
      vec2 u=tc+warp;
@@ -239,8 +275,14 @@ export function waterLens(U){
    c.rgb=mix(c.rgb,reflected,weight)+ext*spec;
    // Thin band of low roughness folds just inside the grazing ray.
    c.rgb+=vec3(.08,.16,.17)*weight*(.2+.8*day)*max(0.,1.+normal.y)*(1.-.94*reveal);
-   c.rgb=mix(c.rgb,(c.rgb+texture2D(frame,tc-streak).rgb)*.5,meniscus*.64);
-   c.rgb+=vec3(.012,.042,.082)*meniscus*day;
+   if(crossing>.0){
+     vec3 folds=texture2D(frame,clamp(focusUV-.83*streak,.001,.999)).rgb;
+     vec3 edgeLight=textureCube(garden,normalize(reflect(ray,normal)+vec3(.0,-.29,.0))).rgb;
+     c.rgb*=mix(vec3(.98,1.03,1.11),vec3(1.095,.99,.927),ext)*power+(1.-power);
+     c.rgb=mix(c.rgb,mix(folds,edgeLight*day,.57),meniscus*.78);
+     c.rgb+=vec3(.173,.272,.292)*peak((port-.0036)/.00061)*(.24+.74*sat(.38+swell(entry).x*33.+motion*42.))*day;
+     c.rgb*=1.-.42*lip;
+   }
    gl_FragColor=c;
  }`);
 }

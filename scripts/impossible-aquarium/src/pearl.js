@@ -10,16 +10,26 @@ export function pearl(w){
   uniform float isAir;
   varying vec3 P,N;
   void main(){
-    vec3 p=position;
+    vec3 p=position,localNormal=normal;
     if(isAir>.5){
       p+=normal*.024*sin(4.8*p.x+2.*p.y+16.*time)*cos(3.*p.z-11.*time);
     }else{
-      float tip=smoothstep(.0,1.,p.y);
-      p.xz*=1.-.46*tip;
-      p.y+=.43*tip*tip;
+      // Surface tension pulls a neck from the upper cap while attached.
+      // In free flight the neck collapses and the drop rounds out.
+      float pull=1.-smoothstep(-.626,-.309,pearl)+smoothstep(2.41,3.12,pearl);
+      float t=clamp(p.y,.0,1.);
+      float tip=smoothstep(.0,1.,t),deriv=6.*t*(1.-t);
+      float g=1.-.49*tip*pull;
+      float dg=-.49*deriv*pull,dh=1.+.87*tip*deriv*pull;
+      vec2 lateral=normal.xz/g;
+      localNormal=normalize(vec3(lateral.x,(normal.y-dot(lateral,p.xz)*dg)/dh,lateral.y));
+      p.xz*=g;
+      p.y+=.435*tip*tip*pull;
     }
     P=(modelMatrix*vec4(p,1.)).xyz;
-    N=normalize(mat3(modelMatrix)*normal);
+    mat3 m=mat3(modelMatrix);
+    vec3 scales=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
+    N=normalize(m*(localNormal/max(vec3(1.e-12),scales)));
     gl_Position=isAir>.5?projectWet(P):projectionMatrix*viewMatrix*vec4(P,1.);
   }`;
  const fs=common+marine+`
@@ -50,7 +60,7 @@ export function pearl(w){
      vec3 inside=environment(normalize(outRay+.0001));
      vec3 color=mix(inside,b,F);
      float catchLight=pow(sat(dot(r,normalize(vec3(-.55,.76,.17)))),32.);
-     catchLight+=.61*peak((c-.141)*31.)+.16*peak((c-.734)*42.);
+     catchLight+=.514*peak((c-.141)*31.)+.107*peak((c-.734)*42.);
      color+=vec3(1.21,1.71,1.82)*catchLight*(.4+.64*day);
      color+=vec3(.18,.47,.77)*pow(1.-c,3.);
      color+=vec3(.056,.09,.131)*peak((c-.86)*18.)*smoothstep(.0,.6,n.y);
@@ -86,10 +96,12 @@ export function pearl(w){
    const born=smooth(580.48,583.782,t);
    const join=1.-smooth(587.397,588.44,t);
    const k=born*join;
-   let flight=smooth(583.696,584.56,t)**2;
+   let flight=clamp((t-583.762)/.798,0,1)**2;
    const raise=smooth(586.29,587.854,t);
    let y=-5.988-.042*k-.159*flight*(1.-raise);
    let height=.023*clamp(1+.71*gate(t,582,583.67,583.74,584.21)+.72*gate(t,585.76,586.422,587.75,588.12)-1.2*gate(t,584.49,584.603,585.98,586.33),.039,1.94);
+   const flutter=.081*gate(t,583.856,584.092,584.37,584.496)*Math.cos(t0*31.4);
+   height*=1.+flutter;
    drop.visible=k>.0001;
    drop.position.set(0,Math.max(-6.189+height*.51,y),0);
    const scale=.0274*k*(1.22-.296*height/.023);

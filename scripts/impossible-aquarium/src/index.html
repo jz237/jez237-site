@@ -18,8 +18,8 @@
    <nav>
      <button id="home" data-icon="home" aria-label="Return to the opening screen" title="Opening screen"></button>
      <button id="sound" data-icon="volume" aria-label="Mute sound" title="Mute · M"></button>
-     <button id="config" data-icon="adjust" aria-label="Sound, light and motion settings" title="Settings" aria-expanded="false"></button>
-     <button id="help" data-icon="help" aria-label="How to explore" title="How to explore · ?" aria-expanded="false"></button>
+     <button id="config" data-icon="adjust" aria-controls="settings" aria-label="Sound, light and motion settings" title="Settings" aria-expanded="false"></button>
+     <button id="help" data-icon="help" aria-controls="guide" aria-label="How to explore" title="How to explore · ?" aria-expanded="false"></button>
      <button id="fill" data-icon="full" aria-label="Enter fullscreen" title="Fullscreen · F"></button>
    </nav>
  </header>
@@ -27,7 +27,7 @@
     <div class="kicker"><svg width="43" height="23" viewBox="0 0 43 23"><path d="M1 10q5-6 10-1t10-1q5-6 10-1t11-1M1 16q5-6 10-1t10-1q5-6 10-1t11-1"/></svg>An interactive film</div>
     <h1>The Impossible<br><em>Aquarium</em></h1>
     <div id="actions">
-     <button id="watch"><span data-icon="play"></span>Watch <small id="length">2:20</small></button>
+     <button id="watch"><span data-icon="play"></span>Watch <small id="length">10:00</small></button>
      <button id="enter"><span data-icon="explore"></span>Explore</button>
     </div>
  </section>
@@ -35,11 +35,11 @@
  <footer>
    <div id="transport">
      <button id="play" aria-label="Play film" title="Play · Space" data-icon="play"></button>
-     <button id="acts" aria-label="Choose a chapter" title="Chapters" aria-expanded="false"><span data-icon="list"></span><span id="chapter"></span></button>
+     <button id="acts" aria-controls="chapters" aria-label="Choose a chapter" title="Chapters" aria-expanded="false"><span data-icon="list"></span><span id="chapter"></span></button>
      <span id="position">0:00</span>
-     <div id="rail"><div id="ticks"></div><input id="seek" type="range" min="0" max="140" value="0" step="0.05" aria-label="Film position"></div>
-     <span class="total">2:20</span>
-     <button id="mode" title="Explore by hand · E" data-icon="explore" aria-label="Explore"></button>
+     <div id="rail"><div id="ticks"></div><input id="seek" type="range" min="0" max="600" value="0" step="0.05" aria-label="Film position"></div>
+     <span class="total">10:00</span>
+     <button id="mode" title="Explore by hand · V" data-icon="explore" aria-label="Explore"></button>
      <button id="auto" title="Drift · R" aria-label="Automatic drift" data-icon="drift"></button>
      <button id="macro" title="Steady macro lens · X" aria-label="Macro lens" data-icon="focus"></button>
      <button id="brush" title="Draw in the water with the camera locked · B" aria-label="Hold the camera still to draw" data-icon="ripple"></button>
@@ -68,7 +68,8 @@
     <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
     <dt>Look around</dt><dd>Arrow keys</dd>
     <dt>Chapters</dt><dd>[ &nbsp; ]</dd>
-    <dt>Drift · Macro · Paint · Mute</dt><dd>R &nbsp; X &nbsp; B &nbsp; M</dd>
+    <dt>Explore · Drift · Macro</dt><dd>V &nbsp; R &nbsp; X</dd>
+    <dt>Paint · Mute</dt><dd>B &nbsp; M</dd>
     <dt>Fullscreen · Save still</dt><dd>F &nbsp; Shift + S</dd>
     <dt>Hide or show controls</dt><dd>H &nbsp; Esc</dd>
    </dl>

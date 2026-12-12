@@ -100,14 +100,41 @@ function noiseFrames(rate,length,channels){
  }
  textures.set(key,data);return data;
 }
-export function acousticSpace(ctx,destination=ctx.destination,seed=237){
+// Partition the long room responses on sample boundaries. Each native
+// convolver prepares its FFT kernels on the main thread. Use independent
+// slices and compensate for the browser's per-buffer RMS normalization.
+// A delayed sum restores the full response, including the tail.
+const rooms=new Map();
+function response(sr,L){
+ const id=sr+'/'+L;
+ if(rooms.has(id))return rooms.get(id);
+ const data=noiseFrames(sr,L,2),n=data[0].length,count=Math.ceil(L/1.41);
+ const pieces=[];let total=0;
+ for(let i=0;i<count;i++){
+   const from=Math.round(n*i/count),to=Math.round(n*(i+1)/count);
+   const pair=data.map(a=>a.subarray(from,to));
+   let energy=0;
+   for(const channel of pair)for(let j=0;j<channel.length;j++)energy+=channel[j]*channel[j];
+   pieces.push({pair,from,rms:Math.sqrt(energy/(to-from)/2)});
+   total+=energy;
+ }
+ const rms=Math.sqrt(total/n/2);
+ for(const p of pieces)p.level=p.rms/rms;
+ rooms.set(id,pieces);return pieces;
+}
+export function acousticSpace(ctx,destination=ctx.destination,seed=237,enqueue=null){
  const R=rng(seed),entries=score();
  const gain=(v,out)=>{const a=ctx.createGain();a.gain.value=v;if(out)a.connect(out);return a};
  const route=(node,out)=>{node.connect(out);return node};
  const filter=(type,f,q,out)=>{
    let a=ctx.createBiquadFilter();a.type=type;a.frequency.value=f;a.Q.value=q;return route(a,out);
  };
- const slew=(p,x,r=.196,t=ctx.currentTime)=>p.setTargetAtTime(x,t,r);
+ const values=new WeakMap();
+ const slew=(p,x,r=.196,t=ctx.currentTime)=>{
+   const prior=values.get(p);
+   if(prior!==undefined&&Math.abs(prior-x)<.00013)return;
+   values.set(p,x);p.setTargetAtTime(x,t,r);
+ };
  function pan(x,out){let a=ctx.createStereoPanner();a.pan.value=x;return route(a,out)}
  const master=gain(.00001,destination);
  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=5;comp.knee.value=8;comp.attack.value=.012;comp.release.value=.25;
@@ -121,18 +148,32 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
    return b;
  }
  function hall(L,wetness,out){
-   const conv=ctx.createConvolver();
-   conv.buffer=buffer(L,2);
-   route(conv,filter('lowpass',3650,.44,gain(wetness,out)));
-   return conv;
+   const send=gain(1),tail=filter('lowpass',3650,.44,gain(wetness,out));
+   response(sr,L).forEach(({pair,from,level},i)=>{
+     const echo=gain(level,tail);
+     let input=send;
+     if(from){
+       input=ctx.createDelay(from/sr+.04);
+       input.delayTime.value=from/sr;
+       send.connect(input);
+     }
+     function prepare(){
+       const b=ctx.createBuffer(2,pair[0].length,sr);
+       b.copyToChannel(pair[0],0);b.copyToChannel(pair[1],1);
+       const conv=ctx.createConvolver();conv.buffer=b;
+       input.connect(route(conv,echo));
+     }
+     if(enqueue)enqueue(prepare,i);else prepare();
+   });
+   return send;
  }
  const stone=hall(5.42,.66,air);
  const distant=hall(4.71,.61,music);
- let musical,prioritise,activeNotes=new Set();
+ let musical,activeNotes=new Set();
  const tones=[1, .398,.175,.056,.039,.042,.021,.013,.007,.003];
  const analogue=ctx.createPeriodicWave(new Float32Array(tones.length+1),new Float32Array([0,...tones]));
  const felt=ctx.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.246,.039,.082,.018]));
- const waves=buffer(6,1);
+ const waves=buffer(16.873,1);
  function voice(note,at,trim=0){
    const {amp,m,pan:x,dur,kind}=note;
    const bow=kind==='bow',key=kind==='key';
@@ -141,8 +182,15 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
    const env=gain(.00001,p);
    const f=frequency(m),a=env.gain;
    const lpf=filter('lowpass',bow?1.94*f+124:4.4*f,.38,env);
-   if(bow)lpf.frequency.exponentialRampToValueAtTime(3.51*f+332,at+len*.54);
-   const attack=Math.min(len*.46,bow?(trim>0?1.24:3.75):key?.057:.042);
+   if(bow){
+     lpf.frequency.exponentialRampToValueAtTime(3.51*f+332,at+len*.54);
+     lpf.frequency.exponentialRampToValueAtTime(1.8*f+225,at+len);
+     p.pan.setTargetAtTime(-x*.29,at+len*.27,len*.37);
+   }else{
+     lpf.frequency.setValueAtTime(5.76*f,at);
+     lpf.frequency.exponentialRampToValueAtTime(2.41*f,at+len*.48);
+   }
+   const attack=Math.min(len*.46,bow?(trim>0?1.24:3.75):key?R(.046,.131):.042);
    a.setValueAtTime(.00001,at);
    a.linearRampToValueAtTime(amp,at+attack);
    if(bow){a.linearRampToValueAtTime(.81*amp,at+.69*len);a.linearRampToValueAtTime(.00001,at+len)}
@@ -157,10 +205,13 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
      activeNotes.add(node);node.onended=()=>activeNotes.delete(node);
      node.start(at);node.stop(at+len+.05);
    }
-   if(bow){tone(1,.63,-3.14,analogue);tone(1,.49,3.95,analogue);tone(2,.148,3.9)}
+   if(bow){
+     tone(1,.61,-3.14,analogue);tone(1,.49,3.95,analogue);tone(2,.167,3.9);
+     if(m>48&&m<67)tone(3,.053,-2.81);
+   }
    else{
      tone(1,.86,-.6,felt);tone(2.002,.135,2.5);
-     if(key){tone(3.011,.093,1);tone(5.037,.05,-2)}
+     if(key){tone(3.011,.082,1);tone(5.037,.041,-2);tone(1.0031,.133,-2.3)}
    }
  }
  function bed(out,f,band,q,level,pan0){
@@ -168,17 +219,40 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
    node.playbackRate.value=R(.64,1.26);
    const amp=gain(level,pan(pan0,out));
    let lp=filter('bandpass',f,q,amp);
-   node.connect(lp);node.start(0,R(0,5));
+   node.connect(lp);node.start(0,R(0,15));
+   let tide=ctx.createOscillator();tide.frequency.value=band*.487;
+   tide.connect(gain(.114,node.playbackRate));tide.start();
+   let undertow=ctx.createOscillator();undertow.frequency.value=band*.223;
+   undertow.connect(gain(level*.167,amp.gain));undertow.start();
    let lfo=ctx.createOscillator();lfo.frequency.value=band;
    lfo.connect(gain(f*.41,lp.frequency));lfo.start();
    return amp;
  }
  // Different speeds and slowly changing resonances decorrelate the air layers.
- bed(air,129,.069,1.27,.79,-.54);bed(air,210,.034,1.61,.49,.42);
- bed(air,710,.0311,2.13,.105,.75);bed(air,1300,.0913,2.93,.057,-.69);
- bed(wet,68,.114,.83,1.89,.16);bed(wet,97,.081,1.12,1.33,-.46);
- bed(wet,342,.156,1.79,.257,.54);bed(wet,2231,.083,2.31,.017,-.19);
+ bed(air,129,.069,1.27,.664,-.54);bed(air,210,.034,1.61,.402,.42);
+ bed(air,710,.0311,2.13,.079,.75);bed(air,1300,.0913,2.93,.044,-.69);
+ bed(wet,68,.114,.83,1.03,.16);bed(wet,97,.081,1.12,.746,-.46);
+ bed(wet,342,.156,1.79,.145,.54);bed(wet,2231,.083,2.31,.013,-.19);
  const edge=bed(water,917,.327,.74,0,0);
+ const shelter=pan(.21,wet),otherSide=pan(-.33,wet);
+ const shelf=gain(.07,shelter),crevice=gain(.07,otherSide);
+ const cavity=filter('lowpass',2700,.41,crevice);
+ function listener(pose,now){
+   if(!pose)return 0;
+   const {pos:p,aim:a}=pose;
+   const dx=a.x-p.x,dz=a.z-p.z,len=1./Math.max(.001,Math.hypot(dx,dz));
+   function position(x,y,z,level,node){
+     let rx=x-p.x,ry=y-p.y,rz=z-p.z;
+     let d=Math.hypot(rx,ry,rz);
+     let placement=clamp((dx*rz-dz*rx)*len/Math.max(.05,d),-.96,.96);
+     slew(node.pan,placement,.114,now);
+     slew(level.gain,.084+.867/(1.+1.414*d*d),.143,now);
+     return Math.exp(-d*.61);
+   }
+   const near=position(1.36,-2.36,1.43,shelf,shelter);
+   const arch=position(-2.147,-2.451,.471,crevice,otherSide);
+   return Math.max(near,arch);
+ }
  function spray(at,L,f,q,level,x,out,attack=.014){
    let env=gain(.000001,pan(x,out));
    let node=ctx.createBufferSource();node.buffer=waves;
@@ -189,8 +263,8 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
    f0.frequency.exponentialRampToValueAtTime(f*R(.35,1.41),at+L);
    node.connect(f0);node.start(at,R(.1,3));node.stop(at+L);
  }
- let prev=-100,cursor=0,freeAt=0,freeIdx=0,freeLast=0,free=false;
- let snapAt=0,surfaceAt=0,lastTouch=-1,prevAt=0,params={},levelState='';
+ let prev=-100,cursor=0,freeAt=0,freeIdx=0,free=false;
+ let snapAt=0,surfaceAt=0,swirlAt=0,reefAt=0,lastTouch=-1,levelState='';
  function rejoin(t,now,mode){
    if(musical){
      const obsolete=musical;const a=obsolete.gain;
@@ -207,7 +281,8 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
    if(mode){freeAt=now+.06;freeIdx=harmony.findLastIndex(row=>row[0]<=Math.min(t,599))}
    free=mode;
  }
- function tick(t,dist,state,mode=false,now=ctx.currentTime,force=false){
+ function tick(t,dist,state,mode=false,now=ctx.currentTime,force=false,pose=null){
+   const proximity=listener(pose,now);
    const {muted,ambience,score}=state;
    const inside=1-smooth(5.82,6.21,dist);
    const turn=gate(t,305,330,353,366);
@@ -220,19 +295,37 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
    }
    const hush=mode?1:1-gate(t,517,523,541,545);
    slew(music.gain,score*hush*(mode?.62:1),.23,now);
-   slew(edge.gain,.273*projected,.092,now);
+   slew(edge.gain,.167*projected,.092,now);
    slew(air.gain,.92*Math.sqrt(1.-inside),.109,now);
-   slew(wet.gain,(.82+.21*turn)*Math.sqrt(inside),.17,now);
+   const stillness=mode?1.:1.-.52*gate(t,519,525,536,544);
+   slew(wet.gain,(.831+.159*turn)*Math.sqrt(inside)*stillness,.177,now);
+   if(now>swirlAt){
+     // Long aperiodic pressure swells beneath, and only beneath, the surface.
+     spray(now,R(4.78,9.73),R(44,108),R(1.07,1.81),R(.224,.594),R(-.89,.89),wet,1.16);
+     swirlAt=now+R(6.3,17.9);
+   }
+   if(now>reefAt){
+     let local=R()>.47?shelf:cavity;
+     const active=mode?.36:gate(t,179,185,198,204);
+     let n=Math.floor(R(1.21,3.1+active*2.74)),at=now;
+     for(let i=0;i<n;i++){
+        const strength=R(.046,.182);
+        spray(at,R(.022,.088),R(2612,7550),R(.63,1.54),strength,R(-.25,.25),local,.00074);
+        spray(at+.006,R(.026,.182),R(371,917),R(1.3,2.21),strength*.48,0,local,.006);
+        at+=R(.04,.176);
+     }
+     reefAt=now+R(.51,2.13)/(1.+active*1.33+proximity*.74);
+   }
    if(now>snapAt){
      const x=R(-.98,.98),n=Math.floor(R(1,5));
-     for(let j=0;j<n;j++)spray(now+j*R(.023,.071),R(.023,.12),R(1480,7060),R(.64,1.63),R(.026,.194)*(j?.41:1),x,wet,.0008);
+     for(let j=0;j<n;j++)spray(now+j*R(.023,.071),R(.023,.12),R(1480,7060),R(.64,1.63),R(.018,.136)*(j?.44:1),x,wet,.0008);
      snapAt=now+R(.21,1.66)*(1.-smooth(385,416,t)*.39);
    }
    if(now>surfaceAt){
      spray(now,R(.68,2.81),R(810,2330),2.7,R(.06,.19),R(-1,1),stone,.26);
      surfaceAt=now+R(1.9,7.65);
    }
-   if(force||mode!==free||Math.abs(t-prev)>.61)rejoin(t,now,mode);
+   if(!musical||mode!==free||!mode&&Math.abs(t-prev)>.461)rejoin(t,now,mode);
    if(!mode){
      while(cursor<entries.length&&entries[cursor].at<=t+.205){
        const n=entries[cursor++];
@@ -249,7 +342,7 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
      if(R()>.38)voice({m:row[3]+12,amp:.063,pan:R(-.7,.7),kind:'key',dur:7},now+R(3,11));
      freeAt=now+L;freeIdx=(freeIdx+(R()>.52?1:3))%(harmony.length-1);
    }
-   prev=t;prevAt=now;
+   prev=t;
  }
  function gesture(force,x,now=ctx.currentTime,auto=false){
    if(now-lastTouch<.13)return;lastTouch=now;
@@ -261,7 +354,13 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
 }
 
 export function soundtrack(){
- for(const dur of [5.42,4.71,6])noiseFrames(48000,dur,dur===6?1:2);
+ for(const dur of [5.42,4.71])response(48000,dur);
+ noiseFrames(48000,16.873,1);
+ const queue=[];
+ function prepare(){
+   queue.shift().fn();
+   if(queue.length)requestAnimationFrame(prepare);
+ }
  let ctx,space,waiting=false,update=0;
  let levels={ambience:.79,score:.73,muted:false};
  async function start(){
@@ -270,13 +369,17 @@ export function soundtrack(){
    try{
      if(!ctx)ctx=new AudioContext({latencyHint:'interactive',sampleRate:48000});
      if(ctx.state!=='running')await ctx.resume();
-     if(!space)space=acousticSpace(ctx);
+     if(!space){
+       space=acousticSpace(ctx,ctx.destination,237,(fn,i)=>queue.push({fn,i}));
+       queue.sort((a,b)=>a.i-b.i);
+       requestAnimationFrame(()=>requestAnimationFrame(prepare));
+     }
    }catch(err){console.warn('Audio unavailable',err);levels.muted=true}
    finally{waiting=false}
  }
  function hold(h){if(ctx){if(h)ctx.suspend();else if(!levels.muted)ctx.resume()}}
- return {levels,start,hold,step(t,dist,mode,force=false){
+ return {levels,start,hold,step(t,dist,mode,force=false,pose=null){
    if(!space)return;
-   if(force||ctx.currentTime>=update){space.tick(t,dist,levels,mode,ctx.currentTime,force);update=ctx.currentTime+.025}
+   if(force||ctx.currentTime>=update){space.tick(t,dist,levels,mode,ctx.currentTime,force,pose);update=ctx.currentTime+.025}
  },gesture(power,x){space?.gesture(power,x)},get context(){return ctx},get space(){return space}};
 }

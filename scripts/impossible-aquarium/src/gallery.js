@@ -146,11 +146,11 @@ void main(){
  float align=smoothstep(569.,574.,film)*(1.-smoothstep(579.,586.,film));
  wobble*=1.-.936*align;
  wobble+=p/(d+.001)*ring*.143;
- vec2 err=vec2(.00049,.0036)*(.24+1.-inner);
+ vec2 err=vec2(.00049,.0036)*(.24+1.-inner)*(1.-.95*align);
  vec4 ref=texture2D(mirror,clamp(uv+wobble,.001,.999));
  vec3 refl=(ref.rgb*.52+.24*(texture2D(mirror,clamp(uv+wobble+err,.001,.999)).rgb+
                                       texture2D(mirror,clamp(uv+wobble-err,.001,.999)).rgb));
- float m=step(.0,pr.w)*smoothstep(.0,.018,min(uv.x,1.-uv.x))*smoothstep(.0,.055,min(uv.y,1.-uv.y));
+ float m=step(.0,pr.w)*smoothstep(.0,.018,min(uv.x,1.-uv.x))*smoothstep(.0,.029,min(uv.y,1.-uv.y));
  vec3 b=vec3(.019,.024,.027)*(.35+large.x*.78+.23*med.g);
  float shadow=1.-smoothstep(3.95,6.2,length(p-vec2(2.52,1.52)));
  float sunlit=skylight(P)*(1.-shadow*.98);
@@ -169,7 +169,7 @@ void main(){
  b+=vec3(.029,.124,.19)*focus*glow*spangle;
  float amount=m*mix(.21,.91,spec)*polish*(1.-.62*seam);
  amount=mix(amount,.94*m,inner*.76);
- amount=mix(amount,.957*m,align);
+ amount=mix(amount,.997*m,align);
  b*=1.-.961*align;
  b*=1.-.975*reveal;
  b+=refl*amount;

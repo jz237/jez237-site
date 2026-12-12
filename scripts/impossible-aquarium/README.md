@@ -4,22 +4,43 @@ An original real-time film and explorable reef for [jez237.com](https://jez237.c
 
 ## Run
 
-Open the built `index.html` in a current browser with WebGL 2 and graphics acceleration. The offline edition needs no server, credentials, external fonts or network requests. Select **Watch** or **Explore** to start sound.
+Open the built `index.html` in a current browser with WebGL 2 and graphics acceleration. The offline edition needs no server, credentials, external fonts or network requests. The complete download includes a **Field-guide.html** with chapter links and stills. Select **Watch** or **Explore** to start sound.
 
 To build from this directory with Node.js 22 or newer, run `npm ci` then `npm run build`. Open `build/index.html` locally. A site checkout can run `node build.mjs ../../demos/impossible-aquarium --site` to update the public HTML and three local WOFF2 files. The hosted edition uses same-origin fonts to respect the site’s content policy.
 
-The source includes the compressed mesh, occlusion data and collision volume in `src/data/stone.gz`. To regenerate it, use a separate Python environment with `pip install -r art/requirements.txt`, then run `python art/stone.py`. This offline step is optional and requires several gigabytes of memory.
+The source includes the compressed mesh, occlusion data and collision volume in `src/data/stone.gz`. After installing the Node dependencies, use a separate Python environment to regenerate it with `pip install -r art/requirements.txt`, then run `python art/stone.py`. The generator invokes `art/reduce.mjs` to optimise the mesh. This offline step is optional and requires several gigabytes of memory.
 
 ## Explore
 
 Drag to turn, scroll or pinch to approach, double-tap to move closer, or tap a fish to follow it. Touches create waves outside. Inside, drag through the plankton at night. Tap the ripple icon, press B or hold Shift while dragging to keep the camera still. Use Settings to change the daylight, volume, motion and resolution.
 
 - Space plays, pauses or resumes. Brackets change chapters. Press a number from 1 to 8 to start that chapter.
-- WASD moves. Q and E move down and up. Arrow keys turn the camera.
+- V takes the camera. WASD moves. Q and E move down and up. Arrow keys turn the camera.
 - R drifts, X toggles the macro lens and M mutes.
 - F enters fullscreen. H hides the interface. Esc restores it. Shift + S saves a clean PNG.
 - Press ? for help, L for settings or C for chapters.
-- The backtick key opens frame diagnostics. Comma and period move between camera marks. Add `?t=89` to cue a time in seconds or `?still&t=89` for a clean fixed frame.
+- The backtick key opens frame diagnostics. Comma and period move between camera marks. Add `?t=89` to cue a time in seconds or `?still&t=89` for a clean fixed frame. Touch the water to enable sound when opening a direct link.
+
+## Return visits
+
+Pause leaves the ecosystem clock running. After a quiet interval the day fish return to their own routes. Go to Settings to darken the reef, or choose **Follow the film’s light** to restore the authored changes. In **Drift**, the camera moves from the stair to the shelf, through the channel and around the back. Press Space to rejoin the film. If returning would take the lens through limestone the view dissolves.
+
+<details>
+<summary>Three hidden encounters</summary>
+
+Choose one of these local addresses after opening the built file, or follow the site links. Add `&clean` to hide the controls from the start. The camera waits at each address.
+
+- [The parchment tube](https://jez237.com/demos/impossible-aquarium/?view=crown) opens only if you stop moving. Watch for a little shoal in the eddy just above it.
+- [The shell carrier](https://jez237.com/demos/impossible-aquarium/?view=carrier) crosses the channel on jointed legs, resting to readjust its load.
+- [The underside of the arch](https://jez237.com/demos/impossible-aquarium/?view=vault) shelters a flame scallop. Watch its mantle, then bring the daylight back.
+
+</details>
+
+## How the water works
+
+The camera, animals, limestone, sand and gallery share one 3D scene. Refraction uses a 1.333 water index. A ray–sphere intersection and a vertex projection approximate the curved viewing path, with a bounded correction at the limb. Surface disturbances are stored as up to eight impulses on the sphere. Their normals also perturb a refracted light map. A second camera draws the basalt reflection. A depth pass for the reef and a moving one for the animals limit the projected light. Cubemaps supply reflected views beyond the current camera. Distant secondary growth uses coarser rings and the player can lower the render scale automatically.
+
+Plankton store the latest 600 spatial samples in memory until reload. A separate fixed-size pool animates the visible trails. A visited stroke comes back on the sphere and in a second drifting strand beside the butterflyfish. The soundtrack is written in Web Audio. An aquarium clock, a film clock and the audio clock can run independently.
 
 ## Materials and credits
 
@@ -44,8 +65,8 @@ Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wik
 
 - `src/main.js`, `film.js`, `diver.js` and `interface.js` coordinate independent film and ecosystem clocks, camera composition, controls and display quality.
 - `renderer.js`, `water.js`, `light.js` and `gallery.js` handle the render passes, caustics, projected optics, underwater scattering and floor reflection.
-- `geology.js`, `coral.js`, `tissue.js` and `fragments.js` build the environment. `art/stone.py` contains the original layout sketch and field construction.
+- `geology.js`, `coral.js`, `tissue.js`, `shells.js` and `fragments.js` build the environment. `art/stone.py` contains the original layout sketch and field construction.
 - `life.js` and `fish.js` define the animal profiles, skin, fins, movement and school. `shrimp.js`, `forest.js`, `night.js` and `visitors.js` contain the close encounters and some surprises.
 - `drift.js`, `memory.js` and `pearl.js` cover suspended debris, touch response, the bounded record of gestures, wakes, the rising bubble and the drop.
-- `sound.js` holds the complete music score, timbres and ambient sound synthesis. Sound begins on interaction.
+- `sound.js` holds the complete music score, timbres and ambient sound synthesis. Sound begins on interaction. A sample-aligned set of short convolutions recreates each long reverb. The player prepares them on successive frames to keep the first click responsive.
 - `qa/` contains the browser test scripts. See [test instructions](qa/README.md).

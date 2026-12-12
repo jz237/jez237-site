@@ -22,7 +22,8 @@ const filter=`
 `;
 const film=common+`
  varying vec2 tc;
- uniform sampler2D frame,illum;
+ uniform sampler2D frame,illum,lastView;
+ uniform float dissolve;
  uniform vec2 eyeSize;
  uniform float shotFocus,aperture,exposure,low;
  vec3 tonemap(vec3 x){
@@ -94,8 +95,14 @@ const film=common+`
    float dist=length((tc-.5)*vec2(1.,.91));
    c*=1.-.31*smoothstep(.22,.73,dist);
    c=grade(c);
+   if(uMono>.5)c=vec3(lum(c));
    float grain=(hash(gl_FragCoord.xy+floor(time*19.))-.5)*.017;
-   gl_FragColor=vec4(c+grain,1.);
+   c+=grain;
+   if(dissolve>.0001){
+     vec3 prior=texture2D(lastView,tc).rgb;
+     c=sqrt(mix(c*c,prior*prior,dissolve));
+   }
+   gl_FragColor=vec4(c,1.);
  }`;
 
 function target(w,h,depth=true,hdr=true){
@@ -110,6 +117,9 @@ export function stage(canvas,{test=false}={}){
  const mobile=matchMedia('(pointer: coarse)').matches||/swiftshader|llvmpipe/i.test(gpu);
  const hdr=!!gl.getExtension('EXT_color_buffer_float');
  const U=lighting();
+ // A single frozen frame supports discontinuous changes of viewpoint.
+ const still=target(2,2,false,false);
+ U.lastView=unit(null);U.dissolve=unit(0);
  U.low.value=mobile?1:0;
  U.showTest.value=+test;
  const scene=new T.Scene(),air=new T.Group(),ocean=new T.Group(),land=new T.Group(),fauna=new T.Group(),mist=new T.Group();
@@ -134,9 +144,11 @@ export function stage(canvas,{test=false}={}){
  const depthMat=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});
  function shadows(bake){
    scene.overrideMaterial=depthMat;sky.visible=air.visible=mist.visible=false;land.visible=bake;fauna.visible=!bake;
+   if(api.life)for(const f of api.life.actors)f.edge.visible=false;
    renderer.setRenderTarget(bake?plants:swimmers);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;sky.visible=air.visible=mist.visible=fauna.visible=land.visible=true;
    if(bake)U.shadow.value=plants.depthTexture;else U.swimmerShadow.value=swimmers.depthTexture;
+   if(api.life)for(const f of api.life.actors)f.edge.visible=true;
  }
  const cube=(n)=>new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
  const chamber=cube(mobile?256:512),reef=cube(mobile?128:256);
@@ -182,13 +194,34 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(raw);renderer.render(scene,cam);
    U.frame.value=raw.texture;lens(renderer,out);
  }
- const dir=v();
- function render(){
+ const dir=v(),volume=new T.Frustum(),proj=new T.Matrix4(),ball=new T.Sphere(v(),6.18);
+ function detail(cam,distant,secondary){
+   // Pick a ring density by projected edge size. The small hysteresis gap
+   // keeps a swaying observer from flicking back and forth between meshes.
+   const pixels=Math.abs(cam.projectionMatrix.elements[5])*(secondary?mirror.height:main.height);
+   const quality=secondary?.58:U.low.value?.65:1;
+   const limit=clamp(pixels*.00324*quality,.98,7.4);
+   const configure=patch=>{
+     const g=patch.geometry,s=g.boundingSphere;
+     const d=s.center.distanceTo(cam.position)-s.radius*.75;
+     const full=d<limit*(g.index===g.nearIndex?1.14:1);
+     g.setIndex(full?g.nearIndex:g.farIndex);
+     patch.frustumCulled=!distant;
+   };
+   if(api.plants)api.plants.list.forEach(configure);
+   if(api.fragments)api.fragments.forEach(configure);
+   if(api.life)for(const f of api.life.actors)f.edge.visible=!secondary&&U.aperture.value>.01;
+   ocean.visible=!distant||volume.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(ball);
+ }
+ function render(out=null){
    renderer.info.reset();caustics.render(renderer);
-   if(frames%2===0||!mobile)shadows(false);
+   if(frames%2===0||U.low.value<.5)shadows(false);
    frames++;
    const y=camera.position.y,dist=camera.position.length();
-   const needMirror=dist>5.93&&camera.getWorldDirection(dir).y<.76;
+   // Skip the floor reflection if the lower ray of the view clears
+   // the opposite side of the gallery.
+   const bottom=Math.asin(camera.getWorldDirection(dir).y)-camera.fov*Math.PI/360;
+   const needMirror=dist>5.93&&bottom<.03-Math.atan((y-floorY)/57);
    air.visible=dist>5.93;
    if(needMirror){
      reflected.copy(camera);
@@ -198,14 +231,22 @@ export function stage(canvas,{test=false}={}){
      reflected.updateMatrixWorld(true);
      U.mirrorVP.value.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
      floor.visible=mist.visible=false;
-     draw(reflected,mirror,refraction);
+     detail(reflected,true,true);draw(reflected,mirror,refraction);
      floor.visible=mist.visible=true;
    }
-   draw(camera,main,water);
+   detail(camera,dist>6.01,false);draw(camera,main,water);
+   ocean.visible=true;
    U.frame.value=water.texture;bright(renderer,bloom);
-   U.illum.value=bloom.texture;composite(renderer,null);
+   U.illum.value=bloom.texture;composite(renderer,out);
    air.visible=true;
  }
- return {U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
+ function captureView(pose){
+   U.lastView.value=null;U.dissolve.value=0;
+   still.setSize(main.width,main.height);
+   view(pose);render(still);
+   U.lastView.value=still.texture;
+ }
+ const api={captureView,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
   get scale(){return pixel},get frames(){return frames}};
+ return api;
 }

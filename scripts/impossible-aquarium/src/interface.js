@@ -19,7 +19,8 @@ export function wire(app){
  function panel(id,btn){
    const was=open===id;close();wake();if(was)return;
    $('toast').classList.remove('visible');open=id;panelKey=btn;$(id).hidden=false;$(btn).setAttribute('aria-expanded','true');
-   if(id==='settings'){$('day').value=Math.round(100*w.U.day.value);fill($('day'))}
+   if(id==='settings'){showLight()}
+   if($(btn).matches(':focus-visible'))$(id).querySelector('button,input')?.focus({preventScroll:true})
  }
  function toast(msg,ms=2600){
    const el=$('toast');
@@ -32,7 +33,7 @@ export function wire(app){
    close();wake();body.classList.toggle('clean',on);if(on)$('sea').focus();
  }
  function mute(){
-   levels.muted=!levels.muted;if(!levels.muted)sound.start();
+   levels.muted=!levels.muted;set('sound',levels.muted);if(!levels.muted)sound.start();
    paint($('sound'),levels.muted?'muted':'volume');
    label('sound',levels.muted?'Enable sound':'Mute sound',levels.muted?'Enable sound · M':'Mute · M');
    sound.step(app.t,app.pose.pos.length(),app.mode!=='play',true);
@@ -55,6 +56,12 @@ export function wire(app){
    });
  }
  function fill(el){el.style.setProperty('--pc',100*el.value/el.max+'%')}
+ function showLight(){
+   const value=Math.round(100*(app.manual??w.U.day.value));
+   $('day').value=value;fill($('day'));
+   $('day').setAttribute('aria-valuetext',value===0?'Night':value===100?'Full daylight':value+'% daylight');
+   $('sun').setAttribute('aria-pressed',String(app.manual===null));
+ }
  function slider(id,fn){
    const el=$(id);fill(el);el.addEventListener('input',()=>{fill(el);fn(+el.value)});
  }
@@ -62,12 +69,12 @@ export function wire(app){
  function chapter(skip){let i=chapterAt(app.t);if(skip<0&&app.t>chapters[i][0]+3)skip=0;app.jump(chapters[clamp(i+skip,0,chapters.length-1)][0])}
  function togglePlay(){close();app.draw=false;app.toggle()}
  function brush(){
-   close();app.free();app.draw=!app.draw;set('brush',app.draw);
+   close();app.free();sound.start();app.draw=!app.draw;set('brush',app.draw);
    if(app.draw){nav.take(app.pose);toast(app.w.U.day.value>.43?'Draw waves  ·  Darken the reef for light trails':'Draw light  ·  Camera locked')}
    else toast('Free camera');
  }
  const toggleDrift=()=>{close();app.mode==='drift'?app.free():app.drift()};
- const explore=()=>{close();app.free();toast('Drag to look around  ·  Tap a fish to follow')};
+ const explore=()=>{close();app.free();sound.start();toast('Drag to look around  ·  Tap a fish to follow')};
  $('length').textContent=clockText(end);$('seek').max=end;document.querySelector('.total').textContent=clockText(end);
  for(let [t,name] of chapters){
    let b=document.createElement('button');
@@ -82,13 +89,13 @@ export function wire(app){
  onclick('config',()=>panel('settings','config'));onclick('help',()=>panel('guide','help'));
  onclick('sound',mute);onclick('fill',full);onclick('clean',()=>clean());onclick('save',save);
  onclick('acts',()=>panel('chapters','acts'));
- onclick('sun',()=>{app.manual=null;toast('Following the film’s daylight')});
+ onclick('sun',()=>{app.manual=null;showLight();toast('Following the film’s daylight')});
  $('reduce').checked=app.reduced;
- $('reduce').addEventListener('change',e=>{app.reduced=e.target.checked});
+ $('reduce').addEventListener('change',e=>{app.changeMotion(e.target.checked)});
  $('quality').addEventListener('change',e=>app.quality(e.target.value));
  slider('score',x=>{levels.score=x*.01;sound.start()});
  slider('ambient',x=>{levels.ambience=x*.01;sound.start()});
- slider('day',x=>{app.manual=x/100});
+ slider('day',x=>{app.manual=x/100;showLight()});
  slider('seek',x=>{app.scrub(x)});
  $('seek').addEventListener('change',()=>{if(seekPlaying)app.toggle();seekPlaying=false});
  $('seek').addEventListener('pointerdown',()=>{seekPlaying=app.mode==='play'});
@@ -108,7 +115,7 @@ export function wire(app){
  window.addEventListener('keydown',ev=>{
    if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
    wake();
-   if(ev.key==='Escape'){clean(false);close();$('sea').focus();return}
+   if(ev.key==='Escape'){const trigger=panelKey;clean(false);close();$(trigger||'sea').focus({preventScroll:true});return}
    if(ev.target.closest('select,input')&&(ev.key.startsWith('Arrow')||ev.key===' '))return;
    if(ev.target.closest('button,a')&&(ev.key===' '||ev.key==='Enter')&&ev.target.matches(':focus-visible'))return;
    let handled=true;
@@ -117,6 +124,7 @@ export function wire(app){
    if(ev.repeat)return;
    switch(ev.key.toLowerCase()){
     case ' ':togglePlay();break;
+    case 'v':explore();break;
     case 'r':toggleDrift();break;
     case 'f':full();break;
     case 'x':nav.toggleMacro();break;
@@ -153,8 +161,9 @@ export function wire(app){
    $('seek').value=app.t;fill($('seek'));$('position').textContent=clockText(app.t);
    const idx=chapterAt(app.t);
    $('chapter').textContent=chapters[idx][1];
+   $('seek').setAttribute('aria-valuetext',clockText(app.t)+' · '+chapters[idx][1]);
    Array.from($('chapterList').children).forEach((el,i)=>el.setAttribute('aria-current',String(i===idx)));
-   if(open==='settings'&&app.manual===null){$('day').value=100*w.U.day.value;fill($('day'))}
+   if(open==='settings'&&app.manual===null)showLight();
  }
  return {update,clean,save,toast,get panel(){return open}};
 }

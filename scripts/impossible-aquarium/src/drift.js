@@ -125,7 +125,7 @@ export function plankton(w){
 // A spray of picked-over sand falls behind the watchman's opercula.
 // Every grain is ballistic for the brief interval before it meets the bed.
 export function sift(w){
- const R=rng(114),N=76,g=new T.BufferGeometry(),q=[];
+ const R=rng(114),N=117,g=new T.BufferGeometry(),q=[];
  for(let i=0;i<N;i++)q.push(R(),R(),R());
  g.setAttribute('position',new T.Float32BufferAttribute(q,3));
  const material=new T.ShaderMaterial({uniforms:w.U,vertexShader:common+lens+`
@@ -133,15 +133,15 @@ export function sift(w){
  varying vec3 grainP;
  varying float opacity;
  void main(){
-   float phase=mod(time*2.36+5.1-position.x*.98,6.283185);
+   float phase=mod(time*2.36+5.61-position.x*1.15,6.283185);
    float j=phase/2.36;
    float t=max(0.,j);
    opacity=smoothstep(.0,.012,t)*(1.-smoothstep(.39,.59,t));
    float signZ=position.z>.5?1.:-1.;
-   vec3 p=vec3(.049-.089*t*(.31+position.x),.0+.037*t-.42*t*t,signZ*(.021+t*(.047+.079*position.y)));
+   vec3 p=vec3(.053-.154*t*(.39+position.x),.002+t*(.013+.066*position.z)-.521*t*t,signZ*(.021+t*(.061+.093*position.y)));
    grainP=(modelMatrix*vec4(p,1.)).xyz;
    gl_Position=projectWet(grainP);
-   gl_PointSize=max(.0,opacity*clamp((.001+.0024*position.x)*eyeSize.y*projectionMatrix[1].y/distance(cameraPosition,grainP),.0,5.));
+   gl_PointSize=max(.0,opacity*clamp((.00071+.00217*position.x)*eyeSize.y*projectionMatrix[1].y/distance(cameraPosition,grainP),.0,5.));
  }`,fragmentShader:common+marine+`
  varying vec3 grainP;
  varying float opacity;

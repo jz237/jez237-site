@@ -2,6 +2,7 @@ import * as T from 'three';
 import {v,up,forward,TAU,PI,col,rng,put,unit,clamp,gate,smooth,mix,key,blendAlpha} from './base.js';
 import {MeshBatch,colonyShader} from './tissue.js';
 import {common,marine,lens} from './light.js';
+import {flank} from './fish.js';
 
 // A segmented caridean. Model units are body lengths. The two pairs of
 // antennae attach to the rostrum and bend from the base out, independently.
@@ -173,24 +174,36 @@ export function station(w){
  const {tang}=w.life;
  const normal=new T.Quaternion(),poise=new T.Quaternion(),rake=new T.Quaternion(),walking=v(),arrival=v(),zAxis=v(0,0,1);
  const shelter=v(1.327,-2.314,1.45);
+ const basis=new T.Matrix4(),axis=v(),outward=v(),lat=v();
  function update(t,e,dt,reset){
-   const emerge=gate(t,165,178,202,208);
-   const deck=gate(t,180.04,183.45,198.4,201.84);
-   const busy=gate(t,183,186,197,199);
+   const release=1-smooth(.005,.164,w.roam);
+   const emerge=gate(t,165,178,202,208)*release;
+   const deck=gate(t,180.04,183.45,198.4,201.84)*(1-smooth(.0,.021,w.roam));
+   const busy=gate(t,183,186,197,199)*release;
    const groom=busy*(.5+.5*Math.sin(.95*e)+.24*Math.sin(2.31*e));
    const s=key(t,[[158,.0,.0,.0],[168,-.006,.013,.016],[174,-.037,-.031,.021],[179,-.071,-.075,.019],
      [182,-.075,-.13,.047],[187,-.055,-.14,.06],[199,-.055,-.14,.06],[201,-.063,-.116,.036],[204,-.051,-.048,.017],[208,0,0,0]]);
-   cleaner.p.copy(shelter).add(walking.set(...s));
+   cleaner.p.copy(shelter).addScaledVector(walking.set(...s),release);
    cleaner.p.x+=.0027*Math.sin(e*3.41);
    cleaner.p.y+=.004*Math.cos(e*2.13);
    normal.setFromAxisAngle(zAxis,-1.86+.28*Math.sin(e*.51)+.34*emerge);
    normal.multiply(rake.setFromAxisAngle(forward,.93+.27*emerge));
-   arrival.set(.064+.031*groom,.058-.024*groom,.051+.0038*groom);
-   arrival.applyQuaternion(tang.q).add(tang.p);
-   cleaner.p.lerp(arrival,deck);
-   poise.copy(tang.q).multiply(rake.setFromAxisAngle(forward,1.14+.12*groom))
-     .multiply(rake.setFromAxisAngle(zAxis,-.089-.14*groom+.04*Math.sin(e*4.13)));
-   cleaner.q.copy(normal).slerp(poise,deck);
+   cleaner.q.copy(normal);
+   if(deck>0){
+     const x=.064+.032*groom,y=.055-.021*groom;
+     const z=flank(tang,x,y);
+     const dx=(flank(tang,x+.001,y)-flank(tang,x-.001,y))*500;
+     const dy=(flank(tang,x,y+.001)-flank(tang,x,y-.001))*500;
+     axis.set(1,0,dx).normalize();outward.set(-dx,-dy,1).normalize();
+     lat.crossVectors(axis,outward).normalize();
+     arrival.set(x,y,z).addScaledVector(outward,.0214+.00087*Math.cos(e*5.2));
+     arrival.applyQuaternion(tang.q).add(tang.p);
+     cleaner.p.lerp(arrival,deck);
+     poise.copy(tang.q).multiply(rake.setFromRotationMatrix(basis.makeBasis(axis,outward,lat)));
+     poise.multiply(rake.setFromAxisAngle(up,.12+.24*groom+.07*Math.sin(e*2.61)))
+       .multiply(rake.setFromAxisAngle(zAxis,-.078-.11*groom+.048*Math.sin(e*4.13)));
+     cleaner.q.slerp(poise,deck);
+   }
    cleaner.uniforms.busy.value=busy;
    let shy=gate(t,262,270,281,291);
    let withdraw=gate(t,243,252,264,269);

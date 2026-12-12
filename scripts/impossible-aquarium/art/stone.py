@@ -17,15 +17,22 @@ import gzip,struct
 import numpy as np
 from scipy import ndimage as ndi
 from skimage.measure import marching_cubes
-import fast_simplification as fs
+from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+import subprocess
 from math import cos,sin
 out=Path(__file__).resolve().parents[1]/'src'/'data'
-out.mkdir(exist_ok=True)
+out.mkdir(parents=True,exist_ok=True)
 rng=np.random.default_rng(4273)
 minp=np.array([-5,-5,-4.5],dtype='f')
+# Extend the vertical field beyond the uppermost ledges. Tile the original
+# erosion across the extra rows to preserve the authored crevices below them.
 size=np.array([10,6,9],dtype='f')
 d=.04
-shape=tuple((size/d).round().astype(int)+1)
+base_shape=(size/d).round().astype(int)+1
+extension=32
+shape=tuple(base_shape+np.array([0,extension,0]))
 print('Rock field',shape,flush=True)
 X,Y,Z=np.ogrid[tuple(slice(0,i) for i in shape)]
 X=(X*d+minp[0]).astype('f')
@@ -34,7 +41,8 @@ Z=(Z*d+minp[2]).astype('f')
 def noise(m):
     n=(np.ceil(size/m).astype(int)+1)
     a=rng.standard_normal(tuple(n),dtype='f')
-    return ndi.zoom(a,np.array(shape)/n,order=1)
+    tile=ndi.zoom(a,base_shape/n,order=1)
+    return np.pad(tile,((0,0),(0,extension),(0,0)),mode='reflect')
 def shift(x,y,z,rx,rz,ry):
     u=x*cos(ry)-z*sin(ry)
     w=x*sin(ry)+z*cos(ry)
@@ -143,10 +151,30 @@ del labels,s,t
 field=ndi.gaussian_filter(field,.45)
 occ=(field<0).astype('f')
 print('Connected components',regions[keep])
+for axis in range(3):
+    assert np.min(field.take([0,-1],axis=axis))>0, "Field edge clips the limestone"
 verts,faces,norm,_=marching_cubes(field,level=0,allow_degenerate=False)
 print('High resolution triangles',len(faces),flush=True)
 # Closed, reduced mesh for display, source field for the baked normals.
-V,F=fs.simplify(verts.astype(np.float64),faces,target_count=127000,agg=5.75)
+source=struct.pack('<II',len(verts),148000)+verts.astype('<f4').tobytes()+faces.astype('<u4').tobytes()
+compacted=subprocess.check_output(['node',str(Path(__file__).with_name('reduce.mjs'))],input=source)
+used,new=np.unique(np.frombuffer(compacted,dtype='<u4'),return_inverse=True)
+V=verts[used]
+F=new.reshape((-1,3))
+# Smoothing can seal a pocket or isolate a flake at a thin neck.
+# Keep the two actual exterior meshes after all topology changes.
+links=coo_matrix((np.ones(3*len(F)),(F.ravel(),np.roll(F,-1,1).ravel())),shape=(len(V),len(V)))
+_,which=connected_components(links,directed=False,return_labels=True)
+keep=np.bincount(which)[which]>5400
+assert len(np.unique(which[keep]))==2
+anchors=V
+V=V[keep]
+F=(np.cumsum(keep)-1)[F[keep[F[:,0]]]]
+# Confirm that decimation has not opened the crown or left a crack.
+edges=np.sort(np.concatenate([F[:,[j,(j+1)%3]] for j in range(3)]),axis=1)
+_,counts=np.unique(edges,axis=0,return_counts=True)
+print('Open edges',np.sum(counts==1),'forked edges',np.sum(counts>2))
+assert np.all(counts==2), 'Mesh includes missing or shared faces'
 xyz=V.T
 gradient=np.array([ndi.map_coordinates(a,xyz,order=1,mode='nearest') for a in np.gradient(field)])
 gradient/=np.maximum(.000001,np.linalg.norm(gradient,axis=0))
@@ -156,16 +184,42 @@ for blur in [1.5,4.1,10.,18.]:
 ao=np.clip(1.32-.62*density[0]-.69*density[1]-.61*density[2]-.68*density[3],.095,1.)
 p=V*d+minp
 print('AO quantiles',np.quantile(ao,[0,.1,.5,.9,1]),flush=True)
+# A marching-cubes vertex lies on a lattice edge. Two different edges
+# near a corner must not round to the same coordinate in the packed file.
+packed=np.rint(p*5200.).astype(np.int32)
+delta=V-np.rint(V)
+corner=np.all(packed==np.rint((np.rint(V)*d+minp)*5200.),axis=1)
+ids=np.flatnonzero(corner)
+axis=np.argmax(abs(delta[ids]),axis=1)
+packed[ids,axis]+=np.sign(delta[ids,axis]).astype(np.int32)
+print('Vertices close to a corner',len(ids),'repeated',len(packed)-len(np.unique(packed,axis=0)),flush=True)
+a=packed[F[:,1]]-packed[F[:,0]]
+b=packed[F[:,2]]-packed[F[:,0]]
+collapsed=np.all(np.cross(a,b)==0,axis=1)
+print('Degenerate faces in final coordinates',np.sum(collapsed))
+assert not collapsed.any()
+assert len(np.unique(packed,axis=0))==len(V)
 # Triangles store signed deltas, normals octahedrally encoded in two bytes.
 n=gradient.T
 octa=n[:,:2]/np.sum(abs(n),axis=1)[:,None]
 octa[n[:,2]<0]=(1-np.abs(octa[n[:,2]<0,::-1]))*np.sign(octa[n[:,2]<0])
 dv=F.flatten().astype(np.int32)
 diff=np.diff(dv,prepend=0).astype('<i4')
-bytes0=struct.pack('<II',len(p),len(F))+np.round(p.T*5200).astype('<i2').tobytes()+np.round(octa.T*127).astype('i1').tobytes()+np.round(ao*255).astype('u1').tobytes()+diff.view(np.uint8).reshape((-1,4)).T.tobytes()
+bytes0=struct.pack('<II',len(p),len(F))+packed.T.astype('<i2').tobytes()+np.round(octa.T*127).astype('i1').tobytes()+np.round(ao*255).astype('u1').tobytes()+diff.view(np.uint8).reshape((-1,4)).T.tobytes()
+# Recheck the field after smoothing, too. Omit sealed air pockets and
+# loose chips from navigation as well as from the surface triangles.
+islands,number=ndi.label(occ)
+retained=np.argsort(np.bincount(islands.ravel())[1:])[-2:]+1
+occ=ndi.binary_fill_holes(np.isin(islands,retained)).astype('f')
 # Medium resolution distance field retained for navigation and swimming.
 signed=(ndi.distance_transform_edt(1-occ)-ndi.distance_transform_edt(occ))*d
 sdf=np.round(signed[::3,::3,::3]*100).clip(-127,127).astype('i1')
 bytes0+=struct.pack('<III',*sdf.shape)+sdf.tobytes()
+# Sample the same succession of settlement sites even after cleaning the
+# shell. A seed cast above a removed fleck settles on the nearest wall.
+missing=np.flatnonzero(~keep)
+_,replacement=cKDTree(V).query(anchors[missing])
+slots=np.column_stack([missing,replacement])
+bytes0+=struct.pack('<I',len(slots))+slots.astype('<u4').tobytes()
 (out/'stone.gz').write_bytes(gzip.compress(bytes0,compresslevel=9,mtime=0))
 print('Vertices',len(p),'triangles',len(F),'compressed bytes',(out/'stone.gz').stat().st_size)

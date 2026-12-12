@@ -72,7 +72,14 @@ function armature(w){
     gl_FragColor=oceanColor(c*light+vec3(.021,.046,.061)*r,P);
   }`};
  const cluster=new T.Group();w.fauna.add(cluster);
- const disc=put(cluster,shell.make(),colonyShader(w.U),'Ophiuroid');
+ const plate=colonyShader(w.U);
+ plate.fragmentShader=plate.fragmentShader.replace('gl_FragColor=oceanColor(outLight,P);',`
+   // The dorsal disc catches the same soft side light as the arms.
+   vec3 grazing=vec3(.121,.217,.316)*(.45+.55*max(.0,n.x));
+   outLight+=(1.-day)*(pigment*grazing*1.26+vec3(.007,.016,.027)*rim);
+   gl_FragColor=oceanColor(outLight,P);
+ `);
+ const disc=put(cluster,shell.make(),plate,'Ophiuroid');
  const N=31,legs=new T.InstancedMesh(ring.make(),new T.ShaderMaterial(opts),5*N);
  cluster.add(legs);legs.frustumCulled=false;
  for(let i=0;i<5;i++)for(let j=0;j<N;j++){
@@ -84,7 +91,10 @@ function armature(w){
    const day=w.U.day.value;
    let rise=gate(t,406,421,438,461);
    if(t<380||t>547)rise=1.-smooth(.03,.31,day);
-   const phase=smooth(-.4,.97,rise),y=-3.426+.091*rise,z=2.65+.137*rise+.01*Math.sin(e*.73);
+   const nocturnal=(1.-smooth(.071,.38,day))*(.84+.14*Math.cos(e*.074));
+   const stretch=nocturnal*(1.-gate(e%109,58,66,83,103));
+   rise=mix(rise,stretch,w.roam);
+   const y=-3.426+.091*rise,z=2.65+.137*rise+.01*Math.sin(e*.73);
    const base=place(y,z);
    disc.position.set(base+.018-.074*(1-rise),y,z);
    cluster.visible=day<.41&&w.camera.position.distanceToSquared(disc.position)<26;
@@ -93,7 +103,7 @@ function armature(w){
      let a=TAU*i/5+.296+.136*Math.sin(i+e*.57),span=0;
      p.copy(disc.position);
      const reach=gate(t,403+i*1.68,413+i*2.13,440+i,463);
-     let emerge=t>=380&&t<545?reach:rise;
+     let emerge=t>=380&&t<545?mix(reach,stretch,w.roam):rise;
      for(let j=0;j<N;j++){
        let u=(j+.5)/N;
        const r=.0126*(1.-.876*Math.pow(u,1.37));
@@ -124,7 +134,8 @@ function armature(w){
 function cups(w){
  const R=rng(628),B=new MeshBatch(),fixed=new MeshBatch();
  const opening=v(-1.383,-3.23,2.917);
- const red=col(0xd83212),ivory=col(0xfcd786),yellow=col(0xffb924);
+ const red=col(0xb93417),ivory=col(0xffecb5),yellow=col(0xfca241);
+ const bud=rng(12912),honey=col(0xffba48),throat=col(0x641327);
  let a=v(),dir=v(),radius=v(),roll=new T.Quaternion();
  const sockets=[];
  for(let j=0;j<24;j++){
@@ -138,24 +149,57 @@ function cups(w){
     sockets.push(mouth);
     fixed.tube([p.clone().addScaledVector(n,-.011),p,mouth.clone().addScaledVector(n,-.009),mouth],
       [r,r*1.24,r*.91,r],red,yellow,6,0,14,R());
-    fixed.oval(mouth,v(r*.93,.003,r*.93),red,6,.32,14,6,roll.setFromUnitVectors(up,n));
+    const q=roll.setFromUnitVectors(up,n);
+    fixed.oval(mouth,v(r*.891,.002,r*.891),red,8,.41,26,9,q);
+    const face=mouth.clone().addScaledVector(n,.002);
+    fixed.oval(face,v(r*.38,.00141,r*.24),throat,8,.55,21,6,q);
+    // A low pleated lip surrounds the mouth. Narrow raised septa continue
+    // down the exterior of each cup and break up the reflected light.
+    for(let k=0;k<30;k++){
+      const angle=TAU*k/30,dr=v(Math.cos(angle),.0,Math.sin(angle)).applyQuaternion(q);
+      let lip=mouth.clone().addScaledVector(dr,r*.794);
+      let end=face.clone().addScaledVector(dr,r*.37).addScaledVector(n,r*.049);
+      fixed.tube([lip,lip.clone().lerp(end,.63).addScaledVector(n,r*bud(.092,.164)),end],
+        [r*.074,r*.052,r*.028],honey,red,8,0,5,k*.076);
+      if(k%2===0){
+        let base=p.clone().addScaledVector(dr,r*1.16);
+        let ridge=mouth.clone().addScaledVector(dr,r*.96);
+        fixed.tube([base,base.clone().lerp(ridge,.76),ridge],[r*.049,r*.114,r*.078],red,yellow,8,0,5,.57);
+      }
+    }
     for(let i=0;i<17;i++){
       let ang=i*TAU/17,seed=R();
       let offset=v(0,Math.sin(ang),Math.cos(ang)).applyQuaternion(roll.setFromUnitVectors(forward,n));
       let path=[],width=[];
-      for(let j=0;j<=8;j++){
-        const u=j/8;
-        path.push(mouth.clone().addScaledVector(offset,r*(.71+.87*u)).addScaledVector(n,.002+r*(1.6+.83*seed)*u));
-        width.push(r*(.16-.096*u+.096*smooth(.67,.91,u))*(j===8?.26:1));
+      const part=bud(.86,1.22),bend=bud(-.66,.66),reach=bud(.66,1.58);
+      let pigment=yellow.clone().lerp(red,bud(.11,.62)),tip=ivory.clone().lerp(honey,bud(.13,.7));
+      const lat=v().crossVectors(n,offset);
+      for(let j=0;j<=14;j++){
+        const u=j<12?j*.081: .93+.035*(j-12);
+        const t=u*u;
+        const length=r*(.974+1.27*seed)*part;
+        const point=mouth.clone().addScaledVector(offset,r*(.77+reach*t+.11*Math.sin(u*5.17+ang)*u))
+          .addScaledVector(n,.001+length*(1.26*u-.318*t)+r*.228*Math.sin(3.05*u-seed)*t)
+          .addScaledVector(lat,r*bend*t);
+        path.push(point);
+        width.push(r*part*(.128-.049*u+.041*Math.exp(-(((u-.916)/.071)**2)))*(j===14?.07:j===13?.72:1));
       }
-      B.tube(path,width,yellow,ivory,3,r*.48,7,seed);
-      for(let k=B.count-63;k<B.count;k++){
+      const first=B.count;
+      B.tube(path,width,pigment,tip,3,r*.48,9,seed);
+      for(let k=first;k<B.count;k++){
         B.form[4*k+2]=sockets.length-1;B.form[4*k+3]=seed;
       }
     }
  }
  const group=new T.Group();w.land.add(group);
- put(group,fixed.make(),colonyShader(w.U),'Night cups');
+ const lid=colonyShader(w.U);
+ lid.fragmentShader=lid.fragmentShader.replace('gl_FragColor=oceanColor(outLight,P);',`
+   vec3 bounce=vec3(.231,.14,.038)*(.67+.59*abs(n.y)+.36*fine.g);
+   float adapt=.213+.787*(1.-smoothstep(.286,1.03,distance(P,cameraPosition)));
+   outLight+=pigment*bounce*(1.-day)*(.36+.64*smoothstep(.3,.72,h))*adapt;
+   gl_FragColor=oceanColor(outLight,P);
+ `);
+ put(group,fixed.make(),lid,'Night cups');
  const mat=colonyShader(w.U);
  mat.uniforms={...w.U,sites:unit(sockets)};
  mat.vertexShader=mat.vertexShader.replace('attribute vec3 aCol;',`uniform vec3 sites[24];
@@ -165,6 +209,18 @@ function cups(w){
   q=mix(sites[int(life.z)],q,.106+.894*awake);
  }
  if(life.z>=0.){`).replaceAll('life.z*','(.009*life.y*life.y)*');
+ // Fine oral tentacles are amber in dim light. Only their translucent tips
+ // pick up a line of cooler overhead illumination.
+ mat.fragmentShader=mat.fragmentShader.replace('gl_FragColor=oceanColor(outLight,P);',`
+   float tissueLight=.43+.53*pow(sat(1.-dot(v,n)),1.26)+.18*sat(n.y);
+   float freckle=texture2D(stone,plane*17.+meta.w).g;
+   float distal=peak((h-.891)*11.);
+   vec3 scatter=vec3(.64,.216,.041)*(.83+.17*freckle)*(.36+.89*h);
+   scatter+=vec3(.33,.343,.18)*distal;
+   float adapt=.217+.783*(1.-smoothstep(.29,1.08,distance(P,cameraPosition)));
+   outLight=mix(outLight,pigment*scatter*tissueLight*adapt+outLight*.38,(1.-day)*.91);
+   gl_FragColor=oceanColor(outLight,P);
+ `);
  while(sockets.length<24)sockets.push(opening);
  put(group,B.make(),mat,'Feeding tentacles');
  return {sockets,update(){group.visible=w.camera.position.distanceToSquared(opening)<14}};

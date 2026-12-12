@@ -54,8 +54,8 @@ function sky(w){
      p=normalize(p)*(5.917-.116*traits.w);
      float front=smoothstep(500.,526.,t);
      float delay=5.3*r+1.89*pulse+seed;
-     float light=smoothstep(502.+delay,512.+delay,t)*(1.-smoothstep(536.+seed*4.,553.+seed*4.,t));
-     float crest=peak((t-508.-delay)*.43);
+     float light=smoothstep(498.3+delay,511.+delay,t)*(1.-smoothstep(536.+seed*4.,553.+seed*4.,t));
+     float crest=peak((t-504.8-delay)*.397);
      float tidal=peak((t-521.-r)*.35);
      float twinkle=.71+.29*sin(time*(1.74+seed*4.)+traits.w*441.);
      float density=traits.z;
@@ -195,10 +195,10 @@ function strokes(w){
  }
  function update(t,refresh){
    mesh.visible=t>=459&&t<504;
-   if(mesh.visible&&(version===-1||refresh||w.plankton.version!==version&&t<461))arrange();
+   if(mesh.visible&&(version===-1||refresh))arrange();
    uniforms.visitor.value.copy(w.life.copper.p);
  }
- return {mesh,update};
+ return {mesh,update,get version(){return version}};
 }
 
 // A short line of freshly disturbed dinoflagellates appears with the first
@@ -235,14 +235,14 @@ function trail(w){
 export function remembering(w){
  const vault=sky(w),recall=strokes(w),wake=trail(w);
  const last=v(),other=v(),R=rng(91);
- let freeAt=0,next=0,tx=0;
+ let exploring=false,next=0,tx=0;
  function update(t,e,dt,instant,free){
    let night=1-w.U.day.value;
-   if(instant){next=e;freeAt=0;tx=t}
-   vault.visible=night>.04&&t>499&&t<555;
+   if(instant){next=e;exploring=false;tx=t}
+   vault.visible=night>.04&&t>497.8&&t<555;
    wake.visible=t>440&&t<469;
-   recall.update(t,instant||tx<459&&t>=459);
-   tx=t;
+   recall.update(t,instant||tx<459&&t>=459||exploring&&!free&&recall.version!==w.plankton.version);
+   tx=t;exploring=free;
    if(dt>0&&night>.21&&e>next){
      if(t>447&&t<458||t>461&&t<502||free){
        const f=t<458?w.life.silver:w.life.copper;

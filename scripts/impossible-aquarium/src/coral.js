@@ -21,21 +21,28 @@ function plates(B,R,p,n,S,index){
   const [x,z]=frame(n.clone().lerp(up,.71).normalize());
   const base=col(mushrooms[index%mushrooms.length]),tint=base.clone().lerp(col(0xffd78b),.64);
   const seed=R(),N=S>.54?5:3;
+  const variety=rng((seed*837184)|0);
   for(let b=0;b<N;b++){
     const phase=R(0,TAU),scaler=R(.53,.82)*(1.-b*.059)*S,aspect=R(.62,.99);
     const center=p.clone().addScaledVector(x,Math.cos(phase)*S*.29).addScaledVector(z,Math.sin(phase)*S*.29).addScaledVector(n,S*(b*.162-.041));
     const start=B.count,m=S>.4?82:34,L=S>.4?10:7;
     const g=[];
+    const split=variety(0,TAU),loss=variety(.02,.258),warp=variety(-.042,.048),fold=variety(.019,.098);
     for(let j=0;j<=L;j++){
       let s=j/L;
       for(let i=0;i<m;i++){
         let a=TAU*i/m;
         let wiggle=.092*Math.sin(4*a+phase)+.057*Math.cos(8*a-phase)+.024*Math.cos(21*a+phase);
-        let radius=scaler*s*(1.+wiggle);
+        const scar=Math.exp(-19*(1-Math.cos(a-split)));
+        wiggle+=warp*Math.sin(6*a-1.34*phase)+.011*Math.sin(31*a+phase);
+        let radius=scaler*s*(1.+wiggle-loss*scar*s*s);
         let r=x.clone().multiplyScalar(Math.cos(a)).addScaledVector(z,Math.sin(a)*aspect);
         let h=.17*s*s+.081*Math.sin(a*3.+phase)*s+.116*Math.sin(a+phase)*s+.31*wiggle*s*s+.014*Math.sin(22.*a+phase)*s*s;
+        h+=fold*Math.sin(2.*a+phase)*s*s+.048*scar*s;
         let q=center.clone().addScaledVector(r,radius).addScaledVector(up,h*scaler);
-        let norm=up.clone().addScaledVector(r,-.21*s-.21*h).normalize();
+        let cross=x.clone().multiplyScalar(-Math.sin(a)).addScaledVector(z,Math.cos(a));
+        let norm=up.clone().addScaledVector(r,-.31*s-.29*h)
+          .addScaledVector(cross,-.216*Math.cos(3*a+phase)-.081*Math.sin(8*a-phase)*s-.14*Math.cos(21*a+phase)*s).normalize();
         let c=base.clone().lerp(tint,smooth(.84,1,s)).multiplyScalar(.72+.56*s);
         B.vertex(q,norm,c,1,s,0,seed);
         g.push(q);
@@ -48,7 +55,22 @@ function plates(B,R,p,n,S,index){
       B.vertex(q.clone().addScaledVector(up,-.019*S),normal,tint,1,.96,0,seed);
     }
     B.join(start+L*m,m);
-    B.tube([p,center], [S*.12,S*.056],base,base,1,0,6,seed);
+    // The margin curls under into a grooved, darker calyx.
+    let previous=B.count-m;
+    for(let j=L;j>0;j-=2){
+      const t=(j-1)/L;
+      for(let i=0;i<m;i++){
+        const a=TAU*i/m;
+        const radial=g[(j-1)*m+i].clone().sub(center).normalize();
+        let norm=up.clone().negate().addScaledVector(radial,.26*t).normalize();
+        const ridge=.5+.5*Math.sin(a*22.+phase);
+        const q=g[(j-1)*m+i].clone().addScaledVector(up,-S*(.022+.032*(1.-t)+.008*ridge));
+        let c=base.clone().lerp(col(0xd0a980),.53).multiplyScalar(.23+.21*t+.16*ridge);
+        B.vertex(q,norm,c,1,.22+.47*t,0,seed);
+      }
+      B.join(previous,m);previous+=m;
+    }
+    B.tube([p,center.clone().addScaledVector(up,-S*.064),center], [S*.12,S*.087,S*.066],base,base,1,0,7,seed);
   }
 }
 function staghorn(B,R,p,n,S,index,habit=0){
@@ -103,6 +125,9 @@ function fan(B,R,p,n,S,index,yaw){
  const bend=R(-.24,.24);
  const position=(x,h)=>p.clone().addScaledVector(rise,h*S).addScaledVector(u,(x+h*h*bend)*S).addScaledVector(w,S*(.062*Math.sin(x*8.+2.25*h)+.021*Math.sin(h*16.+x*9.))*h);
  const locs=[];
+ const vein=rng((seed*20713746)|0), fringe=rng((seed*318413)|0),nodes=[];
+ const pale=color.clone().lerp(col(0xffc191),.28);
+ const polyp=pale.clone().lerp(col(0xffe2ca),.37);
  function arm(x,y,angle,len,width,k,shade){
    const a=angle*.91+R(-.11,.11);
    const X=x+len*Math.sin(a),Y=y+len*Math.cos(a);
@@ -110,6 +135,48 @@ function fan(B,R,p,n,S,index,yaw){
    const c=color.clone().multiplyScalar(shade),tint=c.clone().lerp(col(0xffc08e),k<=0?.41:.048);
    const size=width*S;
    B.tube([root,m,tip],[size*1.04,size*.84,size*(k<=0?.21:.78)],c,tint,2,.091*S,5,seed,y,Y);
+   if(S>1.3&&k>=2){
+     // Minute calyces alternate along each side of the thick main veins.
+     const side=u.clone().multiplyScalar(Math.cos(a)).addScaledVector(rise,-Math.sin(a));
+     const count=Math.ceil(len*42.);
+     const color0=c.clone().lerp(polyp,.12);
+     for(let j=0;j<count;j++){
+       let h=(j+fringe(.14,.87))/count,f=mix(y,Y,h),rad=width*S*(1.03-.24*h);
+       const source=h<.55?root.clone().lerp(m,h/.55):m.clone().lerp(tip,(h-.55)/.45);
+       const az=TAU*(j*.38197+seed)+fringe(-.23,.23);
+       const outward=side.clone().multiplyScalar(Math.sin(az)).addScaledVector(w,Math.cos(az)).addScaledVector(rise,fringe(.08,.51));
+       const lo=source.clone().addScaledVector(outward,rad*.62);
+       const goal=source.clone().addScaledVector(outward,rad+fringe(.004,.012));
+       let rad0=fringe(.0026,.0046);
+       B.tube([lo,goal],[rad0*.74,rad0],c,color0,2,.091*S,5,seed,f,f+.002);
+       if(fringe()>.39)for(let i=0;i<4;i++){
+         const phi=TAU*i/4+az;
+         let tendril=goal.clone().addScaledVector(outward,fringe(.0029,.0068)).addScaledVector(rise,.0042*Math.sin(phi)).addScaledVector(u,.00446*Math.cos(phi));
+         B.tube([goal,tendril],[.00176,.00039],color0,polyp,2,.091*S,3,seed,f+.002,f+.004);
+       }
+     }
+   }
+   if(k<3){
+     // Each stalk carries paired laterals. A few end in tiny pale polyp crowns.
+     const spine=tip.clone().sub(m);
+     const side=u.clone().multiplyScalar(Math.cos(a)).addScaledVector(rise,-Math.sin(a)).normalize();
+     for(let h=0;h<(k===0?2:1);h++){
+       let fraction=vein(.112,.561)+h*.288;
+       let sgn=(h+Math.floor(11*(X+Y+seed)))%2?1:-1;
+       let start=m.clone().lerp(tip,fraction);
+       let high=mix(mix(y,Y,.55),Y,fraction);
+       let end=start.clone().addScaledVector(spine,vein(.41,.86)).addScaledVector(side,sgn*S*vein(.009,.026))
+        .addScaledVector(w,S*vein(-.013,.014));
+       let upper=high+end.clone().sub(start).dot(rise)/S;
+       let sz=vein(.0014,.0035)*S;
+       B.tube([start,end],[sz,sz*.52],c,pale,2,.091*S,4,seed,high,upper);
+       if(vein()>.56){
+         const point=end.clone().addScaledVector(w,S*vein(.001,.008));
+         B.tube([end,point],[sz*.68,sz*1.33],pale,polyp,2,.091*S,4,seed,upper,upper);
+       }
+       nodes.push({x:end,y:upper});
+     }
+   }
    if(k>0){
      let turn=R(.27,.67);
      arm(X,Y,a-turn,len*R(.68,.87),width*.82,k-1,Math.min(1.,shade*1.25));
@@ -124,30 +191,63 @@ function fan(B,R,p,n,S,index,yaw){
    if(a[2].distanceTo(b[2])<.085*S&&R()<.59)
       B.tube([a[2],b[2]],[.0018*S,.0021*S],color,color,2,.091*S,4,seed,a[1],b[1]);
  }
+ // Join neighbouring forks by physical proximity to create a perforated fan.
+ // Search a local grid, preserving larger holes at the damaged margins.
+ const spacing=S*.091, cells=new Map();
+ const cell=(x,y)=>x+113*y;
+ for(const a of nodes){
+   const pos=a.x.clone().sub(p);
+   const i=Math.floor(pos.dot(u)/spacing),j=Math.floor(a.y*S/spacing);
+   let best=null,dist=spacing*spacing;
+   if(vein()<.81)for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+     const c=cells.get(cell(i+x,j+y));
+     if(c)for(const b of c){
+       let d=a.x.distanceToSquared(b.x);
+       if(d<dist&&d>S*S*.00078){dist=d;best=b}
+     }
+   }
+   if(best){
+     const k=vein(.001,.0026)*S,m=a.x.clone().lerp(best.x,.45).addScaledVector(rise,vein(-.006,.011)*S);
+     B.tube([a.x,m,best.x],[k,k*.71,k],pale,color,2,.091*S,3,seed,a.y,best.y);
+   }
+   const key=cell(i,j);
+   if(!cells.has(key))cells.set(key,[]);
+   cells.get(key).push(a);
+ }
 }
 function anemone(B,R,p,n,S,index){
  const seed=R(),[base,tip]=colors(blooms,index);
  const [a,b]=frame(n);
  const amount=S>.33?96:48;
- B.oval(p,v(S*.35,S*.16,S*.33),base,4,seed);
+ const knot=rng((seed*42918654)|0);
+ const rot=new T.Quaternion().setFromUnitVectors(up,n);
+ const drape=knot(.06,.31),bubble=index%3!==1;
+ B.oval(p,v(S*.35,S*.159,S*.338),base,4,seed,22,11,rot);
+ const center=p.clone().addScaledVector(n,S*.138);
+ B.oval(center,v(.131*S,.032*S,.081*S),base.clone().multiplyScalar(.5),4,seed,22,9,rot);
+ B.oval(center.clone().addScaledVector(n,S*.026),v(.091*S,.023*S,.018*S),tip.clone().multiplyScalar(.36),5,seed,22,9,rot);
  for(let j=0;j<amount;j++){
-   let u=Math.sqrt(j/amount),angle=2.4*j;
+   let u=Math.sqrt((j+6)/(amount+6)),angle=2.4*j+knot(-.108,.109);
    let dr=a.clone().multiplyScalar(Math.cos(angle)).addScaledVector(b,Math.sin(angle));
-   const root=p.clone().addScaledVector(dr,.36*S*u);
-   let h=R(.28,.77)*S*(1.-.35*u);
+   const root=p.clone().addScaledVector(dr,.322*S*u).addScaledVector(n,S*.012);
+   let h=R(.314,.789)*S*(1.-.366*u);
    let path=[],widths=[],size=R(.014,.037)*S;
+   const tilt=knot(.8,1.22),broad=knot(-.22,.22),crown=bubble?knot(1.13,1.84):knot(.66,1.12);
+   const phase=knot(-1.4,1.4),curvature=knot(.021,.16);
    for(let k=0;k<=8;k++){
      let f=k/8;
-     let q=root.clone().addScaledVector(dr,S*.39*u*f).addScaledVector(n,h*f)
-       .addScaledVector(a,.092*S*f*Math.sin(6.1*f+angle)).addScaledVector(b,.082*S*Math.cos(f*5.1+angle)*f);
+     let q=root.clone().addScaledVector(dr,S*(.37+broad)*u*Math.pow(f,1.26)).addScaledVector(n,h*f*(1.-drape*f*f*u))
+       .addScaledVector(a,curvature*S*f*Math.sin(6.15*f*tilt+angle+phase))
+       .addScaledVector(b,.107*S*Math.cos(f*5.34+angle+phase)*f*f);
      path.push(q);
-     widths.push(size*[.82,.8,.7,.82,.91,.81,.71,1.12,1.44][k]);
+     widths.push(size*[1.12,1.,.92,.894,.83,.81,.77,.28+.59*crown,.96*crown][k]);
    }
    const tangent=path[8].clone().sub(path[7]).normalize();
-   path.push(path[8].clone().addScaledVector(tangent,size*.87),path[8].clone().addScaledVector(tangent,size*1.35));
-   widths.push(1.16*size,.34*size);
+   const L=size*crown;
+   path.push(path[8].clone().addScaledVector(tangent,L*.51),path[8].clone().addScaledVector(tangent,L*.93),path[8].clone().addScaledVector(tangent,L*1.17));
+   widths.push(.93*L,.62*L,.16*L);
    const coloring=base.clone().lerp(col(0xbd6773),.26+.17*Math.sin(angle*.93));
-   B.tube(path,widths,coloring,tip.clone().multiplyScalar(R(.65,1.21)),3,h*.47,S>.42?9:6,seed+j*.41);
+   B.tube(path,widths,coloring,tip.clone().multiplyScalar(R(.65,1.21)),3,h*.31,S>.42?10:7,seed+j*.41);
  }
 }
 function sponge(B,R,p,n,S,index){
@@ -195,7 +295,7 @@ export function plant(engine,stone){
  const ready=(p,s)=>{
    const x=Math.floor((p.x+6)/3),z=Math.floor((p.z+6)/2.4);
    const key=x+'_'+z+(s<.115?'small':'');
-   if(!batches.has(key))batches.set(key,new MeshBatch());
+   if(!batches.has(key))batches.set(key,new MeshBatch(true));
    return batches.get(key);
  };
  function best(x,y,z,dir){
@@ -271,7 +371,7 @@ export function plant(engine,stone){
  at('tube',-2.59,-1.9,-2.83,.51,4,0,[.22,.1,-.89]);
  // Competition favours smaller encrusting species farther down the wall.
  for(let j=0;j<690&&occupied.length<147;j++){
-   const i=3*Math.floor(R(0,pos.length/3));
+   const i=stone.siteIndex(R);
    const x=pos[i],y=pos[i+1],z=pos[i+2],ny=normals[i+1],S=R(.102,.33);
    if(ny<-.44||x>.42&&x<2.18&&z>.59&&z<1.97&&y<-.94)continue;
    const t=R();let type=ny<.21?(t<.35?'tube':t<.66?'cap':'lobe'):(t<.31?'twig':t<.6?'cap':t<.76?'flower':t<.82?'tube':'lobe');
@@ -279,7 +379,8 @@ export function plant(engine,stone){
  }
  const list=[];
  for(const [key,B] of batches){
-   const mesh=put(engine.land,B.make(),shader,'Colony '+key);mesh.frustumCulled=false;
+   const mesh=put(engine.land,B.make(),shader,'Colony '+key);
+   mesh.userData.colony=true;
    list.push(mesh);
  }
  return {items:occupied,sites:meta,list};
