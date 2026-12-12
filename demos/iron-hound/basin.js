@@ -1,9 +1,10 @@
-import {weather} from './harbor.js?v=3';
-import {spindrift} from './spray.js?v=3';
-import {tide,salvage} from './tide.js?v=3';
+import {hut,fender,bollard} from './chandlery.js?v=4';
+import {weather} from './harbor.js?v=4';
+import {spindrift} from './spray.js?v=4';
+import {tide,salvage} from './tide.js?v=4';
 import * as T from 'three';
 import {Reflector} from '../anatomy-studio/vendor/objects/Reflector.js';
-import {pi,tau,sin,cos,sides,X,Z,group,part,box,panel,cyl,rod,hose,bake,glow,bitmap,rand,lamp,hex,tube,iron,steel,dark,black,brass} from './forge.js?v=3';
+import {pi,tau,sin,cos,sides,X,Z,group,part,box,panel,cyl,rod,hose,bake,glow,bitmap,rand,lamp,hex,tube,iron,steel,dark,black,brass} from './forge.js?v=4';
 
 function atmosphere(scene){
  const sky=new T.Mesh(new T.SphereGeometry(160,48,24),new T.ShaderMaterial({
@@ -29,7 +30,18 @@ function atmosphere(scene){
   vec2 uv=d.xz*vec2(1.3,2.4)/(.08+y)+vec2(.023*clock,1.);
   float clouds=cloud(uv+cloud(.7*uv));
   c=mix(c,c*vec3(.29,.337,.416),smoothstep(.4,.77,clouds)*smoothstep(.0,.13,y));
-  c+=vec3(.63,.81,1.)*(.44*exp(-sun*7.)+1.17*(1.-smoothstep(.018,.022,sun)));
+  float veil=smoothstep(.46,.87,clouds);
+  c+=vec3(.63,.81,1.)*(.37*exp(-sun*7.)+.11*exp(-sun*35.))*(1.-.6*veil);
+  if(sun<.024){
+   vec2 lunar=(d.xy-normalize(vec3(.38,.147,-1.)).xy)*48.;
+   float maria=cloud(lunar*2.15+1.8)+.18*noise(lunar*24.);
+   vec3 disk=vec3(1.,.961,.865)*(.83+.31*smoothstep(.36,.75,maria)-.23*smoothstep(.01,.022,sun));
+   c=mix(c,disk,(1.-smoothstep(.020,.0213,sun))*(1.-.78*veil));
+  }
+  vec2 stars=d.xz/(.28+y)*165.;
+  float star=hash(floor(stars));
+  c+=vec3(.58,.7,.97)*smoothstep(.993,1.,star)*(1.-smoothstep(.017,.18,length(fract(stars)-.5)))
+    *smoothstep(.14,.48,y)*(1.-smoothstep(.28,.52,clouds));
   for(int i=0;i<3;i++){
    float l=float(i);
    float ridge=.009+(cloud(d.xz*(6.+l*3.)+l*7.)+.073*noise(d.xz*274.)-.279)*(.106-l*.027);
@@ -97,6 +109,26 @@ function saltCrust(){
   c.putImageData(img,0,0);
  });
 }
+// Two independently seeded rain fields in deck coordinates; each expanding
+// ring bends the reflection as well as catching a thin specular highlight.
+const drops=`
+ uniform vec2 precipitation;
+ vec3 rings(vec2 p,float salt){
+  vec2 id=floor(p);
+  vec3 h=fract(vec3(id.xyx+salt)*vec3(.1031,.11369,.13787));
+  h+=dot(h,h.yzx+19.19);
+  vec3 seed=fract((h.xxy+h.yzz)*h.zyx);
+  vec2 q=fract(p)-.5-(seed.xy-.5)*.46;
+  float age=fract(precipitation.x*(.79+.47*seed.x)+seed.z);
+  float r=length(q);
+  float phase=(r-.28*age)*104.;
+  float ring=exp(-phase*phase*.037)*(1.-age)*smoothstep(.0,.11,age);
+  return vec3(q/max(r,.001)*sin(phase),max(0.,cos(phase)))*ring;
+ }
+ vec3 rainField(vec2 p){
+  float opacity=precipitation.y*(1.-smoothstep(.022,.079,length(fwidth(p))));
+  return (rings(p*2.4,37.)+rings(p.yx*3.6,21.).yxz)*opacity;
+ }`;
 function floor(scene,small,fx){
  const noise=bitmap(1024,(c,n)=>{
   const field=c.createImageData(n,n),a=field.data;
@@ -109,10 +141,10 @@ function floor(scene,small,fx){
    c.fillStyle=rand()>.5?'#16131c':'#f4ebdf';c.fillRect(rand()*n,rand()*n,rand()**6*102+1,rand()*2);
   }
  });
- const breaker={value:new T.Vector3()},time={value:0},crust=saltCrust();
+ const precipitation={value:new T.Vector2()},breaker={value:new T.Vector3()},time={value:0},crust=saltCrust();
  const rock=new T.MeshStandardMaterial({color:0x40393b,metalness:.36,roughness:.52,bumpMap:noise,bumpScale:.043});
  rock.onBeforeCompile=s=>{
-  s.uniforms.slide=time;s.uniforms.scaleTex={value:crust};
+  s.uniforms.precipitation=precipitation;s.uniforms.slide=time;s.uniforms.scaleTex={value:crust};
   s.uniforms.pads={value:fx.pads};s.uniforms.scars={value:fx.marks};s.uniforms.breaker=breaker;
   s.vertexShader='uniform vec4 pads[4];\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -122,7 +154,7 @@ function floor(scene,small,fx){
    }
   `);
   s.vertexShader='uniform float slide;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvBumpMapUv=(position.xy-vec2(slide,0.))*.28;');
-  s.fragmentShader='uniform sampler2D scaleTex,scars;uniform vec3 breaker;uniform float slide;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+  s.fragmentShader=drops+'uniform sampler2D scaleTex,scars;uniform vec3 breaker;uniform float slide;\n'+s.fragmentShader.replace('#include <color_fragment>',`
   #include <color_fragment>
   vec2 p=vBumpMapUv/.28;vec2 uv=fract((p+vec2(0.,3.8))/vec2(.312,3.8));
   vec2 gap=min(uv,1.-uv)*vec2(.312,3.8);
@@ -136,6 +168,14 @@ function floor(scene,small,fx){
   vec2 wood=vec2(p.x*4.5,p.y*.21);
   float fiber=texture2D(scaleTex,wood).r;
   diffuseColor.rgb*=vec3(1.35,1.02,.8)*(.33+fiber*1.09+.22*sin(317.*p.x+fiber*3.));
+  // Countersunk nail pairs set into each end of the timber.
+  float pin=length(gap-vec2(.057,.102));
+  float aa=clamp(length(fwidth(p)),.001,.032);
+  float ironPin=1.-smoothstep(.012-aa*.5,.012+aa*.5,pin);
+  diffuseColor.rgb*=.99-.75*(1.-smoothstep(.012,.028+aa,pin));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.193,.155,.128)*(.5+chips),ironPin);
+  vec3 ring=rainField(p);
+  diffuseColor.rgb+=ring.z*vec3(.12,.17,.24);
   vec3 scar=texture2D(scars,p/vec2(60.,7.6)+.5).rgb;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009)+vec3(.66,.29,.11)*scar.g,scar.r);
   vec2 offset=vec2(p.x+slide,-p.y)-breaker.xy;
@@ -146,21 +186,23 @@ function floor(scene,small,fx){
   `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.46+1.8*(grit-.5)+1.07*(dapple-.5),.22,.81);');
  };
  const deck=new T.Mesh(new T.PlaneGeometry(122,7.6,976,32),rock);deck.rotation.x=-pi/2;deck.receiveShadow=true;scene.add(deck);
- const shader={...Reflector.ReflectorShader,uniforms:{...Reflector.ReflectorShader.uniforms,grain:{value:null},slide:{value:0}},
+ const shader={...Reflector.ReflectorShader,uniforms:{...Reflector.ReflectorShader.uniforms,precipitation,grain:{value:null},slide:{value:0}},
  vertexShader:Reflector.ReflectorShader.vertexShader.replace('void main() {','varying vec2 pos;void main() {pos=position.xy;'),
- fragmentShader:`uniform sampler2D tDiffuse,grain;uniform float slide;varying vec2 pos;varying vec4 vUv;
+ fragmentShader:drops+`uniform sampler2D tDiffuse,grain;uniform float slide;varying vec2 pos;varying vec4 vUv;
  void main(){
   vec2 p=pos-vec2(slide,0.);
   vec2 m=vec2(texture2D(grain,p*.26).r,texture2D(grain,p*.36).r)-.5;
   float wet=smoothstep(.44,.574,texture2D(grain,p*.157).r);
   vec2 uv=vUv.xy/vUv.w+m*vec2(.044,.162)*(.9-.52*wet);
-  vec3 a=texture2D(tDiffuse,uv).rgb;
+  vec3 impact=rainField(p);
+  uv+=impact.xy*vec2(.022,.038);
+  vec3 a=texture2D(tDiffuse,uv).rgb+impact.z*vec3(.18,.23,.31);
   gl_FragColor=vec4(a,(.12+.48*wet)*(1.-smoothstep(6.,15.,abs(pos.x))));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`};
  const reflection=new Reflector(new T.PlaneGeometry(30,7.6),{shader,textureWidth:768,textureHeight:512,multisample:0,clipBias:.0004});
- reflection.material.uniforms.grain.value=noise;reflection.material.uniforms.slide=time;
+ reflection.material.uniforms.precipitation=precipitation;reflection.material.uniforms.grain.value=noise;reflection.material.uniforms.slide=time;
  reflection.material.transparent=true;reflection.material.depthWrite=false;
  reflection.rotation.x=-pi/2;reflection.position.y=.003;reflection.visible=!small;scene.add(reflection);
  const shade=bitmap(128,(c,n)=>{
@@ -173,23 +215,24 @@ function floor(scene,small,fx){
  }
  const belly=shadow(5.5,2.85,.46),where=new T.Vector3();const feet=Array.from({length:4},()=>shadow(1.41,1,.94));
  return {reflection,update(dist,legs,yaw,a){
-  breaker.value.copy(a.breaker);belly.position.x=a.px;belly.position.z=a.pz;
+  precipitation.value.set(a.t,a.rain);breaker.value.copy(a.breaker);belly.position.x=a.px;belly.position.z=a.pz;
   time.value=dist;belly.rotation.z=yaw;
   feet.forEach((f,i)=>{const p=legs[i].foot.getWorldPosition(where);f.position.x=p.x-.085*cos(yaw);f.position.z=p.z+.085*sin(yaw);f.material.opacity=Math.max(0,.92-p.y*1.87);});
  }};
 }
 function cabin(g){
+ hut(g);
  box(g,steel,0,1.32,0,3.6,3.08,2.54);
  for(let s of sides){
   for(let i=-17;i<=17;i++)box(g,i%5===0?iron:steel,i*.1,1.31,s*1.28,.032,3.08,.052);
   for(let i=-12;i<=12;i++)box(g,iron,s*1.81,1.31,i*.1,.046,3.08,.046);
-  box(g,dark,0,1.8,s*1.33,2.67,1.2,.09);
+  box(g,dark,0,1.8,s*1.32,2.67,1.2,.024);
   for(let j=-2;j<=2;j++){
-   box(g,j===1?0xc87a42:0x464251,j*.513,1.8,s*1.38,.477,1.07,.03);
+
    box(g,iron,.26+j*.513,1.8,s*1.412,.052,1.07,.055);
   }
   for(let y of [1.21,2.4])box(g,brass,0,y,s*1.4,2.75,.066,.123);
-  box(g,iron,s*1.79,1.34,0,.14,3.09,2.75);
+  box(g,iron,s*1.79,1.34,0,.114,3.09,2.75);
   box(g,black,s*1.872,1.03,0,.045,2.28,1.036);
   box(g,steel,s*1.902,1,0,.044,2.23,.968);
   cyl(g,iron,s*1.938,1,.376,.059,.088,X);
@@ -214,6 +257,8 @@ function yard(scene){
      cyl(g,black,i,-.36,s*3.64,.22,.103);
      rod(g,dark,[i,-.78,s*3.68],[i+1.19,-.06,s*3.68],.079);
     }
+    if(i%6===0)fender(g,i,s);
+    if((i+12)%12===3&&s===1)bollard(g,i,3.607);
     box(g,dark,i,-.15,s*3.844,.119,.364,.098);
     for(let k=0;k<3;k++)cyl(g,iron,i+k*.331,.002,s*3.604,.029,.017,null,hex);
    }

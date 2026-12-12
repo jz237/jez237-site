@@ -1,7 +1,7 @@
 // Stationary, metre-scale variant of the pier. The same container footprints
 // drive the geometry, player collision, occlusion and the hunter's searches.
 import * as T from 'three';
-import {V,pi,sin,cos,group,box,rod,cyl,glow,bake,iron,brass,black,pewter,dark,sides,hex} from './forge.js?v=3';
+import {V,pi,sin,cos,group,box,rod,cyl,glow,bake,iron,brass,black,pewter,dark,sides,hex} from './forge.js?v=4';
 const {clamp, smoothstep:s}=T.MathUtils;
 const $=id=>document.getElementById(id);
 const cover=[-15,-5,5,15].map((x,i)=>({x,z:i%2?-2.13:2.13,w:2.24,d:.755}));

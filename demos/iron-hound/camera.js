@@ -1,4 +1,4 @@
-import {V,cos,sin} from './forge.js?v=3';
+import {V,cos,sin} from './forge.js?v=4';
 // Each cut uses a moving reference frame. Cut on the body, stay on the
 // water for the release, then pull up past the horns.
 export function shots(){

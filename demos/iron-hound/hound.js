@@ -1,7 +1,8 @@
-import {instruments} from './diagnostics.js?v=3';
-import {fittings} from './loom.js?v=3';
+import {toe,iris,races,throat,manifolds,visor,mandible} from './mill.js?v=4';
+import {instruments} from './diagnostics.js?v=4';
+import {fittings} from './loom.js?v=4';
 import * as T from 'three';
-import {V,pi,tau,sin,cos,sides,X,Z,group,part,bitmap,box,panel,cyl,hoop,rod,hose,plate,bake,glow,hot,lamp,hex,tube,ball,bevel,cone,iron,pewter,steel,dark,black,brass,copper,chrome} from './forge.js?v=3';
+import {V,pi,tau,sin,cos,sides,X,Z,group,part,bitmap,box,panel,cyl,hoop,rod,hose,plate,bake,glow,hot,lamp,hex,tube,ball,bevel,cone,iron,pewter,steel,dark,black,brass,copper,chrome} from './forge.js?v=4';
 
 const outward=[0,pi/2,0];
 function screw(g,x,y,z,r=.024,s=1){
@@ -14,6 +15,7 @@ function bearing(g,x,y,z,r,s=1){
  at(black,1,0,.5);at(iron,.96,.25,.14);at(pewter,.88,.34,.1);at(dark,.76,.4,.13);
  at(steel,.57,.45,.14);at(black,.43,.53,.07);at(pewter,.35,.6,.16,hex);at(iron,.23,.69,.03,hex);
  hoop(g,brass,x,y,z+s*r*.48,r*.64);
+ races(g,x,y,z,r,s);
  const n=r>.18?10:5;
  for(let i=0;i<n;i++)screw(g,x+r*.82*cos(i*tau/n),y+r*.82*sin(i*tau/n),z+s*r*.39,r*.069,s);
 }
@@ -47,7 +49,7 @@ function paw(g,rear,s){
   // Hooked, laminated talons. The rear set are shorter and blunter.
   const len=rear?.105:.186;
   rod(t,iron,[-l*.76,.016,0],[-l-.035,-.021,0],.073,hex,.062);
-  rod(t,pewter,[-l-.023,-.016,0],[-l-len,-.116,0],.069,cone,.049);
+  toe(t,l,len);
   for(let j=0;j<4;j++){
    const x=-l*(.34+.151*j);
    panel(t,dark,x,.077+(x+l*.46)*.36,0,.012,.014,.099,[0,0,.35]);
@@ -161,31 +163,36 @@ function horn(parent,s){
 function face(body){
  const g=group(body,-1.887,2.66,0),ears=[],flares=[],jaws=[],eyes=[];g.userData.zone=0;
  // Skull wrapped around the turbine's axis
- part(g,ball,dark,-.4,-.025,0,.55,.366,.342);
+ part(g,ball,dark,-.321,-.025,0,.413,.366,.342);
  for(let i=0;i<9;i++){
   const u=i/8,x=-.913+.635*u,y=.16+.209*sin(u*1.47);
   panel(g,i%3===0?steel:iron,x,y,0,.092,.051,.086+u*.121,[0,0,.44*cos(u*1.47)]);
   for(let s of sides)cyl(g,dark,x,y+.027,s*(.024+.037*u),.012,.014,null,hex);
  }
- for(let j=0;j<7;j++){
+ for(let j=0;j<5;j++){
   const t=j/6;
   cyl(g,j%2?iron:black,-.2-.72*t,-.04-t*.077,0,.36-.093*t,.133,X,hex);
  }
  for(let s of sides){
-  ears.push(horn(g,s));
+  ears.push(horn(g,s));visor(g,s);
   part(g,cheek,steel,-.379,.082,s*.284,.74,.411,.11,[s*.04,-s*.19,.16]);
   part(g,cheek,dark,-.6,-.005,s*.302,.55,.272,.079,[0,-s*.16,0]);
   // Deep-set slotted optical banks
   const eye=group(g,-.729,.067,s*.281);eye.rotation.order='YXZ';eye.rotation.y=-s*.52;eye.rotation.z=.54;
   panel(eye,black,0,0,0,.464,.154,.083);
   panel(eye,brass,0,0,s*.043,.339,.051,.015);
-  const pupil=group(eye);
+  const pupil=group(eye);iris(eye,pupil,s);
   for(let i=0;i<6;i++){
    const x=(i-2.5)*.046;
    part(eye,bevel,0xffffff,x,0,s*.058,.037,.034,.02,null,hot);
    if(i===1||i===4)cyl(pupil,0xffffff,x,0,s*.077,.02,.018,Z,tube,lamp);
   }
-  flares.push(glow(eye,-.055,0,s*.098,.64,0xff5309,1.15));
+  flares.push(glow(pupil,0,0,s*.111,.425,0xff4b09,1.06));
+  for(let i=0;i<4;i++){
+   const x=-.86+i*.107;
+   rod(g,iron,[x,.163+i*.05,s*.258],[x+.063,.191+i*.047,s*.273],.019,hex);
+   rod(g,black,[x+.04,.204+i*.047,s*.213],[x+.09,.223+i*.047,s*.214],.021,hex);
+  }
   part(g,brow,pewter,-.616,.202,s*.316,.85,.44,.104,[0,-s*.41,.003]);
   part(g,brow,steel,-.761,-.076,s*.297,.59,.32,.064,[0,-s*.34,0]);
   panel(g,steel,-.56,.263,s*.139,.789,.098,.214,[s*-.51,-s*.26,.36]);
@@ -219,7 +226,7 @@ function face(body){
   }
   bearing(g,-.16,-.04,s*.363,.146,s);
   shock(g,[-.886,-.195,s*.21],[-.216,-.163,s*.323],.055);
-  const jaw=group(g,-.18,-.093,s*.29);jaws.push(jaw);
+  const jaw=group(g,-.18,-.093,s*.29);jaws.push(jaw);mandible(jaw,s);
   part(jaw,cheek,iron,-.41,-.172,0,.874,.227,.106,[0,-s*.077,.27]);
   rod(jaw,pewter,[-.873,-.28,-s*.04],[0,-.036,0],.036);
   for(let j=0;j<5;j++)screw(jaw,-.76+j*.15,-.278+.041*j,s*.056,.023,s);
@@ -242,7 +249,7 @@ function face(body){
  hub.scale.set(1.139,1.164,1.05);
  const hook=group(g,-1.312,-.386,0);
  const fangBones=[];
- cyl(hub,black,0,0,-.023,.278,.186,Z);
+
  const rotors=[];
  for(let i=0;i<3;i++){
   const r=.281-i*.024;hoop(hub,[pewter,iron,brass][i],0,0,.063+.021*i,r,null,1.28);
@@ -259,7 +266,7 @@ function face(body){
  const canine=plate([[-.37,.48],[.36,.48],[.27,.21],[.01,-.12],[-.62,-.53],[-.32,-.098],[-.25,.26]],.018);
  for(let i=0;i<21;i++){
   const fang=group(hub);fang.rotation.z=i*tau/21;
-  const l=(i%3===0?.157:.108)+.017*sin(i*19);
+  const l=(i%3===0?.137:.096)+.014*sin(i*19);
   rod(fang,iron,[0,.245,.112],[.014,.22,.186],.023);
   const pivot=group(fang,.014,.22,.183);fangBones.push(pivot);
   part(pivot,canine,i%3===0?chrome:pewter,0,-l*.405,0,.057,l,.037,[0,.3,.32]);
@@ -267,16 +274,13 @@ function face(body){
   rod(fang,iron,[0,.258,.14],[.025,.242,.171],.021);
  }
  for(let j=0;j<2;j++){
-  const rotor=group(hub,0,0,.122-j*.039);rotors.push(rotor);
+  const rotor=group(hub,0,0,.092-j*.116);rotors.push(rotor);
   for(let i=0;i<24;i++){
    const b=group(rotor);b.rotation.z=i*tau/24;
-   part(b,tooth,j?iron:pewter,0,.183-j*.019,0,.046,.124,.035,[.33,j?.32:-.28,j?-.29:.29]);
+   part(b,tooth,j?iron:pewter,0,.198-j*.024,0,.04,.091,.028,[.63,j?.32:-.28,j?-.37:.29]);
   }
  }
- cyl(hub,0xffffff,0,0,.074,.085,.007,Z,tube,hot);
- cyl(hub,black,0,0,.082,.079,.013,Z);
- for(let i=0;i<7;i++)box(rotors[1],dark,0,(i-3)*.02,.009,.131,.006,.006);
- hoop(hub,dark,0,0,.089,.114);
+ throat(hub,rotors);
  hoop(hub,iron,0,0,.167,.237);
  const core=new T.PointLight(0xff590b,0,.91);hub.add(core);core.position.z=.225;
  flares.push(glow(hub,0,0,.148,.38,0xff480a,.3));
@@ -298,9 +302,9 @@ function face(body){
    j.rotation.y=sides[i]*(cry*.14+.084*bite+.18*hurl-.117*grip);
   });
   fangBones.forEach((p,i)=>p.rotation.x=-.28+.17*sin(t*3+i*.58)-cry*.72-.29*grip);
-  core.intensity=.006+cry*.73+grip*.14;
+  core.intensity=.002+cry*.221+grip*.073;
   rotors[0].rotation.z=-act.shaft*1.82-phase*1.4-cry*2;rotors[1].rotation.z=act.shaft*2.3+cry*3;
-  flares.forEach((f,i)=>f.material.opacity=act.power*((i===2?.085:1.32)+cry*.88+.137*sin(7*t)));
+  flares.forEach((f,i)=>f.material.opacity=act.power*((i===2?.023:1.11)+cry*(i===2?.194:.67)+.044*sin(7*t)));
  }};
 }
 function tail(body){
@@ -317,6 +321,10 @@ function tail(body){
    const edge=group(g);edge.rotation.x=(j+.5)*tau/6;
    panel(edge,j%3?steel:pewter,l*.65,0,r*.868,l*.65,r*.821,.032,[0,.117,0]);
    screw(edge,l*.56,0,r*.869+.021,.016);
+   if(i<13){
+    panel(edge,dark,l*.393,0,r*.87+.019,.019,r*.57,.009);
+    panel(edge,j%2?brass:iron,l*.825,0,r*.87+.016,.012,r*.71,.009);
+   }
   }
  }
  for(let i=0;i<10;i++){
@@ -469,6 +477,7 @@ export function build(scene){
  }
  const legs=sides.flatMap(s=>[leg(root,false,s),leg(root,true,s)]);
  const engine=group(body,.01,2.28,.43);
+ const gauges=sides.map(s=>manifolds(body,s));
  const loom=fittings(body,legs);
  const batch=instruments(scene,bake(scene,root),root);
  const hip=V();
@@ -492,7 +501,7 @@ export function build(scene){
   body.position.set(x-1.025*c+2.4*d,y-1.025*d-2.4*c,(.084*sin(stride)*move+.062*act.search)*(1-bite));
   body.updateMatrix();
   for(let l of legs)l.update(hip.copy(l.anchor).applyMatrix4(body.matrix),phase,move,speed,act);
-  head.update(t,phase,move,look,cry,act);whip.update(t,phase,move,cry,act);drive(act.shaft,phase);loom.update(act);
+  head.update(t,phase,move,look,cry,act);whip.update(t,phase,move,cry,act);drive(act.shaft,phase);loom.update(act);for(const gauge of gauges)gauge(act);
   batch.sync(act);
  }
  return {root,pose,legs,ports:loom.ports,batch,draws:batch.draws,focus:[null,head.g,engine,legs[2].foot,whip.joint],head};

@@ -42,13 +42,16 @@ export const metal=new T.MeshStandardMaterial({metalness:.82,roughness:.35});
 export const rainTime={value:new T.Vector2()};
 metal.onBeforeCompile=s=>{
  s.uniforms.rainTime=rainTime; s.uniforms.skinMap={value:coat};
- const varying='varying vec3 shopP, shopN;\n';
- s.vertexShader=varying+s.vertexShader.replace('#include <begin_vertex>',`
+ const varying='varying vec3 shopP, shopN, blank; varying vec2 finish;\n';
+ s.vertexShader='attribute float stock;\n'+varying+s.vertexShader.replace('#include <begin_vertex>',`
  #include <begin_vertex>
- shopP=position;shopN=normal;
+ shopP=position;shopN=normal;blank=position;
+ // Stock codes: a turned rim, a sheared plate or a milled bevel.
+ finish=vec2(stock,abs(normal.y));
  #ifdef USE_INSTANCING
  vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
- shopP=position*sc+fract(vec3(13.,41.,29.)*sc.yzx);
+ float serial=float(gl_InstanceID);
+ shopP=position*sc+fract(vec3(13.,41.,29.)*sc.yzx+serial*vec3(.713,.319,.973));
  shopN=normal/sc;
  #endif
  `);
@@ -57,15 +60,43 @@ metal.onBeforeCompile=s=>{
  vec3 blend=pow(abs(normalize(shopN)),vec3(6.));blend/=dot(blend,vec3(1.));
  vec3 q=shopP*1.85;
  vec3 pat=texture2D(skinMap,q.xy).rgb*blend.z+texture2D(skinMap,q.xz).rgb*blend.y+texture2D(skinMap,q.yz).rgb*blend.x;
- float oxide=smoothstep(.011,.345,pat.g);
+ vec3 edge=abs(blank);
+ float lip=0.;
+ if(finish.x==1.){
+  float dist=finish.y>.6?1.-length(blank.xz):.5-edge.y;
+  lip=1.-smoothstep(.008,.05,dist);
+ }else if(finish.x>1.){
+  vec3 gap=abs(edge-.5)+abs(normalize(shopN));
+  lip=1.-smoothstep(.008,.043,min(min(gap.x,gap.y),gap.z));
+  if(finish.x==3.)lip=max(lip,smoothstep(.04,.23,abs(shopN.z)/length(shopN))*(1.-smoothstep(.975,1.,abs(shopN.z)/length(shopN))));
+ }
+ float large=texture2D(skinMap,(shopP.xz+shopP.y*vec2(.32,.71))*.72).r;
+ float oxide=smoothstep(.004,.28,pat.g+.082*(large-.47))*(1.-lip*.82);
+ float wear=lip*smoothstep(.28,.64,pat.r+pat.b*.6);
+ float pores=1.-smoothstep(.16,.35,pat.r);
  float grain=texture2D(skinMap,(shopP.xy+shopP.z*vec2(.72,.34))*12.).r;
  diffuseColor.rgb*=max(.12,.99+2.1*(pat.r-.5)+.6*(grain-.5));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.032,.012),oxide*.84);
- diffuseColor.rgb+=pat.b*.256;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.044,.012),oxide*.84);
+ diffuseColor.rgb*=.71+.57*large;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.322,.294,.246),.73*wear);
+ diffuseColor.rgb+=pat.b*.187;
+ diffuseColor.rgb*=1.-.63*pores;
  vec2 run=vec2(shopP.x+shopP.z,shopP.y+rainTime.x*.17);
- float bead=smoothstep(.69,.84,texture2D(skinMap,run*vec2(4.,.39)).r)*rainTime.y;
+ float bead=smoothstep(.687,.81,texture2D(skinMap,run*vec2(3.,.71)).r)*rainTime.y;
+ float relief=(grain*.025+pat.r*.053-.09*pores-.092*pat.b-.17*oxide+.19*bead);
+ relief*=1.-smoothstep(1.1,6.5,length(vViewPosition));
  diffuseColor.rgb+=vec3(.14,.2,.25)*bead;
- `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.34-.2*bead+.38*oxide+.43*(pat.r-.5)-pat.b*.27+.24*(grain-.5),.16,.88);')
+ `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.35-.16*wear-.2*bead+.38*oxide+.43*(pat.r-.5)-pat.b*.27+.24*(grain-.5),.16,.88);')
+ .replace('#include <normal_fragment_maps>',`
+ #include <normal_fragment_maps>
+ // Screen-space surface gradient: scoring cuts inward; droplets stand proud.
+ vec3 dpdx=dFdx(-vViewPosition),dpdy=dFdy(-vViewPosition);
+ vec3 r1=cross(dpdy,normal),r2=cross(normal,dpdx);
+ float determinant=dot(dpdx,r1);
+ vec3 grad=(dFdx(relief)*r1+dFdy(relief)*r2)*sign(determinant);
+ vec3 slope=grad*(.0021/max(1.e-10,abs(determinant)));
+ normal=normalize(normal-slope/max(1.,length(slope)*2.3));
+ `)
  .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor-=oxide*.57;');
 };
 export const hot=new T.MeshBasicMaterial({color:0xff7818,toneMapped:false});
@@ -80,6 +111,10 @@ export function plate(points,edge=.045){
  return new T.ExtrudeGeometry(p,{depth:1-2*edge,bevelEnabled:true,bevelThickness:edge,bevelSize:edge,bevelSegments:1}).translate(0,0,-.5+edge);
 }
 export function part(g,geo,c,x,y,z,w=1,h=1,d=1,rot=null,m=metal){
+ if(m===metal&&!geo.hasAttribute('stock')){
+  const code=geo.type==='CylinderGeometry'?1:geo.type==='BoxGeometry'?2:geo.type==='ExtrudeGeometry'?3:0;
+  geo.setAttribute('stock',new T.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(code),1));
+ }
  const key=geo.id+':'+m.id;
  if(!batches.has(key))batches.set(key,{geo,m,list:[]});
  temp.position.set(x,y,z);temp.scale.set(w,h,d);

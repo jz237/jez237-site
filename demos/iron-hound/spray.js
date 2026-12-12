@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {V,pi,cos,sin,rand,bitmap} from './forge.js?v=3';
+import {V,pi,cos,sin,rand,bitmap} from './forge.js?v=4';
 const {euclideanModulo:mod}=T.MathUtils;
 function field(scene,count,size,color,soft=true){
  const g=new T.BufferGeometry(),data=new Float32Array(count*3);
@@ -13,10 +13,24 @@ function field(scene,count,size,color,soft=true){
  return {m,mesh,data,draw(){g.attributes.position.needsUpdate=true;}};
 }
 export function spindrift(scene,small){
- const spray=field(scene,small?500:1250,.123,0xb8daed),steam=field(scene,98,.229,0xd4e7fa),
+ const spray=field(scene,small?500:1250,.123,0xb8daed),steam=field(scene,small?112:176,.229,0xd4e7fa),
   drops=field(scene,286,.034,0xeaf4ff),oil=field(scene,22,.029,0xff591f,false),
   chips=field(scene,120,.028,0xde9151,false);
  const seeds=Float32Array.from({length:spray.data.length+900},rand);
+ // Each puff expands and fades before the emitter recycles it. The
+ // turbulence stays on the plume instead of sliding across the screen.
+ const age=new T.BufferAttribute(new Float32Array(steam.data.length/3),1).setUsage(T.DynamicDrawUsage);
+ steam.mesh.geometry.setAttribute('life',age);
+ steam.m.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute float life; varying float elapsed;\n'+shader.vertexShader.replace(
+   'gl_PointSize = size;', 'elapsed=life;gl_PointSize=size*(.35+life*1.63);');
+  shader.fragmentShader='varying float elapsed;\n'+shader.fragmentShader.replace('#include <map_particle_fragment>',`
+   vec2 uv=gl_PointCoord-.5;
+   uv+=.042*vec2(cos(uv.y*20.+elapsed*11.),sin(uv.x*17.-elapsed*7.));
+   float wisps=texture2D(map,uv+.5).a;
+   diffuseColor.a*=wisps*smoothstep(0.,.085,elapsed)*(1.-smoothstep(.26,1.,elapsed));
+  `);
+ };
  const points=[V(),V()],leak=V();
  const fin=new T.Group();scene.add(fin);
  const skin=new T.MeshStandardMaterial({color:0x16282b,metalness:.46,roughness:.24});
@@ -81,15 +95,16 @@ export function spindrift(scene,small){
   fin.visible=a.breach>.02;fin.position.set(-5.6+a.age*1.32,-1.56+a.breach*.93+.12*sin(t*3),-6.52);
   fin.rotation.z=.21*sin(a.age*2.5);a.ripple??=V();a.ripple.set(fin.position.x+1.6,fin.position.z,a.breach);
   h.ports.forEach((p,i)=>p.getWorldPosition(points[i]));a.vents=points;
-  steam.m.opacity=((.085*a.rain+.038)*a.heat+.33*a.vent)*(1-h.batch.amount);
-  steam.m.size=.19+.43*a.vent;
+  steam.m.opacity=((.045*a.rain+.04)*a.heat+.16*a.vent)*(1-h.batch.amount);
+  steam.m.size=.43+.56*a.vent;
   for(let j=0;j<steam.data.length;j+=3){
    const f=(t*.87+seeds[j])%1,p=points[j%2];
-   steam.data[j]=p.x+f*(.38+seeds[j+1]*.48+.49*a.vent);
+   age.array[j/3]=f;
+   steam.data[j]=p.x+f*(.25+seeds[j+1]*.67+.49*a.vent+.136*sin(f*8-t*3));
    steam.data[j+1]=p.y+f*(.67+.97*a.vent)+.14*seeds[j];
    steam.data[j+2]=p.z+(seeds[j+2]-.5)*f*.8;
   }
-  steam.draw();
+  age.needsUpdate=true;steam.draw();
   const shedding=a.name==='shake'?a.service:0;
   drops.m.opacity=(.43*a.rain+.37*shedding)*(1-h.batch.amount);oil.mesh.visible=h.batch.amount<.35;
   for(let j=0;j<drops.data.length;j+=3){

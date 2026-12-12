@@ -1,7 +1,7 @@
 // Separate shells from working assemblies only once. Keep one copy of the
 // instance transforms, shared between each diagnostic shader and the PBR view.
 import * as T from 'three';
-import {V,metal,hot,lamp} from './forge.js?v=3';
+import {V,metal,hot,lamp} from './forge.js?v=4';
 const vertex=`
  varying vec3 n;varying vec3 p;varying vec3 colour;
  void main(){

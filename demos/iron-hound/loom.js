@@ -1,4 +1,4 @@
-import {V,group,cyl,panel,part,rod,sides,Z,black,brass,iron,pewter,hot,hex,tube,glow,sin,cos} from './forge.js?v=3';
+import {V,group,cyl,panel,part,rod,sides,Z,black,brass,iron,pewter,hot,hex,tube,glow,sin,cos} from './forge.js?v=4';
 // Articulated lines: two anchors per hose, with gravity, slack and a damped
 // travelling wave. Section transforms are batched with the leg rams.
 export function fittings(body,legs){

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {V,pi,sin,cos,group,box,cyl,rod,part,glow,ball,black,iron,dark,brass,pewter,hex,bake,sides,bitmap,rand} from './forge.js?v=3';
+import {V,pi,sin,cos,group,box,cyl,rod,part,glow,ball,black,iron,dark,brass,pewter,hex,bake,sides,bitmap,rand} from './forge.js?v=4';
 const {smoothstep:s,clamp}=T.MathUtils;
 function shipping(scene){
  const vessels=[];

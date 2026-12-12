@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {Reflector} from '../anatomy-studio/vendor/objects/Reflector.js';
-import {V,bitmap,rand,tau,cos,sin,group,part,box,cyl,hoop,bake,sides,iron,steel,dark,pewter,black,brass,tube,ball,hex,Z} from './forge.js?v=3';
+import {V,bitmap,rand,tau,cos,sin,group,part,box,cyl,hoop,bake,sides,iron,steel,dark,pewter,black,brass,tube,ball,hex,Z} from './forge.js?v=4';
 
 // Seamless wind chop. Accumulate bands of slope rather than sampling white noise.
 function capillaries(){
@@ -102,9 +102,18 @@ export function tide(scene,small,deck){
   float r=length(world.xz-splash.xy)+.31*(b.z-.5)+.17*(c.z-.5);
   float froth=((1.-smoothstep(.0,.45,abs(r-splash.z*2.54)))+
     (1.-smoothstep(.12,1.32,r))*.87)*exp(-splash.z);
+  // Each 3 m pile splits the wave front into a wake and a turbulent cuff.
+  vec2 local=vec2(mod(q.x+1.5,3.)-1.5,edge+.156);
+  float radial=length(local)+.18*(b.z-.5)+.09*(a.z-.5);
+  float cusp=(1.-smoothstep(.2,.88,radial))*(.57+.43*sin(27.*radial-clock*5.+3.*c.z));
+  float cap=smoothstep(.79,1.19,length(slope.xz)+.31*b.z)*smoothstep(-.78,-.49,world.y);
+  float lace=smoothstep(.38,.94,c.z*.66+b.z*.49+a.z*.25);
+  col+=vec3(.41,.57,.64)*(cusp*.84+cap*.67)*lace;
   float wash=smoothstep(.4,.83,b.z+.43*c.z-.76*abs(edge)+.87*(world.y+.65));
   col+=vec3(.53,.671,.695)*(wash*.46+froth)*smoothstep(.32,.92,a.z+c.z*.54+b.z*.13);
-  col=mix(col,vec3(.141,.17,.214),smoothstep(18.,88.,dist));
+  vec3 horizon=mix(vec3(.141,.17,.214),vec3(.4,.52,.64),light.x);
+  horizon=mix(horizon,vec3(.55,.26,.14),light.y*.85);
+  col=mix(col,horizon,smoothstep(18.,88.,dist));
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

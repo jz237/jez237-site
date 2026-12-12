@@ -13,7 +13,7 @@ Idle, Stalk and Run select continuous manual motion. Lunge, Turn, Rear, Grab and
 
 ## Night watch / v3
 
-**Modes +** opens the instrument drawer. Select a perspective, shader, time of day, weather or behavior. Tap the current mode name to reopen it. Select Steel for regular materials. Explode is independent: tap again to reassemble, including while paused. 5,083 instanced components share the moving rig. X-ray is a shell/core cutaway; thermal colors use simulated workload, ventilation and cooldown, not measured temperatures. The desktop optical pass also refracts the image over the hot ports. Day and night cycle in 192 simulation seconds. Storm includes occasional lightning.
+**Modes +** opens the instrument drawer. Select a perspective, shader, time of day, weather or behavior. Tap the current mode name to reopen it. Select Steel for regular materials. Explode is independent: tap again to reassemble, including while paused. 5,899 instanced components share the moving rig. X-ray is a shell/core cutaway; thermal colors use simulated workload, ventilation and cooldown, not measured temperatures. The desktop optical pass also refracts the image over the hot ports. Day and night cycle in 192 simulation seconds. Storm includes occasional lightning.
 
 Auto mixes patrols with inspection, attention, self-maintenance, a passing swimmer and sleep. Camera approach and taps can provoke a reaction; head and engine inspection wake a sleeping animal. Temper and plank damage last only within the current page. Cinema directs six recurring shots around live actions. Choose Orbit to resume free inspection.
 
@@ -22,3 +22,11 @@ Walk pier and The Hunt use the same fixed 44 m playable section. Drag to look, u
 - sense.js blends gaze, memory, fatigue and drive heat with instinct.js. loom.js rigs the moving hoses, vents and exhaust. diagnostics.js groups instanced parts by function, animating separation from their live transforms.
 - harbor.js controls weather, sky lighting, ships and beacon; spray.js owns the swimmer, foot pressure, scarring, jets and debris. The atlas repeats after 60 m of treadmill travel. Fluid, steam, damage and heat are visual approximations.
 - hunt.js uses container bounds for both occlusion and movement, plus a lane-based patrol with pursuit, memory and end-of-cover checks. camera.js composes the director shots. Audio is synthesized locally and starts only on user request.
+
+## Salt and steel / v4
+
+The entrance to the jaw is hollow: look down the axis to see successive counter-rotating teeth. Follow Engine while switching Idle → Run → Modes + / Vent to see the dial respond. It is a stylized indicator driven by machine load and cooling, not a physical pressure model.
+
+- mill.js builds the intake sleeves and teeth, visor, claw profiles, bearing faces and live manifold gauges. forge.js uses local stock coordinates for edge wear and a screen-space surface gradient for scratches, corrosion and rain. The 5,899 count is instanced Hound parts only, excluding scenery.
+- chandlery.js adds corrugated siding, procedural signage, shelf and window details, fenders and mooring fittings. basin.js and tide.js shade the moon, deck impacts and pilings. Steam expands and fades with particle age. Rain ripples still shade the mobile deck even without its desktop reflection pass.
+- The catalog cover is exported directly from the 1680 × 1050 WebGL canvas, with no HUD, camera feed or generated-media service.

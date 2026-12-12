@@ -1,7 +1,7 @@
 // Interest, habituation and exertion are continuous, even between patrol phrases.
 // Memory is private to this visit. Never request a microphone or camera.
 import {MathUtils as M} from 'three';
-import {V, sin, cos} from './forge.js?v=3';
+import {V, sin, cos} from './forge.js?v=4';
 const {clamp, smoothstep:s}=M;
 export function senses(){
  let stress=0,interest=0,energy=1,attention=0,next=9,nap=68,last=-20,rest=0;

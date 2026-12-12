@@ -1,15 +1,15 @@
-import {senses} from './sense.js?v=3';
-import {hunt} from './hunt.js?v=3';
-import {shots} from './camera.js?v=3';
-import {rainTime} from './forge.js?v=3';
-import {instinct} from './instinct.js?v=3';
-import {synth} from './sound.js?v=3';
+import {senses} from './sense.js?v=4';
+import {hunt} from './hunt.js?v=4';
+import {shots} from './camera.js?v=4';
+import {rainTime} from './forge.js?v=4';
+import {instinct} from './instinct.js?v=4';
+import {synth} from './sound.js?v=4';
 import * as T from 'three';
-import {lens} from './lens.js?v=3';
+import {lens} from './lens.js?v=4';
 import {OrbitControls} from '../anatomy-studio/vendor/OrbitControls.js';
-import {build} from './hound.js?v=3';
-import {basin} from './basin.js?v=3';
-import {V,pi,sin,cos} from './forge.js?v=3';
+import {build} from './hound.js?v=4';
+import {basin} from './basin.js?v=4';
+import {V,pi,sin,cos} from './forge.js?v=4';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const small=matchMedia('(pointer:coarse)').matches||innerWidth<700;
