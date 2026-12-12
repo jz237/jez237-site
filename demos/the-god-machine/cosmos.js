@@ -1,8 +1,9 @@
+import {genesis} from "./genesis.js"
 import * as T from './vendor/three.module.js'
 import {rand,group,tau} from './forge.js'
-import {ease} from './machine.js'
+import {ease} from './machine.js?v=2'
 // Each point is a luminous dust mote in a wound stellar density wave.
-export function universe(scene,sets,shine){
+export function universe(scene,sets,shine,planets){
  let world=group(scene),focus=group(world,0,0,-15),clouds=[]
  let normal=()=>rand()+rand()+rand()+rand()-2
  function dust(parent,n,generate){
@@ -45,19 +46,24 @@ export function universe(scene,sets,shine){
  })
  dust(world,8200,(add)=>add(normal()*12,normal()*12,-2-rand()*27,rand()<.5?0xffeba8:0x9acbff,rand()*1.7,.004+rand()**7*.096))
  let inner=group(focus,0,0,.88),dark=new T.MeshBasicMaterial({color:0x060510}),edge=new T.MeshBasicMaterial({color:0x55321e})
+ const born=genesis(focus,shine,planets),pairs=[]
  for(let s of sets){
  if(s.geometry.type==="RoundedBoxGeometry"&&s.count>500)continue
  let clone=new T.InstancedMesh(s.geometry,s.material.color?.r>.9?edge:dark,s.count)
- clone.instanceMatrix.copy(s.instanceMatrix);inner.add(clone)}
+ clone.instanceMatrix.copy(s.instanceMatrix);inner.add(clone);pairs.push([clone,clone.material,s.material])}
  
  let nova=shine(focus,0xffaf6b,4,0,0,.1),aura=shine(focus,0x6eadff,17,0,0,-1)
  let back=shine(focus,0xffedd5,1.8,0,0,.69)
- return (time,h)=>{
+ return (time,h,inspecting)=>{
  let k=ease((time-13.1)/2.4)
  world.visible=k>0
+ let ignition=ease((time-31.8)/1.34)
+ born(time,inspecting)
+ for(let [m,d,lit] of pairs)m.material=time>32.4?lit:d
+ k*=1-.94*ignition
  for(let o of clouds){o.material.uniforms.alpha.value=k;o.material.uniforms.height.value=h}
- main.rotation.z=time*.046;inner.rotation.set(.27,.56,time*.118)
- inner.visible=time>15;inner.scale.setScalar(.027*ease((time-21.9)/4.4))
+ main.rotation.z=time*.046;inner.rotation.set(.27,.56,time*.118-.092*Math.max(0,time-32))
+ inner.visible=time>21.9;inner.scale.setScalar(.027*ease((time-21.9)/4.4))
  nova.material.opacity=k*.82;aura.material.opacity=k*.29;back.material.opacity=k
  }
 }

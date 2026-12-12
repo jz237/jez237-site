@@ -41,6 +41,13 @@ export function build(scene){
  bar(p,glass,4,s*.43,.32,4,.085,.095)
  for(let i=0;i<9;i++)bar(p,gold,2.14+i*.47,s*.43,.32,.047,.119,.129)
  }
+ // Sapphire bearing stones and engraved brass shoes at the joints
+ for(let s of [-1,1]){
+ let end=group(p,5.93,s*.67,.28)
+ band(end,.133,.069,.083,0,gold)
+ ball(end,glass,0,0,.034,.107)
+ rim(end,.099,.014,.072,brass)
+ }
  let row=[];gears.push(row)
  for(let [i,n,r] of [[0,16,2.34],[1,24,3.34],[2,24,4.54],[3,16,5.54]]){
  let g=group(p,r,0,.195);wheel(g,n,i%2?brass:gold);row.push(g)

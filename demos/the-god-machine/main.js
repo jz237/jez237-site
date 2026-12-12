@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js'
 import {studio,rand,group,tau,PI} from './forge.js'
-import {build,ease} from './machine.js'
+import {build,ease} from './machine.js?v=2'
 const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
-if(!gl){document.body.innerHTML='<main><img style="width:100%" src="captures/opening.jpg">WebGL 2 is unavailable. Enable hardware acceleration and reopen in a current browser. An offline still is included in the captures folder.</main>';throw Error('WebGL2 unavailable')}
+if(!gl){document.body.innerHTML='<main><img style="width:100%" src="../assets/the-god-machine.jpg">WebGL 2 is unavailable. Enable hardware acceleration and reopen in a current browser.</main>';throw Error('WebGL2 unavailable')}
 let renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13
 const scene=new T.Scene,camera=new T.PerspectiveCamera(39,1,.05,250),V=T.Vector3
@@ -28,12 +28,18 @@ let points=[]
 for(let i=0;i<4600;i++){let p=new V(rand()-.5,rand()-.5,rand()-.5).normalize().multiplyScalar(120);points.push(p)}
 scene.add(new T.Points(new T.BufferGeometry().setFromPoints(points),new T.PointsMaterial({color:0xb5c8ec,size:.193})))
 let sun=shine(scene,0x7bbaff,40,2,13,-27);shine(scene,0xd7ebff,3,2,13,-27);shine(scene,0xffffff,.65,2,13,-27)
-import {universe} from './cosmos.js'
-import {optics} from './lens.js'
-import * as audio from './music.js'
-const cosmos=universe(scene,machine.sets,shine),post=optics(renderer)
+import {universe} from './cosmos.js?v=2'
+import {optics} from './lens.js?v=2'
+import * as audio from './music.js?v=2'
+const planets=[],cosmos=universe(scene,machine.sets,shine,planets),post=optics(renderer)
 renderer.info.autoReset=false
 let pulse=light(0xffbf68,0,4,0,0,1),birth=light(0x8fcaff,0,13,0,0,-1)
+// A moving caustic under the crystal conduit; a decaying pulse rather than a rigid tracer.
+const stream=new T.Group();scene.add(stream)
+for(let j=0;j<6;j++)for(let side of [-1,1]){
+ let a=j*PI/3,beam=new T.Mesh(new T.BoxGeometry(1,.049,.046),new T.MeshBasicMaterial({color:0xffcb78,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ beam.rotation.z=a;beam.userData={side,a};stream.add(beam)
+}
 let sparks=[]
 for(let i=0;i<6;i++){
  let a=i*PI/3
@@ -72,6 +78,7 @@ function release(){
  manual=true;follow=null;blend=0;tour=false
 }
 function reset(play){
+ audio.clearShots()
  from=[eye.clone(),aim.clone(),roll];blend=1;t=play?0:-1;manual=false;tour=play;follow=null;hot=false
 }
 function action(i){
@@ -91,7 +98,14 @@ onkeydown=e=>{
 }
 function pick(){
  ray.setFromCamera(mouse,camera)
- if(eye.z<-3&&aim.z<-5)return
+ if(t>35){
+ let nearest=ray.intersectObjects(planets,false)[0]
+ if(nearest){
+ release();follow=nearest.object.parent;local.set(0,0,0)
+ goal=follow.scale.x*(nearest.object.userData.giant?8:5.4)*base
+ return
+ }}
+ if(eye.z<-3&&aim.z<-5){if(t>35&&manual){from=[eye.clone(),aim.clone(),roll];blend=1;manual=false;follow=null}return}
  for(let s of machine.sets)s.boundingSphere=null
  let hit=ray.intersectObjects(machine.sets,false)[0]
  if(!hit)return
@@ -102,7 +116,7 @@ function pick(){
 function span(){let [a,b]=held.values();return a.distanceTo(b)}
 function zoom(f){
  if(!manual)release()
- goal=T.MathUtils.clamp(goal*f,.072,65)
+ goal=T.MathUtils.clamp(goal*f,follow?.userData.planet?follow.scale.x*2.92:.072,65)
 }
 canvas.onpointerdown=e=>{
  audio.enable();point(e);wakeUI();canvas.setPointerCapture(e.pointerId)
@@ -121,7 +135,7 @@ canvas.onpointermove=e=>{
 canvas.onpointercancel=e=>held.delete(e.pointerId)
 canvas.onpointerup=e=>{
  held.delete(e.pointerId)
- if(drag<5&&!held.size){point(e);if(overHeart())action(1);else pick()}
+ if(drag<5&&!held.size){point(e);if(overHeart()||(t>35&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.19&&!manual))action(1);else pick()}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(e.deltaY*(e.deltaMode?14:1)*.0015,-.5,.5)))}
 function shot(s){
@@ -138,19 +152,23 @@ function shot(s){
  [22,-.3,-.22,-4,0,0,-14,0],
  [25,.51,.38,-9,0,0,-14.12,-.11],
  [29.9,.03,-.06,-12.79,0,0,-14.12,-.05],
- [34,0,0,-12.92,0,0,-14.12,0]]
+ [31.9,0,0,-13.15,0,0,-14.12,0],
+ [33.45,.13,.08,-12.79,0,0,-14.12,.02],
+ [36.4,.43,.24,-12.38,0,0,-14.12,.11],
+ [41,-.18,-.14,-14.12+1.85*wide,0,0,-14.12,.07],
+ [46,-.35,-.23,-14.12+1.72*wide,0,0,-14.12,0]]
  let j=1;while(j<frames.length-1&&frames[j][0]<s)j++
  let a=frames[Math.max(0,j-2)],b=frames[j-1],c=frames[j],d=frames[Math.min(frames.length-1,j+1)]
  let f=Math.min(1,(s-b[0])/(c[0]-b[0])),k=f*f*(3-2*f)
  let q=b.map((x,i)=>x+(c[i]-x)*k+.35*f*(1-f)*((c[i]-a[i])*(1-f)-(d[i]-b[i])*f))
- eye.fromArray(q,1);aim.fromArray(q,4);roll=q[7]
+ eye.fromArray(q,1);if(s>25&&s<41)eye.z+=.66*(wide-1)*ease((s-25)/4)*(1-ease((s-36)/5));aim.fromArray(q,4);roll=q[7]
 }
 function render(dt){
  let f=1-Math.exp(-dt*6)
  hover+=((hot?1:0)-hover)*f
  machine.drive(clock,t,hover,tickPhase)
  if(manual){
- if(follow)aim.lerp(follow.localToWorld(local.clone()),Math.max(f,1-ease((dist-.08)/.72)))
+ if(follow)aim.lerp(follow.localToWorld(local.clone()),follow.userData.planet?1-Math.exp(-dt*21):Math.max(f,1-ease((dist-.08)/.72)))
  dist+=(goal-dist)*f
  eye.setFromSphericalCoords(dist,PI/2-pitch,yaw).add(aim)
  }else{
@@ -163,6 +181,12 @@ function render(dt){
  let travel=(t-3.55)/4,flash=Math.sin(PI*Math.max(0,Math.min(1,travel)))**.45
  let reveal=ease((t-13)/2.4),h=(1-ease((t-12.7)/.5))*(1+hover*.59+.09*Math.sin(clock*4))
  heart.intensity=3*h+flash*7;star.material.opacity=h;halo.material.opacity=h*.83
+ for(let b of stream.children){
+ let {side,a}=b.userData,l=Math.max(0,Math.min(1.56,travel*4.6-.63)),r=1.38+4.6*travel-l/2
+ b.position.set(r*Math.cos(a)-side*.43*Math.sin(a),r*Math.sin(a)+side*.43*Math.cos(a),.33)
+ b.scale.x=l;b.material.opacity=flash*.94;b.visible=travel>.14&&travel<1
+ }
+ rimLight.position.x=3+.88*Math.sin(clock*.39)
  sparks.forEach((s,i)=>{
  let a=Math.floor(i/2)*PI/3,r=1.38+4.6*travel,b=i%2?.43:-.43
  s.position.set(r*Math.cos(a)-b*Math.sin(a),r*Math.sin(a)+b*Math.cos(a),.42)
@@ -171,7 +195,7 @@ function render(dt){
  pulse.position.copy(sparks[1].position);pulse.position.z=.79;pulse.intensity=flash*12
  birth.intensity=reveal*(69+15*Math.sin(t));birth.position.z=-.71
  shaft.visible=reveal>0;shaft.material.uniforms.power.value=reveal*.18*(1-ease((t-15)/2.9));shaft.rotation.z=t*.032
- cosmos(t,canvas.height)
+ cosmos(t,canvas.height,manual&&dist<1.27)
  renderer.info.reset()
  if(quality>.7)post(scene,camera,focus,manual?.46:t>17?.08:focus<6?.72:.26)
  else renderer.render(scene,camera)
