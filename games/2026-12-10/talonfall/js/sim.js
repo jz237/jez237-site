@@ -1,11 +1,12 @@
+import { resetFlight, maneuver } from './maneuvers.js?v=14';
 // Talonfall 2026 — Fixed-Step Deterministic Simulation Engine (60 Hz, Zero DOM / Zero Three.js)
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow, UPGRADES,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=13';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=13';
-import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=13';
+} from './config.js?v=14';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=14';
+import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=14';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',
@@ -36,9 +37,10 @@ export function createSim(options = {}) {
   };
 
   function makePlayer(index) {
+    const motion = {}; resetFlight(motion);
     const offset = coop ? (index === 0 ? -4.5 : 4.5) : 0;
     return {
-      id: index,
+      ...motion, id: index,
       alive: true,
       x: offset,
       z: 14.5,
@@ -603,7 +605,7 @@ export function createSim(options = {}) {
   }
 
   function damagePlayer(p, cause = 'shot') {
-    if (!p.alive || p.invuln > 0 || p.morphShield > 0) return;
+    if (!p.alive || p.invuln > 0 || p.morphShield > 0 || p.rolling > 0.1) return;
     // Region 1 first 30 seconds: impossible to die (warm-up grace shield!)
     if (state.region === 1 && state.regionTime < 30 && state.mode === 'campaign') {
       p.invuln = 1.2;
@@ -639,6 +641,7 @@ export function createSim(options = {}) {
     p.bombLevel = Math.max(1, p.bombLevel - 1);
     p.drones = Math.max(0, p.drones - 1);
     p.missileLevel = Math.max(0, p.missileLevel - 1);
+    resetFlight(p);
     p.form = 'air'; p.morphT = 0; p.morphCd = 0.6;
     if (state.overdriveTimer <= 0) state.overdrive *= 0.5;
     emit('player_hit', { playerId: p.id, x: p.x, z: p.z, lives: p.lives, cause });
@@ -1190,7 +1193,7 @@ export function createSim(options = {}) {
         fire: !!inp.fire,
         bomb: !!inp.bomb,
         special: !!inp.special,
-        hold: !!inp.hold,
+        hold: !!inp.hold, boost: !!inp.boost, roll: !!inp.roll,
         morph: !!inp.morph,
       };
     });
@@ -1223,6 +1226,9 @@ export function createSim(options = {}) {
         wantK = state.brakeHoldT > 0.6 && state.worldZ > state.maxWorldZ - 30 ? -0.6 : 0;
       } else state.brakeHoldT = 0;
     } else state.brakeHoldT = 0;
+    // The team shares the scroll, but each craft has its own boost tank.
+    if (state.status === 'playing' && !groundFrac && wantK === 1)
+      wantK += 0.82 * Math.max(0, ...state.players.map(p => p.alive ? p.thrust : 0));
     state.scrollK += (wantK - state.scrollK) * Math.min(1, dt * (wantK < state.scrollK ? 7 : 4));
     if (Math.abs(wantK - state.scrollK) < 0.005) state.scrollK = wantK;
     if (state.scrollK < 0.97) state.brake = Math.max(0, state.brake - dt * (1 - state.scrollK));
@@ -1406,7 +1412,11 @@ export function createSim(options = {}) {
 
       // Quick & precise steering with subtle weight and banking (the prowler is heavier)
       const maxSpd = 21.5 - 6.0 * p.morphT;
-      const targetVx = inp.mx * maxSpd;
+      const lastThrust = p.thrust, rolling = p.rolling;
+      const roll = maneuver(p, inp, dt, !p.morphT && state.status !== 'boss_intro', state.status === 'playing');
+      if (!rolling && p.rolling) emit('barrel_roll', { x: p.x });
+      if (lastThrust < .4 && p.thrust >= .4) emit('boost_start', { x: p.x });
+      const targetVx = inp.mx * maxSpd + roll;
       const targetVz = inp.mz * maxSpd;
       const accel = 18.0;
       p.vx += (targetVx - p.vx) * Math.min(1, accel * dt);
@@ -2142,6 +2152,7 @@ export function createSim(options = {}) {
     state.overdrive = Math.min(state.overdrive, 0.5);
     state.players.forEach((p, idx) => {
       const ps = snap.players[idx] || snap.players[0];
+      resetFlight(p);
       p.alive = true;
       p.x = state.coop ? (idx === 0 ? -4.5 : 4.5) : 0;
       p.z = 14.5;

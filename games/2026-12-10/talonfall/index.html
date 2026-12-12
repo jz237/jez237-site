@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#05080c" />
   <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
-  <link rel="stylesheet" href="./style.css?v=13" />
+  <link rel="stylesheet" href="./style.css?v=14" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
@@ -24,7 +24,7 @@
           <svg width="46" height="22" viewBox="0 0 46 22" fill="currentColor" aria-hidden="true">
             <path d="M0 3h16l4 5H6zm8 7h9l4 5h-7zm38-7H30l-4 5h14zm-8 7h-9l-4 5h7zM23 0l4 8-4 14-4-14z"/>
           </svg>
-          Aurelia Corridor <span id="title-version">v3.9.0</span>
+          Aurelia Corridor <span id="title-version">v4.0.0</span>
         </div>
         <h1 class="game-logo" aria-label="Talonfall 2026">
           <svg viewBox="0 0 535 70" aria-hidden="true">
@@ -51,7 +51,7 @@
           <button data-preview="1" aria-pressed="false">Prowler</button>
         </div>
       </div>
-      <p class="premise">Fly the canyons. Morph to skim the deck.<br>Break through 15 regions and defeat five fortresses.</p>
+      <p class="premise">Fly the Vesper Run in 3D Arcade Flight.<br>Or take on all 15 regions in the campaign.</p>
 
       <div id="save-notice" class="notice-banner" hidden></div>
 
@@ -62,7 +62,8 @@
       </div>
 
       <div class="menu-grid">
-        <button id="btn-campaign" class="btn-primary">LAUNCH CAMPAIGN <span aria-hidden="true">❯❯</span></button>
+        <button id="btn-campaign" class="btn-primary">CAMPAIGN</button>
+        <button class="btn-primary" id="btn-arcade">3D ARCADE FLIGHT</button>
         <button id="btn-continue" class="btn-accent" hidden>CONTINUE CHECKPOINT</button>
         <button id="btn-endless" title="Endless flight" class="btn-sec">LONG PATROL</button>
         <button id="btn-daily" class="btn-sec">DAILY RUN</button>
@@ -181,6 +182,7 @@
     <div id="touch-controls" class="touch-controls" hidden>
       <div class="touch-hint">DRAG ANYWHERE TO STEER · AUTO-GUN ON</div>
       <div class="touch-btns">
+        <button id="btn-touch-roll" class="touch-btn touch-roll">ROLL</button>
         <button id="btn-touch-hold" class="touch-btn touch-hold" hidden>HOLD</button>
         <button id="btn-touch-morph" class="touch-btn touch-morph">MORPH</button>
         <button id="btn-touch-special" class="touch-btn touch-special">PULSE<span id="touch-sp-cnt">2</span></button>
@@ -276,6 +278,34 @@
   </div>
 
   <!-- OPTIONS MODAL -->
+  <div id="av-modal" class="modal" hidden>
+    <div class="modal-card panel av-card">
+      <div class="modal-head"><h2>THE VESPER RUN</h2><button class="close-x" data-close="av-modal" aria-label="Close">×</button></div>
+      <div class="av-tag">3D ARCADE FLIGHT &nbsp; / &nbsp; SOLO</div>
+      <p>Thread the gold rings, choose a canyon at the fork and break through the Solaris Ark. Every third ring restores a shield and a pulse.</p>
+      <canvas id="av-preview" aria-label="Aircraft preview"></canvas>
+      <div id="av-wings"></div>
+      <div id="av-paints"><span>PAINT &amp; TRAIL</span><button aria-label="Red and gold" style="--paint:#ed512a"></button><button aria-label="Ocean blue" style="--paint:#1595ee"></button><button aria-label="Violet" style="--paint:#bd69ea"></button><button aria-label="Jade" style="--paint:#34da9e"></button></div>
+      <div class="av-tag" id="av-record"></div>
+      <p id="av-guide"></p>
+      <button id="av-launch" class="btn-primary">LAUNCH FLIGHT ❯❯</button>
+    </div>
+  </div>
+  <section id="av-flight" hidden>
+    <canvas id="av-glass" aria-hidden="true"></canvas>
+    <div id="av-nav"><button id="av-view">VIEW</button><button id="av-pause" aria-label="Pause flight">II</button></div>
+    <div id="av-touch" hidden><button id="av-roll">ROLL</button><button id="av-pulse">PULSE</button><button id="av-boost">BOOST</button></div>
+    <div id="av-panel" class="modal" hidden>
+      <div class="modal-card panel av-card"><div class="av-tag">THE VESPER RUN</div><h2 id="av-result"></h2><p id="av-summary"></p>
+        <button id="av-resume" class="btn-primary">RESUME</button>
+        <button id="av-continue" class="btn-primary" title="Start a fresh score from this sector" hidden>RETRY SECTOR · NEW SCORE</button>
+        <button id="av-retry" class="btn-sec">FLY AGAIN</button>
+        <button id="av-loadout" class="btn-sec">CHANGE AIRCRAFT</button>
+        <button id="av-quit" class="btn-sec">RETURN TO TITLE</button>
+      </div>
+    </div>
+  </section>
+
   <div id="options-modal" class="modal" hidden>
     <div class="modal-card panel wide-card">
       <div class="modal-head"><h2>FLIGHT OPTIONS</h2><button class="close-x" data-close="options-modal">×</button></div>
@@ -349,6 +379,7 @@
         </div>
         <div class="howto-card">
           <h3>7. CONTROLS</h3>
+          <p>Hold <strong>B</strong> to boost while flying. Double-tap left or right or press <strong>R</strong> to barrel roll through danger. Click the left stick for boost or the right stick for a roll. In Arcade Flight, steer up and down to climb and dive. Follow the gold dot on the radar to collect rings. Line up with each orange lock and fire to open the Ark.</p>
           <p><strong>F</strong> or <strong>VIEW</strong> switches cameras for this run. Set a default in Options. Auto banks right above the clouds. Steer up and down to change altitude, left and right to move along the track. In solo play, Auto follows the ship from behind in machine halls and drops into the cockpit in tunnels. Pick <strong>Chase</strong> to follow the ship throughout the route. Watch the radar for threats behind you. Bosses return to overhead.</p>
           <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · E/V/L Morph · Q/Ctrl Hold scroll · P Photo · Esc Pause.<br/>
           <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB Special · Y Morph · RB Hold scroll (with rumble).<br/>
@@ -418,6 +449,6 @@
   <!-- ?test=1 SELF-TEST OVERLAY -->
   <pre id="selftest-out" class="selftest-out" hidden></pre>
 
-  <script type="module" src="./js/main.js?v=13"></script>
+  <script type="module" src="./js/main.js?v=14"></script>
 </body>
 </html>

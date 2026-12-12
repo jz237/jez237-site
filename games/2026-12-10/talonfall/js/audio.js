@@ -3,9 +3,9 @@
 // HARD RULE: NO voices during gameplay in ANY mode (campaign, endless, daily, co-op, attract demo, AI playthrough).
 // Voice clips may ONLY play inside active cutscenes when Narration is ON.
 
-import { createMusic } from './music.js?v=13';
+import { createMusic } from './music.js?v=14';
 
-import { SFX, AMB } from './sfx_pack.js?v=13';
+import { SFX, AMB } from './sfx_pack.js?v=14';
 
 // v3.5: every effect is a recording made with ElevenLabs sound effects (scripts/talonfall/make_sfx.py), packed
 // back to back into assets/audio/sfx_pack.mp3; js/sfx_pack.js says where each one is.
@@ -521,6 +521,8 @@ export function createAudioEngine(basePath = './assets/audio/') {
         case 'morph_denied':
         case 'no_deck': playSfx('denied', { volume: 0.8, jitter: 0 }); break;
         case 'gate_hit': playSfx('gate_hit', { volume: 0.95, jitter: 0.04, must: true }); break;
+        case 'barrel_roll': playSfx('gate_pass', { volume: .57, rate: .83 }); break;
+        case 'boost_start': playSfx('zone_sky', { volume: .36, rate: 1.26 }); break;
         case 'gate_clear': playSfx('gate_pass', { volume: 0.8, jitter: 0.03 }); break;
       }
     }

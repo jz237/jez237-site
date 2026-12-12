@@ -12,6 +12,8 @@ export const DEFAULT_KEYMAP = {
   pause: 'Escape',
   photo: 'KeyP',
   view: 'KeyF',
+  boost: 'KeyB',
+  roll: 'KeyR',
 };
 
 export const DEFAULT_PADMAP = {
@@ -44,7 +46,7 @@ export function createInputManager(canvas, callbacks = {}) {
     bombHeld: false,
     specialPressed: false,
     morphPressed: false,
-    holdHeld: false,
+    holdHeld: false, boost:false, roll:false,
   };
 
   // Connected gamepad tracking (for disconnect auto-pause + local 2P)
@@ -57,6 +59,7 @@ export function createInputManager(canvas, callbacks = {}) {
     if (callbacks.onAutoPause) callbacks.onAutoPause(reason);
   }
 
+  let lastTap = '', tapTime = 0;
   function onKeyDown(e) {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
       if (document.activeElement?.tagName !== 'INPUT') e.preventDefault();
@@ -79,6 +82,14 @@ export function createInputManager(canvas, callbacks = {}) {
       if (!e.repeat) callbacks.onViewToggle?.();
       return;
     }
+    if (!e.repeat && [keymap.left,keymap.right,'ArrowLeft','ArrowRight'].includes(e.code)) {
+      const now = performance.now();
+      if (lastTap === e.code && now - tapTime < 280) {
+        touch.roll = true;
+        lastTap = '';
+      } else { tapTime = now; lastTap = e.code; }
+    }
+    if (!e.repeat && e.code === keymap.roll) touch.roll = true;
     keys.add(e.code);
   }
 
@@ -87,7 +98,8 @@ export function createInputManager(canvas, callbacks = {}) {
   }
 
   function onBlur() {
-    keys.clear();
+    keys.clear(); lastTap = '';
+    touch.boost = touch.roll = touch.holdHeld = false;
     touch.activeId = null;
     touch.dx = 0; touch.dy = 0;
     triggerAutoPause('window_blur');
@@ -189,11 +201,11 @@ export function createInputManager(canvas, callbacks = {}) {
       bomb: btn(padmap.bomb) || btn(6),
       special: spEdge,
       morph: btn(padmap.morph),
-      hold: btn(padmap.hold),
+      hold: btn(padmap.hold), boost: btn(10), roll: btn(11),
     };
   }
 
-  function poll(localCoop = false) {
+  function poll(localCoop = false, arcade = false) {
     // Keyboard movement (arrows OR remapped WASD)
     let kmx = 0, kmz = 0;
     if (keys.has(keymap.left) || keys.has('ArrowLeft')) kmx -= 1;
@@ -208,6 +220,8 @@ export function createInputManager(canvas, callbacks = {}) {
     const kSpecEdge = kSpecRaw && !prevSpecialKey;
     prevSpecialKey = kSpecRaw;
     const kMorph = keys.has(keymap.morph) || keys.has('KeyV') || keys.has('KeyL');
+    const boost = keys.has(keymap.boost) || touch.boost;
+    const roll = keys.has(keymap.roll) || touch.roll; touch.roll = false;
     const kHold = keys.has(keymap.hold) || keys.has('ControlLeft');
 
     if (toggleFireMode) {
@@ -219,11 +233,12 @@ export function createInputManager(canvas, callbacks = {}) {
     // Touch delta steering (normalized relative to canvas width for crisp thumb feel)
     let tmx = 0, tmz = 0;
     if (touch.activeId !== null && (Math.abs(touch.dx) > 0.1 || Math.abs(touch.dy) > 0.1)) {
-      const sens = Math.max(240, Math.min(window.innerWidth, window.innerHeight)) * 0.045;
+      const sens = Math.max(240, Math.min(window.innerWidth, window.innerHeight)) * (arcade ? 0.024 : 0.045);
       tmx = Math.max(-1, Math.min(1, touch.dx / sens));
       tmz = Math.max(-1, Math.min(1, touch.dy / sens));
-      touch.dx *= 0.35;
-      touch.dy *= 0.35;
+      // Keep excess motion across fixed steps when a phone delivers touch events in batches.
+      touch.dx = arcade ? touch.dx - tmx * sens * .6 : touch.dx * .35;
+      touch.dy = arcade ? touch.dy - tmz * sens * .6 : touch.dy * .35;
     }
     const tSpec = touch.specialPressed;
     touch.specialPressed = false;
@@ -237,11 +252,11 @@ export function createInputManager(canvas, callbacks = {}) {
       // Desktop 2P: Keyboard + Gamepad0, OR Gamepad0 + Gamepad1
       const twoPads = !!pad0 && !!pad1;
       const p0 = twoPads
-        ? { mx: pad0.mx, mz: pad0.mz, fire: autoFire || pad0.fire, bomb: pad0.bomb, special: pad0.special, morph: pad0.morph, hold: pad0.hold }
-        : { mx: kmx, mz: kmz, fire: kFire, bomb: kBomb, special: kSpecEdge, morph: kMorph, hold: kHold };
+        ? { mx: pad0.mx, mz: pad0.mz, fire: autoFire || pad0.fire, bomb: pad0.bomb, special: pad0.special, morph: pad0.morph, hold: pad0.hold, boost:pad0.boost, roll:pad0.roll }
+        : { mx: kmx, mz: kmz, fire: kFire, bomb: kBomb, special: kSpecEdge, morph: kMorph, hold: kHold, boost, roll };
       const p1Src = twoPads ? pad1 : pad0;
       const p1 = p1Src
-        ? { mx: p1Src.mx, mz: p1Src.mz, fire: autoFire || p1Src.fire, bomb: p1Src.bomb, special: p1Src.special, morph: p1Src.morph, hold: p1Src.hold }
+        ? { mx: p1Src.mx, mz: p1Src.mz, fire: autoFire || p1Src.fire, bomb: p1Src.bomb, special: p1Src.special, morph: p1Src.morph, hold: p1Src.hold, boost:p1Src.boost, roll:p1Src.roll }
         : { mx: 0, mz: 0, fire: false, bomb: false, special: false, morph: false };
       return [p0, p1];
     }
@@ -255,6 +270,7 @@ export function createInputManager(canvas, callbacks = {}) {
       bomb: kBomb || !!pad0?.bomb || touch.bombHeld,
       special: kSpecEdge || !!pad0?.special || tSpec,
       morph: kMorph || !!pad0?.morph || tMorph,
+      boost: boost || !!pad0?.boost, roll: roll || !!pad0?.roll,
       hold: kHold || !!pad0?.hold || touch.holdHeld,
     }];
   }
@@ -292,6 +308,8 @@ export function createInputManager(canvas, callbacks = {}) {
     rumble,
     requestWakeLock,
     releaseWakeLock,
+    setTouchBoost: held => { touch.boost = held; },
+    triggerRoll: () => { touch.roll = true; },
     setTouchBomb: (held) => { touch.bombHeld = !!held; },
     triggerTouchSpecial: () => { touch.specialPressed = true; },
     triggerTouchMorph: () => { touch.morphPressed = true; },

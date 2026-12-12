@@ -2,7 +2,7 @@
 // Uses workers/iron-ridge-online.js protocol verbatim:
 // - WebSocket endpoint: wss://iron-ridge-online.jez237.workers.dev/ws/TF-<CODE>
 // - Relayed COOP_TYPES: 'es' (input/state sync), 'wv' (seed/start), 'pg' (ready/ping), 'down'
-import { RELAY_HTTP, RELAY_WS, ROOM_PREFIX } from './config.js?v=13';
+import { RELAY_HTTP, RELAY_WS, ROOM_PREFIX } from './config.js?v=14';
 
 export function makeRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -67,7 +67,7 @@ export function createCoopClient(opts = {}) {
           bomb: !!data.bomb,
           special: !!data.special,
           morph: !!data.morph,
-          hold: !!data.hold,
+          hold: !!data.hold, boost: !!data.boost, roll: !!data.roll,
         };
         handlers.onRemoteInput(remoteInput, data.tick || 0);
       }
@@ -103,7 +103,7 @@ export function createCoopClient(opts = {}) {
       bomb: !!inp.bomb,
       special: !!inp.special,
       morph: !!inp.morph,
-      hold: !!inp.hold,
+      hold: !!inp.hold, boost: !!inp.boost, roll: !!inp.roll,
     });
   }
 

@@ -2,7 +2,7 @@
 // big readable hulls with decks, stacks, lights and moving parts, plus proper destructible part models.
 // Contract kept from the first build: root.userData.partMeshes (Map id -> Group), root.userData.animParts,
 // and a mesh named 'coreShield' inside the core part.
-import * as THREE from '../../vendor/three.module.min.js?v=13';
+import * as THREE from '../../vendor/three.module.min.js?v=14';
 
 const S = (o) => new THREE.MeshStandardMaterial(o);
 const glow = (hex, k = 3) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), fog: false });

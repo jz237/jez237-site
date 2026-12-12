@@ -1,20 +1,21 @@
+import { setupArcade } from './arcadeUI.js?v=14';
 // Talonfall 2026 — Application Orchestrator (UI, Loop, Modes, Replay, Photo, Co-op, ?test=1 Self-Test)
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=13';
-import { hashString, getRegionById } from './rng.js?v=13';
-import { createSim } from './sim.js?v=13';
-import { createDemoAI } from './ai.js?v=13';
-import { createRenderer } from './render.js?v=13';
-import { createAudioEngine } from './audio.js?v=13';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=13';
-import { createSaveManager } from './save.js?v=13';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=13';
-import { createAchievementManager } from './achievements.js?v=13';
-import { createCutsceneController } from './cutscenes.js?v=13';
-import { createCoopClient, makeRoomCode } from './net.js?v=13';
+} from './config.js?v=14';
+import { hashString, getRegionById } from './rng.js?v=14';
+import { createSim } from './sim.js?v=14';
+import { createDemoAI } from './ai.js?v=14';
+import { createRenderer } from './render.js?v=14';
+import { createAudioEngine } from './audio.js?v=14';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=14';
+import { createSaveManager } from './save.js?v=14';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=14';
+import { createAchievementManager } from './achievements.js?v=14';
+import { createCutsceneController } from './cutscenes.js?v=14';
+import { createCoopClient, makeRoomCode } from './net.js?v=14';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -201,6 +202,7 @@ function updateCoach(dt) {
 // Input manager
 const input = createInputManager(canvas, {
   onAutoPause: (reason) => {
+    if (screen === 'arcade') return arcade.pause(true);
     if (screen === 'playing' && !sim.state.isDemo) {
       pauseGame(reason === 'gamepad_disconnect' ? 'Gamepad disconnected' : reason === 'tab_hidden' ? 'Tab hidden' : 'Window lost focus');
     } else if (screen === 'cutscene' && cutscenes.isActive()) {
@@ -209,6 +211,7 @@ const input = createInputManager(canvas, {
     }
   },
   onPauseToggle: () => {
+    if (screen === 'arcade') return arcade.pause();
     if (screen === 'playing' && !sim.state.isDemo) pauseGame('Paused by pilot');
     else if (screen === 'paused') resumeGame();
   },
@@ -234,7 +237,13 @@ const STAGE_TITLES = {
   sky: ['ABOVE THE CLOUDS', 'FLIGHT ONLY · BOMB THE AIRSHIPS BELOW', 'SKY'],
 };
 let practiceView = null;
+const arcade = $('btn-arcade') && setupArcade(renderer,audio,input,()=>userOpts,()=>{
+  closeAllModals(); renderer.clearEntities();
+  $('title-screen').hidden=true; $('hud').hidden=true; $('load-bar-wrap').hidden=true;
+  screen='arcade';
+},returnToTitle);
 function cycleView() {
+  if (screen === 'arcade') return arcade.change();
   if (screen !== 'playing' || renderer.visual.photoMode) return;
   const st = sim.state, flight = renderer.flight;
   if (st.boss || st.bossOnly || st.status !== 'playing') return;
@@ -646,7 +655,7 @@ function startInstantReplay() {
 }
 
 function renderRemapList() {
-  const actions = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'special', 'morph', 'hold', 'pause', 'photo', 'view'];
+  const actions = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'special', 'morph', 'hold', 'pause', 'photo', 'view', 'boost', 'roll'];
   $('remap-list').innerHTML = actions.map((a) => `
     <div class="remap-item">
       <span>${a.toUpperCase()}</span>
@@ -729,11 +738,20 @@ function updateHud() {
     hudTxt('hud-form', 'form-badge' + (ground ? ' ground' : '') + (p0.morphCd > 0 ? ' cooling' : ''), 'class');
     if (hudCache.formMode !== mode) {
       hudCache.formMode = mode;
-      $('hud-hold').hidden = !ground;
+      $('hud-hold').hidden = false;
+      $('hud-hold').title = ground ? 'Scroll hold time' : 'Afterburner fuel';
       $('hud-hold').classList.toggle('holding', mode === 'hold' || mode === 'rev');
       $('btn-touch-morph').classList.toggle('ground', ground);
       $('btn-touch-morph').textContent = ground ? 'FLY' : 'PROWL';
-      $('btn-touch-hold').hidden = !ground;
+      if ($('btn-touch-roll')) $('btn-touch-roll').hidden = ground;
+      $('btn-touch-hold').hidden = false;
+      $('btn-touch-hold').textContent = ground ? 'HOLD' : 'BOOST';
+    }
+    if (!ground) {
+      hudTxt('hud-hold-fill', Math.round(p0.fuel*100)+'%', 'width');
+      $('hud-hold').classList.toggle('low', !!p0.hot);
+      $('hud-hold').classList.toggle('holding', p0.thrust > 0.5);
+      hudCache.holdLow = null;
     }
     if (ground) {
       hudTxt('hud-hold-fill', `${Math.round((brake / (st.brakeMax || 6)) * 100)}%`, 'width');
@@ -965,10 +983,15 @@ function bindUI() {
   bombBtn.addEventListener('touchcancel', () => input.setTouchBomb(false));
   $('btn-touch-special').addEventListener('touchstart', (e) => { e.preventDefault(); input.triggerTouchSpecial(); }, { passive: false });
   $('btn-touch-morph').addEventListener('touchstart', (e) => { e.preventDefault(); input.triggerTouchMorph(); }, { passive: false });
+  $('btn-touch-roll')?.addEventListener('touchstart', e=>{e.preventDefault();input.triggerRoll();},{passive:false});
   const holdBtn = $('btn-touch-hold');
-  holdBtn.addEventListener('touchstart', (e) => { e.preventDefault(); input.setTouchHold(true); }, { passive: false });
-  holdBtn.addEventListener('touchend', () => input.setTouchHold(false));
-  holdBtn.addEventListener('touchcancel', () => input.setTouchHold(false));
+  holdBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (sim.state.players[0]?.form === 'ground') input.setTouchHold(true);
+    else input.setTouchBoost(true);
+  }, { passive: false });
+  holdBtn.addEventListener('touchend', () => { input.setTouchHold(false); input.setTouchBoost(false); });
+  holdBtn.addEventListener('touchcancel', () => { input.setTouchHold(false); input.setTouchBoost(false); });
 
   // Photo mode drag orbit + wheel zoom
   let draggingPhoto = false, px = 0, py = 0;
@@ -1002,8 +1025,10 @@ function frame(ts) {
     if (bannerTimer <= 0) $('hud-banner').hidden = true;
   }
 
+  if (screen === 'arcade') { arcade.tick(rawDt); return; }
   if (screen === 'title') {
     // The shared game assets can reach visitors before the new Pages HTML.
+    arcade?.preview(rawDt);
     if ($('model-frame')) renderer.showKestrel(rawDt, previewForm);
     else {
       sim.state.worldZ += rawDt * 6.5;
@@ -1179,6 +1204,7 @@ async function runSelfTest() {
 window.__TALONFALL = {
   VERSION,
   getSim: () => sim,
+  getFlightRun: () => arcade?.getRun(),
   getRenderer: () => renderer,
   getAudio: () => audio,
   getScores: () => scores,

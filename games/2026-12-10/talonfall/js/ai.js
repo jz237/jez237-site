@@ -1,8 +1,8 @@
 // Talonfall 2026 — Two Separate AI Profiles:
 // 1. createDemoAI(): Smart AI with intent panel, sight-leading, dodging, cache-hunting, boss weak-point focus.
 // 2. createHumanBot(): Human-like autopilot (~0.35s reaction delay, slight jitter) strictly for ramp_check.mjs!
-import { PLAYFIELD } from './config.js?v=13';
-import { mulberry32 } from './rng.js?v=13';
+import { PLAYFIELD } from './config.js?v=14';
+import { mulberry32 } from './rng.js?v=14';
 
 function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 

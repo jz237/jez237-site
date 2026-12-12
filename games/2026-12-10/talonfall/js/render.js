@@ -1,19 +1,19 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=13';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=13';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=13';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=13';
-import { buildBossModelV2 } from './gfx/bosses.js?v=13';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=13';
-import { LOOKS } from './gfx/looks.js?v=13';
-import { createTerrain } from './gfx/terrain.js?v=13';
-import { createFX } from './gfx/fx.js?v=13';
-import { createSky } from './gfx/sky.js?v=13';
-import { createPost } from './gfx/post.js?v=13';
-import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=13';
+import * as THREE from '../vendor/three.module.min.js?v=14';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=14';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=14';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=14';
+import { buildBossModelV2 } from './gfx/bosses.js?v=14';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=14';
+import { LOOKS } from './gfx/looks.js?v=14';
+import { createTerrain } from './gfx/terrain.js?v=14';
+import { createFX } from './gfx/fx.js?v=14';
+import { createSky } from './gfx/sky.js?v=14';
+import { createPost } from './gfx/post.js?v=14';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=14';
 
-import { createFlight } from './gfx/flight.js?v=13';
+import { createFlight } from './gfx/flight.js?v=14';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -532,9 +532,9 @@ export function createRenderer(canvas, opts = {}) {
       const pr = prowlRings[i];
       pr.visible = me > 0.05 && flight.eye < 0.8;
       if (pr.visible) { pr.position.set(p.x, py + 0.2, p.z); pr.rotation.y = visual.time * 0.9; pr.scale.setScalar(1.6 - 0.6 * me); }
-      mesh.rotation.set((p.pitch || 0) - (p.vx || 0) * 0.014 * flight.side, 0, flight.bank * 0.84 + (p.bank || 0) * (1 - flight.side * 0.67), 'ZXY');
+      mesh.rotation.set((p.pitch || 0) - (p.vx || 0) * 0.014 * flight.side, 0, (p.rollAngle || 0) + flight.bank * 0.84 + (p.bank || 0) * (1 - flight.side * 0.67), 'ZXY');
       mesh.userData.setMorph(me, p.turretAngle || 0, visual.time);
-      mesh.userData.setShield(p.shield, p.invuln > 0 || p.morphShield > 0, visual.time, visual.reducedFlash);
+      mesh.userData.setShield(p.shield, p.invuln > 0 || p.morphShield > 0 || p.rolling > 0.1, visual.time, visual.reducedFlash);
       // wing drones hold flying height, also over a grounded prowler
       for (let k = 0; k < 2; k++) {
         const d = droneMeshes[i][k];
@@ -546,7 +546,7 @@ export function createRenderer(canvas, opts = {}) {
         if (dt > 0.002 && (frameN + k) % 2 === 0) fx.exhaust(p.x + sx, CY, p.z + 1.9, [0.8, 2.6, 3.4, 0.8], [0.1, 0.5, 1.6, 0], 0.4);
       }
       if (state.overdriveTimer > 0 && dt > 0.002 && frameN % 2 === 0) fx.glint(p.x + (Math.random() - 0.5) * 3, py, p.z + (Math.random() - 0.5) * 3, [1.4, 3.4, 3.8, 1]);
-      mesh.traverse((ch) => { if (ch.name === 'exhaust') ch.scale.z = 0.75 + Math.sin(visual.time * 41 + i + ch.position.x * 9) * 0.3; });
+      mesh.traverse((ch) => { if (ch.name === 'exhaust') ch.scale.z = 0.75 + 2.8 * (p.thrust || 0) + Math.sin(visual.time * 41 + i + ch.position.x * 9) * 0.3; });
       if (dt > 0.002 && mt < 0.5) {
         const c0 = i === 0 ? [3.2, 2.0, 0.8, 0.9] : [0.9, 2.4, 3.4, 0.9], c1 = i === 0 ? [1.6, 0.3, 0.05, 0] : [0.1, 0.5, 1.8, 0];
         fx.exhaust(p.x - 0.52, py + 0.05, p.z + 1.7, c0, c1); fx.exhaust(p.x + 0.52, py + 0.05, p.z + 1.7, c0, c1);
@@ -857,6 +857,11 @@ export function createRenderer(canvas, opts = {}) {
     flight.dive(state, playerMeshes[0], dt);
     const hull = playerMeshes[0].position;
     terrain.U.uChase.value.set(hull.x, hull.y, hull.z, flight.chase);
+    const boost = state.players[0]?.thrust || 0;
+    if (boost && !visual.photoMode && !visual.cutsceneCam) {
+      camera.fov += 6 * boost;
+      camera.updateProjectionMatrix();
+    }
     camera.updateMatrixWorld(true);
     atmosphere(state, dt);
     flight.draw(state);

@@ -2,8 +2,8 @@
 // and the pick-ups.
 // Original designs. Air machines face +z (down the screen, toward the player). Sizes match the first build
 // so hit areas still line up. Contract with render.js: userData.animParts, petals, baffle, turretHead.
-import * as THREE from '../../vendor/three.module.min.js?v=13';
-import { Kit, MAT, box, cyl, cone, sph, dome, torus, octa, slab, profile, instance, lamp } from './kit.js?v=13';
+import * as THREE from '../../vendor/three.module.min.js?v=14';
+import { Kit, MAT, box, cyl, cone, sph, dome, torus, octa, slab, profile, instance, lamp } from './kit.js?v=14';
 
 const H = Math.PI / 2;
 const sub = (kit, name, x = 0, y = 0, z = 0) => { const g = kit.build(new THREE.Group(), name); g.position.set(x, y, z); return g; };

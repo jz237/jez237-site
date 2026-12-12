@@ -2,9 +2,9 @@
 // canted fins and a glazed canopy. Faces -z (up the screen). Wingspan about 3.8 units.
 // v3: the craft morphs. Its wings fold up, hover pods swing out and a cannon turret rises, turning the
 // flyer into a ground prowler. `userData.setMorph(m, turretAngle, time)` drives the whole change (m: 0 flyer, 1 prowler).
-import * as THREE from '../../vendor/three.module.min.js?v=13';
+import * as THREE from '../../vendor/three.module.min.js?v=14';
 
-import { detailed } from './kit.js?v=13';
+import { detailed } from './kit.js?v=14';
 
 function planform(points, depth, bevel, half = 0) {
   const sh = new THREE.Shape();
@@ -191,6 +191,37 @@ export function buildHeroCraft(playerIndex = 0) {
   };
   g.userData.setMorph(0);
 
+  // Flight variants share the Kestrel spine. Build their outer panels only in the hangar and arcade.
+  let variants;
+  g.userData.setWing = index => {
+    if (!variants) {
+      const swift = new THREE.Group(), manta = new THREE.Group();
+      variants = [null,swift,manta];
+      g.add(swift,manta);
+      for (const s of [-1,1]) {
+        const panel = (points, mat, depth, height) =>
+          add(planform(points, depth, depth*.15, s), mat, 0, height, 0);
+        swift.add(panel([[.19,1.54],[1.01,.76],[.93,.59],[.2,.94]], hull,.06,.1));
+        swift.add(panel([[.74,.98],[1.01,.76],[.93,.59],[.69,.72]], accent,.016,.149));
+        swift.add(add(new THREE.CapsuleGeometry(.052,1.46,4,10),accent,s*.28,.2,.86,Math.PI/2));
+        swift.add(add(new THREE.SphereGeometry(.058,10,8),nozzle,s*.28,.2,1.61));
+        manta.add(panel([[.43,1.13],[1.35,.48],[2.11,-.28],[2.13,-1.2],[1.32,-1.4],[.48,-.97]],hull,.095,-.048));
+        manta.add(panel([[.66,.99],[1.34,.48],[2.1,-.29],[2.1,-.54],[1.28,.23]], accent,.026,.031));
+        manta.add(panel([[.82,-1.06],[1.51,-1.16],[2.1,-1.09],[2.09,-1.22],[1.38,-1.36]],dark,.021,.026));
+        manta.add(add(new THREE.CapsuleGeometry(.13,1.14,4,12),accent,s*2.11,.035,.63,Math.PI/2));
+        manta.add(add(new THREE.CylinderGeometry(.165,.14,.33,14),dark,s*2.11,.035,1.22,Math.PI/2));
+        manta.add(add(new THREE.CircleGeometry(.125,14),nozzle,s*2.11,.035,1.39));
+        manta.add(add(new THREE.BoxGeometry(.047,.035,.58),lamp,s*2.11,.163,.63));
+      }
+    }
+    variants[1].visible = index === 1;
+    variants[2].visible = index === 2;
+    for (const {hinge,s} of wings) hinge.rotation.y = index === 1 ? -s*.42 : 0;
+  };
+  g.userData.paint = (color, engine) => {
+    accent.color.setHex(color); lamp.color.setHex(color).multiplyScalar(3);
+    nozzle.emissive.setHex(engine); flameMat.uniforms.tint.value.setHex(engine);
+  };
   g.scale.setScalar(1.18);
   return g;
 }
