@@ -1,13 +1,14 @@
 // Talonfall 2026 — Two Separate AI Profiles:
 // 1. createDemoAI(): Smart AI with intent panel, sight-leading, dodging, cache-hunting, boss weak-point focus.
 // 2. createHumanBot(): Human-like autopilot (~0.35s reaction delay, slight jitter) strictly for ramp_check.mjs!
-import { PLAYFIELD } from './config.js?v=9';
-import { mulberry32 } from './rng.js?v=9';
+import { PLAYFIELD } from './config.js?v=10';
+import { mulberry32 } from './rng.js?v=10';
 
 function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 // The form the level demands right now, if any: a gate about to reach the craft, or the open side of a boss core.
 export function requiredForm(state, p) {
+  if (state.skyLock) return 'air';                 // above the clouds there is no deck to drive on
   let near = null;
   for (const g of state.gates || []) {
     const ahead = p.z - g.z;                       // gates come down the screen toward the craft
@@ -52,6 +53,17 @@ export function createDemoAI() {
           dodgeX += perpX * w;
           dodgeZ += (dz / (d || 1)) * w * 0.55;
         }
+      }
+    }
+    // cavern rockfalls: get out from under the ring, harder as the time runs down
+    for (const rk of state.rocks || []) {
+      const dx = p.x - rk.x, dz = p.z - rk.z;
+      const d = Math.hypot(dx, dz), safe = rk.r + 2.4;
+      if (d < safe) {
+        imminentThreats++;
+        const w = ((safe - d) / safe) * (4 + 9 * (1 - rk.t / rk.dur));
+        dodgeX += (d < 0.3 ? (p.x > 0 ? -1 : 1) : dx / d) * w;
+        dodgeZ += (d < 0.3 ? 0 : dz / d) * w * 0.8;
       }
     }
     for (const e of state.airEnemies) {
@@ -118,7 +130,7 @@ export function createDemoAI() {
     if (formHold <= 0 && p.morphCd <= 0) {
       if (!onGround) {
         const calmSky = airNear <= 1 && !warden;
-        if (imminentThreats < 2 && calmSky && (salvage || shieldedTarget || groundVis.length >= 3)) {
+        if (!state.skyLock && imminentThreats < 2 && calmSky && (salvage || shieldedTarget || groundVis.length >= 3)) {
           wantMorph = true; formHold = 2.6;
           intent = salvage ? 'Morphing to PROWLER — salvaging data core' : 'Morphing to PROWLER — hunting ground cluster';
         }
@@ -290,6 +302,17 @@ export function createHumanBot(seed = 1337) {
         threatZ += (dz / (d || 1)) * w * 1.4;
       }
     }
+    // a rockfall ring is slow and obvious: a player sees it at once and steps out
+    for (const rk of state.rocks || []) {
+      const dx = p.x - rk.x, dz = p.z - rk.z;
+      const d = Math.hypot(dx, dz), safe = rk.r + 2.2;
+      if (d < safe && rk.t < rk.dur - 0.3) {
+        nearCount++;
+        const w = ((safe - d) / safe) * (3 + 6 * (1 - rk.t / rk.dur));
+        threatX += (d < 0.3 ? (p.x > 0 ? -1 : 1) : dx / d) * w;
+        threatZ += (d < 0.3 ? 0 : dz / d) * w * 0.7;
+      }
+    }
     for (const e of state.airEnemies) {
       if (e._dead || onGround) continue;
       const dx = p.x - e.x, dz = p.z - e.z;
@@ -346,7 +369,7 @@ export function createHumanBot(seed = 1337) {
     const sv = (state.salvage || []).find((k) => !k._dead && k.z > -10 && k.z < 18 && Math.abs(k.x - p.x) < 10);
     const gN = state.groundEnemies.filter((x) => !x._dead && !x.hidden && x.z > -20 && x.z < 10).length;
     if (formHold <= 0) {
-      if (!onGround && airN === 0 && nearCount === 0 && (sv || gN >= 2) && rng() < 0.05) { morph = true; formHold = 3.5; }
+      if (!onGround && !state.skyLock && airN === 0 && nearCount === 0 && (sv || gN >= 2) && rng() < 0.05) { morph = true; formHold = 3.5; }
       else if (onGround && (airN >= 2 || (!sv && gN === 0)) && rng() < 0.08) { morph = true; formHold = 2.5; }
     }
     // Most players read a gate or a core change in time; some react late

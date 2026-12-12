@@ -1,17 +1,17 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=9';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=9';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=9';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=9';
-import { buildBossModelV2 } from './gfx/bosses.js?v=9';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=9';
-import { LOOKS } from './gfx/looks.js?v=9';
-import { createTerrain } from './gfx/terrain.js?v=9';
-import { createFX } from './gfx/fx.js?v=9';
-import { createSky } from './gfx/sky.js?v=9';
-import { createPost } from './gfx/post.js?v=9';
-import { buildHeroCraft } from './gfx/craft.js?v=9';
+import * as THREE from '../vendor/three.module.min.js?v=10';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=10';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=10';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=10';
+import { buildBossModelV2 } from './gfx/bosses.js?v=10';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=10';
+import { LOOKS } from './gfx/looks.js?v=10';
+import { createTerrain } from './gfx/terrain.js?v=10';
+import { createFX } from './gfx/fx.js?v=10';
+import { createSky } from './gfx/sky.js?v=10';
+import { createPost } from './gfx/post.js?v=10';
+import { buildHeroCraft } from './gfx/craft.js?v=10';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -136,9 +136,22 @@ export function createRenderer(canvas, opts = {}) {
   const coreRing = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.18, 8), new THREE.MeshBasicMaterial({ color: 0x5ce8ff, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide }));
   coreRing.rotation.x = -Math.PI / 2; coreRing.renderOrder = 92; coreRing.visible = false; scene.add(coreRing);
 
+  // rockfall marker and boulder
+  const rockPool = [];
+  const rockGeo = new THREE.IcosahedronGeometry(1.7, 1), rockMat = new THREE.MeshStandardMaterial({ color: 0x3a3430, roughness: 0.95, metalness: 0, flatShading: true });
+  function makeRock() {
+    const g = new THREE.Group();
+    const flat = (geo, color, op, order) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = order; g.add(m); return m; };
+    g.userData.fill = flat(new THREE.CircleGeometry(1, 28), new THREE.Color(1.6, 0.5, 0.1), 0.3, 86);
+    g.userData.ring = flat(new THREE.RingGeometry(0.9, 1.0, 36), new THREE.Color(2.6, 1.2, 0.2), 0.9, 87);
+    flat(new THREE.RingGeometry(1.0, 1.1, 36), 0x05060a, 0.7, 86).scale.setScalar(2.3);
+    const rock = new THREE.Mesh(rockGeo, rockMat); rock.castShadow = true; g.userData.rock = rock; g.add(rock);
+    g.visible = false; scene.add(g);
+    return g;
+  }
   const floatMat = new THREE.MeshStandardMaterial({ color: 0x2b3238, roughness: 0.55, metalness: 0.6 });
   const floatGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.2, 2.8), fog: false });
-  // a hover platform: what a ground machine, a landmark or the prowler rides when there is no ground under it
+  // a pontoon: the fallback for a land machine that has moved off its footing
   function makeFloat(r) {
     const g = new THREE.Group();
     const slab = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, 0.5, 8), floatMat); slab.castShadow = true; g.add(slab);
@@ -146,8 +159,7 @@ export function createRenderer(canvas, opts = {}) {
     g.position.y = -0.2;
     return g;
   }
-  const playerFloats = [makeFloat(2.6), makeFloat(2.6)];
-  for (const f of playerFloats) { f.visible = false; scene.add(f); }
+
   // ---- entity maps ----
   const airMap = new Map(), groundMap = new Map(), pickupMap = new Map(), landmarkMap = new Map(), salvageMap = new Map();
   const droneMeshes = [[buildDroneModel(0), buildDroneModel(0)], [buildDroneModel(1), buildDroneModel(1)]];
@@ -452,6 +464,12 @@ export function createRenderer(canvas, opts = {}) {
           break;
         }
         case 'warden_spawn': visual.shakeMag = Math.max(visual.shakeMag, 0.5); rig.punch = 0.6; break;
+        case 'rock_impact': {
+          const y = groundY(ev.x, ev.z);
+          fx.groundBurst(ev.x, y, ev.z, 1.5, false); fx.smokeBurst(ev.x, y + 0.5, ev.z, 16, 1.6, 0.5, 1.2, 6, 1.6); fx.sparks(ev.x, y + 1, ev.z, 14, 12);
+          visual.shakeMag = Math.max(visual.shakeMag, 0.9);
+          break;
+        }
         case 'gate_hit': fx.sparks(ev.x, ev.kind === 'beam' ? CY : groundY(ev.x, ev.z) + 1, ev.z, 22, 14); visual.shakeMag = Math.max(visual.shakeMag, 0.8); visual.flashMag = Math.max(visual.flashMag, 0.3); break;
         case 'boss_core_plane': visual.flashMag = Math.max(visual.flashMag, 0.18); break;
         case 'warden_kill': {
@@ -483,7 +501,7 @@ export function createRenderer(canvas, opts = {}) {
     frameN++;
     for (let i = 0; i < 2; i++) {
       const p = state.players[i], mesh = playerMeshes[i], sg = bombSights[i], ln = dropLines[i];
-      if (!p || !p.alive) { mesh.visible = sg.visible = ln.visible = prowlRings[i].visible = playerFloats[i].visible = false; continue; }
+      if (!p || !p.alive) { mesh.visible = sg.visible = ln.visible = prowlRings[i].visible = false; continue; }
       mesh.visible = sg.visible = ln.visible = true;
       const mt = p.morphT || 0, me = mt * mt * (3 - 2 * mt);
       // ride the highest point under the hull, not just the centre, so pods do not sink into a step in the deck
@@ -495,9 +513,6 @@ export function createRenderer(canvas, opts = {}) {
       const pr = prowlRings[i];
       pr.visible = me > 0.05;
       if (pr.visible) { pr.position.set(p.x, py + 0.2, p.z); pr.rotation.y = visual.time * 0.9; pr.scale.setScalar(1.6 - 0.6 * me); }
-      const pg0 = terrain.groundAt(p.x, p.z), pf = playerFloats[i];
-      pf.visible = me > 0.3 && pg0.zt === 4 && pg0.h < pg0.w - 1;
-      if (pf.visible) pf.position.set(p.x, py - 1.6, p.z);
       mesh.rotation.set(p.pitch || 0, 0, p.bank || 0);
       mesh.userData.setMorph(me, p.turretAngle || 0, visual.time);
       mesh.visible = !(p.invuln > 0 && Math.floor(visual.time * 16) % 2 === 0);
@@ -572,14 +587,22 @@ export function createRenderer(canvas, opts = {}) {
     const p0 = state.players[0];
     for (const g of state.groundEnemies) {
       liveGround.add(g.id);
-      const m = addModel(groundMap, g.id, () => buildGroundModelV2(g.type), true);
+      // v3.6: the sim says what each machine stands on, and it is built to match: on deck as it is, on fluid as a boat,
+      // over nothing as an airship
+      const surf = g.surf || 'land';
+      const m = addModel(groundMap, g.id, () => buildGroundModelV2(g.type, surf), true);
       m.visible = !g.hidden || g.detected;
       const t = terrain.groundAt(g.x, g.z);
-      m.position.set(g.x, g.type === 'gunboat' ? Math.max(t.w, t.h) : Math.max(t.h, t.w - 0.1), g.z);
-      // over open fluid or a drop, a ground machine rides its own float
-      const afloat = t.h < t.w - 0.35 && (g.type !== 'gunboat' || (t.zt === 4 && t.h < t.w - 2));
+      let gy;
+      if (surf === 'air') { gy = t.w + 1.5 + Math.sin(visual.time * 1.3 + g.id) * 0.2; m.rotation.z = Math.sin(visual.time * 0.9 + g.id * 1.7) * 0.035 - (g.vx || 0) * 0.03; }
+      else if (surf === 'water') { gy = Math.max(t.w, t.h) - (g.type === 'gunboat' ? 0 : 0.3) + Math.sin(visual.time * 1.7 + g.id) * 0.05; m.rotation.z = Math.sin(visual.time * 1.1 + g.id) * 0.025; }
+      else gy = t.zt === 4 ? t.h : Math.max(t.h, t.w - 0.1);
+      m.position.set(g.x, gy, g.z);
+      // a machine that has driven off its footing (a train crossing a canal) still gets a pontoon
+      const afloat = surf === 'land' && t.zt !== 4 && t.h < t.w - 0.35;
       if (afloat && !m.userData.float) { const f = makeFloat(g.r * 1.25 + 0.5); m.add(f); m.userData.float = f; }
       if (m.userData.float) m.userData.float.visible = afloat;
+      if (surf === 'water' && g.type !== 'gunboat' && dt > 0.002 && (frameN + g.id) % 9 === 0) fx.vapour(g.x + (Math.random() - 0.5) * 2, t.w + 0.1, g.z + 2.2);
       spin(m, dt);
       if (m.userData.turretHead && p0) m.userData.turretHead.rotation.y = Math.atan2(p0.x - g.x, p0.z - g.z);
       m.scale.setScalar(g.hitFlash > 0 ? 1.34 : 1.2);
@@ -591,10 +614,8 @@ export function createRenderer(canvas, opts = {}) {
     for (const lm of state.landmarks) {
       liveLm.add(lm.id);
       const m = addModel(landmarkMap, lm.id, () => buildLandmarkV2(lm.id), true);
-      const lt = terrain.groundAt(lm.x, lm.z), aloft = lt.zt === 4 && lt.h < lt.w - 1.5;
-      m.position.set(lm.x, Math.max(lt.h, lt.w), lm.z);
-      if (aloft && !m.userData.float) { const f = makeFloat(7.5); f.scale.y = 2; m.add(f); m.userData.float = f; }
-      if (m.userData.float) m.userData.float.visible = aloft;
+      const lt = terrain.groundAt(lm.x, lm.z);
+      m.position.set(lm.x, lt.zt === 4 ? lt.h : Math.max(lt.h, lt.w), lm.z);     // above the clouds a landmark stays on the ground, far below
       spin(m, dt);
     }
     prune(landmarkMap, liveLm);
@@ -641,7 +662,7 @@ export function createRenderer(canvas, opts = {}) {
     for (const sv of state.salvage || []) {
       liveSv.add(sv.id);
       const m = addModel(salvageMap, sv.id, buildSalvageModel, false);
-      m.position.set(sv.x, groundY(sv.x, sv.z), sv.z);
+      m.position.set(sv.x, state.skyLock ? CY - 1.6 : groundY(sv.x, sv.z), sv.z);
       spin(m, dt);
       m.scale.setScalar(Math.min(1, sv.age * 3) * (1 + Math.sin(visual.time * 6 + sv.id) * 0.06));
     }
@@ -658,6 +679,23 @@ export function createRenderer(canvas, opts = {}) {
       for (const c of m.children) if (c.userData.pulse) c.material.opacity = c.userData.pulse * pulse;
     }
     prune(gateMap, liveGates);
+
+    // cavern rockfalls: a ring that fills as the time runs out, then the rock itself
+    const rocks = state.rocks || [];
+    while (rockPool.length < rocks.length) rockPool.push(makeRock());
+    for (let i = 0; i < rockPool.length; i++) {
+      const rm = rockPool[i], rk = rocks[i];
+      rm.visible = !!rk;
+      if (!rk) continue;
+      const ry = groundY(rk.x, rk.z) + 0.3, u = 1 - Math.max(0, rk.t) / rk.dur;
+      rm.position.set(rk.x, ry, rk.z);
+      rm.userData.ring.scale.setScalar(rk.r); rm.userData.fill.scale.setScalar(Math.max(0.05, rk.r * u));
+      rm.userData.ring.material.opacity = 0.55 + 0.4 * Math.sin(visual.time * (10 + 22 * u));
+      const fall = rk.t < 0.62;
+      rm.userData.rock.visible = fall;
+      if (fall) { rm.userData.rock.position.y = (rk.t / 0.62) * 40 + 1.2; rm.userData.rock.rotation.set(visual.time * 3, visual.time * 2.2, 0); }
+      if (dt > 0.002 && (frameN + i) % 3 === 0) fx.trailSmoke(rk.x + (Math.random() - 0.5) * rk.r * 1.6, ry + 1 + Math.random() * 8, rk.z + (Math.random() - 0.5) * rk.r * 1.6, 0.5, 0.35);   // dust sifting down
+    }
 
     // which side of a boss core is open
     const bs = state.boss, core = bs && !bs.defeated && state.status === 'boss' ? bs.parts.find((pt) => pt.isCore && pt.alive) : null;

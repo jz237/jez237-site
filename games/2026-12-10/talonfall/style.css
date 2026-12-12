@@ -241,6 +241,15 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
 
 .hud-center { flex-direction: column; align-items: stretch; gap: 3px; min-width: 250px; text-align: center; }
 .reg-row { display: flex; align-items: center; justify-content: center; gap: 9px; }
+/* v3.6: the kind of stage the craft is in, beside the region name */
+.stage-tag {
+  font: 700 10px/1 var(--font-mono); letter-spacing: 0.14em; padding: 3px 6px 2px;
+  color: #05080c; background: var(--cyan); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.stage-tag.off { display: none; }
+.stage-tag.cave { background: var(--amber); }
+.stage-tag.sky { background: #dff4ff; }
+.stage-tag.hall { background: var(--green); }
 .reg-tag {
   font-family: var(--font-mono); font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em;
   background: var(--cyan); color: #04121a; padding: 1px 6px;

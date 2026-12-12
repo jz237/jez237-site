@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#05080c" />
   <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
-  <link rel="stylesheet" href="./style.css?v=9" />
+  <link rel="stylesheet" href="./style.css?v=10" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
@@ -19,7 +19,7 @@
   <!-- TITLE SCREEN OVERLAY -->
   <section id="title-screen" class="overlay title-layout">
     <div class="title-left panel">
-      <div class="eyebrow">AURELIA CORRIDOR · MACHINE WORLD · <span id="title-version">v3.5.0</span></div>
+      <div class="eyebrow">AURELIA CORRIDOR · MACHINE WORLD · <span id="title-version">v3.6.0</span></div>
       <h1 class="game-logo">TALONFALL <span class="logo-year">2026</span></h1>
       <div class="logo-rule" aria-hidden="true"></div>
       <p class="premise">
@@ -29,7 +29,7 @@
         deck-hugging <strong>prowler</strong> with a tracking cannon. Change shape whenever you like.
         Fifteen regions. Five fortress engines.
       </p>
-      <p class="whats-new"><strong>NEW IN v3.5</strong> · Every region now runs through tunnels, caverns, machine halls and open sky above the clouds · All-new sound effects · Morph between flyer and prowler · Wing drones &amp; seeker missiles ·
+      <p class="whats-new"><strong>NEW IN v3.6</strong> · Stages change the rules: fast tunnels, cavern rockfalls, packed machine halls, flight-only sky with airships · Boats on water, aircraft in the air · More detailed enemy machines · Morph between flyer and prowler · Wing drones &amp; seeker missiles ·
         Form gates · Two-sided boss cores · Field Refit upgrades · Five Wardens · Guided first sortie · New soundtrack</p>
 
       <div id="save-notice" class="notice-banner" hidden></div>
@@ -91,7 +91,7 @@
         </div>
       </div>
       <div class="hud-chip hud-center">
-        <div class="reg-row"><span id="hud-reg-tag" class="reg-tag">R01</span><strong id="hud-region">VERIDIAN BASIN</strong></div>
+        <div class="reg-row"><span id="hud-reg-tag" class="reg-tag">R01</span><strong id="hud-region">VERIDIAN BASIN</strong><span id="hud-stage" class="stage-tag off"></span></div>
         <span id="hud-sub" class="mono-dim">ACT 1 · NORMAL</span>
         <div class="region-bar"><div id="hud-region-fill"></div></div>
       </div>
@@ -313,7 +313,11 @@
           <p>Yellow Weapon Cores, orange Bomb Packs, cyan Shields, purple Tempest Pulse charges (clears bullets &amp; crowds), green Extra Craft, lime <strong>Wing Drones</strong> (up to two escorts that shoot with you) and white <strong>Seeker Racks</strong> (homing missiles). Quick kills build score chains up to x5.</p>
         </div>
         <div class="howto-card">
-          <h3>6. CONTROLS</h3>
+          <h3>6. STAGES</h3>
+          <p>Every region runs through three stages, and each plays differently. <strong>Transit tunnel:</strong> the scroll runs fast and form gates come quickly. <strong>Deep cavern:</strong> rocks fall where a ring appears on the floor, so leave the ring; salvage is worth double. <strong>Machine hall:</strong> packed with ground machines and salvage. <strong>Above the clouds:</strong> flight only. There is no deck, so everything is an aircraft: fighters at your height and airships below to bomb, and the flyer scoops up salvage itself. On open fluid the enemy's ground machines come as boats.</p>
+        </div>
+        <div class="howto-card">
+          <h3>7. CONTROLS</h3>
           <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · E/V/L Morph · Q/Ctrl Hold scroll · P Photo · Esc Pause.<br/>
           <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB Special · Y Morph · RB Hold scroll (with rumble).<br/>
           <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap PROWL/FLY, HOLD, BOMB, PULSE.</p>
@@ -382,6 +386,6 @@
   <!-- ?test=1 SELF-TEST OVERLAY -->
   <pre id="selftest-out" class="selftest-out" hidden></pre>
 
-  <script type="module" src="./js/main.js?v=9"></script>
+  <script type="module" src="./js/main.js?v=10"></script>
 </body>
 </html>

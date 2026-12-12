@@ -2,7 +2,7 @@
 // canted fins and a glazed canopy. Faces -z (up the screen). Wingspan about 3.8 units.
 // v3: the craft morphs. Its wings fold up, hover pods swing out and a cannon turret rises, turning the
 // flyer into a ground prowler. `userData.setMorph(m, turretAngle, time)` drives the whole change (m: 0 flyer, 1 prowler).
-import * as THREE from '../../vendor/three.module.min.js?v=9';
+import * as THREE from '../../vendor/three.module.min.js?v=10';
 
 function planform(points, depth, bevel, half = 0) {
   const sh = new THREE.Shape();

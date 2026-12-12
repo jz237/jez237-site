@@ -2,18 +2,18 @@
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
-} from './config.js?v=9';
-import { hashString, getRegionById } from './rng.js?v=9';
-import { createSim } from './sim.js?v=9';
-import { createDemoAI } from './ai.js?v=9';
-import { createRenderer } from './render.js?v=9';
-import { createAudioEngine } from './audio.js?v=9';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=9';
-import { createSaveManager } from './save.js?v=9';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=9';
-import { createAchievementManager } from './achievements.js?v=9';
-import { createCutsceneController } from './cutscenes.js?v=9';
-import { createCoopClient, makeRoomCode } from './net.js?v=9';
+} from './config.js?v=10';
+import { hashString, getRegionById } from './rng.js?v=10';
+import { createSim } from './sim.js?v=10';
+import { createDemoAI } from './ai.js?v=10';
+import { createRenderer } from './render.js?v=10';
+import { createAudioEngine } from './audio.js?v=10';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=10';
+import { createSaveManager } from './save.js?v=10';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=10';
+import { createAchievementManager } from './achievements.js?v=10';
+import { createCutsceneController } from './cutscenes.js?v=10';
+import { createCoopClient, makeRoomCode } from './net.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -209,13 +209,14 @@ const input = createInputManager(canvas, {
   },
 });
 
+// v3.6: each kind of stage plays by its own rules; the banner says which
 const STAGE_TITLES = {
-  tunnel: ['TRANSIT TUNNEL', 'UNDER THE DECK · HEADLAMP ON'],
-  cave: ['DEEP CAVERN', 'BARE ROCK · NO SKY'],
-  hall: ['MACHINE HALL', 'INSIDE THE WORKS'],
-  sky: ['ABOVE THE CLOUDS', 'THE DECK IS FAR BELOW'],
+  tunnel: ['TRANSIT TUNNEL', 'FAST SCROLL · GATES COME QUICKLY', 'TUNNEL'],
+  cave: ['DEEP CAVERN', 'ROCKFALLS: LEAVE THE RINGS · SALVAGE ×2', 'CAVERN'],
+  hall: ['MACHINE HALL', 'PACKED WITH GROUND MACHINES · MORE SALVAGE', 'HALL'],
+  sky: ['ABOVE THE CLOUDS', 'FLIGHT ONLY · BOMB THE AIRSHIPS BELOW', 'SKY'],
 };
-let lastStage = null;
+let lastDenied = 0;
 function showBanner(text, dur = 3.2, kind = '', kicker = '', sub = '') {
   const b = $('hud-banner');
   $('bn-kicker').textContent = kicker;
@@ -278,6 +279,18 @@ function handleFeedback(ev, st) {
       break;
     case 'warden_spawn':
       showBanner(`WARNING — ${ev.name || 'WARDEN SENTINEL'} INBOUND`, 2.8, 'alert');
+      break;
+    case 'stage':
+      if (ev.kind && STAGE_TITLES[ev.kind]) showBanner(STAGE_TITLES[ev.kind][0], 3.4, '', 'ENTERING', STAGE_TITLES[ev.kind][1]);
+      break;
+    case 'no_deck':
+      showBanner('NO DECK BELOW — FLIGHT ONLY', 2.4, 'alert');
+      break;
+    case 'morph_denied':
+      if (performance.now() - lastDenied > 1500) { lastDenied = performance.now(); showBanner('NO DECK BELOW — FLIGHT ONLY', 1.6, 'alert'); }
+      break;
+    case 'rock_impact':
+      if (human) input.rumble(120, 0.5, 0.4);
       break;
     case 'gate_warn':
       showBanner(ev.kind === 'beam' ? 'LOW BARRIER AHEAD — DROP TO PROWLER' : 'LIVE DECK PLATING AHEAD — TAKE OFF', 3.0, 'alert');
@@ -636,6 +649,8 @@ function updateHud() {
   hudTxt('hud-chain', `x${st.chain}`);
   hudTxt('hud-reg-tag', `R${String(reg.id).padStart(2, '0')}`);
   hudTxt('hud-region', reg.name.toUpperCase());
+  hudTxt('hud-stage', st.stage ? STAGE_TITLES[st.stage][2] : '');
+  hudTxt('hud-stage', st.stage ? `stage-tag ${st.stage}` : 'stage-tag off', 'class');
   hudTxt('hud-sub', `ACT ${st.act} · ${st.difficulty.toUpperCase()}${st.loop > 1 ? ` · LOOP ${st.loop}` : ''}`);
   hudTxt('hud-region-fill', `${Math.min(100, Math.round((st.regionTime / st.regionDuration) * 100))}%`, 'width');
   if (p0) {
@@ -1020,13 +1035,7 @@ function frame(ts) {
 
   updateCoach(rawDt);
   renderer.render(sim.state, rawDt, allEvents);
-  const stageType = renderer.getStage().type;
-  if (stageType !== lastStage) {
-    // v3.5: say what kind of place this is as the craft enters it
-    if (stageType && STAGE_TITLES[stageType] && sim.state.status === 'playing') showBanner(STAGE_TITLES[stageType][0], 2.6, '', 'ENTERING', STAGE_TITLES[stageType][1]);
-    lastStage = stageType;
-  }
-  audio.handleSimEvents(allEvents, sim.state, stageType);
+  audio.handleSimEvents(allEvents, sim.state, renderer.getStage().type);
   updateHud();
 }
 

@@ -3,9 +3,9 @@
 // HARD RULE: NO voices during gameplay in ANY mode (campaign, endless, daily, co-op, attract demo, AI playthrough).
 // Voice clips may ONLY play inside active cutscenes when Narration is ON.
 
-import { createMusic } from './music.js?v=9';
+import { createMusic } from './music.js?v=10';
 
-import { SFX, AMB } from './sfx_pack.js?v=9';
+import { SFX, AMB } from './sfx_pack.js?v=10';
 
 // v3.5: every effect is a recording made with ElevenLabs sound effects (scripts/talonfall/make_sfx.py), packed
 // back to back into assets/audio/sfx_pack.mp3; js/sfx_pack.js says where each one is.
@@ -16,8 +16,8 @@ const TAKES = {
 };
 // the shortest gap between two plays of one effect, in seconds: a burst of kills stays a burst instead of a wall of noise
 const GAP = { gun: 0.05, gun_heavy: 0.05, cannon: 0.07, drone: 0.16, air_pop: 0.05, bomb_hit: 0.05, ground_kill: 0.08, reflect: 0.06, shield_hit: 0.08,
-  seeker: 0.1, seeker_hit: 0.06, enemy_missile: 0.12, warden_fire: 0.1, sight_lock: 0.12, ui_click: 0.04, gate_warn: 0.5 };
-const PACK_VERSION = 1, MAX_VOICES = 30;
+  seeker: 0.1, seeker_hit: 0.06, enemy_missile: 0.12, warden_fire: 0.1, sight_lock: 0.12, ui_click: 0.04, gate_warn: 0.5, denied: 0.6, rock_warn: 0.15 };
+const PACK_VERSION = 2, MAX_VOICES = 30;
 // what each kind of stage sounds like: reverb length (s), how fast it dies, how bright it is, how much of it, ambience level
 const STAGE_SOUND = {
   tunnel: { ir: [1.7, 2.6, 0.3], wet: 0.34, amb: 0.5 },
@@ -516,6 +516,10 @@ export function createAudioEngine(basePath = './assets/audio/') {
         case 'missile_launch': playSfx('enemy_missile', { volume: 0.6, pan: panFor(ev.x), jitter: 0.08 }); break;
         case 'checkpoint': playSfx('checkpoint', { volume: 0.85, jitter: 0 }); break;
         case 'gate_warn': playSfx('gate_warn', { volume: 0.8, jitter: 0 }); break;
+        case 'rock_warn': playSfx('rock_warn', { volume: 0.8, pan: panFor(ev.x), jitter: 0.1 }); break;
+        case 'rock_impact': playSfx('rock_impact', { volume: 1.0, pan: panFor(ev.x), jitter: 0.08, must: true }); synth.thump(0.6, 80, 0.4); break;
+        case 'morph_denied':
+        case 'no_deck': playSfx('denied', { volume: 0.8, jitter: 0 }); break;
         case 'gate_hit': playSfx('gate_hit', { volume: 0.95, jitter: 0.04, must: true }); break;
         case 'gate_clear': playSfx('gate_pass', { volume: 0.8, jitter: 0.03 }); break;
       }

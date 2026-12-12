@@ -2,8 +2,9 @@
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow, UPGRADES,
-} from './config.js?v=9';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=9';
+} from './config.js?v=10';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=10';
+import { surfaceAt, stageKindAt, G as GROUND_OUT } from './ground.js?v=10';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',
@@ -80,6 +81,39 @@ export function createSim(options = {}) {
     };
   }
   const grounded = (p) => p.morphT >= 0.5;
+  // ---- v3.6: the sim knows the ground. A point of the playfield (screen coordinates) is solid deck, open fluid or
+  // nothing but air, and lies in a stage or on open ground (ground.js; the renderer builds the same shape). ----
+  const LEN_K = regionDuration / PLAYFIELD.REGION_DURATION;
+  function surfAt(x, screenZ) {
+    const wz = state.worldZ - screenZ;
+    // late in the hand-over the ground ahead already belongs to the next region, whose stages have not begun
+    if (state.transitionBlend > 0.5) return surfaceAt(getRegionById(state.nextRegionId), wz + 1, x, wz, LEN_K);
+    return surfaceAt(getRegionById(state.region), state.regionStartZ, x, wz, LEN_K);
+  }
+  // true where a sky stage has begun to take the ground away (screen z)
+  function skyAt(screenZ) {
+    if (state.transitionBlend > 0.3) return false;
+    stageKindAt(getRegionById(state.region), state.regionStartZ, state.worldZ - screenZ, LEN_K);
+    return GROUND_OUT.zT === 4 && GROUND_OUT.zK > 0.06;
+  }
+  // the footing a machine is built for: boats on fluid, everything else on the deck
+  // (the whole footprint has to be on it, not just the middle: a turret half over the canal is no better)
+  const FOOT = [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]];
+  function footOn(x, z, want) {
+    for (const [dx, dz] of FOOT) if (surfAt(x + dx, z + dz).surface !== want) return false;
+    return true;
+  }
+  function findFooting(x, z, want) {
+    const here = surfAt(x, z).surface;
+    if (here === 'air') return { x, surf: 'air' };
+    for (const dx of [0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 12.5, -12.5]) {
+      const nx = clamp(x + dx, -14.5, 14.5);
+      if (footOn(nx, z, want)) return { x: nx, surf: want };
+    }
+    // nothing of the kind in reach: it gets a hull to suit where it is
+    const other = want === 'land' ? 'water' : 'land';
+    return { x, surf: footOn(x, z, other) || here === other ? other : want };
+  }
 
   const state = {
     tick: 0,
@@ -140,6 +174,10 @@ export function createSim(options = {}) {
     overdrive: 0,        // 0..1 meter filled by kills and salvage
     overdriveTimer: 0,   // > 0 while OVERDRIVE is running
     wardenSpawned: false,
+    stage: null,         // v3.6: the kind of stage the craft is in ('tunnel' | 'cave' | 'hall' | 'sky'), null on open ground
+    skyLock: false,      // true above the clouds: there is no deck, so the craft cannot be a prowler
+    rocks: [],           // cave rockfalls: { x, z, t (seconds to impact), dur, r }
+    rockTimer: 3,
     gates: [],           // form gates: 'beam' (fly-height barrier, pass as prowler) and 'deck' (live plating, pass as flyer)
     gateTimer: 30,
     upgrades: {},        // bought between acts with salvage cores
@@ -194,7 +232,8 @@ export function createSim(options = {}) {
 
   function emit(type, data = {}) {
     // the event name must win: several events also carry the enemy's own type, kept here as `kind`
-    state.events.push({ ...data, kind: data.type, type, tick: state.tick });
+    // (an event with no type of its own keeps the `kind` it was given: gate and stage events say which kind they are)
+    state.events.push({ ...data, kind: data.type !== undefined ? data.type : data.kind, type, tick: state.tick });
   }
 
   function shuffleFormations() {
@@ -425,10 +464,17 @@ export function createSim(options = {}) {
 
     const hp = Math.max(1, Math.round(spec.hp * (state.act >= 4 ? 1.25 : 1)));
     const makeUnit = (ux, uz, utype, extra = {}) => {
+      // v3.6: machines stand on what they are built for. A boat looks for fluid and a land machine for deck; with no
+      // deck in reach it is fitted to a hull instead (surf 'water'), and where there is nothing below at all it is an
+      // airship (surf 'air'). The renderer draws the hull; the rules of the machine are the same.
+      let foot = extra.surf ? { x: ux, surf: extra.surf } : findFooting(clamp(ux, -15, 15), uz, GROUND_TYPES[utype].naval ? 'water' : 'land');
+      if (utype === 'gunboat' && foot.surf === 'land') utype = 'turret';
+      if (utype !== 'train') ux = foot.x;
       const s = GROUND_TYPES[utype];
       state.groundEnemies.push({
         id: state.nextEntityId++,
         type: utype,
+        surf: foot.surf,
         x: clamp(ux, -15, 15),
         z: uz,
         vx: extra.vx || (utype === 'crawler' ? (ux > 0 ? -2.6 : 2.6) : utype === 'train' ? (ux > 0 ? -4.2 : 4.2) : 0),
@@ -452,8 +498,9 @@ export function createSim(options = {}) {
 
     if (type === 'train') {
       const dir = x > 0 ? -1 : 1;
+      const trainSurf = surfAt(0, spawnZ).surface === 'air' ? 'air' : 'land';      // one footing for the whole train
       for (let c = 0; c < 3; c++) {
-        makeUnit(x - dir * c * 3.8, spawnZ, 'train', { vx: dir * 4.0, hp: 1.5, passiveCar: c > 0 });
+        makeUnit(x - dir * c * 3.8, spawnZ, 'train', { vx: dir * 4.0, hp: 1.5, passiveCar: c > 0, surf: trainSurf });
       }
     } else if (type === 'shieldgen') {
       makeUnit(x, spawnZ, 'shieldgen', { hp: 1 });
@@ -640,8 +687,9 @@ export function createSim(options = {}) {
       emit('ground_kill', { x: g.x, z: g.z, y: terr.height, type: g.type, chain: byChain, source });
 
       // Wrecks can leave a data core on the deck: only the grounded prowler can pick it up
-      if (!g.passiveCar && state.salvage.length < 10 && (SALVAGE_SURE[g.type] || nextRand() < 0.22)) {
-        state.salvage.push({ id: state.nextEntityId++, x: g.x, z: g.z, age: 0, value: 600 + state.act * 200 });
+      // (a machine hall is full of them; a cavern's are worth double)
+      if (!g.passiveCar && state.salvage.length < 10 && (SALVAGE_SURE[g.type] || nextRand() < (state.stage === 'hall' ? 0.45 : 0.22))) {
+        state.salvage.push({ id: state.nextEntityId++, x: g.x, z: g.z, age: 0, value: (600 + state.act * 200) * (state.stage === 'cave' ? 2 : 1), rich: state.stage === 'cave' });
       }
 
       // Generous early pickups in Acts 1-2, measured drops later
@@ -1175,7 +1223,22 @@ export function createSim(options = {}) {
     if (Math.abs(wantK - state.scrollK) < 0.005) state.scrollK = wantK;
     if (state.scrollK < 0.97) state.brake = Math.max(0, state.brake - dt * (1 - state.scrollK));
     else state.brake = Math.min(state.brakeMax, state.brake + dt * 0.5);
-    const scrollDz = ramp.scrollSpeed * dt * (state.status === 'boss' || state.status === 'boss_intro' ? 0.35 : 1.0) * (1 - 0.42 * groundFrac) * state.scrollK;
+    // v3.6: the stage the craft is in sets part of the rules (the row of the craft is 8 units down the screen)
+    {
+      let kind = null, sky = false;
+      if (state.status === 'playing' && !state.bossOnly && state.transitionBlend <= 0.3) {
+        kind = stageKindAt(getRegionById(state.region), state.regionStartZ, state.worldZ - 8, LEN_K);
+        sky = GROUND_OUT.zT === 4 && GROUND_OUT.zK > 0.06;
+      }
+      if (kind !== state.stage) {
+        state.stage = kind;
+        if (kind === 'cave') state.rockTimer = 2.6;
+        emit('stage', { kind });
+      }
+      state.skyLock = sky;
+    }
+    // a transit tunnel is taken at speed
+    const scrollDz = ramp.scrollSpeed * dt * (state.status === 'boss' || state.status === 'boss_intro' ? 0.35 : 1.0) * (1 - 0.42 * groundFrac) * state.scrollK * (state.stage === 'tunnel' ? 1.3 : 1);
     state.worldZ += scrollDz;
     // only new ground counts toward finishing the region
     const progressK = state.worldZ >= state.maxWorldZ - 0.01 ? Math.max(0, state.scrollK) : 0;
@@ -1218,7 +1281,7 @@ export function createSim(options = {}) {
       for (const lm of state.landmarkQueue) {
         if (!lm.spawned && ratio >= lm.triggerRatio) {
           lm.spawned = true;
-          const lx = lm.side * (7.5 + nextRand() * 4.5);
+          const lx = findFooting(lm.side * (7.5 + nextRand() * 4.5), PLAYFIELD.Z_TOP - 8, 'land').x;
           const terr = getTerrainAt(lx, PLAYFIELD.Z_TOP - 8);
           state.landmarks.push({
             id: lm.id,
@@ -1232,8 +1295,10 @@ export function createSim(options = {}) {
       }
 
       // Air & Ground Wave Spawning
-      state.waveTimerAir -= dt;
-      state.waveTimerGround -= dt * Math.max(0, state.scrollK);   // ground units arrive with the scroll
+      // v3.6 stage rules: the sky is a dogfight, a hall is packed with ground machines, tunnels and caverns are cramped
+      const stg = state.stage;
+      state.waveTimerAir -= dt * (stg === 'sky' ? 1.4 : stg === 'tunnel' ? 0.85 : stg === 'hall' ? 0.7 : stg === 'cave' ? 0.9 : 1);
+      state.waveTimerGround -= dt * Math.max(0, state.scrollK) * (stg === 'hall' ? 1.55 : stg === 'sky' ? 0.8 : 1);   // ground units arrive with the scroll
 
       // On-screen target density guarantee: never leave screen empty for long!
       const visibleAir = state.airEnemies.filter((e) => e.z > PLAYFIELD.Z_TOP && e.z < PLAYFIELD.Z_BOTTOM - 2).length;
@@ -1245,12 +1310,12 @@ export function createSim(options = {}) {
         }
       }
 
-      if (state.waveTimerAir <= 0 && state.airEnemies.length < ramp.maxAir && ratio < 0.96) {
+      if (state.waveTimerAir <= 0 && state.airEnemies.length < ramp.maxAir + (stg === 'sky' ? 2 : 0) && ratio < 0.96) {
         spawnAirWave(ramp);
         const rankMod = 1 - state.adaptiveRank * 0.35;
         state.waveTimerAir = Math.max(0.45, ramp.airInterval * rankMod * (0.88 + nextRand() * 0.24));
       }
-      if (state.waveTimerGround <= 0 && state.groundEnemies.length < ramp.maxGround && ratio < 0.96) {
+      if (state.waveTimerGround <= 0 && state.groundEnemies.length < ramp.maxGround + (stg === 'hall' ? 2 : 0) && ratio < 0.96) {
         // Act 1 keeps air and ground slightly alternating unless combined === true
         if (ramp.combined || visibleAir <= 2 || state.regionTime < 30) {
           spawnGroundCluster(ramp);
@@ -1260,10 +1325,29 @@ export function createSim(options = {}) {
         }
       }
 
+      // Cavern rockfalls: a ring on the floor, then the rock. It hits either form.
+      if (stg === 'cave') {
+        state.rockTimer -= dt;
+        if (state.rockTimer <= 0) {
+          const alive = state.players.filter((pl) => pl.alive);
+          if (alive.length) {
+            const tp = alive[Math.floor(nextRand() * alive.length)];
+            // the ring is a spot on the cave floor, so it rides down the screen with the scroll: it is put far enough
+            // ahead that the rock comes down around where the craft is flying now
+            const drift = dt > 0 ? (scrollDz / dt) * 1.5 : 0;
+            const rx = clamp(tp.x + (nextRand() - 0.5) * 9, -14.5, 14.5), rz = clamp(tp.z - 1.0 + (nextRand() - 0.5) * 8 - drift, PLAYFIELD.Z_TOP + 4, 20);
+            state.rocks.push({ id: state.nextEntityId++, x: rx, z: rz, t: 1.5, dur: 1.5, r: 2.3 });
+            emit('rock_warn', { x: rx, z: rz });
+          }
+          state.rockTimer = Math.max(1.6, 4.0 - state.act * 0.35) * (0.8 + nextRand() * 0.4);
+        }
+      }
+
       // Form gates: the level asks for a change of form
       if (!state.bossOnly && !(state.region === 1 && state.mode === 'campaign' && state.regionTime < 55)) {
-        state.gateTimer -= dt * Math.max(0, state.scrollK);
-        if (state.gateTimer <= 0 && ratio < 0.9 && state.gates.length === 0) {
+        // a transit tunnel is a gauntlet of them; there are none above the clouds, where only one form can fly
+        state.gateTimer -= dt * Math.max(0, state.scrollK) * (state.stage === 'tunnel' ? 3.2 : 1);
+        if (state.gateTimer <= 0 && ratio < 0.9 && state.gates.length === 0 && !skyAt(PLAYFIELD.Z_TOP - 7) && !skyAt(PLAYFIELD.Z_TOP - 70) && !skyAt(PLAYFIELD.Z_TOP + 22)) {   // nor just after it: the craft needs deck to change on
           spawnGateRun();
           state.gateTimer = 30 + nextRand() * 14 - state.act * 1.5;
         }
@@ -1295,12 +1379,21 @@ export function createSim(options = {}) {
       if (p.missileCd > 0) p.missileCd = Math.max(0, p.missileCd - dt);
 
       // Morph: flyer <-> ground prowler. A brief phase shift protects the craft while it changes.
+      // Above the clouds there is no deck: a prowler takes off by itself and cannot go back down until there is one.
+      if (state.skyLock && p.form === 'ground') {
+        p.form = 'air'; p.morphCd = 0.5; p.morphShield = 0.7;
+        emit('morph', { playerId: p.id, x: p.x, z: p.z, form: 'air', forced: true });
+        emit('no_deck', { playerId: p.id });
+      }
       if (inp.morph && !p.prevMorph && p.morphCd <= 0) {
-        p.form = p.form === 'air' ? 'ground' : 'air';
-        p.morphCd = state.upgrades.quickMorph ? 0.45 : 0.85;
-        p.morphShield = state.upgrades.quickMorph ? 0.6 : 0.42;
-        state.stats.morphs++;
-        emit('morph', { playerId: p.id, x: p.x, z: p.z, form: p.form });
+        if (state.skyLock) { p.morphCd = 0.5; emit('morph_denied', { playerId: p.id }); }
+        else {
+          p.form = p.form === 'air' ? 'ground' : 'air';
+          p.morphCd = state.upgrades.quickMorph ? 0.45 : 0.85;
+          p.morphShield = state.upgrades.quickMorph ? 0.6 : 0.42;
+          state.stats.morphs++;
+          emit('morph', { playerId: p.id, x: p.x, z: p.z, form: p.form });
+        }
       }
       p.prevMorph = inp.morph;
       const mTarget = p.form === 'ground' ? 1 : 0;
@@ -1468,7 +1561,7 @@ export function createSim(options = {}) {
       if (inp.special) fireSpecial(p);
 
       // Prowler on the deck: salvage data cores, and ramming a ground machine hurts both
-      if (isGround || state.upgrades.tractor) {
+      if (isGround || state.upgrades.tractor || state.skyLock) {       // above the clouds the flyer scoops them out of the air
         for (const sv of state.salvage) {
           if (sv._dead) continue;
           if (dist2(sv.x, sv.z, p.x, p.z) <= 2.7 * 2.7) {
@@ -1828,6 +1921,8 @@ export function createSim(options = {}) {
       if (g.vx) {
         g.x += g.vx * dt;
         if (Math.abs(g.x) > 15.2) g.vx = -g.vx;
+        // a crawler turns back at the water's edge instead of driving in
+        else if (g.type === 'crawler' && g.surf === 'land' && (state.tick + g.id) % 6 === 0 && surfAt(g.x + Math.sign(g.vx) * 1.8, g.z).surface !== 'land') g.vx = -g.vx;
       }
 
       // Ground Firing (hidden caches & fuel depots & shield pylons & passive train cars never shoot)
@@ -1936,11 +2031,25 @@ export function createSim(options = {}) {
       if (sv._dead || sv.z > PLAYFIELD.Z_BOTTOM + 5) state.salvage.splice(i, 1);
     }
 
+    // Rockfalls: the ring rides the floor; when the time is up, whatever craft is under it is hit
+    for (let i = state.rocks.length - 1; i >= 0; i--) {
+      const rk = state.rocks[i];
+      rk.z += scrollDz;
+      rk.t -= dt;
+      if (rk.t > 0) continue;
+      emit('rock_impact', { x: rk.x, z: rk.z, r: rk.r });
+      for (const p of state.players) {
+        if (p.alive && dist2(p.x, p.z, rk.x, rk.z) <= (rk.r + 0.3) * (rk.r + 0.3)) damagePlayer(p, 'rock');
+      }
+      state.rocks.splice(i, 1);
+    }
+
     // Form gates ride the deck. A beam gate catches flyers, live plating catches prowlers.
     for (let i = state.gates.length - 1; i >= 0; i--) {
       const g = state.gates[i];
       g.z += scrollDz;
       g.age += dt;
+      if (state.skyLock && skyAt(g.z)) { state.gates.splice(i, 1); continue; }
       for (const p of state.players) {
         if (!p.alive || g.hit[p.id]) continue;
         const wrong = g.kind === 'beam' ? p.morphT < 0.5 : p.morphT >= 0.5;
@@ -2023,6 +2132,7 @@ export function createSim(options = {}) {
     state.playerMissiles.length = 0;
     state.salvage.length = 0;
     state.gates.length = 0; state.gateTimer = 18;
+    state.rocks.length = 0; state.rockTimer = 3; state.stage = null; state.skyLock = false;
     state.wardenSpawned = false;
     state.overdriveTimer = 0;
     state.overdrive = Math.min(state.overdrive, 0.5);

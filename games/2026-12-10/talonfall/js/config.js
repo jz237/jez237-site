@@ -1,5 +1,5 @@
 // Talonfall 2026 — Master Configuration, RAMP Table, 15 Regions, Entities, Achievements
-export const VERSION = '3.5.0';
+export const VERSION = '3.6.0';
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'talonfall2026.save.v1';
 export const ACH_KEY = 'talonfall2026.ach.v1';

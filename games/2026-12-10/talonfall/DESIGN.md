@@ -1,5 +1,5 @@
 # TALONFALL 2026 — Game Design & Art Direction Bible (v3.1.0)
-# TALONFALL 2026 — Game Design & Art Direction Bible (v3.5.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v3.6.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -322,7 +322,7 @@ Built at the same time as v3.0.0 in another session, then ported on top of it. P
   the smaller `.long` style automatically.
 - Phones: at 860 px and under the status cluster drops to its own row; in short landscape it goes back to one row
   without labels.
-- Scripts are cached for four hours by the site, so every local import carries `?v=9`: bump them all together when
+- Scripts are cached for four hours by the site, so every local import carries `?v=10`: bump them all together when
   any script changes (the shared score-upload import stays at `?v=1`).
 - Cutscene subtitles were left as they are, because they match the recorded narration.
 
@@ -487,3 +487,63 @@ all; no region repeats a kind):
 - `scripts/talonfall/sound_check.mjs` decodes the pack in Chrome and checks that every effect starts where the table
   says (worst 3.3 ms), that the loops wrap, and that stages switch their ambience in play.
 - The sounds were checked by measurement only (level, attack, low-end share). Nobody has listened to them.
+
+---
+
+## v3.6.0: stages change the rules, and machines match their footing
+
+Owner feedback (Dec 11 2026, with a screenshot of bunkers and tanks on hover slabs above the clouds): "when your in the
+sky it still has land bunkers, tanks and other land things floating in the air. should only have aircraft, spaceships
+in the air. also only boats ships in water etc. also give the enemy ships more dettails when you look at them
+longer.. and ok make the stages change the gameplay too".
+
+### The sim knows the ground (`js/ground.js`)
+
+The shape of the deck and of the stages (`deckH`, `stageOf`, `STAGE`, `SPAN`, `FORM`) moved out of the renderer into
+`js/ground.js`: plain arithmetic, no drawing code, used by both `gfx/terrain.js` and `sim.js`. `surfaceAt()` tells the
+sim whether a point is `land`, `water` or `air`, and which stage it is in. `G.lenK` scales the stage spans when a run
+uses shorter regions (the balance check runs 48 s regions), so the sim and the renderer always agree.
+
+### Footing
+
+`makeUnit()` in `sim.js` gives every ground-layer machine a `surf`:
+- a land machine looks sideways for deck that carries its whole footprint (`findFooting`, five sample points), a
+  gunboat for fluid; a gunboat with no fluid in reach becomes a flak emplacement;
+- with no deck in reach it is `water` and the renderer builds it as a **boat** (`seaHull` + its weapon, `gfx/units.js`);
+- over nothing (a sky stage, or the open drops of the cloud-sea region) it is `air` and is built as an **airship**
+  (`skyHull`: lifting body, two lift fans that turn, fins, thrusters). The rules of the machine are unchanged.
+- A crawler turns back at the water's edge. Landmarks are placed on deck, and in a sky stage they stay on the ground
+  far below. The hover slabs of v3.5 are gone (a pontoon remains only for a train that crosses a canal).
+
+### Stage rules (`state.stage`, announced by the `stage` event and the ENTERING banner, shown as a tag in the HUD)
+
+| Stage | Rules |
+|---|---|
+| sky | Flight only: a prowler takes off by itself as the deck falls away and cannot go back down (`state.skyLock`). No form gates. 40% more air waves, two more fighters at once; the ground layer is airships to bomb. The flyer collects salvage. |
+| tunnel | The scroll runs 1.3x. Form gates come about three times as often. Fewer air waves. |
+| cave | Rockfalls (`state.rocks`): a ring on the floor fills for 1.5 s, then the rock lands and hits either form. Salvage is worth double. |
+| hall | 55% more ground clusters and two more machines at once, fewer air waves, twice the chance of salvage. |
+
+Rules apply while the status is `playing`; a boss fight met inside a stage uses the normal rules. Both bots know the
+sky is flight-only and step out of rockfall rings.
+
+Clear rates, human-like bot, 96 runs per act: 94.8 / 87.5 / 62.5 / 29.2 / 26.0% (targets 95 / 80 / 60 / 40 / 25;
+before this change 95.8 / 77.1 / 63.5 / 34.4 / 19.8%).
+
+### Enemy detail (`gfx/kit.js`, `gfx/units.js`)
+
+- Hull materials get panel seams, a slightly different shade per panel, rivets, hatches and grime, worked out in the
+  shader from the model's own coordinates (`detailed()` in `gfx/kit.js`). It fades out where a panel would be smaller
+  than a pixel or two, so it shows when a machine is near or large and costs nothing in geometry.
+- All twelve air machines gain real parts (`DETAIL` in `gfx/units.js`): engine nozzles with rings, missile rails,
+  intakes, gun barrels, antennas, navigation lights, flaps, vents, hazard markings.
+
+### Also
+
+- **Bug fixed**: `emit()` overwrote an event's own `kind` with `undefined` whenever the event had no `type`, so a
+  form-gate warning always said "LIVE DECK PLATING AHEAD — TAKE OFF", including for the low barrier that needs the
+  prowler. Gate and stage events now keep their kind.
+- Three more recorded effects (rockfall warning, rockfall impact, refused command): 51 in the pack.
+- `scripts/talonfall/stage_check.mjs` checks all of the above in the sim: sky is flight-only and all airships, the
+  tunnel scroll is 1.30x, rockfalls hit a craft that stays and miss one that leaves, a hall has more ground machines,
+  and across all 15 regions no machine is built for the wrong footing.

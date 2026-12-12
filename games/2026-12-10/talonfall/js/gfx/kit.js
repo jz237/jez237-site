@@ -1,7 +1,7 @@
 // Talonfall 2026 graphics: small modelling kit shared by the unit and landmark builders.
 // A Kit collects primitives and merges everything that shares a material into one mesh, so a detailed model
 // still costs only a handful of draw calls. Finished models are cached as templates and cloned per instance.
-import * as THREE from '../../vendor/three.module.min.js?v=9';
+import * as THREE from '../../vendor/three.module.min.js?v=10';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const std = (color, roughness, metalness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -25,6 +25,46 @@ export const MAT = {
   field: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.15, 0.9, 1.2), transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }),
   fieldRim: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 1.9, 2.4), transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
 };
+MAT.navGreen = lamp(0x5cff8a, 2.4);
+
+// Surface detail for hull materials (v3.6): panel seams, a slightly different shade for each panel, rivets and
+// grime, worked out in the shader from the model's own coordinates. Every machine gets it without extra geometry,
+// and it fades out by itself when a panel would be smaller than a pixel or two.
+function detailed(mat, scale = 2.3, strength = 1) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vOP; varying vec3 vON; float dRough = 0.0;
+        float dHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec3 an = abs(normalize(vON));
+          vec2 uv = an.y > an.x && an.y > an.z ? vOP.xz : (an.x > an.z ? vOP.zy : vOP.xy);
+          vec2 q = uv * ${scale.toFixed(2)} + 0.37;
+          vec2 id = floor(q), f = fract(q);
+          float fw = max(fwidth(q.x), fwidth(q.y));
+          float fade = (1.0 - smoothstep(0.16, 0.45, fw)) * ${strength.toFixed(2)};
+          float ed = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+          float seam = 1.0 - smoothstep(fw * 0.5, fw * 1.5 + 0.025, ed);
+          float tone = dHash(vec3(id, 3.0));
+          vec2 c = min(f, 1.0 - f) - 0.13;
+          float rivet = (1.0 - smoothstep(0.025, 0.05 + fw, length(c))) * step(0.35, tone);
+          float hatch = step(0.86, tone) * step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
+          float grime = dHash(vec3(floor(uv * 11.0), 7.0)) * 0.6 + dHash(vec3(floor(uv * 29.0), 9.0)) * 0.4;
+          diffuseColor.rgb *= mix(1.0, 0.84 + 0.3 * tone, fade) * (1.0 - 0.6 * seam * fade) * (1.0 - 0.14 * grime * fade) * (1.0 - 0.35 * hatch * fade);
+          diffuseColor.rgb += rivet * 0.07 * fade;
+          dRough = ((tone - 0.5) * 0.26 + seam * 0.25 + hatch * 0.2) * fade;
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + dRough, 0.05, 1.0);');
+  };
+  mat.customProgramCacheKey = () => `tf-detail-${scale}-${strength}`;
+  return mat;
+}
+for (const n of ['graphite', 'plate', 'ochre', 'olive', 'rustRed', 'copper', 'bone', 'steel', 'steelDark', 'fuelRed', 'hazard']) detailed(MAT[n]);
+for (const n of ['concrete', 'stone', 'stoneDark', 'ivory', 'rust', 'yellow']) detailed(MAT[n], 1.5, 0.8);
 export { lamp, std };
 
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
