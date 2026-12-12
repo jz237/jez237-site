@@ -1,9 +1,10 @@
 // Talonfall 2026 graphics: sky dome, two cloud decks (one under the craft, one over it), rain, snow, ash,
 // embers, dust, lightning and aurora. Weather motes are animated on the GPU from a fixed set of seeds.
-import * as THREE from '../../vendor/three.module.min.js?v=11';
-import { rng, clamp } from './util.js?v=11';
+import * as THREE from '../../vendor/three.module.min.js?v=12';
+import { rng, clamp } from './util.js?v=12';
 
 const SKY_FRAG = /* glsl */`
+uniform float uSide; uniform sampler2D uNoise; uniform float uWorldZ;
 uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uEclipse; uniform vec3 uFogC;
 varying vec3 vDir;
 void main() {
@@ -11,6 +12,13 @@ void main() {
   float h = clamp(d.y, -1.0, 1.0);
   vec3 c = mix(uHor, uTop, pow(smoothstep(-0.05, 0.9, h), 0.6));
   c = mix(c, uFogC, smoothstep(0.04, -0.1, h));
+  if (uSide > 0.001) {
+    // Streaks above the distant cloud bank move more slowly than the turbines.
+    vec2 uv = vec2(d.z * 0.65 - uWorldZ * 0.0009, d.y * 1.7);
+    float n = texture2D(uNoise, uv).r * 0.6 + texture2D(uNoise, uv * 2.7).r * 0.27 + texture2D(uNoise, uv * 6.1).r * 0.13;
+    float cloud = smoothstep(0.43, 0.72, n - 0.42 * h) * smoothstep(-0.32, -0.12, h);
+    c = mix(c, vec3(0.96, 0.82, 0.72), cloud * uSide * 0.68);
+  }
   float s = max(dot(d, normalize(uSunDir)), 0.0);
   float disk = smoothstep(0.9993, 0.9997, s);
   float corona = pow(s, 90.0) * 1.6 + pow(s, 12.0) * 0.35;
@@ -130,7 +138,7 @@ export function createSky({ scene, tier, tex, fxShared }) {
   const rand = rng(5521);
 
   // ---- dome ----
-  const skyU = { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uEclipse: { value: 0 }, uFogC: fxShared.uFogC };
+  const skyU = { uSide: { value: 0 }, uNoise: { value: tex.noise }, uWorldZ: fxShared.uWorldZ, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uEclipse: { value: 0 }, uFogC: fxShared.uFogC };
   const skyMat = new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -231,7 +239,8 @@ export function createSky({ scene, tier, tex, fxShared }) {
 
   const _a = new THREE.Color(), _b = new THREE.Color();
   // L: blended look numbers, env: { skyTop, skyHor, sunDir, sunCol, fogC }
-  function update(dt, wz, L, env, scrollK, skyK = 0) {
+  function update(dt, wz, L, env, scrollK, skyK = 0, side = 0) {
+    skyU.uSide.value = side;
     skyU.uTop.value.copy(env.skyTop); skyU.uHor.value.copy(env.skyHor);
     skyU.uSunDir.value.copy(env.sunDir); skyU.uSunCol.value.copy(env.sunCol); skyU.uEclipse.value = L.eclipse;
     cloudShared.uSunXZ.value.set(env.sunDir.x, -env.sunDir.z).normalize();

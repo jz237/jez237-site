@@ -3,18 +3,18 @@ import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=11';
-import { hashString, getRegionById } from './rng.js?v=11';
-import { createSim } from './sim.js?v=11';
-import { createDemoAI } from './ai.js?v=11';
-import { createRenderer } from './render.js?v=11';
-import { createAudioEngine } from './audio.js?v=11';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=11';
-import { createSaveManager } from './save.js?v=11';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=11';
-import { createAchievementManager } from './achievements.js?v=11';
-import { createCutsceneController } from './cutscenes.js?v=11';
-import { createCoopClient, makeRoomCode } from './net.js?v=11';
+} from './config.js?v=12';
+import { hashString, getRegionById } from './rng.js?v=12';
+import { createSim } from './sim.js?v=12';
+import { createDemoAI } from './ai.js?v=12';
+import { createRenderer } from './render.js?v=12';
+import { createAudioEngine } from './audio.js?v=12';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=12';
+import { createSaveManager } from './save.js?v=12';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=12';
+import { createAchievementManager } from './achievements.js?v=12';
+import { createCutsceneController } from './cutscenes.js?v=12';
+import { createCoopClient, makeRoomCode } from './net.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -29,6 +29,7 @@ const defaultOpts = {
   narration: true,
   autoFire: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0),
   toggleFire: false,
+  view: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'top' : 'auto',
   cinematic: true,
   reducedFlash: false,
   screenShake: true,
@@ -211,6 +212,7 @@ const input = createInputManager(canvas, {
     if (screen === 'playing' && !sim.state.isDemo) pauseGame('Paused by pilot');
     else if (screen === 'paused') resumeGame();
   },
+  onViewToggle: cycleView,
   onPhotoToggle: () => {
     if (screen === 'playing' || screen === 'paused') togglePhotoMode();
   },
@@ -231,6 +233,17 @@ const STAGE_TITLES = {
   hall: ['MACHINE HALL', 'PACKED WITH GROUND MACHINES · MORE SALVAGE', 'HALL'],
   sky: ['ABOVE THE CLOUDS', 'FLIGHT ONLY · BOMB THE AIRSHIPS BELOW', 'SKY'],
 };
+let practiceView = null;
+function cycleView() {
+  if (screen !== 'playing' || renderer.visual.photoMode) return;
+  const st = sim.state, flight = renderer.flight;
+  if (st.boss || st.bossOnly || st.status !== 'playing') return;
+  // In an automatic camera section, offer an immediate return to overhead.
+  const modes = st.coop ? ['auto','top'] : st.stage === 'sky' ? ['auto','top','cockpit']
+    : st.stage === 'tunnel' ? ['auto','top'] : ['auto','cockpit','top'];
+  flight.mode = modes.includes(flight.mode) ? modes[(modes.indexOf(flight.mode) + 1) % modes.length] : 'top';
+  showBanner({auto:'AUTO VIEW',top:'OVERHEAD',cockpit:'COCKPIT'}[flight.mode], 1.35);
+}
 let lastDenied = 0;
 function showBanner(text, dur = 3.2, kind = '', kicker = '', sub = '') {
   const b = $('hud-banner');
@@ -296,7 +309,11 @@ function handleFeedback(ev, st) {
       showBanner(`WARNING — ${ev.name || 'WARDEN SENTINEL'} INBOUND`, 2.8, 'alert');
       break;
     case 'stage':
-      if (ev.kind && STAGE_TITLES[ev.kind]) showBanner(STAGE_TITLES[ev.kind][0], 3.4, '', 'ENTERING', STAGE_TITLES[ev.kind][1]);
+      if (ev.kind === 'sky' && renderer.flight.mode === 'auto') {
+        showBanner('SIDE FLIGHT', 3.1, '', 'BANKING RIGHT', 'UP / DOWN · ALTITUDE     LEFT / RIGHT · POSITION');
+      } else if (ev.kind === 'tunnel' && renderer.flight.mode === 'auto' && !sim.state.coop) {
+        showBanner('TRANSIT TUNNEL', 2.4, '', 'COCKPIT VIEW', 'FAST SCROLL · WATCH THE GATES');
+      } else if (ev.kind && STAGE_TITLES[ev.kind]) showBanner(STAGE_TITLES[ev.kind][0], 3.4, '', 'ENTERING', STAGE_TITLES[ev.kind][1]);
       break;
     case 'no_deck':
       showBanner('NO DECK BELOW — FLIGHT ONLY', 2.4, 'alert');
@@ -365,6 +382,8 @@ function applyAllOptions() {
   const hint = document.querySelector('.touch-hint');
   hint.textContent = userOpts.autoFire ? 'DRAG TO STEER · AUTO-GUN' : 'DRAG TO STEER';
   $('opt-togglefire').checked = !!userOpts.toggleFire;
+  if ($('opt-view')) $('opt-view').value = userOpts.view;
+  if ($('btn-view')) $('btn-view').title = 'Change flight view (' + keyName('view') + ')';
   $('opt-cinematic').checked = !!userOpts.cinematic;
   $('opt-reducedflash').checked = !!userOpts.reducedFlash;
   $('opt-shake').checked = !!userOpts.screenShake;
@@ -433,6 +452,9 @@ function startRun(opts = {}) {
   audio.playUiClick();
   closeAllModals();
   renderer.clearEntities();
+  practiceView = opts.practiceView || null;
+  const requested = practiceView || userOpts.view;
+  renderer.flight.mode = requested === 'side' || (opts.coop && requested === 'cockpit') ? 'auto' : requested;
   onlineCoop = !!opts.onlineCoop;
 
   const isDemo = opts.mode === 'demo' || !!opts.isDemo;
@@ -446,6 +468,7 @@ function startRun(opts = {}) {
     ranked: opts.ranked !== undefined ? opts.ranked : (!isDemo && opts.mode !== 'practice'),
     isDemo,
     isTest: isTestParam || !!opts.isTest,
+    sideEntry: practiceView === 'side',
     bossOnly: opts.bossOnly || 0,
     featureMachine: opts.featureMachine || null,
     region1BossStandIn: !!opts.region1BossStandIn,
@@ -453,7 +476,7 @@ function startRun(opts = {}) {
   if (opts.restoreSave) sim.restoreFromSave(opts.restoreSave);
   demoAI = createDemoAI();
   replayState = null;
-  morphTipShown = isDemo; salvageTipShown = isDemo;
+  morphTipShown = isDemo || !!practiceView; salvageTipShown = isDemo || !!practiceView;
   coach = null;
   if (!isDemo && !isTestParam && (opts.mode || 'campaign') === 'campaign' && (opts.startRegion || 1) === 1 && !opts.restoreSave && !opts.coop && !coachDone()) { startCoach(); morphTipShown = true; salvageTipShown = true; }
   $('upgrade-modal').hidden = true;
@@ -476,7 +499,9 @@ function startRun(opts = {}) {
     screen = 'playing';
     $('hud').hidden = false;
     audio.ensureActMusic(sim.state.act, !!opts.bossOnly, false);
-    if (!opts.bossOnly) {
+    if (practiceView === 'cockpit') {
+      showBanner('COCKPIT', 2.15, '', 'PRACTICE', 'WATCH YOUR RADAR · VIEW TO SWITCH');
+    } else if (!opts.bossOnly) {
       const reg = getRegionById(sim.state.region);
       showBanner(reg.name.toUpperCase(), 2.8, '', `REGION ${String(reg.id).padStart(2, '0')} · ACT ${reg.act || sim.state.act}`, reg.subtitle.toUpperCase());
     } else {
@@ -614,7 +639,7 @@ function startInstantReplay() {
 }
 
 function renderRemapList() {
-  const actions = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'special', 'morph', 'hold', 'pause', 'photo'];
+  const actions = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'special', 'morph', 'hold', 'pause', 'photo', 'view'];
   $('remap-list').innerHTML = actions.map((a) => `
     <div class="remap-item">
       <span>${a.toUpperCase()}</span>
@@ -676,7 +701,8 @@ function updateHud() {
   hudTxt('hud-region', reg.name.toUpperCase());
   hudTxt('hud-stage', st.stage ? STAGE_TITLES[st.stage][2] : '');
   hudTxt('hud-stage', st.stage ? `stage-tag ${st.stage}` : 'stage-tag off', 'class');
-  hudTxt('hud-sub', `ACT ${st.act} · ${st.difficulty.toUpperCase()}${st.loop > 1 ? ` · LOOP ${st.loop}` : ''}`);
+  const cameraName = renderer.flight.wanted === 'side' ? 'SIDE FLIGHT' : renderer.flight.wanted === 'cockpit' ? 'COCKPIT' : '';
+  hudTxt('hud-sub', (cameraName ? cameraName + ' · ' : '') + `ACT ${st.act} · ${st.difficulty.toUpperCase()}${st.loop > 1 ? ` · LOOP ${st.loop}` : ''}`);
   hudTxt('hud-region-fill', `${Math.min(100, Math.round((st.regionTime / st.regionDuration) * 100))}%`, 'width');
   if (p0) {
     hudPips('hud-lives-pips', Math.min(p0.lives, 6), Math.max(3, Math.min(p0.lives, 6)));
@@ -689,7 +715,8 @@ function updateHud() {
     const ground = p0.form === 'ground', brake = Math.max(0, st.brake || 0);
     const mode = ground ? (st.scrollK < -0.05 ? 'rev' : st.scrollK < 0.5 ? 'hold' : 'roll') : 'off';
     hudTxt('hud-form', ground ? 'PROWLER' : 'FLYER');
-    hudTxt('hud-morph-hint', ground
+    if ($('btn-touch-morph').hidden !== st.skyLock) $('btn-touch-morph').hidden = st.skyLock;
+    hudTxt('hud-morph-hint', st.skyLock ? (input.isTouchDevice ? '' : 'FLIGHT ONLY') : ground
       ? `${input.isTouchDevice ? '' : keyName('hold') + ' · '}HOLD ${brake.toFixed(1)}s${mode === 'rev' ? ' ◄◄' : mode === 'hold' ? ' ■' : ''}`
       : input.isTouchDevice ? '' : `${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')} · MORPH`);
     hudTxt('hud-form', 'form-badge' + (ground ? ' ground' : '') + (p0.morphCd > 0 ? ' cooling' : ''), 'class');
@@ -718,7 +745,7 @@ function updateHud() {
   hudTxt('hud-cores', `◆ ${st.salvageBank || 0}`);
 
   // One-time coaching for the morph, once ground machines are on screen
-  if (!morphTipShown && !st.isDemo && bannerTimer <= 0 && st.regionTime > 9 && st.groundEnemies.length >= 2) {
+  if (!morphTipShown && !st.skyLock && !st.isDemo && bannerTimer <= 0 && st.regionTime > 9 && st.groundEnemies.length >= 2) {
     morphTipShown = true;
     if (st.stats.morphs === 0) showBanner(`${morphKeyLabel()} — DROP TO PROWLER FORM: DECK CANNON, AIR FIRE PASSES OVERHEAD`, 5.2, 'gold');
   }
@@ -783,6 +810,10 @@ function bindUI() {
     };
   });
 
+  for (const view of ['side', 'cockpit']) {
+    $('btn-' + view + '-run')?.addEventListener('click', () =>
+      startRun({ mode:'practice', practiceView:view, ranked:false, startRegion:1 }));
+  }
   $('btn-campaign').onclick = () => startRun({ mode: 'campaign', playIntroCutscene: true });
   $('btn-continue').onclick = () => {
     const meta = saveMgr.readMeta();
@@ -857,6 +888,7 @@ function bindUI() {
   $('btn-pause-options').onclick = () => { $('pause-modal').hidden = true; renderRemapList(); $('options-modal').hidden = false; };
 
   $('btn-hud-pause').onclick = () => pauseGame('Paused by pilot');
+  $('btn-view')?.addEventListener('click', cycleView);
   $('btn-hud-photo').onclick = togglePhotoMode;
   $('btn-photo-exit').onclick = togglePhotoMode;
   $('btn-hud-fs').onclick = toggleFullscreen;
@@ -894,7 +926,7 @@ function bindUI() {
   };
   $('btn-end-replay').onclick = startInstantReplay;
   $('btn-end-loop2').onclick = () => startRun({ mode: 'campaign', difficulty: sim.state.difficulty, startRegion: 1, loop: sim.state.loop + 1 });
-  $('btn-end-retry').onclick = () => startRun({ mode: sim.state.mode, difficulty: sim.state.difficulty, startRegion: 1, coop: sim.state.coop });
+  $('btn-end-retry').onclick = () => startRun({ practiceView, mode: sim.state.mode, difficulty: sim.state.difficulty, startRegion: 1, coop: sim.state.coop });
   $('btn-end-title').onclick = returnToTitle;
 
   // Options bindings
@@ -904,11 +936,16 @@ function bindUI() {
   $('opt-narration').onchange = (e) => { userOpts.narration = e.target.checked; applyAllOptions(); };
   $('opt-autofire').onchange = (e) => { userOpts.autoFire = e.target.checked; applyAllOptions(); };
   $('opt-togglefire').onchange = (e) => { userOpts.toggleFire = e.target.checked; applyAllOptions(); };
+  $('opt-view')?.addEventListener('change', e => {
+    userOpts.view = e.target.value;
+    renderer.flight.mode = sim.state.coop && userOpts.view === 'cockpit' ? 'auto' : userOpts.view;
+    applyAllOptions();
+  });
   $('opt-cinematic').onchange = (e) => { userOpts.cinematic = e.target.checked; applyAllOptions(); };
   $('opt-reducedflash').onchange = (e) => { userOpts.reducedFlash = e.target.checked; applyAllOptions(); };
   $('opt-shake').onchange = (e) => { userOpts.screenShake = e.target.checked; applyAllOptions(); };
   $('opt-colorblind').onchange = (e) => { userOpts.colorblind = e.target.checked; applyAllOptions(); };
-  $('btn-reset-opts').onclick = () => { userOpts = { ...defaultOpts, keymap: { ...DEFAULT_KEYMAP } }; applyAllOptions(); renderRemapList(); };
+  $('btn-reset-opts').onclick = () => { renderer.flight.mode = defaultOpts.view; userOpts = { ...defaultOpts, keymap: { ...DEFAULT_KEYMAP } }; applyAllOptions(); renderRemapList(); };
 
   document.querySelectorAll('[data-close]').forEach((b) => {
     b.onclick = () => { $(b.dataset.close).hidden = true; };
@@ -1020,13 +1057,13 @@ function frame(ts) {
       if (aiRes.slowMo > 0) slowMoTimer = Math.max(slowMoTimer, aiRes.slowMo);
       inputs = [aiRes];
     } else if (onlineCoop) {
-      const local = input.poll(false)[0];
+      const local = renderer.flight.steer(input.poll(false)[0]);
       coopNet.sendInput(local, sim.state.tick);
       const stNet = coopNet.getState();
       const rem = coopNet.getRemoteInput();
       inputs = stNet.isHost ? [local, rem] : [rem, local];
     } else {
-      inputs = input.poll(sim.state.coop);
+      inputs = input.poll(sim.state.coop).map(renderer.flight.steer);
     }
 
     const evs = sim.step(inputs);

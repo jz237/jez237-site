@@ -1,8 +1,8 @@
 // Talonfall 2026 graphics: particles, explosions, debris, flash lights and screen shock rings.
 // Particles are simulated entirely on the GPU: each one is written once into a ring buffer with its start
 // position, velocity and lifetime, and the vertex shader works out where it is now.
-import * as THREE from '../../vendor/three.module.min.js?v=11';
-import { SPR, rng } from './util.js?v=11';
+import * as THREE from '../../vendor/three.module.min.js?v=12';
+import { SPR, rng } from './util.js?v=12';
 
 const STRIDE = 24;
 
@@ -26,8 +26,8 @@ void main() {
   vec4 mv;
   if (mode > 1.5) {
     vec3 vel = vec3(iB.x, iB.y, -iB.z) * exp(-k * age); vel.y -= iF.y * age;
-    mv = viewMatrix * vec4(sp, 1.0);
-    vec3 dv = (viewMatrix * vec4(vel, 0.0)).xyz;
+    mv = modelViewMatrix * vec4(sp, 1.0);
+    vec3 dv = (modelViewMatrix * vec4(vel, 0.0)).xyz;
     vec2 dir = normalize(dv.xy + vec2(1e-4, 0.0));
     float len = size * (1.0 + length(vel) * iC.z);
     mv.xy += dir * c.x * len + vec2(-dir.y, dir.x) * c.y * size;
@@ -35,8 +35,8 @@ void main() {
     float rot = iC.z + iC.w * age;
     float cs = cos(rot), sn = sin(rot);
     vec2 r = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs) * size;
-    if (mode > 0.5) mv = viewMatrix * vec4(sp + vec3(r.x, 0.0, r.y), 1.0);
-    else { mv = viewMatrix * vec4(sp, 1.0); mv.xy += r; }
+    if (mode > 0.5) mv = modelViewMatrix * vec4(sp + vec3(r.x, 0.0, r.y), 1.0);
+    else { mv = modelViewMatrix * vec4(sp, 1.0); mv.xy += r; }
   }
   gl_Position = projectionMatrix * mv;
   float cell = floor(iF.x + 0.5);

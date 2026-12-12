@@ -737,3 +737,26 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
   .title-layout .title-foot { margin-top: 8px; }
   .title-right { min-width: 288px; }
 }
+
+.flight-practice { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.flight-practice span { font: bold 10px var(--font-mono); color: var(--ink-dim); letter-spacing: .13em; }
+.flight-practice button, #opt-view {
+  flex: 1; padding: 9px 4px; color: var(--cyan); border: 1px solid #64eafd66;
+  background: #072432e6; font: bold 12px var(--font-mono); letter-spacing: .06em;
+}
+.flight-practice button:hover, .flight-practice button:focus-visible { color: white; border-color: var(--cyan); background: #104559; }
+#btn-view { color: var(--cyan); }
+@media(max-height: 540px) {
+  .flight-practice { margin-top: 6px; }
+  .flight-practice button { padding: 6px 3px; }
+}
+
+.touch-morph[hidden] { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .hud-banner { width: 90vw; min-width: 0; max-width: 90vw; padding-inline: 12px; }
+  .bn-sub { font-size: 10px; letter-spacing: .09em; }
+  .boss-bar { top: calc(max(10px, env(safe-area-inset-top)) + 116px); }
+}
+@media (min-width: 761px) and (min-height: 541px) {
+  .boss-bar:not([hidden]) ~ .hud-banner { top: max(156px, 21vh); }
+}

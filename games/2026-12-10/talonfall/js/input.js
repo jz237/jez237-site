@@ -11,6 +11,7 @@ export const DEFAULT_KEYMAP = {
   hold: 'KeyQ',
   pause: 'Escape',
   photo: 'KeyP',
+  view: 'KeyF',
 };
 
 export const DEFAULT_PADMAP = {
@@ -71,6 +72,11 @@ export function createInputManager(canvas, callbacks = {}) {
     }
     if (e.code === keymap.photo && !e.repeat) {
       if (callbacks.onPhotoToggle) callbacks.onPhotoToggle();
+      return;
+    }
+    if (e.code === keymap.view && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        !Object.keys(keymap).some(action => action !== 'view' && keymap[action] === e.code)) {
+      if (!e.repeat) callbacks.onViewToggle?.();
       return;
     }
     keys.add(e.code);

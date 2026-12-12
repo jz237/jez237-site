@@ -1,17 +1,19 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=11';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=11';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=11';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=11';
-import { buildBossModelV2 } from './gfx/bosses.js?v=11';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=11';
-import { LOOKS } from './gfx/looks.js?v=11';
-import { createTerrain } from './gfx/terrain.js?v=11';
-import { createFX } from './gfx/fx.js?v=11';
-import { createSky } from './gfx/sky.js?v=11';
-import { createPost } from './gfx/post.js?v=11';
-import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=11';
+import * as THREE from '../vendor/three.module.min.js?v=12';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=12';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=12';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=12';
+import { buildBossModelV2 } from './gfx/bosses.js?v=12';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=12';
+import { LOOKS } from './gfx/looks.js?v=12';
+import { createTerrain } from './gfx/terrain.js?v=12';
+import { createFX } from './gfx/fx.js?v=12';
+import { createSky } from './gfx/sky.js?v=12';
+import { createPost } from './gfx/post.js?v=12';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=12';
+
+import { createFlight } from './gfx/flight.js?v=12';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -54,7 +56,10 @@ export function createRenderer(canvas, opts = {}) {
 
   const terrain = createTerrain({ scene, tier: qualityTier, tex });
   const groundY = (x, sz) => { const g = terrain.groundAt(x, sz); return Math.max(g.h, g.w); };
-  const fx = createFX({ scene, tier: qualityTier, atlas, groundAt: terrain.groundAt });
+  const action = new THREE.Group();
+  scene.add(action);
+  const flight = createFlight(scene, action, camera);
+  const fx = createFX({ scene: action, tier: qualityTier, atlas, groundAt: terrain.groundAt });
   const sky = createSky({ scene, tier: qualityTier, tex, fxShared: fx.shared });
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -73,7 +78,7 @@ export function createRenderer(canvas, opts = {}) {
   for (let i = 0; i < 2; i++) {
     playerMeshes[i].visible = false;
     shadowify(playerMeshes[i]);
-    scene.add(playerMeshes[i]);
+    action.add(playerMeshes[i]);
 
     const sg = new THREE.Group();
     const ringMat = (color, order) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, fog: false });
@@ -89,11 +94,11 @@ export function createRenderer(canvas, opts = {}) {
     }
     const dot = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.36, 4), ringMat(0xff2820));
     dot.rotation.x = -Math.PI / 2; dot.position.y = 0.06; dot.renderOrder = 96; dot.name = 'innerDot'; sg.add(dot);
-    sg.visible = false; scene.add(sg); bombSights.push(sg);
+    sg.visible = false; action.add(sg); bombSights.push(sg);
 
     const lGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
     const line = new THREE.Line(lGeo, new THREE.LineBasicMaterial({ color: 0xfff0b5, transparent: true, opacity: 0.38, depthTest: false, fog: false }));
-    line.renderOrder = 93; line.visible = false; line.frustumCulled = false; scene.add(line); dropLines.push(line);
+    line.renderOrder = 93; line.visible = false; line.frustumCulled = false; action.add(line); dropLines.push(line);
   }
 
   // Prowler locator: a thin ring drawn over everything, so the craft is never lost behind deck structures
@@ -106,7 +111,7 @@ export function createRenderer(canvas, opts = {}) {
     };
     mk(2.15, 2.75, 0x05060a, 0.7, 90);
     mk(2.3, 2.6, i === 0 ? 0x5ce8ff : 0xffb23c, 0.95, 91);
-    g.visible = false; scene.add(g); prowlRings.push(g);
+    g.visible = false; action.add(g); prowlRings.push(g);
   }
 
   // ---- form gates and the boss-core side marker ----
@@ -135,7 +140,7 @@ export function createRenderer(canvas, opts = {}) {
     return g;
   }
   const coreRing = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.18, 8), new THREE.MeshBasicMaterial({ color: 0x5ce8ff, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide }));
-  coreRing.rotation.x = -Math.PI / 2; coreRing.renderOrder = 92; coreRing.visible = false; scene.add(coreRing);
+  coreRing.rotation.x = -Math.PI / 2; coreRing.renderOrder = 92; coreRing.visible = false; action.add(coreRing);
 
   // rockfall marker and boulder
   const rockPool = [];
@@ -147,7 +152,7 @@ export function createRenderer(canvas, opts = {}) {
     g.userData.ring = flat(new THREE.RingGeometry(0.9, 1.0, 36), new THREE.Color(2.6, 1.2, 0.2), 0.9, 87);
     flat(new THREE.RingGeometry(1.0, 1.1, 36), 0x05060a, 0.7, 86).scale.setScalar(2.3);
     const rock = new THREE.Mesh(rockGeo, rockMat); rock.castShadow = true; g.userData.rock = rock; g.add(rock);
-    g.visible = false; scene.add(g);
+    g.visible = false; action.add(g);
     return g;
   }
   const floatMat = new THREE.MeshStandardMaterial({ color: 0x2b3238, roughness: 0.55, metalness: 0.6 });
@@ -164,14 +169,14 @@ export function createRenderer(canvas, opts = {}) {
   // ---- entity maps ----
   const airMap = new Map(), groundMap = new Map(), pickupMap = new Map(), landmarkMap = new Map(), salvageMap = new Map();
   const droneMeshes = [[buildDroneModel(0), buildDroneModel(0)], [buildDroneModel(1), buildDroneModel(1)]];
-  for (const pair of droneMeshes) for (const d of pair) { d.visible = false; d.scale.setScalar(1.25); scene.add(d); }
+  for (const pair of droneMeshes) for (const d of pair) { d.visible = false; d.scale.setScalar(1.25); action.add(d); }
   const deckY = [0, 0];            // smoothed deck height under each player (the prowler rides it)
   let bossMesh = null, bossMeshId = null;
 
   // ---- instanced projectiles ----
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
-  const inst = (geo, mat, cap, order) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.frustumCulled = false; m.renderOrder = order; m.count = 0; scene.add(m); return m; };
+  const inst = (geo, mat, cap, order) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.frustumCulled = false; m.renderOrder = order; m.count = 0; action.add(m); return m; };
 
   const pBulletGeo = new THREE.CapsuleGeometry(0.12, 1.7, 3, 8); pBulletGeo.rotateX(Math.PI / 2);
   const pBulletMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 3.0, 1.7), fog: false });
@@ -324,6 +329,8 @@ export function createRenderer(canvas, opts = {}) {
     const enc = stage.enc, skyK = stage.sky, out = 1 - enc;
     L.rain *= out; L.snowfall *= out; L.ash *= 1 - enc * 0.85; L.mist *= out; L.lightning *= out; L.aurora *= out; L.eclipse *= out; L.beams *= out;
     L.cloudLow = L.cloudLow * out + (0.8 - L.cloudLow) * skyK; L.cloudHigh = L.cloudHigh * out + (0.3 - L.cloudHigh) * skyK * 0.5; L.cloudShadow *= out;
+    L.cloudLow *= 1 - Math.max(flight.side, flight.eye);
+    L.cloudHigh *= 1 - flight.side;
     L.dust = L.dust * out + 0.4 * stage.cave; L.embers = Math.max(L.embers * (1 - stage.tunnel - stage.hall), 0);
     L.haze *= 1 - enc * 0.8 - skyK * 0.7; L.fogDensity = lerp(L.fogDensity, 0.0058, skyK);
     L.exposure = lerp(L.exposure, 1.0 - 0.18 * stage.hall, enc) * (1 - 0.16 * skyK); L.bloom = lerp(L.bloom, 1.05, enc); L.vignette = lerp(L.vignette, 0.5, enc);
@@ -359,8 +366,13 @@ export function createRenderer(canvas, opts = {}) {
       hemi.intensity = lerp(hemi.intensity, 0.3 + 0.1 * stage.tunnel / enc + 0.45 * stage.hall / enc, enc);
     }
 
+    env.skyHor.lerp(_ca.set(0x4491cb), flight.side * 0.85);
+    env.fogC.lerp(_ca.set(0x5486ae), flight.side * 0.85);
     scene.fog.color.copy(env.fogC);
     scene.fog.density = L.fogDensity * (1 + L.mist * 0.15);
+    scene.fog.density = lerp(scene.fog.density, 0.017, flight.eye);
+    const sideFog = Math.min(0.005, 0.22 / camera.position.length());
+    scene.fog.density = lerp(scene.fog.density, sideFog, flight.side);
     fx.shared.uFogC.value.set(env.fogC.r, env.fogC.g, env.fogC.b);
     fx.shared.uFogD.value = scene.fog.density;
     fx.shared.uGain.value = clamp(0.95 / L.exposure, 0.55, 1.25);   // keep fire orange, not white, in dark regions
@@ -369,7 +381,7 @@ export function createRenderer(canvas, opts = {}) {
 
     const scroll = dt > 1e-4 ? clamp((state.worldZ - lastWorldZ) / dt, 0, 30) : lastScroll;
     lastScroll = scroll; lastWorldZ = state.worldZ;
-    bolt = sky.update(dt, state.worldZ, L, env, clamp(scroll / 11, 0.3, 1.5), skyK);
+    bolt = sky.update(dt, state.worldZ, L, env, clamp(scroll / 11, 0.3, 1.5), skyK, flight.side);
     if (visual.reducedFlash) bolt *= 0.25;
 
     // real environment reflections, regenerated when the region under the camera changes
@@ -442,7 +454,7 @@ export function createRenderer(canvas, opts = {}) {
         }
         case 'player_cannon': {
           const p = state.players[ev.playerId] || state.players[0];
-          if (p) fx.muzzle(p.x + Math.sin(ev.a) * 2.0, deckY[ev.playerId || 0] + 1.6, p.z - Math.cos(ev.a) * 2.0);
+          if (p && flight.eye < 0.82) fx.muzzle(p.x + Math.sin(ev.a) * 2.0, deckY[ev.playerId || 0] + 1.6, p.z - Math.cos(ev.a) * 2.0);
           break;
         }
         case 'cannon_hit': fx.hitSpark(ev.x, groundY(ev.x, ev.z) + 1.2, ev.z, true); break;
@@ -481,7 +493,7 @@ export function createRenderer(canvas, opts = {}) {
         }
         case 'warden_fire': fx.flare(ev.x, CY, ev.z + 1.5, 6, 0.16, [3.4, 1.2, 0.4, 1], [2, 0.3, 0.1, 0]); break;
         case 'player_missile': { const p = state.players[ev.playerId] || state.players[0]; if (p) fx.smokeBurst(p.x, CY * (1 - p.morphT) + 1, p.z, 3, 0.4, 0.7, 0.5, 2, 0.5); break; }
-        case 'player_gun': { const p = state.players[ev.playerId] || state.players[0]; if (p) { fx.muzzle(p.x - 0.39, CY, p.z - 1.5); fx.muzzle(p.x + 0.39, CY, p.z - 1.5); } break; }
+        case 'player_gun': { const p = state.players[ev.playerId] || state.players[0]; if (p && flight.eye < 0.82) { fx.muzzle(p.x - 0.39, CY, p.z - 1.5); fx.muzzle(p.x + 0.39, CY, p.z - 1.5); } break; }
         case 'checkpoint':
         case 'extra_life': { const p = state.players[0]; if (p) for (let i = 0; i < 16; i++) fx.glint(p.x, CY, p.z, [1.8, 3.2, 3.6, 1]); break; }
         default: break;
@@ -491,10 +503,10 @@ export function createRenderer(canvas, opts = {}) {
 
   function addModel(map, id, build, receive) {
     let m = map.get(id);
-    if (!m) { m = build(); shadowify(m, receive); scene.add(m); map.set(id, m); }
+    if (!m) { m = build(); shadowify(m, receive); action.add(m); map.set(id, m); }
     return m;
   }
-  function prune(map, live) { for (const [id, m] of map) if (!live.has(id)) { scene.remove(m); map.delete(id); } }
+  function prune(map, live) { for (const [id, m] of map) if (!live.has(id)) { action.remove(m); map.delete(id); } }
   const spin = (m, dt) => { for (const ap of m.userData.animParts || []) { if (ap.spinX) ap.mesh.rotation.x += ap.spinX * dt; if (ap.spinY) ap.mesh.rotation.y += ap.spinY * dt; if (ap.spinZ) ap.mesh.rotation.z += ap.spinZ * dt; } };
 
   let frameN = 0;
@@ -518,9 +530,9 @@ export function createRenderer(canvas, opts = {}) {
       const py = CY + (deckY[i] + 1.35 + Math.sin(visual.time * 5 + i) * 0.06 - CY) * me;
       mesh.position.set(p.x, py, p.z);
       const pr = prowlRings[i];
-      pr.visible = me > 0.05;
+      pr.visible = me > 0.05 && flight.eye < 0.8;
       if (pr.visible) { pr.position.set(p.x, py + 0.2, p.z); pr.rotation.y = visual.time * 0.9; pr.scale.setScalar(1.6 - 0.6 * me); }
-      mesh.rotation.set(p.pitch || 0, 0, p.bank || 0);
+      mesh.rotation.set((p.pitch || 0) - (p.vx || 0) * 0.014 * flight.side, 0, flight.bank * 0.84 + (p.bank || 0) * (1 - flight.side * 0.67), 'ZXY');
       mesh.userData.setMorph(me, p.turretAngle || 0, visual.time);
       mesh.userData.setShield(p.shield, p.invuln > 0 || p.morphShield > 0, visual.time, visual.reducedFlash);
       // wing drones hold flying height, also over a grounded prowler
@@ -530,7 +542,7 @@ export function createRenderer(canvas, opts = {}) {
         if (!d.visible) continue;
         const sx = k === 0 ? -2.7 : 2.7;
         d.position.set(p.x + sx, CY + Math.sin(visual.time * 3.2 + k * 2) * 0.18, p.z + 0.9);
-        d.rotation.set(0, 0, (p.bank || 0) * 0.8 - sx * 0.03);
+        d.rotation.set(0, 0, flight.bank + (p.bank || 0) * 0.8 - sx * 0.03);
         if (dt > 0.002 && (frameN + k) % 2 === 0) fx.exhaust(p.x + sx, CY, p.z + 1.9, [0.8, 2.6, 3.4, 0.8], [0.1, 0.5, 1.6, 0], 0.4);
       }
       if (state.overdriveTimer > 0 && dt > 0.002 && frameN % 2 === 0) fx.glint(p.x + (Math.random() - 0.5) * 3, py, p.z + (Math.random() - 0.5) * 3, [1.4, 3.4, 3.8, 1]);
@@ -553,7 +565,9 @@ export function createRenderer(canvas, opts = {}) {
       }
       const lp = ln.geometry.attributes.position;
       lp.setXYZ(0, p.x, py - 0.3, p.z - 1.2); lp.setXYZ(1, p.sightX, sy, p.sightZ); lp.needsUpdate = true;
-      ln.material.opacity = p.sightLocked ? 0.55 : 0.22;
+      ln.material.opacity = (p.sightLocked ? 0.55 : 0.22) * (1 - flight.eye);
+      sg.scale.multiplyScalar(1 - flight.eye * 0.5);
+      if (flight.eye > 0.95) ln.visible = false;
     }
 
     const liveAir = new Set();
@@ -583,6 +597,7 @@ export function createRenderer(canvas, opts = {}) {
       }
       m.scale.setScalar(e.type === 'warden' ? (e.hitFlash > 0 ? 1.46 : 1.4) : e.hitFlash > 0 ? 1.5 : 1.32);
       if (e.type === 'warden') m.rotation.z = -(e.vx || 0) * 0.02;
+      m.rotation.z += flight.bank * 0.78;
       if (e.hitFlash > 0 && (frameN & 1)) fx.hitSpark(e.x, CY, e.z);
       if (dt > 0.002 && (frameN + e.id) % 3 === 0) fx.exhaust(e.x, CY, e.z - 1.2, [3.0, 1.5, 0.4, 0.7], [1.0, 0.2, 0.0, 0], 0.6);
     }
@@ -602,6 +617,7 @@ export function createRenderer(canvas, opts = {}) {
       if (surf === 'air') { gy = t.w + 1.5 + Math.sin(visual.time * 1.3 + g.id) * 0.2; m.rotation.z = Math.sin(visual.time * 0.9 + g.id * 1.7) * 0.035 - (g.vx || 0) * 0.03; }
       else if (surf === 'water') { gy = Math.max(t.w, t.h) - (g.type === 'gunboat' ? 0 : 0.3) + Math.sin(visual.time * 1.7 + g.id) * 0.05; m.rotation.z = Math.sin(visual.time * 1.1 + g.id) * 0.025; }
       else gy = t.zt === 4 ? t.h : Math.max(t.h, t.w - 0.1);
+      if (surf === 'air') m.rotation.z += flight.bank * 0.82;
       m.position.set(g.x, gy, g.z);
       // a machine that has driven off its footing (a train crossing a canal) still gets a pontoon
       const afloat = surf === 'land' && t.zt !== 4 && t.h < t.w - 0.35;
@@ -627,9 +643,9 @@ export function createRenderer(canvas, opts = {}) {
 
     if (state.boss) {
       if (!bossMesh || bossMeshId !== state.boss.id) {
-        if (bossMesh) scene.remove(bossMesh);
+        if (bossMesh) action.remove(bossMesh);
         bossMesh = buildBossModelV2(state.boss); bossMeshId = state.boss.id;
-        shadowify(bossMesh, true); scene.add(bossMesh);
+        shadowify(bossMesh, true); action.add(bossMesh);
       }
       bossMesh.visible = true;
       const b = state.boss;
@@ -678,7 +694,7 @@ export function createRenderer(canvas, opts = {}) {
     for (const g of state.gates || []) {
       liveGates.add(g.id);
       let m = gateMap.get(g.id);
-      if (!m) { m = buildGate(g.kind); gateMap.set(g.id, m); scene.add(m); }
+      if (!m) { m = buildGate(g.kind); gateMap.set(g.id, m); action.add(m); }
       m.position.set(0, 0, g.z);
       const pulse = 0.7 + 0.3 * Math.sin(visual.time * 14 + g.id);
       for (const c of m.children) if (c.userData.pulse) c.material.opacity = c.userData.pulse * pulse;
@@ -719,17 +735,17 @@ export function createRenderer(canvas, opts = {}) {
     for (let i = 0; i < n; i++) {
       const b = state.playerBullets[i];
       _p.set(b.x, CY, b.z); _q.setFromEuler(_e.set(0, Math.atan2(-b.vx, -b.vz), 0));
-      pBullets.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(b.drone ? 0.7 : 1)));
+      pBullets.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar((b.drone ? 0.7 : 1) * (1 - flight.eye * 0.6))));
     }
     pBullets.count = n; pBullets.instanceMatrix.needsUpdate = true;
-    pBulletMat.color.copy(state.overdriveTimer > 0 ? OD_COL : GUN_COL);
+    pBulletMat.color.copy(state.overdriveTimer > 0 ? OD_COL : GUN_COL).multiplyScalar(1 - 0.55 * flight.eye);
 
     const gs = state.groundShots || [];
     n = Math.min(gShots.instanceMatrix.count, gs.length);
     for (let i = 0; i < n; i++) {
       const b = gs[i];
       _p.set(b.x, deckY[b.owner || 0] + 1.25, b.z); _q.setFromEuler(_e.set(0, Math.atan2(-b.vx, -b.vz), 0));
-      gShots.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(1)));
+      gShots.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(1 - flight.eye * 0.55)));
     }
     gShots.count = n; gShots.instanceMatrix.needsUpdate = true;
 
@@ -744,7 +760,7 @@ export function createRenderer(canvas, opts = {}) {
     }
     msls.count = n; msls.instanceMatrix.needsUpdate = true;
 
-    while (bombPool.length < state.playerBombs.length) { const m = new THREE.Mesh(bombGeo, bombMat); m.castShadow = true; scene.add(m); bombPool.push(m); }
+    while (bombPool.length < state.playerBombs.length) { const m = new THREE.Mesh(bombGeo, bombMat); m.castShadow = true; action.add(m); bombPool.push(m); }
     for (let i = 0; i < bombPool.length; i++) {
       const m = bombPool[i];
       if (i < state.playerBombs.length) {
@@ -759,7 +775,9 @@ export function createRenderer(canvas, opts = {}) {
       const s = state.enemyShots[i];
       // shots that can reach a grounded prowler are drawn down at its level; the rest pass overhead, drawn smaller
       const low = p0 ? (p0.morphT || 0) : 0, over = s.src === 'air';
-      const pulse = (s.kind === 'missile' ? 1.38 : 1.0 + Math.sin(visual.time * 18 + s.id) * 0.12) * (over ? 1 - 0.4 * low : 1);
+      // Keep a close pass from covering the windshield with a single projectile.
+      const size = 1 - flight.eye * (1 - clamp(((p0?.z ?? 0) - s.z) * 0.045, 0.16, 1));
+      const pulse = size * (s.kind === 'missile' ? 1.38 : 1.0 + Math.sin(visual.time * 18 + s.id) * 0.12) * (over ? 1 - 0.4 * low : 1);
       const sy = shotHeight(s, p0);
       _p.set(s.x, sy, s.z);
       sHalo.setMatrixAt(i, _m.compose(_p, _q.identity(), _s.setScalar(0.98 * pulse)));
@@ -773,7 +791,7 @@ export function createRenderer(canvas, opts = {}) {
     while (minePool.length < state.enemyMines.length) {
       const g = new THREE.Group();
       const core = new THREE.Mesh(mineGeo, mineMat); const hl = new THREE.Mesh(mineGeo, mineHaloMat); hl.scale.setScalar(1.35);
-      g.add(hl); g.add(core); scene.add(g); minePool.push(g);
+      g.add(hl); g.add(core); action.add(g); minePool.push(g);
     }
     for (let i = 0; i < minePool.length; i++) {
       const m = minePool[i];
@@ -801,6 +819,9 @@ export function createRenderer(canvas, opts = {}) {
     }
 
     // camera: cutscene > photo mode > gameplay
+    if ((visual.cutsceneCam || visual.photoMode) && camera.fov !== rig.fov) {
+      camera.fov = rig.fov; camera.updateProjectionMatrix();
+    }
     if (visual.cutsceneCam) {
       const c = visual.cutsceneCam;
       camera.up.set(0, 1, 0); camera.position.set(c.x, c.y, c.z); camera.lookAt(c.lx, c.ly, c.lz);
@@ -829,11 +850,13 @@ export function createRenderer(canvas, opts = {}) {
         camera.lookAt(camX * 0.5 + sx * 0.5, 0, camBase.tz);
       }
     }
-    camera.updateMatrixWorld(true);
-
-    atmosphere(state, dt);
+    flight.update(state, dt, visual);
     handleEvents(state, events);
     syncEntities(state, dt);
+    flight.dive(state, playerMeshes[0]);
+    camera.updateMatrixWorld(true);
+    atmosphere(state, dt);
+    flight.draw(state);
     fx.end();
 
     // screen-space shock rings
@@ -841,7 +864,7 @@ export function createRenderer(canvas, opts = {}) {
     for (let i = 0; i < 4; i++) {
       const s = fx.shocks[i], u = P.uShock.value[i];
       if (!s) { u.set(0, 0, 0, 0); continue; }
-      _sv.set(s.x, s.y, state.worldZ - s.wz).project(camera);
+      _sv.set(s.x, s.y, state.worldZ - s.wz).applyMatrix4(action.matrixWorld).project(camera);
       const k = s.age / s.ttl;
       u.set(_sv.x * 0.5 + 0.5, _sv.y * 0.5 + 0.5, s.age * s.speed, s.strength * (1 - k) * (visual.reducedFlash ? 0.4 : 1));
     }
@@ -866,16 +889,16 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   function projectToScreen(wx, wy, wz) {
-    const v = new THREE.Vector3(wx, wy, wz).project(camera);
+    const v = new THREE.Vector3(wx, wy, wz).applyMatrix4(action.matrixWorld).project(camera);
     const rect = canvas.getBoundingClientRect();
     return { x: (v.x * 0.5 + 0.5) * rect.width, y: (-v.y * 0.5 + 0.5) * rect.height, inView: v.x >= -1 && v.x <= 1 && v.y >= -1 && v.y <= 1 && v.z >= -1 && v.z <= 1 };
   }
 
   function clearEntities() {
-    for (const map of [airMap, groundMap, pickupMap, landmarkMap, salvageMap, gateMap]) { for (const m of map.values()) scene.remove(m); map.clear(); }
-    if (bossMesh) { scene.remove(bossMesh); bossMesh = null; bossMeshId = null; }
-    fx.clear(); sky.reset();
+    for (const map of [airMap, groundMap, pickupMap, landmarkMap, salvageMap, gateMap]) { for (const m of map.values()) action.remove(m); map.clear(); }
+    if (bossMesh) { action.remove(bossMesh); bossMesh = null; bossMeshId = null; }
+    flight.reset(); fx.clear(); sky.reset();
   }
 
-  return { showKestrel, renderer, scene, camera, visual, qualityTier, resize, render, warmup, setOptions, projectToScreen, shotHeight, groundY, clearEntities, getShotTheme: () => shotTheme, terrain, fx, post, getStage: () => stage };
+  return { flight, showKestrel, renderer, scene, camera, visual, qualityTier, resize, render, warmup, setOptions, projectToScreen, shotHeight, groundY, clearEntities, getShotTheme: () => shotTheme, terrain, fx, post, getStage: () => stage };
 }

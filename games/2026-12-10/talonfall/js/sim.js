@@ -3,9 +3,9 @@ import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow, UPGRADES,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=11';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=11';
-import { surfaceAt, stageKindAt, G as GROUND_OUT } from './ground.js?v=11';
+} from './config.js?v=12';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=12';
+import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=12';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',
@@ -2137,7 +2137,7 @@ export function createSim(options = {}) {
     state.salvage.length = 0;
     state.gates.length = 0; state.gateTimer = 18;
     state.rocks.length = 0; state.rockTimer = 3; state.stage = null; state.skyLock = false;
-    state.wardenSpawned = false;
+    state.wardenSpawned = !!snap.sideEntry;
     state.overdriveTimer = 0;
     state.overdrive = Math.min(state.overdrive, 0.5);
     state.players.forEach((p, idx) => {
@@ -2196,10 +2196,31 @@ export function createSim(options = {}) {
     return true;
   }
 
+  // Practice starts just before the first bank. Save that position as the
+  // restart point without advancing a campaign or writing to the leaderboard.
+  if (mode === 'practice' && options.sideEntry) {
+    const i = STAGE[startRegion].indexOf('sky');
+    if (i >= 0) {
+      GROUND_OUT.lenK = LEN_K;
+      const fraction = SPAN[i][0] + 0.024;
+      state.worldZ = state.maxWorldZ = state.regionStartZ + regLenOf(startRegion) * fraction + 8;
+      state.regionTime = state.regionDuration * fraction;
+      state.checkpoint = 1;
+      state.wardenSpawned = true;
+    }
+  }
+
   // Initialize first region
   shuffleFormations();
   scheduleRegionLandmarks(getRegionById(state.region));
+  if (state.regionTime > 0) {
+    for (const lm of state.landmarkQueue) lm.spawned = lm.triggerRatio < state.regionTime / state.regionDuration;
+  }
   captureCheckpoint();
+  if (mode === 'practice' && options.sideEntry) {
+    state.checkpointSnapshot.regionTime = state.regionTime;
+    state.checkpointSnapshot.sideEntry = true;
+  }
   if (bossOnly >= 1 && bossOnly <= 5) {
     spawnBoss(bossOnly);
   }

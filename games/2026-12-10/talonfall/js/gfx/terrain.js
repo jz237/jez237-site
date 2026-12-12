@@ -1,13 +1,13 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=11';
-import { REGIONS, PLAYFIELD } from '../config.js?v=11';
-import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=11';
-import { valueNoise2D } from '../rng.js?v=11';
-import { LOOKS } from './looks.js?v=11';
-import { hexLin, clamp, smooth, rng } from './util.js?v=11';
-import { createPropLibrary } from './scatter.js?v=11';
+import * as THREE from '../../vendor/three.module.min.js?v=12';
+import { REGIONS, PLAYFIELD } from '../config.js?v=12';
+import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=12';
+import { valueNoise2D } from '../rng.js?v=12';
+import { LOOKS } from './looks.js?v=12';
+import { hexLin, clamp, smooth, rng } from './util.js?v=12';
+import { createPropLibrary } from './scatter.js?v=12';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD; attribute vec2 aZ;

@@ -1,9 +1,9 @@
 // Talonfall 2026 graphics: the 45 landmark set pieces, rebuilt as large machine-world structures.
 // Fifteen original archetypes, each used three times with a different size variant and a different regional
 // alloy and light colour, so every landmark id is its own model. Nothing rises above 5.7 (flying height is 6.5).
-import * as THREE from '../../vendor/three.module.min.js?v=11';
-import { REGIONS } from '../config.js?v=11';
-import { Kit, MAT, box, cyl, cone, sph, dome, torus, octa, slab, profile, instance, lamp } from './kit.js?v=11';
+import * as THREE from '../../vendor/three.module.min.js?v=12';
+import { REGIONS } from '../config.js?v=12';
+import { Kit, MAT, box, cyl, cone, sph, dome, torus, octa, slab, profile, instance, lamp } from './kit.js?v=12';
 
 const H = Math.PI / 2;
 const THEME = [null,
