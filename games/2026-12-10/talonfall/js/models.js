@@ -1,6 +1,6 @@
 // Talonfall 2026 — Original PBR 3D Models (Craft, 11 Air, 11 Ground, 5 Multi-Part Bosses, 45 Unique Landmarks)
 // Art Direction: Sun-Baked Cartographic Reconnaissance (Ceramic-Enamel, Brushed Brass & Weathered Gunmetal)
-import * as THREE from '../vendor/three.module.min.js?v=8';
+import * as THREE from '../vendor/three.module.min.js?v=9';
 
 // Shared PBR materials (reused across instances to keep draw calls & shader count lean)
 const MATS = {};

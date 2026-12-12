@@ -1,5 +1,5 @@
 # TALONFALL 2026 — Game Design & Art Direction Bible (v3.1.0)
-# TALONFALL 2026 — Game Design & Art Direction Bible (v3.3.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v3.5.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -322,7 +322,7 @@ Built at the same time as v3.0.0 in another session, then ported on top of it. P
   the smaller `.long` style automatically.
 - Phones: at 860 px and under the status cluster drops to its own row; in short landscape it goes back to one row
   without labels.
-- Scripts are cached for four hours by the site, so every local import carries `?v=8`: bump them all together when
+- Scripts are cached for four hours by the site, so every local import carries `?v=9`: bump them all together when
   any script changes (the shared score-upload import stays at `?v=1`).
 - Cutscene subtitles were left as they are, because they match the recorded narration.
 
@@ -425,3 +425,65 @@ from 44 to 80 degrees (`rig.fits`) and moves between them (`updateRig`):
 - Overdrive widens the lens slightly, the camera rolls a little with sideways movement, and morphing or a Warden
   arriving gives a short push-in.
 - With "Cinematic camera" off in Options all of these are reduced to about a third.
+
+---
+
+## v3.5.0: stages, and recorded sound effects
+
+Owner feedback (Dec 11 2026): "game looks too similar all the way through. needs different levels. like an entrance
+to fly underground or up in the sky away from the ground or different angles or in to a cave or building or
+something. also needs better sound effects."
+
+### Stages (`gfx/terrain.js`, `gfx/scatter.js`, `gfx/sky.js`, `render.js`)
+
+Every region now passes through three stages, each a different kind of place (`STAGE` in `gfx/terrain.js`, 45 in
+all; no region repeats a kind):
+
+| Stage | What it is |
+|---|---|
+| tunnel | a lined tube: the floor is the lower level's railway with its shuttles, the walls curve up out of sight, light rings and cable runs, a rib overhead every 24 units |
+| cave | bare rock: a rough floor with pools of the region's own fluid (lava, coolant, ice water), glowing veins up the walls, spires and crystals, the odd rock arch |
+| hall | the inside of a building: the deck (canal and lower level included) carries on between galleries, piers and glazed bays, under roof trusses |
+| sky | the ground falls 46 units away over a long climb and the craft flies above three sheets of cloud |
+
+- A stage is a span of the region measured from where the region began (`SPAN`: 7-23%, 31-47%, 60-80% of its nominal
+  length, `state.regionStartZ`), so the ground is rebuilt identically when the scroll is held or reversed. A prowler
+  slows the scroll, so a run spent on the deck can end the region before its third stage; a stage closes as the next
+  region starts to blend in.
+- Geometry: `stageH()` replaces the ground inside an enclosed stage. The walls rise 96 units, well past the camera,
+  so no top edge is ever seen: that, the missing sky and the overhead parts are what make it read as indoors.
+  `cap()` moved inside `deckH()` so the walls are not squashed. Each row of a chunk carries its stage in the vertex
+  attribute `aZ` (kind, strength) and the terrain shader shades walls, floors and pools of light from it.
+- Overhead parts (`rib`, `truss`, `rockarch`, `portal` in `gfx/scatter.js`, placed by `placeStageParts()`) cross above
+  flying height, between the camera and the craft. Each is thin or rare, so nothing is hidden for more than a moment.
+  A `portal` frame marks each end of an enclosed stage.
+- Sky: everything (ground, fluid, lattice, scenery) is lowered together. `groundAt()` keeps `w` at the old level:
+  that is where ground machines, landmarks and the prowler ride, each on a hover platform (`makeFloat()` in
+  `render.js`). A bomb that finds nothing bursts in the air. `gfx/sky.js` draws the three cloud sheets.
+- Light (`atmosphere()` in `render.js`, from `terrain.stageMix()`, which averages the rows on screen so an entrance
+  changes the light as it slides down the screen): indoors there is no weather, cloud or sky; the sun turns into the
+  lamps overhead (straight down, the region's own light colour); exposure, fog and reflections are set per kind of
+  stage. The craft has a headlamp (one spot light, always in the scene so the light count never changes).
+- Camera: tunnel 10 degrees lower and a little closer, cave 7 lower, hall 4 lower, sky 12 higher (nearly straight
+  down, with a slow roll and a wider lens), plus a swoop as each stage opens.
+- `main.js` shows an ENTERING banner. Presentation only: the sim does not know about stages.
+- Stage scenery is in the region's colours (`stageProps()`), so a tunnel in the foundry is not the tunnel in the ice
+  station.
+
+### Sound (`audio.js`, `js/sfx_pack.js`, `scripts/talonfall/make_sfx.py`)
+
+- All 48 effects are new recordings made with ElevenLabs sound effects (`eleven_text_to_sound_v2`). They replace the
+  22 v1 files and every synthesized v3 effect (morph, cannon, drones, missiles, salvage, Overdrive, Warden, ram,
+  gates). Guns, the cannon, bomb hits and kills have two or three takes each, played at random with a little pitch
+  variation.
+- `make_sfx.py gen` generates the clips (prompts are in the script); `make_sfx.py pack` cuts the silence before each
+  attack, fades the tail, sets each to its own level, caps how much of its energy may sit below 190 Hz (so nothing
+  vanishes on a phone speaker) and writes them back to back into one mono file, `assets/audio/sfx_pack.mp3`, with
+  the offsets in `js/sfx_pack.js`. One file instead of 22 also helps the site's 20,000-file limit.
+- Mix: effects go through a compressor; each effect has a shortest repeat gap and there is a 30-voice limit; the big
+  explosions get a synthesized sub-bass thump and duck the music for a moment.
+- Each kind of stage has its own echo (three generated impulse responses) and a looping ambience
+  (`assets/audio/amb_<kind>.mp3`); entering and leaving a stage has its own whoosh.
+- `scripts/talonfall/sound_check.mjs` decodes the pack in Chrome and checks that every effect starts where the table
+  says (worst 3.3 ms), that the loops wrap, and that stages switch their ambience in play.
+- The sounds were checked by measurement only (level, attack, low-end share). Nobody has listened to them.

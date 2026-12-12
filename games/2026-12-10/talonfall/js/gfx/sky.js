@@ -1,7 +1,7 @@
 // Talonfall 2026 graphics: sky dome, two cloud decks (one under the craft, one over it), rain, snow, ash,
 // embers, dust, lightning and aurora. Weather motes are animated on the GPU from a fixed set of seeds.
-import * as THREE from '../../vendor/three.module.min.js?v=8';
-import { rng, clamp } from './util.js?v=8';
+import * as THREE from '../../vendor/three.module.min.js?v=9';
+import { rng, clamp } from './util.js?v=9';
 
 const SKY_FRAG = /* glsl */`
 uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uEclipse; uniform vec3 uFogC;
@@ -96,6 +96,35 @@ void main() {
   gl_FragColor = vec4(c * band * side * uAmt * 0.55, 1.0);
 }`;
 
+// v3.5 sky stages: three wide sheets of cloud far below the craft. They are fixed to the world, so the nearer ones
+// slide past faster and the ground shows through the gaps.
+const SEA_VERT = /* glsl */`
+uniform float uWorldZ;
+varying vec2 vW; varying float vDepth;
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vW = vec2(wp.x, uWorldZ - wp.z);
+  vec4 mv = viewMatrix * wp;
+  vDepth = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}`;
+const SEA_FRAG = /* glsl */`
+uniform sampler2D uNoise; uniform sampler2D uGrad;
+uniform vec3 uColor; uniform vec3 uShade; uniform vec3 uFogC; uniform vec2 uSunXZ;
+uniform float uTime; uniform float uCover; uniform float uScale; uniform float uSeed; uniform float uThresh; uniform float uFogD;
+varying vec2 vW; varying float vDepth;
+void main() {
+  vec2 p = vW * uScale + uSeed + vec2(uTime * 0.005, uTime * 0.002);
+  float n = texture2D(uNoise, p).r * 0.55 + texture2D(uNoise, p * 2.3 + 0.37).g * 0.3 + texture2D(uNoise, p * 5.9 + 0.11).r * 0.15;
+  float a = smoothstep(uThresh, uThresh + 0.17, n) * uCover;
+  if (a < 0.004) discard;
+  vec2 g = texture2D(uGrad, p).rg - 0.5;
+  float lit = clamp(0.58 + dot(g, uSunXZ) * 2.4 + (n - uThresh) * 1.3, 0.0, 1.1);
+  vec3 c = mix(uShade, uColor, lit);
+  c = mix(uFogC, c, exp(-uFogD * uFogD * vDepth * vDepth));
+  gl_FragColor = vec4(c, a);
+}`;
+
 export function createSky({ scene, tier, tex, fxShared }) {
   const HI = tier === 'high';
   const rand = rng(5521);
@@ -156,6 +185,15 @@ export function createSky({ scene, tier, tex, fxShared }) {
   const lowDeck = makeDeck(HI ? 46 : 22, 2.6, 4.8, 12, 26, 20, 0.9);
   const highDeck = makeDeck(HI ? 20 : 10, 12, 19, 20, 38, 60, 0.42);
 
+  const seaGeo = new THREE.PlaneGeometry(460, 460); seaGeo.rotateX(-Math.PI / 2);
+  const seas = [[-31, 0.011, 0.40, 0.95, 1.7], [-18, 0.016, 0.50, 0.85, 5.3], [-6.5, 0.023, 0.57, 0.6, 9.1]].map(([y, scale, thresh, cover, seed], i) => {
+    const U = { ...cloudShared, uColor: { value: new THREE.Color(1, 1, 1) }, uShade: { value: new THREE.Color(0.6, 0.65, 0.75) }, uCover: { value: 0 }, uScale: { value: scale }, uSeed: { value: seed }, uThresh: { value: thresh } };
+    const mesh = new THREE.Mesh(seaGeo, new THREE.ShaderMaterial({ vertexShader: SEA_VERT, fragmentShader: SEA_FRAG, uniforms: U, transparent: true, depthWrite: false }));
+    mesh.position.set(0, y, -14); mesh.frustumCulled = false; mesh.renderOrder = 16 + i; mesh.visible = false;
+    scene.add(mesh);
+    return { mesh, U, cover };
+  });
+
   // ---- weather motes ----
   function makeMotes(count, additive, order) {
     const geo = new THREE.InstancedBufferGeometry();
@@ -193,7 +231,7 @@ export function createSky({ scene, tier, tex, fxShared }) {
 
   const _a = new THREE.Color(), _b = new THREE.Color();
   // L: blended look numbers, env: { skyTop, skyHor, sunDir, sunCol, fogC }
-  function update(dt, wz, L, env, scrollK) {
+  function update(dt, wz, L, env, scrollK, skyK = 0) {
     skyU.uTop.value.copy(env.skyTop); skyU.uHor.value.copy(env.skyHor);
     skyU.uSunDir.value.copy(env.sunDir); skyU.uSunCol.value.copy(env.sunCol); skyU.uEclipse.value = L.eclipse;
     cloudShared.uSunXZ.value.set(env.sunDir.x, -env.sunDir.z).normalize();
@@ -206,6 +244,11 @@ export function createSky({ scene, tier, tex, fxShared }) {
     highDeck.U.uCover.value = clamp(L.cloudHigh * 0.8, 0, 1);
     lowDeck.mesh.visible = lowDeck.U.uCover.value > 0.02;
     highDeck.mesh.visible = highDeck.U.uCover.value > 0.02;
+    for (const sea of seas) {
+      sea.mesh.visible = skyK > 0.01;
+      sea.U.uCover.value = sea.cover * skyK;
+      sea.U.uColor.value.copy(_a).multiplyScalar(0.74); sea.U.uShade.value.copy(_b);
+    }
     lowDeck.update(dt, wz, 0.6);
     highDeck.update(dt, wz, 5.5 * scrollK);
 

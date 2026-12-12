@@ -2,8 +2,8 @@
 // built from primitives once, then drawn thousands of times with GPU instancing.
 // Per-vertex attribute aK = (kind, sway, spin): kind 0 = first instance colour, 1 = second, 2 = second + glowing, 3 = bark.
 // spin is radians per second about the model's own upright axis, so one model can have a fixed base and a turning part.
-import * as THREE from '../../vendor/three.module.min.js?v=8';
-import { rng } from './util.js?v=8';
+import * as THREE from '../../vendor/three.module.min.js?v=9';
+import { rng } from './util.js?v=9';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const part = (g, kind, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, sway = 0) => ({ g, kind, x, y, z, rx, ry, rz, sx, sy, sz, sway });
@@ -213,6 +213,41 @@ const BUILD = {
     for (const x of [-2.6, 0, 2.6]) ps.push(part(box(0.3, 0.08, 0.12), 2, x, 0.68, 0.3));
     return ps;
   },
+  // ---- stage structures (v3.5): the overhead parts of the enclosed stages. Each spans the corridor along x and is
+  // modelled a little above its own origin, so the base shading does not darken it. ----
+  // tunnel rib: twin beams with ties, hangers down to the wall, warning lamps on top
+  rib: () => {
+    const ps = [part(box(50, 0.5, 0.32), 0, 0, 2, -0.5), part(box(50, 0.5, 0.32), 0, 0, 2, 0.5)];
+    for (let i = -12; i <= 12; i++) ps.push(part(box(0.2, 0.3, 1.0), 3, i * 2.0, 2, 0));
+    for (const x of [-16, -8, 0, 8, 16]) ps.push(part(box(1.5, 0.14, 0.42), 2, x, 2.32, 0));
+    for (const sx of [-1, 1]) ps.push(part(box(0.5, 7, 0.9), 0, sx * 23.2, -1.4, 0), part(box(0.7, 0.3, 1.2), 2, sx * 23.0, 2.4, 0));
+    return ps;
+  },
+  // hall roof truss: two chords and a zig-zag of braces, with a lamp bar along the bottom chord
+  truss: () => {
+    const ps = [part(box(54, 0.34, 0.34), 0, 0, 4.4, 0), part(box(54, 0.26, 0.26), 0, 0, 2, 0), part(box(54, 0.1, 0.12), 2, 0, 1.8, 0.2)];
+    for (let i = -13; i < 13; i++) ps.push(part(box(0.16, 3.2, 0.16), 3, i * 2.05 + 1.02, 3.2, 0, 0, 0, (i % 2 ? 1 : -1) * 0.7));
+    for (const sx of [-1, 1]) ps.push(part(box(1.0, 5.5, 1.0), 0, sx * 26.4, 2.2, 0));
+    return ps;
+  },
+  // cave arch: a natural bridge of boulders, thicker at the springings
+  rockarch: () => {
+    const ps = [];
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 12, x = -25 + u * 50, y = 2 + Math.sin(u * Math.PI) * 4.2 - (i % 3 === 1 ? 0.5 : 0);
+      const r = 2.5 - Math.sin(u * Math.PI) * 1.25;
+      ps.push(part(lump(r * 0.85, 2, 300 + i, 0.7, 0.24), i % 2, x, y, (i % 3 - 1) * 0.5));
+    }
+    ps.push(part(cone(0.5, 2.6, 5), 0, -6, 4.2, 0.2, Math.PI, 0, 0), part(cone(0.4, 2.0, 5), 1, 5, 4.6, -0.3, Math.PI, 0, 0), part(cone(0.3, 1.5, 5), 0, 11, 4.0, 0.1, Math.PI, 0, 0));
+    return ps;
+  },
+  // the frame where an enclosed stage opens or closes: a heavy lintel on two towers, lamps along both edges
+  portal: () => {
+    const ps = [part(box(52, 2.4, 2.6), 0, 0, 3, 0), part(box(52.4, 0.3, 3.0), 3, 0, 4.3, 0), part(box(52.4, 0.3, 3.0), 3, 0, 1.7, 0)];
+    for (let i = -12; i <= 12; i++) ps.push(part(box(1.0, 0.12, 2.7), i % 2 ? 3 : 0, i * 2.05, 4.5, 0), part(box(0.5, 0.16, 0.24), 2, i * 2.05, 4.56, i % 2 ? 1.36 : -1.36));
+    for (const sx of [-1, 1]) ps.push(part(box(3.4, 20, 3.4), 0, sx * 24.4, -6, 0), part(box(3.6, 0.5, 3.6), 3, sx * 24.4, 4.4, 0), part(box(1.2, 0.5, 1.2), 2, sx * 24.4, 4.9, 0));
+    return ps;
+  },
   gantry: () => {
     const ps = [];
     for (const x of [-1.5, 1.5]) for (const z of [-0.5, 0.5]) ps.push(part(box(0.14, 2.9, 0.14), 0, x, 1.45, z));
@@ -234,6 +269,7 @@ const META = {
   pipes: { cluster: 0.3, tilt: 0 }, crates: { cluster: 0.4, tilt: 0 }, reactor: { cluster: 0.45, tilt: 0 }, radiator: { cluster: 0.4, tilt: 0 }, antenna: { tilt: 0 },
   beacon: { densityK: 1.3, tilt: 0 }, block: { cluster: 0.35, tilt: 0 }, gantry: { cluster: 0.45, tilt: 0 },
   fan: { tilt: 0, sink: 0 }, crane: { tilt: 0, sink: 0 }, span: { tilt: 0, sink: 0 },
+  rib: { tilt: 0, sink: 0 }, truss: { tilt: 0, sink: 0 }, rockarch: { tilt: 0, sink: 0 }, portal: { tilt: 0, sink: 0 },
 };
 
 export function createPropLibrary(U, tier) {

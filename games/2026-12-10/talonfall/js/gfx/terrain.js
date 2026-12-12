@@ -1,28 +1,28 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=8';
-import { REGIONS } from '../config.js?v=8';
-import { valueNoise2D } from '../rng.js?v=8';
-import { LOOKS } from './looks.js?v=8';
-import { hexLin, clamp, smooth, rng } from './util.js?v=8';
-import { createPropLibrary } from './scatter.js?v=8';
+import * as THREE from '../../vendor/three.module.min.js?v=9';
+import { REGIONS, RAMP, PLAYFIELD } from '../config.js?v=9';
+import { valueNoise2D } from '../rng.js?v=9';
+import { LOOKS } from './looks.js?v=9';
+import { hexLin, clamp, smooth, rng } from './util.js?v=9';
+import { createPropLibrary } from './scatter.js?v=9';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
-attribute vec4 aD;
+attribute vec4 aD; attribute vec2 aZ;
 uniform float uWorldZ;
-varying vec3 vTW; varying vec4 vTD; varying vec3 vTN;
+varying vec3 vTW; varying vec4 vTD; varying vec3 vTN; varying vec2 vTZ;
 `;
 const TERRAIN_VERT_BODY = /* glsl */`
 vec4 tfW = modelMatrix * vec4(transformed, 1.0);
 vTW = vec3(tfW.x, tfW.y, uWorldZ - tfW.z);
-vTD = aD; vTN = normal;
+vTD = aD; vTN = normal; vTZ = aZ;
 `;
 const TERRAIN_FRAG_HEAD = /* glsl */`
 uniform sampler2D uNoise; uniform sampler2D uGrad;
 uniform float uTime; uniform float uBase;
 uniform vec3 uCol[10]; uniform vec4 uPat[6]; uniform vec3 uCrk[2]; uniform vec3 uCloud; uniform vec4 uTech[2];
-varying vec3 vTW; varying vec4 vTD; varying vec3 vTN;
+varying vec3 vTW; varying vec4 vTD; varying vec3 vTN; varying vec2 vTZ;
 vec3 tAlb; float tRgh; vec3 tEmi; vec3 tBmp; float tMet;
 float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void terrainShade() {
@@ -37,6 +37,13 @@ void terrainShade() {
   vec4 p1 = mix(uPat[1], uPat[4], m);   // snow, urban, wet, sparkle
   vec4 p2 = mix(uPat[2], uPat[5], m);   // relief, snowLine, moss, rough
   vec3 crk = mix(uCrk[0], uCrk[1], m);
+  // v3.5 stages: 1 tunnel, 2 cave, 3 hall (4 is open sky, which needs nothing here)
+  float zTun = vTZ.y * step(0.5, vTZ.x) * step(vTZ.x, 1.5);
+  float zCave = vTZ.y * step(1.5, vTZ.x) * step(vTZ.x, 2.5);
+  float zHall = vTZ.y * step(2.5, vTZ.x) * step(vTZ.x, 3.5);
+  float zEnc = zTun + zCave + zHall;
+  p0.x = mix(p0.x, 0.9, zCave); p0.w = mix(p0.w, max(p0.w * 0.5, 0.1), zCave);
+  p0.y *= 1.0 - zEnc; p0.z *= 1.0 - zEnc; p1.x *= 1.0 - zEnc; p1.y *= 1.0 - zEnc; p2.z *= 1.0 - 0.6 * zEnc;
   vec2 w = vTW.xz;
   vec4 n1 = texture2D(uNoise, w * 0.0093);
   vec4 n2 = texture2D(uNoise, w * 0.041 + vec2(0.37, 0.11));
@@ -111,6 +118,7 @@ void terrainShade() {
 
   // ---- machine-world plating: bevelled panels, vents, hatches, lit strips, circuits, ribbed walls ----
   vec4 T = mix(uTech[0], uTech[1], m);     // weight, panel size, circuit glow, metalness
+  T.x *= 1.0 - zCave;                      // a cave is bare rock
   vec3 techBmp = vec3(0.0);
   if (T.x > 0.01) {
     float S = T.y;
@@ -201,10 +209,11 @@ void terrainShade() {
 
   vec2 cuv = (w + uCloud.yz) * 0.0052;
   float cs = texture2D(uNoise, cuv).r * 0.65 + texture2D(uNoise, cuv * 2.7 + 0.3).g * 0.35;
-  c *= 1.0 - 0.5 * smoothstep(0.5, 0.68, cs) * uCloud.x;
+  c *= 1.0 - 0.5 * smoothstep(0.5, 0.68, cs) * uCloud.x * (1.0 - zEnc);
 
   // ---- the lower level: floors and walls of the deep shafts, with rail traffic ----
   float dk = smoothstep(-2.4, -4.4, rel);
+  dk = max(dk, zTun * (1.0 - smoothstep(18.4, 19.2, abs(w.x))));   // a tunnel floor is the same railway
   if (dk > 0.001) {
     float fl = 1.0 - steep;
     vec3 dc = cCliff * 0.3 * (0.8 + 0.4 * n3.r);
@@ -239,7 +248,65 @@ void terrainShade() {
     c = mix(c, dc * 0.75, dk * fl);
     c *= mix(1.0, 0.62, dk * steep);
     rough = mix(rough, 0.34, dk * fl); met = mix(met, 0.75, dk * fl);
-    tEmi += de * dk;
+    tEmi += de * dk * (1.0 - 0.45 * zTun);          // a whole floor of it is brighter than a shaft glimpsed through decking
+  }
+
+
+  // ---- v3.5 stages: what the inside of a tunnel, a cave or a hall looks like ----
+  if (zEnc > 0.001) {
+    float wallK = smoothstep(1.7, 3.2, rel);
+    float flr = (1.0 - wallK) * (1.0 - steep);
+    vec3 lamp = mix(crk, vec3(1.0, 0.93, 0.82), 0.6);
+    if (zTun > 0.001) {
+      // lined walls in courses, a ring of light either side of each buttress, cable runs with travelling pulses
+      float seg = abs(fract(w.y / 24.0) - 0.5) * 24.0;
+      vec2 lc = vec2(w.y / 3.0, rel * 0.5);
+      vec3 wc = cCliff * (0.5 + 0.28 * step(0.5, fract(lc.y))) * (0.8 + 0.4 * tHash(floor(lc)));
+      wc *= 1.0 - 0.6 * (1.0 - smoothstep(0.02, 0.06, min(fract(lc.x), fract(lc.y))));
+      c = mix(c, wc, zTun * wallK); rough = mix(rough, 0.55, zTun * wallK); met = mix(met, 0.45, zTun * wallK);
+      float up = smoothstep(1.3, 2.2, rel) * (1.0 - smoothstep(30.0, 46.0, rel));
+      float ringL = 1.0 - smoothstep(0.1, 0.26, abs(seg - 1.6));
+      tEmi += lamp * ringL * up * 1.5 * zTun;
+      float cab = (1.0 - smoothstep(0.05, 0.13, abs(rel - 3.4))) + (1.0 - smoothstep(0.05, 0.13, abs(rel - 6.2))) + 0.6 * (1.0 - smoothstep(0.08, 0.2, abs(rel - 14.0)));
+      float run = pow(0.5 + 0.5 * sin(w.y * 0.3 - uTime * 3.2), 6.0);
+      tEmi += crk * cab * (0.45 + 2.2 * run) * zTun * wallK;
+      tEmi += min(c, vec3(0.35)) * lamp * exp(-seg * seg * 0.02) * 1.2 * zTun * (1.0 - wallK);
+    }
+    if (zCave > 0.001) {
+      // bare rock with glowing veins climbing the walls and patches of glowing growth on the floor
+      vec4 k1 = texture2D(uNoise, vec2(w.y * 0.021 + w.x * 0.004, rel * 0.033) + 0.3);
+      vec4 k2 = texture2D(uNoise, vec2(w.y * 0.06, rel * 0.09 + w.x * 0.01) + 0.7);
+      float vein = (1.0 - smoothstep(0.0, 0.05, k1.a)) * smoothstep(0.35, 0.6, k2.r) * wallK * (1.0 - smoothstep(26.0, 44.0, rel));
+      c = mix(c, c * (0.5 + 0.6 * n3.r) * mix(vec3(1.0), cCliff * 2.2, 0.5 * wallK), zCave);
+      c *= 1.0 - 0.3 * vein * zCave;
+      tEmi += crk * vein * (0.65 + 0.35 * sin(uTime * 1.3 + k1.r * 11.0)) * 2.0 * zCave;
+      float growth = smoothstep(0.56, 0.74, n2.b + n1.r * 0.2) * flr;
+      c = mix(c, c * 0.5 + crk * 0.12, growth * zCave * 0.8);
+      tEmi += crk * growth * (0.22 + 0.1 * sin(uTime * 0.8 + n1.g * 20.0)) * zCave;
+      tEmi += (c + 0.035) * mix(crk, vec3(1.0), 0.4) * (0.34 + 0.5 * wallK) * zCave;
+      rough = mix(rough, 0.82, zCave); met *= 1.0 - zCave;
+    }
+    if (zHall > 0.001) {
+      // glazed bays between the piers, a lit rail along the gallery, lane paint and pools of light on a polished floor
+      float bay = abs(fract(w.y / 16.0) - 0.5) * 16.0;
+      vec2 gp = vec2(w.y * 0.75, rel * 0.4); vec2 gf = fract(gp);
+      float pane = step(0.07, gf.x) * step(gf.x, 0.93) * step(0.08, gf.y) * step(gf.y, 0.92);
+      float litp = 0.25 + 0.75 * step(0.3, tHash(floor(gp) + 4.1));
+      float high = smoothstep(4.6, 5.6, rel) * (1.0 - smoothstep(36.0, 52.0, rel));
+      float pier = 1.0 - smoothstep(1.4, 1.7, 8.0 - bay);
+      c = mix(c, cMid * (0.45 + 0.2 * step(0.5, fract(rel * 0.25))), zHall * wallK);
+      c = mix(c, vec3(0.02, 0.03, 0.04), pane * high * (1.0 - pier) * zHall * wallK * 0.8);
+      tEmi += mix(lamp, crk, 0.35) * pane * litp * high * (1.0 - pier) * 0.55 * zHall * wallK;
+      tEmi += lamp * (1.0 - smoothstep(0.1, 0.24, abs(rel - 3.9))) * steep * 2.0 * zHall * step(20.4, abs(w.x));
+      float paint = (1.0 - smoothstep(0.1, 0.17, abs(abs(w.x) - 12.5))) + (1.0 - smoothstep(0.1, 0.17, abs(w.x))) * step(0.5, fract(w.y / 6.0));
+      paint += (1.0 - smoothstep(0.15, 0.24, abs(abs(w.x) - 18.6))) * step(0.5, fract((w.x + w.y) * 0.7));
+      float onFloor = flr * (1.0 - dk) * smoothstep(0.35, 0.6, rel);
+      c = mix(c, vec3(0.82, 0.74, 0.42), min(paint, 1.0) * onFloor * zHall * 0.75);
+      rough = mix(rough, 0.2, onFloor * zHall * 0.8);
+      float lx = abs(fract(w.x / 13.0 + 0.5) - 0.5) * 13.0, lz = 8.0 - bay;
+      tEmi += c * lamp * exp(-(lx * lx + lz * lz) * 0.035) * 1.3 * zHall * (1.0 - wallK);
+      tEmi += c * lamp * 0.22 * zHall;
+    }
   }
 
   vec4 gA = texture2D(uGrad, w * 0.19 + vec2(0.13, 0.71));
@@ -476,6 +543,83 @@ export function createTerrain({ scene, tier, tex }) {
   //   atoll   open fluid with round reactor islands
   //   city    every block is a building: low roofs in the corridor, towers beside it ('flood' = streets under water)
   //   void    only gantry beams; everything else drops away to the cloud sea
+  // ---- v3.5 stages ------------------------------------------------------------------------------
+  // Owner feedback (Dec 11 2026): "looks too similar all the way through. needs different levels. like an entrance to
+  // fly underground or up in the sky away from the ground ... or in to a cave or building". Every region now passes
+  // through three stages, each a different kind of place:
+  //   tunnel  a lined tube with a railway on its floor, light rings and overhead ribs
+  //   cave    bare rock with pools of the region's fluid, glowing veins and rock arches
+  //   hall    the inside of a building: galleries, piers, glazed bays, roof trusses
+  //   sky     the ground falls 46 units away and the craft flies above the cloud tops
+  // A stage is a span of the region measured from where the region began (SPAN, as fractions of its nominal length),
+  // so the same ground is rebuilt identically when the scroll is held or reversed. Presentation only.
+  const STAGE = {
+    1: ['hall', 'tunnel', 'sky'], 2: ['cave', 'sky', 'tunnel'], 3: ['tunnel', 'hall', 'sky'],
+    4: ['tunnel', 'cave', 'hall'], 5: ['hall', 'cave', 'sky'], 6: ['cave', 'sky', 'tunnel'],
+    7: ['sky', 'hall', 'cave'], 8: ['cave', 'tunnel', 'sky'], 9: ['hall', 'tunnel', 'cave'],
+    10: ['sky', 'tunnel', 'hall'], 11: ['cave', 'hall', 'sky'], 12: ['tunnel', 'sky', 'hall'],
+    13: ['tunnel', 'cave', 'hall'], 14: ['cave', 'sky', 'hall'], 15: ['hall', 'tunnel', 'sky'],
+  };
+  const SPAN = [[0.07, 0.23], [0.31, 0.47], [0.60, 0.80]];
+  const ZT = { tunnel: 1, cave: 2, hall: 3, sky: 4 }, ZNAME = [null, 'tunnel', 'cave', 'hall', 'sky'];
+  const ZRAMP = [0, 3, 3, 3, 110];          // how long a stage takes to open: a wall face for the enclosed ones, a long climb for the sky
+  const SKY_DROP = 46, WALL_TOP = 96;
+  const regLen = {};
+  for (const r of REGIONS) {
+    const rows = RAMP.filter((x) => x.region === r.id);
+    regLen[r.id] = PLAYFIELD.REGION_DURATION * (rows.length ? rows.reduce((a, x) => a + x.scrollSpeed, 0) / rows.length : 11);
+  }
+  const startOf = new Map();                // region ordinal -> world z where that region began
+  let _zT = 0, _zK = 0, _zU = 0, _zLen = 0, _zO = 0;   // set by zoneAt: type, strength 0..1, distance in, length, ordinal
+  function zoneAt(wz, a) {
+    const o = Math.floor(a + 1e-5), s = a - o;
+    _zT = 0; _zK = 0; _zU = 0; _zLen = 0; _zO = o;
+    const st = startOf.get(o);
+    if (st === undefined) return 0;
+    const reg = regOfOrd(o), L = regLen[reg.id], f = (wz - st) / L, list = STAGE[reg.id];
+    for (let i = 0; i < 3; i++) {
+      const f0 = SPAN[i][0], f1 = SPAN[i][1];
+      if (f < f0 - 0.03 || f > f1 + 0.03) continue;
+      const t = ZT[list[i]], u = (f - f0) * L, len = (f1 - f0) * L, R = ZRAMP[t];
+      _zT = t; _zU = u; _zLen = len;
+      _zK = ss(0, R, u) * ss(0, R, len - u) * (1 - ss(0, 0.12, s));   // a stage closes before the next region blends in
+      return _zK;
+    }
+    return 0;
+  }
+  // The height of the ground inside an enclosed stage. h is the open-air height it replaces.
+  function stageH(reg, wx, wz, h, deck) {
+    const ax = Math.abs(wx), seed = reg.seed, k = _zK;
+    let y, walk;
+    if (_zT === 1) {
+      let f = deck + 0.12 - 0.5 * (1 - ss(0.7, 1.0, Math.abs(ax - 7.5)));                       // two cable trenches
+      const rib = 1 - ss(0.8, 1.3, Math.abs(((wz % 24) + 24) % 24 - 12));                       // a buttress every 24 units
+      const d = ax - (19.5 - rib * 0.9);
+      if (d > 0) f += d < 4.5 ? 4.5 - Math.sqrt(20.25 - d * d) : 4.5 + (d - 4.5) * 70;          // the tube curves up into its wall
+      y = walk = Math.min(f, deck + WALL_TOP);
+    } else if (_zT === 2) {
+      const n1 = valueNoise2D(wx * 0.06, wz * 0.06, seed + 31), n2 = valueNoise2D(wx * 0.022, wz * 0.022, seed + 37);
+      const n3 = valueNoise2D(wx * 0.19, wz * 0.19, seed + 41);
+      let f = deck - 0.2 + (n1 - 0.5) * 1.0 + (n3 - 0.5) * 0.3 - 2.3 * ss(0.63, 0.72, n2);       // rough floor with pools of the region's fluid
+      const sd = wx < 0 ? 53 : 59;
+      const edge = 19.4 + (valueNoise2D(wz * 0.031, 3.3, seed + sd) - 0.5) * 4.6 + (valueNoise2D(wz * 0.12, 7.1, seed + sd) - 0.5) * 1.5;
+      const d = ax - edge;
+      f += 1.3 * ss(-4, 0, d) * n1 * 2 + 2.4 * ss(0, 0.6, d) + 5.5 * ss(2.0 + n1, 2.8 + n1, d) + 90 * ss(4.2 + n3, 5.6 + n3, d);
+      y = walk = Math.min(f, deck + WALL_TOP);
+    } else {
+      // hall: the floor (with its canal and its lower level) carries on, flattened; a gallery, piers and the back wall stand beside it
+      const bay = ((wz % 16) + 16) % 16, pier = 1 - ss(1.1, 1.3, Math.abs(bay - 8));
+      const up = 2.9 * ss(20.6, 20.9, ax) + (WALL_TOP - 3.6) * Math.max(ss(25.2, 25.5, ax), pier * ss(20.6, 20.9, ax) * (1 - ss(22.7, 23.0, ax)));
+      const cut = ss(19.6, 20.6, ax);
+      y = Math.min(h, deck + 0.7); walk = Math.min(_walk, deck + 0.7);
+      if (FORM[reg.id] === 'void') { y = Math.max(y, deck + 0.2); walk = Math.max(walk, deck + 0.2); }   // a hall has a floor
+      y += (deck + 0.7 - y) * cut + up; walk += (deck + 0.7 - walk) * cut + up;
+      _walk += (walk - _walk) * k; _pit *= 1 - k * cut; _shaft *= 1 - k * cut;
+      return h + (y - h) * k;
+    }
+    _walk += (walk - _walk) * k; _pit *= 1 - k; _shaft *= 1 - k;
+    return h + (y - h) * k;
+  }
   const FORM = { 2: 'canyon', 3: 'sea', 5: 'city', 6: 'sea', 7: 'atoll', 8: 'canyon', 9: 'flood', 12: 'void', 13: 'canyon', 14: 'sea', 15: 'city' };
   function deckH(reg, wx, wz) {
     const seed = reg.seed, wl = reg.waterLevel, deck = wl + 0.85;
@@ -528,6 +672,7 @@ export function createTerrain({ scene, tier, tex }) {
       if (dist < half + 0.55) h = floor + (bank - floor) * ss(half, half + 0.55, dist);
       else h = bank + (h - bank) * ss(half + 1.2, half + 2.0, dist);
     }
+    h = cap(h);
     _walk = h; _pit = 0; _shaft = 0;
     if (kind) {
       let e = Math.min(fx, 1 - fx) * BX - WALL;
@@ -539,23 +684,30 @@ export function createTerrain({ scene, tier, tex }) {
         if (cellGrated(cx)) _pit = k; else _walk = h;
       }
     }
+    if (_zK > 0) {
+      if (_zT === 4) { h -= SKY_DROP * _zK; _walk -= SKY_DROP * _zK; }
+      else h = stageH(reg, wx, wz, h, deck);
+    }
     return h;
   }
 
   // h is the surface things stand on (the lattice where a shaft is decked over); floor is the real bottom
-  const _s = { h: 0, w: 0, a: 0, floor: 0 };
+  // In a sky stage the ground is far below but w stays where it was: it is the level that ground machines, the
+  // prowler and the bomb sight hover at. zt / zk say which stage the point is in (0 = open ground) and how far.
+  const _s = { h: 0, w: 0, a: 0, floor: 0, zt: 0, zk: 0 };
   function sampleWorld(wx, wz, out = _s) {
     const a = aAt(wz);
     const o = Math.floor(a + 1e-5), s = a - o;
     const rA = regOfOrd(o);
-    const hA = cap(deckH(rA, wx, wz)), wA = cap(_walk);
+    zoneAt(wz, a);
+    const hA = deckH(rA, wx, wz), wA = _walk;
     if (s < 0.002) { out.h = wA; out.floor = hA; out.w = rA.waterLevel; }
     else {
       const rB = regOfOrd(o + 1);
-      const hB = cap(deckH(rB, wx, wz)), wB = cap(_walk);
+      const hB = deckH(rB, wx, wz), wB = _walk;
       out.h = wA + (wB - wA) * s; out.floor = hA + (hB - hA) * s; out.w = rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
     }
-    out.a = a;
+    out.a = a; out.zt = _zT; out.zk = _zK;
     return out;
   }
 
@@ -579,6 +731,7 @@ export function createTerrain({ scene, tier, tex }) {
   const GW = NX + 3, GH = NZ + 3;
   const hg = new Float32Array(GW * GH), wl = new Float32Array(GH), ar = new Float32Array(GH);
   const wk = new Float32Array(GW * GH), pg = new Float32Array(GW * GH), sg = new Float32Array(GW * GH);   // standing surface, lattice cover, shaft
+  const zTr = new Float32Array(GH), zKr = new Float32Array(GH);                                           // stage type and strength of each row
 
   const chunks = new Map();
   const pool = [];
@@ -588,6 +741,7 @@ export function createTerrain({ scene, tier, tex }) {
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vCount * 3), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(vCount * 3), 3));
     geo.setAttribute('aD', new THREE.BufferAttribute(new Float32Array(vCount * 4), 4));
+    geo.setAttribute('aZ', new THREE.BufferAttribute(new Float32Array(vCount * 2), 2));
     geo.setIndex(indexAttr);
     const terr = new THREE.Mesh(geo, terrainMat);
     terr.frustumCulled = false; terr.receiveShadow = true; terr.castShadow = HI;
@@ -622,17 +776,19 @@ export function createTerrain({ scene, tier, tex }) {
       const rA = regOfOrd(o), rB = regOfOrd(o + 1);
       const row = (j + 1) * GW;
       ar[j + 1] = a;
-      wl[j + 1] = s < 0.002 ? rA.waterLevel : rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s;
+      zoneAt(wz, a); zTr[j + 1] = _zT; zKr[j + 1] = _zK;
+      wl[j + 1] = (s < 0.002 ? rA.waterLevel : rA.waterLevel + (rB.waterLevel - rA.waterLevel) * s) - (_zT === 4 ? SKY_DROP * _zK : 0);
       for (let i = -1; i <= NX + 1; i++) {
         const x = -XH + i * STEP;
-        let h = cap(deckH(rA, x, wz)), w = _walk, p = _pit, sh = _shaft;
-        if (s >= 0.002) { h += (cap(deckH(rB, x, wz)) - h) * s; w += (_walk - w) * s; p += (_pit - p) * s; sh = Math.max(sh, _shaft); }
+        let h = deckH(rA, x, wz), w = _walk, p = _pit, sh = _shaft;
+        if (s >= 0.002) { h += (deckH(rB, x, wz) - h) * s; w += (_walk - w) * s; p += (_pit - p) * s; sh = Math.max(sh, _shaft); }
         hg[row + i + 1] = h; wk[row + i + 1] = w; pg[row + i + 1] = p; sg[row + i + 1] = sh;
       }
     }
     const pos = ch.terr.geometry.attributes.position.array;
     const nor = ch.terr.geometry.attributes.normal.array;
     const ad = ch.terr.geometry.attributes.aD.array;
+    const az = ch.terr.geometry.attributes.aZ.array;
     const inv = 1 / (2 * STEP);
     for (let j = 0; j <= NZ; j++) {
       for (let i = 0; i <= NX; i++) {
@@ -645,11 +801,13 @@ export function createTerrain({ scene, tier, tex }) {
         const lap = (hL + hR + hU + hDn) * 0.25 - h;
         ad[vi * 4] = ar[j + 1]; ad[vi * 4 + 1] = clamp(1 - lap * 1.5, 0.4, 1.08);
         ad[vi * 4 + 2] = h - wl[j + 1]; ad[vi * 4 + 3] = lap;
+        az[vi * 2] = zTr[j + 1]; az[vi * 2 + 1] = zKr[j + 1];
       }
     }
     ch.terr.geometry.attributes.position.needsUpdate = true;
     ch.terr.geometry.attributes.normal.needsUpdate = true;
     ch.terr.geometry.attributes.aD.needsUpdate = true;
+    ch.terr.geometry.attributes.aZ.needsUpdate = true;
 
     const wp = ch.water.geometry.attributes.position.array;
     const wa = ch.water.geometry.attributes.aW.array;
@@ -690,7 +848,9 @@ export function createTerrain({ scene, tier, tex }) {
     const look = LOOKS[regOfOrd(Math.round(aMid)).id];
     const rand = rng((ch.k * 7919) ^ 0x51f3a);
     const area = (2 * XH * D) / 100;
-    for (const spec of look.props) {
+    const zMid = zKr[(NZ >> 1) + 1] > 0.5 ? zTr[(NZ >> 1) + 1] : 0;
+    const list = zMid >= 1 && zMid <= 3 ? stageProps(zMid, look) : look.props;
+    for (const spec of list) {
       const def = props.types[spec.type];
       if (!def) continue;
       let im = ch.propMeshes.get(spec.type);
@@ -708,6 +868,7 @@ export function createTerrain({ scene, tier, tex }) {
         const gi = (j + 1) * GW + i + 1;
         const h = hg[gi], rel = h - wl[j + 1];
         if (rel < spec.rel[0] || rel > spec.rel[1]) continue;
+        if (zKr[j + 1] > 0.02 && zTr[j + 1] < 4 && (Math.abs(-XH + fi * STEP) > 18.6) !== !!spec.wall) continue;   // indoors: floor things on the floor, gallery things on the gallery
         const sl = Math.max(Math.abs(hg[gi + 1] - hg[gi - 1]), Math.abs(hg[gi + GW] - hg[gi - GW])) / (2 * STEP);
         if (sl > spec.slope) continue;
         const x = -XH + fi * STEP, wz = wz0 + fj * STEP;
@@ -732,6 +893,79 @@ export function createTerrain({ scene, tier, tex }) {
       im.geometry.attributes.iC1.needsUpdate = true; im.geometry.attributes.iC2.needsUpdate = true;
     }
     placeMachines(ch, wz0, regOfOrd(Math.round(aMid)), look);
+    placeStageParts(ch, wz0);
+  }
+
+  // What stands on the floor of each enclosed stage, in the region's own colours.
+  const SP = (type, density, color, color2, o = {}) => ({ type, density, color, color2, scale: o.scale || [0.8, 1.3], rel: o.rel || [0.4, 9], slope: o.slope ?? 0.3, wall: o.wall });
+  const stageCache = new Map();
+  function stageProps(t, look) {
+    const key = t + look.mid + look.crackColor;
+    let l = stageCache.get(key);
+    if (l) return l;
+    const g = look.crackColor;
+    if (t === 1) l = [SP('pipes', 0.55, look.mid, look.cliff), SP('crates', 0.4, look.high, look.low), SP('beacon', 0.9, look.cliff, g), SP('radiator', 0.3, look.mid, g), SP('floodlight', 0.25, look.cliff, '#fff0c8')];
+    else if (t === 2) l = [SP('spire', 0.55, look.cliff, look.low, { scale: [0.7, 1.5], slope: 0.9, rel: [0.2, 12] }), SP('crystal', 0.5, look.shore, g, { scale: [0.7, 1.6], slope: 0.9, rel: [0.2, 12] }), SP('rock', 1.2, look.cliff, look.low, { slope: 0.9, rel: [0.1, 12] }),
+      ...(look.snow > 0.3 ? [SP('iceshard', 1.0, '#bfe8f6', g, { scale: [0.7, 1.5], slope: 0.9 })] : []), ...(look.moss > 0.4 ? [SP('fern', 1.6, '#3f7a3a', '#5fb04a', { slope: 0.9 })] : [])];
+    else l = [SP('crates', 1.0, look.high, look.mid), SP('tank', 0.45, look.high, look.cliff), SP('reactor', 0.3, look.mid, g), SP('radiator', 0.5, look.mid, g), SP('gantry', 0.3, look.high, look.cliff, { scale: [0.9, 1.2] }), SP('beacon', 0.8, look.cliff, g),
+      SP('block', 1.4, look.mid, g, { wall: true, rel: [3, 6], scale: [0.8, 1.1] }), SP('tank', 0.9, look.high, look.cliff, { wall: true, rel: [3, 6] }), SP('antenna', 0.5, look.mid, g, { wall: true, rel: [3, 6], scale: [0.6, 0.9] })];
+    stageCache.set(key, l);
+    return l;
+  }
+
+  // The overhead parts of an enclosed stage: ribs in a tunnel, roof trusses in a hall, rock arches in a cave, and a
+  // heavy portal frame where the stage opens and closes. They cross above flying height, so they pass between the
+  // camera and the craft; each is thin, or rare, so nothing is hidden for more than a moment.
+  const SPART = ['rib', 'truss', 'rockarch', 'portal'], SPART_CAP = 4;
+  function placeStageParts(ch, wz0) {
+    const cnt = { rib: 0, truss: 0, rockarch: 0, portal: 0 }, mesh = {};
+    const any = zTr.some((t, i) => t >= 1 && t <= 3 && zKr[i] > 0) || [...ch.propMeshes.keys()].some((t) => SPART.includes(t));
+    if (!any) return;
+    for (const t of SPART) {
+      let im = ch.propMeshes.get(t);
+      if (!im) {
+        im = props.makeMesh(t, SPART_CAP);
+        im.castShadow = false; im.receiveShadow = false; im.frustumCulled = false;
+        ch.group.add(im); ch.propMeshes.set(t, im);
+      }
+      mesh[t] = im;
+    }
+    const put = (t, y, wz, colA, colB, yaw = 0) => {
+      const n = cnt[t]; if (n >= SPART_CAP) return;
+      const im = mesh[t];
+      _e.set(0, yaw, 0); _q.setFromEuler(_e); _p.set(0, y, -(wz - wz0)); _sc.set(1, 1, 1);
+      _m.compose(_p, _q, _sc); im.setMatrixAt(n, _m);
+      const c1 = im.geometry.attributes.iC1.array, c2 = im.geometry.attributes.iC2.array;
+      _c1.set(colA); _c2.set(colB);
+      c1[n * 3] = _c1.r; c1[n * 3 + 1] = _c1.g; c1[n * 3 + 2] = _c1.b;
+      c2[n * 3] = _c2.r; c2[n * 3 + 1] = _c2.g; c2[n * 3 + 2] = _c2.b;
+      cnt[t] = n + 1;
+    };
+    const at = (wz) => { zoneAt(wz, aAt(wz)); return _zK > 0.999 ? _zT : 0; };
+    const lookAt = () => LOOKS[regOfOrd(_zO).id], deckAt = () => regOfOrd(_zO).waterLevel + 0.85;
+    const each = (pitch, off, fn) => { for (let n = Math.ceil((wz0 - off) / pitch); n * pitch + off < wz0 + D; n++) fn(n * pitch + off, n); };
+    each(24, 12, (wz) => { if (at(wz) === 1) { const L = lookAt(); put('rib', deckAt() + 12, wz, L.cliff, L.crackColor); } });          // on the buttresses
+    each(16, 8, (wz) => { if (at(wz) === 3) { const L = lookAt(); put('truss', deckAt() + 14, wz, L.high, L.crackColor); } });         // on the piers
+    each(8, 0, (wz, n) => { if (ih(n, 3, 911) < 0.1 && at(wz) === 2) { const L = lookAt(); put('rockarch', deckAt() + 9, wz, L.cliff, L.low, ih(n, 5, 911) < 0.5 ? 0 : Math.PI); } });
+    // the portal frame at each end of an enclosed stage in this chunk
+    const seen = new Set();
+    for (const wz of [wz0, wz0 + D]) {
+      const a = aAt(wz), o = Math.floor(a + 1e-5), st = startOf.get(o);
+      if (st === undefined || seen.has(o)) continue;
+      seen.add(o);
+      const reg = regOfOrd(o), L = regLen[reg.id], look = LOOKS[reg.id];
+      STAGE[reg.id].forEach((name, i) => {
+        if (name === 'sky') return;
+        for (const z of [st + SPAN[i][0] * L + 1.6, st + SPAN[i][1] * L - 1.6]) {
+          if (z >= wz0 && z < wz0 + D && at(z + (z < st + (SPAN[i][0] + SPAN[i][1]) * 0.5 * L ? 2 : -2)) === ZT[name]) put('portal', reg.waterLevel + 0.85 + (name === 'cave' ? 12 : 14), z, look.low, look.crackColor);
+        }
+      });
+    }
+    for (const t of SPART) {
+      const im = mesh[t];
+      im.count = cnt[t]; im.visible = cnt[t] > 0;
+      if (cnt[t]) { im.instanceMatrix.needsUpdate = true; im.geometry.attributes.iC1.needsUpdate = true; im.geometry.attributes.iC2.needsUpdate = true; }
+    }
   }
 
   // Working machinery belongs to particular shafts, so it is placed cell by cell instead of scattered:
@@ -830,6 +1064,8 @@ export function createTerrain({ scene, tier, tex }) {
   function reset(state) {
     for (const k of [...chunks.keys()]) freeChunk(k);
     ord = state.region;
+    startOf.clear();
+    startOf.set(ord, state.regionStartZ || 0);
     const a = ord + smooth(clamp(state.transitionBlend || 0, 0, 1));
     bps = [{ wz: state.worldZ - 400, a }, { wz: state.worldZ + FAR + D + 4, a }];
     lastWZ = state.worldZ;
@@ -843,7 +1079,7 @@ export function createTerrain({ scene, tier, tex }) {
     const dz = wz - lastWZ;
     if (state.region !== regOfOrd(ord).id) {
       // a real hand-over only ever follows a finished blend; anything else is a jump
-      if (state.region === regOfOrd(ord + 1).id && Math.abs(dz) < 40 && lastBlend > 0.85) ord++;
+      if (state.region === regOfOrd(ord + 1).id && Math.abs(dz) < 40 && lastBlend > 0.85) { ord++; startOf.set(ord, state.regionStartZ || wz); startOf.delete(ord - 2); }
       else reset(state);
     } else if (Math.abs(dz) > 40 || dz < -1.5) reset(state);
     lastWZ = wz; lastBlend = state.transitionBlend || 0;
@@ -880,5 +1116,22 @@ export function createTerrain({ scene, tier, tex }) {
     return { regA: regOfOrd(o), regB: regOfOrd(o + 1), t: a - o };
   }
 
-  return { formOf: (id) => FORM[id] || 'deck', U, update, reset, groundAt, centreMix, props, XH, D };
+  // Which stage the screen is in. `at` is the stage at the craft's own row; the weights are averaged over the rows on
+  // screen, so the light changes as an entrance slides down the screen instead of snapping.
+  const _st = { type: null, k: 0, tunnel: 0, cave: 0, hall: 0, sky: 0, enc: 0, u: 0, len: 0 };
+  const ST_ROWS = [-24, -15, -6, 3, 12, 20];
+  function stageMix() {
+    _st.tunnel = _st.cave = _st.hall = _st.sky = 0;
+    for (const sz of ST_ROWS) {
+      const wz = lastWZ - sz;
+      if (zoneAt(wz, aAt(wz)) > 0) _st[ZNAME[_zT]] += _zK / ST_ROWS.length;
+    }
+    _st.enc = _st.tunnel + _st.cave + _st.hall;
+    const wz = lastWZ - 8;
+    zoneAt(wz, aAt(wz));
+    _st.type = _zK > 0.5 ? ZNAME[_zT] : null; _st.k = _zK; _st.u = _zU; _st.len = _zLen;
+    return _st;
+  }
+
+  return { formOf: (id) => FORM[id] || 'deck', U, update, reset, groundAt, centreMix, stageMix, stagesOf: (id) => STAGE[id], stageSpan: (id, i) => [SPAN[i][0] * regLen[id], SPAN[i][1] * regLen[id]], props, XH, D };
 }

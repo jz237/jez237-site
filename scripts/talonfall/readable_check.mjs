@@ -120,6 +120,33 @@ for (let r = 1; r <= 15; r++) {
   }
 }
 
+// v3.5: the same measurement inside every stage (tunnel, cave, hall, sky) of every region: 45 places
+console.log('=== STAGES ===');
+for (let r = 1; r <= 15; r++) {
+  for (let i = 0; i < 3; i++) {
+    const kind = await page.evaluate(([rid, i]) => {
+      const T = window.__TALONFALL;
+      T.jumpRegion(rid, 0);
+      const st = T.getSim().state, sp = T.getRenderer().terrain.stageSpan(rid, i);
+      st.worldZ = st.regionStartZ + sp[0] + (sp[1] - sp[0]) * 0.5; st.maxWorldZ = st.worldZ;
+      T.stepFrames(150);
+      // measure as the flyer, with one fresh shot in the middle of the playfield: a prowler sees ground fire drawn down at
+      // deck level, which is not where this check looks
+      for (const p of st.players) { p.form = 'air'; p.morphT = 0; p.morphCd = 5; }
+      st.enemyShots.length = 0;
+      // ...and away from the craft, so the shield bubble is not what it is measured against
+      st.enemyShots.push({ id: 99999, x: st.players[0].x > 0 ? -6 : 6, z: -3, vx: 0, vz: 0, kind: 'orb', r: 0.52, hp: 99, age: 0, homing: 0, src: 'air' });
+      T.getRenderer().render(st, 0.016, []);
+      return T.getRenderer().getStage().type;
+    }, [r, i]);
+    const m = await measureContrastOnCanvas();
+    const shotOk = m.shotMetric && (m.shotMetric.contrast >= MIN_SHOT_CONTRAST || m.shotMetric.chroma >= 110);
+    const sightOk = m.sightMetric && (m.sightMetric.contrast >= MIN_SIGHT_CONTRAST || m.sightMetric.chroma >= 90);
+    if (!shotOk || !sightOk || !kind) failed = true;
+    console.log(`R${String(r).padStart(2)} stage ${i + 1} ${String(kind).padEnd(6)}: shot=${JSON.stringify(m.shotMetric)} sight=${JSON.stringify(m.sightMetric)} -> ${shotOk && sightOk && kind ? 'PASS' : 'FAIL'}`);
+  }
+}
+
 // Boss kill readability check (Act 1 boss with active explosions & shots!)
 await page.evaluate(() => {
   window.__TALONFALL.jumpRegion(3, 1);
@@ -146,4 +173,4 @@ if (failed) {
   console.error('FAIL: Readability threshold not met');
   process.exit(1);
 }
-console.log('PASS: Shots and ground sight stay clearly readable across all 15 regions & boss kills!');
+console.log('PASS: Shots and ground sight stay clearly readable across all 15 regions, all 45 stages & boss kills!');
