@@ -4,6 +4,17 @@ const retired = '/games/2026-07-17/stunt-car-racer';
 export default {
   async fetch(request,env,ctx) {
     const {pathname} = new URL(request.url);
+    if (pathname === '/games/hosting-version.json') {
+      return Response.json({tree:env.GAMES_TREE}, {headers:{'Cache-Control':'no-store'}});
+    }
+    if (pathname === retired+'/sw.js') {
+      // Uninstall only this game's old offline worker, never other games' saves.
+      return new Response(`self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const k of await caches.keys()) if(/^scr-v[0-9]+$/.test(k)) await caches.delete(k);
+  await self.registration.unregister();
+})()));`,{headers:{'Content-Type':'application/javascript','Cache-Control':'no-store'}});
+    }
     if (pathname === retired || pathname.startsWith(retired+'/')) {
       return new Response('Game retired', {status:410,headers:{'Cache-Control':'no-store'}});
     }

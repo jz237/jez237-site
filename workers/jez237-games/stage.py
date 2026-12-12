@@ -44,6 +44,7 @@ def stage(ref,out,pinroot,pilot):
     cfg=json.loads(source(base+'wrangler.jsonc'))
     cfg.update(name='jez237-games',workers_dev=False,preview_urls=False)
     cfg.pop('routes')
+    cfg['vars']={'GAMES_TREE':'pilot' if pilot else git('rev-parse',ref+':games').decode().strip()}
     cfg['assets'].update(directory='./public',run_worker_first=['/games/2026-07-14/pinball-dreams-ii/*'],html_handling='none')
     (out/'wrangler.json').write_text(json.dumps(cfg,indent=2))
     (out/'pinball.js').write_bytes(source(base+'index.js'))
