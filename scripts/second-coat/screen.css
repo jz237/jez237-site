@@ -1,0 +1,6 @@
+@font-face{font-family:Barlow;src:url(assets/barlow-condensed-700-normal.woff2);font-weight:700}
+@font-face{font-family:Barlow;src:url(assets/barlow-condensed-600-normal.woff2);font-weight:600}
+@font-face{font-family:Mono;src:url(assets/ibm-plex-mono-400-normal.woff2)}
+@font-face{font-family:Display;src:url(assets/bodoni-moda-500-normal.woff2);font-weight:500}
+@font-face{font-family:Display;src:url(assets/bodoni-moda-500-italic.woff2);font-style:italic;font-weight:500}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0c1416;color:#faefd8;font:15px system-ui,sans-serif}#stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}#load{position:fixed;inset:0;background:#091316;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;font:16px Mono;letter-spacing:.18em}#load i{display:block;height:2px;width:240px;background:linear-gradient(to right,#a36b37,#ffda92,#a36b37);animation:pulse 2s ease-in-out infinite}#load small{opacity:.65;font-size:11px}@keyframes pulse{50%{transform:scaleX(.45)}}

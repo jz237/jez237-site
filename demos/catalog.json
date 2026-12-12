@@ -1,5 +1,29 @@
 [
   {
+    "id": "039",
+    "title": "The Second Coat · Philadelphia 2126",
+    "category": "Three.js · Interactive film",
+    "description": "A yellow brushstroke survives two centuries on a Port Richmond wall. Follow it back to 1926, step into the sign shop and choose how the next painter finishes the V.",
+    "url": "second-coat/",
+    "image": "assets/second-coat.jpg",
+    "imageAlt": "The Vale Signs advertisement on brick beside a bakery, reflected in wet streetcar tracks at dusk in Port Richmond",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/second-coat",
+    "features": [
+      "Nine movements in 10:50, with an original electronic score",
+      "Walk the block, visit the workbench or ride a streetcar",
+      "Hold the camera still and compare any two years from 1926 to 2126",
+      "Inspect the paint layers and choose the final stroke"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Web Audio",
+      "Two endings"
+    ],
+    "note": "Choose Watch film or Explore the street. Drag to look, walk with WASD or the touch arrows, and press X to switch between the film and the street. Use Smoother in Settings on slower devices."
+  },
+  {
     "id": "038",
     "title": "The Impossible Aquarium",
     "category": "Three.js · Interactive film",

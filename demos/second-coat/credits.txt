@@ -1,0 +1,84 @@
+THE SECOND COAT
+Philadelphia 2126   /   Port Richmond
+
+A fictional corner and two centuries of sign work. Through 2026 the street is an interpretation of the historical record. The flood, its date, the adaptation projects and the urban fabric after 2026 are invented. The business names, building histories, performances and characters are original to this story.
+
+The block models a Richmond Street commercial frontage facing a side street. In scene coordinates +X runs along the corridor, roughly northeast. The Delaware lies on the –Z side, roughly southeast. Beyond the homes is an industrial edge, a later road deck, sidings and a working waterfront. Those distances are shortened to fit the stage. The set cannot be used to infer a real view from a specific address.
+
+REFERENCE SHELF
+
+Record pages, maps, articles and photographs below were used for research only. No archive images, screenshots or audio from these sites are part of the scene. Rights to the individual records remain with their respective holders unless explicitly released. The descriptions flag the difference between collection-level context and dated individual items.
+
+01  Free Library of Philadelphia
+    Richmond & Allegheny Depot, 22 September 1921. John Gibb Smith Trolley Car Collection, pdcsm00698, print 20974. A local location and date for the transit setting. The catalog offers reproduction services.
+    https://libwww.freelibrary.org/digital/item/11428
+    https://libwww.freelibrary.org/digital/item/11429
+
+02  City of Philadelphia, PhillyHistory
+    Archive search around 2505 Salmon Street. Includes C-21587, a cellar door at 2526 Richmond Street. Used for the treatment of small service openings. Item date unverified. Consult the archive for item rights.
+    https://www.phillyhistory.org/PhotoArchive/Search.aspx?action=link&address=2505+SALMON+ST&type=address
+
+03  Greater Philadelphia GeoHistory Network
+    Historic map viewer. The 1933 zoning and 1942 land-use layers are useful context for the adjoining commercial, residential and industrial uses. Reproduction varies by map and contributing institution.
+    https://www.philageohistory.org/tiles/viewer/
+
+04  Temple University Libraries, Special Collections Research Center
+    Housing Association of the Delaware Valley Photographs. Collection-level reference for housing and street scale. No single frame is assigned to 1926. Individual records have their own rights conditions.
+    https://digital.library.temple.edu/digital/collection/p245801coll13
+
+05  Library of Congress, Historic American Engineering Record, PA-574
+    Philadelphia Electric Company, Richmond Power Station. Describes the site on the Delaware between Lewis Street and Erie Avenue, acquired in 1923, and its first turbine hall by 1925. Industrial massing and the waterfront edge. Check the individual HAER rights statement before reproducing material.
+    https://tile.loc.gov/storage-services/master/pnp/habshaer/pa/pa3800/pa3815/data/pa3815data.pdf
+
+06  Pennsylvania Trolley Museum
+    Philadelphia Transportation Company 8042. The 1923 order, single-end cars and later changes are references for the early car's arrangement. Museum text and photographs are reference only.
+    https://pa-trolley.org/collection/philadelphia-transportation-company-8042/
+    Electric City Trolley Museum Association, Nearside cars. Earlier fleet and the introduction of a center exit.
+    https://ectma.org/nearside-cars/
+
+07  New York City Department of Transportation, Brooklyn Streetcar Feasibility Study
+    Case study of Philadelphia's Route 15, including the 1992 bus substitution and 2005 return. Service changes during reconstruction are simplified in this film.
+    https://www.nyc.gov/html/dot/downloads/pdf/201108_redhook_sc_final_report.pdf
+    Philadelphia Chapter NRHS, Richmond Street, February 2015. Tracks, temporary infrastructure and the rail yard.
+    https://www.trainweb.us/phillynrhs/RPOTW160320.html
+    SEPTA, 12 June 2024. Restored green and cream PCC cars and mixed bus operation on Girard Avenue and Richmond Street.
+    https://wwww.septa.org/news/septa-announces-return-of-historic-pcc-trolleys-to-route-15/
+
+08  Delaware Expressway and industrial change
+    Archaeological investigations in the River Wards and a historical overview of the expressway. The staged work in the 1960s and 1970s is a composite chronology. Dates of individual spans, the demolished rear room and its address are fictional.
+    https://diggingi95.com/
+    https://philadelphiaencyclopedia.org/essays/i-95/
+    Historic engineering context for the Reading yard, report dated March 2004.
+    https://aecom-burlington.com/SAA/Phase-IA-I-95-GIR-Sensitivity-Study-March-2004.pdf
+
+09  Richmond Street south of Allegheny
+    Wikited, 1 August 2009, west-side shops including Krakus. A neighborhood grocery and its Polish American customers informed the small businesses. Wikimedia Commons lists GFDL terms. No reuse here.
+    https://commons.wikimedia.org/wiki/File:Port_Richmond_Philiadelphia_Krakus.jpg
+    OCF Realty, 7 April 2025. Street-level commercial views and current redevelopment on the corridor between Ann and Allegheny.
+    https://www.ocfrealty.com/naked-philly/port-richmond/mixed-use-building-approved-on-trolley-line-in-port-richmond/
+
+ASSET LEDGER
+
+The architecture, lettering geometry, vehicles, clothing, animation tracks, scores, sound generators, shaders and interface were authored for this work. The street, props and interiors are built in code. The physical sign and its derivatives use the same vector paths from src/art.js. Address and transit markings are interpretive. No claim is made for historically exact fleet shapes, paint shades, stops, traffic hardware, wire heights or individual opening dates.
+
+Three.js r170 and the RoundedBoxGeometry and BufferGeometryUtils add-ons, MIT. See assets/three-license.txt. Bundled by esbuild. Barlow Condensed, IBM Plex Mono and Bodoni Moda supplied via Fontsource under SIL Open Font License 1.1. License files are in assets. Display text uses locally available Georgia and Arial where indicated in the source.
+
+Poly Haven, CC0 under https://polyhaven.com/license
+Downloaded photographic diffuse and OpenGL normal maps. Selected from multiple brick and pavement candidates, recompressed as WebP, scaled and tiled in world coordinates. Paint, wear, wetness and reflections are calculated at runtime. Tonemapped panorama files were downsampled for the sky.
+
+    brick, brick-n        https://polyhaven.com/a/red_brick_03
+    row, row-n            https://polyhaven.com/a/red_bricks_04
+    tar, tar-n            https://polyhaven.com/a/asphalt_02
+    setts, setts-n        https://polyhaven.com/a/cobblestone_floor_01
+    cement, cement-n      https://polyhaven.com/a/concrete_wall_007
+    plaster               https://polyhaven.com/a/painted_worn_brick
+    oak                   https://polyhaven.com/a/oak_wood_planks
+    day                   https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky
+    sky                   https://polyhaven.com/a/industrial_sunset_puresky
+
+Four small interior views, generated specifically for the work using built-in ImageGen. The original atlas is assets/interiors.png. The glass shader samples individual rooms with a viewing-angle offset. It contains no shop lettering. The separate walkable sign shop has a 3D interior. The full prompt is in assets/Studio-notes.txt in the source project.
+
+The chapter strip and all presentation stills were captured in Chrome from the interactive scene. The stereo Web Audio score and effects are synthesized in the browser from noise buffers, tuned partials, oscillators, envelopes and filters. No stock music or paid API was used.
+
+Project source
+https://github.com/jz237/jez237-site/tree/main/scripts/second-coat
