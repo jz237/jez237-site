@@ -22820,5 +22820,60 @@
     ]
    }
   ]
+ },
+ "2026-12-11-factual-infographic-factual-infographic-turkish-van-pattern": {
+  "dek": "The Turkish Van is a muscular, broad-chested natural breed from the Middle East. Its white body, colored head markings and brush-like colored tail form the characteristic van pattern.",
+  "glance": [
+   [
+    "Origin",
+    "Middle East"
+   ],
+   [
+    "Pattern",
+    "White body with colored head and tail"
+   ],
+   [
+    "Eyes",
+    "Amber, blue or one of each"
+   ],
+   [
+    "Maturity",
+    "3 to 5 years, according to CFA"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Build and head",
+    "body": [
+     "The Turkish Van has a sturdy, moderately long body, substantial legs and a broad chest. Males are substantially larger than females. Its head forms a broad wedge with gentle contours, prominent cheekbones and a rounded muzzle. Moderately large, feathered ears sit high and apart."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   },
+   {
+    "heading": "Pattern and color variation",
+    "body": [
+     "The van pattern combines a chalk-white body with colored markings on the head and tail. A white blaze divides the head markings, and small additional body spots are permitted. The term van pattern also applies to other breeds, so the pattern alone does not establish breed identity.",
+     "The colored areas can be red or auburn, cream, black, blue, tortoiseshell or tabby. Eye colors include amber, blue and odd-eyed, meaning one amber and one blue eye. These eye variations can occur across coat colors."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   },
+   {
+    "heading": "Seasonal coat and slow maturity",
+    "body": [
+     "The long tail has a full brush appearance. The soft, silky or cashmere-like coat is noticeably shorter in summer and longer and thicker in winter. The neck ruff becomes more pronounced as the cat matures.",
+     "CFA places full maturity at 3 to 5 years, while GCCF describes three years or more. Young cats may have shorter coats and less developed ruffs. The breed comes from the rugged, climatically varied Middle East."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   }
+  ]
  }
 }

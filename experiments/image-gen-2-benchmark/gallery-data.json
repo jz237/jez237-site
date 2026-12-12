@@ -43284,5 +43284,107 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-11-factual-infographic-factual-infographic-turkish-van-pattern",
+    "title": "Factual infographic: Turkish Van — Pattern, Build and Seasonal Coat",
+    "tests": "factual_subtype: cat-infographic; cat_category: cat-breeds; ; archive_slot=2026-12-11T20:20; concept=turkish-van-pattern-seasonal-coat-profile; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished Cat Atlas educational infographic itself, not a mockup. Title: TURKISH VAN. Subtitle: Pattern, build and seasonal coat. Rich luminous colored-pencil and gouache natural-history illustration on cool pale mineral paper, auburn, ivory and slate palette. Flowing asymmetric unboxed composition, no dashboard cards. A large anatomically accurate adult auburn-and-white Turkish Van strides in three-quarter view across the lower center, muscular broad chest, substantial legs, moderately long torso, broad wedge head, well-spaced moderately large feathered ears, rounded muzzle and full colored brush tail sweeping upward. Exquisitely articulated fine fur, grounded paws, subtle warm rim light. Predominantly chalk-white body, separated auburn head patches, white blaze, colored tail. Around this dominant cat integrate useful studies at varied scales with fine curved leader lines and exceptionally readable typography. Put the following expanded explanations ON the infographic, using concise text with each corresponding diagram, not merely isolated labels:\nOrigin ribbon at upper left: \"Natural breed • Middle East\" and \"From a rugged region with a varied climate.\"\nHead study at upper right, frontal portrait, leaders to ears, cheekbones and muzzle: \"Broad wedge, gentle contours\", \"Feathered ears set high and apart\", \"Prominent cheekbones; rounded muzzle\".\nA small dorsal pattern study following the tail curve: \"Van pattern: colored head + tail on a chalk-white body\", \"White blaze divides head markings; small body spots are permitted.\" Important misconception line: \"A coat pattern, not proof of breed: other breeds can also show van markings.\"\nA graceful paired coat-silhouette study, clearly the same breed in summer and winter: \"Summer: noticeably shorter coat\" / \"Winter: longer, thicker coat\"; connect to hero tail with \"Soft, silky coat • full brush tail\" and \"The neck ruff develops with maturity.\"\nCompact eye study, three pairs of eyes in amber, blue and one of each, accurately same feline anatomy: \"Eyes: amber, blue, or odd-eyed (one of each).\"\nA few small illustrative head-and-tail color samples integrated along the lower edge, accurately labeled \"Auburn/red\", \"Cream\", \"Black\", \"Blue\", \"Tortoiseshell\", \"Tabby\". Explain \"Not only red: colored areas vary across the breed.\" Do not paint the whole cat these colors.\nNear the legs put \"Sturdy, muscular, broad-chested\" and \"Males are substantially larger than females.\" A slim developmental arc says \"Slow maturity: 3–5 years (CFA)\" and \"Young cats may have shorter coats and less developed ruffs.\"\nSmall source credit: \"Sources: Cat Fanciers’ Association; GCCF\". All illustration must stay faithful to these facts. No swimming stereotypes, personality claims, health claims or genetic mechanisms. Arrange educational material in a flowing visual journey with elegant title hierarchy, substantive legible explanations and open leader lines. Do not use fixed boxes or excessive blank decoration. The cat remains visually dominant while every explanatory study is meaningful and beautifully rendered.",
+    "image": "images/2026-12-11-factual-infographic-factual-infographic-turkish-van-pattern.jpg",
+    "thumb": "thumbs/2026-12-11-factual-infographic-factual-infographic-turkish-van-pattern.webp",
+    "color": "#d7cac3",
+    "date": "2026-12-11",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "turkish-van-pattern-seasonal-coat-profile",
+      "imageSha256": "2f7f810d96b6ffcad3827eb897cdcd7f3a4c92ff47ea9c09d627238bad4a2b0d",
+      "imageDHash": "1c8c8bb8c2d26425"
+    },
+    "factualInfographic": {
+      "topic": "Turkish Van",
+      "description": "Turkish Van breed origin, identifying build, van markings, seasonal coat, eye and color variation, and slow maturity.",
+      "sourceNote": "CFA breed standard and GCCF breed description: https://cfa.org/breed/turkish-van/; https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/turkish-van/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-12T01:21:07.038549+00:00",
+        "sources": [
+          {
+            "id": "cfa",
+            "publisher": "The Cat Fanciers’ Association",
+            "title": "Turkish Van and breed standard",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://cfa.org/breed/turkish-van/"
+          },
+          {
+            "id": "gccf",
+            "publisher": "Governing Council of the Cat Fancy",
+            "title": "Turkish Van",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/turkish-van/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The Turkish Van is a natural breed from the rugged, climatically varied Middle East.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "The Turkish Van is a sturdy, muscular, broad-chested cat with substantial legs and a moderately long body. Males are substantially larger than females.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "The head is a broad wedge with gentle contours, prominent cheekbones and a rounded muzzle. Moderately large ears are set high and apart, with feathering inside.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "The van pattern is a chalk-white body with colored head and tail markings; a white blaze divides the head markings. Small additional body spots are permitted. The term van pattern is also used in other breeds, so the pattern alone does not establish breed identity.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "The long tail has a full brush appearance. The soft, silky or cashmere-like coat is noticeably shorter in summer and longer and thicker in winter. The neck ruff becomes more pronounced with maturity.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "Eye colors include amber, blue, and odd-eyed, meaning one amber and one blue eye. These variations can occur across coat colors.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "Colored areas may be red or auburn, cream, black, blue, tortoiseshell or tabby; the breed is not limited to red markings.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "Full maturity is slow: CFA gives 3 to 5 years; GCCF describes three years or more. Young cats may have shorter coats and less developed ruffs.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
