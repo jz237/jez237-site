@@ -1,6 +1,6 @@
 // Generate the rocks and their light-space visibility in parallel with the prologue.
-import {field} from './regolith.js'
-import {T} from './atelier.js'
+import {field} from './regolith.js?v=5'
+import {T} from './atelier.js?v=5'
 const scene=new T.Scene,transfer=[]
 field(scene,{})
 const bodies=scene.children.map(o=>{
@@ -14,3 +14,6 @@ const bodies=scene.children.map(o=>{
  return {attributes,matrix,count:o.count}
 })
 self.postMessage(bodies,transfer)
+import {basin} from './geology.js?v=5'
+let terrain=basin()
+self.postMessage({terrain},[terrain.heights.buffer,terrain.atlas.buffer])

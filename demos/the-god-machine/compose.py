@@ -1,5 +1,5 @@
 """Original score, 'A Small Eternity'. Run with Python + NumPy to regenerate."""
-import numpy as np, wave
+import numpy as np, wave, subprocess
 from pathlib import Path
 out=Path(__file__).parent/'audio'
 rng=np.random.default_rng(171)
@@ -11,6 +11,10 @@ def save(name,v):
     print(name,round(np.max(abs(v[0]-v[-1])),5))
     with wave.open(str(out/(name+'.wav')),'w') as f:
         f.setparams((1 if v.ndim==1 else 2,2,sr,0,'NONE',''));f.writeframes((v*32767).astype('<i2').tobytes())
+    if name in ('orbit','pendulum','tide','birth','weight'):
+        src=out/(name+'.wav')
+        subprocess.run(['ffmpeg','-y','-v','error','-i',str(src),'-compression_level','10',str(src.with_suffix('.flac'))],check=True)
+        src.unlink()
 def note(n):return 55*2**(n/12)
 def env(t,a,d):return (1-np.exp(-t/a))*np.exp(-t/d)
 S=np.sin
@@ -31,7 +35,7 @@ def choir(side):
     return y
 save('birth',np.stack([choir(-1),choir(1)],axis=1))
 save('tide',S(pi*t*55)+.45*S(pi*t*82.5)+.25*S(pi*t*110))
-for name,length,f,d in [('tick',.16,1877,.017),('ratchet',.33,588,.044),('lock',1.6,128,.21),('crystal',3.4,660,.53),('weight',4,43,.53)]:
+for name,length,f,d in [('ratchet',.33,588,.044),('lock',1.6,128,.21),('crystal',3.4,660,.53),('weight',4,43,.53)]:
     t=clock(length);v=0
     for j,r in enumerate([1,1.008,2.02,3.98,5.44,7.21]):
         v=v+S(pi*f*r*t+(.04 if name=='crystal' else .82)*S(pi*t*7))*env(t,.001 if f>100 else .09,d/(1+j*.1))/(1+j*.34)

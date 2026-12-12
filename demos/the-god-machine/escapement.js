@@ -1,4 +1,4 @@
-import {group,bar,bolt,band,rim,wheel,steel,gold,brass,bronze,ink,black,PI} from './forge.js'
+import {group,bar,bolt,band,rim,wheel,steel,gold,brass,bronze,ink,black,PI} from './forge.js?v=5'
 export function escapement(root){
  const mount=group(root,0,-1.55,.794),fork=group(mount),escape=group(mount,0,.498,0)
  wheel(escape,18,brass,.026)

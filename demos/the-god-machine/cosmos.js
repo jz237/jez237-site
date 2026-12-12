@@ -1,7 +1,7 @@
-import {genesis} from "./genesis.js"
+import {genesis} from "./genesis.js?v=5"
 import * as T from './vendor/three.module.js'
-import {rand,group,tau} from './forge.js'
-import {ease} from './machine.js?v=2'
+import {rand,group,tau} from './forge.js?v=5'
+import {ease} from './machine.js?v=5'
 // Each point is a luminous dust mote in a wound stellar density wave.
 export function universe(scene,sets,shine,planets){
  let world=group(scene),focus=group(world,0,0,-15),clouds=[]

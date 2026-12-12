@@ -1,20 +1,27 @@
-# The God Machine · Director’s Cut (4.0)
+# The God Machine: Infinity · 5.0
 
-Nine minutes and eighteen seconds. Start at the pin of light in the centre of the instrument. Each landscape can be held and inspected in real time; the final frame stays alive until you decide to return.
+An interactive clock in eleven movements. 9 minutes 18 seconds; the last image continues to run.
 
-- Start: heart / Space. Home: H. Replay: R. Sound: M. Fullscreen: F.
-- P pauses the film and sound without locking the camera. Drag to turn around the subject; pinch or scroll to move in. X restores the camera in the extended acts or detaches tracking in the prologue.
-- Use [ and ] to step among acts. Move the pointer or tap to show the same controls on the screen. D toggles diagnostics.
-- For the modular source, run python3 -m http.server 8390 --bind 127.0.0.1 in this directory and open http://127.0.0.1:8390/ in a WebGL 2 browser. All assets are local.
+Run `python3 -m http.server 8390 --bind 127.0.0.1` in this folder and open http://127.0.0.1:8390/ in a WebGL 2 browser. No package manager, API keys, account, remote fonts or generation service needed.
 
-## Production notes
+## Controls
 
-The opening is an articulated mechanical instrument, not a recording. Geometry is batched in forge.js and driven in machine.js. The four synchronized synthesizer layers and four active impulse sounds plus the retired tick can be regenerated with compose.py (Python/NumPy). The Long Cut contributed ten ElevenLabs music_v2_5 cues and thirteen eleven_text_to_sound_v3 effects. This pass adds a pressure release and two new v3 mechanical recordings, edited into four alternating contact and resonance samples. The animated pallet in escapement.js and the Web Audio scheduler use the same clock: 500 ms between releases, 66 ms from release to catch. The local mixer decodes the upcoming movement, plays complementary gain envelopes across cuts, then releases expired buffers. No browser API keys or generation services.
+- Touch the heart or press Space to start. H returns to the instrument; R replays. F fullscreen; M sound.
+- Drag to orbit, pinch or scroll to approach. Click a moving part, repair beetle or sealed bearing on the idle instrument to follow it. X detaches or resets the camera. The pointer subtly affects the arms, the beetles and the cathedral.
+- P holds the clock and score while leaving the camera free. [ and ] change chapters. D displays timing, render statistics and audio peak.
+- U or the diamond toggles Ultra optics. WebGL 2 renders the geometry and depth effects in both modes. Ultra raises the resolution budget and adds depth-traced reflections and contact shadows. With a compatible hardware adapter it also runs a WebGPU compute pass for scattered light and a WGSL reconstruction pass. D identifies the active path. No WebGPU is required.
+- The controls appear on touch or pointer movement and sleep when idle.
 
-After the 46-second prologue, cinema.js loads one of eight 64-second environments at a time. The camera and shaders share the presentation clock. Sources: orbit.js (orbital mechanics), worlds.js (waves and the vault), lives.js (membranes, filaments and data architecture), beyond.js (optical illusions and the concluding transformation). Geometry is released between acts. The black hole bends rays via an artistic adaptive integrator rather than an exact geodesic solver. The sea uses a superposition of trochoidal waves with a procedural reflection, informed by NVIDIA GPU Gems, chapter 1, Effective Water Simulation from Physical Models. Light shafts are approximations, not volumetric path tracing. Three.js MIT license in vendor/LICENSE.
+## Chapter clock
 
-Periapsis: regolith.js builds faceted, fractured and aggregate forms with object-space mineral grain. Bennu, Ryugu and Itokawa were visual references; no photographs are mapped onto the rocks. The nearest ridge uses light-space visibility samples at four tumble angles. The worker in survey.js prepares its geometry and the instanced bands during the opening. Without a module worker, the same deterministic geometry is built synchronously. The distant ring is a continuous approximation that gives way to the discrete field through the edge-on turn.
+0:00 The Instrument · 0:46 Periapsis · 1:38 Scar · 2:22 Thalassa · 3:06 The Drowned Cathedral · 3:52 Larvae · 4:21 Aeons · 5:05 The Builders · 6:06 Umbra · 7:10 Fold · 8:14 Arbor · 9:18 Hold
 
-## Time marks
+## Production
 
-0:00 The Instrument · 0:46 Periapsis · 1:50 Thalassa · 2:54 Cathedral · 3:58 Larvae · 5:02 The Archive · 6:06 Umbra · 7:10 Fold · 8:14 Arbor · 9:18 Hold
+The original machine in forge.js and machine.js is batched from moving hierarchies. escapement.js shares the audio phase: successive releases are 500 ms apart, the catch follows by 66 ms. keepers.js animates the folding wing covers, articulated legs and a hidden chamber. cinema.js prepares adjacent chapters, lens.js refracts between two live views and ultra.js is the optional WebGPU presentation pass.
+
+regolith.js builds fractured near-field bodies and instanced bands. Bennu, Ryugu and Itokawa were visual references only. survey.js computes their geometry, the nearest ridge's light-space masks and the surface atlas of geology.js during the prologue. A synchronous fallback is used if a module worker is unavailable. lowpass.js flies a filtered path above the same sampled terrain. The distant globe and ring plane are evaluated per ray. eons.js animates the mantle, weather, cities and orbital infrastructure on the planet. builders.js reuses the actual instrument matrices. The seas in worlds.js use a sum of trochoidal waves and an approximate reflection, informed by NVIDIA GPU Gems ch. 1. The void in beyond.js uses an artistic ray integrator, not a GR solver.
+
+music.js uses rolling Web Audio buffers and a generated stereo impulse response. The four synthesizer layers and four synthesized one-shots can be regenerated locally with compose.py (Python, NumPy, ffmpeg). Five PCM sources are stored as lossless FLAC to reduce download size. The score includes ten original ElevenLabs music_v2_5 cues and mechanical/environmental effects created with eleven_text_to_sound_v3. Infinity adds five new rendered effects. All playback assets are local.
+
+Three.js MIT license: vendor/LICENSE.

@@ -1,6 +1,6 @@
-import {escapement} from './escapement.js'
+import {escapement} from './escapement.js?v=5'
 import * as T from './vendor/three.module.js'
-import {tau,PI,group,polar,mesh,bar,bolt,rim,band,ball,wheel,batch,ink,steel,dial,gold,brass,bronze,glass,black,ember} from './forge.js'
+import {tau,PI,group,polar,mesh,bar,bolt,rim,band,ball,wheel,batch,ink,steel,dial,gold,brass,bronze,glass,black,ember} from './forge.js?v=5'
 export const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
 export function build(scene){
  const root=group(scene),face=group(root),arms=[],lids=[],orbits=[],gears=[],planets=[]
@@ -100,7 +100,7 @@ export function build(scene){
  }
  }
  let {sets,sync}=batch(root)
- function drive(time,t,hover,tickPhase){
+ function drive(time,t,hover,tickPhase,gaze){
  let open=ease((t-9)/5),iris=ease((t-13)/3),settle=.025*Math.sin((t-14)*6)*Math.exp(-Math.abs(t-14)*3)*open
  let idle=time
  mantle.scale.set(1,1,1);mantle.position.z=-1.7*(1-ease((t-10)/2.84))
@@ -115,7 +115,7 @@ export function build(scene){
  })
  arms.forEach(({p,counter,links},j)=>{
  let k=ease((t-8.7-j*.09)/4.7)+settle
- p.position.set(k*1.73,0,k*.86);counter.position.z=-.47-ease((t-8-j*.13)/3)*1.46
+ let inspect=gaze&&t<0?.29*gaze.z*Math.pow(Math.max(0,gaze.x*Math.cos(j*PI/3)+gaze.y*Math.sin(j*PI/3)),4):0;p.position.set(k*1.73,0,k*.86+inspect);counter.position.z=-.47-ease((t-8-j*.13)/3)*1.46
  links.forEach((l,i)=>{l.rotation.z=(i?1:-1)*(.105+.055*k);l.rotation.y=-k*.22;l.scale.x=1+.59*k})
  let u=Math.max(0,t-4.55-j*.12),phase=idle*.83+(u<.6?u*u/.12*0.1:u-.3)*1.9
  gears[j].forEach((g,i)=>{let n=[16,24,24,16][i];g.rotation.z=(phase*16*(i%2?-1:1)+(i%2?PI:0))/n})

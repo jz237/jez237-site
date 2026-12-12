@@ -1,6 +1,6 @@
-import {field,flight} from './regolith.js'
-import {build} from './machine.js?v=4'
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth} from './atelier.js'
+import {field,flight} from './regolith.js?v=5'
+import {build} from './machine.js?v=5'
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth} from './atelier.js?v=5'
 export function periapsis(scene,u){
  const r=rng(501),disk=group(scene)
  sky(scene,u,`void main(){vec3 p=normalize(ray),sun=normalize(vec3(-.61,.107,-1.));float d=length(p-sun);

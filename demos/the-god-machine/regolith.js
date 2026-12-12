@@ -1,6 +1,6 @@
 // The near field has actual chipped planes, clefts and cavities. World-light terms
 // use the same solar vector as the atmosphere. Texture coordinates never leave the rock.
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,rail,clouds,smooth} from './atelier.js'
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,rail,clouds,smooth} from './atelier.js?v=5'
 const sun=new V(-.61,.107,-1).normalize()
 const skyTrack=[[0,11,6,34,0,0,0,-.35],[12,-3,3.6,23,0,1,0,-.08],
  [19,-7,.32,19,-1,.1,0,.025],[22,-9,.002,17,-1,0,0,0],[24,-10,.025,16,-2,.02,1,.005],
@@ -21,7 +21,7 @@ function noise(x,y,z){
  }
  return out-.5
 }
-function stone(seed,family,detail,hero=false){
+export function stone(seed,family,detail,hero=false){
  let random=rng(seed),g=new T.IcosahedronGeometry(1,detail),p=g.attributes.position
  const planes=Array.from({length:17},()=>[new V(random()-.5,random()-.5,random()-.5).normalize(),.63+random()*.33])
  const axis=new V(.16+random()*.4,.9,random()*.36).normalize()
@@ -184,8 +184,9 @@ let prepared
 export function survey(){
  if(location.protocol==='file:'||!globalThis.Worker)return
  try {
- const worker=new Worker(new URL('./survey.js',import.meta.url),{type:'module'})
- worker.onmessage=e=>{prepared=e.data;worker.terminate()}
+ const worker=new Worker(new URL('./survey.js?v=5',import.meta.url),{type:'module'})
+ worker.onmessage=e=>{if(e.data.terrain){land=e.data.terrain;worker.terminate()}else prepared=e.data}
  worker.onerror=()=>worker.terminate()
  } catch { /* sandboxed embeds and the offline page generate synchronously */ }
 }
+export let land

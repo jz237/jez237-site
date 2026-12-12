@@ -14,14 +14,20 @@ export function studio(renderer,scene){
  c.fillStyle='#10121d';c.fillRect(0,0,w,h)
  for(let [x,y,a,b,col] of [[380,55,230,100,'#ffebc4'],[460,176,120,6,'white'],[695,140,70,200,'#ffefd5'],[16,80,215,140,'#b5deff'],[50,250,165,15,'white'],[820,335,180,45,'#e69e67'],[225,360,170,32,'#546484'],[300,85,12,280,'white']]){c.fillStyle=col;c.fillRect(x,y,a,b)}
  });t.colorSpace=T.SRGBColorSpace;t.mapping=T.EquirectangularReflectionMapping
- let pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(t).texture;pm.dispose();t.dispose();scene.environmentIntensity=1.15
+ let pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(t).texture;pm.dispose();t.dispose();scene.environmentIntensity=.67
 }
 const scratch=paint(1024,1024,(c,w,h)=>{
- c.fillStyle='#ddd';c.fillRect(0,0,w,h)
+ c.fillStyle='#e2dfdc';c.fillRect(0,0,w,h)
+ let value=1234,rng=()=>((value=Math.imul(value,16807)>>>0)/4294967296)
+ for(let i=0;i<150;i++){
+ let x=rng()*w,y=rng()*h,r=3+rng()**3*46,g=c.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,'rgba(26,19,14,.32)');g.addColorStop(1,'rgba(21,10,8,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ }
+ for(let i=0;i<220;i++){let x=rng()*w,y=rng()*h;c.beginPath();c.moveTo(x,y);c.lineTo(x+48*(rng()-.5),y+40*(rng()-.5));c.strokeStyle='rgba(18,11,8,.28)';c.stroke()}
  for(let i=0;i<4500;i++){c.strokeStyle='rgba(29,20,17,'+rand()*.23+')';c.beginPath();c.arc(512,512,rand()*730,rand()*6,rand()*6);c.stroke()}
  for(let i=0;i<60000;i++){c.fillStyle='rgba(0,0,0,'+rand()*.44+')';c.fillRect(rand()*w,rand()*h,1+rand()*3,1)}
 })
-function metal(color,m=.91,r=.27){return new T.MeshStandardMaterial({color,metalness:m,roughness:r,map:scratch,bumpMap:scratch,bumpScale:.00037})}
+function metal(color,m=.91,r=.27){return new T.MeshPhysicalMaterial({color,metalness:m,roughness:r,map:scratch,bumpMap:scratch,bumpScale:.00047,roughnessMap:scratch,anisotropy:.275,anisotropyRotation:Math.PI*.5,clearcoat:.104,clearcoatRoughness:.31,clearcoatMap:scratch})}
 export const gold=metal(0xffc471),brass=metal(0xd28b46,.86,.34),bronze=metal(0x824329),steel=metal(0x84939e),ink=metal(0x192333,.72,.31),black=metal(0x080910,.56),glass=new T.MeshPhysicalMaterial({color:0x7fadc0,metalness:.47,roughness:.13,clearcoat:1,transparent:true,opacity:.49,depthWrite:false}), ember=new T.MeshBasicMaterial({color:0xffae52})
 function dialTexture(){
  let t=paint(4096,256,(c,w,h)=>{

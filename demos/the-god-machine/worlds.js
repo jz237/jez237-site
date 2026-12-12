@@ -1,4 +1,4 @@
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js'
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=5'
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js'
 export function thalassa(scene,u){
  const r=rng(782)
@@ -11,10 +11,24 @@ export function thalassa(scene,u){
  float f=fb(p+fb(p*2.)),b=smoothstep(.34,.69,f)*smoothstep(0.,.09,h);
  c=mix(c,mix(vec3(.64,.19,.133),vec3(.021,.009,.055),smoothstep(.38,.68,f)),b);
  float eclipse=ramp(.067,.064,length(d-normalize(light()+vec3(.24-.007*t,.005,0.))));
+ // The eclipse corona has the divisors of the instrument's dial.
+ vec2 rel=d.xy-light().xy;float a=atan(rel.y,rel.x);
+ float alignment=ramp(23.,34.,t)*ramp(42.,34.,t);
+ float divisions=pow(.5+.5*cos(96.*a+t*.67),19.);
+ float flare=exp(-abs(rad-.096)*622.)+.6*exp(-abs(rad-.078)*810.);
+ c+=alignment*vec3(1.,.69,.31)*(.42*flare+.82*divisions*ramp(.096,.084,rad)*ramp(.074,.081,rad)+.32*pow(.5+.5*cos(6.*a),24.)*ramp(.24,.083,rad));
  c+=vec3(1.,.48,.15)*(.058/(rad+.012)+6.*ramp(.057,.055,rad))*(1.-b*.88);
  return mix(c,vec3(.014,.006,.028),eclipse*(1.-b));
  }`
- sky(scene,u,atmosphere+'void main(){gl_FragColor=vec4(cloud(normalize(ray)),1.);')
+ sky(scene,u,atmosphere+`void main(){
+ vec3 v=normalize(ray);vec3 c=cloud(v);
+ if(cameraPosition.y<0.){
+ vec3 water=vec3(.004,.061,.098)*(.39+sat(v.y+.56))*(.37+fb(v*4.+.08*t));
+ vec2 radial=v.xz/max(.4,-v.y);
+ float shafts=pow(.5+.5*sin(37.*atan(radial.y,radial.x)+2.*sin(t*.67)),6.);
+ c=mix(c,water+vec3(.016,.12,.16)*shafts*length(radial)*.19,ramp(.0,-.21,cameraPosition.y));
+ }
+ gl_FragColor=vec4(c,1.);`)
  let sea=obj(scene,new T.PlaneGeometry(164,164,410,410).rotateX(-pi/2),shader(u,`varying vec3 w;varying vec3 normalW;
  void main(){vec3 p=position;vec2 grad=vec2(0.);
  vec2 d=vec2(.72,.69);float k=.54,a=.234;
@@ -38,7 +52,18 @@ export function thalassa(scene,u){
  col=mix(col,vec3(.009,.015,.041)+vec3(.025,.43,.75)*exp(-abs(height-6.)*1.81),occ*.87);
 
  col+=vec3(.09,.53,.94)*pow(.5+.5*cos(wake*4.-t*3.+f),7.)*exp(-abs(wake-3.-(t-31.)*.8)*.46)*ramp(28.,32.,t);
- gl_FragColor=vec4(mix(col,vec3(.71,.235,.134),smoothstep(30.,90.,length(w-cameraPosition))),1.);`))
+ if(!gl_FrontFacing){
+ vec3 u=normalize(w-cameraPosition);
+ float caustic=pow(.5+.5*cos(29.*f+6.*w.x+3.*w.z),7.);
+ col=vec3(.033,.36,.46)*(.28+caustic+max(0.,u.y)*1.84)*(.49+.71*f);
+ }
+ gl_FragColor=vec4(mix(col,gl_FrontFacing?vec3(.71,.235,.134):vec3(.008,.044,.067),smoothstep(30.,90.,length(w-cameraPosition))),1.);`,{side:T.DoubleSide}))
+ let deep=group(scene),aqua=glow(0x51bfd4)
+ for(let j=0;j<15;j++){
+ let hoop=ring(deep,2.28+.14*(j%6),j%2?.025:.12,j%2?aqua:material(0x35546d));hoop.rotation.x=pi*.5;hoop.position.set(0,-6-j*.71,-8.3)
+ }
+ instances(deep,new T.BoxGeometry,material(0x487780),72,(o,i)=>{let a=i*tau/72;o.position.set(3.03*cos(a),-8.38,-8.3+3.03*sin(a));o.rotation.y=-a;o.scale.set(.22,5.3,.086)})
+ clouds(deep,u,3200,(a,i)=>a(r()*14-7,-10+r()*10,r()*14-15,0x76edff,.57*r(),.043*r(),r()),'p.y=mod(p.y+seed*t,10.)-10.;b*=ramp(57.,60.,t);')
  let tower=group(scene),steel=material(0x182033),gold=material(0xee9559),em=glow(0x95edff)
  const cube=new T.BoxGeometry()
  let columns=instances(tower,cube,steel,860,(o,i)=>{
@@ -52,17 +77,25 @@ export function thalassa(scene,u){
  o.position.set(d*cos(a),h,d*sin(a));o.rotation.y=-a;o.scale.set(.044,.039,.105)
  })
  let beacon=lamp(tower,0x7bedff,160,0,8,2.1)
- instances(scene,cube,steel,150,(o,i)=>{let a=i*2.4,d=18+r()*33;o.position.set(cos(a)*d,-.4,sin(a)*d);o.scale.set(.7,2+r()**3*27,.75);o.rotation.z=.17})
+ instances(scene,cube,steel,150,(o,i)=>{let a=i*2.4,d=18+r()*33;if(sin(a)>0&&cos(a)>-.48&&cos(a)<.29)d+=27;o.position.set(cos(a)*d,-.4,sin(a)*d);o.scale.set(.7,2+r()**3*27,.75);o.rotation.z=.17})
  let dust=clouds(tower,u,5700,(add,i)=>{let a=r()*tau,d=2+r()*4;add(d*cos(a),r()*9,d*sin(a),i%2?0x62dfff:0xffb563,.84,.046*r(),r())},'p.y=mod(p.y+t*seed,10.);p.xz*=rot(t*.19);b*=sin(p.y*.314);')
+ for(let j=0;j<8;j++){
+ let arc=group(deep,0,-8.3-j*.76,-8.3);arc.rotation.x=pi*.5
+ let ringlet=ring(arc,2.28-j*.14,.087,steel)
+ instances(arc,cube,j%2?gold:steel,53,(o,i)=>{let a=i*tau/53+j*.34;o.position.set((2.2-j*.14)*cos(a),(2.2-j*.14)*sin(a),0);o.rotation.z=a;o.scale.set(.39,.068,.21)})
+ }
  return t=>{
+ deep.visible=t>57
+ if(t>57){if(!scene.fog)scene.fog=new T.FogExp2(0x043653,0);scene.fog.density=.117*smooth(t,58.5,61.5)}
+ else scene.fog=null
  tower.position.y=-15.8+16.1*smooth(t,20,40)
  for(let [i,a] of halos.entries()){a.rotation.x=pi/2-smooth(t,33+i*.7,53)*1.57+.2*sin(t*.44+i);a.rotation.y=t*.09+i*.29}
- return rail(t,[[0,-6,1.1,28,-14,1,-20,.08],[10,-1,1.6,21,-5,2,-14,.02],[22,4,.95,18,0,1.6,0,-.05],[34,7,3.7,15,0,4.5,0,0],[43,11,7,6,0,6,0,.14],[53,4,14,-8,0,6,0,.21],[64,-4,7,-5,0,7,0,-.06]])
+ return rail(t,[[0,-6,1.1,28,-14,1,-20,.08],[10,-1,1.6,21,-5,2,-14,.02],[22,4,.95,18,0,1.6,0,-.05],[34,7,3.7,15,0,4.5,0,0],[43,11,7,6,0,6,0,.14],[51,5,10,-9,0,6,0,.21],[55,2,5,-11,0,1,-6,.06],[58,.5,1.22,-11,0,.55,-8,.02],[60,.19,-1.4,-10,0,-5,-8.3,.14],[64,.01,-6.1,-8.51,0,-11,-8.3,.49]])
  }
 }
 export function cathedral(scene,u){
  const r=rng(93),vault=group(scene),metal=material(0xb9864b),blue=material(0x30475d),light=glow(0xffcc76)
- scene.fog=new T.FogExp2(0x091325,.064);scene.background=new T.Color(0x050a17)
+ scene.fog=new T.FogExp2(0x063354,.094);scene.background=new T.Color(0x050a17)
  let box=new RoundedBoxGeometry(1,1,1,1,.08)
  const shells=[]
  for(let j=0;j<14;j++){
@@ -89,9 +122,9 @@ export function cathedral(scene,u){
  // Something has been watching from the far side of the gate.
  let eye=obj(scene,new T.CircleGeometry(3.14,192),shader(u,`
  varying vec2 q;void main(){q=position.xy/3.14;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
- varying vec2 q;
+ uniform vec3 gaze;varying vec2 q;
  void main(){
- vec2 follow=vec2(.11*sin(3.*t)+.08,-.13)*ramp(54.,55.,t)*ramp(57.3,56.4,t);
+ vec2 follow=gaze.xy*gaze.z*.19+vec2(.11*sin(3.*t)+.08,-.13)*ramp(54.,55.,t)*ramp(57.3,56.4,t);
  vec2 p=q-follow;
  float r=length(p),a=atan(p.y,p.x),open=ramp(58.,61.5,t);
  float pupil=.29-.13*ramp(53.4,55.5,t)+open*.89;
@@ -109,10 +142,18 @@ export function cathedral(scene,u){
  c+=vec3(.56,.86,.99)*ramp(.102,.027,reflection)*.75;
  c+=vec3(.22,.63,.85)*exp(-abs(length(p-vec2(.12,.04))-.59)*91.)*ramp(-.14,.65,p.y);
  gl_FragColor=vec4(c*(1.-open),1.);`),0,0,-62.9)
+ let caustics=obj(scene,new T.CylinderGeometry(4.3,4.3,74,94,1,true).rotateX(pi/2),shader(u,`
+ varying vec3 pos;void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+ varying vec3 pos;void main(){
+ vec3 q=pos*.62+vec3(.08*t,0.,0.);
+ float water=fb(q+.7*sin(q.yzx+t*.36));
+ float beam=pow(1.-abs(2.*water-1.),15.);
+ float lt=pow(.5+.5*cos(q.z*6.+water*24.+t*.57),6.);
+ gl_FragColor=vec4(vec3(.021,.36,.48)*(.44*beam+.17*lt)*ramp(52.,4.,t)*ramp(21.,1.,length(cameraPosition-(pos+vec3(0,0,-30)))),1.);`,{side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,0,-30)
  let pilot=lamp(scene,0xff9232,117,0,0,0),back=lamp(scene,0x59ccff,140,0,0,-4)
  clouds(scene,u,14000,(a,i)=>a(r()*10-5,r()*10-5,-r()*70,0xffcc72,r(),.05*r(),r()),'p.xy*=rot(t*.15*seed);')
  return t=>{
- eye.visible=t>50&&t<61.48;eye.scale.y=.001+.999*smooth(t,50,53.5)*(1-.95*(smooth(t,56.16,56.39)-smooth(t,56.39,56.69)))
+ scene.fog.color.set(0x063354).lerp(new T.Color(0x091325),smooth(t,0,33));scene.fog.density=.094-.03*smooth(t,0,32);eye.visible=t>50&&t<61.48;eye.scale.y=.001+.999*smooth(t,50,53.5)*(1-.95*(smooth(t,56.16,56.39)-smooth(t,56.39,56.69)))
  let f=rail(t,[[0,0,0,7,0,0,0,0],[12,2,2,-3,0,0,-12,.69],[19,2.21,.26,-8.7,4.35,0,-10.65,1.18],[27,1,-2,-14,0,0,-24,.05],[41,-1,1,-41,0,0,-61,-1.25],[49,0,-.4,-54,0,0,-62,.03],[55,.17,.14,-54.86,0,0,-62,0],[59,0,0,-58,0,0,-62,0],[64,0,0,-66,0,0,-72,0]])
  cogs.rotation.z=t*.61;cogs.scale.setScalar(1.-smooth(t,49,54));pilot.position.set(2*cos(t*.37),2*sin(t*.37),f[2]-2);back.position.z=f[2]-9
  shells.forEach((o,i)=>o.rotation.z=(i%2?1:-1)*(t*.23+smooth(t,24,41)*5))

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js'
-import {group,tau,rand} from './forge.js'
-import {ease} from './machine.js?v=2'
+import {group,tau,rand} from './forge.js?v=5'
+import {ease} from './machine.js?v=5'
 // Planet surfaces: turbulent gas bands or rocky oceans, seen in the light of a newborn star.
 const noise=`
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
