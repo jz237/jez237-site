@@ -9,6 +9,400 @@
         "secondary": "royal blue",
         "texture": "aged newsprint, column rules, slight ink bleed"
       },
+      "currentDate": "2026-12-12",
+      "historicDate": "1986-03-03",
+      "displayDate": "Week of March 3-9, 1986",
+      "edition": "Issue 188 - Weekly 1986 Computer & Culture Chronicle",
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 188 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of March 3-9, 1986",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "A quest for virtue on the home computer",
+        "motifs": [
+          "Ultima IV fantasy map and eight virtues",
+          "Commodore keyboard and color online conversations",
+          "Halley spacecraft and solar-system navigation"
+        ],
+        "layout": "Warm aged newsprint, dense columns, red and blue section headers, halftone photographs, boxed modules, color accents, ink bleed and no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Ultima IV virtue quest dominates headline and illustration. March interview coverage, not a new release.",
+        "secondaryRail": "Feature headlines verbatim and fixed page-map jump lines. Top 5 Computer Games is an unranked March magazine selection, not a sales chart."
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-03-03.jpg",
+        "alt": "Newspaper artifact for March 3-9, 1986, led by Ultima IV and the quest for virtue",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "sources": [
+        {
+          "title": "Computer Gaming World no. 26, especially pp. 18–21, 24–26, 28–29",
+          "url": "https://archive.org/stream/Computer_Gaming_World_Issue_26/Computer_Gaming_World_Issue_26_djvu.txt",
+          "date": "1986-03"
+        },
+        {
+          "title": "COMPUTE!’s Gazette no. 33: online services, modem guide, programs and advertisements",
+          "url": "https://archive.org/stream/1986-03-computegazette/Compute_Gazette_Issue_33_1986_Mar_djvu.txt",
+          "date": "1986-03"
+        },
+        {
+          "title": "NASA/JPL CNEOS NEO Missions (retrospective encounter chronology)",
+          "url": "https://cneos.jpl.nasa.gov/missions/",
+          "date": "undated; accessed 2026-12-11"
+        },
+        {
+          "title": "Billboard Top Rock Tracks archive, March 8 rankings verified from full HTML",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-03-08/",
+          "date": "1986-03-08"
+        },
+        {
+          "title": "The Numbers domestic weekend box office",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1986/03/07",
+          "date": "1986-03-07"
+        },
+        {
+          "title": "Stereo Review cover, Sony car CD changer",
+          "url": "https://www.worldradiohistory.com/Archive-All-Audio/Archive-HiFI-Stereo/80s/HiFi-Stereo-Review-1986-03.pdf",
+          "date": "1986-03"
+        }
+      ],
+      "editorNote": "March magazine interviews and reviews accompany this week’s cinema and space events; coverage does not imply a new release.",
+      "morningLine": "The next great conquest may be a player’s own conscience.",
+      "lead": {
+        "headline": "Lord British makes virtue the object of the quest",
+        "dek": "Richard Garriott puts responsibility at the heart of Ultima IV.",
+        "body": [
+          "In the March Computer Gaming World, Richard Garriott describes an adventure whose central opponent is not simply a monster. Ultima IV asks the player to consider the consequences of conduct. Its opening moral questions build a character reflecting the person at the keyboard, making identification with that character essential to the design.",
+          "Truth, Love and Courage provide the foundations for eight virtues. Garriott contrasts this approach with earlier adventures in which stealing from shops could be necessary to survive. Here, the player’s responsibilities are part of the quest rather than an inconvenience to be set aside on the way to victory.",
+          "The world has expanded from the earlier games’ 64-by-64 tiles to 256 by 256: sixteen times the area. Mixed enemy parties can contain as many as sixteen creatures. Yet the increased scale serves a more personal ambition: the player should feel accountable for the actions of the adventurer.",
+          "Garriott says Ultima IV took two years to complete. Origin now has twenty-plus staff, including about a dozen in-house and outside programmers and translators, with Electronic Arts distributing its products into major retail chains. A possible Ultima IV: Part II for the following Christmas and Ultima V remain concepts in this interview, not promised releases."
+        ],
+        "sourceRefs": [
+          0
+        ],
+        "confidence": "same-month"
+      },
+      "stories": [
+        {
+          "headline": "QuantumLink wants Commodore owners to check in every night",
+          "body": [
+            "QuantumLink is turning the Commodore into a color meeting place. March COMPUTE!’s Gazette describes a service entered with its own system disk rather than ordinary terminal software. People Connection combines group conversation, private interaction and QGuides with scheduled events and information resources.",
+            "The quoted membership is $9.95 a month. Selected QLink Plus areas, including downloads and conferences, add six cents per minute, or $3.60 an hour. This is not an all-inclusive promise of unlimited use. Steve Case, vice president of marketing, calls the present service a starting point rather than an ending point.",
+            "Graphics and extensive error checking slow the system, Case explains, while the installed base of 300-baud modems remains a constraint. Meanwhile, Toronto PET User Group manages the three CompuServe SIGs formerly operated by Commodore. Commodore retains a CompuServe presence while giving exclusive marketing support to QuantumLink."
+          ],
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "Fly a home computer through the solar system as probes reach Halley",
+          "body": [
+            "The Halley Project puts a simulated solar system on a home computer just as real spacecraft converge on the comet. Gregg Williams’s March Computer Gaming World review describes ten increasingly difficult training missions and real-time navigation challenges in Mindscape’s Tom Snyder Productions game.",
+            "The $49.95 disk contains Commodore 64 and Atari 800-family versions; Williams played on Atari. An Amiga version is promised, without a verified price. Omar H. Khudari and Thomas F. F. Snyder head the development team. This is a simulation, not control of an actual probe.",
+            "The real encounters give the game a timely backdrop: Vega 1 passes within 9,000 kilometers of Halley on March 6, Suisei at 150,000 kilometers on March 8, and Vega 2 at 8,000 kilometers on March 9. Giotto’s encounter is still ahead, outside this issue’s week."
+          ],
+          "sourceRefs": [
+            0,
+            2
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "headline": "Sid Meier explains why Silent Service speeds up the quiet hours",
+          "body": [
+            "Sid Meier’s March Computer Gaming World designer’s notes explain the pacing of Silent Service. A Pacific submarine patrol can last weeks, but the player need not endure every quiet hour at its natural speed. Action runs in real time; routine travel is accelerated.",
+            "The Western Pacific chart can zoom to an eight-by-five-mile area. Separate battle stations organize the charts, bridge and binoculars, periscope, instruments and damage control. Water depths and views follow the boat’s location.",
+            "Meier says enemy escorts operate with limited information rather than an all-seeing knowledge of the submarine. These are the designer’s claims about the simulation, not independent naval testing or an announcement that the game has just launched."
+          ],
+          "sourceRefs": [
+            0
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Seikosha SP-1000",
+          "summary": "Period advertisement claims 100 characters/second draft output and a 24-by-18 near-letter-quality matrix. Claims are advertising, not independent testing.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "title": "Low-cost Commodore modem buying guide",
+          "summary": "Gazette limits its guide to modems below $300; says Commodore 1600 VICModem costs under $50. Most low-cost units are 300 baud, with 1200-bps models increasing.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "The Coordinator",
+          "detail": "March Gazette offers a multi-feature Commodore 64 high-resolution graphics utility.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "name": "Cataloger",
+          "detail": "Menu-based disk-library organization program for Commodore 128 and 64 in the March Gazette.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "name": "Number Construction Kit",
+          "detail": "Educational arithmetic program for Commodore 64, Plus/4 and 16 in March Gazette.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — unranked March magazine selection",
+          "items": [
+            "Ultima IV: Quest of the Avatar",
+            "Silent Service",
+            "The Halley Project",
+            "Survivor",
+            "F-15 Strike Eagle"
+          ],
+          "sourceRefs": [
+            0,
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "label": "Top 5 Movies — domestic weekend March 7-9",
+          "items": [
+            "Pretty in Pink",
+            "House",
+            "Down and Out in Beverly Hills",
+            "The Color Purple",
+            "Hannah and Her Sisters"
+          ],
+          "sourceRefs": [
+            4
+          ],
+          "confidence": "same-week"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "QuantumLink",
+          "price": "$9.95/month",
+          "note": "$9.95/month plus $0.06/minute in selected QLink Plus areas.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "CompuServe",
+          "price": "$39.95 registration",
+          "note": "$39.95 registration; prime-time $12.50/hour at 300 baud, $15 at 1200; non-prime $6/hour at 300, $12.50 at 1200. Period quoted rates, not modern prices.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Seikosha printer advertisement",
+          "price": "$239.95",
+          "note": "$239.95 cash price; continental-US UPS shipping/insurance $10; Commodore version includes graphics interface and cable. IBM version lists a separate $26 cable.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "item": "Party Songs",
+          "price": "$15.95",
+          "note": "$15.95 per disk; Christmas Carols and Party Songs bundle $28.95, plus postage, in John Henry Software advertisement.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "All The Kings Horses",
+          "song": "All The Kings Horses",
+          "artist": "The Firm",
+          "chart": "Billboard Top Rock Tracks (archive label: Mainstream Rock Airplay)",
+          "chartDate": "1986-03-08",
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 2,
+          "title": "These Dreams",
+          "song": "These Dreams",
+          "artist": "Heart",
+          "chart": "Billboard Top Rock Tracks (archive label: Mainstream Rock Airplay)",
+          "chartDate": "1986-03-08",
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 3,
+          "title": "What You Need",
+          "song": "What You Need",
+          "artist": "INXS",
+          "chart": "Billboard Top Rock Tracks (archive label: Mainstream Rock Airplay)",
+          "chartDate": "1986-03-08",
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 4,
+          "title": "Lying",
+          "song": "Lying",
+          "artist": "Peter Frampton",
+          "chart": "Billboard Top Rock Tracks (archive label: Mainstream Rock Airplay)",
+          "chartDate": "1986-03-08",
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 5,
+          "title": "Addicted To Love",
+          "song": "Addicted To Love",
+          "artist": "Robert Palmer",
+          "chart": "Billboard Top Rock Tracks (archive label: Mainstream Rock Airplay)",
+          "chartDate": "1986-03-08",
+          "sourceRefs": [
+            3
+          ],
+          "confidence": "exact-date"
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Highlander opens",
+          "summary": "Highlander enters the March 7-9 domestic weekend chart at number seven, below Pretty in Pink at number one.",
+          "sourceRefs": [
+            4
+          ],
+          "confidence": "same-week"
+        },
+        {
+          "headline": "Survivor on the keyboard",
+          "summary": "March COMPUTE!’s Gazette supplies a two-player Commodore 64 game called Survivor.",
+          "sourceRefs": [
+            1
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "periodAd": {
+        "headline": "Put a song on the Commodore",
+        "summary": "Party Songs — eighteen-song social entertainment disk for Commodore 64/128, advertised at $15.95 plus postage.",
+        "tagline": "Period advertisement summarized, not independently tested.",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "market": {
+        "headline": "Online membership is only part of the bill",
+        "summary": "QuantumLink quotes $9.95 monthly, with selected Plus areas adding six cents a minute. Compare hourly access charges as well as the modem on the desk.",
+        "sourceRefs": [
+          1
+        ],
+        "confidence": "same-month"
+      },
+      "worldAnchor": {
+        "headline": "Soviet and Japanese probes converge on Halley",
+        "summary": "Vega 1 encounters Halley on March 6, followed by Suisei on March 8 and Vega 2 on March 9. The international comet flotilla makes this a remarkable week of close approaches.",
+        "sourceRefs": [
+          2
+        ],
+        "confidence": "exact-date"
+      },
+      "bbsNote": {
+        "headline": "Commodore online life moves toward color and scheduled social events",
+        "summary": "March Gazette compares commercial services and profiles QuantumLink; all notes below are researched desk summaries, not invented BBS messages.",
+        "posts": [
+          {
+            "topic": "The social network",
+            "platform": "QuantumLink",
+            "text": "People Connection offers group and private interaction with QGuides; Steve Case wants an event-oriented service people visit nightly."
+          },
+          {
+            "topic": "The cost of conversation",
+            "platform": "QuantumLink",
+            "text": "$9.95 monthly membership; selected Plus areas add $3.60/hour. A special Commodore system disk is required."
+          },
+          {
+            "topic": "User-group stewardship",
+            "platform": "CompuServe / TPUG",
+            "text": "Toronto PET User Group manages three formerly Commodore-operated SIGs; Commodore retains message and conference resources."
+          },
+          {
+            "topic": "Beyond the large networks",
+            "platform": "American People/Link",
+            "text": "The March service directory lists $3.95/hour at 300 baud and $4.95/hour at 1200 baud during non-prime time; prime-time fees depend on the node."
+          }
+        ],
+        "sourceRefs": [
+          1
+        ]
+      },
+      "curiosity": {
+        "headline": "Your Commodore can lead the party sing-along",
+        "summary": "John Henry Software advertises Party Songs as an eighteen-song social entertainment disk for Commodore 64/128.",
+        "detail": "Lyrics appear on the television or monitor; the advertisement promises three-part harmony and graphics, and names such selections as Auld Lang Syne and Who Threw the Overalls in Mistress Murphy’s Chowder? Price $15.95 per disk. This is a March advertisement, not an independently tested product or an exact-week launch.",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "gadgetWatch": {
+        "headline": "Sony car CD changer reaches the hi-fi press",
+        "summary": "March Stereo Review’s cover announces coverage of Sony’s new car CD changer. The cover establishes the topic, not a verified model, capacity, price or launch day.",
+        "sourceRefs": [
+          5
+        ],
+        "confidence": "same-month"
+      },
+      "accuracyLedger": {
+        "items": [
+          "Computing stories are March magazine coverage, not exact-week releases.",
+          "Game selection is unranked; F-15 Strike Eagle is a March CGW dealer listing, not stock or release proof.",
+          "Billboard top five extracted from the full dated chart HTML; prior dossier extraction gap resolved.",
+          "Movies use March 7-9 weekend; probe dates verified retrospectively with JPL.",
+          "Gadget coverage is cover-level only; no verified underground crew event, so that optional desk is omitted."
+        ]
+      }
+    },
+    {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
       "currentDate": "2026-12-11",
       "historicDate": "1986-02-24",
       "displayDate": "Week of February 24-March 2, 1986",

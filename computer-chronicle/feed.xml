@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 11 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of March 3-9, 1986 — Lord British makes virtue the object of the quest</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-03-03</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-03-03</guid>
+      <pubDate>Sat, 12 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Richard Garriott puts responsibility at the heart of Ultima IV. In the March Computer Gaming World, Richard Garriott describes an adventure whose central opponent is not simply a monster. Ultima IV asks the player to consider the consequences of conduct. Its opening moral questions build a character reflecting the person at the keyboard, making identification with that character essential to the design. Also this week: QuantumLink wants Commodore owners to check in every night · Fly a home computer through the solar system as probes reach Halley · Sid Meier explains why Silent Service speeds up the quiet hours.</description>
+    </item>
     <item>
       <title>Week of February 24-March 2, 1986 — Galactic conquest becomes a balancing act in Reach for the Stars</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-02-24</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-10-21</guid>
       <pubDate>Mon, 23 Nov 2026 12:00:00 GMT</pubDate>
       <description>Epyx turns the home computer into a seven-event winter arena, with October reviewers cheering from the sidelines. Epyx is taking its sporting competition into colder country. Winter Games, reviewed for the Commodore 64 in October’s Computer Entertainer, offers a winter counterpart to Summer Games and Summer Games II. The newsletter gives it four out of four for both graphics and play value. This is a game on the current month’s review desk, not a claim of a release on a particular day this week. Also this week: GEnie courts the home-computer caller · Atari puts a mouse-driven desktop below $1,000 · Nintendo keeps its New York experiment local.</description>
-    </item>
-    <item>
-      <title>Week of October 14-20, 1985 — Nintendo bets on New York with a new home-game system</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-10-14</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-10-14</guid>
-      <pubDate>Sun, 22 Nov 2026 12:00:00 GMT</pubDate>
-      <description>A robot, a light gun and a cautious test market give the living-room console another chance. Nintendo is bringing its Entertainment System to the New York area in a mid-October test of American appetite for home video games. Computer Entertainer reports that the introduction is on schedule. Rather than promise an immediate national comeback for consoles, the company is starting with a single metropolitan market. Also this week: Intel introduces the 32-bit 80386 · Atari 520ST brings a mouse desktop under $800 · Fall games trade instructions for discovery and richer simulations.</description>
     </item>
   </channel>
 </rss>
