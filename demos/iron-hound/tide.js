@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {Reflector} from '../anatomy-studio/vendor/objects/Reflector.js';
-import {V,bitmap,rand,tau,cos,sin,group,part,box,cyl,hoop,bake,sides,iron,steel,dark,pewter,black,brass,tube,ball,hex,Z} from './forge.js?v=2';
+import {V,bitmap,rand,tau,cos,sin,group,part,box,cyl,hoop,bake,sides,iron,steel,dark,pewter,black,brass,tube,ball,hex,Z} from './forge.js?v=3';
 
 // Seamless wind chop. Accumulate bands of slope rather than sampling white noise.
 function capillaries(){
@@ -25,11 +25,11 @@ function capillaries(){
 }
 export function tide(scene,small,deck){
  const shader={...Reflector.ReflectorShader,name:'Blackwater',
- uniforms:{...Reflector.ReflectorShader.uniforms,chop:{value:null},clock:{value:0},slide:{value:0},splash:{value:V(0,0,10)},mirror:{value:!small}},
+ uniforms:{...Reflector.ReflectorShader.uniforms,breaker:{value:V()},ripple:{value:V()},light:{value:V()},chop:{value:null},clock:{value:0},slide:{value:0},splash:{value:V(0,0,10)},mirror:{value:!small}},
  vertexShader:`
  uniform mat4 textureMatrix;
  uniform float clock,slide;
- uniform vec3 splash;
+ uniform vec3 splash,breaker,ripple,light;
  varying vec3 world,slope;
  varying vec4 proj;
  void swell(inout vec3 p,vec2 q,vec2 k,float a,float w){
@@ -49,6 +49,11 @@ export function tide(scene,small,deck){
   float front=exp(-wake*wake*2.1)*exp(-1.1*splash.z);
   w.y+=.27*front*sin(wake*9.);
   w.xz-=normalize(dv+.00001)*1.5*front*cos(wake*9.);
+  vec2 delta=p-breaker.xy;
+  float crest=exp(-.29*delta.x*delta.x-3.*pow(abs(abs(delta.y)-breaker.z*1.8),2.))*exp(-1.3*breaker.z);
+  w.y+=.54*crest;
+  vec2 off=p-ripple.xy;
+  w.y+=.165*ripple.z*exp(-.31*dot(off,off))*sin(9.*length(off)-7.*clock);
   vec3 v=position+vec3(0.,0.,w.y);
   world=(modelMatrix*vec4(v,1.)).xyz;slope=vec3(w.x,1.,w.z);
   proj=textureMatrix*vec4(position,1.);
@@ -58,7 +63,7 @@ export function tide(scene,small,deck){
  uniform sampler2D chop,tDiffuse;
  uniform float clock,slide;
  uniform bool mirror;
- uniform vec3 splash;
+ uniform vec3 splash,breaker,ripple,light;
  varying vec3 world,slope;
  varying vec4 proj;
  void main(){
@@ -83,6 +88,8 @@ export function tide(scene,small,deck){
    sky=mix(sky,reflected,bounds.x*bounds.y*.83);
   }
   vec3 col=mix(deep,sky,.17+.795*fres);
+  col+=light.x*vec3(.025,.095,.14)+light.y*vec3(.26,.067,.015)*fres+light.z*.13;
+  col+=vec3(.35,.48,.52)*ripple.z*exp(-.28*dot(world.xz-ripple.xy,world.xz-ripple.xy))*smoothstep(.41,.86,b.z);
   col*=.77+.42*b.z+.18*c.z;
   float glint=pow(clamp(1.1*b.z+.54*(c.z-.5),0.,1.),6.);
   col+=vec3(.126,.18,.24)*glint*(.2+.8*fres)*max(R.y,0.);
@@ -118,7 +125,7 @@ export function tide(scene,small,deck){
   reflect.call(this,renderer,scene,camera);deck.visible=save;
  };
  scene.add(mirror);
- return (act,wake)=>{u.clock.value=act.t;u.slide.value=act.dist;u.splash.value.copy(wake);};
+ return (act,wake)=>{u.clock.value=act.t;u.breaker.value.copy(act.breaker);u.ripple.value.copy(act.ripple);u.light.value.set(act.day,act.dusk,act.flash);u.slide.value=act.dist;u.splash.value.copy(wake);};
 }
 
 // Cargo with opposed lifting eyes. Local origin is the middle of the bail.

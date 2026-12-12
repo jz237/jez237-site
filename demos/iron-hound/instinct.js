@@ -4,7 +4,7 @@ import {MathUtils as M} from 'three';
 const {sin,cos,PI}=Math;
 const span=(t,a,b)=>M.smootherstep(t,a,b);
 const pulse=(t,a,b,c,d)=>span(t,a,b)*(1-span(t,c,d));
-const lengths={watch:4.7,run:3.8,prowl:4.9,turn:4.05,rise:5.45,grab:7.85,feint:3.5,scent:4.25,call:4.55};
+const lengths={sleep:13,stare:4,stretch:5,unjam:4,shake:3.2,purge:4,breach:7,watch:4.7,run:3.8,prowl:4.9,turn:4.05,rise:5.45,grab:7.85,feint:3.5,scent:4.25,call:4.55};
 const phrases=[
  ['prowl','watch','feint','rise','turn','run','grab','scent','turn','call'],
  ['watch','feint','prowl','grab','turn','rise','run','scent','turn','call'],
@@ -26,8 +26,12 @@ export function instinct(){
   begin(phrases[sequence][index]);
  }
  function request(name){
-  if(['prowl','run','manual','watch','scent'].includes(a.name))begin(name);
-  else next=name;
+  if(['prowl','run','manual','watch','scent','stare'].includes(a.name))begin(name);
+  else {next=name;if(a.name==='sleep')wake();}
+ }
+ function wake(){
+  // Mirror the curl envelope instead of snapping a half-asleep pose upright.
+  if(a.age<11.5)a.age=13-1.5*Math.min(1,a.age/2.5);
  }
  function drive(speed){
   automatic=speed<0;manual=Math.max(0,speed);next='';
@@ -79,8 +83,18 @@ export function instinct(){
   if(a.voice===1)a.cry*=.34+.66*(.5+.5*cos(q*8));
   if(a.voice===3)a.cry*=.68+.32*sin(q*4.9);
   a.crouch=.088+.29*a.low+.18*a.slam+.086*a.move+.044*sin(s*2.03)+.053*a.lunge;
+  a.doze=n==='sleep'?pulse(u,0,2.5,11.5,13):0;
+  a.service=['shake','unjam','stretch','purge'].includes(n)?pulse(u,0,.5,lengths[n]-.6,lengths[n]):0;
+  a.roll=n==='shake'?a.service*sin(17*u):0;
+  a.stretch=n==='stretch'?pulse(u,0,1.66,3.17,5):0;
+  a.jam=n==='unjam'?a.service:0;
+  a.vent=n==='purge'?a.service:n==='unjam'?pulse(u,2.06,2.56,3.21,4):0;
+  a.breach=n==='breach'?pulse(u,0,1.52,5.57,7):0;
+  a.scan=M.lerp(a.scan,-sign*1.23,a.breach);
+  a.scan=M.lerp(a.scan,1.27,a.doze)+.29*a.roll+.12*a.jam*sin(26*u);
+  a.crouch+=.872*a.doze+.082*a.stretch+.055*a.breach;
   a.bank=sign;
   return a;
  }
- return {tick,request,drive,state:a,get queued(){return next;}};
+ return {tick,request,drive,wake,state:a,get automatic(){return automatic;},get queued(){return next;}};
 }

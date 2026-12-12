@@ -1,5 +1,7 @@
+import {instruments} from './diagnostics.js?v=3';
+import {fittings} from './loom.js?v=3';
 import * as T from 'three';
-import {V,pi,tau,sin,cos,sides,X,Z,group,part,bitmap,box,panel,cyl,hoop,rod,hose,plate,bake,glow,hot,lamp,hex,tube,ball,bevel,cone,iron,pewter,steel,dark,black,brass,copper,chrome} from './forge.js?v=2';
+import {V,pi,tau,sin,cos,sides,X,Z,group,part,bitmap,box,panel,cyl,hoop,rod,hose,plate,bake,glow,hot,lamp,hex,tube,ball,bevel,cone,iron,pewter,steel,dark,black,brass,copper,chrome} from './forge.js?v=3';
 
 const outward=[0,pi/2,0];
 function screw(g,x,y,z,r=.024,s=1){
@@ -62,6 +64,7 @@ function leg(root,rear,s){
  const A=rear?.93:1.075,B=rear?.863:.82,C=rear?.84:.91;
  const segs=[A,B,C].map((l,i)=>{
   const g=group(root),w=[.265,.183,.166][i],dep=[.24,.177,.139][i];
+  g.userData.zone=0;
   cyl(g,black,0,-l*.5,0,w*.31,l);
   for(const d of sides){
    part(g,linkPlate,d===s?pewter:iron,0,-l*.5,d*dep*.43,w,l,dep*.235);
@@ -70,7 +73,7 @@ function leg(root,rear,s){
    rod(g,steel,[w*.45,0,d*.026],[w*.45,-l,d*.026],.022);
   }
   const side=(i===1?-1:1)*(rear?1:-1);
-  shock(g,[side*w*.44,-l*.98,0],[side*w*.99,-l*.09,0],w*.33);
+  shock(g,[side*w*.44,-l*.98,0],[side*w*.99,-l*.09,0],w*.33).userData.zone=2;
   rod(g,iron,[0,0,0],[side*w,-l*.09,0],w*.35,bevel,.075);
   bearing(g,side*w,-l*.09,s*.045,w*.23,s);
   hose(g,black,[[0,.03,0],[-side*w*.57,-l*.21,0],[-side*w*.46,-l*.73,.02],[0,-l,0]],.025);
@@ -88,6 +91,7 @@ function leg(root,rear,s){
   return g;
  });
  const ram=group(root),endCap=group(ram,0,-1);
+ ram.userData.zone=2;
  cyl(ram,chrome,0,-.5,0,.025,1);
  cyl(ram,dark,0,-.29,0,.04,.52);
  part(ram,coil,brass,0,-.307,0,.047,.035,.047);
@@ -105,7 +109,7 @@ function leg(root,rear,s){
   const q=(act.pivot+off)%1, swing=Math.max(0,(q-.56)/.44);
   const yaw=(swing*swing*(3-2*swing)-q+.28)*pi*.25*act.bank*act.step;
   const front=rear?0:1,fold=act.fold*front;
-  const fx=footX*cos(yaw)+z*sin(yaw)+dx-.34*front*act.lunge+
+  const fx=footX-.61*front*act.stretch+(rear?-.35:.34)*act.doze*cos(yaw)+z*sin(yaw)+dx-.34*front*act.lunge+
     fold*(.31+.19*s*sin(act.t*5));
   const fz=z*cos(yaw)-footX*sin(yaw)+s*(.17*act.low+.31*fold+.09*front*act.lunge);
   const lift=arc*arc*(.317+.135*drive)*move+.263*act.step*sin(swing*pi)**2+
@@ -137,7 +141,7 @@ function leg(root,rear,s){
   place(ram,hip.x+lever*cos(a)+.459*sin(a),hip.y+lever*sin(a)-.459*cos(a),kx,ky,1);
   ram.position.z+=s*.185;endCap.scale.y=1/ram.scale.y;
  }
- return {update,foot,anchor:V(x,rear?2.4:2.62,z),rear,s};
+ return {update,foot,upper:segs[0],lower:segs[2],anchor:V(x,rear?2.4:2.62,z),rear,s};
 }
 const cheek=plate([[-.55,-.13],[-.49,.03],[-.12,.19],[.26,.52],[.55,.4],[.39,-.05],[-.16,-.51],[-.4,-.47]],.018);
 const brow=plate([[-.52,-.47],[-.43,-.13],[.27,.48],[.49,.31],[.21,-.06],[-.26,-.46]],.02);
@@ -155,7 +159,7 @@ function horn(parent,s){
  cyl(ear,iron,0,0,0,.146,.19,Z);bearing(ear,0,0,s*.092,.106,s);return ear;
 }
 function face(body){
- const g=group(body,-1.887,2.66,0),ears=[],flares=[],jaws=[];
+ const g=group(body,-1.887,2.66,0),ears=[],flares=[],jaws=[],eyes=[];g.userData.zone=0;
  // Skull wrapped around the turbine's axis
  part(g,ball,dark,-.4,-.025,0,.55,.366,.342);
  for(let i=0;i<9;i++){
@@ -175,10 +179,11 @@ function face(body){
   const eye=group(g,-.729,.067,s*.281);eye.rotation.order='YXZ';eye.rotation.y=-s*.52;eye.rotation.z=.54;
   panel(eye,black,0,0,0,.464,.154,.083);
   panel(eye,brass,0,0,s*.043,.339,.051,.015);
+  const pupil=group(eye);
   for(let i=0;i<6;i++){
    const x=(i-2.5)*.046;
    part(eye,bevel,0xffffff,x,0,s*.058,.037,.034,.02,null,hot);
-   if(i===1||i===4)cyl(eye,0xffffff,x,0,s*.077,.02,.018,Z,tube,lamp);
+   if(i===1||i===4)cyl(pupil,0xffffff,x,0,s*.077,.02,.018,Z,tube,lamp);
   }
   flares.push(glow(eye,-.055,0,s*.098,.64,0xff5309,1.15));
   part(g,brow,pewter,-.616,.202,s*.316,.85,.44,.104,[0,-s*.41,.003]);
@@ -192,6 +197,7 @@ function face(body){
   }
   // Laminated brow strips, optical shutters, and recessed cheek vents.
   const lid=group(eye,0,.056,s*.063);
+  eyes.push({pupil,lid,s});
   panel(lid,iron,0,0,0,.403,.044,.073);
   panel(eye,dark,-.02,-.044,s*.055,.371,.018,.071);
   for(let i=-2;i<=2;i++){
@@ -232,7 +238,7 @@ function face(body){
  }
  // Paired concentric races, swept stator blades and contra-rotating cutter crowns
  g.scale.set(1.144,1.148,1.231);
- const hub=group(g,-1.028,-.134,0);hub.rotation.y=-pi/2;
+ const hub=group(g,-1.028,-.134,0);hub.rotation.y=-pi/2;hub.userData.zone=2;
  hub.scale.set(1.139,1.164,1.05);
  const hook=group(g,-1.312,-.386,0);
  const fangBones=[];
@@ -277,20 +283,24 @@ function face(body){
  return {g,hub,hook,update(t,phase,move,look,cry,act){
   const {bite,grip,shake,hurl,low,rear,lunge}=act;
   const direction=act.scan+look.x*.63*(1-lunge)+shake*.44+hurl*1.08*act.bank;
-  const tilt=.294+.05*cos(phase*tau*2)*move+.05*sin(t*1.82)+look.y*.28
+  for(const {pupil,lid,s} of eyes){
+   pupil.position.x=-s*act.eyes*.061;
+   lid.position.y=.056-.056*act.doze-.011*act.stress-.024*Math.max(0,cos(t*1.53))**73;
+  }
+  const tilt=.294+act.pitch-.077*act.stretch+.034*act.doze+.12*act.breach+.13*act.jam*sin(15*t)+.05*cos(phase*tau*2)*move+.05*sin(t*1.82)+look.y*.28
     -cry*.57*(1-lunge)+rear*.8+low*.238-lunge*.194-shake*.112-grip*.156-hurl*.33;
   g.rotation.set((.073*sin(t*1.37)+look.x*.14+shake*.216)*(1-bite),
     (1-bite)*direction,T.MathUtils.lerp(tilt,.235,bite),'YZX');
   ears.forEach((e,i)=>{e.rotation.x=sides[i]*(.19+.066*sin(t*2+i)+cry*.28);
-   e.rotation.z=-.49-.32*Math.max(0,cos(t*2.92+i))**26-.23*cry-.23*low;});
+   e.rotation.z=-.49-.72*act.doze-.32*Math.max(0,cos(t*2.92+i))**26-.23*cry-.23*low;});
   jaws.forEach((j,i)=>{
    j.rotation.z=(.048+.03*sin(6*t)+cry*.27+.119*bite+.23*hurl)*(1-grip);
    j.rotation.y=sides[i]*(cry*.14+.084*bite+.18*hurl-.117*grip);
   });
   fangBones.forEach((p,i)=>p.rotation.x=-.28+.17*sin(t*3+i*.58)-cry*.72-.29*grip);
   core.intensity=.006+cry*.73+grip*.14;
-  rotors[0].rotation.z=-t*1.82-phase*1.4-cry*2;rotors[1].rotation.z=t*2.3+cry*3;
-  flares.forEach((f,i)=>f.material.opacity=(i===2?.085:1.32)+cry*.88+.137*sin(7*t));
+  rotors[0].rotation.z=-act.shaft*1.82-phase*1.4-cry*2;rotors[1].rotation.z=act.shaft*2.3+cry*3;
+  flares.forEach((f,i)=>f.material.opacity=act.power*((i===2?.085:1.32)+cry*.88+.137*sin(7*t)));
  }};
 }
 function tail(body){
@@ -318,6 +328,8 @@ function tail(body){
    const u=i/18, sway=sin(t*1.79-u*4.14),walk=sin(phase*tau-u*4);
    g.rotation.y=(i===0?.172:.052)*(sway+.51*walk*move)-.013;
    g.rotation.z=i===0?-.278+.069*sin(t*2)+cry*.16+1.16*act.rear-.08*act.low+act.step*.39:-.014-.124*u**4+.03*cos(t*2-u*6)+.016*move*walk;
+   g.rotation.y=T.MathUtils.lerp(g.rotation.y,-.186,act.doze);
+   g.rotation.z=T.MathUtils.lerp(g.rotation.z,i===0?-.64:.038,act.doze);
   });
  }};
 }
@@ -358,6 +370,7 @@ function chassis(body){
    }
   }
   const bay=group(body,-.025,2.155,s*.31);
+  bay.userData.zone=3;
   cyl(bay,dark,0,0,0,.223,1.59,X);
   part(bay,ball,iron,.07,0,0,.391,.289,.289);
   for(let j=-5;j<=5;j++){
@@ -379,6 +392,7 @@ function chassis(body){
   // Independent cam followers behind the outer truss
   for(let j=0;j<5;j++){
    const p=group(body,(j-2)*.239,2.55,s*.255);p.rotation.z=(j-2)*-.18;
+   p.userData.zone=3;
    cyl(p,iron,0,.167,0,.104,.31);
    cyl(p,brass,0,.049,0,.114,.04);
    const piston=group(p);
@@ -389,7 +403,7 @@ function chassis(body){
   for(let d of sides){
    const x=d>0?1.025:-1.018,y=d>0?2.4:2.62,r=d>0?.294:.36,z=s*(d>0?.358:.439);
    cyl(body,dark,x,y,0,r*.885,Math.abs(z*2),Z);
-   const wheel=group(body,x,y,z);gears.push(wheel);
+   const wheel=group(body,x,y,z);gears.push(wheel);wheel.userData.zone=2;
    for(let i=0;i<28;i++){
     const a=i*tau/28;
     box(wheel,iron,r*cos(a),r*sin(a),0,.076,.052,.128,[0,0,a]);
@@ -406,7 +420,7 @@ function chassis(body){
   const belt=new T.CatmullRomCurve3([[-.956,2.94],[-.667,2.723],[-.341,2.224],[.1,2.016],[.56,2.129],[.918,2.65],[1.248,2.535],[1.225,2.283],[.614,1.989],[-.11,1.842],[-.592,2.213],[-1.247,2.512],[-1.264,2.776]].map(([x,y])=>V(x,y,s*.587)),true);
  const links=[];
  for(let j=0;j<82;j++){
-  const p=group(body);links.push(p);
+  const p=group(body);links.push(p);p.userData.zone=2;
   panel(p,j%2?dark:iron,0,0,0,.089,.052,.054);
   cyl(p,steel,.032,0,0,.017,.082,Z,tube);
  }
@@ -433,11 +447,13 @@ function chassis(body){
 }
 export function build(scene){
  const root=group(scene),body=group(root);
+ const blades=[];
  const drive=chassis(body),head=face(body),whip=tail(body);
  // Overlapping shoulder blades and a hunched, ridged spine.
  for(let s of sides){
   for(let i=0;i<5;i++){
    const blade=group(body,-1.32+i*.21,2.988+i*.071,s*.428);
+   blade.userData.zone=0;blades.push({blade,s,i});
    blade.rotation.set(-s*.48,-s*.13,.164);
    part(blade,cheek,i%2?iron:steel,0,0,0,.51,.332,.069,[0,0,.061]);
    rod(blade,pewter,[-.22,-.058,s*.046],[.167,.16,s*.046],.015);
@@ -453,13 +469,21 @@ export function build(scene){
  }
  const legs=sides.flatMap(s=>[leg(root,false,s),leg(root,true,s)]);
  const engine=group(body,.01,2.28,.43);
- const batch=bake(scene,root);
+ const loom=fittings(body,legs);
+ const batch=instruments(scene,bake(scene,root),root);
  const hip=V();
  function pose(act,look){
   const {t,phase,move,speed,cry,yaw,rear,bite,low,lunge,slam}=act;
   const stride=phase*tau;
   root.rotation.y=yaw;
-  const pitch=.037+.031*sin(stride*2+.8)*move+.015*sin(1.86*t)-.098*cry*(1-lunge)+.146*low-1.074*rear+.106*slam;
+  root.position.set(act.px||0,0,act.pz||0);
+  for(const {blade,s,i} of blades){
+   blade.rotation.x=-s*(.48+.12*sin(stride+i*.4)*move+.35*act.vent+.076*sin(t*3-i*.44)*act.power);
+   blade.position.y=2.988+i*.071+.062*move*cos(stride+i*.24)+.12*act.vent+.045*s*act.roll;
+  }
+  body.rotation.x=.106*act.roll;
+
+  const pitch=.037+.303*act.stretch+.13*act.doze+.031*sin(stride*2+.8)*move+.015*sin(1.86*t)-.098*cry*(1-lunge)+.146*low-1.074*rear+.106*slam;
   body.rotation.z=T.MathUtils.lerp(pitch,.24,bite);
   // Rotate about the pelvis rather than stretching the legs when it stands.
   const x=T.MathUtils.lerp(1.025+.048*move*sin(stride*2)+.132*low-.364*lunge+.184*rear,1,bite);
@@ -468,8 +492,8 @@ export function build(scene){
   body.position.set(x-1.025*c+2.4*d,y-1.025*d-2.4*c,(.084*sin(stride)*move+.062*act.search)*(1-bite));
   body.updateMatrix();
   for(let l of legs)l.update(hip.copy(l.anchor).applyMatrix4(body.matrix),phase,move,speed,act);
-  head.update(t,phase,move,look,cry,act);whip.update(t,phase,move,cry,act);drive(t,phase);
-  batch.sync();
+  head.update(t,phase,move,look,cry,act);whip.update(t,phase,move,cry,act);drive(act.shaft,phase);loom.update(act);
+  batch.sync(act);
  }
- return {root,pose,legs,count:batch.count,draws:batch.draws,focus:[null,head.g,engine,legs[2].foot,whip.joint],head};
+ return {root,pose,legs,ports:loom.ports,batch,draws:batch.draws,focus:[null,head.g,engine,legs[2].foot,whip.joint],head};
 }

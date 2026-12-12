@@ -39,8 +39,9 @@ function patina(){
 }
 const coat=patina();
 export const metal=new T.MeshStandardMaterial({metalness:.82,roughness:.35});
+export const rainTime={value:new T.Vector2()};
 metal.onBeforeCompile=s=>{
- s.uniforms.skinMap={value:coat};
+ s.uniforms.rainTime=rainTime; s.uniforms.skinMap={value:coat};
  const varying='varying vec3 shopP, shopN;\n';
  s.vertexShader=varying+s.vertexShader.replace('#include <begin_vertex>',`
  #include <begin_vertex>
@@ -51,7 +52,7 @@ metal.onBeforeCompile=s=>{
  shopN=normal/sc;
  #endif
  `);
- s.fragmentShader=varying+'uniform sampler2D skinMap;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+ s.fragmentShader=varying+'uniform vec2 rainTime; uniform sampler2D skinMap;\n'+s.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 blend=pow(abs(normalize(shopN)),vec3(6.));blend/=dot(blend,vec3(1.));
  vec3 q=shopP*1.85;
@@ -61,7 +62,10 @@ metal.onBeforeCompile=s=>{
  diffuseColor.rgb*=max(.12,.99+2.1*(pat.r-.5)+.6*(grain-.5));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.032,.012),oxide*.84);
  diffuseColor.rgb+=pat.b*.256;
- `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.34+.38*oxide+.43*(pat.r-.5)-pat.b*.27+.24*(grain-.5),.16,.88);')
+ vec2 run=vec2(shopP.x+shopP.z,shopP.y+rainTime.x*.17);
+ float bead=smoothstep(.69,.84,texture2D(skinMap,run*vec2(4.,.39)).r)*rainTime.y;
+ diffuseColor.rgb+=vec3(.14,.2,.25)*bead;
+ `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.34-.2*bead+.38*oxide+.43*(pat.r-.5)-pat.b*.27+.24*(grain-.5),.16,.88);')
  .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor-=oxide*.57;');
 };
 export const hot=new T.MeshBasicMaterial({color:0xff7818,toneMapped:false});

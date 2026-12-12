@@ -10,3 +10,15 @@ Idle, Stalk and Run select continuous manual motion. Lunge, Turn, Rear, Grab and
 - forge.js batches the components and textures metal in part-local coordinates. basin.js builds the wet pier, rain and lighting. tide.js displaces a water grid with crossing waves, surface chop and splash wakes. The physical cargo is animated along the deck, then tied to the jaw and released on a ballistic arc.
 - lens.js provides optical zoom and depth-based shading. Detail is finite and small internal parts may intersect at extreme poses. Coarse pointers and small screens omit offscreen mirror and occlusion passes but keep the rig and waves.
 - sound.js synthesizes the motor, hydraulic hiss, footsteps, water and calls with Web Audio, with a procedural impulse response and compression. No sample files or external services.
+
+## Night watch / v3
+
+**Modes +** opens the instrument drawer. Select a perspective, shader, time of day, weather or behavior. Tap the current mode name to reopen it. Select Steel for regular materials. Explode is independent: tap again to reassemble, including while paused. 5,083 instanced components share the moving rig. X-ray is a shell/core cutaway; thermal colors use simulated workload, ventilation and cooldown, not measured temperatures. The desktop optical pass also refracts the image over the hot ports. Day and night cycle in 192 simulation seconds. Storm includes occasional lightning.
+
+Auto mixes patrols with inspection, attention, self-maintenance, a passing swimmer and sleep. Camera approach and taps can provoke a reaction; head and engine inspection wake a sleeping animal. Temper and plank damage last only within the current page. Cinema directs six recurring shots around live actions. Choose Orbit to resume free inspection.
+
+Walk pier and The Hunt use the same fixed 44 m playable section. Drag to look, use WASD/arrows or the left stick, Shift or hold Run for limited sprints, L or Lamp for light. Walk has no defeat. The Hunt lasts 120 simulation seconds. The lamp starts off; it extends detection range. Break line of sight with cargo, listen for steps and change cover before the Hound corners you. Escape or Exit returns to the demo. No mic, camera, recording, saved profile or remote AI.
+
+- sense.js blends gaze, memory, fatigue and drive heat with instinct.js. loom.js rigs the moving hoses, vents and exhaust. diagnostics.js groups instanced parts by function, animating separation from their live transforms.
+- harbor.js controls weather, sky lighting, ships and beacon; spray.js owns the swimmer, foot pressure, scarring, jets and debris. The atlas repeats after 60 m of treadmill travel. Fluid, steam, damage and heat are visual approximations.
+- hunt.js uses container bounds for both occlusion and movement, plus a lane-based patrol with pursuit, memory and end-of-cover checks. camera.js composes the director shots. Audio is synthesized locally and starts only on user request.

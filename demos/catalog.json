@@ -3,7 +3,7 @@
     "id": "037",
     "title": "Iron Hound · Blackwater Pier",
     "category": "Three.js · Mechanical wildlife",
-    "description": "A steel predator stalks a rain-slick pier. It stops to listen, wheels around, rears up and tears cargo off the deck. Watch the jaws when it looks your way.",
+    "description": "A steel predator patrols a living harbor. Watch it sleep, zoom in to wake it, or slip between the freight containers and try to survive until dawn.",
     "url": "iron-hound/",
     "image": "assets/iron-hound.jpg",
     "imageAlt": "A horned mechanical predator with ember eyes and curved steel teeth prowls a moonlit pier above choppy water",
@@ -11,17 +11,17 @@
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/iron-hound",
     "features": [
-      "Autonomous patrol with a sudden close lunge",
-      "Moving jaws that seize and throw two kinds of cargo",
-      "Moonlit waves, rain, spray and spreading wakes",
-      "Heavy footfalls and four synthesized calls"
+      "5,083 mechanical parts · X-ray, thermal and exploded views",
+      "Camera tracking, cinematic shots and a first-person pier walk",
+      "Breaking waves, dawn light and passing storms",
+      "The Hunt · two minutes, a flashlight and nowhere safe"
     ],
     "facts": [
       "WebGL 2",
       "Web Audio",
       "Self-hosted"
     ],
-    "note": "Turn on the speaker and leave Auto selected. Drag to orbit, double-tap to follow a part, or press Space to pause. Contains sudden movement and growls."
+    "note": "Open Modes + for The Hunt and inspection tools. Speaker enables sound. Contains sudden movement, growls and lightning."
   },
   {
     "id": "036",

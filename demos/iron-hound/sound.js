@@ -27,7 +27,7 @@ export function synth(ctx=new AudioContext()){
   const s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();
   s.buffer=buf;s.loop=loop;s.playbackRate.value=rate;g.gain.value=volume;p.pan.value=pan;
   s.connect(g).connect(p).connect(mix);s.start();sounds.add(s);s.onended=()=>sounds.delete(s);
-  return {s,g:g.gain};
+  return {s,g:g.gain,pan:p.pan};
  }
  function resonance(hz,decay){
   const k=exp(-1/(sr*decay)),a=2*k*cos(twopi*hz/sr),b=k*k;
@@ -93,41 +93,74 @@ export function synth(ctx=new AudioContext()){
  }
  // Precompute the long calls; the same voices use shorter envelopes for lunges.
  for(let i=0;i<4;i++)throat(i,3.52);
+ // An infrasonic ramp grows into an audible, beating growl. Keep
+ // harmonics for laptop speakers and limit it through the same bus.
+ const snarl=sample(3.8,t=>{
+  const phase=twopi*(16*t+5.3*t*t+.043*sin(21*t));
+  return tanh(sin(phase)+.53*sin(phase*2.01)+.24*cos(phase*3.02+sin(t*67))+.16*noise())*gate(t,1.13,.96,3.8);
+ });
+ const tick=sample(.62,t=>(.53*sin(t*twopi*1304)+.41*sin(t*twopi*2031)+.23*noise())*exp(-19*t)*gate(t,.001,.1,.62));
+ const thunder=sample(4.1,t=>{wind+=.015*(noise()-wind);
+  return tanh(wind*6+.18*sin(t*twopi*(49-5*t)))*gate(t,.16,3.2,4.1)*(.84+.16*sin(t*12));});
+ const tread=sample(.38,t=>{water+=.29*(noise()-water);return (water+.25*sin(510*t))*gate(t,.03,.34,.38);});
  const engine=play(diesel,.15,0,1,true);
  play(surf,.36,-.25,1,true);play(surf,.31,.65,.83,true);
  const voices=new Set();
  let event=-1,splashed=-11,snapped=-1,toss=-1,lastMode=-1,lastLift=-1;
  const grounded=[true,true,true,true];
- let enabled=false;
+ let enabled=false,capture=false,reply=Infinity,cool=0,bolt=-10,vent=-10,grr=-15,step=0,crash=-1,clack=0;
+ const jaw=play(diesel,0,0,2.6,true);
+ const point=(p,eye)=>{
+  const e=eye.matrixWorld.elements,m=p.matrixWorld.elements;
+  const x=m[12]-e[12],y=m[13]-e[13],z=m[14]-e[14],r=Math.max(.1,Math.hypot(x,y,z));
+  return {pan:Math.max(-1,Math.min(1,(e[0]*x+e[1]*y+e[2]*z)/r)),gain:Math.min(1,5/r)};
+ };
  return {resume:()=>ctx.resume(),volume(value){
   enabled=value;
   master.gain.setTargetAtTime(value?.73:0,ctx.currentTime,.033);
   if(!value){for(const v of voices)v.stop();voices.clear();}
- },update(a,hound,slow){
+ },update(a,hound,slow,eye){
+  const head=point(hound.head.g,eye),motor=point(hound.focus[2],eye);
   const now=ctx.currentTime;
   const rate=slow?.55:1;
   engine.s.playbackRate.setTargetAtTime((.89+a.speed*.31+a.rear*.15+a.grip*.16)*rate,now,.071);
-  engine.g.setTargetAtTime(.146+.127*a.speed+.113*a.rear+.079*a.step,now,.052);
+  engine.g.setTargetAtTime((.146+.127*a.speed+.113*a.rear+.079*a.step)*a.power*motor.gain,now,.052);
+  engine.pan.setTargetAtTime(motor.pan,now,.06);
+  jaw.pan.setTargetAtTime(head.pan,now,.061);
+  jaw.g.setTargetAtTime(head.gain*a.power*(.035+.087*a.cry+.051*a.jam),now,.05);
+  jaw.s.playbackRate.setTargetAtTime((2.61+.87*a.cry-1.4*a.jam)*rate,now,.035);
   if(!enabled)return;
   function hit(buf,vol,pan=0,pitch=1){
    const {s}=play(buf,vol,pan,pitch*rate);voices.add(s);s.onended=()=>{sounds.delete(s);voices.delete(s);};
   }
+  if(a.hunt&&a.lunge>.08&&!capture){capture=true;hit(throat(3,1.59),.73,head.pan,1.22);}
+  if(!a.hunt||!a.lunge)capture=false;
+  if(a.t>=reply){hit(throat(2,3.52),.177,.83,.72);reply=Infinity;}
+  if(a.t>cool&&(a.doze>.12||a.vent>.2||a.mood==='Exhausted')){
+   hit(tick,.17*motor.gain,motor.pan,.61+Math.random()*.86);cool=a.t+.24+Math.random()*1.3;
+  }
+  if(a.jam>.12&&a.t>clack){clack=a.t+.16;hit(chain,.37*head.gain,head.pan,.62+noise()*.1);}
+  if((a.name==='stare'||a.danger>.56||a.stress>.55)&&a.t-grr>8){grr=a.t;hit(snarl,.49*head.gain,head.pan);}
+  if(a.vent>.15&&a.serial!==vent){vent=a.serial;hit(hiss,.24*motor.gain,motor.pan,.29);}
+  if(a.t-a.bolt>.79&&a.t-a.bolt<1.1&&bolt!==a.bolt){bolt=a.bolt;hit(thunder,.42,-.39);}
+  if(a.breaker.z<.32&&a.t-crash>2){crash=a.t;hit(splash,.29*a.rain,a.breaker.y*.18,.73);}
+  if(a.walkSpeed>.15&&a.t>step){step=a.t+1.32/a.walkSpeed;hit(tread,.1*a.walkSpeed,0,.96+noise()*.15);}
   hound.legs.forEach(({foot,rear},i)=>{
-   const h=foot.matrixWorld.elements[13];
+   const h=foot.matrixWorld.elements[13],loc=point(foot,eye);
    if(!grounded[i]&&h<.016){
     const slam=a.name==='rise'&&!rear;
-    hit(feet[i%3],slam?1.17:rear?.64:.83,.18*foot.matrixWorld.elements[12],slam?.79:1+noise()*.065);
+    hit(feet[i%3],(slam?1.17:rear?.64:.83)*loc.gain,loc.pan,slam?.79:1+noise()*.065);
     grounded[i]=true;
    }else if(grounded[i]&&h>.085){
-    hit(hiss,.088,.15*foot.matrixWorld.elements[12],.74+noise()*.06);
+    hit(hiss,.088*loc.gain,loc.pan,.74+noise()*.06);
     grounded[i]=false;
    }
   });
   if(lastMode!==a.serial){lastMode=a.serial;if(a.name==='watch'||a.name==='turn'||a.name==='scent')hit(chain,.41,0,.68);}
   if(a.callTime>=0&&a.callTime<.37&&a.serial!==event){
-   event=a.serial;
+   event=a.serial;if(a.name==='call')reply=a.t+5.24;
    const duration=a.name==='rise'?2.65:a.name==='feint'?1.59:3.52;
-   hit(throat(a.voice,duration),.91,-a.bank*.26,slow?.31:1);
+   hit(throat(a.voice,duration),.91*head.gain,head.pan,slow?.31:1);
   }
   if(a.rear>.15&&lastLift!==a.serial){lastLift=a.serial;hit(hiss,.21,0,.49);hit(chain,.35,0,.39);}
   if(a.grip>.61&&snapped!==a.serial){snapped=a.serial;hit(chain,.89,-a.bank*.36,.78);hit(feet[1],.43,0,1.27);}

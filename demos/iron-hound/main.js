@@ -1,11 +1,15 @@
-import {instinct} from './instinct.js?v=2';
-import {synth} from './sound.js?v=2';
+import {senses} from './sense.js?v=3';
+import {hunt} from './hunt.js?v=3';
+import {shots} from './camera.js?v=3';
+import {rainTime} from './forge.js?v=3';
+import {instinct} from './instinct.js?v=3';
+import {synth} from './sound.js?v=3';
 import * as T from 'three';
-import {lens} from './lens.js?v=2';
+import {lens} from './lens.js?v=3';
 import {OrbitControls} from '../anatomy-studio/vendor/OrbitControls.js';
-import {build} from './hound.js?v=2';
-import {basin} from './basin.js?v=2';
-import {V,pi,sin,cos} from './forge.js?v=2';
+import {build} from './hound.js?v=3';
+import {basin} from './basin.js?v=3';
+import {V,pi,sin,cos} from './forge.js?v=3';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const small=matchMedia('(pointer:coarse)').matches||innerWidth<700;
@@ -24,27 +28,37 @@ const hound=build(scene),world=basin(scene,small);
 const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=true;orbit.dampingFactor=.14;
 orbit.minDistance=.095;orbit.maxDistance=23;orbit.maxPolarAngle=pi*.499;orbit.autoRotateSpeed=.72;
 let audio,on=false;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const director=instinct(),act=director.state;
+const walk=hunt(scene,canvas,finish),film=shots(),brain=senses();
+let mode='Orbit',spread=0,opened=false,priorSlow=false,priorPause=false;
+let director=instinct(),act=director.state;
 let paused=still,slow=false,prev=performance.now(),lastYaw=0;
 act.pounce=V();
-const labels={prowl:'Stalking',run:'Charging',watch:'Listening',turn:'Turning',scent:'Tracking',rise:'Rearing',feint:'Lunging',grab:'Seizing cargo',call:'Calling',manual:'Manual'};
+const labels={sleep:'Power down',breach:'Below the pier',shake:'Shedding rain',stare:'Locked on',stretch:'Extending',unjam:'Clearing drive',purge:'Venting',prowl:'Stalking',run:'Charging',watch:'Listening',turn:'Turning',scent:'Tracking',rise:'Rearing',feint:'Lunging',grab:'Seizing cargo',call:'Calling',manual:'Manual'};
 const look={x:0,y:0},aim={x:0,y:0};
 function animate(dt){
  director.tick(dt);
+ Object.assign(act,{px:0,pz:0,walk:false,hunt:false,danger:0,walkSpeed:0});
+
  look.x+=(aim.x-look.x)*(1-Math.exp(-dt*4));look.y+=(aim.y-look.y)*(1-Math.exp(-dt*4));
- hound.pose(act,look);world.update(act,hound);
+ brain.update(dt,director,camera,hound,look,mode==='Orbit'&&!opened,!walk.active&&!opened,focus===1||focus===2);
+ if(walk.active)walk.update(dt,act);
+ hound.pose(act,look);world.update(act,hound,dt,walk);
+ rainTime.value.set(act.t,act.rain);
  const queued=director.queued;
- const text=labels[act.name]+(queued?'  /  Next: '+labels[queued]:'');
+ const text=act.mood+' · '+labels[act.name]+(queued?'  /  Next: '+labels[queued]:'');
  if($('activity').textContent!==text)$('activity').textContent=text;
- if(audio)audio.update(act,hound,slow);
+ if(audio)audio.update(act,hound,slow,optics.eye);
 
 }
-animate(0);
+
 const views=Array.from(document.querySelectorAll('#views button'));
 let focus=0,bone=null,jump=null,grab=null,directed=!still;
 const anchor=V(),old=V(),delta=V(),v=V();
 function point(out){
- if(grab)return out.copy(grab.p).applyMatrix4(grab.g.matrixWorld);
+ if(grab){
+  grab.mesh.getMatrixAt(grab.id,grab.matrix);
+  return out.copy(grab.p).applyMatrix4(grab.matrix);
+ }
  if(!bone)return out.set(((camera.aspect<.91?.094:-.274)-.44*act.lunge-.36*act.grip-1.58*act.chase)*cos(act.yaw),
    1.53+1.506*act.rear-.11*act.low-.49*act.chase,2.66*act.chase);
  bone.getWorldPosition(out);
@@ -68,9 +82,10 @@ function resize(){
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.65:2,Math.sqrt(3700000/(innerWidth*innerHeight))));
  renderer.setSize(innerWidth,innerHeight,false);orbit.maxDistance=Math.max(24,18/camera.aspect);
- if(focus===0)go(0,true);
+ if(walk.active){camera.fov=Math.max(66,Math.min(91,55/camera.aspect));camera.updateProjectionMatrix();}
+ if(focus===0&&mode==="Orbit")go(0,true);
 }
-resize();window.addEventListener('resize',resize);
+animate(0);resize();window.addEventListener('resize',resize);
 views.forEach((b,i)=>b.onclick=()=>go(i));
 orbit.addEventListener('start',()=>{directed=false;jump=null;$('hint').style.opacity=0;});
 function follow(now,dt){
@@ -88,26 +103,30 @@ function follow(now,dt){
  old.copy(anchor);orbit.target.y=Math.max(.035,orbit.target.y);orbit.update(dt);
 }
 canvas.onpointermove=e=>{
- if(!e.buttons&&e.pointerType==='mouse'){aim.x=(.5-e.clientX/innerWidth)*.83;aim.y=(e.clientY/innerHeight-.5)*.88;}
+ if(mode==='Orbit'&&!e.buttons&&e.pointerType==='mouse'){aim.x=(.5-e.clientX/innerWidth)*.83;aim.y=(e.clientY/innerHeight-.5)*.88;}
 };
 canvas.onpointerleave=()=>{aim.x=aim.y=0;};
 const ray=new T.Raycaster();let tap=0,down,lastX=0,lastY=0;
 canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 canvas.addEventListener('pointerup',e=>{
- if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;
- const now=performance.now();if(now-tap>330||!tap||Math.hypot(e.clientX-lastX,e.clientY-lastY)>32){tap=now;lastX=e.clientX;lastY=e.clientY;return;}tap=0;
+ if(mode!=='Orbit'||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;
+ const now=performance.now();if(!paused&&!opened)brain.provoke(.233,act.t);if(now-tap>330||!tap||Math.hypot(e.clientX-lastX,e.clientY-lastY)>32){tap=now;lastX=e.clientX;lastY=e.clientY;return;}tap=0;
  ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},optics.eye);
  let best;
  for(const [mesh,list] of hound.draws){
   mesh.boundingSphere=null;
   const hit=ray.intersectObject(mesh,false)[0];
-  if(hit&&(!best||hit.distance<best.distance))best={...hit,g:list[hit.instanceId][0]};
+  if(hit&&(!best||hit.distance<best.distance))best={...hit,mesh};
  }
- if(best)go(-1,false,{hit:best.point,g:best.g,p:best.g.worldToLocal(best.point.clone())});
+ if(best){
+  const matrix=new T.Matrix4();best.mesh.getMatrixAt(best.instanceId,matrix);
+  go(-1,false,{hit:best.point,mesh:best.mesh,id:best.instanceId,matrix,p:best.point.clone().applyMatrix4(matrix.invert())});
+ }
  else go(0);
 });
 function pause(value){
  paused=value;
+ if(value)walk.release();
  $('play').setAttribute('aria-label',value?'Play motion':'Pause motion');
  $('play').title=(value?'Play':'Pause')+' motion (Space)';
  $('play').querySelector('svg').innerHTML=value?'<path d="M6 3l14 9-14 9z" fill="currentColor"/>':'<path d="M7 4v16M17 4v16" stroke-width="4"/>';
@@ -119,30 +138,97 @@ speeds.forEach((b,i)=>b.onclick=()=>{mark(speeds,i);director.drive(Number(b.data
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{pause(false);$('hint').style.opacity=0;director.request(b.dataset.act);};
 $('slow').onclick=()=>$('slow').setAttribute('aria-pressed',slow=!slow);
 $('spin').onclick=()=>$('spin').setAttribute('aria-pressed',orbit.autoRotate=!orbit.autoRotate);
-$('hide').onclick=$('show').onclick=()=>{$('ui').hidden=!$('ui').hidden;$('show').hidden=!$('ui').hidden;};
+$('hide').onclick=$('show').onclick=()=>{$('ui').hidden=!$('ui').hidden;$('console').hidden=$('ui').hidden;drawer(false);$('show').hidden=!$('ui').hidden;};
 window.addEventListener('keydown',e=>{
- if(e.key==='h'||e.key==='H')$('hide').click();
+ if(e.key==='Escape'){
+  if(!$('panel').hidden)drawer(false);else if(mode!=='Orbit')switchMode('Orbit');else go(0);
+ }
+ if(!$('result').hidden)return;
+ if(!walk.active&&(e.key==='h'||e.key==='H'))$('hide').click();
  if(e.code==='Space'&&!e.target.closest('button,a')){e.preventDefault();pause(!paused);}
- if(e.key==='Escape')go(0);
+
  if(e.key==='f'||e.key==='F'){
   if(document.fullscreenElement)document.exitFullscreen();
   else document.documentElement.requestFullscreen?.().catch(()=>{});
  }
 });
 function mute(){if(audio)audio.volume(on&&!paused&&!document.hidden);}
-document.addEventListener('visibilitychange',mute);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)walk.release();mute();});
 $('sound').onclick=()=>{
  if(!audio)audio=synth();
  audio.resume();on=!on;mute();
  $('sound').setAttribute('aria-pressed',on);$('waves').setAttribute('d',on?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 9l6 6m0-6l-6 6');
 };
+
+function drawer(value){
+ $('panel').hidden=!value;$('switch').setAttribute('aria-expanded',value);
+ $('switch').textContent=value?'Close ×':(mode==='Cinema'?'Cinema':hound.batch.mode!=='Steel'?hound.batch.mode:opened?'Exploded':'Modes')+' +';
+}
+function finish(won,time,pinned){
+ pause(true);$('result').hidden=false;
+ $('outcome').textContent=won?'FIRST LIGHT':pinned?'CORNERED':'CAUGHT';
+ $('elapsed').textContent=won?'You survived Blackwater Pier.':'You lasted '+time+' seconds. '+(pinned?'It checked the ends of your hiding place. Change cover sooner.':'Break sight around a container, switch off the lamp and slip away.');
+ $('again').focus({preventScroll:true});
+}
+function expand(value){
+ opened=value;$('expand').setAttribute('aria-pressed',value);
+ if(value&&mode==='Orbit'){go(0);directed=false;}
+}
+function spectrum(value){
+ hound.batch.select(value);
+ document.querySelectorAll('#spectra button:not(#expand)').forEach(b=>b.setAttribute('aria-pressed',b.textContent===value));
+}
+function switchMode(value){
+ const before=walk.active;
+ if(!before){priorSlow=slow;priorPause=paused;}
+ mode=value;walk.start(value);
+ document.body.classList.toggle('field',walk.active);document.body.classList.toggle('cinema',mode==='Cinema');
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===value));
+ orbit.enabled=mode==='Orbit';orbit.autoRotate=false;$('spin').setAttribute('aria-pressed',false);
+ aim.x=aim.y=look.x=look.y=0;focus=0;grab=bone=jump=null;
+ if(before||walk.active){
+  // Discard the patrol queue, not the world clock or accumulated wear.
+  const t=act.t,serial=act.serial;
+  director=instinct();act=director.state;act.t=t;act.serial=serial+1;act.pounce=V();
+  if(walk.active)director.drive(0);
+  mark(speeds,0);slow=walk.active?false:priorSlow;$('slow').setAttribute('aria-pressed',slow);
+  expand(false);spectrum('Steel');spread=hound.batch.amount=0;
+ }
+ camera.fov=walk.active?Math.max(66,Math.min(91,55/camera.aspect)):mode==='Cinema'?39:34;
+ camera.updateProjectionMatrix();
+ pause(before&&!walk.active?priorPause:mode==='Cinema'||walk.active?false:paused);
+ animate(0);lastYaw=act.yaw;
+ if(mode==='Orbit')go(0,true);
+ if(mode==="Cinema"){film.start(act.t);director.drive(-1);mark(speeds,0);}
+ drawer(false);$('hint').style.opacity=0;
+}
+$('switch').onclick=()=>drawer($('panel').hidden);
+canvas.addEventListener('pointerdown',()=>drawer(false));
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>switchMode(b.dataset.mode);
+$('exit').onclick=$('return').onclick=()=>switchMode('Orbit');
+$('again').onclick=()=>switchMode('Hunt');
+$('expand').onclick=()=>{expand(!opened);drawer(false);};
+for(const b of document.querySelectorAll('#spectra button:not(#expand)'))b.onclick=()=>{spectrum(b.textContent);drawer(false);};
+for(const group of ['time','weather']){
+ const buttons=document.querySelectorAll('#'+group+' button');
+ buttons.forEach((b,i)=>b.onclick=()=>{
+  mark(buttons,i);
+  if(group==='time')world.climate.setTime(b.textContent);else world.climate.setStorm(b.textContent);
+  world.update(act,hound,0,walk);rainTime.value.set(act.t,act.rain);drawer(false);
+ });
+}
+for(const b of document.querySelectorAll('#service button'))b.addEventListener('click',()=>drawer(false));
 pause(paused);
 let frames=0;
 function draw(now){
  const dt=Math.max(0,Math.min((now-prev)*.001,.08));prev=now;
- if(!paused)animate(dt*(slow?.25:1));
- follow(now,dt);
- act.push=directed&&!orbit.autoRotate?act.close:0;
+ const was=spread;
+ spread=T.MathUtils.clamp(spread+(opened?1:-1)*dt*.68,0,1);
+ hound.batch.amount=T.MathUtils.smootherstep(spread,0,1);
+ if(!paused&&!document.hidden)animate(dt*(slow?.25:1));else if(was!==spread)hound.batch.sync(act);
+ if(walk.active)walk.view(camera);else if(mode==='Cinema')film.frame(camera,act,hound);else follow(now,dt);
+ act.cinema=mode==='Cinema';act.spread=hound.batch.amount;act.spectrum=hound.batch.mode;
+ act.push=mode==='Orbit'&&!spread&&directed&&!orbit.autoRotate?act.close:0;
  if(act.push)hound.head.g.localToWorld(act.pounce.set(-.793,-.077,0));
  optics.render(scene,camera,orbit,focus,world,act);
  if(!frames++){$('loading').hidden=true;setTimeout(()=>$('hint').style.opacity=0,9800);}

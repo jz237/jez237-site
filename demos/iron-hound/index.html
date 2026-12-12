@@ -69,6 +69,7 @@ h1{font-weight:800;letter-spacing:.06em;font-size:clamp(21px,2.7vw,43px);transfo
 }
 @media(max-width:370px){#tools button{width:30px}h1{font-size:17px}#actions button{padding-inline:6px}}
 </style>
+<link rel="stylesheet" href="./watch.css?v=3">
 </head>
 <body>
 <canvas tabindex="0" aria-label="Iron Hound. Drag to orbit, pinch or scroll to zoom, double tap a part to follow it."></canvas>
@@ -82,7 +83,7 @@ h1{font-weight:800;letter-spacing:.06em;font-size:clamp(21px,2.7vw,43px);transfo
 <button id="hide" title="Hide controls (H)" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0M3 3l18 18"/><circle cx="12" cy="12" r="3"/></svg></button>
 </div>
 <nav aria-label="Camera and motion">
-<p id="hint">Tap the speaker for sound · Double tap a part to follow</p>
+<p id="hint">Modes: X-ray, Cinema &amp; The Hunt · Speaker for sound</p>
 <div id="views" role="group" aria-label="Camera">
 <button aria-pressed="true" title="Reset view">Full view</button><button>Head</button><button>Engine</button><button>Paw</button><button>Tail</button>
 </div>
@@ -96,7 +97,36 @@ h1{font-weight:800;letter-spacing:.06em;font-size:clamp(21px,2.7vw,43px);transfo
 </div>
 </nav>
 </div>
+<div id="console">
+ <button id="switch" aria-expanded="false" aria-controls="panel">Modes +</button>
+ <section id="panel" hidden aria-label="Modes and instruments">
+  <h2>01 / Perspective</h2>
+  <div id="perspective">
+   <button data-mode="Orbit" aria-pressed="true">Orbit</button><button data-mode="Cinema">Cinema</button><button data-mode="Walk">Walk pier</button>
+   <button data-mode="Hunt" id="hunt">The Hunt · Survive until dawn</button>
+  </div>
+  <p>First person: WASD or left pad to move. Drag to look. Use freight for cover. Running makes noise; your lamp gives you away.</p>
+  <h2>02 / Inspection</h2>
+  <div id="spectra"><button aria-pressed="true">Steel</button><button>X-ray</button><button>Thermal</button><button id="expand" aria-pressed="false">Explode</button></div>
+  <h2>03 / Harbor light</h2>
+  <div id="time"><button aria-pressed="true">Cycle</button><button>Night</button><button>Dawn</button><button>Noon</button><button>Dusk</button></div>
+  <div id="weather" style="margin-top:4px"><button aria-pressed="true">Weather</button><button>Clear</button><button>Storm</button></div>
+  <h2>04 / Instinct</h2>
+  <div id="service">
+   <button data-act="sleep">Sleep</button><button data-act="stare">Stare</button><button data-act="stretch">Stretch</button>
+   <button data-act="unjam">Clear jam</button><button data-act="shake">Shake</button><button data-act="purge">Vent</button><button data-act="breach">Breach</button>
+  </div>
+ </section>
+</div>
+<div id="field" hidden>
+ <div id="clock"></div><div id="reticle"></div><div id="fieldHelp"></div>
+ <button id="exit">Exit</button><button id="pad" aria-label="Movement stick"><span id="knob"></span></button>
+ <button id="run" aria-pressed="false">Run</button><button id="torch" aria-pressed="true">Lamp</button>
+</div>
+<div id="result" hidden><article role="dialog" aria-labelledby="outcome">
+ <h2 id="outcome"></h2><p id="elapsed"></p><button id="again">Try again</button><button id="return">Back to demo</button>
+</article></div>
 <button hidden id="show">Show controls</button>
 <div id="loading" role="status">ASSEMBLING IRON HOUND…</div>
-<script type="module" src="./main.js?v=2"></script>
+<script type="module" src="./main.js?v=3"></script>
 </body></html>
