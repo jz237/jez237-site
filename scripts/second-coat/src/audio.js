@@ -183,7 +183,10 @@ export class AudioStreet{
   bed('wind',.098*road,12,5,-18,641+314*wet)
   bed('rain',.226*wet*road*(1-.51*nearWall)*(awning?.64:1),-3,5,2,inside?2503:1170)
   bed('drops',.137*wet*(1-.79*nearWall)*(inside?.44:awning?1.33:.743),-1,2.43,6.18,inside?1580:5537)
-  bed('paper',e.directed&&e.t>451.41&&e.t<458.25?.173*(.49+.51*Math.abs(Math.sin(t*9.611))):0,-4.01,.617,9.37)
+  if(e.directed&&t>=285.23&&t<292.12){
+   const glide=(t-285.23)/6.89
+   bed('paper',.164*(.53+.47*Math.abs(Math.cos(t*8.7)))*Math.sin(Math.PI*glide),2.27-.249*glide,1.18,13.36-.54*glide,2640+391*Math.sin(t*3.5),.88)
+  }else bed('paper',e.directed&&e.t>451.41&&e.t<458.25?.173*(.49+.51*Math.abs(Math.sin(t*9.611))):0,-4.01,.617,9.37,1270)
   bed('lane',.22*lane+road*.022,4,3.6,-22.32,221+81*Math.sin(t*.831))
   bed('truck',.244*passing*road,e.truck||0,1,-3.916,241+127*wet,.98+.11*Math.sin(t*.71))
   bed('cable',canopy*(.028+.012*Math.sin(t*.492)),19,8,-1,738.51+Math.sin(t*.614)*3.3)

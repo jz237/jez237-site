@@ -1,5 +1,6 @@
 import {T,V,scene,group,box,rod,board,orb,glow,line,bake,dated,animate,shader,surface,canvas,label,copy,mix,s,rng,U,mesh} from './stage.js'
 import {rounded} from './transit.js'
+import {paperPattern,pencilPass,steelRule} from './drafting.js'
 import {finishing} from './filmstock.js'
 import {paintV,flare} from './art.js'
 import {windowUnit} from './block.js'
@@ -295,12 +296,7 @@ function workbench(){
  for(let x of [.35,3.65])for(let z of [12.57,13.65])box(g,x,.721,z,.152,.833,.145,oak,'oak')
  box(g,2,1.08,13.14,3.82,.162,1.46,0xf7ce95,'oak')
  line(g,[[2.68,1.142,12.407],[2.763,1.108,12.406],[2.744,1.07,12.406],[2.81,1.049,12.406]],.0051,0x522111)
- const rule=canvas(1536,80,c=>{
-  c.fillStyle='#b3b5a8';c.fillRect(0,0,1536,80);c.fillStyle='#20221e';c.font='22px Mono'
-  for(let j=0;j<=300;j++){let x=j*5.12;c.fillRect(x,0,1,j%10===0?31:j%5===0?20:12);if(j%10===0)c.fillText(j/10,x+2,58)}
- })
- box(g,2.084,1.163,12.58,1.182,.006,.065,0xa8ab9e,'metal')
- board(g,2.084,1.168,12.58,1.18,.064,surface('base',rule),pi).rotation.x=Math.PI/2
+ steelRule(g)
  for(let j=0;j<9;j++){
   let dx=rand()*.14-.07,dz=rand()*.14-.07
   rod(g,[.614+dx,1.242,12.93+dz],[.614+dx*1.72,1.482+rand()*.26,12.93+dz*1.72],.012,oak)
@@ -366,12 +362,9 @@ function workbench(){
  box(carriage,0,1.481,13.291,.078,.014,.018,0x7eefda,light)
  bake(carriage);bake(job)
  const art=canvas(1024,1024,c=>paintV(c,99,132,826,'#f5ae29'))
- let pattern=canvas(1024,1024,c=>{
-  c.fillStyle='#dbbd85';c.fillRect(0,0,1024,1024)
-  for(let i=0;i<64;i++){c.fillStyle=i%4?'#997b4924':'#8b694940';c.fillRect(i*16,0,1,1024);c.fillRect(0,i*16,1024,1)}
-  paintV(c,99,132,826,'#674534');paintV(c,105,138,814,'#dabe87')
- })
+ let pattern=paperPattern()
  let bed=group()
+ pencilPass(bed)
  box(bed,2,1.171,13.08,.929,.005,.853,0xc2beb3)
  let sheet=board(bed,2,1.176,13.08,.85,.85,surface('base',pattern),pi);sheet.rotation.x=pi/2
  let cut=board(bed,2,1.177,13.08,.85,.85,surface('stock',art,.61),pi);cut.rotation.x=pi/2
