@@ -43405,5 +43405,88 @@
       "imageSha256": "d461f185112fba39460b8710ad3784946d2d50b575fe53ad3dca0932d3763999",
       "imageDHash": "100626221096c087"
     }
+  },
+  {
+    "id": "2026-12-12-factual-infographic-factual-infographic-anthropophobia-fear",
+    "title": "Factual infographic: Anthropophobia — Fear of People",
+    "tests": "factual_subtype: phobia-infographic; phobia: Anthropophobia; pronunciation verified via Collins/Free Dictionary; fictional casting; photographic perceived-threat scene; archive_slot=2026-12-12T04:08; concept=anthropophobia-pedestrians-close-passage-avoidance; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished photographic educational infographic directly on canvas, portrait-oriented composition, no frame or mockup. Lifelike very scary photorealistic photography with flowing unboxed information, not illustration, painting, dashboard or generic frightened-face poster. Exact headline in prominent bold lettering: Anthropophobia\nDirectly underneath: Fear of people\nThird readable line directly below the meaning: Pronunciation: an-thruh-puh-FOH-bee-uh\nThe photographic hero dominates: an immersive shoulder-height, close over-the-shoulder viewpoint from a fictional person halted at the mouth of a busy pedestrian passage. Fictional 62-year-old masculine-presenting person with medium-brown skin, angular jaw, shaved head, compact stocky build, mustard raincoat; seen over the shoulder with a tense raised hand, never a generic face poster. The viewer is inside the crowd rather than safely observing from a distance. Ordinary life-size pedestrians pass within arm's reach on both sides; sharp near-field coat fibers, hands, realistic faces and shoulders occlude the side edges while successive layers of people fill the narrow depth ahead. No physical crushing, assault or blocked emergency exits. Their casual neutral everyday expressions must stay human and non-menacing: the intense threat is perceived, not an allegation that strangers are dangerous. Camera 28mm at human eye level, believable perspective and anatomy, shallow but sufficient depth, restrained motion blur only on passing sleeves, hard cool daylight reflecting from glazed shop fronts, warm skin highlights, fine wet pavement texture and jacket seams. Make proximity, overwhelming human scale within the frame and the interrupted sightline immediately alarming, not a beautiful city travel scene. No monsters, gore, weapons or supernatural distortions.\nLet a pale shop-window reflection in the upper left hold the three title lines with strong contrast. Integrate concise factual explanations into natural pockets of negative space, fine curved leader lines tracing the viewer's visual path, varied type scale, generous reading space, no rigid boxes. A small subtle photographic hand detail can carry the body-alarm annotation; retain the same cast. Use these exact information clusters with readable typography: 'Trigger: people, crowds or eye contact. Fear can occur regardless of setting.'; 'Body alarm: palpitations, dizziness, nausea or trembling. Symptoms vary.'; 'Avoidance: people and crowds may be avoided.'; 'Perceived threat is not actual danger. Intense anxiety can be out of proportion to the threat.'; 'Terminology: not a formal DSM-5 diagnosis. Can overlap with social anxiety, but is not identical.'; 'Help: cognitive behavioral therapy can help manage phobia symptoms. Seek professional assessment when daily life is affected.' Small footer 'Educational information, not diagnosis. Fictional photographic depiction.' No statistics, brain pathways, citations or URLs. No unsafe self-exposure instructions. The human crowd is the immediate fear trigger; preserve dignity and realism and all essential clinical context without shrinking it into a decorative background.",
+    "image": "images/2026-12-12-factual-infographic-factual-infographic-anthropophobia-fear.jpg",
+    "thumb": "thumbs/2026-12-12-factual-infographic-factual-infographic-anthropophobia-fear.webp",
+    "color": "#675b4a",
+    "date": "2026-12-12",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "anthropophobia-pedestrians-close-passage-avoidance",
+      "imageSha256": "5c606c78d24e0c2eb5db066ebc35ed25814b861707d32c6075f7c2c923ab81b2",
+      "imageDHash": "084d651a1c0f252d"
+    },
+    "factualInfographic": {
+      "topic": "Anthropophobia: fear of people, crowd-related anxiety, bodily alarm, avoidance and evidence-based help",
+      "description": "Photographic educational atlas of fear of people, distinguishing perceived threat from actual danger and anthropophobia from social anxiety.",
+      "sourceNote": "Cleveland Clinic https://my.clevelandclinic.org/health/diseases/21948-anthropophobia-fear-of-people and NHS https://www.nhs.uk/mental-health/conditions/phobias/ support terminology, triggers, anxiety, symptoms and help.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-12T09:09:40.551004+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "Cleveland Clinic",
+            "title": "Anthropophobia (Fear of People)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://my.clevelandclinic.org/health/diseases/21948-anthropophobia-fear-of-people"
+          },
+          {
+            "id": "S2",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Anthropophobia means fear of people; people may avoid crowds, fear eye contact or worry about being judged.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Anthropophobia is not a formal DSM-5 clinical diagnosis; it can overlap with social anxiety disorder but is not identical: fear of people can occur regardless of setting.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "The intense anxiety is out of proportion to the actual threat; people may recognize the fear is irrational yet struggle to control fearful thoughts. The scene represents perceived threat, not evidence that ordinary passersby are dangerous.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Phobia symptoms can include severe anxiety, palpitations, dizziness, chest tightness, nausea and trembling. Symptoms vary.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Avoiding people and crowds can accompany anthropophobia.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Talking therapies such as cognitive behavioral therapy (CBT) can help manage phobia symptoms. Professional assessment is appropriate when symptoms affect daily life. This is education, not diagnosis or individualized treatment.",
+            "sourceIds": [
+              "S2"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]

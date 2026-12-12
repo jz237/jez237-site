@@ -22875,5 +22875,57 @@
     ]
    }
   ]
+ },
+ "2026-12-12-factual-infographic-factual-infographic-anthropophobia-fear": {
+  "dek": "Anthropophobia is a fear of people that may lead to crowd avoidance and intense anxiety. The fear can occur regardless of setting and is not the same as social anxiety disorder.",
+  "glance": [
+   [
+    "Name",
+    "Anthropophobia"
+   ],
+   [
+    "Meaning",
+    "Fear of people"
+   ],
+   [
+    "Possible symptoms",
+    "Palpitations, dizziness and trembling"
+   ],
+   [
+    "Help",
+    "Cognitive behavioral therapy can help manage phobia symptoms"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "People as the trigger",
+    "body": [
+     "People with anthropophobia may avoid crowds, fear eye contact or worry about being judged. Fear can occur regardless of setting. Anthropophobia can overlap with social anxiety disorder, but the terms are not identical. It is not a formal DSM-5 clinical diagnosis."
+    ],
+    "sources": [
+     "S1"
+    ]
+   },
+   {
+    "heading": "Alarm and actual threat",
+    "body": [
+     "Intense anxiety is out of proportion to the actual threat. People may recognize that the fear is irrational but still struggle to control fearful thoughts. Ordinary passersby in the scene represent perceived threat, not evidence of danger.",
+     "Phobia symptoms can include severe anxiety, palpitations, dizziness, chest tightness, nausea and trembling. Symptoms vary. Avoiding people and crowds can accompany anthropophobia."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Support for daily life",
+    "body": [
+     "Talking therapies such as cognitive behavioral therapy can help manage phobia symptoms. Professional assessment is appropriate when symptoms affect daily life. This information is educational, not a diagnosis or individualized treatment."
+    ],
+    "sources": [
+     "S2"
+    ]
+   }
+  ]
  }
 }
