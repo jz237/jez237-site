@@ -1,9 +1,11 @@
+import {instinct} from './instinct.js?v=2';
+import {synth} from './sound.js?v=2';
 import * as T from 'three';
-import {lens} from './lens.js';
+import {lens} from './lens.js?v=2';
 import {OrbitControls} from '../anatomy-studio/vendor/OrbitControls.js';
-import {build} from './hound.js';
-import {basin} from './basin.js';
-import {V,pi,sin,cos} from './forge.js';
+import {build} from './hound.js?v=2';
+import {basin} from './basin.js?v=2';
+import {V,pi,sin,cos} from './forge.js?v=2';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const small=matchMedia('(pointer:coarse)').matches||innerWidth<700;
@@ -22,35 +24,42 @@ const hound=build(scene),world=basin(scene,small);
 const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=true;orbit.dampingFactor=.14;
 orbit.minDistance=.095;orbit.maxDistance=23;orbit.maxPolarAngle=pi*.499;orbit.autoRotateSpeed=.72;
 let audio,on=false;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let paused=still,rate=.52,move=1,speed=.52,t=0,phase=.261,call=-9,slow=false,prev=performance.now();
+const director=instinct(),act=director.state;
+let paused=still,slow=false,prev=performance.now(),lastYaw=0;
+act.pounce=V();
+const labels={prowl:'Stalking',run:'Charging',watch:'Listening',turn:'Turning',scent:'Tracking',rise:'Rearing',feint:'Lunging',grab:'Seizing cargo',call:'Calling',manual:'Manual'};
 const look={x:0,y:0},aim={x:0,y:0};
 function animate(dt){
- t+=dt;speed+=(rate-speed)*(1-Math.exp(-dt*4));move+=(Number(rate>0)-move)*(1-Math.exp(-dt*4));
- phase+=speed*dt;
+ director.tick(dt);
  look.x+=(aim.x-look.x)*(1-Math.exp(-dt*4));look.y+=(aim.y-look.y)*(1-Math.exp(-dt*4));
- const h=t-call,cry=T.MathUtils.smoothstep(h,0,.49)*(1-T.MathUtils.smoothstep(h,1.47,2.32));
- hound.pose(t,phase,move,speed,look,cry);world.update(t,phase*2.02,hound.legs);
- if(audio)audio.update(cry);
+ hound.pose(act,look);world.update(act,hound);
+ const queued=director.queued;
+ const text=labels[act.name]+(queued?'  /  Next: '+labels[queued]:'');
+ if($('activity').textContent!==text)$('activity').textContent=text;
+ if(audio)audio.update(act,hound,slow);
+
 }
 animate(0);
 const views=Array.from(document.querySelectorAll('#views button'));
-let focus=0,bone=null,jump=null,grab=null;
+let focus=0,bone=null,jump=null,grab=null,directed=!still;
 const anchor=V(),old=V(),delta=V(),v=V();
 function point(out){
  if(grab)return out.copy(grab.p).applyMatrix4(grab.g.matrixWorld);
- if(!bone)return out.set(camera.aspect<.91?.112:-.295,1.58,0);
+ if(!bone)return out.set(((camera.aspect<.91?.094:-.274)-.44*act.lunge-.36*act.grip-1.58*act.chase)*cos(act.yaw),
+   1.53+1.506*act.rear-.11*act.low-.49*act.chase,2.66*act.chase);
  bone.getWorldPosition(out);
- if(focus===1)out.add(v.set(-.522,.161,0).applyQuaternion(bone.quaternion));
+ if(focus===1)bone.localToWorld(out.set(-.686,-.047-.31*act.grip,0));
  if(focus===3)out.y+=.221;
  return out;
 }
 function mark(buttons,i){buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));}
 function go(i,instant=false,pick=null){
- focus=i;grab=pick;bone=hound.focus[i];mark(views,i);
+ focus=i;directed=i===0&&!still;grab=pick;bone=hound.focus[i];mark(views,i);
  const aspect=camera.aspect;
- const offsets=[[-.497,.119,.86],[-.849,.126,.527],[.127,-.014,1],[-.65,.28,.71],[.51,.18,.84]];
- const sizes=[Math.max(10.48,(aspect<.91?11.49:12.54)/aspect),Math.max(4.56,3.78/aspect),Math.max(2.89,3.49/aspect),Math.max(1.85,2.16/aspect),Math.max(4.43,5.52/aspect)];
+ const offsets=[[-.567,.072,.822],[-.904,.072,.427],[.127,-.014,1],[-.65,.28,.71],[.51,.18,.84]];
+ const sizes=[Math.max(10.13,(aspect<.91?12.18:12.82)/aspect),Math.max(4.85,4.32/aspect),Math.max(2.89,3.49/aspect),Math.max(1.85,2.16/aspect),Math.max(4.43,5.52/aspect)];
  const dest=pick?camera.position.clone().sub(pick.hit).normalize().multiplyScalar(.91):V(...offsets[i]).multiplyScalar(sizes[i]);
+ if(!pick)dest.applyAxisAngle(V(0,1),i===0?act.yaw*.38:act.yaw);
  point(old);
  if(instant){jump=null;orbit.target.copy(old);camera.position.copy(old).add(dest);orbit.update();}
  else jump={start:performance.now(),a:camera.position.clone().sub(orbit.target),b:dest,from:orbit.target.clone()};
@@ -63,8 +72,10 @@ function resize(){
 }
 resize();window.addEventListener('resize',resize);
 views.forEach((b,i)=>b.onclick=()=>go(i));
-orbit.addEventListener('start',()=>{jump=null;$('hint').style.opacity=0;});
+orbit.addEventListener('start',()=>{directed=false;jump=null;$('hint').style.opacity=0;});
 function follow(now,dt){
+ const dy=act.yaw-lastYaw;lastYaw=act.yaw;
+ if(dy&&!jump)camera.position.sub(orbit.target).applyAxisAngle(v.set(0,1,0),dy*(focus===0?.38:1)).add(orbit.target);
  point(anchor);
  if(jump){
   const f=T.MathUtils.smootherstep(now-jump.start,0,920);
@@ -104,8 +115,8 @@ function pause(value){
 }
 $('play').onclick=()=>pause(!paused);
 const speeds=document.querySelectorAll('[data-speed]');
-speeds.forEach((b,i)=>b.onclick=()=>{mark(speeds,i);rate=Number(b.dataset.speed);pause(false);});
-$('call').onclick=()=>{pause(false);call=t;};
+speeds.forEach((b,i)=>b.onclick=()=>{mark(speeds,i);director.drive(Number(b.dataset.speed));pause(false);});
+for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{pause(false);$('hint').style.opacity=0;director.request(b.dataset.act);};
 $('slow').onclick=()=>$('slow').setAttribute('aria-pressed',slow=!slow);
 $('spin').onclick=()=>$('spin').setAttribute('aria-pressed',orbit.autoRotate=!orbit.autoRotate);
 $('hide').onclick=$('show').onclick=()=>{$('ui').hidden=!$('ui').hidden;$('show').hidden=!$('ui').hidden;};
@@ -125,41 +136,15 @@ $('sound').onclick=()=>{
  audio.resume();on=!on;mute();
  $('sound').setAttribute('aria-pressed',on);$('waves').setAttribute('d',on?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 9l6 6m0-6l-6 6');
 };
-function synth(){
- const ctx=new AudioContext(),master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
- function voice(type,f,g,bus=master){
-  const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.value=f;gain.gain.value=g;
-  osc.connect(gain).connect(bus);osc.start();
-  return (hz,level)=>{osc.frequency.setTargetAtTime(hz,ctx.currentTime,.027);gain.gain.setTargetAtTime(level,ctx.currentTime,.022);};
- }
- const echo=ctx.createDelay(),tail=ctx.createGain(),howlBus=ctx.createBiquadFilter();
- howlBus.type='lowpass';howlBus.frequency.value=970;howlBus.Q.value=1.3;
- howlBus.connect(master);echo.delayTime.value=.204;tail.gain.value=.26;howlBus.connect(echo).connect(tail);tail.connect(master);tail.connect(echo);
- const motor=voice('triangle',57,.1),whine=voice('sine',300,.02),bass=voice('sawtooth',60,0,howlBus),reed=voice('triangle',150,0,howlBus),overtone=voice('sine',230,0,howlBus);
- let last=0;
- return {resume:()=>ctx.resume(),volume:yes=>master.gain.setTargetAtTime(yes?.29:0,ctx.currentTime,.034),update(cry){
-  motor(42+22*speed+3*sin(t*8),.29);whine(220+speed*142+17*cos(phase*12.566),.029);
-  const pitch=65+cry*73+4*sin(27*t)+13*sin((t-call)*3.24);
-  bass(pitch,cry*.22);reed(pitch*2.016,cry*.32);overtone(pitch*3.02,cry*.132);
-  howlBus.frequency.setTargetAtTime(499+417*cry+120*sin(9*t),ctx.currentTime,.04);
-  const step=Math.floor(phase*2);
-  if(step!==last&&move>.12){
-   last=step;
-   for(const hz of [113,781,1675]){
-    const at=ctx.currentTime+(hz===113?0:.024),o=ctx.createOscillator(),g=ctx.createGain();
-    o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.46,at+.075);
-    g.gain.setValueAtTime((hz===113?.96:.126)*move,at);g.gain.exponentialRampToValueAtTime(.0001,at+.16);
-    o.connect(g).connect(master);o.start(at);o.stop(at+.18);
-   }
-  }
- }};
-}
 pause(paused);
 let frames=0;
 function draw(now){
  const dt=Math.max(0,Math.min((now-prev)*.001,.08));prev=now;
  if(!paused)animate(dt*(slow?.25:1));
- follow(now,dt);optics.render(scene,camera,orbit,focus,world);
+ follow(now,dt);
+ act.push=directed&&!orbit.autoRotate?act.close:0;
+ if(act.push)hound.head.g.localToWorld(act.pounce.set(-.793,-.077,0));
+ optics.render(scene,camera,orbit,focus,world,act);
  if(!frames++){$('loading').hidden=true;setTimeout(()=>$('hint').style.opacity=0,9800);}
  requestAnimationFrame(draw);
 }

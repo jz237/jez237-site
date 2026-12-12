@@ -49,12 +49,31 @@ export function lens(renderer,small){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`})));
- function render(scene,camera,orbit,focus,world){
+ function render(scene,camera,orbit,focus,world,act){
   eye.copy(camera,false);
   const dist=orbit.getDistance(),min=[2.83,1.17,1.2,.61,.54][focus]??.34;
   if(dist<min){
    eye.position.sub(orbit.target).setLength(min).add(orbit.target);
    eye.zoom=min/dist;
+  }
+  if(focus===0){
+   const margin=(act.rear*5.57+act.step*1.86+.55*act.grip+act.chase*3.63)*T.MathUtils.smoothstep(dist,5,9);
+   const arm=eye.position.sub(orbit.target);
+   arm.setLength(arm.length()+margin);
+   if(act.chase>0){
+    arm.y+=act.chase*5.77*T.MathUtils.smoothstep(dist,4,9);
+    arm.applyAxisAngle(camera.up,-.43*act.bank*act.chase);
+   }
+   arm.add(orbit.target);
+   if(act.chase>0)eye.lookAt(orbit.target);
+   // A short close encounter only in the untouched, directed wide view.
+   if(act.push>0){
+    const look=orbit.target.clone().lerp(act.pounce,act.push);
+    const face=act.pounce.clone().addScaledVector(new T.Vector3(-.58*act.bank,.039,.813),Math.max(2.71,2/camera.aspect));
+    eye.position.lerp(face,act.push);eye.lookAt(look);
+   }
+   const weight=act.slam*Math.sin(act.age*56)*.042+.011*act.move*Math.sin(act.phase*12.566);
+   eye.position.y+=weight*T.MathUtils.smoothstep(dist,5,9);
   }
   eye.near=Math.max(.012,Math.min(.38,(eye.position.length()-5)*.045));eye.updateProjectionMatrix();
   const distance=eye.position.length();

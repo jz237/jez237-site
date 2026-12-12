@@ -1,27 +1,27 @@
 [
   {
     "id": "037",
-    "title": "Iron Hound",
+    "title": "Iron Hound · Blackwater Pier",
     "category": "Three.js · Mechanical wildlife",
-    "description": "A steel hunter crosses a salt flat at dusk. Watch the chain run over the shoulder, follow a foot through its stride, or look straight into the counter-rotating rings of teeth.",
+    "description": "A steel predator stalks a rain-slick pier. It stops to listen, wheels around, rears up and tears cargo off the deck. Watch the jaws when it looks your way.",
     "url": "iron-hound/",
     "image": "assets/iron-hound.jpg",
-    "imageAlt": "A horned mechanical quadruped with amber eyes, exposed copper springs and a segmented tail stalking past a lamp-lit weigh station",
+    "imageAlt": "A horned mechanical predator with ember eyes and curved steel teeth prowls a moonlit pier above choppy water",
     "imageWidth": 1680,
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/iron-hound",
     "features": [
-      "Idle, stalk, run and trigger a mechanical howl",
-      "Four articulated legs and a 19-joint tail",
-      "Track a moving part and inspect it at quarter speed",
-      "Synthesized motors, footfalls and a resonant call"
+      "Autonomous patrol with a sudden close lunge",
+      "Moving jaws that seize and throw two kinds of cargo",
+      "Moonlit waves, rain, spray and spreading wakes",
+      "Heavy footfalls and four synthesized calls"
     ],
     "facts": [
       "WebGL 2",
       "Web Audio",
       "Self-hosted"
     ],
-    "note": "Drag to orbit, pinch or scroll to zoom, and double-tap a part to follow it. Space pauses motion. H hides the controls."
+    "note": "Turn on the speaker and leave Auto selected. Drag to orbit, double-tap to follow a part, or press Space to pause. Contains sudden movement and growls."
   },
   {
     "id": "036",

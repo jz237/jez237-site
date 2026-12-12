@@ -2,7 +2,7 @@
 import * as T from 'three';
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), pi=Math.PI, tau=pi*2, {sin,cos}=Math;
 export const sides=[-1,1], X=[0,0,-pi/2], Z=[pi/2,0,0];
-export const iron=0x635f5e, pewter=0xb9aea1, steel=0x878787, dark=0x34353b, black=0x171821, brass=0xbe7841, copper=0xd56824, chrome=0xd6d7cf;
+export const iron=0x635f5e, pewter=0x978b7e, steel=0x686971, dark=0x34353b, black=0x171821, brass=0x925633, copper=0xa44d21, chrome=0xd6d7cf;
 let seed=5433;
 export const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 export function group(parent,x=0,y=0,z=0){
@@ -56,15 +56,15 @@ metal.onBeforeCompile=s=>{
  vec3 blend=pow(abs(normalize(shopN)),vec3(6.));blend/=dot(blend,vec3(1.));
  vec3 q=shopP*1.85;
  vec3 pat=texture2D(skinMap,q.xy).rgb*blend.z+texture2D(skinMap,q.xz).rgb*blend.y+texture2D(skinMap,q.yz).rgb*blend.x;
- float oxide=smoothstep(.03,.49,pat.g);
+ float oxide=smoothstep(.011,.345,pat.g);
  float grain=texture2D(skinMap,(shopP.xy+shopP.z*vec2(.72,.34))*12.).r;
- diffuseColor.rgb*=max(.12,.99+1.43*(pat.r-.5)+.6*(grain-.5));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.046,.011),oxide*.84);
- diffuseColor.rgb+=pat.b*.38;
+ diffuseColor.rgb*=max(.12,.99+2.1*(pat.r-.5)+.6*(grain-.5));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.032,.012),oxide*.84);
+ diffuseColor.rgb+=pat.b*.256;
  `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.34+.38*oxide+.43*(pat.r-.5)-pat.b*.27+.24*(grain-.5),.16,.88);')
  .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor-=oxide*.57;');
 };
-export const hot=new T.MeshBasicMaterial({color:0xffc763,toneMapped:false});
+export const hot=new T.MeshBasicMaterial({color:0xff7818,toneMapped:false});
 export const lamp=new T.MeshBasicMaterial({color:0xfff3cf,toneMapped:false});
 const batches=new Map(), unit=V(0,1,0),mat=new T.Matrix4(),temp=new T.Object3D(),color=new T.Color();
 export const cube=new T.BoxGeometry(), shaft=new T.CylinderGeometry(1,1,1,40),
