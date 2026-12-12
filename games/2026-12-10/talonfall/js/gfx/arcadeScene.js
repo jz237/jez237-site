@@ -2,7 +2,7 @@ import * as T from '../../vendor/three.module.min.js?v=14';
 import { buildHeroCraft } from './craft.js?v=14';
 import { buildAirModelV2 } from './units.js?v=14';
 import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=14';
-import { createCourse, frame } from './vesper.js?v=14';
+import { createCourse, frame } from './vesper.js?v=15';
 import { CITADEL, WINGS, clamp } from '../arcade.js?v=14';
 
 const {cos,sin,PI}=Math, V=T.Vector3, ease=t=>t*t*(3-2*t), mix=T.MathUtils.lerp;
@@ -149,7 +149,6 @@ export function createArcadeScene(host,audio){
     if(a!==previous){
       for(const {ribbon} of wakes)ribbon.geometry.setDrawRange(0,0);
       previous=a;particles.length=0;blast.intensity=0;
-      const wing=WINGS[a.wing];hero.scale.set(wing.width*1.18,1.18,wing.length*1.18);
       hero.userData.setWing(a.wing);hero.userData.paint(...palettes[paint]);viewS=a.s;
     }
     const side=ease(a.side),eye=ease(a.eye),top=ease(a.top);
@@ -157,6 +156,11 @@ export function createArcadeScene(host,audio){
     const px=a.x*(1-side);
     hero.position.copy(craft.point(px,a.y));
     hero.quaternion.copy(craft.q); hero.rotateX(a.pitch);hero.rotateZ(a.bank+a.rollAngle);
+    const aspect=cam.aspect=innerWidth/innerHeight;
+    const narrow=1-T.MathUtils.smoothstep(aspect,.48,1.3);
+    const profile=1+side*(.18+.38*narrow);
+    const model=WINGS[a.wing];
+    hero.scale.set(model.width*1.18*profile,1.18*profile,model.length*1.18*profile);
     hero.visible=eye<.79 && a.phase!=='lost';
     hero.userData.setShield(0,a.inv>.05||a.rolling>.1,a.time,opts.reducedFlash);
     for(const o of flames)o.scale.z=1.6+sin(a.time*42)*.2+a.thrust*4.6;
@@ -178,8 +182,6 @@ export function createArcadeScene(host,audio){
       ribbon.material.color.setHex(palettes[paint][1]);
       ribbon.material.opacity=.25+.57*a.thrust+(a.rolling?.4:0);
     }
-    const aspect=cam.aspect=innerWidth/innerHeight;
-    const narrow=1-T.MathUtils.smoothstep(aspect,.48,1.3);
     cam.fov=61+16*narrow+eye*12+(opts.reducedFlash?4:11)*a.thrust;
     const dist=11+5*narrow;
     const boom=mix(dist,-.74,eye), lift=mix(dist*.49,.56,eye);
@@ -197,12 +199,13 @@ export function createArcadeScene(host,audio){
     const centre=frame(a.s,a.branch);
     eyePos.lerp(centre.point(0,31+narrow*15,16),over);
     const yaw=side*PI*.5;
-    const arm=mix(boom,Math.max(31,44/aspect),side);
-    const sideCam=centre.point(sin(yaw)*arm,4,cos(yaw)*arm);
+    // Frame a shorter stretch in portrait while preserving room ahead of the ship.
+    const arm=mix(boom,Math.max(29,(40-15*narrow)/aspect),side);
+    const sideCam=centre.point(sin(yaw)*arm,5,cos(yaw)*arm);
     if(side)eyePos.lerp(sideCam,side);
     const ahead=frame(a.s+a.z+mix(22,13,eye),a.branch);
     const aim=ahead.point(px*.84,a.y*.87-.6);
-    aim.lerp(centre.point(0,0,-12),over).lerp(centre.point(0,0,-10),side);
+    aim.lerp(centre.point(0,0,-12),over).lerp(centre.point(0,0,-10+narrow*4),side);
     cam.position.copy(eyePos);
     cam.up.set(-a.bank*.11,1,0).applyQuaternion(cf.q);
     cam.lookAt(aim);
@@ -231,7 +234,7 @@ export function createArcadeScene(host,audio){
     for(const e of a.enemies){
       if(e.dead || e.s<a.s+a.z-2.5 && side<.2)continue;
       const m=place(get(e.kind,()=>buildAirModelV2(e.kind)),e);
-      m.scale.setScalar(1.5);
+      m.scale.setScalar(1.5*profile);
       if(e.rear)m.rotateY(PI);
       m.rotateZ(.35*sin(a.time*3+e.phase));
     }

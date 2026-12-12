@@ -1,5 +1,5 @@
 import { createRun, sector, LIMIT, WINGS } from './arcade.js?v=14';
-import { createArcadeScene, hangar } from './gfx/arcadeScene.js?v=14';
+import { createArcadeScene, hangar } from './gfx/arcadeScene.js?v=15';
 
 const $=id=>document.getElementById(id);
 const SAVE='talonfall.vesper.v1';
@@ -136,10 +136,10 @@ export function setupArcade(host,audio,input,options,enter,exit){
       g.fillStyle=bg;g.fillRect(c-bw/2,y-18,bw,27);text(s,c,y,size,color);
     };
     if(a.s>580 && a.s<760){
-      tag(a.x<0?'◀  THUNDER FALLS':'EMBER RIFT  ▶',tiny?h*.72:h-(short?82:111),a.x<0?cyan:gold);
+      tag(a.x<0?'◀  THUNDER FALLS':'EMBER RIFT  ▶',short?h-36:tiny?h*.76:h-111,a.x<0?cyan:gold);
     }
     if(a.ttl>0)tag(a.message,w<490?136:short?81:98,gold);
-    if(a.rear>0 && !(a.s>580&&a.s<760))tag('◀  REAR ATTACK  ·  ROLL  ▶',tiny?h*.72:h-(short?81:109),'#ff977e');
+    if(a.rear>0 && !(a.s>580&&a.s<760))tag('◀  REAR ATTACK  ·  ROLL  ▶',short?h-36:tiny?h*.76:h-109,'#ff977e');
     const hazard=a.hazards.find(o=>o.s>a.s && o.s-a.s<Math.max(35,a.speed*1.25));
     const danger=hazard && (hazard.type==='gate'?Math.abs(hazard.y-a.y)<1.65:Math.abs(hazard.x-a.x)<2.9);
     if(danger && !a.rolling && a.inv<.3){

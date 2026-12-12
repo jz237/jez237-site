@@ -1,4 +1,4 @@
-import { setupArcade } from './arcadeUI.js?v=14';
+import { setupArcade } from './arcadeUI.js?v=15';
 // Talonfall 2026 — Application Orchestrator (UI, Loop, Modes, Replay, Photo, Co-op, ?test=1 Self-Test)
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,

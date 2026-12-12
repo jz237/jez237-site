@@ -118,9 +118,9 @@ export function createCourse(scene,noise){
       const tube=(s>=1740&&s<2240)||(s>=3820&&s<4280);
       const city=s>=2240 && s<2620 || s>=3180 && s<3530;
       const open=s>=2620 && s<3180 || s>=3530 && s<3820 || s>=4280;
-      const depth=open?-63:-8;
+      const depth=-8;
       const fluid=tube?new T.Color(0x214258):null;
-      quad(b.point(-20,depth),b.point(20,depth),next.point(20,depth),next.point(-20,depth),fluid);
+      if(!open)quad(b.point(-20,depth),b.point(20,depth),next.point(20,depth),next.point(-20,depth),fluid);
       for(const side of [-1,1]){
         const rand=hash(s+side), m=side;
         if(!open&&!tube){
@@ -167,7 +167,7 @@ export function createCourse(scene,noise){
         }
         if(s%16===0 && !tube && !open){
           const x=m*12.9;
-          put('box',b,x,-6.1,0,.46,open?7:5.6,.55,0x243144);
+          put('box',b,x,-6.1,0,.46,5.6,.55,0x243144);
           put('lamp',b,x,-3,0,.5,1.2,.6,m===1?gold:ice);
           if(!open){
             put('box',b,x,-4,0,.75,.23,.84,0xffa43c);
