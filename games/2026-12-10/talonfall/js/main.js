@@ -1,21 +1,21 @@
-import { setupArcade } from './arcadeUI.js?v=15';
+import { setupArcade } from './arcadeUI.js?v=16';
 // Talonfall 2026 — Application Orchestrator (UI, Loop, Modes, Replay, Photo, Co-op, ?test=1 Self-Test)
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=14';
-import { hashString, getRegionById } from './rng.js?v=14';
-import { createSim } from './sim.js?v=14';
-import { createDemoAI } from './ai.js?v=14';
-import { createRenderer } from './render.js?v=14';
-import { createAudioEngine } from './audio.js?v=14';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=14';
-import { createSaveManager } from './save.js?v=14';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=14';
-import { createAchievementManager } from './achievements.js?v=14';
-import { createCutsceneController } from './cutscenes.js?v=14';
-import { createCoopClient, makeRoomCode } from './net.js?v=14';
+} from './config.js?v=16';
+import { hashString, getRegionById } from './rng.js?v=16';
+import { createSim } from './sim.js?v=16';
+import { createDemoAI } from './ai.js?v=16';
+import { createRenderer } from './render.js?v=16';
+import { createAudioEngine } from './audio.js?v=16';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=16';
+import { createSaveManager } from './save.js?v=16';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=16';
+import { createAchievementManager } from './achievements.js?v=16';
+import { createCutsceneController } from './cutscenes.js?v=16';
+import { createCoopClient, makeRoomCode } from './net.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);

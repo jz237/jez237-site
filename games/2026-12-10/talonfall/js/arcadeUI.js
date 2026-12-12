@@ -1,11 +1,12 @@
-import { createRun, sector, LIMIT, WINGS } from './arcade.js?v=14';
-import { createArcadeScene, hangar } from './gfx/arcadeScene.js?v=15';
+import { flightDeck } from './horizonUI.js?v=16';
+import { createRun, sector, LIMIT, WINGS } from './arcade.js?v=16';
+import { createArcadeScene, hangar } from './gfx/arcadeScene.js?v=16';
 
 const $=id=>document.getElementById(id);
 const SAVE='talonfall.vesper.v1';
 const cyan='#82fffb',gold='#ffc567',bg='#031124dc';
 export function setupArcade(host,audio,input,options,enter,exit){
-  let scene,run,acc=0,paused=false,boost=false,roll=false,pulse=false,ended=false;
+  let scene,vesper,skyline,hz=false,brake=false,act=0,run,acc=0,paused=false,boost=false,roll=false,pulse=false,ended=false;
   let meta={rings:0,record:0,wing:0,paint:0};
   try {Object.assign(meta,JSON.parse(localStorage.getItem(SAVE)||'{}'));}catch{}
   function save(){try{localStorage.setItem(SAVE,JSON.stringify(meta));}catch{}}
@@ -14,6 +15,8 @@ export function setupArcade(host,audio,input,options,enter,exit){
   if(!Number.isSafeInteger(meta.rings)||meta.rings<0)meta.rings=0;
   if(!Number.isSafeInteger(meta.record)||meta.record<0)meta.record=0;
   if(!Number.isInteger(meta.paint)||meta.paint<0||meta.paint>3)meta.paint=0;
+  const deck=$('btn-horizon')&&flightDeck(host,meta,options,input,replay=>start(false,true,replay),save);
+  if(deck)$('btn-horizon').onclick=deck.open;
   function open(){
     modal.hidden=false;
     $('av-record').textContent=meta.rings+' RINGS  /  BEST '+meta.record.toLocaleString();
@@ -32,17 +35,26 @@ export function setupArcade(host,audio,input,options,enter,exit){
     $('av-guide').textContent=input.isTouchDevice?'Drag to steer and climb. Guns fire automatically. Tap Roll to evade, Pulse to clear fire or hold Boost.':
       'WASD or arrows to steer and climb. Hold '+key('fire')+' to fire and '+key('boost')+' to boost. Double-tap left or right to roll. '+key('special')+' releases a pulse.';
   }
-  function start(rejoin=false){
+  function start(rejoin=false,horizon=false,replay=false){
+    if(deck)$('hz-modal').hidden=true;
+    hz=horizon;act=1;brake=false;
     const last=run?.a;
     audio.unlock();audio.playUiClick();enter();modal.hidden=true;overlay.hidden=false;
     $('av-panel').hidden=true;$('av-touch').hidden=!input.isTouchDevice;
     input.requestWakeLock();audio.setMusicMuffled(false);audio.ensureActMusic(1,false);
-    if(!scene)scene=createArcadeScene(host,audio);
-    run=createRun(meta.wing,options().difficulty);
-    if(rejoin===true && last)run.recover(checkpoint(last.s),last.branch);
+    scene=hz?(skyline ||= createArcadeScene(host,audio,true)):(vesper ||= createArcadeScene(host,audio));
+    run=hz?deck.start(replay,rejoin):createRun(meta.wing,options().difficulty);
+    if(!hz&&deck){$('hz-skip').hidden=true;$('hz-slow').hidden=true;}
+    $('av-panel').querySelector('.av-tag').textContent=hz?'OCEAN TO ORBIT':'THE VESPER RUN';
+    $('av-touch').hidden=!input.isTouchDevice||replay;
+    $('av-pulse').hidden=run.a.mode==='trial';
+    $('av-pulse').textContent=run.a.mode==='free'?'BRAKE':'PULSE';
+    $('av-loadout').textContent=hz?'FLIGHT DECK':'CHANGE AIRCRAFT';
+    $('av-retry').textContent=replay?'NEW FLIGHT':'FLY AGAIN';
+    if(!hz&&rejoin===true && last)run.recover(checkpoint(last.s),last.branch);
     run.a.view=['top','chase','cockpit'].includes(options().view)?options().view:'auto';
     acc=0;paused=ended=roll=boost=pulse=false;
-    $('av-launch').blur();
+    document.activeElement?.blur();
   }
   function checkpoint(s){ return [3500,2690,2250,1800,825,0].find(d=>s>=d); }
   function panel(title,line){
@@ -50,13 +62,14 @@ export function setupArcade(host,audio,input,options,enter,exit){
     $('av-result').textContent=title;
     $('av-summary').textContent=line;
     $('av-resume').hidden=ended;
-    $('av-loadout').hidden=!ended;
-    $('av-continue').hidden=run.a.phase!=='lost'||!checkpoint(run.a.s);
+    $('av-loadout').hidden=!ended&&!hz;
+    if(deck)$('hz-replay').hidden=!hz||!ended||!deck.canReplay();
+    $('av-continue').hidden=run.a.phase!=='lost'||(hz?run.a.mode!=='story'||run.a.s<880:!checkpoint(run.a.s));
   }
   function pause(auto=false){
     if(!run||ended||auto&&paused)return;
-    paused=!paused;boost=false;roll=pulse=false;audio.setMusicMuffled(paused);
-    if(paused)panel('FLIGHT PAUSED',sector(run.a.s,run.a.branch)+'  ·  '+Math.round(100*run.a.s/LIMIT)+'%');
+    paused=!paused;brake=boost=false;roll=pulse=false;audio.setMusicMuffled(paused);
+    if(paused)panel('FLIGHT PAUSED',hz?deck.region(run.a)+'  ·  '+deck.clock(run.a.time):sector(run.a.s,run.a.branch)+'  ·  '+Math.round(100*run.a.s/LIMIT)+'%');
     else $('av-panel').hidden=true;
   }
   function leave(){
@@ -65,12 +78,16 @@ export function setupArcade(host,audio,input,options,enter,exit){
   function change(){if(run&&!paused&&!ended)run.setView();}
   $('btn-arcade').onclick=open;$('av-launch').onclick=start;
   $('av-resume').onclick=()=>pause();$('av-pause').onclick=()=>pause();
-  $('av-continue').onclick=()=>start(true);
-  $('av-quit').onclick=leave;$('av-retry').onclick=start;$('av-view').onclick=change;
-  $('av-loadout').onclick=()=>{leave();open();};
+  $('av-continue').onclick=()=>start(true,hz);
+  $('av-quit').onclick=leave;$('av-retry').onclick=()=>start(false,hz);$('av-view').onclick=change;
+  $('av-loadout').onclick=()=>{leave();if(hz)deck.open();else open();};
   $('av-boost').onpointerdown=e=>{boost=true;e.target.setPointerCapture(e.pointerId);};
   $('av-boost').onlostpointercapture=$('av-boost').onpointercancel=$('av-boost').onpointerup=()=>{boost=false;};
-  $('av-roll').onpointerdown=()=>{roll=true;};$('av-pulse').onpointerdown=()=>{pulse=true;};
+  $('av-roll').onpointerdown=()=>{roll=true;};$('av-pulse').onpointerdown=e=>{
+    if(run?.a.mode==='free'){brake=true;e.target.setPointerCapture(e.pointerId);}
+    else pulse=true;
+  };
+  $('av-pulse').onlostpointercapture=$('av-pulse').onpointercancel=$('av-pulse').onpointerup=()=>{brake=false;};
   const text=(str,x,y,size=12,color='white',align='center')=>{
     g.font='bold '+size+'px Consolas,monospace';g.fillStyle=color;g.textAlign=align;g.fillText(str,x,y);
   };
@@ -113,20 +130,29 @@ export function setupArcade(host,audio,input,options,enter,exit){
       g.restore();
     }
     const bar=(x,y,width,value,col)=>{g.fillStyle='#ffffff3d';g.fillRect(x,y,width,4);g.fillStyle=col;g.fillRect(x,y,width*Math.max(0,Math.min(1,value)),4);};
-    const label=sector(a.s,a.branch).toUpperCase(),pct=Math.floor(a.s*100/LIMIT);
+    if(hz&&a.eye>.4&&a.storm>.1&&a.sub<.1&&!a.frost){
+      g.save();g.globalAlpha=a.storm*.38;g.strokeStyle='#c3eaff';g.lineWidth=1.6;
+      for(let j=1;j<70;j++){
+        const x=w*((j*.6835)%1),y=h*((j*.239+a.time*(.08+(j%5)*.018))%1);
+        g.beginPath();g.moveTo(x,y);g.lineTo(x+(x-c)*.018,y-5-j%19);g.stroke();
+      }
+      g.restore();
+    }
+    const fraction=a.loop?(a.s%1000)/1000:a.s/(hz?5200:LIMIT);
+    const label=(hz?deck.region(a):sector(a.s,a.branch)).toUpperCase(),pct=Math.floor(fraction*100);
     g.fillStyle=bg;g.fillRect(9,9,tiny?105:165,50);
-    text(a.score.toLocaleString(),20,30,18,'white','left');
+    text(a.mode==='trial'?deck.clock(a.time+2*a.miss):a.score.toLocaleString(),20,30,a.mode==='trial'?15:18,'white','left');
     text('◯ '+a.rings+(a.rings===1?' RING':' RINGS'),20,49,11,gold,'left');
     const middle=tiny?Math.min(180,w-140):282,mid=tiny?w/2+5:c;
-    const yy=w<490?65:10;
+    const yy=w<(hz&&(a.mode==='free'||deck.playing)?680:490)?65:10;
     g.fillStyle=bg;g.fillRect(mid-middle/2,yy,middle,45);
     text(label,mid,yy+17,tiny?12:15);
-    text(a.wanted.toUpperCase()+'  /  '+pct+'%',mid,yy+33,11,cyan);
-    bar(mid-middle/2,yy+41,middle,a.s/LIMIT,cyan);
+    text((hz&&deck.playing?'REPLAY':a.sub>.5?'SUB':a.wanted.toUpperCase())+'  /  '+(a.loop?Math.floor(a.s)+' M':pct+'%'),mid,yy+33,11,cyan);
+    bar(mid-middle/2,yy+41,middle,fraction,cyan);
     const pad=tiny?10:18, card=tiny?149:209,b=h-77;
     g.fillStyle=bg;g.fillRect(pad,b,card,65);
-    text('SHIELD  '+a.hp+'/'+a.max,pad+10,b+16,11,'white','left');
-    text('◈ '+a.pulse,pad+card-12,b+16,12,gold,'right');
+    text(a.mode==='free'?(a.brake?'HOVER':'FREE FLIGHT'):a.mode==='trial'?'PENALTY':'SHIELD  '+a.hp+'/'+a.max,pad+10,b+16,11,'white','left');
+    text(a.mode==='free'?Math.round(a.speed*3.6)+' KM/H':a.mode==='trial'?'+'+a.miss*2+' S':'◈ '+a.pulse,pad+card-12,b+16,12,gold,'right');
     bar(pad+10,b+22,card-20,a.hp/a.max,a.hp>2?cyan:'#ff644e');
     text(a.hot?'COOLING':a.thrust>.1?'AFTERBURNER':'BOOST',pad+10,b+43,11,gold,'left');
     text(a.rollCd?'R '+a.rollCd.toFixed(1):'ROLL',pad+card-11,b+43,11,cyan,'right');
@@ -135,13 +161,24 @@ export function setupArcade(host,audio,input,options,enter,exit){
       const size=Math.min(short?12:15,(w-36)/(.63*s.length)),bw=size*s.length*.63+20;
       g.fillStyle=bg;g.fillRect(c-bw/2,y-18,bw,27);text(s,c,y,size,color);
     };
-    if(a.s>580 && a.s<760){
+    if(hz&&a.s>637&&a.s<815&&!a.loop)tag(a.x<0?'◀  TRENCH':'PORT  ▶',short?h-36:tiny?h*.76:h-111,cyan);
+    if(hz&&a.phase==='duel'){
+      const left=a.targets.filter(e=>!e.dead);
+      if(!a.ttl)tag(left[0]?.core?'DESTROY THE CORE':'BREAK THE RELAYS   /   '+left.length,yy===65?136:short?81:98,gold);
+      for(const e of left){
+        const p=project(e.x,e.y,e.s);
+        bar((p.x+1)*c-22,(1-p.y)*h*.5-30,44,e.hp/e.max,gold);
+      }
+    }
+    if(hz&&a.mode==='story'&&a.branch>0&&a.s>815&&a.s<1510)tag('CONVOY   '+a.convoy+' / 5',tiny?h*.69:h-40,cyan);
+    if(!hz&&a.s>580 && a.s<760){
       tag(a.x<0?'◀  THUNDER FALLS':'EMBER RIFT  ▶',short?h-36:tiny?h*.76:h-111,a.x<0?cyan:gold);
     }
-    if(a.ttl>0)tag(a.message,w<490?136:short?81:98,gold);
+    if(hz&&a.mode==='survival')tag('FLEET   '+a.convoy+' / 5',tiny?h*.7:h-40,cyan);
+    if(a.ttl>0)tag(a.message,yy===65?136:short?81:98,gold);
     if(a.rear>0 && !(a.s>580&&a.s<760))tag('◀  REAR ATTACK  ·  ROLL  ▶',short?h-36:tiny?h*.76:h-109,'#ff977e');
     const hazard=a.hazards.find(o=>o.s>a.s && o.s-a.s<Math.max(35,a.speed*1.25));
-    const danger=hazard && (hazard.type==='gate'?Math.abs(hazard.y-a.y)<1.65:Math.abs(hazard.x-a.x)<2.9);
+    const danger=hazard && a.mode!=='free' && (hazard.type==='rock'?Math.hypot(hazard.x-a.x,hazard.y-a.y)<3.2:hazard.type==='gate'?Math.abs(hazard.y-a.y)<1.65:Math.abs(hazard.x-a.x)<2.9);
     if(danger && !a.rolling && a.inv<.3){
       const prompt=hazard.type==='gate'?(hazard.y<0?'▲ CLIMB':'▼ DIVE'):(hazard.x<0?'EVADE ▶':'◀ EVADE');
       tag(prompt,Math.max(h*.27,short?112:165),'#ff9881');
@@ -159,7 +196,7 @@ export function setupArcade(host,audio,input,options,enter,exit){
       const n=a.targets.slice(0,3).filter(t=>t.hp>0).length;
       tag(n ? 'ALIGN WITH GOLD TARGETS  ·  '+n+' LEFT' : 'CORE EXPOSED', w<490?138:short?84:97, gold);
     }
-    if(a.s>3650 && a.phase!=='escape' && a.phase!=='won'){
+    if(!hz&&a.s>3650 && a.phase!=='escape' && a.phase!=='won'){
       const targets=a.targets.slice(0,3).some(t=>t.hp>0)?a.targets.slice(0,3):[a.targets[3]];
       for(const e of targets)if(e.hp>0){
         const p=project(e.x,e.y,e.s),x=(p.x+1)*c,y=(1-p.y)*h*.5;
@@ -180,35 +217,49 @@ export function setupArcade(host,audio,input,options,enter,exit){
     for(const h of a.hazards)if(h.s>a.s && h.s<a.s+48){
       g.fillStyle='#ff46384d';
       if(h.type==='gate')g.fillRect(-rw/2,-(h.y+1.5)*rh/13,rw,rh*3/13);
+      else if(h.type==='rock')plot(h,'#ff465b',rw*.1);
       else g.fillRect((h.x-2.6)*rw/26,-rh/2,5.2*rw/26,rh);
     }
     for(const e of a.enemies)if(e.s>a.s-24)plot(e,e.s<a.s?'#ff4270':'#ff8870',3);
     for(const e of a.shots)if(e.foe&&Math.abs(e.s-a.s)<28)plot(e,'#ff4ca5',2);
     const next=a.hoops.find(r=>!r.checked);
-    if(next)plot(next,gold,4);
+    if(next)plot(next,next.rescue?'#5bff8a':next.secret?'#45dfff':gold,4);
+    if(a.phase==='duel')for(const e of a.targets)if(!e.dead)plot(e,gold,5);
     if(a.phase==='boss')for(const e of a.targets)if(e.hp>0&&(!e.core||a.targets.slice(0,3).every(t=>t.hp<=0)))plot(e,gold,5);
     plot(a,cyan,4);g.restore();
   }
   function tick(dt){
     if(!run||paused||ended)return;
     const a=run.a;
-    acc+=dt;
+    const timeScale=hz?deck.speed*(a.slow&&!options().reducedFlash?.36:1):1;
+    acc+=dt*timeScale;
     while(acc>=1/60&&!ended&&!paused){
       const i=input.poll(false,true)[0];
-      i.fire ||= input.isTouchDevice;i.boost ||= boost||i.hold;i.roll ||= roll;i.special ||= pulse;
+      i.fire ||= input.isTouchDevice;i.hold ||= brake;i.boost ||= boost||(!hz&&i.hold);i.roll ||= roll;i.special ||= pulse;
       roll=pulse=false;
       run.step(1/60,i);acc-=1/60;
+      if(hz&&!a.loop){
+        const music=a.s<815?1:a.s<1690?2:a.s<2600?3:a.s<3550?4:a.s<4300?6:5;
+        if(act!==music){act=music;audio.ensureActMusic(act,act===6);}
+      }
       if(a.phase==='won'||a.phase==='lost'){
-        ended=true;const before=meta.rings;meta.rings+=a.rings;meta.record=Math.max(meta.record,a.score);save();
+        ended=true;const before=meta.rings;
+        if(!hz||!deck.playing&&a.mode!=='free')meta.rings+=a.rings;
+        if(!hz)meta.record=Math.max(meta.record,a.score);
+        save();
         audio.playTrack(a.phase==='won'?'victory':'gameover');
         const unlocked=WINGS.filter(w=>before<w.need&&meta.rings>=w.need).map(w=>w.name+' unlocked');
-        panel(a.phase==='won'?'ARK CLEARED':'FLIGHT ENDED',[a.score.toLocaleString()+' points',a.rings+' rings',a.kills+' destroyed',...unlocked].join('  ·  '));
+        if(hz){
+          const [title,line]=deck.finish(a);
+          panel(title,[line,...unlocked].join('   ·   '));
+        }else panel(a.phase==='won'?'ARK CLEARED':'FLIGHT ENDED',[a.score.toLocaleString()+' points',a.rings+' rings',a.kills+' destroyed',...unlocked].join('  ·  '));
       }
     }
-    hud(a,scene.render(a,dt,meta.paint,options()));
+    hud(a,scene.render(a,dt*timeScale,meta.paint,options()));
   }
   let drawPreview;
   function preview(dt){
+    deck?.draw(dt);
     if(modal.hidden)return;
     drawPreview ||= hangar(host,$('av-preview'));
     drawPreview(dt,meta.wing,meta.paint);

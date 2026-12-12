@@ -3,9 +3,9 @@
 // HARD RULE: NO voices during gameplay in ANY mode (campaign, endless, daily, co-op, attract demo, AI playthrough).
 // Voice clips may ONLY play inside active cutscenes when Narration is ON.
 
-import { createMusic } from './music.js?v=14';
+import { createMusic } from './music.js?v=16';
 
-import { SFX, AMB } from './sfx_pack.js?v=14';
+import { SFX, AMB } from './sfx_pack.js?v=16';
 
 // v3.5: every effect is a recording made with ElevenLabs sound effects (scripts/talonfall/make_sfx.py), packed
 // back to back into assets/audio/sfx_pack.mp3; js/sfx_pack.js says where each one is.

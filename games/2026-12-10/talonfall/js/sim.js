@@ -1,12 +1,12 @@
-import { resetFlight, maneuver } from './maneuvers.js?v=14';
+import { resetFlight, maneuver } from './maneuvers.js?v=16';
 // Talonfall 2026 — Fixed-Step Deterministic Simulation Engine (60 Hz, Zero DOM / Zero Three.js)
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow, UPGRADES,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=14';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=14';
-import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=14';
+} from './config.js?v=16';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=16';
+import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=16';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',

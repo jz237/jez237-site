@@ -2,9 +2,9 @@
 // canted fins and a glazed canopy. Faces -z (up the screen). Wingspan about 3.8 units.
 // v3: the craft morphs. Its wings fold up, hover pods swing out and a cannon turret rises, turning the
 // flyer into a ground prowler. `userData.setMorph(m, turretAngle, time)` drives the whole change (m: 0 flyer, 1 prowler).
-import * as THREE from '../../vendor/three.module.min.js?v=14';
+import * as THREE from '../../vendor/three.module.min.js?v=16';
 
-import { detailed } from './kit.js?v=14';
+import { detailed } from './kit.js?v=16';
 
 function planform(points, depth, bevel, half = 0) {
   const sh = new THREE.Shape();
@@ -217,6 +217,49 @@ export function buildHeroCraft(playerIndex = 0) {
     variants[1].visible = index === 1;
     variants[2].visible = index === 2;
     for (const {hinge,s} of wings) hinge.rotation.y = index === 1 ? -s*.42 : 0;
+  };
+  let badge, sub, wheels;
+  g.userData.landingGear = amount => {
+    if(!wheels&&amount>0){
+      wheels=new THREE.Group();g.add(wheels);
+      for(const s of [-1,0,1]){
+        const z=s?.61:-1.19;
+        wheels.add(add(new THREE.CylinderGeometry(.032,.048,.39,8),hull,s*.62,-.23,z));
+        wheels.add(add(new THREE.CylinderGeometry(.13,.13,.113,12),dark,s*.62,-.42,z,0,0,Math.PI/2));
+        wheels.add(add(new THREE.CylinderGeometry(.059,.059,.12,10),hull,s*.62,-.42,z,0,0,Math.PI/2));
+      }
+    }
+    if(wheels){wheels.visible=amount>.01;wheels.scale.y=Math.max(.01,amount);}
+  };
+  g.userData.dress = (finish=0, insignia=0) => {
+    hull.metalness=[.35,.83,.61][finish]; hull.roughness=finish?.19:.28;
+    hull.color.setHex([0xe4e6dc,0x97abbc,0x333c56][finish]);
+    if (!badge) {
+      badge=[];
+      for(const s of [-1,1]){
+        const panel=new THREE.Group();
+        for(let i=0;i<3;i++)panel.add(add(new THREE.BoxGeometry(.068,.022,.23),lamp,s*(1.23+i*.135),.109,.603+i*.073,0,s*.42));
+        const star=add(new THREE.OctahedronGeometry(.144),lamp,s*1.35,.109,.63,0,0,0,1,.12,1.42);
+        badge.push({panel,star});g.add(panel);
+      }
+    }
+    for(const o of badge){o.panel.visible=insignia===1;o.star.visible=insignia===2;}
+  };
+  g.userData.dive = amount => {
+    if(!sub && amount>0){
+      sub=new THREE.Group();g.add(sub);
+      for(const s of [-1,1]){
+        sub.add(add(new THREE.CapsuleGeometry(.31,2.1,4,10),dark,1.15*s,.06,0,Math.PI/2));
+        sub.add(add(new THREE.TorusGeometry(.32,.055,8,20),accent,1.15*s,.06,.54));
+        sub.add(add(new THREE.TorusGeometry(.37,.08,8,24),hull,1.15*s,.06,1.35));
+        sub.add(add(new THREE.TorusGeometry(.28,.054,8,24),nozzle,1.15*s,.06,1.37));
+        sub.add(add(new THREE.SphereGeometry(.13,8,6),lamp,s*1.15,.05,-1.29));
+      }
+      sub.add(add(new THREE.SphereGeometry(.68,16,12),glass,0,.22,-.38,0,0,0,.9,.85,1.62));
+      sub.add(add(new THREE.TorusGeometry(.6,.04,8,24),hull,0,.22,-.38));
+    }
+    if(sub){sub.visible=amount>.01;sub.scale.setScalar(Math.max(.001,amount));}
+    for(const w of wings)w.hinge.rotation.z=-w.s*amount*.96;
   };
   g.userData.paint = (color, engine) => {
     accent.color.setHex(color); lamp.color.setHex(color).multiplyScalar(3);

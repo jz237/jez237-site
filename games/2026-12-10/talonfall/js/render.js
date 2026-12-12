@@ -1,19 +1,19 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=14';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=14';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=14';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=14';
-import { buildBossModelV2 } from './gfx/bosses.js?v=14';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=14';
-import { LOOKS } from './gfx/looks.js?v=14';
-import { createTerrain } from './gfx/terrain.js?v=14';
-import { createFX } from './gfx/fx.js?v=14';
-import { createSky } from './gfx/sky.js?v=14';
-import { createPost } from './gfx/post.js?v=14';
-import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=14';
+import * as THREE from '../vendor/three.module.min.js?v=16';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=16';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=16';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=16';
+import { buildBossModelV2 } from './gfx/bosses.js?v=16';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=16';
+import { LOOKS } from './gfx/looks.js?v=16';
+import { createTerrain } from './gfx/terrain.js?v=16';
+import { createFX } from './gfx/fx.js?v=16';
+import { createSky } from './gfx/sky.js?v=16';
+import { createPost } from './gfx/post.js?v=16';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=16';
 
-import { createFlight } from './gfx/flight.js?v=14';
+import { createFlight } from './gfx/flight.js?v=16';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];

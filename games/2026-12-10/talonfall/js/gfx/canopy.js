@@ -1,6 +1,6 @@
 // Cockpit glass and instruments sit above the 3D scene and below the shared HUD.
 // Radar uses simulation coordinates so targets remain visible behind the pilot.
-import * as THREE from '../../vendor/three.module.min.js?v=14';
+import * as THREE from '../../vendor/three.module.min.js?v=16';
 
 export function createCanopy() {
   const canvas = document.createElement('canvas');

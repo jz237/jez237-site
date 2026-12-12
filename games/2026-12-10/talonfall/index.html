@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#05080c" />
   <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
-  <link rel="stylesheet" href="./style.css?v=14" />
+  <link rel="stylesheet" href="./style.css?v=16" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
@@ -24,7 +24,7 @@
           <svg width="46" height="22" viewBox="0 0 46 22" fill="currentColor" aria-hidden="true">
             <path d="M0 3h16l4 5H6zm8 7h9l4 5h-7zm38-7H30l-4 5h14zm-8 7h-9l-4 5h7zM23 0l4 8-4 14-4-14z"/>
           </svg>
-          Aurelia Corridor <span id="title-version">v4.0.0</span>
+          Aurelia Corridor <span id="title-version">v5.0.0</span>
         </div>
         <h1 class="game-logo" aria-label="Talonfall 2026">
           <svg viewBox="0 0 535 70" aria-hidden="true">
@@ -51,7 +51,7 @@
           <button data-preview="1" aria-pressed="false">Prowler</button>
         </div>
       </div>
-      <p class="premise">Fly the Vesper Run in 3D Arcade Flight.<br>Or take on all 15 regions in the campaign.</p>
+      <p class="premise">Launch from a carrier. Dive beneath the waves.<br>Break through the clouds to the Helix.</p>
 
       <div id="save-notice" class="notice-banner" hidden></div>
 
@@ -62,6 +62,7 @@
       </div>
 
       <div class="menu-grid">
+        <button id="btn-horizon" class="btn-primary"><span>OCEAN TO ORBIT</span><small>NEW &nbsp; / &nbsp; 5 MODES ❯</small></button>
         <button id="btn-campaign" class="btn-primary">CAMPAIGN</button>
         <button class="btn-primary" id="btn-arcade">3D ARCADE FLIGHT</button>
         <button id="btn-continue" class="btn-accent" hidden>CONTINUE CHECKPOINT</button>
@@ -278,6 +279,41 @@
   </div>
 
   <!-- OPTIONS MODAL -->
+  <div id="hz-modal" class="modal" hidden>
+    <div class="modal-card panel hz-card">
+      <div class="modal-head"><h2>OCEAN TO ORBIT</h2><span id="hz-rank"></span><button class="close-x" data-close="hz-modal" aria-label="Close">×</button></div>
+      <div class="hz-grid">
+        <section>
+          <div id="hz-modes" class="hz-options"></div>
+          <svg id="hz-map" viewBox="0 0 400 128" role="img" aria-label="Launch from the fleet, take the Trench or Port route, climb to orbit and return">
+            <defs><linearGradient id="hz-fade" x2="0" y2="1"><stop stop-color="#060b22"/><stop offset=".8" stop-color="#1b5263"/><stop offset="1" stop-color="#102335"/></linearGradient>
+            <pattern id="hz-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 20V0H20" stroke="#90d6ff" stroke-opacity=".16" fill="none"/></pattern></defs>
+            <path fill="url(#hz-fade)" d="M0 0H400V128H0z"/><path fill="url(#hz-grid)" d="M0 0H400V128H0z"/>
+            <path d="M0 93Q210 81 400 94V128H0Z" fill="#031427" opacity=".8"/>
+            <g fill="none" stroke-width="2" stroke="#81faff"><path d="M23 84L70 84L107 62H150L184 76Q205 77 230 37L303 29L367 85"/>
+            <path d="M70 84L111 102H150L184 76" stroke="#ffc467"/><ellipse cx="302" cy="30" rx="15" ry="7" transform="rotate(-33 302 30)"/></g>
+            <g fill="#fdbb5a"><circle cx="24" cy="84" r="5"/><circle cx="127" cy="62" r="4"/><circle cx="127" cy="102" r="4"/><circle cx="230" cy="37" r="4"/><circle cx="302" cy="29" r="5"/><circle cx="367" cy="85" r="5"/></g>
+            <g fill="white" font-family="monospace" font-size="11"><text x="8" y="73">LAUNCH</text><text x="95" y="51">PORT ▶</text><text x="94" y="119">◀ TRENCH</text><text x="198" y="23">ORBIT</text><text x="319" y="24">HELIX</text><text x="334" y="104">LAND</text></g>
+          </svg>
+          <p id="hz-desc"></p><div class="hz-options" id="hz-sectors" hidden></div>
+          <div id="hz-record"></div>
+          <div id="hz-medals"></div>
+        </section>
+        <section>
+          <canvas id="hz-preview" aria-label="Drag to rotate your aircraft"></canvas>
+          <div class="hz-options" id="hz-ships"></div>
+          <div id="hz-paint" class="hz-options"></div>
+          <div class="hz-tune">
+            <label>Finish<select id="hz-finish"><option>Ivory</option><option>Titanium</option><option>Graphite</option></select></label>
+            <label>Decal<select id="hz-badge"><option>None</option><option>Stripes</option><option>Diamond</option></select></label>
+            <label>Lighting<select id="hz-light"><option>Dawn</option><option>Ice</option><option>Neon</option></select></label>
+          </div>
+          <label class="hz-gear">Module<select id="hz-gear"></select></label>
+        </section>
+      </div>
+      <p id="hz-guide"></p><button id="hz-launch" class="btn-primary">LAUNCH ❯❯</button>
+    </div>
+  </div>
   <div id="av-modal" class="modal" hidden>
     <div class="modal-card panel av-card">
       <div class="modal-head"><h2>THE VESPER RUN</h2><button class="close-x" data-close="av-modal" aria-label="Close">×</button></div>
@@ -293,10 +329,11 @@
   </div>
   <section id="av-flight" hidden>
     <canvas id="av-glass" aria-hidden="true"></canvas>
-    <div id="av-nav"><button id="av-view">VIEW</button><button id="av-pause" aria-label="Pause flight">II</button></div>
+    <div id="av-nav"><button id="hz-skip" hidden>SKIP</button><button id="hz-slow" hidden>1×</button><button id="av-view">VIEW</button><button id="av-pause" aria-label="Pause flight">II</button></div>
     <div id="av-touch" hidden><button id="av-roll">ROLL</button><button id="av-pulse">PULSE</button><button id="av-boost">BOOST</button></div>
     <div id="av-panel" class="modal" hidden>
       <div class="modal-card panel av-card"><div class="av-tag">THE VESPER RUN</div><h2 id="av-result"></h2><p id="av-summary"></p>
+        <button id="hz-replay" class="btn-primary" hidden>WATCH REPLAY</button>
         <button id="av-resume" class="btn-primary">RESUME</button>
         <button id="av-continue" class="btn-primary" title="Start a fresh score from this sector" hidden>RETRY SECTOR · NEW SCORE</button>
         <button id="av-retry" class="btn-sec">FLY AGAIN</button>
@@ -379,6 +416,8 @@
         </div>
         <div class="howto-card">
           <h3>7. CONTROLS</h3>
+          <p><strong>Ocean to Orbit</strong> starts on the carrier. Chase the gold rings to restore boost. Every third ring repairs your shield and adds a pulse. Collect green rings to rescue pilots. At the fork, fly left to submerge or right to protect the fleet. Take the cyan ring for the hidden Prism Channel. In the Helix, steer until you see a gold lock and hold fire. Center on the last ring for a precision landing.</p>
+          <p>Rings from completed or failed missions unlock ships and modules locally. Pick a module on the Flight Deck. Race your best ghost in Time Trial, or use Free Flight to explore each sector without damage. Replays of scored flights up to 30 minutes are available on the results screen. Press View to change the camera and 1× for slow motion.</p>
           <p>Hold <strong>B</strong> to boost while flying. Double-tap left or right or press <strong>R</strong> to barrel roll through danger. Click the left stick for boost or the right stick for a roll. In Arcade Flight, steer up and down to climb and dive. Follow the gold dot on the radar to collect rings. Line up with each orange lock and fire to open the Ark.</p>
           <p><strong>F</strong> or <strong>VIEW</strong> switches cameras for this run. Set a default in Options. Auto banks right above the clouds. Steer up and down to change altitude, left and right to move along the track. In solo play, Auto follows the ship from behind in machine halls and drops into the cockpit in tunnels. Pick <strong>Chase</strong> to follow the ship throughout the route. Watch the radar for threats behind you. Bosses return to overhead.</p>
           <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · E/V/L Morph · Q/Ctrl Hold scroll · P Photo · Esc Pause.<br/>
@@ -449,6 +488,6 @@
   <!-- ?test=1 SELF-TEST OVERLAY -->
   <pre id="selftest-out" class="selftest-out" hidden></pre>
 
-  <script type="module" src="./js/main.js?v=15"></script>
+  <script type="module" src="./js/main.js?v=16"></script>
 </body>
 </html>

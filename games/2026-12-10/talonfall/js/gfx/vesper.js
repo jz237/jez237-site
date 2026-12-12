@@ -1,7 +1,7 @@
 // Banked course geometry. All structures and moving actors use the same local frame.
-import * as T from '../../vendor/three.module.min.js?v=14';
-import { CITADEL, clamp } from '../arcade.js?v=14';
-import { MAT, Kit, box, cyl, torus, lamp } from './kit.js?v=14';
+import * as T from '../../vendor/three.module.min.js?v=16';
+import { CITADEL, clamp } from '../arcade.js?v=16';
+import { MAT, Kit, box, cyl, torus, lamp } from './kit.js?v=16';
 
 const {cos,sin,PI}=Math, V=T.Vector3, smooth=T.MathUtils.smoothstep;
 const island=(s,l,r,t)=>smooth(s,l,l+t)*(1-smooth(s,r-t,r));

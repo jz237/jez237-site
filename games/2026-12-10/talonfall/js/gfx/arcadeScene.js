@@ -1,9 +1,10 @@
-import * as T from '../../vendor/three.module.min.js?v=14';
-import { buildHeroCraft } from './craft.js?v=14';
-import { buildAirModelV2 } from './units.js?v=14';
-import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=14';
-import { createCourse, frame } from './vesper.js?v=15';
-import { CITADEL, WINGS, clamp } from '../arcade.js?v=14';
+import * as T from '../../vendor/three.module.min.js?v=16';
+import { buildHeroCraft } from './craft.js?v=16';
+import { buildAirModelV2 } from './units.js?v=16';
+import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=16';
+import { basis, createHorizonWorld, relayTower } from './horizonWorld.js?v=16';
+import { createCourse, frame as legacyFrame } from './vesper.js?v=16';
+import { CITADEL, WINGS, clamp } from '../arcade.js?v=16';
 
 const {cos,sin,PI}=Math, V=T.Vector3, ease=t=>t*t*(3-2*t), mix=T.MathUtils.lerp;
 const glow=lamp(0xff9926,3.4),red=lamp(0xff2037,3),blue=lamp(0x47dfff,4);
@@ -66,9 +67,18 @@ function makeMarker(kind){
   }
   return k.build();
 }
-export function createArcadeScene(host,audio){
+export function createArcadeScene(host,audio,horizon=false){
   const {renderer,post}=host, scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.32,620);
-  const course=createCourse(scene,post.U.uNoise.value);
+  const frame=horizon?(s=>basis(s,previous)):legacyFrame;
+  const course=horizon?createHorizonWorld(scene,post.U.uNoise.value,frame):createCourse(scene,post.U.uNoise.value);
+  const ally=horizon?buildHeroCraft(1):null;
+  let ghost;
+  if(ally){
+    ally.scale.setScalar(.84);ally.userData.paint(0x029766,0x71ffbb);scene.add(ally);
+    ghost=ally.clone(true);scene.add(ghost);
+    const ghostMat=new T.MeshBasicMaterial({color:0x6effed,transparent:true,opacity:.24,depthWrite:false,blending:T.AdditiveBlending});
+    ghost.traverse(o=>{if(o.isMesh)o.material=ghostMat;});
+  }
   const hero=buildHeroCraft(),flames=hero.children.filter(o=>o.name==='exhaust');
   scene.add(hero);
   const ring=ark(),nodes=Array.from({length:4},target);
@@ -146,13 +156,31 @@ export function createArcadeScene(host,audio){
     if(fragments.instanceColor)fragments.instanceColor.needsUpdate=true;
   }
   function render(a,dt,paint,opts){
-    if(a!==previous){
+    if(a!==previous||Math.abs(viewS-a.s)>60){
       for(const {ribbon} of wakes)ribbon.geometry.setDrawRange(0,0);
       previous=a;particles.length=0;blast.intensity=0;
       hero.userData.setWing(a.wing);hero.userData.paint(...palettes[paint]);viewS=a.s;
     }
+    if(horizon){
+      hero.userData.dive(a.sub);
+      hero.userData.landingGear(a.loop?0:1-T.MathUtils.smoothstep(a.s,78,132)+T.MathUtils.smoothstep(a.s,4960,5050));
+      hero.userData.dress(a.config.finish,a.config.badge);
+      const friend=a.wingman;
+      ally.visible=!!friend;
+      if(friend){
+        const f=frame(friend.s);ally.position.copy(f.point(friend.x,friend.y));ally.quaternion.copy(f.q);
+        ally.rotateZ(.21*sin(a.time*1.6));
+      }
+      const sample=a.config.ghost?.[Math.floor(a.ticks/6)-1];
+      ghost.visible=!!sample && (a.s<815||a.s>1660||a.branch===sample[6]) && Math.abs(a.s-sample[0])<180;
+      if(ghost.visible){
+        const [s,x,y,bank,pitch,roll]=sample,f=frame(s);
+        ghost.position.copy(f.point(x,y));ghost.quaternion.copy(f.q);ghost.rotateX(pitch);ghost.rotateZ(bank+roll);
+      }
+    }
     const side=ease(a.side),eye=ease(a.eye),top=ease(a.top);
     const craft=frame(a.s+a.z,a.branch);
+    const reentry=horizon&&!a.loop?T.MathUtils.smoothstep(a.s,4290,4500)*(1-T.MathUtils.smoothstep(a.s,4780,4920)):0;
     const px=a.x*(1-side);
     hero.position.copy(craft.point(px,a.y));
     hero.quaternion.copy(craft.q); hero.rotateX(a.pitch);hero.rotateZ(a.bank+a.rollAngle);
@@ -172,20 +200,20 @@ export function createArcadeScene(host,audio){
       const tip=a.wing===2?2.11:swift?1.38:1.92;
       pos.array.copyWithin(6,0,pos.array.length-6);
       for(let i=0;i<2;i++){
-        const edge=(i-.5)*(.055+.096*a.thrust+(a.rolling?.06:0));
+        const edge=(i-.5)*(.055+reentry*.27+.096*a.thrust+(a.rolling?.06:0));
         const v=new V(sign*(tip+edge),.02,swift?1.53:1.18);
         v.multiply(hero.scale).applyQuaternion(hero.quaternion).add(hero.position).toArray(pos.array,i*3);
       }
       times.count=Math.min(times.count+6,19*6);
       if(times.count===6)pos.array.copyWithin(6,0,6);
       pos.needsUpdate=true;
-      ribbon.material.color.setHex(palettes[paint][1]);
-      ribbon.material.opacity=.25+.57*a.thrust+(a.rolling?.4:0);
+      ribbon.material.color.setHex(reentry>.2?0xff5621:palettes[paint][1]);
+      ribbon.material.opacity=.25+.65*reentry+.57*a.thrust+(a.rolling?.4:0);
     }
     cam.fov=61+16*narrow+eye*12+(opts.reducedFlash?4:11)*a.thrust;
     const dist=11+5*narrow;
     const boom=mix(dist,-.74,eye), lift=mix(dist*.49,.56,eye);
-    const launch=opts.view==='top'?0:1-T.MathUtils.smoothstep(a.time,0,2.5);
+    const launch=opts.view==='top'||horizon&&(a.loop||a.mode==='free'&&a.config.chapter||a.config.restart)?0:1-T.MathUtils.smoothstep(a.time,0,2.5);
     const over=Math.max(launch,top);
     viewS=mix(viewS,a.s,1-Math.exp(-dt*22));
     const cf=frame(a.s+a.z,a.branch);
@@ -193,7 +221,7 @@ export function createArcadeScene(host,audio){
     const away=1-side;
     const localX=(px-a.vx*.069*(1-eye))*(1-over);
     // Compress the boom under a tunnel roof as the player climbs.
-    const enclosed=(a.s>1710&&a.s<2270)||(a.s>3780&&a.s<4300);
+    const enclosed=horizon?(a.sub>0||!a.loop&&a.s>850&&a.s<1650):(a.s>1710&&a.s<2270)||(a.s>3780&&a.s<4300);
     const ceiling=enclosed?7.45:22;
     const eyePos=cf.point(clamp(localX,-11.6,11.6),Math.min(ceiling,a.y+lift),boom+pan*(1-eye));
     const centre=frame(a.s,a.branch);
@@ -206,15 +234,24 @@ export function createArcadeScene(host,audio){
     const ahead=frame(a.s+a.z+mix(22,13,eye),a.branch);
     const aim=ahead.point(px*.84,a.y*.87-.6);
     aim.lerp(centre.point(0,0,-12),over).lerp(centre.point(0,0,-10+narrow*4),side);
+    if(horizon&&!a.loop&&a.s>4850&&a.hp<=2){
+      cam.fov+=.8*sin(a.time*7);
+      eyePos.y+=.28*sin(a.time*4);
+    }
+    if(horizon&&a.fly){
+      const q=ease(a.fly), swing=sin(a.time*1.18)*.95, radius=dist*1.36;
+      eyePos.lerp(cf.point(clamp(px+radius*swing,-12,12),Math.min(ceiling,a.y+4),radius*(1-.73*Math.abs(swing))),q);
+      aim.lerp(cf.point(px,a.y,-4),q);
+    }
     cam.position.copy(eyePos);
     cam.up.set(-a.bank*.11,1,0).applyQuaternion(cf.q);
     cam.lookAt(aim);
     if(!opts.reducedFlash)cam.rotateZ(eye*(a.bank*.2+sin(a.rollAngle)*.35));
     cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
-    course(a,cam);
+    course(a,cam,hero,opts);
     scene.environment=host.scene.environment;
     scene.environmentIntensity=.48;
-    search.visible=a.s>2180;
+    search.visible=!horizon&&a.s>2180;
     search.position.copy(centre.point(-17,20,-38));
     search.target.position.copy(centre.point(sin(a.time*1.6)*16,-5,-25));
     for(const t in used)used[t]=0;
@@ -222,31 +259,59 @@ export function createArcadeScene(host,audio){
       const f=frame(e.s,a.branch);o.position.copy(f.point(e.x*away,e.y));o.quaternion.copy(f.q);return o;
     };
     for(const e of a.hoops){
-      const m=place(get('hoop',()=>markers.hoop.clone()),e);
+      const m=place(get(e.secret?'secret':e.rescue?'rescue':'hoop',()=>{
+        if(!e.secret&&!e.rescue)return markers.hoop.clone();
+        const k=new Kit(),mat=e.secret?MAT.cyan:MAT.green;
+        k.add(torus(3.62,.2,48),mat).add(torus(3.96,.06,48),mat);
+        if(e.rescue){
+          k.add(sph(.8),MAT.ivory).add(box(1.25,.32,.16),MAT.green,0,0,.8).add(box(.32,1.25,.16),MAT.green,0,0,.8);
+        }
+        return k.build();
+      }),e);
       m.rotateY(-side*PI/2);m.rotateZ(a.time*1.3);
     }
     for(const e of a.hazards){
       if(e.s<a.s-1.8)continue;
+      if(e.type==='rock'){
+        const m=place(get('rock',()=>new T.Mesh(new T.DodecahedronGeometry(3.05),MAT.stoneDark)),e);
+        m.rotateX(a.time*.61);m.rotateY(e.s+a.time*.36);continue;
+      }
       const o=place(get(e.type,()=>markers[e.type].clone()),e);
       if(e.type==='bolt'||e.type==='fire')o.rotation.y+=a.time*4;
       if(e.type==='debris')o.position.y+=clamp((e.s-a.s-15)*.38,0,9);
     }
     for(const e of a.enemies){
       if(e.dead || e.s<a.s+a.z-2.5 && side<.2)continue;
-      const m=place(get(e.kind,()=>buildAirModelV2(e.kind)),e);
-      m.scale.setScalar(1.5*profile);
+      if(e.structure){place(get('tower',relayTower),e);continue;}
+      const m=place(get(e.ace||e.kind,()=>{
+        const fighter=buildAirModelV2(e.kind);
+        if(e.ace){
+          const k=new Kit(),stripe=e.ace==='VEX'?MAT.cyan:MAT.glassRed;
+          k.pair(box(.13,.14,2.15),stripe,1.13,.32,0,0,.19);
+          k.pair(box(.14,.73,.86),MAT.ochre,.77,.42,-.7,.27,0,-.48);
+          k.build(fighter);
+        }
+        return fighter;
+      }),e);
+      m.scale.setScalar((e.ace?2.1:1.5)*profile);
       if(e.rear)m.rotateY(PI);
       m.rotateZ(.35*sin(a.time*3+e.phase));
     }
     for(const e of a.shots)place(get(e.foe?'shot':'laser',()=>e.foe?plasma.clone():laser.clone()),e);
     for(const type in used)for(let i=used[type];i<pools[type].length;i++)pools[type][i].visible=false;
-    ring.visible=a.s>3540&&a.s<3870;
+    ring.visible=!horizon&&a.s>3540&&a.s<3870;
     if(ring.visible){
       ring.position.set(0,0,-CITADEL);ring.rotation.z=a.time*.14;
       if(a.phase==='escape')ring.position.y-=Math.max(0,a.s-3750)*.08;
     }
+    if(horizon)for(const node of nodes)node.visible=false;
     a.targets.forEach((e,i)=>{
       const node=nodes[i];
+      if(horizon){
+        node.visible=!e.dead;
+        if(node.visible){place(node,e);node.rotation.z+=a.time;node.scale.setScalar(e.core?2:1.1);}
+        return;
+      }
       node.visible=ring.visible && e.hp>0 && (!e.core||a.targets.slice(0,3).every(o=>o.hp<=0));
       if(node.visible){place(node,e);node.rotation.z=a.time*(i%2?-1:1);node.scale.setScalar(e.core?1.6:.93);}
     });
@@ -264,7 +329,7 @@ export function createArcadeScene(host,audio){
     effects(a,dt);
     const P=post.U;
     P.uTime.value=a.time;P.uBloom.value=opts.cinematic?.56:.14;P.uExposure.value=1.05;
-    P.uTint.value.set(1,1,1);P.uContrast.value=1.06;P.uSat.value=1.12;
+    P.uTint.value.set(1+.32*reentry,1-.1*reentry,1-.2*reentry);P.uContrast.value=1.06;P.uSat.value=1.12;
     P.uHurt.value=a.hit;P.uHaze.value=0;P.uVig.value=.48;P.uTilt.value=0;P.uCA.value=a.thrust*.003;
     P.uFlash.value.w=a.flash*(opts.reducedFlash?.06:.35);P.uShotDensity.value=0;
     for(const u of P.uShock.value)u.set(0,0,0,0);
@@ -285,7 +350,7 @@ export function hangar(host, canvas) {
   scene.add(key,rim,new T.HemisphereLight(0xeeffff,0x94bbff,1.7),craft);
   cam.position.set(-7,4.3,-3.2);cam.lookAt(0,.1,0);
   let clock=0, last=-1;
-  return (dt,index,paint)=>{
+  return (dt,index,paint,custom)=>{
     clock+=dt;
     if(clock-last<1/24||!canvas.clientHeight)return;
     last=clock;
@@ -299,7 +364,9 @@ export function hangar(host, canvas) {
     cam.updateProjectionMatrix();
     const wing=WINGS[index];
     craft.userData.setWing(index);craft.userData.paint(...palettes[paint]);
-    craft.scale.set(wing.width,1,wing.length);craft.rotation.y=Math.sin(clock*.5)*.62;
+    craft.scale.set(wing.width,1,wing.length);craft.rotation.y=custom?.spin??Math.sin(clock*.5)*.62;
+    craft.rotation.x=custom?.tilt||0;
+    if(custom){craft.userData.dress(custom.finish,custom.badge);key.color.set(custom.light);}
     scene.environment=host.scene.environment;
     renderer.setRenderTarget(null);renderer.clear();renderer.render(scene,cam);
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);

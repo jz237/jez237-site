@@ -1,5 +1,5 @@
 // The Vesper Run. s is distance along the route, x and y are relative to its banked cross-section.
-import { maneuver, resetFlight } from './maneuvers.js?v=14';
+import { maneuver, resetFlight } from './maneuvers.js?v=16';
 export const LIMIT = 4380, CITADEL = 3820;
 export const WINGS = [
   {name:'Kestrel', need:0, speed:18, armor:6, width:1, length:1, info:'Balanced handling'},

@@ -1,6 +1,6 @@
 // Talonfall 2026 — In-Engine 3D Cutscenes (Opening, 4 Act Transitions, Ending + Credits)
 // Rendered live using the game's real 3D models, <= 30s each, skippable, subtitled, optional narration.
-import { VERSION } from './config.js?v=14';
+import { VERSION } from './config.js?v=16';
 
 export const CUTSCENE_SCRIPTS = {
   intro: {
