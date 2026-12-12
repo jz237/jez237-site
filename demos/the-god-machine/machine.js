@@ -100,26 +100,30 @@ export function build(scene){
  }
  }
  let {sets,sync}=batch(root)
- function drive(time,t,hover,tickPhase,gaze){
+ function drive(time,t,hover,tickPhase,gaze,transmission=null){
  let open=ease((t-9)/5),iris=ease((t-13)/3),settle=.025*Math.sin((t-14)*6)*Math.exp(-Math.abs(t-14)*3)*open
- let idle=time
+ let idle=time, axle=transmission?transmission.hub:0
  mantle.scale.set(1,1,1);mantle.position.z=-1.7*(1-ease((t-10)/2.84))
  mantle.rotation.z=-open*.41-Math.min(1,Math.max(0,t/2))*.14
- lock.rotation.z=idle*.075
+ lock.rotation.z=idle*.075-axle*.2
  strike(t<2.55?tickPhase:5.2)
  gem.scale.setScalar((1+hover*.24+.05*Math.sin(time*3))*(1-ease((t-12.8)/.6)))
  lids.forEach((l,i)=>{let k=ease((t-13-i*.056)/2.32);l.position.x=k*1.67;l.position.z=-k*.45;l.rotation.z=k*.33})
  orbits.forEach((o,i)=>{
  o.scale.setScalar(1+open*[.33,.34,.33][i])
- o.rotation.set([.12,1.06,-.81][i]+.12*Math.sin(idle*.14+i)* (1-ease(t/3)),[.06,-.44,.85][i],[0,.32,-.48][i]+Math.atan2(Math.sin(idle*[.024,-.035,.051][i]),Math.cos(idle*[.024,-.035,.051][i]))*(1-ease((t-.48*i)/1.6))+open*(i-1)*.32)
+ o.rotation.set([.12,1.06,-.81][i]+.12*Math.sin(idle*.14+i)* (1-ease(t/3)),[.06,-.44,.85][i],[0,.32,-.48][i]+Math.atan2(Math.sin(idle*[.024,-.035,.051][i]),Math.cos(idle*[.024,-.035,.051][i]))*(1-ease((t-.48*i)/1.6))+open*(i-1)*.32+axle*[.27,-.31,.39][i])
  })
  arms.forEach(({p,counter,links},j)=>{
  let k=ease((t-8.7-j*.09)/4.7)+settle
  let inspect=gaze&&t<0?.29*gaze.z*Math.pow(Math.max(0,gaze.x*Math.cos(j*PI/3)+gaze.y*Math.sin(j*PI/3)),4):0;p.position.set(k*1.73,0,k*.86+inspect);counter.position.z=-.47-ease((t-8-j*.13)/3)*1.46
  links.forEach((l,i)=>{l.rotation.z=(i?1:-1)*(.105+.055*k);l.rotation.y=-k*.22;l.scale.x=1+.59*k})
  let u=Math.max(0,t-4.55-j*.12),phase=idle*.83+(u<.6?u*u/.12*0.1:u-.3)*1.9
+ // Indexing the pinion once moves every wheel in that train the same
+ // pitch distance. Keep the planetary carrier and satellites on that shaft.
+ let clutch=transmission?transmission.banks[j]:0
+ phase+=clutch
  gears[j].forEach((g,i)=>{let n=[16,24,24,16][i];g.rotation.z=(phase*16*(i%2?-1:1)+(i%2?PI:0))/n})
- let {sun,carrier,sat}=planets[j],w=idle*.747+1.71*Math.max(0,u-1.37)
+ let {sun,carrier,sat}=planets[j],w=idle*.747+1.71*Math.max(0,u-1.37)+.8*clutch
  sun.rotation.z=w;carrier.rotation.z=w/4
  sat.forEach(g=>g.rotation.z=PI/20-w*.75)
  })

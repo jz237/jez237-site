@@ -1,4 +1,4 @@
-import {umbra,fold,arbor} from "./beyond.js?v=5"
+import {umbra,fold,arbor} from "./beyond.js?v=51"
 import {larvae} from "./lives.js?v=5"
 import {T,V,smooth} from './atelier.js?v=5'
 import {periapsis} from './orbit.js?v=5'
@@ -37,7 +37,7 @@ export function cinema(renderer,original,post,sets){
  let duration=starts[i+1]-starts[i],len=[52,44,64,64,64,44,61,64,64,64][i]
  let motion=(t-starts[i]+overlaps[i])*len/(duration+overlaps[i]),s=Math.min(len,motion)
  u.t.value=motion;u.height.value=c.height;u.gaze.value.copy(gaze)
- let [x,y,z,a,b,d,r]=play(s,motion,phase,c.width/c.height),aim=new V(a,b,d),eye=new V(x,y,z).sub(aim)
+ let [x,y,z,a,b,d,r]=play(s,motion,phase,c.width/c.height,t-starts[10]),aim=new V(a,b,d),eye=new V(x,y,z).sub(aim)
  if(manual){
  eye.applyAxisAngle(new V(0,1,0),angle)
  let right=new V(0,1,0).cross(eye).normalize()

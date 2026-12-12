@@ -1,6 +1,6 @@
-# The God Machine: Infinity · 5.0
+# The God Machine: Infinity · 5.1
 
-An interactive clock in eleven movements. 9 minutes 18 seconds; the last image continues to run.
+An interactive clock in eleven movements. At 9:18 the closing mechanism takes over, driving the instrument indefinitely.
 
 Run `python3 -m http.server 8390 --bind 127.0.0.1` in this folder and open http://127.0.0.1:8390/ in a WebGL 2 browser. No package manager, API keys, account, remote fonts or generation service needed.
 
@@ -8,13 +8,13 @@ Run `python3 -m http.server 8390 --bind 127.0.0.1` in this folder and open http:
 
 - Touch the heart or press Space to start. H returns to the instrument; R replays. F fullscreen; M sound.
 - Drag to orbit, pinch or scroll to approach. Click a moving part, repair beetle or sealed bearing on the idle instrument to follow it. X detaches or resets the camera. The pointer subtly affects the arms, the beetles and the cathedral.
-- P holds the clock and score while leaving the camera free. [ and ] change chapters. D displays timing, render statistics and audio peak.
+- P holds the clock and score while leaving the camera free. [ and ] change chapters. End skips to the final reveal. D displays timing, render statistics and audio peak.
 - U or the diamond toggles Ultra optics. WebGL 2 renders the geometry and depth effects in both modes. Ultra raises the resolution budget and adds depth-traced reflections and contact shadows. With a compatible hardware adapter it also runs a WebGPU compute pass for scattered light and a WGSL reconstruction pass. D identifies the active path. No WebGPU is required.
 - The controls appear on touch or pointer movement and sleep when idle.
 
 ## Chapter clock
 
-0:00 The Instrument · 0:46 Periapsis · 1:38 Scar · 2:22 Thalassa · 3:06 The Drowned Cathedral · 3:52 Larvae · 4:21 Aeons · 5:05 The Builders · 6:06 Umbra · 7:10 Fold · 8:14 Arbor · 9:18 Hold
+0:00 The Instrument · 0:46 Periapsis · 1:38 Scar · 2:22 Thalassa · 3:06 The Drowned Cathedral · 3:52 Larvae · 4:21 Aeons · 5:05 The Builders · 6:06 Umbra · 7:10 Fold · 8:14 Arbor · 9:18 The Perpetual Drive
 
 ## Production
 

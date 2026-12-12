@@ -35,7 +35,7 @@ let sun=shine(scene,0x7bbaff,40,2,13,-27);shine(scene,0xd7ebff,3,2,13,-27);shine
 import {universe} from './cosmos.js?v=5'
 import {optics} from './lens.js?v=5'
 import * as audio from './music.js?v=5'
-import {cinema,starts,actAt} from './cinema.js?v=5'
+import {cinema,starts,actAt} from './cinema.js?v=51'
 const planets=[],cosmos=universe(scene,machine.sets,shine,planets),post=optics(renderer)
 // Preserve the closed mechanism as the last act's morph target, regardless of the route taken.
 const blueprint=machine.sets.map(batch=>{
@@ -135,6 +135,7 @@ function action(i){
 buttons.forEach((b,i)=>{b.onclick=()=>{action(i);b.blur()};b.setAttribute('aria-label',b.title)})
 onkeydown=e=>{
  if(e.repeat)return
+ if(e.key==='End'){e.preventDefault();audio.enable();jump(9);t=550;wakeUI();return}
  if(e.key==='d'||e.key==='D')diag.hidden=!diag.hidden
  let i=['h',' ','x','r','m','f','[','p',']','u'].indexOf(e.key.toLowerCase())
  if(i>=0&&e.target.tagName!=='BUTTON'){e.preventDefault();action(i);wakeUI()}
@@ -231,7 +232,7 @@ function render(dt){
  if(t>=46){
  let act=actAt(t)
  if(entered!==act){entered=act;slow=0}
- film.draw(t,quality,tickPhase,gaze);audio.score(t,0,t>550?1+16*(1-ease((t-552)/4)):18)
+ film.draw(t,quality,tickPhase,gaze);audio.score(t,0,t>550?1+16*(1-ease((t-552)/4))+15*ease((t-560)/10):18)
  return
  }
  let f=1-Math.exp(-dt*6)
@@ -279,7 +280,7 @@ function tick(now){
  requestAnimationFrame(tick);if(paused||document.hidden){last=now;return}
  let elapsed=Math.max(0,Math.min(.5,(now-last)/1000)),dt=Math.min(.1,elapsed);last=now
  let beat=audio.seconds()
- tickPhase=beat??clock
+ tickPhase=beat??(t>=46?t:clock)
  if(t>=0&&!frozen)t+=elapsed
  if(!frozen)clock+=dt*(t<0?1:1-ease((t-.1)/2.6))
  render(dt)
@@ -290,7 +291,7 @@ function tick(now){
  if(fps<46)slow++;else slow=0
  if(slow>=2&&quality>.56){quality-=.15;resize();slow=0;wall=0}
  if(fps>57&&quality<.99){if(++wall>=16){quality=Math.min(1,quality+.15);resize();wall=0}}else wall=0
- if(!diag.hidden)diag.textContent='Infinity 5.0 · '+opticsName()+' · '+(t<46?'Prologue':'Act '+(actAt(t)+1))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
+ if(!diag.hidden)diag.textContent='Infinity 5.1 · '+opticsName()+' · '+(t<46?'Prologue':'Act '+(actAt(t)+1))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
  }}
 if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=s===-50?-1:s;clock=s===-50?50:Math.min(s,1.4);tickPhase=s-.12;if(s===-50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}
  nav.classList.add('sleep');render(.016);return [renderer.info.render,canvas.width]}

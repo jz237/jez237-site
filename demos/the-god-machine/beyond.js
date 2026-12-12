@@ -1,4 +1,4 @@
-import {build} from './machine.js?v=5'
+import {build} from './machine.js?v=51'
 import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=5'
 // Adaptive ray bending, disc crossings and asymmetric emission; artistic metric, not a GR solver.
 export function umbra(scene,u){
@@ -163,24 +163,60 @@ export function arbor(scene,u,sets){
  b*=sin(tick*3.14159)*.64;`)
  let flame=clouds(scene,u,17000,(add,i)=>{let d=r()**2*.42,a=r()*tau;add(d*cos(a),d*sin(a),r()*.43,0xffbf65,r(),.082*r(),r())},'b*=(1.-smoothstep(54.,57.,t))*smoothstep(46.,54.,t)*(.61+.39*cos(6.283*t));p*=1.+.12*sin(t*6.283);')
  const returner=group(scene),instrument=build(returner)
+ // Measure stroke progress from the same 66 ms catch as the brass sample.
+ // A short impulse and the flywheel's coast add up to one half-tooth.
+ // Evaluate from the clock, never from frame count.
+ let firstCatch=null
+ const clutch={hub:0,banks:new Float64Array(6)}
+ function shaft(strokes,lag,coast,ramp){
+ const x=Math.max(0,strokes-lag),whole=Math.floor(x),u=x-whole
+ const travel=whole+coast*u+(1-coast)*smooth(u,0,.4)
+ return pi/16*(travel<ramp?travel*travel/(2*ramp):travel-ramp*.5)
+ }
+ // Start next to the pallet, then close the clutches around the rim.
+ const delays=[8,12,10,6,4,2]
  for(let m of instrument.sets){m.userData.shared=true;m.userData.original=true}
  const low=lamp(scene,0xffba74,0,-.33,-.74,1.08,1.55)
  const high=lamp(scene,0xaecfff,0,.76,-1.08,.94,1.4)
  const keylights=scene.children.filter(o=>o.isDirectionalLight)
- return (t,motion,phase,aspect)=>{
+ return (t,motion,phase,aspect,elapsed)=>{
+ if(elapsed<=0)firstCatch=null
+ else if(firstCatch===null)firstCatch=Math.ceil((phase-elapsed-.066)*2)
+ const strokes=firstCatch===null?0:Math.max(0,(phase-.066)*2-firstCatch)
+ const retreat=smooth(elapsed,1,14.5)
+ clutch.hub=shaft(strokes,0,.37,5)
+ for(let j=0;j<6;j++)clutch.banks[j]=shaft(strokes,delays[j],.58,6)
+ const turn=-shaft(strokes,3,.89,16)/6
  let close=smooth(t,54,62),metal=smooth(t,52.1,55.4)
  returner.visible=t>=52
  if(returner.visible){
  returner.rotation.set(0,0,0);returner.scale.setScalar(1);returner.updateMatrixWorld(true)
- instrument.drive(.59,-1,0,phase)
+ instrument.drive(.59,-1,0,phase,null,clutch)
  returner.scale.setScalar(.65)
- returner.rotation.set(0,.41*(1-close),(-.1-Math.max(0,t-53)*.063)*(1-close),'YXZ')
+ returner.rotation.set(0,.41*(1-close),(-.1-Math.max(0,t-53)*.063)*(1-close)+turn,'YXZ')
  }
- low.intensity=.48*close;high.intensity=.41*close
+ low.intensity=.48*close*(1-retreat);high.intensity=.41*close*(1-retreat)+39*retreat
+ high.position.set(.76-4.48*retreat,-1.08+4.7*retreat,.94+.14*retreat)
+ high.distance=1.4+4.8*retreat
+ // A raking reflection follows the first pinion out from the escapement.
+ const lead=smooth(elapsed,.3,5.1)
+ low.position.set(-.33+1.82*lead,-.74-1.51*lead,1.08)
+ low.intensity+=.72*lead*(1-retreat)
  scene.environmentIntensity=.92*metal
  keylights[0].intensity=2.33*metal;keylights[1].intensity=2.21*metal
  sparks.visible=flame.visible=t<57
  let w=Math.max(1,1.28/aspect)
+ if(elapsed>0){
+ // Follow the near gear, then reveal the unbroken rotation against the stars.
+ const a=smooth(elapsed,.36,4.8),b=smooth(elapsed,2.3,8.7),c=smooth(elapsed,4.2,15)
+ const wide=Math.max(1,1/aspect)
+ return [
+ .247+.77*a+1.21*b+c*(5.23*wide-2.227),
+ -1.19-.58*a-1.31*b+c*(.25-3.18*(wide-1)),
+ .5135+.63*w+.57*a*w+1.63*b*w+c*(15.96*wide-.5135-2.83*w),
+ (.06175+.71*a+.48*b)*(1-c),(-.884-.485*a-.71*b)*(1-c),
+ (.517-.33*a)*(1-c),-.1+.085*a-.165*b+.095*c]
+ }
  return rail(t,[[0,0,-2.7,5,0,-2.9,0,0],[9,3,-.7,8,0,-1,0,.1],[21,9,3,8,0,.1,0,.07],[30,3,5,12,0,0,0,0],[40,-6,3,15,0,0,0,-.18],[51,0,0,12,0,0,0,.01],[54,.4,-.28,11.5,0,0,0,.03],[57,1.28,-1.08,6.45,.06,-.49,.3,-.11],[60,.45,-1.19,1.97,.06,-.87,.511,-.08],[62,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1],[64,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1]])
  }
 }
