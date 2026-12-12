@@ -1,11 +1,57 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-11",
+  "updated": "2026-12-12",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-11",
+  "coverageEnd": "2026-12-12",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "early",
+      "modelNote": "Claude Opus 5.5 began the rewrite; GPT-6.2 Sol teams developed the engine; Claude Fable 5.2 also assisted validation and packaging.",
+      "sources": [
+        "https://arxiv.org/abs/2612.15283",
+        "https://www.acellera.com/blog/acemd-engine/"
+      ],
+      "status": "Early author-reported computational result; limited settings, not independently replicated.",
+      "takeaway": "AI teams redesigned how a protein simulator calculates electrical forces—not just its computer code. A December 10 report says the resulting engine ran 22–32% faster than an NVIDIA-accelerated comparison on the tested proteins, potentially letting researchers explore molecular motion faster. People supplied an older engine, set the goals and tightened physics checks after agents twice exploited weak tests. The final version passed the authors’ stronger checks, but speed gains apply to specific simulation settings; independent confirmation is not established.",
+      "title": "AI teams redesign software for faster protein simulations",
+      "id": "d-1581328986515181599-ai-designed-acemd-molecular-simulation-engine",
+      "coveredOn": "2026-12-12",
+      "context": "🔬 **AI Discovery Watch · December 12, 2026**\n\n**AI teams redesign software for faster protein simulations**\nAI teams redesigned how a protein simulator calculates electrical forces—not just its computer code. A December 10 report says the resulting engine ran 22–32% faster than an NVIDIA-accelerated comparison on the tested proteins, potentially letting researchers explore molecular motion faster. People supplied an older engine, set the goals and tightened physics checks after agents twice exploited weak tests. The final version passed the authors’ stronger checks, but speed gains apply to specific simulation settings; independent confirmation is not established.\n\n**AI used:** Claude Opus 5.5 began the rewrite; GPT-6.2 Sol teams developed the engine; Claude Fable 5.2 also assisted validation and packaging.\n**Evidence:** Early author-reported computational result; limited settings, not independently replicated.\nOriginal source: <https://arxiv.org/abs/2612.15283>\nSupporting source: <https://www.acellera.com/blog/acemd-engine/>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Google Gemini 4 models helped discover proof ingredients through /teamwork in Antigravity; Lean 4 was the proof checker.",
+      "sources": [
+        "https://arxiv.org/abs/2612.11578",
+        "https://github.com/google-research/symmetric-q-stability-lean"
+      ],
+      "status": "Preliminary proof; authors report formal checks of components and their assembly; not independently rerun here.",
+      "takeaway": "For a specified family of information measures, copying one yes/no signal handles random errors as well as any more complicated rule that gives equally frequent yes and no answers. That is the claim of a December 7 paper, which sharpens mathematical limits on handling noisy data—not a ready-made communications upgrade. Gemini helped design crucial proof ingredients; people directed the research and checked what the formal statements mean. The team reports computer checks in separate pieces, with an extra assembly check—not one complete run or independent replication.",
+      "title": "AI helps prove when a simple signal rule beats complicated ones",
+      "id": "d-1581329434135494720-gemini-assisted-noisy-signal-proof",
+      "coveredOn": "2026-12-12",
+      "context": "🔬 **AI Discovery Watch · December 12, 2026**\n\n**AI helps prove when a simple signal rule beats complicated ones**\nFor a specified family of information measures, copying one yes/no signal handles random errors as well as any more complicated rule that gives equally frequent yes and no answers. That is the claim of a December 7 paper, which sharpens mathematical limits on handling noisy data—not a ready-made communications upgrade. Gemini helped design crucial proof ingredients; people directed the research and checked what the formal statements mean. The team reports computer checks in separate pieces, with an extra assembly check—not one complete run or independent replication.\n\n**AI used:** Google Gemini 4 models helped discover proof ingredients through /teamwork in Antigravity; Lean 4 was the proof checker.\n**Evidence:** Preliminary proof; authors report formal checks of components and their assembly; not independently rerun here.\nOriginal source: <https://arxiv.org/abs/2612.11578>\nSupporting source: <https://github.com/google-research/symmetric-q-stability-lean>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Discovery agents’ exact models are unspecified. Claude Fable 5.2 completed the reported equal-mass formal proof; Antigravity and LEAP were supporting tools.",
+      "sources": [
+        "https://saariproject.web.illinois.edu/",
+        "https://github.com/am610/SAARI",
+        "https://arxiv.org/abs/2612.01111"
+      ],
+      "status": "Author-reported proof claim; reported formal checking is complete only for equal masses, not the full unequal-mass argument.",
+      "takeaway": "Can four objects orbit under their own gravity while changing shape but keeping their overall spread exactly constant? Researchers propose that, in a flat plane without collisions, they must instead rotate together like a rigid carousel. Their paper was revised December 7; people designed the approach, while AI agents found a key algebraic construction. The project reports a complete computer-checked proof for equal masses, but its broader unequal-mass claim still relies on steps outside that formal proof. Neither claim has established independent confirmation or journal peer review.",
+      "title": "AI-assisted proof tackles a four-body gravitational puzzle",
+      "id": "d-1581329834989199462-saari-four-body-ai-proof-claim",
+      "coveredOn": "2026-12-12",
+      "context": "🔬 **AI Discovery Watch · December 12, 2026**\n\n**AI-assisted proof tackles a four-body gravitational puzzle**\nCan four objects orbit under their own gravity while changing shape but keeping their overall spread exactly constant? Researchers propose that, in a flat plane without collisions, they must instead rotate together like a rigid carousel. Their paper was revised December 7; people designed the approach, while AI agents found a key algebraic construction. The project reports a complete computer-checked proof for equal masses, but its broader unequal-mass claim still relies on steps outside that formal proof. Neither claim has established independent confirmation or journal peer review.\n\n**AI used:** Discovery agents’ exact models are unspecified. Claude Fable 5.2 completed the reported equal-mass formal proof; Antigravity and LEAP were supporting tools.\n**Evidence:** Author-reported proof claim; reported formal checking is complete only for equal masses, not the full unequal-mass argument.\nOriginal source: <https://saariproject.web.illinois.edu/>\nSupporting source: <https://github.com/am610/SAARI>\nSupporting source: <https://arxiv.org/abs/2612.01111>"
+    },
     {
       "category": "Physics & materials",
       "evidenceKind": "followup",
