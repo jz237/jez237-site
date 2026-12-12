@@ -1,12 +1,13 @@
-import { setupArcade } from './arcadeUI.js?v=16';
+import { stops } from './tour.js?v=17';
+import { setupArcade } from './arcadeUI.js?v=17';
 // Talonfall 2026 — Application Orchestrator (UI, Loop, Modes, Replay, Photo, Co-op, ?test=1 Self-Test)
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=16';
+} from './config.js?v=17';
 import { hashString, getRegionById } from './rng.js?v=16';
-import { createSim } from './sim.js?v=16';
+import { createSim } from './sim.js?v=17';
 import { createDemoAI } from './ai.js?v=16';
 import { createRenderer } from './render.js?v=16';
 import { createAudioEngine } from './audio.js?v=16';
@@ -81,6 +82,7 @@ let titleBoardTab = 'world';
 let endBoardTab = 'world';
 let lastHighlight = null;
 let attractIdle = 0;
+let tour = null;
 let previewForm = 0;
 let demoPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let slowMoTimer = 0;
@@ -202,6 +204,7 @@ function updateCoach(dt) {
 // Input manager
 const input = createInputManager(canvas, {
   onAutoPause: (reason) => {
+    if (tour) return;
     if (screen === 'arcade') return arcade.pause(true);
     if (screen === 'playing' && !sim.state.isDemo) {
       pauseGame(reason === 'gamepad_disconnect' ? 'Gamepad disconnected' : reason === 'tab_hidden' ? 'Tab hidden' : 'Window lost focus');
@@ -211,12 +214,14 @@ const input = createInputManager(canvas, {
     }
   },
   onPauseToggle: () => {
+    if (tour) return returnToTitle();
     if (screen === 'arcade') return arcade.pause();
     if (screen === 'playing' && !sim.state.isDemo) pauseGame('Paused by pilot');
     else if (screen === 'paused') resumeGame();
   },
   onViewToggle: cycleView,
   onPhotoToggle: () => {
+    if (tour) return;
     if (screen === 'playing' || screen === 'paused') togglePhotoMode();
   },
   onRemapCapture: (kind, code) => {
@@ -242,6 +247,85 @@ const arcade = $('btn-arcade') && setupArcade(renderer,audio,input,()=>userOpts,
   $('title-screen').hidden=true; $('hud').hidden=true; $('load-bar-wrap').hidden=true;
   screen='arcade';
 },returnToTitle);
+
+function tourPause(paused) {
+  tour.paused = paused;
+  $('tour-pause').textContent = paused ? '▶' : 'Ⅱ';
+  $('tour-pause').setAttribute('aria-label', paused ? 'Resume tour' : 'Pause tour');
+  audio.setMusicMuffled(paused);
+}
+function tourStop(index, continuous = false) {
+  const i = (index + stops.length) % stops.length;
+  const stop = stops[i];
+  const keepFlying = continuous && stop.route && stop.route === tour?.stop.route;
+  const cycle = (tour?.cycle || 0) + Number(continuous && i === 0);
+  tour = { index:i, stop, elapsed:0, cycle, paused:false };
+  document.body.classList.add('touring');
+  $('tour-strip').hidden = false;
+  $('tour-count').textContent = (i+1) + ' / ' + stops.length;
+  $('tour-group').textContent = stop.group;
+  $('tour-place').textContent = stop.title;
+  $('tour-progress').style.transform = 'scaleX(0)';
+  if (keepFlying) return;
+  tourPause(false);
+  $('tour-intent').textContent = 'Acquiring route';
+  arcade.stopWatching();
+  accumulator = bannerTimer = 0;
+  $('hud-banner').hidden = $('od-vignette').hidden = true;
+  $('pop-layer').textContent = '';
+  popCount = 0;
+  if (stop.route) arcade.watch(stop,cycle);
+  else startRun({ mode:'demo', isDemo:true, ranked:false, startRegion:stop.region,
+    bossOnly:stop.boss, tourStage:stop.index, difficulty:'normal', seed:202612+i });
+}
+function updateTour(dt) {
+  const t = tour, stop = t.stop;
+  t.elapsed += dt;
+  let fraction = stop.route ? 0 : t.elapsed / stop.duration;
+  if (stop.route) {
+    const a = arcade.getRun().a;
+    if (a.intent && $('tour-intent').textContent !== a.intent) $('tour-intent').textContent = a.intent;
+    fraction = (a.s-stop.start)/(stop.end-stop.start);
+    // A stationary duel can hold the distance meter. Recover by seeking
+    // the next stop independently if flight progress ever stalls.
+    if (a.phase === 'lost' || t.elapsed > 60) return tourStop(t.index+1);
+    if (a.phase === 'won') fraction = 1;
+  }
+  if (fraction >= 1) return tourStop(t.index+1,true);
+  $('tour-progress').style.transform = 'scaleX(' + Math.max(0,fraction) + ')';
+}
+function setupTour() {
+  const select = $('ai-pick-tour');
+  let group;
+  stops.forEach((stop,index) => {
+    if (group?.label !== stop.group) {
+      group = document.createElement('optgroup');
+      group.label = stop.group;
+      select.append(group);
+    }
+    group.append(new Option((index+1) + ' · ' + stop.title,index));
+  });
+  function choose(world) {
+    $('ai-tour-mode').setAttribute('aria-pressed',world);
+    $('ai-classic-mode').setAttribute('aria-pressed',!world);
+    $('ai-itinerary').hidden = !world;
+    $('ai-custom').hidden = world;
+    $('btn-ai-launch').textContent = world ? 'START WORLD TOUR' : 'START PLAYTHROUGH';
+  }
+  $('ai-tour-mode').onclick = () => choose(true);
+  $('ai-classic-mode').onclick = () => choose(false);
+  $('tour-prev').onclick = () => tourStop(tour.index-1);
+  $('tour-next').onclick = () => tourStop(tour.index+1);
+  $('tour-pause').onclick = () => tourPause(!tour.paused);
+  $('tour-exit').onclick = returnToTitle;
+  const keys = {ArrowLeft:'prev',ArrowRight:'next',Space:'pause',Escape:'exit'};
+  window.addEventListener('keydown',e => {
+    if (!tour || !keys[e.code] || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) $('tour-'+keys[e.code]).click();
+  },true);
+}
 function cycleView() {
   if (screen === 'arcade') return arcade.change();
   if (screen !== 'playing' || renderer.visual.photoMode) return;
@@ -321,6 +405,7 @@ function handleFeedback(ev, st) {
       showBanner(`WARNING — ${ev.name || 'WARDEN SENTINEL'} INBOUND`, 2.8, 'alert');
       break;
     case 'stage':
+      if (tour) break;
       if (ev.kind === 'sky' && renderer.flight.mode === 'auto') {
         showBanner('SIDE FLIGHT', 3.1, '', 'BANKING RIGHT', 'UP / DOWN · ALTITUDE     LEFT / RIGHT · POSITION');
       } else if (ev.kind === 'hall' && renderer.flight.mode === 'auto' && !sim.state.coop) {
@@ -462,12 +547,11 @@ function toggleFullscreen() {
 }
 
 function startRun(opts = {}) {
-  audio.unlock();
-  audio.playUiClick();
+  if (!tour) { audio.unlock(); audio.playUiClick(); }
   closeAllModals();
   renderer.clearEntities();
   practiceView = opts.practiceView || null;
-  const requested = practiceView || userOpts.view;
+  const requested = tour ? 'auto' : practiceView || userOpts.view;
   renderer.flight.mode = requested === 'side' || (opts.coop && ['chase','cockpit'].includes(requested)) ? 'auto' : requested;
   onlineCoop = !!opts.onlineCoop;
 
@@ -483,6 +567,7 @@ function startRun(opts = {}) {
     isDemo,
     isTest: isTestParam || !!opts.isTest,
     sideEntry: practiceView === 'side',
+    tourStage: opts.tourStage,
     bossOnly: opts.bossOnly || 0,
     featureMachine: opts.featureMachine || null,
     region1BossStandIn: !!opts.region1BossStandIn,
@@ -517,7 +602,7 @@ function startRun(opts = {}) {
       showBanner('CHASE CAM', 2.15, '', 'PRACTICE', 'FOLLOW THE TRACK · VIEW TO SWITCH');
     } else if (practiceView === 'cockpit') {
       showBanner('COCKPIT', 2.15, '', 'PRACTICE', 'WATCH YOUR RADAR · VIEW TO SWITCH');
-    } else if (!opts.bossOnly) {
+    } else if (!opts.bossOnly && opts.tourStage == null) {
       const reg = getRegionById(sim.state.region);
       showBanner(reg.name.toUpperCase(), 2.8, '', `REGION ${String(reg.id).padStart(2, '0')} · ACT ${reg.act || sim.state.act}`, reg.subtitle.toUpperCase());
     } else {
@@ -557,6 +642,13 @@ function togglePhotoMode() {
 }
 
 function returnToTitle() {
+  if (tour) {
+    arcade.stopWatching();
+    tour = null;
+    $('tour-strip').hidden = true;
+    document.body.classList.remove('touring');
+    renderer.flight.mode = userOpts.view;
+  }
   closeAllModals();
   cutscenes.cancel();
   renderer.visual.photoMode = false;
@@ -798,6 +890,7 @@ function updateHud() {
 
 // Populate pickers
 function initPickers() {
+  if ($('tour-strip')) setupTour();
   $('ai-pick-region').innerHTML = REGIONS.map((r) => `<option value="${r.id}">R${r.id} (Act ${r.act}): ${r.name} — ${r.subtitle}</option>`).join('');
   const machines = [
     '<option value="">All Region Threats</option>',
@@ -877,6 +970,11 @@ function bindUI() {
 
   $('btn-ai-watch').onclick = () => { audio.unlock(); audio.playUiClick(); $('ai-modal').hidden = false; };
   $('btn-ai-launch').onclick = () => {
+    if ($('ai-itinerary') && !$('ai-itinerary').hidden) {
+      audio.unlock();
+      audio.playUiClick();
+      return tourStop(Number($('ai-pick-tour').value));
+    }
     const region = Number($('ai-pick-region').value) || 1;
     const boss = Number($('ai-pick-boss').value) || 0;
     const machine = $('ai-pick-machine').value || null;
@@ -1020,11 +1118,13 @@ function frame(ts) {
   const rawDt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
   lastFrameTs = ts;
 
+  if (tour?.paused) return;
   if (bannerTimer > 0) {
     bannerTimer -= rawDt;
     if (bannerTimer <= 0) $('hud-banner').hidden = true;
   }
 
+  if (tour) updateTour(rawDt);
   if (screen === 'arcade') { arcade.tick(rawDt); return; }
   if (screen === 'title') {
     // The shared game assets can reach visitors before the new Pages HTML.
@@ -1041,7 +1141,8 @@ function frame(ts) {
       const rem = Math.max(0, Math.ceil(18 - attractIdle));
       $('attract-countdown').textContent = `Demo in ${rem}s`;
       if (attractIdle >= 18) {
-        startRun({ mode: 'demo', startRegion: 1, isDemo: true, ranked: false, aiLabel: 'ATTRACT DEMO' });
+        if ($('tour-strip')) tourStop(0);
+        else startRun({ mode: 'demo', startRegion: 1, isDemo: true, ranked: false, aiLabel: 'ATTRACT DEMO' });
       }
     }
     return;
@@ -1085,7 +1186,8 @@ function frame(ts) {
     let inputs;
     if (sim.state.isDemo) {
       const aiRes = demoAI.compute(sim.state, 0);
-      $('ai-intent').textContent = aiRes.intent;
+      const label = $(tour ? 'tour-intent' : 'ai-intent');
+      if (label.textContent !== aiRes.intent) label.textContent = aiRes.intent;
       if (aiRes.slowMo > 0) slowMoTimer = Math.max(slowMoTimer, aiRes.slowMo);
       inputs = [aiRes];
     } else if (onlineCoop) {
@@ -1110,9 +1212,9 @@ function frame(ts) {
         saveMgr.markActReached(ev.act, false);
         showBanner('CHECKPOINT SAVED', 2.2, '', '', `ACT ${ev.act} · REGION ${ev.region}`);
       } else if (ev.type === 'player_hit' || ev.type === 'boss_part_destroyed') {
-        input.rumble(180, 0.5, 0.9);
+        if (!sim.state.isDemo) input.rumble(180, 0.5, 0.9);
       } else if (ev.type === 'bomb_impact' && ev.hit) {
-        input.rumble(70, 0.25, 0.45);
+        if (!sim.state.isDemo) input.rumble(70, 0.25, 0.45);
       } else if (ev.type === 'act_clear' && (sim.state.isDemo || isTestParam)) {
         autoUpgrade();
       } else if (ev.type === 'act_clear') {
@@ -1123,7 +1225,8 @@ function frame(ts) {
         return;
       } else if (ev.type === 'victory') {
         if (sim.state.isDemo) {
-          returnToTitle();
+          if (tour) tourStop(tour.index+1,true);
+          else returnToTitle();
         } else if (!isTestParam) {
           screen = 'cutscene';
           $('hud').hidden = true;
@@ -1133,7 +1236,8 @@ function frame(ts) {
         }
         return;
       } else if (ev.type === 'gameover') {
-        if (sim.state.isDemo) returnToTitle();
+        if (tour) tourStop(tour.index+1,true);
+        else if (sim.state.isDemo) returnToTitle();
         else showEndScreen(false);
         return;
       }
@@ -1204,6 +1308,7 @@ async function runSelfTest() {
 window.__TALONFALL = {
   VERSION,
   getSim: () => sim,
+  getTour: () => tour,
   getFlightRun: () => arcade?.getRun(),
   getRenderer: () => renderer,
   getAudio: () => audio,

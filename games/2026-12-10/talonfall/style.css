@@ -881,3 +881,38 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
   #hz-preview{height:120px}
 }
 @media(max-height:555px){#btn-horizon{padding-block:7px}}
+
+/* World tour. Keep the same transport controls across both renderers. */
+#ai-program { display:flex; gap:6px; }
+#ai-program button,#tour-strip button { font: bold 12px var(--font-mono); color:#cfe9f4; background:#0b2136; border:1px solid #3d6075; }
+#ai-program button { flex:1; padding:12px 5px; }
+#ai-program button[aria-pressed=true],#tour-strip button:hover { color:var(--cyan); border-color:currentColor; background:#103845; }
+#ai-modal .ai-picker-row label { min-width:0; }
+#ai-modal select { width:100%; max-width:100%; text-overflow:ellipsis; }
+#ai-modal p { line-height:1.65; }
+#ai-modal [hidden],#tour-strip[hidden],body.touring #hud-deck,body.touring #ai-panel,body.touring #btn-hud-pause,body.touring #btn-hud-photo,body.touring #av-pause { display:none; }
+#tour-strip {
+  position:fixed; z-index:31; bottom:max(12px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  background:linear-gradient(105deg,#061728f7,#05111bf2); border:1px solid #52889b; box-shadow:0 7px 26px #02102073;
+  width:min(552px,calc(100vw - 20px)); padding:10px 14px; display:flex; gap:10px; align-items:center;
+}
+.tour-copy { min-width:0; flex:1; }
+.tour-meta { display:flex; gap:8px; align-items:center; font:bold 10px var(--font-mono); color:var(--green); letter-spacing:.06em; }
+#tour-count { color:var(--cyan); }
+#tour-group { color:var(--amber); text-transform:uppercase; }
+#tour-place { display:block; font-size:17px; color:#fff; margin:3px 0; line-height:1.12; }
+#tour-intent { font:11px var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#b2d4ed; }
+.tour-controls { display:flex; gap:5px; }
+#tour-strip button { padding:0 8px; min-width:36px; height:37px; }
+#tour-strip #tour-exit { color:var(--amber); }
+#tour-progress { position:absolute; bottom:0; left:0; height:2px; width:100%; background:#65ffdf; transform-origin:left; }
+@media(max-width:570px) {
+  #tour-strip { display:grid; grid-template-columns:1fr auto; gap:5px; padding:8px; }
+  .tour-copy { grid-column:1/-1; display:contents; }
+  .tour-meta { grid-column:1/-1; }
+  #tour-place { font-size:14px; }
+  #tour-intent { display:none; }
+  #tour-strip button { min-width:33px; height:35px; padding:0 6px; }
+  #ai-modal .ai-picker-row { flex-direction:column; }
+}
+@media(max-height:480px){#tour-intent{display:none} #tour-strip{padding-block:5px;bottom:5px}}

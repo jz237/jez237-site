@@ -1,3 +1,4 @@
+import { pilot, demoFlight } from './tour.js?v=17';
 import { flightDeck } from './horizonUI.js?v=16';
 import { createRun, sector, LIMIT, WINGS } from './arcade.js?v=16';
 import { createArcadeScene, hangar } from './gfx/arcadeScene.js?v=16';
@@ -35,7 +36,30 @@ export function setupArcade(host,audio,input,options,enter,exit){
     $('av-guide').textContent=input.isTouchDevice?'Drag to steer and climb. Guns fire automatically. Tap Roll to evade, Pulse to clear fire or hold Boost.':
       'WASD or arrows to steer and climb. Hold '+key('fire')+' to fire and '+key('boost')+' to boost. Double-tap left or right to roll. '+key('special')+' releases a pulse.';
   }
+  let watching = null;
+  function watch(stop, cycle) {
+    watching = stop;
+    hz = stop.mode !== 'vesper';
+    act = 1;
+    enter();
+    overlay.hidden = false;
+    modal.hidden = $('av-panel').hidden = $('av-touch').hidden = true;
+    if (deck) $('hz-skip').hidden = $('hz-slow').hidden = true;
+    input.requestWakeLock();
+    audio.setMusicMuffled(false);
+    audio.ensureActMusic(1,false);
+    scene = hz ? (skyline ||= createArcadeScene(host,audio,true)) : (vesper ||= createArcadeScene(host,audio));
+    run = demoFlight(stop,cycle);
+    acc = 0;
+    paused = ended = roll = boost = pulse = brake = false;
+  }
+  function stopWatching() {
+    if (!watching) return;
+    watching = run = null;
+    overlay.hidden = true;
+  }
   function start(rejoin=false,horizon=false,replay=false){
+    watching = null;
     if(deck)$('hz-modal').hidden=true;
     hz=horizon;act=1;brake=false;
     const last=run?.a;
@@ -144,24 +168,26 @@ export function setupArcade(host,audio,input,options,enter,exit){
     text(a.mode==='trial'?deck.clock(a.time+2*a.miss):a.score.toLocaleString(),20,30,a.mode==='trial'?15:18,'white','left');
     text('◯ '+a.rings+(a.rings===1?' RING':' RINGS'),20,49,11,gold,'left');
     const middle=tiny?Math.min(180,w-140):282,mid=tiny?w/2+5:c;
-    const yy=w<(hz&&(a.mode==='free'||deck.playing)?680:490)?65:10;
+    const yy=w<(hz&&(a.mode==='free'||(!watching&&deck.playing))?680:490)?65:10;
     g.fillStyle=bg;g.fillRect(mid-middle/2,yy,middle,45);
     text(label,mid,yy+17,tiny?12:15);
-    text((hz&&deck.playing?'REPLAY':a.sub>.5?'SUB':a.wanted.toUpperCase())+'  /  '+(a.loop?Math.floor(a.s)+' M':pct+'%'),mid,yy+33,11,cyan);
+    text((hz&&!watching&&deck.playing?'REPLAY':a.sub>.5?'SUB':a.wanted.toUpperCase())+'  /  '+(a.loop?Math.floor(a.s)+' M':pct+'%'),mid,yy+33,11,cyan);
     bar(mid-middle/2,yy+41,middle,fraction,cyan);
     const pad=tiny?10:18, card=tiny?149:209,b=h-77;
-    g.fillStyle=bg;g.fillRect(pad,b,card,65);
-    text(a.mode==='free'?(a.brake?'HOVER':'FREE FLIGHT'):a.mode==='trial'?'PENALTY':'SHIELD  '+a.hp+'/'+a.max,pad+10,b+16,11,'white','left');
-    text(a.mode==='free'?Math.round(a.speed*3.6)+' KM/H':a.mode==='trial'?'+'+a.miss*2+' S':'◈ '+a.pulse,pad+card-12,b+16,12,gold,'right');
-    bar(pad+10,b+22,card-20,a.hp/a.max,a.hp>2?cyan:'#ff644e');
-    text(a.hot?'COOLING':a.thrust>.1?'AFTERBURNER':'BOOST',pad+10,b+43,11,gold,'left');
-    text(a.rollCd?'R '+a.rollCd.toFixed(1):'ROLL',pad+card-11,b+43,11,cyan,'right');
-    bar(pad+10,b+50,card-20,a.fuel,gold);
+    if(!watching||w>1040){
+      g.fillStyle=bg;g.fillRect(pad,b,card,65);
+      text(a.mode==='free'?(a.brake?'HOVER':'FREE FLIGHT'):a.mode==='trial'?'PENALTY':'SHIELD  '+a.hp+'/'+a.max,pad+10,b+16,11,'white','left');
+      text(a.mode==='free'?Math.round(a.speed*3.6)+' KM/H':a.mode==='trial'?'+'+a.miss*2+' S':'◈ '+a.pulse,pad+card-12,b+16,12,gold,'right');
+      bar(pad+10,b+22,card-20,a.hp/a.max,a.hp>2?cyan:'#ff644e');
+      text(a.hot?'COOLING':a.thrust>.1?'AFTERBURNER':'BOOST',pad+10,b+43,11,gold,'left');
+      text(a.rollCd?'R '+a.rollCd.toFixed(1):'ROLL',pad+card-11,b+43,11,cyan,'right');
+      bar(pad+10,b+50,card-20,a.fuel,gold);
+    }
     const tag=(s,y,color)=>{
       const size=Math.min(short?12:15,(w-36)/(.63*s.length)),bw=size*s.length*.63+20;
       g.fillStyle=bg;g.fillRect(c-bw/2,y-18,bw,27);text(s,c,y,size,color);
     };
-    if(hz&&a.s>637&&a.s<815&&!a.loop)tag(a.x<0?'◀  TRENCH':'PORT  ▶',short?h-36:tiny?h*.76:h-111,cyan);
+    if(hz&&a.s>637&&a.s<815&&!a.loop)tag(a.x<0?'◀  TRENCH':'PORT  ▶',watching?h-112:short?h-36:tiny?h*.76:h-111,cyan);
     if(hz&&a.phase==='duel'){
       const left=a.targets.filter(e=>!e.dead);
       if(!a.ttl)tag(left[0]?.core?'DESTROY THE CORE':'BREAK THE RELAYS   /   '+left.length,yy===65?136:short?81:98,gold);
@@ -170,13 +196,13 @@ export function setupArcade(host,audio,input,options,enter,exit){
         bar((p.x+1)*c-22,(1-p.y)*h*.5-30,44,e.hp/e.max,gold);
       }
     }
-    if(hz&&a.mode==='story'&&a.branch>0&&a.s>815&&a.s<1510)tag('CONVOY   '+a.convoy+' / 5',tiny?h*.69:h-40,cyan);
+    if(hz&&a.mode==='story'&&a.branch>0&&a.s>815&&a.s<1510)tag('CONVOY   '+a.convoy+' / 5',watching?h-146:tiny?h*.69:h-40,cyan);
     if(!hz&&a.s>580 && a.s<760){
-      tag(a.x<0?'◀  THUNDER FALLS':'EMBER RIFT  ▶',short?h-36:tiny?h*.76:h-111,a.x<0?cyan:gold);
+      tag(a.x<0?'◀  THUNDER FALLS':'EMBER RIFT  ▶',watching?h-112:short?h-36:tiny?h*.76:h-111,a.x<0?cyan:gold);
     }
-    if(hz&&a.mode==='survival')tag('FLEET   '+a.convoy+' / 5',tiny?h*.7:h-40,cyan);
+    if(hz&&a.mode==='survival')tag('FLEET   '+a.convoy+' / 5',watching?h-146:tiny?h*.7:h-40,cyan);
     if(a.ttl>0)tag(a.message,yy===65?136:short?81:98,gold);
-    if(a.rear>0 && !(a.s>580&&a.s<760))tag('◀  REAR ATTACK  ·  ROLL  ▶',short?h-36:tiny?h*.76:h-109,'#ff977e');
+    if(a.rear>0 && !(a.s>580&&a.s<760))tag('◀  REAR ATTACK  ·  ROLL  ▶',watching?h-112:short?h-36:tiny?h*.76:h-109,'#ff977e');
     const hazard=a.hazards.find(o=>o.s>a.s && o.s-a.s<Math.max(35,a.speed*1.25));
     const danger=hazard && a.mode!=='free' && (hazard.type==='rock'?Math.hypot(hazard.x-a.x,hazard.y-a.y)<3.2:hazard.type==='gate'?Math.abs(hazard.y-a.y)<1.65:Math.abs(hazard.x-a.x)<2.9);
     if(danger && !a.rolling && a.inv<.3){
@@ -204,6 +230,7 @@ export function setupArcade(host,audio,input,options,enter,exit){
       }
     }
     // A cross-section display gives an unambiguous steering reference through bends.
+    if(watching&&w<=1040)return;
     const wide=!tiny&&!short&&!input.isTouchDevice;
     const rw=wide?164:99,rh=rw*.52,rx=wide?w-rw-22:pad,ry=wide?h-rh-20:b-rh-8;
     g.fillStyle=bg;g.fillRect(rx,ry,rw,rh);
@@ -231,10 +258,11 @@ export function setupArcade(host,audio,input,options,enter,exit){
   function tick(dt){
     if(!run||paused||ended)return;
     const a=run.a;
-    const timeScale=hz?deck.speed*(a.slow&&!options().reducedFlash?.36:1):1;
+    const timeScale=hz?(watching?1:deck.speed)*(a.slow&&!options().reducedFlash?.36:1):1;
     acc+=dt*timeScale;
     while(acc>=1/60&&!ended&&!paused){
-      const i=input.poll(false,true)[0];
+      const i=watching ? pilot(a,watching) : input.poll(false,true)[0];
+      if(watching) a.intent=i.intent;
       i.fire ||= input.isTouchDevice;i.hold ||= brake;i.boost ||= boost||(!hz&&i.hold);i.roll ||= roll;i.special ||= pulse;
       roll=pulse=false;
       run.step(1/60,i);acc-=1/60;
@@ -243,7 +271,9 @@ export function setupArcade(host,audio,input,options,enter,exit){
         if(act!==music){act=music;audio.ensureActMusic(act,act===6);}
       }
       if(a.phase==='won'||a.phase==='lost'){
-        ended=true;const before=meta.rings;
+        ended=true;
+        if(watching) break;
+        const before=meta.rings;
         if(!hz||!deck.playing&&a.mode!=='free')meta.rings+=a.rings;
         if(!hz)meta.record=Math.max(meta.record,a.score);
         save();
@@ -255,7 +285,7 @@ export function setupArcade(host,audio,input,options,enter,exit){
         }else panel(a.phase==='won'?'ARK CLEARED':'FLIGHT ENDED',[a.score.toLocaleString()+' points',a.rings+' rings',a.kills+' destroyed',...unlocked].join('  ·  '));
       }
     }
-    hud(a,scene.render(a,dt*timeScale,meta.paint,options()));
+    hud(a,scene.render(a,dt*timeScale,watching?watching.wing:meta.paint,options()));
   }
   let drawPreview;
   function preview(dt){
@@ -264,5 +294,5 @@ export function setupArcade(host,audio,input,options,enter,exit){
     drawPreview ||= hangar(host,$('av-preview'));
     drawPreview(dt,meta.wing,meta.paint);
   }
-  return {tick,pause,change,preview,getRun:()=>run};
+  return {watch,stopWatching,tick,pause,change,preview,getRun:()=>run};
 }

@@ -2209,9 +2209,9 @@ export function createSim(options = {}) {
 
   // Practice starts just before the first bank. Save that position as the
   // restart point without advancing a campaign or writing to the leaderboard.
-  if (mode === 'practice' && options.sideEntry) {
-    const i = STAGE[startRegion].indexOf('sky');
-    if (i >= 0) {
+  if ((mode === 'practice' && options.sideEntry) || (mode === 'demo' && Number.isInteger(options.tourStage))) {
+    const i = mode === 'demo' ? options.tourStage : STAGE[startRegion].indexOf('sky');
+    if (i >= 0 && i < SPAN.length) {
       GROUND_OUT.lenK = LEN_K;
       const fraction = SPAN[i][0] + 0.024;
       state.worldZ = state.maxWorldZ = state.regionStartZ + regLenOf(startRegion) * fraction + 8;
