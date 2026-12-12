@@ -1,7 +1,7 @@
 import {hut,fender,bollard} from './chandlery.js?v=4';
 import {weather} from './harbor.js?v=4';
-import {spindrift} from './spray.js?v=4';
-import {tide,salvage} from './tide.js?v=4';
+import {spindrift} from './spray.js?v=5';
+import {tide,salvage} from './tide.js?v=5';
 import * as T from 'three';
 import {Reflector} from '../anatomy-studio/vendor/objects/Reflector.js';
 import {pi,tau,sin,cos,sides,X,Z,group,part,box,panel,cyl,rod,hose,bake,glow,bitmap,rand,lamp,hex,tube,iron,steel,dark,black,brass} from './forge.js?v=4';
@@ -177,6 +177,7 @@ function floor(scene,small,fx){
   vec3 ring=rainField(p);
   diffuseColor.rgb+=ring.z*vec3(.12,.17,.24);
   vec3 scar=texture2D(scars,p/vec2(60.,7.6)+.5).rgb;
+  if(scar.b>.56)discard;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009)+vec3(.66,.29,.11)*scar.g,scar.r);
   vec2 offset=vec2(p.x+slide,-p.y)-breaker.xy;
   float wave=length(offset*vec2(.43,1.))+.39*chips;
@@ -188,9 +189,10 @@ function floor(scene,small,fx){
  const deck=new T.Mesh(new T.PlaneGeometry(122,7.6,976,32),rock);deck.rotation.x=-pi/2;deck.receiveShadow=true;scene.add(deck);
  const shader={...Reflector.ReflectorShader,uniforms:{...Reflector.ReflectorShader.uniforms,precipitation,grain:{value:null},slide:{value:0}},
  vertexShader:Reflector.ReflectorShader.vertexShader.replace('void main() {','varying vec2 pos;void main() {pos=position.xy;'),
- fragmentShader:drops+`uniform sampler2D tDiffuse,grain;uniform float slide;varying vec2 pos;varying vec4 vUv;
+ fragmentShader:drops+`uniform sampler2D tDiffuse,grain,holes;uniform float slide;varying vec2 pos;varying vec4 vUv;
  void main(){
   vec2 p=pos-vec2(slide,0.);
+  if(texture2D(holes,p/vec2(60.,7.6)+.5).b>.56)discard;
   vec2 m=vec2(texture2D(grain,p*.26).r,texture2D(grain,p*.36).r)-.5;
   float wet=smoothstep(.44,.574,texture2D(grain,p*.157).r);
   vec2 uv=vUv.xy/vUv.w+m*vec2(.044,.162)*(.9-.52*wet);
@@ -202,6 +204,7 @@ function floor(scene,small,fx){
   #include <colorspace_fragment>
  }`};
  const reflection=new Reflector(new T.PlaneGeometry(30,7.6),{shader,textureWidth:768,textureHeight:512,multisample:0,clipBias:.0004});
+ reflection.material.uniforms.holes={value:fx.marks};
  reflection.material.uniforms.precipitation=precipitation;reflection.material.uniforms.grain.value=noise;reflection.material.uniforms.slide=time;
  reflection.material.transparent=true;reflection.material.depthWrite=false;
  reflection.rotation.x=-pi/2;reflection.position.y=.003;reflection.visible=!small;scene.add(reflection);
@@ -309,7 +312,7 @@ function yard(scene){
 }
 export function basin(scene,small){
  const fx=spindrift(scene,small),sky=atmosphere(scene),ground=floor(scene,small,fx),shift=yard(scene);
- const water=tide(scene,small,ground.reflection),props=salvage(scene);
+ const water=tide(scene,small,ground.reflection),props=salvage(scene,fx.hit);
  // Wind-blown rain, tilted across the pier.
  const pos=new Float32Array(1536*6),starts=Float32Array.from({length:pos.length},rand);
  const points=new T.BufferGeometry();points.setAttribute('position',new T.BufferAttribute(pos,3));

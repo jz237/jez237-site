@@ -1,3 +1,4 @@
+import {beats as b} from './guard.js?v=5';
 // Mechanical foley, synthesized locally. Sub transients share their envelope
 // with higher plate modes so impacts still have definition on small speakers.
 const {sin,cos,exp,PI,tanh}=Math,twopi=2*PI;
@@ -103,6 +104,18 @@ export function synth(ctx=new AudioContext()){
  const thunder=sample(4.1,t=>{wind+=.015*(noise()-wind);
   return tanh(wind*6+.18*sin(t*twopi*(49-5*t)))*gate(t,.16,3.2,4.1)*(.84+.16*sin(t*12));});
  const tread=sample(.38,t=>{water+=.29*(noise()-water);return (water+.25*sin(510*t))*gate(t,.03,.34,.38);});
+ // Fiber snaps, successive metallic failures and a low sonar reply.
+ const crack=sample(.74,t=>{
+  const f=t% .046;
+  return (.58*noise()+.35*sin(t*2391)+.41*sin(t*1394))*exp(-f*78-t*5)*gate(t,.001,.12,.74);
+ });
+ const shear=sample(1.14,t=>{
+  const r=sin(twopi*(346*t+93*t*t)+2*sin(t*71));
+  return tanh(.43*r+.27*sin(t*1785)+.19*noise()+.62*sin(t*326))*gate(t,.082,.8,1.14);
+ });
+ const sonar=sample(2.91,t=>(.47*sin(414*t)+.23*sin(837*t)+.17*sin(1645*t))*gate(t,.17,2.54,2.91));
+ const breachVoice=throat(2,1.59),snarlBack=throat(0,1.59);
+ let encounter=-1,previous=0,fracture=-1;
  const engine=play(diesel,.15,0,1,true);
  play(surf,.36,-.25,1,true);play(surf,.31,.65,.83,true);
  const voices=new Set();
@@ -132,6 +145,33 @@ export function synth(ctx=new AudioContext()){
   if(!enabled)return;
   function hit(buf,vol,pan=0,pitch=1){
    const {s}=play(buf,vol,pan,pitch*rate);voices.add(s);s.onended=()=>{sounds.delete(s);voices.delete(s);};
+  }
+  if(a.name==='breach'){
+   if(encounter!==a.serial){encounter=a.serial;previous=a.age-.081;}
+   const cue=t=>previous<t&&t<=a.age&&a.age-t<.12;
+   if(cue(.36))hit(sonar,.41,.48);
+   if(cue(b.rise))hit(splash,.97,.39,.76);
+   if(cue(3.79))hit(breachVoice,.53,.41,.74);
+   if(cue(b.far)||cue(b.near)){
+    hit(crack,.88,.26,a.age<5?.93:.71);hit(feet[2],.73,.29,.85);
+   }
+   if(cue(5.27))hit(snarlBack,.49,head.pan,1.21);
+   if(cue(b.ram)||cue(b.check)||cue(b.rake)){
+    hit(feet[1],.91,head.pan,a.age<7?.72:.94);hit(chain,.79,.07,.55);
+   }
+   if(cue(7.72))hit(hiss,.2,-.34,.49);
+   if(cue(9.88))hit(shear,.46,-.21,1.09);
+   if(cue(b.catch))hit(crack,.53,head.pan,1.31);
+   if(cue(12.29))hit(shear,.41,.12,.78);
+   if(cue(b.rip)){hit(chain,.91,0,.45);hit(crack,.81,0,.82);hit(breachVoice,.56,.42,1.16);}
+   if(cue(b.drop))hit(feet[0],.57,-.29,1.42);
+   if(cue(15.69))hit(snarlBack,.64,-.36,.87);
+   if(cue(b.slam)){hit(feet[2],1.06,0,.64);hit(crack,.89,0,.53);hit(chain,.88,.42,.48);}
+   if(cue(b.sink)){hit(splash,1.14,.44,.62);hit(thunder,.34,.47,1.52);}
+   previous=a.age;
+  }
+  if(a.name==='grab'&&a.age>=3.88&&a.age<3.98&&a.serial!==fracture){
+   fracture=a.serial;hit(a.choice?crack:shear,.66,head.pan,1.27);
   }
   if(a.hunt&&a.lunge>.08&&!capture){capture=true;hit(throat(3,1.59),.73,head.pan,1.22);}
   if(!a.hunt||!a.lunge)capture=false;

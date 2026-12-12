@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171822">
 <title>Iron Hound · Jez237 Demos</title>
-<meta name="description" content="A fully articulated mechanical hunter on a storm-lashed pier. Track the rotating jaws, chain drive, suspension and articulated tail in real-time 3D.">
+<meta name="description" content="A mechanical hunter defends Blackwater Pier from an armored sea beast. Track the rotating jaws, chain drive, suspension and articulated tail in real-time 3D.">
 <link rel="canonical" href="https://jez237.com/demos/iron-hound/">
 <link rel="icon" href="../../assets/brand.svg">
 <meta property="og:image" content="https://jez237.com/demos/assets/iron-hound.jpg">
@@ -68,6 +68,9 @@ h1{font-weight:800;letter-spacing:.06em;font-size:clamp(21px,2.7vw,43px);transfo
  button,#drive button{padding:6px 5px;font-size:11px}#activity{margin:4px 0}
 }
 @media(max-width:370px){#tools button{width:30px}h1{font-size:17px}#actions button{padding-inline:6px}}
+#battle{background:#10303ce0;border:1px solid #8ceaff9c;color:#a5efff;letter-spacing:1.2px;text-transform:uppercase;font-size:11px;padding:8px 12px;min-height:34px;border-radius:8px}
+#battle:hover{background:#01516b}
+@media(max-width:640px){#battle{position:absolute;top:39px;right:0}#console:has(#switch[aria-expanded=true]) #battle{display:none}}
 </style>
 <link rel="stylesheet" href="./watch.css?v=4">
 </head>
@@ -98,6 +101,7 @@ h1{font-weight:800;letter-spacing:.06em;font-size:clamp(21px,2.7vw,43px);transfo
 </nav>
 </div>
 <div id="console">
+ <button data-act="breach" id="battle" title="Defend the pier">Battle</button>
  <button id="switch" aria-expanded="false" aria-controls="panel">Modes +</button>
  <section id="panel" hidden aria-label="Modes and instruments">
   <h2>01 / Perspective</h2>
@@ -114,7 +118,7 @@ h1{font-weight:800;letter-spacing:.06em;font-size:clamp(21px,2.7vw,43px);transfo
   <h2>04 / Instinct</h2>
   <div id="service">
    <button data-act="sleep">Sleep</button><button data-act="stare">Stare</button><button data-act="stretch">Stretch</button>
-   <button data-act="unjam">Clear jam</button><button data-act="shake">Shake</button><button data-act="purge">Vent</button><button data-act="breach">Breach</button>
+   <button data-act="unjam">Clear jam</button><button data-act="shake">Shake</button><button data-act="purge">Vent</button><button data-act="breach">Battle</button>
   </div>
  </section>
 </div>
@@ -128,5 +132,5 @@ h1{font-weight:800;letter-spacing:.06em;font-size:clamp(21px,2.7vw,43px);transfo
 </article></div>
 <button hidden id="show">Show controls</button>
 <div id="loading" role="status">ASSEMBLING IRON HOUND…</div>
-<script type="module" src="./main.js?v=4"></script>
+<script type="module" src="./main.js?v=5"></script>
 </body></html>

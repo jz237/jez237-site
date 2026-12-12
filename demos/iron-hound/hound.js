@@ -1,3 +1,4 @@
+import {beats} from './guard.js?v=5';
 import {toe,iris,races,throat,manifolds,visor,mandible} from './mill.js?v=4';
 import {instruments} from './diagnostics.js?v=4';
 import {fittings} from './loom.js?v=4';
@@ -286,12 +287,12 @@ function face(body){
  flares.push(glow(hub,0,0,.148,.38,0xff480a,.3));
  return {g,hub,hook,update(t,phase,move,look,cry,act){
   const {bite,grip,shake,hurl,low,rear,lunge}=act;
-  const direction=act.scan+look.x*.63*(1-lunge)+shake*.44+hurl*1.08*act.bank;
+  const direction=act.scan+(1-act.breach)*look.x*.63*(1-lunge)+shake*.44+hurl*1.08*act.bank;
   for(const {pupil,lid,s} of eyes){
    pupil.position.x=-s*act.eyes*.061;
    lid.position.y=.056-.056*act.doze-.011*act.stress-.024*Math.max(0,cos(t*1.53))**73;
   }
-  const tilt=.294+act.pitch-.077*act.stretch+.034*act.doze+.12*act.breach+.13*act.jam*sin(15*t)+.05*cos(phase*tau*2)*move+.05*sin(t*1.82)+look.y*.28
+  const tilt=.294+act.pitch-.077*act.stretch+.034*act.doze+.13*act.jam*sin(15*t)+.05*cos(phase*tau*2)*move+.05*sin(t*1.82)+(1-act.breach)*look.y*.28
     -cry*.57*(1-lunge)+rear*.8+low*.238-lunge*.194-shake*.112-grip*.156-hurl*.33;
   g.rotation.set((.073*sin(t*1.37)+look.x*.14+shake*.216)*(1-bite),
     (1-bite)*direction,T.MathUtils.lerp(tilt,.235,bite),'YZX');
@@ -455,7 +456,7 @@ function chassis(body){
 }
 export function build(scene){
  const root=group(scene),body=group(root);
- const blades=[];
+ const blades=[];let damagedAt=-1;
  const drive=chassis(body),head=face(body),whip=tail(body);
  // Overlapping shoulder blades and a hunched, ridged spine.
  for(let s of sides){
@@ -486,9 +487,28 @@ export function build(scene){
   const stride=phase*tau;
   root.rotation.y=yaw;
   root.position.set(act.px||0,0,act.pz||0);
+  if(act.name==='breach'&&act.age>=beats.rake&&damagedAt<0){
+   damagedAt=t;
+   // Heat discoloration stays on the three struck plates in every pose.
+   const buckled=blades.slice(0,3).map(o=>o.blade);
+   for(const [mesh,items] of batch.draws)items.forEach(([g,m,col],i)=>{
+    if(!buckled.includes(g))return;
+    mesh.setColorAt(i,col.clone().lerp(new T.Color(0x9b3819),.68));
+    mesh.instanceColor.needsUpdate=true;
+   });
+  }
+  const bend=damagedAt<0?0:T.MathUtils.smoothstep(t-damagedAt,0,.15);
   for(const {blade,s,i} of blades){
    blade.rotation.x=-s*(.48+.12*sin(stride+i*.4)*move+.35*act.vent+.076*sin(t*3-i*.44)*act.power);
    blade.position.y=2.988+i*.071+.062*move*cos(stride+i*.24)+.12*act.vent+.045*s*act.roll;
+   if(s===-1&&i<3){
+    // Two bent vanes lift out of alignment; the front one chatters on its bolt.
+    const fold=bend*(1-i*.35);
+    blade.rotation.x+=fold*(.96+.12*sin(18*t));
+    blade.rotation.z=.164-.78*fold;
+    blade.position.z=-.428-.192*fold;
+    blade.position.y+=fold*.136;
+   }
   }
   body.rotation.x=.106*act.roll;
 
@@ -504,5 +524,5 @@ export function build(scene){
   head.update(t,phase,move,look,cry,act);whip.update(t,phase,move,cry,act);drive(act.shaft,phase);loom.update(act);for(const gauge of gauges)gauge(act);
   batch.sync(act);
  }
- return {root,pose,legs,ports:loom.ports,batch,draws:batch.draws,focus:[null,head.g,engine,legs[2].foot,whip.joint],head};
+ return {root,pose,legs,shoulder:blades[0].blade,ports:loom.ports,batch,draws:batch.draws,focus:[null,head.g,engine,legs[2].foot,whip.joint],head};
 }

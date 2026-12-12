@@ -1,14 +1,15 @@
-import {senses} from './sense.js?v=4';
+import {stage} from './guard.js?v=5';
+import {senses} from './sense.js?v=5';
 import {hunt} from './hunt.js?v=4';
 import {shots} from './camera.js?v=4';
 import {rainTime} from './forge.js?v=4';
-import {instinct} from './instinct.js?v=4';
-import {synth} from './sound.js?v=4';
+import {instinct} from './instinct.js?v=5';
+import {synth} from './sound.js?v=5';
 import * as T from 'three';
-import {lens} from './lens.js?v=4';
+import {lens} from './lens.js?v=5';
 import {OrbitControls} from '../anatomy-studio/vendor/OrbitControls.js';
-import {build} from './hound.js?v=4';
-import {basin} from './basin.js?v=4';
+import {build} from './hound.js?v=5';
+import {basin} from './basin.js?v=5';
 import {V,pi,sin,cos} from './forge.js?v=4';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
@@ -33,11 +34,11 @@ let mode='Orbit',spread=0,opened=false,priorSlow=false,priorPause=false;
 let director=instinct(),act=director.state;
 let paused=still,slow=false,prev=performance.now(),lastYaw=0;
 act.pounce=V();
-const labels={sleep:'Power down',breach:'Below the pier',shake:'Shedding rain',stare:'Locked on',stretch:'Extending',unjam:'Clearing drive',purge:'Venting',prowl:'Stalking',run:'Charging',watch:'Listening',turn:'Turning',scent:'Tracking',rise:'Rearing',feint:'Lunging',grab:'Seizing cargo',call:'Calling',manual:'Manual'};
+const labels={sleep:'Power down',breach:'Battle',shake:'Shedding rain',stare:'Locked on',stretch:'Extending',unjam:'Clearing drive',purge:'Venting',prowl:'Stalking',run:'Charging',watch:'Listening',turn:'Turning',scent:'Tracking',rise:'Rearing',feint:'Lunging',grab:'Seizing cargo',call:'Calling',manual:'Manual'};
 const look={x:0,y:0},aim={x:0,y:0};
 function animate(dt){
- director.tick(dt);
  Object.assign(act,{px:0,pz:0,walk:false,hunt:false,danger:0,walkSpeed:0});
+ director.tick(dt);
 
  look.x+=(aim.x-look.x)*(1-Math.exp(-dt*4));look.y+=(aim.y-look.y)*(1-Math.exp(-dt*4));
  brain.update(dt,director,camera,hound,look,mode==='Orbit'&&!opened,!walk.active&&!opened,focus===1||focus===2);
@@ -45,7 +46,7 @@ function animate(dt){
  hound.pose(act,look);world.update(act,hound,dt,walk);
  rainTime.value.set(act.t,act.rain);
  const queued=director.queued;
- const text=act.mood+' · '+labels[act.name]+(queued?'  /  Next: '+labels[queued]:'');
+ const text=(act.name==='breach'?'Guard · '+stage(act.age):act.mood+' · '+labels[act.name])+(queued?'  /  Next: '+labels[queued]:'');
  if($('activity').textContent!==text)$('activity').textContent=text;
  if(audio)audio.update(act,hound,slow,optics.eye);
 
@@ -87,7 +88,14 @@ function resize(){
 }
 animate(0);resize();window.addEventListener('resize',resize);
 views.forEach((b,i)=>b.onclick=()=>go(i));
-orbit.addEventListener('start',()=>{directed=false;jump=null;$('hint').style.opacity=0;});
+orbit.addEventListener('start',()=>{
+ // Pick up the composed view where the user touched it, rather than
+ // snapping to the orbit that was running under the tracking shot.
+ if(directed&&act.breach>0&&focus===0&&!orbit.autoRotate&&!spread){
+  camera.position.copy(optics.eye.position);
+  optics.eye.getWorldDirection(v);orbit.target.copy(camera.position).addScaledVector(v,camera.position.distanceTo(anchor));
+ }
+ directed=false;jump=null;$('hint').style.opacity=0;});
 function follow(now,dt){
  const dy=act.yaw-lastYaw;lastYaw=act.yaw;
  if(dy&&!jump)camera.position.sub(orbit.target).applyAxisAngle(v.set(0,1,0),dy*(focus===0?.38:1)).add(orbit.target);
@@ -135,7 +143,14 @@ function pause(value){
 $('play').onclick=()=>pause(!paused);
 const speeds=document.querySelectorAll('[data-speed]');
 speeds.forEach((b,i)=>b.onclick=()=>{mark(speeds,i);director.drive(Number(b.dataset.speed));pause(false);});
-for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{pause(false);$('hint').style.opacity=0;director.request(b.dataset.act);};
+for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{
+ pause(false);$('hint').style.opacity=0;
+ if(b.dataset.act==='breach'){
+  drawer(false);if(opened)expand(false);
+  if(mode==='Orbit'){orbit.autoRotate=false;$('spin').setAttribute('aria-pressed',false);go(0);directed=true;}
+ }
+ director.request(b.dataset.act);
+};
 $('slow').onclick=()=>$('slow').setAttribute('aria-pressed',slow=!slow);
 $('spin').onclick=()=>$('spin').setAttribute('aria-pressed',orbit.autoRotate=!orbit.autoRotate);
 $('hide').onclick=$('show').onclick=()=>{$('ui').hidden=!$('ui').hidden;$('console').hidden=$('ui').hidden;drawer(false);$('show').hidden=!$('ui').hidden;};
@@ -228,6 +243,7 @@ function draw(now){
  if(!paused&&!document.hidden)animate(dt*(slow?.25:1));else if(was!==spread)hound.batch.sync(act);
  if(walk.active)walk.view(camera);else if(mode==='Cinema')film.frame(camera,act,hound);else follow(now,dt);
  act.cinema=mode==='Cinema';act.spread=hound.batch.amount;act.spectrum=hound.batch.mode;
+ act.trackFight=directed&&!orbit.autoRotate;
  act.push=mode==='Orbit'&&!spread&&directed&&!orbit.autoRotate?act.close:0;
  if(act.push)hound.head.g.localToWorld(act.pounce.set(-.793,-.077,0));
  optics.render(scene,camera,orbit,focus,world,act);

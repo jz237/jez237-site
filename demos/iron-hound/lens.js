@@ -1,11 +1,13 @@
 // Separate the orbit from the optical camera: inside the shell clearance,
 // keep the lens outside the metal and switch to optical magnification.
+import {frame} from './guard.js?v=5';
 import * as T from 'three';
 export function lens(renderer,small){
  const eye=new T.PerspectiveCamera(),res=new T.Vector2();
  const post=!small&&renderer.extensions.has('EXT_color_buffer_float');
  const target=post?new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(1,1)}):null;
  const quad=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,2);
+ const aim=new T.Vector3(),offset=new T.Vector3();
  const source=new T.Vector3();
  const uniforms={ports:{value:[new T.Vector3(),new T.Vector3()]},clock:{value:0},intensity:{value:0},spectrum:{value:0},size:{value:res},depth:{value:target?.depthTexture},image:{value:target?.texture},projection:{value:new T.Vector3()}};
  if(post)quad.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
@@ -89,6 +91,7 @@ export function lens(renderer,small){
    const weight=act.slam*Math.sin(act.age*56)*.042+.011*act.move*Math.sin(act.phase*12.566);
    eye.position.y+=weight*T.MathUtils.smoothstep(dist,5,9);
   }
+  if(act.name==='breach'&&(act.cinema||focus===0&&act.trackFight))frame(eye,act,aim,offset,act.cinema);
   eye.near=act.walk?.025:Math.max(.012,Math.min(.38,(eye.position.length()-5)*.045));eye.updateProjectionMatrix();
   eye.updateMatrixWorld();
   const distance=act.walk?4:eye.position.length();

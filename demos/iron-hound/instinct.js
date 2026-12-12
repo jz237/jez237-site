@@ -1,10 +1,11 @@
 // The behavior director runs on simulation time. Commands are queued until the
 // feet are down and any carried object is clear of the jaws.
+import {guard,beats} from './guard.js?v=5';
 import {MathUtils as M} from 'three';
 const {sin,cos,PI}=Math;
 const span=(t,a,b)=>M.smootherstep(t,a,b);
 const pulse=(t,a,b,c,d)=>span(t,a,b)*(1-span(t,c,d));
-const lengths={sleep:13,stare:4,stretch:5,unjam:4,shake:3.2,purge:4,breach:7,watch:4.7,run:3.8,prowl:4.9,turn:4.05,rise:5.45,grab:7.85,feint:3.5,scent:4.25,call:4.55};
+const lengths={sleep:13,stare:4,stretch:5,unjam:4,shake:3.2,purge:4,breach:beats.end,watch:4.7,run:3.8,prowl:4.9,turn:4.05,rise:5.45,grab:7.85,feint:3.5,scent:4.25,call:4.55};
 const phrases=[
  ['prowl','watch','feint','rise','turn','run','grab','scent','turn','call'],
  ['watch','feint','prowl','grab','turn','rise','run','scent','turn','call'],
@@ -46,6 +47,7 @@ export function instinct(){
   const rate=n==='manual'?manual:n==='run'?1.34:n==='prowl'?.403:0;
   a.speed+=(rate-a.speed)*(1-Math.exp(-dt*5.6));
   a.move+=(Number(rate>0)-a.move)*(1-Math.exp(-dt*5.2));
+  if(n==='breach'&&u>6.64&&u<8.51)a.phase+=dt*1.17;
   if(n==='grab'){
    // The cargo is stationary. Advance the deck by the exact distance left
    // under the approach curve, then plant the feet before the bite.
@@ -89,11 +91,11 @@ export function instinct(){
   a.stretch=n==='stretch'?pulse(u,0,1.66,3.17,5):0;
   a.jam=n==='unjam'?a.service:0;
   a.vent=n==='purge'?a.service:n==='unjam'?pulse(u,2.06,2.56,3.21,4):0;
-  a.breach=n==='breach'?pulse(u,0,1.52,5.57,7):0;
-  a.scan=M.lerp(a.scan,-sign*1.23,a.breach);
+  a.breach=a.parry=a.jolt=0;
   a.scan=M.lerp(a.scan,1.27,a.doze)+.29*a.roll+.12*a.jam*sin(26*u);
-  a.crouch+=.872*a.doze+.082*a.stretch+.055*a.breach;
+  a.crouch+=.872*a.doze+.082*a.stretch;
   a.bank=sign;
+  if(n==='breach')guard(a);
   return a;
  }
  return {tick,request,drive,wake,state:a,get automatic(){return automatic;},get queued(){return next;}};

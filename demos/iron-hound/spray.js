@@ -1,3 +1,5 @@
+import {undertow} from './undertow.js?v=5';
+import {wreckage} from './wreckage.js?v=5';
 import * as T from 'three';
 import {V,pi,cos,sin,rand,bitmap} from './forge.js?v=4';
 const {euclideanModulo:mod}=T.MathUtils;
@@ -32,19 +34,12 @@ export function spindrift(scene,small){
   `);
  };
  const points=[V(),V()],leak=V();
- const fin=new T.Group();scene.add(fin);
- const skin=new T.MeshStandardMaterial({color:0x16282b,metalness:.46,roughness:.24});
- for(let i=0;i<10;i++){
-  const piece=new T.Mesh(new T.SphereGeometry(1,16,12),skin);
-  piece.position.x=.41*i;piece.position.y=-.057*(i-4)**2;piece.scale.set(.6,.51,.49);fin.add(piece);
-  const barb=new T.Mesh(new T.ConeGeometry(.17,.71,7),skin);
-  barb.position.copy(piece.position);barb.position.y+=.51;barb.rotation.z=-.52;fin.add(barb);
- }
  const spans=Array.from({length:4},()=>({p:V(),time:-10,air:false}));
  const marks=new T.CanvasTexture(document.createElement('canvas'));
  const c=marks.image.getContext('2d');
  c.canvas.width=4096;c.canvas.height=512;marks.wrapS=T.RepeatWrapping;
  c.fillStyle='#000';c.fillRect(0,0,4096,512);
+ const leviathan=undertow(scene),damage=wreckage(scene,small,marks);
  const pads=Array.from({length:4},()=>new T.Vector4(0,0,0,0));
  function score(p,yaw){
   c.save();c.translate((p.x/60+.5)*4096,(.5+p.z/7.6)*512);c.rotate(-yaw);
@@ -92,8 +87,8 @@ export function spindrift(scene,small){
    }
    spray.draw();
   }
-  fin.visible=a.breach>.02;fin.position.set(-5.6+a.age*1.32,-1.56+a.breach*.93+.12*sin(t*3),-6.52);
-  fin.rotation.z=.21*sin(a.age*2.5);a.ripple??=V();a.ripple.set(fin.position.x+1.6,fin.position.z,a.breach);
+  a.ripple??=V();a.ripple.set(0,0,0);
+  leviathan(a,h,damage);damage.update(a);
   h.ports.forEach((p,i)=>p.getWorldPosition(points[i]));a.vents=points;
   steam.m.opacity=((.045*a.rain+.04)*a.heat+.16*a.vent)*(1-h.batch.amount);
   steam.m.size=.43+.56*a.vent;
@@ -121,5 +116,5 @@ export function spindrift(scene,small){
   }
   oil.draw();
  }
- return {update,marks,pads};
+ return {update,marks,pads,hit:damage.hit};
 }

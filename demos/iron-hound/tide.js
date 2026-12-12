@@ -1,3 +1,4 @@
+import {beats} from './guard.js?v=5';
 import * as T from 'three';
 import {Reflector} from '../anatomy-studio/vendor/objects/Reflector.js';
 import {V,bitmap,rand,tau,cos,sin,group,part,box,cyl,hoop,bake,sides,iron,steel,dark,pewter,black,brass,tube,ball,hex,Z} from './forge.js?v=4';
@@ -139,19 +140,19 @@ export function tide(scene,small,deck){
 
 // Cargo with opposed lifting eyes. Local origin is the middle of the bail.
 function cargo(scene,round){
- const g=group(scene),red=round?0xb44a15:0x657058;
+ const g=group(scene),hull=group(g),loose=group(hull),red=round?0xb44a15:0x657058;
  if(round){
-  cyl(g,red,0,-.403,0,.294,.514);
-  for(let y of [-.611,-.51,-.284,-.18])cyl(g,y===-.51?pewter:dark,0,y,0,.301,.035);
-  for(let j=0;j<10;j++)cyl(g,iron,.29*cos(j*tau/10),-.399,.29*sin(j*tau/10),.017,.454,null,tube);
+  cyl(hull,red,0,-.403,0,.294,.514);
+  for(let y of [-.611,-.51,-.284,-.18])cyl(y===-.51?loose:hull,y===-.51?pewter:dark,0,y,0,.301,.035);
+  for(let j=0;j<10;j++)cyl(hull,iron,.29*cos(j*tau/10),-.399,.29*sin(j*tau/10),.017,.454,null,tube);
   cyl(g,brass,0,-.125,0,.19,.06);
  }else{
-  box(g,red,0,-.398,0,.561,.503,.652);
+  box(hull,red,0,-.398,0,.561,.503,.652);
   for(let s of sides){
-   for(let j of sides)box(g,dark,.262*j,-.408,.311*s,.061,.536,.053);
-   for(let y of [-.644,-.157])box(g,iron,0,y,s*.326,.597,.052,.065);
-   for(let i=-2;i<=2;i++)box(g,iron,.088*i,-.396,s*.33,.021,.404,.016);
-   box(g,brass,0,-.399,.185*s,.612,.544,.029);
+   for(let j of sides)box(hull,dark,.262*j,-.408,.311*s,.061,.536,.053);
+   for(let y of [-.644,-.157])box(hull,iron,0,y,s*.326,.597,.052,.065);
+   for(let i=-2;i<=2;i++)box(i%2?loose:hull,iron,.088*i,-.396,s*.33,.021,.404,.016);
+   box(hull,brass,0,-.399,.185*s,.612,.544,.029);
   }
  }
  for(let s of sides){
@@ -160,9 +161,16 @@ function cargo(scene,round){
  }
  cyl(g,pewter,0,0,0,.037,.554,Z);
  const batch=bake(scene,g);
- return {g,show(b){for(let [m] of batch.draws)m.visible=b;if(b)batch.sync();}};
+ return {g,damage(f){
+  // Keep the bail attached; buckle the container from the top down.
+  hull.scale.set(1+f*.16,1-f*(round?.39:.25),1-f*.14);
+  hull.position.set(.063*f,-.04*f,.033*f);
+  hull.rotation.z=f*(round?.32:-.27);
+  loose.rotation.set(.46*f,.23*f,-.34*f);
+  loose.position.y=-.046*f;
+ },show(b){for(let [m] of batch.draws)m.visible=b;if(b)batch.sync();}};
 }
-export function salvage(scene){
+export function salvage(scene,impact){
  const objects=[cargo(scene,true),cargo(scene,false)];
  const release=V(),land=V(),hook=V(),wake=V(0,0,10);
  const spray=new T.BufferGeometry(),drops=new Float32Array(1700*3);
@@ -175,13 +183,13 @@ export function salvage(scene){
  });
  const plume=new T.Points(spray,new T.PointsMaterial({map:sprayTex,color:0xc5e7ea,size:.132,transparent:true,opacity:.68,depthWrite:false}));
  plume.frustumCulled=false;scene.add(plume);
- let last=0,thrown=false,hit=-10,offset=0,side=1;
+ let crushed=-1,last=0,thrown=false,hit=-10,offset=0,side=1;
  return (a,hound)=>{
   const u=a.age;
   if(last!==a.serial){last=a.serial;thrown=false;}
   const here=a.name==='grab';
   hound.head.hook.getWorldPosition(hook);
-  objects.forEach(({g,show},i)=>{
+  objects.forEach(({g,show,damage},i)=>{
    if(!here||a.choice!==i||u>6.97){show(false);return;}
 
    const p=g.position;
@@ -198,10 +206,18 @@ export function salvage(scene){
     g.rotation.x=5*d;g.rotation.z=3*d;
     if(p.y<-.23&&hit<a.t-4){hit=a.t;land.copy(p);offset=a.dist;}
    }
+   damage(T.MathUtils.smootherstep(u,3.78,4.18));
+   if(u>=3.88&&a.serial!==crushed){
+    crushed=a.serial;impact(a,hook,i===1,.61);
+   }
    show(p.y> -1.4);
   });
   const age=a.t-hit;
   wake.set(land.x+a.dist-offset,land.z,age);
+  if(a.name==='breach'){
+   if(u>=beats.sink)wake.set(.71,6.19,u-beats.sink);
+   else if(u>=beats.rise)wake.set(0,6.27,u-beats.rise);
+  }
   plume.visible=age<1.67;
   if(plume.visible){
    plume.material.opacity=.82*Math.max(0,1-age*.74);
