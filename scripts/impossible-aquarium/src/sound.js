@@ -77,6 +77,29 @@ function score(){
  return list.sort((a,b)=>a.at-b.at);
 }
 
+const textures=new Map();
+// Prepare the noise and decay samples before the first click. Audio nodes and
+// the output context are still constructed only after a user gesture.
+function noiseFrames(rate,length,channels){
+ const key=[rate,length,channels].join('/');
+ if(textures.has(key))return textures.get(key);
+ const n=Math.ceil(rate*length),R=rng(Math.round(length*10101));
+ const data=[];
+ for(let c=0;c<channels;c++){
+   const out=new Float32Array(n);
+   if(channels===1)for(let i=0;i<n;i++)out[i]=R(-1,1);
+   else {
+     let decay=1.,slope=Math.exp(-6.1/n);
+     for(let i=0;i<n;i++){
+       let t=i/rate;
+       out[i]=R(-1,1)*decay*smooth(.014,.066,t)*(.78+.22*Math.sin(47*t+c));
+       decay*=slope;
+     }
+   }
+   data.push(out);
+ }
+ textures.set(key,data);return data;
+}
 export function acousticSpace(ctx,destination=ctx.destination,seed=237){
  const R=rng(seed),entries=score();
  const gain=(v,out)=>{const a=ctx.createGain();a.gain.value=v;if(out)a.connect(out);return a};
@@ -92,17 +115,14 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
  const safe=filter('highpass',24,.5,comp);
  const water=gain(.8,safe),music=gain(.73,safe),air=gain(.62,water),wet=gain(.0,water);
  const sr=ctx.sampleRate;
- function buffer(len,channels,fn){
-   const n=Math.ceil(sr*len),b=ctx.createBuffer(channels,n,sr);
-   for(let c=0;c<channels;c++){
-     let a=b.getChannelData(c);
-     for(let i=0;i<n;i++)a[i]=fn(i/sr,i,c);
-   }
+ function buffer(len,channels){
+   const data=noiseFrames(sr,len,channels),b=ctx.createBuffer(channels,data[0].length,sr);
+   for(let c=0;c<channels;c++)b.copyToChannel(data[c],c);
    return b;
  }
  function hall(L,wetness,out){
    const conv=ctx.createConvolver();
-   conv.buffer=buffer(L,2,(t,i,c)=>R(-1,1)*Math.exp(-6.1*t/L)*smooth(.014,.066,t)*(.78+.22*Math.sin(47*t+c)));
+   conv.buffer=buffer(L,2);
    route(conv,filter('lowpass',3650,.44,gain(wetness,out)));
    return conv;
  }
@@ -112,7 +132,7 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
  const tones=[1, .398,.175,.056,.039,.042,.021,.013,.007,.003];
  const analogue=ctx.createPeriodicWave(new Float32Array(tones.length+1),new Float32Array([0,...tones]));
  const felt=ctx.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.246,.039,.082,.018]));
- const waves=buffer(6,1,()=>R(-1,1));
+ const waves=buffer(6,1);
  function voice(note,at,trim=0){
    const {amp,m,pan:x,dur,kind}=note;
    const bow=kind==='bow',key=kind==='key';
@@ -241,13 +261,14 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237){
 }
 
 export function soundtrack(){
+ for(const dur of [5.42,4.71,6])noiseFrames(48000,dur,dur===6?1:2);
  let ctx,space,waiting=false,update=0;
  let levels={ambience:.79,score:.73,muted:false};
  async function start(){
    if(levels.muted||waiting)return;
    waiting=true;
    try{
-     if(!ctx)ctx=new AudioContext({latencyHint:'interactive'});
+     if(!ctx)ctx=new AudioContext({latencyHint:'interactive',sampleRate:48000});
      if(ctx.state!=='running')await ctx.resume();
      if(!space)space=acousticSpace(ctx);
    }catch(err){console.warn('Audio unavailable',err);levels.muted=true}

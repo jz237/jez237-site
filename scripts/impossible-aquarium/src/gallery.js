@@ -136,14 +136,16 @@ void main(){
  float seal=length(vec2(p.x-.06,p.y*.88));
  float inner=1.-smoothstep(.1,4.,seal);
  float impact=max(-1.,pearl);
- float front=d-impact*2.41;
- float ring=impact>.0?peak(front*3.2)*exp(-impact*.86)*cos(front*31.):.0;
+ float front=d-impact*.714;
+ float ring=impact>.0?peak(front*10.6)*exp(-impact*1.02)*cos(front*86.):.0;
  vec4 pr=mirrorVP*vec4(P,1.);
  vec2 uv=pr.xy/pr.w*.5+.5;
  vec2 wobble=(large.gb-.5)*.006+(med.rg-.5)*.008+(fine.ab-.5)*.003;
  wobble*=mix(.16,1.6,1.-inner)*(.64+spec);
  wobble*=1.-.8*reveal;
- wobble+=p/(d+.001)*ring*.074;
+ float align=smoothstep(569.,574.,film)*(1.-smoothstep(579.,586.,film));
+ wobble*=1.-.936*align;
+ wobble+=p/(d+.001)*ring*.143;
  vec2 err=vec2(.00049,.0036)*(.24+1.-inner);
  vec4 ref=texture2D(mirror,clamp(uv+wobble,.001,.999));
  vec3 refl=(ref.rgb*.52+.24*(texture2D(mirror,clamp(uv+wobble+err,.001,.999)).rgb+
@@ -167,9 +169,12 @@ void main(){
  b+=vec3(.029,.124,.19)*focus*glow*spangle;
  float amount=m*mix(.21,.91,spec)*polish*(1.-.62*seam);
  amount=mix(amount,.94*m,inner*.76);
+ amount=mix(amount,.957*m,align);
+ b*=1.-.961*align;
  b*=1.-.975*reveal;
  b+=refl*amount;
- b*=1.-.39*seam;
+ b*=1.-.39*seam*(1.-align);
+ b+=vec3(.08,.52,.54)*max(.0,ring)*.46;
  b=shafts(b,P);
  gl_FragColor=vec4(b,mix(l,max(l,ref.a),m*max(inner,reveal)*.99));
 }`;

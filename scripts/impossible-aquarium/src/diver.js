@@ -64,7 +64,7 @@ export function diver(w,app){
    free();buddy=f;pending=null;
    let delta=tmp.subVectors(target.pos,f.p);
    if(delta.length()<.1)delta.set(0,.21,1);
-   off.copy(delta.normalize()).setLength(macro?f.size*2.35:Math.max(.66,f.size*3.09));
+   off.copy(delta.normalize()).setLength((macro?f.size*2.35:Math.max(.66,f.size*3.09))*clamp(.665/camera.aspect,1,1.94));
    target.fov=macro?29:42;wait=1.2;
    app.toast('Following '+f.name.toLowerCase()+'  ·  Drag to orbit');
  }
@@ -151,7 +151,8 @@ export function diver(w,app){
          p.add(change);
          p.y=clamp(p.y,-6.09,19.7);
          let xz=Math.hypot(p.x,p.z);
-         if(xz>21.7){p.x*=21.7/xz;p.z*=21.7/xz}
+         if(xz>21.3){p.x*=21.3/xz;p.z*=21.3/xz}
+         p.x=clamp(p.x,-14.052,14.052);p.z=clamp(p.z,-15.33,21.3);
          if(p.length()<5.84&&from.y>-4.96)clearOfReef(w,p,macro?.033:.093,false);
        }
        target.aim.add(p.clone().sub(from));
@@ -170,7 +171,7 @@ export function diver(w,app){
  function toggleMacro(){
    free();macro=!macro;
    target.fov=macro?22:48;
-   if(buddy){target.fov=macro?28:42;off.setLength(buddy.size*(macro?2.31:3.29))}
+   if(buddy){target.fov=macro?28:42;off.setLength(buddy.size*(macro?2.31:3.29)*clamp(.665/camera.aspect,1,1.94))}
    else if(macro){
      const ray=dir.subVectors(target.aim,target.pos).normalize(),spot=reef.site(target.pos,ray);
      if(spot)target.aim.copy(spot.p);
@@ -203,11 +204,11 @@ export function diver(w,app){
    if(!p.drag&&Math.hypot(x-p.ox,y-p.oy)<4)return;
    p.drag=true;
    stirAt(x,y,clamp(.16+speed*.52,.18,1),true);
-   if(!(event.shiftKey||event.buttons===2||app.draw&&camera.position.length()<6))steer(dx,dy);
+   if(!(event.shiftKey||event.buttons===2||app.draw))steer(dx,dy);
  });
  function stop(event){
    const {pointerId:id}=event;let p=points.get(id);points.delete(id);pinch=0;
-   if(p&&!p.drag&&event.type==='pointerup'&&performance.now()-press<430){
+   if(!app.draw&&p&&!p.drag&&event.type==='pointerup'&&performance.now()-press<430){
      const at=performance.now(),f=selection(p.x,p.y);
      if(previous&&at-lastHit<395&&Math.hypot(p.x-previous.x,p.y-previous.y)<38&&!f)double(p.x,p.y);
      else if(f)follow(f);

@@ -18,12 +18,12 @@ export function wire(app){
  }
  function panel(id,btn){
    const was=open===id;close();wake();if(was)return;
-   open=id;panelKey=btn;$(id).hidden=false;$(btn).setAttribute('aria-expanded','true');
+   $('toast').classList.remove('visible');open=id;panelKey=btn;$(id).hidden=false;$(btn).setAttribute('aria-expanded','true');
    if(id==='settings'){$('day').value=Math.round(100*w.U.day.value);fill($('day'))}
  }
  function toast(msg,ms=2600){
    const el=$('toast');
-   if(body.classList.contains('clean'))return;
+   if(body.classList.contains('clean')||open&&innerWidth<870)return;
    el.textContent=msg;el.classList.add('visible');
    clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),ms);
  }
@@ -60,7 +60,12 @@ export function wire(app){
  }
  function chapterAt(t){let x=0;for(let i=1;i<chapters.length;i++)if(t>=chapters[i][0])x=i;return x}
  function chapter(skip){let i=chapterAt(app.t);if(skip<0&&app.t>chapters[i][0]+3)skip=0;app.jump(chapters[clamp(i+skip,0,chapters.length-1)][0])}
- function togglePlay(){close();app.toggle()}
+ function togglePlay(){close();app.draw=false;app.toggle()}
+ function brush(){
+   close();app.free();app.draw=!app.draw;set('brush',app.draw);
+   if(app.draw){nav.take(app.pose);toast(app.w.U.day.value>.43?'Draw waves  ·  Darken the reef for light trails':'Draw light  ·  Camera locked')}
+   else toast('Free camera');
+ }
  const toggleDrift=()=>{close();app.mode==='drift'?app.free():app.drift()};
  const explore=()=>{close();app.free();toast('Drag to look around  ·  Tap a fish to follow')};
  $('length').textContent=clockText(end);$('seek').max=end;document.querySelector('.total').textContent=clockText(end);
@@ -73,7 +78,7 @@ export function wire(app){
  }
  document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',close));
  onclick('home',()=>{close();app.cover()});onclick('watch',togglePlay);onclick('play',togglePlay);
- onclick('enter',explore);onclick('mode',explore);onclick('auto',toggleDrift);onclick('macro',()=>{close();nav.toggleMacro()});
+ onclick('enter',explore);onclick('brush',brush);onclick('mode',explore);onclick('auto',toggleDrift);onclick('macro',()=>{close();nav.toggleMacro()});
  onclick('config',()=>panel('settings','config'));onclick('help',()=>panel('guide','help'));
  onclick('sound',mute);onclick('fill',full);onclick('clean',()=>clean());onclick('save',save);
  onclick('acts',()=>panel('chapters','acts'));
@@ -115,6 +120,7 @@ export function wire(app){
     case 'r':toggleDrift();break;
     case 'f':full();break;
     case 'x':nav.toggleMacro();break;
+    case 'b':brush();break;
     case 'm':mute();break;
     case 'h':clean();break;
     case '?':panel('guide','help');break;
@@ -137,13 +143,13 @@ export function wire(app){
    if(body.dataset.mode!==k){body.dataset.mode=k;force=true;wake()}
    if(!open&&k!=='cover'&&now-woke>3380&&!body.classList.contains('idle')&&!document.querySelector('button:focus-visible, input:focus-visible'))body.classList.add('idle');
    if(body.dataset.mode==='cover'&&!force)return;
-   if(!force&&Math.abs(prev-app.t)<.137&&active===k+nav.macro)return;
-   active=k+nav.macro;prev=app.t;
+   if(!force&&Math.abs(prev-app.t)<.137&&active===k+nav.macro+app.draw)return;
+   active=k+nav.macro+app.draw;prev=app.t;
    const on=k==='play';
    paint($('play'),on?'pause':'play');
    const text=on?'Pause film':app.t>=end?'Replay film':app.t<=0?'Play film':'Resume film';
    label('play',text,text+' · Space');
-   set('mode',k==='free');set('macro',nav.macro);set('auto',k==='drift');
+   set('mode',k==='free');set('brush',!!app.draw);set('macro',nav.macro);set('auto',k==='drift');
    $('seek').value=app.t;fill($('seek'));$('position').textContent=clockText(app.t);
    const idx=chapterAt(app.t);
    $('chapter').textContent=chapters[idx][1];

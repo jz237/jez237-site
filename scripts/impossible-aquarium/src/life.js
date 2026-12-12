@@ -16,21 +16,25 @@ export const copperTrack=[
  [114,-.576,-1.32,3.42],[118,-.72,-1.41,3.47],[124,-1.22,-1.15,3.91],[129,-1.14,-1.043,4.416],
  [135,-.29,-1.45,3.81],[142,.54,-1.95,2.56],[147,.623,-2.12,1.76],[152,-.33,-1.81,1.52],[162,-1.9,-1.95,1.73]
 ];
-const tangVisit=[
+export const tangVisit=[
  [135,-2.1,-1.91,-1.42],[144,-2.16,-2.29,.51],[151,-1.8,-2.46,1.46],[156,-1.03,-2.61,1.91],
  [162,-.18,-2.38,1.78],[169,.65,-2.53,1.55],[174,.981,-2.608,1.468],[179,1.137,-2.614,1.441],
  [187,1.162,-2.612,1.44],[197,1.157,-2.619,1.44],[203,1.174,-2.603,1.45],[205,1.265,-2.583,1.51],
  [209,1.51,-2.421,2.21],[215,2.041,-2.1,2.91],[223,3.18,-1.66,2.94],[231,4.26,-.82,1.98]
 ];
 const returnSwim=[[446,-2.93,.72,1.82],[456,-2.01,.94,2.77],[467,-1.18,1.41,3.64],[482,-.86,1.25,4.45],[490,.03,1.37,4.76],[497,1.02,1.54,4.37],[507,2.12,1.18,3.13],[522,1.75,.64,2.38]];
-const silverTrack=[
+export const silverTrack=[
  [0,-.607,-5.737,.927],[2,-.406,-5.726,.946],[4,-.12,-5.74,.944],[7,.263,-5.71,.958],[10,.588,-5.59,1.25],
  [14,1.1,-5.32,1.866],[20,1.38,-4.56,2.88],[26,1.18,-3.42,3.65],[35,-.61,-2.38,3.97],
  [45,-2.21,-.85,3.38],[56,-1.33,.48,2.87],[64,.12,.84,2.47],[75,1.12,1.18,1.73]];
+export const tailFlick=[
+ [414,-1.8,.46,1.8],[430,-2.5,-1.62,1.95],[437,-2.46,-2.074,1.748],[441,-1.87,-2.021,1.79],
+ [442.88,-1.49,-1.962,1.907],[443.53,-1.17,-1.798,1.975],[446,-.73,-1.46,1.878],
+ [449,-.832,-1.059,1.303],[452,-1.31,-.479,1.167],[456,-1.684,.14,1.577],[463,-.989,1.45,2.75],[468,1.07,1.716,2.1]];
 const goodbye=[[559,-2.4,-.05,2.87],[569,-2.12,-2.7,3.52],[577,-1.35,-4.7,2.76],[584,-.98,-5.43,1.519],[590,-.61,-5.71,1.1],[595,-.34,-5.74,.86],[598,.071,-5.737,.93],[600,.224,-5.702,.944]];
 function wander(t,kind,seed){
  const a=t*.22+seed;
- if(kind===0)return v(3.45*Math.cos(a),1.24+.6*Math.sin(t*.31),3.27*Math.sin(a));
+ if(kind===0)return v(3.45*Math.cos(a),2.16+.386*Math.sin(t*.31),3.27*Math.sin(a));
  if(kind===1){
    // Repeated visits to a small crevice, never the same pause twice.
    let d=t*.235+seed+.24*Math.sin(.27*t);
@@ -38,8 +42,8 @@ function wander(t,kind,seed){
  }
  if(kind===2)return v(1.56+1.38*Math.cos(.91*a),-.69+.76*Math.sin(.33*t+seed),2.32+.72*Math.sin(.91*a));
  if(kind===3){
-   const x=-.199+.137*Math.cos(t*.38),z=1.73+.106*Math.cos(t*.37+1.2);
-   let y=bed(x,z)+.041+.019*(1.-Math.cos(t*2.4));
+   const x=-.138+.051*Math.cos(t*.31),z=1.721+.052*Math.cos(t*.46+1.2);
+   let y=bed(x,z)+.078+.019*(1.-Math.cos(t*2.36));
    return v(x,y,z);
  }
  if(kind===7)return v(.18+2.98*Math.cos(t*.152+seed),.41+.71*Math.sin(t*.24+seed),2.05+.69*Math.cos(t*.241));
@@ -50,8 +54,18 @@ function storyPos(w,fish,t,e){
  let p=wander(e,kind,seed*TAU);
  if(kind===0){
    if(t<74)p.lerp(v(...key(t,silverTrack)),1.-smooth(58,74,t));
-   if(t>559)p.lerp(v(...key(t,goodbye)),smooth(559,570,t));
-   if(fish.young){p.add(v(-.341,-.091,.021));p.x+=.049*Math.sin(e*1.92);p.y+=.028*Math.sin(e*1.73)}
+   if(t>414&&t<468&&!fish.young)p.lerp(v(...key(t,tailFlick)),gate(t,414,435,456,468));
+   if(t>559){
+     p.lerp(v(...key(t,goodbye)),smooth(559,570,t));
+     if(t<570)p.y+=1.63*gate(t,559,562.73,563.56,570);
+   }
+   if(t>=600&&w.finalSwim!==undefined){
+     const elapsed=Math.max(0,e-w.finalSwim);
+     let theta=elapsed*.217;
+     p.x+=.691*Math.sin(theta);p.y+=.064*Math.sin(theta*1.78);
+     p.z+=.263*(Math.cos(theta)-1.);
+   }
+   if(fish.young){p.add(v(-.367,-.076,.041));p.x+=.036*Math.sin(e*1.92);p.y+=.031*Math.sin(e*1.73)}
  }else if(kind===1){
    const follow=gate(t,40,54,143,160);
    if(follow>0)p.lerp(v(...key(t,copperTrack)),follow);
@@ -62,8 +76,11 @@ function storyPos(w,fish,t,e){
    if(clean>0)p.lerp(v(...key(t,tangVisit)),clean);
  }
  if(!fish.young&&kind!==3&&kind!==0){
-   const rest=gate(t,382+5*seed,410+3*seed,442,461);
-   if(rest>0)p.lerp(kind===1?v(-2.14,-2.51,-.76):kind===2?v(1.563,-2.512,1.029):v(-1.73,-2.21,.349),rest);
+   const rest=Math.max(gate(t,382+5*seed,406+3*seed,442,461),gate(t,500,516,542,558));
+   if(rest>0){
+     p.lerp(kind===1?v(-2.14,-2.51,-.76):kind===2?v(1.563,-2.512,1.029):v(-1.73,-2.21,.349),rest);
+     if(kind===2)p.z+=4.9*rest*(1.-rest);
+   }
  }
  if(kind===3)return p;
  const still=kind===2?gate(t,173,179,203,208):0;
@@ -99,6 +116,13 @@ export function clearOfReef(w,p,r,flowers=true){
      if(d<range*range)p.addScaledVector(push.subVectors(p,item.center),range/Math.max(.0001,Math.sqrt(d))-1);
    }
    p.y=Math.max(p.y,bed(p.x,p.z)+r);
+   // Re-project after a coral has displaced a swimmer toward limestone.
+   for(let j=0;j<3;j++){
+     let gap=w.reef.distance(p.x,p.y,p.z);if(gap>=r*.99)break;
+     let n=w.reef.normal(p.x,p.y,p.z);
+     if(n.lengthSq()<.5)n.copy(up);
+     p.addScaledVector(n,r-gap+.003);
+   }
  }
  p.clampLength(0,5.973-r);
  return p;
@@ -106,7 +130,7 @@ export function clearOfReef(w,p,r,flowers=true){
 function locate(w,fish,t,e){
  const p=storyPos(w,fish,t,e);
  if(fish.kind===0&&(t<30||t>=574)){
-   if(fish.young&&t<580)return wander(e,0,2).multiplyScalar(.83);
+   if(fish.young&&t<30)return wander(e,0,2).multiplyScalar(.934);
    return p.clampLength(0,5.904);
  }
  if(fish.kind===3)return p;
@@ -133,14 +157,14 @@ export function residents(w){
    f.vel=v();f.phase=seed*TAU;f.wiggle=0;
    actors.push(f);return f;
  }
- const silver=add(0,.433,.21),copper=add(1,.486,.67),tang=add(2,.503,.43),goby=add(3,.183,.34),lemon=add(7,.376,.91);
+ const silver=add(0,.433,.21),copper=add(1,.486,.67),tang=add(2,.503,.43),goby=add(3,.236,.34),lemon=add(7,.376,.91);
  const young=add(0,.171,.91);young.young=true;
  const groups=[];
  function school(kind,N,area){
    const batch=fishBatch(w.fauna,w.U,kind,N);
    const swimmers=Array.from({length:N},(_,i)=>{
      let wing=R()*TAU,tier=R()**.61;
-     const size=R(.12,.214)*(kind===6?1.21:kind===0?1:.766);
+     const size=R(.123,.217)*(kind===6?1.21:kind===0?1.062:.766);
      const f={i,kind,size,name:names[kind],p:v(),q:new T.Quaternion(),heading:v(1),seed:R(),vel:v(),
        target:v(),urge:v(),offset:v(),lag:R(.014,.414),dl:R(-1,1),h:Math.sin(wing)*tier,w:Math.cos(wing)*tier};
      return f;
@@ -175,8 +199,12 @@ export function residents(w){
        out.lerp(home,k);
      }
      if(t>488&&t<556){
-       const k=gate(t,488,510,539,556),a=1.73+(t-520)*.38+dl*.891+side*.1;
-       home.set(4.29*Math.sin(a),2.6+h*.75+.96*Math.cos(2*a),3.89*Math.cos(a)).multiplyScalar(.94+side*.10);
+       const k=gate(t,488,502,543,556);
+       let at=t+dl*4.63-f.lag;
+       home.set(...key(at,highWater));
+       home.x+=.38*side;
+       home.y+=h*.74+.13*Math.cos(d*2.+seed*4.6);
+       home.z+=side*.96+.31*Math.sin(at*.93);
        out.lerp(home,k);
      }
    }else{
@@ -186,7 +214,7 @@ export function residents(w){
      const energy=kind===6?1-wU.day.value:wU.day.value;
      const a=s*(.35+.65*energy);
      out.set(x+a*(.9*Math.cos(u)+.34*side),y+a*(.62*h+.22*Math.sin(u*2.01)+.21*Math.sin(.3*d)),z+a*(.49*Math.sin(u)+.43*side));
-     if(kind===6){out.x+=.89*energy;out.z+=1.79*energy;out.y-=.63*energy}
+     if(kind===6){out.x+=1.26*energy;out.z+=2.26*energy;out.y-=.492*energy}
      else out.y-=.59*(1-energy);
    }
    out.y+=.026*Math.sin(d*2.15+seed*55.);
@@ -239,7 +267,7 @@ export function residents(w){
    body.instanceMatrix.needsUpdate=info.needsUpdate=true;
  }
  function update(t,e,dt,snap=false,live=true){
-   const delta=live?.19:0;
+   const delta=.19;
    for(const f of actors){
      const {kind,seed,size,p,q,uniforms,heading}=f;
      if(snap){f.urge.setScalar(0);f.offset.setScalar(0);f.phase=e*5.3+seed*TAU}
@@ -250,14 +278,20 @@ export function residents(w){
      p.copy(now);
      const clean=kind===2?gate(t,169,177,202,206):0;
      dir.copy(locate(w,f,t+delta,e+.19)).sub(locate(w,f,t-delta,e-.19)).multiplyScalar(1/.38);
-     if(kind===0&&(t<8||t>591)){dir.x=Math.max(.115,dir.x);dir.z*=.37;dir.y*=.195}
+     if(kind===0&&(t<8||t>591)){
+       dir.x=Math.max(.115,dir.x);dir.z*=.37;dir.y*=.195;
+       if(w.finalSwim!==undefined&&t>=600){
+         let a=Math.max(0,e-w.finalSwim)*.217;dir.set(Math.cos(a),.073*Math.sin(a),-.51*Math.sin(a));
+       }
+     }
      if(kind===1&&t>63&&t<135){dir.y*=.39;dir.y=clamp(dir.y,-.046,.046);if(t>83&&t<95)dir.y*=.33;}
-     if(kind===3)dir.set(-1.,-.21+.21*Math.sin(e*2.4),.37+.32*Math.cos(e*.38));
+     if(kind===3)dir.set(-1.,-.151-.297*Math.cos(e*2.36),.26+.18*Math.cos(e*.38));
      dir.addScaledVector(f.urge,.91);
      let speed=Math.min(1,Math.max(dir.length(),f.vel.length()*.72)/(.3+size*.54));
+     if(kind===0&&t>442&&t<444)speed=Math.max(speed,gate(t,442.35,442.86,443.24,443.84));
      let stand=Math.max(clean,1-smooth(.06,.38,speed));
      let bank=.057*Math.sin(e*1.32+seed*62)+clean*.35;
-     if(!live&&kind!==3&&speed<.175)dir.lerp(heading,(1.-speed/.175)*.81);
+     if(!live&&kind!==3&&speed<.175)dir.lerp(heading,(1.-speed/.175)*.68);
      if(clean)dir.lerp(look.set(1,.247,.016),clean);
      if(dir.lengthSq()>.0001){
        face(rot,dir,bank);turn.copy(heading);if(snap)q.copy(rot);else q.slerp(rot,1-Math.exp(-dt*(kind===3?7.:4.87)));
@@ -283,4 +317,9 @@ const arch=[
 const around=[
  [298,2.3,2.7,1.7],[310,1.5,2.42,-2.63],[316,-.74,.72,-3.73],[321,-2.23,-.18,-3.56],
  [326,-3.24,.87,-2.63],[332,-4.04,.92,.23],[337,-3.7,.94,2.16],[342,-1.97,1.51,3.52],...arch.slice(9)
+];
+const highWater=[
+ [491,3.,2.,2.7],[498,-.1,2.73,-3.19],[503,-3.47,2.11,-2.76],[507,-3.91,2.33,-.14],
+ [510,-3.47,2.75,1.69],[514,-2.41,3.07,2.874],[518,-.64,3.921,2.226],[521,1.58,3.86,1.86],
+ [525,3.77,2.416,1.077],[529,2.797,2.743,-2.213],[536,-2.23,2.54,-2.77],[544,-3.24,2.226,1.817],[551,1.16,2.11,3.41]
 ];

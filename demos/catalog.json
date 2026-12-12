@@ -27,7 +27,7 @@
     "id": "038",
     "title": "The Impossible Aquarium",
     "category": "Three.js · Interactive film",
-    "description": "A silver fish swims above a stone floor. Follow it into a twelve-metre sphere of floating seawater, or leave the camera behind and explore the reef.",
+    "description": "A silver fish swims above a stone floor. Follow it into a twelve-meter sphere of floating seawater, or leave the camera behind and explore the reef.",
     "url": "impossible-aquarium/",
     "image": "assets/impossible-aquarium.jpg",
     "imageAlt": "Sunlight passing through a floating ocean above a dark gallery floor, with a living reef and a school of silver fish inside",
@@ -35,9 +35,9 @@
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/scripts/impossible-aquarium",
     "features": [
-      "First preview · two chapters in 2:20",
-      "A continuous dive through the surface with a copperband butterflyfish",
-      "Touch the water, follow a fish or change day into night",
+      "Full preview · a ten-minute film in eight chapters",
+      "A cleaning station, a forest of tiny polyps and a school of silver fish",
+      "Send waves around the sphere and watch the reef remember your touch",
       "Original music and separate gallery and reef soundscapes"
     ],
     "facts": [
@@ -45,7 +45,7 @@
       "Web Audio",
       "Self-contained"
     ],
-    "note": "Choose Watch or Explore. Drag to look around, scroll or pinch to swim, and tap a fish to follow. Space resumes the film. Press ? for controls."
+    "note": "Choose Watch or Explore. Drag to look around, scroll or pinch to swim, and tap a fish to follow. Press Space to resume the film, H for a clean view, or ? for controls."
   },
   {
     "id": "037",

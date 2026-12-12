@@ -127,8 +127,14 @@ vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  float daylight=.15+.85*day;
  float light=max(ndl,0.)+translucency*(.17+max(-ndl,0.)*.7);
  float h=light*flick*direct;
+ float rush=film-322.67;
+ float passer=peak(1.8*(p.x+.34*p.z+1.97-rush*2.02))*peak((p.z+2.6)*.82);
+ passer*=1.-smoothstep(-3.4,-2.05,p.y);
+ h*=1.-.91*passer;
  vec3 energy=(sky*ao*(.41+.23*above)+1.68*beam*h*mix(.55,1.,ao));
- energy+=vec3(.62,.89,1.)*flash*max(.33,1.+n.y);
+ energy*=1.-.46*passer;
+ vec3 impact=vec3(-1.8,-1.79,1.33)-p;
+ energy+=vec3(.64,.87,1.)*flash*(.072+.58*max(0.,n.y)+1.6/(.85+.23*dot(impact,impact)));
  return energy*mix(vec3(.018,.067,.16)+vec3(.02,.1,.19)*stars,vec3(1.),day);
 }
 vec3 wet(vec3 color,vec3 p){

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {v,unit,additive,TAU,rng,smooth,clamp} from './base.js';
-import {common,lens} from './light.js';
+import {common,lens,marine} from './light.js';
 
 // Positions repeat in a very slow toroidal flow. Finite particles share the velocity
 // field of the corals. A subset of organisms responds to passing disturbances.
@@ -65,10 +65,11 @@ void main(){
  float l=(1.-smoothstep(.08,1.,age))*smoothstep(.0,.026,t)*data.z;
  gl_Position=projectWet(p);
  float px=eyeSize.y*projectionMatrix[1].y/max(.085,d);
- gl_PointSize=clamp((.003+.004*seed)*px+2.5+4.*l,1.,54.);
+ gl_PointSize=clamp((.0018+.0031*seed)*px+1.3+2.75*l,1.,23.);
+ gl_PointSize*=mix(.66,1.,smoothstep(.13,.73,d));
  tint=mix(vec3(.036,.47,1.17),vec3(.036,1.26,2.84),seed);
  spread=.0;
- fac=l*(1.-smoothstep(5.9,6.,length(p)))*(1.-.924*day);
+ fac=l*(1.-smoothstep(5.9,6.,length(p)))*(1.-.924*day)*mix(.62,1.,smoothstep(.15,.97,d));
 }`;
 export function plankton(w){
  const {U,mist}=w,R=rng(612);
@@ -101,14 +102,14 @@ export function plankton(w){
  }
  // Two independent rings. One contains motes alive in this second. The other
  // stores only the most recent 600 spatial samples, including stroke breaks.
- const history=[];
+ const history=[];let version=0;
  let start=true,last=-90;
  function touch(p,e,power,save=true){
    if(save&&(last+.037<e||start)){
      if(history.length>=600)history.shift();
-     history.push({p:p.clone(),begin:start||e-last>.27});start=false;last=e;
+     history.push({p:p.clone(),begin:start||e-last>.27});version++;start=false;last=e;
    }
-   if(U.day.value<.91)emit(p,e,17+power*27,.55+.27*power,3.6,.083);
+   if(U.day.value<.91)emit(p,e,11+power*18,.46+.27*power,3.6,.046);
    U.activeTouch.value.set(p.x,p.y,p.z,Math.min(1.54,.47+power));
  }
  function update(t,e,dt){
@@ -118,5 +119,41 @@ export function plankton(w){
    if(dirty){P.needsUpdate=D.needsUpdate=true;dirty=false}
    g.setDrawRange(0,total);pts.visible=total>0&&U.day.value<.99;
  }
- return {emit,update,touch,history,stop(){start=true},clear(){cur=total=0;U.activeTouch.value.w=0}};
+ return {emit,update,touch,history,get version(){return version},stop(){start=true},clear(){cur=total=0;U.activeTouch.value.w=0}};
+}
+
+// A spray of picked-over sand falls behind the watchman's opercula.
+// Every grain is ballistic for the brief interval before it meets the bed.
+export function sift(w){
+ const R=rng(114),N=76,g=new T.BufferGeometry(),q=[];
+ for(let i=0;i<N;i++)q.push(R(),R(),R());
+ g.setAttribute('position',new T.Float32BufferAttribute(q,3));
+ const material=new T.ShaderMaterial({uniforms:w.U,vertexShader:common+lens+`
+ uniform vec2 eyeSize;
+ varying vec3 grainP;
+ varying float opacity;
+ void main(){
+   float phase=mod(time*2.36+5.1-position.x*.98,6.283185);
+   float j=phase/2.36;
+   float t=max(0.,j);
+   opacity=smoothstep(.0,.012,t)*(1.-smoothstep(.39,.59,t));
+   float signZ=position.z>.5?1.:-1.;
+   vec3 p=vec3(.049-.089*t*(.31+position.x),.0+.037*t-.42*t*t,signZ*(.021+t*(.047+.079*position.y)));
+   grainP=(modelMatrix*vec4(p,1.)).xyz;
+   gl_Position=projectWet(grainP);
+   gl_PointSize=max(.0,opacity*clamp((.001+.0024*position.x)*eyeSize.y*projectionMatrix[1].y/distance(cameraPosition,grainP),.0,5.));
+ }`,fragmentShader:common+marine+`
+ varying vec3 grainP;
+ varying float opacity;
+ void main(){
+   if(opacity<.03||length(gl_PointCoord-.5)>.48)discard;
+   gl_FragColor=oceanColor(vec3(.5,.384,.206)*(.1+day)*(.52+.41*opacity),grainP);
+ }`});
+ const body=new T.Points(g,material);
+ w.mist.add(body);body.frustumCulled=false;
+ return ()=>{
+   let fish=w.life.goby;
+   body.position.copy(fish.p);body.quaternion.copy(fish.q);
+   body.visible=w.camera.position.distanceToSquared(fish.p)<9.;
+ };
 }

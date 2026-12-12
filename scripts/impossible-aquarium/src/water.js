@@ -119,16 +119,29 @@ export function horizon(U,scene){
    ambient+=vec3(.002,.017,.046)*(.5+.5*sin(1.2*nx.x-1.67*nx.z));
    ambient+=vec3(.014,.038,.046)*ca*pow(height,4.);
    ambient+=beam*vec3(.28,.52,.47);
-   vec3 hue=mix(vec3(.009,.019,.057)+vec3(.02,.12,.19)*stars,vec3(1.),day);
+   vec3 hue=mix(vec3(.009,.019,.057)+vec3(.014,.056,.111)*stars,vec3(1.),day);
    internal=(internal+.18*ambient)*hue;
    outColor=outColor*(1.28+.41*exp(-path*.44));
+   // The eye adapts to the panels of sky visible inside Snell's window.
+   outColor*=mix(.033,1.,smoothstep(.0,.44,day))/(1.+.46*max(0.,lum(outColor)-.47));
    float mist=1.-exp(-.29*path);
    vec3 c=mix(outColor,internal,F)*exp(-vec3(.32,.153,.125)*path);
    c+=ambient*hue*mist*(1.-.42*F);
    c+=vec3(.001,.004,.014)*(1.-F)*(.5+height)*hue;
-   c+=vec3(.004,.028,.046)*stars;
+   c+=vec3(.001,.006,.011)*stars;
    c+=vec3(.015,.15,.19)*flash*ca;
-   c+=vec3(.025,.28,.53)*glow*pow(abs(sin(dot(nx,vec3(3.54,6.4,-1.8))+time*.36+rf.y*12.)),14.);
+   if(glow>.0001){
+     // A broad, dim aureole behind the individual points of living light.
+     float az=atan(nx.z,nx.x)-time*.009;
+     float r=acos(clamp(nx.y,-1.,1.));
+     vec2 coord=nx.xz*.64+.04*nx.y+rf.xz*.31;
+     float n=noise3(coord+time*.0018).g;
+     float thread=az-(r*4.85+.56*sin(4.91*r))+.51*sin(3.*az-2.*r)+.71*n;
+     float lane=pow(.5+.5*cos(3.*thread),5.);
+     float br=(.05+lane*.61+.114*n)*(.19+.81*max(.0,nx.y+.19));
+     float crest=1.+2.2*peak((film-523.7-1.81*r)*.41);
+     c+=glow*vec3(.014,.311,.482)*br*crest*(.17+n+.66*n*n);
+   }
    gl_FragColor=vec4(mix(c,vec3(lum(c)),uMono)*(1.-.962*reveal),distance(o,wp));
  }`});
  const shell=put(scene,new T.SphereGeometry(6,192,128),m,'Far meniscus');shell.renderOrder=-5;shell.frustumCulled=false;
@@ -175,7 +188,7 @@ export function waterLens(U){
      c+=m*(.28+.72*w)*min(2.3,texture2D(pool,q/17.+.5).r);
    }
    float lobe=pow(max(.0,dot(sun,direction)),4.);
-   return (1.58*sum+.046*c)/count*vec3(.29,.58,.61)*(1.-exp(-l*.26))*(.41+1.68*lobe)*day;
+   return (1.58*sum+.046*c)/count*vec3(.29,.58,.61)*(1.-exp(-l*.26))*(.36+.94*lobe)*day;
  }
  void main(){
    vec3 o=wCam[3].xyz;

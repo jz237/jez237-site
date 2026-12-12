@@ -169,6 +169,10 @@ void main(){
  #endif
  float h=smoothstep(-.26,.50,-p.x);
  float side=feature.w;
+ if(kind==3.&&p.x>.415&&feature.x<4.){
+   float sift=smoothstep(.38,.495,p.x)*(.6+.4*cos(time*2.36));
+   p.y+=sift*.018*sign(p.y-.01);
+ }
  if(feature.x==8.){
    float k=sin(t*1.074+side*.47);
    float reach=feature.z;
@@ -343,8 +347,15 @@ void main(){
  vec3 E=illumination(P,n,1.,part>=5.?.72:.24);
  vec3 light=E*c+sheen*(.067+day);
  if(kind==0.&&part<.5)light+=vec3(.24,.35,.38)*sq(1.-abs(n.y))*(.11+day*.28);
+ if(kind==3.)light+=c*vec3(.41,.27,.11)*day;
  if(kind==0.)light*=1.+reveal*vec3(1.87,1.52,1.41);
  light+=vec3(1.4,1.77,1.88)*schooling.y*max(.23,abs(n.z));
+ if(kind==6.)light+=c*vec3(.067,.137,.211)*(1.-day);
+ if(kind==1.)light+=c*vec3(.154,.129,.114)*smoothstep(452.,466.,film)*(1.-smoothstep(506.,519.,film))*(1.-day);
+ if(kind==0.){
+   light+=vec3(.015,.128,.21)*stars*(.14+.8*rim);
+   light+=c*vec3(.091,.134,.177)*smoothstep(438.,443.,film)*(1.-smoothstep(451.,465.,film));
+ }
  light*=1.-.29*schooling.x;
  vec4 finalColor=oceanColor(light,P);
  #ifdef IS_FIN
