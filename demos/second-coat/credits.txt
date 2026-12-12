@@ -41,6 +41,8 @@ Record pages, maps, articles and photographs below were used for research only. 
     https://www.nyc.gov/html/dot/downloads/pdf/201108_redhook_sc_final_report.pdf
     Philadelphia Chapter NRHS, Richmond Street, February 2015. Tracks, temporary infrastructure and the rail yard.
     https://www.trainweb.us/phillynrhs/RPOTW160320.html
+    PCC car 2334 on Route 15, photographed by Adam E. Moreira. Uploaded 8 January 2007. Reference for the route sign and livery. GFDL, no image reused.
+    https://commons.wikimedia.org/wiki/File:Route_15_PCC.jpg
     SEPTA, 12 June 2024. Restored green and cream PCC cars and mixed bus operation on Girard Avenue and Richmond Street.
     https://wwww.septa.org/news/septa-announces-return-of-historic-pcc-trolleys-to-route-15/
 
@@ -77,6 +79,8 @@ Downloaded photographic diffuse and OpenGL normal maps. Selected from multiple b
     sky                   https://polyhaven.com/a/industrial_sunset_puresky
 
 Four small interior views, generated specifically for the work using built-in ImageGen. The original atlas is assets/interiors.png. The glass shader samples individual rooms with a viewing-angle offset. It contains no shop lettering. The separate walkable sign shop has a 3D interior. The full prompt is in assets/Studio-notes.txt in the source project.
+
+The lettering study uses the original vector drawings. Barlow Condensed and IBM Plex Mono were shaped with HarfBuzz and converted into editable SVG outlines with FontTools. The tube layout, panel seams and registration marks describe the fictional props. The SVGs are included separately in the source and available via lettering.html.
 
 The chapter strip and all presentation stills were captured in Chrome from the interactive scene. The stereo Web Audio score and effects are synthesized in the browser from noise buffers, tuned partials, oscillators, envelopes and filters. No stock music or paid API was used.
 

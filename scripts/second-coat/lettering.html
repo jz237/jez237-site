@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111e20">
+<title>The lettering · Vale Sign Works</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 44'%3E%3Cpath fill='%23ffc659' d='M18 1L34 22L18 43L2 22Z'/%3E%3C/svg%3E">
+<link href="screen.css" rel="stylesheet">
+<style>
+body{overflow:auto;background:#102023;color:#fff2db;font:16px/1.58 Arial,sans-serif}
+.wrap{width:min(90%,1320px);margin:auto}
+a{color:#f8bd6e;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:5px}
+a:focus-visible,label:has(:focus-visible){outline:2px solid #ffd386;outline-offset:5px}
+nav,footer,figcaption,.legend,fieldset,.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+nav{min-height:80px;border-bottom:1px solid #f3cf9436;font:13px Mono,monospace}
+nav span{letter-spacing:.18em;display:flex;align-items:center;gap:14px;font:600 16px Barlow,sans-serif}
+nav svg{width:19px}
+main{padding:clamp(40px,6vw,105px) 0 clamp(55px,7vw,125px);display:grid;grid-template-columns:.83fr 1.17fr;gap:7%;align-items:center}
+small,figcaption,footer,legend,.section-head span,nav a,.legend{font:12px/1.4 Mono,monospace}
+small,.section-head span{letter-spacing:.15em;text-transform:uppercase}
+small{color:#f4c07c}
+h1,h2,h3,p,figure,fieldset{margin:0}
+h1,h2,h3{font:500 clamp(48px,6.2vw,100px)/1.03 Display,Georgia,serif;letter-spacing:-.05em}
+h1{margin:20px 0 25px}em{font-style:italic;color:#f5bd71}
+main p{color:#dadbd2;max-width:405px;font-size:clamp(16px,1.35vw,21px)}
+.legend{justify-content:flex-start;margin:25px 0 20px;flex-wrap:wrap}
+.legend i{display:inline-block;vertical-align:middle;width:20px;height:2px;background:#fac355;margin-right:9px}
+.legend span+span i{background:#c3f5ec}
+fieldset{display:inline-flex;flex-wrap:wrap;justify-content:flex-start;gap:0;border:1px solid #ede3c840;padding:3px;border-radius:4px}
+label{position:relative;padding:9px 16px;cursor:pointer;font:13px Mono,monospace;border-radius:2px}
+label input,legend{position:absolute;opacity:0;width:1px;height:1px}
+label:has(:checked){color:#152123;background:#f5bd71}
+main:has(#brush:checked) .guide,main:has(#guide:checked) .brush,main:has(#guide:checked) .gap,main:has(#brush:checked) .gap{opacity:0}
+figure>svg{display:block;width:100%;background:#0c3337;overflow:hidden;border:1px solid #fcefc127}
+figcaption{color:#bfc9be;margin-top:15px}
+section{background:#ede4d4;color:#132225;padding:64px 0 76px}
+.section-head{border-bottom:1px solid #16272b51;margin-bottom:36px;padding-bottom:18px;align-items:baseline}
+h2{font-size:clamp(36px,4.8vw,72px)}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:53px 42px}
+.pic{display:grid;place-items:center;aspect-ratio:1.59;background:#193134;padding:6% 10%;overflow:hidden}
+.pic img{display:block;width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain;transition:transform .32s}
+.pic:hover img{transform:scale(1.028)}
+article:nth-child(2) .pic{background:#36232a}
+article:nth-child(3) .pic{background:#304141}
+article:nth-child(4) .pic{background:#142b3a}
+article:nth-child(n+5) .pic{background:#193435}
+article h3{font-size:clamp(26px,2.45vw,42px);margin:22px 0 13px}
+article p{max-width:45ch;color:#374444;font-size:16px}
+article .links{display:flex;gap:22px;flex-wrap:wrap;padding-top:17px}
+article a:not(.pic){font:13px Mono,monospace;color:#8e381a;border-bottom:1px solid #8e381a77;padding-bottom:3px}
+article a:focus-visible{outline-color:#8e381a}
+footer{padding:40px 0 50px;color:#bdc9bf}
+@media(max-width:810px){main{grid-template-columns:1fr;gap:38px}h1{line-height:1.15;text-wrap:balance}main p{max-width:65ch}.gallery{grid-template-columns:1fr}.section-head span{display:none}footer,figcaption{flex-wrap:wrap}nav span{font-size:14px;letter-spacing:.08em;gap:8px}nav a{font-size:11px}.legend{gap:14px}.pic{padding:7%}section{padding:45px 0}}
+@media(prefers-reduced-motion:reduce){.pic img{transition:none}.pic:hover img{transform:none}}
+</style>
+</head>
+<body>
+<header class="wrap"><nav><span><svg viewBox="0 0 36 44" fill="none" stroke="#f5bd71" stroke-width="1.8" aria-hidden="true"><path d="M18 1L34 22L18 43L2 22Z M18 7L29 22L18 37L7 22Z M18 7V37 M7 22H29"/></svg>VALE SIGN WORKS</span><a href="index.html">The Second Coat ↗</a></nav></header>
+<main class="wrap">
+<div>
+<small>Port Richmond &nbsp;/&nbsp; 1926 – 2126</small>
+<h1>A quarter <br>of <em>an inch</em></h1>
+<p>Partway down the V, the painter eased the brush to the left. Two centuries later, a straight guide passes just inside the old edge. Compare the two paths at the shoulder.</p>
+<div class="legend"><span><i></i>Brush · 1926</span><span><i></i>Guide · 2126</span></div>
+<fieldset><legend>Compare the outlines</legend>
+<label><input type="radio" name="layer" id="both" checked>Both</label>
+<label><input type="radio" name="layer" id="brush">Brush</label>
+<label><input type="radio" name="layer" id="guide">Guide</label>
+</fieldset>
+</div>
+<figure>
+<svg viewBox="0 0 720 500" role="img" aria-label="Magnified shoulder showing the difference between the curved paint edge and a straight guide. A small V above locates the detail.">
+<defs>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#aed1bb" opacity=".19"/></pattern>
+<pattern id="biggrid" width="150" height="150" patternUnits="userSpaceOnUse"><path d="M150 0H0V150" fill="none" stroke="#aed1bb" opacity=".29"/></pattern>
+</defs>
+<rect width="720" height="500" fill="url(#grid)"/><rect width="720" height="500" fill="url(#biggrid)"/>
+<g transform="translate(326 300) scale(44.325 45) translate(-158.032994923858 -253)">
+<path class="brush" d="M76 96 L265 96 L265 125 Q233 126 244 155 L319 366 L385 160 Q397 126 353 125 L353 96 L488 96 L488 125 Q455 126 442 159 L329 474 L241 474 L158.032994923858 253 C153 239 153 228 145 216 L118 151 Q107 125 76 125 Z" stroke="#ffcc68" fill="#ffc254" fill-opacity=".58" stroke-width=".059"/>
+<path class="guide" d="M76 96 L265 96 L265 125 Q233 126 244 155 L319 366 L385 160 Q397 126 353 125 L353 96 L488 96 L488 125 Q455 126 442 159 L329 474 L241 474 L159 253 L145 216 L118 151 Q107 125 76 125 Z" stroke="#c9fff5" fill="#9deee0" stroke-width=".06" fill-opacity=".17"/>
+</g>
+<g fill="none" class="gap">
+<path stroke="#ffefca" d="M46 300H582 M326 300V342 M368.8625 300V342" opacity=".62"/>
+<path stroke="#fff9e8" d="M326 331H368.8625 M326 331l8 -4m-8 4l8 4 M368.8625 331l-8 -4m8 4l-8 4" stroke-width="1.6"/>
+<circle cx="326" cy="300" r="3.7" fill="#ffc254"/><circle cx="368.8625" cy="300" r="3.7" fill="#c9fff5"/>
+<rect x="288" y="350" width="121" height="36" rx="3" fill="#0a2326"/>
+<text fill="#fff5db" x="348" y="374" text-anchor="middle" font-family="Mono,monospace" font-size="18">6.35 mm</text>
+</g>
+<g transform="translate(30 30)">
+<rect width="156" height="146" fill="#102123" stroke="#a4ba9e" stroke-opacity=".48"/>
+<g transform="translate(18 18) scale(.29) translate(-76 -96)">
+<path d="M76 96 L265 96 L265 125 Q233 126 244 155 L319 366 L385 160 Q397 126 353 125 L353 96 L488 96 L488 125 Q455 126 442 159 L329 474 L241 474 L158.032994923858 253 C153 239 153 228 145 216 L118 151 Q107 125 76 125 Z" fill="#ffc254"/>
+<circle cx="158.032994923858" cy="253" r="39" fill="none" stroke="#f9f4e0" stroke-width="4"/>
+<circle cx="158.032994923858" cy="253" r="6" fill="#f9f4e0"/>
+</g></g>
+<g fill="#f2ead3" font-family="Mono,monospace" font-size="14"><text x="31" y="457">10 mm</text><path stroke="#f2ead3" stroke-width="2" d="M32 462V474M32 468H99.5M99.5 462V474"/></g>
+</svg>
+<figcaption><span>Detail 01 &nbsp; / &nbsp; Left stroke</span><span>At the painted scale</span></figcaption>
+</figure>
+</main>
+<section>
+<div class="wrap">
+<div class="section-head"><h2>The shop drawings</h2><span>6 editable SVGs</span></div>
+<div class="gallery">
+<article><a class="pic" href="Vale-master.svg" aria-label="View the wall advertisement" target="_blank" rel="noopener"><img src="Vale-master.svg" alt="The wall advertisement"></a><h3>The wall advertisement</h3><p>The 1926 face before weathering. The straight guide is hidden inside the top line.</p><div class="links"><a href="Vale-master.svg" download>Download SVG ↓</a><small style="color:#455054">9,600 × 6,400 mm</small></div></article>
+<article><a class="pic" href="Vale-electric.svg" aria-label="View bent glass" target="_blank" rel="noopener"><img src="Vale-electric.svg" alt="Bent glass"></a><h3>Bent glass</h3><p>Seven tube paths sit on a separate group of stand-offs. This is the full bench layout.</p><div class="links"><a href="Vale-electric.svg" download>Download SVG ↓</a><small style="color:#455054">2,430 × 957 mm</small></div></article>
+<article><a class="pic" href="River-Line-print.svg" aria-label="View print and cut" target="_blank" rel="noopener"><img src="River-Line-print.svg" alt="Print and cut"></a><h3>Print and cut</h3><p>The same V clips sixteen bands of water. Reveal the cut-contour path to check its register.</p><div class="links"><a href="River-Line-print.svg" download>Download SVG ↓</a><small style="color:#455054">850 × 850 mm</small></div></article>
+<article><a class="pic" href="River-Line-panel.svg" aria-label="View the ferry panel" target="_blank" rel="noopener"><img src="River-Line-panel.svg" alt="The ferry panel"></a><h3>The ferry panel</h3><p>Three hidden seam marks divide the artwork into four equal panels.</p><div class="links"><a href="River-Line-panel.svg" download>Download SVG ↓</a><small style="color:#455054">9,600 × 6,400 mm</small></div></article>
+<article><a class="pic" href="V-cut.svg" aria-label="View the brush path" target="_blank" rel="noopener"><img src="V-cut.svg" alt="The brush path"></a><h3>The brush path</h3><p>One closed path with the painter’s correction.</p><div class="links"><a href="V-cut.svg" download>Download SVG ↓</a><small style="color:#455054">680 mm wide</small></div></article>
+<article><a class="pic" href="V-guide.svg" aria-label="View the straight guide" target="_blank" rel="noopener"><img src="V-guide.svg" alt="The straight guide"></a><h3>The straight guide</h3><p>The same origin and dimensions as the brush path. Stack the two to compare.</p><div class="links"><a href="V-guide.svg" download>Download SVG ↓</a><small style="color:#455054">680 mm wide</small></div></article>
+</div>
+</div>
+</section>
+<footer class="wrap"><span>Film artwork with outlined type. Registration marks are illustrative.</span><a href="credits.txt">Credits &amp; licenses ↗</a></footer>
+</body>
+</html>

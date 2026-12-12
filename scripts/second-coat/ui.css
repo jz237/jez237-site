@@ -7,7 +7,8 @@ svg{flex:none;width:20px;height:20px}small,kbd{font:12px Mono,monospace}kbd{bord
 #ui{position:fixed;inset:0;pointer-events:none}#ui button,#ui input,#ui select,#ui a{pointer-events:auto}
 #chrome{transition:opacity .55s}body.idle #chrome,body.hidden #chrome,body.hidden #toast,body.hidden #choice,body.hidden #seam span,body.hidden #debug{opacity:0;pointer-events:none}body.idle #chrome *,body.hidden #chrome *{pointer-events:none!important}body.idle #stage{cursor:none}
 #veil{position:absolute;inset:0;background:linear-gradient(0deg,#060f14eb 0%,#08111787 24%,transparent 60%),linear-gradient(90deg,#040e1580,transparent 71%),linear-gradient(#020b0f85,transparent 23%);opacity:0;transition:opacity .52s}
-body[data-page=home] #veil{opacity:1}
+body[data-page=home]:not(.hidden) #veil{opacity:1}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,#seam:focus-visible{outline:2px solid #ffc379;outline-offset:4px}
 header{position:absolute;top:0;left:0;right:0;padding:clamp(20px,4.6vh,58px) var(--edge) 32px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#030a119c,transparent)}
 body[data-page=home] header{background:none}#brand{font:600 18px Barlow,sans-serif;letter-spacing:.186em;gap:14px;text-shadow:0 1px 7px #0007}#brand b{color:var(--gold);font-weight:600}#symbol{width:33px;height:41px;color:var(--gold)}
 .tools,.calls,.links,.line,nav,.row,.years,#other,#modeInfo{display:flex;align-items:center}.tools{gap:10px}.round{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:#0a141959;backdrop-filter:blur(13px)}
@@ -40,11 +41,13 @@ body[data-mode=compare] #seam{display:block}
 #seam span{position:absolute;top:47%;border:1px solid var(--gold);background:#0a1319d9;border-radius:50%;height:42px;width:42px;left:-3px;display:grid;place-items:center}
 body[data-mode=compare]:not(.hidden):not(.idle) #seam{top:12%;bottom:23%}
 #choice,#toast{display:none;position:absolute;bottom:19%;left:50%;transform:translateX(-50%);text-align:center;background:#081318e8;border:1px solid var(--line);border-radius:6px;padding:21px 30px;backdrop-filter:blur(16px)}
-#choice.show,#toast.show{display:block}#choice div{font-size:30px;letter-spacing:-.035em;margin:7px 0 19px}#choice small{justify-content:center}#choice button{padding:12px;border:1px solid var(--line);color:var(--gold);border-radius:4px;margin:3px;font-size:14px}
-#toast{bottom:28%;padding:12px 22px;font-size:14px;width:max-content;max-width:85%;color:#f4e8cd}
+#choice.show,#toast.show{display:block}#choice div{font-size:30px;letter-spacing:-.035em;margin:7px 0 19px}#choice small{justify-content:center}#choice p{max-width:320px;margin:-6px auto 14px;color:#dfdbcc;font:14px/1.4 Arial,sans-serif}#choice button{padding:12px;border:1px solid var(--line);color:var(--gold);border-radius:4px;margin:3px;font-size:14px}
+#toast{bottom:28%;padding:12px 22px;font-size:14px;width:max-content;max-width:85%;color:#f4e8cd;pointer-events:none}
+body[data-mode=loupe] #toast{bottom:35%}
+@media(max-height:550px){body[data-mode=loupe] #toast{display:none}}
 #debug{display:none;position:absolute;top:104px;left:20px;font:12px/1.7 Mono;background:#010608de;color:#d8ecbc;padding:14px}
 #shade{position:absolute;inset:0;background:#08111470;opacity:0;transition:.3s}#drawer{position:absolute;right:0;top:0;bottom:0;width:min(455px,100%);transform:translateX(101%);transition:.3s ease;background:#0a1519f5;backdrop-filter:blur(24px);padding:29px 33px 54px;pointer-events:none;visibility:hidden;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#fae6b04d transparent}
-body.drawer #shade,body.drawer #drawer{opacity:1;transform:none;pointer-events:auto;visibility:visible}.row{justify-content:space-between}
+body.drawer #shade,body.drawer #drawer{transition-property:opacity,transform;opacity:1;transform:none;pointer-events:auto;visibility:visible}.row{justify-content:space-between}
 h2{font-size:40px;margin:23px 0 28px;letter-spacing:-.045em}
 h3{margin:30px 0 14px;font:12px Mono;color:var(--gold);letter-spacing:.13em;text-transform:uppercase}
 .item,label{border-bottom:1px solid #f7e8cc24;display:flex;align-items:center;justify-content:space-between;gap:17px;padding:16px 0;width:100%;text-align:left;font-size:16px;font-weight:400;white-space:normal}

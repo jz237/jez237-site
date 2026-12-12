@@ -1,4 +1,5 @@
 import {T,V,scene,group,box,rod,board,line,orb,bake,glow,surface,shader,label,canvas,copy,mesh,rng,dated,animate,clamp,mix,s,frac,tau,U} from './stage.js'
+import {delaware} from './delaware.js'
 import {noShadow,noMirror} from './renderer.js'
 import {contact,rounded} from './transit.js'
 const iron=0x454747,cement=0xb2aca1,red=0x8c402d,dark=0x242a2c,ivory=0xf1dec5,ochre=0xbf6729,green=0x40532a
@@ -44,6 +45,7 @@ function industry(){
   rod(chimney,[0,0,0],[0,h,0],2.69,0xc6886e,'row',1.46,19)
   for(let i=0;i<3;i++)rod(chimney,[0,h-i*1.49,0],[0,h-i*1.49+.51,0],1.68,i%2?red:ivory)
   orb(chimney,0,h+.87,0,.239,.239,.239,0xff3718,light)
+  for(let y=3;y<h-1;y+=5.6)rod(chimney,[0,y,0],[0,y+.082,0],2.79-1.218*y/h,iron,'metal',2.79-1.218*y/h,20)
   bake(chimney)
  }
  let rolling=group()
@@ -77,6 +79,15 @@ function industry(){
  let crown=group(scene,5,11.156,-32)
  for(let i=0;i<3;i++){
   let row=group(crown,0,i*3.23,0)
+  if(i===2){
+   for(let j=-3;j<=3;j++){
+    const x=j*3.34
+    box(row,x,3.352,-2.72,2.817,.15,3.141,0x695e42)
+    for(let k=0;k<5;k++)orb(row,x-1+k*.533,3.628,-2.932+.437*Math.sin(k+j),.546,.386+.218*Math.cos(k),.727,k%2?0x56713a:0x746531,'leaf')
+    let solar=box(row,x,3.614,1.937,3.131,.155,3.14,0x2c454f,'metal');solar.rotation.x=.173
+    for(let k=0;k<4;k++)box(row,x,3.942-k*.143,.684+k*.798,3.19,.051,.047,0xbfcacf)
+   }
+  }
   box(row,0,1.571,0,23.86,3.07,9.121,0x375361,'metal')
   for(let j=0;j<16;j++)board(row,-11.173+j*1.482,1.605,4.591,1.351,2.466,windowWall)
   for(let side of [-1,1])for(let j=0;j<12;j++)box(row,-11.119+j*2.021,1.579,side*4.889,.137,3.17,.192,0xba8460)
@@ -100,7 +111,7 @@ function industry(){
  box(before,0,3.172,0,11.88,6.31,4.746,0xbe8e68,'row')
  for(let j=0;j<5;j++)board(before,j*2.31-4.67,4.58,-2.411,1.09,1.935,windowWall)
  bake(before)
- animate(e=>{before.scale.y=1-s(1969,1973,e.year);before.visible=before.scale.y>.001})
+ animate(e=>{before.scale.y=(1-s(1969,1973,e.year))*(e.evac??1);before.visible=before.scale.y>.001})
  let scar=dated(group(scene,4,0,-19.67,pi),1971)
  for(let j=0;j<15;j++)box(scar,-4.7+j*.343,.284+j*.188,.03,.348,.193,.047,0xd3b898,'plaster')
  for(let j=0;j<5;j++)box(scar,1.63+j*.676,1.98,.026,.611,1.094,.071,0xf0e1ca,'plaster')
@@ -133,7 +144,56 @@ function expressway(){
   rod(markers,[x,0,-42],[x,2.31,-42],.057,iron)
   for(let j=0;j<2;j++)box(markers,x+2.42,1+j*.62,-42,4.951,.264,.094,j?0xed8b28:ivory)
  }
+ for(let x=-45;x<59;x+=4.2){
+  box(markers,x,.013,-41.58,1.351,.024,.181,0xeda02a)
+  box(markers,x,.016,-41.58,.152,.026,.921,0xeda02a)
+ }
  bake(markers)
+ const groundworks=dated(group(),1963,1972)
+ for(let j=-3;j<=3;j++){
+  const x=j*17
+  for(let k of [-1,1]){
+   let z=-49+4.74*k
+   box(groundworks,x,.14,z,4.035,.26,3.94,cement,'cement')
+   for(let j=-2;j<=2;j++)rod(groundworks,[x+j*.312,.12,z],[x+j*.312,3.612,z],.042,0x894732,'metal')
+   for(let j=-1;j<=1;j++)box(groundworks,x+j*.948,.246,-40.812,.852,.49,1.164,j?ochre:cement)
+  }
+ }
+ for(let i=0;i<26;i++)box(groundworks,rand()*45-19,.176+rand()*.16,-57.86-rand()*3.66,2.16+rand()*6,.61,.464,rand()<.5?0x774b2e:0x9c8c72,'oak')
+ bake(groundworks)
+ const wall=group()
+ for(let x of [6,10.1,14.2,18.3]){
+   let room=group(wall,x,0,-53.06)
+   box(room,0,3.086,0,4.01,6.173,.34,0xb88e74,'row')
+   box(room,-1.98,3,2.581,.231,6.051,5.12,0xae7456,'row')
+   for(let j=0;j<6;j++)box(room,-1.58+j*.614,4.53,.18,.603,2.72,.097,j%2===0?0xd2bfa3:0x817e6c,'plaster')
+   for(let h of [.13,3.021,6.024]){
+    box(room,0,h,2.556,4.06,.21,4.942,0xb89e7a,'oak')
+    for(let i=0;i<9;i++)box(room,-1.82+i*.444,h-.143,4.897,.137,.211,1.24,0x835834,'oak')
+   }
+   box(room,0,1.286,.49,1.31,2.572,.239,0x5b3521)
+   box(room,.731,4.32,.31,1,1.473,.328,0xd5b885)
+   box(room,.731,4.32,.499,.826,1.311,.053,0x2d4146)
+   bake(room)
+   animate(e=>{
+    const start=1963+x*.149
+    room.scale.y=1-s(start,start+.94,e.year)
+    room.visible=room.scale.y>.001
+   })
+ }
+ const grader=dated(group(scene,-3,.019,-44),1964,1969)
+ for(let k of [-1,1]){
+  rounded(grader,0,.51,k*1.061,4.51,.974,.61,.268,dark)
+  for(let j=0;j<6;j++)rod(grader,[-1.613+j*.64,.49,k*1.33],[-1.613+j*.64,.49,k*1.39],.322,iron)
+ }
+ box(grader,0,1.127,0,4.412,.587,2.04,ochre)
+ box(grader,1,2.249,0,1.972,1.812,2.021,ochre)
+ box(grader,1.16,2.432,0,1.701,1.236,2.061,0x32494e)
+ box(grader,1.106,3.159,0,2.111,.167,2.217,ochre)
+ rod(grader,[-.512,1.22,0],[-.635,6.845,1.041],.204,ochre)
+ rod(grader,[-.635,6.845,1.041],[1.711,3.203,3.44],.156,ochre)
+ box(grader,1.681,2.877,3.44,1.262,.761,.953,dark)
+ bake(grader)
  for(let i=0;i<19;i++){
   let x=-153+i*17
   let g=group(scene,x,0,-49),deck=group(g)
@@ -143,7 +203,18 @@ function expressway(){
    for(let j=-1;j<=1;j++)box(deck,0,7.102,k*(3.482+j*2.118),17,1.25,.284,iron)
   }
   box(g,0,6.426,0,2.01,1.098,13.9,0xdad5c6,'cement')
-  box(deck,0,7.91,0,17,.413,14,0xc6c1b1,'cement')
+  box(deck,0,7.91,0,17,.413,14,0x817c76,'cement')
+  box(deck,0,8.431,0,17,.634,.322,0xbcae97,'cement')
+  for(let k of [-1,1]){
+   for(let j=0;j<3;j++)box(deck,-6.172+j*5.667,8.127,3.45*k,2.581,.013,.112,ivory)
+   box(deck,0,8.126,.53*k,17,.013,.138,0xdd9d3b)
+   box(deck,0,8.126,6.39*k,17,.013,.137,ivory)
+   if(i%2){
+    rod(deck,[0,8.54,6.742*k],[0,14.28,6.742*k],.081,iron,'metal')
+    rod(deck,[0,14.28,6.742*k],[0,14.51,4.73*k],.064,iron,'metal')
+    box(deck,0,14.43,4.69*k,.411,.2,.865,0xffb45e,lamp)
+   }
+  }
   bake(g);bake(deck)
   animate(e=>{
    let t=1963+i*.258
@@ -164,22 +235,30 @@ function expressway(){
 }
 function harbor(){
  let g=group()
- let sea=shader(`void main(){
- vec2 uv=P.xz;
- float a=noise(uv*vec2(.35,2.)-time*.34)*.66+.33*noise(uv*vec2(.65,5.)+time*.55);
- vec3 w=mix(vec3(.013,.052,.065),skyColor,.19+a*.61);
- float port=pow(max(0.,cos(P.x*.16+a*2.2)),12.)*smoothstep(.44,1.,a);
- w+=vec3(1.,.52,.23)*port*(.93-sun*.68);
- gl_FragColor=vec4(fog(w),1.);`+'}')
- board(g,0,-1.15,-198,920,161,sea).rotation.x=-pi/2
+ delaware()
+ let containers=dated(group(),1969)
  for(let i=0;i<13;i++){
   box(g,-174+i*29,-.489,-122,18,1.071,26,0x817f79,'cement')
-  for(let j=0;j<7;j++)box(g,-179+i*29+j*1.74,1.62,-111,1.58,3.21,6.51,j%2?0x994b31:0x3c6373)
+  for(let j=0;j<7;j++)box(containers,-179+i*29+j*1.74,1.62,-111,1.58,3.21,6.51,j%2?0x994b31:0x3c6373)
  }
  for(let x of [-111,-43,37,93]){
   const crane=dated(group(scene,x,0,-112),1965+Math.abs(x)*.17)
   for(let i of [-1,1])for(let k of [-1,1])rod(crane,[i*5,0,k*5],[i*2.71,20,k*3],.589,ochre)
   box(crane,0,19,-8,4,.89,42,ochre)
+  for(let k of [-1,1]){
+   for(let j=0;j<14;j++){
+    const z=-28.94+j*3
+    rod(crane,[k*2.044,18.91,z],[k*2.044,20.669,z+1.51],.065,ivory)
+    rod(crane,[k*2.044,20.669,z+1.51],[k*2.044,18.91,z+3],.062,ochre)
+    if(j%4===1)box(crane,k*2.09,18.52,z,.37,.216,.78,0xffcd89,light)
+   }
+   for(let j=0;j<7;j++){
+    rod(crane,[k*(5-.284*j),2+j*2.19,-4.78+.201*j],[k*(4.71-.284*j),4.19+j*2.19,4.55-.201*j],.119,ochre)
+    rod(crane,[k*(5-.284*j),2+j*2.19,4.78-.201*j],[k*(4.71-.284*j),4.19+j*2.19,-4.55+.201*j],.119,ochre)
+   }
+   for(let j=0;j<2;j++)rod(crane,[k*2.04,20.711+j*.78,-29],[k*2.04,20.711+j*.78,12.92],.071,ochre)
+   box(crane,k*3.02,17.37,-8.94,1.761,1.153,2.31,0xfab979,lamp)
+  }
   box(crane,0,18.1,6.11,6,3.5,6.1,ivory)
   for(let k of [-1,1]){
    rod(crane,[k*2.27,19,4.11],[k*2.27,32,-3],.42,ochre)
@@ -190,17 +269,7 @@ function harbor(){
   orb(crane,0,32,-3,.243,.253,.243,0xff5012,light)
   bake(crane)
  }
- let ship=group()
- rounded(ship,0,1.181,0,87,6.95,14.63,3.33,0x2d3e47)
- rounded(ship,0,-.49,0,86.97,2.41,14.74,1.21,red)
- for(let i=0;i<9;i++)for(let j=0;j<3;j++)for(let k=-1;k<=1;k++){
-  box(ship,-22+i*6.37,5.844+j*2.515,k*3.16,6.22,2.424,3.09,[0x974432,0xc79144,0x356063,0x5b6471][Math.floor(rand()*4)])
- }
- box(ship,-32,10,0,8.61,13.1,11.09,ivory)
- box(ship,-32,14.52,0,9.42,1.39,12.51,0xffbd76,lamp)
- box(ship,-32,15.553,0,10.01,.673,13.31,dark)
- rod(ship,[-32,15,0],[-32,21,0],.13,iron)
- bake(ship);animate(e=>{ship.position.set(45*Math.sin(e.time*.013),Math.sin(e.time*.33)*.13,-168);ship.rotation.y=.21*Math.cos(e.time*.026)})
+ bake(containers)
  let terraces=dated(group(),2053)
  for(let j=0;j<7;j++){
   box(terraces,0,1.75-j*.31,-102-j*2,83,.376,2.15,0xb9ab97,'cement')

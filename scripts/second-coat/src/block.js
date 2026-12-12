@@ -173,7 +173,11 @@ function retail(g,w,info,idx){
   board(a,0,-.57,1.094,w-.33,.242,surface('base',awning))
   for(let side of [-1,1])rod(a,[side*inner/2,-1,0],[side*inner/2,-.46,1.09],.023,iron)
   bake(a)
-  if(idx===0)animate(e=>{a.rotation.x=e.directed&&e.t<140?.57*(1-s(108,116,e.t)):0;a.visible=e.year<1968||e.year>=2009})
+  if(idx===0)animate(e=>{
+   const fraction=e.directed&&e.t<140?s(106.4,114.4,e.t):1
+   a.scale.z=.148+.852*fraction;a.scale.y=.44+.56*fraction
+   a.visible=e.year<1968||e.year>=2009
+  })
  }
  if(idx===0||idx===3){
   const q=dated(group(g),1937,idx===3?1985:1968)
@@ -328,9 +332,10 @@ function streets(){
  bake(lights)
  let stop=dated(group(),1955)
  for(let x of [-19.38,-8.64]){
-  rod(stop,[x,.14,5.81],[x,2.48,5.81],.034,0x828278,'metal')
+  rod(stop,[x,.14,5.81],[x,3.074,5.81],.034,0x828278,'metal')
   let q=group(stop,x,2.45,5.81,1.57)
-  rod(q,[0,0,-.031],[0,0,.032],.382,0xae342a,'base',.382,8).rotation.z=.393
+  rod(q,[0,0,-.021],[0,0,.020],.382,0xede8da,'base',.382,8).rotateY(pi/8)
+  rod(q,[0,0,.020],[0,0,.032],.361,0xae342a,'base',.361,8).rotateY(pi/8)
   board(q,0,0,.038,.566,.273,surface('base',label('STOP','#ae342a','#fff',2,'700 100px Barlow',.04,false)))
   bake(q)
  }

@@ -64,11 +64,11 @@ export function layout(){
  </section>
  <div id="pad"><button data-key="KeyW" aria-label="Walk forward">${icon('up')}</button><button data-key="KeyA" aria-label="Step left">${icon('left')}</button><button data-key="KeyD" aria-label="Step right">${icon('right')}</button><button data-key="KeyS" aria-label="Walk back">${icon('down')}</button></div>
  </div>
- <div id="seam" role="slider" tabindex="0" aria-label="Comparison split" aria-valuemin="0" aria-valuemax="100"><span>${icon('seam')}</span></div>
- <div id="choice"><small>THE SECOND COAT</small><div>Which edge should stay?</div><button id="trace">Follow the brush</button><button id="align">Straighten the guide</button></div>
+ <div id="seam" role="slider" aria-orientation="horizontal" tabindex="0" aria-label="Comparison split" aria-valuemin="0" aria-valuemax="100"><span>${icon('seam')}</span></div>
+ <div id="choice"><small>THE SECOND COAT</small><div>Which edge should stay?</div><p>Trace down the gold edge or slide the blue guide across.</p><button id="trace">Follow the brush</button><button id="align">Align the guide</button></div>
  <div id="toast" role="status"></div><pre id="debug"></pre>
  <div id="shade"></div>
- <aside id="drawer" aria-label="Controls" aria-hidden="true"><div class="row"><span class="kicker" id="topic">THE SECOND COAT</span>${round('close','Close','close')}</div><div id="drawerBody"></div></aside>`
+ <aside id="drawer" role="dialog" aria-modal="true" aria-label="Controls" inert aria-hidden="true"><div class="row"><span class="kicker" id="topic">THE SECOND COAT</span>${round('close','Close','close')}</div><div id="drawerBody"></div></aside>`
 }
 export function panel(name,state){
  const {sound}=state
@@ -85,14 +85,14 @@ export function panel(name,state){
   light:`<h2>Light & weather</h2><p>The same light, rain and lens settings apply to both years.</p><label>Daylight${range('day',0,100,100*state.sun,1,'Daylight')}</label><label>Rain${range('rain',0,100,100*state.wet,1,'Rain')}</label><label>Lens${range('focal',19,105,state.focal,1,'Focal length')}</label>
   <button class="item" data-nav="noon">Clear daylight ${icon('sun')}</button><button class="item" data-nav="night">Rain at night ${icon('right')}</button>`,
   keys:`<h2>Controls</h2><p>Drag to look around. Tap a detail to follow it through time. On touchscreens, use the arrows to walk. Scroll or pinch to change the lens.</p>${[['Walk','W A S D'],['Look','Arrows'],['Rise / descend','E / Q'],['Explore / resume film','X'],['Play / pause','Space'],['Previous / next year','[  ]'],['Lock camera','L'],['Compare','C'],['Loupe','I'],['Ride / alight','R'],['Return to corner','0'],['Fullscreen','F'],['Toggle sound','M'],['Clean view','H'],['Save frame','P'],['Diagnostics','D + Shift'],['Close / menu','Esc']].map(([a,b])=>'<label>'+a+'<kbd>'+b+'</kbd></label>').join('')}`,
-  notes:`<h2>Field notes</h2><p>Vale Sign Works and its neighbors are fictional. This corner draws on the scale and industry of Port Richmond, near Richmond Street and Allegheny Avenue.</p><p>1926–2026 is an interpretation. Everything after 2026, including the flood and the rebuilt riverfront, is imagined. Distances to the waterfront have been compressed.</p><h3>Reference shelf</h3>${notes.map(([d,t,u,a])=>'<a href="'+u+'" target="_blank" rel="noopener"><small>'+d+'</small><strong>'+t+' ↗</strong>'+a+'</a>').join('')}<p>Original 3D work, lettering and synthesized sound. Built with Three.js. <a class="license" href="credits.txt" target="_blank">Credits & licenses ↗</a></p>`
+  notes:`<h2>Field notes</h2><p>Vale Sign Works and its neighbors are fictional. This corner draws on the scale and industry of Port Richmond, near Richmond Street and Allegheny Avenue.</p><p>1926–2026 is an interpretation. Everything after 2026, including the flood and the rebuilt riverfront, is imagined. Distances to the waterfront have been compressed.</p><a href="lettering.html" target="_blank" rel="noopener"><small>Vale Sign Works • Studio</small><strong>The shop drawings ↗</strong>Compare the two edges of the V and download six editable SVGs.</a><h3>Reference shelf</h3>${notes.map(([d,t,u,a])=>'<a href="'+u+'" target="_blank" rel="noopener"><small>'+d+'</small><strong>'+t+' ↗</strong>'+a+'</a>').join('')}<p>Original 3D work, lettering and synthesized sound. Built with Three.js. <a class="license" href="credits.txt" target="_blank">Credits & licenses ↗</a></p>`
  }
  $('drawerBody').innerHTML=menus[name]||''
  $('drawer').scrollTop=0
 }
 export function info(state){
  let html=''
- if(state.mode==='loupe')html='<span>Peel to</span><select id="layer">'+['Bare brick','First coat','Weathering','Old fixings','Outer face'].map((v,i)=>'<option value="'+i+'" '+(i===state.layer?'selected':'')+'>'+v+'</option>').join('')+'</select><span>Raking light</span>'+range('raking',-6,6,state.raking,.1,'Raking light')+'<button data-stop>Done</button>'
+ if(state.mode==='loupe')html='<span>Peel to</span><select id="layer" aria-label="Surface layer">'+['Bare brick','First coat','Weathering','Old fixings','2012 panel','Outer face'].map((v,i)=>'<option value="'+i+'" '+(i===state.layer?'selected':'')+'>'+v+'</option>').join('')+'</select><select id="power" aria-label="Magnification">'+[1,1.5,2,3].map(v=>'<option value="'+v+'" '+(v===state.power?'selected':'')+'>'+v+'×</option>').join('')+'</select><span>Raking light</span>'+range('raking',-6,6,state.raking,.1,'Raking light')+'<button data-stop>Done</button>'
  else if(state.mode==='ride')html='<span>Drag to look either way</span><button data-stop>Alight</button>'
  else if(state.focus>=0){
   let p=places[state.focus]

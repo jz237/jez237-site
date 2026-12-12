@@ -22,14 +22,50 @@ function free(p,year){
  if(inset(p,6.1,11.73,7.21,13.31))return false
  return true
 }
+// The demolished annex occupied the middle of today's rear access lane.
+// Keep a public exit open until the observer clears the returning masonry.
+export function clearLane(state,year=state.year){
+ const p=cam.position
+ if(year>=1973||p.y>6.83||p.z> -19.4||p.z< -24.695||p.x< -2.481||p.x>10.482||state.evac)return
+ const dest=V(p.x>4?11.612:-3.683,1.777,-25.17)
+ state.evac={dest,origin:p.clone(),start:cam.quaternion.clone(),age:0}
+ state.height=0
+ if(state.reduced||state.quiet)evacuate(state,1.4)
+}
+export function evacuate(state,dt){
+ let q=state.evac
+ if(!q)return
+ q.age+=dt
+ const f=s(0,.67,q.age)
+ cam.position.lerpVectors(q.origin,q.dest,f)
+ cam.lookAt(3.94,2.38,-22.46)
+ cam.quaternion.slerp(q.start,1-f)
+ if(q.age>=1.18)state.evac=null
+}
 export function safe(state){
+ state.evac=null
+
  let p=cam.position
  if(p.y>11.9&&state.height>0)return
+ if(p.x> -2&&p.x<10&&p.z< -7.49&&p.z> -8.13&&p.y>2.09&&p.y<11.12){
+  // Keep the macro subject at eye level. Leave room for the thickest panel.
+  const dir=cam.getWorldDirection(V())
+  let focus=p.clone().addScaledVector(dir,Math.max(.072,(-7.989-p.z)/Math.min(-.001,dir.z)))
+  p.z=-7.361;p.x=focus.x-.064
+  cam.lookAt(focus);state.height=p.y
+  return
+ }
+ if(p.x>-4.947&&p.x< -3.907&&p.z>=8.14&&p.z<9.611&&p.y<1.325){
+  p.set(-4.973,1.25,8.17);cam.lookAt(-4.015,.644,9.334);return
+ }
+ if(p.y<1.14){p.y=1.533;cam.lookAt(4,.073,-5.21)}
+ clearLane(state)
+ if(state.evac)return
  if(!free(p,state.year)){
   const last=p.clone(),old=cam.getWorldDirection(V()).multiplyScalar(4).add(p)
   let done=false
   for(let i=.38;i<19&&!done;i+=.27)for(let a=0;a<6.28;a+=.29){
-   let q=V(p.x+i*Math.sin(a),1.72,p.z+i*Math.cos(a))
+   let q=V(p.x+i*Math.sin(a),clamp(p.y,1.52,10.9),p.z+i*Math.cos(a))
    if(free(q,state.year)){
     cam.position.copy(q);cam.lookAt(last.distanceTo(q)>1.4?last:old);done=true;break
    }
@@ -39,10 +75,12 @@ export function safe(state){
 }
 export function travel(state,keys,dt){
  const p=cam.position
+ if(state.evac)return evacuate(state,dt)
  if(state.lock||state.mode==='loupe'||state.mode==='ride'||state.quiet)return
  let x=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),z=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),e=Number(keys.has('KeyE'))-Number(keys.has('KeyQ'))
  let v=V(x,0,-z).normalize().applyAxisAngle(V(0,1,0),cam.rotation.y).multiplyScalar(dt*(keys.has('ShiftLeft')?4.8:2.42))
  if(!x&&!z&&!e)return
+ if(state.detail&&p.z< -7.5)safe(state)
  if(state.height>0&&e<0&&p.y>11.95&&p.y+dt*e*5<11.95&&!free(p,state.year)){point(locations.corner.slice(1));state.height=0;return}
  if(e)state.height=clamp(p.y+dt*e*5,1.68,59)
  if(e<0&&state.height<=1.73)state.height=0

@@ -1,4 +1,5 @@
 import {T,V,scene,group,box,board,rod,orb,line,bake,rng,dated,animate,shader,surface,copy,label,canvas,s,mix,frac,cam} from './stage.js'
+import {recordWaterline} from './waterline.js'
 import {noMirror,noShadow} from './renderer.js'
 const iron=0x383e41,black=0x241c19,gold=0xe8be74,cream=0xf5ebd2,red=0x883523,pi=Math.PI
 const rand=rng(1935)
@@ -96,22 +97,12 @@ function waterline(){
  for(let i=0;i<26;i++)orb(leaves,4+rand()*.604-.302,.055,-5.173+rand()*.277-.139,.061,.018,.046,i%2?0x7b4d2e:0x796433)
  bake(leaves)
  let silt=dated(group(),2039,2058)
- for(let j=0;j<9;j++)box(silt,-1.835+j*.405,.478+rand()*.01,7.962,.389,.022+rand()*.019,.019,0x614836)
+ for(let j=0;j<9;j++)box(silt,-1.835+j*.405,.61+rand()*.01,7.962,.389,.022+rand()*.019,.019,0x614836)
  bake(silt)
- let marker=group()
- rod(marker,[0,0,0],[-.062,.034,-.213],.014,0xb19258,'metal')
- rod(marker,[0,0,0],[-.007,.0034,-.024],.003,0xffeec9,'base',.011)
- orb(marker,-.078,.022,-.147,.052,.074,.049,0x47392f)
- for(let i=0;i<4;i++)line(marker,[[-.064,.061-i*.021,-.127],[-.023,.052-i*.021,-.119],[-.019,.049-i*.021,-.146]],.011,0x4e4134,'base',6)
- rod(marker,[-.092,.026,-.172],[-.154,-.124,-.628],.057,0x364b51,'base',.094)
- bake(marker)
+ recordWaterline()
  animate(e=>{
   leaves.visible=e.year>2034&&e.year<2042
   leaves.position.y=Math.max(0,e.flood-.046)
-  marker.visible=e.directed&&e.t>=451&&e.t<=459
-  let draw=s(452,457,e.t)
-  marker.position.set(-3.937-.179*draw,.628,-.018+9.276+.179*draw)
-  marker.position.z-=.19*(1-s(451,452,e.t)+s(457,459,e.t))
  })
 }
 function vapor(){

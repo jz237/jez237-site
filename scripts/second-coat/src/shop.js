@@ -1,4 +1,5 @@
-import {T,V,scene,group,box,rod,board,orb,glow,line,bake,dated,animate,shader,surface,canvas,label,copy,mix,s,rng,U} from './stage.js'
+import {T,V,scene,group,box,rod,board,orb,glow,line,bake,dated,animate,shader,surface,canvas,label,copy,mix,s,rng,U,mesh} from './stage.js'
+import {rounded} from './transit.js'
 import {finishing} from './filmstock.js'
 import {paintV,flare} from './art.js'
 import {windowUnit} from './block.js'
@@ -125,9 +126,6 @@ export function shop(){
   box(marks,-.951,y,-.178,.135,.01,.005,black)
   board(marks,-.952,y+.027,-.179,.11,.043,surface('base',label('E. '+(49+j),null,'#ecb768',2.6,'bold 100px Georgia',.01,false)),pi)
  }
- let lineMark=dated(group(corner),2039)
- box(lineMark,.964,.616,.227,.252,.018,.013,0xe8d291)
- board(lineMark,.96,.688,.23,.245,.092,surface('base',label('2039',null,'#fdd989',2.7,'bold 100px Georgia',.01,false)))
  let barrier=dated(group(corner),2046)
  for(let x of [-.812,.812])box(barrier,x,.731,.232,.062,.841,.065,grey,'metal')
  bake(corner)
@@ -198,23 +196,89 @@ function tubeSign(){
  [[.141,0],[.37,0]],
  [[.731,.239],[.938,0],[.734,-.239],[.551,0],[.722,.226]]
  ]
+ const spill=canvas(1536,576,(c,w,h)=>{
+  c.fillStyle='#000';c.fillRect(0,0,w,h)
+  for(let i=0;i<paths.length;i++){
+   c.strokeStyle=i===6?'#fdc34b':'#eb4824'
+   c.globalAlpha=.47;c.lineCap='round';c.lineJoin='round'
+   c.shadowColor=c.strokeStyle;c.shadowBlur=27;c.lineWidth=11;c.beginPath()
+   for(let [x,y] of paths[i])c.lineTo((.5+x/2.36)*w,(.5-y/.88)*h)
+   c.stroke()
+  }
+ })
+ const face=shader(`uniform sampler2D spill;
+ void main(){
+  vec3 m=texture2D(spill,st).rgb;
+  float mottled=noise(st*vec2(634.,279.))*.19+noise(st*vec2(139.,46.))*.08;
+  float scratch=smoothstep(.86,.933,noise(st*vec2(7.,468.)));
+  vec3 base=vec3(.021,.010,.012)*(1.04+mottled)+vec3(.019,.015,.01)*scratch;
+  vec3 col=base*lightAt(N)*(1.-m.r*.75);
+  col+=m*tube*.32;
+  gl_FragColor=vec4(fog(col),1.);
+ }`,{spill})
+ board(cabinet,0,0,.1016,2.36,.88,face)
+ const glassTube=shader(`
+ void main(){
+  vec3 n=normalize(N);
+  vec3 dir=normalize(cameraPosition-P);
+  float angle=clamp(abs(dot(n,dir)),0.,1.);
+  float inner=smoothstep(.31,.85,angle);
+  float rim=pow(1.-angle,3.);
+  float lampCatch=pow(max(0.,dot(reflect(-dir,n),normalize(vec3(.43,1.,-.71)))),26.);
+  float faulty=step(.4,C.b);
+  float jitter=mix(1.,.055,faulty*step(203.62,time)*step(time,204.51)*step(.22,sin(time*43.))*step(1951.,year)*step(year,1960.));
+  vec3 hue=vec3(C.rg,min(C.b,.038));
+  vec3 pale=vec3(.19,.117,.099);
+  vec3 col=mix(pale,vec3(.15,.142,.119),angle)*lightAt(n)*(.39+rim*.74+inner*.38);
+  col+=vec3(.111,.091,.066)*rim+lampCatch*vec3(.77,.62,.53);
+  col+=hue*tube*(1.97+inner*5.631)*jitter;
+  col+=vec3(1.,.43,.16)*pow(angle,16.)*tube*.64*jitter;
+  gl_FragColor=vec4(fog(col),1.);
+ }`)
  let tubes=group(cabinet)
  for(let [i,path] of paths.entries()){
   for(let [x,y] of path){
    if(i===6&&x<.73)continue
-   rod(cabinet,[x,y,.092],[x,y,.154],.023,0x958773,'metal')
-   box(cabinet,x,y,.171,.047,.032,.058,0x4a423d)
+   rod(cabinet,[x,y,.103],[x,y,.108],.031,0x7e7c71,'nickel',.031,16)
+   rod(cabinet,[x,y,.108],[x,y,.155],.014,0xe3d0ad,'base',.012,14)
+   for(let z of [.116,.131,.146])rod(cabinet,[x,y,z],[x,y,z+.005],.018,0xa39075,'metal')
+   rod(cabinet,[x,y,.155],[x,y,.169],.0184,0xb8854a,'nickel',.018,16)
+   box(cabinet,x,y,.17,.038,.029,.013,0x393534)
+   for(let k of [-1,1]){
+    line(cabinet,[[x+.018*k,y-.01,.162],[x+.018*k,y-.008,.189],[x+.012*k,y-.007,.197],[x+.005*k,y-.006,.197]],.0027,0xa69376,'nickel',11)
+   }
   }
   for(let j of [0,path.length-1]){
    let [x,y]=path[j];rod(cabinet,[x,y,.098],[x,y,.175],.017,black)
   }
-  line(tubes,path.map(([x,y])=>[x,y,.181]),.0154,i===6?0xffd56e:0xff6132,neon,i===6?32:24,false)
+  let curved=[]
+  for(let j=0;j<path.length;j++){
+   let v=V(...path[j],.181)
+   if(j===0||j===path.length-1){curved.push(v.toArray());continue}
+   const a=V(...path[j-1],.181).sub(v).normalize().multiplyScalar(.042).add(v)
+   const b=V(...path[j+1],.181).sub(v).normalize().multiplyScalar(.042).add(v)
+   curved.push(...new T.QuadraticBezierCurve3(a,v,b).getPoints(8).map(q=>q.toArray()))
+  }
+  line(tubes,curved,.0154,i===6?0xffc450:i===4||i===5?0xff3fc2:0xff3f13,glassTube,92,false)
  }
- for(let x of [-1.137,1.137])for(let y of [-.381,.381])rod(cabinet,[x,y,.11],[x,y,.118],.019,grey,'metal')
+ for(let x of [-1.137,1.137])for(let y of [-.381,.381]){
+   rod(cabinet,[x,y,.102],[x,y,.115],.016,grey,'nickel',.016,12)
+   box(cabinet,x,y,.116,.024,.0031,.003,black).rotation.z=x*y
+ }
+ for(let k of [-1,1]){
+  box(cabinet,0,k*.462,.093,2.457,.031,.052,0xb58d6c,'metal')
+  box(cabinet,k*1.196,0,.095,.028,.916,.055,brass,'metal')
+ }
+ box(cabinet,.773,-.372,.109,.152,.037,.014,brass,'nickel')
+ board(cabinet,.773,-.372,.117,.137,.025,surface('base',label('V S W     /     52',null,'#2b2114',5,'bold 100px Georgia',.061,false)))
+ for(let k of [-1,1]){
+  rod(cabinet,[-1.183,.316*k,-.019],[-1.234,.316*k,-.019],.033,black,'metal')
+  line(cabinet,[[-1.234,.316*k,-.019],[-1.27,.243*k,-.046],[-1.271,.047*k,-.055],[-1.21,0,-.069]],.012,0x222223)
+ }
  let gl=glow(cabinet,0,0,.222,3,0xff471d,.39)
  bake(tubes);bake(cabinet)
  animate(e=>{
-  cabinet.visible=e.year>=1946&&e.year<1989
+  cabinet.visible=(e.directed&&e.t>=174&&e.t<195||e.year>=1952)&&e.year<1989
   if(e.directed&&e.t>=174&&e.t<195){
    cabinet.scale.x=1;cabinet.position.set(1.98,1.691,13.69);cabinet.rotation.y=pi;tubes.position.z=.276*(1-s(176,190,e.t))
   }else{cabinet.position.set(-1.96,4.045,6.628);cabinet.rotation.y=-pi*.5;tubes.position.z=0;cabinet.scale.x=.77}
@@ -245,18 +309,60 @@ function workbench(){
  bake(g)
  let job=dated(group(),1987)
  for(let x of [1.17,2.83]){
-  box(job,x,1.347,13.537,.206,.371,.4,0x292d32)
-  rod(job,[x,1.386,13.25],[x,1.386,13.326],.075,grey,'metal')
+  rounded(job,x,1.347,13.537,.206,.371,.4,.019,0x292d32,'enamel')
+  rod(job,[x,1.386,13.25],[x,1.386,13.326],.075,grey,'nickel',.075,28)
  }
- for(let y of [1.311,1.482])rod(job,[1.19,y,13.464],[2.81,y,13.464],.023,grey,'metal')
+ for(let y of [1.311,1.482])rod(job,[1.19,y,13.464],[2.81,y,13.464],.023,grey,'nickel',.023,26)
  rod(job,[1.22,1.216,13.521],[2.78,1.216,13.521],.042,black)
- box(job,2,1.554,13.611,1.754,.094,.213,0xc3c4ba)
+ rounded(job,2,1.554,13.611,1.754,.094,.213,.007,0xc3c4ba,'enamel')
+ for(let x of [1.17,2.83]){
+  for(let dx of [-.072,.072])for(let y of [1.221,1.498]){
+   rod(job,[x+dx,y,13.338],[x+dx,y,13.331],.009,grey,'nickel',.009,14)
+   box(job,x+dx,y,13.33,.0118,.0018,.002,0x333233).rotation.z=(x+y)*2.1
+  }
+  for(let i=0;i<16;i++){
+   let a=i*Math.PI/8
+   box(job,x+Math.sin(a)*.074,1.386+.074*Math.cos(a),13.286,.003,.003,.062,0x494949)
+  }
+ }
+ for(let j=0;j<20;j++)box(job,1.421+j*.018,1.557,13.501,.008,.044,.006,0x292d32)
+ for(let n of [1.337,1.9,2.91-.191]){
+  rod(job,[n,1.553,13.506],[n,1.553,13.501],.0076,grey,'nickel',.0076,13)
+  box(job,n,1.553,13.5,.01,.0011,.002,0x353534).rotation.z=n*4
+ }
  board(job,2.43,1.553,13.501,.607,.065,surface('base',label('PORT   /   610 C','#222a2a','#ffe599',9,'600 100px Barlow',.04,false)),pi)
  let carriage=group(job)
- box(carriage,0,1.39,13.376,.181,.276,.139,0x222427)
- box(carriage,0,1.401,13.294,.133,.101,.033,0x717675,'metal')
- rod(carriage,[0,1.201,13.308],[0,1.372,13.308],.027,grey,'metal')
- rod(carriage,[0,1.174,13.308],[0,1.204,13.308],.007,black)
+ rounded(carriage,0,1.39,13.376,.181,.276,.139,.013,0x242629,'enamel')
+ for(let i=0;i<5;i++){
+  box(carriage,-.051,1.503-i*.009,13.305,.043,.004,.005,0x0f0f11)
+  box(carriage,.051,1.503-i*.009,13.305,.043,.004,.005,0x0f0f11)
+ }
+ box(carriage,0,1.48,13.301,.083,.022,.004,0x101315)
+ box(carriage,0,1.372,13.285,.049,.032,.023,0x302e2e,'enamel')
+ for(let k of [-1,1]){
+  box(carriage,k*.078,1.358,13.306,.009,.161,.006,0x424950,'enamel')
+  box(carriage,k*.041,1.433,13.271,.0095,.0019,.002,0x232223).rotation.z=k*1.321
+  for(let n=0;n<3;n++)box(carriage,k*.065,1.305-n*.023,13.281,.008,.002,.004,0xc5954d)
+ }
+ line(carriage,[[0,1.525,13.389],[.015,1.559,13.444],[.078,1.528,13.483],[.094,1.438,13.505]],.006,0x24201d,'rubber')
+
+ rounded(carriage,0,1.401,13.294,.133,.101,.033,.004,0x717675,'nickel')
+ for(let k of [-1,1]){
+  rod(carriage,[.041*k,1.433,13.278],[.041*k,1.433,13.272],.008,grey,'nickel',.008,12)
+  box(carriage,k*.066,1.276,13.313,.011,.092,.061,0x343a3e)
+ }
+ rod(carriage,[0,1.274,13.329],[0,1.274,13.254],.018,grey,'nickel',.021,31)
+ for(let j=0;j<24;j++){
+  let a=Math.PI*j/12
+  let x=.0203*Math.sin(a),y=1.274+.0203*Math.cos(a)
+  rod(carriage,[x,y,13.257],[x,y,13.279],.00088,0x525049,'metal',.00086,5)
+ }
+ rod(carriage,[0,1.274,13.254],[0,1.274,13.252],.014,0x4f4c49,'enamel',.014,26)
+ box(carriage,0,1.274,13.25,.019,.001,.002,0x28211d).rotation.z=.349
+ for(let i=0;i<4;i++)rod(carriage,[0,1.326-i*.013,13.306],[0,1.321-i*.013,13.306],.029,0xbbaca1,'nickel',.029,16)
+ rod(carriage,[0,1.201,13.308],[0,1.372,13.308],.027,grey,'nickel',.027,30)
+ rod(carriage,[0,1.1797,13.308],[0,1.208,13.308],.0015,0x383d45,'nickel',.0074,12)
+ rod(carriage,[0,1.1937,13.308],[0,1.206,13.308],.009,0x4e4945,'nickel',.025,27)
  box(carriage,0,1.481,13.291,.078,.014,.018,0x7eefda,light)
  bake(carriage);bake(job)
  const art=canvas(1024,1024,c=>paintV(c,99,132,826,'#f5ae29'))
@@ -268,10 +374,52 @@ function workbench(){
  let bed=group()
  box(bed,2,1.171,13.08,.929,.005,.853,0xc2beb3)
  let sheet=board(bed,2,1.176,13.08,.85,.85,surface('base',pattern),pi);sheet.rotation.x=pi/2
- let cut=board(bed,2,1.177,13.08,.85,.85,surface('base',art),pi);cut.rotation.x=pi/2
+ let cut=board(bed,2,1.177,13.08,.85,.85,surface('stock',art,.61),pi);cut.rotation.x=pi/2
  const bladePath=document.createElementNS('http://www.w3.org/2000/svg','path')
  bladePath.setAttribute('d',flare)
  const length=bladePath.getTotalLength()
+ // One path controls all three axes, the knife score, the weeded mask and the print.
+ const steps=960,trace=[]
+ for(let i=0;i<=steps;i++){
+  const q=bladePath.getPointAtLength(length*i/steps)
+  let u=(99+(q.x-76)*826/412)/1024,v=(132+(q.y-96)*826/412)/1024
+  trace.push(V(2+(.5-u)*.85,1.1809,13.08+(.5-v)*.85))
+ }
+ const contour=new T.CatmullRomCurve3(trace,false,'centripetal')
+ const score=mesh(bed,new T.TubeGeometry(contour,steps,.00065,5,false),'base',0x764415,0,0,0)
+ const printed=canvas(1536,1536,(c,w,h)=>{
+  c.scale(1.5,1.5)
+  c.fillStyle='#fcfaf5';c.fillRect(0,0,1024,1024)
+  c.save();c.translate(99,132);c.scale(826/412,826/412);c.translate(-76,-96)
+  const v=new Path2D(flare)
+  c.lineWidth=7.6;c.strokeStyle='#e9a422';c.stroke(v)
+  c.fillStyle='#183843';c.fill(v)
+  c.clip(v)
+  let sunset=c.createLinearGradient(0,128,0,417)
+  sunset.addColorStop(0,'#ffc857');sunset.addColorStop(.6,'#ec592f');sunset.addColorStop(1,'#953e34')
+  c.fillStyle=sunset;c.beginPath();c.arc(231,263,128,0,Math.PI*2);c.fill()
+  for(let i=0;i<16;i++){
+   c.beginPath();c.moveTo(74,240+i*15);c.bezierCurveTo(232,177+i*15,274,312+i*15,500,203+i*15)
+   c.lineWidth=7;c.strokeStyle=i%5===2?'#f5df92':'#216575';c.stroke()
+  }
+  c.restore()
+  for(let x of [38,968])for(let y of [46,934]){
+   c.fillStyle='#1c2123';c.fillRect(x,y,23,23)
+   c.fillRect(x<100?x+28:x-36,y+11,31,2);c.fillRect(x+11,y<100?y+28:y-36,2,31)
+  }
+  for(let j=0;j<8;j++){
+   c.fillStyle=['#10a0cc','#d91b6c','#f7da29','#111619','#426158','#d28543','#ce4c2a','#123540'][j]
+   c.fillRect(752+j*22,959,22,23)
+  }
+  copy(c,'BANKSIDE   /   V 01      RIVER LINE     •      1 OF 4',300,982,410,16,'#293036','100px Mono')
+  c.strokeStyle='#ca69a6';c.lineWidth=.56;c.setLineDash([3,4]);c.strokeRect(83,105,858,807)
+ })
+ const print=board(bed,2,1.1807,13.08,.85,.85,surface('stock',printed,.31),pi);print.rotation.x=pi/2
+ const eye=dated(group(carriage),2011)
+ box(eye,.049,1.257,13.329,.049,.091,.072,0x333f43,'metal')
+ rod(eye,[.049,1.194,13.313],[.049,1.223,13.313],.014,0x1c1515,'nickel')
+ orb(eye,.049,1.193,13.313,.0073,.0031,.0073,0x3de9e8,surface('litAlways',null,1.82))
+ bake(eye)
  let holder=group()
  box(holder,2,1.757,12.851,1.101,1.08,.017,0x698083,glass)
  for(let x of [1.449,2.551])box(holder,x,1.745,12.85,.029,1.144,.041,grey,'metal')
@@ -280,20 +428,36 @@ function workbench(){
  let tool=box(holder,2,1.75,12.773,.259,.123,.032,0x2869a2)
  let graphic=dated(group(),2014)
  box(graphic,2,1.938,13.826,1.982,.578,.157,0x30414c)
- board(graphic,2,1.941,13.736,1.76,.391,surface('lit',label('PRINT   /   REGISTRATION   +','#243344','#a2ede4',5,'100px Mono'),.71),pi)
+ board(graphic,2.543,1.974,13.736,.597,.144,surface('lit',label('BANKSIDE','#243344','#a2ede4',4.1,'700 100px Barlow'),.31),pi)
+ for(let i=0;i<5;i++)box(graphic,1.167+i*.039,2.003,13.737,.023,.127,.035,[0x398bd0,0xd23464,0xfbc52b,0x121719,0xdddcd1][i])
  bake(graphic)
  animate(e=>{
   let t=e.directed?e.t:301+e.time%14
   if(!e.directed&&e.year<1987)t=282
-  let feed=s(295,298,t)*(1-s(311,314,t))
-  let q=bladePath.getPointAtLength(length*s(298,311,t))
+  const proof=t>=340&&t<345.66,begin=proof?340.86:298,end=proof?344.93:311
+  let feed=proof?1-s(344.93,345.65,t):s(295,298,t)*(1-s(311,314,t))
+  const fraction=s(begin,end,t)
+  let q=bladePath.getPointAtLength(length*fraction)
+  print.visible=proof
+  score.visible=e.year>=1987&&((t>=298&&t<314.07)||proof)
+  score.geometry.setDrawRange(0,Math.min(steps,Math.floor(steps*fraction))*30)
+  if(proof&&t<340.86){
+    const f=s(340.04,340.86,t)
+    q.x=mix(26,76,f);q.y=mix(59,96,f)
+  }
   let px=(99+(q.x-76)*826/412)/1024,py=(132+(q.y-96)*826/412)/1024
-  carriage.position.x=mix(-.574,(.5-px)*.85,feed)
+  U.cutterX.value=carriage.position.x=2+mix(-.574,(.5-px)*.85,feed)
+  if(t>=295&&t<314||proof){
+   const u=bladePath.getPointAtLength(length*s(begin,end,t+.07))
+   e.cutter=Math.min(1,Math.abs(u.x-q.x)*.059+Math.abs(u.y-q.y)*.023+.058)
+   if(t<begin||t>end)e.cutter=.14+.7*Math.sin((t-295)*Math.PI/3)**2
+   e.head=carriage.position.x
+  }
   bed.position.z=feed*(.228+(.5-(1-py))*.85)
   let close=e.directed&&e.t>=174&&e.t<195
-  bed.visible=!close&&t<325
+  bed.visible=!close&&(t<325||proof)
   sheet.visible=e.year<1987;cut.visible=!sheet.visible
-  holder.visible=t>=325&&t<343
+  holder.visible=t>=325&&t<340
   tool.visible=t<332
  })
  finishing(job,bed,holder,tool,cut)

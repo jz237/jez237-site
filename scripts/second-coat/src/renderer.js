@@ -6,6 +6,7 @@ export function renderer(canvas){
  let hi=!!r.extensions.has('EXT_color_buffer_float')
  let screen=target(8,8,hi,true),mirror=target(8,8,hi,true),shadow=target(2048,2048)
  shadow.depthTexture=new T.DepthTexture(2048,2048,T.UnsignedIntType)
+ let riverMap=target(8,8,hi,true);U.riverMap.value=riverMap.texture
  let windowMap=target(8,8,hi,true); U.windowMap.value=windowMap.texture;screen.depthTexture=new T.DepthTexture(8,8,T.UnsignedIntType);U.shadowTex.value=shadow.depthTexture;U.mirror.value=mirror.texture
  let mirrorCam=new T.PerspectiveCamera(),sunCam=new T.OrthographicCamera(-36,36,36,-36,1,150)
  const depth=new T.MeshDepthMaterial({side:T.DoubleSide})
@@ -17,7 +18,7 @@ export function renderer(canvas){
   width=Math.round(innerWidth*d);height=Math.round(innerHeight*d)
   r.setSize(width,height,false);cam.aspect=width/height;cam.updateProjectionMatrix()
   screen.setSize(width,height)
-  windowMap.setSize(Math.round(width*.71),Math.round(height*.71));let k=q?.57:.35;mirror.setSize(Math.ceil(width*k),Math.ceil(height*k))
+  windowMap.setSize(Math.round(width*.71),Math.round(height*.71));let k=q?.57:.35;mirror.setSize(Math.ceil(width*k),Math.ceil(height*k));riverMap.setSize(Math.ceil(width*k),Math.ceil(height*k))
   U.pixel.value.set(1/width,1/height)
  }
  resize()
@@ -33,15 +34,17 @@ export function renderer(canvas){
    vec3 dusk=pow(b,vec3(2.2))*mix(vec3(.074,.16,.26),vec3(1.35,.96,.74),smoothstep(.0,.35,sun));
    vec3 sky=mix(dusk,pow(a,vec3(2.2))*1.68,smoothstep(.25,.8,sun));
    sky=mix(sky,skyColor,smoothstep(.15,-.03,dir.y)*.86);
+   float afterglow=smoothstep(.04,.13,sun)*(1.-smoothstep(.17,.33,sun))*smoothstep(14.,37.,cameraPosition.y);
+   sky+=vec3(.51,.142,.039)*afterglow*exp(-abs(dir.y-.056)*10.)*(.37+.63*max(dir.x,0.));
    gl_FragColor=vec4(sky,1.);
   }`
  }));sky.frustumCulled=false;sky.renderOrder=-99;scene.add(sky)
  const comp=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
  const post=new T.ShaderMaterial({
-  uniforms:{...U,frame:{value:screen.texture},zMap:{value:screen.depthTexture},wide:{value:1},hq:{value:1}},
+  uniforms:{...U,frame:{value:screen.texture},zMap:{value:screen.depthTexture},eyePoint:{value:cam.position},invVP:{value:new T.Matrix4()},bead:{value:V()},hq:{value:1}},
   vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`
-  varying vec2 u;uniform sampler2D frame,zMap;uniform float time,sun,lens,clean,hq,focusAmount,focusDist;uniform vec2 pixel,mouse;
+  varying vec2 u;uniform sampler2D frame,zMap;uniform float time,sun,lens,power,clean,hq,focusAmount,focusDist;uniform vec2 pixel,mouse;
   vec3 at(vec2 p){return textureLod(frame,p,0.).rgb;}
   float luma(vec3 q){return dot(q,vec3(.299,.587,.114));}
   vec3 fxaa(vec2 p){
@@ -70,8 +73,64 @@ export function renderer(canvas){
    }
    return 1.-.09*amount;
   }
+  // Thin lens of a bead pinned to the mortar. Refract the rendered paint and hair
+  // in wall coordinates so that both parallax and the angle of the work lamp survive a dolly.
+  uniform mat4 invVP;
+  uniform vec3 eyePoint,bead;
+  float sq(float x){return x*x;}
+  vec3 meniscus(vec3 c,vec2 wall,vec2 origin,vec2 radii,float scale){
+    vec2 p=(wall-origin)/radii;
+    if(abs(p.y)>1.23||abs(p.x)>1.38)return c;
+    p.x+=.035*sin(p.y*5.+origin.y*910.)+.013*sin(p.y*18.);
+    p.x*=1.+.24*max(-p.y,0.)-.069*p.y;
+    float a=length(p);
+    float edge=1.-smoothstep(.92,1.025,a);
+    c*=1.-.36*exp(-sq((a-1.017)/.095));
+    if(edge<.001)return c;
+    float height=sqrt(max(1.-a*a,.001));
+    vec3 n=normalize(vec3(p.x,p.y*radii.x/radii.y,max(height,.01)));
+    vec3 v=normalize(eyePoint-vec3(wall,-7.989));
+    vec3 dir=reflect(-v,n);
+    float f=.021+.979*pow(clamp(1.-abs(dot(v,n)),0.,1.),4.);
+    float magnification=.34+.48*a*a;
+    vec2 offset=(p*radii*magnification+v.xy*radii*.38);
+    vec2 bend=vec2(offset.x/max(abs(dFdx(wall.x)),.000001),offset.y/max(abs(dFdy(wall.y)),.000001))*pixel;
+    vec3 thru=at(clamp(u-bend,vec2(.002),vec2(.998)));
+    float collar=pow(smoothstep(.71,1.,a),.7);
+    vec3 glass=thru*(.91-.6*collar+.37*max(0.,-n.y));
+    float soft=exp(-sq((p.y+.57)/.17)-sq((p.x-.19)/.54));
+    glass+=vec3(.49,.25,.068)*soft;
+    vec3 sky=mix(vec3(.006,.009,.01),vec3(.45,.62,.73),smoothstep(-.16,.22,dir.y));
+    glass=mix(glass,sky,f);
+    float window=exp(-pow(abs((dir.x+.589)*3.89),4.)-pow(abs((dir.y-.635)*6.4),4.))*smoothstep(.05,.35,dir.z);
+    glass+=vec3(3.9,3.28,2.21)*window;
+    glass+=vec3(1.3,1.8,2.42)*exp(-sq((p.x-.814)*21.)-sq((p.y+.147)*3.6));
+    glass+=vec3(.27,.30,.31)*exp(-sq((a-.892)*31.))*max(0.,p.y*1.6-p.x);
+    return mix(c,glass,edge*scale);
+  }
+  vec3 condensation(vec3 c){
+   vec4 nearP=invVP*vec4(u*2.-1.,0.,1.);
+   vec3 ray=nearP.xyz/nearP.w-eyePoint;
+   vec2 w=eyePoint.xy+ray.xy*((-7.989-eyePoint.z)/ray.z);
+   vec2 diff=w-bead.xy;
+   float trail=exp(-sq((diff.x+.00024*sin(w.y*724.))/.00124))*smoothstep(-.056,-.014,diff.y)*(1.-smoothstep(-.007,0.,diff.y));
+   c*=1.-.21*trail*bead.z;
+   float hold=.53+.47*bead.z;
+   c=meniscus(c,w,bead.xy,vec2(.00445,.00761+.00034*sin(time*3.6))*hold,bead.z);
+   c=meniscus(c,w,vec2(.2468,6.828),vec2(.00164,.00198)*hold,bead.z);
+   c=meniscus(c,w,vec2(.2452,6.825),vec2(.00068,.00074)*hold,bead.z);
+   c=meniscus(c,w,vec2(.284,6.804),vec2(.00111,.00142)*hold,bead.z);
+   c=meniscus(c,w,vec2(.262,6.847),vec2(.00231,.00262)*hold,bead.z);
+   return c;
+  }
   void main(){
-    vec3 rgb=fxaa(u)*contactAO(u);
+    vec2 uv=u;
+    if(lens>.5){
+      float radius=length((u-mouse)/pixel)*max(pixel.x,pixel.y);
+      if(radius<.2248)uv=mouse+(u-mouse)*(1.+.084*pow(radius/.225,4.))/max(1.,power);
+    }
+    vec3 rgb=fxaa(uv)*contactAO(uv);
+    if(bead.z>.002)rgb=condensation(rgb);
     if(focusAmount>.001){
      float defocus=clamp(abs(1.-focusDist/zval(u))*2.35,0.,1.)*focusAmount;
      vec3 b=textureLod(frame,u,defocus*4.).rgb;
@@ -80,7 +139,7 @@ export function renderer(canvas){
     if(clean<.5){
      vec3 bloom=vec3(0.);
      for(int i=2;i<=6;i++){
-      vec3 b=textureLod(frame,u,float(i)).rgb;
+      vec3 b=textureLod(frame,uv,float(i)).rgb;
       bloom+=max(b-vec3(.32+sun*.52),vec3(0.))*.095;
      }
      rgb+=bloom;
@@ -98,6 +157,7 @@ export function renderer(canvas){
     if(lens>.5){
       float d=length((u-mouse)/pixel)*max(pixel.x,pixel.y);
       a*=1.-smoothstep(.223,.226,d)*.4;
+      a*=1.-.32*smoothstep(.188,.225,d)*(1.-smoothstep(.225,.245,d));
       if(abs(d-.225)<.002)a=vec3(.88,.73,.45);
       if(abs(d-.232)<.001)a=vec3(.97,.87,.63);
     }
@@ -111,11 +171,19 @@ export function renderer(canvas){
    if(side<=0){r.info.reset();frame++}
    update(e)
    road.position.y=e.flood||0
+   if(road.userData.over)road.userData.over.visible=e.flood>.15
    let day=e.sun
    U.skyColor.value.set(mix(.026,.67,day),mix(.068,.79,day),mix(.111,.91,day))
    if(day>.13&&day<.6)U.skyColor.value.addScaledVector(V(.6,.24,.05),Math.sin((day-.13)/.47*3.14))
    U.lightDir.value.set(-.77,.22+day*.69,.58).normalize()
    cam.updateMatrixWorld()
+   const t=e.t,drop=post.uniforms.bead.value
+   drop.z=0
+   if(e.directed&&t>18&&t<46){
+    const f=s(20,43,t)
+    drop.set(.2677+.00058*Math.sin(t*2.35)+.00023*Math.sin(t*5.3),6.76833+.122*f+.00055*Math.sin(f*24.),s(18,20,t)*(1-s(37,46,t)))
+    post.uniforms.invVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse)
+   }
    let saveScene=[]
    function hide(...obs){for(let o of obs){if(o.visible){o.visible=false;saveScene.push(o)}}}
    function restore(){for(let o of saveScene)o.visible=true;saveScene=[]}
@@ -129,10 +197,10 @@ export function renderer(canvas){
    }
    let eyeDir=cam.getWorldDirection(V())
    const reflect=cam.position.z<8.06&&cam.position.z>-16&&eyeDir.z>-.15&&Math.abs(cam.position.x)<18&&cam.position.y<6
-   U.reflectivity.value=reflect?e.directed&&e.t>=635&&e.t<642?.84:e.directed&&e.t>83&&e.t<96?.62:.24:0
+   U.reflectivity.value=reflect?e.directed&&e.t>=635&&e.t<642?.84:e.directed&&e.t>83&&e.t<95.1?.55+.291*s(90,93,e.t):.24:0
    if(reflect){
     let memory=e.directed&&e.t>=635&&e.t<642
-    if(memory)update({...e,year:1926.4,sun:.59,wet:0,pull:1,door:1,tramX:-40})
+    if(memory)update({...e,year:1926.4,sun:.59,wet:0,pull:1,door:1,tramX:e.tramX,futureTram:true})
     hide(road,rain,water,...noGlass)
     mirrorCam.copy(cam)
     let pos=cam.position.clone(),aim=cam.getWorldDirection(V())
@@ -142,12 +210,25 @@ export function renderer(canvas){
     restore();U.inGlass.value=0
     if(memory)update(e)
    }
+   U.river.value=0
+   if(cam.position.y>9.6&&eyeDir.z<.24&&cam.position.z<27){
+    hide(road,rain,water,...noMirror,...noGlass)
+    mirrorCam.copy(cam)
+    let eye=cam.position.clone(),aim=cam.getWorldDirection(V())
+    eye.y=-2.3-eye.y;aim.y*=-1;mirrorCam.position.copy(eye);mirrorCam.up.set(0,-1,0);mirrorCam.lookAt(eye.add(aim))
+    U.inWater.value=2
+    r.setRenderTarget(riverMap);r.render(scene,mirrorCam);restore()
+    U.inWater.value=0
+    U.river.value=1
+   }
    if(e.wet>.01||e.flood>0){
     hide(road,rain,water,...noMirror,...noGlass)
     mirrorCam.copy(cam)
     let eye=cam.position.clone(),aim=cam.getWorldDirection(V())
     eye.y=2*(e.flood||0)-eye.y;aim.y*=-1;mirrorCam.position.copy(eye);mirrorCam.up.set(0,-1,0);mirrorCam.lookAt(eye.add(aim))
+    U.inWater.value=1
     r.setRenderTarget(mirror);r.render(scene,mirrorCam);restore()
+    U.inWater.value=0
    }
    r.setRenderTarget(screen);r.render(scene,cam)
    r.setRenderTarget(null)
@@ -192,25 +273,55 @@ export function pavement(g){
  float v=abs(P.z);
  float low=noise(uv*.8)+noise(uv*2.4)*.32+.22*smoothstep(2.,5.,v);
  float puddle=smoothstep(.78,1.06,low)*wet;
+ // A parked print van shades a narrow dry strip. The wheel tracks disturb the water first.
+ vec2 patchVan=abs(uv-vec2(10.9,-3.916));
+ float shelter=van.z*(1.-smoothstep(2.13,2.61,patchVan.x))*(1.-smoothstep(.72,.98,patchVan.y));
+ vec2 contactTyre=vec2(P.x-van.x,abs(P.z+3.916)-.794);
+ float behind=clamp(contactTyre.x+1.82,0.,7.);
+ float tyre=wet*min(1.,van.y*.33)*smoothstep(0.,.16,behind)*exp(-.55*behind);
+ float cord=abs(contactTyre.y+.028*sin(16.*P.x+time*17.)*min(behind,1.));
+ float wake=tyre*(1.-smoothstep(.064,.211,cord));
+ float spray=tyre*exp(-pow((cord-.09-.12*behind)*15.,2.))*noise(uv*vec2(84.,131.)+time*6.);
+ float rail=abs(abs(P.z-1.65)-.795);
+ float bogie=smoothstep(4.3,3.4,abs(P.x-tramX))+.6*smoothstep(-6.3,-4.,P.x-tramX)*(1.-smoothstep(-4.,-1.,P.x-tramX));
+ float displaced=wet*(1.-smoothstep(.005,.11,rail))*bogie;
+ puddle*=1.-.955*shelter;
+ puddle*=1.-.42*wake;
+
  float ripple=(noise(uv*14.+vec2(time*1.7,0.))-.5)*wet;
  vec2 dr=fract(uv*2.)-.5;
  float rip=sin(length(dr)*52.-time*16.)*(1.-smoothstep(.1,.5,length(dr)))*smoothstep(.6,1.,noise(floor(uv*2.)+floor(time*2.)));
  vec2 shift=n.xy*mix(.045,.006,puddle)+vec2(ripple*.008,rip*.015);
+ shift+=vec2(ripple,rip)*(.04*spray+.023*displaced+.015*wake);
+ float high=smoothstep(.01,.09,flood);
+ vec2 current=vec2(noise(uv*vec2(6.,21.)+vec2(1.17*time,0.)),noise(uv*vec2(21.,4.)+vec2(0.,time*.88)))-.5;
+ shift=mix(shift,current*vec2(.019,.055)+vec2(.012*ripple,.022*rip),high);
+ puddle=mix(puddle,.938,high);
  n=normalize(vec3(n.x*.29,1.,n.y*.29));
- vec3 rgb=pow(al,vec3(2.2))*lightAt(n)*(.87+noise(uv*.2)*.33)*(1.-.62*wet);
+ vec3 rgb=pow(al,vec3(2.2))*lightAt(n)*(.87+noise(uv*.2)*.33)*(1.-.62*wet*(1.-shelter));
  float paint=step(1964.,year)*smoothstep(.065,.04,v)*step(.35,fract(P.x/6.));
  rgb+=paint*vec3(.58,.41,.13)*lightAt(n);
  if(wet>.01||flood>0.){
  vec2 u=vec2(1.-gl_FragCoord.x*pixel.x,gl_FragCoord.y*pixel.y);
  vec3 refl=textureLod(mirror,clamp(u+shift,vec2(.002),vec2(.998)),mix(2.1,.18,puddle)).rgb;
  float angle=1.-abs(normalize(cameraPosition-P).y);
- float f=wet*(.085+.46*puddle+.32*pow(angle,4.));
+ float f=wet*(.085+.46*puddle+.32*pow(angle,4.))*(1.-.93*shelter);
  rgb+=refl*f;
- if(flood>.012)rgb=mix(rgb,refl*.77+vec3(.035,.06,.056),smoothstep(.012,.09,flood));
+ rgb+=vec3(.072,.092,.11)*(spray+.16*displaced)*(.49+wet*.51);
+ if(flood>.012){
+  float foam=(1.-smoothstep(0.,.06,abs(v-5.473+current.x*.028)))*smoothstep(.42,.76,noise(uv*58.+time*.61));
+  vec3 tint=vec3(.024,.032,.031)*(1.3+.73*current.y);
+  vec3 skyShine=vec3(.075,.128,.171)*pow(max(0.,current.x*1.32+current.y*.58),3.);
+  rgb=mix(rgb,refl*(.44+.51*angle)+tint+skyShine+foam*.26+vec3(.068,.1,.12)*max(0.,rip),high);
+ }
  }
  gl_FragColor=vec4(fog(rgb),1.);
  }`,{asphalt:tex.tar,asphaltN:tex['tar-n'],setts:tex.setts,settsN:tex['setts-n']})
  let a=board(g,0,0,0,320,11,mat);a.rotation.x=-Math.PI/2
+ // The lower street fills first. Once the curb is submerged it reaches the shop.
+ const overtopping=group(g)
+ for(const side of [-1,1])board(overtopping,0,0,12*side,117,13,mat).rotation.x=-Math.PI/2
+ g.userData.over=overtopping
  for(let x of [-14,-65,59]){
   for(let z of [-32,32])board(g,x,0,z,10,53,mat).rotation.x=-Math.PI/2
  }

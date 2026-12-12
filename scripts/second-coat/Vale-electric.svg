@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2430mm" height="957mm" viewBox="0 0 2430 957" preserveAspectRatio="none">
+<title>Vale / electric, 1952</title>
+<desc>Front elevation of the full-size bench prop. Each tube is a separate path. The supports and face are separate groups.</desc>
+<rect width="2430" height="957" fill="#59251f"/><rect x="35" y="38.5" width="2360" height="880" fill="#291d20"/><g id="supports" fill="#7e7c71"><circle cx="215" cy="208.5" r="31"/><circle cx="385" cy="757.5" r="31"/><circle cx="529" cy="208.5" r="31"/><circle cx="606" cy="758.5" r="31"/><circle cx="743" cy="188.5" r="31"/><circle cx="895" cy="758.5" r="31"/><circle cx="675" cy="546.5" r="31"/><circle cx="835" cy="546.5" r="31"/><circle cx="1011" cy="208.5" r="31"/><circle cx="1011" cy="748.5" r="31"/><circle cx="1249" cy="748.5" r="31"/><circle cx="1638" cy="208.5" r="31"/><circle cx="1356" cy="208.5" r="31"/><circle cx="1356" cy="748.5" r="31"/><circle cx="1645" cy="748.5" r="31"/><circle cx="1356" cy="478.5" r="31"/><circle cx="1585" cy="478.5" r="31"/><circle cx="1946" cy="239.5" r="31"/><circle cx="2153" cy="478.5" r="31"/><circle cx="1949" cy="717.5" r="31"/></g><g id="glass" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="30.8"><path id="bend-1" d="M215.000 208.500 L372.577 717.379 Q385.000 757.500 395.656 716.874 L529.000 208.500" stroke="#ff4b29"/>
+<path id="bend-2" d="M606.000 758.500 L733.185 229.337 Q743.000 188.500 753.822 229.082 L895.000 758.500" stroke="#ff4b29"/>
+<path id="bend-3" d="M675.000 546.500 L835.000 546.500" stroke="#ff4b29"/>
+<path id="bend-4" d="M1011.000 208.500 L1011.000 706.500 Q1011.000 748.500 1053.000 748.500 L1249.000 748.500" stroke="#ff4b29"/>
+<path id="bend-5" d="M1638.000 208.500 L1398.000 208.500 Q1356.000 208.500 1356.000 250.500 L1356.000 706.500 Q1356.000 748.500 1398.000 748.500 L1645.000 748.500" stroke="#ff4b29"/>
+<path id="bend-6" d="M1356.000 478.500 L1585.000 478.500" stroke="#ff4b29"/>
+<path id="bend-7" d="M1946.000 239.500 L2125.503 446.752 Q2153.000 478.500 2125.733 510.445 L1976.267 685.555 Q1949.000 717.500 1923.466 684.153 L1791.534 511.847 Q1766.000 478.500 1791.342 445.007 L1937.000 252.500" stroke="#ffc450"/>
+</g>
+</svg>

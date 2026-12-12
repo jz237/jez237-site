@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680mm" height="623.88mm" viewBox="76 96 412 378"><path fill="#efaa27" d="M76 96 L265 96 L265 125 Q233 126 244 155 L319 366 L385 160 Q397 126 353 125 L353 96 L488 96 L488 125 Q455 126 442 159 L329 474 L241 474 L158.0475 253 C153 239 153 228 145 216 L118 151 Q107 125 76 125 Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="680mm" height="623.883495mm" viewBox="76 96 412 378" preserveAspectRatio="none">
+<title>Vale / hand correction</title>
+<desc>One closed contour from the original drawing. Both versions share the same origin and scale.</desc>
+<path id="V-cut" fill="#efaa27" d="M76 96 L265 96 L265 125 Q233 126 244 155 L319 366 L385 160 Q397 126 353 125 L353 96 L488 96 L488 125 Q455 126 442 159 L329 474 L241 474 L158.032994923858 253 C153 239 153 228 145 216 L118 151 Q107 125 76 125 Z"/>
+</svg>

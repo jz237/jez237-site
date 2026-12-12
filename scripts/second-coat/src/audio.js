@@ -1,4 +1,5 @@
 import {V,cam,rng,s,mix,clamp,frac} from './stage.js'
+import {foley} from './foley.js'
 import {chapter} from './scoreboard.js'
 // Four pitches, first heard as objects. The bell's other modes are deliberately inharmonic.
 const notes=[587.33,440,659.26,739.99]
@@ -18,7 +19,8 @@ export class AudioStreet{
   let echo=ctx.createDelay(2);echo.delayTime.value=.413
   let feedback=vol(.276,echo);echo.connect(feedback)
   let eq=ctx.createBiquadFilter();eq.frequency.value=2250;echo.connect(eq);eq.connect(vol(.28,this.score))
-  this.echo=echo
+  this.echo=echo;this.echoFeed=feedback;this.echoReturn=eq
+  this.wetMix=vol(1,echo)
   let rand=rng(26)
   const loop=(length,fn)=>{
     let buf=ctx.createBuffer(1,Math.floor(length*ctx.sampleRate),ctx.sampleRate),data=buf.getChannelData(0)
@@ -30,6 +32,7 @@ export class AudioStreet{
     return buf
   }
   this.hiss=loop(5.73,(t,w)=>w)
+  let sounds=foley(ctx);this.dry=sounds
   let drops=loop(7.74,(t,w,p,r)=>p*2.1+w*(.087+(r()>.998?.83:0)))
   let air=loop(8.133,(t,w,p)=>p*(2.97+.91*Math.sin(t*2.317)))
   let rails=loop(6,(t,w,p)=>p*3.12+w*.091+.13*Math.sin(t*Math.PI*120)+.063*Math.sin(t*Math.PI*236))
@@ -45,7 +48,9 @@ export class AudioStreet{
    wind:bed(air,'lowpass',920,.56),rain:bed(drops,'highpass',1160,.29),road:bed(rails,'lowpass',356,.39),
    wash:bed(surf,'lowpass',657,.35),joint:bed(rails,'bandpass',197,.85),splash:bed(drops,'bandpass',3184,.57),
    shop:bed(hum,'lowpass',400,.46),window:bed(air,'bandpass',716,2.1),motor:bed(hum,'lowpass',500,.42),
-   paint:bed(this.hiss,'bandpass',2650,1.442),mask:bed(this.hiss,'highpass',4371,.85),servo:bed(this.hiss,'bandpass',1736,8.32)
+   paint:bed(sounds.brush,'lowpass',3763,.692),mask:bed(sounds.mask,'highpass',480,.681),servo:bed(sounds.servo,'lowpass',2681,.637),
+   drops:bed(sounds.drops,'lowpass',5540,.711),lane:bed(air,'bandpass',245,.91),truck:bed(rails,'lowpass',367,.52),
+   cable:bed(this.hiss,'bandpass',741,62),paper:bed(air,'bandpass',1270,1.4)
   }
   this.ready=true
  }
@@ -62,6 +67,13 @@ export class AudioStreet{
     setTimeout(()=>old.disconnect(),260)
     this[name]=c.createGain();this[name].connect(name==='live'?this.score:this.amb)
   }
+  const send=this.wetMix
+  send.gain.setTargetAtTime(0,c.currentTime,.027)
+  setTimeout(()=>send.disconnect(),262)
+  this.wetMix=c.createGain();this.wetMix.connect(this.echo)
+  this.echoFeed.gain.cancelScheduledValues(c.currentTime)
+  this.echoFeed.gain.setValueAtTime(0,c.currentTime)
+  this.echoFeed.gain.setTargetAtTime(.276,c.currentTime+.466,.04)
   this.prev=null;this.beat=-1
  }
  sound(freq,level,len,options={}){
@@ -81,11 +93,17 @@ export class AudioStreet{
   if(band){let f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=band;gain.connect(f);f.connect(p)}
   else gain.connect(p)
   p.connect(music?this.live:this.events)
-  if(music)p.connect(this.echo)
+  if(music)p.connect(this.wetMix)
   source.start(t);source.stop(t+len+attack+.04)
  }
  bell(f,level,pan,music=false){
-  for(let [partial,d,a] of [[1,3,.67],[2.004,1.3,.23],[2.71,.66,.157],[4.113,.303,.101],[5.27,.122,.09]])
+  if(!music){
+   this.sound(846,level*.54,.121,{attack:.0014,band:1.2,pan})
+   this.sound(f*.504,level*.38,.68,{type:'triangle',pan,attack:.003})
+   this.sound(f*2.412,level*.317,1.17,{pan,attack:.003})
+   this.sound(f*1.012,level*.294,2.32,{pan,attack:.019})
+  }
+  for(let [partial,d,a] of [[1,3,.67],[2.004,1.5,.23],[2.71,.88,.18],[4.113,.583,.135],[5.27,.53,.093]])
    this.sound(f*partial,level*a,d,{pan,music})
  }
  musicTick(e,c){
@@ -96,7 +114,7 @@ export class AudioStreet{
   if(this.beat===j)return
   this.beat=j
   let bar=Math.floor(j/8),ch=beds[[0,2,3,1,2,3,0,1][bar%8]]
-  let music=true,u=c===4?.032:.037
+  let music=true,u=c===4?.035:.04
   if(j%8===0){
    let len=c===4?3:8
    for(let i=0;i<4;i++)for(let detune of [-.18,.21]){
@@ -104,7 +122,19 @@ export class AudioStreet{
    }
    if(c>1)this.sound(ch[0]/2,.087,6.1,{type:'triangle',attack:.319,music})
   }
+  if(c===2||c===3||c===7){
+   const pick=j%16
+   if([1,6,8,10,15].includes(pick)){
+    const f=ch[(Math.floor(j*1.5)+bar)%4]
+    this.sound(f,.033,2.336,{type:'triangle',pan:Math.sin(j*.5)*.41,music,attack:.014})
+    this.sound(f*4.003,.013,.383,{pan:.074,music})
+   }
+   if(pick===3||pick===12)this.sound(ch[0]*.75,.066,2.706,{type:'sine',attack:.004,pan:-.1,music})
+  }
   if(c===4){
+   const bass=ch[0]*(j%8===6?.75:.5)
+   if([0,3,6].includes(j%8))this.sound(bass,.121,.976,{type:'triangle',end:bass*.992,music,attack:.024})
+   if(j%8===5)this.sound(982,.051,.131,{band:3.8,pan:.475,music})
    let f=ch[[0,2,1,3,0,1,2,3][j%8]]*(j%5===1?4:2)
    this.sound(f,.062,.45,{type:'triangle',pan:Math.sin(j*.78)*.63,music})
    this.sound(f*2,.014,.161,{pan:.19,music})
@@ -131,7 +161,15 @@ export class AudioStreet{
   set(this.score.gain,this.music*(e.directed?(1-s(597,610,t))*(.2+.8*s(17,50,t)):.568))
   set(this.amb.gain,this.ambience);set(this.out.gain,this.master?1.51:0)
   let inside=eye.z>8&&eye.z<17.3&&eye.x>-4&&eye.x<8&&eye.y<4
-  let road=inside?.132+.39*e.door:1,wet=e.wet
+  // Close on the wall, the ferrule and brush take the place of the score.
+  const nearWall=e.directed?s(606,616,t)*(1-s(630,635,t)):0
+  let road=(inside?.132+.45*e.door:1)*(1-.68*nearWall),wet=e.wet
+  let truckDistance=Number.isFinite(e.truck)?Math.hypot(e.truck-eye.x,eye.z+3.916):500
+  let passing=1/(1+(truckDistance/8)**2)
+  let awning=eye.z>6.14&&eye.x> -2.26&&eye.x<8&&eye.y<2.841
+  const lane=1/(1+(Math.abs(eye.z+22.32)/5.2)**2)
+  const upper=1/(1+(eye.distanceTo(V(-.33,9.42,7.8))/4)**2)
+  const canopy=s(2058,2095,e.year)*s(22,7,Math.abs(eye.z))*road
   let right=V(1,0,0).applyQuaternion(cam.quaternion)
   const bed=(key,amount,x,y,z,freq=0,rate=1)=>{
    let L=this.loops[key],v=V(x,y,z).sub(eye)
@@ -143,36 +181,65 @@ export class AudioStreet{
   let near=1/(1+(distance/7.28)**2)*road
   let newer=e.year>2055,scale=newer?.44:1
   bed('wind',.098*road,12,5,-18,641+314*wet)
-  bed('rain',.284*wet*road,-3,5,2)
+  bed('rain',.226*wet*road*(1-.51*nearWall)*(awning?.64:1),-3,5,2,inside?2503:1170)
+  bed('drops',.137*wet*(1-.79*nearWall)*(inside?.44:awning?1.33:.743),-1,2.43,6.18,inside?1580:5537)
+  bed('paper',e.directed&&e.t>451.41&&e.t<458.25?.173*(.49+.51*Math.abs(Math.sin(t*9.611))):0,-4.01,.617,9.37)
+  bed('lane',.22*lane+road*.022,4,3.6,-22.32,221+81*Math.sin(t*.831))
+  bed('truck',.244*passing*road,e.truck||0,1,-3.916,241+127*wet,.98+.11*Math.sin(t*.71))
+  bed('cable',canopy*(.028+.012*Math.sin(t*.492)),19,8,-1,738.51+Math.sin(t*.614)*3.3)
   bed('wash',.283*(.082+s(-5,-116,eye.z))*road,4,1,-135)
   bed('road',.183*s(1963,1974,e.year)*road*(.51+.49*s(3,-46,eye.z)),36,5,-49,214+wet*78)
   bed('shop',inside?.061:.036/(1+eye.distanceTo(V(2,1.786,12))),2,2,12,327,e.year>1985?1.34:1)
-  bed('window',.144/(1+(eye.distanceTo(V(-.33,9.42,7.8))/4)**2),-.33,9.4,7.86)
+  bed('window',.13*upper*(1-.61*passing),-.33,9.4,7.86)
   bed('joint',near*.418*scale,e.tramX,.32,1.65,199,1-.064*pan)
   bed('motor',near*.081*scale,e.tramX,1,1.65,390,(newer?2.03:1.26)-.172*pan)
-  bed('splash',near*.366*wet,e.tramX,.2,1.65)
+  bed('splash',near*.307*wet,e.tramX,.2,1.65)
   let brush=e.directed&&(t>60&&t<74||t>613&&t<631)
-  let servo=e.directed?t>295&&t<314:inside&&e.year>=1987&&t%14<10
+  let servo=e.directed?t>295&&t<314||t>=340&&t<345.66:inside&&e.year>=1987&&t%14<10
   let peel=e.directed&&(t>314&&t<321||t>332&&t<339)
-  bed('paint',brush?.152*(.36+.64*Math.abs(Math.sin(t*5.37))):0,.27,6.82,-7.89,1701+1126*Math.sin(t*2.31))
-  bed('servo',servo?.071:0,2,1.4,13.44,1144+900*Math.abs(Math.cos(t*2.46)))
-  bed('mask',peel?.066*(.54+.46*Math.cos(t*29)):0,2,1.6,12.83)
+  const skip=1-.86*Math.exp(-((t-(t>280?623.18:66.83))**2/.038))
+  const pressure=.67+.19*Math.sin(t*3.23)+.13*Math.sin(t*1.7)
+  bed('paint',brush?(.401+.079*nearWall)*pressure*skip:0,.27,6.82,-7.89,3191+439*pressure,.82+.24*pressure)
+  const motor=e.cutter??.1
+  bed('servo',servo?.016+.032*motor:0,e.head??2,1.4,13.44,1098+1777*motor,.543+.93*motor)
+  const speed=t<325?s(314,317.1,t)*(1-s(318.5,321,t)):s(332,334.4,t)*(1-s(336.55,339,t))
+  bed('mask',peel?.231*(.16+.84*speed):0,2,1.6,12.83,610,.733+.39*speed)
   if(this.prev!==null&&t!==this.prev){
    let hit=(k,fn)=>{if(t>=k&&this.prev<k)fn()}
    let lastX=this.lastX
    if(e.tramX>lastX&&e.tramX-lastX<6){
     if(lastX<eye.x-11&&e.tramX>=eye.x-11)this.bell(notes[0],.141*road,pan)
     for(let x of [-4.3,-2.918,2.918,4.3])if(lastX+x<eye.x&&e.tramX+x>=eye.x){
-     this.sound(99,.155*near*scale,.25,{pan,end:48});this.sound(357,.21*near*scale,.19,{pan,band:1.4})
+     this.sound(99,.171*near*scale,.325,{pan,end:48});this.sound(357,.223*near*scale,.19,{pan,band:1.4})
+     this.sound(148,.091*near*scale,.376,{pan,end:53,delay:.074})
+     this.sound(1121,.147*near*scale,.263,{pan,band:2.01,delay:.031})
+     this.sound(1938,.097*near*scale,.521,{pan,band:5.41,delay:.083})
     }
    }
    if(e.directed){
-    for(let v of [2,9.8,342,353,581,586.86])hit(v,()=>{this.sound(152,.135,.52,{end:61});this.sound(1143,.16,.31,{band:3})})
+    for(let v of [2,9.8,346.12,353.59,581,586.86])hit(v,()=>{this.sound(152,.135,.52,{end:61});this.sound(1143,.16,.31,{band:3})})
     for(let v of [61.8,75.24,195,611.48])hit(v,()=>this.bell(notes[1],.092,-.31))
     hit(197,()=>this.sound(92,.087,3,{type:'triangle'}))
     hit(451,()=>this.sound(2682,.097,.521,{band:2}))
+    for(let at of [294.936,298,311.012,314.535,338.884])hit(at,()=>{
+     this.sound(256,.081,.24,{end:109,pan:-.26})
+     this.sound(2056,.093,.311,{band:1.756,pan:-.17})
+    })
+    for(let at of [66.83,623.18])hit(at,()=>this.sound(623,.124,.36,{band:1.4,pan:-.25}))
+    hit(556.29,()=>{
+     for(let f of [74.14,111.41,149.3])this.sound(f,.042,6.1,{type:'triangle',attack:.558,pan:.23})
+    })
    }
-   if(servo&&Math.floor(this.prev*2)!==Math.floor(t*2))this.sound(461,.036,.46,{end:notes[2]+Math.cos(t)*187,type:'triangle'})
+   if(upper>.12&&Math.floor(t/4.631)!==Math.floor(this.prev/4.631)){
+    this.sound(712,.068*upper,.811,{pan:.27})
+    this.sound(938,.038*upper,1.148,{delay:.16,pan:.17})
+    this.sound(838,.162*upper,.281,{band:1.466,pan:.334})
+   }
+   if(lane>.21&&Math.floor(t/5.53)!==Math.floor(this.prev/5.53)){
+    this.sound(365,.081*lane,1.261,{end:226,pan:-.311,attack:.068})
+    this.sound(278,.051*lane,1.111,{end:233,pan:-.316,delay:.45,attack:.097})
+   }
+   if(servo&&Math.floor(this.prev*2)!==Math.floor(t*2))this.sound(461,.024,.46,{end:notes[2]+Math.cos(t)*187,type:'triangle'})
    if(newer&&Math.floor(this.prev/8)!==Math.floor(t/8))this.sound(notes[3]*.5,.019*road,5.2,{attack:1.98,pan:-.55})
    if(Math.floor(this.prev*.75)!==Math.floor(t*.75)&&wet>.3)this.sound(1600+Math.cos(t)*750,.036,.082,{band:3,pan:Math.sin(t*2)})
   }
