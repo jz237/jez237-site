@@ -86,13 +86,37 @@ export function cathedral(scene,u){
  obj(f,box,metal).scale.set(5.7,.87,.17)
  obj(f,box,blue,.03,0,.12).scale.set(5,.64,.09)
  obj(f,box,light,0,0,.18).scale.set(4.9,.052,.035)}
+ // Something has been watching from the far side of the gate.
+ let eye=obj(scene,new T.CircleGeometry(3.14,192),shader(u,`
+ varying vec2 q;void main(){q=position.xy/3.14;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+ varying vec2 q;
+ void main(){
+ vec2 follow=vec2(.11*sin(3.*t)+.08,-.13)*ramp(54.,55.,t)*ramp(57.3,56.4,t);
+ vec2 p=q-follow;
+ float r=length(p),a=atan(p.y,p.x),open=ramp(58.,61.5,t);
+ float pupil=.29-.13*ramp(53.4,55.5,t)+open*.89;
+ vec2 u=normalize(p+.0001);
+ float fiber=fb(vec3(u*47.,r*5.+t*.05));
+ float ridges=sin(a*173.+fiber*13.+sin(r*45.));
+ float tissue=fb(vec3(u*17.,r*3.));
+ float edge=pupil+.032*tissue;
+ vec3 c=mix(vec3(.012,.19,.25),vec3(.057,1.27,.93),fiber*1.19-.15);
+ c=mix(c,vec3(1.31,.51,.13),ramp(.39,.09,r-edge)*tissue*1.72);
+ c*=(.16+.58*tissue+.2*ridges)*(1.-ramp(.64,.99,r));
+ c+=vec3(1.,.45,.12)*exp(-93.*abs(r-edge))*.46;
+ if(r<edge)c=vec3(.001,.004,.008);
+ float reflection=length((p-vec2(.16,.19))*vec2(1.,1.73));
+ c+=vec3(.56,.86,.99)*ramp(.102,.027,reflection)*.75;
+ c+=vec3(.22,.63,.85)*exp(-abs(length(p-vec2(.12,.04))-.59)*91.)*ramp(-.14,.65,p.y);
+ gl_FragColor=vec4(c*(1.-open),1.);`),0,0,-62.9)
  let pilot=lamp(scene,0xff9232,117,0,0,0),back=lamp(scene,0x59ccff,140,0,0,-4)
  clouds(scene,u,14000,(a,i)=>a(r()*10-5,r()*10-5,-r()*70,0xffcc72,r(),.05*r(),r()),'p.xy*=rot(t*.15*seed);')
  return t=>{
- let f=rail(t,[[0,0,0,7,0,0,0,0],[12,2,2,-3,0,0,-12,.69],[19,2.21,.26,-8.7,4.35,0,-10.65,1.18],[27,1,-2,-14,0,0,-24,.05],[41,-1,1,-41,0,0,-61,-1.25],[49,0,-.4,-54,0,0,-62,.03],[59,0,0,-58,0,0,-62,0],[64,0,0,-66,0,0,-72,0]])
+ eye.visible=t>50&&t<61.48;eye.scale.y=.001+.999*smooth(t,50,53.5)*(1-.95*(smooth(t,56.16,56.39)-smooth(t,56.39,56.69)))
+ let f=rail(t,[[0,0,0,7,0,0,0,0],[12,2,2,-3,0,0,-12,.69],[19,2.21,.26,-8.7,4.35,0,-10.65,1.18],[27,1,-2,-14,0,0,-24,.05],[41,-1,1,-41,0,0,-61,-1.25],[49,0,-.4,-54,0,0,-62,.03],[55,.17,.14,-54.86,0,0,-62,0],[59,0,0,-58,0,0,-62,0],[64,0,0,-66,0,0,-72,0]])
  cogs.rotation.z=t*.61;cogs.scale.setScalar(1.-smooth(t,49,54));pilot.position.set(2*cos(t*.37),2*sin(t*.37),f[2]-2);back.position.z=f[2]-9
  shells.forEach((o,i)=>o.rotation.z=(i%2?1:-1)*(t*.23+smooth(t,24,41)*5))
- vanes.forEach((v,i)=>{let k=smooth(t,46+i*.2,52+i*.2)-smooth(t,57,60);v.position.x=6.9-4.14*k;v.rotation.z=.39*k;v.position.z=i*.11})
+ vanes.forEach((v,i)=>{let k=smooth(t,46+i*.2,52+i*.2)-smooth(t,57,60);v.position.x=6.9-2.98*k;v.rotation.z=.39*k;v.position.z=i*.11})
  return f
  }
 }

@@ -1,10 +1,10 @@
-import {ease} from './machine.js?v=2'
+import {ease} from './machine.js?v=4'
 let ctx,master,bank={},tracks={},mix,analyser,buf,prev=-1,last=-2,origin=0
 export let muted=false,peak=0
 const shots=new Map()
-const studio=['vault','winding','unfold','iris','seed','eternity','return']
+const studio=['vaultbreath','vault','winding','unfold','iris','seed','eternity','return']
 export function clearShots(){
- last=-1
+ scheduled=-1;last=-1
  if(!ctx)return
  for(let v of voices.values()){v.g.gain.setTargetAtTime(0,ctx.currentTime,.03);v.s.stop(ctx.currentTime+.16)}voices.clear()
  for(let [s,g] of shots){
@@ -12,13 +12,13 @@ export function clearShots(){
  }
  shots.clear()
 }
-let names=['pendulum','orbit','birth','tide','tick','ratchet','lock','crystal','weight',...studio]
+let names=['pendulum','orbit','birth','tide','strokeTip0','strokeTip1','strokeFrame0','strokeFrame1','ratchet','lock','crystal','weight',...studio]
 let data=Promise.all(names.map(n=>fetch(globalThis.embeddedAudio?.[n]??('audio/'+n+(studio.includes(n)?'.mp3':'.wav'))).then(r=>r.arrayBuffer()).catch(()=>null)))
-function play(name,vol,pan=0,rate=1,loop=false){
+function play(name,vol,pan=0,rate=1,loop=false,when=0){
  if(!bank[name])return
  let s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner()
  s.buffer=bank[name];s.loop=loop;g.gain.value=vol;p.pan.value=pan;s.playbackRate.value=rate
- s.connect(g).connect(p).connect(mix);s.start(0,loop?(ctx.currentTime-origin)%s.buffer.duration:0)
+ s.connect(g).connect(p).connect(mix);s.start(when,loop?(ctx.currentTime-origin+s.buffer.duration)%s.buffer.duration:0)
  if(!loop){
  shots.set(s,g);s.onended=()=>shots.delete(s)
  if(studio.includes(name)){
@@ -36,24 +36,37 @@ export async function enable(){
  analyser=ctx.createAnalyser();buf=new Float32Array(analyser.fftSize)
  mix.connect(master).connect(analyser).connect(ctx.destination);master.gain.value=muted?0:.69
  await Promise.allSettled((await data).map(async (a,i)=>bank[names[i]]=await ctx.decodeAudioData(a)))
- origin=ctx.currentTime
+ origin=ctx.currentTime+.12
  names.slice(0,4).forEach((n,i)=>tracks[n]=play(n,0,[.21,-.36,0,0][i],1,true))
 }
 export function mute(){muted=!muted;if(ctx)master.gain.setTargetAtTime(muted?0:.69,ctx.currentTime,.022)}
 export function seconds(){return tracks.tide?ctx.currentTime-origin:null}
-export function score(t,pan){
+let scheduled=-1
+function escapement(t,distance){
+ // Schedule the two contacts on the audio clock, independent of rAF jitter.
+ let beat=Math.floor((ctx.currentTime-origin+.112)*2)
+ if(beat<=scheduled)return
+ scheduled=beat
+ let when=origin+.5*beat
+ if(when<ctx.currentTime||!(t<2.49||(t>28.65&&t<31.91)||(t>43.72&&t<45.8)||t>550.85))return
+ let n=beat%2,distant=t>28&&t<46
+ let near=distant?0:1-ease((distance-1.4)/5)
+ let pan=distant?.14:-.12,variation=.97+Math.random()*.055
+ play('strokeTip'+n,(.018+.115*near)*variation,pan,1,false,when)
+ play('strokeFrame'+n,(distant?.086:.213+.069*near)*variation,pan,1,false,when+.066)
+}
+export function score(t,pan,distance=18){
  if(!tracks.tide||held)return
- decks(t)
+ decks(t);escapement(t,distance)
  let now=ctx.currentTime,b=Math.floor((now-origin)*4),fade=(a,b)=>ease((t-a)/(b-a))
  let volumes=[.14*(1-fade(1,2.75))+.16*(fade(4,6)-fade(10,12)),.138*(fade(4.4,6)-fade(10,12)),.105*(fade(13.2,16)-fade(24,29)),.165*(fade(14,19)-fade(23,28))]
  names.slice(0,4).forEach((n,i)=>tracks[n].setTargetAtTime(volumes[i],now,.029))
  if(b!==prev){
- if(!(b%2)&&(t<2.6||(t>28.7&&t<32)||(t>43.8&&t<46)||t>551))play('tick',.19,pan*.27,(b%4?1:.83)+Math.random()*.04)
  if(t>4.6&&t<11.4)play('ratchet',.08+Math.random()*.08,pan,.7+Math.random()*.65)
  prev=b}
  if(t<last)last=-1
  function cue(at,...args){if(last<at&&t>=at&&t-at<.25)play(...args)}
- cue(1.41,'vault',.67,-.1);cue(3.99,'winding',2.7,.32);cue(8.05,'unfold',.39,-.14)
+ cue(226.1,'vaultbreath',.63);cue(1.41,'vault',.67,-.1);cue(3.99,'winding',2.7,.32);cue(8.05,'unfold',.39,-.14)
  cue(13.04,'iris',.93,.16);cue(13.25,'eternity',.81)
  cue(31.87,'return',.74);cue(32.06,'seed',1.42)
  cue(2.53,'lock',.22);cue(3.6,'crystal',.21,-.2,.5)
@@ -84,7 +97,7 @@ function filmTrack(name,at,gain,pan=0,fade=0){
  s.buffer=buffer;p.pan.value=pan;g.gain.value=0;s.connect(g).connect(p).connect(mix);s.start(0,at)
  voices.set(name,v={s,g,start:now-at})
  }
- v.g.gain.setTargetAtTime(gain*ease(at/(fade||.045))*ease((buffer.duration-at)/(fade||.22)),now,.03)
+ v.g.gain.setTargetAtTime(gain*(name==="periapsis"?1-ease((at-37)/2.5)+ease((at-45.8)/4):1)*ease(at/(fade||.045))*ease((buffer.duration-at)/(fade||.22)),now,.03)
 }
 function decks(t){
  let n=Math.floor((t-46)/64)

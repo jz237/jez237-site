@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js'
 import {studio,rand,group,tau,PI} from './forge.js'
-import {build,ease} from './machine.js?v=2'
+import {build,ease} from './machine.js?v=4'
 const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
 if(!gl){document.body.innerHTML='<main><img style="width:100%" src="../assets/the-god-machine.jpg">WebGL 2 is unavailable. Enable hardware acceleration and reopen in a current browser.</main>';throw Error('WebGL2 unavailable')}
 let renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
@@ -30,8 +30,8 @@ scene.add(new T.Points(new T.BufferGeometry().setFromPoints(points),new T.Points
 let sun=shine(scene,0x7bbaff,40,2,13,-27);shine(scene,0xd7ebff,3,2,13,-27);shine(scene,0xffffff,.65,2,13,-27)
 import {universe} from './cosmos.js?v=2'
 import {optics} from './lens.js?v=2'
-import * as audio from './music.js?v=3'
-import {cinema} from './cinema.js'
+import * as audio from './music.js?v=4'
+import {cinema} from './cinema.js?v=4'
 const planets=[],cosmos=universe(scene,machine.sets,shine,planets),post=optics(renderer)
 // Preserve the closed mechanism as the last act's morph target, regardless of the route taken.
 const blueprint=machine.sets.map(batch=>{
@@ -93,7 +93,7 @@ function release(){
 function reset(play){
  audio.clearShots();freeze(false);film.dispose();entered=-1
  if(t>=40){eye.set(10*base,-5*base,19.6*base);aim.set(0,0,0);roll=-.21}
- from=[eye.clone(),aim.clone(),roll];blend=1;t=play?0:-1;manual=false;tour=play;follow=null;hot=false
+ from=[eye.clone(),aim.clone(),roll];blend=play?0:1;t=play?0:-1;manual=false;tour=play;follow=null;hot=false
 }
 function action(i){
  audio.enable()
@@ -160,7 +160,9 @@ canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(e.deltaY*(
 function shot(s){
  let wide=base
  const frames=[
- [0,10*wide,-5*wide,19.6*wide,0,0,0,-.21],
+ [0,.38,-1.83,.79+.97*wide,.095,-1.36,.795,-.1],
+ [1.35,.23,-1.65,.79+1.06*wide,.09,-1.34,.794,-.08],
+ [1.89,.27,-1.53,.79+1.54*wide,.05,-1.17,.73,-.06],
  [3,2,-1.3,8*wide,.1,0,.3,-.07],
  [4.6,2.21,-1.14,3.31,2.17,.06,.27,.05],
  [7.55,5.24,-1.6,3.3,5.46,.12,.19,.14],
@@ -176,6 +178,7 @@ function shot(s){
  [36.4,.43,.24,-12.38,0,0,-14.12,.11],
  [41,-.18,-.14,-14.12+1.85*wide,0,0,-14.12,.07],
  [46,-.35,-.23,-14.12+1.72*wide,0,0,-14.12,0]]
+ if(t<0){eye.set(10*wide,-5*wide,19.6*wide);aim.set(0,0,0);roll=-.21;return}
  let j=1;while(j<frames.length-1&&frames[j][0]<s)j++
  let a=frames[Math.max(0,j-2)],b=frames[j-1],c=frames[j],d=frames[Math.min(frames.length-1,j+1)]
  let f=Math.min(1,(s-b[0])/(c[0]-b[0])),k=f*f*(3-2*f)
@@ -187,10 +190,10 @@ function render(dt){
  let act=Math.min(7,Math.floor((t-46)/64)),s=t-46-act*64
  if(entered!==act){entered=act;slow=0}
  canvas.style.opacity=frozen?1:Math.min(ease(s/.95),act===7?1:ease((64-s)/.95))
- film.draw(act,Math.min(s,64),s,quality);audio.score(t,0)
+ film.draw(act,Math.min(s,64),s,quality,tickPhase);audio.score(t,0,t>550?1+16*(1-ease((t-552)/4)):18)
  return
  }
- canvas.style.opacity=frozen?1:1-ease(t-45)
+ canvas.style.opacity=frozen||t<0?1:ease((t-.07)/.42)*(1-ease(t-45))
 
  let f=1-Math.exp(-dt*6)
  hover+=((hot?1:0)-hover)*f
@@ -227,7 +230,7 @@ function render(dt){
  renderer.info.reset()
  if(quality>.7)post(scene,camera,focus,manual?.46:t>17?.08:focus<6?.72:.26)
  else renderer.render(scene,camera)
- audio.score(t,T.MathUtils.clamp(pulse.position.clone().project(camera).x,-1,1))
+ audio.score(t,T.MathUtils.clamp(pulse.position.clone().project(camera).x,-1,1),camera.position.distanceTo(new V(0,-1.4,.79)))
 }
 document.addEventListener("visibilitychange",()=>{last=performance.now()})
 let last=performance.now(),frames=0,dtSum=0,fps=0,slow=0,wall=0
@@ -244,8 +247,11 @@ function tick(now){
  fps=frames/dtSum;frames=dtSum=0
  if(fps<46)slow++;else slow=0
  if(slow>=2&&quality>.56){quality-=.15;resize();slow=0}
- if(!diag.hidden)diag.textContent='The God Machine 3.0 · '+(t<46?'Prologue':'Act '+Math.min(8,1+Math.floor((t-46)/64)))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
+ if(!diag.hidden)diag.textContent='The God Machine 4.0 · '+(t<46?'Prologue':'Act '+Math.min(8,1+Math.floor((t-46)/64)))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
  }}
-if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=s===-50?-1:s;clock=s===-50?50:Math.min(s,1.4);if(s===-50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}
+if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=s===-50?-1:s;clock=s===-50?50:Math.min(s,1.4);tickPhase=s-.12;if(s===-50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}
  nav.classList.add('sleep');render(.016);return [renderer.info.render,canvas.width]}
 requestAnimationFrame(tick)
+
+import {survey} from './regolith.js'
+survey()

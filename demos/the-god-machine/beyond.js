@@ -1,3 +1,4 @@
+import {build} from './machine.js?v=4'
 import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js'
 // Adaptive ray bending, disc crossings and asymmetric emission; artistic metric, not a GR solver.
 export function umbra(scene,u){
@@ -143,7 +144,7 @@ export function arbor(scene,u,sets){
  vec3 drift=vec3(sin(position.y*7.+seed),cos(position.x*4.),cos(position.y*6.))*sin(fly*PI)*3.4;
  p.xz*=rot(fly*7.);p=mix(p,target,fly)+drift;
  p.xy*=rot(fly*.1+max(0.,t-53.)*.063);p.xz*=rot(fly*.41);
- b*=.4+.3*sin(seed*465.+t*2.)+.3*fly;r*=1.-.55*fly;`)
+ b*=(.4+.3*sin(seed*465.+t*2.)+.3*fly)*(1.-smoothstep(53.,56.,t));r*=1.-.55*fly;`)
  let target=[]
  for(let i=0;i<98000;i++){
  let m=bins[Math.floor(r()*bins.length)],pos=m.geometry.attributes.position
@@ -157,6 +158,26 @@ export function arbor(scene,u,sets){
  add(d*cos(a),y,d*sin(a),i%4?0xffd5a1:0x93ccff,.26+r(),.013+.054*r(),r())
  },`float tick=smoothstep(24.,35.,t);p*=tick*(4.+6.*seed);p.y+=1.;p.xz*=rot(t*.16);
  b*=sin(tick*3.14159)*.64;`)
- let flame=clouds(scene,u,17000,(add,i)=>{let d=r()**2*.42,a=r()*tau;add(d*cos(a),d*sin(a),r()*.43,0xffbf65,r(),.082*r(),r())},'b*=smoothstep(46.,54.,t)*(.61+.39*cos(6.283*t));p*=1.+.12*sin(t*6.283);')
- return t=>rail(t,[[0,0,-2.7,5,0,-2.9,0,0],[9,3,-.7,8,0,-1,0,.1],[21,9,3,8,0,.1,0,.07],[30,3,5,12,0,0,0,0],[40,-6,3,15,0,0,0,-.18],[51,0,0,12,0,0,0,.01],[64,0,0,12.6,0,0,0,0]])
+ let flame=clouds(scene,u,17000,(add,i)=>{let d=r()**2*.42,a=r()*tau;add(d*cos(a),d*sin(a),r()*.43,0xffbf65,r(),.082*r(),r())},'b*=(1.-smoothstep(54.,57.,t))*smoothstep(46.,54.,t)*(.61+.39*cos(6.283*t));p*=1.+.12*sin(t*6.283);')
+ const returner=group(scene),instrument=build(returner)
+ for(let m of instrument.sets){m.userData.shared=true;m.userData.original=true}
+ const low=lamp(scene,0xffba74,0,-.33,-.74,1.08,1.55)
+ const high=lamp(scene,0xaecfff,0,.76,-1.08,.94,1.4)
+ const keylights=scene.children.filter(o=>o.isDirectionalLight)
+ return (t,motion,phase,aspect)=>{
+ let close=smooth(t,54,62),metal=smooth(t,52.1,55.4)
+ returner.visible=t>=52
+ if(returner.visible){
+ returner.rotation.set(0,0,0);returner.scale.setScalar(1);returner.updateMatrixWorld(true)
+ instrument.drive(.59,-1,0,phase)
+ returner.scale.setScalar(.65)
+ returner.rotation.set(0,.41*(1-close),(-.1-Math.max(0,t-53)*.063)*(1-close),'YXZ')
+ }
+ low.intensity=.48*close;high.intensity=.41*close
+ scene.environmentIntensity=.92*metal
+ keylights[0].intensity=2.33*metal;keylights[1].intensity=2.21*metal
+ sparks.visible=flame.visible=t<57
+ let w=Math.max(1,1.28/aspect)
+ return rail(t,[[0,0,-2.7,5,0,-2.9,0,0],[9,3,-.7,8,0,-1,0,.1],[21,9,3,8,0,.1,0,.07],[30,3,5,12,0,0,0,0],[40,-6,3,15,0,0,0,-.18],[51,0,0,12,0,0,0,.01],[54,.4,-.28,11.5,0,0,0,.03],[57,1.28,-1.08,6.45,.06,-.49,.3,-.11],[60,.45,-1.19,1.97,.06,-.87,.511,-.08],[62,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1],[64,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1]])
+ }
 }

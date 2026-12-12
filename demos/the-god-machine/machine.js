@@ -1,3 +1,4 @@
+import {escapement} from './escapement.js'
 import * as T from './vendor/three.module.js'
 import {tau,PI,group,polar,mesh,bar,bolt,rim,band,ball,wheel,batch,ink,steel,dial,gold,brass,bronze,glass,black,ember} from './forge.js'
 export const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
@@ -88,9 +89,7 @@ export function build(scene){
  bar(lid,gold,.96,0,.447,.36,.026,.025);bolt(lid,.9,0,.473,.054)
  }
  let gem=group(root,0,0,.63);ball(gem,ember,0,0,0,.18);rim(gem,.237,.021,0,gold).rotation.x=.62
- let anchor=group(root,0,-1.54,.78)
- bar(anchor,brass,0,.23,0,.084,.66,.1);bar(anchor,gold,0,.5,0,.47,.064,.11);bolt(anchor,0,0,.09,.11)
- for(let s of [-1,1])bar(anchor,steel,.21*s,.56,0,.064,.14,.082)
+ let strike=escapement(root)
  // Sleeves and sprung guides for the descending weights
  for(let j=0;j<6;j++){
  let a=polar(arms[j].p,0,5.9)
@@ -107,7 +106,7 @@ export function build(scene){
  mantle.scale.set(1,1,1);mantle.position.z=-1.7*(1-ease((t-10)/2.84))
  mantle.rotation.z=-open*.41-Math.min(1,Math.max(0,t/2))*.14
  lock.rotation.z=idle*.075
- anchor.rotation.z=.205*Math.tanh(Math.sin(tickPhase*2*PI)*5)*(1-ease((t-1.7)/1))
+ strike(t<2.55?tickPhase:5.2)
  gem.scale.setScalar((1+hover*.24+.05*Math.sin(time*3))*(1-ease((t-12.8)/.6)))
  lids.forEach((l,i)=>{let k=ease((t-13-i*.056)/2.32);l.position.x=k*1.67;l.position.z=-k*.45;l.rotation.z=k*.33})
  orbits.forEach((o,i)=>{
