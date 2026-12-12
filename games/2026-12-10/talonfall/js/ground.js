@@ -2,8 +2,8 @@
 // One description of the machine-world deck (blocks, canal, shafts, landforms) and of the stages (tunnel, cave,
 // hall, sky), shared by the renderer, which builds it, and the sim, which needs to know what a unit would be
 // standing on: solid deck, open fluid, or nothing but air. No drawing code in here.
-import { REGIONS, RAMP, PLAYFIELD } from './config.js?v=10';
-import { valueNoise2D } from './rng.js?v=10';
+import { REGIONS, RAMP, PLAYFIELD } from './config.js?v=11';
+import { valueNoise2D } from './rng.js?v=11';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // What the last call worked out, besides its return value:

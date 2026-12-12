@@ -85,12 +85,11 @@ async function measureContrastOnCanvas() {
       ren.render(sim.state, 0.016, []);
       ctx.drawImage(glCanvas, 0, 0);
     }
-    const sp = ren.projectToScreen(shot.x, 6.9, shot.z);
+    const p0 = sim.state.players[0];
+    const sp = ren.projectToScreen(shot.x, ren.shotHeight(shot, p0), shot.z);
     const shotMetric = sampleRegionContrast(sp.x, sp.y, 16, 28);
 
-    const p0 = sim.state.players[0];
-    const terr = sim.getTerrainAt(p0.sightX, p0.sightZ);
-    const gp = ren.projectToScreen(p0.sightX, Math.max(terr.height, terr.waterLevel) + 0.25, p0.sightZ);
+    const gp = ren.projectToScreen(p0.sightX, ren.groundY(p0.sightX, p0.sightZ) + 0.25, p0.sightZ);
     const sightMetric = sampleRegionContrast(gp.x, gp.y, 26, 40);
 
     return { shotMetric, sightMetric };

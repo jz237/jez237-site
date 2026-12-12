@@ -1,5 +1,5 @@
 // Talonfall 2026 — Master Configuration, RAMP Table, 15 Regions, Entities, Achievements
-export const VERSION = '3.6.0';
+export const VERSION = '3.7.0';
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'talonfall2026.save.v1';
 export const ACH_KEY = 'talonfall2026.ach.v1';
@@ -11,6 +11,8 @@ export const RELAY_HTTP = 'https://iron-ridge-online.jez237.workers.dev';
 export const RELAY_WS = 'wss://iron-ridge-online.jez237.workers.dev/ws/';
 export const ROOM_PREFIX = 'TF-';
 
+export const CHAIN_WINDOW = 3.6;
+export const chainMultiplier = count => Math.min(5, 1 + Math.floor(count / 5) * 0.5);
 export const FIXED_DT = 1 / 60;
 export const PLAYFIELD = {
   HALF_W: 18,
@@ -134,12 +136,12 @@ export const RAMP = [
   { region: 9, act: 3, cp: 1, scrollSpeed: 13.7, airInterval: 1.02, groundInterval: 1.28, maxAir: 7, maxGround: 7, fireRate: 0.60, shotSpeed: 13.0, warningTime: 0.92, aimBias: 0.74, hpScale: 1.24, combined: true,  bossHp: 0.52 },
 
   // ACT 4 — Iron Interior: all machine types deployed (~40% clear target)
-  { region: 10, act: 4, cp: 0, scrollSpeed: 14.0, airInterval: 1.00, groundInterval: 1.25, maxAir: 7, maxGround: 7, fireRate: 0.61, shotSpeed: 13.1, warningTime: 0.89, aimBias: 0.76, hpScale: 1.25, combined: true, bossHp: 0.46 },
-  { region: 10, act: 4, cp: 1, scrollSpeed: 14.3, airInterval: 0.98, groundInterval: 1.22, maxAir: 7, maxGround: 7, fireRate: 0.62, shotSpeed: 13.2, warningTime: 0.86, aimBias: 0.78, hpScale: 1.26, combined: true, bossHp: 0.46 },
-  { region: 11, act: 4, cp: 0, scrollSpeed: 14.6, airInterval: 0.96, groundInterval: 1.19, maxAir: 7, maxGround: 7, fireRate: 0.63, shotSpeed: 13.3, warningTime: 0.83, aimBias: 0.80, hpScale: 1.27, combined: true, bossHp: 0.46 },
-  { region: 11, act: 4, cp: 1, scrollSpeed: 14.9, airInterval: 0.94, groundInterval: 1.16, maxAir: 7, maxGround: 8, fireRate: 0.64, shotSpeed: 13.4, warningTime: 0.80, aimBias: 0.82, hpScale: 1.28, combined: true, bossHp: 0.46 },
-  { region: 12, act: 4, cp: 0, scrollSpeed: 15.2, airInterval: 0.92, groundInterval: 1.14, maxAir: 7, maxGround: 8, fireRate: 0.65, shotSpeed: 13.5, warningTime: 0.78, aimBias: 0.84, hpScale: 1.29, combined: true, bossHp: 0.46 },
-  { region: 12, act: 4, cp: 1, scrollSpeed: 15.5, airInterval: 0.90, groundInterval: 1.12, maxAir: 8, maxGround: 8, fireRate: 0.66, shotSpeed: 13.6, warningTime: 0.76, aimBias: 0.86, hpScale: 1.30, combined: true, bossHp: 0.46 },
+  { region: 10, act: 4, cp: 0, scrollSpeed: 14.0, airInterval: 1.00, groundInterval: 1.28, maxAir: 7, maxGround: 7, fireRate: 0.61, shotSpeed: 13.1, warningTime: 0.89, aimBias: 0.76, hpScale: 1.25, combined: true, bossHp: 0.46 },
+  { region: 10, act: 4, cp: 1, scrollSpeed: 14.3, airInterval: 0.98, groundInterval: 1.25, maxAir: 7, maxGround: 7, fireRate: 0.62, shotSpeed: 13.2, warningTime: 0.86, aimBias: 0.78, hpScale: 1.26, combined: true, bossHp: 0.46 },
+  { region: 11, act: 4, cp: 0, scrollSpeed: 14.6, airInterval: 0.96, groundInterval: 1.22, maxAir: 7, maxGround: 7, fireRate: 0.63, shotSpeed: 13.3, warningTime: 0.83, aimBias: 0.80, hpScale: 1.27, combined: true, bossHp: 0.46 },
+  { region: 11, act: 4, cp: 1, scrollSpeed: 14.9, airInterval: 0.94, groundInterval: 1.19, maxAir: 7, maxGround: 8, fireRate: 0.64, shotSpeed: 13.4, warningTime: 0.80, aimBias: 0.82, hpScale: 1.28, combined: true, bossHp: 0.46 },
+  { region: 12, act: 4, cp: 0, scrollSpeed: 15.2, airInterval: 0.92, groundInterval: 1.17, maxAir: 7, maxGround: 8, fireRate: 0.65, shotSpeed: 13.5, warningTime: 0.78, aimBias: 0.84, hpScale: 1.29, combined: true, bossHp: 0.46 },
+  { region: 12, act: 4, cp: 1, scrollSpeed: 15.5, airInterval: 0.90, groundInterval: 1.15, maxAir: 8, maxGround: 8, fireRate: 0.66, shotSpeed: 13.6, warningTime: 0.76, aimBias: 0.86, hpScale: 1.30, combined: true, bossHp: 0.46 },
 
   // ACT 5 — Citadel Heartland: full strength (~25% clear target, 0.70s warnings)
   { region: 13, act: 5, cp: 0, scrollSpeed: 15.8, airInterval: 0.88, groundInterval: 1.10, maxAir: 8, maxGround: 8, fireRate: 0.68, shotSpeed: 13.8, warningTime: 0.74, aimBias: 0.88, hpScale: 1.32, combined: true, bossHp: 0.50 },

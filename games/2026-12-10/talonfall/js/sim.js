@@ -2,9 +2,10 @@
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow, UPGRADES,
-} from './config.js?v=10';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=10';
-import { surfaceAt, stageKindAt, G as GROUND_OUT } from './ground.js?v=10';
+  CHAIN_WINDOW, chainMultiplier,
+} from './config.js?v=11';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=11';
+import { surfaceAt, stageKindAt, G as GROUND_OUT } from './ground.js?v=11';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',
@@ -274,7 +275,7 @@ export function createSim(options = {}) {
   }
 
   function addScore(basePoints, isChainEligible = true) {
-    const mult = (isChainEligible ? Math.min(5, 1 + Math.floor(state.chain / 5) * 0.5) : 1) * (state.overdriveTimer > 0 ? 2 : 1);
+    const mult = (isChainEligible ? chainMultiplier(state.chain) : 1) * (state.overdriveTimer > 0 ? 2 : 1);
     const total = Math.round(basePoints * mult);
     const chainPart = Math.max(0, total - basePoints);
     state.score += total;
@@ -290,14 +291,15 @@ export function createSim(options = {}) {
       }
       emit('extra_life', { score: state.score });
     }
+    return total;
   }
 
   function bumpChain(x, z, pts) {
     state.chain++;
     if (state.chain > state.maxChain) state.maxChain = state.chain;
-    state.chainTimer = 3.6;
-    addScore(pts, true);
-    emit('score_pop', { x, z, pts, chain: state.chain });
+    state.chainTimer = CHAIN_WINDOW;
+    const awarded = addScore(pts, true);
+    emit('score_pop', { x, z, pts: awarded, chain: state.chain });
   }
 
   const odTime = () => (state.upgrades.longOverdrive ? 11 : 8);
@@ -435,7 +437,7 @@ export function createSim(options = {}) {
     emit('air_wave', { type, form, count });
   }
 
-  function spawnGroundCluster(ramp) {
+  function spawnGroundCluster(ramp, scrollDz) {
     const reg = getRegionById(state.region);
     // Region 1 first 14s: gun-only intro (no ground threats yet!)
     if (state.region === 1 && state.regionTime < 14 && state.mode === 'campaign' && !state.featureMachine) {
@@ -454,7 +456,9 @@ export function createSim(options = {}) {
 
     const spec = GROUND_TYPES[type];
     const spawnZ = PLAYFIELD.Z_TOP - 3.5;
-    const tInfo = getTerrainAt(0, spawnZ);
+    // worldZ already advanced. New units will receive this tick's scroll in the
+    // ground update below, so sample the surface at their first visible position.
+    const tInfo = getTerrainAt(0, spawnZ + scrollDz);
     let x = (nextRand() * 2 - 1) * 13.5;
     if (spec.naval) {
       x = clamp(tInfo.riverCenter + (nextRand() - 0.5) * Math.max(2, reg.riverWidth * 0.45), -14, 14);
@@ -467,7 +471,7 @@ export function createSim(options = {}) {
       // v3.6: machines stand on what they are built for. A boat looks for fluid and a land machine for deck; with no
       // deck in reach it is fitted to a hull instead (surf 'water'), and where there is nothing below at all it is an
       // airship (surf 'air'). The renderer draws the hull; the rules of the machine are the same.
-      let foot = extra.surf ? { x: ux, surf: extra.surf } : findFooting(clamp(ux, -15, 15), uz, GROUND_TYPES[utype].naval ? 'water' : 'land');
+      let foot = extra.surf ? { x: ux, surf: extra.surf } : findFooting(clamp(ux, -15, 15), uz + scrollDz, GROUND_TYPES[utype].naval ? 'water' : 'land');
       if (utype === 'gunboat' && foot.surf === 'land') utype = 'turret';
       if (utype !== 'train') ux = foot.x;
       const s = GROUND_TYPES[utype];
@@ -498,7 +502,7 @@ export function createSim(options = {}) {
 
     if (type === 'train') {
       const dir = x > 0 ? -1 : 1;
-      const trainSurf = surfAt(0, spawnZ).surface === 'air' ? 'air' : 'land';      // one footing for the whole train
+      const trainSurf = surfAt(0, spawnZ + scrollDz).surface === 'air' ? 'air' : 'land';      // one footing for the whole train
       for (let c = 0; c < 3; c++) {
         makeUnit(x - dir * c * 3.8, spawnZ, 'train', { vx: dir * 4.0, hp: 1.5, passiveCar: c > 0, surf: trainSurf });
       }
@@ -1318,7 +1322,7 @@ export function createSim(options = {}) {
       if (state.waveTimerGround <= 0 && state.groundEnemies.length < ramp.maxGround + (stg === 'hall' ? 2 : 0) && ratio < 0.96) {
         // Act 1 keeps air and ground slightly alternating unless combined === true
         if (ramp.combined || visibleAir <= 2 || state.regionTime < 30) {
-          spawnGroundCluster(ramp);
+          spawnGroundCluster(ramp, scrollDz);
           state.waveTimerGround = Math.max(0.55, ramp.groundInterval * (0.88 + nextRand() * 0.24));
         } else {
           state.waveTimerGround = 0.45;
@@ -1569,7 +1573,7 @@ export function createSim(options = {}) {
             state.stats.salvageCollected++;
             state.salvageBank++;
             addScore(sv.value, false);
-            state.chainTimer = Math.max(state.chainTimer, 3.6);
+            state.chainTimer = Math.max(state.chainTimer, CHAIN_WINDOW);
             chargeOverdrive(0.07);
             emit('salvage', { playerId: p.id, x: sv.x, z: sv.z, pts: sv.value * (od ? 2 : 1) });
             if (state.stats.salvageCollected % 6 === 0) spawnPickup(sv.x, sv.z - 2);

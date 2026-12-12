@@ -31,9 +31,9 @@ export const LOOKS = [
   { // 1 Veridian Basin: clean blue steel with greenery, morning
     ...D, shore: '#2c3a44', low: '#566673', mid: '#788894', high: '#c2ced6', cliff: '#36434e',
     moss: 0.45, crackColor: '#4dffb0', circuit: 0.7,
-    wShallow: '#46d8c4', wDeep: '#0c4c58', wGlow: 0.25, wFlow: 0.7,
+    wShallow: '#2cb7a6', wDeep: '#093d50', wGlow: 0.13, wFlow: 0.7,
     cloudLow: 0.25, cloudHigh: 0.18, exposure: 1.0, saturation: 1.12,
-    props: [P('tower', 0.5, '#8794a0', { color2: '#8dffd0', scale: [0.6, 1.2] }), P('tank', 0.5, '#aab6c0', { color2: '#4f6f7a' }), P('pipes', 0.8, '#9aa6b0', { color2: '#3a4a54' }), P('crates', 0.7, '#3f8f6a', { color2: '#d9dfe2' }), P('broadleaf', 0.9, '#2f7a3a', { color2: '#5fb04a', rel: [0.3, 2.4] }), P('beacon', 0.5, '#4a5660', { color2: '#6dffc0' })],
+    props: [P('tower', 0.5, '#8794a0', { color2: '#8dffd0', scale: [0.6, 1.2] }), P('tank', 0.5, '#aab6c0', { color2: '#4f6f7a' }), P('pipes', 0.8, '#9aa6b0', { color2: '#3a4a54' }), P('crates', 0.48, '#367e69', { color2: '#739099' }), P('broadleaf', 1.25, '#155331', { color2: '#65a73a', rel: [0.3, 2.4] }), P('beacon', 0.5, '#4a5660', { color2: '#6dffc0' })],
   },
   { // 2 Ochre Gorge: bronze refinery in the noon heat
     ...D, shore: '#3a2416', low: '#7a4a2c', mid: '#a4663a', high: '#d9a25c', cliff: '#4a2c1c',

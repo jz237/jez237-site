@@ -1,7 +1,7 @@
 // Talonfall 2026 graphics: HDR post pipeline.
 // Scene -> float target (MSAA) -> bloom pyramid -> one composite pass (distortion, grade, tone map, grain).
 // Every effect is switched by uniforms, so no shader ever compiles in the middle of play.
-import * as THREE from '../../vendor/three.module.min.js?v=10';
+import * as THREE from '../../vendor/three.module.min.js?v=11';
 
 const VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
@@ -148,6 +148,15 @@ export function createPost(renderer, tier, noiseTex) {
     uFlash: { value: new THREE.Vector4(1, 0.95, 0.85, 0) }, uShock: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
     uShotDensity: { value: 0 }, uFade: { value: 1 }, uHurt: { value: 0 }, uLift: { value: new THREE.Vector3(0, 0, 0) },
   };
+  // Resolve the multisampled preview without grading the already painted sky a second time.
+  const mTitle = mk(`
+    uniform sampler2D tScene;
+    varying vec2 vUv;
+    void main() {
+      gl_FragColor = texture2D(tScene, vUv);
+      #include <colorspace_fragment>
+    }`, { tScene: U.tScene });
+  const resolveTitle = () => pass(mTitle, null);
   const mComp = mk(COMPOSITE, U);
 
   let W = 4, H = 4;
@@ -195,5 +204,5 @@ export function createPost(renderer, tier, noiseTex) {
     for (const m of [mPre, mDown, mUp, mComp]) { quad.material = m; renderer.compile(qScene, cam); }
   }
 
-  return { target: scene, U, setSize, render, compile, floatOK };
+  return { target: scene, resolveTitle, U, setSize, render, compile, floatOK };
 }

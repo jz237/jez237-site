@@ -2,18 +2,19 @@
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
-} from './config.js?v=10';
-import { hashString, getRegionById } from './rng.js?v=10';
-import { createSim } from './sim.js?v=10';
-import { createDemoAI } from './ai.js?v=10';
-import { createRenderer } from './render.js?v=10';
-import { createAudioEngine } from './audio.js?v=10';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=10';
-import { createSaveManager } from './save.js?v=10';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=10';
-import { createAchievementManager } from './achievements.js?v=10';
-import { createCutsceneController } from './cutscenes.js?v=10';
-import { createCoopClient, makeRoomCode } from './net.js?v=10';
+  CHAIN_WINDOW, chainMultiplier,
+} from './config.js?v=11';
+import { hashString, getRegionById } from './rng.js?v=11';
+import { createSim } from './sim.js?v=11';
+import { createDemoAI } from './ai.js?v=11';
+import { createRenderer } from './render.js?v=11';
+import { createAudioEngine } from './audio.js?v=11';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=11';
+import { createSaveManager } from './save.js?v=11';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=11';
+import { createAchievementManager } from './achievements.js?v=11';
+import { createCutsceneController } from './cutscenes.js?v=11';
+import { createCoopClient, makeRoomCode } from './net.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -78,6 +79,8 @@ let titleBoardTab = 'world';
 let endBoardTab = 'world';
 let lastHighlight = null;
 let attractIdle = 0;
+let previewForm = 0;
+let demoPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let slowMoTimer = 0;
 let accumulator = 0;
 let lastFrameTs = performance.now();
@@ -254,7 +257,7 @@ function handleFeedback(ev, st) {
   const human = !st.isDemo;
   switch (ev.type) {
     case 'score_pop':
-      if (ev.pts >= 400 || ev.chain >= 3) pop(`+${ev.pts.toLocaleString()}${ev.chain >= 2 ? ` x${ev.chain}` : ''}`, ev.x, ev.z, ev.pts >= 1500 ? 'big' : '', PLAYFIELD.CRAFT_Y);
+      if (ev.pts >= 400 || ev.chain >= 3) pop(`+${ev.pts.toLocaleString()}${ev.chain >= 2 ? ` · ${ev.chain} HIT` : ''}`, ev.x, ev.z, ev.pts >= 1500 ? 'big' : '', PLAYFIELD.CRAFT_Y);
       break;
     case 'salvage':
       pop(`SALVAGE +${ev.pts.toLocaleString()}`, ev.x, ev.z, 'salv', 1.5);
@@ -347,6 +350,8 @@ function applyAllOptions() {
   $('opt-voice').value = userOpts.voiceVol;
   $('opt-narration').checked = !!userOpts.narration;
   $('opt-autofire').checked = !!userOpts.autoFire;
+  const hint = document.querySelector('.touch-hint');
+  hint.textContent = userOpts.autoFire ? 'DRAG TO STEER · AUTO-GUN' : 'DRAG TO STEER';
   $('opt-togglefire').checked = !!userOpts.toggleFire;
   $('opt-cinematic').checked = !!userOpts.cinematic;
   $('opt-reducedflash').checked = !!userOpts.reducedFlash;
@@ -355,6 +360,7 @@ function applyAllOptions() {
 
   document.querySelectorAll('.diff-row .pill-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.diff === userOpts.difficulty);
+    b.setAttribute('aria-pressed', String(b.dataset.diff === userOpts.difficulty));
   });
 }
 
@@ -367,11 +373,13 @@ function renderScoresHtml(rows, highlight = null, isAchievements = false) {
     const mine = highlight && r.initials === highlight.initials && r.score === highlight.score;
     const col4 = isAchievements ? `${r.level || 0}/${ACHIEVEMENT_DEFS.length}` : `A${r.wave || 1}·R${r.level || 1}`;
     const col5 = isAchievements ? '' : `${r.phase || 0}`;
-    return `<div class="score-row${mine ? ' mine' : ''}"><span>${i + 1}</span><strong>${r.initials || '---'}</strong><span>${Number(r.score || 0).toLocaleString()}</span><span>${col4}</span><span>${col5}</span></div>`;
+    return `<div class="score-row${mine ? ' mine' : ''}"><span>${i + 1}</span><strong>${cleanInitials(r.initials) || '---'}</strong><span>${Number(r.score || 0).toLocaleString()}</span><span>${col4}</span><span>${col5}</span></div>`;
   }).join('');
 }
 
+let boardRequest = 0;
 async function refreshTitleBoard() {
+  const request = ++boardRequest;
   const mode = $('title-board-mode').value;
   const boardId = getBoardId(mode, userOpts.difficulty, todayUtcCompact());
   $('title-board-id').textContent = boardId;
@@ -380,6 +388,7 @@ async function refreshTitleBoard() {
   } else {
     $('title-scores-list').innerHTML = '<div class="mono-dim" style="padding:8px">Fetching world records...</div>';
     const rows = await scores.fetchWorld(boardId);
+    if (request !== boardRequest) return;
     $('title-scores-list').innerHTML = renderScoresHtml(rows, lastHighlight);
   }
 }
@@ -508,7 +517,7 @@ function returnToTitle() {
   input.releaseWakeLock();
   screen = 'title';
   attractIdle = 0;
-  // Scenic live title backdrop over Region 1
+  $('title-screen').scrollTop = 0;
   renderer.clearEntities();
   sim = createSim({ mode: 'demo', startRegion: 1, seed: 202612, isDemo: true, ranked: false });
   refreshTitleMeta();
@@ -646,7 +655,11 @@ function updateHud() {
   const reg = getRegionById(st.region);
   hudTxt('hud-score', st.score.toLocaleString());
   $('hud-chain').hidden = st.chain < 2;
-  hudTxt('hud-chain', `x${st.chain}`);
+  if (st.chain >= 2) {
+    const bonus = chainMultiplier(st.chain);
+    hudTxt('hud-chain', bonus > 1 ? `${st.chain} · ×${bonus}` : `${st.chain} HIT`);
+    if ($('chain-time')) hudTxt('chain-time', `${Math.ceil(100 * st.chainTimer / CHAIN_WINDOW)}%`, 'width');
+  }
   hudTxt('hud-reg-tag', `R${String(reg.id).padStart(2, '0')}`);
   hudTxt('hud-region', reg.name.toUpperCase());
   hudTxt('hud-stage', st.stage ? STAGE_TITLES[st.stage][2] : '');
@@ -666,7 +679,7 @@ function updateHud() {
     hudTxt('hud-form', ground ? 'PROWLER' : 'FLYER');
     hudTxt('hud-morph-hint', ground
       ? `${input.isTouchDevice ? '' : keyName('hold') + ' · '}HOLD ${brake.toFixed(1)}s${mode === 'rev' ? ' ◄◄' : mode === 'hold' ? ' ■' : ''}`
-      : `${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')} · MORPH`);
+      : input.isTouchDevice ? '' : `${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')} · MORPH`);
     hudTxt('hud-form', 'form-badge' + (ground ? ' ground' : '') + (p0.morphCd > 0 ? ' cooling' : ''), 'class');
     if (hudCache.formMode !== mode) {
       hudCache.formMode = mode;
@@ -732,6 +745,23 @@ function initPickers() {
 
 // Wire UI events
 function bindUI() {
+  const previews = document.querySelectorAll('[data-preview]');
+  for (const b of previews) b.onclick = () => {
+    previewForm = Number(b.dataset.preview);
+    for (const btn of previews) btn.setAttribute('aria-pressed', String(btn === b));
+    audio.playUiClick();
+  };
+  function updateDemoButton() {
+    $('btn-demo-toggle').setAttribute('aria-pressed', String(demoPaused));
+    $('btn-demo-toggle').textContent = demoPaused ? 'Resume timer' : 'Stop timer';
+    if (demoPaused) $('attract-countdown').textContent = 'Demo off';
+  }
+  if ($('btn-demo-toggle')) $('btn-demo-toggle').onclick = () => {
+    demoPaused = !demoPaused;
+    attractIdle = 0;
+    updateDemoButton();
+  };
+  if ($('btn-demo-toggle')) updateDemoButton();
   document.querySelectorAll('.diff-row .pill-btn').forEach((b) => {
     b.onclick = () => {
       audio.unlock(); audio.playUiClick();
@@ -917,22 +947,18 @@ function frame(ts) {
   }
 
   if (screen === 'title') {
-    // Live sunlit Valley flyover on Title Screen
-    sim.state.worldZ += rawDt * 6.5;
-    const p0 = sim.state.players[0];
-    if (p0) {
-      p0.x = Math.sin(ts * 0.0007) * 5.2;
-      p0.z = 11.5 + Math.cos(ts * 0.0005) * 2.2;
-      p0.bank = -Math.cos(ts * 0.0007) * 0.28;
-      p0.sightX = p0.x; p0.sightZ = p0.z - PLAYFIELD.SIGHT_LEAD;
+    // The shared game assets can reach visitors before the new Pages HTML.
+    if ($('model-frame')) renderer.showKestrel(rawDt, previewForm);
+    else {
+      sim.state.worldZ += rawDt * 6.5;
+      renderer.render(sim.state, rawDt, []);
     }
-    renderer.render(sim.state, rawDt, []);
 
     const modalOpen = [...document.querySelectorAll('.modal')].some((m) => !m.hidden);
-    if (!modalOpen && !isTestParam) {
+    if (!demoPaused && !modalOpen && !isTestParam) {
       attractIdle += rawDt;
       const rem = Math.max(0, Math.ceil(18 - attractIdle));
-      $('attract-countdown').textContent = `Attract demo in ${rem}s`;
+      $('attract-countdown').textContent = `Demo in ${rem}s`;
       if (attractIdle >= 18) {
         startRun({ mode: 'demo', startRegion: 1, isDemo: true, ranked: false, aiLabel: 'ATTRACT DEMO' });
       }

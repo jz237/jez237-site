@@ -1,13 +1,13 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=10';
-import { REGIONS, PLAYFIELD } from '../config.js?v=10';
-import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=10';
-import { valueNoise2D } from '../rng.js?v=10';
-import { LOOKS } from './looks.js?v=10';
-import { hexLin, clamp, smooth, rng } from './util.js?v=10';
-import { createPropLibrary } from './scatter.js?v=10';
+import * as THREE from '../../vendor/three.module.min.js?v=11';
+import { REGIONS, PLAYFIELD } from '../config.js?v=11';
+import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=11';
+import { valueNoise2D } from '../rng.js?v=11';
+import { LOOKS } from './looks.js?v=11';
+import { hexLin, clamp, smooth, rng } from './util.js?v=11';
+import { createPropLibrary } from './scatter.js?v=11';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD; attribute vec2 aZ;
@@ -353,14 +353,16 @@ void waterShade() {
   vec2 grad = (g1.rg - 0.5) * 0.7 + (g2.ba - 0.5) * 0.5;
   float fade = 1.0 - exp(-max(d, 0.0) * 1.15);
   vec3 c = mix(shallow, deep, fade);
-  c *= 0.9 + 0.2 * nA.r;
+  // Interference between the two flowing ripple fields catches light at the shallows.
+  float caustic = pow(max(0.0, 1.0 - 2.8 * length(grad)), 3.0);
+  c *= 0.64 + 0.33 * nA.r + caustic * q2.x * (1.0 - 0.6 * fade);
   float shoreF = 1.0 - smoothstep(0.0, 0.55, d + (nA.g - 0.5) * 0.5);
   float lace = smoothstep(0.62, 0.8, texture2D(uNoise, (w + fl * 2.2) * 0.13).a * 0.6 + nA.r * 0.5);
   float foam = clamp(shoreF * (0.55 + 0.6 * lace) + lace * 0.1 * q1.w, 0.0, 1.0) * q0.x;
   c = mix(c, foamC, foam);
   float alpha = max(mix(0.42, 1.0, fade), foam) * q1.y;
   float edgeA = smoothstep(-0.04, 0.1, d);
-  float rough = mix(q1.x, 0.6, foam);
+  float rough = mix(max(0.18, q1.x), 0.6, foam);
   vec3 emi = vec3(0.0);
   if (q0.z > 0.01) { // drifting ice plates
     vec4 fc = texture2D(uNoise, w * 0.035 + 0.4);
@@ -482,7 +484,7 @@ export function createTerrain({ scene, tier, tex }) {
     ['#include <emissivemap_fragment>', `
       vec3 wH = normalize(uSunV + normalize(vViewPosition));
       float wSpec = pow(max(dot(normal, wH), 0.0), 900.0);
-      totalEmissiveRadiance += wEmi + uSunC * min(wSpec, 1.0) * wGl * 1.1 + uSkyC * 0.04 * wGl;`],
+      totalEmissiveRadiance += wEmi + uSunC * min(wSpec, 1.0) * wGl * 0.27 + uSkyC * 0.04 * wGl;`],
   ], U);
 
   const grateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.8, alphaTest: 0.5, alphaToCoverage: HI, side: THREE.DoubleSide });

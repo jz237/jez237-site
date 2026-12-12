@@ -1,17 +1,17 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=10';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=10';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=10';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=10';
-import { buildBossModelV2 } from './gfx/bosses.js?v=10';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=10';
-import { LOOKS } from './gfx/looks.js?v=10';
-import { createTerrain } from './gfx/terrain.js?v=10';
-import { createFX } from './gfx/fx.js?v=10';
-import { createSky } from './gfx/sky.js?v=10';
-import { createPost } from './gfx/post.js?v=10';
-import { buildHeroCraft } from './gfx/craft.js?v=10';
+import * as THREE from '../vendor/three.module.min.js?v=11';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=11';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=11';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=11';
+import { buildBossModelV2 } from './gfx/bosses.js?v=11';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=11';
+import { LOOKS } from './gfx/looks.js?v=11';
+import { createTerrain } from './gfx/terrain.js?v=11';
+import { createFX } from './gfx/fx.js?v=11';
+import { createSky } from './gfx/sky.js?v=11';
+import { createPost } from './gfx/post.js?v=11';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=11';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -61,6 +61,7 @@ export function createRenderer(canvas, opts = {}) {
   let envRT = null, envRegion = -1;
 
   // ---- players, sights ----
+  const showKestrel = createShowcase(renderer, post, scene);
   const playerMeshes = [buildHeroCraft(0), buildHeroCraft(1)];
   const bombSights = [], dropLines = [];
   const shadowify = (root, receive = false) => root.traverse((o) => {
@@ -76,9 +77,9 @@ export function createRenderer(canvas, opts = {}) {
 
     const sg = new THREE.Group();
     const ringMat = (color, order) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, fog: false });
-    const halo = new THREE.Mesh(new THREE.RingGeometry(1.38, 2.2, 40), ringMat(0x05060a)); halo.material.opacity = 0.92;
+    const halo = new THREE.Mesh(new THREE.RingGeometry(1.46, 2.09, 48), ringMat(0x05060a)); halo.material.opacity = 0.92;
     halo.rotation.x = -Math.PI / 2; halo.renderOrder = 94; sg.add(halo);
-    const outer = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.98, 40), ringMat(0xffffff));
+    const outer = new THREE.Mesh(new THREE.RingGeometry(1.67, 1.88, 48), ringMat(0xffffff));
     outer.rotation.x = -Math.PI / 2; outer.position.y = 0.04; outer.renderOrder = 95; outer.name = 'outerRing'; sg.add(outer);
     for (let k = 0; k < 4; k++) { // corner ticks
       const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.75), ringMat(0xffffff));
@@ -86,7 +87,7 @@ export function createRenderer(canvas, opts = {}) {
       tick.position.set(Math.sin(k * Math.PI / 2) * 2.55, 0.05, Math.cos(k * Math.PI / 2) * 2.55);
       tick.renderOrder = 95; tick.name = 'tick'; sg.add(tick);
     }
-    const dot = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.5, 4), ringMat(0xff2820));
+    const dot = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.36, 4), ringMat(0xff2820));
     dot.rotation.x = -Math.PI / 2; dot.position.y = 0.06; dot.renderOrder = 96; dot.name = 'innerDot'; sg.add(dot);
     sg.visible = false; scene.add(sg); bombSights.push(sg);
 
@@ -389,11 +390,11 @@ export function createRenderer(canvas, opts = {}) {
 
     const P = post.U;
     const cine = visual.cinematic ? 1 : 0;
-    P.uBloom.value = L.bloom * (0.55 + 0.45 * cine);
-    P.uExposure.value = L.exposure * (1 + bolt * 0.9);
+    P.uBloom.value = L.bloom * (0.32 + 0.31 * cine);
+    P.uExposure.value = L.exposure * (0.84 + 0.12 * enc + bolt * 0.7);
     P.uContrast.value = L.contrast; P.uSat.value = L.saturation; P.uTint.value.copy(_tint);
     P.uVig.value = L.vignette * (0.5 + 0.5 * cine);
-    P.uGrain.value = 0.018 * cine; P.uCA.value = 0.005 * cine; P.uTilt.value = 0.5 * cine;
+    P.uGrain.value = 0.018 * cine; P.uCA.value = 0.0015 * cine; P.uTilt.value = 0.5 * cine;
     P.uHaze.value = L.haze * (0.4 + 0.6 * cine);
     P.uTime.value = visual.time;
   }
@@ -497,6 +498,12 @@ export function createRenderer(canvas, opts = {}) {
   const spin = (m, dt) => { for (const ap of m.userData.animParts || []) { if (ap.spinX) ap.mesh.rotation.x += ap.spinX * dt; if (ap.spinY) ap.mesh.rotation.y += ap.spinY * dt; if (ap.spinZ) ap.mesh.rotation.z += ap.spinZ * dt; } };
 
   let frameN = 0;
+  // Project gameplay markers and QA samples from exactly the same plane, even mid-morph.
+  function shotHeight(s, p) {
+    const high = CY + 0.4;
+    return s.src === 'air' ? high : high + (deckY[0] + 1.3 - high) * (p?.morphT || 0);
+  }
+
   function syncEntities(state, dt) {
     frameN++;
     for (let i = 0; i < 2; i++) {
@@ -515,7 +522,7 @@ export function createRenderer(canvas, opts = {}) {
       if (pr.visible) { pr.position.set(p.x, py + 0.2, p.z); pr.rotation.y = visual.time * 0.9; pr.scale.setScalar(1.6 - 0.6 * me); }
       mesh.rotation.set(p.pitch || 0, 0, p.bank || 0);
       mesh.userData.setMorph(me, p.turretAngle || 0, visual.time);
-      mesh.visible = !(p.invuln > 0 && Math.floor(visual.time * 16) % 2 === 0);
+      mesh.userData.setShield(p.shield, p.invuln > 0 || p.morphShield > 0, visual.time, visual.reducedFlash);
       // wing drones hold flying height, also over a grounded prowler
       for (let k = 0; k < 2; k++) {
         const d = droneMeshes[i][k];
@@ -527,8 +534,6 @@ export function createRenderer(canvas, opts = {}) {
         if (dt > 0.002 && (frameN + k) % 2 === 0) fx.exhaust(p.x + sx, CY, p.z + 1.9, [0.8, 2.6, 3.4, 0.8], [0.1, 0.5, 1.6, 0], 0.4);
       }
       if (state.overdriveTimer > 0 && dt > 0.002 && frameN % 2 === 0) fx.glint(p.x + (Math.random() - 0.5) * 3, py, p.z + (Math.random() - 0.5) * 3, [1.4, 3.4, 3.8, 1]);
-      const shieldMesh = mesh.getObjectByName('shieldMesh');
-      if (shieldMesh) shieldMesh.visible = p.shield > 0;
       mesh.traverse((ch) => { if (ch.name === 'exhaust') ch.scale.z = 0.75 + Math.sin(visual.time * 41 + i + ch.position.x * 9) * 0.3; });
       if (dt > 0.002 && mt < 0.5) {
         const c0 = i === 0 ? [3.2, 2.0, 0.8, 0.9] : [0.9, 2.4, 3.4, 0.9], c1 = i === 0 ? [1.6, 0.3, 0.05, 0] : [0.1, 0.5, 1.8, 0];
@@ -539,9 +544,9 @@ export function createRenderer(canvas, opts = {}) {
       }
       const sy = groundY(p.sightX, p.sightZ) + 0.25;
       sg.position.set(p.sightX, sy, p.sightZ);
-      sg.scale.setScalar(p.sightLocked ? 0.86 + Math.sin(visual.time * 18) * 0.14 : 1.0);
-      sg.rotation.y = p.sightLocked ? visual.time * 3.6 : visual.time * 0.5;
-      const base = p.sightOverHidden ? 0x3ef7ff : p.sightLocked ? 0xff4229 : (i === 0 ? 0xffef9e : 0x8be9ff);
+      sg.scale.setScalar(p.sightLocked ? 0.83 + Math.sin(visual.time * 9) * 0.04 : 1.0);
+      sg.rotation.y = p.sightLocked ? Math.PI / 4 : 0;
+      const base = p.sightOverHidden ? 0x3ef7ff : p.sightLocked ? 0xff4122 : (i === 0 ? 0xffef9e : 0x8be9ff);
       for (const ch of sg.children) {
         if (ch.name === 'outerRing' || ch.name === 'tick') ch.material.color.setHex(base);
         else if (ch.name === 'innerDot') ch.material.color.setHex(p.sightOverHidden ? 0xffffff : p.sightLocked ? 0xffe84a : 0xff3a2f);
@@ -755,7 +760,7 @@ export function createRenderer(canvas, opts = {}) {
       // shots that can reach a grounded prowler are drawn down at its level; the rest pass overhead, drawn smaller
       const low = p0 ? (p0.morphT || 0) : 0, over = s.src === 'air';
       const pulse = (s.kind === 'missile' ? 1.38 : 1.0 + Math.sin(visual.time * 18 + s.id) * 0.12) * (over ? 1 - 0.4 * low : 1);
-      const sy = over ? CY + 0.4 : CY + 0.4 + (deckY[0] + 1.3 - CY - 0.4) * low;
+      const sy = shotHeight(s, p0);
       _p.set(s.x, sy, s.z);
       sHalo.setMatrixAt(i, _m.compose(_p, _q.identity(), _s.setScalar(0.98 * pulse)));
       sMid.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(0.7 * pulse)));
@@ -872,5 +877,5 @@ export function createRenderer(canvas, opts = {}) {
     fx.clear(); sky.reset();
   }
 
-  return { renderer, scene, camera, visual, qualityTier, resize, render, warmup, setOptions, projectToScreen, clearEntities, getShotTheme: () => shotTheme, terrain, fx, post, getStage: () => stage };
+  return { showKestrel, renderer, scene, camera, visual, qualityTier, resize, render, warmup, setOptions, projectToScreen, shotHeight, groundY, clearEntities, getShotTheme: () => shotTheme, terrain, fx, post, getStage: () => stage };
 }

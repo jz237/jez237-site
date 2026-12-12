@@ -2,8 +2,8 @@
 // built from primitives once, then drawn thousands of times with GPU instancing.
 // Per-vertex attribute aK = (kind, sway, spin): kind 0 = first instance colour, 1 = second, 2 = second + glowing, 3 = bark.
 // spin is radians per second about the model's own upright axis, so one model can have a fixed base and a turning part.
-import * as THREE from '../../vendor/three.module.min.js?v=10';
-import { rng } from './util.js?v=10';
+import * as THREE from '../../vendor/three.module.min.js?v=11';
+import { rng } from './util.js?v=11';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const part = (g, kind, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, sway = 0) => ({ g, kind, x, y, z, rx, ry, rz, sx, sy, sz, sway });
@@ -160,7 +160,8 @@ const BUILD = {
     const cells = [[-0.75, 0, 0], [0.75, 0, 0.1], [-0.7, 0, 1.0], [0.1, 0.7, 0.05], [0.8, 0, -0.95], [-0.6, 0.7, 1.0]];
     cells.forEach(([x, y, z], i) => {
       ps.push(part(box(1.4, 0.66, 0.8), i % 2, x, 0.35 + y, z, 0, (r() - 0.5) * 0.2, 0));
-      ps.push(part(box(1.42, 0.06, 0.82), 3, x, 0.05 + y, z), part(box(0.05, 0.6, 0.84), 3, x + 0.35, 0.35 + y, z), part(box(0.05, 0.6, 0.84), 3, x - 0.35, 0.35 + y, z));
+      ps.push(part(box(0.33, 0.03, 0.18), 3, x, y + 0.69, z));
+      ps.push(part(box(1.42, 0.06, 0.82), 3, x, 0.05 + y, z), part(box(0.095, 0.71, 0.84), 3, x + 0.35, 0.35 + y, z), part(box(0.095, 0.71, 0.84), 3, x - 0.35, 0.35 + y, z));
     });
     return ps;
   },
