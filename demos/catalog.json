@@ -11,8 +11,8 @@
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-god-machine",
     "features": [
-      "A 46-second journey with an interactive finale",
-      "Six planetary gear trains and a twelve-blade iris",
+      "A 9:18 cinematic journey in nine parts",
+      "A clockwork universe, an ocean at eclipse and a city that folds over you",
       "ElevenLabs music and effects synchronized to the machinery",
       "Drag to orbit, pinch or scroll to zoom, tap a part to follow"
     ],
@@ -21,7 +21,7 @@
       "Web Audio",
       "Self-hosted"
     ],
-    "note": "Click the heart or press Space to begin. H returns home, R replays, F toggles fullscreen and M toggles sound. Headphones recommended."
+    "note": "Click the heart or press Space to begin. P holds a scene for exploration, [ and ] change acts. H returns home, R replays, F toggles fullscreen and M toggles sound. Headphones recommended."
   },
   {
     "id": "035",

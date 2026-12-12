@@ -1,0 +1,162 @@
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js'
+// Adaptive ray bending, disc crossings and asymmetric emission; artistic metric, not a GR solver.
+export function umbra(scene,u){
+ sky(scene,u,`
+ vec3 disk(vec3 hit,vec3 v){
+ float r=length(hit.xz);vec2 h=normalize(hit.xz);
+ float a=atan(h.x,h.y);float dop=dot(v.xz,vec2(h.y,-h.x));
+ vec2 spiral=h*rot(-t*.6/pow(r,.67)+r*.69);
+ float wisps=fb(vec3(spiral*6.,r*14.));
+ float striae=.6+noise3(vec3(r*39.,spiral*2.))*.64;
+ float hot=ramp(7.,1.61,r);
+ vec3 c=mix(vec3(1.,.12,.013),vec3(1.18,.69,.26),hot);
+ c=mix(c,vec3(.48,.68,1.),ramp(.3,1.,dop)*hot);
+ return c*(.34+wisps*wisps*3.)*striae*ramp(1.48,1.83,r)*hot*hot*(1.19+dop*1.11)*2.;
+ }
+ void main(){
+ vec3 p=cameraPosition,v=normalize(ray),c=vec3(0.);float minR=100.,tr=1.,halo=0.;
+ for(int i=0;i<86;i++){
+ float r=length(p);minR=min(minR,r);if(r<.848){tr=0.;break;}
+ if(r>25.&&dot(p,v)>0.)break;
+ float ds=r*.089;
+ vec3 old=p;
+ vec3 radial=p/r;
+ v=normalize(v-(radial-dot(v,radial)*v)*(.91*ds/(r*r)));
+ p+=v*ds;
+ if(p.y*old.y<0.){
+ vec3 hit=mix(old,p,old.y/(old.y-p.y));
+ vec3 energy=disk(hit,v);c+=tr*energy;
+ tr*=1.-sat(length(energy)*.79);
+ }
+ halo+=tr*exp(-abs(p.y)*6.)*ds*exp(-abs(r-2.31)*.86)*.099;
+ if(tr<.006)break;
+ }
+ vec3 space=v;space.xy*=rot(.36);
+ float neb=fb(space*5.+.02*t);
+ vec3 bg=stars(space)*1.35+vec3(.14,.27,.59)*pow(neb,2.1)*exp(-abs(space.y+.25)*5.);
+
+ c+=tr*bg+vec3(.98,.34,.103)*halo*.65;
+ gl_FragColor=vec4(c,1.);`)
+ return t=>rail(t,[[0,2,8,22,0,0,0,-.36],[15,-3,.72,13,0,0,0,-.09],[26,-7,-1.8,7,0,0,0,.35],[37,-4,-7,1,0,0,0,1.16],[49,5,.62,5,0,0,0,2.76],[59,1,.5,2.45,0,0,.01,3.88],[64,.2,.16,.94,0,0,0,4.6]])
+}
+export function fold(scene,u){
+ sky(scene,u,`
+ vec3 trap;
+ float map(vec3 p){
+ p.z=mod(p.z+3.,6.)-3.;
+ p.xy*=rot(p.z*.23+.086*t);
+ float voidD=.71+.18*sin(1.7*p.z+t*.23)-length(p.xy);float scale=1.;
+ trap=vec3(100.);
+ for(int i=0;i<4;i++){
+ p=abs(p);p.xy*=rot(.48+.35*sin(t*.086));
+ p=abs(p);
+ if(p.x<p.y)p.xy=p.yx;
+ if(p.x<p.z)p.xz=p.zx;
+ if(p.y<p.z)p.yz=p.zy;
+ p=p*1.89-vec3(2.38,1.18,.49);
+ p.yz*=rot(.48+.34*cos(t*.17));
+ trap=min(trap,abs(p));scale*=1.89;
+ }
+ return max(voidD,(dot(abs(p),vec3(.577))-.73)/scale);
+ }
+ void main(){
+ vec3 rd=normalize(ray),ro=cameraPosition;
+ float path=0.,fire=0.,d=1.;
+ vec3 point=ro;
+ for(int i=0;i<62;i++){
+ point=ro+rd*path;d=map(point);
+ fire+=.0042/(.025+abs(d));
+ if(d<.0014||path>16.)break;
+ path+=max(.001,d*.81);
+ }
+ vec3 palette=mix(vec3(.055,.43,1.),vec3(1.,.15,.046),.5+.5*sin(t*.13+point.z*.61));
+ vec3 c=palette*fire*.038;
+ if(d<.0014){
+ vec3 id=trap;vec2 e=vec2(.0012,0.);
+ vec3 N=normalize(vec3(map(point+e.xyy),map(point+e.yxy),map(point+e.yyx))-d);
+ vec3 R=reflect(rd,N);
+ float spec=pow(max(0.,dot(R,normalize(vec3(.53,.54,-.33)))),22.);
+ vec3 tint=mix(palette,vec3(.8,.79,.77),ramp(0.,.41,id.y));
+ c+=tint*(.025+.52*max(0.,dot(N,normalize(vec3(.52,.8,.25)))))*(.065+id.z*.48);
+ c+=vec3(1.,.82,.59)*spec*.69;
+ c+=palette*pow(1.-abs(dot(rd,N)),4.)*.6;
+ c+=palette*exp(-abs(id.x)*63.)*(.5+.5*sin(point.z*3.-t*3.))*2.;
+ }
+ gl_FragColor=vec4(c*exp(-path*.11),1.);`)
+ return t=>rail(t,[[0,.19,.1,1,0,0,-2,0],[14,0,.07,-2,.06,.16,-6,.87],[22,.4,-.31,-3.6,.71,.35,-5.9,1.41],[35,.01,.13,-5,0,0,-6,-.22],[49,0,0,-10,.21,.34,-13,-1.19],[64,.22,.19,-17,0,0,-21,1.42]])
+}
+export function arbor(scene,u,sets){
+ let r=rng(72),branches=[],leaves=[]
+ function fork(a,v,n,start){
+ let end=a.clone().add(v),len=v.length()
+ branches.push([a,end,len,n,start])
+ if(n<1){leaves.push(end);return}
+ let count=n>6?4:n>3?3:2
+ for(let j=0;j<count;j++){
+ let theta=tau*j/count+r()*.7+start*1.72
+ let direction=new V(cos(theta),r()*.96-.31,sin(theta)).multiplyScalar(.72+r()*.5)
+ direction.addScaledVector(v,1.09/len).normalize().multiplyScalar(len*(.64+.2*r()))
+ fork(end,direction,n-1,start+1.8+r()*1.86)
+ }}
+ fork(new V(0,-4,0),new V(0,2.26,0),8,0)
+ let roots=branches.filter(q=>q[3]>2)
+ for(let [a,b,l,n,start] of roots){
+ let flip=p=>new V(p.x*1.42,-4-(p.y+4)*.42,p.z*1.42)
+ branches.push([flip(a),flip(b),l*.53,n*.74,start*.59])
+ }
+ sky(scene,u,`void main(){vec3 p=normalize(ray);float f=fb(p*3.+vec3(.01*t,0.,0.));
+ float aurora=pow(sat(1.-abs(p.y+.14+.51*(f-.5))),6.);
+ vec3 col=mix(vec3(.035,.16,.23),vec3(.29,.067,.13),f)*aurora*f;
+ gl_FragColor=vec4(stars(p)*.7+col*(1.-ramp(39.,52.,t)),1.);`)
+ for(let i=0;i<33;i++){
+ let a=i*2.399,previous=new V(0,-2.05-.81*r(),0)
+ for(let j=1;j<14;j++){
+ let rad=.16*j*(.45+r()*.21);a+=.12*sin(j+i)
+ let dest=new V(rad*cos(a),previous.y-.073-.13*r(),rad*sin(a))
+ branches.push([previous,dest,.1,5.4-j*.36,.22*j]);previous=dest
+ }}
+ let wood=instances(scene,new T.CylinderGeometry(.67,1,1,6),shader(u,`
+ varying vec3 hue;
+ void main(){float s=smoothstep(instanceColor.x,instanceColor.x+3.9,t);
+ vec3 p=position;p.y=(p.y+.5)*s-.5;p.xz*=s;
+ p*=1.-smoothstep(31.+instanceColor.y,43.+instanceColor.y,t);
+ vec3 N=normalize(mat3(instanceMatrix)*normal);
+ hue=vec3(.38,.16,.031)*(.24+abs(N.z)*.71+1.8*pow(.5+.5*sin(instanceColor.x-t*2.),8.))*s;
+ hue*=1.-smoothstep(30.+instanceColor.y,41.+instanceColor.y,t);
+ gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(p,1.);}`,
+ `varying vec3 hue;void main(){gl_FragColor=vec4(hue,1.);`),branches.length,(o,i)=>{
+ let [a,b,l,n,start]=branches[i];o.position.lerpVectors(a,b,.5);o.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize());let w=.005+.0018*n*n
+ o.scale.set(w,a.distanceTo(b),w)
+ })
+ wood.instanceColor=new T.InstancedBufferAttribute(new Float32Array(branches.flatMap(b=>[b[4],b[3]*.61,0])),3)
+ let tmp=new T.Matrix4,point=new V
+ let bins=sets.filter(m=>m.geometry.attributes.position&&m.count>1)
+ let sparks=clouds(scene,u,98000,(add,i)=>{
+ let [a,b,l,n,start]=branches[Math.floor(r()*branches.length)]
+ point.lerpVectors(a,b,r())
+ let spread=.028+.096*r()
+ add(point.x+spread*(r()-.5),point.y+spread*(r()-.5),point.z+spread*(r()-.5),i%7?0xffaf44:0x70fcff,.31+r()*.86,.023+r()**6*.091,start/30)
+ },`
+ float on=smoothstep(seed*30.,seed*30.+2.,t);b*=on;
+ float fly=smoothstep(29.+seed*5.,48.+seed*6.,t);
+ p+=sin(p*3.+t*.57)*.054;
+ vec3 drift=vec3(sin(position.y*7.+seed),cos(position.x*4.),cos(position.y*6.))*sin(fly*PI)*3.4;
+ p.xz*=rot(fly*7.);p=mix(p,target,fly)+drift;
+ p.xy*=rot(fly*.1+max(0.,t-53.)*.063);p.xz*=rot(fly*.41);
+ b*=.4+.3*sin(seed*465.+t*2.)+.3*fly;r*=1.-.55*fly;`)
+ let target=[]
+ for(let i=0;i<98000;i++){
+ let m=bins[Math.floor(r()*bins.length)],pos=m.geometry.attributes.position
+ m.getMatrixAt(Math.floor(r()*m.count),tmp);point.fromBufferAttribute(pos,Math.floor(r()*pos.count)).applyMatrix4(tmp).multiplyScalar(.65)
+ target.push(...point.toArray())
+ }
+ sparks.geometry.setAttribute('target',new T.Float32BufferAttribute(target,3));sparks.material.vertexShader='attribute vec3 target;\n'+sparks.material.vertexShader
+ // The last beat passes through all the branches before the mechanism reforms.
+ let embers=clouds(scene,u,9000,(add,i)=>{
+ let a=r()*tau,y=r()*2-1,d=Math.sqrt(1-y*y)
+ add(d*cos(a),y,d*sin(a),i%4?0xffd5a1:0x93ccff,.26+r(),.013+.054*r(),r())
+ },`float tick=smoothstep(24.,35.,t);p*=tick*(4.+6.*seed);p.y+=1.;p.xz*=rot(t*.16);
+ b*=sin(tick*3.14159)*.64;`)
+ let flame=clouds(scene,u,17000,(add,i)=>{let d=r()**2*.42,a=r()*tau;add(d*cos(a),d*sin(a),r()*.43,0xffbf65,r(),.082*r(),r())},'b*=smoothstep(46.,54.,t)*(.61+.39*cos(6.283*t));p*=1.+.12*sin(t*6.283);')
+ return t=>rail(t,[[0,0,-2.7,5,0,-2.9,0,0],[9,3,-.7,8,0,-1,0,.1],[21,9,3,8,0,.1,0,.07],[30,3,5,12,0,0,0,0],[40,-6,3,15,0,0,0,-.18],[51,0,0,12,0,0,0,.01],[64,0,0,12.6,0,0,0,0]])
+}

@@ -30,8 +30,21 @@ scene.add(new T.Points(new T.BufferGeometry().setFromPoints(points),new T.Points
 let sun=shine(scene,0x7bbaff,40,2,13,-27);shine(scene,0xd7ebff,3,2,13,-27);shine(scene,0xffffff,.65,2,13,-27)
 import {universe} from './cosmos.js?v=2'
 import {optics} from './lens.js?v=2'
-import * as audio from './music.js?v=2'
+import * as audio from './music.js?v=3'
+import {cinema} from './cinema.js'
 const planets=[],cosmos=universe(scene,machine.sets,shine,planets),post=optics(renderer)
+// Preserve the closed mechanism as the last act's morph target, regardless of the route taken.
+const blueprint=machine.sets.map(batch=>{
+ const instance=batch.instanceMatrix.clone()
+ return {geometry:batch.geometry,count:batch.count,getMatrixAt:(i,m)=>m.fromArray(instance.array,i*16)}
+})
+const film=cinema(renderer,scene,post,blueprint)
+let frozen=false,entered=-1
+function freeze(v){frozen=v;audio.hold(v);buttons[7].textContent=v?'▶':'Ⅱ'}
+function jump(i){
+ if(i<0){reset(true);return}
+ audio.clearShots();freeze(false);manual=false;blend=0;t=46+64*Math.min(7,i)+.94;film.reset()
+}
 renderer.info.autoReset=false
 let pulse=light(0xffbf68,0,4,0,0,1),birth=light(0x8fcaff,0,13,0,0,-1)
 // A moving caustic under the crystal conduit; a decaying pulse rather than a rigid tracer.
@@ -78,14 +91,19 @@ function release(){
  manual=true;follow=null;blend=0;tour=false
 }
 function reset(play){
- audio.clearShots()
+ audio.clearShots();freeze(false);film.dispose();entered=-1
+ if(t>=40){eye.set(10*base,-5*base,19.6*base);aim.set(0,0,0);roll=-.21}
  from=[eye.clone(),aim.clone(),roll];blend=1;t=play?0:-1;manual=false;tour=play;follow=null;hot=false
 }
 function action(i){
  audio.enable()
  if(i===0)reset(false)
- if(i===1||i===3)reset(true)
- if(i===2)release()
+ if(i===1&&frozen)freeze(false);else if(i===1||i===3)reset(true)
+ if(i===2){if(t>=46)film.reset();else release()}
+ let act=Math.floor((t-46)/64)
+ if(i===6)jump(act-1)
+ if(i===7)freeze(!frozen)
+ if(i===8)jump(act>=7?-1:act+1)
  if(i===4){audio.mute();buttons[4].textContent=audio.muted?'×':'♫'}
  if(i===5)(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})
 }
@@ -93,7 +111,7 @@ buttons.forEach((b,i)=>{b.onclick=()=>{action(i);b.blur()};b.setAttribute('aria-
 onkeydown=e=>{
  if(e.repeat)return
  if(e.key==='d'||e.key==='D')diag.hidden=!diag.hidden
- let i=['h',' ','x','r','m','f'].indexOf(e.key.toLowerCase())
+ let i=['h',' ','x','r','m','f','[','p',']'].indexOf(e.key.toLowerCase())
  if(i>=0&&e.target.tagName!=='BUTTON'){e.preventDefault();action(i);wakeUI()}
 }
 function pick(){
@@ -115,6 +133,7 @@ function pick(){
 }
 function span(){let [a,b]=held.values();return a.distanceTo(b)}
 function zoom(f){
+ if(t>=46){film.zoom(f);return}
  if(!manual)release()
  goal=T.MathUtils.clamp(goal*f,follow?.userData.planet?follow.scale.x*2.92:.072,65)
 }
@@ -130,12 +149,12 @@ canvas.onpointermove=e=>{
  let l=held.get(e.pointerId);if(!l)return
  let dx=e.clientX-l.x,dy=e.clientY-l.y;l.set(e.clientX,e.clientY);drag+=Math.hypot(dx,dy)
  if(held.size>1){let n=span();if(n>1&&space>1)zoom(space/n);space=n;return}
- if(drag>4){if(!manual)release();yaw-=dx*.005;pitch=T.MathUtils.clamp(pitch+dy*.005,-1.54,1.54)}
+ if(drag>4){if(t>=46){film.drag(dx,dy);return}if(!manual)release();yaw-=dx*.005;pitch=T.MathUtils.clamp(pitch+dy*.005,-1.54,1.54)}
 }
 canvas.onpointercancel=e=>held.delete(e.pointerId)
 canvas.onpointerup=e=>{
  held.delete(e.pointerId)
- if(drag<5&&!held.size){point(e);if(overHeart()||(t>35&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.19&&!manual))action(1);else pick()}
+ if(drag<5&&!held.size){point(e);if(t>=46){if(t>=551&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.21)action(1);return}if(overHeart()||(t>35&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.19&&!manual))action(1);else pick()}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(e.deltaY*(e.deltaMode?14:1)*.0015,-.5,.5)))}
 function shot(s){
@@ -164,6 +183,15 @@ function shot(s){
  eye.fromArray(q,1);if(s>25&&s<41)eye.z+=.66*(wide-1)*ease((s-25)/4)*(1-ease((s-36)/5));aim.fromArray(q,4);roll=q[7]
 }
 function render(dt){
+ if(t>=46){
+ let act=Math.min(7,Math.floor((t-46)/64)),s=t-46-act*64
+ if(entered!==act){entered=act;slow=0}
+ canvas.style.opacity=frozen?1:Math.min(ease(s/.95),act===7?1:ease((64-s)/.95))
+ film.draw(act,Math.min(s,64),s,quality);audio.score(t,0)
+ return
+ }
+ canvas.style.opacity=frozen?1:1-ease(t-45)
+
  let f=1-Math.exp(-dt*6)
  hover+=((hot?1:0)-hover)*f
  machine.drive(clock,t,hover,tickPhase)
@@ -201,23 +229,23 @@ function render(dt){
  else renderer.render(scene,camera)
  audio.score(t,T.MathUtils.clamp(pulse.position.clone().project(camera).x,-1,1))
 }
+document.addEventListener("visibilitychange",()=>{last=performance.now()})
 let last=performance.now(),frames=0,dtSum=0,fps=0,slow=0,wall=0
 function tick(now){
  requestAnimationFrame(tick);if(paused||document.hidden){last=now;return}
- let dt=Math.min(.1,(now-last)/1000);last=now
+ let elapsed=Math.max(0,Math.min(.5,(now-last)/1000)),dt=Math.min(.1,elapsed);last=now
  let beat=audio.seconds()
  tickPhase=beat??clock
- if(t>=0)t+=dt
- if(t<0)clock+=dt
- else clock+=dt*(1-ease((t-.1)/2.6))
+ if(t>=0&&!frozen)t+=elapsed
+ if(!frozen)clock+=dt*(t<0?1:1-ease((t-.1)/2.6))
  render(dt)
- frames++;dtSum+=dt
+ frames++;dtSum+=elapsed
  if(dtSum>1){
  fps=frames/dtSum;frames=dtSum=0
  if(fps<46)slow++;else slow=0
  if(slow>=2&&quality>.56){quality-=.15;resize();slow=0}
- if(!diag.hidden)diag.textContent=fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
+ if(!diag.hidden)diag.textContent='The God Machine 3.0 · '+(t<46?'Prologue':'Act '+Math.min(8,1+Math.floor((t-46)/64)))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
  }}
-if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=s===50?-1:s;clock=s===50?50:Math.min(s,1.4);if(s===50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}
+if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=s===-50?-1:s;clock=s===-50?50:Math.min(s,1.4);if(s===-50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}
  nav.classList.add('sleep');render(.016);return [renderer.info.render,canvas.width]}
 requestAnimationFrame(tick)

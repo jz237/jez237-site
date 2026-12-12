@@ -6,6 +6,7 @@ const studio=['vault','winding','unfold','iris','seed','eternity','return']
 export function clearShots(){
  last=-1
  if(!ctx)return
+ for(let v of voices.values()){v.g.gain.setTargetAtTime(0,ctx.currentTime,.03);v.s.stop(ctx.currentTime+.16)}voices.clear()
  for(let [s,g] of shots){
  g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(0,ctx.currentTime,.028);s.stop(ctx.currentTime+.15)
  }
@@ -29,7 +30,7 @@ function play(name,vol,pan=0,rate=1,loop=false){
  return g.gain
 }
 export async function enable(){
- if(ctx){if(ctx.state==='suspended')ctx.resume();return}
+ if(ctx){if(!held&&ctx.state==='suspended')ctx.resume();return}
  ctx=new AudioContext();ctx.resume();master=ctx.createGain();mix=ctx.createDynamicsCompressor()
  mix.threshold.value=-9;mix.ratio.value=10;mix.attack.value=.002
  analyser=ctx.createAnalyser();buf=new Float32Array(analyser.fftSize)
@@ -41,12 +42,13 @@ export async function enable(){
 export function mute(){muted=!muted;if(ctx)master.gain.setTargetAtTime(muted?0:.69,ctx.currentTime,.022)}
 export function seconds(){return tracks.tide?ctx.currentTime-origin:null}
 export function score(t,pan){
- if(!tracks.tide)return
+ if(!tracks.tide||held)return
+ decks(t)
  let now=ctx.currentTime,b=Math.floor((now-origin)*4),fade=(a,b)=>ease((t-a)/(b-a))
  let volumes=[.14*(1-fade(1,2.75))+.16*(fade(4,6)-fade(10,12)),.138*(fade(4.4,6)-fade(10,12)),.105*(fade(13.2,16)-fade(24,29)),.165*(fade(14,19)-fade(23,28))]
  names.slice(0,4).forEach((n,i)=>tracks[n].setTargetAtTime(volumes[i],now,.029))
  if(b!==prev){
- if(!(b%2)&&(t<2.6||(t>28.7&&t<32)||t>43.8))play('tick',.19,pan*.27,(b%4?1:.83)+Math.random()*.04)
+ if(!(b%2)&&(t<2.6||(t>28.7&&t<32)||(t>43.8&&t<46)||t>551))play('tick',.19,pan*.27,(b%4?1:.83)+Math.random()*.04)
  if(t>4.6&&t<11.4)play('ratchet',.08+Math.random()*.08,pan,.7+Math.random()*.65)
  prev=b}
  if(t<last)last=-1
@@ -61,4 +63,45 @@ export function score(t,pan){
  last=t;analyser.getFloatTimeDomainData(buf)
  for(let v of buf)peak=Math.max(peak,Math.abs(v))
 }
-document.addEventListener('visibilitychange',()=>{if(ctx){if(document.hidden)ctx.suspend();else ctx.resume()}})
+document.addEventListener('visibilitychange',()=>{if(ctx){if(document.hidden||held)ctx.suspend();else ctx.resume()}})
+// Two rolling score decks; the preceding cue plays its four-second tail into the new act.
+// Retain only the neighbouring acts in decoded memory.
+const movements=['periapsis','thalassa','cathedral','larvae','archive','umbra','fold','arbor']
+const accents=['ice','titan','gate','song','relay','gravity','prism','roots']
+const cues=[33,24,47,28,23,49,30,25],beds=[.29,.75,.63,.33,.29,.4,.29,.68],effects=[.69,.58,1.48,.57,4.3,1.48,.75,2.4]
+let buffers=new Map(),voices=new Map(),loading=new Set(),held=false
+function preload(file){
+ if(loading.has(file)||buffers.has(file))return
+ loading.add(file)
+ fetch(globalThis.embeddedAudio?.[file]??('audio/'+file+'.mp3')).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(a=>buffers.set(file,a)).catch(()=>buffers.set(file,null)).finally(()=>loading.delete(file))
+}
+function filmTrack(name,at,gain,pan=0,fade=0){
+ let buffer=buffers.get(name),v=voices.get(name),now=ctx.currentTime
+ if(!buffer||at<0||at>=buffer.duration)return
+ if(v&&Math.abs(now-v.start-at)>.29){v.s.stop();voices.delete(name);v=null}
+ if(!v){
+ let s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner()
+ s.buffer=buffer;p.pan.value=pan;g.gain.value=0;s.connect(g).connect(p).connect(mix);s.start(0,at)
+ voices.set(name,v={s,g,start:now-at})
+ }
+ v.g.gain.setTargetAtTime(gain*ease(at/(fade||.045))*ease((buffer.duration-at)/(fade||.22)),now,.03)
+}
+function decks(t){
+ let n=Math.floor((t-46)/64)
+ let keep=new Set()
+ for(let i=Math.max(0,n-1);i<=Math.min(n+1,7);i++){
+ let age=t-46-i*64
+ if(age>69||age< -17||(age>64&&!voices.has(movements[i])))continue
+ keep.add(movements[i]);keep.add(accents[i]);preload(movements[i]);preload(accents[i])
+ filmTrack(movements[i],age,beds[i],0,3.8)
+ filmTrack(accents[i],age-cues[i],effects[i],.33*Math.sin(i*7))
+ }
+ for(let [key,v] of voices)if(!keep.has(key)){
+ v.g.gain.setTargetAtTime(0,ctx.currentTime,.024);v.s.stop(ctx.currentTime+.16);voices.delete(key)
+ }
+ for(let key of buffers.keys())if(!keep.has(key))buffers.delete(key)
+}
+export function hold(state){
+ held=state
+ if(ctx){if(state)ctx.suspend();else ctx.resume()}
+}
