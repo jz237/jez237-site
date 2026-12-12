@@ -641,7 +641,7 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
 /* ===== v3.2: coach, upgrades, hold ===== */
 .deck-cores { color: #7dffa5; font-weight: 800; }
 .coach {
-  position: fixed; left: 50%; bottom: 23%; transform: translateX(-50%); max-width: min(560px, 88vw);
+  position: fixed; left: 50%; bottom: 21%; transform: translateX(-50%); width: max-content; max-width: min(440px, 88vw);
   background: rgba(14, 30, 34, 0.9); border: 1px solid #5cd0ff; border-radius: 5px; padding: 9px 16px 9px 54px;
   font-size: 15px; letter-spacing: 0.04em; color: #eafaff; text-align: left;
 }
@@ -666,7 +666,32 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
 .touch-hold[hidden] + .touch-morph { grid-column: 1 / span 2; }
 @media (max-width: 860px) {
   .upgrade-list { grid-template-columns: 1fr; }
-  .coach { font-size: 13px; bottom: 30%; }
+  .coach { font-size: 13px; }
+}
+@media (max-aspect-ratio: 7/5) {
+  .coach.above { top: max(130px, 20%); bottom: auto; }
+}
+@media (min-aspect-ratio: 7/5) {
+  /* The fitted flight corridor leaves a free margin beside it on wide screens. */
+  .coach {
+    top: 41%; bottom: auto; left: max(12px, env(safe-area-inset-left));
+    width: min(265px, 20vw); transform: translateY(-50%);
+    padding: 9px 12px; font-size: clamp(12px, 1.15vw, 15px); line-height: 1.35;
+  }
+  .coach::before { position: static; display: block; transform: none; margin-bottom: 4px; }
+  .hud-banner { top: 15%; min-width: 0; max-width: 50vw; }
+}
+@media (min-aspect-ratio: 7/5) and (max-height: 500px) {
+  .hud-banner { top: 19%; padding: 5px 12px; }
+  .bn-main { font-size: 14px; }
+  .bn-kicker, .bn-sub { font-size: 9px; }
+  .coach { padding: 6px 9px; }
+  .hud-deck { width: min(230px, 33vw); padding: 6px 9px; font-size: 10px; }
+  .form-badge { min-width: 0; padding: 2px 5px; }
+  .deck-row { gap: 4px; }
+  .deck-pips.msl { margin-left: 1px; }
+  .touch-hint { font-size: 8px; }
+  .hud-right .lbl { display: none; }
 }
 
 /* Leave the aircraft clear of the control deck on phones and short displays. */

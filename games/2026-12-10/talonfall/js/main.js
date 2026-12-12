@@ -180,8 +180,20 @@ function updateCoach(dt) {
   step.shown = true; coach.w = 0;
   coach.t += dt;
   el.hidden = false;
-  el.textContent = step.text;
-  el.dataset.step = `${coach.i + 1}/${coach.steps.length}`;
+  // Keep the prompt opposite the player in narrow views, with a dead band for steady steering.
+  if (p.z > 11) el.classList.add('above');
+  else if (p.z < 7) el.classList.remove('above');
+  let message = step.text;
+  const needsAir = coach.i === 1 && p.form === 'ground';
+  const needsDeck = coach.i >= 4 && coach.i <= 6 && p.form === 'air';
+  if (needsAir || needsDeck) {
+    const action = input.isTouchDevice ? (needsAir ? 'Tap FLY' : 'Tap PROWL') : keyName('morph');
+    message = action + (needsAir ? ' to return to the sky' : ' to return to the deck');
+  }
+  // Avoid making the live region repeat the same instruction every frame.
+  if (el.textContent !== message) el.textContent = message;
+  const count = `${coach.i + 1}/${coach.steps.length}`;
+  if (el.dataset.step !== count) el.dataset.step = count;
   if ((coach.t > 0.8 && step.ok(st, p)) || coach.t > step.max) { coach.i++; coach.t = 0; if (coach.i < coach.steps.length) audio.playUiClick(); }
 }
 
