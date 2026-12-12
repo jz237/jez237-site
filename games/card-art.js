@@ -14,7 +14,6 @@
     'Living Aquascape — 3D':['aquarium','#6adee9','#ffb55d',0],
     'Skyhook: Ruin Runner':['skyhook','#f1d396','#7fcfce',0],
     'Chrome Riot':['robot','#fa627b','#65e3dc',0],
-    'Stunt Car Racer HD':['racer','#f4a756','#84bbe3',0],
     'VOIDFORGE':['space','#c6a2ff','#f68954',0],
     'LUMEN':['grove','#b6eb83','#69e3de',0],
     'Marble Madness':['marble','#79c9ec','#c8a5ef',0],
