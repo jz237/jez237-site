@@ -1,5 +1,29 @@
 [
   {
+    "id": "037",
+    "title": "Iron Hound",
+    "category": "Three.js · Mechanical wildlife",
+    "description": "A steel hunter crosses a salt flat at dusk. Watch the chain run over the shoulder, follow a foot through its stride, or look straight into the counter-rotating rings of teeth.",
+    "url": "iron-hound/",
+    "image": "assets/iron-hound.jpg",
+    "imageAlt": "A horned mechanical quadruped with amber eyes, exposed copper springs and a segmented tail stalking past a lamp-lit weigh station",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/demos/iron-hound",
+    "features": [
+      "Idle, stalk, run and trigger a mechanical howl",
+      "Four articulated legs and a 19-joint tail",
+      "Track a moving part and inspect it at quarter speed",
+      "Synthesized motors, footfalls and a resonant call"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Web Audio",
+      "Self-hosted"
+    ],
+    "note": "Drag to orbit, pinch or scroll to zoom, and double-tap a part to follow it. Space pauses motion. H hides the controls."
+  },
+  {
     "id": "036",
     "title": "The God Machine",
     "category": "Three.js · Interactive science fiction",
