@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-11-mutated-insects-cellular-blisterbell-tripod-earwig",
+  "title": "Blisterbell Earwig",
+  "description": "A fictional mutant with a huge translucent flank sac, three-pronged walking legs and tail pincers transformed into jointed grasping limbs; inset shows fused ribbon cells with unequal teal nuclei.",
+  "prompt": "One original fictional mutant earwig, a living unmistakably insect animal, in a photorealistic macro nature documentary photograph, portrait composition. The whole animal dominates the frame, photographed from low three-quarter side above on damp curled chestnut husk beside a tiny woodland seep at blue twilight, warm reflected amber light on black-brown cuticle and pale smoke-blue membranes. EXTREME visible developmental body-plan abnormalities, grown organically as a single living organism: (1) a gigantic bulbous translucent fluid-filled sac grows continuously from the left abdominal flank, as large as the thorax and abdomen together, its stretched membrane carrying branching tracheal tubes and internal folded tissue visible through the surface; (2) both front walking legs split below the femur into THREE fully jointed load-bearing tibia-and-foot branches each, widely splayed as unmistakable living tripods gripping the husk; (3) the rear cerci pincers have developed into two enormous bent elbow-like articulated grasping limbs with clawed tips, raised above the back, seamless living cuticle continuous with the terminal abdomen. Strong left-right asymmetry from the sac; curved articulated abdomen visibly pulled toward its enlarged left side. Show all three abnormalities clearly separated in silhouette, entire body and limb tips visible, insect alert and actively bracing on substrate. Fully nonhuman earwig head with insect compound eyes, chewing mouthparts and forward antennae; no human facial features or human anatomy. This is imagined anatomy, not a real species. Homologous structures and shared lineage expressed by repeated cuticle joints; seamless tissue integration and epidermal continuity where swollen membrane emerges from shell; load-bearing architecture, jointed biomechanics, articulated segments, tendons visible through thin joint membranes. Moist spiracle rims, scarring from molting, tiny adherent droplets, living tracheal tubes and biological weathering, natural debris in a convincing ecological niche. Scary physical developmental malformation, not just coloration, not glued-together parts, not gore. Real macro optics, 100 mm lens, focus-stacked animal details with soft background falloff, believable interacting light and contact shadows, tactile wet husk fibers, subtle film grain. In lower right place one clearly distinct small circular microscope-style inset occupying about 16 percent of image, visually separate from the animal, showing this same fictional insect's altered cells: tangled broad ribbon-shaped fused cells, buckled cell boundaries, many unequal turquoise nuclei crowded into each ribbon and mustard pigment droplets, transmitted-light micrograph texture. Main whole insect remains dominant; inset is a cellular micrograph, not a second insect. No text, labels, letters, watermark or diagrams.",
+  "image": "images/mutated-insects/2026-12-11-blisterbell-earwig-4619162e.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-11-blisterbell-earwig-4619162e.jpg",
+  "date": "2026-12-11",
+  "slot": "2026-12-11T19:30",
+  "size": "1199x1312",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1581106175162720266"
+ },
+ {
   "id": "2026-12-10-mutated-insects-cellular-doublethorax-rostrum-lanternfly",
   "title": "Lanternfold Doppelthorax",
   "description": "A fictional mutant lanternfly with a sideways second partial head, an accordion-doubled thorax and enormous branching antennae rooted in its abdomen; inset shows fused star-shaped cells with black twin nuclei.",
