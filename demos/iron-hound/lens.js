@@ -1,6 +1,6 @@
 // Separate the orbit from the optical camera: inside the shell clearance,
 // keep the lens outside the metal and switch to optical magnification.
-import {frame} from './guard.js?v=5';
+import {frame} from './guard.js?v=6';
 import * as T from 'three';
 export function lens(renderer,small){
  const eye=new T.PerspectiveCamera(),res=new T.Vector2();

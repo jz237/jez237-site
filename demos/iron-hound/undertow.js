@@ -1,9 +1,10 @@
 // Undertow. The old ten-segment dorsal ridge is now the back of a
 // deep-water salvage machine. -Z is the snout, the keel trails out to sea.
 import * as T from 'three';
+const M=T.MathUtils;
 import {V,group,cyl,rod,hoop,part,panel,box,glow,bake,plate,ball,cone,tube,hex,
  X,Z,black,steel,chrome,iron,pewter,brass,copper,sides,tau,sin,cos,pi} from './forge.js?v=4';
-import {beats as b,ramp as s,pulse as p} from './guard.js?v=5';
+import {beats as b,ramp as s,pulse as p} from './guard.js?v=6';
 const shell=0x306369,deep=0x192d36,rim=0x769a92,kelp=0x447978,ice=0x53faff;
 const light=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
 const edge=plate([[-.5,.02],[-.39,-.23],[.15,-.45],[.49,-.4],[.39,.1],[.08,.49],[-.26,.44]]);
@@ -220,7 +221,7 @@ export function undertow(scene){
  const wash=new T.PointLight(0x27ebff,0,4.8);scene.add(wash);
  let visible=true;
  function update(a,h,fx){
-  const u=a.age,on=a.name==='breach'&&u<20.7;
+  const f=a.fight,u=f?.u,on=!!f&&u<20.7;
   if(visible!==on){
    visible=on;root.visible=on;for(const [m] of body.draws)m.visible=on;
   }
@@ -228,64 +229,73 @@ export function undertow(scene){
   if(lastDrop>=0)broken.position.x=T.MathUtils.euclideanModulo(anchor+a.dist+30,60)-30;
   if(!on)return;
   const surface=p(u,.21,2,18.36,20.65),up=p(u,2.94,4.22,17.51,18.89);
-  const surge=p(u,5.95,6.75,7.41,8.57),stun=p(u,8.38,8.83,9.14,10);
-  const tug=p(u,11.72,12.82,13.46,14.25),flinch=p(u,13.53,14.04,14.4,15.34);
+  const surge=p(u,5.95,6.75,7.41,8.57)+f.chase+.65*f.smash;
+  const stun=p(u,8.38,8.83,8.93,9.43)+.74*f.upper+.92*f.parry;
+  const clock=a.age;
+  const tug=p(u,11.72,12.82,13.46,14.25),flinch=f.hasRip?p(u,13.53,14.04,14.4,15.34):0;
   const board=p(u,14.95,16.61,17.15,17.86),dive=s(u,17.18,18.49);
   const take=p(u,10.77,b.catch,b.rip,b.rip+.33);
   const neck=up*(1-dive);
   h.head.hook.getWorldPosition(hook);
-  const x=-2.5*(1-s(u,.13,3.8))+.11*sin(3*u)+.13*sin(8*u)*tug+.58*flinch+.94*dive;
-  const y=-2.87+1.23*surface+3.96*up+.135*sin(u*3.4)-.23*surge+.52*stun-.41*tug+.56*flinch-.64*board-1.41*dive;
-  const swim=7.81-2.36*s(u,1.31,4.51)-1.69*surge+.85*stun-.32*tug+.72*flinch-2.12*board+3.21*dive;
+  const x=-f.side*2.23*f.flank+f.offset*(1-up)-2.5*f.side*(1-s(u,.13,3.8))+.11*sin(3*clock)+.13*sin(8*clock)*tug+.58*flinch+.94*dive+f.skid*f.side*2.71-.49*f.side*f.twist-.54*f.side*f.sweep;
+  const y=1.48*f.vault-.64*f.stalk-2.87+1.23*surface+3.96*up+.135*sin(clock*3.4)-.23*surge+.52*stun-.41*tug+.56*flinch-.64*board-1.41*dive+.38*f.hammer-.49*f.smash+.55*f.upper+.75*f.cast-.62*f.haul;
+  const swim=.74*f.stalk-.59*f.vault+7.81-2.36*s(u,1.31,4.51)-1.69*surge+.85*stun-.32*tug+.72*flinch-2.12*board+3.21*dive-.89*f.sweep+.59*f.jab-.41*f.parry-.71*f.haul;
   // Keep the upper snout on the far side of the moving bite line.
-  const z=Math.max(swim,hook.z+1.53-.07*board);
-  head.position.set(x,y,z);
-  head.rotation.set(.03+.085*sin(u*4.3)+.21*stun-.31*dive+.23*flinch,.104*sin(u*2.51)*neck-.15*flinch,.125*sin(u*3)+.51*stun-.32*tug-.48*dive,'YXZ');
-  jaw.rotation.x=-.059-.46*p(u,3.64,4.6,5.6,6.1)-.53*p(u,6.08,6.4,6.55,6.72)-.46*stun-.27*tug-.53*flinch-.49*p(u,15.15,15.94,16.39,16.76)-.07*(1+sin(8*u));
-  const power=(1-.89*s(u,17.18,17.66))*(1-.79*flinch*(.5+.5*sin(u*52)));
+  const distance=Math.max(swim,hook.z+1.53-.07*board);
+  const contact=Math.max(f.twist,f.haul,f.parry,f.upper,f.jab);
+  const z=M.lerp(distance,hook.z+1.48,contact);
+  head.position.set(M.lerp(x,hook.x,.84*contact),M.lerp(y,hook.y+.22,.67*contact),z);
+  head.rotation.set(.03+.38*f.vault+.28*f.upper-.25*f.smash+.085*sin(clock*4.3)+.21*stun-.31*dive+.23*flinch,.51*f.side*f.flank+.104*sin(clock*2.51)*neck-.15*flinch+.45*f.side*f.sweep+.46*f.side*f.cast,.125*sin(clock*3)+1.28*f.skid*f.side+.51*stun-.32*tug-.48*dive,'YXZ');
+  jaw.rotation.x=-.059-.29*f.hammer-.4*f.sweep-.32*f.chase-.46*p(u,3.64,4.6,5.6,6.1)-.53*p(u,6.08,6.4,6.55,6.72)-.46*stun-.27*tug-.53*flinch-.49*p(u,15.15,15.94,16.39,16.76)-.07*(1+sin(8*clock));
+  const power=(1-.89*s(u,17.18,17.66))*(1-.79*flinch*(.5+.5*sin(clock*52)));
   light.color.setScalar(power);
   eyes.forEach((eye,i)=>eye.material.opacity=(i%3?.65:1.48)*power*up);
-  rotors.forEach((r,i)=>r.rotation.x=(i?1:-1)*u*4.9);
-  wash.position.set(x-.66,y+.16,z-1.36);wash.intensity=power*up*(5+2*sin(u*4));
+  rotors.forEach((r,i)=>r.rotation.x=(i?1:-1)*clock*4.9);
+  wash.position.set(x-.66,y+.16,z-1.36);wash.intensity=power*up*(5+2*sin(clock*4));
   // Feed the tail through the swell, banking the dorsal vanes as it turns.
-  const crest=p(u,.43,1.68,2.88,3.91);
-  arc.v0.copy(head.position);arc.v1.set(x,y+.68*neck+1.15*crest,z+2.43);
-  arc.v2.set(x+1.38*sin(2*u),-2.73+1.52*surface,z+2.66+1.94*(1-neck));
-  arc.v3.set(x+2.73*sin(2*u-2.6),-2.09+.82*surface,z+6.87-1.35*neck);
+  const crest=p(u,.43,1.68,2.88,3.91)+.71*f.stalk;
+  arc.v0.copy(head.position);arc.v1.set(head.position.x,head.position.y+.68*neck+1.15*crest,z+2.43);
+  arc.v2.set(x+1.38*sin(2*clock),-2.73+1.52*surface,z+2.66+1.94*(1-neck));
+  arc.v3.set(x+2.73*sin(2*clock-2.6),-2.09+.82*surface,z+6.87-1.35*neck);
   for(let i=0;i<chain.length;i++){
    const {g,fin}=chain[i],f=(i+1)/16;
    arc.getPoint(f,g.position);
-   g.position.x+=f*.43*sin(6*u-10*f);
+   g.position.x+=f*.43*sin(6*clock-10*f);
    g.quaternion.setFromUnitVectors(front,arc.getTangent(f,tangent));
-   g.scale.setScalar(1.18-.67*f);fin.rotation.x=.31*sin(5*u-6*f);
+   g.scale.setScalar(1.18-.67*f);fin.rotation.x=.31*sin(5*clock-6*f);
   }
   a.ripple.set(x,z+1.51,1.8*surface);
   h.shoulder.getWorldPosition(strike);strike.x-=.16;
   for(const {k,upper,lower,elbow,palm,fingers,from,to} of arms){
-   const near=k<0,hit=near?b.near:b.far;
+   const near=k<0,hit=k===f.lead?f.first:f.second;
    const reach=p(u,hit-1.35,hit-.4,17.21,18.3),plant=p(u,hit-.42,hit,17.21,18.01);
    const attack=near?p(u,9.43,b.rake,10.34,10.97):0;
-   from.set(x+k*.64,y-.36,z+.65);
-   elbow.position.set(x+k*(1.53+.46*reach-.51*attack-.57*take),y-.87+reach*(.39+.24*sin(u*3))+.58*attack,z+.64-1.38*reach+.95*board-1.35*attack);
+   const smash=k===-f.side?f.smash:0,raise=k===-f.side?f.hammer:0;
+   const swipe=k===f.side?f.sweep:0;
+   from.set(head.position.x+k*.64,head.position.y-.36,z+.65);
+   elbow.position.set(x+k*(1.53+.46*reach-.51*attack-.57*take),y-.87+reach*(.39+.24*sin(clock*3))+.58*attack+.53*swipe+.89*raise,z+.64-1.38*reach+.95*board-1.35*attack-.84*smash-1.33*swipe);
    span(upper,from,elbow.position);
    to.set(x+k*1.39,y-1.77,z+.55);
-   to.lerp(key.set(k*1.51,1.94+.25*sin(4*u),3.79),reach);
-   to.lerp(key.set(k*1.44,.206,3.27),plant);
-   to.lerp(key.set(-1.7,2.34,3.24),near?p(u,8.81,9.51,9.56,10.21):0);
+   to.lerp(key.set(k*1.51,1.94+1.15*f.vault+.25*sin(4*clock),3.79),reach);
+   to.lerp(key.set(k*(1.44+f.drift),.206,3.27),plant);
+   to.lerp(key.set(k*.91,3.57,2.54),raise);
+   to.lerp(key.set(k*.24,.16,1.82),smash);
+   to.lerp(key.set(k*(1.91-3.55*f.swing),2.92+.27*sin(pi*f.swing),2.16),swipe);
+   to.lerp(key.set(-1.7,2.34,3.24),near?p(u,9.43,9.8,9.84,10.21):0);
    to.lerp(strike,attack);
    // Carry the deflected forearm across the muzzle instead of retracting
    // it through the deck contact between the swipe and the bite.
    if(near)to.lerp(key.set(-1.26,2.1,2.86),p(u,10.39,10.94,11.15,11.56));
    if(near){
-    const torn=s(u,b.rip,14.02);
+    const torn=f.hasRip?s(u,b.rip,14.02):0;
     to.lerp(hook,take);
-    to.lerp(key.set(x-1.5,y-.36+.23*sin(16*u),z-.97),torn);
+    to.lerp(key.set(x-1.5,y-.36+.23*sin(16*clock),z-.97),torn);
    }
    span(lower,elbow.position,to);
    palm.position.copy(to);
    palm.rotation.set(-.27*(1-plant)+attack*.46+take*.41,-k*(.16+.26*attack)+.71*take,attack*.8+take*.66);
    fingers.forEach((digit,i)=>digit.rotation.x=.49*(1-plant)+.25*attack+.33*take+.091*(i-1));
-   if(near&&u>=b.rip){
+   if(near&&f.missing){
      const fall=Math.max(0,u-14.2),land=s(u,14.2,b.drop);
      palm.position.copy(hook).lerp(key.set(-1.85,.275,1.14),land);
      palm.position.y+=sin(pi*land)*.81+.23*Math.abs(sin(13*fall))*p(u,b.drop,b.drop+.14,15.08,15.46);
@@ -293,8 +303,8 @@ export function undertow(scene){
      if(lastDrop===a.serial)palm.position.y=-7;
    }
   }
-  whip(u,arms[0].to);body.sync();water(u,head);
-  if(u>=15.42&&lastDrop!==a.serial)leaveClaw(a);
+  whip(f.missing?u:0,arms[0].to);body.sync();water(u,head);
+  if(f.missing&&u>=15.42&&lastDrop!==a.serial)leaveClaw(a);
   fx.contacts(a,hook,strike,arms);
  }
  return update;

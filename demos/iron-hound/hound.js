@@ -1,4 +1,4 @@
-import {beats} from './guard.js?v=5';
+import {beats} from './guard.js?v=6';
 import {toe,iris,races,throat,manifolds,visor,mandible} from './mill.js?v=4';
 import {instruments} from './diagnostics.js?v=4';
 import {fittings} from './loom.js?v=4';
@@ -487,7 +487,7 @@ export function build(scene){
   const stride=phase*tau;
   root.rotation.y=yaw;
   root.position.set(act.px||0,0,act.pz||0);
-  if(act.name==='breach'&&act.age>=beats.rake&&damagedAt<0){
+  if(act.fight?.name==='rip'&&act.fight.u>=beats.rake&&damagedAt<0){
    damagedAt=t;
    // Heat discoloration stays on the three struck plates in every pose.
    const buckled=blades.slice(0,3).map(o=>o.blade);

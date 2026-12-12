@@ -1,4 +1,4 @@
-import {beats} from './guard.js?v=5';
+import {beats} from './guard.js?v=6';
 import * as T from 'three';
 import {Reflector} from '../anatomy-studio/vendor/objects/Reflector.js';
 import {V,bitmap,rand,tau,cos,sin,group,part,box,cyl,hoop,bake,sides,iron,steel,dark,pewter,black,brass,tube,ball,hex,Z} from './forge.js?v=4';
@@ -215,8 +215,9 @@ export function salvage(scene,impact){
   const age=a.t-hit;
   wake.set(land.x+a.dist-offset,land.z,age);
   if(a.name==='breach'){
-   if(u>=beats.sink)wake.set(.71,6.19,u-beats.sink);
-   else if(u>=beats.rise)wake.set(0,6.27,u-beats.rise);
+   const f=a.fight;
+   if(f.u>=beats.sink)wake.set(f.sinkX,f.sinkZ,f.u-beats.sink);
+   else if(f.u>=beats.rise)wake.set(0,6.27,a.age-f.events[1].at);
   }
   plume.visible=age<1.67;
   if(plume.visible){

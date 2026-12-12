@@ -1,4 +1,4 @@
-import {beats as b} from './guard.js?v=5';
+import {foley} from './foley.js?v=6';
 // Mechanical foley, synthesized locally. Sub transients share their envelope
 // with higher plate modes so impacts still have definition on small speakers.
 const {sin,cos,exp,PI,tanh}=Math,twopi=2*PI;
@@ -24,10 +24,10 @@ export function synth(ctx=new AudioContext()){
  const wet=ctx.createGain();wet.gain.value=.32;
  mix.connect(ir).connect(wet).connect(limiter);
  const sounds=new Set();
- function play(buf,volume,pan=0,rate=1,loop=false){
+ function play(buf,volume,pan=0,rate=1,loop=false,offset=0,length){
   const s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();
   s.buffer=buf;s.loop=loop;s.playbackRate.value=rate;g.gain.value=volume;p.pan.value=pan;
-  s.connect(g).connect(p).connect(mix);s.start();sounds.add(s);s.onended=()=>sounds.delete(s);
+  s.connect(g).connect(p).connect(mix);if(length)s.start(0,offset,length);else s.start();sounds.add(s);s.onended=()=>sounds.delete(s);
   return {s,g:g.gain,pan:p.pan};
  }
  function resonance(hz,decay){
@@ -119,6 +119,10 @@ export function synth(ctx=new AudioContext()){
  const engine=play(diesel,.15,0,1,true);
  play(surf,.36,-.25,1,true);play(surf,.31,.65,.83,true);
  const voices=new Set();
+ const bank=foley(ctx,(buf,vol,pan,pitch,offset,length)=>{
+  const {s}=play(buf,vol,pan,pitch,false,offset,length);
+  voices.add(s);s.onended=()=>{sounds.delete(s);voices.delete(s);};
+ });
  let event=-1,splashed=-11,snapped=-1,toss=-1,lastMode=-1,lastLift=-1;
  const grounded=[true,true,true,true];
  let enabled=false,capture=false,reply=Infinity,cool=0,bolt=-10,vent=-10,grr=-15,step=0,crash=-1,clack=0;
@@ -146,32 +150,33 @@ export function synth(ctx=new AudioContext()){
   function hit(buf,vol,pan=0,pitch=1){
    const {s}=play(buf,vol,pan,pitch*rate);voices.add(s);s.onended=()=>{sounds.delete(s);voices.delete(s);};
   }
+  const action=(id,cry)=>bank(id,{pitch:1,cry},rate,head.pan);
   if(a.name==='breach'){
    if(encounter!==a.serial){encounter=a.serial;previous=a.age-.081;}
-   const cue=t=>previous<t&&t<=a.age&&a.age-t<.12;
-   if(cue(.36))hit(sonar,.41,.48);
-   if(cue(b.rise))hit(splash,.97,.39,.76);
-   if(cue(3.79))hit(breachVoice,.53,.41,.74);
-   if(cue(b.far)||cue(b.near)){
-    hit(crack,.88,.26,a.age<5?.93:.71);hit(feet[2],.73,.29,.85);
+   const f=a.fight;
+   for(const {at,id} of f.events){
+    if(at<=previous||at>a.age||a.age-at>.13)continue;
+    const sampled=bank(id,f,rate);
+    // Keep a little of the synthesized sub impact under the field sounds.
+    if(['crush','ram','check','toss','drag','miss','uppercut','first','second','rake'].includes(id))
+     hit(feet[id==='crush'?2:1],sampled?.31:.87,head.pan,id==='crush'?.63:.83);
+    if(sampled)continue;
+    switch(id){
+     case 'churn':hit(sonar,.41,.48);break;
+     case 'sink':case 'breach':hit(splash,.97,.39,.76);break;
+     case 'call':case 'threat':hit(breachVoice,.53,.41,.74);break;
+     case 'bark':case 'answer':hit(snarlBack,.49,head.pan,1.21);break;
+     case 'first':case 'second':case 'miss':hit(crack,.88,.26,.83);break;
+     case 'wrench':case 'strain':case 'scrape':hit(shear,.41,.12,.78);break;
+     case 'victory':hit(throat(3,3.52),.85,head.pan);break;
+     default:hit(chain,.77,.05,.71);
+    }
    }
-   if(cue(5.27))hit(snarlBack,.49,head.pan,1.21);
-   if(cue(b.ram)||cue(b.check)||cue(b.rake)){
-    hit(feet[1],.91,head.pan,a.age<7?.72:.94);hit(chain,.79,.07,.55);
-   }
-   if(cue(7.72))hit(hiss,.2,-.34,.49);
-   if(cue(9.88))hit(shear,.46,-.21,1.09);
-   if(cue(b.catch))hit(crack,.53,head.pan,1.31);
-   if(cue(12.29))hit(shear,.41,.12,.78);
-   if(cue(b.rip)){hit(chain,.91,0,.45);hit(crack,.81,0,.82);hit(breachVoice,.56,.42,1.16);}
-   if(cue(b.drop))hit(feet[0],.57,-.29,1.42);
-   if(cue(15.69))hit(snarlBack,.64,-.36,.87);
-   if(cue(b.slam)){hit(feet[2],1.06,0,.64);hit(crack,.89,0,.53);hit(chain,.88,.42,.48);}
-   if(cue(b.sink)){hit(splash,1.14,.44,.62);hit(thunder,.34,.47,1.52);}
    previous=a.age;
   }
   if(a.name==='grab'&&a.age>=3.88&&a.age<3.98&&a.serial!==fracture){
-   fracture=a.serial;hit(a.choice?crack:shear,.66,head.pan,1.27);
+   fracture=a.serial;
+   if(!action(a.choice?'first':'rake'))hit(a.choice?crack:shear,.66,head.pan,1.27);
   }
   if(a.hunt&&a.lunge>.08&&!capture){capture=true;hit(throat(3,1.59),.73,head.pan,1.22);}
   if(!a.hunt||!a.lunge)capture=false;
@@ -197,14 +202,16 @@ export function synth(ctx=new AudioContext()){
    }
   });
   if(lastMode!==a.serial){lastMode=a.serial;if(a.name==='watch'||a.name==='turn'||a.name==='scent')hit(chain,.41,0,.68);}
-  if(a.callTime>=0&&a.callTime<.37&&a.serial!==event){
+  if(!a.fight&&a.callTime>=0&&a.callTime<.37&&a.serial!==event){
    event=a.serial;if(a.name==='call')reply=a.t+5.24;
    const duration=a.name==='rise'?2.65:a.name==='feint'?1.59:3.52;
-   hit(throat(a.voice,duration),.91*head.gain,head.pan,slow?.31:1);
+   const sample=a.name==='feint'?'bark':a.name==='rise'?'snarl':'victory';
+   const layered=action('victory',sample);
+   hit(throat(a.voice,duration),(layered?.29:.91)*head.gain,head.pan,slow?.31:1);
   }
   if(a.rear>.15&&lastLift!==a.serial){lastLift=a.serial;hit(hiss,.21,0,.49);hit(chain,.35,0,.39);}
   if(a.grip>.61&&snapped!==a.serial){snapped=a.serial;hit(chain,.89,-a.bank*.36,.78);hit(feet[1],.43,0,1.27);}
   if(a.hurl>.47&&toss!==a.serial){toss=a.serial;hit(hiss,.27,0,.75);hit(chain,.59,0,.92);}
-  if(a.splash!==splashed){splashed=a.splash;if(a.t-a.splash<.17)hit(splash,.85,-a.bank*.46);}
+  if(a.splash!==splashed){splashed=a.splash;if(a.t-a.splash<.17&&!action('sink'))hit(splash,.85,-a.bank*.46);}
  }};
 }

@@ -1,15 +1,14 @@
-import {stage} from './guard.js?v=5';
 import {senses} from './sense.js?v=5';
 import {hunt} from './hunt.js?v=4';
 import {shots} from './camera.js?v=4';
 import {rainTime} from './forge.js?v=4';
-import {instinct} from './instinct.js?v=5';
-import {synth} from './sound.js?v=5';
+import {instinct} from './instinct.js?v=6';
+import {synth} from './sound.js?v=6';
 import * as T from 'three';
-import {lens} from './lens.js?v=5';
+import {lens} from './lens.js?v=6';
 import {OrbitControls} from '../anatomy-studio/vendor/OrbitControls.js';
-import {build} from './hound.js?v=5';
-import {basin} from './basin.js?v=5';
+import {build} from './hound.js?v=6';
+import {basin} from './basin.js?v=6';
 import {V,pi,sin,cos} from './forge.js?v=4';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
@@ -46,7 +45,7 @@ function animate(dt){
  hound.pose(act,look);world.update(act,hound,dt,walk);
  rainTime.value.set(act.t,act.rain);
  const queued=director.queued;
- const text=(act.name==='breach'?'Guard · '+stage(act.age):act.mood+' · '+labels[act.name])+(queued?'  /  Next: '+labels[queued]:'');
+ const text=(act.name==='breach'?'Guard · '+act.fight.title:act.mood+' · '+labels[act.name])+(queued?'  /  Next: '+labels[queued]:'');
  if($('activity').textContent!==text)$('activity').textContent=text;
  if(audio)audio.update(act,hound,slow,optics.eye);
 

@@ -2,7 +2,7 @@
 // coordinates, never camera coordinates, so it stays behind on a patrol.
 import * as T from 'three';
 import {V,rand,bitmap,glow,group,box,rod,part,cyl,bake,bevel,cone,iron,brass,pewter,hex,pi,sin,cos,X} from './forge.js?v=4';
-import {beats as b,ramp as s} from './guard.js?v=5';
+import {ramp as s} from './guard.js?v=6';
 const wrap=x=>T.MathUtils.euclideanModulo(x+30,60)-30;
 const ash=0x262023,oak=0xa36a39;
 function splinter(g,x,y,z,w,h,d,tilt,c){
@@ -54,16 +54,16 @@ function jet(scene,small){
  };
  const mist=new T.Points(geo,mat);mist.frustumCulled=false;scene.add(mist);
  return a=>{
-  const u=a.age,exit=u>17.65,age=u-(exit?17.91:2.97);
+  const u=a.fight?.u??0,exit=u>17.65,age=u-(exit?17.91:2.97);
   mist.visible=age>=0&&age<2.6;
   if(!mist.visible)return;
   mat.opacity=.82*(1-s(age,1.12,2.21));mat.size=(exit?.188:.146)+.057*age;
   for(let i=0;i<n;i++){
    const j=i*4,q=seed[j]*2*pi,t=age-seed[j+1]*.54;
    const d=1.08+t*(.66+seed[j+2]*2.4);
-   data[3*i]=(exit?.73:-.27)+cos(q)*d;
+   data[3*i]=(exit?a.fight.sinkX:-.27)+cos(q)*d;
    data[3*i+1]=t<0?-8:-.62+t*((exit?4.7:3.17)+seed[j+3]*5.98-1.81*mix.array[i]-5.36*t);
-   data[3*i+2]=(exit?6.21:6.4)+sin(q)*d;
+   data[3*i+2]=(exit?a.fight.sinkZ:6.4)+sin(q)*d;
   }
   geo.attributes.position.needsUpdate=true;
  };
@@ -141,27 +141,28 @@ export function wreckage(scene,small,marks){
    c.restore();
   }
   marks.needsUpdate=true;
-  const old=piles.find(o=>o.here&&Math.abs(wrap(o.x-x))<.83);
+  const old=piles.find(o=>o.here&&Math.abs(wrap(o.x-x))<.83&&Math.abs(o.z-z)<.75);
   const piece=old||piles[slot++%piles.length];
   Object.assign(piece,{x,z:z-.19,here:true,time:a.t});
   hit(a,at,true,1.13);
  }
  function contacts(a,hook,strike,arms){
   if(last!==a.serial){last=a.serial;prior=-1;}
-  const crossed=t=>prior<t&&a.age>=t;
-  if(crossed(b.far))tear(a,where.set(1.44,.18,3.23));
-  if(crossed(b.near))tear(a,where.set(-1.44,.18,3.23));
-  if(crossed(b.ram)||crossed(b.check))hit(a,where.copy(hook).add(wear.set(-.28,.29,.02)),false,1.22);
-  if(crossed(b.rake))hit(a,strike,false,1.12);
-  if(crossed(10.61))hit(a,strike,false,.42);
-  if(crossed(b.catch))hit(a,hook);
-  if(crossed(12.38))hit(a,hook,false,.49);
-  if(crossed(b.rip))hit(a,hook,false,1.29);
-  if(crossed(13.92)||crossed(14.39)||crossed(15.83)||crossed(16.55))hit(a,arms[0].to,false,.48);
-  if(crossed(b.drop))hit(a,arms[0].palm.position,false,.47);
-  if(crossed(b.slam)){
-   hit(a,where.copy(hook).add(wear.set(0,.29,0)),false,1.48);
-   tear(a,where.set(0,.16,3.29));
+  const f=a.fight;
+  for(const {at,id} of f.events){
+   if(prior>=at||at>a.age)continue;
+   switch(id){
+    case 'first':case 'second':tear(a,where.set(f.lead*(id==='first'?1:-1)*(1.44+f.drift),.18,3.23));break;
+    case 'miss':tear(a,where.set(-f.side*.24,.16,1.82));break;
+    case 'ram':case 'check':case 'uppercut':case 'grind':case 'bite':case 'rip':case 'crush':case 'drag':case 'toss':
+     hit(a,where.copy(hook).add(wear.set(-.22,.24,.02)),false,id==='grind'?.53:1.22);
+     if(id==='crush')tear(a,where.set(0,.16,3.29));
+     break;
+    case 'rake':case 'spark':hit(a,strike,false,id==='rake'?1.12:.42);break;
+    case 'short':hit(a,arms[0].to,false,.48);break;
+    case 'shortHigh':hit(a,hook,false,.45);break;
+    case 'drop':hit(a,arms[0].palm.position,false,.47);break;
+   }
   }
   prior=a.age;
  }
@@ -172,7 +173,7 @@ export function wreckage(scene,small,marks){
   }
   for(const burst of bursts)burst.update(a.t);
   flare.intensity=32*Math.exp(-13*(a.t-lit));
-  if(a.name==='breach')plume(a);else plume({age:0});
+  plume(a);
  }
  return {update,contacts,hit};
 }

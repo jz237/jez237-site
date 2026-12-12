@@ -1,11 +1,12 @@
 // The behavior director runs on simulation time. Commands are queued until the
 // feet are down and any carried object is clear of the jaws.
-import {guard,beats} from './guard.js?v=5';
+import {encounter,sample} from './encounter.js?v=6';
+import {guard} from './guard.js?v=6';
 import {MathUtils as M} from 'three';
 const {sin,cos,PI}=Math;
 const span=(t,a,b)=>M.smootherstep(t,a,b);
 const pulse=(t,a,b,c,d)=>span(t,a,b)*(1-span(t,c,d));
-const lengths={sleep:13,stare:4,stretch:5,unjam:4,shake:3.2,purge:4,breach:beats.end,watch:4.7,run:3.8,prowl:4.9,turn:4.05,rise:5.45,grab:7.85,feint:3.5,scent:4.25,call:4.55};
+const lengths={sleep:13,stare:4,stretch:5,unjam:4,shake:3.2,purge:4,watch:4.7,run:3.8,prowl:4.9,turn:4.05,rise:5.45,grab:7.85,feint:3.5,scent:4.25,call:4.55};
 const phrases=[
  ['prowl','watch','feint','rise','turn','run','grab','scent','turn','call'],
  ['watch','feint','prowl','grab','turn','rise','run','scent','turn','call'],
@@ -17,6 +18,7 @@ export function instinct(){
  function begin(name){
   if(a.name==='turn')flip=!flip;
   a.name=name;a.age=0;a.serial++;sign=flip?-1:1;
+  a.fight=name==='breach'?encounter():null;
   if(name==='grab'){a.choice=variant++%2;a.remaining=3.42;}
   if(name==='rise'||name==='call'||name==='feint')a.voice=voice++%4;
  }
@@ -41,13 +43,14 @@ export function instinct(){
  }
  function tick(dt){
   a.age+=dt;a.t+=dt;
-  if(a.age>=(lengths[a.name]??Infinity))advance();
+  if(a.age>=(a.fight?.duration??lengths[a.name]??Infinity))advance();
+  if(a.fight)sample(a.fight,a.age);
   const u=a.age,n=a.name,s=a.t;
   const approach=pulse(u,0,.42,1.43,2.06);
   const rate=n==='manual'?manual:n==='run'?1.34:n==='prowl'?.403:0;
   a.speed+=(rate-a.speed)*(1-Math.exp(-dt*5.6));
   a.move+=(Number(rate>0)-a.move)*(1-Math.exp(-dt*5.2));
-  if(n==='breach'&&u>6.64&&u<8.51)a.phase+=dt*1.17;
+  if(a.fight?.name==='press'&&a.fight.u>6.64&&a.fight.u<8.51)a.phase+=dt*1.17;
   if(n==='grab'){
    // The cargo is stationary. Advance the deck by the exact distance left
    // under the approach curve, then plant the feet before the bite.

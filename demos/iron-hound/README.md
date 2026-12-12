@@ -1,6 +1,6 @@
 # Iron Hound · Blackwater Pier · IH / 037
 
-Real-time interpretation of Jez’s mechanical creature. The cover is a browser-rendered frame. No source photo, model, film, or audio download is needed. Serve the repository over HTTP; the local import map shares Three.js r180 and its MIT license in ../anatomy-studio/vendor/.
+Real-time interpretation of Jez’s mechanical creature. The cover is a browser-rendered frame. No source photo, model or film download is needed. Sound is optional. Serve the repository over HTTP; the local import map shares Three.js r180 and its MIT license in ../anatomy-studio/vendor/.
 
 Auto starts a patrol. The opening includes a close lunge. Dragging the camera disables the directed push-in until Full view is selected. Reduced motion starts paused and omits the push-in. Enable the speaker to hear the machinery. Space pauses motion, H hides controls, F requests fullscreen. Drag to orbit, pinch or scroll to zoom, right-drag to pan. Double-click or double-tap a moving part to track it. Full view or Escape releases it.
 
@@ -9,7 +9,7 @@ Idle, Stalk and Run select continuous manual motion. Lunge, Turn, Rear, Grab and
 - instinct.js sequences three patrol phrases on simulation time. hound.js rigs the creature, solves each leg through moving contact points and uses the pelvis as the pivot for rising.
 - forge.js batches the components and textures metal in part-local coordinates. basin.js builds the wet pier, rain and lighting. tide.js displaces a water grid with crossing waves, surface chop and splash wakes. The physical cargo is animated along the deck, then tied to the jaw and released on a ballistic arc.
 - lens.js provides optical zoom and depth-based shading. Detail is finite and small internal parts may intersect at extreme poses. Coarse pointers and small screens omit offscreen mirror and occlusion passes but keep the rig and waves.
-- sound.js synthesizes the motor, hydraulic hiss, footsteps, water and calls with Web Audio, with a procedural impulse response and compression. No sample files or external services.
+- sound.js synthesizes the motor, hydraulic hiss, footsteps, water and calls with Web Audio, with a procedural impulse response and compression. The optional v6 audio bank is served locally; no external service is contacted during playback.
 
 ## Night watch / v3
 
@@ -21,7 +21,7 @@ Walk pier and The Hunt use the same fixed 44 m playable section. Drag to look, u
 
 - sense.js blends gaze, memory, fatigue and drive heat with instinct.js. loom.js rigs the moving hoses, vents and exhaust. diagnostics.js groups instanced parts by function, animating separation from their live transforms.
 - harbor.js controls weather, sky lighting, ships and beacon; spray.js coordinates the swimmer, foot pressure, scarring, jets and debris. The atlas repeats after 60 m of treadmill travel. Fluid, steam, damage and heat are visual approximations.
-- hunt.js uses container bounds for both occlusion and movement, plus a lane-based patrol with pursuit, memory and end-of-cover checks. camera.js composes the director shots. Audio is synthesized locally and starts only on user request.
+- hunt.js uses container bounds for both occlusion and movement, plus a lane-based patrol with pursuit, memory and end-of-cover checks. camera.js composes the director shots. Sound starts only on user request.
 
 ## Salt and steel / v4
 
@@ -33,8 +33,16 @@ The entrance to the jaw is hollow: look down the axis to see successive counter-
 
 ## Hold the line / v5
 
-Tap **Battle** by Modes to call up Undertow, or leave Auto untouched for the first eight seconds. The encounter runs for 23.6 simulation seconds and returns to patrol (or the selected manual gait). A request during a committed action queues behind it. Choose Full view to get the directed camera back after dragging. Pause or use ¼× to inspect the contact poses. Walk and The Hunt stay separate.
+Tap **Battle** by Modes to call up Undertow, or leave Auto untouched for the first eight seconds. The original v5 encounter ran for 23.6 simulation seconds and returned to patrol (or the selected manual gait). A request during a committed action queues behind it. Choose Full view to get the directed camera back after dragging. Pause or use ¼× to inspect the contact poses. Walk and The Hunt stay separate.
 
 - guard.js coordinates the turn, recoil, jaw lock and final counter with the camera and sound cues. undertow.js extends the swimmer into an articulated offshore salvage machine. Its moving snout is limited by the Hound's bite point; the wrist follows the jaw during the struggle, then the severed hand tumbles out onto the deck.
 - wreckage.js records tears in the deck atlas. Both the floor and mirror omit torn areas. Lifted timber, straps and the latest severed claw move with the pier. The Hound's hit shoulder stays buckled and discolored. Grab also buckles the crate or drum before the throw.
 - Damage is visual, not collision geometry. It lasts within the page, with bounded pools for debris and the existing 60 m deck repeat. Each boarding attempt begins with an intact swimmer. The encounter is choreographed, not a rigid-body simulation. Hound diagnostics still apply to the Hound alone.
+
+## Changing tides / v6
+
+Every Auto encounter and Battle request draws a fresh sequence. Undertow stalks, flanks or vaults out of the channel. Two or three exchanges follow: locking horns, sidestepping a deck strike, ducking a sweep and countering, or trading rushes. Some fights include a forearm capture and tear. The Hound finishes with a hammer drop, a sideways throw or a struggle at the edge.
+
+- encounter.js draws 36 ordered exchange lists × 2 wrist outcomes × 3 finishes. All 216 are used before a shuffle repeats within a continuous page visit. Entrance, side, grip spacing, camera, tempo and pitch vary separately. The previous entrance, lead exchange and finish are remembered in session storage when available. Damage and the full shuffle reset on reload.
+- The schedule is in simulation seconds. guard.js, undertow.js, wreckage.js and sound.js share the same contacts. Pause, quarter speed, orbit and inspection still work. The Hunt is separate.
+- Enable sound to fetch blackwater.mp3 once. The clip list in foley.js indexes 16 original ElevenLabs Sound Effects v3 cues (eleven_text_to_sound_v3, 44.1 kHz). The MP3 comment contains the prompt and settings for each. Short fades and silent guards isolate neighboring clips. Synthesized motors, room reflections and impact bass continue beneath the samples. Synth cues cover loading and unavailable audio.
