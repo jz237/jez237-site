@@ -38,7 +38,7 @@ Choose one of these local addresses after opening the built file, or follow the 
 
 ## How the water works
 
-The camera, animals, limestone, sand and gallery share one 3D scene. Refraction uses a 1.333 water index. A ray–sphere intersection and a vertex projection approximate the curved viewing path, with a bounded correction at the limb. Surface disturbances are stored as up to eight impulses on the sphere. Their normals also perturb a refracted light map. A second camera draws the basalt reflection. A depth pass for the reef and a moving one for the animals limit the projected light. Cubemaps supply reflected views beyond the current camera. Distant secondary growth uses coarser rings and the player can lower the render scale automatically.
+The camera, animals, limestone, sand and gallery share one 3D scene. Refraction uses a 1.333 water index. A ray–sphere intersection and a vertex projection approximate the curved viewing path, with a bounded correction at the limb. Surface disturbances are stored as up to eight impulses on the sphere. Their normals also perturb a refracted light map. A second camera draws the basalt reflection. At a grazing waterline the renderer reuses that camera’s scratch buffer for the gallery as seen through the dry part of the lens. Each ray clears the surface at a slightly different time. A depth pass for the reef and a moving one for the animals limit the projected light. Cubemaps supply reflected views beyond the current camera. Distant secondary growth uses coarser rings and the player can lower the render scale automatically.
 
 Plankton store the latest 600 spatial samples in memory until reload. A separate fixed-size pool animates the visible trails. A visited stroke comes back on the sphere and in a second drifting strand beside the butterflyfish. The soundtrack is written in Web Audio. An aquarium clock, a film clock and the audio clock can run independently.
 
@@ -70,3 +70,4 @@ Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wik
 - `drift.js`, `memory.js` and `pearl.js` cover suspended debris, touch response, the bounded record of gestures, wakes, the rising bubble and the drop.
 - `sound.js` holds the complete music score, timbres and ambient sound synthesis. Sound begins on interaction. A sample-aligned set of short convolutions recreates each long reverb. The player prepares them on successive frames to keep the first click responsive.
 - `qa/` contains the browser test scripts. See [test instructions](qa/README.md).
+- `export/` can make a separate [1080p film with chapter markers](export/README.md) for screens without WebGL.

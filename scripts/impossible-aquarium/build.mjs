@@ -5,7 +5,7 @@ import path from 'node:path';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const dest=process.argv[2]||'build';
 const dev=process.argv.includes('--dev');
-const result=await build({entryPoints:['src/main.js'], bundle:true, minify:!dev,
+const result=await build({absWorkingDir:process.cwd(),entryPoints:['src/main.js'], bundle:true, minify:!dev,
   target:'es2021', write:false, legalComments:'inline', format:'iife',
   loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},
   define:{DEV: JSON.stringify(dev)}});

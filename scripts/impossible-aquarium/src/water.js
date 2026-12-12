@@ -175,7 +175,8 @@ export function waterLens(U){
  return quad(U,common+environment+`
  varying vec2 tc;
  uniform mat4 invP,wCam;
- uniform sampler2D frame;
+ uniform sampler2D frame,dryFrame;
+ uniform float splitEye;
  uniform vec2 eyeSize;
  uniform float shotFocus,aperture,low;
  vec3 look(vec2 uv){
@@ -282,6 +283,22 @@ export function waterLens(U){
      c.rgb=mix(c.rgb,mix(folds,edgeLight*day,.57),meniscus*.78);
      c.rgb+=vec3(.173,.272,.292)*peak((port-.0036)/.00061)*(.24+.74*sat(.38+swell(entry).x*33.+motion*42.))*day;
      c.rgb*=1.-.42*lip;
+   }
+   if(splitEye>.5){
+     // Sweep the horizon through the finite aperture. The signed clearance
+     // at each ray's closest approach determines which portion sees air.
+     // Match the changing slope and the disturbance at the port.
+     float up=dot(centre,ray);
+     float miss=(R+h)*sqrt(max(0.,1.-sq(min(0.,up))))-R;
+     float split=1.-smoothstep(.054,.068,abs(h));
+     float lift=.011+.020*smoothstep(-.04,.205,up)+clamp((port-h)*.36,-.0035,.015);
+     float arc=miss+lift;
+     float width=.008+.016*smoothstep(.068,.382,up);
+     float cut=smoothstep(-width,width-.003,arc);
+     vec4 dry=texture2D(dryFrame,tc);
+     float w=cut*split;
+     vec3 light=mix(sqrt(max(c.rgb,vec3(0.))),sqrt(max(dry.rgb,vec3(0.))),w);
+     c=vec4(light*light,mix(c.a,dry.a,w));
    }
    gl_FragColor=c;
  }`);

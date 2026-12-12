@@ -16,7 +16,7 @@ export function lighting(){
     pulses:unit(Array.from({length:8},()=>new T.Vector4(0,1,0,100))),
     impulses:unit(new Float32Array(8)), pulseCount:unit(0), pulseTime:unit(0), activeTouch:unit(new T.Vector4(0,0,0,0)),
     accent:unit(0), showTest:unit(0), panic:unit(0), shotFocus:unit(8), aperture:unit(0),
-    frame:unit(null), illum:unit(null), diffusion:unit(null), exposure:unit(1), low:unit(0),
+    frame:unit(null), illum:unit(null), dryFrame:unit(null), splitEye:unit(0), exposure:unit(1), low:unit(0),
   };
   return U;
 }

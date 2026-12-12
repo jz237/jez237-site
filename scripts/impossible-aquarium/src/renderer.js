@@ -134,6 +134,7 @@ export function stage(canvas,{test=false}={}){
  const sky=horizon(U,scene);
  const main=target(2,2,true,hdr),mirror=target(2,2,true,hdr),water=target(2,2,false,hdr),refraction=target(2,2,false,hdr),bloom=target(2,2,false,hdr);
  U.mirror.value=refraction.texture;
+ U.dryFrame.value=mirror.texture;
  const smap=(n)=>{
    const a=new T.WebGLRenderTarget(n,n);
    a.depthTexture=new T.DepthTexture(n,n,T.UnsignedIntType);
@@ -213,6 +214,15 @@ export function stage(canvas,{test=false}={}){
    if(api.life)for(const f of api.life.actors)f.edge.visible=!secondary&&U.aperture.value>.01;
    ocean.visible=!distant||volume.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(ball);
  }
+ function crossesHorizon(camera,dist){
+   if(Math.abs(dist-6)>=.069)return false;
+   // A lens pointing directly into the reef cannot see the horizon.
+   // Bound the corners even for the offset and portrait frusta.
+   const a=camera.getWorldDirection(dir).dot(camera.position)/dist;
+   const p=camera.projectionMatrix.elements;
+   const corner=Math.hypot((1+Math.abs(p[8]))/p[0],1/p[5]);
+   return a+corner*Math.sqrt(Math.max(0,1-a*a))>-.29*Math.hypot(1,corner);
+ }
  function render(out=null){
    renderer.info.reset();caustics.render(renderer);
    if(frames%2===0||U.low.value<.5)shadows(false);
@@ -234,7 +244,18 @@ export function stage(canvas,{test=false}={}){
      detail(reflected,true,true);draw(reflected,mirror,refraction);
      floor.visible=mist.visible=true;
    }
+   // The reflected floor has already been resolved into refraction. While
+   // the pupil straddles the surface, reuse the raw mirror target for the
+   // view through the dry part of the aperture. It has the same parallax as
+   // the real room even when a ray starts a few millimetres underwater.
+   if(crossesHorizon(camera,dist)){
+     ocean.visible=sky.visible=false;
+     renderer.setRenderTarget(mirror);renderer.render(scene,camera);
+     ocean.visible=sky.visible=true;
+     U.splitEye.value=1;
+   }
    detail(camera,dist>6.01,false);draw(camera,main,water);
+   U.splitEye.value=0;
    ocean.visible=true;
    U.frame.value=water.texture;bright(renderer,bloom);
    U.illum.value=bloom.texture;composite(renderer,out);
