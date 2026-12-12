@@ -1,5 +1,29 @@
 [
   {
+    "id": "036",
+    "title": "The God Machine",
+    "category": "Three.js · Interactive science fiction",
+    "description": "Touch the golden heart of an astronomical clock. Follow a pulse of light through its brass gears as six arms unfold and the iris opens onto a universe of its own.",
+    "url": "the-god-machine/",
+    "image": "assets/the-god-machine.jpg",
+    "imageAlt": "An engraved brass orrery with a luminous amber heart suspended against a cold blue sun",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-god-machine",
+    "features": [
+      "A 34-second continuous camera shot",
+      "Six planetary gear trains and a twelve-blade iris",
+      "An original score synchronized to the machinery",
+      "Drag to orbit, pinch or scroll to zoom, tap a part to follow"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Web Audio",
+      "Self-hosted"
+    ],
+    "note": "Click the heart or press Space to begin. H returns home, R replays, F toggles fullscreen and M toggles sound. Headphones recommended."
+  },
+  {
     "id": "035",
     "title": "The Last Boring Slide",
     "category": "WebGL · Animated presentation",

@@ -1,0 +1,199 @@
+import * as T from './vendor/three.module.js'
+import {studio,rand,group,tau,PI} from './forge.js'
+import {build,ease} from './machine.js'
+const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
+if(!gl){document.body.innerHTML='<main><img style="width:100%" src="captures/opening.jpg">WebGL 2 is unavailable. Enable hardware acceleration and reopen in a current browser. An offline still is included in the captures folder.</main>';throw Error('WebGL2 unavailable')}
+let renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13
+const scene=new T.Scene,camera=new T.PerspectiveCamera(39,1,.05,250),V=T.Vector3
+scene.background=new T.Color(0x020309)
+studio(renderer,scene)
+function key(col,p,x,y,z){let o=new T.DirectionalLight(col,p);scene.add(o);o.position.set(x,y,z)}
+key(0xffdeb1,2.34,-4,6,4);key(0x98cfff,3.4,5,2,-3);key(0xb4daff,.85,3,-1,2)
+function light(c,i,d,x,y,z){let o=new T.PointLight(c,i,d);scene.add(o);o.position.set(x,y,z);return o}
+let heart=light(0xff8524,3,5,0,0,1.1)
+let rimLight=light(0x9cd8ff,91,15,3,5,2); light(0xff9b42,42,11,-5,-3,1.6);let machine=build(scene)
+function flare(){
+ let c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d'),g=ctx.createRadialGradient(128,128,0,128,128,128)
+ for(let [x,a] of [[0,1],[.05,.74],[.13,.34],[.32,.1],[.65,.027],[1,0]])g.addColorStop(x,'rgba(255,255,255,'+a+')')
+ ctx.fillStyle=g;ctx.fillRect(0,0,256,256);return new T.CanvasTexture(c)
+}
+let glow=flare()
+function shine(parent,col,size,x,y,z){
+ let o=new T.Sprite(new T.SpriteMaterial({color:col,map:glow,blending:T.AdditiveBlending,depthWrite:false,transparent:true,toneMapped:false}))
+ parent.add(o);o.position.set(x,y,z);o.scale.setScalar(size);return o
+}
+let halo=shine(scene,0xff9b32,3,0,0,.86),star=shine(scene,0xffead0,.68,0,0,.89)
+let points=[]
+for(let i=0;i<4600;i++){let p=new V(rand()-.5,rand()-.5,rand()-.5).normalize().multiplyScalar(120);points.push(p)}
+scene.add(new T.Points(new T.BufferGeometry().setFromPoints(points),new T.PointsMaterial({color:0xb5c8ec,size:.193})))
+let sun=shine(scene,0x7bbaff,40,2,13,-27);shine(scene,0xd7ebff,3,2,13,-27);shine(scene,0xffffff,.65,2,13,-27)
+import {universe} from './cosmos.js'
+import {optics} from './lens.js'
+import * as audio from './music.js'
+const cosmos=universe(scene,machine.sets,shine),post=optics(renderer)
+renderer.info.autoReset=false
+let pulse=light(0xffbf68,0,4,0,0,1),birth=light(0x8fcaff,0,13,0,0,-1)
+let sparks=[]
+for(let i=0;i<6;i++){
+ let a=i*PI/3
+ for(let s of [-1,1])sparks.push(shine(scene,0xffdb87,1.3,0,0,.39))
+}
+// Light shafts: integrate filaments along a finite, noise-modulated cone.
+let shaft=new T.Mesh(new T.ConeGeometry(2.75,7,64,1,true).rotateX(-PI/2).translate(0,0,3.5),
+ new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,
+ uniforms:{power:{value:0}},vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 v;uniform float power;void main(){float a=v.x*6.283185;float k=.32+.18*sin(57.*a)+.1*sin(123.*a)+.19*cos(19.*a);gl_FragColor=vec4(vec3(.49,.71,1.)*k*power*v.y*v.y,1.);}`}))
+scene.add(shaft)
+let quality=1,base=1
+function resize(){
+ camera.aspect=innerWidth/innerHeight;base=Math.max(1,1.28/camera.aspect)
+ renderer.setPixelRatio(Math.min(1.55,devicePixelRatio,Math.sqrt(2600000/innerWidth/innerHeight))*quality)
+ renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()
+}
+resize();window.onresize=resize
+const nav=document.querySelector('nav'),diag=document.querySelector('pre'),buttons=[...nav.children]
+let tickPhase=0,t=-1,clock=0,hover=0,hot=false,tour=true,follow=null,manual=false,paused=false
+let aim=new V(),eye=new V(),dist=22,goal=22,yaw=0,pitch=0,roll=0,local=new V(),from,blend=0
+let sleep,held=new Map(),drag=0,space=0
+function wakeUI(){
+ nav.classList.remove('sleep');clearTimeout(sleep);sleep=setTimeout(()=>{nav.classList.add('sleep');document.activeElement?.blur()},2650)
+}
+let ray=new T.Raycaster(),mouse=new T.Vector2()
+function point(e){mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)}
+function overHeart(){
+ let v=new V(0,0,.65).project(camera)
+ return t<0&&v.z>-1&&v.z<1&&Math.hypot((v.x-mouse.x)*camera.aspect,v.y-mouse.y)<Math.max(.08,2/camera.position.length())
+}
+function release(){
+ if(!manual){
+ let d=eye.clone().sub(aim);goal=dist=d.length();yaw=Math.atan2(d.x,d.z);pitch=Math.asin(d.y/dist)
+ }
+ manual=true;follow=null;blend=0;tour=false
+}
+function reset(play){
+ from=[eye.clone(),aim.clone(),roll];blend=1;t=play?0:-1;manual=false;tour=play;follow=null;hot=false
+}
+function action(i){
+ audio.enable()
+ if(i===0)reset(false)
+ if(i===1||i===3)reset(true)
+ if(i===2)release()
+ if(i===4){audio.mute();buttons[4].textContent=audio.muted?'×':'♫'}
+ if(i===5)(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})
+}
+buttons.forEach((b,i)=>{b.onclick=()=>{action(i);b.blur()};b.setAttribute('aria-label',b.title)})
+onkeydown=e=>{
+ if(e.repeat)return
+ if(e.key==='d'||e.key==='D')diag.hidden=!diag.hidden
+ let i=['h',' ','x','r','m','f'].indexOf(e.key.toLowerCase())
+ if(i>=0&&e.target.tagName!=='BUTTON'){e.preventDefault();action(i);wakeUI()}
+}
+function pick(){
+ ray.setFromCamera(mouse,camera)
+ if(eye.z<-3&&aim.z<-5)return
+ for(let s of machine.sets)s.boundingSphere=null
+ let hit=ray.intersectObjects(machine.sets,false)[0]
+ if(!hit)return
+ let part=hit.object.userData.parts[hit.instanceId]
+ release();follow=part.parent;local.copy(hit.point);follow.worldToLocal(local)
+ goal=Math.min(1.85,Math.max(.15,dist*.48))
+}
+function span(){let [a,b]=held.values();return a.distanceTo(b)}
+function zoom(f){
+ if(!manual)release()
+ goal=T.MathUtils.clamp(goal*f,.072,65)
+}
+canvas.onpointerdown=e=>{
+ audio.enable();point(e);wakeUI();canvas.setPointerCapture(e.pointerId)
+ held.set(e.pointerId,new T.Vector2(e.clientX,e.clientY));drag=0
+ if(held.size===2){space=span();drag=10}
+ hot=overHeart()
+}
+canvas.onpointermove=e=>{
+ point(e);wakeUI()
+ hot=overHeart();canvas.style.cursor=hot?'pointer':held.size?'grabbing':'grab'
+ let l=held.get(e.pointerId);if(!l)return
+ let dx=e.clientX-l.x,dy=e.clientY-l.y;l.set(e.clientX,e.clientY);drag+=Math.hypot(dx,dy)
+ if(held.size>1){let n=span();if(n>1&&space>1)zoom(space/n);space=n;return}
+ if(drag>4){if(!manual)release();yaw-=dx*.005;pitch=T.MathUtils.clamp(pitch+dy*.005,-1.54,1.54)}
+}
+canvas.onpointercancel=e=>held.delete(e.pointerId)
+canvas.onpointerup=e=>{
+ held.delete(e.pointerId)
+ if(drag<5&&!held.size){point(e);if(overHeart())action(1);else pick()}
+}
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(e.deltaY*(e.deltaMode?14:1)*.0015,-.5,.5)))}
+function shot(s){
+ let wide=base
+ const frames=[
+ [0,10*wide,-5*wide,19.6*wide,0,0,0,-.21],
+ [3,2,-1.3,8*wide,.1,0,.3,-.07],
+ [4.6,2.21,-1.14,3.31,2.17,.06,.27,.05],
+ [7.55,5.24,-1.6,3.3,5.46,.12,.19,.14],
+ [10,7,-5.4,16*wide,1,0,0,.25],
+ [12.85,5,-3,22*wide,0,0,0,.21],
+ [16,-2.1,1.2,10*wide,0,0,0,.1],
+ [19.4,.12,.18,2.45,0,0,-3,.02],
+ [22,-.3,-.22,-4,0,0,-14,0],
+ [25,.51,.38,-9,0,0,-14.12,-.11],
+ [29.9,.03,-.06,-12.79,0,0,-14.12,-.05],
+ [34,0,0,-12.92,0,0,-14.12,0]]
+ let j=1;while(j<frames.length-1&&frames[j][0]<s)j++
+ let a=frames[Math.max(0,j-2)],b=frames[j-1],c=frames[j],d=frames[Math.min(frames.length-1,j+1)]
+ let f=Math.min(1,(s-b[0])/(c[0]-b[0])),k=f*f*(3-2*f)
+ let q=b.map((x,i)=>x+(c[i]-x)*k+.35*f*(1-f)*((c[i]-a[i])*(1-f)-(d[i]-b[i])*f))
+ eye.fromArray(q,1);aim.fromArray(q,4);roll=q[7]
+}
+function render(dt){
+ let f=1-Math.exp(-dt*6)
+ hover+=((hot?1:0)-hover)*f
+ machine.drive(clock,t,hover,tickPhase)
+ if(manual){
+ if(follow)aim.lerp(follow.localToWorld(local.clone()),Math.max(f,1-ease((dist-.08)/.72)))
+ dist+=(goal-dist)*f
+ eye.setFromSphericalCoords(dist,PI/2-pitch,yaw).add(aim)
+ }else{
+ shot(Math.max(0,t))
+ if(blend>0){blend=Math.max(0,blend-dt*.71);let b=ease(blend);eye.lerp(from[0],b);aim.lerp(from[1],b);roll+=(from[2]-roll)*b}
+ }
+ camera.position.copy(eye);camera.lookAt(aim);camera.rotateZ(roll)
+ let focus=eye.distanceTo(aim);camera.near=Math.max(.001,Math.min(.075,focus*.017));camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ for(let part of machine.sets)part.visible=eye.z>-9||manual
+ let travel=(t-3.55)/4,flash=Math.sin(PI*Math.max(0,Math.min(1,travel)))**.45
+ let reveal=ease((t-13)/2.4),h=(1-ease((t-12.7)/.5))*(1+hover*.59+.09*Math.sin(clock*4))
+ heart.intensity=3*h+flash*7;star.material.opacity=h;halo.material.opacity=h*.83
+ sparks.forEach((s,i)=>{
+ let a=Math.floor(i/2)*PI/3,r=1.38+4.6*travel,b=i%2?.43:-.43
+ s.position.set(r*Math.cos(a)-b*Math.sin(a),r*Math.sin(a)+b*Math.cos(a),.42)
+ s.material.opacity=flash*1.4;s.visible=flash>0
+ })
+ pulse.position.copy(sparks[1].position);pulse.position.z=.79;pulse.intensity=flash*12
+ birth.intensity=reveal*(69+15*Math.sin(t));birth.position.z=-.71
+ shaft.visible=reveal>0;shaft.material.uniforms.power.value=reveal*.18*(1-ease((t-15)/2.9));shaft.rotation.z=t*.032
+ cosmos(t,canvas.height)
+ renderer.info.reset()
+ if(quality>.7)post(scene,camera,focus,manual?.46:t>17?.08:focus<6?.72:.26)
+ else renderer.render(scene,camera)
+ audio.score(t,T.MathUtils.clamp(pulse.position.clone().project(camera).x,-1,1))
+}
+let last=performance.now(),frames=0,dtSum=0,fps=0,slow=0,wall=0
+function tick(now){
+ requestAnimationFrame(tick);if(paused||document.hidden){last=now;return}
+ let dt=Math.min(.1,(now-last)/1000);last=now
+ let beat=audio.seconds()
+ tickPhase=beat??clock
+ if(t>=0)t+=dt
+ if(t<0)clock+=dt
+ else clock+=dt*(1-ease((t-.1)/2.6))
+ render(dt)
+ frames++;dtSum+=dt
+ if(dtSum>1){
+ fps=frames/dtSum;frames=dtSum=0
+ if(fps<46)slow++;else slow=0
+ if(slow>=2&&quality>.56){quality-=.15;resize();slow=0}
+ if(!diag.hidden)diag.textContent=fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
+ }}
+if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=s===50?-1:s;clock=s===50?50:Math.min(s,1.4);if(s===50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}
+ nav.classList.add('sleep');render(.016);return [renderer.info.render,canvas.width]}
+requestAnimationFrame(tick)
