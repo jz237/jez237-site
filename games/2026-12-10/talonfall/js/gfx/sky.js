@@ -1,7 +1,7 @@
 // Talonfall 2026 graphics: sky dome, two cloud decks (one under the craft, one over it), rain, snow, ash,
 // embers, dust, lightning and aurora. Weather motes are animated on the GPU from a fixed set of seeds.
-import * as THREE from '../../vendor/three.module.min.js?v=12';
-import { rng, clamp } from './util.js?v=12';
+import * as THREE from '../../vendor/three.module.min.js?v=13';
+import { rng, clamp } from './util.js?v=13';
 
 const SKY_FRAG = /* glsl */`
 uniform float uSide; uniform sampler2D uNoise; uniform float uWorldZ;

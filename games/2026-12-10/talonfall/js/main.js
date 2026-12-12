@@ -3,18 +3,18 @@ import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=12';
-import { hashString, getRegionById } from './rng.js?v=12';
-import { createSim } from './sim.js?v=12';
-import { createDemoAI } from './ai.js?v=12';
-import { createRenderer } from './render.js?v=12';
-import { createAudioEngine } from './audio.js?v=12';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=12';
-import { createSaveManager } from './save.js?v=12';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=12';
-import { createAchievementManager } from './achievements.js?v=12';
-import { createCutsceneController } from './cutscenes.js?v=12';
-import { createCoopClient, makeRoomCode } from './net.js?v=12';
+} from './config.js?v=13';
+import { hashString, getRegionById } from './rng.js?v=13';
+import { createSim } from './sim.js?v=13';
+import { createDemoAI } from './ai.js?v=13';
+import { createRenderer } from './render.js?v=13';
+import { createAudioEngine } from './audio.js?v=13';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=13';
+import { createSaveManager } from './save.js?v=13';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=13';
+import { createAchievementManager } from './achievements.js?v=13';
+import { createCutsceneController } from './cutscenes.js?v=13';
+import { createCoopClient, makeRoomCode } from './net.js?v=13';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -239,10 +239,13 @@ function cycleView() {
   const st = sim.state, flight = renderer.flight;
   if (st.boss || st.bossOnly || st.status !== 'playing') return;
   // In an automatic camera section, offer an immediate return to overhead.
-  const modes = st.coop ? ['auto','top'] : st.stage === 'sky' ? ['auto','top','cockpit']
-    : st.stage === 'tunnel' ? ['auto','top'] : ['auto','cockpit','top'];
+  const modes = st.coop ? ['auto','top']
+    : st.stage === 'sky' ? ['auto','top','chase','cockpit']
+    : st.stage === 'tunnel' ? ['auto','top','chase']
+    : st.stage === 'hall' ? ['auto','top','cockpit']
+    : ['auto','chase','cockpit','top'];
   flight.mode = modes.includes(flight.mode) ? modes[(modes.indexOf(flight.mode) + 1) % modes.length] : 'top';
-  showBanner({auto:'AUTO VIEW',top:'OVERHEAD',cockpit:'COCKPIT'}[flight.mode], 1.35);
+  showBanner({auto:'AUTO VIEW',top:'OVERHEAD',chase:'CHASE CAM',cockpit:'COCKPIT'}[flight.mode], 1.35);
 }
 let lastDenied = 0;
 function showBanner(text, dur = 3.2, kind = '', kicker = '', sub = '') {
@@ -311,6 +314,8 @@ function handleFeedback(ev, st) {
     case 'stage':
       if (ev.kind === 'sky' && renderer.flight.mode === 'auto') {
         showBanner('SIDE FLIGHT', 3.1, '', 'BANKING RIGHT', 'UP / DOWN · ALTITUDE     LEFT / RIGHT · POSITION');
+      } else if (ev.kind === 'hall' && renderer.flight.mode === 'auto' && !sim.state.coop) {
+        showBanner('MACHINE HALL', 2.4, '', 'CHASE CAM', 'GROUND MACHINES · EXTRA SALVAGE');
       } else if (ev.kind === 'tunnel' && renderer.flight.mode === 'auto' && !sim.state.coop) {
         showBanner('TRANSIT TUNNEL', 2.4, '', 'COCKPIT VIEW', 'FAST SCROLL · WATCH THE GATES');
       } else if (ev.kind && STAGE_TITLES[ev.kind]) showBanner(STAGE_TITLES[ev.kind][0], 3.4, '', 'ENTERING', STAGE_TITLES[ev.kind][1]);
@@ -454,7 +459,7 @@ function startRun(opts = {}) {
   renderer.clearEntities();
   practiceView = opts.practiceView || null;
   const requested = practiceView || userOpts.view;
-  renderer.flight.mode = requested === 'side' || (opts.coop && requested === 'cockpit') ? 'auto' : requested;
+  renderer.flight.mode = requested === 'side' || (opts.coop && ['chase','cockpit'].includes(requested)) ? 'auto' : requested;
   onlineCoop = !!opts.onlineCoop;
 
   const isDemo = opts.mode === 'demo' || !!opts.isDemo;
@@ -499,7 +504,9 @@ function startRun(opts = {}) {
     screen = 'playing';
     $('hud').hidden = false;
     audio.ensureActMusic(sim.state.act, !!opts.bossOnly, false);
-    if (practiceView === 'cockpit') {
+    if (practiceView === 'chase') {
+      showBanner('CHASE CAM', 2.15, '', 'PRACTICE', 'FOLLOW THE TRACK · VIEW TO SWITCH');
+    } else if (practiceView === 'cockpit') {
       showBanner('COCKPIT', 2.15, '', 'PRACTICE', 'WATCH YOUR RADAR · VIEW TO SWITCH');
     } else if (!opts.bossOnly) {
       const reg = getRegionById(sim.state.region);
@@ -701,7 +708,7 @@ function updateHud() {
   hudTxt('hud-region', reg.name.toUpperCase());
   hudTxt('hud-stage', st.stage ? STAGE_TITLES[st.stage][2] : '');
   hudTxt('hud-stage', st.stage ? `stage-tag ${st.stage}` : 'stage-tag off', 'class');
-  const cameraName = renderer.flight.wanted === 'side' ? 'SIDE FLIGHT' : renderer.flight.wanted === 'cockpit' ? 'COCKPIT' : '';
+  const cameraName = renderer.flight.wanted === 'side' ? 'SIDE FLIGHT' : renderer.flight.wanted === 'cockpit' ? 'COCKPIT' : renderer.flight.wanted === 'chase' ? 'CHASE' : '';
   hudTxt('hud-sub', (cameraName ? cameraName + ' · ' : '') + `ACT ${st.act} · ${st.difficulty.toUpperCase()}${st.loop > 1 ? ` · LOOP ${st.loop}` : ''}`);
   hudTxt('hud-region-fill', `${Math.min(100, Math.round((st.regionTime / st.regionDuration) * 100))}%`, 'width');
   if (p0) {
@@ -810,7 +817,7 @@ function bindUI() {
     };
   });
 
-  for (const view of ['side', 'cockpit']) {
+  for (const view of ['side', 'chase', 'cockpit']) {
     $('btn-' + view + '-run')?.addEventListener('click', () =>
       startRun({ mode:'practice', practiceView:view, ranked:false, startRegion:1 }));
   }
@@ -938,7 +945,7 @@ function bindUI() {
   $('opt-togglefire').onchange = (e) => { userOpts.toggleFire = e.target.checked; applyAllOptions(); };
   $('opt-view')?.addEventListener('change', e => {
     userOpts.view = e.target.value;
-    renderer.flight.mode = sim.state.coop && userOpts.view === 'cockpit' ? 'auto' : userOpts.view;
+    renderer.flight.mode = sim.state.coop && ['chase','cockpit'].includes(userOpts.view) ? 'auto' : userOpts.view;
     applyAllOptions();
   });
   $('opt-cinematic').onchange = (e) => { userOpts.cinematic = e.target.checked; applyAllOptions(); };

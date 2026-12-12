@@ -1,6 +1,6 @@
 // Cockpit glass and instruments sit above the 3D scene and below the shared HUD.
 // Radar uses simulation coordinates so targets remain visible behind the pilot.
-import * as THREE from '../../vendor/three.module.min.js?v=12';
+import * as THREE from '../../vendor/three.module.min.js?v=13';
 
 export function createCanopy() {
   const canvas = document.createElement('canvas');
@@ -29,8 +29,9 @@ export function createCanopy() {
     for (const [n, c] of [[0,'#88a7b0'],[0.04,'#344f64'],[0.12,'#172536'],[0.25,'#0a131e'],[0.5,'#263849'],[1,'#030913']]) m.addColorStop(n,c);
     return m;
   }
-  return function draw(eye, st, camera) {
-    const amount = THREE.MathUtils.smoothstep(eye, 0.77, 1);
+  return function draw(eye, st, camera, chase = 0) {
+    const amount = THREE.MathUtils.smoothstep(eye + chase, 0.77, 1);
+    const glass = THREE.MathUtils.smoothstep(eye, 0.77, 1);
     if (!amount || !st?.players[0]) { if (!canvas.hidden) canvas.hidden = true; return; }
     const p = st.players[0], w = innerWidth, h = innerHeight, cx = w / 2;
     const dpr = Math.min(devicePixelRatio, 1.5);
@@ -41,14 +42,15 @@ export function createCanopy() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     g.globalAlpha = amount;
     g.save();
-    const lift = (1 - amount) * h * 0.28;
+    g.globalAlpha = glass;
+    const lift = (1 - glass) * h * 0.28;
     g.translate(0, lift);
-    const small = w < 760 || w / h < 1.1, r = Math.min(w * 0.121, Math.max(38, h * 0.088));
+    const small = w <= 860 || w / h < 1.1, r = Math.min(w * 0.121, Math.max(38, h * 0.088));
     const wide = w / h > 1.1;
     const offset = small && h > 500 ? 114 : 8;
     const dy = h - r - offset;
     // Paired canopy bows and swept side consoles.
-    for (const side of [-1,1]) {
+    if (glass) for (const side of [-1,1]) {
       g.save(); g.translate(side === 1 ? 0 : w, 0); g.scale(side, 1);
       const x = w * (wide ? 0.155 : 0.08);
       const frame = new Path2D();
@@ -68,10 +70,11 @@ export function createCanopy() {
       g.restore();
     }
     // Coaming, recessed screws, status windows and the plan-position indicator.
-    g.save(); g.translate(offset > 8 ? r + 20 : cx,dy);
+    const rx = offset > 8 ? r + 20 : cx;
+    g.save(); g.translate(rx,dy);
     const span = Math.min(w * 0.37, r * 3.65);
-    if (!small) line([[-span*1.26,r+9],[-span,-r*0.73],[-r*1.3,-r*0.94],[-r,-r*1.15],[r,-r*1.15],[r*1.3,-r*0.94],[span,-r*0.73],[span*1.26,r+9]],metal(-r*1.16,r*2.3),0,true);
-    if (!small) for (const s of [-1,1]) {
+    if (glass && !small) line([[-span*1.26,r+9],[-span,-r*0.73],[-r*1.3,-r*0.94],[-r,-r*1.15],[r,-r*1.15],[r*1.3,-r*0.94],[span,-r*0.73],[span*1.26,r+9]],metal(-r*1.16,r*2.3),0,true);
+    if (glass && !small) for (const s of [-1,1]) {
       const x = s * (span+r)/2;
       dot(s*(span-7),-0.6*r,3,'#849bab'); dot(s*(span-7),-0.6*r,1.5,black);
       g.fillStyle = '#020c14'; g.fillRect(x - (span-r)*0.4,-r*0.42,(span-r)*0.8,r*0.99);
@@ -80,6 +83,15 @@ export function createCanopy() {
       label(s < 0 ? 'SCROLL' : 'ROUTE',x,-r*0.09,Math.max(9,r*0.17),'#8daab7');
       label(s < 0 ? (st.scrollK < 0 ? 'REV' : (rate * (st.stage === 'tunnel' ? 1.3 : 1)).toFixed(1)+'×') : pct+'%',x,r*0.34,Math.max(12,r*0.33),s < 0 ? cyan : amber);
     }
+    g.restore(); g.restore();
+    g.globalAlpha = amount;
+    g.save();
+    // Keep the chase scope clear of the tail and the touch pad.
+    const left = Math.min(rx, r + 22);
+    const deckLift = offset === 8 && (w <= 860 || h <= 460) ? Math.min(104, h * 0.27) : 0;
+    g.translate(left + (rx - left) * glass, dy + lift * glass - deckLift * (1 - glass));
+    const radarSize = 0.84 + 0.16 * glass;
+    g.scale(radarSize, radarSize);
     dot(0,0,r*1.09,'#03080d'); dot(0,0,r*1.04,'#5a7685',false);
     dot(0,0,r,'#06252c'); dot(0,0,r,'#59b4c2',false);
     g.save(); g.beginPath(); g.arc(0,0,r-1,0,Math.PI*2); g.clip();
@@ -90,9 +102,15 @@ export function createCanopy() {
       for (const e of items) if (!e.hidden || e.detected) dot(e.x*scale,e.z*scale,size,color);
     }
     for (const gate of st.gates) line([[-17*scale,gate.z*scale],[17*scale,gate.z*scale]],gate.kind==='beam'?amber:cyan,2);
+    // Mark the exact ground impact point on the scope. From behind the
+    // craft the projected deck ring would cover the fuselage.
+    if (chase > 0.3 && p.form === 'air') {
+      const ink = p.sightOverHidden ? cyan : p.sightLocked ? '#ff6243' : amber;
+      dot(p.sightX * scale, p.sightZ * scale, p.sightLocked ? 6 : 4, ink, false);
+    }
     line([[sx,sy],[sx-18,sy-33],[sx+18,sy-33]],'#80fff223',0,true);
     line([[sx,sy-6],[sx+5,sy+4],[sx,sy+2],[sx-5,sy+4]],cyan,0,true);
-    g.restore();g.restore();g.restore();
+    g.restore();g.restore();
     // Flight path marker at the actual forward firing line. Ground ring remains
     // in 3D so its position follows the deck rather than the screen centre.
     v.set(p.x,6.5,p.z-23).project(camera);
@@ -100,6 +118,10 @@ export function createCanopy() {
     if (p.form==='air') {
       g.save(); g.translate(x,y);
       g.shadowColor = black; g.shadowBlur = 3;
+      if (chase > 0.3 && (p.sightLocked || p.sightOverHidden)) {
+        g.fillStyle = '#021121de'; g.fillRect(-42, 17, 84, 18);
+        label('BOMB LOCK', 0, 30, 12, p.sightOverHidden ? cyan : amber);
+      }
       for(const [col,width] of [[black,3.5],[cyan,1.7]]) {
         for(const s of [-1,1]) line([[s*10,0],[s*27,0],[s*32,-5]],col,width);
         line([[0,-10],[0,-17]],col,width);

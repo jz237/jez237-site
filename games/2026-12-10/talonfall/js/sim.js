@@ -3,9 +3,9 @@ import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow, UPGRADES,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=12';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=12';
-import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=12';
+} from './config.js?v=13';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=13';
+import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=13';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',

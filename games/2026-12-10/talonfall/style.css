@@ -760,3 +760,13 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
 @media (min-width: 761px) and (min-height: 541px) {
   .boss-bar:not([hidden]) ~ .hud-banner { top: max(156px, 21vh); }
 }
+
+@media (max-width: 860px), (max-height: 540px) {
+  .flight-practice { gap: 5px; }
+  .flight-practice button { font-size: 11px; letter-spacing: .02em; white-space: nowrap; }
+  .flight-practice span { font-size: 9px; letter-spacing: .05em; }
+  #btn-side-run { flex: 1.4; }
+}
+@media (max-width: 360px) {
+  .flight-practice span { display: none; }
+}

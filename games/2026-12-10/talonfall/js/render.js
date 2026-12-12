@@ -1,19 +1,19 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=12';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=12';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=12';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=12';
-import { buildBossModelV2 } from './gfx/bosses.js?v=12';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=12';
-import { LOOKS } from './gfx/looks.js?v=12';
-import { createTerrain } from './gfx/terrain.js?v=12';
-import { createFX } from './gfx/fx.js?v=12';
-import { createSky } from './gfx/sky.js?v=12';
-import { createPost } from './gfx/post.js?v=12';
-import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=12';
+import * as THREE from '../vendor/three.module.min.js?v=13';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=13';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=13';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=13';
+import { buildBossModelV2 } from './gfx/bosses.js?v=13';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=13';
+import { LOOKS } from './gfx/looks.js?v=13';
+import { createTerrain } from './gfx/terrain.js?v=13';
+import { createFX } from './gfx/fx.js?v=13';
+import { createSky } from './gfx/sky.js?v=13';
+import { createPost } from './gfx/post.js?v=13';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=13';
 
-import { createFlight } from './gfx/flight.js?v=12';
+import { createFlight } from './gfx/flight.js?v=13';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -329,7 +329,7 @@ export function createRenderer(canvas, opts = {}) {
     const enc = stage.enc, skyK = stage.sky, out = 1 - enc;
     L.rain *= out; L.snowfall *= out; L.ash *= 1 - enc * 0.85; L.mist *= out; L.lightning *= out; L.aurora *= out; L.eclipse *= out; L.beams *= out;
     L.cloudLow = L.cloudLow * out + (0.8 - L.cloudLow) * skyK; L.cloudHigh = L.cloudHigh * out + (0.3 - L.cloudHigh) * skyK * 0.5; L.cloudShadow *= out;
-    L.cloudLow *= 1 - Math.max(flight.side, flight.eye);
+    L.cloudLow *= 1 - Math.max(flight.side, flight.eye + flight.chase);
     L.cloudHigh *= 1 - flight.side;
     L.dust = L.dust * out + 0.4 * stage.cave; L.embers = Math.max(L.embers * (1 - stage.tunnel - stage.hall), 0);
     L.haze *= 1 - enc * 0.8 - skyK * 0.7; L.fogDensity = lerp(L.fogDensity, 0.0058, skyK);
@@ -370,7 +370,7 @@ export function createRenderer(canvas, opts = {}) {
     env.fogC.lerp(_ca.set(0x5486ae), flight.side * 0.85);
     scene.fog.color.copy(env.fogC);
     scene.fog.density = L.fogDensity * (1 + L.mist * 0.15);
-    scene.fog.density = lerp(scene.fog.density, 0.017, flight.eye);
+    scene.fog.density = lerp(scene.fog.density, 0.017, flight.eye + flight.chase);
     const sideFog = Math.min(0.005, 0.22 / camera.position.length());
     scene.fog.density = lerp(scene.fog.density, sideFog, flight.side);
     fx.shared.uFogC.value.set(env.fogC.r, env.fogC.g, env.fogC.b);
@@ -565,9 +565,10 @@ export function createRenderer(canvas, opts = {}) {
       }
       const lp = ln.geometry.attributes.position;
       lp.setXYZ(0, p.x, py - 0.3, p.z - 1.2); lp.setXYZ(1, p.sightX, sy, p.sightZ); lp.needsUpdate = true;
-      ln.material.opacity = (p.sightLocked ? 0.55 : 0.22) * (1 - flight.eye);
-      sg.scale.multiplyScalar(1 - flight.eye * 0.5);
-      if (flight.eye > 0.95) ln.visible = false;
+      ln.material.opacity = (p.sightLocked ? 0.55 : 0.22) * (1 - flight.eye - flight.chase);
+      sg.scale.multiplyScalar((1 - flight.eye * 0.5) * (1 - THREE.MathUtils.smoothstep(flight.chase, 0.24, 0.76)));
+      if (flight.chase >= 0.76) sg.visible = false;
+      if (flight.eye + flight.chase > 0.95) ln.visible = false;
     }
 
     const liveAir = new Set();
@@ -735,10 +736,10 @@ export function createRenderer(canvas, opts = {}) {
     for (let i = 0; i < n; i++) {
       const b = state.playerBullets[i];
       _p.set(b.x, CY, b.z); _q.setFromEuler(_e.set(0, Math.atan2(-b.vx, -b.vz), 0));
-      pBullets.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar((b.drone ? 0.7 : 1) * (1 - flight.eye * 0.6))));
+      pBullets.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar((b.drone ? 0.7 : 1) * (1 - flight.eye * 0.6 - flight.chase * 0.23))));
     }
     pBullets.count = n; pBullets.instanceMatrix.needsUpdate = true;
-    pBulletMat.color.copy(state.overdriveTimer > 0 ? OD_COL : GUN_COL).multiplyScalar(1 - 0.55 * flight.eye);
+    pBulletMat.color.copy(state.overdriveTimer > 0 ? OD_COL : GUN_COL).multiplyScalar(1 - 0.55 * flight.eye - 0.32 * flight.chase);
 
     const gs = state.groundShots || [];
     n = Math.min(gShots.instanceMatrix.count, gs.length);
@@ -853,7 +854,9 @@ export function createRenderer(canvas, opts = {}) {
     flight.update(state, dt, visual);
     handleEvents(state, events);
     syncEntities(state, dt);
-    flight.dive(state, playerMeshes[0]);
+    flight.dive(state, playerMeshes[0], dt);
+    const hull = playerMeshes[0].position;
+    terrain.U.uChase.value.set(hull.x, hull.y, hull.z, flight.chase);
     camera.updateMatrixWorld(true);
     atmosphere(state, dt);
     flight.draw(state);

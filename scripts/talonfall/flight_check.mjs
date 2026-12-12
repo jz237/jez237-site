@@ -41,6 +41,8 @@ try {
   await waitFor('side', 0);
   assert.equal((await pos()).mode, 'top');
   await page.click('#btn-view');
+  await waitFor('chase', 1);
+  await page.click('#btn-view');
   await waitFor('eye', 1);
   assert.ok((await pos()).altitude < 9);
   await page.evaluate(() => window.__TALONFALL.returnToTitle());
@@ -53,7 +55,42 @@ try {
   await page.keyboard.press('f');
   await waitFor('eye', 0);
   assert.ok((await pos()).altitude > 25);
-  // Cross both edges of a real transit tunnel using its world-space bounds.
+  await page.evaluate(() => window.__TALONFALL.returnToTitle());
+  await page.click('#btn-chase-run');
+  await waitFor('wanted', 'chase');
+  await page.waitForFunction(() => {
+    const flight = window.__TALONFALL.getRenderer().flight;
+    return flight.chase > 0.15 && flight.chase < 0.95;
+  });
+  await waitFor('chase', 1);
+  const chase = await pos();
+  assert.equal(chase.mode, 'chase');
+  assert.ok(chase.inView && chase.y > 380 && chase.y < 630);
+  assert.ok(chase.altitude > 9 && chase.altitude < 17);
+  const cam = () => page.evaluate(() => {
+    const tf = window.__TALONFALL, rr = tf.getRenderer(), p = tf.getSim().state.players[0];
+    return { x: rr.camera.position.x, z: rr.camera.position.z, dx: rr.camera.position.x - p.x,
+      dz: rr.camera.position.z - p.z, ahead: rr.projectToScreen(p.x, 6.5, p.z - 22) };
+  });
+  const start = await cam();
+  assert.ok(start.dz > 6 && start.ahead.inView && start.ahead.y < chase.y - 90);
+  await snap('chase');
+  await hold('ArrowRight');
+  await page.waitForTimeout(350);
+  const turn = await cam();
+  assert.ok(turn.x > start.x + 1 && Math.abs(turn.dx) < 1.5);
+  await hold('ArrowUp');
+  await page.waitForTimeout(350);
+  const move = await cam();
+  assert.ok(move.z < turn.z - 1 && move.dz > 6);
+  await hold('e');
+  await page.waitForFunction(() => window.__TALONFALL.getSim().state.players[0].morphT > 0.95);
+  await page.waitForTimeout(300);
+  assert.ok((await pos()).altitude < chase.altitude - 1);
+  await page.keyboard.press('f');
+  await waitFor('eye', 1);
+  assert.equal((await pos()).mode, 'cockpit');
+  // Cross stage edges using the track's world-space bounds.
   const jump = (i, edge, coop = false) => page.evaluate(([i, edge, coop]) => {
     const tf = window.__TALONFALL;
     if (!edge) tf.startRun({ mode: coop ? 'coop' : 'practice', coop, seed: 434, ranked: false });
@@ -61,6 +98,12 @@ try {
     st.worldZ = st.maxWorldZ = tf.getRenderer().terrain.stageSpan(1, i)[edge] + (edge ? 12 : 62);
     st.players[0].invuln = 20;
   }, [i, edge, coop]);
+  await jump(0, 0);
+  await waitFor('chase', 1);
+  assert.ok((await pos()).inView);
+  await snap('machine-hall');
+  await jump(0, 1);
+  await waitFor('chase', 0);
   await jump(1, 0);
   await waitFor('eye', 1);
   await snap('tunnel');

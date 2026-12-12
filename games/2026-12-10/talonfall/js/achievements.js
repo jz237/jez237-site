@@ -1,5 +1,5 @@
 // Talonfall 2026 — 50 Original Achievements, Progress Persistence, Toasts & World Trophy Board
-import { ACH_KEY, ACHIEVEMENT_DEFS, MAX_ACHIEVEMENT_POINTS } from './config.js?v=12';
+import { ACH_KEY, ACHIEVEMENT_DEFS, MAX_ACHIEVEMENT_POINTS } from './config.js?v=13';
 
 function getStorage(customStorage) {
   if (customStorage) return customStorage;

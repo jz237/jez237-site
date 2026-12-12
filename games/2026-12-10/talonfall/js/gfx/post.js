@@ -1,7 +1,7 @@
 // Talonfall 2026 graphics: HDR post pipeline.
 // Scene -> float target (MSAA) -> bloom pyramid -> one composite pass (distortion, grade, tone map, grain).
 // Every effect is switched by uniforms, so no shader ever compiles in the middle of play.
-import * as THREE from '../../vendor/three.module.min.js?v=12';
+import * as THREE from '../../vendor/three.module.min.js?v=13';
 
 const VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 

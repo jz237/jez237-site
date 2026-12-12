@@ -2,7 +2,7 @@
 // Strictly blocks uploads in demo, AI playthrough, ?test=1, act-picker practice, and automated tests.
 import {
   SCORE_ENDPOINT, INITIALS_KEY, LOCAL_SCORES_KEY, getBoardId, ACHIEVEMENTS_BOARD,
-} from './config.js?v=12';
+} from './config.js?v=13';
 import { queueArcadeScore, showPendingScore } from '../../../../shared/arcade-score-upload.mjs?v=1';
 
 export function todayUtcCompact() {
