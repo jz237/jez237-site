@@ -1,0 +1,211 @@
+import * as T from 'three';
+import {v,unit,put,params,floorY,rng,sat,clamp,smooth} from './base.js';
+import {lighting,common} from './light.js';
+import {photonMap,reservoir,horizon,quad,waterLens} from './water.js';
+import {gallery} from './gallery.js';
+
+const filter=`
+ varying vec2 tc;
+ uniform sampler2D frame;
+ uniform vec2 eyeSize;
+ void main(){
+  vec4 col=vec4(0.);
+  vec2 px=1./eyeSize;
+  for(int i=0;i<4;i++){
+   for(int j=0;j<4;j++){
+    vec4 s=texture2D(frame,tc+px*(vec2(float(i),float(j))-1.5)*1.82);
+    col+=vec4(max(vec3(0.),s.rgb-.43),0.);
+   }
+  }
+  gl_FragColor=vec4(col.rgb/16.,1.);
+ }
+`;
+const film=common+`
+ varying vec2 tc;
+ uniform sampler2D frame,illum;
+ uniform vec2 eyeSize;
+ uniform float shotFocus,aperture,exposure,low;
+ vec3 tonemap(vec3 x){
+   x=max(vec3(0.),x);
+   return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),.0,1.);
+ }
+ vec3 grade(vec3 c){
+   c*=exposure;
+   c=tonemap(c);
+   c=mix(vec3(lum(c)),c,1.07);
+   c=pow(max(vec3(0.),c),vec3(.461));
+   c=c*.987+vec3(.007,.012,.021);
+   return c;
+ }
+ vec3 halation(vec2 p){
+   vec2 s=(low>.5?10.:14.)/eyeSize;
+   vec3 b=vec3(.0);
+   for(int i=0;i<12;i++){
+    float x=float(i);
+    vec2 a=vec2(cos(x*2.4),sin(x*2.4))*s;
+    b+=texture2D(illum,p+a*(.103*x*x+.26)).rgb;
+   }
+   return b/12.;
+ }
+ void main(){
+   vec2 pixel=1./eyeSize;
+   vec4 eye=texture2D(frame,tc);
+   vec3 c=eye.rgb;
+   float rad=clamp(aperture*abs(eye.a-shotFocus)/max(.001,eye.a),.0,1.);
+   if(rad>.035&&aperture>.001){
+     float sum=1.;
+     float seed=hash(gl_FragCoord.xy)*.6;
+     for(int i=1;i<=22;i++){
+       float k=float(i),a=k*2.4+seed;
+       vec2 d=vec2(cos(a),sin(a))*sqrt(k/22.);
+       vec4 h=texture2D(frame,tc+d*rad*.0135*eyeSize.y*pixel);
+       float diff=smoothstep(.028,.28,abs(h.a-eye.a)/max(.012,eye.a));
+       float w=mix(1.,h.a<eye.a?.07:.88,diff);
+       w*=1.+.4*min(2.,lum(h.rgb));
+       c+=w*h.rgb; sum+=w;
+     }
+     c/=sum;
+   }else if(low<.5){
+     vec3 e=texture2D(frame,tc+vec2(.62,0.)*pixel).rgb;
+     vec3 w=texture2D(frame,tc-vec2(.62,0.)*pixel).rgb;
+     vec3 n=texture2D(frame,tc+vec2(0.,.62)*pixel).rgb;
+     vec3 s=texture2D(frame,tc-vec2(0.,.62)*pixel).rgb;
+     float g=length(vec2(lum(e-w),lum(n-s)));
+     c=mix(c,(e+w+n+s)*.25,.48*smoothstep(.025,.5,g));
+   }
+   // Pairs of opposing depth taps approximate contact obscurance. Reject
+   // opposite slopes on flat faces and very distant foreground objects.
+   if(eye.a>0.&&low<.5){
+     float oc=0.;
+     float unitWorld=clamp(eye.a*.045,.021,.29);
+     float pxRad=eyeSize.y*min(.048,unitWorld/eye.a);
+     for(int j=0;j<9;j++){
+        float u=float(j),ang=u*2.4;
+        vec2 d=pixel*pxRad*(.086+.014*u*u)*vec2(cos(ang),sin(ang));
+        float a=(eye.a-texture2D(frame,tc+d).a)/unitWorld;
+        float b=(eye.a-texture2D(frame,tc-d).a)/unitWorld;
+        float slope=a/(.25+sq(a)*2.)+b/(.25+sq(b)*2.);
+        oc+=max(.0,slope-.09);
+     }
+     c*=exp(-oc*.081);
+   }
+   vec3 halo=halation(tc);
+   c+=halo*(.195+.21*(1.-day))*(1.-uMono);
+   float dist=length((tc-.5)*vec2(1.,.91));
+   c*=1.-.31*smoothstep(.22,.73,dist);
+   c=grade(c);
+   float grain=(hash(gl_FragCoord.xy+floor(time*19.))-.5)*.017;
+   gl_FragColor=vec4(c+grain,1.);
+ }`;
+
+function target(w,h,depth=true,hdr=true){
+ return new T.WebGLRenderTarget(w,h,{depthBuffer:depth,type:hdr?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat});
+}
+export function stage(canvas,{test=false}={}){
+ const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+ renderer.info.autoReset=false;renderer.setClearColor(0,0);
+ const gl=renderer.getContext();
+ const ext=gl.getExtension('WEBGL_debug_renderer_info');
+ const gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL 2';
+ const mobile=matchMedia('(pointer: coarse)').matches||/swiftshader|llvmpipe/i.test(gpu);
+ const hdr=!!gl.getExtension('EXT_color_buffer_float');
+ const U=lighting();
+ U.low.value=mobile?1:0;
+ U.showTest.value=+test;
+ const scene=new T.Scene(),air=new T.Group(),ocean=new T.Group(),land=new T.Group(),fauna=new T.Group(),mist=new T.Group();
+ scene.add(air,ocean);ocean.add(land,fauna,mist);
+ const camera=new T.PerspectiveCamera(44,1,.013,115);
+ const reflected=camera.clone(),sunCam=new T.OrthographicCamera(-6.8,6.8,6.8,-6.8,1,24);
+ sunCam.position.copy(U.sun.value).multiplyScalar(12);sunCam.lookAt(0,0,0);sunCam.updateMatrixWorld();
+ U.sunMat.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
+ const caustics=photonMap(U,mobile);
+ const waves=reservoir(U),lens=waterLens(U),composite=quad(U,film),bright=quad(U,filter);
+ const {floor,walls}=gallery(U,air,test);
+ const sky=horizon(U,scene);
+ const main=target(2,2,true,hdr),mirror=target(2,2,true,hdr),water=target(2,2,false,hdr),refraction=target(2,2,false,hdr),bloom=target(2,2,false,hdr);
+ U.mirror.value=refraction.texture;
+ const smap=(n)=>{
+   const a=new T.WebGLRenderTarget(n,n);
+   a.depthTexture=new T.DepthTexture(n,n,T.UnsignedIntType);
+   a.depthTexture.minFilter=a.depthTexture.magFilter=T.NearestFilter;
+   return a;
+ };
+ const plants=smap(mobile?1024:2048),swimmers=smap(mobile?512:1024);
+ const depthMat=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});
+ function shadows(bake){
+   scene.overrideMaterial=depthMat;sky.visible=air.visible=mist.visible=false;land.visible=bake;fauna.visible=!bake;
+   renderer.setRenderTarget(bake?plants:swimmers);renderer.render(scene,sunCam);
+   scene.overrideMaterial=null;sky.visible=air.visible=mist.visible=fauna.visible=land.visible=true;
+   if(bake)U.shadow.value=plants.depthTexture;else U.swimmerShadow.value=swimmers.depthTexture;
+ }
+ const cube=(n)=>new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
+ const chamber=cube(mobile?256:512),reef=cube(mobile?128:256);
+ function bake(){
+   caustics.render(renderer);shadows(true);shadows(false);U.shOn.value=1;
+   U.capture.value=1;sky.visible=false;
+   ocean.visible=false;
+   new T.CubeCamera(.04,70,chamber).update(renderer,scene);
+   U.room.value=chamber.texture;
+   air.visible=false;ocean.visible=true;mist.visible=fauna.visible=false;
+   renderer.setClearColor(new T.Color(.018,.13,.227),1);
+   new T.CubeCamera(.025,30,reef).update(renderer,scene);
+   U.garden.value=reef.texture;
+   U.capture.value=0;air.visible=sky.visible=mist.visible=fauna.visible=true;
+   renderer.setClearColor(0,0);renderer.setRenderTarget(null);
+ }
+ let W=0,H=0,pixel=1,frames=0;
+ function size(width=innerWidth,height=innerHeight,scale=pixel){
+   W=width;H=height;pixel=scale;
+   const w=Math.max(4,Math.round(W*scale)),h=Math.max(4,Math.round(H*scale));
+   camera.aspect=W/H;camera.updateProjectionMatrix();
+   renderer.setSize(w,h,false);
+   main.setSize(w,h);water.setSize(w,h);
+   mirror.setSize(Math.ceil(w*.52),Math.ceil(h*.52));
+   refraction.setSize(mirror.width,mirror.height);bloom.setSize(Math.ceil(w*.2),Math.ceil(h*.2));
+ }
+ function view(pose){
+   const c=camera;
+   c.position.copy(pose.pos);c.lookAt(pose.aim);c.fov=pose.fov;
+   c.near=pose.near||Math.min(.012,Math.max(.0008,pose.iris>.1?.0015:.007));
+   c.updateProjectionMatrix();
+   if(pose.shift){
+     c.projectionMatrix.elements[8]=-pose.shift;
+     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+   }
+   c.updateMatrixWorld(true);
+   U.shotFocus.value=pose.focus||c.position.distanceTo(pose.aim);
+   U.aperture.value=pose.iris||0;
+ }
+ function draw(cam,raw,out){
+   U.invP.value.copy(cam.projectionMatrixInverse);U.wCam.value.copy(cam.matrixWorld);
+   U.eyeSize.value.set(raw.width,raw.height);
+   renderer.setRenderTarget(raw);renderer.render(scene,cam);
+   U.frame.value=raw.texture;lens(renderer,out);
+ }
+ const dir=v();
+ function render(){
+   renderer.info.reset();caustics.render(renderer);
+   if(frames%2===0||!mobile)shadows(false);
+   frames++;
+   const y=camera.position.y,dist=camera.position.length();
+   const needMirror=dist>5.93&&camera.getWorldDirection(dir).y<.76;
+   air.visible=dist>5.93;
+   if(needMirror){
+     reflected.copy(camera);
+     reflected.position.y=2*floorY-y;
+     reflected.up.set(0,-1,0);
+     dir.y=-dir.y;reflected.lookAt(dir.add(reflected.position));
+     reflected.updateMatrixWorld(true);
+     U.mirrorVP.value.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
+     floor.visible=mist.visible=false;
+     draw(reflected,mirror,refraction);
+     floor.visible=mist.visible=true;
+   }
+   draw(camera,main,water);
+   U.frame.value=water.texture;bright(renderer,bloom);
+   U.illum.value=bloom.texture;composite(renderer,null);
+   air.visible=true;
+ }
+ return {U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
+  get scale(){return pixel},get frames(){return frames}};
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061219">
+<title>The Impossible Aquarium · jez237</title>
+<meta name="description" content="A floating ocean in a stone gallery. Watch a real-time film or dive in and explore a living three-dimensional reef.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%230b3040'/%3E%3Cpath d='M6 23Q12 9 19 19T34 16M8 28Q13 19 19 25T32 24' fill='none' stroke='%23f6deb1' stroke-width='2'/%3E%3C/svg%3E">
+<style>/*CSS*/</style></head><body data-mode="cover">
+<canvas id="sea" aria-label="The Impossible Aquarium, an interactive film and reef. Press the question mark key for controls." tabindex="0"></canvas>
+<div id="curtain"></div>
+<div id="layer">
+ <div id="shade"></div>
+ <header>
+   <a class="brand" href="https://jez237.com/demos/" title="Return to jez237 demos" aria-label="Back to jez237 demos">
+    <svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    <b>jez237</b><span>/</span>Demos
+   </a>
+   <nav>
+     <button id="home" data-icon="home" aria-label="Return to the opening screen" title="Opening screen"></button>
+     <button id="sound" data-icon="volume" aria-label="Mute sound" title="Mute · M"></button>
+     <button id="config" data-icon="adjust" aria-label="Sound, light and motion settings" title="Settings" aria-expanded="false"></button>
+     <button id="help" data-icon="help" aria-label="How to explore" title="How to explore · ?" aria-expanded="false"></button>
+     <button id="fill" data-icon="full" aria-label="Enter fullscreen" title="Fullscreen · F"></button>
+   </nav>
+ </header>
+ <section id="cover" aria-label="Welcome">
+    <div class="kicker"><svg width="43" height="23" viewBox="0 0 43 23"><path d="M1 10q5-6 10-1t10-1q5-6 10-1t11-1M1 16q5-6 10-1t10-1q5-6 10-1t11-1"/></svg>An interactive film</div>
+    <h1>The Impossible<br><em>Aquarium</em></h1>
+    <div id="actions">
+     <button id="watch"><span data-icon="play"></span>Watch <small id="length">2:20</small></button>
+     <button id="enter"><span data-icon="explore"></span>Explore</button>
+    </div>
+ </section>
+ <div id="hint"><span data-icon="ripple"></span><span>Touch the water to make a wave</span></div>
+ <footer>
+   <div id="transport">
+     <button id="play" aria-label="Play film" title="Play · Space" data-icon="play"></button>
+     <button id="acts" aria-label="Choose a chapter" title="Chapters" aria-expanded="false"><span data-icon="list"></span><span id="chapter"></span></button>
+     <span id="position">0:00</span>
+     <div id="rail"><div id="ticks"></div><input id="seek" type="range" min="0" max="140" value="0" step="0.05" aria-label="Film position"></div>
+     <span class="total">2:20</span>
+     <button id="mode" title="Explore by hand · E" data-icon="explore" aria-label="Explore"></button>
+     <button id="auto" title="Drift · R" aria-label="Automatic drift" data-icon="drift"></button>
+     <button id="macro" title="Steady macro lens · X" aria-label="Macro lens" data-icon="focus"></button>
+     <button id="clean" title="Hide controls · H" aria-label="Hide controls" data-icon="hide"></button>
+   </div>
+ </footer>
+ <aside class="panel" id="settings" hidden aria-label="Settings">
+   <div class="head"><h2>Settings</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+   <label>Music<input type="range" id="score" min="0" max="100" value="73"></label>
+   <label>Ambience<input type="range" id="ambient" min="0" max="100" value="79"></label>
+   <div class="rule"></div>
+   <label>Daylight<input type="range" id="day" min="0" max="100" value="100"></label>
+   <button class="textlink" id="sun">Follow the film’s light</button>
+   <div class="rule"></div>
+   <label>Reduced motion<input type="checkbox" id="reduce"></label>
+   <label>Resolution<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="low">Light</option></select></label>
+   <button class="textlink" id="save" data-icon="camera">Save a still</button>
+ </aside>
+ <aside class="panel" id="guide" hidden aria-label="Controls">
+   <div class="head"><h2>How to explore</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+   <p>Touch the surface to send out a wave. Drag to look around. Scroll or pinch to swim through the water.</p>
+   <p>Tap a fish to follow it. Double-tap a spot to move closer. At night, trace a trail of light underwater.</p>
+   <p>Use the sliders in Settings to change daylight or sound. Press play to return to the film.</p>
+   <dl>
+    <dt>Play or pause</dt><dd>Space</dd>
+    <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
+    <dt>Look around</dt><dd>Arrow keys</dd>
+    <dt>Chapters</dt><dd>[ &nbsp; ]</dd>
+    <dt>Drift &nbsp;·&nbsp; Macro &nbsp;·&nbsp; Mute</dt><dd>R &nbsp; X &nbsp; M</dd>
+    <dt>Fullscreen &nbsp;·&nbsp; Save still</dt><dd>F &nbsp; S + Shift</dd>
+    <dt>Hide or show controls</dt><dd>H &nbsp; Esc</dd>
+   </dl>
+ </aside>
+ <aside class="panel" id="chapters" hidden>
+    <div class="head"><h2>Chapters</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <div id="chapterList"></div>
+ </aside>
+ <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<pre id="diagnostics" hidden></pre>
+<div id="loading">
+ <div class="orbit"></div><output id="notice" role="status">Entering the gallery</output>
+</div>
+<noscript>This 3D film needs JavaScript and WebGL 2.</noscript>
+<script>/*JS*/</script></body></html>

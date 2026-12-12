@@ -1,0 +1,286 @@
+import * as T from 'three';
+import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
+import {buildFish,fishBatch} from './fish.js';
+import {bed} from './geology.js';
+
+export const names=['Silverside','Copperband','Regal tang','Watchman goby','Lyretail anthias','Blue chromis','Cardinalfish','Yellow tang'];
+const euler=new T.Euler(),rot=new T.Quaternion(),turn=v(),banking=v(),a=v(),b=v(),c=v();
+export function face(out,dir,bank=0){
+ const yaw=Math.atan2(-dir.z,dir.x),pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
+ out.setFromEuler(euler.set(bank,yaw,pitch,'YZX'));return out;
+}
+export const copperTrack=[
+ [41,-1.33,.61,2.05],[50,-.54,.04,2.59],[60,-.43,-.82,3.78],[67,.04,-.59,4.55],[72,.26,-.39,4.97],
+ [78,.53,-.26,5.27],[84,.91,-.11,5.41],[87,.978,-.14,5.39],[89,.994,-.15,5.28],[91,1.003,-.12,5.18],
+ [94,.865,-.13,5.057],[98,.67,-.39,4.92],[103,.34,-.66,4.335],[108,-.08,-.94,3.81],
+ [114,-.576,-1.32,3.42],[118,-.72,-1.41,3.47],[124,-1.22,-1.15,3.91],[129,-1.14,-1.043,4.416],
+ [135,-.29,-1.45,3.81],[142,.54,-1.95,2.56],[147,.623,-2.12,1.76],[152,-.33,-1.81,1.52],[162,-1.9,-1.95,1.73]
+];
+const tangVisit=[
+ [135,-2.1,-1.91,-1.42],[144,-2.16,-2.29,.51],[151,-1.8,-2.46,1.46],[156,-1.03,-2.61,1.91],
+ [162,-.18,-2.38,1.78],[169,.65,-2.53,1.55],[174,.981,-2.608,1.468],[179,1.137,-2.614,1.441],
+ [187,1.162,-2.612,1.44],[197,1.157,-2.619,1.44],[203,1.174,-2.603,1.45],[205,1.265,-2.583,1.51],
+ [209,1.51,-2.421,2.21],[215,2.041,-2.1,2.91],[223,3.18,-1.66,2.94],[231,4.26,-.82,1.98]
+];
+const returnSwim=[[446,-2.93,.72,1.82],[456,-2.01,.94,2.77],[467,-1.18,1.41,3.64],[482,-.86,1.25,4.45],[490,.03,1.37,4.76],[497,1.02,1.54,4.37],[507,2.12,1.18,3.13],[522,1.75,.64,2.38]];
+const silverTrack=[
+ [0,-.607,-5.737,.927],[2,-.406,-5.726,.946],[4,-.12,-5.74,.944],[7,.263,-5.71,.958],[10,.588,-5.59,1.25],
+ [14,1.1,-5.32,1.866],[20,1.38,-4.56,2.88],[26,1.18,-3.42,3.65],[35,-.61,-2.38,3.97],
+ [45,-2.21,-.85,3.38],[56,-1.33,.48,2.87],[64,.12,.84,2.47],[75,1.12,1.18,1.73]];
+const goodbye=[[559,-2.4,-.05,2.87],[569,-2.12,-2.7,3.52],[577,-1.35,-4.7,2.76],[584,-.98,-5.43,1.519],[590,-.61,-5.71,1.1],[595,-.34,-5.74,.86],[598,.071,-5.737,.93],[600,.224,-5.702,.944]];
+function wander(t,kind,seed){
+ const a=t*.22+seed;
+ if(kind===0)return v(3.45*Math.cos(a),1.24+.6*Math.sin(t*.31),3.27*Math.sin(a));
+ if(kind===1){
+   // Repeated visits to a small crevice, never the same pause twice.
+   let d=t*.235+seed+.24*Math.sin(.27*t);
+   return v(-1.67+1.18*Math.sin(d),-.54+.52*Math.cos(1.09*d)+.32*Math.sin(2.0*d),2.01+.92*Math.cos(d)+.18*Math.sin(t*.41));
+ }
+ if(kind===2)return v(1.56+1.38*Math.cos(.91*a),-.69+.76*Math.sin(.33*t+seed),2.32+.72*Math.sin(.91*a));
+ if(kind===3){
+   const x=-.199+.137*Math.cos(t*.38),z=1.73+.106*Math.cos(t*.37+1.2);
+   let y=bed(x,z)+.041+.019*(1.-Math.cos(t*2.4));
+   return v(x,y,z);
+ }
+ if(kind===7)return v(.18+2.98*Math.cos(t*.152+seed),.41+.71*Math.sin(t*.24+seed),2.05+.69*Math.cos(t*.241));
+ return v(3.75*Math.cos(a),1.34+.4*Math.sin(t*.32+seed),3.61*Math.sin(a));
+}
+function storyPos(w,fish,t,e){
+ const {kind,seed}=fish;
+ let p=wander(e,kind,seed*TAU);
+ if(kind===0){
+   if(t<74)p.lerp(v(...key(t,silverTrack)),1.-smooth(58,74,t));
+   if(t>559)p.lerp(v(...key(t,goodbye)),smooth(559,570,t));
+   if(fish.young){p.add(v(-.341,-.091,.021));p.x+=.049*Math.sin(e*1.92);p.y+=.028*Math.sin(e*1.73)}
+ }else if(kind===1){
+   const follow=gate(t,40,54,143,160);
+   if(follow>0)p.lerp(v(...key(t,copperTrack)),follow);
+   const sparks=gate(t,446,457,506,522);
+   if(sparks>0)p.lerp(v(...key(t,returnSwim)),sparks);
+ }else if(kind===2){
+   const clean=gate(t,134,145,220,231);
+   if(clean>0)p.lerp(v(...key(t,tangVisit)),clean);
+ }
+ if(!fish.young&&kind!==3&&kind!==0){
+   const rest=gate(t,382+5*seed,410+3*seed,442,461);
+   if(rest>0)p.lerp(kind===1?v(-2.14,-2.51,-.76):kind===2?v(1.563,-2.512,1.029):v(-1.73,-2.21,.349),rest);
+ }
+ if(kind===3)return p;
+ const still=kind===2?gate(t,173,179,203,208):0;
+ const amplitude=(kind===0?.011:.023)*(1.-.72*still);
+ p.y+=amplitude*(Math.sin(e*1.28+seed)+.49*Math.sin(e*1.94+1.));
+ p.z+=amplitude*.44*Math.sin(.91*e+.31);
+ return p;
+}
+export function projectToWater(p,eye,out=v()){
+ const d=eye.length();if(d<=6)return out.copy(p);
+ const k=6/d,z=p.dot(eye)/d,x=Math.sqrt(Math.max(.0,p.lengthSq()-z*z));
+ if(x<.00001)return out.copy(p);
+ const inv=1./mix(1,1.333,smooth(0,.64,d-6));
+ let h=x/Math.max(.001,6*inv+z*(1.-inv-k));
+ const r=Math.max(0,h-.77);h=Math.min(.999,h-r+r/(1+4.32*r));
+ const l=p.distanceTo(eye);
+ h=mix(x/l/k,h,.94*smooth(0,1.2,d-6)*(1.-.88*smooth(5.06,5.87,p.length())));
+ const s=h*k;
+ return out.copy(p).addScaledVector(eye,-z/d).multiplyScalar(l*s/x).addScaledVector(eye,1.-l*Math.sqrt(Math.max(0,1.-s*s))/d);
+}
+
+
+// Repel the body from the sampled limestone SDF, neighbouring colonies and the surface.
+// Account for the nose in a second pass rather than treating the entire animal as a sphere.
+const push=v(),dir=v(),look=v(),old=v(),home=v(),now=v(),goal=v(),bias=v(),rollQ=new T.Quaternion();
+export function clearOfReef(w,p,r,flowers=true){
+ if(p.y<2.23){
+   const D=w.reef.distance(p.x,p.y,p.z);
+   if(D<r)p.addScaledVector(w.reef.normal(p.x,p.y,p.z),r-D);
+   if(flowers)for(const item of w.plants.items){
+     const range=item.r*.87+r*.87;
+     let d=p.distanceToSquared(item.center);
+     if(d<range*range)p.addScaledVector(push.subVectors(p,item.center),range/Math.max(.0001,Math.sqrt(d))-1);
+   }
+   p.y=Math.max(p.y,bed(p.x,p.z)+r);
+ }
+ p.clampLength(0,5.973-r);
+ return p;
+}
+function locate(w,fish,t,e){
+ const p=storyPos(w,fish,t,e);
+ if(fish.kind===0&&(t<30||t>=574)){
+   if(fish.young&&t<580)return wander(e,0,2).multiplyScalar(.83);
+   return p.clampLength(0,5.904);
+ }
+ if(fish.kind===3)return p;
+ return clearOfReef(w,p,fish.size*.435);
+}
+function startle(f,p,force){
+ let dist=f.p.distanceTo(p),range=1.16+2.05*force;
+ if(dist<range){
+   const h=.21+.97*force;
+   f.urge.addScaledVector(dir.subVectors(f.p,p).normalize(),h*(1-dist/range)).clampLength(0,1.44);
+   f.urge.y+=.029;
+ }
+}
+function spring(f,dt){
+ const fade=Math.exp(-dt*2.6);
+ f.offset.addScaledVector(f.urge,dt).multiplyScalar(Math.exp(-dt*.71));
+ f.urge.multiplyScalar(fade);
+}
+export function residents(w){
+ const R=rng(123),actors=[];
+ function add(kind,size,seed){
+   const f=buildFish(w.fauna,w.U,kind,size,seed);
+   f.p=f.root.position;f.q=f.root.quaternion;f.name=names[kind];f.heading=v(1);f.urge=v();f.offset=v();
+   f.vel=v();f.phase=seed*TAU;f.wiggle=0;
+   actors.push(f);return f;
+ }
+ const silver=add(0,.433,.21),copper=add(1,.486,.67),tang=add(2,.503,.43),goby=add(3,.183,.34),lemon=add(7,.376,.91);
+ const young=add(0,.171,.91);young.young=true;
+ const groups=[];
+ function school(kind,N,area){
+   const batch=fishBatch(w.fauna,w.U,kind,N);
+   const swimmers=Array.from({length:N},(_,i)=>{
+     let wing=R()*TAU,tier=R()**.61;
+     const size=R(.12,.214)*(kind===6?1.21:kind===0?1:.766);
+     const f={i,kind,size,name:names[kind],p:v(),q:new T.Quaternion(),heading:v(1),seed:R(),vel:v(),
+       target:v(),urge:v(),offset:v(),lag:R(.014,.414),dl:R(-1,1),h:Math.sin(wing)*tier,w:Math.cos(wing)*tier};
+     return f;
+   });
+   groups.push({swimmers,area,...batch,kind});
+ }
+ school(0,w.mobile?164:259);
+ school(4,19,[-2.23,1.05,1.65]);
+ school(4,17,[2.05,-.39,-1.58]);
+ school(5,21,[1.78,-.98,1.54]);
+ school(5,16,[-2.72,-2.26,1.98]);
+ school(6,11,[-1.46,-2.34,-.74]);
+ const all=actors.concat(...groups.map(g=>g.swimmers));
+ const run=new T.Matrix4(),scale=v(),start=v(),nv=v(),sep=v();
+ // A moving water-space spine with fixed individual lanes. Fish aim at a small patch
+ // ahead of the spine, sample nearby flockmates and turn with different latencies.
+ function shoalPoint(out,f,t,e,group){
+   const {h,w:side,seed,dl,kind}=f;
+   let d=e-f.lag;
+   if(kind===0){
+     const u=d*.246+.58+.91*dl+.12*side;
+     const y=2.49+.82*Math.sin(1.92*u+.06*d)+h*.73+.19*Math.sin(d*1.03+seed*7);
+     const radius=3.17+.5*Math.sin(.24*d)+side*.69+.089*Math.cos(d*1.2+seed*8);
+     out.set(radius*Math.sin(u),y,radius*Math.cos(u));
+     if(t>300&&t<380){
+       const k=gate(t,301,317,366,378);
+       let z=t+dl*3.34-f.lag;
+       const inside=f.i%5<2;
+       const path=key(z,inside?arch:around);
+       const narrow=gate(z,320,327,339,346);
+       home.set(...path);home.y+=h*(.83-.39*narrow);home.x+=side*(.87-.4*narrow);home.z+=seed*.37;
+       out.lerp(home,k);
+     }
+     if(t>488&&t<556){
+       const k=gate(t,488,510,539,556),a=1.73+(t-520)*.38+dl*.891+side*.1;
+       home.set(4.29*Math.sin(a),2.6+h*.75+.96*Math.cos(2*a),3.89*Math.cos(a)).multiplyScalar(.94+side*.10);
+       out.lerp(home,k);
+     }
+   }else{
+     const s=kind===4?1.03:kind===6?.72:.561;
+     const u=d*(.67+seed*.17)+dl*2.84+side;
+     const [x,y,z]=group.area;
+     const energy=kind===6?1-wU.day.value:wU.day.value;
+     const a=s*(.35+.65*energy);
+     out.set(x+a*(.9*Math.cos(u)+.34*side),y+a*(.62*h+.22*Math.sin(u*2.01)+.21*Math.sin(.3*d)),z+a*(.49*Math.sin(u)+.43*side));
+     if(kind===6){out.x+=.89*energy;out.z+=1.79*energy;out.y-=.63*energy}
+     else out.y-=.59*(1-energy);
+   }
+   out.y+=.026*Math.sin(d*2.15+seed*55.);
+   out.x+=.059*Math.cos(d*1.52+seed*28.);
+   return clearOfReef(w,out,f.size*.48,kind!==0||out.y<1.85);
+ }
+ const wU=w.U;
+ function flock(group,t,e,dt,snap,live){
+   const {swimmers,kind,body,info,uniforms}=group;
+   uniforms.finPhase.value=e*(kind===0?10.1:12.3);
+   for(const f of swimmers){
+     shoalPoint(f.target,f,t,e,group);
+     if(snap){f.p.copy(f.target);f.urge.setScalar(0);f.offset.setScalar(0)}
+   }
+   for(const f of swimmers){
+     const {i,p,target,q,size,heading}=f;
+     spring(f,dt);
+     shoalPoint(start,f,t+(live?.074:0),e+.074,group);
+     nv.subVectors(start,target).multiplyScalar(1/.074);
+     let count=0;sep.setScalar(0);bias.setScalar(0);
+     for(let j=0;j<swimmers.length;j++){
+       let other=swimmers[j];
+       if(j===i||Math.abs(other.p.x-p.x)>.47)continue;
+       let l=p.distanceToSquared(other.p);if(l>.214)continue;
+       if(l<.026){
+         const m=Math.max(.001,Math.sqrt(l));
+         sep.addScaledVector(push.subVectors(p,other.p),(.161-m)*5.15/m);
+       }
+       bias.add(other.heading);count++;
+     }
+     if(count&&kind===0)nv.lerp(bias.setLength(nv.length()),.235);
+     nv.add(sep).addScaledVector(f.urge,.83);
+     goal.addVectors(target,f.offset).sub(p);
+     nv.addScaledVector(goal,4.5).clampLength(0,kind===0?2.34:1.4);
+     if(snap)f.vel.copy(nv);else {
+       f.vel.lerp(nv,1-Math.exp(-dt/(.016+f.lag*.21)));
+       p.addScaledVector(f.vel,dt);
+       clearOfReef(w,p,size*.37,kind!==0||p.y<1.85);
+     }
+     if(f.vel.lengthSq()>.0014){
+       face(rot,f.vel,.158*Math.sin(e*1.2+f.seed*21));
+       if(snap)q.copy(rot);else q.slerp(rot,1-Math.exp(-dt*10.5));
+       heading.copy(forward).applyQuaternion(q);
+     }
+     const flash=kind===0?Math.exp(-(((t-349.07-f.dl*2.2-f.lag)/.58)**2)):0;
+     rollQ.copy(q).multiply(rot.setFromAxisAngle(forward,flash*1.19));
+     run.compose(p,rollQ,scale.setScalar(size));
+     body.setMatrixAt(i,run);info.setXYZ(i,f.seed,flash,0);
+   }
+   body.instanceMatrix.needsUpdate=info.needsUpdate=true;
+ }
+ function update(t,e,dt,snap=false,live=true){
+   const delta=live?.19:0;
+   for(const f of actors){
+     const {kind,seed,size,p,q,uniforms,heading}=f;
+     if(snap){f.urge.setScalar(0);f.offset.setScalar(0);f.phase=e*5.3+seed*TAU}
+     spring(f,dt);
+     now.copy(locate(w,f,t,e)).add(f.offset);
+     if(f.offset.lengthSq()>.00004&&kind!==3&&now.y>-4)clearOfReef(w,now,size*.39);
+     if(!snap&&dt>0)f.vel.subVectors(now,p).multiplyScalar(1/dt);else f.vel.setScalar(0);
+     p.copy(now);
+     const clean=kind===2?gate(t,169,177,202,206):0;
+     dir.copy(locate(w,f,t+delta,e+.19)).sub(locate(w,f,t-delta,e-.19)).multiplyScalar(1/.38);
+     if(kind===0&&(t<8||t>591)){dir.x=Math.max(.115,dir.x);dir.z*=.37;dir.y*=.195}
+     if(kind===1&&t>63&&t<135){dir.y*=.39;dir.y=clamp(dir.y,-.046,.046);if(t>83&&t<95)dir.y*=.33;}
+     if(kind===3)dir.set(-1.,-.21+.21*Math.sin(e*2.4),.37+.32*Math.cos(e*.38));
+     dir.addScaledVector(f.urge,.91);
+     let speed=Math.min(1,Math.max(dir.length(),f.vel.length()*.72)/(.3+size*.54));
+     let stand=Math.max(clean,1-smooth(.06,.38,speed));
+     let bank=.057*Math.sin(e*1.32+seed*62)+clean*.35;
+     if(!live&&kind!==3&&speed<.175)dir.lerp(heading,(1.-speed/.175)*.81);
+     if(clean)dir.lerp(look.set(1,.247,.016),clean);
+     if(dir.lengthSq()>.0001){
+       face(rot,dir,bank);turn.copy(heading);if(snap)q.copy(rot);else q.slerp(rot,1-Math.exp(-dt*(kind===3?7.:4.87)));
+       heading.copy(forward).applyQuaternion(q);
+       turn.cross(heading);
+     }else turn.setScalar(0);
+     uniforms.bend.value=damp(uniforms.bend.value,clamp(turn.y*5.3,-.7,.7),9.,dt);
+     f.phase+=dt*(3.94+speed*7.13+.53*Math.sin(e*2.14+seed));
+     uniforms.finPhase.value=f.phase;uniforms.speed.value=.12+.77*speed;
+     uniforms.brake.value=.14+.85*stand;
+   }
+   for(const g of groups)flock(g,t,e,dt,snap,live);
+ }
+ return {actors,groups,all,silver,copper,tang,goby,lemon,young,update,touch(p,force){
+   for(const f of all)startle(f,p,force);
+ }};
+}
+const arch=[
+ [298,2.3,2.7,1.7],[310,1.5,2.42,-2.63],[316,-.74,.72,-3.73],[321,-1.74,-1.22,-3.82],
+ [326,-2.17,-2.42,-2.58],[332,-2.16,-2.35,-.25],[337,-2.25,-2.23,2.1],[342,-1.43,.14,3.61],
+ [347,.74,1.83,3.44],[351,3.38,2.7,.67],[357,1.59,3.91,-2.71],[364,-2.46,2.53,-1.73],[379,-2,1.7,1.44]
+];
+const around=[
+ [298,2.3,2.7,1.7],[310,1.5,2.42,-2.63],[316,-.74,.72,-3.73],[321,-2.23,-.18,-3.56],
+ [326,-3.24,.87,-2.63],[332,-4.04,.92,.23],[337,-3.7,.94,2.16],[342,-1.97,1.51,3.52],...arch.slice(9)
+];

@@ -1,0 +1,150 @@
+// A metre is a world unit. All scene passes are HDR in linear light.
+// Alpha carries optical focus distance, even through the floor mirror.
+import * as T from 'three';
+import {v,unit,noiseTile,smooth,clamp,gate,mix} from './base.js';
+
+export function lighting(){
+  const black=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+  black.needsUpdate=true;
+  const U={
+    time:unit(0), film:unit(0), day:unit(1), surge:unit(0), flash:unit(0),stars:unit(0), event:unit(0), glow:unit(0),
+    reveal:unit(0),pearl:unit(0), rippleClock:unit(-10), uMono:unit(0), waterIndex:unit(1.333),
+    stone:unit(noiseTile()), pool:unit(black), room:unit(null), garden:unit(null),
+    sun:unit(v(-.46,.85,-.23).normalize()), shadow:unit(black), swimmerShadow:unit(black),
+    sunMat:unit(new T.Matrix4()), shOn:unit(0), capture:unit(0), mirror:unit(black),
+    mirrorVP:unit(new T.Matrix4()), eyeSize:unit(new T.Vector2()), wCam:unit(new T.Matrix4()),invP:unit(new T.Matrix4()),
+    pulses:unit(Array.from({length:8},()=>new T.Vector4(0,1,0,100))),
+    impulses:unit(new Float32Array(8)), pulseCount:unit(0), pulseTime:unit(0), activeTouch:unit(new T.Vector4(0,0,0,0)),
+    accent:unit(0), showTest:unit(0), panic:unit(0), shotFocus:unit(8), aperture:unit(0),
+    frame:unit(null), illum:unit(null), diffusion:unit(null), exposure:unit(1), low:unit(0),
+  };
+  return U;
+}
+export const common=/*glsl*/`
+uniform float time,film,day,surge,flash,stars,event,glow,reveal,pearl,rippleClock,uMono,waterIndex,capture,accent,panic;
+uniform vec3 sun;
+uniform vec4 pulses[8],activeTouch;
+uniform float impulses[8],pulseTime;
+uniform int pulseCount;
+uniform sampler2D stone,pool;
+const float R=6., PI=3.14159265359;
+float sq(float x){return x*x;}
+float sat(float x){return clamp(x,0.,1.);}
+float peak(float x){return exp(-x*x);}
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+vec3 noise3(vec2 p){return texture2D(stone,p).rgb;}
+vec2 ball(vec3 o,vec3 d){
+ float b=dot(o,d),h=b*b+R*R-dot(o,o);return vec2(-b,sqrt(max(0.,h)));
+}
+vec2 sunPlane(vec3 p){return p.xz-sun.xz*(p.y+3.8)/sun.y;}
+float caustic(vec3 p){
+ vec2 q=(sunPlane(p)+.065*p.y)/17.+.5;
+ float g=texture2D(pool,q).r;
+ return g*(1.-smoothstep(.40,.50,max(abs(q.x-.5),abs(q.y-.5))));
+}
+// Eddies advect particles and soft tissue with slightly different inertias.
+vec3 current(vec3 p, float t, float turn){
+ float a=p.z*1.63+p.y*.73+t*.64, b=p.x*1.77-p.z*1.19+t*.91;
+ vec2 dl=p.xz-vec2(-2.,.4),dr=p.xz-vec2(2.1,-.9);
+ vec2 c=vec2(.52-.96*turn+.16*sin(a),.16*sin(b)+.14*cos(a*.72));
+ c+=vec2(-dl.y,dl.x)*(.7/(.75+dot(dl,dl)))*sin(t*.45+.6);
+ c+=vec2(dr.y,-dr.x)*(.57/(.42+dot(dr,dr)))*cos(t*.37);
+ return vec3(c.x,.095*cos(a+b*.26),c.y);
+}
+vec3 ripple(vec3 n){
+ vec3 g=vec3(0.);
+ for(int i=0;i<8;++i){
+  if(i>=pulseCount)break;
+  vec3 k=pulses[i].xyz;
+  float t=pulseTime-pulses[i].w;
+  float h=clamp(dot(k,n),-.999999,.999999);
+  float a=acos(h)*R;
+  float d=a-3.66*t;
+  float e=2.*PI*R-a-3.66*t;
+  float s=sin(11.*d)*peak(d*.98)-sin(11.*e)*peak(e*.98);
+  s+=.32*sin(d*17.+.6)*peak((d-1.05)*.8);
+  g+=(k-n*h)*(s*impulses[i]*exp(-t*.27)*inversesqrt(max(.009,1.-h*h)));
+ }
+ return g;
+}
+vec3 swell(vec3 p){
+ float t=time*.23;
+ vec2 x=texture2D(stone,(p.xz+.4*p.yy)*.153+vec2(.081*t,.033*t)).rg-.5;
+ vec2 y=texture2D(stone,(p.zy-.51*p.xx)*.241+vec2(-.059*t,.04*t)).gr-.5;
+ vec2 z=texture2D(stone,(p.xy-.27*p.zz)*.36+vec2(.01*t,-.104*t)).rg-.5;
+ return vec3(x.x+y.y,y.x+z.y,z.x+x.y)*.027+vec3(sin(3.*p.y+t*4.+p.z),sin(p.x*2.+t*3.-p.y),sin(p.z*3.-t*2.))*.006;
+}
+`;
+export const lens=/*glsl*/`
+// Invert the paraxial solution for a sphere centred on the origin.
+// A correction near the limb bounds the singular fold of the far surface.
+// It is applied to vertices so the reef can project OUTSIDE its air image.
+vec3 apparent(vec3 p,vec3 eye){
+ float dist=length(eye);
+ if(dist<R||capture>.5)return p;
+ vec3 axis=eye/dist;
+ float z=dot(axis,p),x=length(p-z*axis);
+ if(x<.00001)return p;
+ float invN=1./mix(1.,waterIndex,smoothstep(0.,.64,dist-R));
+ float k=R/dist;
+ float h=x/max(.001,R*invN+z*(1.-invN-k));
+ float sinA=x/length(p-eye)/k;
+ float fade=smoothstep(0.,1.2,dist-R);
+ float r=max(.0,h-.77);
+ h=min(.999,h-r+(r/(1.+4.32*r)));
+ h=mix(sinA,h,.94*fade*(1.-.88*smoothstep(5.06,5.87,length(p))));
+ float s=h*k;
+ return eye+length(p-eye)*((p-axis*z)*(s/x)-axis*sqrt(max(0.,1.-s*s)));
+}
+vec4 projectWet(vec3 p){return projectionMatrix*viewMatrix*vec4(apparent(p,cameraPosition),1.);}
+`;
+// Statically projected shadows for the garden, live shadows for its visitors.
+export const marine=/*glsl*/`
+uniform sampler2D shadow,swimmerShadow;
+uniform mat4 sunMat;
+uniform float shOn;
+float shadeAt(vec3 pos,vec3 n){
+ if(shOn<.5)return 1.;
+ vec3 q=(sunMat*vec4(pos+.008*n+.004*sun,1.)).xyz*.5+.5;
+ float a=.0;float d=q.z-.0006;
+ vec2 uv=q.xy;vec2 s=vec2(.00057,.00024);
+ a+=smoothstep(-.0008,.0004,texture2D(shadow,uv+s).r-d);
+ a+=smoothstep(-.0008,.0004,texture2D(shadow,uv-s).r-d);
+ a+=smoothstep(-.0008,.0004,texture2D(shadow,uv+vec2(-s.y,s.x)).r-d);
+ a+=smoothstep(-.0008,.0004,texture2D(shadow,uv-vec2(-s.y,s.x)).r-d);
+ a*=.25;
+ float f=smoothstep(-.002,.001,texture2D(swimmerShadow,uv).r-d+.001);
+ return a*mix(.31,1.,f);
+}
+vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
+ float above=sat(.56+.095*p.y), direct=shadeAt(p,n);
+ float ndl=dot(n,sun);
+ float ca=caustic(p);
+ vec3 sky=vec3(.34,.48,.68)*(.62+.44*n.y)+vec3(.18,.29,.31)*(.5-.5*n.y);
+ vec3 beam=mix(vec3(.86,1.,1.24),vec3(1.2,1.13,.85),above);
+ float flick=.47+min(3.54,ca)*.64;
+ float daylight=.15+.85*day;
+ float light=max(ndl,0.)+translucency*(.17+max(-ndl,0.)*.7);
+ float h=light*flick*direct;
+ vec3 energy=(sky*ao*(.41+.23*above)+1.68*beam*h*mix(.55,1.,ao));
+ energy+=vec3(.62,.89,1.)*flash*max(.33,1.+n.y);
+ return energy*mix(vec3(.018,.067,.16)+vec3(.02,.1,.19)*stars,vec3(1.),day);
+}
+vec3 wet(vec3 color,vec3 p){
+ vec3 eye=cameraPosition;float d=length(p-eye);
+ vec3 dir=(p-eye)/max(.0001,d);
+ vec2 sol=ball(eye,dir);
+ float l=min(d,max(.0,d-sol.x+sol.y));
+ float y=sat(.53+.087*p.y);
+ vec3 ext=vec3(.131,.078,.056);
+ vec3 absorb=exp(-l*ext);
+ vec3 water=mix(vec3(.001,.010,.033),vec3(.012,.207,.36),y*y);
+ water+=vec3(.026,.10,.09)*sq(max(.0,dot(dir,sun)));
+ water*=mix(vec3(.019,.033,.082)+stars*vec3(.06,.13,.18),vec3(1.),day);
+ vec3 res=color*absorb+water*(1.-exp(-l*.236));
+ res*=1.-reveal*.925*smoothstep(2.2,3.,l+.33);
+ return mix(res,vec3(lum(color)),uMono);
+}
+vec4 oceanColor(vec3 c,vec3 p){return vec4(wet(c,p),distance(cameraPosition,p));}
+`;
