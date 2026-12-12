@@ -1756,3 +1756,36 @@ resolution suggestion after a slow performance check.
   showing shot light and glints on floors and smoke behind the damaged ship. The soft smoke edge and the muzzle
   flash were not checked in isolation. Cost on phones and slower graphics chips is still not measured on a real
   device; see the figures above.
+
+pyre117 (2026-12-10): finer ship and robot meshes.
+
+- Every robot mesh (the Overload-derived chassis that draw the Descent II robots, and the Overload campaign's
+  own robots) and the pilot ship's hull is subdivided once when it is loaded (astra_tessellate.inc, new).
+  Each triangle becomes 9 (meshes under 4500 triangles, the ship's hull among them), 4 (under 24000) or
+  stays one, placed on a curved point-normal patch: faceted curves (domes, barrels, rounded hulls) become
+  smooth while hard edges and flat panels stay exactly as they were. The curve follows the average of the
+  neighbouring faces within 40 degrees, not the meshes' shading normals, which are often shared across
+  sharp corners and baked into the normal maps; an edge stays straight where its faces meet at more than 40
+  degrees, where their corner normals differ or where it borders one face, so neighbouring patches meet
+  without gaps. On the robots, whose look comes from normal maps, shading normals, texture coordinates and
+  tangents are interpolated as the GPU did before, so the maps still fit. The ship's hull has no normal maps
+  and was shaded flat per facet on its curved parts, so it is now shaded with the patches' own normals: its
+  canopy and other rounded parts look round, and its hard edges keep their sharp shading. Nothing new is
+  downloaded.
+- In the Descent II robot showroom the loaded meshes went from 54,221 to 269,799 triangles (23 meshes);
+  the ship's hull from 5,029 to 45,261.
+- The moving shadows still draw the original triangles, several times a frame.
+- The ship's hull is now placed on the GPU (an axis matrix and origin, as for the robots) instead of
+  transformed vertex by vertex on the CPU every frame, so its finer mesh costs no CPU time.
+- The menu hangar (hangar.js, which also shows the hull's triangle count) and the robot galleries
+  (enemy-gallery.js) subdivide their meshes the same way when they load them (a JavaScript copy of the same
+  method; on the hull its triangles match the engine's within 0.0001 units, its normals within 0.011, and it
+  takes about 26 ms).
+- Engine pyre117.
+- Checked: the robot showroom and paused hands-free flights in Counterstrike 1 and Overload drew the robots
+  without cracks or rounded corners; paused chase-view frames of the ship against pyre116 (a first version
+  of the GPU placement scrambled the hull; it now uses the robots' vertex layout); with the frame cap on, 64
+  frames per second with both engines on the test desktop, and with the CPU slowed four times 32 to 38
+  against 32 to 36 for pyre116 in comparable scenes. Hard-surface robots and the ship's flat armour look the
+  same as before by design; the difference shows on curved parts, most of all the ship's canopy, now smooth
+  glass where it was faceted.

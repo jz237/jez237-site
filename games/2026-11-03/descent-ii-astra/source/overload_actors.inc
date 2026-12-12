@@ -17,6 +17,17 @@ static int ov_robot_mesh(int id){
         batches[i]=(astra_batch){h[0],h[1],h[2],0,(float*)(bytes+offset)};offset+=h[2]*44;
     }
     if(!ok||offset!=(unsigned)size){free(bytes);free(batches);return 0;}ch->bytes=bytes;ch->group=batches;ch->count=count;
+    /* pyre117: finer triangles (astra_tessellate.inc), all batches in one new block. */
+    {unsigned triangles=0;for(unsigned i=0;i<count;i++)triangles+=batches[i].count/3;int level=astra_tessellation_level(triangles);
+     float **made=level>1?calloc(count,sizeof(float*)):NULL;int *made_count=level>1?calloc(count,sizeof(int)):NULL;size_t total=0;
+     if(made&&made_count){
+        for(unsigned i=0;i<count;i++){made[i]=astra_tessellate(batches[i].v,batches[i].count,(at_format){11,3,1,9,0},level,.0002f,&made_count[i]);total+=(size_t)(made[i]?made_count[i]:batches[i].count)*44;}
+        unsigned char *block=malloc(total?total:1);
+        if(block){size_t at=0;for(unsigned i=0;i<count;i++){unsigned n=made[i]?made_count[i]:batches[i].count;memcpy(block+at,made[i]?made[i]:batches[i].v,(size_t)n*44);batches[i].v=(float*)(block+at);batches[i].count=n;at+=(size_t)n*44;}
+            free(ch->bytes);ch->bytes=block;}
+        for(unsigned i=0;i<count;i++)free(made[i]);
+     }
+     free(made);free(made_count);}
     ov_robot_radius[id]=EM_ASM_DOUBLE(return Module.overloadRadii[$0]||1.5;,id)*4;
     return count;
 }

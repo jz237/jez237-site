@@ -3,7 +3,7 @@
 #include "robot.h"
 #include "astra_fleet_types.inc"
 typedef struct {unsigned mat,joint,count,part;float *v;} astra_batch;
-typedef struct {int tried,count;astra_batch *group;unsigned char *bytes;unsigned size;GLuint buffer;} astra_chassis;
+typedef struct {int tried,count;astra_batch *group;unsigned char *bytes;unsigned size;GLuint buffer;astra_batch *shadow;unsigned char *shadow_bytes;int shadow_count;unsigned shadow_size;} astra_chassis;
 static astra_chassis af_models[32];
 static GLuint af_maps[64][2],fleet_program;
 static int af_enabled=-1,fleet_failed,af_draws,af_uploads;
@@ -70,6 +70,23 @@ static void af_shot_uniforms(void){
     float live=astra_shots_live();glUniform1f(af_shot_mix,live);
     if(live>0){glUniform4fv(af_shots,4,&astra_shot_pos[0][0]);glUniform4fv(af_shot_color,4,&astra_shot_col[0][0]);}
 }
+/* Split once at load time, by hull section. Draws reuse these exact triangles and maps for the intact ship,
+ * its missing sections and its detached fragments. */
+static void af_split(const astra_batch *g,unsigned batches,unsigned bytes,unsigned char **out_bytes,astra_batch **out_group,int *out_count,unsigned *out_size){
+    *out_bytes=NULL;*out_group=NULL;*out_count=0;*out_size=0;
+    astra_batch *split=calloc(batches*AC_PARTS,sizeof(*split));unsigned char *sorted=malloc(bytes?bytes:1);
+    if(!split||!sorted){free(split);free(sorted);return;}
+    unsigned used=0,offset=0;
+    for(unsigned b=0;b<batches;b++)for(int part=0;part<AC_PARTS;part++){
+        astra_batch next={g[b].mat,g[b].joint,0,part,(float*)(sorted+offset)};
+        for(unsigned j=0;j+2<g[b].count;j+=3){float *v=g[b].v+j*11;
+            int region=ac_region((v[0]+v[11]+v[22])*.85f/3,(v[1]+v[12]+v[23])*.86f/3,(v[2]+v[13]+v[24])*.91f/3);
+            if(region!=part)continue;memcpy(sorted+offset,v,132);offset+=132;next.count+=3;
+        }
+        if(next.count)split[used++]=next;
+    }
+    *out_bytes=sorted;*out_group=split;*out_count=used;*out_size=offset;
+}
 static int af_load_mesh(int id){
     astra_chassis *ch=&af_models[id];if(ch->tried)return ch->count;
     ch->tried=1;char name[32];snprintf(name,sizeof name,"fleet%d.mesh",id);
@@ -87,20 +104,21 @@ static int af_load_mesh(int id){
         g[i]=(astra_batch){h[0],h[1],h[2],0,(float*)(data+at)};at+=h[2]*44;
     }
     if(!ok||at!=length){free(data);free(g);return 0;}
-    /* Split once at load time. Draws reuse these exact triangles and maps
-     * for the intact ship, its missing sections and its detached fragments. */
-    astra_batch *split=calloc(batches*AC_PARTS,sizeof(*split));
-    unsigned char *sorted=malloc(length);if(!split||!sorted){free(split);free(sorted);free(data);free(g);return 0;}
-    unsigned used=0,offset=0;
-    for(unsigned b=0;b<batches;b++)for(int part=0;part<AC_PARTS;part++){
-        astra_batch next={g[b].mat,g[b].joint,0,part,(float*)(sorted+offset)};
-        for(unsigned j=0;j+2<g[b].count;j+=3){float *v=g[b].v+j*11;
-            int region=ac_region((v[0]+v[11]+v[22])*.85f/3,(v[1]+v[12]+v[23])*.86f/3,(v[2]+v[13]+v[24])*.91f/3);
-            if(region!=part)continue;memcpy(sorted+offset,v,132);offset+=132;next.count+=3;
-        }
-        if(next.count)split[used++]=next;
+    /* The original triangles are kept for the moving shadows, drawn several times a frame. */
+    af_split(g,batches,length,&ch->shadow_bytes,&ch->shadow,&ch->shadow_count,&ch->shadow_size);
+    /* pyre117: finer triangles for drawing (astra_tessellate.inc). */
+    unsigned triangles=0;for(unsigned b=0;b<batches;b++)triangles+=g[b].count/3;
+    int level=astra_tessellation_level(triangles);
+    astra_batch *fine=calloc(batches,sizeof(*fine));float **made=calloc(batches,sizeof(float*));unsigned total=0;
+    if(fine&&made)for(unsigned b=0;b<batches;b++){
+        fine[b]=g[b];int n=0;
+        if(level>1&&(made[b]=astra_tessellate(g[b].v,g[b].count,(at_format){11,3,1,9,0},level,.0002f,&n))){fine[b].v=made[b];fine[b].count=n;}
+        total+=fine[b].count*44;
     }
-    free(data);free(g);ch->bytes=sorted;ch->group=split;ch->count=used;ch->size=offset;return used;
+    if(fine&&made)af_split(fine,batches,total,&ch->bytes,&ch->group,&ch->count,&ch->size);
+    if(!ch->bytes)af_split(g,batches,length,&ch->bytes,&ch->group,&ch->count,&ch->size);
+    if(made)for(unsigned b=0;b<batches;b++)free(made[b]);
+    free(made);free(fine);free(data);free(g);return ch->count;
 }
 static int ac_model(const object *robot){
     int model=Robot_info[robot->id].model_num;
@@ -173,8 +191,10 @@ int astra_draw_robot(int model,polymodel *pm,vms_angvec *angles,g3s_lrgb light){
             af_uploads++;EM_ASM(Module.fleetMeshUploads=$0;,af_uploads);
         }else glBindBuffer(GL_ARRAY_BUFFER,ch->buffer);
     }
-    for(int b=0;b<af_models[id].count;b++){
-        astra_batch *part=&af_models[id].group[b];
+    /* Shadows use the original triangles (pyre117). */
+    int listed=ss_capture&&ch->shadow?ch->shadow_count:ch->count;astra_batch *list=ss_capture&&ch->shadow?ch->shadow:ch->group;
+    for(int b=0;b<listed;b++){
+        astra_batch *part=&list[b];
         if(!ac_visible_part(part->part))continue;
         int chain[MAX_SUBMODELS],n=0;
         vms_vector origin=center;

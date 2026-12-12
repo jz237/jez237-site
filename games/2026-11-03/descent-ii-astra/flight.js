@@ -15,7 +15,7 @@ window.ensureAstraHangar=async ()=>{
   try {
     await loadAstraShipAssets();
     if(launchPending&&!document.body.classList.contains("native-open")){hangarStarted=false;return;}
-    await script("hangar.js?v=29");
+    await script("hangar.js?v=30");
   } catch(error){hangarStarted=false;console.warn("Hangar preview:",error.message);}
 };
 document.addEventListener("DOMContentLoaded",()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -239,7 +239,7 @@ function preloadFlightEngine() {
   if(location.protocol!=="http:"&&location.protocol!=="https:")return;
   if(document.getElementById("astraEnginePreload"))return;
   const link=document.createElement("link");link.id="astraEnginePreload";
-  link.rel="preload";link.as="script";link.href="engine.js?v=pyre116";
+  link.rel="preload";link.as="script";link.href="engine.js?v=pyre117";
   document.head.append(link);
 }
 let firstBlastProfile=0;
@@ -380,7 +380,7 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
         setInterval(syncPilot,3000);
       }
     };
-    await script("engine.js?v=pyre116");
+    await script("engine.js?v=pyre117");
   } catch(e) {console.error(e);astraFail(e.message);}
 }
 
