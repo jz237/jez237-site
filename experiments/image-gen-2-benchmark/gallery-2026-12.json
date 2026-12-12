@@ -38,6 +38,137 @@
     }
   },
   {
+    "id": "2026-12-12-factual-infographic-factual-infographic-dendrophobia-fear-o",
+    "title": "Factual infographic: Dendrophobia — Fear of Trees",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Dendrophobia; verified pronunciation; fictional casting; perceived threat not actual hazard.; archive_slot=2026-12-12T12:08; concept=dendrophobia-trunks-engulfing-woodland-gap; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a complete richly informative photographic phobia infographic directly on canvas, portrait-oriented flowing unboxed composition, never a poster mockup. Dominant very scary lifelike hero photograph fills the central composition: immersive shoulder-height wide-angle view from immediately behind a fictional middle-aged light-olive nonbinary person, broad build, angular nose, black bob, red hiking jacket, shoulders braced and a hand drawn defensively toward the chest. The viewer stands in a tight gap between immense mature tree trunks, rough deeply fissured bark only inches from the camera at both edges; towering trunks converge steeply upward, heavy natural branches project close overhead, tangled realistic roots fill the immediate lower foreground. Deep overlapping woodland layers obscure the way ahead. The trigger is the engulfing physical presence of trees, not a frightened-face poster or a pretty distant forest. Natural tree sizes and anatomy, no moving or sentient trees, no falling branch event, no monsters, no gore. Cool daylight rakes bark ridges and wet leaf edges; convincing lens depth, tactile moss and roots, realistic skin and fabric; readable dark natural negative space for warm ivory text. Do not use darkness alone as fear. Keep tree photograph dominant, with small integrated photographic root and bark details and a delicate organic avoidance-loop diagram, not a rigid grid or detached cards. Fictional generated photograph, not a real patient.\nAt top set exactly these three vertically stacked lines: prominent bold 'Dendrophobia'; directly below 'Fear of trees'; readable third line 'Pronunciation: den-druh-FOH-bee-uh'. No literal Markdown asterisks. Typography must remain clear, with generous line spacing and elegant hierarchy. Integrate the following substantial explanatory copy in open callouts and flowing natural margins around the dominant tree scene. No bibliography, URLs, invented statistics or extra claims. Retain all caveats. The content must be on the image, not merely implied:\nTriggers and daily life | Even thinking about trees can provoke anxiety. Shadows, rustling leaves, roots or walking beneath branches may trigger fear. Avoidance can disrupt walks and driving; severe cases may stop leaving home.\n\nBody and mind | Phobias may cause palpitations, shaking, dizziness, nausea, chest tightness and fear of losing control. Symptoms vary; this is general phobia information.\n\nThe avoidance loop | Tree cue or anticipation → anxiety → avoidance → short-term relief → situations become harder to face. An over-sensitive fight-or-flight response can signal danger where there is none.\n\nFear is not a hazard assessment | This scene visualizes perceived threat, not proof that ordinary trees are inherently dangerous. Dendrophobia is a fear-specific name within specific phobias, not a separate diagnostic category.\n\nWhy it may start | Causes are not always clear. Frightening experiences, learned fear and family history of anxiety may contribute to phobias generally, not explain every case.\n\nHow help works | CBT examines thoughts, feelings and actions, challenges unhelpful beliefs and changes avoidance. Gradual, therapist-planned exposure can help reduce fear. These are general phobia approaches, not dendrophobia-specific trial results. Assessment is appropriate when daily life is affected. No self-directed hazardous exposure.\nSmall footer: General education • Fictional photographic scene • Not a diagnosis. No logos or watermark. Rich educational content and artwork share a coherent organic path; no tiny filler text.",
+    "image": "images/2026-12-12-factual-infographic-factual-infographic-dendrophobia-fear-o.jpg",
+    "thumb": "thumbs/2026-12-12-factual-infographic-factual-infographic-dendrophobia-fear-o.webp",
+    "color": "#3a3225",
+    "date": "2026-12-12",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "dendrophobia-trunks-engulfing-woodland-gap",
+      "imageSha256": "f7e7f3a6b76419b0f43f483e7d70fb8aa99b72a7186c9cfaa8d3c101781c9944",
+      "imageDHash": "0d474dce9949ad23"
+    },
+    "factualInfographic": {
+      "topic": "Dendrophobia: fear of trees, anticipatory anxiety, bodily alarm, avoidance and evidence-based help",
+      "description": "Photographic tree-fear infographic with verified terminology and pronunciation, triggers, general phobia mechanisms and treatment context.",
+      "sourceNote": "Sources read: https://my.clevelandclinic.org/health/diseases/22587-dendrophobia-fear-of-trees; https://cv.libguides.com/blogs/wordoftheday/blog/june-22-2026-dendrophobia; https://www.nhs.uk/mental-health/conditions/phobias/; https://www.nhs.uk/tests-and-treatments/cognitive-behavioural-therapy-cbt/; https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/facing-your-fears/. Tree-specific definition/triggers; college pronunciation; NHS general phobia symptoms, causes, CBT and avoidance mechanisms.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-12T17:09:58.756421+00:00",
+        "sources": [
+          {
+            "id": "C",
+            "publisher": "Cleveland Clinic",
+            "title": "Dendrophobia (Fear of Trees)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://my.clevelandclinic.org/health/diseases/22587-dendrophobia-fear-of-trees"
+          },
+          {
+            "id": "P",
+            "publisher": "Chattahoochee Valley Community College",
+            "title": "June 22, 2026 - Dendrophobia",
+            "sourceType": "university",
+            "url": "https://cv.libguides.com/blogs/wordoftheday/blog/june-22-2026-dendrophobia"
+          },
+          {
+            "id": "N",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          },
+          {
+            "id": "B",
+            "publisher": "NHS",
+            "title": "Cognitive behavioral therapy",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/tests-and-treatments/cognitive-behavioural-therapy-cbt/"
+          },
+          {
+            "id": "F",
+            "publisher": "NHS",
+            "title": "Facing your fears",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/facing-your-fears/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Dendrophobia means fear of trees; it is described as a specific phobia, in which trees provoke a fearful response. This fear-specific name does not imply a separate diagnostic category.",
+            "sourceIds": [
+              "C"
+            ]
+          },
+          {
+            "claim": "Pronunciation: den-druh-FOH-bee-uh, as given by Chattahoochee Valley Community College.",
+            "sourceIds": [
+              "P"
+            ]
+          },
+          {
+            "claim": "Thinking about or seeing trees can provoke extreme fear or anxiety. Triggers may include walking or driving beneath trees, tree shadows, rustling leaves, roots, and fear of falling branches.",
+            "sourceIds": [
+              "C"
+            ]
+          },
+          {
+            "claim": "Avoiding trees can interfere with walking outside or driving; severe cases may stop leaving home.",
+            "sourceIds": [
+              "C"
+            ]
+          },
+          {
+            "claim": "Phobias can cause severe worry, dizziness, palpitations, chest tightness, nausea, shaking and fear of losing control. Symptoms vary; these are general phobia symptoms, not dendrophobia-specific study findings.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Avoidance may bring short-term relief but make feared situations harder to face and fears grow. The fight-or-flight response can become over-sensitive in situations that are not really dangerous.",
+            "sourceIds": [
+              "F"
+            ]
+          },
+          {
+            "claim": "A phobic response can occur when the feared object is not actually harmful. The photograph depicts perceived threat, not evidence that ordinary trees are inherently dangerous.",
+            "sourceIds": [
+              "C",
+              "F"
+            ]
+          },
+          {
+            "claim": "The cause of a phobia is not always clear. Frightening experiences, learning from others and family history of anxiety can contribute to phobias generally; these are not proven causes in every dendrophobia case.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Treatment for phobias can include cognitive behavioral therapy. CBT explores links among situations, thoughts, feelings and actions, questions unhelpful beliefs and changes avoided behaviors with a therapist. Gradual exposure can help reduce fear; this is general phobia guidance, not a dendrophobia-specific treatment trial.",
+            "sourceIds": [
+              "N",
+              "B",
+              "F"
+            ]
+          },
+          {
+            "claim": "Professional assessment is appropriate when phobia symptoms affect daily life. This is general education, not diagnosis or individualized exposure instructions.",
+            "sourceIds": [
+              "N"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
+  },
+  {
     "id": "2026-12-12-factual-infographic-factual-infographic-anthropophobia-fear",
     "title": "Factual infographic: Anthropophobia — Fear of People",
     "tests": "factual_subtype: phobia-infographic; phobia: Anthropophobia; pronunciation verified via Collins/Free Dictionary; fictional casting; photographic perceived-threat scene; archive_slot=2026-12-12T04:08; concept=anthropophobia-pedestrians-close-passage-avoidance; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
