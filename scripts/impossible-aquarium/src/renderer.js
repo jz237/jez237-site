@@ -154,6 +154,11 @@ export function stage(canvas,{test=false}={}){
  const cube=(n)=>new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
  const chamber=cube(mobile?256:512),reef=cube(mobile?128:256);
  function bake(){
+   // Prepare even the hidden residents before the first frame. In particular,
+   // the scallop's two shaders would otherwise link as the lens dives.
+   // Use the scene target's colour space, just as in draw().
+   renderer.setRenderTarget(main);
+   renderer.compile(scene,camera);
    caustics.render(renderer);shadows(true);shadows(false);U.shOn.value=1;
    U.capture.value=1;sky.visible=false;
    ocean.visible=false;
