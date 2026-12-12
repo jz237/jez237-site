@@ -22,6 +22,7 @@
 import { lstatSync, readdirSync, rmSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
+import {gameAsset, verifyGames} from './games_hosting.mjs';
 const LIMIT = 20000;
 const WARN_AT = 19500;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -54,10 +55,14 @@ if (!countOnly && !inBuild) {
   process.exit(1);
 }
 
+// Non-production Git previews keep their own game assets.
+const sharedGames = countOnly || process.env.CF_PAGES_BRANCH === 'main';
+if (!countOnly && sharedGames) await verifyGames();
 const root = process.cwd();
 
 function isNonPublic(rel, name, isDir) {
   const posix = rel.split(sep).join("/");
+  if (!isDir && sharedGames && gameAsset(posix)) return true;
   if (ANY_NAME.has(name)) return true;
   if (ANY_NAME_PREFIX.some((p) => name.startsWith(p))) return true;
   if (!isDir && ANY_SUFFIX.some((s) => name.endsWith(s))) return true;

@@ -105,6 +105,12 @@ export async function onRequest(context) {
     "/games/2026-06-06/missile-command-3js/index.html",
   ];
 
+  // The shared games route lives on the canonical domain, not the Pages alias.
+  if (url.hostname === "jez237-site.pages.dev" &&
+      (url.pathname === "/games" || url.pathname.startsWith("/games/"))) {
+    url.hostname = "jez237.com";
+    return Response.redirect(url.toString(), 307);
+  }
   if (url.hostname === "www.jez237.com") {
     url.hostname = "jez237.com";
     return Response.redirect(url.toString(), 301);

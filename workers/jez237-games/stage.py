@@ -41,7 +41,7 @@ def stage(ref,out,pinroot,pilot):
         key=entry['path'][1:]
         put(key,(pinroot/entry['path'][len(prefix):]).read_bytes())
         assert items[key]==entry['sha256']
-    cfg=json.loads(source(base+'wrangler.jsonc'))
+    cfg=json.loads(source(base+'recovery-config.json'))
     cfg.update(name='jez237-games',workers_dev=False,preview_urls=False)
     cfg.pop('routes')
     cfg['vars']={'GAMES_TREE':'pilot' if pilot else git('rev-parse',ref+':games').decode().strip()}
