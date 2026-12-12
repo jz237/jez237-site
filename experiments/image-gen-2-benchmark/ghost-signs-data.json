@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "id": "2026-12-12-ghost-sign-ghost-sign-morrow-stove-polish-cleveland",
+    "title": "Ghost Sign: Morrow Stove Polish, Cleveland",
+    "tests": "; archive_slot=2026-12-12T00:08; concept=morrow-stove-polish-cleveland-warehouse-diptych; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Morrow Stove Polish, Cleveland",
+    "prompt": "Create a finished, richly detailed photographic Ghost Signs artwork, an invented historical comparison, not an infographic or a screen mockup. A matched top-and-bottom photographic diptych shows precisely the same low oblique camera position looking up the broad west-facing brick flank of a narrow Cleveland warehouse, with a tall chimney at the right edge and a shallow projecting cornice. Upper photograph: present-day late-autumn overcast after rain, wet cobblestones, a single rusty loading door, bare vine tendrils near the far corner. Lower photograph: the same wall and perspective in 1912, clear cool afternoon, newly painted advertisement, wooden scaffold and two paint buckets at pavement level, period utility wires. Distinct but harmonious color treatments: upper muted rust, slate and chalk cream; lower warm brick, bone-white and deep bottle green. Let the wall and extraordinary sign-painting craftsmanship dominate both photographs. Narrow cream gutter separates the two eras; discreet small labels say \"TODAY\" and \"1912\". No other explanatory panels.\nThe sign reads exactly \"MORROW\" in enormous condensed Roman capitals with hand-painted beveled ochre drop shadows, then \"STOVE POLISH\" in compact block Gothic, then a short script line \"A Brighter Hearth\". A fine double pinstripe border frames a deep bottle-green field. All three sign lines identical in position and lettering in both eras. On the old wall the sun-facing center has eroded to powdery traces, with exposed brick grain and lime mortar showing through; lettering and green survive more strongly directly beneath the cornice and in sheltered mortar recesses. Fine real paint crazing, rain streaks beneath joints, irregular chalking rather than artificial uniform distress. A faint much older arc reading \"FEED STORE\" ghosts through the upper brickwork outside the main border. In 1912 the new paint is crisp with subtle brush strokes and pounce alignment traces along the unfinished border edge, not digitally perfect vector type. Realistic masonry bond, believable perspective, light and wet reflections; no fantasy elements, no real brands or logos, no invented factual claims. Make every requested word legible and spelled exactly. Photographic material fidelity with deliberate gallery-quality editorial composition, no decorative frame. Fictional business and historical scene.",
+    "image": "images/2026-12-12-ghost-sign-ghost-sign-morrow-stove-polish-cleveland.jpg",
+    "thumb": "thumbs/2026-12-12-ghost-sign-ghost-sign-morrow-stove-polish-cleveland.webp",
+    "color": "#6d6254",
+    "date": "2026-12-12",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "morrow-stove-polish-cleveland-warehouse-diptych",
+      "imageSha256": "d461f185112fba39460b8710ad3784946d2d50b575fe53ad3dca0932d3763999",
+      "imageDHash": "100626221096c087"
+    }
+  }
+]
