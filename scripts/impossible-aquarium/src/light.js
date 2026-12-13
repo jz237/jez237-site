@@ -8,7 +8,7 @@ export function lighting(){
   black.needsUpdate=true;
   const U={
     time:unit(0), film:unit(0), day:unit(1), surge:unit(0), flash:unit(0),stars:unit(0), event:unit(0), glow:unit(0),
-    reveal:unit(0),pearl:unit(0), rippleClock:unit(-10), uMono:unit(0), waterIndex:unit(1.333),
+    reveal:unit(0),compensation:unit(0),pearl:unit(0), rippleClock:unit(-10), uMono:unit(0), waterIndex:unit(1.333),
     stone:unit(noiseTile()), pool:unit(black), bounceMap:unit(null), room:unit(null), garden:unit(null),
     amber:unit(0), moon:unit(0), photo:unit(0), ev:unit(0),
     sun:unit(v(-.46,.85,-.23).normalize()), shadow:unit(black), swimmerShadow:unit(black),

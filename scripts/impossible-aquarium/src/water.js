@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {v,put,unit,clamp,PI,gate,floorY} from './base.js';
 import {common} from './light.js';
-import {surfaceField,surfaceVertex} from './surface.js';
+import {surfaceField,surfaceVertex,readBoundary} from './surface.js';
 import {breaking} from './crests.js';
 import {suspended} from './shafts.js';
 
@@ -230,7 +230,7 @@ export function quad(uniforms,fragment){
  return draw;
 }
 export function waterLens(U){
- return quad(U,common+environment+`
+ return quad(U,common+environment+readBoundary+`
  varying vec2 tc;
  uniform mat4 invP,wCam;
  uniform sampler2D frame,dryFrame,entryMap;
@@ -251,6 +251,7 @@ export function waterLens(U){
    float start=max(.0,hit.x-hit.y),end=hit.x+hit.y;
    float h=portGap;
    vec4 water=h<-.169?vec4(.0):texture2D(entryMap,tc);
+   float coverage=waterFootprint(water);
    bool front=water.a>.021;
    if((h>.057&&!front)||uMono>.5){gl_FragColor=raw;return;}
    float nearT=max(.0,hit.x+(.52-water.a)/.066);
@@ -377,6 +378,15 @@ export function waterLens(U){
      c=vec4(light*light,mix(c.a,dry.a,w));
    }
    if(!front&&h>.008)c=mix(c,raw,smoothstep(.008,.057,h));
+   if(coverage<.99&&h>.083){
+     // The displaced surface can cover a fraction of this ray. Its
+     // projected normal leads to air just beyond the moving edge.
+     vec2 normal2=vec2(dot(waveN,wCam[0].xyz),dot(waveN,wCam[1].xyz));
+     vec2 outward=normal2*inversesqrt(max(1.e-6,dot(normal2,normal2)));
+     vec4 roomSample=texture2D(frame,tc+outward*1.19/eyeSize);
+     c.rgb=mix(roomSample.rgb,c.rgb,coverage);
+     if(coverage<.49)c.a=roomSample.a;
+   }
    gl_FragColor=c;
  }`);
 }

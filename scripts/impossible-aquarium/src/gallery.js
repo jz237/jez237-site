@@ -5,9 +5,11 @@ import {common} from './light.js';
 const vert=`
 varying vec3 P,N;
 varying vec4 trim;
+uniform vec2 eyeSize;
 attribute vec4 part;
 void main(){
  P=position;N=normal;trim=part;
+ trim.w*=.5*eyeSize.y*projectionMatrix[1][1];
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
 const stoneLight=`
@@ -52,6 +54,12 @@ vec3 shafts(vec3 c,vec3 p){
 const stoneFragment=common+stoneLight+`
 varying vec4 trim;
 uniform float showTest;
+// Integrate a narrow highlight over a finite footprint. Keeping its area
+// approximately constant avoids a dotted line on the distant handrail.
+float brassBand(float x,float scale,float spread){
+   float w=1.+spread*scale*scale;
+   return peak(x*scale*inversesqrt(w))*inversesqrt(w);
+}
 void main(){
  vec3 n=normalize(N);
  vec3 view=normalize(cameraPosition-P);
@@ -104,8 +112,20 @@ void main(){
  if(x>.5&&x<1.5){
     // Brass rail, thin specular lights grazing the cylindrical edges.
     vec3 r=reflect(-view,n);
-    float streak=peak(11.*(r.y-.37))+.4*peak(40.*(r.y+.12));
-    c=vec3(.78,.41,.12)*(.032+side*.17+edge*.31+streak*.96+light*.22+pow(sat(dot(r,sun)),19.)*5.);
+    vec3 dx=dFdx(r),dy=dFdy(r);
+    float footprint=min(1.,dot(dx,dx)+dot(dy,dy));
+    float spread=.164*min(1.72,dx.y*dx.y+dy.y*dy.y);
+    float streak=brassBand(r.y-.37,11.,spread)+.4*brassBand(r.y+.12,40.,spread);
+    float power=1.+1.69*footprint;
+    float shine=pow(sat(dot(r,sun)),19./power)*inversesqrt(power);
+    float brightness=.032+side*.17+edge*.31+streak*.96+light*.22+shine*5.;
+    if(trim.w>0.){
+      float width=trim.w*gl_FragCoord.w;
+      float blend=1.-smoothstep(.491,3.24,width);
+      float mean=.184+side*.076+.22*light+.231*edge+.323*shine;
+      brightness=mix(brightness,mean,.93*blend);
+    }
+    c=vec3(.78,.41,.12)*brightness;
     c*=.77+.46*flake.b;c*=.12+.63*day;
  }
  if(x>1.5&&x<2.5)c+=warm*(1.43+age*1.83)*(.28+.72*day);
@@ -185,11 +205,11 @@ void main(){
 export function gallery(U,air,test){
  const rng0=rng(25);
  const pos=[],norm=[],info=[],indices=[];
- function add(g,loc,type,ao,shade,rot){
+ function add(g,loc,type,ao,shade,rot,radius=0){
    if(rot)g.applyQuaternion(rot);g.translate(...loc);
    const o=pos.length/3;
    pos.push(...g.attributes.position.array);norm.push(...g.attributes.normal.array);
-   for(let i=0;i<g.attributes.position.count;i++)info.push(type,ao,shade,0);
+   for(let i=0;i<g.attributes.position.count;i++)info.push(type,ao,shade,radius);
    if(g.index)for(const j of g.index.array)indices.push(o+j);
    else for(let i=0;i<g.attributes.position.count;i++)indices.push(o+i);
    g.dispose();
@@ -200,7 +220,7 @@ export function gallery(U,air,test){
  }
  function rail(a,b,r,t=1){
    const x=v(...a),y=v(...b),d=y.clone().sub(x);
-   add(new T.CylinderGeometry(r,r,d.length(),12),x.lerp(y,.5).toArray(),t,1,.76,new T.Quaternion().setFromUnitVectors(up,d.normalize()));
+   add(new T.CylinderGeometry(r,r,d.length(),12),x.lerp(y,.5).toArray(),t,1,.76,new T.Quaternion().setFromUnitVectors(up,d.normalize()),r);
  }
  const y=floorY;
  block(0,9,-23.5,39,31,1,0,.79,.47);

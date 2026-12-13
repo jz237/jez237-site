@@ -6,7 +6,18 @@ import {v,up,clamp} from './base.js';
 import {common} from './light.js';
 import {surfaceField,maxJets} from './surface.js';
 
-const profile=/*glsl*/`
+// Cover the outer fraction of a pixel when a drop moves across
+// the sensor. The optical pass weights that strip by its coverage.
+export const projectedDrop=/*glsl*/`
+ uniform vec2 eyeSize;
+ vec4 dropPosition(vec3 p,vec3 n,float flank){
+   vec4 clip=projectionMatrix*viewMatrix*vec4(p,1.);
+   vec2 slope=(viewMatrix*vec4(n,.0)).xy;
+   clip.xy+=.76*clip.w*slope*flank/eyeSize;
+   return clip;
+ }
+`;
+const profile=projectedDrop+/*glsl*/`
  attribute vec4 neck;
  attribute vec4 bend;
  varying vec3 P,N,centre;
@@ -18,7 +29,7 @@ const profile=/*glsl*/`
    float s=1.-t;
    return a*(s*s*s)+3.*s*t*(b*s+c*t)+d*(t*t*t);
  }
- vec2 section(float t,float upper){
+ vec2 detached(float t,float upper){
    float x=neck.y;
    float l=neck.z;
    float at=neck.w;
@@ -46,6 +57,21 @@ const profile=/*glsl*/`
    }
    float angle=3.14159265*(t-.5);
    return vec2(x+l*sin(angle),max(.0,cos(angle)));
+ }
+ float separable(){
+   return smoothstep(.127,min(2.191,neck.w-.084),neck.y);
+ }
+ vec2 section(float t,float upper){
+   float free=separable();
+   vec2 stretched=detached(t,upper);
+   if(free>.99999)return stretched;
+   // Before it has a neck, the tip belongs to one smooth sheet.
+   // The two patches share both position and tangent on that sheet.
+   float u=upper<.5?.375*t:.375+.625*t;
+   float tip=neck.y+neck.z;
+   vec2 cap=cubic(vec2(-.19,2.51),vec2(.142,.372),
+                  vec2(tip,1.415),vec2(tip,.0),u);
+   return mix(cap,stretched,free);
  }
  vec3 form(vec2 point,float angle){
    float off=point.x-neck.y;
@@ -81,10 +107,17 @@ const profile=/*glsl*/`
    vec4 field=tideAt(dir);
    height=length(P)-(R+field.w);
    vec3 sea=waterNormal(dir,field);
+   // The skirt follows the instantaneous surface below it. Fade out
+   // this coordinate change as the tip draws up from the water.
+   float follow=(1.-separable())*smoothstep(.133,1.17,q.y);
+   float bendToWave=follow*(q.x*neck.x-height);
+   P+=dir*bendToWave;
+   height+=bendToWave;
+   n=normalize(n+follow*dot(n,dir)*(sea/max(.2,dot(sea,dir))-dir));
    flank=smoothstep(.0,.51,height/max(neck.x,.0001));
    datum=sea;
    N=n;
-   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+   gl_Position=dropPosition(P,N,flank);
  }
 `;
 

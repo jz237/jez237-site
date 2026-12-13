@@ -4,7 +4,7 @@ import {lighting,common} from './light.js';
 import {photonMap,mipTarget,reservoir,horizon,quad,waterLens} from './water.js';
 import {gallery} from './gallery.js';
 import {beads} from './beads.js';
-import {clearance,waterFront} from './surface.js';
+import {clearance,waterFront,readBoundary,crestLimit} from './surface.js';
 import {chooseGrowth} from './growth.js';
 import {sandLight} from './penumbra.js';
 import {upwelling} from './sandlight.js';
@@ -25,9 +25,10 @@ const filter=`
   gl_FragColor=vec4(col.rgb/16.,1.);
  }
 `;
-const film=common+`
+const film=common+readBoundary+`
  varying vec2 tc;
- uniform sampler2D frame,illum,lastView;
+ uniform sampler2D frame,illum,lastView,entryMap;
+ uniform float portGap;
  uniform float dissolve;
  uniform vec2 eyeSize;
  uniform float shotFocus,aperture,exposure,low,ev,photo;
@@ -42,6 +43,17 @@ const film=common+`
    c=pow(max(vec3(0.),c),vec3(.461));
    c=c*.987+vec3(.007,.012,.021);
    return c;
+ }
+ // Sample from a consistent side of a moving contour even for a
+ // fractional pixel. Centre and two tangential taps share the weight.
+ vec3 beside(vec2 p,vec2 tangent){
+   vec3 center=texture2D(frame,p).rgb;
+   vec3 a=texture2D(frame,p+tangent).rgb,b=texture2D(frame,p-tangent).rgb;
+   return center*.392+(a+b)*.304;
+ }
+ float coverageAt(vec2 p){
+   vec4 cell=texture2D(entryMap,p);
+   return cell.a<.007?.0:clamp(floor(length(cell.rgb)*4.+.5),1.,4.)*.25;
  }
  // Integrate four progressively wider, prefiltered footprints. Direct
  // distant taps would repeat the silhouettes of bright point sources.
@@ -83,6 +95,32 @@ const film=common+`
      vec3 s=texture2D(frame,tc-vec2(0.,.62)*pixel).rgb;
      float g=length(vec2(lum(e-w),lum(n-s)));
      c=mix(c,(e+w+n+s)*.25,.48*smoothstep(.025,.5,g));
+   }
+   if(edgeSamples>.5&&portGap>.083&&rad<.094&&uMono<.5){
+     float wet=coverageAt(tc);
+     vec2 dx=vec2(pixel.x,.0),dy=vec2(.0,pixel.y);
+     vec2 horizontal=vec2(coverageAt(tc-dx),coverageAt(tc+dx));
+     vec2 vertical=vec2(coverageAt(tc-dy),coverageAt(tc+dy));
+     float count=wet+dot(horizontal+vertical,vec2(1.));
+     // Only the mixed footprint needs the diagonal taps and reconstruction.
+     if(count>.001&&count<4.999){
+       // Include the corners of the footprint so the estimate of the
+       // tangent rotates smoothly across a diagonal run of pixels.
+       vec4 q=vec4(coverageAt(tc-dx-dy),coverageAt(tc-dx+dy),
+                   coverageAt(tc+dx-dy),coverageAt(tc+dx+dy));
+       float frac=.512*wet+.098*dot(horizontal+vertical,vec2(1.))+.024*dot(q,vec4(1.));
+       float margin=4.*frac*(1.-frac);
+       vec2 slope=vec2(horizontal.x-horizontal.y,vertical.x-vertical.y)+
+         .446*vec2(q.x+q.y-q.z-q.w,q.x-q.y+q.z-q.w);
+       vec2 across=slope*inversesqrt(max(.00001,dot(slope,slope)));
+       vec2 tangent=1.267*pixel*vec2(across.y,-across.x);
+       vec3 outside=beside(tc+pixel*across*(.812+.788*frac),tangent);
+       vec3 inside=beside(tc-pixel*across*(1.6-.788*frac),tangent);
+       float r=sqrt((.289+lum(outside))/(.289+lum(inside)));
+       float share=frac*r/(1.-frac+frac*r);
+       vec3 edge=mix(sqrt(max(outside,vec3(.0))),sqrt(max(inside,vec3(.0))),share);
+       c=mix(c,edge*edge,margin*(1.938-.938*margin));
+     }
    }
    // Pairs of opposing depth taps approximate contact obscurance. Reject
    // opposite slopes on flat faces and very distant foreground objects.
@@ -153,7 +191,7 @@ export function stage(canvas,{test=false}={}){
  const waves=reservoir(U),lens=waterLens(U),composite=quad(U,film),bright=quad(U,filter);
  const {floor,walls}=gallery(U,air,test);
  const sky=horizon(U,scene);
- const interfacePass=waterFront(U,sky.geometry,hdr);
+ const interfacePass=waterFront(U,sky.geometry,hdr,renderer,mobile);
  const main=target(2,2,true,hdr),mirror=target(2,2,true,hdr),water=target(2,2,true,hdr),refraction=target(2,2,true,hdr),bloom=target(2,2,false,hdr);
  bloom.texture.minFilter=T.LinearMipmapLinearFilter;
  U.mirror.value=refraction.texture;
@@ -285,7 +323,7 @@ export function stage(canvas,{test=false}={}){
      renderer.autoClear=clear;
    }
  }
- const dir=v(),volume=new T.Frustum(),proj=new T.Matrix4(),ball=new T.Sphere(v(),6.39);
+ const dir=v(),volume=new T.Frustum(),proj=new T.Matrix4(),ball=new T.Sphere(v(),6.05+crestLimit);
  function detail(cam,distant,secondary){
    // Pick a ring density by projected edge size. The small hysteresis gap
    // keeps a swaying observer from flicking back and forth between meshes.

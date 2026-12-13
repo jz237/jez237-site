@@ -7,10 +7,10 @@ import {nearPasses} from './spray.js';
 import {sites} from './crests.js';
 import {common} from './light.js';
 import {environment} from './water.js';
-import {capillary} from './capillary.js';
-import {altitude,surfaceField,maxJets} from './surface.js';
+import {capillary,projectedDrop} from './capillary.js';
+import {altitude,surfaceField,maxJets,readBoundary,equilibrium} from './surface.js';
 
-const vertex=common+surfaceField+`
+const vertex=common+surfaceField+projectedDrop+`
  attribute vec3 tension;
  varying vec3 P,N,centre,datum;
  varying mat3 core;
@@ -47,10 +47,10 @@ const vertex=common+surfaceField+`
    datum=waterNormal(ray,field);
    flank=smoothstep(.0,.026,height);
    N=normalize(basis*(n/max(size,vec3(.00000001))));
-   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+   gl_Position=dropPosition(P,N,flank);
  }
 `;
-const fragment=common+environment+`
+const fragment=common+environment+readBoundary+`
  varying vec3 P,N,centre,datum;
  varying mat3 core;
  varying float roundness;
@@ -67,25 +67,35 @@ const fragment=common+environment+`
    from=dot(from,from)<1.e-10?normalize(path):normalize(from);
    return -normalize(core*from);
  }
+ vec3 salt(vec3 q,vec3 d){
+   vec3 through=textureCube(garden,normalize(q+4.69*d)).rgb;
+   return (through+.16*vec3(.113,.417,.54))*(.137+.817*day);
+ }
  vec3 surround(vec3 d){
    vec3 sky=fetchRoom(P,d);
-   vec2 h=ball(centre,d);
-   float water=smoothstep(.0,1.77,h.y)*step(.01,h.x);
+   // Translate the reference sphere onto the local swell before
+   // testing whether a transmitted path meets the parent water.
+   vec3 reference=centre+(height+R-length(P))*normalize(P);
+   vec2 h=ball(reference,d);
+   float water=smoothstep(.0,1.6,h.y)*smoothstep(-.17,.36,h.x);
    vec3 q=centre+max(.001,h.x-h.y)*d;
-   vec3 through=textureCube(garden,normalize(q+4.69*d)).rgb;
-   vec3 salt=(through+.16*vec3(.113,.417,.54))*(.137+.817*day);
-   return mix(sky,salt,water);
+   return mix(sky,salt(q,d),water);
  }
  void main(){
+    // For a rounded edge the cosine squared is approximately
+    // linear in distance from the silhouette. Differentiate it
+    // before any discard so all lanes of the quad participate.
+    vec3 v=normalize(cameraPosition-P);
+    vec3 apex=normalize(N);
+    float facing2=sq(dot(apex,v));
+    float dist=facing2/max(.000001,fwidth(facing2));
     if(height<-.0011)discard;
     vec2 uv=gl_FragCoord.xy/eyeSize;
     vec4 body=texture2D(frame,uv);
-    vec4 plane=texture2D(entryMap,uv);
-    vec3 v=normalize(cameraPosition-P);
+    vec4 plane=texture2D(entryMap,uv);waterFootprint(plane);
     float depth=distance(P,cameraPosition);
     float nearT=dot(cameraPosition,v)+(.52-plane.a)/.066;
     if(depth>body.a+.0003||plane.a>.021&&depth>nearT+.0073)discard;
-    vec3 apex=normalize(N);
     vec3 water=normalize(datum);
     vec3 n=normalize(mix(water,apex,smoothstep(.04,.98,flank)*.932+.068));
     float fold=.281*smoothstep(.0,.937,flank);
@@ -96,6 +106,11 @@ const fragment=common+environment+`
     vec3 incoming=refract(-v,n,eta);
     vec3 sample0=(P-centre)*core;
     sample0*=inversesqrt(max(1.e-12,dot(sample0,sample0)));
+    // A ray can reach the water in the bridge before it encounters
+    // a second air interface. Retain its underwater direction there.
+    vec3 chord=incoming*core;
+    float path=max(.0,-2.*dot(chord,sample0)/max(.0000001,dot(chord,chord)));
+    float joined=(1.-roundness)*smoothstep(-.23,.34,-height/max(.001,path)-dot(incoming,water));
     vec3 side=exitSide(sample0,incoming);
     vec3 other=-normalize(n+2.*ct*incoming);
     float part=roundness*smoothstep(.27,.917,flank);
@@ -119,7 +134,9 @@ const fragment=common+environment+`
     float tir=1.-step(.001,dot(second,second));
     vec3 ghost=surround(normalize(second+.00001+tir*reflect(reflection,back)));
     float amount=bounce*(1.-F);
-    vec3 c=mix(mix(transmitted,ghost*(1.-.227*tir),bounce),gloss,F);
+    vec3 wet=mix(transmitted,ghost*(1.-.227*tir),bounce);
+    if(joined>.001)wet=mix(wet,.822*salt(P,incoming),.735*joined);
+    vec3 c=mix(wet,gloss,F);
     vec3 sky=normalize(vec3(-.429,.867,-.224));
     float rim=pow(sat(dot(second,sky)),34.);
     c+=amount*rim*vec3(1.57,1.741,1.93)*day;
@@ -140,6 +157,8 @@ const fragment=common+environment+`
     c=mix(base,c,.36+.64*smoothstep(.0,.71,flank));
     float joining=smoothstep(.0,.963,flank);
     float weight=max(joining,plane.a<.021?.998:.0);
+    float cover=smoothstep(-.121,1.252,dist);
+    weight*=mix(1.,cover,smoothstep(.34,.964,flank)*(1.-smoothstep(.092,.311,facing2)));
     if(uMono>.5)c=vec3(lum(c));
     gl_FragColor=vec4(c,weight);
  }
@@ -164,7 +183,7 @@ export function beads(U,air){
    const {material}=source;
    Object.assign(material,blendAlpha(),{depthWrite:true});
    const focus=new T.ShaderMaterial({
-     uniforms:U,vertexShader:material.vertexShader,fragmentShader:`
+     uniforms:U,vertexShader:material.vertexShader,fragmentShader:readBoundary+`
       uniform vec2 eyeSize;
       uniform sampler2D entryMap,frame;
       varying vec3 P;
@@ -173,7 +192,7 @@ export function beads(U,air){
         if(height<-.0011)discard;
         float d=distance(P,cameraPosition);
         vec2 uv=gl_FragCoord.xy/eyeSize;
-        vec4 plane=texture2D(entryMap,uv);
+        vec4 plane=texture2D(entryMap,uv);waterFootprint(plane);
         vec3 v=normalize(cameraPosition-P);
         float nearT=dot(cameraPosition,v)+(.52-plane.a)/.066;
         if(plane.a>.021&&(d>nearT+.0073||flank<.43)||d>texture2D(frame,uv).a+.0003)discard;
@@ -191,7 +210,7 @@ export function beads(U,air){
  const wake=Array.from({length:maxJets},()=>new T.Vector2());
  U.fountain=unit(fountain);U.wake=unit(wake);U.releasing=unit(0);
  const node=new T.Object3D(),anchor=v(),out=v(),side=v(),diff=v();
- const active=[],peers=nearPasses(drops);
+ const active=[],peers=nearPasses(drops),balance=equilibrium(U);
  function update(){
    const t=U.time.value;
    let n=0,count=0;
@@ -234,6 +253,7 @@ export function beads(U,air){
      add({...o,r,h},age,variation);
    }
    U.releasing.value=n;
+   balance();
    if(visible>.001)for(const {o,axis,age,jet,variation} of active){
      anchor.copy(axis).multiplyScalar(6.+altitude(U,axis));
      const primary=flow.add(o,anchor,axis,age,jet,visible,t);
