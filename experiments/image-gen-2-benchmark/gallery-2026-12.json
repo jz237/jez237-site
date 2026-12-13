@@ -25,6 +25,31 @@
     }
   },
   {
+    "id": "2026-12-13-random-image-style-digital-fractal-garden-of-echoes",
+    "title": "Digital Fractal — Garden of Echoes",
+    "tests": "; archive_slot=2026-12-13T12:20; concept=recursive-garden-echoes-unfold; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished digital fractal artwork, Garden of Echoes: an impossible garden generated from recursive mathematical structures rather than ordinary plants. From a low asymmetric viewpoint, enormous branching fern-like fractal arcs rise from a dark reflective plane and curl inward to frame an open luminous void; nested self-similar whorls and infinitely delicate iterative tendrils recede into the distance. A small cluster of seedlike mathematical forms traces a spiral across the foreground, each repeating the larger geometry at smaller scales. Give the composition an intentional expansive rhythm, with deep ultramarine and black, luminous copper, electric turquoise and tiny pearl-white highlights. Show crisp computational detail, complex iterative boundaries, subtle atmospheric depth and precise reflections; the recursive structure itself creates the story of echoes and growth. No typography, labels, logos, or watermarks.",
+    "image": "images/2026-12-13-random-image-style-digital-fractal-garden-of-echoes.jpg",
+    "thumb": "thumbs/2026-12-13-random-image-style-digital-fractal-garden-of-echoes.webp",
+    "color": "#386d6f",
+    "date": "2026-12-13",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "recursive-garden-echoes-unfold",
+      "imageSha256": "8528dbdc34329df5ab668773ad0ffef07d1db63eb734127b6e404a481453c704",
+      "imageDHash": "8723430303232fb9",
+      "styleFamily": "fractal-art"
+    },
+    "randomRenderingStyle": {
+      "medium": "fractal-art",
+      "description": "Computer-generated mathematical fractal art, built from recursive branching, self-similar forms and intricate iteration patterns.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-12-13-random-image-style-chalk-pastel-migrating-lanterns",
     "title": "Chalk Pastel — Migrating Lanterns",
     "tests": "; archive_slot=2026-12-13T08:20; concept=lanterns-migrate-over-marsh; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
