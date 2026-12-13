@@ -7,11 +7,11 @@ import {flank,gillEdge,ventY} from './fish.js';
 
 export const sweep=e=>.5+.5*Math.sin(.95*e)+.24*Math.sin(2.31*e);
 
-export function stepping(cleaner,tang,material){
+export function walking(cleaner,material,glass=false){
  const ivory=col(0xffefcf),light=col(0xffb864),tea=col(0xcb5429),ochre=col(0xee8626);
  const batch=new MeshBatch(),legs=[];
- const shade=tang.uniforms.cleaning.value;
  function bone(leg,k,color,rad,tip,cuff=true){
+   if(glass){rad*=.812;tip*=.806}
    const offset=batch.count,seed=leg.seed+.116*k;
    const bend=.008*Math.sin(seed*17.);
    batch.tube([v(),v(bend,.137,0),v(.517*bend,.623,0),v(0,.938,0),v(0,1,0)],
@@ -46,7 +46,7 @@ export function stepping(cleaner,tang,material){
  const geo=batch.make();
  // Only the joints move, so the bounds can remain constant.
  geo.boundingSphere=new T.Sphere(v(),.606);
- const mesh=put(cleaner.root,geo,material,'Walking and picking limbs');mesh.renderOrder=1;
+ const mesh=put(cleaner.root,geo,material,glass?'Tentacle grips':'Walking and picking limbs');mesh.renderOrder=1;
  const {position,normal}=geo.attributes;
  const rest=position.array.slice(),initial=normal.array.slice();
  position.setUsage(T.DynamicDrawUsage);normal.setUsage(T.DynamicDrawUsage);
@@ -65,6 +65,18 @@ export function stepping(cleaner,tang,material){
      normal.setXYZ(i,tmp.x,tmp.y,tmp.z);
    }
  }
+ function fit(leg){
+   const {points,ranges}=leg;
+   for(let k=0;k<4;k++)link(ranges[k],points[k],points[k+1]);
+ }
+ function flush(){position.needsUpdate=normal.needsUpdate=true}
+ return {fit,flush,legs,mesh};
+}
+
+export function stepping(cleaner,tang,material){
+ const {fit,flush,legs,mesh}=walking(cleaner,material);
+ const shade=tang.uniforms.cleaning.value;
+ const tmp=v();
  const local=new T.Quaternion(),inverse=new T.Quaternion(),origin=v(),g=v(),axis=v(),spine=v();
  const size=cleaner.root.scale.x;
  function coat(i,p,r){
@@ -83,11 +95,11 @@ export function stepping(cleaner,tang,material){
      local.multiply(cleaner.q);inverse.copy(local).invert();
    }
    coat(0,spine.set(.224,.013,0),steady);
-   coat(1,spine.set(-.108,.014,0),0);
-   coat(2,spine.set(-.412,-.116,0),0);
+   coat(1,cleaner.tail.point(spine.set(-.108,.014,0)),0);
+   coat(2,cleaner.tail.point(spine.set(-.412,-.116,0)),0);
    let i=4;
    for(const leg of legs){
-     const {side,j,front,seed,points,ranges}=leg;
+     const {side,j,front,seed,points}=leg;
      const [hip,knuckle,knee,foot,toe]=points;
      const s=j/4,period=front?.238-.019*(j-3):.486+.027*j;
      // Opposite feet share a period but remain half a step apart.
@@ -126,9 +138,9 @@ export function stepping(cleaner,tang,material){
      knee.y+=.057+.011*side+.008*Math.sin(e*5.28+seed);
      if(steady>0)leg.touch.copy(inFish(toe));
      coat(i++,toe,.00193);coat(i++,knee,0);
-     for(let k=0;k<4;k++)link(ranges[k],points[k],points[k+1]);
+     fit(leg);
    }
-   position.needsUpdate=normal.needsUpdate=true;
+   flush();
  }
  return {update,legs,mesh};
 }

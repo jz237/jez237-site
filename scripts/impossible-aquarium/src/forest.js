@@ -2,6 +2,7 @@ import * as T from 'three';
 import {v,up,col,put,clamp,PI,TAU,rng,unit,smooth,gate,key,blendAlpha} from './base.js';
 import {MeshBatch,colonyShader} from './tissue.js';
 import {common,marine,lens} from './light.js';
+import {roost} from './roost.js';
 
 const location=v(1.34,-1.881,1.34);
 // The disc and the 24 tentacles have separate local coordinates. Each
@@ -43,7 +44,7 @@ function fingers(B,detail,R){
        hue.setRGB(X,Z,angle);
        point.copy(stations[j]).addScaledVector(r,D*(1.+.048*Math.cos(3.*az+seed*13.+h*3.1)));
        nor.copy(r).addScaledVector(along,-slope).normalize();
-       B.vertex(point,nor,hue,1,h,0,seed);
+       B.vertex(point,nor,hue,1,h,detail?i:-1,seed);
      }
      if(j)B.join(off-K,K);
    }
@@ -86,6 +87,8 @@ function polyp(detail){
 }
 const crownVertex=common+lens+`
  attribute vec4 life,cup;
+ uniform vec3 cushion[24];
+ uniform float touched;
  attribute vec3 aCol;
  varying vec3 P,N,local;
  varying vec4 detail;
@@ -93,14 +96,15 @@ const crownVertex=common+lens+`
  varying float closeUp,darkness;
  void main(){
    vec3 root=instanceMatrix[3].xyz;
-   float seed=cup.x,turn=time*.81+seed*29.;
+   bool host=cup.x<.0;
+   float seed=abs(cup.x),turn=time*.81+seed*29.;
    vec3 localRoot=root-vec3(1.34,-1.881,1.34);
    float shadowTime=film-255.-46.*(localRoot.x+.064)-localRoot.z*23.;
    float shadow=smoothstep(-.81,.06,shadowTime)*(1.-smoothstep(1.4,3.4,shadowTime));
    float zone=1.-smoothstep(.026,.079,abs(localRoot.z+.21*localRoot.x-.019));
    float tuck=smoothstep(.11,.83,shadowTime-.36*seed)*(1.-smoothstep(3.18+seed,11.7,shadowTime))*zone;
    float provoked=activeTouch.w*(1.-smoothstep(.069,.38,distance(root,activeTouch.xyz)));
-   tuck=max(tuck,min(1.,provoked));
+   tuck=max(tuck,host?touched:min(1.,provoked));
    float reflex=smoothstep(.926,1.,sin(time*.117+seed*98.1));
    tuck=max(tuck,reflex*.18);
    float open=1.-tuck;
@@ -130,6 +134,9 @@ const crownVertex=common+lens+`
      p.y-=position.y*(.63*tuck-.19*(1.-day));
      p.xz+=elastic*(flow.xz*.62+vec2(.131*sin(1.24*turn+life.w*6.28),.082*cos(time*2.04+position.x*2.6)));
    }
+   // The tenant's toes and the tips that support them share a position.
+   // Blend the load back down each stalk, keeping the end cap rounded.
+   if(host&&life.x==1.&&life.z>=0.)p=mix(p,position+cushion[int(life.z+.5)],k*k*k);
    P=(instanceMatrix*vec4(p,1.)).xyz;
    vec3 newN=normal;
    if(life.x==1.){
@@ -233,7 +240,7 @@ const crownMat=common+marine+`
 export function forest(w){
  const R=rng(879),B=new MeshBatch();
  const colony=new T.Group();w.land.add(colony);
- const mat=new T.ShaderMaterial({uniforms:w.U,vertexShader:crownVertex,fragmentShader:crownMat,side:T.DoubleSide});
+ const mat=new T.ShaderMaterial({uniforms:{...w.U},vertexShader:crownVertex,fragmentShader:crownMat,side:T.DoubleSide});
  const count=68,prim=new T.InstancedMesh(polyp(true),mat,count),simple=new T.InstancedMesh(polyp(false),mat,count);
  colony.add(prim,simple);prim.frustumCulled=simple.frustumCulled=false;
  prim.name='Flowerpot colony';simple.name='Distant corallites';
@@ -267,6 +274,7 @@ export function forest(w){
    prim.setMatrixAt(i,mat4);simple.setMatrixAt(i,mat4);
    meta.setXYZW(i,R(),length,dx,dz);
  }
+ const home=roost(prim,3,location);
  const skeleton=put(colony,B.make(),colonyShader(w.U),'Fluted coral skeleton');
  // The white speck that leads the camera into the colony.
  const m=new MeshBatch();
@@ -288,5 +296,5 @@ export function forest(w){
      grain.rotation.set(e*1.51,e*.7,.51);
    }
  }
- return {update,points,grain,prim,simple};
+ return {update,points,grain,prim,simple,home};
 }

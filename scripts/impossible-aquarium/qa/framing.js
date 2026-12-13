@@ -7,7 +7,8 @@ import {clearance} from './src/surface.js';
 const hz=Number(process.env.HZ)||15,phases=Number(process.env.MODES)||12;
 const duration=Number(process.env.DURATION)||29;
 L.groups.length=0; // Only the six close fish and the shrimp affect the perch.
-w.station=station(w);
+import {forest} from './src/forest.js';
+w.mist=new T.Group();w.forest=forest(w);w.station=station(w);
 const cam=new T.PerspectiveCamera(43,1,.0015,115),delta=v();
 const src={silver:L.silver,copperband:L.copper,tang:L.tang,goby:L.goby,yellow:L.lemon,cleaner:w.station.cleaner,glass:w.station.tenant};
 const bad=[];

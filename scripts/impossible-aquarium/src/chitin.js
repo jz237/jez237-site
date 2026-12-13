@@ -1,11 +1,52 @@
 // Two cuticles. The skunk cleaner has a strongly scattering white dorsal
 // stripe, thin pigment along the shell and granular tissue underneath it.
 // The much smaller glass animal lets us see its internal anatomy.
-export const chitin=/*glsl*/`
+import {reflections} from './eyes.js';
+// Estimate coverage of a cylindrical antenna on the sensor. Reconstruct
+// the perpendicular to its projected centreline from either derivative,
+// then integrate a soft pixel filter over the physical width.
+export const hair=/*glsl*/`
+ varying vec3 hairline;
+ float filamentCover(){
+   vec2 dx=dFdx(hairline.xy),dy=dFdy(hairline.xy);
+   vec2 along=dot(dx,dx)>dot(dy,dy)?dx:dy;
+   vec2 axis=vec2(-along.y,along.x)*inversesqrt(max(.0000001,dot(along,along)));
+   float d=abs(dot(gl_FragCoord.xy-hairline.xy,axis));
+   float r=hairline.z;
+   return smoothstep(-.779,.779,d+r)-smoothstep(-.779,.779,d-r);
+ }
+`;
+export const chitin=hair+reflections+/*glsl*/`
 varying vec3 baseC,N,P,local;
 varying vec4 meta;
 uniform float glass,busy,gleam;
 uniform sampler2D pigmentMap;
+#ifdef SHEATH
+uniform mat4 invP;
+uniform sampler2D throughReef;
+uniform float throughGain;
+// Use both radii of this cross section of the shield. The path through
+// the clear tissue is short. For the small deflection we use the view-
+// plane component of the surface normal and the local chord length.
+vec4 refracted(vec4 pigment,vec3 n,float view){
+   vec2 size=vec2(textureSize(throughReef,0));
+   vec2 uv=gl_FragCoord.xy/size;
+   float d=distance(cameraPosition,P);
+   float span=mix(meta.z,meta.w,baseC.y*baseC.y);
+   float chord=.070*span*sqrt(view);
+   vec2 slope=(viewMatrix*vec4(n,0.)).xy;
+   vec2 proj=vec2(size.y/size.x,1.)/max(.001,invP[1][1]);
+   vec2 travel=-slope*.021*proj*chord/max(.012,d);
+   vec2 px=1./size;
+   vec2 q=clamp(uv+travel,px,1.-px);
+   vec4 field=texture2D(throughReef,q);
+   float behind=smoothstep(-.0001,.0007,field.a-d);
+   float ratio=throughGain*behind*(.661+.229*view);
+   vec3 wall=field.rgb*exp(-chord*vec3(21.,11.,13.));
+   float w=(1.-pigment.a)*ratio;
+   return vec4((pigment.rgb*pigment.a+wall*w)/max(.0001,w+pigment.a),w+pigment.a);
+}
+#endif
 
 vec2 grains(vec2 uv){
  // A sparse field of chromatophores. The individual branchlets are
@@ -21,34 +62,59 @@ vec2 grains(vec2 uv){
  float v=(1.-smoothstep(r*.54,r+.027,d))*fade;
  return vec2(v*smoothstep(.678,.92,chance),v*(1.-smoothstep(.068,.218,chance)));
 }
+// Space the lenses in staggered rings, shortening each ring as it
+// approaches the pole. Coordinates and optics stay fixed to the eye.
+vec4 lenses(float row,float angle,float y,float width){
+ float n=max(1.,floor(.5+width*1.73205*sin(PI*row/width)));
+ float a=angle*n+.5*mod(row,2.);
+ float j=floor(a+.5);
+ float x=(a-j)*1.154701;
+ vec2 d=vec2(x,y-row);
+ return vec4(d,hash(vec2(row,mod(j,n))),dot(d,d));
+}
 vec3 facet(vec3 V,vec3 n,vec3 H,vec4 grit,float rim){
  // Ommatidia seen along the eye axis appear as a darker, travelling
  // pseudopupil. For the light moving across them use the true normal.
  float ndv=sat(dot(V,n));
- vec2 xy=vec2(local.x+.67*local.z,local.y+.33*local.x-.28*local.z);
- vec2 facetCell=xy*1643.;
- facetCell.x+=mod(floor(facetCell.y),2.)*.5;
- float sm=1.-smoothstep(.35,1.,length(fwidth(facetCell)));
- float pits=sm*hash(floor(facetCell))+(1.-sm)*.46;
- float brown=smoothstep(.27,.82,1.-sq(ndv))*(.52+.48*pits);
- vec3 c=mix(vec3(.0027,.0017,.0021),vec3(.105,.041,.009),brown);
- float skylight=pow(sat(dot(n,normalize(V+vec3(.28,.934,-.21)))),32.);
- float hi=pow(sat(dot(n,H)),171.);
- float glint=pow(sat(dot(n,normalize(V+vec3(.18,.56,.796)))),145.);
- vec3 ray=reflect(-V,n);
- float belt=smoothstep(.15,.61,ray.y);
- vec3 cameraUp=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y);
- vec3 cameraRight=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
- vec3 window=normalize(V+cameraUp*.418-cameraRight*.273);
- float pinpoint=pow(sat(dot(n,window)),157.);
- float arc=pow(sat(dot(n,window)),17.);
- vec3 light=vec3(.134,.236,.304)*belt*(.249+.43*rim);
- light+=vec3(.527,.727,.88)*(.169*skylight+.613*glint);
- light+=vec3(1.79,1.96,2.04)*hi;
- light+=vec3(.799,.91,.977)*pinpoint+.031*arc+vec3(.071,.058,.031)*rim+.014*pits*(.3+.7*grit.r);
+ // A staggered mosaic follows the cuticle in body space. Fade the
+ // seams before one facet becomes smaller than a screen pixel.
+ vec3 pivot=vec3(.342,glass>.5?.058029:.069,.066*sign(local.z));
+ vec3 sphere=normalize((local-pivot)/vec3(.0198,.0196,.0181));
+ float width=64.;
+ float y=acos(clamp(sphere.y,-1.,1.))*width/PI;
+ float longitude=atan(sphere.x,sphere.z+1.e-6)*.5/PI;
+ float band=min(width-1.,floor(y));
+ vec4 a=lenses(band,longitude,y,width);
+ vec4 b=lenses(band+1.,longitude,y,width);
+ vec4 nearest=a.w<=b.w?a:b;
+ vec2 sampleP=nearest.xy;
+ float cell=nearest.z;
+ float pitch=length(fwidth(sphere))*(width/PI);
+ float lens=1.-smoothstep(.43,1.43,pitch);
+ float seam=smoothstep(.362,.591,sqrt(nearest.w))*lens;
+ float pit=mix(.48,cell,lens);
+ float angle=1.-ndv;
+ float warm=smoothstep(.036,.639,angle+.067*(pit-.5));
+ vec3 tint=mix(vec3(.004,.0026,.0033),vec3(.132,.05,.017),warm);
+ vec3 mosaic=mix(vec3(.104,.052,.027),vec3(.236,.14,.061),grit.r);
+ vec3 c=tint*(.488+.771*pit)+mosaic*(.036+.201*warm)*pit;
+ c*=1.-.462*seam;
+ float blur=length(fwidth(n));
+ vec3 micro=normalize(n+.021*lens*vec3(sampleP.x,sampleP.y,cell-.5));
+ vec3 seen=tearFilm(P,V,micro,blur);
+ vec3 ray=reflect(-V,micro);
+ vec3 up=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y);
+ vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
+ vec3 bounce=normalize(V+up*.437-right*.319);
+ float spot=pow(sat(dot(micro,bounce)),mix(337.,57.,sat(blur)));
+ float skylight=pow(sat(dot(micro,H)),107.);
+ float fill=smoothstep(.19,.97,ray.y);
  float pulse=glass>.5?smoothstep(.0,1.,gleam):.0;
- light+=vec3(1.28,1.94,1.81)*pulse*(.81*max(glint,hi)+.67*skylight+.031*pow(ndv,11.));
- return (c+light)*(.081+.93*day);
+ vec3 light=.023*vec3(.327,.827,1.)*fill;
+ light+=seen*(.861+.816*pulse);
+ light+=vec3(.71,.902,1.)*(spot*(.521+.814*pulse)+skylight*(.054+.129*pulse));
+ light+=vec3(.513,.479,.438)*rim*(.048+.091*pit);
+ return (c+light)*(.076+.935*day);
 }
 void main(){
  vec3 n=normalize(N),V=normalize(cameraPosition-P);
@@ -166,10 +232,10 @@ void main(){
    c=mix(vec3(1.12,1.15,1.046),vec3(.997,.017,.009),base);
    c*=.861+.166*shell.g+.096*sin(500.*h+meta.w);
    if(glass>.5){
-     c=vec3(.851,.876,.827);a=.17+.298*rim;
+     c=vec3(.851,.876,.827);a=.203+.342*rim;
    }
    tissue=.866;shine=.143;scattering=.44;
- }else if(part==7.){
+ }else if(part==7.||part==14.){
    c*=.732+.418*grit.g+.074*freckles.x;
    tissue=.711;edge=.106;
    if(glass>.5){c=vec3(.615,.661,.558);a=.068+.144*rim;}
@@ -192,6 +258,9 @@ void main(){
  gl_FragColor=oceanColor(lit,P);
  #ifdef THIN
    gl_FragColor.a=sat(a+.284*spec+.079*window*rim);
-   if(part==3.)gl_FragColor.a*=gl_FrontFacing?meta.z:.118*meta.z;
+   if(part==3.)gl_FragColor.a*=filamentCover()*(gl_FrontFacing?1.:.106);
+   #ifdef SHEATH
+     if(part==0.&&throughGain>0.&&gl_FrontFacing)gl_FragColor=refracted(gl_FragColor,n,view);
+   #endif
  #endif
 }`;

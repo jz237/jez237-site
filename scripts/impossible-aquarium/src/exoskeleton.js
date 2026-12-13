@@ -1,6 +1,7 @@
 // Cross sections through a caridean. X is the station on the longitudinal
 // axis, u and the two v values are landmarks on the pigment study. Depth
 // changes independently of height. The ocular segment has its own sockets.
+import * as T from 'three';
 import {v,col,TAU,PI,smooth,mix,clamp,rng} from './base.js';
 const red=col(0xcb2915),rust=col(0xe88813),straw=col(0xfcb952),cream=col(0xfffaee);
 const shield=[
@@ -31,6 +32,42 @@ const shellRef=(x,glass,r)=>{
  const mid=(246-.5*(s[2]+s[3]))*.000565;
  return (glass?mid*.859-.44*arch:mid);
 };
+// Six hinges between the shield and the fan. Propagate rotations
+// outward so the two plates that meet at a hinge share a pivot.
+export function abdomen(glass){
+ const u=[],hinges=spans.slice(1,-1).reverse().map(x=>[x,shellRef(x,glass,u)]);
+ const rows=hinges.map(()=>new T.Vector4(0,0,1,0));
+ function beat(e,rest,reflex){
+   const time=glass?e*1.236+2.1:e;
+   const pulse=11.32+.616*Math.sin(.164*time);
+   let angle=0,a=1,b=0,dx=0,dy=0;
+   for(let j=0;j<6;j++){
+     const [x,y]=hinges[j];
+     const t=time-j*.043;
+     const cycle=(t+.194*Math.sin(t*.337))/11.32;
+     const age=pulse*(cycle-Math.floor(cycle)-.53);
+     const bow=Math.exp(-age*age*6.61)-.426*Math.exp(-((age-.657)**2)*4.779);
+     const curl=.0047*Math.sin(2.28*t+j*.319)+.0091*Math.sin(1.046*t-.191*j);
+     const dip=.023*reflex+.051*bow;
+     angle+=(curl+dip)*(.52+j*.137)*(1.-.87*rest);
+     const c=Math.cos(angle),s=Math.sin(angle);
+     dx+=(a-c)*x-(b-s)*y;
+     dy+=(b-s)*x+(a-c)*y;
+     rows[j].set(dx,dy,c,s);
+     a=c;b=s;
+   }
+ }
+ function point(p){
+   const {x,y}=p;
+   let n=0;
+   while(n<6&&x<hinges[n][0])n++;
+   if(!n)return p;
+   const r=rows[n-1];
+   return p.set(r.x+x*r.z-y*r.w,r.y+x*r.w+y*r.z,p.z);
+ }
+ return {rows,hinges,beat,point};
+}
+
 export function carapace(B,G,glass){
  const p=v(),n=v(),u=[],d=v(),axis=v(),edge=v(),K=48,begin=B.count;
  const seed=col(0x0),R=rng(782);
@@ -63,7 +100,7 @@ export function carapace(B,G,glass){
      const U=mix(tx,1437+(tx-1438)*.339,cheek);
      const V=mix(u[2]+4,u[3]-7,.5-.493*sy);
      seed.setRGB(i,sy,Math.abs(sz));
-     B.vertex(o.set(x,y,z),n,seed,0,t,U/1902,V/827);
+     B.vertex(o.set(x,y,z),n,seed,0,t,glass?rz:U/1902,glass?ry:V/827);
    }
    return o.set(x,y,z);
  }
@@ -208,7 +245,7 @@ export function appendages(B,G,E,F,glass){
    const pt=(x,y,z)=>at(x,y,z*s);
    const pole=pt(.339,.066,.060);
    B.tube([pt(.305,.043,.018),pt(.32,.054,.035),pt(.329,.059,.047),pole],
-     [.015,.0141,.012,.012],amber,smoke,7,0,14);
+     [.015,.0141,.012,.012],amber,smoke,14,0,14,s);
    const eye=pt(.342,.069,.066);
    E.oval(eye,v(.0198,.0196,.0181),smoke,5,s,29,21);
    B.tube([pt(.317,.042,.014),pt(.376,.051,.018),pt(.401,.068,.022),pt(.418,.084,.028)],
@@ -261,25 +298,6 @@ export function appendages(B,G,E,F,glass){
        const brush=h.clone().add(v(R(.002,.008),R(-.008,-.002),-s*R(.002,.009)));
        G.tube([h,brush],[.00054,.000091],cream,cream,1,0,4,seg,.667+.331*t,.667+.331*t);
      }
-   }
-   if(glass)for(let j=0;j<5;j++){
-     const r=j/4,seed=s*(.34+.3*r);
-     const x=.045+.213*r;
-     let origin=pt(x,-.015,.020),elbow=pt(x-.062+.113*r,-.057,.076);
-     let knee=pt(x-.149+.303*r,-.047,.157-.03*r);
-     let foot=pt(x-.216+.432*r,-.201+.04*r+.013*Math.sin(seed*34),.114+.021*Math.sin(seed*46));
-     let toe=foot.clone().add(v(.016,-.028,-s*.013));
-     const arch=knee.clone().lerp(foot,.57).add(v(.008*r-.004,.002,s*.012));
-     const rows=[origin,elbow,knee,arch,foot,toe];
-     const radius=[.0069,.0059,.0041,.0038,.00336,.00028];
-     for(let k=1;k<rows.length;k++){
-       const a=rows[k-1],b=rows[k],t=k/5;
-       G.tube([a,a.clone().lerp(b,.164),a.clone().lerp(b,.87),b],
-        [radius[k-1]*.86,radius[k-1],radius[k],radius[k]*.77],straw,cream,1,0,7,seed,t-.2,t);
-       if(k===2||k===4)G.oval(b,v(.0059,.006,.0051),cream,1,seed);
-     }
-     if(j>2)G.tube([foot,foot.clone().add(v(.008,-.018,-.018*s)),toe],
-       [.0038,.002,.00028],cream,cream,1,0,8,seed,.8,1.);
    }
  }
 }

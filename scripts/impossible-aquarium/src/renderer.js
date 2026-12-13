@@ -246,6 +246,7 @@ export function stage(canvas,{test=false}={}){
    camera.aspect=W/H;camera.updateProjectionMatrix();
    renderer.setSize(w,h,false);
    main.setSize(w,h);water.setSize(w,h);
+   renderer.initRenderTarget(water);
    mirror.setSize(Math.ceil(w*.52),Math.ceil(h*.52));
    refraction.setSize(mirror.width,mirror.height);bloom.setSize(Math.ceil(w*.2),Math.ceil(h*.2));
    mipTarget(renderer,bloom);
@@ -262,6 +263,14 @@ export function stage(canvas,{test=false}={}){
    c.updateMatrixWorld(true);
    U.shotFocus.value=pose.focus||c.position.distanceTo(pose.aim);
    U.aperture.value=pose.iris||0;
+ }
+ // A nearby transparent shell can bend the living reef behind it.
+ // Reuse the water pass target before that pass starts. At this point
+ // the opaque reef, eyes and the animal's internal organs are drawn.
+ function through(cam){
+   if(cam!==camera||renderer.getRenderTarget()!==main)return null;
+   renderer.copyFramebufferToTexture(water.texture);
+   return water.texture;
  }
  function draw(cam,raw,out){
    U.invP.value.copy(cam.projectionMatrixInverse);U.wCam.value.copy(cam.matrixWorld);
@@ -387,7 +396,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={spray,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,view,render,size,
+ const api={spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  return api;
 }

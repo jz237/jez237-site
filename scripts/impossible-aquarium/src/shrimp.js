@@ -4,26 +4,30 @@ import {MeshBatch,colonyShader} from './tissue.js';
 import {common,marine,lens} from './light.js';
 import {flank} from './fish.js';
 import {stepping,sweep} from './cleaning.js';
-import {carapace,appendages} from './exoskeleton.js';
+import {carapace,appendages,abdomen} from './exoskeleton.js';
 import {spongeTube} from './sponges.js';
-import {chitin} from './chitin.js';
+import {chitin,hair} from './chitin.js';
+import {grip} from './hold.js';
 
 function animal(w,glass=false){
  const shell=new MeshBatch(),eyes=new MeshBatch(),feelers=new MeshBatch(),clear=new MeshBatch();
  carapace(shell,clear,glass);
  appendages(shell,clear,eyes,feelers,glass);
  const root=new T.Group();w.fauna.add(root);root.scale.setScalar(glass?.035:.096);
- const uniforms={...w.U,glass:unit(glass?1:0),busy:unit(0),gleam:unit(0),signal:unit(0),
+ const tail=abdomen(glass);
+ const uniforms={...w.U,pleon:unit(tail.rows),glass:unit(glass?1:0),busy:unit(0),gleam:unit(0),signal:unit(0),
    pigmentMap:unit(w.U.coats?.value.lysmata||w.U.stone.value)};
  const vertexShader=common+lens+`
  attribute vec4 life;
  attribute vec3 aCol;
  varying vec3 baseC,N,P,local;
  varying vec4 meta;
+ varying vec3 hairline;
  uniform float busy,glass,signal;
  uniform vec2 eyeSize;
+ uniform vec4 pleon[6];
  void main(){
-   vec3 p=position;
+   vec3 p=position,n=normal;
    baseC=aCol;meta=life;local=position;
    float s=life.w,t=time*(glass>.5?1.21:1.);
    if(life.x==1.){
@@ -51,16 +55,48 @@ function animal(w,glass=false){
      p.y+=span*(h*(.179*cos(pitch)+.087*dance)+k*(.098*sin(flow+.24)+.066*cos(flow*.612)));
      p.x-=span*k*(.071*sin(pitch)+.048*sin(2.4*s+3.67*t));
    }
+   if(life.x==5.||life.x==14.){
+     // Eyes on movable peduncles make small independent scans.
+     float side=sign(p.z);
+     float arm=life.x==5.?1.:life.y;
+     vec3 base=vec3(.305,.043*(glass>.5?.841:1.),side*.018);
+     float az=arm*(.049*sin(t*.814+side*1.61)+.057*tanh(3.32*cos(1.297*t-2.11*side)));
+     float el=arm*(.059*sin(2.14*t+.794*side)+.051*cos(2.41*t+.17*side));
+     mat2 sweep=mat2(cos(az),sin(az),-sin(az),cos(az));
+     mat2 rise=mat2(cos(el),sin(el),-sin(el),cos(el));
+     p-=base;
+     p.xz=sweep*p.xz;p.yz=rise*p.yz;
+     p+=base;n.xz=sweep*n.xz;n.yz=rise*n.yz;
+   }
+   if(life.x!=8.&&life.x!=1.&&p.x<.09){
+     float x=p.x;
+     if(life.x==2.)x=.039-.096*floor(s+.5);
+     if(life.x==9.||(life.x==13.&&p.x<-.372))x=-.465;
+     vec4 joint=vec4(0.,0.,1.,0.);
+     joint=mix(joint,pleon[0],1.-smoothstep(.061,.087,x));
+     joint=mix(joint,pleon[1],1.-smoothstep(-.033,-.005,x));
+     joint=mix(joint,pleon[2],1.-smoothstep(-.134,-.106,x));
+     joint=mix(joint,pleon[3],1.-smoothstep(-.235,-.209,x));
+     joint=mix(joint,pleon[4],1.-smoothstep(-.338,-.314,x));
+     joint=mix(joint,pleon[5],1.-smoothstep(-.409,-.385,x));
+     mat2 hinge=mat2(joint.z,joint.w,-joint.w,joint.z);
+     p.xy=hinge*p.xy+joint.xy;n.xy=hinge*n.xy;
+   }
+   hairline=vec3(0.,0.,-1.);
    if(life.x==3.){
      // Widen subpixel hairs just enough to resolve both edges, and
      // preserve their energy with proportional coverage in the fragment.
      vec3 point=(modelMatrix*vec4(p,1.)).xyz;
      float pixel=distance(point,cameraPosition)/(max(1.,eyeSize.y)*projectionMatrix[1][1]*length(modelMatrix[0].xyz));
-     float r=max(life.z,min(.0091,1.612*pixel));
+     vec3 middle=(modelMatrix*vec4(p-normal*life.z,1.)).xyz;
+     vec4 clip=projectWet(middle);
+     float depth=max(1.e-5,clip.w);
+     hairline=vec3((.5+.5*clip.xy/depth)*eyeSize,
+       .5*life.z*eyeSize.y*projectionMatrix[1][1]*length(modelMatrix[0].xyz)/depth);
+     float r=life.z+min(.0137,2.017*pixel);
      p+=normal*(r-life.z);
-     meta.z=life.z/r;
    }
-   N=normalize(mat3(modelMatrix)*normal);
+   N=normalize(mat3(modelMatrix)*n);
    P=(modelMatrix*vec4(p,1.)).xyz;
    gl_Position=projectWet(P);
  }`;
@@ -68,16 +104,29 @@ function animal(w,glass=false){
  const opts={uniforms,vertexShader,fragmentShader,side:T.DoubleSide};
  const mat=new T.ShaderMaterial(opts);
  const thin=new T.ShaderMaterial(blendAlpha({...opts,defines:{THIN:1},forceSinglePass:true}));
- const bodyMat=glass?thin:mat;
+ const bodyMat=glass?new T.ShaderMaterial(blendAlpha({...opts,defines:{THIN:1,SHEATH:1},
+   uniforms:{...uniforms,throughReef:unit(null),throughGain:unit(0)},forceSinglePass:true})):mat;
  // Alpha on the optical target contains focus distance. A faint subject
  // over a distant flower needs to stay legible at a wide aperture.
  const outer=put(root,shell.make(),bodyMat,'Segmented carapace');
+ if(glass){
+   outer.onBeforeRender=(renderer,scene,camera,geometry,material)=>{
+     if(material!==bodyMat)return;
+     const transmission=1.-smooth(.133,.247,camera.position.distanceTo(root.position));
+     const backing=transmission>0?w.through(camera):null;
+     bodyMat.uniforms.throughReef.value=backing;
+     bodyMat.uniforms.throughGain.value=backing?transmission:0;
+   };
+ }
  const inner=put(root,clear.make(),thin,'Swimmerets, mouthparts and gills');
  const feel=put(root,feelers.make(),thin,'Flagella');
  outer.renderOrder=3;inner.renderOrder=2;feel.renderOrder=4;
  function optical(mesh,weight){
-   const depth=new T.ShaderMaterial({...opts,fragmentShader:`varying vec3 P;
-     void main(){gl_FragColor=vec4(.0,.0,.0,length(cameraPosition-P));}`,
+   const depth=new T.ShaderMaterial({...opts,fragmentShader:hair+`varying vec3 P;
+     void main(){
+       if(hairline.z>.0&&filamentCover()<.237)discard;
+       gl_FragColor=vec4(.0,.0,.0,length(cameraPosition-P));
+     }`,
      transparent:true,forceSinglePass:true,depthWrite:false,blending:T.CustomBlending,
      blendSrc:T.ZeroFactor,blendDst:T.OneFactor,blendAlpha:weight,
      blendSrcAlpha:T.ConstantAlphaFactor,blendDstAlpha:T.OneMinusConstantAlphaFactor});
@@ -86,12 +135,13 @@ function animal(w,glass=false){
  if(glass){optical(outer,.494);optical(inner,.438)}
  optical(feel,glass?.29:.339);
  put(root,eyes.make(),mat,'Stalk eyes');
- return {root,p:root.position,q:root.quaternion,uniforms,bodyMat,thin,optical};
+ return {root,p:root.position,q:root.quaternion,uniforms,bodyMat,thin,optical,tail};
 }
 
 export function station(w){
  const cleaner=animal(w);
- const tenant=animal(w,true);
+ const tenant=animal(w,true),climb=grip(tenant);
+ tenant.optical(climb.mesh,.411);
  const B=new MeshBatch(),R=rng(15);
  const ledge=v(1.355,-2.15,1.347);
  const end=v(1.27,-2.385,1.397);
@@ -142,14 +192,14 @@ export function station(w){
      cleaner.q.slerp(poise,deck);
    }
    tang.uniforms.care.value=gate(t,177.6,181.61,200.34,203.26)*release;
+   cleaner.tail.beat(e,deck,emerge*(1-deck)*.186);
    gait.update(e,deck,busy);
    cleaner.uniforms.busy.value=busy;
    cleaner.uniforms.signal.value=emerge*(1.-deck);
-   let shy=gate(t,262,270,281,291);
-   let withdraw=gate(t,243,252,264,269);
-   tenant.p.set(1.376-.016*shy+.0027*Math.sin(e*.56),-1.793+.00074*Math.sin(e*2.)-.027*withdraw+.0022*shy,1.363+.008*shy+.002*Math.sin(e*.42));
-   tenant.q.setFromEuler(new T.Euler(-.106,2.89+.117*Math.sin(e*.72),-.104+.027*Math.sin(e*1.316),'YXZ'));
+   const startle=w.forest?1.-climb.update(w.forest.home,t,e,dt,reset):0;
+   tenant.tail.beat(e,0,startle);
+   tenant.uniforms.signal.value=.319*startle;
    tenant.uniforms.gleam.value=gate(t,270,273,274,276)+.072*Math.sin(e*1.56);
  }
- return {cleaner,tenant,gait,update};
+ return {cleaner,tenant,gait,climb,update};
 }

@@ -24,6 +24,7 @@ const twist=(u,j,p,start,P,fold)=>{
  }
  return P.multiplyScalar(tang.size/cleaner.root.scale.x).applyQuaternion(ta).add(org);
 };
+const base=body.map(([a,b])=>[a.clone(),b.clone()]);
 const segments=body.slice();
 for(const leg of gait.legs)for(let k=1;k<5;k++)segments.push([leg.points[k-1],leg.points[k],[0,.01,.007,.006,.003][k]]);
 const shift=Number(process.env.BEAT)||0;
@@ -32,6 +33,7 @@ for(let i=0;i<=60*24;i++){
  w.U.time.value=e;w.U.film.value=t;
  L.update(t,e,1/60,i===0,true);update(t,e,1/60,i===0);
  if(t<181.45||t>200.32)continue;
+ for(let k=0;k<body.length;k++)for(let j=0;j<2;j++)cleaner.tail.point(body[k][j].copy(base[k][j]));
  ta.copy(cleaner.q).invert();
  org.copy(tang.p).sub(cleaner.p).applyQuaternion(ta).divideScalar(cleaner.root.scale.x);
  ta.multiply(tang.q);
