@@ -201,6 +201,7 @@ void main(){
  fluor*=.25+.75*shadeAt(P,n);
  outLight+=emissive*fluor*vec3(.48,.92,.76);
  outLight+=pow(sat(dot(normalize(v+sun),n)),18.)*vec3(.07,.095,.127)*day*(kind==3.?1.:.23);
+ if(P.y< -4.2)outLight*=1.-.93*reveal;
  gl_FragColor=oceanColor(outLight,P);
 }`;
 export const colonyShader=U=>new T.ShaderMaterial({uniforms:U,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});

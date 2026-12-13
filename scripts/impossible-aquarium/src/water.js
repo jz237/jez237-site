@@ -130,6 +130,24 @@ export function horizon(U,scene){
    ambient+=beam*vec3(.28,.52,.47)*skylightTint();
    ambient*=mix(vec3(1.),vec3(2.21,.83,.58),amber);
    vec3 hue=mix(vec3(.009,.019,.057)+vec3(.014,.056,.111)*stars,vec3(1.),day);
+   // In the shallow pocket a grazing ray can meet the surface more
+   // than once. Shade the open part of that reflection with the length
+   // of its second chord, the overhead light and moving caustics.
+   float pocket=smoothstep(3.47,4.92,-origin.y)*aft*(1.-.86*reveal);
+   if(pocket>.001){
+     vec3 rebound=exitPoint+surfacePath*refl;
+     float up=sat(.45+.096*rebound.y);
+     vec3 pattern=noise3(rebound.xz*.228+time*vec2(.0047,-.0031));
+     float crest=caustic(rebound);
+     float shine=pow(sat(dot(sun,refl)),6.);
+     float wash=smoothstep(.24,.756,.65*pattern.g+.33*pattern.b);
+     float open=1.-smoothstep(.015,.097,length(internal-vec3(.018,.13,.227)));
+     vec3 abyss=mix(vec3(.001,.009,.027),vec3(.009,.137,.189),up*up);
+     abyss+=vec3(.001,.046,.091)*wash*(.14+.86*up);
+     abyss+=vec3(.08,.177,.158)*shine*(.3+.41*wash+.19*crest);
+     abyss+=vec3(.002,.015,.024)*crest*up;
+     internal=mix(internal,mix(internal*.706,abyss,open),pocket);
+   }
    internal=(internal+.18*ambient)*hue;
    float snell=smoothstep(.12,.61,F);
    float arc=peak(ct2*7.41);

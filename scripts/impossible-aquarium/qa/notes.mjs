@@ -42,7 +42,7 @@ try{
           overflow:qa('#pages button').filter(x=>x.scrollWidth>x.clientWidth+1).length};
      });
      data.layout.push({width,height,...checks});await snap('book-'+width);save();
-     assert(checks.visible&&!checks.bad&&checks.images.every(x=>x>0)&&checks.images.length>=7&&checks.overflow===0&&checks.x<=1);
+     assert(checks.visible&&!checks.bad&&checks.images.every(x=>x>0)&&checks.images.length>=8&&checks.overflow===0&&checks.x<=1);
      assert(checks.y[0]>=0&&checks.y[1]<=height+1);
    }
    await click('#observations [data-close]');

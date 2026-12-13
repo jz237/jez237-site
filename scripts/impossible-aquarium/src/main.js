@@ -14,6 +14,9 @@ import {residents} from './life.js';
 import {cues,daylight,director,reducedView,cover,drifting,blend,end,cuts,chapters} from './film.js';
 import {plankton,sift} from './drift.js';
 import {soundtrack} from './sound.js';
+import {passages} from './paths.js';
+import {sitePose} from './returns.js';
+import {piloting} from './pilot.js';
 import {diver} from './diver.js';
 import {encounters} from './encounters.js';
 import {observatory,parseHour,timeText} from './sky.js';
@@ -36,6 +39,12 @@ async function boot(){
  app.pose=cover(0,aspect(),app.reduced);
  const nav=app.nav=diver(w,app);
  const sky=app.sky=observatory(app);
+ const guide=w.guide=app.guide=piloting(app,await passages());
+ app.slowCut=()=>{
+   w.captureView(app.pose);
+   go={from:app.pose,at:app.e,len:app.reduced?1.16:.976,checked:true,fade:true};
+ };
+ app.leavePassage=()=>{go=null;U.dissolve.value=0};
  function resize(){
    if(app.photo?.active){app.photo.fit();return}
    let budget=w.mobile?940000:2300000;
@@ -73,6 +82,7 @@ async function boot(){
    app.mode='pause';go=null;nav.clear();release();
  }
  function free(){
+   if(guide.locked||guide.asked)guide.release();
    if(app.mode==='free')return;
    let from=app.mode;
    go=null;release(true);app.mode='free';nav.take(app.pose,from==='cover');
@@ -90,6 +100,7 @@ async function boot(){
    app.custom=false;app.mode='play';app.sound.step(app.t,app.pose.pos.length(),false,true);
  }
  function drift(direct=false){
+   if(guide.locked||guide.asked)guide.release();
    app.note=null;
    if(app.mode==='cover')app.intro=true;
    if(!direct)app.sound.start();
@@ -104,6 +115,7 @@ async function boot(){
    if(app.mode==='play'||app.mode==='cover')transition(.78);
    if(spectate&&value){spectate=false;stillView=0}
    app.reduced=value;
+   if(guide.locked)app.slowCut();
  }
  function home(){app.note=null;sky.use('film');release();app.close();app.intro=app.custom=false;app.after=w.finalSwim=undefined;go=null;app.draw=false;app.mode='cover';app.t=0;app.manual=null;nav.clear();render(0,true)}
  function toggle(){
@@ -137,12 +149,13 @@ async function boot(){
    if(app.reduced){U.flash.value*=.32;U.accent.value*=.28}
    U.uMono.value=+params.has('mono');
    w.encounters.prepare(sky,dt,instant,!playing&&!coverMode);
+   guide.prep(story,e,dt,!playing&&!coverMode);
    w.life.update(story,e,dt,instant||regroup,playing||instant);regroup=false;
    w.station.update(story,e,dt,instant);w.forest.update(story,e);w.night.update(story,e);w.pearl.update(story,e);w.sift();w.visitors.update(story,e,dt,instant);w.memory.update(story,e,dt,instant,mode==='free'||mode==='drift');w.plankton.update(story,e,dt);
    let p;
    if(coverMode)p=cover(e,aspect(),app.reduced);
    else if(playing||instant&&mode!=='drift')p=(app.reduced?reducedView:director)(w,t,aspect());
-   else if(mode==='free')p=nav.move(dt);
+   else if(mode==='free')p=guide.locked?guide.camera(aspect()):nav.move(dt);
    else if(mode==='drift')p=drifting((e-driftStart)*(app.reduced?.32:1),aspect());
    else if(spectate&&w.encounters.ray.age>=0){
      const {age,view}=w.encounters.ray;
@@ -227,7 +240,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.2.0';
+ const VERSION='1.3.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -249,9 +262,10 @@ async function boot(){
  const timed=timeQuery==='local'||hour!=null;
  function visit(vignette,direct=false){
    const crown=vignette==='crown',carrier=vignette==='carrier',lantern=vignette==='lanterns';
+   const finale=vignette==='guide'||vignette==='follow';
    const bloom=vignette==='spawn',den=vignette==='octopus'||vignette==='den',manta=vignette==='manta'||vignette==='shadow';
-   if(!(crown||carrier||vignette==='vault'||lantern||bloom||den||manta))return false;
-   const t=crown?158:lantern?174.94:vignette==='vault'?459:156;
+   if(!(crown||carrier||vignette==='vault'||lantern||bloom||den||manta||finale))return false;
+   const t=finale?600:crown?158:lantern?174.94:vignette==='vault'?459:156;
    sky.use('film');
    if(lantern||manta||bloom)sky.use('set',lantern?1372:bloom?1230:645,true);
    if(direct&&timed)sky.use(hour==null?'local':'set',hour);
@@ -263,7 +277,8 @@ async function boot(){
      render(0,true);
    }
    const {ray,den:animal}=w.encounters;
-   if(den)app.pose=animal.viewpoint(aspect());
+   if(finale)app.pose=(app.reduced?reducedView:director)(w,600,aspect());
+   else if(den)app.pose=animal.viewpoint(aspect());
    else if(bloom){
      app.pose=w.encounters.spawn.view(aspect());
      if(!(direct&&timed))w.encounters.spawn.set(8.43);
@@ -272,13 +287,13 @@ async function boot(){
      ray.pose(3.39);spectate=vignette==='manta';stillView=app.reduced?3.39:0;
      app.pose=ray.view(ray.age,aspect(),!spectate);
    }else if(lantern)app.pose=cameraPose([.14,-2.61,3.36],[.12,-2.37,1.92],clamp(41./aspect(),35,78),1.29,.168);
-   else{
-     const pt=crown?w.visitors.shy.tip:carrier?w.visitors.carrier.body.position:w.visitors.flame.root.position;
-     const aim=pt.clone().add(crown?v(0,.041,-.035):carrier?v(.0,.019,.0):v(.0,-.08,.0));
-     const eye=carrier?w.visitors.carrier.vantage():pt.clone().add(crown?v(-.06,.162,-.309):v(.11,-.327,.265));
-     app.pose={pos:eye,aim,fov:Math.max(38,Math.min(86,37./aspect())),iris:crown?.22:.139,focus:aim.distanceTo(eye)};
-   }
+   else app.pose=sitePose(w,vignette,aspect());
    app.mode='pause';app.custom=true;w.view(app.pose);updateDetail(t,app.e);
+   if(finale){
+     app.mode='free';app.after=w.finalSwim=app.e;nav.take(app.pose);
+     guide.engage();
+     if(vignette==='follow'||!direct)guide.confirm(!direct);
+   }
    if(den)animal.setWatch(vignette==='octopus'?131:undefined);
    if(!direct){go={from:app.pose,at:app.e,len:.67,checked:true,fade:true};U.dissolve.value=1}
    w.render();fixed=direct&&params.has('still');ui.clean(false);ui.update(performance.now(),true);

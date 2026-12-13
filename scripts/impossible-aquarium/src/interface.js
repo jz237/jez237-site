@@ -132,7 +132,7 @@ export function wire(app){
    if(app.photo?.active){app.photo.key(ev);return}
    if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
    wake();
-   if(ev.key==='Escape'){const trigger=panelKey;clean(false);close();$(trigger||'sea').focus({preventScroll:true});return}
+   if(ev.key==='Escape'){if(!open&&(app.guide?.locked||app.guide?.asked))app.guide.release();const trigger=panelKey;clean(false);close();$(trigger||'sea').focus({preventScroll:true});return}
    if(ev.target.closest('select,input')&&(ev.key.startsWith('Arrow')||ev.key===' '))return;
    if(ev.target.closest('button,a')&&(ev.key===' '||ev.key==='Enter')&&ev.target.matches(':focus-visible'))return;
    let handled=true;
@@ -151,6 +151,7 @@ export function wire(app){
     case 'h':clean();break;
     case '?':panel('guide','help');break;
     case 'l':panel('settings','config');break;
+    case 'g':if(app.guide.locked||app.guide.asked)app.guide.release();else if(!app.guide.confirm())app.visit('guide');break;
     case 'n':openNotes();break;
     case 'c':panel('chapters','acts');break;
     case '[':chapter(-1);break;

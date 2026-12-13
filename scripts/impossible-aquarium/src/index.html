@@ -72,12 +72,14 @@
    <button id="guideNotes" class="textlink" data-icon="book" aria-controls="observations">Open Field notes</button>
    <p>Touch the surface to send out a wave. Drag to look around. Scroll or pinch to swim through the water.</p>
    <p>Tap a fish to follow it. Double-tap a spot to move closer. At night, use the ripple button to draw light underwater with the camera held still.</p>
+   <p>After the film, a young silver fish may invite you to follow. Tap it to join, or drag to leave the swim.</p>
    <p>Drift follows your local time. In Settings you can try a different hour or return to the film’s light. Press play to rejoin the film.</p>
    <p>Open the camera to freeze the reef. Tap to focus, drag to frame, then save a picture or copy a link to your view.</p>
    <dl>
     <dt>Play or pause</dt><dd>Space</dd>
     <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
     <dt>Look around</dt><dd>Arrow keys</dd>
+    <dt>Follow the juvenile</dt><dd>G</dd>
     <dt>Field notes</dt><dd>N</dd>
     <dt>Chapters</dt><dd>[ &nbsp; ]</dd>
     <dt>Explore · Drift · Macro</dt><dd>V &nbsp; R &nbsp; X</dd>
@@ -100,6 +102,10 @@
  </aside>
  <div id="toast" role="status" aria-live="polite"></div>
 </div>
+<button id="invitation" title="Follow the juvenile · G" hidden>
+ <svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true"><path d="M2 4.1 9 9c5.3-5.6 12.6-5.6 17 .1C21 14 14.7 14.5 9 9l-7 5 1.65-5z"/><circle cx="21.1" cy="8.8" r=".58"/></svg>
+ <span>Follow the silver fish</span><kbd>G</kbd>
+</button>
 <section id="studio" aria-label="Photo mode" hidden>
  <div id="thirds" hidden></div><div id="focusMark" hidden></div>
  <div id="tools">

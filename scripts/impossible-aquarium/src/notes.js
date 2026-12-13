@@ -6,11 +6,13 @@ import lanterns from './data/note-lanterns.webp';
 import carrier from './data/note-carrier.webp';
 import crown from './data/note-crown.webp';
 import vault from './data/note-vault.webp';
+import guide from './data/note-guide.webp';
 
 const pages=[
  ['octopus',octopus,'A watching eye','The octopus is about to move.'],
  ['manta',manta,'A shadow on the sand','Watch the channel, then look up.'],
  ['spawn',spawn,'Coral spawning','Every evening at 8:30 in Drift.'],
+ ['guide',guide,'One last swim','Let the juvenile lead you.'],
  ['lanterns',lanterns,'The night shoal','Look for pairs of flashing lights.'],
  ['crown',crown,'The feather duster','Keep still for ten seconds.'],
  ['carrier',carrier,'A borrowed roof','Follow the shell across the sand.'],

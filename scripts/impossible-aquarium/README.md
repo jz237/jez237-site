@@ -8,7 +8,7 @@ Open the built `index.html` in a current browser with WebGL 2 and graphics accel
 
 To build from this directory with Node.js 22 or newer, run `npm ci` then `npm run build`. Open `build/index.html` locally. A site checkout can run `node build.mjs ../../demos/impossible-aquarium --site` to update the public HTML and three local WOFF2 files. The hosted edition uses same-origin fonts to respect the site’s content policy.
 
-The source includes the compressed mesh, occlusion data and collision volume in `src/data/stone.gz`. After installing the Node dependencies, use a separate Python environment to regenerate it with `pip install -r art/requirements.txt`, then run `python art/stone.py`. The generator invokes `art/reduce.mjs` to optimise the mesh. Then run `python art/den.py` for the octopus and its local collision grid. Both offline steps are optional and require several gigabytes of memory.
+The source includes the compressed mesh, occlusion data and collision volume in `src/data/stone.gz`. After installing the Node dependencies, use a separate Python environment to regenerate it with `pip install -r art/requirements.txt`, then run `python art/stone.py`. The generator invokes `art/reduce.mjs` to optimise the mesh. Then run `python art/den.py` for the octopus and its local collision grid. Both offline steps are optional and require several gigabytes of memory. If the reef changes, run `node qa/sim.mjs art/routes.js` to sample the open water between the rock, sand, corals and surface again. The saved water map is in `src/data/lanes.gz`.
 
 ## Explore
 
@@ -16,6 +16,7 @@ Drag to turn, scroll or pinch to approach, double-tap to move closer, or tap a f
 
 - Space plays, pauses or resumes. Brackets change chapters. Press a number from 1 to 8 to start that chapter.
 - V takes the camera. WASD moves. Q and E move down and up. Arrow keys turn the camera.
+- G joins or leaves a guided swim. In Photo mode G switches the grid on or off.
 - R drifts in local time, X toggles the macro lens, P opens Photo mode and M mutes.
 - F enters fullscreen. H hides the interface. Esc restores it. Shift + S saves a clean PNG.
 - Press ? for help, L for settings, N for Field notes or C for chapters.
@@ -32,6 +33,12 @@ Press P or select the camera button. Both clocks and the sound pause. Drag to ad
 ## The gallery clock
 
 [Drift](https://jez237.com/demos/impossible-aquarium/?drift) uses your device’s clock. It needs no location access. The sun, shadows, colours and moonlight move on a fixed 24-hour gallery day. It is an artistic lighting cycle. In Settings, **Local time** follows the clock, **Set time** previews an hour and **Film** returns to the story’s lighting. The separate Daylight slider is a manual override. Try [sunset](https://jez237.com/demos/impossible-aquarium/?clock=17:55), [moonlight](https://jez237.com/demos/impossible-aquarium/?clock=23:00) or [the flashlight fish](https://jez237.com/demos/impossible-aquarium/?view=lanterns) in the sand channel. Each has two light organs beneath its eyes. When the device clock changes, the gallery eases into the new light.
+
+## One last swim
+
+At the end the smaller of the two silversides comes closer. Select it or choose **Follow the silver fish** to cross the surface with it and visit the octopus. If you stay put, the camera stays with you. When the fish comes back, you may find yourself under the arch at night or beside the shell carrier. If you swim away, the juvenile looks for you in the new spot. Drag, tap open water or press G to leave a swim. Reduced motion uses stationary views and dissolves.
+
+You can try this during the film from **Field notes → One last swim**. Press Play to resume the film where you left off. To see just the ending, [wait by the water](https://jez237.com/demos/impossible-aquarium/?view=guide) or [join the first swim](https://jez237.com/demos/impossible-aquarium/?view=follow).
 
 ## Return visits
 
@@ -86,6 +93,7 @@ Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wik
 - `notes.js` and `encounters.js` connect the notebook, time and perches. `manta.js` deforms the swimming disc before the live shadow pass. `spawn.js` samples growth tips. `octopus.js`, `lair.js`, `arms.js` and `skin.js` implement the den, touch responses, adaptive arm paths and camouflage.
 - `renderer.js`, `water.js`, `light.js` and `gallery.js` handle the render passes, caustics, projected optics, underwater scattering and floor reflection.
 - `geology.js`, `coral.js`, `tissue.js`, `shells.js` and `fragments.js` build the environment. `art/stone.py` contains the original layout sketch and field construction.
+- `pilot.js` choreographs the invitation and first crossing. `paths.js` searches a compact water map for subsequent visits. `returns.js` plans the camera with clearance and sightline checks and slows the guide around corners.
 - `life.js` and `fish.js` define the animal profiles, skin, fins, movement and school. `shrimp.js`, `forest.js`, `night.js` and `visitors.js` contain the close encounters and some surprises.
 - `drift.js`, `memory.js` and `pearl.js` cover suspended debris, touch response, the bounded record of gestures, wakes, the rising bubble and the drop.
 - `sound.js` holds the complete music score, timbres and ambient sound synthesis. Sound begins on interaction. A sample-aligned set of short convolutions recreates each long reverb. The player prepares them on successive frames to keep the first click responsive.

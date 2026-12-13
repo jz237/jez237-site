@@ -8,8 +8,15 @@ const V=common+lens+`
  varying vec3 P,N;
  varying float A;
  attribute float occ;
+ #ifdef IS_SAND
+ attribute float underside;
+ varying float lower;
+ #endif
  void main(){
    P=position;N=normal;A=occ;
+   #ifdef IS_SAND
+   lower=underside;
+   #endif
    gl_Position=projectWet(position);
  }`;
 // An animal in the den can borrow the colour and relief of this very stone.
@@ -17,6 +24,7 @@ export const minerals=`
  uniform sampler2D carbonate;
  #ifdef IS_SAND
  uniform sampler2D contacts;
+ varying float lower;
  #endif
  vec2 substructure(vec3 p, vec3 weights, out vec3 gradients){
   vec4 a=texture2D(carbonate,p.zy);
@@ -137,6 +145,18 @@ const material=common+marine+minerals+`
    n=grainNormal(n,vec3(grain.g-.5,0.,grain.b-.5)*.92);
    c*=.89+.11*smoothstep(-5.18,-4.31,P.y);
    c=mix(vec3(.036,.024,.018)*(.62+.86*fat.r+.23*sand.b),c,smoothstep(.09,.43,ao));
+   // At the lip the aragonite gives way to cemented, perforated hardpan.
+   // The top catches the sun. Light scattered from below is much cooler.
+   if(lower>.001){
+     float weight=lower*(1.-.934*reveal);
+     vec3 crustN=normalize(N);
+     float shelter=.25+.24*smoothstep(.22,.76,detail.r+.22*sand.b);
+     float seam=smoothstep(.34,.69,detail.g+.168*grain.r-.098);
+     vec3 crust=limestone(P,crustN,nw,shelter,fat,detail,sand);
+     crust*=mix(vec3(.52,.774,.727),vec3(.903,.711,.564),seam);
+     c=mix(c,crust,weight);ao=mix(ao,shelter,weight);
+     n=normalize(mix(n,crustN,weight));
+   }
  #else
    c=limestone(P,n,nw,ao,fat,detail,sand);
    c*=shelter(P);
@@ -205,9 +225,9 @@ export function bed(x,z){
 }
 function sediment(stone){
  const d=meshData;
- const N=408,M=96;
+ const N=612,M=96,K=120;
  const rim=a=>4.21-.34*Math.cos(2*a)-.51*Math.cos(a)-.29*Math.cos(4*a-.18)+.11*Math.sin(a*11.)+.08*Math.cos(a*17);
- const pos=[],idx=[],ao=[];
+ const pos=[],idx=[],ao=[],underside=[];
  for(let j=0;j<=M;j++)for(let i=0;i<N;i++){
    let a=TAU*i/N,r=Math.pow(j/M,.94)*rim(a);
    let x=r*Math.sin(a),z=r*Math.cos(a);
@@ -216,19 +236,32 @@ function sediment(stone){
    let sand=smooth(.02,.49,h),bottom=-Math.sqrt(5.9**2-r*r);
    let taper=smooth(.79,1.,j/M);
    const over=smooth(5.71,5.94,Math.hypot(x,y,z));
-   y=Math.max(y+.127*(1.-sand)*(1.-over)-(.31+.13*Math.sin(a*31)+.06*Math.sin(a*81))*taper,bottom);
-   pos.push(x,y,z);ao.push((.27+.73*sand)*(.97-.86*taper));
+   const lip=.31+.13*Math.sin(a*31)+.06*Math.sin(a*81);
+   const groove=.269+.042*Math.sin(a*9.)+.036*Math.sin(5.67*Math.sin(a*3.)+.86)+
+       .012*Math.sin(a*36.+.63*Math.cos(7*a))+.019*Math.cos(18*a+1.61*Math.sin(11*a))+.0051*Math.sin(71*a+1.1);
+   y=Math.max(y+.127*(1.-sand)*(1.-over)-mix(lip,groove,smooth(.46,.83,Math.cos(a)))*taper,bottom);
+   pos.push(x,y,z);ao.push((.27+.73*sand)*(.97-.86*taper));underside.push(.388*smooth(.932,1,j/M));
    if(j<M){
      const p=j*N+i,q=j*N+(i+1)%N;
      idx.push(p,p+N,q,p+N,q+N,q);
    }
  }
- // Curved underside with sand adhering just below the meniscus.
- for(let j=1;j<=48;j++)for(let i=0;i<N;i++){
-   let a=TAU*i/N,t=j/48,r=rim(a)*(1.-t),x=r*Math.sin(a),z=r*Math.cos(a);
-   let striation=.096*Math.sin(7*x+z*2)+.055*Math.sin(z*19.-x*4.9)+.058*Math.cos(x*23.+z*16.)+.048*Math.sin(z*37.7+x*22.);
-   let y=mix(pos[3*(M*N+i)+1],-5.09+.052*r*r+striation,smooth(0,.23,t));
-   pos.push(x,Math.max(y,-Math.sqrt(5.86**2-r*r)),z);ao.push(.096+.079*Math.abs(Math.sin(z*3.2+x)));
+ // The underside must stay below the top even in the deep grooves and
+ // near the bubble, where there can be less than a handspan of water.
+ for(let j=1;j<=K;j++)for(let i=0;i<N;i++){
+   const a=TAU*i/N,t=j/K,r=rim(a)*(1.-t),x=r*Math.sin(a),z=r*Math.cos(a);
+   const seam=.071*Math.sin(4.1*x+z*2.78)+.044*Math.sin(z*7.62-x*3.1)+
+       .018*Math.cos(x*11.46+z*12.31)+.008*Math.sin(z*18.9+x*6.7)+.0047*Math.sin(x*36.-z*27.);
+   const k=M*Math.pow(1.-t,1/.94),row=Math.floor(k);
+   const hi=mix(pos[3*(row*N+i)+1],pos[3*((row+1)*N+i)+1],k-row);
+   const low=-Math.sqrt(5.937**2-r*r);
+   const margin=(.096+.017*Math.cos(a*21.))*Math.sqrt(smooth(0,.096,t));
+   const lip=pos[3*(M*N+i)+1]-.039*Math.sqrt(smooth(0,.027,t));
+   const balanced=mix(lip,-5.081+.049*r*r+seam,smooth(0,.217,t));
+   const crumb=(.0041*Math.sin(81*x+16*z)+.0021*Math.cos(29.4*x-73.1*z)+.006*Math.cos(37*x+8*z))*smooth(0,.045,t);
+   const y=Math.max(low,Math.min(hi-margin,balanced+crumb));
+   pos.push(x,y,z);ao.push(.106+.09*Math.abs(Math.sin(z*3.2+x)));
+   underside.push(.388+.612*smooth(0,.033,t));
    const p=(j+M-1)*N+i,q=(j+M-1)*N+(i+1)%N;
    idx.push(p,p+N,q,p+N,q+N,q);
  }
@@ -252,10 +285,10 @@ function sediment(stone){
    const r=Math.hypot(x,z),limit=mix(radii[i],radii[j],u);
    if(r>limit+.15)return r-limit;
    const s=Math.min(1,r/limit);
-   const hi=at(M*Math.pow(s,1/.94),i,j,u),lo=at(M+Math.min(47.99999,(1.-s)*48),i,j,u);
+   const hi=at(M*Math.pow(s,1/.94),i,j,u),lo=at(M+Math.min(K-.00001,(1.-s)*K),i,j,u);
    return Math.max(r-limit,y-hi,lo-y);
  }
- return {geometry:d(pos,idx,null,null,{occ:[ao,1]}),sandGap,sandTop};
+ return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop};
 }
 export async function geology(engine){
  const stone=await decode(),{U,land}=engine;

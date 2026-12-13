@@ -383,7 +383,11 @@ export function residents(w){
      const {kind,seed,size,p,q,uniforms,heading}=f;
      if(snap){f.urge.setScalar(0);f.offset.setScalar(0);f.phase=e*5.3+seed*TAU}
      spring(f,dt);
-     now.copy(locate(w,f,t,e)).add(f.offset);
+     const guiding=f.young&&w.guide?.active;
+     if(guiding){
+       f.offset.setScalar(0);f.urge.setScalar(0);
+       now.copy(w.guide.pos);
+     }else now.copy(locate(w,f,t,e)).add(f.offset);
      if(f.offset.lengthSq()>.00004&&kind!==3&&now.y>-4)clearOfReef(w,now,size*.39);
      if(!snap&&dt>0&&w.roam>0&&kind!==3&&!(kind===0&&(t<30||t>=574))){
        const distance=p.distanceTo(now),limit=dt*(kind===0?1.4:.749);
@@ -427,6 +431,7 @@ export function residents(w){
          }
        }
      }
+     if(guiding)dir.copy(w.guide.direction);
      dir.addScaledVector(f.urge,.91);
      let speed=Math.min(1,Math.max(dir.length(),f.vel.length()*.72)/(.3+size*.54));
      if(kind===0&&t>442&&t<444)speed=Math.max(speed,gate(t,442.35,442.86,443.24,443.84));

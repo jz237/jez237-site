@@ -97,6 +97,52 @@ export function scatter(engine,stone){
      }
    }
  }
+ // Tiny secondary colonies live on the cemented lip rather than the
+ // mobile sand. Anchor each family directly to the lower shell mesh.
+ const lower=stone.sand.geometry.attributes,S=rng(8821),bank=[];
+ for(let i=0;i<lower.underside.count;i++){
+   if(lower.underside.getX(i)<.36||lower.position.getY(i)>-4.2||lower.position.getZ(i)<1.44)continue;
+   if(lower.normal.getY(i)>.23)continue;
+   if(Math.abs(lower.position.getX(i))>2.48)continue;
+   bank.push(i);
+ }
+ const chips=[0x7b5346,0x95624a,0x905d62,0xc28571,0xa18465,0x72473f,0x847564].map(col);
+ const bulbs=[0xcf622d,0xdb8341,0xba4359,0xe7754d,0x93768f,0xefa977,0xc3a985].map(col);
+ for(let k=0;k<(engine.mobile?279:552);k++){
+   const i=bank[Math.floor(S()*bank.length)];
+   const base=v().fromBufferAttribute(lower.position,i),n=v().fromBufferAttribute(lower.normal,i).normalize();
+   const busy=Math.cos(base.x*5.2+base.z*8.47)+Math.sin(base.x*13.2-base.z*2.14);
+   if(base.length()>5.864||busy<-.831&&S()>.04||base.z<2.54&&S()<.67)continue;
+   const u=v().crossVectors(n,v(.178,.11,1.)).normalize(),w=v().crossVectors(n,u);
+   const ang=new T.Quaternion().setFromUnitVectors(up,n);
+   const s=S(.009,.034),type=S(),jewel=type<.19;
+   zone(base.x,base.z,-1);
+   const tone=chips[Math.floor(S()*chips.length)],animal=bulbs[Math.floor(S()*bulbs.length)];
+   const spread=Math.floor(S(2,jewel?9:6));
+   for(let i=0;i<spread;i++){
+     const size=s*S(.223,.77),t=i*2.42,h=i===0?0:S(.46,1.36)*s;
+     const q=base.clone().addScaledVector(u,h*Math.sin(t)).addScaledVector(w,h*Math.cos(t));
+     q.addScaledVector(n,-.28*size);
+     const tint=(jewel?animal:tone).clone().multiplyScalar(S(.38,.81));
+     if(jewel){
+       const height=size*S(1.1,2.34);
+       vase(q,n,size*.61,height,tint,true,S());
+       if(i===0&&S()<.21){
+         // A few threadlike feeding tentacles in the current.
+         for(let k=0;k<13;k++){
+           const theta=k*TAU/13;
+           const side=v().copy(u).multiplyScalar(Math.cos(theta)).addScaledVector(w,Math.sin(theta));
+           const root=q.clone().addScaledVector(n,height*.87).addScaledVector(side,size*.46);
+           const tip=root.clone().addScaledVector(side,S(.008,.016)).addScaledVector(n,S(.01,.026));
+           const joint=root.clone().lerp(tip,.674).addScaledVector(n,.00341);
+           B.tube([root,joint,tip],[.00107,.00061,.00016],animal,col(0xffedc8),2,.0043,5,S());
+         }
+       }
+     }else{
+       B.oval(q,v(size*1.41,size*S(.33,.91),size*S(.67,1.34)),tint,9,S(),8,5,ang);
+     }
+   }
+ }
  for(const [k,batch] of zones){
    groups.push(put(engine.land,batch.make(),shader,'Shell fragments and settlers '+k));
  }

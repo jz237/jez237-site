@@ -84,5 +84,6 @@ export function applyView(app,shot){
    swims.forEach((k,j)=>f.uniforms[k].value=motion[j]);
    f.phase=motion[0];
  });
+ if(shot.story===600)app.guide?.recall();
  w.encounters?.recall(shot.extras,sky);
 }

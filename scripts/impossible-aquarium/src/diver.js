@@ -23,6 +23,7 @@ export function diver(w,app){
    buddy=null;zoom=0;
  }
  function free(){
+   if(app.guide?.locked||app.guide?.asked)app.guide.release();
    if(app.mode!=='free')app.free();
    else if(!target)take(app.pose);
  }
@@ -152,6 +153,7 @@ export function diver(w,app){
    return best;
  }
  function follow(f){
+   if(f.young&&app.guide?.confirm())return;
    free();buddy=f;followWet=camera.position.length()<6;orbit=0;
    let delta=tmp.subVectors(target.pos,f.p);
    if(delta.length()<.1)delta.set(0,.21,1);
@@ -314,7 +316,7 @@ export function diver(w,app){
      const at=performance.now(),f=p.hit;
      if(previous&&at-lastHit<395&&Math.hypot(p.x-previous.x,p.y-previous.y)<38&&!f)double(p.x,p.y);
      else if(f)follow(f);
-     else if(buddy){take(app.pose);app.toast('Free camera')}
+     else if(buddy||app.guide?.locked||app.guide?.asked){app.guide?.release();take(app.pose);app.toast('Free camera')}
      previous=p;lastHit=at;
    }
    if(!points.size)plankton.stop();

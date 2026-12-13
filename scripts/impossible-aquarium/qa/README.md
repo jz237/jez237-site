@@ -2,6 +2,9 @@
 
 From the project root, run `npm ci` and `npm run build`. Install Chrome locally. If the executable is not `/usr/bin/google-chrome`, set the `CHROME` environment variable to its location. The scripts use Playwright with fresh, headless browser contexts. Hardware results will depend on the graphics driver and how the browser is launched. Read the detected renderer in the run output.
 
+- `node qa/pilot.mjs` watches the last seconds of the film, joins the juvenile by pressing G and checks every frame of the crossing and arrival at the octopus. Try `'{"tap":true}'` to select the fish and `'{"reduced":true,"button":true}'` for a reduced-motion swim.
+- `node qa/repeats.mjs` follows several visits. Add `'{"move":true}'` to change the camera position between trips, or `'{"ignore":true}'` to miss the first invitation. `node qa/interrupt.mjs` tries the same fish during playback, interrupts the swim, resumes the film and opens a shared photo in a second browser context.
+- `node qa/sim.mjs qa/way.js` checks the first route. `node qa/sim.mjs qa/travel.js` checks 534 pairs of points against the water map. `node qa/sim.mjs qa/steer.js 215` measures the return camera at 30 samples per second. `node qa/notes-art.mjs` replaces the book’s small illustrations with photographs from the current build. Build again to embed them.
 - `node qa/photo.mjs` checks real-time and manual light, audio hold, focus, grid, framing, downloads, matching links across two aspect ratios and invalid links. It writes the two PNGs and a report under `qa/photos/`.
 - `node qa/moon.mjs` changes the browser clock across sunset, midnight and dawn, then checks the night shoal and the return to film lighting.
 - `node qa/verify.mjs` opens the standalone build at desktop and emulated touch sizes, plays and pauses, changes chapters and lighting, tests the camera, checks screenshot export and tests the ending.

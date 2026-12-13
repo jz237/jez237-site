@@ -9,7 +9,7 @@ try{
  const p=await b.newPage({viewport:{width:810,height:540}});
  await p.goto(pathToFileURL(resolve('build/index.html')).href+'?still&clean');
  await p.waitForSelector('[data-ready=yes]',{timeout:35000});
- for(const name of (process.argv.length>2?process.argv.slice(2):['octopus','manta','spawn','lanterns','crown','carrier','vault'])){
+ for(const name of (process.argv.length>2?process.argv.slice(2):['octopus','manta','spawn','lanterns','crown','carrier','vault','guide'])){
    const print=await p.evaluate(name=>{
      const {engine:w,app}=reef;
      app.visit(name);reef.freeze();
@@ -19,6 +19,13 @@ try{
      if(name==='spawn')spawn.set(22.65);
      if(name==='crown')w.visitors.shy.update(158,172.29,14.29,false);
      if(name==='lanterns'){w.U.time.value=191.8;w.life.update(174.94,191.8,0,true,false)}
+     if(name==='guide'){
+       reef.seek(600);app.visit('guide');reef.freeze();
+       const {p,q}=w.life.young;
+       w.U.reveal.value=.96;
+       app.guide.prep(600,605.6,0,true);w.life.update(600,605.6,0,true,true);
+       app.pose={pos:p.clone().set(.065,-.01,.224).applyQuaternion(q).add(p),aim:p.clone(),fov:37,iris:.119};
+     }
      const c=document.createElement('canvas');c.width=180;c.height=120;
      const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';
      w.U.dissolve.value=0;w.view(app.pose);w.render();
