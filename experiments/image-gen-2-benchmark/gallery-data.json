@@ -43657,5 +43657,184 @@
       "imageSha256": "18ab1dfb9d0a9fa37f32a1fe4d8dc48b0f465d4a4093474d6ef03bf78977cfb8",
       "imageDHash": "8143431db9938384"
     }
+  },
+  {
+    "id": "2026-12-12-factual-infographic-factual-infographic-nomophobia-fear-of-",
+    "title": "Factual infographic: Nomophobia — Fear of Being Without a Working Mobile Phone",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Nomophobia; Cambridge US pronunciation; fictional commuter scene; research term, not a standalone diagnosis; archive_slot=2026-12-12T20:08; concept=nomophobia-last-battery-lost-signal-commuter; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Make a complete portrait photographic science infographic, full bleed to the edges. Use original lifelike photography of a fictional subject, not documentary patient material. Deliver the finished artwork directly. No mockup, logos, frames, decorative grids or bibliography. Typeset this header precisely, the name in bold, the meaning directly below it and the smaller pronunciation directly below that:\nNomophobia\nFear of being without a working mobile phone\nPronunciation: noh-moh-FOH-bee-uh\n\nThe photograph: “The last sliver of red.” Fictional 31-year-old East Asian woman with warm tan skin, rounded cheekbones, straight brows, a small cleft chin, a thick dark braid with silver barrettes, athletic build, and a plum corduroy jacket over an ivory knit top. Seated and bent forward, she grips a dying phone with both hands. The camera looks across her knuckles into the reflection of her eyes. Shoot from a finger's width above her thumb, a steep diagonal across smudged black glass in a moving commuter train. Let the phone fill the middle of our field of vision, close enough to see the oily fingerprint whorls and a thumbnail blanched from pressure, realistic anatomy and perspective. The last hairline red segment of an almost-empty battery and crossed-out reception bars glow on the darkening phone. One unsent message bubble with a tiny red failure symbol, no words or numbers. In the black glass just behind that dying light, her eyes reflected in sharp, wide, straining focus, staring at the signal. The awful moment of being cut off mid-contact. Her hunched silhouette, the sleeve and out-of-focus commuters hem us in on three sides; rain streaks racing across the side window dissolve into blue streaks of tunnel light. Normal, safe public setting. The terror is her anticipation of disconnection, never a threat on the train. No monster, gore, accident or melodramatic screams.\n\nDesign the information into that scene, not on top of her eyes or hands. Use a midnight teal palette and warm skin with red confined to warning details. Let the signal line unravel like fine copper wire through open dark space, leading to four short annotations on the window, then loop back near the wrist for the avoidance sequence. Fade to pale warm gray for the lower area with dark indigo type. Add a small photographic detail of the same thumb searching for service. Strong, readable type at varied scales, short lines, careful margins, no boxes. Render the following copy exactly once in logical reading order, with the short headers emphasized:\n\nBefore the screen goes dark\nA low battery can start a chain of worries. What if family tries to call? With no signal, someone may keep checking for service or Wi-Fi.\n\nFour things at stake\nContact · Can anyone reach me?\nConnection · What am I missing online?\nInformation · Can I check the weather?\nConvenience · What if I get stranded?\n\nFear is not screen time\nFear of losing access can overlap with difficulty controlling phone use. They are different concerns. Nomophobia is a research term, not a separate DSM-5 diagnosis.\n\nWhat comes first?\nStudies link this fear with anxiety. Many surveyed students at one point in time, so they cannot tell us which came first.\n\nThe body alarm\nFight or flight can feel urgent even in a safe place. A pounding heart, trembling, nausea or fear of losing control can accompany anxiety. Symptoms vary.\n\nWhy relief can be misleading\nAnticipate danger → Avoid the situation → Feel relief → Facing it next time may feel harder.\n\nWhen fear disrupts daily life\nA clinician can assess the impact. Cognitive behavioral therapy helps people question frightening predictions. Gradually facing safe situations may reduce fear.\n\nThe alarm, avoidance cycle and treatment describe phobias generally, not findings unique to phone anxiety.\nFictional photographic illustration.",
+    "image": "images/2026-12-12-factual-infographic-factual-infographic-nomophobia-fear-of-.jpg",
+    "thumb": "thumbs/2026-12-12-factual-infographic-factual-infographic-nomophobia-fear-of-.webp",
+    "color": "#605e59",
+    "date": "2026-12-12",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "nomophobia-last-battery-lost-signal-commuter",
+      "imageSha256": "d41303a750f872d95fd52b7e57b0a412ad27ba7861b733dece1630dcc915fb85",
+      "imageDHash": "56c89d9332b61608"
+    },
+    "factualInfographic": {
+      "topic": "Nomophobia: fear of being without a working mobile phone, loss of contact, checking and anticipatory anxiety",
+      "description": "A fictional photographic commuter scene illustrates fear of losing mobile phone access, four concerns studied by researchers and the distinction between disconnection anxiety and uncontrolled phone use.",
+      "sourceNote": "Cambridge University Press & Assessment https://dictionary.cambridge.org/pronunciation/english/nomophobia (US pronunciation); Iowa State University https://www.news.iastate.edu/news/are-you-nomophobe (questionnaire and triggers); Addiction & Health https://pmc.ncbi.nlm.nih.gov/articles/PMC8519611/ (definition); IJERPH https://pmc.ncbi.nlm.nih.gov/articles/PMC7013598/ (dimensions and study designs); Psychology Research and Behavior Management https://pmc.ncbi.nlm.nih.gov/articles/PMC4036142/ (DSM-5 status); Healthcare https://pmc.ncbi.nlm.nih.gov/articles/PMC10380081/ (associations); NHS https://www.nhs.uk/mental-health/conditions/phobias/ https://www.nhs.uk/tests-and-treatments/cognitive-behavioural-therapy-cbt/ https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/facing-your-fears/ (general anxiety, avoidance, CBT and support only).",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-13T01:15:40.618313+00:00",
+        "sources": [
+          {
+            "id": "C",
+            "publisher": "Cambridge University Press & Assessment",
+            "title": "How to pronounce nomophobia in English (US)",
+            "sourceType": "university",
+            "url": "https://dictionary.cambridge.org/pronunciation/english/nomophobia"
+          },
+          {
+            "id": "I",
+            "publisher": "Iowa State University",
+            "title": "Are you a nomophobe?",
+            "sourceType": "university",
+            "url": "https://www.news.iastate.edu/news/are-you-nomophobe"
+          },
+          {
+            "id": "S",
+            "publisher": "Addiction & Health",
+            "title": "The Emerging Phenomenon of Nomophobia in Young Adults: A Systematic Review Study",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8519611/"
+          },
+          {
+            "id": "R",
+            "publisher": "International Journal of Environmental Research and Public Health",
+            "title": "Nomophobia: An Individual’s Growing Fear of Being without a Smartphone—A Systematic Literature Review",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7013598/"
+          },
+          {
+            "id": "D",
+            "publisher": "Psychology Research and Behavior Management",
+            "title": "A proposal for including nomophobia in the new DSM-V",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4036142/"
+          },
+          {
+            "id": "M",
+            "publisher": "Healthcare",
+            "title": "Systematic Review and Meta-Analysis of the Correlation Coefficients between Nomophobia and Anxiety, Smartphone Addiction, and Insomnia Symptoms",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10380081/"
+          },
+          {
+            "id": "N",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          },
+          {
+            "id": "F",
+            "publisher": "NHS",
+            "title": "Facing your fears",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/facing-your-fears/"
+          },
+          {
+            "id": "B",
+            "publisher": "NHS",
+            "title": "Cognitive behavioural therapy (CBT)",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/tests-and-treatments/cognitive-behavioural-therapy-cbt/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Nomophobia describes fear or worry about being without a mobile phone or unable to use it, including being unreachable.",
+            "sourceIds": [
+              "S",
+              "I"
+            ]
+          },
+          {
+            "claim": "Cambridge gives the US pronunciation /ˌnoʊ.moʊˈfoʊ.bi.ə/, rendered noh-moh-FOH-bee-uh with the primary stress on FOH.",
+            "sourceIds": [
+              "C"
+            ]
+          },
+          {
+            "claim": "The term is used in research. It was not included as a separate diagnosis in DSM-5. The questionnaire measures reported concerns; a single worry or a score alone is not a diagnosis.",
+            "sourceIds": [
+              "D",
+              "I",
+              "R"
+            ]
+          },
+          {
+            "claim": "Four concerns researchers describe are inability to communicate, disconnection from online networks, loss of immediate information access and loss of everyday convenience.",
+            "sourceIds": [
+              "R",
+              "I"
+            ]
+          },
+          {
+            "claim": "Examples include worrying family cannot get through, missing calls or messages, not seeing social updates, losing access to news or weather and fearing being stranded without the phone.",
+            "sourceIds": [
+              "I"
+            ]
+          },
+          {
+            "claim": "Anxiety about what might happen can start before contact is lost, as the battery drains. Running out of power, losing coverage, or losing a phone can trigger worry. Repeatedly looking for a signal or Wi-Fi is one possible response.",
+            "sourceIds": [
+              "I",
+              "S"
+            ]
+          },
+          {
+            "claim": "Fear when a phone is unavailable and difficulty controlling smartphone use can overlap but are different concerns. The focus here is fear about losing access, not the duration of use.",
+            "sourceIds": [
+              "M",
+              "S",
+              "I"
+            ]
+          },
+          {
+            "claim": "Research links nomophobia with anxiety. Much of the reviewed work was cross-sectional in students. An association cannot establish which comes first or identify a single cause.",
+            "sourceIds": [
+              "R",
+              "M"
+            ]
+          },
+          {
+            "claim": "In general, the fight-or-flight response prepares the body for danger but can become over-sensitive even in a safe situation. Loss of phone access may be inconvenient; the intensity of an alarm does not measure actual danger.",
+            "sourceIds": [
+              "F",
+              "I"
+            ]
+          },
+          {
+            "claim": "Possible symptoms of phobic anxiety include worry, palpitations, shaking, dizziness, nausea and fear of losing control. Symptoms vary and are not a checklist specific to nomophobia.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "In anxiety generally, avoiding a feared situation can give immediate relief but increase fear and make the next encounter harder. This is a general model, not an established sequence in everyone with phone-related anxiety.",
+            "sourceIds": [
+              "F"
+            ]
+          },
+          {
+            "claim": "If fear disrupts ordinary life, professional assessment is appropriate. For phobias generally, cognitive behavioral therapy (CBT) can help people question frightening predictions, consider alternatives and change behavior. Gradual exposure to safe situations may help reduce fear over time. This is general guidance, not a proven phone-specific treatment.",
+            "sourceIds": [
+              "N",
+              "B",
+              "F"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]

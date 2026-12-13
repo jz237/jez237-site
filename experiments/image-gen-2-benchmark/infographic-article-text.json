@@ -22983,5 +22983,65 @@
     ]
    }
   ]
+ },
+ "2026-12-12-factual-infographic-factual-infographic-nomophobia-fear-of-": {
+  "dek": "Nomophobia is the fear of being without a mobile phone or unable to use it. A fading battery can bring on worry about a missed call even before the screen goes dark.",
+  "glance": [
+   [
+    "Pronunciation",
+    "noh-moh-FOH-bee-uh"
+   ],
+   [
+    "Possible triggers",
+    "Low battery, lost phone or no signal"
+   ],
+   [
+    "Common concern",
+    "Family cannot get through"
+   ],
+   [
+    "Clinical status",
+    "Research term, not a separate DSM-5 diagnosis"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "What goes missing with the signal",
+    "body": [
+     "A person watching the battery drain might already be wondering whether family can reach them. In a place with poor coverage, that worry can lead to repeatedly checking for a signal or looking for Wi-Fi.",
+     "Researchers describe four concerns. One is losing direct contact through calls or messages. Another is feeling cut off from online networks. The other two are losing immediate access to information, such as a weather report, and losing everyday convenience, such as the reassurance of having a phone when traveling."
+    ],
+    "sources": [
+     "I",
+     "S",
+     "R"
+    ]
+   },
+   {
+    "heading": "Fear and frequent use",
+    "body": [
+     "The key question is what a person fears when the phone is unavailable. Difficulty controlling phone use can overlap with that fear, but it describes a different problem. A questionnaire measures reported worries and does not make a diagnosis. Nomophobia is not a separate diagnosis in DSM-5.",
+     "Researchers have found a link with anxiety. Many studies surveyed students at one point in time, so the association cannot establish which came first."
+    ],
+    "sources": [
+     "D",
+     "R",
+     "I",
+     "M"
+    ]
+   },
+   {
+    "heading": "How avoidance can prolong fear",
+    "body": [
+     "In phobias generally, the fight-or-flight response can sound an alarm even in safe surroundings. A pounding heart, shaking, nausea, dizziness or fear of losing control are possible. Symptoms vary. Avoiding a feared situation may bring relief at first but make it harder to face next time.",
+     "When fear interferes with daily life, professional assessment can help. Cognitive behavioral therapy can help people examine frightening predictions and consider alternatives. Gradually facing safe situations may reduce fear. These are general approaches to phobias, not findings from a trial of treatment for nomophobia."
+    ],
+    "sources": [
+     "N",
+     "F",
+     "B"
+    ]
+   }
+  ]
  }
 }
