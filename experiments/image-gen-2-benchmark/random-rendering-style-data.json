@@ -1901,5 +1901,30 @@
       "description": "Folded paper sculpture built from crisp creases, interlocking planes and visible paper fibers, without cutting or printed illustration.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-13-random-image-style-chalk-pastel-migrating-lanterns",
+    "title": "Chalk Pastel — Migrating Lanterns",
+    "tests": "; archive_slot=2026-12-13T08:20; concept=lanterns-migrate-over-marsh; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished chalk pastel artwork on deeply textured warm gray paper: an impossible migration of hundreds of small glowing lanterns crossing a vast dusk marsh, viewed from a low bank among dark reeds. Their varied heights form a broad diagonal river of light, some near and sharp with broken pastel strokes, others fading into violet mist. A lone heron stands in silhouette at the water edge as reflections dissolve into horizontal streaks. Use dry pigment dust, visible paper tooth, scumbled edges and layered hand-applied marks; a restrained palette of smoky violet, dusty teal, warm apricot and gold. Poetic atmosphere, asymmetrical composition with generous dark sky, intricate yet breathable. No text, logos or borders.",
+    "image": "images/2026-12-13-random-image-style-chalk-pastel-migrating-lanterns.jpg",
+    "thumb": "thumbs/2026-12-13-random-image-style-chalk-pastel-migrating-lanterns.webp",
+    "color": "#6d555a",
+    "date": "2026-12-13",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "lanterns-migrate-over-marsh",
+      "imageSha256": "90ab27ec0ec4c2d0ef3f2256bea3dea2e6382c34a19e1dfbd166baea792e3e55",
+      "imageDHash": "a4d0204b336f6b63",
+      "styleFamily": "chalk-pastel"
+    },
+    "randomRenderingStyle": {
+      "medium": "chalk-pastel",
+      "description": "Dry chalk pastel on textured paper, with powdery blended pigment, broken strokes, visible tooth and luminous soft edges.",
+      "template": ""
+    }
   }
 ]
