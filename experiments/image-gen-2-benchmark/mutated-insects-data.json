@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-12-mutated-insects-cellular-forkbelly-cascade-shell-beetle",
+  "title": "Forkbelly Cascade Beetle",
+  "description": "A fictional mutant with two swollen abdominal branches, five stacked left wing cases and an extra pair of shoulder-mounted walking legs; inset shows misshapen honeycombed cells sharing clumps of violet nuclei.",
+  "prompt": "One original fictional mutant beetle, immediately and unmistakably a profoundly mutated living insect, in a photorealistic macro nature photograph. Entire single animal dominates the portrait frame, three-quarter elevated side view on pale curled eucalyptus bark above dry red soil after a light shower. Four conspicuous structural abnormalities: the abdomen divides behind the waist into TWO enormous divergent segmented abdominal branches, each broad and bulbous, making a disturbing forked silhouette; the left wing casing is duplicated into a cascading fan of FIVE thick irregular overlapping elytra flaring upward, while the right side has a single squat heavy elytron, extreme left-right asymmetry; an ADDITIONAL PAIR of long fully articulated walking legs grows high from the shoulder behind the head, reaching over the ordinary leg array and planting on the bark; the right antenna splits repeatedly into three thick jointed sensory branches. Frame the forked rear, entire leg array, head and elevated shells with clear space around the silhouette so every mutation is easily legible. Fully nonhuman beetle head with compound eyes and mandibles, no human facial anatomy or expression. Soot-black chitin with dull copper shell edges, chalky lilac folds between the swollen abdominal segments, rain beads and tiny adhering bark fibers. It has grown this way as one animal: homologous structures dramatically repeated and distorted through fictional developmental mutation, seamless tissue integration, epidermal continuity across each abnormal junction, load-bearing architecture and jointed biomechanics supporting the extra limbs, living articulated segments, tracheal openings, asymmetrical growth and old scarring from molting. Taut flexible membranes around the forked abdomen, organically continuous shell roots and convincing contact shadows. Unsettling but not gory. Ecological niche of a bark crevice scavenger, biological weathering and natural debris. Low warm evening sidelight and soft cool skylight, 100mm macro lens, realistic focus stacking across the whole insect, gently blurred eucalyptus woodland background, documentary photographic texture rather than fantasy illustration. A small clearly separate microscope-style circular inset occupies the lower right corner, about one sixth of frame, never covering the animal: fictional altered cells from this same mutant, irregular honeycombed cells fused into warped chambers, multiple uneven violet nuclei clustered within shared amber cytoplasm, crooked cell walls and branching internal vacuoles, realistic transmitted-light microscopy appearance. The inset is distinct from the macro scene and shows cells, not a second insect. This is a fictional organism and fictional microscopy, not a claim of real anatomy. No lettering, labels, text or watermark.",
+  "image": "images/mutated-insects/2026-12-12-forkbelly-cascade-beetle-db94a661.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-12-forkbelly-cascade-beetle-db94a661.jpg",
+  "date": "2026-12-12",
+  "slot": "2026-12-12T19:30",
+  "size": "1199x1312",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1581468729424740424"
+ },
+ {
   "id": "2026-12-11-mutated-insects-cellular-blisterbell-tripod-earwig",
   "title": "Blisterbell Earwig",
   "description": "A fictional mutant with a huge translucent flank sac, three-pronged walking legs and tail pincers transformed into jointed grasping limbs; inset shows fused ribbon cells with unequal teal nuclei.",
