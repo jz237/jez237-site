@@ -1,3 +1,4 @@
+import {inflate} from './unpack.js';
 import * as T from 'three';
 import {v,meshData,mix,clamp} from './base.js';
 import model from './data/den.gz';
@@ -17,8 +18,7 @@ export const toLocal=(p,o=v())=>{
  return o.set(cos*x-sin*z,p.y-den.y,sin*x+cos*z);
 };
 export async function unpackDen(){
- const zipped=Uint8Array.from(atob(model),ch=>ch.charCodeAt(0));
- const buff=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const buff=await inflate(model);
  let cur=0;
  function pull(type,n){
    const a=new type(buff,cur,n);cur+=a.byteLength;return a;

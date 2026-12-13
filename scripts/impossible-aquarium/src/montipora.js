@@ -130,5 +130,5 @@ export function plates(rock,R,p,n,S,id,patch){
    tangent.copy(p).lerp(foot,.437).addScaledVector(n,S*.012);
    rock.tube([p.clone().addScaledVector(n,-.116*S),tangent,foot,center],[S*.083,S*.067,scaler*.112,scaler*.026],dry,dry,9,0,11,seed);
  }
- patch.stone.push(B.finish(patch.root,patch.shader,'Montipora · folded shelves',153,533,.016));
+ patch.stone.push(B.finish(patch.root,patch.shader,'Montipora · folded shelves',153,533,.016,patch.ringIndices));
 }

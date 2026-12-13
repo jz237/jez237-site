@@ -1,28 +1,70 @@
 import * as T from 'three';
-import {v,TAU,up,mix,meshData,put,col,smooth,clamp,rng} from './base.js';
+import {v,TAU,up,mix,put,col,smooth,clamp,rng} from './base.js';
 import {common,lens,marine} from './light.js';
 
+// Store faces and vertices numerically as the reef grows. In particular,
+// avoid retaining several copies of every number in the debris field.
+function expand(a,n){
+ const next=new a.constructor(n);
+ next.set(a);
+ return next;
+}
+class Triangles{
+ constructor(){
+   this.data=new Uint32Array(1024);
+   this.used=0;
+ }
+ push(a,b,c,d,e,f){
+   let n=this.used;
+   if(n+6>this.data.length)this.data=expand(this.data,2*this.data.length);
+   const q=this.data;
+   q[n++]=a;q[n++]=b;q[n++]=c;
+   if(d!==undefined){q[n++]=d;q[n++]=e;q[n++]=f}
+   this.used=n;
+ }
+ finish(count){
+   const s=this.data.subarray(0,this.used);
+   return new T.BufferAttribute(count>65535?s.slice():new Uint16Array(s),1);
+ }
+}
 // Tubes carry the frame at each joint to the next ring without twist.
 // Hard skeleton, soft tips and debris share a single draw per patch.
 export class MeshBatch{
  constructor(levels=false){
-  this.p=[];this.n=[];this.paint=[];this.form=[];this.i=[];
-  if(levels)this.lower=[];
+   this.capacity=256;
+   this.count=0;
+   this.p=new Float64Array(this.capacity*3);
+   this.n=new Float32Array(this.capacity*3);
+   this.paint=new Float32Array(this.capacity*3);
+   this.form=new Float32Array(this.capacity*4);
+   this.i=new Triangles();
+   if(levels)this.lower=new Triangles();
  }
  make(){
-  const g=meshData(this.p,this.i,this.n,this.paint,{life:[this.form,4]});
-  if(this.lower){
-    const array=g.index.array.constructor;
-    g.nearIndex=g.index;
-    g.farIndex=new T.BufferAttribute(new array(this.lower),1);
-  }
-  g.computeBoundingSphere();g.boundingSphere.radius+=.2;
-  return g;
+   const g=new T.BufferGeometry(),n=this.count;
+   g.setAttribute('position',new T.BufferAttribute(new Float32Array(this.p.subarray(0,3*n)),3));
+   g.setAttribute('normal',new T.BufferAttribute(this.n.slice(0,n*3),3));
+   g.setAttribute('aCol',new T.BufferAttribute(this.paint.slice(0,n*3),3));
+   g.setAttribute('life',new T.BufferAttribute(this.form.slice(0,n*4),4));
+   g.setIndex(this.i.finish(n));
+   if(this.lower){
+     g.nearIndex=g.index;
+     g.farIndex=this.lower.finish(n);
+   }
+   g.computeBoundingSphere();g.boundingSphere.radius+=.2;
+   return g;
  }
- get count(){return this.p.length/3}
  vertex(p,n,c,type,h,flex,seed){
-   this.p.push(p.x,p.y,p.z);this.n.push(n.x,n.y,n.z);
-   this.paint.push(c.r,c.g,c.b);this.form.push(type,h,flex,seed);
+   if(this.count>=this.capacity){
+     const size=this.capacity*=2;
+     this.p=expand(this.p,3*size);this.n=expand(this.n,3*size);
+     this.paint=expand(this.paint,3*size);this.form=expand(this.form,4*size);
+   }
+   const i=this.count++,j=3*i,k=4*i;
+   this.p[j]=p.x;this.p[j+1]=p.y;this.p[j+2]=p.z;
+   this.n[j]=n.x;this.n[j+1]=n.y;this.n[j+2]=n.z;
+   this.paint[j]=c.r;this.paint[j+1]=c.g;this.paint[j+2]=c.b;
+   this.form[k]=type;this.form[k+1]=h;this.form[k+2]=flex;this.form[k+3]=seed;
  }
  join(o,count,open=false){
   for(let i=0;i<count-(open?1:0);i++){

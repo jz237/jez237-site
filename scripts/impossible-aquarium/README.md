@@ -10,6 +10,8 @@ To build from this directory with Node.js 22 or newer, run `npm ci` then `npm ru
 
 The source includes the compressed mesh, occlusion data and collision volume in `src/data/stone.gz`. After installing the Node dependencies, use a separate Python environment to regenerate it with `pip install -r art/requirements.txt`, then run `python art/stone.py`. The generator invokes `art/reduce.mjs` to optimise the mesh. Run `python art/den.py` for the octopus and its local collision grid. Next run `python art/reach.py` to fit the arm poses to the stone and each other. These offline steps are optional and require several gigabytes of memory. If the reef changes, run `node qa/sim.mjs art/routes.js` to sample the open water between the rock, sand, corals and surface again. The saved water map is in `src/data/lanes.gz`. Run `node art/septa.mjs` with FFmpeg available to measure the ridges and outlines of the four Micromussa studies again. The profiles ship in `src/data/septa.json`.
 
+On the first visit the water symbol moves while the reef takes shape. The browser unpacks the rock, octopus and route map together and prepares each group of shaders as the animals and corals are built. Colonies with the same arrangement of rings share their triangle indices. Once static meshes reach the graphics device, their staging arrays can be released. If the browser loses its WebGL context, the page reloads when it returns.
+
 ## Explore
 
 Drag to turn, scroll or pinch to approach, double-tap to move closer, or tap a fish to follow it. Touches create waves outside. Inside, drag through the plankton at night. Tap the ripple icon, press B or hold Shift while dragging to keep the camera still. Use Settings to change the daylight, volume, motion and resolution.

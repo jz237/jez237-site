@@ -71,3 +71,10 @@ Phone-sized tests use Chrome’s device emulation. They do not measure the perfo
 - `DURATION=3600 node qa/sim.mjs qa/porter-gap.js` follows one simulated hour at 60 Hz. It measures leg lengths, stance drift, ground height, shell grips and support throughout the pauses. A second test casts sample rays against the actual triangles. It excludes the decorative grains.
 - `node qa/notes-art.mjs` regenerates the small notebook photographs from a local build. Rebuild to embed the updated WebP files.
 - `node qa/sim.mjs qa/perches.js` tries 86,400 arrival times at the shell carrier, checking the viewing angle for gaps to rock and sand.
+
+### First visit and memory
+
+- Run `node qa/boot-cost.mjs` after `npm run build`. This makes a separate copy with timers in the entry point. It reports a first navigation and a repeat visit. Use `'{"mobile":true,"viewport":{"width":390,"height":844},"dir":"qa/cost-mobile"}'` to measure the touch layout on the same GPU. The mesh count covers CPU buffers of scene geometry, including the alternate detail levels. It excludes GPU memory. The V8 figures follow garbage collection in the isolated test browser.
+- Run `ALL=1 node qa/sim.mjs qa/stream.js` to hash the geometry before upload. This includes every reference to each index buffer. Omit `ALL=1` to count distinct attributes and measure sharing.
+- `node qa/intro.mjs` checks first paint, reduced motion, the alternate WebP decoding path and the message when scripting is disabled.
+- `node qa/offline.mjs` opens the build offline, enters the film, requests a WebGL context loss and checks that it can re-enter Explore after a context restore. It also tests the message with WebGL switched off. The recovery reloads the page and resets the playhead.

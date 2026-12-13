@@ -21,6 +21,7 @@ import {passages} from './paths.js';
 import {sitePose} from './returns.js';
 import {piloting} from './pilot.js';
 import {diver} from './diver.js';
+import {unpackDen} from './lair.js';
 import {encounters} from './encounters.js';
 import {observatory,parseHour,timeText} from './sky.js';
 import {photography} from './photo.js';
@@ -32,22 +33,34 @@ const aspect=()=>innerWidth/innerHeight;
 async function boot(){
  const canvas=$('sea');
  if(!window.WebGL2RenderingContext)throw new Error('This reef needs a browser with WebGL 2 and graphics acceleration.');
+ const charts=makeStudies();
  const w=stage(canvas);
  const {renderer,U}=w;
- const charts=makeStudies();
- w.reef=await geology(w);
- w.U.coats={value:await charts};
+ w.prepare(true);
+ const [reef,coats,den,lanes]=await Promise.all([geology(w),charts,unpackDen(),passages()]);
+ w.reef=reef;
+ w.U.coats={value:coats};
  w.U.relic.value=w.U.coats.value.limestone;
  w.reef.sand.material.uniforms.grains={value:w.U.coats.value.aragonite};
- w.plants=plant(w,w.reef);w.fragments=scatter(w,w.reef);w.loose=looseSand(w);w.life=residents(w);w.station=station(w);w.forest=forest(w);w.night=nocturne(w);w.plankton=plankton(w);w.memory=remembering(w);w.pearl=pearl(w);w.sift=sift(w);w.visitors=visitors(w);
- w.encounters=await encounters(w);
+ w.life=residents(w);
+ w.prepare();
+ w.station=station(w);w.forest=forest(w);
+ w.night=nocturne(w);w.plankton=plankton(w);
+ w.memory=remembering(w);w.pearl=pearl(w);w.sift=sift(w);
+ w.visitors=visitors(w);
+ w.prepare();
+ w.plants=plant(w,w.reef);
+ w.encounters=encounters(w,den);
+ w.prepare();
+ w.fragments=scatter(w,w.reef);
+ w.loose=looseSand(w);
  const app={w,t:0,e:0,mode:'cover',manual:null,sound:soundtrack(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
  let rate=1,last=performance.now(),fixed=params.has('still'),go=null,startFade=0,quality='auto',adaptive=1,lastScaleChange=0;
  let spectate=false,stillView=0,regroup=false,idleAge=0,statTime=0,frameSamples=[],total=0,stats={},directorWeight=0,driftStart=0,restore=null;
  app.pose=cover(0,aspect(),app.reduced);
  const nav=app.nav=diver(w,app);
  const sky=app.sky=observatory(app);
- const guide=w.guide=app.guide=piloting(app,await passages());
+ const guide=w.guide=app.guide=piloting(app,lanes);
  app.slowCut=()=>{
    w.captureView(app.pose);
    go={from:app.pose,at:app.e,len:app.reduced?1.16:.976,checked:true,fade:true};
@@ -255,11 +268,12 @@ async function boot(){
    seek(k);restore=cameraPose(x,a,f,0,iris,shift);app.pose=restore;w.view(restore);updateDetail(k,app.e);w.encounters.update(k,app.e,0,true,true);w.render();
  }
  function ready(){
+   $('layer').removeAttribute('inert');
    document.body.dataset.ready='yes';
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.15.0';
+ const VERSION='1.16.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -354,7 +368,12 @@ async function boot(){
  ready();
 }
 function error(e){
- console.error(e);document.body.dataset.error='true';document.body.dataset.ready='no';
- $('notice').textContent='This 3D reef needs WebGL 2. Enable graphics acceleration and reload. '+(e.message||'');
+ console.error(e);$('layer').setAttribute('inert','');
+ document.body.dataset.error='true';document.body.dataset.ready='no';
+ $('notice').textContent=/context was lost/.test(e?.message)?
+   'The graphics connection was lost. The reef will reload when it returns.':
+   /WebGL/i.test(e?.message)?'This reef needs WebGL 2. Turn on graphics acceleration in your browser and try again.':
+   'The aquarium could not finish loading. Please try again.';
+ $('reload').onclick=()=>location.reload();
 }
 boot().catch(error);

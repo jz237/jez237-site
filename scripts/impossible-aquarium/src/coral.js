@@ -91,7 +91,7 @@ export function plant(engine,stone){
  const R=rng(6725),shader=colonyShader(engine.U),occupied=[],batches=new Map();
  const {pos,normals,ao}=stone;
  const meta=[];
- const patch={stoneField:stone,neighbors:occupied,root:engine.land,shader,stone:[],mobile:engine.mobile};
+ const patch={ringIndices:new Map(),stoneField:stone,neighbors:occupied,root:engine.land,shader,stone:[],mobile:engine.mobile};
  const funcs={cap:plates,twig:staghorn,fan,flower:anemone,lobe:brainCoral,tube:sponge};
  const ready=(p,s)=>{
    const x=Math.floor((p.x+6)/3),z=Math.floor((p.z+6)/2.4);

@@ -183,7 +183,41 @@ export function stage(canvas,{test=false}={}){
  const cube=n=>mipTarget(renderer,new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter}));
  const chamber=cube(mobile?256:512),reef=cube(mobile?128:256);
  let bounce;
+ // The reef uses one WebGL renderer. Once a static attribute is on
+ // the GPU, retain its layout and count but release its CPU buffer.
+ // Switching detail only exchanges immutable element buffers. Animated
+ // attributes, the contact mesh and the sand height field stay readable.
+ // The page rebuilds the scene on context restoration.
+ function submitted(){this.array=null}
+ function immutable(g){
+   if(!g)return;
+   if(!g.boundingSphere)g.computeBoundingSphere();
+   const streams=[...Object.values(g.attributes),g.index,g.farIndex,g.midIndex,g.nearIndex];
+   for(const a of streams){
+     if(!a||a.usage!==T.StaticDrawUsage||a.isInstancedBufferAttribute||a===api.reef?.geo.index)continue;
+     a.onUpload(submitted);
+   }
+ }
+ // Link the gallery, surface and fish programs while the CPU
+ // assembles the limestone and colonies. Flush only between batches.
+ function prepare(first=false){
+   renderer.setRenderTarget(main);
+   renderer.compile(scene,camera);
+   if(first){
+     renderer.compile(spray,camera);
+     caustics.compile(renderer);
+     interfacePass.compile(renderer,camera);
+     lens.compile(renderer);bright.compile(renderer);
+   }
+   renderer.setRenderTarget(null);
+   if(first)composite.compile(renderer);
+   gl.flush();
+ }
  function bake(){
+   immutable(sky.geometry);
+   for(const patch of api.plants?.list||[])immutable(patch.geometry);
+   for(const patch of api.fragments||[])immutable(patch.geometry);
+   if(api.reef?.display!==api.reef?.geo)immutable(api.reef?.display);
    // Prepare even the hidden residents before the first frame. In particular,
    // the scallop's shader would otherwise link as the lens dives.
    // Use the scene target's colour space, just as in draw().
@@ -349,7 +383,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={spray,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
+ const api={spray,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  return api;
 }

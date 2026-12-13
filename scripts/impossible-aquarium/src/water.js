@@ -94,7 +94,7 @@ export function photonMap(U,mobile,renderer){
     }`});
  const g=put(scene,new T.PlaneGeometry(1,1,N,N),mat);g.frustumCulled=false;
  U.pool.value=target.texture;
- return {render(renderer){
+ return {compile(renderer){renderer.compile(scene,camera)},render(renderer){
    renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.render(scene,camera);
  },dispose(){target.dispose()}};
 }
@@ -225,7 +225,9 @@ export function quad(uniforms,fragment){
  const scene=new T.Scene(),cam=new T.Camera();
  const mat=new T.ShaderMaterial({uniforms,vertexShader:screenVertex,fragmentShader:fragment,depthTest:false,depthWrite:false});
  put(scene,new T.PlaneGeometry(2,2),mat).frustumCulled=false;
- return (r,dest)=>{r.setRenderTarget(dest);r.render(scene,cam)};
+ const draw=(r,dest)=>{r.setRenderTarget(dest);r.render(scene,cam)};
+ draw.compile=r=>r.compile(scene,cam);
+ return draw;
 }
 export function waterLens(U){
  return quad(U,common+environment+`

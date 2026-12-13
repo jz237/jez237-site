@@ -1,11 +1,10 @@
 import * as T from 'three';
 import {v,unit,put,mix,clamp,smooth,gate,damp,up} from './base.js';
-import {toWorld,toLocal,angle,den,unpackDen,viewpoint} from './lair.js';
+import {toWorld,toLocal,angle,den,viewpoint} from './lair.js';
 import {hideMaterials,newEye,funnel} from './skin.js';
 import {rig} from './arms.js';
 
-export async function octopus(w){
- const local=await unpackDen();
+export function octopus(w,local){
  const mount=new T.Group(),animal=new T.Group();
  mount.name='West cleft';animal.name='Day octopus';
  mount.position.copy(den);mount.rotation.y=angle;

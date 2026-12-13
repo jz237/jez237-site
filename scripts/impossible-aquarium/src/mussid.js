@@ -114,6 +114,6 @@ export function brainCoral(rock,R,p,n,S,id,patch){
    }
    B.close(offset,K,[Math.round(K*.509),mid],[15,low]);
  }
- const cloud=B.finish(patch.root,patch.shader,'Lobed coral · shared skeleton',136,464,.008);
+ const cloud=B.finish(patch.root,patch.shader,'Lobed coral · shared skeleton',136,464,.008,patch.ringIndices);
  patch.stone.push(cloud);
 }

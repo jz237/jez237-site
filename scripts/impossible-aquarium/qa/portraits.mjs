@@ -70,7 +70,7 @@ try{
      reef.engine.camera.up.set(0,1,0);
      reef.seek(t);
      const {app,engine:w}=reef;
-     const f=Array.isArray(index)?w.life.groups.filter(g=>g.kind===index[0])[index[2]||0].swimmers[index[1]]:
+     const f=index==='world'?{p:w.camera.position.clone().set(0,0,0),q:w.camera.quaternion.clone().identity(),size:1}:Array.isArray(index)?w.life.groups.filter(g=>g.kind===index[0])[index[2]||0].swimmers[index[1]]:
        w.life.actors[index]||w.station[index];
      if(o.moon!==undefined||Array.isArray(index)&&index[0]===8){
        w.U.moon.value=o.moon??.74;
@@ -102,7 +102,7 @@ try{
    },{row,o:{...o,shots:undefined}});
    log.views[name]=state;
    if(log.errors.length)throw new Error(log.errors[0]);
-   await p.screenshot({path:dir+'/'+name+'.jpg',quality:97});
+   await p.screenshot({path:dir+'/'+name+'.jpg',quality:o.quality||97});
  }
  console.log(log.version,Object.keys(log.views).length,'photos,',log.errors.length,'WebGL or JS errors');log.pass=true;
 }finally{save();await b.close()}

@@ -179,7 +179,7 @@ export function waterFront(U,mesh,hdr){
  const big=make(),small=make();
  U.entryMap=unit(big.texture);
  U.portGap=unit(0);
- return (renderer,camera,screen,secondary)=>{
+ const draw=(renderer,camera,screen,secondary)=>{
    const target=secondary?small:big;
    U.portGap.value=clearance(U,camera.position);
    U.entryMap.value=target.texture;
@@ -188,4 +188,6 @@ export function waterFront(U,mesh,hdr){
    renderer.setRenderTarget(target);
    renderer.render(view,camera);
  };
+ draw.compile=(renderer,camera)=>renderer.compile(view,camera);
+ return draw;
 }

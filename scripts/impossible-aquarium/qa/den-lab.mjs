@@ -7,10 +7,10 @@ const {outputFiles:[{text}]}=await build({stdin:{contents:`
  import {geology} from './src/geology.js';
  import {lighting} from './src/light.js';
  import {octopus} from './src/octopus.js';
- import {toWorld} from './src/lair.js';
+ import {toWorld,unpackDen} from './src/lair.js';
  const w={mobile:process.env.MOBILE==='1',U:lighting(),land:new T.Group(),fauna:new T.Group(),camera:new T.PerspectiveCamera(44,1,.013,115)};
  w.reef=await geology(w);
- const o=await octopus(w),arms=o.arms.stages;
+ const o=octopus(w,await unpackDen()),arms=o.arms.stages;
  const p=o.viewpoint(1.63);
  w.camera.position.copy(p.pos);w.camera.lookAt(p.aim);w.camera.updateMatrixWorld();
  const g=p=>o.local.gap(p.x,p.y,p.z),pt=p=>p.toArray().map(t=>Math.round(t*1000));

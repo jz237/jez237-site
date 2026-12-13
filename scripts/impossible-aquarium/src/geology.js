@@ -1,3 +1,4 @@
+import {inflate} from './unpack.js';
 import * as T from 'three';
 import {v,meshData,put,TAU,mix,clamp,smooth,sat,rng,unit} from './base.js';
 import {common,lens,marine} from './light.js';
@@ -165,8 +166,7 @@ const material=common+marine+minerals+`
 `;
 
 async function decode(){
- const zipped=Uint8Array.from(atob(stoneData),c=>c.charCodeAt(0));
- const buff=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const buff=await inflate(stoneData);
  let cur=0;
  function pull(Ty,count){
    let x=new Ty(buff.slice(cur,cur+=Ty.BYTES_PER_ELEMENT*count));return x;

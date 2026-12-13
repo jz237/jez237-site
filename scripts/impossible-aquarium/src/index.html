@@ -8,7 +8,7 @@
 <style>/*CSS*/</style></head><body data-mode="cover">
 <canvas id="sea" aria-label="The Impossible Aquarium, an interactive film and reef. Press the question mark key for controls." tabindex="0"></canvas>
 <div id="curtain"></div>
-<div id="layer">
+<div id="layer" inert>
  <div id="shade"></div>
  <header>
    <a class="brand" href="https://jez237.com/demos/" title="Return to jez237 demos" aria-label="Back to jez237 demos">
@@ -137,7 +137,31 @@
 </section>
 <pre id="diagnostics" hidden></pre>
 <div id="loading">
- <div class="orbit"></div><output id="notice" role="status">Entering the gallery</output>
+ <svg class="orbit" viewBox="0 0 140 128" width="140" height="128" aria-hidden="true">
+  <defs>
+   <radialGradient id="sea-light" cx=".29" cy=".21" r=".83">
+    <stop stop-color="#98dfdd" stop-opacity=".15"/><stop offset=".41" stop-color="#1f8499" stop-opacity=".083"/><stop offset=".77" stop-color="#0d516e" stop-opacity=".07"/><stop offset="1" stop-color="#69b4bf" stop-opacity=".145"/>
+   </radialGradient>
+   <linearGradient id="sea-glint" x1=".08" x2=".93" y1="0" y2=".85">
+    <stop stop-color="#fff0c9"/><stop offset=".5" stop-color="#9ce9ee" stop-opacity=".31"/><stop offset=".8" stop-color="#529eae" stop-opacity=".67"/><stop offset="1" stop-color="#dafff9"/>
+   </linearGradient>
+  </defs>
+  <g class="tide">
+   <path fill="url(#sea-light)" stroke="url(#sea-glint)" stroke-width="1.2" d="M32 68C25 52 33 33 45 27C51 24 52 18 66 19C86 20 85 26 93 29C108 34 103 51 111 55C105 60 110 70 101 80C93 89 95 93 77 95C51 98 39 87 32 68Z"/>
+   <path stroke="#fae6b9" stroke-width="2.1" d="M42 40Q45 35 50 33M55 29Q56 28 59 27"/>
+   <path stroke="#98dedc" stroke-width=".9" opacity=".59" d="M39 46Q36 50 36 56M87 87Q93 84 96 77M101 66l-1 4"/>
+  </g>
+  <g fill="url(#sea-light)" stroke="#a5cbd1" stroke-width="1">
+   <path class="pearl" d="M111 55Q117 47 121 53C125 60 117 62 111 55Z"/>
+   <circle class="bead" cx="116" cy="42" r="1.6"/>
+  </g>
+  <g class="wake" stroke-width="1" stroke="#87c6ca">
+   <path d="M44 100C59 105 79 105 93 101M40 108C48 112 75 114 90 110M97 109l5-2" opacity=".42"/>
+   <path d="M30 102q1-2 8-3m62 0q8 0 11 3" opacity=".26"/>
+  </g>
+ </svg>
+ <output id="notice" role="status">Entering the gallery</output>
+ <div class="recovery"><button id="reload">Try again</button><a href="https://jez237.com/demos/">Back to demos</a></div>
 </div>
-<noscript>This 3D film needs JavaScript and WebGL 2.</noscript>
+<noscript><style>#loading{display:none}noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#041017}</style>This 3D film needs JavaScript and WebGL 2.</noscript>
 <script>/*JS*/</script></body></html>

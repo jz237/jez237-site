@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {decodeBytes} from './unpack.js';
 import foliosa from './data/skins/foliosa.webp';
 import micromussa from './data/skins/micromussa.webp';
 import cyanea from './data/skins/cyanea.webp';
@@ -26,7 +27,15 @@ export async function makeStudies(){
  const loader=new T.TextureLoader();
  const result={};
  await Promise.all(Object.entries(plates).map(async([kind,src])=>{
-   const map=await loader.loadAsync(src);
+   let map;
+   if(globalThis.createImageBitmap&&src.startsWith('data:image/webp;base64,')){
+     try{
+       const data=decodeBytes(src.slice(src.indexOf(',')+1));
+       const blob=new Blob([data],{type:'image/webp'});
+       map=new T.Texture(await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'}));
+     }catch{/* Some browsers only decode WebP through a regular image. */}
+   }
+   if(!map)map=await loader.loadAsync(src);
    map.name='Pigment study '+kind;
    map.flipY=false;
    if(kind==='limestone'||kind==='carapace'||kind==='aragonite'||kind==='cyanea'||kind==='foliosa')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;

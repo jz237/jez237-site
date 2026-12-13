@@ -2,8 +2,8 @@ import {octopus} from './octopus.js';
 import {manta} from './manta.js';
 import {spawning} from './spawn.js';
 
-export async function encounters(w){
- const den=await octopus(w);
+export function encounters(w,local){
+ const den=octopus(w,local);
  const ray=manta(w),spawn=spawning(w);
  return {den,ray,spawn,
    prepare(sky,dt,instant,free){ray.update(dt,instant,free);spawn.update(sky,dt,instant,free)},

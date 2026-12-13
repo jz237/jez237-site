@@ -8,6 +8,31 @@ export function frame(n){
   return [x,v().crossVectors(n,x).normalize()];
 }
 
+// The near mesh supplies smooth normals to the other two levels. Sum
+// the same signed face areas in triangle order, with one temporary
+// array, then write unit normals directly into signed bytes.
+function bentNormals(points,faces){
+ const f=new Float32Array(points.length),n=new Int8Array(points.length);
+ for(let i=0;i<faces.length;i+=3){
+   const a=3*faces[i],b=3*faces[i+1],c=3*faces[i+2];
+   const x=points[b],y=points[b+1],z=points[b+2];
+   const ax=points[a]-x,ay=points[a+1]-y,az=points[a+2]-z;
+   const cx=points[c]-x,cy=points[c+1]-y,cz=points[c+2]-z;
+   const dx=cy*az-cz*ay,dy=cz*ax-cx*az,dz=cx*ay-cy*ax;
+   f[a]+=dx;f[a+1]+=dy;f[a+2]+=dz;
+   f[b]+=dx;f[b+1]+=dy;f[b+2]+=dz;
+   f[c]+=dx;f[c+1]+=dy;f[c+2]+=dz;
+ }
+ for(let i=0;i<n.length;i+=3){
+   const x=f[i],y=f[i+1],z=f[i+2];
+   const m=1/(Math.sqrt(x*x+y*y+z*z)||1);
+   n[i]=Math.round(Math.fround(x*m)*127);
+   n[i+1]=Math.round(Math.fround(y*m)*127);
+   n[i+2]=Math.round(Math.fround(z*m)*127);
+ }
+ return new T.BufferAttribute(n,3,true);
+}
+
 // Allocate exactly one vertex stream per patch. The short storage formats
 // leave positions in world metres for the map of open water.
 export class Growth{
@@ -43,8 +68,13 @@ export class Growth{
    this.table[1].push([start,around,height,...medium]);
    this.table[2].push([start,around,height,...small]);
  }
- index(level){
+ index(level,cache){
    const spans=this.table[level];
+   // Colonies can share the exact same ring connectivity even though
+   // their living surfaces differ. The small key records every ring,
+   // including selections of rows omitted at this viewing distance.
+   const key=cache&&spans.length<96?this.count+' '+JSON.stringify(spans):null;
+   if(key&&cache.has(key))return cache.get(key);
    const faces=spans.reduce((sum,[,,h,w,list])=>sum+6*w*((list?list.length:h)-1),0);
    const target=this.count<65535?new Uint16Array(faces):new Uint32Array(faces);
    let idx=0;
@@ -59,24 +89,23 @@ export class Growth{
        }
      }
    }
-   return new T.BufferAttribute(target,1);
+   const attribute=new T.BufferAttribute(target,1);
+   if(key)cache.set(key,attribute);
+   return attribute;
  }
- finish(root,shader,name,smallPixels,bigPixels,overflow=.04){
+ finish(root,shader,name,smallPixels,bigPixels,overflow=.04,cache){
    if(this.count*3!==this.p.length)throw Error('Incorrect ring count in '+name);
    const g=new T.BufferGeometry();
-   g.nearIndex=this.index(0);g.midIndex=this.index(1);g.farIndex=this.index(2);
+   g.nearIndex=this.index(0,cache);g.midIndex=this.index(1,cache);g.farIndex=this.index(2,cache);
    g.setIndex(g.nearIndex);
    g.setAttribute('position',new T.BufferAttribute(this.p,3));
    g.setAttribute('life',new T.Float16BufferAttribute(this.life,4));
    g.setAttribute('aCol',this.uv?new T.BufferAttribute(this.tint,3,true):new T.Float16BufferAttribute(this.tint,3));
    if(this.local)g.setAttribute('relief',new T.BufferAttribute(this.local,3,true));
    g.ranges=[smallPixels,bigPixels];
-   g.computeVertexNormals();g.computeBoundingSphere();
+   g.setAttribute('normal',bentNormals(this.p,g.nearIndex.array));
+   g.computeBoundingSphere();
    g.boundingSphere.radius+=overflow;
-   const f=g.attributes.normal.array;
-   const n=new Int8Array(f.length);
-   for(let i=0;i<n.length;i++)n[i]=Math.round(f[i]*127);
-   g.setAttribute('normal',new T.BufferAttribute(n,3,true));
    const surface=put(root,g,shader,name);
    surface.userData.colony=true;
    g.setIndex(g.farIndex);

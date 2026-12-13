@@ -1,14 +1,13 @@
 // A small, baked map of the connected water between the sphere, corals,
 // sand and limestone. The graph is consulted only between visits. Its node
 // costs prefer open lanes, but still allow the pocket below the reef.
+import {inflate} from './unpack.js';
 import {inwardBound} from './surface.js';
 import {v,clamp} from './base.js';
 import packed from './data/lanes.gz';
 
 export async function passages(){
- const bytes=Uint8Array.from(atob(packed),x=>x.charCodeAt(0));
- const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
- const data=new Uint8Array(await new Response(stream).arrayBuffer());
+ const data=new Uint8Array(await inflate(packed));
  const N=data[0],field=data.subarray(1),M=N*N,step=12/N,mid=(N-1)*.5;
  const cells=field.map(x=>x&7),toward=[0,1,-1,N,-N,M,-M];
  const outward=i=>i+toward[field[i]>>3];
