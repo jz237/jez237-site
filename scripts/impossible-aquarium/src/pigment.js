@@ -17,7 +17,7 @@ vec3 studyAt(float part){
      if(tray>.001){
        vec2 field=vec2(1814.+(local.x-.392)*1392.,241.+801.*abs(local.z));
        vec3 crown=texture2D(study,field/vec2(textureSize(study,0))).rgb;
-       pigment=mix(pigment,crown,part==11.?tray*.812:tray);
+       pigment=mix(pigment,crown,tray);
      }
    }
    if(kind==8.){
@@ -83,8 +83,7 @@ vec3 pigmentAt(vec3 tint,float part,float u,float r){
    if(kind==3.)return mix(vec3(.584,.26,.064),vec3(.592,.429,.217),r);
    if(kind==7.)return mix(vec3(1.41,.638,.003),vec3(.918,.641,.086),r);
    if(kind==1.)return mix(vec3(.98,.55,.086),vec3(.466,.453,.359),smoothstep(.051,.46,r));
-   float tip=smoothstep(.703,.854,r+.109*(u-.63));
-   return mix(vec3(.019,.054,.194),vec3(1.32,.643,.002),tip);
+   return vec3(.019,.054,.194);
  }
  if(part==5.||part==6.||part==7.||part==9.){
    if(kind==4.){

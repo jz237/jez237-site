@@ -1,5 +1,6 @@
 // Split upper and lower jaws have identical boundary curves to the
 // lining. Exercise the deformation on both sides at 120 times per fish.
+import {smooth} from './src/base.js';
 for(const fish of L.actors){
  const {geometry:g}=fish.body;
  const {feature,position,normal}=g.attributes;
@@ -33,7 +34,8 @@ for(const fish of L.actors){
           const k=1.-sample.drive,a=.02*t*Math.max(0,Math.sin(Math.PI*sample.h))**.73;
           p.z+=sample.side*a*k*k;p.x+=a*(.315+.17*t)*k;p.y-=.189*a*k;
         }else{
-          const open=(f===3?1:sample.drive)*gape;
+          let open=(f===3?1:sample.drive)*gape;
+          if(fish.kind===3)open*=1.-.693*smooth(.402,.488,p.x)*smooth(.003,.043,Math.abs(p.z));
           p.y+=open*(.5*sample.side-.26)*(1.-.47*sample.h*+(f!==12));
           p.x-=open*(.177-.138*sample.side);
         }

@@ -1,32 +1,21 @@
 // Closest approach of the moving pectoral to each segment of a walking
 // leg and to a swept volume enclosing the cleaner's abdomen and tail.
 // Transform the bent upper fin rays into the shrimp's local coordinates.
+import {paddlePoint} from './src/veils.js';
 import {station} from './src/shrimp.js';
 import {smooth,clamp} from './src/base.js';
 const {update,gait,cleaner}=station(w);
-const {tang}=L,{position,feature}=tang.fins.geometry.attributes,U=tang.uniforms;
+const {tang}=L,{position,feature,mount}=tang.fins.geometry.attributes,U=tang.uniforms;
 const ta=new T.Quaternion(),axis=v(),delta=v(),org=v(),point=v(),rays=[];
 const body=[[v(.33,.04,0),v(.037,.02,0),.083],[v(.037,.02,0),v(-.222,-.016,0),.079],
  [v(-.222,-.016,0),v(-.426,-.104,0),.046],[v(-.426,-.104,0),v(-.56,-.18,0),.019]];
 for(let i=0;i<position.count;i++){
- if(feature.getX(i)===8&&feature.getW(i)>0)rays.push([feature.getY(i),feature.getZ(i),v().fromBufferAttribute(position,i)]);
+ if(feature.getX(i)===8&&feature.getW(i)>0)rays.push([feature.getY(i),feature.getZ(i),v().fromBufferAttribute(position,i),v().fromBufferAttribute(mount,i)]);
 }
 let N=0,collide=0,legs=0,worst=100,hits=[],low=100;
-const twist=(u,j,p,P,fold)=>{
- const {sin,cos}=Math;
- const phase=U.finBeat.value,stop=U.brake.value,vel=U.speed.value,bend=U.bend.value;
- const y0=-.018+.049*(u-.5),pivot=.194-.00436-.39*(y0+.018);
- const angle=phase+.107+.312*stop+.97*bend-j*(.91+.673*(1.-u));
- const twist=cos(angle-.341),grip=.5+.5*twist;
- const spread=.021+.323*stop+.086*vel+.025+(.263+.189*stop+.17*vel)*sin(angle)+.19*bend;
- const cup=(.152+.241*grip)*(u-.537)*twist+.143*sin(angle+u*2.61)*j;
- const theta=mix(spread+cup,-.119+.119*sin(angle)+.51*cup,fold);
- const arm=Math.max(0,pivot-p.x),rise=arm*.358;
- const pitch=mix(.177*twist+.13*sin(angle+1.73*u)+.114*bend,-.564+.107*twist,fold);
- const dy=p.y-y0,feather=1.-j*(1.-grip)*(.283+.33*vel);
- const ahead=arm*cos(pitch)+dy*sin(pitch);
- const x=p.x+arm-ahead*cos(theta)+rise*sin(theta),z=p.z+ahead*sin(theta)+rise*(cos(theta)-1.);
- P.set(x,y0+dy*feather+arm*sin(pitch),z);
+const twist=(u,j,p,start,P,fold)=>{
+ paddlePoint(P,U,1,u,j,p,start,fold);
+ const {x,z}=P;
  if(x<.192){
    const ai=clamp((.192-x)*32.,0,23.999),a=ai|0,t=ai-a;
    const q=U.vertebrae.value,A=q[a],B=q[a+1];
@@ -48,8 +37,8 @@ for(let i=0;i<=60*24;i++){
  ta.multiply(tang.q);
  let best=100,k0;
  const fold=Number.isFinite(U.care?.value)?U.care.value:0;
- for(const [u,j,p] of rays){
-   twist(u,j,p,point,fold);
+ for(const [u,j,p,start] of rays){
+   twist(u,j,p,start,point,fold);
    if(point.y<-.49||point.x<-.707||point.x>.59||Math.abs(point.z)>.61)continue;
    for(let k=0;k<segments.length;k++){
      const [a,b,r]=segments[k];

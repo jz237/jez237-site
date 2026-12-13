@@ -43,15 +43,31 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
    if(!shape)return z;
    z*=1.-.097*bell((y-ey)/(1.31*er))*bell((x-ex)/(1.38*er));
    const k=(y-mid)/span+.51;
-   if(k>0&&k<1)z-=.0034*bell((x-arc(k))/.018)*edge(k);
+   // Continue the groove only while there is enough tissue for it.
+   // Pinching both sides to the midline leaves no surface normal.
+   if(k>0&&k<1)z-=Math.min(.694*z,.0034*bell((x-arc(k))/.018)*edge(k));
    return Math.max(0,z);
  }
  function widthAt(x,y){return width(rowAt(x),y)}
  function plain(x,y){return width(rowAt(x),y,false)}
- function fit(x,y){
+ function brow(x,z,t){
+   const bridge=.016*bell((x-ex)/.052)*bell(z/.032);
+   const orbit=.021*bell((x-ex)/.037)*bell((Math.abs(z)-.039)/.027);
+   return (bridge-orbit)*smooth(.38,.893,t);
+ }
+ function fit(x,y,origin){
    const row=rowAt(x);
    y=clamp(y,row[2]+.0031,row[1]-.0021);
-   return v(x,y,Math.max(.0005,width(row,y)-.0016));
+   let z=Math.max(.0005,width(row,y)-.0016);
+   // The bridge on a high-set eye falls between the two sockets.
+   // Seat the outside of the lid in this same depressed surface.
+   if(goby){
+     const base=line(row);
+     const crown=smooth(ey-.007,ey+.019,origin.y);
+     z=mix(z,Math.max(.007,.88*origin.z),crown);
+     y-=brow(x,z,(y-base)/(row[1]-base))+.0033*smooth(ey-.03,ey,y);
+   }
+   return v(x,y,z);
  }
  const drive=x=>smooth(hinge,snout,x);
  const count=small?39:128,sides=small?16:48;
@@ -73,10 +89,7 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
      let y=mix(line(row),jaw>0?top:bot,c);
      let z=width(row,y)*Math.sign(Math.cos(theta));
      z*=1.+u*(.072*bell((c-.246)/.191)-.041*bell(c/.122));
-     if(goby&&jaw>0){
-       const crest=bell((x-ex)/.057)*smooth(.73,.997,c);
-       y-=.017*crest*bell(z/.032);
-     }
+     if(goby&&jaw>0)y-=brow(x,z,c);
      return v(x,y,z);
    };
    skin(body,count,sides,0,(s,t)=>{
@@ -92,6 +105,7 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
      h.z=mix(inner.z*Math.abs(Math.cos(theta)),flank(1,u).z,f);
      h.x=snout+rad*((1-f*f)*mouthRise+.003* Math.sin(f*PI));
      h.x+=jaw*rad*(1.-f)*.00074;
+     if(goby)h.x+=.0049*rad*rad*(1-f);
      h.y+=jaw*(goby?.003:.0016)*rad*Math.sin(f*PI);
      return h;
    };
@@ -123,7 +137,7 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
  const lipW=width(row,y)*tuck;
  skin(body,sides,8,12,(u,t)=>{
    const a=u*PI,h=Math.sin(a),side=t*2-1;
-   const bend=mouthRise+side*.00074-.004*Math.sin(t*PI);
+   const bend=mouthRise+side*.00074+(goby?.0049*h:0)-(goby?.0147:.004)*Math.sin(t*PI);
    return [v(snout+h*bend,y,lipW*Math.cos(a)),axes,1,1-Math.abs(side),side];
  });
  const optic=makeEye(eye,kind,plain,skin,body,fit);
@@ -165,7 +179,7 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
        const z=widthAt(x,b)+rr*(.174+.33*bell((r-.76)/.36)-.67*smooth(.97,1.68,r));
        return v(x,b,side*z);
      };
-     skin(body,15,6,4,(u,f)=>[nose(u,f),normal(nose,u,f,-side),u,f,side]);
+     skin(body,15,6,4,(u,f)=>[nose(u,f),normal(nose,u,Math.max(.002,f),-side),u,f,side]);
    }
  }
  return optic;
@@ -184,6 +198,9 @@ export const breathe=/*glsl*/`
  float gape=(kind==1.?.0041:kind==3.?.0068:kind==0.?.0034:.0046)*(.196+draw)+.0237*forage;
  if(feature.x==0.||feature.x==3.||feature.x==12.){
    float opens=(feature.x==3.?1.:feature.y)*gape;
+   // The jaw is most mobile at the centre. Skin, oral lining and both
+   // lips all gather towards the corners of the same aperture.
+   if(kind==3.)opens*=1.-.693*smoothstep(.402,.488,p.x)*smoothstep(.003,.043,abs(p.z));
    p.y+=opens*(.5*side-.26)*(1.-.47*feature.z*float(feature.x!=12.));
    p.x-=opens*(.177-.138*side);
    if(feature.x<=3.||feature.x==12.){

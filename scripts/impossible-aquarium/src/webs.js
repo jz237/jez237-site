@@ -108,13 +108,15 @@ export function webs(kind,small,skin,fin,profile){
      }else t=u;
      let [a,b,c,d]=profile(shape,t);
      let [x,y]=xy(a,b),[nx,ny]=xy(c,d);
+     if(kind===0&&!top)y+=.0145;
      const arc=4*w*(1.-w),wave=u*rays;
      const crest=.5-.5*Math.cos(TAU*wave);
      const hardSpine=1.-smooth(hard-.34,hard+1.,wave);
      let indents=(hardSpine*(kind===1?.016:kind===3?.008:.005)+.0031)*Math.pow(crest,.46);
      indents*=smooth(.002,.063,u)*smooth(.98,.87,u)*(.81+.19*Math.cos(wave*2.31));
      const flex=(.0037+.0098*hardSpine+.0026*Math.sin(u*13.))*arc;
-     const clip=kind===1&&top?.038*Math.exp(-sq((t-.453)*39.)):0;
+     // A small V of tissue is missing between two of the dorsal spines.
+     const clip=kind===1&&top?.031*Math.exp(-sq((t-.457)*32.))*(.61+.39*crest):0;
      const len=Math.max(.002,Math.hypot(nx-x,ny-y));
      const frac=w*Math.max(.09,1.-(indents+clip)/len);
      const uv=chart.bank(mix(x,nx,w*.984)+flex,mix(y,ny,w*.984));
@@ -151,8 +153,10 @@ export function webs(kind,small,skin,fin,profile){
    skin(fin,small?8:35,small?3:15,9,(u,w)=>{
      const [a,b,c,d]=profile(pelvic[kind],u),[x,y]=xy(a,b),[end,height]=xy(c,d);
      const x1=mix(x,end,w)+w*w*.0021*Math.cos(TAU*u*7.);
-     const y1=mix(y,height,w)-(kind===6?.014:.035)*w*(1-w);
-     const z=kind===3?.028:kind===0?.012:.017;
+     const ridge=w*w*Math.cos(TAU*u*7.);
+     const wave=kind===1?.011*Math.sin(PI*u+.2)*w*w+.005*Math.sin(PI*6.27*u)*w*w*w:0;
+     const y1=mix(y,height,w)-(kind===6?.014:.035)*w*(1-w)-wave-.002*ridge;
+     const z=kind===3?.028:kind===0?.012:kind===4?.011:.017;
      const p=v(x1,y1,side*(z+w*(kind===3?.04:.022)+w*.00126*Math.sin(TAU*u*7.)));
      return [p,v(.17,-.16,side).normalize(),u,w,side,chart.bank(x1,y1)];
    });

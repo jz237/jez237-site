@@ -2,6 +2,7 @@ import * as T from 'three';
 import {inwardBound} from './surface.js';
 import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
 import {anticipate,separate} from './school.js';
+import {perch} from './perch.js';
 import {propel} from './spine.js';
 import {buildFish,fishBatch} from './fish.js';
 import {bed} from './geology.js';
@@ -107,6 +108,16 @@ function natural(w,fish,e,p){
  }
  return p;
 }
+export function dig(w,p,e,dir){
+ const az=.26+.18*Math.cos(e*.38);
+ const lip=w.reef.sandTop(p.x-.11,p.z+.11*az);
+ const feed=Math.pow(.5+.5*Math.cos((e+.075)*2.36),2.26);
+ const tail=w.reef.sandTop(p.x+.095,p.z-.095*az);
+ return dir.set(-1.,mix(.919*(lip-tail)/.206+.033,(lip+.0111-p.y)/.107,feed),az);
+}
+export function watchman(w,e){
+ return storyPos(w,w.life.goby,e,e);
+}
 function storyPos(w,fish,t,e){
  const {kind,seed}=fish;
  let p=wander(e,kind,seed*TAU);
@@ -148,10 +159,10 @@ function storyPos(w,fish,t,e){
  if(kind===3){
    const angle=.26+.18*Math.cos(e*.38),x=p.x+.089,z=p.z;
    const fold=.5+.5*Math.cos(e*2.36);
-   let pivot=w.reef.sandTop(x,z)+.032;
+   let pivot=w.reef.sandTop(x,z)+.0242;
    const lip=w.reef.sandTop(x-.11,z+.11*angle);
    const tail=w.reef.sandTop(x+.095,z-.095*angle);
-   pivot=Math.max(pivot,.51*(lip+tail)+.025,lip+.006)+.011*(1-fold*fold);
+   pivot=Math.max(pivot,.5*(lip+tail)+.0236,lip+.0051)+.0033*(1-fold*fold);
    return p.set(x,pivot,z);
  }
  if(fish.young&&t>=30&&t<52){
@@ -441,13 +452,7 @@ export function residents(w){
        const pitch=Math.hypot(dir.x,dir.z)*.68+.021;
        dir.y=clamp(dir.y,-pitch,pitch);
      }
-     if(kind===3){
-       const az=.26+.18*Math.cos(e*.38);
-       const lip=w.reef.sandTop(p.x-.11,p.z+.11*az);
-       const feed=Math.pow(.5+.5*Math.cos((e+.075)*2.36),2.26);
-       const tail=w.reef.sandTop(p.x+.095,p.z-.095*az);
-       dir.set(-1.,mix(.53*(lip-tail)/.206+.026,(lip+.0038-p.y)/.111,feed),az);
-     }
+     if(kind===3)dig(w,p,e,dir);
      if(w.roam>0&&kind!==3&&!(kind===0&&(t<30||t>=574))){
        if(f.vel.lengthSq()>.0008)dir.lerp(f.vel,1.-smooth(.08,.44,w.roam));
        const spot=feeding[kind];
@@ -479,6 +484,7 @@ export function residents(w){
        const gap=w.reef.distance(lip.x,lip.y,lip.z);
        if(gap<.005)p.addScaledVector(w.reef.normal(lip.x,lip.y,lip.z),.005-gap);
      }
+     if(kind===3)perch(w,p,q,e);
      propel(f,e,dt,snap,speed,stand,turn.y);
    }
    for(const g of groups)flock(g,t,e,dt,snap,live);

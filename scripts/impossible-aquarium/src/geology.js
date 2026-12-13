@@ -34,6 +34,26 @@ const material=common+marine+minerals+`
  #ifdef IS_SAND
  uniform sampler2D grains;
  uniform vec3 porter[10];
+ uniform vec4 watchman[5];
+ float belowGoby(vec3 p){
+   vec3 d=p-watchman[2].xyz;
+   if(dot(d,d)>.064)return 1.;
+   float cover=0.;
+   for(int j=0;j<4;j++){
+     vec4 a=watchman[j],b=watchman[j+1];
+     vec3 axis=b.xyz-a.xyz;
+     float t=sat(dot(axis,p-a.xyz)/max(.000001,dot(axis,axis)));
+     vec4 point=mix(a,b,t);
+     vec3 delta=p-point.xyz;
+     float height=max(0.,-delta.y),radius=point.w;
+     vec2 reach=delta.xz+height*.21*sun.xz;
+     float penumbra=radius+.764*height;
+     float loss=radius/(radius+height);
+     float dim=exp(-dot(reach,reach)/(penumbra*penumbra));
+     cover=max(cover,dim*loss);
+   }
+   return 1.-.813*cover;
+ }
  float sandContact(vec3 p){
    vec3 local=p-porter[0];
    if(dot(local,local)>.047)return 1.;
@@ -104,7 +124,7 @@ const material=common+marine+minerals+`
    c*=.74+.26*smoothstep(.104,.423,grain.a);
    c*=.49+.51*ao;
    c*=.14+.86*texture2D(contacts,P.xz*.1+.5).r;
-   c*=sandContact(P);
+   c*=sandContact(P)*belowGoby(P);
    // Two independently rotated beds of minute hollow shards, distributed
    // by the low frequency currents that also cut the furrows. The
    // sampling footprint follows the actual surface, even at grazing angles.

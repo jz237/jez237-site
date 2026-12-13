@@ -13,7 +13,8 @@ import {forest} from './forest.js';
 import {station} from './shrimp.js';
 import {residents} from './life.js';
 import {cues,daylight,director,reducedView,cover,drifting,blend,end,cuts,chapters} from './film.js';
-import {plankton,sift} from './drift.js';
+import {plankton} from './drift.js';
+import {sift} from './sifter.js';
 import {soundtrack} from './sound.js';
 import {passages} from './paths.js';
 import {sitePose} from './returns.js';
@@ -247,7 +248,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.10.0';
+ const VERSION='1.11.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

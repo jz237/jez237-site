@@ -24,8 +24,13 @@ export function makeEye(eye,kind,widthAt,skin,body,fit){
    const p=spot(a,r,height);
    // A high-set eye curves up over the head. Take the outer ring
    // down the forehead to a point just below the skin on its own side.
-   const anchor=fit(p.x,p.y);
-   p.lerp(anchor,smooth(.14,.93,t));
+   const anchor=fit(p.x,p.y,p);
+   p.lerp(anchor,smooth(goby?.18:.14,goby?1.:.93,t));
+   if(goby){
+     const top=smooth(-.04,.83,b);
+     p.y+=.0013*top*Math.sin(Math.PI*t);
+     p.z-=smooth(.25,.89,t)*.0128*top;
+   }
    return p;
  }
  for(const sign of [-1,1]){

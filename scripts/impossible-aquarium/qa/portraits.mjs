@@ -95,7 +95,7 @@ try{
          g.actualSelect({position:cam.position,projectionMatrix},o.detail<1?0:2);
        };
      }
-     w.view(app.pose);w.render();
+     w.view(app.pose);w.sift?.();w.render();
      const eyePos=w.camera.position;
      return {near:w.life.groups.map(g=>g.close?.body.count||0),pos:eyePos.toArray(),air:eyePos.length()>6,p:f.p.toArray(),size,heading:f.heading?.toArray(),
        frame:app.pose,quaternion:f.q.toArray(),draws:w.renderer.info.render.calls,triangles:w.renderer.info.render.triangles};

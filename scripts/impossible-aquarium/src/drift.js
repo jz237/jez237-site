@@ -126,39 +126,3 @@ export function plankton(w){
  }
  return {emit,update,touch,history,get version(){return version},stop(){start=true},clear(){cur=total=0;U.activeTouch.value.w=0}};
 }
-
-// A spray of picked-over sand falls behind the watchman's opercula.
-// Every grain is ballistic for the brief interval before it meets the bed.
-export function sift(w){
- const R=rng(114),N=117,g=new T.BufferGeometry(),q=[];
- for(let i=0;i<N;i++)q.push(R(),R(),R());
- g.setAttribute('position',new T.Float32BufferAttribute(q,3));
- const material=new T.ShaderMaterial({uniforms:w.U,vertexShader:common+lens+`
- uniform vec2 eyeSize;
- varying vec3 grainP;
- varying float opacity;
- void main(){
-   float phase=mod(time*2.36+5.61-position.x*1.15,6.283185);
-   float j=phase/2.36;
-   float t=max(0.,j);
-   opacity=smoothstep(.0,.012,t)*(1.-smoothstep(.39,.59,t));
-   float signZ=position.z>.5?1.:-1.;
-   vec3 p=vec3(.053-.154*t*(.39+position.x),.002+t*(.013+.066*position.z)-.521*t*t,signZ*(.021+t*(.061+.093*position.y)));
-   grainP=(modelMatrix*vec4(p,1.)).xyz;
-   gl_Position=projectWet(grainP);
-   gl_PointSize=max(.0,opacity*clamp((.00071+.00217*position.x)*eyeSize.y*projectionMatrix[1].y/distance(cameraPosition,grainP),.0,5.));
- }`,fragmentShader:common+marine+`
- varying vec3 grainP;
- varying float opacity;
- void main(){
-   if(opacity<.03||length(gl_PointCoord-.5)>.48)discard;
-   gl_FragColor=oceanColor(vec3(.5,.384,.206)*(.1+day)*(.52+.41*opacity),grainP);
- }`});
- const body=new T.Points(g,material);
- w.mist.add(body);body.frustumCulled=false;
- return ()=>{
-   let fish=w.life.goby;
-   body.position.copy(fish.p);body.quaternion.copy(fish.q);
-   body.visible=w.camera.position.distanceToSquared(fish.p)<9.;
- };
-}
