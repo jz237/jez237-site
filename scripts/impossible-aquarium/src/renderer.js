@@ -234,7 +234,7 @@ export function stage(canvas,{test=false}={}){
    if(api.reef?.detail)api.reef.detail(cam,secondary);
    if(api.plants)api.plants.list.forEach(configure);
    if(api.fragments)api.fragments.forEach(configure);
-   if(api.life)for(const f of api.life.actors)f.edge.visible=!secondary&&U.aperture.value>.01;
+   if(api.life)for(const f of api.life.actors)f.edge.visible=!secondary;
    ocean.visible=!distant||volume.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(ball);
  }
  function crossesHorizon(camera,dist){

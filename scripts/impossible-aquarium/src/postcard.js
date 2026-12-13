@@ -1,13 +1,14 @@
 // A share link is self-contained. Framing lives after the # so the web
 // server never sees it. No cookies, pointer history, image upload or database.
 import {v} from './base.js';
+import {bendChain} from './spine.js';
 const lightKeys=['day','exposure','stars','flash','glow','reveal','surge','accent','amber','moon','uMono'];
-const swims=['finPhase','speed','bend','brake'];
+const swims=['finPhase','speed','bend','brake','finBeat','effort'];
 const site='https://jez237.com/demos/impossible-aquarium/';
 const tag='#photo=';
 const bounds=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b;
 const directions=(a,m)=>a.length===3&&a.every(x=>bounds(x,-m,m));
-const cameraLen=12,sceneLen=8+lightKeys.length+3,animalLen=7+swims.length;
+const cameraLen=12,sceneLen=8+lightKeys.length+3;
 const actors=6;
 
 export function viewLink(app,pose,aspect,ev){
@@ -22,7 +23,7 @@ export function viewLink(app,pose,aspect,ev){
  const extras=w.encounters?.snapshot()||[];
  const floats=[...world,...chars,...extras];
  const a=new Uint8Array(1+8*lens.length+4*floats.length),dv=new DataView(a.buffer);
- a[0]=1;
+ a[0]=2;
  lens.forEach((x,i)=>dv.setFloat64(1+8*i,x,true));
  floats.forEach((x,i)=>dv.setFloat32(1+8*lens.length+4*i,x,true));
  return site+tag+btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -34,8 +35,10 @@ export function readLink(hash){
  if(key.length>1960||!/^[a-zA-Z0-9_-]+$/.test(key))return;
  try{
    const a=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')),s=>s.charCodeAt(0));
+   // Version 1 keeps working with the direct, film and guide links already shared.
+   const animalLen=7+(a[0]===1?4:swims.length);
    const begin=1+cameraLen*8,need=begin+4*(sceneLen+animalLen*actors);
-   if(a[0]!==1||a.length<need||(a.length-begin)%4)return;
+   if((a[0]!==1&&a[0]!==2)||a.length<need||(a.length-begin)%4)return;
    const d=new DataView(a.buffer);
    const lens=Array.from({length:cameraLen},(_,i)=>d.getFloat64(1+i*8,true));
    const state=Array.from({length:(a.length-begin)/4},(_,i)=>d.getFloat32(begin+i*4,true));
@@ -55,7 +58,7 @@ export function readLink(hash){
      const k=sceneLen+animalLen*i;
      const p=state.slice(k,k+3),q=state.slice(k+3,k+7),motion=state.slice(k+7,k+animalLen);
      if(!directions(p,6.1)||!bounds(Math.hypot(...q),.99,1.01)||Math.abs(motion[0])>2e9||
-       !motion.slice(1).every(x=>Math.abs(x)<3))return;
+       !motion.slice(1,4).every(x=>Math.abs(x)<3)||motion.length>4&&(!bounds(motion[4],0,6.284)||!bounds(motion[5],0,1.101)))return;
      fish.push({p,q,motion});
    }
    const extras=state.slice(sceneLen+actors*animalLen);
@@ -81,8 +84,9 @@ export function applyView(app,shot){
    const {p,q,motion}=shot.fish[i];
    f.p.fromArray(p);f.q.fromArray(q).normalize();
    f.heading.set(1,0,0).applyQuaternion(f.q);
-   swims.forEach((k,j)=>f.uniforms[k].value=motion[j]);
-   f.phase=motion[0];
+   motion.forEach((x,j)=>f.uniforms[swims[j]].value=x);
+   f.phase=motion[0];f.paddle=f.uniforms.finBeat.value;
+   bendChain(f);
  });
  if(shot.story===600)app.guide?.recall();
  w.encounters?.recall(shot.extras,sky);

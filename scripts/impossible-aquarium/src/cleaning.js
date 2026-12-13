@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {v,col,put,clamp,PI,mix,smooth} from './base.js';
 import {MeshBatch} from './tissue.js';
-import {flank,gillEdge} from './fish.js';
+import {flank,gillEdge,ventY} from './fish.js';
 
 export const sweep=e=>.5+.5*Math.sin(.95*e)+.24*Math.sin(2.31*e);
 
@@ -107,7 +107,7 @@ export function stepping(cleaner,tang,material){
        // Bracket the slot on the gill cover. The front claw picks the
        // plate while the one behind it works the scales along the edge.
        const p=inFish(toe);
-       const line=gillEdge((p.y/tang.size-.014)/.235+.51)*tang.size;
+       const line=gillEdge(ventY(p.y/tang.size))*tang.size;
        if(j===4)p.x=Math.max(p.x,line+.0081);
        else p.x=Math.min(p.x,line-.0034);
        p.z=flank(tang,p.x,p.y,true)-.000096;

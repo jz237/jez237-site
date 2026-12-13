@@ -6,34 +6,10 @@ import {iris} from './eyes.js';
 import {nacre} from './scales.js';
 import {anatomy,breathe} from './anatomy.js';
 
-// Cross sections from caudal peduncle toward snout, in body lengths.
-// x, back line, belly line, half thickness.
-const silver=[
- [-.319,.021,-.019,.011],[-.27,.029,-.022,.015],[-.215,.043,-.032,.022],
- [-.138,.068,-.054,.036],[-.035,.097,-.076,.055],[.055,.111,-.091,.063],
- [.143,.115,-.097,.066],[.239,.11,-.091,.062],[.319,.090,-.074,.056],
- [.382,.062,-.052,.045],[.443,.034,-.026,.028],[.484,.024,-.015,.016],[.497,.017,-.002,.01]];
-const copper=[
- [-.347,.041,-.035,.011],[-.31,.048,-.048,.022],[-.269,.105,-.121,.032],
- [-.23,.172,-.169,.049],[-.144,.249,-.231,.057],[-.049,.299,-.256,.067],
- [.046,.317,-.257,.071],[.122,.299,-.237,.068],[.194,.251,-.21,.058],
- [.264,.184,-.162,.048],[.313,.113,-.122,.039],[.344,.059,-.097,.031],
- [.374,.003,-.068,.022],[.409,-.017,-.056,.016],[.456,-.016,-.047,.013],[.483,-.009,-.04,.012],[.497,-.012,-.037,.01]];
-const tang=[
- [-.35,.031,-.032,.011],[-.313,.051,-.05,.016],[-.274,.102,-.099,.029],
- [-.201,.171,-.15,.046],[-.084,.211,-.191,.06],[.041,.224,-.211,.07],
- [.174,.216,-.207,.075],[.293,.18,-.176,.064],[.369,.126,-.13,.056],
- [.424,.066,-.096,.033],[.465,.011,-.07,.021],[.493,-.023,-.051,.014]];
-const yellow=[
- [-.352,.029,-.028,.013],[-.309,.046,-.051,.019],[-.286,.093,-.109,.028],
- [-.232,.162,-.177,.048],[-.137,.231,-.225,.057],[-.012,.262,-.241,.07],
- [.119,.251,-.219,.066],[.217,.216,-.191,.054],[.32,.136,-.153,.046],
- [.377,.061,-.102,.031],[.409,.015,-.078,.019],[.451,-.018,-.062,.013],
- [.486,-.026,-.054,.011],[.498,-.026,-.049,.009]];
-const perch=[
- [-.33,.031,-.029,.013],[-.217,.051,-.038,.023],[-.08,.077,-.061,.04],
- [.091,.101,-.079,.069],[.219,.118,-.091,.089],[.328,.117,-.092,.093],
- [.419,.092,-.075,.078],[.47,.062,-.051,.062],[.49,.031,-.031,.04]];
+import {chain,flex,moveSection} from './spine.js';
+import {strokes} from './pectorals.js';
+import {plan,arcAt,muscle} from './profiles.js';
+import {pigment} from './pigment.js';
 const small=[
  [-.35,.023,-.022,.012],[-.257,.046,-.04,.022],[-.191,.106,-.089,.045],
  [-.093,.15,-.13,.064],[.065,.17,-.148,.078],[.18,.166,-.143,.073],
@@ -43,8 +19,11 @@ const lantern=[
  [.007,.177,-.143,.079],[.156,.179,-.147,.091],[.257,.159,-.124,.092],[.365,.125,-.092,.077],
  [.432,.063,-.062,.057],[.482,.021,-.022,.029],[.496,.009,-.011,.009]];
 const dims=[
- [silver,[.368,.021,.032]], [copper,[.307,.043,.0279]], [tang,[.342,.069,.031]], [perch,[.347,.091,.036]],
- [small,[.33,.041,.042]], [small,[.33,.042,.041]], [small,[.312,.055,.055]], [yellow,[.319,.062,.0295]], [lantern,[.328,.052,.066]]];
+ null,null,null,null,
+ [small,[.33,.041,.042]], [small,[.33,.042,.041]], [small,[.312,.055,.055]], null,[lantern,[.328,.052,.066]]];
+for(const kind of [0,1,2,3,7]){
+ const {rows,eye}=plan(kind);dims[kind]=[rows,eye];
+}
 const cache=new Map();
 function profile(rows,u){
   const x=clamp(u,0,.999999)*(rows.length-1), i=x|0,t=x-i;
@@ -55,7 +34,8 @@ function profile(rows,u){
 // wave as the vertex program. The central body rides above the smooth
 // flank. The feet also need the raised surface of the operculum.
 const tables=new Map();
-export const gillEdge=f=>.206+.188*(f-.534)**2-.007*Math.sin(f*5.1+.8);
+export const gillEdge=f=>arcAt(2,f);
+export const ventY=y=>(y-plan(2).tissue.mid)/plan(2).tissue.span+.51;
 export function flank(fish,x,y,foot=false){
  const rows=dims[fish.kind][0],s=fish.size;
  x/=s;y/=s;
@@ -71,12 +51,12 @@ export function flank(fish,x,y,foot=false){
  }
  const A=lut[lo],B=lut[hi],u=clamp((x-A[0])/(B[0]-A[0]),0,1);
  const a=mix(A[1],B[1],u),b=mix(A[2],B[2],u),r=mix(A[3],B[3],u);
- const c=clamp(2*(y-b)/(a-b)-1,-1,1);
- let z=r*Math.sqrt(1-c*c)*(1+.12*c);
- z*=1.+.028*Math.sin((y-.028)*34)*smooth(.33,-.01,x);
- const U=fish.uniforms,t=U.finPhase.value;
+ let z=muscle(fish.kind,x,y,a,b,r);
+ const [ex,ey,er]=dims[fish.kind][1];
+ z*=1.-.097*Math.exp(-(((x-ex)/(1.38*er))**2+((y-ey)/(1.31*er))**2));
+ const U=fish.uniforms;
  if(foot&&fish.kind===2){
-   const f=(y-.014)/.235+.51;
+   const f=ventY(y);
    const line=gillEdge(f);
    const g=Math.max(0,Math.sin(PI*clamp(f,0,1))),edge=g**.62;
    z-=.0034*Math.exp(-(((x-line)/.018)**2))*edge;
@@ -84,7 +64,7 @@ export function flank(fish,x,y,foot=false){
    const phase=e*5.73+7.36*v+.526*Math.sin(1.687*e+11.12*v)+.24*Math.sin(e*.713+2);
    const breath=.5+.5*Math.sin(phase-1.93);
    const lift=(.0006+.0139*breath*breath*(2.2-1.2*breath))*g**.73;
-   const widthAt=Math.max(.01,.33-.013*edge-line);
+   const widthAt=Math.max(.01,ex-.012-.013*edge-line);
    // The upper edge also travels a little towards the eye when it opens.
    const advance=lift*(.315+.17*breath*breath*(2.2-1.2*breath));
    const k=clamp((x-line-advance)/Math.max(.01,widthAt-advance),0,1);
@@ -92,19 +72,20 @@ export function flank(fish,x,y,foot=false){
    const gill=width*edge-.0028*smooth(.55,.982,k)-.0014*(1.-edge)+lift*(1.-k)**2;
    z+=Math.max(0,gill)*smooth(-.001,.001,x-line-advance);
  }
- const wave=(.017+.077*U.speed.value)*Math.sin(t+x*8.1)+.16*U.bend.value;
- return s*(z+wave*smooth(-.26,.50,-x)+.0057*Math.sin(t+x*4.2));
+ return s*moveSection(U.vertebrae.value,x,z,1);
 }
 export function makeModel(kind,light){
  const id=kind+':'+light;if(cache.has(id))return cache.get(id);
  const [rows,eye]=dims[kind];
  const lamp=kind===8;
- const data=()=>({p:[],i:[],n:[],meta:[]});
+ const chart=plan(kind),unwrap=chart?.unwrap(profile);
+ const data=()=>({p:[],i:[],n:[],meta:[],st:[]});
  const body=data(),fin=data();
  function skin(d,X,Y,region,fn){
    let k=d.p.length/3;
    for(let j=0;j<=Y;j++)for(let i=0;i<=X;i++){
-     let u=i/X,q=j/Y;let [p,n,r=u,w=q,side=0]=fn(u,q);
+     let u=i/X,q=j/Y;let [p,n,r=u,w=q,side=0,uv]=fn(u,q);
+     if(unwrap)d.st.push(...(uv||unwrap(p,region)));
      d.p.push(p.x,p.y,p.z);d.n.push(n.x,n.y,n.z);d.meta.push(region,r,w,side);
      if(i&&j){
       const idx=k+j*(X+1)+i;
@@ -124,7 +105,7 @@ export function makeModel(kind,light){
      let m=(a+b)/2;if(profile(rows,m)[0]<x)a=m;else b=m;
    }
    const [,t,d,w]=profile(rows,(a+b)*.5);let c=clamp(2*(y-d)/(t-d)-1,-1,1);
-   return w*Math.sqrt(1-c*c)*(1+.12*c);
+   return chart?muscle(kind,x,y,t,d,w):w*Math.sqrt(1-c*c)*(1+.12*c);
  }
  let optic;
  if(!light)optic=anatomy(kind,rows,eye,profile,skin,body);
@@ -155,12 +136,16 @@ export function makeModel(kind,light){
    }
  }
  surfaces(kind,rows,light,profile,widthAt,skin,fin,body);
- const finish=d=>meshData(d.p,d.i,d.n,null,{feature:[d.meta,4]});
+ const finish=d=>meshData(d.p,d.i,d.n,null,{feature:[d.meta,4],...(chart?{skinST:[d.st,2]}:{})});
  const model={body:finish(body),fin:finish(fin),optic};cache.set(id,model);return model;
 }
 
-const swim=common+lens+`
+const swim=common+lens+strokes+flex+`
 attribute vec4 feature;
+#ifdef STUDY
+attribute vec2 skinST;
+varying vec2 stPlate;
+#endif
 uniform float finPhase,speed,kind,brake,bend;
 #ifndef SWIM_BATCH
 uniform float variant;
@@ -175,6 +160,9 @@ varying vec3 P,N,local;
 varying vec4 tag;
 void main(){
  local=position;tag=feature;
+ #ifdef STUDY
+ stPlate=skinST;
+ #endif
  vec3 p=position,n=normal;
  float t=finPhase;
  schooling=vec3(0.);
@@ -187,15 +175,16 @@ void main(){
  `+breathe+`
  #endif
  `+articulate+`
+ #ifdef SWIM_BATCH
  float s=sin(t+p.x*8.1);
  float wave=(.017+.077*speed)*s+.16*bend;
  p.z+=wave*h+.0057*sin(t+p.x*4.2);
  p.x+=wave*wave*h*.69;
  n.x+=n.z*h*(wave*1.59-(.017+.077*speed)*8.1*cos(t+p.x*8.1));
- #ifdef SWIM_BATCH
  P=(modelMatrix*instanceMatrix*vec4(p,1.)).xyz;
  N=normalize(mat3(modelMatrix*instanceMatrix)*n);
  #else
+ vertebral(p,n);
  P=(modelMatrix*vec4(p,1.)).xyz;
  N=normalize(mat3(modelMatrix)*n);
  vec3 eyeV=(cameraPosition-P)*mat3(modelMatrix);
@@ -211,6 +200,9 @@ void main(){
 
 const colorFish=common+'\n#define SWIMMER\n'+marine+`
 uniform float finPhase,kind,variant,visibility;
+#ifdef STUDY
+uniform sampler2D study;
+#endif
 #ifdef CLIENT
 uniform vec4 cleaning[24];
 float cover(vec3 point,vec3 a,vec3 b,float radius){
@@ -240,7 +232,7 @@ varying vec4 tag;
 float band(float f,float x,float width,float s){
  return 1.-smoothstep(width-s,width+s,abs(f-x));
 }
-`+iris+rayLight+nacre+`
+`+nacre+rayLight+iris+pigment+`
 vec3 skinColor(vec2 p,float part,float r,vec3 n,vec3 V){
  float x=p.x,y=p.y;
  float shade=1.-.207*smoothstep(.00,.135,y);
@@ -383,7 +375,13 @@ void main(){
  #endif
  vec2 wobble=(.0061*seedling.xy+.0019*salt.yz);
  vec3 c=skinColor(p+wobble,part>=11.?0.:part,r,n,V);
+ #ifdef STUDY
+ vec3 tint=studyAt(part);
+ c=pigmentAt(c,tint,part,u,r);
+ c*=1.+.097*seedling.z+.049*salt.y+.108*salt.z;
+ #else
  c*=1.+.19*seedling.z+.083*salt.y+.23*salt.z;
+ #endif
  float alpha=1.;
  float shimmer=.0;
  float f=dot(n,V);
@@ -414,6 +412,10 @@ void main(){
    float coat=sat(dot(n,H)-.035*seedling.r+.026*salt.z+.011*vis*(lit-.53));
    sheen=gloss*pow(coat,kind==0.?24.:51.)*(kind==0.?1.54:kind==2.?.275:.36);
    #else
+   #ifdef STUDY
+   shimmer=enamel(c,n,sheen,V,H,p,tint,salt,seedling);
+   f=sat(dot(n,V));rim=sq(1.-f);
+   #else
    shimmer=rowGleam(c,n,V,H,p,wobble,seedling,salt);
    cheeks(c,p,salt,seedling,part);
    f=sat(dot(n,V));rim=sq(1.-f);
@@ -431,16 +433,17 @@ void main(){
    }
    c+=vec3(.023,.051,.063)*rim;
    #endif
-   sheen+=vec3(.048,.091,.126)*sq(rim)*(.68+.21*sin(71.*p.x+14.*f));
+   #endif
+   sheen+=vec3(.018,.035,.062)*sq(rim)*(.68+.21*sin(71.*p.x+14.*f));
    if(part==2.){
      float margin=sin(PI*r);
      float ridge=band(u,.047,.018,.031)*margin;
      float inner=band(u,.238+.168*r,.072,.129)*margin;
-     c*=1.-(.699*band(u,.0,.013,.029)+.207*inner)*margin;
-     c+=vec3(.082,.107,.114)*(ridge+.32*band(u,.173,.014,.026))*margin;
-     c+=vec3(.07,.05,.01)*inner;
+     c*=1.-(.724*band(u,.0,.013,.029)+.106*inner)*margin;
+     c+=vec3(.014,.017,.022)*(ridge+.13*band(u,.173,.014,.026))*margin;
+     c+=vec3(.034,.017,.001)*inner*sat(c.r);
      c*=1.+.031*margin*sin(68.*u-7.96*r+salt.b);
-     sheen+=vec3(.093,.119,.136)*ridge*pow(sat(f),2.);
+     sheen+=vec3(.047,.054,.061)*ridge*pow(sat(f),2.);
    }else{
      float power=part==3.?1.:u;
      float seam=power*(1.-smoothstep(.013,.174,r));
@@ -450,12 +453,14 @@ void main(){
        c=mix(c,gum,power*(.38+tone)*(1.-smoothstep(.297,.889,r)));
      }
      c=mix(c,vec3(.091,.039,.018),.731*seam);
-     c+=vec3(.083,.092,.071)*band(r,.271,.055,.173)*power;
+     c+=vec3(.046,.051,.035)*band(r,.271,.055,.173)*power;
      sheen+=vec3(.24,.281,.306)*band(r,.42,.116,.142)*pow(sat(dot(n,H)),14.)*power;
    }
  }else if(part==1.){
    #ifndef SWIM_BATCH
+    #ifdef STUDY
     cornea(c,sheen,n,V);
+    #endif
    #else
    vec2 at=vec2(u,r)+vec2(-.068+.039*sin(time*.52+variant*6.)+.041*tanh(6.*sin(time*.72+variant*3.)),.052*cos(time*.94));
    float k=length(at);if(kind==8.)k*=.879;
@@ -478,12 +483,12 @@ void main(){
  }else if(part==11.){
    float brow=.5+.5*sin(6.2831853*r);
    float seam=band(u,.151+.047*salt.x,.062,.087);
-   c*=.207+.793*smoothstep(.079,.627,u);
-   c*=1.-.69*seam;
+   c*=.572+.428*smoothstep(.079,.523,u);
+   c*=1.-.34*seam;
    float lip=band(u,.297,.044,.104)*(.16+.86*brow);
-   c+=vec3(.096,.129,.147)*lip;
+   c+=vec3(.039,.039,.029)*lip;
    c*=1.+.31*salt.z+.197*seedling.y;
-   sheen=vec3(.39,.45,.543)*(.299+.601*lip)*pow(sat(dot(n,H)),29.);
+   sheen=vec3(.223,.267,.279)*(.213+.369*lip)*pow(sat(dot(n,H)),47.);
  }else if(part==15.){
    float comb=.73+.26*cos(12.*sin(6.2831853*u)*r+.31);
    float border=band(r,.52,.115,.216);
@@ -503,16 +508,16 @@ void main(){
    c*=.71+.411*lamella+.41*seedling.b;
    sheen=vec3(.128,.133,.158)*band(u,.022,.01,.028);
  }else if(part==4.){
-   c*=.081+.921*smoothstep(.283,.546,r);
+   c*=.159+.846*smoothstep(.194,.55,r);
    sheen=vec3(.22,.25,.27)*pow(sat(dot(n,H)),18.)*smoothstep(.21,.53,r);
  }else if(part==10.)c=vec3(.012,.031,.043);
  else{
    #ifndef SWIM_BATCH
     filaments(part,u,r,V,H,salt,n,c,alpha,sheen);
     if(kind==1.&&part==6.){
-      float badge=1.-smoothstep(.038,.056,length(p-vec2(-.222,.282)));
+      float badge=(1.-smoothstep(.071,.081,length(p-vec2(-.226,.213))))*(1.-smoothstep(.217,.481,lum(tint)));
       alpha=mix(alpha,1.,badge);sheen*=1.-.811*badge;
-      c*=1.-.56*badge;
+      c=mix(c,c*.161,badge);
     }
    #else
    float periods=part==5.?20.:part==8.?14.:part==9.?7.:32.;
@@ -543,9 +548,16 @@ void main(){
  #endif
  vec3 light=E*c+sheen*(.067+day);
  if(part==14.||part==12.)light*=.579;
- if(kind==0.&&part<.5)light+=vec3(.24,.35,.38)*sq(1.-abs(n.y))*(.11+day*.28);
+ if(kind==0.&&part==0.)light+=vec3(.066,.088,.094)*sq(1.-abs(n.y))*(.013+day*.243);
  if(kind==3.)light+=c*vec3(.225,.152,.078)*day;
- if(kind==0.)light*=1.+reveal*vec3(1.87,1.52,1.41);
+ #if !defined(SWIM_BATCH) && defined(STUDY)
+ if(kind==0.&&part!=1.)light*=1.+day*vec3(.17,.21,.32);
+ if(kind==2.&&part!=1.){
+   float coral=sat(tint.b-tint.r);
+   light+=day*c*vec3(.026,.104,.137)*(.249+coral*.751);
+ }
+ #endif
+ if(kind==0.)light*=1.+reveal*vec3(1.84,1.93,1.87);
  // The backs go dark before the sun catches a moving line of flanks.
  #ifdef SWIM_BATCH
  if(kind==0.){
@@ -592,32 +604,56 @@ void main(){
 }`;
 export function buildFish(group,U,kind,size,seed=0,light=false){
  const geo=makeModel(kind,light);
- const uniforms={...U,optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
- const shader={uniforms,vertexShader:swim,fragmentShader:colorFish,side:T.DoubleSide};
+ const uniforms={...U,optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
+ const maps=U.coats?.value;
+ const style=maps?.[kind]?{STUDY:1}:{};
+ uniforms.study=unit(maps?.[kind]||null);
+ if(plan(kind))uniforms.socket=unit(v(...plan(kind).eye));
+ const shader={uniforms,vertexShader:swim,fragmentShader:colorFish,side:T.DoubleSide,defines:style};
  const root=new T.Group();group.add(root);
  if(kind===2)uniforms.cleaning=unit(Array.from({length:24},()=>new T.Vector4(0,0,0,0)));
- const body=put(root,geo.body,new T.ShaderMaterial(kind===2?{...shader,defines:{CLIENT:1}}:shader),'Flank');
- const fins=put(root,geo.fin,new T.ShaderMaterial(blendAlpha({...shader,defines:{IS_FIN:1},forceSinglePass:true})),'Fins');
+ const body=put(root,geo.body,new T.ShaderMaterial(kind===2?{...shader,defines:{...style,CLIENT:1}}:shader),'Flank');
+ const fins=put(root,geo.fin,new T.ShaderMaterial({...blendAlpha({...shader,defines:{...style,IS_FIN:1},forceSinglePass:true}),depthWrite:kind===1||kind===2||kind===7}),'Fins');
  root.scale.setScalar(size);
- // Alpha of the scene target carries focal distance. A separate alpha-only pass
- // keeps a transparent fin in focus with its owner, even when the reef is far behind.
- const distanceMat=new T.ShaderMaterial({...shader,fragmentShader:`varying vec3 P;void main(){gl_FragColor=vec4(.0,.0,.0,distance(P,cameraPosition));}`,
-   transparent:true,forceSinglePass:true,depthWrite:false,blending:T.CustomBlending,
-   blendSrc:T.ZeroFactor,blendDst:T.OneFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.ZeroFactor});
- const edge=put(root,geo.fin,distanceMat,'Fin focus');edge.renderOrder=1;
+ // Alpha of the HDR target is the distance through water. A membrane
+ // must transmit the light shafts behind it. Use a separate weighted
+ // distance pass for transparent webs so they can never cut a dark
+ // silhouette out of a bright background.
+ const edge=new T.Group();
+ edge.name='Optical paths';root.add(edge);
+ for(const thin of [true,false]){
+   if(!thin&&(kind===0||kind===3))continue;
+   const weight=thin?(kind===2?.67:kind===7?.42:.223):1.;
+   const distanceMat=new T.ShaderMaterial({...shader,
+     fragmentShader:`varying vec3 P;varying vec4 tag;uniform float kind;
+     void main(){
+       bool clear=kind==0.||kind==3.||tag.x==8.||kind==1.&&tag.x==5.;
+       if(clear!=${thin})discard;
+       gl_FragColor=vec4(.0,.0,.0,distance(P,cameraPosition));
+     }`,
+     transparent:true,forceSinglePass:true,depthWrite:false,blending:T.CustomBlending,
+     blendSrc:T.ZeroFactor,blendDst:T.OneFactor,blendAlpha:weight,
+     blendSrcAlpha:T.ConstantAlphaFactor,blendDstAlpha:T.OneMinusConstantAlphaFactor});
+   const path=put(edge,geo.fin,distanceMat,thin?'Transmitted beam':'Fin focus');
+   path.renderOrder=thin?2:1;
+ }
  return {body,fins,edge,root,kind,size,uniforms,seed};
 }
 
 export function fishBatch(group,U,kind,count){
  const model=makeModel(kind,true);
  const uniforms={...U,kind:unit(kind),variant:unit(.17),finPhase:unit(0),speed:unit(.58),bend:unit(0),brake:unit(.13),visibility:unit(1)};
- const shader={uniforms,vertexShader:swim,fragmentShader:colorFish,side:T.DoubleSide};
+ const maps=U.coats?.value;
+ const style=maps?.[kind]?{STUDY:1}:{};
+ uniforms.study=unit(maps?.[kind]||null);
+ if(plan(kind))uniforms.socket=unit(v(...plan(kind).eye));
+ const shader={uniforms,vertexShader:swim,fragmentShader:colorFish,side:T.DoubleSide,defines:style};
  const info=new T.InstancedBufferAttribute(new Float32Array(count*3),3);
  const a=model.body.clone(),b=model.fin.clone();a.setAttribute('schoolInfo',info);b.setAttribute('schoolInfo',info);
  // Three supplies its instancing flag only to the vertex stage. Share
  // one explicit flag so the fragment stage can light the rolling flash.
- const body=new T.InstancedMesh(a,new T.ShaderMaterial({...shader,defines:{SWIM_BATCH:1}}),count);
- const fins=new T.InstancedMesh(b,new T.ShaderMaterial(blendAlpha({...shader,defines:{SWIM_BATCH:1,IS_FIN:1},forceSinglePass:true})),count);
+ const body=new T.InstancedMesh(a,new T.ShaderMaterial({...shader,defines:{...style,SWIM_BATCH:1}}),count);
+ const fins=new T.InstancedMesh(b,new T.ShaderMaterial(blendAlpha({...shader,defines:{...style,SWIM_BATCH:1,IS_FIN:1},forceSinglePass:true})),count);
  body.frustumCulled=fins.frustumCulled=false;
  fins.instanceMatrix=body.instanceMatrix;body.instanceMatrix.setUsage(T.DynamicDrawUsage);info.setUsage(T.DynamicDrawUsage);
  group.add(body,fins);

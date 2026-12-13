@@ -39,10 +39,13 @@ for(let i=0;i<=25*60;i++){
       q.z+=stroke*(1-u)**2;
       q.x+=stroke*(.315+.17*vent)*(1-u);q.y-=.189*stroke*(1-u);
    }
-   const time=U.finPhase.value,envelope=smooth(-.26,.50,-q.x);
-   const wave=(.017+.077*U.speed.value)*Math.sin(time+q.x*8.1)+.16*U.bend.value;
-   q.z+=wave*envelope+.0057*Math.sin(time+q.x*4.2);
-   q.x+=wave*wave*envelope*.69;
+   if(q.x<.192){
+      const t=Math.min(23.999,(.192-q.x)*32),j=Math.floor(t),grid=U.vertebrae.value;
+      const a=grid[j],b=grid[j+1],k=t-j;
+      const c=a.z+(b.z-a.z)*k,s=a.w+(b.w-a.w)*k,r=q.z/Math.hypot(c,s);
+      q.x=a.x+(b.x-a.x)*k-s*r;
+      q.z=a.y+(b.y-a.y)*k+c*r;
+   }
    q.multiplyScalar(F.size).toArray(moved,k*3);
  }
  for(const [index,leg] of gait.legs.entries()){
@@ -55,6 +58,7 @@ for(let i=0;i<=25*60;i++){
    }
    if(surface===-10){loss++;continue}
    const dz=(leg.touch.z-surface)*1000;
+   if(!Number.isFinite(dz))throw Error('Lost finite position of the foot');
    gaps.push(Math.abs(dz));
    if(Math.abs(dz)>.49){
      bad++;byLeg[index]=(byLeg[index]||0)+1;

@@ -1,6 +1,7 @@
 // Fish-local dimensions. All parts of the jaw share their edge vertices
 // and the same displacement law, including the inside of the mouth.
 import {v,mix,smooth,clamp,PI,TAU} from './base.js';
+import {plan,arcAt,muscle} from './profiles.js';
 import {makeEye} from './eyes.js';
 
 const sq=x=>x*x;
@@ -15,14 +16,12 @@ function normal(sample,s,t,flip=1){
 export function anatomy(kind,rows,eye,profile,skin,body){
  const copper=kind===1,silver=kind===0,goby=kind===3;
  const [ex,ey,er]=eye;
- const hinge=copper?.441:kind===7?.421:goby?.368:silver?.401:.39;
+ const chart=plan(kind);
+ const [hinge,mouthY,corner,mouthRise]=chart.muzzle;
  const snout=rows.at(-1)[0];
- const mouthY=copper?-.024:kind===7?-.037:goby?.0015:silver?.006:-.038;
- const base=copper?.168:silver?.243:goby?.202:.206;
- const span=copper?.254:silver?.138:goby?.144:.235;
- const mid=copper?-.008:silver?.007:goby?.013:.014;
+ const {span,mid}=chart.tissue;
  function arc(f){
-   return base+sq(f-.534)*(goby?.159:.188)-.007*Math.sin(f*5.1+.8);
+   return arcAt(kind,f);
  }
  function edge(f){return Math.pow(Math.max(0,Math.sin(PI*f)),.62)}
  // Lookup table sampled once per body. The lateral derivative stays
@@ -40,14 +39,11 @@ export function anatomy(kind,rows,eye,profile,skin,body){
  }
  function width(row,y,shape=true){
    const [x,top,bot,half]=row;
-   const c=clamp(2*(y-bot)/(top-bot)-1,-1,1);
-   let z=half*Math.sqrt(1-c*c)*(1+.12*c);
+   let z=muscle(kind,x,y,top,bot,half);
    if(!shape)return z;
-   z*=1.+.028*Math.sin((y-.028)*34)*smooth(.33,-.01,x);
    z*=1.-.097*bell((y-ey)/(1.31*er))*bell((x-ex)/(1.38*er));
    const k=(y-mid)/span+.51;
    if(k>0&&k<1)z-=.0034*bell((x-arc(k))/.018)*edge(k);
-   if(goby)z*=1.+.057*bell((x-.287)/.096)*bell((y+.028)/.05);
    return Math.max(0,z);
  }
  function widthAt(x,y){return width(rowAt(x),y)}
@@ -58,12 +54,14 @@ export function anatomy(kind,rows,eye,profile,skin,body){
    return v(x,y,Math.max(.0005,width(row,y)-.0016));
  }
  const drive=x=>smooth(hinge,snout,x);
- const count=92,sides=36,mouthRise=goby?.014:silver?.0048:.0066;
+ const count=128,sides=48;
  const tuck=1.+.072*bell(-.246/.191)-.041;
  function line(row){
    const [x,top,bot]=row,mid=(top+bot)*.5;
    const t=drive(x);
-   return mix(mid,mouthY+(goby?-.005:.003)*Math.sin(t*PI),smooth(hinge-.028,snout-.019,x));
+   const level=mix(corner,mouthY,t)+(goby?-.003:.0027)*Math.sin(t*PI);
+   const h=(top-bot)*.14;
+   return clamp(mix(mid,level,smooth(hinge-.043,hinge,x)),bot+h,top-h);
  }
  // Two hemi-ellipses meet at the oral commissure. The jaw influence is
  // exactly zero behind the corner of the mouth.
@@ -75,13 +73,9 @@ export function anatomy(kind,rows,eye,profile,skin,body){
      let y=mix(line(row),jaw>0?top:bot,c);
      let z=width(row,y)*Math.sign(Math.cos(theta));
      z*=1.+u*(.072*bell((c-.246)/.191)-.041*bell(c/.122));
-     // A soft transition from the shoulder to the median fin. The
-     // cleithrum, lateral line and cleaner's contact patch stay put.
-     if(!goby&&!silver&&c>.773){
-       const blend=smooth(-.32,-.205,x)*smooth(jaw>0?.176:.068,jaw>0?.031:-.1,x);
-       const lift=(copper?(jaw>0?.042:.031):kind===7?.059:jaw>0?.023:.011)*blend;
-       y+=jaw*lift*smooth(.777,.998,c)**2;
-       z*=1.-.146*blend*smooth(.841,1.,c);
+     if(goby&&jaw>0){
+       const crest=bell((x-ex)/.057)*smooth(.73,.997,c);
+       y-=.017*crest*bell(z/.032);
      }
      return v(x,y,z);
    };
@@ -138,14 +132,15 @@ export function anatomy(kind,rows,eye,profile,skin,body){
    // Free edge of the operculum with a thin rolled lip. The forward end
    // buries itself in the cheek so it can pivot without breaking the skin.
    function plate(u,f){
-     const rear=arc(f),x=mix(rear,ex-.012-.013*edge(f),u);
-     const y=mid+span*(f-.51);
-     const base=widthAt(x,y);
-     const lift=(.0036+.0048*bell((u-.127)/.173))*(1.-smooth(.107,.91,u));
+     const rear=arc(f),x=mix(rear,ex-(silver?.044:.012)-.013*edge(f),u);
+     const row=rowAt(x);
+     const y=clamp(mid+span*(f-.51),row[2]+.0056,row[1]-.0056);
+     const base=width(row,y);
+     const lift=(kind===2?1.:silver?.538:.687)*(.0036+.0048*bell((u-.127)/.173))*(1.-smooth(.107,.91,u));
      const height=base+lift*edge(f)-.0028*smooth(.55,.982,u)-.0014*(1.-edge(f));
      return v(x,y,side*Math.max(.0001,height));
    }
-   skin(body,21,34,2,(u,f)=>{
+   skin(body,31,42,2,(u,f)=>{
      const p=plate(u,f);
      return [p,normal(plate,u,f,side),u,f,side];
    });
@@ -156,13 +151,13 @@ export function anatomy(kind,rows,eye,profile,skin,body){
      p.z-=side*(.0089*u+.003*Math.sin(u*PI));
      return p;
    }
-   skin(body,7,34,14,(u,f)=>[fold(u,f),normal(fold,u,f,side),u,f,side]);
+   skin(body,7,42,14,(u,f)=>[fold(u,f),normal(fold,u,f,side),u,f,side]);
 
    // Small paired nares sunk into a raised, irregular rim.
    for(let i=0;i<2;i++){
-     const h=copper?ex+.031+i*.0062:ex+er*(1.21+i*.24);
-     const y=copper?ey-.027-i*.0043:ey-(goby?.027:.014)-.0042*i;
-     const rr=(copper?.0024:.0029)*(i?.58:1);
+     const h=copper?ex+.034+i*.0062:ex+er*(kind===2?1.402+i*.174:1.308+i*.207);
+     const y=copper?ey-.024-i*.004:ey-(goby?.027:kind===2?.019:silver?-.005:.014)-.0032*i;
+     const rr=(copper?.0017:silver?.00184:.00225)*(i?.61:1);
      const nose=(u,j)=>{
        const a=TAU*u,r=j*1.9;
        const x=h+rr*r*Math.cos(a);

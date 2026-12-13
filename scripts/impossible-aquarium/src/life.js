@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
+import {propel} from './spine.js';
 import {buildFish,fishBatch} from './fish.js';
 import {bed} from './geology.js';
 
@@ -235,7 +236,7 @@ export function residents(w){
  function add(kind,size,seed){
    const f=buildFish(w.fauna,w.U,kind,size,seed);
    f.p=f.root.position;f.q=f.root.quaternion;f.name=names[kind];f.heading=v(1);f.urge=v();f.offset=v();
-   f.vel=v();f.phase=seed*TAU;f.wiggle=0;
+   f.vel=v();f.phase=seed*TAU;f.paddle=seed*36.87;f.wiggle=0;
    actors.push(f);return f;
  }
  const silver=add(0,.433,.21),copper=add(1,.486,.67),tang=add(2,.503,.43),goby=add(3,.236,.34),lemon=add(7,.376,.91);
@@ -381,7 +382,7 @@ export function residents(w){
    const delta=.19;
    for(const f of actors){
      const {kind,seed,size,p,q,uniforms,heading}=f;
-     if(snap){f.urge.setScalar(0);f.offset.setScalar(0);f.phase=e*5.3+seed*TAU}
+     if(snap){f.urge.setScalar(0);f.offset.setScalar(0);f.phase=(e*5.3+seed*TAU)%TAU;f.paddle=(e*8.369+seed*36.87)%TAU}
      spring(f,dt);
      const guiding=f.young&&w.guide?.active;
      if(guiding){
@@ -450,10 +451,7 @@ export function residents(w){
        const gap=w.reef.distance(lip.x,lip.y,lip.z);
        if(gap<.005)p.addScaledVector(w.reef.normal(lip.x,lip.y,lip.z),.005-gap);
      }
-     uniforms.bend.value=damp(uniforms.bend.value,clamp(turn.y*5.3,-.7,.7),9.,dt);
-     f.phase+=dt*(3.94+speed*7.13+.53*Math.sin(e*2.14+seed));
-     uniforms.finPhase.value=f.phase;uniforms.speed.value=.12+.77*speed;
-     uniforms.brake.value=.14+.85*stand;
+     propel(f,e,dt,snap,speed,stand,turn.y);
    }
    for(const g of groups)flock(g,t,e,dt,snap,live);
  }
