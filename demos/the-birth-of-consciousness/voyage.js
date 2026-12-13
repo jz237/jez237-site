@@ -58,6 +58,7 @@ bind('hold',()=>halt=!halt)
 bind('free',()=>explore(!free))
 bind('next',jump)
 bind('music',()=>$('#music').textContent=music.toggle()?'♫ On':'♪ Sound')
+$('#bodyBass').oninput=e=>{music.body=+e.target.value/100;$('#musicAmount').textContent=e.target.value+'%'}
 $('#bass').oninput=e=>{music.bass=+e.target.value/100;$('#amount').textContent=e.target.value+'%'}
 bind('still',()=>quiet=!quiet)
 bind('titles',()=>titles=!titles)

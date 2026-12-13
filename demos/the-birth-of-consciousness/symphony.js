@@ -1,8 +1,24 @@
 // Live score: each stop transposes the model. Accelerations open the filters and
 // pull a stereo noise band along the curve. The music clock runs during free flight.
 export function score(){
- let meter,ctx,bus,scoreBus,sub,level,rumble,bass=.85,wind,filter,pan,voices=[],prev=-1,enabled=false,pause=false,cursor=0
+ let meter,ctx,bus,scoreBus,sub,level,rumble,bass=.85,wind,filter,pan,voices=[],resonator,body=.78,step=0,prev=-1,enabled=false,pause=false,cursor=0
  const roots=[38,45,43,41,34,38,43,36,33,45,38,35,40,36,38]
+ // Each row is a route. Scale degrees: fundamental, fifth, octave, tenth,
+ // ninth. Rests leave the bottom octave free for the arrival and launch.
+ const phrases=[
+   [0,-1,1,2,0,-1,3,1], // wormhole: circling fifths
+   [0,2,0,1,0,2,1,2],   // warp: alternating octaves
+   [0,-1,-1,1,3,2,1,0], // slingshot: climb and fall
+   [0,4,-1,2,-1,1,3,-1],// refraction: broken chord
+   [0,-1,1,-1,2,-1,1,-1],// fold: half time
+   [0,1,0,-1,3,2,1,-1]  // hyperspace: 3 + 3 + 2
+ ]
+ const patterns=[
+   [0,.165,.33,.66,.83],[0,.125,.25,.375,.625,.75,.875],
+   [.03,.29,.62,.69,.77],[.02,.19,.235,.54,.63,.84],
+   [.14,.39,.64,.89],[0,.1875,.375,.5,.6875,.875]
+ ]
+ let bassNote,bassAmp
  function start(){
  if(ctx){ctx.resume();return}
  ctx=new AudioContext();bus=ctx.createGain();bus.gain.value=0
@@ -18,6 +34,11 @@ export function score(){
  sub=ctx.createOscillator();level=ctx.createGain();level.gain.value=0
  sub.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(5),Float32Array.of(0,1,.28,.18,.09)))
  sub.connect(level).connect(bus);sub.start()
+ // One monophonic line, not a new oscillator per beat. Its upper partials
+ // carry the same note through headphones and smaller speakers.
+ bassNote=ctx.createOscillator();bassAmp=ctx.createGain();bassAmp.gain.value=0
+ bassNote.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(6),Float32Array.of(0,1,.42,.21,.13,.05)))
+ bassNote.connect(bassAmp).connect(bus);bassNote.start()
  const buffer=ctx.createBuffer(2,ctx.sampleRate*4,ctx.sampleRate)
  for(let side=0;side<2;side++){
  let x=buffer.getChannelData(side);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}
@@ -26,7 +47,7 @@ export function score(){
  // fundamental centred so the wave survives downmixes and headphone playback.
  const low=ctx.createBiquadFilter(),mono=ctx.createGain()
  mono.channelCount=1;mono.channelCountMode='explicit'
- low.type='bandpass';low.frequency.value=81;low.Q.value=.93
+ resonator=low;low.type='bandpass';low.frequency.value=81;low.Q.value=1.24
  rumble=ctx.createGain();rumble.gain.value=0
  noise.connect(mono).connect(low).connect(rumble).connect(bus)
  filter=ctx.createBiquadFilter();filter.type='bandpass';filter.Q.value=.8
@@ -50,15 +71,18 @@ export function score(){
    return d<0?0:(1-Math.exp(-d/.024))*Math.exp(-d/decay)
  }
  const kick=.6*hit(.075,.52)+hit(.475,.92)+.68*hit(.815,.65)
+ const drive=patterns[leg].reduce((sum,at)=>sum+hit(at,leg===4?.59:.27),0)
  const pulse=.5+.5*Math.cos((t*1.75+leg/6)*Math.PI*2)
  const fundamental=root/2
  const hz=fundamental*(1+.34*kick**3+.009*k*Math.sin(leg+warp*53))
- if(prev!==id){prev=id;cursor=t+.15;sub.frequency.setTargetAtTime(hz,t,.055)}
+ if(prev!==id){prev=id;cursor=t+.15;step=0;bassAmp.gain.cancelScheduledValues(t);bassAmp.gain.setTargetAtTime(0,t,.04);sub.frequency.setTargetAtTime(hz,t,.055)}
  else sub.frequency.setTargetAtTime(hz,t,.022)
- const thrust=.082+.042*pulse+bass*(k*(.4+.075*pulse)+.57*kick)
+ // One root per destination, with a low fifth ringing under the turbulence.
+ resonator.frequency.setTargetAtTime(root*1.5*(1-.20*kick),t,.085)
+ const thrust=body*(.166+.061*pulse)*(1-.49*k*bass)+bass*(k*(.40+.081*pulse+.27*drive)+.57*kick)
  const tail=hit(.11,1.58)+hit(.51,2.14)+hit(.85,1.19)
  const roll=.74+.19*Math.sin(93*warp+leg)+.07*Math.sin(155*warp)
- rumble.gain.setTargetAtTime(bass*(.42*k+2.45*tail*roll),t,.042)
+ rumble.gain.setTargetAtTime(bass*(.42*k+2.45*tail*roll+.82*drive),t,.042)
  level.gain.setTargetAtTime(thrust,t,.032)
  for(let [i,{v,g}] of voices.entries()){
  let note=[0,7,12,id%3?15:16,19,26,31,36,43][i]
@@ -71,12 +95,26 @@ export function score(){
  v.frequency.value=root*2**((line[(j+id)%line.length]+(id%2?12:0))/12)
  g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.057,a+.021);g.gain.exponentialRampToValueAtTime(.0001,a+2.8)
  p.pan.value=Math.sin(t*1.2)*.71;v.connect(g).connect(p).connect(scoreBus);v.start(a);v.stop(a+2.9)
- cursor=a+(.64-.4*k)*(j%7===0?2:1)
+ const interval=(.64-.4*k)*(j%7===0?2:1)
+ // Articulate the low voice on the same audio clock as the high plucks.
+ const degree=phrases[leg][step%8],accent=step%4===0?1:.76
+ step++
+ if(degree>=0){
+   const semitones=[0,7,12,id%3?15:16,14][degree]
+   const pitch=fundamental*2**(semitones/12)
+   // During root beats the sustained sub already owns the fundamental.
+   bassNote.frequency.setValueAtTime(degree===0?root:pitch,a)
+   const strength=body*accent*(.26+.08*(degree===1))*(1-.68*k*bass)
+   bassAmp.gain.setValueAtTime(0,a)
+   bassAmp.gain.linearRampToValueAtTime(strength,a+.024)
+   bassAmp.gain.exponentialRampToValueAtTime(.0001,a+interval*.96)
+ }
+ cursor=a+interval
  }
  pan.pan.setTargetAtTime(Math.sin(warp*12+leg)*.74,t,.071)
  filter.frequency.setTargetAtTime(115+1700*k*(1+.43*Math.sin(warp*6.28+leg)),t,.09)
  wind.gain.setTargetAtTime(.026+.28*k,t,.085)
  }
- return {tick,get bass(){return bass},set bass(value){if(Number.isFinite(value))bass=Math.max(0,Math.min(1,value))},get meter(){return meter},toggle(){start();enabled=!enabled;bus.gain.setTargetAtTime(enabled&&!pause?.75:0,ctx.currentTime,.16);return enabled},
+ return {tick,get body(){return body},set body(value){if(Number.isFinite(value))body=Math.max(0,Math.min(1,value))},get bass(){return bass},set bass(value){if(Number.isFinite(value))bass=Math.max(0,Math.min(1,value))},get meter(){return meter},toggle(){start();enabled=!enabled;bus.gain.setTargetAtTime(enabled&&!pause?.75:0,ctx.currentTime,.16);return enabled},
  hidden(b){if(ctx)b?ctx.suspend():ctx.resume()}}
 }
