@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {surfaceField} from './surface.js';
 import {v,up,TAU,PI,rng,smooth,gate,additive,clamp,unit,mix,key,forward} from './base.js';
 import {common,lens} from './light.js';
 import {silverTrack,copperTrack,tangVisit,tailFlick} from './life.js';
@@ -24,7 +25,7 @@ function dots(w,n,attributes,source,extra={},order=10){
    g.setAttribute(k,a);
  }
  const uniforms={...w.U,...extra};
- const m=new T.ShaderMaterial(additive({uniforms,vertexShader:common+lens+`
+ const m=new T.ShaderMaterial(additive({uniforms,vertexShader:common+lens+surfaceField+`
    uniform vec2 eyeSize;
    varying vec3 fire;
    varying float power,weight;
@@ -51,7 +52,8 @@ function sky(w){
      mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
      p.xz=rot*p.xz;
      p+=.12*current(p,time,surge);
-     p=normalize(p)*(5.917-.116*traits.w);
+     vec3 sea=normalize(p);
+     p=sea*(5.917-.116*traits.w+tideAt(sea).w);
      float front=smoothstep(500.,526.,t);
      float delay=5.3*r+1.89*pulse+seed;
      float light=smoothstep(498.3+delay,511.+delay,t)*(1.-smoothstep(536.+seed*4.,553.+seed*4.,t));
@@ -127,7 +129,9 @@ function strokes(w){
      float dusk=(1.-smoothstep(494.,503.,t))*(1.-day);
      float d=distance(p,cameraPosition);
      float bright=.35+.65*seed.x;
-     p=normalize(p)*min(length(p),5.935);
+     float reach=length(p);
+     vec3 site=p/max(.0001,reach);
+     if(reach>5.317)p=site*(min(reach,5.935)+smoothstep(5.317,5.831,reach)*tideAt(site).w);
      fire=mix(vec3(.016,.27,1.26),vec3(.11,1.716,2.14),seed.x);
      fire+=vec3(.34,.22,.11)*heat;
      if(kind>.74)fire=mix(fire,vec3(.08,.85,1.72),.31);

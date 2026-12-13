@@ -3,6 +3,9 @@ import {v,unit,put,params,floorY,rng,sat,clamp,smooth} from './base.js';
 import {lighting,common} from './light.js';
 import {photonMap,mipTarget,reservoir,horizon,quad,waterLens} from './water.js';
 import {gallery} from './gallery.js';
+import {beads} from './beads.js';
+import {clearance,waterFront} from './surface.js';
+import {chooseGrowth} from './growth.js';
 import {upwelling} from './sandlight.js';
 
 const filter=`
@@ -140,10 +143,12 @@ export function stage(canvas,{test=false}={}){
    U.sunMat.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
  }
  placeLight();
+ const ripples=beads(U,air);
  const caustics=photonMap(U,mobile,renderer);
  const waves=reservoir(U),lens=waterLens(U),composite=quad(U,film),bright=quad(U,filter);
  const {floor,walls}=gallery(U,air,test);
  const sky=horizon(U,scene);
+ const interfacePass=waterFront(U,sky.geometry,hdr);
  const main=target(2,2,true,hdr),mirror=target(2,2,true,hdr),water=target(2,2,false,hdr),refraction=target(2,2,false,hdr),bloom=target(2,2,false,hdr);
  bloom.texture.minFilter=T.LinearMipmapLinearFilter;
  U.mirror.value=refraction.texture;
@@ -151,7 +156,8 @@ export function stage(canvas,{test=false}={}){
  const smap=(n)=>{
    const a=new T.WebGLRenderTarget(n,n);
    a.depthTexture=new T.DepthTexture(n,n,T.UnsignedIntType);
-   a.depthTexture.minFilter=a.depthTexture.magFilter=T.NearestFilter;
+   a.depthTexture.minFilter=a.depthTexture.magFilter=T.LinearFilter;
+   a.depthTexture.compareFunction=T.LessEqualCompare;
    return a;
  };
  const plants=smap(mobile?1024:2048),swimmers=smap(mobile?512:1024);
@@ -159,6 +165,11 @@ export function stage(canvas,{test=false}={}){
  function shadows(bake){
    scene.overrideMaterial=depthMat;sky.visible=air.visible=mist.visible=false;land.visible=bake;fauna.visible=!bake;
    if(bake&&api.reef?.detail)api.reef.detail(sunCam,true);
+   if(bake&&api.plants)for(const item of api.plants.list){
+     const g=item.geometry;
+     if(g.midIndex)g.setIndex(g.midIndex);
+     if(item.userData.buds)item.userData.buds.visible=false;
+   }
    if(api.life)for(const f of api.life.actors)f.edge.visible=false;
    renderer.setRenderTarget(bake?plants:swimmers);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;sky.visible=air.visible=mist.visible=fauna.visible=land.visible=true;
@@ -214,10 +225,11 @@ export function stage(canvas,{test=false}={}){
  function draw(cam,raw,out){
    U.invP.value.copy(cam.projectionMatrixInverse);U.wCam.value.copy(cam.matrixWorld);
    U.eyeSize.value.set(raw.width,raw.height);
+   interfacePass(renderer,cam,raw,cam===reflected);
    renderer.setRenderTarget(raw);renderer.render(scene,cam);
    U.frame.value=raw.texture;lens(renderer,out);
  }
- const dir=v(),volume=new T.Frustum(),proj=new T.Matrix4(),ball=new T.Sphere(v(),6.18);
+ const dir=v(),volume=new T.Frustum(),proj=new T.Matrix4(),ball=new T.Sphere(v(),6.39);
  function detail(cam,distant,secondary){
    // Pick a ring density by projected edge size. The small hysteresis gap
    // keeps a swaying observer from flicking back and forth between meshes.
@@ -226,6 +238,18 @@ export function stage(canvas,{test=false}={}){
    const limit=clamp(pixels*.00324*quality,.98,7.4);
    const configure=patch=>{
      const g=patch.geometry,s=g.boundingSphere;
+     if(g.ranges){
+       chooseGrowth(g,cam,pixels,quality,secondary);
+       const cups=patch.userData.buds;
+       if(cups){
+         const h=cups.geometry;
+         const metric=pixels*quality*s.radius/Math.max(.063,s.center.distanceTo(cam.position)-s.radius*.653);
+         cups.visible=!distant&&metric>(cups.visible?227:283);
+         if(cups.visible)h.setIndex(metric>1540&&!secondary?h.nearIndex:metric>726?h.midIndex:h.farIndex);
+       }
+       patch.frustumCulled=!distant;
+       return;
+     }
      const d=s.center.distanceTo(cam.position)-s.radius*.75;
      const full=d<limit*(g.index===g.nearIndex?1.14:1);
      g.setIndex(full?g.nearIndex:g.farIndex);
@@ -248,14 +272,14 @@ export function stage(canvas,{test=false}={}){
  }
  function render(out=null){
    if(api.life)for(const g of api.life.groups)g.select(camera);
-   renderer.info.reset();caustics.render(renderer);
+   ripples();renderer.info.reset();caustics.render(renderer);
    // Keep both projections registered, including while scrubbing through sunset.
    const sunMoved=source.distanceToSquared(U.sun.value)>2.5e-7;
    if(sunMoved){placeLight();shadows(true)}
    if(sunMoved||frames%2===0||U.low.value<.5||U.photo.value)shadows(false);
    if(!U.low.value||sunMoved||frames%2===0||U.photo.value)bounce?.();
    frames++;
-   const y=camera.position.y,dist=camera.position.length();
+   const y=camera.position.y,dist=6+clearance(U,camera.position);
    // Skip the floor reflection if the lower ray of the view clears
    // the opposite side of the gallery.
    const bottom=Math.asin(camera.getWorldDirection(dir).y)-camera.fov*Math.PI/360;
@@ -314,7 +338,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
+ const api={refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  return api;
 }

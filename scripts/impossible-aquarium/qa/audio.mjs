@@ -23,7 +23,7 @@ try{
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  if(opts.path){
    const rows=JSON.parse(fs.readFileSync(opts.path,'utf8'));
-   const coordinates=rows.map(row=>[...row[1],...row[2]]);
+   const coordinates=rows.map(row=>[...row[1],...row[2],row[14]??Math.hypot(...row[1])]);
    await page.evaluate(poses=>window.track=poses,coordinates);
  }
  const test=async(task)=>{
@@ -51,8 +51,8 @@ try{
        if(window.track){
          const m=(window.track.length-1)*Math.min(t,600)/600,k=Math.floor(m);
          const q=window.track[k],r=window.track[Math.min(window.track.length-1,k+1)];
-         const [x,y,z,dx,dy,dz]=q.map((v,i)=>v+(m-k)*(r[i]-v));
-         pose={pos:{x,y,z},aim:{x:x+dx,y:y+dy,z:z+dz}};d=Math.hypot(x,y,z);
+         const [x,y,z,dx,dy,dz,boundary]=q.map((v,i)=>v+(m-k)*(r[i]-v));
+         pose={pos:{x,y,z},aim:{x:x+dx,y:y+dy,z:z+dz}};d=boundary;
        }
        out.tick(t,d,levels,free,at,i===0,pose);
        if(change&&i>299&&i<347&&i%3===0)out.gesture(.76,.35,at);

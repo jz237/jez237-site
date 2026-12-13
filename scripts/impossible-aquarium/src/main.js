@@ -101,7 +101,7 @@ async function boot(){
      go=null;app.mode='play';app.t=clamp(t,0,end-.001);directorWeight=1;
      startFade=app.e+.57;render(0,true);
    }else if(app.mode!=='pause'||app.custom||w.roam>.01){transition(2.16,w.roam>.01||fromNote)}
-   app.custom=false;app.mode='play';app.sound.step(app.t,app.pose.pos.length(),false,true);
+   app.custom=false;app.mode='play';app.sound.step(app.t,6+w.gap(app.pose.pos),false,true);
  }
  function drift(direct=false){
    if(guide.locked||guide.asked)guide.release();
@@ -160,7 +160,7 @@ async function boot(){
    if(coverMode)p=cover(e,aspect(),app.reduced);
    else if(playing||instant&&mode!=='drift')p=(app.reduced?reducedView:director)(w,t,aspect());
    else if(mode==='free')p=guide.locked?guide.camera(aspect()):nav.move(dt);
-   else if(mode==='drift')p=drifting((e-driftStart)*(app.reduced?.32:1),aspect());
+   else if(mode==='drift')p=drifting((e-driftStart)*(app.reduced?.32:1),aspect(),w);
    else if(spectate&&w.encounters.ray.age>=0){
      const {age,view}=w.encounters.ray;
      if(stillView&&age>=12.37&&stillView<12.37){
@@ -186,7 +186,7 @@ async function boot(){
    app.pose=p;
    if(startFade>e){$('curtain').style.opacity=smooth(0,.56,startFade-e)*.92}
    else if(startFade){$('curtain').style.opacity='0';startFade=0}
-   app.sound.step(t,p.pos.length(),!playing,instant,p);
+   app.sound.step(t,6+w.gap(p.pos),!playing,instant,p);
    w.view(p);if(instant)updateDetail(story,e);
    w.encounters.update(story,e,dt,instant,!playing&&!coverMode);
    w.render();
@@ -247,7 +247,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.9.0';
+ const VERSION='1.10.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

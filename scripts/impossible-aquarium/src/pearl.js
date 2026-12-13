@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {v,unit,up,PI,TAU,gate,clamp,mix,smooth,key,put,rng} from './base.js';
+import {altitude} from './surface.js';
 import {common,lens,marine} from './light.js';
 
 // A bubble is air in water, the falling drop water in air. They exchange
@@ -88,6 +89,10 @@ export function pearl(w){
    p.set(...key(t,climb,.97));
    p.x+=.023*Math.sin(4.97*e)+.017*Math.cos(2.62*e);
    p.z+=.012*Math.sin(e*5.81);
+   if(t>548.36&&t<551.06){
+     const delta=altitude(U,p.clone().normalize());
+     p.setLength(p.length()+smooth(548.361,550.236,t)*delta);
+   }
    const burst=gate(t,533.9,535.3,550.777,551.048);
    const speed=1.+.041*Math.sin(e*16.1);
    bubble.visible=burst>.001;

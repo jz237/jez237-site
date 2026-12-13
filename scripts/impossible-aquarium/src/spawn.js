@@ -2,6 +2,7 @@
 // Sample the actual corallite branches so each bundle rests on its parent
 // before joining the rising cloud. The reef RNG stream is untouched.
 import * as T from 'three';
+import {surfaceField} from './surface.js';
 import {rng,put,unit,clamp,cameraPose} from './base.js';
 import {common,marine,lens} from './light.js';
 
@@ -9,13 +10,13 @@ const when=20*60+30,span=156;
 function packets(w){
  const R=rng(69237),roots=[],events=[];
  const colonies=new Map();
- const rate=.316,thin=rng(858);
+ const rate=.213,thin=rng(858);
  for(const mesh of w.plants.list){
-   const {life:b,position:p,normal:n}=mesh.geometry.attributes;
-   for(let i=0;i<p.count;i++){
-     if(b.getX(i)!==0||b.getY(i)<.61||n.getY(i)<.07)continue;
-     const seed=b.getW(i);
-     let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const {mouths,seed}=mesh.userData;
+   if(!mouths)continue;
+   for(let i=0;i<mouths.length;i+=6){
+     if(mouths[i+4]<.07)continue;
+     let x=mouths[i],y=mouths[i+1],z=mouths[i+2];
      if(!colonies.has(seed)){
        // The small table growing into the channel opens first.
        const first=x> -1.8&&x<-.42&&z>-.59&&z<.65&&y>-.1;
@@ -32,7 +33,7 @@ function packets(w){
      const speed=R(.047,.091),phase=R(),color=R(.0,.27)+colony.hue*.73;
      if(w.mobile&&thin()<.463)continue;
      colony.amount++;
-     roots.push(x+n.getX(i)*offset,y+n.getY(i)*offset,z+n.getZ(i)*offset,size);
+     roots.push(x+mouths[i+3]*offset,y+mouths[i+4]*offset,z+mouths[i+5]*offset,size);
      events.push(colony.start+delay,speed,phase,color);
    }
  }
@@ -52,7 +53,7 @@ function packets(w){
  g.instanceCount=roots.length/4;
  return {g,colonies:[...colonies.values()].filter(c=>c.amount>0)};
 }
-const vertex=common+lens+`
+const vertex=common+lens+surfaceField+`
  attribute vec4 origin,schedule;
  uniform float tide;
  varying vec3 P,N;
@@ -80,7 +81,10 @@ const vertex=common+lens+`
    // Write no fragment outside the curved surface. At the top the
    // bundles drift along the meniscus and separate before vanishing.
    float range=length(p);
-   p*=min(1.,5.949/max(.087,range));
+   if(range>5.436&&range<6.58){
+     float wave=tideAt(p/range).w*smoothstep(5.436,5.884,range);
+     p*=(min(range,5.949)+wave)/range;
+   }
    float scale=smoothstep(-17.,-9.,age)*(1.-smoothstep(5.94,6.57,range))*(1.-smoothstep(137.,156.,tide));
    if(scale<.004){
      gl_Position=vec4(2.,2.,2.,1.);

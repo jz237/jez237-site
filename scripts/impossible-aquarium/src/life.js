@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {inwardBound} from './surface.js';
 import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
 import {anticipate,separate} from './school.js';
 import {propel} from './spine.js';
@@ -207,7 +208,13 @@ export function clearOfReef(w,p,r,flowers=true){
      p.addScaledVector(n,r-gap+.003);
    }
  }
- p.clampLength(0,5.973-r);
+ // Swim below the deepest possible trough. The small cushion near
+ // the edge blends into the normal approach to avoid a sharp turn.
+ const len=p.length();
+ if(len>5.2){
+   const edge=5.979-inwardBound(p.y/len)-r*1.132;
+   if(len>edge-.153)p.setLength(edge-.153*Math.exp(-(len-edge+.153)/.153));
+ }
  return p;
 }
 function locate(w,fish,t,e){

@@ -1,4 +1,5 @@
 import {v,key,gate,clamp,sat,PI,mix,smooth,cameraPose} from './base.js';
+import {altitude} from './surface.js';
 import {projectToWater} from './life.js';
 
 export const chapters=[
@@ -28,6 +29,7 @@ export function cues(w,t,e,day,film,instant){
  ]){
    if(w.lastTime<at&&t>=at||instant&&t>=at&&t-at<9.6)waves.strike(v(...pt).normalize(),power,e-(t-at));
  }
+ w.refreshSurface?.();
  w.lastTime=t;
 }
 export function frame(p,a,f=44,iris=0,focus=0,shift=0){
@@ -101,6 +103,13 @@ const hall=[
  [137,-1.19,-2.011,3.05,.117,-1.84,3.22,48,.132,1.32,0],
  [140,-.832,-2.16,3.548,.321,-2.025,2.814,46,.149,1.48,0]
 ];
+// Keep the directed crossing on its planned path relative to the moving
+// water. Outside the narrow band the camera moves in the fixed gallery.
+function cross(w,p){
+ const d=p.length();
+ const lock=1.-smooth(.154,.869,Math.abs(d-6.));
+ if(lock>0)p.setLength(d+lock*altitude(w.U,p.clone().normalize()));
+}
 export function director(w,t,aspect){
  if(t>=140&&t<225)return compose(cleaning(w,t),aspect);
  if(t>=540)return compose(dawn(w,t),aspect);
@@ -124,6 +133,7 @@ export function director(w,t,aspect){
  }
  const s=fly(t,hall,.97);
  if(t>61&&t<136){
+    cross(w,s.pos);
     let lock=gate(t,61,72,120,126)+gate(t,129,132,134,136);
     const a=projectToWater(w.life.copper.p,s.pos);
     s.aim.lerp(a,Math.max(lock*.87,(1.-smooth(.49,1.39,aspect))*.67*gate(t,118,124,131,136)));
@@ -162,7 +172,7 @@ const longSwim=[
  [525,1.262,-2.425,18.93,.062,-.975,-.221,46],
  [550,3.67,-2.84,19.03,0,-.81,0,46]
 ];
-export function drifting(e,aspect){
+export function drifting(e,aspect,w){
  const t=(e+2.943*Math.sin(e*.026)+4.57*Math.sin(e*.01614))%550;
  const p=fly(t,longSwim,.901);
  const near=smooth(10,5,p.pos.length());
@@ -170,6 +180,7 @@ export function drifting(e,aspect){
  p.aim.y+=.14*Math.cos(e*.0649)+near*.084*Math.cos(e*.095);
  p.pos.y+=.108*Math.cos(e*.0352);
  p.fov+=1.9*Math.sin(e*.041);
+ if(w)cross(w,p.pos);
  return compose(p,aspect);
 }
 
@@ -396,6 +407,7 @@ const ascentTilt=[
 ];
 function dawn(w,t){
  let p=fly(t,t<580?rise:last,.875);
+ if(t<557)cross(w,p.pos);
  if(t<551.84){
     let a=w.pearl.bubble.position,k=gate(t,540,541.53,549.6,551.05);
     p.aim.lerp(a,.252*k);

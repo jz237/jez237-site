@@ -32,7 +32,7 @@ try{
    let fish=followers.map((f,i)=>{
      let pt=f.p,tmp=pt.clone().project(cam),nose=pt.clone().addScaledVector(f.heading,.438*f.size),tail=pt.clone().addScaledVector(f.heading,-.408*f.size);
      let clearance=Math.min(d(pt)-f.size*.16,d(nose)-f.size*.024,d(tail)-f.size*.04);
-     let edge=6-Math.max(pt.length(),nose.length(),tail.length());
+     let edge=w.gap?-Math.max(w.gap(pt),w.gap(nose),w.gap(tail)):6-Math.max(pt.length(),nose.length(),tail.length());
      let bank=r.sandGap(pt.x,pt.y,pt.z);
      return [coords(pt),coords(tmp),round(clearance),round(edge),round(bank)];
    });
@@ -40,7 +40,7 @@ try{
    let passage=members.filter(f=>f.p.z>-.65&&f.p.z<.65&&f.p.y<0).length;
    let contact=0;
    for(const f of members)if(d(f.p)<.036)contact++;
-   rows.push([+time,coords(eye),coords(dir),round(fov),round(dist),round(floor),round(flora),which,round(speed),round(angle),round(slew),fish,passage,contact]);
+   rows.push([+time,coords(eye),coords(dir),round(fov),round(dist),round(floor),round(flora),which,round(speed),round(angle),round(slew),fish,passage,contact,round(w.gap?6+w.gap(eye):eye.length())]);
    last={eye:eye.clone(),dir,fov};
   }
   return rows;

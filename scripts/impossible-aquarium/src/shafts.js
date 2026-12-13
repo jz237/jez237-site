@@ -2,7 +2,7 @@
 // first solid object. Both the stone and the live animals interrupt it.
 // The volume is integrated in HDR space before the surface reflection.
 export const suspended=/*glsl*/`
- uniform sampler2D shadow,swimmerShadow;
+ uniform sampler2DShadow shadow,swimmerShadow;
  uniform mat4 sunMat;
  uniform float photo;
  uniform vec4 visitor;
@@ -29,10 +29,8 @@ export const suspended=/*glsl*/`
      if(j>=steps)break;
      float u=(float(j)+mix(seed,1.-seed,mod(float(j),2.)))/count;
      vec3 d=entry+path*u;
-     float reef=textureLod(shadow,d.xy,0.).r;
-     float animal=textureLod(swimmerShadow,d.xy,0.).r;
-     float free=smoothstep(-.00041,.0033,reef-d.z+.0011);
-     float clear=smoothstep(-.0024,.0069,animal-d.z+.00134);
+     float free=textureLod(shadow,vec3(d.xy,d.z+.000345),0.);
+     float clear=textureLod(swimmerShadow,vec3(d.xy,d.z+.00091),0.);
      float weight=free*mix(mix(.31,.026,visitor.w),1.,clear);
      vec3 point=start+ray*(u*travel);
      vec2 waterPath=ball(point,sun);

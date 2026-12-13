@@ -19,7 +19,8 @@ export function spongeTube(B,a,b,c,radius,dye,seed,K=24){
    const ring=B.count;
    const [h,amp,bend]=sections[j];
    centre(h,origin);centre(h+.0001,tangent);tangent.sub(origin).normalize();
-   x.crossVectors(tangent,Math.abs(tangent.y)>.77?v(1,0,0):up).normalize();
+   if(j===0)x.crossVectors(tangent,Math.abs(tangent.y)>.77?v(1,0,0):up).normalize();
+   else x.addScaledVector(tangent,-tangent.dot(x)).normalize();
    z.crossVectors(tangent,x);
    for(let k=0;k<K;k++){
      const angle=k*TAU/K;

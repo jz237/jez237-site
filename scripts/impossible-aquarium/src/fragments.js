@@ -15,7 +15,7 @@ export function scatter(engine,stone){
    B=zones.get(key);
  }
  const shellPaint=[0xf6ddab,0xffe8c9,0x90654c,0xbd957e,0x836453,0xf1c795,0xceb19f].map(col);
- const polypPaint=[0xdd5e35,0x98bd4e,0xeca35e,0xe26474,0x8a4576,0xb9572d,0xcb3938,0x285c5b].map(col);
+ const polypPaint=[0xdd5e35,0x819250,0xeca35e,0xe26474,0x8a4576,0xb9572d,0xcb3938,0x285c5b].map(col);
  const lay=beach(stone,engine.mobile),settle=footholds(stone);
  const deep=[[-.24,.53,0],[.17,.924,0],[.58,1.02,0],[.828,.957,0],[.962,.887,.69],[1,.817,1],[.996,.74,.83],[.934,.641,.37],[.71,.564,.06],[.49,.36,0],[.421,.0,0]];
  const short=[[-.29,.61,0],[.371,.963,0],[.792,.971,.0],[.961,.896,.63],[1,.738,1],[.961,.589,.53],[.741,.474,.04],[.52,.0,0]];
@@ -24,7 +24,7 @@ export function scatter(engine,stone){
    const U=v().crossVectors(upward,Math.abs(upward.x)<.79?v(1,0,0):v(0,0,1)).normalize();
    const V=v().crossVectors(upward,U).normalize();
    const wall=col(closed?0xf5ce9d:0xf7c88d),hue=color.clone();
-   const N=wide?19:engine.mobile?8:closed?9:12;
+   const N=wide?23:engine.mobile?9:closed?12:15;
    const rings=closed?bag:wide?deep:short;
    const radial=v(),p=v(),q=v();
    const bent=Math.cos(seed*6.28+root.y*8.34),k=3+Math.floor(3.47*Math.abs(bent));
@@ -34,7 +34,7 @@ export function scatter(engine,stone){
      const altitude=h<0?-(height>.019?.0102:.0086):height*h;
      for(let f=0;f<N;f++){
        let az=f*TAU/N,flute=Math.cos(k*az+seed*4.73+.18*h);
-       const frill=.088*Math.sin(3.*az+seed*16.4)+.037*flute;
+       const frill=.116*Math.sin(3.*az+seed*16.4+.316*h)+.064*flute+.061*Math.cos(2*az+7.41*h+seed*3.081);
        radial.copy(U).multiplyScalar(Math.cos(az)).addScaledVector(V,Math.sin(az));
        p.copy(root).addScaledVector(radial,r*width*(1.+frill));
        p.addScaledVector(upward,altitude+width*(.086*flute+.109*Math.sin(az+seed*2.3))*h);
@@ -78,6 +78,20 @@ export function scatter(engine,stone){
  }
  // Colonial tunicates and small calcareous tubes occupy cracks between the show colonies.
  const settlement=new Map();
+ const residents=engine.plants?.items.filter(o=>o.type==='lobe'||o.type==='flower'||o.type==='cap')||[];
+ const delta=v();
+ function crowded(q,width){
+   for(const site of residents){
+     const s=site.size;
+     delta.subVectors(q,site.p);
+     if(delta.lengthSq()>(s+width)**2)continue;
+     const height=delta.dot(site.dir);
+     const extent=site.type==='flower'?.39:site.type==='cap'?.676:.771;
+     if(height+width<-.067*s||height-width>.516*s)continue;
+     if(delta.lengthSq()-height*height<(extent*s+width)**2)return true;
+   }
+   return false;
+ }
  const cellKey=(x,y,z)=>x*16384+y*128+z;
  const cellIndex=p=>p.clone().multiplyScalar(8).floor();
  for(let k=0;k<1190;k++){
@@ -108,6 +122,7 @@ export function scatter(engine,stone){
      let width=s*(lobe?(detailed?.81:.964):.734);
      const rad=spot.p.clone().addScaledVector(spot.n,h);
      const middle=spot.p.clone().addScaledVector(spot.n,h*.688);
+     if(crowded(rad,width)||crowded(middle,width))continue;
      // Bases can fuse. Leave a little water between neighbouring mouths.
      const max=width;
      const {x,y,z}=cellIndex(rad);

@@ -1,3 +1,4 @@
+import {inwardBound} from './src/surface.js';
 import {passages} from './src/paths.js';
 import {rng} from './src/base.js';
 const lanes=await passages(),R=rng(78641);
@@ -15,7 +16,7 @@ for(let i=0;i<queries.length;i++){
  if(!t){lost++;continue}
  if(i<8)console.log(i,pt(t.first),pt(t.last),round(t.length),t.line.length,round(durations[i]));
  for(let s=0;s<=t.length;s+=.029){
-   const q=t.at(s),g=gap(q),h=d(q),margin=Math.min(g,h,6-q.length());
+   const q=t.at(s),g=gap(q),h=d(q),margin=Math.min(g,h,6-inwardBound(q.y/q.length())-q.length());
    rock=Math.min(rock,h);sand=Math.min(sand,g);
    if(margin<edge){edge=margin;marks=[i,s,pt(q),round(g),round(h)]}
    if(!lanes.room(q))concern++;

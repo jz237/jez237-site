@@ -23,7 +23,7 @@ async function load(touch=false,extra=''){
     const S=survey;let across=null;
     function sample(){
       const pos=a.pose.pos;
-      let outer=pos.length()>=6;
+      let outer=w.gap(pos)>=0;
       if(outer)S.outside++;else S.inside++;
       if(across!==null&&outer!==across)S.visits++;
       if(w.U.dissolve.value>.04&&w.U.dissolve.value<.96)S.dissolves++;

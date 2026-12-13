@@ -117,51 +117,40 @@ vec4 projectWet(vec3 p){return projectionMatrix*viewMatrix*vec4(apparent(p,camer
 `;
 // Statically projected shadows for the garden, live shadows for its visitors.
 export const marine=/*glsl*/`
-uniform sampler2D shadow,swimmerShadow,bounceMap;
+uniform sampler2DShadow shadow,swimmerShadow;
+uniform sampler2D bounceMap;
 uniform mat4 sunMat;
 uniform float shOn;
 uniform vec4 visitor;
+// Hardware depth comparison filters four occlusion decisions at a time.
+// Match the kernel to the texels. Soft shadows are particularly important
+// on translucent fins and anemone tips seen a few centimetres away.
+float sunDisc(sampler2DShadow map,vec2 uv,float z,vec2 stepXY){
+ vec2 other=vec2(-stepXY.y,stepXY.x);
+ return .25*(texture(map,vec3(uv+stepXY,z))+texture(map,vec3(uv-stepXY,z))+
+             texture(map,vec3(uv+other,z))+texture(map,vec3(uv-other,z)));
+}
 float shadeAt(vec3 pos,vec3 n){
  if(shOn<.5)return 1.;
- vec3 q=(sunMat*vec4(pos+.008*n+.004*sun,1.)).xyz*.5+.5;
- float a=.0;float d=q.z-.0006;
- vec2 uv=q.xy;vec2 s=vec2(.00057,.00024);
- a+=smoothstep(-.0008,.0004,texture2D(shadow,uv+s).r-d);
- a+=smoothstep(-.0008,.0004,texture2D(shadow,uv-s).r-d);
- a+=smoothstep(-.0008,.0004,texture2D(shadow,uv+vec2(-s.y,s.x)).r-d);
- a+=smoothstep(-.0008,.0004,texture2D(shadow,uv-vec2(-s.y,s.x)).r-d);
- a*=.25;
- // Compare with a separate bias for the animal drawing its own moving silhouette.
- // The projected beam through the gills and thin fins is very soft.
+ vec3 q=(sunMat*vec4(pos+.006*n+.003*sun,1.)).xyz*.5+.5;
+ vec2 uv=q.xy;float d=q.z-.00058;
+ float stepSize=1./float(textureSize(shadow,0).x);
+ float a=sunDisc(shadow,uv,d,stepSize*vec2(.72,.427));
  #ifdef SWIMMER
-   vec2 s2=vec2(.00103,.00178);
-   float f=smoothstep(-.009,.0004,texture2D(swimmerShadow,uv).r-d+.004);
-   a*=.36;
-   a+=.16*smoothstep(-.0024,.0004,texture2D(shadow,uv+s2).r-d+.0007);
-   a+=.16*smoothstep(-.0024,.0004,texture2D(shadow,uv-s2).r-d+.0007);
-   a+=.16*smoothstep(-.0024,.0004,texture2D(shadow,uv+vec2(-s2.y,s2.x)).r-d+.0007);
-   a+=.16*smoothstep(-.0024,.0004,texture2D(shadow,uv-vec2(-s2.y,s2.x)).r-d+.0007);
+   float f=texture(swimmerShadow,vec3(uv,d-.0071));
+   a=mix(a,sunDisc(shadow,uv,d-.00171,vec2(.00103,.00178)),.56);
    return a*mix(.89,1.,f);
  #else
-   vec2 b=vec2(.00041,.00063);
-   float f=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv+b).r-d+.0011);
-   f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv-b).r-d+.0011);
-   f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv+vec2(b.y,-b.x)).r-d+.0011);
-   f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv+vec2(-b.y,b.x)).r-d+.0011);
-   float factor=mix(.35,1.,f*.25);
+   float f=sunDisc(swimmerShadow,uv,d-.0017,vec2(.00052,.00068));
+   float factor=mix(.35,1.,f);
    if(visitor.w>.0){
      vec3 r=visitor.xyz-pos;
      vec3 side=r-sun*dot(sun,r);
      float body=1.-smoothstep(1.57,2.1,dot(side,side));
      if(body>.0&&dot(sun,r)>.17){
-       // A large, high swimmer produces a wider penumbra. Offset taps
-       // in the same dynamic shadow atlas follow the moving wing tips.
        vec2 h=vec2(.0012,.00063)*clamp(dot(r,sun)*.52,1.,3.);
-       f+=smoothstep(-.002,.001,texture2D(swimmerShadow,uv+h).r-d+.0011);
-       f+=smoothstep(-.002,.001,texture2D(swimmerShadow,uv-h).r-d+.0011);
-       f+=smoothstep(-.002,.001,texture2D(swimmerShadow,uv+vec2(-h.y,h.x)).r-d+.0011);
-       f+=smoothstep(-.002,.001,texture2D(swimmerShadow,uv+vec2(h.y,-h.x)).r-d+.0011);
-       factor=mix(factor,mix(1.,mix(.066,1.,.125*f),visitor.w),body);
+       f=.5*(f+sunDisc(swimmerShadow,uv,d-.0017,h));
+       factor=mix(factor,mix(1.,mix(.066,1.,f),visitor.w),body);
      }
    }
    return a*factor;

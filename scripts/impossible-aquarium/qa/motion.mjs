@@ -36,7 +36,7 @@ try{
          let eye=head.copy(f.p).addScaledVector(f.heading,.45*f.size),sp=+f.vel.length().toFixed(3);
          let gap=Math.min(w.reef.distance(f.p.x,f.p.y,f.p.z)-.16*f.size,w.reef.distance(eye.x,eye.y,eye.z)-.035*f.size);
          if(gap<-.001)hits++;
-         if(Math.max(f.p.length(),eye.length())>6)out++;
+         if(Math.max(w.gap(f.p),w.gap(eye))>0)out++;
          let slip=sp>.065?f.heading.angleTo(f.vel)*57.296:0;
          fns.push([sp,+slip.toFixed(2),+gap.toFixed(3),+f.p.distanceTo(p).toFixed(3)]);
        }
@@ -46,7 +46,7 @@ try{
        const cleaner=w.station.cleaner.p,tang=w.life.tang;
        const local=center.copy(cleaner).sub(tang.p).applyQuaternion(tang.q.clone().invert());
        let contact=local.z-.071*tang.size*Math.sqrt(Math.max(0,1-(local.y/(tang.size*.209))**2));
-       const inOut=Math.sign(p.length()-6);
+       const inOut=Math.sign(w.gap(p));
        rec.rows.push([+t.toFixed(4),+(1000*dt).toFixed(2),+ang.toFixed(2),+move.toFixed(3),+floor.toFixed(3),hits,out,near,fns,+contact.toFixed(5),inOut]);
        rec.prior={p:p.clone(),dir:dir.clone()};
      }

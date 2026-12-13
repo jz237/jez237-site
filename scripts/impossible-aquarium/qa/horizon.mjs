@@ -1,4 +1,5 @@
 // Sample a stationary world on a radial path at several gaze angles.
+// Centre the trial on the actual displaced surface, including its wave phase.
 // Compare the change in image brightness across consecutive 6 mm steps.
 import {chromium} from 'playwright';
 import {resolve} from 'node:path';
@@ -36,10 +37,11 @@ try{
        t.addScaledVector(n,-n.dot(t)).normalize();
        const dir=n.clone().multiplyScalar(cosine).addScaledVector(t,Math.sqrt(1-cosine*cosine));
        const delta=[],area=[],luma=[],captures=[];
+       const edge=w.gap?6-w.gap(n.clone().multiplyScalar(6)):6;
        let old=null;
        for(let i=-18;i<=18;i++){
          const h=i*.006+.00147;
-         p.pos.copy(n).multiplyScalar(6+h);
+         p.pos.copy(n).multiplyScalar(edge+h);
          p.aim.copy(p.pos).addScaledVector(dir,1.5);
          p.fov=52;p.iris=.006;p.shift=0;p.focus=2.3;
          reef.draw();

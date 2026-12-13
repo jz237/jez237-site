@@ -36,13 +36,13 @@ try{
    const wave=new Float32Array(an.fftSize);
    const prior=c.position.clone(),dir=c.getWorldDirection(prior.clone()),next=dir.clone();
    const lantern=w.life.groups.find(g=>g.kind===8);
-   let start=null,prev=0,begin=a.e,sample=0,raySeen=false,bloom=false;
+   let lastGap=w.gap(c.position),start=null,prev=0,begin=a.e,sample=0,raySeen=false,bloom=false;
    const round=(x,n=3)=>+x.toFixed(n);
    const note=(label)=>{if(s.mistakes.length<14)s.mistakes.push([label,s.elapsed,c.position.toArray()])};
    function sampleFrame(ts){
      if(start===null)start=ts;
      const t=(ts-start)/1000,p=c.position,dt=ts-prev;
-     const d=p.length(),depth=w.reef.distance(p.x,p.y,p.z),gap=w.reef.sandGap(p.x,p.y,p.z);
+     const clearance=w.gap(p),d=6+clearance,depth=w.reef.distance(p.x,p.y,p.z),gap=w.reef.sandGap(p.x,p.y,p.z);
      s.elapsed=t;s.world=a.e-begin;
      const {ray,spawn}=w.encounters;
      if(ray.age>=0&&!raySeen)s.arrivals.push([round(t),round(a.sky.minutes,4)]);
@@ -58,13 +58,13 @@ try{
        const meter=p.distanceTo(prior)*1000/dt,angle=dir.angleTo(c.getWorldDirection(next))*57295.78/dt;
        if(!Number.isFinite(angle+meter+depth+d+gap))note('Non-finite camera');
        if(meter>1.69*rate||angle>20*rate)note('Unexpected movement');
-       if((d-6)*(prior.length()-6)<0)s.waterlines++;
+       if(clearance*lastGap<0)s.waterlines++;
        s.maxSpeed=Math.max(s.maxSpeed,meter);s.maxTurn=Math.max(s.maxTurn,angle);
        s.frames++;s.peak=Math.max(s.peak,dt);s.spectrum[Math.min(1000,Math.round(10*dt))]++;
        if(dt>25)s.over25++;if(dt>50)s.over50++;
        dir.copy(next);
      }
-     prev=ts;prior.copy(p);
+     prev=ts;lastGap=clearance;prior.copy(p);
      if(d<6&&(depth<0||gap<0))note('Camera in substrate');
      if(t>=sample){
        const {geometries,textures}=w.renderer.info.memory;

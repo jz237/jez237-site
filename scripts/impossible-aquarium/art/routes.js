@@ -3,6 +3,7 @@
 // Cell centres have room for a body, nose, fin movement and a little current.
 import fs from 'node:fs';
 import {gzipSync} from 'node:zlib';
+import {inwardBound} from './src/surface.js';
 import {visitors} from './src/visitors.js';
 const {shy,flame}=visitors(w);
 console.log('feather',pt(shy.tip),'scallop',pt(flame.root.position));
@@ -15,7 +16,7 @@ const index=(p)=>cell(grid(p.x),grid(p.y),grid(p.z));
 const home=v(-2.84,-2.66,2.22);
 for(let i=0;i<field.length;i++){
  const p=point(i);
- if(p.length()>5.853||p.distanceTo(home)<.561||d(p)<.216||gap(p)<.176)continue;
+ if(p.length()>5.894-inwardBound(p.y/p.length())||p.distanceTo(home)<.561||d(p)<.216||gap(p)<.176)continue;
  field[i]=1;
 }
 let n=0;

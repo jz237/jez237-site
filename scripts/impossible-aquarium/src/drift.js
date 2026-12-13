@@ -1,10 +1,11 @@
 import * as T from 'three';
+import {surfaceField} from './surface.js';
 import {v,unit,additive,TAU,rng,smooth,clamp} from './base.js';
 import {common,lens,marine} from './light.js';
 
 // Positions repeat in a very slow toroidal flow. Finite particles share the velocity
 // field of the corals. A subset of organisms responds to passing disturbances.
-const pass=common+lens+`
+const pass=common+lens+surfaceField+`
 uniform vec2 eyeSize;
 uniform float shotFocus,aperture;
 attribute vec4 grain;
@@ -26,7 +27,9 @@ void main(){
  float dn=length(delta);
  float l=activeTouch.w*exp(-dn*dn*1.35);
  p+=l*vec3(.36*delta.y-.2*delta.z,.09-.31*delta.x,.116*delta.x);
- float inside=1.-smoothstep(5.46,5.92,length(p));
+ float dist=length(p);
+ if(dist>5.42&&dist<6.32)dist-=smoothstep(5.42,5.697,dist)*tideAt(p/dist).w;
+ float inside=1.-smoothstep(5.46,5.92,dist);
  float d=distance(cameraPosition,p);
  gl_Position=projectWet(p);
  float size=grain.w*eyeSize.y*projectionMatrix[1].y/max(.014,d);
@@ -49,7 +52,7 @@ void main(){
  gl_FragColor=vec4(tint*fac*max(0.,m-.035),1.);
 }`;
 
-const spark=common+lens+`
+const spark=common+lens+surfaceField+`
 uniform vec2 eyeSize;
 attribute vec4 data;
 varying vec3 tint;
@@ -69,7 +72,9 @@ void main(){
  gl_PointSize*=mix(.66,1.,smoothstep(.13,.73,d));
  tint=mix(vec3(.036,.47,1.17),vec3(.036,1.26,2.84),seed);
  spread=.0;
- fac=l*(1.-smoothstep(5.9,6.,length(p)))*(1.-.924*day)*mix(.62,1.,smoothstep(.15,.97,d));
+ float dist=length(p);
+ if(dist>5.48&&dist<6.34)dist-=tideAt(p/dist).w;
+ fac=l*(1.-smoothstep(5.9,6.,dist))*(1.-.924*day)*mix(.62,1.,smoothstep(.15,.97,d));
 }`;
 export function plankton(w){
  const {U,mist}=w,R=rng(612);

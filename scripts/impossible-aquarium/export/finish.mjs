@@ -16,7 +16,8 @@ const tempList=dir+'/chapters.ffconcat';
 const txt=(tool,argv)=>exec(tool,argv,{encoding:'utf8',maxBuffer:64000000});
 const probe=f=>JSON.parse(txt('ffprobe',['-v','error','-print_format','json','-show_streams','-show_format','-show_chapters',f]));
 const num=i=>String(i).padStart(3,'0');
-assert(samples.version&&samples.F===60&&samples.start===0&&!samples.errors.length);
+const start=samples.start;
+assert(samples.version&&samples.F===60&&start>=0&&start+duration<=600&&!samples.errors.length);
 if(samples.duplicates)console.warn(samples.duplicates,'pairs of source frames were identical. Review the output for freezes.');
 const segments=[];
 for(let j=0;j<limit;j++){
@@ -28,14 +29,15 @@ for(let j=0;j<limit;j++){
  segments.push("file '"+path+"'\nduration 10.000000");
 }
 writeFileSync(tempList,'ffconcat version 1.0\n'+segments.join('\n')+'\n');
-const chapters=track.chapters.filter(c=>c[0]<duration);
+const chapters=track.chapters.filter((c,i)=>c[0]<start+duration&&(track.chapters[i+1]?.[0]??600)>start)
+ .map(([t,title])=>[Math.max(0,t-start),title]);
 const tags=chapters.map(([s,t],i)=>'[CHAPTER]\nTIMEBASE=1/1000\nSTART='+(s*1000)+'\nEND='+((chapters[i+1]?.[0]??duration)*1000)+'\ntitle='+t);
 writeFileSync(outMeta,[';FFMETADATA1','title=The Impossible Aquarium','genre=Ambient','comment=From the interactive film at https://jez237.com/demos/impossible-aquarium/',...tags].join('\n')+'\n');
 const fade=Math.min(duration*.125,5.5);
 console.log('Writing',target,chapters.length,'chapters');
-exec('ffmpeg',['-v','error','-xerror','-nostdin','-y','-f','concat','-safe','1','-i',tempList,'-i',audio,'-f','ffmetadata','-i',outMeta,
+exec('ffmpeg',['-v','error','-xerror','-nostdin','-y','-f','concat','-safe','1','-i',tempList,'-ss',String(start),'-i',audio,'-f','ffmetadata','-i',outMeta,
  '-map','0:v:0','-map','1:a:0','-map_chapters','2','-map_metadata','2','-c:v','copy',
- '-af','atrim=duration='+duration+',asetpts=PTS-STARTPTS,volume='+track.gain+'dB,afade=t=out:st='+(duration-fade)+':d='+fade+':curve=qsin','-c:a','aac','-b:a','256k',
+ '-af','atrim=duration='+duration+',asetpts=PTS-STARTPTS,volume='+track.gain+'dB,'+(start?'afade=t=in:st=0:d=0.39,':'')+'afade=t=out:st='+(duration-fade)+':d='+fade+':curve=qsin','-c:a','aac','-b:a','256k',
  '-metadata:s:a:0','title=Original stereo mix','-metadata:s:a:0','language=und','-metadata:s:v:0','title=The Impossible Aquarium',
  '-movflags','+faststart','-video_track_timescale','15360',target]);
 const stats=probe(target),v=stats.streams.find(s=>s.codec_type==='video'),a=stats.streams.find(s=>s.codec_type==='audio');

@@ -32,4 +32,6 @@ node export/render.mjs '{"duration":10,"dir":"qa/trial"}'
 node export/finish.mjs '{"dir":"qa/trial"}'
 ```
 
+To preview another section, include the start time in seconds in the first command. For example, `node export/render.mjs '{"start":12,"duration":20,"dir":"qa/water"}'` and `node export/finish.mjs '{"dir":"qa/water"}'` make a short film of the moving waterline. The matching passage of the stereo mix and its chapter names are selected automatically.
+
 For less demanding graphics hardware, pass `'{"scale":1}'` to the renderer. This draws at 1920 × 1080 directly. A duration under 600 seconds must be a multiple of ten. Short tests produce `preview.mp4`. Chapter metadata and the short end fade belong to the exported copies. The interactive aquarium continues at the end.

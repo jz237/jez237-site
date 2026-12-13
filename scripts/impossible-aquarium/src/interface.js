@@ -38,7 +38,7 @@ export function wire(app){
    levels.muted=!levels.muted;set('sound',levels.muted);if(!levels.muted)sound.start();
    paint($('sound'),levels.muted?'muted':'volume');
    label('sound',levels.muted?'Enable sound':'Mute sound',levels.muted?'Enable sound · M':'Mute · M');
-   sound.step(app.t,app.pose.pos.length(),app.mode!=='play',true);
+   sound.step(app.t,6+w.gap(app.pose.pos),app.mode!=='play',true);
  }
  async function full(){
    try{

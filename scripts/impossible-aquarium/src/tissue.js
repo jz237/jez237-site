@@ -86,27 +86,75 @@ export class MeshBatch{
 const vertex=common+lens+`
 attribute vec3 aCol;
 attribute vec4 life;
-varying vec3 P,N,pigment;
+attribute vec3 relief;
+attribute vec2 fanFlow;
+vec3 bendFan(vec3 q,float flex,float phase){
+  vec3 stream=current(q,time*.71,surge);
+  vec3 edge=vec3(sin(time*1.81+q.x*7.3+phase),sin(time+q.z*6.),cos(q.y*8.1-time*1.31));
+  vec3 diff=q-activeTouch.xyz;
+  vec3 tap=activeTouch.w*diff/(.19+dot(diff,diff));
+  return flex*(stream+.2*edge+tap+vec3(0.,(1.-day)*.39+fract(phase)*.11,0.));
+}
+varying vec3 P,N,pigment,local;
 varying vec4 meta;
 void main(){
-  pigment=aCol;meta=life;
+  pigment=aCol;meta=life;local=relief;
   vec3 q=position;
-  if(life.z>.00001){
-    float freq=life.x==2.?.71:1.;
-    vec3 stream=current(q,time*freq,surge);
+  if(life.x==2.){
+    local=q;
+    q+=bendFan(q,life.z,life.w);
+  }else if(life.x==16.){
+    #ifdef USE_INSTANCING_COLOR
+      float food=sin(dot(instanceMatrix[3].xyz,vec3(32.1,51.,231.7)));
+      float rise=.7+.201*food+.129*sin(time*1.37+food+life.w)+.18*(1.-day);
+      if(life.y>.482){
+        q.xz*=.46+.53*rise;
+        q.y=.742+(q.y-.742)*rise;
+      }
+    #endif
+  }else if(life.x==15.){
+    #ifdef USE_INSTANCING_COLOR
+      vec3 origin=instanceMatrix[3].xyz;
+      float shift=sin(dot(origin,vec3(183.81,151.1,412.2)));
+      float t=life.y;
+      float extension=.803+.33*shift+.119*cos(time*1.173+5.91*shift+life.w)+.211*(1.-day);
+      q.y=.863+(q.y-.863)*extension;
+      q.xz*=.43+.586*extension;
+      q.xz+=t*t*.071*vec2(sin(time*1.532+shift*6.+life.w),cos(time*.796+shift*11.));
+    #endif
+  }else if(life.x==12.){
+    float tide=sin(.737*time+12.53*life.w)+.63*sin(.419*time+position.x*3.92-position.y);
+    q+=normal*life.z*(.0161*tide+.079*(1.-day));
+  }else if(life.x==3.){
+    // A delayed bend runs up the tentacle. Nearby crowns share flow,
+    // but the small surface flutter travels at each shaft's own frequency.
+    float s=life.y,t=time-.54*s;
+    vec3 flow=current(q,t,surge);
+    float phase=life.w*2.12;
+    float rate=1.441+.318*fract(life.w);
+    vec3 flex=vec3(sin(t*rate+phase),.83*sin(t*.72+phase*2.31),cos(t*1.218+phase));
+    vec3 dif=q-activeTouch.xyz;
+    vec3 stirred=activeTouch.w*dif/(.093+dot(dif,dif));
+    q+=life.z*(flow+.142*flex+.537*stirred+vec3(.0,.184*(1.-day),.0));
+  }else if(life.z>.00001){
+    vec3 stream=current(q,time,surge);
     vec3 s=vec3(sin(time*1.81+q.x*7.3+life.w),sin(time+q.z*6.),cos(q.y*8.1-time*1.31));
     float soft=step(2.5,life.x);
     q+=life.z*(stream+s*(.2+.17*soft));
     q.y+=life.z*((1.-day)*.39+fract(life.w)*.11);
-    if(life.x==3.){
-      q.xz+=life.z*.29*vec2(sin(life.w*3.24+time*2.74+life.y*3.),cos(life.w*6.2-time*1.94));
-    }
     vec3 diff=q-activeTouch.xyz;
     q+=life.z*activeTouch.w*diff/(.19+dot(diff,diff));
   }
   #ifdef USE_INSTANCING
-    N=normalize(mat3(modelMatrix*instanceMatrix)*normal);
+    #ifdef USE_INSTANCING_COLOR
+      pigment*=instanceColor;
+      vec3 scale=vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
+      N=normalize(mat3(modelMatrix*instanceMatrix)*(normal/scale));
+    #else
+      N=normalize(mat3(modelMatrix*instanceMatrix)*normal);
+    #endif
     P=(modelMatrix*instanceMatrix*vec4(q,1.)).xyz;
+    if(life.x==16.)P+=bendFan(P,fanFlow.x,fanFlow.y);
   #else
     N=normalize(mat3(modelMatrix)*normal);
     P=(modelMatrix*vec4(q,1.)).xyz;
@@ -114,8 +162,8 @@ void main(){
   gl_Position=projectWet(P);
 }`;
 const fragment=common+marine+`
-uniform sampler2D calyx;
-varying vec3 P,N,pigment;
+uniform sampler2D calyx,discs,foliosa;
+varying vec3 P,N,pigment,local;
 varying vec4 meta;
 void main(){
  vec3 n=normalize(N),v=normalize(cameraPosition-P);
@@ -130,43 +178,143 @@ void main(){
  float tissue=.25,ao=.68+.32*sat(h*1.34);
  vec3 emissive=vec3(0.);
  float blue=1.-day;
- if(kind<1.5){
-   // Pore collars and corallites use surface grain at two scales.
-   vec2 q=plane*(kind<.5?97.:149.)+mid.rb*.46+fine.gr*.29;
-   float mask=1.-smoothstep(.22,1.42,length(fwidth(q)));
-   q.x+=.5*mod(floor(q.y),2.);
-   float d=length(fract(q)-.5);
-   float ridges=peak((d-.32)*13.)-.96*peak(d*6.);
-   float ribs=kind==1.?.175*sin(622.*h+14.*mid.g):.0;
-   c*=.75+.23*mid.r+.31*fine.g+grains*.34+mask*(.38*ridges+ribs);
-   c*=.38+.62*smoothstep(.0,.42,h);
-   c+=vec3(.14,.075,.039)*rim*h;
-   emissive=pigment*(.28+h*.64)*(.096+.19*meta.w);
-   if(kind>.5){
-     tissue=.44;
-     float edge=smoothstep(.869,.975,h);
-     float rings=sin(h*126.+mid.r*8.+fine.g*2.9);
-     float chalk=peak((h-.86)*52.);
-     c*=.79+.093*rings+.17*chalk;
-     c=mix(c,vec3(.97,.73,.52),edge*.28);
-     c+=.13*vec3(1.,.58,.32)*max(.0,ridges)*mask;
-     emissive*=1.+.47*chalk;
-   }
+ if(kind<.5||kind==14.){
+   bool side=kind==14.;
+   vec3 weight=n*n;
+   weight*=weight;
+   weight/=max(.01,weight.x+weight.y+weight.z);
+   vec3 place=P*vec3(9.61,10.32,8.93)+.017*mid.r;
+   vec4 pore=texture2D(calyx,place.zy)*weight.x+texture2D(calyx,place.xz)*weight.y+texture2D(calyx,place.xy)*weight.z;
+   float cup=side?smoothstep(.296,.713,h):smoothstep(.0,.531,local.z);
+   float wall=peak((h-.478)*9.);
+   float rimLight=side?wall:peak((local.z-.473)*7.);
+   float radial=cos(11.*atan(local.x,local.y)+fine.g*2.72);
+   float stipple=side?.328:.713;
+   float ridge=radial*(side?.162:.069)*(.22+.781*cup);
+   vec2 uv0=vec2(P.x+.147*P.z+.91*P.y,.993*P.z-.284*P.y);
+   vec3 calc=texture2D(foliosa,uv0*8.08+vec2(fine.g,mid.r)*.129).rgb;
+   float colony=calc.r*.46+calc.g*.78+calc.b*.32-.817;
+   float colour=1.+(pore.a-.5)*stipple+(pore.r-.5)*.617+(.827-.29*cup)*colony;
+   float age=side?1.:smoothstep(.042,.46,h);
+   c*=colour*(.678+.48*mid.r+.27*fine.g+.45*grains+ridge)*(.461+.539*age);
+   c+=rimLight*vec3(.103,.076,.052)+.086*rim*sqrt(pigment);
+   vec3 grit=vec3(pore.g-.5,pore.b-.5,pore.r-.5);
+   n=normalize(n+grit*stipple+.15*vec3(fine.gr-.5,grains));
+   ao=side?.613+.366*smoothstep(.07,.41,h):.433+.53*age;
+   tissue=.348+.189*cup;
+   emissive=pigment*(.071+.22*h+.031*rimLight)*(.716+.426*meta.w);
+ }else if(kind==15.){
+   float cool=smoothstep(.04,.37,c.r-c.g)*.513;
+   vec3 tissueTint=mix(vec3(1.,.827,.541),vec3(.489,.95,.677),cool);
+   c=mix(c,tissueTint,.26*h)+.137*rim;
+   c*=.919+.183*fine.g;
+   ao=.571+.367*h;
+   tissue=.627;
+   emissive=(pigment+.113*tissueTint)*(.113+.271*h);
+ }else if(kind==1.){
+   // Each row on the living face grows out from the centre. Blend the
+   // polar chart with a smaller one near the hub to avoid a pinched pole.
+   float under=step(1.,h);
+   float radius=1.-abs(1.-h);
+   float angle=atan(local.y,local.x);
+   float key=.281+meta.w*3.66;
+   float scale=max(.061,local.z);
+   float turn=2.*max(1.,floor(.5+14.61*scale));
+   float u=angle/6.283185;
+   float distanceOut=radius*scale;
+   vec2 plate=vec2(u*turn+key,distanceOut*5.572+.67*key);
+   plate+=vec2(.061*mid.g+.014*fine.g+.023*radius,.073*fine.r+.129*mid.r);
+   vec3 skin=texture2D(foliosa,plate,-.27).rgb;
+   vec3 hub=texture2D(foliosa,local.xy*scale*5.92+mid.rr*.07+key).rgb;
+   skin=mix(hub,skin,smoothstep(.161,.472,radius));
+   float bleached=smoothstep(.877,.997,radius+.018*(fine.r-.5));
+   float grain=skin.r*.461+skin.g*.934+skin.b*.174-.846;
+   float rib=sin(16.*plate.x+2.3*mid.r);
+   float shelf=peak(62.*(radius-.897)+.51*fine.r+.62*sin(angle*27.));
+   float pale=.47*smoothstep(.171,.614,skin.g-.53*skin.b);
+   float dots=smoothstep(.025,.249,.57*skin.r-skin.g);
+   float vein=(1.-under)*(1.-.823*bleached);
+   vec4 side=texture2D(calyx,local.xy*scale*5.372);
+   c*=.749+.37*mid.r+.214*fine.r+.317*grains+.076*bleached;
+   c*=mix(.87+.079*rib+.53*(side.a-.45),max(.092,.861+1.729*grain),vein);
+   c+=vec3(.237,.134,.073)*pale*vein+.093*pigment*shelf;
+   c*=1.-.17*dots*vein;
+   c+=.077*rim*vec3(.92,.671,.456)*bleached;
+   vec3 dx=dFdx(P),dy=dFdy(P),e1=cross(dy,n),e2=cross(n,dx);
+   float det=dot(dx,e1);
+   float relief=mix(side.r*.37+.079*rib,grain,vein);
+   vec3 slope=.00173*sign(det)*(dFdx(relief)*e1+dFdy(relief)*e2)/max(.0000000001,abs(det));
+   n=normalize(n-slope*inversesqrt(1.+2.741*dot(slope,slope)));
+   ao=mix(.612+.34*radius,.391+.486*radius,under);
+   tissue=.284+.312*bleached;
+   emissive=c*(.067+.161*radius+.044*shelf)*(1.-.62*under);
  }else if(kind==2.){
-   float spots=peak((fine.g-.84)*14.5);
-   c*=.77+.43*fine.g+.52*grains; tissue=.49;
-   c+=vec3(.31,.12,.079)*spots+.14*pigment*rim;
-   emissive=pigment*(.052+.073*spots);
+   vec2 chart=vec2(local.x+.51*local.z+.19*local.y,local.y-.641*local.z);
+   vec4 peel=texture2D(stone,chart*7.11);
+   vec4 grain=texture2D(stone,chart*25.72);
+   float spots=smoothstep(.564,.817,grain.g*.63+peel.r*.37);
+   float veins=sin(247.*chart.y+57.*chart.x+6.*peel.r);
+   float tips=smoothstep(.07,.57,h);
+   float through=sat(dot(sun,-n));
+   c*=.71+.476*peel.g+.214*grain.r+.314*(peel.b-.5)+.06*veins;
+   c*=.427+.631*tips;
+   c+=vec3(.184,.104,.059)*spots+.16*pigment*rim;
+   c+=pigment*(.164*through+.105*spots+.111*tips);
+   n=normalize(n+.49*vec3(grain.gb-.5,peel.b-.5));
+   tissue=.481+.22*tips;
+   emissive=pigment*(.063+.108*spots+.057*tips);
+ }else if(kind==16.){
+   float arms=smoothstep(.31,.836,h);
+   float fade=smoothstep(.061,.47,h);
+   c*=.783+.21*fine.g+.162*grains;
+   c=mix(c,vec3(.97,.812,.604),.762*arms);
+   c+=.136*rim*vec3(.9,.729,.513)*fade;
+   ao=.526+.427*fade;
+   tissue=.72;
+   emissive=pigment*(.13+.32*h);
  }else if(kind==3.){
-   float inside=.22+.84*pow(max(.001,h),.71);
-   float tip=smoothstep(.739,.976,h),ring=peak((h-.741)*34.);
-   float vein=sin(93.*plane.x+47.*plane.y+7.*mid.r);
-   c*=inside*(.71+.29*mid.r+grains*.17+.081*vein);
-   c+=pigment*(rim*.42+ring*.24);
-   c+=vec3(.052,.093,.059)*pow(sat(dot(sun,-n)),3.);
-   c=mix(c,vec3(.89,.9,.61),tip*rim*.39);
-   emissive=pigment*(.018+.037*h+.348*tip*tip+.047*ring);
-   tissue=.61;
+   // Cylindrical coordinates keep pigment still on a bending shaft. A
+   // broken white girdle lies across the widest part of the raised tip.
+   vec3 st=vec3(local.xy,7.79*h)+vec3(meta.w,.0,local.z)*.946;
+   vec2 uv=vec2(st.x+.383*st.z,st.y-.713*st.z);
+   vec4 cells=texture2D(stone,uv*.412);
+   vec4 grain=texture2D(stone,uv*2.81);
+   float resolution=1.-smoothstep(.089,.54,length(fwidth(st)));
+   float tip=smoothstep(.908,.967,h),bud=smoothstep(.673,.786,h)*(1.-tip);
+   float white=peak((h-.833-.016*local.y-.021*(cells.g-.5))*117.);
+   float traces=sin(23.*local.x+26.51*local.y+h*6.41+3.2*cells.r);
+   float silk=pow(abs(traces),7.);
+   vec2 spot=fract(uv*vec2(5.19,5.61))-.5;
+   vec2 pin=floor(uv*vec2(5.19,5.61));
+   vec3 speckle=texture2D(stone,(pin+.5)/512.,-8.).arg;
+   float radius=.046+.177*fract(speckle.x*17.);
+   float seed=length(spot+.518*(fract(speckle.zy*91.)-.5))/radius;
+   float freckle=(1.-smoothstep(.42,1.39,seed))*smoothstep(.649,.946,speckle.x)*resolution;
+   freckle+=.189*smoothstep(.59,.76,grain.g*.85+cells.b*.55-.212);
+   float sheen=peak((dot(local.xy,vec2(.917,.396))-.84+.038*cells.r)*17.);
+   float stripe=.436*white*(.136+.874*local.z)*(.43+cells.r)+.081*silk*(1.-tip)+.163*sheen;
+   float frost=freckle*(.76+.124*h)+stripe*resolution;
+   c*=.763+.29*cells.r+.182*grain.g+.341*(grain.b-.5)+.071*traces*resolution;
+   c=mix(c,vec3(.964,.826,.644),frost*(.35+.59*h));
+   float through=sat(dot(sun,-n));
+   c+=pigment*(.49*rim+.27*through*through)+vec3(.038,.054,.031)*rim;
+   c+=vec3(.061,.073,.037)*through*bud;
+   c+=pow(sat(dot(n,normalize(v+vec3(-.29,.98,.37)))),23.)*vec3(.116,.131,.146)*(.31+.49*h);
+   c+=rim*vec3(.071,.059,.037)*(.27+bud);
+   ao=.44+.521*smoothstep(.18,.86,h);
+   n=normalize(n+.126*vec3(grain.gb-.5,cells.b-.5));
+   emissive=pigment*(.031+.114*h+.193*bud+.176*tip);
+   emissive+=vec3(.022,.056,.046)*white*local.z;
+   tissue=.543+.241*bud;
+ }else if(kind==13.){
+   float whorl=atan(local.x,local.y);
+   vec3 fleck=texture2D(stone,local.xy*4.21).rgb;
+   float line=sin(38.*whorl+18.*h+7.42*fleck.g);
+   float splinter=smoothstep(.569,.893,fleck.g+.182*line);
+   c*=.62+fleck.g*.417+.327*grains+.162*line;
+   c+=vec3(.27,.164,.104)*splinter*peak((h-.612)*6.61);
+   tissue=.491;
+   emissive=pigment*(.33*smoothstep(.481,.664,h));
  }else if(kind<5.5){
    c*=.7+mid.g*.44+.33*grains;
    // Fleshy lobes, bright valleys in the meandering septa.
@@ -181,6 +329,33 @@ void main(){
    c*=.71+.32*smoothstep(.24,.38,fine.a*.41+fine.g*.59);
    tissue=.44;
    emissive=.14*pigment;
+ }else if(kind==12.){
+   vec3 dye=texture2D(discs,pigment.xy,-.36).rgb;
+   float centre=smoothstep(.53,.833,h)*(1.-smoothstep(.84,.968,h));
+   float bone=1.-smoothstep(.041,.253,h);
+   float gleam=smoothstep(.27,.72,dye.g);
+   float lee=peak((h-.372)*6.);
+   vec3 body=dye*dye*vec3(.947,.974,1.01);
+   float family=floor(meta.w);
+   float variant=fract(meta.w);
+   vec3 vivo=family==1.?vec3(1.081,1.273,.994):family==3.?vec3(1.683,.886,1.27):
+          family==2.?vec3(1.297,1.083,.91):vec3(1.423,1.049,1.128);
+   vec3 fleck=texture2D(stone,pigment.xy*13.21).rgb;
+   body*=vivo*vec3(.866+.324*variant,1.24-.429*variant,.822+.318*variant);
+   body=mix(body,vec3(.91,.791,.613)*lum(body),.191);
+   body=mix(body,vec3(.221,.119,.065)*(.37+.54*fine.g),bone);
+   ao=clamp(pigment.b,.05,1.);
+   c=body*(.371+.59*ao)*(.761+.327*mid.r+.283*fine.r+.287*(fleck.g-.5));
+   c+=body*.277*rim+.026*dye*lee+.037*gleam*vec3(.97,.85,.612);
+   float alpha=.72*dye.g+.33*dye.r+.147*dye.b;
+   vec3 dx=dFdx(P),dy=dFdy(P),e1=cross(dy,n),e2=cross(n,dx);
+   float det=dot(dx,e1);
+   vec3 d=sign(det)*(dFdx(alpha)*e1+dFdy(alpha)*e2)/max(1.e-10,abs(det));
+   d*=.021*meta.z;
+   n=normalize(n-d*inversesqrt(1.+4.3*dot(d,d)));
+   tissue=.371+.27*lee;
+   emissive=body*(.097+.286*centre+.129*gleam);
+   emissive+=vec3(.052,.376,.119)*smoothstep(.21,.63,dye.g+.51*dye.b-.41*dye.r)*centre;
  }else if(kind==11.){
    vec4 fibres=texture2D(stone,vec2(dot(P,vec3(6.286,4.31,2.18)),h*2.271+.03*fine.g));
    vec4 fleck=texture2D(stone,vec2(P.x-.64*P.z,P.y+.19*P.z)*16.86);
@@ -232,4 +407,4 @@ void main(){
  if(P.y< -4.2)outLight*=1.-.93*reveal;
  gl_FragColor=oceanColor(outLight,P);
 }`;
-export const colonyShader=U=>new T.ShaderMaterial({uniforms:U,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+export const colonyShader=U=>new T.ShaderMaterial({uniforms:{...U,foliosa:{value:U.coats?.value.foliosa},discs:{value:U.coats?.value.micromussa}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});

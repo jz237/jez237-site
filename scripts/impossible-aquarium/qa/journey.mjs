@@ -47,7 +47,7 @@ try{
       S.bounds.maxTri=Math.max(S.bounds.maxTri,calls.triangles);
       S.bounds.minTri=Math.min(S.bounds.minTri,calls.triangles);
       S.bounds.maxDraws=Math.max(S.bounds.maxDraws,calls.calls);
-      if(pos.length()<5.98&&d<S.minimum)S.minimum=d;
+      if(w.gap(pos)<-.02&&d<S.minimum)S.minimum=d;
       if((d<-.005||under)&&S.warnings.length<100&&a.t>(S.warnings.at(-1)?.[0]??-2)+.24)S.warnings.push([a.t,d,under,pos.toArray()]);
       if(prior&&dt>0){
         const speed=pos.distanceTo(prior)*1000/dt,turn=dir.angleTo(prevDir)*57295.78/dt;

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {v,up,clamp,PI,smooth,mix} from './base.js';
+import {clearance,touchWater} from './surface.js';
 import {projectToWater} from './life.js';
 import {frame,blend} from './film.js';
 
@@ -8,7 +9,7 @@ import {frame,blend} from './film.js';
 export function diver(w,app){
  const {camera,life,reef,plankton,waves}=w;
  const keys=new Set(),points=new Map();
- const ray=new T.Raycaster(),worldBall=new T.Sphere(v(),6);
+ const ray=new T.Raycaster();
  let target,macro=false,buddy=null,followWet=false,zoom=0,orbit=0,press=-1,lastHit=0,pinch=0,previous=null,stir=0,wait=0;
  const screen=new T.Vector2(),sph=new T.Spherical(),rot=new T.Quaternion(),off=v(),right=v(),dir=v(),tmp=v(),marked=v(),except=v();
  const canvas=w.renderer.domElement;
@@ -78,13 +79,14 @@ export function diver(w,app){
    // Keep the lens clear of the moving interface once it settles. Cross
    // normally during an orbit, with hysteresis so tiny fin movements
    // cannot rock the lens back and forth through the skin of the sphere.
-   const radius=lastFree.length();
-   if(radius<5.912||macro&&radius<6.138)followWet=true;
-   if(radius>(macro?6.208:6.112))followWet=false;
-   if(radius>5.868&&radius<6.212){
-     candidate.copy(lastFree).setLength(followWet?5.851:6.179);
+   const gap=w.gap(lastFree);
+   if(gap<-.123||macro&&gap<.124)followWet=true;
+   if(gap>(macro?.278:.161))followWet=false;
+   if(gap>-.169&&gap<.251){
+     const edge=lastFree.length()-gap;
+     candidate.copy(lastFree).setLength(edge+(followWet?-.171:.201));
      if(candidate.distanceTo(f.p)>f.size*1.38&&space(candidate.x,candidate.y,candidate.z)>.058)lastFree.copy(candidate);
-     else if(!followWet||lastFree.length()>5.968)lastFree.setLength(6.168);
+     else if(!followWet||gap>-.032)lastFree.setLength(edge+.198);
    }
    constrain(lastFree,.063);
    target.pos.copy(lastFree);
@@ -96,12 +98,12 @@ export function diver(w,app){
    if(!app.pose)return;
    screen.set(x/innerWidth*2-1,1-y/innerHeight*2);
    ray.setFromCamera(screen,camera);
-   const inside=camera.position.length()<5.99;
-   let loc=inside?ray.ray.at(macro?.265:1.12,v()):ray.ray.intersectSphere(worldBall,v());
+   const inside=clearance(w.U,camera.position)<-.01;
+   let loc=inside?ray.ray.at(macro?.265:1.12,v()):touchWater(w.U,ray.ray);
    if(!loc)return;
-   let on=!inside||loc.length()>5.94;
-   if(on){
-     loc.setLength(5.957);
+   const wet=w.gap(loc);
+   if(!inside||wet>-.061){
+     loc.setLength(loc.length()-wet-.043);
      if(!drag||app.e-stir>.096){waves.strike(tmp.copy(loc).normalize(),.032+.17*power);stir=app.e}
    }
    life.touch(loc,power);w.encounters.touch(loc,power,drag);
@@ -154,7 +156,7 @@ export function diver(w,app){
  }
  function follow(f){
    if(f.young&&app.guide?.confirm())return;
-   free();buddy=f;followWet=camera.position.length()<6;orbit=0;
+   free();buddy=f;followWet=w.gap(camera.position)<0;orbit=0;
    let delta=tmp.subVectors(target.pos,f.p);
    if(delta.length()<.1)delta.set(0,.21,1);
    off.copy(delta.normalize()).setLength((macro?f.size*2.35:Math.max(.66,f.size*3.09))*clamp(.665/camera.aspect,1,1.94));
@@ -163,7 +165,7 @@ export function diver(w,app){
  }
  function steer(dx,dy){
    free();
-   let outer=!buddy&&target.pos.length()>6.06&&dir.subVectors(target.aim,target.pos).normalize().dot(tmp.copy(target.pos).normalize())<-.51;
+   let outer=!buddy&&w.gap(target.pos)>.06&&dir.subVectors(target.aim,target.pos).normalize().dot(tmp.copy(target.pos).normalize())<-.51;
    const scale=clamp(target.fov/44,.31,1.25)*(app.reduced?.56:1);
    let side=dx*scale*Math.PI/Math.min(innerWidth,1.7*innerHeight);
    let lift=dy*scale*2.75/innerHeight;
@@ -196,8 +198,8 @@ export function diver(w,app){
  function double(x,y){
    free();buddy=null;orbit=0;
    ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera);
-   let hit=ray.ray.intersectSphere(worldBall,v());
-   if(hit&&camera.position.length()>6.01){
+   let hit=touchWater(w.U,ray.ray);
+   if(hit&&w.gap(camera.position)>.01){
      target.aim.copy(hit).addScaledVector(ray.ray.direction,1.93);
      target.pos.copy(hit).addScaledVector(ray.ray.direction,.98);
    }else{
@@ -235,7 +237,7 @@ export function diver(w,app){
    if(buddy){
       track(buddy);
    }else{
-     const p=target.pos,dist=p.length(),out=dist>6.18;
+     const p=target.pos,dist=p.length(),out=w.gap(p)>.18;
      const delta=(out?Math.max(2.32,dist*.47):1.95)*dt*fast*(macro?.19:1)*(app.reduced?.57:1);
      dir.subVectors(target.aim,p).normalize();right.crossVectors(dir,up).normalize();
      let change=tmp.copy(right).multiplyScalar(side*delta).addScaledVector(up,vert*delta).addScaledVector(dir,advance*delta);
@@ -249,7 +251,7 @@ export function diver(w,app){
        change.multiplyScalar(1/steps);orbit=0;
        for(let j=0;j<steps;j++)constrain(p.add(change),macro?.033:.087);
        target.aim.add(candidate.subVectors(p,from));
-       if(p.length()<5.96)plankton.touch(marked.copy(p).addScaledVector(dir,.52),app.e,.36,false);
+       if(w.gap(p)<-.04)plankton.touch(marked.copy(p).addScaledVector(dir,.52),app.e,.36,false);
      }
      if(out&&target.aim.length()>4.9&&target.shift===0&&steps&&dir.dot(tmp.copy(p).normalize())<-.55)
        target.aim.copy(p).addScaledVector(dir,Math.max(1.24,dist-1.2));

@@ -1,6 +1,7 @@
 // A small, baked map of the connected water between the sphere, corals,
 // sand and limestone. The graph is consulted only between visits. Its node
 // costs prefer open lanes, but still allow the pocket below the reef.
+import {inwardBound} from './surface.js';
 import {v,clamp} from './base.js';
 import packed from './data/lanes.gz';
 
@@ -14,7 +15,16 @@ export async function passages(){
  const point=(i,out=v())=>out.set((i%N-mid)*step,(Math.floor(i/N)%N-mid)*step,(Math.floor(i/M)-mid)*step);
  const axis=x=>Math.round(x/step+mid);
  const id=p=>axis(p.x)+axis(p.y)*N+axis(p.z)*M;
- const room=p=>p.lengthSq()>35?0:cells[id(p)];
+ // A free grid cell can overlap the edge of a trough. Check the actual
+ // point before using it as a start, end, or control for a rounded turn.
+ const room=p=>{
+   const square=p.lengthSq();
+   if(square>31.1){
+     const len=Math.sqrt(square);
+     if(len>5.93-inwardBound(p.y/len))return 0;
+   }
+   return cells[id(p)];
+ };
  const probe=v(),query=v();
  function clear(p,q,pad=1){
    const count=Math.max(1,Math.ceil(p.distanceTo(q)/.048));
@@ -183,9 +193,5 @@ export async function passages(){
    }
    return {at,line,length,get duration(){return duration},metres,retime,first:line[0],last:line.at(-1)};
  }
- return {trace,curve,room,near,clear,metrics,path:(a,b)=>{
-   const points=trace(a,b);
-   if(points&&points[0].distanceToSquared(a)<.021)points[0].copy(a);
-   return curve(points);
- }};
+ return {trace,curve,room,near,clear,metrics,path:(a,b)=>curve(trace(a,b))};
 }

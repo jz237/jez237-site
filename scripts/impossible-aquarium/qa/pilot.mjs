@@ -24,7 +24,7 @@ try{
     if(rate)reef.speed(rate);
     const {app:a,engine:w}=reef,c=w.camera,f=w.life.young,old=f.p.clone(),q=c.quaternion.clone(),last=c.position.clone(),young=f.q.clone();
     const z=window.track={at:performance.now(),when:0,dt:[],turn:0,speed:0,fish:0,spin:0,high:0,rock:9,sand:9,eyeRock:9,eyeSand:9,
-     first:c.position.clone(),still:0,moves:0,water:[],wet:c.position.length()<6,view:0,frames:0,inView:0,programs:[],least:10};
+     first:c.position.clone(),still:0,moves:0,water:[],wet:w.gap(c.position)<0,view:0,frames:0,inView:0,programs:[],least:10};
     const local=old.clone();
     function frame(now){
       const prev=z.when;z.when=now;
@@ -40,7 +40,7 @@ try{
           if(w.U.dissolve.value<.992&&angle>z.turn){z.turn=angle;z.turnAt=stamp}
           const distance=last.distanceTo(where)/dt;
           if(w.U.dissolve.value<.992&&distance>z.speed){z.speed=distance;z.moveAt=stamp}
-          const wet=c.position.length()<6;
+          const wet=w.gap(c.position)<0;
           if(wet!==z.wet){z.wet=wet;z.water.push([stamp,where.toArray()])}
           z.eyeRock=Math.min(z.eyeRock,w.reef.distance(where.x,where.y,where.z));
           z.eyeSand=Math.min(z.eyeSand,w.reef.sandGap(where.x,where.y,where.z));
@@ -54,7 +54,7 @@ try{
         if(speed>z.fish){z.fish=speed;z.fishAt=stamp}
         let spin=young.angleTo(f.q)*180/Math.PI;
         if(spin>z.spin){z.spin=spin;z.spinAt=stamp}
-        z.high=Math.max(f.p.length(),z.high);
+        z.high=Math.max(6+w.gap(f.p),z.high);
         z.rock=Math.min(z.rock,w.reef.distance(f.p.x,f.p.y,f.p.z));z.sand=Math.min(z.sand,w.reef.sandGap(f.p.x,f.p.y,f.p.z));
         z.frames++;
       }
