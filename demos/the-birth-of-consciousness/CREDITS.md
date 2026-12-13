@@ -30,3 +30,12 @@ project, not offered as a separately licensed stock library.
   touch and viewport size, not a real phone. Still travel limits yaw, tilt,
   close range and acceleration; Low flash attenuates emission. Neither is a
   medical guarantee.
+
+## Digital Consciousness · The Last Signal
+
+The digital edition uses original real-time geometry, procedural skies, water,
+stellar plasma, GPU instances, a tile portrait and render-to-texture memories.
+No external imagery, backend, or new sound recordings. Reuses the original
+score, effects, Web Audio mix and local gesture model above. The original
+film is available as recognition.html. Serve this folder over HTTP; there is
+no compilation step. The gallery cover is a browser capture at 1:22.

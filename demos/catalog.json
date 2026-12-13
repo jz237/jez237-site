@@ -25,27 +25,27 @@
   },
   {
     "id": "040",
-    "title": "The Birth of Consciousness · Recognition",
+    "title": "Digital Consciousness · The Last Signal",
     "category": "Three.js · Interactive film",
-    "description": "An amber pulse dies at a hairline gap. On the other side, something answers. Draw a phrase into living glass and see what survives the storm.",
+    "description": "A single bit wakes on a silent circuit. Skim a planetary ocean, cross a forest of crystal and chase a signal through a city as its lights come on. Somewhere in the journey, a line you drew comes back.",
     "url": "the-birth-of-consciousness/",
     "image": "assets/the-birth-of-consciousness.jpg",
-    "imageAlt": "Amber light gathering beside a forked ivory spur at the end of a translucent strand",
+    "imageAlt": "A school of blue, ray-like machines glides above a turquoise sea through a luminous ring under a vast planet.",
     "imageWidth": 1680,
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-birth-of-consciousness",
     "features": [
-      "Travel inside a living fiber and explore nine movements in 10:20",
-      "Draw among the hanging fans and listen for your rhythm",
-      "Zoom freely as the score opens into a spatial chord",
-      "Optionally save a gesture in this browser for a return visit"
+      "Travel through nine movements in 10 minutes and 20 seconds",
+      "Draw in the glass forest and watch your stroke return in other worlds",
+      "Orbit or zoom while the music continues, then return to the film",
+      "Answer the final phrase or wait to hear what happens next"
     ],
     "facts": [
       "WebGL 2",
       "Spatial audio",
       "Two endings"
     ],
-    "note": "Tap Sound or press M. Draw at 2:00, then hold still. Press X to return from exploration. Remember is optional and device-local."
+    "note": "Tap Sound or press M. Draw at 2:00. X switches between film and exploration. The ⋯ menu offers optional device-only memory and the original Recognition film."
   },
   {
     "id": "039",
