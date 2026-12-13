@@ -1,5 +1,30 @@
 [
   {
+    "id": "2026-12-13-random-image-style-batik-the-wind-collectors",
+    "title": "Batik — The Wind Collectors",
+    "tests": "; archive_slot=2026-12-13T00:20; concept=wind-collectors-release-kites; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed wax-resist batik textile artwork: on a windswept coastal ridge at dusk, a small procession of wind collectors releases an array of intricately patterned kites, their lines sweeping diagonally across the entire composition, while grasses bend and the ocean is a narrow distant ribbon. Tell the story through the changing kite shapes, from folded bundle at the lower left to soaring forms at the upper right. Clearly show authentic batik visual grammar: hand-drawn wax resist outlines, delicate characteristic crackle from dye penetrating fractured wax, overlapping dye baths, irregular pigment saturation and fine woven cotton texture. Deep indigo and warm copper with small saffron highlights. Flattened layered shapes and lively hand-made imperfections; elegant negative space, tactile fibers, no text, logos, framing or watermarks.",
+    "image": "images/2026-12-13-random-image-style-batik-the-wind-collectors.jpg",
+    "thumb": "thumbs/2026-12-13-random-image-style-batik-the-wind-collectors.webp",
+    "color": "#5c3d3b",
+    "date": "2026-12-13",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "wind-collectors-release-kites",
+      "imageSha256": "6abd126e7e79630d3812a03fff8e04d1f8ad8f98987a61b5dd72fc13b6114320",
+      "imageDHash": "6261262a24564b62",
+      "styleFamily": "batik"
+    },
+    "randomRenderingStyle": {
+      "medium": "batik",
+      "description": "Wax-resist dyed textile with crackled resist lines, overlapping dye baths and visible woven cotton grain.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-12-12-one-corner-four-eras-one-corner-four-eras-govan-shipyard-co",
     "title": "One Corner, Four Eras: Govan Shipyard Corner, Glasgow",
     "tests": "; archive_slot=2026-12-12T08:08; concept=govan-sandstone-corner-shipyard-four-eras; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Govan shipyard corner, Glasgow",
