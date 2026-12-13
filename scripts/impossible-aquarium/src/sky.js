@@ -16,8 +16,9 @@ export function lightAt(minutes){
  const moon=1.-gate(h,4.58,5.92,19.11,20.41);
  const transit=Math.sin((h-12)*Math.PI/12);
  const arc=Math.cos((h-12)*Math.PI/6);
+ const high=gate(h,6.63,10.68,11.06,14.27);
  return {day,amber:Math.max(.79*dawn,sunset),moon,
-    sun:v(-.503-.222*transit,1,-.282+.146*arc-.054*transit).normalize()};
+    sun:v(-.503-.222*transit+.123*high,1,-.282+.146*arc-.054*transit+.074*high).normalize()};
 }
 
 export function observatory(app){

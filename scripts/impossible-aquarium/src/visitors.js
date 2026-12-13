@@ -195,7 +195,22 @@ function crab(w){
    cap.rotation.x=.048*Math.sin(e*2.1)+stop*.26;
    cap.rotation.z=.024*Math.sin(step)+stop*.21;
  }
- return {body,update};
+ function vantage(){
+   // A fixed offset is safe at the start of the walk, but can bury the
+   // lens in the eastern ledge if a visitor arrives later in the circuit.
+   const target=body.position,point=v(),test=v();
+   for(const a of [[.328,.288,-.288],[.2,.335,.336],[.026,.417,.05]]){
+     point.set(...a).add(target);
+     let available=true;
+     for(let i=0;i<8;i++){
+       const {x,y,z}=test.lerpVectors(point,target,i/8);
+       if(w.reef.distance(x,y,z)<.052||w.reef.sandGap(x,y,z)<.042){available=false;break}
+     }
+     if(available)break;
+   }
+   return point;
+ }
+ return {body,update,vantage};
 }
 
 // A scallop on the shadowed vault opens only in blue hour. A line of moving

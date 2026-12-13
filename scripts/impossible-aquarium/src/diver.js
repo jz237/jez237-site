@@ -103,7 +103,7 @@ export function diver(w,app){
      loc.setLength(5.957);
      if(!drag||app.e-stir>.096){waves.strike(tmp.copy(loc).normalize(),.032+.17*power);stir=app.e}
    }
-   life.touch(loc,power);
+   life.touch(loc,power);w.encounters.touch(loc,power,drag);
    plankton.touch(loc,app.e,power,save);
    app.sound.gesture(power,screen.x*.76);
    return loc;

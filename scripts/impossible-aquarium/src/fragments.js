@@ -5,6 +5,7 @@ import {bed} from './geology.js';
 import {beach} from './shells.js';
 export function scatter(engine,stone){
  let B;
+ const denPoint=v(-2.84,-2.57,2.17);
  const R=rng(28142),{pos,normals,ao}=stone;
  const groups=[],zones=new Map(),shader=colonyShader(engine.U);
  function zone(x,z,h){
@@ -78,10 +79,12 @@ export function scatter(engine,stone){
      let s=S*R(.093,.302),t=j*2.41;
      const pt=p.clone().addScaledVector(u,Math.sin(t)*.64*S*Math.sqrt(j/count)).addScaledVector(w,Math.cos(t)*.66*S*Math.sqrt(j/count));
      const c=color.clone().multiplyScalar(R(.55,1.46)*d);
-     const detailed=Math.abs(pt.x-1.361)<.616&&Math.abs(pt.y+1.841)<.58&&Math.abs(pt.z-1.37)<.565||Math.abs(pt.z+3.277)<.37&&Math.abs(pt.y+1.426)<.34&&Math.abs(pt.x-1.4)<.48;
+     const inCleft=pt.distanceToSquared(denPoint)<.76;
+     const detailed=inCleft||Math.abs(pt.x-1.361)<.616&&Math.abs(pt.y+1.841)<.58&&Math.abs(pt.z-1.37)<.565||Math.abs(pt.z+3.277)<.37&&Math.abs(pt.y+1.426)<.34&&Math.abs(pt.x-1.4)<.48;
      // Keep the small clear patch of goniopora free of competitors.
      const garden=Math.hypot(pt.x-1.34,pt.y+1.857,pt.z-1.34);
-     const crevice=pt.x<-.96&&pt.x>-1.72&&Math.hypot(pt.y+3.34,pt.z-2.762)<.204;
+     const cleft=inCleft&&pt.distanceToSquared(denPoint)<.169;
+     const crevice=cleft||pt.x<-.96&&pt.x>-1.72&&Math.hypot(pt.y+3.34,pt.z-2.762)<.204;
      if(type===0||type===3){
        let L=R(.9,2.71);
        if(garden<.192||crevice)continue;

@@ -26,3 +26,14 @@ With a stereo WAV from the export step and the 14 stills from `node qa/capture.m
 Most checks accept a JSON argument containing a `file` path or an alternative output `dir`. They write under `qa/` by default. Motion and film tests collect animation-frame intervals. They measure browser frame intervals. End-to-end display latency is outside their scope.
 
 Phone-sized tests use Chrome’s device emulation. They do not measure the performance of physical phones. No publishing, sign-in, external audio services or API keys are used.
+
+## Field notes
+
+- `node qa/notes.mjs` checks keyboard and touch navigation, nine layouts, the film position on return and the 20:30 release window on two different dates. It uses a controlled browser clock.
+- `node qa/passages.mjs` measures live camera motion through the manta pass and the first release of coral bundles. It saves and reconstructs both photos. The option `'{"reduced":true,"dir":"qa/still-pass"}'` tests the two stationary camera positions.
+- `node qa/quiet-den.mjs` records a five-minute wait at the den, including the reveal and retreat. Set `'{"short":true,"dir":"qa/look"}'` for a shorter run testing the octopus's touch response and photo link.
+- `node qa/den-lab.mjs` samples poses from the watch through the retreat at 60 Hz. The columns in `path` are the largest frame-to-frame displacement in mm, minimum sampled clearance in mm, greatest change in the ventral vector in degrees and number of frames in contact. The field is sampled along the arms. It approximates contact and cannot guarantee triangle-by-triangle separation.
+- `node qa/sim.mjs qa/wing-space.js` checks the manta’s swimming envelope against the sphere, camera, rock field and nearby coral vertices.
+- `node qa/notes-art.mjs` regenerates the small notebook photographs from a local build. Rebuild to embed the updated WebP files.
+
+- `node qa/sim.mjs qa/perches.js` tries 86,400 arrival times at the shell carrier, checking the viewing angle for gaps to rock and sand.

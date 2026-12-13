@@ -1,6 +1,7 @@
 import {params,clamp} from './base.js';
 import {chapters,end,clockText,cuts} from './film.js';
 import {timeText} from './sky.js';
+import {notes} from './notes.js';
 import {paint} from './icons.js';
 
 export const $=id=>document.getElementById(id);
@@ -93,6 +94,13 @@ export function wire(app){
  onclick('glide',toggleDrift);onclick('enter',explore);onclick('brush',brush);onclick('mode',explore);onclick('auto',toggleDrift);onclick('macro',()=>{close();nav.toggleMacro()});
  onclick('config',()=>panel('settings','config'));onclick('help',()=>panel('guide','help'));
  onclick('sound',mute);onclick('fill',full);onclick('clean',()=>clean());onclick('save',save);
+ const openNotes=()=>{
+   if(body.classList.contains('clean'))clean(false);
+   panel('observations','notes');
+   if(open==='observations')$('observations').scrollTop=0;
+ };
+ notes(app,$('pages'));
+ for(const id of ['notes','guideNotes','chapterNotes'])onclick(id,openNotes);
  onclick('acts',()=>panel('chapters','acts'));
  onclick('sun',()=>{app.sky.use('film');showLight();toast('Following the film’s daylight')});
  onclick('sync',()=>{app.sky.use('local');showLight()});
@@ -143,6 +151,7 @@ export function wire(app){
     case 'h':clean();break;
     case '?':panel('guide','help');break;
     case 'l':panel('settings','config');break;
+    case 'n':openNotes();break;
     case 'c':panel('chapters','acts');break;
     case '[':chapter(-1);break;
     case ']':chapter(1);break;

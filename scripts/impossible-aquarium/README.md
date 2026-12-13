@@ -8,7 +8,7 @@ Open the built `index.html` in a current browser with WebGL 2 and graphics accel
 
 To build from this directory with Node.js 22 or newer, run `npm ci` then `npm run build`. Open `build/index.html` locally. A site checkout can run `node build.mjs ../../demos/impossible-aquarium --site` to update the public HTML and three local WOFF2 files. The hosted edition uses same-origin fonts to respect the site’s content policy.
 
-The source includes the compressed mesh, occlusion data and collision volume in `src/data/stone.gz`. After installing the Node dependencies, use a separate Python environment to regenerate it with `pip install -r art/requirements.txt`, then run `python art/stone.py`. The generator invokes `art/reduce.mjs` to optimise the mesh. This offline step is optional and requires several gigabytes of memory.
+The source includes the compressed mesh, occlusion data and collision volume in `src/data/stone.gz`. After installing the Node dependencies, use a separate Python environment to regenerate it with `pip install -r art/requirements.txt`, then run `python art/stone.py`. The generator invokes `art/reduce.mjs` to optimise the mesh. Then run `python art/den.py` for the octopus and its local collision grid. Both offline steps are optional and require several gigabytes of memory.
 
 ## Explore
 
@@ -18,7 +18,7 @@ Drag to turn, scroll or pinch to approach, double-tap to move closer, or tap a f
 - V takes the camera. WASD moves. Q and E move down and up. Arrow keys turn the camera.
 - R drifts in local time, X toggles the macro lens, P opens Photo mode and M mutes.
 - F enters fullscreen. H hides the interface. Esc restores it. Shift + S saves a clean PNG.
-- Press ? for help, L for settings or C for chapters.
+- Press ? for help, L for settings, N for Field notes or C for chapters.
 - The backtick key opens frame diagnostics. Comma and period move between camera marks. Add `?t=89` to cue a time in seconds or `?still&t=89` for a clean fixed frame. Touch the water to enable sound when opening a direct link.
 
 ## Photo mode
@@ -27,7 +27,7 @@ Press P or select the camera button. Both clocks and the sound pause. Drag to ad
 
 **Save 4K** draws the scene again at 3,840 pixels on the long edge, at your original aspect ratio. A lower limit applies on devices with small render buffers and on near-square mobile screens. The grid and controls never enter the PNG. Press P or Escape to leave the editor and return to where you were.
 
-**Copy link** stores your exact camera, frame shape, lens settings, light, film and reef times and six main fish in a link to this demo. No picture is uploaded. Other swimmers and particles are recreated. Your interaction history stays private, so this is a viewpoint rather than a pixel copy. The receiver can edit the photo or select **Dive in** to keep exploring. If the clipboard is unavailable, copy the selected text.
+**Copy link** stores your exact camera, frame shape, lens settings, light, film and reef times and six main fish in a link to this demo. No picture is uploaded. Other swimmers and particles are recreated. The octopus, manta and spawning sequence have their own timing in the link. Your gesture history stays on your device. For an exact record of the image, save the PNG. The receiver can edit the photo or select **Dive in** to keep exploring. If the clipboard is unavailable, copy the selected text.
 
 ## The gallery clock
 
@@ -37,10 +37,16 @@ Press P or select the camera button. Both clocks and the sound pause. Drag to ad
 
 Pause leaves the ecosystem clock running. After a quiet interval the day fish return to their own routes. Go to Settings to darken the reef, or choose **Film** to restore the authored changes. In **Drift**, the camera moves from the stair to the shelf, through the channel and around the back. Press Space to rejoin the film. If returning would take the lens through limestone the view dissolves.
 
-<details>
-<summary>Three hidden encounters</summary>
+Press **N** or choose the open book for **Field notes**. If you step away during a film, the player remembers where you stopped. Each photograph in the notebook was taken in this reef. You can also use a direct link, or add the same query to the end of your local aquarium address.
 
-Choose one of these local addresses after opening the built file, or follow the site links. Add `&clean` to hide the controls from the start. The camera waits at each address.
+<details>
+<summary>Where to find the encounters</summary>
+
+Add `&clean` to hide the controls from the start. The camera waits at each address except for the optional shot that follows the manta.
+
+- [The quiet den](https://jez237.com/demos/impossible-aquarium/?view=den) rewards roughly three minutes of stillness. Look for an eye set into the rock. A sudden movement can send the octopus back to cover. [Arrive just before it moves](https://jez237.com/demos/impossible-aquarium/?view=octopus) to see the change sooner.
+- [The passing manta](https://jez237.com/demos/impossible-aquarium/?view=manta) starts on a patch of sand in the morning sun. A shadow sweeps across it. The camera looks up to follow the visitor. Reduced motion uses two still views. For a stationary camera, [watch just the sand](https://jez237.com/demos/impossible-aquarium/?view=shadow). The manta also makes occasional passes while you explore.
+- [Coral spawning](https://jez237.com/demos/impossible-aquarium/?view=spawn) starts on the branches directly ahead. Neighbouring colonies release their bundles slightly later. In Drift and Local time, this happens once each evening from 8:30 to 8:32:36 pm by the device clock. The gallery compresses a seasonal event into a daily one and enlarges the bundles for visibility. Opening Drift partway through joins the event in progress. The shortcut is available all day.
 
 - [The parchment tube](https://jez237.com/demos/impossible-aquarium/?view=crown) opens only if you stop moving. Watch for a little shoal in the eddy just above it.
 - [The shell carrier](https://jez237.com/demos/impossible-aquarium/?view=carrier) crosses the channel on jointed legs, resting to readjust its load.
@@ -58,7 +64,7 @@ Plankton store the latest 600 spatial samples in memory until reload. A separate
 
 All geometry, animation, lighting, sound and music were built for this piece. The film uses Three.js, custom GLSL and native Web Audio. DM Sans and Newsreader are embedded in the standalone edition and served with the hosted version. The Three.js MIT and font OFL texts are included in `references/` and in the HTML.
 
-Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wiki/File:Unterwasserwelt_im_Roten_Meer,_Ägypten_DSCF7263.webm), a [copperband profile](https://commons.wikimedia.org/wiki/File:Chelmon_rostratus_Luc_Viatour.jpg), [Bonaire shrimp](https://www.allatsea.net/colorful-shrimp-of-bonaire/) and [Goniopora macro photography](https://topshelfaquatics.com/products/tsa-jujube-nebula-goniopora-coral). The flashlight fish are informed by [observations of the splitfin flashlight fish](https://pubmed.ncbi.nlm.nih.gov/38987674/). No media from those sources is bundled.
+Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wiki/File:Unterwasserwelt_im_Roten_Meer,_Ägypten_DSCF7263.webm), a [copperband profile](https://commons.wikimedia.org/wiki/File:Chelmon_rostratus_Luc_Viatour.jpg), [Bonaire shrimp](https://www.allatsea.net/colorful-shrimp-of-bonaire/) and [Goniopora macro photography](https://topshelfaquatics.com/products/tsa-jujube-nebula-goniopora-coral). The flashlight fish are informed by [observations of the splitfin flashlight fish](https://pubmed.ncbi.nlm.nih.gov/38987674/). The den draws on [day octopus observations](https://www.montereybayaquarium.org/animals/animals-a-to-z/day-octopus) and [octopus eye anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC6971404/). The visitor’s markings reference [the Manta Trust’s reef manta guide](https://www.mantatrust.org/mobula-alfredi). The sequence of setting and rising bundles draws on [AIMS spawning research](https://www.aims.gov.au/research-topics/featured-projects/reef-spawning-research-aims). No media from those sources is bundled.
 
 ## The eight chapters
 
@@ -77,6 +83,7 @@ Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wik
 
 - `src/main.js`, `film.js`, `diver.js` and `interface.js` coordinate independent film and ecosystem clocks, camera composition, controls and display quality.
 - `photo.js`, `postcard.js` and `sky.js` control the frozen-frame camera, share links and local-time lighting.
+- `notes.js` and `encounters.js` connect the notebook, time and perches. `manta.js` deforms the swimming disc before the live shadow pass. `spawn.js` samples growth tips. `octopus.js`, `lair.js`, `arms.js` and `skin.js` implement the den, touch responses, adaptive arm paths and camouflage.
 - `renderer.js`, `water.js`, `light.js` and `gallery.js` handle the render passes, caustics, projected optics, underwater scattering and floor reflection.
 - `geology.js`, `coral.js`, `tissue.js`, `shells.js` and `fragments.js` build the environment. `art/stone.py` contains the original layout sketch and field construction.
 - `life.js` and `fish.js` define the animal profiles, skin, fins, movement and school. `shrimp.js`, `forest.js`, `night.js` and `visitors.js` contain the close encounters and some surprises.

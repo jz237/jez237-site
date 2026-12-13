@@ -183,7 +183,11 @@ export function projectToWater(p,eye,out=v()){
 // Repel the body from the sampled limestone SDF, neighbouring colonies and the surface.
 // A second pass accounts for the nose when an animal leans in to feed.
 const push=v(),dir=v(),look=v(),old=v(),home=v(),now=v(),goal=v(),bias=v(),rollQ=new T.Quaternion();
+const westDen=v(-2.84,-2.61,2.17);
 export function clearOfReef(w,p,r,flowers=true){
+ if(p.distanceToSquared(westDen)<(.37+r)**2){
+   p.addScaledVector(push.subVectors(p,westDen).normalize(),.371+r-p.distanceTo(westDen));
+ }
  if(p.y<2.23){
    const D=w.reef.distance(p.x,p.y,p.z);
    if(D<r)p.addScaledVector(w.reef.normal(p.x,p.y,p.z),r-D);
@@ -310,6 +314,7 @@ export function residents(w){
    }
    out.y+=.026*Math.sin(d*2.15+seed*55.);
    out.x+=.059*Math.cos(d*1.52+seed*28.);
+   if(kind===0)w.encounters?.ray.yieldToRay(out,f.lag*.21);
    return clearOfReef(w,out,f.size*.48,kind!==0||out.y<1.85);
  }
  const wU=w.U;

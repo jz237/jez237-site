@@ -67,6 +67,7 @@ export function applyView(app,shot){
  const {w,sky}=app,{U}=w;
  app.pose=shot.pose;app.t=shot.t;app.e=shot.e;app.mode='pause';app.custom=true;app.draw=false;
  app.intro=shot.story===32&&app.t===0;
+ app.note=shot.t!==shot.story&&!app.intro?shot.story:null;
  if(shot.minutes>=0)sky.use('set',shot.minutes,true);
  else if(shot.manual>=0){sky.use('manual');app.manual=shot.manual}
  else sky.use('film');
@@ -83,5 +84,5 @@ export function applyView(app,shot){
    swims.forEach((k,j)=>f.uniforms[k].value=motion[j]);
    f.phase=motion[0];
  });
- w.encounters?.recall(shot.extras);
+ w.encounters?.recall(shot.extras,sky);
 }

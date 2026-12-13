@@ -12,7 +12,8 @@ const V=common+lens+`
    P=position;N=normal;A=occ;
    gl_Position=projectWet(position);
  }`;
-const material=common+marine+`
+// An animal in the den can borrow the colour and relief of this very stone.
+export const minerals=`
  uniform sampler2D carbonate;
  #ifdef IS_SAND
  uniform sampler2D contacts;
@@ -30,8 +31,6 @@ const material=common+marine+`
  vec3 grainNormal(vec3 n,vec3 slope){
    return normalize(n+(slope-n*dot(n,slope)));
  }
- varying vec3 P,N;
- varying float A;
  vec4 rockTex(vec3 p,vec3 wn){
    return texture2D(stone,p.zy)*wn.x+texture2D(stone,p.xz)*wn.y+texture2D(stone,p.xy)*wn.z;
  }
@@ -43,35 +42,8 @@ const material=common+marine+`
    vec3 bump=grad/max(1.e-11,abs(det));
    return normalize(n-bump*min(1.,.78/max(.0001,length(bump))));
  }
- void main(){
-   vec3 n=normalize(N);
-   vec3 nw=n*n;nw*=nw;nw/=max(.0001,nw.x+nw.y+nw.z);
-   vec3 q=P;
-   vec4 fat=rockTex(q*vec3(.43,.61,.43),nw);
-   vec4 detail=rockTex(q*vec3(1.58,2.49,1.55)+.28,nw);
-   vec4 sand=rockTex(q*4.77+.17,nw);
-   float ao=A;
+ vec3 limestone(vec3 P,inout vec3 n,vec3 nw,float ao,vec4 fat,vec4 detail,vec4 sand){
    vec3 c;
- #ifdef IS_SAND
-   vec2 xz=P.xz;
-   vec4 grain=texture2D(carbonate,xz*1.97);
-   float w=sin((xz.y+.3*xz.x+.25*fat.g)*42.+sin(xz.x*3.46)*.93+2.5*fat.r);
-   float mound=texture2D(stone,xz*.64).r;
-   float seam=smoothstep(-.4,.93,w);
-   float contact=smoothstep(.32,.79,.6*fat.g+.4*mound);
-   c=mix(vec3(.44,.29,.157),vec3(.96,.833,.617),.39+.61*sat(fat.g*1.35));
-   c*=.68+seam*.18+.16*detail.g+.16*detail.b+.14*(sand.a-.5);
-   c*=1.+.56*(grain.r-.5)+.81*(grain.a-.5);
-   c=mix(c,c*vec3(.64,.74,.59),contact*.33);
-   c+=vec3(.17,.16,.145)*smoothstep(.66,.84,grain.a);
-   c*=.74+.26*smoothstep(.104,.423,grain.a);
-   c*=.49+.51*ao;
-   c*=.14+.86*texture2D(contacts,P.xz*.1+.5).r;
-   n=relief(P,n,.0035*seam+.0018*detail.b+.004*sand.r+.00036*sand.a);
-   n=grainNormal(n,vec3(grain.g-.5,0.,grain.b-.5)*.92);
-   c*=.89+.11*smoothstep(-5.18,-4.31,P.y);
-   c=mix(vec3(.036,.024,.018)*(.62+.86*fat.r+.23*sand.b),c,smoothstep(.09,.43,ao));
- #else
    float chalk=smoothstep(.33,.67,fat.r+.23*detail.r-.1);
    float strata=smoothstep(.1,.69,fat.g+.25*detail.r-.2);
    float plate=detail.g+.26*fat.g+.19*detail.b;
@@ -103,6 +75,71 @@ const material=common+marine+`
    float h=.004*detail.b+.0017*sand.r+.0007*sand.b+.0034*beads-.007*holes+.0014*rim-.002*seam;
    n=relief(P,n,h);
    n=grainNormal(n,bump*(1.16-.68*coating));
+   return c;
+ }
+`;
+const material=common+marine+minerals+`
+ #ifndef IS_SAND
+ uniform vec4 cleft,grips[58];
+ // A narrow overhang already blocks direct sun. Approximate the lost
+ // skylight under each arm with a moving chain of tapered capsules.
+ float shelter(vec3 P){
+   vec3 offset=P-cleft.xyz;
+   if(cleft.w<.001||dot(offset,offset)>.671)return 1.;
+   float darkness=0.;
+   for(int i=0;i<8;i++){
+     vec4 a=grips[i*7];
+     for(int j=1;j<7;j++){
+       vec4 b=grips[i*7+j];
+       vec3 axis=b.xyz-a.xyz;
+       float k=clamp(dot(P-a.xyz,axis)/max(.00001,dot(axis,axis)),0.,1.);
+       vec3 q=P-mix(a.xyz,b.xyz,k);
+       float r=mix(a.w,b.w,k)+.004;
+       float v=r*r/(r*r*.43+dot(q,q));
+       darkness=max(darkness,v);
+       a=b;
+     }
+   }
+   for(int j=56;j<58;j++){
+     vec4 head=grips[j];vec3 q=P-head.xyz;
+     darkness=max(darkness,head.w*head.w/(.008+dot(q,q)));
+   }
+   return 1.-.887*min(.972,darkness)*cleft.w;
+ }
+ #endif
+ varying vec3 P,N;
+ varying float A;
+ void main(){
+   vec3 n=normalize(N);
+   vec3 nw=n*n;nw*=nw;nw/=max(.0001,nw.x+nw.y+nw.z);
+   vec3 q=P;
+   vec4 fat=rockTex(q*vec3(.43,.61,.43),nw);
+   vec4 detail=rockTex(q*vec3(1.58,2.49,1.55)+.28,nw);
+   vec4 sand=rockTex(q*4.77+.17,nw);
+   float ao=A;
+   vec3 c;
+ #ifdef IS_SAND
+   vec2 xz=P.xz;
+   vec4 grain=texture2D(carbonate,xz*1.97);
+   float w=sin((xz.y+.3*xz.x+.25*fat.g)*42.+sin(xz.x*3.46)*.93+2.5*fat.r);
+   float mound=texture2D(stone,xz*.64).r;
+   float seam=smoothstep(-.4,.93,w);
+   float contact=smoothstep(.32,.79,.6*fat.g+.4*mound);
+   c=mix(vec3(.44,.29,.157),vec3(.96,.833,.617),.39+.61*sat(fat.g*1.35));
+   c*=.68+seam*.18+.16*detail.g+.16*detail.b+.14*(sand.a-.5);
+   c*=1.+.56*(grain.r-.5)+.81*(grain.a-.5);
+   c=mix(c,c*vec3(.64,.74,.59),contact*.33);
+   c+=vec3(.17,.16,.145)*smoothstep(.66,.84,grain.a);
+   c*=.74+.26*smoothstep(.104,.423,grain.a);
+   c*=.49+.51*ao;
+   c*=.14+.86*texture2D(contacts,P.xz*.1+.5).r;
+   n=relief(P,n,.0035*seam+.0018*detail.b+.004*sand.r+.00036*sand.a);
+   n=grainNormal(n,vec3(grain.g-.5,0.,grain.b-.5)*.92);
+   c*=.89+.11*smoothstep(-5.18,-4.31,P.y);
+   c=mix(vec3(.036,.024,.018)*(.62+.86*fat.r+.23*sand.b),c,smoothstep(.09,.43,ao));
+ #else
+   c=limestone(P,n,nw,ao,fat,detail,sand);
+   c*=shelter(P);
  #endif
    vec3 color=c*illumination(P,n,ao,.0);
    color*=.72+.28*ao;

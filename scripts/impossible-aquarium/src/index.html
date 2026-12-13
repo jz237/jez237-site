@@ -17,6 +17,7 @@
    </a>
    <nav>
      <button id="home" data-icon="home" aria-label="Return to the opening screen" title="Opening screen"></button>
+     <button id="notes" data-icon="book" aria-controls="observations" aria-label="Field notes" aria-expanded="false" title="Field notes · N"></button>
      <button id="photo" data-icon="camera" aria-label="Photo mode" title="Photo mode · P" aria-controls="studio"></button>
      <button id="sound" data-icon="volume" aria-label="Mute sound" title="Mute · M"></button>
      <button id="config" data-icon="adjust" aria-controls="settings" aria-label="Sound, light and motion settings" title="Settings" aria-expanded="false"></button>
@@ -68,6 +69,7 @@
  </aside>
  <aside class="panel" id="guide" hidden aria-label="Controls">
    <div class="head"><h2>How to explore</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+   <button id="guideNotes" class="textlink" data-icon="book" aria-controls="observations">Open Field notes</button>
    <p>Touch the surface to send out a wave. Drag to look around. Scroll or pinch to swim through the water.</p>
    <p>Tap a fish to follow it. Double-tap a spot to move closer. At night, use the ripple button to draw light underwater with the camera held still.</p>
    <p>Drift follows your local time. In Settings you can try a different hour or return to the film’s light. Press play to rejoin the film.</p>
@@ -76,6 +78,7 @@
     <dt>Play or pause</dt><dd>Space</dd>
     <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
     <dt>Look around</dt><dd>Arrow keys</dd>
+    <dt>Field notes</dt><dd>N</dd>
     <dt>Chapters</dt><dd>[ &nbsp; ]</dd>
     <dt>Explore · Drift · Macro</dt><dd>V &nbsp; R &nbsp; X</dd>
     <dt>Paint · Mute</dt><dd>B &nbsp; M</dd>
@@ -87,6 +90,13 @@
  <aside class="panel" id="chapters" hidden>
     <div class="head"><h2>Chapters</h2><button data-close data-icon="close" aria-label="Close"></button></div>
     <div id="chapterList"></div>
+    <button id="chapterNotes" data-icon="book" class="textlink" aria-controls="observations">Field notes</button>
+ </aside>
+ <aside class="panel" id="observations" aria-label="Field notes" hidden>
+    <div class="head"><h2>Field notes</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <p>Choose a place to watch. Press play to return to the film.</p>
+    <div id="pages"></div>
+    <button class="textlink" id="stay">Wait at the den from the start <span>3 min</span></button>
  </aside>
  <div id="toast" role="status" aria-live="polite"></div>
 </div>

@@ -1,0 +1,148 @@
+// A short evening in this gallery stands for one wild spawning season.
+// Sample the actual corallite branches so each bundle rests on its parent
+// before joining the rising cloud. The reef RNG stream is untouched.
+import * as T from 'three';
+import {rng,put,unit,clamp,cameraPose} from './base.js';
+import {common,marine,lens} from './light.js';
+
+const when=20*60+30,span=156;
+function packets(w){
+ const R=rng(69237),roots=[],events=[];
+ const colonies=new Map();
+ const rate=.316,thin=rng(858);
+ for(const mesh of w.plants.list){
+   const {life:b,position:p,normal:n}=mesh.geometry.attributes;
+   for(let i=0;i<p.count;i++){
+     if(b.getX(i)!==0||b.getY(i)<.61||n.getY(i)<.07)continue;
+     const seed=b.getW(i);
+     let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+     if(!colonies.has(seed)){
+       // The small table growing into the channel opens first.
+       const first=x> -1.8&&x<-.42&&z>-.59&&z<.65&&y>-.1;
+       colonies.set(seed,{start:first?16:R(20,57),hue:R(.06,.97),amount:0});
+     }
+     const colony=colonies.get(seed);
+     if(R()>rate||w.reef.distance(x,y+.05,z)<.008)continue;
+     if(w.reef.distance(x,y+.27,z)<.0||w.reef.distance(x,y+.61,z)<.0)continue;
+     // Nearby mouths open in waves, with a few late releases.
+     const wave=2.7*Math.sin(x*7+seed*9+z*2.1)+1.3*Math.sin(z*16.5+y);
+     const delay=wave+R(-2.55,3.43)+13.*R()**5;
+     const size=R(.0032,.0067);
+     const offset=size*.72;
+     const speed=R(.047,.091),phase=R(),color=R(.0,.27)+colony.hue*.73;
+     if(w.mobile&&thin()<.463)continue;
+     colony.amount++;
+     roots.push(x+n.getX(i)*offset,y+n.getY(i)*offset,z+n.getZ(i)*offset,size);
+     events.push(colony.start+delay,speed,phase,color);
+   }
+ }
+ // Use indexed, nearly round icospheres. Only 42 vertex transforms per
+ // bundle, including those too close to the lens to pass for single dots.
+ const g=new T.InstancedBufferGeometry(),grain=new T.IcosahedronGeometry(1,1);
+ const coords=[],index=[],seen=new Map(),pos=grain.attributes.position;
+ for(let i=0;i<pos.count;i++){
+   const xyz=[pos.getX(i),pos.getY(i),pos.getZ(i)];
+   const k=xyz.map(x=>Math.round(x*1e4)).join(',');
+   if(!seen.has(k)){seen.set(k,coords.length/3);coords.push(...xyz)}
+   index.push(seen.get(k));
+ }
+ g.setIndex(index);g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+ g.setAttribute('origin',new T.InstancedBufferAttribute(new Float32Array(roots),4));
+ g.setAttribute('schedule',new T.InstancedBufferAttribute(new Float32Array(events),4));
+ g.instanceCount=roots.length/4;
+ return {g,colonies:[...colonies.values()].filter(c=>c.amount>0)};
+}
+const vertex=common+lens+`
+ attribute vec4 origin,schedule;
+ uniform float tide;
+ varying vec3 P,N;
+ varying float hue,seed;
+ void main(){
+   float age=tide-schedule.x;
+   if(age< -17.){
+     gl_Position=vec4(2.,2.,2.,1.);
+     return;
+   }
+   float t=max(0.,age),s=schedule.z,flow=smoothstep(.0,4.6,t);
+   float h=schedule.y*t*(.267+.733*smoothstep(0.,6.45,t));
+   vec3 p=origin.xyz;
+   // A coherent drift overlaid with the oscillating current that also
+   // moves the sea fans. The cloud spreads as it rises.
+   float a=p.z*.813+p.y*.366, b=p.x*.885-p.z*.595;
+   vec3 eddy=current(p+vec3(0.,h,.0),time,surge);
+   vec2 oscillate=vec2(sin(a+t*.331+3.*s),cos(b+t*.423+s*4.36));
+   vec2 slip=vec2(.237+.191*cos(b+t*.063),.241*sin(a+t*.116))*(1.-surge*1.72);
+   p.xz+=h*(slip+vec2(.188,.143)*vec2(sin(31.*s),cos(s*23.3)))+flow*(.097*eddy.xz+.035*oscillate);
+   p.y+=h+flow*(.091*eddy.y+.018*sin(t*.786+41.*s));
+   vec3 d=p-activeTouch.xyz;
+   float flick=exp(-1.41*dot(d,d))*activeTouch.w*flow;
+   p+=vec3(-d.z,.19+.23*sin(s*31.),d.x)*flick*.418;
+   // Write no fragment outside the curved surface. At the top the
+   // bundles drift along the meniscus and separate before vanishing.
+   float range=length(p);
+   p*=min(1.,5.949/max(.087,range));
+   float scale=smoothstep(-17.,-9.,age)*(1.-smoothstep(5.94,6.57,range))*(1.-smoothstep(137.,156.,tide));
+   if(scale<.004){
+     gl_Position=vec4(2.,2.,2.,1.);
+     return;
+   }
+   float light=sat(.37+distance(p,cameraPosition)*.173);
+   float size=origin.w*scale*(.84+light*.61);
+   N=position;hue=schedule.w;seed=s;
+   P=p+position*size*vec3(1.,.895+.096*oscillate.y,1.);
+   gl_Position=projectWet(P);
+ }
+`;
+
+
+const fragment=common+marine+`
+ varying vec3 P,N;
+ varying float hue,seed;
+ void main(){
+   vec3 n=normalize(N),view=normalize(cameraPosition-P);
+   float edge=1.-sat(dot(n,view)),key=sat(dot(n,sun));
+   vec3 pigments=mix(vec3(1.,.143,.156),vec3(1.,.697,.331),hue);
+   vec3 cell=fract(n*1.83+vec3(.08,.5,1.)*seed)-.5;
+   float fleck=exp(-5.81*dot(cell,cell));
+   float direct=shadeAt(P,n);
+   float spark=pow(sat(dot(n,normalize(view+sun))),24.);
+   float twinkle=pow(.5+.5*sin(4.371*time+seed*91.83),6.);
+   vec3 radiance=illumination(P,n,.91,.27)*pigments;
+   radiance+=vec3(.87,.912,1.1)*(spark*direct*(.18+.92*day)+.066*edge);
+   // Thin tissue scatters incident moonlight towards the eye.
+   radiance+=moon*pigments*((.138+.47*key+.11*edge)*(.717+.283*fleck))*(.36+.64*direct);
+   radiance*=.792+.26*fleck+.37*seed+.58*twinkle;
+   gl_FragColor=oceanColor(radiance,P);
+ }
+`;
+
+export function spawning(w){
+ const {g,colonies}=packets(w);
+ const tide=unit(-1);
+ const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{...w.U,tide}});
+ const cloud=put(w.mist,g,material,'Bundles lifting from the staghorns');
+ cloud.visible=false;cloud.frustumCulled=false;
+ let dial=null;
+ function set(seconds){
+   tide.value=seconds>=0&&seconds<span?seconds:-1;
+   cloud.visible=tide.value>=0;
+ }
+ function update(sky,dt,instant,free){
+   const cue=(sky.minutes-when)*60;
+   if(!free||sky.mode==='manual'||sky.mode==='film'){
+     dial=null;set(-1);
+   }else if(sky.mode==='local'){
+     // Explicit time window: joining late or resuming a suspended tab picks
+     // up that evening's one tide, without replaying missed releases.
+     dial=null;set(cue);
+   }else{
+     if(instant||dial!==sky.minutes)set(cue);
+     else if(tide.value>=0)set(tide.value+dt);
+     dial=sky.minutes;
+   }
+ }
+ function view(aspect){
+   return cameraPose([.282,.632,1.305],[-1.192,.619,-.073],clamp(54/aspect,45,84),1.918,.139);
+ }
+ return {cloud,colonies,set,update,view,recall(age,sky){dial=sky?.minutes??null;set(age)},get count(){return g.instanceCount},get age(){return tide.value}};
+}

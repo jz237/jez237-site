@@ -14,6 +14,7 @@ export function lighting(){
     sun:unit(v(-.46,.85,-.23).normalize()), shadow:unit(black), swimmerShadow:unit(black),
     sunMat:unit(new T.Matrix4()), shOn:unit(0), capture:unit(0), mirror:unit(black),
     mirrorVP:unit(new T.Matrix4()), eyeSize:unit(new T.Vector2()), wCam:unit(new T.Matrix4()),invP:unit(new T.Matrix4()),
+    visitor:unit(new T.Vector4()),cleft:unit(new T.Vector4(0,0,0,0)),grips:unit(Array.from({length:58},()=>new T.Vector4())),
     pulses:unit(Array.from({length:8},()=>new T.Vector4(0,1,0,100))),
     impulses:unit(new Float32Array(8)), pulseCount:unit(0), pulseTime:unit(0), activeTouch:unit(new T.Vector4(0,0,0,0)),
     accent:unit(0), showTest:unit(0), panic:unit(0), shotFocus:unit(8), aperture:unit(0),
@@ -109,6 +110,7 @@ export const marine=/*glsl*/`
 uniform sampler2D shadow,swimmerShadow;
 uniform mat4 sunMat;
 uniform float shOn;
+uniform vec4 visitor;
 float shadeAt(vec3 pos,vec3 n){
  if(shOn<.5)return 1.;
  vec3 q=(sunMat*vec4(pos+.008*n+.004*sun,1.)).xyz*.5+.5;
@@ -136,7 +138,23 @@ float shadeAt(vec3 pos,vec3 n){
    f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv-b).r-d+.0011);
    f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv+vec2(b.y,-b.x)).r-d+.0011);
    f+=smoothstep(-.0018,.0006,texture2D(swimmerShadow,uv+vec2(-b.y,b.x)).r-d+.0011);
-   return a*mix(.35,1.,f*.25);
+   float factor=mix(.35,1.,f*.25);
+   if(visitor.w>.0){
+     vec3 r=visitor.xyz-pos;
+     vec3 side=r-sun*dot(sun,r);
+     float body=1.-smoothstep(1.57,2.1,dot(side,side));
+     if(body>.0&&dot(sun,r)>.17){
+       // A large, high swimmer produces a wider penumbra. Offset taps
+       // in the same dynamic shadow atlas follow the moving wing tips.
+       vec2 h=vec2(.0012,.00063)*clamp(dot(r,sun)*.52,1.,3.);
+       f+=smoothstep(-.002,.001,texture2D(swimmerShadow,uv+h).r-d+.0011);
+       f+=smoothstep(-.002,.001,texture2D(swimmerShadow,uv-h).r-d+.0011);
+       f+=smoothstep(-.002,.001,texture2D(swimmerShadow,uv+vec2(-h.y,h.x)).r-d+.0011);
+       f+=smoothstep(-.002,.001,texture2D(swimmerShadow,uv+vec2(h.y,-h.x)).r-d+.0011);
+       factor=mix(factor,mix(1.,mix(.066,1.,.125*f),visitor.w),body);
+     }
+   }
+   return a*factor;
  #endif
 }
 vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
