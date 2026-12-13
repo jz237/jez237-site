@@ -1,7 +1,7 @@
 // Live score: each stop transposes the model. Accelerations open the filters and
 // pull a stereo noise band along the curve. The music clock runs during free flight.
 export function score(){
- let meter,ctx,bus,scoreBus,sub,level,wind,filter,pan,voices=[],prev=-1,enabled=false,pause=false,cursor=0
+ let meter,ctx,bus,scoreBus,sub,level,rumble,bass=.85,wind,filter,pan,voices=[],prev=-1,enabled=false,pause=false,cursor=0
  const roots=[38,45,43,41,34,38,43,36,33,45,38,35,40,36,38]
  function start(){
  if(ctx){ctx.resume();return}
@@ -22,6 +22,13 @@ export function score(){
  for(let side=0;side<2;side++){
  let x=buffer.getChannelData(side);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}
  let noise=ctx.createBufferSource();noise.buffer=buffer;noise.loop=true
+ // A mono band of turbulent air underneath the pitched engine. Keep the
+ // fundamental centred so the wave survives downmixes and headphone playback.
+ const low=ctx.createBiquadFilter(),mono=ctx.createGain()
+ mono.channelCount=1;mono.channelCountMode='explicit'
+ low.type='bandpass';low.frequency.value=81;low.Q.value=.93
+ rumble=ctx.createGain();rumble.gain.value=0
+ noise.connect(mono).connect(low).connect(rumble).connect(bus)
  filter=ctx.createBiquadFilter();filter.type='bandpass';filter.Q.value=.8
  wind=ctx.createGain();wind.gain.value=0;pan=ctx.createStereoPanner()
  noise.connect(filter).connect(wind).connect(pan).connect(scoreBus);noise.start()
@@ -48,7 +55,10 @@ export function score(){
  const hz=fundamental*(1+.34*kick**3+.009*k*Math.sin(leg+warp*53))
  if(prev!==id){prev=id;cursor=t+.15;sub.frequency.setTargetAtTime(hz,t,.055)}
  else sub.frequency.setTargetAtTime(hz,t,.022)
- const thrust=.082+.042*pulse+k*(.29+.064*pulse)+.39*kick
+ const thrust=.082+.042*pulse+bass*(k*(.4+.075*pulse)+.57*kick)
+ const tail=hit(.11,1.58)+hit(.51,2.14)+hit(.85,1.19)
+ const roll=.74+.19*Math.sin(93*warp+leg)+.07*Math.sin(155*warp)
+ rumble.gain.setTargetAtTime(bass*(.42*k+2.45*tail*roll),t,.042)
  level.gain.setTargetAtTime(thrust,t,.032)
  for(let [i,{v,g}] of voices.entries()){
  let note=[0,7,12,id%3?15:16,19,26,31,36,43][i]
@@ -67,6 +77,6 @@ export function score(){
  filter.frequency.setTargetAtTime(115+1700*k*(1+.43*Math.sin(warp*6.28+leg)),t,.09)
  wind.gain.setTargetAtTime(.026+.28*k,t,.085)
  }
- return {tick,get meter(){return meter},toggle(){start();enabled=!enabled;bus.gain.setTargetAtTime(enabled&&!pause?.75:0,ctx.currentTime,.16);return enabled},
+ return {tick,get bass(){return bass},set bass(value){if(Number.isFinite(value))bass=Math.max(0,Math.min(1,value))},get meter(){return meter},toggle(){start();enabled=!enabled;bus.gain.setTargetAtTime(enabled&&!pause?.75:0,ctx.currentTime,.16);return enabled},
  hidden(b){if(ctx)b?ctx.suspend():ctx.resume()}}
 }

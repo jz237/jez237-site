@@ -58,6 +58,7 @@ bind('hold',()=>halt=!halt)
 bind('free',()=>explore(!free))
 bind('next',jump)
 bind('music',()=>$('#music').textContent=music.toggle()?'♫ On':'♪ Sound')
+$('#bass').oninput=e=>{music.bass=+e.target.value/100;$('#amount').textContent=e.target.value+'%'}
 bind('still',()=>quiet=!quiet)
 bind('titles',()=>titles=!titles)
 bind('info',()=>panel.hidden=!panel.hidden)
@@ -80,7 +81,7 @@ canvas.onpointercancel=canvas.onpointerup=e=>pointers.delete(e.pointerId)
 canvas.onwheel=e=>{e.preventDefault();wake();zoom(Math.exp(clamp(e.deltaY*.001,-.3,.3)))}
 document.onvisibilitychange=()=>{last=0;music.hidden(document.hidden)}
 document.onkeydown=e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||['SELECT','BUTTON','A'].includes(e.target.tagName))return
+ if(e.ctrlKey||e.metaKey||e.altKey||['SELECT','BUTTON','A','INPUT'].includes(e.target.tagName))return
  let k=e.key.toLowerCase(),fn={' ': 'hold',f:'full',x:'free',i:'info',n:'next',m:'music'}[k]
  if(fn)$('#'+fn).click()
  else if(k==='arrowright')goto(next())
