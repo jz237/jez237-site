@@ -1,3 +1,4 @@
+import {picker,editor} from './revision.js'
 import {T,V,clock,time,touch,optics} from './photon.js'
 import {Trace,clamp,smooth} from './memory.js'
 import {Sound} from './music.js'
@@ -17,7 +18,33 @@ let memories=Array.from({length:6},()=>new T.WebGLRenderTarget(512,288)),worlds=
 const cam=new T.PerspectiveCamera(50,1,.01,850),aim=V(),now=()=>performance.now()/1000
 let orbit=new T.Spherical(),center=V(),points=new Map(),last=-1,ready=0
 function world(i){return worlds[i]??=construct[i]()}
+const shots=[.24,.48,.35,.51,.38,.58],pick=picker(canvas,cam)
+let visit=null,lag=0,held=false
+function windows(){return chapter===6&&t<462.5?worlds[6]?.panels:null}
+function enter(i){
+ const saved={t,sim,paused:o.paused,free:o.free,orbit:orbit.clone(),center:center.clone(),lag,index:i}
+ seek(cuts[i]+shots[i]*(cuts[i+1]-cuts[i]))
+ visit=saved;wake();refresh()
+}
+function leave(){
+ if(!visit)return
+ const saved=visit
+ seek(saved.t,saved.paused)
+ lag=saved.lag+sim-saved.sim
+ o.free=saved.free;orbit.copy(saved.orbit);center.copy(saved.center)
+ wake();refresh()
+}
+const redraw=editor(events=>{
+ m.pending=[];m.install(events,true);m.final=null;m.bridge=-100
+ o.invite=sim+Math.max(0,610-t);o.returned=false
+ if(o.remember)remember(m,o,true)
+},()=>{
+ held=o.paused;o.paused=true;panel.hidden=true;points.clear();pick.clear();sketch()
+ if(!held)sound.seek(t)
+},()=>{o.paused=held;prev=0;wake();refresh()})
 function seek(x,pause=false){
+ if(!Number.isFinite(x))return
+ visit=null;lag=0;pick.clear()
  t=clamp(x,0,620);m.pending=[];o.free=false;o.paused=pause;o.invite=sim+Math.max(0,610-t);sound.seek(t);m.final=null;m.pred=null;m.miss=-100
  m.bridge=-100;m.choice=-1;m.nextOpen=null;m.jolt=-100;m.complete=-100;m.open=m.events.length-1
  if(t===0){m.echoes=0;m.pattern=[]}
@@ -37,13 +64,13 @@ function render(i,u,aspect,still=false){
  }
  cam.near=Math.min(.14,Math.max(.003,cam.position.distanceTo(aim)*.002))
  cam.lookAt(aim);cam.updateProjectionMatrix()
- time.value=u;a.step(u,sim,m,o,cam);renderer.render(a.scene,cam)
+ time.value=u;a.step(u,i===6?sim-lag:sim,m,o,cam);renderer.render(a.scene,cam)
 }
 // Capture real miniature views, a single plate per frame before the archive opens.
 function recall(){
  let before=renderer.getRenderTarget()
  do{
- renderer.setRenderTarget(memories[ready]);render(ready,[.24,.48,.35,.51,.38,.58][ready],16/9,true);ready++
+ renderer.setRenderTarget(memories[ready]);render(ready,shots[ready],16/9,true);ready++
  }while(ready<6&&chapter>=6)
  renderer.setRenderTarget(before)
 }
@@ -52,7 +79,9 @@ function loop(ms){
  let w=Math.round(innerWidth*quality),h=Math.round(innerHeight*quality)
  if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
  let old=t,rate=o.free||o.paused||o.hidden||t>=620?0:o.speed,ds=o.paused||o.hidden?0:dt*o.speed
- sim+=ds;t=Math.min(620,t+dt*rate);clock.value=sim;chapter=Math.min(8,cuts.findLastIndex(x=>t>=x))
+ sim+=ds;t=Math.min(620,t+dt*rate);clock.value=sim
+ if(visit&&t>=cuts[visit.index+1]-2.5){leave();old=t}
+ chapter=Math.min(8,cuts.findLastIndex(x=>t>=x))
  if(old<610&&t>=610){o.invite=sim;m.open=m.events.length-1;m.choice=-1}
  if(t>=610)m.invitation(sim,o.invite)
  if(old<601&&t>=601)m.final=m.anticipate(sim,5)
@@ -70,6 +99,7 @@ function loop(ms){
  let start=cuts[chapter],end=cuts[chapter+1],u=(t-start)/(end-start)
  if(!worlds[chapter+1]&&chapter<8&&t>end-6)world(chapter+1)
  let x=o.free||chapter===8?0:smooth(end-2.5,end,t)
+ if(!windows()&&canvas.style.cursor)pick.clear()
  post(n=>render(chapter+n,n?0:u,w/h),x,o.low)
  frames.push(dt)
  if(frames.length>=60){
@@ -94,7 +124,7 @@ function wake(){ui=now();nav.classList.remove('hide')}
 function free(){
  if(!o.free){center.copy(aim);orbit.setFromVector3(cam.position.clone().sub(aim));o.free=true}o.paused=false
 }
-function zoom(z){free();orbit.radius=clamp(orbit.radius*z,.21,145)}
+function zoom(z){pick.clear();free();orbit.radius=clamp(orbit.radius*z,.21,145)}
 function aimAt(e){o.mx=e.clientX/innerWidth*2-1;o.my=1-e.clientY/innerHeight*2}
 function answer(e,down){
  aimAt(e);let {mx:x,my:y}=o;id=clamp(Math.floor(8+8*x),0,15)
@@ -112,18 +142,24 @@ function answer(e,down){
 let dist=()=>{let [a,b]=points.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
 canvas.onpointerdown=e=>{
  wake();sound.start();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])
+ if(points.size===1&&e.button===0&&!e.shiftKey&&pick.down(e,windows()))return
  if(points.size===1&&!o.free&&!e.shiftKey&&e.button!==2)answer(e,true)
- if(points.size===2){m.pending=[];sketch()}
+ if(points.size===2){pick.clear();m.pending=[];sketch()}
 }
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointermove=e=>{
- wake();aimAt(e);let a=points.get(e.pointerId);if(!a)return
+ wake();aimAt(e);if(pick.move(e,windows()))return;let a=points.get(e.pointerId);if(!a)return
  let d=points.size===2?dist():0;points.set(e.pointerId,[e.clientX,e.clientY])
  if(d)zoom(d/Math.max(1,dist()))
  else if(e.shiftKey||e.buttons===2||o.free){free();orbit.theta-=(e.clientX-a[0])*.005;orbit.phi=clamp(orbit.phi-(e.clientY-a[1])*.005,.02,3.12)}
  else answer(e,false)
 }
-canvas.onpointerup=canvas.onpointercancel=e=>{points.delete(e.pointerId);sketch()}
+canvas.onpointerup=e=>{
+ let i=pick.up(e);points.delete(e.pointerId);sketch()
+ if(i!==null&&windows()&&!points.size)enter(i)
+}
+canvas.onpointercancel=e=>{pick.clear();points.delete(e.pointerId);sketch()}
+canvas.onpointerleave=()=>{if(!points.size)pick.clear()}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*.001,-.32,.32)))}
 document.onvisibilitychange=()=>{o.hidden=document.hidden;prev=0;if(sound.ctx)document.hidden?sound.ctx.suspend():sound.ctx.resume()}
 requestAnimationFrame(loop)
@@ -146,12 +182,20 @@ button(nav,'⋯','Instrument settings · ?',()=>panel.hidden=!panel.hidden)
 panel.innerHTML='<label>Score <input id=music type=range min=0 max=100 value=66></label><label>Signals <input id=fx type=range min=0 max=100 value=80></label><label>Time <input id=rate type=range min=15 max=160 value=100></label>'
 for(let k of ['music','fx','rate'])$('#'+k).oninput=e=>{if(k==='rate')o.speed=e.target.value/100;else sound[k]=e.target.value/100}
 let save=button(panel,'Remember on this device', 'Keep one gesture in this browser only',()=>remember(m,o,!o.remember))
+button(panel,'Erase & Redraw','Replace drawing · E',redraw.open)
+let quick=button(nav,'Erase & Redraw','Replace drawing · E',redraw.open)
+let back=button(document.body,'↩ Back to 7','Return to Salvage · Esc',leave)
+back.id='return';back.hidden=true
+let hint=document.createElement('span');hint.textContent='Tap a window to revisit it';nav.append(hint)
 let toggles=[]
 for(let [label,fn,check] of [
  ['Reset memory',reset],['Still travel',()=>o.stable=!o.stable,()=>o.stable],['Low flash',()=>o.low=!o.low,()=>o.low],['Fine',()=>{quality=Math.min(devicePixelRatio,1.5);o.auto=false},()=>!o.auto&&quality>=1],['Smooth',()=>{quality=.72;o.auto=false},()=>!o.auto&&quality<1],['Adaptive',()=>o.auto=true,()=>o.auto],['Clean · C',clean],['Close',()=>panel.hidden=true]]){
  let el=button(panel,label,label,fn);if(check)toggles.push([el,check])}
 panel.insertAdjacentHTML('beforeend','<p>Draw a line before 4:15 · drag in Explore to orbit<br>Pinch or scroll to travel · X to return<br><a style="color:#ffcf91" href="recognition.html">Original film · Recognition</a></p>')
 function refresh(){
+ quick.hidden=!m.user&&!m.pending.length
+ back.hidden=!visit||nav.hidden||!panel.hidden
+ hint.hidden=chapter!==6||!!visit
  save.classList.toggle('on',!!o.remember);save.setAttribute('aria-pressed',!!o.remember)
  save.textContent=o.failed?'Storage unavailable':o.remember?m.user?'✓ Remembered here':'✓ Remember next stroke':'Remember on this device'
  mute.textContent=!sound.ctx?'♪ Sound':sound.muted?'Muted':'♫';pause.textContent=o.paused?'▶':'Ⅱ';roam.textContent=o.free?'Film':'Explore'
@@ -160,7 +204,7 @@ function refresh(){
 }
 setInterval(refresh,250);refresh();wake()
 document.onkeydown=e=>{
- if(['INPUT','SELECT','BUTTON'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return
- let k=e.key.toLowerCase();let commands={' ':togglePause,p:togglePause,r:()=>seek(0),x:toggle,f:fullscreen,c:clean,d:()=>diag.hidden=!diag.hidden,h:home,h:home,m:()=>sound.muted=sound.ctx?!sound.muted:false,'?':()=>panel.hidden=!panel.hidden,'[':()=>seek(cuts[Math.max(0,chapter-1)]),']':()=>seek(cuts[Math.min(8,chapter+1)]),end:()=>seek(590),escape:()=>{panel.hidden=true;nav.hidden=false;o.orbit=false},'-':()=>zoom(1.36),'=':()=>zoom(.73)}
+ if(redraw.active||['INPUT','SELECT','BUTTON'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return
+ let k=e.key.toLowerCase();let commands={' ':togglePause,p:togglePause,r:()=>seek(0),x:toggle,f:fullscreen,c:clean,d:()=>diag.hidden=!diag.hidden,h:home,e:redraw.open,m:()=>sound.muted=sound.ctx?!sound.muted:false,'?':()=>panel.hidden=!panel.hidden,'[':()=>seek(cuts[Math.max(0,chapter-1)]),']':()=>seek(cuts[Math.min(8,chapter+1)]),end:()=>seek(590),escape:()=>{if(visit&&panel.hidden)leave();panel.hidden=true;nav.hidden=false;o.orbit=false},'-':()=>zoom(1.36),'=':()=>zoom(.73)}
  if(k>='1'&&k<='9')seek(cuts[+k-1]);else if(commands[k])commands[k]();else return
  e.preventDefault();sound.start();wake();refresh()}

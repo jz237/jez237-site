@@ -28,7 +28,7 @@ export function dreams(memories){
  p=b
  }}
  let spiral=strands.end()
- return {scene,route:path([[0,0,38,23,0,0,-4],[.22,0,1,23,0,0,0],[.42,2,0,6,0,0,-8],[.65,-1,-1,-9,0,0,-28],[.84,1,0,-29,0,0,-47],[1,0,0,-50,0,0,-57]]),step(u,s,m){
+ return {scene,panels,route:path([[0,0,38,23,0,0,-4],[.22,0,1,23,0,0,0],[.42,2,0,6,0,0,-8],[.65,-1,-1,-9,0,0,-28],[.84,1,0,-29,0,0,-47],[1,0,0,-50,0,0,-57]]),step(u,s,m){
  let expand=smooth(.12,.34,u)
  spiral.rotation.z=.077*s
  panels.forEach((a,i)=>{
