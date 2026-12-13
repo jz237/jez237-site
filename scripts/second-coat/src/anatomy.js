@@ -89,7 +89,14 @@ export function actor(name,parent=scene,armsOnly=''){
     derive(b.a)
    }
   }
-  const pole=h.pole||V(sg*.57,-.81,-.9)
+  const pole=(h.pole||V(sg*.57,-.81,-.9)).clone()
+  // The wrist is most comfortable when the elbow trails the metacarpals.
+  // Bias the bend plane without moving a contact point or stretching a bone.
+  const bias={sheet:.72,card:.61,point:.79,pencil:.64,bar:.39,support:.44}[h.type]
+  if(bias&&!armsOnly&&['iris','vic','nick'].includes(name)){
+   const trail=V(0,0,-1).applyQuaternion(h.q)
+   pole.normalize().addScaledVector(trail,bias)
+  }
   const miss=solve(b,goal,pole,h.q.clone().multiply(hand.inv))
   const point=hand.pose(h,at[b.c],at,ori)
   handles[side]={...h,point,goal,miss}

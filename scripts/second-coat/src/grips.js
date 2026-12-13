@@ -14,6 +14,7 @@ export function hold(type,point,distal,radial,pole,extra={}){
  return {type,point:vector(point),q:distal?.isQuaternion?distal.clone():frame(distal,radial),pole:pole&&vector(pole),...extra}
 }
 // These contact poses were fitted in millimetres against the tool cross-sections.
+catalogue.point={point:[0,0,0],bends:[[.013,.043,.068,.043],[.43,1.14,1.59,-.04],[.54,1.44,1.91,-.092],[.72,1.69,2.05,-.191],[.61,.45,.35,.73,.46,-.19,.02]]}
 const relaxed={
  idle:[[.29,.61,.87,.032],[.34,.71,.97,-.02],[.43,.83,1.04,-.064],[.56,.97,1.23,-.132],[.66,.36,.11,.67,.36,-.14,0]],
  open:[[.04,.13,.23,.08],[.07,.17,.25,0],[.12,.25,.38,-.1],[.18,.32,.46,-.22],[.65,.36,.11,.66,.39,.22,0]]
@@ -98,14 +99,15 @@ export function handModel(body,side,name){
   if(h.close<1){
    // Close one joint at a time. Advance along the rotated bones so their lengths
    // stay constant while the fingers take up a grip.
-   const loose=shape('open')
+   const loose=shape(h.loose||'open')
    for(let {j,keys} of chains){
     let a=clamp(h.close*1.18-[.035,0,.061,.085,.12][j])
+    if(h.ease)a=1-(1-h.close)*h.ease[j]
     for(let i=0;i<3;i++){
      const k=keys[i]
      if(i===0)at[k].copy(cfg.positions[k]).applyQuaternion(h.q).add(root)
      else at[k].copy(body.offset[k]).applyQuaternion(ori[keys[i-1]]).add(at[keys[i-1]])
-     ori[k].copy(loose.rotation[k]).slerp(cfg.rotation[k],a).premultiply(h.q)
+     ori[k].copy(loose.rotation[k]).slerp(cfg.rotation[k],clamp(a+(a*a-a)*(.18*i-.12*j))).premultiply(h.q)
     }
    }
   }else for(let k in cfg.positions){

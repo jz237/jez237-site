@@ -19,6 +19,7 @@ function free(p,year){
  if(Math.abs(p.z-p.x-12)<.54&&Math.abs(p.x+p.z-5.65)>1.017)return false
  if(inset(p,-2.796,8.412,7.32,9.461))return false
  if(inset(p,-.197,12.127,4.193,14.211)||inset(p,-2.58,13.991,-.326,15.361))return false
+ if(year>=2011&&inset(p,4.048,14.355,6.998,15.692))return false
  if(inset(p,6.1,11.73,7.21,13.31))return false
  return true
 }

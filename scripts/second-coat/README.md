@@ -13,7 +13,9 @@ Choose **Watch film** or **Explore the street**. Audio starts on interaction. Th
 - At [0:18](index.html?t=18), rain gathers above a mortar joint. One drop slips down the gold edge. The view pulls out to the V, crosses the street and returns as the painter rises on the scaffold. Watch the [loaded brush](index.html?t=64) spread against the wall.
 - From [2:54](index.html?t=174), follow the unlit glass, copper wire and porcelain supports through the lighting test. At [3:30](index.html?t=210) the view clears the roofs and takes in the freight yard, water towers and a demolition site.
 - Follow the [red coupe](index.html?t=245.8) along the new road. Look for the outline of a stair on the [exposed wall](index.html?t=259). A [pigeon](index.html?t=271.62) flies in, fans its tail and settles on the sill.
-- At [4:54](index.html?t=294), the rollers feed yellow vinyl over the pencil pattern. Then follow the cut and the transfer. At [7:29](index.html?t=449), watch the water recede across the old threshold.
+- At [4:54](index.html?t=294), the rollers feed yellow vinyl over the pencil pattern. Then follow the cut and the transfer.
+- At [6:51](index.html?t=411) Iris starts the wide-format inkjet. Watch the carriage cross the roll and the bridge appear above the words River Line. Choose **Places** and **Large-format printer** to stand beside the machine and see it printing continuously.
+- At [7:29](index.html?t=449), watch the water recede across the old threshold. During the [rise above the port](index.html?t=545), look beyond the ship for the boats at the slips, the suspension bridge and lights in the upper floors.
 - At [10:12](index.html?t=612), the second painter reaches the original gold edge. Watch the [turn of the brush](index.html?t=618) at 10:20. The tips trail down on the upward pull, straighten as the pressure comes off and trail up on the return. The fresh stripe stays on the wall. The camera draws back past the [lift](index.html?t=632).
 
 ## At the sign bench

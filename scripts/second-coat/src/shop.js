@@ -145,6 +145,15 @@ function shopProps(){
   orb(fixtures,x,3.09,z,.139,.086,.139,0xffdec1,light)
   glow(fixtures,x,3.02,z,1.23,0xffd799,.34)
  }
+ const enamel=['OXIDE','COBALT','BLACK','IVORY','CRIMSON'].map((name,j)=>surface('base',canvas(320,198,c=>{
+  c.fillStyle='#e1d6bc';c.fillRect(0,0,320,198)
+  c.fillStyle=['#bb7934','#3c5d6d','#182129','#d0b577','#9a3831'][j]
+  c.fillRect(0,46,320,89)
+  copy(c,'P O R T    C O L O R',160,37,219,25,'#332f28')
+  copy(c,name,160,115,258,47,'#fff3d3')
+  copy(c,'L E T T E R I N G     E N A M E L',160,175,251,18,'#272521')
+ })))
+ const cans=group()
  for(let x of [-2.14,3.47,5.96]){
   box(fixtures,x,1.66,16.49,2.32,2.7,.542,oak)
   box(fixtures,x,1.656,16.18,2.19,2.49,.101,0x38231a)
@@ -153,12 +162,16 @@ function shopProps(){
    box(fixtures,x,y,16.073,2.28,.067,.501,0x885631,'oak')
    for(let j=0;j<7;j++){
     let h=.14+rand()*.19,xx=x+(j-3)*.3
-    rod(fixtures,[xx,y+.03,16.004],[xx,y+h,16.004],.11,[0xa97f3c,0x596d6d,0x394246,0xf5deba,0x892820][Math.floor(rand()*5)],'base',.11,12)
+    const tone=Math.floor(rand()*5),a=(tone-2)*.227+.181*Math.sin(69*xx+y*4)
+    rod(fixtures,[xx,y+.03,16.004],[xx,y+h,16.004],.11,[0xa97f3c,0x596d6d,0x394246,0xf5deba,0x892820][tone],'enamel',.11,24)
+    rod(fixtures,[xx,y+.031,16.004],[xx,y+.042,16.004],.113,grey,'nickel',.113,20)
+    if(h>.237)line(fixtures,[[xx-.107,y+h*.81,16.004],[xx-.093,y+.069,15.925],[xx,y+.054,15.88],[xx+.111,y+.087,15.936],[xx+.107,y+h*.81,16.004]],.0026,grey,'nickel',10)
     rod(fixtures,[xx,y+h,16.004],[xx,y+h+.026,16.004],.116,grey,'metal')
-    box(fixtures,xx,y+h*.61,15.893,.154,h*.41,.016,cream)
+    mesh(cans,new T.CylinderGeometry(.1107,.1107,h*.476,12,1,true,Math.PI-1.032+a,2.064),enamel[tone],0xffffff,xx,y+h*.61,16.004)
    }
   }
  }
+ bake(cans)
  for(let x of [-1.23,1.62,5.85]){
   box(fixtures,x,.69,8.91,2.014,.75,.62,0x795334,'oak')
   box(fixtures,x,1.11,8.91,2.14,.1,.72,oak)

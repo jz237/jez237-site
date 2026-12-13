@@ -12,6 +12,7 @@ import {actor,hold,ensemble} from './anatomy.js'
 import {cast} from './cast.js'
 import {direction,shot,point} from './scoreboard.js'
 import {T,clamp,s,mix,frac,V} from './stage.js'
+import {press} from './press.js'
 import {history,locations,places,movements,clock,chapter,roman} from './scoreboard.js'
 import {layout,panel,info,icon,$,progress} from './interface.js'
 import {AudioStreet} from './audio.js'
@@ -104,7 +105,7 @@ function mode(name){
  decorate()
 }
 // When exploring a performance keep the hands and their load at the same instant.
-const heldScenes=[[0,132],[174,280],[280,355],[364,411],[425,461],[580,635]]
+const heldScenes=[[0,132],[174,280],[280,355],[364,422.4],[425,461],[580,635]]
 const heldScene=t=>heldScenes.find(([start,end])=>t>=start&&t<end)
 const rate=30,frames=650*rate,frameAt=t=>clamp(Math.floor(t*rate+1e-6),0,frames-1)
 const timecode=t=>clock(frameAt(t)/rate)+':'+String(frameAt(t)%rate).padStart(2,'0')
@@ -137,6 +138,7 @@ function walk(where,keep=false){
  if(st.page==='home'){st.year=2126;st.sun=.075;st.wet=1;st.time=7}
  st.page='walk';st.paused=false
  mode('normal')
+ if(where==='printer'&&st.year<2011)st.year=2026
  if(where)go(locations[where].slice(1))
  else if(!keep)go(locations.corner.slice(1))
  if(keep&&!where){
@@ -466,7 +468,7 @@ async function init(){
  if(window.materials.chapters)body.style.setProperty('--thumb','url('+window.materials.chapters+')')
  engine=renderer(stage);engine.resize(st.high)
  cam.rotation.order='YXZ'
- pavement(engine.road);block();mural();shop();transit();port();cast();changes()
+ pavement(engine.road);block();mural();shop();transit();port();cast();changes();press()
  bind();decorate()
  // Compile day, rain and workshop material variants before exposing the first frame.
  for(let t of [68,289,326.1,94,8]){point(shot(t));engine.draw(direction(t))}

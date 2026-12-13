@@ -141,8 +141,25 @@ function skyline(){
  bake(ground);noMirror.push(ground)
  for(let i=0;i<44;i++){
   let x=i%2?-137+rand()*67:63+rand()*105,z=-77-rand()*32,h=23+rand()**1.8*64,w=6+rand()*9
+  if(Math.abs(x)<76)x+=Math.sign(x)*24
   let g=group(scene,x,0,z)
   let finish=i%3?0x517080:0x864f3a
+  for(let k of [-1,1]){
+   const base=3.6*(i%3)+2.7
+   box(g,k*(w*.5-.172),.5*h,6.026,.408,h,.423,cement)
+   if(i%2===0)for(let f=base;f<h-2;f+=3.08){
+    box(g,k*w*.354,f,6.822,w*.285,.175,1.814,cement)
+    box(g,k*w*.354,f+1.084,7.633,w*.285,.082,.124,iron)
+    for(let j of [-1,1])box(g,k*w*.354+j*w*.122,f+.551,7.61,.08,1.1,.068,iron)
+   }
+  }
+  if(i%3===2){
+   for(let j=0;j<5;j++){
+    box(g,0,h+.36+j*.67,0,w*.728,.196,9.579,cement)
+    box(g,0,h+.344+j*.67,0,w*.709,.681,9.15,iron)
+   }
+   box(g,0,h+3.499,0,w*.727,.203,9.592,cement)
+  }
   box(g,0,h*.5,0,w,h,12,finish,'metal')
   for(let k of [-1,1]){
    board(g,0,h*.5,k*6.018,w-.27,h-.4,windowWall)
@@ -210,14 +227,19 @@ export function port(){
  vec2 p=vec2(abs(N.x)>.5?P.z:P.x,P.y);
  vec2 q=p/vec2(1.37,2.84);
  float lit=h(floor(q));
- float mask=smoothstep(.04,.11,min(fract(q.x),fract(q.y)))*smoothstep(.01,.08,min(1.-fract(q.x),1.-fract(q.y)));
+ vec2 fw=fwidth(q);
+ vec2 mullion=1.-smoothstep(vec2(.422,.342)-fw*.16,vec2(.49)+fw*.22,abs(fract(q)-.5));
+ float mask=mullion.x*mullion.y;
  vec3 color=mix(vec3(.018,.029,.038),vec3(.19,.32,.47),sun*.72)*(.55+lit*.51);
  color+=mix(vec3(1.,.46,.17),vec3(.49,.76,1.),step(.76,h(floor(q)+128.)))*smoothstep(.61+sun*.43,.72+sun*.43,lit)*.784;
  color*=.316+.55*mask;
+ vec3 ray=reflect(normalize(P-cameraPosition),normalize(N));
+ color+=skyColor*(.09+.12*lit)*mask*smoothstep(-.24,.35,ray.y);
+ color*=.69+.31*smoothstep(.11,.43,fract(q.y)+.29*h(floor(q*.5)));
  if(P.z< -295.){
-  float mullion=.26+.74*smoothstep(.03,.213,abs(fract(q.x*2.52)-.5));
+  float divider=.26+.74*smoothstep(.03,.213,abs(fract(q.x*2.52)-.5));
   float head=.09+.91*smoothstep(.16,.389,abs(fract(q.y)-.153));
-  color*=.217*(.13+.86*mullion*head)*(.33+noise(P.xy*.13));
+  color*=.217*(.13+.86*divider*head)*(.33+noise(P.xy*.13));
  }
  gl_FragColor=vec4(fog(color),1.);
  }`)

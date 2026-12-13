@@ -111,7 +111,7 @@ vec3 fog(vec3 a){
  // the cranes on this bank retain contrast against that layer.
  float veil=smoothstep(239.,405.,-P.z);
  float corridor=waterfront*smoothstep(78.,368.,abs(P.x));
- float v=clean>.5?0.:1.-exp(-pow(d*haze,1.18)-veil*veil*2.15-corridor*4.);
+ float v=clean>.5?0.:1.-exp(-pow(d*haze,1.18)-veil*veil*1.32-corridor*3.2);
  return mix(a,skyColor,clamp(v,0.,.998));
 }
 vec3 normalTex(vec3 n,vec2 uv,vec3 map){

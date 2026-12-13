@@ -1,6 +1,8 @@
 // Offline glTF packets compiled by pack-actors.mjs. Rest space is Y up, +Z forward.
 import {T,V,shader,group} from './stage.js'
+import {refine,patterns,shopUniforms,handTint,sleeveTint} from './workwear.js'
 const models={},maps={}
+const crew=['iris','vic','nick']
 const m4=()=>new T.Matrix4()
 const identity=m4()
 const attr=(array,n=3,normalized=false)=>new T.BufferAttribute(array,n,normalized)
@@ -43,6 +45,7 @@ async function unpack(name,model){
     g.setAttribute(key,attr(a))
    }
   }
+  if(crew.includes(name)&&['skin','clothes'].includes(p.kind))refine(g)
  }
  const rest={},offset={},end={},parent={}
  function joint(i){
@@ -112,6 +115,7 @@ uniform float beard,brim,signals;
 uniform mat4 mitten;
 uniform vec3 knuckles[10];
 uniform vec4 gripLines[4];
+${shopUniforms}
 void main(){
  vec4 src=texture2D(cloth,st);
  vec3 n=(gl_FrontFacing?1.:-1.)*normalize(N);
@@ -131,7 +135,7 @@ void main(){
  float grey=dot(rgb,vec3(.245,.625,.13));
  vec3 key=lightAt(n);
  vec3 b=normalize(vec3(.44,.78,.37));
- if(P.y<3.78&&P.z>7.94)b=normalize(vec3(2.,3.09,P.z>12.62?14.95:10.3)-P);
+ if(P.y<3.78&&P.z>7.94)b=normalize(vec3(clamp(2.+3.*floor((P.x-.5)/3.),-1.,5.),3.09,P.z>12.62?14.95:10.3)-P);
  vec3 r=reflect(-view,n);
  float gloss=clamp(dot(b,r),0.,1.);
  vec3 glint=vec3(0.);
@@ -150,11 +154,18 @@ void main(){
   vec3 ambient=vec3(.032,.044,.066)*max(0.,dot(n,normalize(vec3(.67,.53,-.63))))*sun;
   glint=glint*.69+ambient*rim*.41;
   rgb*=1.+.024*(noise(st*1883.)-.55);
+  #ifdef SHOP
+   float reflection=clamp(dot(n,normalize(vec3(.47,.33,-.81))),0.,1.);
+   key+=vec3(.093,.13,.184)*reflection;
+   key*=.72+.32*clamp(dot(n,b)+.44,0.,1.);
+   glint+=vec3(.052,.039,.033)*pow(gloss,11.);
+  #endif
   float web=smoothstep(.35,.56,abs(restP.x));
   if(web>.04){
    float join=smoothstep(.05,.74,1.-C.r);
    rgb*=mix(vec3(1.),vec3(.98,.781,.706),join*web);
   }
+  ${handTint}
   if(style==1.&&abs(restP.x)>.33){
    float paint=noise(st*237.+9.);
    float stain=noise(st*625.+29.)*.68+.32*noise(st*189.);
@@ -263,6 +274,13 @@ void main(){
     fabric=mix(rgb*vec3(.55,.59,.62),fabric,above);
    }
    rgb=mix(fabric,rgb,style==1.?0.:.145);
+   #ifdef SHOP
+    // Wash down the chalk stripe along the shoulder seam.
+    float stripe=smoothstep(.11,.38,grey);
+    rgb=mix(rgb,dye*(.23+.44*sqrt(grey)),above*(.18+.48*stripe));
+    key*=.79+.35*max(0.,dot(n,b));
+    key+=vec3(.041,.065,.083)*max(0.,-n.z);
+   #endif
    if(signals>.5){
     float h=restP.y/stature;
     float vest=1.-smoothstep(.145,.202,abs(restP.x));
@@ -274,6 +292,7 @@ void main(){
     rgb+=vec3(.276,.275,.217)*bandMask*(1.-sun)*.53;
    }
    glint=(key+.11)*(.014*pow(gloss,5.)+rim*.075);
+   ${sleeveTint}
   }else if(kind<8.5){
    glint=key*(rim*.076+.064*pow(gloss,7.));
   }else{
@@ -311,7 +330,7 @@ void main(){
 function plusPiece(g,skeleton,p,geometry,pose,height,style){
  const wisps=['brow','lash'].includes(p.kind)
  let mat=shader(fragment,{...pose,cloth:maps[p.map],bump:maps[p.relief]||maps[p.map],kind:kinds.indexOf(p.kind),cut:({brow:.095,lash:.12,hair:.31,beard:.34})[p.kind]||0,useBump:p.relief?1:0,dye:new T.Color(parseInt(p.tint,16)),stature:height,style},
-  {vertexShader,transparent:wisps,depthWrite:!wisps,defines:geometry.hasAttribute('blinkL')?{FEATURES:1}:{}})
+  {vertexShader,transparent:wisps,depthWrite:!wisps,defines:{...(geometry.hasAttribute('blinkL')?{FEATURES:1}:{}),...(pose.cuff?{SHOP:1}:{})}})
  const model=new T.SkinnedMesh(geometry,mat)
  model.name=p.name;model.bindMode=T.DetachedBindMode
  model.bind(skeleton,identity)
@@ -351,6 +370,7 @@ export function outfit(parent,name,armsOnly=''){
  const mitten=new T.Matrix4().makeBasis(edge,dorsum,axis).setPosition(rest.hand_l).invert().premultiply(new T.Matrix4().makeScale(1000,1000,1000))
  const pose={mitten,rot,offsetQ,face,knuckles,gripLines,eyeL:V(),eyeR:V(),headUp:V(),signals:details.safety?1:0,eyeLine:rest.eye_l.clone().lerp(rest.eye_r,.5),beard:details.stubble?(name==='miles'?.926:.713):0,brim:details.hat||details.safety||details.bike?1:0}
  const style=['miles','ben'].includes(name)?1:['vic','artie','otto','dara','finn','nick','runner','iris'].includes(name)?2:name==='jack'?3:0
+ if(crew.includes(name))Object.assign(pose,patterns(rest,model.end),{flexion:new T.Vector2()})
  const nodes=[]
  for(let p of pieces){
   let geometry=armsOnly?armCrop(p,names,armsOnly):p.geometry
@@ -382,6 +402,10 @@ export function outfit(parent,name,armsOnly=''){
   }
  }
  function publish(at,orientation){
+  if(pose.flexion)for(let k of ['l','r']){
+   const a=at['upperarm_'+k],b=at['lowerarm_'+k],c=at['hand_'+k]
+   pose.flexion[k==='l'?'x':'y']=1.-a.distanceTo(c)/(a.distanceTo(b)+b.distanceTo(c)+.00001)
+  }
   pose.eyeL.copy(at.eye_l);pose.eyeR.copy(at.eye_r);pose.headUp.set(0,1,0).applyQuaternion(orientation.head)
   for(let i=0;i<digits.length;i++){
    const d=digits[i]

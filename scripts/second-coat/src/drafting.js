@@ -120,10 +120,14 @@ export function pencilPass(parent){
    const axis=tip.clone().normalize().applyQuaternion(hand.quaternion)
    contact.addScaledVector(axis,.055)
    const lean=s(12.646,13.319,hand.position.z)
-   drafter.g.position.set(contact.x-.312,.308,12.144+.287*lean-.23*enter-.19*leave)
-   drafter.stand(t,{pelvis:[0,-.034,.03],tilt:[.583+.602*lean,-.218,-.079],
-    head:[.887+.091*lean,.332,-.051],shrug_l:.011,brow:.34,busy:'lr'})
+   // Unwind from the far end of the diagonal with the pencil. The
+   // working arm takes some of the travel before the torso catches up.
+   const shift=Math.sin(travel*Math.PI),turn=Math.sin(travel*2*Math.PI)
+   drafter.g.position.set(contact.x-.312-.018*shift,.308,12.144+.287*lean-.23*enter-.19*leave-.018*shift)
+   drafter.stand(t,{pelvis:[.014*turn,-.045-.014*shift,.03],turn:[0,-.11*shift,0],tilt:[.583+.602*lean,-.218+.107*turn,-.079-.04*shift],
+    head:[.887+.091*lean-.11*leave,.332-.157*shift,-.051+.053*turn],gaze:[.054*turn,-.086*shift,0],shrug_l:.011+.068*shift,brow:.34-.218*leave,busy:'lr'})
    const h=axial('pencil','l',local(drafter.g,contact),axis,[.426,-.084+.18*(enter+leave),.964],[.48,-.66,-.57])
+   h.close=.915+.085*shift;h.ease=[0,0,.023,.31,.023]
    drafter.arm('l',h)
    // Plant the other hand for the long pull. Its five finger pads share the drawing plane.
    const release=s(291.18,293.96,t)
@@ -131,6 +135,8 @@ export function pencilPass(parent){
    const az=.617-.477*travel+.465*release
    const support=hold('support',local(drafter.g,flat),[Math.sin(az),-.225,Math.cos(az)],
     [Math.cos(az),0,-Math.sin(az)],[-.56,-.02,-.415])
+   support.close=1-.39*(enter+release)
+   support.loose='idle'
    drafter.arm('r',support)
    drafter.finish()
    supportShade.position.set(flat.x-.035*Math.sin(az),1.1782,flat.z-.041)

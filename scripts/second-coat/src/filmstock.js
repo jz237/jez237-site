@@ -40,13 +40,22 @@ function transferTech(a,t,seat,action){
  if(approach>0)seat.add(V(-.36,.087,-.681).multiplyScalar(approach))
  let travel=weed?s(314,320.82,t):s(332.12,338.96,t)
  const heels=weed?shuffle(-1.5725,5,travel):shuffle(1.6781,6,travel)
- a.g.position.set(seat.x+(weed?-.323:.685+.032*Math.cos(t*3.176)),.308,weed?11.852-.553*approach:12.348)
- a.stand(t,{pelvis:[0,-.048+.004*Math.sin(t*4.06),0],heels,busy:side,
-  tilt:weed?[.754-.653*approach,.13,0]:[.425-.046*s(332,339,t),-.605,0],
-  head:weed?[.72,.39,.02]:[-.12,-1.016,.02],brow:.28})
+ // Shift from the hips while the pinched edge follows the fold. The
+ // shoulder and wrist take up the last part of the pull independently.
+ const pulse=Math.sin(Math.PI*travel),step=Math.sin(travel*Math.PI*(weed?10:12))
+ const glance=s(.14,.38,travel)-s(.47,.81,travel)
+ a.g.position.set(seat.x+(weed?-.323:.684)+.024*step,.308,weed?11.852-.553*approach:12.348)
+ a.stand(t,{pelvis:[-.018*step,-.049+.009*Math.sin(t*4.06),.013*pulse],turn:[0,(weed?.12:-.29)*pulse,.016*step],heels,busy:side,
+  tilt:weed?[.754-.653*approach,.13+.17*pulse,.043*step]:[.425-.046*s(332,339,t)-.064*glance,-.605-.159*pulse,.036*step],
+  head:weed?[.72+.047*step,.39+.31*glance,-.072*pulse]:[-.12+.12*glance,-1.016-.162*pulse,.041*step],gaze:[.029*step,glance*(weed?.096:-.134),0],brow:.24+.181*glance})
  const q=weed?frame([.495,-.097,.92],[-.92,0,.495]):frame([-.895,.315,.229],[.315,.895,0])
+ q.multiply(euler(.084*step,.146*pulse,-.115*glance))
  const h=hold('sheet',local(a.g,seat),q,null,weed?[.58,-.82,-.96]:[.21,-.96,-.61])
  h.close=weed?s(313.74,314.26,t):1
+ if(h.close===1){
+  h.close=.86+.097*pulse+.037*step
+  h.ease=[0,.04,.28,.53,0]
+ }
  a.arm(side,h);a.finish()
 }
 
@@ -103,12 +112,16 @@ function pickup(bed,cut,installer){
    const contact=V(x,shape(x,z),z).applyQuaternion(g.quaternion).add(g.position).add(bed.position)
    a.g.position.set(contact.x-k*(.398+.208*carry-extra),.308,12.211+bed.position.z+.12*carry-.077*arrive+extra)
    const heels=shuffle(-k*.208,1,carry)
-   a.stand(t,{pelvis:[0,-.048+.004*Math.sin(t*4.06+k),0],heels,
+   const load=Math.sin(Math.PI*turn),delay=s(322.06+.127*k,323.94,t)-turn
+   const sight=s(321.11+.135*k,321.64+.124*k,t)-s(322.2,322.91,t)
+   a.stand(t,{pelvis:[k*delay*.14,-.054+.011*Math.sin(t*4.06+k),.015*load],heels,
+    turn:[0,k*(.095+.297*carry),.026*k*load],shrug_l:.086*load,shrug_r:.064*load,
     tilt:[.936-.402*turn-.192*arrive,k*(.21+.523*carry),.021*k],
-    head:[.63-.57*turn,k*(.44+.57*carry+.146*arrive),.02],brow:.28,busy:side})
+    head:[.63-.57*turn-.12*sight,k*(.44+.57*carry+.146*arrive+.169*sight),.066*k*load],gaze:[-.06*sight,.14*k*sight,0],brow:.19+.17*load,busy:side})
    const u=.412+.561*carry,v=.919-.686*carry
    const q=frame([k*u,-.154,v],[-k*v,0,u]).premultiply(g.quaternion)
    const h=hold('sheet',local(a.g,contact),q,null,[k*(.55-.67*carry),-.88,-.65+1.53*carry])
+   h.close=.9+.092*load;h.ease=[0,.02,.17,.47,0]
    a.arm(side,h);a.finish()
   }
  }

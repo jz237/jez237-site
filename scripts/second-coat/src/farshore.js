@@ -1,4 +1,5 @@
 import {T,tex,group,box,board,orb,rod,bake,shader,dated,rng,tau} from './stage.js'
+import {distance} from './distance.js'
 import {finishes} from './industrial.js'
 
 // A second, much lower frequency of detail beyond the navigation channel.
@@ -6,6 +7,7 @@ import {finishes} from './industrial.js'
 const steel=0x66676a,graphite=0x353f44,iron=0x4c4a44,cream=0xbeb39a,blue=0x59727a,earth=0x755648
 const r=rng(18757)
 export function shoreline(lamp,running){
+ distance(lamp,running)
  const {masonry,zinc,tar}=finishes()
  const bank=group(),late=dated(group(),1969),reuse=dated(group(),2058)
  const window=shader(`
@@ -15,18 +17,20 @@ export function shoreline(lamp,running){
   vec2 q=st*vec2(ceil(C.g*21.),ceil(C.b*12.));
   vec2 dim=fwidth(q);
   vec2 id=floor(q)+floor(vec2(C.r*747.,C.r*986.));
-  float variation=h(id);
+  float variation=h(id)*.57+h(floor(id*vec2(.37,1.)))*.43;
   vec2 point=fract(q);
   vec2 bar=abs(point-.5);
   vec2 ramp=1.-smoothstep(vec2(.316,.264)-.41*dim,vec2(.384,.334)+.39*dim,bar);
   float pane=ramp.x*ramp.y;
   float divider=smoothstep(.024,.034+dim.x*.264,bar.x);
   float strip=smoothstep(.026,.063+dim.y,abs(point.y-.661));
-  float on=smoothstep(.564+sun*.428,.797+sun*.413,variation);
+  float on=smoothstep(.496+sun*.398,.712+sun*.39,variation);
   vec2 area=vec2(h(id+563.7),h(id-42.731));
   vec3 room=texture2D(interiors,.5*(floor(area*2.)+.17+point*.643)).rgb;
   vec3 tungsten=mix(vec3(1.17,.627,.255),vec3(.368,.548,.71),step(.739,area.x));
-  vec3 inner=vec3(.028,.044,.069)*(.6+.7*variation);
+  vec3 ray=reflect(normalize(P-cameraPosition),n);
+  vec3 inner=vec3(.028,.044,.069)*(.6+.7*variation)+skyColor*(.069+.18*variation)*smoothstep(-.29,.36,ray.y);
+  inner+=vec3(.036,.039,.033)*smoothstep(.28,.389,point.x)*step(.73,area.x);
   inner+=on*tungsten*(.172+.73*room+.32*h(id+.1));
   float blind=.57+.43*smoothstep(.023,.61,area.y-point.y+.58);
   inner*=blind*(.65+.35*divider*strip);
@@ -91,12 +95,30 @@ export function shoreline(lamp,running){
   for(let k of [-1,1])lightFacade(g,x+k*(w*.5+.026),h*.5,z,12.29,floors,h-.417,r(),k<0?1:2)
   for(let i=0;i<=4;i++)box(g,x+(i*.25-.5)*w,h*.5,front+.088,.344,h,.362,hue,masonry)
   for(let i=0;i<=floors;i++)box(g,x,.359+i*3.308,front+.17,w+.372,.241,.34,i===floors?iron:earth,zinc)
-  let cap=j%4===0||j===14||j===19||j===17
+  let cap=[0,3,4,9,11,14,16,19,20,23,26].includes(j)
   roof(g,x,h,z,w,13,false)
+  if(!cap&&j%4===2){
+   const cx=x-w*.182
+   for(let k of [-1,1])for(let i of [-1,1]){
+    rod(g,[cx+1.52*k,h,z+1.6*i],[cx+1.282*k,h+3.51,z+1.48*i],.119,iron,zinc)
+    rod(g,[cx+1.52*k,h,z+1.6*i],[cx-1.282*k,h+3.19,z+1.48*i],.051,iron,zinc)
+   }
+   rod(g,[cx,h+3,z],[cx,h+7.51,z],2.251,earth,tankSteel,2.2,22)
+   for(let i=0;i<6;i++)rod(g,[cx,h+3.05+i*.845,z],[cx,h+3.17+i*.845,z],2.282,graphite,zinc,2.288,20)
+   rod(g,[cx,h+7.49,z],[cx,h+8.79,z],2.518,steel,zinc,.151,18)
+  }
+  if(!cap&&j%3===0){
+   for(let k=0;k<5;k++){
+    const x1=x-w*.5+.1+k*w*.2
+    const a=box(g,x1+w*.087,h+.776,z,w*.251,.218,12.89,blue,zinc)
+    a.rotation.z=.354
+    box(g,x1+w*.197,h+.672,z,.141,1.421,12.61,steel,zinc)
+   }
+  }
   if(cap){
    let height=h
    for(let i=0;i<2;i++){
-    const levels=i?1+Math.floor(r()*2):2+Math.floor(r()*3)
+    const levels=i?1+Math.floor(r()*2):1+Math.floor(r()*4)
     const ht=levels*3.042,span=w-(i?3.624:1.057),d=11.355-i*1.421
     let x0=x+.784*i
     box(reuse,x0,height+ht*.5,z,span,ht,d,blue,zinc)

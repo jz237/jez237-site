@@ -273,14 +273,22 @@ export function mount(holder,art){
   const sidestep=s(328.09,330.48,t),left=s(328.2,328.89,t),right=s(329.36,330.24,t)
   installer.g.position.x=2.197+.144*sidestep
   installer.g.position.z=12.211-.103*s(325.423,327.437,t)
+  // Weight starts changing just before the working edge turns. Let the
+  // eyes lead that change and let the elbow settle after it.
+  const anticipation=application(t+.117).at-at
+  const follow=application(t-.086).at-at
+  const load=Math.sin(Math.PI*at)*(up?1:-1)
   installer.stand(t,{
+   turn:[.04,-.056+.24*dx+.061*load,-.022*load],
    pelvis:[(.317-.123*s(326.55,328,t))*dx,-.056-.081*dip-.033*Math.abs(dx),.014+.043*reach],
    heels:{l:{p:[.194-.144*(sidestep-left),.048*Math.sin(left*Math.PI),-.064],q:euler(0,.18)},r:{p:[-.198-.144*(sidestep-right),.052*Math.sin(right*Math.PI),.087],q:euler(0,-.17)}},
-   tilt:[.318+.12*dip+.057*reach,-.031+.39*dx,-.562*dx+.006],
-   head:[.058+(.5-at)*.73,-.35+.5*dx,.037],
-   gaze:[.098*(.5-at),-.046,0],brow:.31,shrug_r:.131+.278*reach,busy:'lr'
+   tilt:[.318+.12*dip+.057*reach-.047*anticipation,-.031+.39*dx+.049*load,-.562*dx+.006-.026*load],
+   head:[.058+(.5-at)*.61-.21*anticipation,-.35+.5*dx+.031*load,.037+.028*load],
+   gaze:[.136*(.5-at)-.29*anticipation,-.046-.028*force,0],brow:.17+.145*force,shrug_r:.131+.278*reach+.074*load,busy:'lr'
   })
-  const grip=hold('card',local(installer.g,point),q,null,[-.42,-.83,-.66])
+  const grip=hold('card',local(installer.g,point),q,null,[-.36+.32*follow,-.74-.13*load,-.79+.12*force])
+  grip.close=.92+.08*force
+  grip.ease=[0,.011,.098,.28,.025]
   installer.arm('r',grip)
   // Let go in sequence before the card reaches the pinched margin. The hand
   // clears sideways first, then comes back down without crossing the tool.

@@ -48,6 +48,11 @@ function team(load,names,rig,route,floor,start,end){
     const target=V(-sg*k*rig.grip,rig.y,k*rig.out).applyQuaternion(load.quaternion).add(load.position)
     const bar=V(k*sg,0,0).applyQuaternion(load.quaternion).applyQuaternion(p.g.quaternion.clone().invert())
     const h=axial('bar',side,local(p.g,target),bar,[.012*sg,.327-.97*drop+.051*Math.sin(d*pi)*sg,1],[sg*.49,-.91,-1])
+    if(start>390){
+     const effort=.5+.5*Math.sin(d*pi+sg*.34+i*.68)
+     h.close=.876+.114*effort;h.ease=[.14,0,0,.26,.096]
+     h.pole.x+=.084*sg*effort
+    }
     p.arm(side,h)
    }
    p.finish()
