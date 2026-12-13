@@ -43861,5 +43861,30 @@
       "description": "Wax-resist dyed textile with crackled resist lines, overlapping dye baths and visible woven cotton grain.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-13-random-image-style-origami-the-unfolding-storm",
+    "title": "Origami — The Unfolding Storm",
+    "tests": "; archive_slot=2026-12-13T04:20; concept=folded-clouds-release-paper-rain; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed physical origami installation called The Unfolding Storm. View it from a low oblique angle across a vast tabletop horizon: a towering storm cloud assembled entirely from interlocking folded sheets is slowly opening along its creases, and a cascade of tiny origami rainbirds emerges from the opening, sweeping diagonally into the foreground. The cloud transitions from deep indigo and slate to silvery gray; the birds shift from cool blue to warm ivory as they reach a narrow shaft of light. Every form is visibly constructed from folded paper: crisp mountain and valley folds, layered corners, delicate paper fibers, subtle wear at creases, and expressive angular shadows. The scene tells a transformation in successive folds, with an asymmetrical composition and generous dark negative space. Tactile museum-installation photography, controlled raking light, refined depth and intricate hand-folded detail. No text, labels, logos or watermarks.",
+    "image": "images/2026-12-13-random-image-style-origami-the-unfolding-storm.jpg",
+    "thumb": "thumbs/2026-12-13-random-image-style-origami-the-unfolding-storm.webp",
+    "color": "#3e3c3f",
+    "date": "2026-12-13",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "folded-clouds-release-paper-rain",
+      "imageSha256": "8d549d47842f0b535cfd865e3a5d13d2070d4fc7a39c0e082758096fab53fa52",
+      "imageDHash": "1b9d3f3f130d0703",
+      "styleFamily": "origami"
+    },
+    "randomRenderingStyle": {
+      "medium": "origami",
+      "description": "Folded paper sculpture built from crisp creases, interlocking planes and visible paper fibers, without cutting or printed illustration.",
+      "template": ""
+    }
   }
 ]
