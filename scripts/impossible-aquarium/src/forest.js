@@ -4,14 +4,60 @@ import {MeshBatch,colonyShader} from './tissue.js';
 import {common,marine,lens} from './light.js';
 
 const location=v(1.34,-1.881,1.34);
+// The disc and the 24 tentacles have separate local coordinates. Each
+// tentacle is swept around its own curved axis, including the rounded
+// distal cap. Its tiny translucent tip follows the centre of that ring.
+function fingers(B,detail,R){
+ const count=detail?24:14;
+ const pts=detail?[0,.092,.201,.344,.48,.589,.674,.744,.805,.862,.9,.925,.947,.964,.979,.991,.998,1]:
+                      [0,.22,.49,.69,.882,.959,1];
+ const K=detail?10:5,r=v(),along=v(),dir=v(),a=v(),b=v(),point=v(),nor=v(),hue=new T.Color();
+ for(let i=0;i<count;i++){
+   const angle=i*TAU/count+R(-.024,.024),extension=R(.68,1.23)+(i%2)*.129;
+   const spread=R(.561,.942),twist=R(-.192,.198);
+   const swell=R(.18,.48),size=R(.071,.099),seed=R(),sag=R(-.027,.236);
+   const tipBend=R(-.276,.136);
+   const curve=h=>{
+     const az=angle+twist*h*h+.056*Math.sin(seed*6.+h*3.14);
+     const x=.571+spread*(1.39*h-.19*h*h)+tipBend*h*h+.062*Math.sin(5.3*h+2.39*angle+seed);
+     const y=.014+extension*h+sag*Math.sin(h*3.21+seed);
+     return v(Math.cos(az)*x,y,Math.sin(az)*x);
+   };
+   const stations=pts.map(curve);
+   const diameters=pts.map(h=>{
+     const taper=h<=.924?1.:Math.sqrt(Math.max(.0001,1.-((h-.924)/.076)**2));
+     return size*(1.227-.561*h+swell*Math.exp(-(((h-.912)/.138)**2))+.046*Math.sin(18.3*h+12*seed))*taper;
+   });
+   for(let j=0;j<pts.length;j++){
+     const h=pts[j],off=B.count,D=diameters[j];
+     const x=Math.max(0,j-1),y=Math.min(pts.length-1,j+1);
+     dir.subVectors(stations[y],stations[x]);
+     const slope=(diameters[y]-diameters[x])/Math.max(.00001,dir.length());
+     along.copy(dir).normalize();
+     a.set(-Math.sin(angle),0,Math.cos(angle)).cross(along).normalize();
+     b.crossVectors(along,a);
+     for(let k=0;k<K;k++){
+       let az=k*TAU/K;
+       const X=Math.cos(az),Z=Math.sin(az);
+       r.copy(a).multiplyScalar(X).addScaledVector(b,Z);
+       hue.setRGB(X,Z,angle);
+       point.copy(stations[j]).addScaledVector(r,D*(1.+.048*Math.cos(3.*az+seed*13.+h*3.1)));
+       nor.copy(r).addScaledVector(along,-slope).normalize();
+       B.vertex(point,nor,hue,1,h,0,seed);
+     }
+     if(j)B.join(off-K,K);
+   }
+ }
+}
+
 function polyp(detail){
- const R=rng(203),pink=col(0xf48a93),amber=col(0xffb975),gold=col(0xf5c74e),honey=col(0x93554e),white=col(0xfff3b6);
+ const R=rng(203),white=col(0xfff3b6);
  const B=new MeshBatch();
  // Coordinates measured in crown radii. A hollow, pleated oral disc is
  // built from the edge in. Carry the folds down into the mouth.
  const rings=[
-   [-1.03,.61],[-.89,.56],[-.71,.49],[-.48,.41],[-.28,.409],[-.14,.47],
-   [-.052,.64],[.002,.713],[.065,.57],[.077,.436],[.103,.35],[.196,.234],[.181,.181],[.079,.138],[.025,.095],[.021,.0]
+   [-1.03,.739],[-.89,.614],[-.71,.573],[-.48,.512],[-.28,.536],[-.14,.561],
+   [-.052,.674],[.002,.733],[.054,.627],[.071,.479],[.109,.348],[.146,.246],[.131,.141],[.088,.122],[.017,.099],[-.051,.0]
  ];
  const N=detail?96:24,norm=v();
  for(let j=0;j<rings.length;j++){
@@ -21,31 +67,16 @@ function polyp(detail){
    for(let i=0;i<N;i++){
      let a=i*TAU/N;
      let x=Math.cos(a),z=Math.sin(a);
-     let radius=r*(1+.047*Math.cos(a*24)+.031*Math.cos(a*6));
-     let fold=j<6?.001:.022*Math.cos(24*a)*(1-smooth(10,13,j));
+     let radius=r*(1+.044*Math.cos(a*24)+.023*Math.cos(a*6)+.019*Math.sin(2*a+.4*j));
+     let fold=j<6?.003:.0171*Math.cos(24*a)*(1-smooth(10,13,j));
      let mouth=smooth(9,13,j);
-     const p=v(radius*x*(1+mouth*.24),y+fold,radius*z*(1.-.63*mouth));
+     const p=v(radius*x*(1+mouth*.37),y+fold,radius*z*(1.-.63*mouth));
      norm.set((by-ay)*x,ar-br,(by-ay)*z).normalize();
      B.vertex(p,norm,white,0,j/(rings.length-1),0,.413);
    }
    if(j)B.join(d-N,N);
  }
- const count=detail?24:14;
- for(let i=0;i<count;i++){
-   const a=i*TAU/count;
-   let stalk=R(.83,1.68),away=R(.613,1.062),curl=R(-.38,.38);
-   let path=[],radius=[];
-   let size=R(.077,.124),s=R();
-   const steps=detail?16:5;
-   for(let j=0;j<=steps;j++){
-     let h=detail?(j<13?.924*j/13:.924+.076*(j-13)/3):j/steps,ang=a+curl*h*h+.056*Math.sin(s*6.+h*3.14);
-     let r=.527+away*(1.52*h-.42*h*h)+.095*Math.sin(4.4*h+a+.76*s);
-     let y=.005+stalk*h+.13*Math.sin(h*2.39+1.24*s);
-     let q=v(Math.cos(ang)*r,y,Math.sin(ang)*r);
-     path.push(q);radius.push(size*(1.17-.37*h+.44*Math.exp(-(((h-.90)/.149)**2)))*(j===steps?.03:detail&&j===15?.68:detail&&j===14?.92:1));
-   }
-   B.tube(path,radius,honey,white,1,0,detail?7:4,s);
- }
+ fingers(B,detail,R);
  // The bright fragments on a few tentacle heads are captured food.
  for(let j=0;j<(detail?13:2);j++){
    const a=TAU*R(),r=R(.4,.87);
@@ -55,8 +86,10 @@ function polyp(detail){
 }
 const crownVertex=common+lens+`
  attribute vec4 life,cup;
+ attribute vec3 aCol;
  varying vec3 P,N,local;
  varying vec4 detail;
+ varying vec3 filament;
  varying float closeUp,darkness;
  void main(){
    vec3 root=instanceMatrix[3].xyz;
@@ -71,13 +104,18 @@ const crownVertex=common+lens+`
    float reflex=smoothstep(.926,1.,sin(time*.117+seed*98.1));
    tuck=max(tuck,reflex*.18);
    float open=1.-tuck;
+   float caress=smoothstep(.064,.088,localRoot.x)*smoothstep(.031,.054,localRoot.z);
+   open*=1.-.09*caress;
    float stretch=(.974+.098*sin(turn*.57)+.226*(1.-day))*mix(.086,1.,open);
    vec3 p=position;
-   if(life.x==0.)p.y*=p.y<-.001?cup.y*stretch:1.;
+   if(life.x==0.&&life.y<.391)p.y*=cup.y*stretch;
+   filament=aCol;
    float stem=clamp(1.+min(0.,position.y),.0,1.);
    float k=life.x==1.?life.y:0.;
-   p.xz*=.89+.17*sin(seed*52.+life.w*31.);
-   p.y+=k*(.093*sin(seed*65.1+life.w*9.)+.17*cos(seed*19.+life.w*5.));
+   p.xz*=.957+.103*sin(seed*52.+life.w*31.);
+   p.y+=k*(.132*sin(seed*65.1+life.w*9.)+.117*cos(seed*19.+life.w*5.));
+   float relative=k*k*sin(turn*.84-.137*aCol.z+life.w*9.57);
+   p.xz+=k*.104*vec2(cos(life.w*61.+turn*.73),sin(seed*39.+life.w*19.));
    vec3 flow=current(root+position*.008,time,surge);
    float elastic=k*(.37+.63*k);
    p.xz*=mix(1.,.56+.44*open,stem);
@@ -90,10 +128,16 @@ const crownVertex=common+lens+`
      vec3 curl=-normalize(position+.00001)*pow(k,1.6)*tuck*.21;
      p+=curl;
      p.y-=position.y*(.63*tuck-.19*(1.-day));
-     p.xz+=elastic*(flow.xz*.62+vec2(.263*sin(1.24*turn+life.w*6.28),.126*cos(time*2.04+position.x*2.6)));
+     p.xz+=elastic*(flow.xz*.62+vec2(.131*sin(1.24*turn+life.w*6.28),.082*cos(time*2.04+position.x*2.6)));
    }
    P=(instanceMatrix*vec4(p,1.)).xyz;
-   N=normalize(mat3(instanceMatrix)*normal);
+   vec3 newN=normal;
+   if(life.x==1.){
+     vec2 xz=vec2(-normal.z,normal.x);
+     newN.xz+=.211*xz*relative;
+     newN.y-=.12*k*dot(flow.xz,newN.xz);
+   }else if(life.x==0.&&life.y<.39)newN.y/=max(.3,cup.y*stretch);
+   N=normalize(mat3(instanceMatrix)*newN);
    local=position;
    detail=vec4(life.x,life.y,seed,life.w);
    closeUp=open;darkness=shadow;
@@ -102,60 +146,87 @@ const crownVertex=common+lens+`
 const crownMat=common+marine+`
  varying vec3 P,N,local;
  varying vec4 detail;
+ varying vec3 filament;
  varying float closeUp,darkness;
  void main(){
    vec3 n=normalize(N),V=normalize(cameraPosition-P);
    n=faceforward(n,-V,n);
    float rim=pow(sat(1.-dot(n,V)),1.62);
    float seed=detail.z,h=detail.y,angle=atan(local.z,local.x);
-   float grain=texture2D(stone,local.xz*.171+local.y*.221+seed).b;
-   float freckles=texture2D(stone,local.xy*.043+local.z*.055+seed).a;
-   float veining=texture2D(stone,vec2(angle*.032,local.y*.038)+seed).g;
-   vec3 root=vec3(.029,.024,.049);
-   vec3 stalk=mix(vec3(.62,.042,.063),vec3(.16,.052,.231),smoothstep(.48,.85,seed));
-   vec3 sunburst=mix(vec3(1.36,.241,.014),vec3(1.42,.52,.12),seed);
-   vec3 mint=mix(vec3(.026,.586,.46),vec3(.34,1.241,.672),seed);
-   vec3 c;float thin=.24;
+   // Track the cell layer around the soft tissue. UVs remain fixed
+   // through changes of length and through retraction into the cup.
+   vec2 field=vec2(local.x-.634*local.z,local.y+.231*local.x-.331*local.z);
+   vec4 cells=texture2D(stone,.613*field+seed);
+   vec4 small=texture2D(stone,field*.192+.619*seed);
+   vec4 mucus=texture2D(stone,field*1.33+detail.w+seed);
    float dist=length(local.xz);
-   float fold=pow(.5+.5*cos(24.*angle+.42*sin(4.*dist)),3.);
-   float bar=.5+.5*cos(48.*angle+.93*dist);
+   float view=sat(dot(V,n));
+   vec3 root=vec3(.026,.013,.018);
+   vec3 stalk=mix(vec3(.393,.051,.037),vec3(.154,.037,.119),smoothstep(.37,.76,seed+.16*small.b));
+   vec3 sunburst=mix(vec3(1.08,.177,.053),vec3(.986,.471,.124),seed);
+   vec3 mint=mix(vec3(.041,.362,.276),vec3(.393,.807,.424),seed);
+   vec3 c,core=vec3(0.);
+   float thin=.24;
+   float vein=.5+.5*cos(24.*angle+.407*sin(3.5*dist)+1.27*(cells.r-.5));
+   float fold=vein*vein*vein;
+   float bar=.5+.5*cos(48.*angle+.93*dist+small.r);
    float mouth=0.;
-   float occlusion=1.;
+   float occlusion=1.,surface=.06;
+   float chalk=smoothstep(.625,.828,.42*small.g+.58*cells.b+.137*mucus.g);
    if(detail.x<.5){
-     c=mix(root,stalk*1.56,smoothstep(-1.,.01,local.y));
-     c*=.58+.17*fold+.24*grain+.165*veining;
-     float top=smoothstep(.387,.569,h);
-     vec3 disc=mix(vec3(.19,.022,.116),sunburst,.24+.51*fold+.19*bar);
-     disc=mix(mint,disc,smoothstep(.2,.36,dist));
-     mouth=smoothstep(.71,.877,h);
-     c=mix(c,disc,top)*(1.-.986*mouth);
-     c+=.11*rim*sunburst;
-     occlusion=.33+.65*smoothstep(.006,.632,h);
-     thin=.39;
+     c=mix(root,stalk*1.13,smoothstep(-1.,-.19,local.y));
+     c*=.463+.31*fold+.36*cells.b+.244*small.g;
+     float top=smoothstep(.378,.513,h);
+     float flare=1.-smoothstep(.237,.454,dist-.054*fold);
+     vec3 disc=mix(vec3(.177,.014,.042),sunburst,.12+.551*fold+.13*bar);
+     disc=mix(disc,mint*1.39,flare);
+     disc+=vec3(.439,.193,.064)*vein*vein*chalk;
+     mouth=smoothstep(.781,.921,h);
+     c=mix(c,disc,top)*(1.-.988*mouth);
+     c*=.67+.479*cells.g+.247*small.r;
+     c+=.052*rim*sunburst;
+     occlusion=.24+.76*smoothstep(.027,.491,h);
+     thin=.412;
+     core=stalk*.3;
    }else if(detail.x<1.5){
-     float calf=smoothstep(.61,.947,h+.167*(detail.w-.51));
-     c=mix(stalk,vec3(1.17,.173,.055),.19+.62*h);
-     vec3 head=mix(sunburst,mint,smoothstep(.27,.94,detail.w+.16*seed));
-     c=mix(c,head,calf);
-     c*=.65+.43*grain+.14*freckles;
-     c*=.41+.47*veining+.27*bar;
-     c+=vec3(.21,.13,.03)*smoothstep(.76,.88,grain)*h;
-     c+=head*rim*(.085+.13*calf);
-     occlusion=.47+.53*h;
-     thin=.92;
+     float tip=smoothstep(.676,.917,h+.084*(detail.w-.57)+.136*(small.r-.52)+.041*(cells.g-.5));
+     float green=smoothstep(.59,.88,.421*detail.w+.59*seed+.097*sin(2.*filament.z+seed*12.7)+.174*small.r);
+     vec3 head=mix(sunburst*1.11,mint,green);
+     float line=.5+.5*cos(11.*atan(filament.y,filament.x)+small.r*1.13+.4*h);
+     float ref=.5+.5*sin(54.2*h+3.731*small.g);
+     vec3 stem=mix(stalk,vec3(.767,.116,.035),.273+.311*h);
+     vec3 inner=mix(stem,head,tip);
+     inner*=.716+.279*small.r+.276*cells.g+.126*(line-.5)+.09*(ref-.5);
+     // A thinner wall glows at grazing incidence. The coloured
+     // endoderm and cream bands remain visible on the face.
+     float shell=pow(1.-view,1.04);
+     float fleck=smoothstep(.712,.848,cells.b+.249*mucus.g);
+     float pollen=smoothstep(.729,.906,mucus.a*.56+.65*cells.r);
+     c=mix(inner,head*(.86+shell*.53),(.52*shell+.123*line)*(.44+.56*tip));
+     c+=vec3(.364,.219,.084)*chalk*mix(.207,.799,h);
+     c+=vec3(.634,.635,.476)*fleck*(.077+.76*tip)*(.397+.603*line);
+     c+=vec3(.261,.121,.062)*pollen*.421;
+     c*=.79+.234*cells.b+.172*small.g;
+     c=mix(c,vec3(1.029,.841,.563),.068*shell+.131*tip*fleck);
+     core=mix(inner*.304,head*.739,tip)*(.817+.421*shell);
+     occlusion=.25+.71*smoothstep(.0,.96,h);
+     thin=.596+.36*shell;
+     surface=.093+.18*tip;
    }else{
-     c=mix(vec3(.79,.63,.132),vec3(1.27,1.12,.734),detail.w);
+     c=mix(vec3(.749,.512,.177),vec3(.967,.98,.699),detail.w)*(.664+.731*cells.b);
    }
-   float scatter=.33+.67*pow(sat(dot(-V,sun)),2.);
-   float gloss=pow(sat(dot(n,normalize(sun+V))),29.);
-   float shadow=1.-.87*darkness;
+   n=normalize(n+.133*(cells.rgb-.5)+.081*(mucus.bgr-.5));
+   float scatter=.34+.66*pow(sat(dot(-V,sun)),3.);
+   float gloss=pow(sat(dot(n,normalize(sun+V))),57.);
+   float shadow=1.-.819*darkness;
    vec3 light=illumination(P,n,occlusion,thin)*shadow;
-   light+=day*vec3(.27,.209,.17)*scatter*(thin+rim)*(.26+.74*closeUp)*shadow;
-   float chroma=.836+.164*cos(local.z*8.7+seed*17.4);
-   vec3 radiance=c*light*vec3(.81,.896,.74)*(.76+.24*chroma);
-   radiance*=mix(.42,1.,smoothstep(.0,.83,h));
-   radiance+=day*(.003+shadow*gloss*.17)*vec3(1.,.94,.89);
-   radiance+=c*vec3(.096,.39,.31)*(1.-day)*(.17+.83*h);
+   light+=day*vec3(.218,.181,.138)*scatter*(thin+rim)*(.41+.59*closeUp)*shadow;
+   float bleed=smoothstep(.14,.912,h);
+   vec3 radiance=c*light*vec3(.71,.798,.686)*(.859+.143*small.r);
+   radiance+=core*day*shadow*(.086+.112*rim+.1*scatter)*bleed;
+   radiance*=mix(.381,1.,smoothstep(.0,.81,h));
+   radiance+=day*shadow*vec3(1.,.94,.89)*surface*(.7*gloss+.078*rim)*(.17+.89*occlusion);
+   radiance+=c*vec3(.09,.362,.293)*(1.-day)*(.21+.79*h);
    gl_FragColor=oceanColor(radiance,P);
  }`;
 

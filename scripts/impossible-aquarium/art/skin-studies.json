@@ -36,6 +36,12 @@
       "input": null,
       "texture": "yellow.webp",
       "quality": 95
+    },
+    "lysmata": {
+      "prompt": "Landscape panoramic 2.3:1 image. Lateral underwater identification photograph of a single healthy Pacific white-banded cleaner shrimp, Lysmata amboinensis. Precisely full side view of the body, horizontal at eye level. Head and the small sharp scarlet rostrum pointing to the RIGHT, curved narrow tail fan at LEFT. The living shrimp is in a natural slightly arched posture: rounded smooth carapace, six overlapping abdominal shells tapering and curving down to the left. Its abdomen and thorax occupy 80 percent of the image WIDTH, the full tail is visible; it's OK to crop the long antennae at the frame edge, only their red bases between its eyes are important. Translucent honey-yellow body, a band of intensely scarlet vermilion down the entire upper side from brow to tail, white dorsal midline stripe barely visible on top, fine white spots on red tail blades. Glassy light amber with exquisite individual yellow and orange chromatophores and fine spots, visible complex tissue, muscle, branching gill and internal detail behind the finest clear outer layer along the lower half. One small dark reflective round compact eye perched to the side. Thin translucent yellow legs dangling down from underside, held below the body with no legs occluding the side wall of the body. Ultra-sharp meticulous texture reference for a 3D marine exhibit; real ocean animal photographed at macro magnification, natural neutral light without cast shadows, focus stacked, evenly illuminated from all directions; subtle sharp wet glints, lifelike color. Perfectly even dark charcoal grey background edge to edge. No other animals, reflections, sand, food, text, lines, frame, labels or objects. No illustrations, painting or CG renders.",
+      "input": null,
+      "texture": "lysmata.webp",
+      "quality": 94
     }
   }
 }

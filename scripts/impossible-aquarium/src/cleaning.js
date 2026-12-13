@@ -38,15 +38,15 @@ export function stepping(cleaner,tang,material){
    const front=j>2,seed=(j*.223+.171)*side;
    const leg={side,j,front,seed,ranges:[],points:Array.from({length:5},()=>v()),touch:v()};
    legs.push(leg);
-   bone(leg,0,ochre,.0134,.0094);
-   bone(leg,1,front?ivory:light,.0101,.0078);
-   bone(leg,2,front?ivory:light,.0074,.0051);
-   bone(leg,3,ivory,.00474,.00079,false);
+   bone(leg,0,ochre,.0101,.0074);
+   bone(leg,1,front?ivory:light,.0077,.0059);
+   bone(leg,2,front?ivory:light,.0056,.0038);
+   bone(leg,3,ivory,.00352,.00047,false);
  }
  const geo=batch.make();
  // Only the joints move, so the bounds can remain constant.
  geo.boundingSphere=new T.Sphere(v(),.606);
- const mesh=put(cleaner.root,geo,material,'Walking and picking limbs');
+ const mesh=put(cleaner.root,geo,material,'Walking and picking limbs');mesh.renderOrder=1;
  const {position,normal}=geo.attributes;
  const rest=position.array.slice(),initial=normal.array.slice();
  position.setUsage(T.DynamicDrawUsage);normal.setUsage(T.DynamicDrawUsage);
@@ -98,9 +98,9 @@ export function stepping(cleaner,tang,material){
      const pitch=.022*Math.cos(e*(front?7.11:5.41)+8.42*seed);
      const reach=front?.037:.013;
      const lift=swing*(front?.061:.046);
-     const x=-.038+s*.293;
-     hip.set(x,-.025,side*.044);
-     knuckle.set(x-.047+.072*s,-.071+pitch*.31,side*(.106-.036*s));
+     const x=.076+s*.196;
+     hip.set(x,-.007,side*.031);
+     knuckle.set(x-.063+.096*s,-.086+.039*s+pitch*.31,side*(.088-.028*s));
      toe.set([-.331,-.179,-.019,.226,.351][j]+.302*walk+pitch*reach*32,-.222+.034*s,
        side*[.169,.228,.195,.144,.096][j]+.157*walk-.013*Math.sin(11.2*seed+e*4.16));
      if(steady>0){

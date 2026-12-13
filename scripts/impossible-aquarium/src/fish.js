@@ -222,8 +222,8 @@ float clientShade(vec3 p){
     vec4 a=cleaning[i],b=cleaning[i+1];
     dark+=cover(p,a.xyz,b.xyz,a.w);
  }
- float shadow=1.-exp(-.968*body-.515*dark);
- return 1.-cleaning[0].w*.849*shadow;
+ float shadow=1.-exp(-1.419*body-1.239*dark);
+ return 1.-cleaning[0].w*.91*shadow;
 }
 #endif
 varying vec3 schooling;
@@ -604,7 +604,7 @@ void main(){
 }`;
 export function buildFish(group,U,kind,size,seed=0,light=false){
  const geo=makeModel(kind,light);
- const uniforms={...U,optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
+ const uniforms={...U,optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
  const maps=U.coats?.value;
  const style=maps?.[kind]?{STUDY:1}:{};
  uniforms.study=unit(maps?.[kind]||null);

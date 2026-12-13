@@ -36,6 +36,13 @@ const tiles=[
  ['junior',5,599.84,[.021,.012,1.015],[.014,.007,0],38],
  ['night',1,475,[.704,-.129,-.742],[.066,.034,0],46],
  ['butterfly',1,74.96,[.189,.037,1.16],[.018,.031,0],43],
+ ["stripe","cleaner",188.51,[0.32,0.22,0.965],[0.024,0.002,0],39],
+ ["armour","cleaner",189.2,[-0.14,0.85,0.484],[0.032,0.001,0],41],
+ ["brushes","cleaner",187.43,[0.624,0.062,-0.317],[0.306,0.008,0],40],
+ ["glass","tenant",273,[0.17,0.148,-0.967],[0.057,-0.01,0],39],
+ ["peduncle","tenant",274,[0.627,0.127,0.439],[0.26,0.015,0],37],
+ ["tailfan","cleaner",191,[-0.837,0.523,0.246],[-0.24,-0.058,0],42],
+ ['glassEye','tenant',273.83],
  ['reef',1,84.33],['cleaning',2,191.32],['silverAct',0,3.718],['turn',0,349.34],['reunion',1,471.59]
 ];
 try{
@@ -50,9 +57,11 @@ try{
    const [name]=row;
    const state=await p.evaluate(({row,o})=>{
      const [name,index,t,eye,aim,fov,iris=0,shift=0,extra=0]=row;
+     reef.engine.camera.up.set(0,1,0);
      reef.seek(t);
-     const {app,engine:w}=reef,f=w.life.actors[index];
-     const point=xyz=>f.p.clone().fromArray(xyz).multiplyScalar(f.size).applyQuaternion(f.q).add(f.p);
+     const {app,engine:w}=reef,f=w.life.actors[index]||w.station[index];
+     const size=f.size??f.root.scale.x;
+     const point=xyz=>f.p.clone().fromArray(xyz).multiplyScalar(size).applyQuaternion(f.q).add(f.p);
      if(eye){
        const pos=point(eye),target=point(aim);
        app.pose={pos,aim:target,iris,fov,focus:target.distanceTo(pos),shift};
@@ -64,7 +73,7 @@ try{
      if(o.align&&eye)w.camera.up.set(0,1,0).applyQuaternion(f.q);
      w.view(app.pose);w.render();
      const eyePos=w.camera.position;
-     return {pos:eyePos.toArray(),air:eyePos.length()>6,p:f.p.toArray(),size:f.size,heading:f.heading.toArray(),
+     return {pos:eyePos.toArray(),air:eyePos.length()>6,p:f.p.toArray(),size,heading:f.heading?.toArray(),
        frame:app.pose,quaternion:f.q.toArray(),draws:w.renderer.info.render.calls,triangles:w.renderer.info.render.triangles};
    },{row,o:{...o,shots:undefined}});
    log.views[name]=state;

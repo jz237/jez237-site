@@ -49,7 +49,7 @@ export function paired(kind,chart,profile,widthAt,skin,fin,body){
 // root. A partly folded return stroke offers less resistance. The
 // caudal wave, vent and paired fins all have independent clocks.
 export const strokes=/*glsl*/`
-uniform float finBeat;
+uniform float finBeat,care;
 void row(inout vec3 p,inout vec3 n,vec4 feature,float side,float brake,float speed,float turn,float kind){
  float w=feature.z,u=feature.y;
  float pivot=kind==1.?.14:kind==0.?.217:kind==3.?.21:kind==2.?.194:kind==7.?.209:.182;
@@ -70,6 +70,11 @@ void row(inout vec3 p,inout vec3 n,vec4 feature,float side,float brake,float spe
  float rise=arm*.358;
  float pitch=.177*twist+.13*sin(angle+1.73*u)+.114*turn*side;
  if(kind==3.)pitch-=.104;
+ // Lower and partly furl the near fin while presenting the gill.
+ if(kind==2.&&side>0.){
+   theta=mix(theta,-.119+.119*force+.51*cup,care);
+   pitch=mix(pitch,-.564+.107*twist,care);
+ }
  float ca=cos(theta),sa=sin(theta);
  float dy=p.y-y0;
  float feather=1.-w*(1.-grip)*(.283+.33*speed);
