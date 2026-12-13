@@ -92,7 +92,7 @@ try{
        g.select=cam=>{
          const projectionMatrix=cam.projectionMatrix.clone();
          projectionMatrix.elements[5]*=o.detail;
-         g.actualSelect({position:cam.position,projectionMatrix});
+         g.actualSelect({position:cam.position,projectionMatrix},o.detail<1?0:2);
        };
      }
      w.view(app.pose);w.render();

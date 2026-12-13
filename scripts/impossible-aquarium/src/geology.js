@@ -31,8 +31,27 @@ const V=common+lens+`
    gl_Position=projectWet(P);
  }`;
 const material=common+marine+minerals+`
- #ifndef IS_SAND
- uniform vec4 cleft,grips[58];
+ #ifdef IS_SAND
+ uniform sampler2D grains;
+ uniform vec3 porter[10];
+ float sandContact(vec3 p){
+   vec3 local=p-porter[0];
+   if(dot(local,local)>.047)return 1.;
+   float cover=.831*exp(-dot(local,local)*549.);
+   vec3 cap=p-porter[1];
+   cover+=.674*exp(-dot(cap,cap)*136.);
+   for(int j=2;j<10;j+=2){
+     vec3 pt=porter[j],end=porter[j+1];
+     vec3 delta=p-pt,axis=end-pt;
+     float u=sat(dot(delta,axis)/max(.000001,dot(axis,axis)));
+     vec3 ray=delta-u*axis;
+     cover+=1.56*exp(-dot(ray,ray)*63641.);
+     cover+=.689*exp(-dot(p-end,p-end)*4227.);
+   }
+   return mix(.109,1.,exp(-cover*1.12));
+ }
+ #else
+ uniform vec4 cleft,grips[58],vault;
  // A narrow overhang already blocks direct sun. Approximate the lost
  // skylight under each arm with a moving chain of tapered capsules.
  float shelter(vec3 P){
@@ -85,8 +104,23 @@ const material=common+marine+minerals+`
    c*=.74+.26*smoothstep(.104,.423,grain.a);
    c*=.49+.51*ao;
    c*=.14+.86*texture2D(contacts,P.xz*.1+.5).r;
+   c*=sandContact(P);
+   // Two independently rotated beds of minute hollow shards, distributed
+   // by the low frequency currents that also cut the furrows. The
+   // sampling footprint follows the actual surface, even at grazing angles.
+   vec2 a=xz+.018*(fat.gb-.5);
+   vec2 chartA=mat2(5.27,2.71,-2.71,5.27)*a;
+   vec2 chartB=mat2(-2.03,7.141,-7.141,-2.03)*a+vec2(.131,.382);
+   vec2 dx=dFdx(xz),dy=dFdy(xz);
+   vec3 gritA=textureGrad(grains,chartA,mat2(5.27,2.71,-2.71,5.27)*dx,mat2(5.27,2.71,-2.71,5.27)*dy).rgb;
+   vec3 gritB=textureGrad(grains,chartB,mat2(-2.03,7.141,-7.141,-2.03)*dx,mat2(-2.03,7.141,-7.141,-2.03)*dy).rgb;
+   float fieldMix=smoothstep(.35,.531,detail.r-.13*fat.g+.137*(sand.b-.5));
+   vec3 grit=mix(gritA,gritB,fieldMix);
+   float close=1.-smoothstep(.731,2.76,distance(P,cameraPosition));
+   c*=mix(vec3(1.),grit*grit*vec3(2.177,2.471,2.93),close*.664);
    n=relief(P,n,.0035*seam+.0018*detail.b+.004*sand.r+.00036*sand.a);
-   n=grainNormal(n,vec3(grain.g-.5,0.,grain.b-.5)*.92);
+   n=grainNormal(n,vec3(grain.g-.5,0.,grain.b-.5)*(.92-.59*close));
+   n=relief(P,n,.000321*grit.g*close);
    c*=.89+.11*smoothstep(-5.18,-4.31,P.y);
    c=mix(vec3(.036,.024,.018)*(.62+.86*fat.r+.23*sand.b),c,smoothstep(.09,.43,ao));
    // At the lip the aragonite gives way to cemented, perforated hardpan.
@@ -107,6 +141,17 @@ const material=common+marine+minerals+`
  #endif
    vec3 color=c*illumination(P,n,ao,.0);
    color*=.72+.28*ao;
+   #ifndef IS_SAND
+     vec3 mouth=P-vault.xyz;
+     float gully=dot(mouth,mouth);
+     if(gully<.287){
+       float slant=sat(dot(n,normalize(vec3(.32,-.679,.766))));
+       float source=.24+.76*slant;
+       float falloff=(1.-smoothstep(.011,.273,gully))/(1.+19.*gully);
+       color+=c*vec3(.137,.176,.226)*source*ao*falloff*(1.-day);
+       color*=.227+.773*smoothstep(.001,.0069,gully);
+     }
+   #endif
    gl_FragColor=oceanColor(color,P);
  }
 `;
@@ -223,6 +268,26 @@ function sediment(stone){
    const limit=mix(radii[i],radii[j],u),s=Math.min(1,Math.hypot(x,z)/limit);
    return at(M*Math.pow(s,1/.94),i,j,u);
  }
+ // For a foot a fraction of a millimetre above the sand, interpolate
+ // the exact triangular face. The broad bilinear bed remains useful for
+ // the camera and smooth normals.
+ const ang=TAU/N,area=Math.sin(ang);
+ const bands=Float64Array.from({length:M+1},(_,j)=>Math.pow(j/M,.94));
+ function sandSkin(x,z){
+   const a=(Math.atan2(x,z)/TAU+1)%1*N,i=Math.floor(a),j=(i+1)%N,u=a-i;
+   const ratio=Math.hypot(x,z)/area;
+   const left=ratio*Math.sin(ang*(1-u))/radii[i],right=ratio*Math.sin(ang*u)/radii[j];
+   const f=left+right;
+   if(f>=1)return sandTop(x,z);
+   const row=Math.min(M-1,Math.floor(M*Math.pow(f,1/.94)));
+   const lo=bands[row],hi=bands[row+1];
+   const t=(f-lo)/(hi-lo);
+   const p=row*N+i,q=row*N+j;
+   if(lo>0&&right<=lo*(1-t)){
+     return mix(heights[p],heights[p+N],t)+(heights[q]-heights[p])*right/lo;
+   }
+   return mix(heights[q],heights[q+N],t)+(heights[p+N]-heights[q+N])*left/hi;
+ }
  function sandGap(x,y,z){
    if(y>-2.41)return 2;
    const a=(Math.atan2(x,z)/TAU+1)%1*N,i=Math.floor(a),j=(i+1)%N,u=a-i;
@@ -232,7 +297,7 @@ function sediment(stone){
    const hi=at(M*Math.pow(s,1/.94),i,j,u),lo=at(M+Math.min(K-.00001,(1.-s)*K),i,j,u);
    return Math.max(r-limit,y-hi,lo-y);
  }
- return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop};
+ return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop,sandSkin};
 }
 export async function geology(engine){
  const stone=await decode(),{U,land}=engine;
@@ -250,7 +315,7 @@ export async function geology(engine){
    opts.uniforms.polish.value=+near;
    display.setIndex(near?display.nearIndex:display.farIndex);
  }
- const {geometry,sandGap,sandTop}=sediment(stone);
+ const {geometry,sandGap,sandTop,sandSkin}=sediment(stone);
  const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(aragonite(true))},defines:{IS_SAND:1}}),'Aragonite channel');
  const ray=new T.Raycaster();
  function site(p,dir=v(0,-1,0)){
@@ -258,5 +323,5 @@ export async function geology(engine){
    if(!hit)return null;
    return {p:hit.point,n:hit.normal};
  }
- return {...stone,display,detail,rock,sand,site,bed,sandGap,sandTop};
+ return {...stone,display,detail,rock,sand,site,bed,sandGap,sandTop,sandSkin};
 }

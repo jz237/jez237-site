@@ -520,7 +520,7 @@ export function fishBatch(group,U,kind,count){
  const broad=layer(makeModel(kind,true),false),close=layer(model,true);
  const {body,fins}=broad,order=Array.from({length:count},(_,i)=>i),distance=new Float32Array(count);
  const backToFront=(a,b)=>distance[b]-distance[a];
- function select(camera){
+ function select(camera,minimum=2){
    body.count=close.body.count=0;
    if(body.visible){
      const magnification=camera.projectionMatrix.elements[5];
@@ -530,10 +530,14 @@ export function fishBatch(group,U,kind,count){
        distance[i]=dx*dx+dy*dy+dz*dz;
      }
      order.sort(backToFront);
+     // Keep the two nearest neighbours in fine detail. The first
+     // change from an empty batch to a single instanced draw could
+     // otherwise interrupt a close shot on some graphics drivers.
+     let rank=count;
      for(const i of order){
        const a=i*16;
        const extent=matrices[a]**2+matrices[a+1]**2+matrices[a+2]**2;
-       (distance[i]<extent*window*window?close:broad).add(i);
+       (--rank<minimum||distance[i]<extent*window*window?close:broad).add(i);
      }
    }
    broad.finish();close.finish();

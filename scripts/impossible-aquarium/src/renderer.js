@@ -170,7 +170,7 @@ export function stage(canvas,{test=false}={}){
  let bounce;
  function bake(){
    // Prepare even the hidden residents before the first frame. In particular,
-   // the scallop's two shaders would otherwise link as the lens dives.
+   // the scallop's shader would otherwise link as the lens dives.
    // Use the scene target's colour space, just as in draw().
    renderer.setRenderTarget(main);
    renderer.compile(scene,camera);

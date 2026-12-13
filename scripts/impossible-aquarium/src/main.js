@@ -34,6 +34,7 @@ async function boot(){
  const charts=makeStudies();
  w.reef=await geology(w);
  w.U.coats={value:await charts};
+ w.reef.sand.material.uniforms.grains={value:w.U.coats.value.aragonite};
  w.plants=plant(w,w.reef);w.fragments=scatter(w,w.reef);w.life=residents(w);w.station=station(w);w.forest=forest(w);w.night=nocturne(w);w.plankton=plankton(w);w.memory=remembering(w);w.pearl=pearl(w);w.sift=sift(w);w.visitors=visitors(w);
  w.encounters=await encounters(w);
  const app={w,t:0,e:0,mode:'cover',manual:null,sound:soundtrack(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
@@ -246,7 +247,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.7.0';
+ const VERSION='1.8.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

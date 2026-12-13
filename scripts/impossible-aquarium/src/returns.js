@@ -17,8 +17,8 @@ export function sitePose(w,name,aspect){
  const {shy,carrier,flame}=w.visitors;
  const crown=name==='crown',walk=name==='carrier';
  const pt=crown?shy.tip:walk?carrier.body.position:flame.root.position;
- const aim=pt.clone().add(crown?v(0,.041,-.035):walk?v(0,.019,0):v(0,-.08,0));
- const eye=walk?carrier.vantage():pt.clone().add(crown?v(-.06,.162,-.309):v(.11,-.327,.265));
+ const aim=walk?carrier.lookout():pt.clone().add(crown?v(0,.041,-.035):v(.002,-.068,.012));
+ const eye=walk?carrier.vantage():pt.clone().add(crown?v(-.06,.162,-.309):v(.066,-.32,.167));
  return frame(eye,aim,clamp(37/aspect,38,86),crown?.22:.139,aim.distanceTo(eye));
 }
 function lineOfSight(w,a,b){

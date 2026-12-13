@@ -27,10 +27,27 @@ export function beach(stone,mobile){
    }
  }
  const rot=new T.Quaternion(),q=new T.Quaternion(),normal=v(),point=v(),axis=v();
- const top=stone.sandTop;
+ // Largest grains settle at the sides of the narrow track through the
+ // bank. Distance from the nearest segment keeps rubble clear of the
+ // walking legs. Fine grains still scatter over the entire sand bed.
+ const circuit=Array.from({length:97},(_,i)=>[-.017+.172*Math.sin(TAU*i/96),-1.17+.725*Math.cos(TAU*i/96)]);
+ function trackGap(x,z){
+   if(Math.abs(x+.017)>.515||Math.abs(z+1.17)>1.071)return 1;
+   let gap=1;
+   for(let i=1;i<circuit.length;i++){
+     const [a,b]=circuit[i-1],dx=circuit[i][0]-a,dz=circuit[i][1]-b;
+     const u=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1);
+     gap=Math.min(gap,Math.hypot(x-a-dx*u,z-b-dz*u));
+   }
+   return gap;
+ }
  function lay(B,id,p,r,tone){
    const {x,z}=p;
-   const close=Math.hypot(x+.08,z-1.73),detail=close<1.05;
+   const near=trackGap(x,z);
+   const close=Math.hypot(x+.08,z-1.73),detail=close<1.05||near<.253;
+   const top=near<.319?stone.sandSkin:stone.sandTop;
+   p.y=top(x,z);
+   r=Math.min(r,.0021+.51*Math.max(0,near-.122));
    const R=rng(40159+id*7919);
    const scale=clamp(.41+close*1.31,.44,1.);
    r*=scale*(detail?.855:1);
@@ -108,7 +125,7 @@ export function beach(stone,mobile){
      }
      shade(x,z,r*width*1.14,r*stretch*1.14,angle,.758);
    }
-   if(detail&&r>.01){
+   if(detail&&r>.01&&near>.122+3.18*r){
      for(let i=0;i<9;i++){
        const a=R(0,TAU),d=R(1.3,2.88)*r,rx=x+d*Math.sin(a),rz=z+d*Math.cos(a);
        const seed=R(.0013,.0054);
