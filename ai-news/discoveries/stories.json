@@ -1,11 +1,87 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-12",
+  "coverageEnd": "2026-12-13",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Gemini 4 Carbon supplied the passing robotic plan; Neon and Hydrogen were also tested. The drug-ranking model was not identified.",
+      "sources": [
+        "https://gamowlabs.com/verifiable-sim-to-real-ferroptosis-rollout"
+      ],
+      "status": "Company-reported laboratory demonstration; one screening campaign, no confirmed mechanism or clinical benefit.",
+      "takeaway": "AI helped choose 14 drugs for a robotic test on human lung cells, Gamow Labs reported December 7. People chose the biological question, built the lab and audited the results; robots ran two test plates unattended after simulated safety checks. Only one of 12 tested AI plans passed those checks. One drug, YM155, showed a cell-killing effect reversed by a protective chemical, suggesting a lead worth investigating—not a new treatment or a confirmed explanation of how cells died. The advance is connecting AI suggestions to real experiments; the report is not independently confirmed.",
+      "title": "An AI-guided lab carries a drug idea into real cells",
+      "id": "d-1581691389761028220-gamow-sim-to-real-cell-screen",
+      "coveredOn": "2026-12-13",
+      "context": "🔬 **AI Discovery Watch · December 13, 2026**\n\n**An AI-guided lab carries a drug idea into real cells**\nAI helped choose 14 drugs for a robotic test on human lung cells, Gamow Labs reported December 7. People chose the biological question, built the lab and audited the results; robots ran two test plates unattended after simulated safety checks. Only one of 12 tested AI plans passed those checks. One drug, YM155, showed a cell-killing effect reversed by a protective chemical, suggesting a lead worth investigating—not a new treatment or a confirmed explanation of how cells died. The advance is connecting AI suggestions to real experiments; the report is not independently confirmed.\n\n**AI used:** Gemini 4 Carbon supplied the passing robotic plan; Neon and Hydrogen were also tested. The drug-ranking model was not identified.\n**Evidence:** Company-reported laboratory demonstration; one screening campaign, no confirmed mechanism or clinical benefit.\nOriginal source: <https://gamowlabs.com/verifiable-sim-to-real-ferroptosis-rollout>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "followup",
+      "modelNote": "Unnamed, unreleased OpenAI model generated the research. Claude Code assisted the outside checking, not OpenAI's discovery.",
+      "sources": [
+        "https://github.com/openai/math/blob/main/lean/docs/384.md",
+        "https://math.mit.edu/~drew/erh/",
+        "https://www.math.uwaterloo.ca/~mrubinst/openai_erh/"
+      ],
+      "status": "Independent computer checks reported by two mathematicians; interpreting the formal statements is a separate task. We did not rerun the checks.",
+      "takeaway": "OpenAI released a different AI-generated proof of the Riemann hypothesis and broader versions on December 12. These statements describe hidden regularity behind prime numbers and related number systems, extending beyond the earlier Claude-assisted result. OpenAI says an unreleased model produced the research; people selected problems and organized the release. Mathematicians at MIT and Waterloo separately report successful computer checks. Those checks verify formal statements, not automatically their match to every intended mathematical claim; journal review and prize acceptance are not established.",
+      "title": "A new AI proof tackles a wider version of the prime-number puzzle",
+      "id": "d-1581691641985765376-openai-extended-riemann-proof-checks",
+      "coveredOn": "2026-12-13",
+      "context": "🔬 **AI Discovery Watch · December 13, 2026**\n\n**A new AI proof tackles a wider version of the prime-number puzzle**\nOpenAI released a different AI-generated proof of the Riemann hypothesis and broader versions on December 12. These statements describe hidden regularity behind prime numbers and related number systems, extending beyond the earlier Claude-assisted result. OpenAI says an unreleased model produced the research; people selected problems and organized the release. Mathematicians at MIT and Waterloo separately report successful computer checks. Those checks verify formal statements, not automatically their match to every intended mathematical claim; journal review and prize acceptance are not established.\n\n**AI used:** Unnamed, unreleased OpenAI model generated the research. Claude Code assisted the outside checking, not OpenAI's discovery.\n**Evidence:** Independent computer checks reported by two mathematicians; interpreting the formal statements is a separate task. We did not rerun the checks.\nOriginal source: <https://github.com/openai/math/blob/main/lean/docs/384.md>\nSupporting source: <https://math.mit.edu/~drew/erh/>\nSupporting source: <https://www.math.uwaterloo.ca/~mrubinst/openai_erh/>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Unnamed, unreleased OpenAI research model; Claude Code assisted Sutherland's checking, not the discovery.",
+      "sources": [
+        "https://github.com/openai/math/blob/main/preprints/Schanuels-conjecture-December-11-2026/README.md",
+        "https://math.mit.edu/~drew/schanuel/",
+        "https://www.scientificamerican.com/article/math-war-erupts-as-openai-undercuts-anthropic-proof-claims/"
+      ],
+      "status": "Schanuel's conjecture: independent formal checks reported; an additional whole-library check remained running on the reviewed status page.",
+      "takeaway": "OpenAI claims a broad rule about when numbers and exponential growth cannot be linked by algebraic formulas. One consequence is that pi, familiar from circles, and e, familiar from continuous growth, share no such hidden formula made from whole-number coefficients. Released December 12, the model-generated argument grew from earlier work connecting geometry and computation; people selected research problems and prepared the release. MIT mathematician Andrew Sutherland reports successful checks of the central formal proof. Some additional checking was still running, and computer acceptance does not replace mathematical interpretation or journal review.",
+      "title": "AI proof claim links two of mathematics' most familiar numbers",
+      "id": "d-1581691924639649823-openai-schanuel-proof-claim",
+      "coveredOn": "2026-12-13",
+      "context": "🔬 **AI Discovery Watch · December 13, 2026**\n\n**AI proof claim links two of mathematics' most familiar numbers**\nOpenAI claims a broad rule about when numbers and exponential growth cannot be linked by algebraic formulas. One consequence is that pi, familiar from circles, and e, familiar from continuous growth, share no such hidden formula made from whole-number coefficients. Released December 12, the model-generated argument grew from earlier work connecting geometry and computation; people selected research problems and prepared the release. MIT mathematician Andrew Sutherland reports successful checks of the central formal proof. Some additional checking was still running, and computer acceptance does not replace mathematical interpretation or journal review.\n\n**AI used:** Unnamed, unreleased OpenAI research model; Claude Code assisted Sutherland's checking, not the discovery.\n**Evidence:** Schanuel's conjecture: independent formal checks reported; an additional whole-library check remained running on the reviewed status page.\nOriginal source: <https://github.com/openai/math/blob/main/preprints/Schanuels-conjecture-December-11-2026/README.md>\nSupporting source: <https://math.mit.edu/~drew/schanuel/>\nSupporting source: <https://www.scientificamerican.com/article/math-war-erupts-as-openai-undercuts-anthropic-proof-claims/>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Unnamed, unreleased OpenAI research model; Claude Code assisted Sutherland's outside checking.",
+      "sources": [
+        "https://github.com/openai/math/blob/main/preprints/The-abc-conjecture-December-11-2026/README.md",
+        "https://math.mit.edu/~drew/abc/"
+      ],
+      "status": "Main abc proofs independently computer-checked as reported; a side extension has a comparison mismatch, not a demonstrated failure of the main theorem.",
+      "takeaway": "Adding two whole numbers can reveal surprising limits on the prime-number building blocks involved. OpenAI's December 12 release claims a new proof of this long-debated relationship, called the abc conjecture, including calculable bounds. An unreleased AI produced the research; people chose problems and assembled the release. MIT mathematician Andrew Sutherland reports that the main formal proofs passed his checks, but a separate four-number extension failed one comparison tool. This is not a first-ever proof claim; journal review and interpretation of the formal statements remain separate hurdles.",
+      "title": "AI proof claim connects addition with numbers' prime building blocks",
+      "id": "d-1581692141711790081-openai-abc-proof-claim",
+      "coveredOn": "2026-12-13",
+      "context": "🔬 **AI Discovery Watch · December 13, 2026**\n\n**AI proof claim connects addition with numbers' prime building blocks**\nAdding two whole numbers can reveal surprising limits on the prime-number building blocks involved. OpenAI's December 12 release claims a new proof of this long-debated relationship, called the abc conjecture, including calculable bounds. An unreleased AI produced the research; people chose problems and assembled the release. MIT mathematician Andrew Sutherland reports that the main formal proofs passed his checks, but a separate four-number extension failed one comparison tool. This is not a first-ever proof claim; journal review and interpretation of the formal statements remain separate hurdles.\n\n**AI used:** Unnamed, unreleased OpenAI research model; Claude Code assisted Sutherland's outside checking.\n**Evidence:** Main abc proofs independently computer-checked as reported; a side extension has a comparison mismatch, not a demonstrated failure of the main theorem.\nOriginal source: <https://github.com/openai/math/blob/main/preprints/The-abc-conjecture-December-11-2026/README.md>\nSupporting source: <https://math.mit.edu/~drew/abc/>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Fugu-ultra ran the main searches; GPT-5.6-sol produced audited examples. Fugu and Claude Opus 4.8 were tested in model comparisons.",
+      "sources": [
+        "https://arxiv.org/abs/2612.11280",
+        "https://pub.sakana.ai/autosim/"
+      ],
+      "status": "Preliminary research-capability demonstration; author-tested, not independently replicated, with incomplete recovery of hidden physics.",
+      "takeaway": "AI agents wrote, tested and revised simulation programs to match recorded motion in Sakana AI's AutoSim study, first posted December 7. Unlike an opaque predictor, the resulting code lets scientists inspect the proposed physics. While modelling real fluid recordings, it added a correction absent from the starting simulation, but what that correction physically represents remains unknown. People supplied datasets, evaluation rules and context, sometimes including existing simulation code, then audited selected programs. The system partly recovered some deliberately hidden rules but missed another: this demonstrates a research process, not a newly established law of nature.",
+      "title": "AI agents build readable physics simulations from measurements",
+      "id": "d-1581692377452650499-autosim-data-to-physics-programs",
+      "coveredOn": "2026-12-13",
+      "context": "🔬 **AI Discovery Watch · December 13, 2026**\n\n**AI agents build readable physics simulations from measurements**\nAI agents wrote, tested and revised simulation programs to match recorded motion in Sakana AI's AutoSim study, first posted December 7. Unlike an opaque predictor, the resulting code lets scientists inspect the proposed physics. While modelling real fluid recordings, it added a correction absent from the starting simulation, but what that correction physically represents remains unknown. People supplied datasets, evaluation rules and context, sometimes including existing simulation code, then audited selected programs. The system partly recovered some deliberately hidden rules but missed another: this demonstrates a research process, not a newly established law of nature.\n\n**AI used:** Fugu-ultra ran the main searches; GPT-5.6-sol produced audited examples. Fugu and Claude Opus 4.8 were tested in model comparisons.\n**Evidence:** Preliminary research-capability demonstration; author-tested, not independently replicated, with incomplete recovery of hidden physics.\nOriginal source: <https://arxiv.org/abs/2612.11280>\nSupporting source: <https://pub.sakana.ai/autosim/>"
+    },
     {
       "category": "Computing & engineering",
       "evidenceKind": "early",
