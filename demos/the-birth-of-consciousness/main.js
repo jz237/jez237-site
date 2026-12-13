@@ -1,3 +1,4 @@
+import {compass} from './compass.js'
 import {canal,pilot,shoal,nurseries} from './habitat.js'
 import {psyche,attend,remember} from './recognition.js'
 import {imprint} from './handwriting.js'
@@ -203,6 +204,11 @@ function refresh(){
  if(document.activeElement!==select)select.value=chapter
  for(let [e,check] of toggles)e.classList.toggle('on',!!check())
 }
+const journey=document.createElement('a')
+journey.href='beyond.html';journey.textContent='✦ Beyond'
+journey.title='Travel through the ocean gate · Beyond the Observable'
+journey.style.cssText='color:#92f5f1;text-decoration:none;padding:9px 12px;background:#164e5c66;border-radius:22px'
+nav.append(journey);compass(wake,nav)
 setInterval(refresh,250);refresh();wake()
 document.onkeydown=e=>{
  if(['INPUT','SELECT','BUTTON'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return

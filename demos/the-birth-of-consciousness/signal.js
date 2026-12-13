@@ -1,3 +1,5 @@
+import {crossing} from './transit.js'
+import {compass} from './compass.js'
 import {picker,editor} from './revision.js'
 import {T,V,clock,time,touch,optics} from './photon.js'
 import {Trace,clamp,smooth} from './memory.js'
@@ -10,7 +12,7 @@ const cuts=[0,55,120,190,255,320,395,465,550,620]
 const acts=['First bit','The tidal gate','Glass forest','A billion voices','Archive','Collapse','Salvage','The witness','The last signal']
 const $=q=>document.querySelector(q),canvas=$('canvas'),nav=$('nav'),panel=$('aside'),diag=$('pre')
 if(!canvas.getContext('webgl2')){$('#error').textContent='This film needs WebGL 2. Enable hardware acceleration and reload.';throw Error('WebGL2 unavailable')}
-let renderer=new T.WebGLRenderer({canvas}),m=new Trace(),sound=new Sound(),post=optics(renderer)
+let renderer=new T.WebGLRenderer({canvas}),m=new Trace(),sound=new Sound(),post=optics(renderer,crossing)
 let t=0,sim=0,prev=0,quality=1,chapter=0,ui=0,rev=0,frames=[],log=[],id=0,hz=60
 const o={paused:false,free:false,speed:1,low:false,stable:matchMedia('(prefers-reduced-motion)').matches,hidden:false,auto:true,mx:0,my:0,pan:0,invite:610,touch:-100}
 loadGesture(m,o)
@@ -100,7 +102,8 @@ function loop(ms){
  if(!worlds[chapter+1]&&chapter<8&&t>end-6)world(chapter+1)
  let x=o.free||chapter===8?0:smooth(end-2.5,end,t)
  if(!windows()&&canvas.style.cursor)pick.clear()
- post(n=>render(chapter+n,n?0:u,w/h),x,o.low)
+ const gate=!o.free&&chapter===1&&t>109?smooth(109,120,t):0
+ post(n=>render(chapter+n,n?0:u,w/h),gate?0:x,o.low,gate,0,o.stable||o.low)
  frames.push(dt)
  if(frames.length>=60){
  hz=frames.length/frames.reduce((a,b)=>a+b);frames=[];log.push([t,hz,w,h,renderer.info.memory.geometries]);if(log.length>900)log.shift()
@@ -202,6 +205,11 @@ function refresh(){
  if(document.activeElement!==select)select.value=chapter
  for(let [e,check] of toggles)e.classList.toggle('on',!!check())
 }
+const journey=document.createElement('a')
+journey.href='beyond.html';journey.textContent='✦ Beyond'
+journey.title='Travel through the ocean gate · Beyond the Observable'
+journey.style.cssText='color:#92f5f1;text-decoration:none;padding:9px 12px;background:#164e5c66;border-radius:22px'
+nav.append(journey);compass(wake,nav)
 setInterval(refresh,250);refresh();wake()
 document.onkeydown=e=>{
  if(redraw.active||['INPUT','SELECT','BUTTON'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return

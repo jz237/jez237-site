@@ -39,3 +39,14 @@ No external imagery, backend, or new sound recordings. Reuses the original
 score, effects, Web Audio mix and local gesture model above. The original
 film is available as recognition.html. Serve this folder over HTTP; there is
 no compilation step. The gallery cover is a browser capture at 1:22.
+
+## Beyond the Observable
+
+Jez and Alan's voyage: beyond.html, voyage.js, atlas.js, frontier.js, transit.js
+and symphony.js. Standalone companion tour sharing Three.js, the ocean and
+lighting with The Last Signal. All geometry, stellar populations, gas textures
+and travel optics are procedural. The score is synthesized live in Web Audio.
+Astronomical locations are stylized, not data reconstructions. The remainder
+of the itinerary is fiction. No paid calls, new external assets or ZIP needed.
+Open the HTTP page, enable sound with M. X holds a stop for exploration, N
+travels or skips an active crossing. I opens notes and gentle travel.

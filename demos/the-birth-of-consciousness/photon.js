@@ -92,7 +92,7 @@ export function path(keys){
  curves[0].getPoint(f,camera.position);curves[1].getPoint(f,aim)
  }
 }
-export function optics(renderer){
+export function optics(renderer,transit=''){
  let rt=(k=1)=>new T.WebGLRenderTarget(1,1,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
  let A=rt(),B=rt(),H=rt(),J=rt(),eye=new T.OrthographicCamera(),plane=new T.PlaneGeometry(2,2)
  let blur=new T.Mesh(plane,shader(billboard,`
@@ -102,31 +102,32 @@ export function optics(renderer){
  gl_FragColor=vec4(c,1.);}`,{src:{value:null},delta:{value:new T.Vector2()}}))
  let mix=new T.Mesh(plane,shader(billboard,`
  varying vec2 q;uniform sampler2D img,nextFrame,halo;uniform float crossfade,aspect,glow;uniform vec3 tap;
+ ${transit}
  void main(){
  vec2 p=q-.5;p.x*=aspect;
  float n=hash(floor(p*66.));
  float x=smoothstep(.0,1.,crossfade*1.6-.39*n-.2*length(p));
  vec2 offset=q+.006*p*dot(p,p);
  vec3 a=texture2D(img,offset).rgb;
- if(crossfade>0.)a=mix(a,texture2D(nextFrame,offset).rgb,x);
+ ${transit?'if(progress>0.)a=jump(offset,a);else':''} if(crossfade>0.)a=mix(a,texture2D(nextFrame,offset).rgb,x);
  vec3 h=texture2D(halo,q).rgb;
- a+=glow*(h*.37+sqrt(h)*.038);
+ a+=glow*${transit?'(1.-sin(progress*3.14159)) *':''}(h*.37+sqrt(h)*.038);
  float t=sec-tap.z,r=abs(length((q-tap.xy)*vec2(aspect,1.))-.24*t);
  a+=vec3(.18,.77,1.)*exp(-r*185.-t*3.);
  a*=1.25/(1.+.55*dot(p,p));a=max(vec3(0.),a-.002);
  a=(a*(2.51*a+.03))/(a*(2.43*a+.59)+.14);
  a=pow(a,vec3(.465))+.026*(hash(gl_FragCoord.xy+fract(sec))-.5);
- gl_FragColor=vec4(a,1.);}`,{img:{value:A.texture},nextFrame:{value:B.texture},halo:{value:J.texture},crossfade:{value:0},aspect:{value:1},glow:{value:1},tap:touch}))
+ gl_FragColor=vec4(a,1.);}`,{img:{value:A.texture},nextFrame:{value:B.texture},halo:{value:J.texture},crossfade:{value:0},aspect:{value:1},glow:{value:1},tap:touch,progress:{value:0},route:{value:0},sector:{value:0},quiet:{value:0}}))
  blur.frustumCulled=mix.frustumCulled=false
- return (draw,x,low)=>{
+ return (draw,x,low,progress=0,route=0,quiet=false,sector=0)=>{
  let {width:w,height:h}=renderer.domElement
  A.setSize(w,h);B.setSize(w,h);H.setSize(Math.ceil(w/4),Math.ceil(h/4));J.setSize(H.width,H.height)
  renderer.setRenderTarget(A);draw(0)
- if(x){renderer.setRenderTarget(B);draw(1)}
+ if(x||progress){renderer.setRenderTarget(B);draw(1)}
  let b=blur.material.uniforms,m=mix.material.uniforms
- b.src.value=x>.5?B.texture:A.texture;b.delta.value.set(5/w,0);renderer.setRenderTarget(H);renderer.render(blur,eye)
+ b.src.value=(x+progress)>.5?B.texture:A.texture;b.delta.value.set(5/w,0);renderer.setRenderTarget(H);renderer.render(blur,eye)
  b.src.value=H.texture;b.delta.value.set(0,5/h);renderer.setRenderTarget(J);renderer.render(blur,eye)
- m.aspect.value=w/h;m.crossfade.value=x;m.glow.value=low?.33:1
+ m.progress.value=progress;m.route.value=route;m.sector.value=sector;m.quiet.value=+quiet;m.aspect.value=w/h;m.crossfade.value=x;m.glow.value=low?.33:1
  renderer.setRenderTarget(null);renderer.render(mix,eye)
  }
 }
