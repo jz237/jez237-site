@@ -94,7 +94,20 @@ export class Replica{
   for(let i=0;i<9;i++)ball(light,bead,.003,.009*i-.039,.004,.00165,.0028,.0017)
   batch(light)
   const curled=this.curled=group(graft)
-  ball(curled,black,-.009,.022,.009,.015,.018,.016)
+  this.bearer=black
+  black.bumpMap=u.mapBio.value
+  black.bumpScale=.00026
+  const crown=ball(curled,black,-.009,.022,.009,.015,.018,.016)
+  // The figure only resolves as a soft shape at normal scale. The slow
+  // approach in Second Breath exposes the sutures over its small vault.
+  let cortex=crown.geometry.attributes.position
+  for(let i=0;i<cortex.count;i++){
+    let x=cortex.getX(i),y=cortex.getY(i),z=cortex.getZ(i)
+    const furrow=.021*bell(x+.04*sin(6*y+2*z),0,.075)+.012*bell(y+.13*sin(2*x+1.51),.48,.061)
+    const r=1.-furrow+.013*sin(12*y+4*z)*cos(6*x)+.006*sin(12*x+y*22)
+    cortex.setXYZ(i,x*r*(1.+.093*y),y*r,z*r)
+  }
+  crown.geometry.computeVertexNormals()
   mesh(curled,pipe([V(-.008,.01,.004),V(-.02,.0,-.008),V(-.016,-.023,-.018),V(.0,-.036,-.007),V(.009,-.019,.011),V(.006,-.007,.007)],.009,10,30),black)
   for(let i=0;i<6;i++)mesh(curled,pipe([V(-.013,-.017+i*.0045,-.011),V(-.028,-.012+i*.0041,-.001),V(-.022,-.006+i*.0038,.009)],.00135,5,11),dark)
   this.arm=group(curled,-.013,.002,.006)
@@ -117,7 +130,14 @@ export class Replica{
   this.bead.rotation.y=.69+.59*sin(t*.39)
   this.arm.rotation.x=-.81*gate(590,595,599,602,f)*(s.answer!=null?1:0)
   this.arm.rotation.y=1.*gate(595,598.67,600,604,f)*(s.answer!=null?1:0)
+  if(s.after){
+   const {a,flash}=s.after
+   this.arm.rotation.x+=-.189*gate(1,9,24,39,a)+.038*flash*gate(3,6,28,34,a)+.074*gate(49,54,55.62,57,a)
+   this.arm.rotation.y+=.107*gate(6,17,51,56.1,a)-.19*gate(56,57,60,67,a)
+  }
+  this.bearer.roughness=.31+.194*smooth(615,624,f)
   this.curled.rotation.z=.05*sin(t*1.71)
+  this.arm.updateWorldMatrix(true,false)
   let M=new T.Matrix4().makeScale(.014,.013,.011).setPosition(.0,.019,.042)
   this.replicaEyes.put(0,M,s.discovery?1:0,.12,1,.58);this.replicaEyes.done();this.replicaEyes.inst.visible=!!s.discovery
   this.pins.forEach(({a,base,p,q},i)=>{

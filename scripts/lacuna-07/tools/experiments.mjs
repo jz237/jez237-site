@@ -36,7 +36,7 @@ try{
  await p.click('#more');await p.click('#reset');await p.click('#more')
  summary.reset=await p.evaluate(()=>!qa.m.paths.length&&!qa.m.wipePath.length&&!qa.m.history.length&&!qa.m.learned)
  assert(summary.reset)
- await p.click('#mode');await p.evaluate(()=>qa.seek(614.6));await p.waitForFunction(()=>qa.ended)
+ await p.click('#mode');await p.evaluate(()=>qa.seek(914.6));await p.waitForFunction(()=>qa.ended)
  await p.mouse.move(658,439);await p.mouse.down();await p.mouse.move(898,415,{steps:18});await p.mouse.up()
  summary.afterOrbit=await p.evaluate(()=>qa.lab&&!qa.pilot.walk&&Math.abs(qa.pilot.manual.a)>.85)
  assert(summary.afterOrbit)

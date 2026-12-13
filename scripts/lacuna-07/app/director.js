@@ -1,8 +1,9 @@
 import {T,V,sin,cos,PI,TAU,wrap,clamp,smooth,gate,mix,bell,rail,POST} from './core.js'
 import {SEAM,BROW} from './rig.js'
-export const chapters=['Trace','Three hearts','The first eye','The bad section','Breathing lesson','The birth in reverse','Between frames','The fit']
-export const times=[0,55,125,200,275,350,435,520,615]
-export function act(t){return Math.min(7,times.findLastIndex(k=>k<=t))}
+import {BIRTH,chaptersII,timesII,nextBeat,secondShot} from './second.js'
+export const chapters=['Trace','Three hearts','The first eye','The bad section','Breathing lesson','The birth in reverse','Between frames','The fit',...chaptersII]
+export const times=[0,55,125,200,275,350,435,520,...timesII]
+export function act(t){return Math.min(chapters.length-1,times.findLastIndex(k=>k<=t))}
 export const SECOND=574, WAIT=8
 export function memory(){return {last:-100,impact:0,a:0,attention:0,fear:0,still:0,point:V(0,0,.9),taps:[],history:[],paths:[],wipePath:[],drewAt:-100,pressure:0,familiar:0,answer:null,pattern:0,lastMove:0,lightChanges:0,chord:[.52,.86]}}
 export function touch(m,t,f,a,p){
@@ -78,7 +79,7 @@ export function conduct(t,f,m){
  let approach=.061*S(445,452)+.094*S(459,466)
  let answer=m.answer,refuse=answer==null?S(582,586):0
  const recoilAge=f-third-2.83
- let s={t,f,act:act(f),age,pressure,startle,white,lit,light,L:rail(light),beats,ev,heave,seamPulse,inflate,closure,breathGrowth,second,third,period,offsets,cycle,
+ let s={t,f,act:m.original?Math.min(7,act(f)):act(f),age,pressure,startle,white,lit,light,L:rail(light),beats,ev,heave,seamPulse,inflate,closure,breathGrowth,second,third,period,offsets,cycle,
   bodyAngle,lean:m.attention*.078-(m.fatigue||0)*.026+approach*(1.-S(470,475)),stress:G(229,248,268,278),still:m.still,
   touchA:m.a,blister:S(124,143),eye:.17*S(141,146)+.55*S(146,151)+.28*S(151,155),lock:S(155,161),wave:S(163,181),buds:S(79,162),
   relief:answer==null?0:G(answer,answer+.55,601,611),lookAway:G(187,187.65,202,206),unzip:S(350,372),flow:t*2.56,stream:(.2+f*.012)%1,opacityBody:1.-S(470,473.2)+S(501,513),signet:m.pattern||0,
@@ -89,9 +90,10 @@ export function conduct(t,f,m){
   answer,refuse,collapse:answer==null?0:S(answer+.025,answer+.57),discovery:m.discovery,shadow}
  if(m.white||m.light!=null)s.lit=m.white?1.18:1
  if(!m.white&&m.light==null)s.lit*=1.-.65*G(519,524,533,541)
- return s
+ return f>=BIRTH&&!m.original?nextBeat(s,m):s
 }
 export function shot(s,world){
+ if(s.after&&world.young)return secondShot(s,world)
  const {f,t}=s,a=world.eyes.hero,p=a.p.clone().addScaledVector(a.z,.05)
  const whole=V(0,.01,0),mark=V(0,.04,.92)
  let chamber=world.organs.hearts.map(h=>h.position)

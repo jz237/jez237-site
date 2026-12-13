@@ -54,14 +54,17 @@ try{
   const row=await p.evaluate(()=>({end:qa.bench.incident.end,route:qa.bench.incident.choices,knocks:qa.bench.incident.knocks,msg:document.getElementById('question').innerText,mask:qa.bench.line.d.endMask}))
   console.log(row.end,row.route,row.knocks,row.msg.split('\n')[0])
   results.push(row);assert.equal(row.end,expected);assert.ok(row.mask&(1<<expected))
+  assert.equal(await p.isVisible('#fromCase'),expected===4)
   if(expected!==4)await click('a1')
   else{
     assert.equal(row.mask,63)
     await click('a0')
     assert.equal(await p.isVisible('#decision'),false)
     await p.keyboard.down('w');await p.waitForTimeout(131);await p.keyboard.up('w')
-    await click('abort');await click('foldKit');await click('leave')
-    await p.waitForSelector('#gate')
+    await p.evaluate(()=>{qa.bench.selection=null;qa.bench.caseUI()})
+    await click('fromCase')
+    await p.waitForFunction(()=>qa.s.after&&qa.s.f>=615&&!qa.lab&&!qa.bench.incident)
+    await click('leave');await p.waitForSelector('#gate')
   }
  }
  await writeFile('review/'+(process.env.REAL?'duration-':'')+'cases.json',JSON.stringify({results,errors},null,2))

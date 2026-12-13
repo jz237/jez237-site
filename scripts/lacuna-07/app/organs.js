@@ -5,7 +5,7 @@ import {SEAM,BROW} from './rig.js'
 import {std,basic} from './set.js'
 export const HEARTS=[[2.07,1.42,.68],[3.015,1.14,.72],[4.125,1.55,.68]]
 export function muscle(u,kind){
- return new T.ShaderMaterial({uniforms:{...u,...U({kind,pump:0})},side:T.DoubleSide,vertexShader:`
+ return new T.ShaderMaterial({uniforms:{...u,...U({kind,pump:0,loss:0})},side:T.DoubleSide,vertexShader:`
  uniform float kind,pump,time;
  varying vec3 P,N;
  varying vec2 st;
@@ -16,7 +16,7 @@ export function muscle(u,kind){
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`,fragmentShader:`
  ${common}
- uniform float kind,pump,opacityBody;
+ uniform float kind,pump,opacityBody,loss;
  varying vec3 P,N;varying vec2 st;
  void main(){
  vec3 v=normalize(cameraPosition-P),n=normalize(mix(normalize(N),normalize(cross(dFdx(P),dFdy(P))),.76));if(dot(n,v)<0.)n=-n;
@@ -47,6 +47,7 @@ export function muscle(u,kind){
   c=mix(c,vec3(.032,.005,.002),sat(tex.r+.6*mark+.18*jac));
   c+=glint(P,n,v,.061)*.196+vec3(.14,.028,.003)*sat(pump+.13)*(.35+.45*tex.g);
  }
+ c=mix(c,vec3(.054,.091,.097)*(.56+tex.g+.51*fold)+glint(P,n,v,.029)*.34,loss);
  if(flatMode>.5)c=vec3(.37+.24*n.y);
  if(opacityBody<.999&&hash(floor(gl_FragCoord.xy))>opacityBody)discard;
  gl_FragColor=vec4(c,1.);
@@ -74,6 +75,9 @@ export class Organs{
     h.position.copy(e.p);h.quaternion.setFromRotationMatrix(m.makeBasis(e.x,e.y,e.z))
     h.rotation.z+=.255*sin(i*9+.75)
     h.scale.set(.083*(1.-.21*beat),.122*(1.+.09*beat),.066*(1.-.19*beat))
+    const loss=i===1?s.heatLoss||0:0
+    h.scale.x*=1-.27*loss;h.scale.z*=1-.32*loss
+    h.material.uniforms.loss.value=loss
     h.material.uniforms.pump.value=beat;h.updateMatrixWorld()
   })
   this.net.update(s)

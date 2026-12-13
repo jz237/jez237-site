@@ -26,6 +26,8 @@ export class Perspective{
  source(name,route,x,behind,frame,kind){
   if(behind)return this.eye.clone().addScaledVector(this.forward,-.68).addScaledVector(this.right,x*.39).addScaledVector(this.up,-.032)
   if(kind==='knock'||kind==='again')return V(.041+x,-.071,5.13)
+  if(kind==='annex')return V(1.82*x,-.09+.66*sin(frame*.13),5.52+.42*cos(frame*.13))
+  if(kind==='young')return V(x,.053+.112*sin(frame*.32),frame>700&&frame<717?.828:.429)
   if(kind==='pipe')return V(-2.7,1.41,-1.99)
   if(name==='wipe')return V(.018,.042,1.018)
   if(route==='wet')return V(x*.55+.187,.122,.356)

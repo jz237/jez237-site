@@ -225,14 +225,16 @@ export class Pilot{
    let {rig,eyes}=this.world,a=eyes.hero
    let e=this.lens==='seam'?a:this.lens==='vessel'?rig.basis(2.7,1.44,1):rig.basis(3.6,2.9,1.33)
    if(this.lens==='model')e={p:V(-.029,.0,.03),z:V(0,0,1)}
+   if(this.lens==='young')e={p:this.world.young.body.position.clone(),z:V(0,0,1)}
    const o=this.offset
    let eye=e.p.clone().addScaledVector(e.z,1.21)
    if(this.lens==='fringe')eye.set(-.36,.13,1.31)
    if(this.lens==='vessel')eye.set(-.57,.32,1.24)
+   if(this.lens==='young')eye.set(.12+e.p.x*.61,e.p.y*.79,1.393)
    if(this.lens==='model')eye.set(.268,.058,1.386)
    eye.applyAxisAngle(V(0,1,0),o.a);eye.y+=o.y;safe(eye)
    let aim=e.p.clone().addScaledVector(e.z,this.lens==='seam'?.042:.0)
-   view={eye,aim,fov:({seam:10,vessel:11,fringe:9,model:15})[this.lens]*o.q,aperture:7.8,focus:eye.distanceTo(aim)}
+   view={eye,aim,fov:({seam:10,vessel:11,fringe:9,model:15,young:clamp(this.world.young.size*196/eye.distanceTo(aim),3.4,48)})[this.lens]*o.q,aperture:7.8,focus:eye.distanceTo(aim)}
   }else if(this.manual){
    let v=this.manual
    if(this.walk){
@@ -258,6 +260,16 @@ export class Pilot{
    if(s.f>=439&&s.f<482)view={eye:V(0,.09,2.9),aim:V(),fov:37,aperture:1}
    if(s.f>=527&&s.f<590)view={eye:V(.09,0,2.31),aim:V(0,-.23,5.2),fov:42,aperture:1}
    if(s.f>=590&&s.f<596)view={eye:V(.05,.07,2.7),aim:V(),fov:34,aperture:1}
+   if(s.after){
+    // Two tripod reverses instead of sweeping past four supports in
+    // reduced motion. Neither the 3-D event nor the time window changes.
+    const age=s.after.a,child=this.world.young.body.position
+    if(age>=33&&age<109)view={eye:V(.02,.041,2.16),aim:child.clone().multiplyScalar(.22),fov:33,aperture:1}
+    if(age>=109&&age<176)view={eye:V(-.483,.068,1.471),aim:V(-.134,.071,.276),fov:35,aperture:1}
+    if(age>=176&&age<218)view={eye:V(.065,.06,1.939),aim:V(.081,.048,.215),fov:31,aperture:1}
+    if(age>=218&&age<280)view={eye:V(.045,.022,2.831),aim:V(.022,-.098,5.19),fov:43,aperture:1}
+    if(age>=280&&age<296)view={eye:V(.06,.07,2.146),aim:V(.004,.03,.34),fov:30,aperture:1}
+   }
   }
   if(m.held)this.transition=null
   if(this.transition){

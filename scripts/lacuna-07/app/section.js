@@ -20,6 +20,9 @@ export function planeAt(s,m,world){
  if(p)return p
  let a=.58*smooth(220,246,f)-.42*smooth(254,269,f),elev=.23*sin((f-202)*.117)
  let n=V(sin(a)*cos(elev),sin(elev),cos(a)*cos(elev))
+ if(s.after?.a>=6&&world.young?.body.visible&&!m.follow){
+  return {a,elev,d:world.young.body.position.dot(n)}
+ }
  const d=m.follow?world.organs.leader.position.dot(n):f<200||f>275?.1:f<211?mix(-.72,.23,smooth(200,211,f)):f<222?mix(.23,world.organs.leader.position.dot(n),gate(211,214,219,222,f)):f<236?.23-.76*gate(222,228,228,236,f):f<251?.23+1.33*smooth(236,248,f):1.56-1.54*smooth(254,272,f)
  return {a,elev,d}
 }
@@ -78,6 +81,7 @@ export class Scanner{
   this.plane.position.copy(n).multiplyScalar(d);this.plane.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,n))
   let size=this.canvas.width,half=size/2,show=s.f>=216||m.labScan
   let range=1.08+(m.scanWide?2.83:2.44*smooth(231,251,s.f))
+  if(s.after&&!m.scanWide)range=1.08
   let scale=half/range
   c.fillStyle='#071111';c.fillRect(0,0,size,size);c.save();c.translate(half,half)
   c.lineWidth=1;c.strokeStyle='#24312e';c.beginPath()
@@ -116,6 +120,15 @@ export class Scanner{
   outline(112,2,(u,v)=>V(.922*sin(u*TAU),v*2-1,.922*cos(u*TAU)),'#526b68',2)
   outline(164,48,(u,v)=>rig.at(u*TAU,v*TAU,foldRadius(u*TAU,v*TAU)),'#e8dcca',3)
   outline(124,24,(u,v)=>rig.at(u*TAU,v*TAU,.77),'#78998f',1.4)
+  const juvenile=this.world.young
+  this.juvenileHits=[]
+  if(s.after?.a>=6&&juvenile?.body.visible){
+   for(let i=-1;i<3;i++){
+    const start=vtx
+    outline(i<0?86:36,i<0?24:18,(u,v)=>juvenile.section(u,v,i),i<0?'#80e4eb':'#ffa944',i<0?2.1:1.83)
+    if(vtx>start)this.juvenileHits.push(i)
+   }
+  }
   const hits=this.hits=[]
   for(let [idx,h] of [...this.world.organs.hearts,...this.world.organs.sacs].entries()){
    c.strokeStyle=idx<3?'#ffc679':'#8ddcda';c.lineWidth=2.5;c.beginPath()

@@ -22,13 +22,13 @@ try{
    return {events:qa.snd.events.slice(from),closed:qa.s.relief===1&&qa.s.collapse===1,answer:qa.s.answer}
  })
  console.log(pulse);assert(pulse.closed);assert(!pulse.events.some(e=>e[3]&&e[1]>=582))
- await p.evaluate(()=>qa.speed=8)
+ await p.evaluate(()=>{qa.seek(902);qa.speed=8})
  await p.waitForFunction(()=>qa.ended)
  assert(await p.evaluate(()=>qa.lab&&qa.m.answer!==null))
  for(let j=0;j<3;j++){
   await p.evaluate(async()=>{
    qa.speed=1;qa.seek(0,true)
-   for(let f of [0,37,58,81,129,152,181,207,225,245,262,284,324,385,428,476,489,528,543,575,606]){
+   for(let f of [0,37,58,81,129,152,181,207,225,245,262,284,324,385,428,476,489,528,543,575,606,641,684,734,789,854,886,907]){
     qa.seek(f);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)
    }
    qa.seek(65)

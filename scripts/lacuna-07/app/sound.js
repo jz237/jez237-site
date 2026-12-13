@@ -1,3 +1,4 @@
+import {secondSound,secondMix} from './second-score.js'
 import {Perspective} from './acoustics.js'
 // Electroacoustic score. No recording, device permissions, sample analysis, or network apart from local cue files.
 import {clamp,mix,smooth,gate,bell,TAU,sin,cos,seed} from './core.js'
@@ -5,7 +6,8 @@ import {SECOND,WAIT} from './director.js'
 const files=['air','breath','breathB','collar','eddy','peelB','pump','slip','strain','tap0','tap1','tap2','tap3','valve','wipe']
 const score=[
  [55,82.41,116.54,164.81],[48.99,73.416,110,146.83],[58.27,87.31,130.81,174.61],[41.20,61.74,92.5,123.47],
- [49,73.42,103.83,155.56],[36.71,55,82.41,110],[46.25,69.30,98,138.59],[43.65,65.41,98,146.83]]
+ [49,73.42,103.83,155.56],[36.71,55,82.41,110],[46.25,69.30,98,138.59],[43.65,65.41,98,146.83],
+ [82.41,110,164.81,246.94],[73.42,146.83,196,220],[43.65,65.41,103.83,130.81],[49,73.42,110,146.83],[36.71,55,98,164.81]]
 const timed=[
  [6.9,'wipe',.22,'room'],[14.1,'valve',.082,'wet',1.35],[21,'peelB',.1,'wet',.73],[30.4,'peelB',.137,'wet',1.41],
  [37,'eddy',.14,'wet',.77],[49,'strain',.064,'shell',1.12],[79,'deep',.23,'shell',.71],[83,'valve',.10,'wet',.84],
@@ -157,9 +159,9 @@ export class Sound{
   src.connect(g);g.connect(pan);this.track(src,g,pan);src.start(at)
   this.events.push([name,this.f,x,behind]);if(this.events.length>96)this.events.shift()
  }
- ring(freq,amount,duration,route='music',x=0,delay=0,rise=.08,bend=0){
+ ring(freq,amount,duration,route='music',x=0,delay=0,rise=.08,bend=0,kind=null){
   let c=this.ctx;if(!c)return
-  const osc=c.createOscillator(),env=c.createGain(),pan=this.bus(route,x,false,route==='music'?'score':'chamber'),at=c.currentTime+delay
+  const osc=c.createOscillator(),env=c.createGain(),pan=this.bus(route,x,false,route==='music'?'score':'chamber',kind?this.space.source('',route,x,false,this.f,kind):null),at=c.currentTime+delay
   osc.frequency.setValueAtTime(freq,at);osc.frequency.exponentialRampToValueAtTime(freq+bend,at+duration)
   env.gain.value=0;env.gain.setValueAtTime(.00001,at);env.gain.linearRampToValueAtTime(amount,at+rise)
   env.gain.exponentialRampToValueAtTime(.00001,at+duration)
@@ -174,6 +176,7 @@ export class Sound{
  }
  play(s,m,prev,nowF){
   let {f,t,third}=s
+  if(s.after){secondSound(this,s.after,prev);return}
   const cross=k=>prev<k&&nowF>=k
   for(let [at,n,l,route,speed] of timed){
    if(!cross(at))continue
@@ -212,10 +215,14 @@ export class Sound{
   now(this.power.gain,.029*room*vol*(.85+.17*cos(t*.53)),c)
   const pump=beats.reduce((a,b)=>a+b,0)
   let bed=[.048*room,.055*fan,.019+.021*shadow+.014*s.heave,.025+.042*inflate+.051*startle]
-  for(let i=0;i<4;i++)now(this.beds[i].gain,bed[i]*vol,c)
   const aperture=.26*s.stress+.72*s.heave+.63*startle+.29*inflate+.18*s.pressure
   const freq=[51.7,103.7+.8*sin(t*.414),67.+aperture*7.+1.1*sin(t*.51),587.+78*s.ev+109*aperture,85+17*inflate]
   const level=[.019*room,.004*room,.011+.022*pump+.013*s.heave,.0015+.003*inflate+.0014*s.ev,.031*inflate+.013*change]
+  if(s.after){
+    quiet*=secondMix(s.after,t,bed,freq,level)
+    vol=this.settings.hydro&&this.settings.isolate!=='all'?0:quiet
+  }
+  for(let i=0;i<4;i++)now(this.beds[i].gain,bed[i]*vol,c)
   for(let i=0;i<5;i++){
    now(this.modes[i].g.gain,level[i]*(i>=2&&this.settings.isolate==='chamber'?quiet:vol),c,.053)
    now(this.modes[i].osc.frequency,freq[i],c,.043)
@@ -225,7 +232,12 @@ export class Sound{
    let pitches=score[act],j=this.phrase,root=pitches[j%4],end=m.learned||f>544
    let level=(act===5?.065:act===2?.39:act===7?.35:.85)*(.66+.34*still)*quiet*(1-.53*m.attention)
    if(f>566&&f<588)level=0
-   if(j<3||end){
+   if(s.after){
+    const a=s.after.a
+    level*=.68*(1.-gate(180,186,204,212,a))*(1.-gate(257,261,270,275,a))
+    if(s.after.accept&&a>202)root*=1.122462
+   }
+   if(level>.0001&&(j<3||end)){
     for(let [harm,a] of [[1,.028],[2.006,.015],[3.013,.006],[5.97,.002]])this.ring(root*harm*(j===3?.75:1),a*level,8.8+act*.41,'music',sin(j*1.6+act)*.57,0,.65+.22*j,(j%2?1:-1)*harm*.34)
    }
    this.nextNote=t+(j<2?mix(2.76,m.chord[j],m.learned?.88:.39):j===2?3.87:10.+5*(.5+.5*sin(t*.13)))

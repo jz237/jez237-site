@@ -341,6 +341,7 @@ export class Bench{
    label('caseName',end?'Aftermath':'Return line')
    if(this.selection!==state){
     this.selection=state
+    $('fromCase').hidden=!(state===3&&c.end===4)
     $('decision').hidden=state<0
     if(state===3){
      label('question',endings[c.end].join('\n'));label('a0','Stay here');label('a1','Try again')
@@ -377,6 +378,7 @@ export class Bench{
    s.tray=this.gateShift
    line.tick(s.dt,s,m,lab&&!this.incident&&!this.slide&&!this.days,this.world,io.snd)
    if(this.incident){
+    s.after=null;s.heatLoss=0
     if(s.dt)this.incident.advance(s.dt)
     s.story=this.incident;this.incident.modify(s)
    }else if(lab){

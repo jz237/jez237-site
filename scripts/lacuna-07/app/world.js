@@ -1,3 +1,5 @@
+import {Nursery} from './nursery.js'
+import {Young} from './young.js'
 import {Anatomy} from './morph.js'
 import {Fauna} from './fauna.js'
 import {Medium,Condensate} from './liquid.js'
@@ -28,7 +30,7 @@ export class World{
  this.lightBodies=Array.from({length:21},()=>new T.Vector4())
  this.shadowCentre=V()
  this.water=new Medium();this.drops=new Condensate()
- this.sources=Array.from({length:3},()=>new T.Vector4())
+ this.sources=Array.from({length:4},()=>new T.Vector4())
  this.marks=Array.from({length:6},()=>new T.Vector4())
  let u=this.u=U({currents:this.water.tex,condensate:this.drops.target.texture,heatSource:this.sources,spectral:0,spill:0,phantom:0,afterlight:0,peel:new T.Vector4(0,0,1,2),scar:this.marks,markCount:0,mottle:.53,alternate:0,communication:0,shadeBodies:this.lightBodies,time:0,lit:1,heat:0,pulse:0,white:1,lamp:V(),env:null,mapBio:tissueMap(),lesson:null,flatMode:0,rig:rig.texture,recoil:0,stretch:0,still:0,reveal:0,seamPulse:0,flow:0,unzip:0,filmSkin:0,opacityBody:1,signet:0,touchPoint:V(),touchGlow:0,gaze:V(),lookAway:0})
  let well=this.well=new Well(scene,u)
@@ -42,6 +44,8 @@ export class World{
  this.discoveries=new Discoveries(scene,u,rig)
  this.bay=new Bay(scene,u,well,this.optics.u.ridges.value)
  this.eversion=new Eversion(scene,u,rig);this.wall=new CylinderColony(scene,u,this.eyes)
+ this.young=new Young(this)
+ this.nursery=new Nursery(this)
  this.scanner=new Scanner(scene,this,document.querySelector('#section'))
  this.reflector=new AnnexReflection(scene,u)
  this.optics.u.annex.value=this.reflector.target.texture
@@ -76,10 +80,13 @@ export class World{
  }
  for(let i=0;i<3;i++){
    const h=organs.hearts[i],p=h.position
-   this.sources[i].set(p.x,p.y,p.z,s.beats[i])
+   this.sources[i].set(p.x,p.y,p.z,s.beats[i]-(i===1?(s.heatLoss||0)*1.16:0))
    this.lightBodies[18+i].set(p.x,p.y,p.z,.039+.63*h.scale.x)
  }
  this.bay.update(s);this.discoveries.update(s,m);this.eversion.update(s);this.wall.update(s)
+ this.young.updateStory(s,m);this.nursery.update(s)
+ const child=this.young,point=child.navel
+ this.sources[3].set(point.x,point.y,point.z,child.body.visible?s.after.larva*(.51+.35*s.after.childBeat+.35*s.after.stolen):0)
  this.creature.visible=s.flatten<.995
  this.scanner.update(s,m)
  const frame=s.incident!=null?s.story.camera(s,this,m.reduced):shot(s,this),view=override?.(frame,s,this)||frame

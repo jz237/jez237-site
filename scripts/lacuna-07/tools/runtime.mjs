@@ -49,7 +49,7 @@ try{
    requestAnimationFrame(tick)
  })
  const start=Date.now()
- while(Date.now()-start<665000){
+ while(Date.now()-start<965000){
   let done=await p.waitForFunction(()=>window.finished,null,{timeout:20000,polling:300}).then(()=>true,e=>false)
   let {f,stamp,fps,p95,geometry,textures,jsMiB,canvas}=await p.evaluate(()=>report())
   const metrics=(await cdp.send('Performance.getMetrics')).metrics
@@ -63,5 +63,5 @@ try{
  const out={file:'Lacuna.html',sha256,browser:b.version(),renderer:info.glRenderer,nav,errors,observations,...q}
  await writeFile('review/runtime.json',JSON.stringify(out,null,2))
  console.log('DONE',JSON.stringify({...q,events:q.events.slice(-9)}))
- if(q.chapters.length!==8||q.soundErrors.length||errors.length||!q.ended||!q.lab||!q.refused||q.buffers!==15||!q.events.some(e=>e[1]>=582&&e[3]))throw Error(JSON.stringify(errors.slice(0,4))+' full run failed')
+ if(q.chapters.length!==13||q.f!==915||q.soundErrors.length||errors.length||!q.ended||!q.lab||!q.refused||q.buffers!==15||!q.events.some(e=>e[1]>=582&&e[3]))throw Error(JSON.stringify(errors.slice(0,4))+' full run failed')
 }finally{await b.close()}

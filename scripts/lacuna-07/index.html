@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080e10">
-<meta name="description" content="An interactive sci-fi horror film and living 3D laboratory. Examine a specimen, raise it across visits or take the night shift during a containment failure.">
+<meta name="description" content="An interactive 15-minute horror film and living 3D laboratory. Start at the beginning or follow the daughter in Second Breath, a five-minute continuation.">
 <link rel="canonical" href="https://jez237.com/demos/lacuna-07/">
 <meta property="og:image" content="https://jez237.com/demos/assets/lacuna-07.jpg">
 <title>LACUNA / 07 — The Thing That Learned to Breathe</title>
@@ -17,7 +17,7 @@
 <section id="gate">
  <header><span class="seal" aria-hidden="true"></span><span>JEZ237 <i> / </i> FIELD STUDIES</span><span class="headrule"></span><span>NO. 07</span></header>
  <div class="entry">
- <div class="pre"><span></span> Interactive film &amp; living laboratory</div>
+ <div class="pre"><span></span><b id="study">Interactive film &amp; living laboratory</b></div>
  <h1>Lacuna<span> / 07</span></h1>
  <h2>The thing that learned to breathe</h2>
  <div class="rule"></div>
@@ -27,10 +27,11 @@
  <label><input id="reduced" type="checkbox">Reduced motion</label>
  </div>
  <div id="startrow"><button id="enter" class="strong" disabled>Preparing glass…</button><button id="labStart" disabled>Explore lab</button></div>
- <button id="night" disabled>Night shift <i> / </i> Containment incident &nbsp;→</button>
+ <div id="moreStarts"><button id="sequel" disabled>After the birth · 5:00 →</button>
+ <button id="night" disabled>Night shift · 2:44 →</button></div>
  <p id="load" role="status">Setting the inspection light…</p>
  </div>
- <footer><span>Observation well &nbsp;·&nbsp; 10:15</span><span>Headphones recommended</span></footer>
+ <footer><span>Observation well &nbsp;·&nbsp; <span id="length">15:15</span></span><span>Headphones recommended</span></footer>
 </section>
 <main id="session" hidden>
  <nav id="top" aria-label="Session">
@@ -110,11 +111,11 @@
  <section id="incident" hidden>
   <div id="incidentBar"><span id="caseName">Return line</span><span id="timeLeft"></span><button id="holdCase">Pause</button><button id="abort">Return to lab</button></div>
   <div id="decision" hidden>
-   <div id="question" aria-live="polite"></div><div id="choices"><button id="a0"></button><button id="a1"></button></div><div id="decisionTime"></div>
+   <div id="question" aria-live="polite"></div><div id="choices"><button id="a0"></button><button id="a1"></button></div><button id="fromCase" hidden>Follow the daughter · 5:00 →</button><div id="decisionTime"></div>
   </div>
  </section>
  <aside id="drawer" hidden>
-  <section id="chapterPanel" hidden><h3>Chapters</h3><div id="sceneList"></div><button id="replay">Replay from start</button></section>
+  <section id="chapterPanel" hidden><h3>Chapters</h3><label id="cutRow"><input type="checkbox" id="cut"> Original cut · 10:15</label><div id="sceneList"></div><button id="replay">Replay from start</button></section>
   <section id="soundPanel" hidden>
    <h3>Acoustic field</h3>
    <label>Ambience<input type="range" id="ambience" min="0" max="100" value="73"></label>
@@ -139,7 +140,7 @@
    <h3>Handling notes</h3>
    <p>Tools (B) enters the lab. Try Probe → Take sample, then open a slide. Measure (I) holds a slide: pick two points on the surface, or press J to mark the centre. Life saves an evolving specimen on this device only. Press G for a 4K still.</p><p>Drag to orbit. Scroll or pinch to move closer. Tap the pane to knock. In Trace, drag across the mark to wipe.</p>
    <p><kbd>W A S D</kbd> Walk · <kbd>↑ ↓ ← →</kbd> Look<br><kbd>R</kbd> / <kbd>C</kbd> Rise / lower · <kbd>+</kbd> / <kbd>−</kbd> Dolly</p>
-   <p><kbd>E</kbd> Lab / film · <kbd>Space</kbd> Pause<br><kbd>K</kbd> Knock · <kbd>D</kbd> Walk right<br><kbd>1–8</kbd> Chapters · <kbd>M</kbd> Mute<br><kbd>L</kbd> Lamp · <kbd>T</kbd> Scan · <kbd>X</kbd> Lens<br><kbd>H</kbd> Hide controls · <kbd>Esc</kbd> Close / exit</p>
+   <p><kbd>E</kbd> Lab / film · <kbd>Space</kbd> Pause<br><kbd>K</kbd> Knock · <kbd>D</kbd> Walk right<br><kbd>1–9</kbd> Chapters · <kbd>[ ]</kbd> Previous / next · <kbd>M</kbd> Mute<br><kbd>L</kbd> Lamp · <kbd>T</kbd> Scan · <kbd>X</kbd> Lens<br><kbd>H</kbd> Hide controls · <kbd>Esc</kbd> Close / exit</p>
    <p>In Walk, drag to look and use the pad to move. In Scan, drag the image to sweep and rotate. Freeze holds the section, not the animal.</p>
   </section>
  </aside>
@@ -156,7 +157,7 @@
  <div id="bottom">
   <div id="instrument" hidden>
    <section id="lampPanel" hidden><label>Lamp<input type="range" min="-180" max="180" id="lampRange"></label><button id="park">Auto</button></section>
-   <section id="macroPanel" hidden><button data-lens="seam">Seam</button><button data-lens="vessel">Vessel</button><button data-lens="fringe">Fringe</button><button data-lens="model">Replica</button><button id="unlens">Back</button></section>
+   <section id="macroPanel" hidden><button data-lens="seam">Seam</button><button data-lens="vessel">Vessel</button><button data-lens="fringe">Fringe</button><button data-lens="model">Replica</button><button data-lens="young" id="findYoung" hidden>Daughter</button><button id="unlens">Back</button></section>
    <section id="focalPanel" hidden><label>Focus<input id="focus" min="1" max="1000" value="400" type="range"></label><button id="autoFocus">Auto</button></section>
   </div>
   <div class="bar">
@@ -165,7 +166,7 @@
    <button id="walk">Walk</button><button id="lamp">Lamp</button><button id="macro">Macro</button><button id="focal">Focus</button><button id="scan">Scan</button><button id="draw">Draw</button>
    <button id="tap">Knock</button>
   </div>
-  <div id="timer"><span id="time">00:00</span><input type="range" id="scrub" min="0" max="615" step=".05" value="0" aria-label="Film position"><span id="duration">10:15</span></div>
+  <div id="timer"><span id="time">00:00</span><input type="range" id="scrub" min="0" max="915" step=".05" value="0" aria-label="Film position"><span id="duration">15:15</span></div>
  </div>
 </main>
 <pre id="stats" hidden></pre>

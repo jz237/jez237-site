@@ -12,14 +12,14 @@ const test=(name,host=false)=>{
 }
 const mode=process.argv[2]||'math'
 if(mode==='math'){
- for(const name of ['mind','controls','continuity','traces','bounds','landmarks','tracking','path','sightlines','pressure','foldcheck'])test(name)
+ for(const name of ['mind','controls','continuity','traces','bounds','landmarks','tracking','path','sightlines','tide','pressure','foldcheck'])test(name)
  const fold=JSON.parse(await readFile('review/fold.json','utf8'))
  assert.equal(fold.length,123)
  assert(fold.every(v=>!v?.involved))
 }else if(mode==='browser'){
  test('build')
  test('compat');test('finalcheck')
- for(const name of ['devices','gesture','experiments','attention','listening','growth','instruments','cases','portable','visit'])test(name,true)
+ for(const name of ['second','devices','gesture','experiments','attention','listening','growth','instruments','cases','portable','visit'])test(name,true)
 }else if(mode==='runtime'){
  test('build');test('runtime')
  process.env.REAL='1';test('cases',true)

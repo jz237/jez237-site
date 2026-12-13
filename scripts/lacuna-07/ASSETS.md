@@ -20,6 +20,14 @@ The first edition's original ElevenLabs sound-effect sessions supplied sixteen c
 - **Collar**: the front-loaded strain was reversed into a rising settle. **Slip**: a secondary impact was trimmed. Pump, eddy, strain and valve are separate elements, not one baked soundtrack.
 - Measurements of decoded levels, browser output, event times and routing do not constitute a human listening test. The master is intended to be played at a comfortable volume; a quiet mix is available before entry.
 
+## Second Breath — art and sound sheet
+
+- **Daughter.** A second three-dimensional rig, not a scaled image of the parent. An asymmetric toroidal collar carries five articulated eyes, eight folded webs, supporting rays, capillaries, sensory combs, trailing filaments and three contracting reservoirs. The first bright, uniformly tubular fan was replaced by translucent, pleated webs with darker vascular strands. Three phased contractions and transfer fronts are shared with the section. A second use of this rig has a different gait, scale, light falloff and grip.
+- **Hatch.** The early, exposed radial cradle read like wire. A five-leaf wet membrane now opens on the miniature figure’s middle finger. Its vein coordinates use the same deformation as the surface. Tether slack is limited before release. The first printed mark and the later contact live on the cylinder, not on the camera.
+- **Gallery.** A blank rear opening and evenly spaced orange forms were replaced by a receding ribbed well with recessed, partially clear egg cases, metal inspection rails, moving illumination, suspended matter and a much more distant eyelid. The mechanical shutter closes over the set change; there is no filmed background. The mature webs roll back inside the passage instead of passing through the first two rails. Individual lenses in the cases open in a depth-ordered wave and react differently to an answer and to silence.
+- **Sound.** Uses the 15 original project recordings in a new spatial arrangement plus a separate, synthesized small membrane call and its larger, slower relative. Peak offsets in the collar, valve, peel and slip takes were measured and subtracted from the desired cue times. No additional service or external clip is needed.
+- **Review.** Continuous and redirected lure paths, both reply states, original cut and direct-entry checks are in `tools/tide.mjs` and `tools/second.mjs`. Thermal and scan representations are artistic approximations. No actual biometric inputs.
+
 ## Visual and technical references
 
 These are study references, not assets included in the build.

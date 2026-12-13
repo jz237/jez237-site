@@ -176,10 +176,27 @@ void main(){
   n=normalize(n+.012*(fine.gbr-.17));
   vec3 R=reflect(-v,n);
   vec3 envLight=textureCube(env,vec3(-R.x,R.yz)).rgb;
-  color+=glint(P,n,v,.006)*.7+envLight*(.15+.47*pow(1.-sat(dot(n,v)),3.));
+  if(wallEye>1.5&&wallEye<2.5){
+   // Seen through two wells. Reflect the rails as separate narrow
+   // sources and leave enough latitude to read the narrow pupil.
+   float bar=peak((abs(R.x)-.148)*54.)*peak((R.y-.159)*11.);
+   color+=envLight*.16+vec3(.237,.305,.269)*bar;
+  }else color+=glint(P,n,v,.006)*.7+envLight*(.15+.47*pow(1.-sat(dot(n,v)),3.));
   color+=vec3(.36,.43,.48)*pow(sat(dot(R,normalize(vec3(-.51,.89,.021)))),144.);
   color+=vec3(.088,.093,.078)*pow(1.-sat(dot(n,v)),2.);
  }
+ if(wallEye>2.5){
+   color=mix(vec3(.011,.031,.029),color*vec3(.749,1.04,.98),(.118+.78*open)*exp(-.071*max(0.,P.z-6.)));
+ }else if(wallEye>1.5){
+   vec2 delta=local.xy;
+   float surround=1.-smoothstep(.41,1.08,length(delta));
+   float pupil=1.-smoothstep(.078,.258,length(delta+vec2(.014,.017)));
+   color=color/(1.+color*.66);
+   color=mix(color,vec3(.009,.013,.014),pupil*.45);
+   color+=vec3(.29,.47,.48)*peak(length((delta-vec2(-.166,.216))*vec2(27.,10.)));
+   color=mix(vec3(.005,.016,.016),color*vec3(.64,.97,1.09),(.12+.63*state.x)*(.14+.86*surround));
+ }
+ else if(wallEye>.5&&P.z>5.4)color=mix(vec3(.008,.029,.033),color,exp(-.095*(P.z-5.38)));
  if(flatMode>.5)color=vec3(.17+.31*sat(dot(n,l)));
  if(wallEye<.5&&peel.w<1.&&dot(P,peel.xyz)>peel.w)discard;
  if(opacityBody<.999&&wallEye<.5&&hash(floor(gl_FragCoord.xy))>opacityBody)discard;

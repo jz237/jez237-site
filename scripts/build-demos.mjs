@@ -17,8 +17,13 @@ const cards = demos.map((demo, i) => {
   readFileSync(new URL(`${demo.url}index.html`, root));
   readFileSync(new URL(demo.image, root));
   if (demo.alternateUrl !== undefined) {
-    if (!/^[a-z0-9][a-z0-9/-]*(?:\/|\.html)$/i.test(demo.alternateUrl) || typeof demo.alternateLabel !== 'string' || !demo.alternateLabel.trim()) throw new Error(`Invalid alternate view for ${demo.title}`);
-    readFileSync(new URL(demo.alternateUrl.endsWith('/') ? `${demo.alternateUrl}index.html` : demo.alternateUrl, root));
+    // A chapter is an entry point within a player. Only a numbered
+    // chapter on this same demo can use a query; still check the file.
+    const chapter = typeof demo.alternateUrl === 'string' && demo.alternateUrl.startsWith(demo.url) &&
+      /^\?chapter=[1-9][0-9]?$/.test(demo.alternateUrl.slice(demo.url.length));
+    if ((!chapter && !/^[a-z0-9][a-z0-9/-]*(?:\/|\.html)$/i.test(demo.alternateUrl)) || typeof demo.alternateLabel !== 'string' || !demo.alternateLabel.trim()) throw new Error(`Invalid alternate view for ${demo.title}`);
+    const localPath = chapter ? demo.url : demo.alternateUrl;
+    readFileSync(new URL(localPath.endsWith('/') ? `${localPath}index.html` : localPath, root));
   }
   const imageWidth = demo.imageWidth ?? 1100;
   const imageHeight = demo.imageHeight ?? 579;

@@ -25,7 +25,7 @@ export class Bay{
   box(frame,tubeLight,1.71*j,.33,-.079,.024,1.48,.012)
   box(frame,paint,0,1.708*j,.054,3.14,.646,.189)
  }
- box(frame,black,0,0,1.59,4,4,.1)
+ this.backdrop=box(frame,black,0,0,1.59,4,4,.1)
  box(frame,dark,0,-1.354,-.324,3.56,.121,.907)
  // A flexible shutter behind the glazed ring. Keep the entire deformed
  // envelope behind the glass, including the edge rolls at intermediate stops.
@@ -134,9 +134,11 @@ export class Bay{
    },(k,v)=>k>=2?.31:.744+.4*open+.072*sin(46*v-3*t)*open)
    this.lipMat.color.setRGB(.055+.45*change,.064+.102*change,.078+.026*change)
   }
-  this.last=open;this.hollow.visible=open>.01
+  const nursery=s.after?.a>=225&&s.incident==null
+  this.backdrop.visible=!nursery
+  this.last=open;this.hollow.visible=!nursery&&open>.01
   this.steam.material.opacity=.012+.2*smooth(92,126,f)*(1-open)
-  if(open>.001)this.mould.update(s)
+  if(this.hollow.visible)this.mould.update(s)
   this.bayLight.intensity=open*1.56+.11
   this.cables.update((p,k,v)=>{
    let side=k%2?1:-1,w=k/13

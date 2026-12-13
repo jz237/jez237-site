@@ -3,6 +3,7 @@ import {Bench} from './bench.js'
 import {World} from './world.js'
 import {Sound} from './sound.js'
 import {conduct,act,times,chapters,memory,touch,updateMind,SECOND,WAIT} from './director.js'
+import {BIRTH,FINISH,LURE,PLEA,contactAfter,resetAfter} from './second.js'
 import {Pilot,Pigment,cloneView} from './control.js'
 import {Cadence} from './pacing.js'
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)]
@@ -14,12 +15,21 @@ let bench,w,pilot,pace,paint,snd=new Sound(),m=memory(),state,film=0,t=0,last=0,
 let awake=0,uiAt=0,notice='',notifyUntil=0,ready=false,down,scanLast,perm,entryTimer=0
 let chapter=0,clean=false,drawer=null,tool=null,hint='',warm=false,first=true,labFirst=false
 let startWall=0,finishWall=0,filmSetup=null,carriageReturn=null
+m.original=opts.has('original')
+const endTime=()=>m.original?BIRTH:FINISH
+const partTwo=()=>!m.original&&(+opts.get('chapter')===9||opts.has('after'))
+function durationUI(){
+ $('scrub').max=endTime();$('duration').textContent=clock(endTime())
+ $('length').textContent=clock(endTime())
+ $('cut').checked=m.original
+ all('[data-scene]').forEach((b,i)=>b.hidden=m.original&&i>=8)
+}
 const wake=()=>{awake=performance.now();document.body.classList.remove('idle')}
 const msg=(str,duration=3)=>{notice=str;notifyUntil=performance.now()+duration*1000;wake()}
 const isTouch=matchMedia('(pointer:coarse)').matches
 $('reduced').checked=matchMedia('(prefers-reduced-motion:reduce)').matches
 function resetLearning(){
- let fresh=memory()
+ let fresh=memory();resetAfter(m)
  if(bench){bench.line.answerAt=-1;bench.line.voices=[];bench.line.lastSong=null}
  for(let k of ['last','impact','a','attention','fear','still','point','taps','history','paths','wipePath','drewAt','pressure','familiar','pattern','chord'])m[k]=fresh[k]
  m.learned=false;m.heaveChord=null;m.commit=null;m.confirmed=null;m.mirror=null;m.fatigue=0;m.reply=null;m.lesson=null;m.discovery=false;m.lastMove=t;m.alignment=0;m.lightChanges=0;m.backlit=0
@@ -63,7 +73,7 @@ function toggleLab(target=!inLab){
 }
 function seek(f,replay=false){
  labFirst=false;bench?.reset()
- f=Number.isFinite(f)?clamp(f,0,615):0
+ f=Number.isFinite(f)?clamp(f,0,endTime()):0;resetAfter(m,f)
  carriageReturn=null
  if(replay)filmSetup=null
  pilot.reset();pilot.restore=null;snd.stop();m.lesson=null;m.heaveChord=null
@@ -74,12 +84,20 @@ function seek(f,replay=false){
  if(f<SECOND)m.answer=null
  m.wiped=null;m.mirror=null;m.backlit=0;m.align=0;m.still=0
  film=f;t=f;m.last=-100;m.reply=null;m.lastMove=t;m.taps=[];m.scan=null;m.freeze=null;m.plane=null;m.follow=false;m.alignment=0
- if(f<615)ended=false
+ if(f<endTime())ended=false
  last=0;paint.key=null;notifyUntil=0;drawerOpen();instrument();wake()
 }
-async function enter(lab,incident=false){
+function forwardTo(f){
+ if(f>=BIRTH&&m.original){m.original=false;durationUI()}
+ if(inLab){
+   bench.reset();inLab=false
+   if(filmSetup){m.light=filmSetup.light;m.focus=filmSetup.focus;filmSetup=null}
+ }
+ seek(f);if(paused)togglePause();wake()
+}
+async function enter(lab,incident=false,from=null){
  if(started||!ready)return
- $('enter').disabled=$('labStart').disabled=$('night').disabled=true
+ $('enter').disabled=$('labStart').disabled=$('night').disabled=$('sequel').disabled=true
  snd.settings.soft=$('quiet').checked=$('soft').checked
  m.reduced=$('motion').checked=$('reduced').checked
  let audio=true
@@ -87,9 +105,11 @@ async function enter(lab,incident=false){
  try{await snd.start()}catch{audio=false}
  started=true;paused=false;snd.silence(false);snd.apply();hide('gate');hide('session',false)
  let next=opts.get('shot'),chapter=opts.get('chapter')
- if(first){
-  seek(next!=null?Number(next):chapter?times[clamp(Math.floor(+chapter)-1,0,7)]:lab?181:0)
-  inLab=lab;labFirst=lab&&next==null&&!chapter;first=false
+ if(from!=null){
+  first=false;forwardTo(from)
+ }else if(first){
+  seek(lab?181:next!=null?Number(next):chapter?times[clamp(Math.floor(+chapter)-1,0,m.original?7:chapters.length-1)]:0)
+  inLab=lab;labFirst=lab;first=false
   if(lab){filmSetup={light:null,focus:null};pilot.orbit(t,true);pilot.manual.r=2.92;pilot.manual.a=0;pilot.manual.y=.03;pilot.manual.fov=35}
  }else if(lab!==inLab)toggleLab(lab)
  startWall=performance.now();last=0;wake()
@@ -100,9 +120,10 @@ async function enter(lab,incident=false){
 }
 function exit(){
  bench.line.save();bench.reset()
+ $('study').textContent='Interactive film & living laboratory'
  started=false;paused=true;snd.stop();snd.silence(true);cleanse(false);drawerOpen();instrument()
  hide('session');hide('gate',false);$('enter').disabled=$('labStart').disabled=false
- $('night').disabled=false;$('enter').textContent=labFirst?'Start film  →':ended?'Replay film  →':'Resume film  →';$('load').textContent='Your session remains here until replay or reload.'
+ $('night').disabled=$('sequel').disabled=false;$('sequel').textContent='After the birth · 5:00 →';$('enter').textContent=labFirst?'Start film  →':ended?'Replay film  →':'Resume film  →';$('load').textContent='Your session remains here until replay or reload.'
  $('soft').checked=snd.settings.soft;$('reduced').checked=m.reduced;pilot.keys.clear();pilot.points.clear();down=null
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
  entryTimer=0
@@ -114,6 +135,7 @@ function tap(hit=null){
  let a=pilot.contactArc(hit)
  let answer=!bench.incident&&film>=SECOND&&film<SECOND+WAIT&&m.answer==null
  const gap=t-m.last
+ if(!inLab&&!m.original&&film>=BIRTH)contactAfter(m,film,hit)
  touch(m,t,film,a,hit||w.rig.at(a,1.5))
  bench.tap(a,gap)
  if(film>35&&hit&&Math.abs(hit.x)<.125&&Math.abs(hit.y-.04)<.115){m.mirror=t;paint.key=null}
@@ -134,7 +156,7 @@ function updateUI(){
  if(!started)return
  bench.ui()
  const now=performance.now()
- let scene=act(film)
+ let scene=state.act
  if(chapter!==scene||uiAt===0){
   chapter=scene;all('[data-scene]').forEach((button,i)=>button.classList.toggle('active',i===scene))
  }
@@ -145,7 +167,10 @@ function updateUI(){
  else if(film>=187.5&&film<193)str='Drag to look behind you'
  else if(film>=337&&film<348&&!m.paths.length&&!inLab)str='Draw on the mist'
  else if(film>=SECOND&&film<SECOND+WAIT&&m.answer==null)str='Knock?'
- else if(inLab&&t-m.lastMove<4&&film>614)str='The room is yours. Walk, or scan beyond the glass.'
+ else if(!inLab&&state.after&&state.after.a>=LURE[0]&&state.after.a<LURE[1]&&!state.after.call)str='Tap the glass to call it'
+ else if(!inLab&&state.after&&state.after.a>=PLEA[0]&&state.after.a<PLEA[1]&&state.after.gift==null)str='Give it a beat?'
+ else if(inLab&&t-m.lastMove<4&&film>=endTime()-.2)str=state.after?'Tap either side of the glass to call the daughter.':'The room is yours. Walk, or scan beyond the glass.'
+ hide('findYoung',!state.after||state.after.a<6||!!bench.incident)
  if(loadedNotice())str=notice
  if(tool||drawer||state.scan)str=''
  if(str!==hint){$('prompt').textContent=str;hint=str}
@@ -164,9 +189,9 @@ function updateUI(){
    $('freeze').textContent=w.scanner.frozen?'Release':'Freeze'
    active('freeze',w.scanner.frozen);active('follow',m.follow);active('wide',m.scanWide)
  }
- $('time').textContent=clock(film);$('duration').textContent=inLab?'LAB':'10:15'
+ $('time').textContent=clock(film);$('duration').textContent=inLab?'LAB':clock(endTime())
  if(document.activeElement!==$('scrub')||!down)$('scrub').value=film
- $('scrub').style.setProperty('--p',(film/615*100)+'%')
+ $('scrub').style.setProperty('--p',(film/endTime()*100)+'%')
  if(m.light==null)$('lampRange').value=wrap(state.light)*180/PI
  if(!drawer&&!tool&&!bench.visible&&!bench.slide&&!paused&&!down&&now-awake>4050&&document.activeElement?.tagName!=='INPUT'&&!pilot.walk&&!state.scan&&!str)document.body.classList.add('idle')
  if(!$('stats').hidden){
@@ -180,6 +205,7 @@ function render(){
  if(film>=350&&film<435&&!m.heaveChord)m.heaveChord=m.chord.slice()
  m.held=paused;state=conduct(t,film,m)
  if(started)bench.tick(state,m)
+ state.afterlab=ended?Math.max(0,t-(m.terminal??t)):0
  if(carriageReturn){
    const from=carriageReturn,amount=smooth(0,1.82,t-from.start)
    const arc=wrap(state.light-from.light)
@@ -211,9 +237,9 @@ function frame(now){
    if(!paused&&!document.hidden){
     let tick=dt*speed
     t+=tick
-    if(!inLab)film=Math.min(615,film+tick)
-    if(film>=615&&!ended){
-      ended=true;finishWall=performance.now();inLab=true;m.lastMove=t;m.scan=null;pilot.orbit(t,true);pilot.manual.fov=35
+    if(!inLab)film=Math.min(endTime(),film+tick)
+    if(film>=endTime()&&!ended){
+      ended=true;m.terminal=t;finishWall=performance.now();inLab=true;m.lastMove=t;m.scan=null;pilot.orbit(t,true);pilot.manual.fov=35
     }
     updateMind(m,dt,t,inLab)
     if(inLab&&pilot.manual&&!pilot.walk){
@@ -235,14 +261,18 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 function wire(){
- on('night',()=>enter(true,true));on('enter',()=>enter(false));on('labStart',()=>enter(true));on('leave',exit)
+ on('night',()=>enter(true,true));on('enter',()=>enter(false,false,first&&partTwo()?BIRTH:null));on('labStart',()=>enter(true));on('leave',exit)
+ on('sequel',()=>enter(false,false,first&&partTwo()?0:BIRTH))
+ on('fromCase',()=>forwardTo(BIRTH))
+ change('cut',e=>{m.original=e.checked;durationUI();if(film>=BIRTH)forwardTo(m.original?BIRTH-.2:BIRTH)})
  on('mode',()=>toggleLab());on('play',togglePause)
  for(let [id,panel] of [['chapters','chapterPanel'],['more','viewPanel'],['sound','soundPanel'],['help','helpPanel']])on(id,()=>drawerOpen(panel))
  for(let [id,panel] of [['lamp','lampPanel'],['macro','macroPanel'],['focal','focalPanel']])on(id,()=>instrument(panel))
  chapters.forEach((name,i)=>{
   let b=document.createElement('button');b.dataset.scene=i;b.innerHTML='<span>'+name+'</span><kbd>'+clock(times[i])+'</kbd>'
-  b.onclick=()=>{seek(times[i]);if(paused&&!inLab)togglePause()};$('sceneList').append(b)
+  b.onclick=()=>forwardTo(times[i]);$('sceneList').append(b)
  })
+ durationUI()
  on('replay',()=>{seek(0,true);if(paused)togglePause()})
  change('scrub',e=>seek(+e.value))
  on('reset',resetLearning)
@@ -364,7 +394,7 @@ function wire(){
   }
   if(bench.incident){
     if(e.code==='Digit1'||e.code==='Digit2'){if(!e.repeat)bench.answer(+e.key-1);return}
-    if(['KeyE','KeyX','KeyT','KeyL'].includes(e.code)||/^[1-8]$/.test(e.key))return
+    if(['KeyE','KeyX','KeyT','KeyL'].includes(e.code)||/^[1-9]$/.test(e.key))return
   }
   // Keep native cursor/arrow controls for form elements, but a previous
   // slider adjustment must never swallow a knock or the film/lab shortcut.
@@ -378,7 +408,11 @@ function wire(){
   if(e.code==='KeyH'){cleanse(!clean);return}
   if(e.code==='Backquote'){hide('stats',!$('stats').hidden);return}
   if(e.code==='KeyP'&&debug){speed=speed===1?.25:1;return}
-  if(/^[1-8]$/.test(e.key)){seek(times[+e.key-1]);return}
+  if(!bench.incident&&(e.key==='['||e.key===']')){
+    const i=clamp(state.act+(e.key==='['?-1:1),0,m.original?7:chapters.length-1)
+    forwardTo(times[i]);return
+  }
+  if(/^[1-9]$/.test(e.key)){forwardTo(times[+e.key-1]);return}
   let btn={KeyK:'tap',KeyX:'macro',KeyL:'lamp',KeyF:'full',KeyE:'mode',KeyT:'scan',KeyM:'mute',Space:'play',Home:'home'}[e.code]
   if(btn){e.preventDefault();$(btn).click()}
  }
@@ -391,9 +425,16 @@ function init(){
   bench=new Bench({w,pilot,pace,snd,m,view:override,toggle:toggleLab,clear(){drawerOpen();instrument()},pause:togglePause,clearMemory:resetLearning,wake,msg,get state(){return state},get t(){return t},get lab(){return inLab},get paused(){return paused}})
   wire()
   // Warm material families once, outside the viewer's timeline.
-  for(let k of [154,231,389,427,489,562,63]){let s=conduct(k,k,m);w.draw(s,m,override)}
-  hide('stats',!opts.has('stats'));$('night').disabled=$('enter').disabled=$('labStart').disabled=false
-  $('enter').textContent='Start film  →';$('load').textContent='Sound on entry. Exit at any time with Esc.'
+  const warmState=memory()
+  for(let k of [154,231,389,427,489,562,628,685,745,875,63]){let s=conduct(k,k,warmState);w.draw(s,warmState,override)}
+  hide('stats',!opts.has('stats'));$('night').disabled=$('enter').disabled=$('labStart').disabled=$('sequel').disabled=false
+  $('enter').textContent=partTwo()?'After the birth →':'Start film  →'
+  if(partTwo()){
+    $('sequel').textContent='Full film · 15:15 →'
+    $('study').textContent='Second breath · 05:00'
+    document.title='Second Breath · LACUNA / 07 — Jez237'
+  }
+  $('load').textContent='Sound on entry. Exit at any time with Esc.'
   if(debug)window.qa={bench,w,pilot,snd,pace,m,seek,render,tap,enter,exit,toggleLab,togglePause,get s(){return state},get lab(){return inLab},get wall(){return [startWall,finishWall]},get ended(){return ended},get speed(){return speed},set speed(v){speed=v},
    inspect(f,settings={}){
     seek(f);Object.assign(m,settings);paused=true;snd.silence(true);cleanse(true);render()

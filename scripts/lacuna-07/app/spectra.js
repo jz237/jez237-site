@@ -5,7 +5,7 @@ export const spectra=`
  uniform highp sampler3D currents;
  uniform sampler2D condensate;
  uniform float spectral,phantom,spill,afterlight;
- uniform vec4 heatSource[3];
+ uniform vec4 heatSource[4];
  vec3 wallNormal(vec3 p){return normalize(vec3(p.x,0.,p.z));}
  vec2 projectRay(vec3 p,float aspect){
    vec3 v=transpose(axes)*(p-eye);
@@ -63,6 +63,11 @@ export const spectra=`
       vec3 d=coord-heatSource[i].xyz;
       float sep2=max(.0,dot(d,d)-.89*sq(dot(d,axes[2])));
       thermal+=(.43+.34*heatSource[i].w)*exp(-sep2*43.);
+     }
+     if(heatSource[3].w>.001){
+       vec3 offset=coord-heatSource[3].xyz;
+       float radius2=max(.0,dot(offset,offset)-.85*sq(dot(offset,axes[2])));
+       thermal+=heatSource[3].w*exp(-radius2*169.);
      }
      thermal+=.086*texture2D(mapBio,coord.xy*3.+coord.z*.3).r;
      thermal+=.074*abs(texture(currents,coord*.5+.5).w-.502);
