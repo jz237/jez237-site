@@ -19,12 +19,23 @@ export function reservoir(U){
   return {strike,update,clear(){count=0;U.pulseCount.value=0}};
 }
 
+// Allocate the first level before drawing. Build the smaller levels
+// after the renderer has drawn the first image.
+export function mipTarget(renderer,target){
+ const texture=target.texture;
+ texture.generateMipmaps=false;
+ renderer.initRenderTarget(target);
+ texture.generateMipmaps=true;
+ return target;
+}
+
 // Project a dense mesh of refracted light rays onto a receiving plane.
 // A folded patch contributes more than once thanks to additive blending.
-export function photonMap(U,mobile){
+export function photonMap(U,mobile,renderer){
  const N=mobile?176:314,S=mobile?512:1024;
  const target=new T.WebGLRenderTarget(S,S,{type:T.HalfFloatType,depthBuffer:false,format:T.RGBAFormat});
- target.texture.generateMipmaps=true;target.texture.minFilter=T.LinearMipmapLinearFilter;
+ target.texture.minFilter=T.LinearMipmapLinearFilter;
+ mipTarget(renderer,target);
  const scene=new T.Scene(),camera=new T.Camera();
  const mat=new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,
   depthTest:false,depthWrite:false,vertexShader:common+`

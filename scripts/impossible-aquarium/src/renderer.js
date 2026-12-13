@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {v,unit,put,params,floorY,rng,sat,clamp,smooth} from './base.js';
 import {lighting,common} from './light.js';
-import {photonMap,reservoir,horizon,quad,waterLens} from './water.js';
+import {photonMap,mipTarget,reservoir,horizon,quad,waterLens} from './water.js';
 import {gallery} from './gallery.js';
 import {upwelling} from './sandlight.js';
 
@@ -118,8 +118,9 @@ export function stage(canvas,{test=false}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
  renderer.info.autoReset=false;renderer.setClearColor(0,0);
  const gl=renderer.getContext();
- const ext=gl.getExtension('WEBGL_debug_renderer_info');
- const gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL 2';
+ const label=gl.getParameter(gl.RENDERER);
+ const ext=(!label||label==='WebKit WebGL')&&gl.getExtension('WEBGL_debug_renderer_info');
+ const gpu=(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):label)||'WebGL 2';
  const mobile=matchMedia('(pointer: coarse)').matches||/swiftshader|llvmpipe/i.test(gpu);
  const hdr=!!gl.getExtension('EXT_color_buffer_float');
  const U=lighting();
@@ -139,12 +140,12 @@ export function stage(canvas,{test=false}={}){
    U.sunMat.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
  }
  placeLight();
- const caustics=photonMap(U,mobile);
+ const caustics=photonMap(U,mobile,renderer);
  const waves=reservoir(U),lens=waterLens(U),composite=quad(U,film),bright=quad(U,filter);
  const {floor,walls}=gallery(U,air,test);
  const sky=horizon(U,scene);
  const main=target(2,2,true,hdr),mirror=target(2,2,true,hdr),water=target(2,2,false,hdr),refraction=target(2,2,false,hdr),bloom=target(2,2,false,hdr);
- bloom.texture.generateMipmaps=true;bloom.texture.minFilter=T.LinearMipMapLinearFilter;
+ bloom.texture.minFilter=T.LinearMipmapLinearFilter;
  U.mirror.value=refraction.texture;
  U.dryFrame.value=mirror.texture;
  const smap=(n)=>{
@@ -164,7 +165,7 @@ export function stage(canvas,{test=false}={}){
    if(bake)U.shadow.value=plants.depthTexture;else U.swimmerShadow.value=swimmers.depthTexture;
    if(api.life)for(const f of api.life.actors)f.edge.visible=true;
  }
- const cube=(n)=>new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
+ const cube=n=>mipTarget(renderer,new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter}));
  const chamber=cube(mobile?256:512),reef=cube(mobile?128:256);
  let bounce;
  function bake(){
@@ -195,6 +196,7 @@ export function stage(canvas,{test=false}={}){
    main.setSize(w,h);water.setSize(w,h);
    mirror.setSize(Math.ceil(w*.52),Math.ceil(h*.52));
    refraction.setSize(mirror.width,mirror.height);bloom.setSize(Math.ceil(w*.2),Math.ceil(h*.2));
+   mipTarget(renderer,bloom);
  }
  function view(pose){
    const c=camera;

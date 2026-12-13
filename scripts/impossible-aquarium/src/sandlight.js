@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {unit,smooth} from './base.js';
 import {common,marine} from './light.js';
-import {quad} from './water.js';
+import {quad,mipTarget} from './water.js';
 
 const bounce=common+marine+`
  varying vec2 tc;
@@ -38,7 +38,8 @@ export function upwelling(w){
  const field=new T.DataTexture(positions,N,N,T.RGBAFormat,T.FloatType);
  field.needsUpdate=true;
  const map=new T.WebGLRenderTarget(N,N,{depthBuffer:false,type:w.hdr?T.HalfFloatType:T.UnsignedByteType,
-  minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
+  minFilter:T.LinearMipmapLinearFilter});
+ mipTarget(w.renderer,map);
  const run=quad({...U,elevation:unit(field),bounceMap:unit(null)},bounce);
  U.bounceMap.value=map.texture;
  return ()=>run(w.renderer,map);

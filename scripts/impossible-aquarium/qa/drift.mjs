@@ -35,6 +35,7 @@ try{
    const an=a.sound.context.createAnalyser();an.fftSize=512;a.sound.space.master.connect(an);
    const wave=new Float32Array(an.fftSize);
    const prior=c.position.clone(),dir=c.getWorldDirection(prior.clone()),next=dir.clone();
+   const lantern=w.life.groups.find(g=>g.kind===8);
    let start=null,prev=0,begin=a.e,sample=0,raySeen=false,bloom=false;
    const round=(x,n=3)=>+x.toFixed(n);
    const note=(label)=>{if(s.mistakes.length<14)s.mistakes.push([label,s.elapsed,c.position.toArray()])};
@@ -48,6 +49,8 @@ try{
      raySeen=ray.age>=0;
      const tide=(a.sky.minutes-1230)*60,open=spawn.age>=0;
      if(open!==(tide>=0&&tide<156)||open&&Math.abs(spawn.age-tide)>.03)note('Clock and spawn differ');
+     if(open!==spawn.cloud.visible)note('Release and colony visibility differ');
+     if(ray.age>5&&ray.age<26&&(!ray.fish.visible||w.U.visitor.value.w<.99))note('Missing manta mesh');
      if(open!==bloom)s.releases.push([open?'start':'end',round(t),round(a.sky.minutes,6),round(spawn.age)]);
      bloom=open;
      if(d<5.998){s.minRock=Math.min(s.minRock,depth);s.minSand=Math.min(s.minSand,gap)}
@@ -66,13 +69,17 @@ try{
      if(t>=sample){
        const {geometries,textures}=w.renderer.info.memory;
        const notes=a.sound.space.activeNotes.size,history=w.plankton.history.length;
+       const lights=lantern.swimmers.filter(f=>!f.hidden).length,disc=+ray.fish.visible,bundles=spawn.cloud.visible?spawn.count:0;
+       if(w.U.moon.value>.04&&(!lantern.body.visible||lights!==lantern.swimmers.length))note('Night shoal missing');
+       if(w.U.moon.value===0&&lights!==0)note('Night shoal early');
+       if(spawn.cloud.visible&&bundles<=0)note('No coral bundles');
        const programs=w.renderer.info.programs.length;
        if(history>600||notes>200||!document.body.matches('.clean')||a.sound.context.state!=='running'||a.mode!=='drift'||a.sky.mode!=='local'||a.t!==s.initialTime)note('Mode or resources');
        if(w.life.all.some(f=>!Number.isFinite(f.p.lengthSq())||f.p.lengthSq()>36.2))note('Invalid fish position');
        an.getFloatTimeDomainData(wave);
        let rms=0;for(let x of wave)rms+=x*x;
        s.samples.push({seconds:round(t),world:round(s.world),heap:round((performance.memory?.usedJSHeapSize||0)/1048576,1),
-         textures,geometries,programs,notes,history,scale:w.scale,depth:round(d),localMinute:round(a.sky.minutes,5),day:round(w.U.day.value),moon:round(w.U.moon.value),manta:round(ray.age),spawn:round(spawn.age),rms:round(Math.sqrt(rms/wave.length),5)});
+         textures,geometries,programs,notes,history,scale:w.scale,depth:round(d),localMinute:round(a.sky.minutes,5),day:round(w.U.day.value),moon:round(w.U.moon.value),manta:round(ray.age),spawn:round(spawn.age),disc,lights,bundles,rms:round(Math.sqrt(rms/wave.length),5)});
        sample+=5;
      }
      requestAnimationFrame(sampleFrame);
@@ -80,12 +87,15 @@ try{
    requestAnimationFrame(sampleFrame);
  },o.rate||1);
  const marks=o.marks||[1,98,159,236,319,421,547,566];
- let j=0,last=-60,done=false,summary;
+ let j=0,last=-60,done=false,summary,tideMark=0;
  const started=Date.now();
  while(!done&&Date.now()-started<1000*(seconds+90)){
    const [t,row]=await page.evaluate(()=>[driftState.elapsed,driftState.samples.at(-1)]);
    if(j<marks.length&&t>=marks[j]){
      await page.screenshot({path:dir+'/frame-'+marks[j]+'.jpg',type:'jpeg',quality:92});j++;
+   }
+   if(row&&row.spawn>=tideMark){
+     await page.screenshot({path:dir+'/tide-'+tideMark+'.jpg',type:'jpeg',quality:91});tideMark+=15;
    }
    done=t>=seconds;
    if(t>=last+60||done){

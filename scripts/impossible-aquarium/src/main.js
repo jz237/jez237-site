@@ -217,13 +217,16 @@ async function boot(){
    else if(!fixed&&!document.hidden){
      const ms=Math.max(0,now-last);
      const dt=Math.min(.149,ms*.001)*rate;
+     // Resizing invalidates the canvas. Use the last completed frame's
+     // timings to choose the next size, then draw into it before presenting.
+     performanceTest(now,ms);
      app.e+=dt;
      if(app.mode==='play'){
        app.t=Math.min(end,app.t+dt);
        if(app.t>=end){app.mode='free';go=null;nav.clear();nav.take(app.pose);app.after=w.finalSwim=app.e}
      }
      render(dt);
-     ui.update(now);performanceTest(now,ms);
+     ui.update(now);
    }
    last=now;requestAnimationFrame(loop);
  }
@@ -240,7 +243,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.4.0';
+ const VERSION='1.4.1';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
