@@ -13,7 +13,7 @@ function normal(sample,s,t,flip=1){
  return a.cross(b).normalize().multiplyScalar(flip);
 }
 
-export function anatomy(kind,rows,eye,profile,skin,body){
+export function anatomy(kind,rows,eye,profile,skin,body,small=false){
  const copper=kind===1,silver=kind===0,goby=kind===3;
  const [ex,ey,er]=eye;
  const chart=plan(kind);
@@ -54,7 +54,7 @@ export function anatomy(kind,rows,eye,profile,skin,body){
    return v(x,y,Math.max(.0005,width(row,y)-.0016));
  }
  const drive=x=>smooth(hinge,snout,x);
- const count=128,sides=48;
+ const count=small?39:128,sides=small?16:48;
  const tuck=1.+.072*bell(-.246/.191)-.041;
  function line(row){
    const [x,top,bot]=row,mid=(top+bot)*.5;

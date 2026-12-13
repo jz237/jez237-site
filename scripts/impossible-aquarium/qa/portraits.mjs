@@ -42,6 +42,16 @@ const tiles=[
  ["glass","tenant",273,[0.17,0.148,-0.967],[0.057,-0.01,0],39],
  ["peduncle","tenant",274,[0.627,0.127,0.439],[0.26,0.015,0],37],
  ["tailfan","cleaner",191,[-0.837,0.523,0.246],[-0.24,-0.058,0],42],
+ ["anthias",[4,2],109,[0.171,0.119,1.06],[0,0.02,0],39],
+ ["anthiasFace",[4,2],94,[0.696,0.079,0.44],[0.277,0.014,0.041],38],
+ ["chromis",[5,3],152,[0.147,0.041,1.095],[0.029,0,0],38],
+ ["chromisFace",[5,3],152,[0.733,0.112,0.398],[0.313,0.007,0.049],43],
+ ["cardinal",[6,2],339,[0.203,0.094,1.149],[0.056,0.009,0],42],
+ ["cardinalNight",[6,3],407,[0.28,0.161,-1.14],[0.021,0.014,0],43],
+ ["lamp",[8,2],424,[0.148,0.099,1.055],[0.036,0.019,0],39],
+ ["lampEye",[8,3],470,[0.603,0.142,0.411],[0.323,0.024,0.072],38],
+ ["flock",[0,4],323.02,[0.173,0.041,0.933],[0.015,0.018,0],41],
+ ["eye",[0,1],335,[0.516,0.064,0.235],[0.291,0,0.05],38],
  ['glassEye','tenant',273.83],
  ['reef',1,84.33],['cleaning',2,191.32],['silverAct',0,3.718],['turn',0,349.34],['reunion',1,471.59]
 ];
@@ -59,7 +69,13 @@ try{
      const [name,index,t,eye,aim,fov,iris=0,shift=0,extra=0]=row;
      reef.engine.camera.up.set(0,1,0);
      reef.seek(t);
-     const {app,engine:w}=reef,f=w.life.actors[index]||w.station[index];
+     const {app,engine:w}=reef;
+     const f=Array.isArray(index)?w.life.groups.filter(g=>g.kind===index[0])[index[2]||0].swimmers[index[1]]:
+       w.life.actors[index]||w.station[index];
+     if(o.moon!==undefined||Array.isArray(index)&&index[0]===8){
+       w.U.moon.value=o.moon??.74;
+       w.life.update(t,w.U.time.value,0,true,true);
+     }
      const size=f.size??f.root.scale.x;
      const point=xyz=>f.p.clone().fromArray(xyz).multiplyScalar(size).applyQuaternion(f.q).add(f.p);
      if(eye){
@@ -71,9 +87,17 @@ try{
      if(o.time!==undefined||extra)w.U.time.value=(o.time??w.U.time.value)+extra;
      if(o.sun)w.U.sun.value.fromArray(o.sun).normalize();
      if(o.align&&eye)w.camera.up.set(0,1,0).applyQuaternion(f.q);
+     if(o.detail)for(const g of w.life.groups){
+       g.actualSelect??=g.select;
+       g.select=cam=>{
+         const projectionMatrix=cam.projectionMatrix.clone();
+         projectionMatrix.elements[5]*=o.detail;
+         g.actualSelect({position:cam.position,projectionMatrix});
+       };
+     }
      w.view(app.pose);w.render();
      const eyePos=w.camera.position;
-     return {pos:eyePos.toArray(),air:eyePos.length()>6,p:f.p.toArray(),size,heading:f.heading?.toArray(),
+     return {near:w.life.groups.map(g=>g.close?.body.count||0),pos:eyePos.toArray(),air:eyePos.length()>6,p:f.p.toArray(),size,heading:f.heading?.toArray(),
        frame:app.pose,quaternion:f.q.toArray(),draws:w.renderer.info.render.calls,triangles:w.renderer.info.render.triangles};
    },{row,o:{...o,shots:undefined}});
    log.views[name]=state;

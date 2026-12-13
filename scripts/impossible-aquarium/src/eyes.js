@@ -53,7 +53,6 @@ export function makeEye(eye,kind,widthAt,skin,body,fit){
 // the same slatted skylight as the main lens. Use the two baked HDR probes
 // for the gallery and the darker reef below the horizon.
 export const iris=/*glsl*/`
-#ifndef SWIM_BATCH
 varying vec3 eyeRay;
 `+environment+/*glsl*/`
 vec3 tearFilm(vec3 p,vec3 V,vec3 n,float footprint){
@@ -93,7 +92,6 @@ vec2 glance(float beat,float seed){
  vec2 b=vec2(hash(vec2(seed,tick+1.)),hash(vec2(tick+1.,seed+123.)));
  return mix(a,b,u)-.5;
 }
-#ifdef STUDY
 // The front corneal surface reflects the real room. A refracted ray
 // strikes the coloured stroma behind it, leaving an aperture through
 // which the darker interior and its secondary reflections are seen.
@@ -115,6 +113,8 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  vec2 pupilAt=(irisAt-.018*travel)*(kind==3.?vec2(.883,1.108):vec2(.99,1.019));
  float pupil=length(pupilAt);
  float cut=kind==2.?.541:kind==3.?.476:kind==1.?.522:kind==7.?.489:.54;
+ if(kind==8.)cut=.688;
+ if(kind==5.)cut=.446;
  float pupilR=cut+.033*(1.-day);
  float aa=min(.059,.005+.341*area);
  float angle=a/6.2831853;
@@ -128,6 +128,10 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  vec3 tin=mix(vec3(.194,.201,.137),vec3(1.056,.946,.769),sheet);
  vec4 ref=kind==2.?vec4(1451.,368.,43.,43.):kind==3.?vec4(1996.,248.,54.,51.):
       kind==0.?vec4(1989.,362.,62.,61.):kind==7.?vec4(1172.,482.,43.,43.):vec4(1141.,501.,40.,39.);
+ if(kind==4.)ref=vec4(1521.,424.,47.,45.);
+ if(kind==5.)ref=vec4(1494.,438.,55.,54.);
+ if(kind==6.)ref=vec4(1341.,487.,65.,64.);
+ if(kind==8.)ref=vec4(1489.,416.,60.,61.);
  float radius=.514+.484*sat((r-cut)/(1.-cut));
  vec2 uv=(ref.xy+normalize(irisAt+vec2(.00003))*vec2(1.,-1.)*radius*ref.zw)/vec2(textureSize(study,0));
  vec3 surf=texture2D(study,uv).rgb;surf*=surf;
@@ -138,6 +142,10 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  else if(kind==0.)pigment=mix(surf*vec3(1.193,1.039,.952),tin,.463);
  else if(kind==3.)pigment=mix(surf,mix(tin,gold,.55),.45);
  else if(kind==7.)pigment=mix(surf,gold,.45);
+ else if(kind==4.)pigment=surf*vec3(1.37,.87,1.09)+.076*gold;
+ else if(kind==5.)pigment=mix(surf,tin,.149);
+ else if(kind==6.)pigment=mix(surf,tin,.296);
+ else if(kind==8.)pigment=.63*surf+.029*tin;
  else pigment=mix(surf*vec3(1.056,.852,.747),gold,.179);
  float thread=r+.017*streaks.r+.009*speck.g;
  float edge=length(p);
@@ -173,6 +181,4 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  sheen+=vec3(.917,1.06,1.13)*point*(.437+.473*lit);
  sheen*=1.-.827*smoothstep(.826,.99,edge);
 }
-#endif
-#endif
 `;

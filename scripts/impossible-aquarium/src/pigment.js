@@ -1,8 +1,7 @@
 // Colour is sampled in anatomical coordinates. Only the pigment comes
-// from the five studies. Wet response, the view-dependent move of each
+// from the colour studies. Wet response, the view-dependent move of each
 // glint, transmitted light, shadow and iridophore reflection are live.
 export const pigment=/*glsl*/`
-#ifdef STUDY
 uniform vec3 socket;
 varying vec2 stPlate;
 vec3 studyAt(float part){
@@ -20,6 +19,13 @@ vec3 studyAt(float part){
        vec3 crown=texture2D(study,field/vec2(textureSize(study,0))).rgb;
        pigment=mix(pigment,crown,part==11.?tray*.812:tray);
      }
+   }
+   if(kind==8.){
+     // Remove the reference organ from the cheek. The iris below
+     // the eye has a separate lid and an independent light response.
+     float organ=length((local.xy-vec2(.372,-.022))*vec2(18.7,33.6));
+     float fit=1.-smoothstep(.85,1.29,organ);
+     pigment=mix(pigment,texture2D(study,stPlate+vec2(-.106,.036)).rgb,fit);
    }
    if(kind==2.){
      float roof=smoothstep(.352,.447,local.x)*(1.-smoothstep(.456,.479,local.x))*middle;
@@ -46,15 +52,33 @@ vec3 decodeStudy(vec3 tint){
    c*=vec3(1.29,1.021,.926);
  }else if(kind==3.){
    c*=vec3(1.091,1.039,.909);
+ }else if(kind==4.){
+   float rose=smoothstep(.32,.99,variant);
+   c*=mix(vec3(1.419,1.265,.78),vec3(1.331,.737,1.26),rose);
+   c+=vec3(.098,.011,.12)*rose*c.r;
+   c.g+=.038*c.r;
+ }else if(kind==5.){
+   float jade=sat(.38+variant*.512+smoothstep(-.039,.207,local.y)*.37);
+   c*=mix(vec3(.71,.991,1.043),vec3(.963,.867,.439),jade);
+   c.r+=c.g*jade*.104;
+ }else if(kind==6.){
+   c*=vec3(1.096,1.046,.958);
+   c*=.864+.216*variant;
+ }else if(kind==8.){
+   c*=vec3(.901,1.214,1.478);
  }else if(kind==7.){
    c*=vec3(1.412,1.216,.72);
    c.g+=.057*c.r;
  }
  return c;
 }
-vec3 pigmentAt(vec3 base,vec3 tint,float part,float u,float r){
+vec3 pigmentAt(vec3 tint,float part,float u,float r){
  vec3 dyed=decodeStudy(tint);
  if(part==8.){
+   if(kind==4.)return mix(vec3(1.14,.349,.054),vec3(.726,.316,.213),r);
+   if(kind==5.)return mix(vec3(.309,.559,.457),vec3(.239,.475,.536),r);
+   if(kind==6.)return mix(vec3(.434,.516,.574),vec3(.187,.207,.22),r);
+   if(kind==8.)return mix(vec3(.069,.116,.134),vec3(.036,.071,.098),r);
    if(kind==0.)return mix(vec3(.45,.55,.528),vec3(.173,.201,.177),r);
    if(kind==3.)return mix(vec3(.584,.26,.064),vec3(.592,.429,.217),r);
    if(kind==7.)return mix(vec3(1.41,.638,.003),vec3(.918,.641,.086),r);
@@ -63,6 +87,25 @@ vec3 pigmentAt(vec3 base,vec3 tint,float part,float u,float r){
    return mix(vec3(.019,.054,.194),vec3(1.32,.643,.002),tip);
  }
  if(part==5.||part==6.||part==7.||part==9.){
+   if(kind==4.){
+     float edge=max(smoothstep(.823,.993,r),smoothstep(.329,.496,abs(u-.5)));
+     float margin=part==5.?edge:.64*smoothstep(.541,.931,r);
+     vec3 carotene=vec3(1.31,.439-.16*variant,.014+.031*variant);
+     float membrane=1.-smoothstep(.053,.288,tint.r-tint.b);
+     vec3 warm=mix(dyed*vec3(1.164,1.109,.757),carotene,(.213+.524*margin)*membrane+.163);
+     if(part==5.)warm=mix(carotene,warm,smoothstep(.016,.63,r)*.883);
+     return warm;
+   }
+   if(kind==5.){
+     vec3 foil=vec3(.128,.382,.39);
+     float ink=1.-smoothstep(.013,.29,tint.b-tint.r);
+     return mix(dyed*vec3(.791,.959,1.041),foil,.228+.491*ink);
+   }
+   if(kind==6.){
+     float edge=smoothstep(.16,.83,lum(tint));
+     return mix(vec3(.008,.007,.009)+dyed*.529,dyed*1.47,edge);
+   }
+   if(kind==8.&&part==9.)return vec3(.037,.058,.084);
    if(kind==0.)return vec3(.161,.21,.233)+dyed*.38;
    if(kind==2.&&part==9.)return vec3(.01,.034,.18);
    if(kind==3.){
@@ -80,11 +123,10 @@ vec3 pigmentAt(vec3 base,vec3 tint,float part,float u,float r){
  }
  return dyed;
 }
-#ifndef SWIM_BATCH
 float relief(vec3 pixel){
  return dot(pixel,vec3(.278,.434,.288));
 }
-float enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec3 tint,vec3 grain,vec3 wash){
+void enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec3 tint,vec3 grain,vec3 wash){
  vec2 stepSize=1./vec2(textureSize(study,0));
  vec2 spacing=fwidth(stPlate)/stepSize;
  float resolvable=1.-smoothstep(1.6,8.9,length(spacing));
@@ -119,7 +161,7 @@ float enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec
  float lamps=pow(halfway,21.);
  float polished=pow(halfway,114.-47.*rough);
  float blue=smoothstep(-.142,.83,R.y);
- float intensity=kind==0.?.417:kind==1.?.121:kind==2.?.098:.099;
+ float intensity=kind==5.?.236:kind==6.?.162:kind==0.?.417:kind==1.?.121:kind==2.?.098:.099;
  vec3 sky=mix(vec3(.078,.092,.052),vec3(.151,.391,.531),blue);
  vec3 bounced=textureCube(garden,normalize(P+R*3.1),3.56).rgb;
  sky+=min(vec3(.58),bounced)*.33;
@@ -127,7 +169,7 @@ float enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec
  // scale, giving an irregular roll-off on a sustained turn.
  float filmAng=dot(baseN,V)*17.4+7.41*p.y+.36*wash.x+1.64*dH.y+2.13*dH.x;
  vec3 layers=vec3(.69)+.31*cos(filmAng+vec3(.78,2.6,4.92));
- float chrome=kind==0.?.984:kind==1.?.581:.28;
+ float chrome=kind==5.?.876:kind==6.?.61:kind==0.?.984:kind==1.?.581:.28;
  vec3 pearl=vec3(.944,1.,1.09)*mix(vec3(1.),layers,chrome*.67);
  vec3 outLight=(sky*(.099+rim*.31)+skylightTint()*(.54*lamps+1.83*polished));
  sheen=pearl*intensity*outLight*(.739+.91*rough);
@@ -150,6 +192,12 @@ float enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec
    sheen+=pearl*silver*flicker*sheet*1.04;
    sheen+=vec3(.18,.326,.451)*window*sq(rim);
  }
+ if(kind==5.){
+   float face=1.-smoothstep(.146,.381,p.x);
+   vec3 nacre=vec3(.571,.873,.713)*pearl;
+   sheen+=.163*nacre*sq(1.-abs(n.y))*face;
+   c*=mix(vec3(1.),layers*1.116,.321*face);
+ }
  if(kind==1.){
    float pearlTint=smoothstep(.24,.78,tint.b);
    sheen*=.49+.612*pearlTint;
@@ -162,8 +210,5 @@ float enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec
  c*=1.-.306*(1.-smoothstep(.93,1.74,orbit));
  float skin=texture2D(stone,(p+.49*abs(local.z))*3.94).a;
  c*=1.+(.14*(skin-.5)+.157*grain.b)*resolvable*(1.-dull);
- return rough;
 }
-#endif
-#endif
 `;

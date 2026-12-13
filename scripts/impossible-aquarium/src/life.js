@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
+import {anticipate,separate} from './school.js';
 import {propel} from './spine.js';
 import {buildFish,fishBatch} from './fish.js';
 import {bed} from './geology.js';
@@ -246,8 +247,8 @@ export function residents(w){
    const batch=fishBatch(w.fauna,w.U,kind,N);
    const swimmers=Array.from({length:N},(_,i)=>{
      let wing=R()*TAU,tier=R()**.61;
-     const size=R(.123,.217)*(kind===8?1.16:kind===6?1.21:kind===0?1.062:.766);
-     const f={i,kind,size,name:names[kind],p:v(),q:new T.Quaternion(),heading:v(1),seed:R(),vel:v(),
+     const size=R(.123,.217)*(kind===8?1.16:kind===6?.842:kind===0?1.062:.766);
+     const f={i,kind,size,name:names[kind],p:v(),q:new T.Quaternion(),heading:v(1),seed:R(),vel:v(),phase:0,thrust:0,hold:0,steering:0,
        target:v(),urge:v(),offset:v(),lag:R(.014,.414),dl:R(-1,1),h:Math.sin(wing)*tier,w:Math.cos(wing)*tier};
      return f;
    });
@@ -272,6 +273,10 @@ export function residents(w){
      const y=2.49+.82*Math.sin(1.92*u+.06*d)+h*.73+.19*Math.sin(d*1.03+seed*7);
      const radius=3.17+.5*Math.sin(.24*d)+side*.69+.089*Math.cos(d*1.2+seed*8);
      out.set(radius*Math.sin(u),y,radius*Math.cos(u));
+     // Lift the lower ranks over the west spur before the slope
+     // compresses several lanes against the same piece of limestone.
+     const rise=1-smooth(.907,2.69,Math.hypot(out.x+2.69,(out.z+.713)*1.12));
+     out.y+=rise*(.437+.591*(1.-smooth(.991,2.64,y)));
      if(t>300&&t<380){
        const k=gate(t,301,317,366,378)*(1-w.roam);
        let z=t+dl*(3.21-1.29*gate(t,313.5,318,322,327)-.844*gate(t,326,330,337,344))-f.lag;
@@ -308,7 +313,7 @@ export function residents(w){
      const u=d*(.67+seed*.17)+dl*2.84+side;
      const [x,y,z]=group.area;
      const energy=kind===6?1-wU.day.value:wU.day.value;
-     const a=s*(.35+.65*energy);
+     const a=s*(.423+.577*energy);
      out.set(x+a*(.9*Math.cos(u)+.34*side),y+a*(.62*h+.22*Math.sin(u*2.01)+.21*Math.sin(.3*d)),z+a*(.49*Math.sin(u)+.43*side));
      if(kind===6){out.x+=1.26*energy;out.z+=2.26*energy;out.y-=.492*energy}
      else out.y-=.59*(1-energy);
@@ -320,7 +325,7 @@ export function residents(w){
  }
  const wU=w.U;
  function flock(group,t,e,dt,snap,live){
-   const {swimmers,kind,body,info,uniforms}=group;
+   const {swimmers,kind,body,info,uniforms,stroke,matrices}=group;
    if(kind===8){
      const active=wU.moon.value>.003;
      if(active&&!body.visible)snap=true;
@@ -347,6 +352,7 @@ export function residents(w){
          const m=Math.max(.001,Math.sqrt(l));
          sep.addScaledVector(push.subVectors(p,other.p),(.161-m)*5.15/m);
        }
+       if(!snap&&l<.115)anticipate(f,other,sep);
        bias.add(other.heading);count++;
      }
      if(count&&kind===0)nv.lerp(bias.setLength(nv.length()),.235);
@@ -358,6 +364,8 @@ export function residents(w){
        p.addScaledVector(f.vel,dt);
        clearOfReef(w,p,size*.37,kind!==0||p.y<1.85);
      }
+     const effort=clamp(f.vel.length()/Math.max(size*4.36,.53),0,1);
+     const yaw=(heading.z*f.vel.x-heading.x*f.vel.z)/Math.max(.165,f.vel.length());
      if(f.vel.lengthSq()>.0014){
        face(rot,f.vel,.158*Math.sin(e*1.2+f.seed*21));
        if(snap)q.copy(rot);else q.slerp(rot,1-Math.exp(-dt*10.5));
@@ -372,11 +380,24 @@ export function residents(w){
        const turn=1.-smooth(.22,.76,1.-heading.dot(tmpHeading.copy(f.vel).normalize()));
        shine=smooth(.04,.77,wU.moon.value)*pulse*(.09+.91*turn);
      }
+     // Tiny hover corrections give way to bursts and coasting. Keep
+     // phase continuous when neighbours scatter or rejoin the school.
+     const cycle=e*(1.563+.426*f.seed)+5.31*f.h+f.seed*47.2;
+     const burst=smooth(-.726,.416,Math.sin(cycle)+.321*Math.sin(cycle*2.338));
+     const kick=.091+(.158+.752*effort)*(.438+.562*burst)+.24*Math.abs(yaw);
+     const rate=(kind===0?13.1:kind===8?11.39:kind===6?9.3:14.46)*(.861+.284*f.seed);
+     const slow=1-smooth(.061,.72,effort);
+     f.thrust=snap?kick:damp(f.thrust,kick,13.6,dt);
+     f.steering=snap?yaw:damp(f.steering,yaw,9.131,dt);
+     f.hold=snap?slow:damp(f.hold,slow,6.17,dt);
+     f.phase=snap?(e*rate+f.seed*73.16+.137*Math.sin(cycle))%TAU:
+        (f.phase+dt*rate*(.386+.524*f.thrust+.778*effort+.288*burst))%TAU;
+     stroke.setXYZW(i,f.phase,f.thrust,f.hold,f.steering);
      rollQ.copy(q).multiply(rot.setFromAxisAngle(forward,flash*1.19));
      run.compose(p,rollQ,scale.setScalar(size));
-     body.setMatrixAt(i,run);info.setXYZ(i,f.seed,flash,shine);
+     run.toArray(matrices,16*i);info.setXYZ(i,f.seed,flash,shine);
    }
-   body.instanceMatrix.needsUpdate=info.needsUpdate=true;
+   separate(w,group,actors,clearOfReef,snap);
  }
  function update(t,e,dt,snap=false,live=true){
    const delta=.19;

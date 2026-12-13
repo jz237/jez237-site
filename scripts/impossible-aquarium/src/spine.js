@@ -76,7 +76,6 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
 }
 
 export const flex=/*glsl*/`
-#ifndef SWIM_BATCH
 uniform vec4 vertebrae[25];
 uniform float effort;
 void vertebral(inout vec3 p,inout vec3 n){
@@ -88,5 +87,4 @@ void vertebral(inout vec3 p,inout vec3 n){
  p.xz=R.xy+p.z*b;
  n.xz=a*n.x+b*n.z;
 }
-#endif
 `;
