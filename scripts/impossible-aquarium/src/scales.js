@@ -23,10 +23,10 @@ void overlap(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec3 grain
  float bend=.019*lift+.051*sin(p.x*3.56-.34);
  float back=smoothstep(-.368,-.083,p.x)*(1.-smoothstep(.141,.33,p.x));
  float fit=1.-smoothstep(.176,.249,p.x);
- float size=mix(104.,135.,blue);
+ float size=mix(92.,119.,blue);
  vec2 f=vec2(p.x+.106*p.y-.18*p.y*p.y,
      (p.y-bend)*(.836+.222*(1.-back))+.0068*sin(15.02*p.x+4.77*p.y));
- f+=.0029*wash.xz+.00062*grain.yz;
+ f+=.0014*wash.xz+.00053*grain.yz;
  f*=vec2(size,size*1.214);
  f.x+=.29*sin(f.y*.44+1.64)+.22*lift;
  f+=variant*17.06;
@@ -50,17 +50,17 @@ void overlap(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec3 grain
  n=normalize(n+tilt*coat);
  float wire=pow(sat(dot(n,H)),111.);
  float glass=pow(sat(dot(n,H)),22.);
- float intensity=.792+.322*seed+.047*slope+.047*grain.g;
- float edge=(.094*ridge-.193*split);
+ float intensity=.878+.208*seed+.037*slope+.039*grain.g;
+ float edge=(.161*ridge-.222*split);
  c*=1.+(intensity-1.+edge)*coat;
  if(kind==2.){
    float cobalt=smoothstep(.063,.496,c.b-c.r);
    float angle=.5+.5*cos(5.3*roll+1.91*wash.g+1.371*n.y+.274*grain.r+3.*p.y);
-   float iodide=.227+.641*back;
+   float iridescence=.227+.641*back;
    vec3 depth=mix(vec3(.581,.768,1.022),vec3(1.23,1.261,1.026),angle);
    c*=mix(vec3(1.),depth,.61*cobalt*face);
    c+=vec3(.006,.014,.028)*sat(.56+.386*angle+.237*wash.x)*face*(1.-cobalt);
-   sheen+=vec3(.096,.361,.76)*(.004+.015*glass)*face*iodide;
+   sheen+=vec3(.096,.361,.76)*(.004+.015*glass)*face*iridescence;
  }else{
    float citron=.084*seed+.067*ridge+.33*glass;
    c*=mix(vec3(1.),vec3(1.071,.963,.89),coat*citron);
@@ -68,6 +68,65 @@ void overlap(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec3 grain
  vec3 mirror=mix(vec3(.778,.874,.529),vec3(.343,.717,1.),blue);
  float band=.16+.41*ridge+.386*seed;
  float catchLight=coat*band;
- sheen+=mirror*catchLight*((.009+.057*glass+.175*wire)*slope+.007*ridge);
+ sheen+=mirror*catchLight*((.006+.071*glass+.171*wire)*slope+.015*ridge);
+
+ // A shallow arc of sensory pores runs from the operculum to
+ // the caudal peduncle. Give it a slight trough and a pale rim.
+ float height=mix(.117,.127,blue);
+ float distanceY=p.y-height*smoothstep(-.334,.139,p.x)+.003+.0046*sin(11.*p.x+1.86);
+ float pad=fwidth(distanceY);
+ float strip=fit*smoothstep(-.331,-.234,p.x)*face;
+ float width=.0016+.636*pad;
+ float trace=strip*peak(distanceY/width)*(.0016/width);
+ float line=strip*peak(distanceY/.011);
+ float holes=.5+.5*cos(486.*p.x+24.*p.y+.159*grain.r);
+ float pores=trace*sq(sq(holes))*(1.-smoothstep(.001,.009,pad));
+ c*=1.-.26*pores;
+ n=normalize(n-.063*bodyY*trace*distanceY/width);
+ c+=mirror*(.03*trace+.029*line*(1.-blue)*(.6+.4*wash.b));
+
+ // Each scale carries lamellae tilted towards the head. The wider
+ // reflection comes from the whole row, the narrow one from the
+ // free edge. Use the direction of the overhead surface in addition
+ // to the sun so the wet flank still turns in diffuse light.
+ float side=sat(dot(n,bodyY));
+ vec3 crown=normalize(vec3(-.147,1.,.208)+V*1.086);
+ vec3 plate=normalize(n+bodyX*(.109+.106*wash.b)+bodyY*(.058+.051*grain.x));
+ float light=sat(dot(plate,crown));
+ float opening=pow(light,11.);
+ float ceiling=pow(light,57.);
+ float sideGlint=sat(dot(plate,normalize(H+.16*bodyX+.28*bodyY)));
+ float flash=pow(sideGlint,96.);
+ float turn=opening*(.083+.492*side)+.713*glass+.374*ceiling;
+ float blotch=sat(.592+.77*wash.r+.31*grain.g);
+ float sheet=sq(sat(dot(plate,V)));
+ float wing=strip*peak((distanceY+.035+.012*lift)/.042);
+ float flank=face*(.54+.459*fit);
+ vec3 reflection=mix(vec3(.973,.832,.411),vec3(.209,.439,.91),blue);
+ float field=(.051*turn+.009*sheet+.026*wing*sheet)*(.48+.746*blotch);
+ sheen+=reflection*field*flank;
+ sheen+=vec3(.81,.967,1.03)*flank*(.099*ceiling+.142*flash)*(.25+.53*blotch);
+ sheen+=reflection*catchLight*(.023+.117*turn+.247*flash)*(.182+.83*seed);
+
+ // Light spreads through the thin edge and skin before reaching the
+ // viewer. Keep the reflective navy saddle distinct from the blue.
+ if(kind==2.){
+   float enamel=smoothstep(.029,.379,c.b-c.r);
+   float azure=sat(.497+.275*lift+.186*wash.b-.43*dot(n,bodyY));
+   c*=mix(vec3(1.),mix(vec3(.939,.918,.928),vec3(.691,1.229,1.177),azure),enamel);
+   c+=vec3(.009,.046,.067)*enamel*(.224+.657*blotch+.409*wing);
+   sheen+=vec3(.018,.047,.153)*enamel*(.084+.621*turn+.156*sheet+.101*side+.132*blotch);
+ }else{
+   float pale=smoothstep(.086,.224,distanceY*-1.);
+   float thin=1.-smoothstep(.008,.062,abs(local.z));
+   float pigment=smoothstep(.084,.52,c.r-c.b);
+   c*=mix(vec3(1.),vec3(1.184,1.071,.743),pigment);
+   c+=vec3(.122,.063,.015)*pigment*pale;
+   float spread=sat(.428+.276*blotch+.299*face+.109*dot(n,bodyY)-.286*thin);
+   sheen+=vec3(1.103,.764,.006)*pigment*spread*(.089+.043*side+.027*thin);
+   sheen+=vec3(.193,.166,.068)*pale*face*(.068+.091*blotch);
+   // Cool the flank below the pale streak as daylight recedes.
+   c+=vec3(.35,.267,.146)*line*sq(1.-day);
+ }
 }
 `;

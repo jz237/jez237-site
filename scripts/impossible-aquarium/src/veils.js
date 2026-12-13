@@ -63,14 +63,14 @@ float filteredLight(vec3 p){
    vec3 d=silk[root+i]-p;
    float height=max(.0,sign(p.z)*d.z);
    float spread=i==0?.021:i<3?.034:.037;
-   float radius=spread+height*.217;
-   float reach=spread/(spread+.694*height);
+   float radius=spread+height*.274;
+   float reach=spread/(spread+.562*height);
    vec2 dist=d.xy-vec2(.0,.39)*height;
    shade+=exp(-dot(dist,dist)/(radius*radius))*reach*reach;
    vec2 direct=d.xy-towards*(height/(.251+north));
    beam+=exp(-dot(direct,direct)/(radius*radius*.738))*reach;
  }
- float density=kind==2.?.427:kind==7.?.313:kind==3.?.282:kind==1.?.174:.188;
+ float density=kind==2.?.783:kind==7.?.593:kind==3.?.282:kind==1.?.174:.188;
  float lost=1.-exp(-density*(shade+.611*beam*north));
  return 1.-lost*smoothstep(.006,.047,abs(p.z));
 }

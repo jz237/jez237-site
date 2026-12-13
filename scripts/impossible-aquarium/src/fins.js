@@ -183,7 +183,13 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
      c=mix(c,vec3(.641,.296,.073),blood);
      c+=vec3(.106,.144,.148)*(leader+(.76+.36*depth)*vein);
      alpha=alpha*(1.038+.48*membrane)+.117*vein+.191*flesh+.087*blood;
-     if(kind==7.)alpha+=.043+.051*vein;
+     if(kind==7.){
+       vec3 lemon=vec3(1.393,.837,.015)*(.722+.316*depth);
+       c=mix(c,lemon,.63-.337*r);
+       c*=.949+.194*vein+.064*depth;
+       alpha*=.721+.201*depth+.184*leader;
+       alpha+=.076*flesh+.026*filigree;
+     }
      if(kind==1.){
        float hinge=peak((u-.568)*2.69)*plane;
        c=mix(c,vec3(.485,.332,.174),.294*hinge);
@@ -254,7 +260,7 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
  sheen+=vec3(.142,.217,.272)*edge*rim;
  if(part==8.){
    float stitch=.031*filigree*sat(webbing);
-   sheen*=.734+.342*(1.-r);
+   sheen*=kind==7.?.493+.216*(1.-r):.734+.342*(1.-r);
    sheen+=mix(vec3(.049,.086,.147),vec3(.236,.173,.087),smoothstep(.36,.79,c.r))*(.221*vein+stitch);
  }
 }

@@ -13,6 +13,16 @@ function normal(sample,s,t,flip=1){
  return a.cross(b).normalize().multiplyScalar(flip);
 }
 
+export function seatTail(p,rows,kind){
+ const [end,upper,lower]=rows[0];
+ const edge=1.-smooth(end,end+.062,p.x);
+ const y=clamp(2*(p.y-lower)/(upper-lower)-1,-1,1);
+ const fringe=.0018*Math.cos(y*17.3)+.0014*Math.sin(y*8.7);
+ const taper=kind===0?.0118:kind===3?.016:kind===2?.013:.015;
+ p.x-=edge*(.002+taper*(1.-y*y)+fringe);
+ p.z*=1.-edge*(kind===1?.86:.814);
+ return edge;
+}
 export function anatomy(kind,rows,eye,profile,skin,body,small=false){
  const copper=kind===1,silver=kind===0,goby=kind===3;
  const [ex,ey,er]=eye;
@@ -167,6 +177,31 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
    }
    skin(body,7,42,14,(u,f)=>[fold(u,f),normal(fold,u,f,side),u,f,side]);
 
+   // The small folded spine lies in a groove on either side of a
+   // tang’s tail stalk. The narrow white sheath on the yellow tang
+   // and the fold inside the regal tang’s yellow wedge have their own
+   // volume, including a broad foot and a fine edge facing the head.
+   if(kind===7||kind===2){
+     const lemon=kind===7;
+     const fold=(u,f)=>{
+       const span=Math.max(.001,Math.sin(PI*clamp(u,0,1)))**.726;
+       const t=2*f-1;
+       const x=lemon?304+70*u:336+101*u;
+       const line=lemon?570.6-1.16*span+.45*u:471.6+.91*span-1.67*u;
+       const extent=(lemon?9.61:8.79)*(.09+.91*span)*(1.18-.34*u);
+       const [a,b]=chart.at(x,line-t*extent);
+       const band=.5+.5*Math.cos(PI*t);
+       const rim=bell((t+.091-.126*u)/.224);
+       const height=(lemon?.0027:.00194)*(band+.411*rim)*span;
+       const tuck=.00076*smooth(.746,1,Math.max(Math.abs(t),Math.abs(2*u-1)));
+       const z=widthAt(a,b);
+       const point=v(a,b,side*z);
+       seatTail(point,rows,kind);
+       point.z+=side*(height-.00063-tuck);
+       return point;
+     };
+     skin(body,small?10:34,small?6:15,16,(u,f)=>[fold(u,f),normal(fold,u,f,side),u,f,side]);
+   }
    // Small paired nares sunk into a raised, irregular rim.
    for(let i=0;i<2;i++){
      const h=copper?ex+.034+i*.0062:ex+er*(kind===2?1.402+i*.174:1.308+i*.207);

@@ -22,17 +22,19 @@ function study(width,height,middle,up,knots,oculus,sections,jaw,tissue){
  const at=(u,v)=>[forward(u),lift(v)];
  function unwrap(profile){
    const lut=Array.from({length:1025},(_,i)=>profile(rows,i/1024));
-   return function(p,region){
-     const {x,y,z}=p;
-     if(region>=5&&region<=9)return bank(x,y);
+   function locate(x){
      let a=0,b=1024;
      while(b>a+1){
        const k=(a+b)>>1;
        if(lut[k][0]<x)a=k;else b=k;
      }
      const l=lut[a],h=lut[b],w=clamp((x-l[0])/(h[0]-l[0]),0,1);
-     let u=mix(l[4],h[4],w);
-     const top=mix(l[1],h[1],w),bottom=mix(l[2],h[2],w);
+     return [mix(l[4],h[4],w),mix(l[1],h[1],w),mix(l[2],h[2],w)];
+   }
+   function map(p,region){
+     const {x,y,z}=p;
+     if(region>=5&&region<=9)return bank(x,y);
+     let [u,top,bottom]=locate(x);
      const s=clamp((y-bottom)/(top-bottom),0,1),t=2*s-1;
      // Reserve a strip of the UV chart for the arc around the spine
      // and keel. Both flanks meet on those curves. Keep lips and socket
@@ -46,7 +48,13 @@ function study(width,height,middle,up,knots,oculus,sections,jaw,tissue){
      const seam=smooth(eye[0]+eye[2],.49,x);
      u-=seam*Math.min(6.,Math.abs(z)*248);
      return [(u+.5)/width,(middle-v/up+.5)/height];
+   }
+   // Signed height from the skin at the dorsal and anal fin roots.
+   map.clearance=(x,y)=>{
+     const [,top,bottom]=locate(x);
+     return Math.max(y-top,bottom-y);
    };
+   return map;
  }
  return {eye,rows,at,bank,unwrap,muzzle,tissue,width,height,up};
 }

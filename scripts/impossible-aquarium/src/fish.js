@@ -4,7 +4,7 @@ import {v,unit,TAU,PI,meshData,mix,clamp,smooth,put,blendAlpha} from './base.js'
 import {common,lens,marine} from './light.js';
 import {iris,makeEye} from './eyes.js';
 import {nacre} from './scales.js';
-import {anatomy,breathe} from './anatomy.js';
+import {anatomy,breathe,seatTail} from './anatomy.js';
 
 import {chain,flex,moveSection} from './spine.js';
 import {finShade,veil} from './veils.js';
@@ -96,13 +96,7 @@ export function makeModel(kind,light){
      if(region===0){
        // The tail stock narrows into the caudal membrane along a bent
        // margin, with the shorter medial rays emerging first.
-       const [end,upper,lower]=rows[0];
-       const edge=1.-smooth(end,end+.062,p.x);
-       const y=clamp(2*(p.y-lower)/(upper-lower)-1,-1,1);
-       const fringe=.0018*Math.cos(y*17.3)+.0014*Math.sin(y*8.7);
-       const taper=kind===0?.0118:kind===3?.016:kind===2?.013:.015;
-       p.x-=edge*(.002+taper*(1.-y*y)+fringe);
-       p.z*=1.-edge*(kind===1?.86:.814);
+       const edge=seatTail(p,rows,kind);
        if(edge>.001&&kind!==1){
          const st=chart.bank(p.x,p.y);
          d.st[d.st.length-2]=mix(d.st.at(-2),st[0],edge);
@@ -154,7 +148,18 @@ export function makeModel(kind,light){
    }
  }
  surfaces(kind,rows,light===true,profile,widthAt,skin,fin,body);
- const finish=d=>meshData(d.p,d.i,d.n,null,{feature:[d.meta,4],...(chart?{skinST:[d.st,2]}:{})});
+ const finish=d=>{
+   const attributes={feature:[d.meta,4]};
+   if(kind===2||kind===7){
+     const uvw=new Float32Array(d.p.length);
+     for(let j=0,k=0;j<uvw.length;j+=3,k+=2){
+       uvw[j]=d.st[k];uvw[j+1]=d.st[k+1];
+       uvw[j+2]=unwrap.clearance(d.p[j],d.p[j+1]);
+     }
+     attributes.skinST=[uvw,3];
+   }else if(chart)attributes.skinST=[d.st,2];
+   return meshData(d.p,d.i,d.n,null,attributes);
+ };
  const model={body:finish(body),fin:finish(fin),optic};
  model.fin.setAttribute('mount',new T.Float32BufferAttribute(fin.mount,3));
  cache.set(id,model);return model;
@@ -162,8 +167,9 @@ export function makeModel(kind,light){
 
 const swim=common+lens+strokes+flex+`
 attribute vec4 feature;
-attribute vec2 skinST;
+attribute vec3 skinST;
 varying vec2 stPlate;
+varying float webBase;
 uniform float kind;
 #ifndef SCHOOL
  uniform float variant,finPhase,speed,brake,bend;
@@ -187,7 +193,7 @@ varying vec3 P,N,local;
 varying vec4 tag;
 void main(){
  local=position;tag=feature;
- stPlate=skinST;
+ stPlate=skinST.xy;webBase=skinST.z;
  vec3 p=position,n=normal;
  #ifdef SCHOOL
   mat4 space=modelMatrix*instanceMatrix;
@@ -238,6 +244,7 @@ void main(){
 
 const colorFish=common+'\n#define SWIMMER\n'+marine+`
 uniform float finPhase,kind,visibility,stock;
+varying float webBase;
 #ifdef SCHOOL
 #define variant (schooling.x)
 #else
@@ -325,7 +332,8 @@ void main(){
     cornea(c,sheen,n,V);
  }else if(part==11.){
    vec3 cheek=c,gleam=vec3(.0),skull=n;
-   if(kind==3.)enamel(cheek,skull,gleam,V,H,p,tint,salt,seedling);
+   if(kind==3.||kind==2.||kind==7.)enamel(cheek,skull,gleam,V,H,p,tint,salt,seedling);
+   if(kind==2.||kind==7.)overlap(cheek,skull,gleam,V,H,salt,seedling);
    float brow=.5+.5*sin(6.2831853*r);
    float seam=band(u,.151+.047*salt.x,.062,.087);
    c*=.572+.428*smoothstep(.079,.523,u);
@@ -334,13 +342,14 @@ void main(){
    c+=vec3(.039,.039,.029)*lip;
    c*=1.+.31*salt.z+.197*seedling.y;
    sheen=vec3(.223,.267,.279)*(.213+.369*lip)*pow(sat(dot(n,H)),47.);
-   if(kind==3.){
-     float blend=smoothstep(.113,.671,u);
+   if(kind==3.||kind==2.||kind==7.){
+     float blend=kind==3.?smoothstep(.113,.671,u):smoothstep(.026,.539,u);
      sheen=mix(sheen,gleam,blend);
      c=mix(c,cheek,blend);
      n=normalize(mix(n,skull,blend));
    }
  }else if(part==15.){
+   vec3 muscle=c,backlight=vec3(.0),shoulder=n;
    float comb=.73+.26*cos(12.*sin(6.2831853*u)*r+.31);
    float border=band(r,.52,.115,.216);
    c*=.802-.173*border+.126*comb;
@@ -349,6 +358,14 @@ void main(){
    vec3 plane=normalize(cross(bodyX,bodyY));
    n=normalize(mix(n,dot(plane,n)>0.?plane:-plane,.54));
    sheen=vec3(.081,.088,.109)*pow(sat(dot(n,H)),31.);
+   if(kind==2.||kind==7.){
+     enamel(muscle,shoulder,backlight,V,H,p,tint,salt,seedling);
+     overlap(muscle,shoulder,backlight,V,H,salt,seedling);
+     float collar=1.-smoothstep(.16,.84,r);
+     c=mix(muscle,c,collar*.39);
+     n=normalize(mix(shoulder,n,collar*.53));
+     sheen=mix(backlight,sheen,collar*.437);
+   }
  }else if(part==12.){
    c=mix(vec3(.094,.021,.013),vec3(.002,.002,.001),smoothstep(.0,.39,r));
    if(kind==3.){
@@ -362,6 +379,15 @@ void main(){
      c+=vec3(.086,.036,.018)*tongue;
      sheen=vec3(.056,.061,.069)*peak((r-.083-.041*fold)*29.)*fold;
    }
+ }else if(part==16.){
+   float flute=2.*r-1.+.091-.126*u;
+   float grain=.866+.271*seedling.b+.143*salt.r-.18*(1.-smoothstep(.0,.63,u));
+   float stripe=peak((flute-.127)/.184);
+   float slit=peak((flute+.13)/.102);
+   vec3 sheath=kind==7.?vec3(1.227,1.109,.823):vec3(1.332,.749,.017);
+   c=mix(c,sheath*grain,(1.-smoothstep(.359,.96,abs(flute)))*.728);
+   c*=1.-.476*slit+.119*stripe;
+   sheen=vec3(.761,.809,.736)*stripe*(.084+.687*pow(sat(dot(n,H)),48.));
  }else if(part==14.){
    float lamella=pow(sat(sin(338.*r+.66*u+.246*salt.x)),3.);
    c=mix(vec3(.191,.036,.023),vec3(.012,.004,.005),smoothstep(.064,.495,u));
@@ -387,6 +413,33 @@ void main(){
  if(part==14.||part==12.)light*=.579;
  if(kind==0.&&part==0.)light+=vec3(.066,.088,.094)*sq(1.-abs(n.y))*(.013+day*.243);
  if(kind==3.)light+=c*vec3(.225,.152,.078)*day;
+ if((kind==2.||kind==7.)&&(part==0.||part==6.||part==7.)){
+   // Taper the thickness of the muscle into the median fins. Across
+   // their junction both materials use the same irradiance and pigment.
+   float front=mix(.129,kind==2.?.268:.221,step(.0,p.y));
+   float reach=smoothstep(-.323,-.247,p.x)*(1.-smoothstep(front-.053,front+.057,p.x));
+   float root=reach*(1.-smoothstep(.001,webBase<0.?.028:.044,abs(webBase)));
+   if(root>.001){
+     vec3 normal=normalize(cross(bodyX,bodyY));
+     normal=dot(normal,V)>.0?normal:-normal;
+     vec3 fall=normalize(normal+.108*bodyY*sign(p.y));
+     vec3 web=illumination(P,fall,1.,.441);
+     web/=1.+(kind==7.?.47:.327)*max(.0,lum(web)-.619);
+     vec3 tissue=decodeStudy(tint);
+     float fibre=.5+.5*cos(291.*p.x-179.*abs(p.y)+.473*salt.r);
+     if(kind==7.){
+       float rootGold=smoothstep(.041,.4,tint.r-tint.b);
+       tissue=mix(vec3(1.281,.763,.008),tissue*vec3(1.164,1.043,.767),rootGold*.798);
+       tissue+=vec3(.117,.064,.009)*sat(.51+.37*fibre+.219*seedling.z);
+     }else{
+       tissue+=vec3(.013,.032,.087)*smoothstep(.037,.54,c.b-c.r);
+     }
+     vec3 seam=web*tissue*(.959+.06*fibre+.154*salt.x);
+     seam+=day*(kind==2.?vec3(.005,.009,.021):vec3(.089,.061,.008));
+     light=mix(light,seam,root*.909);
+     alpha=mix(alpha,.986,root);
+   }
+ }
  if(kind==0.&&part!=1.)light*=1.+day*vec3(.17,.21,.32);
  if(kind==2.&&part!=1.){
    float coral=sat(tint.b-tint.r);

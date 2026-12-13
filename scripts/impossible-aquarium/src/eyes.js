@@ -11,21 +11,22 @@ export function makeEye(eye,kind,widthAt,skin,body,fit){
  const axis=v(clamp(advance,.077,goby?.289:.51),clamp(slope,.011,goby?.74:.44),1).normalize();
  const localX=v(axis.z,0,-axis.x).normalize();
  const localY=v().crossVectors(axis,localX);
- const centre=v(x,y,widthAt(x,y)+(goby?.18:-.064)*R);
- const rise=goby?.602:kind===1?.452:kind===0?.498:.504;
+ const surgeon=kind===2||kind===7;
+ const centre=v(x,y,widthAt(x,y)+(goby?.18:surgeon?-.051:-.064)*R);
+ const rise=goby?.602:kind===1?.452:kind===0?.498:surgeon?.403:.504;
  const spot=(a,r,h)=>centre.clone().addScaledVector(localX,Math.cos(a)*R*r)
        .addScaledVector(localY,Math.sin(a)*R*r).addScaledVector(axis,h*R);
  const depth=r=>rise*Math.sqrt(Math.max(.0,1-.893*r*r))-.116;
  function rim(u,t){
    const a=u*TAU;
    const b=Math.sin(a);
-   const r=mix(.903,(goby?1.427:kind===1?1.204:1.313)+.038*b,t)+.024*Math.cos(3*a)*t;
+   const r=mix(.903,(goby?1.427:kind===1?1.204:surgeon?1.57:1.313)+.038*b,t)+.024*Math.cos(3*a)*t;
    const height=.049+.044*Math.exp(-((t-.226)**2)*63)+.037*Math.max(0,b)+.011*Math.sin(6.*a);
-   const p=spot(a,r,height);
+   const p=spot(a,r,surgeon?height*.777:height);
    // A high-set eye curves up over the head. Take the outer ring
    // down the forehead to a point just below the skin on its own side.
    const anchor=fit(p.x,p.y,p);
-   p.lerp(anchor,smooth(goby?.18:.14,goby?1.:.93,t));
+   p.lerp(anchor,smooth(goby?.18:surgeon?.012:.14,goby?1.:surgeon?.858:.93,t));
    if(goby){
      const top=smooth(-.04,.83,b);
      p.y+=.0013*top*Math.sin(Math.PI*t);
@@ -147,7 +148,8 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  if(kind==2.)pigment=surf*.448+tin*vec3(.027,.024,.044);
  else if(kind==0.)pigment=mix(surf*vec3(1.193,1.039,.952),tin,.463);
  else if(kind==3.)pigment=mix(surf,mix(tin,gold,.55),.45);
- else if(kind==7.)pigment=mix(surf,gold,.45);
+ else if(kind==7.)pigment=mix(surf,gold,.412)*vec3(.831,1.159,.855)
+   +vec3(.327,.213,.036)*peak((r-.816)*8.18)*(.6+glints);
  else if(kind==4.)pigment=surf*vec3(1.37,.87,1.09)+.076*gold;
  else if(kind==5.)pigment=mix(surf,tin,.149);
  else if(kind==6.)pigment=mix(surf,tin,.296);
