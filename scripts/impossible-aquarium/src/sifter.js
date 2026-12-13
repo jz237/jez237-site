@@ -1,6 +1,9 @@
 import * as T from 'three';
 import {v,TAU,rng,smooth} from './base.js';
 import {common,lens,marine} from './light.js';
+import {plume} from './silt.js';
+import {moveSection} from './spine.js';
+import {receiver} from './penumbra.js';
 import {perch} from './perch.js';
 import {watchman,dig,face} from './life.js';
 import {flank} from './fish.js';
@@ -15,35 +18,42 @@ const dust=common+lens+`
  attribute vec3 shell;
  varying vec3 P,N,C;
  void main(){
-   vec3 axis=normalize(position);
-   float edge=.847+.237*fract(position.x*7.3+position.y*5.711+shell.y*16.18);
-   P=(instanceMatrix*vec4(position*edge,1.)).xyz;
+   // Abraded grains, limestone flakes and the occasional darker chip.
+   float seed=dot(shell,vec3(23.417,12.434,3.776));
+   float edge=fract(dot(position,vec3(7.3,5.711,4.17))+seed);
+   vec3 q=position*(.826+.297*edge);
+   q.z+=.166*q.x*q.x*(fract(seed*4.7)-.5);
+   q.y-=(.146+.177*fract(seed))*q.z*q.x;
+   P=(instanceMatrix*vec4(q,1.)).xyz;
    mat3 m=mat3(instanceMatrix);
-   vec3 t=normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
-   N=normalize(m*mix(t,axis*length(t),.569));
-   C=shell;
+   vec3 d=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
+   N=normalize(m*(position/d));
+   C=shell*(1.+.117*position.z+.208*(edge-.5));
    gl_Position=projectWet(P);
  }
 `;
-const shade=common+marine+`
+const shade=common+marine+receiver+`
  varying vec3 P,N,C;
  void main(){
-   vec3 n=normalize(N);
-   vec3 l=illumination(P,n,.824,.19);
+   vec3 plane=cross(dFdx(P),dFdy(P));
+   vec3 n=normalize(normalize(N)+.554*plane*inversesqrt(max(1.e-27,dot(plane,plane))));
+   vec2 filterLight=shelterBelow(P);
+   vec3 l=illumination(P,n,.824,.19,filterLight.x);
    vec3 h=normalize(sun+normalize(cameraPosition-P));
    float glint=pow(sat(dot(n,h)),41.);
    // Pale fragments scatter skylight internally, including in the shadow
    // of the fin. Their broken, flatter faces occasionally flash.
-   float cool=.083+.137*sat(n.y+.33)+.059*sat(dot(n,sun));
-   vec3 c=l*(C+glint*vec3(.411,.426,.381));
+   float cool=.071+.124*sat(n.y+.33)+.037*sat(dot(n,sun));
+   vec3 c=l*(C+glint*vec3(.35,.326,.281));
    c+=C*vec3(1.034,.971,.806)*cool*(.073+day);
-   gl_FragColor=oceanColor(c,P);
+   gl_FragColor=oceanColor(c*mix(1.,filterLight.y,.48),P);
  }
 `;
 
 export function sift(w){
  const {goby:fish}=w.life,R=rng(114),N=w.mobile?138:246;
- const geometry=new T.IcosahedronGeometry(1,0);
+ const dusting=plume(w,N);
+ const geometry=new T.IcosahedronGeometry(1,1);
  const coat=new T.InstancedBufferAttribute(new Float32Array(N*3),3);
  geometry.setAttribute('shell',coat);
  const material=new T.ShaderMaterial({uniforms:w.U,vertexShader:dust,fragmentShader:shade});
@@ -56,14 +66,14 @@ export function sift(w){
  for(let i=0;i<N;i++){
    const size=R(),large=size**1.895;
    const radius=.000194+.000566*large;
-   const shade=R(.697,1.224)*(.98-.761*R()**6);
-   const rust=R()**3;
+   const shade=R(.532,1.144)*(.998-.782*R()**4.284);
+   const rust=R()**2.13,cool=.142*((i+4)%7===0?1:0);
    const burst=i%6;
    const launch=.197+burst*.083+R(0,.061)+R()**3*.058;
    particles.push({
      i,launch,side:i%2?1:-1,k:R(.128,.68),radius,
      width:R(.547,1.),height:R(.44,.867),
-     coat:v(shade*(.941+.161*rust),shade*(.881-.28*rust),shade*(.786-.44*rust)),
+     coat:v(shade*(.935+.131*rust-cool),shade*(.819-.31*rust-.277*cool),shade*(.671-.467*rust+cool)),
      settle:.051+.061*size+.056*R(),jet:R(.071,.213),lift:R(-.042,.057),
      back:R(.079,.276),spin:R(5.,41.),turn:R(2.,29.),start:R(0,TAU),phase:R(0,TAU),
      turbulence:R(.00051,.0037),decay:R(.059,.142),hops:R(.079,.19),cycle:-Infinity,
@@ -125,11 +135,13 @@ export function sift(w){
    const markers=w.U.watchman.value;
    for(let j=0;j<keel.length;j++){
      const [x,y,r]=keel[j];
-     at.set(x,y,0).multiplyScalar(fish.size).applyQuaternion(fish.q).add(fish.p);
+     const chain=fish.uniforms.vertebrae.value;
+     at.set(moveSection(chain,x,0,0),y,moveSection(chain,x,0,1)).multiplyScalar(fish.size).applyQuaternion(fish.q).add(fish.p);
      markers[j].set(at.x,at.y,at.z,r*fish.size);
    }
-   grains.visible=w.camera.position.distanceToSquared(fish.p)<13.69;
-   if(!grains.visible)return;
+   const range=w.camera.position.distanceToSquared(fish.p);
+   grains.visible=range<13.69;
+   if(!grains.visible){dusting.finish();return}
    let count=0;
    for(const p of particles){
      const cycle=Math.floor((e-p.launch)/period);
@@ -137,6 +149,7 @@ export function sift(w){
      if(age>2.35)continue;
      if(p.cycle!==cycle||cut)begin(p,cycle,e,age);
      if(!p.live)continue;
+     if(range<3.45)dusting.spill(p,age);
      const landed=age-p.landing;
      if(landed>p.hops+.37)continue;
      const a=age<=p.landing?age:p.landing;
@@ -160,6 +173,7 @@ export function sift(w){
    }
    coat.needsUpdate=grains.instanceMatrix.needsUpdate=true;
    grains.count=count;grains.visible=count>0;
+   dusting.finish();
  }
- return Object.assign(update,{grains,particles,position});
+ return Object.assign(update,{grains,particles,position,cloud:dusting.cloud});
 }

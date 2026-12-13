@@ -6,6 +6,7 @@ import {gallery} from './gallery.js';
 import {beads} from './beads.js';
 import {clearance,waterFront} from './surface.js';
 import {chooseGrowth} from './growth.js';
+import {sandLight} from './penumbra.js';
 import {upwelling} from './sandlight.js';
 
 const filter=`
@@ -214,6 +215,7 @@ export function stage(canvas,{test=false}={}){
    gl.flush();
  }
  function bake(){
+   if(api.life)api.localShade=sandLight(api);
    immutable(sky.geometry);
    for(const patch of api.plants?.list||[])immutable(patch.geometry);
    for(const patch of api.fragments||[])immutable(patch.geometry);
@@ -225,6 +227,7 @@ export function stage(canvas,{test=false}={}){
    renderer.compile(scene,camera);
    caustics.render(renderer);shadows(true);shadows(false);U.shOn.value=1;
    bounce=upwelling(api);bounce?.();
+   api.localShade?.update(true);
    U.capture.value=1;sky.visible=false;
    ocean.visible=false;
    new T.CubeCamera(.04,70,chamber).update(renderer,scene);
@@ -323,6 +326,7 @@ export function stage(canvas,{test=false}={}){
    if(sunMoved){placeLight();shadows(true)}
    if(sunMoved||frames%2===0||U.low.value<.5||U.photo.value)shadows(false);
    if(!U.low.value||sunMoved||frames%2===0||U.photo.value)bounce?.();
+   api.localShade?.update();
    frames++;
    const y=camera.position.y,dist=6+clearance(U,camera.position);
    // Skip the floor reflection if the lower ray of the view clears

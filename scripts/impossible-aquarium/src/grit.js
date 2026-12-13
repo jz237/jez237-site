@@ -2,30 +2,11 @@
 // and the underlying sand share a shadow and a shallow feeding hollow.
 import * as T from 'three';
 import {v,rng,smooth,TAU,up,unit,col} from './base.js';
+import {receiver} from './penumbra.js';
 import {common,marine,lens} from './light.js';
 const width=.53,depth=.3975,x0=-.065,z0=1.736;
 export const hollow=/*glsl*/`
- uniform vec4 watchman[5];
- float belowGoby(vec3 p){
-   vec3 d=p-watchman[2].xyz;
-   if(dot(d,d)>.064)return 1.;
-   float cover=0.;
-   for(int j=0;j<4;j++){
-     vec4 a=watchman[j],b=watchman[j+1];
-     vec3 axis=b.xyz-a.xyz;
-     float t=sat(dot(axis,p-a.xyz)/max(.000001,dot(axis,axis)));
-     vec4 point=mix(a,b,t);
-     vec3 delta=p-point.xyz;
-     float height=max(0.,-delta.y),radius=max(.00001,point.w);
-     vec2 reach=delta.xz+height*.21*sun.xz;
-     float penumbra=radius+.764*height;
-     float loss=radius/(radius+height);
-     float dim=exp(-dot(reach,reach)/(penumbra*penumbra));
-     cover=max(cover,dim*loss);
-   }
-   return 1.-.813*cover;
- }
-
+ ${receiver}
  vec2 grainUV(vec3 p){
    return (p.xz-vec2(${x0},${z0}))/vec2(${width},${depth})+.5;
  }
@@ -79,8 +60,9 @@ const fragment=common+marine+hollow+/*glsl*/`
    vec3 v=normalize(cameraPosition-P);
    float coat=.36+.53*smoothstep(-.198,.637,edge)+.097*sat(n.y);
    float sky=.38+.62*texture2D(contacts,P.xz*.1+.5).r;
-   float shade=belowGoby(P)*sky;
-   vec3 clear=illumination(P,n,opening,.183);
+   vec2 filterLight=shelterBelow(P);
+   float shade=filterLight.y*sky;
+   vec3 clear=illumination(P,n,opening,.183,filterLight.x);
    float glint=pow(sat(dot(normalize(sun+v),n)),37.);
    vec3 silica=texture2D(stone,P.xz*22.83).rgb;
    float tint=.868+.143*n.y+.092*sat(dot(n,sun))+.296*(silica.g-.5);

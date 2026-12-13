@@ -14,6 +14,7 @@ export function lighting(){
     sun:unit(v(-.46,.85,-.23).normalize()), shadow:unit(black), swimmerShadow:unit(black),
     sunMat:unit(new T.Matrix4()), shOn:unit(0), capture:unit(0), mirror:unit(black),
     mirrorVP:unit(new T.Matrix4()), eyeSize:unit(new T.Vector2()), wCam:unit(new T.Matrix4()),invP:unit(new T.Matrix4()),
+    sandImage:unit(black),sandStrength:unit(0),sandSun:unit(new T.Matrix4()),
     watchman:unit(Array.from({length:5},()=>new T.Vector4())),vault:unit(new T.Vector4()),porter:unit(Array.from({length:10},()=>v())),
     visitor:unit(new T.Vector4()),cleft:unit(new T.Vector4(0,0,0,0)),grips:unit(Array.from({length:58},()=>new T.Vector4())),
     pulses:unit(Array.from({length:8},()=>new T.Vector4(0,1,0,100))),
@@ -169,8 +170,8 @@ vec3 sandReturn(vec3 p,vec3 n,float ao){
  float range=max(.0,p.y+6.-radiance.w*4.);
  return radiance.rgb*area*(.21+.79*ao)*exp(-vec3(.298,.202,.164)*range);
 }
-vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
- float above=sat(.56+.095*p.y), direct=shadeAt(p,n);
+vec3 illumination(vec3 p,vec3 n,float ao,float translucency,float visibility){
+ float above=sat(.56+.095*p.y), direct=shadeAt(p,n)*visibility;
  float ndl=dot(n,sun);
  float ca=caustic(p);
  vec3 sky=vec3(.302,.47,.692)*(.622+.401*n.y)+vec3(.107,.181,.229)*(.5-.5*n.y);
@@ -202,6 +203,9 @@ vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  energy+=vec3(.786,1.036,1.218)*flash*(.014+backscatter*bounce*1.74/(.91+.389*dot(impact,impact)));
  energy+=moon*vec3(.13,.169,.102)*ao*(.23+above+.37*h);
  return energy*mix(vec3(.018,.067,.16)+vec3(.02,.1,.19)*stars,vec3(1.),day);
+}
+vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
+ return illumination(p,n,ao,translucency,1.);
 }
 vec3 wet(vec3 color,vec3 p){
  vec3 eye=cameraPosition;float d=length(p-eye);

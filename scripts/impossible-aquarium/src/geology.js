@@ -108,7 +108,8 @@ const material=common+marine+minerals+`
    c*=.74+.26*smoothstep(.104,.423,grain.a);
    c*=.49+.51*ao;
    c*=.14+.86*texture2D(contacts,P.xz*.1+.5).r;
-   c*=sandContact(P)*belowGoby(P);
+   vec2 filterLight=shelterBelow(P);
+   c*=sandContact(P)*filterLight.y;
    vec2 where=grainUV(P);
    float islands=texture2D(gritShadow,where).r;
    float scooped=scooping(P);
@@ -148,7 +149,11 @@ const material=common+marine+minerals+`
    c=limestone(P,n,nw,ao,fat,detail,sand);
    c*=shelter(P);
  #endif
-   vec3 color=c*illumination(P,n,ao,.0);
+   #ifdef IS_SAND
+     vec3 color=c*illumination(P,n,ao,.0,filterLight.x);
+   #else
+     vec3 color=c*illumination(P,n,ao,.0);
+   #endif
    color*=.72+.28*ao;
    #ifndef IS_SAND
      vec3 mouth=P-vault.xyz;
