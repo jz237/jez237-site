@@ -1,6 +1,10 @@
+import {fins as surfaces,articulate,rayLight} from './fins.js';
 import * as T from 'three';
-import {v,unit,rng,TAU,PI,meshData,mix,clamp,sat,smooth,col,put,blendAlpha} from './base.js';
+import {v,unit,TAU,PI,meshData,mix,clamp,smooth,put,blendAlpha} from './base.js';
 import {common,lens,marine} from './light.js';
+import {iris} from './eyes.js';
+import {nacre} from './scales.js';
+import {anatomy,breathe} from './anatomy.js';
 
 // Cross sections from caudal peduncle toward snout, in body lengths.
 // x, back line, belly line, half thickness.
@@ -8,22 +12,28 @@ const silver=[
  [-.319,.021,-.019,.011],[-.27,.029,-.022,.015],[-.215,.043,-.032,.022],
  [-.138,.068,-.054,.036],[-.035,.097,-.076,.055],[.055,.111,-.091,.063],
  [.143,.115,-.097,.066],[.239,.11,-.091,.062],[.319,.090,-.074,.056],
- [.382,.062,-.052,.045],[.443,.034,-.026,.028],[.484,.024,-.015,.016],[.497,.018,-.003,.003]];
+ [.382,.062,-.052,.045],[.443,.034,-.026,.028],[.484,.024,-.015,.016],[.497,.017,-.002,.01]];
 const copper=[
  [-.347,.041,-.035,.011],[-.31,.048,-.048,.022],[-.269,.105,-.121,.032],
  [-.23,.172,-.169,.049],[-.144,.249,-.231,.057],[-.049,.299,-.256,.067],
  [.046,.317,-.257,.071],[.122,.299,-.237,.068],[.194,.251,-.21,.058],
- [.264,.184,-.162,.048],[.313,.113,-.122,.039],[.344,.053,-.097,.031],
- [.374,-.003,-.068,.022],[.409,-.017,-.056,.016],[.456,-.016,-.047,.013],[.483,-.009,-.04,.012],[.497,-.012,-.037,.01]];
+ [.264,.184,-.162,.048],[.313,.113,-.122,.039],[.344,.059,-.097,.031],
+ [.374,.003,-.068,.022],[.409,-.017,-.056,.016],[.456,-.016,-.047,.013],[.483,-.009,-.04,.012],[.497,-.012,-.037,.01]];
 const tang=[
  [-.35,.031,-.032,.011],[-.313,.051,-.05,.016],[-.274,.102,-.099,.029],
  [-.201,.171,-.15,.046],[-.084,.211,-.191,.06],[.041,.224,-.211,.07],
  [.174,.216,-.207,.075],[.293,.18,-.176,.064],[.369,.126,-.13,.056],
- [.424,.066,-.096,.033],[.465,.011,-.07,.021],[.493,-.024,-.053,.009]];
+ [.424,.066,-.096,.033],[.465,.011,-.07,.021],[.493,-.023,-.051,.014]];
+const yellow=[
+ [-.352,.029,-.028,.013],[-.309,.046,-.051,.019],[-.286,.093,-.109,.028],
+ [-.232,.162,-.177,.048],[-.137,.231,-.225,.057],[-.012,.262,-.241,.07],
+ [.119,.251,-.219,.066],[.217,.216,-.191,.054],[.32,.136,-.153,.046],
+ [.377,.061,-.102,.031],[.409,.015,-.078,.019],[.451,-.018,-.062,.013],
+ [.486,-.026,-.054,.011],[.498,-.026,-.049,.009]];
 const perch=[
  [-.33,.031,-.029,.013],[-.217,.051,-.038,.023],[-.08,.077,-.061,.04],
  [.091,.101,-.079,.069],[.219,.118,-.091,.089],[.328,.117,-.092,.093],
- [.419,.092,-.07,.078],[.471,.056,-.043,.053],[.491,.037,-.024,.024]];
+ [.419,.092,-.075,.078],[.47,.062,-.051,.062],[.49,.031,-.031,.04]];
 const small=[
  [-.35,.023,-.022,.012],[-.257,.046,-.04,.022],[-.191,.106,-.089,.045],
  [-.093,.15,-.13,.064],[.065,.17,-.148,.078],[.18,.166,-.143,.073],
@@ -33,36 +43,62 @@ const lantern=[
  [.007,.177,-.143,.079],[.156,.179,-.147,.091],[.257,.159,-.124,.092],[.365,.125,-.092,.077],
  [.432,.063,-.062,.057],[.482,.021,-.022,.029],[.496,.009,-.011,.009]];
 const dims=[
- [silver,[.368,.021,.032]], [copper,[.312,.046,.029]], [tang,[.342,.069,.031]], [perch,[.344,.094,.036]],
- [small,[.33,.041,.042]], [small,[.33,.042,.041]], [small,[.312,.055,.055]], [tang,[.352,.056,.031]], [lantern,[.328,.052,.066]]];
+ [silver,[.368,.021,.032]], [copper,[.307,.043,.0279]], [tang,[.342,.069,.031]], [perch,[.347,.091,.036]],
+ [small,[.33,.041,.042]], [small,[.33,.042,.041]], [small,[.312,.055,.055]], [yellow,[.319,.062,.0295]], [lantern,[.328,.052,.066]]];
 const cache=new Map();
 function profile(rows,u){
   const x=clamp(u,0,.999999)*(rows.length-1), i=x|0,t=x-i;
   const A=rows[Math.max(0,i-1)],B=rows[i],C=rows[i+1],D=rows[Math.min(i+2,rows.length-1)];
   return B.map((b,j)=>b+t*.5*(C[j]-A[j]+t*(2*A[j]-5*b+4*C[j]-D[j]+t*(3*(b-C[j])+D[j]-A[j]))));
 }
-// Height of the flank at a point in fish-local space. The cleaner uses the
-// same body section and swimming wave as the vertex program.
-export function flank(fish,x,y){
+// The shrimp uses the same section, ventilating gill cover and swimming
+// wave as the vertex program. The central body rides above the smooth
+// flank. The feet also need the raised surface of the operculum.
+const tables=new Map();
+export const gillEdge=f=>.206+.188*(f-.534)**2-.007*Math.sin(f*5.1+.8);
+export function flank(fish,x,y,foot=false){
  const rows=dims[fish.kind][0],s=fish.size;
  x/=s;y/=s;
- let lo=0,hi=1;
- for(let n=0;n<12;n++){
-   const u=(hi+lo)/2;
-   if(profile(rows,u)[0]<x)lo=u;else hi=u;
+ let lut=tables.get(rows);
+ if(!lut){
+    lut=Array.from({length:1025},(_,j)=>profile(rows,j/1024));
+    tables.set(rows,lut);
  }
- const [,a,b,r]=profile(rows,(lo+hi)*.5);
- let c=clamp(2*(y-b)/(a-b)-1,-1,1);
+ let lo=0,hi=1024;
+ while(lo+1<hi){
+   const j=(lo+hi)>>1;
+   if(lut[j][0]<x)lo=j;else hi=j;
+ }
+ const A=lut[lo],B=lut[hi],u=clamp((x-A[0])/(B[0]-A[0]),0,1);
+ const a=mix(A[1],B[1],u),b=mix(A[2],B[2],u),r=mix(A[3],B[3],u);
+ const c=clamp(2*(y-b)/(a-b)-1,-1,1);
  let z=r*Math.sqrt(1-c*c)*(1+.12*c);
  z*=1.+.028*Math.sin((y-.028)*34)*smooth(.33,-.01,x);
  const U=fish.uniforms,t=U.finPhase.value;
+ if(foot&&fish.kind===2){
+   const f=(y-.014)/.235+.51;
+   const line=gillEdge(f);
+   const g=Math.max(0,Math.sin(PI*clamp(f,0,1))),edge=g**.62;
+   z-=.0034*Math.exp(-(((x-line)/.018)**2))*edge;
+   const e=U.time.value,v=U.variant.value;
+   const phase=e*5.73+7.36*v+.526*Math.sin(1.687*e+11.12*v)+.24*Math.sin(e*.713+2);
+   const breath=.5+.5*Math.sin(phase-1.93);
+   const lift=(.0006+.0139*breath*breath*(2.2-1.2*breath))*g**.73;
+   const widthAt=Math.max(.01,.33-.013*edge-line);
+   // The upper edge also travels a little towards the eye when it opens.
+   const advance=lift*(.315+.17*breath*breath*(2.2-1.2*breath));
+   const k=clamp((x-line-advance)/Math.max(.01,widthAt-advance),0,1);
+   const width=(.0036+.0048*Math.exp(-(((k-.127)/.173)**2)))*(1.-smooth(.107,.91,k));
+   const gill=width*edge-.0028*smooth(.55,.982,k)-.0014*(1.-edge)+lift*(1.-k)**2;
+   z+=Math.max(0,gill)*smooth(-.001,.001,x-line-advance);
+ }
  const wave=(.017+.077*U.speed.value)*Math.sin(t+x*8.1)+.16*U.bend.value;
  return s*(z+wave*smooth(-.26,.50,-x)+.0057*Math.sin(t+x*4.2));
 }
 export function makeModel(kind,light){
  const id=kind+':'+light;if(cache.has(id))return cache.get(id);
  const [rows,eye]=dims[kind];
- const isC=kind===1,isT=kind===2||kind===7,lamp=kind===8;
+ const lamp=kind===8;
  const data=()=>({p:[],i:[],n:[],meta:[]});
  const body=data(),fin=data();
  function skin(d,X,Y,region,fn){
@@ -81,15 +117,6 @@ export function makeModel(kind,light){
    let a=w*TAU,c=Math.cos(a),s=Math.sin(a);
    let y=mix(bot,top,.5+.5*c);
    let z=width*s*(1+.12*c);
-   if(!light){
-     // Narrow the caudal stalk and sink the mouth into the short premaxilla.
-     let taper=smooth(.92,1,u);
-     y=mix(y,(top+bot)*.5,taper*.51);
-     z*=1.-taper*.36;
-     z*=1.+.028*Math.sin((y-.028)*34)*smooth(.33,-.01,x);
-     z*=1.-.12*Math.exp(-sq((y-eye[1])/(1.42*eye[2]))-sq((x-eye[0])/(1.48*eye[2])));
-     if(isC)z*=1.-.075*Math.exp(-sq((x-.18)*27))*smooth(.19,.074,Math.abs(y));
-   }
    return v(x,y,z);
  }
  function widthAt(x,y){
@@ -99,107 +126,48 @@ export function makeModel(kind,light){
    const [,t,d,w]=profile(rows,(a+b)*.5);let c=clamp(2*(y-d)/(t-d)-1,-1,1);
    return w*Math.sqrt(1-c*c)*(1+.12*c);
  }
- skin(body,lamp?25:light?10:81,lamp?16:light?8:48,0,(s,t)=>{
-   let p=trunk(s,t),a=trunk(s+.0003,t).sub(trunk(s-.0003,t)),b=trunk(s,t+.0003).sub(trunk(s,t-.0003));
-   let n=b.cross(a).normalize();
-   return [p,n];
- });
- function oval(x,y,z,w,h,b,region,side=1){
-   skin(body,lamp?16:light?7:20,lamp?9:light?4:12,region,(i,j)=>{
-     let a=i*TAU,c=Math.cos(j*PI),s=Math.sin(j*PI);
-     let n=v(s*Math.cos(a),c,s*Math.sin(a));
-     let p=v(x+w*n.x,y+h*n.y,z+b*n.z);
-     return [p,v(n.x/w,n.y/h,n.z/b).normalize(),n.x,n.y,side];
+ let optic;
+ if(!light)optic=anatomy(kind,rows,eye,profile,skin,body);
+ else{
+   skin(body,lamp?25:10,lamp?16:8,0,(s,t)=>{
+     let p=trunk(s,t),a=trunk(s+.0003,t).sub(trunk(s-.0003,t)),b=trunk(s,t+.0003).sub(trunk(s,t-.0003));
+     return [p,b.cross(a).normalize()];
    });
- }
- const [ex,ey,er]=eye;
- for(const side of [-1,1]){
-   const z=widthAt(ex,ey);
-   oval(ex,ey,side*z*(light?1:.904),er*1.07,er*1.02,er*.543,1,side);
-   if(lamp){
-     // The subocular organ follows the cheek and tapers toward the snout.
-     // A small dark rim masks it when this individual changes course.
-     skin(body,16,6,10,(u,f)=>{
-       const k=u*2-1,t=f*2-1;
-       const x=ex-.007+k*.058,y=-.039+.007*k*k+.007*k+.023*t*Math.sqrt(Math.max(0,1.-k*k));
-       const z=widthAt(x,y)+.004+.012*(1.-k*k)*(1.-t*t);
-       return [v(x,y,side*z),v(.22+.68*k,-.14+.65*t,side).normalize(),k,t,side];
+   const [ex,ey,er]=eye;
+   for(const side of [-1,1]){
+     const z=widthAt(ex,ey);
+     skin(body,lamp?16:7,lamp?9:4,1,(i,j)=>{
+       const a=i*TAU,c=Math.cos(j*PI),s=Math.sin(j*PI);
+       const n=v(s*Math.cos(a),c,s*Math.sin(a));
+       const p=v(ex+er*1.07*n.x,ey+er*1.02*n.y,z*side+er*.543*n.z);
+       return [p,v(n.x/1.07,n.y/1.02,n.z/.543).normalize(),n.x,n.y,side];
      });
-   }
-   if(!light){
-     const x=isC?.177:kind===0?.247:.218;
-     const size=isC?.253:kind===0?.132:.211;
-     skin(body,16,26,2,(u,f)=>{
-       let a=x+u*.086+sq(f-.55)*.156;
-       let b=size*(f-.55)+(isC?-.018:-.005);
-       let c=widthAt(a,b)-.0042+.0105*(1.-u)*Math.pow(Math.sin(PI*f),.52);
-       let dx=(widthAt(a-.001,b)-widthAt(a+.001,b))*500,dy=(widthAt(a,b-.001)-widthAt(a,b+.001))*500;
-       return [v(a,b,c*side),v(dx+.124*(1-u),dy,side).normalize(),u,f,side];
-     });
-     const lip=rows.at(-1), lipY=(lip[1]+lip[2])*.5;
-     if(kind!==0)oval(lip[0]-.012+(side>0?.001:0),lipY+side*(isC?.0061:.0051),0,isC?.016:.017,isC?.0064:.0054,isC?.0108:.0115,3,side);
-     oval(ex+.037,ey-.016,widthAt(ex+.037,ey-.016)*side,.0037,.0027,.0027,4,side);
+     if(lamp){
+       // The subocular organ follows the cheek and tapers toward the snout.
+       // A small dark rim masks it when this individual changes course.
+       skin(body,16,6,10,(u,f)=>{
+         const k=u*2-1,t=f*2-1;
+         const x=ex-.007+k*.058,y=-.039+.007*k*k+.007*k+.023*t*Math.sqrt(Math.max(0,1.-k*k));
+         const z=widthAt(x,y)+.004+.012*(1.-k*k)*(1.-t*t);
+         return [v(x,y,side*z),v(.22+.68*k,-.14+.65*t,side).normalize(),k,t,side];
+       });
+     }
    }
  }
- // The tail is a fan of separate tapered rays, joined by thin tissue.
- const root=rows[0][0]+.017,tailH=isC?.118:isT?.148:kind===3?.08:kind===6?.23:.146;
- skin(fin,light?5:18,light?10:64,5,(u,j)=>{
-   let t=j*2-1,h=Math.abs(t),fork=kind===0?.124:isC?-.019:isT?.047:kind===3?-.032:.091;
-   let p=v(mix(root,(isC?-.476:-.51)+fork*(1.-Math.pow(h,1.72))+.0028*Math.cos(j*PI*42)+.0035*Math.sin(j*15),u),
-      mix((isC?.039:.022)*t,tailH*t*(1.-.049*sq(h)),u),.011*Math.sin(u*3.1)*(1.-.29*h));
-   return [p,v(.06,-.07*t,1).normalize(),j,u,0];
- });
- function sail(sign,xs){
-   skin(fin,lamp?18:light?8:92,lamp?5:light?2:12,sign>0?6:7,(u,w)=>{
-     const [x,y,a,b]=profile(xs,u);
-     let spines=(isC?.0058:.0028)*Math.sin(u*63.*PI+.8)*(1.-.64*u)+.0016*Math.sin(u*32);
-     let notch=isC&&sign>0?.049*Math.exp(-sq((u-.53)*41)):0;
-     let p=v(mix(x,a,w),sign*mix(y,b-notch+spines,w),Math.sin(u*7.4+w*3.)*.006*w);
-     return [p,v(0,.046*sign,1).normalize(),u,w,sign];
-   });
- }
- if(isC){
-   sail(1,[[.20,.235,.20,.252],[.134,.251,.142,.329],[.07,.262,.062,.36],[-.014,.25,-.036,.392],[-.107,.196,-.147,.407],[-.175,.12,-.227,.398],[-.227,.074,-.289,.343],[-.26,.039,-.312,.196],[-.308,.018,-.324,.035]]);
-   sail(-1,[[.089,.223,.082,.251],[-.057,.214,-.1,.312],[-.148,.182,-.235,.329],[-.219,.093,-.301,.277],[-.28,.034,-.324,.159],[-.314,.016,-.318,.04]]);
- }else if(isT){
-   sail(1,[[.255,.139,.253,.189],[.118,.182,.113,.262],[-.04,.15,-.132,.273],[-.161,.132,-.275,.217],[-.259,.069,-.318,.148],[-.3,.039,-.298,.046]]);
-   sail(-1,[[.105,.176,.098,.218],[-.026,.163,-.061,.226],[-.17,.091,-.231,.206],[-.252,.048,-.334,.125],[-.295,.033,-.298,.034]]);
- }else if(lamp){
-   sail(1,[[.164,.16,.155,.18],[.144,.163,.08,.25],[.096,.16,.041,.239],[.058,.161,.011,.189]]);
-   sail(1,[[.009,.159,.0,.18],[-.034,.151,-.096,.213],[-.119,.109,-.18,.163],[-.183,.081,-.237,.123],[-.235,.059,-.256,.077]]);
-   sail(-1,[[-.038,.116,-.081,.141],[-.103,.084,-.179,.179],[-.174,.061,-.224,.123],[-.212,.05,-.247,.089]]);
- }else{
-   const k=kind>=4?1.42:1;
-   sail(1,[[.155,.081*k,.146,.118*k],[.096,.085*k,kind===6?-.14:.027,(kind===6?.249:.168)*k],[.036,.081*k,-.03,.151*k],[-.04,.066*k,-.104,.113*k],[-.117,.042*k,-.174,.099*k],[-.208,.026*k,-.235,.044*k],[-.24,.026*k,-.24,.034*k]]);
-   sail(-1,[[-.016,.056*k,-.029,.076*k],[-.081,.045*k,-.12,.103*k],[-.167,.025*k,-.218,.078*k],[-.211,.024*k,-.239,.034*k]]);
- }
- for(const side of [-1,1]){
-   const h=isC?.159:kind===0?.209:.194;
-   const z=widthAt(h,0);
-   skin(fin,light?4:31,light?3:14,8,(u,w)=>{
-    const span=(.086+.163*Math.pow(Math.sin(PI*(.033+.93*u)),.57)+.038*u-.004*Math.cos(PI*u*28))*w;
-    let y=(isC?-.052:-.019)+(.034+(isT?.149:.127)*w)*(u-.57)-w*w*.016;
-    let p=v(h-span*.79-.018*u,y,(z-.002+span*(.316+.08*Math.sin(u*PI)))*side);
-    return [p,v(.41+.218*Math.sin(w*2.),-.26+.42*u,side).normalize(),u,w,side];
-   });
-   if(!light){
-     let a=isC?.128:kind===0?.086:.114,k=isC?.209:isT?.184:kind===3?.068:.12;
-     skin(fin,13,6,9,(u,w)=>{
-       let L=(1.-u*.66)*w;
-       let p=v(a-.154*L-u*.043,-k-(isC?.149:.073)*L+.014*u,side*(.014+.019*w));
-       return [p,v(.09,-.13,side).normalize(),u,w,side];
-     });
-   }
- }
+ surfaces(kind,rows,light,profile,widthAt,skin,fin,body);
  const finish=d=>meshData(d.p,d.i,d.n,null,{feature:[d.meta,4]});
- const model={body:finish(body),fin:finish(fin)};cache.set(id,model);return model;
+ const model={body:finish(body),fin:finish(fin),optic};cache.set(id,model);return model;
 }
-const sq=x=>x*x;
 
 const swim=common+lens+`
 attribute vec4 feature;
 uniform float finPhase,speed,kind,brake,bend;
-#ifdef USE_INSTANCING
+#ifndef SWIM_BATCH
+uniform float variant;
+uniform vec3 optic;
+varying vec3 eyeRay,bodyX,bodyY,skinN;
+#endif
+#ifdef SWIM_BATCH
  attribute vec3 schoolInfo;
 #endif
 varying vec3 schooling;
@@ -210,63 +178,74 @@ void main(){
  vec3 p=position,n=normal;
  float t=finPhase;
  schooling=vec3(0.);
- #ifdef USE_INSTANCING
+ #ifdef SWIM_BATCH
   schooling=schoolInfo;t+=schoolInfo.x*46.+sin(time*1.46+schoolInfo.x*5.)*.38;
  #endif
  float h=smoothstep(-.26,.50,-p.x);
  float side=feature.w;
- if(kind==3.&&p.x>.415&&feature.x<4.){
-   float sift=smoothstep(.36,.495,p.x)*(.16+.84*pow(.5+.5*cos(time*2.36),2.));
-   p.y+=sift*.026*sign(p.y-.01);
- }
- if(feature.x==8.){
-   float k=sin(t*1.074+side*.47);
-   float reach=feature.z;
-   float paddle=reach*(.011+.052*brake+.036*k)+.016*reach*reach*sin(t*1.074+side*.47-2.3);
-   p.x+=paddle*.73;
-   p.z+=paddle*side;
-   p.y+=reach*.048*cos(t*1.074+side*.47-reach*.67)+reach*.011*sin(feature.y*3.+t*1.22);
-   n.x+=.38*k;
- }else if(feature.x==2.){
-   p.z+=side*(.0025+.0025*sin(time*6.1+speed))*(1.-feature.y)*sin(3.14159*feature.z);
- }else if(feature.x==3.){
-   p.y+=.0021*side*(.5+.5*sin(time*6.1+speed));
- }else if(feature.x==5.){
-   p.z+=.021*feature.z*feature.z*cos(t+p.x*7.9);
-   p.y*=1.+.087*feature.z*sin(t-.57);
-   n.x+=.11*cos(t+p.x*7.9);
- }else if(feature.x>=6.&&feature.x<10.){
-   p.z+=(.009*sin(10.*p.x+t)+.002*sin(22.*p.x+1.35*t))*feature.z;
-   n.x+=.097*cos(10.*p.x+t)*feature.z;
- }
+ #ifndef SWIM_BATCH
+ `+breathe+`
+ #endif
+ `+articulate+`
  float s=sin(t+p.x*8.1);
  float wave=(.017+.077*speed)*s+.16*bend;
  p.z+=wave*h+.0057*sin(t+p.x*4.2);
  p.x+=wave*wave*h*.69;
  n.x+=n.z*h*(wave*1.59-(.017+.077*speed)*8.1*cos(t+p.x*8.1));
- #ifdef USE_INSTANCING
+ #ifdef SWIM_BATCH
  P=(modelMatrix*instanceMatrix*vec4(p,1.)).xyz;
  N=normalize(mat3(modelMatrix*instanceMatrix)*n);
  #else
  P=(modelMatrix*vec4(p,1.)).xyz;
  N=normalize(mat3(modelMatrix)*n);
+ vec3 eyeV=(cameraPosition-P)*mat3(modelMatrix);
+ eyeV.z*=side;
+ vec3 ex=normalize(vec3(optic.z,0.,-optic.x));
+ eyeRay=vec3(dot(eyeV,ex),dot(eyeV,cross(optic,ex)),dot(eyeV,optic));
+ bodyX=normalize(modelMatrix[0].xyz);
+ bodyY=normalize(modelMatrix[1].xyz);
+ skinN=n;
  #endif
  gl_Position=projectWet(P);
 }`;
 
 const colorFish=common+'\n#define SWIMMER\n'+marine+`
 uniform float finPhase,kind,variant,visibility;
+#ifdef CLIENT
+uniform vec4 cleaning[24];
+float cover(vec3 point,vec3 a,vec3 b,float radius){
+ vec3 ax=b-a,d=point-a;
+ d-=ax*sat(dot(d,ax)/max(.000001,dot(ax,ax)));
+ return radius*radius/(.58*radius*radius+dot(d,d));
+}
+float clientShade(vec3 p){
+ vec3 delta=p-cleaning[0].xyz;
+ if(cleaning[0].w<.001||dot(delta,delta)>.0081)return 1.;
+ // The broad body and raised abdomen remove some skylight. The narrow,
+ // moving feet and pincers shade the last millimetres of the approach.
+ float body=cover(p,cleaning[0].xyz,cleaning[1].xyz,.0148);
+ body+=.49*cover(p,cleaning[1].xyz,cleaning[2].xyz,.00791);
+ float dark=0.;
+ for(int i=4;i<24;i+=2){
+    vec4 a=cleaning[i],b=cleaning[i+1];
+    dark+=cover(p,a.xyz,b.xyz,a.w);
+ }
+ float shadow=1.-exp(-.968*body-.515*dark);
+ return 1.-cleaning[0].w*.849*shadow;
+}
+#endif
 varying vec3 schooling;
 varying vec3 P,N,local;
 varying vec4 tag;
 float band(float f,float x,float width,float s){
  return 1.-smoothstep(width-s,width+s,abs(f-x));
 }
+`+iris+rayLight+nacre+`
 vec3 skinColor(vec2 p,float part,float r,vec3 n,vec3 V){
  float x=p.x,y=p.y;
- float shade=1.-.163*smoothstep(.00,.135,y);
+ float shade=1.-.207*smoothstep(.00,.135,y);
  vec3 milk=vec3(1.05,1.02,.82);
- vec3 gold=vec3(1.54,.47,.012);
+ vec3 gold=vec3(1.33,.383,.008);
  vec3 black=vec3(.006,.012,.021);
  vec3 c=milk;
  if(kind==0.){
@@ -276,25 +255,42 @@ vec3 skinColor(vec2 p,float part,float r,vec3 n,vec3 V){
    c+=vec3(.16,.17,.22)*band(y,.014+.015*sin(x*4.6),.004,.002);
    c+=vec3(.27,.25,.15)*sq(sin(dot(n,V)*6.+x*15.))*.56;
    c*=1.-.51*band(y,.047,.014,.008)*band(x,.207,.015,.008);
-   c*=1.-.87*band(y,.003+.151*(x-.444),.002,.0021)*smoothstep(.423,.462,x);
+   #ifndef SWIM_BATCH
+    if(part<=3.){
+      float back=.056+.025*sin(6.44*x+.93);
+      float dorsal=smoothstep(back-.068,back+.028,y);
+      float lane=.018+.015*sin(5.7*x+.02)-.008*cos(x*11.);
+      float aft=1.-smoothstep(.183,.294,x);
+      float gloss=.5+.5*sin(dot(V,n)*15.7+8.71*x-.24);
+      c=mix(c,mix(vec3(.023,.077,.098),vec3(.091,.217,.205),gloss),dorsal*.917);
+      c*=1.-.63*band(y,lane+.016,.0027,.0026)*aft;
+      c=mix(c,mix(vec3(.621,.779,.881),vec3(1.24,1.079,.793),gloss),band(y,lane,.009,.005)*aft);
+      c+=vec3(.052,.111,.153)*band(y,lane-.015,.003,.003)*aft;
+      c*=1.-.29*band(y,lane-.019,.003,.002)*aft;
+      float motes=texture2D(stone,p*3.17).b;
+      c*=1.-.628*smoothstep(.67,.787,motes)*dorsal*aft;
+    }
+   #endif
+   #ifdef SWIM_BATCH
+    c*=1.-.87*band(y,.003+.151*(x-.444),.002,.0021)*smoothstep(.423,.462,x);
+   #endif
    if(part>4.5)c=mix(c,vec3(.36,.52,.63),.46);
  }else if(kind==1.){
    float a=x-.154*y+.205*y*y+.006*sin(12.*x+5.*y)+.012*sin(6.*y-9.*x);
-   c=mix(vec3(1.,1.08,.97),vec3(.78,.89,.81),smoothstep(.13,.32,y));
+   c=mix(vec3(.84,.951,.904),vec3(.682,.827,.776),smoothstep(.099,.326,y));
    float b=band(a,.304,.017,.003)+band(a,.185,.027,.004)+band(a,.028,.035,.003)+band(a,-.157,.053,.005);
    float edges=band(a,.304,.021,.003)+band(a,.185,.033,.003)+band(a,.028,.041,.003)+band(a,-.157,.059,.004);
    c=mix(c,vec3(.245,.13,.042),sat(edges));
-   c=mix(c,mix(vec3(1.2,.21,.008),gold,.4+.42*sin(12.*y+1.)),sat(b));
+   c=mix(c,mix(vec3(1.08,.172,.006),gold,.36+.438*sin(12.*y+1.)),sat(b));
    float yellow=smoothstep(.182,.294,abs(y)+max(0.,-x-.115)*.41)*(1.-smoothstep(-.187,.095,x));
    c=mix(c,gold,yellow);
    c=mix(c,vec3(1.31,.59,.023),smoothstep(.342,.449,x));
    c=mix(c,black,band(x,-.315,.012,.003));
-   float spot=length((p-vec2(-.192,.254))*vec2(1.07,.97));
-   c=mix(c,vec3(.68,.93,1.09),1.-smoothstep(.051,.058,spot));
-   c=mix(c,black,1.-smoothstep(.042,.046,spot));
+   float spot=length((p-vec2(-.222,.282))*vec2(1.087,1.134));
+
    c=mix(c,vec3(.62,.172,.038),smoothstep(.459,.506,x));
-   if(part==5.)c=mix(vec3(.8,.72,.44),vec3(.78,.87,.98),smoothstep(.01,.19,tag.z));
-   if(part==8.)c=vec3(.65,.71,.69);
+   if(part==5.)c=mix(vec3(.649,.493,.162),vec3(.397,.556,.618),smoothstep(.01,.19,tag.z));
+   if(part==8.)c=vec3(.338,.471,.438);
    if(part==6.||part==7.){
      c=mix(c,gold,smoothstep(.39,.87,r)*.37);
      c=mix(c,vec3(.035,.075,.103),smoothstep(.91,.953,r));
@@ -305,18 +301,29 @@ vec3 skinColor(vec2 p,float part,float r,vec3 n,vec3 V){
      c=mix(c,gold,.89*band(r,.929,.065,.012));
      c=mix(c,vec3(.87,1.,1.1),.72*band(r,.85,.016,.008));
    }
+   c=mix(c,vec3(.48,.748,.926),1.-smoothstep(.054,.059,spot));
+   c=mix(c,black,1.-smoothstep(.043,.046,spot));
  }else if(kind==2.){
    c=mix(vec3(.018,.105,.76),vec3(.027,.29,1.28),smoothstep(-.11,.21,y));
    float a=.069+.055*sin(x*5.+1.4);
-   float width=.031+smoothstep(.34,-.16,x)*.061;
-   float mark=band(y,a,width,.006)*smoothstep(.392,.278,x);
-   float hook=band(y,-.031+.44*sq(x+.031),.056,.006)*smoothstep(.087,.004,x);
+   float width=.027+(1.-smoothstep(-.16,.34,x))*.069;
+   float mark=band(y,a,width,.006)*(1.-smoothstep(.299,.382,x));
+   float hook=band(y,-.031+.44*sq(x+.031),.056,.006)*(1.-smoothstep(.004,.087,x));
    c=mix(c,black,sat(mark+hook));
    c=mix(c,vec3(.04,.29,1.26),1.-smoothstep(.068,.075,length((p-vec2(-.047,.054))*vec2(.47,1.25))));
-   if(part==5.||x<-.208)c=mix(c,vec3(1.59,.97,.018),smoothstep(.218,.242,-x-abs(y)*1.53));
+   float stripe=band(y,a,width+.0037,.0037)*(1.-mark);
+   c+=vec3(.012,.084,.162)*stripe*(1.-smoothstep(.201,.331,x));
+   if(part==5.||x<-.188){
+     float tail=-x-abs(y)*1.38;
+     c=mix(c,black,part==5.?1.:.61);
+     c=mix(c,vec3(1.386,.739,.007),smoothstep(.218,.229,tail));
+     c+=vec3(.094,.179,.241)*band(tail,.205,.0037,.0031);
+     if(part==5.)c*=1.-.536*smoothstep(.921,1.,r);
+   }
+   if(part<2.5)c*=1.-.237*band(y,.012+.021*sin(4.5*x+1.6),.013,.019);
    if(part==8.)c=mix(vec3(.08,.14,.34),vec3(1.25,.83,.032),smoothstep(.68,.89,r));
    if(part==6.||part==7.)c=mix(c,black,.84*band(r,.8,.078,.017));
-   c=mix(c,vec3(.16,.64,1.31),.19*band(y,.007+.123*x-.21*sq(x),.0019,.002)*smoothstep(.39,.21,x));
+   c=mix(c,vec3(.16,.64,1.31),.191*band(y,.007+.123*x-.21*sq(x),.0019,.002)*(1.-smoothstep(.21,.39,x)));
  }else if(kind==3.){
    c=mix(vec3(.764,.481,.21),vec3(.86,.824,.68),1.-smoothstep(-.036,.083,y));
    float dotrow=length(vec2((fract(8.8*x+.26)-.5)*.109,y-.034*sin(x*21.)));
@@ -326,7 +333,7 @@ vec3 skinColor(vec2 p,float part,float r,vec3 n,vec3 V){
    c=mix(c,vec3(.327,.121,.008),.86*(1.-smoothstep(.002,.0074,tooth)));
    c=mix(c,vec3(.59,.183,.027),.73*band(y,.054,.023,.017)*(1.-smoothstep(.023,.047,abs(fract(6.46*x+.147)-.5))));
    c+=vec3(.03,.064,.21)*band(length((p-vec2(.353,.098))*vec2(1.,.87)),.036,.004,.003);
-   c*=1.-.86*band(y,.006+.24*(x-.437),.0028,.003)*smoothstep(.407,.448,x);
+
  }else if(kind==4.){
    c=mix(vec3(1.36,.47,.024),vec3(1.11,.036,.084),smoothstep(-.16,.146,y));
    c=mix(c,vec3(.84,.092,.34),variant*.56);
@@ -348,9 +355,16 @@ vec3 skinColor(vec2 p,float part,float r,vec3 n,vec3 V){
    c+=vec3(.076,.112,.132)*band(y,.006+.19*(x-.461),.003,.004)*smoothstep(.36,.446,x);
    if(part>=5.)c+=vec3(.061,.117,.167)*(.27+smoothstep(.74,1.,r));
  }else{
-   c=mix(vec3(1.38,.63,.008),vec3(1.48,.99,.091),smoothstep(-.18,.06,y));
-   c+=vec3(.09,.19,.41)*band(y,.008,.013,.005);
-   if(part>=5.)c=mix(c,gold,.47);
+   c=mix(vec3(1.132,.464,.003),vec3(1.29,.823,.019),smoothstep(-.18,.06,y));
+   float seam=.009+.016*sin(7.*x+1.91)-.019*x;
+   c+=vec3(.052,.086,.058)*band(y,seam,.008,.008)*(1.-smoothstep(.113,.31,x));
+   c*=1.-.132*band(y,.061-.223*abs(x),.021,.033);
+   float blade=length((p-vec2(-.29,-.002))*vec2(.278,1.));
+   c=mix(c,vec3(.34,.128,.006),1.-smoothstep(.011,.016,blade));
+   c=mix(c,vec3(1.09,1.06,.804),1.-smoothstep(.009,.011,blade));
+   if(part>=5.)c=mix(c,vec3(1.159,.656,.012),.47);
+   if(part==5.)c+=vec3(.146,.179,.127)*smoothstep(.43,.99,r);
+   if(part==6.||part==7.)c+=vec3(.123,.097,.171)*band(r,.921,.019,.009);
  }
  return c*shade;
 }
@@ -360,10 +374,15 @@ void main(){
  vec2 p=local.xy;
  float part=floor(tag.x+.5),u=tag.y,r=tag.z;
  // Pigment follows the rows of scales. Low-frequency variation remains at distance.
- vec3 seedling=texture2D(stone,p*.86+vec2(variant,kind*.435)).rgb-.5;
- vec3 salt=texture2D(stone,p*4.5+vec2(variant,kind*.637)).rgb-.5;
- vec2 wobble=(.0049*seedling.xy+.0021*salt.yz);
- vec3 c=skinColor(p+wobble,part,r,n,V);
+ vec2 surfaceP=p+abs(local.z)*vec2(.617,-.143)*smoothstep(.263,.497,p.x);
+ vec3 seedling=texture2D(stone,surfaceP*.86+vec2(variant,kind*.435)).rgb-.5;
+ vec3 salt=texture2D(stone,surfaceP*4.5+vec2(variant,kind*.637)).rgb-.5;
+ #if !defined(SWIM_BATCH) && !defined(IS_FIN)
+  seedling=detail(local,1.218);
+  salt=detail(local,5.97);
+ #endif
+ vec2 wobble=(.0061*seedling.xy+.0019*salt.yz);
+ vec3 c=skinColor(p+wobble,part>=11.?0.:part,r,n,V);
  c*=1.+.19*seedling.z+.083*salt.y+.23*salt.z;
  float alpha=1.;
  float shimmer=.0;
@@ -371,7 +390,8 @@ void main(){
  float rim=pow(1.-sat(f),2.);
  vec3 H=normalize(V+sun);
  vec3 sheen=vec3(.0);
- if(part<.5||part==2.){
+ if(part<.5||part==2.||part==3.){
+   #ifdef SWIM_BATCH
    vec2 st=(p+.69*wobble)*(kind==2.?vec2(116.,129.):kind==0.?vec2(59.,79.):vec2(78.,86.));
    st.y-=.81*sin(6.3*p.x)+.163*st.x;
    float vis=(1.-smoothstep(.32,.94,length(fwidth(st))))*(1.-smoothstep(.207,.358,p.x));
@@ -389,32 +409,54 @@ void main(){
    c+=vec3(.166,.272,.342)*shimmer*(1.-smoothstep(.24,.48,abs(l.y)))*(kind==0.?1.22:kind==2.?.25:.385);
    vec3 patina=cos(vec3(1.18,2.47,4.27)+12.04*f+24.84*p.y+seedling.x*1.67)*.5+.5;
    c+=vec3(.069,.084,.118)*patina*(.71*rim+.26+.24*seedling.r);
-   float cheek=smoothstep(.195,.321,p.x);
-   float pores=texture2D(stone,p*1.63).a;
-   c*=1.+(pores-.5)*(.32-.08*vis);
-   if(kind==2.||kind==1.){
-     vec2 eye=kind==1.?vec2(.312,.046):vec2(.342,.069);
-     vec2 d=p-eye;float ring=length(d);
-     c*=1.-.64*(1.-smoothstep(.027,.041,ring));
-     c+=vec3(.21,.25,.23)*band(ring,.033,.0017,.0026)*sat(d.y*23.+.37);
-     c*=1.-.26*band(ring,.038,.001,.0017)*sat(-d.y*23.+.38);
-     float muscle=sin(175.*ring+4.*atan(d.y,d.x)+salt.r);
-     c*=1.+.069*cheek*muscle;
-     vec2 lips=kind==1.?vec2(.494,-.025):vec2(.484,-.039);
-     float seam=band(p.y,lips.y+.112*(lips.x-p.x)-2.*sq(lips.x-p.x),.0021,.0023);
-     c*=1.-.933*seam*smoothstep(lips.x-.046,lips.x-.015,p.x);
-     if(kind==2.)c+=vec3(.008,.084,.224)*cheek*sat(.69-4.3*p.y);
-   }
    c+=vec3(.027,.079,.126)*rim;
    vec3 gloss=mix(vec3(.16,.39,.53),vec3(1.42,1.28,.93),sat(dot(n,H)));
    float coat=sat(dot(n,H)-.035*seedling.r+.026*salt.z+.011*vis*(lit-.53));
    sheen=gloss*pow(coat,kind==0.?24.:51.)*(kind==0.?1.54:kind==2.?.275:.36);
-   sheen+=vec3(.05,.106,.16)*sq(rim)*(.78+.22*sin(71.*p.x+14.*f));
+   #else
+   shimmer=rowGleam(c,n,V,H,p,wobble,seedling,salt);
+   cheeks(c,p,salt,seedling,part);
+   f=sat(dot(n,V));rim=sq(1.-f);
+   vec3 gloss=mix(vec3(.146,.271,.351),vec3(1.19,1.167,1.011),sat(dot(n,H)));
+   float coat=sat(dot(n,H)-.022*seedling.r+.017*salt.z+.013*shimmer);
+   sheen=gloss*pow(coat,kind==0.?32.:57.)*(kind==0.?1.23:kind==2.?.322:.284);
+   sheen+=vec3(.098,.147,.161)*shimmer*(.52+.48*f);
+   if(kind==1.||kind==7.||kind==2.){
+     float sail=smoothstep(.099,.23,abs(p.y))*(1.-smoothstep(.128,.271,p.x));
+     vec3 flank=cross(bodyX,bodyY);
+     if(dot(V,flank)<0.)flank=-flank;
+     float bevel=sail*(1.-smoothstep(.001,.029,abs(local.z)));
+     n=normalize(mix(n,flank,bevel*.856));
+     sheen*=1.-bevel*.603;
+   }
+   c+=vec3(.023,.051,.063)*rim;
+   #endif
+   sheen+=vec3(.048,.091,.126)*sq(rim)*(.68+.21*sin(71.*p.x+14.*f));
    if(part==2.){
-     c*=.31+.69*smoothstep(.014,.076,u);
-     c+=vec3(.117,.164,.181)*band(u,.124,.025,.042)*sin(PI*r);
+     float margin=sin(PI*r);
+     float ridge=band(u,.047,.018,.031)*margin;
+     float inner=band(u,.238+.168*r,.072,.129)*margin;
+     c*=1.-(.699*band(u,.0,.013,.029)+.207*inner)*margin;
+     c+=vec3(.082,.107,.114)*(ridge+.32*band(u,.173,.014,.026))*margin;
+     c+=vec3(.07,.05,.01)*inner;
+     c*=1.+.031*margin*sin(68.*u-7.96*r+salt.b);
+     sheen+=vec3(.093,.119,.136)*ridge*pow(sat(f),2.);
+   }else{
+     float power=part==3.?1.:u;
+     float seam=power*(1.-smoothstep(.013,.174,r));
+     if(kind==3.||kind==1.){
+       float tone=.16+.176*salt.r;
+       vec3 gum=kind==3.?vec3(.521,.208,.097):vec3(.782,.283,.071);
+       c=mix(c,gum,power*(.38+tone)*(1.-smoothstep(.297,.889,r)));
+     }
+     c=mix(c,vec3(.091,.039,.018),.731*seam);
+     c+=vec3(.083,.092,.071)*band(r,.271,.055,.173)*power;
+     sheen+=vec3(.24,.281,.306)*band(r,.42,.116,.142)*pow(sat(dot(n,H)),14.)*power;
    }
  }else if(part==1.){
+   #ifndef SWIM_BATCH
+    cornea(c,sheen,n,V);
+   #else
    vec2 at=vec2(u,r)+vec2(-.068+.039*sin(time*.52+variant*6.)+.041*tanh(6.*sin(time*.72+variant*3.)),.052*cos(time*.94));
    float k=length(at);if(kind==8.)k*=.879;
    vec3 iris=kind==8.?vec3(.138,.275,.26):kind==2.?vec3(.11,.32,.41):kind==0.?vec3(.65,.71,.46):vec3(1.,.56,.052);
@@ -432,10 +474,47 @@ void main(){
    sheen=vec3(1.86,2.24,2.34)*peak(length(window*vec2(.89,1.39))/.104)+vec3(.4,.68,.77)*pow(sat(dot(n,H)),30.);
    sheen+=vec3(.43,.77,1.04)*peak(length(window+vec2(.21,-.03))/.059);
    sheen+=vec3(.066,.12,.159)*peak((at.y-.672+at.x*at.x*.7)/.063);
- }else if(part==3.){c*=.65+.34*r*tag.w;c=mix(c,vec3(.29,.087,.018),kind==1.?.096:.01);}
- else if(part==4.)c*=.17;
- else if(part==10.)c=vec3(.012,.031,.043);
+   #endif
+ }else if(part==11.){
+   float brow=.5+.5*sin(6.2831853*r);
+   float seam=band(u,.151+.047*salt.x,.062,.087);
+   c*=.207+.793*smoothstep(.079,.627,u);
+   c*=1.-.69*seam;
+   float lip=band(u,.297,.044,.104)*(.16+.86*brow);
+   c+=vec3(.096,.129,.147)*lip;
+   c*=1.+.31*salt.z+.197*seedling.y;
+   sheen=vec3(.39,.45,.543)*(.299+.601*lip)*pow(sat(dot(n,H)),29.);
+ }else if(part==15.){
+   float comb=.73+.26*cos(12.*sin(6.2831853*u)*r+.31);
+   float border=band(r,.52,.115,.216);
+   c*=.802-.173*border+.126*comb;
+   if(kind==2.)c=mix(c,vec3(.025,.076,.184),border*.64);
+   if(kind==1.||kind==7.)c=mix(c,vec3(.875,.32,.026),border*.428);
+   #ifndef SWIM_BATCH
+   vec3 plane=normalize(cross(bodyX,bodyY));
+   n=normalize(mix(n,dot(plane,n)>0.?plane:-plane,.54));
+   sheen=vec3(.081,.088,.109)*pow(sat(dot(n,H)),31.);
+   #endif
+ }else if(part==12.){
+   c=mix(vec3(.094,.021,.013),vec3(.002,.002,.001),smoothstep(.0,.39,r));
+ }else if(part==14.){
+   float lamella=pow(sat(sin(338.*r+.66*u+.246*salt.x)),3.);
+   c=mix(vec3(.191,.036,.023),vec3(.012,.004,.005),smoothstep(.064,.495,u));
+   c*=.71+.411*lamella+.41*seedling.b;
+   sheen=vec3(.128,.133,.158)*band(u,.022,.01,.028);
+ }else if(part==4.){
+   c*=.081+.921*smoothstep(.283,.546,r);
+   sheen=vec3(.22,.25,.27)*pow(sat(dot(n,H)),18.)*smoothstep(.21,.53,r);
+ }else if(part==10.)c=vec3(.012,.031,.043);
  else{
+   #ifndef SWIM_BATCH
+    filaments(part,u,r,V,H,salt,n,c,alpha,sheen);
+    if(kind==1.&&part==6.){
+      float badge=1.-smoothstep(.038,.056,length(p-vec2(-.222,.282)));
+      alpha=mix(alpha,1.,badge);sheen*=1.-.811*badge;
+      c*=1.-.56*badge;
+    }
+   #else
    float periods=part==5.?20.:part==8.?14.:part==9.?7.:32.;
    float wav=u*periods+.025*sin(r*11.+u*7.)+.061*sin(14.2*u-1.6*r)+.027*salt.x;
    float k=1.-smoothstep(.05,.132,abs(fract(wav)-.5));
@@ -454,14 +533,21 @@ void main(){
    if(part==5.&&kind==1.)alpha*=1.-.4*smoothstep(.9,.993,r);
    if(part==6.||part==7.)alpha+=.38*(1.-r);
    sheen+=vec3(.17,.22,.26)*k*rim;
+   #endif
  }
- vec3 E=illumination(P,n,1.,part==8.||part==5.?.66:part>4.?.391:.247);
+ vec3 E=illumination(P,n,1.,part==8.||part==5.?.66:part>4.&&part<10.?.391:.247);
+ #if !defined(SWIM_BATCH)
+  // The polished flank keeps its hue under a narrow moving caustic.
+  float beam=lum(E);
+  E/=1.+(kind==1.?.55:kind==7.?.47:.327)*max(0.,beam-.619);
+ #endif
  vec3 light=E*c+sheen*(.067+day);
+ if(part==14.||part==12.)light*=.579;
  if(kind==0.&&part<.5)light+=vec3(.24,.35,.38)*sq(1.-abs(n.y))*(.11+day*.28);
  if(kind==3.)light+=c*vec3(.225,.152,.078)*day;
  if(kind==0.)light*=1.+reveal*vec3(1.87,1.52,1.41);
  // The backs go dark before the sun catches a moving line of flanks.
- #ifdef USE_INSTANCING
+ #ifdef SWIM_BATCH
  if(kind==0.){
    float wave=smoothstep(342.2,345.27,film)*(1.-smoothstep(350.,354.2,film));
    light*=1.-.839*wave*(1.-schooling.y);
@@ -495,6 +581,9 @@ void main(){
    light+=c*vec3(.091,.134,.177)*smoothstep(438.,443.,film)*(1.-smoothstep(451.,465.,film));
  }
  light*=1.-.29*schooling.x;
+ #ifdef CLIENT
+ light*=clientShade(P);
+ #endif
  vec4 finalColor=oceanColor(light,P);
  #ifdef IS_FIN
  finalColor.a=clamp(alpha*visibility,.0,1.);
@@ -503,10 +592,11 @@ void main(){
 }`;
 export function buildFish(group,U,kind,size,seed=0,light=false){
  const geo=makeModel(kind,light);
- const uniforms={...U,kind:unit(kind),variant:unit(seed),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
+ const uniforms={...U,optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
  const shader={uniforms,vertexShader:swim,fragmentShader:colorFish,side:T.DoubleSide};
  const root=new T.Group();group.add(root);
- const body=put(root,geo.body,new T.ShaderMaterial(shader),'Flank');
+ if(kind===2)uniforms.cleaning=unit(Array.from({length:24},()=>new T.Vector4(0,0,0,0)));
+ const body=put(root,geo.body,new T.ShaderMaterial(kind===2?{...shader,defines:{CLIENT:1}}:shader),'Flank');
  const fins=put(root,geo.fin,new T.ShaderMaterial(blendAlpha({...shader,defines:{IS_FIN:1},forceSinglePass:true})),'Fins');
  root.scale.setScalar(size);
  // Alpha of the scene target carries focal distance. A separate alpha-only pass
@@ -524,8 +614,10 @@ export function fishBatch(group,U,kind,count){
  const shader={uniforms,vertexShader:swim,fragmentShader:colorFish,side:T.DoubleSide};
  const info=new T.InstancedBufferAttribute(new Float32Array(count*3),3);
  const a=model.body.clone(),b=model.fin.clone();a.setAttribute('schoolInfo',info);b.setAttribute('schoolInfo',info);
- const body=new T.InstancedMesh(a,new T.ShaderMaterial(shader),count);
- const fins=new T.InstancedMesh(b,new T.ShaderMaterial(blendAlpha({...shader,defines:{IS_FIN:1},forceSinglePass:true})),count);
+ // Three supplies its instancing flag only to the vertex stage. Share
+ // one explicit flag so the fragment stage can light the rolling flash.
+ const body=new T.InstancedMesh(a,new T.ShaderMaterial({...shader,defines:{SWIM_BATCH:1}}),count);
+ const fins=new T.InstancedMesh(b,new T.ShaderMaterial(blendAlpha({...shader,defines:{SWIM_BATCH:1,IS_FIN:1},forceSinglePass:true})),count);
  body.frustumCulled=fins.frustumCulled=false;
  fins.instanceMatrix=body.instanceMatrix;body.instanceMatrix.setUsage(T.DynamicDrawUsage);info.setUsage(T.DynamicDrawUsage);
  group.add(body,fins);

@@ -9,7 +9,7 @@ export function lighting(){
   const U={
     time:unit(0), film:unit(0), day:unit(1), surge:unit(0), flash:unit(0),stars:unit(0), event:unit(0), glow:unit(0),
     reveal:unit(0),pearl:unit(0), rippleClock:unit(-10), uMono:unit(0), waterIndex:unit(1.333),
-    stone:unit(noiseTile()), pool:unit(black), room:unit(null), garden:unit(null),
+    stone:unit(noiseTile()), pool:unit(black), bounceMap:unit(null), room:unit(null), garden:unit(null),
     amber:unit(0), moon:unit(0), photo:unit(0), ev:unit(0),
     sun:unit(v(-.46,.85,-.23).normalize()), shadow:unit(black), swimmerShadow:unit(black),
     sunMat:unit(new T.Matrix4()), shOn:unit(0), capture:unit(0), mirror:unit(black),
@@ -44,6 +44,15 @@ vec2 ball(vec3 o,vec3 d){
  float b=dot(o,d),h=b*b+R*R-dot(o,o);return vec2(-b,sqrt(max(0.,h)));
 }
 vec2 sunPlane(vec3 p){return p.xz-sun.xz*(p.y+3.8)/sun.y;}
+// Position on the roof for a coordinate in the caustic map. Refracted
+// and diffuse light make the opening less sharply defined underwater.
+float portLight(vec2 plane){
+ vec2 roof=plane+sun.xz*(27.8/sun.y);
+ vec2 span=abs(roof-vec2(-12.05,-6.35));
+ float gate=1.-smoothstep(3.89,6.41,max(span.x,.83*span.y));
+ float brace=smoothstep(.013,.164,abs(fract((roof.y+.4)*.44)-.5));
+ return (.124+.876*gate)*(.591+.409*brace);
+}
 float caustic(vec3 p){
  vec2 q=(sunPlane(p)+.065*p.y)/17.+.5;
  float g=texture2D(pool,q).r;
@@ -107,7 +116,7 @@ vec4 projectWet(vec3 p){return projectionMatrix*viewMatrix*vec4(apparent(p,camer
 `;
 // Statically projected shadows for the garden, live shadows for its visitors.
 export const marine=/*glsl*/`
-uniform sampler2D shadow,swimmerShadow;
+uniform sampler2D shadow,swimmerShadow,bounceMap;
 uniform mat4 sunMat;
 uniform float shOn;
 uniform vec4 visitor;
@@ -157,16 +166,31 @@ float shadeAt(vec3 pos,vec3 n){
    return a*factor;
  #endif
 }
+// Look down the normal towards the patch of sand this point sees.
+vec3 sandReturn(vec3 p,vec3 n,float ao){
+ float facing=sat(.512-.61*n.y);
+ float area=facing*(1.-smoothstep(-.11,1.961,p.y))*smoothstep(-4.51,-3.909,p.y);
+ if(area<=.001)return vec3(.0);
+ float up=max(.064,4.+p.y);
+ float spread=float(textureSize(bounceMap,0).x)/12.;
+ vec2 cell=(p.xz+n.xz*min(1.38,.617*up+.067))/12.+.5;
+ float mip=log2(1.+.641*spread*up);
+ vec4 radiance=.61*textureLod(bounceMap,cell,mip)+.39*textureLod(bounceMap,cell,mip+1.276);
+ float range=max(.0,p.y+6.-radiance.w*4.);
+ return radiance.rgb*area*(.21+.79*ao)*exp(-vec3(.298,.202,.164)*range);
+}
 vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  float above=sat(.56+.095*p.y), direct=shadeAt(p,n);
  float ndl=dot(n,sun);
  float ca=caustic(p);
- vec3 sky=vec3(.34,.48,.68)*(.62+.44*n.y)+vec3(.18,.29,.31)*(.5-.5*n.y);
- vec3 beam=mix(vec3(.86,1.,1.24),vec3(1.2,1.13,.85),above);
- beam*=skylightTint();
+ vec3 sky=vec3(.302,.47,.692)*(.622+.401*n.y)+vec3(.107,.181,.229)*(.5-.5*n.y);
+ vec2 path=ball(p,sun);
+ float depth=max(.0,path.x+path.y);
+ float window=portLight(sunPlane(p));
+ vec3 beam=vec3(1.383,1.219,1.162)*exp(-depth*vec3(.051,.019,.005));
+ beam*=skylightTint()*(.273+.727*window);
  sky*=mix(vec3(1.),vec3(1.26,.86,.75),amber);
- float flick=.47+min(3.54,ca)*.64;
- float daylight=.15+.85*day;
+ float flick=.346+min(3.48,ca)*.784;
  float light=max(ndl,0.)+translucency*(.17+max(-ndl,0.)*.7);
  float h=light*flick*direct;
  float rush=film-324.619;
@@ -178,7 +202,7 @@ vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  passer*=1.-smoothstep(-3.4,-2.05,p.y);
  passer*=.942+.097*flock;
  h*=max(.016,1.-1.04*passer);
- vec3 energy=(sky*ao*(.41+.23*above)+1.68*beam*h*mix(.55,1.,ao));
+ vec3 energy=sky*ao*(.386+.254*above)+1.68*beam*h*mix(.55,1.,ao)+sandReturn(p,n,ao);
  energy*=1.-.68*passer;
  // A sweep of sun reflected from the school onto the arch and its floor.
  vec3 impact=vec3(-2.23,-2.33,.76)-p;
@@ -195,10 +219,10 @@ vec3 wet(vec3 color,vec3 p){
  vec2 sol=ball(eye,dir);
  float l=min(d,max(.0,d-sol.x+sol.y));
  float y=sat(.53+.087*p.y);
- vec3 ext=vec3(.131,.078,.056);
+ vec3 ext=vec3(.146,.081,.055);
  vec3 absorb=exp(-l*ext);
- vec3 water=mix(vec3(.001,.010,.033),vec3(.012,.207,.36),y*y);
- water+=vec3(.026,.10,.09)*sq(max(.0,dot(dir,sun)));
+ vec3 water=mix(vec3(.001,.0079,.0271),vec3(.01,.166,.291),y*y);
+ water+=vec3(.018,.062,.078)*sq(max(.0,dot(dir,sun)));
  water*=mix(vec3(1.),vec3(2.73,.89,.62),amber);
  water*=mix(vec3(.019,.033,.082)+stars*vec3(.06,.13,.18),vec3(1.),day);
  vec3 res=color*absorb+water*(1.-exp(-l*.236));

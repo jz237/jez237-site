@@ -43,6 +43,16 @@ export function aragonite(grains=false){
       const w=rand(1.,6.97);
       stamp(rand(0,N),rand(0,N),w,w*rand(.41,1),rand(0,TAU),rand(-.25,.26),.03,rand(-.079,.087));
     }
+    // Open the older, larger borings first. Adjoining holes break through,
+    // leaving irregular pockets with just a fragment of the original rim.
+    for(let j=0;j<48;j++){
+      const x=rand(0,N),y=rand(0,N),w=rand(5.3,15.8),a=rand(0,TAU);
+      stamp(x,y,w,w*rand(.43,.96),a,rand(-.43,-.24),.108,-.118,.21);
+      for(let i=0;i<6;i++){
+        const p=a+rand(-1.19,1.19)+Math.PI*(i%2),f=w*rand(.5,1.47);
+        stamp(x+Math.cos(p)*f,y+Math.sin(p)*f,w*rand(.19,.57),w*rand(.18,.51),p,rand(-.32,-.132),.099,-.074);
+      }
+    }
     // Repeated grazing leaves arcs of short pale scratches following one another.
     for(let j=0;j<18;j++){
       const ang=rand(0,TAU),x=rand(0,N),y=rand(0,N);
@@ -59,6 +69,16 @@ export function aragonite(grains=false){
       for(let k=0;k<count;k++){
         const a=2.4*k+phase,r=Math.sqrt(k)*diam*2.36,w=diam*rand(.44,1.12);
         stamp(x+r*Math.sin(a),y+r*Math.cos(a),w,w*rand(.59,1.),rand(0,TAU),rand(-.56,-.216),rand(.085,.224),rand(-.223,-.1));
+      }
+    }
+    // Paired tooth rows crop a little patch of turf back to bare lime.
+    for(let k=0;k<17;k++){
+      const x=rand(0,N),y=rand(0,N),a=rand(0,TAU),s=Math.sin(a),c=Math.cos(a);
+      const size=rand(.51,1.32);
+      for(let j=0;j<2;j++)for(let m=0;m<12;m++){
+        const f=m/11-.5,r=(j-.5)*7.3-5.6*f*f,b=f*13;
+        stamp(x+size*(r*c-b*s),y+size*(r*s+b*c),size*rand(2.71,3.93),
+          size*rand(.51,.92),a-.18*f,-.032,.014,rand(.133,.239),.037);
       }
     }
     for(let j=0;j<11200;j++){

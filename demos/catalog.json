@@ -84,16 +84,16 @@
     "source": "https://github.com/jz237/jez237-site/tree/main/scripts/impossible-aquarium",
     "features": [
       "A ten-minute film in eight chapters and an open-ended aquarium",
-      "A cleaning station, a forest of tiny polyps and a school of silver fish",
-      "Send waves around the sphere and watch the reef remember your touch",
-      "Original music and separate gallery and reef soundscapes"
+      "Follow a juvenile silverside to the den of a camouflaged octopus",
+      "Drift in local time, watch a manta pass and catch the evening coral spawn",
+      "Draw with living light, take 4K photographs and share the view"
     ],
     "facts": [
       "WebGL 2",
       "Web Audio",
       "Self-contained"
     ],
-    "note": "Choose Watch or Explore. Drag to look around, scroll or pinch to swim, and tap a fish to follow. Press Space to resume the film, H for a clean view, or ? for controls."
+    "note": "Choose Watch, Explore or Drift. Drag to look around, scroll or pinch to swim, and tap a fish to follow. Press N for Field notes, P for Photo mode or Space to resume the film."
   },
   {
     "id": "037",

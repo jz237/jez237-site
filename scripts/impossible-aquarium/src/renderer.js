@@ -3,6 +3,7 @@ import {v,unit,put,params,floorY,rng,sat,clamp,smooth} from './base.js';
 import {lighting,common} from './light.js';
 import {photonMap,reservoir,horizon,quad,waterLens} from './water.js';
 import {gallery} from './gallery.js';
+import {upwelling} from './sandlight.js';
 
 const filter=`
  varying vec2 tc;
@@ -156,6 +157,7 @@ export function stage(canvas,{test=false}={}){
  const depthMat=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});
  function shadows(bake){
    scene.overrideMaterial=depthMat;sky.visible=air.visible=mist.visible=false;land.visible=bake;fauna.visible=!bake;
+   if(bake&&api.reef?.detail)api.reef.detail(sunCam,true);
    if(api.life)for(const f of api.life.actors)f.edge.visible=false;
    renderer.setRenderTarget(bake?plants:swimmers);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;sky.visible=air.visible=mist.visible=fauna.visible=land.visible=true;
@@ -164,6 +166,7 @@ export function stage(canvas,{test=false}={}){
  }
  const cube=(n)=>new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
  const chamber=cube(mobile?256:512),reef=cube(mobile?128:256);
+ let bounce;
  function bake(){
    // Prepare even the hidden residents before the first frame. In particular,
    // the scallop's two shaders would otherwise link as the lens dives.
@@ -171,6 +174,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(main);
    renderer.compile(scene,camera);
    caustics.render(renderer);shadows(true);shadows(false);U.shOn.value=1;
+   bounce=upwelling(api);bounce?.();
    U.capture.value=1;sky.visible=false;
    ocean.visible=false;
    new T.CubeCamera(.04,70,chamber).update(renderer,scene);
@@ -225,6 +229,7 @@ export function stage(canvas,{test=false}={}){
      g.setIndex(full?g.nearIndex:g.farIndex);
      patch.frustumCulled=!distant;
    };
+   if(api.reef?.detail)api.reef.detail(cam,secondary);
    if(api.plants)api.plants.list.forEach(configure);
    if(api.fragments)api.fragments.forEach(configure);
    if(api.life)for(const f of api.life.actors)f.edge.visible=!secondary&&U.aperture.value>.01;
@@ -245,6 +250,7 @@ export function stage(canvas,{test=false}={}){
    const sunMoved=source.distanceToSquared(U.sun.value)>2.5e-7;
    if(sunMoved){placeLight();shadows(true)}
    if(sunMoved||frames%2===0||U.low.value<.5||U.photo.value)shadows(false);
+   if(!U.low.value||sunMoved||frames%2===0||U.photo.value)bounce?.();
    frames++;
    const y=camera.position.y,dist=camera.position.length();
    // Skip the floor reflection if the lower ray of the view clears

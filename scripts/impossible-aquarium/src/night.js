@@ -50,10 +50,11 @@ function armature(w){
  }
  const opts={uniforms:w.U,side:T.DoubleSide,vertexShader:common+lens+`
   attribute vec4 life;
+  attribute vec3 bandColour;
   varying vec3 P,N,hue;
   varying vec4 meta;
   void main(){
-    hue=instanceColor;meta=life;
+    hue=bandColour;meta=life;
     P=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
     N=normalize(mat3(modelMatrix*instanceMatrix)*normal);
     gl_Position=projectWet(P);
@@ -82,9 +83,14 @@ function armature(w){
  const disc=put(cluster,shell.make(),plate,'Ophiuroid');
  const N=31,legs=new T.InstancedMesh(ring.make(),new T.ShaderMaterial(opts),5*N);
  cluster.add(legs);legs.frustumCulled=false;
+ // Pigment is read only by this animal's shader. Keeping it on the
+ // geometry lets the shadow pass share its existing instanced program
+ // from the first frame, even when these arms emerge late at night.
+ const bands=new T.InstancedBufferAttribute(new Float32Array(3*5*N),3);
+ legs.geometry.setAttribute('bandColour',bands);
  for(let i=0;i<5;i++)for(let j=0;j<N;j++){
    const paint=(j+2*i)%6<3?(j%2?black:rind):(j%3?white:orange);
-   legs.setColorAt(i*N+j,paint.clone().multiplyScalar(R(.74,1.39)));
+   paint.clone().multiplyScalar(R(.74,1.39)).toArray(bands.array,3*(i*N+j));
  }
  const place=contour(w),M=new T.Matrix4(),rot=new T.Quaternion(),s=v(),p=v(),prev=v(),tip=v(),mid=v(),axis=v();
  function update(t,e){

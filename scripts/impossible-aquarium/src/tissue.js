@@ -114,6 +114,7 @@ void main(){
   gl_Position=projectWet(P);
 }`;
 const fragment=common+marine+`
+uniform sampler2D calyx;
 varying vec3 P,N,pigment;
 varying vec4 meta;
 void main(){
@@ -180,14 +181,41 @@ void main(){
    c*=.71+.32*smoothstep(.24,.38,fine.a*.41+fine.g*.59);
    tissue=.44;
    emissive=.14*pigment;
+ }else if(kind==11.){
+   vec4 fibres=texture2D(stone,vec2(dot(P,vec3(6.286,4.31,2.18)),h*2.271+.03*fine.g));
+   vec4 fleck=texture2D(stone,vec2(P.x-.64*P.z,P.y+.19*P.z)*16.86);
+   float stria=sin(h*343.73+3.6*fibres.r+2.31*fine.r);
+   float grit=smoothstep(.486,.834,fleck.r+.31*fibres.g-.17);
+   c*=.669+.43*fibres.r+.36*fleck.g+.149*stria+.461*(fleck.b-.5);
+   c*=.72+.42*grit;
+   n=normalize(n+vec3(fleck.gb-.5,fibres.b-.5)*.58);
+   tissue=.281;
+ }else if(kind==10.){
+   // Filter-feeding colonies have a fibrous wall, small inhalant pores
+   // and a rolled rim that catches the light from behind.
+   vec3 axis=n*n;axis*=axis;
+   axis/=max(.00001,dot(axis,vec3(1.)));
+   vec3 st=P*vec3(13.7,17.1,15.28)+meta.w*.198;
+   vec4 pore=texture2D(calyx,st.xy)*axis.z+texture2D(calyx,st.zy)*axis.x+texture2D(calyx,st.xz)*axis.y;
+   float fold=sin((.127*mid.r+.38*fine.g+13.*h)*6.283);
+   float opening=smoothstep(.86,.992,h);
+   float eye=1.-smoothstep(.13,.342,pore.r);
+   c*=.823+.311*fine.r+.172*grains+.053*fold;
+   c*=max(.264,1.+.817*(pore.a-.5)-.483*eye);
+   c+=vec3(.084,.073,.046)*rim*opening;
+   c*=.48+.52*smoothstep(-.027,.38,h);
+   n=normalize(n+vec3(pore.g-.5,pore.b-.5,pore.r-.5)*.43);
+   ao=.55+.4*sat(h);
+   tissue=.441+.226*opening;
+   emissive=pigment*(.065+.169*opening);
  }else if(kind==9.){
    vec4 grit=texture2D(stone,plane*16.31);
    float scour=smoothstep(.62,.791,grit.g*.76+fine.b*.24);
    float dots=peak((grit.a-.078)*12.)*(1.-smoothstep(.011,.048,length(fwidth(P))));
-   float calyx=smoothstep(.633,.92,fine.r*.63+grit.b*.37);
+   float bleach=smoothstep(.633,.92,fine.r*.63+grit.b*.37);
    c*=.427+.22*mid.r+.35*fine.g+.43*grit.b;
    c*=1.-.43*dots-.31*scour;
-   c=mix(c,vec3(.901,.756,.541),calyx*.47);
+   c=mix(c,vec3(.901,.756,.541),bleach*.47);
    c*=.57+.43*smoothstep(.017,.49,h);
    n=normalize(n+vec3(grit.gb-.5,grit.a-.5)*.246);
    tissue=.054;

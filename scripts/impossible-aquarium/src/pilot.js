@@ -4,7 +4,7 @@
 import {v,key,smooth,gate,mix,clamp} from './base.js';
 import {frame,blend,compose} from './film.js';
 import {projectToWater} from './life.js';
-import {toWorld} from './lair.js';
+import {viewpoint} from './lair.js';
 import {rendezvous,nextSwim,swim,sitePose} from './returns.js';
 
 export const edge=v(.218,-5.719,1.357);
@@ -34,7 +34,7 @@ const eye=[
  [18.22,-.876,-2.755,3.07,41,.197],
  [20.23,-1.316,-2.494,2.812,40,.241],
  [22.41,-1.578,-2.388,2.679,40,.22],
- [25.31,...toWorld(.492,.148,1.181).toArray(),41,.193]
+ [25.31,...viewpoint(1.6).pos.toArray(),44.5,.193]
 ];
 export function outward(t,out=v()){
  return out.fromArray(key(t,passage,.96));
@@ -45,10 +45,10 @@ export function currentShot(t,aspect,held=v()){
  const p=compose(frame(pos,look,data[3],data[4],pos.distanceTo(held)),aspect);
  const settle=smooth(19.21,25.31,t);
  if(settle){
-   const den=toWorld(-.039,-.216,.117);
+   const {aim:den,fov}=viewpoint(aspect);
    p.aim.lerp(den,settle);
    p.focus=mix(p.focus,pos.distanceTo(den),settle);
-   p.fov=mix(p.fov,clamp(52/aspect,41,85),settle);
+   p.fov=mix(p.fov,fov,settle);
  }
  return p;
 }

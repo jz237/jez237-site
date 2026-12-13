@@ -3,6 +3,7 @@ import {v,up,col,put,sat,TAU,rng,clamp,mix} from './base.js';
 import {MeshBatch,colonyShader} from './tissue.js';
 import {bed} from './geology.js';
 import {beach} from './shells.js';
+import {footholds} from './foothold.js';
 export function scatter(engine,stone){
  let B;
  const denPoint=v(-2.84,-2.57,2.17);
@@ -15,26 +16,38 @@ export function scatter(engine,stone){
  }
  const shellPaint=[0xf6ddab,0xffe8c9,0x90654c,0xbd957e,0x836453,0xf1c795,0xceb19f].map(col);
  const polypPaint=[0xdd5e35,0x98bd4e,0xeca35e,0xe26474,0x8a4576,0xb9572d,0xcb3938,0x285c5b].map(col);
- const lay=beach(stone,engine.mobile);
- function vase(root,upward,width,height,color,wide,seed){
+ const lay=beach(stone,engine.mobile),settle=footholds(stone);
+ const deep=[[-.24,.53,0],[.17,.924,0],[.58,1.02,0],[.828,.957,0],[.962,.887,.69],[1,.817,1],[.996,.74,.83],[.934,.641,.37],[.71,.564,.06],[.49,.36,0],[.421,.0,0]];
+ const short=[[-.29,.61,0],[.371,.963,0],[.792,.971,.0],[.961,.896,.63],[1,.738,1],[.961,.589,.53],[.741,.474,.04],[.52,.0,0]];
+ const bag=[[-.28,.49,0],[.297,.894,0],[.598,1,0],[.848,.79,.07],[.934,.338,.36],[1,.271,.82],[.97,.167,.38],[.88,.0,0]];
+ function vase(root,upward,width,height,color,wide,seed,closed=false){
    const U=v().crossVectors(upward,Math.abs(upward.x)<.79?v(1,0,0):v(0,0,1)).normalize();
    const V=v().crossVectors(upward,U).normalize();
-   const wall=col(0xf7c895),throat=color.clone().multiplyScalar(.034);
-   const N=wide?14:7;
-   const rings=wide?[[0,.57],[.38,.74],[.77,.93],[.961,1],[1,.89],[.98,.58],[.81,.45],[.53,.0]]:[[0,.62],[.8,.99],[1,.85],[1,.62],[.72,.0]];
+   const wall=col(closed?0xf5ce9d:0xf7c88d),hue=color.clone();
+   const N=wide?19:engine.mobile?8:closed?9:12;
+   const rings=closed?bag:wide?deep:short;
    const radial=v(),p=v(),q=v();
+   const bent=Math.cos(seed*6.28+root.y*8.34),k=3+Math.floor(3.47*Math.abs(bent));
    for(let j=0;j<rings.length;j++){
-     const [h,r]=rings[j],m=B.count;
-     const lip=j>=rings.length-4&&j<rings.length-2;
+     const [h,r,lip]=rings[j],m=B.count;
+     const inner=j>=(closed?6:wide?7:5);
+     const altitude=h<0?-(height>.019?.0102:.0086):height*h;
      for(let f=0;f<N;f++){
-       let az=f*TAU/N,flute=Math.cos(6*az+seed*2.73);
+       let az=f*TAU/N,flute=Math.cos(k*az+seed*4.73+.18*h);
+       const frill=.088*Math.sin(3.*az+seed*16.4)+.037*flute;
        radial.copy(U).multiplyScalar(Math.cos(az)).addScaledVector(V,Math.sin(az));
-       p.copy(root).addScaledVector(radial,r*width*(1.+.069*flute)).addScaledVector(upward,(h+.029*h*flute)*height);
-       p.addScaledVector(V,width*.41*h*h*Math.cos(seed*6.28));
-       q.copy(radial).multiplyScalar(j>=rings.length-3?-1:1);
-       q.addScaledVector(upward,lip?2.01:-.17).normalize();
-       const hue=j>=rings.length-2?throat:color.clone().lerp(wall,lip?.49:.093).multiplyScalar(.62+.41*h+.096*flute);
-       B.vertex(p,q,hue,6,h,0,seed);
+       p.copy(root).addScaledVector(radial,r*width*(1.+frill));
+       p.addScaledVector(upward,altitude+width*(.086*flute+.109*Math.sin(az+seed*2.3))*h);
+       if(j>1)p.addScaledVector(V,width*.388*h*h*bent).addScaledVector(U,width*.142*h);
+       let slope=inner?.084+lip*1.22:lip*1.51-.267+.209*h;
+       q.copy(radial).multiplyScalar(inner?-1.:1.);
+       if(j===rings.length-1)slope=2.16;
+       if(closed&&j===3)slope=1.12;
+       q.addScaledVector(upward,slope).normalize();
+       const amount=inner?.05+.46*lip:.49+.51*h+.053*flute;
+       hue.copy(color).lerp(wall,.019+.461*lip);
+       hue.multiplyScalar(amount*(1.+.12*frill+.081*Math.sin(2.32*az+h*.917)));
+       B.vertex(p,q,hue,10,h,0,seed);
      }
      if(j)B.join(m-N,N);
    }
@@ -64,6 +77,9 @@ export function scatter(engine,stone){
    lay(B,i+3171,v(x,y,z),size,shellPaint[i%shellPaint.length]);
  }
  // Colonial tunicates and small calcareous tubes occupy cracks between the show colonies.
+ const settlement=new Map();
+ const cellKey=(x,y,z)=>x*16384+y*128+z;
+ const cellIndex=p=>p.clone().multiplyScalar(8).floor();
  for(let k=0;k<1190;k++){
    const i=stone.siteIndex(R);
    if(ao[i/3]<96||normals[i+1]<-.65)continue;
@@ -72,7 +88,6 @@ export function scatter(engine,stone){
    zone(p.x,p.z,p.y<-1.6?0:1);
    const color=polypPaint[Math.floor(R(0,polypPaint.length))],S=R(.026,.148);
    const u=v().crossVectors(n,v(.16,.98,-.17)).normalize(),w=v().crossVectors(n,u);
-   const rot=new T.Quaternion().setFromUnitVectors(up,n);
    const d=Math.min(1.,Math.max(.087,ao[i/3]/255));
    let count=R(4,13),type=k%4;
    for(let j=0;j<count;j++){
@@ -85,16 +100,30 @@ export function scatter(engine,stone){
      const garden=Math.hypot(pt.x-1.34,pt.y+1.857,pt.z-1.34);
      const cleft=inCleft&&pt.distanceToSquared(denPoint)<.169;
      const crevice=cleft||pt.x<-.96&&pt.x>-1.72&&Math.hypot(pt.y+3.34,pt.z-2.762)<.204;
-     if(type===0||type===3){
-       let L=R(.9,2.71);
-       if(garden<.192||crevice)continue;
-       if(detailed)vase(pt,n,s*.81,s*L,c,true,j*.17);
-       else B.oval(pt,v(s,s*L,s*.88),c,4,j*.04,7,4,rot);
-     }else{
-       const h=s*R(1.04,2.9);
-       if(garden<.192||crevice)continue;
-       vase(pt,n,s*.71,h,c,detailed,j*.15);
+     const lobe=type===0||type===3;
+     const h=s*(lobe?R(.9,2.71):R(1.04,2.9));
+     if(garden<.192||crevice)continue;
+     const spot=settle(pt,n,Math.min(.04,.013+h*.61),true);
+     if(!spot)continue;
+     let width=s*(lobe?(detailed?.81:.964):.734);
+     const rad=spot.p.clone().addScaledVector(spot.n,h);
+     const middle=spot.p.clone().addScaledVector(spot.n,h*.688);
+     // Bases can fuse. Leave a little water between neighbouring mouths.
+     const max=width;
+     const {x,y,z}=cellIndex(rad);
+     for(let dx=x-1;dx<=x+1;dx++)for(let dy=y-1;dy<=y+1;dy++)for(let dz=z-1;dz<=z+1;dz++){
+       const nearby=settlement.get(cellKey(dx,dy,dz));
+       if(!nearby)continue;
+       for(const m of nearby){
+         const gap=Math.min(m.end.distanceTo(rad),m.mid.distanceTo(rad),m.end.distanceTo(middle),m.mid.distanceTo(middle));
+         width=Math.min(width,.784*gap-m.r);
+       }
      }
+     if(width<max*.6)continue;
+     const bucket=cellKey(x,y,z);
+     if(!settlement.has(bucket))settlement.set(bucket,[]);
+     settlement.get(bucket).push({end:rad,mid:middle,r:width});
+     vase(spot.p,spot.n,width,h,c,detailed,j*.163+k*.51,lobe&&!detailed);
    }
  }
  // Tiny secondary colonies live on the cemented lip rather than the

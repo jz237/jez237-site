@@ -1,8 +1,9 @@
 import * as T from 'three';
 import {v,rng,col,put,TAU,PI,up,forward,smooth,clamp,mix,damp,gate,unit} from './base.js';
 import {MeshBatch,colonyShader} from './tissue.js';
+import {parchment} from './parchment.js';
 
-const ivory=col(0xffe5b4),red=col(0xf34218),purple=col(0x3e2641),brown=col(0xb2673d),gold=col(0xffa64f),navy=col(0x101633);
+const ivory=col(0xffe5b4),red=col(0xf34218),purple=col(0x3e2641),brown=col(0xb2673d),gold=col(0xffa64f);
 const rot=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
 const rt=v(0,0,1),scratch=v(),tan=v(),side=v();
 function inhabitant(w,root,B,name,mat=colonyShader(w.U)){
@@ -55,13 +56,11 @@ function fanWorm(w){
  // A pair of coiled crowns. Each radiole carries two rows of pinnae.
  const p0=w.reef.site(v(1.436,-1.538,-4.83),v(0,0,1));
  const tip=p0.p.clone().add(v(-.04,.113,-.134)),root=new T.Group(),crown=new T.Group();
- const papery=col(0xd0bb8a),plum=col(0xc52947),cream=col(0xffe6af),R=rng(573);
+ const plum=col(0xc52947),cream=col(0xffe6af),R=rng(573);
  const B=new MeshBatch(),tube=new MeshBatch();
  const cloud=mysids(w,root,tip);
  let n=v(-.091,.72,-.69).normalize();
- tube.tube([p0.p.clone().add(v(.012,-.024,.043)),p0.p,p0.p.clone().lerp(tip,.5).add(v(-.017,-.023,-.013)),tip.clone().addScaledVector(n,-.014),tip],
-  [.026,.029,.022,.022,.028],brown,papery,6,0,17,.48);
- tube.oval(tip,v(.022,.005,.022),navy,7,.91,17,6,new T.Quaternion().setFromUnitVectors(up,n));
+ parchment(tube,p0.p,tip,n);
  inhabitant(w,root,tube,'Parchment tube');
  for(let s of [-1,1])for(let j=0;j<35;j++){
    let k=j/34,a=k*TAU*1.27;

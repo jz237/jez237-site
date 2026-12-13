@@ -12,7 +12,7 @@ fs.mkdirSync(dir,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:[
  '--enable-gpu','--use-angle=gl','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-dev-shm-usage',
  '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--enable-precise-memory-info','--mute-audio']});
-const page=await browser.newPage({viewport,deviceScaleFactor:1,reducedMotion:'no-preference'});
+const page=await browser.newPage({viewport,deviceScaleFactor:1,reducedMotion:'no-preference',timezoneId:o.timezone});
 const issues=[];
 const log=(...a)=>{const msg=new Date().toISOString()+' '+a.join(' ');console.log(msg);fs.appendFileSync(dir+'/events.log',msg+'\n')};
 page.on('pageerror',e=>issues.push(e.message));
@@ -31,11 +31,11 @@ try{
    const w=reef.engine,a=reef.app,c=w.camera;
    const s=window.driftState={version:reef.version,gpu:w.gpu,rate,samples:[],frames:0,elapsed:0,world:0,
     initialTime:a.t,maxSpeed:0,maxTurn:0,minRock:100,minSand:100,over25:0,over50:0,peak:0,waterlines:0,
-    mistakes:[],spectrum:Array(1001).fill(0)};
+    timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,arrivals:[],releases:[],mistakes:[],spectrum:Array(1001).fill(0)};
    const an=a.sound.context.createAnalyser();an.fftSize=512;a.sound.space.master.connect(an);
    const wave=new Float32Array(an.fftSize);
    const prior=c.position.clone(),dir=c.getWorldDirection(prior.clone()),next=dir.clone();
-   let start=null,prev=0,begin=a.e,sample=0;
+   let start=null,prev=0,begin=a.e,sample=0,raySeen=false,bloom=false;
    const round=(x,n=3)=>+x.toFixed(n);
    const note=(label)=>{if(s.mistakes.length<14)s.mistakes.push([label,s.elapsed,c.position.toArray()])};
    function sampleFrame(ts){
@@ -43,6 +43,13 @@ try{
      const t=(ts-start)/1000,p=c.position,dt=ts-prev;
      const d=p.length(),depth=w.reef.distance(p.x,p.y,p.z),gap=w.reef.sandGap(p.x,p.y,p.z);
      s.elapsed=t;s.world=a.e-begin;
+     const {ray,spawn}=w.encounters;
+     if(ray.age>=0&&!raySeen)s.arrivals.push([round(t),round(a.sky.minutes,4)]);
+     raySeen=ray.age>=0;
+     const tide=(a.sky.minutes-1230)*60,open=spawn.age>=0;
+     if(open!==(tide>=0&&tide<156)||open&&Math.abs(spawn.age-tide)>.03)note('Clock and spawn differ');
+     if(open!==bloom)s.releases.push([open?'start':'end',round(t),round(a.sky.minutes,6),round(spawn.age)]);
+     bloom=open;
      if(d<5.998){s.minRock=Math.min(s.minRock,depth);s.minSand=Math.min(s.minSand,gap)}
      if(prev&&dt>0){
        const meter=p.distanceTo(prior)*1000/dt,angle=dir.angleTo(c.getWorldDirection(next))*57295.78/dt;
@@ -60,12 +67,12 @@ try{
        const {geometries,textures}=w.renderer.info.memory;
        const notes=a.sound.space.activeNotes.size,history=w.plankton.history.length;
        const programs=w.renderer.info.programs.length;
-       if(history>600||notes>200||!document.body.matches('.clean')||a.sound.context.state!=='running'||a.mode!=='drift'||a.t!==s.initialTime)note('Mode or resources');
+       if(history>600||notes>200||!document.body.matches('.clean')||a.sound.context.state!=='running'||a.mode!=='drift'||a.sky.mode!=='local'||a.t!==s.initialTime)note('Mode or resources');
        if(w.life.all.some(f=>!Number.isFinite(f.p.lengthSq())||f.p.lengthSq()>36.2))note('Invalid fish position');
        an.getFloatTimeDomainData(wave);
        let rms=0;for(let x of wave)rms+=x*x;
        s.samples.push({seconds:round(t),world:round(s.world),heap:round((performance.memory?.usedJSHeapSize||0)/1048576,1),
-         textures,geometries,programs,notes,history,scale:w.scale,depth:round(d),rms:round(Math.sqrt(rms/wave.length),5)});
+         textures,geometries,programs,notes,history,scale:w.scale,depth:round(d),localMinute:round(a.sky.minutes,5),day:round(w.U.day.value),moon:round(w.U.moon.value),manta:round(ray.age),spawn:round(spawn.age),rms:round(Math.sqrt(rms/wave.length),5)});
        sample+=5;
      }
      requestAnimationFrame(sampleFrame);
@@ -101,4 +108,8 @@ try{
  console.log(summary);
  assert(done&&summary.mistakes.length===0&&!issues.length&&summary.rms[1]>.001);
  if(seconds>560)assert(summary.waterlines>=2);
+ if(o.expectRelease){
+   assert.deepEqual(summary.releases.map(x=>x[0]),['start','end']);
+   assert(Math.abs(summary.releases[1][1]-summary.releases[0][1]-156)<.5);
+ }
 }finally{await browser.close()}

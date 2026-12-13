@@ -37,7 +37,7 @@ try {
            else mats.set(m.id,{name:obj.name||obj.parent?.name||obj.type,side:m.side,material:m.id,type:m.type,count:1,attributes:Object.keys(obj.geometry.attributes)});
         }
       });
-      results.push({id:p.id,at:t,seekMS:duration,name:p.name,materials:[...mats.values()]});
+      results.push({id:p.id,at:t,seekMS:duration,name:p.name,signature:p.cacheKey.slice(0,164),materials:[...mats.values()]});
     }
   }
   check(-1,0);

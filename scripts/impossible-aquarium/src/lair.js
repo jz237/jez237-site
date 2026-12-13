@@ -1,10 +1,17 @@
 import * as T from 'three';
-import {v,meshData,mix} from './base.js';
+import {v,meshData,mix,clamp} from './base.js';
 import model from './data/den.gz';
 
 export const den=v(-2.84,-2.57,2.17),angle=.79;
 const sin=Math.sin(angle),cos=Math.cos(angle);
 export const toWorld=(a,b,c)=>v(den.x+cos*a+sin*c,den.y+b,den.z-sin*a+cos*c);
+// The last guided frame and the independent camera must agree, even
+// as the screen turns. Leave room for the tip of the longest arm.
+export function viewpoint(aspect){
+ const aim=toWorld(-.039,-.247,.117);
+ const pos=toWorld(.492,.148,1.181);
+ return {pos,aim,fov:clamp(53/aspect,44.5,89),focus:pos.distanceTo(aim),iris:.193};
+}
 export const toLocal=(p,o=v())=>{
  const x=p.x-den.x,z=p.z-den.z;
  return o.set(cos*x-sin*z,p.y-den.y,sin*x+cos*z);

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {v,put,unit,clamp,PI,gate,floorY} from './base.js';
-import {common,lens,marine} from './light.js';
+import {common} from './light.js';
+import {suspended} from './shafts.js';
 
 export function reservoir(U){
   let count=0;
@@ -23,6 +24,7 @@ export function reservoir(U){
 export function photonMap(U,mobile){
  const N=mobile?176:314,S=mobile?512:1024;
  const target=new T.WebGLRenderTarget(S,S,{type:T.HalfFloatType,depthBuffer:false,format:T.RGBAFormat});
+ target.texture.generateMipmaps=true;target.texture.minFilter=T.LinearMipmapLinearFilter;
  const scene=new T.Scene(),camera=new T.Camera();
  const mat=new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,
   depthTest:false,depthWrite:false,vertexShader:common+`
@@ -64,7 +66,7 @@ export function photonMap(U,mobile){
  },dispose(){target.dispose()}};
 }
 
-const environment=/*glsl*/`
+export const environment=/*glsl*/`
 uniform samplerCube room,garden;
 vec3 fetchRoom(vec3 origin,vec3 d){
  // A local, box-corrected probe. Use the actual exit point, not just the
@@ -202,30 +204,7 @@ export function waterLens(U){
    vec4 e=invP*vec4(uv*2.-1.,1.,1.);
    return normalize(mat3(wCam)*e.xyz);
  }
- vec3 volume(vec3 start,vec3 direction,float l){
-   // Integrate light through suspended matter. Project along the same
-   // inclined sun direction used by the fish and stone surfaces.
-   float sum=0.,c=0.;
-   vec2 d=sunPlane(start+l*direction)-sunPlane(start);
-   vec2 origin=sunPlane(start);
-   float dice=.5+.42*(hash(gl_FragCoord.xy)-.5);
-   int steps=(low>.5)?5:10;
-   float count=float(steps);
-   for(int j=0;j<10;++j){
-     if(j>=steps)break;
-     float u=(float(j)+dice)/count;
-     vec2 q=origin+u*d;
-     float m=smoothstep(-.3,1.8,4.4-abs(q.x-.55*q.y-.8));
-     float n=noise3(q*vec2(.13,.055)+vec2(.007,.003)*time).g;
-     n+=.14*sin(dot(q,vec2(6.51,2.38))+time*.5);
-     float f=smoothstep(.38,.79,n);
-     float w=sat(.5+(start.y+l*direction.y*u)*.105);
-     sum+=m*f*f*(.22+1.25*w);
-     c+=m*(.28+.72*w)*min(2.3,texture2D(pool,q/17.+.5).r);
-   }
-   float lobe=pow(max(.0,dot(sun,direction)),4.);
-   return (1.58*sum+.046*c)/count*vec3(.29,.58,.61)*skylightTint()*(1.-exp(-l*.26))*(.36+.94*lobe)*(day+.129*moon);
- }
+`+suspended+`
  void main(){
    vec3 o=wCam[3].xyz;
    vec3 ray=look(tc);
@@ -273,14 +252,15 @@ export function waterLens(U){
    float power=peak(h/.068);
    vec2 focusUV=(tc-.5)*(1.-.183*power*ext)+.5;
    vec4 c=texture2D(frame,clamp(focusUV+warp+streak,.001,.999));
-   if(accent>.001){
+   float doubleImage=accent*smoothstep(.07,.48,h);
+   if(doubleImage>.001){
      // A second image blooms as the long flank of the wave traverses the fish.
      vec2 u=tc+warp;
      float phase=1.-abs(1.-2.*clamp((film-2.6)/3.31,.0,1.));
      float shift=.248*phase+.014*accent*sin(u.y*8.);
      vec2 echo=vec2(.5+(u.x-.5)*(.99-.23*accent)-shift*shape.x,u.y);
      vec3 img=texture2D(frame,echo).rgb;
-     c.rgb=mix(c.rgb,img,.34*accent)+.29*accent*max(img,c.rgb);
+     c.rgb=mix(c.rgb,img,.34*doubleImage)+.29*doubleImage*max(img,c.rgb);
    }
    vec3 r=reflect(ray,normal);
    vec3 reflected=fetchRoom(entry,r)*(1.-.962*reveal);

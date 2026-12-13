@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {v,unit,put,mix,clamp,smooth,gate,damp,up} from './base.js';
-import {toWorld,toLocal,angle,den,unpackDen} from './lair.js';
+import {toWorld,toLocal,angle,den,unpackDen,viewpoint} from './lair.js';
 import {hideMaterials,newEye,funnel} from './skin.js';
 import {rig} from './arms.js';
 
@@ -130,11 +130,6 @@ export async function octopus(w){
    lastPos.copy(camera.position);camera.getWorldDirection(lastDir);
    pose(w.U.time.value,clamp(wide,0,1),clamp(tint,0,1),clamp(interest,0,1),true);
    mount.visible=camera.position.distanceToSquared(target)<14.1;shade(mount.visible);
- }
- function viewpoint(aspect){
-   const aim=toWorld(-.039,-.216,.117);
-   const pos=toWorld(.492,.148,1.181);
-   return {pos,aim,fov:clamp(52/aspect,41,85),focus:pos.distanceTo(aim),iris:.193};
  }
  pose(0);mount.visible=false;shade(false);
  return {mount,animal,head,arms,eyes,local,pose,setWatch,disturb,update,snapshot,recall,viewpoint,target,

@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {v,unit,put,meshData,TAU,mix,PI,rng} from './base.js';
 import {common,lens,marine} from './light.js';
-import {minerals} from './geology.js';
+import {minerals} from './strata.js';
 
 // Isotropic, periodically tiled pigment volume. An arm can turn through
 // 180 degrees without pulling the white flecks out into UV streaks.

@@ -3,6 +3,8 @@ import {v,up,forward,TAU,PI,col,rng,put,unit,clamp,gate,smooth,mix,key,blendAlph
 import {MeshBatch,colonyShader} from './tissue.js';
 import {common,marine,lens} from './light.js';
 import {flank} from './fish.js';
+import {stepping,sweep} from './cleaning.js';
+import {carapace} from './exoskeleton.js';
 
 // A segmented caridean. Model units are body lengths. The two pairs of
 // antennae attach to the rostrum and bend from the base out, independently.
@@ -12,33 +14,36 @@ function animal(w,glass=false){
  const blood=col(0x9e1811),light=col(0xdcd7ad),copper=col(0xc37945),jet=col(0x070f17);
  const orange=glass?col(0xc6cf87):lemon,white=glass?col(0xe0ecd2):milk;
  const tube=(b,points,width,ca,cb,k=0,seed=0,n=7)=>b.tube(points.map(a=>v(...a)),width,ca,cb,k,0,n,seed);
- // Thorax, six overlapping saddles, a leaf-shaped telson and paired uropods.
- shell.oval(v(.127,.034,0),v(.229,.114,.106),red,0,.2,28,18);
- shell.oval(v(.302,.038,0),v(.097,.082,.083),lemon,0,.31,22,14);
- tube(shell,[[.231,.089,0],[.29,.123,0],[.357,.112,0],[.473,.152,0]],[.032,.029,.017,.0007],blood,milk,0,.34,10);
- for(let i=0;i<6;i++){
-   let s=i/5;
-   let q=new T.Quaternion().setFromAxisAngle(v(0,0,1),.15*s+.49*Math.sin(s*PI));
-   let p=v(-.054-.336*s,.023-.154*s*s+.012*Math.sin(s*PI),0);
-   shell.oval(p,v(.089,.115-.069*s,.097-.061*s),i%2?red:lemon,0,i/6,19,14,q);
-   if(i<5)for(let sign of [-1,1]){
-     tube(shell,[p.toArray(),[p.x-.048,p.y-.096,sign*.036],[p.x-.083,p.y-.128,sign*.046]],
-      [.013,.014,.002],orange,white,2,.117*i*sign);
+ if(!glass)carapace(shell);
+ else{
+   // Thorax, six overlapping saddles, a leaf-shaped telson and paired uropods.
+   shell.oval(v(.127,.034,0),v(.229,.114,.106),red,0,.2,28,18);
+   shell.oval(v(.302,.038,0),v(.097,.082,.083),lemon,0,.31,22,14);
+   tube(shell,[[.231,.089,0],[.29,.123,0],[.357,.112,0],[.473,.152,0]],[.032,.029,.017,.0007],blood,milk,0,.34,10);
+   for(let i=0;i<6;i++){
+     let s=i/5;
+     let q=new T.Quaternion().setFromAxisAngle(v(0,0,1),.15*s+.49*Math.sin(s*PI));
+     let p=v(-.054-.336*s,.023-.154*s*s+.012*Math.sin(s*PI),0);
+     shell.oval(p,v(.089,.115-.069*s,.097-.061*s),i%2?red:lemon,0,i/6,19,14,q);
+     if(i<5)for(let sign of [-1,1]){
+       tube(shell,[p.toArray(),[p.x-.048,p.y-.096,sign*.036],[p.x-.083,p.y-.128,sign*.046]],
+        [.013,.014,.002],orange,white,2,.117*i*sign);
+     }
    }
- }
- for(let i=-2;i<=2;i++){
-   let t=i*.5;
-   tube(shell,[[-.388,-.121,0],[-.478,-.177,.045*t],[-.527,-.191,.085*t],[-.549+.058*t*t,-.205,.117*t]],
-     [.021,.031,.027,.002],red,white,2,t,11);
+   for(let i=-2;i<=2;i++){
+     let t=i*.5;
+     tube(shell,[[-.388,-.121,0],[-.478,-.177,.045*t],[-.527,-.191,.085*t],[-.549+.058*t*t,-.205,.117*t]],
+       [.021,.031,.027,.002],red,white,2,t,11);
+   }
  }
  for(const side of [-1,1]){
    // Eyes and transparent corneas sit clear of the rostrum.
-   tube(shell,[[.267,.053,side*.054],[.337,.119,side*.095]],[.041,.019],orange,white);
+   tube(shell,[[.267,.053,side*.054],[.337,.119,side*.095]],[.033,.019],orange,white,7);
    const eye=v(.348,.121,.103*side);
-   eyes.oval(eye,v(.038,.04,.037),jet,5,side,20,15);
-   eyes.oval(eye.clone().add(v(.018,.02,.023*side)),v(.01,.008,.0105),ivory,6,side,12,8);
-   eyes.oval(eye.clone().add(v(-.01,.028,.018*side)),v(.0047,.005,.004),white,6,side,9,6);
-   for(let i=0;i<5;i++){
+   eyes.oval(eye,v(.031,.032,.03),jet,5,side,26,19);
+   eyes.oval(eye.clone().add(v(.014,.015,.021*side)),v(.006,.0049,.0048),ivory,6,side,12,8);
+   eyes.oval(eye.clone().add(v(-.006,.024,.016*side)),v(.0031,.003,.0024),white,6,side,9,6);
+   if(glass)for(let i=0;i<5;i++){
      // Coxa, merus, carpus and narrow dactyl. Three walking pairs and two
      // shorter, independently picking forelimbs.
      let s=i/4,u=-.062+s*.328;
@@ -57,12 +62,12 @@ function animal(w,glass=false){
    for(let j=0;j<3;j++){
      let seq=[];
      for(let i=0;i<=25;i++){
-       let s=i/25,a=side*(1.+j*.34);
+       let s=i/25;
        let forward=j===0?1.93:j===1?1.28:.537;
        let lift=j===0?1.38:j===1?.17:-.05,out=j===0?.39:j===1?1.06:.16;
        seq.push(v(.341+forward*s*(1.-.19*s),.078+lift*s*(1.-.59*s)-.19*s*s,side*(.049+out*s)));
      }
-     feelers.tube(seq,seq.map((_,i)=>mix(.0081,.00127,i/25)),white,ivory,3,0,8,side*(1.+j*.34));
+     feelers.tube(seq,seq.map((_,i)=>mix(glass?.0081:j===2?.0041:.00546,.00096,i/25)),white,ivory,3,0,8,side*(1.+j*.34));
    }
    for(let j=0;j<4;j++){
      tube(shell,[[.279,.031,side*.033],[.354,-.016,side*.064],[.455,-.06-j*.026,side*(.07+.017*j)]],
@@ -116,25 +121,75 @@ function animal(w,glass=false){
  void main(){
    vec3 n=normalize(N),V=normalize(cameraPosition-P);
    n=faceforward(n,-V,n);
-   float part=meta.x;
+   float part=floor(meta.x+.5);
    vec3 c=baseC;
    float rim=pow(1.-abs(dot(n,V)),2.);
    float a=1.;
-   float spec=pow(sat(dot(n,normalize(V+sun))),43.);
-   float shell=texture2D(stone,local.xy*.41).b-.5;
-   if(part<.5){
-     float band=smoothstep(.026,.013,abs(local.z)) * smoothstep(.019,.089,local.y+.83*sq(min(.0,local.x)));
-     c=mix(vec3(.89,.064,.018),vec3(1.4,.379,.046),smoothstep(-.026,-.104,local.y));
-     c=mix(c,vec3(1.28,1.3,1.21),band);
-     c*=.88+.41*shell;
-     c+=vec3(.32,.24,.15)*smoothstep(.135,.306,shell);
-     c*=.71+.29*smoothstep(-.11,.08,local.y);
+   vec3 H=normalize(V+sun);
+   float spec=pow(sat(dot(n,H)),43.);
+   float tissue=.48;
+   float h=meta.y;
+   vec2 st=vec2(local.x-.731*local.z,local.y-.36*local.x+.64*local.z);
+   vec4 shell=texture2D(stone,st*1.309);
+   vec4 grit=texture2D(stone,st*4.61+.328);
+   float freckles=smoothstep(.597,.931,.47*grit.r+.53*grit.b+.22*shell.g);
+   float scattering=.0;
+   if(part<.5&&glass<.5){
+     float piece=floor(meta.w+.5);
+     float back=clamp((meta.w-piece)/.324,-1.,1.);
+     float ring=1.-smoothstep(.078,.312,h);
+     float straw=smoothstep(-.053,.281,.21-back+.22*grit.r-.15*grit.g);
+     float stripe=.025+.0032*sin(13.31*local.x+shell.g)+.0034*(shell.r-.5)+.0024*(grit.g-.5);
+     stripe*=.47+.53*smoothstep(-.402,-.199,local.x);
+     float white=(1.-smoothstep(stripe-.003,stripe+.0047,abs(local.z)))*smoothstep(.65,.821,back);
+     vec3 sienna=vec3(.891,.207,.013);
+     vec3 caramel=mix(sienna,vec3(.871,.501,.178),.467*shell.g+.361*grit.b);
+     vec3 scarlet=mix(vec3(.571,.012,.004),vec3(1.044,.059,.012),.19+.47*shell.r+.184*grit.g);
+     c=mix(scarlet,caramel,straw);
+     c=mix(c,vec3(1.33,1.42,1.286),white);
+     float fringe=smoothstep(.58,.88,grit.g+.17*shell.r);
+     c*=.694+.31*shell.g+.219*grit.b+.163*(grit.a-.5);
+     c+=vec3(.389,.198,.114)*freckles*(.291+.512*straw);
+     c+=vec3(.236,.123,.017)*fringe*straw;
+     scattering=.3*straw+.292*white;
+     if(piece<5.5){
+        float edge=1.-smoothstep(.0,.109,h);
+        float seam=smoothstep(.72,1.,h);
+        c=mix(c,caramel,.42*edge);
+        c*=1.-.23*seam;
+        c+=vec3(.087,.068,.023)*ring;
+     }
+     n=normalize(n+vec3(grit.b-.5,grit.r-.5,grit.g-.5)*.068);
+     spec=pow(sat(dot(n,H)),67.)*(.27+.468*shell.r+.11*ring);
+     tissue=.38+.427*straw;
+   }else if(part==9.){
+     float index=floor(meta.w+.5),f=(meta.w-index)/.47;
+     float seam=smoothstep(.32,.97,abs(f));
+     float spot=1.-smoothstep(.123,.181,length(vec2(h-.76,f*.187)));
+     float pearl=abs(index)<.5?1.-smoothstep(.44,.649,h):spot;
+     c=mix(vec3(.794,.061,.014),vec3(.913,.387,.126),seam);
+     c=mix(c,vec3(1.24,1.39,1.28),pearl);
+     c*=.724+.332*grit.r+.067*cos(f*29.+.544*shell.b);
+     spec*=.284;tissue=.786;
+   }else if(part==8.||part==1.){
+     c*=.632+.39*grit.r+.248*shell.b;
+     c*=.876+.124*cos(22.18*h);
+     c=mix(c,vec3(.421,.176,.061),.438*freckles);
+     tissue=.786;spec*=.32;
+   }else if(part==3.){
+     c*=.716+.274*shell.g+.071*sin(450.*h+meta.w);
+     tissue=.85;spec*=.075;
    }
-   vec3 lit=c*illumination(P,n,.87,.64)+vec3(.78,.41,.23)*c*day*.32;
-   lit+=vec3(.73,.61,.53)*spec*(.24+day*.78);
-   lit+=vec3(.13,.19,.25)*rim;
-   if(part==3.)lit+=c*(.21+day*.46);
-   if(part==5.)lit=vec3(.001,.009,.015)+vec3(.032,.067,.081)*rim+spec*.52;
+   vec3 lit=c*illumination(P,n,.891,tissue)+vec3(.697,.384,.217)*c*day*.246;
+   lit+=vec3(.659,.694,.623)*spec*(.21+day*.716);
+   lit+=vec3(.113,.148,.161)*rim*(.617+.383*shell.g);
+   lit+=c*(.063+.141*day)*scattering;
+   if(part==3.)lit+=c*(.16+day*.273);
+   if(part==5.){
+     float window=pow(sat(dot(n,normalize(V+vec3(.31,.91,.237)))),52.);
+     lit=vec3(.002,.005,.008)+vec3(.024,.051,.058)*rim+spec*.31+vec3(.38,.61,.663)*window;
+     lit+=vec3(.015,.027,.028)*grit.b;
+   }
    if(part==6.)lit=vec3(1.35,1.7,1.53)*(.47+day*.7+gleam*6.8);
    if(glass>.5&&part<4.){
      lit=vec3(.46,.67,.52)*illumination(P,n,.92,.66)+vec3(.31,.48,.52)*rim+spec*1.81;
@@ -152,7 +207,7 @@ function animal(w,glass=false){
  put(root,shell.make(),bodyMat,'Segmented carapace');
  put(root,feelers.make(),bodyMat,'Flagella');
  put(root,eyes.make(),eyeMat,'Stalk eyes');
- return {root,p:root.position,q:root.quaternion,uniforms};
+ return {root,p:root.position,q:root.quaternion,uniforms,bodyMat};
 }
 
 export function station(w){
@@ -172,6 +227,7 @@ export function station(w){
  }
  put(w.land,B.make(),colonyShader(w.U),'Hanging sponges');
  const {tang}=w.life;
+ const gait=stepping(cleaner,tang,cleaner.bodyMat);
  const normal=new T.Quaternion(),poise=new T.Quaternion(),rake=new T.Quaternion(),walking=v(),arrival=v(),zAxis=v(0,0,1);
  const shelter=v(1.327,-2.314,1.45);
  const basis=new T.Matrix4(),axis=v(),outward=v(),lat=v();
@@ -180,7 +236,7 @@ export function station(w){
    const emerge=gate(t,165,178,202,208)*release;
    const deck=gate(t,180.04,183.45,198.4,201.84)*(1-smooth(.0,.021,w.roam));
    const busy=gate(t,183,186,197,199)*release;
-   const groom=busy*(.5+.5*Math.sin(.95*e)+.24*Math.sin(2.31*e));
+   const groom=busy*sweep(e);
    const s=key(t,[[158,.0,.0,.0],[168,-.006,.013,.016],[174,-.037,-.031,.021],[179,-.071,-.075,.019],
      [182,-.075,-.13,.047],[187,-.055,-.14,.06],[199,-.055,-.14,.06],[201,-.063,-.116,.036],[204,-.051,-.048,.017],[208,0,0,0]]);
    cleaner.p.copy(shelter).addScaledVector(walking.set(...s),release);
@@ -204,6 +260,7 @@ export function station(w){
        .multiply(rake.setFromAxisAngle(zAxis,-.078-.11*groom+.048*Math.sin(e*4.13)));
      cleaner.q.slerp(poise,deck);
    }
+   gait.update(e,deck,busy);
    cleaner.uniforms.busy.value=busy;
    let shy=gate(t,262,270,281,291);
    let withdraw=gate(t,243,252,264,269);
@@ -211,5 +268,5 @@ export function station(w){
    tenant.q.setFromEuler(new T.Euler(-.13,2.99+.091*Math.sin(e*.72),-.072,'YXZ'));
    tenant.uniforms.gleam.value=gate(t,270,273,274,276)+.072*Math.sin(e*1.56);
  }
- return {cleaner,tenant,update};
+ return {cleaner,tenant,gait,update};
 }

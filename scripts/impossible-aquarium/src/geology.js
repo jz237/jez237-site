@@ -2,12 +2,19 @@ import * as T from 'three';
 import {v,meshData,put,TAU,mix,clamp,smooth,sat,rng,unit} from './base.js';
 import {common,lens,marine} from './light.js';
 import {aragonite} from './calcium.js';
+import {skeleton} from './coquina.js';
+import {minerals} from './strata.js';
+import {erode} from './erosion.js';
 import stoneData from './data/stone.gz';
 
 const V=common+lens+`
  varying vec3 P,N;
  varying float A;
  attribute float occ;
+ #ifdef REFINE
+ attribute vec3 rounded,refined;
+ uniform float polish;
+ #endif
  #ifdef IS_SAND
  attribute float underside;
  varying float lower;
@@ -17,75 +24,12 @@ const V=common+lens+`
    #ifdef IS_SAND
    lower=underside;
    #endif
-   gl_Position=projectWet(position);
+   #ifdef REFINE
+   float weight=polish*(1.-smoothstep(.36,.936,distance(position,cameraPosition)));
+   P+=weight*rounded;N=mix(N,refined,weight);
+   #endif
+   gl_Position=projectWet(P);
  }`;
-// An animal in the den can borrow the colour and relief of this very stone.
-export const minerals=`
- uniform sampler2D carbonate;
- #ifdef IS_SAND
- uniform sampler2D contacts;
- varying float lower;
- #endif
- vec2 substructure(vec3 p, vec3 weights, out vec3 gradients){
-  vec4 a=texture2D(carbonate,p.zy);
-  vec4 b=texture2D(carbonate,p.xz);
-  vec4 c=texture2D(carbonate,p.xy);
-  gradients=vec3(.0);
-  gradients.zy+=weights.x*(a.gb-.5);
-  gradients.xz+=weights.y*(b.gb-.5);
-  gradients.xy+=weights.z*(c.gb-.5);
-  return a.ra*weights.x+b.ra*weights.y+c.ra*weights.z;
- }
- vec3 grainNormal(vec3 n,vec3 slope){
-   return normalize(n+(slope-n*dot(n,slope)));
- }
- vec4 rockTex(vec3 p,vec3 wn){
-   return texture2D(stone,p.zy)*wn.x+texture2D(stone,p.xz)*wn.y+texture2D(stone,p.xy)*wn.z;
- }
- // Perturb a surface with a height gradient in its own tangent frame.
- vec3 relief(vec3 p,vec3 n,float h){
-   vec3 dx=dFdx(p),dy=dFdy(p),r1=cross(dy,n),r2=cross(n,dx);
-   float det=dot(dx,r1);
-   vec3 grad=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);
-   vec3 bump=grad/max(1.e-11,abs(det));
-   return normalize(n-bump*min(1.,.78/max(.0001,length(bump))));
- }
- vec3 limestone(vec3 P,inout vec3 n,vec3 nw,float ao,vec4 fat,vec4 detail,vec4 sand){
-   vec3 c;
-   float chalk=smoothstep(.33,.67,fat.r+.23*detail.r-.1);
-   float strata=smoothstep(.1,.69,fat.g+.25*detail.r-.2);
-   float plate=detail.g+.26*fat.g+.19*detail.b;
-   float coating=smoothstep(.65,.815,plate-.19*fat.r);
-   float holes=1.-smoothstep(.276,.453,.44*detail.b+.31*detail.r+.25*sand.r);
-   float beads=smoothstep(.55,.73,.71*sand.g+.29*detail.r);
-   float ledge=smoothstep(.22,.93,n.y);
-   vec3 bump;
-   vec2 crust=substructure(P*vec3(1.36,1.53,1.41)+.078*fat.rgb+.016*detail.bgr,nw,bump);
-   float pits=1.-smoothstep(.102,.426,crust.x);
-   float scrape=smoothstep(.67,.86,crust.y);
-   float seam=1.-smoothstep(.0,.052,abs(.371-fat.b*.33-detail.r*.28-.178*detail.g+.054*sand.g));
-   float rim=1.-smoothstep(.0,.058,abs(.752-plate+.19*fat.r+.016*detail.g));
-   float filmGrain=.25*detail.g+.22*sand.b+.43*fat.g+.21*detail.b;
-   vec3 lime=mix(vec3(.094,.052,.043),vec3(.45,.329,.23),chalk);
-   lime=mix(lime,vec3(.094,.106,.052),.58*ledge*strata);
-   vec3 coralline=mix(vec3(.256,.051,.089),vec3(.54,.187,.246),strata);
-   c=mix(lime,coralline,.89*coating);
-   c=mix(c,vec3(.69,.542,.328),beads*.52);
-   c=mix(c,c*vec3(.45,.57,.48),smoothstep(.56,.84,filmGrain)*.61);
-   c+=vec3(.16,.091,.103)*rim*(.18+.8*coating);
-   c*=.625+.29*detail.b+.36*sand.b;
-   c*=1.-.81*holes;
-   c*=1.-.41*pow(seam,3.)*smoothstep(.35,.57,detail.r);
-   c*=1.+.65*(crust.x-.5)+.67*(crust.y-.5);
-   c*=1.-.62*pits;
-   c=mix(c,vec3(.75,.692,.47),scrape*.83);
-   c*=.4+.6*ao;
-   float h=.004*detail.b+.0017*sand.r+.0007*sand.b+.0034*beads-.007*holes+.0014*rim-.002*seam;
-   n=relief(P,n,h);
-   n=grainNormal(n,bump*(1.16-.68*coating));
-   return c;
- }
-`;
 const material=common+marine+minerals+`
  #ifndef IS_SAND
  uniform vec4 cleft,grips[58];
@@ -292,15 +236,27 @@ function sediment(stone){
 }
 export async function geology(engine){
  const stone=await decode(),{U,land}=engine;
+ U.calyx=unit(skeleton());
  const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
- const rock=put(land,stone.geo,new T.ShaderMaterial(opts),'Archive limestone');
+ const display=engine.mobile?stone.geo:erode(stone.geo);
+ opts.uniforms.polish=unit(0);
+ const rock=put(land,display,new T.ShaderMaterial({...opts,defines:engine.mobile?{}:{REFINE:1}}),'Archive limestone');
+ // The reference for all coral attachments is independent of the lens.
+ const anchors=new T.Mesh(stone.geo,rock.material);
+ function detail(camera,secondary=false){
+   if(!display.nearIndex)return;
+   const p=camera.position;
+   const near=!secondary&&U.low.value<.5&&stone.distance(p.x,p.y,p.z)<1.184;
+   opts.uniforms.polish.value=+near;
+   display.setIndex(near?display.nearIndex:display.farIndex);
+ }
  const {geometry,sandGap,sandTop}=sediment(stone);
  const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(aragonite(true))},defines:{IS_SAND:1}}),'Aragonite channel');
  const ray=new T.Raycaster();
  function site(p,dir=v(0,-1,0)){
-   ray.set(p,dir);const hit=ray.intersectObject(rock,false)[0];
+   ray.set(p,dir);const hit=ray.intersectObject(anchors,false)[0];
    if(!hit)return null;
    return {p:hit.point,n:hit.normal};
  }
- return {...stone,rock,sand,site,bed,sandGap,sandTop};
+ return {...stone,display,detail,rock,sand,site,bed,sandGap,sandTop};
 }
