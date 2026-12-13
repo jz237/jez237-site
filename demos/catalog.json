@@ -1,5 +1,29 @@
 [
   {
+    "id": "041",
+    "title": "LACUNA / 07 · The Alien Specimen",
+    "category": "Three.js · Interactive horror",
+    "description": "You wipe a fingerprint from the observation glass. Something in the tank puts it back. Watch the film, study the creature up close or take the night shift when containment starts to fail.",
+    "url": "lacuna-07/",
+    "image": "assets/lacuna-07.jpg",
+    "imageAlt": "A translucent loop of ivory tissue, amber chambers and wet eyes suspended in a cylindrical glass tank under a white inspection lamp",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/lacuna-07",
+    "features": [
+      "Watch the 10:15 film or take control of the camera at any time",
+      "Switch to thermal or UV, guide the probe and measure four living samples",
+      "Enable Evolution to grow a unique specimen between visits on this browser",
+      "Play a separate 2:44 containment incident with six possible outcomes"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Spatial audio",
+      "4K stills"
+    ],
+    "note": "Intense body horror, clusters of eyes and sudden sounds. Quiet mix and reduced motion are available before entry. Try Explore lab → Tools → Probe, then open a slide. Evolution is optional and saves only on this device."
+  },
+  {
     "id": "040",
     "title": "The Birth of Consciousness · Recognition",
     "category": "Three.js · Interactive film",

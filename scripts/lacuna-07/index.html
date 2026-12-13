@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080e10">
+<meta name="description" content="An interactive sci-fi horror film and living 3D laboratory. Examine a specimen, raise it across visits or take the night shift during a containment failure.">
+<link rel="canonical" href="https://jez237.com/demos/lacuna-07/">
+<meta property="og:image" content="https://jez237.com/demos/assets/lacuna-07.jpg">
+<title>LACUNA / 07 — The Thing That Learned to Breathe</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app/style.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="field" aria-label="Observation tank. Drag to orbit. Tap to make contact." tabindex="-1"></canvas>
+<section id="gate">
+ <header><span class="seal" aria-hidden="true"></span><span>JEZ237 <i> / </i> FIELD STUDIES</span><span class="headrule"></span><span>NO. 07</span></header>
+ <div class="entry">
+ <div class="pre"><span></span> Interactive film &amp; living laboratory</div>
+ <h1>Lacuna<span> / 07</span></h1>
+ <h2>The thing that learned to breathe</h2>
+ <div class="rule"></div>
+ <p class="notice">Intense body horror, clusters of eyes and sudden sounds.</p>
+ <div class="checks">
+ <label><input id="soft" type="checkbox">Quiet mix</label>
+ <label><input id="reduced" type="checkbox">Reduced motion</label>
+ </div>
+ <div id="startrow"><button id="enter" class="strong" disabled>Preparing glass…</button><button id="labStart" disabled>Explore lab</button></div>
+ <button id="night" disabled>Night shift <i> / </i> Containment incident &nbsp;→</button>
+ <p id="load" role="status">Setting the inspection light…</p>
+ </div>
+ <footer><span>Observation well &nbsp;·&nbsp; 10:15</span><span>Headphones recommended</span></footer>
+</section>
+<main id="session" hidden>
+ <nav id="top" aria-label="Session">
+  <span id="name">LACUNA <i>/</i> 07</span>
+  <button id="mode">Explore lab</button><button id="bench" aria-expanded="false">Tools</button><button id="chapters" aria-expanded="false">Chapters</button>
+  <button id="sound" aria-expanded="false">Sound</button>
+  <button id="more" aria-expanded="false" title="Viewing options">View</button>
+  <button id="leave" title="Exit to start (Esc)">Exit ×</button>
+ </nav>
+ <div id="forecastBadge" hidden></div>
+ <aside id="rack" hidden aria-label="Laboratory workbench">
+  <div class="trayhead"><span><i>07</i> · FIELD KIT</span><button id="foldKit" aria-label="Close tools">×</button></div>
+  <div id="kitTabs"><button data-kit="study">Optics</button><button data-kit="sample">Probe</button><button data-kit="life">Life</button><button data-kit="alert">Incident</button></div>
+  <div id="kitBody">
+   <section id="studyKit">
+    <h4>Look beneath the skin</h4>
+    <div class="segments"><button data-band="0">Visible</button><button data-band="1">Thermal</button><button data-band="2">UV</button></div>
+    <p id="bandHint">Drag to orbit. The white lamp travels around the outside of the well.</p>
+    <div id="palette" hidden><span>Cold</span><span>Active</span></div>
+    <label><input type="checkbox" id="slice">3D dissection</label>
+    <div id="blade" hidden>
+     <label>Depth<input id="sliceDepth" type="range" min="-80" max="80" value="2"></label>
+     <label>Rotate<input id="sliceTurn" type="range" min="-180" max="180" value="0"></label>
+     <p>Move the plane through the outer layers. The three pumps remain intact.</p>
+    </div>
+    <button id="findSmall">Inspect skin colony <i>↗</i></button>
+    <button id="kitShot">Save 4K still <kbd>G</kbd></button>
+   </section>
+   <section id="sampleKit" hidden>
+    <h4>Manipulator</h4>
+    <label>Site<select id="site"><option>Mantle</option><option>Vessel</option><option>Colony</option><option>Crown</option></select></label>
+    <label>Force<input type="range" id="force" min="0" max="100" value="32"><output id="forceOut">32</output></label>
+    <div class="segments"><button id="press">Touch</button><button id="collect">Take sample</button></div>
+    <button id="parkArm">Retract arm</button>
+    <p id="toolNote" role="status">The arm tracks the selected site. Gentle pressure draws it closer.</p>
+    <div class="trayhead"><span>SLIDES</span><span id="count">0 / 4</span></div>
+    <div id="slides"></div>
+   </section>
+   <section id="lifeKit" hidden>
+    <h4 id="nature">Listening</h4>
+    <p id="age"></p>
+    <div class="traits"><button data-organ="0">Gill <meter id="g0" min="0" max="1"></meter> ↗</button><button data-organ="1">Choir <meter id="g1" min="0" max="1"></meter> ↗</button><button data-organ="2">Crown <meter id="g2" min="0" max="1"></meter> ↗</button></div>
+    <label>Forecast<input type="range" id="future" min="0" max="7" value="0"><output id="offset">Now</output></label>
+    <div id="projected" hidden>Preview only · your save is unchanged. <button id="present">Return to now</button></div>
+    <div class="segments"><button id="signal">Call</button><button id="feed">Feed</button><button id="rest">Rest</button></div>
+    <p id="fieldNote">Knock in a pattern. Now wait.</p>
+    <label><input type="checkbox" id="persist">Evolution · save on this device</label>
+    <p id="retention">Grows between visits. Only this browser stores its traits and progress, never your drawings.</p>
+    <button id="newSpecimen">Forget &amp; start a new life</button>
+   </section>
+   <section id="alertKit" hidden>
+    <h4>The return line</h4>
+    <p>The pump has started taking in more water than the tank can hold. You have 2:44 before the next shift.</p>
+    <p>A separate containment incident. Change valve states, recall the arm or let events unfold. The original film will wait.</p>
+    <button id="startIncident" class="strong">Begin incident <span>→</span></button>
+    <p id="casebook">No recorded outcomes</p>
+   </section>
+  </div>
+ </aside>
+ <div id="scopeHud" hidden>
+  <div id="rulerBar">
+   <button id="measure" aria-pressed="false" title="Freeze this field and measure between two surfaces (I)">Measure</button><output id="distance" hidden></output>
+  </div>
+  <svg id="calipers" hidden aria-hidden="true" width="100%" height="100%">
+   <line id="spanRule" stroke-dasharray="3 3"></line><circle id="pinA" r="5"></circle><circle id="pinB" r="5"></circle>
+   <path id="reticle" d="M-8 0h5m6 0h5M0 -8v5m0 6v5"></path>
+  </svg>
+  <div id="scopeLabel"></div>
+  <div id="scopeMark"><span id="ruler"></span><span id="microns"></span></div>
+  <div id="scopeBar">
+   <button id="scopeBack">← Slides</button>
+   <select id="sensor" aria-label="Detector"><option>SEM</option><option>Color</option><option>UV</option></select>
+   <button id="scopePan">Pan</button><button id="scopeMinus" aria-label="Zoom out">−</button><button id="scopePlus" aria-label="Zoom in">+</button>
+   <button id="scopeZero">Reset</button><button id="scopeStill">4K</button>
+  </div>
+ </div>
+ <section id="incident" hidden>
+  <div id="incidentBar"><span id="caseName">Return line</span><span id="timeLeft"></span><button id="holdCase">Pause</button><button id="abort">Return to lab</button></div>
+  <div id="decision" hidden>
+   <div id="question" aria-live="polite"></div><div id="choices"><button id="a0"></button><button id="a1"></button></div><div id="decisionTime"></div>
+  </div>
+ </section>
+ <aside id="drawer" hidden>
+  <section id="chapterPanel" hidden><h3>Chapters</h3><div id="sceneList"></div><button id="replay">Replay from start</button></section>
+  <section id="soundPanel" hidden>
+   <h3>Acoustic field</h3>
+   <label>Ambience<input type="range" id="ambience" min="0" max="100" value="73"></label>
+   <label>Score<input type="range" id="score" min="0" max="100" value="57"></label>
+   <label><input type="checkbox" id="hydro">Hydrophone</label>
+   <label id="stems" hidden>Isolate<select id="stem"><option value="all">All layers</option><option value="air">Air</option><option value="valves">Valves</option><option value="lungs">Inhalation</option><option value="chamber">Chamber</option></select></label>
+   <label><input type="checkbox" id="quiet">Quiet mix</label>
+   <button id="induce" hidden>Induce a breath</button>
+   <button id="mute">Mute all</button>
+  </section>
+  <section id="viewPanel" hidden>
+   <h3>Observation</h3>
+   <label>Quality<select id="quality"><option value="auto">Adaptive</option><option value="high">Full fidelity</option><option value="low">Smooth</option></select></label>
+   <label><input id="motion" type="checkbox">Reduced motion</label>
+   <label><input id="service" type="checkbox">White service lights</label>
+   <label><input id="neutral" type="checkbox">Neutral image</label>
+   <button id="full">Fullscreen <kbd>F</kbd></button><button id="capture">Clean view <kbd>H</kbd></button>
+   <button id="savePNG">Save 4K still <kbd>G</kbd></button><button id="reset">Reset learned gestures</button>
+   <button id="help">Controls <kbd>?</kbd></button>
+  </section>
+  <section id="helpPanel" hidden>
+   <h3>Handling notes</h3>
+   <p>Tools (B) enters the lab. Try Probe → Take sample, then open a slide. Measure (I) holds a slide: pick two points on the surface, or press J to mark the centre. Life saves an evolving specimen on this device only. Press G for a 4K still.</p><p>Drag to orbit. Scroll or pinch to move closer. Tap the pane to knock. In Trace, drag across the mark to wipe.</p>
+   <p><kbd>W A S D</kbd> Walk · <kbd>↑ ↓ ← →</kbd> Look<br><kbd>R</kbd> / <kbd>C</kbd> Rise / lower · <kbd>+</kbd> / <kbd>−</kbd> Dolly</p>
+   <p><kbd>E</kbd> Lab / film · <kbd>Space</kbd> Pause<br><kbd>K</kbd> Knock · <kbd>D</kbd> Walk right<br><kbd>1–8</kbd> Chapters · <kbd>M</kbd> Mute<br><kbd>L</kbd> Lamp · <kbd>T</kbd> Scan · <kbd>X</kbd> Lens<br><kbd>H</kbd> Hide controls · <kbd>Esc</kbd> Close / exit</p>
+   <p>In Walk, drag to look and use the pad to move. In Scan, drag the image to sweep and rotate. Freeze holds the section, not the animal.</p>
+  </section>
+ </aside>
+ <div id="scanbox" hidden>
+  <div class="scanhead"><span>SECTION <i>/</i> 07</span><button id="stopScan" aria-label="Close scan">×</button></div>
+  <canvas id="section" width="600" height="600" aria-label="Live section. Drag horizontally to rotate, vertically for depth."></canvas>
+  <label>Depth<input type="range" id="depth" min="-320" max="320" step=".5" value="0"></label>
+  <label>Rotate<input type="range" id="angle" min="-180" max="180" value="0"></label>
+  <label>Tilt<input type="range" id="tilt" min="-90" max="90" value="0"></label>
+  <div class="scanrow"><button id="freeze">Freeze</button><button id="follow">Fleck</button><button id="wide">Wide</button></div>
+ </div>
+ <div id="walkpad" hidden><button data-key="KeyW" aria-label="Forward">↑</button><button data-key="KeyA" aria-label="Left">←</button><button data-key="KeyS" aria-label="Back">↓</button><button data-key="KeyD" aria-label="Right">→</button></div>
+ <div id="prompt" aria-live="polite" hidden></div>
+ <div id="bottom">
+  <div id="instrument" hidden>
+   <section id="lampPanel" hidden><label>Lamp<input type="range" min="-180" max="180" id="lampRange"></label><button id="park">Auto</button></section>
+   <section id="macroPanel" hidden><button data-lens="seam">Seam</button><button data-lens="vessel">Vessel</button><button data-lens="fringe">Fringe</button><button data-lens="model">Replica</button><button id="unlens">Back</button></section>
+   <section id="focalPanel" hidden><label>Focus<input id="focus" min="1" max="1000" value="400" type="range"></label><button id="autoFocus">Auto</button></section>
+  </div>
+  <div class="bar">
+   <button id="play" aria-label="Pause or play">Ⅱ</button>
+   <button id="home">Return</button><div class="barspacer"></div>
+   <button id="walk">Walk</button><button id="lamp">Lamp</button><button id="macro">Macro</button><button id="focal">Focus</button><button id="scan">Scan</button><button id="draw">Draw</button>
+   <button id="tap">Knock</button>
+  </div>
+  <div id="timer"><span id="time">00:00</span><input type="range" id="scrub" min="0" max="615" step=".05" value="0" aria-label="Film position"><span id="duration">10:15</span></div>
+ </div>
+</main>
+<pre id="stats" hidden></pre>
+<script type="module" src="app/main.js"></script>
+</body></html>

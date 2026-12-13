@@ -1,0 +1,66 @@
+{
+  "peel": [
+    4,
+    "Extreme close microphone on two damp, delicate silicone membranes slowly separating under tension. A tiny tacky release, then one almost inaudible watery click. Intimate, dry recording, no room echo, no music or voice."
+  ],
+  "peelB": [
+    4,
+    "Microscopic wet foley, a flexible contact lens delicately unpeels from wet gelatin followed by a very small pop. Soft high frequencies, dry, isolated."
+  ],
+  "collar": [
+    7,
+    "A massive steel compression ring under increasing load. Deep metal strain travels left to right, one ceramic tick, then a short heavy settling knock. Industrial field recording, no cinematic boom."
+  ],
+  "breath": [
+    12,
+    "An exhausted adult hiding in absolute silence tries to draw one very slow breath without being heard. A slight involuntary catch halfway in, a held pause and a restrained trembling exhale. Close and natural, no words, no score."
+  ],
+  "breathB": [
+    8,
+    "One restrained quiet intake of breath by a frightened adult through a barely open mouth, a little catch at the throat, one slow shaky exhale. Close foley, no voice, no ambience."
+  ],
+  "valve": [
+    5,
+    "Single breath from a soft rubber diving regulator valve underwater. Soft rubber flutter, a wet hiss escaping under pressure. No bubbles or voices."
+  ],
+  "slip": [
+    6,
+    "An enormous wet sheet slides over itself with a heavy suction sound then a soft slap. Submerged hydrophone perspective, no ambience."
+  ],
+  "pump": [
+    13,
+    "Inside a silent concrete laboratory at night: quiet steady deep drone of a distant industrial water pump on rubber mounts, low electric buzz and tiny natural variations, no music."
+  ],
+  "eddy": [
+    10,
+    "Hydrophone immersed in a deep pool. A large displacement of water swirls around the mic, fine grains crackle past then settle, intimate and subtle."
+  ],
+  "wipe": [
+    3,
+    "One slow wipe with a damp soft microfiber cloth on the outside of a thick glass window. Tiny friction sound at the end, close foley, quiet."
+  ],
+  "strain": [
+    6,
+    "An old mooring cable slowly stretching under strain. Low soft organic squeal of fibers gradually drawing taut, short, dry and isolated, quiet."
+  ],
+  "air": [
+    7,
+    "Air filling a large leather bellows as it slowly opens, soft hiss, dry studio foley. No music, no other sounds."
+  ],
+  "tap0": [
+    1.5,
+    "One single soft knuckle tap against thick aquarium glass backed by deep water. Short, solid, soft hollow glass knock, contact at the very beginning, isolated dry studio foley, then silence."
+  ],
+  "tap1": [
+    1.5,
+    "One single firm knuckle tap against thick aquarium glass backed by deep water. Short, solid, soft hollow glass knock, contact at the very beginning, isolated dry studio foley, then silence."
+  ],
+  "tap2": [
+    1.5,
+    "One single light knuckle tap against thick aquarium glass backed by deep water. Short, solid, soft hollow glass knock, contact at the very beginning, isolated dry studio foley, then silence."
+  ],
+  "tap3": [
+    1.5,
+    "One single muted knuckle tap against thick aquarium glass backed by deep water. Short, solid, soft hollow glass knock, contact at the very beginning, isolated dry studio foley, then silence."
+  ]
+}

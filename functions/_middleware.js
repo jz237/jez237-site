@@ -147,7 +147,12 @@ export async function onRequest(context) {
 
   const contentType = response.headers.get("content-type") || "";
 
-  if (url.pathname.startsWith("/screening/") || !contentType.includes("text/html")) {
+  // LACUNA is a standalone player. Its optional specimen history stays local;
+  // do not insert the site analytics tag into the experiment itself.
+  if (url.pathname.startsWith("/screening/")
+    || url.pathname === "/demos/lacuna-07"
+    || url.pathname.startsWith("/demos/lacuna-07/")
+    || !contentType.includes("text/html")) {
     return response;
   }
 
