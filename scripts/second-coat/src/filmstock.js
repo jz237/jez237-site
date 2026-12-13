@@ -164,6 +164,7 @@ export function finishing(job,bed,holder,art,cut){
   install.card.visible=install.installer.g.visible=t<332
   install.stock.sheet.m.visible=t<332
   install.hinge.visible=t<332
+  for(let m of install.felt.parts)m.visible=t<332
   transfer.m.visible=holder.visible&&t>=332&&t<339.3
   if(holder.visible){
    if(t<332)e.pressurePass=install.pressurePass(t)

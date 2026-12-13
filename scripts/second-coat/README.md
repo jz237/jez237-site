@@ -10,9 +10,11 @@ Choose **Watch film** or **Explore the street**. Audio starts on interaction. Th
 
 ## At the sign bench
 
-Jump to [the transfer](index.html?t=321), then tap the picture to hear the shop. Two workers lower the tape and lift the cut V off its liner. At [5:24](index.html?t=324) the installer works across the glass in seven overlapping strokes, alternating down and up. Each run covers 900 mm. The 168 mm felt edge shifts by 126 mm between strokes. The application tape peels back at [5:32](index.html?t=332).
+Jump to [the transfer](index.html?t=321), then tap the picture to hear the shop. Two workers lower the tape and lift the cut V off its liner. At [5:24](index.html?t=324) the installer holds the loose margin off the glass with his left hand. He works away from the hinge on the right, alternating down and up. His left hand releases as the last two of seven strokes approach. Each run covers 900 mm. The 168 mm felt edge shifts by 126 mm between strokes. The application tape peels back at [5:32](index.html?t=332).
 
-Press Space to stop a shot. Press X to hold the pose and move around it. Try the [painter's brush](index.html?t=67), [drafting bench](index.html?t=289) or [restoration crew](index.html?t=588). Press X again to return to the film.
+Open the [felt close-up](index.html?t=324.94&pause=1&edge=1). The readout shows minutes, seconds and frames. Use the two buttons beside it or press comma and period to move one frame at a time at 30 frames per second. The toe flattens under load and recovers at each turn. Choose **Wide** to check both hands or **Edge** to return to the close-up. Play resumes the normal camera.
+
+Press Space to stop any shot. During a staged performance, press X to hold the pose and move around it. The frame keys also work from the new angle within the held sequence. Try the [paint brush](index.html?t=67), [crate delivery](index.html?t=118.8&pause=1), [pencil](index.html?t=289), [cyclist](index.html?t=386.3&pause=1), [roll delivery](index.html?t=402&pause=1) or [restoration crew](index.html?t=588). Press X again to return to the film.
 
 ## A short route
 
@@ -28,6 +30,8 @@ Press Space to stop a shot. Press X to hold the pose and move around it. Try the
 | Action | Keyboard or pointer |
 | --- | --- |
 | Pause or play | Space |
+| Previous or next frame | Comma or period, or the arrows beside the paused timecode |
+| Inspect the felt or both hands | Edge or Wide while paused from 5:24 until 5:32 |
 | Interrupt or resume | X |
 | Seek five seconds | Left or right arrow in the film |
 | Walk | W A S D or touch arrows |
@@ -44,7 +48,7 @@ Press Space to stop a shot. Press X to hold the pose and move around it. Try the
 | Save a clean PNG | P |
 | Performance figures | Shift+D |
 
-In exploration the Light panel sets weather, daylight and lens independently of historical time. Clear daylight removes rain, fog, bloom and the color grade. Pressing X during close sign work holds the action so you can look around it. Moving the year releases that pose. The returning rear addition gently moves an observer out of the occupied lane. Quiet stationary view freezes the street and mutes playback. Reduced camera motion uses held views between edits. Share a year, chapter or time in seconds with `index.html?year=1975`, `index.html?chapter=5` or `index.html?t=321`.
+In exploration the Light panel sets weather, daylight and lens independently of historical time. Clear daylight removes rain, fog, bloom and the color grade. Pressing X during sign work or a featured street performance holds the action so you can look around it. Moving the year releases that pose. The returning rear addition gently moves an observer out of the occupied lane. Quiet stationary view freezes the street and mutes playback. Reduced camera motion uses held views between edits. Share a year, chapter or time in seconds with `index.html?year=1975`, `index.html?chapter=5` or `index.html?t=321`.
 
 ## Editing
 

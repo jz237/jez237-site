@@ -3,6 +3,7 @@ import {renderer,pavement} from './renderer.js'
 import {block} from './block.js'
 import {mural,mark} from './art.js'
 import {shop} from './shop.js'
+import {edgeView} from './apply.js'
 import {transit} from './transit.js'
 import {port} from './port.js'
 import {changes} from './changes.js'
@@ -37,6 +38,8 @@ function decorate(){
  $('sound').innerHTML=icon(sound.master?'sound':'mute')
  $('sound').title=sound.master?'Mute':'Enable sound'
  $('sound').setAttribute('aria-label',$('sound').title)
+ $('jog').hidden=st.page!=='film'||!st.paused
+ if($('jog').hidden)$('inspectEdge').hidden=true
  $('pause').innerHTML=icon(st.paused?'play':'pause')
  $('pause').title=st.paused?'Play':'Pause';$('pause').setAttribute('aria-label',$('pause').title)
  $('lock').innerHTML=icon(st.lock?'lock':'unlock')
@@ -100,12 +103,35 @@ function mode(name){
  }
  decorate()
 }
+// When exploring a performance keep the hands and their load at the same instant.
+const heldScenes=[[0,132],[174,195],[280,355],[364,411],[425,461],[580,635]]
+const heldScene=t=>heldScenes.find(([start,end])=>t>=start&&t<end)
+const rate=30,frames=650*rate,frameAt=t=>clamp(Math.floor(t*rate+1e-6),0,frames-1)
+const timecode=t=>clock(frameAt(t)/rate)+':'+String(frameAt(t)%rate).padStart(2,'0')
+function nudge(delta){
+ const locked=st.page==='walk'&&st.mode==='normal'&&st.detail
+ if(st.page!=='film'&&!locked)return
+ let bounds=locked?heldScene(st.t):[0,650]
+ if(!bounds)return
+ const f=clamp(frameAt(st.t)+delta,bounds[0]*rate,bounds[1]*rate-1)
+ st.t=f/rate
+ if(st.t<595)st.choice=null
+ if(locked){
+  st.detail=direction(st.t)
+  st.year=st.detail.year;st.time=st.t
+  progress($('time'),st.year);$('year').value=Math.round(st.year)
+  alertUser(timecode(st.t),720)
+ }else if(!st.paused){
+  st.paused=true;sound.reset();decorate();sync()
+ }
+ dirty=true;wake()
+}
 function walk(where,keep=false){
  if(st.popup)drawer()
  st.detail=null
  if(st.page==='film'&&keep){
   let e=direction(st.t)
-  if([[0,82.99],[174,194.99],[280,354.99],[425,461],[580,634.99]].some(([a,b])=>st.t>=a&&st.t<=b))st.detail=e
+  if(heldScene(st.t)){st.detail=e;st.door=e.door}
   st.sun=e.sun;st.wet=e.wet;st.year=e.year;st.time=st.t;st.focal=focal(cam.fov);st.height=cam.position.y>11.8?cam.position.y:0
  }
  if(st.page==='home'){st.year=2126;st.sun=.075;st.wet=1;st.time=7}
@@ -134,7 +160,7 @@ function film(t=st.t,reset=false){
  $('toast').classList.remove('show')
  if(st.popup)drawer()
  if(st.mode!=='normal')mode('normal')
- st.detail=null;st.evac=null;st.page='film';st.paused=false;st.t=t>=650?0:clamp(t,0,650);st.quiet=false
+ st.detail=null;st.edge=false;st.evac=null;st.page='film';st.paused=false;st.t=t>=650?0:clamp(t,0,650);st.quiet=false
  if(reset||st.t<595)st.choice=null
  st.clean=false;st.lock=false;body.classList.remove('hidden')
  keys.clear();sound.reset();sync();decorate()
@@ -178,9 +204,13 @@ function action(id){
   else document.documentElement.requestFullscreen?.().catch(()=>alertUser('Fullscreen unavailable in this view'))
  }
  else if(id==='play'||id==='restart')film(0,true)
+ else if(id==='inspectEdge'){
+  st.edge=!st.edge;dirty=true
+ }
+ else if(id==='backOne'||id==='aheadOne')nudge(id==='aheadOne'?1:-1)
  else if(id==='pause'){
   if(st.page!=='film')film()
-  else{st.paused=!st.paused;decorate();sync()}
+  else{st.paused=!st.paused;if(st.paused)st.t=frameAt(st.t)/rate;decorate();sync()}
  }
  else if(id==='watch'||id==='resume')film()
  else if(id==='explore'||id==='interrupt') {
@@ -206,7 +236,7 @@ function input(el,commit=false){
  switch(el.id){
   case 'time':changeTime(v);break
   case 'year':case 'yearB':if(commit||v>=1926&&v<=2126)changeTime(v,el.id==='yearB');break
-  case 'filmTime':if(v<595)st.choice=null;st.t=v;sound.reset();break
+  case 'filmTime':if(v<595)st.choice=null;st.t=st.paused?frameAt(v)/rate:v;sound.reset();break
   case 'quality':st.high=el.value==='high';engine.resize(st.high);break
   case 'music':case 'ambience':sound[el.id]=v/100;break
   case 'day':st.sun=v/100;st.clean=false;break
@@ -311,15 +341,18 @@ function bind(){
   }
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'){
    if(e.code==='Enter'){input(e.target,true);if(!st.popup)stage.focus()}
-   if(e.target.type!=='range'||!['Space','KeyX','KeyH'].includes(e.code))return
+   if(e.target.type!=='range'||!['Space','KeyX','KeyH','Period','Comma'].includes(e.code))return
   }
   if(st.popup)return
+  if((e.code==='Comma'||e.code==='Period')&&(st.page==='film'||st.detail)){
+   e.preventDefault();nudge(e.code==='Period'?1:-1);return
+  }
   if(e.target===$('seam')&&e.code.includes('Arrow')){split(st.seam+(e.code==='ArrowLeft'?-.03:.03));return}
   enableSound(e.code==='KeyM'||e.target===$('sound'))
   if(e.code==='KeyD'&&e.shiftKey){if(!e.repeat){st.debug=!st.debug;$('debug').style.display=st.debug?'block':'none'}return}
   if(['KeyW','KeyA','KeyD','KeyS','KeyQ','KeyE','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
    if(st.page==='film'&&e.code.startsWith('Arrow')){
-    st.t=clamp(st.t+(e.code==='ArrowLeft'?-5:5),0,650);if(st.t<595)st.choice=null;dirty=true;sound.reset();return
+    st.t=clamp(st.t+(e.code==='ArrowLeft'?-5:5),0,st.paused?(frames-1)/rate:650);if(st.t<595)st.choice=null;dirty=true;sound.reset();return
    }
    if(st.page!=='walk'&&e.code!=='ShiftLeft')walk(null,st.page==='film')
    keys.add(e.code);e.preventDefault();return
@@ -338,6 +371,16 @@ function bind(){
 }
 function displayFilm(){
  let c=chapter(st.t)
+ if(st.paused){
+  $('timecode').textContent=timecode(st.t)
+  let detail=$('inspectEdge')
+  detail.hidden=st.t<324||st.t>=332
+  detail.setAttribute('aria-pressed',String(!!st.edge))
+  detail.textContent=st.edge?'Wide':'Edge'
+  detail.title=st.edge?'Show both hands':'Inspect the felt edge'
+  $('backOne').disabled=frameAt(st.t)===0
+  $('aheadOne').disabled=frameAt(st.t)===frames-1
+ }
  $('stamp').textContent=clock(st.t);$('movement').textContent=movements[c][1];$('roman').textContent=roman[c]
  $('epoch').textContent=Math.round(lastHist.year);progress($('filmTime'),st.t)
  $('choice').classList.toggle('show',st.t>=595&&st.t<610&&!st.choice)
@@ -364,7 +407,10 @@ function frame(now){
   if(st.t>=650){
    st.t=650;st.year=2126;st.time=650;st.wet=1;st.sun=.022;walk('corner');alertUser('The street is yours  ·  1926 – 2126',4700);return
   }
-  point(shot(st.t,st.reduced));e=direction(st.t);st.year=e.year;e.old=st.choice==='guide'?0:1
+  if(!st.paused||st.t<324||st.t>=332)st.edge=false
+  point(st.edge?edgeView(st.t):shot(st.t,st.reduced))
+  e=direction(st.t);st.year=e.year;e.old=st.choice==='guide'?0:1
+  if(st.edge)e.focusAmount=0
   if(st.t>=595&&st.t<613){
    if(st.choice&&st.choiceTime<610)e.selection=st.paused||st.reduced?1:s(0,.57,st.t-st.choiceTime)
    else if(!st.choice&&st.slide)e.slide=st.slide
@@ -385,7 +431,9 @@ function frame(now){
   }
   if(st.evac)e.evac=s(.66,1.18,st.evac.age)
   let p=cam.position,d=Math.hypot(p.x+3.175,p.z-8.825)
-  st.door=mix(st.door,st.mode!=='ride'&&d<2.068?1:.046,1-Math.exp(-dt*6.1));e.door=st.door
+  const open=st.mode!=='ride'&&d<2.068?1:.046
+  const minimum=st.detail&&st.mode==='normal'?st.detail.door:0
+  st.door=mix(st.door,Math.max(open,minimum),1-Math.exp(-dt*6.1));e.door=Math.max(minimum,st.door)
   if(st.mode==='ride'){
    if(run&&!interactYear)st.ride+=dt
    if(st.ride>=26){mode('normal');alertUser('Back on the curb')}
@@ -421,11 +469,12 @@ async function init(){
  pavement(engine.road);block();mural();shop();transit();port();cast();changes()
  bind();decorate()
  // Compile day, rain and workshop material variants before exposing the first frame.
- for(let t of [68,289,94,8]){point(shot(t));engine.draw(direction(t))}
+ for(let t of [68,289,326.1,94,8]){point(shot(t));engine.draw(direction(t))}
  const params=new URLSearchParams(location.search)
  if(params.has('test')){
   window.lab={update,actor,hold,ensemble,scene,T,state:st,engine,sound,cam,action,film,mode,go,walk,visit,changeTime,shot,direction,point,locations,info:()=>engine.info(),frameTimes,
    render(t,o={}){point(shot(t));engine.draw({...direction(t),...o})},
+   edgeView,
    look(view,y,extra={}){point(view);engine.draw({...history(y,11,.53,.54),tramX:-29,...extra})},
    inspect(){return {page:st.page,mode:st.mode,t:st.t,year:st.year,choice:st.choice,paused:st.paused,info:engine.info(),pos:cam.position.toArray()}}}
  }
@@ -434,7 +483,8 @@ async function init(){
  if(params.has('year')){walk('corner');changeTime(+params.get('year'))}
  // Open a shared shot in place. Keep the first image visible for a full frame
  // even if the driver is still compiling programs while the loader is up.
- if(st.page!=='home'){sound.master=false;decorate()}
+ if(st.page==='film'&&params.get('pause')==='1'){st.paused=true;st.t=frameAt(st.t)/rate;st.edge=params.get('edge')==='1'}
+ if(st.page!=='home'){sound.master=false;decorate();sync()}
  last=performance.now();frame(last)
  $('load').remove()
  const loop=t=>{frame(t);requestAnimationFrame(loop)}
