@@ -59,6 +59,20 @@ Record pages, maps, articles and photographs below were used for research only. 
     OCF Realty, 7 April 2025. Street-level commercial views and current redevelopment on the corridor between Ann and Allegheny.
     https://www.ocfrealty.com/naked-philly/port-richmond/mixed-use-building-approved-on-trolley-line-in-port-richmond/
 
+10  Industrial fabric and road traffic
+    Window bays and rooflines on a Philadelphia industrial building, 2103 Wishart Street. The mills, construction and lane behind the shop are original composites.
+    https://www.loopnet.com/Listing/2103-Wishart-st-Philadelphia-PA/35177944/
+    Curbside Classic, historical traffic photographs. Vehicle proportions, trim and the mix of vehicles. Pennsylvania passenger plate archive for color and layout. The vehicles are fictional designs.
+    https://www.curbsideclassic.com/vintage-snapshots-and-photography/vintage-snapshots-light-traffic-accross-america-in-the-early-70s/
+    https://www.papl8s.com/types/passenger/1965-present.html
+
+11  Rock pigeon
+    Cornell Lab of Ornithology and John Avise's photographic collection at UC Irvine. Plumage, bill, eye, wing bars, stance and silhouette.
+    https://www.allaboutbirds.org/guide/rock_pigeon/id
+    https://avise-birds.bio.uci.edu/columbiformes/columbidae/columba_livia/index.html
+    Research on pigeon takeoff and landing informed the approach, posture and final braking strokes. The flight is a hand-authored animation.
+    https://pubmed.ncbi.nlm.nih.gov/20435815/
+
 ASSET LEDGER
 
 The architecture, lettering geometry, vehicles, animation tracks, scores, sound generators, shaders and interface were authored for this work. The street, props and interiors are built in code. The physical sign and its derivatives use the same vector paths from src/art.js. Address and transit markings are interpretive. No claim is made for historically exact fleet shapes, paint shades, stops, traffic hardware, wire heights or individual opening dates.

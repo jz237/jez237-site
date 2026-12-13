@@ -104,7 +104,7 @@ function mode(name){
  decorate()
 }
 // When exploring a performance keep the hands and their load at the same instant.
-const heldScenes=[[0,132],[174,195],[280,355],[364,411],[425,461],[580,635]]
+const heldScenes=[[0,132],[174,280],[280,355],[364,411],[425,461],[580,635]]
 const heldScene=t=>heldScenes.find(([start,end])=>t>=start&&t<end)
 const rate=30,frames=650*rate,frameAt=t=>clamp(Math.floor(t*rate+1e-6),0,frames-1)
 const timecode=t=>clock(frameAt(t)/rate)+':'+String(frameAt(t)%rate).padStart(2,'0')

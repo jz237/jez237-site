@@ -1,4 +1,6 @@
 import {T,tex,scene,group,rng,box,board,line,rod,orb,surface,shader,glow,canvas,copy,label,animate,dated,bake,s,mix,clamp,U} from './stage.js'
+import {retrofit} from './renewal.js'
+import {backLot,partingRoof,connections} from './lanes.js'
 import {noShadow} from './renderer.js'
 const pi=Math.PI,black=0x211f20,iron=0x3a3936,ivory=0xffe7bd,stone=0xc9bb9d
 let rand=rng(1506),glass,lit,awning,night,shopLight
@@ -238,10 +240,10 @@ export function block(){
   }
   if(idx%3===1){
    let roof=dated(group(g),2051+idx%34)
-   box(roof,0,h+.33,-4,w-.38,.38,5,0x495a35)
-   for(let j=0;j<3;j++)box(roof,0,h+.89,-2.5-j*1.59,w-.53,.073,1.51,0x264258,'metal').rotation.x=.22
+   retrofit(roof,w,h,detail,idx%3!==2)
    bake(roof)
   }
+  backLot(g,x,z,w,h,trim,col,glass)
   bake(g)
  }
  let party=group()
@@ -258,7 +260,7 @@ export function block(){
  }
  let cables=group(party,0,0,-7.91)
  for(let y of [1.21,1.29,1.42])line(cables,[[-2,y,0],[2.4,y-.14,0],[6.3,y-.04,0],[10,y,0]],.017,iron)
- bake(cables);bake(party)
+ partingRoof(party);bake(cables);bake(party)
  lot(-5.5,-8,7,0,0,10.49)
  let x=10
  for(let j=0;j<8;j++){let w=j===0?7.1:5.27;lot(x+w/2,-8,w,0,[1,-1,3,-1,-1,5][j]??-1,j===0?10.06:0);x+=w}
@@ -272,6 +274,7 @@ export function block(){
  for(let j=0;j<8;j++)lot(8+5.62*(j+.5),8,5.62,pi,j===0?5:-1)
  for(let j=0;j<7;j++)for(let side of [-1,1])lot(-14+side*7.55,22+5.1*(j+.5),5.1,-side*pi/2)
  streets()
+ connections()
 }
 function streets(){
  let g=group()
@@ -310,7 +313,7 @@ function streets(){
  for(let x=-89;x<108;x+=20){
   for(let k of [-1,1]){
    let z=k*5.77
-   rod(lights,[x,.12,z],[x,7.63,z],.118,0x423a31,'metal',.068)
+   rod(lights,[x,.12,z],[x,8.12,z],.118,0x423a31,'metal',.068)
    rod(lights,[x,.12,z],[x,.96,z],.164,iron,'metal',.128)
    line(lights,[[x,4.14,z],[x,4.78,z-k*.18],[x,4.93,z-k*.78],[x,4.85,z-k*1.11]],.046,iron)
    rod(lights,[x,4.78,z-k*1.11],[x,4.87,z-k*1.11],.28,iron,'metal',.125)
@@ -322,10 +325,10 @@ function streets(){
    rod(lights,[x,5.45,k*1.65],[x,5.72,k*1.65],.021,black)
    rod(lights,[x-10,5.46,k*1.65],[x+10,5.46,k*1.65],.016,black)
    for(let i=0;i<3;i++){
-    let y=6.7+i*.33
-    line(lights,[[x,y,z],[x+9,y-.57-i*.13,z],[x+20,y,z]],.016+i*.006,black,'base',11)
+    let y=7.377+i*.295
+    line(lights,[[x,y,z],[x+9,y-.257-i*.035,z],[x+20,y,z]],.0105+i*.002,black,'base',21)
    }
-   box(lights,x,7.1,z,1.31,.086,.122,iron)
+   box(lights,x,7.66,z,1.31,.086,.122,iron)
   }
   line(lights,[[x,6,-5.77],[x,5.72,-1.65],[x,5.72,1.65],[x,6,5.77]],.017,black,'base',9)
  }

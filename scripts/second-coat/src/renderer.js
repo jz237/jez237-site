@@ -6,6 +6,7 @@ export function renderer(canvas){
  let hi=!!r.extensions.has('EXT_color_buffer_float')
  let screen=target(8,8,hi,true),mirror=target(8,8,hi,true),shadow=target(2048,2048)
  shadow.depthTexture=new T.DepthTexture(2048,2048,T.UnsignedIntType)
+ const transmission=target(8,8,hi)
  let riverMap=target(8,8,hi,true);U.riverMap.value=riverMap.texture
  let windowMap=target(8,8,hi,true); U.windowMap.value=windowMap.texture;screen.depthTexture=new T.DepthTexture(8,8,T.UnsignedIntType);U.shadowTex.value=shadow.depthTexture;U.mirror.value=mirror.texture
  let mirrorCam=new T.PerspectiveCamera(),sunCam=new T.OrthographicCamera(-36,36,36,-36,1,150)
@@ -17,7 +18,12 @@ export function renderer(canvas){
   if(!q)d*=.85
   width=Math.round(innerWidth*d);height=Math.round(innerHeight*d)
   r.setSize(width,height,false);cam.aspect=width/height;cam.updateProjectionMatrix()
+  // Hardware edge coverage keeps spokes, ladder rungs, glass and fine feathers
+  // stable in motion. Use a single sample on the light/mobile profile.
+  const samples=quality&&hi&&r.capabilities.maxSamples>=4?4:0
+  if(screen.samples!==samples){screen.dispose();screen.samples=samples}
   screen.setSize(width,height)
+  transmission.setSize(width,height)
   windowMap.setSize(Math.round(width*.71),Math.round(height*.71));let k=q?.57:.35;mirror.setSize(Math.ceil(width*k),Math.ceil(height*k));riverMap.setSize(Math.ceil(width*k),Math.ceil(height*k))
   U.pixel.value.set(1/width,1/height)
  }
@@ -41,10 +47,10 @@ export function renderer(canvas){
  }));sky.frustumCulled=false;sky.renderOrder=-99;scene.add(sky)
  const comp=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
  const post=new T.ShaderMaterial({
-  uniforms:{...U,frame:{value:screen.texture},zMap:{value:screen.depthTexture},eyePoint:{value:cam.position},invVP:{value:new T.Matrix4()},bead:{value:V()},hq:{value:1}},
+  uniforms:{...U,frame:{value:screen.texture},zMap:{value:screen.depthTexture},eyePoint:{value:cam.position},invVP:{value:new T.Matrix4()},bead:{value:V()},nearClip:{value:.025},hq:{value:1}},
   vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`
-  varying vec2 u;uniform sampler2D frame,zMap;uniform float time,sun,lens,power,clean,hq,focusAmount,focusDist;uniform vec2 pixel,mouse;
+  varying vec2 u;uniform sampler2D frame,zMap;uniform float time,sun,lens,power,clean,hq,nearClip,focusAmount,focusDist;uniform vec2 pixel,mouse;
   vec3 at(vec2 p){return textureLod(frame,p,0.).rgb;}
   float luma(vec3 q){return dot(q,vec3(.299,.587,.114));}
   vec3 fxaa(vec2 p){
@@ -57,7 +63,7 @@ export function renderer(canvas){
    vec3 taps=(at(p-v*.18)+at(p+v*.18))*.5;
    return mix(c,taps,clamp(length(v/pixel)*.32,0.,.83));
   }
-  float zval(vec2 p){return .025/max(.00001786,1.-textureLod(zMap,p,0.).r*.99998214);}
+  float zval(vec2 p){float ratio=nearClip/1400.;return nearClip/max(ratio,1.-textureLod(zMap,p,0.).r*(1.-ratio));}
   float contactAO(vec2 p){
    float z=zval(p);
    if(z>92.)return 1.;
@@ -73,7 +79,7 @@ export function renderer(canvas){
    }
    return 1.-.09*amount;
   }
-  // Thin lens of a bead pinned to the mortar. Refract the rendered paint and hair
+  // Thin lens of a bead pinned to the mortar. Refract the rendered enamel
   // in wall coordinates so that both parallax and the angle of the work lamp survive a dolly.
   uniform mat4 invVP;
   uniform vec3 eyePoint,bead;
@@ -82,7 +88,7 @@ export function renderer(canvas){
     vec2 p=(wall-origin)/radii;
     if(abs(p.y)>1.23||abs(p.x)>1.38)return c;
     p.x+=.035*sin(p.y*5.+origin.y*910.)+.013*sin(p.y*18.);
-    p.x*=1.+.24*max(-p.y,0.)-.069*p.y;
+    p.x*=1.+.33*max(p.y,0.)+.111*p.y;
     float a=length(p);
     float edge=1.-smoothstep(.92,1.025,a);
     c*=1.-.36*exp(-sq((a-1.017)/.095));
@@ -113,14 +119,14 @@ export function renderer(canvas){
    vec3 ray=nearP.xyz/nearP.w-eyePoint;
    vec2 w=eyePoint.xy+ray.xy*((-7.989-eyePoint.z)/ray.z);
    vec2 diff=w-bead.xy;
-   float trail=exp(-sq((diff.x+.00024*sin(w.y*724.))/.00124))*smoothstep(-.056,-.014,diff.y)*(1.-smoothstep(-.007,0.,diff.y));
-   c*=1.-.21*trail*bead.z;
+   float trail=exp(-sq((diff.x+.00018*sin(w.y*489.))/.00164))*smoothstep(.001,.004,diff.y)*(1.-smoothstep(.006,.016,diff.y));
+   c*=1.-.111*trail*bead.z;
    float hold=.53+.47*bead.z;
-   c=meniscus(c,w,bead.xy,vec2(.00445,.00761+.00034*sin(time*3.6))*hold,bead.z);
+   c=meniscus(c,w,bead.xy,vec2(.003,.00491+.00034*sin(time*3.6))*hold,bead.z);
    c=meniscus(c,w,vec2(.2468,6.828),vec2(.00164,.00198)*hold,bead.z);
    c=meniscus(c,w,vec2(.2452,6.825),vec2(.00068,.00074)*hold,bead.z);
    c=meniscus(c,w,vec2(.284,6.804),vec2(.00111,.00142)*hold,bead.z);
-   c=meniscus(c,w,vec2(.262,6.847),vec2(.00231,.00262)*hold,bead.z);
+   c=meniscus(c,w,vec2(.276,6.84),vec2(.00231,.00262)*hold,bead.z);
    return c;
   }
   void main(){
@@ -176,22 +182,47 @@ export function renderer(canvas){
    U.skyColor.value.set(mix(.026,.67,day),mix(.068,.79,day),mix(.111,.91,day))
    if(day>.13&&day<.6)U.skyColor.value.addScaledVector(V(.6,.24,.05),Math.sin((day-.13)/.47*3.14))
    U.lightDir.value.set(-.77,.22+day*.69,.58).normalize()
+   // Increase depth precision when well above the roofs. The macro lens
+   // retains its 25 mm near focus for wet enamel, hands and individual fibres.
+   let clip=.025+.152*s(8.8,15.1,cam.position.y)+.88*s(15.7,31.8,cam.position.y)
+   post.uniforms.nearClip.value=clip
+   if(cam.near!==clip){cam.near=clip;cam.updateProjectionMatrix()}
    cam.updateMatrixWorld()
    const t=e.t,drop=post.uniforms.bead.value
    drop.z=0
-   if(e.directed&&t>18&&t<46){
-    const f=s(20,43,t)
-    drop.set(.2677+.00058*Math.sin(t*2.35)+.00023*Math.sin(t*5.3),6.76833+.122*f+.00055*Math.sin(f*24.),s(18,20,t)*(1-s(37,46,t)))
+   if(e.directed&&t>19.3&&t<24.33){
+    // A bead swells on the rough enamel and runs down in two short slips.
+    const f=.257*s(20.02,21.26,t)+.743*s(21.63,23.97,t)
+    drop.set(.2637+.0014*Math.sin(f*6.13)+.00023*Math.sin(t*5.3),6.846-.082*f,s(19.3,20.13,t)*(1-s(23.37,24.33,t)))
     post.uniforms.invVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse)
    }
    let saveScene=[]
    function hide(...obs){for(let o of obs){if(o.visible){o.visible=false;saveScene.push(o)}}}
    function restore(){for(let o of saveScene)o.visible=true;saveScene=[]}
-   let key=[Math.floor(e.year),Math.round(day*200),Math.round(e.pull*20),e.lens].join(':')
+   const backStreet=e.directed&&t>=210&&t<280
+   if(backStreet&&t>=252.32){
+    // Come out of the match cut on the other side of the block, with low
+    // evening sun just clearing the foundry parapet and striking the party wall.
+    U.lightDir.value.set(-.713,.665-.079*s(256,280,t),-.397).normalize()
+   }
+   // Keep one full shadow map for the current city block. Move its orthographic
+   // volume to the waterfront through the rise over Richmond, then into the alley.
+   const harbor=backStreet?1:e.directed&&t>=535&&t<564?s(535,540,t)*(1-s(560,564,t)):!e.directed?s(-9,-28,cam.position.z):0
+   U.waterfront.value=harbor
+   const wide=backStreet?s(210,224,t)*(1-s(252,265,t)):harbor
+   const close=backStreet?s(265,273,t):0
+   const size=36+(25*wide-11*(1-wide)*s(252,265,t))*harbor-20*close
+   const focus=V(4.33*close,harbor*(6+wide*3)-2.18*close,-harbor*(17+wide*28)-3.662*close)
+   let key=[Math.round(100*harbor),Math.round(size*50),Math.floor(e.year),Math.round(day*200),Math.round(e.pull*20),e.lens].join(':')
    U.shadowOn.value=day>.085?1:0
-   if(day>.085&&(key!==shadowKey||frame%(quality?3:10)===0)){
+   if(day>.085&&(backStreet||key!==shadowKey||frame%(quality?3:10)===0)){
     shadowKey=key;hide(sky,road,rain,water,...noShadow)
-    sunCam.position.copy(U.lightDir.value).multiplyScalar(80);sunCam.lookAt(0,0,0);sunCam.updateMatrixWorld()
+    if(size!==sunCam.right||harbor>0||sunCam.far!==150){
+     sunCam.left=sunCam.bottom=-size;sunCam.right=sunCam.top=size
+     sunCam.far=150+112*harbor;sunCam.updateProjectionMatrix()
+    }
+    sunCam.position.copy(U.lightDir.value).multiplyScalar(80+55*harbor).add(focus)
+    sunCam.lookAt(focus);sunCam.updateMatrixWorld()
     U.shadowVP.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse)
     scene.overrideMaterial=depth;r.setRenderTarget(shadow);r.render(scene,sunCam);scene.overrideMaterial=null;restore()
    }
@@ -211,8 +242,10 @@ export function renderer(canvas){
     if(memory)update(e)
    }
    U.river.value=0
+   const onLand=cam.position.z>-117
    if(cam.position.y>9.6&&eyeDir.z<.24&&cam.position.z<27){
     hide(road,rain,water,...noMirror,...noGlass)
+    if(onLand)for(let o of scene.children)if(o!==sky&&!o.userData.channel&&o.visible){o.visible=false;saveScene.push(o)}
     mirrorCam.copy(cam)
     let eye=cam.position.clone(),aim=cam.getWorldDirection(V())
     eye.y=-2.3-eye.y;aim.y*=-1;mirrorCam.position.copy(eye);mirrorCam.up.set(0,-1,0);mirrorCam.lookAt(eye.add(aim))
@@ -221,14 +254,29 @@ export function renderer(canvas){
     U.inWater.value=0
     U.river.value=1
    }
-   if(e.wet>.01||e.flood>0){
-    hide(road,rain,water,...noMirror,...noGlass)
+   const eye=cam.position
+   const raised=eyeDir.y>Math.sin(cam.fov*Math.PI/360)
+   const intoShop=eye.z>8.24&&eyeDir.z>.47&&eye.y<3.74
+   const atBrick=eye.z< -4.2&&eye.z> -7.98&&eye.x>-1.7&&eye.x<8&&eye.y>3.84&&eyeDir.z<-.287
+   const noStreet=raised||intoShop||atBrick||(eye.z< -56&&eyeDir.z<-.49)
+   if((e.wet>.01||e.flood>0)&&!noStreet){
+    hide(road,rain,water,...noMirror,...noGlass,...noPuddle)
+    U.mirror.value=mirror.texture
     mirrorCam.copy(cam)
     let eye=cam.position.clone(),aim=cam.getWorldDirection(V())
     eye.y=2*(e.flood||0)-eye.y;aim.y*=-1;mirrorCam.position.copy(eye);mirrorCam.up.set(0,-1,0);mirrorCam.lookAt(eye.add(aim))
     U.inWater.value=1
     r.setRenderTarget(mirror);r.render(scene,mirrorCam);restore()
     U.inWater.value=0
+   }else U.mirror.value=null
+   U.throughGlass.value=0
+   if(e.directed&&t>=174&&t<195&&e.tube<.97){
+    // Render the actual rear surface, including the stand-offs and the copper ties.
+    hide(...noTubes)
+    U.refracted.value=null
+    r.setRenderTarget(transmission);r.render(scene,cam)
+    restore()
+    U.throughGlass.value=1;U.refracted.value=transmission.texture
    }
    r.setRenderTarget(screen);r.render(scene,cam)
    r.setRenderTarget(null)
@@ -240,7 +288,7 @@ export function renderer(canvas){
  }
  return {r,resize,draw,road,water,info:()=>({draws:r.info.render.calls,triangles:r.info.render.triangles,geometries:r.info.memory.geometries,textures:r.info.memory.textures,width,height,hi})}
 }
-export let noShadow=[],noMirror=[],noGlass=[]
+export let noShadow=[],noMirror=[],noGlass=[],noTubes=[],noPuddle=[]
 function makeRain(){
  let a=[],rand=rng(43)
  for(let i=0;i<14500;i++){let p=[rand(),rand(),rand()];a.push(...p,0,...p,1)}

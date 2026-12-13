@@ -1,4 +1,6 @@
 import {T,V,scene,group,box,board,rod,orb,line,bake,rng,dated,animate,shader,surface,copy,label,canvas,s,mix,frac,cam} from './stage.js'
+import {meadow} from './canopy.js'
+import {finishes} from './industrial.js'
 import {recordWaterline} from './waterline.js'
 import {noMirror,noShadow} from './renderer.js'
 const iron=0x383e41,black=0x241c19,gold=0xe8be74,cream=0xf5ebd2,red=0x883523,pi=Math.PI
@@ -61,10 +63,12 @@ function fascia(){
   box(retrofit,x,6.932,-7.741,.045,.674,.241,iron)
   rod(retrofit,[x,7.357,-7.848],[x,6.945,-7.146],.017,0x849793)
  }
- for(let j=0;j<6;j++)box(retrofit,-5.5,7.103-j*.037,-7.814+j*.124,6.691,.034,.124,0x9a8157,'metal')
+ for(let j=0;j<6;j++)box(retrofit,-5.5,7.103-j*.037,-7.814+j*.124,6.691,.034,.124,0x9a8157,finishes().zinc)
  box(retrofit,-5.5,6.821,-7.177,6.691,.035,.047,0xffbb62,surface('lit',null,1.653))
- for(let j=0;j<21;j++)orb(retrofit,-8.51+j*.304,7.219+rand()*.112,-7.712,.23,.104+rand()*.163,.173,j%2?0x687343:0x4d652a,'leaf')
+ box(retrofit,-5.5,7.162,-7.712,6.59,.131,.408,0x615247,finishes().zinc)
+ box(retrofit,-5.5,7.234,-7.712,6.544,.036,.365,0x322a21)
  bake(retrofit)
+ meadow(retrofit,-5.5,7.249,-7.706,6.312,.212,47,816)
  let repair=dated(group(),1968)
  for(let j=0;j<7;j++)for(let k=0;k<4;++k)box(repair,8.611+j*.151+(k%2)*.076,.557+k*.077,-7.97,.148,.071,.042,0x895643)
  for(let x of [-.642,8.599]){

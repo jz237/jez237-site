@@ -109,6 +109,7 @@ uniform vec3 dye,eyeLine;
 uniform vec3 eyeL,eyeR,headUp;
 uniform mat4 modelMatrix;
 uniform float beard,brim,signals;
+uniform mat4 mitten;
 uniform vec3 knuckles[10];
 uniform vec4 gripLines[4];
 void main(){
@@ -137,11 +138,23 @@ void main(){
  if(kind<.5){
   // Soft, warm terminator over the cheeks. The eye sockets and finger webs carry vertex AO.
   vec3 bounce=mix(vec3(.058,.05,.045),vec3(.35,.26,.195),sun);
-  key=key*.87+(.72-.38*n.y)*bounce+vec3(.07,.023,.016)*smoothstep(-1.,.28,dot(n,lightDir));
+  key=key*.747+(.57-.35*n.y)*bounce+vec3(.07,.023,.016)*smoothstep(-1.,.28,dot(n,lightDir));
   float sheen=.14*pow(gloss,18.)+.16*pow(max(0.,dot(r,lightDir)),46.)*sun;
   glint=vec3(1.,.86,.71)*(key+.1)*(.008+.075*rim+sheen*.69)*(.80+grain*.39);
   float warmShade=.77+.29*smoothstep(-.76,.9,n.y+.3*n.z);
-  rgb*=vec3(.945,.888,.854)*(1.+grain*.153)*warmShade;
+  rgb*=vec3(.921,.86,.821)*(1.+grain*.139)*warmShade;
+  // Small-scale warm shadowing around the joints. The broad, cooler rim
+  // comes from the open sky and fades in the interior.
+  float softKey=clamp(dot(n,lightDir)*.5+.5,0.,1.);
+  key*=.84+.24*softKey+.083*n.y;
+  vec3 ambient=vec3(.032,.044,.066)*max(0.,dot(n,normalize(vec3(.67,.53,-.63))))*sun;
+  glint=glint*.69+ambient*rim*.41;
+  rgb*=1.+.024*(noise(st*1883.)-.55);
+  float web=smoothstep(.35,.56,abs(restP.x));
+  if(web>.04){
+   float join=smoothstep(.05,.74,1.-C.r);
+   rgb*=mix(vec3(1.),vec3(.98,.781,.706),join*web);
+  }
   if(style==1.&&abs(restP.x)>.33){
    float paint=noise(st*237.+9.);
    float stain=noise(st*625.+29.)*.68+.32*noise(st*189.);
@@ -207,7 +220,29 @@ void main(){
    float hide=noise(st*vec2(491.,191.))-.45;
    rgb=dye*(.77+min(1.4,grey*2.3)+grain*.26+.39*hide+.31*wear);
    rgb*=.81+.37*smoothstep(-.33,.7,n.y+.32*n.z);
-   glint=(key+.09)*(.133*pow(gloss,16.)+rim*.22)*(.87+hide*.42);
+   // Back panel, rolled welt, twin rows of thread and grain in millimetres.
+   // Bound to the rest pose so the stitching follows each knuckle.
+   vec3 g=(mitten*vec4(abs(restP.x),restP.yz,1.)).xyz;
+   float y=g.z-1.7*sin(g.x*.078)-.13*g.x;
+   float line=abs(abs(g.x)-27.+.107*max(0.,45.-y));
+   float back=max(abs(y-54.)-31.,abs(g.x)-27.);
+   float hem=max(min(line,abs(y-85.)),max(y-85.,abs(g.x)-27.));
+   float top=smoothstep(1.5,8.,g.y)*smoothstep(4.,17.,y);
+   float pad=top*(1.-smoothstep(.06,2.1,back));
+   float edge=max(abs(y-23.),abs(g.x)-26.);
+   float D=min(hem,min(edge,abs(y-9.)));
+   float aa=clamp(fwidth(D)*.5,.05,1.7);
+   float belt=1.-smoothstep(2.-aa,2.4+aa,D);
+   float pitch=hem==line?y:g.x;
+   float seam=smoothstep(.13,.31,fract(pitch*.281))*(1.-smoothstep(.8,.99,fract(pitch*.281)));
+   float thread=(1.-smoothstep(.03,.51+aa,abs(D-.97)))*seam;
+   rgb=mix(rgb,vec3(.188,.143,.086)*(.66+.28*hide+grain*.31+.36*wear),pad*.77);
+   rgb*=1.-top*belt*.63;
+   rgb+=top*thread*vec3(.167,.122,.073);
+   float rib=exp(-.074*pow(abs(y-74.+2.7*sin(g.x*.088)),2.));
+   rgb*=1.-rib*pad*.19;
+   glint=(key+.09)*(.108*pow(gloss,16.)+rim*.153)*(.87+hide*.42);
+   key=key*.876+vec3(.061,.05,.042);
   }else if(kind<7.5){
    // Preserve painted folds, piping, buttons and the darker value of the trousers.
    float fracY=restP.y/stature;
@@ -269,7 +304,7 @@ void main(){
     contact+=.79*facingTool*(1.-smoothstep(center.w,center.w+.012,gap));
    }
   }
-  lighted*=mix(1.,clamp(1.-.55*contact,.37,1.),1.-smoothstep(1.47,2.64,dist));
+  lighted*=mix(1.,clamp(1.-.646*contact,.312,1.),1.-smoothstep(1.47,2.64,dist));
  }
  gl_FragColor=vec4(fog(lighted),coverage);
 }`
@@ -309,7 +344,12 @@ export function outfit(parent,name,armsOnly=''){
  const digits=['thumb','index','middle','ring','pinky'].flatMap(k=>[k+'_03_l',k+'_03_r'])
  const knuckles=digits.map(()=>V())
  const gripLines=Array.from({length:4},()=>new T.Vector4(0,0,0,0))
- const pose={rot,offsetQ,face,knuckles,gripLines,eyeL:V(),eyeR:V(),headUp:V(),signals:details.safety?1:0,eyeLine:rest.eye_l.clone().lerp(rest.eye_r,.5),beard:details.stubble?(name==='miles'?.926:.713):0,brim:details.hat||details.safety||details.bike?1:0}
+ const axis=rest.middle_01_l.clone().sub(rest.hand_l).normalize()
+ const edge=rest.index_01_l.clone().sub(rest.pinky_01_l).normalize()
+ const dorsum=edge.clone().cross(axis).normalize()
+ edge.crossVectors(dorsum,axis)
+ const mitten=new T.Matrix4().makeBasis(edge,dorsum,axis).setPosition(rest.hand_l).invert().premultiply(new T.Matrix4().makeScale(1000,1000,1000))
+ const pose={mitten,rot,offsetQ,face,knuckles,gripLines,eyeL:V(),eyeR:V(),headUp:V(),signals:details.safety?1:0,eyeLine:rest.eye_l.clone().lerp(rest.eye_r,.5),beard:details.stubble?(name==='miles'?.926:.713):0,brim:details.hat||details.safety||details.bike?1:0}
  const style=['miles','ben'].includes(name)?1:['vic','artie','otto','dara','finn','nick','runner','iris'].includes(name)?2:name==='jack'?3:0
  const nodes=[]
  for(let p of pieces){

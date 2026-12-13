@@ -11,10 +11,15 @@ uniform('pixel',new T.Vector2(1,1))
 uniform('cutterX',0)
 uniform('van',V(1000,0,0))
 uniform('lamp',V())
+uniform('touch',new T.Vector4())
+uniform('brushAxis',V())
 uniform('lightDir',V())
 uniform('shadowVP',new T.Matrix4())
 uniform('shadowTex',null)
 uniform('mirror',null)
+uniform('refracted',null)
+uniform('throughGlass',0)
+uniform('waterfront',0)
 uniform('windowMap',null)
 uniform('riverMap',null)
 uniform('inGlass',0)
@@ -50,7 +55,7 @@ export function label(str,bg='#201d19',fg='#fee2a0',ratio=4,font='700 100px Barl
  })
 }
 
-const vert=`
+export const vert=`
 attribute vec3 tint;
 varying vec3 P,N,C;
 varying vec2 st;
@@ -67,7 +72,7 @@ varying vec2 st;
 uniform float inGlass,inWater,reflectivity,year,time,sun,wet,flood,tramX,repair,pull,light,lens,layer,brush,old,tube,gold,lampX,inspect,speed,shade,foggy,clean,flash,door,river,shadowOn;
 uniform vec2 mouse,pixel;
 uniform vec3 lamp,lightDir,skyColor;
-uniform float cutterX;
+uniform float cutterX,waterfront;
 uniform vec3 van;
 uniform mat4 shadowVP;
 uniform sampler2D shadowTex;
@@ -76,7 +81,7 @@ float noise(vec2 p){vec2 b=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(h(
 float drop(vec2 p){return 1./(1.+dot(p,p));}
 float shadow(vec3 n){
  if(shadowOn<.5)return 1.;
- vec3 q=(shadowVP*vec4(P+n*.019,1.)).xyz*.5+.5;
+ vec3 q=(shadowVP*vec4(P+n*(.019+waterfront*.013),1.)).xyz*.5+.5;
  if(max(abs(q.x-.5),abs(q.y-.5))>.499)return 1.;
  float k=0.;
  // Integrate a quadratic filter over the texel footprint. The weights go to zero
@@ -87,7 +92,7 @@ float shadow(vec3 n){
  vec2 tap=q.xy-f/2048.;
  for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){
   float z=textureLod(shadowTex,tap+vec2(float(a),float(b))/2048.,0.).r;
-  k+=wx[a+1]*wy[b+1]*smoothstep(-.00016,.00007,z-q.z+.000341);
+  k+=wx[a+1]*wy[b+1]*smoothstep(-.00016,.00007,z-q.z+.000341+waterfront*.000103);
  }
  return k;
 }
@@ -96,7 +101,14 @@ vec3 fog(vec3 a){
  if(inWater>.5&&P.y<(inWater>1.5?-1.148:flood+.002))discard;
  float d=distance(P,cameraPosition);
  float haze=mix(.0042+wet*.0042+foggy*.002,.00186+wet*.0021,smoothstep(13.,35.,cameraPosition.y));
- float v=clean>.5?0.:1.-exp(-pow(d*haze,1.18));
+ // Keep the first few bays of the mills distinct at street level. Haze builds
+ // over the freight yard, with the river beyond the foreground structures.
+ haze*=mix(1.,.386+.554*smoothstep(30.,172.,d),waterfront);
+ // A second band of humidity softens the far bank. The moving ship and
+ // the cranes on this bank retain contrast against that layer.
+ float veil=smoothstep(239.,405.,-P.z);
+ float corridor=waterfront*smoothstep(78.,368.,abs(P.x));
+ float v=clean>.5?0.:1.-exp(-pow(d*haze,1.18)-veil*veil*2.15-corridor*4.);
  return mix(a,skyColor,clamp(v,0.,.998));
 }
 vec3 normalTex(vec3 n,vec2 uv,vec3 map){
@@ -115,6 +127,14 @@ vec3 lightAt(vec3 n){
  float ao=mix(.58,1.,ground)*(.8+.2*n.y);
  vec3 skylight=mix(vec3(.065,.119,.197),vec3(.64,.75,.92),day);
  vec3 lit=skylight*ao+mix(vec3(.05,.094,.14),mix(vec3(1.4,.62,.26),vec3(1.4,1.18,.94),day),day)*direct*(1.-wet*.73);
+ if(waterfront>.0){
+  // Indirect light falls off in the narrow service alley and under the elevated road.
+  float rear=1.-smoothstep(2.95,6.82,abs(P.z+22.71));
+  float canyon=rear*(1.-smoothstep(5.,13.,P.y))*smoothstep(-14.,-6.,P.x);
+  vec3 indirect=skylight*ao;
+  lit-=indirect*waterfront*(.24+.298*canyon);
+  lit+=vec3(.083,.058,.043)*canyon*day*max(0.,-n.z);
+ }
  if(P.z>7.97&&P.z<17.1&&P.x>-4.&&P.x<8.&&P.y<3.87){
   // Two rows of pendants and a cool opening along the north wall.
   vec3 d=vec3(clamp(2.+3.*floor((P.x-.5)/3.),-1.,5.),3.09,10.3)-P;

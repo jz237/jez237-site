@@ -58,8 +58,34 @@ function trolley(type){
    }
    if(classic)box(body,x,2.421,z+.035*k,.82,.146,.018,0x473126,surface('lit',null,1.8))
    if(!newer)box(body,x,2.174,z,.903,.036,.052,base)
-   box(body,x,1.486,k*.826,.771,.197,.478,newer?0x684734:0x694039)
-   box(body,x-.366,1.706,k*.826,.089,.592,.478,0x53332e)
+   if(newer){
+    const pillar=x-.474,zy=k*1.081
+    // Riveted inner sash and soft ceiling lights, looking across the aisle.
+    rounded(body,pillar,1.98,zy,.112,1.198,.082,.019,0x707772,'enamel')
+    for(let side of [-1,1]){
+     box(body,pillar+side*.045,1.992,zy-k*.037,.007,1.053,.014,0x242f33,'rubber')
+     for(let h of [1.479,2.454]){
+      let xx=pillar+side*.028
+      rod(body,[xx,h,zy-k*.04],[xx,h,zy-k*.044],.009,0x74716e,'nickel')
+     }
+    }
+    rounded(body,x,2.532,k*1.069,.834,.062,.082,.023,0x484d4a,'rubber')
+    box(body,x,2.533,k*1.024,.724,.014,.008,0xffeac1,surface('litAlways',null,1.477))
+    for(let m of [0,1,2]){
+     box(body,x,2.583+.022*m,k*1.149,.911,.02,.073,m===1?0x3d433e:0x87796c,'enamel')
+    }
+    box(body,x,2.676,k*1.114,.957,.018,.136,steelCab,'rubber')
+    for(let n=0;n<28;n++)box(body,x-.426+n*.032,2.635,k*1.091,.013,.042,.009,0x333a38,'rubber')
+    rounded(body,x,1.486,k*.826,.742,.183,.467,.078,0x3f3431,'rubber')
+    rounded(body,x-.341,1.679,k*.826,.128,.593,.464,.06,0x383531,'enamel').rotation.z=.085
+    rounded(body,x-.302,1.708,k*.826,.107,.534,.439,.053,0x713e31,'stock').rotation.z=.092
+    let bx=x-.372
+    line(body,[[bx,1.91,k*.67],[bx,2.001,k*.67],[bx,2.036,k*.692],[bx,2.036,k*.727],[bx,2.036,k*.888],[bx,2.031,k*.934],[bx,1.986,k*.957],[bx,1.919,k*.957]],.014,0x625f56,'nickel',18)
+    rod(body,[bx,2.036,k*.732],[bx,2.036,k*.902],.017,0x32322f,'rubber')
+   }else{
+    box(body,x,1.486,k*.826,.771,.197,.478,0x694039)
+    box(body,x-.366,1.706,k*.826,.089,.592,.478,0x53332e)
+   }
   }
   for(let z of [1.187,1.193]){
    box(body,0,1.268,k*z,11.284,.05,.019,newer?0xffb34c:base,newer?glowPaint:'base')

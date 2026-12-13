@@ -1,5 +1,8 @@
-import {T,V,scene,group,box,rod,board,line,orb,bake,glow,surface,shader,label,canvas,copy,mesh,rng,dated,animate,clamp,mix,s,frac,tau,U} from './stage.js'
-import {noShadow,noMirror} from './renderer.js'
+import {T,V,cam,scene,group,box,rod,board,line,orb,bake,glow,surface,shader,label,canvas,copy,mesh,rng,dated,animate,clamp,mix,s,frac,tau,U} from './stage.js'
+import {noShadow,noMirror,noPuddle} from './renderer.js'
+import {meadow} from './canopy.js'
+import {shoreline} from './farshore.js'
+import {shipDetails} from './marine.js'
 import {rounded} from './transit.js'
 const rand=rng(52894),pi=Math.PI
 const iron=0x494c4c,black=0x192830,red=0x8b301f,ivory=0xe2d3ba,steel=0x526b76,ochre=0xc05923
@@ -19,8 +22,8 @@ function channel(){
   float angle=1.-abs(normalize(cameraPosition-P).y);
   float smoothWater=.37+angle*.38;
   w+=refl*(smoothWater+shift.y*2.)*vec3(.93,1.,1.);
-  float theta=.33*sin((time-545.)*.061);
-  vec2 d=q-vec2(99.*sin((time-547.)*.017),-172.+7.*cos((time-544.)*.059));
+  float theta=atan(.413*sin((time-544.)*.059),1.718);
+  vec2 d=q-vec2(mod((time-547.)*1.718+440.,880.)-440.,-172.+7.*cos((time-544.)*.059));
   d=mat2(cos(theta),sin(theta),-sin(theta),cos(theta))*d;
   d/=year<1969.?.727:1.;
   float edge=length(vec2(abs(d.y),max(0.,abs(d.x)-30.)*.64));
@@ -57,6 +60,12 @@ function vessel(early,lamp,running){
   vec3 a=mix(vec3(.014,.043,.052),vec3(.096,.041,.02),oxid);
   a=mix(vec3(.31,.049,.019),a,smoothstep(-.29,-.18,P.y));
   if(abs(P.y-.117)<.064)a=vec3(.59,.51,.43);
+  float rivet=abs(fract(P.y*.821)-.5);
+  float plate=(1.-smoothstep(.006,.044+fwidth(P.y),rivet));
+  float waterline=smoothstep(-1.02,-.26,P.y);
+  a*=.53+.47*waterline;
+  a*=1.-.41*plate;
+  a+=vec3(.087,.047,.029)*pow(noise(P.xy*vec2(3.1,.132)),3.)*smoothstep(1.8,4.3,P.y);
   a*=.75+.79*noise(P.xy*1.09);
   gl_FragColor=vec4(fog(a*(.46+lightAt(abs(N)))),1.);
  }`)
@@ -76,6 +85,8 @@ function vessel(early,lamp,running){
   }
  }
  const bridge=group(ship,early?-8:-32,0,0)
+ shipDetails(ship,bridge,early)
+ const decks=surface('lit',null,1.397)
  box(bridge,0,7.732,0,8.09,9.984,10.918,ivory)
  box(bridge,0,13.423,0,8.711,1.876,11.817,ivory)
  for(let j=0;j<4;j++){
@@ -84,9 +95,9 @@ function vessel(early,lamp,running){
   for(let k of [-1,1])for(let i=-2;i<=2;i++)box(bridge,i*1.354,y+1.381,5.477*k,.663,.862,.106,(i+j)%3?0x314559:0xffad65,(i+j)%3?'base':lamp)
  }
  for(let k of [-1,1]){
-  for(let i=-3;i<=3;i++)box(bridge,i*1.208,13.65,5.95*k,1.05,1.072,.115,0xfdd89b,lamp)
-  for(let i=-4;i<=4;i++)box(bridge,4.38*k,13.65,i*1.21,.123,1.072,1.06,0xfdd89b,lamp)
-  box(bridge,0,14.771,6.433*k,1.59,.32,.47,k<0?0xee2835:0x3cf9bf,running)
+  for(let i=-3;i<=3;i++)box(bridge,i*1.208,13.65,5.95*k,1.05,1.072,.115,i%4?0xf6c985:0x293e48,i%4?decks:'base')
+  for(let i=-4;i<=4;i++)box(bridge,4.38*k,13.65,i*1.21,.123,1.072,1.06,i%3?0xc09d71:0x253338,i%3?decks:'base')
+  box(bridge,0,14.771,6.433*k,.438,.226,.265,k<0?0xee2835:0x3cf9bf,running)
  }
  box(bridge,0,14.592,0,10.01,.399,13.31,black)
  rod(bridge,[0,14,0],[0,22,0],.129,iron)
@@ -96,13 +107,7 @@ function vessel(early,lamp,running){
  box(bridge,-2,16.322,2.66,2.511,3.92,2.31,red)
  box(bridge,-2,18.52,2.66,2.6,.66,2.312,black)
  bake(bridge)
- if(!early){
-  for(let i=0;i<9;i++)for(let j=0;j<(i===1?2:i===3||i===6?4:3);j++)for(let k=-1;k<=1;k++){
-   const x=-22+i*6.37,y=5.81+j*2.5,z=k*3.16
-   box(ship,x,y,z,6.22,2.421,3.09,[0xb84528,0xc98e39,0x24526a,0x5b6471,0x677b7b,0x98453c][Math.floor(rand()*6)])
-   if(k===1)for(let n=1;n<10;n++)box(ship,x-3.095+n*.619,y,z+1.55,.043,2.385,.046,iron)
-  }
- }else{
+ if(early){
   for(let x of [-27,13,29]){
    box(ship,x,5.59,0,8.74,2.38,10.5,0x795636,'oak')
    rod(ship,[x-4.8,4.41,0],[x-4.8,18,0],.18,iron)
@@ -117,70 +122,14 @@ function vessel(early,lamp,running){
  orb(ship,33,14,0,.176,.19,.184,0xf9f1d3,running)
  bake(ship)
  animate(e=>{
-  ship.position.set(99*Math.sin((e.time-547)*.017),Math.sin(e.time*.33)*.094,-172+7*Math.cos((e.time-544)*.059))
-  ship.rotation.y=.33*Math.sin((e.time-545)*.061)
+  ship.position.set((frac((e.time-547)*1.718/880+.5)-.5)*880,Math.sin(e.time*.33)*.094,-172+7*Math.cos((e.time-544)*.059))
+  ship.rotation.y=Math.atan2(.413*Math.sin((e.time-544)*.059),1.718)
   ship.rotation.x=.009*Math.cos(e.time*.562)
  })
 }
-function oppositeBank(lamp,running){
- // Separate stacks, tanks, yards and sheds. No borrowed city skyline.
- const bank=group(),late=dated(group(),1969),reuse=dated(group(),2058)
- const win=shader(`
- void main(){
-  vec2 q=P.xy/vec2(1.663,2.617);
-  float room=h(floor(q));
-  vec2 bar=abs(fract(q)-.5);
-  float pane=smoothstep(.41,.35,bar.x)*smoothstep(.306,.235,bar.y);
-  float on=smoothstep(.48+sun*.515,.56+sun*.51,room);
-  vec3 inner=mix(vec3(.024,.036,.047),vec3(.164,.257,.336),sun);
-  inner+=mix(vec3(1.52,.64,.224),vec3(.378,.771,.94),step(.84,h(floor(q)+378.31)))*on*(.46+room*.77);
-  gl_FragColor=vec4(fog(mix(vec3(.022,.029,.031),inner,pane)),1.);
- }`)
- let clusters=[0x8a6245,0xb0ab9c,0x485056,0xc1b498]
- for(let j=0;j<29;j++){
-  let w=12+rand()*18,h=5+rand()*11,x=-258+j*19.57,z=-280-rand()*17
-  let host=j%3===1?late:bank
-  box(host,x,h*.5,z,w,h,13,clusters[j%4])
-  board(host,x,h*.5,z+6.523,w-.63,h-.43,win)
-  box(host,x,h,z,w+.181,.353,13.47,iron)
-  box(host,x-w*.23,h+.929,z,3+rand()*2,1.759,3.18,steel,'metal')
-  if(j%3===1){
-   let a=1.5+rand()*1.68
-   for(let i=0;i<3;i++){
-    let xx=x+(i-1)*1.937*a
-    rod(bank,[xx,0,z+12.53],[xx,8.43,z+12.53],a,0xb4aca1,'base',a,22)
-    rod(bank,[xx,8.44,z+12.53],[xx,9.54,z+12.53],a+.07,iron,'metal',a*.13,22)
-   }
-   let H=h+rand()*26+12
-   rod(bank,[x+8,1,z+7],[x+8,H,z+7],1.083,0x645a52,'base',.73,14)
-   for(let k=0;k<3;k++)rod(bank,[x+8,H-k*1.47,z+7],[x+8,H+.41-k*1.47,z+7],.829,k%2===0?red:ivory)
-   orb(bank,x+8,H+.731,z+7,.37,.334,.39,0xff401f,running)
-   for(let k=-1;k<=1;k+=2){
-    rod(late,[x+4*k,8,z+13],[x+2.8*k,H*.69,z+13],.079,steel)
-    rod(late,[x+4*k,8,z+13],[x-2.8*k,H*.69,z+13],.064,steel)
-    rod(late,[x+3.1*k,H*.69,z+13],[x-4.77*k,H*.69,z+13],.12,iron)
-   }
-  }
-  if(j%5===0||j===18||j===19){
-   let h2=7.5+rand()*16
-   for(let a=0;a<3;a++){
-    const y=h+(a+.5)*h2/3
-    box(reuse,x,y,z,w*.86-a,h2/3,11.43,steel)
-    board(reuse,x,y,z+5.749,w*.84-a,h2/3-.23,win)
-    box(reuse,x,y+h2/6,z,w*.89-a,.246,11.851,black)
-   }
-  }
- }
- for(let i=0;i<52;i++){
-  const x=-274+i*10.9,z=-270.421+Math.sin(i*3.3)*.77
-  rod(bank,[x,-.2,z],[x,3.1,z],.108,iron)
-  box(bank,x,3.317,z,.69,.413,.42,i%3===0?0x99c7db:0xffaf64,lamp)
-  box(bank,x,.486,z,10.924,.57,.373,0x58524c,'metal')
-  for(let k=0;k<3;k++)rod(bank,[x-3.59+k*3.57,-1.51,z],[x-3.59+k*3.57,1,z],.146,0x674837)
- }
- bake(bank);bake(late);bake(reuse)
-}
 function onTheWharf(lamp,running){
+ const planting=new T.Group()
+ meadow(planting,0,0,0,1.583,1.791,19,26)
  let dock=group(),electric=dated(group(),1970),gardens=dated(group(),2056),oldPier=dated(group(),1913,1970)
  for(let i=0;i<13;i++){
   let x=-174+i*29
@@ -204,15 +153,20 @@ function onTheWharf(lamp,running){
    for(let j=0;j<6;j++){
     let z=-119-j*2.41
     box(gardens,x,.152+j*.213,z,16.78,.36+j*.373,2.432,0x9c8768,'oak')
-    box(gardens,x,.341+j*.398,z+1.26,16.33,.049,.098,0xffab41,lamp)
+    box(gardens,x,.341+j*.398,z+1.26,16.33,.039,.061,0xd4933c,surface('lit',null,1.21))
     for(let k of [-1,1]){
      box(gardens,x+k*7.24,.451+j*.391,z,1.781,.632,2.031,0x52493e)
-     for(let n=0;n<4;n++)orb(gardens,x+k*(6.581+n*.432),.84+j*.394,z+rand()-.54,.558,.417+.574*rand(),.693,n%2?0x35543b:0x746132,'leaf')
+     const plants=planting.clone()
+     plants.position.set(x+k*7.24,.764+j*.391,z)
+     plants.rotation.y=j%2===0?0:pi
+     plants.scale.y=1.273+.681*rand()
+     gardens.add(plants)
     }
    }
    for(let j=0;j<4;j++){
     let z=-118.34-j*3.461
-    line(gardens,[[x-7.1,.8,z],[x-7.09,3.85,z],[x-4.21,6.54,z],[x,7.438,z],[x+4.21,6.54,z],[x+7.09,3.85,z],[x+7.1,.8,z]],.061,0xfbce87,j%3?lamp:'metal',27)
+    line(gardens,[[x-7.1,.8,z],[x-7.09,3.85,z],[x-4.21,6.54,z],[x,7.438,z],[x+4.21,6.54,z],[x+7.09,3.85,z],[x+7.1,.8,z]],.058,0x788179,'base',27)
+    if(j%3!==0)line(gardens,[[x-7,.8,z],[x-6.989,3.85,z],[x-4.168,6.464,z],[x,7.34,z],[x+4.168,6.464,z],[x+6.989,3.85,z],[x+7,.8,z]],.028,0xd6b972,surface('lit',null,1.29),27)
    }
   }else{
    for(let j=0;j<3;j++){
@@ -233,10 +187,16 @@ function onTheWharf(lamp,running){
   }
  }
  bake(dock);bake(electric);bake(gardens);bake(oldPier)
+ noPuddle.push(gardens)
+ noShadow.push(gardens)
+ animate(()=>{
+  const p=cam.position
+  if(p.z> -58&&p.y<16.1)gardens.visible=false
+ })
 }
 export function delaware(){
  const lamps=surface('lit',null,3.97),running=surface('litAlways',null,6.83)
  channel()
- oppositeBank(lamps,running);onTheWharf(lamps,running)
+ shoreline(lamps,running);onTheWharf(lamps,running)
  vessel(false,lamps,running);vessel(true,lamps,running)
 }

@@ -2,32 +2,12 @@ import {T,V,scene,cam,group,box,board,rod,orb,mesh,line,animate,bake,surface,can
 import {actor,local,hold,frame,euler} from './anatomy.js'
 import {axial} from './grips.js'
 import {rounded} from './transit.js'
+import {platform} from './platform.js'
+import {shoeShadows} from './steps.js'
 import {mark,paintV,flare,guide} from './art.js'
 const pi=Math.PI,black=0x16181a,ochre=0xe49531,iron=0x666364
 const random=rng(125)
-function tailored(g,profiles,col,material='cloth'){
- let shape=new T.LatheGeometry(profiles.map(a=>new T.Vector2(...a)),18)
- return mesh(g,shape,material,col,0,0,0)
-}
-
-function brushGrip(g){
- // Contact is at the group origin, the ferrule and shaft lie in the palm axis.
- const tool=group(g)
- let fiber=tailored(tool,[[.009,0],[.013,.004],[.012,.013],[.009,.039],[.008,.055],[0,.055]],0xdb9a41,'base')
- fiber.scale.z=.47
- for(let i=0;i<128;i++){
-  let x=(random()-.5)*.024
-  line(tool,[[x,-random()*.0026,.0049+random()*.0019],[x*1.1,.009,.0062],[x*.79,.032,.0049],[x*.412,.045,.004]],.00024,i%3===1?0xffbc28:i%3===2?0xf6a316:0xc68422,'base',6)
- }
- rod(tool,[0,.043,0],[0,.078,0],.0085,0xa29982,'nickel',.00673,32)
- for(let y of [.05,.052,.071,.074])rod(tool,[0,y,0],[0,y+.001,0],.00883,0x948978,'nickel',.00883,25)
- rod(tool,[0,.077,0],[0,.312,0],.0076,0x66311c,'base',.0049,18)
- for(let y of [.089,.177,.181])rod(tool,[0,y,0],[0,y+.002,0],.0078,0xe5b960)
-
- bake(tool)
- tool.rotation.order='ZXY'
- return tool
-}
+import {signBrush,passAt,shoulder} from './quill.js'
 function paintersPail(fore){
  const g=group(fore)
  // The wooden bail grip turns inside the fist as the can swings.
@@ -54,7 +34,7 @@ function painterPass(p,tool,hand,pail,t,recede,stroke,first){
  // A sidelong look down the flare and one blink against the late sun.
  const sight=first?s(74.12,74.32,t)*(1-s(75.14,75.78,t)):s(632.33,632.57,t)*(1-s(633.27,633.62,t))
  const ay=first?-2.51:-2.54
- const origin=V(first?.782:.709,5.453,first?-7.398:-7.479)
+ const origin=V(first?.741:.651,5.453,first?-7.417:-7.519)
  p.g.rotation.y=ay
  const delta=V(dx,0,dz).applyQuaternion(p.g.quaternion)
  p.g.position.copy(origin).addScaledVector(delta,move)
@@ -87,8 +67,11 @@ function painterPass(p,tool,hand,pail,t,recede,stroke,first){
  const axis=V(0,1,0).applyQuaternion(tool.quaternion)
  const ferrule=hand.position.clone().addScaledVector(axis,.138)
  let shaft=axis.applyQuaternion(inv)
- const towards=V(-.214,.178-(first?.565:-.273)*recede,-1).applyQuaternion(inv)
+ const towards=(first?V(-.214,.178-.565*recede,-1):V(1,0,0).applyQuaternion(tool.quaternion)).applyQuaternion(inv)
  const h=axial('brush','l',local(p.g,ferrule),shaft,towards,[.517,-1,-.544])
+ // Rest the shaft across the web of the thumb. Reference a cross-section
+ // fixed in the handle so lifting away from the wall cannot flip the hand.
+ if(!first)h.q.premultiply(new T.Quaternion().setFromAxisAngle(shaft,2.506-1.15*recede))
  p.arm('l',h);p.finish()
 }
 function proofGrips(panel){
@@ -133,18 +116,21 @@ function proofGrips(panel){
 }
 export function painters(){
  const painter=actor('miles'),second=actor('bea')
- const hand=group(),brush=brushGrip(hand)
+ const hand=group(),brush=signBrush(hand)
  const pails=[paintersPail(painter.g),paintersPail(second.g)]
- let basket=group()
- box(basket,.65,5.367,-7.026,2.37,.16,1.431,iron,'metal')
- for(let x of [-.49,1.79])rod(basket,[x,5.397,-6.377],[x,6.423,-6.377],.036,ochre)
- rod(basket,[-.49,6.423,-6.377],[1.79,6.423,-6.377],.036,ochre)
- for(let j=0;j<3;j++)for(let k of [-1,1])rod(basket,[.68-k,1.85*j+.116,-6.894],[.68+k,1.85*(j+1)-.145,-6.894],.057,iron,'metal')
- bake(basket)
+ const basket=platform()
+ const boots=[shoeShadows(painter,-.006),shoeShadows(second,-.004)]
  const slip=group()
- let sheet=canvas(512,512,c=>{c.fillStyle='#dfd2ad';c.fillRect(0,0,512,512);paintV(c,42,48,424,'#6b6557')})
- board(slip,.41,-.42,.08,.82,.845,surface('base',sheet))
- for(let j=0;j<45;j++)orb(slip,random()*.78,-.604-random()*.484,.127,.003,.004,.003,0xe1daba)
+ let sheet=canvas(512,512,c=>{
+  c.fillStyle='#dfd2ad';c.fillRect(0,0,512,512)
+  c.strokeStyle='#776148';c.lineWidth=1.1;c.strokeRect(19,18,474,444)
+  c.fillStyle='#615240';c.font='bold 14px Georgia';c.fillText('VALE   SIGNS        /        RICHMOND   ST.                             1',29,488)
+  paintV(c,42,33,417,'#554b3b')
+ })
+ board(slip,.41,-.42,.006,.82,.845,surface('base',sheet))
+ for(const x of [.034,.783])rod(slip,[x,-.039,-.017],[x,-.039,.013],.012,0x665745,'metal')
+ for(let j=0;j<45;j++)orb(slip,random()*.78,-.584-random()*.233,.007,.002,.002,.002,0x837967)
+ bake(slip)
  const outline=(straight=false)=>canvas(1536,1536,c=>{
   // Place the proof in the exact physical scale of the lettering master.
   c.scale(1536/500,1536/500);c.translate(-3,-40);c.scale(.985,1)
@@ -169,28 +155,36 @@ export function painters(){
 
  const hands=proofGrips(panel)
  animate(e=>{
-  const early=e.year<1927,restore=e.directed&&e.t>=584&&e.t<635
+  const early=e.year<1927||e.directed&&e.t>56.235&&e.t<61,restore=e.directed&&e.t>=584&&e.t<635
   const t=early&&(!e.directed||e.t>=81)?70.5+8.5*Math.cos((e.time-81)*.326):e.t
   let first=early
-  painter.g.visible=early&&(!e.directed||t>56)
-  slip.visible=early;slip.position.set(2.89,6.93,-7.965);slip.rotation.y=-.31-.21*Math.sin(e.time*3)
-  basket.visible=restore&&t>608
-  second.g.visible=restore&&t>=611
+  painter.g.visible=early&&(!e.directed||t>56.235)
+  slip.visible=early&&(!e.directed||e.t>=59.52);slip.position.set(2.89,6.93,-7.988);slip.rotation.y=.0018;slip.rotation.x=-.019+.011*Math.sin(t*3)
+  const lift=basket(t,restore)
+  second.g.visible=restore&&t>=598
   hand.visible=painter.g.visible||second.g.visible
-  U.brush.value=0
+  U.brush.value=0;U.touch.value.set(0,0,0,0)
   if(hand.visible){
-   let lower=first?s(69.4,76.61,t):s(630.32,634.51,t)
-   let y=first?.151*(1-s(56,63,t))-.173*s(65,71.06,t):-.197+.383*s(611,631.5,t)
-   const air=first?1-s(56,64,t):1-s(611,615,t)
-   let retreat=first?s(69.43,71.22,t):s(630.31,631.73,t)
-   hand.position.set(mark[0]-.36*y,mark[1]+y,mark[2]-.0027+.023*air+.045*retreat)
+   let lower=first?s(70.58,76.61,t):s(630.9,634.51,t)
+   const pass=passAt(t,first),y=pass.dy
+   const retreat=first?s(70.39,71.71,t):s(630.51,632.02,t)
+   let x=shoulder(y,e.old<.5&&!first)+.0156+.004*pass.roll
+   hand.position.set(x,mark[1]+y,-7.98828+pass.lift)
    hand.position.lerp(first?V(.527,6.462,-7.41):V(.418,6.32,-7.707),lower)
-   let motion=.017*Math.sin(e.time*3.147)
-   brush.rotation.z=-1.08+.04*Math.sin(e.time*1.41)+(first?.52*lower+.087*retreat:-.078*lower)
-   brush.rotation.x=.747+.037*Math.sin(e.time*.97)+motion-.15*lower
-   brush.rotation.y=.022*Math.cos(e.time*.91)+.09*lower
+   let motion=.028*Math.sin(t*3.147)+.068*pass.roll
+   brush.rotation.z=(first?-.269-.18*lower-.08*retreat:-2.098+.896*lower)+.06*Math.sin(t*1.41)-.03*pass.load
+   brush.rotation.x=1.032+.031*Math.sin(t*.97)+motion-.26*lower-.143*pass.load
+   brush.rotation.y=.036*Math.cos(t*.91)+.09*lower+.038*pass.roll
+   brush.flex(pass.load,first?-1:1,pass.lift+lower*.11,t)
    painterPass(first?painter:second,brush,hand,pails[first?0:1],t,lower,y,first)
-   U.brush.value=first?-hand.position.y:mark[1]+y
+   boots[first?0:1]()
+   const height=first?(e.directed&&t<60?8.96*(s(56.235,59.365,t)-1):0):lift
+   if(height<0){(first?painter:second).g.position.y+=height;hand.position.y+=height}
+   if(height>=-.0001){
+    U.touch.value.set(hand.position.x,hand.position.y,pass.load,Math.max(0,1-pass.lift*21)*(1-lower))
+    U.brushAxis.value.set(0,1,0).applyQuaternion(brush.quaternion)
+    U.brush.value=(first?-1:1)*(mark[1]+pass.edge)
+   }
   }
   overlay.visible=restore&&t<613
   const shift=e.selection||0

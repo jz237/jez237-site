@@ -1,7 +1,4 @@
 import {T,V,s,clamp,mix,group,dated,rng,canvas,copy,box,board,rod,orb,line,shader,surface,tex,bake,animate,U,glow,scene,cam,mesh} from './stage.js'
-import {actor,frame,hold} from './anatomy.js'
-import {toolAxis} from './grips.js'
-import {noShadow} from './renderer.js'
 // 150 drawing units to a metre. After .985 optical compression the shoulders differ by .9525 unit (1/4 inch).
 export const flare='M76 96 L265 96 L265 125 Q233 126 244 155 L319 366 L385 160 Q397 126 353 125 L353 96 L488 96 L488 125 Q455 126 442 159 L329 474 L241 474 L158.032994923858 253 C153 239 153 228 145 216 L118 151 Q107 125 76 125 Z'
 export const guide=flare.replace('158.032994923858 253 C153 239 153 228 145 216','159 253 L145 216')
@@ -63,43 +60,7 @@ function maritime(){
   copy(c,'P O R T   R I C H M O N D      /      F E R R Y   &   R A I L',1024,1292,1070,39,'#b7e0dc','100px Mono')
  })
 }
-function fastening(){
- const grip=group()
- const inspector=actor('bea',grip,'r')
- const bolt=group(grip)
- rod(bolt,[-.036,0,0],[.016,0,0],.0046,0x976d44,'nickel',.0046,21)
- for(let j=0;j<19;j++){
-  let x=-.036+j*.00182
-  rod(bolt,[x,0,0],[x+.0011,0,0],.00521,0x9d8142,'nickel',.00501,16)
- }
- rod(bolt,[-.022,0,0],[-.0204,0,0],.014,0xad7d48,'nickel',.014,27)
- rod(bolt,[-.028,0,0],[-.022,0,0],.0106,0xc08b4c,'nickel',.0106,6)
- box(bolt,-.0282,0,0,.0006,.002,.016,0x392719)
- bake(bolt);noShadow.push(grip)
- animate(e=>{
-  const t=e.t
-  grip.visible=e.directed&&t>.118&&t<4.816
-  if(!grip.visible)return
-  const f=s(.14,1.739,t)*(1-s(2.65,4.49,t))
-  const xy=.324*(1-f)
-  grip.position.set(.116+.15*(1-f),-.059-xy,-.438+.024*Math.sin(t*1.3)).applyQuaternion(cam.quaternion).add(cam.position)
-  grip.quaternion.copy(cam.quaternion);grip.rotateZ(-.343+.084*Math.cos(t*1.83))
-  bolt.rotation.y=-.282+.182*Math.sin(t*2.46)
-  bolt.rotation.x=-1.44+2.596*s(1.2,3.041,t)
-  const axis=V(-1,0,0).applyQuaternion(bolt.quaternion)
-  const qat=frame(axis,[0,1,.19]).multiply(frame(toolAxis('bolt'),[0,1,0]).invert())
-  const h=hold('bolt',V(.004,0,0).applyQuaternion(bolt.quaternion),qat,null,[.41,-.27,-.916])
-  inspector.inset('r',h,[.362,.014,.222])
-  inspector.finish()
-  if(f>.03){
-   const k=s(.54,.942,f)
-   U.focusDist.value=mix(U.focusDist.value,.46,k)
-   U.focusAmount.value=k*.83
-  }
- })
-}
 export function mural(){
- fastening()
  const g=group()
  // Surface occupies one uninterrupted brick return. Use a spatial mask, never a pair of street renders.
  const detail=canvas(2048,2048,c=>{
@@ -111,6 +72,8 @@ export function mural(){
  const maritimePlate=maritime()
  const mat=shader(`
  uniform sampler2D fine,sign,perfect,wall,norm,plate;
+ uniform vec4 touch;
+ uniform vec3 brushAxis;
  void main(){
  vec2 uv=P.xy/1.08;
  vec2 m=(P.xy-vec2(-.8,2.1))/vec2(9.6,6.4);
@@ -156,12 +119,21 @@ export function mural(){
  float v=step(m.x,.332)*step(.5,m.y)*step(.6,paint.r);
  coat=mix(coat,.99,fresh*v);
  float remnant=ghost*fresh*(1.-old);
- float wetEdge=abs(dot(vec2(.938,.346),P.xy-vec2(.2537,6.8133)));
+ float wetEdge=abs(dot(vec2(.938,.346),P.xy-vec2(.234,6.8133)));
  glaze*=v*(1.-smoothstep(.011,.018,wetEdge));
  coat*=inside;
- float ridges=sin((P.x+P.y*.365)*2450.+noise(P.xy*20.)*3.)*.55+sin((P.x+P.y*.38)*815.)*.45;
+ float grainAxis=P.x+P.y*.365+.00079*noise(P.xy*18.);
+ float ridges=(noise(vec2(grainAxis*735.,P.y*23.))-.45)*1.13+(noise(vec2(grainAxis*1554.,P.y*48.))-.53)*.84;
+ float firstFilm=step(1925.9,year)*step(year,1926.21)*step(1.,-brush);
+ float wetStripe=1.-smoothstep(.012,.018,wetEdge+.00084*fibre);
+ float progress=smoothstep(-.002,.002,P.y+brush+fibre*.00076);
+ float tape=smoothstep(6.649,6.66,P.y)*(1.-smoothstep(6.951,6.966,P.y));
+ float oil=firstFilm*v*wetStripe*progress*tape;
+ // Keep an ochre ground beneath the part of the flourish still to be filled.
+ paint*=vec3(1.)-vec3(.152,.194,.22)*firstFilm*v*wetStripe*(1.-progress)*tape;
+ glaze=max(oil*.73,glaze);
  ridges*=v*coat*smoothstep(3.,.35,distance(P,cameraPosition));
- nn.x+=ridges*.32+fibre*(.043+.10*glaze)*v*closeUp;
+ nn.x+=ridges*.241+fibre*(.026+.084*glaze)*v*closeUp;
  nn.x+=remnant*.36;
  nn.xy+=vec2(noise(P.xy*720.),noise(P.yx*779.))*.36*closeUp-.18*closeUp;
  nn.xy*=mix(1.,.75,coat);
@@ -179,7 +151,8 @@ export function mural(){
  vec3 lit=lightAt(n);
  float t=drop(vec2((P.x-tramX-6.)*.53,(P.y-4.)*.26));
  lit+=vec3(1.,.78,.49)*t*(1.-sun)*1.35;
- lit+=vec3(1.,.57,.26)*(1.-sun)*(.45+.55*inside)*(.8+age*.3);
+ lit+=vec3(1.,.57,.26)*(1.-sun)*(.45+.55*inside)*(.76+age*.3);
+ if(year>2125.8&&repair>.002)lit*=.81;
  if(loupe>.5)lit+=vec3(1.,.8,.56)*max(0.,dot(n,normalize(vec3(lampX,1.,.5))))*1.4;
  vec3 c=pow(max(al,0.),vec3(2.2))*lit;
  c*=mix(1.,(.36+.57*max(0.,dot(n,normalize(vec3(-1.,.4,.37)))))*(.77+.57*raw.r),closeUp);
@@ -188,9 +161,17 @@ export function mural(){
  c+=pow(max(0.,dot(reflect(-eye,n),normalize(lamp-P))),48.)*wet*vec3(.5,.39,.21)*light;
  c+=vec3(.24,.12,.023)*remnant*(.31+1.4*max(0.,dot(n,normalize(lamp-P))));
  c+=vec3(1.,.72,.23)*glaze*(.048+.27*pow(max(n.z,0.),21.));
- if(abs(brush)>.3){
-  vec2 off=P.xy-vec2(.25367-(abs(brush)-6.8133)*.36,abs(brush));
-  c*=1.-.5*exp(-dot(off-vec2(.009,-.005),off-vec2(.009,-.005))*1140.);
+ if(abs(brush)>.3&&touch.w>.0001){
+  vec2 off=P.xy-touch.xy;
+  vec2 castRay=brushAxis.xy+vec2(.42,-.593)*brushAxis.z;
+  float k=clamp(dot(off,castRay)/dot(castRay,castRay),0.,.21);
+  vec2 edgeGap=vec2(dot(off,vec2(.94,.342)),dot(off,vec2(-.342,.94)));
+  float foot=exp(-pow(max(0.,abs(edgeGap.x)-.014)*263.,2.)-pow(abs(edgeGap.y+.001)*316.,2.));
+  float distanceTo=length(off-k*castRay);
+  float shaft=exp(-pow(distanceTo/(.006+.28*k),2.));
+  vec2 glove=off-castRay*.144;
+  c*=1.-touch.w*clamp(.25*shaft+.44*foot*touch.z+.28*exp(-dot(glove,glove)*130.),.0,.69);
+  c+=oil*vec3(.067,.033,.008)*(.61+noise(P.xy*452.));
  }
  if(loupe>.5&&layer>2.5&&layer<3.5&&inside>.5){
    vec2 a=vec2((fract((P.x+.68)/2.34+.5)-.5)*2.34,P.y-8.39);
@@ -225,21 +206,61 @@ export function mural(){
  }
  bake(track)
  let scaffold=group()
- for(let x of [-1.45,2.7,6.75,9.7]){
-  for(let z of [-7.52,-6.13])box(scaffold,x,4.53,z,.085,8.83,.096,0xa98666,'oak')
-  for(let y of [2.5,5.36,8.15])box(scaffold,x,y,-6.82,.1,.12,1.75,0x99603e)
+ const randomWood=rng(2183)
+ const lumber=shader(`
+ uniform sampler2D grain;
+ void main(){
+  vec3 n=normalize(N);
+  bool upright=C.g<.21;
+  vec2 uv=upright?vec2(P.y*.34,(P.x+P.z)*.83):vec2(P.x*.332,(P.z+P.y)*.69);
+  vec3 knots=pow(texture2D(grain,uv+vec2(C.r*48.,0.)).rgb,vec3(2.2));
+  float stain=noise(uv*vec2(4.,18.))*.47+noise(uv*vec2(22.,113.))*.29+.24*noise(uv*vec2(17.,207.));
+  float scar=pow(smoothstep(.83,.96,noise(uv*vec2(92.,232.))),3.);
+  vec3 al=mix(knots*C*(.68+.74*stain),vec3(.119,.122,.093),.258+.208*stain);
+  if(!upright){
+   al+=scar*vec3(.35,.246,.153)*smoothstep(.56,.88,stain);
+   float seam=abs(fract((P.z+6.14)/.23+.5)-.5);
+   al*=1.-.33*smoothstep(.385,.492,seam)*max(0.,n.y);
+  }
+  gl_FragColor=vec4(fog(al*lightAt(n)),1.);
+ }`,{grain:tex.oak})
+ const pin=(a,b,r=.014)=>rod(scaffold,a,b,r,0x3b3b36,'base',r,7)
+ const posts=[-1.45,2.7,6.75,9.7]
+ for(let x of posts){
+  for(let z of [-7.52,-6.13]){
+   box(scaffold,x,4.53,z,.101,8.83,.113,0x975e32,lumber)
+   box(scaffold,x,.173,z,.33,.063,.27,0x895932,lumber)
+  }
+  for(let y of [2.455,5.315,8.175]){
+   box(scaffold,x-.103,y,-6.82,.105,.123,1.732,0x864e2b,lumber)
+   for(let z of [-7.52,-6.13]){
+    box(scaffold,x-.159,y,z,.012,.093,.103,0x4b4640)
+    pin([x-.172,y,z],[x+.064,y,z],.023)
+    pin([x-.18,y,z],[x+.074,y,z],.014)
+    box(scaffold,x-.05,y-.121,z,.207,.105,.118,0x925827,lumber)
+   }
+  }
  }
  for(let j=0;j<3;j++){
   let y=2.55+j*2.86
-  for(let i=0;i<6;i++)box(scaffold,4,y,-6.14-i*.23,11.66,.074,.215,0xd7ab8d,'oak')
-  for(let x of [-1.45,2.7,6.75]){
-   rod(scaffold,[x,y,-6.1],[x+(x<6?4:2.95),y-2.5,-6.1],.039,0x6a4532)
+  for(let i=0;i<7;i++){
+   const z=-6.14-i*.23
+   box(scaffold,4,y,z,11.698+randomWood()*.043,.074,.22,0xe2b795-i*0x040505,lumber)
+   for(let x of posts)for(let k of [-1,1])pin([x-.1,y+.034,z+k*.066],[x-.1,y+.039,z+k*.066],.0081)
+  }
+  box(scaffold,4,y+.091,-6.038,11.742,.173,.051,0xbf925f,lumber)
+  for(let [i,x] of posts.slice(0,-1).entries()){
+   const l=posts[i+1]-x
+   let beam=box(scaffold,x+l*.5,y-1.21,-6.034,Math.hypot(l,2.54)+.271,.113,.052,0xc8a883,lumber)
+   beam.rotation.z=-Math.atan2(2.54,l)
+   for(let k of [0,1]){
+    const x1=x+k*l,y1=y+.06-k*2.54
+    pin([x1,y1,-6.072],[x1,y1,-5.996],.026)
+    pin([x1,y1,-6.072],[x1,y1,-5.985])
+   }
   }
  }
  bake(scaffold)
- let bristle=group(scene,...mark)
- line(bristle,[[-.014,.028,.0021],[-.005,.011,.0027],[.003,-.004,.0018],[.013,-.025,.0017],[.022,-.031,.0007]],.000285,0x211308,'base',28)
- line(bristle,[[-.014,.028,.0023],[-.005,.011,.002],[.003,-.004,.002],[.013,-.025,.002],[.022,-.031,.002]],.00047,0x6b3816,surface('glass',null,.27),28)
  let spot=group()
  for(let x of [-.88,8.9]){
    rod(spot,[x,.2,-6.74],[x,1.86,-6.74],.035,0x28282a)
@@ -251,13 +272,11 @@ export function mural(){
  bake(spot)
  animate(e=>{
   ad.position.y=-6.65*e.pull;ad.visible=e.pull<.999
-  scaffold.scale.y=Math.max(.001,1-s(1926.2,1928,e.year));scaffold.visible=scaffold.scale.y>.002
+  const early=e.directed&&e.t<62
+  const rise=early?s(56.235,59.365,e.t):1-s(1926.2,1928,e.year)
+  scaffold.scale.y=early?1:Math.max(.001,rise);scaffold.position.y=early?(rise-1)*8.96:0;scaffold.visible=rise>.002
   spot.visible=e.year>=2125.9
-  bristle.visible=e.directed?e.t<63.8:e.year<1928||e.year>=2118
-  bristle.scale.y=1-s(62.3,63.82,e.t)
-  bristle.position.z=mark[2]-.003+(e.lift||0)*.006
-  bristle.position.x=mark[0]+(e.lift||0)*.003
   U.lamp.value.set(mix(-1.2,1.3,e.repair),6.1,-6.5)
  })
- return {ad,bristle}
+ return {ad,scaffold}
 }

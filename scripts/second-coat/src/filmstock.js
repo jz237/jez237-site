@@ -146,9 +146,6 @@ export function finishing(job,bed,holder,art,cut){
  bake(marks)
  const raise=pickup(bed,cut,technician)
 
- // The tube assembly crosses the A at a known height. Set the finger cradle to that
- // point on the actual moving tube, not a free-running interpolation in screen space.
- let fitter=actor('finn',undefined,'r')
  animate(e=>{
   let t=e.directed?e.t:(e.year>=1987?301+e.time%14:282)
   let slide=s(314,320.82,t)+.45*s(319.2,321,t),peel=.086+.914*s(332.12,338.96,t)+.31*s(337.19,339.27,t)
@@ -176,15 +173,6 @@ export function finishing(job,bed,holder,art,cut){
      transferTech(technician,t,contact,'peel')
     }
    }
-  }
-  fitter.g.visible=t>=176&&t<193
-  if(fitter.g.visible){
-   let away=1-s(176,178.47,t)+s(189.77,192.9,t)
-   const contact=V(2.442+.008*s(179,186,t),1.623-.28*away,13.509-.276*(1-s(176,190,t))-.184*away)
-   let q=frame([0,.569,.822],[1,0,0])
-   let h=hold('tube',contact,q,null,[.53,-1,-.6])
-   h.close=s(177.429,178.51,t)*(1-s(189.62,190.43,t))
-   fitter.inset('r',h,[.197,-.205,-.369]);fitter.finish()
   }
  })
 }

@@ -1,4 +1,6 @@
 import {T,V,scene,group,box,rod,board,orb,glow,line,bake,dated,animate,shader,surface,canvas,label,copy,mix,s,rng,U,mesh} from './stage.js'
+import {bendSign} from './bentglass.js'
+import {hangingGarden} from './canopy.js'
 import {rounded} from './transit.js'
 import {paperPattern,pencilPass,steelRule} from './drafting.js'
 import {finishing} from './filmstock.js'
@@ -197,71 +199,7 @@ function tubeSign(){
  [[.141,0],[.37,0]],
  [[.731,.239],[.938,0],[.734,-.239],[.551,0],[.722,.226]]
  ]
- const spill=canvas(1536,576,(c,w,h)=>{
-  c.fillStyle='#000';c.fillRect(0,0,w,h)
-  for(let i=0;i<paths.length;i++){
-   c.strokeStyle=i===6?'#fdc34b':'#eb4824'
-   c.globalAlpha=.47;c.lineCap='round';c.lineJoin='round'
-   c.shadowColor=c.strokeStyle;c.shadowBlur=27;c.lineWidth=11;c.beginPath()
-   for(let [x,y] of paths[i])c.lineTo((.5+x/2.36)*w,(.5-y/.88)*h)
-   c.stroke()
-  }
- })
- const face=shader(`uniform sampler2D spill;
- void main(){
-  vec3 m=texture2D(spill,st).rgb;
-  float mottled=noise(st*vec2(634.,279.))*.19+noise(st*vec2(139.,46.))*.08;
-  float scratch=smoothstep(.86,.933,noise(st*vec2(7.,468.)));
-  vec3 base=vec3(.021,.010,.012)*(1.04+mottled)+vec3(.019,.015,.01)*scratch;
-  vec3 col=base*lightAt(N)*(1.-m.r*.75);
-  col+=m*tube*.32;
-  gl_FragColor=vec4(fog(col),1.);
- }`,{spill})
- board(cabinet,0,0,.1016,2.36,.88,face)
- const glassTube=shader(`
- void main(){
-  vec3 n=normalize(N);
-  vec3 dir=normalize(cameraPosition-P);
-  float angle=clamp(abs(dot(n,dir)),0.,1.);
-  float inner=smoothstep(.31,.85,angle);
-  float rim=pow(1.-angle,3.);
-  float lampCatch=pow(max(0.,dot(reflect(-dir,n),normalize(vec3(.43,1.,-.71)))),26.);
-  float faulty=step(.4,C.b);
-  float jitter=mix(1.,.055,faulty*step(203.62,time)*step(time,204.51)*step(.22,sin(time*43.))*step(1951.,year)*step(year,1960.));
-  vec3 hue=vec3(C.rg,min(C.b,.038));
-  vec3 pale=vec3(.19,.117,.099);
-  vec3 col=mix(pale,vec3(.15,.142,.119),angle)*lightAt(n)*(.39+rim*.74+inner*.38);
-  col+=vec3(.111,.091,.066)*rim+lampCatch*vec3(.77,.62,.53);
-  col+=hue*tube*(1.97+inner*5.631)*jitter;
-  col+=vec3(1.,.43,.16)*pow(angle,16.)*tube*.64*jitter;
-  gl_FragColor=vec4(fog(col),1.);
- }`)
- let tubes=group(cabinet)
- for(let [i,path] of paths.entries()){
-  for(let [x,y] of path){
-   if(i===6&&x<.73)continue
-   rod(cabinet,[x,y,.103],[x,y,.108],.031,0x7e7c71,'nickel',.031,16)
-   rod(cabinet,[x,y,.108],[x,y,.155],.014,0xe3d0ad,'base',.012,14)
-   for(let z of [.116,.131,.146])rod(cabinet,[x,y,z],[x,y,z+.005],.018,0xa39075,'metal')
-   rod(cabinet,[x,y,.155],[x,y,.169],.0184,0xb8854a,'nickel',.018,16)
-   box(cabinet,x,y,.17,.038,.029,.013,0x393534)
-   for(let k of [-1,1]){
-    line(cabinet,[[x+.018*k,y-.01,.162],[x+.018*k,y-.008,.189],[x+.012*k,y-.007,.197],[x+.005*k,y-.006,.197]],.0027,0xa69376,'nickel',11)
-   }
-  }
-  for(let j of [0,path.length-1]){
-   let [x,y]=path[j];rod(cabinet,[x,y,.098],[x,y,.175],.017,black)
-  }
-  let curved=[]
-  for(let j=0;j<path.length;j++){
-   let v=V(...path[j],.181)
-   if(j===0||j===path.length-1){curved.push(v.toArray());continue}
-   const a=V(...path[j-1],.181).sub(v).normalize().multiplyScalar(.042).add(v)
-   const b=V(...path[j+1],.181).sub(v).normalize().multiplyScalar(.042).add(v)
-   curved.push(...new T.QuadraticBezierCurve3(a,v,b).getPoints(8).map(q=>q.toArray()))
-  }
-  line(tubes,curved,.0154,i===6?0xffc450:i===4||i===5?0xff3fc2:0xff3f13,glassTube,92,false)
- }
+ const tubes=bendSign(cabinet,paths)
  for(let x of [-1.137,1.137])for(let y of [-.381,.381]){
    rod(cabinet,[x,y,.102],[x,y,.115],.016,grey,'nickel',.016,12)
    box(cabinet,x,y,.116,.024,.0031,.003,black).rotation.z=x*y
@@ -277,18 +215,17 @@ function tubeSign(){
   line(cabinet,[[-1.234,.316*k,-.019],[-1.27,.243*k,-.046],[-1.271,.047*k,-.055],[-1.21,0,-.069]],.012,0x222223)
  }
  let gl=glow(cabinet,0,0,.222,3,0xff471d,.39)
- bake(tubes);bake(cabinet)
+ bake(cabinet)
  animate(e=>{
   cabinet.visible=(e.directed&&e.t>=174&&e.t<195||e.year>=1952)&&e.year<1989
   if(e.directed&&e.t>=174&&e.t<195){
-   cabinet.scale.x=1;cabinet.position.set(1.98,1.691,13.69);cabinet.rotation.y=pi;tubes.position.z=.276*(1-s(176,190,e.t))
+   cabinet.scale.x=1;cabinet.position.set(1.98,1.691,13.69);cabinet.rotation.y=pi;tubes.position.z=0
   }else{cabinet.position.set(-1.96,4.045,6.628);cabinet.rotation.y=-pi*.5;tubes.position.z=0;cabinet.scale.x=.77}
-  gl.material.opacity=e.tube*.54
+  gl.material.opacity=e.tube*.139
  })
  let reuse=dated(group(),2048)
- line(reuse,[[-1.96,3.47,6.671],[-1.86,3.026,6.66],[-2.024,2.843,6.77]],.026,iron)
- rod(reuse,[-1.96,2.693,6.67],[-1.96,3.055,6.67],.141,0x93503a,'base',.208)
- for(let i=0;i<14;i++)orb(reuse,-1.96+rand()*.49-.24,3.02+rand()*.24,6.67+rand()*.35-.17,.084,.159,.104,i%2?0x526427:0x284531,'leaf')
+ hangingGarden(reuse,-1.96,3.048,6.671)
+ line(reuse,[[-1.96,3.486,6.671],[-1.96,3.561,6.671],[-1.96,3.594,6.68],[-1.96,3.573,6.727],[-1.96,3.542,6.735]],.009,iron)
  bake(reuse)
 }
 function workbench(){

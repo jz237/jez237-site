@@ -8,6 +8,13 @@ Open **index.html** in a current Chrome or Edge browser with hardware accelerati
 
 Choose **Watch film** or **Explore the street**. Audio starts on interaction. The top right menu opens chapters, settings, controls and field notes. The [shop drawings page](lettering.html) compares the two edges and links to six editable SVGs. You can also open it from Field notes. Move the pointer or tap to wake idle controls. Turn on Smoother in Settings for a lower render resolution.
 
+## Follow the new cut
+
+- At [0:18](index.html?t=18), rain gathers above a mortar joint. One drop slips down the gold edge. The view pulls out to the V, crosses the street and returns as the painter rises on the scaffold. Watch the [loaded brush](index.html?t=64) spread against the wall.
+- From [2:54](index.html?t=174), follow the unlit glass, copper wire and porcelain supports through the lighting test. At [3:30](index.html?t=210) the view clears the roofs and takes in the freight yard, water towers and a demolition site.
+- Follow the [red coupe](index.html?t=245.8) along the new road. Look for the outline of a stair on the [exposed wall](index.html?t=259). A [pigeon](index.html?t=271.62) flies in, fans its tail and settles on the sill.
+- At [10:12](index.html?t=612), the second painter reaches the original gold edge. Watch the hairs flex with each pass, then look down at the [lift](index.html?t=632).
+
 ## At the sign bench
 
 Jump to [the transfer](index.html?t=321), then tap the picture to hear the shop. Two workers lower the tape and lift the cut V off its liner. At [5:24](index.html?t=324) the installer holds the loose margin off the glass with his left hand. He works away from the hinge on the right, alternating down and up. His left hand releases as the last two of seven strokes approach. Each run covers 900 mm. The 168 mm felt edge shifts by 126 mm between strokes. The application tape peels back at [5:32](index.html?t=332).
@@ -18,7 +25,7 @@ Press Space to stop any shot. During a staged performance, press X to hold the p
 
 ## A short route
 
-1. Watch the opening until the rain runs uphill. Press X to step out of the film. Press 0 to return to the corner.
+1. Watch until the rain slips down the painted V. Press X to step out of the film. Press 0 to return to the corner.
 2. Choose Places, then Painted wall. Click the padlock. Enter 1926 on the left, turn on Compare and enter 2126 on the right. Drag the seam. Swap reverses the two sides.
 3. Try 2026. Choose Loupe and move over the panel. Move the raking light and try all six depths, from bare brick to the outer face. Choose 1×, 1.5×, 2× or 3× to check the marks below the top fixings. Choose Done to restore your previous camera.
 4. Visit Shop entrance. Walk through the open door or go directly to Vinyl bench. Tap a detail in the street or choose Follow a place in Places to visit the dated changes. Look for the number over the door, the tiled threshold, marks inside the jamb and a reused iron bracket.
@@ -59,6 +66,9 @@ With Node and npm installed, from this folder run `npm ci` followed by `npm run 
 - `src/drafting.js` draws the bench pattern from the same master. The pencil rides the left stroke in world space. The steel rule has 48 inches between its zero and final marks, with sixteenths engraved along its top edge.
 - `src/scoreboard.js` holds the film edit, year curve, views and place histories. Shot coordinates are in metres. `src/changes.js` carries the main object registry and dated alterations. Side lots are built by a repeatable kit with a fixed seed.
 - `src/stage.js` and `src/renderer.js` handle geometry batches, surface response, shadows, water and shop reflections, rain and post-processing. `src/block.js`, `src/port.js`, `src/delaware.js` and `src/shop.js` build the neighborhood. `src/filmstock.js` folds the vinyl and transfer tape. `src/transit.js`, `src/coach.js`, `src/cast.js`, `src/tailor.js` and `src/waterline.js` stage the vehicles, people and close performances.
+- `src/quill.js` joins brush contact, bristle motion and the stroke on the wall. `src/platform.js` sets the final painter's lift height. `src/bentglass.js` builds the neon test piece.
+- `src/industrial.js`, `src/lanes.js`, `src/breaking.js` and `src/remnant.js` build the mills and tell the story of the missing room. `src/viaduct.js` stages the road construction. `src/motor.js` and `src/traffic.js` shape the cars, steer the driver and time each lane.
+- `src/pigeon.js`, `src/pinions.js` and `src/plumage.js` couple the landing path, wing joints, tail, feet and feathers. `src/canopy.js` and `src/renewal.js` cover street trees and the adapted foundry. `src/marine.js` and `src/farshore.js` extend the port and the opposite bank.
 - `assets/people/` contains 21 fictional residents as glTF 2.0 files, binary buffers and maps. The optional [studio guide](studio/README.md) describes their construction. `pack-actors.mjs` makes two offline bundles from the models. `src/skin.js` handles skinning, facial expression and fabric. `src/kit.js` fits accessories.
 - `src/anatomy.js` solves the shoulders, elbows, hips and knees. `src/grips.js` and `src/grasp.json` position hands and fingers relative to each prop. `src/steps.js`, `src/freight.js`, `src/cycle.js` and `src/riders.js` cover footfalls, two-person carries, the cyclist and passengers. `src/apply.js` couples the felt edge, glass contact, installer and film deformation to a single stroke sequence.
 - `src/audio.js` contains the spatial mix and music. `src/foley.js` generates the short dry effects. `src/main.js`, `src/interface.js` and `src/explore.js` coordinate movement, input and playback. The opt-in `?test=1` exposes a local lab object for seeking, camera review and capture.
