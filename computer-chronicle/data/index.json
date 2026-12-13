@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-13",
+      "historicDate": "1986-03-10",
+      "displayDate": "Week of March 10-16, 1986",
+      "edition": "Issue 189 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Microsoft reaches Wall Street; Halley reaches the home computer.",
+      "leadHeadline": "Microsoft shares reach the public at $21",
+      "storyHeadlines": [
+        "Fly through the solar system while Halley makes the headlines",
+        "Sid Meier explains the machinery beneath Silent Service",
+        "Amiga or Atari ST? The home-computer argument turns on price and purpose"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-03-10.jpg",
+      "thumb": "media/thumbs/1986-03-10.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-12",
       "historicDate": "1986-03-03",
       "displayDate": "Week of March 3-9, 1986",

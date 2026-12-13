@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 12 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 13 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of March 10-16, 1986 — Microsoft shares reach the public at $21</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-03-10</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-03-10</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>The MS-DOS supplier opens a new chapter on the public market. Microsoft went public on March 13 at $21 a share. The stock finished its first trading day at $28, and the offering raised $61 million for the software company behind MS-DOS. Also this week: Fly through the solar system while Halley makes the headlines · Sid Meier explains the machinery beneath Silent Service · Amiga or Atari ST? The home-computer argument turns on price and purpose.</description>
+    </item>
     <item>
       <title>Week of March 3-9, 1986 — Lord British makes virtue the object of the quest</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-03-03</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-10-28</guid>
       <pubDate>Tue, 24 Nov 2026 12:00:00 GMT</pubDate>
       <description>Activision turns a simulated computer connection into a mystery without a rule book. A computer connection appears to be going wrong. Activision president Jim Levy struggles to reach headquarters, then reveals that the apparent remote session is the game itself. October’s COMPUTE! recounts the demonstration in its fall-games survey: Hacker makes uncertainty its opening attraction, rather than a problem to be explained away in a manual. Also this week: Atari’s $799 desktop puts a mouse and 512K within reach · Amiga promises PC software without an 8088 board · 2400-bit modems become an affordable step up.</description>
-    </item>
-    <item>
-      <title>Week of October 21-27, 1985 — Winter Games brings snow and ice to the Commodore</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-10-21</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-10-21</guid>
-      <pubDate>Mon, 23 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Epyx turns the home computer into a seven-event winter arena, with October reviewers cheering from the sidelines. Epyx is taking its sporting competition into colder country. Winter Games, reviewed for the Commodore 64 in October’s Computer Entertainer, offers a winter counterpart to Summer Games and Summer Games II. The newsletter gives it four out of four for both graphics and play value. This is a game on the current month’s review desk, not a claim of a release on a particular day this week. Also this week: GEnie courts the home-computer caller · Atari puts a mouse-driven desktop below $1,000 · Nintendo keeps its New York experiment local.</description>
     </item>
   </channel>
 </rss>
