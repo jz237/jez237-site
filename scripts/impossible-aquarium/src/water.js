@@ -2,6 +2,7 @@ import * as T from 'three';
 import {v,put,unit,clamp,PI,gate,floorY} from './base.js';
 import {common} from './light.js';
 import {surfaceField,surfaceVertex} from './surface.js';
+import {breaking} from './crests.js';
 import {suspended} from './shafts.js';
 
 export function reservoir(U){
@@ -24,7 +25,7 @@ export function reservoir(U){
     if(power<.128||normal.y<-.896||U.pulseTime.value-t>2.681)return;
     age(U.pulseTime.value);
     // Neighbouring touches feed one release until the point has recoiled.
-    if(releases.some(s=>Math.abs(s.t-t)<.337||s.point.dot(normal)>.9971&&Math.abs(s.t-t)<1.54))return;
+    if(breaking(normal,t)||releases.some(s=>Math.abs(s.t-t)<.337||s.point.dot(normal)>.9971&&Math.abs(s.t-t)<1.54))return;
     const site=records.find(r=>!releases.includes(r));
     if(site){
       site.t=t;site.point.copy(normal).normalize();site.strength=A[0];

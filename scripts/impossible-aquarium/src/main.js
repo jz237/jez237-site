@@ -103,6 +103,10 @@ async function boot(){
    release();app.draw=false;app.after=null;w.finalSwim=undefined;app.sound.start();nav.clear();app.close();
    if(hard||coverMode||rewind){
      go=null;app.mode='play';app.t=clamp(t,0,end-.001);directorWeight=1;
+     // A fresh Watch or Replay starts with the break at the right
+     // shoulder timed to the pullback, however long the cover was open.
+     // A pause or a return from exploration keeps the living clock.
+     if((coverMode||rewind)&&app.t===0)app.e=0;
      startFade=app.e+.57;render(0,true);
    }else if(app.mode!=='pause'||app.custom||w.roam>.01){transition(2.16,w.roam>.01||fromNote)}
    app.custom=false;app.mode='play';app.sound.step(app.t,6+w.gap(app.pose.pos),false,true);
@@ -125,7 +129,7 @@ async function boot(){
    app.reduced=value;
    if(guide.locked)app.slowCut();
  }
- function home(){app.note=null;sky.use('film');release();app.close();app.intro=app.custom=false;app.after=w.finalSwim=undefined;go=null;app.draw=false;app.mode='cover';app.t=0;app.manual=null;nav.clear();render(0,true)}
+ function home(){app.note=null;startFade=0;$('curtain').style.opacity=0;sky.use('film');release();app.close();app.intro=app.custom=false;app.after=w.finalSwim=undefined;go=null;app.draw=false;app.mode='cover';app.t=0;app.manual=null;nav.clear();render(0,true)}
  function toggle(){
    if(app.mode==='play'){pause();app.toast('Film paused  ·  The reef is still alive')}
    else begin(app.t>=end?0:app.t);
@@ -255,7 +259,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.13.0';
+ const VERSION='1.14.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

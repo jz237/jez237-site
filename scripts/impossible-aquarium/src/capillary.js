@@ -8,8 +8,10 @@ import {surfaceField,maxJets} from './surface.js';
 
 const profile=/*glsl*/`
  attribute vec4 neck;
- attribute vec2 bend;
+ attribute vec4 bend;
  varying vec3 P,N,centre;
+ varying mat3 core;
+ varying float roundness;
  varying vec3 datum;
  varying float height,flank;
  vec2 cubic(vec2 a,vec2 b,vec2 c,vec2 d,float t){
@@ -46,17 +48,17 @@ const profile=/*glsl*/`
    return vec2(x+l*sin(angle),max(.0,cos(angle)));
  }
  vec3 form(vec2 point,float angle){
-   // Widen a flattened drop and narrow a stretched one to preserve
-   // the volume of the principal ellipsoid in flight.
-   float radial=point.y*inversesqrt(neck.z);
-   float lengthwise=point.x-neck.y;
-   float wobble=bend.x;
-   float twist=.062*cos(wobble+angle*2.+lengthwise*1.71)+.018*sin(3.*angle+wobble*2.);
-   float distort=1.+bend.y*twist;
-   float hold=1.-smoothstep(1.19,3.08,neck.y);
-   float tilt=(hold*.084+.031*sin(wobble*.672))*lengthwise+.042*sin(4.8*lengthwise+wobble)*bend.y;
-   tilt+=bend.y*(.063*cos(2.9*lengthwise+wobble*1.35)+.031*sin(5.07*lengthwise-wobble*.47));
-   return vec3(cos(angle)*radial*distort+tilt,point.x,-sin(angle)*radial*distort);
+   float off=point.x-neck.y;
+   float free=smoothstep(neck.w-.191,neck.w+.96,neck.y);
+   float u=clamp(off/neck.z,-1.,1.);
+   // Legendre P3 is smooth through both poles. Its gentle asymmetry
+   // replaces independent ripples across the two ends of a free drop.
+   float pear=bend.z*free;
+   float swell=(1.+pear*u*(2.5*u*u-1.5))*(1.-pear*pear/7.);
+   vec3 q=vec3(cos(angle)*point.y*bend.x,off,-sin(angle)*point.y*bend.y)*swell;
+   q.x+=bend.w*(1.-free)*off;
+   q.y+=neck.y;
+   return q;
  }
  void main(){
    float t=position.y,upper=position.z,phi=position.x;
@@ -73,6 +75,8 @@ const profile=/*glsl*/`
    P=(instanceMatrix*vec4(p*neck.x,1.)).xyz;
    centre=instanceMatrix[3].xyz+neck.x*neck.y*basis[1];
    vec3 n=normalize(basis*nn);
+   core=mat3(basis[0]/bend.x,basis[1]/neck.z,basis[2]/bend.y)/neck.x;
+   roundness=upper*smoothstep(neck.w-.091,neck.w+.96,neck.y);
    vec3 dir=normalize(P);
    vec4 field=tideAt(dir);
    height=length(P)-(R+field.w);
@@ -100,14 +104,14 @@ export function capillary(U,root,shader){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);
  const neck=new T.InstancedBufferAttribute(new Float32Array(maxJets*4),4);
- const bend=new T.InstancedBufferAttribute(new Float32Array(maxJets*2),2);
+ const bend=new T.InstancedBufferAttribute(new Float32Array(maxJets*4),4);
  g.setAttribute('neck',neck);g.setAttribute('bend',bend);
  const fluid=new T.ShaderMaterial({uniforms:U,vertexShader:common+surfaceField+profile,fragmentShader:shader});
  const mesh=new T.InstancedMesh(g,fluid,maxJets);
  mesh.name='Crests and liquid bridges';
  mesh.count=0;mesh.frustumCulled=false;root.add(mesh);
  const m4=new T.Matrix4(),normal=v(),rot=new T.Quaternion();
- const scale=v(1,1,1);
+ const scale=v(1,1,1),core={centre:v(),radius:0,loose:0};
  function clear(){mesh.count=0}
  function add(o,anchor,axis,age,jet,amount,t){
    const s=(age-.105)/.713;
@@ -120,15 +124,28 @@ export function capillary(U,root,shader){
    const height=(flight*h-.476*radius-.034*jet)/radius;
    if(height< -1.809)return;
    normal.copy(axis).addScaledVector(o.a,.074*Math.sin(flick)).addScaledVector(o.b,.105*Math.cos(flick+.416)).normalize();
-   const vibration=.113*Math.cos(t*7.39+o.i*2.04)+.078*Math.cos(t*4.283+o.i);
-   const length=1.+vibration+.193*jet;
+   // The neck pulls along the long axis. After release, alternate
+   // between elongated and flattened at an amplitude that dies away.
+   // The three main stretches have unit product. The much smaller
+   // third mode is asymmetric and runs ahead of the second.
+   const elapsed=Math.max(.0,(age-.218)*(o.length||2.681));
+   const excited=Math.exp(-elapsed*.37);
+   const beat=(5.919+.471*Math.cos(o.i*1.26))*elapsed+.394*Math.sin(t*.67+o.i);
+   const L=1.+.173*excited*Math.cos(beat)+.026*Math.cos(t*3.913+o.i)+.163*jet;
+   const width=Math.exp(.061*excited*Math.sin(beat+.725+o.i*1.06));
+   const pear=.034*excited*Math.cos(Math.sqrt(30/8)*beat+.127*o.i);
+   const lean=.058*Math.sin(beat*.458+.71*o.i);
    const blend=clamp((s-.383)/.263,0,1);
    const disconnect=2.841-.593*blend*blend*(3.-2.*blend);
    const i=mesh.count++;
    rot.setFromUnitVectors(up,normal);
    mesh.setMatrixAt(i,m4.compose(anchor,rot,scale));
-   bend.setXY(i,t*3.71+.493*o.i,.851+.461*jet+.277*Math.sin(t*5.3));
-   neck.setXYZW(i,radius,height,clamp(length,.844,1.369),disconnect);
+   bend.setXYZW(i,width/Math.sqrt(L),1./(width*Math.sqrt(L)),pear,lean);
+   neck.setXYZW(i,radius,height,L,disconnect);
+   core.centre.copy(anchor).addScaledVector(normal,radius*height);
+   core.radius=radius*(1.+Math.abs(pear))*Math.max(L,width/Math.sqrt(L),1./(width*Math.sqrt(L)));
+   core.loose=clamp((height-.47)/1.55,0,1);
+   return core;
  }
  function finish(){
    mesh.visible=mesh.count>0;

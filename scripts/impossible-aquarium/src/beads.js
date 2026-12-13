@@ -3,6 +3,8 @@
 // relative to the moving water. Six smaller beads trail each main drop.
 import * as T from 'three';
 import {v,unit,rng,up,TAU,clamp,smooth,gate,blendAlpha} from './base.js';
+import {nearPasses} from './spray.js';
+import {sites} from './crests.js';
 import {common} from './light.js';
 import {environment} from './water.js';
 import {capillary} from './capillary.js';
@@ -11,6 +13,8 @@ import {altitude,surfaceField,maxJets} from './surface.js';
 const vertex=common+surfaceField+`
  attribute vec3 tension;
  varying vec3 P,N,centre,datum;
+ varying mat3 core;
+ varying float roundness;
  varying float height,flank;
  void main(){
    float damp=tension.z;
@@ -33,6 +37,8 @@ const vertex=common+surfaceField+`
    mat4 m=modelMatrix*instanceMatrix;
    mat3 basis=mat3(m);
    vec3 size=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+   core=mat3(basis[0]/size.x,basis[1]/size.y,basis[2]/size.z);
+   roundness=1.-smoothstep(.16,.659,tension.x);
    P=(m*vec4(p,1.)).xyz;
    centre=m[3].xyz;
    vec3 ray=normalize(P);
@@ -46,9 +52,21 @@ const vertex=common+surfaceField+`
 `;
 const fragment=common+environment+`
  varying vec3 P,N,centre,datum;
+ varying mat3 core;
+ varying float roundness;
  varying float height,flank;
  uniform vec2 eyeSize;
  uniform sampler2D entryMap,frame;
+ // Transform a path into the unit ball. Its second intersection
+ // gives the exit point on a rotating, changing ellipsoid. The
+ // reciprocal transform takes a local normal back to world space.
+ vec3 exitSide(inout vec3 from,vec3 dir){
+   vec3 path=dir*core;
+   float delta=-2.*dot(from,path)/max(1.e-9,dot(path,path));
+   from+=path*delta;
+   from=dot(from,from)<1.e-10?normalize(path):normalize(from);
+   return -normalize(core*from);
+ }
  vec3 surround(vec3 d){
    vec3 sky=fetchRoom(P,d);
    vec2 h=ball(centre,d);
@@ -76,20 +94,32 @@ const fragment=common+environment+`
     float ct=sqrt(max(.0,1.-eta*eta*(1.-ci*ci)));
     float F=fresnel(ci,ct,eta);
     vec3 incoming=refract(-v,n,eta);
+    vec3 sample0=(P-centre)*core;
+    sample0*=inversesqrt(max(1.e-12,dot(sample0,sample0)));
+    vec3 side=exitSide(sample0,incoming);
     vec3 other=-normalize(n+2.*ct*incoming);
+    float part=roundness*smoothstep(.27,.917,flank);
+    other=normalize(mix(other,side,part));
+    float ci2=sat(-dot(incoming,other));
+    float ct2=sqrt(max(.0,1.-waterIndex*waterIndex*(1.-ci2*ci2)));
+    float bounce=fresnel(ci2,ct2,waterIndex);
     vec3 ray=refract(incoming,other,waterIndex);
     vec3 r=reflect(-v,n);
     vec3 transmitted=surround(normalize(ray+vec3(.00001)));
     vec3 gloss=surround(r);
-    vec3 c=mix(transmitted,gloss,F);
     // A little of the light makes a second internal bounce. The image
     // of the high window folds over the edge as a narrow, moving line.
     vec3 reflection=reflect(incoming,other);
     vec3 hit=-other+2.*ct*reflection;
-    vec3 second=refract(reflection,-normalize(hit),waterIndex);
-    float amount=F*(1.-F)*(1.-F);
-    vec3 ghost=surround(normalize(second+vec3(.00001)));
-    c=mix(c,ghost,amount*.91);
+    vec3 face=exitSide(sample0,reflection);
+    vec3 back=normalize(mix(-normalize(hit),face,part));
+    vec3 second=refract(reflection,back,waterIndex);
+    // Beyond the critical angle a second total internal reflection
+    // still carries a dim image of the room.
+    float tir=1.-step(.001,dot(second,second));
+    vec3 ghost=surround(normalize(second+.00001+tir*reflect(reflection,back)));
+    float amount=bounce*(1.-F);
+    vec3 c=mix(mix(transmitted,ghost*(1.-.227*tir),bounce),gloss,F);
     vec3 sky=normalize(vec3(-.429,.867,-.224));
     float rim=pow(sat(dot(second,sky)),34.);
     c+=amount*rim*vec3(1.57,1.741,1.93)*day;
@@ -114,30 +144,6 @@ const fragment=common+environment+`
     gl_FragColor=vec4(c,weight);
  }
 `;
-// Unit direction, first event, interval, duration, size and throw. These
-// are attached to the water, independent of the observer or their view.
-export const shoulder={direction:[.94,.273,.167],start:15.34,cycle:20.27,duration:5.381};
-const sites=[
- [-.873,.181,.453,12.31,22.82,5.391,.087,.463],
- [...shoulder.direction,shoulder.start,shoulder.cycle,shoulder.duration,.104,.622],
- [-.402,.82,.451,17.68,24.48,4.87,.067,.441],
- [-.848,-.47,.333,20.026,19.711,4.96,.093,.528],
- [.589,.757,.285,22.497,18.361,5.404,.082,.473],
- [.911,-.323,.179,26.38,21.62,5.497,.083,.595],
- [-.711,.566,.395,28.132,23.813,5.74,.099,.572],
- [-.434,.124,.896,39.22,17.44,5.09,.082,.457],
- [.203,.73,-.67,4.27,17.73,5.391,.091,.474],
- [.704,-.230,-.63,8.,20.71,4.62,.088,.465],
- [-.863,-.213,-.49,1.446,17.5,4.862,.101,.594],
- [.061,-.673,-.727,9.118,16.31,4.42,.073,.481],
- [.768,.453,-.461,12.63,18.76,5.173,.083,.531],
- [-.563,.308,-.769,4.16,16.7,4.616,.082,.492],
- // A smaller crest reaches the flank a little below the main one.
- [.951,.213,.194,25.24,shoulder.cycle,3.65,.054,.363]
-].map(([x,y,z,start,cycle,length,r,h],i)=>{
- const n=v(x,y,z).normalize(),a=v().crossVectors(up,n).normalize(),b=v().crossVectors(n,a);
- return {n,a,b,start,cycle,length,r,h,i};
-});
 const random=rng(766111);
 const family=Array.from({length:sites.length+8},()=>Array.from({length:7},(_,j)=>({
  scale:j===0?1:j===1?random(.433,.622):j===2?random(.235,.397):random(.127,.282),
@@ -184,12 +190,13 @@ export function beads(U,air){
  const fountain=Array.from({length:maxJets},()=>new T.Vector4());
  const wake=Array.from({length:maxJets},()=>new T.Vector2());
  U.fountain=unit(fountain);U.wake=unit(wake);U.releasing=unit(0);
- const node=new T.Object3D(),anchor=v(),out=v();
- const active=[];
+ const node=new T.Object3D(),anchor=v(),out=v(),side=v(),diff=v();
+ const active=[],peers=nearPasses(drops);
  function update(){
    const t=U.time.value;
    let n=0,count=0;
-   flow.clear();
+   flow.clear();peers.clear();
+   const touched=U.ejections?.value.length>0;
    const visible=1.-smooth(.0,.697,U.reveal.value);
    active.length=0;
    function add(o,age,variation=0){
@@ -200,7 +207,8 @@ export function beads(U,air){
      const strength=o.r/.089;
      const jet=Math.exp(-(((age-.158)*14.4)**2))+.78*Math.exp(-(((age-.8)*15.9)**2));
      const shell=gate(phase,-.052,.037,.103,.321);
-     const head=.263*strength*jet;
+     const backwash=.053*Math.exp(-(((age-.865)*28.21)**2));
+     const head=strength*(.263*jet+backwash);
      fountain[n].set(axis.x,axis.y,axis.z,head);
      wake[n].set(phase*3.62,.038*shell*strength*(age<.48?.84:1.));
      active.push({o,axis,age,jet,variation});
@@ -228,33 +236,55 @@ export function beads(U,air){
    U.releasing.value=n;
    if(visible>.001)for(const {o,axis,age,jet,variation} of active){
      anchor.copy(axis).multiplyScalar(6.+altitude(U,axis));
-     flow.add(o,anchor,axis,age,jet,visible,t);
+     const primary=flow.add(o,anchor,axis,age,jet,visible,t);
+     if(touched&&primary&&primary.loose>.02)peers.mark(o,primary.centre,primary.radius*1.02);
      for(let i=1;i<family[o.i].length;i++){
        const part=family[o.i][i];
        const {scale,speed,delay,scatter,phase}=part;
-       const az=part.az+1.963*variation;
-       const life=(age-.207-.024*i-delay*.416)/(.517*clamp(speed*.43+.584,.67,1.16));
+       // Five oblique trajectories in distinct sectors. The sixth
+       // bead comes from the recoil after the parent has returned.
+       const recoil=i===6;
+       const life=recoil?(age-.845)/.136:
+         (age-.167-.027*i-delay*.266)/(.493*clamp(speed*.369+.649,.706,1.084));
        if(life<-.084||life>1.071)continue;
        const s=clamp(life,0,1),flight=4.*s*(1.-s);
        const amount=gate(life,-.084,.053,.933,1.071)*visible;
        if(amount<.013)continue;
-       const span=1.348*scatter*flight;
-       const drag=.091*flight*(life-.238);
-       out.copy(axis).addScaledVector(o.a,span*.57*Math.sin(az)).addScaledVector(o.b,span*.64*Math.cos(az)).normalize();
-       const radius=o.r*1.069*scale*amount*(1.+.317*variation*Math.sin(phase));
-       const away=flight*o.h*.927*speed-.803*radius-.046*jet;
+       const az=family[o.i][0].az+.273*Math.sin(part.az)+i*TAU*.4+1.963*variation+.213*(s-.5);
+       side.copy(o.a).multiplyScalar(Math.sin(az)).addScaledVector(o.b,Math.cos(az));
+       side.addScaledVector(axis,-side.dot(axis)).normalize();
+       const radius=o.r*1.069*scale*amount*(1.+.26*variation*Math.sin(phase));
+       const away=flight*o.h*(recoil?.142+.054*speed:.78*speed)-.853*radius-.046*jet;
        const narrow=gate(life,-.043,.097,.891,1.01)*(1.-smooth(.21,.57,flight));
        const vibration=Math.sin(8.6*t+phase)*(.063+.123*jet);
        const stretch=1.+narrow*.71+vibration;
-       node.position.copy(anchor).addScaledVector(axis,away)
-        .addScaledVector(o.a,span*Math.sin(az)+drag).addScaledVector(o.b,span*Math.cos(az)-drag*.49);
+       const fan=(1.-(1.-flight)**3)*o.r;
+       let span=recoil?scatter*.27*flight:fan*1.714+flight*o.r*(.221+scatter*6.473);
+       // The satellites clear the long axis of the oscillating cap.
+       // Increase transverse throw smoothly near a close pass, leaving
+       // the point of contact and both endpoints on the moving water.
+       node.position.copy(anchor).addScaledVector(axis,away);
+       if(primary&&primary.loose>0&&!recoil){
+         diff.subVectors(node.position,primary.centre);
+         const lateral=diff.dot(side);
+         const extent=1.079*primary.radius+radius*Math.max(stretch,1./Math.sqrt(stretch))+.003;
+         const x=1.-(diff.lengthSq()-lateral*lateral)/(extent*extent);
+         const reach=Math.sqrt(.5*(x+Math.sqrt(x*x+.047)))*extent-lateral;
+         const lift=reach-span;
+         span+=.5*(lift+Math.sqrt(lift*lift+.00022))*primary.loose*gate(life,.0,.092,.921,1.);
+       }
+       node.position.addScaledVector(side,span);
+       out.copy(axis).addScaledVector(side,span*.87).normalize();
        node.quaternion.setFromUnitVectors(up,out);
        node.scale.set(radius/Math.sqrt(stretch),radius*stretch,radius/Math.sqrt(stretch));
        node.updateMatrix();drops.setMatrixAt(count,node.matrix);
        data.setXYZ(count,narrow,phase,.32+jet);
+       if(touched)peers.mark(o,node.position,Math.max(node.scale.x,node.scale.y)*(1.064+.705*narrow),
+         count,gate(life,.0,.115,.899,1.));
        count++;
      }
    }
+   if(touched)peers.avoid();
    flow.finish();
    drops.count=count;drops.visible=count>0;
    data.needsUpdate=drops.instanceMatrix.needsUpdate=true;

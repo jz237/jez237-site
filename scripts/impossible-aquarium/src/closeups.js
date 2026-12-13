@@ -2,7 +2,7 @@
 // watch the same reef as the film, with a separate live animal clock.
 import {v,up,PI,clamp,smooth} from './base.js';
 import {frame,director} from './film.js';
-import {shoulder} from './beads.js';
+import {shoulder} from './crests.js';
 
 export const stations={
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
