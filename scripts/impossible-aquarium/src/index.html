@@ -17,6 +17,7 @@
    </a>
    <nav>
      <button id="home" data-icon="home" aria-label="Return to the opening screen" title="Opening screen"></button>
+     <button id="photo" data-icon="camera" aria-label="Photo mode" title="Photo mode · P" aria-controls="studio"></button>
      <button id="sound" data-icon="volume" aria-label="Mute sound" title="Mute · M"></button>
      <button id="config" data-icon="adjust" aria-controls="settings" aria-label="Sound, light and motion settings" title="Settings" aria-expanded="false"></button>
      <button id="help" data-icon="help" aria-controls="guide" aria-label="How to explore" title="How to explore · ?" aria-expanded="false"></button>
@@ -29,6 +30,7 @@
     <div id="actions">
      <button id="watch"><span data-icon="play"></span>Watch <small id="length">10:00</small></button>
      <button id="enter"><span data-icon="explore"></span>Explore</button>
+     <button id="glide" title="Drift in local time · R"><span data-icon="drift"></span>Drift</button>
     </div>
  </section>
  <div id="hint"><span data-icon="ripple"></span><span>Touch the water to make a wave</span></div>
@@ -51,8 +53,14 @@
    <label>Music<input type="range" id="score" min="0" max="100" value="73"></label>
    <label>Ambience<input type="range" id="ambient" min="0" max="100" value="79"></label>
    <div class="rule"></div>
+   <div class="headClock"><span>Lighting</span><output id="hour" for="watchDial"></output></div>
+   <div id="timeModes" role="group" aria-label="Lighting">
+     <button id="sun" title="Follow the film’s light">Film</button>
+     <button id="sync" title="Match the time on this device">Local time</button>
+     <button id="setHour" title="Choose a time of day">Set time</button>
+   </div>
+   <div id="hourRow" hidden><input type="range" aria-label="Time of day" id="watchDial" min="0" max="1439" value="1080" step="1"></div>
    <label>Daylight<input type="range" id="day" min="0" max="100" value="100"></label>
-   <button class="textlink" id="sun">Follow the film’s light</button>
    <div class="rule"></div>
    <label>Reduced motion<input type="checkbox" id="reduce"></label>
    <label>Resolution<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="low">Light</option></select></label>
@@ -62,7 +70,8 @@
    <div class="head"><h2>How to explore</h2><button data-close data-icon="close" aria-label="Close"></button></div>
    <p>Touch the surface to send out a wave. Drag to look around. Scroll or pinch to swim through the water.</p>
    <p>Tap a fish to follow it. Double-tap a spot to move closer. At night, use the ripple button to draw light underwater with the camera held still.</p>
-   <p>Use the sliders in Settings to change daylight or sound. Press play to return to the film.</p>
+   <p>Drift follows your local time. In Settings you can try a different hour or return to the film’s light. Press play to rejoin the film.</p>
+   <p>Open the camera to freeze the reef. Tap to focus, drag to frame, then save a picture or copy a link to your view.</p>
    <dl>
     <dt>Play or pause</dt><dd>Space</dd>
     <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
@@ -70,7 +79,8 @@
     <dt>Chapters</dt><dd>[ &nbsp; ]</dd>
     <dt>Explore · Drift · Macro</dt><dd>V &nbsp; R &nbsp; X</dd>
     <dt>Paint · Mute</dt><dd>B &nbsp; M</dd>
-    <dt>Fullscreen · Save still</dt><dd>F &nbsp; Shift + S</dd>
+    <dt>Photo · Save still</dt><dd>P &nbsp; Shift + S</dd>
+    <dt>Fullscreen</dt><dd>F</dd>
     <dt>Hide or show controls</dt><dd>H &nbsp; Esc</dd>
    </dl>
  </aside>
@@ -80,6 +90,31 @@
  </aside>
  <div id="toast" role="status" aria-live="polite"></div>
 </div>
+<section id="studio" aria-label="Photo mode" hidden>
+ <div id="thirds" hidden></div><div id="focusMark" hidden></div>
+ <div id="tools">
+  <button id="exitPhoto" title="Close photo mode · Esc" aria-label="Close photo mode" data-icon="back"></button>
+  <h2 id="photoTitle">Photo mode</h2>
+  <div class="spacer"></div>
+  <button id="grid" title="Rule of thirds · G" aria-label="Rule of thirds" aria-pressed="false" data-icon="grid"></button>
+  <button id="resetPhoto" title="Reset composition" aria-label="Reset composition" data-icon="undo"></button>
+  <button id="proof" title="Hide controls · H" aria-label="Preview without controls" data-icon="hide"></button>
+  <button id="sharePhoto" title="Copy a link to this viewpoint" aria-label="Copy view link" data-icon="link"><span>Copy link</span></button>
+  <button id="downloadPhoto" data-icon="download"><span id="saveLabel">Save 4K</span></button>
+ </div>
+ <div id="lensPanel">
+   <div id="phototip">Tap to focus <i>·</i> Drag to frame <i>·</i> Scroll or pinch to zoom</div>
+   <div id="lensControls">
+    <label>Focal length<output for="glass"></output><input type="range" id="glass" min="0" max="1000" step="1"></label>
+    <label>Aperture<output for="iris"></output><input type="range" id="iris" min="0" max="1000" step="1"></label>
+    <label>Focus<output for="range"></output><input type="range" id="range" min="0" max="1000" step="1"></label>
+    <label>Exposure<output for="expose"></output><input type="range" id="expose" min="-3" max="3" step=".1"></label>
+   </div>
+ </div>
+ <div id="postcard" hidden><button id="editPhoto" data-icon="adjust">Edit photo</button><button id="explorePhoto" data-icon="explore">Dive in</button></div>
+ <div id="photoStatus" role="status" aria-live="polite" hidden></div>
+ <div id="copyBox" hidden><label>Copy this view link<input id="address" type="text" readonly></label><button id="closeCopy" data-icon="close" aria-label="Close"></button></div>
+</section>
 <pre id="diagnostics" hidden></pre>
 <div id="loading">
  <div class="orbit"></div><output id="notice" role="status">Entering the gallery</output>

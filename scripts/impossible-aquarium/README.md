@@ -4,7 +4,7 @@ An original real-time film and explorable reef for [jez237.com](https://jez237.c
 
 ## Run
 
-Open the built `index.html` in a current browser with WebGL 2 and graphics acceleration. The offline edition needs no server, credentials, external fonts or network requests. The complete download includes a **Field-guide.html** with chapter links and stills. Select **Watch** or **Explore** to start sound.
+Open the built `index.html` in a current browser with WebGL 2 and graphics acceleration. The offline edition needs no server, credentials, external fonts or network requests. The complete download includes a **Field-guide.html** with chapter links and stills. Select **Watch**, **Explore** or **Drift** to start sound.
 
 To build from this directory with Node.js 22 or newer, run `npm ci` then `npm run build`. Open `build/index.html` locally. A site checkout can run `node build.mjs ../../demos/impossible-aquarium --site` to update the public HTML and three local WOFF2 files. The hosted edition uses same-origin fonts to respect the site’s content policy.
 
@@ -16,14 +16,26 @@ Drag to turn, scroll or pinch to approach, double-tap to move closer, or tap a f
 
 - Space plays, pauses or resumes. Brackets change chapters. Press a number from 1 to 8 to start that chapter.
 - V takes the camera. WASD moves. Q and E move down and up. Arrow keys turn the camera.
-- R drifts, X toggles the macro lens and M mutes.
+- R drifts in local time, X toggles the macro lens, P opens Photo mode and M mutes.
 - F enters fullscreen. H hides the interface. Esc restores it. Shift + S saves a clean PNG.
 - Press ? for help, L for settings or C for chapters.
 - The backtick key opens frame diagnostics. Comma and period move between camera marks. Add `?t=89` to cue a time in seconds or `?still&t=89` for a clean fixed frame. Touch the water to enable sound when opening a direct link.
 
+## Photo mode
+
+Press P or select the camera button. Both clocks and the sound pause. Drag to adjust the framing, use the wheel or pinch to zoom, or move with WASD, Q and E. Select a subject to focus through the water. Enter focuses in the centre. Move the sliders for focal length, aperture, focus distance and exposure. The lens controls are virtual equivalents. G toggles the thirds grid and H previews the picture without controls.
+
+**Save 4K** draws the scene again at 3,840 pixels on the long edge, at your original aspect ratio. A lower limit applies on devices with small render buffers and on near-square mobile screens. The grid and controls never enter the PNG. Press P or Escape to leave the editor and return to where you were.
+
+**Copy link** stores your exact camera, frame shape, lens settings, light, film and reef times and six main fish in a link to this demo. No picture is uploaded. Other swimmers and particles are recreated. Your interaction history stays private, so this is a viewpoint rather than a pixel copy. The receiver can edit the photo or select **Dive in** to keep exploring. If the clipboard is unavailable, copy the selected text.
+
+## The gallery clock
+
+[Drift](https://jez237.com/demos/impossible-aquarium/?drift) uses your device’s clock. It needs no location access. The sun, shadows, colours and moonlight move on a fixed 24-hour gallery day. It is an artistic lighting cycle. In Settings, **Local time** follows the clock, **Set time** previews an hour and **Film** returns to the story’s lighting. The separate Daylight slider is a manual override. Try [sunset](https://jez237.com/demos/impossible-aquarium/?clock=17:55), [moonlight](https://jez237.com/demos/impossible-aquarium/?clock=23:00) or [the flashlight fish](https://jez237.com/demos/impossible-aquarium/?view=lanterns) in the sand channel. Each has two light organs beneath its eyes. When the device clock changes, the gallery eases into the new light.
+
 ## Return visits
 
-Pause leaves the ecosystem clock running. After a quiet interval the day fish return to their own routes. Go to Settings to darken the reef, or choose **Follow the film’s light** to restore the authored changes. In **Drift**, the camera moves from the stair to the shelf, through the channel and around the back. Press Space to rejoin the film. If returning would take the lens through limestone the view dissolves.
+Pause leaves the ecosystem clock running. After a quiet interval the day fish return to their own routes. Go to Settings to darken the reef, or choose **Film** to restore the authored changes. In **Drift**, the camera moves from the stair to the shelf, through the channel and around the back. Press Space to rejoin the film. If returning would take the lens through limestone the view dissolves.
 
 <details>
 <summary>Three hidden encounters</summary>
@@ -46,7 +58,7 @@ Plankton store the latest 600 spatial samples in memory until reload. A separate
 
 All geometry, animation, lighting, sound and music were built for this piece. The film uses Three.js, custom GLSL and native Web Audio. DM Sans and Newsreader are embedded in the standalone edition and served with the hosted version. The Three.js MIT and font OFL texts are included in `references/` and in the HTML.
 
-Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wiki/File:Unterwasserwelt_im_Roten_Meer,_Ägypten_DSCF7263.webm), a [copperband profile](https://commons.wikimedia.org/wiki/File:Chelmon_rostratus_Luc_Viatour.jpg), [Bonaire shrimp](https://www.allatsea.net/colorful-shrimp-of-bonaire/) and [Goniopora macro photography](https://topshelfaquatics.com/products/tsa-jujube-nebula-goniopora-coral). No media from those sources is bundled.
+Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wiki/File:Unterwasserwelt_im_Roten_Meer,_Ägypten_DSCF7263.webm), a [copperband profile](https://commons.wikimedia.org/wiki/File:Chelmon_rostratus_Luc_Viatour.jpg), [Bonaire shrimp](https://www.allatsea.net/colorful-shrimp-of-bonaire/) and [Goniopora macro photography](https://topshelfaquatics.com/products/tsa-jujube-nebula-goniopora-coral). The flashlight fish are informed by [observations of the splitfin flashlight fish](https://pubmed.ncbi.nlm.nih.gov/38987674/). No media from those sources is bundled.
 
 ## The eight chapters
 
@@ -64,6 +76,7 @@ Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wik
 ## Source map
 
 - `src/main.js`, `film.js`, `diver.js` and `interface.js` coordinate independent film and ecosystem clocks, camera composition, controls and display quality.
+- `photo.js`, `postcard.js` and `sky.js` control the frozen-frame camera, share links and local-time lighting.
 - `renderer.js`, `water.js`, `light.js` and `gallery.js` handle the render passes, caustics, projected optics, underwater scattering and floor reflection.
 - `geology.js`, `coral.js`, `tissue.js`, `shells.js` and `fragments.js` build the environment. `art/stone.py` contains the original layout sketch and field construction.
 - `life.js` and `fish.js` define the animal profiles, skin, fins, movement and school. `shrimp.js`, `forest.js`, `night.js` and `visitors.js` contain the close encounters and some surprises.

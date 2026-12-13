@@ -111,7 +111,7 @@ export function diver(w,app){
  // Test a projected ellipsoid using the animal's actual orientation. A
  // nearby body under the pointer wins over smaller fish farther back.
  const local=v(),projected=v(),sideX=v(),sideY=v(),sideZ=v();
- const halfDepth=[.094,.274,.215,.101,.163,.159,.168,.213];
+ const halfDepth=[.094,.274,.215,.101,.163,.159,.168,.213,.166];
  function extent(f,axis,x,y,z,mx,my){
    local.set(x,y,z).multiplyScalar(f.size).applyQuaternion(f.q).add(f.p);
    projectToWater(local,camera.position,projected).project(camera);
@@ -121,7 +121,7 @@ export function diver(w,app){
  function selection(x,y){
    let best=null,score=Infinity;
    for(const f of life.all){
-     if(f.p.distanceTo(camera.position)<.045)continue;
+     if(f.hidden||f.p.distanceTo(camera.position)<.045)continue;
      let d=projectToWater(f.p,camera.position,tmp).project(camera);
      if(d.z>=1||d.z<0)continue;
      const dx=(d.x+1)*.5*innerWidth-x,dy=(1-d.y)*.5*innerHeight-y;
@@ -229,7 +229,7 @@ export function diver(w,app){
    let dx=+keys.has('ArrowRight')-keys.has('ArrowLeft');
    let dy=+keys.has('ArrowDown')-keys.has('ArrowUp');
    if(dx||dy)steer(dx*dt*370,dy*dt*370);
-   if((side||vert||advance)&&buddy){buddy=null;take(app.pose)}
+   if((side||vert||advance||buddy?.hidden)&&buddy){buddy=null;take(app.pose)}
    if(buddy){
       track(buddy);
    }else{
@@ -333,6 +333,6 @@ export function diver(w,app){
    if(!ev.code.includes('Shift'))free();keys.add(ev.code);
    return true;
  }
- return {stirAt,selection,follow,take,keydown,move,toggleMacro,release,clear(){macro=false;buddy=null;release()},
+ return {constrain,stirAt,selection,follow,take,keydown,move,toggleMacro,release,clear(){macro=false;buddy=null;release()},
   get buddy(){return buddy},get macro(){return macro}};
 }

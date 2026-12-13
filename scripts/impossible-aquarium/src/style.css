@@ -80,7 +80,9 @@ h2{font-size:26px;letter-spacing:-.035em;line-height:1;padding-top:6px}
 .textlink{font-size:13px;color:var(--pearl);gap:10px;min-height:28px}
 .textlink:hover{text-decoration:underline}
 #save{margin-top:12px}
-#guide{width:363px;font-size:14px;line-height:1.56}
+#guide{width:384px;font-size:14px;line-height:1.49}
+#guide .head{margin-bottom:12px}#guide p{margin:0 0 11px}
+#guide dl{margin-top:14px;padding-top:14px}
 #guide p{color:#dce5e9}
 dl{display:grid;grid-template-columns:1fr auto;gap:7px 5px;font-size:13px;margin:19px 0 0;border-top:1px solid #d3eff529;padding-top:18px}
 dd{margin:0;text-align:right;color:var(--pearl)}
@@ -143,3 +145,105 @@ body.clean #layer{transition:none}
 }
 @media (pointer:coarse){#guide dl{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#glide span{border:1px solid #ebf4f58c}
+#glide:hover span{background:#eafdfa20}
+.headClock,#timeModes,#tools,#postcard,#copyBox{display:flex;align-items:center}
+.headClock{justify-content:space-between;font-weight:450;margin:6px 0 12px}
+#hour{color:var(--pearl);font-size:13px;font-variant-numeric:tabular-nums}
+#timeModes{padding:3px;background:#0004;border:1px solid #c7eff11f;border-radius:10px;margin:0 0 11px}
+#timeModes button{font-size:13px;flex:1;height:33px;border-radius:7px;color:var(--muted)}
+#timeModes button:hover{color:white}
+#timeModes button[aria-pressed=true]{color:var(--paper);background:#e5f7ff21}
+#hourRow{padding:0 3px 4px}
+#hourRow input{width:100%;--fill:linear-gradient(90deg,#476f9a,#809fc9 18%,#f7b379 26%,#f8e8b8 38%,#fcf4de 57%,#eeb074 74%,#839bc9 82%,#476f9a)}
+@media(max-width:1080px) and (min-aspect-ratio:112/100){
+ #actions{gap:2.4vw}
+ #actions button{gap:9px}
+ #actions span{width:clamp(30px,4.23vw,42px)}
+ #watch small{display:none}
+}
+@media(max-width:590px){
+ #actions{gap:5vw}
+ #actions button{gap:7px}
+ #actions span{width:clamp(32px,9.8vw,42px)}
+ #watch small{display:none}
+ nav{gap:4px}
+ .brand{font-size:0;gap:3px}.brand span{display:none}
+}
+@media(max-width:360px){
+ nav>button{width:33px;height:33px}
+ nav{gap:3px}
+ #actions{gap:3.5vw}
+ #actions button{font-size:13px}
+}
+@media(max-width:705px) and (min-aspect-ratio:112/100){
+ #actions{gap:2.4vw}
+ #actions button{font-size:12px;gap:6px}
+ #actions span{width:28px}
+}
+/* The entire sensor is the picture. Photo controls live on a separate layer. */
+body.photograph #layer,body.photograph #diagnostics,body.photograph #curtain{display:none}
+body.photograph #sea{cursor:crosshair;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
+body.photograph #sea:active{cursor:grabbing}
+#studio{position:fixed;inset:0;pointer-events:none}
+#studio:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#03111b99,transparent 20%,transparent 81%,#03111b47)}
+#studio.preview{display:none}
+#studio.shared #tools,#studio.shared #lensPanel,#studio.shared:before{display:none}
+#tools{position:absolute;left:var(--edge);right:var(--edge);gap:9px;top:var(--top)}
+#tools h2{margin-left:8px;text-shadow:0 1px 8px #01141e}
+.spacer{flex:1}
+#studio button{height:42px;min-width:42px;border-radius:30px;gap:10px;background:#02111b73;box-shadow:0 0 0 1px #ddf4ff40;backdrop-filter:blur(15px);font-size:14px;font-weight:530;transition:background .2s}
+#studio button:hover{background:#193642b8}
+#studio #sharePhoto,#studio #downloadPhoto,#postcard button{padding:0 18px}
+#studio #downloadPhoto,#studio button[aria-pressed=true],#studio #explorePhoto{background:var(--paper);color:#08222c;box-shadow:0 0 0 1px #0929350c}
+#studio #downloadPhoto:hover,#studio #explorePhoto:hover{background:var(--pearl)}
+#studio button:disabled{opacity:.65;cursor:progress}
+#tools svg,#postcard svg{width:19px;height:19px}
+#lensPanel,#postcard{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--bottom)}
+#postcard{gap:12px}
+#lensPanel{width:min(940px,100% - var(--edge)*2)}
+#phototip{font-size:13px;font-weight:480;text-shadow:0 1px 5px #000,0 1px 15px #000;letter-spacing:.008em;text-align:center;margin-bottom:14px}
+#phototip i{font-style:normal;margin:0 7px;color:var(--pearl)}
+#lensControls{display:grid;grid-template-columns:repeat(4,1fr);gap:0 clamp(23px,3.6vw,47px);background:#05151eca;backdrop-filter:blur(22px);padding:19px 26px 10px;box-shadow:0 0 0 1px #ddf4ff33;border-radius:17px;pointer-events:auto}
+#lensControls label{font-size:14px;font-weight:500;min-width:0}
+#lensControls output{float:right;font-variant-numeric:tabular-nums;color:var(--pearl);font-size:13px}
+#lensControls input{display:block;margin:3px 0 0}
+#thirds{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);--grid:#ffffff59;background:linear-gradient(to right,transparent calc(100% - 1px),var(--grid) 0),linear-gradient(to top,transparent calc(100% - 1px),var(--grid) 0);background-size:calc(100% / 3) calc(100% / 3)}
+#focusMark{position:fixed;width:44px;height:44px;transform:translate(-50%,-50%);border:1.5px solid var(--pearl);box-shadow:0 0 1px #000,inset 0 0 2px #0002;border-radius:50%;animation:focusIn .25s ease-out}
+@keyframes focusIn{0%{transform:translate(-50%,-50%) scale(1.52)}}
+#photoStatus,#copyBox{position:absolute;top:calc(var(--top) + 62px);left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;font-size:14px;padding:10px 18px;border:1px solid #b0dce438;border-radius:16px;background:#061720ed;backdrop-filter:blur(18px)}
+#copyBox{pointer-events:auto;gap:14px}
+#copyBox input{display:block;cursor:text;user-select:all;-webkit-user-select:all;background:#153039;width:min(460px,60vw);padding:6px 11px;border-radius:6px;margin:6px 0}
+@media(max-width:855px){
+ #lensControls{padding:17px 19px 11px;gap:2px 25px;grid-template-columns:repeat(2,1fr)}
+ #tools{gap:7px}
+ #studio button{height:37px;min-width:37px}
+ #tools h2{font-size:22px;margin-left:4px}
+}
+@media(max-width:620px){
+ #tools{gap:6px}
+ #tools h2{display:none}
+ #studio #sharePhoto{padding:0}
+ #sharePhoto span{display:none}
+ #studio #downloadPhoto{padding:0 13px;font-size:13px;gap:6px}
+ #phototip{font-size:12px;line-height:1.7;margin:0 auto 10px}
+ #phototip i{margin:0 1px}
+ #lensControls{gap:2px 19px;padding:13px 15px 5px}
+ #lensControls label,#lensControls output{font-size:12px}
+}
+@media(max-width:385px){
+ #tools{gap:4px}
+ #studio button{height:34px;min-width:34px}
+ #tools svg{width:17px;height:17px}
+ #lensControls{padding:12px 11px 4px;gap:0 13px}
+ #lensControls output{font-size:11px}
+ #phototip{font-size:11px}
+}
+@media(max-height:500px) and (min-width:560px){
+ #lensControls{padding:11px 16px 3px;gap:15px;grid-template-columns:repeat(4,1fr)}
+ #lensControls label,#lensControls output{font-size:12px}
+ #phototip{display:none}
+ #tools h2{display:none}
+ #lensPanel{bottom:max(12px,env(safe-area-inset-bottom))}
+}

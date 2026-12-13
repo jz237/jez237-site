@@ -1,12 +1,13 @@
 import {params,clamp} from './base.js';
 import {chapters,end,clockText,cuts} from './film.js';
+import {timeText} from './sky.js';
 import {paint} from './icons.js';
 
 export const $=id=>document.getElementById(id);
 export function wire(app){
  const {w,nav,sound}=app,body=document.body;
  const levels=sound.levels;
- let open=null,toastTimer,woke=performance.now(),panelKey='',seekPlaying=false,prev=-1,active='';
+ let lightAt=-1,open=null,toastTimer,woke=performance.now(),panelKey='',seekPlaying=false,prev=-1,active='';
  const set=(id,state)=>$(id).setAttribute('aria-pressed',String(state));
  const onclick=(id,f)=>$(id).addEventListener('click',f);
  const icons=()=>document.querySelectorAll('[data-icon]').forEach(n=>paint(n,n.dataset.icon));
@@ -60,7 +61,11 @@ export function wire(app){
    const value=Math.round(100*(app.manual??w.U.day.value));
    $('day').value=value;fill($('day'));
    $('day').setAttribute('aria-valuetext',value===0?'Night':value===100?'Full daylight':value+'% daylight');
-   $('sun').setAttribute('aria-pressed',String(app.manual===null));
+   const {mode,minutes}=app.sky;
+   set('sun',mode==='film');set('sync',mode==='local');set('setHour',mode==='set');
+   $('hour').textContent=mode==='manual'?'Manual':mode==='film'?'':timeText(minutes);
+   $('hourRow').hidden=mode!=='set';
+   if(mode==='set'){$('watchDial').value=Math.floor(minutes);$('watchDial').setAttribute('aria-valuetext',timeText(minutes))}
  }
  function slider(id,fn){
    const el=$(id);fill(el);el.addEventListener('input',()=>{fill(el);fn(+el.value)});
@@ -85,17 +90,20 @@ export function wire(app){
  }
  document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',close));
  onclick('home',()=>{close();app.cover()});onclick('watch',togglePlay);onclick('play',togglePlay);
- onclick('enter',explore);onclick('brush',brush);onclick('mode',explore);onclick('auto',toggleDrift);onclick('macro',()=>{close();nav.toggleMacro()});
+ onclick('glide',toggleDrift);onclick('enter',explore);onclick('brush',brush);onclick('mode',explore);onclick('auto',toggleDrift);onclick('macro',()=>{close();nav.toggleMacro()});
  onclick('config',()=>panel('settings','config'));onclick('help',()=>panel('guide','help'));
  onclick('sound',mute);onclick('fill',full);onclick('clean',()=>clean());onclick('save',save);
  onclick('acts',()=>panel('chapters','acts'));
- onclick('sun',()=>{app.manual=null;showLight();toast('Following the film’s daylight')});
+ onclick('sun',()=>{app.sky.use('film');showLight();toast('Following the film’s daylight')});
+ onclick('sync',()=>{app.sky.use('local');showLight()});
+ onclick('setHour',()=>{app.sky.use('set',Math.floor(app.sky.minutes));showLight()});
+ slider('watchDial',x=>{app.sky.use('set',x);showLight()});
  $('reduce').checked=app.reduced;
  $('reduce').addEventListener('change',e=>{app.changeMotion(e.target.checked)});
  $('quality').addEventListener('change',e=>app.quality(e.target.value));
  slider('score',x=>{levels.score=x*.01;sound.start()});
  slider('ambient',x=>{levels.ambience=x*.01;sound.start()});
- slider('day',x=>{app.manual=x/100;showLight()});
+ slider('day',x=>{app.sky.use('manual');app.manual=x/100;showLight()});
  slider('seek',x=>{app.scrub(x)});
  $('seek').addEventListener('change',()=>{if(seekPlaying)app.toggle();seekPlaying=false});
  $('seek').addEventListener('pointerdown',()=>{seekPlaying=app.mode==='play'});
@@ -109,10 +117,11 @@ export function wire(app){
    if(ev.target.closest('button'))ev.target.closest('button').blur();
  },true);
  window.addEventListener('pointerup',ev=>{
-   if(body.classList.contains('clean')&&ev.pointerType==='touch'&&ev.isPrimary)clean(false);
+   if(!app.photo?.active&&body.classList.contains('clean')&&ev.pointerType==='touch'&&ev.isPrimary)clean(false);
  });
  window.addEventListener('focusin',wake);
  window.addEventListener('keydown',ev=>{
+   if(app.photo?.active){app.photo.key(ev);return}
    if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
    wake();
    if(ev.key==='Escape'){const trigger=panelKey;clean(false);close();$(trigger||'sea').focus({preventScroll:true});return}
@@ -125,6 +134,7 @@ export function wire(app){
    switch(ev.key.toLowerCase()){
     case ' ':togglePlay();break;
     case 'v':explore();break;
+    case 'p':app.photo.open();break;
     case 'r':toggleDrift();break;
     case 'f':full();break;
     case 'x':nav.toggleMacro();break;
@@ -150,6 +160,7 @@ export function wire(app){
    const k=app.mode;
    if(body.dataset.mode!==k){body.dataset.mode=k;force=true;wake()}
    if(!open&&k!=='cover'&&now-woke>3380&&!body.classList.contains('idle')&&!document.querySelector('button:focus-visible, input:focus-visible'))body.classList.add('idle');
+   if(open==='settings'&&now-lightAt>163){showLight();lightAt=now}
    if(body.dataset.mode==='cover'&&!force)return;
    if(!force&&Math.abs(prev-app.t)<.137&&active===k+nav.macro+app.draw)return;
    active=k+nav.macro+app.draw;prev=app.t;
@@ -163,7 +174,7 @@ export function wire(app){
    $('chapter').textContent=chapters[idx][1];
    $('seek').setAttribute('aria-valuetext',clockText(app.t)+' · '+chapters[idx][1]);
    Array.from($('chapterList').children).forEach((el,i)=>el.setAttribute('aria-current',String(i===idx)));
-   if(open==='settings'&&app.manual===null)showLight();
+
  }
  return {update,clean,save,toast,get panel(){return open}};
 }

@@ -25,28 +25,32 @@ const film=common+`
  uniform sampler2D frame,illum,lastView;
  uniform float dissolve;
  uniform vec2 eyeSize;
- uniform float shotFocus,aperture,exposure,low;
+ uniform float shotFocus,aperture,exposure,low,ev,photo;
  vec3 tonemap(vec3 x){
    x=max(vec3(0.),x);
    return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),.0,1.);
  }
  vec3 grade(vec3 c){
-   c*=exposure;
+   c*=exposure*exp2(ev);
    c=tonemap(c);
    c=mix(vec3(lum(c)),c,1.07);
    c=pow(max(vec3(0.),c),vec3(.461));
    c=c*.987+vec3(.007,.012,.021);
    return c;
  }
+ // Integrate four progressively wider, prefiltered footprints. Direct
+ // distant taps would repeat the silhouettes of bright point sources.
+ vec3 haloRing(vec2 p,vec2 px,float lod){
+   vec2 dx=vec2(.67,.24)*px*exp2(lod);
+   vec2 dy=vec2(-.24,.67)*px*exp2(lod);
+   return .25*(textureLod(illum,p+dx,lod).rgb+textureLod(illum,p-dx,lod).rgb+
+              textureLod(illum,p+dy,lod).rgb+textureLod(illum,p-dy,lod).rgb);
+ }
  vec3 halation(vec2 p){
-   vec2 s=(low>.5?10.:14.)/eyeSize;
-   vec3 b=vec3(.0);
-   for(int i=0;i<12;i++){
-    float x=float(i);
-    vec2 a=vec2(cos(x*2.4),sin(x*2.4))*s;
-    b+=texture2D(illum,p+a*(.103*x*x+.26)).rgb;
-   }
-   return b/12.;
+   float gain=clamp(log2(eyeSize.y/900.),-.92,2.1);
+   vec2 px=1./vec2(textureSize(illum,0));
+   return .24*textureLod(illum,p,max(.0,gain)).rgb+
+          .33*haloRing(p,px,1.12+gain)+.27*haloRing(p,px,2.54+gain)+.16*haloRing(p,px,3.91+gain);
  }
  void main(){
    vec2 pixel=1./eyeSize;
@@ -56,9 +60,10 @@ const film=common+`
    if(rad>.035&&aperture>.001){
      float sum=1.;
      float seed=hash(gl_FragCoord.xy)*.6;
-     for(int i=1;i<=22;i++){
+     int rings=photo>.5?74:22;
+     for(int i=1;i<=rings;i++){
        float k=float(i),a=k*2.4+seed;
-       vec2 d=vec2(cos(a),sin(a))*sqrt(k/22.);
+       vec2 d=vec2(cos(a),sin(a))*sqrt(k/float(rings));
        vec4 h=texture2D(frame,tc+d*rad*.0135*eyeSize.y*pixel);
        float diff=smoothstep(.028,.28,abs(h.a-eye.a)/max(.012,eye.a));
        float w=mix(1.,h.a<eye.a?.07:.88,diff);
@@ -126,13 +131,19 @@ export function stage(canvas,{test=false}={}){
  scene.add(air,ocean);ocean.add(land,fauna,mist);
  const camera=new T.PerspectiveCamera(44,1,.013,115);
  const reflected=camera.clone(),sunCam=new T.OrthographicCamera(-6.8,6.8,6.8,-6.8,1,24);
- sunCam.position.copy(U.sun.value).multiplyScalar(12);sunCam.lookAt(0,0,0);sunCam.updateMatrixWorld();
- U.sunMat.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
+ const source=v();
+ function placeLight(){
+   source.copy(U.sun.value);
+   sunCam.position.copy(source).multiplyScalar(12);sunCam.lookAt(0,0,0);sunCam.updateMatrixWorld();
+   U.sunMat.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
+ }
+ placeLight();
  const caustics=photonMap(U,mobile);
  const waves=reservoir(U),lens=waterLens(U),composite=quad(U,film),bright=quad(U,filter);
  const {floor,walls}=gallery(U,air,test);
  const sky=horizon(U,scene);
  const main=target(2,2,true,hdr),mirror=target(2,2,true,hdr),water=target(2,2,false,hdr),refraction=target(2,2,false,hdr),bloom=target(2,2,false,hdr);
+ bloom.texture.generateMipmaps=true;bloom.texture.minFilter=T.LinearMipMapLinearFilter;
  U.mirror.value=refraction.texture;
  U.dryFrame.value=mirror.texture;
  const smap=(n)=>{
@@ -230,7 +241,10 @@ export function stage(canvas,{test=false}={}){
  }
  function render(out=null){
    renderer.info.reset();caustics.render(renderer);
-   if(frames%2===0||U.low.value<.5)shadows(false);
+   // Keep both projections registered, including while scrubbing through sunset.
+   const sunMoved=source.distanceToSquared(U.sun.value)>2.5e-7;
+   if(sunMoved){placeLight();shadows(true)}
+   if(sunMoved||frames%2===0||U.low.value<.5||U.photo.value)shadows(false);
    frames++;
    const y=camera.position.y,dist=camera.position.length();
    // Skip the floor reflection if the lower ray of the view clears
@@ -272,7 +286,26 @@ export function stage(canvas,{test=false}={}){
    view(pose);render(still);
    U.lastView.value=still.texture;
  }
- const api={captureView,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
+ // Read the very same distance used in the focus pass, after refraction.
+ // Encode one texel at logarithmic precision for portable RGBA8 readback.
+ const chip=target(1,1,false,false),uv=unit(new T.Vector2()),bytes=new Uint8Array(4);
+ const sample=quad({photoFrame:unit(water.texture),where:uv},`
+   uniform sampler2D photoFrame;
+   uniform vec2 where;
+   void main(){
+    float d=texture2D(photoFrame,where).a;
+    float x=floor(clamp((log2(max(d,.001))+10.)/17.,0.,1.)*65535.+.5);
+    gl_FragColor=vec4(floor(x/256.)/255.,mod(x,256.)/255.,0.,1.);
+   }`);
+ function meter(x,y){
+   if(!hdr)return null;
+   uv.value.set(x,1-y);
+   sample(renderer,chip);
+   renderer.readRenderTargetPixels(chip,0,0,1,1,bytes);
+   renderer.setRenderTarget(null);
+   return 2**((bytes[0]*256+bytes[1])/65535*17-10);
+ }
+ const api={captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  return api;
 }

@@ -45,7 +45,7 @@ vec3 shafts(vec3 c,vec3 p){
   s+=b*(1.-.79*slit)*(.072+w*.8);
  }
  float angle=pow(max(.0,dot(d,sun)),4.);
- c+=vec3(1.,.85,.63)*s*min(3.,ds)*(.005+angle*.12)*day;
+ c+=vec3(1.,.85,.63)*skylightTint()*s*min(3.,ds)*(.005+angle*.12)*(day+moon*.214);
  return c;
 }
 `;
@@ -79,12 +79,13 @@ void main(){
  vec3 ambient=vec3(.043,.068,.092)*(.13+upLight*1.17+.43*upBounce+.4*side);
  ambient+=vec3(.061,.044,.025)*(.66*west+upLight);
  // High slit that opens onto the landing. The jambs throw oblique shadows.
- float wedge=P.x+P.y*.66;
+ float wedge=P.x+P.y*.66+(sun.x+.463)*19.;
  float window=smoothstep(9.,9.6,wedge)*(1.-smoothstep(19.4,20.,wedge))*smoothstep(.6,1.18,P.y);
  window*=smoothstep(0.,.25,abs(fract((wedge-9.1)*.28)-.5));
  float sill=smoothstep(-11.,-17.,P.z);
  window*=sill;
- vec3 warm=vec3(1.,.79,.51);
+ vec3 warm=vec3(1.,.79,.51)*skylightTint();
+ ambient*=mix(vec3(1.),vec3(1.54,.846,.697),amber);
  vec3 daylight=ambient*occ+warm*(light*side*2.6+window*(.15+.92*side)*.72)*ao;
  vec3 ca=vec3(.035,.235,.258);
  vec3 w=P;w.y*=1.35;
@@ -108,7 +109,7 @@ void main(){
     c*=.77+.46*flake.b;c*=.12+.63*day;
  }
  if(x>1.5&&x<2.5)c+=warm*(1.43+age*1.83)*(.28+.72*day);
- if(x>2.5&&x<3.5)c+=mix(vec3(.34,.57,.92),vec3(1.,.94,.83),upLight)*(.04+day*age);
+ if(x>2.5&&x<3.5)c+=skylightTint()*mix(vec3(.34,.57,.92),vec3(1.,.94,.83),upLight)*(.04+day*age+moon*.162);
  if(x>3.5&&x<4.5)c*=.09;
  if(x>4.5)c+=base*mix(.21,1.21,step(.5,fract(P.y*.93)))*day;
  c=shafts(c,P);
@@ -152,21 +153,23 @@ void main(){
                                       texture2D(mirror,clamp(uv+wobble-err,.001,.999)).rgb));
  float m=step(.0,pr.w)*smoothstep(.0,.018,min(uv.x,1.-uv.x))*smoothstep(.0,.029,min(uv.y,1.-uv.y));
  vec3 b=vec3(.019,.024,.027)*(.35+large.x*.78+.23*med.g);
- float shadow=1.-smoothstep(3.95,6.2,length(p-vec2(2.52,1.52)));
+ vec2 shadeCenter=-sun.xz/sun.y*6.19;
+ float shadow=1.-smoothstep(3.95,6.2,length(p-shadeCenter));
  float sunlit=skylight(P)*(1.-shadow*.98);
  float shines=sat(.38*skylight(P+vec3(.16,0.,.13))+.62*sunlit);
- b*=.38+.55*large.b+shines*vec3(3.6,3.,2.2);
+ b*=.38+.55*large.b+shines*vec3(3.6,3.,2.2)*skylightTint();
  float focus=exp(-.054*sq(poolRadial-3.1));
  float spangle=pow(max(.006,c+.13*ca),1.63);
  vec3 bent=vec3(.009,.113,.17)*(.23+.32*c);
  bent+=vec3(.053,.218,.216)*spangle*max(.0,1.-.29*large.r);
- float sunspot=peak(.3*(p.x-3.4))*peak(.32*(p.y-1.7));
- vec3 amber=vec3(.73,.63,.41)*sunspot;
- b+=focus*(.16+.84*smoothstep(.46,2.9,seal))*((.39+.19*large.g)*bent+amber*(.087+.027*spangle));
+ float sunspot=peak(.3*(p.x-shadeCenter.x))*peak(.32*(p.y-shadeCenter.y));
+ vec3 floorBeam=vec3(.73,.63,.41)*sunspot*skylightTint();
+ b+=focus*(.16+.84*smoothstep(.46,2.9,seal))*((.39+.19*large.g)*bent+floorBeam*(.087+.027*spangle));
  b+=vec3(.017,.053,.061)*focus*(abs(ring)+.17);
  b+=vec3(.036,.055,.047)*shines*med.g;
  b*=mix(vec3(.013,.057,.092),vec3(1.),day);
  b+=vec3(.029,.124,.19)*focus*glow*spangle;
+ b+=vec3(.012,.038,.092)*moon*shines*(.32+.66*med.g);
  float amount=m*mix(.21,.91,spec)*polish*(1.-.62*seam);
  amount=mix(amount,.94*m,inner*.76);
  amount=mix(amount,.997*m,align);

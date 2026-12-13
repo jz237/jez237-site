@@ -10,6 +10,7 @@ export function lighting(){
     time:unit(0), film:unit(0), day:unit(1), surge:unit(0), flash:unit(0),stars:unit(0), event:unit(0), glow:unit(0),
     reveal:unit(0),pearl:unit(0), rippleClock:unit(-10), uMono:unit(0), waterIndex:unit(1.333),
     stone:unit(noiseTile()), pool:unit(black), room:unit(null), garden:unit(null),
+    amber:unit(0), moon:unit(0), photo:unit(0), ev:unit(0),
     sun:unit(v(-.46,.85,-.23).normalize()), shadow:unit(black), swimmerShadow:unit(black),
     sunMat:unit(new T.Matrix4()), shOn:unit(0), capture:unit(0), mirror:unit(black),
     mirrorVP:unit(new T.Matrix4()), eyeSize:unit(new T.Vector2()), wCam:unit(new T.Matrix4()),invP:unit(new T.Matrix4()),
@@ -23,6 +24,10 @@ export function lighting(){
 export const common=/*glsl*/`
 uniform float time,film,day,surge,flash,stars,event,glow,reveal,pearl,rippleClock,uMono,waterIndex,capture,accent,panic;
 uniform vec3 sun;
+uniform float amber,moon;
+vec3 skylightTint(){
+ return mix(mix(vec3(1.),vec3(1.94,.757,.309),amber),vec3(.43,.74,1.65),moon);
+}
 uniform vec4 pulses[8],activeTouch;
 uniform float impulses[8],pulseTime;
 uniform int pulseCount;
@@ -140,6 +145,8 @@ vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  float ca=caustic(p);
  vec3 sky=vec3(.34,.48,.68)*(.62+.44*n.y)+vec3(.18,.29,.31)*(.5-.5*n.y);
  vec3 beam=mix(vec3(.86,1.,1.24),vec3(1.2,1.13,.85),above);
+ beam*=skylightTint();
+ sky*=mix(vec3(1.),vec3(1.26,.86,.75),amber);
  float flick=.47+min(3.54,ca)*.64;
  float daylight=.15+.85*day;
  float light=max(ndl,0.)+translucency*(.17+max(-ndl,0.)*.7);
@@ -161,6 +168,7 @@ vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  float backscatter=.354+.18*min(2.74,ca)+sweep*1.71;
  float bounce=.31+.77*max(.0,dot(n,normalize(impact+.001)));
  energy+=vec3(.786,1.036,1.218)*flash*(.014+backscatter*bounce*1.74/(.91+.389*dot(impact,impact)));
+ energy+=moon*vec3(.13,.169,.102)*ao*(.23+above+.37*h);
  return energy*mix(vec3(.018,.067,.16)+vec3(.02,.1,.19)*stars,vec3(1.),day);
 }
 vec3 wet(vec3 color,vec3 p){
@@ -173,6 +181,7 @@ vec3 wet(vec3 color,vec3 p){
  vec3 absorb=exp(-l*ext);
  vec3 water=mix(vec3(.001,.010,.033),vec3(.012,.207,.36),y*y);
  water+=vec3(.026,.10,.09)*sq(max(.0,dot(dir,sun)));
+ water*=mix(vec3(1.),vec3(2.73,.89,.62),amber);
  water*=mix(vec3(.019,.033,.082)+stars*vec3(.06,.13,.18),vec3(1.),day);
  vec3 res=color*absorb+water*(1.-exp(-l*.236));
  res*=1.-reveal*.925*smoothstep(2.2,3.,l+.33);

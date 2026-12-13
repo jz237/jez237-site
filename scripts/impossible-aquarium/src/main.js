@@ -15,6 +15,9 @@ import {cues,daylight,director,reducedView,cover,drifting,blend,end,cuts,chapter
 import {plankton,sift} from './drift.js';
 import {soundtrack} from './sound.js';
 import {diver} from './diver.js';
+import {observatory,parseHour,timeText} from './sky.js';
+import {photography} from './photo.js';
+import {applyView,readLink} from './postcard.js';
 import {wire,$} from './interface.js';
 
 const aspect=()=>innerWidth/innerHeight;
@@ -30,7 +33,9 @@ async function boot(){
  let regroup=false,idleAge=0,statTime=0,frameSamples=[],total=0,stats={},directorWeight=0,driftStart=0,restore=null;
  app.pose=cover(0,aspect(),app.reduced);
  const nav=app.nav=diver(w,app);
+ const sky=app.sky=observatory(app);
  function resize(){
+   if(app.photo?.active){app.photo.fit();return}
    let budget=w.mobile?940000:2300000;
    let requested=quality==='high'?Math.min(2,devicePixelRatio):Math.min(devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight)))*(quality==='low'?.71:adaptive);
    let scale=clamp(requested,.42,2);
@@ -73,7 +78,7 @@ async function boot(){
  }
  function begin(t=0,hard=false){
    let coverMode=app.mode==='cover'||app.intro&&app.t===0,rewind=app.t>=end;
-   app.intro=false;
+   app.intro=false;sky.film();
    release();app.draw=false;app.after=null;w.finalSwim=undefined;app.sound.start();nav.clear();app.close();
    if(hard||coverMode||rewind){
      go=null;app.mode='play';app.t=clamp(t,0,end-.001);directorWeight=1;
@@ -81,23 +86,31 @@ async function boot(){
    }else if(app.mode!=='pause'||app.custom||w.roam>.01){transition(2.16,w.roam>.01)}
    app.custom=false;app.mode='play';app.sound.step(app.t,app.pose.pos.length(),false,true);
  }
- function drift(){if(app.mode==='cover')app.intro=true;app.sound.start();release();nav.clear();app.draw=false;app.mode='drift';driftStart=app.e;transition(2.4)}
+ function drift(direct=false){
+   if(app.mode==='cover')app.intro=true;
+   if(!direct)app.sound.start();
+   release();nav.clear();app.draw=false;app.mode='drift';driftStart=app.e;
+   sky.drift();
+   if(!direct){transition(2.4);app.toast('Drift  ·  Local time  '+timeText(sky.local))}
+   else go=null;
+ }
  function changeMotion(value){
    if(app.reduced===value)return;
    if(app.mode==='drift')driftStart=app.e-(app.e-driftStart)*(app.reduced?.32:1)/(value?.32:1);
    if(app.mode==='play'||app.mode==='cover')transition(.78);
    app.reduced=value;
  }
- function home(){release();app.close();app.intro=app.custom=false;app.after=w.finalSwim=undefined;go=null;app.draw=false;app.mode='cover';app.t=0;app.manual=null;nav.clear();render(0,true)}
+ function home(){sky.use('film');release();app.close();app.intro=app.custom=false;app.after=w.finalSwim=undefined;go=null;app.draw=false;app.mode='cover';app.t=0;app.manual=null;nav.clear();render(0,true)}
  function toggle(){
    if(app.mode==='play'){pause();app.toast('Film paused  ·  The reef is still alive')}
    else begin(app.t>=end?0:app.t);
  }
  function scrub(t){
-   go=null;release();nav.clear();app.mode='pause';app.intro=app.custom=app.draw=false;app.after=w.finalSwim=undefined;app.t=t;directorWeight=1;render(0,true);ui.update(performance.now(),true);
+   sky.film();go=null;release();nav.clear();app.mode='pause';app.intro=app.custom=app.draw=false;app.after=w.finalSwim=undefined;app.t=t;directorWeight=1;render(0,true);ui.update(performance.now(),true);
  }
  Object.assign(app,{toggle,free,changeMotion,jump:t=>begin(t,true),pause,scrub,drift,cover:home,quality:q=>{quality=q;adaptive=1;resize()}});
  const ui=app.ui=wire(app);
+ const photo=app.photo=photography(app,resize);
  // When jumping between distant shots, refresh distance-dependent models
  // at the new eye before the first frame, including still-frame captures.
  function updateDetail(t,e){
@@ -107,8 +120,7 @@ async function boot(){
    const {t,e,mode}=app;
    let playing=mode==='play',coverMode=mode==='cover';
    let story=coverMode||app.intro&&t===0?32:t,autoLight=daylight(story);
-   let day=app.manual??autoLight;
-   if(!instant)day=damp(U.day.value,day,3.6,dt);
+   let day=sky.sample(autoLight,dt,instant);
    const weight=playing||mode==='pause'||app.after!=null&&mode==='free'&&e-app.after<9.8&&app.pose.pos.y<-5.79?1:0;
    directorWeight=instant?weight:damp(directorWeight,weight,3.34,dt);
    if(instant)w.plankton.clear();
@@ -116,14 +128,14 @@ async function boot(){
    if(playing||instant||coverMode)idleAge=0;else idleAge+=dt;
    const resting=mode==='pause'?13.4:2.48;
    w.roam=coverMode?0:smooth(resting,resting+13.71,idleAge);
-   cues(w,story,e,day,directorWeight,instant);
+   cues(w,story,e,day,directorWeight,instant);sky.apply();
    if(app.reduced){U.flash.value*=.32;U.accent.value*=.28}
    U.uMono.value=+params.has('mono');
    w.life.update(story,e,dt,instant||regroup,playing||instant);regroup=false;
    w.station.update(story,e,dt,instant);w.forest.update(story,e);w.night.update(story,e);w.pearl.update(story,e);w.sift();w.visitors.update(story,e,dt,instant);w.memory.update(story,e,dt,instant,mode==='free'||mode==='drift');w.plankton.update(story,e,dt);
    let p;
    if(coverMode)p=cover(e,aspect(),app.reduced);
-   else if(playing||instant)p=(app.reduced?reducedView:director)(w,t,aspect());
+   else if(playing||instant&&mode!=='drift')p=(app.reduced?reducedView:director)(w,t,aspect());
    else if(mode==='free')p=nav.move(dt);
    else if(mode==='drift')p=drifting((e-driftStart)*(app.reduced?.32:1),aspect());
    else p=app.pose;
@@ -171,7 +183,8 @@ async function boot(){
    frameSamples=[];statTime=now;
  }
  function loop(now){
-   if(!fixed&&!document.hidden){
+   if(photo.active){if(!document.hidden)photo.step(clamp((now-last)*.001,0,.072))}
+   else if(!fixed&&!document.hidden){
      const ms=Math.max(0,now-last);
      const dt=Math.min(.149,ms*.001)*rate;
      app.e+=dt;
@@ -197,14 +210,14 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.0.3';
+ const VERSION='1.1.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fixed=true;error(new Error('The graphics context was lost. Refresh to restart the aquarium.'))});
  canvas.addEventListener('webglcontextrestored',()=>location.reload());
  window.addEventListener('resize',resize);
- document.addEventListener('visibilitychange',()=>{last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden);nav.release()});
+ document.addEventListener('visibilitychange',()=>{last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
  w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);w.bake();
  resize();render(0,true);
  // Draw one close frame before exposing the first moving scene.
@@ -225,7 +238,36 @@ async function boot(){
    app.mode='pause';app.custom=true;w.view(app.pose);updateDetail(app.t,app.e);w.render();
    fixed=params.has('still');ui.clean(false);
  }
+ if(vignette==='lanterns'){
+   sky.use('set',1372,true);seek(174.94);
+   app.pose=cameraPose([.14,-2.61,3.36],[.12,-2.37,1.92],clamp(41./aspect(),35,78),1.29,.168);
+   app.mode='pause';app.custom=true;w.view(app.pose);updateDetail(app.t,app.e);w.render();
+   fixed=params.has('still');ui.clean(false);
+ }
+ const timeQuery=params.get('clock'),hour=parseHour(timeQuery);
+ const timed=timeQuery==='local'||hour!=null;
+ if(params.has('drift')||timed&&app.mode==='cover'){
+   drift(true);
+   if(hour!=null)sky.use('set',hour,true);
+   render(0,true);fixed=params.has('still');
+ }else if(timed){
+   sky.use(hour==null?'local':'set',hour);
+   const keep=app.pose;render(0,true);
+   if(vignette){app.pose=keep;w.view(keep);updateDetail(app.t,app.e);w.render()}
+ }
  if(params.has('clean'))ui.clean(true);
+ function openView(){
+   const shot=readLink(location.hash);
+   if(!shot){if(location.hash.startsWith('#photo='))app.toast('This view link is incomplete');return}
+   if(photo.active)photo.leave();
+   seek(shot.t);ui.clean(false);
+   cues(w,shot.story,shot.e,shot.lighting[0],1,true);
+   applyView(app,shot);
+   w.station.update(shot.story,shot.e,0,true);w.pearl.update(shot.story,shot.e);updateDetail(shot.story,shot.e);
+   w.memory.update(shot.story,shot.e,0,true,true);w.plankton.update(shot.story,shot.e,0);
+   photo.open(shot);
+ }
+ openView();window.addEventListener('hashchange',openView);
  if(params.has('debug'))$('diagnostics').hidden=false;
  ready();
 }

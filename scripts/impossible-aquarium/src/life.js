@@ -3,7 +3,7 @@ import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js'
 import {buildFish,fishBatch} from './fish.js';
 import {bed} from './geology.js';
 
-export const names=['Silverside','Copperband','Regal tang','Watchman goby','Lyretail anthias','Blue chromis','Cardinalfish','Yellow tang'];
+export const names=['Silverside','Copperband','Regal tang','Watchman goby','Lyretail anthias','Blue chromis','Cardinalfish','Yellow tang','Flashlight fish'];
 const euler=new T.Euler(),rot=new T.Quaternion(),turn=v(),banking=v(),a=v(),b=v(),c=v();
 export function face(out,dir,bank=0){
  const yaw=Math.atan2(-dir.z,dir.x),pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
@@ -241,7 +241,7 @@ export function residents(w){
    const batch=fishBatch(w.fauna,w.U,kind,N);
    const swimmers=Array.from({length:N},(_,i)=>{
      let wing=R()*TAU,tier=R()**.61;
-     const size=R(.123,.217)*(kind===6?1.21:kind===0?1.062:.766);
+     const size=R(.123,.217)*(kind===8?1.16:kind===6?1.21:kind===0?1.062:.766);
      const f={i,kind,size,name:names[kind],p:v(),q:new T.Quaternion(),heading:v(1),seed:R(),vel:v(),
        target:v(),urge:v(),offset:v(),lag:R(.014,.414),dl:R(-1,1),h:Math.sin(wing)*tier,w:Math.cos(wing)*tier};
      return f;
@@ -254,8 +254,9 @@ export function residents(w){
  school(5,21,[1.78,-.98,1.54]);
  school(5,16,[-2.72,-2.26,1.98]);
  school(6,11,[-1.46,-2.34,-.74]);
+ school(8,14);
  const all=actors.concat(...groups.map(g=>g.swimmers));
- const run=new T.Matrix4(),scale=v(),start=v(),nv=v(),sep=v();
+ const run=new T.Matrix4(),scale=v(),tmpHeading=v(),start=v(),nv=v(),sep=v();
  // A moving water-space spine with fixed individual lanes. Fish aim at a small patch
  // ahead of the spine, sample nearby flockmates and turn with different latencies.
  function shoalPoint(out,f,t,e,group){
@@ -287,6 +288,16 @@ export function residents(w){
        home.z+=side*.96+.31*Math.sin(at*.93);
        out.lerp(home,k);
      }
+   }else if(kind===8){
+     // A shoal of splitfins feeds up the sand channel after dusk.
+     const u=.213*d+dl*.37+side*.067;
+     const open=wU.moon.value;
+     const jolt=.058*Math.sin(d*3.84+seed*37);
+     out.set(.02+.58*Math.sin(2*u+.4)+side*.49+.53*Math.sin(u),
+             -2.15+.33*Math.cos(u*1.27)+.44*h+jolt+.065*Math.sin(e*.758+seed*48.),
+             2.32*Math.cos(u)+.19*side);
+     out.y-=.63*(1-open);out.z-=.44*(1-open);
+     out.x+=.076*Math.cos(3.84*d+seed*37);
    }else{
      const s=kind===4?1.03:kind===6?.72:.561;
      const u=d*(.67+seed*.17)+dl*2.84+side;
@@ -304,6 +315,13 @@ export function residents(w){
  const wU=w.U;
  function flock(group,t,e,dt,snap,live){
    const {swimmers,kind,body,info,uniforms}=group;
+   if(kind===8){
+     const active=wU.moon.value>.003;
+     if(active&&!body.visible)snap=true;
+     body.visible=group.fins.visible=active;
+     for(const f of swimmers)f.hidden=!active;
+     if(!active)return;
+   }
    uniforms.finPhase.value=e*(kind===0?10.1:12.3);
    for(const f of swimmers){
      shoalPoint(f.target,f,t,e,group);
@@ -341,7 +359,13 @@ export function residents(w){
      }
      const flash=kind===0?(1-w.roam)*Math.exp(-(((t-348.30+f.dl*2.29-f.lag)/.65)**2)):0;
      const night=kind===0?gate(t,502,509,521,529)*(1-w.roam):0;
-     const shine=night*(.49+.51*Math.cos(t*1.735+f.dl*4.68+f.seed*.72));
+     let shine=night*(.49+.51*Math.cos(t*1.735+f.dl*4.68+f.seed*.72));
+     if(kind===8){
+       const cycle=e*(3.73+.83*f.seed)+f.seed*37+Math.sin(e*.774+f.i)*.44;
+       const pulse=smooth(-.68,-.26,Math.sin(cycle));
+       const turn=1.-smooth(.22,.76,1.-heading.dot(tmpHeading.copy(f.vel).normalize()));
+       shine=smooth(.04,.77,wU.moon.value)*pulse*(.09+.91*turn);
+     }
      rollQ.copy(q).multiply(rot.setFromAxisAngle(forward,flash*1.19));
      run.compose(p,rollQ,scale.setScalar(size));
      body.setMatrixAt(i,run);info.setXYZ(i,f.seed,flash,shine);

@@ -28,9 +28,13 @@ const small=[
  [-.35,.023,-.022,.012],[-.257,.046,-.04,.022],[-.191,.106,-.089,.045],
  [-.093,.15,-.13,.064],[.065,.17,-.148,.078],[.18,.166,-.143,.073],
  [.31,.124,-.102,.062],[.408,.063,-.049,.044],[.482,.022,-.014,.021],[.499,.013,.001,.005]];
+const lantern=[
+ [-.332,.029,-.03,.014],[-.274,.047,-.044,.022],[-.191,.088,-.081,.041],[-.106,.139,-.118,.058],
+ [.007,.177,-.143,.079],[.156,.179,-.147,.091],[.257,.159,-.124,.092],[.365,.125,-.092,.077],
+ [.432,.063,-.062,.057],[.482,.021,-.022,.029],[.496,.009,-.011,.009]];
 const dims=[
  [silver,[.368,.021,.032]], [copper,[.312,.046,.029]], [tang,[.342,.069,.031]], [perch,[.344,.094,.036]],
- [small,[.33,.041,.042]], [small,[.33,.042,.041]], [small,[.312,.055,.055]], [tang,[.352,.056,.031]]];
+ [small,[.33,.041,.042]], [small,[.33,.042,.041]], [small,[.312,.055,.055]], [tang,[.352,.056,.031]], [lantern,[.328,.052,.066]]];
 const cache=new Map();
 function profile(rows,u){
   const x=clamp(u,0,.999999)*(rows.length-1), i=x|0,t=x-i;
@@ -58,7 +62,7 @@ export function flank(fish,x,y){
 export function makeModel(kind,light){
  const id=kind+':'+light;if(cache.has(id))return cache.get(id);
  const [rows,eye]=dims[kind];
- const isC=kind===1,isT=kind===2||kind===7;
+ const isC=kind===1,isT=kind===2||kind===7,lamp=kind===8;
  const data=()=>({p:[],i:[],n:[],meta:[]});
  const body=data(),fin=data();
  function skin(d,X,Y,region,fn){
@@ -95,13 +99,13 @@ export function makeModel(kind,light){
    const [,t,d,w]=profile(rows,(a+b)*.5);let c=clamp(2*(y-d)/(t-d)-1,-1,1);
    return w*Math.sqrt(1-c*c)*(1+.12*c);
  }
- skin(body,light?10:81,light?8:48,0,(s,t)=>{
+ skin(body,lamp?25:light?10:81,lamp?16:light?8:48,0,(s,t)=>{
    let p=trunk(s,t),a=trunk(s+.0003,t).sub(trunk(s-.0003,t)),b=trunk(s,t+.0003).sub(trunk(s,t-.0003));
    let n=b.cross(a).normalize();
    return [p,n];
  });
  function oval(x,y,z,w,h,b,region,side=1){
-   skin(body,light?7:20,light?4:12,region,(i,j)=>{
+   skin(body,lamp?16:light?7:20,lamp?9:light?4:12,region,(i,j)=>{
      let a=i*TAU,c=Math.cos(j*PI),s=Math.sin(j*PI);
      let n=v(s*Math.cos(a),c,s*Math.sin(a));
      let p=v(x+w*n.x,y+h*n.y,z+b*n.z);
@@ -112,6 +116,16 @@ export function makeModel(kind,light){
  for(const side of [-1,1]){
    const z=widthAt(ex,ey);
    oval(ex,ey,side*z*(light?1:.904),er*1.07,er*1.02,er*.543,1,side);
+   if(lamp){
+     // The subocular organ follows the cheek and tapers toward the snout.
+     // A small dark rim masks it when this individual changes course.
+     skin(body,16,6,10,(u,f)=>{
+       const k=u*2-1,t=f*2-1;
+       const x=ex-.007+k*.058,y=-.039+.007*k*k+.007*k+.023*t*Math.sqrt(Math.max(0,1.-k*k));
+       const z=widthAt(x,y)+.004+.012*(1.-k*k)*(1.-t*t);
+       return [v(x,y,side*z),v(.22+.68*k,-.14+.65*t,side).normalize(),k,t,side];
+     });
+   }
    if(!light){
      const x=isC?.177:kind===0?.247:.218;
      const size=isC?.253:kind===0?.132:.211;
@@ -136,7 +150,7 @@ export function makeModel(kind,light){
    return [p,v(.06,-.07*t,1).normalize(),j,u,0];
  });
  function sail(sign,xs){
-   skin(fin,light?8:92,light?2:12,sign>0?6:7,(u,w)=>{
+   skin(fin,lamp?18:light?8:92,lamp?5:light?2:12,sign>0?6:7,(u,w)=>{
      const [x,y,a,b]=profile(xs,u);
      let spines=(isC?.0058:.0028)*Math.sin(u*63.*PI+.8)*(1.-.64*u)+.0016*Math.sin(u*32);
      let notch=isC&&sign>0?.049*Math.exp(-sq((u-.53)*41)):0;
@@ -150,6 +164,10 @@ export function makeModel(kind,light){
  }else if(isT){
    sail(1,[[.255,.139,.253,.189],[.118,.182,.113,.262],[-.04,.15,-.132,.273],[-.161,.132,-.275,.217],[-.259,.069,-.318,.148],[-.3,.039,-.298,.046]]);
    sail(-1,[[.105,.176,.098,.218],[-.026,.163,-.061,.226],[-.17,.091,-.231,.206],[-.252,.048,-.334,.125],[-.295,.033,-.298,.034]]);
+ }else if(lamp){
+   sail(1,[[.164,.16,.155,.18],[.144,.163,.08,.25],[.096,.16,.041,.239],[.058,.161,.011,.189]]);
+   sail(1,[[.009,.159,.0,.18],[-.034,.151,-.096,.213],[-.119,.109,-.18,.163],[-.183,.081,-.237,.123],[-.235,.059,-.256,.077]]);
+   sail(-1,[[-.038,.116,-.081,.141],[-.103,.084,-.179,.179],[-.174,.061,-.224,.123],[-.212,.05,-.247,.089]]);
  }else{
    const k=kind>=4?1.42:1;
    sail(1,[[.155,.081*k,.146,.118*k],[.096,.085*k,kind===6?-.14:.027,(kind===6?.249:.168)*k],[.036,.081*k,-.03,.151*k],[-.04,.066*k,-.104,.113*k],[-.117,.042*k,-.174,.099*k],[-.208,.026*k,-.235,.044*k],[-.24,.026*k,-.24,.034*k]]);
@@ -217,7 +235,7 @@ void main(){
    p.z+=.021*feature.z*feature.z*cos(t+p.x*7.9);
    p.y*=1.+.087*feature.z*sin(t-.57);
    n.x+=.11*cos(t+p.x*7.9);
- }else if(feature.x>=6.){
+ }else if(feature.x>=6.&&feature.x<10.){
    p.z+=(.009*sin(10.*p.x+t)+.002*sin(22.*p.x+1.35*t))*feature.z;
    n.x+=.097*cos(10.*p.x+t)*feature.z;
  }
@@ -324,6 +342,11 @@ vec3 skinColor(vec2 p,float part,float r,vec3 n,vec3 V){
    if(part>=5.)bands+=.86;
    c=mix(c,black,sat(bands));
    c+=.72*peak(12.*length(fract(p*vec2(21.,16.)+.5)-.5));
+ }else if(kind==8.){
+   c=mix(vec3(.129,.158,.171),vec3(.021,.031,.051),smoothstep(-.14,.093,y));
+   c+=vec3(.042,.097,.132)*band(y,.022+.041*cos(7.*x),.004,.003);
+   c+=vec3(.076,.112,.132)*band(y,.006+.19*(x-.461),.003,.004)*smoothstep(.36,.446,x);
+   if(part>=5.)c+=vec3(.061,.117,.167)*(.27+smoothstep(.74,1.,r));
  }else{
    c=mix(vec3(1.38,.63,.008),vec3(1.48,.99,.091),smoothstep(-.18,.06,y));
    c+=vec3(.09,.19,.41)*band(y,.008,.013,.005);
@@ -393,8 +416,8 @@ void main(){
    }
  }else if(part==1.){
    vec2 at=vec2(u,r)+vec2(-.068+.039*sin(time*.52+variant*6.)+.041*tanh(6.*sin(time*.72+variant*3.)),.052*cos(time*.94));
-   float k=length(at);
-   vec3 iris=kind==2.?vec3(.11,.32,.41):kind==0.?vec3(.65,.71,.46):vec3(1.,.56,.052);
+   float k=length(at);if(kind==8.)k*=.879;
+   vec3 iris=kind==8.?vec3(.138,.275,.26):kind==2.?vec3(.11,.32,.41):kind==0.?vec3(.65,.71,.46):vec3(1.,.56,.052);
    float angle=atan(at.y,at.x);
    float grain=texture2D(stone,vec2(.246*angle,k*.38)).g-.5;
    float irisK=k+.021*grain;
@@ -411,6 +434,7 @@ void main(){
    sheen+=vec3(.066,.12,.159)*peak((at.y-.672+at.x*at.x*.7)/.063);
  }else if(part==3.){c*=.65+.34*r*tag.w;c=mix(c,vec3(.29,.087,.018),kind==1.?.096:.01);}
  else if(part==4.)c*=.17;
+ else if(part==10.)c=vec3(.012,.031,.043);
  else{
    float periods=part==5.?20.:part==8.?14.:part==9.?7.:32.;
    float wav=u*periods+.025*sin(r*11.+u*7.)+.061*sin(14.2*u-1.6*r)+.027*salt.x;
@@ -449,6 +473,20 @@ void main(){
    float side=band(p.y,.026+.011*sin(17.*p.x),.009,.007);
    float coat=.031+rim*.41+.21*side+.31*pow(abs(n.y),5.);
    light+=vec3(.27,1.04,1.48)*schooling.z*coat*(part>=5.?.49:1.);
+ }
+ if(kind==8.){
+   vec3 glowColor=vec3(.204,1.58,1.41);
+   float open=schooling.z;
+   vec2 org=(p-vec2(.33,-.036))*vec2(10.,21.);
+   float bounce=exp(-dot(org,org));
+   light+=vec3(.005,.013,.028)*(.19+rim*1.6)+sheen*.157;
+   light+=open*glowColor*bounce*(.072+.109*rim);
+   if(part==10.){
+     float a=1.-smoothstep(-.14,.18,r+1.22-2.42*open);
+     a*=(1.-smoothstep(.73,1.,abs(r)))*(1.-smoothstep(.86,1.,abs(u)));
+     light+=glowColor*(1.17-.36*u*u+.21*salt.z-.18*r+.079*sin(67.*u+salt.y*2.))*a;
+   }
+   if(part==1.)light+=glowColor*open*.234*peak(length(vec2(u,r+.71))/.27);
  }
  if(kind==6.)light+=c*vec3(.067,.137,.211)*(1.-day);
  if(kind==1.)light+=c*vec3(.154,.129,.114)*smoothstep(452.,466.,film)*(1.-smoothstep(506.,519.,film))*(1.-day);

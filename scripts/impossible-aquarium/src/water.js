@@ -74,7 +74,7 @@ vec3 fetchRoom(vec3 origin,vec3 d){
  vec3 at=(sign(d)*span-e)/(d+vec3(.000001));
  vec3 samplePoint=origin+d*min(at.x,min(at.z,at.y));
  vec3 c=textureCube(room,normalize(samplePoint)).rgb;
- return c*mix(vec3(.013,.03,.087)+stars*vec3(.03,.055,.105),vec3(1.),day);
+ return c*skylightTint()*mix(vec3(.013,.03,.087)+stars*vec3(.03,.055,.105),vec3(1.),day);
 }
 float fresnel(float ci,float ct,float eta){
  float a=(eta*ci-ct)/(eta*ci+ct+.00001);
@@ -127,7 +127,8 @@ export function horizon(U,scene){
    vec3 ambient=mix(vec3(.0009,.012,.032),vec3(.011,.185,.244),pow(height,1.58));
    ambient+=vec3(.002,.017,.046)*(.5+.5*sin(1.2*nx.x-1.67*nx.z));
    ambient+=vec3(.014,.038,.046)*ca*pow(height,4.);
-   ambient+=beam*vec3(.28,.52,.47);
+   ambient+=beam*vec3(.28,.52,.47)*skylightTint();
+   ambient*=mix(vec3(1.),vec3(2.21,.83,.58),amber);
    vec3 hue=mix(vec3(.009,.019,.057)+vec3(.014,.056,.111)*stars,vec3(1.),day);
    internal=(internal+.18*ambient)*hue;
    float snell=smoothstep(.12,.61,F);
@@ -139,7 +140,7 @@ export function horizon(U,scene){
    outColor+=aft*vec3(.026,.043,.052)*sat(nx.y+.2)*hue;
    outColor=outColor*(1.28+.41*exp(-path*.44));
    // The eye adapts to the panels of sky visible inside Snell's window.
-   outColor*=mix(.033,1.,smoothstep(.0,.44,day))/(1.+.46*max(0.,lum(outColor)-.47));
+   outColor*=mix(.033+.231*moon,1.,smoothstep(.0,.44,day))/(1.+.46*max(0.,lum(outColor)-.47));
    float mist=1.-exp(-.29*path);
    vec3 c=mix(outColor,internal,F)*exp(-vec3(.32,.153,.125)*path);
    c+=ambient*hue*mist*(1.-.42*F)*(1.-.39*snell*aft);
@@ -205,7 +206,7 @@ export function waterLens(U){
      c+=m*(.28+.72*w)*min(2.3,texture2D(pool,q/17.+.5).r);
    }
    float lobe=pow(max(.0,dot(sun,direction)),4.);
-   return (1.58*sum+.046*c)/count*vec3(.29,.58,.61)*(1.-exp(-l*.26))*(.36+.94*lobe)*day;
+   return (1.58*sum+.046*c)/count*vec3(.29,.58,.61)*skylightTint()*(1.-exp(-l*.26))*(.36+.94*lobe)*(day+.129*moon);
  }
  void main(){
    vec3 o=wCam[3].xyz;
@@ -266,7 +267,7 @@ export function waterLens(U){
    vec3 r=reflect(ray,normal);
    vec3 reflected=fetchRoom(entry,r)*(1.-.962*reveal);
    float key=pow(sat(dot(r,sun)),512.);
-   vec3 spec=vec3(1.0,.79,.52)*(key*8.+pow(sat(dot(r,sun)),79.)*.33)*day;
+   vec3 spec=vec3(1.0,.79,.52)*skylightTint()*(key*8.+pow(sat(dot(r,sun)),79.)*.33)*(day+.142*moon);
    float l=min(max(.0,c.a-start),end-start);
    vec3 haze=volume(entry,mix(ray,inner,ext),l);
    c.rgb+=haze*(1.-.924*reveal);

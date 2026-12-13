@@ -16,6 +16,11 @@ export function paint(el,name){
    hide:'<path d="M3.5 3.5l17 17M9.5 5.4C14.04 4.1 19 7 22 12a17 17 0 0 1-3.06 3.56M5.55 7.14A17 17 0 0 0 2 12c3.8 5.6 9.2 8.5 15.23 5.1M9.17 9.27a4 4 0 0 0 5.56 5.56"/>',
    close:'<path d="m6 6 12 12M18 6 6 18"/>',
    camera:'<path d="M3 7h4l1.5-2.5h7L17 7h4v12H3Z"/><circle cx="12" cy="13" r="3.9"/>',
+   link:'<path d="M9 15l6-6m-4-3 2.7-2.55a4.87 4.87 0 1 1 6.89 6.89L18 13m-5 5-2.65 2.53a4.88 4.88 0 1 1-6.89-6.89L6 11"/>',
+   back:'<path d="M21 12H3m8-8-8 8 8 8"/>',
+   download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+   undo:'<path d="M4 4v6h6M4.5 9a8 8 0 1 1-.25 5.5"/>',
+   grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/>',
    home:'<path d="M3 12 12 3l9 9M6 10v10h12V10"/>',
  };
  if(el.dataset.painted===name)return;

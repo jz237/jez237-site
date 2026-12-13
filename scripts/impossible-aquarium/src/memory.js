@@ -259,7 +259,7 @@ export function remembering(w){
        const team=w.life.all;
        for(let i=0;i<9;i++){
          const f=team[Math.floor(R(0,team.length))];
-         w.plankton.emit(other.copy(f.p).addScaledVector(f.heading,-.47*f.size),e,3,.21*night,1.32,.033);
+         if(!f.hidden)w.plankton.emit(other.copy(f.p).addScaledVector(f.heading,-.47*f.size),e,3,.21*night,1.32,.033);
        }
      }
      next=e+.056;
