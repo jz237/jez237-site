@@ -9,25 +9,35 @@ export function shoulder(dy,straight=false){
      a*a*a*c+3*a*t*153+t*t*t*145
  return -.8+(.985*x-3)/150
 }
+// Pressure and direction share the tip's clock. The last painter works two
+// sections back into the wet paint. The other returns clear the wall.
+const laying=[[60.15,62.49,.152,.008],[63.08,64.95,.139,-.024],[65.61,67.39,.095,-.047],[68.03,70.3,-.018,-.158]]
+const restoring=[[612.14,614.52,-.18,-.083],[615.23,617.56,-.118,-.001],[618.24,620.49,-.029,.073],
+ [621.55,624.46,.038,.145],[625.53,627.7,.111,.187],[628.4,630.47,.143,.193]]
 export function passAt(t,first){
- // A return lifts from the wall, rolls through the fingers, then sets down.
- const start=first?60.15:612.14
- const windows=first?[[60.15,62.49,.152,.008],[63.08,64.95,.139,-.024],[65.61,67.39,.095,-.047],[68.03,70.3,-.018,-.158]]:
-   [[612.14,614.52,-.18,-.083],[615.23,617.56,-.118,-.001],[618.24,620.49,-.029,.073],[621.27,624.56,.038,.145],[625.31,627.7,.111,.187],[628.4,630.47,.143,.193]]
+ const windows=first?laying:restoring, start=windows[0][0]
  let [a,b,u,v]=windows[0],i=0
  while(t>b&&i<windows.length-1){
   let next=windows[++i]
   if(t<next[0]){
-   const k=s(b,next[0],t)
-   return {dy:mix(v,next[2],k),load:0,lift:.026*Math.sin(k*Math.PI),roll:Math.sin(k*Math.PI),edge:v}
+   const k=clamp((t-b)/(next[0]-b)),m=s(0,1,k)
+   const drag=!first&&(i===3||i===4)
+   // Unweight at the turn, carry a smaller bead back across the filled area,
+   // then unload before pulling the long side again. The paint stays behind.
+   if(drag){
+    const load=.713*s(.018,.344,k)*(1-s(.661,.986,k))
+    return {dy:mix(v,next[2],m),load,lift:0,roll:0,dir:-1,edge:v}
+   }
+   const roll=Math.sin(m*Math.PI)
+   return {dy:mix(v,next[2],m),load:0,lift:.026*roll,roll,dir:Math.sign(next[2]-v),edge:v}
   }
   ;[a,b,u,v]=next
  }
- const k=clamp((t-a)/(b-a)),m=s(0,1,k)*.66+k*.34
- const load=s(0,.116,k)*(1-s(.86,1,k))
+ const k=clamp((t-a)/(b-a)),m=s(0,1,k)*.84+k*.16
+ const load=s(0,.161,k)*(1-s(.797,1,k))
  const lift=(1-s(start-1.25,start,t))*.035+s(b,b+.45,t)*.041
  const dy=mix(u,v,m),prev=i===0?u:windows[i-1][3]
- return {dy,load,lift,roll:0,edge:first?Math.min(dy,prev):Math.max(dy,prev)}
+ return {dy,load,lift,roll:0,dir:Math.sign(v-u),edge:first?Math.min(dy,prev):Math.max(dy,prev)}
 }
 function lathe(g,xy,material,color){
  return mesh(g,new T.LatheGeometry(xy.map(p=>new T.Vector2(...p)),40),material,color,0,0,0)
@@ -83,17 +93,22 @@ export function signBrush(g){
   float p=st.x+.0017*noise(st*vec2(14.,4.))+.00055*sin(st.y*14.);
   float stria=noise(vec2(p*338.,along*2.))-.46;
   float bundles=noise(vec2(73.*p,along*1.85))-.48;
-  float pigment=1.-smoothstep(.456,.83,along+.165*bundles+.069*stria);
+  float tip=1.-smoothstep(.002,.267,along);
+  float lock=noise(vec2(34.*p,along*2.3))-.51;
+  float pigment=1.-smoothstep(.262,.738,along+.234*bundles+.105*stria+.133*lock);
   vec3 root=mix(vec3(.041,.017,.006),vec3(.341,.117,.027),1.-along);
-  vec3 paint=vec3(.661,.318,.034)*(.89+.215*noise(st*vec2(193.,4.)));
+  vec3 paint=vec3(.616,.264,.023)*(.86+.235*noise(st*vec2(193.,4.)));
+  paint*=.958+.273*lock+.237*bundles+.046*sin(p*1378.+lock*8.+along*3.);
   vec3 al=mix(root,paint,pigment)*(.94+.34*stria+.46*bundles);
   float rim=1.-abs(dot(n,eye));
   float shine=pow(max(0.,dot(reflect(-eye,n),normalize(vec3(.14,.86,.5)))),31.);
-  float seal=1.-.38*pressure*(1.-smoothstep(.014,.106,along));
-  vec3 color=al*lightAt(n)+(.017+.022*rim+.195*shine)*vec3(1.,.783,.448)*(.33+pigment);
+  float seal=1.-.48*pressure*(1.-smoothstep(.005,.138,along))-.082*tip;
+  seal*=1.-.19*tip*smoothstep(.01,.41,abs(lock));
+  vec3 color=al*lightAt(n)+(.013+.022*rim+.153*shine)*vec3(1.,.783,.448)*(.33+pigment);
+  color+=vec3(.112,.073,.036)*pigment*shine*(.59+stria);
   gl_FragColor=vec4(fog(color*seal*(1.-.52*smoothstep(.844,.994,along))),1.);
  }`,{pressure:0})
- const a=108,b=18,geo=new T.BufferGeometry(),uv=[],index=[],coords=[]
+ const a=128,b=28,geo=new T.BufferGeometry(),uv=[],index=[],coords=[]
  for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){
   const u=i/a,d=u*tau,c=Math.cos(d),v=Math.sin(d)
   coords.push([c,v,.67*Math.sin(3*d)+.2*Math.sin(17*d)+.13*Math.sin(38*d)])
@@ -103,32 +118,53 @@ export function signBrush(g){
  const p=new T.BufferAttribute(new Float32Array(coords.length*3),3)
  geo.setAttribute('position',p);geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index)
  const bundle=new T.Mesh(geo,hair);g.add(bundle);bundle.frustumCulled=false
- const w=V(.9396,.3423,0)
- tool.flex=(force,dir,lift,t)=>{
-  // Brush coordinates place +Y along the handle. Its cross section turns in the grip
-  // so the working edge stays square across the sloping stroke on the wall.
-  const local=w.clone().applyQuaternion(tool.quaternion.clone().invert())
+ bundle.name='Loaded flat';tool.name='Brush stock'
+ const across=V(.9396,.3423,0).normalize()
+ const up=V(-across.y,across.x,0)
+ // The lip in contact with the wall is the fixed reference. Integrate back
+ // from there to the ferrule in equal lengths, using a smooth turn from the
+ // stroke's tangent to the axis of the wood. This also works on arbitrary
+ // seeks. Pressure releases without changing the length of the fibres.
+ const tangent=V(),rib=V(),thin=V(),center=V()
+ const length=.0426
+ tool.flex=(force,dir,lift)=>{
+  const local=across.clone().applyQuaternion(tool.quaternion.clone().invert())
   head.rotation.y=Math.atan2(-local.z,local.x)
-  const rotation=tool.quaternion.clone().multiply(head.quaternion)
-  const tip=V(0,1,0).applyQuaternion(rotation),side=V(1,0,0).applyQuaternion(rotation),depth=V(0,0,1).applyQuaternion(rotation)
+  const shaft=V(0,1,0).applyQuaternion(tool.quaternion)
+  const toHeel=up.clone().multiplyScalar(dir)
+  const angle=Math.acos(clamp(shaft.dot(toHeel),-1,1))
+  const turn=toHeel.addScaledVector(shaft,-Math.cos(angle)).normalize()
   hair.uniforms.pressure.value=force
-  const flat=1-s(0,.017,lift)
+  function takeSection(q){
+   const phase=angle*(1.-Math.pow(1-force,1.7))*(1.-s(0,.856,q))*(1.-.264*q)
+   tangent.copy(shaft).multiplyScalar(Math.cos(phase)).addScaledVector(turn,Math.sin(phase))
+  }
+  center.set(0,0,-.00066*(1.-s(0,.006,lift)))
   for(let j=0;j<=b;j++){
    let q=j/b,k=s(0,1,q),arc=4*q*(1-q)
-   const ix=tip.x*q*.044+.0013*force*arc
-   const iy=tip.y*q*.044-dir*.0053*arc*force
-   const iz=tip.z*q*.044*mix(1.,.043+.957*q,flat)
-   const W=mix(.0121+force*.0051,.01296,k)+arc*.0014
-   const D=mix(.00132+force*.00072,.00475,k)
+   if(j>0){
+    takeSection((j-.5)/b)
+    center.addScaledVector(tangent,length/b)
+   }
+   takeSection(q)
+   // Even on a lightly loaded return the whole cut edge touches brick.
+   const heel=s(0,.86,q)
+   rib.copy(across).addScaledVector(tangent,-across.dot(tangent)*mix(heel,1.,s(0,.007,lift))).normalize()
+   thin.crossVectors(rib,tangent).normalize()
+   const W=mix(.01216+force*.00416,.01298,k)+arc*.00094
+   const D=mix(.00264-force*.00193,.00474,k)*s(0,.069,q)
+   const end=(1-q)**4
    for(let i=0;i<=a;i++){
     const n=j*(a+1)+i,[c,v,r]=coords[n]
-    const x=W*c*(1.+r*.024),y=D*v
-    const ruffle=r*(1.-q)
-    const dz=iz+k*(x*side.z+y*depth.z)+y*(1.-k)*(.29+.35*q)
-    p.setXYZ(n,ix+x*mix(w.x,side.x,k)+y*depth.x*k,
-      iy+x*mix(w.y,side.y,k)+y*depth.y*k+dir*.00116*ruffle, Math.max(dz,-.00059+.00013*ruffle))
+    const x=W*c*(1.+r*.015*(1.-q)),z=D*v
+    const fray=end*(.00082*r+.00021*Math.sin(c*53.3)+.00036*c*c)
+    const dz=center.z+x*rib.z+z*thin.z+fray*tangent.z
+    p.setXYZ(n,center.x+x*rib.x+z*thin.x+fray*tangent.x,
+      center.y+x*rib.y+z*thin.y+fray*tangent.y, Math.max(dz,-.000695-lift))
    }
   }
+  // The stock, handle and hand solver use precisely the same shifted heel.
+  tool.position.copy(center).addScaledVector(shaft,-length)
   p.needsUpdate=true;geo.computeVertexNormals()
  }
  return tool

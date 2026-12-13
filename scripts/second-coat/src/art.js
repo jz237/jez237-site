@@ -73,7 +73,8 @@ export function mural(){
  const mat=shader(`
  uniform sampler2D fine,sign,perfect,wall,norm,plate;
  uniform vec4 touch;
- uniform vec3 brushAxis;
+ uniform vec3 brushAxis,stockShift;
+ uniform float paintLine,onLift;
  void main(){
  vec2 uv=P.xy/1.08;
  vec2 m=(P.xy-vec2(-.8,2.1))/vec2(9.6,6.4);
@@ -109,9 +110,35 @@ export function mural(){
  float decay=age*(.54+fail*.26+run*.5)+.055;
  float coat=(.43+.57*smoothstep(decay-.11,decay+.1,grit))*(1.-.4*age);
  float edge=brush>0.?brush:mix(6.28,7.02,repair);
- edge+=smoothstep(.914,1.,repair)*1.65;
+ edge+=smoothstep(.914,1.,repair)*1.65*(1.-onLift);
  float fibre=sin((P.x+P.y*.361)*7114.+noise(P.xy*40.)*4.);
- float fresh=step(2125.99,year)*step(.004,repair)*smoothstep(P.y-.008,P.y+.006,edge+fibre*.003);
+ // The raking edge follows the same slope and centre as the loaded flat.
+ // It stops advancing as the painter works back into a wet section.
+ float across=P.x-paintLine;
+ float trace=step(.3,abs(brush))*(1.-smoothstep(.015,.042,abs(across)));
+ float strands=noise(vec2((P.x+P.y*.364)*1351.,P.y*51.))-.5;
+ float lip=trace*(.3643*across+.00091*strands+.00017*fibre);
+ float base=smoothstep(P.y-.008,P.y+.006,edge+.00385*strands+.0012*(grit-.55));
+ float laid=mix(base,smoothstep(-.001,.00065,edge+lip-P.y),trace);
+ float fresh=step(2125.99,year)*step(.004,repair)*laid;
+ // Only this brush-width of the worn V remains to be cut in. The surrounding
+ // field is already laid, so a touch-up cannot recolour an entire course.
+ float wetEdge=abs(dot(vec2(.938,.346),P.xy-vec2(.234,6.8133)));
+ if(onLift>.5||brush<-.3){
+  float choice=brush<-.3?1.:old;
+  float stem=mix(159.,158.03299492,choice);
+  float dy=P.y-6.813333333;
+  float span=clamp(dy*150./37.,0.,1.),a=1.-span;
+  float curve=a*a*a*stem+459.*a*span+145.*span*span*span;
+  float path=dy<=0.?mix(stem,241.,-dy*150./221.):mix(mix(stem,145.,span),curve,choice);
+  float track=-.8+(.985*path-3.)/150.+.0156;
+  wetEdge=abs((P.x-track)*.94);
+  if(onLift>.5){
+   float shoulder=(1.-smoothstep(.0134,.0158,wetEdge+.00065*strands))*smoothstep(-.18,-.168,dy)*(1.-smoothstep(.175,.192,dy));
+   float ground=.855+.116*raw.r+.049*grit;
+   fresh=mix(ground,step(.3,brush)*laid,shoulder);
+  }
+ }
  float glaze=step(2125.99,year)*fresh*(1.-smoothstep(.045,.142,abs(P.y-edge)));
  if(loupe>.5&&layer<4.5){if(layer<.5)inside=0.;fresh=0.;}
  if(loupe>.5&&layer<2.5){run=0.;pins=0.;}
@@ -119,14 +146,13 @@ export function mural(){
  float v=step(m.x,.332)*step(.5,m.y)*step(.6,paint.r);
  coat=mix(coat,.99,fresh*v);
  float remnant=ghost*fresh*(1.-old);
- float wetEdge=abs(dot(vec2(.938,.346),P.xy-vec2(.234,6.8133)));
  glaze*=v*(1.-smoothstep(.011,.018,wetEdge));
  coat*=inside;
  float grainAxis=P.x+P.y*.365+.00079*noise(P.xy*18.);
  float ridges=(noise(vec2(grainAxis*735.,P.y*23.))-.45)*1.13+(noise(vec2(grainAxis*1554.,P.y*48.))-.53)*.84;
  float firstFilm=step(1925.9,year)*step(year,1926.21)*step(1.,-brush);
  float wetStripe=1.-smoothstep(.012,.018,wetEdge+.00084*fibre);
- float progress=smoothstep(-.002,.002,P.y+brush+fibre*.00076);
+ float progress=smoothstep(-.001,.0009,P.y+brush-lip+strands*.00061);
  float tape=smoothstep(6.649,6.66,P.y)*(1.-smoothstep(6.951,6.966,P.y));
  float oil=firstFilm*v*wetStripe*progress*tape;
  // Keep an ochre ground beneath the part of the flourish still to be filled.
@@ -152,7 +178,7 @@ export function mural(){
  float t=drop(vec2((P.x-tramX-6.)*.53,(P.y-4.)*.26));
  lit+=vec3(1.,.78,.49)*t*(1.-sun)*1.35;
  lit+=vec3(1.,.57,.26)*(1.-sun)*(.45+.55*inside)*(.76+age*.3);
- if(year>2125.8&&repair>.002)lit*=.81;
+ if(year>2125.8&&(repair>.002||onLift>.5))lit*=.81;
  if(loupe>.5)lit+=vec3(1.,.8,.56)*max(0.,dot(n,normalize(vec3(lampX,1.,.5))))*1.4;
  vec3 c=pow(max(al,0.),vec3(2.2))*lit;
  c*=mix(1.,(.36+.57*max(0.,dot(n,normalize(vec3(-1.,.4,.37)))))*(.77+.57*raw.r),closeUp);
@@ -164,13 +190,18 @@ export function mural(){
  if(abs(brush)>.3&&touch.w>.0001){
   vec2 off=P.xy-touch.xy;
   vec2 castRay=brushAxis.xy+vec2(.42,-.593)*brushAxis.z;
-  float k=clamp(dot(off,castRay)/dot(castRay,castRay),0.,.21);
+  vec2 shaftOffset=stockShift.xy+vec2(.42,-.593)*stockShift.z;
+  vec2 neck=shaftOffset+.041*castRay;
+  float k=clamp(dot(off-shaftOffset,castRay)/max(.00001,dot(castRay,castRay)),.041,.21);
   vec2 edgeGap=vec2(dot(off,vec2(.94,.342)),dot(off,vec2(-.342,.94)));
   float foot=exp(-pow(max(0.,abs(edgeGap.x)-.014)*263.,2.)-pow(abs(edgeGap.y+.001)*316.,2.));
-  float distanceTo=length(off-k*castRay);
+  float h=clamp(dot(off,neck)/max(dot(neck,neck),.000004),0.,1.);
+  vec2 gap=off-neck*h;
+  float shadowUnder=.39*exp(-dot(gap,gap)/(.000061+h*.000082));
+  float distanceTo=length(off-shaftOffset-k*castRay);
   float shaft=exp(-pow(distanceTo/(.006+.28*k),2.));
-  vec2 glove=off-castRay*.144;
-  c*=1.-touch.w*clamp(.25*shaft+.44*foot*touch.z+.28*exp(-dot(glove,glove)*130.),.0,.69);
+  vec2 glove=off-shaftOffset-castRay*.144;
+  c*=1.-touch.w*clamp(.283*shaft+shadowUnder+.54*foot*touch.z+.28*exp(-dot(glove,glove)*130.),.0,.69);
   c+=oil*vec3(.067,.033,.008)*(.61+noise(P.xy*452.));
  }
  if(loupe>.5&&layer>2.5&&layer<3.5&&inside>.5){

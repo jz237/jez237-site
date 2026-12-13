@@ -65,7 +65,7 @@ function painterPass(p,tool,hand,pail,t,recede,stroke,first){
  // Transform the brush itself to this actor's frame before solving the entire arm.
  const inv=p.g.quaternion.clone().invert()
  const axis=V(0,1,0).applyQuaternion(tool.quaternion)
- const ferrule=hand.position.clone().addScaledVector(axis,.138)
+ const ferrule=hand.position.clone().add(tool.position).addScaledVector(axis,.138)
  let shaft=axis.applyQuaternion(inv)
  const towards=(first?V(-.214,.178-.565*recede,-1):V(1,0,0).applyQuaternion(tool.quaternion)).applyQuaternion(inv)
  const h=axial('brush','l',local(p.g,ferrule),shaft,towards,[.517,-1,-.544])
@@ -156,17 +156,26 @@ export function painters(){
  const hands=proofGrips(panel)
  animate(e=>{
   const early=e.year<1927||e.directed&&e.t>56.235&&e.t<61,restore=e.directed&&e.t>=584&&e.t<635
-  const t=early&&(!e.directed||e.t>=81)?70.5+8.5*Math.cos((e.time-81)*.326):e.t
+  // The 1926 worker also appears when we walk back to the wall. On that
+  // repeating action the time of the pose can run either way. Turn with the
+  // brush off the wall and keep the completed undercoat throughout the loop.
+  const repeating=early&&(!e.directed||e.t>=81)
+  const beat=(e.time-81)*.326
+  const t=repeating?70.9+8.1*Math.cos(beat):e.t
   let first=early
   painter.g.visible=early&&(!e.directed||t>56.235)
   slip.visible=early&&(!e.directed||e.t>=59.52);slip.position.set(2.89,6.93,-7.988);slip.rotation.y=.0018;slip.rotation.x=-.019+.011*Math.sin(t*3)
   const lift=basket(t,restore)
   second.g.visible=restore&&t>=598
   hand.visible=painter.g.visible||second.g.visible
-  U.brush.value=0;U.touch.value.set(0,0,0,0)
+  U.brush.value=0;U.touch.value.set(0,0,0,0);U.onLift.value=restore&&t>=588?1:0
   if(hand.visible){
    let lower=first?s(70.58,76.61,t):s(630.9,634.51,t)
    const pass=passAt(t,first),y=pass.dy
+   if(repeating){
+    if(Math.sin(beat)>0)pass.dir*=-1
+    pass.edge=-.158
+   }
    const retreat=first?s(70.39,71.71,t):s(630.51,632.02,t)
    let x=shoulder(y,e.old<.5&&!first)+.0156+.004*pass.roll
    hand.position.set(x,mark[1]+y,-7.98828+pass.lift)
@@ -175,7 +184,10 @@ export function painters(){
    brush.rotation.z=(first?-.269-.18*lower-.08*retreat:-2.098+.896*lower)+.06*Math.sin(t*1.41)-.03*pass.load
    brush.rotation.x=1.032+.031*Math.sin(t*.97)+motion-.26*lower-.143*pass.load
    brush.rotation.y=.036*Math.cos(t*.91)+.09*lower+.038*pass.roll
-   brush.flex(pass.load,first?-1:1,pass.lift+lower*.11,t)
+   const working=first?s(58,60,t)*(1-retreat):s(609.5,612,t)*(1-retreat)
+   brush.rotation.z+=working*(first?-.907+.242*pass.load*pass.dir:.722+.285*pass.load*pass.dir)
+   brush.rotation.x+=working*((first?-.074:-.089)+pass.load*.093)
+   brush.flex(pass.load,pass.dir,pass.lift+lower*.11)
    painterPass(first?painter:second,brush,hand,pails[first?0:1],t,lower,y,first)
    boots[first?0:1]()
    const height=first?(e.directed&&t<60?8.96*(s(56.235,59.365,t)-1):0):lift
@@ -183,6 +195,8 @@ export function painters(){
    if(height>=-.0001){
     U.touch.value.set(hand.position.x,hand.position.y,pass.load,Math.max(0,1-pass.lift*21)*(1-lower))
     U.brushAxis.value.set(0,1,0).applyQuaternion(brush.quaternion)
+    U.stockShift.value.copy(brush.position)
+    U.paintLine.value=shoulder(pass.edge,e.old<.5&&!first)+.0156
     U.brush.value=(first?-1:1)*(mark[1]+pass.edge)
    }
   }
