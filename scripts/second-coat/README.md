@@ -13,6 +13,7 @@ Choose **Watch film** or **Explore the street**. Audio starts on interaction. Th
 - At [0:18](index.html?t=18), rain gathers above a mortar joint. One drop slips down the gold edge. The view pulls out to the V, crosses the street and returns as the painter rises on the scaffold. Watch the [loaded brush](index.html?t=64) spread against the wall.
 - From [2:54](index.html?t=174), follow the unlit glass, copper wire and porcelain supports through the lighting test. At [3:30](index.html?t=210) the view clears the roofs and takes in the freight yard, water towers and a demolition site.
 - Follow the [red coupe](index.html?t=245.8) along the new road. Look for the outline of a stair on the [exposed wall](index.html?t=259). A [pigeon](index.html?t=271.62) flies in, fans its tail and settles on the sill.
+- At [4:54](index.html?t=294), the rollers feed yellow vinyl over the pencil pattern. Then follow the cut and the transfer. At [7:29](index.html?t=449), watch the water recede across the old threshold.
 - At [10:12](index.html?t=612), the second painter reaches the original gold edge. Watch the hairs flex with each pass, then look down at the [lift](index.html?t=632).
 
 ## At the sign bench

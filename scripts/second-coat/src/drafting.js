@@ -104,7 +104,7 @@ export function pencilPass(parent){
  animate(e=>{
   const t=e.t,travel=s(285.23,292.12,t)
   const performance=e.directed&&t>=280&&t<294.96
-  actor.visible=e.year<1987
+  actor.visible=e.year<1987||e.directed&&t>=294.44&&t<296.82
   if(!actor.visible)return
   hand.visible=performance&&t>=284&&t<294.39
   const enter=1-s(284,285.23,t),leave=s(292.12,294.39,t)

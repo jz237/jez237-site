@@ -256,7 +256,7 @@ export function renderer(canvas){
    }
    const eye=cam.position
    const raised=eyeDir.y>Math.sin(cam.fov*Math.PI/360)
-   const intoShop=eye.z>8.24&&eyeDir.z>.47&&eye.y<3.74
+   const intoShop=eye.z>8.24&&eyeDir.z>.47&&eye.y<3.74&&e.flood<=.15
    const atBrick=eye.z< -4.2&&eye.z> -7.98&&eye.x>-1.7&&eye.x<8&&eye.y>3.84&&eyeDir.z<-.287
    const noStreet=raised||intoShop||atBrick||(eye.z< -56&&eyeDir.z<-.49)
    if((e.wet>.01||e.flood>0)&&!noStreet){
@@ -309,7 +309,7 @@ function makeRain(){
  rain.frustumCulled=false;scene.add(rain);return rain
 }
 export function pavement(g){
- let mat=shader(`uniform sampler2D asphalt,asphaltN,setts,settsN,mirror;
+ const fragment=`uniform sampler2D asphalt,asphaltN,setts,settsN,mirror;
  void main(){
  vec2 uv=P.xz;
  float early=1.-smoothstep(1945.,1968.,year);
@@ -363,12 +363,31 @@ export function pavement(g){
   rgb=mix(rgb,refl*(.44+.51*angle)+tint+skyShine+foam*.26+vec3(.068,.1,.12)*max(0.,rip),high);
  }
  }
- gl_FragColor=vec4(fog(rgb),1.);
- }`,{asphalt:tex.tar,asphaltN:tex['tar-n'],setts:tex.setts,settsN:tex['setts-n']})
+ float coverage=1.;
+ #ifdef OVERTOP
+ // Shallow water breaks into a film over the tiled sill before receding
+ // below it. The uneven edge travels diagonally across the doorstep.
+ vec2 stepUV=mat2(-.707107,-.707107,.707107,-.707107)*(uv-vec2(-3.175,8.825));
+ float inset=1.-smoothstep(1.02,1.135,abs(stepUV.x));
+ float apron=inset*(1.-smoothstep(.303,.346,stepUV.y));
+ float inside=smoothstep(9.28,9.76,uv.y)*smoothstep(-4.05,-3.69,uv.x)*(1.-smoothstep(7.62,8.,uv.x));
+ float tile=max(apron,inside);
+ float fleck=.022*noise(uv*11.2+current*1.12)+.013*noise(uv*24.2+current);
+ float runout=.315+fleck+.072*clamp(.32-stepUV.y,0.,1.);
+ float gap=smoothstep(runout,runout+.084,flood);
+ coverage=mix(1.,gap,tile)*smoothstep(.15,.199,flood);
+ rgb+=vec3(.035,.041,.039)*(4.*gap*(1.-gap))*tile*(.64+.36*noise(uv*194.));
+ if(coverage<.001)discard;
+ #endif
+ gl_FragColor=vec4(fog(rgb),coverage);
+ }`
+ const vars={asphalt:tex.tar,asphaltN:tex['tar-n'],setts:tex.setts,settsN:tex['setts-n']}
+ const mat=shader(fragment,vars)
+ const shallow=shader(fragment,vars,{defines:{OVERTOP:1},transparent:true,forceSinglePass:true})
  let a=board(g,0,0,0,320,11,mat);a.rotation.x=-Math.PI/2
  // The lower street fills first. Once the curb is submerged it reaches the shop.
  const overtopping=group(g)
- for(const side of [-1,1])board(overtopping,0,0,12*side,117,13,mat).rotation.x=-Math.PI/2
+ for(const side of [-1,1])board(overtopping,0,0,12*side,117,13,shallow).rotation.x=-Math.PI/2
  g.userData.over=overtopping
  for(let x of [-14,-65,59]){
   for(let z of [-32,32])board(g,x,0,z,10,53,mat).rotation.x=-Math.PI/2

@@ -364,6 +364,12 @@ function workbench(){
   let t=e.directed?e.t:301+e.time%14
   if(!e.directed&&e.year<1987)t=282
   const proof=t>=340&&t<345.66,begin=proof?340.86:298,end=proof?344.93:311
+  // Move the plotter in from the back of the bench while it is still above
+  // the top of the close-up. Keep the drawing down during the first feed.
+  const loading=e.directed&&t>=294.44&&t<296.82
+  job.position.z=loading?.741*(1-s(294.44,295.21,t)):0
+  if(loading)job.visible=true
+  if(e.directed&&t>=321&&t<324)graphic.visible=false
   let feed=proof?1-s(344.93,345.65,t):s(295,298,t)*(1-s(311,314,t))
   const fraction=s(begin,end,t)
   let q=bladePath.getPointAtLength(length*fraction)
@@ -382,13 +388,14 @@ function workbench(){
    if(t<begin||t>end)e.cutter=.14+.7*Math.sin((t-295)*Math.PI/3)**2
    e.head=carriage.position.x
   }
-  bed.position.z=e.year<1987?-.176*(1-s(294.1,295,t)):feed*(.228+(.5-(1-py))*.85)
+  const advance=e.directed&&t>295&&t<298?s(296.82,298,t):feed
+  bed.position.z=e.year<1987?-.176*(1-s(294.1,295,t)):advance*(.228+(.5-(1-py))*.85)
   // Finish the feed forward. The aft edge of the liner must clear both pinch
   // wheels before the mask can be laid and lifted from the same bench.
   if(!proof&&e.year>=1987)bed.position.z-=.224*s(311.31,314.01,t)
   let close=e.directed&&e.t>=174&&e.t<195
   bed.visible=!close&&(t<324||proof)
-  sheet.visible=e.year<1987;cut.visible=!sheet.visible
+  sheet.visible=e.year<1987||loading;cut.visible=!sheet.visible
   holder.visible=t>=324&&t<340
  })
  finishing(job,bed,holder,art,cut)

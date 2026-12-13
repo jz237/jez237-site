@@ -126,6 +126,30 @@ export function finishing(job,bed,holder,art,cut){
   gl_FragColor=vec4(fog(vec3(.951,.472,.017)*lightAt(N)*(.96+.07*grain)+vec3(1.,.86,.69)*gloss*.39),1.);
  }`)
  let raw=box(bed,2,1.18,13.08,.85,.001,.85,0xf5ae29,vinyl)
+ // The last few centimetres curl away from the liner as the rollers feed.
+ // This strip meets the flat vinyl tangent to the bed at its trailing edge.
+ const lip=new T.PlaneGeometry(.85,.039,6,18)
+ lip.rotateX(-Math.PI/2)
+ const front=mesh(bed,lip,vinyl,0xf5ae29,2,1.1805,13.08)
+ const pts=front.geometry.attributes.position,rest=pts.array.slice()
+ function loadRoll(amount){
+  const reach=.85*amount
+  const strip=Math.min(.039,reach)
+  const tongue=reach-strip
+  raw.scale.z=Math.max(.00001,tongue)
+  raw.position.z=13.505-tongue*.5
+  front.position.z=13.505-reach
+  front.visible=amount>0
+  const bend=s(0,.09,amount)*(1-s(.784,1,amount))
+  for(let i=0;i<pts.count;i++){
+   const u=Math.min(1,Math.max(0,rest[i*3+2]/.039+.5)),x=rest[i*3]
+   const lift=bend*(.0079+.0026*Math.sin(x*7+amount*1.382))
+   pts.setXYZ(i,x,lift*(1-u)**2.58,u*strip)
+  }
+  pts.needsUpdate=true
+  front.geometry.computeVertexNormals()
+  front.geometry.computeBoundingSphere()
+ }
  const install=mount(holder,art)
  const transfer=pullback(holder,.918,.896,install.stock.sheet.m.material,true)
  const technician=actor('vic')
@@ -149,7 +173,10 @@ export function finishing(job,bed,holder,art,cut){
  animate(e=>{
   let t=e.directed?e.t:(e.year>=1987?301+e.time%14:282)
   let slide=s(314,320.82,t)+.45*s(319.2,321,t),peel=.086+.914*s(332.12,338.96,t)+.31*s(337.19,339.27,t)
-  raw.visible=e.year>=1987&&slide<=.0001&&t<340
+  const feeding=e.directed&&t>=295.21&&t<296.82
+  raw.visible=(e.year>=1987||feeding)&&slide<=.0001&&t<340
+  if(feeding)loadRoll(s(295.21,296.82,t))
+  else{raw.scale.z=.85;raw.position.z=13.08;front.visible=false}
   negative.m.visible=e.year>=1987&&t>314.04&&t<321
   technician.g.visible=false
   if(t>=312.76&&t<321&&e.year>=1987){
