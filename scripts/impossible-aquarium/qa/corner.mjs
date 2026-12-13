@@ -42,7 +42,7 @@ try{
        an.getFloatTimeDomainData(buf);
        let sum=0;for(let f of buf)sum+=f*f;
        const res=w.renderer.info.memory;
-       C.samples.push([+t.toFixed(3),+s.still.toFixed(3),s.crown.visible?+s.crown.scale.y.toFixed(4):0,+s.cloud.group.visible,
+       C.samples.push([+t.toFixed(3),+s.still.toFixed(3),s.crown.visible?+s.aperture.toFixed(4):0,+s.cloud.group.visible,
         +Math.sqrt(sum/buf.length).toFixed(5),+(performance.memory.usedJSHeapSize/1048576).toFixed(1),res.geometries,res.textures,w.renderer.info.programs.length,w.scale]);
        next+=.5;
      }

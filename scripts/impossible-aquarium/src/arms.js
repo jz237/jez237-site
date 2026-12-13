@@ -1,4 +1,5 @@
 import * as T from 'three';
+import holds from './data/grasp.json';
 import {v,TAU,up,clamp,sat,mix,smooth,meshData,put} from './base.js';
 
 // Each arm has a resting path inside the fault and a separate set of
@@ -37,8 +38,8 @@ function span(points,i,end,N){
 
 // Hollow, thick-lipped cups with a smaller chamber inside. All rows use
 // one instanced geometry. The transform at each mouth comes from its arm.
-function cup(){
- const p=[],meta=[],indices=[],n=11;
+function cup(mobile){
+ const p=[],meta=[],indices=[],n=mobile?12:18;
  const contour=[[-.49,.586,.13],[-.026,.67,.24],[.18,.656,.33],[.396,.822,.61],[.543,1.,.71],
     [.702,.99,.97],[.796,.803,1.],[.73,.642,.86],[.433,.537,.671],[.272,.27,.32],[.221,.003,.12]];
  for(let j=0;j<contour.length;j++){
@@ -77,13 +78,40 @@ function cloth(root,materials,count,indices,name,soft=false){
  return {p,n,t,q,mesh,wrote};
 }
 export function rig(root,materials,local,mobile){
- const N=mobile?46:66,K=mobile?14:20;
+ const N=mobile?51:87,K=mobile?16:28;
  const R=K+1,L=(N+1)*R;
  const stages=Array.from({length:8},(_,i)=>({
    inside:span(knotted[i],i,0,N),outside:span(stretched[i],i,1,N),
    path:Array.from({length:N+1},()=>v()),rad:new Float32Array(N+1),
    ventral:Array.from({length:N+1},()=>v()),across:Array.from({length:N+1},()=>v()),along:Array.from({length:N+1},()=>v())
  }));
+ for(const arm of stages){
+   arm.length=arm.outside.reduce((d,x,i,a)=>i?d+x.distanceTo(a[i-1]):d,0);
+ }
+ // Seven postures keep a tip from folding through its own arm while the
+ // animal uncurls. Pre-sample the length direction at the active detail.
+ function cubic(x,n,fn){
+   let i=Math.min(n-2,Math.floor(x*(n-1)));
+   const a=x*(n-1)-i,b=1-a;
+   fn(Math.max(0,i-1),-.5*a*b*b);
+   fn(i,1.+a*a*(1.5*a-2.5));
+   fn(i+1,.5*a*(1.+a*(4.-3.*a)));
+   fn(Math.min(n-1,i+2),-.5*a*a*b);
+ }
+ const curves=holds?.map(frame=>frame.map(tab=>Array.from({length:N+1},(_,j)=>{
+   const t=j/N,p=v(),mask=smooth(.036,.26,t)*.0001;
+   cubic(t,tab.length,(k,w)=>{
+     const [x,y,z]=tab[k];
+     p.x+=mask*w*x;p.y+=mask*w*y;p.z+=mask*w*z;
+   });
+   return p;
+ })));
+ function offsetPath(path,i,exposed){
+   cubic(exposed,curves.length,(k,w)=>{
+     const c=curves[k][i];
+     for(let j=0;j<=N;j++)path[j].addScaledVector(c[j],w);
+   });
+ }
  const tris=[],webtris=[],webn=mobile?9:15,webm=mobile?10:16,sector=(webn+1)*(webm+1);
  for(let i=0;i<8;i++){
    for(let j=1;j<=N;j++)for(let k=1;k<=K;k++)join(tris,i*L+j*R+k,K);
@@ -92,7 +120,7 @@ export function rig(root,materials,local,mobile){
  const skin=cloth(root,materials,L*8,tris,'Octopus · eight arms');
  const mantle=cloth(root,materials,sector*8,webtris,'Octopus · mantle web',true);
  const columns=mobile?22:31;
- const pads=new T.InstancedMesh(cup(),materials.skin,16*columns);
+ const pads=new T.InstancedMesh(cup(mobile),materials.skin,16*columns);
  pads.name='Octopus · paired suckers';pads.frustumCulled=false;
  pads.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(pads);
  const axis=v(),prior=v(),rotation=new T.Quaternion(),n=v(),p=v(),u=v(),a=v(),b=v(),c=v(),d=v(),f=v();
@@ -109,7 +137,7 @@ export function rig(root,materials,local,mobile){
       point.addScaledVector(n,radius-h);
     }
  }
- function move(joint,i,time,rootPoint,exposed,inquire,reachTo){
+ function move(joint,i,time,rootPoint,exposed,inquire,reachTo,resting=false){
    const {path,inside,outside,rad}=joint;
    const seed=4.175*i+.561;
    const u=mix(exposed,smooth(.057*Math.sin(seed)+.094,.96+.1*Math.cos(seed),exposed),.58);
@@ -122,16 +150,17 @@ export function rig(root,materials,local,mobile){
      if(searching)k=mix(k,smooth(.0,.65,exposed),level*.61);
      const r=sizes[i]*(.89+.11*exposed)*Math.pow(1.-.987*s,.935)*(.971+.028*Math.cos(19.*s-time*1.5+seed));
      rad[j]=r+.0007;
+     if(resting)rad[j]=sizes[i]*(.89+.11*exposed)*Math.pow(1.-.987*s,.935)+.0007;
      q.lerpVectors(inside[j],outside[j],k);
-     q.x+=(-.001-rootPoint.x*.05+.001*Math.sin(time*2.35+seed))*(1.-level);
+     if(!resting)q.x+=(-.001-rootPoint.x*.05+.001*Math.sin(time*2.35+seed))*(1.-level);
      const f=.0023+.007*k+.012*tip;
      let g=wave-8.123*s;
-     const flex=f*(.044+level*.193+tip*.78)*(.34+.69*k);
+     const flex=(resting?0:f)*(.044+level*.193+tip*.78)*(.34+.69*k);
      q.x+=Math.cos(g)*flex;
      q.y+=Math.sin(g*.77)*flex;
      if(i===1)q.z+=.108*4.*u*(1-u)*smooth(.18,.76,s);
      q.z+=Math.sin(g*.634+seed)*flex*.971;
-     if(searching){
+     if(searching&&!resting){
        let t=tip*k*inquire;
        q.x+=t*(.161*reachTo.x-.065);
        q.y+=t*(.121*reachTo.y+.064);
@@ -155,6 +184,8 @@ export function rig(root,materials,local,mobile){
    p.copy(rootPoint).addScaledVector(n.set(Math.sin(angle),0,Math.cos(angle)),.063);
    p.sub(path[0]);
    for(let j=0;j<N*.45;j++)path[j].addScaledVector(p,1-smooth(0,.449,j/N));
+   if(resting)return;
+   if(holds)offsetPath(path,i,exposed);
    for(let pass=0;pass<4;pass++){
      for(let j=1;j<N;j++){
        a.addVectors(path[j-1],path[j+1]).multiplyScalar(.5);
@@ -164,7 +195,7 @@ export function rig(root,materials,local,mobile){
    }
  }
  function drawArm(joint,i,time,exposed,suckers){
-   const {path,rad,inside,ventral,across,along}=joint;
+   const {path,rad,ventral,across,along}=joint;
    // Parallel-transport a frame from root to tip, then roll the underside
    // toward the rock. At the end of the lifting arm the underside turns out.
    axis.set(0,-1,0);
@@ -200,8 +231,9 @@ export function rig(root,materials,local,mobile){
        skin.n.setXYZ(o,n.x,n.y,n.z);
        skin.t.setW(o,i+.384*(1.-smooth(.0,.043,z-r)));
        if(first){
-         const base=inside[j];
-         skin.q.setXYZ(o,base.x+n.x*r,base.y+n.y*r,base.z+n.z*r);
+         // Skin coordinates follow the transported frame and arc length
+         // of each fully extended arm, even while folded into the lair.
+         skin.q.setXYZ(o,wide*r+.078*i,joint.length*l-.094*i,below*r+.0367*i);
          skin.t.setXYZW(o,2,l,below,i);
        }
      }
@@ -242,7 +274,8 @@ export function rig(root,materials,local,mobile){
        const o=i*sector+j*(webn+1)+k;
        mantle.p.setXYZ(o,p.x,p.y,p.z);
        if(first){
-         mantle.q.setXYZ(o,p.x,p.y,p.z);
+         const azimuth=ring(i,.5+r),reach=.06+l*.461;
+         mantle.q.setXYZ(o,Math.sin(azimuth)*reach,.031*pinch,Math.cos(azimuth)*reach);
          mantle.t.setXYZW(o,3,s*amount,r,i);
        }
      }
@@ -257,5 +290,8 @@ export function rig(root,materials,local,mobile){
    web(h,time,exposed);skin.wrote(first);mantle.wrote(first);first=false;
    if(close)pads.instanceMatrix.needsUpdate=true;
  }
- return {pose,stages,mesh:skin.mesh,web:mantle.mesh,pads};
+ function rest(pos,k){
+   for(let i=0;i<8;i++)move(stages[i],i,0,pos,k,0,null,true);
+ }
+ return {pose,rest,stages,mesh:skin.mesh,web:mantle.mesh,pads};
 }

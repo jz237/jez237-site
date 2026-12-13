@@ -59,12 +59,12 @@ try{
      if(actor==='octopus')den.setWatch(e);
      if(actor==='spawn')spawn.set(e);
      if(actor==='crown'&&e>158)shy.update(time,e,e-time,false);
-     let target=({star:w.night.star.disc,carrier:carrier.body,vault:flame.root,crown:shy.crown,manta:ray.root,octopus:den.root})[actor];
-     const world=offset=>target.position.clone().fromArray(offset).applyQuaternion(target.quaternion).add(target.position);
+     let target=({star:w.night.star.disc,carrier:carrier.body,vault:flame.root,crown:shy.crown,manta:ray.fish,octopus:den.animal,spawn:spawn.cloud})[actor];
+     const world=offset=>target.localToWorld(target.position.clone().fromArray(offset));
      if(eye){
        const pos=world(eye),aimed=world(aim);
        app.pose={pos,aim:aimed,fov,iris,focus:pos.distanceTo(aimed),shift:0};
-       if(o.align)w.camera.up.set(0,1,0).applyQuaternion(target.quaternion);
+       if(o.align)w.camera.up.set(0,1,0).applyQuaternion(target.getWorldQuaternion(target.quaternion.clone()));
      }
      w.view(app.pose);
      if(actor==='star')w.night.update(time,e);

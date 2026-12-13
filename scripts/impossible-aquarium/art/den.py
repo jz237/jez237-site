@@ -121,6 +121,13 @@ def head():
         ball(side*.078, .17, .025, .016, .021, .018, .010, tilt=.18*side)
         ball(side*.079, .184, .022, .008, .016 if side>0 else .013, .009, .007, tilt=-.26*side)
         ball(side*.061, .166, .043, .009, .013, .013, .008, tilt=-.18*side)
+        # The high fold breaks into pointed papillae. Keep them attached
+        # right down into the muscle so the brow can flatten as a unit.
+        ball(side*.084, .164, .046, .011, .013, .009, .006, lean=-.23)
+        ball(side*.087, .171, .047, .0057, .011 if side<0 else .008, .005, .004, tilt=.23*side)
+        ball(side*.054, .163, .022, .014, .011, .014, .008, lean=.22)
+        ball(side*.052, .171, .021, .0081, .0094, .0062, .006, tilt=-.52*side)
+        ball(side*.069, .178, .009, .009, .012, .013, .005, lean=-.42)
         ball(side*.066, .112, -.006, .042, .036, .055, .017)
         ball(side*.083, .123, .052, .028, .023, .028, .0023, cut=True)
         ball(side*.1, .074, -.058, .027, .035, .022, .006, cut=True, lean=.63)
@@ -142,9 +149,10 @@ def head():
     for axis in range(3):
         assert field.take([0, -1], axis=axis).min()>0., "Clipped silhouette"
     verts, faces, _, _ = marching_cubes(field, level=0, allow_degenerate=False)
-    source = struct.pack('<II', len(verts), 32400)+verts.astype('<f4').tobytes()+faces.astype('<u4').tobytes()
+    source = struct.pack('<II', len(verts), 61300)+verts.astype('<f4').tobytes()+faces.astype('<u4').tobytes()
     compacted = subprocess.check_output(['node', str(Path(__file__).with_name('reduce.mjs'))], input=source)
     used, remap = np.unique(np.frombuffer(compacted, dtype='<u4'), return_inverse=True)
+    assert len(used)<65535, 'Octopus head exceeds the 16-bit index limit'
     v0 = verts[used]
     f = remap.reshape((-1, 3))
     edges = np.sort(np.concatenate([f[:, [j, (j+1)%3]] for j in range(3)]), axis=1)
@@ -169,8 +177,43 @@ def head():
     axis = np.argmax(abs(delta[ids]), axis=1)
     coord[ids, axis] += np.sign(delta[ids, axis]).astype('<i2')
     assert len(np.unique(coord, axis=0))==len(coord)
-    a, b, c = coord.astype('i4')[f].transpose(1, 0, 2)
-    assert not np.any(np.all(np.cross(b-a, c-a)==0, axis=1)), 'Collapsed face'
+    # A very thin triangle can flatten when positions are rounded to
+    # 12.5 microns. Move one corner by the nearest free lattice step that
+    # preserves the orientation of every triangle sharing that corner.
+    def area(points):
+        a, b, c = points.transpose(1, 0, 2)
+        return np.cross(b-a, c-a)
+    exact = area(pos[f].astype('f8'))
+    def aligned(face):
+        return (area(coord[face].astype('i8'))*exact).sum(-1)
+    bad = np.nonzero(aligned(f)<=0)[0]
+    if bad.size:
+        busy = {tuple(x) for x in coord}
+        indices = np.mgrid[-2:3,-2:3,-2:3].reshape(3,-1).T
+        for k in bad:
+            if (area(coord[f[[k]]].astype('i8'))*exact[k]).sum()>0:
+                continue
+            moved = False
+            for u in f[k]:
+                base = coord[u].copy()
+                near = np.nonzero((f==u).any(axis=1))[0]
+                distance = ((indices+base-pos[u]*80000.)**2).sum(1)
+                for i in distance.argsort():
+                    new = base+indices[i]
+                    if tuple(new) in busy:
+                        continue
+                    coord[u] = new
+                    sides = area(coord[f[near]].astype('i8'))
+                    if ((sides*exact[near]).sum(-1)>0).all():
+                        busy.remove(tuple(base))
+                        busy.add(tuple(new))
+                        moved = True
+                        break
+                if moved:
+                    break
+                coord[u] = base
+            assert moved, "Could not quantize a narrow face"
+    assert np.all(aligned(f)>0), 'Collapsed or inverted face'
     diff = np.diff(f.ravel(), prepend=0).astype('<i4')
     octa = grad[:, :2]/np.sum(np.abs(grad), axis=1)[:, None]
     neg = grad[:, 2]<0

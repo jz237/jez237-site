@@ -45,6 +45,8 @@ Phone-sized tests use Chrome’s device emulation. They do not measure the perfo
 ## Field notes
 
 - `node qa/notes.mjs` checks keyboard and touch navigation, nine layouts, the film position on return and the 20:30 release window on two different dates. It uses a controlled browser clock.
+- `node qa/wing-camera.mjs` measures the closest approach of the manta to the camera at 60 Hz. It checks rotation, the moving mouth and five openings on one gill arch. Set `MOBILE=1` to test the smaller mesh.
+- `node qa/den-lab.mjs` checks the arm curves at 60 Hz during the reveal and retreat. `RATE=60 STRIDE=1 node qa/den-lab.mjs qa/sleeves.js` compares centres and radii of the exposed arm sections with other arms and with remote sections of the same arm. The test excludes adjacent tissue, the central web and the individual suckers. Set `MOBILE=1` to sample the lighter arm rig.
 - `node qa/passages.mjs` measures live camera motion through the manta pass and the first release of coral bundles. It saves and reconstructs both photos. The option `'{"reduced":true,"dir":"qa/still-pass"}'` tests the two stationary camera positions.
 - `node qa/quiet-den.mjs` records a five-minute wait at the den, including the reveal and retreat. Set `'{"short":true,"dir":"qa/look"}'` for a shorter run testing the octopus's touch response and photo link.
 - `node qa/den-lab.mjs` samples poses from the watch through the retreat at 60 Hz. The columns in `path` are the largest frame-to-frame displacement in mm, minimum sampled clearance in mm, greatest change in the ventral vector in degrees and number of frames in contact. The field is sampled along the arms. It approximates contact and cannot guarantee triangle-by-triangle separation.

@@ -52,9 +52,7 @@ export function makeEye(eye,kind,widthAt,skin,body,fit){
 // The reflected ray takes a second trip through the water and can find
 // the same slatted skylight as the main lens. Use the two baked HDR probes
 // for the gallery and the darker reef below the horizon.
-export const iris=/*glsl*/`
-varying vec3 eyeRay;
-`+environment+/*glsl*/`
+export const reflections=environment+/*glsl*/`
 vec3 tearFilm(vec3 p,vec3 V,vec3 n,float footprint){
  vec3 ray=reflect(-V,n);
  vec2 hit=ball(p,ray);
@@ -85,6 +83,9 @@ vec3 tearFilm(vec3 p,vec3 V,vec3 n,float footprint){
  return reflection*(.063+.483*r*r)+(glint*1.98+window*.438+secondary*.132)*vec3(.83,.932,1.)*skylightTint();
 }
 
+`;
+export const iris=reflections+/*glsl*/`
+varying vec3 eyeRay;
 vec2 glance(float beat,float seed){
  // Hold the eye still between small, independent refixations.
  float tick=floor(beat),u=smoothstep(.39,.54,fract(beat));

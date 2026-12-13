@@ -1,7 +1,8 @@
 // Skin, chromatophores, suckers and the lens of the day octopus.
 import * as T from 'three';
-import {v,unit,put,meshData,TAU,mix,PI,rng} from './base.js';
+import {v,key,unit,put,meshData,TAU,mix,PI,rng} from './base.js';
 import {common,lens,marine} from './light.js';
+import {reflections} from './eyes.js';
 import {minerals} from './strata.js';
 
 // Isotropic, periodically tiled pigment volume. An arm can turn through
@@ -18,7 +19,7 @@ function pigment(){
 const bodyVertex=common+lens+`
  attribute vec4 traits;
  uniform float display,vent,shiver;
- varying vec3 P,N,Q;
+ varying vec3 P,N,Q,printNormal;
  varying vec4 info;
  #ifdef FLEX
   attribute vec3 anchor;
@@ -26,7 +27,7 @@ const bodyVertex=common+lens+`
  void main(){
    info=traits;
    vec3 p=position,n=normal;
-   Q=position;
+   Q=position;printNormal=normal;
    if(traits.x<.5){
      // The mantle fills and squeezes water out at the siphon. Texture space
      // stays on the skin. Raised papillae flatten slowly after the colour turns.
@@ -41,6 +42,8 @@ const bodyVertex=common+lens+`
    }
    #ifdef FLEX
     Q=anchor;
+    vec2 axis=anchor.xz-floor(traits.w)*vec2(.078,.0367);
+    printNormal=traits.x<2.5?normalize(vec3(axis.x,.0001,axis.y)):vec3(.0,1.,.0);
    #endif
    #ifdef USE_INSTANCING
     // Each sucker has its own attachment, normal and muscular collar.
@@ -56,10 +59,23 @@ const bodyVertex=common+lens+`
 const bodyFragment=common+`
  #define SWIMMER
 `+marine+minerals+`
- varying vec3 P,N,Q;
+ varying vec3 P,N,Q,printNormal;
  varying vec4 info;
  uniform float display,signal,arousal,shiver;
+ uniform sampler2D dapples;
  uniform highp sampler3D pigment;
+ // Mirror the swatch out past its edge. Use the resting surface for
+ // both the sample and its weight so colours stay attached during a turn.
+ vec3 chromatophores(vec3 q,vec3 slope,vec3 drift){
+    mat3 axes=mat3(.18,.96,-.214,-.821,.269,.503,.541,.087,.836);
+    vec3 s=axes*normalize(slope);
+    vec3 a=s*s;a*=a*a;
+    a/=max(.00001,a.x+a.y+a.z);
+    vec3 p=(axes*q)*4.973+.051*drift;
+    return a.x*texture2D(dapples,p.yz+.326,-.28).rgb+
+           a.y*texture2D(dapples,p.xz-.174,-.28).rgb+
+           a.z*texture2D(dapples,p.xy+.653,-.28).rgb;
+ }
  vec4 cells(vec3 p){return texture(pigment,p);}
  void main(){
     vec3 V=normalize(cameraPosition-P),n=normalize(N);
@@ -95,9 +111,19 @@ const bodyFragment=common+`
       spec+=vec3(.29,.318,.302)*s*pow(sat(dot(n,h)),27.);
       veil*=.59;
     }else{
-      float lateral=1.-smoothstep(.029,.156,abs(Q.x));
+      vec3 dots=chromatophores(Q,printNormal,spots.rgb-.5);
+      float warmth=dots.r-.31*dots.g;
+      float fleck=smoothstep(.523,.751,dots.g+.147*(grains.a-.5));
+      float papilla=smoothstep(.24,.577,dots.g-.27*dots.b);
+      float stipple=dots.r*.71+dots.g*.29;
+      vec3 printInk=dots*dots*vec3(1.052,1.156,1.212);
+      printInk+=vec3(.006,.005,.003);
+      printInk=mix(printInk,vec3(lum(printInk))*vec3(.94,.95,.728),.146+.19*fleck);
       float arm=step(1.5,part)*(1.-step(3.5,part));
-      float ripple=peak((r-.22-.84*signal)*8.3)*arm;
+      float travel=(signal-.5)*1.36+.5;
+      float ripple=peak((r-travel)*11.4)*arm*smoothstep(.0,.181,r);
+      float front=.47+.373*sin(.513*time+6.74*Q.z)+.148*cos(time*.874-14.7*Q.y);
+      float flush=peak((front-(.471*m.r+.529*spots.b))*8.23);
       float spread=smoothstep(.13,.91,.071+display*1.05+.38*(m.g-.47)+.219*(scatter-.55)+.13*ripple);
       warm=max(.053,spread);
       veil=1.-spread;
@@ -119,6 +145,18 @@ const bodyFragment=common+`
       skin*=.67+.24*smoothstep(.11,.58,pores)+.24*flecks.a;
       skin+=vec3(.25,.149,.094)*smoothstep(.704,.917,grains.g*.37+flecks.r*.63);
       skin*=1.-.42*smoothstep(.648,.934,flecks.b*.74+grains.g*.26);
+      // The high-contrast white patches change size ahead of the body
+      // colour. Leave a warm centre in each expanded pigment cell.
+      float expansion=sat(spread+.35*(scatter-.5)+.31*(warmth-.39)+.12*ripple);
+      float rim=smoothstep(.483,.929,.74*detail.g+.321*papilla+.4*fleck-.137*expansion);
+      vec3 cream=vec3(.896,.697,.439)*(.653+.587*dots.g);
+      vec3 printColour=printInk*mix(vec3(.691,.771,.618),vec3(1.39,1.097,.931),expansion);
+      printColour*=.683+.362*spots.r+.319*detail.b+.124*blot;
+      printColour=mix(printColour,cream,clamp(.361*rim+.446*white+.378*fleck,.0,.891));
+      skin=mix(skin*(.141+1.672*stipple),printColour,.712);
+      skin+=vec3(.113,.052,.027)*smoothstep(.49,.64,warmth)*ripple;
+      skin*=1.-.164*flush*(.22+.78*arousal);
+      skin+=vec3(.082,.051,.022)*flush*papilla;
       if(part<.5){
         ao=info.z;
         // A dusting of white, darker folds by the siphon and a false eye
@@ -133,9 +171,12 @@ const bodyFragment=common+`
       }else if(part==1.){
         // Radiating folds of the hood.
         float furrow=sin(r*22.+s*8.34+4.38*spots.r)+.38*cos(r*37.-7.*s);
-        skin*=.91+.137*furrow;
-        skin*=.49+.53*smoothstep(.021,.28,s);
-        skin=mix(skin,vec3(.89,.563,.212),.57*peak((s-.16)/.068));
+        skin*=.91+.167*furrow+.147*(fleck-.37);
+        skin*=.414+.57*smoothstep(.043,.23,s);
+        float trim=peak((s-.196+.047*(detail.g-.5))/.054);
+        skin=mix(skin,vec3(.683,.417,.157)*(.49+.751*stipple),.433*trim);
+        skin+=vec3(.131,.149,.143)*peak((s-.118)/.039)*(.451+.429*grains.r);
+        skin*=.723+.281*smoothstep(.011,.347,s);
         ao=.81+.19*s;
       }else if(part==2.){
         float stripe=sin(r*63.2+floor(info.w)*5.27+2.27*m.g+.84*sin(r*22.));
@@ -155,11 +196,12 @@ const bodyFragment=common+`
         skin=mix(vec3(.076,.016,.005),vec3(.724,.286,.132),s)*(.94+.16*spots.r);
         ao=.61+.37*s;
       }
-      float height=.0026*spots.r+.0021*detail.g+.00116*grains.g+.00071*grains.b+.0012*pale+.00024*dotting;
+      float height=.00161*spots.r+.00147*detail.g+.00079*grains.g+.00049*grains.b+.00091*pale+.00021*dotting;
+      height+=.00113*papilla+.00037*fleck+.00052*stipple;
       n=relief(P,n,height*mix(1.,.58,warm));
       float reflected=pow(sat(dot(n,h)),37.);
-      spec+=vec3(.41,.356,.299)*reflected*(.55+.58*pores);
-      spec+=vec3(.096,.153,.201)*edge*(.39+.55*pores);
+      spec+=vec3(.267,.251,.206)*reflected*(.47+.58*pores+.17*fleck);
+      spec+=vec3(.082,.118,.157)*edge*(.27+.45*pores+.31*stipple);
     }
     // Sample the exact limestone recipe when watching from the crack.
     // The most exposed cups and ridges retain a trace of the animal's pigment.
@@ -186,60 +228,81 @@ const bodyFragment=common+`
  }`;
 
 export function hideMaterials(w,controls){
- const uniforms={...w.U,...controls,pigment:unit(pigment()),carbonate:w.reef.rock.material.uniforms.carbonate};
+ const uniforms={...w.U,...controls,dapples:unit(w.U.coats?.value.cyanea),pigment:unit(pigment()),carbonate:w.reef.rock.material.uniforms.carbonate};
  const options={uniforms,vertexShader:bodyVertex,fragmentShader:bodyFragment,side:T.DoubleSide};
  return {skin:new T.ShaderMaterial(options),flex:new T.ShaderMaterial({...options,defines:{FLEX:1}})};
 }
 
 const eyeV=common+lens+`
- varying vec3 N,P,local;
+ varying vec3 N,P,local,viewEye;
  void main(){
    P=(modelMatrix*vec4(position,1.)).xyz;
    local=position;
+   viewEye=(cameraPosition-P)*mat3(modelMatrix);
    N=normalize(transpose(mat3(viewMatrix))*normalMatrix*normal);
    gl_Position=projectWet(P);
  }`;
-const eyeF=common+marine+`
- varying vec3 N,P,local;
+const eyeF=common+marine+reflections+`
+ varying vec3 N,P,local,viewEye;
  uniform vec2 gaze;
- uniform float display,arousal,side,lid;
+ uniform float display,arousal,side;
+ uniform sampler2D speckle;
  void main(){
     vec3 n=normalize(N),V=normalize(cameraPosition-P);
-    vec2 p=local.xy-gaze;
+    vec3 eye=normalize(viewEye);
+    vec2 parallax=eye.xy*(.163*sat(local.z)-.051)/(.41+.765*max(.0,eye.z));
+    vec2 p=local.xy-parallax-.811*gaze;
+    // The pupil lies behind a clear dome. Along its horizontal edge the
+    // stroma bends with the aperture, broadening in the dark.
+    float footprint=clamp(length(fwidth(p)),.0003,.57);
+    float dilation=mix(.143,.419,1.-smoothstep(.03,.89,day))+.013*arousal;
+    vec3 grains=texture2D(speckle,p*.213+vec2(.161,.239)*side,-.33).rgb;
+    vec2 aperture=p;
+    aperture.y+=.032*p.x*p.x+.009*sin(p.x*7.+side*.71)+.0037*(grains.g-.38);
+    vec2 b=abs(aperture/vec2(.721,dilation));
+    float slit=pow(pow(b.x,3.68)+pow(b.y,2.23),.434);
+    float theta=atan(aperture.y,aperture.x);
     float r=length(p);
-    float theta=atan(p.y,p.x);
-    // The horizontal pupil opens into a broad ellipse as the room darkens.
-    float dilation=mix(.154,.572,1.-smoothstep(.03,.89,day))+.035*arousal;
-    vec2 b=abs(p/vec2(.754,dilation));
-    float pupil=pow(pow(b.x,3.26)+pow(b.y,2.17),.404);
-    vec3 noise=texture2D(stone,p*.43+side*.23).rgb;
-    float wav=sin(theta*4.16+r*7.)+.69*sin(theta*6.+r*2.)+2.49*noise.b;
-    float filaments=sin(theta*71.0+9.*r+wav)+.44*sin(theta*37.-12.*r+.9*wav);
-    float corona=peak((pupil-1.227)/.403);
-    vec3 iris=mix(vec3(.091,.024,.008),vec3(.551,.304,.059),noise.r);
-    iris=mix(iris,vec3(.461,.493,.237),.61*sat(.52-.73*p.y)*noise.g);
-    iris*=.53+.17*filaments+.57*noise.b;
-    iris+=vec3(.141,.086,.021)*corona*(.68+.59*noise.g);
-    iris*=1.-smoothstep(.641,.976,r)*.86;
-    iris*=1.-.58*smoothstep(.12,.87,local.y);
-    float inner=pupil+(noise.b-.5)*.065;
-    vec3 c=mix(vec3(.0021,.0033,.0041),iris,smoothstep(.97,1.03,inner));
-    c+=vec3(.118,.097,.029)*peak((inner-1.057)/.036);
-    c+=vec3(.074,.096,.139)*peak((r-.826)/.024)*smoothstep(-.13,.64,-p.y);
+    float turn=theta/(2.*PI);
+    float edge=clamp(footprint*1.97,.013,.13);
+    float pupil=1.-smoothstep(1.-edge,1.+edge,slit);
+    vec2 spiral=vec2(4.*turn+.018*grains.r,.17*r+.013*side);
+    vec3 threads=texture2D(stone,spiral,-.23).grb;
+    vec3 noise=texture2D(stone,p*.717+side*.271).rgb;
+    float reach=1.-smoothstep(.013,.069,footprint);
+    float wav=sin(theta*6.+r*12.)+.76*sin(theta*4.+r*2.);
+    float stripe=cos(theta*81.+8.13*threads.r+1.17*wav-4.*r)+.52*cos(theta*226.+6.*noise.b+5.*r);
+    float iris=sat(.22+1.32*(threads.x-.41)+.64*(noise.g-.48)+.106*stripe*reach+.28*grains.g);
+    float corona=peak((slit-1.224)/.413);
+    vec3 gold=mix(vec3(.133,.072,.026),vec3(1.173,.783,.299),iris);
+    vec3 patina=mix(vec3(.047,.048,.028),vec3(.777,.774,.494),noise.r+.213*stripe*reach);
+    vec3 c=mix(gold,patina,.42*smoothstep(-.18,.55,noise.g-.42-p.y));
+    c*=.67+.613*grains.r+.217*(threads.b-.37);
+    c+=vec3(.369,.251,.137)*corona*(.257+.67*threads.b);
+    c*=.404+.49*sat(.47-.77*local.y);
+    c*=.848+.24*grains.r;
+    c+=vec3(.26,.217,.103)*smoothstep(.54,.661,grains.g)*reach;
+    float low=1.-smoothstep(.1,.33,p.y);
+    c*=.29+.719*(1.-smoothstep(.52,.91,r+.228*abs(p.y)));
+    c*=.61+.39*(1.-smoothstep(.05,.461,local.y));
+    vec3 ink=vec3(.0019,.0031,.0036)+vec3(.008,.014,.012)*peak((slit-.72)/.22)*low;
+    c=mix(c,ink,pupil);
+    c+=vec3(.149,.107,.047)*peak((slit-1.024)/.039)*(1.21-.59*abs(b.x))*threads.x;
+    float exposure=.076+.679*display;
+    vec3 lit=c*exposure*mix(vec3(.036,.070,.121),vec3(1.,.952,.873),day);
+    // The two highlights come from the room and the reflected reef.
+    vec3 ref=tearFilm(P,V,n,footprint);
     vec3 rfl=reflect(-V,n);
-    float fres=pow(1.-sat(dot(n,V)),2.44);
-    float catchLight=pow(sat(dot(rfl,normalize(vec3(.173,.78,.595)))),121.);
-    float stripe=peak((rfl.y-.628)/.074)*peak((rfl.x-.11)/.36);
-    float glow=peak(length((local.xy-vec2(-.198*side,.275))*vec2(18.,22.)));
-    vec3 filmic=vec3(.026,.119,.19)*(.47*pow(sat(n.y),3.)+.61*fres);
-    filmic+=vec3(1.43,1.92,2.16)*(catchLight*.76+glow*.52+stripe*.25);
-    filmic+=vec3(.037,.127,.169)*peak((p.y+.27-.37*p.x*p.x)/.146)*(.31+noise.g);
-    c*=.39+.67*(1.-smoothstep(.16,.92,abs(local.y)+.67*abs(local.x)));
-    c*=.63+.34*sat(1.-dot(local.xy,local.xy));
-    vec3 lit=c*(.104+.65*display)*mix(vec3(.042,.079,.134),vec3(1.,.94,.861),day);
-    lit+=filmic*(.27+.59*display)*(.16+.84*day);
-    lit+=vec3(.267,.419,.593)*peak(length((local.xy+vec2(-.32*side,-.146))*vec2(11.,26.)))*(.26+.65*display);
-    lit*=1.-smoothstep(.81,1.,length(local.xy))*.81;
+    float sky=peak((rfl.y-.729)/.046)*peak((rfl.x-.09)/.309);
+    float glint=pow(sat(dot(rfl,normalize(vec3(.236,.69,.717)))),631.);
+    float streak=peak((rfl.y-.501-.126*(rfl.x-.1))/.059)*peak((rfl.x-.413)/.147);
+    float caress=peak(length((local.xy-vec2(-.201*side,.147))*vec2(18.,25.)));
+    float haze=peak(length((local.xy-vec2(-.189*side,.141))*vec2(6.,11.)));
+    vec3 gloss=1.117*ref+vec3(.76,.914,1.)*(.171*sky+.88*glint+.147*streak+.389*caress+.026*haze);
+    float hood=smoothstep(.18,.97,length(local.xy*vec2(.9,1.612)));
+    lit+=gloss*(.19+.83*display)*(.131+.869*day)*(1.-.72*hood);
+    lit+=vec3(.033,.079,.111)*peak((local.y+.138-.181*local.x*local.x)/.095)*(.31+.627*noise.g)*exposure*day;
+    lit*=1.-.66*hood;
     gl_FragColor=oceanColor(lit,P);
  }`;
 
@@ -247,28 +310,39 @@ const eyeF=common+marine+`
 function hood(){
  const pos=[],index=[],attrs=[];
  const rows=[[.0231,.0144,.0193],[.0248,.0157,.0219],[.0274,.0181,.0224],[.0298,.0203,.0199],
-    [.0307,.0216,.0183],[.0327,.0246,.0187],[.0354,.0278,.0181],[.0376,.0294,.0142],[.0398,.0328,.0081],
+    [.0307,.0216,.0183],[.0327,.0246,.0187],[.0354,.0278,.0181],[.0376,.0294,.0157],[.0398,.0328,.0101],
     [.0415,.0352,.0018],[.042,.0363,-.009],[.041,.035,-.023]];
- const N=72;
- for(let j=0;j<rows.length;j++){
-   const [rx,ry,z]=rows[j],t=j/(rows.length-1);
+ const N=132,H=37,smoothLid=t=>.294+.686*Math.sin(t*PI);
+ const curve=rows.map((r,i)=>[i/(rows.length-1),...r]);
+ for(let j=0;j<=H;j++){
+   const t=j/H,[rx,ry,z]=key(t,curve,.92);
    for(let i=0;i<=N;i++){
      const a=(i/N-.5)*TAU,c=Math.cos(a),s=Math.sin(a);
-     const bump=.00088*Math.sin(17*a+.71*j)+.00067*Math.cos(9*a-j*.36);
+     const bulgeMask=smoothLid(t);
+     const bump=bulgeMask*(.00061*Math.sin(17*a+.83*Math.sin(3*a)+6.1*t)+.00039*Math.cos(9*a-5.17*t)
+                +.00036*Math.sin(23*a+.71*Math.cos(11*a)+2.18*t)+.00019*Math.sin(38*a-4.7*t));
      const bulge=.0046*Math.pow(Math.max(0,s),2)*Math.sin(t*PI);
-     pos.push((rx+.48*bump)*c,(ry+bump)*s+.00069*c,z+bump+bulge-.0081*t*c*c);
+     pos.push((rx+.47*bump)*c,(ry+bump)*s+.00026*c-.00169*c*c,z+bump+bulge-.0081*t*c*c-.0038*t*t);
      attrs.push(1,a,t,s);
      if(i&&j){let k=(N+1)*j+i;index.push(k-N-2,k-1,k,k-N-2,k,k-N-1)}
    }
  }
- return meshData(pos,index,null,null,{traits:[attrs,4]});
+ const g=meshData(pos,index,null,null,{traits:[attrs,4]});
+ // The angular attribute unwraps at the canthus. Weld the normals only.
+ const n=g.attributes.normal;
+ for(let j=0;j<=H;j++){
+   const i=j*(N+1);
+   const a=v().fromBufferAttribute(n,i).add(v().fromBufferAttribute(n,i+N)).normalize();
+   for(const k of [i,i+N])n.setXYZ(k,a.x,a.y,a.z);
+ }
+ return g;
 }
 export function newEye(w,controls,root,material,side){
  const mount=new T.Group(),gaze=new T.Vector2(0,0);
  mount.position.set(side*.083,.123,.052);
  mount.rotation.set(-.039,side*.758,0,'YXZ');root.add(mount);
- const uniforms={...w.U,...controls,side:unit(side),gaze:unit(gaze)};
- const ball=put(mount,new T.SphereGeometry(1,48,38),new T.ShaderMaterial({
+ const uniforms={...w.U,...controls,speckle:unit(w.U.coats?.value.cyanea),side:unit(side),gaze:unit(gaze)};
+ const ball=put(mount,new T.SphereGeometry(1,78,58),new T.ShaderMaterial({
    uniforms,vertexShader:eyeV,fragmentShader:eyeF}),'Octopus · horizontal pupil');
  ball.scale.set(.0271,.0236,.0237);ball.position.z=.00236;
  const rim=put(mount,hood(),material,'Octopus · orbital hood');

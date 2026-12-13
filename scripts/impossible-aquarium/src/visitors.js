@@ -1,11 +1,12 @@
 import * as T from 'three';
-import {v,rng,col,put,TAU,PI,up,smooth,mix,damp,gate} from './base.js';
+import {v,rng,col,put,PI,up,smooth,damp,gate} from './base.js';
 import {MeshBatch,colonyShader} from './tissue.js';
 import {crab} from './porter.js';
 import {scallop} from './disco.js';
+import {branchia} from './branchia.js';
 import {parchment} from './parchment.js';
 
-const ivory=col(0xffe5b4),purple=col(0x3e2641);
+const ivory=col(0xffe5b4);
 const scratch=v();
 function inhabitant(w,root,B,name,mat=colonyShader(w.U)){
  const mesh=put(root,B.make(),mat,name);
@@ -57,37 +58,13 @@ function fanWorm(w){
  // A pair of coiled crowns. Each radiole carries two rows of pinnae.
  const p0=w.reef.site(v(1.436,-1.538,-4.83),v(0,0,1));
  const tip=p0.p.clone().add(v(-.04,.113,-.134)),root=new T.Group(),crown=new T.Group();
- const plum=col(0xc52947),cream=col(0xffe6af),R=rng(573);
- const B=new MeshBatch(),tube=new MeshBatch();
+ const tube=new MeshBatch();
  const cloud=mysids(w,root,tip);
  let n=v(-.091,.72,-.69).normalize();
  parchment(tube,p0.p,tip,n);
  inhabitant(w,root,tube,'Parchment tube');
- for(let s of [-1,1])for(let j=0;j<35;j++){
-   let k=j/34,a=k*TAU*1.27;
-   let start=v(s*.009,-.003,.004);
-   let d=v(s*Math.cos(a)*.86,.85+1.16*k,Math.sin(a)).normalize();
-   const side=v(-s*Math.sin(a),0,Math.cos(a));
-   let len=R(.089,.11)*(1.-.29*k);
-   let path=[],r=[];
-   for(let l=0;l<=26;l++){
-     let t=l/26;
-     let h=start.clone().addScaledVector(d,t*len);
-     h.y+=.009*Math.sin(t*2.5+1.3*k)*t;
-     h.x+=s*.038*t*t;
-     path.push(h);r.push(mix(.00147,.00041,t));
-     if(l<3)continue;
-     for(let f of [-1,1]){
-       let P=h.clone().addScaledVector(side,f*(.0041+.0049*Math.sin(PI*t))).addScaledVector(d,.004);
-       const bar=(l+Math.floor(3*k))%9;
-       const pigment=bar<2?purple:bar<5?plum:cream;
-       B.tube([h,P],[.00088,.00024],pigment,pigment.clone().lerp(cream,.44),2,.0059,4,k,t,t+.04);
-     }
-   }
-   B.tube(path,r,plum,cream,2,.0059,6,k);
- }
  w.fauna.add(root);root.add(crown);crown.position.copy(tip);crown.quaternion.setFromUnitVectors(up,n);
- inhabitant(w,crown,B,'Christmas fan');
+ const unfold=branchia(w,crown,tip);
  let still=0,aperture=0;
  const previous=v(),view=v(),last=v();
  function update(t,e,dt,reset){
@@ -104,14 +81,13 @@ function fanWorm(w){
    root.visible=d<5.34;
    cloud.update(still,e,open);
    crown.quaternion.setFromUnitVectors(up,n);
-   crown.rotateZ(.054*Math.sin(e*.67)+.027*Math.sin(e*1.341));
-   crown.rotateX(.11*Math.sin(e*.416)+.041*Math.cos(1.28*e));
+   crown.rotateZ(aperture*(.046*Math.sin(e*.67)+.023*Math.sin(e*1.341)));
+   crown.rotateX(aperture*(.057*Math.sin(e*.416)+.029*Math.cos(1.28*e)));
    crown.visible=aperture>.013;
-   crown.scale.set(.14+.86*aperture,.097+.903*aperture,.14+.86*aperture);
-   crown.position.copy(tip).addScaledVector(n,-.029*(1.-aperture));
+   unfold(aperture,d);
    previous.copy(w.camera.position);last.copy(view);
  }
- return {tip,root,crown,cloud,update,get still(){return still}};
+ return {tip,root,crown,cloud,update,get aperture(){return aperture},get still(){return still}};
 }
 
 export function visitors(w){

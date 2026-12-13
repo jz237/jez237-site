@@ -1,229 +1,148 @@
 // A visitor from the deep side of the sphere. +Z is the direction of
 // travel. Rings are cross sections through the pectoral fins and body.
 import * as T from 'three';
-import {v,key,gate,smooth,mix,unit,put,TAU,PI,clamp,meshData} from './base.js';
+import {v,key,gate,smooth,unit,put,clamp} from './base.js';
 import {common,lens,marine} from './light.js';
 
-const half=1.43;
-const outline=[
- // Span, leading and trailing edges, thickness, section camber.
- [0,.489,-.714,.160,.021],[.069,.499,-.656,.153,.017],[.138,.504,-.549,.135,.014],
- [.193,.498,-.468,.111,.011],[.221,.475,-.406,.101,.009],
- [.26,.383,-.348,.086,.012],[.297,.323,-.322,.077,.011],
- [.371,.258,-.296,.062,.008],[.53,.163,-.276,.048,.004],
- [.728,.047,-.273,.035,.003],[.92,-.079,-.298,.027,-.001],
- [1.12,-.23,-.369,.018,-.005],[1.29,-.365,-.433,.011,-.008],
- [1.39,-.435,-.465,.008,-.011],[half,-.468,-.471,.001,-.014]
-];
-function anatomy(small){
- const points=[],shape=[],faces=[],rest=[];
- function patch(n,m,fn,closed=true){
-   const off=points.length/3,width=closed?m:m+1;
-   for(let i=0;i<=n;i++)for(let j=0;j<width;j++){
-     let [x,y,z,a,b,c,part]=fn(i/n,j/m,i,j);
-     points.push(x,y,z);rest.push(x,y,z);
-     shape.push(a,b,c,part);
-     if(i>0&&j<m){
-       let p=off+(i-1)*width+j,q=p+width,cut=j===width-1?1-width:1;
-       faces.push(p,q,p+cut,q,q+cut,p+cut);
-     }
-   }
- }
- const columns=small?90:138,rows=small?40:64;
- patch(columns,rows,(u,r)=>{
-   let h=u*2-1,x=h*(.672+.758*Math.abs(h)),s=Math.abs(x);
-   const [leading,trailing,height,arc]=key(s,outline,.96);
-   let a=TAU*r,portion=.5-.5*Math.cos(a);
-   const t=Math.sin(a),crest=1-portion,central=1-smooth(.093,.236,s);
-   let z=mix(leading,trailing,portion);
-   let y=height*t*(.536+1.242*crest);
-   y+=arc*(1-.76*Math.cos(2*a));
-   const ridge=Math.exp(-s*s*340)*smooth(.136,-.412,z);
-   y+=ridge*.036*smooth(-.56,.2,t);
-   if(t<0){
-     y*=1.-.34*central;
-     // Five pairs of curved ventral gill slits.
-     let gill=0;
-     for(let k=0;k<5;k++){
-       let q=s-.142+.014*k,w=(z-.262+.073*k-.46*q+q*q*3.1)*181.;
-       gill+=Math.exp(-w*w)*Math.exp(-Math.pow(q*12.8,4));
-     }
-     y+=.006*gill;
-   }
-   const gape=1.-smooth(.142,.19,s);
-   z-=.046*gate(t,-.214,-.019,.012,.216)*gape*smooth(.88,.976,crest);
-   return [x,y,z,t,portion,s/half,0];
- });
- const count=points.length/3;
- // The cephalic lobes are curled ribbons, with pale interiors and a
- // narrow dark seam along the outer lips. Their tips flex independently.
- for(const side of [-1,1]){
-   patch(22,19,(s,u)=>{
-     const angle=(-.08+1.84*u)*PI-.86*s, radius=.059*(1.-.61*s*s);
-     let x=.193-.037*s+.023*Math.sin(3.8*s);
-     let y=.016-.097*s*s+.015*Math.sin(3.76*s);
-     let z=.368+.397*s-.064*Math.pow(s,4);
-     x+=Math.cos(angle)*radius;
-     y+=Math.sin(angle)*radius*(1.56-.59*s);
-     z-=.021*s*Math.cos(angle);
-     return [side*x,y,z,s,u,side,1];
-   },false);
-   // Eye, rim above the spiracle and iris.
-   for(let k=0;k<2;k++){
-     patch(14,21,(u,r)=>{
-       const a=PI*(u-.5),b=TAU*r,y=Math.sin(a),z=Math.cos(a)*Math.sin(b),x=Math.cos(a)*Math.cos(b);
-       const rx=k?.021:.052,ry=k?.019:.049,rz=k?.023:.065;
-       return [side*((k?.254:.214)+rx*x),.018+ry*y,(k?.443:.428)+rz*z,x,y,z,k?3:2];
-     });
-   }
-   // Small pelvic fins immediately in front of the tail root.
-   patch(9,14,(s,u)=>{
-     const x=.035+.131*s,z=-.489-.144*s+.154*Math.cos(u*TAU)*(1.-s*s);
-     return [side*x,.001+.017*Math.sin(u*TAU)*(1.-s*s),z,s,u,side,4];
-   });
- }
- patch(17,20,(s,u)=>{
-   const z=-.533-.197*s+.128*Math.cos(u*TAU)*(1.-s);
-   return [.019*(1.-s)*Math.sin(u*TAU),.037+.163*s,z,s,u,0,4];
- });
- patch(46,10,(s,u)=>{
-   let r=.0027+.015*Math.pow(1.-s,6)+.004*(1.-s);
-   return [r*Math.cos(u*TAU),.028+r*Math.sin(u*TAU),-.64-s*1.52,s,u,0,5];
- });
- const g=meshData(points,faces,null,null,{cut:[shape,4],rest:[rest,3]});
- g.attributes.position.setUsage(T.DynamicDrawUsage);g.attributes.normal.setUsage(T.DynamicDrawUsage);
- const ref=g.attributes.rest.array,verts=g.attributes.position.array;
- const body=g.attributes.cut.array;
- function deform(t,bank,yawRate,pitchRate){
-   const beat=t*1.715+.58*Math.sin(.614*t)+.172*Math.sin(.817*t-1.92);
-   const heft=.93+.178*Math.sin(.63*t-.4);
-   // Integrate the wave from root to tip by arc length. The trailing
-   // edge follows the leading edge, even when the wing bends back on itself.
-   for(const side of [-1,1]){
-     let j=columns*.5,dx=0,dy=0,last=0;
-     for(let k=0;k<=columns*.5;k++,j+=side){
-       const start=j*rows,x=Math.abs(ref[start*3]),span=x/half;
-       const sweep=smooth(.15,1,span);
-       let phase=beat-1.82*span+side*bank*.226;
-       const theta=heft*(1.31*Math.sin(phase)+.112+.081*Math.cos(phase*2.061))*
-                   smooth(.128,.638,span)+.113*span*Math.sin(t*.72+2.15+side);
-       const co=Math.cos(theta),sn=Math.sin(theta);
-       dx+=(x-last)*co;dy+=(x-last)*sn;last=x;
-       let lag=-.2*(1.-smooth(.518,1,span))*Math.cos(phase-.41)*smooth(.1,.57,span);
-       for(let i=start;i<start+rows;i++){
-         let k3=i*3,thick=ref[k3+1]+lag*(body[i*4+1]-.35);
-         verts[k3]=side*(dx-sn*thick);
-         verts[k3+1]=dy+co*thick+.022*sweep*Math.sin(beat-2.1*span);
-         verts[k3+2]=ref[k3+2]-.02*sweep*sn;
-       }
-     }
-   }
-   for(let i=count;i<verts.length/3;i++){
-     const j=i*3,k=i*4,s=body[k],part=body[k+3];
-     if(part===5){
-       const curl=s*s;
-       verts[j]=ref[j]+curl*(1.3*yawRate+.173*Math.sin(t*1.49-3.48*s));
-       verts[j+1]=ref[j+1]+s*(-.11+.059*Math.cos(beat-3.37*s))-curl*pitchRate*.52;
-       verts[j+2]=ref[j+2]+.078*curl*(.35+Math.abs(yawRate));
-     }else if(part===1){
-       const side=body[k+2];
-       verts[j]=ref[j]+side*s*s*(.019*Math.sin(t*2.1+.5*side));
-       verts[j+1]=ref[j+1]+.023*s*s*Math.sin(t*1.48+side*.251);
-     }
-   }
-   g.attributes.position.needsUpdate=true;g.computeVertexNormals();
- }
- return {g,deform};
-}
+import {anatomy} from './mobula.js';
 
-const vertex=common+lens+`
- attribute vec4 cut;
+const vertex=common+lens+/*glsl*/`
+ attribute vec4 cut,chart,respire;
  attribute vec3 rest;
  varying vec3 P,N,base;
- varying vec4 section;
+ varying vec4 section,st,edge;
  void main(){
-   section=cut;base=rest;
+   section=cut;st=chart;edge=respire;base=rest;
    P=(modelMatrix*vec4(position,1.)).xyz;
    N=mat3(modelMatrix)*normal;
    gl_Position=projectWet(P);
  }
 `;
-const fragment='#define SWIMMER\n'+common+marine+`
+const fragment='#define SWIMMER\n'+common+marine+/*glsl*/`
  varying vec3 P,N,base;
- varying vec4 section;
+ varying vec4 section,st,edge;
  uniform float passing;
- float freckle(vec2 q,float rate){
-   vec2 p=q*rate;
-   vec2 i=floor(p),j=fract(p);
-   float r=hash(i+1.2);
-   return step(.65,r)*(1.-smoothstep(.036,.07+.126*hash(i-3.6),
-      length(j-.18-.64*vec2(hash(i),hash(i+4.5)))));
+ uniform sampler2D markings;
+ uniform samplerCube garden;
+ vec3 lensColour(vec3 n,vec3 v,float rim){
+   vec2 uv=section.xy;
+   vec2 spot=uv-vec2(.077*sin(.927*time)+.063*sin(.29*time),.079+.118*sin(.4*time));
+   float polar=atan(spot.y,spot.x);
+   vec4 l=texture2D(stone,uv*.622+.114);
+   float spoke=.5+.5*cos(131.*polar+4.2*l.r+2.*l.g);
+   float distance=length(spot*vec2(.97,1.23));
+   float border=1.-smoothstep(.689,.892,length(uv));
+   float slit=length(spot*vec2(1.08,1.73));
+   float pupil=1.-smoothstep(.448,.528,slit);
+   vec3 pigment=mix(vec3(.067,.052,.038),vec3(.349,.284,.117),.23+.524*l.g+.192*spoke);
+   pigment*=.276+.418*peak((distance-.529)*7.2)+.29*spoke;
+   vec3 dark=vec3(.003,.007,.009);
+   vec3 iris=mix(dark,pigment,border*(1.-pupil));
+   vec3 r=reflect(-v,n);
+   vec3 env=textureCube(garden,normalize(P+3.86*r),1.39).rgb;
+   float roof=pow(sat(dot(r,normalize(vec3(.079,.963,-.263)))),31.);
+   float dotLight=pow(sat(dot(normalize(sun+v),n)),316.);
+   vec3 wet=vec3(.134,.176,.264)*(.019+.061*sat(r.y)+.267*rim);
+   wet+=env*(.031+.163*sq(rim));
+   wet+=vec3(.617,.89,1.)*(.243*roof+1.74*dotLight);
+   float highlight=pow(sat(dot(r,normalize(vec3(.724*sign(base.x),.623,.289)))),138.);
+   float glare=pow(sat(dot(r,normalize(vec3(.367*sign(base.x),.56,.743)))),46.);
+   wet+=vec3(.903,.967,1.)*(1.31*highlight+.071*glare);
+   return iris*illumination(P,n,.779,.021)+wet*(.11+.89*day)*(.712+.288*border);
  }
  void main(){
    vec3 eye=cameraPosition-P;float dist=length(eye);
-   float hold=passing*smoothstep(.037,.21,dist);
+   float hold=passing*smoothstep(.021,.079,dist);
    if(hold<.999&&hold<hash(gl_FragCoord.xy))discard;
    eye/=max(dist,.0001);
    vec3 n=normalize(N);
-   if(dot(n,eye)<.0)n=-n;
+   // Face normals still point out of the closed disc at grazing angles.
+   if(section.w>.5&&dot(n,eye)<.0)n=-n;
    vec3 h=normalize(eye+sun);
-   float rim=1.-max(0.,dot(n,eye));
-   float s=abs(base.x),z=base.z,f=section.x,c=section.y;
+   float rim=1.-sat(dot(n,eye));
+   float s=abs(base.x),z=base.z,f=section.x,c=section.y,part=section.w;
    vec2 uv=base.xz+base.yy*vec2(.43,1.36);
    vec3 blot=noise3(uv*2.66);
-   float sand=noise3(uv*19.22).b;
-   float grit=(sand-.5)+.34*(blot.b-.5);
-   vec3 deep=vec3(.008,.016,.022)*(.79+.57*blot.r);
-   vec3 white=vec3(.64,.68,.62);
-   float black=1.,spark=.034,extra=0.;
-   if(section.w<.5){
-     float below=1.-smoothstep(-.31,-.067,f-.204*(blot.x-.4));
-     float shoulder=s-.127+z*.37+(blot.x-.5)*.11;
-     float V=smoothstep(.001,.127,shoulder)*smoothstep(.114,.28,z+.37*s);
-     V*=1.-smoothstep(.392,.58,z+.36*s+.061*(blot.y-.5));
-     V*=1.-smoothstep(.422,.9,s);
-     float tip=smoothstep(.71,.97,c)*(.37+.21*blot.y);
-     float belly=1.-smoothstep(.617,.961,c+(blot.y-.53)*.18);
-     belly*=1.-smoothstep(.73,1.,section.z);
-     float track=s-.147+z*.124;
-     float dust=peak(track*8.)*smoothstep(.41,.94,c);
-     float spots=freckle(base.xz+grit*.0018,21.)+.64*freckle(base.xz+.005*grit,43.);
-     float chin=peak(s*9.)*peak((z-.111)*5.24);
-     black=mix(1.-min(1.,V*.66+tip),1.-belly*(1.-.87*sat(spots*(.67*dust+chin+.15))),below);
-     // Face and countershading. The white gill lips interrupt the
-     // dark markings behind the mouth.
-     if(f<.0&&s<.312&&z>-.24){
-       for(int k=0;k<5;k++){
-         float x=float(k),q=s-.142+.014*x;
-         float u=z-.262+.073*x-.46*q+q*q*3.1;
-         float slit=1.-smoothstep(.062,.088,abs(q));
-         float mark=(1.-smoothstep(.003,.009+.003*blot.x,abs(u)))*slit;
-         black=mix(black,1.,mark);
-         white*=1.-.21*peak((u-.013)*73.)*slit;
-         white+=.113*slit*peak((u+.011)*184.);
-       }
-     }
-     float lip=(1.-smoothstep(.154,.196,s))*(1.-smoothstep(.056,.14,abs(f)))*(1.-smoothstep(.01,.04,c));
-     black=max(lip,black);
-     deep*=1.-.95*lip;
-     spark*=1.-lip;
-   }else if(section.w<1.5){
-     black=.08+.86*smoothstep(.06,.235,c)*(1.-smoothstep(.86,.97,c));
-     black*=.4+.6*smoothstep(-.047,.014,base.y);
-   }else if(section.w<2.5){
-     black=smoothstep(-.031,.0,base.y);
-   }else if(section.w<3.5){
-     float d=length(section.yz*vec2(1.41,1.));
-     float ring=smoothstep(.34,.46,d)*(1.-smoothstep(.74,.91,d));
-     black=1.;
-     deep=vec3(.001,.002,.003)+ring*vec3(.039,.063,.054)*(.8+.38*blot.r);
-     spark=.79;extra=.031*sq(rim);
+   vec3 grain=noise3(uv*33.29+.471);
+   vec3 denticle=noise3(uv*87.96-.132);
+   float grit=grain.b-.5+.43*(blot.b-.5);
+   vec3 deep=vec3(.012,.016,.023)*(.69+.57*blot.r);
+   vec3 white=vec3(.693,.723,.744);
+   float sparkle=.033,ao=.956,thin=.087;
+   vec3 albedo=deep;
+   if(part==.0){
+     vec3 top=texture2D(markings,st.xy).rgb;
+     vec3 bottom=texture2D(markings,st.xz).rgb;
+     top=top*top*vec3(.794,.859,.944)+vec3(.001,.003,.004);
+     bottom=bottom*bottom*vec3(.983,1.049,1.107);
+     float upper=smoothstep(-.229,.048,f+.059*(blot.g-.5));
+     float edgeWear=peak((.991-c)*128.);
+     albedo=mix(bottom,top,upper);
+     albedo*=1.-.197*edgeWear;
+     float rimDist=c+.0017*(grain.g-.5)+.013*(blot.x-.5)-.008*peak(s*11.);
+     float mouth=(1.-smoothstep(.112,.228,s))*(1.-smoothstep(.001,.053-.019*upper,rimDist));
+     float seam=peak((c-.001)*144.);
+     float lip=mouth*seam;
+     float crown=smoothstep(.0,.138,f);
+     mouth*=1.-.918*crown;
+     albedo=mix(albedo,white*(.489+.297*blot.g),mouth*(.339+.48*peak(c*173.)));
+     float line=peak((c-.0014)*847.);
+     albedo*=1.+mouth*(.179*line-.127*peak((c-.0073)*332.));
+     albedo=mix(albedo,vec3(.269,.225,.224),.37*lip*(1.-crown));
+     albedo=mix(albedo,vec3(.106,.029,.034),smoothstep(.01,.69,edge.x));
+     float ruga=cos(173.*base.x+1.38*grain.g+41.*base.z);
+     albedo*=1.+mouth*.231*edge.x*ruga;
+     albedo*=1.-.939*smoothstep(.348,.971,edge.x);
+     float inlet=pow(max(.0,edge.z),.67);
+     albedo=mix(albedo,vec3(.063,.033,.034),inlet);
+     albedo*=1.-.947*smoothstep(.67,1.,inlet);
+     ao*=1.-.793*max(edge.x,edge.z);
+     sparkle*=1.-.84*max(inlet,edge.x);
+     thin=.057+.164*smoothstep(.531,.994,section.z);
+     // Small differences in the plate's brightness influence roughness.
+     sparkle*=.75+.36*grain.g;
+     n=normalize(n+vec3(.034,.012,.026)*(top-bottom)*.21);
+   }else if(part<1.5){
+     float edge=smoothstep(.149,.397,c)*(1.-smoothstep(.862,.99,c));
+     float crown=smoothstep(-.057,.017,base.y);
+     float dark=edge*(.17+.83*crown)*(.91+.097*blot.g)*(1.-.61*st.x);
+     float seam=sin(43.*c+11.*f+1.09*grain.b);
+     albedo=mix(white*(.719+.29*grain.g),deep,clamp(dark,.0,1.));
+     albedo*=.817+.084*seam+.126*grit+.123*blot.g;
+     albedo*=.631+.369*smoothstep(.123,.51,f);
+     albedo+=vec3(.182,.147,.133)*peak((c-.913)*42.)*smoothstep(.14,.79,f);
+     albedo*=1.-.319*st.x;
+     thin=.181+.137*f;
+     ao=.969-.381*st.x-.228*(1.-smoothstep(.15,.39,f));
+   }else if(part<2.5){
+     float ridge=smoothstep(-.61,.199,c+.392*(blot.r-.5));
+     albedo=mix(white,deep,.39+.61*ridge);
+     albedo=mix(albedo,deep,smoothstep(.413,.741,f)*.983);
+     float line=cos(38.68*f+1.41*grain.b+.71*section.z);
+     albedo*=.69+.29*grain.g+.167*line;
+     albedo+=vec3(.043,.054,.058)*peak((f-.834)*15.1);
+     ao=.63+.243*smoothstep(.0,.847,f);
+   }else if(part<3.5){
+     gl_FragColor=oceanColor(lensColour(n,eye,rim),P);return;
+   }else if(part<4.5){
+     albedo=mix(deep,white,section.z==.0?.0:(1.-smoothstep(-.017,-.001,base.y))*.681);
+   }else if(part>5.5){
+     float ring=peak((f-.706-.11*grit)*4.92);
+     float hole=1.-smoothstep(.367,.57,f+.141*grit);
+     float seam=.51+.417*c+.14*blot.g;
+     albedo=mix(deep,white,(.068+.394*ring)*seam*(1.-hole));
+     albedo*=1.-.82*hole;
+     ao=.361+.547*smoothstep(.387,.69,f);
    }
-   vec3 albedo=mix(white,deep,sat(black))*(.967+.194*grit+.16*(blot.g-.5));
-   vec3 lit=illumination(P,n,.96,.055);
-   float gloss=pow(max(0.,dot(n,h)),section.w>2.5&&section.w<3.5?206.:46.);
-   vec3 color=albedo*lit+spark*vec3(.71,.943,1.1)*(gloss*1.09+sq(rim)*.36)*(.76+.21*grit)*(.2+.8*day);
-   color+=vec3(.64,.84,1.)*(.014*rim+.005+extra)*(.082+.91*day);
+   albedo*=.956+.226*grit+.184*(denticle.g-.5)+.089*(blot.g-.5);
+   float fine=1.-smoothstep(.0008,.0032,length(fwidth(base)));
+   n=normalize(n+.042*(grain-.5)+fine*.086*(denticle-.5));
+   vec3 lit=illumination(P,n,ao,thin);
+   float gloss=pow(sat(dot(n,h)),64.);
+   float sheen=pow(sat(dot(n,normalize(eye+vec3(.43,.829,-.449)))),29.);
+   vec3 coat=vec3(.717,.868,.927)*sparkle*(.79+.207*grit)*(1.04*gloss+.36*sheen+sq(rim)*.531);
+   vec3 color=albedo*lit+coat*(.053+.947*day);
+   color+=vec3(.513,.814,1.)*(.0107*rim+.0024)*(.061+.938*day)*ao;
    gl_FragColor=oceanColor(color,P);
  }
 `;
@@ -249,7 +168,7 @@ function orientation(t){
 export function manta(w){
  const {g,deform}=anatomy(w.mobile);
  const passing=unit(0);
- const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,uniforms:{...w.U,passing}});
+ const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,uniforms:{...w.U,passing,markings:unit(w.U.coats?.value.mobula)}});
  const fish=put(w.fauna,g,material,'Visitor above the channel');
  fish.visible=false;fish.frustumCulled=false;
  const center=fish.position;
@@ -300,14 +219,16 @@ export function manta(w){
      [7.21,-.251,-2.494,-4.722,-.264,-3.901,-3.131,43],
      [8.46,-.273,-2.413,-4.608,-.176,-3.635,-2.738,44],
      [9.89,-.357,-2.108,-4.277,.044,-2.65,-2.214,48],
-     [11.04,-.414,-1.797,-3.917,.711,-1.268,-1.823,52],
-     [12.45,-.469,-1.399,-3.499,1.659,.69,-2.192,56],
-     [13.81,-.428,-1.113,-3.103,2.026,2.164,-2.49,57],
-     [16.42,.083,-.775,-2.169,2.346,2.354,-.988,56],
-     [19.36,.503,-.416,-1.174,1.484,1.789,.641,58],
-     [21.8,.636,-.315,-.497,.424,1.511,1.362,66],
-     [23.92,.561,-.251,-.187,.233,1.265,1.63,65],
-     [26.91,.466,-.308,.006,.392,.837,1.79,59],
+     [11.04,-.414,-1.727,-3.851,.711,-1.281,-1.823,52],
+     [12.45,-.469,-1.168,-3.267,1.659,.71,-2.192,56],
+     [13.81,-.415,-.582,-2.563,2.026,2.13,-2.452,56],
+     [16.42,.127,.536,-1.032,2.341,2.263,-.929,49],
+     [18.13,.558,.891,-.259,2.009,1.991,.222,44],
+     [19.6,.664,.733,.016,1.331,1.693,.739,47],
+     [21.19,.694,.118,.152,.641,1.53,1.182,55],
+     [22.75,.651,-.194,.178,.089,1.568,1.373,64],
+     [24.33,.572,-.273,.173,-.104,1.387,1.647,65],
+     [26.91,.466,-.243,.024,.256,.962,1.79,59],
      [30.22,.411,-.329,.073,.399,.526,1.85,54]
    ],.97);
    const pos=v().fromArray(a),aim=v().fromArray(a,3);

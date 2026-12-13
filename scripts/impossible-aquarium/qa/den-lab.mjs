@@ -8,7 +8,7 @@ const {outputFiles:[{text}]}=await build({stdin:{contents:`
  import {lighting} from './src/light.js';
  import {octopus} from './src/octopus.js';
  import {toWorld} from './src/lair.js';
- const w={U:lighting(),land:new T.Group(),fauna:new T.Group(),camera:new T.PerspectiveCamera(44,1,.013,115)};
+ const w={mobile:process.env.MOBILE==='1',U:lighting(),land:new T.Group(),fauna:new T.Group(),camera:new T.PerspectiveCamera(44,1,.013,115)};
  w.reef=await geology(w);
  const o=await octopus(w),arms=o.arms.stages;
  const p=o.viewpoint(1.63);
