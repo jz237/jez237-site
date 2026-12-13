@@ -3,7 +3,8 @@ import {clamp,smooth} from './memory.js'
 import {tide} from './genesis.js'
 import {galaxies,pillars,web} from './atlas.js'
 import {abyss,shell,crystals,wrecks,engine,edge} from './frontier.js'
-import {crossing} from './transit.js'
+import {makeCrossing} from './transit.js'
+import {drift} from './drift.js'
 import {score} from './symphony.js'
 import {compass} from './compass.js'
 const stops=[
@@ -26,7 +27,8 @@ const stops=[
 const lanes=['Wormhole','Warp drive','Gravity slingshot','Quantum refraction','Space fold','Hyperspace']
 const $=s=>document.querySelector(s),nav=$('nav'),canvas=$('canvas'),panel=$('aside'),menu=$('#map'),label=$('#label')
 if(!canvas.getContext('webgl2')){label.textContent='WebGL 2 is required. Enable graphics acceleration to play.';throw Error('WebGL 2 needed')}
-const renderer=new T.WebGLRenderer({canvas}),post=optics(renderer,crossing),cam=new T.PerspectiveCamera(50,1,.03,850),aim=V(),music=score()
+const renderer=new T.WebGLRenderer({canvas}),post=optics(renderer,makeCrossing(drift)),cam=new T.PerspectiveCamera(50,1,.03,850),aim=V(),music=score()
+let bold=false,depart=null,fromOrbit=false
 let id=0,age=0,sim=0,halt=false,free=false,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches,titles=true
 let last=0,ui=0,quality=1,spent=0,frames=0,pointers=new Map,center=V(),orbit=new T.Spherical(),mouse={mx:0,my:0},cached=[],display=''
 const next=()=> (id+1)%stops.length
@@ -40,15 +42,16 @@ function info(){
  menu.value=id;$('#hold').textContent=halt?'▶':'Ⅱ'
  $('#free').textContent=free?'Resume':'Explore'
  $('#free').setAttribute('aria-pressed',free)
+ $('#bold').setAttribute('aria-pressed',bold&&!quiet)
  $('#still').setAttribute('aria-pressed',quiet);$('#titles').setAttribute('aria-pressed',titles)
  $('#next').textContent=active()?'Arrive →':'Jump →'
 }
-function goto(i){id=(i+stops.length)%stops.length;age=0;halt=free=false;info()}
-function jump(){if(active())goto(next());else{age=28;halt=free=false;info()}}
+function goto(i){depart=null;fromOrbit=false;id=(i+stops.length)%stops.length;age=0;halt=free=false;info()}
+function jump(){if(active())goto(next());else{depart=travel(age);fromOrbit=free;age=28;halt=free=false;info()}}
 function explore(on){
  if(active())goto(next())
  if(on&&!free){
- get(id).route(quiet?.36:phase(id,age/28),cam,aim);center.copy(aim);orbit.setFromVector3(cam.position.clone().sub(aim))}
+ get(id).route(quiet?.36:phase(id,travel(age)),cam,aim);center.copy(aim);orbit.setFromVector3(cam.position.clone().sub(aim))}
  free=on;halt=false;info()
 }
 function bind(name,fn){$('#'+name).onclick=e=>{fn();e.currentTarget.blur();wake();info()}}
@@ -60,7 +63,8 @@ bind('next',jump)
 bind('music',()=>$('#music').textContent=music.toggle()?'♫ On':'♪ Sound')
 $('#bodyBass').oninput=e=>{music.body=+e.target.value/100;$('#musicAmount').textContent=e.target.value+'%'}
 $('#bass').oninput=e=>{music.bass=+e.target.value/100;$('#amount').textContent=e.target.value+'%'}
-bind('still',()=>quiet=!quiet)
+bind('still',()=>{quiet=!quiet;bold=false})
+bind('bold',()=>{bold=!bold;quiet=false})
 bind('titles',()=>titles=!titles)
 bind('info',()=>panel.hidden=!panel.hidden)
 bind('close',()=>panel.hidden=true)
@@ -91,10 +95,19 @@ document.onkeydown=e=>{
  else return
  e.preventDefault();wake()
 }
+// A 12 s lead-in and coast-out overlap each 28 s stop. The two
+// camera velocities agree at the 40 s rollover, including the last stop.
+function travel(t){
+ if(t<0)return .08*((t+12)/12)**2
+ if(t<=28)return .08+.84*((4/9)*t/28+(5/9)*smooth(0,28,t))
+ const x=(t-28)/12
+ if(depart!==null)return depart+.08*(2*x-x*x)
+ return 1-.08*(1-x)**2
+}
 function phase(i,u){return i===0?u*.861:u}
 function draw(i,u){
  let a=get(i);u=phase(i,u);a.route(quiet?.36:u,cam,aim)
- if(free){cam.position.setFromSpherical(orbit).add(center);aim.copy(center)}
+ if(free||fromOrbit&&i===id){cam.position.setFromSpherical(orbit).add(center);aim.copy(center)}
  cam.lookAt(aim);cam.updateProjectionMatrix();time.value=u
  a.step(u,sim,null,mouse,cam);renderer.render(a.scene,cam)
 }
@@ -105,18 +118,18 @@ function loop(ms){
  cam.aspect=w/h;cam.fov=50+Math.min(35,Math.max(0,1.43-cam.aspect)*34)
  if(!halt&&!document.hidden){
  sim+=dt;let was=active();if(!free)age+=dt
- if(age>=40)goto(next());else if(active()!==was)info()
+ if(age>=40){let excess=age-40;goto(next());age=excess}else if(active()!==was)info()
  }
  clock.value=sim
  if(age>25)get(next())
  const jumpTime=clamp((age-28)/12),lane=stops[id][2]
- post(n=>draw(n?next():id,n?0:clamp(age/28)),0,quiet,jumpTime,lane,quiet,id)
- music.tick(id,jumpTime,lane,halt)
+ post(n=>draw(n?next():id,travel(n?age-40:age)),0,quiet,jumpTime,lane,quiet?1:bold?2:0,id)
+ music.tick(id,jumpTime,lane,halt,!bold)
  let title=active()?lanes[lane]:stops[id][0]
  if(display!==title){
  display=title;label.querySelector('small').textContent=active()?'Crossing  /  '+stops[next()][0]:(id===0?'Beyond the Observable':String(id+1).padStart(2,'0')+'  /  15')
  label.querySelector('b').textContent=title}
- label.style.opacity=titles&&panel.hidden&&!free&&(age<4||age>=28&&age<31)?'1':'0'
+ label.style.opacity=titles&&panel.hidden&&!free&&(age<4||bold&&age>=28&&age<31)?'1':'0'
  $('#meter').style.width=(id+age/40)/stops.length*100+'%'
  nav.classList.toggle('hide',panel.hidden&&ms-ui>3600&&document.activeElement!==menu)
  spent+=dt
@@ -126,5 +139,5 @@ function loop(ms){
  frames=spent=0}
  requestAnimationFrame(loop)
 }
-window.flight={music,seek(i,t){goto(i);age=clamp(t,0,39.99);halt=true;info()},get state(){return {id,age,sim,free,halt,quiet,quality}},renderer}
+window.flight={music,seek(i,t){goto(i);age=clamp(t,0,39.99);halt=true;info()},get state(){return {id,age,sim,free,halt,quiet,bold,quality}},renderer}
 info();wake();requestAnimationFrame(loop)

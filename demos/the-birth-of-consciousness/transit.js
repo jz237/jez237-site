@@ -1,13 +1,15 @@
 // Six optical paths. Sample both live scenes; there is no movie or loading card.
-export const crossing=`
+export const makeCrossing=(drift="")=>`
 uniform float route,progress,quiet,sector;
+${drift}
 vec3 jump(vec2 uv,vec3 source){
+ ${drift?'if(quiet<1.5)return passage(uv,source);':''}
  float u=progress, k=sin(3.14159265*u), rush=smoothstep(.0,.44,u)*(1.-smoothstep(.60,1.,u));
  vec2 scale=vec2(aspect,1.), p=(uv-.5)*scale;
  float r=length(p),a=atan(p.y,p.x),f=smoothstep(.21,.79,u);
  float speed=(11.+mod(sector*7.,5.))*u*u*(3.-2.*u);
  vec3 farSide=texture2D(nextFrame,uv).rgb;
- if(quiet>.5)return mix(source,farSide,smoothstep(0.,1.,u));
+ if(quiet==1.)return mix(source,farSide,smoothstep(0.,1.,u));
  vec3 c=vec3(0.);
  float phase=sector*1.53;
  float turn=sin(phase)*k*(.54+1.15*u);
@@ -80,3 +82,5 @@ vec3 jump(vec2 uv,vec3 source){
  return mix(mix(source,farSide,f),mix(c,variant,.87*rush),smoothstep(0.,.18,k));
 }
 `
+
+export const crossing=makeCrossing()

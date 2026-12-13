@@ -58,7 +58,7 @@ export function score(){
  v.type=i===0||i===3?'triangle':'sine';g.gain.value=0;p.pan.value=i?Math.sin(i*2)*.69:0
  v.connect(g).connect(p).connect(scoreBus);v.start();voices.push({v,g})
  }}
- function tick(id,warp,leg,stop){
+ function tick(id,warp,leg,stop,soft=true){
  if(!ctx)return
  let t=ctx.currentTime,active=enabled&&!stop
  if(stop!==pause){pause=stop;bus.gain.setTargetAtTime(active?.75:0,t,.14)}
@@ -70,7 +70,11 @@ export function score(){
    const d=(warp-at)*12
    return d<0?0:(1-Math.exp(-d/.024))*Math.exp(-d/decay)
  }
- const kick=.6*hit(.075,.52)+hit(.475,.92)+.68*hit(.815,.65)
+ // Taper the shock at either end, leaving the centre impact and bass
+ // controls intact. Keep the music bed continuous across the handoff.
+ const fade=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+ const swell=soft?fade(warp/.24)*fade((1-warp)/.24):1
+ const kick=(soft?.26:.6)*hit(.075,.52)+hit(.475,.92)+(soft?.36:.68)*hit(.815,.65)
  const drive=patterns[leg].reduce((sum,at)=>sum+hit(at,leg===4?.59:.27),0)
  const pulse=.5+.5*Math.cos((t*1.75+leg/6)*Math.PI*2)
  const fundamental=root/2
@@ -79,10 +83,10 @@ export function score(){
  else sub.frequency.setTargetAtTime(hz,t,.022)
  // One root per destination, with a low fifth ringing under the turbulence.
  resonator.frequency.setTargetAtTime(root*1.5*(1-.20*kick),t,.085)
- const thrust=body*(.166+.061*pulse)*(1-.49*k*bass)+bass*(k*(.40+.081*pulse+.27*drive)+.57*kick)
+ const thrust=body*(.166+.061*pulse)*(1-.49*k*bass)+bass*(k*(.40+.081*pulse+.27*drive)+.57*kick*swell)
  const tail=hit(.11,1.58)+hit(.51,2.14)+hit(.85,1.19)
  const roll=.74+.19*Math.sin(93*warp+leg)+.07*Math.sin(155*warp)
- rumble.gain.setTargetAtTime(bass*(.42*k+2.45*tail*roll+.82*drive),t,.042)
+ rumble.gain.setTargetAtTime(bass*(.42*k+2.45*tail*roll+.82*drive)*swell,t,.042)
  level.gain.setTargetAtTime(thrust,t,.032)
  for(let [i,{v,g}] of voices.entries()){
  let note=[0,7,12,id%3?15:16,19,26,31,36,43][i]
