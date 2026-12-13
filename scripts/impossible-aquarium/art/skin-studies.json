@@ -114,6 +114,12 @@
       "input": null,
       "texture": "foliosa.webp",
       "quality": 93
+    },
+    "chalk": {
+      "prompt": "Create one original high resolution square, seamless tileable albedo texture. A straight-on extreme macro field photograph of the eroded surface of one single shallow tropical reef limestone slab, once built up from porous dead stony coral. This photograph is entirely filled by old submerged reef rock, seen orthogonally, no perspective. The square spans about 35 centimetres of the reef. It is a continuous low relief hardground. A complex organic network of ivory bone and warm light gray weathered calcite with thousands of fine pores, varied pits from boring organisms, porous broken edges of aragonite, tiny solitary off-white shell inclusions. Distinct areas of very fine natural relief with the star-like eroded remnants of ancient coral cups, 1 to 4 mm in diameter, fused into the slab. Large irregular bare patches. A few subtle olive-beige mineral stains and faint, thin dusty rose encrusting calcified algae with irregular whitish flaky edges in small patches covering 10 to 15 percent. Here and there a fresh little chalk abrasion on a raised facet. Darker holes vary in size. Superbly sharp detailed close-range scientific specimen texture. Natural randomness and directional fractures. Even and diffuse shadowless neutral white light from every direction, white balanced true natural colors. Flat exposure, real fine texture, all in focus including the corners. No cast shadows, no blue water tint, no sun flecks, no caustics, no surface water, no visible boundaries of the slab or individual rocks, no visible horizon. This must be perfectly usable as a texture in a 3D renderer. No gravel, no sand bed, no pebbles, no rocks piled up, no large shells, no living coral branches or polyps, no flowers, no fish. Absolutely no border, words, graphics or labels.",
+      "input": null,
+      "texture": "limestone.webp",
+      "quality": 83
     }
   }
 }

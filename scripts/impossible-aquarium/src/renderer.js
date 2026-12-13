@@ -268,6 +268,7 @@ export function stage(canvas,{test=false}={}){
    if(api.reef?.detail)api.reef.detail(cam,secondary);
    if(api.plants)api.plants.list.forEach(configure);
    if(api.fragments)api.fragments.forEach(configure);
+   if(api.loose)api.loose.visible=!secondary&&cam.position.distanceToSquared(api.loose.boundingSphere.center)<1.991;
    if(api.life)for(const f of api.life.actors)f.edge.visible=!secondary;
    ocean.visible=!distant||volume.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(ball);
  }

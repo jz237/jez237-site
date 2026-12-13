@@ -162,12 +162,21 @@ void main(){
   gl_Position=projectWet(P);
 }`;
 const fragment=common+marine+`
-uniform sampler2D calyx,discs,foliosa;
+uniform sampler2D calyx,discs,foliosa,relic;
 varying vec3 P,N,pigment,local;
 varying vec4 meta;
 void main(){
  vec3 n=normalize(N),v=normalize(cameraPosition-P);
- if(dot(n,v)<0.)n=-n;
+ // On the rounded sides of a tiny mineral fragment a grazing ray can
+ // cross the smooth shading normal before it crosses the actual face.
+ // At the silhouette pull that normal toward the visible face.
+ if(meta.x==9.&&meta.z<-.01){
+   vec3 face=cross(dFdx(P),dFdy(P));
+   float slope=dot(n,v);
+   vec3 micro=face*inversesqrt(max(1.e-26,dot(face,face)));
+   if(dot(n,micro)<-.234)n=-n;
+   n=normalize(mix(n,micro,.764*(1.-smoothstep(-.125,.296,slope))));
+ }else if(dot(n,v)<0.)n=-n;
  float h=meta.y,kind=floor(meta.x+.5);
  float rim=sq(1.-sat(abs(dot(v,n))));
  vec2 plane=vec2(P.x+.742*P.y,P.z-.715*P.y);
@@ -392,8 +401,35 @@ void main(){
    c*=1.-.43*dots-.31*scour;
    c=mix(c,vec3(.901,.756,.541),bleach*.47);
    c*=.57+.43*smoothstep(.017,.49,h);
-   n=normalize(n+vec3(grit.gb-.5,grit.a-.5)*.246);
-   tissue=.054;
+   if(meta.z<-.01){
+     vec3 u=n*n;
+     u=u*u*u;u/=max(1.e-7,u.x+u.y+u.z);
+     float shape=-meta.z;
+     float span=max(length(dFdx(P)),length(dFdy(P)));
+     vec3 q=P*19.723+meta.w*6.12;
+     float lod=clamp(log2(max(span,.000009)*19863.),.0,10.);
+     vec3 speck=textureLod(relic,q.zy,lod).rgb*u.x+
+                textureLod(relic,q.xz,lod).rgb*u.y+
+                textureLod(relic,q.xy,lod).rgb*u.z;
+     bool nacre=shape<1.5||shape>3.;
+     float accretion=(fract(shape)-.02)*37.8;
+     float layer=cos(6.28*accretion+.536*speck.g+.214*fine.b);
+     float line=nacre?(.5+.5*layer)*(1.-smoothstep(.041,.258,fwidth(accretion))):0.;
+     c*=mix(vec3(1.),speck*speck*vec3(1.943,2.358,2.81),nacre?.311:.758);
+     c*=mix(.914,1.09,line);
+     c*=mix(.769,1.,smoothstep(-.38,.573,n.y));
+     float pit=1.-smoothstep(.166,.492,speck.g);
+     float height=.000137*(speck.g-.622)-.000121*pit+.000057*line;
+     vec3 x=dFdx(P),y=dFdy(P),ex=cross(y,n),ey=cross(n,x);
+     float det=dot(x,ex);
+     vec3 gradient=sign(det)*(dFdx(height)*ex+dFdy(height)*ey)/max(1.e-12,abs(det));
+     n=normalize(n-gradient*inversesqrt(1.+3.16*dot(gradient,gradient)));
+     ao*=.841+.151*smoothstep(-.35,.716,n.y);
+     tissue=nacre?.186:.109;
+   }else{
+     n=normalize(n+vec3(grit.gb-.5,grit.a-.5)*.246);
+     tissue=.054;
+   }
  }else{
    c*=.65+.31*mid.r+.34*fine.g;
    tissue=.05;

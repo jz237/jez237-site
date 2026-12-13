@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {v,meshData,put,TAU,mix,clamp,smooth,sat,rng,unit} from './base.js';
 import {common,lens,marine} from './light.js';
+import {hollow} from './grit.js';
 import {aragonite} from './calcium.js';
 import {skeleton} from './coquina.js';
 import {minerals} from './strata.js';
@@ -34,26 +35,8 @@ const material=common+marine+minerals+`
  #ifdef IS_SAND
  uniform sampler2D grains;
  uniform vec3 porter[10];
- uniform vec4 watchman[5];
- float belowGoby(vec3 p){
-   vec3 d=p-watchman[2].xyz;
-   if(dot(d,d)>.064)return 1.;
-   float cover=0.;
-   for(int j=0;j<4;j++){
-     vec4 a=watchman[j],b=watchman[j+1];
-     vec3 axis=b.xyz-a.xyz;
-     float t=sat(dot(axis,p-a.xyz)/max(.000001,dot(axis,axis)));
-     vec4 point=mix(a,b,t);
-     vec3 delta=p-point.xyz;
-     float height=max(0.,-delta.y),radius=point.w;
-     vec2 reach=delta.xz+height*.21*sun.xz;
-     float penumbra=radius+.764*height;
-     float loss=radius/(radius+height);
-     float dim=exp(-dot(reach,reach)/(penumbra*penumbra));
-     cover=max(cover,dim*loss);
-   }
-   return 1.-.813*cover;
- }
+ uniform sampler2D gritShadow;
+ ${hollow}
  float sandContact(vec3 p){
    vec3 local=p-porter[0];
    if(dot(local,local)>.047)return 1.;
@@ -125,6 +108,11 @@ const material=common+marine+minerals+`
    c*=.49+.51*ao;
    c*=.14+.86*texture2D(contacts,P.xz*.1+.5).r;
    c*=sandContact(P)*belowGoby(P);
+   vec2 where=grainUV(P);
+   float islands=texture2D(gritShadow,where).r;
+   float scooped=scooping(P);
+   c*=mix(1.,islands,detailAt(P)*(1.-.691*scooped));
+   c*=1.-.231*scooped;
    // Two independently rotated beds of minute hollow shards, distributed
    // by the low frequency currents that also cut the furrows. The
    // sampling footprint follows the actual surface, even at grazing angles.
@@ -317,11 +305,15 @@ function sediment(stone){
    const hi=at(M*Math.pow(s,1/.94),i,j,u),lo=at(M+Math.min(K-.00001,(1.-s)*K),i,j,u);
    return Math.max(r-limit,y-hi,lo-y);
  }
- return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop,sandSkin};
+ function sandLight(x,z){
+   const h=stone.distance(x,bed(x,z)+.06,z);
+   return .97*(.27+.73*smooth(.02,.49,h));
+ }
+ return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop,sandSkin,sandLight};
 }
 export async function geology(engine){
  const stone=await decode(),{U,land}=engine;
- U.calyx=unit(skeleton());
+ U.calyx=unit(skeleton());U.relic=unit(null);
  const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
  const display=engine.mobile?stone.geo:erode(stone.geo);
  opts.uniforms.polish=unit(0);
@@ -335,7 +327,7 @@ export async function geology(engine){
    opts.uniforms.polish.value=+near;
    display.setIndex(near?display.nearIndex:display.farIndex);
  }
- const {geometry,sandGap,sandTop,sandSkin}=sediment(stone);
+ const {geometry,sandGap,sandTop,sandSkin,sandLight}=sediment(stone);
  const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(aragonite(true))},defines:{IS_SAND:1}}),'Aragonite channel');
  const ray=new T.Raycaster();
  function site(p,dir=v(0,-1,0)){
@@ -343,5 +335,5 @@ export async function geology(engine){
    if(!hit)return null;
    return {p:hit.point,n:hit.normal};
  }
- return {...stone,display,detail,rock,sand,site,bed,sandGap,sandTop,sandSkin};
+ return {...stone,display,detail,rock,sand,site,bed,sandGap,sandTop,sandSkin,sandLight};
 }

@@ -3,6 +3,8 @@ import {perch} from './src/perch.js';
 import {dig,watchman,face} from './src/life.js';
 import {smooth} from './src/base.js';
 import {makeModel} from './src/fish.js';
+import {rubbleHeights} from './qa/shell-height.js';
+const rocks=process.env.SHELLS?rubbleHeights(w,r):null;
 const {goby}=L;
 const {position,feature}=makeModel(3,false).body.attributes;
 const hz=Number(process.env.HZ)||30,duration=Number(process.env.DURATION)||240,jumps=!!process.env.CUT;
@@ -38,6 +40,7 @@ for(let i=0;i<=duration*hz;i++){
    point.y-=cover*(.0021*draw+.0051*forage);
    point.multiplyScalar(goby.size).applyQuaternion(goby.q).add(p);
    const gap=point.y-w.reef.sandSkin(point.x,point.z);
+   if(rocks)rocks.check(point,e,q.x);
    if(q.x<.376){
      if(gap<bodyGap){bodyGap=gap;hull.copy(q)}
    }else{
@@ -56,4 +59,5 @@ function range(a){a.sort((a,b)=>a-b);return [0,.01,.05,.5,.95,.99,1].map(x=>roun
 console.log({jumps,hz,duration,points:points.length,samples,coast,slam,sifts,digging,bottom});
 for(const [name,s] of Object.entries(stats))console.log(name,range(s));
 
+rocks?.report();
 if(coast||slam||!sifts||digging/sifts<.96||!Number.isFinite(low))process.exitCode=1;

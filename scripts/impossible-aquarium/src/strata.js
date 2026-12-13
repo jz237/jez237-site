@@ -1,7 +1,7 @@
 // Stone, the underside of the sand shelf and an animal pretending to be
 // stone use exactly the same coordinates and pigment masks.
 export const minerals=/*glsl*/`
- uniform sampler2D carbonate,calyx;
+ uniform sampler2D carbonate,calyx,relic;
  uniform float low;
  #ifdef IS_SAND
  uniform sampler2D contacts;
@@ -65,6 +65,33 @@ export const minerals=/*glsl*/`
    }
    return start-f*ray;
  }
+ // Infuse the weathered skeleton with finer mineral structure. The
+ // same world-space coordinates continue from the shelf into the arch.
+ // Rotate the specimen relative to the broad bands. Blend in a second
+ // patch where a reflected tile would otherwise duplicate a whole cup.
+ vec3 weathering(vec3 p,vec3 n,float lod,vec3 drift){
+   mat3 turn=mat3(.36,.48,-.8,-.8,.60,.0,.48,.64,.60);
+   vec3 s=turn*p*3.252+vec3(.453,.837,.214)+.038*drift;
+   s+=.025*sin(11.51*p.zxy-9.13*p.yxz+.61);
+   vec3 m=turn*n;
+   vec3 w=m*m;
+   w=w*w*w;w/=max(.00001,w.x+w.y+w.z);
+   vec3 a=textureLod(relic,s.zy,lod).rgb;
+   vec3 b=textureLod(relic,s.xz,lod).rgb;
+   vec3 c=textureLod(relic,s.xy,lod).rgb;
+   vec3 dye=a*w.x+b*w.y+c*w.z;
+   vec3 edge=abs(fract(s)-.5);
+   vec3 rim=smoothstep(vec3(.374),vec3(.499),edge);
+   float seam=dot(w,vec3(max(rim.z,rim.y),max(rim.x,rim.z),max(rim.x,rim.y)));
+   if(seam>.002){
+     mat2 twist=mat2(.864,.597,-.597,.864);
+     vec3 ink=textureLod(relic,twist*s.zy+.467,lod).rgb*w.x+
+              textureLod(relic,twist*s.xz+.355,lod).rgb*w.y+
+              textureLod(relic,twist*s.xy-.313,lod).rgb*w.z;
+     dye=mix(dye,ink,.913*seam);
+   }
+   return dye;
+ }
  vec3 limestone(vec3 P,inout vec3 n,vec3 nw,float ao,vec4 fat,vec4 detail,vec4 sand){
    vec3 eye=normalize(cameraPosition-P);
    float footprint=max(length(dFdx(P)),length(dFdy(P)));
@@ -104,8 +131,16 @@ export const minerals=/*glsl*/`
      st+=.116*sin(22.96*P.zxy+17.33*P.xyz+.44)+.074*sin(13.96*P.yzx-24.6*P.xyz);
      calc=veins(calyx,st,w,clamp(lod+2.17,.0,9.),micro);
    }
+   const vec3 mean=vec3(.683,.616,.55);
+   float visible=1.-smoothstep(.81,3.493,lod);
+   vec3 bone=mean;
+   if(visible>.001)bone=weathering(P+(path-q)*.232,n,max(.0,lod+1.52),fat.gbr-.5);
+   float mass=dot(bone,vec3(.286,.496,.218));
+   float marbling=mass-.62;
+   float cup=1.-smoothstep(.173,.459,mass);
+   float rose=smoothstep(.052,.137,bone.b-bone.g)*smoothstep(.029,.122,bone.r-bone.g);
    // The fretted edge of a coralline mat grows over the exposed cups.
-   float border=plate+.128*(sand.g-.5)+.168*(crust.x-.5)+.087*(calc.y-.5);
+   float border=plate+.128*(sand.g-.5)+.168*(crust.x-.5)+.087*(calc.y-.5)+visible*(.127*marbling+.094*rose-.037*cup);
    float coating=smoothstep(.68,.75,border);
    float paleLip=1.-smoothstep(.004,.027,abs(border-.698));
    float lobes=1.-smoothstep(.004,.016,abs(border-.766));
@@ -135,9 +170,13 @@ export const minerals=/*glsl*/`
    c*=1.-.668*pits;
    c*=1.-.109*chalky;
    c=mix(c,vec3(.783,.636,.486),scrape*.734);
-   c*=max(.18,1.+fine*strut);
+   float record=visible*(.471+.364*strata+.19*skeleton)*(1.-.534*coating);
+   c*=max(.19,1.+fine*strut*(1.-.64*record));
+   c*=mix(vec3(1.),clamp(bone*bone/vec3(.49,.406,.334),vec3(.064),vec3(2.09)),record);
+   c*=1.-.451*cup*visible;
    c*=.38+.62*ao;
    float h=.0026*detail.b+.00132*sand.r+.00043*sand.b+.00173*coating-.004*holes+.00042*paleLip-.0011*seam;
+   h+=record*(.000778*marbling-.00083*cup);
    n=relief(P,n,h);
    n=grainNormal(n,mac*(1.61-.48*coating)+micro*(.633+1.91*skeleton)*fine);
    return c;

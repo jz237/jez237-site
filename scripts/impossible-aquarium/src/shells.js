@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {v,up,TAU,col,rng,clamp,mix} from './base.js';
+import {v,up,TAU,col,rng,clamp,smooth} from './base.js';
+import {fluted,branch,rubble,spire} from './wrack.js';
 
 // Scatter broken shells, bleached skeletons and fragments of lime. A small
 // contact map anchors them in the actual sand mesh, even on a steep ripple.
@@ -10,7 +11,7 @@ export function beach(stone,mobile){
  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipMapLinearFilter;
  map.generateMipmaps=true;map.needsUpdate=true;
  stone.sand.material.uniforms.contacts={value:map};
- const white=col(0xeedec3),dusk=col(0x663933),gold=col(0xd79151);
+ const white=col(0xedd8b7),dusk=col(0x663933);
  function shade(x,z,rx,rz,a,strength){
    const ix=(x+5)*pixel-.5,iz=(z+5)*pixel-.5;
    const sx=pixel*rx,sz=pixel*rz,c=Math.cos(a),s=Math.sin(a);
@@ -42,10 +43,15 @@ export function beach(stone,mobile){
    return gap;
  }
  function lay(B,id,p,r,tone){
+   // The loose sand under the watchman is repeatedly scooped. Larger
+   // offcuts collect at the two sides of that shallow trough.
+   const bank=1.721-.258*(p.x+.049);
+   if(p.x>-.228&&p.x<-.027&&Math.abs(p.z-bank)<.092+1.142*r)
+     p.z=bank+(p.z<bank?-1:1)*(.092+1.142*r);
    const {x,z}=p;
    const near=trackGap(x,z);
    const close=Math.hypot(x+.08,z-1.73),detail=close<1.05||near<.253;
-   const top=near<.319?stone.sandSkin:stone.sandTop;
+   const top=detail?stone.sandSkin:stone.sandTop;
    p.y=top(x,z);
    r=Math.min(r,.0021+.51*Math.max(0,near-.122));
    const R=rng(40159+id*7919);
@@ -56,81 +62,50 @@ export function beach(stone,mobile){
    const dx=top(x-r,z)-top(x+r,z),dz=top(x,z-r)-top(x,z+r);
    normal.set(dx,r*2,dz).normalize();
    rot.setFromUnitVectors(up,normal).multiply(q.setFromAxisAngle(up,angle));
-   const local=(a,b,c)=>v(a*r,b*r,c*r).applyQuaternion(rot).add(p);
-   const push=(a,b,c,i,j,k,color,h)=>{
-     point.set(a*r,b*r,c*r).applyQuaternion(rot).add(p);
-     axis.set(i,j,k).normalize().applyQuaternion(rot);
-     B.vertex(point,axis,color,9,h,0,mid);
+   const space=stone.sandLight(x,z);
+   const exposure=.48+.52*space;
+   const colour=white.clone();
+   const send=(p0,n,hue,u,face)=>{
+     point.copy(p0).multiplyScalar(r).applyQuaternion(rot).add(p);
+     axis.copy(n).applyQuaternion(rot);
+     B.vertex(point,axis,colour.copy(hue).multiplyScalar(exposure),9,u,face,mid);
    };
+   const under=Math.hypot((x+.048)*.69,(z-1.726)*1.12);
+   const lean=.849+.151*smooth(.09,.194,under);
+   const rich=detail&&!mobile&&(close<.607||near<.196);
+   const f={B,send,rich,hue,shade:brown,seed:54127+31831*id,lean};
    if(id%5===0||detail&&id%4===1){
-     // A chip cut from a fluted scallop. Each radial rib has its own
-     // fracture, and the inside of the broken lip carries a pale lining.
-     const m=detail?38:19,L=detail?8:4,w=R(.72,1.23),y=R(.04,.27);
-     const arc=R(1.17,2.49),flutes=detail?R(10,23):R(5,11);
-     const edge=R(-.95,.82),crack=R(.16,.42);
-     const ribs=[];
-     for(let k=0;k<m;k++){
-       const u=k/(m-1)*2-1,a=u*arc*.5;
-       const broken=.95+.089*Math.sin(4.23*a+mid*10)+R(-.059,.049)-crack*Math.exp(-((u-edge)**2)*61);
-       ribs.push([Math.sin(a),Math.cos(a),broken,Math.sin(a*flutes),Math.cos(a*flutes)]);
-     }
-     for(let j=0;j<=L+2;j++){
-       const h=Math.min(1,j/L),o=B.count,cut=j>L;
-       for(let k=0;k<m;k++){
-         const [s,c,len,rib,slope]=ribs[k];
-         const d=h*len*(j===L+2?.93:1);
-         const lip=.064*rib*d,dy=-.11+.395*d*(1.-.64*d)+lip+y*d*d+.017*Math.sin(d*27.);
-         let color=hue.clone().lerp(white,.15+.25*h).lerp(brown,.17-.16*rib);
-         if(j===L||cut)color=white.clone().lerp(gold,.29);
-         push(s*d*w,cut?(j===L+2?-.11:dy-.054):dy,c*d*1.25-.46,
-          s*.337-.61*slope*c,cut?.17:1,c*.41+.62*slope*s,color,h);
-       }
-       if(j)B.join(o-m,m,true);
-     }
-     shade(x,z,r*.87,r*.75,angle,.69);
+     fluted(f);
+     shade(x,z,r*.803,r*.827,angle,.76);
    }else if(id%6===0||detail&&id%3===1){
-     const m=detail?17:9;
-     const length=R(1.26,2.19),tilt=R(.141,.357),width=R(.221,.378);
-     const sides=Array.from({length:m},()=>[R(.815,1.16),R(-.15,.096)]);
-     for(let j=0;j<6;j++){
-       const o=B.count,h=[-.66,-.38,.28,.5,.51,.37][j];
-       for(let k=0;k<m;k++){
-         const d=k/m*TAU,c=Math.cos(d),s=Math.sin(d);
-         const [bump,loss]=sides[k],u=width*bump*[.79,1.14,.91,.83,.49,.33][j];
-         const inside=j>=4;
-         const color=j===5?dusk:j>=3?white:hue;
-         push(c*u,tilt*(h+.32)+s*u,h*length+(j===3||j===4?loss:0),c*(inside?-1:1),s*(inside?-1:1),j>=3?.813:.01,color,.8);
-       }
-       if(j)B.join(o-m,m);
-     }
-     if(id%2===0){
-       const start=local(.1,.063,-.24),tip=local(.63,.366,.168);
-       B.tube([start,start.clone().lerp(tip,.79),tip],[r*.26,r*.211,r*.156],brown,white,9,0,8,mid);
-     }
-     shade(x,z,r*.52,r*length*.746,angle,.78);
+     branch(f);
+     shade(x,z,r*.566,r*.965,angle,.791);
+   }else if(under>.129&&mid<.321){
+     spire(f);
+     shade(x,z,r*.852,r*.804,angle,.812);
    }else{
-     // Weathered grains are embedded at different depths. Neighbouring
-     // grains share a parent hue and a preferred direction of fracture.
-     const m=detail?13:7,l=detail?7:4,stretch=R(.74,1.358),width=R(.56,1.),height=R(.24,.57);
-     const spokes=Array.from({length:m},()=>R(.72,1.11));
-     for(let j=0;j<=l;j++){
-       const o=B.count,t=j/l,phi=t*2.01-.439;
-       for(let k=0;k<m;k++){
-         const a=k*TAU/m,rad=spokes[k]*Math.cos(phi);
-         const u=Math.cos(a)*rad,v=Math.sin(a)*rad;
-         const h=height*(Math.sin(phi)-.117+.084*Math.sin(3.*a+.73)*rad)+.082*v;
-         push(u*width,h,v*stretch,u,Math.sin(phi)*1.63,v-.13,hue.clone().lerp(brown,R(.03,.32)),t);
-       }
-       if(j)B.join(o-m,m);
-     }
-     shade(x,z,r*width*1.14,r*stretch*1.14,angle,.758);
+     rubble(f);
+     shade(x,z,r*.842,r*1.011,angle,.818);
    }
    if(detail&&r>.01&&near>.122+3.18*r){
      for(let i=0;i<9;i++){
        const a=R(0,TAU),d=R(1.3,2.88)*r,rx=x+d*Math.sin(a),rz=z+d*Math.cos(a);
-       const seed=R(.0013,.0054);
-       B.oval(v(rx,top(rx,rz),rz),v(seed,.576*seed,.77*seed),i%3===0?brown:hue,9,mid,6,4,rot);
-       shade(rx,rz,seed*1.48,seed*1.27,a,.49);
+       // Smaller worn pieces are half buried and grow sparse where the
+       // goby is digging. Keep their colours related to the parent.
+       const seed=R(.00081,.00322)*(.658+.342*smooth(.062,.138,under));
+       const k=i%4;
+       const c=(k===0?brown:hue).clone().lerp(white,R(.146,.737));
+       const from=B.count;
+       const loc=v(rx,top(rx,rz),rz);
+       loc.y-=seed*R(.063,.246);
+       B.oval(loc,v(seed*R(.65,1.27),R(.377,.715)*seed,R(.511,.862)*seed),c.multiplyScalar(exposure*exposure),9,mid,rich?11:7,rich?7:5,rot);
+       for(let j=from;j<B.count;j++){
+         const u=3*j,scale=1.+.082*Math.cos(982*B.p[u]+1986*B.p[u+2]);
+         B.p[u]=rx+(B.p[u]-rx)*scale;
+         B.p[u+2]=rz+(B.p[u+2]-rz)*scale;
+         B.form[4*j+2]=-2.16;
+       }
+       shade(rx,rz,seed*1.46,seed*1.18,a,.424);
      }
    }
  }
