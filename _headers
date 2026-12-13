@@ -197,6 +197,8 @@
 
 # The specimen uses only inlined code, typefaces and audio. AudioContext
 # reads its embedded data: URLs using fetch; no third-party origins required.
+# Keep the CDN from adding its browser-only statistics script to the player.
 /demos/lacuna-07/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self' data:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; upgrade-insecure-requests
