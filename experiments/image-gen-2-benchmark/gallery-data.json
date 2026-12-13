@@ -43936,5 +43936,30 @@
       "description": "Computer-generated mathematical fractal art, built from recursive branching, self-similar forms and intricate iteration patterns.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-13-random-image-style-stone-lithography-the-silent-parade",
+    "title": "Stone Lithography — The Silent Parade",
+    "tests": "; archive_slot=2026-12-13T16:20; concept=silent-parade-giant-shadow-procession; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished hand-pulled stone lithograph titled Stone Lithography — The Silent Parade, without printed words. An uncanny procession of enormous empty ceremonial coats floats along a narrow cobbled city street at dawn, their long shadows marching ahead independently across facades. View from a high oblique window, the procession snaking diagonally into mist, with tiny abandoned chairs and closed shutters suggesting an audience that has gone home. Build the entire image through greasy lithographic crayon, delicate tusche washes, granular ink, stippled limestone texture and subtle hand-printed imperfections on warm ivory paper. Restrained sepia, deep plum and muted olive, rich velvety blacks and soft atmospheric tonal transitions; the medium determines every mark. Quiet, mysterious, intricate, strongly composed. No logos, captions, frame, or watermarks.",
+    "image": "images/2026-12-13-random-image-style-stone-lithography-the-silent-parade.jpg",
+    "thumb": "thumbs/2026-12-13-random-image-style-stone-lithography-the-silent-parade.webp",
+    "color": "#887162",
+    "date": "2026-12-13",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "silent-parade-giant-shadow-procession",
+      "imageSha256": "25d3835ccc55144f048f323a6d435fc0a4e307e94e45de12023812dc1113960b",
+      "imageDHash": "81c1cdd9d99386e6",
+      "styleFamily": "lithograph"
+    },
+    "randomRenderingStyle": {
+      "medium": "stone-lithography",
+      "description": "Hand-drawn limestone lithography, greasy crayon marks, inked grain, tonal washes and subtle registration on textured paper.",
+      "template": ""
+    }
   }
 ]
