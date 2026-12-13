@@ -46,6 +46,15 @@ Pause leaves the ecosystem clock running. After a quiet interval the day fish re
 
 Press **N** or choose the open book for **Field notes**. If you step away during a film, the player remembers where you stopped. Each photograph in the notebook was taken in this reef. You can also use a direct link, or add the same query to the end of your local aquarium address.
 
+In **Field notes → Close-ups**, [the suspended sea](https://jez237.com/demos/impossible-aquarium/?view=surface&clean) holds the whole outline in view. For a closer look at a crest, open [A drop breaks free](https://jez237.com/demos/impossible-aquarium/?view=drop&clean). A large drop pulls away just after you arrive. A smaller one follows lower down. Opening this view from the notebook brings the reef clock forward to just before the next break. Your place in the film stays the same.
+
+The other close-ups use the living animals. The camera follows a little of their movement so they can feed without jolting the frame.
+
+- Watch the [copperband](https://jez237.com/demos/impossible-aquarium/?view=copperband) turn, or compare the fins of a [yellow tang](https://jez237.com/demos/impossible-aquarium/?view=yellow) and a [silverside](https://jez237.com/demos/impossible-aquarium/?view=silver).
+- Look under the [goby](https://jez237.com/demos/impossible-aquarium/?view=goby). You can see sand spill past the pectoral fin and settle.
+- Start with the [whole regal tang](https://jez237.com/demos/impossible-aquarium/?view=tang), then move in to watch [the shrimp's feet](https://jez237.com/demos/impossible-aquarium/?view=cleaner).
+- Stay over the [flowerpot coral](https://jez237.com/demos/impossible-aquarium/?view=polyps) until the shadow passes. A [glass shrimp](https://jez237.com/demos/impossible-aquarium/?view=glass) lives on the edge of this colony.
+
 <details>
 <summary>Where to find the encounters</summary>
 
@@ -64,7 +73,9 @@ Add `&clean` to hide the controls from the start. The camera waits at each addre
 
 Watch the [right edge of the water](https://jez237.com/demos/impossible-aquarium/?t=12&clean) as the camera moves back. Twenty waves travel in different directions across a deforming mesh. A few crests stretch into drops. A smaller wave runs back into the water as the drops return. Drag across the surface to send a disturbance around both sides of the reef. A quick stroke can lift spray.
 
-The surface stores eight recent impulses. Its height determines the outline, the positions of the drops, where a touch lands and when the sound changes. The slope contributes to the light projected onto the reef and gallery. Troughs lose amplitude over the shallow bed. At the bottom the water still clears the basalt. This is a model of surface motion with a bounded displacement and a fixed pool of satellite drops. It approximates the appearance of free water without solving for the full volume of fluid.
+The surface stores eight recent impulses. A separate set of eight slots lets spray already in flight fall back even during a fast sweep. Each jet has a narrowing neck shared by the crest and its tip. Two rings part as the neck closes. The base recoils, the drop wobbles and a few smaller beads follow. The reverse connection is shorter. A second internal bounce adds the little folded image of the high window. The drops have their own depth for the lens.
+
+For the main body of water, its height determines the outline, the positions of the drops, where a touch lands and when the sound changes. The slope contributes to the light projected onto the reef and gallery. Troughs lose amplitude over the shallow bed. At the bottom the water still clears the basalt. This is a model of surface motion with a bounded displacement and a fixed pool of satellite drops. It approximates the appearance of free water without solving for the full volume of fluid.
 
 The inhabitants, reef and room share one scene. A depth pass records the nearest face of the water and its normal for each ray. The renderer uses a water index of 1.333. Projection through the curved volume uses a spherical approximation with a limited correction near the edge. A second camera draws the floor reflection. At a grazing waterline the renderer reuses that camera’s scratch buffer for the gallery visible through the dry part of the lens. Each ray clears the surface at a slightly different time.
 
@@ -140,7 +151,7 @@ Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wik
 - `src/main.js`, `film.js`, `diver.js` and `interface.js` coordinate independent film and ecosystem clocks, camera composition, controls and display quality.
 - `photo.js`, `postcard.js` and `sky.js` control the frozen-frame camera, share links and local-time lighting.
 - `notes.js` and `encounters.js` connect the notebook, time and perches. `manta.js` and `mobula.js` deform the swimming disc before the live shadow pass. `spawn.js` samples growth tips. `octopus.js`, `lair.js`, `arms.js` and `skin.js` implement the den, touch responses, adaptive arm paths and camouflage.
-- `renderer.js`, `surface.js`, `beads.js`, `water.js`, `light.js` and `gallery.js` handle the render passes, caustics, projected optics, underwater scattering and floor reflection. `shafts.js` integrates scattered light along the viewing ray and `sandlight.js` estimates reflected light from the bed.
+- `renderer.js`, `surface.js`, `beads.js`, `capillary.js`, `water.js`, `light.js` and `gallery.js` handle the render passes, caustics, projected optics, underwater scattering and floor reflection. `shafts.js` integrates scattered light along the viewing ray and `sandlight.js` estimates reflected light from the bed.
 - `geology.js`, `coral.js`, `tissue.js`, `shells.js` and `fragments.js` build the environment. `art/stone.py` contains the original layout sketch and field construction. `erosion.js` and `foothold.js` refine the nearby surface and place small organisms. `calcium.js`, `coquina.js` and `strata.js` shape the limestone relief.
 - `growth.js` builds the nested meshes for `acropora.js`, `montipora.js`, `gorgonia.js`, `mussid.js` and `actinia.js`. `sponges.js` builds the tube clusters.
 - `pilot.js` choreographs the invitation and first crossing. `paths.js` searches a compact water map for subsequent visits. `returns.js` plans the camera with clearance and sightline checks and slows the guide around corners.

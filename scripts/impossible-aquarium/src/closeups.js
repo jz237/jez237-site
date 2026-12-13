@@ -1,0 +1,78 @@
+// Keep the film's playhead where the visitor left it. These cameras
+// watch the same reef as the film, with a separate live animal clock.
+import {v,up,PI,clamp,smooth} from './base.js';
+import {frame,director} from './film.js';
+import {shoulder} from './beads.js';
+
+export const stations={
+ surface:17.561,drop:shoulder.start+.082*shoulder.duration,
+ copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
+ silver:56.46,yellow:179.5,glass:273.47,polyps:252.2
+};
+// Position and point of interest in body lengths, then field of view,
+// aperture and horizontal fit. A narrow display still sees the whole fish.
+const lenses={
+ silver:['silver',[.336,.087,1.085],[.021,.009,0],40,.446,1.45],
+ copperband:['copper',[.265,.091,-1.283],[.011,.033,0],41,.917,1.37],
+ tang:['tang',[.269,.147,1.154],[.031,.012,.0],39,.442,1.39],
+ goby:['goby',[.374,.119,-1.062],[.044,-.011,0],43,.297,1.532],
+ yellow:['lemon',[.361,.126,-1.277],[.034,.025,0],42,.58,1.31],
+ glass:['tenant',[.269,.198,-1.106],[.03,-.003,0],42,.693,1.47]
+};
+function lens(pos,aim,fov,iris,fit,aspect){
+ const span=Math.max(1,fit/aspect);
+ const a=clamp(Math.atan(Math.tan(fov*PI/360)*span)*360/PI,22,116);
+ return frame(pos,aim,a,iris,pos.distanceTo(aim));
+}
+const normal=v(...shoulder.direction).normalize();
+const across=v().crossVectors(up,normal).normalize(),above=v().crossVectors(normal,across).normalize();
+function rim(x,z,y){
+ return normal.clone().multiplyScalar(6+x).addScaledVector(across,z).addScaledVector(above,y);
+}
+
+export function closeUp(app,id,direct){
+ const {w}=app;
+ if(!direct&&id==='drop'){
+   // Enter a fraction before the next natural break on this shoulder.
+   // Advancing the reef clock also keeps saved photographs reproducible.
+   const phase=(stations.drop-app.e)%shoulder.cycle;
+   app.e+=phase<0?phase+shoulder.cycle:phase;
+ }
+ const start=app.e;
+ const dry=id==='surface'||id==='drop';
+ const fixed=id==='polyps'||id==='cleaner';
+ let subject,eye,look,centre,heading;
+ function view(aspect,e,dt,reduced){
+   const elapsed=e-start;
+   if(id==='surface'){
+     return lens(v(3.04,-2.747,20.81),v(0,-.183,0),43.5,0,.91,aspect);
+   }
+   if(id==='drop')return lens(rim(.79,-2.104,.092),rim(.379,0,.015),37,.216,.959,aspect);
+   if(fixed){
+     const shrimp=id==='cleaner';
+     const pose=director(w,shrimp?stations.cleaner:259.4,1.68);
+     if(shrimp)pose.aim.lerp(w.station.cleaner.p,.356);
+     return lens(pose.pos,pose.aim,pose.fov*(shrimp?1.082:1.113),shrimp?pose.iris:.831,shrimp?1.32:.94,aspect);
+   }
+   const [key,from,towards,fov,iris,fit]=lenses[id];
+   if(!subject){
+     subject=w.life[key]||w.station[key];
+     const scale=subject.size??subject.root.scale.x;
+     centre=subject.p.clone();heading=subject.q.clone();
+     eye=v(...from).multiplyScalar(scale);look=v(...towards).multiplyScalar(scale);
+   }
+   // Follow the mean position only. The animal can breathe and dip its
+   // head without dragging the whole gallery up and down with it.
+   const amount=1-Math.exp(-dt*(id==='goby'?3.214:1.39));
+   centre.lerp(subject.p,amount);
+   const gain=reduced?0:smooth(.0,4.,elapsed);
+   const arc=gain*(.164*Math.sin(.157*elapsed)+.089*Math.sin(.23*elapsed));
+   const pos=eye.clone().applyQuaternion(heading).applyAxisAngle(up,arc).add(centre);
+   const aim=look.clone().applyQuaternion(heading).add(centre);
+   return lens(pos,aim,fov,iris,fit,aspect);
+ }
+ // Keep the lens over one patch through the complete withdrawal and
+ // recovery. The shrimp returns to the open colony after the shadow.
+ function cue(e){return id==='polyps'?Math.min(273.86,stations.polyps+e-start):stations[id]}
+ return {id,start,view,cue,dry,perch:!dry};
+}

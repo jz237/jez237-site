@@ -33,14 +33,15 @@ const waves=[
  const axis=v(x,y,z).normalize().multiplyScalar(m*PI);
  return {axis,a,phase,rate:s*Math.sqrt(.694*k+.0023*k*k*k)};
 });
+export const maxJets=23;
 const limit=.339;
 const number=x=>x.toFixed(8);
 const sum=waves.map(({axis,a,phase,rate})=>
  `  accumulate(gradient,height,n,vec3(${axis.toArray().map(number)}),${number(a)},${number(phase)}+(${number(rate)})*time);`).join('\n');
 
 export const surfaceField=/*glsl*/`
- uniform vec4 fountain[8];
- uniform vec2 wake[8];
+ uniform vec4 fountain[${maxJets}];
+ uniform vec2 wake[${maxJets}];
  uniform int releasing;
  void accumulate(inout vec3 g,inout float h,vec3 n,vec3 axis,float size,float t){
    float phase=dot(axis,n)+t;
@@ -67,7 +68,7 @@ ${sum}
    }
    // A crest pinches into a drop. Its returning capillary ring runs
    // out from the same drifting attachment point on the surface.
-   for(int j=0;j<8;j++){
+   for(int j=0;j<${maxJets};j++){
      if(j>=releasing)break;
      vec4 site=fountain[j];
      vec3 wing=n-site.xyz;

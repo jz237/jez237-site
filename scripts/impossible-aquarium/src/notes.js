@@ -8,6 +8,17 @@ import crown from './data/note-crown.webp';
 import vault from './data/note-vault.webp';
 import guide from './data/note-guide.webp';
 
+import surface from './data/note-surface.webp';
+import drop from './data/note-drop.webp';
+import silver from './data/note-silver.webp';
+import copperband from './data/note-copperband.webp';
+import goby from './data/note-goby.webp';
+import tang from './data/note-tang.webp';
+import cleaner from './data/note-cleaner.webp';
+import yellow from './data/note-yellow.webp';
+import glass from './data/note-glass.webp';
+import polyps from './data/note-polyps.webp';
+
 const pages=[
  ['octopus',octopus,'A watching eye','The octopus is about to move.'],
  ['manta',manta,'A shadow on the sand','Watch the channel, then look up.'],
@@ -19,20 +30,45 @@ const pages=[
  ['vault',vault,'Under the arch','A scallop catches a sliver of light.']
 ];
 
+const details=[
+ ['surface',surface,'The suspended sea','Brush the water to raise a wave.'],
+ ['drop',drop,'A drop breaks free','Watch the edge fold back in.'],
+ ['copperband',copperband,'Copperband butterflyfish','Find the notch in its dorsal fin.'],
+ ['goby',goby,'The sand sifter','Watch the grains fall from its gills.'],
+ ['tang',tang,'The cleaning station','A regal tang tilts for the shrimp.'],
+ ['cleaner',cleaner,'Cleaner shrimp','Watch its feet grip the moving scales.'],
+ ['silver',silver,'Silverside','Follow the glint along its flank.'],
+ ['yellow',yellow,'Yellow tang','Watch the fins fan and fold.'],
+ ['glass',glass,'Glass shrimp','Start with its eyes.'],
+ ['polyps',polyps,'Flowerpot coral','Watch the shadow pass over it.']
+];
+
 export function notes(app,book){
  const take=name=>{
    app.visit(name);
    document.getElementById('sea').focus({preventScroll:true});
  };
- for(const [id,src,title,hint] of pages){
+ const button=([id,src,title,hint])=>{
    const b=document.createElement('button'),picture=new Image();
    b.dataset.visit=id;
    picture.alt='';picture.width=72;picture.height=48;picture.src=src;
    const words=document.createElement('span'),label=document.createElement('b'),tip=document.createElement('small');
    label.textContent=title;tip.textContent=hint;
-   words.append(label,tip);b.append(picture,words);book.append(b);
+   words.append(label,tip);b.append(picture,words);
    b.addEventListener('click',()=>take(id));
- }
- const den=document.getElementById('stay');
+   return b;
+ };
+ const den=document.getElementById('stay'),places=document.getElementById('places'),macro=document.getElementById('details');
  den.addEventListener('click',()=>take('den'));
+ const list=pages.map(button),close=details.map(button);
+ function open(near){
+   places.setAttribute('aria-pressed',!near);
+   macro.setAttribute('aria-pressed',near);
+   book.setAttribute('aria-labelledby',near?'details':'places');
+   book.replaceChildren(...(near?close:list));
+   den.hidden=near;book.parentElement.scrollTop=0;
+ }
+ places.addEventListener('click',()=>open(false));
+ macro.addEventListener('click',()=>open(true));
+ open(false);
 }

@@ -96,8 +96,12 @@
  </aside>
  <aside class="panel" id="observations" aria-label="Field notes" hidden>
     <div class="head"><h2>Field notes</h2><button data-close data-icon="close" aria-label="Close"></button></div>
-    <p>Choose a place to watch. Press play to return to the film.</p>
-    <div id="pages"></div>
+    <p>Choose a view. Press play to return to the film.</p>
+    <div class="shelves" role="group" aria-label="Field notes section">
+      <button id="places" aria-controls="pages" aria-pressed="true">Encounters</button>
+      <button id="details" aria-controls="pages" aria-pressed="false">Close-ups</button>
+    </div>
+    <div id="pages" role="group" aria-labelledby="places"></div>
     <button class="textlink" id="stay">Wait at the den from the start <span>3 min</span></button>
  </aside>
  <div id="toast" role="status" aria-live="polite"></div>

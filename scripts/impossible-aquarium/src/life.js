@@ -120,7 +120,12 @@ export function watchman(w,e){
 }
 function storyPos(w,fish,t,e){
  const {kind,seed}=fish;
- let p=wander(e,kind,seed*TAU);
+ // In the yellow tang's portrait it holds a place in the current.
+ // Preserve the approach heading in the two look-ahead samples. The
+ // full route takes over again as the observer leaves the study.
+ const held=kind===7&&w.yellowPerch!=null;
+ const at=held?w.yellowPerch+(t-w.U.film.value)+.116*Math.sin(e*.57)+.089*Math.sin(e*.33):e;
+ let p=wander(at,kind,seed*TAU);
  if(kind===0){
    if(t<74)p.lerp(v(...key(t,silverTrack)),1.-smooth(58,74,t));
    if(t>414&&t<468&&!fish.young)p.lerp(v(...key(t,tailFlick)),gate(t,414,435,456,468));

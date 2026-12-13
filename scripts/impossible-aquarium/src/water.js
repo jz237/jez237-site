@@ -6,18 +6,37 @@ import {suspended} from './shafts.js';
 
 export function reservoir(U){
   let count=0;
+  // The pressure field holds the last eight touches. A spray already in
+  // flight needs its full lifetime, even if another sweep fills the buffer.
+  const releases=[];
+  U.ejections=unit(releases);
+  const records=Array.from({length:8},()=>({point:v(),strength:0,t:-Infinity}));
+  function age(t){
+    for(let i=releases.length-1;i>=0;i--){
+      if(t-releases[i].t>=2.681||t<releases[i].t-.001)releases.splice(i,1);
+    }
+  }
   function strike(normal,power,t=U.pulseTime.value){
     const P=U.pulses.value,A=U.impulses.value;
     for(let j=7;j>0;j--){P[j].copy(P[j-1]);A[j]=A[j-1]}
     P[0].set(normal.x,normal.y,normal.z,t);
     A[0]=clamp(power,.008,.23);count=Math.min(count+1,8);U.pulseCount.value=count;
+    if(power<.128||normal.y<-.896||U.pulseTime.value-t>2.681)return;
+    age(U.pulseTime.value);
+    // Neighbouring touches feed one release until the point has recoiled.
+    if(releases.some(s=>Math.abs(s.t-t)<.337||s.point.dot(normal)>.9971&&Math.abs(s.t-t)<1.54))return;
+    const site=records.find(r=>!releases.includes(r));
+    if(site){
+      site.t=t;site.point.copy(normal).normalize();site.strength=A[0];
+      releases.push(site);
+    }
   }
   function update(t){
-    U.pulseTime.value=t;
+    U.pulseTime.value=t;age(t);
     while(count>0&&t-U.pulses.value[count-1].w>11.3)count--;
     U.pulseCount.value=count;
   }
-  return {strike,update,clear(){count=0;U.pulseCount.value=0}};
+  return {strike,update,clear(){count=releases.length=0;U.pulseCount.value=0}};
 }
 
 // Allocate the first level before drawing. Build the smaller levels

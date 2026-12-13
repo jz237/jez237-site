@@ -24,6 +24,7 @@ import {encounters} from './encounters.js';
 import {observatory,parseHour,timeText} from './sky.js';
 import {photography} from './photo.js';
 import {applyView,readLink} from './postcard.js';
+import {closeUp,stations} from './closeups.js';
 import {wire,$} from './interface.js';
 
 const aspect=()=>innerWidth/innerHeight;
@@ -81,7 +82,7 @@ async function boot(){
    }
    return false;
  }
- function release(keepInput=false){fixed=false;spectate=false;restore=null;if(!keepInput)nav.release();app.wake();last=performance.now()}
+ function release(keepInput=false){fixed=false;spectate=false;app.study=null;restore=null;if(!keepInput)nav.release();app.wake();last=performance.now()}
  function pause(){
    if(go)app.custom=true;
    app.mode='pause';go=null;nav.clear();release();
@@ -141,6 +142,7 @@ async function boot(){
  function render(dt=0,instant=false){
    const {t,e,mode}=app;
    let playing=mode==='play',coverMode=mode==='cover';
+   if(app.study)app.note=app.study.cue(e);
    let story=app.note??(coverMode||app.intro&&t===0?32:t),autoLight=daylight(story);
    let day=sky.sample(autoLight,dt,instant);
    const weight=playing||mode==='pause'||app.after!=null&&mode==='free'&&e-app.after<9.8&&app.pose.pos.y<-5.79?1:0;
@@ -149,8 +151,10 @@ async function boot(){
    // The choreography can be relinquished independently of the lens.
    if(playing||instant||coverMode)idleAge=0;else idleAge+=dt;
    const resting=mode==='pause'?13.4:2.48;
-   w.roam=coverMode?0:smooth(resting,resting+13.71,idleAge);
+   w.roam=coverMode||app.study?.perch?0:smooth(resting,resting+13.71,idleAge);
+   w.yellowPerch=app.note===stations.yellow?stations.yellow:null;
    cues(w,story,e,day,directorWeight,instant);sky.apply();
+   if(app.study?.dry)U.rippleClock.value+=e-app.study.start;
    if(app.reduced){U.flash.value*=.32;U.accent.value*=.28}
    U.uMono.value=+params.has('mono');
    w.encounters.prepare(sky,dt,instant,!playing&&!coverMode);
@@ -159,6 +163,7 @@ async function boot(){
    w.station.update(story,e,dt,instant);w.forest.update(story,e);w.night.update(story,e);w.pearl.update(story,e);w.sift();w.visitors.update(story,e,dt,instant);w.memory.update(story,e,dt,instant,mode==='free'||mode==='drift');w.plankton.update(story,e,dt);
    let p;
    if(coverMode)p=cover(e,aspect(),app.reduced);
+   else if(app.study)p=app.study.view(aspect(),e,dt,app.reduced);
    else if(playing||instant&&mode!=='drift')p=(app.reduced?reducedView:director)(w,t,aspect());
    else if(mode==='free')p=guide.locked?guide.camera(aspect()):nav.move(dt);
    else if(mode==='drift')p=drifting((e-driftStart)*(app.reduced?.32:1),aspect(),w);
@@ -236,7 +241,7 @@ async function boot(){
    last=now;requestAnimationFrame(loop);
  }
  function seek(t){
-   app.note=null;fixed=true;spectate=false;go=null;restore=null;startFade=0;$('curtain').style.opacity=0;
+   app.note=app.study=null;fixed=true;spectate=false;go=null;restore=null;startFade=0;$('curtain').style.opacity=0;
    nav.clear();app.intro=app.custom=false;app.after=w.finalSwim=undefined;app.t=clamp(t,0,end);app.e=app.t;app.mode='pause';
    app.close();ui.update(performance.now(),true);ui.clean(true);render(0,true);
  }
@@ -248,7 +253,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.11.0';
+ const VERSION='1.12.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -258,8 +263,11 @@ async function boot(){
  document.addEventListener('visibilitychange',()=>{last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
  w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);w.bake();
  resize();render(0,true);
- // Draw one close frame before exposing the first moving scene.
- w.view(director(w,90,aspect()));w.render();w.view(app.pose);w.render();
+ // Warm both the close lens and the jet, satellite and focus passes
+ // while the cover is still hidden. Restore the clock before presenting.
+ w.view(director(w,90,aspect()));
+ U.time.value=17.62;w.refreshSurface();w.render();
+ U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();
  const start=Number(params.get('t')||params.get('shot'));
  if(params.has('t')||params.has('shot')){
    seek(Number.isFinite(start)?start:0);if(!params.has('still')){fixed=false;app.mode='play';ui.clean(false)}
@@ -269,11 +277,12 @@ async function boot(){
  const timeQuery=params.get('clock'),hour=parseHour(timeQuery);
  const timed=timeQuery==='local'||hour!=null;
  function visit(vignette,direct=false){
+   const close=Object.hasOwn(stations,vignette);
    const crown=vignette==='crown',carrier=vignette==='carrier',lantern=vignette==='lanterns';
    const finale=vignette==='guide'||vignette==='follow';
    const bloom=vignette==='spawn',den=vignette==='octopus'||vignette==='den',manta=vignette==='manta'||vignette==='shadow';
-   if(!(crown||carrier||vignette==='vault'||lantern||bloom||den||manta||finale))return false;
-   const t=finale?600:crown?158:lantern?174.94:vignette==='vault'?459:156;
+   if(!(close||crown||carrier||vignette==='vault'||lantern||bloom||den||manta||finale))return false;
+   const t=close?stations[vignette]:finale?600:crown?158:lantern?174.94:vignette==='vault'?459:156;
    sky.use('film');
    if(lantern||manta||bloom)sky.use('set',lantern?1372:bloom?1230:645,true);
    if(direct&&timed)sky.use(hour==null?'local':'set',hour);
@@ -282,6 +291,11 @@ async function boot(){
      app.close();pause();app.sound.start();app.note=t;app.intro=app.custom=app.draw=false;
      w.captureView(app.pose);
      app.after=w.finalSwim=undefined;startFade=0;$('curtain').style.opacity=0;
+     if(!close)render(0,true);
+   }
+   if(close){
+     app.note=t;
+     app.study=closeUp(app,vignette,direct);
      render(0,true);
    }
    const {ray,den:animal}=w.encounters;
@@ -295,7 +309,7 @@ async function boot(){
      ray.pose(3.39);spectate=vignette==='manta';stillView=app.reduced?3.39:0;
      app.pose=ray.view(ray.age,aspect(),!spectate);
    }else if(lantern)app.pose=cameraPose([.14,-2.61,3.36],[.12,-2.37,1.92],clamp(41./aspect(),35,78),1.29,.168);
-   else app.pose=sitePose(w,vignette,aspect());
+   else if(!close)app.pose=sitePose(w,vignette,aspect());
    app.mode='pause';app.custom=true;w.view(app.pose);updateDetail(t,app.e);
    if(finale){
      app.mode='free';app.after=w.finalSwim=app.e;nav.take(app.pose);

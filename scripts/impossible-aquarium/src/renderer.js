@@ -143,13 +143,17 @@ export function stage(canvas,{test=false}={}){
    U.sunMat.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
  }
  placeLight();
- const ripples=beads(U,air);
+ // Refract the gallery in detached drops only after the larger
+ // surface has been resolved. A drop can no longer refract its own
+ // image back into the water beside it.
+ const spray=new T.Scene();
+ const ripples=beads(U,spray);
  const caustics=photonMap(U,mobile,renderer);
  const waves=reservoir(U),lens=waterLens(U),composite=quad(U,film),bright=quad(U,filter);
  const {floor,walls}=gallery(U,air,test);
  const sky=horizon(U,scene);
  const interfacePass=waterFront(U,sky.geometry,hdr);
- const main=target(2,2,true,hdr),mirror=target(2,2,true,hdr),water=target(2,2,false,hdr),refraction=target(2,2,false,hdr),bloom=target(2,2,false,hdr);
+ const main=target(2,2,true,hdr),mirror=target(2,2,true,hdr),water=target(2,2,true,hdr),refraction=target(2,2,true,hdr),bloom=target(2,2,false,hdr);
  bloom.texture.minFilter=T.LinearMipmapLinearFilter;
  U.mirror.value=refraction.texture;
  U.dryFrame.value=mirror.texture;
@@ -228,6 +232,12 @@ export function stage(canvas,{test=false}={}){
    interfacePass(renderer,cam,raw,cam===reflected);
    renderer.setRenderTarget(raw);renderer.render(scene,cam);
    U.frame.value=raw.texture;lens(renderer,out);
+   if(U.portGap.value>.014&&(ripples.drops.visible||ripples.flow.mesh.visible)){
+     const clear=renderer.autoClear;
+     renderer.autoClear=false;
+     renderer.render(spray,cam);
+     renderer.autoClear=clear;
+   }
  }
  const dir=v(),volume=new T.Frustum(),proj=new T.Matrix4(),ball=new T.Sphere(v(),6.39);
  function detail(cam,distant,secondary){
@@ -338,7 +348,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
+ const api={spray,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,bake,view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  return api;
 }
