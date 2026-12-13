@@ -157,7 +157,7 @@ function shopProps(){
    }
   }
  }
- for(let x of [-1.6,1.62,5.85]){
+ for(let x of [-1.23,1.62,5.85]){
   box(fixtures,x,.69,8.91,2.014,.75,.62,0x795334,'oak')
   box(fixtures,x,1.11,8.91,2.14,.1,.72,oak)
   for(let j=0;j<6;j++)rod(fixtures,[x-.83+j*.31,1.161,8.91],[x-.83+j*.31,1.32+rand()*.29,8.91],.077,j%2?0xaf6538:cream)
@@ -414,11 +414,10 @@ function workbench(){
  orb(eye,.049,1.193,13.313,.0073,.0031,.0073,0x3de9e8,surface('litAlways',null,1.82))
  bake(eye)
  let holder=group()
- box(holder,2,1.757,12.851,1.101,1.08,.017,0x698083,glass)
+ box(holder,2,1.757,12.844,1.101,1.08,.017,0x698083,glass)
  for(let x of [1.449,2.551])box(holder,x,1.745,12.85,.029,1.144,.041,grey,'metal')
- board(holder,2,1.758,12.835,.864,.864,surface('base',art),pi)
- box(holder,2,2.229,12.81,1.029,.061,.014,0xe0ce9e)
- let tool=box(holder,2,1.75,12.773,.259,.123,.032,0x2869a2)
+ // The lettering is part of the deformable transfer stack until it touches this pane.
+ box(holder,2,2.279,12.852,1.123,.026,.045,0x81766b,'metal')
  let graphic=dated(group(),2014)
  box(graphic,2,1.938,13.826,1.982,.578,.157,0x30414c)
  board(graphic,2.543,1.974,13.736,.597,.144,surface('lit',label('BANKSIDE','#243344','#a2ede4',4.1,'700 100px Barlow'),.31),pi)
@@ -446,12 +445,14 @@ function workbench(){
    if(t<begin||t>end)e.cutter=.14+.7*Math.sin((t-295)*Math.PI/3)**2
    e.head=carriage.position.x
   }
-  bed.position.z=feed*(.228+(.5-(1-py))*.85)
+  bed.position.z=e.year<1987?-.176*(1-s(294.1,295,t)):feed*(.228+(.5-(1-py))*.85)
+  // Finish the feed forward. The aft edge of the liner must clear both pinch
+  // wheels before the mask can be laid and lifted from the same bench.
+  if(!proof&&e.year>=1987)bed.position.z-=.224*s(311.31,314.01,t)
   let close=e.directed&&e.t>=174&&e.t<195
-  bed.visible=!close&&(t<325||proof)
+  bed.visible=!close&&(t<324||proof)
   sheet.visible=e.year<1987;cut.visible=!sheet.visible
-  holder.visible=t>=325&&t<340
-  tool.visible=t<332
+  holder.visible=t>=324&&t<340
  })
- finishing(job,bed,holder,tool,cut)
+ finishing(job,bed,holder,art,cut)
 }

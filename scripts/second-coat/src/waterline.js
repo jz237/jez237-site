@@ -1,4 +1,6 @@
 import {T,V,group,scene,shader,mesh,box,orb,board,line,rod,canvas,copy,bake,animate,s,mix,clamp,rng} from './stage.js'
+import {actor} from './anatomy.js'
+import {axial} from './grips.js'
 import {noShadow} from './renderer.js'
 
 // Hand-lettered wax marks, in face coordinates. The pencil travels up clear of
@@ -51,20 +53,8 @@ export function recordWaterline(){
  for(let f of [.128,.134,.158]){
   rod(hand,[f*.74,f*.294,f],[f*.74+.0022,f*.294+.00082,f+.003],.0081,0xcdab61,'nickel',.0081,18)
  }
- let glove=0x68452d
- orb(hand,.103,.002,.12,.042,.039,.054,glove,'glove')
- line(hand,[[.104,-.001,.13],[.082,.006,.099],[.051,.026,.067],[.037,.014,.045]],.0127,0x866349,'glove',22)
- for(let j=0;j<4;j++){
-  let h=-j*.0164,d=j*.012
-  line(hand,[[.099+3*d,.018+h,.119],[.107+d,.018+h,.065+d*.5],[.082+d,.018+h,.039+d],[.053+d,.011+h,.046+d],[.054+d,.004+h,.068+d]],.0098,glove,'glove',19)
-  line(hand,[[.09+d,.026+h,.052+d],[.085+d,.027+h,.042+d],[.076+d,.027+h,.036+d]],.00078,0xc2a883,'glove',9)
- }
- line(hand,[[.129,-.017,.092],[.137,.005,.132],[.115,.019,.146]],.002,0x9f7953,'glove')
- rod(hand,[.117,-.009,.134],[.161,-.024,.183],.044,0x493930,'glove',.048,20)
- rod(hand,[.138,-.019,.159],[.177,-.03,.196],.047,0x43413b,'cloth',.05,21)
- rod(hand,[.159,-.023,.181],[.561,-.251,.513],.053,0x294754,'cloth',.093,24)
- for(let i=0;i<4;i++)rod(hand,[.161+i*.012,-.026-i*.006,.184+i*.010],[.171+i*.012,-.032-i*.006,.194+i*.010],.054+i*.001,0x2c424a,'cloth',.056+i*.001,19)
  bake(hand)
+ const writer=actor('finn',hand,'r')
  animate(e=>{
   jamb.visible=e.year>=2038.92
   const t=e.directed?e.t:500
@@ -87,5 +77,8 @@ export function recordWaterline(){
   }
   hand.rotation.z=-.14+.078*Math.cos(e.time*3.4)
   hand.position.set(x,y,.226+z)
+  const axis=V(.128,.051,.172).normalize()
+  const h=axial('brush','r',axis.clone().multiplyScalar(.066),axis,[-.627,.39,-.8],[.46,-.99,-.02])
+  writer.inset('r',h,[.276,-.102,.357]);writer.finish()
  })
 }

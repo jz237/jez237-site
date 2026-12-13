@@ -114,16 +114,6 @@ export function coachFace(body,k,type,base,main,pane,lit,rounded){
  }
  if(k===1&&!newer){
   const driver=group(cap,-.485,0,-.479)
-  orb(driver,0,1.869,0,.228,.328,.168,0x203041,'cloth')
-  rod(driver,[0,2.083,0],[0,2.228,.025],.075,0x7c4a32,'skin')
-  orb(driver,0,2.278,.021,.102,.141,.104,0x8c5f47,'skin')
-  orb(driver,0,2.351,.016,.124,.099,.128,0x292939,'cloth')
-  orb(driver,0,2.334,.106,.123,.015,.079,0x22242b)
-  for(let side of [-1,1]){
-   rod(driver,[side*.183,2.014,0],[side*.218,1.763,.141],.066,0x203041,'cloth')
-   rod(driver,[side*.218,1.763,.141],[side*.191,1.867,.381],.056,0x203041,'cloth')
-   orb(driver,.191*side,1.86,.386,.046,.051,.062,0x8c5f47,'skin')
-  }
   box(driver,0,1.603,.382,.894,.374,.342,0x2b3135)
   box(driver,0,1.793,.38,.823,.032,.292,0x544a3a)
   bake(driver)

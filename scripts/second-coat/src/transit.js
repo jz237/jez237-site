@@ -1,4 +1,5 @@
 import {T,V,U,scene,group,mesh,box,board,line,rod,orb,bake,glow,surface,shader,label,animate,dated,s,mix,rng,frac} from './stage.js'
+import {riders} from './riders.js'
 import {coachFace,runningGear,tramGlass} from './coach.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {noShadow,noMirror} from './renderer.js'
@@ -59,11 +60,6 @@ function trolley(type){
    if(!newer)box(body,x,2.174,z,.903,.036,.052,base)
    box(body,x,1.486,k*.826,.771,.197,.478,newer?0x684734:0x694039)
    box(body,x-.366,1.706,k*.826,.089,.592,.478,0x53332e)
-   if(j===3||j===8||j===0){
-    orb(body,x-.11,1.927,k*.826,.199,.269,.186,0x313036)
-    orb(body,x-.082,2.218,k*.826,.115,.153,.125,0x704431)
-    orb(body,x-.107,2.287,k*.826,.13,.101,.131,0x241b17)
-   }
   }
   for(let z of [1.187,1.193]){
    box(body,0,1.268,k*z,11.284,.05,.019,newer?0xffb34c:base,newer?glowPaint:'base')
@@ -266,4 +262,4 @@ function truck(vintage=false){
   for(let w of wheels)w.rotation.z=x/.354
  })
 }
-export function transit(){for(let i=0;i<4;i++)trolley(i);truck();truck(true)}
+export function transit(){for(let i=0;i<4;i++)trolley(i);riders();truck();truck(true)}

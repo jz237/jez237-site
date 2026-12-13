@@ -45,6 +45,22 @@ function adhesive(ctx){
  }
  return buf
 }
+// A pad crossing the grain of the paper. A broad rushing sound underneath two
+// short, damped resonances. Playback rate and pressure come from the moving edge.
+function felt(ctx){
+ const rate=ctx.sampleRate,buf=ctx.createBuffer(1,rate*4,rate),out=buf.getChannelData(0)
+ const random=rng(8421),fibres=ring(2130,.00036,rate),rub=ring(592,.00121,rate)
+ let friction=0,dust=0
+ for(let i=0;i<out.length;i++){
+  const t=i/rate,w=random()-.5
+  const grain=.85+.075*Math.sin(t*tau*18)+.088*Math.sin(t*tau*6.5)+.11*Math.cos(t*tau*2.25)
+  friction+=.218*(w-friction)
+  dust=dust*.734+(random()<1430/rate?(random()-.5)*.275:0)
+  const pressure=fibres((w+dust)*.127)+rub((friction+dust)*.054)
+  out[i]=clamp((.68*friction+pressure+.078*w)*grain,-.81,.81)
+ }
+ return buf
+}
 function servomotor(ctx){
  let r=ctx.sampleRate,buf=ctx.createBuffer(1,r*2,r),d=buf.getChannelData(0)
  const random=rng(905)
@@ -67,5 +83,5 @@ function channelRain(ctx){
  return buf
 }
 export function foley(ctx){
- return {brush:excite(ctx,6,1926),mask:adhesive(ctx),servo:servomotor(ctx),drops:channelRain(ctx)}
+ return {brush:excite(ctx,6,1926),mask:adhesive(ctx),servo:servomotor(ctx),drops:channelRain(ctx),felt:felt(ctx)}
 }

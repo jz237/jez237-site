@@ -50,7 +50,8 @@ export class AudioStreet{
    shop:bed(hum,'lowpass',400,.46),window:bed(air,'bandpass',716,2.1),motor:bed(hum,'lowpass',500,.42),
    paint:bed(sounds.brush,'lowpass',3763,.692),mask:bed(sounds.mask,'highpass',480,.681),servo:bed(sounds.servo,'lowpass',2681,.637),
    drops:bed(sounds.drops,'lowpass',5540,.711),lane:bed(air,'bandpass',245,.91),truck:bed(rails,'lowpass',367,.52),
-   cable:bed(this.hiss,'bandpass',741,62),paper:bed(air,'bandpass',1270,1.4)
+   cable:bed(this.hiss,'bandpass',741,62),paper:bed(air,'bandpass',1270,1.4),
+   felt:bed(sounds.felt,'lowpass',3640,.65)
   }
   this.ready=true
  }
@@ -171,10 +172,10 @@ export class AudioStreet{
   const upper=1/(1+(eye.distanceTo(V(-.33,9.42,7.8))/4)**2)
   const canopy=s(2058,2095,e.year)*s(22,7,Math.abs(eye.z))*road
   let right=V(1,0,0).applyQuaternion(cam.quaternion)
-  const bed=(key,amount,x,y,z,freq=0,rate=1)=>{
+  const bed=(key,amount,x,y,z,freq=0,rate=1,slew=.094)=>{
    let L=this.loops[key],v=V(x,y,z).sub(eye)
    set(L.pan.pan,v.normalize().dot(right)*.854)
-   set(L.gain,amount);set(L.src.playbackRate,rate)
+   set(L.gain,amount,slew);set(L.src.playbackRate,rate,slew)
    if(freq)set(L.eq.frequency,freq)
   }
   let tr=V(e.tramX,1.42,1.65).sub(eye),pan=tr.clone().normalize().dot(right),distance=tr.length()
@@ -207,6 +208,12 @@ export class AudioStreet{
   bed('servo',servo?.016+.032*motor:0,e.head??2,1.4,13.44,1098+1777*motor,.543+.93*motor)
   const speed=t<325?s(314,317.1,t)*(1-s(318.5,321,t)):s(332,334.4,t)*(1-s(336.55,339,t))
   bed('mask',peel?.231*(.16+.84*speed):0,2,1.6,12.83,610,.733+.39*speed)
+  const card=e.directed&&e.pressurePass
+  if(card){
+   const {x,y,up,speed:v,progress:r}=card
+   const drag=(.112+.023*Math.sin(r*8.7)+.023*(1-up))*v
+   bed('felt',drag,x,y,12.834,2316+v*1661,.761+.191*v+.074*up,.023)
+  }else bed('felt',0,2,1.75,12.834,0,1,.023)
   if(this.prev!==null&&t!==this.prev){
    let hit=(k,fn)=>{if(t>=k&&this.prev<k)fn()}
    let lastX=this.lastX

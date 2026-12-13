@@ -1,4 +1,6 @@
 import {T,V,s,clamp,mix,group,dated,rng,canvas,copy,box,board,rod,orb,line,shader,surface,tex,bake,animate,U,glow,scene,cam,mesh} from './stage.js'
+import {actor,frame,hold} from './anatomy.js'
+import {toolAxis} from './grips.js'
 import {noShadow} from './renderer.js'
 // 150 drawing units to a metre. After .985 optical compression the shoulders differ by .9525 unit (1/4 inch).
 export const flare='M76 96 L265 96 L265 125 Q233 126 244 155 L319 366 L385 160 Q397 126 353 125 L353 96 L488 96 L488 125 Q455 126 442 159 L329 474 L241 474 L158.032994923858 253 C153 239 153 228 145 216 L118 151 Q107 125 76 125 Z'
@@ -63,24 +65,7 @@ function maritime(){
 }
 function fastening(){
  const grip=group()
- let leather=0x684f36
- const palm=orb(grip,.053,-.087,.006,.058,.075,.047,leather,'glove')
- palm.rotation.z=.56
- // Two fingertips grip the bolt while the other fingers curl into the palm.
- for(let i=0;i<3;i++){
-  let y=-.049-i*.025,k=i*.012
-  line(grip,[[.089,y-.024,-.014],[.059,y-.009,-.034],[.021+k,y,-.041],[.007+k,y-.009,-.026],[.028+k,y-.013,-.014]],.0138,leather,'glove',20)
-  line(grip,[[.039+k,y+.009,-.047],[.025+k,y+.006,-.053],[.009+k,y-.003,-.042]],.00087,0xbe976b,'glove',9)
- }
- line(grip,[[.076,-.074,-.014],[.078,-.037,-.024],[.059,-.002,-.027],[.017,.008,-.016],[.003,.012,-.003]],.0136,leather,'glove',24)
- orb(grip,.002,.011,-.003,.014,.013,.013,leather,'glove')
- line(grip,[[.073,-.091,.031],[.041,-.049,.043],[.011,-.024,.035],[-.003,-.016,.007]],.017,0x72543a,'glove',25)
- orb(grip,-.003,-.016,.007,.017,.016,.014,0x72543a,'glove')
- line(grip,[[.075,-.081,.046],[.046,-.046,.057],[.014,-.017,.043],[.003,-.005,.016]],.00123,0xb49873,'glove',19)
- line(grip,[[.068,-.107,.03],[.055,-.079,.04],[.025,-.055,.046]],.0012,0x9e895b,'glove',9)
- rod(grip,[.086,-.121,.006],[.232,-.247,.198],.052,0x2a424e,'cloth',.08,24)
- rod(grip,[.076,-.106,.011],[.114,-.144,.037],.06,0x433b30,'glove',.06,24)
- bake(grip)
+ const inspector=actor('bea',grip,'r')
  const bolt=group(grip)
  rod(bolt,[-.036,0,0],[.016,0,0],.0046,0x976d44,'nickel',.0046,21)
  for(let j=0;j<19;j++){
@@ -98,9 +83,14 @@ function fastening(){
   const f=s(.14,1.739,t)*(1-s(2.65,4.49,t))
   const xy=.324*(1-f)
   grip.position.set(.116+.15*(1-f),-.059-xy,-.438+.024*Math.sin(t*1.3)).applyQuaternion(cam.quaternion).add(cam.position)
-  grip.quaternion.copy(cam.quaternion);grip.rotateZ(.413-.121*Math.cos(t*1.83))
-  bolt.rotation.y=.621+.311*Math.sin(t*2.46)
+  grip.quaternion.copy(cam.quaternion);grip.rotateZ(-.343+.084*Math.cos(t*1.83))
+  bolt.rotation.y=-.282+.182*Math.sin(t*2.46)
   bolt.rotation.x=-1.44+2.596*s(1.2,3.041,t)
+  const axis=V(-1,0,0).applyQuaternion(bolt.quaternion)
+  const qat=frame(axis,[0,1,.19]).multiply(frame(toolAxis('bolt'),[0,1,0]).invert())
+  const h=hold('bolt',V(.004,0,0).applyQuaternion(bolt.quaternion),qat,null,[.41,-.27,-.916])
+  inspector.inset('r',h,[.362,.014,.222])
+  inspector.finish()
   if(f>.03){
    const k=s(.54,.942,f)
    U.focusDist.value=mix(U.focusDist.value,.46,k)

@@ -1,4 +1,4 @@
-import {scene,cam,U,setupTextures} from './stage.js'
+import {scene,cam,U,setupTextures,update} from './stage.js'
 import {renderer,pavement} from './renderer.js'
 import {block} from './block.js'
 import {mural,mark} from './art.js'
@@ -6,6 +6,8 @@ import {shop} from './shop.js'
 import {transit} from './transit.js'
 import {port} from './port.js'
 import {changes} from './changes.js'
+import {dress} from './skin.js'
+import {actor,hold,ensemble} from './anatomy.js'
 import {cast} from './cast.js'
 import {direction,shot,point} from './scoreboard.js'
 import {T,clamp,s,mix,frac,V} from './stage.js'
@@ -17,6 +19,12 @@ const stage=$('stage'),sound=new AudioStreet(),keys=new Set(),touches=new Map()
 const st={page:'home',mode:'normal',popup:'',t:0,time:0,year:2126,b:1926,seam:.5,lock:false,quiet:false,paused:false,focus:-1,layer:1,power:2,raking:1,door:.04,choice:null,sun:.12,wet:1,high:!matchMedia('(pointer:coarse)').matches,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,height:0,sound,debug:false,clean:false,focal:28,ride:0}
 let engine,last=performance.now(),active=last,toastId,pinch=0,dirty=true,homeTime=0,priorMode,lastHist,returnPoint,frameTimes=[],still=false,interactYear=0,restored=false
 const body=document.body
+let firstTap
+function enableSound(byButton){
+ if(sound.ready)return
+ if(!byButton&&!sound.master){sound.master=true;decorate()}
+ sound.start();sync()
+}
 function alertUser(msg,ms=2800){
  clearTimeout(toastId);$('toast').innerText=msg;$('toast').classList.add('show');toastId=setTimeout(()=>$('toast').classList.remove('show'),ms)
 }
@@ -234,7 +242,8 @@ function bind(){
  document.addEventListener('pointermove',wake)
  document.addEventListener('pointerdown',e=>{
   wake()
-  if(!sound.ready&&e.target.id!=='shade'){sound.start();sync()}
+  firstTap=!sound.ready&&st.page==='film'&&e.target===stage?e.pointerId:null
+  if(e.target.id!=='shade')enableSound(!!e.target.closest('#sound'))
   let b=e.target.closest('[data-key]')
   if(b){b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)}
   if(e.target===$('time')||e.target===$('filmTime'))interactYear=e.pointerId
@@ -248,7 +257,7 @@ function bind(){
   if(body.classList.contains('hidden')){body.classList.remove('hidden');return}
   stage.focus();stage.setPointerCapture(e.pointerId)
   if(st.mode==='loupe'){U.mouse.value.set(e.clientX/innerWidth,1-e.clientY/innerHeight);dirty=true}
-  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,m:0});pinch=0
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,m:0,enable:e.pointerId===firstTap});pinch=0
  })
  stage.addEventListener('pointermove',e=>{
   let p=touches.get(e.pointerId)
@@ -276,7 +285,7 @@ function bind(){
   if(!p||p.m>6)return
   if(st.page==='film'){
    if(st.t>=595&&st.t<610&&!st.choice)setChoice(e.clientX<innerWidth*.5?'brush':'guide')
-   else if(e.pointerType!=='touch')action('pause')
+   else if(!p.enable&&e.pointerType!=='touch')action('pause')
    return
   }
   if(st.page==='walk'&&st.mode==='normal'&&!st.lock&&!st.quiet){
@@ -306,7 +315,7 @@ function bind(){
   }
   if(st.popup)return
   if(e.target===$('seam')&&e.code.includes('Arrow')){split(st.seam+(e.code==='ArrowLeft'?-.03:.03));return}
-  if(!sound.ready){sound.start();sync()}
+  enableSound(e.code==='KeyM'||e.target===$('sound'))
   if(e.code==='KeyD'&&e.shiftKey){if(!e.repeat){st.debug=!st.debug;$('debug').style.display=st.debug?'block':'none'}return}
   if(['KeyW','KeyA','KeyD','KeyS','KeyQ','KeyE','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
    if(st.page==='film'&&e.code.startsWith('Arrow')){
@@ -405,7 +414,7 @@ function frame(now){
 }
 async function init(){
  layout()
- await Promise.all([setupTextures(window.materials),document.fonts.load('700 100px Barlow'),document.fonts.load('600 100px Barlow'),document.fonts.load('100px Mono'),document.fonts.load('500 60px Display'),document.fonts.load('italic 500 60px Display')])
+ await Promise.all([dress(),setupTextures(window.materials),document.fonts.load('700 100px Barlow'),document.fonts.load('600 100px Barlow'),document.fonts.load('100px Mono'),document.fonts.load('500 60px Display'),document.fonts.load('italic 500 60px Display')])
  if(window.materials.chapters)body.style.setProperty('--thumb','url('+window.materials.chapters+')')
  engine=renderer(stage);engine.resize(st.high)
  cam.rotation.order='YXZ'
@@ -413,19 +422,23 @@ async function init(){
  bind();decorate()
  // Compile day, rain and workshop material variants before exposing the first frame.
  for(let t of [68,289,94,8]){point(shot(t));engine.draw(direction(t))}
- last=performance.now();frame(last)
- $('load').remove()
  const params=new URLSearchParams(location.search)
  if(params.has('test')){
-  window.lab={state:st,engine,sound,cam,action,film,mode,go,walk,visit,changeTime,shot,direction,point,locations,info:()=>engine.info(),frameTimes,
+  window.lab={update,actor,hold,ensemble,scene,T,state:st,engine,sound,cam,action,film,mode,go,walk,visit,changeTime,shot,direction,point,locations,info:()=>engine.info(),frameTimes,
    render(t,o={}){point(shot(t));engine.draw({...direction(t),...o})},
    look(view,y,extra={}){point(view);engine.draw({...history(y,11,.53,.54),tramX:-29,...extra})},
    inspect(){return {page:st.page,mode:st.mode,t:st.t,year:st.year,choice:st.choice,paused:st.paused,info:engine.info(),pos:cam.position.toArray()}}}
  }
  if(params.has('chapter'))film(movements[clamp(Number(params.get('chapter'))-1,0,8)|0][0])
+ if(params.has('t')&&Number.isFinite(Number(params.get('t'))))film(clamp(Number(params.get('t')),0,649.99))
  if(params.has('year')){walk('corner');changeTime(+params.get('year'))}
+ // Open a shared shot in place. Keep the first image visible for a full frame
+ // even if the driver is still compiling programs while the loader is up.
+ if(st.page!=='home'){sound.master=false;decorate()}
+ last=performance.now();frame(last)
+ $('load').remove()
  const loop=t=>{frame(t);requestAnimationFrame(loop)}
- requestAnimationFrame(loop)
+ requestAnimationFrame(()=>{last=performance.now();requestAnimationFrame(loop)})
 }
 init().catch(e=>{
  console.error(e);$('load').innerHTML='<strong>Could not open the street.</strong><small>Use a WebGL 2 browser with graphics acceleration.</small><button onclick="location.reload()">Try again</button>'

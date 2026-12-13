@@ -1,5 +1,7 @@
 import {T,V,group,mesh,box,rod,board,orb,line,bake,canvas,shader,surface,s,animate,rng} from './stage.js'
 import {flare,guide} from './art.js'
+import {actor as player,local,hold} from './anatomy.js'
+import {axial} from './grips.js'
 import {noShadow} from './renderer.js'
 
 // One sixteenth of an inch is 5 drawing pixels. Leave one eighth of an inch
@@ -29,8 +31,8 @@ export function steelRule(bench){
   }
  })
  const length=.0254*48.25
- box(bench,2.084,1.163,12.58,length,.005,.06255,0x98998b,'metal')
- board(bench,2.084,1.1657,12.58,length,.06255,surface('stock',engraving,.56),Math.PI).rotation.x=Math.PI/2
+ box(bench,2.084,1.163,12.446,length,.005,.06255,0x98998b,'metal')
+ board(bench,2.084,1.1657,12.446,length,.06255,surface('stock',engraving,.56),Math.PI).rotation.x=Math.PI/2
 }
 export function paperPattern(){
  return canvas(2048,2048,c=>{
@@ -81,49 +83,8 @@ export function pencilPass(parent){
  rod(p,point(10.5),point(11.4),.0053,0xa9894f,'nickel',.0053,14)
  rod(p,point(11.4),point(11.85),.0049,0xa86659,'base',.0047,12)
  for(let t of [10.67,10.86,11.26])rod(p,point(t),point(t+.066),.00577,0xa17232,'nickel',.00576,18)
- const skin=0xb67b57
- orb(hand,-.089,.049,-.084,.043,.038,.064,skin,'skin')
- // The first finger arches over the pencil. The last two rest on the paper.
- const finger=(pts,r)=>{line(hand,pts,r,skin,'skin',23);orb(hand,...pts.at(-1),r*.997,r,r,skin,'skin')}
- finger([[-.076,.06,-.078],[-.069,.058,-.05],[-.048,.04,-.029],[-.022,.022,-.023]],.012)
- finger([[-.082,.074,-.06],[-.071,.084,-.024],[-.05,.072,.001],[-.028,.05,.003],[-.0233,.034,-.008]],.0111)
- finger([[-.096,.052,-.056],[-.091,.046,-.017],[-.072,.03,.009],[-.047,.013,.006],[-.033,.013,-.011]],.0108)
- finger([[-.109,.044,-.056],[-.108,.035,-.019],[-.088,.012,.009],[-.066,.011,.009],[-.059,.013,-.009]],.0101)
- finger([[-.12,.035,-.061],[-.126,.026,-.022],[-.112,.01,.002],[-.093,.01,.003]],.0091)
- orb(hand,-.0187,.023,-.0295,.006,.008,.0033,0xe1ac8a,'skin')
- orb(hand,-.017,.041,-.008,.0037,.007,.005,0xe1ac8a,'skin')
- rod(hand,[-.101,.048,-.098],[-.146,.063,-.147],.034,skin,'skin',.042,22)
- rod(hand,[-.138,.06,-.139],[-.188,.076,-.194],.044,0x8d907c,'cloth',.057,32)
- for(let k of [.08,.77,.85]){
-  const a=V(-.138,.06,-.139),b=V(-.188,.076,-.194)
-  let r=.044+k*.013+.0008
-  rod(hand,a.clone().lerp(b,k).toArray(),a.clone().lerp(b,k+.032).toArray(),r,0x6b6d61,'cloth',r+.00046,32)
- }
- // The reaching forearm rolls over the table edge. Give the weave slack at
- // the cuff and where the fabric gathers at the elbow.
- const sleeveLine=new T.CatmullRomCurve3([
-  V(-.166,.071,-.169),V(-.229,.084,-.237),V(-.315,.09,-.342),V(-.406,.103,-.462),
-  V(-.51,.178,-.629),V(-.651,.269,-.902),V(-.711,.334,-1.016)
- ])
- let sleeve=new T.TubeGeometry(sleeveLine,106,1,32,false)
- let ap=sleeve.attributes.position,uv=sleeve.attributes.uv
- for(let j=0;j<ap.count;j++){
-  const u=uv.getX(j),a=uv.getY(j)*Math.PI*2
-  let center=sleeveLine.getPointAt(u),arm=V().fromBufferAttribute(ap,j).sub(center)
-  let fold=.0033*Math.sin(u*111+Math.cos(a+.55)*4)+.0026*Math.sin(166*u+6*Math.cos(a*2-.75))
-  let thick=.048+.031*s(0,.247,u)-.006*s(.254,.333,u)+.022*s(.35,.58,u)
-  thick+=fold*(.2+.64*Math.exp(-(((u-.343)/.065)**2))+.6*Math.exp(-(((u-.09)/.063)**2)))
-  thick+=.002*Math.cos(a*5-9*u)+.0024*Math.cos(a*3+u*15)
-  arm.multiplyScalar(thick).add(center)
-  ap.setXYZ(j,arm.x,arm.y,arm.z)
- }
- sleeve.computeVertexNormals()
- mesh(hand,sleeve,'cloth',0x3e4b4d,0,0,0)
- for(let j=0;j<3;j++){
-  const q=.013*j+.016
-  rod(hand,[-.179-q,.075,-.186-q],[-.194-q,.079,-.201-q],.055+j*.0011,0x374240,'cloth',.054,23)
- }
- bake(hand)
+ bake(p)
+ const drafter=player('iris',actor)
  let shade=shader(`
  void main(){
   vec2 q=st*2.-1.;
@@ -131,6 +92,8 @@ export function pencilPass(parent){
  }`,{},{transparent:true,depthWrite:false})
  let shadow=board(hand,-.081,.0023,-.051,.211,.198,shade);shadow.rotation.x=-Math.PI/2
  noShadow.push(shadow)
+ const supportShade=board(actor,1.72,1.178,12.84,.156,.194,shade)
+ supportShade.rotation.x=-Math.PI/2;noShadow.push(supportShade)
  const xy=(x,y)=>V(2+(.5-(99+(x-76)*826/412)/1024)*.85,1.17651,13.08+(.5-(132+(y-96)*826/412)/1024)*.85)
  const shoulder=Number(flare.match(/L([0-9.]+) 253/)[1])
  let path=new T.CurvePath()
@@ -150,6 +113,29 @@ export function pencilPass(parent){
   hand.position.y+=.105*(enter+leave)
   hand.position.z-=.711*enter+.321*leave
   hand.rotation.y=.055*Math.cos(t*3.3)+.19*travel
+  supportShade.visible=false
+  drafter.g.visible=hand.visible
+  if(hand.visible){
+   const contact=hand.position.clone()
+   const axis=tip.clone().normalize().applyQuaternion(hand.quaternion)
+   contact.addScaledVector(axis,.055)
+   const lean=s(12.646,13.319,hand.position.z)
+   drafter.g.position.set(contact.x-.312,.308,12.144+.287*lean-.23*enter-.19*leave)
+   drafter.stand(t,{pelvis:[0,-.034,.03],tilt:[.583+.602*lean,-.218,-.079],
+    head:[.887+.091*lean,.332,-.051],shrug_l:.011,brow:.34,busy:'lr'})
+   const h=axial('pencil','l',local(drafter.g,contact),axis,[.426,-.084+.18*(enter+leave),.964],[.48,-.66,-.57])
+   drafter.arm('l',h)
+   // Plant the other hand for the long pull. Its five finger pads share the drawing plane.
+   const release=s(291.18,293.96,t)
+   const flat=V(1.721-.395*enter-.782*release,1.1765+.111*(enter+release),12.928-.49*enter-.44*release)
+   const az=.617-.477*travel+.465*release
+   const support=hold('support',local(drafter.g,flat),[Math.sin(az),-.225,Math.cos(az)],
+    [Math.cos(az),0,-Math.sin(az)],[-.56,-.02,-.415])
+   drafter.arm('r',support)
+   drafter.finish()
+   supportShade.position.set(flat.x-.035*Math.sin(az),1.1782,flat.z-.041)
+   supportShade.visible=enter<.036&&release<.083
+  }
   shadow.visible=enter+leave<.037
   stroke.geometry.setDrawRange(0,Math.round(260*(performance?travel:1))*30)
  })

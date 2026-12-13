@@ -79,8 +79,17 @@ float shadow(vec3 n){
  vec3 q=(shadowVP*vec4(P+n*.019,1.)).xyz*.5+.5;
  if(max(abs(q.x-.5),abs(q.y-.5))>.499)return 1.;
  float k=0.;
- for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)k+=step(q.z-.00034,textureLod(shadowTex,q.xy+vec2(float(a),float(b))/2048.,0.).r);
- return k/9.;
+ // Integrate a quadratic filter over the texel footprint. The weights go to zero
+ // at the window boundary, so slow close-ups do not resolve a hard grid on the skin.
+ vec2 f=fract(q.xy*2048.)-.5;
+ vec2 w0=(.5-f)*(.5-f)*.5,w2=(.5+f)*(.5+f)*.5,w1=.75-f*f;
+ vec3 wx=vec3(w0.x,w1.x,w2.x),wy=vec3(w0.y,w1.y,w2.y);
+ vec2 tap=q.xy-f/2048.;
+ for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){
+  float z=textureLod(shadowTex,tap+vec2(float(a),float(b))/2048.,0.).r;
+  k+=wx[a+1]*wy[b+1]*smoothstep(-.00016,.00007,z-q.z+.000341);
+ }
+ return k;
 }
 vec3 fog(vec3 a){
  if(inGlass>.5&&P.z>7.97)discard;

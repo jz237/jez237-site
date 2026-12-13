@@ -1,3 +1,4 @@
+import './pack-actors.mjs'
 import {build} from 'esbuild'
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'

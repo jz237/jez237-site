@@ -1,55 +1,124 @@
-import {T,V,scene,group,box,board,rod,line,orb,surface,shader,canvas,bake,mesh,clamp,s,animate} from './stage.js'
+import {T,V,group,box,rod,surface,shader,canvas,bake,mesh,clamp,s,animate} from './stage.js'
 import {paintV} from './art.js'
 import {noShadow} from './renderer.js'
-const steel=0x7d807d,glove=0x423e38,blue=0x253d52
-function pinch(){
- const g=group()
- orb(g,0,.037,-.06,.054,.036,.067,glove,'glove')
- for(let j=0;j<4;j++){
-  const x=j*.022-.031
-  line(g,[[x,.03,-.05],[x,.036,-.017],[x,.031,.014],[x,.01,.029],[x,-.009,.024]],.0107,glove,'glove',16)
-  line(g,[[x-.007,.043,-.02],[x,.044,-.016],[x+.008,.043,-.018]],.001,0x827763,'base',5)
- }
- line(g,[[-.044,.021,-.046],[-.053,.003,-.014],[-.037,-.01,.011],[-.027,-.01,.024]],.014,glove,'glove',16)
- rod(g,[0,.053,-.093],[.37,.183,-1.153],.042,blue,'cloth',.087)
- rod(g,[0,.053,-.093],[.03,.064,-.157],.045,0x2d3030,'cloth',.048)
- for(let i=0;i<4;i++)rod(g,[.026+i*.006,.063+i*.002,-.158-i*.015],[.032+i*.006,.065+i*.002,-.173-i*.015],.047+i*.001,blue,'cloth',.052+i*.001,18)
- for(let j=0;j<3;j++)line(g,[[-.041,.046+j*.003,-.06],[0,.066+j*.002,-.064],[.04,.046+j*.003,-.06]],.0008,0x98816a,'cloth',8)
- return bake(g)
-}
-// The flat lower section, constant-radius fold and returning tongue share vertices.
-// The peeled face has the same negative V as the artwork on the backing.
-function peelable(w,h,mat,side=false){
- let g=group(),ny=132,nx=12
- let m=mesh(g,new T.PlaneGeometry(w,h,nx,ny),mat,0xffffff,0,0,0)
- const a=m.geometry.attributes.position
- if(side){let uv=m.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,1-uv.getY(i),uv.getX(i))}
- m.frustumCulled=false;noShadow.push(g)
- let hand=pinch();g.add(hand)
+import {actor,hold,frame,local,euler} from './anatomy.js'
+import {shuffle} from './steps.js'
+import {mount} from './apply.js'
+const steel=0x7d807d
+
+// The flat lower sheet, constant-radius fold and returning tongue share a single mesh.
+// Parameter u follows the material, preserving the length through the turn.
+function pullback(parent,length,width,mat,window=false){
+ const nx=156,ny=22
+ let m=mesh(parent,new T.PlaneGeometry(length,width,nx,ny),mat,0xffffff,0,0,0)
+ const a=m.geometry.attributes.position,uv=m.geometry.attributes.uv
+ if(window)for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i))
+ m.frustumCulled=false;noShadow.push(m)
  function flex(f,r){
-  let boundary=h*f,arc=Math.PI*r
-  for(let i=0;i<=ny;i++){
-   let z=h*(1-i/ny),bend=clamp((boundary-z)/r,0,Math.PI)
-   let y=r*(1-Math.cos(bend)),lift=Math.max(0,boundary-z-arc)
-   let along=boundary<z?z:boundary-r*Math.sin(bend)+lift
-   for(let j=0;j<=nx;j++){
-    const x=(j/nx-.5)*w,id=i*(nx+1)+j
-    a.setXYZ(id,-x,y+lift*(.097+x*.051)+.004*Math.sin(x*9+z*2)*bend,along)
+  let boundary=length*f,arc=Math.PI*r
+  let contact
+  for(let i=0;i<=nx;i++){
+   let u=length*i/nx,bend=clamp((boundary-u)/r,0,Math.PI)
+   let height=r*(1-Math.cos(bend)),lift=Math.max(0,boundary-u-arc)
+   let along=boundary<u?u:boundary-r*Math.sin(bend)+lift
+   for(let j=0;j<=ny;j++){
+    const v=(.5-j/ny)*width,id=j*(nx+1)+i
+    let offset=height+lift*(.084+v*.05)+.0018*Math.sin(v*16+u*6)*bend
+    if(window)a.setXYZ(id,1.541+along,1.75+v,12.834-offset)
+    else a.setXYZ(id,2.425-along,1.18+offset,13.08+v)
+    if(i===2&&j===(window?7:20))contact=V().fromBufferAttribute(a,id)
    }
-   if(i===ny)hand.position.set(w*.21,y+lift*.12+.002,along-.019)
   }
   a.needsUpdate=true;m.geometry.computeVertexNormals()
-  hand.visible=f>.013&&f<.986
+  return contact
  }
- return {g,flex,hand}
+ return {m,flex}
 }
-export function finishing(job,bed,holder,tool,cut){
+function transferTech(a,t,seat,action){
+ const weed=action==='weed',side=weed?'l':'r'
+ const approach=weed?1-s(312.76,314.34,t):0
+ if(approach>0)seat.add(V(-.36,.087,-.681).multiplyScalar(approach))
+ let travel=weed?s(314,320.82,t):s(332.12,338.96,t)
+ const heels=weed?shuffle(-1.5725,5,travel):shuffle(1.6781,6,travel)
+ a.g.position.set(seat.x+(weed?-.323:.685+.032*Math.cos(t*3.176)),.308,weed?11.852-.553*approach:12.348)
+ a.stand(t,{pelvis:[0,-.048+.004*Math.sin(t*4.06),0],heels,busy:side,
+  tilt:weed?[.754-.653*approach,.13,0]:[.425-.046*s(332,339,t),-.605,0],
+  head:weed?[.72,.39,.02]:[-.12,-1.016,.02],brow:.28})
+ const q=weed?frame([.495,-.097,.92],[-.92,0,.495]):frame([-.895,.315,.229],[.315,.895,0])
+ const h=hold('sheet',local(a.g,seat),q,null,weed?[.58,-.82,-.96]:[.21,-.96,-.61])
+ h.close=weed?s(313.74,314.26,t):1
+ a.arm(side,h);a.finish()
+}
+
+// A pre-cut length of translucent premask is lowered from both margins. The
+// release liner stays on the bench when the two workers turn the V toward the glass.
+function pickup(bed,cut,installer){
+ const g=group(bed)
+ const assistant=actor('nick')
+ const tape=shader(`
+ void main(){
+  vec3 n=gl_FrontFacing?normalize(N):-normalize(N);
+  float welled=1.-smoothstep(.002,.019,abs(P.y-1.179));
+  float threads=.139*(noise(st*889.)-.5)+.075*(noise(st*vec2(84.,512.))-.5);
+  vec3 color=vec3(.73,.64,.485)*lightAt(n)*(.88+.12*abs(n.y))*(1.+threads);
+  float grip=1.-smoothstep(.031,.137,max(abs(st.y-.192),min(st.x,1.-st.x)*1.36));
+  gl_FragColor=vec4(fog(color*(1.-.38*grip)),.608+threads-.174*welled);
+ }`,{},{transparent:true,depthWrite:false})
+ const layer=(w,length,mat)=>{
+  const m=mesh(g,new T.PlaneGeometry(w,length,58,26),mat,0xffffff,0,0,0)
+  m.frustumCulled=false
+  const pos=m.geometry.attributes.position
+  const coords=[]
+  for(let i=0;i<pos.count;i++)coords.push([-pos.getX(i),pos.getY(i)+.425])
+  return {m,pos,coords}
+ }
+ const paper=layer(.918,.896,tape),letter=layer(.85,.85,cut.material)
+ noShadow.push(paper.m)
+ return t=>{
+  assistant.g.visible=g.visible=t>=321&&t<324
+  if(!g.visible)return
+  const arrive=1-s(321,321.98,t),turn=s(322.11,324,t),carry=s(.15,.93,turn)
+  installer.g.visible=true
+  cut.visible=turn<.00001;letter.m.visible=!cut.visible
+  g.position.set(2,1.179+.161*arrive+.184*turn,12.655-.157*arrive-.061*turn)
+  g.rotation.x=-1.357*turn
+  function shape(x,z){
+   const bow=1.-Math.min(1,(x/.448)**2)
+   const tab=.029*s(.338,.423,Math.abs(x))*Math.exp(-((z-.146)**2)/.022)
+   const sag=bow*(.061*arrive+.028*turn)
+   const arc=.058*z*z*turn+.006*turn*Math.sin(16*z+7*x+t*4)
+   return tab-sag+arc
+  }
+  for(let layer of [paper,letter]){
+   for(let i=0;i<layer.coords.length;i++){
+    let [x,z]=layer.coords[i]
+    layer.pos.setXYZ(i,x,shape(x,z)-(layer===paper?0:.0013),z)
+   }
+   layer.pos.needsUpdate=true
+   layer.m.geometry.computeVertexNormals()
+  }
+  for(let [a,k] of [[installer,1],[assistant,-1]]){
+   const side=k>0?'l':'r',extra=k<0?.026:0
+   const x=-k*.448,z=.146+extra
+   const contact=V(x,shape(x,z),z).applyQuaternion(g.quaternion).add(g.position).add(bed.position)
+   a.g.position.set(contact.x-k*(.398+.208*carry-extra),.308,12.211+bed.position.z+.12*carry-.077*arrive+extra)
+   const heels=shuffle(-k*.208,1,carry)
+   a.stand(t,{pelvis:[0,-.048+.004*Math.sin(t*4.06+k),0],heels,
+    tilt:[.936-.402*turn-.192*arrive,k*(.21+.523*carry),.021*k],
+    head:[.63-.57*turn,k*(.44+.57*carry+.146*arrive),.02],brow:.28,busy:side})
+   const u=.412+.561*carry,v=.919-.686*carry
+   const q=frame([k*u,-.154,v],[-k*v,0,u]).premultiply(g.quaternion)
+   const h=hold('sheet',local(a.g,contact),q,null,[k*(.55-.67*carry),-.88,-.65+1.53*carry])
+   a.arm(side,h);a.finish()
+  }
+ }
+}
+export function finishing(job,bed,holder,art,cut){
  const neg=canvas(1024,1024,c=>{
   c.fillStyle='#f5ae29';c.fillRect(0,0,1024,1024);c.globalCompositeOperation='destination-out'
   paintV(c,99,132,826,'#ffffff')
  })
- let negative=peelable(.85,.85,surface('base',neg),true);negative.g.position.set(1.575,1.179,13.08);negative.g.rotation.y=Math.PI/2;negative.hand.rotation.y=-1.687
- bed.add(negative.g)
+ const negative=pullback(bed,.85,.85,surface('base',neg))
  const vinyl=shader(`void main(){
   vec3 toEye=normalize(cameraPosition-P);
   float gloss=pow(max(0.,dot(reflect(-toEye,normalize(N)),normalize(vec3(0.,.75,.65)))),27.);
@@ -57,17 +126,9 @@ export function finishing(job,bed,holder,tool,cut){
   gl_FragColor=vec4(fog(vec3(.951,.472,.017)*lightAt(N)*(.96+.07*grain)+vec3(1.,.86,.69)*gloss*.39),1.);
  }`)
  let raw=box(bed,2,1.18,13.08,.85,.001,.85,0xf5ae29,vinyl)
- let transfer=peelable(.935,.91,shader(`void main(){
-  float a=.76+.09*noise(st*330.);
-  gl_FragColor=vec4(fog(vec3(.63,.535,.344)*lightAt(gl_FrontFacing?normalize(N):-normalize(N))),a);
- }`,{},{transparent:true,depthWrite:false}))
- transfer.g.position.set(2,1.301,12.814);transfer.g.rotation.x=-Math.PI/2;transfer.hand.rotation.x=1.07
- holder.add(transfer.g)
- let press=pinch();holder.add(press)
- const grip=group(holder)
- for(let i=0;i<4;i++)box(grip,0,.042-i*.019,0,.211,.006,.012,0x263c53)
- box(grip,0,-.057,.007,.262,.014,.018,0xe5dace)
- bake(grip)
+ const install=mount(holder,art)
+ const transfer=pullback(holder,.918,.896,install.stock.sheet.m.material,true)
+ const technician=actor('vic')
  const rail=group(job)
  for(let j of [-1,1]){
   for(let k=0;k<3;k++)rod(rail,[2+j*.381-.013,1.209,13.372+k*.071],[2+j*.381+.013,1.209,13.372+k*.071],.029,0x252426)
@@ -83,33 +144,46 @@ export function finishing(job,bed,holder,tool,cut){
   box(marks,x,1.177,z,.004,.0006,.032,0x111515)
  }
  bake(marks)
- let lift=group(bed)
- const paper=surface('glass',null,.456)
- box(lift,0,0,.422,.89,.002,.852,0xffedbd,paper)
- let copy=cut.clone();copy.position.set(0,.003,.422);lift.add(copy)
- lift.position.set(2,1.189,12.655)
- let gripper=pinch();gripper.position.set(-.28,.009,.795);gripper.rotation.y=.42;lift.add(gripper)
- let hands=group()
- let h=pinch();hands.add(h);h.rotation.order='YXZ';h.rotation.y=.788;h.rotation.x=-.74
+ const raise=pickup(bed,cut,technician)
+
+ // The tube assembly crosses the A at a known height. Set the finger cradle to that
+ // point on the actual moving tube, not a free-running interpolation in screen space.
+ let fitter=actor('finn',undefined,'r')
  animate(e=>{
   let t=e.directed?e.t:(e.year>=1987?301+e.time%14:282)
-  let slide=s(314,321,t),peel=s(332,339,t)
+  let slide=s(314,320.82,t)+.45*s(319.2,321,t),peel=.086+.914*s(332.12,338.96,t)+.31*s(337.19,339.27,t)
   raw.visible=e.year>=1987&&slide<=.0001&&t<340
-  negative.g.visible=e.year>=1987&&slide<.999&&slide>.0001
-  if(negative.g.visible)negative.flex(slide,.02)
-  transfer.g.visible=holder.visible&&peel<.999
-  if(transfer.g.visible)transfer.flex(peel,.017)
-  let f=s(325,332,t)
-  const x=2+.307*Math.sin((t-325)*3.6),y=2.124-.716*f
-  tool.position.x=x;tool.position.y=y
-  grip.position.set(x,y,12.754);grip.visible=press.visible=t<332
-  press.position.set(x+.017,y+.016,12.726);press.rotation.y=-.45
-  lift.visible=t>=321&&t<325;lift.rotation.x=-1.34*s(322.36,324.975,t)
-  if(lift.visible)cut.visible=false
-  gripper.visible=t>322.36
-  hands.visible=t>=178&&t<193
-  let away=1-s(178,181,t)+s(189.73,193,t)
-  h.position.set(2.489+.114*s(178,189.5,t)-.12*away,1.614-.388*away,13.483-.276*(1-s(176,190,t))-.26*away)
+  negative.m.visible=e.year>=1987&&t>314.04&&t<321
+  technician.g.visible=false
+  if(t>=312.76&&t<321&&e.year>=1987){
+   let contact=negative.flex(.075+.925*slide,.021).add(bed.position)
+   technician.g.visible=true
+   transferTech(technician,t,contact,'weed')
+  }
+  raise(t)
+  install.card.visible=install.installer.g.visible=t<332
+  install.stock.sheet.m.visible=t<332
+  install.hinge.visible=t<332
+  transfer.m.visible=holder.visible&&t>=332&&t<339.3
+  if(holder.visible){
+   if(t<332)e.pressurePass=install.pressurePass(t)
+   else{
+    install.stock.update({x:1.62,y:1.3,lane:6,progress:1,phase:1,before:0,t})
+    if(transfer.m.visible){
+     const contact=transfer.flex(peel,.015)
+     technician.g.visible=true
+     transferTech(technician,t,contact,'peel')
+    }
+   }
+  }
+  fitter.g.visible=t>=176&&t<193
+  if(fitter.g.visible){
+   let away=1-s(176,178.47,t)+s(189.77,192.9,t)
+   const contact=V(2.442+.008*s(179,186,t),1.623-.28*away,13.509-.276*(1-s(176,190,t))-.184*away)
+   let q=frame([0,.569,.822],[1,0,0])
+   let h=hold('tube',contact,q,null,[.53,-1,-.6])
+   h.close=s(177.429,178.51,t)*(1-s(189.62,190.43,t))
+   fitter.inset('r',h,[.197,-.205,-.369]);fitter.finish()
+  }
  })
 }
-const pi=Math.PI

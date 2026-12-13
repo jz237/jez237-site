@@ -61,9 +61,22 @@ Record pages, maps, articles and photographs below were used for research only. 
 
 ASSET LEDGER
 
-The architecture, lettering geometry, vehicles, clothing, animation tracks, scores, sound generators, shaders and interface were authored for this work. The street, props and interiors are built in code. The physical sign and its derivatives use the same vector paths from src/art.js. Address and transit markings are interpretive. No claim is made for historically exact fleet shapes, paint shades, stops, traffic hardware, wire heights or individual opening dates.
+The architecture, lettering geometry, vehicles, animation tracks, scores, sound generators, shaders and interface were authored for this work. The street, props and interiors are built in code. The physical sign and its derivatives use the same vector paths from src/art.js. Address and transit markings are interpretive. No claim is made for historically exact fleet shapes, paint shades, stops, traffic hardware, wire heights or individual opening dates.
 
 Three.js r170 and the RoundedBoxGeometry and BufferGeometryUtils add-ons, MIT. See assets/three-license.txt. Bundled by esbuild. Barlow Condensed, IBM Plex Mono and Bodoni Moda supplied via Fontsource under SIL Open Font License 1.1. License files are in assets. Display text uses locally available Georgia and Arial where indicated in the source.
+
+The fictional cast uses CC0 1.0 graphical data from the MakeHuman team and community. The character designs, morph blends, fitted clothing combinations, measurements, grip solver, stage rig controls and performances were created for this film. No MakeHuman or MPFB program code is bundled.
+
+    MPFB 2 base mesh, face and body targets, game rig and weights
+    https://github.com/makehumancommunity/mpfb2/tree/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data
+    https://github.com/makehumancommunity/mpfb2/blob/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/LICENSE.md
+    MakeHuman system pack, CC0 skins, eyes, lashes, brows, hair, garments, hats and shoes
+    https://static.makehumancommunity.org/assets/assetpacks.html
+    Additional CC0 packs, with thanks to Jujube for the newsboy cap (hats01),
+    Toigo for the fisherman sweater, wool pants and short gloves (shirts01,
+    pants01 and gloves01) and RehmanPolanski for the moustache (bodyparts05).
+    The studio guide lists source archives and checksums.
+    https://creativecommons.org/publicdomain/zero/1.0/
 
 Poly Haven, CC0 under https://polyhaven.com/license
 Downloaded photographic diffuse and OpenGL normal maps. Selected from multiple brick and pavement candidates, recompressed as WebP, scaled and tiled in world coordinates. Paint, wear, wetness and reflections are calculated at runtime. Tonemapped panorama files were downsampled for the sky.
