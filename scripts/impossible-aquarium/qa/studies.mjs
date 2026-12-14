@@ -12,7 +12,7 @@ const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/goog
  '--enable-gpu','--use-angle=gl','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-dev-shm-usage','--disable-renderer-backgrounding','--mute-audio']});
 const log={browser:b.version(),views:{},errors:[]};
 const save=()=>fs.writeFileSync(dir+'/results.json',JSON.stringify(log,null,2));
-const all=['surface','drop','silver','copperband','probe','goby','tang','cleaner','black','yellow','graze','glass','polyps','wall','torch','anemone','fan','lace','pair','spirals','shelves','offering','mantle'];
+const all=['surface','drop','silver','copperband','probe','goby','tang','cleaner','black','yellow','graze','glass','polyps','wall','torch','anemone','fan','lace','pair','spirals','shelves','offering','mantle','clam','urchin','comb'];
 try{
  const p=await b.newPage({viewport:o.viewport||{width:1264,height:790},hasTouch:o.touch||false,isMobile:o.touch||false,
   reducedMotion:o.reduced?'reduce':'no-preference'});
@@ -29,7 +29,7 @@ try{
      const {study,pose}=a;
      const {pos,aim}=pose;
      const {x,y,z}=pos;
-     const actor={silver:'silver',tang:'tang',yellow:'lemon',copperband:'copper',goby:'goby',glass:'tenant',cleaner:'cleaner'}[study.id];
+     const actor={silver:'silver',tang:'tang',black:'black',yellow:'lemon',copperband:'copper',goby:'goby',glass:'tenant',cleaner:'cleaner'}[study.id];
      const fish=w.life[actor]||w.station[actor];
      const size=fish&&(fish.size??fish.root.scale.x);
      const dist=pos.distanceTo(aim);

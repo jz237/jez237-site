@@ -22,12 +22,12 @@ export const chapters=feature?[...acts.map(([t,title])=>[runningTime(t),title]),
 const index=[
  // Entrance to the reef, then a close look at how each fish eats.
  [300,'dayChannel'],[320,'rostrum'],[332,'yellow'],[345,'graze'],
- [362,'shoulder'],[377,'probe'],[396,'cleaner'],[408,'wash'],
+ [362,'shoulder'],[377,'probe'],[396,'anthias'],[408,'wash'],
  // A single face of limestone, moving from colony to individual.
  [420,'wall'],[442,'torch'],[458,'shelves'],[475,'fan'],
  [490,'lace'],[510,'colours'],[524,'apron'],
  [540,'anemone'],[556.06,'offering'],[569,'pair'],[587,'bulbs'],
- [603,'blue'],[615,'plumes'],
+ [603,'clam'],[615,'siphon'],
  [630,'mantle'],[652,'rhinophores'],[669,'garden'],[684,'spirals'],
  [706,'tentacles'],[720,'terrace'],
  [735,'sand'],[751,'carrier'],[773,'goby'],[786,'sieve'],
@@ -38,10 +38,10 @@ const index=[
  [1080,null],
  // Dusk falls during the turn. Follow the light down into the arch
  // and then out of the water before the corals release their bundles.
- [1240,'lamps'],[1258,'lanterns'],[1277,'vault'],[1301,'orange'],
- [1316,'moonWall'],[1338,'blackwater'],
+ [1240,'lamps'],[1258,'lanterns'],[1277,'vault'],[1301,'urchin'],
+ [1316,'spines'],[1338,'blackwater'],
  [1360,'moonRise'],[1385,'moonFloor'],[1405,'drop'],[1421,'steps'],
- [1438,'waterSky'],[1459,'midnight'],
+ [1438,'waterSky'],[1459,'cardinals'],
  [1480,'brood'],[1498,'spawn'],[1522,'stream'],[1547,'pink'],
  [1572,'lift'],[1593,'cloud'],[1619,'shoal'],[1642,'nightBack'],
  [1660,null]

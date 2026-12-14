@@ -1,5 +1,9 @@
 # Replaying the browser checks
 
+Use `node qa/sim.mjs qa/ledges.js` to check both resolutions of the clam and urchin, camera clearance in the four ledge shots, and the timing of the black tang crossing the line between the sun and the mantle. The test steps the live reef at 60 Hz.
+
+To inspect the new passage in the player, run `node qa/cut-test.mjs '{"only":["anthias","bulbs","clam","siphon","crown","pupil","urchin","spines","blackwater","moonFloor","cardinals"],"fps":60,"move":true}'` after building. For a phone-sized view add `"touch":true` and `"viewport":{"width":390,"height":844}` to the options.
+
 From the project root, run `npm ci` and `npm run build`. Install Chrome locally. If the executable is not `/usr/bin/google-chrome`, set the `CHROME` environment variable to its location. The scripts use Playwright with fresh, headless browser contexts. Hardware results will depend on the graphics driver and how the browser is launched. Read the detected renderer in the run output.
 
 The commands use different scene setups. `qa/den-lab.mjs` provides the octopus for `anatomy-path.js` and `sleeves.js`. `outline.js` and `shell-height.js` are helpers imported by other checks.

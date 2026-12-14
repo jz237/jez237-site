@@ -22,12 +22,13 @@ import chromis from './data/skins/chromis.webp';
 import cardinal from './data/skins/cardinal.webp';
 import lantern from './data/skins/lantern.webp';
 import lysmata from './data/skins/lysmata.webp';
+import maxima from './data/skins/maxima.webp';
 import yellow from './data/skins/yellow.webp';
 
 // The skin is diffuse colour only. Sample in display space to separate
 // melanin, pearly guanine and reflective metallic stripe before lighting.
 export async function makeStudies(){
- const plates={0:silver,1:copper,2:regal,3:diamond,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,9:cinnamon,10:rostratum,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa,zoanthus,encrusted};
+ const plates={0:silver,1:copper,2:regal,3:diamond,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,9:cinnamon,10:rostratum,maxima,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa,zoanthus,encrusted};
  const loader=new T.TextureLoader();
  const result={};
  await Promise.all(Object.entries(plates).map(async([kind,src])=>{
@@ -42,7 +43,7 @@ export async function makeStudies(){
    if(!map)map=await loader.loadAsync(src);
    map.name='Pigment study '+kind;
    map.flipY=false;
-   if(kind==='limestone'||kind==='encrusted'||kind==='carapace'||kind==='aragonite'||kind==='cyanea'||kind==='foliosa')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
+   if(kind==='maxima'||kind==='limestone'||kind==='encrusted'||kind==='carapace'||kind==='aragonite'||kind==='cyanea'||kind==='foliosa')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
    map.colorSpace=T.NoColorSpace;
    map.anisotropy=4;
    map.needsUpdate=true;

@@ -7,7 +7,9 @@ import {mealViews} from './forage.js';
 import {offeringStart} from './sharing.js';
 import {shoulder} from './crests.js';
 
+import {clamTime} from './benthicClock.js';
 export const stations={
+ clam:clamTime,urchin:183.255,comb:459.26,
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
  copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
  silver:56.46,black:326.81,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,mantle:5.94,shelves:186.58,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,lace:15.894,spirals:183.119,offering:offeringStart,...mealViews
@@ -51,6 +53,8 @@ export function closeUp(app,id,direct,filmed=false){
  // A repeatable angle on one of the larger fish's many trips.
  // Do not rewind the film when returning to this particular pass.
  if(id==='offering'&&!filmed)app.e=offeringStart;
+ if(id==='clam'&&!filmed)app.e=clamTime;
+ if(id==='comb'&&!filmed)app.e=1349.25;
  const start=app.e;
  const dry=id==='surface'||id==='drop';
  const fixed=id==='polyps'||id==='cleaner';
@@ -64,6 +68,8 @@ export function closeUp(app,id,direct,filmed=false){
    // Across the channel, the two plate corals make the west wall
    // easy to recognise. The closer cameras stay outside the moving tips.
    if(id==='wall')return lens(v(1.36,-.0314,.0081),v(-.6916,-1.582,-.4347),64,.042,.612,aspect);
+   if(id==='comb')return lens(...w.jellies.view(e,.696),aspect);
+   if(id==='clam'||id==='urchin')return lens(...w.benthos.view(id,id==='clam'?.786:.657),aspect);
    if(id==='mantle')return w.doris.watch(e,aspect);
    if(id==='lace'){
      // Match the branch's travel with the lens. The two plates across

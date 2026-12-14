@@ -76,10 +76,14 @@ function fanWorm(w){
    else still+=dt;
    const seq=still%317;
    const hide=gate(seq,47,47.22,50.04,57.3)+gate(seq,80,80.21,85,94)+gate(seq,163,163.169,166,169)+gate(seq,218,218.29,234,239)+gate(seq,289,289.18,299,306);
-   const open=smooth(4.9,10.8,still)*(1.-hide);
-   aperture=reset?0:damp(aperture,open,open<aperture?22.:2.41,dt);
+   // In the feature, a passing mysid startles the exposed radioles.
+   // The ordinary observation still depends on a motionless visitor.
+   const take=w.fanTime;
+   const open=take==null?smooth(4.9,10.8,still)*(1.-hide):
+      (.916+.084*smooth(0,4,take))*(1.-gate(take,12.04,12.247,14.957,21.82));
+   aperture=take!=null?open:reset?0:damp(aperture,open,open<aperture?22.:2.41,dt);
    root.visible=d<5.34;
-   cloud.update(still,e,open);
+   cloud.update(take==null?still:64.06+take,e,open);
    crown.quaternion.setFromUnitVectors(up,n);
    crown.rotateZ(aperture*(.046*Math.sin(e*.67)+.023*Math.sin(e*1.341)));
    crown.rotateX(aperture*(.057*Math.sin(e*.416)+.029*Math.cos(1.28*e)));

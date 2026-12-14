@@ -10,6 +10,7 @@ import {steer,travel} from './swimming.js';
 import {buildFish,fishBatch} from './fish.js';
 import {bed} from './geology.js';
 
+import {clamTime,overhang} from './benthicClock.js';
 export const names=['Silverside','Copperband','Regal tang','Diamond watchman goby','Lyretail anthias','Blue chromis','Cardinalfish','Yellow tang','Flashlight fish','Red-and-black anemonefish','Black tang'];
 const euler=new T.Euler(),rot=new T.Quaternion(),turn=v(),c=v();
 export function face(out,dir,bank=0){
@@ -143,6 +144,7 @@ function storyPos(w,fish,t,e){
  const held=kind===7&&w.yellowPerch!=null;
  const at=held?w.yellowPerch+(t-w.U.film.value)+.116*Math.sin(e*.57)+.089*Math.sin(e*.33):e;
  let p=wander(at,kind,seed*TAU);
+ if(kind===10&&w.benthos&&Math.abs(w.U.film.value-clamTime)<.0001)overhang(p,w.benthos.light,e);
  if(kind===0){
    if(t<74)p.lerp(v(...key(t,silverTrack)),1.-smooth(58,74,t));
    if(t>414&&t<468&&!fish.young)p.lerp(v(...key(t,tailFlick)),gate(t,414,435,456,468));

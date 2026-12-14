@@ -24,6 +24,9 @@ import silver from './data/note-silver.webp';
 import copperband from './data/note-copperband.webp';
 import probe from './data/note-probe.webp';
 import graze from './data/note-graze.webp';
+import clam from './data/note-clam.webp';
+import urchin from './data/note-urchin.webp';
+import comb from './data/note-comb.webp';
 import goby from './data/note-goby.webp';
 import tang from './data/note-tang.webp';
 import cleaner from './data/note-cleaner.webp';
@@ -50,6 +53,9 @@ const details=[
  ['anemone',anemone,'Bubble-tip anemones','Follow the sway of the swollen tips.'],
  ['pair',pair,'Red-and-black anemonefish','Watch the larger fish turn for home.'],
  ['offering',offering,'A shared meal','Follow the morsel into the tentacles.'],
+ ['clam',clam,'Maxima clam','Wait for a shadow to cross the blue folds.'],
+ ['urchin',urchin,'Long-spined sea urchin','Count the pale spots around the orange ring.'],
+ ['comb',comb,'Comb jelly','Follow a wave of colour down a comb.'],
  ['torch',torch,'Torch coral','Watch the pale tips stream past.'],
  ['shelves',shelves,'The rose shelf','Brush the polyps and watch them hide.'],
  ['mantle',mantle,'Striped nudibranch','Tap the orange gills. Wait for the plumes to return.'],

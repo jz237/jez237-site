@@ -10,7 +10,7 @@ const dir=resolve(o.dir||'qa/closeups');fs.mkdirSync(dir,{recursive:true});
 const url=o.url||pathToFileURL(resolve(o.file||'build/index.html')).href;
 const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:[
  '--enable-gpu','--use-angle=gl','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-dev-shm-usage','--disable-renderer-backgrounding','--mute-audio']});
-const expected=['surface','drop','wall','anemone','pair','offering','torch','shelves','mantle','spirals','fan','lace',
+const expected=['surface','drop','wall','anemone','pair','offering','clam','urchin','comb','torch','shelves','mantle','spirals','fan','lace',
  'copperband','probe','goby','tang','cleaner','silver','black','yellow','graze','glass','polyps'];
 const log={browser:b.version(),screens:[],errors:[]};
 const save=()=>fs.writeFileSync(dir+'/results.json',JSON.stringify(log,null,2));
@@ -69,7 +69,7 @@ try{
        await p.waitForTimeout(781);
      }
      await snap('-'+id);
-     if(['goby','black','drop','polyps','wall','anemone','pair','offering','shelves','spirals','fan','lace','torch','graze','probe'].includes(id)){
+     if(['goby','black','clam','urchin','comb','drop','polyps','wall','anemone','pair','offering','shelves','spirals','fan','lace','torch','graze','probe'].includes(id)){
        await hit('#photo');await p.waitForTimeout(205);
        const first=await read();
        assert.equal(first.photo,true);await p.waitForTimeout(573);

@@ -31,6 +31,8 @@ import {observatory,parseHour,timeText} from './sky.js';
 import {photography} from './photo.js';
 import {applyView,readLink} from './postcard.js';
 import {grazing} from './turf.js';
+import {gooseberries} from './gooseberry.js';
+import {benthos} from './benthos.js';
 import {nudibranch} from './doris.js';
 import {mealAt} from './forage.js';
 import {closeUp,stations} from './closeups.js';
@@ -60,6 +62,7 @@ async function boot(){
  w.garden=grow(w,settlers);
  w.doris=nudibranch(w);
  w.hosts=partnership(w);
+ w.benthos=benthos(w);w.jellies=gooseberries(w);
  w.encounters=encounters(w,den);
  w.prepare();
  w.fragments=scatter(w,w.reef);
@@ -203,7 +206,7 @@ async function boot(){
    w.garden.sway.cycle(e,instant);
    w.life.update(story,e,dt,instant||regroup||extended.change,playing||instant);regroup=false;
    w.garden.spirals.update(e,instant);
-   w.doris.update(e,instant);
+   w.doris.update(e,instant);w.jellies.update(e);
    w.station.update(story,e,dt,instant);w.forest.update(story,e);w.night.update(story,e);w.pearl.update(story,e);w.sift();w.visitors.update(story,e,dt,instant);w.memory.update(story,e,dt,instant,mode==='free'||mode==='drift');w.plankton.update(story,e,dt);
    let p;
    if(coverMode)p=cover(e,aspect(),app.reduced);
@@ -314,7 +317,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.33.0';
+ const VERSION='1.34.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -415,7 +418,7 @@ async function boot(){
    seek(shot.t);ui.clean(false);
    cues(w,shot.story,shot.e,shot.lighting[0],1,true);
    applyView(app,shot);
-   w.station.update(shot.story,shot.e,0,true);w.pearl.update(shot.story,shot.e);updateDetail(shot.story,shot.e);
+   w.jellies.update(shot.e);w.station.update(shot.story,shot.e,0,true);w.pearl.update(shot.story,shot.e);updateDetail(shot.story,shot.e);
    w.memory.update(shot.story,shot.e,0,true,true);w.plankton.update(shot.story,shot.e,0);
    photo.open(shot);
  }

@@ -150,6 +150,12 @@
       "input": null,
       "texture": "diamond.webp",
       "quality": 95
+    },
+    "maxima": {
+      "prompt": "A 3:2 horizontal macro albedo colour texture, edge-to-edge biological surface sample of the mantle tissue of a real ultra-blue Tridacna maxima clam in a reef. Orthographic flat diffuse colour scan, uniform detail all the way across. Tridacna maxima iridophore chromatophores under a scientific macro lens. SHOW ONLY THE PIGMENTED SKIN. No edges of the animal, no shape or silhouette, no folds or contours, no mouth or siphons, no white, no shell, no background, no text, no lighting or glare. Authentic extremely detailed natural irregular pattern in as much focus as a live sample under microscope. Rich saturated sapphire and ultramarine blue fields, densely textured with much finer blue-green and turquoise dots and short broken dashes, interrupted in places by sinuous high-contrast midnight navy streaks or islands outlined with brilliant fine sky-blue speckling, and rare organic ochre flecks. Vary the sizes. Some broad luminous cobalt areas, some very dark. Complex, mostly elongated horizontal markings the length of a fingernail with intricate scalloped jagged margins. No geometric or manmade repetition. Flat diffuse reflected colour only, no perspective, no 3D effects, no shadows. No abstract painting, no jewelry, no waves or sparkles. Full-bleed rectangular surface sample.",
+      "input": null,
+      "texture": "maxima.webp",
+      "quality": 92
     }
   }
 }
