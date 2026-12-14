@@ -47,12 +47,30 @@ function check(t){
  }
 }
 const begin=performance.now();
-const long=!!process.env.JOURNEY,count=Number(process.env.FRAMES)||18000;
-for(const start of long?[0]:[5,82,173,245,315,322,327,333,344,350,405,470,510,573]){
- for(let i=0;i<(long?count:111);i++){
-   const t=start+i/30;
-   w.U.time.value=t;w.U.day.value=daylight(t);w.U.moon.value=t>390&&t<520?.741:0.;
-   L.update(t,t,1/30,i===0,true);check(t);
+import {passage} from './src/passage.js';
+import {stations} from './src/closeups.js';
+import {mealAt} from './src/forage.js';
+const long=!!process.env.JOURNEY,cut=process.env.FILM;
+const H=Number(process.env.HZ)||30,frames=Number(process.env.FRAMES);
+if(cut&&cut!=='full'&&cut!=='short')throw Error('Choose FILM=full or FILM=short');
+const extended=cut==='full',turn=!!cut&&!!process.env.TURN;
+const startAt=turn?(extended?1080:300):0;
+const count=frames||Math.round((turn?80:extended?1800:600)*H);
+w.captureView=()=>{};
+const lens=passage({w});
+for(const start of cut||long?[startAt]:[5,82,173,245,315,322,327,333,344,350,405,470,510,573]){
+ for(let i=0;i<(cut||long?count:111);i++){
+   const t=start+i/H;
+   const take=extended?lens.cue(t,t,'play',i===0):{clock:t,story:t};
+   const {story,clock}=take;
+   w.U.time.value=clock;w.U.film.value=story;
+   w.U.day.value=take.sun??daylight(story);
+   w.U.moon.value=take.moon??(!cut&&t>390&&t<520?.741:0.);
+   w.roam=take.rest??0;
+   w.yellowPerch=take.slot==='yellow'?stations.yellow:null;
+   w.foodStudy=mealAt(take.id?story:null);
+   if(cut)w.garden.sway.cycle(clock,i===0);
+   L.update(story,clock,1/H,i===0||!!take.change,true);check(t);
  }
 }
 const elapsed=round((performance.now()-begin)*.001);
