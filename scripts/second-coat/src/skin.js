@@ -1,5 +1,6 @@
 // Offline glTF packets compiled by pack-actors.mjs. Rest space is Y up, +Z forward.
 import {T,V,shader,group} from './stage.js'
+import {sculpt,comb} from './handcraft.js'
 import {refine,patterns,shopUniforms,underLoad,handTint,sleeveTint} from './workwear.js'
 const models={},maps={}
 const crew=['iris','vic','nick']
@@ -57,6 +58,7 @@ async function unpack(name,model){
   return rest[k]=offset[k].clone().add(par>=0?joint(par):V())
  }
  rig.forEach((_,i)=>joint(i))
+ if(crew.includes(name))for(const p of pieces)if(p.kind==='skin')sculpt(p.geometry,rig.map(b=>b[0]),rest,end,refine)
  models[name]={rest,offset,end,parent,details,pieces,names:rig.map(r=>r[0])}
 }
 export async function dress(){
@@ -74,6 +76,10 @@ export async function dress(){
 // The standard attached skeleton is also populated for Three's depth pass.
 const vertexShader=`
 attribute vec4 shade;
+#ifdef HANDS
+ attribute vec4 cuticle;
+ varying vec4 fingerUV;
+#endif
 uniform float kind;
 #ifdef SHOP
  uniform vec3 knuckles[10];
@@ -88,6 +94,9 @@ varying vec3 P,N,C,restP,posed,skinN;
 varying vec2 st;
 vec3 spin(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 void main(){
+ #ifdef HANDS
+  fingerUV=cuticle;
+ #endif
  ivec4 j=ivec4(skinIndex);
  vec4 w=skinWeight;
  vec4 a=rot[j.x],b=rot[j.y],c=rot[j.z],d=rot[j.w];
@@ -113,6 +122,9 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
 const fragment=`
+#ifdef HANDS
+ varying vec4 fingerUV;
+#endif
 varying vec3 restP,posed,skinN;
 uniform sampler2D cloth,bump;
 uniform float kind,useBump,cut,style,stature;
@@ -204,9 +216,19 @@ void main(){
     float lips=1.-smoothstep(.003,.009,abs(d.y+.064+.002*sin(x*237.)));
     lips*=1.-smoothstep(.014,.026,x);
     float localGrain=noise(vec2(d.x+d.z*.6,d.y)*971.)-.5;
-    rgb*=1.-skinArea*(.13*(1.-smoothstep(.009,.029,socket))+.093*crease-.09*localGrain);
+    rgb*=1.-skinArea*(.21*(1.-smoothstep(.009,.029,socket))+.093*crease-.09*localGrain);
     rgb*=1.+skinArea*(warmth*vec3(.135,-.023,-.041)+lips*vec3(.138,-.167,-.116));
-    glint*=1.+skinArea*(lips*.54+localGrain*.47-.24*warmth);
+    float outer=smoothstep(.009,.022,around.x)*(1.-smoothstep(.027,.042,around.x));
+    float corners=abs(around.y+.004+.24*around.x);
+    float furrow=outer*(1.-smoothstep(.00023,.0014,min(corners,abs(corners-.003))));
+    float cheekFold=abs(x-.014+(.034+d.y)*.54);
+    float smileLine=(1.-smoothstep(.0003,.002,cheekFold))*smoothstep(.025,.039,-d.y)*(1.-smoothstep(.062,.08,-d.y));
+    float pore=noise(st*vec2(2135.,1867.));
+    float fine=(noise(st*487.)-.5)*.152+(pore-.5)*.102;
+    rgb*=1.+skinArea*(fine-.19*furrow-.15*smileLine);
+    glint*=1.+skinArea*(lips*.54+localGrain*.47-.24*warmth+fine*1.46);
+    key+=vec3(.105,.136,.17)*skinArea*max(0.,-n.z);
+    key*=1.-.16*skinArea*(1.-smoothstep(-.129,-.074,d.y));
    }
   #endif
   if(brim>0.)key*=1.-head*.47*smoothstep(-.045,.05,d.y);
@@ -243,7 +265,7 @@ void main(){
   float pin=pow(max(0.,dot(gleam,cornea)),519.);
   float soft=pow(max(0.,dot(gleam,cornea)),62.);
   float second=pow(max(0.,dot(cornea,normalize(b+view))),292.);
-  glint=vec3(.74,.885,1.)*(.012+.87*pin+.045*soft+.245*second+.071*rim)*(.33+.72*sun)*max(.3,lid);
+  glint=vec3(.74,.885,1.)*(.018+1.12*pin+.073*soft+.322*second+.071*rim)*(.33+.72*sun)*max(.3,lid);
  }else if(kind<5.5){
   float value=clamp(.5+1.8*sqrt(grey),.52,2.1);
   rgb=dye*value*(.8+src.a*.2)+.16*rgb;
@@ -375,7 +397,7 @@ void main(){
 function plusPiece(g,skeleton,p,geometry,pose,height,style,fringe=false){
  const wisps=fringe||['brow','lash'].includes(p.kind)
  let mat=shader(fragment,{...pose,cloth:maps[p.map],bump:maps[p.relief]||maps[p.map],kind:kinds.indexOf(p.kind),cut:({brow:.095,lash:.12,hair:pose.cuff?.59:.31,beard:.34})[p.kind]||0,useBump:p.relief?1:0,dye:new T.Color(parseInt(p.tint,16)),stature:height,style},
-  {vertexShader,transparent:wisps,depthWrite:!wisps,defines:{...(fringe?{WISPS:1}:{}),...(geometry.hasAttribute('blinkL')?{FEATURES:1}:{}),...(pose.cuff?{SHOP:1}:{})}})
+  {vertexShader,transparent:wisps,depthWrite:!wisps,defines:{...(geometry.hasAttribute('cuticle')?{HANDS:1}:{}),...(fringe?{WISPS:1}:{}),...(geometry.hasAttribute('blinkL')?{FEATURES:1}:{}),...(pose.cuff?{SHOP:1}:{})}})
  const model=new T.SkinnedMesh(geometry,mat)
  model.name=p.name;model.bindMode=T.DetachedBindMode
  model.bind(skeleton,identity)
@@ -396,7 +418,7 @@ function armCrop(p,names,side){
  if(!tris.length)return null
  const geometry=new T.BufferGeometry()
  for(const [k,v] of Object.entries(p.geometry.attributes))geometry.setAttribute(k,v)
- geometry.setIndex(attr(new Uint16Array(tris),1))
+ geometry.setIndex(tris)
  return p['crop'+side]=geometry
 }
 export function outfit(parent,name,armsOnly=''){
@@ -413,18 +435,20 @@ export function outfit(parent,name,armsOnly=''){
  const dorsum=edge.clone().cross(axis).normalize()
  edge.crossVectors(dorsum,axis)
  const mitten=new T.Matrix4().makeBasis(edge,dorsum,axis).setPosition(rest.hand_l).invert().premultiply(new T.Matrix4().makeScale(1000,1000,1000))
- const pose={mitten,rot,offsetQ,face,knuckles,gripLines,eyeL:V(),eyeR:V(),headUp:V(),signals:details.safety?1:0,eyeLine:rest.eye_l.clone().lerp(rest.eye_r,.5),beard:details.stubble?(name==='miles'?.926:.713):0,brim:details.hat||details.safety||details.bike?1:0}
+ const pose={mitten,rot,offsetQ,face,knuckles,gripLines,eyeL:V(),eyeR:V(),headUp:V(),signals:details.safety?1:0,eyeLine:rest.eye_l.clone().lerp(rest.eye_r,.5),beard:name==='vic'?.44:details.stubble?(name==='miles'?.926:.713):0,brim:details.hat||details.safety||details.bike?1:0}
  const style=['miles','ben'].includes(name)?1:['vic','artie','otto','dara','finn','nick','runner','iris'].includes(name)?2:name==='jack'?3:0
  const pair=()=>[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]
  if(crew.includes(name))Object.assign(pose,patterns(rest,model.end),{flexion:new T.Vector2(),
   shoulderAt:pair(),hingeAt:pair(),handAt:pair(),planeAt:pair()})
- const nodes=[]
+ const nodes=[],hair=[]
  for(let p of pieces){
   let geometry=armsOnly?armCrop(p,names,armsOnly):p.geometry
   if(geometry){
    const m=plusPiece(g,skeleton,p,geometry,pose,details.height,style)
    nodes.push([p,m,geometry])
    if(p.kind==='hair'&&pose.cuff){
+    let strands=comb(p,rest.head,maps[p.map],pose.eyeLine,name)
+    hair.push(strands);g.add(strands)
     const edges=plusPiece(g,skeleton,p,geometry,pose,details.height,style,true)
     nodes.push([p,edges,geometry])
    }
@@ -437,6 +461,7 @@ export function outfit(parent,name,armsOnly=''){
  function firstPerson(flag){
   if(flag===worn)return
   worn=flag
+  for(const strand of hair)strand.visible=!flag
   for(let [p,m,original] of nodes){
    const view=flag?armCrop(p,names,'pov'):original
    if(view)m.geometry=view
@@ -474,6 +499,9 @@ export function outfit(parent,name,armsOnly=''){
    pose.hingeAt[i].set(b.x,b.y,b.z,pose.hingeAt[i].w)
    pose.handAt[i].set(c.x,c.y,c.z,0)
    pose.flexion[k==='l'?'x':'y']=1.-a.distanceTo(c)/(a.distanceTo(b)+b.distanceTo(c)+.00001)
+  }
+  for(const strand of hair){
+   strand.position.copy(at.head);strand.quaternion.copy(orientation.head)
   }
   pose.eyeL.copy(at.eye_l);pose.eyeR.copy(at.eye_r);pose.headUp.set(0,1,0).applyQuaternion(orientation.head)
   for(let i=0;i<digits.length;i++){

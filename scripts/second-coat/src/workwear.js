@@ -2,7 +2,7 @@ import {T,V} from './stage.js'
 
 // Split edges in the fitted rest pose. One rounded midpoint belongs to both
 // incident faces. Blend the four strongest influences by joint, not by slot.
-export function refine(g){
+export function refine(g,mask=null){
  const a=g.attributes,n=a.position.count,tri=g.index.array
  const lookup=new Map(),pairs=[],indices=[]
  function midpoint(i,j){
@@ -14,8 +14,14 @@ export function refine(g){
  }
  for(let t=0;t<tri.length;t+=3){
   const i=tri[t],j=tri[t+1],k=tri[t+2]
-  const ab=midpoint(i,j),bc=midpoint(j,k),ca=midpoint(k,i)
-  indices.push(i,ab,ca,j,bc,ab,k,ca,bc,ab,bc,ca)
+  const split=(a,b)=>!mask||mask[a]||mask[b]?midpoint(a,b):-1
+  const ab=split(i,j),bc=split(j,k),ca=split(k,i)
+  // Conform the neighbouring triangle to a newly inserted edge.
+  if(ab<0&&bc<0&&ca<0)indices.push(i,j,k)
+  else if(ab<0)indices.push(i,j,bc,i,bc,ca,ca,bc,k)
+  else if(bc<0)indices.push(j,k,ca,j,ca,ab,ab,ca,i)
+  else if(ca<0)indices.push(k,i,ab,k,ab,bc,bc,ab,j)
+  else indices.push(i,ab,ca,j,bc,ab,k,ca,bc,ab,bc,ca)
  }
  const count=n+pairs.length,flat={}
  for(let [key,b] of Object.entries(a)){
@@ -115,10 +121,14 @@ export const underLoad=`
    if(kind>6.5){
     float a=dot(rel,normalize(cross(axis,vec3(0.,1.,0.))));
     float fold=sin(x*95.+sin(x*62.+a*11.)+2.1*sin(a*36.)+1.33*f);
-    float bunch=exp(-dot(rel,rel)*108.)*(.42+.96*f);
+    float tuck=dot(normalize(at-hinge.xyz+vec3(.000001)),normalize(shoulder.xyz+palm.xyz-2.*hinge.xyz));
+    float bunch=exp(-dot(rel,rel)*108.)*(.42+.96*f)*(.87+.35*tuck);
     float pleat=sin(x*169.+.66*sin(a*86.)+a*43.);
     float cuffRoll=1.-smoothstep(.016,.065,abs(length(local-cuff)-.074));
-    puff+=(.0059*fold+.0022*pleat)*(bunch+.44*cuffRoll);
+    float diagonal=x*186.+a*56.+3.6*f+.42*load+sin(a*63.-f*4.);
+    puff+=(.0059*fold+.0022*pleat+.0033*sin(diagonal)*tuck)*(bunch+.44*cuffRoll);
+    puff-=.0031*max(tuck,0.)*bunch;
+    skinN=normalize(skinN-z*(.16*cos(diagonal)*bunch+.21*fold*cuffRoll));
    }
    at+=skinN*puff;
   }
@@ -153,48 +163,42 @@ export const underLoad=`
 #endif
 `
 export const handTint=`
-#ifdef SHOP
- if(web>.05&&dist<2.8){
+#ifdef HANDS
+ if(web>.01&&dist<3.6){
   vec3 pa=vec3(abs(restP.x),restP.yz);
   vec3 local=(mitten*vec4(pa,1.)).xyz;
-  float dorsal=smoothstep(.2,10.,local.y);
-  float roll=1.-smoothstep(1.44,2.8,dist);
-  float nail=0.,edge=0.,lip=0.,ridge=0.,joint=0.;
-  for(int i=0;i<5;i++){
-   vec3 ray=pa-tip[i],x0=sideways[i].xyz,y0=bed[i].xyz;
-   float w=sideways[i].w;
-   vec3 z0=cross(y0,x0);
-   vec2 uv=vec2(dot(x0,ray),dot(z0,ray)*.84)/w;
-   float plane=dot(y0,ray)/w;
-   float curve=length(uv*uv);
-   float facing=smoothstep(.29,.95,plane)*(1.-smoothstep(2.,2.6,plane));
-   float field=(1.-smoothstep(.76,1.19,curve))*facing;
-   nail+=field;
-   edge+=field*smoothstep(.48,.86,uv.y);
-   lip+=facing*exp(-abs(curve-1.22)*4.7);
-   for(int j=0;j<3;j++){
-    vec3 d=pa-crease[3*i+j];
-    float r=length(d)/w;
-    float zone=(1.-smoothstep(1.18,2.92,r));
-    float dip=dot(d,z0)/w+.12*sin(dot(d,x0)*357.);
-    float lines=min(abs(dip),abs(dip+.53));
-    ridge+=zone*(1.-smoothstep(.06,.224,lines))*.25;
-    joint+=zone;
-   }
-  }
-  float knuckle=clamp(joint*.68,0.,1.);
-  float tendon=sin(.265*local.x+.012*local.z+.384*sin(.05*local.z));
-  float back=dorsal*smoothstep(16.,44.,local.z)*(1.-smoothstep(78.,114.,local.z));
-  float vein=noise(local.xz*vec2(.26,.076)+tendon*.23);
-  float shade=1.-.34*(1.-smoothstep(0.,.034,length(pa-cuff)));
+  float closeUp=1.-smoothstep(1.25,3.6,dist);
   float force=restP.x>0.?shoulderAt[0].w:shoulderAt[1].w;
-  rgb*=shade*(1.+(.042+.068*force)*tendon*back)*mix(vec3(1.),vec3(.865,.974,.995),back*smoothstep(.7,.92,vein));
-  rgb*=1.-roll*(vec3(.032,.164,.172)*knuckle+ridge+.185*lip);
-  rgb=mix(rgb,rgb*vec3(1.06,.99,1.07)+vec3(.107,.067,.061),clamp(nail*roll,0.,1.));
-  rgb+=vec3(.123,.146,.152)*edge*roll;
-  rgb+=vec3(.046,.049,.046)*force*clamp(nail+.41*knuckle,0.,1.)*roll;
-  glint+=vec3(.018,.012,.009)*pow(max(tendon,0.),5.)*back*force;
-  glint+=roll*nail*(.016+.27*pow(gloss,26.))*vec3(1.,.87,.76);
+  float cuffShade=.43*(1.-smoothstep(.007,.047,length(pa-cuff)));
+  float back=smoothstep(1.,12.,local.y)*smoothstep(0.,32.,local.z)*(1.-smoothstep(81.,108.,local.z));
+  float vein=noise(local.xz*vec2(.21,.038)+.54*noise(local.zx*.069));
+  float warm=noise(st*310.)-.5;
+  rgb*=mix(vec3(1.),vec3(.84,.98,1.03),back*smoothstep(.74,.92,vein));
+  rgb*=1.-cuffShade-.26*fingerUV.w*closeUp+vec3(.091,.022,.016)*warm;
+  float joint=0.;
+  for(int j=0;j<15;j++){
+   vec3 v=pa-crease[j];
+   joint=max(joint,1.-smoothstep(.008,.018,length(v)));
+  }
+  rgb*=1.-joint*vec3(.012,.111,.129)+joint*force*.061;
+  vec2 xy=fingerUV.xy;
+  float pad=clamp(-fingerUV.z,0.,1.);
+  float ring=length(vec2(xy.x+.143*sin(3.*xy.y),xy.y*.73-.19));
+  float printFade=pad*(1.-smoothstep(.011,.056,fwidth(ring)))*(1.-smoothstep(.9,1.72,ring));
+  rgb*=1.+.072*printFade*sin(ring*79.+xy.y);
+  rgb+=pad*force*vec3(.044,.033,.019);
+  float nail=clamp(fingerUV.z,0.,1.);
+  if(nail>.02){
+   float f=length(xy*xy);
+   float mask=nail*(1.-smoothstep(.9,1.07,f));
+   float groove=nail*exp(-abs(f-1.15)*7.);
+   float tip=smoothstep(.74,.88,xy.y-.087*xy.x*xy.x);
+   float moon=1.-smoothstep(.15,.26,length(vec2(xy.x*.375,xy.y+.945)));
+   vec3 plate=mix(rgb*vec3(1.03,.81,.85)+vec3(.094,.074,.07),vec3(.625,.488,.387),.56*tip+.21*moon);
+   plate+=vec3(.042,.053,.05)*force+.009*sin(71.*xy.x+xy.y);
+   rgb=mix(rgb*(1.-.29*groove),plate,mask*closeUp);
+   glint+=closeUp*mask*vec3(1.,.902,.841)*(.014+.228*pow(gloss,33.)+.024*rim);
+  }
  }
 #endif
 `
@@ -214,7 +218,10 @@ export const sleeveTint=`
   float cuffBand=length(p0-cuff);
   float hem=1.-smoothstep(.0008,.0032,abs(cuffBand-.052));
   float cuffLight=smoothstep(.011,.061,cuffBand);
-  rgb*=1.+rib-.28*hem-.26*(1.-cuffLight);
+  float nap=(noise(st*vec2(114.,665.))-.5)*.065;
+  rgb*=1.+rib-.28*hem-.26*(1.-cuffLight)+nap;
+  float stitch=(1.-smoothstep(.0004,.0015,abs(cuffBand-.057)))*smoothstep(-.44,.03,sin(a*1190.));
+  glint+=.026*stitch*vec3(.92,.856,.75);
   glint*=1.+rib*1.6;
  }
 #endif

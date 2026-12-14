@@ -183,6 +183,18 @@ export function actor(name,parent=scene,armsOnly=''){
    (opts.smile||0)+.047*nod+.023*breathe,(opts.brow||0)+.062*seek+.026*breathe)
   return api
  }
+ // Aim each eye from its own origin. Limit eye rotation within the head.
+ // The additional correction sits on top of the shot's glances and blinks.
+ function watch(target,strength=.89){
+  const focus=vector(target),front=V(0,0,1).applyQuaternion(ori.head)
+  for(const side of sides){
+   const k='eye_'+side,ray=focus.clone().sub(at[k]).normalize()
+   const arc=Q().setFromUnitVectors(front,ray)
+   const limit=Math.min(1,.438/Math.max(.0001,front.angleTo(ray)))
+   const desired=Q().slerp(arc,limit).multiply(ori.head)
+   ori[k].slerp(desired,strength)
+  }
+ }
  function restArm(side,t,swing=0){
   const b=arms[side],sg=signOf(side),len=b.span-.024
   const d=V(sg*.063,-Math.sqrt(Math.max(.038,len*len-swing*swing-.016)),.084+swing)
@@ -242,7 +254,7 @@ export function actor(name,parent=scene,armsOnly=''){
   for(let side of sides)if(!options.busy?.includes(side))restArm(side,t,-signOf(side)*yaw*(options.swing??.164))
   return api
  }
- const api={...body,name,armsOnly,at,ori,hands,arms,legs,handles,contacts,attachments,attach,finish,torso,stand,walk,leg,arm,inset,restArm}
+ const api={...body,name,armsOnly,at,ori,hands,arms,legs,handles,contacts,attachments,attach,watch,finish,torso,stand,walk,leg,arm,inset,restArm}
  if(!armsOnly)accessories(api)
  ensemble.push(api)
  finish()

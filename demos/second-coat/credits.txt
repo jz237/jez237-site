@@ -112,9 +112,8 @@ The lettering study uses the original vector drawings. Barlow Condensed and IBM 
 The chapter strip and all presentation stills were captured in Chrome from the interactive scene. The stereo Web Audio score and effects are synthesized in the browser from noise buffers, tuned partials, oscillators, envelopes and filters. No stock music or paid API was used.
 
 Movement references
-The installer’s seven strokes are adapted from optical recording 13_20, frames 1260–1680, in the Carnegie Mellon Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. The film retimes the recorded arm and torso movement for a vertical vinyl application on glass. Character likenesses, hand grips and individual actions are original to the film.
-https://mocap.cs.cmu.edu/
-https://mocap.cs.cmu.edu/subjects/13/13_20.c3d
+Seven squeegee passes are based on the travel of the pink card in GK Motor Factors’ vinyl application demonstration, The basic 'Hinge' Method. The film adapts those movements to vertical glass. The demonstrations also informed the pinch, the fold and the way the second hand collects the tape. The people and finger animation are original to the film. No footage is included.
+https://www.gkmotorfactors.com/post/hingemethod
 The photo sequence in Colour Frog’s vinyl-lettering guide informed the handling of the loose transfer tape. No photographs are reproduced.
 https://www.colour-frog.co.uk/library/v2d/en/application/Vinyl-Lettering-Application-Instructions.pdf
 

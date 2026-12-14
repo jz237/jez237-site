@@ -33,6 +33,18 @@ export function axial(type,side,point,shaft,toward,pole){
  return hold(type,point,q,null,pole)
 }
 const radius={tube:.0154,brush:.0072,pencil:.0047,card:.004,bar:.013,bale:.008,bolt:.005,cord:.009}
+// The index and thumb pinch the margin. The other fingers tuck back
+// toward the palm instead of fanning over the adhesive face.
+for(const person of ['iris','vic','nick']){
+ const key=person+'/sheet',src=catalogue[key]||catalogue.sheet
+ const bends=src.bends.slice()
+ bends[1]=[.61,1.81,2.91,.042]
+ bends[2]=[.853,2.118,3.194,.047]
+ bends[3]=[.934,2.187,3.226,.064]
+ catalogue[key]={...src,bends}
+}
+const writing=catalogue.pencil
+catalogue['iris/pencil']={...writing,bends:[writing.bends[0],writing.bends[1],[.88,2.17,3.42,.052],[1.13,2.23,3.425,.051],writing.bends[4]]}
 const fingers=['index','middle','ring','pinky','thumb']
 const id=(key,i,side)=>key+'_0'+(i+1)+'_'+side
 const unit=a=>a.normalize()

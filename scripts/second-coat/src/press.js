@@ -89,7 +89,14 @@ function web(g){
   float front=feed-.05+.05*done*(1.-indexing);
   float v=(feed-d)/.721;
   vec3 pic=pow(texture2D(proof,vec2(x,v<0.?0.:fract(v))).rgb,vec3(2.2));
-  float coverage=smoothstep(-.00025,.00025,front-feed+d);
+  // Stagger the ink rows at the carriage and keep old ink fixed to
+  // the paper as the feed roller advances.
+  float pass=d+front-feed;
+  float tooth=(noise(vec2(x,v)*vec2(5400.,1440.))-.5)*.00049;
+  float coverage=smoothstep(-.00043,.0002,pass+tooth);
+  float wet=coverage*(1.-smoothstep(.017,.189,d));
+  float line=1.-smoothstep(.00025,.0013,abs(pass));
+  float newInk=exp(-abs(x-abs(sweep))*59.)*(1.-indexing);
   vec3 col=mix(vec3(.96,.949,.922),pic,coverage);
   vec3 n=normalize(N),view=normalize(cameraPosition-P);
   vec3 r=reflect(-view,n);
@@ -101,6 +108,9 @@ function web(g){
   key*=hood*(1.-.47*nip)*(.57+.43*smoothstep(.18,.55,P.y));
   float fleck=noise(vec2(x*1560.,v*844.));
   vec3 sheen=vec3(.096,.119,.141)*pow(max(dot(r,normalize(vec3(.03,.85,-.51))),0.),27.);
+  float gloss=pow(max(0.,dot(r,normalize(vec3(-.16,.94,-.54)))),41.);
+  sheen+=wet*vec3(.081,.102,.118)*(.35+gloss+newInk*.71+.046*sin(v*5130.));
+  col*=1.-.095*wet-.126*line*newInk;
   gl_FragColor=vec4(fog(col*key*(.971+.058*fleck)+sheen),1.);
  }`,{proof:riverPrint(),feed:0,sweep:0,indexing:0})
  const rad=.092,edge=.136,arc=rad*Math.PI/2,span=.596,r=.063
@@ -219,10 +229,58 @@ function casework(g){
  bake(spool)
  return {head,spool,status}
 }
+// A constant-length cable carrier doubles back on itself. Its moving
+// bend travels half as fast as the print head. The dark links sit over
+// four colored ink lines just behind the inspection window.
+function umbilical(g){
+ const segments=91,r=.022,straight=.914,arc=r*Math.PI
+ const links=group(g),positions=[],indices=[]
+ for(let i=0;i<segments;i++){
+  const j=4*i
+  positions.push(...Array(12).fill(0))
+  indices.push(j,j+1,j+2,j+1,j+3,j+2)
+ }
+ const blank=new T.BufferGeometry()
+ blank.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ blank.setIndex(indices)
+ const chain=mesh(links,blank,'rubber',0x26262b,0,0,.091)
+ chain.frustumCulled=false
+ const tubes=[0x42bfc4,0xb54669,0xe3b354,0x262427].map((color,j)=>{
+  const geo=new T.PlaneGeometry(1,1,segments,1),part=mesh(links,geo,'enamel',color,0,0,.098+j*.0004)
+  part.frustumCulled=false
+  return part.geometry
+ })
+ // Render the small and regularly spaced carrier shoes in one draw.
+ const shoes=chain.geometry.attributes.position
+ return (x,shake)=>{
+  const turn=.5*(straight+x)
+  for(let i=0;i<=segments;i++){
+   const travel=(straight+arc)*i/segments
+   const a=clamp((travel-turn)/r,0,Math.PI)
+   const u=Math.min(travel,turn)+r*Math.sin(a)-Math.max(0,travel-turn-arc)
+   const y=1.236-r*(1-Math.cos(a))+shake*travel
+   if(i<segments){
+    for(let k=0;k<4;k++){
+     const d=(k<2?-1:1)*.0088,b=(k%2-.5)*.0101
+     shoes.setXYZ(4*i+k,u+Math.sin(a)*d+Math.cos(a)*b,y+Math.cos(a)*d-Math.sin(a)*b,0)
+    }
+   }
+   for(let j=0;j<4;j++){
+    const p=tubes[j].attributes.position
+    for(let k=0;k<2;k++){
+     const d=(j-1.5)*.0027+(k-.5)*.0021
+     p.setXYZ(i+k*(segments+1),u+Math.sin(a)*d,y+Math.cos(a)*d,0)
+    }
+   }
+  }
+  shoes.needsUpdate=true;chain.geometry.computeVertexNormals()
+  for(let geo of tubes)geo.attributes.position.needsUpdate=true
+ }
+}
 export function press(){
  const g=dated(group(undefined,x0,.308,z0,Math.PI),2011)
  g.name='64-inch roll printer'
- const {head,spool,status}=casework(g),paper=web(g)
+ const {head,spool,status}=casework(g),paper=web(g),carry=umbilical(g)
  const printer=actor('iris'),soles=shoeShadows(printer)
  printer.g.position.set(4.19,.308,14.16)
  // Index finger is the constraint, not the palm. Work back from the glass
@@ -240,7 +298,9 @@ export function press(){
   const feed=.406+pitch*(row+advance)
   const run=(!e.directed||dt>1.01&&dt<11.4)
   status.visible=run
-  head.position.x=pos
+  const shake=run?.00058*Math.sin(elapsed*93.18)*Math.exp(-Math.abs(phase-.86)*27.):0
+  head.position.set(pos,shake,0);head.rotation.z=shake*2.1
+  carry(pos,shake)
   paper.feed.value=feed;paper.indexing.value=advance
   paper.sweep.value=dir*(.5+pos/1.62)
   if(Math.abs(pos)>.809)paper.sweep.value=travel<.5?0:1
@@ -275,6 +335,9 @@ export function press(){
   const forearm=wrist.clone().sub(printer.at.lowerarm_l).normalize()
   const align=new T.Quaternion().setFromUnitVectors(V(0,0,1).applyQuaternion(h.q),forearm)
   h.q.premultiply(new T.Quaternion().slerp(align,.67*(1-reach)))
-  printer.arm('l',h);printer.finish();soles()
+  printer.arm('l',h)
+  const subject=local(printer.g,V(x0-.23*pos,1.33-.27*inspect,z0-.136))
+  printer.watch(aim.clone().lerp(subject,check),.87-.14*inspect)
+  printer.finish();soles()
  })
 }

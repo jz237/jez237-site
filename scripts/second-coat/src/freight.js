@@ -59,6 +59,10 @@ function team(load,names,rig,route,floor,start,end){
     }
     p.arm(side,h)
    }
+   if(start>390){
+    const work=p.handles.r.point.clone().lerp(p.handles.l.point,.5+.32*Math.sin(t*1.56+i))
+    p.watch(work,.23+.26*glance)
+   }
    p.finish()
   }
  }

@@ -2,7 +2,7 @@ import {T,V,group,box,rod,surface,shader,canvas,bake,mesh,clamp,s,animate} from 
 import {paintV} from './art.js'
 import {noShadow} from './renderer.js'
 import {actor,hold,frame,local,euler} from './anatomy.js'
-import {shuffle} from './steps.js'
+import {shuffle,shoeShadows} from './steps.js'
 import {mount} from './apply.js'
 const steel=0x7d807d
 
@@ -15,6 +15,7 @@ function pullback(parent,length,width,mat,window=false){
  if(window)for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i))
  m.frustumCulled=false;noShadow.push(m)
  function flex(f,r){
+  if(window)return peel(f,r)
   let boundary=length*f,arc=Math.PI*r
   let contact
   for(let i=0;i<=nx;i++){
@@ -24,13 +25,38 @@ function pullback(parent,length,width,mat,window=false){
    for(let j=0;j<=ny;j++){
     const v=(.5-j/ny)*width,id=j*(nx+1)+i
     let offset=height+lift*(.084+v*.05)+.0018*Math.sin(v*16+u*6)*bend
-    if(window)a.setXYZ(id,1.541+along,1.75+v,12.834-offset)
-    else a.setXYZ(id,2.425-along,1.18+offset,13.08+v)
-    if(i===2&&j===(window?7:20))contact=V().fromBufferAttribute(a,id)
+    a.setXYZ(id,2.425-along,1.18+offset,13.08+v)
+    if(i===2&&j===20)contact=V().fromBufferAttribute(a,id)
    }
   }
   a.needsUpdate=true;m.geometry.computeVertexNormals()
   return contact
+ }
+ // Roll back over the face of the applied V. Measure arc length normal
+ // to an oblique fold. The two grasp points are vertices of that same sheet.
+ function peel(f,r){
+  const skew=-.113+.088*s(.09,.34,f)-.047*Math.sin(Math.PI*f)
+  const co=Math.cos(skew),sn=Math.sin(skew)
+  let high,low
+  const arc=Math.PI*r
+  for(let j=0;j<=ny;j++){
+   const v=(.5-j/ny)*width
+   const tension=Math.exp(-((v-.24)**2)/.009)+Math.exp(-((v+.04)**2)/.009)
+   const angle=.084+.097*tension+.031*Math.sin(11*v+f*5)
+   for(let i=0;i<=nx;i++){
+    const u=length*i/nx,dist=Math.max(0,length*f-(u*co+v*sn))
+    const bend=Math.min(Math.PI,dist/r),run=Math.max(0,dist-arc)
+    const slip=dist-r*Math.sin(bend)+run*Math.cos(angle)
+    const wrinkles=.0028*Math.sin(v*71+u*16+f*6)*s(.003,.076,run)*(.32+.67*tension)
+    const depth=r*(1-Math.cos(bend))+run*Math.sin(angle)+wrinkles
+    const id=j*(nx+1)+i
+    a.setXYZ(id,1.541+u+slip*co,1.75+v+slip*sn,12.834-depth)
+    if(i===2&&j===5)high=V().fromBufferAttribute(a,id)
+    if(i===3&&j===12)low=V().fromBufferAttribute(a,id)
+   }
+  }
+  a.needsUpdate=true;m.geometry.computeVertexNormals()
+  return {high,low}
  }
  return {m,flex}
 }
@@ -41,7 +67,7 @@ function drawBack(t,weed){
  const corner=weed?2.41:2.98
  return .39*s(0,corner,u)+.61*s(corner+.18,weed?6.82:6.84,u)
 }
-function transferTech(a,t,seat,action){
+function transferTech(a,t,seat,action,lower){
  const weed=action==='weed',side=weed?'l':'r'
  const approach=weed?1-s(312.76,314.34,t):0
  if(approach>0)seat.add(V(-.36,.087,-.681).multiplyScalar(approach))
@@ -57,7 +83,7 @@ function transferTech(a,t,seat,action){
  // shoulder and wrist take up the last part of the pull independently.
  const pulse=Math.sin(Math.PI*travel),step=Math.sin(travel*Math.PI*(weed?10:12))
  const glance=s(.14,.38,travel)-s(.47,.81,travel)
- const shift=-direction*span*(travel-follow)+.018*step
+ const shift=-direction*span*(travel-follow)*(weed?1:.76)+.018*step
  // Approach the bench one shoe at a time. Between steps the planted feet
  // compensate for the moving pelvis, including the sideways weight transfer.
  for(let [k,shoe] of Object.entries(heels)){
@@ -66,11 +92,19 @@ function transferTech(a,t,seat,action){
   shoe.p[2]+=.553*(approach-behind)
   shoe.p[1]+=.071*Math.sin(behind*Math.PI)
  }
- a.g.position.set(seat.x+(weed?-.323:.652)+shift,.308,weed?11.852-.553*approach:12.348)
- a.stand(t,{pelvis:[-.018*step,-.068+.009*Math.sin(t*4.06),.013*pulse],turn:[0,(weed?.12:-.29)*pulse,.016*step],heels,busy:side,
-  tilt:weed?[.754-.653*approach+.038*check,.13+.17*pulse,.043*step]:[.425-.046*s(332,339,t)-.064*glance+.046*check,-.605-.159*pulse,.036*step],
-  head:weed?[.72+.047*step+.056*check,.39+.31*glance,-.072*pulse]:[-.12+.12*glance+.061*check,-1.016-.162*pulse,.041*step],gaze:[.029*step,glance*(weed?.096:-.134),0],brow:.24+.181*glance})
- const q=weed?frame([.495,-.097,.92],[-.92,0,.495]):frame([-.895,.315,.229],[.315,.895,0])
+ // On the wall, step with the pull and keep one hand lower to take
+ // up tension. Roll the tape into the fingers instead of jerking it off.
+ const x=weed?seat.x-.323+shift:2.066+total*walk
+ a.g.position.set(x,.308,weed?11.852-.553*approach:12.302-.102*travel)
+ if(!weed)for(let [k,shoe] of Object.entries(heels)){
+  const d=walk*8,j=Math.floor(d),start=k==='l'?.018:.498
+  shoe.p[0]+=.018*step
+  shoe.p[2]+=.102*(travel-(j+s(start,start+.442,d-j))/8)
+ }
+ a.stand(t,{pelvis:[-.018*step,-.068+.009*Math.sin(t*4.06),.013*pulse],turn:[0,weed?.12*pulse:-.49-.122*pulse,.016*step],heels,busy:weed?side:'lr',
+  tilt:weed?[.754-.653*approach+.038*check,.13+.17*pulse,.043*step]:[.23-.079*s(332,339,t)+.052*check,-.773-.126*pulse,.038*step],
+  head:weed?[.72+.047*step+.056*check,.39+.31*glance,-.072*pulse]:[-.021+.168*glance+.084*check,-.792-.177*pulse,.027*step],gaze:[.029*step,glance*(weed?.096:-.134),0],brow:.24+.181*glance})
+ const q=weed?frame([.495,-.097,.92],[-.92,0,.495]):frame([-.633,.558+.099*tail,.536-.218*tail],[.526,.913,-.12])
  q.multiply(euler(.084*step-.071*check,.146*pulse+.074*check,-.115*glance+.046*step))
  const h=hold('sheet',local(a.g,seat),q,null,weed?[.58,-.82,-.96]:[.21,-.96,-.61])
  h.close=weed?s(313.74,314.26,t):1
@@ -80,15 +114,81 @@ function transferTech(a,t,seat,action){
  }
  h.pressure=h.close*(.589+.24*pulse-.17*check+.08*step)
  h.adjust=[.003,.013,.071,.193,.007].map((v,j)=>v*(check+.19*Math.sin(t*3.2+j)**2)*h.close)
- a.restArm(weed?'r':'l',t,-direction*.075*step+.057*check)
- a.arm(side,h);a.finish()
+ if(weed)a.restArm('r',t,.075*step+.057*check)
+ else{
+  const collect=s(332.17,332.89,t)
+  const bottom=lower.clone().add(V(.146,-.094,-.106).multiplyScalar(1-collect))
+  const hand=frame([-.865,.321+.05*glance,.326],[.346,.928,.119]).multiply(euler(0,0,.337+.052*glance-.027*step))
+  const steady=hold('sheet',local(a.g,bottom),hand,null,[.74,-.872,-.22])
+  steady.pressure=collect*(.43+.27*pulse-.166*check)
+  steady.close=.38+.62*collect;steady.ease=[1,.19,.16,.15,1]
+  // Let the lower fingers cradle the returning sheet in a shallow curve.
+  // Only thumb and index pinch the film. The little finger follows last.
+  steady.adjust=[.737,.948,.932,.928,0].map((v,i)=>v*(1-.017*pulse+.015*Math.sin(t*3.4+i*.75)))
+  a.arm('l',steady)
+ }
+ a.arm(side,h)
+ a.watch(h.point.clone().lerp(weed?h.point:local(a.g,lower),weed?0:.23+.44*glance))
+ a.finish()
 }
 
 // A pre-cut length of translucent premask is lowered from both margins. The
 // release liner stays on the bench when the two workers turn the V toward the glass.
+// A separate job in the rear aisle. Nick compares the paint on the
+// shelf with a fan of swatches, with his own timing and line of sight.
+function matchColour(p){
+ const soles=shoeShadows(p),cards=group(p.g)
+ const samples=[0xcbaf78,0x954231,0x26496a,0x71836d,0x157176]
+ for(let i=0;i<samples.length;i++){
+  const tab=group(cards)
+  tab.rotation.x=(i-2)*.127
+  box(tab,.0009*i,0,.059,.0011,.043,.128,0xe5d9c3)
+  box(tab,.0009*i-.00058,0,.085,.00014,.037,.067,samples[i])
+  box(tab,.0009*i+.00058,0,.085,.00014,.037,.067,samples[i])
+ }
+ bake(cards)
+ return t=>{
+  const sorting=t>=324&&t<340||t>=411&&t<422.4
+  cards.visible=sorting
+  if(!sorting)return
+  p.g.visible=true;p.g.position.set(3.065,.308,15.24)
+  const shift=t>=411?t-411:t-324
+  const up=s(.6,2.46,shift)-s(4.07,5.77,shift)+s(8.3,10.46,shift)-s(12.68,14.69,shift)
+  const reach=s(1.96,3.19,shift)-s(3.9,5.11,shift)+s(9.59,10.68,shift)-s(11.48,12.87,shift)
+  const read=s(4.47,5.87,shift)-s(7.06,8.19,shift)
+  const inspect=s(.07,.97,up)
+  const turn=.36*read-.13*reach
+  p.stand(t,{pelvis:[.047*read-.052*reach,-.055+.012*reach,.008],turn:[0,turn*.41,0],
+   tilt:[.165+.118*reach+.123*read,turn,-.044*read],
+   head:[.49-.224*reach+.23*read,.436-.79*reach+.418*read,-.085*inspect],
+   shrug_r:.16*reach,shrug_l:.091*up,busy:'lr'})
+  const swatch=V(.197+.037*read,1.039+.24*up+.119*read,.41+.133*up)
+  const q=frame([-.26-.196*up,.235+.27*inspect,.89],[.2,.99,.07]).multiply(euler(-.22,.14*Math.sin(t*2.22),.19))
+  const pinch=hold('sheet',swatch,q,null,[.66,-.81,-.64])
+  pinch.pressure=.43+.13*up;pinch.adjust=[0,.013,.042,.1+.061*read,0]
+  p.arm('l',pinch)
+  // Let the fan turn in his hand as the elbow rises, keeping the pin in the pinch.
+  for(let i=0;i<2;i++){
+   const tangent=p.hands.l.wrist(pinch).sub(p.at.lowerarm_l).normalize()
+   const delta=new T.Quaternion().setFromUnitVectors(V(0,0,1).applyQuaternion(pinch.q),tangent)
+   pinch.q.premultiply(new T.Quaternion().slerp(delta,.57))
+   p.arm('l',pinch)
+  }
+  cards.position.copy(swatch);cards.quaternion.copy(pinch.q)
+  const point=V(-.195,1.272,.646)
+  const touch=frame([-.076,.04,1],[-.6,.91,.042])
+  const wrist=point.clone().sub(p.hands.r.shape('point').tips.index.clone().applyQuaternion(touch))
+  wrist.lerp(V(-.244,.879,.18+.089*read),1-reach)
+  touch.slerp(frame([-.041,-.804,.531],[.36,.312,1]),1-reach)
+  const finger=hold('point',wrist,touch,null,[-.56,-.579,-.833])
+  finger.screen=point;finger.pressure=.35*reach;finger.close=.08+.92*reach;finger.loose='idle'
+  p.arm('r',finger)
+  p.watch(swatch.clone().lerp(point,reach));p.finish();soles()
+ }
+}
 function pickup(bed,cut,installer){
  const g=group(bed)
- const assistant=actor('nick')
+ const assistant=actor('nick'),match=matchColour(assistant)
  const tape=shader(`
  void main(){
   vec3 n=gl_FrontFacing?normalize(N):-normalize(N);
@@ -110,6 +210,7 @@ function pickup(bed,cut,installer){
  noShadow.push(paper.m)
  return t=>{
   assistant.g.visible=g.visible=t>=321&&t<324
+  match(t)
   if(!g.visible)return
   const arrive=1-s(321,321.98,t),turn=s(322.11,324,t),carry=s(.15,.93,turn)
   installer.g.visible=true
@@ -155,7 +256,9 @@ function pickup(bed,cut,installer){
    h.pressure=.43+.27*load+.14*sight
    h.adjust=[0,.018,.078,.163,.005].map((v,j)=>v*(1-load)*(.61+.36*Math.sin(3*t+j+k)))
    a.restArm(k>0?'r':'l',t,.068*Math.sin(2.9*t+k)-.073*load)
-   a.arm(side,h);a.finish()
+   a.arm(side,h)
+   a.watch(h.point.clone().lerp(local(a.g,g.position.clone().add(bed.position)),.17+.68*sight))
+   a.finish()
   }
  }
 }
@@ -241,11 +344,12 @@ export function finishing(job,bed,holder,art,cut){
    else{
     install.stock.update({x:1.62,y:1.3,lane:6,progress:1,phase:1,before:0,t})
     if(transfer.m.visible){
-     const contact=transfer.flex(peel,.015)
+     const {high:contact,low}=transfer.flex(peel,.023)
      technician.g.visible=true
-     transferTech(technician,t,contact,'peel')
+     transferTech(technician,t,contact,'peel',low)
      const shadow=transfer.m.material.uniforms
      shadow.handAt.value.set(contact.x,contact.y,1)
+     shadow.otherAt.value.copy(low)
      shadow.edgeAt.value.z=0
     }
    }

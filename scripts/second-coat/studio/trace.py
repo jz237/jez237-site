@@ -1,72 +1,40 @@
-"""Extract poses for the seven passes from CMU 13_20 (120 Hz).
-Run python trace.py path/to/13_20.c3d with c3d 0.6, NumPy and SciPy.
-Source https://mocap.cs.cmu.edu/subjects/13/13_20.c3d
+"""Track the pink application card in GK Motor Factors' hinge demonstration.
+
+Pass the original 120.4 s MP4 as argv[1]. No footage is part of the project.
+https://www.gkmotorfactors.com/post/hingemethod
+Requires FFmpeg, numpy and scipy. The two components of each key are travel
+and transverse deviation in thousandths of a stroke, not body marker data.
 """
 from pathlib import Path
-import json,sys
-import c3d
+import json,sys,subprocess
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-class Optical(c3d.Reader):
-    def _check_metadata(self):
-        # The old Vicon file has unused analog rate metadata and zero analog
-        # channels. Only the optical points are read. Check their header below.
-        if self.analog_used or self.point_rate != 120 or self._header.analog_count:
-            raise ValueError("Expecting optical points at 120 Hz")
-
-def read(path):
-    with open(path,'rb') as file:
-        reader=Optical(file)
-        labels=[k.strip().split(':')[-1] for k in reader.point_labels[:42]]
-        values=np.stack([p[:42,:4] for _,p,_ in reader.read_frames()])
-        assert values.shape==(5719,42,4)
-        d={}
-        for name in ['RFIN','RSHO','RELB','LWRA','RWRA','RWRB','LSHO','RFWT','LFWT']:
-            a=values[:,labels.index(name)]
-            good=(a[:,3]>=0)&(a[:,:3]!=0).any(axis=1)
-            t=np.arange(len(a))
-            d[name]=gaussian_filter1d(np.array([np.interp(t,t[good],a[good,i]) for i in range(3)]).T,4,axis=0)
-        return d
-
-def normalize(v):
-    return v/np.linalg.norm(v,axis=1,keepdims=True).clip(min=.01)
-
-def reduce(data):
-    # Coordinate system faces the work. Positive x points to the worker's left.
-    wrist=(data['RWRA']+data['RWRB'])*.5
-    shoulder=data['RSHO']
-    up=np.zeros_like(wrist)
-    up[:,2]=1
-    lateral=data['LSHO']-shoulder
-    z=normalize(np.cross(lateral,up))
-    x=np.cross(up,z)
-    reach=normalize(wrist-shoulder)
-    arm=data['RELB']-shoulder
-    swing=normalize(arm-reach*np.sum(arm*reach,axis=1,keepdims=True))
-    axes=np.array([np.sum(swing*d,axis=1) for d in [x,up,z]]).T
-    waist=(data['RFWT']+data['LFWT'])*.5
-    hip=waist[:,2]
-    lift=shoulder[:,2]-data['LSHO'][:,2]
-    advance=np.sum((shoulder-waist)*z,axis=1)
-    slide=waist[:,1]-gaussian_filter1d(waist[:,1],50)
-    cuts=[1260,1317,1371,1441,1503,1572,1630,1680]
-    window=slice(cuts[0],cuts[-1])
-    samples=[]
-    for a,b in zip(cuts,cuts[1:]):
-        t=np.linspace(a,b,13)
-        def sample(y):
-            return np.interp(t,np.arange(len(y)),y)
-        def centered(y):
-            return sample(y)-np.mean(y[window])
-        f=sample(data['RFIN'][:,2])
-        p=np.maximum.accumulate((f-f[0])/(f[-1]-f[0])).clip(0,1)
-        table=[p*1000,centered(lift),centered(advance),centered(hip),centered(slide)]
-        table+=[sample(c)*1000 for c in axes.T]
-        samples.append(np.stack(table,axis=1).round().astype(int).tolist())
-    return samples
+def passes(path):
+    args=['ffmpeg','-loglevel','error','-ss','61','-i',str(path),'-t','7',
+          '-vf','fps=60,scale=180:320,format=rgb24','-f','rawvideo','-']
+    frames=np.frombuffer(subprocess.check_output(args),dtype=np.uint8).reshape(-1,320,180,3)
+    r,g,b=frames.astype(np.int16).transpose(3,0,1,2)
+    card=(r-g>60)&(b-g>28)&(r>128)&(r-b>20)
+    # The tool is obscured by the knuckles. Use the median of visible resin.
+    # Ignore the turn from one end of the sign to the other.
+    start=[99,110,124,135,197,209,219]
+    stop=[110,124,135,149,209,219,232]
+    rows=[]
+    for a,z in zip(start,stop):
+        pts=np.array([np.median(np.argwhere(m),axis=0) for m in card[a:z+1]])
+        assert np.isfinite(pts).all()
+        pts=gaussian_filter1d(pts,1.45,axis=0,mode='nearest')
+        delta=pts[-1]-pts[0]
+        norm=delta@delta
+        assert norm>4400
+        v=pts-pts[0]
+        p=np.maximum.accumulate(np.clip(v@delta/norm,0,1))
+        cross=v@np.array([-delta[1],delta[0]])/norm
+        keys=np.array([np.interp(np.linspace(0,1,13),np.linspace(0,1,len(p)),c) for c in [p,cross]])
+        rows.append((1000*keys.T).round().astype(int).tolist())
+    return rows
 
 if __name__=='__main__':
-    result=reduce(read(sys.argv[1]))
-    target=Path(__file__).resolve().parents[1]/'src'/'strokes.json'
-    target.write_text('[\n'+',\n'.join(json.dumps(row,separators=(',',':')) for row in result)+'\n]\n',encoding='utf-8',newline='\n')
+    out=Path(__file__).resolve().parents[1]/'src'/'strokes.json'
+    out.write_text('[\n'+',\n'.join(json.dumps(s,separators=(',',':')) for s in passes(sys.argv[1]))+'\n]\n',encoding='utf8',newline='\n')

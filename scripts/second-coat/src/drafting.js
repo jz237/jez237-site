@@ -94,7 +94,7 @@ export function pencilPass(parent){
  let shadow=board(actor,-.081,.0023,-.051,.211,.198,shade);shadow.rotation.x=-Math.PI/2
  noShadow.push(shadow)
  const tracing=shader(`
- uniform vec3 points[6];
+ uniform vec3 points[7];
  void main(){
   float ao=0.;
   for(int j=0;j<6;j++){
@@ -103,8 +103,11 @@ export function pencilPass(parent){
    if(j==5)w=.0037;
    ao+=.49*exp(-dot(d.xz,d.xz)/(w*w))/(1.+max(0.,d.y)*61.);
   }
-  gl_FragColor=vec4(.025,.012,.006,min(.46,ao));
- }`,{points:Array.from({length:6},()=>V())},{transparent:true,depthWrite:false})
+  vec2 mark=P.xz-points[5].xz,lead=points[6].xz-points[5].xz;
+  float a=clamp(dot(mark,lead)/max(.0001,dot(lead,lead)),0.,1.);
+  ao+=.48*exp(-length(mark-lead*a)/(.002+.007*a))/(1.+a*3.7);
+  gl_FragColor=vec4(.025,.012,.006,min(.55,ao));
+ }`,{points:Array.from({length:7},()=>V())},{transparent:true,depthWrite:false})
  const contactShadow=board(actor,0,1.1781,0,.33,.31,tracing)
  contactShadow.rotation.x=-Math.PI/2;noShadow.push(contactShadow)
  const supportShade=board(actor,1.72,1.178,12.84,.156,.194,shade)
@@ -136,7 +139,7 @@ export function pencilPass(parent){
   if(hand.visible){
    const contact=hand.position.clone()
    const axis=tip.clone().normalize().applyQuaternion(hand.quaternion)
-   contact.addScaledVector(axis,.055)
+   contact.addScaledVector(axis,.049)
    const lean=s(12.646,13.319,hand.position.z)
    // Unwind from the far end of the diagonal with the pencil. The
    // working arm takes some of the travel before the torso catches up.
@@ -190,15 +193,17 @@ export function pencilPass(parent){
    support.adjust=[.011,.006,.023,.071,.027].map((v,j)=>v*(.58+.39*Math.sin(t*2.5+j)))
    support.loose='idle'
    drafter.arm('r',support)
+   drafter.watch(local(drafter.g,hand.position).add(V(-.006*pause,0,-.008*(1-pause))))
    drafter.finish()
    const shadows=tracing.uniforms.points.value
-   const paper=actor.getWorldPosition(V())
+   const paper=V(0,0,-.176*(1-s(294.1,295,t)))
    for(const [i,name] of ['thumb','index','middle','ring','pinky'].entries()){
     const k=name+'_03_l'
     shadows[i].copy(drafter.end[k]).sub(drafter.rest[k]).multiplyScalar(.79)
      .applyQuaternion(drafter.ori[k]).add(drafter.at[k]).add(drafter.g.position).add(paper)
    }
    shadows[5].copy(hand.position).add(paper)
+   shadows[6].copy(shadows[5]).addScaledVector(axis,.164)
    contactShadow.position.copy(hand.position).add(V(-.051,.0017,-.049))
    supportShade.position.set(flat.x-.035*Math.sin(az),1.1782,flat.z-.041)
    supportShade.visible=enter<.036&&release<.083

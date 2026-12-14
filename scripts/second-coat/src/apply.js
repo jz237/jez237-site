@@ -12,9 +12,9 @@ function pace(f){
  const r=.16
  return f<=r?f*f/(2*r*(1-r)):f>=1-r?1-(1-f)*(1-f)/(2*r*(1-r)):(f-.5*r)/(1-r)
 }
-// Each row of the optical recording has its own acceleration, shoulder rise,
-// forearm plane and weight shift. Retarget only the vertical travel of the hand
-// to the full 900 mm pass. Keep the tool registered on the same strip of glass.
+// Card centres from seven passes in a real vinyl installation. Retain the
+// timing of the contact and use the transverse residual to shift the wrist,
+// keeping the felt perpendicular to our vertical path on the glass.
 function recorded(lane,f){
  const keys=passes[lane],k=f*(keys.length-1),i=Math.min(keys.length-2,Math.floor(k))
  const u=k-i,a=keys[i],b=keys[i+1],p=keys[Math.max(0,i-1)],n=keys[Math.min(keys.length-1,i+2)]
@@ -28,7 +28,7 @@ export function application(t){
  let time=clamp((t-start)/period,0,6.9999)
  let lane=Math.floor(time),phase=time-lane
  const fraction=clamp(phase/pressure),trace=recorded(lane,fraction)
- let progress=mix(pace(fraction),trace[0],.53),shift=lane===6?0:s(pressure,1,phase)
+ let progress=mix(pace(fraction),trace[0],.67*s(0,.083,fraction)*(1-s(.917,1,fraction))),shift=lane===6?0:s(pressure,1,phase)
  let up=lane%2
  let at=up?progress:1-progress
  let before=1-s(324.06,start,t),after=s(331.32,331.93,t)
@@ -182,7 +182,7 @@ function edging(parent){
  return {seat,parts}
 }
 const paperShader=()=>shader(`
-uniform vec3 edgeAt,handAt;
+uniform vec3 edgeAt,handAt,otherAt;
 void main(){
  vec3 n=gl_FrontFacing?normalize(N):-normalize(N);
  vec3 v=normalize(cameraPosition-P);
@@ -199,9 +199,13 @@ void main(){
  float contact=(1.-smoothstep(.001,.011,line))*.45+.22*(1.-smoothstep(.0,.049,line));
  float shade=.23*(1.-smoothstep(.012,.128,length(vec2(delta.x*1.7,delta.y+.031))));
  float pinch=.43*(1.-smoothstep(.005,.055,length(P.xy-handAt.xy)))*handAt.z;
- float occlusion=1.-(contact+shade)*edgeAt.z-pinch;
+ float second=1.-smoothstep(.011,.061,length(P-otherAt));
+ float wrinkle=sin(P.y*219.+P.x*24.)*sin(P.y*42.-P.x*17.);
+ float fold=(1.-down)*exp(-abs(P.z-12.797)*18.);
+ float occlusion=max(.28,1.-(contact+shade)*edgeAt.z-pinch-.51*second);
+ al+=fold*(.045*wrinkle+.117*pow(1.-abs(dot(n,v)),2.));
  gl_FragColor=vec4(fog(((al+textureFiber)*lightAt(n)*strain+sheen)*occlusion),grain-.215*down);
-}`,{edgeAt:V(0,0,0),handAt:V(0,0,0)},{transparent:true,depthWrite:false})
+}`,{edgeAt:V(),handAt:V(),otherAt:V()},{transparent:true,depthWrite:false})
 function laminate(holder,art){
  let g=group(holder),nx=102,ny=56
  const layer=(w,h,mat)=>{
@@ -227,6 +231,7 @@ function laminate(holder,art){
  function update(state){
   const {x,y,lane,up,phase,before,t,at}=state
   const settled=t>331.36,retain=1-s(329.19,329.55,t)
+  sheet.m.material.uniforms.otherAt.value.set(0,0,0)
   sheet.m.material.uniforms.edgeAt.value.set(x,y,1-s(.001,.047,state.lift??1))
   if(settled&&flat&&t>=332)return
   flat=settled
@@ -288,7 +293,13 @@ export function mount(holder,art){
  function pressurePass(t){
   const press=application(t)
   const {x,y,q,at,lift,up,force,trace}=press
-  const [,rise,forward,hips,sway,ex,ey,ez]=trace
+  const sweep=clamp(trace[1],-.16,.16),side=up?1:-1
+  const cycle=force*Math.sin(Math.PI*press.progress)
+  const rise=.045*(at-.53)+.025*cycle+.032*side*sweep
+  const forward=.024*(.62-at)-.047*cycle
+  const hips=-.049*cycle+.018*side*force
+  const sway=.081*(x-2)+.083*sweep
+  const ex=-.81+.34*cycle+.56*sweep,ey=.54*(.5-at)-.23*cycle,ez=-.26-.25*force
   const target=V(x,y,glass-.00093-lift)
   const seat=target.clone().add(V(0,(up?1:-1)*.0032*force,.00173*force-.00035))
   card.position.copy(seat);card.quaternion.copy(q)
@@ -320,17 +331,21 @@ export function mount(holder,art){
    head:[.058+(.5-at)*.61-.21*anticipation,-.35+.5*dx+.031*load,.037+.028*load],
    gaze:[.136*(.5-at)-.29*anticipation,-.046-.028*force,0],brow:.17+.145*force,shrug_r:.103+.245*reach+.074*load+.72*rise,busy:'lr'
   })
-  const grip=hold('card',local(installer.g,point),q,null,[-.208+.32*follow+.325*ex,-.704-.13*load+.338*ey,-.688+.12*force+.34*ez])
+  // The knuckles sit obliquely across the molded rail. The wrist rolls
+  // around the pad normal as the stance changes, the tool stays planted.
+  const roll=clamp(-.52*(x-1.951)+.088*load+.229*sweep,-.255,.23)
+  const gripQ0=q.clone().multiply(euler(roll))
+  const grip=hold('card',local(installer.g,point),gripQ0,null,[-.208+.32*follow+.325*ex,-.704-.13*load+.338*ey,-.688+.12*force+.34*ez])
   grip.pressure=force*(.88+.095*load+.024*Math.cos(29*press.progress))
-  grip.close=.82+.18*force
-  grip.ease=[.024,.046,.163,.51,.034]
-  grip.adjust=[.002,.003,.027,.117,.009].map((d,j)=>d*(1-s(0,.32,force))*Math.sin(t*6.244-j*.713)**2)
+  grip.close=.76+.24*force
+  grip.ease=[.034,.013,.176,.58,.051]
+  grip.adjust=[.008,.003,.036,.146,.011].map((d,j)=>d*(1-.86*force)*(.64+.35*Math.cos(t*5.4-j*.792)))
   installer.arm('r',grip)
   // Let go in sequence before the card reaches the pinched margin. The hand
   // clears sideways first, then comes back down without crossing the tool.
   const open=s(329.067,329.339,t),away=s(329.246,329.91,t),drop=s(329.63,330.72,t)
   const contact=tape.touch.clone().lerp(V(2.412,1.75,12.739),s(329.19,329.342,t))
-  const gripQ=tape.q.clone().slerp(frame([-.427,.033,.904],[0,1,0]),s(329.19,329.327,t))
+  const gripQ=tape.q.clone().multiply(euler(-.206-.039*force,.156*(1-s(325,326.8,t)))).slerp(frame([-.427,.033,.904],[0,1,0]),s(329.19,329.327,t))
   gripQ.slerp(frame([-.16,-.036,1],[0,1,.052]),away)
   gripQ.slerp(frame([-.063,-.905,.421],[.412,.38,.831]),drop)
   const hand=installer.hands.l,approach=hand.shape('sheet').offset.clone().applyQuaternion(gripQ)
@@ -344,11 +359,15 @@ export function mount(holder,art){
   const tighten=s(324.9,325.58,t)-s(326.14,326.72,t)
   const slip=s(327.11,327.46,t)-s(327.68,328.18,t)
   pinch.pressure=(1-open)*(.67+.32*tighten-.18*slip)
-  pinch.adjust=[0,.045*slip,.14*slip,.33*slip+.065*(1-tighten),0]
+  pinch.adjust=[0,.045*slip,.08*slip,.11*slip+.039*(1-tighten),0]
   pinch.released=t>=329.19
-  installer.arm('l',pinch);installer.finish()
+  installer.arm('l',pinch)
+  // Look just ahead of the loaded edge. Check the trailing side at a turn.
+  const preview=application(t+.068)
+  installer.watch(local(installer.g,V(preview.x,preview.y,glass)).lerp(pinch.point,.22*(1-open)*(1-force)))
+  installer.finish()
   card.gripLight(seat,q,installer)
-  installer.stroke={...press,tape,target,seat,felt,stock}
+  installer.stroke={...press,roll,tape,target,seat,felt,stock}
   return press
  }
  return {installer,stock,pressurePass,working,card,hinge,felt}
