@@ -1,9 +1,9 @@
-import {T,V,group,box,rod,surface,shader,canvas,bake,mesh,clamp,s,animate} from './stage.js'
+import {T,V,group,box,rod,board,label,surface,shader,canvas,bake,mesh,clamp,s,animate} from './stage.js'
 import {paintV} from './art.js'
 import {noShadow} from './renderer.js'
 import {actor,hold,frame,local,euler} from './anatomy.js'
 import {shuffle,shoeShadows} from './steps.js'
-import {mount} from './apply.js'
+import {mount,application} from './apply.js'
 const steel=0x7d807d
 
 // The flat lower sheet, constant-radius fold and returning tongue share a single mesh.
@@ -175,8 +175,6 @@ function transferTech(a,t,seat,action,lower){
  a.finish()
 }
 
-// A pre-cut length of translucent premask is lowered from both margins. The
-// release liner stays on the bench when the two workers turn the V toward the glass.
 // A separate job in the rear aisle. Nick compares the paint on the
 // shelf with a fan of swatches, with his own timing and line of sight.
 function matchColour(p){
@@ -229,167 +227,169 @@ function matchColour(p){
   p.watch(swatch.clone().lerp(point,reach));p.finish();soles()
  }
 }
-// At the bench the two last passes cover the near edge of the masked V.
-// The left worker keeps the register tab down. At the cut both workers
-// take the near corners. Each cross section peels off the flat liner along
-// a straight tangent, a changing circular bend, then an unsupported span.
-function pickup(bed,cut,installer){
- const g=group(bed),assistant=actor('nick'),match=matchColour(assistant)
- const start=320.46,change=321.86
- const card=group(g)
- box(card,0,0,-.051,.0054,.182,.093,0x1f709b)
- box(card,0,0,-.004,.008,.185,.012,0xbaa882,'cloth')
+// A compact flatbed applicator. The tape unwinds down the forward face of
+// the bridge, turns around the pressure roller and lies still on the bed.
+function bridgeSpeed(t){
+ return clamp(Math.min(t-320.46,323.9-t)/(.144*3.44))
+}
+function premask(bed){
+ const g=group(bed),truck=group(g,2,1.179,0)
+ const rubber=group(truck,0,.062,0),paper=group(truck,0,.231,-.009)
+ const enamel=0x244951,iron=0x30393a,bright=0xaeb6b4
+ const shaft=(p,x1,x2,r,c,m='nickel',y=0,z=0,n=56)=>rod(p,[x1,y,z],[x2,y,z],r,c,m,r,n)
+ const roll=shader(`
+ void main(){
+  vec3 n=normalize(N),v=normalize(cameraPosition-P);
+  float grain=noise(st*vec2(423.,1141.))-.5;
+  vec3 reflection=reflect(-v,n);
+  float stripe=pow(max(0.,dot(normalize(reflection.yz),normalize(vec2(.91,-.44)))),61.);
+  float rim=pow(1.-abs(dot(v,n)),3.);
+  gl_FragColor=vec4(fog(lightAt(n)*C*(.95+.086*grain)+vec3(.076*stripe+.044*rim)),1.);
+ }`)
+ shaft(rubber,-.52,.52,.062,0x196181,roll)
+ shaft(paper,-.459,.459,.071,0xe6dabc,roll)
+ shaft(truck,-.572,.572,.023,bright,'metal',.154,-.043)
+ shaft(truck,-.568,.568,.013,bright,'metal',.302,-.068)
+ box(truck,0,.202,-.102,1.095,.079,.052,enamel,'enamel')
+ board(truck,.306,.201,-.129,.38,.053,surface('base',label('PORT   /   960   R','#172d32','#f5d59d',7,'600 100px Barlow',.06,false)),Math.PI)
  for(let k of [-1,1]){
-  box(card,k*.003,0,-.077,.002,.176,.008,0x285271)
-  for(let j=0;j<4;j++)box(card,k*.003,0,-.036-.006*j,.0015,.176,.0024,0x5796b5)
+  const x=.567*k
+  box(g,2+x,1.174,13.08,.069,.023,1.16,bright,'metal')
+  box(g,2+x,1.186,13.08,.027,.003,1.16,iron,'rubber')
+  for(let j=0;j<12;j++)box(g,2+x-.026*k,1.1865,12.559+.094*j,.009,.001,.002,iron)
+  box(truck,x,.047,0,.083,.076,.228,iron,'enamel')
+  box(truck,x,.172,0,.051,.257,.145,enamel,'enamel')
+  box(truck,x,.295,0,.063,.018,.149,iron,'enamel')
+  box(truck,x,.145,-.084,.049,.144,.032,enamel,'enamel')
+  for(let z of [-.091,.091]){
+   shaft(truck,x-.045,x+.045,.021,iron,'rubber',.029,z)
+   shaft(truck,x-.048,x+.048,.008,bright,'nickel',.029,z,16)
+  }
+  for(let p of [rubber,paper]){
+   shaft(p,.45*k,.61*k,.023,bright,'metal')
+   shaft(p,.593*k,.609*k,.034,iron,'rubber')
+   shaft(p,.609*k,.615*k,.021,bright,'metal')
+   shaft(p,.615*k,.621*k,.012,iron,'metal',0,0,6)
+   shaft(p,.521*k,.539*k,.048,bright,'metal')
+   if(p===paper){
+    shaft(p,.459*k,.47*k,.048,0x94633c,'base')
+    for(let i=0;i<12;i++)shaft(p,.459*k,.4595*k,.071-i*.0016,i%3?0xd8c9a5:0xcabc95)
+    shaft(p,.46*k,.466*k,.045,0x734932)
+    shaft(p,.466*k,.47*k,.038,iron)
+   }else{
+    box(p,k*.506,.061,.001,.015,.0023,.008,0xe8cb83)
+    shaft(p,k*.493,k*.496,.0622,0x0a3745)
+   }
+  }
+  for(let y of [.032,.097,.261])for(let z of [-.054,.054])
+   shaft(truck,x+k*.025,x+k*.031,.007,bright,'nickel',y,z,6)
+  for(let j=0;j<7;j++)box(truck,x,.12+.01*j,-.101,.031,.004,.0016,0x12282c)
+  box(truck,x,.246,-.074,.021,.009,.004,0x78dfac,surface('litAlways',null,.61))
+  // The rotating collars show the direction of feed in the end view.
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8
+   box(paper,k*.505,.024*Math.sin(a),.024*Math.cos(a),.033,.003,.003,iron)
+  }
  }
- bake(card)
- const tape=shader(`
- uniform vec3 bar,thumb,guide;
+ bake(g);bake(truck);bake(rubber);bake(paper)
+ const tissue=shader(`
+ uniform float contactZ;
  void main(){
-  vec3 n=gl_FrontFacing?normalize(N):-normalize(N),v=normalize(cameraPosition-P);
-  float dry=smoothstep(.002,.024,P.y-1.179);
-  float tooth=.072*(noise(st*772.)-.5)+.039*(noise(st*vec2(113.,812.))-.5);
-  float glint=.093*pow(max(dot(reflect(-v,n),normalize(vec3(.38,.91,.19))),0.),15.);
-  vec3 d=P-bar;
-  float lip=length(vec3(d.xy,max(abs(d.z)-.092,0.)));
-  float shadow=.47*exp(-lip*132.)+.28*exp(-length(P-bar-vec3(-.073,0.,0.))*18.);
-  float grip=.48*exp(-length(P-thumb)*32.)+.44*exp(-length(P-guide)*31.);
-  vec3 color=(vec3(.684,.588,.41)+vec3(.16,.14,.126)*dry+tooth)*lightAt(n)+glint;
-  gl_FragColor=vec4(fog(color*(1.-shadow-grip)),.482+dry*.188+tooth);
- }`,{bar:V(),thumb:V(),guide:V()},{transparent:true,depthWrite:false})
- const layer=(w,length,mat)=>{
-  const m=mesh(g,new T.PlaneGeometry(w,length,46,98),mat,0xffffff,0,0,0)
-  m.frustumCulled=false
-  const pos=m.geometry.attributes.position,coords=[]
-  for(let i=0;i<pos.count;i++)coords.push([-pos.getX(i),pos.getY(i)+.425])
-  return {m,pos,coords}
- }
- const paper=layer(.918,.896,tape),letter=layer(.85,.85,cut.material)
- noShadow.push(paper.m)
- const shadow=shader(`
- uniform vec3 lip;
+  vec3 n=gl_FrontFacing?normalize(N):-normalize(N);
+  float d=abs(P.z-contactZ);
+  float fibre=.091*(noise(st*vec2(1004.,356.))-.5)+.069*(noise(st*715.)-.5);
+  float lifted=smoothstep(.0005,.029,P.y-1.179);
+  float penumbra=.52*exp(-d*23.)+.17*exp(-d*131.);
+  float light=.064*pow(1.-abs(dot(n,normalize(cameraPosition-P))),2.);
+  vec3 base=vec3(.764,.684,.502)+fibre;
+  gl_FragColor=vec4(fog((base*lightAt(n)+light)*(1.-penumbra)),.38+.38*lifted+fibre);
+ }`,{contactZ:0},{transparent:true,depthWrite:false})
+ const tape=mesh(g,new T.PlaneGeometry(.918,1,1,34),tissue,0xffffff,0,0,0)
+ tape.frustumCulled=false;noShadow.push(tape)
+ const shade=shader(`
+ uniform float contactZ;
  void main(){
-  float shade=(1.-smoothstep(.404,.458,abs(P.x-2.)))*exp(-abs(P.z-lip.z)*17.);
-  gl_FragColor=vec4(vec3(.053,.026,.012),.29*shade*lip.x);
- }`,{lip:V()},{transparent:true,depthWrite:false})
- const foot=mesh(g,new T.PlaneGeometry(.942,.868),shadow,0xffffff,2,1.1778,13.08)
+  float d=P.z-contactZ;
+  float fade=1.-smoothstep(.489,.56,abs(P.x-2.));
+  gl_FragColor=vec4(vec3(.031,.017,.008),fade*(.56*exp(-30.*abs(d))+.17*exp(-9.*abs(d+.04))));
+ }`,{contactZ:0},{transparent:true,depthWrite:false})
+ const foot=mesh(g,new T.PlaneGeometry(1.22,1.094),shade,0xffffff,2,1.178,13.08)
  foot.rotation.x=-Math.PI/2;noShadow.push(foot)
  return t=>{
-  assistant.g.visible=g.visible=t>=start&&t<324
-  match(t)
+  g.visible=t>=320.46&&t<324
   if(!g.visible)return
-  installer.g.visible=true
-  const press=t<change,release=s(321.94,323.84,t),ease=s(323.46,324,t)
-  const lead=s(321.867,322.47,t),second=s(322.05,322.68,t)
-  const strip=.048*lead+.881*release
-  const roll=.19*lead+.335*second+.095*release-.276*ease
-  const pull=.019*release+.145*ease
-  const tension=Math.sin(roll)
-  const arc=.077-.038*release
-  const set=s(320.44,320.92,t)
-  function shape(x,z,dy=0){
-   const slack=1-Math.min(1,(x/.452)**2)
-   const bias=x*(.118*(lead-second)+.018*Math.sin(release*6.28))
-   const front=strip+bias-.046*slack*Math.sin(Math.PI*release)
-   const d=Math.max(0,front-z)
-   const a=Math.min(roll,d/arc),straight=d-arc*a
-   const bow=(.081*tension*s(.02,.5,d)+.035*ease)*slack
-   const tab=s(.327,.444,Math.abs(x))*Math.exp(-(((z-.093)/.115)**2))
-   const wave=.0038*tension*Math.sin(x*22.+z*11.+t*3.1)*s(.027,.28,d)
-   const lay=.054*(1-set)*(1-s(-.025,.188,z))*(.41+.59*slack)
-   const h=arc*(1-Math.cos(a))+straight*Math.sin(a)-bow+wave+lay+.154*ease
-   const drift=d-arc*Math.sin(a)-straight*Math.cos(a)-pull*s(.006,.55,d)
-   const y=1.1796+h+.012*tab+dy*Math.cos(a)
-   return V(2+x,y,12.655+z+drift+dy*Math.sin(a))
+  // Constant line speed between short ease-in and braking ramps.
+  const f=clamp((t-320.46)/3.44),a=.144
+  const travel=(f<a?f*f/(2*a):f>1-a?1-a-(1-f)**2/(2*a):f-.5*a)/(1-a)
+  const paid=.913*travel,z=12.63+paid
+  truck.position.z=z
+  rubber.rotation.x=paid/.062;paper.rotation.x=paid/.071
+  tissue.uniforms.contactZ.value=shade.uniforms.contactZ.value=z+bed.position.z
+  const pos=tape.geometry.attributes.position,uv=tape.geometry.attributes.uv
+  // Shared tangents at the nip and at the supply spool. The UVs stay
+  // pinned to the bench behind the nip as fresh paper leaves the roll.
+  for(let j=0;j<=34;j++){
+   const theta=clamp((j-1)/32)*Math.PI*.5
+   const y=j===34?.231:.0622*(1-Math.cos(theta))
+   const depth=j===0?12.63:z+.0622*Math.sin(theta)
+   const len=j===0?0:paid+.0622*theta+(j===34?.169:0)
+   for(let i=0;i<2;i++){
+    pos.setXYZ(2*j+i,2+(i-.5)*.918,1.179+y,depth)
+    uv.setXY(2*j+i,i,len)
+   }
   }
-  cut.visible=false
-  for(let layer of [paper,letter]){
-   const pos=layer.pos
-   for(let i=0;i<layer.coords.length;i++){
-    const [x,z]=layer.coords[i],p=shape(x,z,layer===paper?0:-.00145)
-    pos.setXYZ(i,p.x,p.y,p.z)
-   }
-   pos.needsUpdate=true;layer.m.geometry.computeVertexNormals()
-  }
-  foot.visible=!press
-  shadow.uniforms.lip.value.set(lead*(1-ease),0,12.655+strip+bed.position.z)
-  card.visible=press
-  const manual=1-s(321.86,322.1,t)
-  const tip=tape.uniforms
-  tip.bar.value.set(0,0,0)
-  for(let [a,k] of [[installer,1],[assistant,-1]]){
-   const side=k>0?'l':'r',hand=k===1?tip.thumb:tip.guide
-   const lift=k>0?second:lead,slip=k>0?.027:0
-   const carry=s(322.5+slip*6,323.96,t)
-   const look=s(322.26+slip*11,322.86+slip*9,t)
-   const push=press&&k>0
-   const work=s(320.46,321.02,t)-s(321.105,321.62,t)
-   const liftCard=s(321.61,321.87,t)
-   const cross=s(320.989,321.161,t)
-   let seat=shape(-k*.447,.093+slip)
-   if(push){
-    const x=-.29+.481*work,z=.232-.131*cross
-    const phi=.579+.104*work-.1*cross+.241*liftCard
-    const crest=.0038+.079*liftCard+.013*Math.sin(Math.PI*cross)
-    card.position.copy(shape(x,z));card.position.y+=crest
-    card.quaternion.copy(frame([Math.cos(phi),-Math.sin(phi),.042-.069*cross],[0,0,1]))
-    tip.bar.value.copy(card.position).add(bed.position)
-    seat=card.position.clone().add(V(0,0,-.0785).applyQuaternion(card.quaternion))
-   }
-   const twist=(k<0?.084:-.048)*lift
-   const point=seat.clone().add(bed.position)
-   hand.value.copy(point)
-   const base=push?1.32+.177*work:2-k*(.855+.059*carry)+(k<0?-.025:0)
-   a.g.position.set(base,.308,bed.position.z+(push?12.189:12.239+.112*carry))
-   const heels=shuffle(push?.128:-k*.059,1,carry,.139,.052)
-   if(push)for(const shoe of Object.values(heels))shoe.p[0]-=.177*work
-   else for(const [name,shoe] of Object.entries(heels)){
-    const phase=name===side?s(.04,.47,carry):s(.5,.98,carry)
-    shoe.p[2]+=.112*(phase-carry)
-   }
-   const effort=Math.sin(Math.PI*release)
-   a.stand(t,{pelvis:[k*(push?.076*work:.034*effort),-.048-.03*effort-.015*manual,.015*lift],heels,
-    turn:[0,k*(.234+.126*carry),.026*k*effort],shrug_l:.099*effort,shrug_r:.078*lift,
-    tilt:[push?1.04-.101*cross:.852-.37*release+.061*effort+.022*k,k*(push?.489+.212*work:.398+.277*carry),.033*k+twist*.41],
-    head:[.524-.269*release-.051*look,k*(.417+.329*carry+.026*lift),.052*k*effort],
-    gaze:[-.06*look,.092*k*look,0],brow:.19+.17*effort,busy:side})
-   let grip
-   if(push){
-    const q=card.quaternion.clone().multiply(euler(-.644+.357*work))
-    grip=hold('card',local(a.g,point),q,null,[.247,-.716,-.933])
-    grip.pressure=(.59+.34*Math.sin(work*Math.PI))*(1-liftCard)
-    grip.close=.955+.043*grip.pressure
-   }else{
-    const across=.443+.492*carry
-    const q=frame([k*across,-.184-.056*lift,.916-.659*carry],[-k*(.918-.724*carry),0,across])
-    q.premultiply(euler(-roll*.891,twist,.045*k*lift))
-    grip=hold('sheet',local(a.g,point),q,null,[k*(.55-.63*carry),-.96,-.6+1.26*carry])
-    grip.close=.86+.13*lift;grip.ease=[0,.02,.17,.47,0]
-    grip.pressure=.49+.24*lift+.129*effort
-    grip.adjust=[0,.086,.14,.231,.002].map((v,j)=>v*(1-.54*effort)*(.81+.145*Math.sin(3*t+j+k)))
-   }
-   a.restArm(k>0?'r':'l',t,.059*Math.sin(2.9*t+k)-.089*effort)
-   a.arm(side,grip)
-   if(push){
-    const palm=V(1,0,0).applyQuaternion(card.quaternion)
-    const fore=a.hands[side].wrist(grip).sub(a.at.lowerarm_l).projectOnPlane(palm).normalize()
-    const current=V(0,0,1).applyQuaternion(grip.q)
-    const rot=new T.Quaternion().setFromUnitVectors(current,fore)
-    grip.q.premultiply(new T.Quaternion().slerp(rot,.49))
-    a.arm(side,grip)
-   }else{
-    const fore=a.hands[side].wrist(grip).sub(a.at['lowerarm_'+side]).normalize()
-    const rot=new T.Quaternion().setFromUnitVectors(V(0,0,1).applyQuaternion(grip.q),fore)
-    grip.q.premultiply(new T.Quaternion().slerp(rot,.52))
-    a.arm(side,grip)
-   }
-   a.watch(grip.point.clone().lerp(local(a.g,shape(0,strip).add(bed.position)),push?.05:.12+.53*look))
-   a.finish()
-  }
+  pos.needsUpdate=uv.needsUpdate=true;tape.geometry.computeVertexNormals()
  }
 }
-export function finishing(job,bed,holder,art,cut){
+// The reverse view looks through the practice pane. The adhesive face of
+// the V and the paper share a mesh. Use its actual separation from the
+// glass to fade the silvering as each pass makes contact.
+function transmitted(art){
+ return shader(`
+ uniform sampler2D shape;
+ uniform vec3 toe;
+ uniform vec3 travel;
+ void main(){
+  vec2 uv=(st-.5)*vec2(.918,.896)/.85+.5;
+  float pigment=texture2D(shape,uv).a;
+  float gap=max(0.,12.835-P.z);
+  vec2 p=P.xy;
+  float fibre=(noise(st*vec2(620.,349.))-.5)*.106+(noise(st*891.)-.5)*.084;
+  float grain=noise(st*vec2(87.,112.))-.5;
+  float air=smoothstep(.00008,.0055,gap+.00014*grain);
+  vec3 amber=vec3(.945,.352,.009)*(1.+.06*grain+.44*fibre);
+  vec3 paper=vec3(.655,.579,.403)+fibre+.032*grain;
+  vec3 color=mix(paper,amber,pigment);
+  float bubbles=smoothstep(.49,.92,noise(st*196.)*.58+noise(st*71.)*.45);
+  color=mix(color,vec3(.91,.799,.602)+fibre+.104*bubbles,air*(.13+.32*pigment));
+  vec2 d=p-toe.xy;
+  float dist=length(vec2(max(abs(d.x)-.078,0.),d.y));
+  float contact=1.-smoothstep(.002,.013,dist);
+  float along=-d.y*travel.x;
+  float tilt=travel.y;
+  float len=.036+.038*tilt;
+  float soft=length(max(abs(vec2(d.x,along-len*.5))-vec2(.076,len*.5-.006),vec2(0.)));
+  float body=1.-smoothstep(.003,.015+.02*smoothstep(.01,.07,along),soft);
+  float ridge=(1.-smoothstep(.003,.011,abs(along-len*.68)))*body;
+  float halo=exp(-dot(d*vec2(7.,9.),d*vec2(7.,9.)));
+  float ink=1.-.44*pigment;
+  vec2 offset=vec2(d.x-.034,d.y+.038);
+  float diffuse=exp(-dot(offset*vec2(6.8,5.6),offset*vec2(6.8,5.6)));
+  color*=1.-toe.z*ink*.26*diffuse;
+  vec3 resin=vec3(.019,.086,.143)+ridge*vec3(.031,.056,.064)+.13*fibre;
+  color=mix(color,resin,ink*toe.z*min(1.,.76*body+.22*halo));
+  color*=1.-toe.z*ink*(.84*contact+.21*exp(-dist*17.));
+  vec3 n=normalize(N);
+  float curl=abs(n.x)+abs(n.y);
+  vec3 v=normalize(cameraPosition-P);
+  vec3 refl=reflect(-v,n);
+  float sheen=.053*pow(max(0.,dot(refl,normalize(vec3(-.19,.37,1.)))),39.);
+  float falloff=1.-.32*dot(p-vec2(2.,1.95),p-vec2(2.,1.95));
+  vec3 transmitted=color*vec3(.91,.866,.766)*falloff;
+  gl_FragColor=vec4(fog(transmitted*(1.-.38*curl)+sheen+.051*air*curl),1.);
+ }`,{shape:art,toe:V(),travel:V()})
+}
+export function finishing(job,bed,holder,art){
  const neg=canvas(1024,1024,c=>{
   c.fillStyle='#f5ae29';c.fillRect(0,0,1024,1024);c.globalCompositeOperation='destination-out'
   paintV(c,99,132,826,'#ffffff')
@@ -444,7 +444,8 @@ export function finishing(job,bed,holder,art,cut){
   box(marks,x,1.177,z,.004,.0006,.032,0x111515)
  }
  bake(marks)
- const raise=pickup(bed,cut,technician)
+ const runBridge=premask(bed),assistant=actor('nick'),match=matchColour(assistant)
+ const stock=install.stock,normalPaper=stock.sheet.m.material,screen=transmitted(art)
 
  animate(e=>{
   let t=e.directed?e.t:(e.year>=1987?301+e.time%14:282)
@@ -460,23 +461,42 @@ export function finishing(job,bed,holder,art,cut){
    technician.g.visible=true
    transferTech(technician,t,contact,'weed')
   }
-  raise(t)
-  install.card.visible=install.installer.g.visible=t<332
-  install.stock.sheet.m.visible=t<332
+  runBridge(t)
+  if(t>=320.46&&t<324)e.roller=bridgeSpeed(t)
+  const film=e.directed&&!e.walkInspection
+  const back=film&&t>=324&&t<332&&!e.feltInspection
+  assistant.g.visible=false
+  match(film&&t>=324&&t<340?-1:t)
+  const face=t<332&&!back
+  install.installer.g.visible=face&&!film
+  install.card.visible=face
+  stock.vinyl.m.visible=!back
+  stock.sheet.m.visible=t<332
+  stock.sheet.m.material=normalPaper
   install.hinge.visible=t<332
-  for(let m of install.felt.parts)m.visible=t<332
+  for(let m of install.felt.parts)m.visible=face
   transfer.m.visible=holder.visible&&t>=332&&t<339.3
   if(holder.visible){
-   if(t<332)e.pressurePass=install.pressurePass(t)
+   if(t<332){
+    if(back){
+     const press=e.pressurePass=application(t)
+     stock.update(press)
+     stock.sheet.m.material=screen
+     screen.uniforms.toe.value.set(press.x,press.y,1-s(.001,.053,press.lift))
+     screen.uniforms.travel.value.set(press.up?1:-1,Math.abs(Math.sin(press.y-1.57)),0)
+    }else e.pressurePass=install.pressurePass(t)
+   }
    else{
     install.stock.update({x:1.62,y:1.3,lane:6,progress:1,phase:1,before:0,t})
     if(transfer.m.visible){
-     const {high:contact,low}=transfer.flex(peel,.023)
-     technician.g.visible=true
-     transferTech(technician,t,contact,'peel',low)
+     const progress=film?peel+.066*(1-drawBack(t,false)):peel
+     const {high:contact,low}=transfer.flex(progress,.023)
+     technician.g.visible=!film
+     if(!film)transferTech(technician,t,contact,'peel',low)
      const shadow=transfer.m.material.uniforms
-     shadow.handAt.value.set(contact.x,contact.y,1)
-     shadow.otherAt.value.copy(low)
+     shadow.handAt.value.set(contact.x,contact.y,film?0:1)
+     if(film)shadow.otherAt.value.set(0,0,0)
+     else shadow.otherAt.value.copy(low)
      shadow.edgeAt.value.z=0
     }
    }

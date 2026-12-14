@@ -364,7 +364,23 @@ function workbench(){
  orb(eye,.049,1.193,13.313,.0073,.0031,.0073,0x3de9e8,surface('litAlways',null,1.82))
  bake(eye)
  let holder=group()
- box(holder,2,1.757,12.844,1.101,1.08,.017,0x698083,glass)
+ const pane=shader(`
+ void main(){
+  vec3 eye=normalize(cameraPosition-P);
+  vec3 ray=reflect(-eye,normalize(N));
+  vec2 uv=ray.xy/max(.18,abs(ray.z));
+  vec2 grid=uv*vec2(3.32,2.42)+vec2(.53,.39);
+  vec2 bars=abs(fract(grid)-.5);
+  float sky=(1.-smoothstep(.436,.502,bars.x))*(1.-smoothstep(.448,.51,bars.y));
+  float opening=(1.-smoothstep(.431,.509,abs(uv.x+.36)))*smoothstep(-.21,.17,uv.y);
+  float edge=smoothstep(.491,.499,max(abs(st.x-.5),abs(st.y-.5)));
+  float trace=(noise(P.xy*vec2(114.,326.))-.5)*.015;
+  float light=.023+.073*opening*sky+trace+.11*edge+.081*pow(1.-abs(eye.z),2.);
+  gl_FragColor=vec4(fog(mix(vec3(.19,.32,.39),vec3(.82,.902,.965),opening)),light);
+ }`,{},{transparent:true,depthWrite:false})
+ const paneFace=board(holder,2,1.757,12.852,1.101,1.08,pane)
+ paneFace.renderOrder=4;noShadow.push(paneFace)
+ box(holder,2,1.22,12.844,1.101,.009,.017,0x648d85,'metal')
  for(let x of [1.449,2.551])box(holder,x,1.745,12.85,.029,1.144,.041,grey,'metal')
  // The lettering is part of the deformable transfer stack until it touches this pane.
  box(holder,2,2.279,12.852,1.123,.026,.045,0x81766b,'metal')
@@ -382,7 +398,11 @@ function workbench(){
   const loading=e.directed&&t>=294.44&&t<296.82
   job.position.z=loading?.741*(1-s(294.44,295.21,t)):0
   if(loading)job.visible=true
-  if(e.directed&&t>=321&&t<324)graphic.visible=false
+  if(e.directed&&t>=320.46&&t<324)job.position.z=.276
+  if(e.directed&&t>=320.46&&t<324)graphic.visible=false
+  if(e.directed&&t>=324&&t<332&&!e.walkInspection&&!e.feltInspection){
+   job.visible=graphic.visible=false
+  }
   let feed=proof?1-s(344.93,345.65,t):s(295,298,t)*(1-s(311,314,t))
   const fraction=s(begin,end,t)
   let q=bladePath.getPointAtLength(length*fraction)
@@ -411,5 +431,5 @@ function workbench(){
   sheet.visible=e.year<1987||loading;cut.visible=!sheet.visible
   holder.visible=t>=324&&t<340
  })
- finishing(job,bed,holder,art,cut)
+ finishing(job,bed,holder,art)
 }

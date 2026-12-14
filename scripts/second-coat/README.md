@@ -20,9 +20,9 @@ Choose **Watch film** or **Explore the street**. Audio starts on interaction. Th
 
 ## At the sign bench
 
-Jump to [the transfer](index.html?t=321), then tap the picture to hear the shop. One worker steadies the work while the other makes two final passes over the mask. They pick up the corners at different times and the flexible V releases from its liner. At [5:24](index.html?t=324) the installer holds the loose margin off the glass with his left hand. He works away from the hinge on the right, alternating down and up. His left hand releases as the last two of seven strokes approach. Each run covers 900 mm. The 168 mm felt edge shifts by 126 mm between strokes. At [5:32](index.html?t=332) he starts the corner, steadies the free edge and takes a fresh grip twice. The trailing tape curls and drops as the V comes into view. The [studio notes](studio/README.md) explain how we tracked the squeegee in a real installation.
+Jump to [the transfer](index.html?t=321), then tap the picture to hear the shop. The masking roll feeds over the V. The camera moves above the bench, then cuts to the back of the [glass at 5:24](index.html?t=324). Watch the squeegee through the tape. The letter turns a richer gold wherever the vinyl meets the glass. Seven alternating 900 mm strokes overlap by 42 mm. At [5:32](index.html?t=332) the camera returns to the front to follow the tape folding back. The [studio notes](studio/README.md) explain the reference footage and the glass effect.
 
-Open the [felt close-up](index.html?t=324.94&pause=1&edge=1). The readout shows minutes, seconds and frames. Use the two buttons beside it or press comma and period to move one frame at a time at 30 frames per second. The toe flattens under load and recovers at each turn. Choose **Wide** to check both hands or **Edge** to return to the close-up. Play resumes the normal camera.
+Open the [felt close-up](index.html?t=324.94&pause=1&edge=1). The readout shows minutes, seconds and frames. Use the two buttons beside it or press comma and period to move one frame at a time at 30 frames per second. The toe flattens under load and recovers at each turn. Choose **Wide** to see the whole pane or **Edge** to return to the close-up. Play resumes the normal camera.
 
 Press Space to stop any shot. During a staged performance, press X to hold the pose and move around it. The frame keys also work from the new angle within the held sequence. Try the [paint brush](index.html?t=67), [crate delivery](index.html?t=118.8&pause=1), [pencil](index.html?t=289), [cyclist](index.html?t=386.3&pause=1), [roll delivery](index.html?t=402&pause=1) or [restoration crew](index.html?t=588). Press X again to return to the film.
 
@@ -41,7 +41,7 @@ Press Space to stop any shot. During a staged performance, press X to hold the p
 | --- | --- |
 | Pause or play | Space |
 | Previous or next frame | Comma or period, or the arrows beside the paused timecode |
-| Inspect the felt or both hands | Edge or Wide while paused from 5:24 until 5:32 |
+| Inspect the felt or the glass | Edge or Wide while paused from 5:24 until 5:32 |
 | Interrupt or resume | X |
 | Seek five seconds | Left or right arrow in the film |
 | Walk | W A S D or touch arrows |

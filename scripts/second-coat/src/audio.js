@@ -238,7 +238,10 @@ export class AudioStreet{
   bed('paint',brush?(.401+.079*nearWall)*pressure*skip:0,.27,6.82,-7.89,3191+439*pressure,.82+.24*pressure)
   const motor=e.cutter??.1
   const print=e.printJob
-  if(print&&eye.distanceTo(V(print.x,print.y,print.z))<3.75){
+  if(e.roller!=null){
+   const drive=e.roller
+   bed('servo',.037*drive,2,1.32,12.406+.913*clamp((t-320.46)/3.44),817+601*drive,.38+.324*drive,.027)
+  }else if(print&&eye.distanceTo(V(print.x,print.y,print.z))<3.75){
    const roll=Math.sin(Math.PI*print.advance)
    bed('servo',.016+.041*print.speed+.014*roll,print.x,print.y,print.z,1084+1541*print.speed,.54+.548*print.speed+.169*roll,.012)
   }else bed('servo',servo?.016+.032*motor:0,e.head??2,1.4,13.44,1098+1777*motor,.543+.93*motor)

@@ -207,7 +207,10 @@ void main(){
  float wrinkle=sin(P.y*219.+P.x*24.)*sin(P.y*42.-P.x*17.);
  float fold=(1.-down)*exp(-abs(P.z-12.797)*18.);
  float occlusion=max(.28,1.-(contact+shade)*edgeAt.z-pinch-.51*second);
+ float roundOver=1.-abs(dot(n,vec3(0.,0.,1.)));
+ al*=1.-.28*roundOver;
  al+=fold*(.045*wrinkle+.117*pow(1.-abs(dot(n,v)),2.));
+ sheen+=.214*roundOver*pow(max(0.,dot(n,normalize(vec3(-.8,.29,-.57)))),19.);
  gl_FragColor=vec4(fog(((al+textureFiber)*lightAt(n)*strain+sheen)*occlusion),grain-.215*down);
 }`,{edgeAt:V(),handAt:V(),otherAt:V()},{transparent:true,depthWrite:false})
 function laminate(holder,art){

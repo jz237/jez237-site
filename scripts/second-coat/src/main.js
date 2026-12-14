@@ -379,7 +379,7 @@ function displayFilm(){
   detail.hidden=st.t<324||st.t>=332
   detail.setAttribute('aria-pressed',String(!!st.edge))
   detail.textContent=st.edge?'Wide':'Edge'
-  detail.title=st.edge?'Show both hands':'Inspect the felt edge'
+  detail.title=st.edge?'Show the glass':'Inspect the felt edge'
   $('backOne').disabled=frameAt(st.t)===0
   $('aheadOne').disabled=frameAt(st.t)===frames-1
  }
@@ -412,7 +412,7 @@ function frame(now){
   if(!st.paused||st.t<324||st.t>=332)st.edge=false
   point(st.edge?edgeView(st.t):shot(st.t,st.reduced))
   e=direction(st.t);st.year=e.year;e.old=st.choice==='guide'?0:1
-  if(st.edge)e.focusAmount=0
+  if(st.edge){e.focusAmount=0;e.feltInspection=true}
   if(st.t>=595&&st.t<613){
    if(st.choice&&st.choiceTime<610)e.selection=st.paused||st.reduced?1:s(0,.57,st.t-st.choiceTime)
    else if(!st.choice&&st.slide)e.slide=st.slide
@@ -429,7 +429,7 @@ function frame(now){
   e=history(st.year,st.time,st.sun,st.wet);e.old=st.choice==='guide'?0:1;e.clean=Number(st.clean)
   if(st.detail&&st.mode==='normal'){
    const {t,pull,repair,lift,light,flood,tube}=st.detail
-   Object.assign(e,{t,pull,repair,lift,light,flood,tube,directed:true})
+   Object.assign(e,{t,pull,repair,lift,light,flood,tube,directed:true,walkInspection:true})
   }
   if(st.evac)e.evac=s(.66,1.18,st.evac.age)
   let p=cam.position,d=Math.hypot(p.x+3.175,p.z-8.825)
