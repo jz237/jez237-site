@@ -40,7 +40,11 @@
   const viewerImage = document.getElementById('collection-lightbox-image');
   const viewerTitle = document.getElementById('collection-lightbox-title');
   const closeButton = document.getElementById('collection-lightbox-close');
-  const IMAGE_BASE = 'https://media.jez237.com/image-gen-2-benchmark/images/';
+  // Pictures and their thumbnails live on the media server (R2), not on the site itself:
+  // the Git-built site and the GitHub mirror both leave the local images/ and thumbs/ folders out.
+  const MEDIA_BASE = 'https://media.jez237.com/image-gen-2-benchmark/';
+  const IMAGE_BASE = MEDIA_BASE + 'images/';
+  const THUMB_BASE = MEDIA_BASE + 'thumbs/';
   // Every factual infographic has a text page. The GitHub mirror cannot serve those pages, so it links to the main site.
   const isFactual = dataFile === 'factual-infographics-data.json';
   const ARTICLE_BASE = location.hostname === 'jz237.github.io'
@@ -52,6 +56,12 @@
     reader.src = new URL('infographic-reader.js?v=20261125-popup', document.currentScript.src).href;
     document.head.append(reader);
   }
+  // A thumbnail that fails to load falls back to the full picture rather than leaving an empty frame.
+  grid.addEventListener('error', (event) => {
+    const image = event.target;
+    if (image.tagName === 'IMG' && image.dataset.full && image.src !== image.dataset.full) image.src = image.dataset.full;
+  }, true);
+
   // A factual infographic's picture opens its text page; any other picture, or a failure, opens the enlarged view.
   const showImage = (image) => {
     if (image.dataset.article && window.InfographicReader && window.InfographicReader.open(image.dataset.article)) return;
@@ -65,7 +75,9 @@
   function imageUrl(value) {
     const path = String(value || '');
     if (/^(?:[a-z]+:)?\/\//i.test(path) || path.startsWith('data:') || path.startsWith('/')) return path;
-    return path.startsWith('images/') ? `${IMAGE_BASE}${path.slice(7)}` : path;
+    if (path.startsWith('images/')) return `${IMAGE_BASE}${path.slice(7)}`;
+    if (path.startsWith('thumbs/')) return `${THUMB_BASE}${path.slice(7)}`;
+    return path;
   }
 
   function sizeClass(value) {
