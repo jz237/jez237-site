@@ -310,6 +310,7 @@ export function fringe(patch,list,phase){
     return g.r*(1.+g.flex*(4.67+strength))+g.spread*(2.08+tap.w*1.16);
  }
  function detail(cam,pixels,stem){
+   const keep=!cam.userData?.prime;
     grade.value=stem.index===stem.nearIndex?0:stem.index===stem.midIndex?1:2;
     const e=cam.matrixWorldInverse.elements;
     const o=cam.position,proj=cam.projectionMatrix.elements;
@@ -341,7 +342,7 @@ export function fringe(patch,list,phase){
           const old=last[i];
           if(old===l+1&&width>.871*bands[old])l=old;
           else if(old===l-1&&width<1.034*bands[l])l=old;
-          last[i]=l;
+          if(keep)last[i]=l;
           if(l>=0)levels[l].add(i);
        }
     }

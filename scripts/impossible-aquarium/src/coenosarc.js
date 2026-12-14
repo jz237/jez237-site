@@ -286,6 +286,7 @@ export function terraces(w){
  for(let i=0;i<n;i++)distances[i]=Math.hypot(matrix[16*i],matrix[16*i+1],matrix[16*i+2]);
  const cutoff=[1.097,3.296,10.86];
  function detail(cam,pixels,secondary,outside,bake){
+   const keep=!cam.userData?.prime;
     for(const {mesh} of rows)mesh.userData.sheet.feeding=false;
     if(!secondary&&!outside&&!bake){
        const e=cam.matrixWorldInverse.elements;
@@ -314,7 +315,7 @@ export function terraces(w){
                levels[l].place(i);
                mesh.userData.sheet.feeding=true;
              }
-             last[i]=l;
+             if(keep)last[i]=l;
           }
        }
     }

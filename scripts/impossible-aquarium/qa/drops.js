@@ -21,6 +21,11 @@ for(let i=0;i<=duration*hz;i++){
  }
  update();highest=Math.max(highest,U.ejections.value.length);
  peak=Math.max(peak,mesh.count+drops.count);
+ // Reconstruct the instanced spray loop exactly as in the vertex shader.
+ // Stale records beyond a receding front must never enter the sum.
+ let active=0;
+ while(active<maxJets&&U.fountain.value[active].w>=0)active++;
+ if(active!==U.releasing.value)bad++;
  water=Math.max(water,U.releasing.value);
  for(const time of previous){
    const age=t-time;

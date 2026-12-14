@@ -278,18 +278,21 @@ export function stage(canvas,{test=false}={}){
    new T.CubeCamera(.025,30,reef).update(renderer,scene);
    U.garden.value=reef.texture;
    U.capture.value=0;air.visible=sky.visible=mist.visible=fauna.visible=true;
-   // A narrow turn at the wall brings the hidden cleft into the
-   // frustum. Linking shaders alone leaves work for the first draw
-   // of the octopus. Submit it while the scene is still offscreen.
+   // The file clam enters the frame at the first dive and the octopus
+   // appears on the turn into the cleft. Submit both on the small bake
+   // target so the first material uploads happen before playback.
    const mount=api.encounters?.den?.mount;
    if(mount){
      const lens=new T.PerspectiveCamera(62,1,.013,15);
-     lens.position.copy(mount.position);lens.position.z+=1.21;
-     lens.lookAt(mount.position);
-     const was=mount.visible;
-     mount.visible=true;
-     renderer.setRenderTarget(main);renderer.render(mount,lens);
-     mount.visible=was;
+     renderer.setRenderTarget(main);
+     for(const actor of [api.visitors.flame.root,mount]){
+        lens.position.copy(actor.position);lens.position.z+=1.21;
+        lens.lookAt(actor.position);
+        const was=actor.visible;
+        actor.visible=true;
+        renderer.render(actor,lens);
+        actor.visible=was;
+     }
      // The grazing angle of the feeding shot just catches suspended
      // sand too. Exercise the instanced attribute with one grain.
      const sand=api.sift.grains,food=api.hosts.meal.state.food;

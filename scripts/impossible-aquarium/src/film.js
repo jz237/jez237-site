@@ -1,6 +1,6 @@
 import {v,key,gate,clamp,sat,PI,mix,smooth,cameraPose} from './base.js';
 import {altitude} from './surface.js';
-import {projectToWater} from './life.js';
+import {projectToWater,copperTrack} from './life.js';
 
 export const chapters=[
  [0,'The weight of water'],[70,'The other side'],[140,'The cleaning station'],[225,'A forest the size of a hand'],[300,'The turn'],[380,'The night shift'],[460,'The ocean remembers'],[540,'A second ocean']
@@ -136,7 +136,10 @@ export function director(w,t,aspect){
  if(t>61&&t<136){
     cross(w,s.pos);
     let lock=gate(t,61,72,120,126)+gate(t,129,132,134,136);
-    const a=projectToWater(w.life.copper.p,s.pos);
+    // Before playback the butterflyfish is still on its cover mark.
+    // Use its film path for the offscreen dive without moving the animal.
+    const fish=w.camera?.userData?.prime?v(...key(t,copperTrack)):w.life.copper.p;
+    const a=projectToWater(fish,s.pos);
     s.aim.lerp(a,Math.max(lock*.87,(1.-smooth(.49,1.39,aspect))*.67*gate(t,118,124,131,136)));
     s.focus=mix(s.focus,s.pos.distanceTo(a),lock);
  }

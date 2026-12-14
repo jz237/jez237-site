@@ -74,7 +74,14 @@ ${sum}
    // A crest pinches into a drop. Its returning capillary ring runs
    // out from the same drifting attachment point on the surface.
    for(int j=0;j<${maxJets};j++){
-     if(j>=releasing)break;
+     #ifdef USE_INSTANCING
+       // For drops and their focus pass, a changing integer loop limit
+       // can trigger new driver programs during the pullback. Read the
+       // same active prefix directly from the crest data.
+       if(fountain[j].w<0.)break;
+     #else
+       if(j>=releasing)break;
+     #endif
      vec4 site=fountain[j];
      vec3 wing=n-site.xyz;
      float chord=dot(wing,wing)*R*R;

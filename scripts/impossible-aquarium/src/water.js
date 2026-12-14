@@ -253,10 +253,22 @@ export function waterLens(U){
    vec4 water=h<-.169?vec4(.0):texture2D(entryMap,tc);
    float coverage=waterFootprint(water);
    bool front=water.a>.021;
-   if((h>.057&&!front)||uMono>.5){gl_FragColor=raw;return;}
+   if(uMono>.5){gl_FragColor=raw;return;}
+   // Reflected light and fine ripples use derivatives shared by a 2 by 2
+   // pixel quad. A dry neighbour must still supply its slope at a moving
+   // edge. Skip only quads that miss the water on all four rays.
+   bool uncovered=h>.057&&!front;
+   if(uncovered){
+      ivec2 a=ivec2(gl_FragCoord.xy)&ivec2(-2);
+      ivec2 b=min(a+1,textureSize(entryMap,0)-1);
+      float d=max(texelFetch(entryMap,a,0).a,texelFetch(entryMap,b,0).a);
+      d=max(d,texelFetch(entryMap,ivec2(b.x,a.y),0).a);
+      d=max(d,texelFetch(entryMap,ivec2(a.x,b.y),0).a);
+      if(d<=.021){gl_FragColor=raw;return;}
+   }
    float nearT=max(.0,hit.x+(.52-water.a)/.066);
    start=front&&h>0.?nearT:.0;
-   if(raw.a<start-.042){gl_FragColor=raw;return;}
+   uncovered=uncovered||raw.a<start-.042;
    vec3 entry=o+start*ray,n=normalize(entry+.00001);
    float edge=front?sat(-dot(ray,n)):sat(hit.y/R);
    if(h>.0&&front)end=max(end,start+2.*edge*length(entry));
@@ -390,6 +402,6 @@ export function waterLens(U){
      c.rgb=mix(roomSample.rgb,c.rgb,coverage);
      if(coverage<.49)c.a=roomSample.a;
    }
-   gl_FragColor=c;
+   gl_FragColor=uncovered?raw:c;
  }`);
 }

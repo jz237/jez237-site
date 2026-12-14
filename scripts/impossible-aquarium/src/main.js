@@ -299,7 +299,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.30.0';
+ const VERSION='1.30.1';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -309,8 +309,18 @@ async function boot(){
  document.addEventListener('visibilitychange',()=>{last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
  w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);w.bake();
  resize();render(0,true);
- // Warm both the close lens and the jet, satellite and focus passes
- // while the cover is still hidden. Restore the clock before presenting.
+ // Prime the first underwater batches while the gallery is hidden. The
+ // corallites, moving fans and scallop all come into view on this dive.
+ // Match the tide at the two lenses. Keep the clock and the distance
+ // bands for the first visible view independent of these draws.
+ w.camera.userData.prime=true;
+ for(const t of [104.25,99.92]){
+    U.time.value=t;w.refreshSurface();
+    w.view(director(w,t,aspect()));w.render();
+ }
+ w.camera.userData.prime=false;
+ U.time.value=app.e;w.refreshSurface();
+ // Prepare the jet, satellite and focus passes, then restore the cover.
  w.view(director(w,90,aspect()));
  U.time.value=17.62;w.refreshSurface();w.render();
  U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();

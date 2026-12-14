@@ -11,7 +11,7 @@ const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/goog
  '--enable-gpu','--use-angle=gl','--ignore-gpu-blocklist','--disable-dev-shm-usage','--mute-audio']});
 const log={views:{},errors:[],issues:0,pixels:0};
 try{
- const p=await b.newPage({viewport:o.viewport||{width:1408,height:792}});
+ const p=await b.newPage({viewport:o.viewport||{width:1408,height:792},isMobile:!!o.touch,hasTouch:!!o.touch});
  p.on('pageerror',e=>log.errors.push(e.message));p.on('console',c=>{if(c.type()==='error')log.errors.push(c.text().slice(0,1400))});
  await p.goto(url+'?still&clean',{timeout:47000});
  await p.waitForSelector('[data-ready=yes]',{timeout:45000});
@@ -70,6 +70,36 @@ try{
          }
          info.readback.push(row);
        }
+       // Give any hysteresis in the distance bands time to settle. The
+       // clock, light, camera, simulation and exposure then stay fixed.
+       // Compare final RGB and the full floating-point surface independently.
+       if(o.repeat){
+         const target=w.U.frame.value.renderTarget,gl=r.getContext();
+         const {width,height}=target,n=width*height;
+         const read=()=>{
+            w.render();
+            const rgb=new Uint8Array(n*4),wet=new Uint16Array(n*4);
+            gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,rgb);
+            r.readRenderTargetPixels(target,0,0,width,height,wet);
+            if(gl.getError())throw Error('Readback failed');
+            return {rgb,wet};
+         };
+         const changes=(prev,a)=>{
+            let pixels=0;
+            for(let k=0;k<a.length;k+=4){
+              if(a[k]!==prev[k]||a[k+1]!==prev[k+1]||a[k+2]!==prev[k+2]||a[k+3]!==prev[k+3])pixels++;
+            }
+            return pixels;
+         };
+         w.render();w.render();
+         const first=read();
+         const test=info.repeat={width,height,count:o.repeat,wet:[],screen:[]};
+         for(let j=0;j<o.repeat;j++){
+           const frame=read();
+           test.wet.push(changes(first.wet,frame.wet));
+           test.screen.push(changes(first.rgb,frame.rgb));
+         }
+       }
        if(o.materials){
          const ids=new Map();
          w.scene.traverse(obj=>{
@@ -82,14 +112,17 @@ try{
        for(const obj of skip)obj.visible=true;
        return info;
      },{t,mode,o});
+     if(res.repeat){
+        log.unstable=(log.unstable||0)+Math.max(...res.repeat.screen,...res.repeat.wet);
+     }
      if(res.screen){fs.writeFileSync(dir+'/'+label+'.jpg',Buffer.from(res.screen.split(',')[1],'base64'));delete res.screen}
      log.views[label]=res;log.issues+=res.count;log.pixels+=res.pixels;
      if(res.count&&o.verbose)console.log(label,res.readback.filter(a=>a.bad).map(e=>[e.type,e.bad,e.locations[0].slice(0,2)]));
    }
    if(Object.keys(log.views).length%20===0)fs.writeFileSync(dir+'/results.json',JSON.stringify(log));
  }
- console.log({frames:Object.keys(log.views).length,pixels:log.pixels,issues:log.issues,errors:log.errors.length});
- if(log.issues||!log.pixels||log.errors.length||!log.meta.hdr)process.exitCode=1;
+ console.log({frames:Object.keys(log.views).length,pixels:log.pixels,issues:log.issues,errors:log.errors.length,unstable:log.unstable});
+ if(log.issues||log.unstable||!log.pixels||log.errors.length||!log.meta.hdr)process.exitCode=1;
 }finally{
  fs.writeFileSync(dir+'/results.json',JSON.stringify(log));await b.close();
 }

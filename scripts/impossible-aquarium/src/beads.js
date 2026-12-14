@@ -252,6 +252,9 @@ export function beads(U,air){
      const h=o.h*(1.+.127*variation+.062*Math.sin(2.91*lap+.538*o.i));
      add({...o,r,h},age,variation);
    }
+   // Active jets always have nonnegative lift. Store the end marker
+   // in the first unused slot, including the frame the last jet subsides.
+   if(n<maxJets)fountain[n].w=-1;
    U.releasing.value=n;
    balance();
    if(visible>.001)for(const {o,axis,age,jet,variation} of active){

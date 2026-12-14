@@ -129,6 +129,7 @@ function nursery(w,points,kind,start,end){
    l.lo=n;l.hi=0;l.count=0;
  }
  function draw(cam,pixels,secondary,outside,bake){
+   const keep=!cam.userData?.prime;
    const eye=cam.position;
    const e=cam.matrixWorldInverse.elements;
    const sx=Math.abs(cam.projectionMatrix.elements[0]),sy=Math.abs(cam.projectionMatrix.elements[5]);
@@ -155,7 +156,7 @@ function nursery(w,points,kind,start,end){
      if(!secondary){
        if(old===l+1&&r>.869*edges[old])l=old;
        if(old===l-1&&r<1.082*edges[l])l=old;
-       last[j]=l;
+       if(keep)last[j]=l;
      }
      push(levels[l],j);
    }

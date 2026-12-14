@@ -48,6 +48,7 @@ export function fanworms(w,rock){
  const local=v(),volume=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere();
  const bounds=[.0,7.8,31.4,106.4];
  function detail(cam,pixels,secondary,outside,bake){
+   const keep=!cam.userData?.prime;
    const eye=cam.position,t=w.U.time.value;
    const clip=!outside&&!bake;
    if(clip)volume.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
@@ -62,7 +63,7 @@ export function fanworms(w,rock){
      if(!secondary&&!bake){
         if(a.last===k+1&&r>.83*bounds[k+1])k++;
         else if(a.last===k-1&&r<1.14*bounds[k])k--;
-        a.last=k;
+        if(keep)a.last=k;
      }
      const l=levels[k],j=l.n++;
      const [x,y,z]=enamel[colour];
