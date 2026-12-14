@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-14",
+      "historicDate": "1986-03-17",
+      "displayDate": "Week of March 17-23, 1986",
+      "edition": "Issue 190 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Lord British puts the adventurer’s conscience to work.",
+      "leadHeadline": "Lord British explains why Ultima IV asks players to be good",
+      "storyHeadlines": [
+        "Morrow seeks Chapter 11 despite success of its laptop design",
+        "A $59.95 graphical desktop courts Commodore 64 owners",
+        "Sid Meier explains the battle stations behind Silent Service"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-03-17.jpg",
+      "thumb": "media/thumbs/1986-03-17.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-13",
       "historicDate": "1986-03-10",
       "displayDate": "Week of March 10-16, 1986",

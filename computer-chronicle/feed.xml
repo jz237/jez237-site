@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 13 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of March 17-23, 1986 — Lord British explains why Ultima IV asks players to be good</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-03-17</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-03-17</guid>
+      <pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Richard Garriott’s March interview puts character and conscience at the heart of the adventure. An adventurer can win treasure and still fall short of being good. In March’s Computer Gaming World, Richard Garriott explains how Ultima IV turns that distinction into the foundation of its role-playing world. The discussion is an account of an existing game, not an announcement of a new release this week. Also this week: Morrow seeks Chapter 11 despite success of its laptop design · A $59.95 graphical desktop courts Commodore 64 owners · Sid Meier explains the battle stations behind Silent Service.</description>
+    </item>
     <item>
       <title>Week of March 10-16, 1986 — Microsoft shares reach the public at $21</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-03-10</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-11-04</guid>
       <pubDate>Wed, 25 Nov 2026 12:00:00 GMT</pubDate>
       <description>Gary Grigsby’s tactical battlefield wins overall honors as computer bookkeeping makes a demanding wargame playable. Computer Gaming World’s first annual awards have a clear winner: Kampfgruppe. The November–December issue names Strategic Simulations’ tactical World War II simulation its overall game of the year and its wargame-category winner. These are honors for an existing game, not a release announcement for this week. Also this week: The Bard’s Tale fills Skara Brae with music and danger · QuantumLink brings color games to the Commodore connection · PC Pursuit puts a flat fee against the long-distance bill.</description>
-    </item>
-    <item>
-      <title>Week of October 28-November 3, 1985 — Hacker leaves players alone at the logon prompt</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-10-28</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-10-28</guid>
-      <pubDate>Tue, 24 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Activision turns a simulated computer connection into a mystery without a rule book. A computer connection appears to be going wrong. Activision president Jim Levy struggles to reach headquarters, then reveals that the apparent remote session is the game itself. October’s COMPUTE! recounts the demonstration in its fall-games survey: Hacker makes uncertainty its opening attraction, rather than a problem to be explained away in a manual. Also this week: Atari’s $799 desktop puts a mouse and 512K within reach · Amiga promises PC software without an 8088 board · 2400-bit modems become an affordable step up.</description>
     </item>
   </channel>
 </rss>
