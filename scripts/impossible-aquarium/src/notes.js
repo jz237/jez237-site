@@ -11,6 +11,7 @@ import guide from './data/note-guide.webp';
 import surface from './data/note-surface.webp';
 import drop from './data/note-drop.webp';
 import wall from './data/note-wall.webp';
+import spirals from './data/note-spirals.webp';
 import pair from './data/note-pair.webp';
 import anemone from './data/note-anemone.webp';
 import torch from './data/note-torch.webp';
@@ -44,6 +45,7 @@ const details=[
  ['anemone',anemone,'Bubble-tip anemones','Follow the sway of the swollen tips.'],
  ['pair',pair,'Red-and-black anemonefish','Watch the larger fish turn for home.'],
  ['torch',torch,'Torch coral','Watch the pale tips stream past.'],
+ ['spirals',spirals,'Christmas tree worms','Tap the gold plumes. Watch the lids close.'],
  ['fan',fan,'The scarlet sea fan','Find the little white polyps.'],
  ['copperband',copperband,'Copperband butterflyfish','Find the notch in its dorsal fin.'],
  ['probe',probe,'At the worm tubes','Watch the fans fold out of reach.'],

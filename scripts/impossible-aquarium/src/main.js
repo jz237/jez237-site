@@ -186,6 +186,7 @@ async function boot(){
    w.encounters.prepare(sky,dt,instant,!playing&&!coverMode);
    guide.prep(story,e,dt,!playing&&!coverMode);
    w.life.update(story,e,dt,instant||regroup,playing||instant);regroup=false;
+   w.garden.spirals.update(e,instant);
    w.station.update(story,e,dt,instant);w.forest.update(story,e);w.night.update(story,e);w.pearl.update(story,e);w.sift();w.visitors.update(story,e,dt,instant);w.memory.update(story,e,dt,instant,mode==='free'||mode==='drift');w.plankton.update(story,e,dt);
    let p;
    if(coverMode)p=cover(e,aspect(),app.reduced);
@@ -280,7 +281,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.22.0';
+ const VERSION='1.23.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

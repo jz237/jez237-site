@@ -8,7 +8,7 @@ import {shoulder} from './crests.js';
 export const stations={
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
  copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
- silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,...mealViews
+ silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,spirals:183.119,...mealViews
 };
 // Position and point of interest in body lengths, then field of view,
 // aperture and horizontal fit. A narrow display still sees the whole fish.
@@ -72,6 +72,15 @@ export function closeUp(app,id,direct){
      const pos=frame(v(),.019,-.089,.69).addScaledVector(offset,.394);
      const pose=lens(pos,aim,29.81,.169,1.611,aspect);
      pose.focus=mix(pose.focus,pos.distanceTo(fish.p),.61);
+     return pose;
+   }
+   if(id==='spirals'){
+     // Look just over the lip of the honeycomb coral, with the two
+     // nearer worms in sharp focus and the far edge of the reef behind.
+     const eye=v(-0.613739,-2.609697,-1.03825),aim=v(-0.557356,-2.703122,-0.991775);
+     const pose=lens(eye,aim,49.71,.531,1.264,aspect);
+     const {bases}=w.garden.spirals.colonies[1];
+     pose.focus=.5*(eye.distanceTo(bases[1].centre)+eye.distanceTo(bases[2].centre));
      return pose;
    }
    if(id==='fan')return lens(v(1.38,-.118,.012),v(1.193,-.18,-.221),51,.182,1.14,aspect);

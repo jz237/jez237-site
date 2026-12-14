@@ -2,6 +2,8 @@
 // to complete colonies. Only the sites and colour inheritance are stored.
 import * as T from 'three';
 import {v,up,unit,TAU} from './base.js';
+import {fanworms} from './spirals.js';
+import {porites} from './porites.js';
 import {inflate} from './unpack.js';
 import bytes from './data/garden.gz';
 import {polypary,waveforms} from './polypary.js';
@@ -158,7 +160,7 @@ function nursery(w,points,kind,start,end){
 // the invisible foot inside the stone, takes up swimming space. Index
 // every head once. A search only needs the nearby non-empty cells.
 function canopy(patches,count){
- const spans=[.964,.97,1.017,1.103,.943,.752,1.016,.874,.701];
+ const spans=[.964,.97,1.017,1.103,.943,.752,1.016,.874,.701,1];
  const N=48,M=N*N;
  const offsets=new Int32Array(M*N+1),entries=new Float32Array(count*4);
  const grid=x=>Math.max(0,Math.min(N-1,Math.floor(4*x+24)));
@@ -220,8 +222,12 @@ export function grow(w,{count,points,roots}){
    while(i<count&&points.getUint8(i*16+11)===k)i++;
    patches.push(nursery(w,points,k,start,i));
  }
+ const rockwork=porites(w),spirals=fanworms(w,rockwork);
+ const room=canopy(patches.concat(rockwork),count+rockwork.centres.length/4);
  function detail(cam,pixels,secondary,outside,bake=false){
+   rockwork.detail(cam,pixels,secondary);
+   spirals.detail(cam,pixels,secondary,outside,bake);
    for(const g of patches)g.draw(cam,pixels,secondary,outside,bake);
  }
- return {patches,count,detail,room:canopy(patches,count)};
+ return {patches,count,detail,room,rockwork,spirals};
 }

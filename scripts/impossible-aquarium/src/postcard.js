@@ -23,6 +23,10 @@ export function viewLink(app,pose,aspect,ev){
  // The rest of the school is rebuilt from the independent world clock.
  const chars=w.life.portraits.flatMap(f=>[...f.p.toArray(),...f.q.toArray(),...swims.map(k=>f.uniforms[k].value)]);
  const extras=w.encounters?.snapshot()||[];
+ // A postcard may catch a plume halfway out. Record only the few
+ // active animals after the ten encounter values in a version 4 link.
+ const folded=w.garden.spirals.snapshot(app.e);
+ if(folded.length&&extras.length===10)extras.push(...folded.slice(0,186));
  // Keep earlier links readable. A feeding photograph also records
  // which animal was at the ledge, including when the film was paused.
  const feeding=mealAt(app.note);
@@ -72,7 +76,12 @@ export function readLink(hash){
    if(![0,1,7].includes(feeding))return;
    const extras=state.slice(first+(a[0]>=3?1:0));
    if(!extras.every(x=>Math.abs(x)<=1e9))return;
-   return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras,feeding};
+   const folded=a[0]===4?extras.slice(10):[];
+   if(folded.length%3)return;
+   for(let i=0;i<folded.length;i+=3){
+      if(!Number.isInteger(folded[i])||!bounds(folded[i],0,2047)||!bounds(folded[i+1],0,7)||!bounds(folded[i+2],0,1))return;
+   }
+   return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras,folded,feeding};
  }catch{return}
 }
 export function applyView(app,shot){
@@ -104,6 +113,7 @@ export function applyView(app,shot){
    bendChain(f);
  });
  w.hosts?.contact();
+ w.garden.spirals.recall(shot.folded||[],shot.e);
  if(shot.story===600)app.guide?.recall();
  w.encounters?.recall(shot.extras,sky);
 }
