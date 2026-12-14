@@ -9,7 +9,7 @@ try{
  const p=await b.newPage({viewport:{width:810,height:540}});
  await p.goto(pathToFileURL(resolve('build/index.html')).href+'?still&clean');
  await p.waitForSelector('[data-ready=yes]',{timeout:35000});
- for(const name of (process.argv.length>2?process.argv.slice(2):['octopus','manta','spawn','lanterns','crown','carrier','vault','guide','surface','drop','silver','copperband','probe','goby','tang','cleaner','yellow','graze','glass','polyps','wall','torch','anemone','fan','pair','spirals'])){
+ for(const name of (process.argv.length>2?process.argv.slice(2):['octopus','manta','spawn','lanterns','crown','carrier','vault','guide','surface','drop','silver','copperband','probe','goby','tang','cleaner','yellow','graze','glass','polyps','wall','torch','anemone','fan','pair','spirals','offering'])){
    const print=await p.evaluate(name=>{
      const {engine:w,app}=reef;
      app.visit(name);reef.freeze();
@@ -19,6 +19,11 @@ try{
        if(name==='graze'||name==='probe'){
          const e=app.e+(name==='probe'?1.139:1.01);
          w.U.time.value=e;w.life.update(t,e,0,true,false);
+       }
+       if(name==='offering'){
+         const e=app.e=188.47;
+         w.U.time.value=e;w.life.update(t,e,0,true,false);
+         app.pose=app.study.view(1.5,e,1/60,false);
        }
        if(name==='drop'){app.e=17.429;w.U.time.value=app.e;w.refreshSurface()}
      }

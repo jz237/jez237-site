@@ -2,6 +2,7 @@
 // to complete colonies. Only the sites and colour inheritance are stored.
 import * as T from 'three';
 import {v,up,unit,TAU} from './base.js';
+import {recoil} from './recoil.js';
 import {fanworms} from './spirals.js';
 import {porites} from './porites.js';
 import {inflate} from './unpack.js';
@@ -153,7 +154,7 @@ function nursery(w,points,kind,start,end){
    }
    for(const l of levels)upload(l);
  }
- return {draw,levels,count:n,centres,full};
+ return {draw,levels,count:n,centres,full,phase:index=>paints[index*11+9]/255};
 }
 
 // Short-range signed clearances in front of the ledges. The crown, not
@@ -212,7 +213,9 @@ function canopy(patches,count){
 }
 
 export function grow(w,{count,points,roots}){
- const patches=[];
+ const patches=[],sway=recoil(w);
+ w.U.cradle=unit(new T.Vector4(20,20,20,0));
+ w.U.reaching=unit(Array.from({length:4},()=>new T.Vector4(0,0,0,-1)));
  w.U.companions=unit(Array.from({length:4},()=>new T.Vector4(20,20,20,0)));
  attachment(w.reef,roots);
  w.reef.rock.material.uniforms.mantle.value=w.U.coats.value.encrusted;
@@ -229,5 +232,5 @@ export function grow(w,{count,points,roots}){
    spirals.detail(cam,pixels,secondary,outside,bake);
    for(const g of patches)g.draw(cam,pixels,secondary,outside,bake);
  }
- return {patches,count,detail,room,rockwork,spirals};
+ return {patches,count,detail,room,rockwork,spirals,sway};
 }

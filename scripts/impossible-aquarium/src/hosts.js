@@ -7,6 +7,7 @@ import {v,up,forward,TAU,smooth,gate,mix,damp,clamp} from './base.js';
 import {buildFish} from './fish.js';
 import {propel} from './spine.js';
 import {face} from './life.js';
+import {bearing,provision} from './sharing.js';
 
 export function partnership(w){
  const crowns=w.garden.patches[2],matrix=new T.Matrix4();
@@ -44,7 +45,7 @@ export function partnership(w){
  function coast(out,i,e,cover,dark,course=null){
     const sign=i?-1:1;
     const t=e*(i?1.124:1)+i*3.14;
-    const z=t*.901+.37*Math.sin(1.036*t)+.119*Math.sin(1.792*t+1.8)+.023*Math.cos(t*3.168);
+    const z=bearing(t);
     const a=sign*z+.52+i*2.703;
     const day=1.-dark;
     const reach=(1.-.59*cover)*(1.-.482*dark);
@@ -62,6 +63,22 @@ export function partnership(w){
     }
     return frame(out,s,h,mix(depth,.157+.019*Math.cos(a),cover));
  }
+ const future=v(),prior=v(),motion=v(),course=v(),transient=v();
+ function estimate(t,p,q){
+   const e=t-.073,f=pair[0];
+   coast(p,0,t,0,0);
+   coast(transient,0,e,0,0,course);
+   coast(prior,0,e-.115,0,0);
+   coast(future,0,e+.115,0,0);
+   motion.subVectors(future,prior).multiplyScalar(1/.23);
+   const gain=smooth(.027,.093,motion.length());
+   course.normalize().lerp(motion.normalize(),.754*gain);
+   course.y*=.934;course.normalize();
+   const attention=Math.sin(e*2.814+f.seed*31.);
+   const brush=.095*Math.cos(e*4.18)+.17*Math.sin(e*1.327);
+   face(q,course,brush+.087*attention);
+ }
+ const meal=provision(w,{pair,root,side,vertical,normal,estimate,frame,crowns,choice,matrix});
  function contact(){
    for(let i=0;i<2;i++){
       const {p,heading,size}=pair[i];
@@ -123,7 +140,7 @@ export function partnership(w){
      const speed=clamp(f.vel.length()/(f.size*2.28)+.14*hover+.344*f.fright,.075,1.);
      propel(f,e,dt,snap,speed,hover,bend);
    }
-   contact();
+   contact();meal.update(e,snap);
  }
- return {swim,pair,root,normal,radius,side,vertical,frame,contact};
+ return {swim,pair,root,normal,radius,side,vertical,frame,contact,meal};
 }

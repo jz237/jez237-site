@@ -24,10 +24,12 @@ import {common,lens,marine} from './light.js';
 
 export const feedingVertex=common+lens+/*glsl*/`
  uniform float family;
+ uniform vec4 wafts[5],hearth;
+ uniform int waftCount;
  attribute vec4 tissue,pointing,throat;
  #ifdef HOST
    attribute vec3 cord;
-   uniform vec4 companions[4];
+   uniform vec4 companions[4],reaching[4],cradle;
  #endif
  attribute vec3 dye;
  varying vec3 P,N,local,face;
@@ -44,8 +46,15 @@ export const feedingVertex=common+lens+/*glsl*/`
    vec3 n=normal;
    vec3 flow=current(root,time,surge);
    vec3 ot=transpose(orient)/max(.00001,size)*flow;
-   vec3 touch=activeTouch.xyz-root;
-   float stir=activeTouch.w/(1.+17.*dot(touch,touch));
+   float stir=.0;
+   for(int j=0;j<5;j++){
+     if(j>=waftCount)break;
+     vec3 d=wafts[j].xyz-root;
+     stir=max(stir,wafts[j].w/(1.+17.*dot(d,d)));
+   }
+   #ifdef HOST
+    if(distance(root,hearth.xyz)<.012)stir=hearth.w;
+   #endif
    float tide=time*(1.07+.36*s)+8.79*s;
    float shimmer=tide+.28*sin(time*1.47+13.79*s);
    float tension=.5+.5*sin(tide*.49+root.x*1.87);
@@ -108,6 +117,19 @@ export const feedingVertex=common+lens+/*glsl*/`
     if(f==2.&&part==2.&&distance(root,companions[0].xyz)<.798){
        // A whole section moves together. Testing individual surface
        // vertices against a passing flank would squash a fleshy tip.
+       float held=.0;
+       if(cradle.w>.0&&distance(root,cradle.xyz)<.012){
+         // Carry the same cross-section all the way around each pliant
+         // tip. Its seed survives every change in mesh resolution.
+         for(int j=0;j<4;j++){
+           if(abs(seed-reaching[j].w)<.000002){
+             float pinch=smoothstep(.21,.993,t);
+             P+=reaching[j].xyz*pinch;
+             held=cradle.w*pinch;
+             n.xz+=.226*held*n.y*normalize(position.xz+vec2(.0001));
+           }
+         }
+       }
        vec3 stem=P+orient*(cord-position)*(1.-.424*gather);
        float skin=length(orient*(position-cord));
        vec3 currentAxis=normalize(orient[1]);
@@ -119,7 +141,7 @@ export const feedingVertex=common+lens+/*glsl*/`
          float d=length(gap);
          float radius=skin+mix(companions[j+1].w,companions[j].w,path);
          float skirt=.019;
-         float tuck=smoothstep(.02,.49,t);
+         float tuck=smoothstep(.02,.49,t)*(1.-.979*held);
          vec3 away=gap+.0008*currentAxis;
          if(d<.002)away+=normalize(orient[0])*.001;
          P+=normalize(away)*max(.0,radius+skirt-d)*tuck*

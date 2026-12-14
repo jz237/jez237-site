@@ -24,15 +24,18 @@ export function viewLink(app,pose,aspect,ev){
  const chars=w.life.portraits.flatMap(f=>[...f.p.toArray(),...f.q.toArray(),...swims.map(k=>f.uniforms[k].value)]);
  const extras=w.encounters?.snapshot()||[];
  // A postcard may catch a plume halfway out. Record only the few
- // active animals after the ten encounter values in a version 4 link.
+ // active animals after the ten encounter values.
  const folded=w.garden.spirals.snapshot(app.e);
  if(folded.length&&extras.length===10)extras.push(...folded.slice(0,186));
  // Keep earlier links readable. A feeding photograph also records
  // which animal was at the ledge, including when the film was paused.
  const feeding=mealAt(app.note);
- const floats=[...world,...chars,feeding||0,...extras];
+ // Store a single deflection for the host and the outcome of this
+ // catch. Neither value contains a gesture position.
+ const host=[U.hearth.value.w,+w.hosts.meal.state.missed];
+ const floats=[...world,...chars,feeding||0,...host,...extras];
  const a=new Uint8Array(1+8*lens.length+4*floats.length),dv=new DataView(a.buffer);
- a[0]=4;
+ a[0]=5;
  lens.forEach((x,i)=>dv.setFloat64(1+8*i,x,true));
  floats.forEach((x,i)=>dv.setFloat32(1+8*lens.length+4*i,x,true));
  return site+tag+btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -45,10 +48,10 @@ export function readLink(hash){
  try{
    const a=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')),s=>s.charCodeAt(0));
    // Version 1 keeps working with the direct, film and guide links already shared.
-   const actors=a[0]===4?8:cast;
+   const actors=a[0]>=4?8:cast;
    const animalLen=7+(a[0]===1?4:swims.length);
    const begin=1+cameraLen*8,need=begin+4*(sceneLen+animalLen*actors);
-   if((a[0]!==1&&a[0]!==2&&a[0]!==3&&a[0]!==4)||a.length<need||(a.length-begin)%4)return;
+   if((a[0]<1||a[0]>5)||a.length<need||(a.length-begin)%4)return;
    const d=new DataView(a.buffer);
    const lens=Array.from({length:cameraLen},(_,i)=>d.getFloat64(1+i*8,true));
    const state=Array.from({length:(a.length-begin)/4},(_,i)=>d.getFloat32(begin+i*4,true));
@@ -74,14 +77,16 @@ export function readLink(hash){
    const first=sceneLen+actors*animalLen;
    const feeding=a[0]>=3?state[first]:0;
    if(![0,1,7].includes(feeding))return;
-   const extras=state.slice(first+(a[0]>=3?1:0));
+   const [pressure,missed]=a[0]===5?state.slice(first+1,first+3):[0,0];
+   if(!bounds(pressure,0,1.55)||![0,1].includes(missed))return;
+   const extras=state.slice(first+(a[0]===5?3:a[0]>=3?1:0));
    if(!extras.every(x=>Math.abs(x)<=1e9))return;
-   const folded=a[0]===4?extras.slice(10):[];
+   const folded=a[0]>=4?extras.slice(10):[];
    if(folded.length%3)return;
    for(let i=0;i<folded.length;i+=3){
       if(!Number.isInteger(folded[i])||!bounds(folded[i],0,2047)||!bounds(folded[i+1],0,7)||!bounds(folded[i+2],0,1))return;
    }
-   return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras,folded,feeding};
+   return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras,folded,feeding,pressure,missed};
  }catch{return}
 }
 export function applyView(app,shot){
@@ -112,7 +117,9 @@ export function applyView(app,shot){
    f.phase=motion[0];f.paddle=f.uniforms.finBeat.value;
    bendChain(f);
  });
- w.hosts?.contact();
+ w.garden.sway.cycle(shot.e,true);
+ U.hearth.value.w=shot.pressure||0;
+ w.hosts?.contact();w.hosts?.meal.update(shot.e,true,!!shot.missed);
  w.garden.spirals.recall(shot.folded||[],shot.e);
  if(shot.story===600)app.guide?.recall();
  w.encounters?.recall(shot.extras,sky);

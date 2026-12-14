@@ -3,12 +3,13 @@
 import {v,up,PI,clamp,smooth,mix} from './base.js';
 import {frame,director} from './film.js';
 import {mealViews} from './forage.js';
+import {offeringStart} from './sharing.js';
 import {shoulder} from './crests.js';
 
 export const stations={
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
  copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
- silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,spirals:183.119,...mealViews
+ silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,spirals:183.119,offering:offeringStart,...mealViews
 };
 // Position and point of interest in body lengths, then field of view,
 // aperture and horizontal fit. A narrow display still sees the whole fish.
@@ -45,6 +46,9 @@ export function closeUp(app,id,direct){
    const shift=(first-app.e)%interval;
    app.e+=shift<-.000001?shift+interval:shift;
  }
+ // A repeatable angle on one of the larger fish's many trips.
+ // Do not rewind the film when returning to this particular pass.
+ if(id==='offering')app.e=offeringStart;
  const start=app.e;
  const dry=id==='surface'||id==='drop';
  const fixed=id==='polyps'||id==='cleaner';
@@ -59,6 +63,28 @@ export function closeUp(app,id,direct){
    // easy to recognise. The closer cameras stay outside the moving tips.
    if(id==='wall')return lens(v(1.36,-.0314,.0081),v(-.6916,-1.582,-.4347),64,.042,.612,aspect);
    if(id==='torch')return lens(v(-.129,-.617,.132),v(-.471,-.731,.004),46,.123,1.052,aspect);
+   if(id==='offering'){
+     const {frame,pair,meal:{state}}=w.hosts;
+     const whole=frame(v(),.028,-.038,.883),disc=frame(v(),0,0,.234);
+     if(reduced||elapsed>10.6||w.U.day.value<.521)return lens(whole,disc,48.9,.091,1.034,aspect);
+     // Look across the jaw on approach, then slide towards the
+     // shoulder of the host so the fish does not hide the handover.
+     const turn=smooth(1.672,3.581,elapsed);
+     const wide=smooth(4.747,10.6,elapsed);
+     const pos=frame(v(),mix(.227,-.046,turn),mix(-.134,-.093,turn),mix(.493,.544,turn)).lerp(whole,wide);
+     const follow=smooth(.241,1.52,elapsed);
+     const release=smooth(2.567,3.766,elapsed);
+     const aim=pair[0].p.clone().lerp(state.tip,mix(.223,.597,follow))
+       .lerp(frame(v(),.135,.105,.37),.114*follow)
+       .lerp(frame(v(),.065,.071,.247),release).lerp(disc,wide);
+     const d=pos.distanceTo(aim);
+     const height=mix(mix(.098,.071,follow),.069,release);
+     const pose=lens(pos,aim,mix(Math.atan(height/d)*360/PI,48.9,wide),
+       mix(.182,.091,wide),mix(1.389,1.034,wide),aspect);
+     const focus=state.food.visible?pos.distanceTo(state.food.position):d;
+     pose.focus=mix(d,focus,.774*follow*(1.-smooth(3.943,5.161,elapsed)));
+     return pose;
+   }
    if(id==='anemone'||id==='pair'){
      const {frame}=w.hosts;
      if(id==='anemone'||reduced)return lens(frame(v(),.028,-.038,.883),frame(v(),.0,.0,.234),48.9,.091,1.034,aspect);
