@@ -252,12 +252,17 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
    // them shows the reef behind it, particularly at the transparent tips.
    float dotted=smoothstep(.062,.199,c.r-c.b);
    float edgeFade=1.-smoothstep(.918,1.018,r)*(.71-.42*vein);
-   alpha=(part==8.?.269:part==5.?.604:.497)+.292*vein+.247*dotted+.067*rim+.101*(1.-r);
+   alpha=(part==8.?.191:part==5.?.481:.424)+.267*vein+.294*dotted+.046*rim+.122*(1.-r);
    alpha*=edgeFade*(.94+.14*membrane);
    float fleck=peak((fract(4.76*r+.26*sin(3.73*family)+.13*seed)-.51)*5.8)*vein*filigree;
    c*=part==5.?vec3(.747,.697,.679):vec3(.901,.84,.781);
-   c+=vec3(.173,.181,.154)*vein;
-   c=mix(c,vec3(.411,.127,.019),.639*fleck);
+   c+=vec3(.122,.13,.111)*vein;
+   c=mix(c,vec3(.411,.127,.019),.739*fleck);
+   float bend=sin(1.217*family)+.49*cos(family*3.217);
+   float spots=peak((fract(3.806*r+.171*bend+.24*u)-.5)*5.64);
+   float line=smoothstep(.143,.43,r)*(1.-smoothstep(.859,.964,r));
+   float ocelli=line*spots*sat(vein*1.27+.16*membrane)*(part==8.?.19:.696);
+   c=mix(c,vec3(.61,.174,.028),ocelli);alpha+=.134*ocelli;
    c+=vec3(.041,.131,.169)*smoothstep(.81,.984,r)*vein;
  }
  if(kind==10.){

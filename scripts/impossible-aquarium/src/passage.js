@@ -1,6 +1,6 @@
 // Close passages for the long cut. Every lens looks into the live scene.
 import {Ray} from 'three';
-import {v,up,PI,clamp,mix,gate,smooth,key} from './base.js';
+import {v,up,PI,TAU,clamp,mix,gate,smooth,key} from './base.js';
 import {frame,channel} from './film.js';
 import {shotAt,storyTime} from './programme.js';
 import {stations,closeUp} from './closeups.js';
@@ -86,8 +86,7 @@ function lair(id,s,aspect,age){
 }
 const skyway={
  moonFloor:[[7.263,-6.029,4.61],[3.787,-5.674,3.297],[1.428,-5.45,.28],64,53],
- waterSky:[[1.61,-2.123,3.745],[.958,-1.39,3.311],[-.562,1.84,-.21],67,59],
- school:[[-.715,1.21,-2.58],[-1.416,.44,-2.726],[.421,.066,1.754],54,50],
+ waterSky:[[2.283,.317,4.427],[.092,2.716,4.172],[.286,5.274,2.214],69,78],
  turnIn:[[-.14,.68,-4.37],[.48,.89,-3.98],[.65,-.814,-1.419],63,50],
  stream:[[.178,.871,1.11],[.025,.816,1.136],[-1.411,.671,-.486],35,28],
  lift:[[.367,1.298,1.445],[.306,1.839,1.319],[-1.371,1.668,-.163],45,56],
@@ -119,7 +118,7 @@ function reefLens(id,s,aspect){
 // The two catches and the crest are tied to a particular phase of
 // the current. Enter those shots at their filmed time after an excursion.
 // The clock keeps running if the visitor pauses to look around.
-const match=new Set(['blackwater','anthias','cardinals','crown','clam','siphon','spines','urchin','anemone','offering','pair','bulbs','drop','carrier','lamps','lanterns','pink']);
+const match=new Set(['school','vault','blackwater','anthias','cardinals','crown','clam','siphon','spines','urchin','anemone','offering','pair','bulbs','drop','carrier','lamps','lanterns','pink']);
 export function passage(app){
  const w=app.w,U=w.U;
  let part=null,study,slot=null,previous=-1,since=-100,reacted=false,lastMode='',offset=0;
@@ -138,7 +137,7 @@ export function passage(app){
    }
    if(change||instant){
      if(!cut)since=-100;
-     offset=match.has(id)?t-e:0;
+     offset=match.has(id)?t-e-(id==='vault'?10.97:0):0;
      slot=translated[id]||id;
      study=Object.hasOwn(stations,slot)?closeUp({w,e:e+offset-age},slot,true,true):null;
      reacted=false;
@@ -153,7 +152,7 @@ export function passage(app){
      study?.cue(clock)??(t>=1240?459:156);
    const night=t>=1240;
    const opening=gate(t,1240,1264,1644,1660);
-   const sun=night?(.089+.077*gate(t,1296,1301,1337,1341)+.07*gate(t,1455,1459,1480,1484))*opening:1.;
+   const sun=night?(.089+.077*gate(t,1301,1305,1337,1341)+.07*gate(t,1455,1459,1480,1484))*opening:1.;
    const moon=night?gate(t,1240,1248.62,1644,1660):0;
    const rest=midwater.has(id)?1:0;
    return {id,slot,age,span,clock,story,change,dissolve,sun,moon,rest};
@@ -195,6 +194,17 @@ export function passage(app){
    }
    if(shelter[id])return lair(id,s,aspect,reduced?9.4:age);
    if(skyway[id])return surface(id,s,aspect);
+   if(id==='school'){
+     // Take the outside of the curve. Follow the first ranks around
+     // the reef, let them past and drift even with the last arrivals.
+     const k=reduced?.5:age/span;
+     const u=3.668+2.831*k;
+     const c=Math.cos(u),d=Math.sin(u);
+     const r=4.584-.655*Math.sin(PI*k);
+     const pos=v(d*r,1.878+.852*s-.28*Math.sin(TAU*k),c*r);
+     const aim=v(d*2.82,2.501+.487*Math.sin((k-.261)*TAU),c*2.82);
+     return fitted(pos,aim,46+12*s,.071,aspect,1.15);
+   }
    if(id==='blackwater'){
      const [pos,aim,f,iris,fit]=w.jellies.view(clock,s);
      return fitted(pos,aim,f,iris,aspect,fit);
@@ -248,7 +258,10 @@ export function passage(app){
        const aim=tip.clone().add(v(-.012+.017*s,.042-.036*emerge,-.044+.036*emerge));
        return fitted(eye,aim,38+4*k-5*q,.284,aspect,1.061);
      }
-     return push(p,.103*s,-.093*s,.053*s);
+     // Move under the lower valve, close in before the tentacles
+     // retract and follow the bright lip back out of the shell.
+     const reach=reduced?.56:smooth(0,11.26,age),ease=reduced?0:smooth(13.28,24,age);
+     return push(p,.331*reach-.123*ease,.27-.324*reach-.228*ease,.071-.195*reach+.256*ease);
    }
    if(id==='manta')return w.encounters.ray.view(reduced?(age<12.37?3.39:18.9):age,aspect);
    if(id==='pink'){
@@ -276,7 +289,11 @@ export function passage(app){
        case 'lace':return push(p,.079*s,.091*s,.023*s);
        case 'torch':return push(p,.315*s,.071*s);
        case 'spirals':return push(p,.173*s,-.146*s,.062*s);
-       case 'anemone':return push(p,.201*s,-.144*s);
+       case 'anemone':{
+         const F=w.hosts.frame;
+         return fitted(F(v(),.49-.269*s,.156-.084*s,.788-.087*s),
+           F(v(),.095-.046*s,.091-.076*s,.203+.048*s),52-8*s,.121,aspect,1.042);
+       }
        case 'bulbs':{
          const F=w.hosts.frame;
          const eye=F(v(),-.493+.149*s,.03-.183*s,.423+.017*s);

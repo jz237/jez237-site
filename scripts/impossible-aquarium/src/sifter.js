@@ -4,6 +4,7 @@ import {common,lens,marine} from './light.js';
 import {plume} from './silt.js';
 import {moveSection} from './spine.js';
 import {receiver} from './penumbra.js';
+import {settle,restAt} from './bed-follow.js';
 import {perch} from './perch.js';
 import {watchman,dig,face} from './life.js';
 import {flank} from './fish.js';
@@ -140,11 +141,12 @@ export function sift(w){
    const e=w.U.time.value;
    const cut=e<last||e-last>.205;
    last=e;
+   settle(w,fish);
    const markers=w.U.watchman.value;
    for(let j=0;j<keel.length;j++){
      const [x,y,r]=keel[j];
      const chain=fish.uniforms.vertebrae.value;
-     at.set(moveSection(chain,x,0,0),y,moveSection(chain,x,0,1)).multiplyScalar(fish.size).applyQuaternion(fish.q).add(fish.p);
+     at.set(moveSection(chain,x,0,0),y+restAt(w.U.spineLift.value,x),moveSection(chain,x,0,1)).multiplyScalar(fish.size).applyQuaternion(fish.q).add(fish.p);
      markers[j].set(at.x,at.y,at.z,r*fish.size);
    }
    const range=w.camera.position.distanceToSquared(fish.p);

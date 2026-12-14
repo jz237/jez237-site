@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {v,up,TAU,col,rng,clamp,smooth} from './base.js';
+import {bedSite,bedTrace} from './scoop.js';
 import {fluted,branch,rubble,spire} from './wrack.js';
 
 // Scatter broken shells, bleached skeletons and fragments of lime. A small
@@ -45,12 +46,12 @@ export function beach(stone,mobile){
  function lay(B,id,p,r,tone){
    // The loose sand under the watchman is repeatedly scooped. Larger
    // offcuts collect at the two sides of that shallow trough.
-   const bank=1.721-.258*(p.x+.049);
-   if(p.x>-.228&&p.x<-.027&&Math.abs(p.z-bank)<.092+1.142*r)
-     p.z=bank+(p.z<bank?-1:1)*(.092+1.142*r);
+   const bank=bedTrace(p.x);
+   if(p.x>bedSite.x-.187&&p.x<bedSite.x+.134&&Math.abs(p.z-bank)<.113+1.218*r)
+     p.z=bank+(p.z<bank?-1:1)*(.113+1.218*r);
    const {x,z}=p;
    const near=trackGap(x,z);
-   const close=Math.hypot(x+.08,z-1.73),detail=close<1.05||near<.253;
+   const close=Math.hypot(x-bedSite.x,z-bedSite.z),detail=close<1.05||near<.253;
    const top=detail?stone.sandSkin:stone.sandTop;
    p.y=top(x,z);
    r=Math.min(r,.0021+.51*Math.max(0,near-.122));

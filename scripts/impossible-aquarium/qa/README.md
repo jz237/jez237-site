@@ -8,7 +8,7 @@ From the project root, run `npm ci` and `npm run build`. Install Chrome locally.
 
 The commands use different scene setups. `qa/den-lab.mjs` provides the octopus for `anatomy-path.js` and `sleeves.js`. `outline.js` and `shell-height.js` are helpers imported by other checks.
 
-- `node qa/closeups.mjs` follows both sections of Field notes on desktop and touch layouts. It checks every portrait, the remembered film position, returning from the photo editor and a sweep across the surface. `node qa/studies.mjs` captures all twenty-three views. Add `'{"direct":true,"only":["drop","copperband"],"duration":22,"speed":1}'` to start each in a new document.
+- `node qa/closeups.mjs` follows both sections of Field notes on desktop and touch layouts. It checks every portrait, the remembered film position, returning from the photo editor and a sweep across the surface. `node qa/studies.mjs` captures all 26 close-ups. Add `'{"direct":true,"only":["drop","copperband"],"duration":22,"speed":1}'` to start each in a new document.
 - `node qa/sim.mjs qa/holdfasts.js` locates the bases of 67,485 fan polyps on the actual high-detail triangles. Repeat with `LEVEL=midIndex` and `LEVEL=farIndex` to test the other meshes. `node qa/reflex.mjs '{"fan":true}'` tests the withdrawal, the recovery and a saved photo at the fan.
 - `node qa/plume.mjs` adds a temporary diagnostic to the local fan shader. It checks a visible polyp against its CPU position at two screen sizes, including a reversed current, changes in light and a camera moving with the branch. These samples use the original depth test. Run `pacing.mjs` separately to measure frame times without screen captures.
 - `node qa/sim.mjs qa/shelves.js` measures all 17,142 cup positions against the six tiers of plate coral. Repeat with `PHONE=1` for the touch mesh. `node qa/reflex.mjs` brushes the rose shelf from the new close lens and reopens an actual shared photo partway through the withdrawal.
@@ -118,6 +118,12 @@ Phone-sized tests use Chrome’s device emulation. They do not measure the perfo
 
 - `node qa/sim.mjs qa/shade-check.js` samples light from eight directions at 824 points on the mint anemone during feeding, disturbance and night. It checks the moving neighbours against a direct sum, repeats identical poses and records the largest change between frames. Run with `AT=189 FRAMES=300` for a shorter window around the handover.
 - `node qa/meniscus.mjs` checks where 8,192 rays land on a test gradient at distances up to 32 metres from the moving boundary. It extracts the bounded hyperbolic tangent from the released water shader and compares it with the unbounded expression. `node qa/meniscus.mjs '{"soft":true,"dir":"qa/software"}'` repeats that check on SwiftShader. The software test runs only the local diagnostic in a fresh offline page. Set `CHROME` if your executable has a different location.
+
+### Checking the long cut
+
+Run `node qa/screening.mjs` from the source directory after building. This advances the player at 30 updates per second and draws every fifteenth frame at 512 × 288. It checks the film clock, saves 3,600 frames and flags identical images.
+
+Use `python3 qa/storycheck.py qa/screening/screen.rgb` with NumPy to find similar passages in either direction. The comparison includes brightness patterns, edges and colour. Inspect the indicated pairs of shots at full size. Two views of the same animal or of the sphere can have similar scores.
 
 ### Swimming and steering
 

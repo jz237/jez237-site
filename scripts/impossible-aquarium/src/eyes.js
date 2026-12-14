@@ -205,7 +205,8 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
    // The high orbit shelters the cornea beneath a speckled fold.
    float lid=smoothstep(.26,.98,p.y+.13*p.x+.18*p.x*p.x);
    c*=1.-.534*lid;
-   sheen*=.297-.223*lid;
+   sheen*=.484-.311*lid;
+   sheen+=vec3(.092,.124,.131)*point*(.773+.33*lit);
  }
  if(kind==10.)sheen*=.532;
 }

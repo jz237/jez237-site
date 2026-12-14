@@ -66,5 +66,6 @@ export function benthos(w){
      case 'spines':return [d(-.123+.204*s,.351-.096*s,.009-.074*s),d(.002,.077,-.002),mix(38,34.4,s),.343,1.013];
    }
  }
- return {clam,urchin,light,view,detail(cam,secondary){clam.detail(cam,secondary);urchin.detail(cam,secondary)}};
+ const obstacles=[{centre:clam.point(0,.069),radius:.139},{centre:urchin.point(0,.038),radius:.152}];
+ return {clam,urchin,light,obstacles,view,detail(cam,secondary){clam.detail(cam,secondary);urchin.detail(cam,secondary)}};
 }

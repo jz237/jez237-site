@@ -25,6 +25,10 @@ export function scoopAt(e){
  const rear=gate(elapsed,.147,.55,.77,1.217);
  return {dig,open,fill,blow,rear};
 }
+// A shallow saddle between ripples. Keep the clear strip, scattered
+// grains and the lip's path on the same patch of sand.
+export const bedSite={x:-.083,z:1.613};
+export const bedTrace=x=>bedSite.z-.218*(x-bedSite.x);
 export function aimAt(e){
  return .243+.235*Math.cos(e*.376)+.092*Math.sin(1.088*e+.119);
 }

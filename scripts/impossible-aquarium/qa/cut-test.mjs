@@ -50,6 +50,17 @@ try{
        w.camera.getWorldDirection(dir);
        const check={rock:w.reef.distance(x,y,z),sand:w.reef.sandGap(x,y,z),water:w.gap(eye),fov:w.camera.fov,
          focus:a.pose.focus,length:eye.distanceTo(a.pose.aim)};
+       if(id==='school'&&t<until){
+         const test=eye.clone();
+         let visible=0,nearest=100;
+         for(const fish of w.life.groups.find(g=>g.kind===0).swimmers){
+           if(fish.hidden)continue;
+           nearest=Math.min(nearest,fish.p.distanceTo(eye)-fish.size*.5);
+           test.copy(fish.p).project(w.camera);
+           if(Math.max(Math.abs(test.x),Math.abs(test.y),Math.abs(test.z))<=1)visible++;
+         }
+         check.visible=visible;check.clearance=nearest;
+       }
        if(present&&w.U.dissolve.value<.998){
          check.speed=eye.distanceTo(last)*fps;
          check.turn=prev.angleTo(dir)*fps*180/Math.PI;

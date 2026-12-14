@@ -1,4 +1,6 @@
 // Swept support points on the goby's trunk, chin and lower lip.
+import {settle,restAt} from './src/bed-follow.js';
+import {propel,moveSection} from './src/spine.js';
 import {perch} from './src/perch.js';
 import {dig,watchman,face} from './src/life.js';
 import {smooth} from './src/base.js';
@@ -28,6 +30,10 @@ for(let i=0;i<=duration*hz;i++){
  face(goby.q,dig(w,p,e,dir),rollAt(e));
  sit(goby,e);
  perch(w,p,goby.q,e);
+ w.U.time.value=e;
+ propel(goby,e,1/hz,jumps||!i,.096,1,0);
+ settle(w,goby);
+ const chain=goby.uniforms.vertebrae.value;
  const {open:forage}=scoopAt(e);
  const draw=.5+.5*Math.sin(5.91*e+7.36*goby.seed+.526*Math.sin(1.687*e+11.12*goby.seed)+.24*Math.sin(e*.713+3));
  const gape=.0068*(.196+draw)+.0397*forage;
@@ -39,6 +45,10 @@ for(let i=0;i<=duration*hz;i++){
    point.x-=open*.315;
    const cover=smooth(.187,.35,point.x)*smooth(.475,.404,point.x)*smooth(.061,-.06,point.y)*smooth(.482,.422,point.x);
    point.y-=cover*(.0021*draw+.0051*forage);
+   if(q.x<.242){
+     point.y+=restAt(w.U.spineLift.value,q.x);
+     point.set(moveSection(chain,q.x,q.z,0),point.y,moveSection(chain,q.x,q.z,1));
+   }
    point.multiplyScalar(goby.size).applyQuaternion(goby.q).add(p);
    const gap=point.y-w.reef.sandSkin(point.x,point.z);
    if(rocks)rocks.check(point,e,q.x);

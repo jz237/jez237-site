@@ -42,9 +42,9 @@ function velocity(rate,diff,k,slope,cap,step){
 export function steer(f,course,bank,dt,snap,authority=1){
  const {q,kind,heading}=f;
  const small=!f.root,clown=kind===9,ground=kind===3,swift=kind===0;
- const max=small?(swift?5.28:4.34):clown?5.46:ground?1.41:swift?3.64:kind===10?2.19:2.72;
+ const max=small?(swift?4.271:3.61):clown?5.46:ground?1.41:swift?3.64:kind===10?2.19:2.72;
  const response=small?9.2:clown?10.68:ground?7.2:swift?6.89:5.66;
- const acceleration=small?27:clown?28:ground?6:swift?18:11.4;
+ const acceleration=small?19.1:clown?28:ground?6:swift?18:11.4;
  const horizontal=Math.hypot(course.x,course.z);
  const moving=horizontal>1.e-6;
  const yaw=moving?Math.atan2(-course.z,course.x):f.yaw??0;

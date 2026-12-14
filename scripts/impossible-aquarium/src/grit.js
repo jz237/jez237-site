@@ -4,7 +4,8 @@ import * as T from 'three';
 import {v,rng,smooth,TAU,up,unit,col} from './base.js';
 import {receiver} from './penumbra.js';
 import {common,marine,lens} from './light.js';
-const width=.53,depth=.3975,x0=-.065,z0=1.736;
+import {bedSite,bedTrace} from './scoop.js';
+const width=.56,depth=.421,x0=bedSite.x-.031,z0=bedSite.z+.019;
 export const hollow=/*glsl*/`
  ${receiver}
  uniform vec4 scoop;
@@ -130,7 +131,7 @@ export function looseSand(w){
    const u=R(),v=R(),t=Math.hypot(2*u-1,2*v-1);
    if(R()>1.-smooth(.713,.996,t))continue;
    const x=x0+(u-.5)*width,z=z0+(v-.5)*depth;
-   const furrow=z-1.721+.258*(x+.049);
+   const furrow=z-bedTrace(x);
    const edge=smooth(.017,.056,Math.abs(furrow));
    const ripple=Math.cos(135.*z+41.*x+.47*Math.sin(123.*x))+Math.cos(82.*x-40.*z);
    if(R()>.76+.135*ripple+.218*edge)continue;

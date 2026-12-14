@@ -4,7 +4,7 @@ import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js'
 import {anticipate,separate} from './school.js';
 import {browsing} from './forage.js';
 import {perch} from './perch.js';
-import {aimAt,rollAt,scoopAt,sit} from './scoop.js';
+import {aimAt,bedSite,rollAt,scoopAt,sit} from './scoop.js';
 import {propel} from './spine.js';
 import {steer,travel} from './swimming.js';
 import {buildFish,fishBatch} from './fish.js';
@@ -62,7 +62,7 @@ function wander(t,kind,seed){
  if(kind===3){
    const {dig,rear}=scoopAt(t);
    const reach=.008*dig-.005*rear;
-   const x=-.121+.044*Math.cos(t*.279)-reach,z=1.716+.047*Math.cos(t*.396+1.22);
+   const x=bedSite.x+.034*Math.cos(t*.279)-reach,z=bedSite.z+.022*Math.cos(t*.396+1.22);
    return v(x,0,z+aimAt(t)*reach);
  }
  if(kind===10){
@@ -127,10 +127,10 @@ function natural(w,fish,e,p){
 }
 export function dig(w,p,e,dir){
  const az=aimAt(e),k=1/Math.hypot(1,az);
- const lip=w.reef.sandTop(p.x-.113*k,p.z+.113*k*az);
+ const lip=w.reef.sandSkin(p.x-.113*k,p.z+.113*k*az);
  const {dig:feed,rear}=scoopAt(e);
- const tail=w.reef.sandTop(p.x+.063*k,p.z-.063*k*az);
- const survey=.864*(lip-tail)/.176+.047+.081*rear+.017*Math.sin(1.924*e);
+ const tail=w.reef.sandSkin(p.x+.063*k,p.z-.063*k*az);
+ const survey=.956*(lip-tail)/.176+.046+.068*rear+.014*Math.sin(1.924*e);
  return dir.set(-k,mix(survey,(lip-.0032-p.y)/.111,feed),az*k);
 }
 export function watchman(w,e){
@@ -184,9 +184,9 @@ function storyPos(w,fish,t,e){
  }
  if(kind===2&&t>364&&t<411)p.lerp(v(...key(t,bedTime)),gate(t,364,376,406,411));
  if(kind===3){
-   const x=p.x+.089,z=p.z;
+   const x=p.x,z=p.z;
    const {dig,rear}=scoopAt(e);
-   return p.set(x,w.reef.sandTop(x,z)+.0212+.0016*(1-dig)+.0017*rear,z);
+   return p.set(x,w.reef.sandSkin(x,z)+.0203+.0012*(1-dig)+.0011*rear,z);
  }
  if(fish.young&&t>=30&&t<52){
    p.lerp(wander(e,0,2).multiplyScalar(.934),1-smooth(30,52,t));
@@ -224,11 +224,18 @@ export function projectToWater(p,eye,out=v()){
 // A second pass accounts for the nose when an animal leans in to feed.
 const flow=v(),push=v(),dir=v(),look=v(),home=v(),now=v(),goal=v(),bias=v(),rollQ=new T.Quaternion();
 const westDen=v(-2.84,-2.61,2.17);
-export function clearOfReef(w,p,r,flowers=true){
+export function clearOfReef(w,p,r,flowers=true,approach=true){
  if(p.distanceToSquared(westDen)<(.37+r)**2){
    p.addScaledVector(push.subVectors(p,westDen).normalize(),.371+r-p.distanceTo(westDen));
  }
- if(p.y<2.23){
+ if(p.x< -1.71&&p.y<-.16&&w.benthos){
+   for(const {centre,radius} of w.benthos.obstacles){
+      const reach=radius+r*.94;
+      const d=p.distanceToSquared(centre);
+      if(d<reach*reach)p.addScaledVector(push.subVectors(p,centre),reach/Math.sqrt(Math.max(1e-8,d))-1.);
+   }
+ }
+ if(p.y<2.48){
    const D=w.reef.distance(p.x,p.y,p.z);
    if(D<r)p.addScaledVector(w.reef.normal(p.x,p.y,p.z),r-D);
    if(flowers)for(const item of w.plants.items){
@@ -255,10 +262,14 @@ export function clearOfReef(w,p,r,flowers=true){
  const len=p.length();
  if(len>5.2){
    const edge=5.979-inwardBound(p.y/len)-r*1.132;
-   if(len>edge-.153)p.setLength(edge-.153*Math.exp(-(len-edge+.153)/.153));
+   // Only the waypoint needs easing. Reapplying it to the body on
+   // every pass of the neighbour solver made fish recoil at the rim.
+   if(approach&&len>edge-.153)p.setLength(edge-.153*Math.exp(-(len-edge+.153)/.153));
+   else if(len>edge)p.setLength(edge);
  }
  return p;
 }
+function constrain(w,p,r){return clearOfReef(w,p,r,true,false)}
 function locate(w,fish,t,e){
  const p=storyPos(w,fish,t,e);
  if(fish.kind===0&&(t<30||t>=568)){
@@ -328,7 +339,8 @@ export function residents(w){
      // Lift the lower ranks over the west spur before the slope
      // compresses several lanes against the same piece of limestone.
      const rise=1-smooth(.907,2.69,Math.hypot(out.x+2.69,(out.z+.713)*1.12));
-     out.y+=rise*(.437+.591*(1.-smooth(.991,2.64,y)));
+     out.y+=rise*(.437+.713*(1.-smooth(1.09,2.691,y)));
+     out.y+=.273*(1.-smooth(.331,1.233,Math.hypot(out.x+3.014,out.z+.749)))*(1.-smooth(1.91,2.525,y));
      if(t>300&&t<380){
        const k=gate(t,301,317,366,378)*(1-w.roam);
        let z=t+dl*(3.21-1.29*gate(t,313.5,318,322,327)-.844*gate(t,326,330,337,344))-f.lag;
@@ -337,13 +349,16 @@ export function residents(w){
        const narrow=gate(z,320,327,339,346),fork=gate(z,312,315,323,327);
        home.set(...path);
        home.y+=h*(.83-.39*narrow-.326*fork);
-       home.x+=side*(.87-.4*narrow-.38*fork);
+       // Divert the inside files before the lip of the den. The broad
+       // exit reopens only after they have cleared the urchin.
+       const exit=inside?gate(z,332.33,335.69,337.79,341.41):0;
+       home.x+=side*(.87-.4*narrow-.38*fork-.168*exit)+.442*exit;
        home.z+=seed*.37-.36*fork*side;
        out.lerp(home,k);
        // As the two streams reunite the heavier fish in the bottom
        // ranks still need room to clear the new fingers on the spur.
        const reef=1-smooth(.452,1.29,Math.hypot(out.x+2.56,out.z+.842));
-       out.y+=gate(t,358,364,373,379)*reef*.529*(1-smooth(1.46,2.68,out.y));
+       out.y+=gate(t,358,364,373,379)*reef*.894*(1-smooth(1.681,2.72,out.y));
      }
      if(t>488&&t<556){
        const k=gate(t,488,502,543,556)*(1-w.roam);
@@ -391,7 +406,7 @@ export function residents(w){
    out.y+=.026*Math.sin(d*2.15+seed*55.);
    out.x+=.059*Math.cos(d*1.52+seed*28.);
    if(kind===0)w.encounters?.ray.yieldToRay(out,f.lag*.21);
-   return clearOfReef(w,out,f.size*.48,kind!==0||out.y<1.85);
+   return clearOfReef(w,out,f.size*.48);
  }
  const wU=w.U;
  function flock(group,t,e,dt,snap,live){
@@ -425,23 +440,44 @@ export function residents(w){
        if(!snap&&l<.115)anticipate(f,other,sep);
        bias.add(other.heading);count++;
      }
+     if(!snap)for(const hero of w.life.portraits||actors){
+       if(hero.root.visible&&p.distanceToSquared(hero.p)<.433)anticipate(f,hero,sep);
+     }
      if(count&&kind===0)nv.lerp(bias.setLength(nv.length()),.235);
      nv.add(sep).addScaledVector(f.urge,.83);
      goal.addVectors(target,f.offset).sub(p);
-     nv.addScaledVector(goal,4.5).clampLength(0,kind===0?2.34:1.4);
+     nv.addScaledVector(goal,4.15).clampLength(0,kind===0?2.34:1.4);
+     if(kind!==0&&!snap){
+       // Give the nose the first part of a tight reversal. Paired fins
+       // can brake a fish or shuffle it a short distance backwards.
+       const along=heading.dot(nv)/Math.max(.032,nv.length());
+       const reverse=smooth(.42,-.725,along)*smooth(.065,.246,nv.length());
+       nv.multiplyScalar(1.-reverse*.462);
+     }
      if(snap)f.vel.copy(nv);else {
        // A separation request is a steering cue. Both the rate of
        // acceleration and the time to reach the new course are finite.
-       const rate=1-Math.exp(-dt/(.051+f.lag*.143));
-       const limit=(kind===0?7.61:4.46)+2.6*f.urge.length();
+       const rate=1-Math.exp(-dt/(.073+f.lag*.126));
+       const limit=(kind===0?6.91:kind===4?3.67:2.91)+2.6*f.urge.length();
        goal.subVectors(nv,f.vel).multiplyScalar(rate).clampLength(0,limit*dt);
        p.addScaledVector(f.vel,dt).addScaledVector(goal,.5*dt);
        f.vel.add(goal);
-       clearOfReef(w,p,size*.37,kind!==0||p.y<1.85);
+       start.copy(p);
+       constrain(w,p,size*.37);
+       // A reaction from rock also removes the component of velocity
+       // directed into it, allowing the swimmer to glide along the face.
+       if(dt>.00001&&start.distanceToSquared(p)>1.e-10){
+         goal.subVectors(p,start).multiplyScalar(.58/dt).clampLength(0,.334);
+         if(goal.dot(f.vel)<0)f.vel.add(goal);
+       }
      }
      const effort=clamp(f.vel.length()/Math.max(size*4.36,.53),0,1);
-     const authority=smooth(.049,.169,f.vel.length());
-     const steering=steer(f,f.vel,.106*Math.sin(e*1.2+f.seed*21),dt,snap,authority);
+     // The target leads the centre of mass. A limited prediction
+     // lets the head turn into the next stroke, ahead of the body.
+     goal.subVectors(nv,f.vel).clampLength(0,.061+f.vel.length()*.684);
+     dir.copy(f.vel).addScaledVector(goal,kind===0?.354:.638);
+     const authority=smooth(.042,.143,dir.length());
+     const steering=steer(f,dir,.106*Math.sin(e*1.2+f.seed*21),dt,snap,authority);
      const yaw=dt?clamp(steering*.191/dt,-.924,.924):0;
      const flash=kind===0?(1-w.roam)*Math.exp(-(((t-348.30+f.dl*2.29-f.lag)/.65)**2)):0;
      const night=kind===0?gate(t,502,509,521,529)*(1-w.roam):0;
@@ -469,7 +505,7 @@ export function residents(w){
      run.compose(p,rollQ,scale.setScalar(size));
      run.toArray(matrices,16*i);info.setXYZ(i,f.seed,flash,shine);
    }
-   separate(w,group,w.life.portraits||actors,clearOfReef,snap);
+   separate(w,group,w.life.portraits||actors,constrain,snap);
  }
  let lastStory=0;
  function update(t,e,dt,snap=false,live=true){
@@ -499,7 +535,7 @@ export function residents(w){
        flow.addScaledVector(f.urge,.91).addScaledVector(f.offset,-.71);
        travel(f,now,flow,dt,snap);
        if(!snap&&p.distanceToSquared(now)>.000361&&!(kind===0&&(t<30||t>=568)))
-          clearOfReef(w,p,size*.349);
+          constrain(w,p,size*.349);
        dir.lerpVectors(f.vel,flow,.328);
      }
      if(kind===0&&(t<8||t>591)){
@@ -576,8 +612,8 @@ const arch=[
 const around=[
  [298,2.3,2.7,1.7],[310,1.5,2.42,-2.63],[316,-.638,.752,-3.636],[318.44,-1.214,.424,-3.723],[320.84,-2.107,.328,-3.617],
  // Give the lower ranks room to pass the coral at the outside elbow.
- [323.84,-2.87,.717,-3.033],[326,-3.24,.87,-2.63],[328.7,-3.912,1.015,-1.435],
- [332,-4.04,.92,.23],[337,-3.7,.94,2.16],[342,-1.97,1.51,3.52],...arch.filter(p=>p[0]>=347)
+ [323.84,-2.87,.717,-3.033],[326,-3.24,.87,-2.63],[328.7,-4.132,1.061,-1.435],
+ [332,-4.312,1.029,.23],[337,-3.7,.94,2.16],[342,-1.97,1.51,3.52],...arch.filter(p=>p[0]>=347)
 ];
 const highWater=[
  [491,3.,2.,2.7],[498,-.1,2.73,-3.19],[503,-3.47,2.11,-2.76],[507,-3.91,2.33,-.14],

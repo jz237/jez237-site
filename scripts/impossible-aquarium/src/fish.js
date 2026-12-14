@@ -4,6 +4,7 @@ import {v,unit,TAU,PI,meshData,mix,clamp,smooth,put,blendAlpha} from './base.js'
 import {common,lens,marine} from './light.js';
 import {iris,makeEye} from './eyes.js';
 import {nacre} from './scales.js';
+import {restPose} from './bed-follow.js';
 import {anatomy,breathe,seatTail} from './anatomy.js';
 
 import {chain,flex,moveSection} from './spine.js';
@@ -174,6 +175,7 @@ uniform float kind;
 #ifndef SCHOOL
  uniform float variant,finPhase,speed,brake,bend;
  uniform vec4 nibble,scoop;
+ `+restPose+`
 #else
  attribute vec3 schoolInfo;
  attribute vec4 swimStroke;
@@ -234,12 +236,20 @@ void main(){
   if(kind==3.){
     // Keep the trailing web clear of the sloping gravel. The lower
     // caudal rays fold together first as the fan comes to rest.
-    float back=1.-smoothstep(-.403,.025,p.x);
-    p.y+=back*(.017+.009*scoop.w+.0043*sin(time*1.134));
-    if(feature.x==5.)p.y+=.032*smoothstep(.01,.109,-p.y)*feature.z;
+    float slope=0.;
+    p.y+=seated(position.x,slope);
+    n.x-=slope*n.y;
+    if(feature.x==5.)p.y+=.035*smoothstep(.01,.109,-p.y)*feature.z;
   }
  #endif
  P=(space*vec4(p,1.)).xyz;
+ #ifndef SCHOOL
+ if(kind==3.&&feature.x>=5.&&feature.x<=9.){
+    float over=dot(below(position.x),vec4(P,1.));
+    float press=.00046-over;
+    P.y+=.5*(press+sqrt(press*press+.0000011));
+ }
+ #endif
  N=normalize(mat3(space)*n);
   vec3 eyeV=(cameraPosition-P)*mat3(space);
   eyeV.z*=side;
@@ -259,6 +269,7 @@ varying float webBase;
 #else
 uniform float variant;
 uniform vec4 nibble,scoop;
+`+restPose+`
 #endif
 uniform sampler2D study;
 #ifdef CLIENT
@@ -459,9 +470,15 @@ void main(){
    if(part==1.)light+=day*vec3(.031,.016,.004)*pow(sat(r),.42);
  }
  if(kind==3.){
-   light+=c*vec3(.197,.166,.127)*day;
-   float nearBed=1.-smoothstep(-.098,-.031,local.y);
-   light+=day*nearBed*c*vec3(.143,.119,.09);
+   // Gravel colours the shadow under the throat. The contact line
+   // itself is measured against the bed after the fins have flexed.
+   float bounce=.46+.54*sat(.5-.5*n.y);
+   light+=c*vec3(.164,.141,.108)*day*bounce;
+   if(part==0.||part==2.||part==3.){
+     float gleam=pow(sat(dot(n,H)),22.);
+     float roll=smoothstep(.21,.91,n.y);
+     light+=day*(vec3(.042,.071,.087)*gleam+vec3(.015,.019,.027)*roll)*(.56+salt.y);
+   }
  }
  if(kind==10.){
    // Prussian reflections at grazing angles, muted violet toward the
@@ -590,6 +607,22 @@ void main(){
    light+=vec3(.019,.136,.263)*stars*(.21+1.09*rim);
    light+=c*vec3(.091,.134,.177)*smoothstep(438.,443.,film)*(1.-smoothstep(451.,465.,film));
  }
+ #ifndef SCHOOL
+ if(kind==3.){
+   vec4 plane=below(local.x);
+   float lift=max(0.,dot(plane,vec4(P,1.)))/length(plane.xyz);
+   float pool=smoothstep(.0003,.0147,lift),occlude=smoothstep(.0027,.033,lift);
+   light*=mix(vec3(.253,.204,.163),vec3(1.),.68*pool+.32*occlude);
+   #ifdef IS_FIN
+   alpha*=.35+.65*smoothstep(-.00011,.0031,lift);
+   if(part==8.){
+      float web=smoothstep(.07,.363,r);
+      light*=vec3(.827,.761,.707)*(1.-.091*web);
+      alpha*=1.-.116*web;
+   }
+   #endif
+ }
+ #endif
  light*=1.-.29*schooling.x;
  #if !defined(IS_FIN) && !defined(SCHOOL)
  if(part==0.||part==2.||part==15.)light*=filteredLight(local);

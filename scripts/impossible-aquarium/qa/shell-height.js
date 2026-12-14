@@ -6,7 +6,7 @@ import {v} from '../src/base.js';
 export function rubbleHeights(w,r){
  w.mobile=!!process.env.MOBILE;
  const clusters=scatter(w,r).filter(m=>m.name.endsWith('_0'));
- const ppm=8000,x=-.32,z=1.55,W=4000,H=2600;
+ const ppm=8000,x=-.367,z=1.404,W=4136,H=3210;
  const map=new Float32Array(W*H).fill(-10);
  const a=v(),b=v(),c=v();
  let n=0;

@@ -2,7 +2,8 @@
 // to the tail, then rotate each section about the resulting curve. The
 // same knots drive the body, free fins and the cleaner's foot placement.
 import * as T from 'three';
-import {clamp,smooth,damp,TAU,mix} from './base.js';
+import {clamp,smooth,damp,TAU,mix,forward} from './base.js';
+const recoil=new T.Quaternion(),swing=new T.Euler();
 const start=.192,delta=.03125,count=25;
 export const chain=()=>Array.from({length:count},(_,i)=>new T.Vector4(start-delta*i,0,1,0));
 
@@ -13,13 +14,13 @@ export function bendChain(f){
  const turn=uniforms.bend.value,tailLag=uniforms.tailLag.value;
  const silver=kind===0,goby=kind===3,copper=kind===1,clown=kind===9;
  const back=silver?.19:goby?.187:copper?.177:clown?.168:.163;
- const period=silver?10.32:copper?9.27:goby?8.87:clown?9.41:9.64;
- const twist=silver?.753:goby?.561:copper?.512:clown?.724:kind===7?.527:kind===10?.548:.614;
+ const period=silver?9.51:copper?8.864:goby?8.87:clown?9.168:8.856;
+ const twist=silver?.821:goby?.561:copper?.578:clown?.775:kind===7?.588:kind===10?.636:.669;
  // The head has already committed to its new heading. Curvature
  // reaches the narrow tail stock later. In a reversal the front and
  // rear can therefore be leaning in opposite directions for a moment.
  // Ease out of the stroke while coasting, but keep the tip compliant.
- const ease=.927+.073*smooth(.095,.386,load);
+ const ease=.947+.053*smooth(.095,.386,load);
  const drive=twist*load*ease*(1.-.128*Math.min(1.,Math.abs(turn)));
  let x=start,z=0,angle=0;
  line[0].set(x,z,1,0);
@@ -27,7 +28,7 @@ export function bendChain(f){
    const u=start-j*delta;
    const amp=smooth(back,-.414,u);
    const fan=smooth(-.30,-.51,u);
-   const wave=t+period*(u+.146)+.174*fan;
+   const wave=t+period*(u+.146)+.127*fan;
    const beat=drive*(Math.cos(wave)+.082*Math.sin(2*wave+.732));
    const steer=mix(turn,tailLag,smooth(.053,-.429,u));
    const along=clamp((back-u)/(back+.404),0,1);
@@ -35,7 +36,7 @@ export function bendChain(f){
    // A bottom dweller braces the tail off to one side. On a swimming
    // fish a soft caudal fan folds out of phase on the recovery stroke.
    const brace=goby?(.324*Math.sin(.543*uniforms.time.value+.313)+.287)*along:0;
-   const arc=beat*amp*(1.-.294*fan)+peel+brace-.092*drive*fan*Math.sin(wave-.4);
+   const arc=beat*amp*(1.-.25*fan)+peel+brace-.108*drive*fan*Math.sin(wave-.4);
    const excess=Math.max(0,Math.abs(arc)-.998);
    const next=arc-Math.sign(arc)*excess*(1.-1./(1.+excess*4.82));
    const theta=(angle+next)*.5;
@@ -72,8 +73,8 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  if(!goby)power+=.119*smooth(.013,.418,Math.abs(U.bend.value));
  const demand=Math.min(1.1,power+.477*pressure);
  U.effort.value=snap?demand:damp(U.effort.value,demand,demand>U.effort.value?8.17:4.68,dt);
- const rate=silver?1.18+1.78*speed:goby?.517+.831*speed:copper?.691+1.04*speed:kind===9?1.52+2.13*speed:.722+1.17*speed;
- const catchRate=.743+.193*stroke+.064*cue+.121*U.effort.value;
+ const rate=silver?1.09+1.714*speed:goby?.517+.831*speed:copper?.648+.931*speed:kind===9?1.443+2.026*speed:.672+1.1*speed;
+ const catchRate=.71+.23*stroke+.064*cue+.119*U.effort.value;
  const flutter=(silver?6.26:copper?9.93:goby?3.71:kind===9?16.83:9.71)+speed*4.91+1.46*Math.sin(e*2.21+seed*7.61);
  if(dt>0){
    // Limit phase before the low bits of a floating point uniform
@@ -94,9 +95,22 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
    smooth(.008,.096,feeding.time)*(1-smooth(.116,.344,feeding.time))*feeding.weight:0;
  U.finBeat.value=f.paddle;
  U.finPhase.value=f.phase;
- U.speed.value=.12+.77*speed;
- U.brake.value=.14+.85*hold;
+ U.speed.value=snap?.12+.77*speed:damp(U.speed.value,.12+.77*speed,12.73,dt);
+ U.brake.value=snap?.14+.85*hold:damp(U.brake.value,.14+.85*hold,10.45,dt);
  bendChain(f);
+ if(!goby&&f.q){
+   // The snout counters a fraction of the trailing fin's lateral
+   // momentum. Use the actual spine and subtract the steady bend,
+   // so the head stays quiet in a glide and at the feeding surface.
+   const line=U.vertebrae.value;
+   const free=(1.-(feeding?.weight||0))*(1.-smooth(.26,.93,hold));
+   const tip=line[21].y+.245*U.tailLag.value+.073*U.bend.value;
+   const flex=clamp(tip,-.128,.128)*(silver?.217:kind===9?.143:.263)*free;
+   const bank=.587*flex;
+   const pitch=.00234*U.effort.value*free*Math.sin(2*f.phase-.691);
+   f.q.multiply(recoil.setFromEuler(swing.set(bank,flex,pitch,'YZX')));
+   f.heading.copy(forward).applyQuaternion(f.q);
+ }
 }
 
 export const flex=/*glsl*/`

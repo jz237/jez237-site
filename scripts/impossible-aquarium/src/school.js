@@ -29,13 +29,13 @@ export function anticipate(a,b,sep){
  const radius=sx+sy;
  velocity.subVectors(a.vel,b.vel);
  delta.subVectors(a.p,b.p);
- const time=clamp(-velocity.dot(delta)/(.005+velocity.lengthSq()),0,.176);
+ const time=clamp(-velocity.dot(delta)/(.004+velocity.lengthSq()),0,b.root?.296:.214);
  side.copy(delta).addScaledVector(velocity,time);
  const gap=side.length();
- const margin=Math.max(radius*2.38,(a.size+b.size)*.336);
+ const margin=Math.max(radius*2.7,(a.size+b.size)*(b.root?.463:.389));
  if(gap>=margin||gap<=.00001)return;
  const alarm=1.-gap/margin;
- sep.addScaledVector(side,(.237+.052*Math.min(1.8,velocity.length()))*alarm*alarm/gap);
+ sep.addScaledVector(side,((b.root?.598:.286)+.071*Math.min(1.8,velocity.length()))*alarm*alarm/gap);
 }
 
 export function separate(w,group,actors,clear,snap){
@@ -79,7 +79,7 @@ export function separate(w,group,actors,clear,snap){
    }
    if(!any)break;
    for(const f of school)if(f.shifted){
-     clear(w,f.p,f.size*.37,f.kind!==0||f.p.y<1.85);
+     clear(w,f.p,f.size*.37);
      f.shifted=false;
    }
  }

@@ -18,6 +18,10 @@ const tables={
 };
 const vert=(q,i)=>v().fromArray(q,i*3);
 const modulo=(x,n)=>x-n*Math.floor(x/n);
+function heave(x){
+ x=Math.min(1,Math.max(0,x));
+ return x*x*x*(10+x*(6*x-15));
+}
 
 // Collect a small local set of triangles once. Intersect along the
 // patch normal for each new tube or clump. Small roots reach into both
@@ -126,7 +130,10 @@ export function browsing(w,f,route){
    const bite=gate(z,-.611,-.054,.036,.521)*ready;
    const hold=gate(z,-.268,-.063,.146,.424)*ready;
    const pull=gate(z,.013,.132,.153,.393)*ready;
-   const flick=gate(z,.014,.109,.151,.411)*left*ready;
+   // A sharp nip at the lip, then the weight of the body takes up the
+   // pull. Leave more time for a steeply inclined grazer to roll back.
+   const reach=(kind===7?.169:probe?.123:.134)+.008*Math.sin(2.714*seed);
+   const flick=heave((z-.004)/reach)*heave((.455-z)/(.422-reach))*left*ready;
    const retract=gate(z,.047,.214,.321,.651)*ready;
    const dart=gate(z,-.214,-.014,.014,.109)*ready;
    const fix=gate(z,-.618,-.457,.216,.423);
@@ -143,7 +150,7 @@ export function browsing(w,f,route){
    heading.copy(dir).lerp(offset.copy(axis).negate(),(probe?.16:.27)*bite);
    heading.addScaledVector(across,.051*Math.sin(seed*.993)*hold+scan*drift+flick*(probe?.027:.078));
    heading.addScaledVector(high,pitch*drift+.047*pull).normalize();
-   const roll=.113*Math.sin(e*1.414)+.039*Math.sin(4.527*e)+.082*flick;
+   const roll=.113*Math.sin(e*1.414)+.039*Math.sin(4.527*e)+.071*flick;
    q.setFromEuler(angle.set(roll,Math.atan2(-heading.z,heading.x),Math.asin(heading.y),'YZX'));
    const settle=(probe?.054:.042)+.017*Math.sin(e*2.104)+.009*Math.cos(e*3.689);
    const reverse=settle*(1.-bite)+retract*.013+(1.-dart)*bite*.009+.094*alarm;
