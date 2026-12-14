@@ -370,7 +370,7 @@ export function stage(canvas,{test=false}={}){
          const h=cups.geometry;
          const metric=pixels*quality*s.radius/Math.max(.063,s.center.distanceTo(cam.position)-s.radius*.653);
          cups.visible=!distant&&metric>(cups.visible?227:283);
-         if(cups.visible&&cups.userData.detail)cups.userData.detail(cam,pixels*quality);
+         if(cups.visible&&cups.userData.detail)cups.userData.detail(cam,pixels*quality,g);
          else if(cups.visible)h.setIndex(metric>1540&&!secondary?h.nearIndex:metric>726?h.midIndex:h.farIndex);
        }
        patch.frustumCulled=!distant;

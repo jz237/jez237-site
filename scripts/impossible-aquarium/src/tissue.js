@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {v,TAU,up,mix,put,col,smooth,clamp,rng} from './base.js';
+import {grainMap} from './sclerites.js';
+import {lifting} from './fan-current.js';
 import {lattice} from './ridges.js';
 import {common,lens,marine} from './light.js';
 
@@ -126,18 +128,10 @@ export class MeshBatch{
    }
  }
 }
-const vertex=common+lens+`
+const vertex=common+lens+lifting+`
 attribute vec3 aCol;
 attribute vec4 life;
 attribute vec3 relief;
-attribute vec2 fanFlow;
-vec3 bendFan(vec3 q,float flex,float phase){
-  vec3 stream=current(q,time*.71,surge);
-  vec3 edge=vec3(sin(time*1.81+q.x*7.3+phase),sin(time+q.z*6.),cos(q.y*8.1-time*1.31));
-  vec3 diff=q-activeTouch.xyz;
-  vec3 tap=activeTouch.w*diff/(.19+dot(diff,diff));
-  return flex*(stream+.2*edge+tap+vec3(0.,(1.-day)*.39+fract(phase)*.11,0.));
-}
 varying vec3 P,N,pigment,local;
 varying vec4 meta;
 void main(){
@@ -146,17 +140,6 @@ void main(){
   if(life.x==2.){
     local=q;
     q+=bendFan(q,life.z,life.w);
-  }else if(life.x==16.){
-    #ifdef USE_INSTANCING_COLOR
-      float food=sin(dot(instanceMatrix[3].xyz,vec3(32.1,51.,231.7)));
-      float rise=.721+.257*food+.19*sin(time*1.37+food+life.w)+.13*(1.-day);
-      if(life.y>.482){
-        float t=smoothstep(.48,.96,life.y);
-        q.xz*=1.+(.864*rise-.557)*t;
-        q.y=.619+(q.y-.619)*rise+.069*t*sin(.963*time+life.w*6.28);
-        q.x+=.228*t*t*cos(1.16*time+food*5.8+.756*life.w);
-      }
-    #endif
   }else if(life.x==15.){
     #ifdef USE_INSTANCING_COLOR
       vec3 origin=instanceMatrix[3].xyz;
@@ -199,7 +182,6 @@ void main(){
       N=normalize(mat3(modelMatrix*instanceMatrix)*normal);
     #endif
     P=(modelMatrix*instanceMatrix*vec4(q,1.)).xyz;
-    if(life.x==16.)P+=bendFan(P,fanFlow.x,fanFlow.y);
   #else
     N=normalize(mat3(modelMatrix)*normal);
     P=(modelMatrix*vec4(q,1.)).xyz;
@@ -207,7 +189,7 @@ void main(){
   gl_Position=projectWet(P);
 }`;
 const fragment=common+marine+`
-uniform sampler2D calyx,discs,foliosa,relic,rows;
+uniform sampler2D calyx,discs,foliosa,relic,rows,rods;
 varying vec3 P,N,pigment,local;
 varying vec4 meta;
 void main(){
@@ -340,18 +322,24 @@ void main(){
    c+=vec3(.104,.047,.022)*spots+.051*pigment*rim;
    c+=vec3(.087,.051,.033)*pale+.043*pigment*through;
    n=normalize(n+.361*vec3(grain.gb-.5,peel.b-.5)+.411*(micro-.5));
-   ao=.69+.172*peel.g+.094*grain.r;
+   vec3 weight=n*n;
+   weight=weight*weight;
+   weight/=max(.001,weight.x+weight.y+weight.z);
+   vec3 plane=local*46.27;
+   vec4 yz=texture2D(rods,plane.yz);
+   vec4 xz=texture2D(rods,plane.xz+.461);
+   vec4 xy=texture2D(rods,plane.xy+.139);
+   vec4 calcium=weight.x*yz+weight.y*xz+weight.z*xy;
+   vec3 etched=vec3(.0,yz.rg-.5)*weight.x+
+     vec3(xz.r-.5,.0,xz.g-.5)*weight.y+vec3(xy.rg-.5,.0)*weight.z;
+   float near=1.-smoothstep(.0071,.061,length(fwidth(plane)));
+   n=normalize(n-etched*(.491+.616*near));
+   c*=.862+.472*calcium.b;
+   c+=vec3(.214,.087,.051)*calcium.a*(.28+near);
+   c+=vec3(.183,.137,.081)*near*smoothstep(.389,.838,calcium.a+.293*calcium.b);
+   ao=.629+.162*peel.g+.091*grain.r+.123*calcium.b;
    tissue=.316+.23*tips;
    emissive=pigment*(.013+.086*spots+.02*tips);
- }else if(kind==16.){
-   float arms=smoothstep(.31,.836,h);
-   float fade=smoothstep(.061,.47,h);
-   c*=.783+.21*fine.g+.162*grains;
-   c=mix(c,vec3(.94,.813,.629),.631*arms);
-   c+=.136*rim*vec3(.9,.729,.513)*fade;
-   ao=.526+.427*fade;
-   tissue=.72;
-   emissive=pigment*(.054+.163*h);
  }else if(kind==3.){
    // Cylindrical coordinates keep pigment still on a bending shaft. A
    // broken white girdle lies across the widest part of the raised tip.
@@ -514,4 +502,4 @@ void main(){
  if(P.y< -4.2)outLight*=1.-.93*reveal;
  gl_FragColor=oceanColor(outLight,P);
 }`;
-export const colonyShader=U=>new T.ShaderMaterial({uniforms:{...U,rows:{value:lattice()},foliosa:{value:U.coats?.value.foliosa},discs:{value:U.coats?.value.micromussa}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+export const colonyShader=U=>new T.ShaderMaterial({uniforms:{...U,rods:{value:grainMap()},rows:{value:lattice()},foliosa:{value:U.coats?.value.foliosa},discs:{value:U.coats?.value.micromussa}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});

@@ -18,6 +18,7 @@ import pair from './data/note-pair.webp';
 import anemone from './data/note-anemone.webp';
 import torch from './data/note-torch.webp';
 import fan from './data/note-fan.webp';
+import lace from './data/note-lace.webp';
 import silver from './data/note-silver.webp';
 import copperband from './data/note-copperband.webp';
 import probe from './data/note-probe.webp';
@@ -51,6 +52,7 @@ const details=[
  ['shelves',shelves,'The rose shelf','Brush the polyps and watch them hide.'],
  ['spirals',spirals,'Christmas tree worms','Tap the gold plumes. Watch the lids close.'],
  ['fan',fan,'The scarlet sea fan','Find the little white polyps.'],
+ ['lace',lace,'Eight white arms','Touch a feather and watch it fold.'],
  ['copperband',copperband,'Copperband butterflyfish','Find the notch in its dorsal fin.'],
  ['probe',probe,'At the worm tubes','Watch the fans fold out of reach.'],
  ['goby',goby,'The sand sifter','Watch the grains fall from its gills.'],

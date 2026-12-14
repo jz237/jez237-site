@@ -184,5 +184,10 @@ export function plant(engine,stone){
    mesh.userData.colony=true;
    list.push(mesh);
  }
- return {items:occupied,sites:meta,list:list.concat(patch.stone)};
+ const fans=patch.stone.filter(m=>m.name==='Sea fan').map(m=>m.userData.buds);
+ function fronds(ray,far){
+   for(const fan of fans)if(fan.visible)far=fan.userData.contact(ray,far);
+   return far;
+ }
+ return {items:occupied,sites:meta,list:list.concat(patch.stone),fans,fronds};
 }

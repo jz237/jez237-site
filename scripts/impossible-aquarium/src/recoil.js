@@ -2,6 +2,7 @@
 // soft tissue time to bend and recover. Interpolate within the same
 // small patch, so a fast drag still leaves its first crowns curling.
 import * as T from 'three';
+import {relax} from './fan-current.js';
 import {unit,smooth} from './base.js';
 
 export function recoil(w){
@@ -40,6 +41,7 @@ export function recoil(w){
    }
    U.waftCount.value=n;
    w.garden?.shelves.current(t,reset);
+   relax(U,reset);
  }
  return {cycle,touch};
 }

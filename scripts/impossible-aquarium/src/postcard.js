@@ -37,9 +37,13 @@ export function viewLink(app,pose,aspect,ev){
  // extensions of the two grids of tissue, without a touch location.
  const shelves=U.reflex.value.flatMap(m=>m.toArray());
  const moving=shelves.some(x=>x>.00001);
- const floats=[...world,...chars,feeding||0,...host,...(moving?shelves:[]),...extras];
+ const frill=U.frill.value.toArray(),feather=frill.some(x=>x>.00001);
+ // The last nine numbers describe the fan's bend. Leave enough
+ // room for short links even with many folded worms elsewhere.
+ if(feather&&extras.length>178)extras.length=178;
+ const floats=[...world,...chars,feeding||0,...host,...(moving||feather?shelves:[]),...(feather?frill:[]),...extras];
  const a=new Uint8Array(1+8*lens.length+4*floats.length),dv=new DataView(a.buffer);
- a[0]=moving?6:5;
+ a[0]=feather?7:moving?6:5;
  lens.forEach((x,i)=>dv.setFloat64(1+8*i,x,true));
  floats.forEach((x,i)=>dv.setFloat32(1+8*lens.length+4*i,x,true));
  return site+tag+btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -55,7 +59,7 @@ export function readLink(hash){
    const actors=a[0]>=4?8:cast;
    const animalLen=7+(a[0]===1?4:swims.length);
    const begin=1+cameraLen*8,need=begin+4*(sceneLen+animalLen*actors);
-   if((a[0]<1||a[0]>6)||a.length<need||(a.length-begin)%4)return;
+   if((a[0]<1||a[0]>7)||a.length<need||(a.length-begin)%4)return;
    const d=new DataView(a.buffer);
    const lens=Array.from({length:cameraLen},(_,i)=>d.getFloat64(1+i*8,true));
    const state=Array.from({length:(a.length-begin)/4},(_,i)=>d.getFloat32(begin+i*4,true));
@@ -83,16 +87,18 @@ export function readLink(hash){
    if(![0,1,7].includes(feeding))return;
    const [pressure,missed]=a[0]>=5?state.slice(first+1,first+3):[0,0];
    if(!bounds(pressure,0,1.55)||![0,1].includes(missed))return;
-   const shelves=a[0]===6?state.slice(first+3,first+21):[];
-   if(a[0]===6&&(shelves.length!==18||!shelves.every(x=>bounds(x,0,1.55))))return;
-   const extras=state.slice(first+(a[0]===6?21:a[0]===5?3:a[0]>=3?1:0));
+   const shelves=a[0]>=6?state.slice(first+3,first+21):[];
+   if(a[0]>=6&&(shelves.length!==18||!shelves.every(x=>bounds(x,0,1.55))))return;
+   const frill=a[0]===7?state.slice(first+21,first+30):[];
+   if(a[0]===7&&(frill.length!==9||!frill.every(x=>bounds(x,0,1.55))))return;
+   const extras=state.slice(first+(a[0]===7?30:a[0]===6?21:a[0]===5?3:a[0]>=3?1:0));
    if(!extras.every(x=>Math.abs(x)<=1e9))return;
    const folded=a[0]>=4?extras.slice(10):[];
    if(folded.length%3)return;
    for(let i=0;i<folded.length;i+=3){
       if(!Number.isInteger(folded[i])||!bounds(folded[i],0,2047)||!bounds(folded[i+1],0,7)||!bounds(folded[i+2],0,1))return;
    }
-   return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras,folded,feeding,pressure,missed,shelves};
+   return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras,folded,feeding,pressure,missed,shelves,frill};
  }catch{return}
 }
 export function applyView(app,shot){
@@ -125,6 +131,7 @@ export function applyView(app,shot){
  });
  w.garden.sway.cycle(shot.e,true);
  U.hearth.value.w=shot.pressure||0;
+ if(shot.frill?.length)U.frill.value.fromArray(shot.frill);
  if(shot.shelves?.length)U.reflex.value.forEach((m,i)=>m.fromArray(shot.shelves,9*i));
  w.hosts?.contact();w.hosts?.meal.update(shot.e,true,!!shot.missed);
  w.garden.spirals.recall(shot.folded||[],shot.e);

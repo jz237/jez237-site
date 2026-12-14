@@ -1,6 +1,8 @@
 // The primary veins form a pleated sheet. Finer branches fuse with a
 // neighbour where they touch. Both sides carry rows of feeding polyps.
 import * as T from 'three';
+import {exposed,count,skin,sub} from './sclerites.js';
+import {fringe} from './pinnules.js';
 import {v,col,TAU,up,mix,smooth,rng,PI} from './base.js';
 import {Growth} from './growth.js';
 
@@ -9,91 +11,45 @@ const flame=[0xff7841,0xff69ac,0xffab4a,0xe2a0ff,0xfcb963,0xff552e,0xff6672];
 const horn=col(0x523322),milk=col(0xffefcd);
 const radial=(a)=>v(Math.cos(a),0,Math.sin(a));
 
-function polyp(){
- const K=9;
- const B=new Growth(K*6+8*5*6),q=v(),hue=col(0);
- const lip=[[-.511,.681,.43],[.183,.961,.65],[.517,.811,.926],[.71,.673,1.094],[.674,.441,.746],[.619,.021,.261]];
- for(let j=0;j<lip.length;j++){
-   const [y,r,l]=lip[j];
-   for(let i=0;i<K;i++){
-     const a=TAU*i/K;
-     q.set(r*Math.cos(a),y+.05*r*Math.cos(3*a),-r*Math.sin(a));
-     hue.setRGB(l,l,l);
-     B.sample(q,hue,16,.451*j/5,0,.58);
-   }
+// Reconstruct the triangle under the polyp at all three sampling
+// distances. At a bend the chord across two rings can lie well below
+// the original skin. Do not let the little mouths float above it.
+function anchor(B,form,leaf,grade){
+ const [first,K,N,width,rows]=form;
+ const use=rows||null;
+ const s=leaf.layer;
+ let u0=Math.floor(s),u1=u0+1;
+ if(use){
+   let j=1;
+   while(j<use.length-1&&s>use[j])j++;
+   u0=use[j-1];u1=use[j];
  }
- B.close(0,K,[5,[0,1,3,5]],[3,[0,2,5]]);
- // Eight arms curl back into the current. The outer two rows can extend
- // independently of the bulb on the shaft.
- for(let i=0;i<8;i++){
-   const a=TAU*i/8,begin=B.count,c=Math.cos(a),s=Math.sin(a);
-   const length=1.132+.184*Math.sin(i*3.93);
-   for(let j=0;j<6;j++){
-     const t=j/5,h=.639+(.31+.289*Math.sin(2.79*i))*t+.231*Math.sin(t*PI);
-     for(let k=0;k<5;k++){
-       const r=[.167,.177,.159,.136,.097,.019][j];
-       const u=r*Math.cos(TAU*k/5),z=r*Math.sin(TAU*k/5);
-       const x=.397+t*length+u*.317;
-       q.set(c*x+s*z,h-u*.64,-s*x+c*z);
-       hue.setRGB(1.,1.,1.);
-       B.sample(q,hue,16,.497+.503*t,0,.151*i);
-     }
-   }
-   B.close(begin,5,[3,[0,2,5]],[0]);
+ const t=Math.max(.0,Math.min(1.,(s-u0)/(u1-u0)));
+ const turn=leaf.turn*K;
+ let l=0,h=1;
+ for(let i=0;i<width;i++){
+    h=Math.round((i+1)*K/width);
+    if(turn<=h)break;
+    l=h;
  }
- return B.finish(new T.Group(),null,'Octocoral polyp',0,0,0).geometry;
-}
-function fringe(patch,list,id){
- // Split along the reef, in a few broad bands. The polyps near a
- // passing lens can be inspected without drawing every distal arm at
- // full resolution on the other side of the fan.
- const party=new T.Group(),bands=new Map();
- party.count=list.length;party.name='Gorgonian polyps';
- for(const item of list){
-   const {point}=item;
-   const key=Math.floor(point.x/.68)+128*Math.floor(point.y/.64)+16384*Math.floor(point.z/.89);
-   if(!bands.has(key))bands.set(key,[]);
-   bands.get(key).push(item);
+ const x=(turn-l)/(h-l);
+ const a=first+u0*K,b=first+u1*K;
+ const left=a+l,right=b+h%K,mid=x>t?a+h%K:b+l;
+ const wa=1.-Math.max(x,t),wc=Math.min(x,t),wb=1.-wa-wc;
+ const p=B.p,src=B.life;
+ const f=T.DataUtils.fromHalfFloat;
+ const flex=f(src[4*left+2])*wa+f(src[4*mid+2])*wb+f(src[4*right+2])*wc;
+ const q=leaf.point,hole=leaf.height*.212;
+ q.set(
+    p[3*left]*wa+p[3*mid]*wb+p[3*right]*wc,
+    p[3*left+1]*wa+p[3*mid+1]*wb+p[3*right+1]*wc,
+    p[3*left+2]*wa+p[3*mid+2]*wb+p[3*right+2]*wc
+ ).addScaledVector(leaf.out,-hole);
+ if(grade===0)leaf.flex=flex;
+ else {
+   const j=4*(grade-1);
+   q.toArray(leaf.coarse,j);leaf.coarse[j+3]=flex;
  }
- for(const band of bands.values())party.add(leaf(patch,band,id));
- party.userData.detail=(cam,pixels)=>{
-   for(const cluster of party.children){
-     const g=cluster.geometry,s=cluster.boundingSphere;
-     const dist=Math.max(.069,s.center.distanceTo(cam.position)-.491*s.radius);
-     const px=pixels*.00268/dist;
-     cluster.visible=px>(cluster.visible?.532:.633);
-     if(cluster.visible){
-       const level=px>(g.index===g.nearIndex?4.51:5.221)?g.nearIndex:px>(g.index!==g.farIndex?1.61:1.957)?g.midIndex:g.farIndex;
-       g.setIndex(level);
-     }
-   }
- };
- party.visible=false;
- patch.root.add(party);
- return party;
-}
-function leaf(patch,list,id){
- const form=patch.gorgonian||(patch.gorgonian=polyp());
- const g=new T.BufferGeometry();
- for(const [k,a] of Object.entries(form.attributes))g.setAttribute(k,a);
- for(const k of ['nearIndex','midIndex','farIndex','boundingSphere'])g[k]=form[k];
- const tether=new T.InstancedBufferAttribute(new Float32Array(2*list.length),2);
- g.setAttribute('fanFlow',tether);g.setIndex(g.farIndex);
- const polyps=new T.InstancedMesh(g,patch.shader,list.length);
- polyps.name='Gorgonian polyps';
- const o=new T.Object3D();
- for(let i=0;i<list.length;i++){
-   const {point,out,radius,height,flex,color,spin}=list[i];
-   o.quaternion.setFromUnitVectors(up,out);
-   o.rotateY(spin);
-   o.position.copy(point);
-   o.scale.set(radius,height,radius);
-   o.updateMatrix();polyps.setMatrixAt(i,o.matrix);polyps.setColorAt(i,color);
-   tether.setXY(i,flex,id);
- }
- polyps.computeBoundingSphere();polyps.boundingSphere.radius+=.25;
- polyps.visible=false;
- return polyps;
 }
 
 export function fan(rock,R,p,n,S,index,patch,yaw){
@@ -111,8 +67,9 @@ export function fan(rock,R,p,n,S,index,patch,yaw){
  function stem(a,m,b,y,z,wide,narrow,order,c0,c1){
    const K=order>=5?11:order>=2?9:order>=0?8:fineWeb?8:5;
    const rows=order>=3||order<0&&fineWeb?9:5;
-   total+=K*(rows+(order>=0?4:0));
-   strands.push({a,m,b,y,z,wide,narrow,order,c0,c1,K,rows});
+   const fine=fineWeb&&exposed(a,m,b);
+   total+=fine?count(rows):K*(rows+(order>=0?4:2));
+   strands.push({a,m,b,y,z,wide,narrow,order,c0,c1,K,rows,fine});
  }
  function arm(x,y,angle,len,width,k,shade,root){
    const a=angle*.91+R(-.11,.11);
@@ -191,7 +148,8 @@ export function fan(rock,R,p,n,S,index,patch,yaw){
  function lay(){
    const B=new Growth(total),q=v(),point=v(),tangent=v(),lateral=v(),depth=v(),dye=col(0),surface=col(0);
    const across=v(),arc=v(),arch=v();
-   for(const {a,m,b,y,z,wide,narrow,order,c0,c1,K,rows} of strands){
+   for(const {a,m,b,y,z,wide,narrow,order,c0,c1,K,rows,fine} of strands){
+     const base=buds.length;
      const begin=B.count,primary=order>=0,raised=order>2;
      const jitter=tissue(0,TAU);
      const span=a.distanceTo(b);
@@ -199,7 +157,8 @@ export function fan(rock,R,p,n,S,index,patch,yaw){
      const bend=wide*(primary?.361:1.35)+span*(primary?.016:.038);
      arc.copy(across).multiplyScalar(Math.sin(jitter)*bend).addScaledVector(w,.526*Math.cos(jitter)*bend);
      arch.copy(w).multiplyScalar(.67*wide*Math.sin(1.764*jitter)).addScaledVector(across,bend*.217*Math.cos(1.4*jitter));
-     const first=primary?-2:0,end=primary?rows+2:rows;
+     const caps=primary||fine?2:1;
+     const first=-caps,end=rows+caps,profile=fine?[]:null;
      let last=v(),r0=0;
      for(let j=first;j<end;j++){
        const slot=Math.min(rows-1,Math.max(0,j));
@@ -222,22 +181,26 @@ export function fan(rock,R,p,n,S,index,patch,yaw){
        const shoulder=Math.pow(Math.abs(2.*s-1.),3.);
        const size=mix(wide,narrow,s)*(primary?.934+.129*ridge:.583+.207*ridge+.358*shoulder);
        const distance=j-slot;
-       const r=size*(Math.abs(distance)===2?.014:distance?.78:tissue(.909,1.074));
-       if(distance)point.addScaledVector(tangent,size*distance*.527);
-       if(!primary&&j===0)point.addScaledVector(tangent,-size*.847);
-       if(!primary&&j===rows-1)point.addScaledVector(tangent,size*.816);
+       const r=size*(Math.abs(distance)===caps?.009:distance?.78:tissue(.909,1.074));
+       if(distance)point.addScaledVector(tangent,size*distance*(caps===2?.527:.756));
+       if(!primary&&j<=0)point.addScaledVector(tangent,-size*.847);
+       if(!primary&&j>=rows-1)point.addScaledVector(tangent,size*.816);
        if(j>0&&j<rows-1){
          if(order>2&&j%2===1){
            point.addScaledVector(depth,r*tissue(-.28,.28)).addScaledVector(lateral,r*tissue(-.18,.18));
          }
        }
-       dye.copy(c0).lerp(c1,s).lerp(horn,.049+.133*ridge).multiplyScalar(tissue(.833,1.034)*(.783+.296*ridge));
+       // Preserve the growth sequence on adjoining stems when adding
+       // the small rounded ends to the lateral twigs.
+       const closure=!primary&&distance!==0;
+       dye.copy(c0).lerp(c1,s).lerp(horn,.049+.133*ridge).multiplyScalar((closure?.978:tissue(.833,1.034))*(.783+.296*ridge));
+       if(fine)profile.push({p:point.clone(),u:lateral.clone(),z:depth.clone(),s,h,r,dye:dye.clone()});
        for(let i=0;i<K;i++){
          const phi=TAU*i/K;
          const thickness=r*(1.+.097*Math.sin(3*phi+4*s+jitter)+.049*Math.cos(5*phi-4*s));
          q.copy(point).addScaledVector(lateral,Math.cos(phi)*thickness*1.08).addScaledVector(depth,.813*Math.sin(phi)*thickness);
-         surface.copy(dye).multiplyScalar(tissue(.924,1.132));
-         B.sample(q,surface,2,h,flow*h*h,seed);
+         surface.copy(dye).multiplyScalar(closure?1:tissue(.924,1.132));
+         if(!fine)B.sample(q,surface,2,h,flow*h*h,seed);
        }
        if(j>0&&j<rows&&h>.133&&(primary||tissue()<(order===-1?.73:fineWeb?.51:.273))){
          const dist=last.distanceTo(point);
@@ -247,17 +210,24 @@ export function fan(rock,R,p,n,S,index,patch,yaw){
            const spin=raised?TAU*.381966*(j*count+k):((j+k)%2)*PI;
            const az=spin+tissue(-.64,.64)+(raised?jitter:0);
            const out=lateral.clone().multiplyScalar(Math.cos(az)).addScaledVector(depth,Math.sin(az)).addScaledVector(tangent,tissue(.06,.561)).normalize();
-           const root=last.clone().lerp(point,t).addScaledVector(out,.517*rad);
            const sz=Math.min(rad*(primary?1.2:1.178),tissue(.00162,.00334)*(primary?1.23:.883));
-           const H=mix(y,z,(j-1+t)/(rows-1));
+           const layer=(j-1+t-first)*(fine?sub:1);
+           const turn=az/TAU-Math.floor(az/TAU);
            const hue=dye.clone().lerp(cap,tissue(.064,.348)).multiplyScalar(tissue(.726,1.119));
-           buds.push({point:root,out,radius:sz,height:sz*tissue(1.298,1.971),flex:flow*H*H,color:hue,spin:jitter+az});
+           buds.push({point:v(),out,radius:sz,height:sz*tissue(1.298,1.971),flex:0,color:hue,spin:jitter+az,layer,turn,coarse:new Array(8)});
          }
        }
        r0=r;last.copy(point);
      }
-     const lower=primary?(rows===9?[0,2,4,6,8,10,12]:[0,2,4,6,8]):(rows===9?[0,2,4,6,8]:[0,2,4]);
-     B.close(begin,K,[raised?6:primary?5:fineWeb?4:3,lower],[raised?5:primary?4:3,primary?lower:[0,rows-1]]);
+     if(fine)skin(B,profile,seed,jitter,flow);
+     else{
+       const lower=primary?(rows===9?[0,2,4,6,8,10,12]:[0,2,4,6,8]):(rows===9?[0,1,3,5,7,9,10]:[0,1,3,5,6]);
+       B.close(begin,K,[raised?6:primary?5:fineWeb?4:3,lower],[raised?5:primary?4:3,primary?lower:[1,rows]]);
+     }
+     for(let level=2;level>=0;level--){
+       const form=B.table[level].at(-1);
+       for(let i=base;i<buds.length;i++)anchor(B,form,buds[i],level);
+     }
    }
    const mesh=B.finish(patch.root,patch.shader,'Sea fan',317,1004,.237);
    mesh.userData.buds=fringe(patch,buds,seed);

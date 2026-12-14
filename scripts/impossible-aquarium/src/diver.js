@@ -121,7 +121,7 @@ export function diver(w,app){
    screen.set(x/innerWidth*2-1,1-y/innerHeight*2);
    ray.setFromCamera(screen,camera);
    const inside=clearance(w.U,camera.position)<-.01;
-   let loc=inside?ray.ray.at(w.garden.shelves.contact(ray,reach(ray.ray)),v()):touchWater(w.U,ray.ray);
+   let loc=inside?ray.ray.at(w.plants.fronds(ray.ray,w.garden.shelves.contact(ray,reach(ray.ray))),v()):touchWater(w.U,ray.ray);
    if(!loc)return;
    const wet=w.gap(loc);
    if(!inside||wet>-.061){
