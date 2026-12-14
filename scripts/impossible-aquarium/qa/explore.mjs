@@ -77,7 +77,10 @@ async function desktop(){
  await m.move(671,411);await m.down();await m.move(879,385,{steps:18});await m.up();await wait(857);
  let orbit=await check('follow-orbit',true);assert.equal(orbit.buddy,fish.buddy);
  await hold('d',515);const unhooked=await check('release');assert.equal(unhooked.buddy,undefined);
- await key('7');await wait(930);await key('b');
+ // The night chapter follows different numbers of daylight scenes in the two cuts.
+ await key('c');
+ await p.locator('#chapterList button').filter({hasText:'The ocean remembers'}).click();
+ await wait(930);await key('b');
  await m.move(396,469);await m.down();
  for(let j=1;j<47;j++)await m.move(392+j*11,406+84*Math.sin(.264*j));
  await m.up();await wait(300);

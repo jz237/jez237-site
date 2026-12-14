@@ -20,20 +20,23 @@ try{
  await p.goto(url);await p.waitForSelector('[data-ready=yes]',{timeout:45000});
  log.load=Date.now()-begin;
  await p.locator('#watch').click();
- Object.assign(log,await p.evaluate(()=>({renderer:reef.gpu,version:reef.version,handheld:reef.engine.mobile})));
+ Object.assign(log,await p.evaluate(()=>({renderer:reef.gpu,version:reef.version,end:reef.end,handheld:reef.engine.mobile})));
  console.log(log.renderer,log.version,log.load+' ms');
  if(o.quality)await p.evaluate(q=>{
     const element=document.getElementById('quality');element.value=q;
     element.dispatchEvent(new Event('change'));
  },o.quality);
  await p.keyboard.press('h');
- for(const at of o.times||[15,46,96,149,184,249,330,345,518,549,575]){
+ const stops=log.end>600?[15,96,184,249,363,496,557,1022,1276,1530,1749]:[15,46,96,149,184,249,330,345,518,549,575];
+ for(const at of o.times||stops){
+   if(typeof at!=='string'&&!(Number.isFinite(at)&&at>=0&&at<log.end))throw new RangeError('Choose a time within the current film.');
    const record=await p.evaluate(async({at,duration})=>{
      const w=reef.engine;
      const study=typeof at==='string';
      if(study){
        reef.play(87.61,true);
        reef.app.visit(at);
+       if(!reef.app.study)throw new RangeError('Expected a close-up name.');
      }else reef.play(Math.max(0,at-1.05),true);
      return await new Promise(done=>{
        let rows=[],old=0,first=0,peak=0,detail,lateFrames=[];
@@ -54,7 +57,7 @@ try{
              });
            }
            if(old>0)rows.push([+(ms-old).toFixed(2),w.scale,info.triangles,info.calls,w.U.low.value,w.U.contactDetail?.value||0]);
-           if(ms-first>1000*duration||reef.app.t>=599.95){
+           if(rows.length&&(ms-first>=1000*duration||(!study&&reef.app.t>=reef.end))){
              const data=rows.map(a=>a[0]).sort((a,b)=>a-b);
              const pct=f=>data[Math.floor(f*(data.length-1))];
              done({at,seconds:(ms-first)/1000,frames:data.length,fps:data.length*1000/(ms-first),

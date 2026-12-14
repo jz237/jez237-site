@@ -13,7 +13,9 @@ const log={views:{},errors:[],issues:0,pixels:0};
 try{
  const p=await b.newPage({viewport:o.viewport||{width:1408,height:792},isMobile:!!o.touch,hasTouch:!!o.touch});
  p.on('pageerror',e=>log.errors.push(e.message));p.on('console',c=>{if(c.type()==='error')log.errors.push(c.text().slice(0,1400))});
- await p.goto(url+'?still&clean',{timeout:47000});
+ const target=new URL(url);
+ target.searchParams.set('still','');target.searchParams.set('clean','');
+ await p.goto(target.href,{timeout:47000});
  await p.waitForSelector('[data-ready=yes]',{timeout:45000});
  log.meta=await p.evaluate(()=>{
    const w=reef.engine,r=w.renderer;
@@ -24,9 +26,11 @@ try{
      if(t&&t.texture?.type===1016&&!t.isWebGLCubeRenderTarget&&!calls.includes(t))calls.push(t);
      return before(...args);
    };
-   return {gpu:w.gpu,version:reef.version,hdr:w.hdr};
+   return {gpu:w.gpu,version:reef.version,end:reef.end,hdr:w.hdr};
  });
- const times=o.times||[83,46,19.5,1,58,154,190.11,252,307,347.6,384,417,466,512,571];
+ const times=o.times||(log.meta.end>600?
+   [83,19.5,154,252,363,496,651,852,991,1119,1276,1413.5,1498,1677,1772]:
+   [83,46,19.5,1,58,154,190.11,252,307,347.6,384,417,466,512,571]);
  for(const t of times){
    for(const mode of o.modes||['normal']){
      const label=t+'-'+mode;
