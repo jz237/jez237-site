@@ -49,7 +49,11 @@ class Form{
        const theta=TAU*i/k;
        p.copy(a).addScaledVector(u,radii[j]*Math.cos(theta)).addScaledVector(b,radii[j]*Math.sin(theta));
        this.at(p.x,p.y,p.z,part,t,flex,phase,d,w,l);
-       if(this.cord)this.cord.push(a.x,a.y,a.z);
+       if(this.cord){
+          this.cord.push(a.x,a.y,a.z);
+          this.rest.push(axis.x,axis.y,axis.z);
+       }
+       if(this.gauze)this.gauze.push(Math.cos(theta),Math.sin(theta),radii[j],this.finger);
      }
      if(j)this.ring(first-k,k);
    }
@@ -60,7 +64,8 @@ class Form{
    const g=new T.BufferGeometry();
    const attr=(name,data,n)=>g.setAttribute(name,new T.Float32BufferAttribute(data,n));
    attr('position',this.p,3);attr('tissue',this.tissue,4);attr('dye',this.dye,3);
-   if(this.cord)attr('cord',this.cord,3);
+   if(this.gauze)attr('gauze',this.gauze,4);
+   if(this.cord){attr('cord',this.cord,3);attr('rest',this.rest,3)}
    g.setIndex(this.idx);g.computeVertexNormals();g.computeBoundingSphere();
    return g;
  }
@@ -188,26 +193,31 @@ function crown(B,L,torch){
     p.y+=r*(.016*Math.sin(17*a-1.7*h)+.014*Math.cos(31*a-.8*h));
  };
  B.lathe(L<2?select(rows,[0,4,7,12]):L===2?select(rows,[0,2,4,6,8,10,12]):rows,[5,9,16,31,76][L],1,lips,.046);
- if(!torch)B.cord=B.p.slice();
+ // Material coordinates travel with the inflated tissue. Keep
+ // the angular coordinate continuous all the way around each tip.
+ B.gauze=Array(4*B.count).fill(0);
+ if(!torch){B.cord=B.p.slice();B.rest=Array(B.p.length).fill(0)}
  const R=rng(torch?9274:23811);
  const n=torch?[6,15,29,47,53][L]:[9,20,41,74,103][L];
- const k=[3,3,5,7,torch?12:16][L];
+ const k=[3,4,6,9,torch?15:22][L];
  const samples=[
  [0,.786,1],[0,.497,.873,1],[0,.332,.64,.816,.924,.974,1],
  [0,.163,.33,.49,.622,.732,.809,.854,.901,.943,.971,.989,1],
- [0,.076,.154,.232,.315,.403,.482,.55,.612,.657,.697,.737,.773,.802,.83,.854,.879,.903,.92,.938,.959,.97,.983,.994,.998,1.]
+ [0,.076,.154,.232,.315,.403,.482,.55,.612,.657,.697,.737,.773,.802,.817,.833,.85,.863,.876,.89,.903,.916,.926,.937,.949,.96,.97,.979,.986,.992,.996,.999,1.]
  ][L];
  const row=points[+torch];
  for(let j=0;j<n;j++){
+   B.finger=j;
    const {a,radius:u}=row[j];
    const start=spread*u*.861;
-   const out=u*1.059,bend=R(-.068,.107),wiggle=R(-.073,.126),seed=R();
+   const swing=torch?1:.43;
+   const out=u*1.059,bend=R(-.068,.107)*swing,wiggle=R(-.073,.126)*swing,seed=R();
    const thick=(torch?R(.041,.064):R(.036,.051))*[2.51,1.934,1.422,1.098,1][L];
    const length=torch?R(.841,1.647)-.182*u:R(.72,1.185)-.216*u;
    const path=[],width=[];
    const root=base*(.786+.08*seed);
-   const bulb=seed>.183?1.031+.109*Math.cos(34.*seed):.261;
-   const span=.076*(1.-.49*seed);
+   const bulb=seed>.183?.947+.153*Math.cos(34.*seed):.151;
+   const span=.076*(1.-.49*seed)*swing;
    for(const t of samples){
      const r=mix(start,out,t)+bend*Math.sin(t*PI);
      const q=vec(a+wiggle*Math.sin(t*3.21),r,root+length*t+.029*Math.sin(t*PI));
@@ -216,11 +226,12 @@ function crown(B,L,torch){
      // A smooth ampulla folds into a narrow, coloured nipple. Vary
      // the shoulder and inflation independently of shaft thickness.
      if(!torch){
-       const y=t+.019*Math.cos(seed*34);
-       w+=bulb*smooth(.501,.827,y)*(1.-smooth(.846,.978,y));
-       w-=.163*smooth(.843,.975,t);
+       const y=t+.024*Math.cos(seed*34);
+       w+=bulb*smooth(.487,.792,y)*(1.-smooth(.817,.955,y));
+       w+=.039*Math.sin(11.*t+17.*seed)+.019*Math.cos(28.*t+13.*seed);
+       w-=.143*smooth(.81,.971,t);
      }else w+=.351*smooth(.756,.917,t);
-     const cap=1.-Math.min(.123,(torch?1.079:.661)*thick/length);
+     const cap=1.-Math.min(.123,(torch?1.079:.653)*thick/length);
      if(t>cap)w*=Math.max(.047,Math.sqrt(1.-((t-cap)/(1.-cap))**2));
      if(L<2&&t===1)w=torch?.467:.314;
      path.push(q);width.push(w*thick);
@@ -230,7 +241,7 @@ function crown(B,L,torch){
      const edge=smooth(torch?.927:.915,.996,t);
      return [.031+.223*t+.716*bulb,(torch?.419:.114)*edge,.331+.32*t+.296*bulb];
    };
-   B.stem(path,width,k,2,dye,seed,(torch?.297:.144)*(.89+.24*seed),0,1,samples);
+   B.stem(path,width,k,2,dye,seed,(torch?.297:.111)*(.89+.24*seed),0,1,samples);
  }
 }
 

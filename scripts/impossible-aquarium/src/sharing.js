@@ -66,11 +66,12 @@ function tentacles(host){
    gather=.081*(.5+.5*sin(tide*.49+x*1.87))+.197*(1-day)+.618*smooth(.147,.651,stir);
  }
  const moving=mix(1,.989,.43);
- function tip(out,{tip,flex,seed},t){
-    const tx=sin(shimmer-1.344+1.362*seed),tz=cos(shimmer*.831-1.137-1.237*seed);
-    const u=(.973*stream.x+.56*tx+.129*cos(2.9*t+31.*seed-4.166))*flex*moving;
-    const b=(.973*stream.z+.56*tz+.129*sin(3.61*t-5.1+39.713*seed))*flex*moving;
-    const rise=tip.y*(1.-.399*gather)-.283*(u*u+b*b)+.048*moving*sin(shimmer-3.75+seed*13.);
+ function place(out,{tip,flex,seed},t,h=1){
+    const tx=sin(shimmer-1.344*h+1.362*seed),tz=cos(shimmer*.831-1.137*h-1.237*seed);
+    const bend=h===1?moving:mix(h,.989*h*(2.-h),.43)*smooth(.0,.716,h);
+    const u=(.973*stream.x+.56*tx+.129*cos(2.9*t+31.*seed-4.166*h))*flex*bend;
+    const b=(.973*stream.z+.56*tz+.129*sin(3.61*t-5.1*h+39.713*seed))*flex*bend;
+    const rise=tip.y*(1.-.399*gather)-.283*(u*u+b*b)+.048*bend*sin(shimmer-3.75*h+seed*13.);
     q.set(tip.x*(1.-.423*gather)+u+.073*rise*cos(roll),rise,
           tip.z*(1.-.423*gather)+b+.073*rise*sin(roll));
     return out.copy(q).applyMatrix3(transform).add(root);
@@ -79,7 +80,7 @@ function tentacles(host){
     const y=.35*(1.-.399*gather);
     return out.set(.073*y*cos(roll),y,.073*y*sin(roll)).applyMatrix3(transform).add(root);
  }
- return {cycle,tip,mouth,stems};
+ return {cycle,tip:place,mouth,stems,scale};
 }
 
 export function provision(w,host){
@@ -91,6 +92,7 @@ export function provision(w,host){
  const nibble=fish.uniforms.nibble.value;
  const poseQ=new T.Quaternion(),poseP=v();
  const start=v(),finish=v(),spot=v(),goal=v(),reach=v(),lip=v(),cup=v(),anchor=v();
+ const tangent=v(),flank=v(),dodge=v(),route=v();
  const lift=v(),cross=v(),axis=v(),mat=new T.Matrix4(),orient=new T.Quaternion(),turn=new T.Quaternion();
  const curl=v(),dropQ=new T.Quaternion(),pickQ=new T.Quaternion();
  const lean=up.clone().addScaledVector(side,.51).normalize();
@@ -137,6 +139,31 @@ export function provision(w,host){
    for(let j=0;j<4;j++)fingers.push(order[j].stem);
    state.round=k;state.grab=grab;state.release=release;
  }
+ // Once free of the jaw, let a passing cheek deflect the food
+ // towards the anemone. This also handles a fish diving before the
+ // pickup and turning underneath the drift of the shell.
+ function part(pos,gate,rotation){
+   if(gate<=0)return;
+   const [nose,end]=U.companions.value;
+   tangent.subVectors(nose,end);
+   const line=tangent.lengthSq();
+   if(line<.000001)return;
+   spine(7.4,route).multiplyScalar(.001).applyQuaternion(rotation).add(pos);
+   flank.set(end.x,end.y,end.z);
+   const u=clamp(dodge.subVectors(route,flank).dot(tangent)/line,0,1);
+   flank.addScaledVector(tangent,u);
+   dodge.subVectors(route,flank);
+   const dist=dodge.length();
+   const gap=dist-mix(end.w,nose.w,u);
+   if(gap>.052)return;
+   // The current carries a free fragment under the belly. Keeping
+   // one side of the fish avoids a sudden flip across the backbone.
+   dodge.addScaledVector(vertical,-Math.max(0,dodge.dot(vertical)+.027)).normalize();
+   const support=Math.max(dodge.dot(nose)+nose.w,dodge.dot(end)+end.w);
+   const depth=Math.max(.0,support+.013-dodge.dot(route));
+   const drift=1.-smooth(.012,.052,gap);
+   pos.addScaledVector(dodge,gate*depth*drift);
+ }
  function update(t,snap=false,replayMiss=null){
    if(snap)lost=NaN;
    state.missed=false;
@@ -180,6 +207,12 @@ export function provision(w,host){
    }else{
       pos.lerp(lip,1.-hand).lerp(finish,pass);
       rotation.slerp(hanging(orient,fish.q,t),1.-hand).slerp(dropQ,pass);
+      if(z>.0&&z<.38){
+        // Push the shell out past the lip, then down. Work in the
+        // jaw's frame since the fish may turn as the mouth opens.
+        pos.add(lift.set(.017*gate(z,0,.111,.161,.31),-.013*gate(z,.014,.16,.21,.38),0)
+           .applyQuaternion(fish.q));
+      }
    }
    if(a<0){
       turn.setFromAxisAngle(lean,-.69*flight+.45*Math.sin(flight*3.32));
@@ -193,7 +226,8 @@ export function provision(w,host){
      turn.setFromAxisAngle(side,1.094*take);
      rotation.premultiply(turn);
    }
-   const fold=gate(z,-.379,-.015,1.844,3.947)*daylight;
+   part(pos,miss?smooth(-.42,-.1,a):smooth(.061,.39,z),rotation);
+   const fold=gate(z,miss?-.064:-.379,miss?.426:-.015,1.844,3.947)*daylight;
    const size=gate(a,-4.86,-4.21,2.089+release-grab,2.664+release-grab)*daylight;
    food.scale.setScalar(Math.max(.0001,size));food.visible=size>.003;
    state.grip=grip*daylight;state.fold=fold;state.carry=carry;
@@ -208,7 +242,7 @@ export function provision(w,host){
       const radius=j===0?.00142:.0049+j*.00341;
       goal.copy(anchor).addScaledVector(side,Math.cos(angle)*radius)
          .addScaledVector(vertical,Math.sin(angle)*radius).addScaledVector(normal,.003*j-.0004);
-      const gain=gate(z,-.379+j*.061,-.031+j*.097,1.981+j*.054,3.33+j*.217);
+      const gain=gate(z,(miss?-.064:-.379)+j*.061,(miss?.411:-.031)+j*.097,1.981+j*.054,3.33+j*.217);
       curl.subVectors(goal,reach);
       const amount=Math.min(1.,.216/Math.max(.001,curl.length()));
       curl.multiplyScalar(gain*amount*daylight);

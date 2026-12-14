@@ -33,7 +33,7 @@ for(let k=0;k<patches.length;k++){
     tip=Math.max(tip,cloud.getY(j));
  }
  for(const {m} of patch.levels){
-   for(const attr of ['position','normal','tissue','dye']){
+   for(const attr of ['position','normal','tissue','dye','cord','rest','gauze']){
      const a=m.geometry.attributes[attr];if(a)assert.ok(a.array.every(Number.isFinite));
    }
  }

@@ -7,6 +7,7 @@ import {v,up,forward,TAU,smooth,gate,mix,damp,clamp} from './base.js';
 import {buildFish} from './fish.js';
 import {propel} from './spine.js';
 import {face} from './life.js';
+import {cushions} from './ampullae.js';
 import {bearing,provision} from './sharing.js';
 
 export function partnership(w){
@@ -79,6 +80,7 @@ export function partnership(w){
    face(q,course,brush+.087*attention);
  }
  const meal=provision(w,{pair,root,side,vertical,normal,estimate,frame,crowns,choice,matrix});
+ const arms=cushions(w,crowns,choice,meal);
  function contact(){
    for(let i=0;i<2;i++){
       const {p,heading,size}=pair[i];
@@ -142,5 +144,5 @@ export function partnership(w){
    }
    contact();meal.update(e,snap);
  }
- return {swim,pair,root,normal,radius,side,vertical,frame,contact,meal};
+ return {swim,pair,root,normal,radius,side,vertical,frame,contact,meal,arms};
 }

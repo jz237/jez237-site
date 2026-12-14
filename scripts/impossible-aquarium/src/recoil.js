@@ -31,7 +31,7 @@ export function recoil(w){
    for(const a of pending){
       const age=t-a.end;
       if(age<0||age>4.09||a.weight===0)continue;
-      const value=a.weight*smooth(.0,.263,t-a.start)*Math.exp(-1.78*Math.max(0,age-.214));
+      const value=a.weight*smooth(.0,.472,t-a.start)*Math.exp(-1.78*Math.max(0,age-.361));
       if(value<.00061)continue;
       const {x,y,z}=a.p;
       bands.value[n++].set(x,y,z,value);

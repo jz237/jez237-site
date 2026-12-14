@@ -30,14 +30,30 @@ try{
  for(const at of o.times||[15,46,96,149,184,249,330,345,518,549,575]){
    const record=await p.evaluate(async({at,duration})=>{
      const w=reef.engine;
-     reef.play(Math.max(0,at-1.05),true);
+     const study=typeof at==='string';
+     if(study){
+       reef.play(87.61,true);
+       reef.app.visit(at);
+     }else reef.play(Math.max(0,at-1.05),true);
      return await new Promise(done=>{
-       let rows=[],old=0,first=0;
+       let rows=[],old=0,first=0,peak=0,detail,lateFrames=[];
        function step(ms){
-         if(reef.app.t>=at){
+         if(study?reef.app.e>reef.app.study.start+.883:reef.app.t>=at){
            const info=w.renderer.info.render;
            if(!first)first=ms;
-           if(old>0)rows.push([+(ms-old).toFixed(2),w.scale,info.triangles,info.calls,w.U.low.value]);
+           const since=reef.app.e-(reef.app.study?.start||0);
+           if(ms-old>24&&old)lateFrames.push([+since.toFixed(4),+(ms-old).toFixed(2),info.triangles,info.calls,w.renderer.info.programs.length]);
+           if(info.triangles>peak){
+             peak=info.triangles;
+             detail=w.garden.patches.map(p=>{
+                let count=0,triangles=0;
+                for(const {m} of p.levels){
+                   count+=m.count;triangles+=m.count*m.geometry.index.count/3;
+                }
+                return [count,triangles];
+             });
+           }
+           if(old>0)rows.push([+(ms-old).toFixed(2),w.scale,info.triangles,info.calls,w.U.low.value,w.U.contactDetail?.value||0]);
            if(ms-first>1000*duration||reef.app.t>=599.95){
              const data=rows.map(a=>a[0]).sort((a,b)=>a-b);
              const pct=f=>data[Math.floor(f*(data.length-1))];
@@ -45,6 +61,8 @@ try{
                median:pct(.5),p95:pct(.95),p99:pct(.99),max:pct(1),late:data.filter(t=>t>25).length,
                scale:Math.min(...rows.map(a=>a[1])),triangles:Math.max(...rows.map(a=>a[2])),
                draws:Math.max(...rows.map(a=>a[3])),low:rows.filter(a=>a[4]).length,
+               detail,lateFrames,
+               contacts:rows.filter(a=>a[5]>.999).length,
                heap:performance.memory?.usedJSHeapSize,textures:w.renderer.info.memory.textures,programs:w.renderer.info.programs.length});return;
            }
            old=ms;

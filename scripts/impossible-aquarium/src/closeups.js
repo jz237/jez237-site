@@ -71,7 +71,9 @@ export function closeUp(app,id,direct){
      // shoulder of the host so the fish does not hide the handover.
      const turn=smooth(1.672,3.581,elapsed);
      const wide=smooth(4.747,10.6,elapsed);
-     const pos=frame(v(),mix(.227,-.046,turn),mix(-.134,-.093,turn),mix(.493,.544,turn)).lerp(whole,wide);
+     const track=1.-smooth(-.45,2.814,elapsed);
+     const pos=frame(v(),mix(.227,-.046,turn)+.016*track,mix(-.134,-.093,turn)+.005*track,
+         mix(.493,.544,turn)+.013*track).lerp(whole,wide);
      const follow=smooth(.241,1.52,elapsed);
      const release=smooth(2.567,3.766,elapsed);
      const aim=pair[0].p.clone().lerp(state.tip,mix(.223,.597,follow))

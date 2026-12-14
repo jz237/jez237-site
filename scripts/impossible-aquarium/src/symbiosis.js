@@ -28,8 +28,33 @@ export const feedingVertex=common+lens+/*glsl*/`
  uniform int waftCount;
  attribute vec4 tissue,pointing,throat;
  #ifdef HOST
-   attribute vec3 cord;
+   attribute vec3 cord,rest;
+   uniform highp sampler2D cushion;
+   uniform float contactDetail;
+   vec4 holdAt(int i,int j){
+     return texelFetch(cushion,ivec2(clamp(i,0,14),j),0);
+   }
+   // Keep each ring circular as a tentacle bends. This is the
+   // shortest rotation from the resting tangent to the new one.
+   vec3 steering(vec3 a,vec3 b,vec3 p){
+      vec3 axis=cross(a,b);
+      return p+cross(axis,p)+cross(axis,cross(axis,p))/max(.024,1.+dot(a,b));
+   }
+   vec4 yieldAt(int row,float t,out vec3 tangent){
+      float q=t*14.;
+      int i=min(int(q),13);
+      float h=q-float(i);
+      vec4 a=holdAt(i-1,row),b=holdAt(i,row),c=holdAt(i+1,row),d=holdAt(i+2,row);
+      vec4 x=i==0?c-b:.5*(c-a),y=i==13?c-b:.5*(d-b);
+      vec4 bend=3.*(c-b)-2.*x-y,turn=x+y-2.*(c-b);
+      tangent=normalize(x.xyz+h*(2.*bend.xyz+3.*h*turn.xyz)+vec3(.0000001));
+      return b+h*(x+h*(bend+h*turn));
+   }
    uniform vec4 companions[4],reaching[4],cradle;
+ #endif
+ #ifdef BULB
+  attribute vec4 gauze;
+  varying vec3 filmSkin;
  #endif
  attribute vec3 dye;
  varying vec3 P,N,local,face;
@@ -113,52 +138,73 @@ export const feedingVertex=common+lens+/*glsl*/`
    vec3 pigment=mix(instanceColor,pointing.rgb,dye.x);
    pigment=mix(pigment,vec3(.991,.943,.862),dye.y);
    P=root+orient*p;
+   float squeeze=1.;
+   vec3 liveNormal=vec3(.0);
+   float covered=.0;
    #ifdef HOST
     if(f==2.&&part==2.&&distance(root,companions[0].xyz)<.798){
-       // A whole section moves together. Testing individual surface
-       // vertices against a passing flank would squash a fleshy tip.
-       float held=.0;
-       if(cradle.w>.0&&distance(root,cradle.xyz)<.012){
-         // Carry the same cross-section all the way around each pliant
-         // tip. Its seed survives every change in mesh resolution.
-         for(int j=0;j<4;j++){
-           if(abs(seed-reaching[j].w)<.000002){
-             float pinch=smoothstep(.21,.993,t);
-             P+=reaching[j].xyz*pinch;
-             held=cradle.w*pinch;
-             n.xz+=.226*held*n.y*normalize(position.xz+vec2(.0001));
+       if(contactDetail>.0&&distance(root,hearth.xyz)<.012)covered=contactDetail;
+       if(covered<1.){
+         // A whole section moves together. Testing individual surface
+         // vertices against a passing flank would squash a fleshy tip.
+         float held=.0;
+         if(cradle.w>.0&&distance(root,cradle.xyz)<.012){
+           // Carry the same cross-section all the way around each pliant
+           // tip. Its seed survives every change in mesh resolution.
+           for(int j=0;j<4;j++){
+             if(abs(seed-reaching[j].w)<.000002){
+               float pinch=smoothstep(.21,.993,t);
+               P+=reaching[j].xyz*pinch;
+               held=cradle.w*pinch;
+               n.xz+=.226*held*n.y*normalize(position.xz+vec2(.0001));
+             }
            }
          }
+         vec3 stem=P+orient*(cord-position)*(1.-.424*gather);
+         float skin=length(orient*(position-cord));
+         vec3 currentAxis=normalize(orient[1]);
+         for(int j=0;j<4;j+=2){
+           vec3 end=companions[j+1].xyz;
+           vec3 lengthwise=companions[j].xyz-end;
+           float path=clamp(dot(stem-end,lengthwise)/max(1.e-8,dot(lengthwise,lengthwise)),.0,1.);
+           vec3 gap=stem-(end+path*lengthwise);
+           float d=length(gap);
+           float radius=skin+mix(companions[j+1].w,companions[j].w,path);
+           float skirt=.019;
+           float tuck=smoothstep(.02,.49,t)*(1.-.979*held);
+           vec3 away=gap+.0008*currentAxis;
+           if(d<.002)away+=normalize(orient[0])*.001;
+           P+=normalize(away)*max(.0,radius+skirt-d)*tuck*
+              (1.-smoothstep(.15*radius,radius+skirt,d)*.44);
+         }
        }
-       vec3 stem=P+orient*(cord-position)*(1.-.424*gather);
-       float skin=length(orient*(position-cord));
-       vec3 currentAxis=normalize(orient[1]);
-       for(int j=0;j<4;j+=2){
-         vec3 end=companions[j+1].xyz;
-         vec3 lengthwise=companions[j].xyz-end;
-         float path=clamp(dot(stem-end,lengthwise)/max(1.e-8,dot(lengthwise,lengthwise)),.0,1.);
-         vec3 gap=stem-(end+path*lengthwise);
-         float d=length(gap);
-         float radius=skin+mix(companions[j+1].w,companions[j].w,path);
-         float skirt=.019;
-         float tuck=smoothstep(.02,.49,t)*(1.-.979*held);
-         vec3 away=gap+.0008*currentAxis;
-         if(d<.002)away+=normalize(orient[0])*.001;
-         P+=normalize(away)*max(.0,radius+skirt-d)*tuck*
-            (1.-smoothstep(.15*radius,radius+skirt,d)*.44);
+       if(covered>.0){
+          vec3 tangent;
+          vec4 lift=yieldAt(int(gauze.w+.5),t,tangent);
+          squeeze=mix(1.,lift.w,covered);
+          vec3 fixedAxis=normalize(orient*rest);
+          vec3 shell=steering(fixedAxis,tangent,orient*(position-cord));
+          liveNormal=normalize(steering(fixedAxis,tangent,orient*normal));
+          P=mix(P,lift.xyz+shell*squeeze,covered);
        }
     }
    #endif
-   N=normalize(orient*n);
+   N=normalize(mix(normalize(orient*n),liveNormal,covered));
+   #ifdef BULB
+    filmSkin=vec3(gauze.xy,gauze.z*squeeze);
+   #endif
    local=position;face=normal;
    oral=vec4(part,t,seed,s);
-   ink=vec4(pigment,dye.z);
+   ink=vec4(pigment,dye.z*(1.-.719*(1.-squeeze)));
    centre=throat.rgb;marks=vec4(instanceColor,throat.w);
    gl_Position=projectWet(P);
  }`;
 
 export const feedingFragment=common+marine+/*glsl*/`
  uniform float family;
+ #ifdef BULB
+   varying vec3 filmSkin;
+ #endif
  uniform sampler2D buttonMap,calyx;
  varying vec3 P,N,local,face;
  varying vec4 oral,ink,marks;
@@ -197,6 +243,7 @@ export const feedingFragment=common+marine+/*glsl*/`
    float micro=1.-smoothstep(.0051,.0341,sampleSize);
    float glint=.0,glowPigment=.0;
    float softness=.39;
+   vec3 scatter=vec3(.0);
    vec3 field=noise3((local.xz+local.y*vec2(.72,.083))*.192+.341*s);
    vec3 grit=noise3((P.zy+.74*P.xz)*18.3);
    body*=.733+.314*field.r+.21*grit.b;
@@ -249,34 +296,78 @@ export const feedingFragment=common+marine+/*glsl*/`
      }
      glint=.214;
    }else if(f==2.||f==3.){
-     float rim=smoothstep(.62,.94,t);
-     float band=cos(31.*t+3.712*seed);
-     float spot=grit.r*.53+.432*grit.b+.193*field.g;
      if(part>1.5){
-       float thread=cos(7.39*local.x+5.32*local.z+23.5*seed);
-       body*=.549+.306*field.g+.027*band*near+.361*seed+.077*thread;
-       float cap=smoothstep(.908,.982,t);
-       body*=1.+.23*cap-.172*smoothstep(.831,.89,t)*(1.-cap);
-       float haze=.47*max(0.,.3-dot(n,eye));
-       if(f==2.){
-          float wrap=.893+.016*seed+.006*sin(local.y*7.93+local.z*20.);
-          float band=(1.-smoothstep(.012,.027,abs(t-wrap)))*near;
-          float flush=smoothstep(wrap+.013,.978,t);
-          vec3 pigment=mix(vec3(.989,.148,.09),centre,.317);
-          body=mix(body,pigment,flush*(.517+.462*seed));
-          body+=vec3(.351,.419,.386)*band*(.36+.41*seed);
-          body*=.916+.174*smoothstep(.344,.719,field.r);
-          float beads=smoothstep(.624,.81,spot)*micro;
-          body+=.071*beads*(.217+.783*rim);
+       #ifdef BULB
+       // Each shaft has a thin outside layer over a darker column.
+       // Follow its width, angle to the lens and direction to the
+       // skylight to vary the optical path across the swollen tip.
+       bool bubble=f==2.;
+       vec2 u=filmSkin.xy/max(length(filmSkin.xy),.13);
+       float radius=filmSkin.z;
+       float width=clamp(radius*(bubble?13.:16.),.0,1.);
+       float cosV=abs(dot(n,eye)),cosL=dot(n,sun);
+       float rimV=1.-cosV;
+       float wrap=.472+.528*cosL;
+       float thickness=width*sqrt(max(.0,cosV));
+       vec3 film=exp(-thickness*vec3(2.46,1.73,1.306));
+       float facing=pow(sat(dot(n,normalize(vec3(-.613,.744,.34)))),2.);
+       float ring=.901+ .017*cos(23.711*seed)+.013*sin(1.91*u.x-2.7*u.y+3.7*seed)+.009*(field.r-.5);
+       float tip=smoothstep(ring+.009,ring+.077,t);
+       float cuff=(1.-smoothstep(.002,.038,abs(t-ring+.027)))*near;
+       float swollen=smoothstep(.421,.782,t)*(1.-smoothstep(.891,.982,t));
+       // Microscopic pale beads, axial striations and flecks of
+       // pigment. None of the colour coordinates depend on the eye.
+       float longitude=atan(u.y,u.x+1.e-5);
+       // A material-space projection keeps the smallest flecks round
+       // where a broad shoulder narrows into a point.
+       vec3 projection=face*face;projection*=projection;
+       projection/=max(.000001,projection.x+projection.y+projection.z);
+       vec3 knot=local*.874+vec3(.517*seed,.739*s,1.17*seed+s);
+       vec3 grain=noise3(knot.xy)*projection.z+noise3(knot.zy)*projection.x+noise3(knot.xz)*projection.y;
+       vec3 q=local*.27+.37*seed;
+       vec3 granule=noise3(q.yz+q.xy*.491);
+       vec3 stain=noise3(q.zx*1.61+.553*q.yz+granule.gb*.0034);
+       float ray=longitude*12.+seed*31.62+t*3.456+(stain.r-.5)*.916;
+       float keel=pow(.5+.5*cos(ray),4.);
+       float fibre=(granule.g-.464)*.427+(.5+.5*cos(ray*2.))*keel*.046;
+       float bloom=1.-smoothstep(.0,.743,t);
+       float mist=smoothstep(.617,.785,grain.b)*micro;
+       float beads=smoothstep(.648,.743,stain.b)*smoothstep(.269,.713,granule.r)*micro;
+       vec3 under=body*(.509+.461*seed+.077*swollen);
+       under=mix(under,vec3(.317,.152,.061)*(.619+.327*seed),.491*(1.-smoothstep(.216,.825,t)));
+       under*=.743+.361*granule.g+.141*grain.g+.281*fibre*micro+.147*stain.b;
+       vec3 membrane=mix(ink.rgb,centre,.28+.269*(1.-swollen));
+       membrane*=.807+.254*granule.b+.037*keel*micro+.093*grain.r;
+       if(bubble){
+          vec3 flush=mix(vec3(1.,.144,.082),centre,.137+.369*seed);
+          float hue=.429+.574*seed;
+          under=mix(under,flush*(.494+.318*wrap+.166*granule.b),hue*tip);
+          membrane=mix(membrane,mix(flush,vec3(.99,.513,.461),.261),tip);
+          membrane+=vec3(.781,.931,.857)*cuff*(.261+.519*seed);
+       }else{
+          float end=smoothstep(.773,.945,t+.015*fibre+.008*cos(4.*longitude));
+          under=mix(under,ink.rgb*.874,end);
+          membrane=mix(membrane,centre+vec3(.217,.236,.173),end*.673);
        }
-       body+=haze*centre*.331;
-       body=mix(body,centre,.345*(1.-rim)*(.711+.192*band*near));
-       float flecks=smoothstep(.68,.816,spot)*near;
-       skin+=.000093*(flecks+micro*(grit.r-.5));
-       body+=.077*flecks*(1.-rim);
-       glowPigment=rim*.551+flecks*.411;
-       glint=.62+.31*t;
-       softness=.896;
+       float volume=.708+.292*wrap;
+       body=mix(under*volume,membrane,film*.711+.082);
+       body*=.873+.211*wrap+.129*facing+.034*keel*micro+.047*width;
+       float shine=.007+.24*beads+.114*mist;
+       body*=.851+.132*stain.r+.217*grain.b;
+       body=mix(body,mix(centre,ink.rgb,.562)*(.736+.31*grain.b),bloom*.374);
+       body+=vec3(.912,.976,.814)*shine*(.227+.641*t+.326*swollen);
+       // Cool peripheral light and warmer transmitted light travel
+       // across different chords through the same piece of tissue.
+       float inner=.441+.559*pow(sat(.731-.709*cosL),2.);
+       scatter=membrane*(.076+.202*swollen+.128*tip)*inner*(film+.336);
+       scatter+=vec3(.157,.229,.242)*(.194+.768*wrap)*rimV*rimV*rimV;
+       scatter+=vec3(.184,.196,.222)*pow(facing,19.)*(.103+.631*width);
+       ao*=.774+.226*smoothstep(.261,.967,t);
+       skin+=.000067*(.21*keel*micro+.731*fibre+.317*mist+.476*beads)+.000077*granule.r;
+       glowPigment=.166+.287*swollen+.18*tip+.271*beads;
+       glint=.416+.584*swollen;
+       softness=.79;
+       #endif
      }else{
        float fold=cos(57.*a+.819*sin(13.*a+4.4*r)+r*3.6);
        float lip=1.-smoothstep(.064,.261,r);
@@ -331,6 +422,7 @@ export const feedingFragment=common+marine+/*glsl*/`
    vec3 light=illumination(P,n,.13+.87*ao*access,softness);
    float spec=pow(sat(dot(n,normalize(eye+sun))),54.);
    vec3 c=body*(.84+.216*ao)*light;
+   c+=scatter*(.057+.943*day)*ao*ao;
    c+=(.018+.117*glint)*day*(.56*rim*rim*rim+.692*spec)*ao;
    c+=body*(.069+.113*softness)*day*ao*ao;
    c+=body*glowPigment*(vec3(.06,.181,.149)+vec3(.014,.094,.104)*(1.-day));

@@ -3,6 +3,7 @@
 // night and a partial transition into dawn. Work in world metres.
 import assert from 'node:assert/strict';
 import {nextMeal} from './src/sharing.js';
+import {outline} from './qa/outline.js';
 const hz=Number(process.env.HZ||60),dt=1/hz,range=Number(process.env.N||62);
 const {meal,pair:[fish,small],normal,side,root}=w.hosts;
 const {state}=meal,food=state.food;
@@ -19,6 +20,7 @@ let count=0,bad=0,errors=[];
 function extreme(g,key,x,t,index){
   if(!g[key]||x>g[key][0])g[key]=[+x.toFixed(7),round(t),index];
 }
+const a0=v(),v0=v(),m0=v();
 const results=[];
 for(const test of ['noon','missed','startle','release','night','dawn']){
  let low=1e8,start=0,visible=0,carried=0,caught=0;
@@ -73,6 +75,22 @@ for(const test of ['noon','missed','startle','release','night','dawn']){
          extreme(scan,'pass',dist,t,i);
          served=true;
       }
+      if(s>.83&&(state.missed&&t-grab>-.1||t>release+.41)){
+         const [h,l]=w.U.companions.value;
+         a0.set(l.x,l.y,l.z);v0.subVectors(h,l);
+         const u=Math.max(.0,Math.min(1.,m0.subVectors(p,a0).dot(v0)/v0.lengthSq()));
+         const gap=p.distanceTo(a0.addScaledVector(v0,u))-(l.w+u*(h.w-l.w));
+         extreme(scan,'body',-gap,t,i);
+      }
+      if(s>.93&&fold>.968&&t<release+.627){
+         const b=state.fingers[0];
+         const spoke=state.crown.tip(arm,b,t);
+         spoke.add(path.fromArray(w.U.reaching.value[0].toArray()));
+         const measure=outline(fish);
+         extreme(scan,'touch',measure(spoke.x,spoke.y,spoke.z),t,i);
+         extreme(scan,'anchor',measure(state.anchor.x,state.anchor.y,state.anchor.z),t,i);
+         extreme(scan,'lip',measure(p.x,p.y,p.z),t,i);
+      }
       if(s>.93&&pick-t>.2)extreme(scan,'other',-p.distanceTo(small.p),t,i);
       last.copy(p);turn.copy(rot);lastD=s;lastFold=fold;
       prior.fromArray(w.U.reaching.value[0].toArray());real=true;
@@ -85,6 +103,11 @@ for(const s of results)console.log(JSON.stringify(s));
 console.log(count,'frames',bad,'invalid',errors);
 assert.equal(bad,0,'misses');
 for(const z of results)if(z.visible)assert(z.nearby[0]<0,'neighbouring colonies');
+for(const test of results.slice(0,4)){
+   assert(test.body[0]<-.005,'release clear of cheek');
+   assert(test.touch[0]<0&&test.anchor[0]<0&&test.lip[0]<0,'across the jaw');
+   assert(test.speed[0]<1.4,'no one-frame jumps');
+}
 assert.equal(results[0].grip[0],0,'grip');
 assert.equal(results[0].carried,range,'daytime catch');
 assert.equal(results[0].caught,range,'handover');

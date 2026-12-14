@@ -2,6 +2,7 @@
 // to complete colonies. Only the sites and colour inheritance are stored.
 import * as T from 'three';
 import {v,up,unit,TAU} from './base.js';
+import {suspend} from './ampullae.js';
 import {recoil} from './recoil.js';
 import {fanworms} from './spirals.js';
 import {porites} from './porites.js';
@@ -77,7 +78,7 @@ function nursery(w,points,kind,start,end){
    paints[j*11+10]=light;
  }
  const mat=new T.ShaderMaterial({vertexShader:feedingVertex,fragmentShader:feedingFragment,
-   side:T.DoubleSide,defines:kind===2?{HOST:1}:{},uniforms:{...w.U,family:unit(kind),buttonMap:unit(w.U.coats.value.zoanthus)}});
+   side:T.DoubleSide,defines:kind===2?{HOST:1,BULB:1}:kind===3?{BULB:1}:{},uniforms:{...w.U,family:unit(kind),buttonMap:unit(w.U.coats.value.zoanthus)}});
  const make=level=>{
    const g=polypary(kind,level),m=new T.InstancedMesh(g,mat,n);
    const buffer=k=>new T.InstancedBufferAttribute(new Uint8Array(k*n),k,true).setUsage(T.DynamicDrawUsage);
@@ -214,6 +215,7 @@ function canopy(patches,count){
 
 export function grow(w,{count,points,roots}){
  const patches=[],sway=recoil(w);
+ suspend(w.U);
  w.U.cradle=unit(new T.Vector4(20,20,20,0));
  w.U.reaching=unit(Array.from({length:4},()=>new T.Vector4(0,0,0,-1)));
  w.U.companions=unit(Array.from({length:4},()=>new T.Vector4(20,20,20,0)));
@@ -231,6 +233,7 @@ export function grow(w,{count,points,roots}){
    rockwork.detail(cam,pixels,secondary);
    spirals.detail(cam,pixels,secondary,outside,bake);
    for(const g of patches)g.draw(cam,pixels,secondary,outside,bake);
+   w.hosts?.arms.detail(cam,secondary||outside||bake);
  }
  return {patches,count,detail,room,rockwork,spirals,sway};
 }

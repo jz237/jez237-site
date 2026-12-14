@@ -276,6 +276,31 @@ export function stage(canvas,{test=false}={}){
    new T.CubeCamera(.025,30,reef).update(renderer,scene);
    U.garden.value=reef.texture;
    U.capture.value=0;air.visible=sky.visible=mist.visible=fauna.visible=true;
+   // A narrow turn at the wall brings the hidden cleft into the
+   // frustum. Linking shaders alone leaves work for the first draw
+   // of the octopus. Submit it while the scene is still offscreen.
+   const mount=api.encounters?.den?.mount;
+   if(mount){
+     const lens=new T.PerspectiveCamera(62,1,.013,15);
+     lens.position.copy(mount.position);lens.position.z+=1.21;
+     lens.lookAt(mount.position);
+     const was=mount.visible;
+     mount.visible=true;
+     renderer.setRenderTarget(main);renderer.render(mount,lens);
+     mount.visible=was;
+     // The grazing angle of the feeding shot just catches suspended
+     // sand too. Exercise the instanced attribute with one grain.
+     const sand=api.sift.grains,food=api.hosts.meal.state.food;
+     const grains=sand.count;
+     sand.count=1;
+     for(const item of [food,sand]){
+        const visible=item.visible,original=item.position.clone();
+        item.visible=true;item.position.copy(mount.position);
+        renderer.render(item,lens);
+        item.visible=visible;item.position.copy(original);item.updateMatrixWorld();
+     }
+     sand.count=grains;
+   }
    renderer.setClearColor(0,0);renderer.setRenderTarget(null);
  }
  let W=0,H=0,pixel=1,frames=0;

@@ -30,6 +30,8 @@ function sample(){
  const q=w.camera.position;
  return {e:app.e,mode:app.mode,photo:app.photo.active,view:app.study?.id,grip,fold,missed,
     pt:[innerWidth*.5*(1.+p.x)+7,innerHeight*.5*(1.-p.y)-8],
+    solving:U.contactDetail?.value??0,
+    tissue:Array.from(h.arms.packed),
     force:U.hearth.value.w,visible:food.visible,grasp:tip.distanceTo(food.position),
     gap:w.reef.distance(...q.toArray()),room:w.garden.room(q,.3),
     pose:[...food.position.toArray(),...food.quaternion.toArray(),food.scale.x,...anchor.toArray(),
@@ -78,9 +80,16 @@ try{
      await q.waitForTimeout(228);
      const b=data.to=await q.evaluate(sample);
      data.delta=Math.max(...a.pose.map((x,i)=>Math.abs(x-b.pose[i])));
+     data.motion=Math.max(...a.tissue.map((x,i)=>Math.abs(x-b.tissue[i])));
+     data.sections=a.tissue.length/4;
+     for(const v of [a,b,before,data.tapped])if(v)delete v.tissue;
      save();
      await shot(q,id+'-to');
      assert(b.photo&&b.visible);
+     assert.equal(a.solving,1);
+     assert.equal(b.solving,1);
+     assert.equal(data.sections,1545);
+     assert(data.motion<.0005,'restored bend');
      assert.equal(a.missed,b.missed);
      assert(data.delta<.00025,'reopened pose');
      await q.close();
