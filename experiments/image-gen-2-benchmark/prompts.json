@@ -44062,5 +44062,24 @@
       "imageSha256": "15763ecffd86a1ed576af14a05edfc34b292ffccfd8f9486c38f15574a4b2c0e",
       "imageDHash": "6525b18305854641"
     }
+  },
+  {
+    "id": "2026-12-14-ghost-sign-ghost-sign-copper-finch-flour-topeka",
+    "title": "Ghost Sign: Copper Finch Flour, Topeka",
+    "tests": "Non-factual Ghost Signs series; fictional flour brand; tall vertical comparison of grain elevator wall.; archive_slot=2026-12-14T14:20; concept=copper-finch-flour-topeka-grain-elevator-summer-split; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Copper Finch Flour, Topeka",
+    "prompt": "Create a finished richly detailed architectural photographic artwork, a tall portrait composition comparing the same fictional Topeka grain elevator wall in summer today and in 1911. A precisely registered vertical split down the wall joins the present on the left to its freshly painted 1911 appearance on the right; keep identical camera position, vanishing points, window openings and wall proportions. No inset photographs, no collage of differently positioned buildings. Low three-quarter view from a dusty railway siding, monumental narrow timber-clad grain elevator rising into a broad pale turquoise Kansas sky, corrugated loading shed at its foot. Strong late-afternoon light, ochre dust, warm silver-gray timber, cream lettering and deep oxblood-red panels. This is a fictional historical interpretation, not documentary evidence.\nThe giant hand-painted advertisement spans the tall wall. Its exact large lettering reads \"COPPER FINCH\" then \"FLOUR\"; a compact lower line reads \"FINE MILLING\". Use authentic 1911 block Gothic capitals, carefully spaced baselines, cream faces with oxblood drop shadows and fine ochre outlines, modest decorative pinstripe border and a small simple copper-colored finch emblem. Do not use real trademarks. On the right the paint is crisp and beautifully hand-brushed, with subtle brush tracks and faint pounce alignment marks near the unfinished lower border. A period painter's timber platform hangs securely below the lettering, a paint pot rests on it; a distant worker in plain period work clothes is secondary to the wall. Period rail siding and a wooden grain wagon at ground level.\nOn the left, present-day paint has chalked and flaked in alignment with wood grain; most surviving pigment is sheltered beneath the roof lip and within board joints. Sun-facing central boards are bleached, iron fasteners leave narrow rust trails, some planks are repaired in subtly newer timber, windblown grasses grow at the foundation. Under the flour sign a few illegible fragments of a much older dark painted advertisement form a restrained palimpsest, not random modern graffiti. A contemporary electrical conduit and disused loading hatch quietly establish the present. At the central time seam the building is geometrically continuous but weathering changes cleanly; the lettering remains readable across both halves. Natural physical texture, credible construction, no fantasy architecture, no explanatory infographic boxes, no additional title or watermark. The image should feel like a meticulously observed print about sign-painter craft and prairie industrial memory.",
+    "image": "images/2026-12-14-ghost-sign-ghost-sign-copper-finch-flour-topeka.jpg",
+    "thumb": "thumbs/2026-12-14-ghost-sign-ghost-sign-copper-finch-flour-topeka.webp",
+    "color": "#90745c",
+    "date": "2026-12-14",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "copper-finch-flour-topeka-grain-elevator-summer-split",
+      "imageSha256": "a6d14d3ad81198b2ec4eeda325f76de621df9cf6fc85e3ad46ef87167ba08267",
+      "imageDHash": "b1b038a0da4c4ce4"
+    }
   }
 ]
