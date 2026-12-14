@@ -162,7 +162,7 @@ export function pencilPass(parent){
    drafter.g.position.set(root,.308,depth)
    drafter.stand(t,{heels,pelvis:[.014*turn,-.072-.008*shift,.006+.043*lean-.058*leave-.052*shift],turn:[0,-.11*shift,0],tilt:[.583+.602*lean,-.218+.107*turn,-.079-.04*shift],
     head:[.887+.091*lean-.11*leave,.332-.157*shift,-.051+.053*turn],gaze:[.054*turn,-.086*shift,0],shrug_l:.011+.068*shift,brow:.34-.218*leave,busy:'lr'})
-   const h=axial('pencil','l',local(drafter.g,contact),axis,[.426,-.084+.18*(enter+leave),.964],[-.135,.238,-.729])
+   const h=axial('pencil','l',local(drafter.g,contact),axis,[.426,-.084+.18*(enter+leave),.964],[.31,-.298,-.729])
    h.close=.915+.085*shift;h.ease=[0,0,.023,.31,.023]
    h.pressure=(1-enter-leave)*(.63-.31*pause+.084*Math.sin(11.3*t))
    h.adjust=[0,.013,.036,.168,.002].map((v,j)=>v*(pause+.17*Math.sin(t*5.2+j)**2))
