@@ -2,6 +2,7 @@ import {T,V,group,mesh,box,rod,board,orb,line,bake,canvas,shader,surface,s,anima
 import {flare,guide} from './art.js'
 import {actor as player,local,hold} from './anatomy.js'
 import {axial} from './grips.js'
+import {shuffle} from './steps.js'
 import {noShadow} from './renderer.js'
 
 // One sixteenth of an inch is 5 drawing pixels. Leave one eighth of an inch
@@ -90,8 +91,22 @@ export function pencilPass(parent){
   vec2 q=st*2.-1.;
   gl_FragColor=vec4(.013,.008,.004,.38*max(0.,1.-dot(q,q)));
  }`,{},{transparent:true,depthWrite:false})
- let shadow=board(hand,-.081,.0023,-.051,.211,.198,shade);shadow.rotation.x=-Math.PI/2
+ let shadow=board(actor,-.081,.0023,-.051,.211,.198,shade);shadow.rotation.x=-Math.PI/2
  noShadow.push(shadow)
+ const tracing=shader(`
+ uniform vec3 points[6];
+ void main(){
+  float ao=0.;
+  for(int j=0;j<6;j++){
+   vec3 d=points[j]-P;
+   float w=.007+.66*max(0.,d.y);
+   if(j==5)w=.0037;
+   ao+=.49*exp(-dot(d.xz,d.xz)/(w*w))/(1.+max(0.,d.y)*61.);
+  }
+  gl_FragColor=vec4(.025,.012,.006,min(.46,ao));
+ }`,{points:Array.from({length:6},()=>V())},{transparent:true,depthWrite:false})
+ const contactShadow=board(actor,0,1.1781,0,.33,.31,tracing)
+ contactShadow.rotation.x=-Math.PI/2;noShadow.push(contactShadow)
  const supportShade=board(actor,1.72,1.178,12.84,.156,.194,shade)
  supportShade.rotation.x=-Math.PI/2;noShadow.push(supportShade)
  const xy=(x,y)=>V(2+(.5-(99+(x-76)*826/412)/1024)*.85,1.17651,13.08+(.5-(132+(y-96)*826/412)/1024)*.85)
@@ -102,7 +117,9 @@ export function pencilPass(parent){
  path.add(new T.LineCurve3(xy(shoulder,253),xy(241,474)))
  const stroke=mesh(actor,new T.TubeGeometry(path,260,.00133,5,false),'base',0x322825,0,0,0)
  animate(e=>{
-  const t=e.t,travel=s(285.23,292.12,t)
+  const t=e.t
+  const pause=s(286.96,287.54,t)-s(287.69,288.31,t)
+  const travel=.302*s(285.23,287.42,t)+.698*s(287.7,292.12,t)
   const performance=e.directed&&t>=280&&t<294.96
   actor.visible=e.year<1987||e.directed&&t>=294.44&&t<296.82
   if(!actor.visible)return
@@ -112,7 +129,8 @@ export function pencilPass(parent){
   hand.position.x-=.462*enter+.819*leave
   hand.position.y+=.105*(enter+leave)
   hand.position.z-=.711*enter+.321*leave
-  hand.rotation.y=.055*Math.cos(t*3.3)+.19*travel
+  hand.rotation.x=-.254+.088*travel-.088*(enter+leave)
+  hand.rotation.y=.055*Math.cos(t*3.3)+.19*travel-.136*pause
   supportShade.visible=false
   drafter.g.visible=hand.visible
   if(hand.visible){
@@ -123,12 +141,44 @@ export function pencilPass(parent){
    // Unwind from the far end of the diagonal with the pencil. The
    // working arm takes some of the travel before the torso catches up.
    const shift=Math.sin(travel*Math.PI),turn=Math.sin(travel*2*Math.PI)
-   drafter.g.position.set(contact.x-.312-.018*shift,.308,12.144+.287*lean-.23*enter-.19*leave-.018*shift)
-   drafter.stand(t,{pelvis:[.014*turn,-.045-.014*shift,.03],turn:[0,-.11*shift,0],tilt:[.583+.602*lean,-.218+.107*turn,-.079-.04*shift],
+   const step=.462*(1-enter)-.204*travel-.819*leave
+   const heels=enter>0?shuffle(.462,2,1-enter):leave>0?shuffle(-.819,3,leave):shuffle(-.204,1,travel)
+   const root=contact.x-.312-.021*shift+.025*turn
+   const depth=12.148+.287*lean-.23*enter-.298*leave-.018*shift
+   const origin=xy(118,151).x-.312-.462-.055*.59
+   for(const [side,shoe] of Object.entries(heels)){
+    const lead=side==='l'?0:.5
+    const progress=(duration,value,reverse=false)=>{
+     const p=duration*value,whole=Math.floor(p)
+     const start=reverse?.5-lead:lead
+     return (whole+s(start+.018,start+.46,p-whole))/duration
+    }
+    shoe.p[0]+=origin+step-root
+    const enterFoot=progress(2,1-enter)
+    const leaveFoot=progress(3,leave,true)
+    const bedSlip=.176*s(294.1,295,t)
+    shoe.p[2]+=12.148+.287*(enterFoot-progress(1,travel,true))-.23*(1-enterFoot)-.291*leaveFoot-depth-bedSlip
+   }
+   drafter.g.position.set(root,.308,depth)
+   drafter.stand(t,{heels,pelvis:[.014*turn,-.072-.008*shift,.006+.043*lean-.058*leave-.052*shift],turn:[0,-.11*shift,0],tilt:[.583+.602*lean,-.218+.107*turn,-.079-.04*shift],
     head:[.887+.091*lean-.11*leave,.332-.157*shift,-.051+.053*turn],gaze:[.054*turn,-.086*shift,0],shrug_l:.011+.068*shift,brow:.34-.218*leave,busy:'lr'})
-   const h=axial('pencil','l',local(drafter.g,contact),axis,[.426,-.084+.18*(enter+leave),.964],[.48,-.66,-.57])
+   const h=axial('pencil','l',local(drafter.g,contact),axis,[.426,-.084+.18*(enter+leave),.964],[-.135,.238,-.729])
    h.close=.915+.085*shift;h.ease=[0,0,.023,.31,.023]
-   drafter.arm('l',h)
+   h.pressure=(1-enter-leave)*(.63-.31*pause+.084*Math.sin(11.3*t))
+   h.adjust=[0,.013,.036,.168,.002].map((v,j)=>v*(pause+.17*Math.sin(t*5.2+j)**2))
+   // Roll around the fixed pencil axis as the forearm comes back.
+   h.q.premultiply(new T.Quaternion().setFromAxisAngle(axis,-.033*turn+.071*shift+.018*pause))
+   // The little finger skims the paper on a long stroke. Rotate around
+   // the pencil shaft to bring that edge of the hand down to the page.
+   const orientation=h.q.clone()
+   const edge=angle=>{
+    h.q.setFromAxisAngle(axis,angle).multiply(orientation)
+    drafter.arm('l',h)
+    const k='pinky_03_l'
+    return drafter.end[k].clone().sub(drafter.rest[k]).applyQuaternion(drafter.ori[k]).add(drafter.at[k]).y+drafter.g.position.y-1.185
+   }
+   const p0=edge(0),slope=(edge(.09)-edge(-.09))/.18
+   edge((1-enter-leave)*.34*Math.tanh(-p0*slope/(.34*(slope*slope+.00005))))
    // Plant the other hand for the long pull. Its five finger pads share the drawing plane.
    const release=s(291.18,293.96,t)
    const flat=V(1.721-.395*enter-.782*release,1.1765+.111*(enter+release),12.928-.49*enter-.44*release)
@@ -136,13 +186,25 @@ export function pencilPass(parent){
    const support=hold('support',local(drafter.g,flat),[Math.sin(az),-.225,Math.cos(az)],
     [Math.cos(az),0,-Math.sin(az)],[-.56,-.02,-.415])
    support.close=1-.39*(enter+release)
+   support.pressure=(1-enter-release)*(.38+.5*lean)
+   support.adjust=[.011,.006,.023,.071,.027].map((v,j)=>v*(.58+.39*Math.sin(t*2.5+j)))
    support.loose='idle'
    drafter.arm('r',support)
    drafter.finish()
+   const shadows=tracing.uniforms.points.value
+   const paper=actor.getWorldPosition(V())
+   for(const [i,name] of ['thumb','index','middle','ring','pinky'].entries()){
+    const k=name+'_03_l'
+    shadows[i].copy(drafter.end[k]).sub(drafter.rest[k]).multiplyScalar(.79)
+     .applyQuaternion(drafter.ori[k]).add(drafter.at[k]).add(drafter.g.position).add(paper)
+   }
+   shadows[5].copy(hand.position).add(paper)
+   contactShadow.position.copy(hand.position).add(V(-.051,.0017,-.049))
    supportShade.position.set(flat.x-.035*Math.sin(az),1.1782,flat.z-.041)
    supportShade.visible=enter<.036&&release<.083
   }
-  shadow.visible=enter+leave<.037
+  contactShadow.visible=shadow.visible=hand.visible&&enter+leave<.037
+  shadow.position.copy(hand.position).add(V(-.061,.0023,-.068))
   stroke.geometry.setDrawRange(0,Math.round(260*(performance?travel:1))*30)
  })
 }

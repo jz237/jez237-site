@@ -96,18 +96,21 @@ export function handModel(body,side,name){
   let n='hand_'+side
   const cfg=shape(h.type)
   at[n].copy(root);ori[n].copy(h.q).multiply(inv)
-  if(h.close<1){
+  if(h.close<1||h.adjust){
    // Close one joint at a time. Advance along the rotated bones so their lengths
    // stay constant while the fingers take up a grip.
    const loose=shape(h.loose||'open')
    for(let {j,keys} of chains){
-    let a=clamp(h.close*1.18-[.035,0,.061,.085,.12][j])
+    let a=clamp((h.close??1)*1.18-[.035,0,.061,.085,.12][j])
     if(h.ease)a=1-(1-h.close)*h.ease[j]
+    if(h.adjust)a=clamp(a-h.adjust[j])
     for(let i=0;i<3;i++){
      const k=keys[i]
      if(i===0)at[k].copy(cfg.positions[k]).applyQuaternion(h.q).add(root)
      else at[k].copy(body.offset[k]).applyQuaternion(ori[keys[i-1]]).add(at[keys[i-1]])
-     ori[k].copy(loose.rotation[k]).slerp(cfg.rotation[k],clamp(a+(a*a-a)*(.18*i-.12*j))).premultiply(h.q)
+     const phase=Math.sin((h.clock||0)*2.29+j*1.867-i*.47)
+     const fraction=clamp(a+a*(1-a)*(.137*j-.241*i+.17*phase))
+     ori[k].copy(loose.rotation[k]).slerp(cfg.rotation[k],fraction).premultiply(h.q)
     }
    }
   }else for(let k in cfg.positions){
@@ -115,7 +118,7 @@ export function handModel(body,side,name){
    ori[k].copy(h.q).multiply(cfg.rotation[k])
   }
   const center=root.clone().add(cfg.offset.clone().applyQuaternion(h.q))
-  body.gripShade(side,center,cfg.axis,h.q,cfg.radius*(h.close??1),h.type==='bolt'?.017:.068)
+  body.gripShade(side,center,cfg.axis,h.q,cfg.radius*(h.close??1),h.type==='bolt'?.017:.068,h)
   return center
  }
  return {bind,inv,shape,wrist,pose}

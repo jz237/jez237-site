@@ -5,9 +5,15 @@ The 21 dressed models, 63 image maps and the pose library in this project are re
 ## How the performances are built
 
 1. `costumes.py` sets each person's measurements, face, hair, costume and accessories. `tailor.py` reads MPFB data, blends the shape targets and fits the joint locations and garments. `fit.py` assembles the costume. `weave.py` exports 55 joints, four influences per vertex, sparse expressions, normals, tangents for normal maps and ambient occlusion. Skin covered by clothing is trimmed.
-2. `probe.py` measures the fingers and palm from the exported model. `grasp.py` fits each set of joints against particular tool profiles. It works in millimetres, then writes poses for `src/grips.js`. The right hand supplies a local frame that can be mirrored for the left. The code fits a soft contact allowance at the pads. It does not simulate skin compression.
+2. `probe.py` measures the fingers and palm from the exported model. `grasp.py` fits each set of joints against particular tool profiles. It works in millimetres, then writes poses for `src/grips.js`. The right hand supplies a local frame that can be mirrored for the left. The code fits a soft contact allowance at the pads. At runtime, `workwear.js` applies a localized flattening and widening of the fingertips under load, along with soft contact shadows. This is an approximation for the camera.
 3. The runtime reads a packed subset of these models. Keep joint order, material and mesh extras, sparse position morphs, external buffers, UVs, normalized byte weights and the original accessor layout if editing the files directly. A general glTF exporter may change those conventions. The character's tint, facial hair shading, helmets and glasses are applied on stage.
 4. To adjust a tool, check the contact profile in `grasp.py` and the prop dimensions in the staging module. To adjust the motion, change the prop trajectory or the planted feet. The arm solver works from the shoulder and wrist with fixed bone lengths. For the squeegee, inspect the top and bottom reversals, side step and release in `src/apply.js`. The left pinch follows the next-to-last vertex of the tape's centre row. Both surfaces share the same grid spacing. The toe is built from cross sections that move with pressure. The stroke drives the drag sound and the optional close-up lens.
+
+## Recorded arm movement
+
+The seven hand paths use consecutive strokes from [CMU take 13_20](https://mocap.cs.cmu.edu/subjects/13/13_20.c3d). This is a recording of window washing. The original timing, travel and bend of the elbow give each pass a different character. The film retimes the strokes to the sound and fits each pass to 900 mm of glass. The hand positions on the card and tape are separately authored. The film credits include the CMU acknowledgement and the reference for installing vinyl.
+
+The derived keyframes are in `src/strokes.json`. To reproduce them, run `python trace.py path/to/13_20.c3d` here with c3d 0.6, NumPy and SciPy installed. Each row gives vertical progress, shoulder rise and reach, waist rise and sway, then three components of the elbow direction. Displacements use millimetres. Progress and unit vectors are multiplied by 1,000 before rounding. The player uses the included data and makes no network request for the recording.
 
 ## Optional model regeneration
 

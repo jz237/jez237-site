@@ -2,6 +2,7 @@
 // establishes register. Alternate vertical strokes with a small overlap at each turn.
 import {T,V,group,box,line,mesh,bake,s,surface,shader,clamp,mix} from './stage.js'
 import {actor,hold,frame,euler,local} from './anatomy.js'
+import passes from './strokes.json'
 import {noShadow} from './renderer.js'
 const center=1.75,glass=12.835,width=.918,height=.896
 const span=.168,step=.126,first=2-step*3,top=center+.45,low=center-.45
@@ -11,10 +12,23 @@ function pace(f){
  const r=.16
  return f<=r?f*f/(2*r*(1-r)):f>=1-r?1-(1-f)*(1-f)/(2*r*(1-r)):(f-.5*r)/(1-r)
 }
+// Each row of the optical recording has its own acceleration, shoulder rise,
+// forearm plane and weight shift. Retarget only the vertical travel of the hand
+// to the full 900 mm pass. Keep the tool registered on the same strip of glass.
+function recorded(lane,f){
+ const keys=passes[lane],k=f*(keys.length-1),i=Math.min(keys.length-2,Math.floor(k))
+ const u=k-i,a=keys[i],b=keys[i+1],p=keys[Math.max(0,i-1)],n=keys[Math.min(keys.length-1,i+2)]
+ return a.map((v,j)=>{
+  const slope=(x,y)=>x*y<=0?0:2*x*y/(x+y)
+  const m=slope(v-p[j],b[j]-v),w=slope(b[j]-v,n[j]-b[j])
+  return .001*(mix(v,b[j],u*u*(3-2*u))+u*(1-u)*((1-u)*m-u*w))
+ })
+}
 export function application(t){
  let time=clamp((t-start)/period,0,6.9999)
  let lane=Math.floor(time),phase=time-lane
- let progress=pace(clamp(phase/pressure)),shift=lane===6?0:s(pressure,1,phase)
+ const fraction=clamp(phase/pressure),trace=recorded(lane,fraction)
+ let progress=mix(pace(fraction),trace[0],.53),shift=lane===6?0:s(pressure,1,phase)
  let up=lane%2
  let at=up?progress:1-progress
  let before=1-s(324.06,start,t),after=s(331.32,331.93,t)
@@ -22,12 +36,12 @@ export function application(t){
  let x=first+step*(lane+shift)-.042*before+.062*after
  let y=mix(low,top,at)-.074*before+.113*after
  // Moving air out at the edge. Only the return at the top/bottom moves across the panel.
- let tilt=mix(-.452,1.047,at)+.057*(up?1:-1)*Math.sin(progress*Math.PI)+.506*after
+ let tilt=mix(-.271,1.047,at)+.056*Math.sin(at*Math.PI)+.057*(up?1:-1)*Math.sin(progress*Math.PI)+.506*after
  let q=frame([0,Math.sin(tilt),Math.cos(tilt)],[1,0,0])
  const press=phase/pressure
  const force=s(.002,.15,press)*(1-s(.84,.998,press))
- const speed=force*(1-.05*Math.sin(23.6*progress)+.095*(up-.5))
- return {x,y,q,lane,up,progress,phase,lift,before,after,at,t,force,speed}
+ const speed=force*(.89+.13*Math.sin(Math.PI*progress)-.05*Math.sin(23.6*progress)+.095*(up-.5))
+ return {x,y,q,lane,up,progress,phase,lift,before,after,at,t,force,speed,trace}
 }
 // An optional inspection lens moves with the felt, staying on the dry side.
 export function edgeView(t){
@@ -44,7 +58,7 @@ function squeegee(parent){
  // Local coordinates in metres on the tool. Soft occlusion is centred on the
  // measured contact pads, including the opposing thumb on the back.
  const resin=shader(`
- uniform vec3 handle,across;
+ uniform vec3 handle,across,pads[5];
  float pad(vec2 uv,vec2 point){
   vec2 d=(uv-point)*vec2(1.,.72);
   float small=dot(d,d);
@@ -54,9 +68,12 @@ function squeegee(parent){
   vec3 n=gl_FrontFacing?normalize(N):-normalize(N);
   vec3 d=P-handle;
   vec2 p=vec2(d.x,dot(d,across));
-  float shade=dot(d,cross(vec3(1.,0.,0.),across))<0.?
-   pad(p,vec2(.029,-.023))+pad(p,vec2(.0036,-.017))+pad(p,vec2(-.0167,-.0255))+pad(p,vec2(-.037,-.056)):
-   pad(p,vec2(.017,-.094));
+  float shade=0.;
+  for(int i=0;i<5;i++){
+   vec3 offset=pads[i]-P;
+   float weight=smoothstep(-.003,.004,dot(offset,n))*(1.-smoothstep(.011,.028,abs(dot(offset,n))));
+   shade+=weight*pad(vec2(offset.x,dot(offset,across)),vec2(0.));
+  }
   float palm=.33*exp(-dot(p-vec2(0.,-.092),p-vec2(0.,-.092))*405.);
   vec3 v=normalize(cameraPosition-P);
   float spec=pow(max(0.,dot(reflect(-v,n),normalize(vec3(.12,.87,-.5)))),18.);
@@ -64,8 +81,13 @@ function squeegee(parent){
   float tooth=noise(p*2319.);
   vec3 light=C*lightAt(n)*(.86+.13*tooth)+vec3(.11*spec+.034*edge);
   gl_FragColor=vec4(fog(light*clamp((1.-palm)*(1.-shade),.22,1.)),1.);
- }`,{handle:V(),across:V()})
- g.gripLight=(c,q)=>{
+ }`,{handle:V(),across:V(),pads:Array.from({length:5},()=>V())})
+ g.gripLight=(c,q,worker)=>{
+  for(const [i,f] of ['thumb','index','middle','ring','pinky'].entries()){
+   const key=f+'_03_r'
+   resin.uniforms.pads.value[i].copy(worker.end[key]).sub(worker.rest[key]).multiplyScalar(.61)
+    .applyQuaternion(worker.ori[key]).add(worker.at[key]).applyQuaternion(worker.g.quaternion).add(worker.g.position)
+  }
   resin.uniforms.handle.value.copy(c)
   resin.uniforms.across.value.set(0,0,1).applyQuaternion(q)
  }
@@ -210,7 +232,10 @@ function laminate(holder,art){
   flat=settled
   const front=first+lane*step
   const last=lane===0?edgeX:first+(lane-1)*step+span*.5
-  const relief=.006*Math.sin(t*4.2)+.009*(at??0)
+  // The gripping pads can move the free margin while it is bowed. Keep the
+  // material point pinned between the thumb and index until the final release.
+  const move=s(325.24,326.52,t)-s(327.69,328.99,t)
+  const relief=.006*Math.sin(t*4.2)+.016*(at??0)-.058*move+.032*s(328.02,328.76,t)
   for(let j=0;j<=ny;j++){
    const base=j*(nx+1),v=vinyl.coords[base][1]
    const extent=phase>pressure?1:s(-.067,-.002,up?y-v:v-y)
@@ -219,15 +244,19 @@ function laminate(holder,art){
    const grip=retain*Math.exp(-height*height/.037)
    const free=.033+.041*retain+.017*Math.sin(6*height+2.68*t)*s(.13,.57,reach)
    const curve=.088+.054*grip
-   let px=edgeX,pz=glass
+   let px=edgeX,pz=glass,previousY=v
    for(let i=0;i<=nx;i++){
     const k=base+nx-i,d=pitch*(i-.5),left=width-d,ahead=d+edgeX-line
     const join=s(-.001,.065,ahead)
     const wave=.018*Math.sin(35*d+height*13+t*3.9)+.013*Math.sin(17*d-9*height)
     const angle=join*(free+wave+.091*Math.exp(-Math.pow((ahead-.045)/.035,2))+
        ((1.263-.33*s(325.55,328.79,t))*grip+.076*retain)*s(curve,.026,left))
-    if(i>0){px+=pitch*Math.cos(angle);pz-=pitch*Math.sin(angle)}
-    const py=v+relief*grip*s(0,.2,ahead)
+    const py=v+relief*grip*s(0,Math.max(.122,reach),ahead)
+    if(i>0){
+     const run=Math.sqrt(Math.max(0,pitch*pitch-(py-previousY)**2))
+     px+=run*Math.cos(angle);pz-=run*Math.sin(angle)
+    }
+    previousY=py
     vinyl.pos.setXYZ(k,px,py,pz)
     sheet.pos.setXYZ(k,px,py,pz-.00093)
    }
@@ -258,10 +287,11 @@ export function mount(holder,art){
  bake(hinge)
  function pressurePass(t){
   const press=application(t)
-  const {x,y,q,at,lift,up,force}=press
+  const {x,y,q,at,lift,up,force,trace}=press
+  const [,rise,forward,hips,sway,ex,ey,ez]=trace
   const target=V(x,y,glass-.00093-lift)
   const seat=target.clone().add(V(0,(up?1:-1)*.0032*force,.00173*force-.00035))
-  card.position.copy(seat);card.quaternion.copy(q);card.gripLight(seat,q)
+  card.position.copy(seat);card.quaternion.copy(q)
   felt.seat(press,seat,target)
   const offset=V(0,0,-.0785).applyQuaternion(q)
   const point=seat.clone().add(offset)
@@ -272,7 +302,11 @@ export function mount(holder,art){
   // of the glass. Travel across the easel comes from the feet and the pelvis.
   const sidestep=s(328.09,330.48,t),left=s(328.2,328.89,t),right=s(329.36,330.24,t)
   installer.g.position.x=2.197+.144*sidestep
-  installer.g.position.z=12.211-.103*s(325.423,327.437,t)
+  // Load the planted foot, then take two short steps back. A planted sole
+  // stays in world coordinates throughout each change of stance.
+  const backL=s(325.27,326.06,t),backR=s(326.22,327.39,t)
+  const back=.103*s(325.423,327.437,t)
+  installer.g.position.z=12.211-back
   // Weight starts changing just before the working edge turns. Let the
   // eyes lead that change and let the elbow settle after it.
   const anticipation=application(t+.117).at-at
@@ -280,15 +314,17 @@ export function mount(holder,art){
   const load=Math.sin(Math.PI*at)*(up?1:-1)
   installer.stand(t,{
    turn:[.04,-.056+.24*dx+.061*load,-.022*load],
-   pelvis:[(.317-.123*s(326.55,328,t))*dx,-.056-.081*dip-.033*Math.abs(dx),.014+.043*reach],
-   heels:{l:{p:[.194-.144*(sidestep-left),.048*Math.sin(left*Math.PI),-.064],q:euler(0,.18)},r:{p:[-.198-.144*(sidestep-right),.052*Math.sin(right*Math.PI),.087],q:euler(0,-.17)}},
-   tilt:[.318+.12*dip+.057*reach-.047*anticipation,-.031+.39*dx+.049*load,-.562*dx+.006-.026*load],
+   pelvis:[(.317-.123*s(326.55,328,t))*dx+.34*sway+.017*(backR-backL),-.061-.081*dip-.033*Math.abs(dx)+.34*hips,-.044+.098*reach+.127*forward],
+   heels:{l:{p:[.194-.144*(sidestep-left),.048*Math.sin(left*Math.PI)+.034*Math.sin(backL*Math.PI),-.064+back-.103*backL],q:euler(0,.18)},r:{p:[-.198-.144*(sidestep-right),.052*Math.sin(right*Math.PI)+.038*Math.sin(backR*Math.PI),.087+back-.103*backR],q:euler(0,-.17)}},
+   tilt:[.302+.064*dip+.073*reach-.047*anticipation+.185*forward,-.031+.39*dx+.049*load+.54*sway,-.562*dx+.006-.026*load-.382*rise],
    head:[.058+(.5-at)*.61-.21*anticipation,-.35+.5*dx+.031*load,.037+.028*load],
-   gaze:[.136*(.5-at)-.29*anticipation,-.046-.028*force,0],brow:.17+.145*force,shrug_r:.131+.278*reach+.074*load,busy:'lr'
+   gaze:[.136*(.5-at)-.29*anticipation,-.046-.028*force,0],brow:.17+.145*force,shrug_r:.103+.245*reach+.074*load+.72*rise,busy:'lr'
   })
-  const grip=hold('card',local(installer.g,point),q,null,[-.36+.32*follow,-.74-.13*load,-.79+.12*force])
-  grip.close=.92+.08*force
-  grip.ease=[0,.011,.098,.28,.025]
+  const grip=hold('card',local(installer.g,point),q,null,[-.208+.32*follow+.325*ex,-.704-.13*load+.338*ey,-.688+.12*force+.34*ez])
+  grip.pressure=force*(.88+.095*load+.024*Math.cos(29*press.progress))
+  grip.close=.82+.18*force
+  grip.ease=[.024,.046,.163,.51,.034]
+  grip.adjust=[.002,.003,.027,.117,.009].map((d,j)=>d*(1-s(0,.32,force))*Math.sin(t*6.244-j*.713)**2)
   installer.arm('r',grip)
   // Let go in sequence before the card reaches the pinched margin. The hand
   // clears sideways first, then comes back down without crossing the tool.
@@ -305,8 +341,13 @@ export function mount(holder,art){
   const pole=V(0,0,-1).applyQuaternion(gripQ).add(V(.153,-.521,-.098))
   const pinch=hold('sheet',wrist.add(approach),gripQ,null,pole)
   pinch.close=1-.83*open+.37*drop
+  const tighten=s(324.9,325.58,t)-s(326.14,326.72,t)
+  const slip=s(327.11,327.46,t)-s(327.68,328.18,t)
+  pinch.pressure=(1-open)*(.67+.32*tighten-.18*slip)
+  pinch.adjust=[0,.045*slip,.14*slip,.33*slip+.065*(1-tighten),0]
   pinch.released=t>=329.19
   installer.arm('l',pinch);installer.finish()
+  card.gripLight(seat,q,installer)
   installer.stroke={...press,tape,target,seat,felt,stock}
   return press
  }

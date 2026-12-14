@@ -1,6 +1,6 @@
 // Offline glTF packets compiled by pack-actors.mjs. Rest space is Y up, +Z forward.
 import {T,V,shader,group} from './stage.js'
-import {refine,patterns,shopUniforms,handTint,sleeveTint} from './workwear.js'
+import {refine,patterns,shopUniforms,underLoad,handTint,sleeveTint} from './workwear.js'
 const models={},maps={}
 const crew=['iris','vic','nick']
 const m4=()=>new T.Matrix4()
@@ -74,6 +74,12 @@ export async function dress(){
 // The standard attached skeleton is also populated for Three's depth pass.
 const vertexShader=`
 attribute vec4 shade;
+uniform float kind;
+#ifdef SHOP
+ uniform vec3 knuckles[10];
+ uniform vec4 gripLines[4];
+#endif
+${shopUniforms}
 uniform vec4 rot[55],offsetQ[55],face;
 #ifdef FEATURES
  attribute vec3 blinkL,blinkR,smile,brow;
@@ -98,8 +104,10 @@ void main(){
   rest+=blinkL*face.x+blinkR*face.y+smile*face.z+brow*face.w;
  #endif
  vec3 at=spin(realQ,rest)+shift;
+ skinN=spin(realQ,normal);
+ ${underLoad}
  P=(modelMatrix*vec4(at,1.)).xyz;
- posed=at;skinN=spin(realQ,normal);
+ posed=at;
  N=normalize(mat3(modelMatrix)*skinN);
  C=shade.rgb;st=uv;restP=position;
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
@@ -124,8 +132,19 @@ void main(){
   nm.y=-nm.y;
   n=normalTex(n,st,normalize(vec3(nm.xy*.76,max(.28,nm.z))));
  }
- if(src.a<cut)discard;
  float coverage=1.;
+ #ifdef WISPS
+  // Two passes let the silhouette taper without sorting the opaque scalp.
+  // Use local density for the fine strands crossing the temple.
+  if(src.a>=.59)discard;
+  vec2 tap=vec2(.0022,0.);
+  float density=.25*(texture2D(cloth,st+tap).a+texture2D(cloth,st-tap).a+
+    texture2D(cloth,st+tap.yx).a+texture2D(cloth,st-tap.yx).a);
+  coverage=smoothstep(.018,.57,src.a*.76+density*.24);
+  if(coverage<.012)discard;
+ #else
+  if(src.a<cut)discard;
+ #endif
  vec3 view=normalize(cameraPosition-P);
  float dist=distance(cameraPosition,P);
  float close=1.-smoothstep(1.3,3.7,dist);
@@ -174,6 +193,22 @@ void main(){
   vec3 d=restP-eyeLine;
   float head=1.-smoothstep(.107,.14,abs(d.x));
   float x=abs(d.x);
+  #ifdef SHOP
+   float skinArea=head*smoothstep(-.04,.011,d.z)*close;
+   if(skinArea>.01){
+    vec2 around=vec2(x-.032,d.y);
+    float socket=length(around*vec2(.79,1.2));
+    float warmth=exp(-dot(d.xy-vec2(sign(d.x)*.041,-.035),d.xy-vec2(sign(d.x)*.041,-.035))*1470.);
+    float lidLine=around.y+.012-6.*around.x*around.x;
+    float crease=(1.-smoothstep(.0003,.0018,abs(lidLine)))*(1.-smoothstep(.006,.022,abs(around.x)));
+    float lips=1.-smoothstep(.003,.009,abs(d.y+.064+.002*sin(x*237.)));
+    lips*=1.-smoothstep(.014,.026,x);
+    float localGrain=noise(vec2(d.x+d.z*.6,d.y)*971.)-.5;
+    rgb*=1.-skinArea*(.13*(1.-smoothstep(.009,.029,socket))+.093*crease-.09*localGrain);
+    rgb*=1.+skinArea*(warmth*vec3(.135,-.023,-.041)+lips*vec3(.138,-.167,-.116));
+    glint*=1.+skinArea*(lips*.54+localGrain*.47-.24*warmth);
+   }
+  #endif
   if(brim>0.)key*=1.-head*.47*smoothstep(-.045,.05,d.y);
   if(beard>0.&&d.y<.041&&d.y>-.146&&head>.01){
    float side=smoothstep(.045,.067,x);
@@ -221,6 +256,16 @@ void main(){
   }
   else {
    float strand=noise(st*vec2(526.,57.))-.5;
+   #ifdef SHOP
+    float flow=st.x+.004*sin(st.y*51.+st.x*36.)+.0013*sin(st.y*112.);
+    float shortHair=noise(vec2(flow*1086.,st.y*81.))-.5;
+    float part=noise(vec2(flow*79.,st.y*9.))-.5;
+    strand+=shortHair*.81+.87*part;
+    vec3 fiber=normalize(mat3(modelMatrix)*headUp);
+    float silk=1.-abs(dot(fiber,normalize(view+b)));
+    glint+=vec3(.031,.024,.019)*pow(silk,9.)*(1.+strand)*smoothstep(.14,.87,src.a);
+    rgb*=.82+.18*smoothstep(.22,.9,src.a);
+   #endif
    rgb*=1.+strand*.35;
    glint+=key*(.085+.084*strand)*pow(gloss,9.);
   }
@@ -327,10 +372,10 @@ void main(){
  }
  gl_FragColor=vec4(fog(lighted),coverage);
 }`
-function plusPiece(g,skeleton,p,geometry,pose,height,style){
- const wisps=['brow','lash'].includes(p.kind)
- let mat=shader(fragment,{...pose,cloth:maps[p.map],bump:maps[p.relief]||maps[p.map],kind:kinds.indexOf(p.kind),cut:({brow:.095,lash:.12,hair:.31,beard:.34})[p.kind]||0,useBump:p.relief?1:0,dye:new T.Color(parseInt(p.tint,16)),stature:height,style},
-  {vertexShader,transparent:wisps,depthWrite:!wisps,defines:{...(geometry.hasAttribute('blinkL')?{FEATURES:1}:{}),...(pose.cuff?{SHOP:1}:{})}})
+function plusPiece(g,skeleton,p,geometry,pose,height,style,fringe=false){
+ const wisps=fringe||['brow','lash'].includes(p.kind)
+ let mat=shader(fragment,{...pose,cloth:maps[p.map],bump:maps[p.relief]||maps[p.map],kind:kinds.indexOf(p.kind),cut:({brow:.095,lash:.12,hair:pose.cuff?.59:.31,beard:.34})[p.kind]||0,useBump:p.relief?1:0,dye:new T.Color(parseInt(p.tint,16)),stature:height,style},
+  {vertexShader,transparent:wisps,depthWrite:!wisps,defines:{...(fringe?{WISPS:1}:{}),...(geometry.hasAttribute('blinkL')?{FEATURES:1}:{}),...(pose.cuff?{SHOP:1}:{})}})
  const model=new T.SkinnedMesh(geometry,mat)
  model.name=p.name;model.bindMode=T.DetachedBindMode
  model.bind(skeleton,identity)
@@ -370,13 +415,19 @@ export function outfit(parent,name,armsOnly=''){
  const mitten=new T.Matrix4().makeBasis(edge,dorsum,axis).setPosition(rest.hand_l).invert().premultiply(new T.Matrix4().makeScale(1000,1000,1000))
  const pose={mitten,rot,offsetQ,face,knuckles,gripLines,eyeL:V(),eyeR:V(),headUp:V(),signals:details.safety?1:0,eyeLine:rest.eye_l.clone().lerp(rest.eye_r,.5),beard:details.stubble?(name==='miles'?.926:.713):0,brim:details.hat||details.safety||details.bike?1:0}
  const style=['miles','ben'].includes(name)?1:['vic','artie','otto','dara','finn','nick','runner','iris'].includes(name)?2:name==='jack'?3:0
- if(crew.includes(name))Object.assign(pose,patterns(rest,model.end),{flexion:new T.Vector2()})
+ const pair=()=>[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]
+ if(crew.includes(name))Object.assign(pose,patterns(rest,model.end),{flexion:new T.Vector2(),
+  shoulderAt:pair(),hingeAt:pair(),handAt:pair(),planeAt:pair()})
  const nodes=[]
  for(let p of pieces){
   let geometry=armsOnly?armCrop(p,names,armsOnly):p.geometry
   if(geometry){
    const m=plusPiece(g,skeleton,p,geometry,pose,details.height,style)
    nodes.push([p,m,geometry])
+   if(p.kind==='hair'&&pose.cuff){
+    const edges=plusPiece(g,skeleton,p,geometry,pose,details.height,style,true)
+    nodes.push([p,edges,geometry])
+   }
    if(armsOnly)m.frustumCulled=false
   }
  }
@@ -393,9 +444,23 @@ export function outfit(parent,name,armsOnly=''){
   }
  }
  const v=V(),scale=V(1,1,1)
- function gripShade(side,center,axis,q,radius,span){
+ function gripShade(side,center,axis,q,radius,span,h){
   const k=side==='l'?0:2
   gripLines[k].set(center.x,center.y,center.z,radius)
+  if(pose.flexion){
+   const i=k/2,plane=pose.planeAt[i]
+   pose.shoulderAt[i].w=h.pressure??(radius?.57*(h.close??1):0)
+   pose.hingeAt[i].w=h.roll||0
+   plane.set(0,0,0,0)
+   if(h.type==='card'||h.type==='sheet'){
+    v.set(1,0,0).applyQuaternion(q)
+    plane.set(v.x,v.y,v.z,h.type==='card'?.0035:.00042)
+   }else if(h.type==='support')plane.set(0,1,0,0)
+   else if(h.type==='point'){
+    plane.set(0,0,-1,0)
+    gripLines[k].set(h.screen.x,h.screen.y,h.screen.z,0)
+   }
+  }
   if(radius){
    v.copy(axis).applyQuaternion(q)
    gripLines[k+1].set(v.x,v.y,v.z,span)
@@ -404,6 +469,10 @@ export function outfit(parent,name,armsOnly=''){
  function publish(at,orientation){
   if(pose.flexion)for(let k of ['l','r']){
    const a=at['upperarm_'+k],b=at['lowerarm_'+k],c=at['hand_'+k]
+   const i=k==='l'?0:1
+   pose.shoulderAt[i].set(a.x,a.y,a.z,pose.shoulderAt[i].w)
+   pose.hingeAt[i].set(b.x,b.y,b.z,pose.hingeAt[i].w)
+   pose.handAt[i].set(c.x,c.y,c.z,0)
    pose.flexion[k==='l'?'x':'y']=1.-a.distanceTo(c)/(a.distanceTo(b)+b.distanceTo(c)+.00001)
   }
   pose.eyeL.copy(at.eye_l);pose.eyeR.copy(at.eye_r);pose.headUp.set(0,1,0).applyQuaternion(orientation.head)

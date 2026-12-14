@@ -260,10 +260,14 @@ export function press(){
   const q=frame([-.049,.128,1],[-.61,.925,.053])
   const finger=printer.hands.l.shape('point')
   const aim=local(printer.g,V(x0-1.118,1.447,z0-.325+.022*press))
-  const wrist=aim.sub(finger.tips.index.clone().applyQuaternion(q))
+  const wrist=aim.clone().sub(finger.tips.index.clone().applyQuaternion(q))
   wrist.lerp(V(.246+.05*check-.067*settle,.819-.023*inspect+.015*settle,.185+.119*inspect-.117*settle),1-reach)
+  const arc=Math.sin(Math.PI*reach)
+  wrist.x+=.039*arc;wrist.y+=.029*arc
   q.slerp(frame([.047,-.947,.558-.294*settle],[.292,.113,1]),1-reach)
   const h=hold('point',wrist,q,null,[.572,-.466,-.958])
+  h.screen=aim;h.pressure=press
+  h.adjust=[0,.07*press,.053*(1-press),.118*press,0]
   h.close=.21+.79*reach;h.loose='idle'
   printer.arm('l',h)
   // Once clear of the display, let the relaxed fingers fall in line with

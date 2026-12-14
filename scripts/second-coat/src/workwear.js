@@ -83,6 +83,73 @@ export const shopUniforms=`
  uniform vec3 crease[15],tip[5],cuff,elbow;
  uniform vec4 sideways[5],bed[5];
  uniform vec2 flexion;
+ uniform vec4 shoulderAt[2],hingeAt[2],handAt[2],planeAt[2];
+#endif
+`
+// All displacements are in metres. Arm surface motion is evaluated in the
+// posed frame. Bind space selects the segment so a crossed hand cannot
+// deform a sleeve on the other arm.
+export const underLoad=`
+#ifdef SHOP
+ if((kind<.5||kind==7.)&&abs(rest.x)>.15){
+  int side=rest.x>0.?0:1;
+  vec4 shoulder=shoulderAt[side],hinge=hingeAt[side],palm=handAt[side];
+  vec3 local=vec3(abs(rest.x),rest.yz),rel=local-elbow;
+  vec3 axis=normalize(cuff-elbow);
+  float x=dot(rel,axis),f=flexion[side];
+  float load=shoulder.w;
+  float u=x/length(cuff-elbow);
+  if(u<1.025){
+   vec3 z=normalize(palm.xyz-hinge.xyz);
+   vec3 along=at-hinge.xyz;
+   vec3 radial=along-z*dot(along,z);
+   float fore=smoothstep(-.01,.26,u)*(1.-smoothstep(.78,1.02,u));
+   float spinAngle=hinge.w*(smoothstep(.05,.96,u)-.76)*fore;
+   vec4 twist=vec4(z*sin(spinAngle*.5),cos(spinAngle*.5));
+   at+=spin(twist,radial)-radial;
+   skinN=spin(twist,skinN);
+   float contraction=clamp(f*2.49+.32*load,0.,1.);
+   float belly=1.-smoothstep(.016,.168,abs(length(at-shoulder.xyz)-.176));
+   float bicep=belly*(1.-smoothstep(-.092,.006,x))*smoothstep(.161,.24,abs(rest.x));
+   float puff=contraction*(.0062*bicep+.0043*fore*(1.-.77*clamp(u,0.,1.)));
+   if(kind>6.5){
+    float a=dot(rel,normalize(cross(axis,vec3(0.,1.,0.))));
+    float fold=sin(x*95.+sin(x*62.+a*11.)+2.1*sin(a*36.)+1.33*f);
+    float bunch=exp(-dot(rel,rel)*108.)*(.42+.96*f);
+    float pleat=sin(x*169.+.66*sin(a*86.)+a*43.);
+    float cuffRoll=1.-smoothstep(.016,.065,abs(length(local-cuff)-.074));
+    puff+=(.0059*fold+.0022*pleat)*(bunch+.44*cuffRoll);
+   }
+   at+=skinN*puff;
+  }
+  if(kind<.5&&u>1.12&&load>.001){
+   vec4 plane=planeAt[side],origin=gripLines[side*2],shaft=gripLines[side*2+1];
+   vec3 nearest=knuckles[side];
+   float closest=length(at-nearest);
+   for(int i=1;i<5;i++){
+    vec3 pad=knuckles[side+2*i];
+    float r=length(at-pad);
+    if(r<closest){closest=r;nearest=pad;}
+   }
+   vec3 d=at-origin.xyz;
+   vec3 outward=d-shaft.xyz*clamp(dot(d,shaft.xyz),-shaft.w,shaft.w);
+   float gap=length(outward)-origin.w;
+   outward/=max(.00001,length(outward));
+   if(length(plane.xyz)>.9){
+    outward=plane.xyz;
+    if(plane.w>0.&&dot(nearest-origin.xyz,outward)<0.)outward*=-1.;
+    gap=dot(d,outward)-plane.w;
+   }
+   // The soft pad spreads laterally as it flattens. Ease in at the edge of
+   // each contact patch so a curved finger still reads in silhouette.
+   float mask=(1.-smoothstep(.0095,.021,closest))*(1.-smoothstep(.001,.0065,gap));
+   mask*=smoothstep(-.011,-.003,gap)*smoothstep(-.24,.63,-dot(outward,skinN));
+   vec3 across=at-nearest;
+   across-=outward*dot(across,outward);
+   at+=mask*(clamp(-gap+.00014,-.002*load,.0035)*outward+load*.092*across);
+   skinN=mix(skinN,-outward,mask*.57*load);
+  }
+ }
 #endif
 `
 export const handTint=`
@@ -120,10 +187,13 @@ export const handTint=`
   float back=dorsal*smoothstep(16.,44.,local.z)*(1.-smoothstep(78.,114.,local.z));
   float vein=noise(local.xz*vec2(.26,.076)+tendon*.23);
   float shade=1.-.34*(1.-smoothstep(0.,.034,length(pa-cuff)));
-  rgb*=shade*(1.+.048*tendon*back)*mix(vec3(1.),vec3(.865,.974,.995),back*smoothstep(.7,.92,vein));
+  float force=restP.x>0.?shoulderAt[0].w:shoulderAt[1].w;
+  rgb*=shade*(1.+(.042+.068*force)*tendon*back)*mix(vec3(1.),vec3(.865,.974,.995),back*smoothstep(.7,.92,vein));
   rgb*=1.-roll*(vec3(.032,.164,.172)*knuckle+ridge+.185*lip);
   rgb=mix(rgb,rgb*vec3(1.06,.99,1.07)+vec3(.107,.067,.061),clamp(nail*roll,0.,1.));
   rgb+=vec3(.123,.146,.152)*edge*roll;
+  rgb+=vec3(.046,.049,.046)*force*clamp(nail+.41*knuckle,0.,1.)*roll;
+  glint+=vec3(.018,.012,.009)*pow(max(tendon,0.),5.)*back*force;
   glint+=roll*nail*(.016+.27*pow(gloss,26.))*vec3(1.,.87,.76);
  }
 #endif

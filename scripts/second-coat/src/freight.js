@@ -39,6 +39,8 @@ function team(load,names,rig,route,floor,start,end){
    const lean=state.lean??.18
    const drop=(squat||0)+(i?.025:.013)
    const d=step(t,{
+    shrug_r:start>390?.048+.035*Math.sin(t*4.1+i):0,
+    shrug_l:start>390?.048-.028*Math.sin(t*4.1+i):0,
     tilt:[lean+.009*Math.sin(t*2.1),.048*k*Math.sin(t*1.1),-.011],
     head:[.076+lean*.24+(i?.168:.264)*glance+.042*Math.sin(t*3.84+i),.057*Math.sin(t*2.37+i)+glance*(i?-1.08:.25),.034*k],
     gaze:[.059-.1*glance,-.12*glance,0],brow:.221+.28*glance,smile:i?.117:.064,drop,busy:'lr'
@@ -52,6 +54,8 @@ function team(load,names,rig,route,floor,start,end){
      const effort=.5+.5*Math.sin(d*pi+sg*.34+i*.68)
      h.close=.876+.114*effort;h.ease=[.14,0,0,.26,.096]
      h.pole.x+=.084*sg*effort
+     h.pressure=.62+.191*effort+.145*s(.012,.17,drop)
+     h.adjust=[.061,0,0,.073,.015].map((v,j)=>v*(1-effort)*(.68+.32*Math.cos(t*2.61+j*1.58)))
     }
     p.arm(side,h)
    }
