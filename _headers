@@ -124,6 +124,9 @@
   Cache-Control: no-cache, must-revalidate
 
 # Aquarium filenames contain a content hash; new builds request new URLs.
+/demos/impossible-aquarium/load/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /demos/rotatable-aquascape/load/*
   Cache-Control: public, max-age=31536000, immutable
 

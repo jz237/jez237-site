@@ -88,10 +88,10 @@ function sponge(B,R,p,n,S,index,patch){
 // Select outward-facing attachment sites. Anchor tests are made against
 // the exported mesh so the colonies stay planted when the rock is re-cut.
 export function plant(engine,stone){
- const R=rng(6725),shader=colonyShader(engine.U),occupied=[],batches=new Map();
+ const R=rng(6725),shader=engine.packing?{}:colonyShader(engine.U),occupied=[],batches=new Map();
  const {pos,normals,ao}=stone;
  const meta=[];
- const patch={ringIndices:new Map(),stoneField:stone,neighbors:occupied,root:engine.land,shader,stone:[],mobile:engine.mobile};
+ const patch={packing:engine.packing,ringIndices:new Map(),stoneField:stone,neighbors:occupied,root:engine.land,shader,stone:[],mobile:engine.mobile};
  const funcs={cap:plates,twig:staghorn,fan,flower:anemone,lobe:brainCoral,tube:sponge};
  const ready=(p,s)=>{
    const x=Math.floor((p.x+6)/3),z=Math.floor((p.z+6)/2.4);
@@ -184,10 +184,13 @@ export function plant(engine,stone){
    mesh.userData.colony=true;
    list.push(mesh);
  }
- const fans=patch.stone.filter(m=>m.name==='Sea fan').map(m=>m.userData.buds);
+ return coralSet(occupied,meta,list.concat(patch.stone));
+}
+export function coralSet(items,sites,list){
+ const fans=list.filter(m=>m.name==='Sea fan').map(m=>m.userData.buds);
  function fronds(ray,far){
    for(const fan of fans)if(fan.visible)far=fan.userData.contact(ray,far);
    return far;
  }
- return {items:occupied,sites:meta,list:list.concat(patch.stone),fans,fronds};
+ return {items,sites,list,fans,fronds};
 }

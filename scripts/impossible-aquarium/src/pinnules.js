@@ -239,10 +239,8 @@ function channel(form,shader,n,L){
 }
 
 export function fringe(patch,list,phase){
- const party=new T.Group(),U=patch.shader.uniforms;
  const n=list.length,height=Math.ceil(n/128);
- party.count=n;party.name='Gorgonian polyps';
- const boxes=new Map(),p=v(),q=v();
+ const boxes=new Map(),p=v();
  const cell=.121;
  for(const item of list){
     const {point:o}=item;
@@ -282,6 +280,18 @@ export function fringe(patch,list,phase){
    }
    ranges.push({center,r,start,end:k,flex:.5*(a+b),spread:.5*(b-a)});
  }
+ const packed={model,coarse,ranges,n,phase};
+ if(patch.packing){
+   const token=new T.Group();
+   token.userData.packed=packed;
+   patch.root.add(token);
+   return token;
+ }
+ return openFringe(patch,packed);
+}
+export function openFringe(patch,{model,coarse,ranges,n,phase}){
+ const party=new T.Group(),U=patch.shader.uniforms,p=v(),q=v(),height=Math.ceil(n/128);
+ party.count=n;party.name='Gorgonian polyps';
  const data=new T.DataTexture(model,512,height,T.RGBAFormat,T.FloatType);
  const ties=new T.DataTexture(coarse,256,height,T.RGBAFormat,T.FloatType);
  data.needsUpdate=ties.needsUpdate=true;

@@ -136,7 +136,10 @@ function nursery(w,points,kind,start,end){
    const ox=cam.projectionMatrix.elements[8],oy=cam.projectionMatrix.elements[9];
    const hx=Math.hypot(sx,1+Math.abs(ox)),hy=Math.hypot(sy,1+Math.abs(oy));
    const clip=!outside&&!bake;
-   const bias=(secondary?.49:w.mobile?.736:w.U.low.value>.5?.803:1.)*(outside?1.27:1.);
+   // Secondary views are filtered again by the water surface. Reserve
+   // the densest tips for colonies large enough to resolve them.
+   const photo=w.U.photo.value&&!secondary;
+   const bias=photo?(outside?1.27:1.):(secondary?.36:w.mobile?.71:w.U.low.value>.5?.76:1.)*(outside?.94:1.);
    const minimum=secondary?1.176:w.mobile?.827:.489;
    for(let j=0;j<n;j++){
      const k=j*4,s=centres[k+3];
@@ -149,7 +152,8 @@ function nursery(w,points,kind,start,end){
          Math.abs(sy*(x*e[1]+y*e[5]+z*e[9])-oy*depth)>depth+hy*radius)continue;
      }
      const dist=outside?Math.sqrt(x*x+y*y+z*z):depth;
-     const r=pixels*.5*bias*s/Math.max(.018,dist-.621*radius);
+     const projected=pixels*.5*bias*s/Math.max(.018,dist-.621*radius);
+     const r=photo?projected:projected*(.73+.27*Math.min(1,projected/84));
      if(r<minimum)continue;
      let l=r>edges[4]?4:r>edges[3]?3:r>edges[2]?2:r>edges[1]?1:0;
      const old=last[j];

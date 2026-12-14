@@ -1,5 +1,8 @@
 # Replaying the browser checks
 
+- Build with `node build.mjs hosted --site` and run `node qa/load36.mjs '{"site":"hosted","dir":"qa/load","steps":["slow","cold","warm"]}'` for local Chrome startup measurements. The slow test uses 20 Mbps with 60 ms latency. Use `url` in place of `site` for the deployed page. The ready time includes geometry, materials, warm-up and the first render.
+- Run `node qa/workload.mjs '{"dir":"qa/workload"}'` to compare draw calls and triangles in thirteen views. The script times batches of 16 consecutive renders, with one pixel readback at the end of each batch. These results measure rendering work. Use `qa/pacing.mjs` to check playback FPS.
+
 Use `node qa/sim.mjs qa/ledges.js` to check both resolutions of the clam and urchin, camera clearance in the four ledge shots, and the timing of the black tang crossing the line between the sun and the mantle. The test steps the live reef at 60 Hz.
 
 To inspect the new passage in the player, run `node qa/cut-test.mjs '{"only":["anthias","bulbs","clam","siphon","crown","pupil","urchin","spines","blackwater","moonFloor","cardinals"],"fps":60,"move":true}'` after building. For a phone-sized view add `"touch":true` and `"viewport":{"width":390,"height":844}` to the options.

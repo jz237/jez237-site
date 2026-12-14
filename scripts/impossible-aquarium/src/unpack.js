@@ -1,5 +1,4 @@
-// Assets are embedded to keep file://, local servers and the hosted
-// edition on the same loading path. Old browsers can fill the destination
+// The offline edition embeds the same payloads. Older browsers fill the destination
 // byte array directly without a callback and a temporary JavaScript array.
 export function decodeBytes(data){
  let bytes;
@@ -12,6 +11,12 @@ export function decodeBytes(data){
  return bytes;
 }
 export async function inflate(data){
- const stream=new Blob([decodeBytes(data)]).stream().pipeThrough(new DecompressionStream('gzip'));
+ let input;
+ if(data.startsWith('./load/')){
+   const response=await fetch(data);
+   if(!response.ok)throw Error('Failed to load '+data);
+   input=response.body;
+ }else input=new Blob([decodeBytes(data)]).stream();
+ const stream=input.pipeThrough(new DecompressionStream('gzip'));
  return new Response(stream).arrayBuffer();
 }

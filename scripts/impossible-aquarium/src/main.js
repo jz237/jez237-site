@@ -7,7 +7,7 @@ import {v,params,clamp,cameraPose,smooth,mix,damp} from './base.js';
 import {scatter} from './fragments.js';
 import {partnership} from './hosts.js';
 import {reefLife,grow} from './garden.js';
-import {plant} from './coral.js';
+import {nursery,transplant} from './nursery.js';
 import {geology} from './geology.js';
 import {visitors} from './visitors.js';
 import {pearl} from './pearl.js';
@@ -42,31 +42,47 @@ const aspect=()=>innerWidth/innerHeight;
 async function boot(){
  const canvas=$('sea');
  if(!window.WebGL2RenderingContext)throw new Error('This reef needs a browser with WebGL 2 and graphics acceleration.');
- const charts=makeStudies();
+ const breathe=label=>{
+   if(label)$('notice').textContent=label;
+   return globalThis.scheduler?.yield?.()??new Promise(r=>setTimeout(r,0));
+ };
+ let startColony=nursery();
+ const coats={},charts=makeStudies(coats);
+ charts.catch(()=>{}); // also awaited before the first texture upload
  const w=stage(canvas);
  const {renderer,U}=w;
  w.prepare(true);
- const [reef,coats,den,lanes,settlers]=await Promise.all([geology(w),charts,unpackDen(),passages(),reefLife()]);
+ let colonies;
+ const stone=geology(w,data=>{colonies=startColony(w,data)});
+ const [reef,den,lanes,settlers]=await Promise.all([stone,unpackDen(),passages(),reefLife()]);
  w.reef=reef;
+ await breathe('Growing the reef');
  w.U.coats={value:coats};
  w.U.relic.value=w.U.coats.value.limestone;
  w.reef.sand.material.uniforms.grains={value:w.U.coats.value.aragonite};
  w.life=residents(w);
  w.prepare();
+ await breathe();
  w.station=station(w);w.forest=forest(w);w.grazing=grazing(w);
  w.night=nocturne(w);w.plankton=plankton(w);
  w.memory=remembering(w);w.pearl=pearl(w);w.sift=sift(w);
+ await breathe();
  w.visitors=visitors(w);
  w.prepare();
- w.plants=plant(w,w.reef);
+ w.plants=transplant(w,await colonies);
+ colonies=startColony=null;
+ await breathe('Settling the colonies');
  w.garden=grow(w,settlers);
  w.doris=nudibranch(w);
  w.hosts=partnership(w);
  w.benthos=benthos(w);w.jellies=gooseberries(w);
  w.encounters=encounters(w,den);
  w.prepare();
+ await breathe();
  w.fragments=scatter(w,w.reef);
  w.loose=looseSand(w);
+ await charts;
+ await breathe('Lighting the water');
  const app={w,t:0,e:0,mode:'cover',manual:null,sound:soundtrack(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
  let rate=1,last=performance.now(),fixed=params.has('still'),go=null,startFade=0,quality='auto',adaptive=1,lastScaleChange=0;
  let spectate=false,stillView=0,regroup=false,idleAge=0,statTime=0,frameSamples=[],total=0,stats={},directorWeight=0,driftStart=0,restore=null;
@@ -317,7 +333,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.35.0';
+ const VERSION='1.36.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -326,6 +342,7 @@ async function boot(){
  window.addEventListener('resize',resize);
  document.addEventListener('visibilitychange',()=>{last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
  w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);w.bake();
+ await breathe();
  resize();render(0,true);
  // Prime the first underwater batches while the gallery is hidden. The
  // corallites, moving fans and scallop all come into view on this dive.

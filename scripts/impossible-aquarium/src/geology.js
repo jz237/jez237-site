@@ -314,6 +314,11 @@ async function decode(){
    if(i===redirect[2*k]){bank[i]=redirect[2*k+1];k++}
    else bank[i]=i-k;
  }
+ const geo=meshData(pos,new T.BufferAttribute(indices,1),normals);geo.setAttribute('occ',new T.Uint8BufferAttribute(ao,1,true));
+ const raw={bank,field,sx,sy,sz};
+ return {geo,pos,normals,ao,raw,...stoneQueries(raw)};
+}
+export function stoneQueries({bank,field,sx,sy,sz}){
  function siteIndex(random){return 3*bank[Math.floor(random(0,bank.length))]}
  function distance(x,y,z){
    x=(x+5)/.12;y=(y+5)/.12;z=(z+4.5)/.12;
@@ -329,8 +334,7 @@ async function decode(){
    const d=.047;
    return v(distance(x+d,y,z)-distance(x-d,y,z),distance(x,y+d,z)-distance(x,y-d,z),distance(x,y,z+d)-distance(x,y,z-d)).normalize();
  }
- const geo=meshData(pos,new T.BufferAttribute(indices,1),normals);geo.setAttribute('occ',new T.Uint8BufferAttribute(ao,1,true));
- return {geo,distance,normal,pos,normals,ao,siteIndex};
+ return {distance,normal,siteIndex};
 }
 export function bed(x,z){
  let r=Math.hypot(x,z);
@@ -431,8 +435,9 @@ function sediment(stone){
  }
  return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop,sandSkin,sandLight};
 }
-export async function geology(engine){
+export async function geology(engine,onStone){
  const stone=await decode(),{U,land}=engine;
+ onStone?.(stone);
  U.calyx=unit(skeleton());U.relic=unit(null);
  const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
  const display=lip(engine.mobile?stone.geo:erode(stone.geo));
@@ -451,9 +456,25 @@ export async function geology(engine){
  }
  const {geometry,sandGap,sandTop,sandSkin,sandLight}=sediment(stone);
  const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(aragonite(true))},defines:{IS_SAND:1}}),'Aragonite channel');
- const ray=new T.Raycaster();
+ // Neighbouring faces in the packed reef are spatially coherent. Only
+ // intersect blocks under the ray, retaining the original triangle order.
+ const ray=new T.Raycaster(),blocks=[],stride=3*96;
+ const {index,attributes,drawRange}=stone.geo,point=v();
+ for(let i=0;i<index.count;i+=stride){
+   const box=new T.Box3(),end=Math.min(index.count,i+stride);
+   for(let j=i;j<end;j++)box.expandByPoint(point.fromBufferAttribute(attributes.position,index.array[j]));
+   blocks.push(box);
+ }
  function site(p,dir=v(0,-1,0)){
-   ray.set(p,dir);const hit=ray.intersectObject(anchors,false)[0];
+   ray.set(p,dir);
+   const hits=[],{start,count}=drawRange;
+   try{
+     for(let i=0;i<blocks.length;i++)if(ray.ray.intersectsBox(blocks[i])){
+       stone.geo.setDrawRange(i*stride,stride);
+       anchors.raycast(ray,hits);
+     }
+   }finally{stone.geo.setDrawRange(start,count)}
+   const hit=hits.sort((a,b)=>a.distance-b.distance)[0];
    if(!hit)return null;
    return {p:hit.point,n:hit.normal};
  }

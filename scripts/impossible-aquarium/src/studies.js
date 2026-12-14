@@ -27,27 +27,24 @@ import yellow from './data/skins/yellow.webp';
 
 // The skin is diffuse colour only. Sample in display space to separate
 // melanin, pearly guanine and reflective metallic stripe before lighting.
-export async function makeStudies(){
+export async function makeStudies(result={}){
  const plates={0:silver,1:copper,2:regal,3:diamond,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,9:cinnamon,10:rostratum,maxima,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa,zoanthus,encrusted};
- const loader=new T.TextureLoader();
- const result={};
+ const loader=new T.ImageLoader();
  await Promise.all(Object.entries(plates).map(async([kind,src])=>{
-   let map;
-   if(globalThis.createImageBitmap&&src.startsWith('data:image/webp;base64,')){
+   const map=result[kind]=new T.Texture();
+   if(globalThis.createImageBitmap){
      try{
-       const data=decodeBytes(src.slice(src.indexOf(',')+1));
-       const blob=new Blob([data],{type:'image/webp'});
-       map=new T.Texture(await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'}));
+       const blob=src.startsWith('data:')?new Blob([decodeBytes(src.slice(src.indexOf(',')+1))],{type:'image/webp'}):await (await fetch(src)).blob();
+       map.image=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
      }catch{/* Some browsers only decode WebP through a regular image. */}
    }
-   if(!map)map=await loader.loadAsync(src);
+   if(!map.image)map.image=await loader.loadAsync(src);
    map.name='Pigment study '+kind;
    map.flipY=false;
    if(kind==='maxima'||kind==='limestone'||kind==='encrusted'||kind==='carapace'||kind==='aragonite'||kind==='cyanea'||kind==='foliosa')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
    map.colorSpace=T.NoColorSpace;
    map.anisotropy=4;
    map.needsUpdate=true;
-   result[kind]=map;
  }));
  return result;
 }

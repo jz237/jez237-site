@@ -8,7 +8,7 @@ mkdirSync(dir,{recursive:true});
 const root=resolve(o.root||'.');
 let s=read(root+'/src/main.js','utf8');
 const marks=[...(s.includes('w.reef=reef;')?[["w.reef=reef;","all maps"],["w.U.coats={value:coats};","textures to device"],["w.encounters=encounters(w,den);","animals on the reef"],["piloting(app,lanes);","piloting"]]:[]),["const w=stage(canvas);","stage"],["const charts=makeStudies();","read textures"],["w.reef=await geology(w);","sediment"],["w.U.coats={value:await charts};","decoded"],
-["w.plants=plant(w,w.reef);","plants"],["w.fragments=scatter(w,w.reef);","fragments"],["w.loose=looseSand(w);","grit"],["w.life=residents(w);","animals"],["w.station=station(w);","shrimp"],["w.forest=forest(w);","forest"],["w.night=nocturne(w);","night"],["w.plankton=plankton(w);","plankton"],["w.memory=remembering(w);","memory"],["w.pearl=pearl(w);","egg"],["w.sift=sift(w);","sift"],["w.visitors=visitors(w);","visitors"],["w.encounters=await encounters(w);","encounters"],["piloting(app,await passages());","passages"],["w.bake();","cubemaps"],["resize();render(0,true);","first render"],["U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();","warm"],["\n ready();","ready"]];
+["w.plants=transplant(w,await colonies);","transplant"],["await charts;","charts"],["w.plants=plant(w,w.reef);","plants"],["w.fragments=scatter(w,w.reef);","fragments"],["w.loose=looseSand(w);","grit"],["w.life=residents(w);","animals"],["w.station=station(w);","shrimp"],["w.forest=forest(w);","forest"],["w.night=nocturne(w);","night"],["w.plankton=plankton(w);","plankton"],["w.memory=remembering(w);","memory"],["w.pearl=pearl(w);","egg"],["w.sift=sift(w);","sift"],["w.visitors=visitors(w);","visitors"],["w.encounters=await encounters(w);","encounters"],["piloting(app,await passages());","passages"],["w.bake();","cubemaps"],["resize();render(0,true);","first render"],["U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();","warm"],["\n ready();","ready"]];
 for(const [key,label] of marks){
  if(!s.includes(key))continue;
  s=s.replace(key,x=>x+'window.cost('+JSON.stringify(label)+');');
@@ -23,8 +23,9 @@ const plugins=[{name:'probe',setup(b){
  return {contents:a,loader:'js'};
  });
 }}];
+const worker=read(root+'/src/main.js','utf8').includes('transplant(w,')?(await build({absWorkingDir:root,entryPoints:['src/nursery-worker.js'],alias:{three:'three/src/Three.Core.js'},bundle:true,write:false,minify:true,format:'iife',target:'es2021',loader:{'.gz':'empty','.webp':'empty'}})).outputFiles[0].text:'';
 const {outputFiles:[src]}=await build({absWorkingDir:root,stdin:{contents:s,resolveDir:root+'/src'},plugins,bundle:true,minify:!o.profile,
- target:'es2021',write:false,format:'iife',loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},define:{DEV:"false"}});
+ target:'es2021',write:false,format:'iife',loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},define:{DEV:"false",...(worker?{REEF_WORKER:JSON.stringify(worker)}:{})}});
 const template=read(root+'/build/index.html','utf8');
 const head=template.indexOf('<script>')+8,tail=template.lastIndexOf('</script>');
 if(head<8||tail<=head)throw Error('template');
@@ -40,6 +41,14 @@ try{
  p.on('pageerror',e=>console.error(e.message));
  await p.addInitScript(()=>{
    window.stamps=[];
+   const WorkerBase=Worker;
+   window.Worker=class extends WorkerBase{
+     constructor(...args){
+       super(...args);
+       this.addEventListener('error',e=>window.cost('Worker error '+e.message));
+       this.addEventListener('message',e=>window.cost('Received '+e.data.rows?.length+' rows'));
+     }
+   };
    let old=performance.now();
    window.cost=label=>{
      const now=performance.now();
