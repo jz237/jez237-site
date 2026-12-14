@@ -8,10 +8,12 @@ import {station} from './src/shrimp.js';
 import {forest} from './src/forest.js';
 import {nocturne} from './src/night.js';
 import {closeUp,stations} from './src/closeups.js';
+import {nudibranch} from './src/doris.js';
 const hz=Number(process.env.HZ||30),k=1/hz;
 w.camera=new T.PerspectiveCamera(44,1.77,.001,74);
 w.mist=new T.Group();w.air=new T.Group();
 w.forest=forest(w);w.station=station(w);
+w.doris=nudibranch(w);
 w.night=nocturne(w);w.waves=reservoir(w.U);
 w.pearl={bubble:{position:v(0,5.4,0)}};
 const q=v(),checks=new Map();
@@ -48,6 +50,7 @@ for(const [id,t] of Object.entries(stations)){
    cues(w,t,e,daylight(t),1,true);L.update(t,e,k,true,false);fish(e);
    w.station.update(t,e,k,true);w.forest.update(t,e);
    check(eye.view(1.67,e,k,false).pos,e,id);
+   if(id==='mantle')check(eye.view(.48,e,k,false).pos,e,'mantle portrait');
  }
 }
 w.foodStudy=0;w.yellowPerch=null;w.roam=1;

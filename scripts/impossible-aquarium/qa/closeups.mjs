@@ -10,6 +10,8 @@ const dir=resolve(o.dir||'qa/closeups');fs.mkdirSync(dir,{recursive:true});
 const url=o.url||pathToFileURL(resolve(o.file||'build/index.html')).href;
 const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:[
  '--enable-gpu','--use-angle=gl','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-dev-shm-usage','--disable-renderer-backgrounding','--mute-audio']});
+const expected=['surface','drop','wall','anemone','pair','offering','torch','shelves','mantle','spirals','fan','lace',
+ 'copperband','probe','goby','tang','cleaner','silver','yellow','graze','glass','polyps'];
 const log={browser:b.version(),screens:[],errors:[]};
 const save=()=>fs.writeFileSync(dir+'/results.json',JSON.stringify(log,null,2));
 try{
@@ -37,7 +39,8 @@ try{
          views:buttons.map(b=>b.dataset.visit),selected:document.getElementById('details').ariaPressed};
      });
      d.sizes.push({width,height,...s});await snap('-'+width);save();
-     assert(s.ready===21&&s.unique===21&&s.cropped===0&&s.min>=0&&s.max<=height+.1&&s.x<=1&&s.selected==='true');
+     assert.deepEqual(s.views,expected);
+     assert(s.ready===expected.length&&s.unique===expected.length&&s.cropped===0&&s.min>=0&&s.max<=height+.1&&s.x<=1&&s.selected==='true');
    }
    await hit('#places');assert.equal(await p.locator('#pages button').count(),8);
    await hit('#observations [data-close]');
