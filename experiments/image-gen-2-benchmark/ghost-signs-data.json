@@ -17,5 +17,24 @@
       "imageSha256": "d461f185112fba39460b8710ad3784946d2d50b575fe53ad3dca0932d3763999",
       "imageDHash": "100626221096c087"
     }
+  },
+  {
+    "id": "2026-12-14-ghost-sign-ghost-sign-lune-bleue-laundry-montreal",
+    "title": "Ghost Sign: Lune Bleue Laundry, Montreal",
+    "tests": "Fictional Ghost Signs series; archival inset comparison; no factual claims.; archive_slot=2026-12-14T00:20; concept=lune-bleue-laundry-montreal-winter-archival-wall; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Lune Bleue Laundry, Montreal",
+    "prompt": "Create a finished richly detailed photorealistic Ghost Signs artwork, a fictional Montreal canal-side laundry warehouse in February. Wide horizontal composition, camera at pedestrian eye level looking obliquely along a broad red-brick wall and its snowy loading apron. The present-day scene occupies the entire canvas: blue-hour winter light, granular snow along masonry, oxidized iron loading door, capped loading rails, repaired brick patches, a small modern drainpipe. Dominant wall advertisement reads exactly \"LUNE BLEUE\" in large condensed cream Roman capitals with a muted blue drop shadow, with \"BUANDERIE\" below in smaller block Gothic. A painted crescent and modest pinstripe frame integrate into the old lettering. This is an invented local company, not a real brand. Paint is severely chalked and broken on exposed upper brick faces but stronger under the shallow cornice and in protected mortar recesses; pigment does not float above the brick texture. Beneath the blue advertisement, traces of an older ochre sign read \"SAVON\" in partially occluded letters, convincingly overpainted rather than equally bold.\nIn the lower right, an elegantly integrated large cream-edged archival photograph covers roughly two fifths of the canvas, tilted only slightly, showing EXACTLY THE SAME warehouse wall from the same viewpoint in 1932, with fresh pristine blue-and-cream hand lettering in identical locations and scale. The inset is warmly toned but detailed, not illegibly tiny. Fresh pinstripes, confident sign-painter brush strokes, true painted drop shadows, faint pounce alignment at an unfinished border. A short wooden scaffold, paint tins, and a bundled sign painter holding a mahlstick establish the original era; the loading door and masonry correspond precisely to the contemporary wall. No modern objects within the old photograph. Outside the photograph the current wall continues behind it, providing a tactile now-and-then comparison without a conventional diptych. Crisp readable large lettering, restrained cinematic blue snow versus aged amber paper, material fidelity, documentary street photography atmosphere, subtle film grain. No factual documentary claim, no watermarks, no real trademarks, no extra headings or infographic boxes. Do not add text beyond the quoted sign lettering.",
+    "image": "images/2026-12-14-ghost-sign-ghost-sign-lune-bleue-laundry-montreal.jpg",
+    "thumb": "thumbs/2026-12-14-ghost-sign-ghost-sign-lune-bleue-laundry-montreal.webp",
+    "color": "#625959",
+    "date": "2026-12-14",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "lune-bleue-laundry-montreal-winter-archival-wall",
+      "imageSha256": "03b07b0584c5447a68515653edc19c30aef97bd4b0cbb91e4ce3c9d5fc0bdfff",
+      "imageDHash": "e7c6bd8d8bca4a86"
+    }
   }
 ]
