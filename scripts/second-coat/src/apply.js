@@ -27,7 +27,11 @@ function recorded(lane,f){
 export function application(t){
  let time=clamp((t-start)/period,0,6.9999)
  let lane=Math.floor(time),phase=time-lane
- const fraction=clamp(phase/pressure),trace=recorded(lane,fraction)
+ const run=clamp(phase/pressure)
+ // Keep contact and release on the Foley marks. Vary where the effort
+ // falls within a pass as the reach shortens across the window.
+ const bias=[.058,-.031,.02,-.048,.036,-.016,-.055][lane]
+ const fraction=run+bias*Math.sin(Math.PI*run)**2,trace=recorded(lane,fraction)
  let progress=mix(pace(fraction),trace[0],.67*s(0,.083,fraction)*(1-s(.917,1,fraction))),shift=lane===6?0:s(pressure,1,phase)
  let up=lane%2
  let at=up?progress:1-progress
@@ -36,7 +40,7 @@ export function application(t){
  let x=first+step*(lane+shift)-.042*before+.062*after
  let y=mix(low,top,at)-.074*before+.113*after
  // Moving air out at the edge. Only the return at the top/bottom moves across the panel.
- let tilt=mix(-.271,1.047,at)+.056*Math.sin(at*Math.PI)+.057*(up?1:-1)*Math.sin(progress*Math.PI)+.506*after
+ let tilt=mix(-.271,1.047,at)+.056*Math.sin(at*Math.PI)+.057*(up?1:-1)*Math.sin(progress*Math.PI)+.506*after+.068*(up?1:-1)*Math.sin(2*Math.PI*fraction)*Math.sin(Math.PI*run)
  let q=frame([0,Math.sin(tilt),Math.cos(tilt)],[1,0,0])
  const press=phase/pressure
  const force=s(.002,.15,press)*(1-s(.84,.998,press))
@@ -323,23 +327,29 @@ export function mount(holder,art){
   const anticipation=application(t+.117).at-at
   const follow=application(t-.086).at-at
   const load=Math.sin(Math.PI*at)*(up?1:-1)
+  const drive=force*(up?1:-1),bow=application(t+.16).at-application(t-.047).at
+  const pass=press.lane,change=Math.sin(Math.PI*s(.807,.997,press.phase))
+  const settle=s(326.38,327.087,t)-s(328.77,329.34,t)
+  const counter=.076*bow+.039*drive+.038*settle
+  const turnIn=application(t-.123).at-at
+  const brace=force*(.43+.47*Math.sin(Math.PI*press.progress))
   installer.stand(t,{
-   turn:[.04,-.056+.24*dx+.061*load,-.022*load],
-   pelvis:[(.317-.123*s(326.55,328,t))*dx+.34*sway+.017*(backR-backL),-.061-.081*dip-.033*Math.abs(dx)+.34*hips,-.044+.098*reach+.127*forward],
+   turn:[.04,-.056+.24*dx+.061*load+counter,-.022*load+.029*bow],
+   pelvis:[(.317-.123*s(326.55,328,t))*dx+.34*sway+.017*(backR-backL)+.018*settle-.012*bow,-.061-.081*dip-.033*Math.abs(dx)+.34*hips+.032*bow-.016*brace,-.044+.098*reach+.127*forward+.022*brace],
    heels:{l:{p:[.194-.144*(sidestep-left),.048*Math.sin(left*Math.PI)+.034*Math.sin(backL*Math.PI),-.064+back-.103*backL],q:euler(0,.18)},r:{p:[-.198-.144*(sidestep-right),.052*Math.sin(right*Math.PI)+.038*Math.sin(backR*Math.PI),.087+back-.103*backR],q:euler(0,-.17)}},
-   tilt:[.302+.064*dip+.073*reach-.047*anticipation+.185*forward,-.031+.39*dx+.049*load+.54*sway,-.562*dx+.006-.026*load-.382*rise],
+   tilt:[.302+.064*dip+.073*reach-.074*anticipation+.185*forward+.044*brace-.017*change,-.031+.39*dx+.049*load+.54*sway-.63*counter,-.562*dx+.006-.026*load-.382*rise],
    head:[.058+(.5-at)*.61-.21*anticipation,-.35+.5*dx+.031*load,.037+.028*load],
-   gaze:[.136*(.5-at)-.29*anticipation,-.046-.028*force,0],brow:.17+.145*force,shrug_r:.103+.245*reach+.074*load+.72*rise,busy:'lr'
+   gaze:[.136*(.5-at)-.29*anticipation,-.046-.028*force,0],brow:.17+.145*force,shrug_r:.103+.245*reach+.074*load+.72*rise+.086*bow+.024*change,shrug_l:.067+.038*drive-.055*settle,busy:'lr'
   })
   // The knuckles sit obliquely across the molded rail. The wrist rolls
   // around the pad normal as the stance changes, the tool stays planted.
-  const roll=clamp(-.52*(x-1.951)+.088*load+.229*sweep,-.255,.23)
+  const roll=clamp(-.52*(x-1.951)+.088*load+.229*sweep+.095*turnIn+.047*change-.027*brace,-.274,.268)
   const gripQ0=q.clone().multiply(euler(roll))
-  const grip=hold('card',local(installer.g,point),gripQ0,null,[-.208+.32*follow+.325*ex,-.704-.13*load+.338*ey,-.688+.12*force+.34*ez])
+  const grip=hold('card',local(installer.g,point),gripQ0,null,[-.208+.58*follow+.325*ex-.092*change-.027*settle,-.704-.13*load+.338*ey+.128*turnIn,-.688+.12*force+.34*ez-.127*drive])
   grip.pressure=force*(.88+.095*load+.024*Math.cos(29*press.progress))
-  grip.close=.76+.24*force
-  grip.ease=[.034,.013,.176,.58,.051]
-  grip.adjust=[.008,.003,.036,.146,.011].map((d,j)=>d*(1-.86*force)*(.64+.35*Math.cos(t*5.4-j*.792)))
+  grip.close=.674+.316*force-.054*change
+  grip.ease=[.051,.016,.251,.736,.04]
+  grip.adjust=[.013,.005,.067,.19,.011].map((d,j)=>d*(1-.83*force)*(.64+.35*Math.cos(t*5.4-j*.792+pass)))
   installer.arm('r',grip)
   // Let go in sequence before the card reaches the pinched margin. The hand
   // clears sideways first, then comes back down without crossing the tool.
@@ -359,9 +369,17 @@ export function mount(holder,art){
   const tighten=s(324.9,325.58,t)-s(326.14,326.72,t)
   const slip=s(327.11,327.46,t)-s(327.68,328.18,t)
   pinch.pressure=(1-open)*(.67+.32*tighten-.18*slip)
-  pinch.adjust=[0,.045*slip,.08*slip,.11*slip+.039*(1-tighten),0]
+  pinch.adjust=[0,.015+.094*slip,.126*slip+.037*(1-drive),.168*slip+.104*(1-tighten)+.031*turnIn,0]
   pinch.released=t>=329.19
   installer.arm('l',pinch)
+  if(away>0){
+   const resting=installer.hands.l.wrist(pinch)
+   const path=resting.clone().sub(installer.at.lowerarm_l).normalize()
+   const align=new T.Quaternion().setFromUnitVectors(V(0,0,1).applyQuaternion(pinch.q),path)
+   pinch.q.premultiply(new T.Quaternion().slerp(align,.56*away))
+   pinch.point.copy(resting).add(hand.shape('sheet').offset.clone().applyQuaternion(pinch.q))
+   installer.arm('l',pinch)
+  }
   // Look just ahead of the loaded edge. Check the trailing side at a turn.
   const preview=application(t+.068)
   installer.watch(local(installer.g,V(preview.x,preview.y,glass)).lerp(pinch.point,.22*(1-open)*(1-force)))

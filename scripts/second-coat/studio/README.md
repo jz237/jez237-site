@@ -15,6 +15,12 @@ The pink card in [GK Motor Factors’ hinge demonstrations](https://www.gkmotorf
 
 To rebuild `src/strokes.json`, run `python trace.py path/to/hinge.mp4` in this folder with FFmpeg on the path and NumPy and SciPy installed. The script resamples at 60 Hz and tracks the median position of the visible pink plastic. Each of the 13 keys per stroke gives distance along the stroke and sideways deviation, in thousandths of its length. `src/apply.js` blends the measured progress with a smooth start and stop. Sideways motion rolls the wrist without moving the felt edge across the glass during a pass. The player uses only the derived curves. No video is bundled or streamed.
 
+## Hands and flexible sheets
+
+At 5:20.46 the camera cuts to the final two strokes over the masking paper. In `src/filmstock.js`, the first working edge and the hand holding it share a transform. The next shot picks up two corners. The vinyl and its mask use the same lifting surface with a small separation along the surface normal. The liner stays on the bench. The fold on the glass is a separate surface with a narrow bend at the release line and a larger radius in the waste. The pinches interpolate between adjacent vertices while the hands move. Tension, corner lag and sag are animated approximations.
+
+In `src/freight.js`, each carrier places their feet along a different path. Wrist roll uses the axis of the carrying bar. The operator’s finger curve in `src/grips.js` defines the reach to the display. For the last painter, the same file keeps the thumb, index and middle finger fitted to the shaft while the ring and little fingers can flex independently. The handle coordinate in `src/tailor.js` is 99 mm from the nominal tip for the short lettering grip. The moving brush head shifts this origin with the bristle load.
+
 ## Optional model regeneration
 
 Use a separate working copy for regeneration. The Python tools overwrite the selected models and fitted poses. They were tested with Python 3.12.10, NumPy 2.5.1, SciPy 1.18.0 and Pillow 12.3.0. These are authoring tools only.

@@ -47,6 +47,7 @@ async function unpack(name,model){
    }
   }
   if(crew.includes(name)&&['skin','clothes'].includes(p.kind))refine(g)
+  if(name==='bea'&&p.kind==='glove'){refine(g);refine(g)}
  }
  const rest={},offset={},end={},parent={}
  function joint(i){

@@ -25,7 +25,7 @@ function paintersPail(fore){
  }
  return bake(g)
 }
-function painterPass(p,tool,hand,pail,t,recede,stroke,first){
+function painterPass(p,tool,hand,pail,t,recede,stroke,first,load,dir){
  const move=first?s(71.11,76.08,t):s(631.06,634.9,t)
  const left=first?s(70.93,73.72,t):s(631.05,632.83,t)
  const right=first?s(73.83,76.61,t):s(633.01,634.95,t)
@@ -65,14 +65,23 @@ function painterPass(p,tool,hand,pail,t,recede,stroke,first){
  // Transform the brush itself to this actor's frame before solving the entire arm.
  const inv=p.g.quaternion.clone().invert()
  const axis=V(0,1,0).applyQuaternion(tool.quaternion)
- const ferrule=hand.position.clone().add(tool.position).addScaledVector(axis,.138)
+ const ferrule=hand.position.clone().add(tool.position).addScaledVector(axis,first?.138:.099)
  let shaft=axis.applyQuaternion(inv)
  const towards=(first?V(-.214,.178-.565*recede,-1):V(1,0,0).applyQuaternion(tool.quaternion)).applyQuaternion(inv)
  const h=axial('brush','l',local(p.g,ferrule),shaft,towards,[.517,-1,-.544])
  // Rest the shaft across the web of the thumb. Reference a cross-section
  // fixed in the handle so lifting away from the wall cannot flip the hand.
- if(!first)h.q.premultiply(new T.Quaternion().setFromAxisAngle(shaft,2.506-1.15*recede))
- p.arm('l',h);p.finish()
+ if(!first){
+  const ink=load*(1-recede),turn=.129*dir*ink
+  const swing=s(630.26,631.7,t)-s(633.17,634.83,t)
+  const twist=1.768+.375*s(609.4,615.17,t)-1.44*recede+.548*swing+.58*turn+.028*Math.sin(3.8*t)
+  h.q.premultiply(new T.Quaternion().setFromAxisAngle(shaft,twist))
+  h.close=.87+.13*ink
+  h.ease=[0,0,.77,1,0]
+  h.adjust=[0,0,.027+.069*(1-ink),.065+.124*(1-ink)+.048*Math.cos(t*3),0]
+  h.pressure=.36+.465*ink
+ }
+ p.arm('l',h);p.finish();tool.touch(p)
 }
 function proofGrips(panel){
  // One field technician. The lens looks from eye level over her shoulders.
@@ -188,7 +197,7 @@ export function painters(){
    brush.rotation.z+=working*(first?-.907+.242*pass.load*pass.dir:.722+.285*pass.load*pass.dir)
    brush.rotation.x+=working*((first?-.074:-.089)+pass.load*.093)
    brush.flex(pass.load,pass.dir,pass.lift+lower*.11)
-   painterPass(first?painter:second,brush,hand,pails[first?0:1],t,lower,y,first)
+   painterPass(first?painter:second,brush,hand,pails[first?0:1],t,lower,y,first,pass.load,pass.dir)
    boots[first?0:1]()
    const height=first?(e.directed&&t<60?8.96*(s(56.235,59.365,t)-1):0):lift
    if(height<0){(first?painter:second).g.position.y+=height;hand.position.y+=height}

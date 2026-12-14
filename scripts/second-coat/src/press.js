@@ -317,7 +317,8 @@ export function press(){
    head:[.52-.103*check+.189*inspect,.26+look,.037*Math.sin(t*1.64)],
    gaze:[.066*inspect,.043-.157*pos*check,0],turn:[0,.086+.132*check,0],
    shrug_l:.062*reach,brow:.25+.28*reach,smile:.163*check,busy:'l'})
-  const q=frame([-.049,.128,1],[-.61,.925,.053])
+  const q=frame([.036,.223,1],[-.495,.928,.032])
+  q.multiply(euler(.044*press,-.108*press,.11*Math.sin(Math.PI*reach)-.051*press))
   const finger=printer.hands.l.shape('point')
   const aim=local(printer.g,V(x0-1.118,1.447,z0-.325+.022*press))
   const wrist=aim.clone().sub(finger.tips.index.clone().applyQuaternion(q))
@@ -327,8 +328,8 @@ export function press(){
   q.slerp(frame([.047,-.947,.558-.294*settle],[.292,.113,1]),1-reach)
   const h=hold('point',wrist,q,null,[.572,-.466,-.958])
   h.screen=aim;h.pressure=press
-  h.adjust=[0,.07*press,.053*(1-press),.118*press,0]
-  h.close=.21+.79*reach;h.loose='idle'
+  h.adjust=[0,.157*press,.045+.091*(1-press),.137*press,.147*press+.069*arc]
+  h.close=.098+.902*reach;h.loose='idle';h.ease=[1,.56,.49,.42,.65]
   printer.arm('l',h)
   // Once clear of the display, let the relaxed fingers fall in line with
   // the forearm. The wrist stays on its original path during this follow-through.

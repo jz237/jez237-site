@@ -98,7 +98,7 @@ export function stepPath(person,route,height,start,end,options={}){
    }
   }
   g.position.set(x,y,z);g.rotation.y=yaw
-  let heels={},floors={},sway=.019*Math.sin((d+.12)*Math.PI),dy=-.02-.017*Math.cos(d*2*Math.PI)
+  let heels={},floors={},sway=(options.loaded?.037:.019)*Math.sin((d+.12)*Math.PI),dy=-.02-(options.loaded?.023:.017)*Math.cos(d*2*Math.PI)
   for(let [j,side] of sides.entries()){
    let off=j^Number(!!options.swap)
    let prev=Math.floor((d-off)/2)*2+off
@@ -109,7 +109,7 @@ export function stepPath(person,route,height,start,end,options={}){
    let air=Math.sin(u*Math.PI)
    const rise=to.p.y-from.p.y
    let high=mix(from.p.y,to.p.y,rise>0?s(.036,.52,f):s(.5,.84,f))
-   center.y=high+.081*air
+   center.y=high+(options.loaded?.051+.053*s(.014,.097,Math.abs(rise)):.081)*air
    let angle=mix(from.yaw,to.yaw,u)
    let q=euler(.113*air*Math.cos(Math.PI*u),angle-yaw,.03*air*sign(side))
    let sole=local(g,center)

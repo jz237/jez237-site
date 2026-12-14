@@ -23,7 +23,7 @@ function team(load,names,rig,route,floor,start,end){
    return {x:pose.x+k*distance*Math.sin(pose.yaw),z:pose.z+k*distance*Math.cos(pose.yaw),
     yaw:pose.yaw+(i?pi:0)}
   }
-  const step=stepPath(p,path,floor,start,end,{pace:i?.405:.457,swap:i,width:.12,smoothHeight:true})
+  const step=stepPath(p,path,floor,start,end,{pace:start>390?(i?.361:.423):(i?.405:.457),swap:i,width:.12,smoothHeight:true,loaded:start>390})
   return {p,k,path,step}
  })
  return (t,show)=>{
@@ -37,27 +37,42 @@ function team(load,names,rig,route,floor,start,end){
   for(let [i,{p,k,path,step}] of crew.entries()){
    const glance=state.glance||0
    const lean=state.lean??.18
-   const drop=(squat||0)+(i?.025:.013)
+   const door=start>390
+   const stepOver=door?s(i?402.73:405.38,i?403.54:406.08,t)-s(i?403.86:406.44,i?404.57:407.24,t):0
+   const brace=door?s(400.6+.34*i,401.48+.34*i,t)-s(402.45+.31*i,403.48+.31*i,t):0
+   const follow=door?.069*Math.sin((t-401.5)*2.46+i*1.81)+.164*stepOver-.087*brace:0
+   const drop=(squat||0)+(i?.025:.013)+.033*stepOver+.017*brace
    const d=step(t,{
     shrug_r:start>390?.048+.035*Math.sin(t*4.1+i):0,
     shrug_l:start>390?.048-.028*Math.sin(t*4.1+i):0,
-    tilt:[lean+.009*Math.sin(t*2.1),.048*k*Math.sin(t*1.1),-.011],
-    head:[.076+lean*.24+(i?.168:.264)*glance+.042*Math.sin(t*3.84+i),.057*Math.sin(t*2.37+i)+glance*(i?-1.08:.25),.034*k],
+    tilt:[lean+.009*Math.sin(t*2.1)+.105*stepOver+.071*brace,.048*k*Math.sin(t*1.1)+follow,-.011+k*.06*stepOver],
+    head:[.076+lean*.24+.172*stepOver+(i?.168:.264)*glance+.042*Math.sin(t*3.84+i),.057*Math.sin(t*2.37+i)+glance*(i?-1.08:.25),.034*k],
     gaze:[.059-.1*glance,-.12*glance,0],brow:.221+.28*glance,smile:i?.117:.064,drop,busy:'lr'
    })
    for(let side of sides){
     const sg=sign(side)
-    const target=V(-sg*k*rig.grip,rig.y,k*rig.out).applyQuaternion(load.quaternion).add(load.position)
+    // Shift one palm along the end bar while the other takes the load.
+    const seat=(i?402.11:404.76)+(sg>0?.77:0)
+    const regrip=door?s(seat,seat+.27,t)-s(seat+.5,seat+.94,t):0
+    const target=V(-sg*k*(rig.grip-.012*regrip),rig.y,k*rig.out).applyQuaternion(load.quaternion).add(load.position)
     const bar=V(k*sg,0,0).applyQuaternion(load.quaternion).applyQuaternion(p.g.quaternion.clone().invert())
     const h=axial('bar',side,local(p.g,target),bar,[.012*sg,.327-.97*drop+.051*Math.sin(d*pi)*sg,1],[sg*.49,-.91,-1])
     if(start>390){
      const effort=.5+.5*Math.sin(d*pi+sg*.34+i*.68)
-     h.close=.876+.114*effort;h.ease=[.14,0,0,.26,.096]
-     h.pole.x+=.084*sg*effort
-     h.pressure=.62+.191*effort+.145*s(.012,.17,drop)
+     h.close=.897+.099*effort-.225*regrip;h.ease=[.381,.047,.097,.49,.12]
+     h.pole.x+=sg*(.084*effort+.112*brace+.079*stepOver)
+     h.pressure=.62+.191*effort+.145*s(.012,.17,drop)-.42*regrip
      h.adjust=[.061,0,0,.073,.015].map((v,j)=>v*(1-effort)*(.68+.32*Math.cos(t*2.61+j*1.58)))
     }
     p.arm(side,h)
+    if(door){
+     const axis=bar.normalize()
+     const forward=V(0,0,1).applyQuaternion(h.q)
+     const fore=p.hands[side].wrist(h).sub(p.at['lowerarm_'+side]).projectOnPlane(axis).normalize()
+     const a=Math.atan2(axis.dot(forward.clone().cross(fore)),forward.dot(fore))
+     h.q.premultiply(new T.Quaternion().setFromAxisAngle(axis,a*.61))
+     p.arm(side,h)
+    }
    }
    if(start>390){
     const work=p.handles.r.point.clone().lerp(p.handles.l.point,.5+.32*Math.sin(t*1.56+i))
@@ -131,7 +146,11 @@ function throughTheDoor(){
   return .158+.056*s(-.914,-.807,d)+.096*s(-.364,-.25,d)
  }
  const carry=t=>{
+  // Shorten the pace on approach to the jamb and again at the raised sill.
   let d=(t-405.32)*.733
+  d+=.194*(s(398.84,400.75,t)-s(401.14,402.01,t))
+  d+=.154*(s(401.96,402.83,t)-s(403.06,403.91,t))
+  d+=.129*(s(404.41,405.5,t)-s(405.89,406.6,t))
   // Approach along the sidewalk before turning onto the 45 degree entry tile.
   let curve=clamp((-d-2.588)/1.274)
   const yaw=pi*.25+.774*s(0,1,curve)+.114*s(-2.78,-1.1,d)*(1-s(-.66,.415,d))
@@ -141,8 +160,8 @@ function throughTheDoor(){
   const x=-3.175+Math.SQRT1_2*Math.max(d,-2.588)+Math.min(0,d+2.588)*Math.sin(a)-shift+.362*exit
   const z=8.825+Math.SQRT1_2*Math.max(d,-2.588)+Math.min(0,d+2.588)*Math.cos(a)+shift-.377*exit
   const entered=s(-2.38,-1.081,d),tail=s(-.271,1.027,d)
-  const rise=.076*(entered+tail)
-  return {x,z,yaw:yaw+.324*exit,lift:1.249+rise+.009*Math.sin(t*5.68),pitch:-.066*(entered-tail),roll:.014*Math.sin(t*3.01),
+  const rise=.076*(entered+tail)+.029*(s(401.84,402.89,t)-s(404.21,405.07,t))+.021*(s(405.74,406.32,t)-s(406.8,407.52,t))
+  return {x,z,yaw:yaw+.324*exit,lift:1.225+rise+.007*Math.sin(d*14.91)+.006*Math.cos(d*16.55),pitch:-.074*(entered-tail)+.012*Math.sin(d*8.543),roll:.025*Math.sin(d*5.76)+.031*(entered-tail),
    glance:s(401.1,402.2,t)*(1-s(403.47,404.03,t))+.68*s(405.73,406.53,t)*(1-s(407.36,408.63,t)),lean:.113}
  }
  const perform=team(roll,['nick','iris'],frame,carry,floor,394.2,410.97)

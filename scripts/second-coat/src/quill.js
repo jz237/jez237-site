@@ -45,7 +45,24 @@ function lathe(g,xy,material,color){
 export function signBrush(g){
  const tool=group(g),head=group(tool)
  tool.rotation.order='ZXY'
- const timber=shader(`
+ const pads=[V(),V(),V()]
+ tool.touch=p=>{
+  for(let [i,name] of ['thumb_03_l','index_03_l','middle_03_l'].entries()){
+   pads[i].copy(p.end[name]).sub(p.rest[name]).multiplyScalar(.68)
+    .applyQuaternion(p.ori[name]).add(p.at[name]).applyQuaternion(p.g.quaternion).add(p.g.position)
+  }
+ }
+ const contact=`
+ uniform vec3 pads[3];
+ float gripShade(){
+  float light=1.;
+  for(int i=0;i<3;i++){
+   vec3 d=P-pads[i];
+   light*=1.-.61*exp(-dot(d,d)*4100.);
+  }
+  return light;
+ }`
+ const timber=shader(contact+`
  void main(){
   vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
   float u=st.x+.004*noise(st*13.);
@@ -54,15 +71,15 @@ export function signBrush(g){
   vec3 al=mix(C*vec3(1.15,.97,.86)*(.9+grain*.58),vec3(.27,.097,.034),worn*.78);
   vec3 v=normalize(cameraPosition-P),r=reflect(-v,n);
   vec3 high=vec3(.124,.095,.064)*pow(max(0.,dot(r,normalize(vec3(.23,.9,.45)))),14.);
-  float grip=1.-.67*(1.-smoothstep(.05,.089,abs(.488-st.y)));
+  float grip=gripShade();
   gl_FragColor=vec4(fog((lightAt(n)*al+high)*grip),1.);
- }`)
+ }`,{pads})
  lathe(tool,[[.002,.063],[.0081,.074],[.0083,.081],[.0076,.091],[.0071,.11],[.00725,.17],[.0067,.184],[.0055,.214],[.0034,.261],[.0022,.278],[.0018,.28],[0,.281]],timber,0x692318)
  for(let [a,b,r] of [[.083,.085,.00814],[.087,.0879,.00798],[.179,.1805,.00712],[.183,.1836,.0068]]){
   rod(tool,[0,a,0],[0,b,0],r,0xab8243,'nickel',r,32)
  }
  // Rolled brass sheet with a nickel surface, two crimp rings and a pair of tacks.
- const ferrule=shader(`
+ const ferrule=shader(contact+`
  void main(){
   vec3 eye=normalize(cameraPosition-P),n=normalize(N)*(gl_FrontFacing?1.:-1.);
   vec3 r=reflect(-eye,n);
@@ -73,8 +90,8 @@ export function signBrush(g){
   room*=.63+.43*smoothstep(-.48,.184,r.x)+scratch*.48;
   float dirt=1.-smoothstep(.01,.09,st.y+.04*noise(st*36.));
   vec3 color=mix(room*C,vec3(.48,.228,.036),dirt*.82);
-  gl_FragColor=vec4(fog(color*(.57+.44*lightAt(n))),1.);
- }`)
+  gl_FragColor=vec4(fog(color*gripShade()*(.57+.44*lightAt(n))),1.);
+ }`,{pads})
  const stock=lathe(head,[[.0134,.041],[.0138,.0415],[.0137,.0426],[.0132,.043],[.013,.047],[.0124,.054],[.0116,.061],[.0102,.067],[.009,.073],[.00945,.074],[.0094,.075],[.0089,.0756],[.00886,.077],[.0092,.0775],[.0092,.0783],[.0086,.079],[.008,.0795]],ferrule,0xc8c1aa)
  const pos=stock.geometry.attributes.position
  for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)*mix(.372,1,s(.046,.073,pos.getY(i))))

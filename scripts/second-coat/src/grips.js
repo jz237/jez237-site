@@ -15,6 +15,11 @@ export function hold(type,point,distal,radial,pole,extra={}){
 }
 // These contact poses were fitted in millimetres against the tool cross-sections.
 catalogue.point={point:[0,0,0],bends:[[.013,.043,.068,.043],[.43,1.14,1.59,-.04],[.54,1.44,1.91,-.092],[.72,1.69,2.05,-.191],[.61,.45,.35,.73,.46,-.19,.02]]}
+// The printer operator reaches with a slightly flexed index. The middle
+// finger follows the index, the ring and little fingers settle into the palm.
+catalogue['iris/point']={point:[0,0,0],bends:[
+ [.084,.207,.311,.023],[.473,1.31,1.94,-.018],[.663,1.68,2.22,-.059],
+ [.827,1.82,2.321,-.098],[.578,.53,.328,.48,.376,-.092,.02]]}
 const relaxed={
  idle:[[.29,.61,.87,.032],[.34,.71,.97,-.02],[.43,.83,1.04,-.064],[.56,.97,1.23,-.132],[.66,.36,.11,.67,.36,-.14,0]],
  open:[[.04,.13,.23,.08],[.07,.17,.25,0],[.12,.25,.38,-.1],[.18,.32,.46,-.22],[.65,.36,.11,.66,.39,.22,0]]
@@ -43,6 +48,10 @@ for(const person of ['iris','vic','nick']){
  bends[3]=[.934,2.187,3.226,.064]
  catalogue[key]={...src,bends}
 }
+// Short lettering grip above the ferrule. Keep the fitted pads of the
+// first three fingers and let the two spare fingers hang in separate arcs.
+const paint=catalogue['bea/brush']
+paint.bends=[paint.bends[0],paint.bends[1],[.646,1.643,2.465,-.058],[.598,1.494,2.183,-.128],paint.bends[4]]
 const writing=catalogue.pencil
 catalogue['iris/pencil']={...writing,bends:[writing.bends[0],writing.bends[1],[.88,2.17,3.42,.052],[1.13,2.23,3.425,.051],writing.bends[4]]}
 const fingers=['index','middle','ring','pinky','thumb']
