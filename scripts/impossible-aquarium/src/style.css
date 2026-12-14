@@ -396,3 +396,10 @@ body.idle #instruction{opacity:0}
  #pins{animation:readwall .38s ease-out .18s backwards}
  @keyframes readwall{from{opacity:0}to{opacity:1}}
 }
+
+/* A ring of clear water leaves the colours of the moving mantle
+   visible at the centre of the marker. */
+#pins [data-lens="mantle"] .spot{background:#102b3112;box-shadow:0 0 0 3px #01171e69,0 0 0 4px #fffaecf2,0 0 0 5px #122e36b8}
+#pins :is([data-lens="shelves"],[data-lens="mantle"]) .spot::before{
+ inset:clamp(-17.5px,calc(4.5px - 5.7vh),-10px)
+}

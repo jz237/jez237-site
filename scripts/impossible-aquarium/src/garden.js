@@ -24,17 +24,21 @@ export async function reefLife(){
 function attachment(reef,roots){
  const g=reef.display;
  let pigment=roots;
- if(g.nearIndex){
+ if(g.nearIndex||g.edges){
     pigment=new Uint8Array(g.attributes.position.count*4);
     pigment.set(roots);
-    const big=reef.geo.index.array,small=g.nearIndex.array;
+    const big=reef.geo.index.array,small=(g.seams||g.nearIndex)?.array;
     function seam(i,a,b){
-       for(let j=0;j<4;j++)pigment[4*i+j]=(roots[4*a+j]+roots[4*b+j]+1)>>1;
+       for(let j=0;j<4;j++)pigment[4*i+j]=(pigment[4*a+j]+pigment[4*b+j]+1)>>1;
     }
-    for(let i=0;i<big.length;i+=3){
+    if(small)for(let i=0;i<big.length;i+=3){
        const a=big[i],b=big[i+1],c=big[i+2];
        seam(small[4*i+1],a,b);seam(small[4*i+4],b,c);seam(small[4*i+2],c,a);
     }
+    const extra=g.edges||[];
+    const n=g.attributes.position.count-extra.length/2;
+    for(let i=0;i<extra.length;i+=2)seam(n+(i>>1),extra[i],extra[i+1]);
+    g.seams=null;g.edges=null;
  }
  g.setAttribute('colony',new T.BufferAttribute(pigment,4,true));
 }

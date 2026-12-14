@@ -8,7 +8,8 @@ const places=[
  ['shelves','Rose shelf','Touch the rim and watch the tentacles fold.'],
  ['offering','A shared meal','Give the fish a moment to catch the food.'],
  ['lace','Sea fan','Touch the white arms and watch them withdraw.'],
- ['spirals','Spiral worms','Tap a plume. Which pair will come back first?']
+ ['spirals','Spiral worms','Tap a plume. Which pair will come back first?'],
+ ['mantle','Sea slug','Tap near the orange plumes. Watch the gills withdraw.']
 ];
 const $=id=>document.getElementById(id);
 export function wallChart(app){
@@ -17,7 +18,8 @@ export function wallChart(app){
  const anchor=v(),camera=w.camera;
  let subject=null,index=-1,width=0,height=0;
  const home=w.hosts.frame(v(),0,0,.234);
- const marks=[v(-.471,-.731,.004),v(-.23589,-1.002,-.445),home,v(),v(-.557356,-2.703122,-.991775)];
+ // The upper lip of the rose plate leaves room for the passing dorid.
+ const marks=[v(-.471,-.731,.004),v(-.453152,-.998127,-.573642),home,v(),v(-.557356,-2.703122,-.991775),w.doris.pin];
  const points=places.map(([view,name],i)=>{
     const b=document.createElement('button'),dot=document.createElement('i'),line=document.createElement('i'),word=document.createElement('span');
     b.type='button';b.dataset.lens=view;b.setAttribute('aria-label','Visit '+name.toLowerCase());
@@ -75,20 +77,26 @@ export function wallChart(app){
      const half=p.l/2;
      const compact=height<560&&width>=480;
      const upright=width<height*.86||width<480;
-     const right=i===1||i>2;
+     const right=i===1||i===3||i===4;
      let tx=x+(right?1:-1)*(half+clamp(.059*height,29,90));
-     let ty=y+[-.041,-.029,.041,-.043,.049][i]*height;
+     let ty=y+[-.041,-.029,.041,-.043,.049,0][i]*height;
      if(compact){
        // Short horizontal displays use two columns clear of the transport.
        const span=height-171;
        const top=80;
-       ty=top+span*[.16,.064,.814,.513,.993][i];
+       ty=top+span*[.071,.064,.976,.513,.993,.528][i];
        tx=width*.5+(right?1:-1)*(.289*height+half+25);
      }else if(upright){
        const lift=clamp(.092*width,45,73);
-       ty=y+[ -1,-.83,1,-1,1 ][i]*lift;
+       ty=y+[ -1,-.83,1,-1,1,.031 ][i]*lift;
      }
      const margin=width<420?10:20;
+     if(i===5&&!compact){
+       // The target moves. Keep the label near the plate without
+       // asking a visitor to chase it with a finger.
+       tx=width*.5-height*.219-half;
+       ty=height*.463;
+     }
      if(i===3&&!compact){
        // Use the branch's rest position when choosing a place to print
        // its label. Leave room for the full arc, whichever way the sea
@@ -122,7 +130,7 @@ export function wallChart(app){
       width=innerWidth;height=innerHeight;
       for(const p of points)p.l=p.word.offsetWidth;
       for(let i=0;i<points.length;i++)position(i,true);
-   }else position(3,false);
+   }else{position(3,false);position(5,false)}
  }
  function key(ev){
    if(!subject)return false;

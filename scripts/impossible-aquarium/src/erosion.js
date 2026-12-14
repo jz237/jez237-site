@@ -86,6 +86,7 @@ export function erode(raw){
  g.setAttribute('refined',new T.BufferAttribute(detail,3,true));
  g.nearIndex=new T.BufferAttribute(fine,1);
  g.farIndex=raw.index;
+ g.valence=valence;
  g.setIndex(g.farIndex);
  g.computeBoundingSphere();g.boundingSphere.radius+=.007;
  return g;

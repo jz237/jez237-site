@@ -10,7 +10,7 @@ import {shoulder} from './crests.js';
 export const stations={
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
  copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
- silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,shelves:186.58,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,lace:15.894,spirals:183.119,offering:offeringStart,...mealViews
+ silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,mantle:5.94,shelves:186.58,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,lace:15.894,spirals:183.119,offering:offeringStart,...mealViews
 };
 // Position and point of interest in body lengths, then field of view,
 // aperture and horizontal fit. A narrow display still sees the whole fish.
@@ -63,6 +63,7 @@ export function closeUp(app,id,direct){
    // Across the channel, the two plate corals make the west wall
    // easy to recognise. The closer cameras stay outside the moving tips.
    if(id==='wall')return lens(v(1.36,-.0314,.0081),v(-.6916,-1.582,-.4347),64,.042,.612,aspect);
+   if(id==='mantle')return w.doris.watch(e,aspect);
    if(id==='lace'){
      // Match the branch's travel with the lens. The two plates across
      // the channel stay visible between neighbouring arms.

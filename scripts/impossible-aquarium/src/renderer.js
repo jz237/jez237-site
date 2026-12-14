@@ -387,6 +387,7 @@ export function stage(canvas,{test=false}={}){
    };
    if(api.reef?.detail)api.reef.detail(cam,secondary);
    api.grazing?.(cam,secondary);
+   api.doris?.detail(cam,secondary);
    api.garden?.detail(cam,pixels,secondary,distant);
    if(api.plants)api.plants.list.forEach(configure);
    if(api.fragments)api.fragments.forEach(configure);

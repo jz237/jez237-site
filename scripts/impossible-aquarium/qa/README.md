@@ -75,8 +75,12 @@ Phone-sized tests use Chrome’s device emulation. They do not measure the perfo
 
 ## Field notes
 
-- `node qa/map-current.mjs` projects the live sea fan’s polyp attachment from its instance buffer, then compares it to the marker as the fan moves. It checks that the centre of the dot stays clickable and clear of all the labels.
-- `node qa/chart.mjs` visits the five points on the living wall from both a playing film and the dedicated map. It tests mouse, touch, keyboard, clean mode, photo mode, on-screen label positions and resuming the film. Set `'{"layout":true}'` to test only label placement.
+- `node qa/sim.mjs qa/ledge.js` checks the refined lip for split edges, reversed faces, collapsed triangles and invalid surface attributes. Run this and the next two commands again with `PHONE=1` to check the smaller rock.
+- `node qa/sim.mjs qa/foot.js` follows the nudibranch for a complete circuit and tests the grip of its foot and framing at seven aspect ratios. It checks both lenses and the clearance from the plate above.
+- `node qa/sim.mjs qa/stand.js` checks the bases of the sea squirts, clove polyps and sponge vents against the rock and measures their clearance from the crawling animal.
+- `node qa/sense.mjs` taps both ends of the nudibranch with a mouse and by touch. It reopens photo links at different stages of withdrawal and recovery.
+- `node qa/map-current.mjs` compares the two moving pins with the projected sea fan and sea slug. It checks that each centre stays clickable and clear of all labels.
+- `node qa/chart.mjs` visits the six points on the living wall from both a playing film and the dedicated map. It tests mouse, touch, keyboard, clean mode, photo mode, on-screen label positions and resuming the film. Set `'{"layout":true}'` to test only label placement.
 
 - `node qa/notes.mjs` checks keyboard and touch navigation, nine layouts, the film position on return and the 20:30 release window on two different dates. It uses a controlled browser clock.
 - `node qa/wing-camera.mjs` measures the closest approach of the manta to the camera at 60 Hz. It checks rotation, the moving mouth and five openings on one gill arch. Set `MOBILE=1` to test the smaller mesh.

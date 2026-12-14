@@ -1,4 +1,5 @@
 import {inflate} from './unpack.js';
+import {lip} from './lip.js';
 import * as T from 'three';
 import {v,meshData,put,TAU,mix,clamp,smooth,sat,rng,unit} from './base.js';
 import {common,lens,marine} from './light.js';
@@ -64,7 +65,7 @@ const material=common+marine+minerals+`
  #else
  uniform vec4 cleft,grips[58],vault;
  varying vec4 runners;
- uniform sampler2D mantle;
+ uniform sampler2D mantle,carpet;
  // Keep growth continuous across curved faces. A second, rotated
  // window avoids mirrored colonies on either side of each tile seam.
  vec3 patchwork(vec3 P,vec3 n,vec3 variation){
@@ -89,7 +90,37 @@ const material=common+marine+minerals+`
    }
    return col;
  }
- uniform vec4 nursery,grazer,tufts[7];
+ uniform vec4 nursery,grazer,tufts[7],pedal[10];
+ // Coloured mats on the ledge. Their centres coincide with the
+ // little siphons, polyps and sponge vents in the close lens.
+ vec3 undergrowth(vec3 base,vec3 p,float salt){
+    if(p.x<-.312||p.x>-.144||p.z<-.566||p.z>-.334||abs(p.y+1.14)>.058)return base;
+    float gain=1.-smoothstep(.71,1.23,distance(p,cameraPosition));
+    if(gain<.004)return base;
+    vec2 st=(p.xz+vec2(.312,.566))*2000.+.5;
+    vec4 matte=texture2D(carpet,st/vec2(336.,464.));
+    vec3 ridge=texture2D(stone,st*.082).rgb;
+    float spot=.144*(ridge.g-.5)+.316*(salt-.5);
+    vec3 patina=mix(base,vec3(.096,.029,.09),.729*smoothstep(.168,.574,matte.r+spot));
+    patina=mix(patina,vec3(.068,.143,.054),.78*smoothstep(.186,.716,matte.g+spot));
+    vec3 oxide=mix(vec3(.236,.012,.008),vec3(.736,.109,.037),sat(salt+.391*ridge.b));
+    patina=mix(patina,oxide,.913*smoothstep(.117,.611,matte.b+spot));
+    patina*=.976+.348*(ridge.g-.5);
+    return mix(base,patina*(1.-.838*matte.a),gain);
+ }
+ // Diffuse contact and a softer second impression beneath the raised
+ // edge of the mantle. Follow the curve of the moving foot.
+ float footfall(vec3 p){
+   vec3 d=p-pedal[5].xyz;
+   if(pedal[5].w<.01||dot(d,d)>.0049)return 1.;
+   float depth=0.;
+   for(int j=0;j<10;j++){
+      vec3 q=(p-pedal[j].xyz)*1000.;
+      vec3 slant=q+sun*5.;
+      depth+=pedal[j].w*(1.187*exp(-dot(q,q)*.0112)+.731*exp(-.0048*dot(slant,slant))+.328*exp(-.00332*dot(q,q)));
+   }
+   return .137+.863*exp(-depth);
+ }
  // Short soft-edged shadows anchor the stems. The descending
  // muzzle screens more light as it approaches the feeding patch.
  vec3 foragingLight(vec3 P){
@@ -229,7 +260,8 @@ const material=common+marine+minerals+`
    c=mix(merged,living,filmCover*(.81+.186*pink));
    c+=vec3(.076,.054,.053)*shell;
    n=relief(P,n,.00189*deposit+.00063*pink+.00044*shell);
-   c*=shelter(P)*foragingLight(P)*(1.-.573*runners.x);
+   c=undergrowth(c,P,detail.b);
+   c*=footfall(P)*shelter(P)*foragingLight(P)*(1.-.573*runners.x);
    ao*=1.-.291*runners.x;
  #endif
    #ifdef IS_SAND
@@ -403,8 +435,8 @@ export async function geology(engine){
  const stone=await decode(),{U,land}=engine;
  U.calyx=unit(skeleton());U.relic=unit(null);
  const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
- const display=engine.mobile?stone.geo:erode(stone.geo);
- opts.uniforms.polish=unit(0);opts.uniforms.mantle=unit(null);
+ const display=lip(engine.mobile?stone.geo:erode(stone.geo));
+ opts.uniforms.carpet=unit(null);opts.uniforms.pedal=unit(null);opts.uniforms.polish=unit(0);opts.uniforms.mantle=unit(null);
  opts.uniforms.nursery=unit(new T.Vector4(0,0,0,0));opts.uniforms.grazer=unit(new T.Vector4());
  opts.uniforms.tufts=unit(Array.from({length:7},()=>new T.Vector4()));
  const rock=put(land,display,new T.ShaderMaterial({...opts,defines:engine.mobile?{}:{REFINE:1}}),'Archive limestone');

@@ -10,6 +10,7 @@ import guide from './data/note-guide.webp';
 
 import surface from './data/note-surface.webp';
 import drop from './data/note-drop.webp';
+import mantle from './data/note-mantle.webp';
 import wall from './data/note-wall.webp';
 import shelves from './data/note-shelves.webp';
 import spirals from './data/note-spirals.webp';
@@ -50,6 +51,7 @@ const details=[
  ['offering',offering,'A shared meal','Follow the morsel into the tentacles.'],
  ['torch',torch,'Torch coral','Watch the pale tips stream past.'],
  ['shelves',shelves,'The rose shelf','Brush the polyps and watch them hide.'],
+ ['mantle',mantle,'Striped nudibranch','Tap the orange gills. Wait for the plumes to return.'],
  ['spirals',spirals,'Christmas tree worms','Tap the gold plumes. Watch the lids close.'],
  ['fan',fan,'The scarlet sea fan','Find the little white polyps.'],
  ['lace',lace,'Eight white arms','Touch a feather and watch it fold.'],

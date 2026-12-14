@@ -12,7 +12,7 @@ const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/goog
  '--enable-gpu','--use-angle=gl','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-dev-shm-usage','--mute-audio']});
 const log={browser:b.version(),pass:false,errors:[],devices:[]};
 function save(){fs.writeFileSync(dir+'/report.json',JSON.stringify(log,null,2))}
-const places=['torch','shelves','offering','lace','spirals'];
+const places=['torch','shelves','offering','lace','spirals','mantle'];
 try{
  for(const touch of (o.devices||[false,true])){
    const first=touch?[677,1114]:[1440,900];
@@ -82,7 +82,7 @@ try{
        const state=await info();r.stops.push(state);
        await snap(id);save();
        assert(state.id===id&&state.t===start.t&&state.mode==='pause'&&state.chart&&!state.open,id);
-       if(i===1||i===3||i===4){
+       if(i===1||i===3||i===4||i===5){
          await hit('#sea');await p.waitForTimeout(483);
          const after=await info();
          assert(after.id===id&&after.chart&&!after.open,'Tap at '+id);
@@ -107,7 +107,7 @@ try{
    await hit('#notes');await hit('#openWall');await p.waitForTimeout(814);
    await p.locator('#pins button').first().focus();
    await p.keyboard.press('ArrowLeft');await p.keyboard.press('Enter');
-   assert.equal((await info()).id,'spirals');
+   assert.equal((await info()).id,'mantle');
    await p.keyboard.press('Escape');assert.equal((await info()).id,'wall');
    await p.keyboard.press('Escape');assert(!(await info()).chart);
    await hit('#notes');await hit('#openWall');await p.waitForTimeout(813);
