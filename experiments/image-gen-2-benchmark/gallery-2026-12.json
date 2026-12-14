@@ -1,5 +1,24 @@
 [
   {
+    "id": "2026-12-14-retro-tech-ad-retro-ad-cloud-storage-1928",
+    "title": "Retro Ad: Cloud Storage (1928)",
+    "tests": "Non-factual Retro Tech Ads series; fictional brand; 1928 streetcar card; no factual claims.; archive_slot=2026-12-14T10:20; concept=nimbus-vault-cloud-storage-streetcar-ad; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: cloud storage — Nimbus Vault",
+    "prompt": "Create a finished fictional 1928 American streetcar advertising card selling modern cloud file storage as a sincere Jazz Age marvel. This is the actual period advertisement, not an infographic or prompt sheet. Wide horizontal card, seen nearly straight-on in its slim tarnished brass mounting above the varnished mahogany interior of a streetcar; only a narrow strip of ribbed amber glass and timber visible around the card, the printed advertisement fills almost the entire image. Exquisite Art Deco lithography on cream stock, midnight blue, metallic-looking ochre gold and restrained vermilion; crisp geometric lettering, subtle ink registration drift, paper tooth and lightly worn corners. Bold headline precisely reads \"NIMBUS VAULT\". Smaller subheading exactly \"YOUR FILES, ABOVE THE FUSS\". Monumental illustration on the left: a stepped skyline rises into stylized scalloped clouds, where elegant little golden filing cabinets drift in orderly formation, their drawers containing beautifully drawn letters, family photographs and music sheets. Thin gold rays connect a compact fictional desktop terminal in a bookkeeper's office to the cabinets overhead: visually a playful 1928 conception of modern cloud storage, not literal real technology history. The right side has generous cream negative space, beautifully typeset short copy exactly: \"Store a thousand papers without a single crowded drawer. Summon your letters wherever business takes you.\" Below it: \"Ask for a free demonstration.\" A small red geometric seal reads \"ROOM TO SPARE\". Bottom imprint \"Nimbus Vault Company • Chicago\". Invented company only, no real trademarks. Strong asymmetrical editorial hierarchy, sophisticated geometric cloud ornament and tiny decorative stars; period lithographic handwork rather than modern glossy 3D rendering. Lettering must be spelled exactly as quoted; no extra pseudo-text. Warm believable reflected light on the brass frame while the artwork itself remains flat printed ink. Rich detail, confident legibility, charmingly earnest anachronistic salesmanship, museum-quality print reproduction.",
+    "image": "images/2026-12-14-retro-tech-ad-retro-ad-cloud-storage-1928.jpg",
+    "thumb": "thumbs/2026-12-14-retro-tech-ad-retro-ad-cloud-storage-1928.webp",
+    "color": "#aa8863",
+    "date": "2026-12-14",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1858x846",
+    "dedup": {
+      "conceptKey": "nimbus-vault-cloud-storage-streetcar-ad",
+      "imageSha256": "15763ecffd86a1ed576af14a05edfc34b292ffccfd8f9486c38f15574a4b2c0e",
+      "imageDHash": "6525b18305854641"
+    }
+  },
+  {
     "id": "2026-12-14-one-corner-four-eras-one-corner-four-eras-barrio-viejo-corn",
     "title": "One Corner, Four Eras: Barrio Viejo Corner, Tucson",
     "tests": "Non-factual four-era series; persistent adobe anchor and fish spout; era-specific photographic media.; archive_slot=2026-12-14T03:20; concept=barrio-viejo-adobe-corner-monsoon-transformations; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Barrio Viejo Corner, Tucson",
