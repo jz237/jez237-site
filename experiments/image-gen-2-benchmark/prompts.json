@@ -44024,5 +44024,24 @@
       "imageSha256": "faf828594f946c17bcc8505e43741417fef48a38e10ed3199bff32e4486c5d7e",
       "imageDHash": "653525242c242494"
     }
+  },
+  {
+    "id": "2026-12-14-lost-prog-album-lost-prog-album-velvet-abacus-the-orchard-o",
+    "title": "Lost Prog Album: Velvet Abacus — The Orchard of Borrowed Clocks",
+    "tests": "Non-factual Lost Prog Albums series; fictional band and label; luminous pastoral surrealism; physical sleeve on turntable lid.; archive_slot=2026-12-14T07:20; concept=velvet-abacus-orchard-clock-gardeners; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Velvet Abacus — The Orchard of Borrowed Clocks; cover_artist_style: Paul Whitehead",
+    "prompt": "Create a finished richly detailed photographic still life of a fictional 1971 British Canterbury progressive-rock LP sleeve resting on the smoked amber closed dust cover of a period unbranded turntable. No infographic, no explanatory overlays. The square 12-inch cardboard front cover fills most of the image, viewed at a slight overhead angle with its complete four edges visible; a narrow strip of walnut cabinet and warm afternoon light grounds the object. The artwork printed on the sleeve is a luminous naive-surreal oil painting, not a photograph: a meticulous Edwardian English walled orchard in late summer, with glazed moss greens, amber pears, pale pink sky and a hint of storm violet beyond the wall. Three tiny invented Edwardian gardeners in cream linen and dark waistcoats calmly prune tall espalier trees whose fruit consists of small mismatched brass clocks. One gardener catches a falling clock in a butterfly net; another waters a patch of keyholes growing like seedlings. A wheelbarrow holds a miniature evening sky with one crescent moon. Keep these details coherent, whimsical and faintly sinister, each discovered at a different scale. Long delicate shadows contradict the tranquil sun; an empty garden chair at the far end casts the shadow of a standing person. Fine storybook brush detail, luminous thin oil glazes, gently flattened perspective, subtle cracked varnish reproduced in period offset printing. This must be an original composition, not a copy of any existing album. At the top, elegant curved hand-drawn cream serif lettering reads exactly \"VELVET ABACUS\". Along the lower edge, smaller graceful lettering reads exactly \"THE ORCHARD OF BORROWED CLOCKS\". Small bottom-left imprint reads \"MALLOW GATE\" with \"MG 017 • 1971\" beneath it. All band and label identities are invented. Physically convincing cardboard sleeve with lightly rubbed spine, modest circular ring wear, one softened corner, a small seam split and an aged blank price sticker at upper right that does not obscure lettering. Realistic paper fibers, fine print grain, slight edge yellowing, warm reflected light on the amber dust cover; no vinyl record visible, no extra sleeves, no real logos. Keep the strange pastoral painting dominant and beautifully legible; no artist name anywhere in image.",
+    "image": "images/2026-12-14-lost-prog-album-lost-prog-album-velvet-abacus-the-orchard-o.jpg",
+    "thumb": "thumbs/2026-12-14-lost-prog-album-lost-prog-album-velvet-abacus-the-orchard-o.webp",
+    "color": "#805c38",
+    "date": "2026-12-14",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1254x1254",
+    "dedup": {
+      "conceptKey": "velvet-abacus-orchard-clock-gardeners",
+      "imageSha256": "d1bd0b48018cd66d1cea7d33fb6cc59fbaba668c485381072214e3c49016276d",
+      "imageDHash": "b5a7173923074bf1"
+    }
   }
 ]
