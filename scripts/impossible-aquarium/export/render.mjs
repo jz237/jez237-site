@@ -13,8 +13,9 @@ const o=JSON.parse(process.argv[2]||'{}');
 const dir=resolve(o.dir||'qa/video');
 mkdirSync(dir,{recursive:true});
 const W=1920,H=1080,scale=o.scale||2,F=60;
-const total=Math.round(F*(o.duration||600)),start=o.start||0,part=10;
-assert(total>0&&start>=0&&total+F*start<=600*F&&total%(10*F)===0,'Choose a duration in ten-second steps up to 600 seconds.');
+const end=o.short?600:1800;
+const total=Math.round(F*(o.duration||end)),start=o.start||0,part=10;
+assert(total>0&&start>=0&&total+F*start<=end*F&&total%(10*F)===0,'Choose a duration in ten-second steps within the chosen film.');
 assert(scale===1||scale===2,'Choose scale 1 for 1080p or 2 for a downsampled 4K render.');
 const file=resolve(o.file||'build/index.html');
 const version=createHash('sha256').update(readFileSync(file)).digest('hex');
@@ -36,7 +37,7 @@ try{
    window.cancelAnimationFrame=id=>q.delete(id);
    window.frameStep=ts=>{let a=q;q=new Map();for(const fn of a.values())fn(ts)};
  });
- await page.goto(pathToFileURL(file).href+'?t='+start+'&clean',{waitUntil:'domcontentloaded'});
+ await page.goto(pathToFileURL(file).href+'?t='+start+'&clean'+(o.short?'&cut=short':''),{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.reef&&document.body.dataset.ready==='yes',null,{polling:100,timeout:40000});
  const config=await page.evaluate(({W,H,F,start,scale})=>{
    const app=reef.app,w=reef.engine;
@@ -60,10 +61,10 @@ try{
      const info=i%F===0?[i,+app.t.toFixed(5),...app.pose.pos.toArray(),app.pose.fov,w.scale,Math.round(performance.memory.usedJSHeapSize/1048576)]:null;
      return {jpeg,info};
    };
-   return {gpu:w.gpu,version:reef.version,width:canvas.width,height:canvas.height,F,start,scale};
+   return {gpu:w.gpu,version:reef.version,end:reef.end,width:canvas.width,height:canvas.height,F,start,scale};
  },{W,H,F,start,scale});
  record('Source',JSON.stringify(config));
- assert.equal(config.width,width);assert.equal(config.height,height);assert(config.version);
+ assert.equal(config.end,end);assert.equal(config.width,width);assert.equal(config.height,height);assert(config.version);
  const args=['-y','-hide_banner','-loglevel','error','-nostats','-threads','4','-f','mjpeg','-framerate',String(F),'-i','pipe:0',
  '-an','-vf','scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709:flags=accurate_rnd+full_chroma_int,format=yuv420p',
  '-c:v','libx264','-preset',o.preset||'slow','-profile:v','high','-level:v','4.2','-crf',String(o.crf||19.7),'-threads','9','-maxrate',o.cap||'15M','-bufsize','33M',

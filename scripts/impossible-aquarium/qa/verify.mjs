@@ -122,13 +122,13 @@ async function run(touch){
  await press('[');await wait(342);let prior=await read('previous');assert(prior.time<72);
  const n=await page.evaluate(()=>reef.chapters.length);
  for(let i=0;i<n;i++){
-   await press(String(i+1));await wait(669);let state=await read('chapter '+i);
+   await press(i<9?String(i+1):']');await wait(669);let state=await read('chapter '+i);
    let at=await page.evaluate(i=>reef.chapters[i][0],i);
    assert(state.time>=at&&state.time<at+2.1);
  }
- await press('7');await wait(418);await page.evaluate(()=>reef.play(489,true));await wait(910);await snap('memory');
- await page.evaluate(()=>reef.play(598,true));await wait(2488);
- const finish=await read('end');assert(finish.mode==='free'&&finish.time===600);
+ await press('7');await wait(418);await page.evaluate(()=>reef.play(reef.runningTime(489),true));await wait(910);await snap('memory');
+ await page.evaluate(()=>reef.play(reef.end-2,true));await wait(2488);
+ const finish=await read('end');assert(finish.mode==='free'&&finish.time===await page.evaluate(()=>reef.end));
  await snap('end');
  await click('play');await wait(711);
  assert((await read('replay')).time<2);

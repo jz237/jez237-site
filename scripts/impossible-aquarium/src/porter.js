@@ -546,5 +546,12 @@ export function crab(w){
    const gaze=body.position.clone().add(v(.004,.007,.002));
    return gaze.lerp(gait.future(nextStep,v()),.719);
  }
- return {body,update,vantage,lookout,gear,gait,roof};
+ // Centre a moving lens on the route, independently of the small
+ // vertical impulses from each footfall.
+ function track(e){
+   const p=v(),q=v();
+   for(let j=-4;j<=4;j++)p.addScaledVector(gait.future(pace(e+j*.213),q),(5-Math.abs(j))/25);
+   return p;
+ }
+ return {body,update,vantage,lookout,gear,gait,roof,track};
 }

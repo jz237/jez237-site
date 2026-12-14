@@ -1,5 +1,6 @@
 import * as T from 'three';
-export const TAU=Math.PI*2, PI=Math.PI, radius=6, floorY=-6.19, duration=600;
+export const TAU=Math.PI*2, PI=Math.PI, radius=6, floorY=-6.19;
+export {end as duration} from './programme.js';
 export const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const up=v(0,1,0), forward=v(1,0,0);
 export const sat=x=>Math.max(0,Math.min(1,x)), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

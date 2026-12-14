@@ -3,6 +3,7 @@
 import {v} from './base.js';
 import {mealViews,mealAt} from './forage.js';
 import {closeUp} from './closeups.js';
+import {feature,runningTime,storyTime} from './programme.js';
 import {bendChain} from './spine.js';
 const lightKeys=['day','exposure','stars','flash','glow','reveal','surge','accent','amber','moon','uMono'];
 const swims=['finPhase','speed','bend','brake','finBeat','effort','tailLag'];
@@ -16,7 +17,7 @@ const cast=6;
 export function viewLink(app,pose,aspect,ev){
  const {w,sky}=app,{U}=w;
  const lens=[...pose.pos.toArray(),...pose.aim.toArray(),pose.fov,pose.focus,pose.iris,pose.shift||0,aspect,ev];
- const world=[app.t,app.e,U.film.value,w.roam,app.after==null?-1:app.e-app.after,
+ const world=[app.t,U.time.value,U.film.value,w.roam,app.after==null?-1:app.e-app.after,
     sky.mode==='local'||sky.mode==='set'?sky.minutes:-1,app.manual??-1,app.mode==='play'?1:0,
     ...lightKeys.map(k=>U[k].value),...U.sun.value.toArray()];
  // Preserve the foreground swimmers, including their fin and tail beats.
@@ -25,11 +26,11 @@ export function viewLink(app,pose,aspect,ev){
  const extras=w.encounters?.snapshot()||[];
  // A postcard may catch a plume halfway out. Record only the few
  // active animals after the ten encounter values.
- const folded=w.garden.spirals.snapshot(app.e);
+ const folded=w.garden.spirals.snapshot(U.time.value);
  if(folded.length&&extras.length===10)extras.push(...folded.slice(0,186));
  // Keep earlier links readable. A feeding photograph also records
  // which animal was at the ledge, including when the film was paused.
- const feeding=mealAt(app.note);
+ const feeding=w.foodStudy||mealAt(app.note);
  // Store a single deflection for the host and the outcome of this
  // catch. Neither value contains a gesture position.
  const host=[U.hearth.value.w,+w.hosts.meal.state.missed];
@@ -40,7 +41,7 @@ export function viewLink(app,pose,aspect,ev){
  const frill=U.frill.value.toArray(),feather=frill.some(x=>x>.00001);
  // The last nine numbers describe the fan's bend. Leave enough
  // room for short links even with many folded worms elsewhere.
- const sense=w.doris?.snapshot(app.e)||[],shy=sense.length===16;
+ const sense=w.doris?.snapshot(U.time.value)||[],shy=sense.length===16;
  if((shy||feather)&&extras.length>178)extras.length=178;
  // Age and extension of each sensory organ keep even a half-open
  // gill plume reproducible. No touch coordinates are kept.
@@ -50,7 +51,7 @@ export function viewLink(app,pose,aspect,ev){
  // otherwise push a photo link past 2,000 characters.
  while(floats.length>340)floats.length-=3;
  const a=new Uint8Array(1+8*lens.length+4*floats.length),dv=new DataView(a.buffer);
- a[0]=16+(shy?8:feather?7:moving?6:5);
+ a[0]=(feature?32:16)+(shy?8:feather?7:moving?6:5);
  lens.forEach((x,i)=>dv.setFloat64(1+8*i,x,true));
  floats.forEach((x,i)=>dv.setFloat32(1+8*lens.length+4*i,x,true));
  return site+tag+btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -63,6 +64,8 @@ export function readLink(hash){
  try{
    const a=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')),s=>s.charCodeAt(0));
    // Version 1 keeps working with the direct, film and guide links already shared.
+   const longPhoto=a[0]>=37&&a[0]<=40;
+   if(longPhoto)a[0]-=16;
    const trailing=a[0]>=21&&a[0]<=24;
    if(trailing)a[0]-=16;
    const actors=a[0]>=4?8:cast;
@@ -75,10 +78,11 @@ export function readLink(hash){
    if(!lens.every(Number.isFinite)||!state.every(Number.isFinite))return;
    const [fov,focus,iris,shift,aspect,ev]=lens.slice(6);
    const pos=v(...lens.slice(0,3)),aim=v(...lens.slice(3,6));
-   const [t,e,story,roam,after,minutes,manual,play]=state;
+   const [at,e,story,roam,after,minutes,manual,play]=state;
+   const t=longPhoto===feature?at:feature?runningTime(at):story;
    if(!directions(pos.toArray(),35)||!directions(aim.toArray(),100)||pos.distanceTo(aim)<.0001||
       !bounds(fov,.25,122)||!bounds(focus,.001,120)||!bounds(iris,0,3)||Math.abs(shift)>2||!bounds(aspect,.08,12)||Math.abs(ev)>3)return;
-   if(!bounds(t,0,600)||!bounds(story,0,600)||!bounds(e,0,1e8)||!bounds(roam,0,1)||!bounds(after,-1,e)||
+   if(!bounds(at,0,longPhoto?1800:600)||!bounds(story,0,600)||!bounds(e,0,1e8)||!bounds(roam,0,1)||!bounds(after,-1,e)||
        !bounds(minutes,-1,1440)||!bounds(manual,-1,1)||!bounds(play,0,1))return;
    const lighting=state.slice(8,8+lightKeys.length);
    const sun=v(...state.slice(sceneLen-3,sceneLen));
@@ -116,7 +120,7 @@ export function applyView(app,shot){
  const {w,sky}=app,{U}=w;
  app.pose=shot.pose;app.t=shot.t;app.e=shot.e;app.mode='pause';app.custom=true;app.draw=false;
  app.intro=shot.story===32&&app.t===0;
- app.note=shot.t!==shot.story&&!app.intro?shot.story:null;
+ app.note=storyTime(shot.t)!==shot.story&&!app.intro?shot.story:null;
  w.foodStudy=shot.feeding||0;
  if(w.foodStudy){
    const name=w.foodStudy===7?'graze':'probe';

@@ -5,6 +5,8 @@ import {chromium} from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 const opts=JSON.parse(process.argv[2]||'{}');
+const duration=opts.short?600:1800;
+const when=t=>duration===600?t:t>=460?t+1200:t>=300?t+780:t;
 const dir=path.resolve(opts.dir||'qa/audio');
 fs.mkdirSync(dir,{recursive:true});
 function header(rate,length){
@@ -19,10 +21,11 @@ const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/goog
 try{
  const page=await b.newPage();
  await page.goto('about:blank');
- const bundle=await build({stdin:{contents:"import {acousticSpace} from './src/sound.js'; window.buses=acousticSpace;",resolveDir:process.cwd()},write:false,bundle:true,minify:true,format:'iife'});
+ const bundle=await build({stdin:{contents:"import {acousticSpace} from './src/sound.js'; import {end,storyTime} from './src/programme.js'; window.buses=acousticSpace; window.lengthSeconds=end; window.animationTime=storyTime;",resolveDir:process.cwd()},define:{'globalThis.location':JSON.stringify({search:opts.short?'?cut=short':''})},write:false,bundle:true,minify:true,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  if(opts.path){
    const rows=JSON.parse(fs.readFileSync(opts.path,'utf8'));
+   if(rows.at(-1)[0]!==duration)throw Error('The camera path must cover '+duration+' seconds.');
    const coordinates=rows.map(row=>[...row[1],...row[2],row[14]??Math.hypot(...row[1])]);
    await page.evaluate(poses=>window.track=poses,coordinates);
  }
@@ -47,9 +50,9 @@ try{
          if(at>26){t=85+at;free=false}
          levels.muted=(at>23&&at<25);
        }
-       let pose=null,d=dist(t);
+       let pose=null,d=dist(window.animationTime(t));
        if(window.track){
-         const m=(window.track.length-1)*Math.min(t,600)/600,k=Math.floor(m);
+         const m=(window.track.length-1)*Math.min(t,window.lengthSeconds)/window.lengthSeconds,k=Math.floor(m);
          const q=window.track[k],r=window.track[Math.min(window.track.length-1,k+1)];
          const [x,y,z,dx,dy,dz,boundary]=q.map((v,i)=>v+(m-k)*(r[i]-v));
          pose={pos:{x,y,z},aim:{x:x+dx,y:y+dy,z:z+dz}};d=boundary;
@@ -91,8 +94,8 @@ try{
    const {seconds,...rest}=data;
    const peak=seconds.reduce((a,b)=>a.peak>b.peak?a:b);
    console.log(rest,'peak second',peak.time);
-   if(task.name==='score')console.log('Silence',[521,524,528,536,539,544].map(s=>seconds[s]?.rms));
-   if(task.name==='mix')console.log('Transitions',[0,1,3,62,98,99,100,101,117,305,348,397,440,522,530,540,549,551,552,584,599].map(s=>[s,seconds[s]?.rms]));
+   if(task.name==='score')console.log('Silence',[521,524,528,536,539,544].map(when).map(s=>seconds[s]?.rms));
+   if(task.name==='mix')console.log('Transitions',[0,1,3,62,98,99,100,101,117,305,348,397,440,522,530,540,549,551,552,584,599].map(when).map(s=>[s,seconds[s]?.rms]));
    if(data.clipped||data.bad||data.peak>=-.25||data.rms< -55)process.exitCode=1;
    if((opts.samples||opts.exportMix)&&task.name==='mix'){
      const file=path.join(dir,'mix.wav');
@@ -118,6 +121,6 @@ try{
    }
    await page.evaluate(()=>{window.take=null});
  };
- for(let task of opts.cases||[{name:'mix',length:600},{name:'score',length:600,ambience:0},{name:'inside',length:40,score:0,start:135},
+ for(let task of opts.cases||[{name:'mix',length:duration},{name:'score',length:duration,ambience:0},{name:'inside',length:40,score:0,start:135},
   {name:'outside',length:40,score:0},{name:'switch',length:34,change:true},{name:'roam',length:91,mode:'free',start:211}])await test(task);
 }finally{await b.close()}

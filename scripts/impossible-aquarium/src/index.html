@@ -29,7 +29,7 @@
     <div class="kicker"><svg width="43" height="23" viewBox="0 0 43 23"><path d="M1 10q5-6 10-1t10-1q5-6 10-1t11-1M1 16q5-6 10-1t10-1q5-6 10-1t11-1"/></svg>An interactive film</div>
     <h1>The Impossible<br><em>Aquarium</em></h1>
     <div id="actions">
-     <button id="watch"><span data-icon="play"></span>Watch <small id="length">10:00</small></button>
+     <button id="watch"><span data-icon="play"></span>Watch <small id="length">30:00</small></button>
      <button id="enter"><span data-icon="explore"></span>Explore</button>
      <button id="glide" title="Drift in local time · R"><span data-icon="drift"></span>Drift</button>
     </div>
@@ -40,8 +40,8 @@
      <button id="play" aria-label="Play film" title="Play · Space" data-icon="play"></button>
      <button id="acts" aria-controls="chapters" aria-label="Choose a chapter" title="Chapters" aria-expanded="false"><span data-icon="list"></span><span id="chapter"></span></button>
      <span id="position">0:00</span>
-     <div id="rail"><div id="ticks"></div><input id="seek" type="range" min="0" max="600" value="0" step="0.05" aria-label="Film position"></div>
-     <span class="total">10:00</span>
+     <div id="rail"><div id="ticks"></div><input id="seek" type="range" min="0" max="1800" value="0" step="0.05" aria-label="Film position"></div>
+     <span class="total">30:00</span>
      <button id="mode" title="Explore by hand · V" data-icon="explore" aria-label="Explore"></button>
      <button id="auto" title="Drift · R" aria-label="Automatic drift" data-icon="drift"></button>
      <button id="macro" title="Steady macro lens · X" aria-label="Macro lens" data-icon="focus"></button>
@@ -91,6 +91,7 @@
  </aside>
  <aside class="panel" id="chapters" hidden>
     <div class="head"><h2>Chapters</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <nav id="lengths" aria-label="Choose film length"><a href="?cut=full" data-min="30">Full film <small>30:00</small></a><a href="?cut=short" data-min="10">Short cut <small>10:00</small></a></nav>
     <div id="chapterList"></div>
     <button id="chapterNotes" data-icon="book" class="textlink" aria-controls="observations">Field notes</button>
  </aside>

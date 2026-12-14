@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {passage} from './passage.js';
+import {runningTime,storyTime,feature} from './programme.js';
 import {makeStudies} from './studies.js';
 import {stage} from './renderer.js';
 import {v,params,clamp,cameraPose,smooth,mix,damp} from './base.js';
@@ -66,6 +68,7 @@ async function boot(){
  let rate=1,last=performance.now(),fixed=params.has('still'),go=null,startFade=0,quality='auto',adaptive=1,lastScaleChange=0;
  let spectate=false,stillView=0,regroup=false,idleAge=0,statTime=0,frameSamples=[],total=0,stats={},directorWeight=0,driftStart=0,restore=null;
  app.pose=cover(0,aspect(),app.reduced);
+ const lens=passage(app);
  const nav=app.nav=diver(w,app);
  const sky=app.sky=observatory(app);
  const guide=w.guide=app.guide=piloting(app,lanes);
@@ -128,6 +131,7 @@ async function boot(){
      // shoulder timed to the pullback, however long the cover was open.
      // A pause or a return from exploration keeps the living clock.
      if((coverMode||rewind)&&app.t===0)app.e=0;
+     else if(feature&&hard)app.e=app.t;
      startFade=app.e+.57;render(0,true);
    }else if(app.mode!=='pause'||app.custom||w.roam>.01){transition(2.16,w.roam>.01||fromNote)}
    app.custom=false;app.mode='play';app.sound.step(app.t,6+w.gap(app.pose.pos),false,true);
@@ -156,7 +160,7 @@ async function boot(){
    else begin(app.t>=end?0:app.t);
  }
  function scrub(t){
-   app.note=null;sky.film();go=null;release();nav.clear();app.mode='pause';app.intro=app.custom=app.draw=false;app.after=w.finalSwim=undefined;app.t=t;directorWeight=1;render(0,true);ui.update(performance.now(),true);
+   app.note=null;sky.film();go=null;release();nav.clear();app.mode='pause';app.intro=app.custom=app.draw=false;app.after=w.finalSwim=undefined;app.t=t;if(feature)app.e=t;directorWeight=1;render(0,true);ui.update(performance.now(),true);
  }
  Object.assign(app,{toggle,free,changeMotion,jump:t=>begin(t,true),pause,scrub,drift,cover:home,quality:q=>{quality=q;adaptive=1;w.conserve=false;frameSamples.length=0;resize()}});
  const ui=app.ui=wire(app);
@@ -167,10 +171,13 @@ async function boot(){
    w.night.update(t,e);w.forest.update(t,e);w.visitors.update(t,e,0,true);w.sift();
  }
  function render(dt=0,instant=false){
-   const {t,e,mode}=app;
+   const {t,mode}=app;
+   const extended=lens.cue(t,app.e,mode,instant);
+   const e=extended.clock;
    let playing=mode==='play',coverMode=mode==='cover';
    if(app.study)app.note=app.study.cue(e);
-   let story=app.note??(coverMode||app.intro&&t===0?32:t),autoLight=daylight(story);
+   const story=app.note??(coverMode||app.intro&&t===0?32:extended.story);
+   const autoLight=extended.sun??daylight(story);
    let day=sky.sample(autoLight,dt,instant);
    const weight=playing||mode==='pause'||app.after!=null&&mode==='free'&&e-app.after<9.8&&app.pose.pos.y<-5.79?1:0;
    directorWeight=instant?weight:damp(directorWeight,weight,3.34,dt);
@@ -178,24 +185,31 @@ async function boot(){
    // The choreography can be relinquished independently of the lens.
    if(playing||instant||coverMode)idleAge=0;else idleAge+=dt;
    const resting=mode==='pause'?13.4:2.48;
-   w.roam=coverMode||app.study?.perch?0:smooth(resting,resting+13.71,idleAge);
-   w.yellowPerch=app.note===stations.yellow?stations.yellow:null;
-   w.foodStudy=mealAt(app.note);
-   cues(w,story,e,day,directorWeight,instant);sky.apply();
+   w.roam=extended.rest??(coverMode||app.study?.perch?0:smooth(resting,resting+13.71,idleAge));
+   w.yellowPerch=app.note===stations.yellow||extended.slot==='yellow'?stations.yellow:null;
+   w.foodStudy=mealAt(extended.id?story:app.note);
+   if(extended.moon&&sky.mode==='film'&&app.manual==null)U.moon.value=extended.moon;
+   cues(w,story,e,day,directorWeight,instant);
+   if(extended.id){
+     U.flash.value=U.reveal.value=U.accent.value=0;
+   }
+   sky.apply();
    if(app.study?.dry)U.rippleClock.value+=e-app.study.start;
    if(app.reduced){U.flash.value*=.32;U.accent.value*=.28}
    U.uMono.value=+params.has('mono');
-   w.encounters.prepare(sky,dt,instant,!playing&&!coverMode);
+   w.encounters.prepare(sky,dt,instant,!playing&&!coverMode&&!extended.id);
+   lens.before(extended,t,instant);
    guide.prep(story,e,dt,!playing&&!coverMode);
    w.garden.sway.cycle(e,instant);
-   w.life.update(story,e,dt,instant||regroup,playing||instant);regroup=false;
+   w.life.update(story,e,dt,instant||regroup||extended.change,playing||instant);regroup=false;
    w.garden.spirals.update(e,instant);
    w.doris.update(e,instant);
    w.station.update(story,e,dt,instant);w.forest.update(story,e);w.night.update(story,e);w.pearl.update(story,e);w.sift();w.visitors.update(story,e,dt,instant);w.memory.update(story,e,dt,instant,mode==='free'||mode==='drift');w.plankton.update(story,e,dt);
    let p;
    if(coverMode)p=cover(e,aspect(),app.reduced);
    else if(app.study)p=app.study.view(aspect(),e,dt,app.reduced);
-   else if(playing||instant&&mode!=='drift')p=(app.reduced?reducedView:director)(w,t,aspect());
+   else if(playing||instant&&mode!=='drift')p=extended.id?
+     lens.camera(extended,t,aspect(),dt):(app.reduced?reducedView:director)(w,storyTime(t),aspect());
    else if(mode==='free')p=guide.locked?guide.camera(aspect()):nav.move(dt);
    else if(mode==='drift')p=drifting((e-driftStart)*(app.reduced?.32:1),aspect(),w);
    else if(spectate&&w.encounters.ray.age>=0){
@@ -208,7 +222,7 @@ async function boot(){
      p=view(stillView||age,aspect());
    }
    else{spectate=false;p=app.pose}
-   U.dissolve.value=0;
+   U.dissolve.value=extended.dissolve;
    if(go){
      if(!go.checked){
        go.checked=true;go.fade=breaksPath(go.from,p);
@@ -224,8 +238,9 @@ async function boot(){
    if(startFade>e){$('curtain').style.opacity=smooth(0,.56,startFade-e)*.92}
    else if(startFade){$('curtain').style.opacity='0';startFade=0}
    app.sound.step(t,6+w.gap(p.pos),!playing,instant,p);
-   w.view(p);if(instant)updateDetail(story,e);
-   w.encounters.update(story,e,dt,instant,!playing&&!coverMode);
+   w.view(p);if(instant||extended.change)updateDetail(story,e);
+   if(extended.id&&t>=845&&t<970)w.encounters.den.setWatch(119+t-845);
+   else w.encounters.update(story,e,dt,instant,!playing&&!coverMode);
    w.render();
  }
  function performanceTest(now,ms){
@@ -291,7 +306,7 @@ async function boot(){
    app.close();ui.update(performance.now(),true);ui.clean(true);render(0,true);
  }
  function inspect(x,a,f=45,k=0,iris=0,yaw=0,shift=0){
-   seek(k);restore=cameraPose(x,a,f,0,iris,shift);app.pose=restore;w.view(restore);updateDetail(k,app.e);w.encounters.update(k,app.e,0,true,true);w.render();
+   seek(k);restore=cameraPose(x,a,f,0,iris,shift);app.pose=restore;w.view(restore);updateDetail(U.film.value,app.e);w.encounters.update(U.film.value,app.e,0,true,true);w.render();
  }
  function ready(){
    $('layer').removeAttribute('inert');
@@ -299,8 +314,8 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.31.0';
- window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
+ const VERSION='1.32.0';
+ window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fixed=true;error(new Error('The graphics context was lost. Refresh to restart the aquarium.'))});
@@ -342,7 +357,10 @@ async function boot(){
    sky.use('film');
    if(lantern||manta||bloom)sky.use('set',lantern?1372:bloom?1230:645,true);
    if(direct&&timed)sky.use(hour==null?'local':'set',hour);
-   if(direct)seek(t);
+   if(direct){
+     seek(runningTime(t));
+     if(app.e!==t){app.e=t;render(0,true)}
+   }
    else{
      app.close();pause();app.sound.start();app.note=t;app.intro=app.custom=app.draw=false;
      w.captureView(app.pose);

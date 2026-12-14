@@ -15,10 +15,10 @@ const shots=opt.shots||[
  {"name":"wings","t":156,"visit":"manta","age":19.2,"ev":0.08,"track":[[-1.36,-1.78,1.57],[0,-0.05,0.08],51]},
  {name:'pearls',t:156,visit:'spawn',age:27.83,ev:.29},
  {name:'reef',t:157.2,minutes:690,view:[[0,.49,5.34],[-.22,-1.05,.07],62],ev:.08},
- {name:'friend',t:598.56,body:[5,[.195,.124,1.039],[.054,0,0],39,.153],ev:.23},
+ {name:'friend',t:1798.56,body:[5,[.195,.124,1.039],[.054,0,0],39,.153],ev:.23},
  {name:'notch',t:113.5,body:[1,[.184,.127,1.19],[-.014,.041,0],41,.192],ev:.06},
  {name:'visitor',t:190.42,ev:.13},
- {name:'ascent',t:522.48,ev:.15},
+ {name:'ascent',t:1722.48,ev:.15},
 ];
 const report={browser:browser.version(),photos:[],errors:[]};
 const save=()=>fs.writeFileSync(dir+'/photographs.json',JSON.stringify(report,null,2));

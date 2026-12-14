@@ -68,7 +68,7 @@ try{
    const state=await p.evaluate(({row,o})=>{
      const [name,index,t,eye,aim,fov,iris=0,shift=0,extra=0]=row;
      reef.engine.camera.up.set(0,1,0);
-     reef.seek(t);
+     reef.seek(reef.runningTime(t));
      const {app,engine:w}=reef;
      const f=index==='world'?{p:w.camera.position.clone().set(0,0,0),q:w.camera.quaternion.clone().identity(),size:1}:Array.isArray(index)?w.life.groups.filter(g=>g.kind===index[0])[index[2]||0].swimmers[index[1]]:
        w.life.actors[index]||w.station[index];

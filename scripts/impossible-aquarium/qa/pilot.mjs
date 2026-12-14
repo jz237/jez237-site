@@ -17,7 +17,7 @@ try{
  const touch=!!o.touch;
  const p=await b.newPage({viewport,reducedMotion:o.reduced?'reduce':'no-preference',hasTouch:touch,isMobile:touch});
  p.on('pageerror',e=>log.errors.push(e.message));p.on('console',c=>{if(c.type()==='error')log.errors.push(c.text().slice(0,460))});
- await p.goto(url+(o.query||'?t=598'),{timeout:45000,waitUntil:'domcontentloaded'});
+ await p.goto(url+(o.query||'?t=1798'),{timeout:45000,waitUntil:'domcontentloaded'});
  await p.waitForSelector('[data-ready=yes]',{timeout:36000});
  await p.waitForFunction(()=>reef.app.after!=null&&reef.app.guide.active,null,{timeout:17000});
  await p.evaluate(rate=>{

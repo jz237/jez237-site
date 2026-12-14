@@ -7,10 +7,11 @@ const opt=JSON.parse(process.argv[2]||'{}');
 const root=resolve(opt.dir||'qa/audio'),source=root+'/mix.wav';
 const out=resolve(opt.out||root+'/The-Impossible-Aquarium.mp3');
 const cover=resolve(opt.cover||'qa/Captures/09-the-gallery.jpg');
-const chapters=JSON.parse(read('qa/captures.json','utf8')).slice(0,8);
+globalThis.location={search:opt.short?'?cut=short':''};
+const chapters=(await import('../src/programme.js')).chapters.map(([cue,title])=>({cue,title}));
 const summary=f=>JSON.parse(exec('ffprobe',['-v','error','-show_format','-show_chapters','-show_streams','-print_format','json',f],{encoding:'utf8'}));
 function measure(file){
- const result=exec('ffmpeg',['-v','error','-nostats','-hide_banner','-i',file,'-vn','-af','ebur128=metadata=1:peak=true:framelog=verbose,ametadata=print:file=-','-f','null','-'],{encoding:'utf8',maxBuffer:16500000});
+ const result=exec('ffmpeg',['-v','error','-nostats','-hide_banner','-i',file,'-vn','-af','ebur128=metadata=1:peak=true:framelog=verbose,ametadata=print:file=-','-f','null','-'],{encoding:'utf8',maxBuffer:64000000});
  function metric(key){
    const found=result.matchAll(new RegExp('lavfi.r128.'+key+'=(-?[.0-9]+)','g'));
    return +Array.from(found).at(-1)[1];

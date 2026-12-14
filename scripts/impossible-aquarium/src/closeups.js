@@ -33,7 +33,7 @@ function rim(x,z,y){
  return normal.clone().multiplyScalar(6+x).addScaledVector(across,z).addScaledVector(above,y);
 }
 
-export function closeUp(app,id,direct){
+export function closeUp(app,id,direct,filmed=false){
  const {w}=app;
  if(!direct&&id==='drop'){
    // Enter a fraction before the next natural break on this shoulder.
@@ -49,7 +49,7 @@ export function closeUp(app,id,direct){
  }
  // A repeatable angle on one of the larger fish's many trips.
  // Do not rewind the film when returning to this particular pass.
- if(id==='offering')app.e=offeringStart;
+ if(id==='offering'&&!filmed)app.e=offeringStart;
  const start=app.e;
  const dry=id==='surface'||id==='drop';
  const fixed=id==='polyps'||id==='cleaner';
@@ -93,7 +93,7 @@ export function closeUp(app,id,direct){
      if(reduced||elapsed>10.6||w.U.day.value<.521)return lens(whole,disc,48.9,.091,1.034,aspect);
      // Look across the jaw on approach, then slide towards the
      // shoulder of the host so the fish does not hide the handover.
-     const turn=smooth(1.672,3.581,elapsed);
+     const turn=filmed?smooth(1.369,3.716,elapsed):smooth(1.672,3.581,elapsed);
      const wide=smooth(4.747,10.6,elapsed);
      const track=1.-smooth(-.45,2.814,elapsed);
      const pos=frame(v(),mix(.227,-.046,turn)+.016*track,mix(-.134,-.093,turn)+.005*track,

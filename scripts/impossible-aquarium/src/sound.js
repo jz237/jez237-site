@@ -2,6 +2,8 @@
 // Music and the two physical spaces have independent buses, tails and levels.
 import {rng,clamp,mix,smooth,gate,TAU} from './base.js';
 
+import {feature,runningTime,storyTime} from './programme.js';
+import {variations} from './variations.js';
 const frequency=midi=>440*2**((midi-69)/12);
 // The intervals D - A - E - F# appear in different registers at each return.
 // Changing bass notes turn the common tones into ninths and elevenths.
@@ -20,7 +22,7 @@ const harmony=[
  [542,31,50,57,64],[551,33,45,52,59,66],[562,35,50,54,61,66],[574,38,50,57,64],
  [586,31,50,57,66],[595,38,45,52,57,64],[612]
 ];
-function score(){
+export function score(){
  let list=[],rnd=rng(47890);
  for(let i=0;i<harmony.length-1;i++){
    const [start,...notes]=harmony[i],dur=harmony[i+1][0]-start;
@@ -74,6 +76,10 @@ function score(){
  phrase(565,[73,69,66,62],[4.27,1.8,2.47],.057);
  phrase(584.73,[86,81,76,74],[2.49,2.2,3.11],.044);
  phrase(595.61,[62,69,64],[1.38,2.79],.055);
+ if(feature){
+    for(const n of list)n.at=runningTime(n.at);
+    variations(list,rng(5273));
+ }
  return list.sort((a,b)=>a.at-b.at);
 }
 
@@ -177,7 +183,7 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237,enqueue=n
  function voice(note,at,trim=0){
    const {amp,m,pan:x,dur,kind}=note;
    const bow=kind==='bow',key=kind==='key';
-   let len=dur-trim;if(len<.3)return;
+   let len=dur-trim;if(len<.3||!(amp>0))return;
    const p=pan(x,musical);
    const env=gain(.00001,p);
    const f=frequency(m),a=env.gain;
@@ -278,14 +284,15 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237,enqueue=n
      const n=entries[cursor++];
      if(!mode&&n.kind==='bow'&&n.at+n.dur-t>2.1)voice(n,now+.02,t-n.at);
    }
-   if(mode){freeAt=now+.06;freeIdx=harmony.findLastIndex(row=>row[0]<=Math.min(t,599))}
+   if(mode){freeAt=now+.06;freeIdx=harmony.findLastIndex(row=>row[0]<=Math.min(storyTime(t),599))}
    free=mode;
  }
  function tick(t,dist,state,mode=false,now=ctx.currentTime,force=false,pose=null){
    const proximity=listener(pose,now);
    const {muted,ambience,score}=state;
    const inside=1-smooth(5.82,6.21,dist);
-   const turn=gate(t,305,330,353,366);
+   const cue=storyTime(t);
+   const turn=gate(cue,305,330,353,366);
    const projected=Math.max(.02,1.-smooth(.07,.94,Math.abs(dist-6)));
    let hash=String(muted)+'/'+ambience+'/'+score;
    if(hash!==levelState){
@@ -293,11 +300,11 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237,enqueue=n
      slew(water.gain,ambience,.081,now);
      levelState=hash;
    }
-   const hush=mode?1:1-gate(t,517,523,541,545);
+   const hush=mode?1:1-gate(cue,517,523,541,545);
    slew(music.gain,score*hush*(mode?.62:1),.23,now);
    slew(edge.gain,.167*projected,.092,now);
    slew(air.gain,.92*Math.sqrt(1.-inside),.109,now);
-   const stillness=mode?1.:1.-.52*gate(t,519,525,536,544);
+   const stillness=mode?1.:1.-.52*gate(cue,519,525,536,544);
    slew(wet.gain,(.831+.159*turn)*Math.sqrt(inside)*stillness,.177,now);
    if(now>swirlAt){
      // Long aperiodic pressure swells beneath, and only beneath, the surface.
@@ -319,7 +326,7 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237,enqueue=n
    if(now>snapAt){
      const x=R(-.98,.98),n=Math.floor(R(1,5));
      for(let j=0;j<n;j++)spray(now+j*R(.023,.071),R(.023,.12),R(1480,7060),R(.64,1.63),R(.018,.136)*(j?.44:1),x,wet,.0008);
-     snapAt=now+R(.21,1.66)*(1.-smooth(385,416,t)*.39);
+     snapAt=now+R(.21,1.66)*(1.-smooth(385,416,cue)*.39);
    }
    if(now>surfaceAt){
      spray(now,R(.68,2.81),R(810,2330),2.7,R(.06,.19),R(-1,1),stone,.26);
@@ -331,8 +338,9 @@ export function acousticSpace(ctx,destination=ctx.destination,seed=237,enqueue=n
        const n=entries[cursor++];
        voice(n,now+Math.max(.009,n.at-t));
      }
-     for(const at of [4.1,14.38,19.43,99.48,348.44,549,584.56]){
-       if(prev<=at&&t>at&&t-prev<.4)gesture(at===584.56?.28:.8,.24,now,true);
+     for(const event of [4.1,14.38,19.43,99.48,348.44,549,584.56]){
+       const at=runningTime(event);
+       if(prev<=at&&t>at&&t-prev<.4)gesture(event===584.56?.28:.8,.24,now,true);
      }
    }else if(now>=freeAt){
      // No transport loop while observing. Draw a fresh, related voicing.

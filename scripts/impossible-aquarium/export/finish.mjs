@@ -6,18 +6,20 @@ import assert from 'node:assert/strict';
 const o=JSON.parse(process.argv[2]||'{}');
 const dir=resolve(o.dir||'qa/video'),audioDir=resolve(o.sound||'qa/audio');
 const samples=JSON.parse(readFileSync(dir+'/stats.json'));
-const duration=samples.settings.duration||600,limit=duration/10,trial=duration<600;
+const end=samples.settings.short?600:1800;
+const duration=samples.settings.duration||end,limit=duration/10,trial=duration<end;
 assert(Number.isInteger(limit)&&samples.frames===duration*60,'The frame export is incomplete.');
 const target=dir+(trial?'/preview':'/film')+'.mp4';
 const audio=audioDir+'/mix.wav';
 const track=JSON.parse(readFileSync(audioDir+'/mp3.json'));
+assert(track.chapters.length===(end===600?8:18),'Choose the stereo mix for this cut.');
 const outMeta=dir+'/film.ffmeta';
 const tempList=dir+'/chapters.ffconcat';
 const txt=(tool,argv)=>exec(tool,argv,{encoding:'utf8',maxBuffer:64000000});
 const probe=f=>JSON.parse(txt('ffprobe',['-v','error','-print_format','json','-show_streams','-show_format','-show_chapters',f]));
 const num=i=>String(i).padStart(3,'0');
 const start=samples.start;
-assert(samples.version&&samples.F===60&&start>=0&&start+duration<=600&&!samples.errors.length);
+assert(samples.version&&samples.F===60&&start>=0&&start+duration<=end&&!samples.errors.length);
 if(samples.duplicates)console.warn(samples.duplicates,'pairs of source frames were identical. Review the output for freezes.');
 const segments=[];
 for(let j=0;j<limit;j++){
@@ -29,7 +31,7 @@ for(let j=0;j<limit;j++){
  segments.push("file '"+path+"'\nduration 10.000000");
 }
 writeFileSync(tempList,'ffconcat version 1.0\n'+segments.join('\n')+'\n');
-const chapters=track.chapters.filter((c,i)=>c[0]<start+duration&&(track.chapters[i+1]?.[0]??600)>start)
+const chapters=track.chapters.filter((c,i)=>c[0]<start+duration&&(track.chapters[i+1]?.[0]??end)>start)
  .map(([t,title])=>[Math.max(0,t-start),title]);
 const tags=chapters.map(([s,t],i)=>'[CHAPTER]\nTIMEBASE=1/1000\nSTART='+(s*1000)+'\nEND='+((chapters[i+1]?.[0]??duration)*1000)+'\ntitle='+t);
 writeFileSync(outMeta,[';FFMETADATA1','title=The Impossible Aquarium','genre=Ambient','comment=From the interactive film at https://jez237.com/demos/impossible-aquarium/',...tags].join('\n')+'\n');

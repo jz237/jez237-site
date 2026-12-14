@@ -49,7 +49,7 @@ try{
       S.bounds.maxDraws=Math.max(S.bounds.maxDraws,calls.calls);
       if(w.gap(pos)<-.02&&d<S.minimum)S.minimum=d;
       if((d<-.005||under)&&S.warnings.length<100&&a.t>(S.warnings.at(-1)?.[0]??-2)+.24)S.warnings.push([a.t,d,under,pos.toArray()]);
-      if(prior&&dt>0){
+      if(prior&&dt>0&&w.U.dissolve.value<.99){
         const speed=pos.distanceTo(prior)*1000/dt,turn=dir.angleTo(prevDir)*57295.78/dt;
         if(turn>51||speed>5)S.motion.push([a.t,speed,turn]);
       }
@@ -78,7 +78,7 @@ try{
  let next=0,last=-10;
  while(!stopped&&Date.now()-start<1000*(details.duration*1.6+90)){
    const [t,mode,done,fps]=await current();
-   if(t>last+20||t>595&&t-last>.92){
+   if(t>last+20||t>details.duration-5&&t-last>.92){
       const old=tracking?.frames.length||0;
       const more=await page.evaluate(old=>({...liveStats,frames:liveStats.frames.slice(old)}),old);
       if(tracking)more.frames=tracking.frames.concat(more.frames);
@@ -105,5 +105,5 @@ try{
  const acts=bounds.slice(1).map((t,i)=>stats(data.frames.filter(f=>f[0]>=bounds[i]&&f[0]<t)));
  const result={...details,...data,stats:stats(data.frames),acts,wallSeconds:(data.stop-data.start)/1000,started:start};
  persist(result);console.log('Time',result.wallSeconds,'s. Issues',issues.length,'Camera',data.warnings.length,'Fast movement',data.motion.length,'Jumps',data.skipped,'End',data.end,data.mode,result.stats);
- if(!stopped||issues.length||data.skipped||data.warnings.length||data.mode!=='free'||data.end!==600)process.exitCode=1;
+ if(!stopped||issues.length||data.skipped||data.warnings.length||data.mode!=='free'||data.end!==details.duration)process.exitCode=1;
 }catch(e){record(e.message);throw e}finally{record('closing');await browser.close()}

@@ -1,6 +1,6 @@
 # The Impossible Aquarium
 
-An original real-time film and explorable reef for [jez237.com](https://jez237.com/demos/impossible-aquarium/). The film runs for ten minutes in eight chapters. When it ends, the water and animals keep moving and you have the camera.
+An original real-time film and explorable reef for [jez237.com](https://jez237.com/demos/impossible-aquarium/). The full film runs for 30 minutes in 18 chapters. The [original ten-minute cut](https://jez237.com/demos/impossible-aquarium/?cut=short) remains available through **Chapters**. When it ends, the water and animals keep moving and you have the camera.
 
 ## Run
 
@@ -16,7 +16,7 @@ On the first visit the water symbol moves while the reef takes shape. The browse
 
 Drag to turn, scroll or pinch to approach, double-tap to move closer, or tap a fish to follow it. Touches create waves outside. Inside, drag through the plankton at night. Tap the ripple icon, press B or hold Shift while dragging to keep the camera still. Use Settings to change the daylight, volume, motion and resolution.
 
-- Space plays, pauses or resumes. Brackets change chapters. Press a number from 1 to 8 to start that chapter.
+- Space plays, pauses or resumes. Brackets change chapters. Press a number from 1 to 9 to start that chapter if available.
 - V takes the camera. WASD moves. Q and E move down and up. Arrow keys turn the camera.
 - G joins or leaves a guided swim. In Photo mode G switches the grid on or off.
 - R drifts in local time, X toggles the macro lens, P opens Photo mode and M mutes.
@@ -205,7 +205,9 @@ The orange line inside the white rim of *Chromodoris magnifica* follows the [Aus
 
 Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wiki/File:Unterwasserwelt_im_Roten_Meer,_Ägypten_DSCF7263.webm), a [copperband profile](https://commons.wikimedia.org/wiki/File:Chelmon_rostratus_Luc_Viatour.jpg), [Bonaire shrimp](https://www.allatsea.net/colorful-shrimp-of-bonaire/) and [Goniopora macro photography](https://topshelfaquatics.com/products/tsa-jujube-nebula-goniopora-coral). The flashlight fish are informed by [observations of the splitfin flashlight fish](https://pubmed.ncbi.nlm.nih.gov/38987674/). The den draws on [day octopus observations](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/day-octopus/) and [octopus eye anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC6971404/). The visitor’s markings reference [the Manta Trust’s reef manta guide](https://www.mantatrust.org/mobula-alfredi). The sequence of setting and rising bundles draws on [AIMS spawning research](https://www.aims.gov.au/research-topics/featured-projects/reef-spawning-research-aims). Close shots draw on studies of [the reflective iris](https://pmc.ncbi.nlm.nih.gov/articles/PMC6097150/), [the mechanics of fin rays](https://pmc.ncbi.nlm.nih.gov/articles/PMC10016723/), [the timing of breathing in fish](https://bpb-us-e1.wpmucdn.com/sites.harvard.edu/dist/6/58/files/2022/03/Lauder1980BiofluidMechanics.pdf#page=3) and [a silverside profile](https://www.chesapeakebay.net/discover/field-guide/entry/atlantic-silverside). For the cleaning station and limestone, the studies included [Pacific cleaner shrimp](https://eprints.cmfri.org.in/14967/), [white markings in crustaceans](https://www.nature.com/articles/s41566-023-01182-4), [Favites skeletons](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_images/favites-abdita/) and [borings in coral](https://www.nature.com/articles/srep04250). No media from these sources is bundled.
 
-## The eight chapters
+## The full film
+
+The opening four chapters play in both cuts. Two longer passages take in the daytime reef and its life by moonlight. The turn, night shift, trail of light and return to the gallery retain their original running times within the new score. The film ends with the same silver fish.
 
 | Time | Subject |
 | --- | --- |
@@ -213,14 +215,26 @@ Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wik
 | 1:10 | The other side |
 | 2:20 | The cleaning station |
 | 3:45 | A forest the size of a hand |
-| 5:00 | The turn |
-| 6:20 | The night shift |
-| 7:40 | The ocean remembers |
-| 9:00 | A second ocean |
+| 5:00 | The morning rounds |
+| 7:00 | The living wall |
+| 9:00 | A shared meal |
+| 10:30 | Between the bluebells |
+| 12:15 | Borrowed ground |
+| 14:05 | An eye in the rock |
+| 16:10 | A shadow overhead |
+| 18:00 | The turn |
+| 19:20 | The night shift |
+| 20:40 | Small lights |
+| 22:40 | After closing |
+| 24:40 | The release |
+| 27:40 | The ocean remembers |
+| 29:00 | A second ocean |
+
+In the short cut, **The turn** begins at 5:00, **The night shift** at 6:20, **The ocean remembers** at 7:40 and **A second ocean** at 9:00. Add `?cut=short` to the local or public address. A time in `?t=...` follows the chosen cut.
 
 ## Source map
 
-- `src/main.js`, `film.js`, `diver.js` and `interface.js` coordinate independent film and ecosystem clocks, camera composition, controls and display quality.
+- `src/main.js`, `programme.js`, `passage.js`, `film.js`, `diver.js` and `interface.js` coordinate independent film and ecosystem clocks, camera composition, controls and display quality.
 - `photo.js`, `postcard.js` and `sky.js` control the frozen-frame camera, share links and local-time lighting.
 - `notes.js` and `encounters.js` connect the notebook, time and perches. `manta.js` and `mobula.js` deform the swimming disc before the live shadow pass. `spawn.js` samples growth tips. `octopus.js`, `lair.js`, `arms.js` and `skin.js` implement the den, touch responses, adaptive arm paths and camouflage.
 - `renderer.js`, `surface.js`, `crests.js`, `beads.js`, `spray.js`, `capillary.js`, `water.js`, `light.js` and `gallery.js` handle the render passes, caustics, projected optics, underwater scattering and floor reflection. `shafts.js` integrates scattered light along the viewing ray and `sandlight.js` estimates reflected light from the bed.

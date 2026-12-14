@@ -9,13 +9,13 @@ try{
  page.on('pageerror',e=>console.log('ERR',e.message));
  await page.goto(pathToFileURL(resolve(opt.file||'build/index.html')) .href+(opt.url||'?still'));
  await page.waitForSelector('[data-ready="yes"]');
- let data=await page.evaluate(({start=0,end=600,step=.25})=>{
+ let data=await page.evaluate(({start=0,end=reef.end,step=.25})=>{
   let w=reef.engine,a=reef.app,r=w.reef;
   let rows=[],v=()=>w.camera.position.clone().set(0,0,0),d=p=>r.distance(p.x,p.y,p.z);
   w.render=()=>{};
   let last=null;
   const round=n=>Number(n.toFixed(4)),coords=p=>p.toArray().map(round);
-  const seg=[325,349.93,355.95,580];
+  const seg=[325,349.93,355.95,580].map(reef.runningTime).concat(reef.cuts);
   let followers=w.life.actors;
   for(let k=0;k<=(end-start)/step;k++){
    let t=start+k*step;

@@ -2,11 +2,9 @@ import {v,key,gate,clamp,sat,PI,mix,smooth,cameraPose} from './base.js';
 import {altitude} from './surface.js';
 import {projectToWater,copperTrack} from './life.js';
 
-export const chapters=[
- [0,'The weight of water'],[70,'The other side'],[140,'The cleaning station'],[225,'A forest the size of a hand'],[300,'The turn'],[380,'The night shift'],[460,'The ocean remembers'],[540,'A second ocean']
-];
-export const end=600;
-export const cuts=[0,5,15,19.8,27,40,54,70,84,89.6,96.8,102,112,123,134,140,149,155,163,172,179,183,188,196,202,210,218,225,232,245,256,264,270,275,286,294,300,305,313,318,324,327,333,337,342,348,353,360,368,374,380,388,395,404,413,421,428,436,441,449,455,460,468,474,482,489,494,501,509,516,523,530,537,540,545,549,551,553,560,566,574,580,583.77,584.63,586.8,590,594,598];
+import {cutPoints} from './programme.js';
+export {end,chapters} from './programme.js';
+export const cuts=cutPoints([0,5,15,19.8,27,40,54,70,84,89.6,96.8,102,112,123,134,140,149,155,163,172,179,183,188,196,202,210,218,225,232,245,256,264,270,275,286,294,300,305,313,318,324,327,333,337,342,348,353,360,368,374,380,388,395,404,413,421,428,436,441,449,455,460,468,474,482,489,494,501,509,516,523,530,537,540,545,549,551,553,560,566,574,580,583.77,584.63,586.8,590,594,598]);
 export const clockText=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 export function daylight(t){return 1-smooth(354,412,t)+smooth(540,574,t)}
 export function cues(w,t,e,day,film,instant){
@@ -176,6 +174,11 @@ const longSwim=[
  [525,1.262,-2.425,18.93,.062,-.975,-.221,46],
  [550,3.67,-2.84,19.03,0,-.81,0,46]
 ];
+export function channel(w,t,aspect){
+ const p=fly(t,longSwim,.901);
+ cross(w,p.pos);
+ return compose(p,aspect);
+}
 export function drifting(e,aspect,w){
  const t=(e+2.943*Math.sin(e*.026)+4.57*Math.sin(e*.01614))%550;
  const p=fly(t,longSwim,.901);

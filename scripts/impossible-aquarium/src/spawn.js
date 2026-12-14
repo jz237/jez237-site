@@ -3,7 +3,7 @@
 // before joining the rising cloud. The reef RNG stream is untouched.
 import * as T from 'three';
 import {surfaceField} from './surface.js';
-import {rng,put,unit,clamp,cameraPose} from './base.js';
+import {rng,put,unit,clamp,cameraPose,v} from './base.js';
 import {common,marine,lens} from './light.js';
 
 const when=20*60+30,span=156;
@@ -122,6 +122,31 @@ const fragment=common+marine+`
 
 export function spawning(w){
  const {g,colonies}=packets(w);
+ // The feature follows one of the first bundles upwards. Choose a
+ // large one with room to rise and ride the mean current with it.
+ const {origin,schedule}=g.attributes;
+ let lens=0,score=Infinity;
+ for(let i=0;i<origin.count;i++){
+   const cost=Math.hypot(origin.getX(i)+1.27,origin.getY(i)-.371,origin.getZ(i)-.143)
+      +Math.abs(schedule.getX(i)-17)*.06+Math.abs(schedule.getY(i)-.062)*21.
+      +(.0067-origin.getW(i))*133;
+   if(cost<score){lens=i;score=cost}
+ }
+ function drift(age,clock){
+   const p=v().fromBufferAttribute(origin,lens);
+   const t=Math.max(0,age-schedule.getX(lens)),h=schedule.getY(lens)*t;
+   const s=schedule.getZ(lens),a=p.z*.813+p.y*.366,b=p.x*.885-p.z*.595;
+   const sin=Math.sin,cos=Math.cos;
+   const x=p.z*1.63+(p.y+h)*.73+clock*.64,z=p.x*1.77-p.z*1.19+clock*.91;
+   const lx=p.x+2,lz=p.z-.4,rx=p.x-2.1,rz=p.z+.9;
+   const l=.7/(.75+lx*lx+lz*lz)*sin(clock*.45+.6),r=.57/(.42+rx*rx+rz*rz)*cos(clock*.37);
+   // Let the animal move a little within frame. The focus follows
+   // the broad eddies without tracking every small oscillation.
+   p.x+=h*(.237+.191*cos(b+t*.063)+.188*sin(31*s))+.097*(.52+.16*sin(x)-lz*l+rz*r)+.025*sin(a+t*.331+3*s);
+   p.z+=h*(.241*sin(a+t*.116)+.143*cos(s*23.3))+.097*(.16*sin(z)+.14*cos(x*.72)+lx*l-rx*r)+.025*cos(b+t*.423+s*4.36);
+   p.y+=h+.012*sin(t*.786+41*s);
+   return p;
+ }
  const tide=unit(-1);
  const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{...w.U,tide}});
  const cloud=put(w.mist,g,material,'Bundles lifting from the staghorns');
@@ -148,5 +173,5 @@ export function spawning(w){
  function view(aspect){
    return cameraPose([.282,.632,1.305],[-1.192,.619,-.073],clamp(54/aspect,45,84),1.918,.139);
  }
- return {cloud,colonies,set,update,view,recall(age,sky){dial=sky?.minutes??null;set(age)},get count(){return g.instanceCount},get age(){return tide.value}};
+ return {cloud,colonies,set,update,view,drift,recall(age,sky){dial=sky?.minutes??null;set(age)},get count(){return g.instanceCount},get age(){return tide.value}};
 }

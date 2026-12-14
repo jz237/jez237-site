@@ -83,6 +83,14 @@ export function wire(app){
  const toggleDrift=()=>{close();app.mode==='drift'?app.free():app.drift()};
  const explore=()=>{close();app.free();sound.start();toast('Drag to look around  ·  Tap a fish to follow')};
  $('length').textContent=clockText(end);$('seek').max=end;document.querySelector('.total').textContent=clockText(end);
+ $('chapters').classList.toggle('feature-film',end>600);
+ for(const choice of $('lengths').children){
+   if(+choice.dataset.min===end/60){
+     choice.setAttribute('aria-current','true');choice.removeAttribute('href');
+   }else{
+     choice.setAttribute('title','Open the '+choice.dataset.min+' minute edition from the start');
+   }
+ }
  for(let [t,name] of chapters){
    let b=document.createElement('button');
    b.innerHTML='<small>'+clockText(t)+'</small><span>'+name+'</span>';
@@ -165,7 +173,7 @@ export function wire(app){
       app.jump(k??0);break
     }
     case '`':case '~':$('diagnostics').hidden=!$('diagnostics').hidden;break;
-    default:if(/^[1-8]$/.test(ev.key)&&chapters[Number(ev.key)-1])app.jump(chapters[Number(ev.key)-1][0]);else handled=false;
+    default:if(/^[1-9]$/.test(ev.key)&&chapters[Number(ev.key)-1])app.jump(chapters[Number(ev.key)-1][0]);else handled=false;
    }
    if(handled)ev.preventDefault();
  });

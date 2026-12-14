@@ -403,3 +403,29 @@ body.idle #instruction{opacity:0}
 #pins :is([data-lens="shelves"],[data-lens="mantle"]) .spot::before{
  inset:clamp(-17.5px,calc(4.5px - 5.7vh),-10px)
 }
+
+/* Keep both editions within reach of the transport, even in portrait. */
+#chapters{max-height:min(calc(100dvh - var(--top) - var(--bottom) - 115px),82dvh);overscroll-behavior:contain}
+#lengths{display:flex;gap:4px;align-items:center;border-radius:12px;background:#010f1877;padding:4px;margin:10px 0 14px}
+#lengths a{font-weight:500;display:flex;align-items:center;gap:7px;justify-content:center;text-decoration:none;min-height:38px;flex:1;color:#cbdfe3;border-radius:9px;font-size:13px;white-space:nowrap}
+#lengths small{color:inherit;font-size:.88em;font-variant-numeric:tabular-nums}
+#lengths a[aria-current]{color:#062428;background:#d1eee6}
+#lengths a[href]:hover{color:#fff;background:#aed7e21e}
+#lengths a:focus-visible{outline:2px solid var(--pearl);outline-offset:1px}
+#chapterList button{break-inside:avoid;min-height:44px}
+#chapterList button[aria-current=true] small{color:#a0e7d9}
+#chapterList button[aria-current=true] span::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 0 2px 8px;background:#a0e7d9}
+#chapters.feature-film #chapterNotes{margin-top:6px}
+#chapterList small{flex:0 0 35px;text-align:right}
+@media(min-width:665px){
+ #chapters.feature-film{width:min(642px,calc(100vw - 88px))}
+ #chapters.feature-film #chapterList{column-count:2;column-gap:26px}
+ #chapters.feature-film #lengths{max-width:315px}
+}
+@media(max-width:450px){
+ #lengths a{font-size:12px;gap:5px}
+ #chapterList button{gap:11px}
+}
+@media(max-width:355px){
+ #lengths a{flex-direction:column;gap:1px;height:43px}
+}

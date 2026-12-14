@@ -13,7 +13,7 @@ let page=await browser.newPage({viewport:{width:opt.w||1024,height:opt.h||640},d
 const errors=[],shots=[];
 page.on('pageerror',err=>errors.push(err.message));
 page.on('console',msg=>{if(['error','warning'].includes(msg.type()))errors.push(msg.text().slice(0,320))});
-const clips=opt.clips||[[80,137,1,1.5],[179,205,1,1.5],[323,355,1,1.5],[98.5,101.9,.25,.122],[181,185,.331,.23],[336,342,.31,.27],[549,553,.253,.144],[583,588,.25,.156]];
+const clips=opt.clips||[[80,137,1,1.5],[179,205,1,1.5],[1103,1135,1,1.5],[98.5,101.9,.25,.122],[181,185,.331,.23],[1116,1122,.31,.27],[1749,1753,.253,.144],[1783,1788,.25,.156]];
 const rates=[];
 try{
  await page.goto(opt.url||pathToFileURL(resolve(opt.file||'build/index.html')).href);

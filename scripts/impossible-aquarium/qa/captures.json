@@ -33,32 +33,32 @@
   },
   {
     "name": "05-the-turn",
-    "time": 347.7,
-    "cue": 300,
+    "time": 1127.7,
+    "cue": 1080,
     "title": "The turn",
     "alt": "A school of silvery fish catching the sunlight above the camera.",
     "caption": "Watch the drifting particles, then the red fan. By the time the school turns, the current has already changed."
   },
   {
     "name": "06-the-night-shift",
-    "time": 430.88,
-    "cue": 380,
+    "time": 1210.88,
+    "cue": 1160,
     "title": "The night shift",
     "alt": "Orange feeding tentacles open from cups on a dark reef.",
     "caption": "The day fish settle under the rock. Give your eyes time to adjust. The first speck of living light comes later."
   },
   {
     "name": "07-the-ocean-remembers",
-    "time": 490.1,
-    "cue": 460,
+    "time": 1690.1,
+    "cue": 1660,
     "title": "The ocean remembers",
     "alt": "A copperband passes behind a curving strand of glowing blue plankton.",
     "caption": "Touch the sphere earlier in the film and your gestures return as trails of light. Without a touch, the film recalls the paths of the fish."
   },
   {
     "name": "08-a-second-ocean",
-    "time": 577.4,
-    "cue": 540,
+    "time": 1777.4,
+    "cue": 1740,
     "title": "A second ocean",
     "alt": "The floating reef and an inverted reef in the reflection beneath it.",
     "caption": "One bubble leads out of the water. Follow the reflection back down to the floor and wait for the small drop to return."
@@ -80,17 +80,97 @@
   },
   {
     "name": "12-light-on-the-water",
-    "time": 522.48,
+    "time": 1722.48,
     "alt": "The inner surface of the sphere sparkles above the school like a sky."
   },
   {
     "name": "13-the-drop",
-    "time": 584.372,
+    "time": 1784.3719999999998,
     "alt": "A single bead of water falls into the reflection."
   },
   {
     "name": "14-the-juvenile",
-    "time": 598.65,
+    "time": 1798.65,
     "alt": "A smaller silverside joins the fish from the opening scene."
+  },
+  {
+    "name": "15-morning-rounds",
+    "time": 368.42,
+    "cue": 300,
+    "title": "The morning rounds",
+    "alt": "A copperband butterflyfish curves away from the bright surface.",
+    "caption": "Watch the black stripe at the eye as the fish turns. The shoulder goes first. The yellow edge of the tail is the last part to change direction."
+  },
+  {
+    "name": "16-living-wall",
+    "time": 494.3,
+    "cue": 420,
+    "title": "The living wall",
+    "alt": "White feeding polyps on a red branch with two plate corals across the channel.",
+    "caption": "Look across the channel for the two plates of coral. When the fan passes in front of them, each white crown folds into the branch."
+  },
+  {
+    "name": "17-shared-meal",
+    "time": 558.21,
+    "cue": 540,
+    "title": "A shared meal",
+    "alt": "An orange anemonefish brings a pale morsel back to its host.",
+    "caption": "Follow the morsel from the jaw of the larger fish. Watch which of the green tentacles bends first as the fish lets go."
+  },
+  {
+    "name": "18-bluebells",
+    "time": 633.68,
+    "cue": 630,
+    "title": "Between the bluebells",
+    "alt": "A white sea slug edged in gold crawls among tiny blue sea squirts.",
+    "caption": "The two orange clubs point towards the head. The rosette of gills sits at the other end. Both can disappear under the striped mantle."
+  },
+  {
+    "name": "19-borrowed-ground",
+    "time": 754.27,
+    "cue": 735,
+    "title": "Borrowed ground",
+    "alt": "A red crab carrying a ribbed shell across a sloping bed of sand.",
+    "caption": "Count the legs touching the sand. The shorter pairs reach back to keep the shell on the crab’s back."
+  },
+  {
+    "name": "20-eye-in-the-rock",
+    "time": 942.38,
+    "cue": 845,
+    "title": "An eye in the rock",
+    "alt": "A golden, horizontal pupil against the mottled red skin of an octopus.",
+    "caption": "Find the pupil before the animal emerges. When it returns to the shadow, the colour leaves the skin before the arms disappear."
+  },
+  {
+    "name": "21-shadow-overhead",
+    "time": 1040.92,
+    "cue": 970,
+    "title": "A shadow overhead",
+    "alt": "A manta banks above the coral and the school divides around it.",
+    "caption": "Watch the sand beneath the arch. The light changes before the first wing comes into view."
+  },
+  {
+    "name": "22-small-lights",
+    "time": 1247.29,
+    "cue": 1240,
+    "title": "Small lights",
+    "alt": "A shoal of flashlight fish with paired turquoise lights under their eyes.",
+    "caption": "The lights appear in pairs. Look for them going dark as the fish turn back into the cleft, then opening again on the way out."
+  },
+  {
+    "name": "23-after-closing",
+    "time": 1416.4,
+    "cue": 1360,
+    "title": "After closing",
+    "alt": "A bead of seawater hangs beside the rim of the moonlit sphere.",
+    "caption": "A ripple runs past the stairs. Follow the swelling at the edge of the water as it breaks away and falls back."
+  },
+  {
+    "name": "24-release",
+    "time": 1516.87,
+    "cue": 1480,
+    "title": "The release",
+    "alt": "Pale bundles of coral spawn rise from individual branches into blue water.",
+    "caption": "A few white specks rise above the staghorns. Watch one separate from the branch, then follow the cloud all the way to the surface."
   }
 ]
