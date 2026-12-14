@@ -356,7 +356,11 @@ export function stage(canvas,{test=false}={}){
  function detail(cam,distant,secondary){
    // Pick a ring density by projected edge size. The small hysteresis gap
    // keeps a swaying observer from flicking back and forth between meshes.
-   const pixels=Math.abs(cam.projectionMatrix.elements[5])*(secondary?mirror.height:main.height);
+   // Only after a second very slow window at the minimum auto scale.
+   // Reduce distant tessellation without changing the simulation, fish
+   // portraits or the camera's physical resolution. Bypass for photos.
+   const lean=api.conserve&&!U.photo.value;
+   const pixels=Math.abs(cam.projectionMatrix.elements[5])*(secondary?mirror.height:main.height)*(lean?(secondary?.49:.65):1);
    const quality=secondary?.58:U.low.value?.65:1;
    const limit=clamp(pixels*.00324*quality,.98,7.4);
    const configure=patch=>{
@@ -364,7 +368,7 @@ export function stage(canvas,{test=false}={}){
      if(g.ranges){
        // The feeding cups sit on the full-resolution triangle pairs.
        if(patch.userData.sheet?.feeding)g.setIndex(g.nearIndex);
-       else chooseGrowth(g,cam,pixels,quality,secondary);
+       else chooseGrowth(g,cam,pixels,quality,secondary||lean&&U.shotFocus.value>.12);
        const cups=patch.userData.buds;
        if(cups){
          const h=cups.geometry;
@@ -377,7 +381,7 @@ export function stage(canvas,{test=false}={}){
        return;
      }
      const d=s.center.distanceTo(cam.position)-s.radius*.75;
-     const full=d<limit*(g.index===g.nearIndex?1.14:1);
+     const full=(!lean||U.shotFocus.value<.15)&&d<limit*(g.index===g.nearIndex?1.14:1);
      g.setIndex(full?g.nearIndex:g.farIndex);
      patch.frustumCulled=!distant;
    };
@@ -400,7 +404,7 @@ export function stage(canvas,{test=false}={}){
    return a+corner*Math.sqrt(Math.max(0,1-a*a))>-.29*Math.hypot(1,corner);
  }
  function render(out=null){
-   if(api.life)for(const g of api.life.groups)g.select(camera);
+   if(api.life)for(const g of api.life.groups)g.select(camera,api.conserve&&!U.photo.value?0:2);
    ripples();renderer.info.reset();caustics.render(renderer);
    // Keep both projections registered, including while scrubbing through sunset.
    const sunMoved=source.distanceToSquared(U.sun.value)>2.5e-7;
@@ -468,7 +472,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,view,render,size,
+ const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  return api;
 }

@@ -80,7 +80,7 @@ async function boot(){
    U.low.value=+(quality==='low'||quality!=='high'&&(adaptive<.91||w.mobile));
    w.size(innerWidth,innerHeight,scale);
    lastScaleChange=performance.now();
-   if(fixed)render(0);
+   if(fixed){render(0);ui.chart.step()}
  }
  function transition(time,returning=false){
    go={from:app.pose,at:app.e,len:time,checked:false,fade:false};
@@ -156,7 +156,7 @@ async function boot(){
  function scrub(t){
    app.note=null;sky.film();go=null;release();nav.clear();app.mode='pause';app.intro=app.custom=app.draw=false;app.after=w.finalSwim=undefined;app.t=t;directorWeight=1;render(0,true);ui.update(performance.now(),true);
  }
- Object.assign(app,{toggle,free,changeMotion,jump:t=>begin(t,true),pause,scrub,drift,cover:home,quality:q=>{quality=q;adaptive=1;resize()}});
+ Object.assign(app,{toggle,free,changeMotion,jump:t=>begin(t,true),pause,scrub,drift,cover:home,quality:q=>{quality=q;adaptive=1;w.conserve=false;frameSamples.length=0;resize()}});
  const ui=app.ui=wire(app);
  const photo=app.photo=photography(app,resize);
  // When jumping between distant shots, refresh distance-dependent models
@@ -227,7 +227,9 @@ async function boot(){
  }
  function performanceTest(now,ms){
    if(ms<.1)return;
-   if(ms<1000)frameSamples.push(ms);total++;
+   // A long stall on its own should not lower quality. Include very
+   // slow frames in the median so sustained stalls can be handled.
+   frameSamples.push(ms);total++;
    if(now-statTime<1400||frameSamples.length<5)return;
    const a=frameSamples.sort((a,b)=>a-b),n=a.length,m=a.reduce((x,y)=>x+y,0)/n;
    const median=a[n>>1],p95=a[Math.floor(n*.95)];
@@ -243,10 +245,22 @@ async function boot(){
        w.life.all.length+' fish · '+w.plankton.history.length+' samples · '+w.U.pulseCount.value+' waves'
      ].join('\n');
    }
-   if(!fixed&&quality==='auto'&&now-lastScaleChange>3700&&n>=10){
-     const slow=median>21.7||m>23.5;
-     if(slow&&adaptive>.65){adaptive=Math.max(.64,adaptive-.12);resize()}
-     else if(m<17.53&&p95<19.4&&adaptive<1&&now-lastScaleChange>12800){adaptive=Math.min(1,adaptive+.06);resize()}
+   // At less than seven fps there can be fewer than ten samples in
+   // the window. Requiring all ten left the heaviest scenes at full
+   // resolution forever. Check the fast end of the distribution too.
+   const severe=median>54&&a[Math.floor(.2*n)]>37;
+   if(!fixed&&quality==='auto'&&now-lastScaleChange>(severe?1800:3700)&&(severe||n>=10)){
+     // Retain full diagnostics above. Exclude isolated one-second pauses
+     // from normal downscaling and recovery after a tab or device stalls.
+     let used=n;
+     if(!severe)while(used>1&&a[used-1]>=1000)used--;
+     const avg=used===n?m:a.slice(0,used).reduce((x,y)=>x+y,0)/used;
+     const tail=a[Math.floor(used*.95)];
+     const slow=median>21.7||avg>23.5&&tail>27;
+     if(severe&&adaptive>.65){adaptive=.64;resize()}
+     else if(severe&&median>95&&a[Math.floor(.2*n)]>60)w.conserve=true;
+     else if(slow&&adaptive>.65){adaptive=Math.max(.64,adaptive-.12);resize()}
+     else if(avg<17.53&&tail<19.4&&adaptive<1&&now-lastScaleChange>12800){adaptive=Math.min(1,adaptive+.06);w.conserve=false;resize()}
    }
    frameSamples=[];statTime=now;
  }
@@ -282,7 +296,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.27.0';
+ const VERSION='1.28.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -351,7 +365,9 @@ async function boot(){
    return true;
  }
  app.visit=view=>visit(view);
- const vignette=visit(params.get('view'),true);
+ const map=params.has('map');
+ const vignette=visit(params.get('view')||(map?'wall':''),true);
+ if(map&&vignette&&!params.has('drift'))ui.chart.attach();
  if(params.has('drift')||timed&&app.mode==='cover'){
    drift(true);
    if(hour!=null)sky.use('set',hour,true);

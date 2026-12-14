@@ -2,19 +2,20 @@ import {params,clamp} from './base.js';
 import {chapters,end,clockText,cuts} from './film.js';
 import {timeText} from './sky.js';
 import {notes} from './notes.js';
+import {wallChart} from './chart.js';
 import {paint} from './icons.js';
 
 export const $=id=>document.getElementById(id);
 export function wire(app){
  const {w,nav,sound}=app,body=document.body;
  const levels=sound.levels;
- let lightAt=-1,open=null,toastTimer,woke=performance.now(),panelKey='',seekPlaying=false,prev=-1,active='';
+ let lightAt=-1,open=null,toastTimer,woke=performance.now(),wakeFrame=0,panelKey='',seekPlaying=false,prev=-1,active='';
  const set=(id,state)=>$(id).setAttribute('aria-pressed',String(state));
  const onclick=(id,f)=>$(id).addEventListener('click',f);
  const icons=()=>document.querySelectorAll('[data-icon]').forEach(n=>paint(n,n.dataset.icon));
  icons();
  function label(id,text,title){$(id).setAttribute('aria-label',text);$(id).title=title||text}
- function wake(){woke=performance.now();body.classList.remove('idle')}
+ function wake(){woke=performance.now();wakeFrame=w.frames;body.classList.remove('idle')}
  function close(){
    if(open){$(open).hidden=true;$(panelKey).setAttribute('aria-expanded','false');open=null;panelKey=''}
  }
@@ -99,6 +100,7 @@ export function wire(app){
    panel('observations','notes');
    if(open==='observations')$('observations').scrollTop=0;
  };
+ const chart=wallChart(app);
  notes(app,$('pages'));
  for(const id of ['notes','guideNotes','chapterNotes'])onclick(id,openNotes);
  onclick('acts',()=>panel('chapters','acts'));
@@ -132,6 +134,7 @@ export function wire(app){
    if(app.photo?.active){app.photo.key(ev);return}
    if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
    wake();
+   if(!open&&!body.classList.contains('clean')&&chart.key(ev))return;
    if(ev.key==='Escape'){if(!open&&(app.guide?.locked||app.guide?.asked))app.guide.release();const trigger=panelKey;clean(false);close();$(trigger||'sea').focus({preventScroll:true});return}
    if(ev.target.closest('select,input')&&(ev.key.startsWith('Arrow')||ev.key===' '))return;
    if(ev.target.closest('button,a')&&(ev.key===' '||ev.key==='Enter')&&ev.target.matches(':focus-visible'))return;
@@ -167,9 +170,10 @@ export function wire(app){
    if(handled)ev.preventDefault();
  });
  function update(now,force=false){
+   chart.step();
    const k=app.mode;
    if(body.dataset.mode!==k){body.dataset.mode=k;force=true;wake()}
-   if(!open&&k!=='cover'&&now-woke>3380&&!body.classList.contains('idle')&&!document.querySelector('button:focus-visible, input:focus-visible'))body.classList.add('idle');
+   if(!open&&k!=='cover'&&now-woke>3380&&w.frames-wakeFrame>=16&&!body.classList.contains('idle')&&!document.querySelector('button:focus-visible, input:focus-visible'))body.classList.add('idle');
    if(open==='settings'&&now-lightAt>163){showLight();lightAt=now}
    if(body.dataset.mode==='cover'&&!force)return;
    if(!force&&Math.abs(prev-app.t)<.137&&active===k+nav.macro+app.draw)return;
@@ -186,5 +190,5 @@ export function wire(app){
    Array.from($('chapterList').children).forEach((el,i)=>el.setAttribute('aria-current',String(i===idx)));
 
  }
- return {update,clean,save,toast,get panel(){return open}};
+ return {update,clean,save,toast,chart,get panel(){return open}};
 }

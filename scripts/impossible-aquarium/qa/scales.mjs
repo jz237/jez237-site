@@ -60,6 +60,25 @@ try{
      return {a,b,t,before,hit,after,jpeg};
    };
    window.probe=sample;
+   window.sustained=()=>{
+     const state=()=>({detail:w.conserve,scale:scale(w.scale),range:pix().range});
+     app.quality('auto');
+     const out=[];
+     // A single pause cannot trip the very slow device fallback.
+     for(let i=0;i<12;i++)step(1000/60);
+     step(5300);out.push(state());
+     for(let i=0;i<5;i++)step(725);
+     out.push(state());
+     for(let i=0;i<5;i++)step(725);
+     out.push(state());
+     // Simulate an extremely slow driver returning to a fast one.
+     for(let i=0;i<5;i++)step(1100);
+     out.push(state());
+     for(let i=0;i<12;i++)step(1000/60);
+     step(13250);out.push(state());
+     app.quality('high');step(1000/60);out.push(state());
+     return out;
+   };
    return {version:reef.version,driver:reef.gpu};
  }));
  for(const fall of [true,true,true,false,false,false,false,false,false]){
@@ -73,6 +92,13 @@ try{
  assert.deepEqual(report.errors,[]);
  if(!o.baseline)assert(!fail.length,'A resolution transition did not present a complete frame.');
  if(o.baseline)assert(fail.length===9&&report.checks.every(x=>x.hit.range===0&&x.a!==x.b));
+ if(!o.baseline){
+   const slow=report.sustained=await page.evaluate(()=>sustained());
+   assert.deepEqual(slow.map(x=>x.detail),[false,false,true,true,false,false]);
+   assert.deepEqual(slow.map(x=>x.scale),[1,.64,.64,.64,.7,1]);
+   assert(slow.every(x=>x.range>15));
+   assert.deepEqual(report.errors,[]);
+ }
  report.pass=!fail.length;
 }finally{
  fs.writeFileSync(dir+'/results.json',JSON.stringify(report,null,2));

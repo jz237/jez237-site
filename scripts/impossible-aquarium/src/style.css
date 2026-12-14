@@ -311,3 +311,88 @@ body.photograph #invitation,body.clean #invitation,body:not([data-mode=free]) #i
 #invitation:hover{background:#173344ea;border-color:#f4dfb7ad}
 @keyframes invite{from{opacity:0}to{opacity:1}}
 @media(pointer:coarse),(max-width:590px){#invitation kbd{display:none}#invitation{bottom:calc(var(--bottom) + 90px)}}
+
+/* The west wall can be read at full scale without leaving the player. */
+#openWall{width:100%;display:flex;gap:11px;padding:11px 14px;border-radius:12px;
+ color:var(--paper);background:linear-gradient(100deg,#2a5556a3,#16484970);font-size:14px;font-weight:520;
+ border:1px solid #a8d9c62e;min-height:46px}
+#openWall small{margin-left:auto;color:#c5dad6;font-size:12px;font-weight:400}
+#openWall:hover,#openWall:focus-visible{background:#356566b5}
+#openWall svg{width:19px;height:19px;stroke:var(--pearl)}
+#wallChart{position:fixed;inset:0;pointer-events:none}
+body:is(.clean,.photograph) #wallChart,body:has(.panel:not([hidden])) #wallChart{display:none}
+#wallStrip,#pins span{display:flex;align-items:center;text-shadow:0 1px 8px #00151a78;
+ border:1px solid #dae8e348;background:#061923d9;box-shadow:0 4px 25px #00182143;backdrop-filter:blur(10px);border-radius:50px}
+#wallStrip{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);padding:1px 3px;
+ min-height:42px;pointer-events:auto;gap:1px}
+#wallStrip button{border-radius:50%;flex-shrink:0;width:39px;height:39px;color:var(--pearl)}
+#wallStrip button:is(:hover,:focus-visible){background:#fff2;color:white}
+#wallStrip svg{width:18px;height:18px}
+#wallStrip #leaveWall{color:#dae5df}
+#wallStrip #leaveWall svg{width:17px;height:17px}
+#laterLens svg{transform:rotate(180deg)}
+#where{min-width:116px;white-space:nowrap;font-size:14px;font-weight:510;letter-spacing:-.012em;text-align:center}
+.overview #where{padding:3px 13px 0 17px;width:auto;font:400 21px/1 News,serif;letter-spacing:-.025em}
+.overview #where::after{content:'';display:inline-block;width:1px;margin-left:17px;vertical-align:-2px;height:15px;background:#aec7c45c}
+#wallStrip #leaveWall{margin-left:-3px}
+#instruction{position:absolute;top:calc(var(--top) + 52px);width:min(360px,94vw);left:50%;transform:translateX(-50%);font-size:13px;font-weight:450;
+ text-align:center;line-height:1.42;text-wrap:balance;text-shadow:0 1px 6px black,0 1px 2px #000e;transition:opacity .42s}
+body.idle #instruction{opacity:0}
+#pins button{position:absolute;top:0;left:0;height:44px;width:44px;display:block;outline:none;border-radius:50%;overflow:visible}
+#pins i,#pins span{position:absolute;top:50%;left:50%}
+#pins .lead{height:1px;width:1px;pointer-events:none;background:#fffff3d4;transform-origin:left center;box-shadow:0 1px 2px #00151a6b}
+#pins .spot{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:#fff8e7;border-radius:50%;
+ box-shadow:0 0 0 4px #182c3299,0 0 0 5px #fffff4ab,0 1px 12px #00151ac9}
+#pins .spot::before{content:'';position:absolute;inset:-17.5px;border-radius:50%}
+#pins span{transform:translate(-50%,-50%);padding:0 16px;min-height:38px;text-align:center;justify-content:center;font-size:14px;
+ font-weight:500;letter-spacing:-.008em;transition:background .22s,color .22s}
+#pins span::before{content:'';position:absolute;inset:-4px 0}
+#pins button:is(:hover,:focus-visible) span{background:var(--paper);color:#082932;text-shadow:none}
+#pins button:focus-visible span{outline:2px solid var(--pearl);outline-offset:4px}
+#pins button:is(:hover,:focus-visible) .spot{background:#ffe5a0;box-shadow:0 0 0 5px #0b2229b3,0 0 0 6px var(--pearl),0 1px 16px #0b172599}
+@media(max-width:1130px){
+ #wallStrip{top:calc(var(--top) + 58px)}
+ #instruction{top:calc(var(--top) + 111px)}
+}
+@media(max-width:590px){
+ #wallStrip{top:calc(var(--top) + 46px)}
+ #instruction{top:calc(var(--top) + 100px);font-size:12.5px}
+ #pins span{font-size:13px;min-height:36px;padding:0 13px}
+ #openWall{font-size:13px;padding-inline:10px;gap:7px}
+ #openWall small{font-size:11px}
+}
+@media(max-height:559px){
+ #wallStrip{top:calc(var(--top) + 46px)}
+ #wallStrip button{width:34px;height:34px}
+ #wallStrip{min-height:37px}
+ #instruction{top:calc(var(--top) + 92px);font-size:12px}
+ #pins span{min-height:33px;font-size:12.5px;padding:0 12px}
+ body:has(#wallChart.overview:not([hidden])) .brand{font-size:0;gap:0}
+ body:has(#wallChart.overview:not([hidden])) .brand :is(span,b){display:none}
+ #wallChart.overview #wallStrip{top:var(--top);left:calc(var(--edge) + 36px);transform:none}
+ .overview #where{font-size:18px;padding:3px 4px 0 13px}
+}
+@media(max-height:559px) and (max-width:590px){
+ body:has(#wallChart.overview:not([hidden])) #transport :is(#position,.total,#rail){display:none}
+ #instruction{display:none}
+}
+
+@media(max-height:559px) and (max-width:540px){
+ .overview #where{display:none}
+ #wallChart.overview #wallStrip{left:calc(var(--edge) + 20px);padding:0 2px}
+ #wallStrip #leaveWall{margin-left:0}
+}
+
+@media(max-height:435px) and (max-width:479px){
+ #pins [data-lens=torch] span{font-size:0;padding:0 10px}
+ #pins [data-lens=torch] span::after{content:'Torch';font-size:12px}
+ #pins [data-lens=spirals] span{font-size:0;padding:0 10px}
+ #pins [data-lens=spirals] span::after{content:'Spirals';font-size:12px}
+ #pins [data-lens=offering] span{font-size:0;padding:0 10px}
+ #pins [data-lens=offering] span::after{content:'Meal';font-size:12px}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ #pins{animation:readwall .38s ease-out .18s backwards}
+ @keyframes readwall{from{opacity:0}to{opacity:1}}
+}

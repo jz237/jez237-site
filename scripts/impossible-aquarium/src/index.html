@@ -97,6 +97,7 @@
  <aside class="panel" id="observations" aria-label="Field notes" hidden>
     <div class="head"><h2>Field notes</h2><button data-close data-icon="close" aria-label="Close"></button></div>
     <p>Choose a view. Press play to return to the film.</p>
+    <button id="openWall" aria-controls="wallChart" aria-label="Explore the living wall, five stops on the map"><span data-icon="chart"></span>Explore the living wall <small>5 stops</small></button>
     <div class="shelves" role="group" aria-label="Field notes section">
       <button id="places" aria-controls="pages" aria-pressed="true">Encounters</button>
       <button id="details" aria-controls="pages" aria-pressed="false">Close-ups</button>
@@ -106,6 +107,17 @@
  </aside>
  <div id="toast" role="status" aria-live="polite"></div>
 </div>
+<section id="wallChart" aria-label="The living wall map" hidden>
+ <div id="wallStrip">
+   <button id="showPins" data-icon="chart" title="Back to the wall map" aria-label="Back to the wall map"></button>
+   <button id="earlierLens" data-icon="back" title="Previous close-up" aria-label="Previous close-up"></button>
+   <span id="where" aria-live="polite" aria-atomic="true"></span>
+   <button id="laterLens" data-icon="back" title="Next close-up" aria-label="Next close-up"></button>
+   <button id="leaveWall" data-icon="close" title="Hide the map" aria-label="Hide the map"></button>
+ </div>
+ <div id="pins" role="group" aria-label="Choose a close-up"></div>
+ <div id="instruction" role="status"></div>
+</section>
 <button id="invitation" title="Follow the juvenile · G" hidden>
  <svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true"><path d="M2 4.1 9 9c5.3-5.6 12.6-5.6 17 .1C21 14 14.7 14.5 9 9l-7 5 1.65-5z"/><circle cx="21.1" cy="8.8" r=".58"/></svg>
  <span>Follow the silver fish</span><kbd>G</kbd>

@@ -22,6 +22,7 @@ export function paint(el,name){
    download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
    undo:'<path d="M4 4v6h6M4.5 9a8 8 0 1 1-.25 5.5"/>',
    grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/>',
+   chart:'<path d="M3 5.7 9 3l6 2.8L21 3v15.2L15 21l-6-2.8L3 21Zm6-2.2v6m6 5.4v5.3"/><path d="M6.5 14c3 .3 1.1-4.7 4.5-3 4 2 1.5-3.8 6-2" stroke-dasharray="1.4 2.65"/>',
    home:'<path d="M3 12 12 3l9 9M6 10v10h12V10"/>',
  };
  if(el.dataset.painted===name)return;

@@ -48,6 +48,10 @@ Pause leaves the ecosystem clock running. After a quiet interval the day fish re
 
 Press **N** or choose the open book for **Field notes**. If you step away during a film, the player remembers where you stopped. Each photograph in the notebook was taken in this reef. You can also use a direct link, or add the same query to the end of your local aquarium address.
 
+Choose **Explore the living wall** in Field notes to [open the map](https://jez237.com/demos/impossible-aquarium/?map). Each marker points into the scene you are watching. Select the red fan to follow a single polyp, or **A shared meal** to watch the anemonefish. **Hidden spirals** takes you round the lip of rock to five worms you can startle with a touch.
+
+Use the arrows to move between the five lenses. The folded map icon returns to the whole wall. On a keyboard, press Esc to step back, then Esc again to put the markers away. Press Play to return to your place in the film. If you take the camera yourself the map closes. The interactive labels stay out of photos. Use `?view=lace&map` to start at a particular stop, or `?view=wall&clean` to watch the whole wall with no labels.
+
 In **Field notes → Close-ups**, [the suspended sea](https://jez237.com/demos/impossible-aquarium/?view=surface&clean) holds the whole outline in view. For a closer look at a crest, open [A drop breaks free](https://jez237.com/demos/impossible-aquarium/?view=drop&clean). A large drop pulls away just after you arrive. A smaller one follows lower down. Opening this view from the notebook brings the reef clock forward to just before the next break. Your place in the film stays the same.
 
 The other close-ups use the living animals. The camera follows a little of their movement so they can feed without jolting the frame.
@@ -94,7 +98,7 @@ Limiting the deepest troughs changes the amount of water the surface encloses as
 
 The inhabitants, reef and room share one scene. A depth pass records the nearest face of the water and its normal for each ray. At desktop resolutions up to 2.42 megapixels on supported hardware, that pass uses four samples per pixel. Along a crest the samples tell the lens how much light comes from the water and how much from the room. The touch and reduced quality paths use one sample. The renderer uses a water index of 1.333. Projection through the curved volume uses a spherical approximation with a limited correction near the edge. A second camera draws the floor reflection. At a grazing waterline the renderer reuses that camera’s scratch buffer for the gallery visible through the dry part of the lens. Each ray clears the surface at a slightly different time.
 
-A depth pass for the reef and a moving one for the animals limit the projected light. Cubemaps supply reflected views beyond the current camera. The renderer prepares the materials for hidden animals and the night scenes at startup. Distant growth uses coarser rings and the player can lower the render scale automatically. It draws a new frame at the changed resolution before presenting it.
+A depth pass for the reef and a moving one for the animals limit the projected light. Cubemaps supply reflected views beyond the current camera. The renderer prepares the materials for hidden animals and the night scenes at startup. Distant growth uses coarser rings and the player can lower the render scale automatically. It draws a new frame at the changed resolution before presenting it. At persistently low frame rates, Auto simplifies distant colonies and schools after first reducing the pixel count. Photo mode restores the full detail.
 
 ## Life on the reef
 
