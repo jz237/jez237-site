@@ -1,11 +1,68 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-13",
+  "coverageEnd": "2026-12-14",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "AIDAA coordinated specialist AI agents; the inspected main manuscript does not identify their underlying models or versions.",
+      "sources": [
+        "https://arxiv.org/abs/2612.17752"
+      ],
+      "status": "Early laboratory demonstration; author-reported measurements and model-based interpretation, without established independent replication.",
+      "takeaway": "An AI team helped work out how light-related electric fields fade above a thin crystal, then operated a microscope to test its prediction. The December 10 preprint reports agreement between measurements and calculations, demonstrating a link between AI reasoning and real laboratory work. People chose the sample and questions, set safety limits, approved instrument use and reviewed each stage. The fields' inferred reach depends on a physical model; this is supervised research, not an independently confirmed discovery or a fully self-directed scientist.",
+      "title": "AI helps plan and run a nanoscale light experiment",
+      "id": "d-1582053717811789929-aidaa-crystal-light-experiment",
+      "coveredOn": "2026-12-14",
+      "context": "🔬 **AI Discovery Watch · December 14, 2026**\n\n**AI helps plan and run a nanoscale light experiment**\nAn AI team helped work out how light-related electric fields fade above a thin crystal, then operated a microscope to test its prediction. The December 10 preprint reports agreement between measurements and calculations, demonstrating a link between AI reasoning and real laboratory work. People chose the sample and questions, set safety limits, approved instrument use and reviewed each stage. The fields' inferred reach depends on a physical model; this is supervised research, not an independently confirmed discovery or a fully self-directed scientist.\n\n**AI used:** AIDAA coordinated specialist AI agents; the inspected main manuscript does not identify their underlying models or versions.\n**Evidence:** Early laboratory demonstration; author-reported measurements and model-based interpretation, without established independent replication.\nOriginal source: <https://arxiv.org/abs/2612.17752>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "GPT-6.3 Astra found the proof; Claude Fable 5.2 wrote its exposition. Prompting and human steering are not detailed.",
+      "sources": [
+        "https://hexagonmath.org/2612.01526v1"
+      ],
+      "status": "Preliminary proof claim; contributors report reading it but disclaim mathematical responsibility. No formal or independent verification established.",
+      "takeaway": "Cover a solid shape with straight strips, and compare each strip's width with the shape's width in that same direction. A new proof claims those proportions must add up to at least 100%, even when the strips point different ways. Posted December 13, it tackles a geometry question left open since 1951. GPT-6.3 Astra reportedly found the argument; two mathematicians say they read and understood it, while Claude wrote the explanation. They disclaim responsibility for its mathematical content, and independent checking or journal review is not established.",
+      "title": "AI proof claim tackles how strips can cover a shape",
+      "id": "d-1582054000533045311-bang-relative-width-ai-proof-claim",
+      "coveredOn": "2026-12-14",
+      "context": "🔬 **AI Discovery Watch · December 14, 2026**\n\n**AI proof claim tackles how strips can cover a shape**\nCover a solid shape with straight strips, and compare each strip's width with the shape's width in that same direction. A new proof claims those proportions must add up to at least 100%, even when the strips point different ways. Posted December 13, it tackles a geometry question left open since 1951. GPT-6.3 Astra reportedly found the argument; two mathematicians say they read and understood it, while Claude wrote the explanation. They disclaim responsibility for its mathematical content, and independent checking or journal review is not established.\n\n**AI used:** GPT-6.3 Astra found the proof; Claude Fable 5.2 wrote its exposition. Prompting and human steering are not detailed.\n**Evidence:** Preliminary proof claim; contributors report reading it but disclaim mathematical responsibility. No formal or independent verification established.\nOriginal source: <https://hexagonmath.org/2612.01526v1>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Claude Opus 4.8 chose searches and batches; PolyGraphMT ranked candidates; ADEPT ran simulations. Other Claude models helped write tools and text.",
+      "sources": [
+        "https://arxiv.org/abs/2612.19022"
+      ],
+      "status": "Preliminary simulation demonstration; author-reported controls, variable repeat results, no physical synthesis or established independent replication.",
+      "takeaway": "An AI agent searched a large library of possible plastics, ordered computer simulations and changed chemical families when its first approach stalled. The December 11 preprint reports two searches reaching their heat-conduction targets after 27 and 30 evaluations, within an allowance of 80 each. People set the goals and built the library, prediction model and simulation tools; the agent chose what to try next. This demonstrates adaptive computational research, not newly manufactured materials: results varied widely when simulated arrangements were repeated, and no real-world heat-management improvement has been shown.",
+      "title": "AI changes its search strategy to find promising heat-moving plastics",
+      "id": "d-1582054205517205525-polycosci-feedback-guided-polymer-search",
+      "coveredOn": "2026-12-14",
+      "context": "🔬 **AI Discovery Watch · December 14, 2026**\n\n**AI changes its search strategy to find promising heat-moving plastics**\nAn AI agent searched a large library of possible plastics, ordered computer simulations and changed chemical families when its first approach stalled. The December 11 preprint reports two searches reaching their heat-conduction targets after 27 and 30 evaluations, within an allowance of 80 each. People set the goals and built the library, prediction model and simulation tools; the agent chose what to try next. This demonstrates adaptive computational research, not newly manufactured materials: results varied widely when simulated arrangements were repeated, and no real-world heat-management improvement has been shown.\n\n**AI used:** Claude Opus 4.8 chose searches and batches; PolyGraphMT ranked candidates; ADEPT ran simulations. Other Claude models helped write tools and text.\n**Evidence:** Preliminary simulation demonstration; author-reported controls, variable repeat results, no physical synthesis or established independent replication.\nOriginal source: <https://arxiv.org/abs/2612.19022>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Gemini generated the ten-circle work; Claude and GPT audited it. Exact frontier-model versions were not specified for this case.",
+      "sources": [
+        "https://zenodo.org/records/24997291",
+        "https://arxiv.org/abs/2612.17067"
+      ],
+      "status": "Preliminary proof claim; author-reported Lean and Python checks cover different pieces, not a complete formal proof. Checks not rerun here.",
+      "takeaway": "Imagine covering a square completely with ten identical round stickers, allowing overlap and overhang. A December 9 preprint claims a long-suspected arrangement uses the smallest possible circles, and that no different arrangement ties it except by turning or reflecting the square. The arrangement was known; the new claim is a proof of its optimality. Gemini generated the research within a researcher-designed workflow, with Claude and GPT auditing. The author reports computer checks of key pieces, but some geometric reasoning remains outside them; independent confirmation and journal review are not established.",
+      "title": "AI-assisted proof claims the tightest way to cover a square with ten circles",
+      "id": "d-1582054532773453929-ten-disks-square-ai-optimality-claim",
+      "coveredOn": "2026-12-14",
+      "context": "🔬 **AI Discovery Watch · December 14, 2026**\n\n**AI-assisted proof claims the tightest way to cover a square with ten circles**\nImagine covering a square completely with ten identical round stickers, allowing overlap and overhang. A December 9 preprint claims a long-suspected arrangement uses the smallest possible circles, and that no different arrangement ties it except by turning or reflecting the square. The arrangement was known; the new claim is a proof of its optimality. Gemini generated the research within a researcher-designed workflow, with Claude and GPT auditing. The author reports computer checks of key pieces, but some geometric reasoning remains outside them; independent confirmation and journal review are not established.\n\n**AI used:** Gemini generated the ten-circle work; Claude and GPT audited it. Exact frontier-model versions were not specified for this case.\n**Evidence:** Preliminary proof claim; author-reported Lean and Python checks cover different pieces, not a complete formal proof. Checks not rerun here.\nOriginal source: <https://zenodo.org/records/24997291>\nSupporting source: <https://arxiv.org/abs/2612.17067>"
+    },
     {
       "category": "Research in action",
       "evidenceKind": "demo",
