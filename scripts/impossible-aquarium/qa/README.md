@@ -98,3 +98,8 @@ Phone-sized tests use Chrome’s device emulation. They do not measure the perfo
 - Run `ALL=1 node qa/sim.mjs qa/stream.js` to hash the geometry before upload. This includes every reference to each index buffer. Omit `ALL=1` to count distinct attributes and measure sharing.
 - `node qa/intro.mjs` checks first paint, reduced motion, the alternate WebP decoding path and the message when scripting is disabled.
 - `node qa/offline.mjs` opens the build offline, enters the film, requests a WebGL context loss and checks that it can re-enter Explore after a context restore. It also tests the message with WebGL switched off. The recovery reloads the page and resets the playhead.
+
+### Light and contact
+
+- `node qa/sim.mjs qa/shade-check.js` samples light from eight directions at 824 points on the mint anemone during feeding, disturbance and night. It checks the moving neighbours against a direct sum, repeats identical poses and records the largest change between frames. Run with `AT=189 FRAMES=300` for a shorter window around the handover.
+- `node qa/meniscus.mjs` checks where 8,192 rays land on a test gradient at distances up to 32 metres from the moving boundary. It extracts the bounded hyperbolic tangent from the released water shader and compares it with the unbounded expression. `node qa/meniscus.mjs '{"soft":true,"dir":"qa/software"}'` repeats that check on SwiftShader. The software test runs only the local diagnostic in a fresh offline page. Set `CHROME` if your executable has a different location.

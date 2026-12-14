@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {v,up,unit,TAU} from './base.js';
 import {suspend} from './ampullae.js';
+import {speckles} from './ectoderm.js';
 import {terraces} from './coenosarc.js';
 import {recoil} from './recoil.js';
 import {fanworms} from './spirals.js';
@@ -217,6 +218,7 @@ function canopy(patches,count){
 export function grow(w,{count,points,roots}){
  const patches=[],sway=recoil(w);
  suspend(w.U);
+ w.U.crownGrain=unit(speckles());
  w.U.cradle=unit(new T.Vector4(20,20,20,0));
  w.U.reaching=unit(Array.from({length:4},()=>new T.Vector4(0,0,0,-1)));
  w.U.companions=unit(Array.from({length:4},()=>new T.Vector4(20,20,20,0)));

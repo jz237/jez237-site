@@ -21,6 +21,8 @@ export const strains=[
   [0x255e6b,0x82c4ad,0xede6af],[0x844334,0xb46943,0xf2bd90],[0x4c5675,0xb3aac1,0xb2d8d9]]
 ];
 import {common,lens,marine} from './light.js';
+import {shadeOfArms} from './occlusion.js';
+import {membrane} from './ectoderm.js';
 
 export const feedingVertex=common+lens+/*glsl*/`
  uniform float family;
@@ -30,7 +32,8 @@ export const feedingVertex=common+lens+/*glsl*/`
  #ifdef HOST
    attribute vec3 cord,rest;
    uniform highp sampler2D cushion;
-   uniform float contactDetail;
+   uniform float contactDetail,shelterDepth;
+   ${shadeOfArms}
    vec4 holdAt(int i,int j){
      return texelFetch(cushion,ivec2(clamp(i,0,14),j),0);
    }
@@ -54,7 +57,7 @@ export const feedingVertex=common+lens+/*glsl*/`
  #endif
  #ifdef BULB
   attribute vec4 gauze;
-  varying vec3 filmSkin;
+  varying vec4 filmSkin;
  #endif
  attribute vec3 dye;
  varying vec3 P,N,local,face;
@@ -191,7 +194,18 @@ export const feedingVertex=common+lens+/*glsl*/`
    #endif
    N=normalize(mix(normalize(orient*n),liveNormal,covered));
    #ifdef BULB
-    filmSkin=vec3(gauze.xy,gauze.z*squeeze);
+    // A point on the outside of the crown sees more sky. At close
+    // range on the occupied anemone use the actual moving arms.
+    float edge=smoothstep(.63,1.04,length(position.xz));
+    float opening=smoothstep(.51,1.,t);
+    float access=.84*max(.0,normal.y)+edge*.53*max(.0,dot(normal.xz,position.xz));
+    float shade=(.431-.341*opening)*(1.-min(.85,access));
+    #ifdef HOST
+      if(covered>.0&&shelterDepth>.0){
+        shade=mix(shade,nearby(int(gauze.w+.5),t,N),shelterDepth);
+      }
+    #endif
+    filmSkin=vec4(gauze.xy,gauze.z,shade);
    #endif
    local=position;face=normal;
    oral=vec4(part,t,seed,s);
@@ -203,7 +217,8 @@ export const feedingVertex=common+lens+/*glsl*/`
 export const feedingFragment=common+marine+/*glsl*/`
  uniform float family;
  #ifdef BULB
-   varying vec3 filmSkin;
+   varying vec4 filmSkin;
+   uniform sampler2D crownGrain;
  #endif
  uniform sampler2D buttonMap,calyx;
  #ifdef HOST
@@ -268,7 +283,7 @@ export const feedingFragment=common+marine+/*glsl*/`
    float near=1.-smoothstep(.018,.201,sampleSize);
    float micro=1.-smoothstep(.0051,.0341,sampleSize);
    float glint=.0,glowPigment=.0;
-   float softness=.39;
+   float softness=.39,loss=.0;
    vec3 scatter=vec3(.0);
    vec3 field=noise3((local.xz+local.y*vec2(.72,.083))*.192+.341*s);
    vec3 grit=noise3((P.zy+.74*P.xz)*18.3);
@@ -324,75 +339,7 @@ export const feedingFragment=common+marine+/*glsl*/`
    }else if(f==2.||f==3.){
      if(part>1.5){
        #ifdef BULB
-       // Each shaft has a thin outside layer over a darker column.
-       // Follow its width, angle to the lens and direction to the
-       // skylight to vary the optical path across the swollen tip.
-       bool bubble=f==2.;
-       vec2 u=filmSkin.xy/max(length(filmSkin.xy),.13);
-       float radius=filmSkin.z;
-       float width=clamp(radius*(bubble?13.:16.),.0,1.);
-       float cosV=abs(dot(n,eye)),cosL=dot(n,sun);
-       float rimV=1.-cosV;
-       float wrap=.472+.528*cosL;
-       float thickness=width*sqrt(max(.0,cosV));
-       vec3 film=exp(-thickness*vec3(2.46,1.73,1.306));
-       float facing=pow(sat(dot(n,normalize(vec3(-.613,.744,.34)))),2.);
-       float ring=.901+ .017*cos(23.711*seed)+.013*sin(1.91*u.x-2.7*u.y+3.7*seed)+.009*(field.r-.5);
-       float tip=smoothstep(ring+.009,ring+.077,t);
-       float cuff=(1.-smoothstep(.002,.038,abs(t-ring+.027)))*near;
-       float swollen=smoothstep(.421,.782,t)*(1.-smoothstep(.891,.982,t));
-       // Microscopic pale beads, axial striations and flecks of
-       // pigment. None of the colour coordinates depend on the eye.
-       float longitude=atan(u.y,u.x+1.e-5);
-       // A material-space projection keeps the smallest flecks round
-       // where a broad shoulder narrows into a point.
-       vec3 projection=face*face;projection*=projection;
-       projection/=max(.000001,projection.x+projection.y+projection.z);
-       vec3 knot=local*.874+vec3(.517*seed,.739*s,1.17*seed+s);
-       vec3 grain=noise3(knot.xy)*projection.z+noise3(knot.zy)*projection.x+noise3(knot.xz)*projection.y;
-       vec3 q=local*.27+.37*seed;
-       vec3 granule=noise3(q.yz+q.xy*.491);
-       vec3 stain=noise3(q.zx*1.61+.553*q.yz+granule.gb*.0034);
-       float ray=longitude*12.+seed*31.62+t*3.456+(stain.r-.5)*.916;
-       float keel=pow(.5+.5*cos(ray),4.);
-       float fibre=(granule.g-.464)*.427+(.5+.5*cos(ray*2.))*keel*.046;
-       float bloom=1.-smoothstep(.0,.743,t);
-       float mist=smoothstep(.617,.785,grain.b)*micro;
-       float beads=smoothstep(.648,.743,stain.b)*smoothstep(.269,.713,granule.r)*micro;
-       vec3 under=body*(.509+.461*seed+.077*swollen);
-       under=mix(under,vec3(.317,.152,.061)*(.619+.327*seed),.491*(1.-smoothstep(.216,.825,t)));
-       under*=.743+.361*granule.g+.141*grain.g+.281*fibre*micro+.147*stain.b;
-       vec3 membrane=mix(ink.rgb,centre,.28+.269*(1.-swollen));
-       membrane*=.807+.254*granule.b+.037*keel*micro+.093*grain.r;
-       if(bubble){
-          vec3 flush=mix(vec3(1.,.144,.082),centre,.137+.369*seed);
-          float hue=.429+.574*seed;
-          under=mix(under,flush*(.494+.318*wrap+.166*granule.b),hue*tip);
-          membrane=mix(membrane,mix(flush,vec3(.99,.513,.461),.261),tip);
-          membrane+=vec3(.781,.931,.857)*cuff*(.261+.519*seed);
-       }else{
-          float end=smoothstep(.773,.945,t+.015*fibre+.008*cos(4.*longitude));
-          under=mix(under,ink.rgb*.874,end);
-          membrane=mix(membrane,centre+vec3(.217,.236,.173),end*.673);
-       }
-       float volume=.708+.292*wrap;
-       body=mix(under*volume,membrane,film*.711+.082);
-       body*=.873+.211*wrap+.129*facing+.034*keel*micro+.047*width;
-       float shine=.007+.24*beads+.114*mist;
-       body*=.851+.132*stain.r+.217*grain.b;
-       body=mix(body,mix(centre,ink.rgb,.562)*(.736+.31*grain.b),bloom*.374);
-       body+=vec3(.912,.976,.814)*shine*(.227+.641*t+.326*swollen);
-       // Cool peripheral light and warmer transmitted light travel
-       // across different chords through the same piece of tissue.
-       float inner=.441+.559*pow(sat(.731-.709*cosL),2.);
-       scatter=membrane*(.076+.202*swollen+.128*tip)*inner*(film+.336);
-       scatter+=vec3(.157,.229,.242)*(.194+.768*wrap)*rimV*rimV*rimV;
-       scatter+=vec3(.184,.196,.222)*pow(facing,19.)*(.103+.631*width);
-       ao*=.774+.226*smoothstep(.261,.967,t);
-       skin+=.000067*(.21*keel*micro+.731*fibre+.317*mist+.476*beads)+.000077*granule.r;
-       glowPigment=.166+.287*swollen+.18*tip+.271*beads;
-       glint=.416+.584*swollen;
-       softness=.79;
+       ${membrane}
        #endif
      }else{
        float fold=cos(57.*a+.819*sin(13.*a+4.4*r)+r*3.6);
@@ -452,6 +399,9 @@ export const feedingFragment=common+marine+/*glsl*/`
    c+=(.018+.117*glint)*day*(.56*rim*rim*rim+.692*spec)*ao;
    c+=body*(.069+.113*softness)*day*ao*ao;
    c+=body*glowPigment*(vec3(.06,.181,.149)+vec3(.014,.094,.104)*(1.-day));
+   #ifdef BULB
+     c*=exp(-loss*vec3(1.064,.889,.749));
+   #endif
    #ifdef HOST
      float shade=max(shelterAt(P,n,companions[0],companions[1]),shelterAt(P,n,companions[2],companions[3]));
      c*=1.-vec3(.631,.518,.432)*shade*(.45+.55*day);

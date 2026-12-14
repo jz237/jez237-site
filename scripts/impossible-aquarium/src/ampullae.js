@@ -2,11 +2,14 @@
 // wall. Contact is local to the animal. The curve given to the shader
 // is determined by the tide and the visitors, even in a still photo.
 import * as T from 'three';
+import {shelter} from './occlusion.js';
 import {v,mix,smooth,clamp,unit} from './base.js';
 
 const sections=14,stride=sections+1;
 export function suspend(U){
  U.cushion=unit(null);
+ U.shelter=unit(null);
+ U.shelterDepth=unit(0);
  U.contactDetail=unit(0);
 }
 
@@ -40,6 +43,7 @@ export function cushions(w,crowns,choice,meal){
  const {U}=w,{crown}=meal.state;
  const m=crown.stems.length,n=m*stride;
  const samples=sectionsOf(crowns,crown);
+ const cover=shelter(m,stride,U);
  const floats=k=>new Float32Array(k);
  const packed=floats(n*4),texture=new T.DataTexture(packed,stride,m,T.RGBAFormat,T.FloatType);
  texture.minFilter=T.NearestFilter;texture.magFilter=T.NearestFilter;
@@ -224,7 +228,7 @@ export function cushions(w,crowns,choice,meal){
       }
    }
  }
- function solve(t,steps=5){
+ function solve(t,steps=5,shade=true){
     ready(t);drift();avoid();
     const total=candidates();
     for(let k=0;k<steps;k++){
@@ -242,14 +246,17 @@ export function cushions(w,crowns,choice,meal){
     }
     metrics.press=occupied;
     texture.needsUpdate=true;
+    if(shade)cover.apply(packed,rest);
  }
  function detail(cam,secondary){
-    U.contactDetail.value=0;
+    U.contactDetail.value=U.shelterDepth.value=0;
     if(secondary||!cam||cam.position.distanceToSquared(w.hosts.root)>9.)return;
     const visible=crowns.levels.some(({ids,m})=>m.count>0&&ids.subarray(0,m.count).indexOf(choice)>=0);
     if(!visible)return;
-    U.contactDetail.value=1.-smooth(1.71,2.995,cam.position.distanceTo(w.hosts.root));
-    solve(U.time.value);
+    const distance=cam.position.distanceTo(w.hosts.root);
+    U.contactDetail.value=1.-smooth(1.71,2.995,distance);
+    U.shelterDepth.value=1.-smooth(1.054,1.67,distance);
+    solve(U.time.value,5,U.shelterDepth.value>0);
  }
- return {solve,detail,metrics,samples,weight,x,y,z,restX,restY,restZ,rest,length,packed,sections,stride};
+ return {solve,detail,cover,metrics,samples,weight,x,y,z,restX,restY,restZ,rest,length,packed,sections,stride};
 }

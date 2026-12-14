@@ -310,7 +310,10 @@ export function waterLens(U){
    float meniscus=peak(port/.0088);
    float lip=peak((port+.001)/.0024);
    vec2 axial=normalize(slope+vec2(.0,.0001))*shape;
-   vec2 streak=axial*(.081*meniscus-.061*lip)*tanh(port*430.)
+   // On some WebGL backends tanh is lowered to a quotient of
+   // exponentials. Metres away from the interface that can become
+   // infinity over infinity, even when the envelope has faded to zero.
+   vec2 streak=axial*(.081*meniscus-.061*lip)*tanh(clamp(port*430.,-9.,9.))
       +.021*meniscus*shape*vec2(sin(tc.x*16.+time),cos(tc.x*11.3-time));
    float power=peak(h/.068);
    vec2 focusUV=(tc-.5)*(1.-.183*power*ext)+.5;
