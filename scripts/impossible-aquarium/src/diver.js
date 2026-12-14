@@ -42,6 +42,12 @@ export function diver(w,app){
    if(p.lengthSq()>41||p.y>2.3)return p;
    for(let n=0;n<4;n++){
      const {x,y,z}=p,d=space(x,y,z);
+     if(w.garden&&d<pad+.586){
+       const gap=w.garden.room(p,pad,normal);
+       if(gap<Math.min(d,pad-.001)){
+         p.addScaledVector(normal,Math.min(.244,pad-gap+.002));continue;
+       }
+     }
      if(d>=pad-.001)break;
      const s=.019;
      normal.set(space(x+s,y,z)-space(x-s,y,z),space(x,y+s,z)-space(x,y-s,z),space(x,y,z+s)-space(x,y,z-s));
@@ -59,7 +65,7 @@ export function diver(w,app){
      const radius=o.r*(o.type==='fan'?1.38:.83)+pad;
      if(point.distanceToSquared(o.center)<radius*radius)return true;
    }
-   return false;
+   return !!w.garden&&w.garden.room(point,pad)<pad;
  }
  function track(f){
    const length=off.length();

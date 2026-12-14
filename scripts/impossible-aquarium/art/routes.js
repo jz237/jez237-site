@@ -17,6 +17,7 @@ const home=v(-2.84,-2.66,2.22);
 for(let i=0;i<field.length;i++){
  const p=point(i);
  if(p.length()>5.894-inwardBound(p.y/p.length())||p.distanceTo(home)<.561||d(p)<.216||gap(p)<.176)continue;
+ if(d(p)<.8&&w.garden.room(p,.178)<.178)continue;
  field[i]=1;
 }
 let n=0;

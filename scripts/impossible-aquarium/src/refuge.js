@@ -40,6 +40,7 @@ export function refuge(w){
  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(indices);
  g.setAttribute('occ',new T.Float32BufferAttribute(occlusion,1));
  g.computeVertexNormals();
+ g.setAttribute('colony',new T.BufferAttribute(new Uint8Array(g.attributes.position.count*4),4,true));
  g.setAttribute('rounded',new T.BufferAttribute(new Float32Array(points.length),3));
  g.setAttribute('refined',g.attributes.normal);
  const cap=put(w.land,g,w.reef.rock.material,'Lip of the fissure');
@@ -88,6 +89,7 @@ export function cleft(w,root,plant){
  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
  g.setIndex(indices);g.computeVertexNormals();
  g.setAttribute('occ',new T.Float32BufferAttribute(occ,1));
+ g.setAttribute('colony',new T.BufferAttribute(new Uint8Array(g.attributes.position.count*4),4,true));
  g.setAttribute('rounded',new T.BufferAttribute(new Float32Array(points.length),3));
  g.setAttribute('refined',g.attributes.normal);
  return put(w.land,g,w.reef.rock.material,'Fracture over the vault');

@@ -37,7 +37,7 @@ try{
          views:buttons.map(b=>b.dataset.visit),selected:document.getElementById('details').ariaPressed};
      });
      d.sizes.push({width,height,...s});await snap('-'+width);save();
-     assert(s.ready===12&&s.unique===12&&s.cropped===0&&s.min>=0&&s.max<=height+.1&&s.x<=1&&s.selected==='true');
+     assert(s.ready===16&&s.unique===16&&s.cropped===0&&s.min>=0&&s.max<=height+.1&&s.x<=1&&s.selected==='true');
    }
    await hit('#places');assert.equal(await p.locator('#pages button').count(),8);
    await hit('#observations [data-close]');
@@ -66,7 +66,7 @@ try{
        await p.waitForTimeout(781);
      }
      await snap('-'+id);
-     if(['goby','drop','polyps','graze','probe'].includes(id)){
+     if(['goby','drop','polyps','wall','anemone','fan','torch','graze','probe'].includes(id)){
        await hit('#photo');await p.waitForTimeout(205);
        const first=await read();
        assert.equal(first.photo,true);await p.waitForTimeout(573);

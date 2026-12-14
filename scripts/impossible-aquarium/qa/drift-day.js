@@ -5,7 +5,7 @@ import {beads} from './src/beads.js';
 const water=beads(w.U,new T.Group());
 let lastGap;
 const dir=v(),old=v(),tip=v(),tail=v();
-let crossings=0,breach=0,hits=0,snapshots=0,closest={rock:[99],sand:[99],plant:[99],wall:[99],limestone:[99],skin:[99]},fastest=0,turn=0;
+let crossings=0,breach=0,hits=0,snapshots=0,closest={rock:[99],sand:[99],plant:[99],wall:[99],limestone:[99],skin:[99],garden:[99]},fastest=0,turn=0;
 w.roam=1;
 for(let step=0;step<=345600;step++){
  const e=step*.25;
@@ -17,6 +17,7 @@ for(let step=0;step<=345600;step++){
  record('sand',gap(p));
  if(height<0){
    record('rock',d(p));
+   if(d(p)<.8)record('garden',w.garden.room(p,.39));
    let t=Infinity;
    for(const x of w.plants.items){
      const a=x.center.distanceTo(p)-x.r;
@@ -47,4 +48,4 @@ for(let step=0;step<=345600;step++){
 }
 const data={samples:345601,animalSnapshots:snapshots,crossings,turn:round(turn),speed:round(fastest),closest,breach,hits};
 console.log(JSON.stringify(data,null,2));
-if(crossings!==314||breach||hits||['rock','sand','plant','wall'].some(k=>closest[k][0]<=0)||turn>12||fastest>1)process.exitCode=1;
+if(crossings!==314||breach||hits||['rock','sand','plant','garden','wall'].some(k=>closest[k][0]<=0)||turn>12||fastest>1)process.exitCode=1;

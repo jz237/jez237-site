@@ -221,6 +221,11 @@ export function clearOfReef(w,p,r,flowers=true){
      let d=p.distanceToSquared(item.center);
      if(d<range*range)p.addScaledVector(push.subVectors(p,item.center),range/Math.max(.0001,Math.sqrt(d))-1);
    }
+   if(w.garden&&flowers&&D<r+.558){
+     const pad=.87*r;
+     const gap=w.garden.room(p,pad,push);
+     if(gap<pad)p.addScaledVector(push,pad-gap);
+   }
    p.y=Math.max(p.y,bed(p.x,p.z)+r);
    // Re-project after a coral has displaced a swimmer toward limestone.
    for(let j=0;j<3;j++){
@@ -286,10 +291,10 @@ export function residents(w){
  }
  school(0,w.mobile?164:259);
  school(4,19,[-2.23,1.05,1.65]);
- school(4,17,[2.05,-.39,-1.58]);
- school(5,21,[1.78,-.98,1.54]);
- school(5,16,[-2.72,-2.26,1.98]);
- school(6,11,[-1.46,-2.34,-.74]);
+ school(4,17,[1.129,.227,-.679]);
+ school(5,21,[1.77,-.742,1.636]);
+ school(5,16,[-1.936,-1.69,1.782]);
+ school(6,11,[-1.819,-2.277,-.933]);
  school(8,14);
  const all=actors.concat(...groups.map(g=>g.swimmers));
  const run=new T.Matrix4(),scale=v(),tmpHeading=v(),start=v(),nv=v(),sep=v();
@@ -318,6 +323,10 @@ export function residents(w){
        home.x+=side*(.87-.4*narrow-.38*fork);
        home.z+=seed*.37-.36*fork*side;
        out.lerp(home,k);
+       // As the two streams reunite the heavier fish in the bottom
+       // ranks still need room to clear the new fingers on the spur.
+       const reef=1-smooth(.452,1.29,Math.hypot(out.x+2.56,out.z+.842));
+       out.y+=gate(t,358,364,373,379)*reef*.529*(1-smooth(1.46,2.68,out.y));
      }
      if(t>488&&t<556){
        const k=gate(t,488,502,543,556)*(1-w.roam);
@@ -333,20 +342,34 @@ export function residents(w){
      const u=.213*d+dl*.37+side*.067;
      const open=wU.moon.value;
      const jolt=.058*Math.sin(d*3.84+seed*37);
-     out.set(.02+.58*Math.sin(2*u+.4)+side*.49+.53*Math.sin(u),
-             -2.15+.33*Math.cos(u*1.27)+.44*h+jolt+.065*Math.sin(e*.758+seed*48.),
-             2.32*Math.cos(u)+.19*side);
-     out.y-=.63*(1-open);out.z-=.44*(1-open);
-     out.x+=.076*Math.cos(3.84*d+seed*37);
+     // Swim the channel between the two fans. Narrow the formation at
+     // the outcrop, then spread again above the sand as the tide changes.
+     const z=.979+1.446*Math.cos(u)+.124*side-.094*(1-open);
+     const widen=smooth(.732,1.947,z);
+     const flank=(.142+.166*widen)*Math.sin(u)+(.144+.138*widen)*side;
+     const center=.486-.14*smooth(-.26,.577,z)-.312*widen;
+     const x=center+flank+.039*Math.cos(3.84*d+seed*37);
+     const pinch=gate(z,.347,.66,.934,1.471);
+     out.set(mix(x,.34+.205*Math.tanh((x-.34)*4.37),pinch),
+             -2.17+.287*Math.cos(u*1.27)+.412*h+jolt+.062*Math.sin(e*.758+seed*48.)-.426*(1-open),z);
    }else{
-     const s=kind===4?1.03:kind===6?.72:.561;
+     const s=kind===4?(group.area[0]<0?1.03:.699):kind===6?.591:.446;
      const u=d*(.67+seed*.17)+dl*2.84+side;
      const [x,y,z]=group.area;
      const energy=kind===6?1-wU.day.value:wU.day.value;
      const a=s*(.423+.577*energy);
      out.set(x+a*(.9*Math.cos(u)+.34*side),y+a*(.62*h+.22*Math.sin(u*2.01)+.21*Math.sin(.3*d)),z+a*(.49*Math.sin(u)+.43*side));
-     if(kind===6){out.x+=1.26*energy;out.z+=2.26*energy;out.y-=.492*energy}
-     else out.y-=.59*(1-energy);
+     if(kind===6){
+       // The cardinalfish follow the wall around its southern end.
+       out.x+=1.121*smooth(.591,.982,energy)-.214*Math.sin(PI*energy);
+       out.z+=2.561*energy+.087*Math.sin(PI*energy);out.y+=.092*Math.sin(energy*PI)-.088*energy;
+     }else{
+       const down=1-energy;
+       if(kind===4&&x>0){out.z-=.281*down;out.y-=.946*down}
+       else if(kind===5&&x>0){out.x-=.193*down;out.z+=.11*down;out.y-=.67*down}
+       else if(kind===5){out.x-=.251*down;out.z-=.27*down;out.y-=.807*down}
+       else out.y-=.59*down;
+     }
    }
    out.y+=.026*Math.sin(d*2.15+seed*55.);
    out.x+=.059*Math.cos(d*1.52+seed*28.);

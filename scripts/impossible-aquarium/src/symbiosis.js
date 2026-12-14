@@ -1,0 +1,289 @@
+// Pigment at the base, the growing edge and the central disc. Neighbours
+// share a colour strain and vary in shade, wear and exposure.
+export const strains=[
+ [[0x653020,0xf2a53d,0x74d79b],[0x512d5d,0x90d969,0xea7638],[0x337279,0x9de694,0xffbc63],
+  [0x8d3425,0xff6f37,0xf8c950],[0x504381,0xe17ca1,0xb2f6bf],[0x424d39,0xb3b383,0x78b074]],
+ [[0x323881,0x96c4e3,0x86edc5],[0x2d836d,0x8cd58b,0xf4bc86],[0xa13237,0xd07b71,0xb2e79c],
+  [0x79395d,0xd57aa2,0xa2c2cd],[0x2f637f,0x7fc9c5,0xc0f787],[0x6a7052,0xb1be78,0xe7b354]],
+ [[0x9f4633,0xff7058,0xfeb684],[0x497e52,0x9bdd91,0xe09a7d],[0x83647c,0xe8b9e4,0x97e0d9],
+  [0x2c877d,0x78e8bf,0xf58c75],[0x9c6331,0xe99b50,0xf8c67b],[0x6d5b43,0xc4c977,0xdc866f]],
+ [[0x515035,0xcddb8d,0xa7e67b],[0x4d956e,0xc9f3bb,0x94e276],[0xa9762c,0xffd694,0xe28e2d],
+  [0x695590,0xf1cded,0x8dffc3],[0x8e4731,0xf79a7d,0xf3d169],[0x846146,0xd7e6c4,0xc6e478]],
+ [[0x995347,0xf5b698,0xf7bdad],[0x884864,0xe285af,0xffbfa6],[0x835847,0xd5b598,0xf9dda6],
+  [0x9a7132,0xe7bf6f,0xfdd1b0],[0x664956,0xc6a6af,0xf3d9c9],[0x9c6659,0xd79175,0xfadb9c]],
+ [[0x933228,0xf08832,0xffba61],[0xc46717,0xef9f25,0xffbf82],[0x87241b,0xc74421,0xf88b3f],
+  [0x743b51,0xa55e72,0xeba081],[0x684536,0xa87757,0xe2ae7d],[0x453251,0x784668,0xbe7197]],
+ [[0x567356,0xb7d8a7,0x91c6a4],[0x6e4d70,0xba8ec3,0xad93b6],[0x9c5948,0xf9b395,0xffcab9],
+  [0x57446b,0xa48ced,0xb7bddf],[0x956639,0xeeba79,0xebcd9c],[0x73703b,0xced675,0xf9eead]],
+ [[0x433550,0x81d853,0xc6e293],[0x513853,0x8ccc99,0xf8e5af],[0x4f4745,0xbcaf5e,0xe1edca],
+  [0x544063,0xab89dc,0xffcb9f],[0x563235,0xec806d,0xf8cc9c],[0x5b5453,0x82cba8,0xe9e8ba]],
+ [[0x294686,0x6299da,0x96c8de],[0x643983,0xb985cf,0xdcbcd6],[0xb17321,0xeab344,0xfdcd7f],
+  [0x255e6b,0x82c4ad,0xede6af],[0x844334,0xb46943,0xf2bd90],[0x4c5675,0xb3aac1,0xb2d8d9]]
+];
+import {common,lens,marine} from './light.js';
+
+export const feedingVertex=common+lens+/*glsl*/`
+ uniform float family;
+ attribute vec4 tissue,pointing,throat;
+ attribute vec3 dye;
+ varying vec3 P,N,local,face;
+ varying vec4 oral,ink,marks;
+ varying vec3 centre;
+ void main(){
+   float f=family;
+   float part=tissue.x,t=tissue.y,flex=tissue.z,seed=tissue.w;
+   float s=pointing.w;
+   vec3 root=instanceMatrix[3].xyz;
+   mat3 orient=mat3(instanceMatrix);
+   float size=length(orient[0]);
+   vec3 p=position;
+   vec3 n=normal;
+   vec3 flow=current(root,time,surge);
+   vec3 ot=transpose(orient)/max(.00001,size)*flow;
+   vec3 touch=activeTouch.xyz-root;
+   float stir=activeTouch.w/(1.+17.*dot(touch,touch));
+   float tide=time*(1.07+.36*s)+8.79*s;
+   float shimmer=tide+.28*sin(time*1.47+13.79*s);
+   float tension=.5+.5*sin(tide*.49+root.x*1.87);
+   float follow=.989*(1.-(1.-t)*(1.-t));
+   float moving=part==2.?mix(t,follow,.43)*smoothstep(.0,.716,t):clamp(p.y*.8,.0,1.);
+   vec2 wave=vec2(sin(shimmer-1.344*t+1.362*seed),cos(shimmer*.831-1.137*t-1.237*seed));
+   vec2 flutter=vec2(cos(2.9*time+31.*seed-4.166*t),sin(3.61*time-5.1*t+39.713*seed));
+   float gather=.0;
+   // Octocorals pulse by curling each of their eight pinnae, then
+   // slowly extend them again. Each head has its own recovery time.
+   if(f==4.||f==7.){
+     float beat=time*(1.42+.521*s)+s*4.732+root.z*6.77+.247*sin(.952*time+s);
+     float pinch=smoothstep(-.55,.963,cos(beat+.132*seed));
+     float shut=f==4.?pinch*.857:.142*tension+.519*(1.-day);
+     gather=max(shut,smoothstep(.083,.82,stir)*.879);
+     float load=part==2.?t:.0;
+     p.xz*=1.-gather*load*(.66+.355*load);
+     p.y+=gather*load*(1.271-.957*load);
+     float z=clamp(p.y-.07,.0,1.5);
+     p.xz+=ot.xz*z*z*(f==4.?.119:.18)+z*.094*wave;
+     p.y*=1.-.147*gather;
+   }
+   if(f==2.||f==3.){
+     gather=.081*tension+.197*(1.-day)+.618*smoothstep(.147,.651,stir);
+     p.xz*=1.-.423*gather;
+     p.y*=1.-.399*gather;
+     if(part==2.){
+       vec2 move=(.973*ot.xz+.56*wave+.129*flutter)*flex*moving;
+       p.xz+=move;p.y-=.283*dot(move,move);
+       p.y+=.048*moving*sin(shimmer-t*3.75+seed*13.);
+       n.y-=dot(n.xz,move)*(.96-.563*t);
+     }
+   }
+   if(f==.0){
+     gather=clamp((1.-day)*.56+.61*smoothstep(.116,.778,stir)+.066*tension,.0,.91);
+     float tip=part==2.?t:.0;
+     p.xz*=1.-gather*smoothstep(.06,.868,p.y)*(.52+.371*tip);
+     p.y+=tip*.397*gather;
+     p.y*=1.-.372*gather;
+     p.xz+=wave*tip*.059;
+     p.y+=.041*tip*sin(tide+3.*seed);
+     p.y+=.038*sin(atan(p.z,p.x+.001)*6.+s*6.28318)*length(p.xz);
+   }
+   if(f==1.)p.y+=.063*dot(p.xz,wave)*clamp(length(p.xz),.0,1.);
+   if(f==5.||f==6.||f==8.){
+      float roundness=.082*sin(p.y*5.1+s*17.)+.057*cos(p.z*6.3-p.x*2.17+s*22.);
+      p.xz*=1.+roundness;
+      if(f==8.){
+        float close=smoothstep(.797,.981,cos(.791*time+17.*s+seed))*.39;
+        p.xz*=1.-.29*close*smoothstep(1.23,1.744,p.y);
+        p.y*=1.-.089*close;
+      }
+   }
+   float roll=s*8.2;
+   p.xz+=.073*max(.0,p.y)*vec2(cos(roll),sin(roll));
+   vec3 pigment=mix(instanceColor,pointing.rgb,dye.x);
+   pigment=mix(pigment,vec3(.991,.943,.862),dye.y);
+   P=root+orient*p;
+   N=normalize(orient*n);
+   local=position;face=normal;
+   oral=vec4(part,t,seed,s);
+   ink=vec4(pigment,dye.z);
+   centre=throat.rgb;marks=vec4(instanceColor,throat.w);
+   gl_Position=projectWet(P);
+ }`;
+
+export const feedingFragment=common+marine+/*glsl*/`
+ uniform float family;
+ uniform sampler2D buttonMap,calyx;
+ varying vec3 P,N,local,face;
+ varying vec4 oral,ink,marks;
+ varying vec3 centre;
+ // A short, irregular pattern of pits distributed around each raised lobe.
+ // Derivative filtering keeps internal ridges from flickering at a distance.
+ vec2 pores(vec3 q,float k){
+    vec2 p=(q.xz+.639*q.yx)*k+.376*q.zy*k;
+    vec2 u=floor(p),a=fract(p)-.5;
+    float nearest=2.,seed=.0;
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+       vec2 o=vec2(float(i),float(j));
+       float g=hash(u+o);
+       vec2 d=a-o-.774*(vec2(g,hash(u+o+.331))-.5);
+       float h=dot(d,d);if(h<nearest){nearest=h;seed=g;}
+    }
+    return vec2(sqrt(nearest),seed);
+ }
+ vec3 bumps(vec3 n,float height){
+    vec3 dx=dFdx(P),dy=dFdy(P);
+    vec3 a=cross(dy,n),b=cross(n,dx);
+    float det=dot(dx,a);
+    vec3 grad=(dFdx(height)*a+dFdy(height)*b)*sign(det)/max(1.e-12,abs(det));
+    return normalize(n-grad*inversesqrt(1.+1.92*dot(grad,grad)));
+ }
+ void main(){
+   vec3 eye=normalize(cameraPosition-P),n=normalize(N);
+   if(dot(eye,n)<.0)n=-n;
+   float part=oral.x,t=oral.y,seed=oral.z,s=oral.w;
+   float f=family;
+   vec3 body=ink.rgb;
+   float ao=ink.a;
+   float r=length(local.xz),a=atan(local.z,local.x+.00001);
+   float sampleSize=max(length(dFdx(local)),length(dFdy(local)));
+   float near=1.-smoothstep(.018,.201,sampleSize);
+   float micro=1.-smoothstep(.0051,.0341,sampleSize);
+   float glint=.0,glowPigment=.0;
+   float softness=.39;
+   vec3 field=noise3((local.xz+local.y*vec2(.72,.083))*.192+.341*s);
+   vec3 grit=noise3((P.zy+.74*P.xz)*18.3);
+   body*=.733+.314*field.r+.21*grit.b;
+   float skin=0.;
+   if(f==.0||f==1.){
+     float line=a*(f==.0?32.:64.)+1.19*sin(4.*a+r*6.84)+6.7*s;
+     float septa=cos(line)*near;
+     float fan=cos(line*.5+.083*field.r)*near;
+     float d=r+.086*(field.g-.5)+.016*fan;
+     if(part<1.5){
+       float faceMask=smoothstep(f==.0?.719:.22,f==.0?.875:.32,local.y);
+       float mouth=1.-smoothstep(.054,.092,abs(local.z)*2.6+abs(local.x)*.673);
+       float ring=1.-smoothstep(.023,.061,abs(d-.139));
+       float zone=1.-smoothstep(.146,.292,d);
+       float lips=faceMask*(1.-smoothstep(.023,.06,length(local.xz*vec2(.62,2.66))));
+       body=mix(body,centre,(.746*zone+.14*ring)*faceMask);
+       body*=1.-.917*lips;
+       body*=1.+faceMask*(.201*septa+.122*fan+.132*ring-.451*mouth);
+       glowPigment=faceMask*(zone+ring+.323*max(.0,septa));
+       skin=.00033*faceMask*(.31*fan+septa-ring);
+       if(f==.0){
+          // Sample only pigment from the surface of the central disc.
+          // Its colour channels follow the animal's own colour strain.
+          vec2 uv=vec2(.4996,.4787)+local.xz*vec2(.411,.406);
+          vec3 plate=texture2D(buttonMap,uv).rgb;
+          float gold=smoothstep(.037,.351,plate.r-plate.g);
+          float olive=smoothstep(.067,.388,plate.g-plate.b);
+          float stains=.269+1.662*lum(plate);
+          vec3 inked=mix(marks.rgb,centre,gold*1.166);
+          inked=mix(inked,mix(ink.rgb,vec3(.463,.591,.117),.26),olive);
+          inked*=stains*stains;
+          float lip=smoothstep(.491,.91,lum(plate));
+          inked+=vec3(.27,.196,.136)*lip;
+          body=mix(body,inked,.76*faceMask*(1.-mouth));
+          skin+=.000469*(lum(plate)-.39)*faceMask;
+          glowPigment*=.69;
+       }else{
+          body*=1.+.281*cos(a*11.+3.*r)*near;
+          float bumps=pores(local,6.7).x;
+          float bump=1.-smoothstep(.069,.271,bumps);
+          body*=.833+.63*bump*near;
+          skin+=.00133*bump*near;
+       }
+     }else if(part>2.5){
+       body*=1.18+.277*septa+.16*field.r;glowPigment=.34*t;
+     }
+     if(f==.0&&part>1.5){
+       body*=.682+.442*grit.b+.046*field.g;
+       body+=.097*smoothstep(.742,.864,grit.g)*micro;
+     }
+     glint=.214;
+   }else if(f==2.||f==3.){
+     float rim=smoothstep(.62,.94,t);
+     float band=cos(31.*t+3.712*seed);
+     float spot=grit.r*.53+.432*grit.b+.193*field.g;
+     if(part>1.5){
+       float thread=cos(7.39*local.x+5.32*local.z+23.5*seed);
+       body*=.549+.306*field.g+.027*band*near+.361*seed+.077*thread;
+       float cap=smoothstep(.908,.982,t);
+       body*=1.+.23*cap-.172*smoothstep(.831,.89,t)*(1.-cap);
+       float haze=.47*max(0.,.3-dot(n,eye));
+       if(f==2.){
+          float wrap=.893+.016*seed+.006*sin(local.y*7.93+local.z*20.);
+          float band=(1.-smoothstep(.012,.027,abs(t-wrap)))*near;
+          float flush=smoothstep(wrap+.013,.978,t);
+          vec3 pigment=mix(vec3(.989,.148,.09),centre,.317);
+          body=mix(body,pigment,flush*(.517+.462*seed));
+          body+=vec3(.351,.419,.386)*band*(.36+.41*seed);
+          body*=.916+.174*smoothstep(.344,.719,field.r);
+          float beads=smoothstep(.624,.81,spot)*micro;
+          body+=.071*beads*(.217+.783*rim);
+       }
+       body+=haze*centre*.331;
+       body=mix(body,centre,.345*(1.-rim)*(.711+.192*band*near));
+       float flecks=smoothstep(.68,.816,spot)*near;
+       skin+=.000093*(flecks+micro*(grit.r-.5));
+       body+=.077*flecks*(1.-rim);
+       glowPigment=rim*.551+flecks*.411;
+       glint=.62+.31*t;
+       softness=.896;
+     }else{
+       float fold=cos(57.*a+.819*sin(13.*a+4.4*r)+r*3.6);
+       float lip=1.-smoothstep(.064,.261,r);
+       body*=.711+.153*fold*near+.34*field.r;
+       body=mix(body,centre,.368*lip);
+       skin+=.000737*fold*near;
+       glint=.41;
+     }
+   }else if(f==4.||f==7.){
+     body*=.846+.225*field.g+.127*s;
+     glowPigment=f==7.?.767*t:.196*t;
+     softness=.816;
+   }else if(f==8.){
+     float stripes=.5+.5*cos(22.*a+3.*local.y+seed);
+     float fold=.5+.5*cos(local.y*46.91-3.1*a);
+     body*=.853+.22*stripes*near+.093*fold*near;
+     body=mix(body,centre,.503*smoothstep(.743,.96,stripes)*near);
+     glint=.76;softness=.737;
+   }else{
+     bool hard=f==6.;
+     vec3 axis=face*face;axis*=axis;axis/=max(1.e-6,axis.x+axis.y+axis.z);
+     vec3 set=local+vec3(.742,.037,.367)*s;
+     vec2 pores0=pores(set,6.7);
+     float d=pores0.x;
+     float dots=(1.-smoothstep(.073,.219,d))*near;
+     float lip=(1.-smoothstep(.019,.148,abs(d-.253)))*near;
+     float at=hard?.083:1.-smoothstep(.71,.901,t);
+     if(!hard){
+       float freckle=pores(local.zyx,12.51).x;
+       float hole=1.-smoothstep(.073,.221,freckle);
+       body*=vec3(.982,.856,.803)*(.663+.534*field.r-.27*hole*near);
+       skin-=.000183*hole;
+     }
+     body*=1.+at*(.357*lip-.701*dots);
+     body*=1.+.793*(field.r-.5)+.39*(grit.b-.5)*near;
+     skin+=(hard?.00139:.00074)*at*(.241*lip-dots+.35*grit.g*micro);
+     if(hard){
+       // Mineral cups in three projections prevent streaks along a branch.
+       vec3 q=set*1.937;
+       vec4 cups=texture2D(calyx,q.yz)*axis.x+texture2D(calyx,q.zx)*axis.y+texture2D(calyx,q.xy)*axis.z;
+       float pit=1.-smoothstep(.13,.463,cups.a);
+       body*=mix(1.,.648+1.027*cups.r-.351*pit,near);
+       body=mix(body,centre,.423*smoothstep(.79,.968,t));
+       skin+=.001271*near*(cups.r-pit*.396);
+       glowPigment=.341*t;
+     }
+     else {softness=.361;glint=.123;}
+   }
+   float access=.657+.333*marks.w;
+   n=bumps(n,skin+.00019*micro*(grit.r-.5));
+   float rim=1.-abs(dot(n,eye));
+   vec3 light=illumination(P,n,.13+.87*ao*access,softness);
+   float spec=pow(sat(dot(n,normalize(eye+sun))),54.);
+   vec3 c=body*(.84+.216*ao)*light;
+   c+=(.018+.117*glint)*day*(.56*rim*rim*rim+.692*spec)*ao;
+   c+=body*(.069+.113*softness)*day*ao*ao;
+   c+=body*glowPigment*(vec3(.06,.181,.149)+vec3(.014,.094,.104)*(1.-day));
+   gl_FragColor=oceanColor(c,P);
+ }`;

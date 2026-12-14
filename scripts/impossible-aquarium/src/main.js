@@ -3,6 +3,7 @@ import {makeStudies} from './studies.js';
 import {stage} from './renderer.js';
 import {v,params,clamp,cameraPose,smooth,mix,damp} from './base.js';
 import {scatter} from './fragments.js';
+import {reefLife,grow} from './garden.js';
 import {plant} from './coral.js';
 import {geology} from './geology.js';
 import {visitors} from './visitors.js';
@@ -39,7 +40,7 @@ async function boot(){
  const w=stage(canvas);
  const {renderer,U}=w;
  w.prepare(true);
- const [reef,coats,den,lanes]=await Promise.all([geology(w),charts,unpackDen(),passages()]);
+ const [reef,coats,den,lanes,settlers]=await Promise.all([geology(w),charts,unpackDen(),passages(),reefLife()]);
  w.reef=reef;
  w.U.coats={value:coats};
  w.U.relic.value=w.U.coats.value.limestone;
@@ -52,6 +53,7 @@ async function boot(){
  w.visitors=visitors(w);
  w.prepare();
  w.plants=plant(w,w.reef);
+ w.garden=grow(w,settlers);
  w.encounters=encounters(w,den);
  w.prepare();
  w.fragments=scatter(w,w.reef);
@@ -276,7 +278,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.20.0';
+ const VERSION='1.21.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

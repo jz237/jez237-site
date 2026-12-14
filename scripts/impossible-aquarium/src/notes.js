@@ -10,6 +10,10 @@ import guide from './data/note-guide.webp';
 
 import surface from './data/note-surface.webp';
 import drop from './data/note-drop.webp';
+import wall from './data/note-wall.webp';
+import anemone from './data/note-anemone.webp';
+import torch from './data/note-torch.webp';
+import fan from './data/note-fan.webp';
 import silver from './data/note-silver.webp';
 import copperband from './data/note-copperband.webp';
 import probe from './data/note-probe.webp';
@@ -35,6 +39,10 @@ const pages=[
 const details=[
  ['surface',surface,'The suspended sea','Brush the water to raise a wave.'],
  ['drop',drop,'A drop breaks free','Watch the edge fold back in.'],
+ ['wall',wall,'The living wall','Look between the two plate corals.'],
+ ['anemone',anemone,'Bubble-tip anemones','Follow the sway of the swollen tips.'],
+ ['torch',torch,'Torch coral','Watch the pale tips stream past.'],
+ ['fan',fan,'The scarlet sea fan','Find the little white polyps.'],
  ['copperband',copperband,'Copperband butterflyfish','Find the notch in its dorsal fin.'],
  ['probe',probe,'At the worm tubes','Watch the fans fold out of reach.'],
  ['goby',goby,'The sand sifter','Watch the grains fall from its gills.'],

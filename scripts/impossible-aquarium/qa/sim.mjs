@@ -10,8 +10,13 @@ const {outputFiles:[{text}]}=await build({
  import {lighting} from './src/light.js';
  import {residents,clearOfReef} from './src/life.js';
  import {drifting,daylight} from './src/film.js';
- const w={U:lighting(),land:new T.Group(),fauna:new T.Group(),roam:0};
- w.reef=await geology(w);w.plants=plant(w,w.reef);w.life=residents(w);
+ const w={mobile:process.env.PHONE==='1',U:lighting(),land:new T.Group(),fauna:new T.Group(),roam:0};
+ w.reef=await geology(w);w.plants=plant(w,w.reef);
+ ${process.argv[2].endsWith('art/colonies.js')?'':`
+ import {reefLife as readGarden,grow as plantGarden} from './src/garden.js';
+ w.U.coats={value:{}};
+ w.garden=plantGarden(w,await readGarden());`}
+ w.life=residents(w);
  const r=w.reef,L=w.life,d=p=>r.distance(p.x,p.y,p.z),gap=p=>r.sandGap(p.x,p.y,p.z);
  const round=x=>+x.toFixed(3),pt=p=>p.toArray().map(round);
  `+readFileSync(process.argv[2],'utf8'),resolveDir:process.cwd()},write:false,bundle:true,minify:true,platform:'node',format:'esm',

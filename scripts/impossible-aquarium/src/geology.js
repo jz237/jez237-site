@@ -13,6 +13,10 @@ const V=common+lens+`
  varying vec3 P,N;
  varying float A;
  attribute float occ;
+ #ifndef IS_SAND
+ attribute vec4 colony;
+ varying vec4 runners;
+ #endif
  #ifdef REFINE
  attribute vec3 rounded,refined;
  uniform float polish;
@@ -23,6 +27,9 @@ const V=common+lens+`
  #endif
  void main(){
    P=position;N=normal;A=occ;
+   #ifndef IS_SAND
+   runners=colony;
+   #endif
    #ifdef IS_SAND
    lower=underside;
    #endif
@@ -56,6 +63,32 @@ const material=common+marine+minerals+`
  }
  #else
  uniform vec4 cleft,grips[58],vault;
+ varying vec4 runners;
+ uniform sampler2D mantle;
+ // Keep growth continuous across curved faces. A second, rotated
+ // window avoids mirrored colonies on either side of each tile seam.
+ vec3 patchwork(vec3 P,vec3 n,vec3 variation){
+   mat3 rot=mat3(.36,.48,-.8,-.8,.60,.0,.48,.64,.60);
+   vec3 u=rot*P*2.713+vec3(.37,.633,-.47);
+   vec3 g=rot*n;
+   u+=.063*variation+.089*sin(u.zxy*2.117+u.yzx*.973);
+   vec3 w=g*g;w*=w;w*=w;
+   w/=max(.0001,w.x+w.y+w.z);
+   vec3 edge=smoothstep(.304,.493,abs(fract(u)-.5));
+   float seam=dot(w,vec3(max(edge.y,edge.z),max(edge.x,edge.z),max(edge.x,edge.y)));
+   vec3 col=texture2D(mantle,u.yz).rgb*w.x+
+            texture2D(mantle,u.zx-.3).rgb*w.y+texture2D(mantle,u.xy+.61).rgb*w.z;
+   float footprint=max(length(dFdx(u)),length(dFdy(u)));
+   float bias=clamp(log2(max(.0001,footprint)*1248.),.0,10.);
+   if(seam>.001){
+      mat2 turn=mat2(.876,.482,-.482,.876);
+      vec3 b=textureLod(mantle,turn*u.zy+.31,bias).rgb*w.x+
+          textureLod(mantle,turn*u.xz+.539,bias).rgb*w.y+
+          textureLod(mantle,turn*u.yx-.197,bias).rgb*w.z;
+      col=mix(col,b,.932*seam);
+   }
+   return col;
+ }
  uniform vec4 nursery,grazer,tufts[7];
  // Short soft-edged shadows anchor the stems. The descending
  // muzzle screens more light as it approaches the feeding patch.
@@ -170,7 +203,34 @@ const material=common+marine+minerals+`
    }
  #else
    c=limestone(P,n,nw,ao,fat,detail,sand);
-   c*=shelter(P)*foragingLight(P);
+   // Purple coenenchyme around the buttons, spreading oxide sponges
+   // and the dark grazing fringe below each raised head.
+   vec3 roots=runners.yzw;
+   float coating=.493*sand.g+.264*detail.b+.321*fat.r;
+   float spot=.451*(sand.b-.5)+.139*(detail.r-.5);
+   float purple=smoothstep(.149,.511,roots.x+spot);
+   float oxide=smoothstep(.108,.574,roots.y+spot);
+   float lawn=smoothstep(.081,.562,roots.z+spot);
+   vec3 ground=mix(vec3(.019,.044,.024),vec3(.161,.193,.068),coating);
+   vec3 sponge=mix(vec3(.231,.017,.009),vec3(.682,.238,.046),smoothstep(.271,.762,coating));
+   vec3 maroon=mix(vec3(.075,.014,.062),vec3(.417,.079,.238),smoothstep(.224,.737,coating));
+   c=mix(c,ground,.617*lawn);
+   c=mix(c,maroon,.773*purple);
+   c=mix(c,sponge,.842*oxide);
+   vec3 growth=patchwork(P,normalize(N),fat.rgb-.5);
+   float powder=smoothstep(.36,.735,.58*fat.g+.24*detail.b+.211*fat.r+.082*runners.x);
+   float filmCover=.293+.446*powder;
+   float deposit=lum(growth);
+   float pink=smoothstep(.121,.279,growth.r-growth.g);
+   float shell=smoothstep(.492,.721,deposit);
+   vec3 living=pow(max(growth,vec3(.001)),vec3(2.12));
+   living*=vec3(.839,.798,.779);
+   vec3 merged=c*(.329+1.733*deposit);
+   c=mix(merged,living,filmCover*(.81+.186*pink));
+   c+=vec3(.076,.054,.053)*shell;
+   n=relief(P,n,.00189*deposit+.00063*pink+.00044*shell);
+   c*=shelter(P)*foragingLight(P)*(1.-.573*runners.x);
+   ao*=1.-.291*runners.x;
  #endif
    #ifdef IS_SAND
      vec3 color=c*illumination(P,n,ao,.0,filterLight.x);
@@ -344,7 +404,7 @@ export async function geology(engine){
  U.calyx=unit(skeleton());U.relic=unit(null);
  const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
  const display=engine.mobile?stone.geo:erode(stone.geo);
- opts.uniforms.polish=unit(0);
+ opts.uniforms.polish=unit(0);opts.uniforms.mantle=unit(null);
  opts.uniforms.nursery=unit(new T.Vector4(0,0,0,0));opts.uniforms.grazer=unit(new T.Vector4());
  opts.uniforms.tufts=unit(Array.from({length:7},()=>new T.Vector4()));
  const rock=put(land,display,new T.ShaderMaterial({...opts,defines:engine.mobile?{}:{REFINE:1}}),'Archive limestone');

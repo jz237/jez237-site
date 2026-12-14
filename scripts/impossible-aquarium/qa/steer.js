@@ -24,7 +24,8 @@ for(let i=0;i<starts.length;i++){
      const now=shot(time,1.67);
      const pos=now.pos,subject=path.at(path.metres(time));
      cam.position.copy(pos);cam.lookAt(now.aim);cam.updateMatrixWorld();
-     const clearance=Math.min(d(pos),gap(pos),6-pos.length());
+     const canopy=Math.min(w.garden.room(pos,.247),w.garden.room(subject,.247));
+     const clearance=Math.min(d(pos),gap(pos),6-pos.length(),canopy);
      if(clearance<margin){margin=clearance;near=pt(pos).join('/')+'@'+round(time)+'='+[d(pos),gap(pos),6-pos.length()].map(round).join('/')}
      closest=Math.min(pos.distanceTo(subject),closest);
      closestEye=Math.min(closestEye,pos.distanceTo(now.aim));

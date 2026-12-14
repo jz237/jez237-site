@@ -207,6 +207,7 @@ export function stage(canvas,{test=false}={}){
  const depthMat=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});
  function shadows(bake){
    scene.overrideMaterial=depthMat;sky.visible=air.visible=mist.visible=false;land.visible=bake;fauna.visible=!bake;
+   if(bake)api.garden?.detail(sunCam,0,true,true,true);
    if(bake&&api.reef?.detail)api.reef.detail(sunCam,true);
    if(bake&&api.plants)for(const item of api.plants.list){
      const g=item.geometry;
@@ -339,7 +340,8 @@ export function stage(canvas,{test=false}={}){
          const h=cups.geometry;
          const metric=pixels*quality*s.radius/Math.max(.063,s.center.distanceTo(cam.position)-s.radius*.653);
          cups.visible=!distant&&metric>(cups.visible?227:283);
-         if(cups.visible)h.setIndex(metric>1540&&!secondary?h.nearIndex:metric>726?h.midIndex:h.farIndex);
+         if(cups.visible&&cups.userData.detail)cups.userData.detail(cam,pixels*quality);
+         else if(cups.visible)h.setIndex(metric>1540&&!secondary?h.nearIndex:metric>726?h.midIndex:h.farIndex);
        }
        patch.frustumCulled=!distant;
        return;
@@ -351,6 +353,7 @@ export function stage(canvas,{test=false}={}){
    };
    if(api.reef?.detail)api.reef.detail(cam,secondary);
    api.grazing?.(cam,secondary);
+   api.garden?.detail(cam,pixels,secondary,distant);
    if(api.plants)api.plants.list.forEach(configure);
    if(api.fragments)api.fragments.forEach(configure);
    if(api.loose)api.loose.visible=!secondary&&cam.position.distanceToSquared(api.loose.boundingSphere.center)<1.991;

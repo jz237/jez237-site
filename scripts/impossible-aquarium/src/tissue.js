@@ -148,10 +148,12 @@ void main(){
   }else if(life.x==16.){
     #ifdef USE_INSTANCING_COLOR
       float food=sin(dot(instanceMatrix[3].xyz,vec3(32.1,51.,231.7)));
-      float rise=.7+.201*food+.129*sin(time*1.37+food+life.w)+.18*(1.-day);
+      float rise=.721+.257*food+.19*sin(time*1.37+food+life.w)+.13*(1.-day);
       if(life.y>.482){
-        q.xz*=.46+.53*rise;
-        q.y=.742+(q.y-.742)*rise;
+        float t=smoothstep(.48,.96,life.y);
+        q.xz*=1.+(.864*rise-.557)*t;
+        q.y=.619+(q.y-.619)*rise+.069*t*sin(.963*time+life.w*6.28);
+        q.x+=.228*t*t*cos(1.16*time+food*5.8+.756*life.w);
       }
     #endif
   }else if(life.x==15.){
@@ -307,22 +309,26 @@ void main(){
    float veins=sin(247.*chart.y+57.*chart.x+6.*peel.r);
    float tips=smoothstep(.07,.57,h);
    float through=sat(dot(sun,-n));
-   c*=.71+.476*peel.g+.214*grain.r+.314*(peel.b-.5)+.06*veins;
-   c*=.427+.631*tips;
-   c+=vec3(.184,.104,.059)*spots+.16*pigment*rim;
-   c+=pigment*(.164*through+.105*spots+.111*tips);
-   n=normalize(n+.49*vec3(grain.gb-.5,peel.b-.5));
-   tissue=.481+.22*tips;
-   emissive=pigment*(.063+.108*spots+.057*tips);
+   vec3 micro=texture2D(stone,vec2(local.y+.326*local.x,local.z+.487*local.x)*55.41).rgb;
+   float pale=smoothstep(.573,.811,.626*peel.g+.541*micro.r-.106);
+   c*=.397+.472*peel.g+.267*grain.r+.348*(peel.b-.5)+.073*veins+.241*(micro.g-.5);
+   c*=.331+.543*tips;
+   c*=vec3(1.,.739,.697);
+   c+=vec3(.104,.047,.022)*spots+.051*pigment*rim;
+   c+=vec3(.087,.051,.033)*pale+.043*pigment*through;
+   n=normalize(n+.361*vec3(grain.gb-.5,peel.b-.5)+.411*(micro-.5));
+   ao=.69+.172*peel.g+.094*grain.r;
+   tissue=.316+.23*tips;
+   emissive=pigment*(.013+.086*spots+.02*tips);
  }else if(kind==16.){
    float arms=smoothstep(.31,.836,h);
    float fade=smoothstep(.061,.47,h);
    c*=.783+.21*fine.g+.162*grains;
-   c=mix(c,vec3(.97,.812,.604),.762*arms);
+   c=mix(c,vec3(.94,.813,.629),.631*arms);
    c+=.136*rim*vec3(.9,.729,.513)*fade;
    ao=.526+.427*fade;
    tissue=.72;
-   emissive=pigment*(.13+.32*h);
+   emissive=pigment*(.054+.163*h);
  }else if(kind==3.){
    // Cylindrical coordinates keep pigment still on a bending shaft. A
    // broken white girdle lies across the widest part of the raised tip.

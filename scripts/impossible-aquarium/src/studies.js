@@ -4,6 +4,8 @@ import foliosa from './data/skins/foliosa.webp';
 import micromussa from './data/skins/micromussa.webp';
 import cyanea from './data/skins/cyanea.webp';
 import mobula from './data/skins/mobula.webp';
+import zoanthus from './data/skins/zoanthus.webp';
+import encrusted from './data/skins/encrusted.webp';
 import limestone from './data/skins/limestone.webp';
 import aragonite from './data/skins/aragonite.webp';
 import carapace from './data/skins/carapace.webp';
@@ -23,7 +25,7 @@ import yellow from './data/skins/yellow.webp';
 // The skin is diffuse colour only. Sample in display space to separate
 // melanin, pearly guanine and reflective metallic stripe before lighting.
 export async function makeStudies(){
- const plates={0:silver,1:copper,2:regal,3:goby,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa};
+ const plates={0:silver,1:copper,2:regal,3:goby,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa,zoanthus,encrusted};
  const loader=new T.TextureLoader();
  const result={};
  await Promise.all(Object.entries(plates).map(async([kind,src])=>{
@@ -38,7 +40,7 @@ export async function makeStudies(){
    if(!map)map=await loader.loadAsync(src);
    map.name='Pigment study '+kind;
    map.flipY=false;
-   if(kind==='limestone'||kind==='carapace'||kind==='aragonite'||kind==='cyanea'||kind==='foliosa')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
+   if(kind==='limestone'||kind==='encrusted'||kind==='carapace'||kind==='aragonite'||kind==='cyanea'||kind==='foliosa')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
    map.colorSpace=T.NoColorSpace;
    map.anisotropy=4;
    map.needsUpdate=true;

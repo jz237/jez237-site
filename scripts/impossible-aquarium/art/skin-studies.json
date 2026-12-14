@@ -120,6 +120,18 @@
       "input": null,
       "texture": "limestone.webp",
       "quality": 83
+    },
+    "zoanthus": {
+      "prompt": "One square 1:1 ultra high-resolution natural history photograph, a marine biologist's microscope photograph taken under clear seawater, one fully open living tropical Zoanthus button polyp, viewed absolutely straight down and precisely centred on the mouth. The camera sensor plane is parallel to the oral disc. A round fleshy disc with subtle asymmetric radial folds fills 80% of the frame, with short plump, tapered, gently curling marginal tentacles extending almost to the image edges. An extremely small central dark slit in a low cream-coloured puckered mound at the exact centre of the frame. Around that, burnt orange and ochre flecks extending outward over a smoked violet-brown central disc, a broken ring of muted olive and pale yellow-green fluorescence, white specks and fine natural irregular radial striations running outward to the fringe. Microanatomy of soft coral tissue, incredibly fine twisted marbling, tiny mucus beads, pigmentation concentrated in irregular spots and fine radial crease lines. Wild, unmanipulated, demonstrably alive. Natural ambient diffuse even daylight filtered through a little seawater, warm underwater macro flash, beautifully sharp focus stack across the animal's whole surface, low contrast specular highlights. Dark natural substrate just at the corners. No stylisation, no drawing, no 3D render, no bright neon or black light, no petals, no other foreground animals, absolutely no writing, caption, graphic, border, or scale bar.",
+      "input": null,
+      "texture": "zoanthus.webp",
+      "quality": 85
+    },
+    "encrusted": {
+      "prompt": "Create a natural history photographic material texture. A real macro survey photograph of a flat 26 by 26 centimetre surface of tropical Indo-Pacific LIVE REEF ROCK inside clear seawater, camera straight on and perpendicular to the substrate, everything perfectly sharp. Square, frame-filling repeating surface texture for a 3D renderer with similar irregular detail all the way to all four edges. The very old porous coral skeleton is under years of overlapping micro-organisms and crusts and seaweed, not bare. A rich carpet in places, rubbed by grazing fish in others. Intricate thick overlapping scalloped leaf margins of dark claret, mauve-pink and fuchsia crustose coralline algae with their pale pink growing lips, patches of muted deep olive green algal turf and brown biofilm in small hollows, many tiny curved white serpulid worm tubes embedded and winding over the substrate, streaks of deep saffron and burnt-orange thin encrusting sponge with tiny round pores in some of the hollows, a little exposed pitted limestone with broken shell debris. Highly irregular natural mosaic, different scales of growth with fine filaments, small grains and little dark burrows. Low relief texture, NO single central subject. Even, soft, neutral daylight with authentic, earthy colour and high micro-contrast. No blue cast or aquarium lights. A superb scientific picture of substrate from a reef wall, the waterproof lens placed a few cm away. No fish, no hands, no horizon, no background, no piles of stones or gravel, no large individual plants or polyps, no protruding branching corals, no text, no scale bars, no frames, no collage, no graphics, not an illustration.",
+      "input": null,
+      "texture": "encrusted.webp",
+      "quality": 83
     }
   }
 }
