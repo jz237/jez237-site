@@ -9,8 +9,8 @@ const base=process.argv[2]||'src';
 const {chain,bendChain,moveSection,propel}=await import(pathToFileURL(resolve(base,'spine.js')));
 const unit=value=>({value}),fixed=n=>+n.toFixed(3);
 const checks=[];
-for(const [kind,name] of [[0,'silver'],[1,'copper'],[2,'regal'],[3,'goby'],[7,'yellow'],[9,'clown']]){
- const U=Object.fromEntries(['bend','speed','brake','effort','finPhase','finBeat','tailLag'].map(n=>[n,unit(0)]));
+for(const [kind,name] of [[0,'silver'],[1,'copper'],[2,'regal'],[3,'goby'],[7,'yellow'],[10,'black'],[9,'clown']]){
+ const U=Object.fromEntries(['bend','speed','brake','effort','finPhase','finBeat','tailLag','time'].map(n=>[n,unit(0)]));
  U.vertebrae=unit(chain());
  const f={kind,uniforms:U,seed:.339,phase:.61,paddle:.452,urge:new Vector3()};
  const mid=x=>moveSection(U.vertebrae.value,x,0,1)*100;
@@ -35,6 +35,10 @@ for(const [kind,name] of [[0,'silver'],[1,'copper'],[2,'regal'],[3,'goby'],[7,'y
    return cycle[0].map((x,i)=>{let m=cycle.map(q=>q[i]);return fixed(Math.max(...m)-Math.min(...m))});
  }
  const hover=excursion(.135),swim=excursion(.54),sprint=excursion(1.1);
+ // Check recovery to the resting curve. The goby rests with a
+ // lateral bend when propped on the sand.
+ U.effort.value=0;bendChain(f);
+ const rest=mid(-.493);
  function probe(hz){
    const values=[];
    for(let i=0;i<=hz*2;i++){
@@ -42,7 +46,7 @@ for(const [kind,name] of [[0,'silver'],[1,'copper'],[2,'regal'],[3,'goby'],[7,'y
      const yaw=t>0&&t<=1?2:0;
      propel(f,t,1/hz,i===0,.41,0,yaw/hz);
      U.effort.value=0;bendChain(f);measure();
-     if([.05,.1,.2,.5,1,1.05,1.1,1.2,1.5,2].some(x=>i===Math.round(x*hz)))values.push(fixed(-mid(-.493)));
+     if([.05,.1,.2,.5,1,1.05,1.1,1.2,1.5,2].some(x=>i===Math.round(x*hz)))values.push(fixed(rest-mid(-.493)));
    }
    return values;
  }
