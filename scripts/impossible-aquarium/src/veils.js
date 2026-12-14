@@ -17,8 +17,11 @@ export function paddlePoint(P,U,side,u,j,p,start,fold){
    const load=sin(cue),spin=cos(cue-.341),grip=.5+.5*spin;
    const spread=hold*(.043+.341*stop+.073*vel+.026*side+(.297+.254*stop+.175*vel)*load+.174*side*bend);
    const cup=(.194+.346*grip)*(u-.537)*spin+.217*sin(cue+u*2.97)*w*w;
-   const theta=Math.max(-.251,mix(spread+cup,-.129+.117*load+.417*cup,fold));
-   const pitch=mix(.217*spin+.131*sin(cue+1.69*u)+.134*bend*side-(kind===3?.107:0),-.601+.109*spin,fold);
+   const reach=U.fanReach?.value||0;
+   const blade=mix(spread+cup,-.129+.117*load+.417*cup,fold);
+   const pitch0=mix(.217*spin+.131*sin(cue+1.69*u)+.134*bend*side-(kind===3?.107:0),-.601+.109*spin,fold);
+   const theta=Math.max(-.251,mix(blade,1.223+.113*side+.24*cup,reach));
+   const pitch=mix(pitch0,-.166+.17*spin,reach);
    const dy=(p.y-start.y)*(1.-w*(1.-grip)*(.32+.33*vel));
    const down=arm*sin(pitch)+dy*cos(pitch),run=arm*cos(pitch)-dy*sin(pitch);
    P.x+=.5*(rise*sin(theta)-run*cos(theta));

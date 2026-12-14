@@ -26,6 +26,8 @@ import {encounters} from './encounters.js';
 import {observatory,parseHour,timeText} from './sky.js';
 import {photography} from './photo.js';
 import {applyView,readLink} from './postcard.js';
+import {grazing} from './turf.js';
+import {mealAt} from './forage.js';
 import {closeUp,stations} from './closeups.js';
 import {wire,$} from './interface.js';
 
@@ -44,7 +46,7 @@ async function boot(){
  w.reef.sand.material.uniforms.grains={value:w.U.coats.value.aragonite};
  w.life=residents(w);
  w.prepare();
- w.station=station(w);w.forest=forest(w);
+ w.station=station(w);w.forest=forest(w);w.grazing=grazing(w);
  w.night=nocturne(w);w.plankton=plankton(w);
  w.memory=remembering(w);w.pearl=pearl(w);w.sift=sift(w);
  w.visitors=visitors(w);
@@ -172,6 +174,7 @@ async function boot(){
    const resting=mode==='pause'?13.4:2.48;
    w.roam=coverMode||app.study?.perch?0:smooth(resting,resting+13.71,idleAge);
    w.yellowPerch=app.note===stations.yellow?stations.yellow:null;
+   w.foodStudy=mealAt(app.note);
    cues(w,story,e,day,directorWeight,instant);sky.apply();
    if(app.study?.dry)U.rippleClock.value+=e-app.study.start;
    if(app.reduced){U.flash.value*=.32;U.accent.value*=.28}
@@ -273,7 +276,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.19.0';
+ const VERSION='1.20.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

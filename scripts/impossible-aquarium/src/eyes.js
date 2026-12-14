@@ -114,6 +114,10 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  vec2 shift=glance(watch,seed)*vec2(.225,.162);
  shift+=vec2(.037,.014)+.016*vec2(sin(time*1.67+seed),sin(time*.916+variant));
  if(kind==3.)shift*=1.37;
+ #ifndef SCHOOL
+ // Fix on the next feeding site before the start of a reach.
+ shift=mix(shift,vec2(.153,kind==1.?-.068:-.103)+.164*shift,nibble.w);
+ #endif
  vec2 irisAt=p-parallax-shift;
  float a=atan(irisAt.y,irisAt.x);
  float r=length(irisAt);

@@ -1,13 +1,14 @@
 // Keep the film's playhead where the visitor left it. These cameras
 // watch the same reef as the film, with a separate live animal clock.
-import {v,up,PI,clamp,smooth} from './base.js';
+import {v,up,PI,clamp,smooth,mix} from './base.js';
 import {frame,director} from './film.js';
+import {mealViews} from './forage.js';
 import {shoulder} from './crests.js';
 
 export const stations={
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
  copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
- silver:56.46,yellow:179.5,glass:273.47,polyps:252.2
+ silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,...mealViews
 };
 // Position and point of interest in body lengths, then field of view,
 // aperture and horizontal fit. A narrow display still sees the whole fish.
@@ -38,6 +39,12 @@ export function closeUp(app,id,direct){
    const phase=(stations.drop-app.e)%shoulder.cycle;
    app.e+=phase<0?phase+shoulder.cycle:phase;
  }
+ const feed=id==='graze'||id==='probe';
+ if(feed&&!direct){
+   const {first,interval}=(id==='graze'?w.life.lemon:w.life.copper).browse.patch.table;
+   const shift=(first-app.e)%interval;
+   app.e+=shift<-.000001?shift+interval:shift;
+ }
  const start=app.e;
  const dry=id==='surface'||id==='drop';
  const fixed=id==='polyps'||id==='cleaner';
@@ -48,6 +55,16 @@ export function closeUp(app,id,direct){
      return lens(v(3.04,-2.747,20.81),v(0,-.183,0),43.5,0,.91,aspect);
    }
    if(id==='drop')return lens(rim(.79,-2.104,.092),rim(.379,0,.015),37,.216,.959,aspect);
+   if(feed){
+     const copper=id==='probe',fish=copper?w.life.copper:w.life.lemon;
+     const {centre,across,high,N,dir}=fish.browse.patch;
+     const target=centre.clone().addScaledVector(dir,copper?-.094:-.077).addScaledVector(high,copper?.053:.071);
+     const p=target.clone().addScaledVector(across,copper?.324:.356)
+       .addScaledVector(N,copper?.122:.14).addScaledVector(high,.039);
+     const pose=lens(p,target,copper?42.43:44.63,.269,1.326,aspect);
+     pose.focus=mix(p.distanceTo(centre),pose.focus,.718);
+     return pose;
+   }
    if(fixed){
      const shrimp=id==='cleaner';
      const pose=director(w,shrimp?stations.cleaner:259.4,1.68);

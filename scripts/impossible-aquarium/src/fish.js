@@ -173,6 +173,7 @@ varying float webBase;
 uniform float kind;
 #ifndef SCHOOL
  uniform float variant,finPhase,speed,brake,bend;
+ uniform vec4 nibble;
 #else
  attribute vec3 schoolInfo;
  attribute vec4 swimStroke;
@@ -249,6 +250,7 @@ varying float webBase;
 #define variant (schooling.x)
 #else
 uniform float variant;
+uniform vec4 nibble;
 #endif
 uniform sampler2D study;
 #ifdef CLIENT
@@ -324,6 +326,12 @@ void main(){
        vec3 gum=kind==3.?vec3(.521,.208,.097):vec3(.782,.283,.071);
        c=mix(c,gum,power*(.38+tone)*(1.-smoothstep(.297,.889,r)));
      }
+     if(kind==7.||kind==2.){
+       vec3 lip=kind==7.?vec3(1.03,.621,.217):vec3(.144,.11,.163);
+       float flesh=power*(1.-smoothstep(.154,.571,r));
+       c=mix(c,lip*(.831+.529*salt.r),.707*flesh);
+       c+=vec3(.118,.066,.034)*band(r,.163,.091,.16)*power;
+     }
      c=mix(c,vec3(.091,.039,.018),.731*seam);
      c+=vec3(.046,.051,.035)*band(r,.271,.055,.173)*power;
      sheen+=vec3(.24,.281,.306)*band(r,.42,.116,.142)*pow(sat(dot(n,H)),14.)*power;
@@ -378,6 +386,19 @@ void main(){
      c*=.864+.38*salt.r-.311*arch;
      c+=vec3(.086,.036,.018)*tongue;
      sheen=vec3(.056,.061,.069)*peak((r-.083-.041*fold)*29.)*fold;
+   }else if(kind==1.||kind==7.||kind==2.){
+     // The edge turns under the lip into a darker, moist oral fold.
+     // The same rings form the back of both lips as the jaw opens.
+     float folds=.5+.5*sin(971.*local.z+22.*tag.w+3.*salt.b);
+     float margin=1.-smoothstep(.018,.691,r);
+     float lit=smoothstep(.461,.498,p.x);
+     float pad=peak((tag.w+.524-.084*folds)*3.712)*lit;
+     vec3 rimCol=kind==2.?vec3(.191,.076,.085):vec3(.61,.221,.082);
+     vec3 throat=vec3(.061,.009,.006)+.019*vec3(1.,.36,.21)*folds;
+     c=mix(throat,rimCol*(.741+.623*salt.x+.18*folds),margin*(.34+.66*lit));
+     c+=vec3(.135,.034,.019)*pad;
+     float wet=peak((r-.113-.017*folds)*13.7);
+     sheen=vec3(.094,.087,.067)*wet*(.538+.462*folds)*lit;
    }
  }else if(part==16.){
    float flute=2.*r-1.+.091-.126*u;
@@ -548,7 +569,7 @@ void main(){
 }`;
 export function buildFish(group,U,kind,size,seed=0,light=false){
  const geo=makeModel(kind,light);
- const uniforms={...U,optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
+ const uniforms={...U,nibble:unit(new T.Vector4()),fanReach:unit(0),optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
  uniforms.stock=unit(plan(kind).rows[0][0]);
  const maps=U.coats?.value;
  uniforms.study=unit(maps?.[kind]||null);

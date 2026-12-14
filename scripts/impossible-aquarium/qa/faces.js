@@ -38,6 +38,7 @@ for(const fish of L.actors){
           if(fish.kind===3)open*=1.-.693*smooth(.402,.488,p.x)*smooth(.003,.043,Math.abs(p.z));
           p.y+=open*(.5*sample.side-.26)*(1.-.47*sample.h*+(f!==12));
           p.x-=open*(.177-.138*sample.side);
+          if(fish.browse)p.x+=(f===3?1:sample.drive)*.0098*Math.sin(t*Math.PI);
         }
         return p;
      };

@@ -1,6 +1,8 @@
 // A share link is self-contained. Framing lives after the # so the web
 // server never sees it. No cookies, pointer history, image upload or database.
 import {v} from './base.js';
+import {mealViews,mealAt} from './forage.js';
+import {closeUp} from './closeups.js';
 import {bendChain} from './spine.js';
 const lightKeys=['day','exposure','stars','flash','glow','reveal','surge','accent','amber','moon','uMono'];
 const swims=['finPhase','speed','bend','brake','finBeat','effort'];
@@ -21,9 +23,12 @@ export function viewLink(app,pose,aspect,ev){
  // The rest of the school is rebuilt from the independent world clock.
  const chars=w.life.actors.flatMap(f=>[...f.p.toArray(),...f.q.toArray(),...swims.map(k=>f.uniforms[k].value)]);
  const extras=w.encounters?.snapshot()||[];
- const floats=[...world,...chars,...extras];
+ // Keep earlier links readable. A feeding photograph also records
+ // which animal was at the ledge, including when the film was paused.
+ const feeding=mealAt(app.note);
+ const floats=[...world,...chars,...(feeding?[feeding]:[]),...extras];
  const a=new Uint8Array(1+8*lens.length+4*floats.length),dv=new DataView(a.buffer);
- a[0]=2;
+ a[0]=feeding?3:2;
  lens.forEach((x,i)=>dv.setFloat64(1+8*i,x,true));
  floats.forEach((x,i)=>dv.setFloat32(1+8*lens.length+4*i,x,true));
  return site+tag+btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -38,7 +43,7 @@ export function readLink(hash){
    // Version 1 keeps working with the direct, film and guide links already shared.
    const animalLen=7+(a[0]===1?4:swims.length);
    const begin=1+cameraLen*8,need=begin+4*(sceneLen+animalLen*actors);
-   if((a[0]!==1&&a[0]!==2)||a.length<need||(a.length-begin)%4)return;
+   if((a[0]!==1&&a[0]!==2&&a[0]!==3)||a.length<need||(a.length-begin)%4)return;
    const d=new DataView(a.buffer);
    const lens=Array.from({length:cameraLen},(_,i)=>d.getFloat64(1+i*8,true));
    const state=Array.from({length:(a.length-begin)/4},(_,i)=>d.getFloat32(begin+i*4,true));
@@ -61,9 +66,12 @@ export function readLink(hash){
        !motion.slice(1,4).every(x=>Math.abs(x)<3)||motion.length>4&&(!bounds(motion[4],0,6.284)||!bounds(motion[5],0,1.101)))return;
      fish.push({p,q,motion});
    }
-   const extras=state.slice(sceneLen+actors*animalLen);
+   const first=sceneLen+actors*animalLen;
+   const feeding=a[0]===3?state[first]:0;
+   if(![0,1,7].includes(feeding))return;
+   const extras=state.slice(first+(a[0]===3?1:0));
    if(!extras.every(x=>Math.abs(x)<=1e9))return;
-   return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras};
+   return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras,feeding};
  }catch{return}
 }
 export function applyView(app,shot){
@@ -71,6 +79,11 @@ export function applyView(app,shot){
  app.pose=shot.pose;app.t=shot.t;app.e=shot.e;app.mode='pause';app.custom=true;app.draw=false;
  app.intro=shot.story===32&&app.t===0;
  app.note=shot.t!==shot.story&&!app.intro?shot.story:null;
+ w.foodStudy=shot.feeding||0;
+ if(w.foodStudy){
+   const name=w.foodStudy===7?'graze':'probe';
+   app.note=mealViews[name];app.study=closeUp(app,name,true);
+ }
  if(shot.minutes>=0)sky.use('set',shot.minutes,true);
  else if(shot.manual>=0){sky.use('manual');app.manual=shot.manual}
  else sky.use('film');

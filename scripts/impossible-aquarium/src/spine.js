@@ -68,6 +68,9 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  }
  const turn=dt>0?clamp(yaw*.175/dt,-.663,.663):0;
  U.bend.value=snap?0:damp(U.bend.value,turn,8.37,dt);
+ const feeding=f.browse?.info;
+ if(U.fanReach)U.fanReach.value=feeding?.weight?
+   smooth(.008,.096,feeding.time)*(1-smooth(.116,.344,feeding.time))*feeding.weight:0;
  U.finBeat.value=f.paddle;
  U.finPhase.value=f.phase;
  U.speed.value=.12+.77*speed;

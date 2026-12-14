@@ -350,6 +350,7 @@ export function stage(canvas,{test=false}={}){
      patch.frustumCulled=!distant;
    };
    if(api.reef?.detail)api.reef.detail(cam,secondary);
+   api.grazing?.(cam,secondary);
    if(api.plants)api.plants.list.forEach(configure);
    if(api.fragments)api.fragments.forEach(configure);
    if(api.loose)api.loose.visible=!secondary&&cam.position.distanceToSquared(api.loose.boundingSphere.center)<1.991;

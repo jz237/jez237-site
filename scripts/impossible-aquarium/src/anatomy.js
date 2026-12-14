@@ -231,8 +231,15 @@ export const breathe=/*glsl*/`
  vent=vent*vent*(2.2-1.2*vent);
  float forage=kind==3.?pow(.5+.5*cos((time+.075)*2.36),2.26):0.;
  float gape=(kind==1.?.0041:kind==3.?.0068:kind==0.?.0034:.0046)*(.196+draw)+.0237*forage;
+ #ifndef SCHOOL
+ gape=mix(gape,nibble.y,nibble.x);
+ #endif
  if(feature.x==0.||feature.x==3.||feature.x==12.){
-   float opens=(feature.x==3.?1.:feature.y)*gape;
+   float influence=feature.x==3.?1.:feature.y;
+   float opens=influence*gape;
+   #ifndef SCHOOL
+   p.x+=influence*nibble.x*nibble.z;
+   #endif
    // The jaw is most mobile at the centre. Skin, oral lining and both
    // lips all gather towards the corners of the same aperture.
    if(kind==3.)opens*=1.-.693*smoothstep(.402,.488,p.x)*smoothstep(.003,.043,abs(p.z));

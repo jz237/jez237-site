@@ -12,6 +12,8 @@ import surface from './data/note-surface.webp';
 import drop from './data/note-drop.webp';
 import silver from './data/note-silver.webp';
 import copperband from './data/note-copperband.webp';
+import probe from './data/note-probe.webp';
+import graze from './data/note-graze.webp';
 import goby from './data/note-goby.webp';
 import tang from './data/note-tang.webp';
 import cleaner from './data/note-cleaner.webp';
@@ -34,11 +36,13 @@ const details=[
  ['surface',surface,'The suspended sea','Brush the water to raise a wave.'],
  ['drop',drop,'A drop breaks free','Watch the edge fold back in.'],
  ['copperband',copperband,'Copperband butterflyfish','Find the notch in its dorsal fin.'],
+ ['probe',probe,'At the worm tubes','Watch the fans fold out of reach.'],
  ['goby',goby,'The sand sifter','Watch the grains fall from its gills.'],
  ['tang',tang,'The cleaning station','A regal tang tilts for the shrimp.'],
  ['cleaner',cleaner,'Cleaner shrimp','Watch its feet grip the moving scales.'],
  ['silver',silver,'Silverside','Follow the glint along its flank.'],
  ['yellow',yellow,'Yellow tang','Watch the fins fan and fold.'],
+ ['graze',graze,'A mouthful of algae','Watch the tang nip and pull.'],
  ['glass',glass,'Glass shrimp','Start with its eyes.'],
  ['polyps',polyps,'Flowerpot coral','Watch the shadow pass over it.']
 ];

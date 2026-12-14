@@ -63,7 +63,7 @@ export function paired(kind,chart,profile,widthAt,skin,fin,body,distant=false){
 // it at two interior points. Unlike a single hinge this holds the
 // shoulder fairly stiff while the softer trailing edge lags and curls.
 export const strokes=/*glsl*/`
-uniform float finBeat,care;
+uniform float finBeat,care,fanReach;
 attribute vec3 mount;
 vec3 feather(vec3 arm,float u,float w,float side,float brake,float speed,float turn,float kind){
  float stroke=finBeat+side*(.118+.291*brake+.946*turn);
@@ -84,6 +84,12 @@ vec3 feather(vec3 arm,float u,float w,float side,float brake,float speed,float t
    theta=mix(theta,-.129+.117*load+.417*cup,care);
    pitch=mix(pitch,-.601+.109*twist,care);
  }
+ #ifndef SCHOOL
+ // Cup the fin forward to counter the pull of a strand. Blend
+ // angles of the blade directly so the beat can keep its phase.
+ theta=mix(theta,1.223+.113*side+.24*cup,fanReach);
+ pitch=mix(pitch,-.166+.17*twist,fanReach);
+ #endif
  theta=max(-.251,theta);
  float ca=cos(theta),sa=sin(theta),cp=cos(pitch),sp=sin(pitch);
  float dy=arm.y*(1.-w*(1.-grip)*(.32+.33*speed));

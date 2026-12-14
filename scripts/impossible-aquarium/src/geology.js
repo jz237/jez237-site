@@ -56,6 +56,29 @@ const material=common+marine+minerals+`
  }
  #else
  uniform vec4 cleft,grips[58],vault;
+ uniform vec4 nursery,grazer,tufts[7];
+ // Short soft-edged shadows anchor the stems. The descending
+ // muzzle screens more light as it approaches the feeding patch.
+ vec3 foragingLight(vec3 P){
+   vec3 delta=P-nursery.xyz;
+   float r2=dot(delta,delta);
+   if(nursery.w<=.0||r2>.036)return vec3(1.);
+   float algae=step(.008,nursery.w);
+   float depth=.0;
+   for(int i=0;i<7;i++){
+     vec3 d=P-tufts[i].xyz;
+     vec3 reach=d+sun*clamp(-dot(d,sun),.0,.023);
+     float size=tufts[i].w;
+     depth+=.93*exp(-dot(d,d)*size)+.731*exp(-dot(reach,reach)*size*.672);
+   }
+   vec3 m=P-grazer.xyz;
+   vec3 gap=m+sun*clamp(-dot(m,sun),.0,.061);
+   depth+=grazer.w*(.417*exp(-dot(m,m)*425.)+.962*exp(-dot(gap,gap)*2471.-dot(m,m)*313.));
+   float mat=exp(-r2*127.)*(.691+.181*noise3(P.xz*9.43+P.y).r);
+   vec3 stain=mix(vec3(.78,.528,.467),vec3(.419,.681,.167),algae);
+   float fade=1.-smoothstep(1.219,1.867,distance(cameraPosition,nursery.xyz));
+   return mix(vec3(1.),mix(vec3(1.),stain,mat)*(.114+.886*exp(-depth)),fade);
+ }
  // A narrow overhang already blocks direct sun. Approximate the lost
  // skylight under each arm with a moving chain of tapered capsules.
  float shelter(vec3 P){
@@ -147,7 +170,7 @@ const material=common+marine+minerals+`
    }
  #else
    c=limestone(P,n,nw,ao,fat,detail,sand);
-   c*=shelter(P);
+   c*=shelter(P)*foragingLight(P);
  #endif
    #ifdef IS_SAND
      vec3 color=c*illumination(P,n,ao,.0,filterLight.x);
@@ -322,6 +345,8 @@ export async function geology(engine){
  const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
  const display=engine.mobile?stone.geo:erode(stone.geo);
  opts.uniforms.polish=unit(0);
+ opts.uniforms.nursery=unit(new T.Vector4(0,0,0,0));opts.uniforms.grazer=unit(new T.Vector4());
+ opts.uniforms.tufts=unit(Array.from({length:7},()=>new T.Vector4()));
  const rock=put(land,display,new T.ShaderMaterial({...opts,defines:engine.mobile?{}:{REFINE:1}}),'Archive limestone');
  // The reference for all coral attachments is independent of the lens.
  const anchors=new T.Mesh(stone.geo,rock.material);

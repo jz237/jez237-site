@@ -2,6 +2,7 @@ import * as T from 'three';
 import {inwardBound} from './surface.js';
 import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
 import {anticipate,separate} from './school.js';
+import {browsing} from './forage.js';
 import {perch} from './perch.js';
 import {propel} from './spine.js';
 import {buildFish,fishBatch} from './fish.js';
@@ -65,7 +66,7 @@ function wander(t,kind,seed){
  if(kind===7)return v(.18+2.98*Math.cos(t*.152+seed),.41+.71*Math.sin(t*.24+seed),2.05+.69*Math.cos(t*.241));
  return v(3.75*Math.cos(a),1.34+.4*Math.sin(t*.32+seed),3.61*Math.sin(a));
 }
-// Separate routes for unscripted daylight. The two feeding stations use
+// Separate routes for unscripted daylight. The feeding stations use
 // exposed grazed faces on opposite islands, outside the directed close-ups.
 const feeding=[
  null,
@@ -80,6 +81,13 @@ const feeding=[
   [13,.653,-1.566,2.2],[19,1.845,-1.264,3.027],[25,3.188,-.79,2.548],[31,3.627,-.31,.805],
   [38,2.939,.54,-.772],[44,1.161,.636,-1.24],[49,.127,.446,-.752],
   [57,-.264,-.451,.767],[66,.484,-1.242,2.486],[73,.713,-1.806,2.01],[77.34,.857,-1.968,1.805]
+ ]},null,null,null,null,
+ {surface:v(2.52,-.735,.54),perch:v(2.524,-.54,.638),period:83.66,duration:8.39,phase:7.64,route:[
+  [0,2.524,-.54,.638],[4,2.524,-.54,.638],[8.39,2.524,-.54,.638],
+  [12,2.622,-.26,.942],[18,3.09,.718,1.762],[22,2.758,.413,2.625],
+  [27,1.06,.59,2.526],[33,-.464,.816,1.652],[41,-2.65,.38,2.376],
+  [49,-2.599,1.071,2.145],[55,-1.165,.185,1.647],[61,.393,-.457,2.143],
+  [67,1.98,.87,2.693],[74,2.41,.429,1.914],[80,2.485,-.179,1.019],[83.66,2.524,-.54,.638]
  ]}
 ];
 function natural(w,fish,e,p){
@@ -93,10 +101,8 @@ function natural(w,fish,e,p){
    p.set(...key(elapsed,route));
    p.y+=k*.195*Math.cos(.746*e);
    p.z+=k*.173*Math.cos(e*.416);
-   // Brake, back up slightly and make two or three quick forward bites.
-   const pulse=Math.pow(.5+.5*Math.cos(e*(kind===1?2.177:2.826)+.83*Math.sin(e*.534)),2.83);
-   const back=.036+.043*bite*(1-pulse);
-   p.addScaledVector(c.subVectors(perch,spot.surface).normalize(),back*(1.-bite*pulse));
+   // Slow at the ledge before the final approach to a particular stem.
+   p.addScaledVector(c.subVectors(perch,spot.surface).normalize(),.039+.012*bite);
    p.x+=.014*bite*Math.sin(e*1.71);
  }
  if(kind===7||spot){
@@ -265,6 +271,7 @@ export function residents(w){
  }
  const silver=add(0,.433,.21),copper=add(1,.486,.67),tang=add(2,.503,.43),goby=add(3,.236,.34),lemon=add(7,.376,.91);
  const young=add(0,.171,.91);young.young=true;
+ for(const f of actors)if(feeding[f.kind])f.browse=browsing(w,f,feeding[f.kind]);
  const groups=[];
  function school(kind,N,area){
    const batch=fishBatch(w.fauna,w.U,kind,N);
@@ -490,6 +497,14 @@ export function residents(w){
        if(gap<.005)p.addScaledVector(w.reef.normal(lip.x,lip.y,lip.z),.005-gap);
      }
      if(kind===3)perch(w,p,q,e);
+     if(f.browse){
+       const amount=f.browse.update(e);
+       if(amount>0){
+         speed=mix(speed,f.browse.info.speed,amount);
+         stand=mix(stand,.916,amount);
+         turn.y*=1.-amount;
+       }
+     }
      propel(f,e,dt,snap,speed,stand,turn.y);
    }
    for(const g of groups)flock(g,t,e,dt,snap,live);

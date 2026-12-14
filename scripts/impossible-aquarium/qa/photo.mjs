@@ -113,6 +113,31 @@ try{
  await shot(q,'portrait');await save(q,'phone',[Math.round(3840*390/844),3840]);
  const link2=await q.evaluate(()=>reef.app.photo.link());await q.tap('#exitPhoto');assert.equal((await q.evaluate(state)).mode,'drift');
  await q.close();await linked(link2,mobile,false,'portraitOnDesktop');
+ const biteState=()=>{
+   const {engine:w,app:a}=reef;
+   const animal=w.foodStudy===7?w.life.lemon:w.life.copper;
+   const m=animal.browse.info;
+   return {study:a.study?.id,live:w.foodStudy,e:a.e,photo:a.photo.active,
+     p:animal.p.toArray(),q:animal.q.toArray(),lip:m.tip.toArray(),site:m.site,age:m.time,
+     nibble:animal.uniforms.nibble.value.toArray(),fan:animal.uniforms.fanReach.value,hist:[...m.history.value]};
+ };
+ checks.foraging=[];
+ for(const id of ['probe','graze']){
+   const target=await pageFor(pc,'?view='+id);
+   await target.keyboard.press('p');await target.waitForTimeout(216);
+   const bite=await target.evaluate(biteState);
+   assert(bite.photo&&bite.study===id&&bite.live===(id==='probe'?1:7));
+   const url=await target.evaluate(()=>reef.app.photo.link());
+   assert(url&&url.length<2000);
+   await shot(target,id+'-before');await target.close();
+   const receive=await pageFor(pc,new URL(url).hash);
+   const after=await receive.evaluate(biteState);
+   checks.foraging.push({id,bite,after});write();
+   assert(after.photo&&after.study===id&&after.site===bite.site);
+   assert(Math.abs(bite.age-after.age)<.00002&&Math.abs(bite.fan-after.fan)<.0005);
+   for(const key of ['p','q','lip','nibble','hist'])assert(dist(bite[key],after[key])<.0005);
+   await shot(receive,id+'-after');await receive.close();
+ }
  const bad=await pageFor(phone,'#photo=wrong123',true);assert(!(await bad.evaluate(state)).photo);await bad.close();
  assert.equal(checks.errors.length,0,checks.errors.join(' '));checks.pass=true;
  console.log('Scenes, touch, optics, local time, captures and matching links passed.');
