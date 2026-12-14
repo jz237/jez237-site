@@ -25,7 +25,7 @@ try{
    window.cancelAnimationFrame=id=>pending.delete(id);
    window.frameAt=now=>{const list=pending;pending=new Map();for(const fn of list.values())fn(now)};
  });
- await page.goto(base+'?t=489.32&clean',{waitUntil:'domcontentloaded'});
+ await page.goto(base+'?t=1689.32&clean',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.reef&&document.body.dataset.ready==='yes',null,{polling:90,timeout:50000});
  Object.assign(report,await page.evaluate(()=>{
    const {app,engine:w}=reef,c=w.renderer.domElement;

@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--enable-gpu','--use-angle=gl','--ignore-gpu-blocklist','--disable-dev-shm-usage','--mute-audio']});
 try{
  const p=await b.newPage({viewport:{width:810,height:540}});
- await p.goto(pathToFileURL(resolve('build/index.html')).href+'?still&clean');
+ await p.goto(pathToFileURL(resolve('build/index.html')).href+'?still&clean&cut=short');
  await p.waitForSelector('[data-ready=yes]',{timeout:35000});
  for(const name of (process.argv.length>2?process.argv.slice(2):['octopus','manta','spawn','lanterns','crown','carrier','vault','guide','surface','drop','silver','copperband','probe','goby','tang','cleaner','yellow','graze','glass','polyps','wall','torch','anemone','fan','lace','pair','spirals','shelves','offering','mantle'])){
    const print=await p.evaluate(name=>{

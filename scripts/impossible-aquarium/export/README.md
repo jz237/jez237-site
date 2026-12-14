@@ -11,10 +11,11 @@ npm ci
 npm run build
 node qa/scan.mjs '{"step":0.125}'
 node qa/audio.mjs '{"path":"qa/path.json","exportMix":true,"cases":[{"name":"mix","length":1800}]}'
-node qa/listening.mjs '{"cover":"Captures/09-the-gallery.jpg"}'
+node qa/capture.mjs
+node qa/listening.mjs
 ```
 
-The scan records the camera path. The audio pass samples the same buses used in the player and writes `qa/audio/mix.wav`. The listening script measures loudness, writes a separate MP3 and puts the chapter cues and gain in `qa/audio/mp3.json`. If you have changed the scene, you can regenerate the stills with `node qa/capture.mjs`, then use `node qa/listening.mjs` without the cover option.
+The scan records the camera path. The audio pass samples the same buses used in the player and writes `qa/audio/mix.wav`. The listening script measures loudness, writes a separate MP3 and puts the chapter cues and gain in `qa/audio/mp3.json`. The capture step supplies the cover photograph. If you already have the photographs from the download, you can skip that step and use `node qa/listening.mjs '{"cover":"Captures/09-the-gallery.jpg"}'` instead.
 
 ## Render and assemble
 
@@ -41,8 +42,9 @@ For less demanding graphics hardware, pass `'{"scale":1}'` to the renderer. This
 The example above uses the full film. To render the ten-minute version, use a separate path, stereo file and video directory. Both cuts use the same player.
 
 ```sh
-node qa/scan.mjs '{"url":"?still&cut=short","out":"path-10"}'
+node qa/scan.mjs '{"url":"?still&cut=short","out":"path-10","step":0.125}'
 node qa/audio.mjs '{"dir":"qa/audio-10","short":true,"path":"qa/path-10.json","exportMix":true,"cases":[{"name":"mix","length":600}]}'
+node qa/capture.mjs
 node qa/listening.mjs '{"dir":"qa/audio-10","short":true}'
 node export/render.mjs '{"dir":"qa/video-10","short":true}'
 node export/finish.mjs '{"dir":"qa/video-10","sound":"qa/audio-10"}'

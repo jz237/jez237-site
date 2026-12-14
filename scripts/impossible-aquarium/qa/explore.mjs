@@ -111,10 +111,10 @@ async function desktop(){
  await key('h');await key('`');await wait(440);
  assert(await p.locator('#diagnostics').isHidden());
  await key('Escape');await wait(800);assert(await p.locator('#diagnostics').isVisible());await key('`');
- await p.evaluate(()=>reef.play(599,true));await wait(1520);
+ await p.evaluate(()=>reef.play(reef.end-1,true));await wait(1520);
  let end=await check('post-film',true);await wait(1780);
  let after=await check('post-film-stationary');
- assert.equal(after.mode,'free');assert.equal(after.t,600);assert.deepEqual(end.pos,after.pos);assert.equal(end.fov,after.fov);
+ assert.equal(after.mode,'free');assert.equal(after.t,await p.evaluate(()=>reef.end));assert.deepEqual(end.pos,after.pos);assert.equal(end.fov,after.fov);
  assert.equal(after.stats.intersections,0);assert.equal(after.stats.invalid,0);
  await p.close();
 }
