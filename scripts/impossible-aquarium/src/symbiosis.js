@@ -206,6 +206,32 @@ export const feedingFragment=common+marine+/*glsl*/`
    varying vec3 filmSkin;
  #endif
  uniform sampler2D buttonMap,calyx;
+ #ifdef HOST
+   uniform vec4 companions[4];
+   // The partner blocks a wide part of the sky in contact, then
+   // leaves only a soft penumbra under its belly as it swims up.
+   float shelterAt(vec3 p,vec3 n,vec4 nose,vec4 tail){
+     vec3 axis=nose.xyz-tail.xyz;
+     vec3 d=tail.xyz-p;
+     if(dot(d,d)>.131)return .0;
+     float t=sat(-dot(d,axis)/max(1.e-7,dot(axis,axis)));
+     vec3 close=d+t*axis;
+     float r=mix(tail.w,nose.w,t)*.844;
+     float h=length(close);
+     float cover=1.-smoothstep(r,3.6*r,h);
+     cover*=.693+.307*sat(dot(n,close)/max(.0001,h));
+     vec3 light=skyDir[0];
+     vec3 e=d-light*dot(d,light);
+     vec3 v=axis-light*dot(axis,light);
+     float q=sat(-dot(e,v)/max(1.e-7,dot(v,v)));
+     float along=dot(d+axis*q,light);
+     r=mix(tail.w,nose.w,q)*.741;
+     float width=r+.293*max(.0,along);
+     float soft=1.-smoothstep(.247*width,1.36*width,length(e+q*v));
+     soft*=smoothstep(.0,r,along)*(1.-smoothstep(r,.173,along));
+     return max(cover,soft*.894);
+   }
+ #endif
  varying vec3 P,N,local,face;
  varying vec4 oral,ink,marks;
  varying vec3 centre;
@@ -426,5 +452,9 @@ export const feedingFragment=common+marine+/*glsl*/`
    c+=(.018+.117*glint)*day*(.56*rim*rim*rim+.692*spec)*ao;
    c+=body*(.069+.113*softness)*day*ao*ao;
    c+=body*glowPigment*(vec3(.06,.181,.149)+vec3(.014,.094,.104)*(1.-day));
+   #ifdef HOST
+     float shade=max(shelterAt(P,n,companions[0],companions[1]),shelterAt(P,n,companions[2],companions[3]));
+     c*=1.-vec3(.631,.518,.432)*shade*(.45+.55*day);
+   #endif
    gl_FragColor=oceanColor(c,P);
  }`;

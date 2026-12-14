@@ -11,6 +11,7 @@ import guide from './data/note-guide.webp';
 import surface from './data/note-surface.webp';
 import drop from './data/note-drop.webp';
 import wall from './data/note-wall.webp';
+import shelves from './data/note-shelves.webp';
 import spirals from './data/note-spirals.webp';
 import offering from './data/note-offering.webp';
 import pair from './data/note-pair.webp';
@@ -47,6 +48,7 @@ const details=[
  ['pair',pair,'Red-and-black anemonefish','Watch the larger fish turn for home.'],
  ['offering',offering,'A shared meal','Follow the morsel into the tentacles.'],
  ['torch',torch,'Torch coral','Watch the pale tips stream past.'],
+ ['shelves',shelves,'The rose shelf','Brush the polyps and watch them hide.'],
  ['spirals',spirals,'Christmas tree worms','Tap the gold plumes. Watch the lids close.'],
  ['fan',fan,'The scarlet sea fan','Find the little white polyps.'],
  ['copperband',copperband,'Copperband butterflyfish','Find the notch in its dorsal fin.'],

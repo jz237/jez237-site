@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {v,mix,up,TAU,PI,rng,smooth} from './base.js';
 
-class Form{
+export class Form{
  constructor(level){
    this.detail=level;this.p=[];this.tissue=[];this.dye=[];this.idx=[];
  }

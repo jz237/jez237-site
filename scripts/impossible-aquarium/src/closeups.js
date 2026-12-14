@@ -9,7 +9,7 @@ import {shoulder} from './crests.js';
 export const stations={
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
  copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
- silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,spirals:183.119,offering:offeringStart,...mealViews
+ silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,shelves:186.58,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,spirals:183.119,offering:offeringStart,...mealViews
 };
 // Position and point of interest in body lengths, then field of view,
 // aperture and horizontal fit. A narrow display still sees the whole fish.
@@ -62,6 +62,16 @@ export function closeUp(app,id,direct){
    // Across the channel, the two plate corals make the west wall
    // easy to recognise. The closer cameras stay outside the moving tips.
    if(id==='wall')return lens(v(1.36,-.0314,.0081),v(-.6916,-1.582,-.4347),64,.042,.612,aspect);
+   if(id==='shelves'){
+     // Cross five millimetres of the rose shelf, following the mouths
+     // between ridges. Let a finger interrupt the shot at any point.
+     const slide=reduced?1.:smooth(-.93,10.739,elapsed);
+     const pos=v(-.2579209,-1.00953531-.0013*slide,-.45112348+.0054*slide);
+     const aim=v(-.2358913,-1.00136266-.0013*slide,-.44610615+.003*slide);
+     const pose=lens(pos,aim,40,.537,.877,aspect);
+     pose.focus*=.89-.037*slide;
+     return pose;
+   }
    if(id==='torch')return lens(v(-.129,-.617,.132),v(-.471,-.731,.004),46,.123,1.052,aspect);
    if(id==='offering'){
      const {frame,pair,meal:{state}}=w.hosts;

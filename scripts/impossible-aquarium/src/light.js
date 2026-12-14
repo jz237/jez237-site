@@ -1,6 +1,7 @@
 // A metre is a world unit. All scene passes are HDR in linear light.
 // Alpha carries optical focus distance, even through the floor mirror.
 import * as T from 'three';
+import {dome,skylight} from './daylight.js';
 import {v,unit,noiseTile,smooth,clamp,gate,mix} from './base.js';
 
 export function lighting(){
@@ -22,6 +23,7 @@ export function lighting(){
     accent:unit(0), showTest:unit(0), panic:unit(0), shotFocus:unit(8), aperture:unit(0),
     frame:unit(null), illum:unit(null), dryFrame:unit(null), splitEye:unit(0), exposure:unit(1), low:unit(0),
   };
+  dome(U);
   return U;
 }
 export const common=/*glsl*/`
@@ -122,6 +124,7 @@ uniform sampler2DShadow shadow,swimmerShadow;
 uniform sampler2D bounceMap;
 uniform mat4 sunMat;
 uniform float shOn;
+${skylight}
 uniform vec4 visitor;
 // Hardware depth comparison filters four occlusion decisions at a time.
 // Match the kernel to the texels. Soft shadows are particularly important
@@ -180,6 +183,7 @@ vec3 illumination(vec3 p,vec3 n,float ao,float translucency,float visibility){
  float window=portLight(sunPlane(p));
  vec3 beam=vec3(1.383,1.219,1.162)*exp(-depth*vec3(.051,.019,.005));
  beam*=skylightTint()*(.273+.727*window);
+ sky=siftedLight(p,n,translucency,sky);
  sky*=mix(vec3(1.),vec3(1.26,.86,.75),amber);
  float flick=.346+min(3.48,ca)*.784;
  float light=max(ndl,0.)+translucency*(.17+max(-ndl,0.)*.7);
@@ -219,7 +223,10 @@ vec3 wet(vec3 color,vec3 p){
  water+=vec3(.018,.062,.078)*sq(max(.0,dot(dir,sun)));
  water*=mix(vec3(1.),vec3(2.73,.89,.62),amber);
  water*=mix(vec3(.019,.033,.082)+stars*vec3(.06,.13,.18),vec3(1.),day);
- vec3 res=color*absorb+water*(1.-exp(-l*.236));
+ // The suspended shaft pass supplies the directional part of the
+ // scattered light. Keep only a thin blue veil in the first metres.
+ float scatter=mix(.054,.236,smoothstep(1.94,6.73,l));
+ vec3 res=color*absorb+water*(1.-exp(-l*scatter));
  res*=1.-reveal*.925*smoothstep(2.2,3.,l+.33);
  return mix(res,vec3(lum(color)),uMono);
 }

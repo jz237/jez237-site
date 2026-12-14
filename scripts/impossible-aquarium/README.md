@@ -53,6 +53,7 @@ In **Field notes → Close-ups**, [the suspended sea](https://jez237.com/demos/i
 The other close-ups use the living animals. The camera follows a little of their movement so they can feed without jolting the frame.
 
 - Swim up to [the living wall](https://jez237.com/demos/impossible-aquarium/?view=wall&clean). Look for the little rings of zoanthids and the star polyps under the two plate corals.
+- Rest the lens on [the rose shelf](https://jez237.com/demos/impossible-aquarium/?view=shelves&clean). Touch a row of feeding polyps. Look for the pale rims of the cups as they retreat. The little crowns reappear at different speeds.
 - Follow a [red-and-black anemonefish](https://jez237.com/demos/impossible-aquarium/?view=pair&clean) back to its partner. Tap near the tentacles to send them home, then wait a moment.
 - Look for [a shared meal](https://jez237.com/demos/impossible-aquarium/?view=offering&clean). Give the larger fish a few seconds of quiet to catch the food. Visit again and tap near the fish before it reaches the morsel.
 - Visit the [Christmas tree worms](https://jez237.com/demos/impossible-aquarium/?view=spirals&clean). Tap the gold plumes, watch the little lids close and see which worm comes back first.
@@ -97,6 +98,10 @@ A depth pass for the reef and a moving one for the animals limit the projected l
 ## Life on the reef
 
 On the west wall, the mint anemone shelters beneath two broad shelves. Above them the rock carries finger corals and patches of button polyps. Watch a hand of soft coral close. Its neighbours keep their own time. At night the stars fold down against the rock. On a swim through this part of the reef, try brushing across the open crowns.
+
+The lens travels just over five millimetres along the rose plate. Beyond it the red fan opens onto the channel. The three tiers here and the three on the adjacent copper colony carry a total of 17,142 modeled polyp sites. Their bases follow the individual triangles, including the ones that curl over a broken margin. At arm's length, the same pattern becomes part of the relief of the hard surface. A picture can keep the colonies halfway through a retreat. Each plate supplies nine levels of contraction to the link.
+
+The afternoon light is easiest to see on the shelves. A four-part depth map records which portions of the bright water a ledge can see. Moving caustics from the ripples add a shifting warm wash there. The deeper pockets get more of the diffuse blue light. The anemonefish cast a small moving shadow on the tips even as they dive into shelter.
 
 In the middle of the mint anemone, watch how a bulb slides along a passing cheek. The close lens follows 103 tentacles. Each has a fixed base, a flexible shaft and a soft shoulder. The flesh yields at points of contact. When the fish lets go of its food the receiving arms bow inwards. A fine layer of flecks and bands moves with the tissue. Across the channel, look for the pale rings just below each coloured tip.
 
@@ -195,6 +200,8 @@ Visual studies included [Red Sea reef footage](https://commons.wikimedia.org/wik
 - `renderer.js`, `surface.js`, `crests.js`, `beads.js`, `spray.js`, `capillary.js`, `water.js`, `light.js` and `gallery.js` handle the render passes, caustics, projected optics, underwater scattering and floor reflection. `shafts.js` integrates scattered light along the viewing ray and `sandlight.js` estimates reflected light from the bed.
 - `geology.js`, `coral.js`, `tissue.js`, `shells.js` and `fragments.js` build the environment. `art/stone.py` contains the original layout sketch and field construction. `erosion.js` and `foothold.js` refine the nearby surface and place small organisms. `calcium.js`, `coquina.js` and `strata.js` shape the limestone relief.
 - `porites.js` builds the honeycomb surfaces around the surveyed sites in `src/data/spires.json`. `radioles.js` builds paired crowns and opercula at four distances. `spirals.js` handles withdrawal, growth colours and emergence. Each shared photo preserves any active contractions near the lens.
+- `daylight.js` builds the four depth views for diffuse light and `shafts.js` integrates scattering through the water.
+- `ridges.js` charts the cup positions in the living surface of the folded plates. `coenosarc.js` fits the three-dimensional polyps, filters touches across the tissue and chooses the detail needed for the current lens.
 - `ampullae.js` resolves the nearest host's motion at 15 stations per tentacle. The same tide, anemone pressure and fish positions give the same curves in a shared photograph. The distance tests use small overlapping spheres and tapered capsules, so the surface can still show slight contact between soft parts.
 - `sharing.js` times a drifting `morsel.js` against the larger fish's turns. It uses the moving tips from `symbiosis.js` to bring the shell to the anemone. `recoil.js` lets nearby colonies flex and recover after you brush them. Photo links retain the reaction of the host and whether the fish missed the food.
 - `hosts.js` places the fish at their anemone. `postcard.js` retains the positions, turns and individual fin beats of all eight featured fish in photo links. It also reads the earlier six-fish links.

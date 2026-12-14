@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {v,TAU,up,mix,put,col,smooth,clamp,rng} from './base.js';
+import {lattice} from './ridges.js';
 import {common,lens,marine} from './light.js';
 
 // Store faces and vertices numerically as the reef grows. In particular,
@@ -206,7 +207,7 @@ void main(){
   gl_Position=projectWet(P);
 }`;
 const fragment=common+marine+`
-uniform sampler2D calyx,discs,foliosa,relic;
+uniform sampler2D calyx,discs,foliosa,relic,rows;
 varying vec3 P,N,pigment,local;
 varying vec4 meta;
 void main(){
@@ -292,11 +293,33 @@ void main(){
    c*=mix(.87+.079*rib+.53*(side.a-.45),max(.092,.861+1.729*grain),vein);
    c+=vec3(.237,.134,.073)*pale*vein+.093*pigment*shelf;
    c*=1.-.17*dots*vein;
+   vec4 cup=texture2D(rows,.5+.5/.997*local.xy);
+   float close=1.-smoothstep(.007,.028,length(fwidth(local.xy)));
+   float grown=vein*close;
+   // Between the mouths, small granules catch light on the crests
+   // of the skeleton. Fade the finest tissue before it undersamples.
+   vec2 poreST=local.xy*(scale*71.);
+   vec4 crystal=texture2D(stone,poreST+mid.gr*.182);
+   float beads=smoothstep(.432,.765,crystal.g+.276*(crystal.b-.5));
+   float salt=smoothstep(.359,.854,crystal.b);
+   c*=1.+(.532*cup.g-.736*cup.r-.237*cup.a)*grown;
+   c+=vec3(.274,.128,.076)*cup.g*grown;
+   c*=1.-.147*grown*cup.a;
+   c*=1.+(.229*(beads-.52)+.278*(salt-.376))*grown;
+   c+=vec3(.113,.056,.028)*beads*salt*grown;
+   vec4 tissueGrain=texture2D(stone,poreST*2.98+crystal.rg*.033);
+   float small=smoothstep(.34,.868,tissueGrain.r+.147*(tissueGrain.b-.477));
+   c*=1.+.297*grown*(small-.48);
+   c+=vec3(.083,.072,.046)*grown*pow(small,5.)*salt;
+   n=normalize(n+grown*(tissueGrain.rgb-.5)*.58);
+   c=mix(c,c*vec3(1.019,.921,.791)+vec3(.13,.108,.076),bleached*.457);
    c+=.077*rim*vec3(.92,.671,.456)*bleached;
    vec3 dx=dFdx(P),dy=dFdy(P),e1=cross(dy,n),e2=cross(n,dx);
    float det=dot(dx,e1);
    float relief=mix(side.r*.37+.079*rib,grain,vein);
-   vec3 slope=.00173*sign(det)*(dFdx(relief)*e1+dFdy(relief)*e2)/max(.0000000001,abs(det));
+   relief*=1.-.51*grown;
+   relief+=(.246*cup.g-.326*cup.r+.071*beads+.019*salt)*grown;
+   vec3 slope=.00149*sign(det)*(dFdx(relief)*e1+dFdy(relief)*e2)/max(.0000000001,abs(det));
    n=normalize(n-slope*inversesqrt(1.+2.741*dot(slope,slope)));
    ao=mix(.612+.34*radius,.391+.486*radius,under);
    tissue=.284+.312*bleached;
@@ -491,4 +514,4 @@ void main(){
  if(P.y< -4.2)outLight*=1.-.93*reveal;
  gl_FragColor=oceanColor(outLight,P);
 }`;
-export const colonyShader=U=>new T.ShaderMaterial({uniforms:{...U,foliosa:{value:U.coats?.value.foliosa},discs:{value:U.coats?.value.micromussa}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+export const colonyShader=U=>new T.ShaderMaterial({uniforms:{...U,rows:{value:lattice()},foliosa:{value:U.coats?.value.foliosa},discs:{value:U.coats?.value.micromussa}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});

@@ -8,6 +8,7 @@ import {clearance,waterFront,readBoundary,crestLimit} from './surface.js';
 import {chooseGrowth} from './growth.js';
 import {sandLight} from './penumbra.js';
 import {upwelling} from './sandlight.js';
+import {overhangs} from './daylight.js';
 
 const filter=`
  varying vec2 tc;
@@ -215,6 +216,7 @@ export function stage(canvas,{test=false}={}){
      if(item.userData.buds)item.userData.buds.visible=false;
    }
    if(api.life)for(const f of api.life.portraits)f.edge.visible=false;
+   if(bake&&!U.skyOcclusion.value)overhangs(renderer,scene,U,smap,mobile);
    renderer.setRenderTarget(bake?plants:swimmers);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;sky.visible=air.visible=mist.visible=fauna.visible=land.visible=true;
    if(bake)U.shadow.value=plants.depthTexture;else U.swimmerShadow.value=swimmers.depthTexture;
@@ -300,6 +302,7 @@ export function stage(canvas,{test=false}={}){
         item.visible=visible;item.position.copy(original);item.updateMatrixWorld();
      }
      sand.count=grains;
+     api.garden?.shelves.warm(renderer,lens);
    }
    renderer.setClearColor(0,0);renderer.setRenderTarget(null);
  }
@@ -359,7 +362,9 @@ export function stage(canvas,{test=false}={}){
    const configure=patch=>{
      const g=patch.geometry,s=g.boundingSphere;
      if(g.ranges){
-       chooseGrowth(g,cam,pixels,quality,secondary);
+       // The feeding cups sit on the full-resolution triangle pairs.
+       if(patch.userData.sheet?.feeding)g.setIndex(g.nearIndex);
+       else chooseGrowth(g,cam,pixels,quality,secondary);
        const cups=patch.userData.buds;
        if(cups){
          const h=cups.geometry;

@@ -39,6 +39,7 @@ export function recoil(w){
       h.w=Math.max(h.w,value/(1.+17.*dist));
    }
    U.waftCount.value=n;
+   w.garden?.shelves.current(t,reset);
  }
  return {cycle,touch};
 }

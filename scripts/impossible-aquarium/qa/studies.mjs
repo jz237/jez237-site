@@ -12,7 +12,7 @@ const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/goog
  '--enable-gpu','--use-angle=gl','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-dev-shm-usage','--disable-renderer-backgrounding','--mute-audio']});
 const log={browser:b.version(),views:{},errors:[]};
 const save=()=>fs.writeFileSync(dir+'/results.json',JSON.stringify(log,null,2));
-const all=['surface','drop','silver','copperband','probe','goby','tang','cleaner','yellow','graze','glass','polyps','wall','torch','anemone','fan','pair','spirals','offering'];
+const all=['surface','drop','silver','copperband','probe','goby','tang','cleaner','yellow','graze','glass','polyps','wall','torch','anemone','fan','pair','spirals','shelves','offering'];
 try{
  const p=await b.newPage({viewport:o.viewport||{width:1264,height:790},hasTouch:o.touch||false,isMobile:o.touch||false,
   reducedMotion:o.reduced?'reduce':'no-preference'});

@@ -50,6 +50,9 @@ export const suspended=/*glsl*/`
      vec3 transmission=exp(-vec3(.134,.077,.058)*(max(.0,depth)*.58+u*travel*.614));
      energy+=transmission*gate*weight*direct;
    }
-   return energy/count*vec3(.841,1.326,1.349)*skylightTint()*(1.-exp(-travel*.297))*phase*strength;
+   // In the near field there is little path length for the bright
+   // sheets of scattered light to build up between the polyps.
+   float column=(1.-exp(-travel*.297))*(1.-.641*(1.-smoothstep(.832,5.74,travel)));
+   return energy/count*vec3(.841,1.326,1.349)*skylightTint()*column*phase*strength;
  }
 `;

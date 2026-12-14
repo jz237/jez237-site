@@ -66,7 +66,11 @@ export function plates(rock,R,p,n,S,id,patch){
  const base=col(strains[id%strains.length]),seed=R(),N=S>.54?5:3;
  const draw=rng((seed*837184)|0),light=cream.clone().lerp(rose,draw(.01,.42));
  const around=S>.53?216:S>.35?151:S>.215?98:66;
- const K=patch.mobile?Math.ceil(around*.619):around;
+ // The two west-wall plates also have a lens a few millimetres from
+ // the feeding surface. Keep that surface identical on touch screens.
+ const detailed=[101,140].includes(patch.neighbors.length);
+ const budget=patch.mobile?Math.ceil(around*.619):around;
+ const K=detailed?392:budget;
  const B=new Growth(K*layers.length*N,false,true);
  const q=v(),ink=col(0),tangent=v(),radial=v();
  const stems=[];
@@ -120,7 +124,7 @@ export function plates(rock,R,p,n,S,id,patch){
          B.sample(q,ink,1,along,0,seedling,cos*r*.997,sin*r*.997,scaler);
       }
    }
-   B.close(start,K,[Math.round(K*.572),medium],[Math.max(19,Math.ceil(K*.246)),low]);
+   B.close(start,K,[Math.round(budget*(detailed?.843:.572)),medium],[Math.max(19,Math.ceil(budget*.246)),low]);
    stems.push([start,scaler,dry]);
  }
  overlap(B,K,N,p,x,z,axis,S);
@@ -130,5 +134,7 @@ export function plates(rock,R,p,n,S,id,patch){
    tangent.copy(p).lerp(foot,.437).addScaledVector(n,S*.012);
    rock.tube([p.clone().addScaledVector(n,-.116*S),tangent,foot,center],[S*.083,S*.067,scaler*.112,scaler*.026],dry,dry,9,0,11,seed);
  }
- patch.stone.push(B.finish(patch.root,patch.shader,'Montipora · folded shelves',153,533,.016,patch.ringIndices));
+ const mesh=B.finish(patch.root,patch.shader,'Montipora · folded shelves',153,533,.016,patch.ringIndices);
+ mesh.userData.sheet={K,N,layers,axis,strain:base,site:patch.neighbors.length};
+ patch.stone.push(mesh);
 }

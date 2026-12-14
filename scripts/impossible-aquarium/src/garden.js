@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {v,up,unit,TAU} from './base.js';
 import {suspend} from './ampullae.js';
+import {terraces} from './coenosarc.js';
 import {recoil} from './recoil.js';
 import {fanworms} from './spirals.js';
 import {porites} from './porites.js';
@@ -228,12 +229,14 @@ export function grow(w,{count,points,roots}){
    patches.push(nursery(w,points,k,start,i));
  }
  const rockwork=porites(w),spirals=fanworms(w,rockwork);
+ const shelves=terraces(w);
  const room=canopy(patches.concat(rockwork),count+rockwork.centres.length/4);
  function detail(cam,pixels,secondary,outside,bake=false){
    rockwork.detail(cam,pixels,secondary);
    spirals.detail(cam,pixels,secondary,outside,bake);
    for(const g of patches)g.draw(cam,pixels,secondary,outside,bake);
+   shelves.detail(cam,pixels,secondary,outside,bake);
    w.hosts?.arms.detail(cam,secondary||outside||bake);
  }
- return {patches,count,detail,room,rockwork,spirals,sway};
+ return {patches,count,detail,room,rockwork,spirals,sway,shelves};
 }
