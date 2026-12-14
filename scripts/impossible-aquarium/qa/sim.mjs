@@ -17,6 +17,8 @@ const {outputFiles:[{text}]}=await build({
  w.U.coats={value:{}};
  w.garden=plantGarden(w,await readGarden());`}
  w.life=residents(w);
+ import {partnership as partners} from './src/hosts.js';
+ if(w.garden)w.hosts=partners(w);
  const r=w.reef,L=w.life,d=p=>r.distance(p.x,p.y,p.z),gap=p=>r.sandGap(p.x,p.y,p.z);
  const round=x=>+x.toFixed(3),pt=p=>p.toArray().map(round);
  `+readFileSync(process.argv[2],'utf8'),resolveDir:process.cwd()},write:false,bundle:true,minify:true,platform:'node',format:'esm',

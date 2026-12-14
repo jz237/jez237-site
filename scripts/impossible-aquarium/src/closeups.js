@@ -8,7 +8,7 @@ import {shoulder} from './crests.js';
 export const stations={
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
  copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
- silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,anemone:181.23,torch:183.61,fan:15.891,...mealViews
+ silver:56.46,yellow:179.5,glass:273.47,polyps:252.2,wall:15.78124,anemone:181.23,pair:187.968,torch:183.61,fan:15.891,...mealViews
 };
 // Position and point of interest in body lengths, then field of view,
 // aperture and horizontal fit. A narrow display still sees the whole fish.
@@ -59,7 +59,21 @@ export function closeUp(app,id,direct){
    // easy to recognise. The closer cameras stay outside the moving tips.
    if(id==='wall')return lens(v(1.36,-.0314,.0081),v(-.6916,-1.582,-.4347),64,.042,.612,aspect);
    if(id==='torch')return lens(v(-.129,-.617,.132),v(-.471,-.731,.004),46,.123,1.052,aspect);
-   if(id==='anemone')return lens(v(.051,-1.57,.134),v(-.451,-1.782,-.023),52,.166,1.059,aspect);
+   if(id==='anemone'||id==='pair'){
+     const {frame}=w.hosts;
+     if(id==='anemone'||reduced)return lens(frame(v(),.028,-.038,.883),frame(v(),.0,.0,.234),48.9,.091,1.034,aspect);
+     // Track the larger fish with a short delay. The turn of the
+     // camera is gentler than the changes in the fish's own bearing.
+     const fish=w.hosts.pair[0],home=frame(v(),.0,.067,.318);
+     if(!centre)centre=fish.p.clone();
+     centre.lerp(fish.p,1.-Math.exp(-dt*5.74));
+     const aim=home.clone().lerp(centre,.907);
+     const offset=centre.clone().sub(home);
+     const pos=frame(v(),.019,-.089,.69).addScaledVector(offset,.394);
+     const pose=lens(pos,aim,29.81,.169,1.611,aspect);
+     pose.focus=mix(pose.focus,pos.distanceTo(fish.p),.61);
+     return pose;
+   }
    if(id==='fan')return lens(v(1.38,-.118,.012),v(1.193,-.18,-.221),51,.182,1.14,aspect);
    if(feed){
      const copper=id==='probe',fish=copper?w.life.copper:w.life.lemon;

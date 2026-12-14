@@ -11,9 +11,9 @@ export function bendChain(f){
  const line=uniforms.vertebrae.value;
  const t=uniforms.finPhase.value,load=uniforms.effort.value;
  const turn=uniforms.bend.value;
- const back=kind===0?.164:kind===3?.122:kind===1?.084:.061;
+ const back=kind===0?.164:kind===3?.122:kind===1?.084:kind===9?.131:.061;
  const period=kind===0?10.96:kind===1?9.19:kind===3?10.3:9.72;
- const twist=kind===0?.67:kind===2?.529:kind===1?.412:kind===7?.453:.492;
+ const twist=kind===0?.67:kind===2?.529:kind===1?.412:kind===7?.453:kind===9?.699:.492;
  // The high, stiff shoulder holds its attitude while the caudal
  // peduncle makes a travelling bend. The fan yields on reversal.
  let x=start,z=0,angle=0;
@@ -57,9 +57,9 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  else power=(.145+.738*speed)*(.47+.53*stroke);
  const demand=Math.min(1.1,power+.477*pressure);
  U.effort.value=snap?demand:damp(U.effort.value,demand,demand>U.effort.value?11.38:6.83,dt);
- const rate=silver?1.36+1.94*speed:goby?.871+.942*speed:copper?.756+1.193*speed:.82+1.21*speed;
+ const rate=silver?1.36+1.94*speed:goby?.871+.942*speed:copper?.756+1.193*speed:kind===9?1.641+2.25*speed:.82+1.21*speed;
  const catchRate=.781+.233*stroke+.069*cue;
- const flutter=(silver?6.26:copper?9.93:goby?7.86:11.19)+speed*4.91+1.46*Math.sin(e*2.21+seed*7.61);
+ const flutter=(silver?6.26:copper?9.93:goby?7.86:kind===9?18.74:11.19)+speed*4.91+1.46*Math.sin(e*2.21+seed*7.61);
  if(dt>0){
    // Limit phase before the low bits of a floating point uniform
    // cause a visible stutter in the fins on long-running displays.

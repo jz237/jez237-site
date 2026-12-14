@@ -25,6 +25,10 @@ import {common,lens,marine} from './light.js';
 export const feedingVertex=common+lens+/*glsl*/`
  uniform float family;
  attribute vec4 tissue,pointing,throat;
+ #ifdef HOST
+   attribute vec3 cord;
+   uniform vec4 companions[4];
+ #endif
  attribute vec3 dye;
  varying vec3 P,N,local,face;
  varying vec4 oral,ink,marks;
@@ -100,6 +104,29 @@ export const feedingVertex=common+lens+/*glsl*/`
    vec3 pigment=mix(instanceColor,pointing.rgb,dye.x);
    pigment=mix(pigment,vec3(.991,.943,.862),dye.y);
    P=root+orient*p;
+   #ifdef HOST
+    if(f==2.&&part==2.&&distance(root,companions[0].xyz)<.798){
+       // A whole section moves together. Testing individual surface
+       // vertices against a passing flank would squash a fleshy tip.
+       vec3 stem=P+orient*(cord-position)*(1.-.424*gather);
+       float skin=length(orient*(position-cord));
+       vec3 currentAxis=normalize(orient[1]);
+       for(int j=0;j<4;j+=2){
+         vec3 end=companions[j+1].xyz;
+         vec3 lengthwise=companions[j].xyz-end;
+         float path=clamp(dot(stem-end,lengthwise)/max(1.e-8,dot(lengthwise,lengthwise)),.0,1.);
+         vec3 gap=stem-(end+path*lengthwise);
+         float d=length(gap);
+         float radius=skin+mix(companions[j+1].w,companions[j].w,path);
+         float skirt=.019;
+         float tuck=smoothstep(.02,.49,t);
+         vec3 away=gap+.0008*currentAxis;
+         if(d<.002)away+=normalize(orient[0])*.001;
+         P+=normalize(away)*max(.0,radius+skirt-d)*tuck*
+            (1.-smoothstep(.15*radius,radius+skirt,d)*.44);
+       }
+    }
+   #endif
    N=normalize(orient*n);
    local=position;face=normal;
    oral=vec4(part,t,seed,s);

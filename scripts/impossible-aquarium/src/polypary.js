@@ -49,6 +49,7 @@ class Form{
        const theta=TAU*i/k;
        p.copy(a).addScaledVector(u,radii[j]*Math.cos(theta)).addScaledVector(b,radii[j]*Math.sin(theta));
        this.at(p.x,p.y,p.z,part,t,flex,phase,d,w,l);
+       if(this.cord)this.cord.push(a.x,a.y,a.z);
      }
      if(j)this.ring(first-k,k);
    }
@@ -59,6 +60,7 @@ class Form{
    const g=new T.BufferGeometry();
    const attr=(name,data,n)=>g.setAttribute(name,new T.Float32BufferAttribute(data,n));
    attr('position',this.p,3);attr('tissue',this.tissue,4);attr('dye',this.dye,3);
+   if(this.cord)attr('cord',this.cord,3);
    g.setIndex(this.idx);g.computeVertexNormals();g.computeBoundingSphere();
    return g;
  }
@@ -186,6 +188,7 @@ function crown(B,L,torch){
     p.y+=r*(.016*Math.sin(17*a-1.7*h)+.014*Math.cos(31*a-.8*h));
  };
  B.lathe(L<2?select(rows,[0,4,7,12]):L===2?select(rows,[0,2,4,6,8,10,12]):rows,[5,9,16,31,76][L],1,lips,.046);
+ if(!torch)B.cord=B.p.slice();
  const R=rng(torch?9274:23811);
  const n=torch?[6,15,29,47,53][L]:[9,20,41,74,103][L];
  const k=[3,3,5,7,torch?12:16][L];

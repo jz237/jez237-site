@@ -125,6 +125,7 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  float pupil=length(pupilAt);
  float cut=kind==2.?.541:kind==3.?.476:kind==1.?.522:kind==7.?.489:.54;
  if(kind==8.)cut=.688;
+ if(kind==9.)cut=.498;
  if(kind==5.)cut=.446;
  float pupilR=cut+.033*(1.-day);
  float aa=min(.059,.005+.341*area);
@@ -142,6 +143,7 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  if(kind==4.)ref=vec4(1521.,424.,47.,45.);
  if(kind==5.)ref=vec4(1494.,438.,55.,54.);
  if(kind==6.)ref=vec4(1341.,487.,65.,64.);
+ if(kind==9.)ref=vec4(1407.,416.,42.,43.);
  if(kind==8.)ref=vec4(1489.,416.,60.,61.);
  float radius=.514+.484*sat((r-cut)/(1.-cut));
  vec2 uv=(ref.xy+normalize(irisAt+vec2(.00003))*vec2(1.,-1.)*radius*ref.zw)/vec2(textureSize(study,0));
@@ -157,6 +159,7 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  else if(kind==4.)pigment=surf*vec3(1.37,.87,1.09)+.076*gold;
  else if(kind==5.)pigment=mix(surf,tin,.149);
  else if(kind==6.)pigment=mix(surf,tin,.296);
+ else if(kind==9.)pigment=mix(surf,vec3(.811,.162,.031)+gold*.116,.612);
  else if(kind==8.)pigment=.63*surf+.029*tin;
  else pigment=mix(surf*vec3(1.056,.852,.747),gold,.179);
  float thread=r+.017*streaks.r+.009*speck.g;

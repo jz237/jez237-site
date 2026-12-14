@@ -74,7 +74,7 @@ function nursery(w,points,kind,start,end){
    paints[j*11+10]=light;
  }
  const mat=new T.ShaderMaterial({vertexShader:feedingVertex,fragmentShader:feedingFragment,
-   side:T.DoubleSide,uniforms:{...w.U,family:unit(kind),buttonMap:unit(w.U.coats.value.zoanthus)}});
+   side:T.DoubleSide,defines:kind===2?{HOST:1}:{},uniforms:{...w.U,family:unit(kind),buttonMap:unit(w.U.coats.value.zoanthus)}});
  const make=level=>{
    const g=polypary(kind,level),m=new T.InstancedMesh(g,mat,n);
    const buffer=k=>new T.InstancedBufferAttribute(new Uint8Array(k*n),k,true).setUsage(T.DynamicDrawUsage);
@@ -211,6 +211,7 @@ function canopy(patches,count){
 
 export function grow(w,{count,points,roots}){
  const patches=[];
+ w.U.companions=unit(Array.from({length:4},()=>new T.Vector4(20,20,20,0)));
  attachment(w.reef,roots);
  w.reef.rock.material.uniforms.mantle.value=w.U.coats.value.encrusted;
  let i=0;

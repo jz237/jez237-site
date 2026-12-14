@@ -6,6 +6,12 @@ uniform vec3 socket;
 varying vec2 stPlate;
 vec3 studyAt(float part){
  vec3 pigment=texture2D(study,stPlate).rgb;
+ if(kind==9.&&local.x>.447&&(part==3.||part==0.)){
+   // Continue the cheek pigment around the thickness of the lips.
+   float lip=smoothstep(.466,.494,local.x);
+   vec2 uv=vec2(min(.975,stPlate.x),clamp(stPlate.y,.449,.523));
+   pigment=mix(pigment,texture2D(study,uv).rgb,lip*.931);
+ }
  if(part==0.||part==11.||part==3.){
    // A lateral colour study cannot see over the skull. Pull a strip
    // from the nape to bridge the sockets, and another under the chin.
@@ -66,6 +72,15 @@ vec3 decodeStudy(vec3 tint){
    c*=.864+.216*variant;
  }else if(kind==8.){
    c*=vec3(.901,1.214,1.478);
+ }else if(kind==9.){
+   float red=smoothstep(.086,.491,tint.r-tint.b);
+   float ember=(1.-smoothstep(.074,.207,tint.g))*(1.-red);
+   // The smaller animal retains more red at the margin of its saddle.
+   c*=mix(vec3(1.272,1.136,1.018),vec3(1.41,1.247,.96),red);
+   c.g+=red*c.r*(.023+.049*variant);
+   c+=ember*vec3(.116,.019,.008)*variant*variant;
+   c+=.081*tint*vec3(.633,.461,.452);
+   c+=vec3(.006,.007,.012)*(.75+.25*variant);
  }else if(kind==7.){
    c*=vec3(1.412,1.216,.72);
    c.g+=.057*c.r;
@@ -78,6 +93,7 @@ vec3 pigmentAt(vec3 tint,float part,float u,float r){
    if(kind==4.)return mix(vec3(1.14,.349,.054),vec3(.726,.316,.213),r);
    if(kind==5.)return mix(vec3(.309,.559,.457),vec3(.239,.475,.536),r);
    if(kind==6.)return mix(vec3(.434,.516,.574),vec3(.187,.207,.22),r);
+   if(kind==9.)return mix(vec3(1.32,.214,.032),vec3(1.098,.359,.072),r);
    if(kind==8.)return mix(vec3(.069,.116,.134),vec3(.036,.071,.098),r);
    if(kind==0.)return mix(vec3(.45,.55,.528),vec3(.173,.201,.177),r);
    if(kind==3.)return mix(vec3(.584,.26,.064),vec3(.592,.429,.217),r);
@@ -103,6 +119,11 @@ vec3 pigmentAt(vec3 tint,float part,float u,float r){
    if(kind==6.){
      float edge=smoothstep(.16,.83,lum(tint));
      return mix(vec3(.008,.007,.009)+dyed*.529,dyed*1.47,edge);
+   }
+   if(kind==9.){
+     if(part==7.||part==9.)return dyed*.39+vec3(.017,.012,.019);
+     vec3 ochre=vec3(1.195,.211+.146*variant,.021);
+     return mix(ochre,dyed,.734*smoothstep(.054,.371,tint.r-tint.b));
    }
    if(kind==8.&&part==9.)return vec3(.037,.058,.084);
    if(kind==0.)return vec3(.161,.21,.233)+dyed*.38;
@@ -175,6 +196,20 @@ void enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec3
  sheen+=sky*sq(rim)*.18;
  float ambient=sat(dot(n,bodyY)*.936+.53);
  c*=mix(.75,1.062,ambient);
+ if(kind==9.){
+   // Sample the lit and shadowed lips of the individual scales in
+   // the study. A broad red saddle becomes warm umber at grazing light.
+   float bark=(1.-smoothstep(.129,.329,tint.g))*(1.-smoothstep(.201,.366,p.x));
+   float lip=smoothstep(.044,.427,tint.r-.46*tint.g);
+   float ridgeR=clamp(dH.x*4.17+dH.y*3.9,-.71,.71);
+   vec3 flick=mix(vec3(.039,.058,.079),vec3(.207,.086,.047),layers.r);
+   float grainLight=sat(.081+.742*lip+ridgeR);
+   c+=bark*vec3(.189,.062,.023)*lip*(.61+.694*variant);
+   n=normalize(n-(dH.x*bodyX+dH.y*bodyY)*bark*resolvable*.532);
+   sheen*=.463+.183*resolvable;
+   sheen+=bark*(.072+.71*polished+.189*lamps+.277*rim)*grainLight*flick;
+   sheen+=vec3(.041,.036,.031)*ridge*resolvable;
+ }
  // The silverside has two quite different reflectors. A narrow ordered
  // band gives a directional return above a softer white peritoneum.
  if(kind==0.){

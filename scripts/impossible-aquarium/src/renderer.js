@@ -214,11 +214,11 @@ export function stage(canvas,{test=false}={}){
      if(g.midIndex)g.setIndex(g.midIndex);
      if(item.userData.buds)item.userData.buds.visible=false;
    }
-   if(api.life)for(const f of api.life.actors)f.edge.visible=false;
+   if(api.life)for(const f of api.life.portraits)f.edge.visible=false;
    renderer.setRenderTarget(bake?plants:swimmers);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;sky.visible=air.visible=mist.visible=fauna.visible=land.visible=true;
    if(bake)U.shadow.value=plants.depthTexture;else U.swimmerShadow.value=swimmers.depthTexture;
-   if(api.life)for(const f of api.life.actors)f.edge.visible=true;
+   if(api.life)for(const f of api.life.portraits)f.edge.visible=true;
  }
  const cube=n=>mipTarget(renderer,new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter}));
  const chamber=cube(mobile?256:512),reef=cube(mobile?128:256);
@@ -357,7 +357,7 @@ export function stage(canvas,{test=false}={}){
    if(api.plants)api.plants.list.forEach(configure);
    if(api.fragments)api.fragments.forEach(configure);
    if(api.loose)api.loose.visible=!secondary&&cam.position.distanceToSquared(api.loose.boundingSphere.center)<1.991;
-   if(api.life)for(const f of api.life.actors)f.edge.visible=!secondary;
+   if(api.life)for(const f of api.life.portraits)f.edge.visible=!secondary;
    ocean.visible=!distant||volume.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(ball);
  }
  function crossesHorizon(camera,dist){

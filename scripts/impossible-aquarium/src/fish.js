@@ -11,7 +11,7 @@ import {finShade,veil} from './veils.js';
 import {strokes} from './pectorals.js';
 import {plan,arcAt,muscle} from './profiles.js';
 import {pigment} from './pigment.js';
-const dims=Array.from({length:9},(_,kind)=>{
+const dims=Array.from({length:10},(_,kind)=>{
  const {rows,eye}=plan(kind);return [rows,eye];
 });
 const cache=new Map();
@@ -321,10 +321,15 @@ void main(){
    }else{
      float power=part==3.?1.:u;
      float seam=power*(1.-smoothstep(.013,.174,r));
-     if(kind==3.||kind==1.){
+     if(kind==3.||kind==1.||kind==9.){
        float tone=.16+.176*salt.r;
        vec3 gum=kind==3.?vec3(.521,.208,.097):vec3(.782,.283,.071);
        c=mix(c,gum,power*(.38+tone)*(1.-smoothstep(.297,.889,r)));
+     }
+     if(kind==9.){
+       float skin=power*(1.-smoothstep(.418,.821,r));
+       c=mix(c,vec3(.947,.193,.074)*(.818+.223*salt.y),skin*.817);
+       c+=vec3(.037,.061,.073)*band(r,.347,.08,.213)*skin;
      }
      if(kind==7.||kind==2.){
        vec3 lip=kind==7.?vec3(1.03,.621,.217):vec3(.144,.11,.163);
@@ -362,6 +367,11 @@ void main(){
    float border=band(r,.52,.115,.216);
    c*=.802-.173*border+.126*comb;
    if(kind==2.)c=mix(c,vec3(.025,.076,.184),border*.64);
+   if(kind==9.){
+     float pads=1.-smoothstep(.27,.937,r);
+     c=mix(muscle,c,.184);
+     c=mix(c,vec3(.758,.131,.036)*(.73+.38*comb),pads*.716);
+   }
    if(kind==1.||kind==7.)c=mix(c,vec3(.875,.32,.026),border*.428);
    vec3 plane=normalize(cross(bodyX,bodyY));
    n=normalize(mix(n,dot(plane,n)>0.?plane:-plane,.54));
@@ -386,7 +396,7 @@ void main(){
      c*=.864+.38*salt.r-.311*arch;
      c+=vec3(.086,.036,.018)*tongue;
      sheen=vec3(.056,.061,.069)*peak((r-.083-.041*fold)*29.)*fold;
-   }else if(kind==1.||kind==7.||kind==2.){
+   }else if(kind==1.||kind==7.||kind==2.||kind==9.){
      // The edge turns under the lip into a darker, moist oral fold.
      // The same rings form the back of both lips as the jaw opens.
      float folds=.5+.5*sin(971.*local.z+22.*tag.w+3.*salt.b);
@@ -433,6 +443,13 @@ void main(){
  vec3 light=E*c+sheen*(.067+day);
  if(part==14.||part==12.)light*=.579;
  if(kind==0.&&part==0.)light+=vec3(.066,.088,.094)*sq(1.-abs(n.y))*(.013+day*.243);
+ if(kind==9.){
+   float gold=smoothstep(.031,.512,c.r-c.g);
+   vec3 fill=mix(vec3(.162,.169,.155),vec3(.269,.167,.103),gold);
+   light+=day*fill*c;
+   light+=day*vec3(.014,.043,.051)*c*rim;
+   if(part==1.)light+=day*vec3(.031,.016,.004)*pow(sat(r),.42);
+ }
  if(kind==3.)light+=c*vec3(.225,.152,.078)*day;
  if((kind==2.||kind==7.)&&(part==0.||part==6.||part==7.)){
    // Taper the thickness of the muscle into the median fins. Across
@@ -579,7 +596,7 @@ export function buildFish(group,U,kind,size,seed=0,light=false){
  if(kind===2)uniforms.cleaning=unit(Array.from({length:24},()=>new T.Vector4(0,0,0,0)));
  const body=put(root,geo.body,new T.ShaderMaterial(kind===2?{...shader,defines:{CLIENT:1}}:shader),'Flank');
  finShade(body,geo.fin,uniforms);
- const fins=put(root,geo.fin,new T.ShaderMaterial({...blendAlpha({...shader,defines:{IS_FIN:1},forceSinglePass:true}),depthWrite:kind===1||kind===2||kind===7}),'Fins');
+ const fins=put(root,geo.fin,new T.ShaderMaterial({...blendAlpha({...shader,defines:{IS_FIN:1},forceSinglePass:true}),depthWrite:kind===1||kind===2||kind===7||kind===9}),'Fins');
  root.scale.setScalar(size);
  // Alpha of the HDR target is the distance through water. A membrane
  // must transmit the light shafts behind it. Use a separate weighted

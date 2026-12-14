@@ -11,7 +11,7 @@ const tag='#photo=';
 const bounds=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b;
 const directions=(a,m)=>a.length===3&&a.every(x=>bounds(x,-m,m));
 const cameraLen=12,sceneLen=8+lightKeys.length+3;
-const actors=6;
+const cast=6;
 
 export function viewLink(app,pose,aspect,ev){
  const {w,sky}=app,{U}=w;
@@ -19,16 +19,16 @@ export function viewLink(app,pose,aspect,ev){
  const world=[app.t,app.e,U.film.value,w.roam,app.after==null?-1:app.e-app.after,
     sky.mode==='local'||sky.mode==='set'?sky.minutes:-1,app.manual??-1,app.mode==='play'?1:0,
     ...lightKeys.map(k=>U[k].value),...U.sun.value.toArray()];
- // Preserve the six foreground swimmers, including their fin and tail beats.
+ // Preserve the foreground swimmers, including their fin and tail beats.
  // The rest of the school is rebuilt from the independent world clock.
- const chars=w.life.actors.flatMap(f=>[...f.p.toArray(),...f.q.toArray(),...swims.map(k=>f.uniforms[k].value)]);
+ const chars=w.life.portraits.flatMap(f=>[...f.p.toArray(),...f.q.toArray(),...swims.map(k=>f.uniforms[k].value)]);
  const extras=w.encounters?.snapshot()||[];
  // Keep earlier links readable. A feeding photograph also records
  // which animal was at the ledge, including when the film was paused.
  const feeding=mealAt(app.note);
- const floats=[...world,...chars,...(feeding?[feeding]:[]),...extras];
+ const floats=[...world,...chars,feeding||0,...extras];
  const a=new Uint8Array(1+8*lens.length+4*floats.length),dv=new DataView(a.buffer);
- a[0]=feeding?3:2;
+ a[0]=4;
  lens.forEach((x,i)=>dv.setFloat64(1+8*i,x,true));
  floats.forEach((x,i)=>dv.setFloat32(1+8*lens.length+4*i,x,true));
  return site+tag+btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -41,9 +41,10 @@ export function readLink(hash){
  try{
    const a=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')),s=>s.charCodeAt(0));
    // Version 1 keeps working with the direct, film and guide links already shared.
+   const actors=a[0]===4?8:cast;
    const animalLen=7+(a[0]===1?4:swims.length);
    const begin=1+cameraLen*8,need=begin+4*(sceneLen+animalLen*actors);
-   if((a[0]!==1&&a[0]!==2&&a[0]!==3)||a.length<need||(a.length-begin)%4)return;
+   if((a[0]!==1&&a[0]!==2&&a[0]!==3&&a[0]!==4)||a.length<need||(a.length-begin)%4)return;
    const d=new DataView(a.buffer);
    const lens=Array.from({length:cameraLen},(_,i)=>d.getFloat64(1+i*8,true));
    const state=Array.from({length:(a.length-begin)/4},(_,i)=>d.getFloat32(begin+i*4,true));
@@ -67,9 +68,9 @@ export function readLink(hash){
      fish.push({p,q,motion});
    }
    const first=sceneLen+actors*animalLen;
-   const feeding=a[0]===3?state[first]:0;
+   const feeding=a[0]>=3?state[first]:0;
    if(![0,1,7].includes(feeding))return;
-   const extras=state.slice(first+(a[0]===3?1:0));
+   const extras=state.slice(first+(a[0]>=3?1:0));
    if(!extras.every(x=>Math.abs(x)<=1e9))return;
    return {pose:{pos,aim,fov,focus,iris,shift},aspect,ev,t,e,story,roam,after,minutes,manual,play,lighting,sun,fish,extras,feeding};
  }catch{return}
@@ -93,7 +94,8 @@ export function applyView(app,shot){
  U.dissolve.value=0;
  w.view(app.pose);
  w.life.update(shot.story,shot.e,0,true,!!shot.play);
- w.life.actors.forEach((f,i)=>{
+ w.life.portraits.forEach((f,i)=>{
+   if(!shot.fish[i])return;
    const {p,q,motion}=shot.fish[i];
    f.p.fromArray(p);f.q.fromArray(q).normalize();
    f.heading.set(1,0,0).applyQuaternion(f.q);
@@ -101,6 +103,7 @@ export function applyView(app,shot){
    f.phase=motion[0];f.paddle=f.uniforms.finBeat.value;
    bendChain(f);
  });
+ w.hosts?.contact();
  if(shot.story===600)app.guide?.recall();
  w.encounters?.recall(shot.extras,sky);
 }

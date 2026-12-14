@@ -10,7 +10,7 @@ L.groups.length=0; // Only the six close fish and the shrimp affect the perch.
 import {forest} from './src/forest.js';
 w.mist=new T.Group();w.forest=forest(w);w.station=station(w);
 const cam=new T.PerspectiveCamera(43,1,.0015,115),delta=v();
-const src={silver:L.silver,copperband:L.copper,tang:L.tang,goby:L.goby,yellow:L.lemon,cleaner:w.station.cleaner,glass:w.station.tenant};
+const src={silver:L.silver,copperband:L.copper,tang:L.tang,goby:L.goby,yellow:L.lemon,cleaner:w.station.cleaner,glass:w.station.tenant,pair:w.hosts.pair[0]};
 const bad=[];
 let frames=0,checks=0;
 const output={};

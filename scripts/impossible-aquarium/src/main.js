@@ -3,6 +3,7 @@ import {makeStudies} from './studies.js';
 import {stage} from './renderer.js';
 import {v,params,clamp,cameraPose,smooth,mix,damp} from './base.js';
 import {scatter} from './fragments.js';
+import {partnership} from './hosts.js';
 import {reefLife,grow} from './garden.js';
 import {plant} from './coral.js';
 import {geology} from './geology.js';
@@ -54,6 +55,7 @@ async function boot(){
  w.prepare();
  w.plants=plant(w,w.reef);
  w.garden=grow(w,settlers);
+ w.hosts=partnership(w);
  w.encounters=encounters(w,den);
  w.prepare();
  w.fragments=scatter(w,w.reef);
@@ -278,7 +280,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.21.0';
+ const VERSION='1.22.0';
  window.reef={app,engine:w,version:VERSION,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

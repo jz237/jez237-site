@@ -59,7 +59,7 @@ float ribMask(float d,float w,float aa){
 }
 void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
  inout vec3 c,inout float alpha,inout vec3 sheen){
- float count=part==8.?(kind==3.?17.:kind==6.?14.:kind==0.||kind==7.||kind==5.?16.:15.):part==9.?7.:tag.w;
+ float count=part==8.?(kind==3.?17.:kind==6.?14.:kind==0.||kind==7.||kind==5.||kind==9.?16.:15.):part==9.?7.:tag.w;
  float coord=u*count+.5;
  float pixel=clamp(fwidth(coord),.002,2.);
  float family=floor(coord),seed=hash(vec2(family,part+kind));
@@ -227,6 +227,24 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
      }
      if(part==5.)alpha*=.513+.487*smoothstep(.08,.249,abs(u-.5));
    }
+ }
+ if(kind==9.){
+   if(part==8.){
+     // Soft orange pigment is concentrated at the shoulder and the
+     // proximal portion of each ray. Gaps between the forks stay clear.
+     float base=1.-smoothstep(.062,.53,r);
+     float pec=smoothstep(.018,.226,r);
+     float tinge=.623+.363*seed+.237*membrane+.136*salt.x;
+     vec3 shade=mix(vec3(.403,.038,.007),vec3(1.513,.164,.012),pec)*tinge;
+     c=mix(shade,vec3(1.381,.341,.028),.237*vein+.121*edge);
+     c*=.717+.473*vein+.083*webbing;
+     alpha=(.211+.37*base+.302*vein+.087*smoothstep(.846,.997,u)+.082*salt.z)
+       *(.877+.33*membrane)*(.675+.325*smoothstep(.0,.183,r));
+     alpha*=1.-smoothstep(.89,1.02,r)*(.922-.492*vein);
+   }else if(part==5.||part==6.){
+     alpha=mix(.947,.503+.368*vein,r*r);
+     c*=vec3(1.208,1.107,.773);
+   }else alpha=.926+.057*vein;
  }
  if(kind==8.&&part!=8.)alpha=mix(.823,.21+.44*vein,r);
  if(part==9.){

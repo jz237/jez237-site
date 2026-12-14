@@ -9,7 +9,7 @@ try{
  const p=await b.newPage({viewport:{width:810,height:540}});
  await p.goto(pathToFileURL(resolve('build/index.html')).href+'?still&clean');
  await p.waitForSelector('[data-ready=yes]',{timeout:35000});
- for(const name of (process.argv.length>2?process.argv.slice(2):['octopus','manta','spawn','lanterns','crown','carrier','vault','guide','surface','drop','silver','copperband','probe','goby','tang','cleaner','yellow','graze','glass','polyps','wall','torch','anemone','fan'])){
+ for(const name of (process.argv.length>2?process.argv.slice(2):['octopus','manta','spawn','lanterns','crown','carrier','vault','guide','surface','drop','silver','copperband','probe','goby','tang','cleaner','yellow','graze','glass','polyps','wall','torch','anemone','fan','pair'])){
    const print=await p.evaluate(name=>{
      const {engine:w,app}=reef;
      app.visit(name);reef.freeze();

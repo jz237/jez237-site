@@ -11,6 +11,7 @@ import aragonite from './data/skins/aragonite.webp';
 import carapace from './data/skins/carapace.webp';
 import scallop from './data/skins/scallop.webp';
 import ophiuroid from './data/skins/ophiuroid.webp';
+import cinnamon from './data/skins/cinnamon.webp';
 import silver from './data/skins/silver.webp';
 import copper from './data/skins/copper.webp';
 import regal from './data/skins/regal.webp';
@@ -25,7 +26,7 @@ import yellow from './data/skins/yellow.webp';
 // The skin is diffuse colour only. Sample in display space to separate
 // melanin, pearly guanine and reflective metallic stripe before lighting.
 export async function makeStudies(){
- const plates={0:silver,1:copper,2:regal,3:goby,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa,zoanthus,encrusted};
+ const plates={0:silver,1:copper,2:regal,3:goby,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,9:cinnamon,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa,zoanthus,encrusted};
  const loader=new T.TextureLoader();
  const result={};
  await Promise.all(Object.entries(plates).map(async([kind,src])=>{

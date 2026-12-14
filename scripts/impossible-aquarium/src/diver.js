@@ -100,12 +100,28 @@ export function diver(w,app){
    target.shift=0;target.focus=target.pos.distanceTo(f.p);
  }
  function release(){keys.clear();points.clear();previous=null;zoom=0;press=-1;pinch=0}
+ const underPointer=v();
+ // Let the brush land on a ledge at its actual depth. In open water
+ // it stays at arm's length so a drawn plankton trail remains continuous.
+ function reach(ray){
+   const stop=macro?1.57:3.74;
+   for(let t=.015;t<stop;){
+     const q=ray.at(t,underPointer);
+     if(q.y>2.56&&ray.direction.y>=0)break;
+     if(q.lengthSq()>37.)break;
+     const stone=reef.distance(q.x,q.y,q.z);
+     const open=stone>.674?stone-.594:Math.min(stone,w.garden.room(q,.186));
+     if(open<.008)return Math.max(.012,t-.006);
+     t+=clamp(.792*open,.006,.36);
+   }
+   return macro?.265:1.12;
+ }
  function stirAt(x,y,power,drag=false,save=true){
    if(!app.pose)return;
    screen.set(x/innerWidth*2-1,1-y/innerHeight*2);
    ray.setFromCamera(screen,camera);
    const inside=clearance(w.U,camera.position)<-.01;
-   let loc=inside?ray.ray.at(macro?.265:1.12,v()):touchWater(w.U,ray.ray);
+   let loc=inside?ray.ray.at(reach(ray.ray),v()):touchWater(w.U,ray.ray);
    if(!loc)return;
    const wet=w.gap(loc);
    if(!inside||wet>-.061){
@@ -120,7 +136,7 @@ export function diver(w,app){
  // Test a projected ellipsoid using the animal's actual orientation. A
  // nearby body under the pointer wins over smaller fish farther back.
  const local=v(),projected=v(),sideX=v(),sideY=v(),sideZ=v();
- const halfDepth=[.094,.274,.215,.101,.163,.159,.168,.213,.166];
+ const halfDepth=[.094,.274,.215,.101,.163,.159,.168,.213,.166,.21];
  function extent(f,axis,x,y,z,mx,my){
    local.set(x,y,z).multiplyScalar(f.size).applyQuaternion(f.q).add(f.p);
    projectToWater(local,camera.position,projected).project(camera);
@@ -224,7 +240,8 @@ export function diver(w,app){
    lastFree.copy(camera.position);
    for(let j=1;j<=n;j++){
      candidate.lerpVectors(camera.position,target.pos,j/n);
-     if(space(candidate.x,candidate.y,candidate.z)<(macro?.036:.071))break;
+     const pad=macro?.036:.071;
+     if(space(candidate.x,candidate.y,candidate.z)<pad||w.garden.room(candidate,pad)<pad)break;
      lastFree.copy(candidate);
    }
    target.pos.copy(lastFree);constrain(target.pos,macro?.032:.062);

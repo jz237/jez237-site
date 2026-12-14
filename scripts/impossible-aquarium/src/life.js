@@ -8,7 +8,7 @@ import {propel} from './spine.js';
 import {buildFish,fishBatch} from './fish.js';
 import {bed} from './geology.js';
 
-export const names=['Silverside','Copperband','Regal tang','Watchman goby','Lyretail anthias','Blue chromis','Cardinalfish','Yellow tang','Flashlight fish'];
+export const names=['Silverside','Copperband','Regal tang','Watchman goby','Lyretail anthias','Blue chromis','Cardinalfish','Yellow tang','Flashlight fish','Red-and-black anemonefish'];
 const euler=new T.Euler(),rot=new T.Quaternion(),turn=v(),banking=v(),a=v(),b=v(),c=v();
 export function face(out,dir,bank=0){
  const yaw=Math.atan2(-dir.z,dir.x),pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
@@ -450,9 +450,10 @@ export function residents(w){
      run.compose(p,rollQ,scale.setScalar(size));
      run.toArray(matrices,16*i);info.setXYZ(i,f.seed,flash,shine);
    }
-   separate(w,group,actors,clearOfReef,snap);
+   separate(w,group,w.life.portraits||actors,clearOfReef,snap);
  }
  function update(t,e,dt,snap=false,live=true){
+   w.hosts?.swim(e,dt,snap);
    const delta=.19;
    for(const f of actors){
      const {kind,seed,size,p,q,uniforms,heading}=f;
@@ -532,7 +533,7 @@ export function residents(w){
    }
    for(const g of groups)flock(g,t,e,dt,snap,live);
  }
- return {actors,groups,all,silver,copper,tang,goby,lemon,young,update,touch(p,force){
+ return {actors,portraits:actors,groups,all,silver,copper,tang,goby,lemon,young,update,touch(p,force){
    for(const f of all)startle(f,p,force);
  }};
 }
