@@ -1976,5 +1976,30 @@
       "description": "Hand-drawn limestone lithography, greasy crayon marks, inked grain, tonal washes and subtle registration on textured paper.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-13-random-image-style-cloisonn-the-sleeping-tide",
+    "title": "Cloisonné — The Sleeping Tide",
+    "tests": "; archive_slot=2026-12-13T20:20; concept=sleeping-tide-cradles-nautilus; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished richly detailed cloisonné enamel artwork, an impossible underwater lullaby seen as a sweeping asymmetrical cross-section: a great sleeping nautilus nestles in a crescent of dark seabed while a slow tide curls protectively around its chambered shell. Tiny sleeping seahorses shelter among curling sea grasses and delicate branching coral; pearl-like bubbles rise into an open field of midnight blue. Construct the entire image as fired jewel-toned enamel held within fine raised gold wire partitions, each cell slightly irregular and hand formed, polished glassy depth with subtle variations and tiny firing imperfections. Use saturated lapis, deep emerald, turquoise, pearl and warm antique gold, with sparse coral-red accents. Strong graceful curves, intricate small compartments near the shell, broad restful dark enamel above, no frame, no text, no logo, no watermark. The visual logic is a lullaby: flowing forms cradle the sleeper, rather than a realistic underwater photograph.",
+    "image": "images/2026-12-13-random-image-style-cloisonn-the-sleeping-tide.jpg",
+    "thumb": "thumbs/2026-12-13-random-image-style-cloisonn-the-sleeping-tide.webp",
+    "color": "#4e4d51",
+    "date": "2026-12-13",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "sleeping-tide-cradles-nautilus",
+      "imageSha256": "9bc839022a430bc558ba28e42b9bc4649ec93abeb1f7c51564a7b77653067279",
+      "imageDHash": "f31e6c989b8f4f31",
+      "styleFamily": "cloisonne"
+    },
+    "randomRenderingStyle": {
+      "medium": "cloisonne",
+      "description": "Fired translucent enamel contained within fine raised metal-wire cells, polished to jewel-like color and interrupted by tactile metallic partitions.",
+      "template": ""
+    }
   }
 ]
