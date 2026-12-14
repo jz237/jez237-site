@@ -110,3 +110,7 @@ Phone-sized tests use Chrome’s device emulation. They do not measure the perfo
 
 - `node qa/sim.mjs qa/shade-check.js` samples light from eight directions at 824 points on the mint anemone during feeding, disturbance and night. It checks the moving neighbours against a direct sum, repeats identical poses and records the largest change between frames. Run with `AT=189 FRAMES=300` for a shorter window around the handover.
 - `node qa/meniscus.mjs` checks where 8,192 rays land on a test gradient at distances up to 32 metres from the moving boundary. It extracts the bounded hyperbolic tangent from the released water shader and compares it with the unbounded expression. `node qa/meniscus.mjs '{"soft":true,"dir":"qa/software"}'` repeats that check on SwiftShader. The software test runs only the local diagnostic in a fresh offline page. Set `CHROME` if your executable has a different location.
+
+### Swimming and steering
+
+Run `node qa/stride.mjs` in the aquarium source folder. It checks segment lengths through complete strokes and samples a controlled turn at 60 and 120 steps per second. The three excursions in each row are percentages of total fish length at the trunk, tail stock and fan. `turn` measures how far the tail trails the head after steering begins and as it straightens again.

@@ -10,22 +10,31 @@ export function bendChain(f){
  const {kind,uniforms}=f;
  const line=uniforms.vertebrae.value;
  const t=uniforms.finPhase.value,load=uniforms.effort.value;
- const turn=uniforms.bend.value;
- const back=kind===0?.164:kind===3?.122:kind===1?.084:kind===9?.131:.061;
- const period=kind===0?10.96:kind===1?9.19:kind===3?10.3:9.72;
- const twist=kind===0?.67:kind===2?.529:kind===1?.412:kind===7?.453:kind===9?.699:.492;
- // The high, stiff shoulder holds its attitude while the caudal
- // peduncle makes a travelling bend. The fan yields on reversal.
+ const turn=uniforms.bend.value,tailLag=uniforms.tailLag.value;
+ const silver=kind===0,goby=kind===3,copper=kind===1,clown=kind===9;
+ const back=silver?.185:goby?.166:copper?.139:clown?.147:.122;
+ const period=silver?10.15:copper?8.86:goby?9.53:clown?9.39:9.14;
+ const twist=silver?.716:goby?.563:copper?.462:clown?.744:kind===7?.512:.554;
+ // The head has already committed to its new heading. Curvature
+ // reaches the narrow tail stock later. In a reversal the front and
+ // rear can therefore be leaning in opposite directions for a moment.
+ // Ease out of the stroke while coasting, but keep the tip compliant.
+ const ease=.927+.073*smooth(.095,.386,load);
+ const drive=twist*load*ease*(1.-.128*Math.min(1.,Math.abs(turn)));
  let x=start,z=0,angle=0;
  line[0].set(x,z,1,0);
  for(let j=1;j<count;j++){
    const u=start-j*delta;
-   const amp=smooth(back,-.43,u);
-   const fan=smooth(-.29,-.482,u);
-   const lag=period*(u+.146)+.255*fan;
-   const beat=twist*load*(Math.cos(t+lag)+.086*Math.sin(2*t+2*lag+.732));
-   const peel=turn*smooth(back,-.32,u);
-   const next=clamp(beat*amp*(1.-.262*fan)+peel,-1.13,1.13);
+   const amp=smooth(back,-.414,u);
+   const fan=smooth(-.30,-.51,u);
+   const wave=t+period*(u+.146)+.174*fan;
+   const beat=drive*(Math.cos(wave)+.082*Math.sin(2*wave+.732));
+   const steer=mix(turn,tailLag,smooth(.053,-.429,u));
+   const along=clamp((back-u)/(back+.404),0,1);
+   const peel=steer*along*(.87+.13*along)*smooth(0,.174,along);
+   const arc=beat*amp*(1.-.294*fan)+peel;
+   const excess=Math.max(0,Math.abs(arc)-.998);
+   const next=arc-Math.sign(arc)*excess*(1.-1./(1.+excess*4.82));
    const theta=(angle+next)*.5;
    x-=delta*Math.cos(theta);z-=delta*Math.sin(theta);
    line[j].set(x,z,Math.cos(next),Math.sin(next));
@@ -66,8 +75,14 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
    f.phase=(f.phase+dt*TAU*(rate*catchRate+(f.young?.67:0)+.487*pressure))%TAU;
    f.paddle=(f.paddle+dt*(flutter+(f.young?2.51:0.)))%TAU;
  }
- const turn=dt>0?clamp(yaw*.175/dt,-.663,.663):0;
- U.bend.value=snap?0:damp(U.bend.value,turn,8.37,dt);
+ // Integrate two responses in seconds. The leading one carries
+ // the shoulder through a turn. The second lets the fan follow it.
+ const lever=silver?.286:goby?.303:copper?.266:kind===9?.215:.258;
+ const turn=dt>0?clamp(yaw*lever/dt,-.737,.737):0;
+ const first=U.bend.value;
+ U.bend.value=snap?0:damp(first,turn,14.31,dt);
+ const compliance=(kind===9?11.63:goby?7.12:8.52)+speed*2.82;
+ U.tailLag.value=snap?0:damp(U.tailLag.value,.5*(first+U.bend.value),compliance,dt);
  const feeding=f.browse?.info;
  if(U.fanReach)U.fanReach.value=feeding?.weight?
    smooth(.008,.096,feeding.time)*(1-smooth(.116,.344,feeding.time))*feeding.weight:0;

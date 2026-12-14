@@ -178,13 +178,14 @@ uniform float kind;
  attribute vec3 schoolInfo;
  attribute vec4 swimStroke;
  vec2 directionAt(float d,float phase,float turn,float amplitude){
-   float along=min(1.,d*1.61);
-   float primary=sin(phase-d*9.36);
+   float along=min(1.,d*1.64);
+   float primary=sin(phase-d*9.04);
    float fan=smoothstep(.442,.699,d);
-   float angle=turn*along-amplitude*along*(.27+.73*along)*(primary*(1.-.52*fan)+.193*fan*cos(phase-5.76));
-   // Fifth-order local expansion for the small tangent angles.
-   float a2=angle*angle;
-   return vec2(1.-a2*(.5-a2*.041667),angle*(1.-a2*(.166667-.008333*a2)));
+   float angle=turn*along-amplitude*along*(.35+.65*along)*(primary*(1.-.52*fan)+.193*fan*cos(phase-5.76));
+   // Limit the tightest escape bends without shortening a section.
+   float over=max(abs(angle)-1.04,0.);
+   angle-=sign(angle)*over*(1.-1./(1.+over*4.7));
+   return vec2(cos(angle),sin(angle));
  }
 #endif
  uniform vec3 optic;
@@ -219,8 +220,8 @@ void main(){
     float phase=t+.397*variant;
     float d=.211-p.x;
     float scale=kind==0.?1.08:kind==8.?.893:kind==6.?.717:.921;
-    float amplitude=(.117+.748*speed)*scale;
-    float turn=.429*clamp(bend,-1.,1.);
+    float amplitude=(.126+.836*speed)*scale;
+    float turn=.557*clamp(bend,-1.,1.);
     vec2 axis=directionAt(d,phase,turn,amplitude);
     vec2 ends=directionAt(.0694318*d,phase,turn,amplitude)+directionAt(.9305682*d,phase,turn,amplitude);
     vec2 mid=directionAt(.3300095*d,phase,turn,amplitude)+directionAt(.6699905*d,phase,turn,amplitude);
@@ -586,7 +587,7 @@ void main(){
 }`;
 export function buildFish(group,U,kind,size,seed=0,light=false){
  const geo=makeModel(kind,light);
- const uniforms={...U,nibble:unit(new T.Vector4()),fanReach:unit(0),optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),brake:unit(.22),visibility:unit(1)};
+ const uniforms={...U,nibble:unit(new T.Vector4()),fanReach:unit(0),optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),tailLag:unit(0),brake:unit(.22),visibility:unit(1)};
  uniforms.stock=unit(plan(kind).rows[0][0]);
  const maps=U.coats?.value;
  uniforms.study=unit(maps?.[kind]||null);

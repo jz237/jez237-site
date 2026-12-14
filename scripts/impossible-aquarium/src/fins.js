@@ -32,20 +32,21 @@ export const articulate=/*glsl*/`
    n.x=nx;n.y+=.19*flex+.13*sin(phase+u*3.12);
    #endif
  }else if(feature.x==5.){
-   float k=t+p.x*7.9,edge=feature.z*feature.z;
+   float edge=feature.z*feature.z;
+   float k=t+p.x*7.9-.238*edge-.155*edge*abs(feature.y-.5);
    #ifdef SCHOOL
    float kick=.314+.872*speed;
    #else
    float kick=.174+.964*effort;
    #endif
-   p.z+=kick*edge*(.017*cos(k)+.005*sin(k+2.71*feature.y));
+   p.z+=kick*edge*(.0194*cos(k)+.0058*sin(k+2.71*feature.y));
    p.y*=1.+feature.z*(.047*sin(t-.57)+.108*brake-.052*speed);
-   n.x+=.142*kick*cos(k);n.y-=.087*kick*sin(k+2.71*feature.y)*edge;
+   n.x+=.169*kick*cos(k);n.y-=.095*kick*sin(k+2.71*feature.y)*edge;
  }else if(feature.x>=6.&&feature.x<10.){
-   float k=10.*p.x+t;
+   float k=9.68*p.x+t-.46*feature.z;
    float trailing=feature.z*(.59+.41*feature.z);
    float signFin=feature.x==7.?-1.:1.;
-   p.z+=(.009*sin(k)+.002*sin(22.*p.x+2.*t+.19*time))*trailing;
+   p.z+=(.0114*sin(k)+.0025*sin(22.*p.x+2.*t+.19*time))*trailing;
    p.y+=signFin*.0055*(brake-.52)*trailing;
    if(feature.x==9.)p.z+=trailing*side*(.017*brake+.0081*cos(k-.6));
    n.x+=.097*cos(k)*trailing;
