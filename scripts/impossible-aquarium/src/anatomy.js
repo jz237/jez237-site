@@ -61,8 +61,8 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
  function widthAt(x,y){return width(rowAt(x),y)}
  function plain(x,y){return width(rowAt(x),y,false)}
  function brow(x,z,t){
-   const bridge=.016*bell((x-ex)/.052)*bell(z/.032);
-   const orbit=.021*bell((x-ex)/.037)*bell((Math.abs(z)-.039)/.027);
+   const bridge=.0092*bell((x-ex)/.047)*bell(z/.027);
+   const orbit=.0098*bell((x-ex)/.034)*bell((Math.abs(z)-.032)/.021);
    return (bridge-orbit)*smooth(.38,.893,t);
  }
  function fit(x,y,origin){
@@ -181,14 +181,14 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
    // tang’s tail stalk. The narrow white sheath on the yellow tang
    // and the fold inside the regal tang’s yellow wedge have their own
    // volume, including a broad foot and a fine edge facing the head.
-   if(kind===7||kind===2){
-     const lemon=kind===7;
+   if(kind===7||kind===2||kind===10){
+     const lemon=kind===7,black=kind===10;
      const fold=(u,f)=>{
        const span=Math.max(.001,Math.sin(PI*clamp(u,0,1)))**.726;
        const t=2*f-1;
-       const x=lemon?304+70*u:336+101*u;
-       const line=lemon?570.6-1.16*span+.45*u:471.6+.91*span-1.67*u;
-       const extent=(lemon?9.61:8.79)*(.09+.91*span)*(1.18-.34*u);
+       const x=black?248+77*u:lemon?304+70*u:336+101*u;
+       const line=black?580.7-1.47*span+.44*u:lemon?570.6-1.16*span+.45*u:471.6+.91*span-1.67*u;
+       const extent=(black?11.47:lemon?9.61:8.79)*(.09+.91*span)*(1.18-.34*u);
        const [a,b]=chart.at(x,line-t*extent);
        const band=.5+.5*Math.cos(PI*t);
        const rim=bell((t+.091-.126*u)/.224);
@@ -205,7 +205,7 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
    // Small paired nares sunk into a raised, irregular rim.
    for(let i=0;i<2;i++){
      const h=copper?ex+.034+i*.0062:ex+er*(kind===2?1.402+i*.174:1.308+i*.207);
-     const y=copper?ey-.024-i*.004:ey-(goby?.027:kind===2?.019:silver?-.005:.014)-.0032*i;
+     const y=copper?ey-.024-i*.004:ey-(goby?.028:kind===10?.036:kind===2?.019:silver?-.005:.014)-.0032*i;
      const rr=(copper?.0017:silver?.00184:.00225)*(i?.61:1);
      const nose=(u,j)=>{
        const a=TAU*u,r=j*1.9;
@@ -229,8 +229,13 @@ export const breathe=/*glsl*/`
  float draw=.5+.5*sin(cycle);
  float vent=.5+.5*sin(cycle-1.93);
  vent=vent*vent*(2.2-1.2*vent);
- float forage=kind==3.?pow(.5+.5*cos((time+.075)*2.36),2.26):0.;
- float gape=(kind==1.?.0041:kind==3.?.0068:kind==0.?.0034:.0046)*(.196+draw)+.0237*forage;
+ float forage=0.,fill=0.,flow=0.;
+ #ifndef SCHOOL
+ if(kind==3.){
+   forage=scoop.x;fill=scoop.y;flow=scoop.z;
+ }
+ #endif
+ float gape=(kind==1.?.0041:kind==3.?.0068:kind==0.?.0034:.0046)*(.196+draw)+.0397*forage;
  #ifndef SCHOOL
  gape=mix(gape,nibble.y,nibble.x);
  #endif
@@ -250,12 +255,14 @@ export const breathe=/*glsl*/`
      float cheek=chin*(1.-smoothstep(-.06,.061,p.y))*(1.-smoothstep(.422,.482,p.x));
      p.z+=sign(p.z)*.0021*cheek*(.18+draw)*(1.-smoothstep(.41,.47,p.x));
      p.y-=cheek*(.0021*draw+.0051*forage);
+     p.z+=sign(p.z)*.0061*cheek*fill;
    }
  }else if(feature.x==2.||feature.x==14.){
    float lip=1.-feature.y;
    float sweep=pow(max(0.,sin(3.14159265*feature.z)),.73);
    float strength=kind==3.?.0128:kind==1.?.0106:kind==0.?.0081:.0139;
-   float amount=(.0006+strength*vent+.0065*forage)*sweep;
+   float amount=(.0006+strength*vent+.0032*fill+.0136*flow)*sweep;
+   p.z+=side*.0061*fill*lip*sweep;
    p.z+=side*amount*lip*lip;
    p.x+=amount*(.315+.17*vent)*lip;
    p.y-=.189*amount*lip;

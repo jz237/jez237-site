@@ -8,25 +8,25 @@ export function makeEye(eye,kind,widthAt,skin,body,fit){
  const advance=(widthAt(x-.002,y)-widthAt(x+.002,y))/.004;
  const slope=(widthAt(x,y-.002)-widthAt(x,y+.002))/.004;
  const goby=kind===3;
- const axis=v(clamp(advance,.077,goby?.289:.51),clamp(slope,.011,goby?.74:.44),1).normalize();
+ const axis=v(clamp(advance,.077,goby?.289:.51),clamp(slope,.011,goby?.612:.44),1).normalize();
  const localX=v(axis.z,0,-axis.x).normalize();
  const localY=v().crossVectors(axis,localX);
- const surgeon=kind===2||kind===7;
- const centre=v(x,y,widthAt(x,y)+(goby?.18:surgeon?-.051:-.064)*R);
- const rise=goby?.602:kind===1?.452:kind===0?.498:surgeon?.403:.504;
+ const surgeon=kind===2||kind===7||kind===10;
+ const centre=v(x,y,widthAt(x,y)+(goby?.024:surgeon?-.051:-.064)*R);
+ const rise=goby?.478:kind===1?.452:kind===0?.498:surgeon?.403:.504;
  const spot=(a,r,h)=>centre.clone().addScaledVector(localX,Math.cos(a)*R*r)
        .addScaledVector(localY,Math.sin(a)*R*r).addScaledVector(axis,h*R);
  const depth=r=>rise*Math.sqrt(Math.max(.0,1-.893*r*r))-.116;
  function rim(u,t){
    const a=u*TAU;
    const b=Math.sin(a);
-   const r=mix(.903,(goby?1.427:kind===1?1.204:surgeon?1.57:1.313)+.038*b,t)+.024*Math.cos(3*a)*t;
+   const r=mix(.903,(goby?1.433:kind===1?1.204:surgeon?1.57:1.313)+.038*b,t)+.024*Math.cos(3*a)*t;
    const height=.049+.044*Math.exp(-((t-.226)**2)*63)+.037*Math.max(0,b)+.011*Math.sin(6.*a);
    const p=spot(a,r,surgeon?height*.777:height);
    // A high-set eye curves up over the head. Take the outer ring
    // down the forehead to a point just below the skin on its own side.
    const anchor=fit(p.x,p.y,p);
-   p.lerp(anchor,smooth(goby?.18:surgeon?.012:.14,goby?1.:surgeon?.858:.93,t));
+   p.lerp(anchor,smooth(goby?.024:surgeon?.012:.14,goby?1.:surgeon?.858:.93,t));
    if(goby){
      const top=smooth(-.04,.83,b);
      p.y+=.0013*top*Math.sin(Math.PI*t);
@@ -113,8 +113,11 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  float watch=(kind==3.?.719:.61)*time+.143*sin(.613*time+variant*2.43)+seed;
  vec2 shift=glance(watch,seed)*vec2(.225,.162);
  shift+=vec2(.037,.014)+.016*vec2(sin(time*1.67+seed),sin(time*.916+variant));
- if(kind==3.)shift*=1.37;
  #ifndef SCHOOL
+ if(kind==3.){
+    shift*=vec2(.924,.797);
+    shift+=vec2(.016,-.068)*scoop.x;
+ }
  // Fix on the next feeding site before the start of a reach.
  shift=mix(shift,vec2(.153,kind==1.?-.068:-.103)+.164*shift,nibble.w);
  #endif
@@ -125,6 +128,7 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  float pupil=length(pupilAt);
  float cut=kind==2.?.541:kind==3.?.476:kind==1.?.522:kind==7.?.489:.54;
  if(kind==8.)cut=.688;
+ if(kind==10.)cut=.562;
  if(kind==9.)cut=.498;
  if(kind==5.)cut=.446;
  float pupilR=cut+.033*(1.-day);
@@ -138,8 +142,9 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  float sheet=sat(.43+streaks.y*1.07+speck.x*.83+.18*cos(a-1.4));
  vec3 gold=mix(vec3(.151,.037,.005),vec3(1.187,.431,.046),sheet);
  vec3 tin=mix(vec3(.194,.201,.137),vec3(1.056,.946,.769),sheet);
- vec4 ref=kind==2.?vec4(1451.,368.,43.,43.):kind==3.?vec4(1996.,248.,54.,51.):
+ vec4 ref=kind==2.?vec4(1451.,368.,43.,43.):kind==3.?vec4(1977.,220.,55.,53.):
       kind==0.?vec4(1989.,362.,62.,61.):kind==7.?vec4(1172.,482.,43.,43.):vec4(1141.,501.,40.,39.);
+ if(kind==10.)ref=vec4(1141.,444.,26.,26.);
  if(kind==4.)ref=vec4(1521.,424.,47.,45.);
  if(kind==5.)ref=vec4(1494.,438.,55.,54.);
  if(kind==6.)ref=vec4(1341.,487.,65.,64.);
@@ -153,7 +158,8 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  vec3 pigment;
  if(kind==2.)pigment=surf*.448+tin*vec3(.027,.024,.044);
  else if(kind==0.)pigment=mix(surf*vec3(1.193,1.039,.952),tin,.463);
- else if(kind==3.)pigment=mix(surf,mix(tin,gold,.55),.45);
+ else if(kind==3.)pigment=surf*vec3(1.049,1.018,.844)+.074*tin;
+ else if(kind==10.)pigment=surf*.483+vec3(.047,.016,.006)*(.663+.481*speck.r);
  else if(kind==7.)pigment=mix(surf,gold,.412)*vec3(.831,1.159,.855)
    +vec3(.327,.213,.036)*peak((r-.816)*8.18)*(.6+glints);
  else if(kind==4.)pigment=surf*vec3(1.37,.87,1.09)+.076*gold;
@@ -165,7 +171,7 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  float thread=r+.017*streaks.r+.009*speck.g;
  float edge=length(p);
  float fleck=glints*glints*fine*band(thread,.733,.154,.162);
- float warm=kind==2.?.18:kind==0.?.712:1.;
+ float warm=kind==10.?.113:kind==3.?.321:kind==2.?.18:kind==0.?.712:1.;
  vec3 stroma=pigment*(1.+.82*streaks.b+radial+.32*fine*speck.z);
  stroma*=darkness*(.42+.68*band(thread,.691,.093,.211));
  stroma+=tin*vec3(1.,.976,.953)*fleck*warm;
@@ -195,5 +201,12 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  sheen+=.32*rolling+vec3(.094,.122,.151)*aura*(.17+.27*lit)+vec3(.083,.078,.067)*glisten*.136;
  sheen+=vec3(.917,1.06,1.13)*point*(.437+.473*lit);
  sheen*=1.-.827*smoothstep(.826,.99,edge);
+ if(kind==3.){
+   // The high orbit shelters the cornea beneath a speckled fold.
+   float lid=smoothstep(.26,.98,p.y+.13*p.x+.18*p.x*p.x);
+   c*=1.-.534*lid;
+   sheen*=.297-.223*lid;
+ }
+ if(kind==10.)sheen*=.532;
 }
 `;

@@ -17,7 +17,7 @@ export function lighting(){
     sunMat:unit(new T.Matrix4()), shOn:unit(0), capture:unit(0), mirror:unit(black),
     mirrorVP:unit(new T.Matrix4()), eyeSize:unit(new T.Vector2()), wCam:unit(new T.Matrix4()),invP:unit(new T.Matrix4()),
     sandImage:unit(black),sandStrength:unit(0),sandSun:unit(new T.Matrix4()),
-    watchman:unit(Array.from({length:5},()=>new T.Vector4())),vault:unit(new T.Vector4()),porter:unit(Array.from({length:10},()=>v())),
+    scoop:unit(new T.Vector4()),watchman:unit(Array.from({length:5},()=>new T.Vector4())),vault:unit(new T.Vector4()),porter:unit(Array.from({length:10},()=>v())),
     visitor:unit(new T.Vector4()),cleft:unit(new T.Vector4(0,0,0,0)),grips:unit(Array.from({length:58},()=>new T.Vector4())),
     pulses:unit(Array.from({length:8},()=>new T.Vector4(0,1,0,100))),
     impulses:unit(new Float32Array(8)), pulseCount:unit(0), pulseTime:unit(0), activeTouch:unit(new T.Vector4(0,0,0,0)),

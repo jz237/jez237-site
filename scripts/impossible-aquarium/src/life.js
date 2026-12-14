@@ -4,12 +4,14 @@ import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js'
 import {anticipate,separate} from './school.js';
 import {browsing} from './forage.js';
 import {perch} from './perch.js';
+import {aimAt,rollAt,scoopAt,sit} from './scoop.js';
 import {propel} from './spine.js';
+import {steer,travel} from './swimming.js';
 import {buildFish,fishBatch} from './fish.js';
 import {bed} from './geology.js';
 
-export const names=['Silverside','Copperband','Regal tang','Watchman goby','Lyretail anthias','Blue chromis','Cardinalfish','Yellow tang','Flashlight fish','Red-and-black anemonefish'];
-const euler=new T.Euler(),rot=new T.Quaternion(),turn=v(),banking=v(),a=v(),b=v(),c=v();
+export const names=['Silverside','Copperband','Regal tang','Diamond watchman goby','Lyretail anthias','Blue chromis','Cardinalfish','Yellow tang','Flashlight fish','Red-and-black anemonefish','Black tang'];
+const euler=new T.Euler(),rot=new T.Quaternion(),turn=v(),c=v();
 export function face(out,dir,bank=0){
  const yaw=Math.atan2(-dir.z,dir.x),pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
  out.setFromEuler(euler.set(bank,yaw,pitch,'YZX'));return out;
@@ -57,11 +59,19 @@ function wander(t,kind,seed){
  }
  if(kind===2)return v(1.56+1.38*Math.cos(.91*a),-.69+.76*Math.sin(.33*t+seed),2.32+.72*Math.sin(.91*a));
  if(kind===3){
-   const x=-.138+.051*Math.cos(t*.31),z=1.721+.052*Math.cos(t*.46+1.2);
-   let angle=.26+.18*Math.cos(t*.38),tip=bed(x-.11,z+.11*angle);
-   let feed=Math.pow(.5+.5*Math.cos(t*2.36),2.26);
-   let y=Math.max(bed(x,z)+.042,tip+.032)+.014*(1.-feed);
-   return v(x,y,z);
+   const {dig,rear}=scoopAt(t);
+   const reach=.008*dig-.005*rear;
+   const x=-.121+.044*Math.cos(t*.279)-reach,z=1.716+.047*Math.cos(t*.396+1.22);
+   return v(x,0,z+aimAt(t)*reach);
+ }
+ if(kind===10){
+   // A long pass across the outside shoulder. The two turns have a
+   // different width so the fish can coast around the nearer outcrop.
+   const u=(t-326.81)*.1318+.084*Math.sin(.237*t+.591);
+   const x=-.15+3.27*Math.sin(u);
+   const z=2.369+1.146*Math.cos(u)+.473*Math.sin(.0876*t+.612);
+   const lift=.517+.469*Math.cos(.1119*t+.6)+.205*Math.sin(u*2.1+.46);
+   return v(x,lift+.358*smooth(.3,1.32,2.03-z),z);
  }
  if(kind===7)return v(.18+2.98*Math.cos(t*.152+seed),.41+.71*Math.sin(t*.24+seed),2.05+.69*Math.cos(t*.241));
  return v(3.75*Math.cos(a),1.34+.4*Math.sin(t*.32+seed),3.61*Math.sin(a));
@@ -105,21 +115,22 @@ function natural(w,fish,e,p){
    p.addScaledVector(c.subVectors(perch,spot.surface).normalize(),.039+.012*bite);
    p.x+=.014*bite*Math.sin(e*1.71);
  }
- if(kind===7||spot){
+ if(kind===7||kind===10||spot){
    const tuck=1-smooth(.078,.518,dawn);
    if(tuck>0){
-     p.lerp(kind===1?v(-2.14,-2.51,-.76):kind===2?v(1.563,-2.512,1.029):v(-1.73,-2.21,.349),tuck);
+     p.lerp(kind===1?v(-2.14,-2.51,-.76):kind===2?v(1.563,-2.512,1.029):kind===10?v(-2.35,-.65,2.65):v(-1.73,-2.21,.349),tuck);
      if(kind===2)p.z+=4.9*tuck*(1.-tuck);
    }
  }
  return p;
 }
 export function dig(w,p,e,dir){
- const az=.26+.18*Math.cos(e*.38);
- const lip=w.reef.sandTop(p.x-.11,p.z+.11*az);
- const feed=Math.pow(.5+.5*Math.cos((e+.075)*2.36),2.26);
- const tail=w.reef.sandTop(p.x+.095,p.z-.095*az);
- return dir.set(-1.,mix(.919*(lip-tail)/.206+.033,(lip+.0111-p.y)/.107,feed),az);
+ const az=aimAt(e),k=1/Math.hypot(1,az);
+ const lip=w.reef.sandTop(p.x-.113*k,p.z+.113*k*az);
+ const {dig:feed,rear}=scoopAt(e);
+ const tail=w.reef.sandTop(p.x+.063*k,p.z-.063*k*az);
+ const survey=.864*(lip-tail)/.176+.047+.081*rear+.017*Math.sin(1.924*e);
+ return dir.set(-k,mix(survey,(lip-.0032-p.y)/.111,feed),az*k);
 }
 export function watchman(w,e){
  return storyPos(w,w.life.goby,e,e);
@@ -145,7 +156,10 @@ function storyPos(w,fish,t,e){
      p.x+=.691*Math.sin(theta);p.y+=.064*Math.sin(theta*1.78);
      p.z+=.263*(Math.cos(theta)-1.);
    }
-   if(fish.young){p.add(v(-.367,-.076,.041));p.x+=.036*Math.sin(e*1.92);p.y+=.031*Math.sin(e*1.73)}
+   if(fish.young){p.add(v(-.367,-.076,.041));
+     // Take the upper channel over the spurs. It has room for a long
+     // horizontal escape arc without a collision correction.
+     p.y+=.532*gate(t,51,73,403,428);p.x+=.036*Math.sin(e*1.92);p.y+=.031*Math.sin(e*1.73)}
  }else if(kind===1){
    const follow=gate(t,40,54,143,160);
    if(follow>0)p.lerp(v(...key(t,copperTrack)),follow);
@@ -161,20 +175,16 @@ function storyPos(w,fish,t,e){
  if(!fish.young&&kind!==3&&kind!==0){
    const rest=Math.max(gate(t,382+5*seed,406+3*seed,442,461),gate(t,500,516,542,558));
    if(rest>0){
-     p.lerp(kind===1?v(-2.14,-2.51,-.76):kind===2?v(1.563,-2.512,1.029):v(-1.73,-2.21,.349),rest);
+     p.lerp(kind===1?v(-2.14,-2.51,-.76):kind===2?v(1.563,-2.512,1.029):kind===10?v(-2.35,-.65,2.65):v(-1.73,-2.21,.349),rest);
      if(kind===2)p.z+=4.9*rest*(1.-rest);
      if(kind===1&&t>=500)p.z+=3.92*rest*(1.-rest);
    }
  }
  if(kind===2&&t>364&&t<411)p.lerp(v(...key(t,bedTime)),gate(t,364,376,406,411));
  if(kind===3){
-   const angle=.26+.18*Math.cos(e*.38),x=p.x+.089,z=p.z;
-   const fold=.5+.5*Math.cos(e*2.36);
-   let pivot=w.reef.sandTop(x,z)+.0242;
-   const lip=w.reef.sandTop(x-.11,z+.11*angle);
-   const tail=w.reef.sandTop(x+.095,z-.095*angle);
-   pivot=Math.max(pivot,.5*(lip+tail)+.0236,lip+.0051)+.0033*(1-fold*fold);
-   return p.set(x,pivot,z);
+   const x=p.x+.089,z=p.z;
+   const {dig,rear}=scoopAt(e);
+   return p.set(x,w.reef.sandTop(x,z)+.0212+.0016*(1-dig)+.0017*rear,z);
  }
  if(fish.young&&t>=30&&t<52){
    p.lerp(wander(e,0,2).multiplyScalar(.934),1-smooth(30,52,t));
@@ -182,7 +192,10 @@ function storyPos(w,fish,t,e){
  }
  if(w.roam>0&&!(kind===0&&(t<30||t>=574))){
    const wild=natural(w,fish,e,wander(e,kind,seed*TAU));
-   if(fish.young)wild.multiplyScalar(.87);
+   if(fish.young){
+     wild.multiplyScalar(.87);
+     wild.y+=.704;
+   }
    p.lerp(wild,w.roam);
  }
  const still=kind===2?gate(t,173,179,203,208):0;
@@ -207,7 +220,7 @@ export function projectToWater(p,eye,out=v()){
 
 // Repel the body from the sampled limestone SDF, neighbouring colonies and the surface.
 // A second pass accounts for the nose when an animal leans in to feed.
-const push=v(),dir=v(),look=v(),old=v(),home=v(),now=v(),goal=v(),bias=v(),rollQ=new T.Quaternion();
+const flow=v(),push=v(),dir=v(),look=v(),home=v(),now=v(),goal=v(),bias=v(),rollQ=new T.Quaternion();
 const westDen=v(-2.84,-2.61,2.17);
 export function clearOfReef(w,p,r,flowers=true){
  if(p.distanceToSquared(westDen)<(.37+r)**2){
@@ -276,6 +289,7 @@ export function residents(w){
  }
  const silver=add(0,.433,.21),copper=add(1,.486,.67),tang=add(2,.503,.43),goby=add(3,.236,.34),lemon=add(7,.376,.91);
  const young=add(0,.171,.91);young.young=true;
+ const black=add(10,.496,.586);
  for(const f of actors)if(feeding[f.kind])f.browse=browsing(w,f,feeding[f.kind]);
  const groups=[];
  function school(kind,N,area){
@@ -296,7 +310,8 @@ export function residents(w){
  school(5,16,[-1.936,-1.69,1.782]);
  school(6,11,[-1.819,-2.277,-.933]);
  school(8,14);
- const all=actors.concat(...groups.map(g=>g.swimmers));
+ // Keep previously shared fish indices in their original order.
+ const all=actors.slice(0,-1).concat(...groups.map(g=>g.swimmers),black);
  const run=new T.Matrix4(),scale=v(),tmpHeading=v(),start=v(),nv=v(),sep=v();
  // A moving water-space spine with fixed individual lanes. Fish aim at a small patch
  // ahead of the spine, sample nearby flockmates and turn with different latencies.
@@ -413,17 +428,19 @@ export function residents(w){
      goal.addVectors(target,f.offset).sub(p);
      nv.addScaledVector(goal,4.5).clampLength(0,kind===0?2.34:1.4);
      if(snap)f.vel.copy(nv);else {
-       f.vel.lerp(nv,1-Math.exp(-dt/(.016+f.lag*.21)));
-       p.addScaledVector(f.vel,dt);
+       // A separation request is a steering cue. Both the rate of
+       // acceleration and the time to reach the new course are finite.
+       const rate=1-Math.exp(-dt/(.051+f.lag*.143));
+       const limit=(kind===0?7.61:4.46)+2.6*f.urge.length();
+       goal.subVectors(nv,f.vel).multiplyScalar(rate).clampLength(0,limit*dt);
+       p.addScaledVector(f.vel,dt).addScaledVector(goal,.5*dt);
+       f.vel.add(goal);
        clearOfReef(w,p,size*.37,kind!==0||p.y<1.85);
      }
      const effort=clamp(f.vel.length()/Math.max(size*4.36,.53),0,1);
-     const yaw=(heading.z*f.vel.x-heading.x*f.vel.z)/Math.max(.165,f.vel.length());
-     if(f.vel.lengthSq()>.0014){
-       face(rot,f.vel,.158*Math.sin(e*1.2+f.seed*21));
-       if(snap)q.copy(rot);else q.slerp(rot,1-Math.exp(-dt*10.5));
-       heading.copy(forward).applyQuaternion(q);
-     }
+     const authority=smooth(.049,.169,f.vel.length());
+     const steering=steer(f,f.vel,.106*Math.sin(e*1.2+f.seed*21),dt,snap,authority);
+     const yaw=dt?clamp(steering*.191/dt,-.924,.924):0;
      const flash=kind===0?(1-w.roam)*Math.exp(-(((t-348.30+f.dl*2.29-f.lag)/.65)**2)):0;
      const night=kind===0?gate(t,502,509,521,529)*(1-w.roam):0;
      let shine=night*(.49+.51*Math.cos(t*1.735+f.dl*4.68+f.seed*.72));
@@ -452,9 +469,14 @@ export function residents(w){
    }
    separate(w,group,w.life.portraits||actors,clearOfReef,snap);
  }
+ let lastStory=0;
  function update(t,e,dt,snap=false,live=true){
    w.hosts?.swim(e,dt,snap);
-   const delta=.19;
+   const delta=.206;
+   // A portrait may hold the old story clock while water time runs.
+   // Only include a derivative of the track when that clock is moving.
+   const storyRate=live&&!snap&&dt>0?clamp((t-lastStory)/dt,-1,1):live?1:0;
+   lastStory=t;
    for(const f of actors){
      const {kind,seed,size,p,q,uniforms,heading}=f;
      if(snap){f.urge.setScalar(0);f.offset.setScalar(0);f.phase=(e*5.3+seed*TAU)%TAU;f.paddle=(e*8.369+seed*36.87)%TAU}
@@ -465,17 +487,19 @@ export function residents(w){
        now.copy(w.guide.pos);
      }else now.copy(locate(w,f,t,e)).add(f.offset);
      if(f.offset.lengthSq()>.00004&&kind!==3&&now.y>-4)clearOfReef(w,now,size*.39);
-     if(!snap&&dt>0&&w.roam>0&&kind!==3&&!(kind===0&&(t<30||t>=574))){
-       const distance=p.distanceTo(now),limit=dt*(kind===0?1.4:.749);
-       if(distance>limit){
-         now.lerp(p,1.-limit/distance);
-         clearOfReef(w,now,size*.405);
-       }
-     }
-     if(!snap&&dt>0)f.vel.subVectors(now,p).multiplyScalar(1/dt);else f.vel.setScalar(0);
-     p.copy(now);
      const clean=kind===2?gate(t,169,177,202,206)*(1.-smooth(.0,.12,w.roam)):0;
-     dir.copy(locate(w,f,t+delta,e+.19)).sub(locate(w,f,t-delta,e-.19)).multiplyScalar(1/.38);
+     if(guiding||kind===3){
+       if(!snap&&dt>0)f.vel.subVectors(now,p).multiplyScalar(1/dt);else f.vel.setScalar(0);
+       p.copy(now);f.centre?.copy(now);dir.copy(f.vel);
+     }else{
+       const a=delta*(kind===7&&w.yellowPerch!=null?1:storyRate);
+       flow.copy(locate(w,f,t+a,e+delta)).sub(locate(w,f,t-a,e-delta)).multiplyScalar(.5/delta);
+       flow.addScaledVector(f.urge,.91).addScaledVector(f.offset,-.71);
+       travel(f,now,flow,dt,snap);
+       if(!snap&&p.distanceToSquared(now)>.000361&&!(kind===0&&(t<30||t>=568)))
+          clearOfReef(w,p,size*.349);
+       dir.lerpVectors(f.vel,flow,.328);
+     }
      if(kind===0&&(t<8||t>591)){
        dir.x=Math.max(.115,dir.x);dir.z*=.37;dir.y*=.195;
        if(w.finalSwim!==undefined&&t>=600){
@@ -489,12 +513,14 @@ export function residents(w){
        dir.y=clamp(dir.y,-pitch,pitch);
      }
      if(kind===3)dig(w,p,e,dir);
+     let attending=0;
      if(w.roam>0&&kind!==3&&!(kind===0&&(t<30||t>=574))){
-       if(f.vel.lengthSq()>.0008)dir.lerp(f.vel,1.-smooth(.08,.44,w.roam));
+       if(f.vel.lengthSq()>.0008)dir.lerp(f.vel,.31*(1.-smooth(.08,.44,w.roam)));
        const spot=feeding[kind];
        if(spot&&w.U.day.value>.38){
          const k=smooth(.364,.133,p.distanceTo(spot.perch))*w.roam;
          if(k>0){
+           attending=k;
            look.subVectors(spot.surface,p);look.y+=kind===2?.019:.012;
            const l=dir.length();
            dir.lerp(look.setLength(Math.max(.063,l)),k);
@@ -502,18 +528,21 @@ export function residents(w){
        }
      }
      if(guiding)dir.copy(w.guide.direction);
-     dir.addScaledVector(f.urge,.91);
-     let speed=Math.min(1,Math.max(dir.length(),f.vel.length()*.72)/(.3+size*.54));
+     let speed=kind===3?.096:Math.min(1,(f.vel.length()*.824+Math.min(1,dir.length())*.176)/(.27+size*.53));
      if(kind===0&&t>442&&t<444)speed=Math.max(speed,gate(t,442.35,442.86,443.24,443.84));
      let stand=Math.max(clean,1-smooth(.06,.38,speed));
-     let bank=.057*Math.sin(e*1.32+seed*62)+clean*.35;
-     if(!live&&kind!==3&&speed<.175)dir.lerp(heading,(1.-speed/.175)*.68);
+     let bank=(kind===3?.014:.044)*Math.sin(e*1.32+seed*62)+clean*.35;
      if(clean)dir.lerp(look.set(1,.247,.016),clean);
-     if(dir.lengthSq()>.0001){
-       face(rot,dir,bank);turn.copy(heading);if(snap)q.copy(rot);else q.slerp(rot,1-Math.exp(-dt*(kind===3?11.83:5.12)));
-       heading.copy(forward).applyQuaternion(q);
-       turn.cross(heading);
-     }else turn.setScalar(0);
+     const authority=guiding||kind===3||kind===0&&(t<10||t>591)?1:
+        Math.max(clean,attending,smooth(.035,.127,dir.length()));
+     if(kind===3){
+       // The rake of the substrate sets the angle of this fish. Keep
+       // contact exact across frame rates, including when seeking.
+       turn.copy(heading);face(q,dir,rollAt(e));
+       heading.copy(forward).applyQuaternion(q);turn.cross(heading);
+       if(snap)turn.y=0;
+       sit(f,e);
+     }else turn.y=steer(f,dir,bank,dt,snap,authority);
      if(w.roam>.12&&(kind===1||kind===2)){
        const lip=look.copy(p).addScaledVector(heading,f.size*.486);
        lip.y-=kind===2?.018:.011;
@@ -533,7 +562,7 @@ export function residents(w){
    }
    for(const g of groups)flock(g,t,e,dt,snap,live);
  }
- return {actors,portraits:actors,groups,all,silver,copper,tang,goby,lemon,young,update,touch(p,force){
+ return {actors,portraits:actors,groups,all,silver,copper,tang,goby,lemon,young,black,update,touch(p,force){
    for(const f of all)startle(f,p,force);
  }};
 }

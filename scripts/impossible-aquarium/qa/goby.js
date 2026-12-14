@@ -5,6 +5,7 @@ import {smooth} from './src/base.js';
 import {makeModel} from './src/fish.js';
 import {rubbleHeights} from './qa/shell-height.js';
 const rocks=process.env.SHELLS?rubbleHeights(w,r):null;
+import {scoopAt,sit,rollAt} from './src/scoop.js';
 const {goby}=L;
 const {position,feature}=makeModel(3,false).body.attributes;
 const hz=Number(process.env.HZ)||30,duration=Number(process.env.DURATION)||240,jumps=!!process.env.CUT;
@@ -24,12 +25,12 @@ for(let i=0;i<position.count;i++){
 let low=100,bottom=null,digging=0,sifts=0;
 for(let i=0;i<=duration*hz;i++){
  const e=i/hz,p=goby.p.copy(watchman(w,e));
- face(Q,dig(w,p,e,dir),.057*Math.sin(e*1.32+goby.seed*62));
- goby.q.slerp(Q,jumps||i===0?1:1.-Math.exp(-11.83/hz));
+ face(goby.q,dig(w,p,e,dir),rollAt(e));
+ sit(goby,e);
  perch(w,p,goby.q,e);
- const forage=Math.pow(.5+.5*Math.cos((e+.075)*2.36),2.26);
+ const {open:forage}=scoopAt(e);
  const draw=.5+.5*Math.sin(5.91*e+7.36*goby.seed+.526*Math.sin(1.687*e+11.12*goby.seed)+.24*Math.sin(e*.713+3));
- const gape=.0068*(.196+draw)+.0237*forage;
+ const gape=.0068*(.196+draw)+.0397*forage;
  let bodyGap=1,snout=1,under=1;
  for(const [q,u,r0] of points){
    point.copy(q);

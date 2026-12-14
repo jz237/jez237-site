@@ -12,7 +12,8 @@ const fans={
  0:[.024,16,[[43,-36],[94,-47],[141,-51],[162,-38],[174,-23],[179,-5],[163,8],[124,17]]],
  1:[.047,15,[[31,-68],[65,-91],[102,-91],[133,-67],[149,-32],[156,4],[144,38],[122,61],[87,76]]],
  2:[.049,15,[[34,-48],[72,-61],[111,-57],[142,-38],[162,-15],[173,16],[181,42],[183,67],[174,77],[161,79]]],
- 3:[.044,17,[[59,-64],[103,-76],[146,-76],[186,-64],[211,-43],[214,-22],[199,1],[174,16],[142,34]]],
+ 3:[.045,17,[[36,-56],[68,-77],[102,-82],[131,-76],[152,-56],[155,-34],[151,-5],[135,19],[108,32],[69,33]]],
+ 10:[.04,16,[[29,-41],[57,-51],[84,-47],[103,-33],[114,-7],[120,24],[117,55],[103,68],[82,67],[62,57]]],
  7:[.049,16,[[48,-71],[97,-84],[133,-75],[172,-49],[191,-18],[196,19],[187,46],[165,68],[130,79]]]
 };
 export function paired(kind,chart,profile,widthAt,skin,fin,body,distant=false){
@@ -79,7 +80,13 @@ vec3 feather(vec3 arm,float u,float w,float side,float brake,float speed,float t
  float cup=(.194+.346*grip)*(u-.537)*twist+.217*sin(cue+u*2.97)*w*w;
  float theta=spread+cup;
  float pitch=.217*twist+.131*sin(cue+1.69*u)+.134*turn*side;
- if(kind==3.)pitch-=.107;
+ if(kind==3.){
+   // The lower rays are props. A small wave passes along the margin
+   // while the upper half fans the gill opening.
+   float loose=smoothstep(.07,.88,u);
+   theta=.567+.108*loose+(.042+.208*loose)*load+.081*cup+.178*turn*side;
+   pitch=-.034+.061*loose+(.014+.107*loose)*twist;
+ }
  // Present the gill to the cleaner while holding the other side open.
  if(kind==2.&&side>0.){
    theta=mix(theta,-.129+.117*load+.417*cup,care);
@@ -93,7 +100,7 @@ vec3 feather(vec3 arm,float u,float w,float side,float brake,float speed,float t
  #endif
  theta=max(-.251,theta);
  float ca=cos(theta),sa=sin(theta),cp=cos(pitch),sp=sin(pitch);
- float dy=arm.y*(1.-w*(1.-grip)*(.32+.33*speed));
+ float dy=arm.y*(1.-w*(1.-grip)*(kind==3.?.092:.32+.33*speed));
  float down=arm.x*sp+dy*cp;
  float run=arm.x*cp-dy*sp;
  return vec3(arm.z*sa-run*ca,down,side*(run*sa+arm.z*ca));

@@ -21,7 +21,7 @@ export const storyTime=t=>!feature?t:t>=1660?t-1200:t>=1240?459:t>=1080?t-780:t>
 export const chapters=feature?[...acts.map(([t,title])=>[runningTime(t),title]),...day,...night].sort((a,b)=>a[0]-b[0]):acts;
 const index=[
  // Entrance to the reef, then a close look at how each fish eats.
- [300,'dayChannel'],[320,'coins'],[332,'yellow'],[345,'graze'],
+ [300,'dayChannel'],[320,'rostrum'],[332,'yellow'],[345,'graze'],
  [362,'shoulder'],[377,'probe'],[396,'cleaner'],[408,'wash'],
  // A single face of limestone, moving from colony to individual.
  [420,'wall'],[442,'torch'],[458,'shelves'],[475,'fan'],

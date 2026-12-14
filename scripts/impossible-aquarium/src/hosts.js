@@ -3,9 +3,10 @@
 // That keeps the shelter, their resting places and the independent
 // camera together even where the rock leans over the channel.
 import * as T from 'three';
-import {v,up,forward,TAU,smooth,gate,mix,damp,clamp} from './base.js';
+import {v,up,TAU,smooth,gate,mix,damp,clamp} from './base.js';
 import {buildFish} from './fish.js';
 import {propel} from './spine.js';
+import {steer} from './swimming.js';
 import {face} from './life.js';
 import {cushions} from './ampullae.js';
 import {bearing,provision} from './sharing.js';
@@ -36,10 +37,13 @@ export function partnership(w){
    all.push(f);
    return f;
  });
- w.life.portraits=actors.concat(pair);
+ // Keep the first eight slots compatible with older photograph links.
+ const {black}=w.life;
+ w.life.portraits=actors.filter(f=>f!==black).concat(pair,black);
+ all.push(...all.splice(all.indexOf(black),1));
  const volume=w.U.companions.value;
- const old=v(),wake=v(),here=v(),back=v(),ahead=v(),desired=v();
- const rot=new T.Quaternion();
+ const wake=v(),here=v(),back=v(),ahead=v(),desired=v();
+
  // Two irregular ovals. The pair can turn at the ends without coming
  // to a dead stop. On slower passes one dips to brush its flank against
  // a shoulder of the anemone while its neighbour stays in the current.
@@ -93,7 +97,7 @@ export function partnership(w){
  function swim(e,dt,snap){
    const dark=1.-smooth(.016,.651,w.U.day.value);
    for(let i=0;i<2;i++){
-     const f=pair[i],{seed,p,q,heading}=f;
+     const f=pair[i],{seed,p,heading}=f;
      if(snap){
        f.fright=0;f.startled=e-12;f.urge.setScalar(0);
        f.phase=(e*10.613+seed*TAU)%TAU;f.paddle=(e*18.14+seed*42.)%TAU;
@@ -134,11 +138,7 @@ export function partnership(w){
      desired.normalize();
      const attention=Math.sin(age*2.814+seed*31.);
      const brush=.095*Math.cos(age*4.18)+.17*Math.sin(age*1.327);
-     face(rot,desired,brush+.087*attention);
-     old.copy(heading);
-     if(snap)q.copy(rot);else if(dt>0)q.rotateTowards(rot,Math.min(8.44*dt,q.angleTo(rot)*(1.-Math.exp(-dt*12.48))));
-     heading.copy(forward).applyQuaternion(q);
-     const bend=wake.crossVectors(old,heading).y;
+     const bend=steer(f,desired,brush+.082*attention,dt,snap);
      const speed=clamp(f.vel.length()/(f.size*2.28)+.14*hover+.344*f.fright,.075,1.);
      propel(f,e,dt,snap,speed,hover,bend);
    }

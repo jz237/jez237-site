@@ -20,9 +20,14 @@ export function paddlePoint(P,U,side,u,j,p,start,fold){
    const reach=U.fanReach?.value||0;
    const blade=mix(spread+cup,-.129+.117*load+.417*cup,fold);
    const pitch0=mix(.217*spin+.131*sin(cue+1.69*u)+.134*bend*side-(kind===3?.107:0),-.601+.109*spin,fold);
-   const theta=Math.max(-.251,mix(blade,1.223+.113*side+.24*cup,reach));
-   const pitch=mix(pitch0,-.166+.17*spin,reach);
-   const dy=(p.y-start.y)*(1.-w*(1.-grip)*(.32+.33*vel));
+   let theta=Math.max(-.251,mix(blade,1.223+.113*side+.24*cup,reach));
+   let pitch=mix(pitch0,-.166+.17*spin,reach);
+   if(kind===3){
+     const a=Math.max(0,Math.min(1,(u-.07)/.81)),loose=a*a*(3-2*a);
+     theta=.567+.108*loose+(.042+.208*loose)*load+.081*cup+.178*bend*side;
+     pitch=-.034+.061*loose+(.014+.107*loose)*spin;
+   }
+   const dy=(p.y-start.y)*(1.-w*(1.-grip)*(kind===3?.092:.32+.33*vel));
    const down=arm*sin(pitch)+dy*cos(pitch),run=arm*cos(pitch)-dy*sin(pitch);
    P.x+=.5*(rise*sin(theta)-run*cos(theta));
    P.y+=.5*down;P.z+=.5*side*(run*sin(theta)+rise*cos(theta));

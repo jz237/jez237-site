@@ -4,6 +4,7 @@ import {sift} from './src/sifter.js';
 import {perch} from './src/perch.js';
 import {dig,watchman,face} from './src/life.js';
 import {propel} from './src/spine.js';
+import {scoopAt,sit,rollAt} from './src/scoop.js';
 const {goby}=L;
 w.mist=new T.Group();w.camera={position:v()};w.mobile=!!process.env.MOBILE;
 const update=sift(w),hz=Number(process.env.HZ)||60,duration=Number(process.env.DURATION)||180;
@@ -15,8 +16,8 @@ let dt=0,frames=0;
 const step=(e,jump)=>{
  w.U.time.value=e;
  const p=goby.p.copy(watchman(w,e));
- face(pose,dig(w,p,e,dir),.057*Math.sin(e*1.32+goby.seed*62));
- goby.q.slerp(pose,jump?1:1.-Math.exp(-11.83/hz));
+ face(goby.q,dig(w,p,e,dir),rollAt(e));
+ sit(goby,e);
  perch(w,p,goby.q,e);propel(goby,e,1/hz,jump,.12,.78,.04);
  w.camera.position.copy(p);w.camera.position.z+=.241;
  const start=performance.now();

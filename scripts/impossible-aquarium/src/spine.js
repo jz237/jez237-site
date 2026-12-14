@@ -12,9 +12,9 @@ export function bendChain(f){
  const t=uniforms.finPhase.value,load=uniforms.effort.value;
  const turn=uniforms.bend.value,tailLag=uniforms.tailLag.value;
  const silver=kind===0,goby=kind===3,copper=kind===1,clown=kind===9;
- const back=silver?.185:goby?.166:copper?.139:clown?.147:.122;
- const period=silver?10.15:copper?8.86:goby?9.53:clown?9.39:9.14;
- const twist=silver?.716:goby?.563:copper?.462:clown?.744:kind===7?.512:.554;
+ const back=silver?.19:goby?.187:copper?.177:clown?.168:.163;
+ const period=silver?10.32:copper?9.27:goby?8.87:clown?9.41:9.64;
+ const twist=silver?.753:goby?.561:copper?.512:clown?.724:kind===7?.527:kind===10?.548:.614;
  // The head has already committed to its new heading. Curvature
  // reaches the narrow tail stock later. In a reversal the front and
  // rear can therefore be leaning in opposite directions for a moment.
@@ -32,7 +32,10 @@ export function bendChain(f){
    const steer=mix(turn,tailLag,smooth(.053,-.429,u));
    const along=clamp((back-u)/(back+.404),0,1);
    const peel=steer*along*(.87+.13*along)*smooth(0,.174,along);
-   const arc=beat*amp*(1.-.294*fan)+peel;
+   // A bottom dweller braces the tail off to one side. On a swimming
+   // fish a soft caudal fan folds out of phase on the recovery stroke.
+   const brace=goby?(.324*Math.sin(.543*uniforms.time.value+.313)+.287)*along:0;
+   const arc=beat*amp*(1.-.294*fan)+peel+brace-.092*drive*fan*Math.sin(wave-.4);
    const excess=Math.max(0,Math.abs(arc)-.998);
    const next=arc-Math.sign(arc)*excess*(1.-1./(1.+excess*4.82));
    const theta=(angle+next)*.5;
@@ -61,14 +64,17 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  const stroke=smooth(-.473,.212,cue);
  const pressure=smooth(.152,.853,f.urge.length());
  let power;
- if(silver)power=(.259+.688*speed)*(.311+.743*stroke);
- else if(goby)power=(.148+.612*speed)*(.424+.47*stroke);
- else power=(.145+.738*speed)*(.47+.53*stroke);
+ if(silver)power=(.238+.734*speed)*(.296+.731*stroke);
+ else if(goby)power=(.139+.489*speed)*(.312+.571*stroke);
+ else power=(.176+.817*speed)*(.403+.607*stroke);
+ // Recruit the tail in advance of a sustained turn. Its speed does
+ // not jump if the desired course changes between animation frames.
+ if(!goby)power+=.119*smooth(.013,.418,Math.abs(U.bend.value));
  const demand=Math.min(1.1,power+.477*pressure);
- U.effort.value=snap?demand:damp(U.effort.value,demand,demand>U.effort.value?11.38:6.83,dt);
- const rate=silver?1.36+1.94*speed:goby?.871+.942*speed:copper?.756+1.193*speed:kind===9?1.641+2.25*speed:.82+1.21*speed;
- const catchRate=.781+.233*stroke+.069*cue;
- const flutter=(silver?6.26:copper?9.93:goby?7.86:kind===9?18.74:11.19)+speed*4.91+1.46*Math.sin(e*2.21+seed*7.61);
+ U.effort.value=snap?demand:damp(U.effort.value,demand,demand>U.effort.value?8.17:4.68,dt);
+ const rate=silver?1.18+1.78*speed:goby?.517+.831*speed:copper?.691+1.04*speed:kind===9?1.52+2.13*speed:.722+1.17*speed;
+ const catchRate=.743+.193*stroke+.064*cue+.121*U.effort.value;
+ const flutter=(silver?6.26:copper?9.93:goby?3.71:kind===9?16.83:9.71)+speed*4.91+1.46*Math.sin(e*2.21+seed*7.61);
  if(dt>0){
    // Limit phase before the low bits of a floating point uniform
    // cause a visible stutter in the fins on long-running displays.
@@ -77,10 +83,10 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  }
  // Integrate two responses in seconds. The leading one carries
  // the shoulder through a turn. The second lets the fan follow it.
- const lever=silver?.286:goby?.303:copper?.266:kind===9?.215:.258;
+ const lever=silver?.369:goby?.204:copper?.321:kind===9?.233:.347;
  const turn=dt>0?clamp(yaw*lever/dt,-.737,.737):0;
  const first=U.bend.value;
- U.bend.value=snap?0:damp(first,turn,14.31,dt);
+ U.bend.value=snap?0:damp(first,turn,10.82,dt);
  const compliance=(kind===9?11.63:goby?7.12:8.52)+speed*2.82;
  U.tailLag.value=snap?0:damp(U.tailLag.value,.5*(first+U.bend.value),compliance,dt);
  const feeding=f.browse?.info;

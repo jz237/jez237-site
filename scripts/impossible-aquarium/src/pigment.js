@@ -6,6 +6,16 @@ uniform vec3 socket;
 varying vec2 stPlate;
 vec3 studyAt(float part){
  vec3 pigment=texture2D(study,stPlate).rgb;
+ if((kind==3.||kind==10.)&&(part<5.||part>10.)){
+   // Sample an adjacent band of flank under the moving pectoral.
+   // Keep the transparent membrane exclusively on its articulated rays.
+   vec2 pix=stPlate*vec2(textureSize(study,0));
+   vec2 g=kind==3.?(pix-vec2(1514.,468.))/vec2(176.,148.):(pix-vec2(927.,601.))/vec2(88.,84.);
+   float zone=1.-smoothstep(.86,1.163,length(g+vec2(.19*g.y,.091*g.x)));
+   if(kind==3.)zone=max(zone,smoothstep(1334.,1372.,pix.x)*(1.-smoothstep(1639.,1698.,pix.x))*smoothstep(418.,461.,pix.y));
+   vec2 source=kind==3.?vec2(pix.x-456.,min(522.,pix.y-13.+.027*(1514.-pix.x))):vec2(pix.x-153.,pix.y+11.);
+   pigment=mix(pigment,texture2D(study,source/vec2(textureSize(study,0))).rgb,zone);
+ }
  if(kind==9.&&local.x>.447&&(part==3.||part==0.)){
    // Continue the cheek pigment around the thickness of the lips.
    float lip=smoothstep(.466,.494,local.x);
@@ -18,10 +28,10 @@ vec3 studyAt(float part){
    float middle=1.-smoothstep(.019,.065,abs(local.z));
    if(kind==3.){
      float cap=smoothstep(.027,.057,local.y);
-     float distanceX=abs(local.x-.39);
+     float distanceX=abs(local.x-.391);
      float tray=middle*cap*(1.-smoothstep(.03,.078,distanceX));
      if(tray>.001){
-       vec2 field=vec2(1814.+(local.x-.392)*1392.,241.+801.*abs(local.z));
+       vec2 field=vec2(1798.+(local.x-.392)*1192.,204.+775.*abs(local.z));
        vec3 crown=texture2D(study,field/vec2(textureSize(study,0))).rgb;
        pigment=mix(pigment,crown,tray);
      }
@@ -57,7 +67,11 @@ vec3 decodeStudy(vec3 tint){
    c.g+=.109*c.b;
    c*=vec3(1.29,1.021,.926);
  }else if(kind==3.){
-   c*=vec3(1.091,1.039,.909);
+   c*=vec3(1.038,.998,.967);
+   c.g+=.049*max(0.,tint.b-tint.r);
+ }else if(kind==10.){
+   float pale=smoothstep(.31,.72,tint.g);
+   c=mix(c*vec3(.772,.864,1.058)+vec3(.001,.001,.002),c,pale);
  }else if(kind==4.){
    float rose=smoothstep(.32,.99,variant);
    c*=mix(vec3(1.419,1.265,.78),vec3(1.331,.737,1.26),rose);
@@ -96,7 +110,13 @@ vec3 pigmentAt(vec3 tint,float part,float u,float r){
    if(kind==9.)return mix(vec3(1.32,.214,.032),vec3(1.098,.359,.072),r);
    if(kind==8.)return mix(vec3(.069,.116,.134),vec3(.036,.071,.098),r);
    if(kind==0.)return mix(vec3(.45,.55,.528),vec3(.173,.201,.177),r);
-   if(kind==3.)return mix(vec3(.584,.26,.064),vec3(.592,.429,.217),r);
+   if(kind==3.){
+     vec2 base=vec2(1654.+18.*(u-.5),408.-78.*(u-.5));
+     vec2 outline=vec2(1349.+312.*pow(abs(u-.539)*1.78,2.),486.-158.*sin(3.41*(u-.488)));
+     vec3 sampleWeb=texture2D(study,mix(base,outline,.963*r)/vec2(textureSize(study,0))).rgb;
+     return sampleWeb*sampleWeb*vec3(1.07,1.,.912);
+   }
+   if(kind==10.)return mix(vec3(.029,.019,.029),vec3(.012,.018,.028),r);
    if(kind==7.)return mix(vec3(1.41,.638,.003),vec3(.918,.641,.086),r);
    if(kind==1.)return mix(vec3(.98,.55,.086),vec3(.466,.453,.359),smoothstep(.051,.46,r));
    return vec3(.019,.054,.194);
@@ -130,7 +150,7 @@ vec3 pigmentAt(vec3 tint,float part,float u,float r){
    if(kind==2.&&part==9.)return vec3(.01,.034,.18);
    if(kind==3.){
      float stripe=hash(vec2(floor(u*15.),part+kind));
-     return vec3(.184,.119,.058)+dyed*vec3(.673,.692,.787)+stripe*.077;
+     return vec3(.043,.032,.026)+dyed*vec3(.947,.953,.983)+stripe*.028;
    }
    if(kind==1.){
      if(part==5.)return vec3(.12,.171,.172)+dyed*.611;
@@ -158,13 +178,19 @@ void enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec3
  vec2 dH=clamp(vec2(relief(a-b),relief(e-d)),vec2(-.18),vec2(.18));
  float bump=kind==0.?.297:kind==1.?.42:kind==7.?.756:.694;
  float ridge=relief(tint-.25*(a+b+e+d));
+ if(kind==3.||kind==10.){
+   // Under the moving shoulder there are scales instead of stationary rays.
+   vec2 area=kind==3.?(p-vec2(.154,-.046))/vec2(.09,.077):(p-vec2(.127,-.019))/vec2(.073,.061);
+   float outside=smoothstep(.834,1.18,length(area));
+   dH*=outside;ridge*=outside;
+ }
  vec3 slant=dH.x*bodyX+dH.y*bodyY;
  float dull=1.-smoothstep(socket.x-.12,socket.x-.014,p.x);
  float pores=kind==2.?.087:.061;
  vec3 tilt=(grain.y*bodyX+grain.x*bodyY)*pores;
  float face=abs(dot(n,normalize(cross(bodyX,bodyY))));
  vec3 baseN=n;
- if(kind==1.||kind==2.||kind==7.){
+ if(kind==1.||kind==2.||kind==7.||kind==10.){
    vec3 sideN=normalize(cross(bodyX,bodyY));
    if(dot(sideN,V)<0.)sideN*=-1.;
    float web=(1.-smoothstep(.002,.034,abs(local.z)))*smoothstep(-.336,-.253,p.x);
@@ -181,7 +207,7 @@ void enamel(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec2 p,vec3
  float lamps=pow(halfway,21.);
  float polished=pow(halfway,114.-47.*rough);
  float blue=smoothstep(-.142,.83,R.y);
- float intensity=kind==5.?.236:kind==6.?.162:kind==0.?.417:kind==1.?.121:kind==2.?.098:.099;
+ float intensity=kind==10.?.039:kind==3.?.077:kind==5.?.236:kind==6.?.162:kind==0.?.417:kind==1.?.121:kind==2.?.098:.099;
  vec3 sky=mix(vec3(.078,.092,.052),vec3(.151,.391,.531),blue);
  vec3 bounced=textureCube(garden,normalize(P+R*3.1),3.56).rgb;
  sky+=min(vec3(.58),bounced)*.33;

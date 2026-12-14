@@ -11,7 +11,7 @@ import {finShade,veil} from './veils.js';
 import {strokes} from './pectorals.js';
 import {plan,arcAt,muscle} from './profiles.js';
 import {pigment} from './pigment.js';
-const dims=Array.from({length:10},(_,kind)=>{
+const dims=Array.from({length:11},(_,kind)=>{
  const {rows,eye}=plan(kind);return [rows,eye];
 });
 const cache=new Map();
@@ -150,7 +150,7 @@ export function makeModel(kind,light){
  surfaces(kind,rows,light===true,profile,widthAt,skin,fin,body);
  const finish=d=>{
    const attributes={feature:[d.meta,4]};
-   if(kind===2||kind===7){
+   if(kind===2||kind===7||kind===10){
      const uvw=new Float32Array(d.p.length);
      for(let j=0,k=0;j<uvw.length;j+=3,k+=2){
        uvw[j]=d.st[k];uvw[j+1]=d.st[k+1];
@@ -173,7 +173,7 @@ varying float webBase;
 uniform float kind;
 #ifndef SCHOOL
  uniform float variant,finPhase,speed,brake,bend;
- uniform vec4 nibble;
+ uniform vec4 nibble,scoop;
 #else
  attribute vec3 schoolInfo;
  attribute vec4 swimStroke;
@@ -231,6 +231,13 @@ void main(){
   }
  #else
   vertebral(p,n);
+  if(kind==3.){
+    // Keep the trailing web clear of the sloping gravel. The lower
+    // caudal rays fold together first as the fan comes to rest.
+    float back=1.-smoothstep(-.403,.025,p.x);
+    p.y+=back*(.017+.009*scoop.w+.0043*sin(time*1.134));
+    if(feature.x==5.)p.y+=.032*smoothstep(.01,.109,-p.y)*feature.z;
+  }
  #endif
  P=(space*vec4(p,1.)).xyz;
  N=normalize(mat3(space)*n);
@@ -251,7 +258,7 @@ varying float webBase;
 #define variant (schooling.x)
 #else
 uniform float variant;
-uniform vec4 nibble;
+uniform vec4 nibble,scoop;
 #endif
 uniform sampler2D study;
 #ifdef CLIENT
@@ -324,7 +331,7 @@ void main(){
      float seam=power*(1.-smoothstep(.013,.174,r));
      if(kind==3.||kind==1.||kind==9.){
        float tone=.16+.176*salt.r;
-       vec3 gum=kind==3.?vec3(.521,.208,.097):vec3(.782,.283,.071);
+       vec3 gum=kind==3.?vec3(.657,.37,.282):vec3(.782,.283,.071);
        c=mix(c,gum,power*(.38+tone)*(1.-smoothstep(.297,.889,r)));
      }
      if(kind==9.){
@@ -332,8 +339,8 @@ void main(){
        c=mix(c,vec3(.947,.193,.074)*(.818+.223*salt.y),skin*.817);
        c+=vec3(.037,.061,.073)*band(r,.347,.08,.213)*skin;
      }
-     if(kind==7.||kind==2.){
-       vec3 lip=kind==7.?vec3(1.03,.621,.217):vec3(.144,.11,.163);
+     if(kind==7.||kind==2.||kind==10.){
+       vec3 lip=kind==10.?vec3(.127,.078,.082):kind==7.?vec3(1.03,.621,.217):vec3(.144,.11,.163);
        float flesh=power*(1.-smoothstep(.154,.571,r));
        c=mix(c,lip*(.831+.529*salt.r),.707*flesh);
        c+=vec3(.118,.066,.034)*band(r,.163,.091,.16)*power;
@@ -346,7 +353,7 @@ void main(){
     cornea(c,sheen,n,V);
  }else if(part==11.){
    vec3 cheek=c,gleam=vec3(.0),skull=n;
-   if(kind==3.||kind==2.||kind==7.)enamel(cheek,skull,gleam,V,H,p,tint,salt,seedling);
+   if(kind==3.||kind==2.||kind==7.||kind==10.)enamel(cheek,skull,gleam,V,H,p,tint,salt,seedling);
    if(kind==2.||kind==7.)overlap(cheek,skull,gleam,V,H,salt,seedling);
    float brow=.5+.5*sin(6.2831853*r);
    float seam=band(u,.151+.047*salt.x,.062,.087);
@@ -356,7 +363,7 @@ void main(){
    c+=vec3(.039,.039,.029)*lip;
    c*=1.+.31*salt.z+.197*seedling.y;
    sheen=vec3(.223,.267,.279)*(.213+.369*lip)*pow(sat(dot(n,H)),47.);
-   if(kind==3.||kind==2.||kind==7.){
+   if(kind==3.||kind==2.||kind==7.||kind==10.){
      float blend=kind==3.?smoothstep(.113,.671,u):smoothstep(.026,.539,u);
      sheen=mix(sheen,gleam,blend);
      c=mix(c,cheek,blend);
@@ -416,7 +423,7 @@ void main(){
    float grain=.866+.271*seedling.b+.143*salt.r-.18*(1.-smoothstep(.0,.63,u));
    float stripe=peak((flute-.127)/.184);
    float slit=peak((flute+.13)/.102);
-   vec3 sheath=kind==7.?vec3(1.227,1.109,.823):vec3(1.332,.749,.017);
+   vec3 sheath=kind==10.?vec3(1.07,1.02,.883):kind==7.?vec3(1.227,1.109,.823):vec3(1.332,.749,.017);
    c=mix(c,sheath*grain,(1.-smoothstep(.359,.96,abs(flute)))*.728);
    c*=1.-.476*slit+.119*stripe;
    sheen=vec3(.761,.809,.736)*stripe*(.084+.687*pow(sat(dot(n,H)),48.));
@@ -451,7 +458,18 @@ void main(){
    light+=day*vec3(.014,.043,.051)*c*rim;
    if(part==1.)light+=day*vec3(.031,.016,.004)*pow(sat(r),.42);
  }
- if(kind==3.)light+=c*vec3(.225,.152,.078)*day;
+ if(kind==3.){
+   light+=c*vec3(.197,.166,.127)*day;
+   float nearBed=1.-smoothstep(-.098,-.031,local.y);
+   light+=day*nearBed*c*vec3(.143,.119,.09);
+ }
+ if(kind==10.){
+   // Prussian reflections at grazing angles, muted violet toward the
+   // belly. Keep detail in the black on a tour through the blue water.
+   float roll=sat(.534+.57*dot(n,bodyY));
+   vec3 soft=mix(vec3(.0054,.004,.0065),vec3(.0023,.0074,.011),roll);
+   light+=day*(.16*c+soft+.043*rim*vec3(.37,.683,.937));
+ }
  if((kind==2.||kind==7.)&&(part==0.||part==6.||part==7.)){
    // Taper the thickness of the muscle into the median fins. Across
    // their junction both materials use the same irradiance and pigment.
@@ -597,7 +615,7 @@ export function buildFish(group,U,kind,size,seed=0,light=false){
  if(kind===2)uniforms.cleaning=unit(Array.from({length:24},()=>new T.Vector4(0,0,0,0)));
  const body=put(root,geo.body,new T.ShaderMaterial(kind===2?{...shader,defines:{CLIENT:1}}:shader),'Flank');
  finShade(body,geo.fin,uniforms);
- const fins=put(root,geo.fin,new T.ShaderMaterial({...blendAlpha({...shader,defines:{IS_FIN:1},forceSinglePass:true}),depthWrite:kind===1||kind===2||kind===7||kind===9}),'Fins');
+ const fins=put(root,geo.fin,new T.ShaderMaterial({...blendAlpha({...shader,defines:{IS_FIN:1},forceSinglePass:true}),depthWrite:kind===1||kind===2||kind===7||kind===10||kind===9}),'Fins');
  root.scale.setScalar(size);
  // Alpha of the HDR target is the distance through water. A membrane
  // must transmit the light shafts behind it. Use a separate weighted
@@ -607,7 +625,7 @@ export function buildFish(group,U,kind,size,seed=0,light=false){
  edge.name='Optical paths';root.add(edge);
  for(const thin of [true,false]){
    if(!thin&&(kind===0||kind===3))continue;
-   const weight=thin?(kind===2?.67:kind===7?.42:.223):1.;
+   const weight=thin?(kind===2?.67:kind===3?.681:kind===7?.42:kind===10?.693:.223):1.;
    const distanceMat=new T.ShaderMaterial({...shader,
      fragmentShader:`varying vec3 P;varying vec4 tag;uniform float kind;
      void main(){

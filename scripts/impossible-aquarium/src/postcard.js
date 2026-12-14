@@ -51,7 +51,7 @@ export function viewLink(app,pose,aspect,ev){
  // otherwise push a photo link past 2,000 characters.
  while(floats.length>340)floats.length-=3;
  const a=new Uint8Array(1+8*lens.length+4*floats.length),dv=new DataView(a.buffer);
- a[0]=(feature?32:16)+(shy?8:feather?7:moving?6:5);
+ a[0]=64+(feature?32:16)+(shy?8:feather?7:moving?6:5);
  lens.forEach((x,i)=>dv.setFloat64(1+8*i,x,true));
  floats.forEach((x,i)=>dv.setFloat32(1+8*lens.length+4*i,x,true));
  return site+tag+btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -64,11 +64,15 @@ export function readLink(hash){
  try{
    const a=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')),s=>s.charCodeAt(0));
    // Version 1 keeps working with the direct, film and guide links already shared.
+   // The extra bit extends the cast while retaining the existing
+   // independent short/feature clock and accessory version fields.
+   const black=a[0]>=85&&a[0]<=88||a[0]>=101&&a[0]<=104;
+   if(black)a[0]-=64;
    const longPhoto=a[0]>=37&&a[0]<=40;
    if(longPhoto)a[0]-=16;
    const trailing=a[0]>=21&&a[0]<=24;
    if(trailing)a[0]-=16;
-   const actors=a[0]>=4?8:cast;
+   const actors=black?9:a[0]>=4?8:cast;
    const animalLen=7+(a[0]===1?4:trailing?swims.length:6);
    const begin=1+cameraLen*8,need=begin+4*(sceneLen+animalLen*actors);
    if((a[0]<1||a[0]>8)||a.length<need||(a.length-begin)%4)return;

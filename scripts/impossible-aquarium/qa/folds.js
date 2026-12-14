@@ -3,10 +3,10 @@
 import {makeModel} from './src/fish.js';
 const P=v(),a=v(),b=v(),c=v();
 let bad=0,total=0;
-for(const kind of [2,7])for(const level of [false,'portrait']){
+for(const kind of [2,7,10])for(const level of [false,'portrait']){
  const g=makeModel(kind,level).body;
  const {position,feature}=g.attributes;
- const x0=kind===7?-.303:-.344,x1=kind===7?-.229:-.245;
+ const x0=kind===10?-.361:kind===7?-.303:-.344,x1=kind===7?-.229:-.245;
  const faces=[];
  for(let i=0;i<g.index.count;i+=3){
    const id=g.index.getX(i);

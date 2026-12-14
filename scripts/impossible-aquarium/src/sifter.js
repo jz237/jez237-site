@@ -12,7 +12,7 @@ import {arcAt,plan} from './profiles.js';
 // A mouthful separates into chips as it leaves each operculum. In the
 // first few centimetres the jet dies away. Gravity and a soft cross-
 // current then take over. All distances here are metres in the room.
-const period=TAU/2.36;
+import {mouthful,preceding,rollAt,scoopAt} from './scoop.js';
 const {mid,span}=plan(3).tissue;
 const dust=common+lens+`
  attribute vec3 shell;
@@ -71,10 +71,10 @@ export function sift(w){
    const burst=i%6;
    const launch=.197+burst*.083+R(0,.061)+R()**3*.058;
    particles.push({
-     i,launch,side:i%2?1:-1,k:R(.128,.68),radius,
+     i,launch,side:i%2?1:-1,k:R(.209,.638),radius,
      width:R(.547,1.),height:R(.44,.867),
      coat:v(shade*(.935+.131*rust-cool),shade*(.819-.31*rust-.277*cool),shade*(.671-.467*rust+cool)),
-     settle:.051+.061*size+.056*R(),jet:R(.071,.213),lift:R(-.042,.057),
+     settle:.067+.061*size+.053*R(),jet:R(.064,.208),lift:R(-.039,.052),
      back:R(.079,.276),spin:R(5.,41.),turn:R(2.,29.),start:R(0,TAU),phase:R(0,TAU),
      turbulence:R(.00051,.0037),decay:R(.059,.142),hops:R(.079,.19),cycle:-Infinity,
      org:v(),impulse:v(),center:v(),land:v()
@@ -97,9 +97,7 @@ export function sift(w){
  function begin(p,cycle,now,age){
    p.cycle=cycle;
    const birth=now-age;
-   const slot=p.k;
-   const y=(mid+span*(slot-.51))*fish.size,x=arcAt(3,slot)*fish.size;
-   const z=flank(fish,x,y)+.00062;
+   const impulse=scoopAt(birth);
    if(age<.04){
      current.copy(fish.p);
      pose.copy(fish.q);
@@ -107,11 +105,21 @@ export function sift(w){
      // A cut to a shot can land midway through a mouthful. Reconstruct
      // where the slit was so already-emitted grains stay in the world.
      current.copy(watchman(w,birth));
-     dig(w,current,birth-.052,dir);
-     face(pose,dir,.057*Math.sin(birth*1.32+fish.seed*62));
+     dig(w,current,birth,dir);
+     face(pose,dir,rollAt(birth));
      perch(w,current,pose,birth);
    }
-   p.org.set(x-.00039,y,p.side*z).applyQuaternion(pose).add(current);
+   // Only the upper part of the gill slit can discharge on the uphill
+   // side when a scoop puts the bottom of the cheek against the sand.
+   for(let i=0;i<8;i++){
+     const slot=p.k+i*.061;
+     const y=(mid+span*(slot-.51))*fish.size,x=arcAt(3,slot)*fish.size;
+     const fan=Math.pow(Math.max(0,Math.sin(Math.PI*slot)),.73);
+     const gapSize=(.0041+.0128*impulse.blow+.0067*impulse.fill)*fan;
+     const z=flank(fish,x,y)+.00069+fish.size*gapSize;
+     p.org.set(x-.00039,y,p.side*z).applyQuaternion(pose).add(current);
+     if(p.org.y>w.reef.sandSkin(p.org.x,p.org.z)+p.radius+.00071)break;
+   }
    const thrust=.92+.22*Math.sin(1.71*cycle+p.start);
    p.impulse.set(-p.back*thrust,p.lift,p.jet*thrust*p.side).applyQuaternion(pose);
    let lo=0,hi=.064;
@@ -127,7 +135,7 @@ export function sift(w){
  let last=-Infinity;
  // The low sun-shadow map cannot resolve a jaw just above the sand.
  // Sweep the underside in world space for the bed's contact shadow.
- const keel=[[-.261,-.031,.044],[-.076,-.059,.066],[.167,-.072,.087],[.346,-.063,.083],[.477,-.027,.042]];
+ const keel=[[-.261,-.041,.039],[-.076,-.073,.067],[.167,-.084,.082],[.346,-.076,.079],[.477,-.038,.04]];
  function update(){
    const e=w.U.time.value;
    const cut=e<last||e-last>.205;
@@ -143,9 +151,10 @@ export function sift(w){
    grains.visible=range<13.69;
    if(!grains.visible){dusting.finish();return}
    let count=0;
+   const batch=preceding(e),start=mouthful(batch),prior=mouthful(batch-1);
    for(const p of particles){
-     const cycle=Math.floor((e-p.launch)/period);
-     const age=e-p.launch-cycle*period;
+     const cycle=e-p.launch>=start?batch:batch-1;
+     const age=e-p.launch-(cycle===batch?start:prior);
      if(age>2.35)continue;
      if(p.cycle!==cycle||cut)begin(p,cycle,e,age);
      if(!p.live)continue;

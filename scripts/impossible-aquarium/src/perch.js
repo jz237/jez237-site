@@ -3,6 +3,7 @@
 // while the rest of the head stays above the actual sand triangles.
 import {v,smooth,clamp,mix} from './base.js';
 import {plan,muscle} from './profiles.js';
+import {scoopAt} from './scoop.js';
 
 const chart=plan(3),{rows}=chart;
 const probes=[];
@@ -27,19 +28,23 @@ for(let k=0;k<rows.length-1;k++){
 const point=v();
 export function perch(w,p,q,e){
  const seed=w.life.goby.seed;
- const forage=Math.pow(.5+.5*Math.cos((e+.075)*2.36),2.26);
+ const {open:forage}=scoopAt(e);
  const draw=.5+.5*Math.sin(5.91*e+7.36*seed+.526*Math.sin(1.687*e+11.12*seed)+.24*Math.sin(e*.713+3));
- const gape=.0068*(.196+draw)+.0237*forage;
+ const gape=.0068*(.196+draw)+.0397*forage;
  const s=w.life.goby.size;
  let lift=-1;
  for(const [x,y,z,u,t,chin] of probes){
-   const gap=x>.382?-.00051*forage:x>.319?.00046:.00143;
+   const gap=x>.382?-.00051*forage:x>.319?.00041:.00141-.00045*forage;
    const aperture=u*gape*(1.-.693*smooth(.402,.488,x)*smooth(.003,.043,z));
    const height=y-.76*aperture*(1.-.47*t)-chin*(.0021*draw+.0051*forage);
    for(let side=-1;side<=1;side+=2){
      point.set(x-.315*aperture,height,z*side).multiplyScalar(s).applyQuaternion(q).add(p);
      const need=w.reef.sandSkin(point.x,point.z)+gap-point.y;
-     lift=Math.max(lift,need);
+     // Transfer the load continuously between neighbouring contact
+     // points when the fish shifts its weight across a ridge.
+     const rim=.00054;
+     const amount=Math.max(0,rim-Math.abs(lift-need));
+     lift=Math.max(lift,need)+.25*amount*amount/rim;
      if(z<.00001)break;
    }
  }

@@ -66,7 +66,7 @@ try{
        if(!shot)return;
        const {den,ray,spawn}=w.encounters;
        const {grab,grip,release,missed,carry,fold}=w.hosts.meal.state;
-       const actor={silver:'silver',coins:'tang',graze:'lemon',yellow:'lemon',probe:'copper',shoulder:'copper',goby:'goby',sieve:'goby',plumes:'tenant'}[id];
+       const actor={silver:'silver',rostrum:'black',graze:'lemon',yellow:'lemon',probe:'copper',shoulder:'copper',goby:'goby',sieve:'goby',plumes:'tenant'}[id];
        const fish=w.life[actor]||w.station[actor];
        const screen=p=>coords(p.clone().project(w.camera));
        const row={t,k,e:a.e,story:w.U.film.value,clock:w.U.time.value,day:w.U.day.value,moon:w.U.moon.value,

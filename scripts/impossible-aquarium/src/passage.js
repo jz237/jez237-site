@@ -7,7 +7,7 @@ import {stations,closeUp} from './closeups.js';
 import {sitePose} from './returns.js';
 import {toWorld} from './lair.js';
 
-const translated={shoulder:'copperband',coins:'tang',sieve:'goby',blue:'polyps',plumes:'glass',
+const translated={shoulder:'copperband',sieve:'goby',blue:'polyps',plumes:'glass',
  rhinophores:'mantle',bulbs:'anemone',moonWall:'wall'};
 const midwater=new Set(['dayChannel','wash','sand','burrow','canopy','school','rear','turnIn','lamps',
  'lanterns','moonRise','moonFloor','waterSky','midnight','cloud','nightBack','steps','blackwater']);
@@ -43,6 +43,14 @@ function sight(p,mark,amount){
 // animal are independent of the lens. Focus follows the actual flank.
 function portrait(w,f,id,s,aspect){
  const l=f.size;
+ if(id==='rostrum'){
+   // A pass from the right shoulder into profile. The camera moves
+   // through the water at a different speed than the black tang.
+   const off=v(.672-1.056*s,.207-.267*s,1.713-.421*s).multiplyScalar(l);
+   const eye=f.p.clone().add(off);
+   const aim=f.p.clone().add(v(.176-.244*s,.024-.053*s,0).multiplyScalar(l));
+   return fitted(eye,aim,42.11-3.03*s,.207,aspect,1.234);
+ }
  if(id==='shoulder'){
    // Hold the horizon. The copperband changes heading under the lens.
    const rise=gate(s,.02,.353,.448,.936);
@@ -187,6 +195,7 @@ export function passage(app){
    }
    if(shelter[id])return lair(id,s,aspect,reduced?9.4:age);
    if(skyway[id])return surface(id,s,aspect);
+   if(id==='rostrum')return portrait(w,w.life.black,id,s,aspect);
    if(id==='shoulder'||id==='sieve')return portrait(w,id==='shoulder'?w.life.copper:w.life.goby,id,s,aspect);
    if(id==='carrier'){
      const aim=w.visitors.carrier.track(clock+.34);
@@ -249,7 +258,7 @@ export function passage(app){
           const nose=w.doris.ledge.point(v(),w.doris.step+24.15,12.2);
           return sight(p,nose,.47+.34*s);
        }
-       case 'silver':case 'coins':case 'yellow':case 'plumes':case 'goby':return push(p,.171*s,-.09*s,.22*s);
+       case 'silver':case 'yellow':case 'plumes':case 'goby':return push(p,.171*s,-.09*s,.22*s);
        case 'cleaner':return push(p,.067*s,.046*s);
        case 'drop':return push(p,-.33+.27*s,.137-.08*s);
      }

@@ -7,6 +7,7 @@ import {common,marine,lens} from './light.js';
 const width=.53,depth=.3975,x0=-.065,z0=1.736;
 export const hollow=/*glsl*/`
  ${receiver}
+ uniform vec4 scoop;
  vec2 grainUV(vec3 p){
    return (p.xz-vec2(${x0},${z0}))/vec2(${width},${depth})+.5;
  }
@@ -17,9 +18,9 @@ export const hollow=/*glsl*/`
  // pocket, the larger ones coming to rest as the jaw lifts.
  float scooping(vec3 p){
    vec3 d=p-watchman[4].xyz;
-   float phase=.5+.5*cos((time+.075)*2.36);
+   float phase=scoop.x+.19*scoop.y;
    vec2 s=d.xz*vec2(75.,88.);
-   return exp(-dot(s,s))*(.16+.84*phase*phase)*(1.-smoothstep(.011,.026,-d.y));
+   return exp(-dot(s,s))*(.08+.92*min(1.,phase))*(1.-smoothstep(.011,.026,-d.y));
  }
 `;
 

@@ -27,6 +27,7 @@ import graze from './data/note-graze.webp';
 import goby from './data/note-goby.webp';
 import tang from './data/note-tang.webp';
 import cleaner from './data/note-cleaner.webp';
+import black from './data/note-black.webp';
 import yellow from './data/note-yellow.webp';
 import glass from './data/note-glass.webp';
 import polyps from './data/note-polyps.webp';
@@ -57,10 +58,11 @@ const details=[
  ['lace',lace,'Eight white arms','Touch a feather and watch it fold.'],
  ['copperband',copperband,'Copperband butterflyfish','Find the notch in its dorsal fin.'],
  ['probe',probe,'At the worm tubes','Watch the fans fold out of reach.'],
- ['goby',goby,'The sand sifter','Watch the grains fall from its gills.'],
+ ['goby',goby,'Diamond watchman goby','Watch the grains fall from its gills.'],
  ['tang',tang,'The cleaning station','A regal tang tilts for the shrimp.'],
  ['cleaner',cleaner,'Cleaner shrimp','Watch its feet grip the moving scales.'],
  ['silver',silver,'Silverside','Follow the glint along its flank.'],
+ ['black',black,'Black tang','Look for the white mark just ahead of the tail.'],
  ['yellow',yellow,'Yellow tang','Watch the fins fan and fold.'],
  ['graze',graze,'A mouthful of algae','Watch the tang nip and pull.'],
  ['glass',glass,'Glass shrimp','Start with its eyes.'],

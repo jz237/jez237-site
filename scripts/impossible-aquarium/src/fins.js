@@ -60,7 +60,7 @@ float ribMask(float d,float w,float aa){
 }
 void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
  inout vec3 c,inout float alpha,inout vec3 sheen){
- float count=part==8.?(kind==3.?17.:kind==6.?14.:kind==0.||kind==7.||kind==5.||kind==9.?16.:15.):part==9.?7.:tag.w;
+ float count=part==8.?(kind==3.?17.:kind==6.?14.:kind==0.||kind==7.||kind==10.||kind==5.||kind==9.?16.:15.):part==9.?7.:tag.w;
  float coord=u*count+.5;
  float pixel=clamp(fwidth(coord),.002,2.);
  float family=floor(coord),seed=hash(vec2(family,part+kind));
@@ -92,7 +92,7 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
  float ridges=(.47+.23*seed)*vein+.24*flare;
  // The study already supplies the bands formed by calcified sail rays.
  // Avoid crossing them with a second, differently phased set of rays.
- float cartilage=(kind==2.||kind==7.||kind==1.&&part!=5.)&&part!=8.&&part!=9.?.193:1.;
+ float cartilage=(kind==2.||kind==7.||kind==10.||kind==1.&&part!=5.)&&part!=8.&&part!=9.?.193:1.;
  vein*=cartilage;
  ridges*=cartilage;
  vec3 raw=cross(dFdx(P),dFdy(P));
@@ -247,6 +247,28 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
      c*=vec3(1.208,1.107,.773);
    }else alpha=.926+.057*vein;
  }
+ if(kind==3.){
+   // Clusters of ochre pigment sit along the fin rays. The web between
+   // them shows the reef behind it, particularly at the transparent tips.
+   float dotted=smoothstep(.062,.199,c.r-c.b);
+   float edgeFade=1.-smoothstep(.918,1.018,r)*(.71-.42*vein);
+   alpha=(part==8.?.269:part==5.?.604:.497)+.292*vein+.247*dotted+.067*rim+.101*(1.-r);
+   alpha*=edgeFade*(.94+.14*membrane);
+   float fleck=peak((fract(4.76*r+.26*sin(3.73*family)+.13*seed)-.51)*5.8)*vein*filigree;
+   c*=part==5.?vec3(.747,.697,.679):vec3(.901,.84,.781);
+   c+=vec3(.173,.181,.154)*vein;
+   c=mix(c,vec3(.411,.127,.019),.639*fleck);
+   c+=vec3(.041,.131,.169)*smoothstep(.81,.984,r)*vein;
+ }
+ if(kind==10.){
+   float tip=smoothstep(.72,.998,r);
+   c*=vec3(.731,.784,.852);
+   c+=vec3(.002,.003,.005)*vein;
+   if(part==8.){
+     alpha=(.587+.208*vein+.118*(1.-r))*(1.-.492*tip);
+     c=mix(vec3(.013,.018,.024),c,.524);
+   }else alpha=.991-tip*(.215-.18*vein);
+ }
  if(kind==8.&&part!=8.)alpha=mix(.823,.21+.44*vein,r);
  if(part==9.){
    alpha*=.83;
@@ -277,6 +299,7 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
  float light=pow(sat(dot(n,H)),46.);
  sheen=vec3(.39,.64,.748)*(light*(.149+.422*ridges)+(.053+.214*transmit)*vein*(.44+rim));
  sheen+=vec3(.142,.217,.272)*edge*rim;
+ if(kind==10.)sheen*=.326;
  if(part==8.){
    float stitch=.031*filigree*sat(webbing);
    sheen*=kind==7.?.493+.216*(1.-r):.734+.342*(1.-r);

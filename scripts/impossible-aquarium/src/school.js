@@ -4,7 +4,7 @@
 // cut, when neither of them could have seen the other approach.
 import {v,clamp} from './base.js';
 const delta=v(),axis=v(),side=v(),velocity=v();
-const section=[.063,.072,.094,.114,.097,.113,.113,.082,.126,.125];
+const section=[.063,.072,.094,.114,.097,.113,.113,.082,.126,.125,.087];
 
 export function closest(a,b){
  // Closest pair on two finite, oriented centre lines. For nearly

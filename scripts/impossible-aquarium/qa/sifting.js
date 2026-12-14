@@ -3,6 +3,7 @@
 import {sift} from './src/sifter.js';
 import {perch} from './src/perch.js';
 import {dig,watchman,face} from './src/life.js';
+import {scoopAt,sit,rollAt} from './src/scoop.js';
 const {goby}=L;
 w.mist=new T.Group();w.camera={position:v()};w.mobile=!!process.env.MOBILE;
 const update=sift(w),hz=Number(process.env.HZ)||60,duration=Number(process.env.DURATION)||600;
@@ -12,8 +13,8 @@ let release=0,missing=0,instances=0,cuts=0,bad=0,worst=0,minimum=Infinity;
 let low=Infinity,high=0,peak=0,maxDrop=0,maxDistance=0;
 function step(t,jump){
  const p=goby.p.copy(watchman(w,t));
- face(Q,dig(w,p,t,dir),.057*Math.sin(t*1.32+goby.seed*62));
- goby.q.slerp(Q,jump?1:1.-Math.exp(-11.83/hz));
+ face(goby.q,dig(w,p,t,dir),rollAt(t));
+ sit(goby,t);
  perch(w,p,goby.q,t);
  w.U.time.value=t;
  w.camera.position.copy(p);w.camera.position.z+=.169;
@@ -24,7 +25,10 @@ function step(t,jump){
    if(s.tested===s.cycle||s.cycle===-Infinity)continue;
    s.tested=s.cycle;
    release++;
-   if(!s.live){missing++;continue}
+   if(!s.live){
+     if(missing<5)console.log({cycle:s.cycle,at:s.k,drop:round(1000*(s.org.y-r.sandSkin(s.org.x,s.org.z))),time:s.landing,speed:s.settle});
+     missing++;continue;
+   }
    const {org,landing,land}=s;
    const error=Math.abs(land.y-r.sandSkin(land.x,land.z)-s.radius*.61);
    worst=Math.max(worst,error);
