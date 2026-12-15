@@ -1803,3 +1803,17 @@ pyre118 (2026-12-15) restores return fire in Watch live demo.
   Counterstrike and Overload level 1 also returned fire in chase view.
 - Fresh builds now copy tessellate.inc, required since pyre117, and replace local paths
   in compiler diagnostics with relative paths in the embedded WebAssembly.
+
+pyre119 (2026-12-15) fixes demo navigation, controls and checkpoint selection.
+
+- If a campaign pilot respawns without a higher priority objective, try to return
+  to the last room reached. After two failed approaches to an adjacent exploration
+  target, set it aside for 90 seconds. This leaves mission routes and keys available.
+- Escape toggles the demo controls. Close them while paused and verify the pilot
+  stays paused without opening the solo menu. Unmuting preserves music volume.
+  Pausing releases the display wake lock. Level changes ignore repeated requests
+  during loading, and Next mine from a secret mine starts at the first regular mine.
+- Checkpoint selection follows the restored campaign at startup. To reproduce the
+  old issue, start Counterstrike solo, wait for a checkpoint, save and return to
+  Missions. Continue checkpoint should show Ahayweh Gate and load level 1.
+  A failed storage read no longer clears the launcher's saved-flight indexes.

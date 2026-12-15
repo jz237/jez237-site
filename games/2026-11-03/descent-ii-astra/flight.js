@@ -229,7 +229,12 @@ window.addEventListener("keydown", e => {
   } else if (e.key === "Escape" && flightActive && !window.astraMenus?.active &&
              !window.astraNet?.menuOpen && !document.querySelector("dialog[open]")) {
     e.preventDefault(); e.stopImmediatePropagation();
-    if(!e.repeat){Module._astra_reset_flight_input?.();Module.menuCommand=1;}
+    if(e.repeat)return;
+    if(Module.autopilot){
+      setAutoControls($('autoPanel').hidden,true);
+      return;
+    }
+    Module._astra_reset_flight_input?.();Module.menuCommand=1;
   }
 }, true);
 window.addEventListener("blur", releaseFlightMouse);
@@ -239,7 +244,7 @@ function preloadFlightEngine() {
   if(location.protocol!=="http:"&&location.protocol!=="https:")return;
   if(document.getElementById("astraEnginePreload"))return;
   const link=document.createElement("link");link.id="astraEnginePreload";
-  link.rel="preload";link.as="script";link.href="engine.js?v=pyre118";
+  link.rel="preload";link.as="script";link.href="engine.js?v=pyre119";
   document.head.append(link);
 }
 let firstBlastProfile=0;
@@ -361,8 +366,17 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
         F.mount(Module.IDBFS,{},save);
         Module.addRunDependency("pilot");
         F.syncfs(true,err=>{
-          Module.saveReady=!err;window.astraProgress?.mounted();
-          if(window.astraResume?.mounted()===false){astraFail("Your last flight is unavailable in browser storage. Return to the title to choose a campaign or a manual save.");return;}
+          Module.saveReady=!err;
+          // A failed storage read is not evidence that the saves are gone.
+          if(err){
+            if(Module.resumeFlight||Module.resumeCheckpoint){
+              astraFail("Could not read browser storage. Return to the title and try again.");
+              return;
+            }
+          }else{
+            window.astraProgress?.mounted();
+            if(window.astraResume?.mounted()===false){astraFail("Your last flight is unavailable in browser storage. Return to the title to choose a campaign or a manual save.");return;}
+          }
           let cfg="";
           const name=save+"/descent.cfg";
           if(F.analyzePath(name).exists) cfg=F.readFile(name,{encoding:"utf8"});
@@ -380,7 +394,7 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
         setInterval(syncPilot,3000);
       }
     };
-    await script("engine.js?v=pyre118");
+    await script("engine.js?v=pyre119");
   } catch(e) {console.error(e);astraFail(e.message);}
 }
 
@@ -476,10 +490,6 @@ document.addEventListener('pointerdown',event=>{
   if(!$('autoPanel').hidden && !event.target.closest('#autoPanel, #autoToggle'))setAutoControls(false);
 },true);
 for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
-  if(type==='keydown' && event.key==='Escape' && !$('autoPanel').hidden){
-    event.preventDefault();event.stopImmediatePropagation();setAutoControls(false,true);
-    return;
-  }
   // SDL consumes document keys. Handle these buttons before it sees them.
   const control=event.target.closest?.('#autoToggle, #autoPanel');
   if(control || (window.Module?.autopilot && event.key==='Tab'))event.stopImmediatePropagation();
@@ -506,8 +516,15 @@ function populateDemoLevels(){
   demoLevel.replaceChildren(...Array.from({length:count},(_,i)=>new Option(c?.maps?.[i]?(i+1)+' · '+c.maps[i]:'Level '+(i+1),i+1)));
 }
 $('campaign').addEventListener('change',populateDemoLevels);populateDemoLevels();
-let wakeLock;
-async function watchWake(){try{wakeLock=await navigator.wakeLock?.request('screen');}catch{}}
+let wakeLock,wakePending=false;
+async function watchWake(){
+  if(wakePending||document.hidden||wakeLock&&!wakeLock.released)return;
+  wakePending=true;
+  try{
+    wakeLock=await navigator.wakeLock?.request('screen');
+    if(document.hidden||window.Module?.autoPaused)await wakeLock?.release();
+  }catch{}finally{wakePending=false;}
+}
 window.astraAutoStatus=(task,rooms,deaths,kills,pickups)=>{
   if(!Module.autopilot)return;
   if(Module.arenaDemo&&task==='Exploring the mine')task='Patrolling for opponents';
@@ -522,28 +539,30 @@ function pauseDemo(paused){
   $('autoPause').setAttribute('aria-pressed',String(paused));
   $('autoToggleLabel').textContent=paused?'Paused · Controls':'Controls';
   $('autoToggle').dataset.paused=String(paused);
-  if(paused){astraDisc.audio.pause();$('autoTask').textContent='Paused';}
+  if(paused){astraDisc.audio.pause();wakeLock?.release();$('autoTask').textContent='Paused';}
   else {if(astraDisc.track)astraDisc.audio.play().catch(()=>{});watchWake();}
 }
 $('watch').onclick=()=>{$('look').value='astra';$('wideHud').checked=true;watchWake();if(window.astraCampaigns[$('campaign').value]?.arena)window.astraNet.watchArena();else launch(true,false,false,false,true);};
 $('autoPause').onclick=()=>pauseDemo(!Module.autoPaused);
 $('autoStop').onclick=()=>window.astraNavigation.home(false);
 $('autoNext').onclick=()=>{
-  pauseDemo(false);Module.autoNext=(Module.flightState?.level||Module.startLevel)%(window.astraCampaigns[Module.campaign]?.levels||20)+1;
-  $('autoTask').textContent='Loading next mine';
+  if(Module.graphicsLoading||Module.autoNext)return;
+  const level=Module.flightState?.level||Module.startLevel;
+  pauseDemo(false);Module.autoNext=level<0?1:level%window.astraCampaigns[Module.campaign].levels+1;
+  $('autoTask').textContent=Module.arenaDemo?'Loading next arena':'Loading next mine';
 };
 window.astraAutoFinished=()=>{Module.autoNext=1;$('autoTask').textContent='Campaign complete · Starting a new tour';};
 let autoMuted=false;
 $('autoSound').onclick=()=>{
   autoMuted=!autoMuted;
-  astraDisc.audio.volume=autoMuted?0:.75;
+  player.muted=autoMuted;
   const context=window.SDL?.audioContext;
   if(context){if(autoMuted)context.suspend();else context.resume();}
   $('autoSound').textContent=autoMuted?'Sound off':'Sound on';
   $('autoSound').setAttribute('aria-pressed',String(autoMuted));
 };
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden && window.Module?.autopilot){pauseDemo(true);wakeLock?.release();}
+  if(document.hidden && window.Module?.autopilot)pauseDemo(true);
 });
 window.addEventListener('pagehide',()=>wakeLock?.release());
 window.astraCollectibleStatus=id=>{

@@ -413,6 +413,11 @@ static int aa_progress_target=-1,aa_progress_signature;static fix aa_progress_he
  * reactor destruction and the real exit advance it; stalled tours never skip. */
 static int aa_mission=-1,aa_mission_object=-1,aa_mission_signature,aa_mission_wall=-1,aa_phase;
 static fix64 aa_supply_next,aa_supply_until,aa_mission_since;
+/* Remember a failed exploration destination even when backing up changes
+ * rooms. This never closes a portal or excludes a mission objective. */
+static fix64 aa_explore_defer[MAX_SEGMENTS],aa_explore_retry_until;
+static int aa_explore_retry=-1;
+static int aa_return_room=-1;
 static int aa_goal_changes,aa_blocked_shots,aa_clear_shots,aa_reposition,aa_lane_reason;
 static fix64 aa_lane_since,aa_damage_since,aa_boss_seen;static fix aa_enemy_health;static int aa_boss_room=-1;
 static fix64 aa_combat_defer[MAX_OBJECTS];
@@ -538,6 +543,7 @@ static void aa_plan(void){
     /* The room being flown through and the ones opening off it have been looked over. */
     for(int i=0;i<=Highest_segment_index;i++)if(aa_dist[i]>=0&&aa_dist[i]<=2)aa_visit_time[i]=GameTime64;
     int valid=aa_mission>=0&&aa_dist[aa_mission]>=0;
+    if(valid&&aa_phase==0&&aa_explore_defer[aa_mission]>GameTime64)valid=0;
     if(aa_mission_object>=0)valid=valid&&aa_object_available(aa_mission_object)&&Objects[aa_mission_object].signature==aa_mission_signature;
     if(aa_phase==1&&valid)valid=aa_pickup_need(p,&Objects[aa_mission_object],GameTime64)>0;
     if(aa_phase==4&&valid)valid=aa_trigger_needed(aa_mission_wall)&&aa_wall_seen[aa_mission_wall]<=GameTime64;
@@ -594,6 +600,14 @@ static void aa_plan(void){
             }
         }
         if(goal<0&&!Control_center_destroyed&&aa_boss_room>=0&&GameTime64-aa_boss_seen<i2f(8)&&aa_dist[aa_boss_room]>=0){goal=aa_boss_room;phase=11;}
+        /* After a campaign respawn, retrace the flight to the last known
+         * room before looking for optional side passages near the start.
+         * Only try once, and only if no actual objective takes precedence. */
+        if(aa_return_room>=0){
+            if(goal<0&&!Control_center_destroyed&&aa_dist[aa_return_room]>2&&aa_explore_defer[aa_return_room]<=GameTime64)
+                goal=aa_return_room;
+            aa_return_room=-1;
+        }
         if(goal<0){
             /* Nothing in particular to do: explore, or in an arena patrol.
              * The old rule took the nearest room least often visited. Once an
@@ -605,7 +619,7 @@ static void aa_plan(void){
              * exploring prefer a way that leads on from the present heading
              * over one that doubles back. */
             best=-1;
-            for(int i=0;i<=Highest_segment_index;i++)if(aa_dist[i]>=0&&i!=current){
+            for(int i=0;i<=Highest_segment_index;i++)if(aa_dist[i]>=0&&i!=current&&aa_explore_defer[i]<=GameTime64){
                 float score=(aa_visits[i]?1.f/(1+aa_visits[i]):100.f)/(1+aa_dist[i]*.15f);
                 if(aa_arena){
                     float unwatched=aa_visit_time[i]?fminf(60,(float)((GameTime64-aa_visit_time[i])/F1_0)):75;
@@ -1534,7 +1548,7 @@ static void aa_route_watch(void){
         if(aa_object>=0&&!aa_combat_object(aa_object)){aa_ignore[aa_object]=GameTime64+i2f(80);aa_ignore_signature[aa_object]=Objects[aa_object].signature;}
         if(aa_wall>=0)aa_wall_seen[aa_wall]=GameTime64+i2f(90);
         aa_graph();float best=-1;int destination=-1;
-        for(int room=0;room<=Highest_segment_index;room++)if(aa_dist[room]>1&&room!=ConsoleObject->segnum){
+        for(int room=0;room<=Highest_segment_index;room++)if(aa_dist[room]>1&&room!=ConsoleObject->segnum&&aa_explore_defer[room]<=GameTime64){
             float score=(aa_visits[room]?50.f/(1+aa_visits[room]):600.f)/(1+aa_dist[room]*.12f);
             if(aa_recent_has(room))score*=.025f;
             if(score>best){best=score;destination=room;}
@@ -1759,7 +1773,10 @@ void astra_auto_frame(void){
         EM_ASM(window.astraAutoStatus?.("Ship lost - relaunching",$0,$1,$2,$3);,aa_seen,aa_deaths,aa_kills,aa_collects);
         return;
     }
-    if(aa_dead_since){aa_attack_reset();aa_route_reset();aa_flare_next=GameTime64+i2f(3);aa_door_flare_next=0;aa_door_flare_wall=-1;}
+    if(aa_dead_since){
+        aa_return_room=!aa_arena&&aa_level==Current_level_num?aa_segment:-1;
+        aa_attack_reset();aa_route_reset();aa_flare_next=GameTime64+i2f(3);aa_door_flare_next=0;aa_door_flare_wall=-1;
+    }
     if(aa_dead_since){aa_sliding=0;aa_slide_until=0;aa_slide_goal=-2;aa_escape_until=0;aa_escape_room=-1;aa_arsenal_signature=-1;aa_combat_target=-1;aa_next=0;aa_pick_object=aa_object=aa_goal=-1;aa_up_ready=0;aa_last_kills=aa_kill_total();aa_weapon_next=GameTime64+i2f(8);}
     aa_dead_since=0;if(Endlevel_sequence)return;
     if(aa_level!=Current_level_num){
@@ -1775,6 +1792,7 @@ void astra_auto_frame(void){
         aa_contact_until=aa_contact_next=0;aa_commit_live=0;aa_level=Current_level_num;aa_level_since=GameTime64;aa_next=aa_status_next=0;aa_segment=-1;aa_seen=0;
         memset(aa_visits,0,sizeof aa_visits);memset(aa_visit_time,0,sizeof aa_visit_time);memset(aa_ignore,0,sizeof aa_ignore);memset(aa_wall_seen,0,sizeof aa_wall_seen);
         memset(aa_item_seen,0,sizeof aa_item_seen);
+        memset(aa_explore_defer,0,sizeof aa_explore_defer);aa_explore_retry=aa_return_room=-1;
         aa_last=ConsoleObject->pos;aa_stuck_since=GameTime64;aa_route_reset();
     }
     aa_demo_arsenal();aa_sense_fire();aa_pressure_update();
@@ -2140,7 +2158,16 @@ void astra_auto_frame(void){
         aa_last=ConsoleObject->pos;aa_stuck_since=GameTime64;
     }
     if(aa_escape_until>0&&(GameTime64>=aa_escape_until||aa_len(&aa_escape_goal,&ConsoleObject->pos)<1.5f)){aa_escape_until=0;aa_stuck_since=GameTime64;aa_last=ConsoleObject->pos;aa_next=0;}
-    if(!aa_escape_until&&!watching&&wants_travel&&GameTime64-aa_stuck_since>F1_0*(attacking?3:5)){
+    int exploring=surveying&&aa_phase==0&&aa_goal>=0&&aa_goal==aa_mission&&aa_object<0&&aa_dist[aa_goal]==1;
+    if(!aa_escape_until&&!watching&&wants_travel&&GameTime64-aa_stuck_since>F1_0*((attacking||exploring)?3:5)){
+        if(exploring){
+            if(aa_explore_retry==aa_goal&&GameTime64<aa_explore_retry_until){
+                aa_explore_defer[aa_goal]=GameTime64+i2f(90);
+                aa_explore_retry=-1;aa_next=0;aa_line_next=0;
+            }else{
+                aa_explore_retry=aa_goal;aa_explore_retry_until=GameTime64+i2f(20);
+            }
+        }
         if(aa_recover>=2){
             if(aa_object>=0)aa_skip_pickup(aa_object,45);
             if(aa_wall>=0)aa_wall_seen[aa_wall]=GameTime64+i2f(45);
