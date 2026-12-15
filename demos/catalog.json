@@ -1,5 +1,29 @@
 [
   {
+    "id": "042",
+    "title": "Beyond the Observable II — The Infinite Passage",
+    "category": "Digital Consciousness · Real-time 3D",
+    "description": "What looked like a star turns slowly beside you. It’s a piece of ice. Let the next hour carry you through sixty places, or turn around and follow the thing you almost missed.",
+    "url": "beyond-the-observable-ii/",
+    "image": "assets/beyond-the-observable-ii.jpg",
+    "imageAlt": "The curved edge of Saturn above its sweeping rings, with a small moon and the first light of an eclipse.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/demos/beyond-the-observable-ii",
+    "features": [
+      "Watch the one-hour Director’s Voyage or set out on a seeded, endless route",
+      "Drag to explore, fly closer, bookmark a view and rejoin the journey",
+      "Hear an original score and spatial effects move with you through twelve kinds of crossing",
+      "Open the atlas to see where observation ends and invention begins"
+    ],
+    "facts": [
+      "60 encounters",
+      "Spatial audio",
+      "WebGL 2"
+    ],
+    "note": "Choose Begin with sound, then F for fullscreen. Drag or pinch to explore; tap Rejoin to return. Headphone, speaker and night mixes are in Settings."
+  },
+  {
     "id": "041",
     "title": "LACUNA / 07 · The Alien Specimen",
     "category": "Three.js · Interactive horror",
