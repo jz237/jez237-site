@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-14-mutated-insects-cellular-forkcrown-doublehead-cicada",
+  "title": "Forkcrown Cicada",
+  "description": "A fictional mutant with a partial second head, tree-branched antennae and an extra pair of enormous walking legs growing from its back; inset shows fused star-shaped cells with lime-green nuclear rings.",
+  "prompt": "One original fictional MUTANT cicada, unmistakably grossly mutated at first glance, alive on a sunburnt agave leaf above dry volcanic gravel at dawn. Photorealistic macro nature photograph, portrait composition, entire animal including all feet and antenna tips visible, insect fills most of the frame. Three spectacular structural abnormalities dominate its silhouette: (1) a large partial second cicada head grows organically sideways out of the right side of its neck, with its own asymmetric compound eye and curled feeding rostrum, contiguous with the main insect head; (2) three thick antennal trunks each fork repeatedly into long articulated tree-like branches spreading far beyond the head; (3) an additional pair of enormous bent walking legs emerges from the TOP of the thorax, arching high over the body then down to grip the leaf outside the ordinary walking limbs, with unmistakable living joints and claws. Make these mutations large, clear and impossible to mistake for an ordinary colorful insect. The dorsal legs visibly originate in raised thoracic sockets; their weight is carried through a hypertrophied thorax. One continuous living animal grown this way, not a collage or glued parts. Fully nonhuman cicada anatomy and compound-eyed insect faces, no human facial features anywhere. Chalk-pink segmented cuticle with charcoal joints, dull amber veined wings held apart to expose the dorsal leg sockets, tiny dust grains and dew along molting seams. Homologous structures and jointed biomechanics unite the abnormal growths into one body plan; seamless tissue integration, epidermal continuity, vascularized exoskeleton and interwoven muscle and shell support load-bearing architecture. Asymmetrical growth, moist mouthparts, tracheal pores, fine sensory hairs and scarring from molting. Unsettling but not gory. Low three-quarter macro viewpoint, 100mm macro lens aesthetic, focus-stacked documentary detail across the complete animal, soft warm sunrise sidelight, realistic leaf shadows, distant dark pumice bokeh, ecological niche and natural debris, biological weathering. Add one small clearly distinct circular microscope-style inset at the lower right, about one sixth of image area, not overlapping the insect: fictional altered cells from THIS insect, showing a crowded field of wildly irregular fused star-shaped cells with long cytoplasmic bridges and multiple lime-green nuclei arranged in off-center rings, charcoal pigment clots, translucent pink cell interiors, convincing transmitted-light microscopy. The whole insect remains dominant. This is fictional speculative anatomy, not a claim about any real organism. No text, no labels, no watermark.",
+  "image": "images/mutated-insects/2026-12-14-forkcrown-cicada-dfb86074.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-14-forkcrown-cicada-dfb86074.jpg",
+  "date": "2026-12-14",
+  "slot": "2026-12-14T19:30",
+  "size": "1086x1448",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1582193337379725312"
+ },
+ {
   "id": "2026-12-13-mutated-insects-cellular-crookthorax-kneeeye-caddisfly",
   "title": "Crookthorax Caddisfly",
   "description": "A fictional mutant with a swollen S-twisted thorax, bulbous eyes on its foreleg knees and enormous wings growing from its tail; inset shows fused crescent cells with rust-red nuclear chains.",
