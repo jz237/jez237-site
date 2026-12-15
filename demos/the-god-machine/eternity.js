@@ -82,7 +82,7 @@ void main(){
  col+=vec3(.09,.061,.038)*exp(-110.*abs(length(local)-.99));
  gl_FragColor=vec4(col,1.);
 `
-export function infinity(scene,u){
+export function* infinity(scene,u){
  const R=rng(661),family=group(scene),levels=[]
  let epoch={value:0},tint={value:new T.Color()}
  const alloy=material(0xb47632,.82,.31),pale=material(0xead39c,.91,.21),coal=material(0x111628,.68,.33),steel=material(0x6582a7,.84,.32)
@@ -92,6 +92,7 @@ export function infinity(scene,u){
 
  const brace=new T.RingGeometry(2.58,2.92,120)
  for(let n=0;n<N;n++){
+  if(n%2===0)yield
   let world=group(family),carrier=group(world),outer=group(world),sun=group(world),planets=[]
   const casing=n%2?steel:alloy
   obj(sun,hub,casing)
@@ -138,7 +139,13 @@ export function infinity(scene,u){
   })
   levels.push({world,sun,outer,planets,arc})
  }
- const visit=presence(scene,u),outermost=horizon(scene),mass={value:0},band=shoal(scene,u,mass)
+ yield
+ const visit=presence(scene,u)
+ yield
+ const outermost=horizon(scene)
+ yield
+ const mass={value:0},band=shoal(scene,u,mass)
+ yield
  const glints=clouds(scene,u,26000,(add,i)=>{
   let a=R()*tau,dist=7+R()**2*55
   add(cos(a)*dist,sin(a)*dist,R()*18-16,i%4?0xf5ab68:0x6ebbff,.12+R()*.61,.04+R()**5*.118,R())

@@ -102,6 +102,8 @@ export function optics(renderer){
   b.set(b.x*.5+.5,b.y*.5+.5,q*(.78+1.3*k))
  }else b.set(.5,.5,0)
  u.enhanced.value=post.ultra?1:0;u.blend.value=Math.max(0,m);u.which.value=index;u.far.value=camera.far
+ const rehearsal=scene.userData.preroll?.()
+ if(rehearsal)post.preheat(scene,camera,target,rehearsal)
  scene.userData.prepare?.(renderer,camera,post.ultra)
  if(next){next.scene.userData.prepare?.(renderer,next.camera,post.ultra);second.setSize(w,h);renderer.setRenderTarget(second);renderer.render(next.scene,next.camera)}
  target.setSize(w,h);u.pixel.value.set(1/w,1/h);u.near.value=camera.near;u.focus.value=focus;u.blur.value=amount
@@ -121,7 +123,7 @@ export function optics(renderer){
   tex.image.data.set(pixels);tex.needsUpdate=true;stamp=time
  }
  const pending=new WeakMap()
- post.preheat=(scene,camera,pass=target)=>{
+ post.preheat=(scene,camera,pass=target,actor=null)=>{
   let queue=pending.get(scene)
   if(!queue){
    queue=[];pending.set(scene,queue)
@@ -132,7 +134,7 @@ export function optics(renderer){
     if(!seen.has(key)){seen.add(key);queue.push(o)}
    })
   }
-  const next=queue.pop()
+  const next=actor||queue.pop()
   if(!next)return
   const old=renderer.getRenderTarget()
   try{

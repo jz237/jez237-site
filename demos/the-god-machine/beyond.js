@@ -3,7 +3,7 @@ import {echo} from './echo.js?v=70'
 import {memory} from './witnesses.js?v=70'
 import {infinity} from './eternity.js?v=70'
 import {build} from './machine.js?v=70'
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=70'
+import {T,V,staged,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=70'
 // Adaptive ray bending, disc crossings and asymmetric emission; artistic metric, not a GR solver.
 export function umbra(scene,u){
  sky(scene,u,`
@@ -148,7 +148,10 @@ export function fold(scene,u){
  return view
  }
 }
-export function arbor(scene,u,sets){
+// Build the canopy and machinery in the approach to this act. Keep one
+// random stream across all steps, including when a seek drains them at once.
+export const arbor=staged(sprout)
+function* sprout(scene,u,sets){
  let r=rng(72),branches=[],leaves=[]
  function fork(a,v,n,start){
  let end=a.clone().add(v),len=v.length()
@@ -178,6 +181,7 @@ export function arbor(scene,u,sets){
  let dest=new V(rad*cos(a),previous.y-.073-.13*r(),rad*sin(a))
  branches.push([previous,dest,.1,5.4-j*.36,.22*j]);previous=dest
  }}
+ yield
  let wood=instances(scene,new T.CylinderGeometry(.67,1,1,6),shader(u,`
  varying vec3 hue;
  void main(){float s=smoothstep(instanceColor.x,instanceColor.x+3.9,t);
@@ -191,7 +195,10 @@ export function arbor(scene,u,sets){
  let [a,b,l,n,start]=branches[i];o.position.lerpVectors(a,b,.5);o.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize());let w=.005+.0018*n*n
  o.scale.set(w,a.distanceTo(b),w)
  })
- wood.instanceColor=new T.InstancedBufferAttribute(new Float32Array(branches.flatMap(b=>[b[4],b[3]*.61,0])),3)
+ const starts=new Float32Array(branches.length*3)
+ branches.forEach((b,i)=>{starts[3*i]=b[4];starts[3*i+1]=b[3]*.61})
+ wood.instanceColor=new T.InstancedBufferAttribute(starts,3)
+ yield
  let tmp=new T.Matrix4,point=new V
  let bins=sets.filter(m=>m.geometry.attributes.position&&m.count>1)
  let sparks=clouds(scene,u,98000,(add,i)=>{
@@ -207,14 +214,17 @@ export function arbor(scene,u,sets){
  p.xz*=rot(fly*7.);p=mix(p,target,fly)+drift;
  p.xy*=rot(fly*.1+max(0.,t-53.)*.063);p.xz*=rot(fly*.41);
  b*=(.4+.3*sin(seed*465.+t*2.)+.3*fly)*(1.-smoothstep(53.,56.,t));r*=1.-.55*fly;`)
- let target=[]
+ yield
+ const target=new Float32Array(98000*3)
  for(let i=0;i<98000;i++){
+ if(i&&i%12250===0)yield
  let m=bins[Math.floor(r()*bins.length)],pos=m.geometry.attributes.position
  m.getMatrixAt(Math.floor(r()*m.count),tmp);point.fromBufferAttribute(pos,Math.floor(r()*pos.count)).applyMatrix4(tmp).multiplyScalar(.65)
- target.push(...point.toArray())
+ point.toArray(target,i*3)
  }
- sparks.geometry.setAttribute('target',new T.Float32BufferAttribute(target,3));sparks.material.vertexShader='attribute vec3 target;\n'+sparks.material.vertexShader
+ sparks.geometry.setAttribute('target',new T.BufferAttribute(target,3));sparks.material.vertexShader='attribute vec3 target;\n'+sparks.material.vertexShader
  // The last beat passes through all the branches before the mechanism reforms.
+ yield
  let embers=clouds(scene,u,9000,(add,i)=>{
  let a=r()*tau,y=r()*2-1,d=Math.sqrt(1-y*y)
  add(d*cos(a),y,d*sin(a),i%4?0xffd5a1:0x93ccff,.26+r(),.013+.054*r(),r())
@@ -222,7 +232,11 @@ export function arbor(scene,u,sets){
  b*=sin(tick*3.14159)*.64;`)
  let flame=clouds(scene,u,17000,(add,i)=>{let d=r()**2*.42,a=r()*tau;add(d*cos(a),d*sin(a),r()*.43,0xffbf65,r(),.082*r(),r())},'b*=(1.-smoothstep(54.,57.,t))*smoothstep(46.,54.,t)*(.61+.39*cos(6.283*t));p*=1.+.12*sin(t*6.283);')
  const traveller=echo(scene,u,-.544,-3.96,.251,.67,-.064)
- const returner=group(scene),instrument=build(returner),orders=infinity(scene,u)
+ yield
+ const returner=group(scene),instrument=build(returner)
+ for(let m of instrument.sets){m.userData.shared=true;m.userData.original=true}
+ yield
+ const orders=yield* infinity(scene,u)
  // Measure stroke progress from the same 66 ms catch as the brass sample.
  // A short impulse and the flywheel's coast add up to one half-tooth.
  // Evaluate from the clock, never from frame count.
@@ -235,10 +249,13 @@ export function arbor(scene,u,sets){
  }
  // Start next to the pallet, then close the clutches around the rim.
  const delays=[8,12,10,6,4,2]
- for(let m of instrument.sets){m.userData.shared=true;m.userData.original=true}
  const low=lamp(scene,0xffba74,0,-.33,-.74,1.08,1.55)
  const high=lamp(scene,0xaecfff,0,.76,-1.08,.94,1.4)
  const keylights=scene.children.filter(o=>o.isDirectionalLight)
+ // The witness and the vault change the active lights after the chapter
+ // takes the screen. Prepare the actual PBR variants before any teeth land.
+ const pieces=[...new Map(instrument.sets.map(m=>[m.material.id,m])).values()]
+ scene.userData.preroll=()=>u.t.value>16&&u.t.value<54?pieces.pop():null
  return (t,motion,phase,aspect,elapsed)=>{
  if(elapsed>0)traveller(0,null,false)
  if(elapsed<=0)firstCatch=null
