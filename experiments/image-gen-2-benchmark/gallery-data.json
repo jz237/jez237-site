@@ -44100,5 +44100,24 @@
       "imageSha256": "f53e36c435a37729f561265069d4e1d59468bb175364af89b782df9bb7297f28",
       "imageDHash": "6070607460746074"
     }
+  },
+  {
+    "id": "2026-12-14-lost-prog-album-lost-prog-album-lantern-meridian-salt-engin",
+    "title": "Lost Prog Album: Lantern Meridian — Salt Engines",
+    "tests": "Non-factual Lost Prog Albums series; invented band, album and label; full physical gatefold spread; no factual claims.; archive_slot=2026-12-14T21:20; concept=lantern-meridian-salt-engine-insectile-citadel; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Lantern Meridian — Salt Engines; cover_artist_style: Rodney Matthews",
+    "prompt": "Create a finished richly detailed photograph of a fictional vintage progressive-rock LP gatefold opened fully on a dark plum felt record dealer's counter, viewed almost directly overhead with a slight oblique angle. Two genuinely square 12-inch sleeve panels meet at the vertical hinge, forming a wide continuous painted panorama. The whole physical gatefold is visible with a little surrounding counter, not a digital mockup, not a poster or infographic. Warm raking shop light reveals cardboard grain, shallow ring wear, a slightly split top seam, rubbed fold and creased outer corners. One tiny faded price sticker occupies the back outer corner without covering the art.\n\nThis is the never-existing Dutch heavy-prog group of 1976. On the right/front panel write exactly \"LANTERN MERIDIAN\" in an angular thorn-grown hand-drawn logotype, and beneath it exactly \"SALT ENGINES\" in shorter compact lettering. Small back-panel imprint reads \"BRINE LANTERN RECORDS\" and \"BLR 076\" and \"1976\". All brands and lettering are fictional. No real logos or signatures. Do not include any artist name.\n\nThe imaginary cover painting has extraordinarily crisp razor-sharp pen-and-ink outlines filled with vivid opaque gouache: flat saturated vermilion, acid yellow, cobalt and turquoise, angular crosshatched shadows, elongated spiky organic silhouettes and fantastical spired architecture. Invent an original continuous panoramic scene, not an adaptation of any existing record sleeve. A vast salt-powered walking citadel is stopped across a dry crystalline basin. Its hollow spear-like towers bend like insect antennae; tall toothed chimneys issue fluttering crystalline ribbons instead of smoke. Salt-flower turbine wheels and jewel-coloured brine reservoirs connect by exposed fine capillary pipes. Far below, three tiny fantastical insectile engineers with long thin articulated fingers, mantis-like angular limbs and hard lacquer coats service a giant tuning fork-shaped pump. Their eccentric tools, pulley mechanisms, narrow bridges and impossible doorways are minutely delineated. One broad serrated cantilever crosses the central fold to unite both panels, but the main citadel silhouette stays on the front panel. The left back panel shows distant skeletal refinery spires receding through a pale sulphur sky, with ample pale open sky for a small legible fictional track listing: \"SIDE I\", \"The Brine Choir\", \"Salt Engines I–III\", \"SIDE II\", \"The Last Reservoir\". Make text sparse and intentionally designed, not decorative gibberish.\n\nThe image's dominant effect is fierce intricate linework and spiny otherworldly engineering against broad flat colour planes; it is not soft photorealistic fantasy painting, floating rock islands, a pastoral garden or a surreal staged photo. Physical paper wear and realistic lighting belong to the photographed sleeve object; the sleeve artwork itself remains unmistakably hand-painted ink and gouache. Deep saturated colour, collector-grade tactile realism, polished purposeful composition, richly inventive tiny details. No extra objects obscuring the sleeve, no modern devices, no explanatory overlays.",
+    "image": "images/2026-12-14-lost-prog-album-lost-prog-album-lantern-meridian-salt-engin.jpg",
+    "thumb": "thumbs/2026-12-14-lost-prog-album-lost-prog-album-lantern-meridian-salt-engin.webp",
+    "color": "#b69765",
+    "date": "2026-12-14",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1781x883",
+    "dedup": {
+      "conceptKey": "lantern-meridian-salt-engine-insectile-citadel",
+      "imageSha256": "2196c1578a4855f2f4333da825191e75c7685e1c934c75c98afd7036fb325099",
+      "imageDHash": "333d307270371d9b"
+    }
   }
 ]
