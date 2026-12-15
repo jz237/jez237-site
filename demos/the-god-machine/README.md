@@ -1,6 +1,8 @@
-# The God Machine: Eternity · 6.0
+# The God Machine: The Missing Second · 7.0
 
-Touch the golden heart and let the clock run. The uninterrupted film runs **10:10** to the final frame. After a short hold in darkness, tap or press R to go again.
+[Play in your browser](https://jez237.com/demos/the-god-machine/). Touch the golden heart or press **Space**. One tooth slips. Follow that missing beat through the worlds inside the clock.
+
+The uninterrupted film runs **13:30**. A hidden route runs **14:24**. If somebody looks back, try clicking or tapping them while they are looking at you. After a brief hold in darkness, press **R** to replay or **H** to start a new exploration.
 
 Run `python3 -m http.server 8390 --bind 127.0.0.1` here and open http://127.0.0.1:8390/ in a current WebGL 2 browser. No install, account, API keys, external fonts or generation services are needed. On a phone, landscape is recommended. Sound starts on a user gesture.
 
@@ -12,10 +14,23 @@ Run `python3 -m http.server 8390 --bind 127.0.0.1` here and open http://127.0.0.
 - **R** replays and retains discoveries. **H** returns home and clears them. Nothing is stored between page loads. Instruments can be discovered by clicking or flying close; start the film after exploring.
 - **F** fullscreen where supported. **M** mute/restore. Move the pointer, tap the screen, touch the bottom-right dots or press **C** to reveal the controls.
 - **U / diamond** toggles Extreme. **D** shows frame rate, drawing buffer size, render statistics, sampled audio peak and the active backend. D is strafe-right in flight, so toggle diagnostics before taking the controls.
+- **J / headset** enters stereo exploration of the current scene where immersive WebXR is available. Enter from a secure browser context (HTTPS or localhost). Turn your head to look. On dual-stick controllers, move with the left stick; snap-turn or change height with the right. Left and right select step backward and forward respectively. Leave through the headset’s system control or **Escape** to return to the film. Normal playback does not require a headset.
 
 ## Chapter clock
 
-0:00 The Instrument · 0:46 Periapsis · 1:38 Scar · 2:22 Thalassa · 3:06 The Drowned Cathedral · 3:52 Larvae · 4:21 Aeons · 5:05 The Builders · 6:06 Umbra · 7:10 Fold · 8:14 Arbor · 9:18 Eternity
+Approximate entry times. The keyboard stops land just inside the transitions; **End** starts the final approach at 12:30.
+
+- **0:00** The Instrument · **0:02** The Governor · **1:26** Periapsis · **2:18** Scar
+- **3:02** Thalassa · **3:13** The Still Tide · **5:04** The Drowned Cathedral · **5:50** Larvae
+- **6:19** Aeons · **6:33** Verdigris · **8:25** The Builders · **9:26** Umbra
+- **10:30** Fold · **11:34** Arbor · **12:38** Eternity
+
+## The missing beat
+
+- `director.js` keeps a continuous projection clock while the mechanism’s clock slows to a stop in three new passages. `escapology.js` advances the governor at 240 Hz. The missed tooth recurs as a delayed disturbance rather than a new random jolt in each world.
+- `stillsea.js` and `memories.js` stage 5,810 suspended drops. They sample six real-time views of the same city at different ages. The individual droplets vary the view, refraction and lighting without rendering a separate city for every drop.
+- `verdigris.js` and `oxidation.js` carry the flight from a distant landform to the scale of worked metal. `observatory.js` supplies a separate stereo exploration camera.
+- The chamber suite in `ensemble.js` plays note by note, following the movement of the mechanism alongside the existing electronic score. The [instrument credits](audio/orchestra/CREDITS.txt) list the CC0 single-note recordings from Versilian Studios and how they were prepared.
 
 ## Production notes
 
