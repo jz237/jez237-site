@@ -14,6 +14,12 @@ const bodies=scene.children.map(o=>{
  return {attributes,matrix,count:o.count}
 })
 self.postMessage(bodies,transfer)
-import {basin} from './geology.js?v=60'
+import {basin,B,N,step,path} from './geology.js?v=60'
+import {grid} from './atelier.js?v=60'
 let terrain=basin()
-self.postMessage({terrain},[terrain.heights.buffer,terrain.atlas.buffer])
+const relief=grid(B,N-1,terrain.heights,-12)
+const {center,radius}=relief.boundingSphere
+const {array:pos}=relief.attributes.position,{array:norm}=relief.attributes.normal,index=relief.index.array
+terrain.surface={pos,norm,index,center:center.toArray(),radius}
+terrain.path=path((x,z)=>terrain.heights[Math.round((z+62)/step)*N+Math.round((x+50)/step)])
+self.postMessage({terrain},[terrain.heights.buffer,terrain.atlas.buffer,pos.buffer,norm.buffer,index.buffer])

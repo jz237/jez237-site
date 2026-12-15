@@ -38,10 +38,21 @@ export function sky(scene,u,frag){
  s.frustumCulled=false;s.renderOrder=-10;return s
 }
 export function clouds(scene,u,n,gen,move='',opts={}){
- let p=[],c=[],s=[],seed=[]
- for(let i=0;i<n;i++)gen((x,y,z,col,b,r,v)=>{let a=new T.Color(col);p.push(x,y,z);c.push(a.r*b,a.g*b,a.b*b);s.push(r);seed.push(v)},i)
+ // Some orbital bands deliberately omit points. Write directly into the
+ // final typed storage, keeping the used prefix only; no per-mote objects.
+ const p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n),seed=new Float32Array(n)
+ const rgb=new T.Color()
+ let count=0,prev=null
+ function add(x,y,z,col,b,r,v){
+  let off=count*3
+  if(prev!==col||typeof col!=='number'){rgb.set(col);prev=col}
+  p[off]=x;p[off+1]=y;p[off+2]=z
+  c[off]=rgb.r*b;c[off+1]=rgb.g*b;c[off+2]=rgb.b*b
+  s[count]=r;seed[count]=v;count++
+ }
+ for(let i=0;i<n;i++)gen(add,i)
  let g=new T.BufferGeometry
- for(let [k,a,l] of [['position',p,3],['color0',c,3],['size',s,1],['seed',seed,1]])g.setAttribute(k,new T.Float32BufferAttribute(a,l))
+ for(let [k,a,l] of [['position',p,3],['color0',c,3],['size',s,1],['seed',seed,1]])g.setAttribute(k,new T.BufferAttribute(a.subarray(0,count*l),l))
  let o=new T.Points(g,shader(u,`uniform float height;attribute vec3 color0;attribute float size,seed;varying vec3 energy;
  void main(){vec3 p=position;float b=1.,r=size;${move}
  vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;
@@ -61,3 +72,23 @@ export function material(color,metalness=.84,roughness=.28){return new T.MeshSta
 export function ring(p,r,a,m){return obj(p,new T.TorusGeometry(r,a,8,160),m)}
 export function glow(c){return new T.MeshBasicMaterial({color:c})}
 export function lamp(scene,c,p,x,y,z,d=50){let o=new T.PointLight(c,p,d);scene.add(o);o.position.set(x,y,z);return o}
+
+ // Indexed XZ grid. Sea and dunes need positions only; surface displacement
+ // and the local surface gradient are evaluated per vertex in their shaders.
+export function grid(width,n,elev=null,z0=0){
+ const row=n+1, N=row*row, p=new Float32Array(3*N)
+ const index=N>65535?new Uint32Array(6*n*n):new Uint16Array(6*n*n)
+ const dx=width/n
+ for(let y=0,k=0;y<=n;y++)for(let x=0;x<=n;x++){
+  const a=y*row+x,b=a+row
+  p[3*a]=x*dx-width*.5;p[3*a+1]=elev?elev[a]:0;p[3*a+2]=y*dx-width*.5+z0
+  if(y===n||x===n)continue
+  index[k++]=a;index[k++]=b;index[k++]=a+1;index[k++]=b;index[k++]=b+1;index[k++]=a+1
+ }
+ const g=new T.BufferGeometry()
+ g.setIndex(new T.BufferAttribute(index,1))
+ g.setAttribute('position',new T.BufferAttribute(p,3))
+ if(elev)g.computeVertexNormals()
+ g.computeBoundingSphere()
+ return g
+}

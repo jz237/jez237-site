@@ -50,8 +50,9 @@ const blueprint=machine.sets.map(batch=>{
 })
 const film=cinema(renderer,scene,post,blueprint)
 let frozen=false,entered=-1
-function freeze(v){frozen=v;audio.hold(v);buttons[7].textContent=v?'▶':'Ⅱ'}
+function freeze(v){frozen=v;audio.hold(v);glyph(7,v?1:7);buttons[7].setAttribute('aria-pressed',String(v))}
 function jump(i){
+ document.body.classList.remove("done")
  flight.toggle(false,true)
  if(i<0){reset(true);return}
  audio.clearShots();freeze(false);manual=false;blend=0;t=starts[Math.min(9,i)]+.37;film.reset()
@@ -86,7 +87,7 @@ async function cycle(){
  sunShadow.mapSize.setScalar(post.ultra?3072:1536)
  resize()
  function label(){
- buttons[9].textContent=post.ultra?'◆':'◇'
+ glyph(9,9)
  buttons[9].setAttribute('aria-pressed',String(post.ultra))
  buttons[9].title='Extreme optics · U · '+opticsName()
  }
@@ -96,7 +97,7 @@ async function cycle(){
  let proc=await gpuOptics(canvas,()=>{if(n===pending){ultra=null;label()}})
  if(n!==pending){proc?.close();return}
  ultra=proc;label()
- }catch(e){console.warn('WebGPU unavailable, keeping Ultra WebGL2',e.message)}
+ }catch(e){console.warn('WebGPU unavailable, keeping Extreme WebGL2',e.message)}
 }
 function resize(){
  camera.aspect=innerWidth/innerHeight;base=Math.max(1,1.28/camera.aspect)
@@ -109,7 +110,7 @@ let gaze=new V(),tickPhase=0,t=-1,clock=0,hover=0,hot=false,tour=true,follow=nul
 let aim=new V(),eye=new V(),dist=22,goal=22,yaw=0,pitch=0,roll=0,local=new V(),from,blend=0
 let sleep,held=new Map(),drag=0,space=0
 function wakeUI(){
- nav.classList.remove('sleep');clearTimeout(sleep);sleep=setTimeout(()=>{nav.classList.add('sleep');document.activeElement?.blur()},2650)
+ nav.classList.remove('sleep');clearTimeout(sleep);sleep=setTimeout(()=>{nav.classList.add('sleep');if(nav.contains(document.activeElement)&&!document.activeElement.matches(':focus-visible'))document.activeElement.blur()},2650)
 }
 let ray=new T.Raycaster(),mouse=new T.Vector2()
 function point(e){mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)}
@@ -126,8 +127,9 @@ function release(){
  manual=true;follow=null;blend=0;tour=false
 }
 function reset(play){
+ document.body.classList.remove("done")
  flight.toggle(false,true)
- eyes.mark(-1);if(!play)memory.reset()
+ eyes.mark(-1);if(!play)eyes.reset()
  unseal=false;notice=0
  audio.clearShots();freeze(false);film.dispose();entered=-1
  if(t>=40){eye.set(10*base,-5*base,19.6*base);aim.set(0,0,0);roll=-.21}
@@ -143,13 +145,49 @@ function action(i){
  let act=actAt(t)
  if(i===6)jump(act-1)
  if(i===7)freeze(!frozen)
- if(i===8)jump(act>=9?-1:act+1)
- if(i===4){audio.mute();buttons[4].textContent=audio.muted?'×':'♫'}
- if(i===5)(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})
+ if(i===8){if(act===9&&t<550){jump(9);t=550}else jump(act>=9?-1:act+1)}
+ if(i===4){
+  audio.mute();glyph(4,audio.muted?11:4)
+  buttons[4].setAttribute('aria-label',audio.muted?'Restore sound · M':'Mute sound · M')
+ }
+ if(i===5){
+  const doc=document.documentElement
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+  else if(doc.requestFullscreen)doc.requestFullscreen().catch(()=>{})
+  else if(document.webkitFullscreenElement)document.webkitExitFullscreen?.()
+  else doc.webkitRequestFullscreen?.()
+ }
 }
-buttons.forEach((b,i)=>{b.onclick=()=>{action(i);b.blur()};b.setAttribute('aria-label',b.title)})
+// Small stroked controls avoid platform-specific missing glyphs.
+const icons=[
+ 'M3 11L12 3L21 11 M6 9V21H10V15H14V21H18V9',
+ 'M6 4V20L20 12Z',
+ 'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3M2 12Q12 4 22 12Q12 20 2 12M17 3L20 3L20 6',
+ 'M5 5V10H10M5 10A8 8 0 1 1 7 18',
+ 'M10 17A3 2.4 0 1 1 4 17A3 2.4 0 1 1 10 17V6L20 4V15A3 2.4 0 1 1 14 15A3 2.4 0 1 1 20 15M10 10L20 8',
+ 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
+ 'M15 5L8 12L15 19',
+ 'M9 5V19M15 5V19',
+ 'M9 5L16 12L9 19',
+ 'M2 9L7 4H17L22 9L12 21ZM2 9H22M8 9L12 21L16 9L12 4L8 9',
+ 'M12 2L21 21L12 17L3 21ZM12 17V10',
+ 'M4 4L20 20M9 14V18A3 2.4 0 1 1 3 18A3 2.4 0 1 1 9 18M10 6L19 4V12']
+function glyph(i,k){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path')
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
+ path.setAttribute('d',icons[k]);svg.append(path);buttons[i].replaceChildren(svg)
+}
+buttons.forEach((b,i)=>{glyph(i,i);b.onclick=e=>{action(i);wakeUI();if(e.detail)b.blur()};b.setAttribute('aria-label',b.title)})
+if(!document.documentElement.requestFullscreen&&!document.documentElement.webkitRequestFullscreen)buttons[5].hidden=true
+document.getElementById('access').onclick=wakeUI
+nav.addEventListener('focusin',wakeUI)
+nav.addEventListener('pointermove',wakeUI)
+nav.addEventListener('focusout',wakeUI)
+nav.addEventListener('pointerleave',wakeUI)
+if(location.search==='?capture')document.body.classList.add('clean')
 onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.key.toLowerCase()==='c'||e.key==='Escape')wakeUI()
  if(flight.key(e)){e.preventDefault();if(e.key.toLowerCase()==='v'){audio.enable();wakeUI()}return}
  if(e.repeat)return
  if(e.key==='End'){e.preventDefault();audio.enable();jump(9);t=550;wakeUI();return}
@@ -222,7 +260,7 @@ canvas.onpointermove=e=>{
 canvas.onpointercancel=e=>held.delete(e.pointerId)
 canvas.onpointerup=e=>{
  held.delete(e.pointerId)
- if(drag<5&&!held.size){point(e);if(flight.active)return;if(t>=46){if(t>=551&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.21)action(1);return}if(overHeart()||(t>35&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.19&&!manual))action(1);else pick()}
+ if(drag<5&&!held.size){point(e);if(t>610.1){action(1);return}if(flight.active)return;if(t>=46)return;if(overHeart()||(t>35&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.19&&!manual))action(1);else pick()}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(e.deltaY*(e.deltaMode?14:1)*.0015,-.5,.5)))}
 function shot(s){
@@ -257,7 +295,8 @@ function shot(s){
  eye.fromArray(q,1);if(s>25&&s<41)eye.z+=.66*(wide-1)*ease((s-25)/4)*(1-ease((s-36)/5));aim.fromArray(q,4);roll=q[7]
 }
 function render(dt){
- post.clock=t;chase(post.ultra,t,clock)
+ if(location.search!=='?capture')document.body.classList.toggle('clean',t>603)
+ post.clock=t;post.settle=1;chase(post.ultra,t,clock)
  notice*=Math.exp(-dt*.34)
  gaze.lerp(new V(mouse.x,mouse.y,notice),1-Math.exp(-dt*4.1))
 
@@ -305,8 +344,8 @@ function render(dt){
  shaft.visible=reveal>0;shaft.material.uniforms.power.value=reveal*.18*(1-ease((t-15)/2.9));shaft.rotation.z=t*.032
  cosmos(t,canvas.height,manual&&dist<1.27)
  renderer.info.reset()
- if(t>=40&&t<44)film.prime(0)
- if(t>44)film.draw(t,quality,tickPhase,gaze,{scene,camera,focus});else if(quality>.7||post.ultra)post(scene,camera,focus,manual?.46:t>17?.08:focus<6?.72:.26)
+ if(t>=37&&t<41.5)film.prime(0)
+ if(t>41.5)film.draw(t,quality,tickPhase,gaze,{scene,camera,focus});else if(quality>.7||post.ultra)post(scene,camera,focus,manual?.46:t>17?.08:focus<6?.72:.26)
  else renderer.render(scene,camera)
  audio.position(camera,-1,t,flash>.1?pulse.position:null)
  audio.score(t,T.MathUtils.clamp(pulse.position.clone().project(camera).x,-1,1),camera.position.distanceTo(new V(0,-1.4,.79)))
@@ -318,7 +357,8 @@ function tick(now){
  let elapsed=Math.max(0,Math.min(.5,(now-last)/1000)),dt=Math.min(.1,elapsed);last=now
  let beat=audio.seconds()
  tickPhase=beat??(t>=46?t:clock)
- if(t>=0&&!frozen)t+=elapsed
+ if(t>=613.5&&!frozen){if(!document.body.classList.contains("done")){flight.toggle(false,true);document.body.classList.add("done");wakeUI()}return}
+ if(t>=0&&!frozen)t=Math.min(613.5,t+elapsed)
  if(!frozen)clock+=dt*(t<0?1:1-ease((t-.1)/2.6))
  render(dt)
  ultra?.present()

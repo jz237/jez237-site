@@ -1,3 +1,4 @@
+import {windows} from './passages.js?v=60'
 import * as audio from './music.js?v=60'
 import {flight} from './flight.js?v=60'
 import {umbra,fold,arbor} from "./beyond.js?v=60"
@@ -31,14 +32,18 @@ export function cinema(renderer,original,post,sets){
  live.set(i,view);return view
  }
  function prime(i){
- if(live.has(i))return
- const {scene,camera}=init(i)
- post.preheat(scene,camera)
+  // One new material permutation per turn of the display clock. Geometry
+  // construction and the first GPU compilation never share a frame.
+  if(!live.has(i)){init(i);return}
+  const {scene,camera}=live.get(i)
+  post.preheat(scene,camera)
  }
  function make(i,t,phase,manual,gaze){
  let {scene,camera,u,play}=init(i),c=renderer.domElement
  let duration=starts[i+1]-starts[i],len=[52,44,64,64,64,44,61,64,64,64][i]
  let motion=(t-starts[i]+overlaps[i])*len/(duration+overlaps[i]),s=Math.min(len,motion)
+ // While the rim is still closed let the next world breathe but never play backwards.
+ if(motion<1.1){motion=1.1*Math.exp((motion-1.1)/1.1);s=motion}
  u.t.value=motion;u.height.value=c.height;u.gaze.value.copy(gaze)
  let [x,y,z,a,b,d,r]=play(s,motion,phase,c.width/c.height,t-starts[10]),aim=new V(a,b,d),eye=new V(x,y,z).sub(aim)
  if(manual){
@@ -55,8 +60,9 @@ export function cinema(renderer,original,post,sets){
  return {prime,dispose(){for(let k of live.keys())drop(k);last=-1;reset()},drag(dx,dy){angle-=dx*.005;turn=Math.max(-1.47,Math.min(1.47,turn+dy*.005))},zoom(f){zoom=Math.max(.07,Math.min(6,zoom*f))},reset,
  draw(t,quality,phase,gaze,prologue,dt=.016){
  let i=actAt(t)
+ post.settle=i<0?1:smooth(t,starts[i],starts[i]+.57)
  if(last!==i){reset();last=i}
- let m=i<9?(t-starts[i+1]+overlaps[i+1])/overlaps[i+1]:0
+ let m=i<9?(t-starts[i+1]+windows[i+1])/windows[i+1]:0
  for(let k of live.keys())if(k!==i&&k!==i+1)drop(k)
  let {scene,camera,focus}=i<0?prologue:make(i,t,phase,true,gaze)
  if(i<9&&m>-.97&&m<0)prime(i+1)
@@ -66,7 +72,7 @@ export function cinema(renderer,original,post,sets){
  }
  let next=m>0?make(i+1,t,phase,false,gaze):null
  renderer.info.reset()
- if(quality>.7||next||post.ultra)post(scene,camera,focus,.15,next,m,i+1)
+ if(quality>.7||next||post.ultra||t>=609)post(scene,camera,focus,.15,next,m,i+1)
  else renderer.render(scene,camera)
  }}
 }

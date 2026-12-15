@@ -1,3 +1,5 @@
+import {memory} from './witnesses.js?v=60'
+import {infinity} from './eternity.js?v=60'
 import {build} from './machine.js?v=60'
 import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=60'
 // Adaptive ray bending, disc crossings and asymmetric emission; artistic metric, not a GR solver.
@@ -6,14 +8,17 @@ export function umbra(scene,u){
  vec3 disk(vec3 hit,vec3 v){
  float r=length(hit.xz);vec2 h=normalize(hit.xz);
  float a=atan(h.x,h.y);float dop=dot(v.xz,vec2(h.y,-h.x));
- vec2 spiral=h*rot(-t*.6/pow(r,.67)+r*.69);
+ float delta=max(0.,t-42.);
+ float localTime=t-delta+.043*delta+4.785*(1.-exp(-delta*.2));
+ float age=mix(localTime,t,ramp(2.,7.,r));
+ vec2 spiral=h*rot(-age*.6/pow(r,.67)+r*.69);
  float wisps=fb(vec3(spiral*6.,r*14.));
  float striae=.6+noise3(vec3(r*39.,spiral*2.))*.64;
  float hot=ramp(7.,1.61,r);
  vec3 c=mix(vec3(1.,.12,.013),vec3(1.18,.69,.26),hot);
  c=mix(c,vec3(.48,.68,1.),ramp(.3,1.,dop)*hot);
  float resonance=ramp(33.,42.,t)*ramp(56.,46.,t);
- float pattern=pow(.5+.5*cos(a*6.+t*.69),21.);
+ float pattern=pow(.5+.5*cos(a*6.+age*.69),21.);
  c*=1.-resonance*(.72*pattern+.39*pow(.5+.5*cos(r*27.),12.));
  return c*(.34+wisps*wisps*3.)*striae*ramp(1.48,1.83,r)*hot*hot*(1.19+dop*1.11)*2.;
  }
@@ -36,6 +41,7 @@ export function umbra(scene,u){
  if(tr<.006)break;
  }
  vec3 space=v;space.xy*=rot(.36);
+ space.xz*=rot(.013*max(0.,t-47.)*max(0.,t-47.));
  float neb=fb(space*5.+.02*t);
  vec3 bg=stars(space)*1.35+vec3(.14,.27,.59)*pow(neb,2.1)*exp(-abs(space.y+.25)*5.);
 
@@ -43,12 +49,52 @@ export function umbra(scene,u){
  gl_FragColor=vec4(c,1.);`)
  return t=>rail(t,[[0,2,8,22,0,0,0,-.36],[15,-3,.72,13,0,0,0,-.09],[26,-7,-1.8,7,0,0,0,.35],[37,-4,-7,1,0,0,0,1.16],[49,5,.62,5,0,0,0,2.76],[59,1,.5,2.45,0,0,.01,3.88],[64,.2,.16,.94,0,0,0,4.6]])
 }
+// The violet bearing reveals the other way through the fold. Four
+// shutter assemblies address the side passage and retract as we approach.
+function meridian(scene){
+ const steel=material(0x403450,.94,.22),brass=material(0xe6b671,.81,.26)
+ const opal=glow(0xb395ff),pill=new T.BoxGeometry(),boss=new T.TorusGeometry(.035,.008,6,24),pearl=new T.SphereGeometry(.026,12,7),cores=[]
+ for(let [z,r] of [[-3.15,.63],[-5.56,.85],[-8.92,.74],[-12.61,.61]]){
+  const world=group(scene,0,0,z),blades=group(world)
+  for(const [radius,size,m] of [[.90,.063,steel],[.836,.024,brass],[.873,.006,opal],[.97,.009,brass]]){
+   ring(world,radius,size,m)
+  }
+  instances(world,pill,brass,144,(o,i)=>{
+   const a=i*pi/72;o.position.set(cos(a)*.926,sin(a)*.926,.058)
+   o.rotation.z=a;o.scale.set(i%6?.045:.15,.009,.023)
+  })
+  for(let i=0;i<12;i++){
+   const wing=group(blades),hinge=group(wing,.83)
+   wing.rotation.z=i*pi/6
+   obj(hinge,pill,steel,-.213,0,.06).scale.set(.411,.12,.044)
+   for(let side of [-1,1])obj(hinge,pill,brass,-.199,.059*side,.077).scale.set(.411,.012,.015)
+   obj(hinge,boss,brass,-.374,0,.09)
+   obj(hinge,pearl,opal,-.374,0,.091)
+   obj(hinge,pill,brass,-.17,0,.087).scale.set(.29,.009,.007)
+  }
+  cores.push([world,blades,r])
+ }
+ return (view,t)=>{
+  for(const [world,blades,r] of cores){
+   const d=view[2]-world.position.z
+   const open=1-smooth(d,.26,1.97)
+   world.visible=d>-.94&&d<6.9
+   world.rotation.z=t*.17+world.position.z
+   blades.rotation.z=-t*.46
+   for(const wing of blades.children)wing.children[0].rotation.y=1.46*open
+   const k=smooth(d,6.9,4.3)
+   world.scale.setScalar(Math.max(.0001,k)*(.71+r+.057*sin(world.position.z)))
+  }
+ }
+}
 export function fold(scene,u){
- sky(scene,u,`
+ const branch=!!(memory.seen&4),arms=branch?meridian(scene):null
+ sky(scene,{...u,way:{value:branch?1:0}},`
+ uniform float way;
  vec3 trap;
  float map(vec3 p){
  p.z=mod(p.z+3.,6.)-3.;
- p.xy*=rot(p.z*.23+.086*t);
+ p.xy*=rot(p.z*.23+.086*t+way*.93*sin(t*.31+p.z*.43));
  float voidD=.71+.18*sin(1.7*p.z+t*.23)-length(p.xy);float scale=1.;
  trap=vec3(100.);
  for(int i=0;i<4;i++){
@@ -87,7 +133,18 @@ export function fold(scene,u){
  c+=palette*exp(-abs(id.x)*63.)*(.5+.5*sin(point.z*3.-t*3.))*2.;
  }
  gl_FragColor=vec4(c*exp(-path*.11),1.);`)
- return t=>rail(t,[[0,.19,.1,1,0,0,-2,0],[14,0,.07,-2,.06,.16,-6,.87],[22,.4,-.31,-3.6,.71,.35,-5.9,1.41],[35,.01,.13,-5,0,0,-6,-.22],[49,0,0,-10,.21,.34,-13,-1.19],[64,.22,.19,-17,0,0,-21,1.42]])
+ return t=>{
+ let view=rail(t,[[0,.19,.1,1,0,0,-2,0],[14,0,.07,-2,.06,.16,-6,.87],[22,.4,-.31,-3.6,.71,.35,-5.9,1.41],[35,.01,.13,-5,0,0,-6,-.22],[49,0,0,-10,.21,.34,-13,-1.19],[64,.22,.19,-17,0,0,-21,1.42]])
+ if(arms){
+  let k=smooth(t,4,18)*(1-smooth(t,52,62))
+  view[0]=view[0]*(1-k)-.23*k*cos(t*.41)
+  view[1]=view[1]*(1-k)+.19*k*sin(t*.27)
+  view[3]=view[3]*(1-k)-.38*k*cos(t*.41+.72)
+  view[4]=view[4]*(1-k)+.24*k*sin(t*.27+.59)
+  view[6]-=k*1.36;arms(view,t)
+ }
+ return view
+ }
 }
 export function arbor(scene,u,sets){
  let r=rng(72),branches=[],leaves=[]
@@ -162,7 +219,7 @@ export function arbor(scene,u,sets){
  },`float tick=smoothstep(24.,35.,t);p*=tick*(4.+6.*seed);p.y+=1.;p.xz*=rot(t*.16);
  b*=sin(tick*3.14159)*.64;`)
  let flame=clouds(scene,u,17000,(add,i)=>{let d=r()**2*.42,a=r()*tau;add(d*cos(a),d*sin(a),r()*.43,0xffbf65,r(),.082*r(),r())},'b*=(1.-smoothstep(54.,57.,t))*smoothstep(46.,54.,t)*(.61+.39*cos(6.283*t));p*=1.+.12*sin(t*6.283);')
- const returner=group(scene),instrument=build(returner)
+ const returner=group(scene),instrument=build(returner),orders=infinity(scene,u)
  // Measure stroke progress from the same 66 ms catch as the brass sample.
  // A short impulse and the flywheel's coast add up to one half-tooth.
  // Evaluate from the clock, never from frame count.
@@ -197,7 +254,7 @@ export function arbor(scene,u,sets){
  }
  low.intensity=.48*close*(1-retreat);high.intensity=.41*close*(1-retreat)+39*retreat
  high.position.set(.76-4.48*retreat,-1.08+4.7*retreat,.94+.14*retreat)
- high.distance=1.4+4.8*retreat
+ high.intensity*=1-smooth(elapsed,17,24);high.distance=1.4+4.8*retreat
  // A raking reflection follows the first pinion out from the escapement.
  const lead=smooth(elapsed,.3,5.1)
  low.position.set(-.33+1.82*lead,-.74-1.51*lead,1.08)
@@ -206,16 +263,17 @@ export function arbor(scene,u,sets){
  keylights[0].intensity=2.33*metal;keylights[1].intensity=2.21*metal
  sparks.visible=flame.visible=t<57
  let w=Math.max(1,1.28/aspect)
+ if(elapsed<=0)orders(elapsed,turn,aspect,returner,[],keylights)
  if(elapsed>0){
  // Follow the near gear, then reveal the unbroken rotation against the stars.
  const a=smooth(elapsed,.36,4.8),b=smooth(elapsed,2.3,8.7),c=smooth(elapsed,4.2,15)
  const wide=Math.max(1,1/aspect)
- return [
+ return orders(elapsed,turn,aspect,returner,[
  .247+.77*a+1.21*b+c*(5.23*wide-2.227),
  -1.19-.58*a-1.31*b+c*(.25-3.18*(wide-1)),
  .5135+.63*w+.57*a*w+1.63*b*w+c*(15.96*wide-.5135-2.83*w),
  (.06175+.71*a+.48*b)*(1-c),(-.884-.485*a-.71*b)*(1-c),
- (.517-.33*a)*(1-c),-.1+.085*a-.165*b+.095*c]
+ (.517-.33*a)*(1-c),-.1+.085*a-.165*b+.095*c],keylights)
  }
  return rail(t,[[0,0,-2.7,5,0,-2.9,0,0],[9,3,-.7,8,0,-1,0,.1],[21,9,3,8,0,.1,0,.07],[30,3,5,12,0,0,0,0],[40,-6,3,15,0,0,0,-.18],[51,0,0,12,0,0,0,.01],[54,.4,-.28,11.5,0,0,0,.03],[57,1.28,-1.08,6.45,.06,-.49,.3,-.11],[60,.45,-1.19,1.97,.06,-.87,.511,-.08],[62,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1],[64,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1]])
  }

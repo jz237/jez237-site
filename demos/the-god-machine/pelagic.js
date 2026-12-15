@@ -1,6 +1,6 @@
 // The glass choir. A shallow ray with paired translucent sails, an articulated
 // axial column and thirty-one flagella. All body surfaces share one travelling wave.
-import {T,V,group,obj,instances,material,shader,sky,cos,sin,pi,tau,clouds,rng,smooth,lamp} from './atelier.js?v=60'
+import {T,V,rail,group,obj,instances,material,shader,sky,cos,sin,pi,tau,clouds,rng,smooth,lamp} from './atelier.js?v=60'
 import {memory} from './witnesses.js?v=60'
 const wave=`
 vec3 swim(vec3 P){
@@ -137,6 +137,19 @@ export function soundings(scene,u){
    m.scale.setScalar(s)
    m.position.set(13.4+i*2.53-3.4*sin((t-9)*.28)+.81*sin(t*.56),i===0?.6*cos(t*.86):i===1?2.24:-1.76,-10+(t-18.77)*1.39-(i?i*2.3:0)+(choice>0?.82:0))
    m.rotation.set(.16*sin(t*.51+i),-.18+.24*cos(t*.43+i),.64+i*.17+sin(.64*t+i)*.19)
+   if(i===2&&(memory.seen&1)){
+    // One juvenile circles back. It meets the camera from the side before
+    // wheeling away down the aisle, rather than disappearing in the shoal.
+    const x=smooth(t,12,18)
+    const path=rail(t,[[12,14,-2,-10,-.71,.6],[16,11,-1.8,-8,-1.12,.36],
+     [19,7.21,-1.19,-7.27,-1.38,.24],[22,5.63,-.49,-10.64,-1.91,-.43],
+     [24,3.65,-.68,-14.18,-2.48,-.64],[26,1.46,-.1,-17.4,-2.94,-.18],
+     [29,.41,.71,-23.63,-3.31,.2],[32,3.1,1.5,-31,-3.77,.86],[34,9.8,4.2,-38,-4.41,1.3]])
+    m.position.lerp(new V().fromArray(path),x)
+    m.rotation.y+=(path[3]-m.rotation.y)*x
+    m.rotation.z+=(path[4]-m.rotation.z)*x
+    m.scale.multiplyScalar((1+x*.24)*(1-smooth(t,31,34)))
+   }
   }
   trail.color.copy(hue);trail.position.copy(creature.position);trail.intensity=23*smooth(t,9,15)*(1-smooth(t,21,27))
   shafts.visible=dust.visible=live

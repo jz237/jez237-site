@@ -15,7 +15,7 @@ export function larvae(scene,u){
  `varying vec2 st;varying vec3 w;
  void main(){
  float a=st.x*6.283185,b=st.y;
- vec3 n=normalize(cross(dFdx(w),dFdy(w))+vec3(1.e-10));float rim=pow(1.-abs(dot(n,normalize(cameraPosition-w))),2.);
+ vec3 n=normalize(cross(dFdx(w),dFdy(w))+vec3(1.e-10));float rim=pow(sat(1.-abs(dot(n,normalize(cameraPosition-w)))),2.);
  float vein=pow(abs(sin(8.*a+sin(24.*b-t)*.21)),30.);
  float tissue=pow(abs(cos(a*48.+1.2*sin(32.*b+4.*sin(8.*a)))),9.);
  float wave=pow(.5+.5*cos(12.*b-2.6*t),6.);float lip=pow(b,34.);

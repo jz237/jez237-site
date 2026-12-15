@@ -1,6 +1,6 @@
 import {soundings} from "./pelagic.js?v=60"
 import {mirror,breaker,seaWall} from './tides.js?v=60'
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=60'
+import {T,V,grid,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=60'
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js'
 export function thalassa(scene,u){
  const r=rng(782)
@@ -32,7 +32,7 @@ export function thalassa(scene,u){
  }
  gl_FragColor=vec4(c,1.);`)
  const ocean={...u,mirrorMatrix:{value:new T.Matrix4()},mirror:{value:null},reflection:{value:0}}
- let sea=obj(scene,new T.PlaneGeometry(164,164,410,410).rotateX(-pi/2),shader(ocean,`varying vec3 w;varying vec3 normalW;varying float chop;
+ let sea=obj(scene,grid(164,410),shader(ocean,`varying vec3 w;varying vec3 normalW;varying float chop;
  void main(){vec3 p=position;vec2 grad=vec2(0.);chop=0.;
  vec2 d=vec2(.72,.69);float k=.54,a=.313;
  for(int i=0;i<8;i++){

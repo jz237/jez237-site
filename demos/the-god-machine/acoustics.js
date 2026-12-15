@@ -2,7 +2,7 @@
 // for the astronomical shots; each emitter has its own radial velocity history.
 import {T,V,smooth} from './atelier.js?v=60'
 import {memory} from './witnesses.js?v=60'
-const left=new V(),up=new V(),forward=new V(),world=new V(),v=new V(),direction=new V(),prev=new V()
+const up=new V(),forward=new V(),world=new V(),v=new V(),direction=new V(),prev=new V()
 const axes=[['positionX','positionY','positionZ'],['forwardX','forwardY','forwardZ'],['upX','upY','upZ']]
 function vector(node,axis,v,time){
  for(let i=0;i<3;i++)node[axes[axis][i]].setTargetAtTime(v.getComponent(i),time,.021)
@@ -19,9 +19,9 @@ export function resonator(ctx,dry,reflections){
  let rng=21,noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*3.79),ctx.sampleRate),data=noise.getChannelData(0)
  let state=0;for(let j=0;j<data.length;j++){rng=(Math.imul(rng,1103515245)+12345)>>>0;state=.79*state+(rng/4294967296-.5)*.52;data[j]=state}
  // Low reinforcement is mono; location comes from the upper partials.
- const sub=ctx.createOscillator(),bass=ctx.createGain(),fifth=ctx.createOscillator(),body=ctx.createGain()
- sub.connect(bass).connect(dry);fifth.connect(body).connect(dry)
- bass.gain.value=body.gain.value=0;sub.start();fifth.start()
+ const sub=ctx.createOscillator(),bass=ctx.createGain(),octave=ctx.createOscillator(),body=ctx.createGain()
+ sub.connect(bass).connect(dry);octave.connect(body).connect(dry)
+ bass.gain.value=body.gain.value=0;sub.start();octave.start()
  let send=ctx.createGain();send.gain.value=0
  for(let [time,pan,mix] of [[.037,-.59,.23],[.084,.57,.18],[.183,-.32,.116],[.257,.33,.083]]){
   const d=ctx.createDelay(1),p=ctx.createStereoPanner(),a=ctx.createGain(),cut=ctx.createBiquadFilter()
@@ -60,7 +60,7 @@ export function resonator(ctx,dry,reflections){
   let note=(memory.last<0?1:[1,1.5,1.189207][memory.last])
   to(send.gain,.08+.77*hall+.22*water)
   let bassLine=f*(1-.17*guest+.043*Math.sin(t*.9)*rush)
-  to(sub.frequency,bassLine,.13);to(fifth.frequency,2*bassLine,.1)
+  to(sub.frequency,bassLine,.13);to(octave.frequency,2*bassLine,.1)
   let a=Math.min(.2,.122*rush+.108*structure+.089*rumble+.168*guest+.024*hall)*space
   to(bass.gain,a*(.84+.16*Math.cos(4*Math.PI*u)),.084);to(body.gain,a*.38,.063)
   let motion=reset?0:Math.min(1,camera.position.distanceTo(prev)*rate/(8*dt))
@@ -93,4 +93,53 @@ export function resonator(ctx,dry,reflections){
   }
  }
  return frame
+}
+
+// A canon for two tuned rings. A slow seven-note wheel keeps the original
+// half-second escapement, a five-note wheel answers on the open eighths.
+// All notes are scheduled in audio time and enter the same acoustic chamber.
+export function bellows(ctx,mix,room,shots){
+ const reed=ctx.createPeriodicWave(new Float32Array(8),Float32Array.of(0,1,.35,.12,.05,.02,.04,.008))
+ const bell=ctx.createPeriodicWave(new Float32Array(8),Float32Array.of(0,1,.078,.22,.059,.097,.013,.025))
+ const lead=[0,7,12,14,19,15,7]
+ const answer=[[24,26,31,19,22],[27,31,26,19,24],[31,19,24,26,27],[26,27,22,19,31]]
+ let slot=-1,at=-1
+ function strike(note,when,gain,pan,attack,length,brass){
+  const voice=ctx.createOscillator(),vel=ctx.createGain(),p=ctx.createStereoPanner()
+  voice.setPeriodicWave(brass?reed:bell)
+  const hertz=73.4162*Math.pow(2,note/12)
+  voice.frequency.setValueAtTime(hertz*(brass?.996:1.004),when)
+  voice.frequency.exponentialRampToValueAtTime(hertz,when+attack*1.8)
+  vel.gain.value=0
+  vel.gain.setValueAtTime(0,when)
+  vel.gain.linearRampToValueAtTime(gain,when+attack)
+  vel.gain.exponentialRampToValueAtTime(.00003,when+length)
+  p.pan.value=pan
+  voice.connect(vel).connect(p);p.connect(mix);p.connect(room)
+  voice.start(when);voice.stop(when+length+.01)
+  shots.set(voice,vel);voice.onended=()=>shots.delete(voice)
+ }
+ return function play(t){
+  if(t<563.78||t>=605.5){at=slot=-1;return}
+  const i=Math.floor((t+.122-564)*4)
+  if(t<at||t-at>.52)slot=-1
+  at=t
+  if(i<0||slot===i)return
+  slot=i
+  const time=564+i*.25,when=ctx.currentTime+Math.max(0,time-t)
+  const breath=smooth(time,563,575)*(1-smooth(time,591,605.5))
+  const chord=answer[memory.last+1]
+  if(!(i%16)){
+   const bass=[-5,-5,0,0,-2,-4,-5,0,-5,-5,0][i/16]
+   strike(bass,when,.063*breath,0,.83,5.51,true)
+   strike(bass+19,when,.021*breath,.28,.96,5.78,true)
+  }
+  if(i%2===0){
+   const b=i/2,slow=1-smooth(time,586,598)
+   if(b%7!==5&&slow>.01)strike(lead[b%7],when,breath*(b%7?.031:.066)*slow,-.39*Math.cos(.31*b),.031,1.77,true)
+  }else if(i>=25&&i%10!==7){
+   const j=(i-1)/2
+   if(time<594||j%4===0)strike(chord[j%5],when,.027*breath,.71*Math.sin(i*.29),.016,2.58,false)
+  }
+ }
 }

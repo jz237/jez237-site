@@ -1,7 +1,7 @@
 import {bridges,relic} from './span.js?v=60'
-import {T,V,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng} from './atelier.js?v=60'
+import {T,V,grid,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng} from './atelier.js?v=60'
 import {land,stone} from './regolith.js?v=60'
-import {basin,N,B,step,track} from './geology.js?v=60'
+import {basin,N,B,step,track,path} from './geology.js?v=60'
 const vert=`
 varying vec3 W,N;
 void main(){
@@ -37,10 +37,12 @@ void main(){
  float arm=ramp(.88,.998,cos(6.*tooth+.09*t))*ramp(6.,5.,hub);
  float brass=ramp(.44,.09,abs(hub-5.4))+.8*ramp(.25,.08,abs(hub-4.7))+ramp(1.43,1.1,hub)+arm;
  shadow*=1.-.89*sat(brass)*ramp(8.,13.,t)*ramp(24.,20.,t);
- float eclipse=ramp(10.,14.3,t)*(1.-ramp(21.,27.,t));
+ // The last sliver of sun disappears high above the first arch.
+ float penumbra=t+.038*W.x+.026*(W.z-20.);
+ float eclipse=ramp(3.45,6.45,penumbra)*(1.-ramp(21.,27.,penumbra));
  float bridge=exp(-pow(abs(W.z-8.8+.28*W.x)*.69,4.))+exp(-pow(abs(W.z+.81-.25*W.x)*.76,4.));
  shadow*=1.-.85*sat(bridge)*ramp(3.,.45,W.y);
- shadow*=1.-.97*eclipse;
+ shadow*=1.-(.82+.152*ramp(7.,12.,t))*eclipse;
  float ndl=max(0.,dot(n,L));
  float polish=pow(max(0.,dot(n,normalize(V+L))),32.)*sand;
  vec3 gravel=mix(vec3(.076,.093,.12),vec3(.44,.37,.31),smoothstep(.22,.73,layer));
@@ -55,12 +57,17 @@ void main(){
  c+=vec3(.52,.21,.046)*mark*tex.g*(.05+1.2*ramp(29.,35.,t));
  gl_FragColor=vec4(mix(max(c,0.),vec3(.043,.06,.119),ramp(25.,76.,length(cameraPosition-W))*.55),1.);`
 export function traverse(scene,u){
- const {heights,atlas,debris}=land||basin(),R=rng(546)
+ const survey=land||basin(),{heights,atlas,debris,surface}=survey,R=rng(546)
  const sample=(x,z)=>heights[Math.round((z+62)/step)*N+Math.round((x+50)/step)]
  let tex=new T.DataTexture(atlas,N,N,T.RGFormat);tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true
- let g=new T.PlaneGeometry(B,B,N-1,N-1).rotateX(-pi/2).translate(0,0,-12)
- for(let i=0;i<N*N;i++)g.attributes.position.setY(i,heights[i])
- g.computeVertexNormals()
+ let g
+ if(surface){
+  g=new T.BufferGeometry()
+  g.setIndex(new T.BufferAttribute(surface.index,1))
+  g.setAttribute('position',new T.BufferAttribute(surface.pos,3))
+  g.setAttribute('normal',new T.BufferAttribute(surface.norm,3))
+  g.boundingSphere=new T.Sphere(new V(...surface.center),surface.radius)
+ }else g=grid(B,N-1,heights,-12)
  let mat=shader({...u,rock:{value:tex}},vert,frag)
  mat.addEventListener('dispose',()=>tex.dispose())
  obj(scene,g,mat);bridges(scene,mat,sample)
@@ -71,11 +78,17 @@ export function traverse(scene,u){
  })}
  sky(scene,u,`
  void main(){
- vec3 p=normalize(ray),sun=normalize(vec3(-.64+.439*ramp(6.,16.,t),.246,-1.)),q=normalize(vec3(.16,.433,-1.));
- float occult=ramp(.49,.46,length(cross(q,sun)));
+ vec3 p=normalize(ray),sun=normalize(vec3(-.573+.37*ramp(-.91,8.98,t)-.41*ramp(21.,28.,t),.175,-1.)),q=normalize(vec3(.16,.433,-1.));
+ float distanceSun=length(cross(q,sun));
+ float occult=ramp(.526,.426,distanceSun);
+ float crescent=exp(-pow(abs(distanceSun-.475)*18.,2.));
  vec3 color=vec3(.002,.004,.014)+stars(p)*1.32;
  float d=length(p-sun);
- color+=vec3(1.,.62,.3)*(.0025/(.00053+d*d)+3.*ramp(.047,.032,d));
+ vec2 lens=p.xy-sun.xy;
+ float rays=pow(.5+.5*sin(6.*atan(lens.y,lens.x+.0001)),30.)*.086;
+ color+=vec3(1.,.64,.325)*(.0022/(.0011+d*d)+7.*ramp(.056,.05,d)
+   +(.13+rays)*exp(-6.*d)+.92*exp(-abs(lens.y)*620.-abs(lens.x)*5.))*(1.-.95*occult);
+ color+=vec3(1.,.94,.64)*ramp(.051,.048,d)*2.7;
  vec3 v=p-q*dot(p,q);float h=dot(v,v);float R=.475;
  vec3 n=normalize(v-q*sqrt(max(.0,R*R-h)));
  float lam=dot(n,normalize(vec3(-1.,.44,-.29))),rim=pow(1.-abs(dot(n,p)),2.);
@@ -90,7 +103,9 @@ export function traverse(scene,u){
  vec3 world=jove*(.045+sat(lam)*.84)*(.78+.22*cos(z*113.)) +rim*vec3(.17,.54,.95)*(.29+sat(lam));
  color=mix(color,world,ramp(R*R+.0007,R*R,h)*step(0.,dot(p,q)));
  float halo=exp(-88.*abs(h-R*R));
- color+=vec3(1.,.69,.3)*halo*exp(-d*7.)*(3.+5.*occult)*step(0.,dot(p,q));
+ color+=vec3(1.,.69,.3)*halo*exp(-d*7.)*(2.+3.*crescent)*step(0.,dot(p,q));
+ color+=vec3(.92,.58,.28)*crescent*exp(-d*12.)*.67;
+ color+=vec3(.22,.47,.81)*pow(.5+.5*sin(118.*d),4.)*exp(-d*4.8)*.014*(1.-occult);
  color+=vec3(.26,.52,1.)*exp(-124.*abs(h-R*R))*.22*step(0.,dot(p,q));
  float rings=ramp(.551,.575,band)*ramp(.92,.88,band)*(1.-ramp(.014,.005,abs(band-.71)))*(1.-ramp(.005,.002,abs(band-.822)));
  float strands=noise3(vec3(163.*band,1.,1.))*.47+noise3(vec3(573.*band,0.,0.))*.31+.18*cos(band*51.);
@@ -149,28 +164,7 @@ export function traverse(scene,u){
  let diamond=obj(site,new T.LatheGeometry([[0,-1],[.91,-.2],[1,.02],[.81,.34],[0,1]].map(a=>new T.Vector2(...a)),7),mineral,0,2.4)
  diamond.scale.set(2.04,3.9,2.04)
  let fire=lamp(scene,0x53dfff,0,0,3,-23,15)
- let height=z=>{let h=-50;for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++)h=Math.max(h,sample(track(z+i*.25)+j*.31,z+i*.25));return h}
- let frames=[]
- for(let i=0;i<=26;i++){
- let z=29-i*1.44,x=track(z),rise=18*(1-smooth(i,0,10))+smooth(i,21,26)*6
- let y=height(z)+1.16+.16*sin(i*.49)+rise-.85*smooth(i,9,13)*smooth(i,21,18)
- frames.push([i,x,y,z,track(z-4)*.88,height(z-4)+1.31+rise*.35-.74*smooth(i,16,19)*(1-smooth(i,20,22)),z-6.2,-.145*cos(z*.17)])
- }
- for(let i=1;i<26;i++){frames[i][5]=.4*frames[i][5]+.3*(frames[i-1][5]+frames[i+1][5]);frames[i][2]=Math.max(frames[i][2]-.11,.26*frames[i][2]+.37*(frames[i-1][2]+frames[i+1][2]))}
- frames.push([30,5,12,-16,0,2,-23,.22],[34,1,22,-22,0,2,-23,.76],[37,-4,13,-18,0,1,-23,.34],[40,-1,4.8,-17,0,2.5,-23,.16],[44,.01,2.45,-20.8,0,2.4,-23,0])
- // Filter position and aim on the actual clock, not frame count. Non-uniform
- // survey knots at the lip otherwise produce an abrupt acceleration on climb-out.
- const trackPoints=Array.from({length:44*20+1},(_,i)=>{
- let mid=i/20,v=rail(mid,frames),sum=1
- for(let j=1;j<11;j++){
- let w=.5+.5*cos(pi*j/11)
- for(let s of [-1,1]){
- let p=rail(mid+s*j/20,frames)
- for(let a=0;a<v.length;a++)v[a]+=p[a]*w
- sum+=w
- }}
- return v.map(x=>x/sum)
- })
+ const trackPoints=survey.path||path(sample)
  return t=>{
  moveRelic(t);diamond.visible=t>14;diamond.rotation.y=t*.37-.27*(t-38)*smooth(t,37,42);fire.intensity=2+smooth(t,29,40)*124
  arch.rotation.z=.12+t*.01;arch.rotation.x=-1.34+smooth(t,27,41)*1.49

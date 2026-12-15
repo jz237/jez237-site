@@ -61,7 +61,7 @@ export function witnesses(scene){
    let alert=smooth(gaze.z,.31,.96)*.29*smooth(gaze.x*Math.cos(a)+gaze.y*Math.sin(a),.08,.76)
    o.open+=(Math.max(k,alert)*(1-smooth(t,0,2))-o.open)*(1-Math.exp(-4*dt))
    let f=o.open
-   if(f>.75&&memory.last!==i){
+   if(k>.75&&f>.75&&memory.last!==i){
     memory.seen|=1<<i;memory.last=i;memory.tone.set(memory.tint[i])
     onFind(i)
    }
@@ -76,5 +76,9 @@ export function witnesses(scene){
   }
   guide.intensity=max*.12;sync()
  }
- return {sense,mark,pupils,sets}
+ function reset(){
+  target=-1;memory.reset()
+  for(const o of pupils)o.open=0
+ }
+ return {sense,mark,pupils,sets,reset}
 }

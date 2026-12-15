@@ -118,6 +118,18 @@ export function witness(scene,robe,u){
  ring(fork,.036,.003,brass)
  ring(fork,.029,.0015,gold)
  oval(fork,jewelled,0,0,0,.008,.021,.008)
+ // A discovered amber bearing unlocks a miniature folding astrolabe.
+ const signal=group(fork),orbits=[]
+ for(let j=0;j<3;j++){
+  let node=group(signal)
+  ring(node,.042+j*.009,.0019,j===1?brass:gold)
+  oval(node,jewelled,.042+j*.009,0,0,.004,.004,.004)
+  orbits.push(node)
+ }
+ const seal=instances(signal,cube,gold,24,(o,i)=>{
+   const a=i*pi/12
+   o.position.set(cos(a)*.058,sin(a)*.058,0);o.rotation.z=a;o.scale.set(i%4?.009:.018,.002,.002)
+ })
  let light=lamp(scene,0xffc271,0,.27,.59,20.41,1.62)
  return (t,camera)=>{
   root.visible=t<38
@@ -133,6 +145,14 @@ export function witness(scene,robe,u){
   let k=1-smooth(t,8.9,10.9)
   jewelled.color.copy(memory.tone).multiplyScalar(.48+2.76*turn*k)
   root.scale.setScalar(1-smooth(t,32,37));light.intensity=.145*turn*k
-  fork.rotation.y=t*.43
+  const answer=(memory.seen&2)?smooth(t,6.15,7.54)*(1-smooth(t,8.81,9.41)):0
+  hand.rotation.z=.189*answer;hand.position.y=.309-.077*answer
+  fork.rotation.y=t*.43+answer*(pi-t*.43)
+  signal.visible=answer>.01
+  signal.scale.setScalar(.59+.71*answer)
+  seal.rotation.z=-t*.49
+  for(const [i,orb] of orbits.entries()){
+   orb.rotation.set((i-1)*.92*answer,.59*sin(t*1.72+i),t*(i%2?.75:-1.33)+i)
+  }
  }
 }

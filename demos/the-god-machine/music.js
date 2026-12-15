@@ -1,5 +1,6 @@
-import {resonator} from './acoustics.js?v=60'
-let stage,curtain
+import {memory} from './witnesses.js?v=60'
+import {resonator,bellows} from './acoustics.js?v=60'
+let stage,curtain,coda
 export function position(camera,act,t,point){stage?.(camera,act,t,point)}
 import {ease} from './machine.js?v=60'
 let chamber,air,tail,ctx,master,bank={},tracks={},mix,analyser,buf,prev=-1,last=-2,origin=0
@@ -55,7 +56,7 @@ export async function enable(){
  }
  reverb.buffer=impulse;chamber.connect(reverb).connect(mix)
  air=ctx.createBiquadFilter();air.type='lowpass';air.Q.value=-2;air.frequency.value=20200
- stage=resonator(ctx,mix,chamber);curtain=ctx.createGain()
+ stage=resonator(ctx,mix,chamber);coda=bellows(ctx,mix,chamber,shots);curtain=ctx.createGain()
  mix.connect(air).connect(curtain).connect(master).connect(analyser).connect(ctx.destination);master.gain.value=muted?0:.69
  await Promise.allSettled((await data).map(async (a,i)=>bank[names[i]]=await ctx.decodeAudioData(a)))
  origin=ctx.currentTime+.12
@@ -79,10 +80,12 @@ function escapement(t,distance){
 }
 export function score(t,pan,distance=18){
  if(!tracks.tide||held)return
- decks(t);escapement(t,distance)
+ decks(t);escapement(t,distance);coda(t)
  let now=ctx.currentTime,b=Math.floor((now-origin)*4),fade=(a,b)=>ease((t-a)/(b-a))
  let quiet=1-.99*(fade(12.42,12.78)-fade(13.01,13.29))-.985*(fade(81.28,83)-fade(89.6,91.7))-.93*(fade(353,355.2)-fade(355.4,356.1))-.994*(fade(606,607.88)-fade(609.67,609.92))-fade(612.1,612.94)
- curtain.gain.setTargetAtTime(Math.max(0,quiet),now,.033)
+ // Digital black, bracketed by a short ramp to avoid a click.
+ if((t>12.89&&t<13.008)||(t>83.25&&t<89.58)||(t>608.03&&t<609.67)||t>613.2)curtain.gain.setValueAtTime(0,now)
+ else curtain.gain.setTargetAtTime(Math.max(0,quiet),now,.024)
  let volumes=[.14*(1-fade(1,2.75))+.16*(fade(4,6)-fade(10,12)),.138*(fade(4.4,6)-fade(10,12)),.105*(fade(13.2,16)-fade(24,29)),.165*(fade(14,19)-fade(23,28))]
  // Bring the opening interval back in augmentation when the street lights strike.
  volumes[0]+=.104*(fade(282,289)-fade(298,303))+.137*(fade(313,324)-fade(333,344))
@@ -98,7 +101,20 @@ export function score(t,pan,distance=18){
  chamber.gain.setTargetAtTime(.06+under*.44+.22*(fade(302,315)-fade(345,354)),now,.21)
  cue(568.5,'weight',.24,.18,.64);cue(574.8,'unfold',.29,-.42,.61)
  cue(582,'crystal',.119,.3,.53);cue(594.1,'vaultbreath',.5,-.31,.72)
- cue(610,'strokeTip0',.164,0,.79);cue(610.066,'strokeFrame0',.344,0,.81)
+ if(last<609.83&&t>=609.83&&t<610.4){
+  const when=now+Math.max(0,610-t)
+  play('strokeTip0',.164,0,.79,false,when);play('strokeFrame0',.344,0,.81,false,when+.066)
+ }
+ cue(192.54,'crystal',.112,-.53,.29);cue(198.29,'crystal',.089,.48,.4345)
+ if(memory.seen&1)cue(200.82,'crystal',.208,.52,.72)
+ if(memory.seen&2){
+  cue(309.84,'crystal',.17,-.21,.61)
+  cue(310.22,'crystal',.15,-.19,.915)
+  cue(310.84,'crystal',.13,-.14,1.22)
+ }
+ if(memory.seen&4)for(let [i,w] of [445,461.5,473,480].entries())cue(w,'lock',.12,i%2?.54:-.54,.67+i*.041)
+ cue(309.44,'strokeFrame1',.056,-.16,.73);cue(314.65,'winding',.35,.1,.72)
+ cue(318.2,'scarab',.37,-.39,.49)
  cue(4.99,'scarab',1.09);cue(103.8,'terrain',.64);cue(116.3,'terrain',.41,0,.67)
  cue(138.1,'crystal',.46,0,.67);cue(182.57,'drown',1.78);cue(224.3,'vaultbreath',.66)
  cue(328,'rite',1.17);cue(346.2,'ashes',.69);cue(357.1,'lock',.34,.04,.74)

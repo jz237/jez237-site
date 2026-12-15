@@ -1,5 +1,5 @@
 // Basin height and solar horizon are baked together. The sweep also sees stones.
-import {rng,sin,cos,smooth} from './atelier.js?v=60'
+import {rng,sin,cos,smooth,rail,pi} from './atelier.js?v=60'
 const abs=Math.abs,exp=Math.exp
 export const N=641,B=100,step=B/(N-1)
 export function track(z){return 2.9*sin(z*.17)+1.7*cos(z*.34)}
@@ -51,4 +51,35 @@ export function basin(){
  atlas[2*k+1]=255*(1-sum/13)
  }
  return {heights,atlas,debris}
+}
+
+export function path(sample){
+ let height=z=>{let h=-50;for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++)h=Math.max(h,sample(track(z+i*.25)+j*.31,z+i*.25));return h}
+ let frames=[]
+ for(let i=0;i<=26;i++){
+ let z=29-i*1.44,x=track(z),rise=18*(1-smooth(i,0,10))+smooth(i,21,26)*6
+ let y=height(z)+1.16+.16*sin(i*.49)+rise-.85*smooth(i,9,13)*smooth(i,21,18)
+ // Keep the luminous limb in view before falling into the planet's shadow.
+ const dive=smooth(i,4.1,8.8)
+ const horizon=y+1.56-2.07*smooth(i,1,7.9)
+ const down=height(z-4)+1.31+rise*.35-.74*smooth(i,16,19)*(1-smooth(i,20,22))
+ frames.push([i,x,y,z,(x-1.48)*(1-dive)+track(z-4)*.88*dive,
+  horizon*(1-dive)+down*dive,z-6.2,-.145*cos(z*.17)])
+ }
+ for(let i=1;i<26;i++){frames[i][5]=.4*frames[i][5]+.3*(frames[i-1][5]+frames[i+1][5]);frames[i][2]=Math.max(frames[i][2]-.11,.26*frames[i][2]+.37*(frames[i-1][2]+frames[i+1][2]))}
+ frames.push([30,5,12,-16,0,2,-23,.22],[34,1,22,-22,0,2,-23,.76],[37,-4,13,-18,0,1,-23,.34],[40,-1,4.8,-17,0,2.5,-23,.16],[44,.01,2.45,-20.8,0,2.4,-23,0])
+ // Filter position and aim on the actual clock, not frame count. Non-uniform
+ // survey knots at the lip otherwise produce an abrupt acceleration on climb-out.
+ const trackPoints=Array.from({length:44*20+1},(_,i)=>{
+ let mid=i/20,v=rail(mid,frames),sum=1
+ for(let j=1;j<11;j++){
+ let w=.5+.5*cos(pi*j/11)
+ for(let s of [-1,1]){
+ let p=rail(mid+s*j/20,frames)
+ for(let a=0;a<v.length;a++)v[a]+=p[a]*w
+ sum+=w
+ }}
+ return v.map(x=>x/sum)
+ })
+ return trackPoints
 }

@@ -1,7 +1,7 @@
 import {flotilla} from './carriers.js?v=60'
 import {district,processionFloor} from './city.js?v=60'
 import {witness,brocade} from './witness.js?v=60'
-import {T,V,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng,clouds} from './atelier.js?v=60'
+import {T,V,grid,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng,clouds} from './atelier.js?v=60'
 import {build} from './machine.js?v=60'
 // A pilgrimage, told in time lapse. Everything on the causeway is geometry.
 export function builders(scene,u){
@@ -22,7 +22,7 @@ export function builders(scene,u){
  vec3 q=normalize(vec3(.4,.5,-1.));float moon=length(p-q);
  c=mix(c,vec3(.34,.169,.082)*(.24+.74*streak),ramp(.12,.117,moon)*ramp(.12,.09,length(p-q-vec3(.05,.04,0.)))*.64);
  gl_FragColor=vec4(c,1.);`)
- let terrain=obj(scene,new T.PlaneGeometry(150,150,252,252).rotateX(-pi/2),shader(u,`
+ let terrain=obj(scene,grid(150,252),shader(u,`
  varying vec3 w;void main(){
  w=position;float d=length(w.xz);
  w.y=-.06+ramp(42.,54.,t)*1.86+ramp(13.,46.,d)*fb(w*.12)*12.+ramp(41.,53.,t)*1.22*sin(w.x*.32+w.z*.32+t*.36)*fb(w*.23);

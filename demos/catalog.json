@@ -123,9 +123,9 @@
   },
   {
     "id": "036",
-    "title": "The God Machine",
-    "category": "Three.js · Interactive science fiction",
-    "description": "Touch the golden heart of an astronomical clock. Follow a pulse of light through its brass gears as six arms unfold and the iris opens onto a universe of its own.",
+    "title": "The God Machine: Eternity",
+    "category": "Three.js · Interactive film",
+    "description": "Touch the heart of an astronomical clock. Fly beneath stone arches during an eclipse, follow glass creatures into a drowned cathedral and walk among the people who built the machine.",
     "url": "the-god-machine/",
     "image": "assets/the-god-machine.jpg",
     "imageAlt": "An engraved brass orrery with a luminous amber heart suspended against a cold blue sun",
@@ -133,17 +133,17 @@
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-god-machine",
     "features": [
-      "A 9:18 cinematic journey in nine parts",
-      "A clockwork universe, an ocean at eclipse and a city that folds over you",
-      "ElevenLabs music and effects synchronized to the machinery",
-      "Drag to orbit, pinch or scroll to zoom, tap a part to follow"
+      "A 10:10 film with ten crossings between living worlds",
+      "First-person flight and three hidden instruments that change the journey",
+      "Spatial sound, an evolving score and an optional Extreme graphics mode",
+      "Drag to orbit, pinch or scroll to approach, tap a part to follow"
     ],
     "facts": [
       "WebGL 2",
-      "Web Audio",
-      "Self-hosted"
+      "Optional WebGPU",
+      "Web Audio"
     ],
-    "note": "Click the heart or press Space to begin. P holds a scene for exploration, [ and ] change acts. H returns home, R replays, F toggles fullscreen and M toggles sound. Headphones recommended."
+    "note": "Touch the heart or press Space to begin. V takes the controls, P holds the film and U toggles Extreme. R replays, H returns home, F toggles fullscreen and M mutes. Headphones recommended."
   },
   {
     "id": "035",
