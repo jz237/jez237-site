@@ -1,5 +1,100 @@
 [
   {
+    "id": "2026-12-15-factual-infographic-factual-infographic-when-shaking-weaken",
+    "title": "Factual infographic: When Shaking Weakens the Ground",
+    "tests": "factual_subtype: factual-infographic; ; archive_slot=2026-12-15T08:20; concept=earthquake-liquefaction-foundation-ground; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, visually artistic factual science infographic titled “When Shaking Weakens the Ground”. A dramatic accurate cutaway of water-saturated sandy ground beneath a building dominates, with readable open callouts, flowing asymmetrical paths, detailed grains and blue pore water, and restrained earth and indigo colors. Integrate a magnified before-and-during grain study and a tilted foundation study, no boxes or rigid panels. Explain in legible concise copy: “Saturated soil: water fills spaces between particles.” “Earthquake shaking can raise pore-water pressure, allowing grains to move more readily.” “Liquefaction reduces strength and stiffness; soil can temporarily behave like a liquid.” “Wet sandy soils are especially susceptible.” “Weakened soil may support building and bridge foundations less effectively.” “Earthquake-triggered liquefaction is a secondary hazard; other rapid loading, including construction blasting, can also increase water pressure.” Give the artwork breathing room and a clear visual sequence; avoid extraneous claims, figures, URLs, logos and imaginary labels.",
+    "image": "images/2026-12-15-factual-infographic-factual-infographic-when-shaking-weaken.jpg",
+    "thumb": "thumbs/2026-12-15-factual-infographic-factual-infographic-when-shaking-weaken.webp",
+    "color": "#cbbba8",
+    "date": "2026-12-15",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "earthquake-liquefaction-foundation-ground",
+      "imageSha256": "5cb3bad441aec2a871f49821e194ff4deeb78df0a3fbc038b73f3ac0cc3cc658",
+      "imageDHash": "90a622d292b28cc6"
+    },
+    "factualInfographic": {
+      "topic": "How earthquake shaking can liquefy water-saturated soil and undermine foundations",
+      "description": "A visual explanation of earthquake-triggered soil liquefaction and foundation support.",
+      "sourceNote": "University of Washington https://depts.washington.edu/liquefy/html/what/what1.html and Tufts University https://sites.tufts.edu/geohazards/liquefaction/: soil saturation, shaking, pore pressure and foundation effects.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-15T13:21:02.131659+00:00",
+        "sources": [
+          {
+            "id": "UW",
+            "publisher": "University of Washington",
+            "title": "What is soil liquefaction",
+            "sourceType": "university",
+            "url": "https://depts.washington.edu/liquefy/html/what/what1.html"
+          },
+          {
+            "id": "TU",
+            "publisher": "Tufts University",
+            "title": "What is Liquefaction?",
+            "sourceType": "university",
+            "url": "https://sites.tufts.edu/geohazards/liquefaction/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Liquefaction reduces soil strength and stiffness during earthquake shaking or other rapid loading.",
+            "sourceIds": [
+              "UW"
+            ]
+          },
+          {
+            "claim": "Saturated soil has water filling spaces between its particles.",
+            "sourceIds": [
+              "UW"
+            ]
+          },
+          {
+            "claim": "Earthquake shaking can increase pore water pressure so soil particles move more readily relative to each other.",
+            "sourceIds": [
+              "UW"
+            ]
+          },
+          {
+            "claim": "Soil can temporarily behave like a liquid instead of a solid.",
+            "sourceIds": [
+              "TU"
+            ]
+          },
+          {
+            "claim": "Liquefaction is most likely in wet sandy soils.",
+            "sourceIds": [
+              "TU"
+            ]
+          },
+          {
+            "claim": "Reduced soil strength can diminish the support for building and bridge foundations.",
+            "sourceIds": [
+              "UW"
+            ]
+          },
+          {
+            "claim": "Earthquake-triggered liquefaction is a secondary hazard.",
+            "sourceIds": [
+              "TU"
+            ]
+          },
+          {
+            "claim": "Construction blasting can also increase water pressure.",
+            "sourceIds": [
+              "UW"
+            ]
+          }
+        ]
+      },
+      "group": "nature-science"
+    }
+  },
+  {
     "id": "2026-12-15-factual-infographic-factual-infographic-the-golden-tortoise",
     "title": "Factual infographic: The Golden Tortoise Beetle’s Disappearing Gold",
     "tests": "factual_subtype: bizarre-insect-life; American golden tortoise beetle (Charidotella sexpunctata). Structural gold versus the unresolved live color switch, feeding windows and generalized insect anatomy.; archive_slot=2026-12-15T04:20; concept=charidotella-sexpunctata-structural-gold-morning-glory-leaf-windows; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

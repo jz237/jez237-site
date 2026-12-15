@@ -23124,5 +23124,48 @@
     ]
    }
   ]
+ },
+ "2026-12-15-factual-infographic-factual-infographic-when-shaking-weaken": {
+  "dek": "Earthquake shaking can cause saturated soil to lose strength as water pressure rises between its particles. This process is called liquefaction.",
+  "glance": [
+   [
+    "Material",
+    "Water-saturated soil"
+   ],
+   [
+    "Common soil",
+    "Wet sandy soil"
+   ],
+   [
+    "Trigger",
+    "Earthquake shaking or other rapid loading"
+   ],
+   [
+    "Consequence",
+    "Reduced foundation support"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Water between grains",
+    "body": [
+     "In saturated soil, water fills the spaces between individual particles. Before an earthquake, water pressure is relatively low. Shaking can increase this pressure until the particles can move more readily relative to one another."
+    ],
+    "sources": [
+     "UW"
+    ]
+   },
+   {
+    "heading": "When ground loses strength",
+    "body": [
+     "Liquefaction reduces the strength and stiffness of soil. The soil can temporarily behave more like a liquid than a solid. Wet sandy soils are especially susceptible, and earthquake-triggered liquefaction is a secondary hazard.",
+     "As the soil weakens, it can provide less support for building and bridge foundations. Earthquake shaking is not the only possible trigger: construction blasting can also increase water pressure."
+    ],
+    "sources": [
+     "UW",
+     "TU"
+    ]
+   }
+  ]
  }
 }
