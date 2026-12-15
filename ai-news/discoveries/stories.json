@@ -1,11 +1,102 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-14",
+  "coverageEnd": "2026-12-15",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Unreleased internal OpenAI model; exact version unspecified. Lean is the proof checker, not the discovery model.",
+      "sources": [
+        "https://github.com/openai/math/blob/main/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/README.md",
+        "https://github.com/openai/math/blob/main/lean/docs/385.md",
+        "https://github.com/openai/math/pull/9"
+      ],
+      "status": "Preliminary proof claim; OpenAI reports Lean checking of the central statement through a different argument. Checks not rerun here.",
+      "takeaway": "OpenAI claims a proof of Beal’s conjecture: whenever two positive whole numbers, each cubed or raised to a higher power, add to a third such power, their three starting numbers share a divisor greater than one. Posted December 15, the result would settle a long-standing question about arithmetic. An unreleased AI model generated the research in a human-run program; theorem-specific human interventions are not detailed. OpenAI reports a separate Lean computer-checked argument for this rule—not verification of the manuscript’s own argument or all its extra claims. Independent confirmation is not established.",
+      "title": "OpenAI claims an AI proof of a long-standing rule about whole numbers",
+      "id": "d-1582416248845762761-beal-conjecture-openai-proof-claim",
+      "coveredOn": "2026-12-15",
+      "context": "🔬 **AI Discovery Watch · December 15, 2026**\n\n**OpenAI claims an AI proof of a long-standing rule about whole numbers**\nOpenAI claims a proof of Beal’s conjecture: whenever two positive whole numbers, each cubed or raised to a higher power, add to a third such power, their three starting numbers share a divisor greater than one. Posted December 15, the result would settle a long-standing question about arithmetic. An unreleased AI model generated the research in a human-run program; theorem-specific human interventions are not detailed. OpenAI reports a separate Lean computer-checked argument for this rule—not verification of the manuscript’s own argument or all its extra claims. Independent confirmation is not established.\n\n**AI used:** Unreleased internal OpenAI model; exact version unspecified. Lean is the proof checker, not the discovery model.\n**Evidence:** Preliminary proof claim; OpenAI reports Lean checking of the central statement through a different argument. Checks not rerun here.\nOriginal source: <https://github.com/openai/math/blob/main/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/README.md>\nSupporting source: <https://github.com/openai/math/blob/main/lean/docs/385.md>\nSupporting source: <https://github.com/openai/math/pull/9>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "followup",
+      "modelNote": "Claude assisted Alpöge and a collaborator; research-model version unspecified here. Sutherland used Claude Code while conducting verification.",
+      "sources": [
+        "https://math.mit.edu/~drew/alpoge-anon-claude/",
+        "https://math.mit.edu/~drew/alpoge-anon-claude/bridges/"
+      ],
+      "status": "Independent specialist reports formal checks, not blanket acceptance of every named conjecture. Checks not rerun here.",
+      "takeaway": "Computer-written arguments behind 41 claims about whole numbers have passed independent checks reported by MIT mathematician Andrew Sutherland. His December 14 update covers work submitted by Levent Alpöge, an unnamed collaborator and Claude. All 41 submitted statements match proved statements and pass Lean’s proof checking; some additional checkers reached their own resource limits without rejecting proofs. This strengthens the evidence beyond an author’s announcement, but does not settle whether every statement means what its famous name suggests. Separate checks connect two claims to standard formulations; the other interpretations still need scrutiny.",
+      "title": "Independent checks strengthen 41 AI-assisted mathematics claims",
+      "id": "d-1582416689276911859-claude-number-theory-41-formal-checks",
+      "coveredOn": "2026-12-15",
+      "context": "🔬 **AI Discovery Watch · December 15, 2026**\n\n**Independent checks strengthen 41 AI-assisted mathematics claims**\nComputer-written arguments behind 41 claims about whole numbers have passed independent checks reported by MIT mathematician Andrew Sutherland. His December 14 update covers work submitted by Levent Alpöge, an unnamed collaborator and Claude. All 41 submitted statements match proved statements and pass Lean’s proof checking; some additional checkers reached their own resource limits without rejecting proofs. This strengthens the evidence beyond an author’s announcement, but does not settle whether every statement means what its famous name suggests. Separate checks connect two claims to standard formulations; the other interpretations still need scrutiny.\n\n**AI used:** Claude assisted Alpöge and a collaborator; research-model version unspecified here. Sutherland used Claude Code while conducting verification.\n**Evidence:** Independent specialist reports formal checks, not blanket acceptance of every named conjecture. Checks not rerun here.\nOriginal source: <https://math.mit.edu/~drew/alpoge-anon-claude/>\nSupporting source: <https://math.mit.edu/~drew/alpoge-anon-claude/bridges/>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "esQueranto quantum-optics simulator with gradient-based automated design, not a language-model agent.",
+      "sources": [
+        "https://arxiv.org/abs/2612.22914",
+        "https://arxiv.org/html/2612.22914"
+      ],
+      "status": "Preliminary theoretical design with author-reported calculations; no hardware demonstration or independent replication established.",
+      "takeaway": "An automated search found a telescope-measurement design that can use light signals normally discarded. In a December 14 preprint, the design extracts 72.1% of the available position-related information per received starlight photon, versus 50% for the comparison design, under ideal conditions. Researchers defined the optical parts and search goal, then simplified and explained the computer-found arrangement. It could guide future telescope designs, but it is a theoretical result—not an operating telescope. It needs synchronized light sources, and lost photons can undermine the advantage.",
+      "title": "Automated search finds a way to recover more information from starlight",
+      "id": "d-1582416873734013022-automated-quantum-telescope-design",
+      "coveredOn": "2026-12-15",
+      "context": "🔬 **AI Discovery Watch · December 15, 2026**\n\n**Automated search finds a way to recover more information from starlight**\nAn automated search found a telescope-measurement design that can use light signals normally discarded. In a December 14 preprint, the design extracts 72.1% of the available position-related information per received starlight photon, versus 50% for the comparison design, under ideal conditions. Researchers defined the optical parts and search goal, then simplified and explained the computer-found arrangement. It could guide future telescope designs, but it is a theoretical result—not an operating telescope. It needs synchronized light sources, and lost photons can undermine the advantage.\n\n**AI used:** esQueranto quantum-optics simulator with gradient-based automated design, not a language-model agent.\n**Evidence:** Preliminary theoretical design with author-reported calculations; no hardware demonstration or independent replication established.\nOriginal source: <https://arxiv.org/abs/2612.22914>\nSupporting source: <https://arxiv.org/html/2612.22914>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "early",
+      "modelNote": "GPT-6.2 Astra and Claude Opus 5.5 found improved constructions; Codex CLI and Claude Code provided agent harnesses.",
+      "sources": [
+        "https://arxiv.org/abs/2612.18501",
+        "https://arxiv.org/html/2612.18501#S5"
+      ],
+      "status": "Early preprint with reported separate computational checks and specialist review; no hardware benefit demonstrated.",
+      "takeaway": "AI agents found improved designs for protecting quantum information from errors, like better ways to recover a damaged message. OpenPhysics-Bench reports improvements to 20 entries in a research table; 19 were judged new, and seven reach the best theoretically possible protection for their size. Researchers chose the problems, supplied testing tools and reviewed results; agents searched for the designs. Separate AI checks and specialist calculations support the findings, according to the preprint. These are mathematical code designs—not demonstrated improvements in a working quantum computer, and wider replication remains unestablished.",
+      "title": "AI finds stronger ways to protect quantum information",
+      "id": "d-1582417081507520684-ai-quantum-error-code-records",
+      "coveredOn": "2026-12-15",
+      "context": "🔬 **AI Discovery Watch · December 15, 2026**\n\n**AI finds stronger ways to protect quantum information**\nAI agents found improved designs for protecting quantum information from errors, like better ways to recover a damaged message. OpenPhysics-Bench reports improvements to 20 entries in a research table; 19 were judged new, and seven reach the best theoretically possible protection for their size. Researchers chose the problems, supplied testing tools and reviewed results; agents searched for the designs. Separate AI checks and specialist calculations support the findings, according to the preprint. These are mathematical code designs—not demonstrated improvements in a working quantum computer, and wider replication remains unestablished.\n\n**AI used:** GPT-6.2 Astra and Claude Opus 5.5 found improved constructions; Codex CLI and Claude Code provided agent harnesses.\n**Evidence:** Early preprint with reported separate computational checks and specialist review; no hardware benefit demonstrated.\nOriginal source: <https://arxiv.org/abs/2612.18501>\nSupporting source: <https://arxiv.org/html/2612.18501#S5>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "OpenPhysics-Bench agent; the inspected result summary does not identify this construction’s specific model configuration.",
+      "sources": [
+        "https://arxiv.org/abs/2612.18501",
+        "https://arxiv.org/html/2612.18501#A5"
+      ],
+      "status": "Preprint reports a computer-certified construction; separate AI recheck, no specialist result review marked for this item. Checks not rerun here.",
+      "takeaway": "An AI agent arranged five equally charged points so their electric forces cancel at at least 18 places. An old prediction allowed at most 16; counterexamples with unequal charges were already known, so the new step is achieving this with equal charges. OpenPhysics-Bench reports separate computer checks with guaranteed error bounds. People selected the problem and built the testing framework; the agent searched for the arrangement. This is a preliminary mathematical result, not a laboratory experiment, and the reported independent recheck was performed by another AI agent—not an outside replication.",
+      "title": "AI finds more electric balance points than an old rule predicts",
+      "id": "d-1582417250856730676-ai-five-equal-charges-balance-points",
+      "coveredOn": "2026-12-15",
+      "context": "🔬 **AI Discovery Watch · December 15, 2026**\n\n**AI finds more electric balance points than an old rule predicts**\nAn AI agent arranged five equally charged points so their electric forces cancel at at least 18 places. An old prediction allowed at most 16; counterexamples with unequal charges were already known, so the new step is achieving this with equal charges. OpenPhysics-Bench reports separate computer checks with guaranteed error bounds. People selected the problem and built the testing framework; the agent searched for the arrangement. This is a preliminary mathematical result, not a laboratory experiment, and the reported independent recheck was performed by another AI agent—not an outside replication.\n\n**AI used:** OpenPhysics-Bench agent; the inspected result summary does not identify this construction’s specific model configuration.\n**Evidence:** Preprint reports a computer-certified construction; separate AI recheck, no specialist result review marked for this item. Checks not rerun here.\nOriginal source: <https://arxiv.org/abs/2612.18501>\nSupporting source: <https://arxiv.org/html/2612.18501#A5>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "proof",
+      "modelNote": "OpenPhysics-Bench agents; the inspected orbit summary does not identify the specific model behind each certificate.",
+      "sources": [
+        "https://arxiv.org/abs/2612.18501",
+        "https://arxiv.org/html/2612.18501#A5"
+      ],
+      "status": "Preprint reports computer-assisted proofs and specialist rechecks; known simulated paths, not six newly discovered orbits.",
+      "takeaway": "In a model of three identical masses pulling on one another, AI agents proved that six repeating dances really exist. Earlier simulations suggested these paths, but their reliability had been questioned. OpenPhysics-Bench reports checks with guaranteed error bounds and specialist rechecks. People chose the questions and built the testing tools; agents developed proof certificates. The December 11 preprint also reports a candidate new dance, but its originality is unresolved. These are mathematical results about an idealized model—not newly observed orbits in space—and outside replication remains unestablished.",
+      "title": "AI turns questionable orbital simulations into mathematical proofs",
+      "id": "d-1582417519212241109-ai-certifies-six-three-body-orbits",
+      "coveredOn": "2026-12-15",
+      "context": "🔬 **AI Discovery Watch · December 15, 2026**\n\n**AI turns questionable orbital simulations into mathematical proofs**\nIn a model of three identical masses pulling on one another, AI agents proved that six repeating dances really exist. Earlier simulations suggested these paths, but their reliability had been questioned. OpenPhysics-Bench reports checks with guaranteed error bounds and specialist rechecks. People chose the questions and built the testing tools; agents developed proof certificates. The December 11 preprint also reports a candidate new dance, but its originality is unresolved. These are mathematical results about an idealized model—not newly observed orbits in space—and outside replication remains unestablished.\n\n**AI used:** OpenPhysics-Bench agents; the inspected orbit summary does not identify the specific model behind each certificate.\n**Evidence:** Preprint reports computer-assisted proofs and specialist rechecks; known simulated paths, not six newly discovered orbits.\nOriginal source: <https://arxiv.org/abs/2612.18501>\nSupporting source: <https://arxiv.org/html/2612.18501#A5>"
+    },
     {
       "category": "Research in action",
       "evidenceKind": "demo",
