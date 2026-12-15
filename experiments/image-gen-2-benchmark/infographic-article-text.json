@@ -23043,5 +23043,86 @@
     ]
    }
   ]
+ },
+ "2026-12-15-factual-infographic-factual-infographic-the-golden-tortoise": {
+  "dek": "An American golden tortoise beetle can turn from metallic gold to reddish brown when disturbed. On a morning glory leaf, a second clue outlasts the beetle: a thin oval window that becomes a hole.",
+  "glance": [
+   [
+    "Scientific name",
+    "Charidotella sexpunctata"
+   ],
+   [
+    "Family",
+    "Leaf beetles (Chrysomelidae)"
+   ],
+   [
+    "Adult length",
+    "About 5 to 7 mm"
+   ],
+   [
+    "Range",
+    "Widespread in the Americas"
+   ],
+   [
+    "Host plants",
+    "Morning glories, bindweed and sweet potato"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Where the gold comes from",
+    "body": [
+     "The metallic sheen comes from the way light interacts with microscopic fluid-filled structures in the beetle’s outer covering, the cuticle. The gold is structural color, not a gold pigment.",
+     "A disturbed adult can turn red or brown. The Royal Entomological Society distinguishes the source of the shine from the mechanism that switches it off. Researchers have described how a relative expels fluid, but the exact switch in Charidotella sexpunctata remains unresolved.",
+     "A beetle also loses its gold as it dries. Six dark spots on the wing covers can become easier to see as the shine fades. The name sexpunctata means six-spotted."
+    ],
+    "sources": [
+     "res",
+     "osu"
+    ]
+   },
+   {
+    "heading": "How the dome fits the leaf",
+    "body": [
+     "The plate behind the head and the wing covers extend over the head and legs. The dome flattens into a translucent rim. When disturbed, the beetle can tuck its legs and antennae underneath and press close to the leaf."
+    ],
+    "sources": [
+     "res",
+     "osu",
+     "csu"
+    ]
+   },
+   {
+    "heading": "A window before a hole",
+    "body": [
+     "Adults and larvae feed from below, leaving just the thin upper skin of the leaf. At first the feeding mark looks like an oval window. The skin dries and falls out, leaving a hole.",
+     "Sweet potato belongs to the morning glory family and is one of the beetle’s food plants. Despite the similar name, ordinary potato is not."
+    ],
+    "sources": [
+     "osu"
+    ]
+   },
+   {
+    "heading": "Growing up under a leaf",
+    "body": [
+     "Females lay eggs on the undersides of host leaves. The flat, spiny larva can hold droppings and shed skins over its back on a fork at the tail. It pupates on the plant. In Colorado, adults spend winter in shelter and return to host plants in spring."
+    ],
+    "sources": [
+     "res",
+     "osu",
+     "csu"
+    ]
+   },
+   {
+    "heading": "Air and circulation take separate routes",
+    "body": [
+     "In the general insect body plan, air enters openings called spiracles. Branching tubes called tracheae carry oxygen to the tissues. A vessel along the back pumps the insect’s circulating fluid, called hemolymph, toward the head.",
+     "Food enters the mouth and nutrients pass through the gut wall. Undigested material leaves at the rear. A nerve cord runs along the underside of the body, with the brain at the front."
+    ],
+    "sources": [
+     "purdue"
+    ]
+   }
+  ]
  }
 }

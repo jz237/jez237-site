@@ -44119,5 +44119,149 @@
       "imageSha256": "2196c1578a4855f2f4333da825191e75c7685e1c934c75c98afd7036fb325099",
       "imageDHash": "333d307270371d9b"
     }
+  },
+  {
+    "id": "2026-12-15-factual-infographic-factual-infographic-the-golden-tortoise",
+    "title": "Factual infographic: The Golden Tortoise Beetle’s Disappearing Gold",
+    "tests": "factual_subtype: bizarre-insect-life; American golden tortoise beetle (Charidotella sexpunctata). Structural gold versus the unresolved live color switch, feeding windows and generalized insect anatomy.; archive_slot=2026-12-15T04:20; concept=charidotella-sexpunctata-structural-gold-morning-glory-leaf-windows; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished vertical natural-history atlas illustration titled “THE GOLDEN TORTOISE BEETLE” with italic subtitle “Charidotella sexpunctata”. Unboxed, luminous and richly informative. One continuous asymmetrical composition guided by an unfurling morning glory vine across warm ivory, from a near-black leafy green at upper right to airy ivory along the lower left. Use exceptionally detailed, naturalistic macro photography for living beetles and leaves, blending into translucent watercolor, fine engraved ink and precise optical and biological studies. A restrained display serif for the title and large dark sans serif for annotations. Give each short text block its own light, uncluttered space, with clear fine angled leaders that meet the correct structures. No cards, table, framed circles, columns of panels, watermarks or bibliography. Use only the following supplied display copy, with each line appearing once. Do not print art directions.\n\nMain image: an enormous whole living American golden tortoise beetle viewed from slightly above, on the veined underside of a curled morning glory leaf. Give the body its real compact rounded dome, fine median wing-cover seam, smooth brilliant liquid-gold reflections and broad flatter translucent rim with the green leaf showing through. Head mostly sheltered beneath the front shield; six jointed legs partly obscured under the rim, one pair of antennae. Never a literal turtle, spotted ladybug or metallic jewel with glued-on decorations. A macro side study follows the curve of the leaf to show the low edge tucked against it. Text and callouts:\n“American golden tortoise beetle • Leaf beetle family”\n“Across the Americas • Adults about 5–7 mm long”\n“Pronotum • plate behind the head”\n“Elytra • wing covers”\n“The dome extends over the head and legs. A disturbed beetle can tuck its legs and antennae under the rim and press against the leaf.”\n\nGold and light: weave a large magnified detail of the cuticle into the bright reflection. Show simple incident light and reflected gold rays over an abstract, delicate fluid-filled texture. Use a schematic, not invented molecular geometry. Pair with a close, smaller view of the same adult in reddish brown, with dark spots showing, maintaining the translucent edge. No fluid pump, squeeze arrows or speculative trigger.\n“Light makes the gold”\n“Microscopic fluid-filled structures in the cuticle interact with light. The metallic gold comes from structure, not gold pigment.”\n“Gold to red or brown”\n“Disturbance can change the color of a living adult. Exactly how this species switches is still unclear.”\n“Drying also dulls the gold. Six dark spots can show through as the shine fades. Sexpunctata means six-spotted.”\n\nSecond major anchor: a sizable anatomically coherent adult beetle side cutaway in translucent amber with the head left, dorsal side up. Clearly separate the curves of the ocher gut, thin pale-blue branching air tubes from tiny side openings, a slender dorsal vessel and ventral nerve cord. Use accurate open labels with leaders; no mammal organs. Show the plan schematically, not an exact dissection. Print:\n“Inside an insect • generalized body plan”\n“Spiracles • air enters through these openings”\n“Tracheae • branching tubes deliver oxygen to tissues”\n“Dorsal vessel • pumps hemolymph toward the head”\n“Gut • nutrients pass through the gut wall”\n“Brain” and “Ventral nerve cord”\n\nContinue along the vine with a magnified pair of neighboring leaf injuries. Show a very thin pale translucent oval patch next to a fully open hole. Connect them with a short curved arrow. Print:\n“First a window, then a hole”\n“Larvae and adults feed from below, leaving the upper skin of the leaf. This thin window dries and falls out.”\n“Host plants • morning glories, bindweed and sweet potato, but not ordinary potato.”\n\nOn the turning underside of the leaf, weave an arcing life history through tiny eggs, a much enlarged flattened oval larva with spiny margins carrying a small mass of material, and a sheltered pupa on the foliage leading back to the gold adult. Print:\n“Eggs under the leaf → Larva → Pupa on the plant → Adult”\n“A fork at the larva’s rear holds shed skins and droppings over its back.”\n“In Colorado, adults winter in shelter and return to host plants in spring.”\nFavor tactile insect detail, crisp anatomical textures and clearly readable science over ornament.",
+    "image": "images/2026-12-15-factual-infographic-factual-infographic-the-golden-tortoise.jpg",
+    "thumb": "thumbs/2026-12-15-factual-infographic-factual-infographic-the-golden-tortoise.webp",
+    "color": "#bcb184",
+    "date": "2026-12-15",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "charidotella-sexpunctata-structural-gold-morning-glory-leaf-windows",
+      "imageSha256": "66a5f66e1790b5a1376da45318cb2daeecc520976447b45363e0f3a4656fef0c",
+      "imageDHash": "ceb6f8c8f1c39696"
+    },
+    "factualInfographic": {
+      "topic": "How the American golden tortoise beetle (Charidotella sexpunctata) gets its gold sheen and leaves windows in morning glory leaves",
+      "description": "An American golden tortoise beetle on a morning glory leaf, with structural color, the translucent rim, feeding windows, development and a generalized insect cutaway.",
+      "sourceNote": "Royal Entomological Society https://www.royensoc.co.uk/antenna-50-1-featured-insect/; The Ohio State University https://bygl.osu.edu/node/820; Colorado State University Extension https://wci.extension.colostate.edu/wp-content/uploads/sites/14/2017/03/GoldenTortoiseBeetle.pdf; Purdue University https://extension.entm.purdue.edu/401Book/default.php?page=insect_physiology. Species, size, range, structural gold and the unresolved switching mechanism, leaf damage, life stages and generalized insect anatomy.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-15T04:34:17-05:00",
+        "sources": [
+          {
+            "id": "res",
+            "publisher": "Royal Entomological Society",
+            "title": "Featured Insect: Charidotella sexpunctata – American Golden Tortoise Beetle (Antenna 50, 1)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.royensoc.co.uk/antenna-50-1-featured-insect/"
+          },
+          {
+            "id": "osu",
+            "publisher": "The Ohio State University",
+            "title": "Creeping Flecks of Gold and Animated Piles of Frass",
+            "sourceType": "university",
+            "url": "https://bygl.osu.edu/node/820"
+          },
+          {
+            "id": "csu",
+            "publisher": "Colorado State University Extension",
+            "title": "Colorado Insects of Interest: Golden Tortoise Beetles",
+            "sourceType": "university",
+            "url": "https://wci.extension.colostate.edu/wp-content/uploads/sites/14/2017/03/GoldenTortoiseBeetle.pdf"
+          },
+          {
+            "id": "purdue",
+            "publisher": "Purdue University",
+            "title": "Insect Physiology (How to Make an Awesome Insect Collection)",
+            "sourceType": "university",
+            "url": "https://extension.entm.purdue.edu/401Book/default.php?page=insect_physiology"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The American golden tortoise beetle, Charidotella sexpunctata, is a leaf beetle (Chrysomelidae) widely distributed in the Americas. The Royal Entomological Society gives an adult length of about 5 to 7 mm.",
+            "sourceIds": [
+              "res",
+              "osu"
+            ]
+          },
+          {
+            "claim": "The rounded adult has a dome with flatter, translucent margins. The expanded plate behind the head (pronotum) and the wing covers (elytra) shelter the head and legs. The beetle can pull its antennae and legs underneath and press close to a leaf when disturbed.",
+            "sourceIds": [
+              "res",
+              "osu",
+              "csu"
+            ]
+          },
+          {
+            "claim": "The metallic gold is structural color, not gold pigment. Microscopic fluid-filled structures in the cuticle interact with light to produce its reflective appearance. A schematic can indicate incident light and reflected gold without assigning a specific architecture or scale.",
+            "sourceIds": [
+              "res",
+              "csu"
+            ]
+          },
+          {
+            "claim": "The same adult can look gold and then red or brown when disturbed. In this species the exact physical mechanism of the live switch remains unresolved in the Royal Entomological Society account. A fluid-expulsion mechanism described for a relative is not established for this species.",
+            "sourceIds": [
+              "res",
+              "osu"
+            ]
+          },
+          {
+            "claim": "Drying also removes the gold sheen. Six dark spots on the wing covers can become easier to see when the gold fades. The name sexpunctata means six-spotted. Spots can be masked on a gold adult.",
+            "sourceIds": [
+              "res",
+              "osu"
+            ]
+          },
+          {
+            "claim": "Both adults and larvae feed on the undersides of leaves in the morning glory family (Convolvulaceae), including bindweed, sweet potato and morning glories. Sweet potato is a host but ordinary potato is not.",
+            "sourceIds": [
+              "osu",
+              "res"
+            ]
+          },
+          {
+            "claim": "Feeding from below can leave the thin upper leaf skin intact as an oval window. When that tissue dries and drops out, a hole remains.",
+            "sourceIds": [
+              "osu"
+            ]
+          },
+          {
+            "claim": "Females lay eggs under host leaves. The larvae are flattened and oval with spines along the edges. A fork at the rear can hold shed skins and droppings over the larva.",
+            "sourceIds": [
+              "res",
+              "osu",
+              "csu"
+            ]
+          },
+          {
+            "claim": "Egg, larva, pupa and adult are successive stages. The mature larva pupates on its host plant. In the Colorado account adults overwinter in shelter and return to host plants in spring.",
+            "sourceIds": [
+              "csu",
+              "res",
+              "osu"
+            ]
+          },
+          {
+            "claim": "In a generalized insect body plan, air passes through external openings called spiracles into branching tracheal tubes that deliver oxygen to tissues.",
+            "sourceIds": [
+              "purdue"
+            ]
+          },
+          {
+            "claim": "In the generalized insect body plan the dorsal vessel pumps hemolymph forward in an open circulatory system; it is the tracheal system that supplies oxygen to tissues.",
+            "sourceIds": [
+              "purdue"
+            ]
+          },
+          {
+            "claim": "In generalized insect anatomy food enters the mouth, nutrients are absorbed through the gut wall and undigested material passes out at the rear. The nerve cord runs along the underside, with the brain toward the front.",
+            "sourceIds": [
+              "purdue"
+            ]
+          }
+        ]
+      },
+      "group": "insects"
+    }
   }
 ]
