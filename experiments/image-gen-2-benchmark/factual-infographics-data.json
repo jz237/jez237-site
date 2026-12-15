@@ -34289,5 +34289,107 @@
       },
       "group": "nature-science"
     }
+  },
+  {
+    "id": "2026-12-15-factual-infographic-factual-infographic-the-beewolf-s-under",
+    "title": "Factual infographic: The Beewolf’s Underground Defenses",
+    "tests": "factual_subtype: bizarre-insect-life; ; archive_slot=2026-12-15T12:20; concept=european-beewolf-brood-fungal-defense; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a sophisticated flowing unboxed natural-history atlas, direct canvas, not a poster mockup. Dominant enormous realistic whole female European beewolf Philanthus triangulum, black head and thorax, yellow abdomen with black triangular markings, six legs, wings and antennae, sandy heath setting. Prominent labeled simplified GENERALIZED INSECT BODY PLAN schematic, not a species-specific dissection: gut processes food, spiracles lead to tracheal tubes, dorsal vessel circulates body fluid. Three large unframed biological closeups: antenna and its bacteria-bearing gland; stinging and paralyzing a honeybee; a larva applying bacteria to its cocoon. Curve an explanatory sequence through sandy burrow and humid brood cell: female coats bee with gland secretion that delays fungal growth; deposits Streptomyces in cell; larva takes up bacteria and applies them to cocoon, reducing fungal infestation; egg emits nitric oxide helping kill fungi. Show larva feeding on stored bee and cocoon development, mostly overwintering and emergence next summer. Label habitat as sun-exposed sandy dunes and heaths, range Afrotropics and western Palaearctic, adult length typically 8–17 mm. Rich realistic macro texture, asymmetry, restrained organic leader lines and readable informative typography, no boxes, no invented facts, no citations.",
+    "image": "images/2026-12-15-factual-infographic-factual-infographic-the-beewolf-s-under.jpg",
+    "thumb": "thumbs/2026-12-15-factual-infographic-factual-infographic-the-beewolf-s-under.webp",
+    "color": "#c3ab90",
+    "date": "2026-12-15",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "european-beewolf-brood-fungal-defense",
+      "imageSha256": "4c65f770b749b3e1f11c120d5b958c146f97e68d5dc56e9453c0cc7831b26775",
+      "imageDHash": "71714c8c9c388676"
+    },
+    "factualInfographic": {
+      "topic": "How the European beewolf Philanthus triangulum protects its brood from fungi",
+      "description": "European beewolf brood provisioning and fungal defenses, with generalized insect anatomy.",
+      "sourceNote": "University of Regensburg https://www.uni-regensburg.de/biologie-vorklinische-medizin/forschen/arbeitsgruppen/ag-strohm/forschen/beewolfbiology; Wellcome Open Research https://pmc.ncbi.nlm.nih.gov/articles/PMC12596551/; Purdue University https://extension.entm.purdue.edu/landscapelab/notes295N1/Lecture_notes/Lecture_4_Entm295.htm. Species biology and generalized insect anatomy.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-15T17:21:08.267755+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "University of Regensburg",
+            "title": "Biology of the European beewolf",
+            "sourceType": "university",
+            "url": "https://www.uni-regensburg.de/biologie-vorklinische-medizin/forschen/arbeitsgruppen/ag-strohm/forschen/beewolfbiology"
+          },
+          {
+            "id": "S2",
+            "publisher": "Wellcome Open Research",
+            "title": "The genome sequence of the Bee Wolf, Philanthus triangulum",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12596551/"
+          },
+          {
+            "id": "S3",
+            "publisher": "Purdue University",
+            "title": "Internal insect anatomy",
+            "sourceType": "university",
+            "url": "https://extension.entm.purdue.edu/landscapelab/notes295N1/Lecture_notes/Lecture_4_Entm295.htm"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The European beewolf Philanthus triangulum is a solitary digger wasp; adults are typically 8–17 mm long, with black head and thorax and yellow abdomen with black triangular markings.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Its distribution spans the Afrotropics and western Palaearctic; it nests in sun-exposed sandy places including dunes and heaths.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Females sting and paralyze honeybees and fly them to sandy nest burrows as food for larvae.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Larvae feed on provisioned bees and spin cocoons in brood cells; larvae mostly overwinter and emerge the next summer.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Warm humid brood cells face fungal infestation; females coat provisioned bees with a gland secretion that delays fungal growth.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Female antennal glands harbor Streptomyces bacteria deposited in brood cells; larvae apply the bacteria to their cocoons, reducing fungal infestation.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Eggs emit nitric oxide, which helps kill fungi in the brood cell.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "In a generalized insect body plan the gut processes food, spiracles admit air to tracheal tubes, and the dorsal vessel circulates body fluid.",
+            "sourceIds": [
+              "S3"
+            ]
+          }
+        ]
+      },
+      "group": "insects"
+    }
   }
 ]

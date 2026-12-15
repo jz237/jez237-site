@@ -23167,5 +23167,58 @@
     ]
    }
   ]
+ },
+ "2026-12-15-factual-infographic-factual-infographic-the-beewolf-s-under": {
+  "dek": "The European beewolf is a solitary wasp that stocks underground brood cells with paralyzed honeybees. Its offspring develop with several defenses against fungi.",
+  "glance": [
+   [
+    "Scientific name",
+    "Philanthus triangulum"
+   ],
+   [
+    "Adult length",
+    "Typically 8–17 mm"
+   ],
+   [
+    "Habitat",
+    "Sun-exposed sandy areas"
+   ],
+   [
+    "Larval food",
+    "Paralyzed honeybees"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A nest in sand",
+    "body": [
+     "The European beewolf is a solitary digger wasp found across the Afrotropics and western Palaearctic. It nests in sun-exposed sandy places, including dunes and heaths. Females sting and paralyze honeybees, then fly them to burrows to feed their larvae.",
+     "Larvae feed on the stored bees and spin cocoons in brood cells. They mostly overwinter and emerge the next summer."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Defense against fungi",
+    "body": [
+     "Warm, humid brood cells face fungal infestation. Females coat the provisioned bees with a gland secretion that delays fungal growth. The eggs also emit nitric oxide, which helps kill fungi in the cell.",
+     "Female antennal glands harbor Streptomyces bacteria that are deposited in the brood cell. Larvae apply the bacteria to their cocoons, where they reduce fungal infestation."
+    ],
+    "sources": [
+     "S1"
+    ]
+   },
+   {
+    "heading": "A generalized body plan",
+    "body": [
+     "In a generalized insect body plan, the gut processes food, spiracles admit air to tracheal tubes, and the dorsal vessel circulates body fluid. This is a schematic rather than a measured beewolf dissection."
+    ],
+    "sources": [
+     "S3"
+    ]
+   }
+  ]
  }
 }
