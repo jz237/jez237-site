@@ -88,7 +88,7 @@ let quality=1,base=1,ultra=null,pending=0
 function opticsName(){return ultra?'WebGPU + GL2':post.ultra?'Extreme GL2':'GL2'}
 async function cycle(){
  let n=++pending;post.ultra=!post.ultra
- ultra?.close();ultra=null;post.clearLight();quality=1
+ ultra?.close();ultra=null;post.clearLight();quality=1;slow=wall=penalty=0;boostAge=100
  post.quality(post.ultra)
  sunShadow.map?.dispose();sunShadow.map=null
  sunShadow.mapSize.setScalar(post.ultra?3072:1536)
@@ -109,7 +109,7 @@ async function cycle(){
 function resize(){
  if(renderer.xr.isPresenting)return
  camera.aspect=innerWidth/innerHeight;base=Math.max(1,1.28/camera.aspect)
- renderer.setPixelRatio(Math.min(post.ultra?2:1.55,devicePixelRatio*(post.ultra?1.18:1),Math.sqrt((post.ultra?6400000:2600000)/innerWidth/innerHeight))*quality)
+ renderer.setPixelRatio(Math.min(post.ultra?2:1.55,devicePixelRatio*(post.ultra?1.18:1),Math.sqrt((post.ultra?6400000:2600000)/innerWidth/innerHeight))*quality+1e-10)
  renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()
 }
 resize();window.onresize=resize
@@ -369,13 +369,27 @@ function render(dt){
  cosmos(t,canvas.height,manual&&dist<1.27)
  renderer.info.reset()
  if(t>=37&&t<41.5)film.prime(0)
- if(t>41.5)film.draw(t,quality,tickPhase,gaze,{scene,camera,focus});else if(quality>.7||post.ultra||post.splice)post(scene,camera,focus,manual?.46:t>17?.08:focus<6?.72:.26)
+ if(t>41.5)film.draw(t,quality,tickPhase,gaze,{scene,camera,focus});else if(quality>=.7||post.ultra||post.splice)post(scene,camera,focus,manual?.46:t>17?.08:focus<6?.72:.26)
  else {post.look={scene,camera,focus};renderer.render(scene,camera)}
  audio.position(camera,-1,t,flash>.1?pulse.position:null)
  audio.score(t,T.MathUtils.clamp(pulse.position.clone().project(camera).x,-1,1),camera.position.distanceTo(new V(0,-1.4,.79)))
 }
 document.addEventListener("visibilitychange",()=>{last=performance.now()})
-let last=performance.now(),frames=0,dtSum=0,fps=0,slow=0,wall=0
+let last=performance.now(),frames=0,dtSum=0,fps=0,slow=0,wall=0,boostAge=100,penalty=0
+function pace(fps){
+ // Recover quickly after transient load, but back off if the last attempt
+ // at a sharper picture immediately pushed frame rate below budget again.
+ boostAge++
+ if(fps<46)slow++;else slow=0
+ if(slow>=2&&quality>.56){
+  penalty=boostAge<=6?Math.min(28,penalty+8):0
+  quality=Math.max(11,Math.round(quality*20)-3)/20;resize();slow=wall=0
+ }
+ if(fps>57&&quality<.99){
+  const steady=quality<.63?3:quality<.78?5:8
+  if(++wall>=steady+penalty){quality=Math.min(20,Math.round(quality*20)+3)/20;resize();wall=boostAge=0}
+ }else wall=0
+}
 const headset=observatory(renderer,()=>reel.seconds>=reel.end?null:post.look,()=>{
  const state=frozen;freeze(true);held.clear();return state
 },wasFrozen=>{last=performance.now();resize();freeze(wasFrozen);if(graphicsLost)audio.hold(true);wakeUI()})
@@ -418,9 +432,7 @@ function tick(now,vr){
  frames++;dtSum+=elapsed
  if(dtSum>1){
  fps=frames/dtSum;frames=dtSum=0
- if(fps<46)slow++;else slow=0
- if(slow>=2&&quality>.56){quality-=.15;resize();slow=0;wall=0}
- if(fps>57&&quality<.99){if(++wall>=16){quality=Math.min(1,quality+.15);resize();wall=0}}else wall=0
+ pace(fps)
  if(!diag.hidden)diag.textContent='The Missing Second 7.0 · '+opticsName()+' · '+(reel.piece?.name??(t<46?'Prologue':'Act '+(actAt(t)+1)))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+reel.seconds.toFixed(1)+' s'
  }}
 if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=setTime(s===-50?-1:s);clock=s===-50?50:Math.min(t,1.4);tickPhase=s-.12;if(s===-50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}

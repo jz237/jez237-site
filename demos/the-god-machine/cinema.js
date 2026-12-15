@@ -75,7 +75,7 @@ export function cinema(renderer,original,post,sets){
  }
  let next=m>0?make(i+1,t,phase,false,gaze):null
  renderer.info.reset()
- if(quality>.7||next||post.ultra||post.splice||t>=609)post(scene,camera,focus,.15,next,m,i+1)
+ if(quality>=.7||next||post.ultra||post.splice||t>=609)post(scene,camera,focus,.15,next,m,i+1)
  else {post.look={scene,camera,focus};renderer.render(scene,camera)}
  }}
 }
