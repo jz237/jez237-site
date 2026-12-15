@@ -1,6 +1,7 @@
 // The wear mask lives on the blank, never in screen space. Tooth pitch is passed
 // per casting so the polished shoulders stay registered to the moving teeth.
 import * as T from './vendor/three.module.js'
+export const oilTime={value:0}
 let atlas
 function patina(){
  const N=1024,canvas=document.createElement('canvas')
@@ -39,10 +40,10 @@ export function temper(mat,nominal=0,sign=1){
  atlas??=patina()
  mat.customProgramCacheKey=()=>'alloy/v1'
  mat.onBeforeCompile=s=>{
-  s.uniforms.skin={value:atlas}
+  s.uniforms.skin={value:atlas};s.uniforms.oilAge=oilTime
   s.uniforms.blank={value:new T.Vector2(nominal,sign)}
   s.vertexShader='varying vec3 blankP;varying vec3 sideN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n blankP=position; sideN=normal;')
-  s.fragmentShader='uniform sampler2D skin;uniform vec2 blank;varying vec3 blankP,sideN;\n'+s.fragmentShader.replace('#include <color_fragment>', `
+  s.fragmentShader='uniform sampler2D skin;uniform vec2 blank;uniform float oilAge;varying vec3 blankP,sideN;\n'+s.fragmentShader.replace('#include <color_fragment>', `
    #include <color_fragment>
    vec2 texP=blankP.xy+blankP.z*vec2(.713,.427);
    vec3 mott=texture2D(skin,texP*.77).rgb;
@@ -53,12 +54,21 @@ export function temper(mat,nominal=0,sign=1){
    float oil=blank.x>0.?1.-smoothstep(-.038,-.009,(radius-blank.x)*blank.y+.02*(mott.r-.5)):0.;
    float polish=blank.x>0.?smoothstep(.015,.039,(radius-blank.x)*blank.y):.3*(1.-abs(sideN.z));
    float age=smoothstep(.60,.94,mott.r+.23*(grain.r-.5))*(1.-polish);
+   // Thin-film interference follows radial wear channels. The wash moves
+   // slowly, the microscopic machining grooves stay fixed to the blank.
+   float viewTilt=abs(dot(normalize(vViewPosition),normalize(vNormal)));
+   float well=(1.-smoothstep(.15,.36,grain.b))*.5+.5*mott.r;
+   float rivulet=texture2D(skin,texP*1.71+vec2(.012*sin(oilAge*.23),.004*oilAge)).r;
+   float meniscus=(.32+.68*oil)*smoothstep(.3,.68,rivulet+.16*well);
+   float thickness=210.+254.*grain.g+111.*rivulet+67.*sin(66.*radius+4.*mott.b-.15*oilAge);
+   vec3 interference=.5+.5*cos(12.56637*1.462*thickness*sqrt(.517+.483*viewTilt*viewTilt)/vec3(634.,538.,454.));
    vec3 oxid=mix(vec3(.29,.19,.11),vec3(.087,.47,.41),smoothstep(.6,1.,age));
    diffuseColor.rgb*=mix(vec3(1.),oxid,age*.87)*mix(vec3(1.),vec3(.26,.14,.09),oil);
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.64,.69)+interference*.81,.61*meniscus);
    diffuseColor.rgb*=.96+.1*grain.g+.043*radial+.18*(grain.b-.62)+polish*.32;
   `).replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
-   roughnessFactor=clamp(roughnessFactor+.17*age-.09*oil+.047*radial+.23*(grain.b-.62)-polish*.074,.115,.63);
+   roughnessFactor=clamp(roughnessFactor+.17*age-.062*oil-.048*meniscus+.047*radial+.23*(grain.b-.62)-polish*.074,.115,.63);
   `)
  }
  return mat

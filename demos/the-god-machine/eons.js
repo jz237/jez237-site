@@ -1,4 +1,4 @@
-import {T,V,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng} from './atelier.js?v=60'
+import {T,V,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng} from './atelier.js?v=70'
 // Geography stays locked to the mantle throughout the entire succession.
 const vs=`varying vec3 local,W;void main(){local=position;W=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`
 export function eons(scene,u){

@@ -1,4 +1,4 @@
-import {temper,wheelFinish} from './temper.js?v=60'
+import {temper,wheelFinish} from './temper.js?v=70'
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js"
 import * as T from './vendor/three.module.js'
 export const PI=Math.PI, tau=PI*2
@@ -71,12 +71,12 @@ export function bolt(p,x,y,z,r=.06,m=gold){
  let o=mesh(p,geo('screw',()=>new T.CylinderGeometry(.87,1,.6,10).rotateX(PI/2)),m,x,y,z);o.scale.setScalar(r)
  bar(p,black,x,y,z+.306*r,r*1.24,r*.16,.002).rotation.z=rand()*PI
 }
-export function wheel(p,n,m,mod=.05,internal=false){
+export function wheel(p,n,m,mod=.05,internal=false,missing=-1){
  let r=n*mod/2
- let g=geo('w'+[n,mod,internal],()=>{
+ let g=geo('w'+[n,mod,internal,missing],()=>{
  let a=new T.Shape(),b=new T.Path(),tooth=internal?b:a
  for(let i=0;i<n;i++)for(let [v,f] of [[-.5,-1.12],[-.34,-1.12],[-.14,.97],[.14,.97],[.34,-1.12]]){
- let t=tau*(i+v)/n,k=r+f*mod*(internal?-1:1)
+ let t=tau*(i+v)/n,k=r+(i===missing?-1.12:f)*mod*(internal?-1:1)
  tooth[(i||v!==-.5)?'lineTo':'moveTo'](Math.cos(t)*k,Math.sin(t)*k)}
  ;(internal?a:b).absarc(0,0,r+(internal?1:-1)*mod*2.4,0,tau,!internal);a.holes.push(b)
  return new T.ExtrudeGeometry(a,{depth:.099,bevelThickness:.006,bevelSize:.004,bevelSegments:1,curveSegments:32}).translate(0,0,-.05)

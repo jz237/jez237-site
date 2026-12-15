@@ -1,6 +1,6 @@
 // The near field has actual chipped planes, clefts and cavities. World-light terms
 // use the same solar vector as the atmosphere. Texture coordinates never leave the rock.
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,rail,clouds,smooth} from './atelier.js?v=60'
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,rail,clouds,smooth} from './atelier.js?v=70'
 const sun=new V(-.61,.107,-1).normalize()
 const skyTrack=[[0,11,6,34,0,0,0,-.35],[12,-3,3.6,23,0,1,0,-.08],
  [19,-7,.32,19,-1,.1,0,.025],[22,-9,.002,17,-1,0,0,0],[24,-10,.025,16,-2,.02,1,.005],
@@ -184,7 +184,7 @@ let prepared
 export function survey(){
  if(location.protocol==='file:'||!globalThis.Worker)return
  try {
- const worker=new Worker(new URL('./survey.js?v=60',import.meta.url),{type:'module'})
+ const worker=new Worker(new URL('./survey.js?v=70',import.meta.url),{type:'module'})
  worker.onmessage=e=>{if(e.data.terrain){land=e.data.terrain;worker.terminate()}else prepared=e.data}
  worker.onerror=()=>worker.terminate()
  } catch { /* sandboxed embeds and the offline page generate synchronously */ }

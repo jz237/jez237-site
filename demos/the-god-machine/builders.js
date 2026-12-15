@@ -1,10 +1,11 @@
-import {flotilla} from './carriers.js?v=60'
-import {district,processionFloor} from './city.js?v=60'
-import {witness,brocade} from './witness.js?v=60'
-import {T,V,grid,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng,clouds} from './atelier.js?v=60'
-import {build} from './machine.js?v=60'
+import {flotilla} from './carriers.js?v=70'
+import {district,processionFloor} from './city.js?v=70'
+import {witness,brocade,mantle} from './witness.js?v=70'
+import {T,V,staged,grid,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng,clouds} from './atelier.js?v=70'
+import {build} from './machine.js?v=70'
 // A pilgrimage, told in time lapse. Everything on the causeway is geometry.
-export function builders(scene,u){
+export const builders=staged(assemble)
+function* assemble(scene,u){
  const r=rng(818),cube=new T.BoxGeometry(),base=group(scene),city=group(base),ritual=group(base)
  const slate=material(0x483a42,.77,.48),gold=material(0xc28a52),light=glow(0xffb65a),ivory=material(0xe1c792,.31,.52)
  const sun=new T.DirectionalLight(0xffac61,3.1);sun.position.set(-19,12,-21);scene.add(sun)
@@ -33,6 +34,7 @@ export function builders(scene,u){
  float dark=ramp(10.,22.,t)-ramp(40.,51.,t);
  vec3 col=vec3(.35,.174,.098)*(.34+wind*.43+.29*dune);
  gl_FragColor=vec4(mix(col,vec3(.44,.24,.184),ramp(22.,55.,length(w.xz)))*(1.-dark*.79),1.);`))
+ yield
  let towers=[]
  for(let j=0;j<450;j++){
  let x=(r()>.5?1:-1)*(4.3+r()*34),z=r()*64-31
@@ -57,7 +59,9 @@ export function builders(scene,u){
  }
  const temple=group(city)
  for(let j=0;j<9;j++){let o=obj(temple,new T.CylinderGeometry(8-j*.39,8.38-j*.39,.24,12),j%3===0?gold:slate,0,j*.24,0);o.rotation.y=pi/12}
+ yield
  let weather=district(scene,city,towers,u,arcade)
+ yield
  const blocks=city.children.filter(x=>x.isInstancedMesh).map(b=>[b,b.instanceMatrix.array.slice()])
  let aged=false
  const crumbled=group(base)
@@ -101,18 +105,16 @@ export function builders(scene,u){
  return i%3?0x9995aa:0xf2dcc5})
  instances(base,cube,gold,18,(o,i)=>{o.position.set((i%2?1:-1)*(1.28+Math.floor(i/2)*.263),.109,19);o.scale.set(i%3?.013:.064,.017,34)})
  // Hundreds of little robed silhouettes and lamps, slowly kneeling as the heart ascends.
+ yield
  const people=Array.from({length:1200},(_,i)=>{
  let a=r()*tau,d=8+r()*11
  return i<680?[(i%2?1:-1)*(.46+r()*2.81),5+r()*25,.76+r()*.56]:[d*cos(a),d*sin(a),.89+r()*.51]
  })
  // Pleated mantles, hollow hoods and forked votive staves. Each array is one draw.
- const robe=new T.LatheGeometry([[.071,0],[.063,.034],[.029,.167],[.039,.218],[.048,.237],[.028,.264],[.017,.27]].map(([x,y])=>new T.Vector2(x,y)),24)
- const rp=robe.attributes.position
- for(let i=0;i<rp.count;i++){
- let x=rp.getX(i),z=rp.getZ(i),y=rp.getY(i),a=Math.atan2(z,x),s=1+.105*cos(11*a+y*5)
- rp.setXYZ(i,x*s*1.24,y,z*s-.043*smooth(y,.24,0))}
- robe.computeVertexNormals()
+ yield
+ const robe=mantle()
  const fabric=brocade(u),seer=witness(scene,robe,u)
+ yield
  const population=[]
  function ranks(g,m,color){let a=instances(ritual,g,m,people.length,(o,i)=>color?.(i));a.frustumCulled=false;population.push(a);return a}
  const cloaks=ranks(robe,fabric,i=>[0x201b2c,0x723833,0x1f283b,0x272333,0xcdac83,0x332339][i%6])
@@ -129,6 +131,7 @@ export function builders(scene,u){
  tmp.position.set(x,y,z);tmp.rotation.y=turn;tmp.scale.set(w,h,d);tmp.updateMatrix();a.setMatrixAt(i,tmp.matrix)
  }
  // Pick up every part at the quarry, fly it into its own place in the assembled model.
+ yield
  const shrine=group(scene),machine=build(shrine),parts=[],fleet=flotilla(shrine,machine)
  for(let batch of machine.sets){
  batch.userData.shared=true;batch.userData.original=true
@@ -140,6 +143,7 @@ export function builders(scene,u){
  let at=big?17+r()*3:4+rad*2.07+1.7*r()+1.32*sin(Math.atan2(y,x)*3)
  parts.push([A,j,x,y,z,at,big?0:(r()>.5?-1:1)*(7+13*r()),big?-8:r()*16-8,new Float32Array(A.slice(j,j+12)),fleet.track(batch.userData.parts[j/16])])
  }}
+ yield
  let cranes=group(scene)
  for(let s of [-1,1]){
  let g=group(cranes,s*7.24,0,-1.3)

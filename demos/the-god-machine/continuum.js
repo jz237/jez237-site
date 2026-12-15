@@ -1,11 +1,14 @@
-import {T,tau,sin,cos,pi,rng,shader,instances,smooth,group,obj} from './atelier.js?v=60'
+import {reel} from './director.js?v=70'
+import {T,tau,sin,cos,pi,rng,shader,instances,smooth,group,obj} from './atelier.js?v=70'
 // A loose binary band of independent engines beyond the nested mechanism.
 // The transmission is in the foreground: these are unconnected, differently
 // inclined orreries, each running on its own clock.
 export function shoal(scene,u,epoch){
  const R=rng(901),cloud=group(scene),fixtures=[]
  let annulus=new T.RingGeometry(.852,1.,66)
+ const close={value:1}
  const clock=`
+ uniform float clearSky;
  varying vec2 uvR;varying float lamp;varying float seed;uniform float epoch;
  void main(){
   seed=instanceMatrix[3].z;
@@ -13,7 +16,7 @@ export function shoal(scene,u,epoch){
   uvR=position.xy;
   vec4 q=instanceMatrix*vec4(p,1.);
   vec3 world=(modelMatrix*q).xyz;
-  lamp=.52*exp(-length(cameraPosition-world)*.011);
+  lamp=clearSky*.52*exp(-length(cameraPosition-world)*.011);
   lamp*=ramp(33.+fract(seed)*3.,39.+fract(seed)*3.,epoch);
   lamp*=ramp(47.+4.*sin(seed),41.+2.*sin(seed),epoch);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
@@ -24,7 +27,7 @@ export function shoal(scene,u,epoch){
   let z=10.-depth*71.
   fixtures.push([x, y, z, .58+3.4*R()**2, .91*sin(a*3)+.59*R(),1.78*R()-.79,a])
  }
- const hard=shader({...u,epoch},clock,`
+ const hard=shader({...u,epoch,clearSky:close},clock,`
  varying vec2 uvR;varying float lamp,seed;uniform float epoch;
  void main(){
   float r=length(uvR),a=atan(uvR.y,uvR.x);
@@ -35,7 +38,7 @@ export function shoal(scene,u,epoch){
   float on=pow(.5+.5*cos(64.*a),4.);
   gl_FragColor=vec4(metal*(.24+.77*on+1.7*flare)*thin*arm*lamp,1.);
  `,{side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
- const glass=shader({...u,epoch},clock,`
+ const glass=shader({...u,epoch,clearSky:close},clock,`
  varying vec2 uvR;varying float lamp,seed;uniform float epoch;
  void main(){
   float r=length(uvR),a=atan(uvR.y,uvR.x+.000001);
@@ -57,7 +60,8 @@ export function shoal(scene,u,epoch){
   frame.frustumCulled=false;frame.renderOrder=1
  }
  return t=>{
-  cloud.visible=t>33&&t<51
+  close.value=reel.secret?1-smooth(t,35.4,38.1):1
+  cloud.visible=t>33&&t<51&&close.value>.0001
   cloud.rotation.set(-.08+.16*sin(.18*t),.33*cos(.19*t),.21+.076*(t-36))
   cloud.position.set(1.1*sin(t*.31),-2+.49*(t-37),-2.66*(t-36))
  }

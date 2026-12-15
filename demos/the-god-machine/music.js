@@ -1,14 +1,16 @@
-import {memory} from './witnesses.js?v=60'
-import {resonator,bellows} from './acoustics.js?v=60'
-let stage,curtain,coda
-export function position(camera,act,t,point){stage?.(camera,act,t,point)}
-import {ease} from './machine.js?v=60'
+import {reel,inserts} from './director.js?v=70'
+import {memory} from './witnesses.js?v=70'
+import {resonator,bellows} from './acoustics.js?v=70'
+import {orchestra,trip} from './ensemble.js?v=70'
+let stage,curtain,coda,pit,lastFilm=-1
+export function position(camera,act,t,point){stage?.(camera,act,t,point);pit?.locate(camera)}
+import {ease} from './machine.js?v=70'
 let chamber,air,tail,ctx,master,bank={},tracks={},mix,analyser,buf,prev=-1,last=-2,origin=0
 export let muted=false,peak=0
 const shots=new Map()
 const studio=['scarab','terrain','drown','rite','ashes','vaultbreath','vault','winding','unfold','iris','seed','eternity','return']
 export function clearShots(){
- scheduled=-1;last=-1
+ scheduled=-1;last=-1;lastFilm=-1;pit?.clear()
  if(!ctx)return
  for(let v of voices.values()){v.g.gain.setTargetAtTime(0,ctx.currentTime,.03);v.s.stop(ctx.currentTime+.16)}voices.clear()
  for(let [s,g] of shots){
@@ -56,6 +58,7 @@ export async function enable(){
  }
  reverb.buffer=impulse;chamber.connect(reverb).connect(mix)
  air=ctx.createBiquadFilter();air.type='lowpass';air.Q.value=-2;air.frequency.value=20200
+ pit=orchestra(ctx,mix,chamber)
  stage=resonator(ctx,mix,chamber);coda=bellows(ctx,mix,chamber,shots);curtain=ctx.createGain()
  mix.connect(air).connect(curtain).connect(master).connect(analyser).connect(ctx.destination);master.gain.value=muted?0:.69
  await Promise.allSettled((await data).map(async (a,i)=>bank[names[i]]=await ctx.decodeAudioData(a)))
@@ -80,17 +83,22 @@ function escapement(t,distance){
 }
 export function score(t,pan,distance=18){
  if(!tracks.tide||held)return
- decks(t);escapement(t,distance);coda(t)
+ pit.play(reel.seconds);interpolations()
+ if(reel.weight>.89){if(voices.size)decks(-25)}
+ else {decks(t);escapement(t,distance)}
+ coda(reel.branch&&t>=598?611:t)
  let now=ctx.currentTime,b=Math.floor((now-origin)*4),fade=(a,b)=>ease((t-a)/(b-a))
- let quiet=1-.99*(fade(12.42,12.78)-fade(13.01,13.29))-.985*(fade(81.28,83)-fade(89.6,91.7))-.93*(fade(353,355.2)-fade(355.4,356.1))-.994*(fade(606,607.88)-fade(609.67,609.92))-fade(612.1,612.94)
- // Digital black, bracketed by a short ramp to avoid a click.
- if((t>12.89&&t<13.008)||(t>83.25&&t<89.58)||(t>608.03&&t<609.67)||t>613.2)curtain.gain.setValueAtTime(0,now)
+ let end=reel.finalBeat
+ let quiet=1-.99*(fade(12.42,12.78)-fade(13.01,13.29))-.985*(fade(81.28,83)-fade(89.6,91.7))-.93*(fade(353,355.2)-fade(355.4,356.1))-.994*(fade(end-4,end-2.12)-fade(end-.33,end-.08))-fade(end+2.1,end+2.94)
+ if(reel.branch)quiet*=1-fade(597.8,599.4)+fade(602,602.21)
+ // Digital black is bracketed by a short ramp on either side.
+ if((t>12.89&&t<13.008)||(t>83.25&&t<89.58)||(reel.branch&&t>599.48&&t<602)||(t>end-1.97&&t<end-.33)||t>end+3.2)curtain.gain.setValueAtTime(0,now)
  else curtain.gain.setTargetAtTime(Math.max(0,quiet),now,.024)
  let volumes=[.14*(1-fade(1,2.75))+.16*(fade(4,6)-fade(10,12)),.138*(fade(4.4,6)-fade(10,12)),.105*(fade(13.2,16)-fade(24,29)),.165*(fade(14,19)-fade(23,28))]
  // Bring the opening interval back in augmentation when the street lights strike.
  volumes[0]+=.104*(fade(282,289)-fade(298,303))+.137*(fade(313,324)-fade(333,344))
  volumes[2]+=.163*(fade(331,339)-fade(345,349))
- names.slice(0,4).forEach((n,i)=>tracks[n].setTargetAtTime(volumes[i],now,.029))
+ names.slice(0,4).forEach((n,i)=>tracks[n].setTargetAtTime(volumes[i]*(1-reel.weight),now,.029))
  if(b!==prev){
  if(t>4.6&&t<11.4)play('ratchet',.08+Math.random()*.08,pan,.7+Math.random()*.65)
  prev=b}
@@ -100,9 +108,10 @@ export function score(t,pan,distance=18){
  air.frequency.setTargetAtTime(19800-under*17530,now,.11)
  chamber.gain.setTargetAtTime(.06+under*.44+.22*(fade(302,315)-fade(345,354)),now,.21)
  cue(568.5,'weight',.24,.18,.64);cue(574.8,'unfold',.29,-.42,.61)
- cue(582,'crystal',.119,.3,.53);cue(594.1,'vaultbreath',.5,-.31,.72)
- if(last<609.83&&t>=609.83&&t<610.4){
-  const when=now+Math.max(0,610-t)
+ cue(582,'crystal',.119,.3,.53);cue(594.1,'vaultbreath',reel.secret?.23:.5,-.31,.72)
+ if(reel.branch){cue(597.61,'lock',.127,-.32,.45);cue(607.11,'iris',.21,.11,.59);cue(626.1,'weight',.096,.38,.36);cue(646.01,'crystal',.091,.54,.41);cue(658.13,'iris',.103,-.26,.82)}
+ if(last<end-.17&&t>=end-.17&&t<end+.4){
+  const when=now+Math.max(0,end-t)
   play('strokeTip0',.164,0,.79,false,when);play('strokeFrame0',.344,0,.81,false,when+.066)
  }
  cue(192.54,'crystal',.112,-.53,.29);cue(198.29,'crystal',.089,.48,.4345)
@@ -150,7 +159,7 @@ function filmTrack(name,at,gain,pan=0,fade=0){
  s.start(0,at)
  voices.set(name,v={s,g,start:now-at})
  }
- v.g.gain.setTargetAtTime(gain*(name==="periapsis"?1-ease((at-37)/2.5)+ease((at-45.8)/4):1)*ease(at/(fade||.045))*ease((buffer.duration-at)/(fade||.22)),now,.03)
+ v.g.gain.setTargetAtTime((1-reel.weight)*gain*(name==="periapsis"?1-ease((at-37)/2.5)+ease((at-45.8)/4):1)*ease(at/(fade||.045))*ease((buffer.duration-at)/(fade||.22)),now,.03)
 }
 function decks(t){
  let n=Math.floor((t-46)/64)
@@ -175,5 +184,27 @@ export function find(i){
 export function inspect(vault){if(ctx&&bank.crystal)play(vault?'crystal':'scarab',vault?.34:.62,0,vault?.52:1.28)}
 export function hold(state){
  held=state
- if(ctx){if(state)ctx.suspend();else ctx.resume()}
+ if(ctx){if(state||document.hidden)ctx.suspend();else ctx.resume()}
+}
+
+// Contacts and resonances share the cam thresholds with the player piano.
+const contacts=[]
+for(let i=1;i<=39;i++){
+ const a=inserts[0].start,x=trip(i),s=trip(i,'input',.18)
+ contacts.push([a+s,'strokeTip'+(i%2),.069,-.43,.88+.08*Math.cos(i*1.73)])
+ if(x!==null)contacts.push([a+x+.064,'strokeFrame'+(i%2),.152,.28,.87+.04*Math.sin(i*.26)])
+ if(x!==null&&i>14)contacts.push([a+x+.153,'ratchet',.085,.49,.84+.08*Math.sin(i)])
+}
+for(let [i,list] of [
+ [0,[[2.32,'winding',.58,-.47,.53],[10.4,'weight',.181,.14,.71],[11.62,'crystal',.11,-.26,1.34],[12.06,'lock',.236,.09,.46],[13.14,'crystal',.11,.36,.48],[15.12,'winding',.42,.48,.89],[25.5,'weight',.21,.29,.68],[35.82,'vaultbreath',.184,-.46,.81]]],
+ [1,[[2.1,'drown',.43,.16,.46],[11.74,'iris',.138,-.14,.62],[15.23,'crystal',.081,.34,.47],[22.67,'drown',.166,-.23,.23],[30.12,'crystal',.074,.48,.61],[41.8,'rite',.143,.18,.61],[54.7,'ashes',.198,-.41,.73],[64.12,'crystal',.086,-.31,.39],[72.91,'drown',.91,.2,.76],[74.18,'weight',.23,-.44,.611]]],
+ [2,[[.51,'vaultbreath',.248,.32,.52],[11.07,'terrain',.27,.04,.81],[19.11,'terrain',.19,.38,.56],[32.22,'scarab',.136,-.13,.48],[39.36,'terrain',.19,-.14,.41],[50.5,'vault',.35,.44,.51],[61,'weight',.291,-.12,.51],[66.73,'winding',.81,.31,.43],[72.42,'unfold',.304,-.31,.52],[79.51,'lock',.102,.34,.46]]]
+])for(let [a,...p] of list)contacts.push([inserts[i].start+a,...p])
+function interpolations(){
+ let cut=reel.seconds+.138
+ if(cut<lastFilm)lastFilm=-1
+ if(reel.piece||reel.seconds<2)for(let [s,name,g,p,r] of contacts){
+  if(lastFilm<s&&cut>=s&&reel.seconds-s<.14)play(name,g,p,r,false,ctx.currentTime+Math.max(0,s-reel.seconds))
+ }
+ lastFilm=cut
 }

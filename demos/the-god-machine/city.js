@@ -1,5 +1,5 @@
-import {T,V,tau,pi,cos,sin,shader,smooth,group,instances,obj,glow,material,ring,lamp,rng,clouds} from './atelier.js?v=60'
-import {memory} from './witnesses.js?v=60'
+import {T,V,tau,pi,cos,sin,shader,smooth,group,instances,obj,glow,material,ring,lamp,rng,clouds} from './atelier.js?v=70'
+import {memory} from './witnesses.js?v=70'
 const pi2=pi*2
 export function district(scene,city,towers,u,arcade){
  const random=rng(771)

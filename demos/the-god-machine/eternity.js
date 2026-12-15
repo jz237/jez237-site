@@ -1,13 +1,15 @@
-import {shoal} from './continuum.js?v=60'
+import {horizon} from './horizon.js?v=70'
+import {reel} from './director.js?v=70'
+import {shoal} from './continuum.js?v=70'
 // Every sky is a bearing.
 //
 // A 36-tooth sun drives six 27-tooth planets and a 90-tooth annulus.
 // (36+90)/6 is integral, so each planet can engage both neighbours.
 // The annulus drives the sun at the next order. We reduce ALL lengths by
 // the same exponential at each instant, keeping the viewer near the origin.
-import {T,V,tau,pi,cos,sin,rng,smooth,rail,group,obj,ring,material,glow,shader,instances,clouds} from './atelier.js?v=60'
-import {memory} from './witnesses.js?v=60'
-import {presence} from './presence.js?v=60'
+import {T,V,tau,pi,cos,sin,rng,smooth,rail,group,obj,ring,material,glow,shader,instances,clouds} from './atelier.js?v=70'
+import {memory} from './witnesses.js?v=70'
+import {presence} from './presence.js?v=70'
 const N=8, pitch=5.8
 function cut(n,R,internal=false){
  const profile=new T.Shape(),bore=new T.Path(),sign=internal?-1:1
@@ -136,7 +138,7 @@ export function infinity(scene,u){
   })
   levels.push({world,sun,outer,planets,arc})
  }
- const visit=presence(scene,u),band=shoal(scene,u,epoch)
+ const visit=presence(scene,u),outermost=horizon(scene),mass={value:0},band=shoal(scene,u,mass)
  const glints=clouds(scene,u,26000,(add,i)=>{
   let a=R()*tau,dist=7+R()**2*55
   add(cos(a)*dist,sin(a)*dist,R()*18-16,i%4?0xf5ab68:0x6ebbff,.12+R()*.61,.04+R()**5*.118,R())
@@ -145,14 +147,17 @@ export function infinity(scene,u){
   p.xy*=rot(age*.057);
   p.z+=2.9*sin(age*.37+seed*12.);p.xy*=.39+.6*sin(seed*7.+age*.39)*sin(seed*7.+age*.39);`)
  return (e,turn,aspect,hero,pose,lights)=>{
-  band(e);family.visible=e>10.6;glints.visible=e>11&&e<51
+  const wall=e
+  mass.value=e
+  if(reel.branch&&e>37){const x=Math.min(3.62,e-37);e=37+x-x*x/7.24}
+  band(wall);family.visible=e>10.6;glints.visible=wall>11&&wall<51
   let seen=smooth(e,10.6,16.55),focus=.15*smooth(e,14.2,25.6)+.85*smooth(e,21.7,38.6)
   let flight=8.235*focus+.33*smooth(e,37,44),scale=Math.pow(3,-flight),w=Math.max(1,.94/aspect)
   hero.visible=hero.visible&&scale>.00125
   hero.scale.setScalar(.65*scale)
   tint.value.copy(memory.tone);epoch.value=e
   const fade=smooth(e,40,48)
-  if(!family.visible){visit(e);return pose}
+  if(!family.visible){visit(e);return outermost(wall,aspect,family,lights,pose)}
   // Lock in the first driving teeth from behind the returning orrery.
   lum.color.copy(memory.tone).multiplyScalar(.62+.29*sin(e*2.))
   // Start the outer works fully occluded by the heart. Advance along its
@@ -179,7 +184,7 @@ export function infinity(scene,u){
   // Grazing key tracks the edge revealed by each new order.
   lights[0].intensity=(1.94+.37*cos(e*.87))*(1-.93*fade);lights[1].intensity=2.26*(1-.94*fade)
   scene.environmentIntensity=.61*(1-.94*fade)
-  visit(e)
+  visit(reel.branch?0:e)
   let route=rail(e,[
    [13,5.23*w,-2.93,15.96*w,0,0,0,-.085],
    [17,3.5*w,-3.2,16*w,0,0,0,-.09],
@@ -192,6 +197,6 @@ export function infinity(scene,u){
    [49,0,.88,17*w,0,4.6,0,.016],
    [53,0,.86,17*w,0,4.68,0,.01]])
   let k=smooth(e,12.99,16.18)
-  return pose.map((x,i)=>x+(route[i]-x)*k)
+  return outermost(wall,aspect,family,lights,pose.map((x,i)=>x+(route[i]-x)*k))
  }
 }

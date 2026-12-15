@@ -1,8 +1,8 @@
 // Eroded double bridges. Closed sections are swept across the flight path;
 // intermediate cuts follow the same mineral stratigraphy as the hillside.
-import {T,V,pi,tau,sin,cos,smooth,instances,group,material,ring,glow,obj,rng} from './atelier.js?v=60'
-import {track} from './geology.js?v=60'
-import {memory} from './witnesses.js?v=60'
+import {T,V,pi,tau,sin,cos,smooth,instances,group,material,ring,glow,obj,rng} from './atelier.js?v=70'
+import {track} from './geology.js?v=70'
+import {memory} from './witnesses.js?v=70'
 export function bridges(scene,rock,sample){
  const random=rng(89103)
  let geometry=new T.BufferGeometry,vertices=[],indices=[]

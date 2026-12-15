@@ -123,27 +123,28 @@
   },
   {
     "id": "036",
-    "title": "The God Machine: Eternity",
+    "title": "The God Machine: The Missing Second",
     "category": "Three.js · Interactive film",
-    "description": "Touch the heart of an astronomical clock. Fly beneath stone arches during an eclipse, follow glass creatures into a drowned cathedral and walk among the people who built the machine.",
+    "description": "One gear skips a tooth. An ocean stops in midair. Follow the missing second from a ruby bearing to a wave full of cities and the mountains of a copper world.",
     "url": "the-god-machine/",
     "image": "assets/the-god-machine.jpg",
-    "imageAlt": "An engraved brass orrery with a luminous amber heart suspended against a cold blue sun",
+    "imageAlt": "A ruby bearing at the heart of an engraved brass wheel beside a chain of interlocking steel rollers",
     "imageWidth": 1680,
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-god-machine",
     "features": [
-      "A 10:10 film with ten crossings between living worlds",
-      "First-person flight and three hidden instruments that change the journey",
-      "Spatial sound, an evolving score and an optional Extreme graphics mode",
-      "Drag to orbit, pinch or scroll to approach, tap a part to follow"
+      "A 13:30 film with a hidden second ending",
+      "An orchestra conducted by the moving gears",
+      "Free flight, three hidden instruments and a returning Witness",
+      "Spatial sound, automatic focus and optional Extreme optics"
     ],
     "facts": [
       "WebGL 2",
       "Optional WebGPU",
-      "Web Audio"
+      "Web Audio",
+      "Optional WebXR"
     ],
-    "note": "Touch the heart or press Space to begin. V takes the controls, P holds the film and U toggles Extreme. R replays, H returns home, F toggles fullscreen and M mutes. Headphones recommended."
+    "note": "Touch the heart or press Space. V to fly, P to pause, U for Extreme, R to replay, H for Home, F for fullscreen, M for sound. On compatible VR headsets, use J or the headset button to explore a moment. Trigger to step; hold grip to exit."
   },
   {
     "id": "035",

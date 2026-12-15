@@ -1,4 +1,4 @@
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=60'
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=70'
 export function larvae(scene,u){
  const r=rng(91),choir=[]
  sky(scene,u,`void main(){vec3 d=normalize(ray);float f=fb(d*3.+vec3(0.,0.,t*.065));

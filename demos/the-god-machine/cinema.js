@@ -1,14 +1,16 @@
-import {windows} from './passages.js?v=60'
-import * as audio from './music.js?v=60'
-import {flight} from './flight.js?v=60'
-import {umbra,fold,arbor} from "./beyond.js?v=60"
-import {larvae} from "./lives.js?v=60"
-import {T,V,smooth} from './atelier.js?v=60'
-import {periapsis} from './orbit.js?v=60'
-import {thalassa,cathedral} from './worlds.js?v=60'
-import {traverse} from './lowpass.js?v=60'
-import {eons} from './eons.js?v=60'
-import {builders} from './builders.js?v=60'
+import {pressure} from './fault.js?v=70'
+import {reel} from './director.js?v=70'
+import {windows} from './passages.js?v=70'
+import * as audio from './music.js?v=70'
+import {flight} from './flight.js?v=70'
+import {umbra,fold,arbor} from "./beyond.js?v=70"
+import {larvae} from "./lives.js?v=70"
+import {T,V,smooth} from './atelier.js?v=70'
+import {periapsis} from './orbit.js?v=70'
+import {thalassa,cathedral} from './worlds.js?v=70'
+import {traverse} from './lowpass.js?v=70'
+import {eons} from './eons.js?v=70'
+import {builders} from './builders.js?v=70'
 const acts=[periapsis,traverse,thalassa,cathedral,larvae,eons,builders,umbra,fold,arbor]
 const overlaps=[2,2,2,2,4.1,2,2,2,3.5,2]
 export const starts=[46,98,142,186,232,261,305,366,430,494,558]
@@ -35,13 +37,14 @@ export function cinema(renderer,original,post,sets){
   // One new material permutation per turn of the display clock. Geometry
   // construction and the first GPU compilation never share a frame.
   if(!live.has(i)){init(i);return}
-  const {scene,camera}=live.get(i)
+  const {scene,camera,play}=live.get(i)
+  if(play.step){play.step();return}
   post.preheat(scene,camera)
  }
  function make(i,t,phase,manual,gaze){
  let {scene,camera,u,play}=init(i),c=renderer.domElement
  let duration=starts[i+1]-starts[i],len=[52,44,64,64,64,44,61,64,64,64][i]
- let motion=(t-starts[i]+overlaps[i])*len/(duration+overlaps[i]),s=Math.min(len,motion)
+ let motion=(t-pressure(t).delay-starts[i]+overlaps[i])*len/(duration+overlaps[i]),s=Math.min(len,motion)
  // While the rim is still closed let the next world breathe but never play backwards.
  if(motion<1.1){motion=1.1*Math.exp((motion-1.1)/1.1);s=motion}
  u.t.value=motion;u.height.value=c.height;u.gaze.value.copy(gaze)
@@ -57,7 +60,7 @@ export function cinema(renderer,original,post,sets){
  return {scene,camera,focus:eye.length()}
  }
  function reset(){angle=turn=0;zoom=1}
- return {prime,dispose(){for(let k of live.keys())drop(k);last=-1;reset()},drag(dx,dy){angle-=dx*.005;turn=Math.max(-1.47,Math.min(1.47,turn+dy*.005))},zoom(f){zoom=Math.max(.07,Math.min(6,zoom*f))},reset,
+ return {prime,dispose(keepView=false){for(let k of live.keys())drop(k);if(!keepView){last=-1;reset()}},drag(dx,dy){angle-=dx*.005;turn=Math.max(-1.47,Math.min(1.47,turn+dy*.005))},zoom(f){zoom=Math.max(.07,Math.min(6,zoom*f))},reset,
  draw(t,quality,phase,gaze,prologue,dt=.016){
  let i=actAt(t)
  post.settle=i<0?1:smooth(t,starts[i],starts[i]+.57)
@@ -67,12 +70,12 @@ export function cinema(renderer,original,post,sets){
  let {scene,camera,focus}=i<0?prologue:make(i,t,phase,true,gaze)
  if(i<9&&m>-.97&&m<0)prime(i+1)
  if(i>=0){
- flight.pose(camera,i,dt);audio.position(camera,i,t)
+ if(reel.weight<=.5)flight.pose(camera,i,dt);audio.position(camera,i,t)
  if(flight.detached)focus=Math.min(3,focus)
  }
  let next=m>0?make(i+1,t,phase,false,gaze):null
  renderer.info.reset()
- if(quality>.7||next||post.ultra||t>=609)post(scene,camera,focus,.15,next,m,i+1)
- else renderer.render(scene,camera)
+ if(quality>.7||next||post.ultra||post.splice||t>=609)post(scene,camera,focus,.15,next,m,i+1)
+ else {post.look={scene,camera,focus};renderer.render(scene,camera)}
  }}
 }

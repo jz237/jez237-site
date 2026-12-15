@@ -75,14 +75,14 @@ export function lamp(scene,c,p,x,y,z,d=50){let o=new T.PointLight(c,p,d);scene.a
 
  // Indexed XZ grid. Sea and dunes need positions only; surface displacement
  // and the local surface gradient are evaluated per vertex in their shaders.
-export function grid(width,n,elev=null,z0=0){
- const row=n+1, N=row*row, p=new Float32Array(3*N)
- const index=N>65535?new Uint32Array(6*n*n):new Uint16Array(6*n*n)
- const dx=width/n
- for(let y=0,k=0;y<=n;y++)for(let x=0;x<=n;x++){
+export function grid(width,n,elev=null,z0=0,rows=n){
+ const row=n+1, N=row*(rows+1), p=new Float32Array(3*N)
+ const index=N>65535?new Uint32Array(6*n*rows):new Uint16Array(6*n*rows)
+ const dx=width/n,dz=width/rows
+ for(let y=0,k=0;y<=rows;y++)for(let x=0;x<=n;x++){
   const a=y*row+x,b=a+row
-  p[3*a]=x*dx-width*.5;p[3*a+1]=elev?elev[a]:0;p[3*a+2]=y*dx-width*.5+z0
-  if(y===n||x===n)continue
+  p[3*a]=x*dx-width*.5;p[3*a+1]=elev?elev[a]:0;p[3*a+2]=y*dz-width*.5+z0
+  if(y===rows||x===n)continue
   index[k++]=a;index[k++]=b;index[k++]=a+1;index[k++]=b;index[k++]=b+1;index[k++]=a+1
  }
  const g=new T.BufferGeometry()
@@ -91,4 +91,19 @@ export function grid(width,n,elev=null,z0=0){
  if(elev)g.computeVertexNormals()
  g.computeBoundingSphere()
  return g
+}
+
+// Each yield is a safe disposal point, not a dependency on wall time.
+// The prompter can prepare one batch per frame. A seek into the scene
+// drains the same iterator synchronously before drawing its first pixel.
+export function staged(make){
+ return (...args)=>{
+  let it=make(...args),play
+  function cue(...a){while(cue.step)cue.step();return play(...a)}
+  cue.step=()=>{
+   const k=it.next()
+   if(k.done){play=k.value;it=null;cue.step=null}
+  }
+  return cue
+ }
 }

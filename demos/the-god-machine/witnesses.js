@@ -1,7 +1,7 @@
 // Three bearings conceal little refracting telescopes. Their remembered light
 // becomes a guide on the seabed, in the procession and in the final engine.
-import {T,V,smooth,lamp,glow} from './atelier.js?v=60'
-import {group,bar,band,rim,ball,bolt,batch,bronze,brass,steel,ink,gold,black,glass} from './forge.js?v=60'
+import {T,V,smooth,lamp,glow} from './atelier.js?v=70'
+import {group,bar,band,rim,ball,bolt,batch,bronze,brass,steel,ink,gold,black,glass} from './forge.js?v=70'
 export const memory={
  seen:0,last:-1,tone:new T.Color(0xffcc7a),
  tint:[0x52f7eb,0xff844a,0xa492ff],

@@ -1,6 +1,6 @@
 // Extreme inlays: braided metal wires and raised pins on the working bridge.
 // A single matrix stream keeps the geometry budget out of the mobile path.
-import {T,V,tau,cos,sin,instances,material} from './atelier.js?v=60'
+import {T,V,tau,cos,sin,instances,material} from './atelier.js?v=70'
 export function chasing(scene){
  let hub=new T.Group();scene.add(hub)
  let burnish=material(0xe9b76b,.87,.26),bronze=material(0x945736,.82,.4)

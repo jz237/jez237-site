@@ -81,7 +81,23 @@ vec3 transit(vec3 source,vec2 tex,float gate,float m){
  vec3 behind=texture2D(color,.5+tunnel/aspect*(1.-.58*amp)).rgb;
  vec3 ahead=nextRay(roll(-.27*amp)*q*(1.-.62*amp),aspect,.006*amp);
  vec3 glint=vec3(.39,.73,1.);
- if(gate==0.||gate==7.){
+ if(gate>9.5){
+  // Enter a red corundum bearing, a curled sheet of water or the
+  // fleck of verdigris which appears to cover an entire continent.
+  float f=sin(phase*3.14159);
+  float radius=phase*(farEdge+.26)-.115;
+  float h=l-radius;
+  if(gate==10.)h+=.036*cos(12.*a+.45*phase)*amp;
+  if(gate==11.)h+=f*(.077*sin(p.x*8.+phase*5.)+.19*p.y);
+  if(gate==12.)h+=f*(.09*sin(a*3.2+phase*4.3)+.013*cos(57.*a));
+  float line=exp(-11.*abs(h))*amp;
+  vec2 ray=normalize(p+vec2(.0001))*line;
+  behind=texture2D(color,.5+(p*(1.-.30*amp)-.038*ray)/aspect).rgb;
+  ahead=nextRay(p*(1.-.31*amp)+.067*ray,aspect,.009*line);
+  vec3 rim=gate==10.?vec3(.89,.055,.026):gate==11.?vec3(.34,.72,.88):vec3(.69,.38,.123);
+  through=mix(behind,ahead,rise(.134,-.104,h));
+  through+=line*(.135+.22*exp(-80.*abs(h)))*rim;
+ }else if(gate==0.||gate==7.){
   // A second, inverted image of the next sky runs round the Einstein arc.
   float ring=mix(.073,.24,amp);
   float shear=amp*.034/max(.009,.018+l*l);

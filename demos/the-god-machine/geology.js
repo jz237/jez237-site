@@ -1,5 +1,5 @@
 // Basin height and solar horizon are baked together. The sweep also sees stones.
-import {rng,sin,cos,smooth,rail,pi} from './atelier.js?v=60'
+import {rng,sin,cos,smooth,rail,pi} from './atelier.js?v=70'
 const abs=Math.abs,exp=Math.exp
 export const N=641,B=100,step=B/(N-1)
 export function track(z){return 2.9*sin(z*.17)+1.7*cos(z*.34)}

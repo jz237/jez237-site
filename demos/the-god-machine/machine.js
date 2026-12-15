@@ -1,6 +1,6 @@
-import {escapement} from './escapement.js?v=60'
+import {escapement} from './escapement.js?v=70'
 import * as T from './vendor/three.module.js'
-import {tau,PI,group,polar,mesh,bar,bolt,rim,band,ball,wheel,batch,ink,steel,dial,gold,brass,bronze,glass,black,ember} from './forge.js?v=60'
+import {tau,PI,group,polar,mesh,bar,bolt,rim,band,ball,wheel,batch,ink,steel,dial,gold,brass,bronze,glass,black,ember} from './forge.js?v=70'
 export const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
 export function build(scene){
  const root=group(scene),face=group(root),arms=[],lids=[],orbits=[],gears=[],planets=[]

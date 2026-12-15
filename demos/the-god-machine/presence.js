@@ -1,5 +1,5 @@
-import {T,V,group,obj,shader,sin,cos,tau,smooth} from './atelier.js?v=60'
-import {memory} from './witnesses.js?v=60'
+import {T,V,group,obj,shader,sin,cos,tau,smooth} from './atelier.js?v=70'
+import {memory} from './witnesses.js?v=70'
 // Shape in the negative space behind the last order. A narrow reflection is
 // attached to the convex outside, while the aperture moves independently.
 export function presence(scene,u){

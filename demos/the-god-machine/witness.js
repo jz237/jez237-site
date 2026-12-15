@@ -1,5 +1,6 @@
-import {T,V,tau,pi,cos,sin,group,instances,obj,glow,material,ring,lamp,shader,smooth} from './atelier.js?v=60'
-import {memory} from './witnesses.js?v=60'
+import {reel} from './director.js?v=70'
+import {T,V,tau,pi,cos,sin,group,instances,obj,glow,material,ring,lamp,shader,smooth} from './atelier.js?v=70'
+import {memory} from './witnesses.js?v=70'
 
 // Metallic brocade, with the hem moving more freely than the yoke. Phase
 // follows the wearer, not the camera. The stitching contracts in the distance.
@@ -47,6 +48,15 @@ export function brocade(u,hero=false){
  float depth=ramp(.5,23.,length(cameraPosition-w));
  gl_FragColor=vec4(mix(colour,mix(vec3(.019,.015,.036),vec3(.54,.19,.09),day),depth*.41),1.);
  `,{side:T.DoubleSide})
+}
+export function mantle(){
+ const robe=new T.LatheGeometry([[.071,0],[.063,.034],[.029,.167],[.039,.218],[.048,.237],[.028,.264],[.017,.27]].map(([x,y])=>new T.Vector2(x,y)),24)
+ const rp=robe.attributes.position
+ for(let i=0;i<rp.count;i++){
+ let x=rp.getX(i),z=rp.getZ(i),y=rp.getY(i),a=Math.atan2(z,x),s=1+.105*cos(11*a+y*5)
+ rp.setXYZ(i,x*s*1.24,y,z*s-.043*smooth(y,.24,0))}
+ robe.computeVertexNormals()
+ return robe
 }
 export function witness(scene,robe,u){
  const root=group(scene,.304,.108,20),cloak=obj(root,robe,brocade(u))
@@ -131,6 +141,7 @@ export function witness(scene,robe,u){
    o.position.set(cos(a)*.058,sin(a)*.058,0);o.rotation.z=a;o.scale.set(i%4?.009:.018,.002,.002)
  })
  let light=lamp(scene,0xffc271,0,.27,.59,20.41,1.62)
+ scene.userData.visitor={root,head,eye,pupil,hand,light,jewelled}
  return (t,camera)=>{
   root.visible=t<38
   let turn=smooth(t,4.94,7.21)
@@ -140,12 +151,13 @@ export function witness(scene,robe,u){
   root.rotation.y=shoulders;head.rotation.y=face-shoulders
   head.rotation.x=.19*(1-turn)-.094*turn+.031*sin(t*4.1)
   head.rotation.z=-.089*smooth(t,6.84,7.65)
+  pupil.scale.setScalar(1-.21*reel.signal)
   pupil.rotation.y=.24*u.gaze.value.x*u.gaze.value.z
   pupil.rotation.x=-.23*u.gaze.value.y*u.gaze.value.z
   let k=1-smooth(t,8.9,10.9)
-  jewelled.color.copy(memory.tone).multiplyScalar(.48+2.76*turn*k)
+  jewelled.color.copy(memory.tone).multiplyScalar(.48+2.76*turn*k+reel.signal*5.)
   root.scale.setScalar(1-smooth(t,32,37));light.intensity=.145*turn*k
-  const answer=(memory.seen&2)?smooth(t,6.15,7.54)*(1-smooth(t,8.81,9.41)):0
+  const answer=Math.max(reel.signal,(memory.seen&2)?smooth(t,6.15,7.54)*(1-smooth(t,8.81,9.41)):0)
   hand.rotation.z=.189*answer;hand.position.y=.309-.077*answer
   fork.rotation.y=t*.43+answer*(pi-t*.43)
   signal.visible=answer>.01

@@ -1,7 +1,7 @@
 // The glass choir. A shallow ray with paired translucent sails, an articulated
 // axial column and thirty-one flagella. All body surfaces share one travelling wave.
-import {T,V,rail,group,obj,instances,material,shader,sky,cos,sin,pi,tau,clouds,rng,smooth,lamp} from './atelier.js?v=60'
-import {memory} from './witnesses.js?v=60'
+import {T,V,rail,group,obj,instances,material,shader,sky,cos,sin,pi,tau,clouds,rng,smooth,lamp} from './atelier.js?v=70'
+import {memory} from './witnesses.js?v=70'
 const wave=`
 vec3 swim(vec3 P){
  float a=1.61*t+P.z*1.64;

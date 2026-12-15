@@ -1,7 +1,9 @@
-import {memory} from './witnesses.js?v=60'
-import {infinity} from './eternity.js?v=60'
-import {build} from './machine.js?v=60'
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=60'
+import {reel} from './director.js?v=70'
+import {echo} from './echo.js?v=70'
+import {memory} from './witnesses.js?v=70'
+import {infinity} from './eternity.js?v=70'
+import {build} from './machine.js?v=70'
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=70'
 // Adaptive ray bending, disc crossings and asymmetric emission; artistic metric, not a GR solver.
 export function umbra(scene,u){
  sky(scene,u,`
@@ -219,6 +221,7 @@ export function arbor(scene,u,sets){
  },`float tick=smoothstep(24.,35.,t);p*=tick*(4.+6.*seed);p.y+=1.;p.xz*=rot(t*.16);
  b*=sin(tick*3.14159)*.64;`)
  let flame=clouds(scene,u,17000,(add,i)=>{let d=r()**2*.42,a=r()*tau;add(d*cos(a),d*sin(a),r()*.43,0xffbf65,r(),.082*r(),r())},'b*=(1.-smoothstep(54.,57.,t))*smoothstep(46.,54.,t)*(.61+.39*cos(6.283*t));p*=1.+.12*sin(t*6.283);')
+ const traveller=echo(scene,u,-.544,-3.96,.251,.67,-.064)
  const returner=group(scene),instrument=build(returner),orders=infinity(scene,u)
  // Measure stroke progress from the same 66 ms catch as the brass sample.
  // A short impulse and the flywheel's coast add up to one half-tooth.
@@ -237,16 +240,19 @@ export function arbor(scene,u,sets){
  const high=lamp(scene,0xaecfff,0,.76,-1.08,.94,1.4)
  const keylights=scene.children.filter(o=>o.isDirectionalLight)
  return (t,motion,phase,aspect,elapsed)=>{
+ if(elapsed>0)traveller(0,null,false)
  if(elapsed<=0)firstCatch=null
  else if(firstCatch===null)firstCatch=Math.ceil((phase-elapsed-.066)*2)
- const strokes=firstCatch===null?0:Math.max(0,(phase-.066)*2-firstCatch)
+ const brake=reel.branch?Math.max(0,elapsed-37):0
+ const trim=brake-Math.min(3.62,brake)+Math.min(3.62,brake)**2/7.24
+ const strokes=firstCatch===null?0:Math.max(0,(phase-trim-.066)*2-firstCatch)
  const retreat=smooth(elapsed,1,14.5)
  clutch.hub=shaft(strokes,0,.37,5)
  for(let j=0;j<6;j++)clutch.banks[j]=shaft(strokes,delays[j],.58,6)
  const turn=-shaft(strokes,3,.89,16)/6
  let close=smooth(t,54,62),metal=smooth(t,52.1,55.4)
  returner.visible=t>=52
- if(returner.visible){
+ if(returner.visible&&elapsed<36){
  returner.rotation.set(0,0,0);returner.scale.setScalar(1);returner.updateMatrixWorld(true)
  instrument.drive(.59,-1,0,phase,null,clutch)
  returner.scale.setScalar(.65)
@@ -275,6 +281,11 @@ export function arbor(scene,u,sets){
  (.06175+.71*a+.48*b)*(1-c),(-.884-.485*a-.71*b)*(1-c),
  (.517-.33*a)*(1-c),-.1+.085*a-.165*b+.095*c],keylights)
  }
- return rail(t,[[0,0,-2.7,5,0,-2.9,0,0],[9,3,-.7,8,0,-1,0,.1],[21,9,3,8,0,.1,0,.07],[30,3,5,12,0,0,0,0],[40,-6,3,15,0,0,0,-.18],[51,0,0,12,0,0,0,.01],[54,.4,-.28,11.5,0,0,0,.03],[57,1.28,-1.08,6.45,.06,-.49,.3,-.11],[60,.45,-1.19,1.97,.06,-.87,.511,-.08],[62,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1],[64,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1]])
+ const sight=rail(t,[[0,0,-2.7,5,0,-2.9,0,0],[9,3,-.7,8,0,-1,0,.1],[21,9,3,8,0,.1,0,.07],[30,3,5,12,0,0,0,0],[40,-6,3,15,0,0,0,-.18],[51,0,0,12,0,0,0,.01],[54,.4,-.28,11.5,0,0,0,.03],[57,1.28,-1.08,6.45,.06,-.49,.3,-.11],[60,.45,-1.19,1.97,.06,-.87,.511,-.08],[62,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1],[64,.247,-1.19,.5135+.63*w,.06175,-.884,.517,-.1]])
+ traveller(t*.72+2.9,sight,t<23)
+ const ghost=scene.userData.visitor
+ ghost.root.scale.multiplyScalar(1-smooth(t,13.5,21.5))
+ ghost.light.intensity*=1-smooth(t,13.5,19)
+ return sight
  }
 }

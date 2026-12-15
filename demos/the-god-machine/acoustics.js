@@ -1,7 +1,7 @@
 // Metres here are acoustic scale, not scenery units. Rebase around the camera
 // for the astronomical shots; each emitter has its own radial velocity history.
-import {T,V,smooth} from './atelier.js?v=60'
-import {memory} from './witnesses.js?v=60'
+import {T,V,smooth} from './atelier.js?v=70'
+import {memory} from './witnesses.js?v=70'
 const up=new V(),forward=new V(),world=new V(),v=new V(),direction=new V(),prev=new V()
 const axes=[['positionX','positionY','positionZ'],['forwardX','forwardY','forwardZ'],['upX','upY','upZ']]
 function vector(node,axis,v,time){

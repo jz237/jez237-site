@@ -1,11 +1,11 @@
 // A parallel pilot pose. The authored rail is evaluated even while detached,
 // so rejoining it never snaps to the chapter origin or restarts the score.
-import {T,V,smooth} from './atelier.js?v=60'
+import {T,V,smooth} from './atelier.js?v=70'
 const hint=document.querySelector('aside'),stick=document.getElementById('stick')
 const button=document.getElementById('pilot'),keys=new Set()
 const pos=new V(),q=new T.Quaternion(),velocity=new V(),pointer=new V(),desired=new V(),fwd=new V(),up=new V(0,1,0)
 let active=false,returning=0,begin=true,zone=-100,thrust=0,gain=1,timer,side=0,drive=0,token=null,origin
-const speeds=[1.25,5.3,3.4,5.1,3.4,1.8,2.6,6,1.7,4.1,2.4,8]
+const speeds=[1.25,5.3,3.4,5.1,3.4,1.8,2.6,6,1.7,4.1,2.4,8,1.28,3.25,3.47]
 function neutral(){
  keys.clear();side=drive=thrust=0;token=null;velocity.setScalar(0)
  stick.style.setProperty('--sx','0px');stick.style.setProperty('--sy','0px')
@@ -38,6 +38,7 @@ function pose(cam,index,dt){
   pos.copy(cam.position);q.copy(cam.quaternion);begin=false
  }
  let base=speeds[index+1]||2
+ if(index===12)base=Math.max(1.17,pos.length()*.17)
  if(active){
   const key=s=>Number(keys.has(s)),speed=(index===-1?T.MathUtils.clamp(Math.abs(pos.z)*.17,.34,3.8):base)*gain*(key("shift")?3.7:1)
   desired.set(key('d')-key('a')+side,0,key('s')-key('w')-drive-thrust).applyQuaternion(q)
@@ -46,7 +47,7 @@ function pose(cam,index,dt){
   velocity.lerp(desired,1-Math.exp(-dt*8));pos.addScaledVector(velocity,dt)
   thrust*=Math.exp(-dt*5)
   // Keep within the local astronomical volume. Sky and wide coda have larger bounds.
-  const limit=index===9?110:90
+  const limit=index===12?2150:index===9?174:90
   pos.clampLength(0,limit)
   cam.position.copy(pos);cam.quaternion.copy(q)
  }else{
@@ -54,7 +55,7 @@ function pose(cam,index,dt){
   let k=smooth(returning)
   cam.position.lerp(pos,k);cam.quaternion.slerp(q,k)
  }
- cam.near=T.MathUtils.lerp(cam.near,index<0?.003:.012,active?1:smooth(returning))
+ cam.near=T.MathUtils.lerp(cam.near,index<0?.003:index===12?Math.max(.008,pos.length()*.0006):.012,active?1:smooth(returning))
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
 function key(e){

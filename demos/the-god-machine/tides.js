@@ -1,4 +1,4 @@
-import {T,V,tau,cos,sin,rng,clouds,instances,shader,group,material} from './atelier.js?v=60'
+import {T,V,tau,cos,sin,rng,clouds,instances,shader,group,material} from './atelier.js?v=70'
 // Reflect the real skyline and the rising clock, not a painted panorama.
 // Project the rest surface before displacing the reflection with the short waves.
 export function mirror(scene,sea,deep,spume,u){

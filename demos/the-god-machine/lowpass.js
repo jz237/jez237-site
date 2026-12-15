@@ -1,7 +1,7 @@
-import {bridges,relic} from './span.js?v=60'
-import {T,V,grid,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng} from './atelier.js?v=60'
-import {land,stone} from './regolith.js?v=60'
-import {basin,N,B,step,track,path} from './geology.js?v=60'
+import {bridges,relic} from './span.js?v=70'
+import {T,V,grid,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng} from './atelier.js?v=70'
+import {land,stone} from './regolith.js?v=70'
+import {basin,N,B,step,track,path} from './geology.js?v=70'
 const vert=`
 varying vec3 W,N;
 void main(){

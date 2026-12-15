@@ -1,4 +1,4 @@
-import {T,V,tau,pi,cos,sin,group,instances,obj,glow,material,ring,lamp,shader,smooth} from './atelier.js?v=60'
+import {T,V,tau,pi,cos,sin,group,instances,obj,glow,material,ring,lamp,shader,smooth} from './atelier.js?v=70'
 // Tenders carry real assemblies. A cargo's original matrices are not
 // reconstructed: we add its shared transit offset until its clutch closes.
 export function flotilla(shrine,machine){

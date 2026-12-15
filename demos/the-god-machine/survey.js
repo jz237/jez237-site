@@ -1,6 +1,6 @@
 // Generate the rocks and their light-space visibility in parallel with the prologue.
-import {field} from './regolith.js?v=60'
-import {T} from './atelier.js?v=60'
+import {field} from './regolith.js?v=70'
+import {T} from './atelier.js?v=70'
 const scene=new T.Scene,transfer=[]
 field(scene,{})
 const bodies=scene.children.map(o=>{
@@ -14,8 +14,8 @@ const bodies=scene.children.map(o=>{
  return {attributes,matrix,count:o.count}
 })
 self.postMessage(bodies,transfer)
-import {basin,B,N,step,path} from './geology.js?v=60'
-import {grid} from './atelier.js?v=60'
+import {basin,B,N,step,path} from './geology.js?v=70'
+import {grid} from './atelier.js?v=70'
 let terrain=basin()
 const relief=grid(B,N-1,terrain.heights,-12)
 const {center,radius}=relief.boundingSphere

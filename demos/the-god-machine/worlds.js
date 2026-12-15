@@ -1,6 +1,6 @@
-import {soundings} from "./pelagic.js?v=60"
-import {mirror,breaker,seaWall} from './tides.js?v=60'
-import {T,V,grid,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=60'
+import {soundings} from "./pelagic.js?v=70"
+import {mirror,breaker,seaWall} from './tides.js?v=70'
+import {T,V,grid,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=70'
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js'
 export function thalassa(scene,u){
  const r=rng(782)
