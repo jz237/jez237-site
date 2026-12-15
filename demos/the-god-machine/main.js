@@ -1,3 +1,4 @@
+import {chapterMenu} from './chapters.js?v=701'
 import {observatory} from './observatory.js?v=70'
 import {eddies} from './drift.js?v=70'
 import {pressure} from './fault.js?v=70'
@@ -113,12 +114,13 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()
 }
 resize();window.onresize=resize
-const nav=document.querySelector('nav'),diag=document.querySelector('pre'),buttons=[...nav.children]
+const nav=document.querySelector('nav'),diag=document.querySelector('pre'),buttons=[...nav.querySelectorAll('button:not(#chapters)')]
 let gaze=new V(),tickPhase=0,t=-1,clock=0,hover=0,hot=false,tour=true,follow=null,manual=false,paused=false
 let aim=new V(),eye=new V(),dist=22,goal=22,yaw=0,pitch=0,roll=0,local=new V(),from,blend=0
 let sleep,held=new Map(),drag=0,space=0
 function wakeUI(){
- nav.classList.remove('sleep');clearTimeout(sleep);sleep=setTimeout(()=>{nav.classList.add('sleep');if(nav.contains(document.activeElement)&&!document.activeElement.matches(':focus-visible'))document.activeElement.blur()},2650)
+ nav.classList.remove('sleep');clearTimeout(sleep);if(chapters.visible)return
+ sleep=setTimeout(()=>{nav.classList.add('sleep');if(nav.contains(document.activeElement)&&!document.activeElement.matches(':focus-visible'))document.activeElement.blur()},2650)
 }
 let ray=new T.Raycaster(),mouse=new T.Vector2()
 function point(e){mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)}
@@ -189,6 +191,11 @@ function glyph(i,k){
 }
 buttons.forEach((b,i)=>{glyph(i,i);b.onclick=e=>{action(i);wakeUI();if(e.detail)b.blur()};b.setAttribute('aria-label',b.title)})
 if(!document.documentElement.requestFullscreen&&!document.documentElement.webkitRequestFullscreen)buttons[5].hidden=true
+const chapters=chapterMenu({
+ onOpen(){held.clear();audio.hold(true);wakeUI()},
+ onClose(){last=performance.now();audio.hold(frozen||graphicsLost);wakeUI()},
+ seek(at){audio.enable();jump(at)}
+})
 document.getElementById('access').onclick=wakeUI
 nav.addEventListener('focusin',wakeUI)
 nav.addEventListener('pointermove',wakeUI)
@@ -198,6 +205,11 @@ if(location.search==='?capture')document.body.classList.add('clean')
 onkeydown=e=>{
  if(graphicsLost)return
  if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(chapters.visible){
+  if(e.key.toLowerCase()==='k'||e.key==='Escape'){e.preventDefault();if(!e.repeat)chapters.close()}
+  return
+ }
+ if(e.key.toLowerCase()==='k'&&!headset.active){e.preventDefault();if(!e.repeat)chapters.open();return}
  if(e.key.toLowerCase()==='j'&&!e.repeat){e.preventDefault();headset.enter();return}
  if(headset.active){if(e.key==='Escape')headset.close();if(e.key==='m'&&!e.repeat)action(4);return}
  if(e.key.toLowerCase()==='c'||e.key==='Escape')wakeUI()
@@ -400,7 +412,7 @@ let recoveryHint=0
 canvas.addEventListener('webglcontextlost',event=>{
  event.preventDefault()
  if(graphicsLost)return
- graphicsLost=true;audio.hold(true)
+ graphicsLost=true;chapters.close();audio.hold(true)
  held.clear();headset.close()
  lost.textContent='Restoring the picture…';lost.hidden=false
  recoveryHint=setTimeout(()=>lost.textContent='Graphics are still unavailable. Try reloading this page.',8000)
@@ -420,7 +432,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
 })
 function tick(now,vr){
  if(graphicsLost){last=now;return}
- if(headset.draw(now,vr)||paused||document.hidden){last=now;return}
+ if(chapters.visible||headset.draw(now,vr)||paused||document.hidden){last=now;return}
  let elapsed=Math.max(0,Math.min(.5,(now-last)/1000)),dt=Math.min(.1,elapsed);last=now
  let beat=audio.seconds()
  tickPhase=beat??(t>=46?t:clock)

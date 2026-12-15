@@ -8,6 +8,8 @@ Run `python3 -m http.server 8390 --bind 127.0.0.1` here and open http://127.0.0.
 
 ## Controls
 
+- **Chapters / K** opens 15 previews from the grid button at the right end of the existing bar. Choosing a tile plays that chapter. Tap outside, press **Escape** or use **×** to return without changing your place or pause state. Use the arrow keys to move between previews and **Enter** to choose. On touch screens tap **···** to reveal the bar.
+
 - **Space / heart** starts the tour. **P** holds or continues the film and its audio clock without locking the camera. **[** and **]** change chapters. **End** enters the final sequence.
 - **V / flight arrow** takes the camera. Drag to steer; use **WASD** to travel, **Q/E** to descend or rise and **Shift** to accelerate. On touch, use the left pad to fly and drag elsewhere to aim. **V** or **Escape** blends back onto the film path. Hold the film first if you want to stay in that world.
 - **Drag** to orbit, **scroll or pinch** to approach. Select moving parts, repair beetles or hidden bearings before the tour. **X** detaches from the selected part or resets the orbital offset.
