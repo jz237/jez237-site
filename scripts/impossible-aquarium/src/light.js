@@ -10,7 +10,7 @@ export function lighting(){
   const U={
     frill:unit(new T.Matrix3().multiplyScalar(0)),
     time:unit(0), film:unit(0), day:unit(1), surge:unit(0), flash:unit(0),stars:unit(0), event:unit(0), glow:unit(0),
-    reveal:unit(0),compensation:unit(0),pearl:unit(0), rippleClock:unit(-10), uMono:unit(0), waterIndex:unit(1.333),
+    reveal:unit(0),compensation:unit(0),immersed:unit(0),pearl:unit(0), rippleClock:unit(-10), uMono:unit(0), waterIndex:unit(1.333),
     stone:unit(noiseTile()), pool:unit(black), bounceMap:unit(null), room:unit(null), garden:unit(null),
     amber:unit(0), moon:unit(0), photo:unit(0), ev:unit(0),
     sun:unit(v(-.46,.85,-.23).normalize()), shadow:unit(black), swimmerShadow:unit(black),
@@ -29,7 +29,7 @@ export function lighting(){
   return U;
 }
 export const common=/*glsl*/`
-uniform float time,film,day,surge,flash,stars,event,glow,reveal,pearl,rippleClock,uMono,waterIndex,capture,accent,panic;
+uniform float time,film,day,surge,flash,stars,event,glow,reveal,pearl,rippleClock,uMono,waterIndex,capture,accent,panic,immersed;
 uniform vec3 sun;
 uniform float amber,moon;
 vec3 skylightTint(){
@@ -220,7 +220,10 @@ vec3 wet(vec3 color,vec3 p){
  float l=min(d,max(.0,d-sol.x+sol.y));
  float y=sat(.53+.087*p.y);
  vec3 ext=vec3(.146,.081,.055);
- vec3 absorb=exp(-l*ext);
+ // Keep the full path for the film's opening reveal. Underwater, the
+ // colour of distant tissue should read almost as clearly as a close-up.
+ float optical=l*mix(1.,.115,immersed);
+ vec3 absorb=exp(-optical*ext);
  vec3 water=mix(vec3(.001,.0079,.0271),vec3(.01,.166,.291),y*y);
  water+=vec3(.018,.062,.078)*sq(max(.0,dot(dir,sun)));
  water*=mix(vec3(1.),vec3(2.73,.89,.62),amber);
@@ -228,7 +231,7 @@ vec3 wet(vec3 color,vec3 p){
  // The suspended shaft pass supplies the directional part of the
  // scattered light. Keep only a thin blue veil in the first metres.
  float scatter=mix(.054,.236,smoothstep(1.94,6.73,l));
- vec3 res=color*absorb+water*(1.-exp(-l*scatter));
+ vec3 res=color*absorb+water*(1.-exp(-optical*scatter));
  res*=1.-reveal*.925*smoothstep(2.2,3.,l+.33);
  return mix(res,vec3(lum(color)),uMono);
 }

@@ -14,6 +14,8 @@ On the first visit the water symbol moves while the reef takes shape. The browse
 
 ## Explore
 
+[Start just before the first dive](https://jez237.com/demos/impossible-aquarium/?t=96&clean). At about 1 minute 40 seconds the lens slips through the moving surface. The reef comes into clear view as the gallery beyond the water turns hazy. In Explore, cross back through the surface to reverse the effect.
+
 Drag to turn, scroll or pinch to approach, double-tap to move closer, or tap a fish to follow it. Touches create waves outside. Inside, drag through the plankton at night. Tap the ripple icon, press B or hold Shift while dragging to keep the camera still. Use Settings to change the daylight, volume, motion and resolution.
 
 - Space plays, pauses or resumes. Brackets change chapters. Press a number from 1 to 9 to start that chapter if available.

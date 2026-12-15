@@ -281,6 +281,9 @@ export function waterFront(U,mesh,hdr,renderer,mobile){
  const draw=(renderer,camera,screen,secondary)=>{
    const target=secondary?small:big;
    U.portGap.value=clearance(U,camera.position);
+   // Every view, including reflections and photos, uses its own eye.
+   // Complete the change within the thickness of the moving meniscus.
+   U.immersed.value=smooth(0,-.034,U.portGap.value);
    U.entryMap.value=target.texture;
    if(U.portGap.value<-.169)return;
    // Restrict the extra samples to the primary silhouette in the

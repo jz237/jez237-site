@@ -200,6 +200,12 @@ export function horizon(U,scene){
    vec3 c=mix(outColor,internal,F)*exp(-vec3(.32,.153,.125)*path);
    c+=ambient*hue*mist*(1.-.42*F)*(1.-.39*snell*aft);
    c+=vec3(.001,.004,.014)*(1.-F)*(.5+height)*hue;
+   // A view out through the water loses contrast at the interface.
+   // Only transmitted light sees the gallery. Preserve internal reflection.
+   vec3 veil=(vec3(.031,.117,.182)+.97*ambient)*hue;
+   vec3 gallery=mix(outColor,vec3(lum(outColor)),.48);
+   vec3 filtered=mix(gallery,veil,.77);
+   c=mix(c,filtered,immersed*(1.-F)*.88);
    c+=vec3(.001,.006,.011)*stars;
    c+=vec3(.015,.15,.19)*flash*ca;
    if(glow>.0001){
@@ -349,7 +355,11 @@ export function waterLens(U){
    vec3 spec=vec3(1.0,.79,.52)*skylightTint()*(key*8.+pow(sat(dot(r,sun)),79.)*.33)*(day+.142*moon);
    float l=min(max(.0,c.a-start),end-start);
    vec3 haze=volume(entry,mix(ray,inner,ext),l);
-   c.rgb+=haze*(1.-.924*reveal);
+   // Keep the beams visible against open water. The depth of the
+   // first fish or rock cuts them off before they can wash it out.
+   float openWater=smoothstep(-.52,-.08,c.a-end);
+   float beams=mix(.094,.66,openWater);
+   c.rgb+=haze*(1.-.924*reveal)*mix(1.,beams,immersed);
    float plen=caustic(entry+def*.32);
    c.rgb+=vec3(.065,.35,.385)*day*crest*crest*(.09+max(.0,plen-.69)*.24);
    float weight=clamp(F*(1.+.21*(1.-edge)),.0,1.)*ext;

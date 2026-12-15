@@ -1,5 +1,7 @@
 # Replaying the browser checks
 
+- Run `node qa/clarity.mjs '{"check":true}'` to save views across the displaced waterline and back out through the moving surface. The test checks the camera's signed distance and verifies that the same position on the return trip gives the same optical state.
+
 - Build with `node build.mjs hosted --site` and run `node qa/load36.mjs '{"site":"hosted","dir":"qa/load","steps":["slow","cold","warm"]}'` for local Chrome startup measurements. The slow test uses 20 Mbps with 60 ms latency. Use `url` in place of `site` for the deployed page. The ready time includes geometry, materials, warm-up and the first render.
 - Run `node qa/workload.mjs '{"dir":"qa/workload"}'` to compare draw calls and triangles in thirteen views. The script times batches of 16 consecutive renders, with one pixel readback at the end of each batch. These results measure rendering work. Use `qa/pacing.mjs` to check playback FPS.
 
