@@ -39,7 +39,7 @@ for(let i=0;i<4600;i++){let p=new V(rand()-.5,rand()-.5,rand()-.5).normalize().m
 scene.add(new T.Points(new T.BufferGeometry().setFromPoints(points),new T.PointsMaterial({color:0xb5c8ec,size:.193})))
 let sun=shine(scene,0x7bbaff,40,2,13,-27);shine(scene,0xd7ebff,3,2,13,-27);shine(scene,0xffffff,.65,2,13,-27)
 import {universe} from './cosmos.js?v=60'
-import {optics} from './lens.js?v=60'
+import {optics} from './lens.js?v=601'
 import * as audio from './music.js?v=60'
 import {cinema,starts,actAt} from './cinema.js?v=60'
 const planets=[],cosmos=universe(scene,machine.sets,shine,planets),post=optics(renderer)
@@ -76,12 +76,12 @@ let shaft=new T.Mesh(new T.ConeGeometry(2.75,7,64,1,true).rotateX(-PI/2).transla
  uniforms:{power:{value:0}},vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec2 v;uniform float power;void main(){float a=v.x*6.283185;float k=.32+.18*sin(57.*a)+.1*sin(123.*a)+.19*cos(19.*a);gl_FragColor=vec4(vec3(.49,.71,1.)*k*power*v.y*v.y,1.);}`}))
 scene.add(shaft)
-import {gpuOptics} from './ultra.js?v=60'
+import {gpuOptics} from './ultra.js?v=601'
 let quality=1,base=1,ultra=null,pending=0
 function opticsName(){return ultra?'WebGPU + GL2':post.ultra?'Extreme GL2':'GL2'}
 async function cycle(){
  let n=++pending;post.ultra=!post.ultra
- ultra?.close();ultra=null;quality=1
+ ultra?.close();ultra=null;post.clearLight();quality=1
  post.quality(post.ultra)
  sunShadow.map?.dispose();sunShadow.map=null
  sunShadow.mapSize.setScalar(post.ultra?3072:1536)
@@ -94,7 +94,7 @@ async function cycle(){
  label()
  if(!post.ultra)return
  try{
- let proc=await gpuOptics(canvas,()=>{if(n===pending){ultra=null;label()}})
+ let proc=await gpuOptics(canvas,post,()=>{if(n===pending){ultra=null;post.clearLight();label()}})
  if(n!==pending){proc?.close();return}
  ultra=proc;label()
  }catch(e){console.warn('WebGPU unavailable, keeping Extreme WebGL2',e.message)}
@@ -368,7 +368,7 @@ function tick(now){
  if(fps<46)slow++;else slow=0
  if(slow>=2&&quality>.56){quality-=.15;resize();slow=0;wall=0}
  if(fps>57&&quality<.99){if(++wall>=16){quality=Math.min(1,quality+.15);resize();wall=0}}else wall=0
- if(!diag.hidden)diag.textContent='Eternity 6.0 · '+opticsName()+' · '+(t<46?'Prologue':'Act '+(actAt(t)+1))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
+ if(!diag.hidden)diag.textContent='Eternity 6.0.1 · '+opticsName()+' · '+(t<46?'Prologue':'Act '+(actAt(t)+1))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
  }}
 if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=s===-50?-1:s;clock=s===-50?50:Math.min(s,1.4);tickPhase=s-.12;if(s===-50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}
  nav.classList.add('sleep');render(.016);ultra?.present();return [renderer.info.render,canvas.width]}
