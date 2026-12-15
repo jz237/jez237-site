@@ -15,3 +15,7 @@ prototypes/hidden-reef-header-preview/showroom/aquarium/load/** -text
 
 # Anatomy Studio models are gzipped binaries (scripts/anatomy-studio/pack.mjs); never touch their line endings.
 demos/anatomy-studio/assets/**/*.gz -text
+
+# Keep the broadcast guide's PDF offsets and the upstream library intact.
+games/project-237/cable-weekly.pdf binary
+games/project-237/vendor/three.js -text linguist-vendored=true -whitespace

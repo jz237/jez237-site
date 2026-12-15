@@ -12,7 +12,7 @@ const cards = demos.map((demo, i) => {
   }
   if (ids.has(demo.id)) throw new Error(`Duplicate demo ID: ${demo.id}`);
   ids.add(demo.id);
-  if (!/^[a-z0-9][a-z0-9/-]*\/$/i.test(demo.url) || !/^assets\/[\w.-]+$/.test(demo.image) || !demo.source.startsWith('https://github.com/jz237/')) throw new Error(`Invalid paths for ${demo.title}`);
+  if ((!/^[a-z0-9][a-z0-9/-]*\/$/i.test(demo.url) && !/^\.\.\/games\/[a-z0-9-]+\/$/i.test(demo.url)) || !/^assets\/[\w.-]+$/.test(demo.image) || !demo.source.startsWith('https://github.com/jz237/')) throw new Error(`Invalid paths for ${demo.title}`);
   for (const key of ['features','facts']) if (!Array.isArray(demo[key]) || demo[key].some(v => typeof v !== 'string')) throw new Error(`Invalid ${key}`);
   readFileSync(new URL(`${demo.url}index.html`, root));
   readFileSync(new URL(demo.image, root));

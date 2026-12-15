@@ -1326,6 +1326,7 @@
     const SITE_BASE = './';
     const gameHref = g => g.href || `${SITE_BASE}${g.path}`;
     const games = [
+      { title: 'Project 237 · Bellwether', path: 'project-237/', emoji: '📺', date: 'Dec 15', cat: 'adventure', tag: 'featured', filters:['experimental'], desc: 'Last Call on Alder Street. Tune a 1987 TV, record different broadcasts on VHS and compare clues in your notebook. Follow the calls through a repeating half hour to one of three endings. Play in landscape with sound or captions. The TV simulates static and interference. Reduced effects are available in the manual.' },
       { title: 'Talonfall 2026', path: '2026-12-10/talonfall/', emoji: '🦅', date: 'Dec 10', cat: 'arcade', tag: 'featured', desc: 'v5.1.0 — Watch the AI World Tour fly every destination, from ocean trenches to orbital fortresses. Launch from a carrier, explore a submerged city or escort a convoy, climb through a storm and fight the Helix in space. Race your ghost, watch replays or try Free Flight, Survival and Endless. Take on the Vesper Run in 3D Arcade Flight. Roll, boost and dive through branching canyons, unlock aircraft and escape a collapsing fortress. Or fly all 15 campaign regions in chase, cockpit, overhead and side views. Dodge rockfalls, race through tunnels and switch forms to crack five fortress bosses. Preview both forms in 3D, track your score chain and try a guided first flight, a daily run or two-player co-op. Supports touch, keyboard and controller.' },
       { title: 'Quarry Impact: Overdrive', path: '2026-12-06/quarry-impact-overdrive/', emoji: '💥', date: 'Dec 6', cat: 'arcade', tag: 'featured', desc: 'v41.0 — a 290-pass photorealistic AAA demolition derby & technical dirt banger racing edition built in Godot 4.3 with 17 custom GLSL shaders & ACES-like filmic grading. All 6 vehicle classes feature distinct 3D silhouettes (ducktail/rally spoilers, expedition roof racks, Baja headers, armored visors & saddle tanks), 12-bolt beadlock wheels, white-letter micro-siped tires, 3-layer red-oxide primer chipping, V8 engine bays, dynamic brake & white reverse lamps, parallax X-braced roll-cages, detachable sparking panels, compact blue-core turbo Overdrive jets, and 3-stage steam→oily smoke→fire damage. Packed with Wreckfest-style gameplay: live Drift-Angle scoring, Near-Miss boost rewards, Rival Nemesis/Vengeance bounties, mid-air ramp stunt control, pack-tension Race AI, holographic pickup beacons, apex look-ahead Chase Cam, visceral Hood Cam, 5-LED progressive motorsport shift-light tachometer, flashing hit-zone schematic, and live gap-to-leader Standings Tower. Set across 4 detailed arenas (including the full Catmull-Rom QUARRY RIM CIRCUIT with washboard braking ripples, apex tire walls, caustic puddles, chevron-lug skid marks & unobstructed TV Action Cams) surrounded by a 6-species Pacific-NW forest (Western Red Cedars, Douglas Firs, Red Oaks/Autumn Maples, Silver Birches, Ponderosa Pines & Deadwood Snags), snow-capped Cascade peaks, and 3 dynamic weather presets (Golden Quarry, Quarry Storm & Night Floodlights with Crescent Harvest Moon).' },
       { title: 'Starling 2026', path: '2026-11-21/starling/', emoji: '🕊️', date: 'Nov 21', cat: 'arcade', tag: 'featured', desc: 'v1.3.0 — an original formation shooter in real-time 3D. At dusk, flocks of machine-birds come in over a lighthouse in ribbons, wheel overhead as a real murmuration, then settle into formation and stoop on you in ones and threes. One hit costs a ship. The lighthouse sweeps the sky on its own, and you can call its beam down onto your column for a few seconds: anything caught in it is dazzled, slowed, silenced and worth double, then the lamp takes ten seconds to recharge. Birds shot mid-stoop score double, quick kills build a chain to x5, a falling ember gives fifteen seconds of twin shot, and downing a red Kite makes its escorts lose their nerve. Every third wave is a passing flight that does not shoot back, with a bonus for clearing all forty; every fifth is the Roost, which sheds birds as it burns. Endless waves that get faster and angrier, a world score board, an attract demo and WATCH THE AI, where the autopilot plays by the same rules. The whole flock is one instanced mesh with wings flapped in the shader, under an HDR bloom chain; music and sound effects by ElevenLabs. Plays upright on a phone or wide on a desktop. Keyboard, gamepad and touch (drag to move, tap BEAM).' },
@@ -1424,6 +1425,7 @@
     ]);
     const slugTitle = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const FEATURED_TITLES = new Set([
+      'project 237 bellwether',
       'after the storm coastal racing',
       'final blow philly after dark', 'pinball fantasies hd', 'pinball dreams hd', 'chrome riot',
       'missile command', 'joust', 'vector arena', 'iron ridge',
@@ -1581,6 +1583,7 @@
 
     // Input/orientation labels are limited to the games checked in the arcade review.
     const reviewed = {
+      'Project 237 · Bellwether': {controls:['touch','keyboard'],orientation:'landscape',summary:'Every phone on Alder Street rang at once. Tune twelve channels and tape the clues before midnight.',preview:'project-237'},
       'Talonfall 2026': {controls:['touch','keyboard','controller'],orientation:'portrait',summary:'Morph between a flyer and a ground prowler across a fifteen-region machine world: rail-guns, bombs, a tracking deck cannon, wing drones, seeker missiles, Overdrive, five multi-part bosses, 50 achievements, and 2P co-op.',preview:'talonfall'},
       'Quarry Impact: Overdrive': {controls:['touch','keyboard','controller'],orientation:'landscape',summary:'Enhanced Godot 4.3 3D demolition derby & banger racing with real 4-wheel suspension, detachable body panels, dynamic weather, and 8-car AI mayhem.',preview:'quarry-impact-overdrive'},
       'Quarry Impact': {controls:['touch','keyboard','controller'],orientation:'landscape',summary:'Race, explore and trade dents in a woodland quarry. Vehicles load as you choose them.',preview:'quarry-impact'},
@@ -1892,13 +1895,13 @@
       const compatible = device ? games.filter(g => reviewed[g.title]?.controls.includes(device) || reviewed[g.title]?.orientation === device) : games;
       const base = currentFilter === 'all'
         ? compatible
-        : compatible.filter(g => g.tag === currentFilter || g.cat === currentFilter || g.status === currentFilter);
+        : compatible.filter(g => g.tag === currentFilter || g.cat === currentFilter || g.status === currentFilter || g.filters?.includes(currentFilter));
       const list = q
         ? base.filter(g => g.title.toLowerCase().includes(q) || (g.desc||'').toLowerCase().includes(q) || g.cat.includes(q) || g.tag.includes(q))
         : base;
       const released = list.filter(g => g.status !== 'unfinished');
       const unfinished = list.filter(g => g.status === 'unfinished');
-      const picks = !q && !device && currentFilter === 'all' ? ['Skyhold 2026','Gold Digger','Glimmer Grotto','Quarry Impact'].map(title=>released.find(g=>g.title===title)).filter(Boolean) : [];
+      const picks = !q && !device && currentFilter === 'all' ? ['Project 237 · Bellwether','Skyhold 2026','Gold Digger','Glimmer Grotto','Quarry Impact'].map(title=>released.find(g=>g.title===title)).filter(Boolean) : [];
       sections.innerHTML = renderSection('Start here', picks) + renderSection(picks.length ? 'More playable games' : 'Playable Games', released.filter(g=>!picks.includes(g))) + (unfinished.length ? renderSection('Unfinished', unfinished) : '');
       count.textContent = `${list.length} game${list.length === 1 ? '' : 's'}${currentFilter === 'all' ? '' : ' · ' + currentFilter}${q ? ' matching \"' + q + '\"' : ''}`;
       requestAnimationFrame(() => {

@@ -115,6 +115,26 @@
     .ai-sounds-card-animation i {
       display: none;
     }
+    /* Project 237. The tracking noise stays inside the television glass. */
+    .p237-card .hub-card-media {
+      position:relative; isolation:isolate; overflow:hidden;
+      background:#170f0c url('demos/assets/project-237.webp') center/cover no-repeat;
+      height:auto; min-height:108px; aspect-ratio:2/1;
+    }
+    .p237-glass {position:absolute;inset:4% 41% 27% 16%;overflow:hidden;border-radius:16% / 13%;pointer-events:none}
+    .p237-glass::after {content:"";position:absolute;inset:-50%;
+      background:repeating-linear-gradient(0deg,transparent 0 2px,#1118 2px 3px),
+                 radial-gradient(ellipse at 45% 45%,#f9efcc42,transparent 58%);
+      opacity:.22}
+    @media (prefers-reduced-motion:no-preference) {
+      .p237-glass::before {content:"";position:absolute;inset:-35%;opacity:.075;
+        background:url('assets/home-cards/project-237-grain.png') repeat;
+        animation:p237snow 1.2s steps(9) infinite}
+      .p237-card:hover .p237-glass::before,.p237-card:focus-visible .p237-glass::before {opacity:.17}
+      .p237-glass::after {animation:p237roll 5.4s linear infinite}
+      @keyframes p237snow {0%{transform:translate(-8%,12%)}50%{transform:translate(12%,-14%)}100%{transform:translate(-14%,-2%)}}
+      @keyframes p237roll {from{transform:translateY(-30%)}to{transform:translateY(30%)}}
+    }
     /* Multimedia card: a running film strip around a looping reel */
     .mm-card-animation {
       position: relative;
@@ -376,6 +396,12 @@
             <h2>GameMaster Arcade</h2>
             <p>Free online browser games, HTML5 arcade remakes &amp; playable experiments.</p>
             <span>Play →</span>
+          </a>
+          <a class="hub-card p237-card" href="games/project-237/">
+            <div class="hub-card-media" aria-hidden="true"><div class="p237-glass"></div></div>
+            <h2>Project 237</h2>
+            <p>Bellwether — Last Call on Alder Street. Twelve channels, a VCR and half an hour until midnight.</p>
+            <span>Turn on the TV →</span>
           </a>
           <a class="hub-card" href="multimedia/">
             <div class="hub-card-media mm-card-animation" aria-hidden="true">
