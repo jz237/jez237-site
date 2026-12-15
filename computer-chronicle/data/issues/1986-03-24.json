@@ -1,0 +1,478 @@
+{
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "aged newsprint, column rules, slight ink bleed"
+  },
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 191 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of March 24-30, 1986",
+    "price": "75 cents"
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-03-24.jpg",
+    "alt": "Computer Chronicle newspaper front page for March 24-30, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "currentDate": "2026-12-15",
+  "historicDate": "1986-03-24",
+  "displayDate": "Week of March 24-30, 1986",
+  "edition": "Issue 191 - Weekly 1986 Computer & Culture Chronicle",
+  "sources": [
+    {
+      "title": "Popular Computing Weekly vol. 5 no. 13, contents",
+      "url": "https://www.computinghistory.org.uk/det/23738/Popular-Computing-Weekly-Vol-5-No-13-27-March-2-April-1986",
+      "date": "1986-03-27"
+    },
+    {
+      "title": "Popular Computing Weekly vol. 5 no. 13, primary scan",
+      "url": "https://www.computinghistory.org.uk/downloads/23738",
+      "date": "1986-03-27"
+    },
+    {
+      "title": "Computer Gaming World no. 26, primary scan",
+      "url": "https://www.cgwmuseum.org/galleries/issues/cgw_26.pdf",
+      "date": "1986-03"
+    },
+    {
+      "title": "COMPUTE! no. 70, primary OCR",
+      "url": "https://archive.org/stream/1986-03-compute-magazine/Compute_Issue_070_1986_Mar_djvu.txt",
+      "date": "1986-03"
+    },
+    {
+      "title": "Sinclair User no. 48, primary OCR",
+      "url": "https://archive.org/stream/sinclair-user-magazine-048/SinclairUser_048_Mar_1986_djvu.txt",
+      "date": "1986-03"
+    },
+    {
+      "title": "Billboard rock chart archive metadata",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-03-29/",
+      "date": "1986-03-29"
+    },
+    {
+      "title": "RBHS Jukebox retrospective chart leaders",
+      "url": "https://rbhsjukebox.wordpress.com/2016/03/26/billboard-1s-for-the-week-ending-march-29-1986/",
+      "date": "2016-03-26"
+    },
+    {
+      "title": "Box Office Mojo weekend 13 historical results",
+      "url": "https://www.boxofficemojo.com/weekend/1986W13/",
+      "date": "1986-03-28/1986-03-30"
+    },
+    {
+      "title": "Los Angeles Times: U.S. Navy Ends Maneuvers in Gulf of Sidra",
+      "url": "https://www.latimes.com/archives/la-xpm-1986-03-28-mn-624-story.html",
+      "date": "1986-03-28"
+    },
+    {
+      "title": "Billboard Mainstream Rock Airplay weekly chart",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-03-22/",
+      "date": "1986-03-22"
+    }
+  ],
+  "visualProfile": {
+    "tone": "Warm aged newsprint, red and blue headers, dense halftones and fine column rules",
+    "motifs": [
+      "Ultima IV virtue symbols and fantasy map beside an eight-bit CRT",
+      "Amiga paint palette",
+      "Atari ST with integrated drive"
+    ],
+    "layout": "Gaming-led full-page vintage newspaper. Top 5 Computer Games are editorial selections, not sales ranks. Top 5 Music is a dated rock-radio selection, not an invented March 29 ranking. Fill footer with Modem Desk and Curiosity."
+  },
+  "layoutPlan": {
+    "leadPlacement": "Large Ultima IV fantasy-map halftone and gaming headline",
+    "secondaryRail": "Amiga UK launch plans and Atari ST packages; verbatim feature headlines with fixed-page jump lines"
+  },
+  "editorNote": "Virtues in the dungeon, colour on the drawing board and a tidier sixteen-bit desk.",
+  "morningLine": "The adventure asks what sort of hero you intend to become.",
+  "lead": {
+    "headline": "Lord British asks role-players to do more than steal and fight",
+    "dek": "Richard Garriott explains the conscience behind Ultima IV in this month’s Computer Gaming World.",
+    "confidence": "same-month",
+    "sourceRefs": [
+      2
+    ],
+    "body": [
+      "Richard Garriott wants more from a role-playing hero than a full purse and a powerful sword. In this month’s Computer Gaming World interview, Origin’s Lord British explains the thinking behind Ultima IV: an adventure that makes ethical conduct part of the journey. This is a look inside an existing game, not a new release announcement.",
+      "Earlier Ultimas could make stealing from shops practically necessary for survival. Garriott wanted a more positive direction for the plot. Eight virtues supply a framework for decisions, with the designer seeking to cover the motives behind conduct without simply repeating the same test under different names.",
+      "That ambition takes time at the keyboard. Garriott says he rewrites each Ultima from scratch. Akalabeth occupied three months, the first Ultima nine months, the next two a year apiece and Ultima IV two years. The growing investment is in the shape of the adventure as well as its machinery.",
+      "Origin’s story is also one of control over how a game reaches its players. Garriott names Robert Garriott and Chuck Bueche as fellow founders and describes concerns about packaging and relations with authors at earlier publishers. A proposed Ultima IV sequel by Christmas remains a plan discussed in the interview, not a game already delivered."
+    ]
+  },
+  "stories": [
+    {
+      "headline": "Commodore pins UK Amiga debut to May show",
+      "confidence": "same-week",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "body": [
+        "British Amiga buyers now have a firmer date to circle: the Commodore show opening in London on May 9. Popular Computing Weekly’s March 27 issue reports that limited shop availability is expected before the show, with the official UK launch attached to the exhibition.",
+        "Acting Commodore UK general manager Chris Kaday distinguishes the earlier Which Computer? appearance as a public preview. Education, particularly higher education, is an important part of the plan; he says universities already have machines.",
+        "Ariolasoft is preparing Deluxe Video, Deluxe Paint and Deluxe Print at expected prices of about £80 each when the Amiga becomes available. Paint offers a 4,096-colour palette; Print turns the machine toward cards, calendars, stationery and labels. These are forward-looking prices and availability plans, not a claim that every package is on sale today."
+      ]
+    },
+    {
+      "headline": "Atari’s tidier STs bring television output and a megabyte",
+      "confidence": "same-week",
+      "sourceRefs": [
+        0,
+        1
+      ],
+      "body": [
+        "Atari is making the ST desk less cluttered. John Cook’s March 27 review describes the 520 STM with a television modulator and the 1040 STF with its power supply and disk drive integrated into the machine. The latter supplies one megabyte of memory, with TOS in ROM.",
+        "The television connection matters to the buyer who cannot stretch to a dedicated monitor. For the larger machine, the review lists £919 with a monochrome monitor and £1,149 with colour. Those are British package prices, not dollar quotations.",
+        "There is software-access news too. Atari UK says its CP/M emulator will be distributed free through dealers within two weeks, with owners bringing a blank 3½-inch disk. Rob Harding points to public-domain CP/M software and talks about possible commercial conversions; neither those discussions nor a future blitter should be mistaken for shipping features."
+      ]
+    },
+    {
+      "headline": "Sid Meier explains why Silent Service speeds up the quiet hours",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ],
+      "body": [
+        "A submarine patrol contains long stretches of waiting punctuated by sudden danger. Sid Meier’s March Computer Gaming World designer notes explain how Silent Service handles that uneven rhythm: combat runs in real time, while quiet intervals can pass at accelerated speed.",
+        "The Pacific-war simulation ranges from one convoy attack to a patrol lasting weeks. Its Western Pacific map can zoom down to an eight-by-five-mile area, with depths and views corresponding to the boat’s position. Separate battle stations divide the information a commander needs.",
+        "Weather, visibility, equipment changes and dud torpedoes complicate the tactical picture. Meier also stresses limited intelligence: escorts should act on information they could possess, rather than knowledge available only to the player or program. The feature explains an existing simulation rather than dating a new release to this week."
+      ]
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Ultima IV",
+      "summary": "Contemporary Lord British interview; do not call it a March 1986 release.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Silent Service",
+      "summary": "Designer Sid Meier explains real-time and accelerated-time simulation.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Flight Simulator II",
+      "summary": "SubLOGIC advertisement in March COMPUTE!; scenery disks for C64 and IBM PC advertised separately.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "title": "Spellbreaker",
+      "summary": "Scorpia playing-tips column in March CGW, p. 12; not release news.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Cauldron II",
+      "summary": "PCW p. 5 announces May 23 release by Palace, £8.99; reported future date, not this week’s release. Original reportedly sold over 75,000 copies.",
+      "confidence": "same-week",
+      "sourceRefs": [
+        0,
+        1
+      ]
+    },
+    {
+      "title": "Commodore 1571",
+      "summary": "PCW p. 5 reports standalone drive now in shops at £289, the same price it lists for the C128. Double-sided versus single-sided 1570; UK availability report, not first worldwide launch.",
+      "confidence": "same-week",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "title": "Atari XM301",
+      "summary": "Tom R. Halfhill review, COMPUTE! p. 54 onward: 300 bps direct-connect modem, autoanswer/autodial, SIO-powered, XE Term software; $49.95. Atari 400/800/XL/XE with 48K and disk; 1200XL requires service modification.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "Deluxe Video / Deluxe Paint / Deluxe Print",
+      "detail": "Ariolasoft UK offerings expected at about £80 apiece alongside Amiga availability.",
+      "confidence": "same-week",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "name": "EduCalc / NoteCard Maker",
+      "detail": "Karen G. McCullough reviews Grolier educational spreadsheet and note database; $49.95 and $59.95 respectively. Reviewed Apple versions; also offered for C64/128 and IBM PC/PCjr.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "name": "Atari CP/M emulator",
+      "detail": "UK free dealer-copy scheme announced, expected within two weeks.",
+      "confidence": "same-week",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — editorial selections, not sales ranks",
+      "items": [
+        "Ultima IV — Contemporary Lord British interview; do not call it a March 1986 release.",
+        "Silent Service — Designer Sid Meier explains real-time and accelerated-time simulation.",
+        "Flight Simulator II — SubLOGIC advertisement in March COMPUTE!; scenery disks for C64 and IBM PC advertised separately.",
+        "Spellbreaker — Scorpia playing-tips column in March CGW, p. 12; not release news.",
+        "Cauldron II — PCW p. 5 announces May 23 release by Palace, £8.99; reported future date, not this week’s release. Original reportedly sold over 75,000 copies."
+      ],
+      "sourceRefs": [
+        1,
+        2,
+        3
+      ],
+      "confidence": "period"
+    },
+    {
+      "label": "Top 5 Movies — March 28-30 weekend",
+      "items": [
+        "1. Police Academy 3: Back in Training",
+        "2. The Money Pit",
+        "3. Gung Ho",
+        "4. April Fool’s Day",
+        "5. Pretty in Pink"
+      ],
+      "sourceRefs": [
+        7
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "label": "Top 5 Music — rock-radio selection: March 29 leader plus four March 22 chart picks",
+      "items": [
+        "Robert Palmer — Addicted to Love (1986-03-29)",
+        "The Rolling Stones — Harlem Shuffle (1986-03-22)",
+        "Jackson Browne — For America (1986-03-22)",
+        "Van Halen — Why Can’t This Be Love (1986-03-22)",
+        "Bob Seger — American Storm (1986-03-22)"
+      ],
+      "sourceRefs": [
+        5,
+        6,
+        9
+      ],
+      "confidence": "period"
+    }
+  ],
+  "musicChart": [
+    {
+      "chart": "Billboard Album Rock Tracks (archive now labels it Mainstream Rock Airplay)",
+      "chartDate": "1986-03-29",
+      "rank": 1,
+      "song": "Addicted to Love",
+      "title": "Addicted to Love",
+      "artist": "Robert Palmer",
+      "confidence": "same-week",
+      "sourceRefs": [
+        5,
+        6
+      ]
+    },
+    {
+      "chart": "March 22 rock chart — prior-week radio selection",
+      "chartDate": "1986-03-22",
+      "rank": 2,
+      "title": "Harlem Shuffle",
+      "artist": "The Rolling Stones",
+      "confidence": "exact-date",
+      "sourceRefs": [
+        9
+      ],
+      "song": "Harlem Shuffle"
+    },
+    {
+      "chart": "March 22 rock chart — prior-week radio selection",
+      "chartDate": "1986-03-22",
+      "rank": 3,
+      "title": "For America",
+      "artist": "Jackson Browne",
+      "confidence": "exact-date",
+      "sourceRefs": [
+        9
+      ],
+      "song": "For America"
+    },
+    {
+      "chart": "March 22 rock chart — prior-week radio selection",
+      "chartDate": "1986-03-22",
+      "rank": 4,
+      "title": "Why Can’t This Be Love",
+      "artist": "Van Halen",
+      "confidence": "exact-date",
+      "sourceRefs": [
+        9
+      ],
+      "song": "Why Can’t This Be Love"
+    },
+    {
+      "chart": "March 22 rock chart — prior-week radio selection",
+      "chartDate": "1986-03-22",
+      "rank": 5,
+      "title": "American Storm",
+      "artist": "Bob Seger",
+      "confidence": "exact-date",
+      "sourceRefs": [
+        9
+      ],
+      "song": "American Storm"
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "1040 STF monochrome package",
+      "price": "£919",
+      "note": "PCW review",
+      "confidence": "same-week",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "1040 STF colour package",
+      "price": "£1149",
+      "note": "PCW review",
+      "confidence": "same-week",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "Commodore 1571",
+      "price": "£289",
+      "note": "PCW shop-availability report",
+      "confidence": "same-week",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "Atari XM301",
+      "price": "$49.95",
+      "note": "COMPUTE! review list price",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "item": "Flight Simulator II",
+      "price": "$49.95",
+      "note": "SubLOGIC advertisement",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "item": "Flight Simulator scenery disk",
+      "price": "$19.95",
+      "note": "SubLOGIC advertisement; C64/IBM",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "item": "Western US scenery six-disk set",
+      "price": "$99.95",
+      "note": "SubLOGIC advertisement",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Memotech prepares relaunch",
+      "summary": "PCW p. 4 says financial backers are apparently pulling out, technical director Geoff Boyd is to head a new Memotech and a six-week stock-checking/handover is underway. A Syntaxsoft spokesman says trading is expected April 1; future and attributed claims, not completed outcomes.",
+      "confidence": "same-week",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "periodAd": {
+    "headline": "Flight Simulator II: scenery beyond the runway",
+    "summary": "SubLOGIC advertises Flight Simulator II for Apple II, Atari XL/XE and Commodore 64/128 at $49.95. C64 and IBM scenery disks are advertised separately at $19.95; the western US six-disk set is $99.95.",
+    "tagline": "A wider horizon on disk.",
+    "sourceRefs": [
+      3
+    ]
+  },
+  "market": {
+    "headline": "Britain’s sixteen-bit contest takes shape",
+    "summary": "Commodore attaches its official UK Amiga launch to May 9; Atari’s reviewed 1040 STF packages cost £919 monochrome or £1,149 colour. Availability, bundled equipment and software access are central buying questions.",
+    "confidence": "same-week",
+    "sourceRefs": [
+      1
+    ]
+  },
+  "worldAnchor": {
+    "headline": "US Navy ends Gulf of Sidra maneuvers",
+    "summary": "James Gerstenzang, Los Angeles Times, March 28: ships left disputed waters late Thursday after 75 hours south of Libya’s claimed line. Pentagon revised its claim to two patrol boats sunk, not three; no US casualties were reported. Distinguish this March confrontation from the later April air strikes.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      8
+    ]
+  },
+  "bbsNote": {
+    "headline": "A $49.95 modem opens Atari’s online door",
+    "summary": "March COMPUTE! reviews the 300-bps XM301 and advertises the social and entertainment side of CompuServe. These are contemporary editorial and advertising descriptions, not authentic recovered BBS messages.",
+    "posts": [
+      {
+        "topic": "Hardware desk",
+        "platform": "Atari 8-bit / XE Term",
+        "text": "XM301 bundles autodial/autoanswer hardware, terminal software with upload/download and introductory online-service time. It draws power from SIO, avoiding a separate interface and supply."
+      },
+      {
+        "topic": "Online community",
+        "platform": "CompuServe",
+        "text": "The March advertisement promotes electronic mail, national bulletin boards, special-interest forums, a multichannel CB simulator and games, including a TV-style online game show for prizes. Attribute these claims to the advertisement; no invented sysop news or message transcripts."
+      }
+    ],
+    "sourceRefs": [
+      3
+    ]
+  },
+  "curiosity": {
+    "headline": "The computer that helps you work off kiwi tart",
+    "summary": "Bantam markets The Complete Scarsdale Medical Diet through an imaginary conversation with a talkative personal computer.",
+    "detail": "March COMPUTE! advertisement says the program assesses goals, tracks progress, mixes meals from five Scarsdale diets, generates shopping lists and calculates exercise to work off foods. The fictional computer asks about kiwi tart. Offered for Apple II and IBM PC/PCjr; a $5 rebate is advertised. This is ad copy, not medical endorsement or a real conversation.",
+    "sourceRefs": [
+      3
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "No milestone: these are ongoing product rollouts, reviews and interviews, not a demonstrably era-defining event in this week.",
+      "Gadget searches produced older CD-player history and a March 14 cordless-phone story outside the target week; no breaking-week gadget candidate is asserted.",
+      "Underground search included hobbyist letters and hacker-scene publication leads; only the directly inspected March Sinclair User copy-protection discussion is retained.",
+      "Chart coverage is the verified rock number one, not a reconstructed full ranking.",
+      "Prices retain original currencies and advertised/review basis; do not treat advertisements as independent tests.",
+      "No verbatim BBS posts were found; modem posts are desk summaries.",
+      "Music module preserves March 22 dates for four carryover picks; only Robert Palmer is asserted as the March 29 number one. The five selections are not a reconstructed March 29 top five.",
+      "Lenslok letters name no cracking crew; Underground Desk omitted rather than inventing a group."
+    ]
+  }
+}

@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-15",
+      "historicDate": "1986-03-24",
+      "displayDate": "Week of March 24-30, 1986",
+      "edition": "Issue 191 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "The adventure asks what sort of hero you intend to become.",
+      "leadHeadline": "Lord British asks role-players to do more than steal and fight",
+      "storyHeadlines": [
+        "Commodore pins UK Amiga debut to May show",
+        "Atari’s tidier STs bring television output and a megabyte",
+        "Sid Meier explains why Silent Service speeds up the quiet hours"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-03-24.jpg",
+      "thumb": "media/thumbs/1986-03-24.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-14",
       "historicDate": "1986-03-17",
       "displayDate": "Week of March 17-23, 1986",

@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 14 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of March 24-30, 1986 — Lord British asks role-players to do more than steal and fight</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-03-24</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-03-24</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Richard Garriott explains the conscience behind Ultima IV in this month’s Computer Gaming World. Richard Garriott wants more from a role-playing hero than a full purse and a powerful sword. In this month’s Computer Gaming World interview, Origin’s Lord British explains the thinking behind Ultima IV: an adventure that makes ethical conduct part of the journey. This is a look inside an existing game, not a new release announcement. Also this week: Commodore pins UK Amiga debut to May show · Atari’s tidier STs bring television output and a megabyte · Sid Meier explains why Silent Service speeds up the quiet hours.</description>
+    </item>
     <item>
       <title>Week of March 17-23, 1986 — Lord British explains why Ultima IV asks players to be good</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-03-17</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-11-11</guid>
       <pubDate>Thu, 26 Nov 2026 12:00:00 GMT</pubDate>
       <description>SSI’s tactical simulation takes the overall prize in Computer Gaming World’s first annual awards. A specialist wargame has won the broadest honor in Computer Gaming World’s first annual awards. The November/December issue names SSI’s Kampfgruppe overall Game of the Year as well as the wargame winner. Gary Grigsby’s tactical simulation has carried its readership ballot beyond the boundaries of a single category. Also this week: Flat-rate experiments promise a cheaper evening on the modem · Amiga graphics: a palette becomes a programming challenge · PaperClip lets Atari owners work in two windows—and carries a hardware key.</description>
-    </item>
-    <item>
-      <title>Week of November 4-10, 1985 — Kampfgruppe takes Computer Gaming World’s first crown</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-11-04</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-11-04</guid>
-      <pubDate>Wed, 25 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Gary Grigsby’s tactical battlefield wins overall honors as computer bookkeeping makes a demanding wargame playable. Computer Gaming World’s first annual awards have a clear winner: Kampfgruppe. The November–December issue names Strategic Simulations’ tactical World War II simulation its overall game of the year and its wargame-category winner. These are honors for an existing game, not a release announcement for this week. Also this week: The Bard’s Tale fills Skara Brae with music and danger · QuantumLink brings color games to the Commodore connection · PC Pursuit puts a flat fee against the long-distance bill.</description>
     </item>
   </channel>
 </rss>
