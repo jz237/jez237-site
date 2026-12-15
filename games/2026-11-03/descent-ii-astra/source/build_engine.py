@@ -52,7 +52,7 @@ for folder in "2d 3d iff libmve main maths mem misc texmap arch/ogl arch/sdl xmo
                    if name != "rbaudio.c")
 sources += [game / "main/vers_id.c", game / "misc/pngfile.c", game / "main/net_udp.c", here / "disc.c"]
 sources += [p for p in phys.glob("*.c") if "platform_" not in p.name or p.stem.endswith(("posix", "unix"))]
-common = ["-O2", "-w", "-Wno-error=implicit-function-declaration", "-Wno-error=incompatible-function-pointer-types",
+common = [f"-ffile-prefix-map={tree}=.", f"-ffile-prefix-map={here}=source", "-O2", "-w", "-Wno-error=implicit-function-declaration", "-Wno-error=incompatible-function-pointer-types",
           "-DNETWORK", "-DUSE_UDP", "-DUSE_TRACKER", "-DOGL", "-DHAVE_LIBPNG", "-DRELEASE", "-DNO_ASM",
           "-DHAVE_STRUCT_TIMEVAL", "-DHAVE_STRUCT_TIMESPEC", "-DHAVE_SSIZE_T=1",
           "-DDXX_VERSION_MAJORi=1", "-DDXX_VERSION_MINORi=1", "-DDXX_VERSION_MICROi=0",

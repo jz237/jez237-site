@@ -1789,3 +1789,17 @@ pyre117 (2026-12-10): finer ship and robot meshes.
   against 32 to 36 for pyre116 in comparable scenes. Hard-surface robots and the ship's flat armour look the
   same as before by design; the difference shows on curved parts, most of all the ship's canopy, now smooth
   glass where it was faceted.
+
+pyre118 (2026-12-15) restores return fire in Watch live demo.
+
+- The chase camera replaces Viewer while drawing the mine. The pilot was clearing its
+  sight list because the camera was outside the ship. Use the arena spectator's existing
+  visibility pass from the ship in chase view too, then restore the camera for drawing.
+  Range, occlusion, cloaking and firing rules are unchanged.
+- To check, watch Vertigo level 1 on Rookie with chase view enabled. During an exchange
+  of fire, Module.chaseCamera.samples should increase, Module.autoSight.targetVisible
+  should become true and Module.autoQuality.shots should rise while Module.autoCombat.retaliating
+  is true. A 40-second pyre117 run recorded zero shots. The pyre118 run recorded 82.
+  Counterstrike and Overload level 1 also returned fire in chase view.
+- Fresh builds now copy tessellate.inc, required since pyre117, and replace local paths
+  in compiler diagnostics with relative paths in the embedded WebAssembly.
