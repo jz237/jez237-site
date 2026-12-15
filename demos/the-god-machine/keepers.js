@@ -1,5 +1,5 @@
-import {T,V,tau,pi,sin,cos,smooth,group,instances,ring,material,glow,lamp,obj} from './atelier.js?v=5'
-import {batch,bolt,bar,band,brass,steel,black,gold,ink,ball,rim} from './forge.js?v=5'
+import {T,V,tau,pi,sin,cos,smooth,group,instances,ring,material,glow,lamp,obj} from './atelier.js?v=60'
+import {batch,bolt,bar,band,brass,steel,black,gold,ink,ball,rim} from './forge.js?v=60'
 // Gilded repair beetles. The eyes are always watching the observer.
 export function keepers(scene){
  let root=group(scene),agents=[],eye=glow(0x61f7ff),shell=material(0x096775,.82,.18)

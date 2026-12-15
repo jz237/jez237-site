@@ -1,5 +1,5 @@
 // Basin height and solar horizon are baked together. The sweep also sees stones.
-import {rng,sin,cos,smooth} from './atelier.js?v=5'
+import {rng,sin,cos,smooth} from './atelier.js?v=60'
 const abs=Math.abs,exp=Math.exp
 export const N=641,B=100,step=B/(N-1)
 export function track(z){return 2.9*sin(z*.17)+1.7*cos(z*.34)}
@@ -18,6 +18,10 @@ export function basin(){
  let h=(v*3.5+ridge*ridge*4.6+w*1.24)*(.19+rise)+.73*f(s*.56,z*.69)+.35*f(s*1.56,z*1.28)+.153*f(s*3.2,z*2.7)
  let rampart=exp(-(((dist-11)*.55)**2))
  h=h*smooth(dist,6,15)+2.5*rampart*(1.4+v*1.4)-.0019*dist*dist
+ // A hard basalt dyke along the channel, cut back at the exit.
+ let channel=abs(x-track(z))
+ let crag=smooth(z,-6,1)*smooth(z,20,10)*smooth(channel,1.55,4.8)*smooth(channel,14,5)
+ h+=crag*(3.42+4.1*v+2.2*w+.62*f(x*1.1,z*.66))-.52*smooth(z,-6,-1)*smooth(z,18,12)*(1-smooth(channel,1.1,2.4))
  heights[k]=h
  }
  for(let q=0;q<740;q++){

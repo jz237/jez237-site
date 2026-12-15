@@ -1,20 +1,26 @@
+import {chasing} from './chasing.js?v=60'
+import {flight} from './flight.js?v=60'
+import {memory,witnesses} from './witnesses.js?v=60'
+import {keyShadow} from './temper.js?v=60'
 import * as T from './vendor/three.module.js'
-import {studio,rand,group,tau,PI} from './forge.js?v=5'
-import {build,ease} from './machine.js?v=5'
+import {studio,rand,group,tau,PI} from './forge.js?v=60'
+import {build,ease} from './machine.js?v=60'
 const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
 if(!gl){document.body.innerHTML='<main><img style="width:100%" src="../assets/the-god-machine.jpg">WebGL 2 is unavailable. Enable hardware acceleration and reopen in a current browser.</main>';throw Error('WebGL2 unavailable')}
 let renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03
 const scene=new T.Scene,camera=new T.PerspectiveCamera(39,1,.05,250),V=T.Vector3
 scene.background=new T.Color(0x020309)
 studio(renderer,scene)
-function key(col,p,x,y,z){let o=new T.DirectionalLight(col,p);scene.add(o);o.position.set(x,y,z)}
-key(0xffdeb1,2.34,-4,6,4);key(0x98cfff,3.4,5,2,-3);key(0xb4daff,.85,3,-1,2)
+function key(col,p,x,y,z){let o=new T.DirectionalLight(col,p);scene.add(o);o.position.set(x,y,z);return o}
+const raking=key(0xffe4bb,2.64,-10,12,12),sunShadow=keyShadow(raking,8.7)
+key(0x94cfff,2.72,5,2,-3);key(0xb4daff,.47,3,-1,2)
 function light(c,i,d,x,y,z){let o=new T.PointLight(c,i,d);scene.add(o);o.position.set(x,y,z);return o}
 let heart=light(0xff8524,3,5,0,0,1.1)
-let rimLight=light(0x9cd8ff,91,15,3,5,2); light(0xff9b42,42,11,-5,-3,1.6);let machine=build(scene)
-import {keepers} from './keepers.js?v=5'
-const crew=keepers(scene)
+let rimLight=light(0x9cd8ff,63,15,3,5,2); light(0xff9b42,32,11,-5,-3,1.6);let machine=build(scene),chase=chasing(scene)
+import {keepers} from './keepers.js?v=60'
+const crew=keepers(scene),eyes=witnesses(scene)
 let notice=0,unseal=false,watched=-1
 
 function flare(){
@@ -32,10 +38,10 @@ let points=[]
 for(let i=0;i<4600;i++){let p=new V(rand()-.5,rand()-.5,rand()-.5).normalize().multiplyScalar(120);points.push(p)}
 scene.add(new T.Points(new T.BufferGeometry().setFromPoints(points),new T.PointsMaterial({color:0xb5c8ec,size:.193})))
 let sun=shine(scene,0x7bbaff,40,2,13,-27);shine(scene,0xd7ebff,3,2,13,-27);shine(scene,0xffffff,.65,2,13,-27)
-import {universe} from './cosmos.js?v=5'
-import {optics} from './lens.js?v=5'
-import * as audio from './music.js?v=5'
-import {cinema,starts,actAt} from './cinema.js?v=51'
+import {universe} from './cosmos.js?v=60'
+import {optics} from './lens.js?v=60'
+import * as audio from './music.js?v=60'
+import {cinema,starts,actAt} from './cinema.js?v=60'
 const planets=[],cosmos=universe(scene,machine.sets,shine,planets),post=optics(renderer)
 // Preserve the closed mechanism as the last act's morph target, regardless of the route taken.
 const blueprint=machine.sets.map(batch=>{
@@ -46,6 +52,7 @@ const film=cinema(renderer,scene,post,blueprint)
 let frozen=false,entered=-1
 function freeze(v){frozen=v;audio.hold(v);buttons[7].textContent=v?'▶':'Ⅱ'}
 function jump(i){
+ flight.toggle(false,true)
  if(i<0){reset(true);return}
  audio.clearShots();freeze(false);manual=false;blend=0;t=starts[Math.min(9,i)]+.37;film.reset()
 }
@@ -68,16 +75,20 @@ let shaft=new T.Mesh(new T.ConeGeometry(2.75,7,64,1,true).rotateX(-PI/2).transla
  uniforms:{power:{value:0}},vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec2 v;uniform float power;void main(){float a=v.x*6.283185;float k=.32+.18*sin(57.*a)+.1*sin(123.*a)+.19*cos(19.*a);gl_FragColor=vec4(vec3(.49,.71,1.)*k*power*v.y*v.y,1.);}`}))
 scene.add(shaft)
-import {gpuOptics} from './ultra.js?v=5'
+import {gpuOptics} from './ultra.js?v=60'
 let quality=1,base=1,ultra=null,pending=0
-function opticsName(){return ultra?'WebGPU + GL2':post.ultra?'Ultra GL2':'GL2'}
+function opticsName(){return ultra?'WebGPU + GL2':post.ultra?'Extreme GL2':'GL2'}
 async function cycle(){
  let n=++pending;post.ultra=!post.ultra
- ultra?.close();ultra=null;quality=1;resize()
+ ultra?.close();ultra=null;quality=1
+ post.quality(post.ultra)
+ sunShadow.map?.dispose();sunShadow.map=null
+ sunShadow.mapSize.setScalar(post.ultra?3072:1536)
+ resize()
  function label(){
  buttons[9].textContent=post.ultra?'◆':'◇'
  buttons[9].setAttribute('aria-pressed',String(post.ultra))
- buttons[9].title='Ultra optics · U · '+opticsName()
+ buttons[9].title='Extreme optics · U · '+opticsName()
  }
  label()
  if(!post.ultra)return
@@ -89,7 +100,7 @@ async function cycle(){
 }
 function resize(){
  camera.aspect=innerWidth/innerHeight;base=Math.max(1,1.28/camera.aspect)
- renderer.setPixelRatio(Math.min(post.ultra?2:1.55,devicePixelRatio*(post.ultra?1.18:1),Math.sqrt((post.ultra?5100000:2600000)/innerWidth/innerHeight))*quality)
+ renderer.setPixelRatio(Math.min(post.ultra?2:1.55,devicePixelRatio*(post.ultra?1.18:1),Math.sqrt((post.ultra?6400000:2600000)/innerWidth/innerHeight))*quality)
  renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()
 }
 resize();window.onresize=resize
@@ -107,6 +118,7 @@ function overHeart(){
  return t<0&&v.z>-1&&v.z<1&&Math.hypot((v.x-mouse.x)*camera.aspect,v.y-mouse.y)<Math.max(.08,2/camera.position.length())
 }
 function release(){
+ eyes.mark(-1)
  unseal=false
  if(!manual){
  let d=eye.clone().sub(aim);goal=dist=d.length();yaw=Math.atan2(d.x,d.z);pitch=Math.asin(d.y/dist)
@@ -114,6 +126,8 @@ function release(){
  manual=true;follow=null;blend=0;tour=false
 }
 function reset(play){
+ flight.toggle(false,true)
+ eyes.mark(-1);if(!play)memory.reset()
  unseal=false;notice=0
  audio.clearShots();freeze(false);film.dispose();entered=-1
  if(t>=40){eye.set(10*base,-5*base,19.6*base);aim.set(0,0,0);roll=-.21}
@@ -121,10 +135,11 @@ function reset(play){
 }
 function action(i){
  audio.enable()
+ if(i===10)flight.toggle()
  if(i===9)cycle()
  if(i===0)reset(false)
  if(i===1&&frozen)freeze(false);else if(i===1||i===3)reset(true)
- if(i===2){if(t>=46)film.reset();else release()}
+ if(i===2){flight.toggle(false);if(t>=46)film.reset();else release()}
  let act=actAt(t)
  if(i===6)jump(act-1)
  if(i===7)freeze(!frozen)
@@ -134,6 +149,8 @@ function action(i){
 }
 buttons.forEach((b,i)=>{b.onclick=()=>{action(i);b.blur()};b.setAttribute('aria-label',b.title)})
 onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(flight.key(e)){e.preventDefault();if(e.key.toLowerCase()==='v'){audio.enable();wakeUI()}return}
  if(e.repeat)return
  if(e.key==='End'){e.preventDefault();audio.enable();jump(9);t=550;wakeUI();return}
  if(e.key==='d'||e.key==='D')diag.hidden=!diag.hidden
@@ -150,6 +167,19 @@ function pick(){
  return
  }}
  if(eye.z<-3&&aim.z<-5){if(t>35&&manual){from=[eye.clone(),aim.clone(),roll];blend=1;manual=false;follow=null}return}
+ if(t<0){
+  for(let s of eyes.sets)s.boundingSphere=null
+  let h=ray.intersectObjects(eyes.sets,false)[0]
+  if(h){
+   let part=h.object.userData.parts[h.instanceId]
+   while(part&&part.userData.eye==null)part=part.parent
+   if(part){
+    release();eyes.mark(part.userData.eye)
+    follow=part;local.set(0,0,.16);goal=1.25
+    return
+   }
+  }
+ }
  if(t<13){
  for(let s of crew.sets)s.boundingSphere=null
  let h=ray.intersectObjects(crew.sets,false)[0]
@@ -170,6 +200,7 @@ function pick(){
 }
 function span(){let [a,b]=held.values();return a.distanceTo(b)}
 function zoom(f){
+ if(flight.active){flight.push(f);return}
  if(t>=46){film.zoom(f);return}
  if(!manual)release()
  goal=T.MathUtils.clamp(goal*f,follow?.userData.planet?follow.scale.x*2.92:.072,65)
@@ -186,12 +217,12 @@ canvas.onpointermove=e=>{
  let l=held.get(e.pointerId);if(!l)return
  let dx=e.clientX-l.x,dy=e.clientY-l.y;l.set(e.clientX,e.clientY);drag+=Math.hypot(dx,dy)
  if(held.size>1){let n=span();if(n>1&&space>1)zoom(space/n);space=n;return}
- if(drag>4){if(t>=46){film.drag(dx,dy);return}if(!manual)release();yaw-=dx*.005;pitch=T.MathUtils.clamp(pitch+dy*.005,-1.54,1.54)}
+ if(drag>4){if(flight.active){flight.look(dx,dy);return}if(t>=46){film.drag(dx,dy);return}if(!manual)release();yaw-=dx*.005;pitch=T.MathUtils.clamp(pitch+dy*.005,-1.54,1.54)}
 }
 canvas.onpointercancel=e=>held.delete(e.pointerId)
 canvas.onpointerup=e=>{
  held.delete(e.pointerId)
- if(drag<5&&!held.size){point(e);if(t>=46){if(t>=551&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.21)action(1);return}if(overHeart()||(t>35&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.19&&!manual))action(1);else pick()}
+ if(drag<5&&!held.size){point(e);if(flight.active)return;if(t>=46){if(t>=551&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.21)action(1);return}if(overHeart()||(t>35&&Math.hypot(mouse.x*camera.aspect,mouse.y)<.19&&!manual))action(1);else pick()}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(e.deltaY*(e.deltaMode?14:1)*.0015,-.5,.5)))}
 function shot(s){
@@ -226,13 +257,14 @@ function shot(s){
  eye.fromArray(q,1);if(s>25&&s<41)eye.z+=.66*(wide-1)*ease((s-25)/4)*(1-ease((s-36)/5));aim.fromArray(q,4);roll=q[7]
 }
 function render(dt){
+ post.clock=t;chase(post.ultra,t,clock)
  notice*=Math.exp(-dt*.34)
  gaze.lerp(new V(mouse.x,mouse.y,notice),1-Math.exp(-dt*4.1))
 
  if(t>=46){
  let act=actAt(t)
  if(entered!==act){entered=act;slow=0}
- film.draw(t,quality,tickPhase,gaze);audio.score(t,0,t>550?1+16*(1-ease((t-552)/4))+15*ease((t-560)/10):18)
+ film.draw(t,quality,tickPhase,gaze,null,dt);audio.score(t,0,t>550?1+16*(1-ease((t-552)/4))+15*ease((t-560)/10):18)
  return
  }
  let f=1-Math.exp(-dt*6)
@@ -248,23 +280,27 @@ function render(dt){
  if(blend>0){blend=Math.max(0,blend-dt*.71);let b=ease(blend);eye.lerp(from[0],b);aim.lerp(from[1],b);roll+=(from[2]-roll)*b}
  }
  camera.position.copy(eye);camera.lookAt(aim);camera.rotateZ(roll)
+
  let focus=eye.distanceTo(aim);camera.near=Math.max(.001,Math.min(.075,focus*.017));camera.updateProjectionMatrix();camera.updateMatrixWorld()
- for(let part of machine.sets)part.visible=eye.z>-9||manual
+ flight.pose(camera,-1,dt)
+ eyes.sense(camera.position,t,gaze,dt,manual||flight.active,i=>audio.find(i))
+ if(flight.detached)focus=1.3
+ for(let part of machine.sets)part.visible=camera.position.z>-9||manual||flight.detached
  let travel=(t-3.55)/4,flash=Math.sin(PI*Math.max(0,Math.min(1,travel)))**.45
  let reveal=ease((t-13)/2.4),h=(1-ease((t-12.7)/.5))*(1+hover*.59+.09*Math.sin(clock*4))
- heart.intensity=3*h+flash*7;star.material.opacity=h;halo.material.opacity=h*.83
+ heart.intensity=2.15*h+flash*4;star.material.opacity=h;halo.material.opacity=h*.83
  for(let b of stream.children){
  let {side,a}=b.userData,l=Math.max(0,Math.min(1.56,travel*4.6-.63)),r=1.38+4.6*travel-l/2
  b.position.set(r*Math.cos(a)-side*.43*Math.sin(a),r*Math.sin(a)+side*.43*Math.cos(a),.33)
- b.scale.x=l;b.material.opacity=flash*.94;b.visible=travel>.14&&travel<1
+ b.scale.x=l;b.material.opacity=flash*.5;b.visible=travel>.14&&travel<1
  }
- rimLight.position.x=3+.88*Math.sin(clock*.39)
+ raking.position.x=-10+2.2*Math.sin(clock*.23+Math.max(0,t)*.12);rimLight.position.x=3+.88*Math.sin(clock*.39)
  sparks.forEach((s,i)=>{
  let a=Math.floor(i/2)*PI/3,r=1.38+4.6*travel,b=i%2?.43:-.43
  s.position.set(r*Math.cos(a)-b*Math.sin(a),r*Math.sin(a)+b*Math.cos(a),.42)
  s.material.opacity=flash*1.4;s.visible=flash>0
  })
- pulse.position.copy(sparks[1].position);pulse.position.z=.79;pulse.intensity=flash*5.4
+ pulse.position.copy(sparks[1].position);pulse.position.z=.79;pulse.intensity=flash*2.8
  birth.intensity=reveal*(69+15*Math.sin(t));birth.position.z=-.71
  shaft.visible=reveal>0;shaft.material.uniforms.power.value=reveal*.18*(1-ease((t-15)/2.9));shaft.rotation.z=t*.032
  cosmos(t,canvas.height,manual&&dist<1.27)
@@ -272,6 +308,7 @@ function render(dt){
  if(t>=40&&t<44)film.prime(0)
  if(t>44)film.draw(t,quality,tickPhase,gaze,{scene,camera,focus});else if(quality>.7||post.ultra)post(scene,camera,focus,manual?.46:t>17?.08:focus<6?.72:.26)
  else renderer.render(scene,camera)
+ audio.position(camera,-1,t,flash>.1?pulse.position:null)
  audio.score(t,T.MathUtils.clamp(pulse.position.clone().project(camera).x,-1,1),camera.position.distanceTo(new V(0,-1.4,.79)))
 }
 document.addEventListener("visibilitychange",()=>{last=performance.now()})
@@ -291,11 +328,11 @@ function tick(now){
  if(fps<46)slow++;else slow=0
  if(slow>=2&&quality>.56){quality-=.15;resize();slow=0;wall=0}
  if(fps>57&&quality<.99){if(++wall>=16){quality=Math.min(1,quality+.15);resize();wall=0}}else wall=0
- if(!diag.hidden)diag.textContent='Infinity 5.1 · '+opticsName()+' · '+(t<46?'Prologue':'Act '+(actAt(t)+1))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
+ if(!diag.hidden)diag.textContent='Eternity 6.0 · '+opticsName()+' · '+(t<46?'Prologue':'Act '+(actAt(t)+1))+'\n'+fps.toFixed(1)+' fps   '+canvas.width+' × '+canvas.height+'\n'+renderer.info.render.calls+' draws   '+renderer.info.render.triangles+' triangles\n'+Math.round(audio.peak*100)+'% audio peak   '+t.toFixed(1)+' s'
  }}
 if(location.search==='?capture')window.view=s=>{paused=true;manual=false;blend=0;t=s===-50?-1:s;clock=s===-50?50:Math.min(s,1.4);tickPhase=s-.12;if(s===-50){manual=true;aim.set(3.95,0,.19);goal=dist=1.63;yaw=.08;pitch=-.42;roll=.12}
- nav.classList.add('sleep');render(.016);return [renderer.info.render,canvas.width]}
+ nav.classList.add('sleep');render(.016);ultra?.present();return [renderer.info.render,canvas.width]}
 requestAnimationFrame(tick)
 
-import {survey} from './regolith.js?v=5'
+import {survey} from './regolith.js?v=60'
 survey()

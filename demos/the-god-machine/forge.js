@@ -1,3 +1,4 @@
+import {temper,wheelFinish} from './temper.js?v=60'
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js"
 import * as T from './vendor/three.module.js'
 export const PI=Math.PI, tau=PI*2
@@ -14,7 +15,7 @@ export function studio(renderer,scene){
  c.fillStyle='#10121d';c.fillRect(0,0,w,h)
  for(let [x,y,a,b,col] of [[380,55,230,100,'#ffebc4'],[460,176,120,6,'white'],[695,140,70,200,'#ffefd5'],[16,80,215,140,'#b5deff'],[50,250,165,15,'white'],[820,335,180,45,'#e69e67'],[225,360,170,32,'#546484'],[300,85,12,280,'white']]){c.fillStyle=col;c.fillRect(x,y,a,b)}
  });t.colorSpace=T.SRGBColorSpace;t.mapping=T.EquirectangularReflectionMapping
- let pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(t).texture;pm.dispose();t.dispose();scene.environmentIntensity=.67
+ let pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(t).texture;pm.dispose();t.dispose();scene.environmentIntensity=.43
 }
 const scratch=paint(1024,1024,(c,w,h)=>{
  c.fillStyle='#e2dfdc';c.fillRect(0,0,w,h)
@@ -24,10 +25,10 @@ const scratch=paint(1024,1024,(c,w,h)=>{
  g.addColorStop(0,'rgba(26,19,14,.32)');g.addColorStop(1,'rgba(21,10,8,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
  }
  for(let i=0;i<220;i++){let x=rng()*w,y=rng()*h;c.beginPath();c.moveTo(x,y);c.lineTo(x+48*(rng()-.5),y+40*(rng()-.5));c.strokeStyle='rgba(18,11,8,.28)';c.stroke()}
- for(let i=0;i<4500;i++){c.strokeStyle='rgba(29,20,17,'+rand()*.23+')';c.beginPath();c.arc(512,512,rand()*730,rand()*6,rand()*6);c.stroke()}
+ for(let i=0;i<2350;i++){c.strokeStyle='rgba(29,20,17,'+rand()*.23+')';c.beginPath();c.arc(512,512,rand()*730,rand()*6,rand()*6);c.stroke()}
  for(let i=0;i<60000;i++){c.fillStyle='rgba(0,0,0,'+rand()*.44+')';c.fillRect(rand()*w,rand()*h,1+rand()*3,1)}
 })
-function metal(color,m=.91,r=.27){return new T.MeshPhysicalMaterial({color,metalness:m,roughness:r,map:scratch,bumpMap:scratch,bumpScale:.00047,roughnessMap:scratch,anisotropy:.275,anisotropyRotation:Math.PI*.5,clearcoat:.104,clearcoatRoughness:.31,clearcoatMap:scratch})}
+function metal(color,m=.91,r=.27){return temper(new T.MeshPhysicalMaterial({color,metalness:m,roughness:r,map:scratch,bumpMap:scratch,bumpScale:.00029,roughnessMap:scratch,anisotropy:.41,anisotropyRotation:Math.PI*.5,clearcoat:.104,clearcoatRoughness:.31,clearcoatMap:scratch}))}
 export const gold=metal(0xffc471),brass=metal(0xd28b46,.86,.34),bronze=metal(0x824329),steel=metal(0x84939e),ink=metal(0x192333,.72,.31),black=metal(0x080910,.56),glass=new T.MeshPhysicalMaterial({color:0x7fadc0,metalness:.47,roughness:.13,clearcoat:1,transparent:true,opacity:.49,depthWrite:false}), ember=new T.MeshBasicMaterial({color:0xffae52})
 function dialTexture(){
  let t=paint(4096,256,(c,w,h)=>{
@@ -80,7 +81,7 @@ export function wheel(p,n,m,mod=.05,internal=false){
  ;(internal?a:b).absarc(0,0,r+(internal?1:-1)*mod*2.4,0,tau,!internal);a.holes.push(b)
  return new T.ExtrudeGeometry(a,{depth:.099,bevelThickness:.006,bevelSize:.004,bevelSegments:1,curveSegments:32}).translate(0,0,-.05)
  })
- mesh(p,g,m)
+ mesh(p,g,wheelFinish(m,r,internal))
  if(internal)return
  rim(p,r-mod*1.8,.009,.053,gold)
  band(p,r*.218,r*.32,.16,0,bronze)
@@ -101,7 +102,7 @@ export function batch(root){
  for(let o of items){o.updateMatrix();o.parent.children.splice(o.parent.children.indexOf(o),1)}
  let sets=[]
  for(let a of bins.values()){
- let inst=new T.InstancedMesh(a[0].geometry,a[0].material,a.length);inst.frustumCulled=false;root.add(inst);inst.userData.parts=a;sets.push(inst)
+ let inst=new T.InstancedMesh(a[0].geometry,a[0].material,a.length);inst.castShadow=!inst.material.transparent;inst.receiveShadow=true;inst.frustumCulled=false;root.add(inst);inst.userData.parts=a;sets.push(inst)
  }
  let tmp=new T.Matrix4
  function sync(){

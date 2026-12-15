@@ -1,6 +1,6 @@
-import {escapement} from './escapement.js?v=5'
+import {escapement} from './escapement.js?v=60'
 import * as T from './vendor/three.module.js'
-import {tau,PI,group,polar,mesh,bar,bolt,rim,band,ball,wheel,batch,ink,steel,dial,gold,brass,bronze,glass,black,ember} from './forge.js?v=5'
+import {tau,PI,group,polar,mesh,bar,bolt,rim,band,ball,wheel,batch,ink,steel,dial,gold,brass,bronze,glass,black,ember} from './forge.js?v=60'
 export const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
 export function build(scene){
  const root=group(scene),face=group(root),arms=[],lids=[],orbits=[],gears=[],planets=[]
@@ -114,7 +114,10 @@ export function build(scene){
  o.rotation.set([.12,1.06,-.81][i]+.12*Math.sin(idle*.14+i)* (1-ease(t/3)),[.06,-.44,.85][i],[0,.32,-.48][i]+Math.atan2(Math.sin(idle*[.024,-.035,.051][i]),Math.cos(idle*[.024,-.035,.051][i]))*(1-ease((t-.48*i)/1.6))+open*(i-1)*.32+axle*[.27,-.31,.39][i])
  })
  arms.forEach(({p,counter,links},j)=>{
- let k=ease((t-8.7-j*.09)/4.7)+settle
+ let uImpact=t-(4.51+.12*j),uBrake=t-(13.4+j*.09)
+ let recoil=x=>x>0?Math.exp(-x*8)*Math.sin(79*x):0
+ let k=ease((t-8.7-j*.09)/4.7)+settle+.0042*recoil(uImpact)+.016*recoil(uBrake)
+ p.rotation.z=.00064*recoil(uImpact)-.0011*recoil(uBrake)
  let inspect=gaze&&t<0?.29*gaze.z*Math.pow(Math.max(0,gaze.x*Math.cos(j*PI/3)+gaze.y*Math.sin(j*PI/3)),4):0;p.position.set(k*1.73,0,k*.86+inspect);counter.position.z=-.47-ease((t-8-j*.13)/3)*1.46
  links.forEach((l,i)=>{l.rotation.z=(i?1:-1)*(.105+.055*k);l.rotation.y=-k*.22;l.scale.x=1+.59*k})
  let u=Math.max(0,t-4.55-j*.12),phase=idle*.83+(u<.6?u*u/.12*0.1:u-.3)*1.9

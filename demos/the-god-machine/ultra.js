@@ -1,5 +1,5 @@
 // Hybrid renderer: keep the geometry/depth path identical on both APIs.
-// WebGPU integrates scattered light at quarter scale, then reconstructs at native resolution.
+// WebGPU integrates scattered light at one-third scale, then reconstructs at native resolution.
 const code=`
 @group(0) @binding(0) var frame: texture_2d<f32>;
 @group(0) @binding(1) var samp: sampler;
@@ -16,9 +16,17 @@ fn haze(@builtin(global_invocation_id) id:vec3u){
  let uv=(vec2f(id.xy)+.5)/res;
  var light=vec3f(0.);var beam=vec3f(0.);
  let theta=fract(dot(vec2f(id.xy),vec2f(.6812,.359)))*6.283;var d=vec2f(cos(theta),sin(theta));
- let line=(vec2f(.44,.43)-uv)*.017;
+ // Follow locally dominant highlights rather than a fixed centre.
+ var centroid=vec2f(0.);var norm=.001;
+ for(var j=0;j<12;j++){
+  let theta=f32(j)*2.39996;
+  let tap=vec2f(cos(theta),sin(theta))*(.008+.005*f32(j));
+  let power=max(0.,dot(read(uv+tap),vec3f(.22,.71,.07))-.43);
+  centroid+=tap*power;norm+=power;
+ }
+ let line=(centroid/norm)*.039;
  var weight=1.;
- for(var j=0;j<28;j++){
+ for(var j=0;j<36;j++){
   let x=f32(j)+fract(theta*5.);
   d=vec2f(-.7374*d.x+.6755*d.y,-.6755*d.x-.7374*d.y);
   let r=(.43+x*x*.023)/res;
@@ -28,7 +36,7 @@ fn haze(@builtin(global_invocation_id) id:vec3u){
   beam+=max(vec3f(0.),s-.68)*weight;
   weight*=.942;
  }
- textureStore(scatter,id.xy,vec4f(light*.011+beam*.0075,1.));
+ textureStore(scatter,id.xy,vec4f(light*.009+beam*.0046,1.));
 }
 @vertex fn triangle(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
  return vec4f(f32((i<<1u)&2u)*2.-1.,f32(i&2u)*2.-1.,0.,1.);
@@ -73,12 +81,12 @@ export async function gpuOptics(canvas,onLoss){
  if(canvas.width!==w||canvas.height!==h){
  source?.destroy();veil?.destroy();w=out.width=canvas.width;h=out.height=canvas.height
  source=device.createTexture({size:[w,h],format:'rgba8unorm',usage:U.TEXTURE_BINDING|U.COPY_DST|U.RENDER_ATTACHMENT})
- veil=device.createTexture({size:[Math.ceil(w/4),Math.ceil(h/4)],format:'rgba16float',usage:U.STORAGE_BINDING|U.TEXTURE_BINDING})
+ veil=device.createTexture({size:[Math.ceil(w/3),Math.ceil(h/3)],format:'rgba16float',usage:U.STORAGE_BINDING|U.TEXTURE_BINDING})
  ca=bind(pipeline,2);ra=bind(film,3)
  }
  device.queue.copyExternalImageToTexture({source:canvas},{texture:source},[w,h])
  let encoder=device.createCommandEncoder(),c=encoder.beginComputePass()
- c.setPipeline(pipeline);c.setBindGroup(0,ca);c.dispatchWorkgroups(Math.ceil(w/32),Math.ceil(h/32));c.end()
+ c.setPipeline(pipeline);c.setBindGroup(0,ca);c.dispatchWorkgroups(Math.ceil(w/24),Math.ceil(h/24));c.end()
  let p=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
  p.setPipeline(film);p.setBindGroup(0,ra);p.draw(3);p.end();device.queue.submit([encoder.finish()])
  if(!out.isConnected)canvas.after(out)

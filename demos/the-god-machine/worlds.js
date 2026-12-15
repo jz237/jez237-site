@@ -1,4 +1,6 @@
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=5'
+import {soundings} from "./pelagic.js?v=60"
+import {mirror,breaker,seaWall} from './tides.js?v=60'
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=60'
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js'
 export function thalassa(scene,u){
  const r=rng(782)
@@ -29,18 +31,27 @@ export function thalassa(scene,u){
  c=mix(c,water+vec3(.016,.12,.16)*shafts*length(radial)*.19,ramp(.0,-.21,cameraPosition.y));
  }
  gl_FragColor=vec4(c,1.);`)
- let sea=obj(scene,new T.PlaneGeometry(164,164,410,410).rotateX(-pi/2),shader(u,`varying vec3 w;varying vec3 normalW;
- void main(){vec3 p=position;vec2 grad=vec2(0.);
- vec2 d=vec2(.72,.69);float k=.54,a=.234;
+ const ocean={...u,mirrorMatrix:{value:new T.Matrix4()},mirror:{value:null},reflection:{value:0}}
+ let sea=obj(scene,new T.PlaneGeometry(164,164,410,410).rotateX(-pi/2),shader(ocean,`varying vec3 w;varying vec3 normalW;varying float chop;
+ void main(){vec3 p=position;vec2 grad=vec2(0.);chop=0.;
+ vec2 d=vec2(.72,.69);float k=.54,a=.313;
  for(int i=0;i<8;i++){
  float f=dot(position.xz,d)*k-sqrt(9.8*k)*t+float(i)*.71;
- p.y+=sin(f)*a;p.xz+=d*cos(f)*a*.55;grad+=d*k*a*cos(f);
+ p.y+=sin(f)*a;p.xz+=d*cos(f)*a*.69;grad+=d*k*a*cos(f);chop+=k*a*sin(f);
  k*=1.73;a*=.54;d*=rot(2.17);}
  w=p;normalW=normalize(vec3(-grad.x,1.,-grad.y));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,atmosphere+`
- varying vec3 w,normalW;void main(){
+ uniform mat4 mirrorMatrix;uniform sampler2D mirror;uniform float reflection;
+ varying vec3 w,normalW;varying float chop;void main(){
  vec3 V=normalize(cameraPosition-w);float f=noise3(w*4.+t*.28);
  vec3 N=normalize(normalW+vec3(f-.5,0.,noise3(w*9.-t*.67)-.5)*.17);
- vec3 d=reflect(-V,N);float F=.035+.965*pow(1.-sat(dot(N,V)),4.);
+ vec2 wind=w.xz;
+ for(int i=0;i<4;i++){
+ float k=3.5+float(i)*4.21;
+ vec2 a=vec2(.71,.704)*rot(2.31*float(i));
+ float rip=cos(dot(wind,a)*k-t*sqrt(9.81*k)+f);
+ N.xz+=a*.031*rip;
+ }
+ N=normalize(N);vec3 d=reflect(-V,N);float F=.035+.965*pow(1.-sat(dot(N,V)),4.);
  vec3 col=mix(vec3(.004,.014,.035),cloud(vec3(d.x,abs(d.y),d.z)),F);
  col+=vec3(.13,.6,.74)*smoothstep(.28,.56,w.y)*f*f;
  float wake=length(w.xz);
@@ -49,7 +60,17 @@ export function thalassa(scene,u){
  float hit=length(w.xz+q*d.xz);
  float height=w.y+q*d.y;
  float occ=ramp(3.36,.82,hit)*ramp(-1.,.2,height)*ramp(10.,6.,height)*ramp(25.,36.,t);
- col=mix(col,vec3(.009,.015,.041)+vec3(.025,.43,.75)*exp(-abs(height-6.)*1.81),occ*.87);
+ vec4 proj=mirrorMatrix*vec4(w.x,0.,w.z,1.);
+ vec2 uv=.5+.5*proj.xy/max(.001,proj.w)+vec2(N.x,-N.z)*(.079+.13/max(1.,length(w-cameraPosition)));
+ float valid=reflection*(1.-smoothstep(.36,.499,max(abs(uv.x-.5),abs(uv.y-.5))))*step(.01,proj.w);
+ col=mix(col,vec3(.009,.015,.041)+vec3(.025,.43,.75)*exp(-abs(height-6.)*1.81),occ*.87*(1.-valid));
+ vec3 reflected=texture2D(mirror,clamp(uv,.001,.999)).rgb;
+ col=mix(col,vec3(.002,.025,.042)*(1.-F)+reflected*F,valid*.83);
+ float glint=pow(sat(dot(d,light())),170.);
+ col+=vec3(2.67,1.07,.43)*glint;
+ float foam=ramp(.21,.5,chop+.2*(f-.5))+.7*exp(-abs(wake-2.92+f*.61)*3.)*ramp(27.,38.,t);
+ float flecks=noise3(vec3(w.xz*22.,t))+.6*noise3(w*7.-.7*t);
+ col=mix(col,vec3(.64,.64,.67)*(.43+.54*f),sat(foam)*ramp(.41,1.4,flecks)*.73);
 
  col+=vec3(.09,.53,.94)*pow(.5+.5*cos(wake*4.-t*3.+f),7.)*exp(-abs(wake-3.-(t-31.)*.8)*.46)*ramp(28.,32.,t);
  if(!gl_FrontFacing){
@@ -64,6 +85,7 @@ export function thalassa(scene,u){
  }
  instances(deep,new T.BoxGeometry,material(0x487780),72,(o,i)=>{let a=i*tau/72;o.position.set(3.03*cos(a),-8.38,-8.3+3.03*sin(a));o.rotation.y=-a;o.scale.set(.22,5.3,.086)})
  clouds(deep,u,3200,(a,i)=>a(r()*14-7,-10+r()*10,r()*14-15,0x76edff,.57*r(),.043*r(),r()),'p.y=mod(p.y+seed*t,10.)-10.;b*=ramp(57.,60.,t);')
+ mirror(scene,sea,deep,breaker(scene,u),ocean)
  let tower=group(scene),steel=material(0x182033),gold=material(0xee9559),em=glow(0x95edff)
  const cube=new T.BoxGeometry()
  let columns=instances(tower,cube,steel,860,(o,i)=>{
@@ -77,7 +99,7 @@ export function thalassa(scene,u){
  o.position.set(d*cos(a),h,d*sin(a));o.rotation.y=-a;o.scale.set(.044,.039,.105)
  })
  let beacon=lamp(tower,0x7bedff,160,0,8,2.1)
- instances(scene,cube,steel,150,(o,i)=>{let a=i*2.4,d=18+r()*33;if(sin(a)>0&&cos(a)>-.48&&cos(a)<.29)d+=27;o.position.set(cos(a)*d,-.4,sin(a)*d);o.scale.set(.7,2+r()**3*27,.75);o.rotation.z=.17})
+ seaWall(scene,u)
  let dust=clouds(tower,u,5700,(add,i)=>{let a=r()*tau,d=2+r()*4;add(d*cos(a),r()*9,d*sin(a),i%2?0x62dfff:0xffb563,.84,.046*r(),r())},'p.y=mod(p.y+t*seed,10.);p.xz*=rot(t*.19);b*=sin(p.y*.314);')
  for(let j=0;j<8;j++){
  let arc=group(deep,0,-8.3-j*.76,-8.3);arc.rotation.x=pi*.5
@@ -94,20 +116,21 @@ export function thalassa(scene,u){
  }
 }
 export function cathedral(scene,u){
- const r=rng(93),vault=group(scene),metal=material(0xb9864b),blue=material(0x30475d),light=glow(0xffcc76)
+ const migration=soundings(scene,u),r=rng(93),vault=group(scene),metal=material(0xb9864b),blue=material(0x30475d),light=glow(0xffcc76)
  scene.fog=new T.FogExp2(0x063354,.094);scene.background=new T.Color(0x050a17)
  let box=new RoundedBoxGeometry(1,1,1,1,.08)
  const shells=[]
  for(let j=0;j<14;j++){
+ if(j===2)continue
  let bay=group(vault,0,0,-j*5),wheel=group(bay)
  shells.push(wheel)
  for(let [rr,th,m,z] of [[5,.22,blue,0],[4.76,.071,metal,0],[4.66,.019,light,0],[5.5,.12,metal,1.4],[6.4,.32,blue,2.5]]){
  let h=ring(bay,rr,th,m);h.position.z=z}
  instances(wheel,box,metal,90,(o,i)=>{let a=i*tau/90;o.position.set(4.42*cos(a),4.42*sin(a),0);o.rotation.z=a;o.scale.set(i%5?.45:1.05,.138,.35);return i%5?0xad8162:0xffdda4})
- instances(bay,box,blue,36,(o,i)=>{let a=i*tau/36;o.position.set(5.57*cos(a),5.57*sin(a),-2.5);o.rotation.set(0,i%2?.18:-.18,a,'ZYX');o.scale.set(.36,.42,5.6)})
+ instances(bay,box,blue,36,(o,i)=>{let a=i*tau/36;if(j===1&&cos(a)>0)a+=pi;o.position.set(5.57*cos(a),5.57*sin(a),-2.5);o.rotation.set(0,i%2?.18:-.18,a,'ZYX');o.scale.set(.36,.42,5.6)})
  }
- instances(scene,box,metal,5300,(o,i)=>{let a=i*2.4,d=6+r()*1.4;o.position.set(d*cos(a),d*sin(a),5-r()*75);o.rotation.z=a;o.scale.set(.5,.18+r()*.64,.17+r()*2.1)})
- instances(scene,box,light,270,(o,i)=>{let a=i*tau/18;o.position.set(5.27*cos(a),5.27*sin(a),-Math.floor(i/18)*5);o.scale.set(.035,.035,3.7)})
+ instances(scene,box,metal,5300,(o,i)=>{let a=i*2.4,d=6+r()*1.4;let z=5-r()*75;if(z< -4&&z> -16&&cos(a)>.04)z-=20;o.position.set(d*cos(a),d*sin(a),z);o.rotation.z=a;o.scale.set(.5,.18+r()*.64,.17+r()*2.1)})
+ instances(scene,box,light,270,(o,i)=>{let a=i*tau/18;o.position.set(5.27*cos(a),5.27*sin(a),-Math.floor(i/18)*5);o.scale.set(.035,.035,o.position.z>=-15&&o.position.z<=-5?.001:3.7)})
  let cogs=group(scene,0,0,-62.4)
  for(let i=0;i<4;i++){
  let rim=ring(cogs,.69+i*.71,.033,i%2?light:metal)
@@ -153,8 +176,8 @@ export function cathedral(scene,u){
  let pilot=lamp(scene,0xff9232,117,0,0,0),back=lamp(scene,0x59ccff,140,0,0,-4)
  clouds(scene,u,14000,(a,i)=>a(r()*10-5,r()*10-5,-r()*70,0xffcc72,r(),.05*r(),r()),'p.xy*=rot(t*.15*seed);')
  return t=>{
- scene.fog.color.set(0x063354).lerp(new T.Color(0x091325),smooth(t,0,33));scene.fog.density=.094-.03*smooth(t,0,32);eye.visible=t>50&&t<61.48;eye.scale.y=.001+.999*smooth(t,50,53.5)*(1-.95*(smooth(t,56.16,56.39)-smooth(t,56.39,56.69)))
- let f=rail(t,[[0,0,0,7,0,0,0,0],[12,2,2,-3,0,0,-12,.69],[19,2.21,.26,-8.7,4.35,0,-10.65,1.18],[27,1,-2,-14,0,0,-24,.05],[41,-1,1,-41,0,0,-61,-1.25],[49,0,-.4,-54,0,0,-62,.03],[55,.17,.14,-54.86,0,0,-62,0],[59,0,0,-58,0,0,-62,0],[64,0,0,-66,0,0,-72,0]])
+ migration(t);scene.fog.color.set(0x063354).lerp(new T.Color(0x091325),smooth(t,0,33));scene.fog.density=.094-.03*smooth(t,0,32);eye.visible=t>50&&t<61.48;eye.scale.y=.001+.999*smooth(t,50,53.5)*(1-.95*(smooth(t,56.16,56.39)-smooth(t,56.39,56.69)))
+ let f=rail(t,[[0,0,0,7,0,0,0,0],[10,.44,.23,-3,1,.32,-10,.27],[14,1.05,.41,-6.2,5.14,.58,-11,.08],[18,1.42,.28,-9.43,10,.17,-10.86,-.04],[22,1.92,-.13,-10.2,9.,.17,-9.81,-.10],[26,.75,-.85,-12,1,.24,-22,-.015],[30,0,-1.6,-17,0,0,-27,.05],[41,-1,1,-41,0,0,-61,-1.25],[49,0,-.4,-54,0,0,-62,.03],[55,.17,.14,-54.86,0,0,-62,0],[59,0,0,-58,0,0,-62,0],[64,0,0,-66,0,0,-72,0]])
  cogs.rotation.z=t*.61;cogs.scale.setScalar(1.-smooth(t,49,54));pilot.position.set(2*cos(t*.37),2*sin(t*.37),f[2]-2);back.position.z=f[2]-9
  shells.forEach((o,i)=>o.rotation.z=(i%2?1:-1)*(t*.23+smooth(t,24,41)*5))
  vanes.forEach((v,i)=>{let k=smooth(t,46+i*.2,52+i*.2)-smooth(t,57,60);v.position.x=6.9-2.98*k;v.rotation.z=.39*k;v.position.z=i*.11})

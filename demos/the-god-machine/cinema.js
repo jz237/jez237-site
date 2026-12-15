@@ -1,11 +1,13 @@
-import {umbra,fold,arbor} from "./beyond.js?v=51"
-import {larvae} from "./lives.js?v=5"
-import {T,V,smooth} from './atelier.js?v=5'
-import {periapsis} from './orbit.js?v=5'
-import {thalassa,cathedral} from './worlds.js?v=5'
-import {traverse} from './lowpass.js?v=5'
-import {eons} from './eons.js?v=5'
-import {builders} from './builders.js?v=5'
+import * as audio from './music.js?v=60'
+import {flight} from './flight.js?v=60'
+import {umbra,fold,arbor} from "./beyond.js?v=60"
+import {larvae} from "./lives.js?v=60"
+import {T,V,smooth} from './atelier.js?v=60'
+import {periapsis} from './orbit.js?v=60'
+import {thalassa,cathedral} from './worlds.js?v=60'
+import {traverse} from './lowpass.js?v=60'
+import {eons} from './eons.js?v=60'
+import {builders} from './builders.js?v=60'
 const acts=[periapsis,traverse,thalassa,cathedral,larvae,eons,builders,umbra,fold,arbor]
 const overlaps=[2,2,2,2,4.1,2,2,2,3.5,2]
 export const starts=[46,98,142,186,232,261,305,366,430,494,558]
@@ -14,6 +16,7 @@ export function cinema(renderer,original,post,sets){
  let live=new Map(),angle=0,turn=0,zoom=1,last=-1
  function drop(index){
  let view=live.get(index);if(!view)return
+ view.scene.userData.dispose?.()
  let set=new Set()
  view.scene.traverse(o=>{if(o.isInstancedMesh)set.add(o);if(o.geometry&&!o.userData.shared)set.add(o.geometry);if(o.material&&!o.userData.original)set.add(o.material)})
  set.forEach(a=>a.dispose());live.delete(index)
@@ -50,13 +53,17 @@ export function cinema(renderer,original,post,sets){
  }
  function reset(){angle=turn=0;zoom=1}
  return {prime,dispose(){for(let k of live.keys())drop(k);last=-1;reset()},drag(dx,dy){angle-=dx*.005;turn=Math.max(-1.47,Math.min(1.47,turn+dy*.005))},zoom(f){zoom=Math.max(.07,Math.min(6,zoom*f))},reset,
- draw(t,quality,phase,gaze,prologue){
+ draw(t,quality,phase,gaze,prologue,dt=.016){
  let i=actAt(t)
  if(last!==i){reset();last=i}
  let m=i<9?(t-starts[i+1]+overlaps[i+1])/overlaps[i+1]:0
  for(let k of live.keys())if(k!==i&&k!==i+1)drop(k)
  let {scene,camera,focus}=i<0?prologue:make(i,t,phase,true,gaze)
  if(i<9&&m>-.97&&m<0)prime(i+1)
+ if(i>=0){
+ flight.pose(camera,i,dt);audio.position(camera,i,t)
+ if(flight.detached)focus=Math.min(3,focus)
+ }
  let next=m>0?make(i+1,t,phase,false,gaze):null
  renderer.info.reset()
  if(quality>.7||next||post.ultra)post(scene,camera,focus,.15,next,m,i+1)

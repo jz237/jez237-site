@@ -1,6 +1,7 @@
-import {T,V,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng} from './atelier.js?v=5'
-import {land,stone} from './regolith.js?v=5'
-import {basin,N,B,step,track} from './geology.js?v=5'
+import {bridges,relic} from './span.js?v=60'
+import {T,V,tau,pi,cos,sin,shader,sky,smooth,rail,group,instances,obj,glow,material,ring,lamp,rng} from './atelier.js?v=60'
+import {land,stone} from './regolith.js?v=60'
+import {basin,N,B,step,track} from './geology.js?v=60'
 const vert=`
 varying vec3 W,N;
 void main(){
@@ -14,7 +15,7 @@ const frag=`
 uniform sampler2D rock;
 varying vec3 W,N;
 void main(){
- vec3 L=normalize(vec3(-1.,.29,-.37)),V=normalize(cameraPosition-W);
+ vec3 L=normalize(vec3(-1.,.39,-.63)),V=normalize(cameraPosition-W);
  vec2 uv=(W.xz+vec2(50.,62.))*.01;
  vec2 tex=texture2D(rock,uv).rg;
  vec3 n=normalize(N);
@@ -36,6 +37,10 @@ void main(){
  float arm=ramp(.88,.998,cos(6.*tooth+.09*t))*ramp(6.,5.,hub);
  float brass=ramp(.44,.09,abs(hub-5.4))+.8*ramp(.25,.08,abs(hub-4.7))+ramp(1.43,1.1,hub)+arm;
  shadow*=1.-.89*sat(brass)*ramp(8.,13.,t)*ramp(24.,20.,t);
+ float eclipse=ramp(10.,14.3,t)*(1.-ramp(21.,27.,t));
+ float bridge=exp(-pow(abs(W.z-8.8+.28*W.x)*.69,4.))+exp(-pow(abs(W.z+.81-.25*W.x)*.76,4.));
+ shadow*=1.-.85*sat(bridge)*ramp(3.,.45,W.y);
+ shadow*=1.-.97*eclipse;
  float ndl=max(0.,dot(n,L));
  float polish=pow(max(0.,dot(n,normalize(V+L))),32.)*sand;
  vec3 gravel=mix(vec3(.076,.093,.12),vec3(.44,.37,.31),smoothstep(.22,.73,layer));
@@ -43,6 +48,7 @@ void main(){
  vec3 c=(gravel*ndl+.23*polish)*vec3(2.48,1.79,1.11)*shadow;
  c+=gravel*vec3(.134,.199,.273)*(.26+.69*n.y)*tex.g*tex.g;
  c+=vec3(.096,.047,.018)*gravel*max(0.,-dot(n,L));
+ c+=eclipse*gravel*(vec3(.028,.078,.18)+vec3(.87,.37,.078)*exp(-abs(W.x-.21*sin(W.z*2.5))*2.)*exp(-abs(W.z-29.+1.44*t)*.42))*(.86+.59*grain);
  float radial=length(W.xz+vec2(0,23));
  float az=atan(W.x,W.z+23.);
  float mark=exp(-abs(radial-8.4)*19.)+exp(-abs(radial-6.91)*22.)+pow(.5+.5*cos(6.*az),120.)*ramp(11.,7.,radial);
@@ -57,7 +63,7 @@ export function traverse(scene,u){
  g.computeVertexNormals()
  let mat=shader({...u,rock:{value:tex}},vert,frag)
  mat.addEventListener('dispose',()=>tex.dispose())
- obj(scene,g,mat)
+ obj(scene,g,mat);bridges(scene,mat,sample)
  for(let j=0;j<10;j++){
  let list=debris.filter((a,i)=>i%10===j)
  instances(scene,stone(j*139+17,j%3,j%3?1:2),mat,list.length,(o,i)=>{
@@ -65,13 +71,14 @@ export function traverse(scene,u){
  })}
  sky(scene,u,`
  void main(){
- vec3 p=normalize(ray),sun=normalize(vec3(-1.,.29,-.37)),q=normalize(vec3(.16,.433,-1.));
+ vec3 p=normalize(ray),sun=normalize(vec3(-.64+.439*ramp(6.,16.,t),.246,-1.)),q=normalize(vec3(.16,.433,-1.));
+ float occult=ramp(.49,.46,length(cross(q,sun)));
  vec3 color=vec3(.002,.004,.014)+stars(p)*1.32;
  float d=length(p-sun);
  color+=vec3(1.,.62,.3)*(.0025/(.00053+d*d)+3.*ramp(.047,.032,d));
  vec3 v=p-q*dot(p,q);float h=dot(v,v);float R=.475;
  vec3 n=normalize(v-q*sqrt(max(.0,R*R-h)));
- float lam=dot(n,sun),rim=pow(1.-abs(dot(n,p)),2.);
+ float lam=dot(n,normalize(vec3(-1.,.44,-.29))),rim=pow(1.-abs(dot(n,p)),2.);
  float z=n.y+.33*n.x+.08*fb(n*8.+t*.009);
  float w=fb(n*6.+vec3(z*25.,t*.009,0.));
  vec3 jove=mix(vec3(.022,.09,.16),vec3(.98,.74,.49),smoothstep(.19,.85,w+.14*sin(z*59.)));
@@ -82,6 +89,8 @@ export function traverse(scene,u){
  float depth=dot(p,q)-sqrt(max(0.,R*R-h));
  vec3 world=jove*(.045+sat(lam)*.84)*(.78+.22*cos(z*113.)) +rim*vec3(.17,.54,.95)*(.29+sat(lam));
  color=mix(color,world,ramp(R*R+.0007,R*R,h)*step(0.,dot(p,q)));
+ float halo=exp(-88.*abs(h-R*R));
+ color+=vec3(1.,.69,.3)*halo*exp(-d*7.)*(3.+5.*occult)*step(0.,dot(p,q));
  color+=vec3(.26,.52,1.)*exp(-124.*abs(h-R*R))*.22*step(0.,dot(p,q));
  float rings=ramp(.551,.575,band)*ramp(.92,.88,band)*(1.-ramp(.014,.005,abs(band-.71)))*(1.-ramp(.005,.002,abs(band-.822)));
  float strands=noise3(vec3(163.*band,1.,1.))*.47+noise3(vec3(573.*band,0.,0.))*.31+.18*cos(band*51.);
@@ -90,6 +99,7 @@ export function traverse(scene,u){
  color=mix(color,vec3(.86,.71,.51)*ice*(.18+sunlight),sat(ice*1.43)*max(step(R*R,h),step(plane,depth)));
  gl_FragColor=vec4(color,1.);`)
  let site=group(scene,0,0,-23),brass=material(0xc3884e),coal=material(0x262634),vein=glow(0xffb05d)
+ let moveRelic=relic(site)
  let arch=group(site);arch.rotation.set(-1.34,.11,.37)
  for(let j=0;j<5;j++)ring(arch,7+j*.22,j%2?.12:.034,j%2?coal:brass)
  instances(arch,new T.BoxGeometry,brass,256,(o,i)=>{
@@ -142,9 +152,9 @@ export function traverse(scene,u){
  let height=z=>{let h=-50;for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++)h=Math.max(h,sample(track(z+i*.25)+j*.31,z+i*.25));return h}
  let frames=[]
  for(let i=0;i<=26;i++){
- let z=29-i*1.44,x=track(z),rise=18*(1-smooth(i,0,10))+smooth(i,19,26)*6
- let y=height(z)+1.16+.19*sin(i*.49)+rise-.65*smooth(i,9,13)*smooth(i,21,18)
- frames.push([i,x,y,z,track(z-3)*.63,height(z-4)+1.61+rise*.35,z-7,-.10*cos(z*.17)])
+ let z=29-i*1.44,x=track(z),rise=18*(1-smooth(i,0,10))+smooth(i,21,26)*6
+ let y=height(z)+1.16+.16*sin(i*.49)+rise-.85*smooth(i,9,13)*smooth(i,21,18)
+ frames.push([i,x,y,z,track(z-4)*.88,height(z-4)+1.31+rise*.35-.74*smooth(i,16,19)*(1-smooth(i,20,22)),z-6.2,-.145*cos(z*.17)])
  }
  for(let i=1;i<26;i++){frames[i][5]=.4*frames[i][5]+.3*(frames[i-1][5]+frames[i+1][5]);frames[i][2]=Math.max(frames[i][2]-.11,.26*frames[i][2]+.37*(frames[i-1][2]+frames[i+1][2]))}
  frames.push([30,5,12,-16,0,2,-23,.22],[34,1,22,-22,0,2,-23,.76],[37,-4,13,-18,0,1,-23,.34],[40,-1,4.8,-17,0,2.5,-23,.16],[44,.01,2.45,-20.8,0,2.4,-23,0])
@@ -162,7 +172,7 @@ export function traverse(scene,u){
  return v.map(x=>x/sum)
  })
  return t=>{
- diamond.visible=t>14;diamond.rotation.y=t*.37-.27*(t-38)*smooth(t,37,42);fire.intensity=2+smooth(t,29,40)*124
+ moveRelic(t);diamond.visible=t>14;diamond.rotation.y=t*.37-.27*(t-38)*smooth(t,37,42);fire.intensity=2+smooth(t,29,40)*124
  arch.rotation.z=.12+t*.01;arch.rotation.x=-1.34+smooth(t,27,41)*1.49
  arch.position.y=smooth(t,27,38)*2.9
  let n=Math.min(880,Math.max(0,t*20)),i=Math.floor(n),a=trackPoints[i],b=trackPoints[Math.min(880,i+1)]

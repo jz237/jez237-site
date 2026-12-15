@@ -1,5 +1,5 @@
-import {build} from './machine.js?v=51'
-import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=5'
+import {build} from './machine.js?v=60'
+import {T,V,tau,pi,sin,cos,rng,group,obj,shader,sky,rail,clouds,instances,ring,glow,lamp,material,smooth,wire} from './atelier.js?v=60'
 // Adaptive ray bending, disc crossings and asymmetric emission; artistic metric, not a GR solver.
 export function umbra(scene,u){
  sky(scene,u,`

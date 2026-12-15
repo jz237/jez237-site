@@ -1,4 +1,4 @@
-import {group,bar,bolt,band,rim,wheel,steel,gold,brass,bronze,ink,black,PI} from './forge.js?v=5'
+import {ball,glass,group,bar,bolt,band,rim,wheel,steel,gold,brass,bronze,ink,black,PI} from './forge.js?v=60'
 export function escapement(root){
  const mount=group(root,0,-1.55,.794),fork=group(mount),escape=group(mount,0,.498,0)
  wheel(escape,18,brass,.026)
@@ -14,6 +14,23 @@ export function escapement(root){
  bolt(fork,s*.155,.205,.047,.023)
  }
  band(mount,.09,.06,.11,0,brass);rim(mount,.069,.008,.06,gold);bolt(mount,0,0,.072,.054,steel)
+ // The jeweled endstone: ruby inside a knurled chaton with two retaining dogs.
+ band(mount,.053,.029,.036,.097,bronze);rim(mount,.054,.0026,.118,gold)
+ rim(mount,.036,.004,.114,brass)
+ ball(mount,black,0,0,.11,.035).scale.z=.012
+ ball(mount,glass,0,0,.113,.033).scale.z=.018
+ const ruby=ball(mount,glass.clone(),0,0,.117,.028)
+ ruby.material.color.set(0xb61137);ruby.material.opacity=.87;ruby.scale.z=.016
+ for(let n=0;n<32;n++){
+  let r=group(mount);r.rotation.z=n*PI/16
+  bar(r,n%4?brass:gold,.045,0,.116,.009,.0025,.003)
+  if(n%16===0){bar(r,steel,.068,0,.105,.035,.013,.007);bolt(r,.077,0,.111,.009)}
+ }
+ for(let k=0;k<18;k++){
+  let f=group(escape);f.rotation.z=k*PI/9
+  bar(f,gold,.174,0,.055,.031,.005,.004)
+  if(k%3===0)bolt(f,.139,0,.045,.015,steel)
+ }
  let plate=group(root,.233,-1.548,.724);plate.rotation.z=.15
  bar(plate,bronze,0,0,0,.286,.15,.077)
  bar(plate,brass,0,0,.044,.275,.138,.022)

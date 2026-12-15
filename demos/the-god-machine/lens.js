@@ -1,3 +1,5 @@
+import {wetLens} from './tides.js?v=60'
+import {opticsSource} from './optics.js?v=60'
 import * as T from './vendor/three.module.js'
 // Depth-dependent aperture, soft highlight scatter and peripheral falloff.
 export function optics(renderer){
@@ -5,12 +7,14 @@ export function optics(renderer){
  const target=new T.WebGLRenderTarget(1,1,{type:ext?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(1,1),samples:2})
  const second=target.clone()
  const screen=new T.Scene,cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
- let u={enhanced:{value:0},future:{value:second.texture},blend:{value:0},which:{value:0},color:{value:target.texture},depth:{value:target.depthTexture},focus:{value:10},near:{value:0},far:{value:250},pixel:{value:new T.Vector2()},blur:{value:1}}
+ let u={beacon:{value:new T.Vector3()},moment:{value:0},lensSize:{value:new T.Vector2()},enhanced:{value:0},future:{value:second.texture},blend:{value:0},which:{value:0},color:{value:target.texture},depth:{value:target.depthTexture},focus:{value:10},near:{value:0},far:{value:250},pixel:{value:new T.Vector2()},blur:{value:1}}
  screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`
  varying vec2 v;uniform sampler2D color,depth,future;uniform float blend,which,enhanced;uniform float focus,near,far,blur;uniform vec2 pixel;
+ ${opticsSource}
+ ${wetLens}
  void main(){
  float z=near*far/(far-texture2D(depth,v).r*(far-near));
- float coc=blur*smoothstep(.07,.82,abs(focus/z-1.))*4.;
+ float coc=blur*smoothstep(.094,.82,abs(focus/z-1.))*(4.1+enhanced*2.6);
  vec3 c=texture2D(color,v).rgb;vec3 bloom=vec3(0.);
  float shade=0.;
  vec2 a=vec2(1.,0.);
@@ -25,28 +29,9 @@ export function optics(renderer){
  }
  vec2 q=v-.5;
  vec3 hdr=c/13.*(1.-.043*shade)+bloom*.013;
- if(enhanced>.5&&z<far*.94){
- // View-space contact shadows and grazing reflections traced against the actual depth buffer.
- vec3 here=vec3(q*vec2(pixel.y/pixel.x,1.)*.85*z,-z);
- vec3 n=normalize(cross(dFdx(here),dFdy(here)));
- vec3 path=reflect(normalize(here),n);
- float confidence=0.,obscure=0.;
- for(int i=1;i<=16;i++){
- float t=float(i)/16.;
- vec2 p=v+pixel*vec2(-.78,.62)*t*39.;
- float occ=near*far/(far-texture2D(depth,p).r*(far-near));
- float rel=(z-occ)/z;
- obscure+=smoothstep(.004,.026,rel)*(1.-smoothstep(.045,.14,rel))*(1.-t);
- vec3 test=here+z*(.012+t*t*.41)*path;
- vec2 uv=.5+test.xy/(-test.z*.85*vec2(pixel.y/pixel.x,1.));
- float dist=near*far/(far-texture2D(depth,uv).r*(far-near));
- float hit=((-test.z)-dist)/z;
- if(hit>0.&&hit<.041&&confidence==0.&&max(abs(uv.x-.5),abs(uv.y-.5))<.481&&path.z<.26){
- confidence=.077*(1.-t)*pow(1.-abs(dot(n,normalize(here))),1.25);
- hdr+=confidence*min(vec3(3.),texture2D(color,uv).rgb);
- }}
- hdr*=1.-.032*obscure;
- }
+ if(enhanced>.5&&z<far*.94)hdr=mirrors(hdr,v,z);
+ if(beacon.z>.025)hdr+=shafts(v);
+ if(moment>142.&&moment<184.)hdr=waterGlass(hdr,v);
  if(blend>0.){
  vec2 p=q*vec2(pixel.y/pixel.x,1.);float a=atan(p.y,p.x);float progress=blend*blend*(3.-2.*blend);
  float d=length(p)/(length(vec2(pixel.y/pixel.x,1.))*.5);
@@ -80,8 +65,19 @@ export function optics(renderer){
  }`})))
  const post=(scene,camera,focus,amount,next,m=0,index=0)=>{
  let w=renderer.domElement.width,h=renderer.domElement.height
+ u.moment.value=post.clock??-1
+ let d=2*Math.tan(camera.fov*Math.PI/360)
+ u.lensSize.value.set(d*camera.aspect,d)
+ let b=u.beacon.value,time=u.moment.value
+ if(time<19){
+  const k=T.MathUtils.smoothstep(time,2.6,4.48)*(1-T.MathUtils.smoothstep(time,7.35,9))
+  b.set(2,13,-27).lerp(new T.Vector3(1.38+4.6*(time-3.55)/4,-.43,.31),k).project(camera)
+  let q=b.z>1||b.z< -1?0:(1-T.MathUtils.smoothstep(time,17.,19.))
+  b.set(b.x*.5+.5,b.y*.5+.5,q*(.78+1.3*k))
+ }else b.set(.5,.5,0)
  u.enhanced.value=post.ultra?1:0;u.blend.value=Math.max(0,m);u.which.value=index;u.far.value=camera.far
- if(next){second.setSize(w,h);renderer.setRenderTarget(second);renderer.render(next.scene,next.camera)}
+ scene.userData.prepare?.(renderer,camera,post.ultra)
+ if(next){next.scene.userData.prepare?.(renderer,next.camera,post.ultra);second.setSize(w,h);renderer.setRenderTarget(second);renderer.render(next.scene,next.camera)}
  target.setSize(w,h);u.pixel.value.set(1/w,1/h);u.near.value=camera.near;u.focus.value=focus;u.blur.value=amount
  renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(screen,cam)
  }
@@ -91,6 +87,10 @@ export function optics(renderer){
  renderer.setRenderTarget(target)
  renderer.compileAsync(scene,camera).catch(()=>{})
  }finally{renderer.setRenderTarget(old)}
+ }
+ post.quality=extreme=>{
+  let n=extreme?4:2
+  for(let rt of [target,second])if(rt.samples!==n){rt.dispose();rt.samples=n}
  }
  return post
 }
