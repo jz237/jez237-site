@@ -44460,5 +44460,24 @@
       },
       "group": "insects"
     }
+  },
+  {
+    "id": "2026-12-16-retro-tech-ad-retro-ad-robot-vacuum-1896",
+    "title": "Retro Ad: Robot Vacuum (1896)",
+    "tests": "{\"non_factual_series\": true, \"era\": \"1896\", \"medium\": \"engraved mail-order catalogue\", \"uniqueness\": \"Unused robot vacuum subject; black-ink Victorian cutaway contrasts prior 1928 cloud-storage ad.\"}; archive_slot=2026-12-16T00:20; concept=parlor-beetle-autonomous-vacuum-victorian-catalogue; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: robot vacuum — Parlor Beetle",
+    "prompt": "Create a finished fictional 1896 mail-order catalogue advertisement for a modern autonomous robot vacuum translated into late-Victorian design. This is a non-factual anachronistic artwork, not a historical facsimile of a real company. Portrait-format single printed catalogue leaf filling the image, seen straight on, with exceptionally beautiful black-ink copperplate and wood engraving on warm ivory paper, restrained foxing at the margins, subtle pressure marks and fine dense parallel hatching. No color accents: charcoal-black ink and aged cream, crisp legible typography. No computer screen, framing device, hands holding the page, or modern advertising graphics.\n\nThe dominant central illustration occupies roughly two thirds of the leaf: a beetle-shaped low, round brass-and-ebony domestic vacuum moving beneath the carved leg of a Victorian settee, gathering tiny crumbs from a patterned carpet edge. The futuristic self-guidance is interpreted as an elegant brass sensing turret, neatly hidden wheels, a delicate front bumper, and a mechanically fanciful but carefully drafted suction fan and dust drawer. Its form must clearly read as a compact self-moving floor vacuum, NOT a walking insect or an upright cleaner. A sweeping engraved cutaway opens one side of the machine to show the fan, dust chamber, drive wheels and decorative clockwork under a polished metal shell, with exquisite machinery linework. A light curved dotted path shows it turning around a chair leg. A full-length female householder in a high-necked 1890s day dress appears smaller at the right, comfortably reading a letter beside a fern, not operating the appliance. Deep engraved shadows ground the machine on the floor; leave quiet ivory above and around the main headline. A small lower-left oval study shows the pull-out dust drawer beside a gloved hand. Use a curving decorative rule, thin filigree corner flourishes, an ornate initial and tasteful mixed-size serif lettering without cluttering the hero image. This should look like sincere premium household machinery salesmanship, not a modern infographic grid.\n\nAll large lettering must be spelled exactly as quoted here. At top in handsome condensed engraved capitals: \"THE PARLOR BEETLE\". Below in smaller serif type: \"The Self-Guiding Carpet Sweeper\". Under the illustration a concise large sales line: \"It Finds the Crumbs Whilst You Rest.\" A small illustrated price cartouche reads \"Complete, $18.50\". Below it the short readable body copy says: \"A marvel of orderly housekeeping. Glides beneath the furniture, gathers the day's crumbs, and returns to its resting stand. Dust drawer withdraws in an instant.\" The bottom ordering line reads \"Write for Illustrated Circular No. 42\" and the fictional maker's imprint is \"BELLWETHER DOMESTIC WORKS\" with \"Boston, Mass.\" underneath. Near the cutaway, only three discreet tiny engraved callouts: \"Dust Drawer\", \"Suction Fan\", \"Guiding Wheel\". Integrate them with fine leader lines without crossing text. Add a modest small-print footer \"An imagined advertisement\". No other brand names, trademarks or real company identities. No postal ZIP codes or modern web addresses. Carefully balanced negative space, believable 1890s type and printing texture, tactile paper, astonishingly fine mechanical engraving, humor conveyed entirely through serious period salesmanship. Render the actual complete advertisement artwork, not instructions for designing one.",
+    "image": "images/2026-12-16-retro-tech-ad-retro-ad-robot-vacuum-1896.jpg",
+    "thumb": "thumbs/2026-12-16-retro-tech-ad-retro-ad-robot-vacuum-1896.webp",
+    "color": "#b3a38b",
+    "date": "2026-12-16",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "parlor-beetle-autonomous-vacuum-victorian-catalogue",
+      "imageSha256": "c3dd7f214005951fe1dc120b475a8d4470587d0af110ccacda6ee0849ba2375d",
+      "imageDHash": "a4a28698d498a870"
+    }
   }
 ]
