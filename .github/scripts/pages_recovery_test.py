@@ -22,13 +22,18 @@ class PagesRecoveryTests(unittest.TestCase):
     def test_cancelled_allows_one_retry(self):
         self.assertEqual(decision({'status': 'deployment_cancelled'}), 'retry')
 
+    def test_backend_failure_allows_one_retry(self):
+        self.assertEqual(decision({'status': 'deployment_failed'}), 'retry')
+        self.assertTrue(final_success('failure', 'retry', 'success'))
+        self.assertFalse(final_success('failure', 'retry', 'failure'))
+
     def test_late_success_does_not_redeploy(self):
         self.assertEqual(decision({'status': 'succeed'}), 'success')
         self.assertTrue(final_success('failure', 'success', 'skipped'))
 
     def test_unknown_and_active_statuses_fail_closed(self):
         for status in ['deployment_queued', 'deployment_in_progress', 'syncing_files',
-                       'deployment_failed', 'unknown', '', None]:
+                       'unknown', '', None]:
             with self.subTest(status=status), self.assertRaises(ValueError):
                 decision({'status': status})
         for value in [None, [], 'succeed']:
