@@ -244,7 +244,7 @@ function preloadFlightEngine() {
   if(location.protocol!=="http:"&&location.protocol!=="https:")return;
   if(document.getElementById("astraEnginePreload"))return;
   const link=document.createElement("link");link.id="astraEnginePreload";
-  link.rel="preload";link.as="script";link.href="engine.js?v=pyre119";
+  link.rel="preload";link.as="script";link.href="engine.js?v=pyre120";
   document.head.append(link);
 }
 let firstBlastProfile=0;
@@ -394,7 +394,7 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
         setInterval(syncPilot,3000);
       }
     };
-    await script("engine.js?v=pyre119");
+    await script("engine.js?v=pyre120");
   } catch(e) {console.error(e);astraFail(e.message);}
 }
 
@@ -531,7 +531,7 @@ window.astraAutoStatus=(task,rooms,deaths,kills,pickups)=>{
   const remote=Module.arenaDemo&&(Module.arenaView|0)>0;
   if(!remote)$('autoTask').textContent=Module.autoPaused?'Paused':task;
   const level=Module.flightState?.level||Module.startLevel;
-  if(!remote)$('autoStats').textContent=Module.arenaDemo?`${window.astraCampaigns[Module.campaign].name} · ${window.astraCampaigns[Module.campaign].maps[level-1]} · ${kills} kills · ${deaths} deaths · 4 AI pilots`:`${window.astraCampaigns[Module.campaign]?.name||'Astra'} · L${level} · ${kills} kills · ${pickups} pickups · ${rooms} rooms${Module.demoArsenal?' · Full arsenal':''}`;
+  if(!remote)$('autoStats').textContent=Module.arenaDemo?`${window.astraCampaigns[Module.campaign].name} · ${window.astraCampaigns[Module.campaign].maps[level-1]} · ${kills} kills · ${deaths} deaths · 4 AI pilots`:`${window.astraCampaigns[Module.campaign]?.name||'Astra'} · L${level} · ${kills} kills · ${pickups} pickups · ${rooms} rooms${Module.demoArsenal?' · Full loadout':''}`;
   Module.autoStats={task,rooms,deaths,kills,pickups};
 };
 function pauseDemo(paused){

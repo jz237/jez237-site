@@ -5,6 +5,7 @@ static GLuint warm_astra_draw_pyro_program,warm_astra_draw_pyro_skin;static int 
  * the chase view). The ship's fragment shader comes from the page (pyro.js); these lines are added to
  * it when it is compiled, and it is used unchanged if its text is not the expected one. */
 object *astra_pyro_object;
+#include "astra_shield.inc"
 static float *ap_fine;static int ap_fine_count;static GLuint ap_hull_buffer; /* pyre117: the finer hull and its buffer */
 static GLint ap_lamp=-2,ap_lamp_color,ap_shot,ap_shot_color,ap_cinema;
 static int ov_nearest_lights(const vms_vector*,int,object*,float[4][4],float[4][4],float[4][4]);
@@ -107,6 +108,7 @@ static int warm_astra_draw_pyro(void){
         if(read_png("pyro-skin.png",&coat)){glGenTextures(1,&warm_astra_draw_pyro_skin);glBindTexture(GL_TEXTURE_2D,warm_astra_draw_pyro_skin);
           glTexImage2D(GL_TEXTURE_2D,0,GL_RGB,coat.width,coat.height,0,GL_RGB,GL_UNSIGNED_BYTE,coat.data);glGenerateMipmap(GL_TEXTURE_2D);free(coat.data);}
 
+    ap_warm_shield();
     return 1;
 }
 int astra_draw_pyro(g3s_lrgb light)
@@ -130,6 +132,7 @@ int astra_draw_pyro(g3s_lrgb light)
     glVertexPointer(3,GL_FLOAT,36,(void*)0);glColorPointer(4,GL_FLOAT,36,(void*)12);glTexCoordPointer(2,GL_FLOAT,36,(void*)28);
     glDrawArrays(GL_TRIANGLES,0,ap_fine_count);
     glDisableClientState(GL_VERTEX_ARRAY);glDisableClientState(GL_COLOR_ARRAY);glDisableClientState(GL_TEXTURE_COORD_ARRAY);glBindBuffer(GL_ARRAY_BUFFER,0);
+    ap_draw_shield(astra_pyro_object,axis,origin);
     static int reported;if(!reported){reported=1;EM_ASM(Module.hullTriangles=$0;,ap_fine_count/3);}
     glUseProgram(0);if(cull)glEnable(GL_CULL_FACE);if(!depth)glDisable(GL_DEPTH_TEST);
     EM_ASM(Module.pyroDraws=(Module.pyroDraws||0)+1);return 1;

@@ -35,15 +35,22 @@
     b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const buttons=all('[data-tab]'),n=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;tab(buttons[n].dataset.tab);buttons[n].focus();};
   });
   all('[data-go]').forEach(b=>b.onclick=()=>{tab(b.dataset.go);q('terminal').scrollIntoView({block:'start'});});
+  function syncDemoHint(){
+    const arena=window.astraCampaigns[q('campaign').value]?.arena;
+    q('demoModeHint').textContent=arena?'Normal arena pickups and damage. Choose your opponent skill above. Rotate your phone for the widest cockpit view.':
+      q('demoArsenal').checked?'Full loadout at launch and on respawn. Shields and ammo run down during play.':
+      'Standard start. Astra collects weapons and supplies in the mine.';
+  }
+  q('demoArsenal').addEventListener('change',syncDemoHint);
   function syncCampaign(){
     all('[data-campaign]').forEach(b=>{const active=b.dataset.campaign===q('campaign').value;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',active);});
     const c=window.astraCampaigns[q('campaign').value],arena=!!c?.arena;
     all('.selected-campaign').forEach(el=>el.textContent=c.name.toUpperCase());
     q('classicSettings').hidden=q('classicExplore').hidden=!arena;q('continueFlight').hidden=arena;
     q('watch').disabled=false;q('arenaDemoSettings').hidden=!arena;q('demoArsenal').closest('label').hidden=arena;
-    q('demoModeHint').textContent=arena?'Normal arena pickups and damage. Choose your opponent skill above. Rotate your phone for the widest cockpit view.':'Normal campaign weapons and pickups by default. Uses your selected difficulty. Rotate your phone for the widest cockpit view.';
+    syncDemoHint();
     q('watch').textContent=arena?'Watch AI arena battle →':'Watch live demo →';
-    q('panel-spectate').querySelector('.panel-description').textContent=arena?'Watch from the cockpit as Astra fights three AI pilots. Native weapons, shields, pickups and respawns. Pause, skip to the next arena, or return to Missions at any time.':'Watch a pilot track enemies, hold its aim and choose weapons for the fight. Use normal pickups, or opt into the full arsenal showcase.';
+    q('panel-spectate').querySelector('.panel-description').textContent=arena?'Watch from the cockpit as Astra fights three AI pilots. Native weapons, shields, pickups and respawns. Pause, skip to the next arena, or return to Missions at any time.':'Watch Astra dodge incoming fire, track moving robots and check the last place a target was seen.';
     if(arena){q('classicLevel').replaceChildren(...c.maps.map((name,i)=>new Option((i+1)+' · '+name,i+1)));q('classicInfo').textContent=c.name+' by '+c.author+' · Original layouts, pickups and spawn points.';q('classicCredits').href='classic-levels/'+q('campaign').value+'.txt';}
     syncPlayMode();
   }

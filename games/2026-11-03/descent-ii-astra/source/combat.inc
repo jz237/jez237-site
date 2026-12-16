@@ -114,6 +114,11 @@ int astra_robot_breakup(object *robot){
 /* pyre116: where the ship's hull has been hit, in the ship's own frame, for the burn marks drawn on it
  * (astra_pyro.inc) and the smoke it trails when badly damaged (astra_debris.inc). Display only. */
 static float astra_ship_hits[6][4],astra_ship_hit_dir[6][3];static fix64 astra_ship_hit_time[6];static unsigned astra_ship_hit_serial;static int astra_ship_hit_level=-999,astra_ship_hit_snapped[6];
+/* Keep the pulse separate from the persistent scorch marks. A volley refreshes
+ * the wave without stacking the brightness of several simultaneous impacts. */
+static int ap_pulse_slot,ap_pulse_signature;
+static unsigned ap_pulse_hits;
+static float ap_pulse_strength;
 static void astra_ship_hits_reset(void){memset(astra_ship_hits,0,sizeof astra_ship_hits);memset(astra_ship_hit_time,0,sizeof astra_ship_hit_time);memset(astra_ship_hit_snapped,0,sizeof astra_ship_hit_snapped);}
 static void astra_ship_hit(const object *player,const vms_vector *dir,fix damage){
     if(astra_ship_hit_level!=Current_level_num){astra_ship_hit_level=Current_level_num;astra_ship_hits_reset();}
@@ -131,6 +136,8 @@ static void astra_ship_hit(const object *player,const vms_vector *dir,fix damage
     astra_ship_hits[slot][0]=x;astra_ship_hits[slot][1]=y;astra_ship_hits[slot][2]=z;astra_ship_hits[slot][3]=fminf(1,fmaxf(astra_ship_hits[slot][3],0)+strength*.6f);
     astra_ship_hit_dir[slot][0]=dx0;astra_ship_hit_dir[slot][1]=dy0;astra_ship_hit_dir[slot][2]=dz0;astra_ship_hit_snapped[slot]=0;
     astra_ship_hit_time[slot]=GameTime64;
+    ap_pulse_slot=slot;ap_pulse_signature=player->signature;
+    ap_pulse_strength=strength;ap_pulse_hits++;
 }
 void astra_player_hit(object *player,object *killer,fix damage){
     if(damage<=0||!EM_ASM_INT(return !!Module.astra))return;

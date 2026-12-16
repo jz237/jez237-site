@@ -1817,3 +1817,30 @@ pyre119 (2026-12-15) fixes demo navigation, controls and checkpoint selection.
   old issue, start Counterstrike solo, wait for a checkpoint, save and return to
   Missions. Continue checkpoint should show Ahayweh Gate and load level 1.
   A failed storage read no longer clears the launcher's saved-flight indexes.
+
+pyre120 (2026-12-16) updates the live campaign demo.
+
+- Full loadout starts checked. At launch, mine entry and respawn Astra gets
+  200 shields and energy, the complete arsenal with level 6 quad lasers,
+  rack-capacity ammo, converter, headlight, full afterburner and Omega charge.
+  These supplies deplete normally. Keys, cloak and invulnerability are earned
+  in play. Clear the checkbox for a standard start. Solo, saved games,
+  recordings and arena inventories use their existing rules.
+- A hit lights a transparent geodesic shield on the player hull in chase
+  view. The pulse travels from the impact and fades over 0.96 game seconds.
+  Successive hits refresh it. The effect uses the hull transform and depth
+  test and respects the glare control. It does not change collision or damage.
+  The chase camera leaves more room for the shield and follows the nose in
+  combat so the action stays in view during a strafe.
+- The pilot evaluates nearby threats, leads moving targets using the selected
+  shot speed, and checks a briefly lost contact along its last observed course.
+  Actual firing still requires sight and a clear barrel. The lane test now
+  accounts for which bolts can pass through one another. The pilot breaks
+  away from rushes, compares escape paths across a volley, and tries another
+  approach when a passage stalls. It uses ordinary flight controls.
+- To check, watch Vertigo and Counterstrike in chase view. Module.demoLoadout
+  records the grant at spawn. Module.autoFlight reports live shields and energy.
+  Module.shipShield.frames advances during hits and stops after the fade.
+  Module.pilotIntent reports passes, breakaways, checks, reacquisitions and
+  dodges involving several shots. Test the unchecked option and AI arena
+  separately and confirm that neither gets a demo loadout.
