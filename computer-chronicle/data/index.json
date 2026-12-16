@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-16",
+      "historicDate": "1986-03-31",
+      "displayDate": "Week of March 31-April 6, 1986",
+      "edition": "Issue 192 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "The PC folds down for the journey.",
+      "leadHeadline": "IBM unveils the $1,995 PC Convertible",
+      "storyHeadlines": [
+        "IBM gives the AT 8MHz speed and a new 101-key keyboard",
+        "Ballyhoo takes the text adventure under the big top",
+        "DeluxePaint puts an artist’s studio inside the Amiga"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-03-31.jpg",
+      "thumb": "media/thumbs/1986-03-31.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-15",
       "historicDate": "1986-03-24",
       "displayDate": "Week of March 24-30, 1986",

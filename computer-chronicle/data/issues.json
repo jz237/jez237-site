@@ -9,6 +9,393 @@
         "secondary": "royal blue",
         "texture": "aged newsprint, column rules, slight ink bleed"
       },
+      "currentDate": "2026-12-16",
+      "historicDate": "1986-03-31",
+      "displayDate": "Week of March 31-April 6, 1986",
+      "edition": "Issue 192 - Weekly 1986 Computer & Culture Chronicle",
+      "sources": [
+        {
+          "title": "IBM unveils lap-top PC",
+          "url": "https://www.latimes.com/archives/la-xpm-1986-04-03-fi-2834-story.html",
+          "date": "1986-04-03"
+        },
+        {
+          "title": "IBM Announcement Letter 186-052",
+          "url": "https://minuszerodegrees.net/5170/doco/IBM%20Announcement%20Letter%20186-052.txt",
+          "date": "1986-04-02"
+        },
+        {
+          "title": "Billboard rock chart date page",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-05/",
+          "date": "1986-04-05"
+        },
+        {
+          "title": "Rock VF: Why Can’t This Be Love chart history",
+          "url": "https://www.rockvf.com/song.php?id=47830&title=Why+Can%27t+This+Be+Love+by+Van+Halen",
+          "date": "retrospective; peak 1986-04-05"
+        },
+        {
+          "title": "Domestic weekend box office",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1986/04/04",
+          "date": "1986-04-04/1986-04-06"
+        },
+        {
+          "title": "U.S. sees Libyan master plan in Berlin bombing",
+          "url": "https://www.latimes.com/archives/la-xpm-1986-04-06-mn-25007-story.html",
+          "date": "1986-04-06"
+        },
+        {
+          "title": "CRASH 28: News Input (excluded next-week event)",
+          "url": "https://www.crashonline.org.uk/28/news.htm",
+          "date": "1986-05; reports 1986-04-07"
+        },
+        {
+          "title": "Silent Service review",
+          "url": "https://www.atarimagazines.com/compute/issue71/review_silent_service.php",
+          "date": "1986-04"
+        },
+        {
+          "title": "DeluxePaint review",
+          "url": "https://www.atarimagazines.com/compute/issue71/review_deluxe_paint.php",
+          "date": "1986-04"
+        },
+        {
+          "title": "Infocom At The Big Top",
+          "url": "https://www.atarimagazines.com/compute/issue71/news_products_infocom_big_top.php",
+          "date": "1986-04"
+        },
+        {
+          "title": "IBM Personal Computing: Two Checkers and a Manager",
+          "url": "https://www.atarimagazines.com/compute/issue71/ibm_pc.php",
+          "date": "1986-04"
+        },
+        {
+          "title": "A Turning Point for Atari?",
+          "url": "https://www.atarimagazines.com/compute/issue71/electronics_show.php",
+          "date": "1986-04"
+        },
+        {
+          "title": "New Technologies: The Converging Digital Universe",
+          "url": "https://www.atarimagazines.com/compute/issue71/new_technologies.php",
+          "date": "1986-04"
+        },
+        {
+          "title": "Telecomputing: An April Trade Show Report (satire)",
+          "url": "https://www.atarimagazines.com/compute/issue71/telecomputing.php",
+          "date": "1986-04"
+        }
+      ],
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 192 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of March 31-April 6, 1986",
+        "price": "75 cents"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-03-31.jpg",
+        "alt": "Computer Chronicle front page for March 31-April 6, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "visualProfile": {
+        "tone": "Warm aged newsprint with red and blue section headers, halftones and dense columns",
+        "motifs": [
+          "IBM Convertible detachable LCD and twin small disk drives",
+          "Ballyhoo circus mystery",
+          "Amiga paint palette"
+        ],
+        "layout": "IBM portable is the stronger exact-week historical lead. Gaming circus sidebar prominent. Music and games are explicitly selections, not invented current rankings."
+      },
+      "layoutPlan": {
+        "leadPlacement": "IBM Convertible large halftone",
+        "secondaryRail": "Ballyhoo circus and DeluxePaint; verbatim story headlines and fixed-page jump lines"
+      },
+      "editorNote": "A briefcase computer joins the IBM family; the circus and the paint studio await at home.",
+      "morningLine": "The PC folds down for the journey.",
+      "lead": {
+        "headline": "IBM unveils the $1,995 PC Convertible",
+        "dek": "A detachable screen and smaller disks reshape the portable PC.",
+        "body": [
+          "Announced Wednesday, April 2; Donna K. H. Walters reported it April 3 in the Los Angeles Times. Store availability was expected the following month, not immediate shipment.",
+          "Briefcase-size, flip-up detachable LCD; under 13 pounds; 256KB internal memory; two 3½-inch 720KB drives. Can connect to standard monitors for desktop use. $1,995 announced price; analysts praised packaging but questioned price and LCD limitations.",
+          "IBM also announced upgraded AT and XT machines and cuts of 5–25% on many PC products; discontinued production of the older Portable PC.",
+          "Infocorp projected portable-market sales of $2.5 billion in 1986 versus $887 million in 1985, explicitly contingent on IBM entering; these are period forecasts, not actual results."
+        ],
+        "confidence": "exact-date",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "stories": [
+        {
+          "headline": "IBM gives the AT 8MHz speed and a new 101-key keyboard",
+          "body": [
+            "IBM announcement letter 186-052 is dated April 2, 1986. Models 319 and 339 replace the 6MHz processor with an 8MHz Intel 80286; include 512KB planar RAM, 1.2MB floppy, 30MB fixed disk, and serial/parallel adapter.",
+            "Model 339 includes the Enhanced Personal Computer Keyboard: separate cursor and numeric sections, inverted-T arrows, 12 function keys and status lights; Model 319 retains the current AT keyboard.",
+            "Orders accepted immediately; systems and 128/640KB expansion option available now; 512KB/2MB memory option scheduled April 15. Compatibility is promised with most existing AT hardware/software, not all."
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "headline": "Ballyhoo takes the text adventure under the big top",
+          "body": [
+            "April COMPUTE!, page 119, describes Infocom’s Ballyhoo as a standard-level all-text interactive mystery. The player stays behind after a small-town circus performance and investigates the kidnapping of the circus owner’s daughter through puzzles among circus folk.",
+            "Listed for Apple II and Macintosh, Atari XL/XE and ST, Commodore 64/128 and Amiga, IBM PC and PCjr.",
+            "List price $39.95. This is April magazine availability coverage, not proof of an April release date."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            9
+          ]
+        },
+        {
+          "headline": "DeluxePaint puts an artist’s studio inside the Amiga",
+          "body": [
+            "Lee Noel’s April COMPUTE! review identifies Dan Silva as author and Electronic Arts as publisher. Minimum 256KB Amiga, 512KB recommended; introductory $79.95, regular $99.95.",
+            "320×200 mode supplies 32 simultaneous colors from 4,096; 640×200 and 640×400 modes use 16 colors.",
+            "Features include custom brushes drawn from any screen area, rotation/resizing, color cycling, blending, magnification, text and printer support. Reviewer finds 320×200 most practical; high-resolution mode slows and swaps modules even on a 512KB machine, and interlaced display jitters. Review criticizes incomplete documentation despite praising the program’s creative scope; do not turn review month into launch date."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            8
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Silent Service",
+          "summary": "Neil Randall reviews the Commodore edition of MicroProse’s WWII Pacific submarine simulation. Combines patrol maps, tactical plotting, instrument stations and action. Listed for C64/128 in 64 mode, Apple II 64KB, Atari 48KB, IBM PC with CGA and PCjr; disk required; joystick recommended. $34.95–$39.95 by version.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            7
+          ]
+        },
+        {
+          "title": "Ballyhoo",
+          "summary": "Infocom circus mystery, $39.95; listed platforms and premise in story candidate.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            9
+          ]
+        },
+        {
+          "title": "PC Convertible",
+          "summary": "April 2 announcement, $1,995; see lead for verified specs and prospective May availability.",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "title": "PC AT Models 319/339",
+          "summary": "8MHz 80286; 512KB RAM; 30MB disk; see IBM letter and companion story.",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "title": "Atari 1040ST",
+          "summary": "April COMPUTE! retrospective on January Winter CES: 1MB RAM, integrated double-sided drive, TOS in ROM, MIDI and GEM. Monochrome package $999.95; RGB package $1,199.95. These were earlier announcements, not April-week launches.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            11
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "DeluxePaint",
+          "detail": "Dan Silva / Electronic Arts; $79.95 introductory, $99.95 regular; Amiga 256KB minimum, 512KB recommended.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            8
+          ]
+        },
+        {
+          "name": "Turbo Lightning",
+          "detail": "Borland resident spelling checker with 83,000-word Random House disk dictionary and 50,000-word thesaurus; selectable smaller RAM dictionaries. $99.95.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            10
+          ]
+        },
+        {
+          "name": "Reference Set Version 1",
+          "detail": "Reference Software dictionary/thesaurus, $89.95; column reports approximately 20KB resident engine versus Lightning’s approximately 83KB.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            10
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Computer Games — April review selections, not sales ranks",
+          "items": [
+            "Silent Service — Neil Randall reviews the Commodore edition of MicroProse’s WWII Pacific submarine simulation. Combines patrol maps, tactical plotting, instrument stations and action. Listed for C64/128 in 64 mode, Apple II 64KB, Atari 48KB, IBM PC with CGA and PCjr; disk required; joystick recommended. $34.95–$39.95 by version.",
+            "Ballyhoo — Infocom circus mystery, $39.95; listed platforms and premise in story candidate."
+          ],
+          "sourceRefs": [
+            7,
+            9
+          ]
+        },
+        {
+          "label": "Top 5 Movies — April 4-6 weekend",
+          "items": [
+            "Police Academy 3: Back in Training",
+            "The Money Pit",
+            "Gung Ho",
+            "April Fool’s Day",
+            "The Color Purple"
+          ],
+          "sourceRefs": [
+            4
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "chart": "Billboard Album Rock Tracks (archive now calls it Mainstream Rock Airplay)",
+          "chartDate": "1986-04-05",
+          "rank": 1,
+          "title": "Why Can’t This Be Love",
+          "artist": "Van Halen",
+          "confidence": "exact-date",
+          "note": "Rock VF identifies US rock peak No.1 dated April 5. Billboard date page verified, but its fetch omitted ranked entries; no unverified lower rankings supplied.",
+          "sourceRefs": [
+            2,
+            3
+          ],
+          "song": "Why Can’t This Be Love"
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "IBM PC Convertible",
+          "price": "$1,995 announced base price, not an all-accessories desktop bundle.",
+          "note": "Contemporary announcement or April magazine coverage",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "IBM PC product cuts",
+          "price": "5–25% across many PC products; no unsupported individual post-cut price asserted.",
+          "note": "Contemporary announcement or April magazine coverage",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Atari 520ST packages",
+          "price": "$699 monochrome / $899 RGB suggested retail, each $100 lower; January CES news reported in April.",
+          "note": "Contemporary announcement or April magazine coverage",
+          "confidence": "same-month",
+          "sourceRefs": [
+            11
+          ]
+        },
+        {
+          "item": "Philips CD-ROM encyclopedia package",
+          "price": "$1,495 for CM100 drive / CM155 controller offering with Grolier Electronic Encyclopedia; April feature reports IBM-PC compatibility.",
+          "note": "Contemporary announcement or April magazine coverage",
+          "confidence": "same-month",
+          "sourceRefs": [
+            12
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Resident dictionaries compete for RAM",
+          "summary": "Borland resident spelling checker with 83,000-word Random House disk dictionary and 50,000-word thesaurus; selectable smaller RAM dictionaries. $99.95. Reference Software dictionary/thesaurus, $89.95; column reports approximately 20KB resident engine versus Lightning’s approximately 83KB.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            10
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "DeluxePaint: brushes without the cleanup",
+        "summary": "Dan Silva / Electronic Arts; $79.95 introductory, $99.95 regular; Amiga 256KB minimum, 512KB recommended.",
+        "tagline": "An Amiga canvas in color.",
+        "sourceRefs": [
+          8
+        ]
+      },
+      "market": {
+        "headline": "IBM tests the portable market",
+        "summary": "Infocorp projected portable-market sales of $2.5 billion in 1986 versus $887 million in 1985, explicitly contingent on IBM entering; these are period forecasts, not actual results.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "worldAnchor": {
+        "headline": "West Berlin discotheque bombing raises U.S.–Libya tensions",
+        "summary": "La Belle was bombed early Saturday April 5. April 6 reporting says Washington was assessing a response; an anonymous official alleged a Libyan pattern but admitted no specific evidence linking Libya to this bombing or the TWA explosion. Keep allegations attributed and do not anticipate the later U.S. air raid.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          5
+        ]
+      },
+      "bbsNote": {
+        "headline": "A modem makes portfolio updates routine",
+        "summary": "Donald B. Trivette’s April IBM Personal Computing column reports a real online-service workflow and actual observed expense, rather than a fictional BBS conversation.",
+        "posts": [
+          {
+            "topic": "Automatic market quotations",
+            "platform": "Dow Jones News/Retrieval / IBM PC",
+            "text": "MECA’s Managing the Market ($79.95) retrieves quotes into Andrew Tobias’ Managing Your Money portfolios and exports Lotus 1-2-3-readable files. Supports Hayes and Hayes-compatible modems plus other makes."
+          },
+          {
+            "topic": "Online cost diary",
+            "platform": "Dow Jones News/Retrieval",
+            "text": "Trivette reports updating about twelve stocks five days a week after 6 p.m. for less than $10 monthly. This is his usage report, not a universal tariff; package includes one hour of service."
+          }
+        ],
+        "sourceRefs": [
+          10
+        ]
+      },
+      "curiosity": {
+        "headline": "The psychic modem that knows a BBS is boring",
+        "summary": "April COMPUTE!’s telecomputing column is an April Fool’s spoof, not a product announcement.",
+        "detail": "Arlan/Arlon Levitan’s “An April Trade Show Report” invents COMMDECKS 85 aboard U.S.S. Flotsam and the Kreskin 2400, supposedly able to detect busy signals before dialing and reject uninteresting BBSs. The verified fact is that the magazine printed this joke. Never list these devices, prices or trade show as real hardware/news.",
+        "sourceRefs": [
+          13
+        ]
+      },
+      "gadgetWatch": {
+        "headline": "Toshiba and Polaroid promise instant pictures from television",
+        "summary": "April COMPUTE! reports a jointly introduced instant video film recorder accepting NTSC video, with digital freeze-field capture, preview and optional RGB computer input. Prints or slides depend on camera attachment; expected midyear, not verified shipped this week. No price supplied.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          12
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "No milestone: significant IBM announcement does not warrant era-defining-event status.",
+          "Underground check: searched April magazine piracy/copy-protection coverage and CRASH 27 scene/letters leads; no sufficiently verified dated scene event or named crew found, so undergroundCandidates omitted rather than padded.",
+          "No fabricated BBS posts: modemNotes posts are editorial digest entries, not historical user quotations.",
+          "Music coverage intentionally limited to verified No.1; exact-week game launches were not established, so gaming coverage is explicitly same-month."
+        ]
+      }
+    },
+    {
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "aged newsprint, column rules, slight ink bleed"
+      },
       "masthead": {
         "title": "Computer Chronicle",
         "subtitle": "Issue 191 - Weekly 1986 Computer & Culture Chronicle",

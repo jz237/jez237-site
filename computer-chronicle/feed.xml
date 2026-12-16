@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 15 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of March 31-April 6, 1986 — IBM unveils the $1,995 PC Convertible</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-03-31</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-03-31</guid>
+      <pubDate>Wed, 16 Dec 2026 12:00:00 GMT</pubDate>
+      <description>A detachable screen and smaller disks reshape the portable PC. Announced Wednesday, April 2; Donna K. H. Walters reported it April 3 in the Los Angeles Times. Store availability was expected the following month, not immediate shipment. Also this week: IBM gives the AT 8MHz speed and a new 101-key keyboard · Ballyhoo takes the text adventure under the big top · DeluxePaint puts an artist’s studio inside the Amiga.</description>
+    </item>
     <item>
       <title>Week of March 24-30, 1986 — Lord British asks role-players to do more than steal and fight</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-03-24</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-11-18</guid>
       <pubDate>Fri, 27 Nov 2026 12:00:00 GMT</pubDate>
       <description>Microsoft’s $99 graphical environment arrives November 20 after a long wait. Microsoft has shipped Windows, giving owners of DOS personal computers a new way to move among programs with menus, icons and a mouse. The November 20 retail arrival ends the wait that followed its original 1983 announcement. The first US retail revision is 1.01, part of the Windows 1.0 product family. Also this week: Kampfgruppe takes the gaming crown · Amiga puts color under the programmer’s control · Fastlink puts a premium price on speed.</description>
-    </item>
-    <item>
-      <title>Week of November 11-17, 1985 — Kampfgruppe wins Computer Gaming World’s first Game of the Year ballot</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-11-11</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-11-11</guid>
-      <pubDate>Thu, 26 Nov 2026 12:00:00 GMT</pubDate>
-      <description>SSI’s tactical simulation takes the overall prize in Computer Gaming World’s first annual awards. A specialist wargame has won the broadest honor in Computer Gaming World’s first annual awards. The November/December issue names SSI’s Kampfgruppe overall Game of the Year as well as the wargame winner. Gary Grigsby’s tactical simulation has carried its readership ballot beyond the boundaries of a single category. Also this week: Flat-rate experiments promise a cheaper evening on the modem · Amiga graphics: a palette becomes a programming challenge · PaperClip lets Atari owners work in two windows—and carries a hardware key.</description>
     </item>
   </channel>
 </rss>
