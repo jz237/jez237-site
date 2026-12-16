@@ -231,7 +231,7 @@ jobs:
         if: ${{ !cancelled() && steps.recovery.outputs.decision == 'retry' }}
         run: sleep 30
 
-      - name: Retry confirmed-cancelled Pages deployment once
+      - name: Retry a cancelled or failed Pages deployment once
         id: deployment_retry
         if: ${{ !cancelled() && steps.recovery.outputs.decision == 'retry' }}
         uses: actions/deploy-pages@v5

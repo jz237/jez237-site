@@ -16,7 +16,10 @@ def decision(payload):
     status = payload.get('status')
     if status == 'succeed':
         return 'success'
-    if status == 'deployment_cancelled':
+    # GitHub reports these when its own Pages service gives up ("Deployment failed, try again
+    # later") or the deploy is cancelled after the action's ten-minute cap. A manual re-run
+    # succeeds, so allow the one bounded retry the workflow already has.
+    if status in {'deployment_cancelled', 'deployment_failed'}:
         return 'retry'
     # Do not guess about active, unknown, invalid-artifact, or permission failures.
     raise ValueError(f'Pages deployment status is {status!r}; refusing a duplicate or unclassified retry')
@@ -48,7 +51,7 @@ def main():
             with Path(os.environ['GITHUB_OUTPUT']).open('a') as output:
                 output.write(f'decision={value}\n')
             print('Previous deployment succeeded; no retry.' if value == 'success'
-                  else 'Previous deployment cancellation confirmed. One recovery attempt is allowed.')
+                  else 'Previous deployment cancelled or failed on GitHub\'s side. One recovery attempt is allowed.')
         else:
             first = os.environ.get('FIRST_OUTCOME', '')
             recovery = os.environ.get('RECOVERY_DECISION', '')
