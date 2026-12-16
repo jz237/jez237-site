@@ -1,11 +1,42 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-15",
+  "coverageEnd": "2026-12-16",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Mathematics",
+      "evidenceKind": "followup",
+      "modelNote": "Unnamed OpenAI research model; Claude Code assisted Sutherland’s checking.",
+      "sources": [
+        "https://math.mit.edu/~drew/abc/",
+        "https://github.com/openai/math/blob/main/preprints/The-abc-conjecture-December-11-2026/README.md"
+      ],
+      "status": "Outside computer checks reported successful; matching the code to the papers remains a separate question. We did not rerun the checks.",
+      "takeaway": "The previously blocked check on OpenAI’s four-number extension now passes, according to MIT mathematician Andrew Sutherland’s December 15 update. OpenAI changed the test statement’s bookkeeping, not the AI-generated proof; the three related proofs still pass too. This strengthens the computer-checking record for a claim about addition and numbers’ prime building blocks. People selected the problems, assembled the release and ran the outside checks. These tests establish the statements written in computer code—not that every statement faithfully matches the research papers, or that the mathematics has reached general acceptance.",
+      "title": "Update: a checking snag in AI’s number proof is cleared",
+      "id": "d-1582778668239818857-openai-abc-comparison-snag-cleared",
+      "coveredOn": "2026-12-16",
+      "context": "🔬 **AI Discovery Watch · December 16, 2026**\n\n**Update: a checking snag in AI’s number proof is cleared**\nThe previously blocked check on OpenAI’s four-number extension now passes, according to MIT mathematician Andrew Sutherland’s December 15 update. OpenAI changed the test statement’s bookkeeping, not the AI-generated proof; the three related proofs still pass too. This strengthens the computer-checking record for a claim about addition and numbers’ prime building blocks. People selected the problems, assembled the release and ran the outside checks. These tests establish the statements written in computer code—not that every statement faithfully matches the research papers, or that the mathematics has reached general acceptance.\n\n**AI used:** Unnamed OpenAI research model; Claude Code assisted Sutherland’s checking.\n**Evidence:** Outside computer checks reported successful; matching the code to the papers remains a separate question. We did not rerun the checks.\nOriginal source: <https://math.mit.edu/~drew/abc/>\nSupporting source: <https://github.com/openai/math/blob/main/preprints/The-abc-conjecture-December-11-2026/README.md>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "early",
+      "modelNote": "GPT-6.3 Astra: construction and proof; Claude Opus 5.5: manuscript and Lean formalization.",
+      "sources": [
+        "https://hexagonmath.org/2612.02445v1",
+        "https://zenodo.org/records/25234282",
+        "https://github.com/FireflySentinel/wp-open-math-problem-llm-experiment/tree/main/graham-pebbling"
+      ],
+      "status": "Unreviewed proof claim; author-reported Lean formalization, not independently verified here.",
+      "takeaway": "Imagine moving tokens around a network, paying two tokens to move one along a link. Qiyuan Gu’s December 15 preprint claims a network that breaks a decades-old prediction about how difficult this game becomes when networks are joined. An AI reportedly found the construction and proof under Gu’s substantial direction; another AI wrote the paper and computer-checkable version. The example is astronomically large, so this is a theoretical claim—not a practical routing advance. The author reports a Lean proof, but outside verification and agreement that it captures the intended problem remain unestablished.",
+      "title": "AI claims a counterexample to a long-standing network puzzle",
+      "id": "d-1582779383716782131-ai-graph-pebbling-counterexample-claim",
+      "coveredOn": "2026-12-16",
+      "context": "🔬 **AI Discovery Watch · December 16, 2026**\n\n**AI claims a counterexample to a long-standing network puzzle**\nImagine moving tokens around a network, paying two tokens to move one along a link. Qiyuan Gu’s December 15 preprint claims a network that breaks a decades-old prediction about how difficult this game becomes when networks are joined. An AI reportedly found the construction and proof under Gu’s substantial direction; another AI wrote the paper and computer-checkable version. The example is astronomically large, so this is a theoretical claim—not a practical routing advance. The author reports a Lean proof, but outside verification and agreement that it captures the intended problem remain unestablished.\n\n**AI used:** GPT-6.3 Astra: construction and proof; Claude Opus 5.5: manuscript and Lean formalization.\n**Evidence:** Unreviewed proof claim; author-reported Lean formalization, not independently verified here.\nOriginal source: <https://hexagonmath.org/2612.02445v1>\nSupporting source: <https://zenodo.org/records/25234282>\nSupporting source: <https://github.com/FireflySentinel/wp-open-math-problem-llm-experiment/tree/main/graham-pebbling>"
+    },
     {
       "category": "Mathematics",
       "evidenceKind": "proof",
