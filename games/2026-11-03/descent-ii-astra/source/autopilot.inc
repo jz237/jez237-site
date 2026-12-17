@@ -27,8 +27,42 @@ static fix64 aa_flare_next,aa_door_flare_next;
 static int aa_door_flare_wall=-1,aa_door_flare_count;static float aa_door_flare_distance,aa_cruise_pitch;
 static fix64 aa_escape_until,aa_blocked[MAX_SEGMENTS][6];
 static int aa_escape_count,aa_escape_room=-1;
-static int aa_retry_seg=-1,aa_retry_side=-1,aa_reroutes;
-static fix64 aa_retry_until;
+static int aa_reroutes;
+/* Sliding around an opening at speed still counts as getting stuck. Measure
+ * progress towards the same exit, independently of the moving steering point. */
+static int aa_cross_room=-1,aa_cross_next=-1;
+static vms_vector aa_cross_portal;
+static float aa_cross_best;
+static fix64 aa_cross_since;
+static int aa_circling(int room,int next){
+    if(next<0){aa_cross_room=-1;return 0;}
+    if(room!=aa_cross_room||next!=aa_cross_next){
+        int side=0;
+        while(side<6&&Segments[room].children[side]!=next)side++;
+        if(side==6){aa_cross_room=-1;return 0;}
+        compute_center_point_on_side(&aa_cross_portal,&Segments[room],side);
+        aa_cross_room=room;aa_cross_next=next;
+        aa_cross_best=1e9f;
+    }
+    float distance=f2fl(vm_vec_dist(&aa_cross_portal,&ConsoleObject->pos));
+    if(distance<aa_cross_best-2||aa_cross_since>GameTime64){
+        aa_cross_best=distance;aa_cross_since=GameTime64;
+    }
+    return GameTime64-aa_cross_since>fl2f(2.2f);
+}
+/* A recovery can put us in the previous room. Keep a few independent
+ * attempts so bouncing between two openings cannot erase both failures. */
+static struct {int room,side;fix64 until;} aa_retries[8];
+static unsigned aa_retry_index;
+static int aa_repeated_approach(int room,int side){
+    for(int i=0;i<8;i++)if(aa_retries[i].until>GameTime64&&
+        aa_retries[i].room==room&&aa_retries[i].side==side){
+        aa_retries[i].until=0;return 1;
+    }
+    unsigned k=aa_retry_index++%8;
+    aa_retries[k].room=room;aa_retries[k].side=side;aa_retries[k].until=GameTime64+i2f(20);
+    return 0;
+}
 static float aa_smooth_rate[3],aa_smooth_acceleration[3];
 static int aa_ignore_signature[MAX_OBJECTS],aa_pick_object=-1,aa_pick_signature,aa_pick_rejected;
 static fix64 aa_pick_progress,aa_pick_contact;
@@ -49,6 +83,9 @@ static int aa_attack_signature[MAX_OBJECTS],aa_recent_attacker=-1,aa_retaliation
 static vms_vector aa_contact_point,aa_contact_direction;
 static fix64 aa_contact_until,aa_contact_next,aa_contact_started;
 static int aa_contact_ram,aa_contact_count,aa_contact_acquired;
+/* Remember where we were caught and the bearing of the hit. Keep this
+ * lesson across a respawn in the same mine, never across mines. */
+static struct {vms_vector spot,bearing,drift;fix64 time;int checked;} aa_exposure;
 static int aa_arsenal_signature=-1;
 static fix64 aa_sense_next,aa_evade_until,aa_evade_next,aa_boost_until,aa_boost_next,aa_gaze_until,aa_gaze_next;
 static vms_vector aa_evade_direction,aa_gaze_point;
@@ -160,7 +197,7 @@ void astra_auto_attacked(object *o){
     if(aa_attack_signature[i]!=o->signature||aa_attack_until[i]<GameTime64){aa_retaliations++;aa_next=0;}
     aa_recent_attacker=i;aa_attack_signature[i]=o->signature;aa_attack_until[i]=GameTime64+i2f(10);
 }
-void astra_auto_contact(object *source,int ram){
+static void aa_note_contact(object *source,int ram,int hit){
     if(!astra_auto_enabled()||!ConsoleObject||Player_is_dead||!source)return;
     int attacker=source-Objects;vms_vector direction;
     if(ram){
@@ -175,7 +212,14 @@ void astra_auto_contact(object *source,int ram){
         vm_vec_copy_scale(&direction,&source->mtype.phys_info.velocity,-F1_0);
     }
     astra_auto_attacked(source);
-    if(aa_can_see(attacker)||vm_vec_normalize(&direction)<F1_0/10)return;
+    if(vm_vec_normalize(&direction)<F1_0/10)return;
+    if(hit&&!aa_arena){
+        aa_exposure.spot=ConsoleObject->pos;aa_exposure.bearing=direction;
+        aa_exposure.drift=ConsoleObject->mtype.phys_info.velocity;
+        if(vm_vec_normalize(&aa_exposure.drift)<i2f(6))vm_vec_zero(&aa_exposure.drift);
+        aa_exposure.time=GameTime64;aa_exposure.checked=0;
+    }
+    if(aa_can_see(attacker))return;
     /* Stable bearings under repeated ramming prevent jitter and alternating
      * turns. A fresh impact can interrupt a search after its bounded window. */
     if(GameTime64<aa_contact_next)return;
@@ -185,6 +229,7 @@ void astra_auto_contact(object *source,int ram){
     aa_contact_ram=ram;aa_contact_started=GameTime64;aa_contact_until=GameTime64+i2f(5);
     aa_contact_next=GameTime64+F1_0;aa_contact_count++;
 }
+void astra_auto_contact(object *source,int ram){aa_note_contact(source,ram,1);}
 static int aa_threat(int i){return aa_hostile(i)&&aa_attack_signature[i]==Objects[i].signature&&aa_attack_until[i]>GameTime64;}
 /* Closest approach in the moving pilot's frame. Reject shots travelling away
  * or safely past us; world-space projectile speed alone is insufficient. */
@@ -223,7 +268,7 @@ static void aa_sense_fire(void){
     /* When the shooter is out of sight, look back along a bolt we actually
      * saw instead of needing to be hit first. No offscreen position is read. */
     if(aa_incoming>=0&&!aa_sight_count&&aa_incoming_time<.9f&&GameTime64>=aa_contact_next)
-        astra_auto_contact(&Objects[aa_incoming],0);
+        aa_note_contact(&Objects[aa_incoming],0,0);
 }
 static void aa_demo_arsenal(void){
     /* One finite load per campaign ship. Never change a network player, an
@@ -368,15 +413,60 @@ static int aa_visible(vms_vector *p,fix radius){
     fvi_query q={&ConsoleObject->pos,p,ConsoleObject->segnum,0,ConsoleObject-Objects,NULL,FQ_TRANSPOINT};
     fvi_info hit;return find_vector_intersection(&q,&hit)==HIT_NONE;
 }
-static int aa_pass(int seg,int side){
+/* When the middle of a passage is occupied, try going around the
+ * obstruction. Check the whole crossing, not just the near threshold. */
+static int aa_side_crossings,aa_exit_shots;
+static int aa_pass_around(vms_vector *target,int next){
+    object *ship=ConsoleObject;
+    vms_vector course,right,up,best;
+    float reach=f2fl(vm_vec_normalized_dir(&course,target,&ship->pos));
+    if(reach<2||reach>48)return 0;
+    vm_vec_cross(&right,&ship->orient.uvec,&course);
+    if(vm_vec_normalize(&right)<F1_0/10)right=ship->orient.rvec;
+    vm_vec_cross(&up,&course,&right);vm_vec_normalize(&up);
+    float score=-1e6f;
+    for(int i=0;i<8;i++){
+        vms_vector p=*target,side=i&2?up:right;
+        if(i&1)vm_vec_negate(&side);
+        float width=i<4?6:12;
+        vm_vec_scale_add2(&p,&side,fl2f(width));
+        if(find_point_seg(&p,next)!=next||!aa_visible(&p,ship->size))continue;
+        float value=f2fl(vm_vec_dot(&side,&ship->mtype.phys_info.velocity))*.24f-width;
+        if(value>score){score=value;best=p;}
+    }
+    if(score<-1e5f)return 0;
+    *target=best;return 1;
+}
+/* During the countdown maintain the escape course, clearing only what
+ * actually blocks it. A pursuer in the rear display can be left behind. */
+static int aa_exit_blocker(vms_vector opening){
+    object *ship=ConsoleObject;vms_vector course;
+    float reach=f2fl(vm_vec_normalized_dir(&course,&opening,&ship->pos));
+    float nearest=reach+12;int choice=-1;
+    for(int i=0;i<=Highest_object_index;i++){
+        if(!aa_can_see(i)||!aa_hostile(i))continue;
+        object *foe=&Objects[i];vms_vector delta;
+        vm_vec_sub(&delta,&foe->pos,&ship->pos);
+        fix along=vm_vec_dot(&course,&delta);
+        if(along<=0||f2fl(along)>=nearest)continue;
+        vm_vec_scale_add2(&delta,&course,-along);
+        if(vm_vec_mag(&delta)>ship->size+foe->size+i2f(3))continue;
+        nearest=f2fl(along);choice=i;
+    }
+    return choice;
+}
+static int aa_usable(int seg,int side){
     segment *s=&Segments[seg];if(aa_forbidden_portal(seg,side))return 0;
-    if(s->children[side]<0||aa_blocked[seg][side]>GameTime64)return 0;
+    if(s->children[side]<0)return 0;
     if(WALL_IS_DOORWAY(s,side)&WID_FLY_FLAG)return 1;
     int w=s->sides[side].wall_num;if(w<0)return 1;
     wall *d=&Walls[w];
     if(d->type==WALL_BLASTABLE)return 1;
     if(d->type!=WALL_DOOR || d->flags&WALL_DOOR_LOCKED)return 0;
     return d->keys==KEY_NONE || !d->keys || (Players[Player_num].flags&d->keys)==d->keys;
+}
+static int aa_pass(int seg,int side){
+    return aa_blocked[seg][side]<=GameTime64&&aa_usable(seg,side);
 }
 static void aa_graph(void){
     aa_graph_generation++;
@@ -394,6 +484,20 @@ static int aa_next_room(int seg){
     for(int k=0;k<MAX_SEGMENTS&&next>=0&&aa_parent[next]>=0&&aa_parent[next]!=seg;k++)
         next=aa_parent[next];
     return next;
+}
+/* A dead end can leave only the very opening we just tried. If all goals
+ * are exhausted, retry the least recently blocked usable way out. A locked
+ * door, sealed wall or forbidden connection is still rejected by aa_usable. */
+static int aa_way_out(int room){
+    int chosen=-1;
+    for(int side=0;side<6;side++){
+        if(aa_usable(room,side)&&(chosen<0||aa_blocked[room][side]<aa_blocked[room][chosen]))
+            chosen=side;
+    }
+    if(chosen<0)return -1;
+    aa_blocked[room][chosen]=0;
+    aa_graph();
+    return Segments[room].children[chosen];
 }
 /* Read-only counterpart of do_powerup's capacity rules, including ammunition
  * inside Vulcan/Gauss weapons and duplicate equipment's single-player energy. */
@@ -451,7 +555,32 @@ static fix64 aa_supply_next,aa_supply_until,aa_mission_since;
 /* Remember a failed exploration destination even when backing up changes
  * rooms. This never closes a portal or excludes a mission objective. */
 static fix64 aa_explore_defer[MAX_SEGMENTS],aa_explore_retry_until;
-static int aa_explore_retry=-1;
+static int aa_explore_retry=-1,aa_retry_distance;
+static int aa_local_stalls,aa_branch_changes;
+static fix64 aa_stall_window;
+static vms_vector aa_stall_area;
+/* In a densely divided room, choosing the nearest unvisited cell after a
+ * failed crossing can send the ship right back to the same obstruction.
+ * After three nearby failures, set aside the area for exploration only.
+ * All routes remain usable for keys, switches, supplies and the exit. */
+static int aa_change_branch(void){
+    if(aa_arena)return 0;
+    if(!aa_local_stalls||GameTime64>=aa_stall_window||aa_len(&aa_stall_area,&ConsoleObject->pos)>72){
+        aa_stall_area=ConsoleObject->pos;aa_local_stalls=0;aa_stall_window=GameTime64+i2f(16);
+    }
+    if(++aa_local_stalls<3)return 0;
+    aa_local_stalls=0;
+    int other=0;
+    for(int i=0;i<=Highest_segment_index;i++)
+        if(i!=aa_goal&&aa_dist[i]>11&&!aa_visits[i]&&aa_explore_defer[i]<=GameTime64){other=1;break;}
+    if(!other)return 0;
+    fix64 until=GameTime64+i2f(75);
+    for(int i=0;i<=Highest_segment_index;i++)
+        if((i==aa_goal||(aa_dist[i]>=0&&aa_dist[i]<=11))&&aa_explore_defer[i]<until)aa_explore_defer[i]=until;
+    aa_branch_changes++;aa_explore_retry=-1;
+    return 1;
+}
+static int aa_resupply,aa_rescues;
 static int aa_return_room=-1;
 static int aa_goal_changes,aa_blocked_shots,aa_clear_shots,aa_reposition,aa_lane_reason;
 static fix64 aa_lane_since,aa_damage_since,aa_boss_seen;static fix aa_enemy_health;static int aa_boss_room=-1;
@@ -514,6 +643,47 @@ static int aa_trigger_needed(int number){
     }
     return 0;
 }
+/* Several switches can operate the same self-closing door. Once it opens,
+ * spend the short window crossing it. Remember the door, so its other
+ * switches do not all become fresh exploration goals when it shuts.
+ * Explicit dependencies in aa_resolve_gate can still reopen it at once. */
+enum { AA_TIMED_CROSSING=14 };
+static fix64 aa_door_retry[MAX_WALLS];
+static int aa_timed_from=-1,aa_timed_wall=-1,aa_timed_crossings;
+static int aa_timed_link(trigger *t,int n){
+    int seg=t->seg[n],side=t->side[n];
+    if(seg<0||seg>Highest_segment_index||side<0||side>=6||Segments[seg].children[side]<0)return -1;
+    int w=Segments[seg].sides[side].wall_num;
+    return w>=0&&Walls[w].type==WALL_DOOR&&(Walls[w].flags&WALL_DOOR_AUTO)?w:-1;
+}
+static int aa_recent_door(int number){
+    trigger *t=&Triggers[Walls[number].trigger];
+    if(aa_arena||t->type!=TT_OPEN_DOOR||!t->num_links)return 0;
+    for(int n=0;n<t->num_links;n++){
+        int w=aa_timed_link(t,n);
+        if(w<0||aa_door_retry[w]<=GameTime64)return 0;
+    }
+    return 1;
+}
+static int aa_open_passage(int number){
+    if(number<0||number>=Num_walls)return -1;
+    int i=Walls[number].trigger;
+    if(i<0||i>=Num_triggers||Triggers[i].type!=TT_OPEN_DOOR)return -1;
+    trigger *t=&Triggers[i];int chosen=-1;
+    for(int n=0;n<t->num_links;n++){
+        int w=aa_timed_link(t,n);if(w<0)continue;
+        int a=t->seg[n],s=t->side[n],b=Segments[a].children[s];
+        if(!(WALL_IS_DOORWAY(&Segments[a],s)&WID_FLY_FLAG))continue;
+        /* One early retry if a fight costs us the first opening. */
+        int recent=aa_door_retry[w]&&aa_door_retry[w]>GameTime64-i2f(60);
+        aa_door_retry[w]=GameTime64+i2f(recent?90:22);
+        int far=aa_parent[b]==a?b:aa_parent[a]==b?a:-1;
+        if(far<0||aa_dist[far]>9)continue;
+        if(chosen<0||aa_dist[far]<aa_dist[chosen]){chosen=far;aa_timed_wall=w;}
+    }
+    if(chosen>=0)aa_timed_from=aa_parent[chosen];
+    return chosen;
+}
 static void aa_switch_point(int number,vms_vector *point){
     wall *w=&Walls[number];segment *seg=&Segments[w->segnum];int side=w->sidenum;
     compute_center_point_on_side(point,seg,side);if(!aa_switch_shootable(number))return;
@@ -534,8 +704,19 @@ static void aa_switch_point(int number,vms_vector *point){
     }
 }
 static int aa_object_available(int i){
-    return i>=0&&i<=Highest_object_index&&Objects[i].type!=OBJ_NONE&&!(Objects[i].flags&(OF_SHOULD_BE_DEAD|OF_EXPLODING))&&
+    return i>=0&&i<=Highest_object_index&&Objects[i].type!=OBJ_NONE&&Objects[i].type!=OBJ_GHOST&&
+        !(Objects[i].flags&(OF_SHOULD_BE_DEAD|OF_EXPLODING))&&
         !(aa_ignore[i]>GameTime64&&aa_ignore_signature[i]==Objects[i].signature);
+}
+/* Only divert for something the pilot has actually seen. Prioritize a
+ * shield or temporary protection above spare ammo when under pressure. */
+static int aa_urgent_supply(const player *p,int id){
+    if(p->shields<i2f(85)){
+        if(id==POW_SHIELD_BOOST||id==POW_INVULNERABILITY)return 3;
+        if(id==POW_CLOAK)return 2;
+        if(id==POW_ENERGY&&(p->flags&PLAYER_FLAGS_CONVERTER)&&p->energy<i2f(110))return 1;
+    }
+    return id==POW_ENERGY&&p->energy<i2f(35)?2:0;
 }
 typedef struct aa_objective {int room,object,wall,phase,cost;} aa_objective;
 static unsigned char aa_dependency_visiting[MAX_WALLS];static int aa_dependency_budget;
@@ -580,8 +761,18 @@ static void aa_plan(void){
     int valid=aa_mission>=0&&aa_dist[aa_mission]>=0;
     if(valid&&aa_phase==0&&aa_explore_defer[aa_mission]>GameTime64)valid=0;
     if(aa_mission_object>=0)valid=valid&&aa_object_available(aa_mission_object)&&Objects[aa_mission_object].signature==aa_mission_signature;
-    if(aa_phase==1&&valid)valid=aa_pickup_need(p,&Objects[aa_mission_object],GameTime64)>0;
+    /* A script can hide a key immediately after the mine is loaded while
+     * keeping its slot, signature and item id. Revalidate its live type. */
+    if(aa_phase==1&&valid)valid=aa_mission_object>=0&&Objects[aa_mission_object].type==OBJ_POWERUP&&
+        Objects[aa_mission_object].segnum==aa_mission&&aa_pickup_need(p,&Objects[aa_mission_object],GameTime64)>0;
     if(aa_phase==4&&valid)valid=aa_trigger_needed(aa_mission_wall)&&aa_wall_seen[aa_mission_wall]<=GameTime64;
+    if(aa_phase==AA_TIMED_CROSSING&&valid){
+        if(current==aa_mission){
+            aa_door_retry[aa_timed_wall]=GameTime64+i2f(90);
+            aa_timed_crossings++;valid=0;
+        }
+        else if(aa_parent[aa_mission]!=aa_timed_from||GameTime64-aa_mission_since>i2f(6))valid=0;
+    }
     if(aa_phase==0&&current==aa_mission){vms_vector c;compute_segment_center(&c,&Segments[current]);if(aa_len(&c,&ConsoleObject->pos)<9)valid=0;}
     if(aa_phase==0&&aa_arena&&valid&&aa_dist[aa_mission]<=1)valid=0;
     if(aa_phase==6&&p->energy>=i2f(95))valid=0;
@@ -606,6 +797,10 @@ static void aa_plan(void){
                 float cost=aa_dist[w->segnum];if(cost<best){best=cost;goal=w->segnum;wallno=i;phase=5;}
             }
         }else if(reactor>=0){goal=Objects[reactor].segnum;obj=reactor;phase=3;}
+        if(goal<0&&!aa_arena&&!Control_center_destroyed&&aa_phase==4){
+            goal=aa_open_passage(aa_mission_wall);
+            if(goal>=0)phase=AA_TIMED_CROSSING;
+        }
         if(goal<0&&!Control_center_destroyed){
             aa_objective step,chosen={.cost=1000000};aa_dependency_budget=64;memset(aa_dependency_visiting,0,sizeof aa_dependency_visiting);
             /* Resolve reactor -> required key -> its gate -> its switch as a
@@ -629,6 +824,7 @@ static void aa_plan(void){
                 if(cost<best){best=cost;goal=o->segnum;obj=i;phase=1;}
             }
             for(int i=0;i<Num_walls;i++)if(aa_dist[Walls[i].segnum]>=0&&aa_wall_seen[i]<=GameTime64&&aa_trigger_needed(i)){
+                if(aa_recent_door(i)&&(gate<0||!aa_trigger_links_gate(i,gate)))continue;
                 float cost=aa_dist[Walls[i].segnum]+2;
                 if(!aa_trigger_links_gate(i,gate))cost+=100;
                 if(cost<best){best=cost;goal=Walls[i].segnum;obj=-1;wallno=i;phase=4;}
@@ -656,6 +852,17 @@ static void aa_plan(void){
             best=-1;
             for(int i=0;i<=Highest_segment_index;i++)if(aa_dist[i]>=0&&i!=current&&aa_explore_defer[i]<=GameTime64){
                 float score=(aa_visits[i]?1.f/(1+aa_visits[i]):100.f)/(1+aa_dist[i]*.15f);
+                /* Choose a stretch to explore rather than stopping at the
+                 * centre of every tiny cell or doubling back for a niche. */
+                if(!aa_arena&&!aa_visits[i]&&aa_dist[i]<=16){
+                    int exits=0;
+                    for(int s=0;s<6;s++)if(Segments[i].children[s]>=0&&
+                        !aa_visits[Segments[i].children[s]]&&aa_pass(i,s))exits++;
+                    vms_vector end;compute_segment_center(&end,&Segments[i]);
+                    float reach=fminf(1,aa_len(&end,&ConsoleObject->pos)/95.f);
+                    score*=(.64f+.14f*min(9,aa_dist[i]))*(.84f+.09f*min(exits,3))*(.56f+.44f*reach);
+                    if(!aa_visit_time[i])score*=1.45f;
+                }
                 if(aa_arena){
                     float unwatched=aa_visit_time[i]?fminf(60,(float)((GameTime64-aa_visit_time[i])/F1_0)):75;
                     score=(1+unwatched)*fminf(1,aa_dist[i]/10.f);
@@ -665,6 +872,10 @@ static void aa_plan(void){
                 score*=1+(aa_arena?.6f:.35f)*f2fl(vm_vec_dot(&way,&ConsoleObject->orient.fvec));
                 if(score>best){best=score;goal=i;obj=wallno=-1;phase=0;}
             }
+        }
+        if(goal<0&&!aa_arena){
+            goal=aa_way_out(current);
+            if(goal>=0){aa_explore_defer[goal]=0;phase=0;obj=wallno=-1;}
         }
         aa_mission_set(goal,obj,wallno,phase);
     }
@@ -676,9 +887,25 @@ static void aa_plan(void){
     aa_mode=aa_phase==6?9:aa_phase==3?10:aa_phase;
     /* Optional supplies are short, local stops; they cannot replace the
      * mission repeatedly or lure the pilot back to a full death-drop pile. */
-    if(!Control_center_destroyed&&aa_phase!=6){
+    int last_resupply=aa_resupply;aa_resupply=0;
+    if(!Control_center_destroyed&&aa_phase!=6&&aa_phase!=AA_TIMED_CROSSING){
         int supply=-1;float best=0;
-        if(GameTime64<aa_supply_until&&aa_object_available(previous)&&Objects[previous].type==OBJ_POWERUP&&aa_pickup_need(p,&Objects[previous],GameTime64)>0&&aa_dist[Objects[previous].segnum]>=0)supply=previous;
+        if(!aa_arena&&(p->shields<i2f(85)||p->energy<i2f(35))){
+            for(int i=0;i<=Highest_object_index;i++){
+                object *o=&Objects[i];
+                if(!aa_object_available(i)||o->type!=OBJ_POWERUP||aa_item_seen[i]!=o->signature||
+                   aa_dist[o->segnum]<0||aa_dist[o->segnum]>3)continue;
+                int need=aa_urgent_supply(p,o->id);
+                if(!need||!aa_pickup_need(p,o,GameTime64))continue;
+                float distance=aa_len(&o->pos,&ConsoleObject->pos);
+                if(distance>78)continue;
+                float value=need*45-distance-aa_dist[o->segnum]*9+(i==previous?18:0);
+                if(value>best){best=value;supply=i;}
+            }
+        }
+        if(supply>=0){
+            aa_resupply=1;if(!last_resupply||supply!=previous)aa_rescues++;
+        }else if(GameTime64<aa_supply_until&&aa_object_available(previous)&&Objects[previous].type==OBJ_POWERUP&&aa_pickup_need(p,&Objects[previous],GameTime64)>0&&aa_dist[Objects[previous].segnum]>=0)supply=previous;
         else if(GameTime64>=aa_supply_next){
             for(int i=0;i<=Highest_object_index;i++){
                 object *o=&Objects[i];if(!aa_object_available(i)||o->type!=OBJ_POWERUP||aa_item_seen[i]!=o->signature||aa_dist[o->segnum]<0||aa_dist[o->segnum]>1)continue;
@@ -699,11 +926,11 @@ static void aa_plan(void){
 }
 /* A short, hull-checked flight line rounds open portal bends. Rebuild at 4 Hz,
  * not every frame; pursuit and the curvature speed limit use the same line. */
-#define AA_LINE_POINTS 24
+#define AA_LINE_POINTS 36
 static vms_vector aa_line[AA_LINE_POINTS];
 static int aa_line_count,aa_line_room=-1,aa_line_goal=-1,aa_line_builds,aa_line_rounds,aa_line_active,aa_line_cruising;
 static fix64 aa_line_next;
-static float aa_line_limit=52,aa_line_distance;
+static float aa_line_limit=52,aa_line_distance,aa_straight;
 static vms_vector aa_lerp(vms_vector a,vms_vector b,float t){
     vms_vector d;vm_vec_sub(&d,&b,&a);vm_vec_scale_add2(&a,&d,fl2f(t));return a;
 }
@@ -729,12 +956,12 @@ static void aa_line_build(void){
     int path[MAX_SEGMENTS],count=0,at=aa_goal;
     while(at>=0&&at!=seg&&count<MAX_SEGMENTS){path[count++]=at;at=aa_parent[at];}
     if(at!=seg||!count)return;
-    vms_vector nodes[7];int n=1,from=seg;nodes[0]=ConsoleObject->pos;
-    for(int p=count-1;p>=0&&n<5;p--){
+    vms_vector nodes[8];int n=1,from=seg;nodes[0]=ConsoleObject->pos;
+    for(int p=count-1;p>=0&&n<(aa_arena?5:7);p--){
         int next=path[p],side=-1;for(int j=0;j<6;j++)if(Segments[from].children[j]==next){side=j;break;}
         if(side<0||aa_forbidden_portal(from,side)||!(WALL_IS_DOORWAY(&Segments[from],side)&WID_FLY_FLAG))break;
         compute_center_point_on_side(&nodes[n],&Segments[from],side);
-        if(aa_len(&nodes[n],&nodes[0])>145)break;
+        if(aa_len(&nodes[n],&nodes[0])>(aa_arena?145:195))break;
         n++;from=next;
     }
     if(n<2)return;
@@ -744,7 +971,7 @@ static void aa_line_build(void){
      * the middle of every doorway. The exact centre route below still takes over if this one is blocked. */
     int pulled=aa_route_pull();
     if(pulled){
-        vms_vector keep[7];int m=0,i=0,room=ConsoleObject->segnum;keep[m++]=nodes[0];fix margin=fixmul(ConsoleObject->size,fl2f(2.5f));
+        vms_vector keep[8];int m=0,i=0,room=ConsoleObject->segnum;keep[m++]=nodes[0];fix margin=fixmul(ConsoleObject->size,fl2f(2.5f));
         while(i<n-1&&room>=0){int j=n-1;while(j>i+1&&!aa_hull_path(&nodes[i],room,&nodes[j],margin))j--;room=find_point_seg(&nodes[j],room);keep[m++]=nodes[j];i=j;}
         if(room>=0&&m>=2){if(m<n)aa_route_pulls++;memcpy(nodes,keep,m*sizeof *nodes);n=m;}
     }
@@ -770,8 +997,11 @@ static void aa_line_build(void){
 static float aa_bend_speed(vms_vector a,vms_vector b,vms_vector c){
     vms_vector incoming,outgoing;float x=f2fl(vm_vec_normalized_dir(&incoming,&b,&a)),y=f2fl(vm_vec_normalized_dir(&outgoing,&c,&b));
     float dot=aa_clamp(f2fl(vm_vec_dot(&incoming,&outgoing)),-1,1);
+    /* Collinear samples one unit apart are still a straight. A short
+     * subdivision at a portal must not force the ship to brake there. */
+    if(!aa_arena&&dot>.998f)return 62;
     float radius=fminf(x,y)/fmaxf(.04f,2*sinf(acosf(dot)*.5f));
-    return aa_clamp(sqrtf(24*radius),12,52);
+    return aa_arena?aa_clamp(sqrtf(24*radius),12,52):aa_clamp(sqrtf(54*radius),17,62);
 }
 static int aa_flight_line(vms_vector *target){
     if(aa_line_room!=ConsoleObject->segnum||aa_line_goal!=aa_goal||GameTime64>=aa_line_next)aa_line_build();
@@ -786,13 +1016,27 @@ static int aa_flight_line(vms_vector *target){
     }
     if(best>12){aa_line_next=0;return 0;}
     float velocity=f2fl(vm_vec_mag(&ConsoleObject->mtype.phys_info.velocity));
-    float look=aa_clamp(10+velocity*.42f,12,31),walk=0;aa_line_limit=52;
+    float look=aa_arena?aa_clamp(10+velocity*.42f,12,31):aa_clamp(12+velocity*.44f,14,36),walk=0;
+    aa_line_limit=aa_arena?52:62;aa_straight=0;
+    int straight=1;
     vms_vector from=start,pursuit=aa_line[aa_line_count-1];int picked=0;
     for(int i=first+1;i<aa_line_count;i++){
         float length=aa_len(&from,&aa_line[i]);
         if(!picked&&walk+length>=look){pursuit=aa_lerp(from,aa_line[i],(look-walk)/fmaxf(.01f,length));picked=1;}
         walk+=length;
-        if(i<aa_line_count-1){float corner=aa_bend_speed(aa_line[i-1],aa_line[i],aa_line[i+1]);aa_line_limit=fminf(aa_line_limit,sqrtf(corner*corner+48*fmaxf(0,walk-5)));}
+        if(i<aa_line_count-1){
+            float corner=aa_bend_speed(aa_line[i-1],aa_line[i],aa_line[i+1]);
+            aa_line_limit=fminf(aa_line_limit,sqrtf(corner*corner+(aa_arena?48:115)*fmaxf(0,walk-5)));
+        }
+        /* Pursuit steers at a nearby point. Measure the actual clear run
+         * along the nose separately, stopping at the first bend or door. */
+        if(!aa_arena&&straight){
+            vms_vector offset;vm_vec_sub(&offset,&aa_line[i],&ConsoleObject->pos);
+            fix ahead=vm_vec_dot(&offset,&ConsoleObject->orient.fvec);
+            vm_vec_scale_add2(&offset,&ConsoleObject->orient.fvec,-ahead);
+            if(ahead<-i2f(2)||vm_vec_mag(&offset)>i2f(7)+max(0,ahead)/9)straight=0;
+            else aa_straight=fmaxf(aa_straight,f2fl(ahead));
+        }
         from=aa_line[i];
     }
     if(!aa_visible(&pursuit,ConsoleObject->size)){
@@ -928,7 +1172,9 @@ static float aa_heading_share(vms_vector course){
     vm_vec_scale_add2(&flat,&aa_up,-vm_vec_dot(&flat,&aa_up));vm_vec_scale_add2(&nose,&aa_up,-vm_vec_dot(&nose,&aa_up));
     if(vm_vec_normalize(&flat)<F1_0*2/5||vm_vec_normalize(&nose)<F1_0/5)return 1;
     float share=(f2fl(vm_vec_dot(&flat,&nose))+.15f)/.85f;
-    return share<.2f?.2f:share>1?1:share;
+    /* A six-axis ship can keep accelerating through the exit while its
+     * pilot looks across the room. Retain a margin for a full reversal. */
+    return aa_clamp(share,aa_arena?.2f:.66f,1);
 }
 static float aa_command_velocity[3],aa_command_accel[3],aa_fly_through;
 static int aa_motion_ready;
@@ -938,7 +1184,8 @@ static fix64 aa_avoid_next;
  * Only thrust inputs change; collision, mass, drag and maximum thrust stay native. */
 static void aa_velocity_control(object *ship,float command[3],float accel[3],vms_vector desired){
     float values[3]={f2fl(desired.x),f2fl(desired.y),f2fl(desired.z)},dt=aa_clamp(f2fl(FrameTime),0,.05f);
-    for(int i=0;i<3;i++)aa_follow(&command[i],&accel[i],values[i],8,45,220,dt);
+    int quick=command==aa_command_velocity&&!aa_arena;
+    for(int i=0;i<3;i++)aa_follow(&command[i],&accel[i],values[i],quick?12:8,quick?89:45,quick?610:220,dt);
     desired=(vms_vector){fl2f(command[0]),fl2f(command[1]),fl2f(command[2])};
     float speed=f2fl(vm_vec_mag(&desired));
     if(speed>1){
@@ -980,11 +1227,20 @@ static void aa_move(vms_vector target,float speed){
     }
     /* A supply is collected in passing; only a place to stop is braked for. */
     float remaining=(aa_line_cruising?aa_line_distance:distance)+aa_fly_through;
-    float desired=fminf(fabsf(speed),sqrtf(65*fmaxf(0,remaining-.65f)));
+    float desired=fminf(fabsf(speed),sqrtf((aa_arena?65:121)*fmaxf(0,remaining-.65f)));
+    /* Damp sideways drift on the last few metres of a short approach.
+     * A through route or pickup should still carry speed across the line. */
+    if(!aa_arena&&speed>0&&remaining<10&&!aa_fly_through&&!aa_line_cruising)
+        desired=fminf(desired,distance*3.f);
     if(speed<0)vm_vec_scale(&delta,-F1_0);
     /* Translation remains independent of gaze, including broad turns and
      * side pickups. Slow for geometry, not because the camera looks elsewhere. */
-    float look=aa_clamp(12+desired*.3f+desired*desired/100,14,55);
+    float look=aa_arena?aa_clamp(12+desired*.3f+desired*desired/100,14,55):
+                        aa_clamp(7+desired*.18f+desired*desired/135,10,52);
+    /* If the chosen waypoint is attainable, a wall beyond it isn't a
+     * reason to turn away from the doorway or the pickup in front of it. */
+    if(!aa_arena&&speed>0&&distance<look&&aa_visible(&target,ship->size))
+        look=fminf(look,distance+1);
     fvi_info obstruction;float clearance=aa_travel_clearance(delta,look,&obstruction);
     if(clearance<look-1&&GameTime64<aa_avoid_next){
         float held=aa_travel_clearance(aa_cruise,look,NULL);
@@ -1003,7 +1259,9 @@ static void aa_move(vms_vector target,float speed){
         }
         if(quality>-1e8f){delta=best;clearance=aa_travel_clearance(delta,look,NULL);}
     }
-    aa_cruise=delta;desired=fminf(desired,sqrtf(70*fmaxf(0,clearance-1.5f)));aa_drive_intent=desired;
+    aa_cruise=delta;
+    desired=fminf(desired,sqrtf((aa_arena?70:125)*fmaxf(0,clearance-(aa_arena?1.5f:.65f))));
+    aa_drive_intent=desired;
     vms_vector velocity;vm_vec_copy_scale(&velocity,&delta,fl2f(desired));
     aa_velocity_control(ship,aa_command_velocity,aa_command_accel,velocity);
 }
@@ -1069,6 +1327,10 @@ static float aa_rotation_control(float error,float rate,float limit,float feedfo
     float stiffness=axis==2?3.1f:gains[focus],omega=axis==2?12:omegas[focus];
     float acceleration=(axis==2?.045f:accels[focus])*(1-.55f*smooth),dt=aa_clamp(f2fl(FrameTime),0,.1f);limit*=1-.25f*smooth;
     float jerk=(axis==2?.25f:jerks[focus])*(1-.4f*smooth);
+    if(!aa_arena&&axis!=2){
+        float gain=focus==1?1.35f:1.27f;
+        stiffness*=gain;omega*=gain;acceleration*=1.55f;jerk*=2.05f;
+    }
     /* Brake a little early: the follower needs room to ease off. */
     float brake=sqrtf(2*.7f*acceleration*fabsf(error)/6.2831853f);
     float wanted=copysignf(fminf(fabsf(error)*stiffness/6.2831853f,brake),error)+(axis==2?0:feedforward)/6.2831853f;
@@ -1200,7 +1462,7 @@ static float aa_aim(vms_vector target,int focus){
         yaw=bearing*uy-elevation*ux/aa_horizon_projection;
         pitch=bearing*ux+elevation*uy/aa_horizon_projection;
     }else yaw=aa_open_turn(yaw,y,d);
-    float dt=f2fl(FrameTime),limit=focus?.20f+.09f*aa_reaction:.20f,feed_yaw=0,feed_pitch=0;
+    float dt=f2fl(FrameTime),limit=aa_arena?.20f+.09f*aa_reaction:.25f+.13f*aa_reaction,feed_yaw=0,feed_pitch=0;
     if(focus==1&&distance>4){
         vms_vector relative;vm_vec_sub(&relative,&aa_target_velocity,&ship->mtype.phys_info.velocity);
         float weight=aa_clamp(z,0,1);weight=weight*weight/distance;
@@ -1329,7 +1591,7 @@ static int aa_dodge_fire(int allowed){
     vms_vector axes[2]={ship->orient.rvec,ship->orient.uvec};
     fix *out[2]={&Controls.sideways_thrust_time,&Controls.vertical_thrust_time};
     for(int k=0;k<2;k++){
-        float desired=f2fl(vm_vec_dot(&aa_evade_direction,&axes[k]))*26;
+        float desired=f2fl(vm_vec_dot(&aa_evade_direction,&axes[k]))*(aa_arena?26:34);
         float velocity=f2fl(vm_vec_dot(&ship->mtype.phys_info.velocity,&axes[k]));
         float drag=f2fl(ship->mtype.phys_info.drag),mass=f2fl(ship->mtype.phys_info.mass);
         float hold=desired*mass*drag/fmaxf(.01f,(1-drag)*f2fl(Player_ship->max_thrust));
@@ -1341,6 +1603,31 @@ static void aa_afterburner(vms_vector target,int allowed){
     object *ship=ConsoleObject;player *p=&Players[Player_num];vms_vector direction,clear;
     float distance=f2fl(vm_vec_normalized_dir(&direction,&target,&ship->pos));
     float speed=f2fl(vm_vec_dot(&ship->mtype.phys_info.velocity,&ship->orient.fvec));
+    if(!aa_arena){
+        int running=GameTime64<aa_boost_until;
+        float length=aa_line_active?aa_straight:distance;
+        float brake=14+fmaxf(0,speed)*.17f+speed*speed/118;
+        if(!allowed||aa_evading||aa_incoming>=0||!(p->flags&PLAYER_FLAGS_AFTERBURNER)||
+           p->afterburner_charge<F1_0/5||speed<6||speed>72||aa_drive_intent<33||
+           length<fmaxf(running?28:42,brake)||vm_vec_dot(&direction,&ship->orient.fvec)<fl2f(.948f)||
+           (!running&&(GameTime64<aa_boost_next||p->afterburner_charge<F1_0/3||Controls.forward_thrust_time<=0))){
+            aa_boost_until=0;return;
+        }
+        /* Test both the actual drift and the forward burst. Leave enough
+         * space to brake even if the door ahead shuts on the next frame. */
+        float look=fmaxf(running?29:43,brake+5);
+        vm_vec_scale_add(&clear,&ship->pos,&ship->orient.fvec,fl2f(look));
+        if(!aa_visible(&clear,ship->size)){aa_boost_until=0;return;}
+        vms_vector drift=ship->mtype.phys_info.velocity;
+        vm_vec_scale_add2(&drift,&ship->orient.fvec,-fl2f(speed));
+        vm_vec_scale_add2(&clear,&drift,fl2f(.27f));
+        if(!aa_visible(&clear,ship->size)){aa_boost_until=0;return;}
+        if(!running){
+            aa_boost_until=GameTime64+fl2f(aa_clamp((length-22)/120,.18f,.52f));
+            aa_boost_next=GameTime64+fl2f(1.5f);aa_bursts++;
+        }
+        Controls.afterburner_state=1;aa_boost_seconds+=f2fl(FrameTime);return;
+    }
     float look=fmaxf(55,25+fmaxf(0,speed)*.5f+speed*speed/100);
     vm_vec_scale_add(&clear,&ship->pos,&ship->orient.fvec,fl2f(look));
     int safe=allowed&&!aa_evading&&aa_incoming<0&&(p->flags&PLAYER_FLAGS_AFTERBURNER)&&
@@ -1395,7 +1682,7 @@ static int aa_escape_pick(vms_vector target,int next){
 }
 static void aa_escape_move(void){
     object *o=ConsoleObject;vms_vector d;vm_vec_sub(&d,&aa_escape_goal,&o->pos);float distance=f2fl(vm_vec_normalize(&d));
-    float speed=fminf(12,sqrtf(fmaxf(0,distance-.5f)*35));
+    float speed=fminf(aa_arena?12:21,sqrtf(fmaxf(0,distance-.5f)*(aa_arena?35:70)));
     vms_vector axes[3]={o->orient.rvec,o->orient.uvec,o->orient.fvec};fix *out[3]={&Controls.sideways_thrust_time,&Controls.vertical_thrust_time,&Controls.forward_thrust_time};
     for(int k=0;k<3;k++){
         float goal=f2fl(vm_vec_dot(&d,&axes[k]))*speed,velocity=f2fl(vm_vec_dot(&o->mtype.phys_info.velocity,&axes[k]));
@@ -1608,6 +1895,7 @@ static int aa_missile_opportunity(int enemy,int weapon,float distance){
 }
 
 static void aa_route_reset(void){
+    aa_local_stalls=0;
     aa_mission=-1;aa_mission_object=aa_mission_wall=-1;aa_boss_room=-1;aa_boss_seen=0;aa_supply_next=aa_supply_until=0;
     aa_recent_count=aa_recent_serial=0;aa_route_sample=aa_loop_next=aa_detour_until=aa_tour_next=0;
     aa_progress_time=GameTime64;aa_detour_goal=-1;aa_loop_count=0;aa_progress_target=-1;
@@ -1761,7 +2049,7 @@ static int aa_attack_position(int enemy,vms_vector *aim,vms_vector *target,float
             else {aa_attack_failures++;aa_attack_next=GameTime64+F1_0;}
         }
     }
-    if(aa_attack_active){*target=aa_attack_point;*speed=close?20:17;}
+    if(aa_attack_active){*target=aa_attack_point;*speed=aa_arena?(close?20:17):(close?34:28);}
     if(GameTime64>=aa_status_next)EM_ASM(Module.autoAttack=({version:82,active:!!$0,target:$1,plans:$2,moves:$3,failures:$4,range:$5,minimum:$6,waypoint:[$7,$8,$9]});,aa_attack_active,enemy,aa_attack_plans,aa_attack_moves,aa_attack_failures,distance,minimum,f2fl(aa_attack_point.x),f2fl(aa_attack_point.y),f2fl(aa_attack_point.z));
     return aa_attack_active;
 }
@@ -1781,6 +2069,79 @@ static vms_vector aa_pass_end,aa_pass_direction,aa_observed_motion;
 static int aa_pass_enemy=-1,aa_pass_signature,aa_pass_kind,aa_pass_count,aa_breaks,aa_checks,aa_reacquired;
 static fix64 aa_pass_until,aa_pass_next,aa_observed_time;
 static int aa_checking;
+/* Brief visual memory of the whole group, not just the current target.
+ * An entry can inform a glance, never a shot or a route to a hidden robot. */
+typedef struct {
+    int id,signature,threat;
+    fix64 seen,checked;
+    vms_vector point,velocity;
+} aa_glimpse;
+static aa_glimpse aa_glimpses[8];
+static vms_vector aa_glance_point;
+static fix64 aa_glance_until,aa_glance_next,aa_last_hit_turn;
+static int aa_glance_id=-1,aa_glance_sig,aa_glances,aa_found_again,aa_returns,aa_changes,aa_followups;
+static int aa_glance_kind;
+static void aa_observe(int id){
+    object *o=&Objects[id];aa_glimpse *track=aa_glimpses;
+    for(int j=0;j<8;j++){
+        aa_glimpse *g=aa_glimpses+j;
+        if(g->id==id&&g->signature==o->signature){track=g;break;}
+        if(g->seen<track->seen)track=g;
+    }
+    if(track->id!=id||track->signature!=o->signature)track->checked=0;
+    if(aa_glance_until>GameTime64&&aa_glance_id==id&&aa_glance_sig==o->signature){
+        aa_found_again++;aa_glance_until=0;
+    }
+    track->id=id;track->signature=o->signature;track->point=o->pos;
+    track->seen=GameTime64;track->threat=aa_threat(id);
+    if(o->movement_type==MT_PHYSICS)track->velocity=o->mtype.phys_info.velocity;
+    else vm_vec_zero(&track->velocity);
+}
+static int aa_check_flank(vms_vector route,vms_vector *aim){
+    object *ship=ConsoleObject;
+    if(GameTime64<aa_glance_until){
+        vms_vector look;vm_vec_normalized_dir(&look,&aa_glance_point,&ship->pos);
+        if(vm_vec_dot(&look,&ship->orient.fvec)<fl2f(.955f)&&aa_visible(&aa_glance_point,0)){
+            *aim=aa_glance_point;return aa_glance_kind;
+        }
+        aa_glance_until=0;
+    }
+    if(GameTime64<aa_glance_next)return 0;
+    aa_glance_next=GameTime64+F1_0/6;
+    vms_vector course;vm_vec_normalized_dir(&course,&route,&ship->pos);
+    float best=0;int choice=-1;vms_vector point;
+    for(int j=0;j<8;j++){
+        aa_glimpse *g=aa_glimpses+j;
+        if(!g->seen||g->checked>=g->seen||GameTime64<g->seen)continue;
+        float age=(double)(GameTime64-g->seen)/F1_0;
+        if(age<.16f||age>(g->threat?4.2f:2.6f))continue;
+        vms_vector p=g->point,dir;
+        vm_vec_scale_add2(&p,&g->velocity,fl2f(fminf(.46f,age)));
+        if(!aa_visible(&p,0))p=g->point;
+        float distance=f2fl(vm_vec_normalized_dir(&dir,&p,&ship->pos));
+        float turn=f2fl(vm_vec_dot(&dir,&ship->orient.fvec)),along=f2fl(vm_vec_dot(&dir,&course));
+        if(distance<12||distance>106||turn>.91f||turn<-.28f||along<-.55f||!aa_visible(&p,0))continue;
+        float value=1.3f+(g->threat?1.6f:0)+along+.6f*turn-.34f*age-.009f*distance;
+        if(value>best){choice=j;point=p;best=value;}
+    }
+    if(choice>=0){
+        aa_glimpse *g=aa_glimpses+choice;g->checked=GameTime64;
+        aa_glance_id=g->id;aa_glance_sig=g->signature;aa_glance_kind=1;aa_glances++;
+    }else{
+        /* On the way back to a place where a shot landed, check the
+         * approach it came from before crossing the same opening. */
+        if(!aa_exposure.time||aa_exposure.checked||GameTime64-aa_exposure.time<i2f(6)||
+           GameTime64-aa_exposure.time>i2f(90))return 0;
+        vms_vector approach;float distance=f2fl(vm_vec_normalized_dir(&approach,&aa_exposure.spot,&ship->pos));
+        if(distance<8||distance>60||vm_vec_dot(&course,&approach)<fl2f(.55f))return 0;
+        vm_vec_scale_add(&point,&aa_exposure.spot,&aa_exposure.bearing,i2f(25));
+        if(!aa_visible(&point,0))return 0;
+        aa_exposure.checked=1;aa_glance_id=-1;aa_glance_kind=2;aa_returns++;
+    }
+    aa_glance_point=*aim=point;
+    aa_glance_until=GameTime64+fl2f(.72f);aa_glance_next=GameTime64+fl2f(1.9f);
+    return aa_glance_kind;
+}
 static void aa_end_pass(void){
     aa_pass_enemy=-1;aa_pass_until=aa_pass_next=0;aa_pass_kind=0;
 }
@@ -1794,7 +2155,15 @@ static int aa_cross_pass(int enemy,vms_vector *target,float *speed){
         aa_end_pass();aa_pass_enemy=enemy;aa_pass_signature=foe->signature;
         vm_vec_zero(&aa_pass_direction);
     }
-    if(!rushed&&(range>96||(!pressure&&range>55)||vm_vec_dot(&line,&ship->orient.fvec)<F1_0/2))return 0;
+    if(!rushed&&(range>96||(!pressure&&range>(aa_arena?55:68))||vm_vec_dot(&line,&ship->orient.fvec)<F1_0/2))return 0;
+    /* If this pass just got us hit, break the pattern. A short cooldown
+     * prevents a stream of impacts from making us change sides every frame. */
+    int exposed=!aa_arena&&aa_exposure.time&&GameTime64>=aa_exposure.time&&
+        GameTime64-aa_exposure.time<i2f(3)&&vm_vec_dot(&line,&aa_exposure.bearing)>F1_0/3;
+    if(exposed&&aa_pass_kind==1&&aa_exposure.time>aa_last_hit_turn&&
+       GameTime64-aa_last_hit_turn>F1_0*3/4&&vm_vec_dot(&aa_pass_direction,&aa_exposure.drift)>F1_0/2){
+        aa_last_hit_turn=GameTime64;aa_pass_kind=0;aa_pass_next=0;
+    }
     if(aa_pass_kind&&(GameTime64>=aa_pass_until||aa_len(&aa_pass_end,&ship->pos)<4||
         (rushed&&aa_pass_kind==1)||!aa_visible(&aa_pass_end,ship->size))){
         aa_pass_kind=0;aa_pass_next=GameTime64+(rushed?0:F1_0/6);
@@ -1806,6 +2175,9 @@ static int aa_cross_pass(int enemy,vms_vector *target,float *speed){
         if(vm_vec_normalize(&right)<F1_0/8)right=ship->orient.rvec;
         vm_vec_cross(&up,&line,&right);vm_vec_normalize(&up);
         float best=-1e6f;vms_vector selected,heading;
+        vms_vector crossing=aa_observed_motion;
+        vm_vec_scale_add2(&crossing,&line,-vm_vec_dot(&crossing,&line));
+        float weight=aa_clamp(f2fl(vm_vec_normalize(&crossing))/20,0,1);
         /* Test a small fan, including climbs and descents in narrow shafts.
          * Prefer continuing an open pass over reversing at every update. */
         for(int i=0;i<9;i++){
@@ -1815,7 +2187,7 @@ static int aa_cross_pass(int enemy,vms_vector *target,float *speed){
             vm_vec_scale_add2(&d,&up,i2f(dy[i]));vm_vec_normalize(&d);
             float radial=rushed?-.95f:aa_clamp((range-52)*.021f,-.5f,.68f);
             vm_vec_scale_add2(&d,&line,fl2f(radial));vm_vec_normalize(&d);
-            float length=aa_travel_clearance(d,rushed?24:19,NULL)-1.5f;
+            float length=aa_travel_clearance(d,aa_arena?(rushed?24:19):(rushed?31:26),NULL)-1.5f;
             if(length<7)continue;
             vms_vector candidate;vm_vec_scale_add(&candidate,&ship->pos,&d,fl2f(length));
             if(!aa_visible(&candidate,ship->size))continue;
@@ -1826,16 +2198,24 @@ static int aa_cross_pass(int enemy,vms_vector *target,float *speed){
             float score=length+safety*.42f+(dy[i]?0:3)+f2fl(vm_vec_dot(&d,&aa_pass_direction))*6+
                 f2fl(vm_vec_dot(&d,&ship->mtype.phys_info.velocity))*.22f;
             if(rushed)score+=.54f*aa_len(&candidate,&foe->pos);
+            if(!aa_arena){
+                /* Match a crossing contact's drift to keep it in view, or
+                 * slip out of the direction that was just intercepted. */
+                if(!rushed)score+=weight*10*f2fl(vm_vec_dot(&d,&crossing));
+                if(exposed)score-=22*f2fl(vm_vec_dot(&d,&aa_exposure.drift));
+            }
             if(score>best){best=score;selected=candidate;heading=d;}
         }
         if(best>-1e5f){
+            if(exposed&&vm_vec_dot(&heading,&aa_exposure.drift)<-F1_0/4)aa_changes++;
             aa_pass_direction=heading;aa_pass_end=selected;aa_pass_kind=rushed?2:1;
             aa_pass_until=GameTime64+fl2f(rushed?1.05f:1.45f);aa_pass_count++;
             if(rushed)aa_breaks++;
         }
     }
     if(!aa_pass_kind)return 0;
-    *target=aa_pass_end;*speed=aa_pass_kind==2?27:pressure?18:13;
+    *target=aa_pass_end;
+    *speed=aa_arena?(aa_pass_kind==2?27:pressure?18:13):(aa_pass_kind==2?36:pressure?29:23);
     return aa_pass_kind;
 }
 static int aa_sheltered(vms_vector point,int room,vms_vector observed){
@@ -1881,19 +2261,20 @@ static int aa_cover_step(int enemy,vms_vector *target,vms_vector *aim,float *spe
     float remaining=aa_len(&point,&ConsoleObject->pos);
     if(aa_cover_phase==1&&(remaining<3||GameTime64>=aa_cover_until)){
         if(remaining>=5||!aa_sheltered(ConsoleObject->pos,ConsoleObject->segnum,aa_cover_observed)){aa_cover_reset();return 0;}
-        aa_cover_phase=2;aa_cover_until=GameTime64+F1_0*2/5;
+        aa_cover_phase=2;
+        aa_cover_until=GameTime64+fl2f(aa_arena?.40f:aa_incoming>=0?aa_clamp(aa_incoming_time+.07f,.16f,.5f):.16f);
     }
     if(aa_cover_phase==2&&GameTime64>=aa_cover_until){aa_cover_phase=3;aa_cover_until=GameTime64+i2f(2);aa_cover_peeks++;remaining=aa_len(&aa_cover_peek,&ConsoleObject->pos);}
     if(aa_cover_phase==3&&(remaining<3||GameTime64>=aa_cover_until)){
         if(remaining>=5){aa_cover_reset();return 0;}
-        aa_cover_phase=4;aa_cover_until=GameTime64+F1_0*6/5;
+        aa_cover_phase=4;aa_cover_until=GameTime64+fl2f(aa_arena?1.2f:.82f);
     }
     if(aa_cover_phase==4){
         if(aa_incoming>=0&&aa_incoming_time<.7f&&!aa_cover_returned){
             aa_cover_phase=1;aa_cover_returned=1;aa_cover_returns++;aa_cover_until=GameTime64+i2f(2);
         }else if(GameTime64>=aa_cover_until){aa_cover_reset();return 0;}
     }
-    *target=aa_cover_phase<=2?aa_cover_hide:aa_cover_peek;*speed=aa_cover_phase==2||aa_cover_phase==4?0:18;
+    *target=aa_cover_phase<=2?aa_cover_hide:aa_cover_peek;*speed=aa_cover_phase==2||aa_cover_phase==4?0:aa_arena?18:29;
     /* Watch the exposed corner while tucked, not the opponent through a wall. */
     static fix64 settle;static int corner;
     if(enemy>=0&&aa_visible(&aa_cover_observed,0)){corner=0;settle=GameTime64+F1_0/2;}
@@ -1909,7 +2290,12 @@ void astra_auto_frame(void){
     aa_arena=EM_ASM_INT(return !!Module.arenaDemo)&&(Game_mode&GM_MULTI)&&!(Game_mode&GM_MULTI_COOP);
     memset(&Controls,0,sizeof Controls);
     if(Player_is_dead||aa_level!=Current_level_num){
-        aa_end_pass();aa_observed_time=0;aa_checking=0;aa_lock_seen=0;aa_retry_seg=-1;
+        aa_cross_room=-1;
+        if(aa_level!=Current_level_num)memset(&aa_exposure,0,sizeof aa_exposure);
+        if(!aa_dead_since||aa_level!=Current_level_num)memset(aa_glimpses,0,sizeof aa_glimpses);
+        aa_glance_until=aa_glance_next=aa_last_hit_turn=0;aa_glance_id=-1;
+        if(!aa_dead_since||aa_level!=Current_level_num)memset(aa_retries,0,sizeof aa_retries);
+        aa_end_pass();aa_observed_time=0;aa_checking=0;aa_lock_seen=0;
         aa_last_target=-1;aa_lane_since=0;
     }
     if(Player_is_dead){
@@ -1917,8 +2303,8 @@ void astra_auto_frame(void){
         aa_sense_next=aa_evade_next=aa_gaze_next=aa_evade_until=aa_boost_until=aa_gaze_until=0;aa_incoming=-1;aa_gaze_room=-1;aa_reaction=0;
         aa_contact_until=aa_contact_next=0;aa_commit_live=0;aa_pending_missile=-1;aa_weapon_next=aa_missile_next=0;aa_watch_until=0;aa_up_ready=0;
         if(!aa_dead_since){aa_dead_since=GameTime64;aa_deaths++;}
-        /* An arena match moves on quickly; the other pilots are back in five seconds. */
-        if(Player_exploded&&GameTime64-aa_dead_since>i2f(aa_arena?5:11))Death_sequence_aborted=1;
+        /* Let the explosion play, then get the pilot back into the action. */
+        if(Player_exploded&&GameTime64-aa_dead_since>i2f(5))Death_sequence_aborted=1;
         EM_ASM(window.astraAutoStatus?.("Ship lost - relaunching",$0,$1,$2,$3);,aa_seen,aa_deaths,aa_kills,aa_collects);
         return;
     }
@@ -1942,17 +2328,21 @@ void astra_auto_frame(void){
         memset(aa_visits,0,sizeof aa_visits);memset(aa_visit_time,0,sizeof aa_visit_time);memset(aa_ignore,0,sizeof aa_ignore);memset(aa_wall_seen,0,sizeof aa_wall_seen);
         memset(aa_item_seen,0,sizeof aa_item_seen);
         memset(aa_explore_defer,0,sizeof aa_explore_defer);aa_explore_retry=aa_return_room=-1;
+        memset(aa_door_retry,0,sizeof aa_door_retry);
         aa_last=ConsoleObject->pos;aa_stuck_since=GameTime64;aa_route_reset();
     }
     aa_demo_arsenal();aa_sense_fire();aa_pressure_update();
     /* Keep a confirmed destruction in frame before moving to the next target.
      * This is a short tactical pause, cancelled by an immediate close threat. */
+    int confirmed=0;
     if(aa_kill_total()>aa_last_kills && aa_combat_target>=0){
         object *last=&Objects[aa_combat_target];
         if(last->signature!=aa_combat_signature || !aa_hostile(aa_combat_target) || last->shields<0){
             /* A glance at the wreck, not a stare: a second and a half after every
              * kill had the ship idling through a good part of each fight. */
-            aa_watch_point=aa_last_foe;aa_watch_until=GameTime64+F1_0*3/5;aa_watch_count++;aa_pending_missile=-1;
+            confirmed=1;
+            aa_watch_point=aa_last_foe;aa_watch_until=GameTime64+fl2f(aa_arena?.6f:.24f);aa_watch_count++;aa_pending_missile=-1;
+            for(int i=0;i<8;i++)if(aa_glimpses[i].id==aa_combat_target)aa_glimpses[i].seen=0;
         }
     }
     aa_last_kills=aa_kill_total();
@@ -1962,7 +2352,8 @@ void astra_auto_frame(void){
     if(GameTime64>=aa_next||aa_goal<0)aa_plan();
     aa_mode=aa_route_mode;vm_vec_zero(&aa_target_velocity);
     vms_vector target;compute_segment_center(&target,&Segments[seg]);
-    int door=-1;
+    int door=-1,obstructed=0,side_crossing=0,route_next=-1;
+    vms_vector opening=target;
     if(aa_goal>=0){
         if(seg==aa_goal){
             if(aa_object>=0 && Objects[aa_object].type!=OBJ_NONE)target=Objects[aa_object].pos;
@@ -1973,6 +2364,7 @@ void astra_auto_frame(void){
             }
         }else{
             int next=aa_next_room(seg);
+            route_next=next;
             for(int s=0;s<6;s++)if(Segments[seg].children[s]==next){
                 compute_center_point_on_side(&target,&Segments[seg],s);
                 vms_vector beyond,dir;compute_segment_center(&beyond,&Segments[next]);vm_vec_sub(&dir,&beyond,&target);vm_vec_normalize(&dir);
@@ -1981,6 +2373,17 @@ void astra_auto_frame(void){
                 /* First center the hull on the approach side if a ledge clips
                  * the swept crossing. Never drive blindly through a corner. */
                 if(door<0&&!aa_visible(&target,ConsoleObject->size)){
+                    opening=target;
+                    /* An open but very shallow cell can fit the hull across
+                     * its threshold even if the usual point is past its back
+                     * wall. Verify the shorter crossing with the full hull. */
+                    vms_vector threshold;compute_center_point_on_side(&threshold,&Segments[seg],s);
+                    vm_vec_scale_add2(&threshold,&dir,i2f(2));
+                    if(!aa_arena&&find_point_seg(&threshold,seg)==next&&aa_visible(&threshold,ConsoleObject->size)){
+                        target=threshold;break;
+                    }
+                    if(!aa_arena&&aa_pass_around(&target,next)){side_crossing=1;break;}
+                    obstructed=!aa_arena;
                     vms_vector approach;compute_center_point_on_side(&approach,&Segments[seg],s);
                     vm_vec_scale_add2(&approach,&Segments[seg].sides[s].normals[0],ConsoleObject->size+i2f(3));
                     if(aa_visible(&approach,ConsoleObject->size))target=approach;
@@ -2005,11 +2408,12 @@ void astra_auto_frame(void){
             }
             vms_vector candidate;compute_segment_center(&candidate,&Segments[next]);
             if(aa_len(&candidate,&ConsoleObject->pos)>95||!aa_visible(&candidate,ConsoleObject->size))break;
-            target=candidate;from=next;
+            target=candidate;from=next;obstructed=side_crossing=0;
         }
     }
     aa_line_active=0;
     if(door<0&&flare_door<0&&!Control_center_destroyed&&aa_goal>=0&&seg!=aa_goal)aa_line_active=aa_flight_line(&target);
+    if(aa_line_active)obstructed=side_crossing=0;
     /* A rejected collision or a stalled approach must not hold the pilot in
      * an orbit. Object signatures prevent cooldowns leaking to reused slots. */
     if(aa_object>=0 && aa_mode==1){
@@ -2048,6 +2452,7 @@ void astra_auto_frame(void){
         if(o->type==OBJ_ROBOT&&Robot_info[o->id].companion)continue;
         if(!aa_can_see(i)||(aa_combat_defer[i]>GameTime64&&aa_combat_defer_signature[i]==o->signature))continue;
         float d=aa_len(&o->pos,&ConsoleObject->pos);
+        if(!aa_arena&&aa_hostile(i)&&d<135)aa_observe(i);
         /* A visible rear pursuer merits attention, without needing a hit first.
          * Occlusion was checked this render; no hidden location is consulted. */
         int rear=(aa_sighted[i]&2)&&aa_hostile(i);
@@ -2066,6 +2471,12 @@ void astra_auto_frame(void){
             if(o->shields<i2f(22)&&facing>.84f)s*=1.65f;
             if(d<24||(closing>12&&d-.8f*closing<24))s+=10.f/(d+22);
         }
+        if(!aa_arena&&aa_hostile(i)){
+            /* Finish a clear shot or pick up the next contact already in
+             * the sights before spending a turn on a distant pursuer. */
+            if(facing>.95f&&aa_visible(&o->pos,0))s*=confirmed?3.3f:1.65f;
+            if(aa_threat(i)&&i==aa_recent_attacker&&facing>.2f)s*=1.3f;
+        }
         if(i==aa_combat_target&&o->signature==aa_combat_signature)s*=1.5f;
         if(s>threat){threat=s;enemy=i;}
     }
@@ -2074,7 +2485,7 @@ void astra_auto_frame(void){
        aa_can_see(locked)&&aa_combat_defer[locked]<=GameTime64){
         int urgent=enemy>=0&&enemy!=locked&&aa_threat(enemy)&&
             aa_len(&Objects[enemy].pos,&ConsoleObject->pos)<48&&
-            (aa_len(&Objects[locked].pos,&ConsoleObject->pos)>65||!aa_threat(locked))&&GameTime64-aa_target_since>F1_0/2;
+                (aa_len(&Objects[locked].pos,&ConsoleObject->pos)>65||!aa_threat(locked))&&GameTime64-aa_target_since>F1_0/2;
         /* With one opponent ahead and another close behind, the pilot used
          * to swap between them every second, half-turning toward each and
          * finishing neither. It now leaves the one in front only after two
@@ -2085,6 +2496,8 @@ void astra_auto_frame(void){
             int blocked=aa_lane_since&&GameTime64-aa_lane_since>F1_0*4/5;
             if((rear_range<23&&held_range>42)||(blocked&&aa_sighted[enemy]==1&&rear_range<held_range&&
                 aa_visible(&Objects[enemy].pos,0)))urgent=1;
+            if(!aa_arena&&(aa_sighted[enemy]&1)&&aa_visible(&Objects[enemy].pos,0)&&
+               ((aa_lane_since&&GameTime64-aa_lane_since>F1_0/2)||!(aa_sighted[locked]&1)))urgent=1;
             if(Objects[locked].shields<i2f(22)&&GameTime64-aa_damage_since<F1_0/3&&rear_range>18)urgent=0;
         }
         if(!urgent&&!(enemy>=0&&enemy!=locked&&(aa_sighted[enemy]&2)&&rear_range<38&&GameTime64-aa_target_since>F1_0*5/2&&
@@ -2098,14 +2511,36 @@ void astra_auto_frame(void){
          * two swings of the nose for nothing: wait a moment, looking where it was. */
         hold_lock=1;enemy=-1;
     }
+    /* Keep thrust on the route through a timed door, with independent aim.
+     * The robot obstructing the ship gets priority over a distant pursuer. */
+    int timed=aa_phase==AA_TIMED_CROSSING;
+    if(timed){
+        int blocker=aa_exit_blocker(obstructed?opening:target);
+        if(blocker>=0)enemy=blocker;
+        else if(enemy>=0&&(!(aa_sighted[enemy]&1)||
+                (!aa_threat(enemy)&&aa_len(&Objects[enemy].pos,&ConsoleObject->pos)>32)))enemy=-1;
+        hold_lock=0;aa_watch_until=0;aa_pending_missile=-1;
+        if(aa_cover_phase)aa_cover_reset();
+        if(aa_attack_active)aa_attack_reset();
+    }
     if(!hold_lock){
         if(enemy!=aa_last_target){aa_target_since=GameTime64;aa_last_target=enemy;aa_lane_since=0;aa_damage_since=GameTime64;aa_enemy_health=enemy>=0?Objects[enemy].shields:0;}
         aa_combat_target=enemy;if(enemy>=0){aa_combat_signature=Objects[enemy].signature;aa_last_foe=Objects[enemy].pos;}
     }
     /* A nearer one has to stay in the rear display for a moment first. */
-    if(enemy>=0&&aa_sighted[enemy]==2&&!aa_threat(enemy)&&GameTime64-aa_target_since<F1_0*2/5)enemy=-1;
+    if(enemy>=0&&aa_sighted[enemy]==2&&!aa_threat(enemy)&&GameTime64-aa_target_since<fl2f(aa_arena?.4f:.2f))enemy=-1;
+    if(!aa_arena&&enemy>=0){
+        if(confirmed)aa_followups++;
+        for(int i=0;i<8;i++)if(aa_glimpses[i].id==enemy)aa_glimpses[i].checked=GameTime64;
+    }
     if(aa_pending_missile>=0&&!aa_can_see(aa_pending_target))aa_pending_missile=-1;
-    float speed=Control_center_destroyed?58:aa_line_active?aa_line_limit:52;
+    int exit_fight=0;
+    if(Control_center_destroyed&&!aa_arena){
+        enemy=obstructed?aa_exit_blocker(opening):-1;
+        aa_pending_missile=-1;aa_combat_target=enemy;
+        if(enemy>=0){aa_combat_signature=Objects[enemy].signature;exit_fight=1;}
+    }
+    float speed=Control_center_destroyed?64:aa_line_active?aa_line_limit:aa_arena?52:62;
     vms_vector aim=target;int attacking=0,flanking=0,searching=0;
     if(aa_wall>=0&&seg==aa_goal&&aa_switch_shootable(aa_wall))speed=aa_len(&target,&ConsoleObject->pos)>24?20:0;
     if(aa_phase==6&&seg==aa_goal&&aa_len(&target,&ConsoleObject->pos)<8)speed=0;
@@ -2116,7 +2551,7 @@ void astra_auto_frame(void){
         if(aa_visible(&step,ConsoleObject->size)){target=step;speed=7;}else speed=0;
     }
     if(door>=0){compute_center_point_on_side(&aim,&Segments[Walls[door].segnum],Walls[door].sidenum);aa_mode=6;}
-    if(enemy>=0 && !Control_center_destroyed){
+    if(enemy>=0&&!Control_center_destroyed&&!timed){
         object *foe=&Objects[enemy];aim=foe->pos;attacking=1;door=-1;flare_door=-1;
         if(foe->type==OBJ_ROBOT&&Robot_info[foe->id].boss_flag){aa_boss_seen=GameTime64;aa_boss_room=foe->segnum;}
         /* Preserve ineffective-engagement time across brief occlusion and
@@ -2169,7 +2604,7 @@ void astra_auto_frame(void){
          * Backing away at every approach had the ship reversing for about half
          * of each fight. */
         {float crowd=closing>14?46:34;
-         speed=gap>7?aa_clamp(gap*1.3f,0,36):distance<crowd?aa_clamp((distance-crowd)*1.3f-4,-22,0):0;}
+         speed=gap>7?aa_clamp(gap*(aa_arena?1.3f:1.75f),0,aa_arena?36:48):distance<crowd?aa_clamp((distance-crowd)*1.3f-4,aa_arena?-22:-30,0):0;}
         target=aim;aa_mode=3;
         if(!aa_visible(&aim,0)){
             /* Partial visibility does not authorize firing into the corner.
@@ -2209,7 +2644,7 @@ void astra_auto_frame(void){
              aa_visible(&aa_attack_point,ConsoleObject->size)){
         /* Finish an observed approach across a brief occlusion without tracking
          * an unseen enemy. Firing remains disabled until the renderer sees it. */
-        target=aa_attack_point;aim=aa_attack_observed;speed=18;positioning=1;
+        target=aa_attack_point;aim=aa_attack_observed;speed=aa_arena?18:27;positioning=1;
         /* Keep the last observed approach, but look around its visible opening
          * rather than staring through the occluder at an obsolete bearing. */
         /* Once that bearing is hidden it stays dropped. Going back to it each
@@ -2233,9 +2668,21 @@ void astra_auto_frame(void){
         passing=aa_cross_pass(enemy,&target,&speed);
         if(passing)positioning=1;
     }else if(!attacking||covering||flanking)aa_end_pass();
+    int collecting=0;
+    if(aa_resupply&&attacking&&!covering&&!flanking&&!passing&&aa_object_available(aa_object)&&
+       Objects[aa_object].type==OBJ_POWERUP&&aa_len(&Objects[aa_object].pos,&ConsoleObject->pos)<46&&
+       aa_visible(&Objects[aa_object].pos,ConsoleObject->size)){
+        target=Objects[aa_object].pos;speed=36;collecting=1;
+    }
+    if(exit_fight||(timed&&enemy>=0)){
+        object *foe=&Objects[enemy];
+        aim=foe->pos;attacking=1;
+        aa_choose_weapon(aa_len(&aim,&ConsoleObject->pos),enemy);
+        if(foe->movement_type==MT_PHYSICS)aa_target_velocity=foe->mtype.phys_info.velocity;
+    }
     /* A remembered bearing should not take the nose off a visible attacker
      * mid-burst. A blind-side collision still takes priority if we are stuck. */
-    int investigating=contact&&!Control_center_destroyed&&!covering&&
+    int investigating=contact&&!Control_center_destroyed&&!timed&&!covering&&
         (enemy<0||(aa_contact_ram&&GameTime64-aa_damage_since>F1_0&&
         aa_len(&Objects[enemy].pos,&ConsoleObject->pos)>38));
     /* Look toward the bearing a hit came from only when that way is open.
@@ -2252,8 +2699,8 @@ void astra_auto_frame(void){
         /* Slide away from a physical ram while turning smoothly. Keep the
          * frozen bearing rather than chasing any unseen live object. */
         vms_vector away;vm_vec_scale_add(&away,&ConsoleObject->pos,&aa_contact_direction,-i2f(14));
-        if(aa_visible(&away,ConsoleObject->size)){target=away;speed=aa_contact_ram?18:10;}
-        else {compute_segment_center(&target,&Segments[seg]);speed=aa_visible(&target,ConsoleObject->size)?10:0;}
+        if(aa_visible(&away,ConsoleObject->size)){target=away;speed=aa_arena?(aa_contact_ram?18:10):(aa_contact_ram?29:19);}
+        else {compute_segment_center(&target,&Segments[seg]);speed=aa_visible(&target,ConsoleObject->size)?(aa_arena?10:18):0;}
         /* Once the bearing has been looked at and nothing is there, carry on. */
         if(GameTime64-aa_contact_started>F1_0*4/5&&vm_vec_dot(&ConsoleObject->orient.fvec,&aa_contact_direction)>fl2f(.92f))aa_contact_until=0;
     }
@@ -2264,7 +2711,7 @@ void astra_auto_frame(void){
            !aa_visible(&aa_watch_point,0)||vm_vec_dot(&look,&ConsoleObject->orient.fvec)<F1_0/4){aa_watch_until=0;watching=0;}
     }
     if(watching){
-        aim=aa_watch_point;speed=aa_visible(&target,ConsoleObject->size)?8:0;
+        aim=aa_watch_point;speed=aa_visible(&target,ConsoleObject->size)?(aa_arena?8:fminf(speed,29)):0;
         attacking=0;door=-1;flare_door=-1;aa_mode=8;aa_stuck_since=GameTime64;vm_vec_zero(&aa_target_velocity);
     }
     if(flare_door>=0){
@@ -2296,7 +2743,7 @@ void astra_auto_frame(void){
             if(aa_visible(&extrapolated,0))check=extrapolated;
         }
         vms_vector bearing;float away=f2fl(vm_vec_normalized_dir(&bearing,&aa_commit_point,&ConsoleObject->pos));
-        if(watching||positioning||searching||door>=0||flare_door>=0||Control_center_destroyed||(aa_wall>=0&&seg==aa_goal)||
+        if(watching||positioning||searching||door>=0||flare_door>=0||Control_center_destroyed||aa_phase==AA_TIMED_CROSSING||(aa_wall>=0&&seg==aa_goal)||
            GameTime64-aa_commit_time>i2f(3)||GameTime64<aa_commit_time||away<10||
            (aa_commit_object>=0&&(!aa_combat_object(aa_commit_object)||Objects[aa_commit_object].signature!=aa_commit_signature))||
            (vm_vec_dot(&bearing,&ConsoleObject->orient.fvec)>fl2f(.82f)&&!tracking&&GameTime64-aa_commit_time>F1_0/2)||
@@ -2304,7 +2751,7 @@ void astra_auto_frame(void){
         else {
             if(GameTime64-aa_commit_time<=FrameTime*2)aa_commit_turns++;
             if(tracking&&elapsed>.12f&&!aa_checking){aa_checking=1;aa_checks++;}
-            aim=check;searching=1;speed=fminf(speed,tracking?14:10);aa_mode=12;
+            aim=check;searching=1;speed=fminf(speed,aa_arena?(tracking?14:10):(tracking?25:19));aa_mode=12;
         }
     }
     if(!aa_commit_live||!searching||investigating)aa_checking=0;
@@ -2318,12 +2765,18 @@ void astra_auto_frame(void){
     }
     aa_sliding=short_slide;
     int surveying=!searching&&!attacking&&!watching&&!investigating&&!positioning&&door<0&&flare_door<0&&!(aa_wall>=0&&seg==aa_goal);
-    aa_film_cruise=!attacking;
+    int glance=0;
+    if(!aa_arena&&surveying&&!obstructed&&!Control_center_destroyed&&aa_phase!=AA_TIMED_CROSSING&&aa_incoming<0&&aa_escape_until<=GameTime64)
+        glance=aa_check_flank(target,&aim);
+    else aa_glance_until=0;
+    aa_film_cruise=!attacking&&!glance;
     if(surveying){
         /* Under way, look where the ship is going. Stopped, look about. */
         /* Parked with the nose against a wall is the one time to look about. */
         aa_look_item=aa_object>=0&&seg==aa_goal&&Objects[aa_object].type==OBJ_POWERUP;
-        aim=fabsf(speed)>=8||aa_view_depth(ConsoleObject->orient.fvec)>=30?aa_route_gaze(target):aa_survey(target,0);
+        if(obstructed)aim=opening;
+        else if(!glance)aim=fabsf(speed)>=8||aa_view_depth(ConsoleObject->orient.fvec)>=30?aa_route_gaze(target):aa_survey(target,0);
+        if(side_crossing)aa_side_crossings++;
         /* The rounded flight line supplies the bend tangent while the ship is
          * already facing its route. Keep the open-space turnaround for reversals. */
         /* The survey owns gaze; the flight line owns translation. */
@@ -2337,10 +2790,13 @@ void astra_auto_frame(void){
         aa_last=ConsoleObject->pos;aa_stuck_since=GameTime64;
     }
     if(aa_escape_until>0&&(GameTime64>=aa_escape_until||aa_len(&aa_escape_goal,&ConsoleObject->pos)<1.5f)){aa_escape_until=0;aa_stuck_since=GameTime64;aa_last=ConsoleObject->pos;aa_next=0;}
-    int exploring=surveying&&aa_phase==0&&aa_goal>=0&&aa_goal==aa_mission&&aa_object<0&&aa_dist[aa_goal]==1;
+    int exploring=surveying&&aa_phase==0&&aa_goal>=0&&aa_goal==aa_mission&&aa_object<0&&
+        (aa_dist[aa_goal]==1||(!aa_arena&&aa_dist[aa_goal]>=0));
     int crossing=surveying&&aa_goal>=0&&aa_goal!=seg&&aa_dist[aa_goal]>0;
-    fix patience=crossing?F1_0*2:(attacking||exploring)?i2f(3):i2f(5);
-    if(!aa_escape_until&&!watching&&wants_travel&&GameTime64-aa_stuck_since>patience){
+    int circling=aa_circling(seg,!aa_arena&&crossing&&!aa_escape_until?route_next:-1);
+    fix patience=aa_arena?(crossing?F1_0*2:(attacking||exploring)?i2f(3):i2f(5)):
+        fl2f(crossing?1.15f:(attacking||exploring)?1.8f:2.6f);
+    if(!aa_escape_until&&!watching&&(circling||(wants_travel&&GameTime64-aa_stuck_since>patience))){
         int next=-1;
         /* Remember the actual failed passage even if the clearance maneuver
          * takes us into a neighbouring room. Try a different approach first.
@@ -2348,7 +2804,7 @@ void astra_auto_frame(void){
         if(crossing){
             next=aa_next_room(seg);
             for(int side=0;side<6;side++)if(Segments[seg].children[side]==next){
-                if(seg==aa_retry_seg&&side==aa_retry_side&&GameTime64<aa_retry_until){
+                if(aa_repeated_approach(seg,side)){
                     aa_blocked[seg][side]=GameTime64+i2f(30);aa_graph();
                     if(aa_dist[aa_goal]>=0){
                         aa_reroutes++;aa_line_next=aa_next=0;aa_recover=0;
@@ -2361,19 +2817,19 @@ void astra_auto_frame(void){
                         aa_blocked[seg][side]=GameTime64+i2f(24);
                         aa_line_next=aa_next=0;aa_recover=0;next=-1;aa_reroutes++;
                     }
-                    aa_retry_seg=-1;
-                }else{
-                    aa_retry_seg=seg;aa_retry_side=side;aa_retry_until=GameTime64+i2f(20);
                 }
                 break;
             }
         }
         if(exploring){
-            if(aa_explore_retry==aa_goal&&GameTime64<aa_explore_retry_until){
+            if(aa_change_branch()){
+                next=-1;aa_next=aa_line_next=0;
+            }else if(aa_explore_retry==aa_goal&&GameTime64<aa_explore_retry_until&&
+               (aa_dist[aa_goal]<0||aa_dist[aa_goal]>=aa_retry_distance)){
                 aa_explore_defer[aa_goal]=GameTime64+i2f(90);
                 aa_explore_retry=-1;aa_next=0;aa_line_next=0;
             }else{
-                aa_explore_retry=aa_goal;aa_explore_retry_until=GameTime64+i2f(20);
+                aa_explore_retry=aa_goal;aa_retry_distance=aa_dist[aa_goal];aa_explore_retry_until=GameTime64+i2f(20);
             }
         }
         if(aa_recover>=2&&surveying){
@@ -2390,7 +2846,7 @@ void astra_auto_frame(void){
     if(escaping){aa_escape_move();aa_mode=7;}else {
         int sliding=aa_sliding;if(attacking||investigating||positioning||watching||searching||(aa_line_active&&travel_facing>.5f))aa_sliding=1;
         if(surveying&&(travel_distance>=18||aa_line_active)&&!(aa_look_item&&travel_distance<40))speed*=aa_heading_share(travel_direction);
-        aa_fly_through=surveying&&aa_object>=0&&Objects[aa_object].type==OBJ_POWERUP?7:0;
+        aa_fly_through=(surveying||collecting)&&aa_object>=0&&Objects[aa_object].type==OBJ_POWERUP?(aa_arena?7:12):0;
         aa_move(target,speed);aa_sliding=sliding;aa_line_cruising=0;
     }
     vms_vector shot_target=aim;
@@ -2409,7 +2865,7 @@ void astra_auto_frame(void){
         vm_vec_rotate(&muzzle,&barrel,&inverse);vm_vec_sub2(&aim,&muzzle);
     }
     aa_reaction=attacking||investigating?1:0;
-    float alignment=aa_aim(aim,attacking||watching?1:searching||door>=0||flare_door>=0||(aa_wall>=0&&seg==aa_goal)?2:0);
+    float alignment=aa_aim(aim,attacking||watching?1:glance||searching||obstructed||door>=0||flare_door>=0||(aa_wall>=0&&seg==aa_goal)?2:0);
     int trigger_permitted=0;
     if(!investigating&&!watching&&!escaping&&(!covering||aa_cover_phase>=3)&&(attacking||(door>=0&&Walls[door].type==WALL_BLASTABLE)||(aa_wall>=0&&seg==aa_goal&&(aa_mode==4||aa_mode==5)&&!(WALL_IS_DOORWAY(&Segments[seg],Walls[aa_wall].sidenum)&WID_FLY_FLAG)))){
         if(alignment>.985f){
@@ -2417,7 +2873,7 @@ void astra_auto_frame(void){
             if(!attacking)aa_choose_weapon(distance,enemy);
             trigger_permitted=aa_shot_lane(enemy,door>=0?door:aa_wall,&shot_target,0)&&aa_primary_safe(Players[Player_num].primary_weapon,distance)&&aa_weapon_effective(Primary_weapon_to_weapon_info[Players[Player_num].primary_weapon],enemy);
             if(aa_pending_missile>=0&&(enemy!=aa_pending_target||enemy<0||Objects[enemy].signature!=aa_pending_signature))aa_pending_missile=-1;
-            if(attacking&&distance>48&&alignment>.994f&&aa_pending_missile<0&&GameTime64>=aa_missile_next){
+            if(attacking&&!exit_fight&&!timed&&distance>48&&alignment>.994f&&aa_pending_missile<0&&GameTime64>=aa_missile_next){
                 int tough=Objects[enemy].shields>i2f(140)&&distance>115;
                 int cluster=0;for(int i=0;i<=Highest_object_index;i++)if(aa_hostile(i)&&aa_can_see(i)&&aa_len(&Objects[i].pos,&Objects[enemy].pos)<45)cluster++;
                 int smart=distance>80&&cluster>=2;
@@ -2436,6 +2892,7 @@ void astra_auto_frame(void){
         }
     }
     Controls.fire_primary_state=aa_trigger_rhythm(enemy,enemy>=0?aa_len(&Objects[enemy].pos,&ConsoleObject->pos):aa_len(&shot_target,&ConsoleObject->pos),trigger_permitted);
+    if(exit_fight&&Controls.fire_primary_state)aa_exit_shots++;
     if(attacking&&!watching&&!escaping&&alignment>.985f){
         if(Controls.fire_primary_state||Controls.fire_secondary_state)aa_lane_since=0;
         else if(!aa_lane_since)aa_lane_since=GameTime64;
@@ -2443,9 +2900,9 @@ void astra_auto_frame(void){
     /* Imminent projectile evasion takes precedence over lane repositioning.
      * It changes thrust only: the pilot continues looking at the opponent. */
     aa_dodge_fire(!escaping&&!watching);
-    aa_afterburner(target,!escaping&&!watching&&!attacking&&!investigating&&!searching&&door<0&&flare_door<0&&!aa_sliding&&speed>30);
+    aa_afterburner(target,!escaping&&!watching&&!glance&&!attacking&&!investigating&&!searching&&door<0&&flare_door<0&&!aa_sliding&&speed>30);
     if(Players[Player_num].flags&PLAYER_FLAGS_CONVERTER &&
-       Players[Player_num].shields<i2f(115)&&Players[Player_num].energy>i2f(110))Controls.energy_to_shield_state=1;
+       Players[Player_num].shields<i2f(aa_arena?115:135)&&Players[Player_num].energy>(aa_arena?i2f(110):INITIAL_ENERGY))Controls.energy_to_shield_state=1;
     /* Door preparation has its own short retry timer. Ambient lighting cannot
      * consume it, and an opening door is never pelted with unnecessary flares. */
     if(!attacking&&!watching&&!escaping&&flare_door>=0&&GameTime64>=aa_door_flare_next&&aa_flare_door(flare_door,1)){
@@ -2460,14 +2917,20 @@ void astra_auto_frame(void){
     extern void do_weapon_n_item_stuff(void);do_weapon_n_item_stuff();
     aq_sample(&aa_quality,ConsoleObject,attacking,Players[Player_num].shields);aq_shots(&aa_quality,ConsoleObject,aq_pilot_opponent,0);
     if(GameTime64>aa_status_next){
-        static const char *labels[]={"Exploring the mine","Collecting supplies","Rescuing hostages","Engaging hostile","Activating switch","Escaping to exit","Opening door","Finding clearance","Watching destruction","Recharging energy","Navigating to reactor","Tracking reactor guardian","Checking incoming attack","Using cover"};
+        static const char *labels[]={"Exploring the mine","Collecting supplies","Rescuing hostages","Engaging hostile","Activating switch","Escaping to exit","Opening door","Finding clearance","Watching destruction","Recharging energy","Navigating to reactor","Tracking reactor guardian","Checking incoming attack","Using cover","Crossing timed door"};
         aa_kills=aa_kill_total();
         const char *action=watching?labels[8]:investigating?labels[12]:escaping?labels[7]:
             aa_evading?"Dodging incoming fire":covering?(aa_cover_phase>=3?"Peeking from cover":labels[13]):
+            glance==1?"Checking flank":glance==2?"Checking previous ambush":
+            Controls.afterburner_state?"Boosting through passage":
             aa_checking?"Checking last sighting":passing==2?"Breaking clear":flanking?"Flanking guardian":
-            passing==1?"Strafing hostile":enemy>=0&&aa_threat(enemy)?"Returning fire":
+            exit_fight?"Clearing exit":collecting|| (surveying&&aa_resupply)?"Diverting for supplies":passing==1?"Strafing hostile":
+            attacking&&aa_threat(enemy)&&(Controls.fire_primary_state||Controls.fire_secondary_state)?"Returning fire":
+            surveying&&side_crossing?"Slipping past obstacle":
             aa_mode==1&&aa_object>=0&&Objects[aa_object].type==OBJ_POWERUP&&
             Objects[aa_object].id>=POW_KEY_BLUE&&Objects[aa_object].id<=POW_KEY_GOLD?"Heading for key":labels[aa_mode];
+        EM_ASM(Module.pilotDecision=({glance:$0,flanks:$1,rediscovered:$2,returns:$3,changedAngle:$4,followups:$5,straight:$6,sideFrames:$7,exitFireFrames:$8,diversions:$9,branches:$10,timedDoors:$11});,
+            glance,aa_glances,aa_found_again,aa_returns,aa_changes,aa_followups,aa_line_active?aa_straight:0,aa_side_crossings,aa_exit_shots,aa_rescues,aa_branch_changes,aa_timed_crossings);
         EM_ASM(Module.pilotIntent=({passes:$0,breaks:$1,checks:$2,reacquired:$3,pass:$4,checking:!!$5,crossfires:$6});,
             aa_pass_count,aa_breaks,aa_checks,aa_reacquired,passing,aa_checking,aa_crossfires);
         EM_ASM(Module.autoMission=({version:41,phase:$0,room:$1,wall:$2,changes:$3,age:$4,blockedShots:$5,clearShots:$6,reposition:$7,reactorDestroyed:!!$8,routeDistance:$9});,
@@ -2477,7 +2940,7 @@ void astra_auto_frame(void){
         EM_ASM(Module.autoFlight=({speed:$0,forward:$1,primary:$2,secondary:$3,energy:$4,shields:$5,version:21});,velocity,aa_facing_velocity,Players[Player_num].primary_weapon,Players[Player_num].secondary_weapon,f2fl(Players[Player_num].energy),f2fl(Players[Player_num].shields));
         EM_ASM({window.astraAutoStatus?.(UTF8ToString($0),$1,$2,$3,$4);Module.autoTelemetry=({segment:$5,goal:$6,object:$7,enemy:$8,mode:$9,x:$10,y:$11,z:$12});},action,aa_seen,aa_deaths,aa_kills,aa_collects,seg,aa_goal,aa_object,enemy,aa_mode,f2fl(ConsoleObject->pos.x),f2fl(ConsoleObject->pos.y),f2fl(ConsoleObject->pos.z));
         EM_ASM(Module.autoContact=({version:41,investigating:!!$0,ram:!!$1,contacts:$2,acquired:$3,remaining:$4});,investigating,aa_contact_ram,aa_contact_count,aa_contact_acquired,fmaxf(0,(double)(aa_contact_until-GameTime64)/F1_0));
-        EM_ASM(Module.autoCombat=({attacker:$0,target:$1,retaliating:!!$2,retaliations:$3,cruise:52,arsenal:!!Module.demoArsenal});,aa_recent_attacker,enemy,enemy>=0&&aa_threat(enemy),aa_retaliations);
+    EM_ASM(Module.autoCombat=({attacker:$0,target:$1,retaliating:!!$2,retaliations:$3,cruise:$4,arsenal:!!Module.demoArsenal});,aa_recent_attacker,enemy,enemy>=0&&aa_threat(enemy),aa_retaliations,aa_arena?52:62);
         EM_ASM(Module.autoSight=({version:90,visible:$0,targetVisible:!!$1,hiddenRoute:!!$2,rearVisible:$3});,aa_sight_count,enemy>=0&&aa_can_see(enemy),aa_combat_object(aa_object)&&!aa_can_see(aa_object),aa_rear_count);
         EM_ASM(Module.autoView=({version:81,turning:!!$0,turnSide:$0,plans:$1,openTurns:$2,leftScore:$3,rightScore:$4,surveying:!!$5});,aa_arc_active,aa_arc_plans,aa_open_turns,aa_arc_left,aa_arc_right,surveying);
         EM_ASM(Module.autoPilot=({version:83,aimError:$0,rollError:$1,watching:!!$2,watches:$3,switches:$4,held:$5,targetAge:$6,turnRate:$7});,

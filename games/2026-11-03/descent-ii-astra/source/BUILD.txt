@@ -1844,3 +1844,25 @@ pyre120 (2026-12-16) updates the live campaign demo.
   Module.pilotIntent reports passes, breakaways, checks, reacquisitions and
   dodges involving several shots. Test the unchecked option and AI arena
   separately and confirm that neither gets a demo loadout.
+
+pyre121 (2026-12-17 UTC) updates the live campaign pilot.
+
+- The pilot accelerates through aligned, clear passages, uses afterburner
+  when there is braking room and slows for bends. It can look to one side
+  while flying on. The game clock and player flight physics are unchanged.
+- A pilot remembers recent sightings and where hits arrived from, checks
+  exposed approaches, changes angle under fire and follows up on a second
+  visible threat. It spends less time watching a defeated robot. A robot
+  directly obstructing the exit can be engaged during the countdown.
+- Exploration favors new branches. The pilot drops inactive objectives,
+  measures actual progress towards openings and remembers failed approaches.
+  After activating a switch the pilot heads through the timed door, keeping
+  thrust on the route when aiming at a robot in the opening.
+  Three nearby stalls prompt it to explore another branch when possible.
+  When low, it can detour for a nearby supply it has already seen.
+- To check, compare equal-duration campaign runs from a fresh start in the
+  same view and difficulty. Module.autoTactics counts afterburner bursts.
+  Module.pilotDecision counts flank checks, danger revisits, angle changes,
+  target follow-ups and supply diversions. These depend on the encounters.
+  Check that firing still needs visibility, and test a standard start,
+  an arena and a solo checkpoint separately.
