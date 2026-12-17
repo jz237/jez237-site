@@ -1,11 +1,25 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-16",
+  "coverageEnd": "2026-12-17",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Medicine & biology",
+      "evidenceKind": "lab",
+      "modelNote": "AbI agent framework; underlying language model/version not identified in the inspected primary abstract.",
+      "sources": [
+        "https://www.biorxiv.org/content/10.64898/2026.12.14.773835v1.full"
+      ],
+      "status": "Not peer-reviewed; author-reported laboratory tests in three antibody systems. Independent replication not established.",
+      "takeaway": "An AI assistant redesigned antibodies without changing the parts that grip their targets. In a December 16 preprint, researchers report that AbI combined protein-analysis tools, proposed changes and produced antibodies that still bound their targets in laboratory tests; some also showed better production or binding. People supplied the starting antibodies, goals and design rules, and performed the experiments. This is a concrete design-and-test result, not just a chatbot giving advice. The findings are preliminary, the full experimental methods were not inspected here, and no benefit in patients has been demonstrated.",
+      "title": "AI redesigns antibodies while leaving their target-gripping parts unchanged",
+      "id": "d-1583141564363051119-abi-antibody-redesign-lab-tests",
+      "coveredOn": "2026-12-17",
+      "context": "🔬 **AI Discovery Watch · December 17, 2026**\n\n**AI redesigns antibodies while leaving their target-gripping parts unchanged**\nAn AI assistant redesigned antibodies without changing the parts that grip their targets. In a December 16 preprint, researchers report that AbI combined protein-analysis tools, proposed changes and produced antibodies that still bound their targets in laboratory tests; some also showed better production or binding. People supplied the starting antibodies, goals and design rules, and performed the experiments. This is a concrete design-and-test result, not just a chatbot giving advice. The findings are preliminary, the full experimental methods were not inspected here, and no benefit in patients has been demonstrated.\n\n**AI used:** AbI agent framework; underlying language model/version not identified in the inspected primary abstract.\n**Evidence:** Not peer-reviewed; author-reported laboratory tests in three antibody systems. Independent replication not established.\nOriginal source: <https://www.biorxiv.org/content/10.64898/2026.12.14.773835v1.full>"
+    },
     {
       "category": "Mathematics",
       "evidenceKind": "followup",
