@@ -17,10 +17,14 @@ export function travel(f,point,flow,dt,snap){
    centre.copy(point);vel.copy(flow).clampLength(0,maximum);
  }else if(dt>0){
    const n=Math.ceil(dt*60),step=dt/n;
-   const pull=1-Math.exp(-(fast?14.7:12.9)*step);
+   const pace=.88+.2*(f.seed??.5);
+   const pull=1-Math.exp(-(fast?14.7:12.9)*pace*step);
+   // Surge on either tail sweep, coast through reversal. The trajectory
+   // spring removes any accumulated drift from the intended feeding site.
+   const pulse=1-.096*(f.uniforms?.effort?.value||0)*Math.cos(2*(f.phase||0)-.32);
    for(let i=0;i<n;i++){
      error.subVectors(point,centre).addScaledVector(flow,-(n-i)*step);
-     target.copy(flow).addScaledVector(error,fast?6.91:5.36).clampLength(0,maximum);
+     target.copy(flow).multiplyScalar(pulse).addScaledVector(error,fast?6.91:5.36).clampLength(0,maximum);
      previous.copy(vel);
      vel.add(target.sub(vel).multiplyScalar(pull).clampLength(0,accel*step));
      centre.addScaledVector(previous,.5*step).addScaledVector(vel,.5*step);
@@ -65,7 +69,8 @@ export function steer(f,course,bank,dt,snap,authority=1){
      const a=f.yawRate,b=f.pitchRate,c=f.rollRate;
      f.yawRate=velocity(a,delta*upright,response,gain,max,ramp);
      f.pitchRate=velocity(b,pitch*authority-f.pitch,response*.86,gain,max*.754,ramp*.77);
-     const lean=ground?0:clamp((small?.043:clown?.036:.082)*f.yawRate,-.244,.244);
+     const speed=smooth(.035,.64,f.vel.length());
+     const lean=ground?0:clamp((small?.057:clown?.054:.121)*f.yawRate*(.37+.81*speed),-.282,.282);
      f.rollRate=velocity(c,bank-lean-f.roll,response*.73,gain,1.89,ramp*.63);
      f.yaw+=.5*h*(a+f.yawRate);
      f.pitch+=.5*h*(b+f.pitchRate);

@@ -28,7 +28,9 @@ export function bendChain(f){
    const u=start-j*delta;
    const amp=smooth(back,-.414,u);
    const fan=smooth(-.30,-.51,u);
-   const wave=t+period*(u+.146)+.127*fan;
+   // A loaded fin trails the peduncle. During a coast the wave lengthens
+   // and the fin unfurls as the remaining sideways momentum dissipates.
+   const wave=t+period*(u+.146)+.127*fan-(goby?0:.31*fan*load+.18*amp*turn);
    const beat=drive*(Math.cos(wave)+.082*Math.sin(2*wave+.732));
    const steer=mix(turn,tailLag,smooth(.053,-.429,u));
    const along=clamp((back-u)/(back+.404),0,1);
@@ -36,7 +38,8 @@ export function bendChain(f){
    // A bottom dweller braces the tail off to one side. On a swimming
    // fish a soft caudal fan folds out of phase on the recovery stroke.
    const brace=goby?(.324*Math.sin(.543*uniforms.time.value+.313)+.287)*along:0;
-   const arc=beat*amp*(1.-.25*fan)+peel+brace-.108*drive*fan*Math.sin(wave-.4);
+   const trail=goby?0:(f.sweep||0)*fan;
+   const arc=beat*amp*(1.-.18*fan)+peel+brace+trail-.136*drive*fan*Math.sin(wave-.4);
    const excess=Math.max(0,Math.abs(arc)-.998);
    const next=arc-Math.sign(arc)*excess*(1.-1./(1.+excess*4.82));
    const theta=(angle+next)*.5;
@@ -77,7 +80,11 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  // Recruit the tail in advance of a sustained turn. Its speed does
  // not jump if the desired course changes between animation frames.
  if(!goby)power+=.119*smooth(.013,.418,Math.abs(U.bend.value));
- const demand=Math.min(1.1,power*(1-.64*glide)+.477*pressure);
+ const tempo=.87+.23*seed;
+ const pickup=snap||!dt?0:clamp((speed-(f.cruise??speed))/dt,0,2);
+ f.cruise=speed;
+ f.push=snap?0:damp(f.push||0,pickup,8,dt);
+ const demand=Math.min(1.1,power*(1-.71*glide)+.477*pressure+(goby?0:.14*f.push));
  U.effort.value=snap?demand:damp(U.effort.value,demand,demand>U.effort.value?8.17:4.68,dt);
  const rate=silver?1.09+1.714*speed:goby?.517+.831*speed:copper?.648+.931*speed:kind===9?1.443+2.026*speed:.672+1.1*speed;
  const catchRate=.72+.23*stroke+.055*cue+.119*U.effort.value-.25*glide;
@@ -85,7 +92,7 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  if(dt>0){
    // Limit phase before the low bits of a floating point uniform
    // cause a visible stutter in the fins on long-running displays.
-   f.phase=(f.phase+dt*TAU*(rate*catchRate+(f.young?.67:0)+.487*pressure))%TAU;
+   f.phase=(f.phase+dt*TAU*(rate*catchRate*(goby?1:tempo)+(f.young?.67:0)+.487*pressure))%TAU;
    f.paddle=(f.paddle+dt*(flutter+(f.young?2.51:0.)))%TAU;
  }
  // Integrate two responses in seconds. The leading one carries
@@ -103,6 +110,9 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  U.finPhase.value=f.phase;
  U.speed.value=snap?.12+.77*speed:damp(U.speed.value,.12+.77*speed,12.73,dt);
  U.brake.value=snap?.14+.85*hold:damp(U.brake.value,Math.min(1,.14+.85*hold+.43*f.stopping),10.45,dt);
+ // Delay tail recovery through a direction change and let sustained
+ // turning hand off smoothly to the next propulsive stroke.
+ f.sweep=snap?0:damp(f.sweep||0,clamp(.66*(U.tailLag.value-U.bend.value),-.19,.19),7.2,dt);
  bendChain(f);
  if(!goby&&f.q){
    // The snout counters a fraction of the trailing fin's lateral

@@ -6,6 +6,7 @@ import {browsing} from './forage.js';
 import {perch} from './perch.js';
 import {aimAt,bedSite,rollAt,scoopAt,sit} from './scoop.js';
 import {propel} from './spine.js';
+import {attend,part} from './temperament.js';
 import {steer,travel} from './swimming.js';
 import {buildFish,fishBatch} from './fish.js';
 import {bed} from './geology.js';
@@ -452,10 +453,15 @@ export function residents(w){
      if(!snap)for(const hero of w.life.portraits||actors){
        if(hero.root.visible&&p.distanceToSquared(hero.p)<.433)anticipate(f,hero,sep);
      }
-     if(count&&kind===0)nv.lerp(bias.setLength(nv.length()),.235);
+     if(count&&kind===0){
+       // A compressed school aligns more closely. Stragglers accelerate
+       // towards their own lane instead of snapping to a flock centre.
+       nv.lerp(bias.setLength(nv.length()),.149+.172*smooth(1,10,count));
+     }
      nv.add(sep).addScaledVector(f.urge,.83);
      goal.addVectors(target,f.offset).sub(p);
      nv.addScaledVector(goal,4.15).clampLength(0,kind===0?2.34:1.4);
+     if(kind===0||kind===4||kind===5)part(w,f,nv,dt,snap);
      if(kind!==0&&!snap){
        // Give the nose the first part of a tight reversal. Paired fins
        // can brake a fish or shuffle it a short distance backwards.
@@ -502,10 +508,10 @@ export function residents(w){
      // phase continuous when neighbours scatter or rejoin the school.
      const cycle=e*(1.563+.426*f.seed)+5.31*f.h+f.seed*47.2;
      const burst=smooth(-.726,.416,Math.sin(cycle)+.321*Math.sin(cycle*2.338));
-     const kick=.091+(.158+.752*effort)*(.438+.562*burst)+.24*Math.abs(yaw);
+     const kick=.091+(.158+.752*effort)*(.31+.69*burst)+.24*Math.abs(yaw);
      const rate=(kind===0?13.1:kind===8?11.39:kind===6?9.3:14.46)*(.861+.284*f.seed);
      const slow=1-smooth(.061,.72,effort);
-     f.thrust=snap?kick:damp(f.thrust,kick,13.6,dt);
+     f.thrust=snap?kick:damp(f.thrust,kick,kick>f.thrust?13.6:6.7,dt);
      f.steering=snap?yaw:damp(f.steering,yaw,9.131,dt);
      f.hold=snap?slow:damp(f.hold,slow,6.17,dt);
      f.phase=snap?(e*rate+f.seed*73.16+.137*Math.sin(cycle))%TAU:
@@ -587,6 +593,7 @@ export function residents(w){
        p.y+=free*.008*Math.sin(stream*.79);
      }
      if(guiding)dir.copy(w.guide.direction);
+     else if(kind!==3&&!clean&&!attending)attend(w,f,dir,e,dt,snap);
      let speed=kind===3?.096:Math.min(1,(f.vel.length()*.824+Math.min(1,dir.length())*.176)/(.27+size*.53));
      if(kind===0&&t>442&&t<444)speed=Math.max(speed,gate(t,442.35,442.86,443.24,443.84));
      let stand=Math.max(clean,1-smooth(.06,.38,speed));

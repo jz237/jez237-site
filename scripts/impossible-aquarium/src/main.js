@@ -271,7 +271,7 @@ async function boot(){
    if(startFade>e){$('curtain').style.opacity=smooth(0,.56,startFade-e)*.92}
    else if(startFade){$('curtain').style.opacity='0';startFade=0}
    app.sound.step(t,6+w.gap(p.pos),!playing,instant,p);
-   w.view(p);if(instant||extended.change)updateDetail(story,e);
+   w.view(p);w.pools.small.update(e,instant);if(instant||extended.change)updateDetail(story,e);
    if(extended.id&&t>=845&&t<970)w.encounters.den.setWatch(119+t-845);
    else w.encounters.update(story,e,dt,instant,!playing&&!coverMode);
    if(present)w.render();
@@ -354,7 +354,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.45.0';
+ const VERSION='1.46.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

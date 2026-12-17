@@ -43,6 +43,7 @@ import photo_flame from './data/note-flame.webp';
 import photo_jawfish from './data/note-jawfish.webp';
 import photo_eels from './data/note-eels.webp';
 import photo_harlequin from './data/note-harlequin.webp';
+import pods from './data/note-pods.webp';
 import photo_stars from './data/note-stars.webp';
 import photo_buttons from './data/note-buttons.webp';
 import photo_feathers from './data/note-feathers.webp';
@@ -55,6 +56,7 @@ const arrivals=[
  ['jawfish',photo_jawfish,'Blue-spotted jawfish','Wait for a retreat into the burrow.'],
  ['eels',photo_eels,'Garden eels','Tap the sand to startle the colony.'],
  ['harlequin',photo_harlequin,'Harlequin shrimp','Look closely at the paddle-shaped claws.'],
+ ['pods',pods,'Under a brittle star','Watch an amphipod forage among the striped arms. Look for copepods darting overhead.'],
  ['stars',photo_stars,'Brittle stars','Follow each striped arm into the rock.'],
  ['buttons',photo_buttons,'Fluorescent buttons','Brush the tentacles to draw them in.'],
  ['feathers',photo_feathers,'Feather dusters','Look between the feathered rays.']

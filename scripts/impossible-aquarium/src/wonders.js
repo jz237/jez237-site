@@ -10,7 +10,7 @@ const scenes={
  mandarin:'Mandarin dragonet',jawfish:'At the burrow',black:'Black tang',pair:'Anemonefish',
  probe:'Copperband feeding',graze:'Grazing the ledge',cleaner:'Cleaning station',goby:'Sand sifter',
  harlequin:'Harlequin shrimp',eels:'Garden eels',feathers:'Feather dusters',spirals:'Christmas tree worms',
- buttons:'Button polyps',stars:'Brittle stars',wall:'The living wall',anemone:'In the current',
+ buttons:'Button polyps',stars:'Brittle stars',pods:'Under a brittle star',wall:'The living wall',anemone:'In the current',
  shelves:'Rose coral',mantle:'Sea slug',urchin:'Between the spines',lace:'Sea fan',torch:'Torch coral'
 };
 const miniature={shelves:'The rose shelf',branches:'Staghorn forest',tentacles:'Anemone garden',lace:'Sea fan polyps'};

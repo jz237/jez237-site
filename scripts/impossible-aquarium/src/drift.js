@@ -9,6 +9,8 @@ const pass=common+lens+surfaceField+`
 uniform vec2 eyeSize;
 uniform float shotFocus,aperture;
 attribute vec4 grain;
+uniform int waftCount;
+uniform vec4 wafts[5];
 varying vec3 tint;
 varying float spread,fac;
 void main(){
@@ -23,6 +25,13 @@ void main(){
  p.z+=.24*sin(phase*31.+t*.73);
  p+=drift*.214;
  p.x-=surge*1.34;
+ // Suspended flakes curl around the travelling eddy behind a tail.
+ for(int i=0;i<5;i++){
+   if(i>=waftCount)break;
+   vec3 off=p-wafts[i].xyz;
+   float edge=max(0.,1.-3.64*dot(off,off));
+   p+=edge*edge*wafts[i].w*(vec3(-off.z,.12*mot,off.x)*.43+off*.16);
+ }
  vec3 delta=p-activeTouch.xyz;
  float dn=length(delta);
  float l=activeTouch.w*exp(-dn*dn*1.35);

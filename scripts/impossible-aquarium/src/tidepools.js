@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {v,up,TAU,clamp,mix,smooth,unit,rng,col,put} from './base.js';
 import {common,lens,marine} from './light.js';
+import {scuds} from './scuds.js';
 import {burrow} from './newcomers.js';
 
 const vert=common+lens+`
@@ -33,6 +34,10 @@ void main(){
     float pull=max(alert,.37*pow(.5+.5*sin(.94*beat),6.));
     q=mix(q,anchor,flex*pull*(part==4.?.965:.67));
     q.xz+=vec2(sin(beat+flex),cos(.78*beat+flex))*.0028*flex;
+  }else if(part==6.){
+    q.z+=.32*flex*sin(beat*7.+position.x*1.81);
+    q.x+=.34*flex*sin(beat*6.+position.z*1.81);
+    q.y+=.17*flex*cos(beat*5.);
   }else if(part==5.){
     q.xz+=.0017*flex*vec2(cos(beat),sin(beat));
   }
@@ -72,7 +77,18 @@ void main(){
  float gloss=pow(sat(dot(n,H)),57.);
  radiance+=vec3(.097,.13,.15)*gloss*(day+.06);
  if(f==3.)radiance+=c*vec3(.091,.184,.149)*(.39+.61*state.y)*(.86+.14*sin(1372.*length(point)));
- if(f==5.)radiance*=.84+.18*sin(928.*length(point)+.18*grit.x);
+ if(f==6.){
+   float rim=pow(1.-abs(dot(n,V)),2.);
+   radiance+=rim*ink*vec3(.27,.22,.126)*(.31+day)*(.63+.37*grit.x);
+   radiance+=vec3(.23,.214,.174)*pow(sat(dot(n,H)),35.)*day;
+ }
+ if(f==5.||f==6.){
+   vec3 speck=floor(point*(f==5.?5800.:.33));
+   float salt=hash(speck.xy+speck.z);
+   float ridge=smoothstep(-.82,.37,sin(3677.*length(point)+.28*grit.x));
+   radiance*=.68+.23*salt+.21*ridge;
+   radiance+=ink*pow(salt,13.)*.26*(.16+day);
+ }
  if(paint<-.5)radiance+=vec3(.44,.71,.83)*pow(sat(dot(n,H)),124.);
  gl_FragColor=oceanColor(radiance,P);
 }`;
@@ -128,7 +144,7 @@ function brush(w,name,group,mat){
  return {oval,tube,set,grid,finish};
 }
 
-export const tideViews={eels:198,harlequin:207,stars:123,buttons:159,feathers:183};
+export const tideViews={eels:198,harlequin:207,stars:123,buttons:159,feathers:183,pods:183.7};
 export function tidepools(w){
  const R=rng(488),reef=w.reef;
  const touch=unit(new T.Vector4(80,80,80,0));
@@ -217,13 +233,26 @@ export function tidepools(w){
    if(near)targets[['stars','buttons','feathers','tubes'][i]]={o,n,x,y};
    if(style===0){
      cluster.set(5,o,s);
-     cluster.oval(place(0,.008,0),.011,.011,.011,0x993d27,0,0,9);
+     cluster.oval(place(0,.006,0),.0105,.0105,.0105,0x993d27,0,0,near?26:9);
+     if(near)for(let k=0;k<121;k++){
+       const r=Math.sqrt((k+.5)/121),a=k*2.399963,shade=.86+.14*Math.sin(5*a);
+       cluster.oval(place(.0104*r*Math.cos(a),.006+.0103*Math.sqrt(1-r*r),.0104*r*Math.sin(a)),.00086*shade,.00065,.00086*shade,k%5?0xb44d28:0xe89856,0,0,5);
+     }
      for(let j=0;j<5;j++){
        const phi=TAU*j/5,sign=j%2?1:-1;
-       cluster.tube(t=>{
+       const arm=t=>{
          const a=phi+sign*.467*Math.sin(t*3.65+j)+.19*t;
          return place(.069*t*Math.cos(a),.005+.002*Math.sin(t*7+j),.069*t*Math.sin(a));
-       },t=>.0039*(1.-.916*t),(u,t)=>col(Math.round(27*t)%2?0xefbb74:0x832e26),t=>t*t,near?52:17,near?7:4);
+       };
+       const girth=t=>.00357*(1.-.916*t);
+       cluster.tube(arm,t=>girth(t)*(near?1+.058*Math.cos(t*TAU*41):1),(u,t)=>col(Math.round(27*t)%2?0xefbb74:0x832e26),t=>t*t,near?164:17,near?11:4);
+       if(near)for(let k=5;k<41;k++){
+         const u=k/41,origin=arm(u),r=girth(u);
+         const across=v().crossVectors(n,arm(u+.004).sub(origin)).normalize();
+         for(const side of [-1,1])for(const slope of [.18,.67]){
+           cluster.tube(t=>origin.clone().addScaledVector(across,r*side*(.76+t*.99)).addScaledVector(n,slope*r*(.79+t*.897)),t=>r*(.123-.108*t),k%3?0xe9a868:0xffdb9b,u*u,2,4);
+         }
+       }
      }
    }else if(style===1){
      for(let j=0;j<(near?13:7);j++){
@@ -263,7 +292,7 @@ export function tidepools(w){
      }
    }
  }
- const colonies=cluster.finish();
+ const colonies=cluster.finish(),small=scuds(w,targets,brush,mat);
  let last=-30;
  function stir(point,t){
    touch.value.set(point.x,point.y,point.z,1);last=t;
@@ -277,7 +306,17 @@ export function tidepools(w){
    const dx=(reef.sandSkin(x+.01,z)-reef.sandSkin(x-.01,z))/.02;
    const dz=(reef.sandSkin(x,z+.01)-reef.sandSkin(x,z-.01))/.02;
    shrimp.quaternion.setFromUnitVectors(up,v(-dx,1,-dz).normalize());shrimp.rotateY(-.29+.22*Math.sin(t*.627));
-   if(!instant&&a>2.1){
+   if(!instant&&a>1.62){
+     // Nearby fins trigger the actual colony the fish crossed.
+     for(const f of w.arrivals.responders){
+       if(f.hidden||!f.root.visible||f.vel.lengthSq()<.0016)continue;
+       for(const o of locations)if(f.p.distanceToSquared(o)<.021+.104*f.size*f.size){
+         stir(o,t);break;
+       }
+       if(last===t)break;
+     }
+   }
+   if(!instant&&t-last>2.1){
      for(const f of w.arrivals.responders){
         if(f.p.distanceToSquared(school)<.29)stir(school,t);
      }
@@ -285,6 +324,7 @@ export function tidepools(w){
  }
  function view(id,aspect,e){
    let pos,aim;
+   if(id==='pods')return small.lens(e,aspect);
    if(id==='eels'){
       aim=school.clone().addScaledVector(up,.101);
       pos=aim.clone().add(v(.102,.076,.479));
@@ -299,5 +339,5 @@ export function tidepools(w){
    }
    return {pos,aim,fov:Math.max(46,2*Math.atan(.46/aspect)*180/Math.PI),iris:.121,focus:aim.distanceTo(pos)};
  }
- return {view,stir,update,school,bases,targets,colonies,locations,shrimp};
+ return {view,stir,update,small,school,bases,targets,colonies,locations,shrimp};
 }
