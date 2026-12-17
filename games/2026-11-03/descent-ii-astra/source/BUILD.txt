@@ -1866,3 +1866,26 @@ pyre121 (2026-12-17 UTC) updates the live campaign pilot.
   target follow-ups and supply diversions. These depend on the encounters.
   Check that firing still needs visibility, and test a standard start,
   an arena and a solo checkpoint separately.
+
+pyre122 (2026-12-17 UTC) updates the campaign demo.
+
+- When a route is unclear or stops making progress, the pilot searches
+  for the level's guide bot. It shoots the cage, requests the next goal
+  using the normal escort command, follows the moving bot and makes room
+  when it turns back. The pilot can fight while returning to the route
+  and take over the pursuit of a robot carrying a key. The Controls
+  button shows the current guide task.
+- A gate may be linked on either face. When a switch is behind a grate,
+  the pilot looks for a reachable position with a clear muzzle path.
+  At the reactor it faces the target and makes space to shoot.
+- The pilot carries speed through corners, boosts on clear approaches,
+  makes closer firing passes and can use a shorter dodge in tight spaces.
+  It reloads missiles on the native timer. Shots still require a visible
+  target or a confirmed wall hit. Normal flight physics, game speed and
+  player controls are unchanged.
+- prepare_engine.py installs guide.inc beside autopilot.inc. To test,
+  start Vertigo 2 from the Live demo tab. Watch for the cage opening,
+  guide pursuit, key carrier, three keys, reactor and exit. Repeat in
+  cockpit view. Module.autoGuide exposes the current escort and key state
+  for checks. The bot, carrier and encounter times vary between runs.
+  Also check a standard loadout, pause, mine changes, arena and solo play.

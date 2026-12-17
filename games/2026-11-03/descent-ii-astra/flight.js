@@ -244,7 +244,7 @@ function preloadFlightEngine() {
   if(location.protocol!=="http:"&&location.protocol!=="https:")return;
   if(document.getElementById("astraEnginePreload"))return;
   const link=document.createElement("link");link.id="astraEnginePreload";
-  link.rel="preload";link.as="script";link.href="engine.js?v=pyre121";
+  link.rel="preload";link.as="script";link.href="engine.js?v=pyre122";
   document.head.append(link);
 }
 let firstBlastProfile=0;
@@ -394,7 +394,7 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
         setInterval(syncPilot,3000);
       }
     };
-    await script("engine.js?v=pyre121");
+    await script("engine.js?v=pyre122");
   } catch(e) {console.error(e);astraFail(e.message);}
 }
 
@@ -525,6 +525,21 @@ async function watchWake(){
     if(document.hidden||window.Module?.autoPaused)await wakeLock?.release();
   }catch{}finally{wakePending=false;}
 }
+function updateGuideCue(guide,task){
+  const cue=$('guideCue');
+  if(!cue)return; // Older cached launchers have no guide indicator.
+  let text='';
+  if(guide?.state && !Module.arenaDemo && !task.startsWith('Ship lost')){
+    if(guide.state===1)text=guide.cage>=0 && guide.range<60?'Freeing guide bot':'Finding guide bot';
+    else if(guide.state===2){
+      const goal={1:'Blue key',2:'Gold key',3:'Red key',4:'Reactor',5:'Exit',15:'Guardian'}[guide.goal];
+      text=goal?'Guide bot → '+goal:'Following guide bot';
+    }else if(guide.state===3)text='Hunting key carrier';
+  }
+  if(cue.textContent!==text)cue.textContent=text;
+  const hidden=!text;
+  if(cue.hidden!==hidden)cue.hidden=hidden;
+}
 window.astraAutoStatus=(task,rooms,deaths,kills,pickups)=>{
   if(!Module.autopilot)return;
   if(Module.arenaDemo&&task==='Exploring the mine')task='Patrolling for opponents';
@@ -532,6 +547,7 @@ window.astraAutoStatus=(task,rooms,deaths,kills,pickups)=>{
   if(!remote)$('autoTask').textContent=Module.autoPaused?'Paused':task;
   const level=Module.flightState?.level||Module.startLevel;
   if(!remote)$('autoStats').textContent=Module.arenaDemo?`${window.astraCampaigns[Module.campaign].name} · ${window.astraCampaigns[Module.campaign].maps[level-1]} · ${kills} kills · ${deaths} deaths · 4 AI pilots`:`${window.astraCampaigns[Module.campaign]?.name||'Astra'} · L${level} · ${kills} kills · ${pickups} pickups · ${rooms} rooms${Module.demoArsenal?' · Full loadout':''}`;
+  updateGuideCue(Module.autoGuide,task);
   Module.autoStats={task,rooms,deaths,kills,pickups};
 };
 function pauseDemo(paused){

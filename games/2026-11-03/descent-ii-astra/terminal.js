@@ -50,7 +50,7 @@
     q('watch').disabled=false;q('arenaDemoSettings').hidden=!arena;q('demoArsenal').closest('label').hidden=arena;
     syncDemoHint();
     q('watch').textContent=arena?'Watch AI arena battle →':'Watch live demo →';
-    q('panel-spectate').querySelector('.panel-description').textContent=arena?'Watch from the cockpit as Astra fights three AI pilots. Native weapons, shields, pickups and respawns. Pause, skip to the next arena, or return to Missions at any time.':'Watch Astra boost through corridors, check its flanks and change course when a robot lands a hit.';
+    q('panel-spectate').querySelector('.panel-description').textContent=arena?'Watch from the cockpit as Astra fights three AI pilots. Native weapons, shields, pickups and respawns. Pause, skip to the next arena, or return to Missions at any time.':'Watch Astra boost into fights, hunt key carriers and follow the guide bot when it loses the route.';
     if(arena){q('classicLevel').replaceChildren(...c.maps.map((name,i)=>new Option((i+1)+' · '+name,i+1)));q('classicInfo').textContent=c.name+' by '+c.author+' · Original layouts, pickups and spawn points.';q('classicCredits').href='classic-levels/'+q('campaign').value+'.txt';}
     syncPlayMode();
   }
