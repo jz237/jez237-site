@@ -113,6 +113,7 @@ export function wire(app){
  for(const id of ['notes','guideNotes','chapterNotes'])onclick(id,openNotes);
  for(const id of ['endless','notesEndless'])onclick(id,()=>app.visit('endless'));
  for(const id of ['tiny','notesTiny'])onclick(id,()=>app.visit('tiny'));
+ for(const id of ['night','saver'])onclick(id,()=>app.visit(id));
  onclick('outing',()=>{app.study?.next?.();$('sea').focus({preventScroll:true})});
  onclick('acts',()=>panel('chapters','acts'));
  onclick('sun',()=>{app.sky.use('film');showLight();toast('Following the film’s daylight')});
@@ -157,6 +158,8 @@ export function wire(app){
     case ' ':togglePlay();break;
     case 'j':app.visit('endless');break;
     case 'k':app.visit('tiny');break;
+    case 'u':app.visit('night');break;
+    case 'y':app.visit('saver');break;
     case 'v':explore();break;
     case 'p':app.photo.open();break;
     case 'r':toggleDrift();break;

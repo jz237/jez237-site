@@ -11,10 +11,12 @@ const scenes={
  probe:'Copperband feeding',graze:'Grazing the ledge',cleaner:'Cleaning station',goby:'Sand sifter',
  harlequin:'Harlequin shrimp',eels:'Garden eels',feathers:'Feather dusters',spirals:'Christmas tree worms',
  buttons:'Button polyps',stars:'Brittle stars',pods:'Under a brittle star',wall:'The living wall',anemone:'In the current',
- shelves:'Rose coral',mantle:'Sea slug',urchin:'Between the spines',lace:'Sea fan',torch:'Torch coral'
+ shelves:'Rose coral',mantle:'Sea slug',urchin:'Between the spines',lace:'Sea fan',torch:'Torch coral',tang:'Regal tang',clam:'Maxima clam',comb:'Comb jelly',silver:'Silversides',yellow:'Yellow tang',copperband:'Copperband',offering:'A meal for two'
 };
-const miniature={shelves:'The rose shelf',branches:'Staghorn forest',tentacles:'Anemone garden',lace:'Sea fan polyps'};
+const miniature={shelves:'The rose shelf',branches:'Staghorn forest',tentacles:'Anemone garden',lace:'Sea fan polyps',stars:'Striped arms',pods:'The amphipod trail',feathers:'Feather grove',buttons:'Button garden',spirals:'Twin spirals',clam:'The mantle edge'};
 
+const coupled={stars:'pods',pods:'stars',pair:'anemone',anemone:'pair',offering:'pair'};
+const dark={den:'Octopus at the den',moray:'Snowflake moray',sunburst:'Feeding sun coral',lanterns:'Flashlight fish',buttons:'Fluorescent garden',stars:'Brittle stars',pods:'Night foragers',comb:'Comb jelly',lace:'Sea fan at night',pair:'In the anemone'};
 function staghorn(w){
  // Locate an exposed colony bordering the central channel. Navigate a
  // corridor between two of its highest tips, clear of neighbouring arms.
@@ -54,19 +56,38 @@ function staghorn(w){
  return route;
 }
 export function wonders(app,id){
- const {w}=app,tiny=id==='tiny',titles=tiny?miniature:scenes;
+ const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:scenes;
  const keys=Object.keys(titles),seen=new Set(),history=[];
  let subject='',shot,start,end,step=-1,skip=false,route;
+ let upcoming=null,loading=false,lastWarm=0,stabilize;
  let yaw=0,pitch=0,lift=0,pan=0,zoom=1,power=1;
- const api={id,start:app.e,label:tiny?'Impossible scale':'Endless',perch:tiny,roaming:!tiny,cue,view,next(){skip=true}};
+ const api={id,start:app.e,get size(){return keys.length},label:tiny?'Impossible scale':night?'Night reef':id==='saver'?'Screensaver':'Endless',perch:tiny,roaming:!tiny,cue,view,next(){skip=true}};
  if(tiny){
-   route=staghorn(w);
+   route=w.branchRoute??=staghorn(w);
    if(!route)keys.splice(keys.indexOf('branches'),1);
    api.look=(dx,dy)=>{
      yaw=clamp(yaw-dx*2/innerWidth,-.85,.85);
      pitch=clamp(pitch+dy*2/innerHeight,-.65,.65);
    };
    api.zoom=d=>{power=clamp(power*Math.exp(-d),.48,1.36)};
+ }
+ if(night){
+   let dx=0,dy=0,auto=true,gain=1;
+   const d=v(),across=v(),high=v(),target=v();
+   api.aim=(x,y)=>{dx=x*2-1;dy=1-y*2;auto=false};
+   api.look=(x,y)=>{dx=clamp(dx+x*.015,-1,1);dy=clamp(dy-y*.015,-1,1);auto=false};
+   api.zoom=x=>{gain=clamp(gain*Math.exp(x),.22,2.3)};
+   api.beam=(p,dt,snap)=>{
+     const u=w.U.diveLight.value;
+     d.subVectors(p.aim,p.pos).normalize();
+     across.crossVectors(d,up).normalize();high.crossVectors(across,d);
+     const h=Math.tan(p.fov*Math.PI/360);
+     if(auto){dx=.23*Math.sin(app.e*.38);dy=.16*Math.cos(app.e*.26)}
+     d.addScaledVector(across,h*w.camera.aspect*dx).addScaledVector(high,h*dy);
+     target.set(u.x,u.y,u.z);
+     if(!snap&&u.w>0&&target.dot(d)>.66)d.lerp(target,Math.exp(-dt*12.2));
+     d.normalize();u.set(d.x,d.y,d.z,gain);
+   };
  }
  function score(key,e){
    const f=w.life[key];
@@ -81,30 +102,80 @@ export function wonders(app,id){
    return n;
  }
  function choose(e){
-   if(tiny)return keys[++step%keys.length];
+   if(tiny||night)return keys[++step%keys.length];
    if(seen.size===keys.length)seen.clear();
    let best=-Infinity,chosen;
    for(const key of keys){
      if(seen.has(key)||history.includes(key))continue;
-     const value=score(key,e);
+     const value=score(key,e)+(key===coupled[subject]?3:0);
      if(value>best){chosen=key;best=value}
    }
    seen.add(chosen);history.push(chosen);if(history.length>7)history.shift();
    return chosen;
  }
+ function plan(key){
+   return {key,lens:Object.hasOwn(stations,key)?closeUp(app,key,true,true):null};
+ }
  function cue(e){
+   if(subject&&!skip&&end-e<5&&end>e){
+     if(!upcoming){
+       upcoming=plan(choose(e));
+       const a=w.camera.aspect;
+       let p;
+       if(upcoming.lens)p=upcoming.lens.view(a,e,0,app.reduced);
+       else if(upcoming.key==='branches')p=frame(route.c.clone().addScaledVector(route.side,.032).addScaledVector(up,.019),route.c.clone().addScaledVector(route.axis,.047),60);
+       else if(upcoming.key==='tentacles')p=frame(w.hosts.frame(v(),-.152,-.033,.323),w.hosts.frame(v(),-.053,.032,.144),60);
+       if(p){w.anticipate(p);loading=true;lastWarm=e}
+     }else if(loading&&e-lastWarm>.22&&end-e>.55){
+       lastWarm=e;loading=w.warmNext();
+     }
+   }
    if(!subject||skip||e>=end){
-     if(subject)app.slowCut();
-     subject=choose(e);api.subject=subject;api.title=titles[subject];
-     skip=false;start=e;end=e+(tiny?18:15+Math.random()*14)*(app.reduced?1.6:1);
-     shot=subject in stations?closeUp(app,subject,true,true):null;
+     const next=upcoming||plan(choose(e));
+     if(subject)app.slowCut(!skip&&coupled[subject]===next.key&&!app.reduced);
+     subject=next.key;api.subject=subject;api.title=titles[subject];
+     skip=false;start=e;end=e+(tiny?24:night?28:32+Math.random()*17)*(app.reduced?1.6:1);
+     shot=next.lens;
+     if(shot)shot.begin(e);
+     upcoming=null;loading=false;stabilize=null;api.since=e;
      yaw=pitch=lift=pan=0;zoom=power=1;
    }
    // Never carry the film's opening fade into a daylight observation.
-   return tiny?183.61:subject==='mantle'?155:shot.cue(e);
+   return night?174.94:tiny?183.61:subject==='mantle'?155:shot.cue(e);
  }
  function view(aspect,e,dt,reduced){
-   if(!tiny)return shot.view(aspect,e,dt,reduced);
+   if(night){
+     if(subject==='den')return w.encounters.den.viewpoint(aspect);
+     if(subject==='moray')return w.pools.eel.view(aspect,e);
+     if(subject==='sunburst'){
+       const p=w.night.polyps.sites[0].tip;
+       return frame(p.clone().add(v(.214,.053,.096)),p.clone(),49,.12,.241);
+     }
+     if(subject==='lanterns')return frame(v(.14,-2.61,3.36),v(.12,-2.37,1.92),clamp(41/aspect,35,78),.16,1.48);
+   }
+   if(!tiny){
+     const p=shot.view(aspect,e,dt,reduced);
+     if(!reduced){
+       const t=(e-start)/(end-start),d=p.aim.distanceTo(p.pos);
+       const u=Math.sin(t*Math.PI),angle=.107*Math.sin(t*5.4)*u;
+       const z=p.pos.clone().sub(p.aim).applyAxisAngle(up,angle);
+       z.multiplyScalar(1.-.109*u*u);z.y+=.039*d*u*Math.sin(t*6.28);z.add(p.aim);
+       const room=d>.12?smooth(.014,.115,w.reef.distance(z.x,z.y,z.z))*smooth(-.036,-.153,w.gap(z)):1;
+       p.pos.lerp(z,room);
+       p.focus*=1.-.109*u*u*room;
+       // Smooth the camera arm, independently of the swimmer’s beating
+       // head and fins. Keep the aim on the moving subject.
+       if(w.life[subject]?.p&&d>.127&&dt>0){
+         const arm=p.pos.clone().sub(p.aim);
+         if(!stabilize)stabilize=arm.clone();
+         stabilize.lerp(arm,1-Math.exp(-dt*5.8)).setLength(arm.length());
+         z.copy(stabilize).add(p.aim);
+         const weight=smooth(.038,.136,w.reef.distance(z.x,z.y,z.z))*smooth(-.034,-.138,w.gap(z));
+         p.pos.lerp(z,weight);
+       }
+     }
+     return p;
+   }
    const t=smooth(-.08,1.08,(e-start)/(end-start));
    const u=(t*2-1)*(reduced?.25:1),arc=Math.cos(u*Math.PI*.5);
    let eye,aim;
@@ -118,6 +189,12 @@ export function wonders(app,id){
    }else if(subject==='shelves'){
      eye=v(-.2589+.001*arc,-1.011-.00187*u,-.449+.006*u);
      aim=v(-.23589,-1.0055-.00177*u,-.445+.007*u);
+   }else if(subject!=='lace'){
+     const p=shot.view(aspect,e,dt,reduced);
+     aim=p.aim;
+     const distance=p.pos.distanceTo(aim);
+     eye=p.pos.sub(aim).applyAxisAngle(up,.26*u).multiplyScalar(1.-(subject==='pods'?.16:.29)*arc).add(aim);
+     eye.y+=distance*.037*u;
    }else{
      const p=shot.view(aspect,e,dt,reduced);
      aim=p.aim;eye=p.pos.lerp(aim,.12+.21*arc);eye.z+=.0037*u+.0014;

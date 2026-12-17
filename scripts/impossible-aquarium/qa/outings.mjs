@@ -20,7 +20,7 @@ const screen=async name=>p.screenshot({path:dir+'/'+name+'.png',timeout:30000});
 const read=()=>p.evaluate(()=>reef.app.study?.subject);
 assert.equal(await read(),'shelves');
 await p.waitForTimeout(800);await screen('initial');
-for(let shot=0;shot<4;shot++){
+for(let shot=0;shot<10;shot++){
  for(const offset of [0,9,17]){
  const {png,...record}=await p.evaluate(({shot,offset})=>{
  const {app:a,engine:w}=reef,s=a.study;
@@ -57,7 +57,7 @@ const names=await p.evaluate(()=>{
  }finally{a.slowCut=cut}
 });
 console.log(names.join(' '));
-assert.equal(new Set([first,...names.slice(0,24)]).size,25);
+assert.equal(new Set([first,...names.slice(0,32)]).size,33);
 await p.keyboard.press('k');await p.waitForFunction(()=>reef.app.study?.id==='tiny');
 await p.keyboard.press('Period');await p.waitForFunction(()=>reef.app.study?.subject==='branches');
 await p.keyboard.press('Space');await p.waitForFunction(()=>reef.app.mode==='play'&&!reef.app.study);

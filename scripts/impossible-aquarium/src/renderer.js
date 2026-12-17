@@ -503,6 +503,45 @@ export function stage(canvas,{test=false}={}){
    U.illum.value=bloom.texture;composite(renderer,out);
    air.visible=true;
  }
+ // Reuse the already resolved colour, depth-of-field inputs and bloom
+ // on tour changes. Re-running the world here doubled the heaviest frame.
+ function remember(){
+   U.lastView.value=null;U.dissolve.value=0;
+   still.setSize(main.width,main.height);
+   U.frame.value=water.texture;
+   composite(renderer,still);renderer.setRenderTarget(null);
+   U.lastView.value=still.texture;
+ }
+ // Preload one not-yet-uploaded patch at a time into an eight pixel
+ // target. Use a separate projection and leave the active lens alone.
+ const scout=new T.PerspectiveCamera(),frustum=new T.Frustum(),scratch=target(8,8,true,hdr);
+ const jobs=[];
+ function anticipate(pose){
+   jobs.length=0;
+   scout.position.copy(pose.pos);scout.lookAt(pose.aim);
+   scout.fov=Math.min(113,pose.fov+12);scout.aspect=camera.aspect;
+   scout.near=.00018;scout.far=13;scout.updateProjectionMatrix();scout.updateMatrixWorld();
+   frustum.setFromProjectionMatrix(proj.multiplyMatrices(scout.projectionMatrix,scout.matrixWorldInverse));
+   for(const mesh of api.plants.list){
+     const g=mesh.geometry;
+     if(!g.nearIndex?.array||!frustum.intersectsSphere(g.boundingSphere))continue;
+     const range=g.boundingSphere.center.distanceTo(scout.position)-g.boundingSphere.radius;
+     if(range<.84)jobs.push(mesh);
+   }
+   jobs.sort((a,b)=>b.geometry.boundingSphere.center.distanceToSquared(scout.position)-a.geometry.boundingSphere.center.distanceToSquared(scout.position));
+ }
+ function warmNext(){
+   const m=jobs.pop();
+   if(!m)return false;
+   const g=m.geometry,index=g.index;
+   if(g.nearIndex.array){
+     g.setIndex(g.nearIndex);
+     renderer.setRenderTarget(scratch);
+     renderer.render(m,scout);
+     renderer.setRenderTarget(null);g.setIndex(index);
+   }
+   return jobs.length>0;
+ }
  function captureView(pose){
    U.lastView.value=null;U.dissolve.value=0;
    still.setSize(main.width,main.height);
@@ -528,7 +567,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
+ const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,remember,anticipate,warmNext,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  api.blocked=blocked;
  return api;

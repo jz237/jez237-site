@@ -313,6 +313,7 @@ export function diver(w,app){
  }
  canvas.addEventListener('pointerdown',event=>{
    const {clientX:x,clientY:y,pointerId:id}=event;
+   if(app.study?.aim){app.study.aim(x/innerWidth,y/innerHeight);app.wake();app.close();return}
    canvas.setPointerCapture(id);app.wake();app.close();app.sound.start();
    const hit=points.size===0&&!app.draw&&event.button===0?selection(x,y):null;
    points.set(id,{x,y,ox:x,oy:y,at:performance.now(),drag:false,hit});
@@ -326,6 +327,7 @@ export function diver(w,app){
  });
  canvas.addEventListener('pointermove',event=>{
    const {clientX:x,clientY:y,pointerId:id}=event;
+   if(app.study?.aim){app.study.aim(x/innerWidth,y/innerHeight);return}
    let p=points.get(id);if(!p)return;
    const dx=x-p.x,dy=y-p.y,stamp=performance.now();
    const speed=Math.hypot(dx,dy)/Math.max(7,stamp-p.at);

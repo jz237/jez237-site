@@ -102,9 +102,10 @@ async function boot(){
  const nav=app.nav=diver(w,app);
  const sky=app.sky=observatory(app);
  const guide=w.guide=app.guide=piloting(app,lanes);
- app.slowCut=()=>{
-   w.captureView(app.pose);
-   go={from:app.pose,at:app.e,len:app.reduced?1.16:.976,checked:true,fade:true};
+ app.slowCut=(connected=false)=>{
+   if(go||!app.study)w.captureView(app.pose);
+   else if(!connected)w.remember();
+   go={from:app.pose,at:app.e,len:connected?4.85:app.reduced?1.16:1.46,checked:true,fade:!connected,connected};
  };
  app.leavePassage=()=>{go=null;U.dissolve.value=0};
  function resize(initial=false){
@@ -261,9 +262,20 @@ async function boot(){
        go.checked=true;go.fade=breaksPath(go.from,p);
        if(go.fade){go.len=app.reduced?.62:1.37;w.captureView(go.from)}
      }
+     if(go.connected){
+       go.connected=false;
+       const from=go.from,span=from.pos.distanceTo(p.pos);
+       for(let j=1;j<14;j++){
+         const q=from.pos.clone().lerp(p.pos,j/14);
+         if(w.gap(q)>-.014||w.reef.distance(q.x,q.y,q.z)<Math.min(.061,.092*span)){
+           w.remember();go.fade=true;go.len=1.44;break;
+         }
+       }
+     }
+     const oldNear=go.from.near||.0003,newNear=p.near||.0003;
      let u=smooth(0,go.len,e-go.at);
      if(go.fade)U.dissolve.value=1.-u;
-     else p=blend(go.from,p,u);
+     else {p=blend(go.from,p,u);if(app.study)p.near=Math.min(oldNear,newNear)}
      if(u>=1)go=null;
    }
    if(restore)p=restore;
@@ -274,6 +286,10 @@ async function boot(){
    w.view(p);w.pools.small.update(e,instant);if(instant||extended.change)updateDetail(story,e);
    if(extended.id&&t>=845&&t<970)w.encounters.den.setWatch(119+t-845);
    else w.encounters.update(story,e,dt,instant,!playing&&!coverMode);
+   if(app.study?.beam){
+     if(app.study.subject==='den'&&(instant||e-app.study.since<=dt+.001))w.encounters.den.setWatch(151);
+     app.study.beam(p,dt,instant);
+   }else U.diveLight.value.w=0;
    if(present)w.render();
  }
  function performanceTest(now,ms){
@@ -354,7 +370,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.46.0';
+ const VERSION='1.47.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -397,7 +413,7 @@ async function boot(){
  const timeQuery=params.get('clock'),hour=parseHour(timeQuery);
  const timed=timeQuery==='local'||hour!=null;
  function visit(vignette,direct=false){
-   if(vignette==='endless'||vignette==='tiny'){
+   if(['endless','tiny','night','saver'].includes(vignette)){
      if(guide.locked||guide.asked)guide.release();
      app.close();pause();sky.use('film');
      if(!direct){app.sound.start();app.slowCut()}
@@ -405,8 +421,13 @@ async function boot(){
      app.custom=true;app.intro=app.draw=false;
      app.after=w.finalSwim=undefined;startFade=0;$('curtain').style.opacity=0;
      app.study=wonders(app,vignette);
+     if(vignette==='night')sky.use('set',1365,true);
+     if(vignette==='saver'){
+       if(direct&&hour!=null)sky.use('set',hour,true);
+       else if(direct?timeQuery!=='film':$('saverLocal').checked)sky.drift();
+     }
      if(!direct)canvas.focus({preventScroll:true});
-     render(0,true);fixed=direct&&params.has('still');ui.clean(false);ui.update(performance.now(),true);
+     render(0,true);fixed=direct&&params.has('still');ui.clean(vignette==='saver');ui.update(performance.now(),true);
      return true;
    }
    const close=Object.hasOwn(stations,vignette);

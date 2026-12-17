@@ -34,7 +34,7 @@
      <button id="enter"><span data-icon="explore"></span>Explore</button>
      <button id="glide" title="Drift in local time · R"><span data-icon="drift"></span>Drift</button>
     </div>
-    <div class="trips"><button id="endless" title="Follow the living reef · J">Endless</button><i></i><button id="tiny" title="Dive between polyps · K">Impossible scale</button></div>
+    <div class="trips"><button id="endless" title="Follow the living reef · J">Endless</button><i></i><button id="tiny" title="Dive between polyps · K">Impossible scale</button><i></i><button id="night" title="Sweep a dive light over the reef · U">Night reef</button><i></i><button id="saver" title="Continuous viewing without controls · Y">Screensaver</button></div>
  </section>
  <button id="outing" hidden title="Next view · ." aria-label="Next view"><span id="outingName"></span><span aria-hidden="true">→</span></button>
  <div id="hint"><span data-icon="ripple"></span><span>Touch the water to make a wave</span></div>
@@ -66,6 +66,7 @@
    <div id="hourRow" hidden><input type="range" aria-label="Time of day" id="watchDial" min="0" max="1439" value="1080" step="1"></div>
    <label>Daylight<input type="range" id="day" min="0" max="100" value="100"></label>
    <div class="rule"></div>
+   <label>Local time in screensaver<input type="checkbox" id="saverLocal" checked></label>
    <label>Reduced motion<input type="checkbox" id="reduce"></label>
    <label>Resolution<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="low">Light</option></select></label>
    <button class="textlink" id="save" data-icon="camera">Save a still</button>
@@ -77,6 +78,7 @@
    <p>Tap a fish to follow it. Double-tap a spot to move closer. At night, use the ripple button to draw light underwater with the camera held still.</p>
    <p>After the film, a young silver fish may invite you to follow. Tap it to join, or drag to leave the swim.</p>
    <p>Drift follows your local time. In Settings you can try a different hour or return to the film’s light. Press play to rejoin the film.</p>
+   <p>In Night reef, move your pointer or drag to aim the light. Scroll to change its strength. Screensaver uses local daylight unless you turn that off in settings. Press Escape or tap to reveal controls.</p>
    <p>Endless follows the animals as they feed and swim. Impossible scale takes you between the coral branches at the size of a copepod. Drag to look around and pinch or scroll to zoom. Use the arrow above the film controls for the next view.</p>
    <p>Open the camera to freeze the reef. Tap to focus, drag to frame, then save a picture or copy a link to your view.</p>
    <dl>
@@ -84,6 +86,7 @@
     <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
     <dt>Look around</dt><dd>Arrow keys</dd>
     <dt>Follow the juvenile</dt><dd>G</dd>
+    <dt>Night reef · Screensaver</dt><dd>U &nbsp; Y</dd>
     <dt>Endless · Impossible scale</dt><dd>J &nbsp; K</dd>
     <dt>Next view</dt><dd>.</dd>
     <dt>Field notes</dt><dd>N</dd>

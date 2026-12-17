@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {v,up,TAU,clamp,mix,smooth,unit,rng,col,put} from './base.js';
 import {common,lens,marine} from './light.js';
+import {moray} from './moray.js';
 import {scuds} from './scuds.js';
 import {burrow} from './newcomers.js';
 
@@ -76,6 +77,7 @@ void main(){
  vec3 radiance=c*illumination(P,n,.91,.31);
  float gloss=pow(sat(dot(n,H)),57.);
  radiance+=vec3(.097,.13,.15)*gloss*(day+.06);
+ if(f==3.&&diveLight.w>.0)radiance+=coneLight(P)*ink*vec3(.97,1.36,.41)*state.y;
  if(f==3.)radiance+=c*vec3(.091,.184,.149)*(.39+.61*state.y)*(.86+.14*sin(1372.*length(point)));
  if(f==6.){
    float rim=pow(1.-abs(dot(n,V)),2.);
@@ -292,12 +294,13 @@ export function tidepools(w){
      }
    }
  }
- const colonies=cluster.finish(),small=scuds(w,targets,brush,mat);
+ const colonies=cluster.finish(),small=scuds(w,targets,brush,mat),eel=moray(w,brush);
  let last=-30;
  function stir(point,t){
    touch.value.set(point.x,point.y,point.z,1);last=t;
  }
  function update(t,instant){
+   eel.update(t,instant);
    if(instant||t<last)last=-30;
    const a=t-last;
    touch.value.w=smooth(0,.14,a)*smooth(3.71,.61,a);
@@ -339,5 +342,5 @@ export function tidepools(w){
    }
    return {pos,aim,fov:Math.max(46,2*Math.atan(.46/aspect)*180/Math.PI),iris:.121,focus:aim.distanceTo(pos)};
  }
- return {view,stir,update,small,school,bases,targets,colonies,locations,shrimp};
+ return {view,stir,update,small,eel,school,bases,targets,colonies,locations,shrimp};
 }

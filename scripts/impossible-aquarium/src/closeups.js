@@ -57,7 +57,7 @@ export function closeUp(app,id,direct,filmed=false){
  if(id==='offering'&&!filmed)app.e=offeringStart;
  if(id==='clam'&&!filmed)app.e=clamTime;
  if(id==='comb'&&!filmed)app.e=1349.25;
- const start=app.e;
+ let start=app.e;
  const dry=id==='surface'||id==='drop';
  const fixed=id==='polyps'||id==='cleaner';
  let subject,eye,look,centre,heading;
@@ -189,5 +189,5 @@ export function closeUp(app,id,direct,filmed=false){
  // Keep the lens over one patch through the complete withdrawal and
  // recovery. The shrimp returns to the open colony after the shadow.
  function cue(e){return id==='polyps'?Math.min(273.86,stations.polyps+e-start):stations[id]}
- return {id,start,view,cue,dry,perch:!dry};
+ return {id,start,view,cue,dry,perch:!dry,begin(e){start=e;centre=heading=subject=undefined}};
 }

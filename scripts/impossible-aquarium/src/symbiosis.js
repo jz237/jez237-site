@@ -399,6 +399,10 @@ export const feedingFragment=common+marine+/*glsl*/`
    c+=scatter*(.057+.943*day)*ao*ao;
    c+=(.018+.117*glint)*day*(.56*rim*rim*rim+.692*spec)*ao;
    c+=body*(.069+.113*softness)*day*ao*ao;
+   if(diveLight.w>.001){
+      float pump=coneLight(P)*ao*(.33+.67*rim);
+      c+=pump*(vec3(.023,.81,.43)*body.g+vec3(.83,.133,.36)*body.r);
+   }
    c+=body*glowPigment*(vec3(.06,.181,.149)+vec3(.014,.094,.104)*(1.-day));
    #ifdef BULB
      c*=exp(-loss*vec3(1.064,.889,.749));

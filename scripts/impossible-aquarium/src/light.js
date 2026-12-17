@@ -9,7 +9,7 @@ export function lighting(){
   black.needsUpdate=true;
   const U={
     frill:unit(new T.Matrix3().multiplyScalar(0)),
-    time:unit(0), film:unit(0), day:unit(1), surge:unit(0), flash:unit(0),stars:unit(0), event:unit(0), glow:unit(0),
+    diveLight:unit(new T.Vector4(0,0,-1,0)),time:unit(0), film:unit(0), day:unit(1), surge:unit(0), flash:unit(0),stars:unit(0), event:unit(0), glow:unit(0),
     reveal:unit(0),pressureCap:unit(new T.Vector4(0,1,0,0)),compensation:unit(0),immersed:unit(0),pearl:unit(0), rippleClock:unit(-10), uMono:unit(0), waterIndex:unit(1.333),
     stone:unit(noiseTile()), pool:unit(black), bounceMap:unit(null), room:unit(null), garden:unit(null),
     amber:unit(0), moon:unit(0), photo:unit(0), ev:unit(0),
@@ -32,6 +32,14 @@ export const common=/*glsl*/`
 uniform float time,film,day,surge,flash,stars,event,glow,reveal,pearl,rippleClock,uMono,waterIndex,capture,accent,panic,immersed;
 uniform vec3 sun;
 uniform float amber,moon;
+uniform vec4 diveLight;
+float coneLight(vec3 p){
+ if(diveLight.w<.001)return 0.;
+ vec3 d=p-cameraPosition;
+ float r=length(d);
+ float c=dot(d,diveLight.xyz)/max(.0001,r);
+ return diveLight.w*(smoothstep(.873,.985,c)*.7+.3*smoothstep(.96,.999,c))/(1.+.218*r*r);
+}
 vec3 skylightTint(){
  return mix(mix(vec3(1.),vec3(1.94,.757,.309),amber),vec3(.43,.74,1.65),moon);
 }
@@ -208,7 +216,12 @@ vec3 illumination(vec3 p,vec3 n,float ao,float translucency,float visibility){
  float bounce=.31+.77*max(.0,dot(n,normalize(impact+.001)));
  energy+=vec3(.786,1.036,1.218)*flash*(.014+backscatter*bounce*1.74/(.91+.389*dot(impact,impact)));
  energy+=moon*vec3(.13,.169,.102)*ao*(.23+above+.37*h);
- return energy*mix(vec3(.018,.067,.16)+vec3(.02,.1,.19)*stars,vec3(1.),day);
+ energy*=mix(vec3(.018,.067,.16)+vec3(.02,.1,.19)*stars,vec3(1.),day);
+ if(diveLight.w>.001){
+   float beamGain=coneLight(p)*(.25+.94*abs(dot(n,normalize(cameraPosition-p))));
+   energy+=vec3(.842,1.041,1.153)*beamGain*ao;
+ }
+ return energy;
 }
 vec3 illumination(vec3 p,vec3 n,float ao,float translucency){
  return illumination(p,n,ao,translucency,1.);
