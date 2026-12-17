@@ -7,7 +7,7 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const dest=process.argv[2]||'build';
 const dev=process.argv.includes('--dev');
 const hosted=process.argv.includes('--site');
-const early=[];
+const early=[],skins=[];
 function asset(name,bytes,ext){
  const digest=createHash('sha256').update(bytes).digest('hex').slice(0,16);
  const file='load/'+name+'-'+digest+ext;
@@ -19,7 +19,7 @@ const split={name:'cache-reef',setup(ctx){
  ctx.onLoad({filter:/\.gz$|[/\\]skins[/\\].*\.webp$/},({path:file})=>{
    const {name,ext}=path.parse(file);
    const url=asset(name,read(file),ext==='.gz'?'.bin':ext);
-   if(ext==='.gz')early.push(url);
+   if(ext==='.gz')early.push(url);else skins.push(url);
    return {contents:'export default '+JSON.stringify(url),loader:'js'};
  });
 }};
@@ -44,6 +44,9 @@ if(hosted){
  const code=result.outputFiles[0].text.replace(/[ \t]+$/gm,'').replace(/^[ \t]+/gm,x=>x.replaceAll('\t','  '));
  const js=asset('reef',code,'.js');
  const preload=['<link rel="preload" as="script" href="'+js+'" fetchpriority="high">',...early.sort().map(url=>'<link rel="preload" as="fetch" crossorigin href="'+url+'">')];
+ // Discover the texture transfers while the main script is in flight.
+ // Keep the decoder's fetch mode and allow the mesh payloads to lead.
+ for(const url of skins.sort())preload.push('<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="'+url+'">');
  html=html.replace('</head>',()=>preload.join('\n')+'\n</head>').replace('<script>/*JS*/</script>',()=>'<script defer src="'+js+'" onerror="document.body.dataset.error=1;document.getElementById(\'reload\').onclick=()=>location.reload();document.getElementById(\'notice\').textContent=\'Could not load the reef. Reload to try again.\'"></script>');
 }else html=html.replace('/*JS*/',()=>result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write(path.join(dest,'index.html'),html.replace(/[ \t]+$/gm,'').replace(/^[ \t]+/gm,x=>x.replaceAll('\t','  ')));

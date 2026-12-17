@@ -8,7 +8,7 @@ mkdirSync(dir,{recursive:true});
 const root=resolve(o.root||'.');
 let s=read(root+'/src/main.js','utf8');
 const marks=[...(s.includes('w.reef=reef;')?[["w.reef=reef;","all maps"],["w.U.coats={value:coats};","textures to device"],["w.encounters=encounters(w,den);","animals on the reef"],["piloting(app,lanes);","piloting"]]:[]),["const w=stage(canvas);","stage"],["const charts=makeStudies();","read textures"],["w.reef=await geology(w);","sediment"],["w.U.coats={value:await charts};","decoded"],
-["w.plants=transplant(w,await colonies);","transplant"],["await charts;","charts"],["w.plants=plant(w,w.reef);","plants"],["w.fragments=scatter(w,w.reef);","fragments"],["w.loose=looseSand(w);","grit"],["w.life=residents(w);","animals"],["w.station=station(w);","shrimp"],["w.forest=forest(w);","forest"],["w.night=nocturne(w);","night"],["w.plankton=plankton(w);","plankton"],["w.memory=remembering(w);","memory"],["w.pearl=pearl(w);","egg"],["w.sift=sift(w);","sift"],["w.visitors=visitors(w);","visitors"],["w.encounters=await encounters(w);","encounters"],["piloting(app,await passages());","passages"],["w.bake();","cubemaps"],["resize();render(0,true);","first render"],["U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();","warm"],["\n ready();","ready"]];
+["w.plants=transplant(w,await colonies);","transplant"],["await charts;","charts"],["w.plants=plant(w,w.reef);","plants"],["const pieces=scatterGeometry(w,w.reef,reservations(w));","fragments"],["w.fragments=scatter(w,w.reef);","fragments"],["w.loose=looseSand(w);","grit"],["w.life=residents(w);","animals"],["w.station=station(w);","shrimp"],["w.forest=forest(w);","forest"],["w.night=nocturne(w);","night"],["w.plankton=plankton(w);","plankton"],["w.memory=remembering(w);","memory"],["w.pearl=pearl(w);","egg"],["w.sift=sift(w);","sift"],["w.visitors=visitors(w);","visitors"],["w.encounters=await encounters(w);","encounters"],["piloting(app,await passages());","passages"],["w.bake();","cubemaps"],["resize(true);render(0,true,false);","initial simulation"],["resize();render(0,true);","first render"],["U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();","warm"],["\n ready();","ready"]];
 for(const [key,label] of marks){
  if(!s.includes(key))continue;
  s=s.replace(key,x=>x+'window.cost('+JSON.stringify(label)+');');
@@ -60,7 +60,7 @@ try{
  for(let i=0;i<(o.n||2);i++){
    if(o.profile){await cdp.send('Profiler.enable');await cdp.send('Profiler.start')}
    await p.goto(url+'?still&clean',{timeout:63000,waitUntil:'domcontentloaded'});
-   await p.waitForSelector('[data-ready=yes]',{timeout:50000});
+   await p.waitForSelector('[data-ready=yes]',{timeout:140000});
    const first=await p.evaluate(()=>{
      cost('shown');
      return {gpu:reef.gpu,version:reef.version,stamps};

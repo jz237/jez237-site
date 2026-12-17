@@ -4,9 +4,10 @@ import {plant} from './coral.js';
 
 // Ship the shared typed arrays once. Renderer objects, material uniforms and
 // the fan's per-camera selection state belong to the rendering thread.
-self.onmessage=({data:{mobile,stone}})=>{
- const land=new T.Group();
- const {items,sites,list}=plant({land,mobile,packing:true},{...stone,...stoneQueries(stone.raw)});
+self.onmessage=({data:{mobile,stone,section,layout}})=>{
+ const land=new T.Group(),plots=[];
+ const field=stone.raw?stoneQueries(stone.raw):{};
+ const {items,sites,list}=plant({land,mobile,section,layout,plots,packing:true},{...stone,...field});
  const slot=m=>land.children.indexOf(m);
  const rows=land.children.map(m=>{
    if(m.userData.packed)return {fringe:m.userData.packed};
@@ -22,5 +23,5 @@ self.onmessage=({data:{mobile,stone}})=>{
    else if(x&&typeof x==='object')for(const value of Object.values(x))collect(value);
  }
  collect(rows);
- self.postMessage({rows,items,sites,order:list.map(slot)},[...transfers]);
+ self.postMessage({rows,items,sites,plots,order:list.map(slot)},[...transfers]);
 };

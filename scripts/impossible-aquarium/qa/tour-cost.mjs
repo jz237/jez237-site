@@ -8,12 +8,28 @@ const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/goog
 const errors=[],visits=[];
 try{
 const p=await b.newPage({viewport:o.viewport||{width:1920,height:1080},isMobile:!!o.mobile,hasTouch:!!o.mobile,deviceScaleFactor:o.dpr||1});
-p.on('pageerror',e=>errors.push(e.message));
+p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,200))});
+p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.text().slice(0,300))});
+await p.addInitScript(cores=>{
+ if(cores)Object.defineProperty(navigator,'hardwareConcurrency',{value:cores});
+ window.transfers=[];
+ const Native=Worker;
+ window.Worker=class extends Native{
+   constructor(...args){
+     super(...args);
+     this.addEventListener('error',e=>window.transfers.push('Error '+e.message));
+     this.addEventListener('message',e=>window.transfers.push([e.data.rows?.length,Math.round(performance.now())]));
+   }
+ };
+},o.cores);
 const begin=Date.now();
 await p.goto(url+'?still&clean',{waitUntil:'commit'});
-await p.waitForSelector('[data-ready=yes]',{timeout:150000});
+await p.waitForFunction(()=>document.body?.dataset.ready==='yes'||document.body?.dataset.error,undefined,{timeout:150000});
+if(await p.evaluate(()=>!!document.body.dataset.error))throw Error(await p.locator('#notice').innerText());
 const load=Date.now()-begin;
-console.log('Ready',load,await p.evaluate(()=>[reef.version,reef.gpu]));
+const transfers=await p.evaluate(()=>window.transfers);
+console.log('Ready',load,await p.evaluate(()=>[reef.version,reef.gpu,navigator.hardwareConcurrency]),transfers);
+if(o.workers&&transfers.filter(x=>Array.isArray(x)&&x[0]).length!==o.workers)throw Error('Unexpected worker count');
 for(const t of o.times||['tiny','branches','tentacles','lace','endless','eels','mandarin','pair','wall',105]){
  const {png,...row}=await p.evaluate(({t,n})=>{
  const {app:a,engine:w}=reef;
@@ -48,7 +64,7 @@ for(const t of o.times||['tiny','branches','tentacles','lace','endless','eels','
  },{t,n:o.frames||6});
  fs.writeFileSync(o.dir+'/'+t+'.png',Buffer.from(png.split(',')[1],'base64'));
  visits.push(row);console.log(row.t,row.subject,row.tri,row.calls,row.ms);
- fs.writeFileSync(o.dir+'/results.json',JSON.stringify({visits,errors,load}));
+ fs.writeFileSync(o.dir+'/results.json',JSON.stringify({visits,errors,load,transfers}));
 }
 if(errors.length)throw Error(errors[0])
 }finally{await b.close()}

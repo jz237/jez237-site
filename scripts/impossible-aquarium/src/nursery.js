@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {v} from './base.js';
+import {v,up} from './base.js';
+import plots from './data/layout.json';
 import {plant,coralSet} from './coral.js';
 import {colonyShader} from './tissue.js';
 import {openFringe} from './pinnules.js';
@@ -51,15 +52,17 @@ function assemble(w,{rows,items,sites,order}){
  return plants;
 }
 
-export function nursery(){
- if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return ()=>null;
- let start=()=>null;
+// Keep the full placement algorithm as the fallback. The seed table
+// selects the same sites without scanning every rock vertex for each
+// large coral. Only the anchor samples and the contact field are needed.
+function task(url){
+ let send=()=>{},done=false;
  const result=new Promise(resolve=>{
-   const url=URL.createObjectURL(new Blob([REEF_WORKER],{type:'text/javascript'}));
    let worker,timer;
    function finish(data){
+     if(done)return;
+     done=true;
      clearTimeout(timer);
-     URL.revokeObjectURL(url);
      worker?.terminate();
      resolve(data);
    }
@@ -68,16 +71,54 @@ export function nursery(){
      worker.onerror=e=>{e.preventDefault();finish(null)};
      worker.onmessageerror=()=>finish(null);
      worker.onmessage=e=>finish(e.data);
-     start=(w,{pos,normals,ao,raw})=>{
-       // A slow download isn't time spent growing coral. Don't discard
-       // a nearly complete reef and repeat that work on the UI thread.
+     send=data=>{
+       if(done)return;
        timer=setTimeout(()=>finish(null),90000);
-       try{worker.postMessage({mobile:w.mobile,stone:{pos,normals,ao,raw}})}catch{finish(null)}
-       return result;
+       try{worker.postMessage(data)}catch{finish(null)}
      };
    }catch{finish(null)}
  });
- return start;
+ return data=>{send(data);return result};
+}
+
+function reunite([base,branches]){
+ if(!base||!branches)return null;
+ // Restore the original order of both the scene graph and the
+ // observation list, including links between skeletons and their buds.
+ const nodes=[];
+ for(const batch of [base,branches]){
+   batch.rows.forEach((row,i)=>nodes.push({batch,i,row,plot:batch.plots[i]??Infinity}));
+   batch.at=[];
+ }
+ nodes.sort((a,b)=>a.plot-b.plot);
+ nodes.forEach(({batch,i},j)=>batch.at[i]=j);
+ const order=[];
+ for(const {batch,row} of nodes){
+   if(row.props?.buds>=0)row.props.buds=batch.at[row.props.buds];
+ }
+ for(const batch of [base,branches])for(const i of batch.order)order.push(batch.at[i]);
+ order.sort((i,j)=>Number(!!nodes[j].row.props.colony)-Number(!!nodes[i].row.props.colony)||i-j);
+ return {rows:nodes.map(x=>x.row),items:base.items,sites:base.sites,order};
+}
+
+export function nursery(){
+ if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return ()=>null;
+ const url=URL.createObjectURL(new Blob([REEF_WORKER],{type:'text/javascript'}));
+ const base=task(url);
+ return (w,stone)=>{
+   const mobile=w.mobile,layout=plots.both||(mobile?plots.phone:plots.desk);
+   const pos=new Float32Array(layout.length*3),normals=new Float32Array(pos.length);
+   for(let j=0;j<layout.length;j++){
+     const i=layout[j][1];
+     pos.set(stone.pos.subarray(i,i+3),j*3);
+     normals.set(stone.normals.subarray(i,i+3),j*3);
+   }
+   const fork=!mobile&&navigator.hardwareConcurrency>=6&&(navigator.deviceMemory??8)>=4;
+   const side=fork?task(url)({mobile,layout,section:'branches',stone:{pos,normals}}):null;
+   const primary=base({mobile,layout,section:fork?'base':null,stone:{pos,normals,raw:stone.raw}});
+   return (fork?Promise.all([primary,side]).then(reunite):primary)
+     .catch(()=>null).finally(()=>URL.revokeObjectURL(url));
+ };
 }
 
 export function transplant(w,data){
@@ -85,4 +126,14 @@ export function transplant(w,data){
    try{return assemble(w,data)}catch(e){console.warn('Rebuilding colonies locally',e)}
  }
  return plant(w,w.reef);
+}
+
+// Scatter small encrusting animals while the worker grows the large
+// colonies. Reserve the same space around each larger animal as before.
+export function reservations(w){
+ const layout=plots.both||(w.mobile?plots.phone:plots.desk);
+ return layout.map(([type,i,size])=>({
+   type,size,p:v().fromArray(w.reef.pos,i),
+   dir:v().fromArray(w.reef.normals,i).lerp(up,type==='fan'?.57:type==='twig'?.59:.32).normalize()
+ }));
 }

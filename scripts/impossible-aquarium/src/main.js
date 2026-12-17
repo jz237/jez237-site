@@ -4,10 +4,10 @@ import {runningTime,storyTime,feature} from './programme.js';
 import {makeStudies} from './studies.js';
 import {stage} from './renderer.js';
 import {v,params,clamp,cameraPose,smooth,mix,damp} from './base.js';
-import {scatter} from './fragments.js';
+import {scatter,scatterGeometry} from './fragments.js';
 import {partnership} from './hosts.js';
 import {reefLife,grow} from './garden.js';
-import {nursery,transplant} from './nursery.js';
+import {nursery,transplant,reservations} from './nursery.js';
 import {geology} from './geology.js';
 import {wonders} from './wonders.js';
 import {visitors} from './visitors.js';
@@ -73,6 +73,8 @@ async function boot(){
  w.visitors=visitors(w);
  w.arrivals=newcomers(w);
  w.prepare();
+ await breathe();
+ const pieces=scatterGeometry(w,w.reef,reservations(w));
  w.plants=transplant(w,await colonies);
  colonies=startColony=null;
  await breathe('Settling the colonies');
@@ -86,7 +88,7 @@ async function boot(){
  w.encounters=encounters(w,den);
  w.prepare();
  await breathe();
- w.fragments=scatter(w,w.reef);
+ w.fragments=scatter(w,w.reef,pieces);
  w.loose=looseSand(w);
  await charts;
  await breathe('Lighting the water');
@@ -103,7 +105,7 @@ async function boot(){
    go={from:app.pose,at:app.e,len:app.reduced?1.16:.976,checked:true,fade:true};
  };
  app.leavePassage=()=>{go=null;U.dissolve.value=0};
- function resize(){
+ function resize(initial=false){
    if(app.photo?.active){app.photo.fit();return}
    let budget=w.mobile?940000:2300000;
    let requested=quality==='high'?Math.min(2,devicePixelRatio):Math.min(devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight)))*(quality==='low'?.71:adaptive);
@@ -111,7 +113,7 @@ async function boot(){
    U.low.value=+(quality==='low'||quality!=='high'&&(adaptive<.91||w.mobile));
    w.size(innerWidth,innerHeight,scale);
    lastScaleChange=performance.now();
-   if(fixed){render(0);ui.chart.step()}
+   if(fixed&&initial!==true){render(0);ui.chart.step()}
  }
  function transition(time,returning=false){
    go={from:app.pose,at:app.e,len:time,checked:false,fade:false};
@@ -196,7 +198,7 @@ async function boot(){
  function updateDetail(t,e){
    w.night.update(t,e);w.forest.update(t,e);w.visitors.update(t,e,0,true);w.sift();
  }
- function render(dt=0,instant=false){
+ function render(dt=0,instant=false,present=true){
    const {t,mode}=app;
    const extended=lens.cue(t,app.e,mode,instant);
    const e=extended.clock;
@@ -270,7 +272,7 @@ async function boot(){
    w.view(p);if(instant||extended.change)updateDetail(story,e);
    if(extended.id&&t>=845&&t<970)w.encounters.den.setWatch(119+t-845);
    else w.encounters.update(story,e,dt,instant,!playing&&!coverMode);
-   w.render();
+   if(present)w.render();
  }
  function performanceTest(now,ms){
    if(ms<.1)return;
@@ -343,7 +345,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.41.0';
+ const VERSION='1.42.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -353,7 +355,7 @@ async function boot(){
  document.addEventListener('visibilitychange',()=>{last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
  w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);w.bake();
  await breathe();
- resize();render(0,true);
+ resize(true);render(0,true,false);w.primeCover();
  // Prime the first underwater batches while the gallery is hidden. The
  // corallites, moving fans and scallop all come into view on this dive.
  // Match the tide at the two lenses. Keep the clock and the distance
@@ -361,13 +363,13 @@ async function boot(){
  w.camera.userData.prime=true;
  for(const t of [104.25,99.92]){
     U.time.value=t;w.refreshSurface();
-    w.view(director(w,t,aspect()));w.render();
+    w.view(director(w,t,aspect()));w.prime(false);
  }
  w.camera.userData.prime=false;
  U.time.value=app.e;w.refreshSurface();
  // Prepare the jet, satellite and focus passes, then restore the cover.
  w.view(director(w,90,aspect()));
- U.time.value=17.62;w.refreshSurface();w.render();
+ U.time.value=17.62;w.refreshSurface();w.prime(true);
  U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();
  const start=Number(params.get('t')||params.get('shot'));
  if(params.has('t')||params.has('shot')){

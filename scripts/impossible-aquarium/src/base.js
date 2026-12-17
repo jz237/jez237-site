@@ -9,12 +9,14 @@ export const gate=(x,a,b,c,d)=>smooth(a,b,x)*smooth(d,c,x);
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const damp=(a,b,rate,dt)=>mix(a,b,1-Math.exp(-rate*dt));
 export const ease=x=>x*x*x*(10+x*(6*x-15));
-export function rng(seed=237){
-  return (lo=0,hi=1)=>{
+export function rng(seed=237,trace=false){
+  const next=(lo=0,hi=1)=>{
     let a=seed=(seed+0x6D2B79F5)|0;
     a=Math.imul(a^a>>>15,a|1);
     a^=a+Math.imul(a^a>>>7,a|61);return lo+(hi-lo)*((a^a>>>14)>>>0)/4294967296;
   }
+  if(trace)next.state=()=>seed;
+  return next;
 }
 export const unit=(value)=>({value});
 export const col=(hex)=>new T.Color(hex);

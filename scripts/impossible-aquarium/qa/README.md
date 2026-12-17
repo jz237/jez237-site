@@ -1,5 +1,7 @@
 # Replaying the browser checks
 
+- Run `node qa/tour-cost.mjs '{"dir":"qa/parallel","cores":8,"workers":2}'` and `node qa/tour-cost.mjs '{"dir":"qa/serial","cores":4,"workers":1}'` with Chrome on a desktop. Compare the matching live views with `python3 qa/pixel-delta.py qa/parallel qa/serial`. The last command uses Pillow and NumPy. The browser test also reports the time to the first interactive frame, submitted triangles and draw counts. Use `qa/pacing.mjs` for playback frame rates.
+
 - Run `node qa/outings.mjs '{"dir":"qa/outings"}'` to exercise both tours, check the first 25 Endless subjects for repeats and save frames from each of the four miniature paths. Inspect the wide and narrow cover and the next-view control.
 - Run `node qa/community.mjs '{"dir":"qa/animals","list":["mandarin","achilles","idol","gramma","flame","jawfish","eels","harlequin","stars","buttons","feathers","spirals"]}'` for the animal close-ups.
 - Run `node qa/pacing.mjs '{"dir":"qa/pacing","times":[96,105,427,1530,"tiny","endless"],"duration":3}'` to sample the dive and the two tours. Use an otherwise idle GPU. All three tests run in hardware-accelerated Google Chrome.

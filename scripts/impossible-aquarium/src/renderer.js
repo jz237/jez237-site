@@ -416,6 +416,25 @@ export function stage(canvas,{test=false}={}){
    const corner=Math.hypot((1+Math.abs(p[8]))/p[0],1/p[5]);
    return a+corner*Math.sqrt(Math.max(0,1-a*a))>-.29*Math.hypot(1,corner);
  }
+ // Link and upload only the draws used on the first dive, with the
+ // full camera's culling and tessellation. Nothing samples these pixels.
+ // No need to compute a floor mirror, shadows, glare or focus for them.
+ function prime(jets){
+   const scratch=target(8,8,true,hdr);
+   renderer.setRenderTarget(scratch);
+   if(jets){
+     detail(camera,clearance(U,camera.position)>.01,false);
+     U.frame.value=main.texture;
+     renderer.render(spray,camera);
+   }else{
+     for(const g of api.life.groups)g.select(camera);
+     air.visible=sky.visible=false;
+     detail(camera,false,false);
+     renderer.render(scene,camera);
+     air.visible=sky.visible=true;
+   }
+   renderer.setRenderTarget(null);scratch.dispose();
+ }
  function render(out=null){
    if(api.life)for(const g of api.life.groups)g.select(camera,api.conserve&&!U.photo.value?0:2);
    ripples();renderer.info.reset();caustics.render(renderer);
@@ -485,7 +504,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,view,render,size,
+ const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  return api;
 }

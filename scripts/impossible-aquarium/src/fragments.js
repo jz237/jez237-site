@@ -4,11 +4,15 @@ import {MeshBatch,colonyShader} from './tissue.js';
 import {bed} from './geology.js';
 import {beach} from './shells.js';
 import {footholds} from './foothold.js';
-export function scatter(engine,stone){
+export function scatter(engine,stone,pieces=scatterGeometry(engine,stone)){
+ const shader=colonyShader(engine.U);
+ return pieces.map(([k,g])=>put(engine.land,g,shader,'Shell fragments and settlers '+k));
+}
+export function scatterGeometry(engine,stone,occupied=engine.plants?.items){
  let B;
  const denPoint=v(-2.84,-2.57,2.17);
  const R=rng(28142),{pos,normals,ao}=stone;
- const groups=[],zones=new Map(),shader=colonyShader(engine.U);
+ const zones=new Map();
  function zone(x,z,h){
    const key=[Math.floor((x+4.5)/3),z<0?0:1,h].join('_');
    if(!zones.has(key))zones.set(key,new MeshBatch(true));
@@ -78,7 +82,7 @@ export function scatter(engine,stone){
  }
  // Colonial tunicates and small calcareous tubes occupy cracks between the show colonies.
  const settlement=new Map();
- const residents=engine.plants?.items.filter(o=>o.type==='lobe'||o.type==='flower'||o.type==='cap')||[];
+ const residents=occupied?.filter(o=>o.type==='lobe'||o.type==='flower'||o.type==='cap')||[];
  const delta=v();
  function crowded(q,width){
    for(const site of residents){
@@ -187,8 +191,5 @@ export function scatter(engine,stone){
      }
    }
  }
- for(const [k,batch] of zones){
-   groups.push(put(engine.land,batch.make(),shader,'Shell fragments and settlers '+k));
- }
- return groups;
+ return [...zones].map(([k,batch])=>[k,batch.make()]);
 }

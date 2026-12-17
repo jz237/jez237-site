@@ -88,7 +88,7 @@ function sponge(B,R,p,n,S,index,patch){
 // Select outward-facing attachment sites. Anchor tests are made against
 // the exported mesh so the colonies stay planted when the rock is re-cut.
 export function plant(engine,stone){
- const R=rng(6725),shader=engine.packing?{}:colonyShader(engine.U),occupied=[],batches=new Map();
+ const R=rng(6725,!!engine.record),shader=engine.packing?{}:colonyShader(engine.U),occupied=[],batches=new Map();
  const {pos,normals,ao}=stone;
  const meta=[];
  const patch={packing:engine.packing,ringIndices:new Map(),stoneField:stone,neighbors:occupied,root:engine.land,shader,stone:[],mobile:engine.mobile};
@@ -110,15 +110,23 @@ export function plant(engine,stone){
    }
    return index;
  }
- function root(type,i,S,palette,extra,priority){
+ function root(type,i,S,palette,extra,priority,seed){
    if(i<0)return;
    const p=v().fromArray(pos,i),n=v().fromArray(normals,i);
-   if(!priority&&(p.y<bed(p.x,p.z)-.03||ao[i/3]<92||p.length()>.987*6.-S))return;
-   if(!priority&&occupied.some(o=>o.p.distanceToSquared(p)<(S*.58+o.r)**2))return;
+   if(!engine.layout&&!priority&&(p.y<bed(p.x,p.z)-.03||ao[i/3]<92||p.length()>.987*6.-S))return;
+   if(!engine.layout&&!priority&&occupied.some(o=>o.p.distanceToSquared(p)<(S*.58+o.r)**2))return;
    const direction=n.clone().lerp(up,type==='fan'?.57:type==='twig'?.59:.32).normalize();
    const c=p.clone().addScaledVector(n,-.058*S);
-   const B=ready(p,S);
-   funcs[type](B,R,c,direction,S,palette,patch,extra);
+   // Fans and antlers have their own skeletons. Their neighbours
+   // share a mesh for the holdfasts, so keep those batches together.
+   const branch=type==='twig'||type==='fan';
+   const B=engine.section==='branches'?null:ready(p,S);
+   engine.record?.push([type,i,S,palette,extra,+priority,R.state()]);
+   if(!engine.section||branch===(engine.section==='branches')){
+     const first=engine.land.children.length;
+     funcs[type](B,seed==null?R:rng(seed),c,direction,S,palette,patch,extra);
+     if(engine.plots)for(let j=first;j<engine.land.children.length;j++)engine.plots[j]=occupied.length;
+   }
    const scale=type==='twig'?.56:type==='cap'?.68:type==='fan'?.23:.44;
    occupied.push({p,r:scale*S,center:p.clone().addScaledVector(direction,S*(type==='cap'?.18:.37)),type,size:S,dir:direction});
    if(priority)meta.push([type,p.toArray().map(q=>+q.toFixed(2)),S]);
@@ -126,6 +134,13 @@ export function plant(engine,stone){
  function at(type,x,y,z,S,pal=0,extra=0,d=[0,1,0]){
    root(type,best(x,y,z,v(...d).normalize()),S,pal,extra,true);
  }
+ if(engine.layout){
+   for(let j=0;j<engine.layout.length;j++){
+     const [type,,size,palette,extra,priority,seed]=engine.layout[j];
+     root(type,j*3,size,palette,extra,priority,seed);
+   }
+ }else arrange();
+ function arrange(){
  // Sunward ridgeline and the arch at its foot.
  at('twig',-2.94,1.31,-.77,.99,5,0);
  at('cap',-2.47,.87,-.48,.84,2,0,[.57,.6,.41]);
@@ -177,6 +192,7 @@ export function plant(engine,stone){
    if(ny<-.44||x>.42&&x<2.18&&z>.59&&z<1.97&&y<-.94)continue;
    const t=R();let type=ny<.21?(t<.35?'tube':t<.66?'cap':'lobe'):(t<.31?'twig':t<.6?'cap':t<.76?'flower':t<.82?'tube':'lobe');
    root(type,i,S,Math.floor(R(0,14)),type==='twig'?2:0,false);
+ }
  }
  const list=[];
  for(const [key,B] of batches){
