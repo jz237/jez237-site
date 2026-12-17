@@ -784,16 +784,17 @@ export function fishBatch(group,U,kind,count){
  const broad=layer(makeModel(kind,true),false),close=layer(model,true);
  const {body,fins}=broad,order=Array.from({length:count},(_,i)=>i),distance=new Float32Array(count);
  const backToFront=(a,b)=>distance[b]-distance[a];
- function select(camera,minimum=2){
+ const bound=new T.Sphere();
+ function select(camera,minimum=2,frustum=null){
    body.count=close.body.count=0;
    if(body.visible){
      const magnification=camera.projectionMatrix.elements[5];
      const window=(U.low.value>.5?2.03:3.76)*magnification;
-     for(let i=0;i<count;i++){
+     if(!frustum)for(let i=0;i<count;i++){
        const a=i*16,dx=matrices[a+12]-camera.position.x,dy=matrices[a+13]-camera.position.y,dz=matrices[a+14]-camera.position.z;
        distance[i]=dx*dx+dy*dy+dz*dz;
      }
-     order.sort(backToFront);
+     if(!frustum)order.sort(backToFront);
      // Keep the two nearest neighbours in fine detail. The first
      // change from an empty batch to a single instanced draw could
      // otherwise interrupt a close shot on some graphics drivers.
@@ -801,7 +802,13 @@ export function fishBatch(group,U,kind,count){
      for(const i of order){
        const a=i*16;
        const extent=matrices[a]**2+matrices[a+1]**2+matrices[a+2]**2;
-       (--rank<minimum||distance[i]<extent*window*window?close:broad).add(i);
+       const layer=--rank<minimum||distance[i]<extent*window*window?close:broad;
+       if(frustum){
+         bound.center.fromArray(matrices,a+12);
+         bound.radius=Math.sqrt(extent)*1.18+.012;
+         if(!frustum.intersectsSphere(bound))continue;
+       }
+       layer.add(i);
      }
    }
    broad.finish();close.finish();

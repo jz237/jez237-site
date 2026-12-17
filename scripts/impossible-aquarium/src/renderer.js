@@ -5,6 +5,7 @@ import {photonMap,mipTarget,reservoir,horizon,quad,waterLens} from './water.js';
 import {gallery} from './gallery.js';
 import {beads} from './beads.js';
 import {clearance,waterFront,readBoundary,crestLimit} from './surface.js';
+import {trimCups} from './cups.js';
 import {chooseGrowth} from './growth.js';
 import {sandLight} from './penumbra.js';
 import {upwelling} from './sandlight.js';
@@ -362,6 +363,7 @@ export function stage(canvas,{test=false}={}){
    // At the minimum auto scale under sustained load.
    // Reduce distant tessellation without changing the simulation, fish
    // portraits or the camera's physical resolution. Bypass for photos.
+   volume.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
    const lean=api.conserve&&!U.photo.value;
    const pixels=Math.abs(cam.projectionMatrix.elements[5])*(secondary?mirror.height:main.height)*(lean?(secondary?.49:.65):1);
    const quality=secondary?.58:U.low.value?.65:1;
@@ -378,7 +380,10 @@ export function stage(canvas,{test=false}={}){
          const metric=pixels*quality*s.radius/Math.max(.063,s.center.distanceTo(cam.position)-s.radius*.653);
          cups.visible=!distant&&metric>(cups.visible?227:283);
          if(cups.visible&&cups.userData.detail)cups.userData.detail(cam,pixels*quality,g);
-         else if(cups.visible)h.setIndex(metric>1540&&!secondary?h.nearIndex:metric>726?h.midIndex:h.farIndex);
+         else if(cups.visible){
+           h.setIndex(metric>1540&&!secondary?h.nearIndex:metric>726?h.midIndex:h.farIndex);
+           if(cups.isInstancedMesh&&cups.name==='Radial corallites')trimCups(cups,volume);
+         }
        }
        patch.frustumCulled=!distant;
        return;
@@ -397,7 +402,10 @@ export function stage(canvas,{test=false}={}){
    if(api.fragments)api.fragments.forEach(configure);
    if(api.loose)api.loose.visible=!secondary&&cam.position.distanceToSquared(api.loose.boundingSphere.center)<1.991;
    if(api.life)for(const f of api.life.portraits)f.edge.visible=!secondary;
-   ocean.visible=!distant||volume.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(ball);
+   ocean.visible=!distant||volume.intersectsSphere(ball);
+   // Off-camera fish still cast shadows. Pack only the visible members
+   // for the colour pass once lighting and the gallery mirror are done.
+   if(!secondary&&!distant&&api.life)for(const g of api.life.groups)g.select(cam,lean?0:2,volume);
  }
  function crossesHorizon(camera,dist){
    if(Math.abs(dist-6)>=.069)return false;

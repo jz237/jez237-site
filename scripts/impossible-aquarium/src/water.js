@@ -222,7 +222,9 @@ export function horizon(U,scene){
    }
    gl_FragColor=vec4(mix(c,vec3(lum(c)),uMono)*(1.-.962*reveal),distance(o,wp));
  }`});
- const shell=put(scene,new T.SphereGeometry(6,U.low.value?304:512,U.low.value?176:304),m,'Far meniscus');shell.renderOrder=-5;shell.frustumCulled=false;
+ const shell=put(scene,new T.SphereGeometry(6,U.low.value?304:512,U.low.value?176:304),m,'Far meniscus');// Resolve the distant water after opaque animals and rock so that
+ // early depth testing can reject hidden reflections.
+ shell.renderOrder=10;shell.frustumCulled=false;
  return shell;
 }
 
