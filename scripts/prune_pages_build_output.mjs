@@ -100,6 +100,7 @@ function walk(dir) {
   }
 }
 
+if (!countOnly) await import('./build-discovery.mjs');
 walk(root);
 
 const biggest = [...perTop.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)

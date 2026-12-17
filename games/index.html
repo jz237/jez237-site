@@ -1277,6 +1277,23 @@
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
   <meta name="theme-color" content="#0b0f14" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CollectionPage", "@id": "https://jez237.com/games/#page", "url": "https://jez237.com/games/", "name": "Free Online Browser Games — GameMaster Arcade — Jez237", "description": "Play free online browser games at GameMaster Arcade: mobile-friendly HTML5 arcade games, retro remakes, puzzle prototypes, and WebGL demos by Jez237.", "isPartOf": {"@id": "https://jez237.com/#website"}, "author": {"@id": "https://jez237.com/#person"}, "inLanguage": "en"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Jez237", "item": "https://jez237.com/"}, {"@type": "ListItem", "position": 2, "name": "Arcade", "item": "https://jez237.com/games/"}]}]}</script>
+<script defer src="../assets/previews.js?v=1"></script>
+  <style>
+    .game-card:has(.game-preview) .play-overlay{display:none}
+    .game-card .save-game,#reset-games{font-size:14px;font-weight:600;font-family:inherit;color:#dae7ff;background:#102341;border:1px solid #49668e;border-radius:12px;min-height:42px;cursor:pointer;padding:8px 14px;z-index:4}
+    .save-game[aria-pressed=true],.game-card .personal{color:#ffda8c;border-color:#dcaf5c}
+    .personal,.library-note,.game-empty{text-align:center;font-size:14px;line-height:1.5;color:#c3d6f1}
+    .library-note{margin:8px auto 18px}
+    .game-empty{padding:32px 0}
+    .game-empty p{margin-bottom:16px}
+    .game-section.daily .game-grid{display:block}
+    .game-section.daily .game-card{display:grid;grid-template-columns:45% 1fr;text-align:left;gap:12px 24px;align-items:center;justify-items:start;padding:20px}
+    .game-section.daily .card-main{grid-row:1/7;grid-column:1;width:100%}
+    .game-section.daily .game-card>*:not(.card-main){grid-column:2}
+    .game-section.daily .game-summary{font-size:16px;line-height:1.5}
+    @media(max-width:650px){.game-section.daily .game-card{display:flex;text-align:center;padding:14px}}
+    @media(prefers-reduced-motion:reduce){.game-card{opacity:1!important;transform:none!important;transition:none!important}}
+  </style>
 </head>
 <body class="arcade-galaxy-page">
   <iframe id="globe-bg" src="../experiments/blueforest-globe/?bg=1&r=0.125&fps=30&dpr=1.25&v=globe-big8" title="" aria-hidden="true" tabindex="-1" scrolling="no" loading="eager"></iframe>
@@ -1296,7 +1313,10 @@
     </section>
 
     <div class="game-filters" id="game-filters">
-      <button class="active" data-filter="all">All</button>
+      <button class="active" data-filter="all">Playable</button>
+      <button data-filter="favorites">★ Favorites</button>
+      <button data-filter="recent">Recent</button>
+      <button data-filter="mobile">Mobile-friendly</button>
       <button data-filter="featured">⭐ Featured</button>
       <button data-filter="classic">🎮 Classic</button>
       <button data-filter="experimental">🧪 Experimental</button>
@@ -1304,6 +1324,7 @@
       <button data-filter="puzzle">🧩 Puzzle</button>
       <button data-filter="adventure">🗺️ Adventure</button>
       <button data-filter="demo">🎆 Demos</button>
+      <button data-filter="unfinished">In development</button>
     </div>
 
     <div style="max-width:480px;margin:0 auto 18px;position:relative;">
@@ -1312,6 +1333,7 @@
     </div>
 
     <div class="device-filter"><label for="game-input">Play with</label> <select id="game-input"><option value="">Any controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="controller">Controller</option><option value="portrait">Portrait-friendly</option><option value="landscape">Best in landscape</option></select></div>
+    <p class="library-note">Favorites, recent games and supported personal bests stay in this browser.</p>
     <div id="game-sections"></div>
     <p class="game-count" id="game-count"></p>
 
@@ -1593,7 +1615,29 @@
     };
     const controlLabels={touch:'Touch',keyboard:'Keyboard',controller:'Controller',portrait:'Portrait-friendly',landscape:'Best in landscape'};
     const quickSummary=g=>reviewed[g.title]?.summary || (g.desc||'').replace(/^v[\d.]+\s*[—–-]\s*/,'').split(/(?<=[.!?])\s/)[0].slice(0,175);
+    const shelfKey='jez237.arcade.v1';
+    const gameKey=g=>g.path||g.href;
+    function saved(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+    }
+    const data=saved(shelfKey);
+    const shelf={
+      recent:Array.isArray(data?.recent)?data.recent:[],
+      favorites:Array.isArray(data?.favorites)?data.favorites:[]
+    };
+    function persist() {
+      try { localStorage.setItem(shelfKey,JSON.stringify(shelf)); }
+      catch { document.querySelector('.library-note').textContent='Browser storage is unavailable. Changes last until you leave this page.'; }
+    }
+    function highScore(g) {
+      const key={'Skyhold 2026':'skyhold-2026_highscores','Gold Digger':'gd.bests','Talonfall 2026':'talonfall2026.localscores.v1'}[g.title];
+      if (!key) return '';
+      const scores=Object.values(saved(key)||{}).flat().map(row=>row?.score??row?.s).filter(Number.isFinite);
+      return scores.length?'<span class="personal">Personal best · '+Math.max(...scores).toLocaleString()+'</span>':'';
+    }
+    const favoriteLabel=on=>on?'★ Saved':'☆ Favorite';
     function gameCard(g, index) {
+      const key=gameKey(g),favorite=shelf.favorites.includes(key);
       const published = Date.parse((g.path?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] || g.date + ' 2026') + (g.path?.match(/^\d{4}-\d{2}-\d{2}/) ? 'T12:00:00Z' : ''));
       const age = Date.now() - published;
       const isNew = age >= 0 && age < 14 * 86400000 && g.status !== 'unfinished';
@@ -1606,7 +1650,7 @@
         ? ` target="_blank" rel="noopener noreferrer" aria-label="${attrValue(`${g.title}, ${cardTagLabel}, opens in a new tab`)}"`
         : '';
       return `
-        <article class="game-card">
+        <article class="game-card" data-key="${attrValue(key)}">
           <a class="card-main" href="${gameHref(g)}"${externalAttrs}>
             ${info?.preview ? `<img class="game-preview" src="previews/${info.preview}.webp" alt="${attrValue(g.title)} gameplay" width="640" height="360" loading="lazy" decoding="async">` : gameIcon(g, index)}
             ${isNew ? '<span class="new-badge">NEW</span>' : ''}
@@ -1615,6 +1659,8 @@
             <span class="tag ${cardTagClass}">${cardTagLabel}</span>
             <span class="play-overlay">${g.external ? '↗ Open' : '▶ Play'}</span>
           </a>
+          ${highScore(g)}
+          <button class="save-game" aria-pressed="${favorite}" aria-label="Favorite ${attrValue(g.title)}">${favoriteLabel(favorite)}</button>
           ${quickSummary(g) ? `<p class="game-summary">${quickSummary(g)}</p>` : ''}
           ${info ? `<div class="control-badges" aria-label="Controls and layout">${[...info.controls,info.orientation].map(k=>`<span>${controlLabels[k]}</span>`).join('')}</div>` : ''}
           ${g.desc ? `<details class="desc-details"><summary>More about this game</summary><p class="desc">${g.desc}</p></details>` : ''}
@@ -1879,7 +1925,7 @@
     function renderSection(title, list) {
       if (!list.length) return '';
       return `
-        <section class="game-section" aria-label="${title} games">
+        <section class="game-section${title==='Game of the day'?' daily':''}" aria-label="${title} games">
           <div class="section-title"><h2>${title}</h2><span>${list.length} game${list.length === 1 ? '' : 's'}</span></div>
           <div class="game-grid">${list.map(gameCard).join('')}</div>
         </section>
@@ -1890,16 +1936,28 @@
       const q = (document.getElementById('game-search')?.value || '').toLowerCase().trim();
       const device = document.getElementById('game-input').value;
       const compatible = device ? games.filter(g => reviewed[g.title]?.controls.includes(device) || reviewed[g.title]?.orientation === device) : games;
-      const base = currentFilter === 'all'
-        ? compatible
-        : compatible.filter(g => g.tag === currentFilter || g.cat === currentFilter || g.status === currentFilter || g.filters?.includes(currentFilter));
-      const list = q
-        ? base.filter(g => g.title.toLowerCase().includes(q) || (g.desc||'').toLowerCase().includes(q) || g.cat.includes(q) || g.tag.includes(q))
-        : base;
-      const released = list.filter(g => g.status !== 'unfinished');
-      const unfinished = list.filter(g => g.status === 'unfinished');
-      const picks = !q && !device && currentFilter === 'all' ? ['Skyhold 2026','Gold Digger','Glimmer Grotto','Quarry Impact'].map(title=>released.find(g=>g.title===title)).filter(Boolean) : [];
-      sections.innerHTML = renderSection('Start here', picks) + renderSection(picks.length ? 'More playable games' : 'Playable Games', released.filter(g=>!picks.includes(g))) + (unfinished.length ? renderSection('Unfinished', unfinished) : '');
+      const library=['recent','favorites'].includes(currentFilter);
+      const base=compatible.filter(g=>{
+        if(library) return shelf[currentFilter].includes(gameKey(g));
+        if(currentFilter==='unfinished') return g.status==='unfinished';
+        if(g.status==='unfinished') return false;
+        if(currentFilter==='mobile') return reviewed[g.title]?.controls.includes('touch');
+        return currentFilter==='all'||g.tag===currentFilter||g.cat===currentFilter||g.filters?.includes(currentFilter);
+      });
+      const list=base.filter(g=>[g.title,g.desc,g.cat,g.tag].join(' ').toLowerCase().includes(q));
+      if(library) list.sort((a,b)=>shelf[currentFilter].indexOf(gameKey(a))-shelf[currentFilter].indexOf(gameKey(b)));
+      const today=new Date();
+      const day=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())/86400000;
+      const pool=list.filter(g=>reviewed[g.title]?.preview && g.access!=='private');
+      const daily=!q&&!device&&currentFilter==='all'&&pool.length?pool[day%pool.length]:null;
+      const heading={recent:'Recently played',favorites:'Favorites',mobile:'Mobile-friendly games',unfinished:'In development · Expect rough edges'}[currentFilter]||'Playable games';
+      const message=library&&!shelf[currentFilter].length
+        ? (currentFilter==='favorites'?'Use ☆ Favorite to save a game here.':'Open a game to start your recent list.')
+        : 'No games match these filters.';
+      sections.innerHTML=list.length
+        ? (daily?renderSection('Game of the day',[daily]):'')+renderSection(heading,list.filter(g=>g!==daily))
+        : '<div class="game-empty" role="status"><p>'+message+'</p><button id="reset-games">Clear filters and show playable games</button></div>';
+      filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===currentFilter));
       count.textContent = `${list.length} game${list.length === 1 ? '' : 's'}${currentFilter === 'all' ? '' : ' · ' + currentFilter}${q ? ' matching \"' + q + '\"' : ''}`;
       requestAnimationFrame(() => {
         document.querySelectorAll('.game-card').forEach((el,i) => {
@@ -1919,6 +1977,37 @@
       });
     }
 
+    function remember(event) {
+      if(event.type==='auxclick'&&event.button!==1) return;
+      const card=event.target.closest('a.card-main')?.closest('[data-key]');
+      if(!card) return;
+      const key=card.dataset.key;
+      shelf.recent=[key,...shelf.recent.filter(k=>k!==key)].slice(0,12);
+      persist();
+    }
+    sections.addEventListener('click',remember,true);
+    sections.addEventListener('auxclick',remember,true);
+    sections.addEventListener('click',event=>{
+      if(event.target.id==='reset-games'){
+        document.getElementById('game-search').value='';
+        document.getElementById('game-input').value='';
+        filters.querySelector('[data-filter=all]').click();
+        document.getElementById('game-search').focus();
+        return;
+      }
+      const button=event.target.closest('.save-game');
+      if(!button) return;
+      const key=button.closest('[data-key]').dataset.key;
+      const on=!shelf.favorites.includes(key);
+      shelf.favorites=on?[key,...shelf.favorites]:shelf.favorites.filter(k=>k!==key);
+      persist();
+      if(currentFilter==='favorites') render();
+      else {
+        button.setAttribute('aria-pressed',on);
+        button.textContent=favoriteLabel(on);
+      }
+    });
+    window.addEventListener('pageshow',e=>{if(e.persisted) render()});
     filters.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-filter]');
       if (!btn) return;
@@ -2228,7 +2317,7 @@
     })();
   </script>
   <script src="../assets/site-enhance.js" defer></script>
-  <script src="../assets/nav.js?v=20261217" defer></script>
+  <script src="../assets/nav.js?v=20261217b" defer></script>
   <script>
     // Power saver. The globe, star field, fireworks and card art animate for as long as
     // the page is open, so after two minutes without any input they rest, and the next

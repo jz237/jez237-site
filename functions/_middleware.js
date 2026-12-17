@@ -60,7 +60,8 @@ class GoogleAnalyticsInjector {
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', '${GOOGLE_ANALYTICS_ID}');
+  gtag('config', '${GOOGLE_ANALYTICS_ID}', location.search.includes('q=') ?
+    {page_location: location.origin + location.pathname} : {});
 </script>`,
       { html: true },
     );
@@ -98,6 +99,7 @@ export async function onRequest(context) {
   const reefRedirect = onRequestHiddenReef(context); if (reefRedirect) return reefRedirect;
   const url = new URL(context.request.url);
   const retiredPaths = [
+    "/about", "/about/", "/about/index.html",
     "/demos/bauder-signs",
     "/demos/assets/bauder-signs.jpg",
     "/games/2026-06-06/missile-command-3js",

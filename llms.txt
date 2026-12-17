@@ -23,8 +23,9 @@ use these instructions before writing code or snippets.
 - `/demos/open-sea/` - real-time WebGL 2 ocean (FFT waves, sky and volumetric clouds, sailing yacht, rain and lightning, underwater view). No build step or assets. Source and notes: `demos/open-sea/`.
 - `/demos/v8-engine/` - public static V8 Engine Laboratory. Source and build instructions: `scripts/v8-engine/`. Run `npm ci && npm run build` there to regenerate only this demo's assets. Use relative links for the GitHub Pages mirror.
 
-- `/about/` - about Jez237 and how AI is used on the site.
-- `/` - public home, featured 3D demos, Port Richmond game captures, What’s new, directory and dashboard. New gallery batches come from the AI Images manifest. Update the other two featured links when publishing notable releases. The footer has a tiny contact
+- `/aquarium-world/` - aquarium collections and fullscreen Living Aquascape.
+- `/search/` - unified catalog. Run `node scripts/build-discovery.mjs` to refresh search and What’s new. Pages runs this before pruning. Keep game entries on one line and list the latest video first.
+- `/` - public home, rotating features, What’s new, directory and dashboard. The footer has a tiny contact
   link for `jez@jez237.com`; do not add contact pitch copy unless Jez
   explicitly asks for it.
 - `/plants/` - 2026 garden progress, plant timelines, garden scenes,

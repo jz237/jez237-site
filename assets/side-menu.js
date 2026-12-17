@@ -1,6 +1,15 @@
 (() => {
   // Resolve against the script so nested pages and repository previews agree.
   const root = new URL('../', document.currentScript.src);
+  function countLaunch(event) {
+    if (event.type==='auxclick' && event.button!==1) return;
+    const link=event.target.closest?.('a[href]');
+    if (!link || link.origin!==root.origin) return;
+    const demo=link.pathname.slice(root.pathname.length).match(/^demos\/([a-z0-9-]+)\/$/);
+    if(demo) window.gtag?.('event','demo_launch',{demo_id:demo[1]});
+  }
+  document.addEventListener('click',countLaunch,true);
+  document.addEventListener('auxclick',countLaunch,true);
   const style = document.createElement('link');
   style.rel = 'stylesheet';
   style.href = new URL('assets/section-menu.css?v=20261217', root);
@@ -21,7 +30,8 @@
     aiExplainer: '<path d="M12 4v16"/><path d="M5 7h4"/><path d="M15 7h4"/><path d="M5 17h4"/><path d="M15 17h4"/><circle cx="12" cy="12" r="3"/><circle cx="5" cy="7" r="1.7"/><circle cx="19" cy="7" r="1.7"/><circle cx="5" cy="17" r="1.7"/><circle cx="19" cy="17" r="1.7"/>',
     reef: '<path d="M12 21V8"/><path d="M12 14c-3.8-1.2-5.8-3.8-6-7.8 3.9 1 6 3.6 6 7.8Z"/><path d="M12 16c3.8-1 5.9-3.4 6.4-7.3-4.1.8-6.4 3.2-6.4 7.3Z"/><path d="M8 21h8"/><path d="M9 18c-2.4-.4-4-1.7-4.8-4"/><path d="M15 18c2.4-.5 4-1.8 4.8-4"/>',
     updates: '<path d="M2.5 12h5l3-8 4 16 3-8h4"/>',
-    about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>',
+    search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+    aquarium: '<path d="M2 12Q11 1 19 12Q11 23 2 12ZM18 12l4-5v10zM7 11h1"/>' ,
     cube: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',
     fish: '<path d="M7 12C10 5 17 5 22 12c-5 7-12 7-15 0L2 8v8l5-4Z"/><circle cx="17" cy="11.5" r=".5"/>',
     music: '<path d="M9 17V6l11-2v11M9 10l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>',
@@ -37,7 +47,8 @@
       items: [
         ['overview', './', 'overview', 'Home'],
         ['updates', './#whats-new', 'updates', 'What’s New'],
-        ['about', 'about/', 'about', 'About Jez237']
+        ['search', 'search/', 'search', 'Site search'],
+        ['aquarium', 'aquarium-world/', 'aquarium', 'Aquarium World']
       ]
     },
     {
@@ -152,11 +163,18 @@
   dialog.innerHTML = '<div class="jez-sections-bar"><strong id="jez-sections-title">All sections</strong>'
     + '<button type="button" aria-label="Close sections" autofocus>×</button></div><nav></nav>';
   const directory = dialog.querySelector('nav');
+  const form=document.createElement('form');
+  form.action=new URL('search/',root);
+  form.setAttribute('role','search');
+  form.style.cssText='display:flex;gap:8px;padding:10px 18px';
+  form.innerHTML='<input name="q" type="search" aria-label="Search Jez237" placeholder="Search Jez237" maxlength="160" style="font:inherit;font-size:16px;flex:1;min-width:0;padding:11px;border-radius:10px"><button type="submit" style="font:inherit;cursor:pointer">Search</button>';
+  directory.before(form);
+  form.querySelector('button').style.width='76px';
   fillDirectory(directory);
   document.body.appendChild(dialog);
   // Native modal focus management handles Tab, Escape and returning to the opener.
   dialog.addEventListener('click', event => {
-    if (event.target === dialog || event.target.closest('a, button')) dialog.close();
+    if (event.target === dialog || event.target.closest('a, .jez-sections-bar button')) dialog.close();
   });
   dialog.addEventListener('close', () => {
     triggers.forEach(button => button.setAttribute('aria-expanded', 'false'));

@@ -152,9 +152,11 @@
     .skip-link:focus { top: 12px; }
   </style>
   <link rel="stylesheet" href="assets/workbench-theme.css" />
-  <link rel="stylesheet" href="assets/discover.css?v=20261217" />
+  <link rel="stylesheet" href="assets/discover.css?v=20261217b" />
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <meta name="theme-color" content="#0b0f14" />
+  <script defer src="assets/previews.js?v=1"></script>
+  <script defer src="assets/spotlight.js?v=1"></script>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#home-title">Skip to content</a>
@@ -184,23 +186,31 @@
             <noscript><a href="#directory">All sections ↓</a></noscript>
           </div>
           <p>I build interactive worlds, make games and grow a garden in Philadelphia.</p>
+          <form action="search/" role="search" class="global-find"><input type="search" aria-label="Search Jez237" name="q" maxlength="160" placeholder="Search all of Jez237"><button>Search</button></form>
           <nav class="jump-links" aria-label="Start exploring">
             <a href="demos/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2.5 7.2v10L12 22l9.5-4.8v-10L12 2ZM2.5 7.2 12 12l9.5-4.8M12 12v10"/></svg>3D demos</a>
             <a href="games/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 5l1 6q0 4-3 2l-4-4H9l-4 4q-3 2-3-2l1-6q1-5 5-5zM6 10.5h4M8 8.5v4M16 11.5h.2m2-2h.2"/></svg>Arcade</a>
             <a href="plants/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 15 9M7 17C1 8 11 5 21 3c-1 12-4 18-14 14Z"/></svg>Garden</a>
+            <a href="aquarium-world/">Aquarium World</a>
           </nav>
         </div>
 
         <div class="discover-features">
           <section class="neighborhood" aria-labelledby="walk-title">
-            <a class="walk-cover" href="multimedia/port-richmond-title-loop/" aria-label="Watch the Witte Street game capture">
-              <span>Philadelphia · Three game captures</span>
-              <h2 id="walk-title">Explore Port Richmond</h2>
+            <a class="walk-cover" href="demos/rotatable-aquascape/">
+              <img src="assets/home-cards/lab-rotatable-aquascape.webp" alt="">
+              <span>Freshwater · Interactive 3D</span>
+              <h2 id="walk-title">Living Aquascape</h2>
             </a>
+            <div class="reel-controls" hidden>
+              <button id="previous" aria-label="Previous feature">←</button>
+              <span id="position"></span>
+              <button id="next" aria-label="Next feature">→</button>
+              <button id="play">Pause</button>
+            </div>
             <ol>
+              <li><a href="aquarium-world/">Aquarium World <span>Screensaver</span></a></li>
               <li><a href="multimedia/port-richmond-title-loop/">Walk Witte Street <span>3:31</span></a></li>
-              <li><a href="multimedia/port-richmond-aramingo-walk/">Aramingo Avenue <span>3:29</span></a></li>
-              <li><a href="multimedia/port-richmond-el-kensington-walk/">Under the El <span>3:05</span></a></li>
             </ol>
           </section>
 
@@ -216,7 +226,7 @@
         </div>
 
         <section class="updates" id="whats-new" aria-labelledby="updates-title">
-          <div class="discover-heading"><h2 id="updates-title">What’s new</h2><a href="about/">About Jez237 →</a></div>
+          <div class="discover-heading"><h2 id="updates-title">What’s new</h2><a href="search/">Search all →</a></div>
           <div class="updates-list">
             <a href="experiments/image-gen-2-benchmark/"><span id="latest-gallery-date">AI Images</span><strong id="latest-gallery">Latest images and prompts</strong></a>
             <a href="demos/"><span>Dec 17 · Interactive 3D Lab</span><strong>Search by topic or controls</strong></a>
@@ -468,13 +478,13 @@
 
     <footer class="discover-footer">
       <nav aria-label="More links">
-        <a href="about/">About Jez237</a>
+        <a href="aquarium-world/">Aquarium World</a>
         <a href="https://github.com/jz237/jez237-site" target="_blank" rel="noopener">GitHub</a>
         <a href="mailto:jez@jez237.com">jez@jez237.com</a>
         <a href="ops/">Owner sign-in</a>
         <a id="ai-agents" href="llms.txt">AI update instructions</a>
       </nav>
-      <p>Visits are counted with Google Analytics.</p>
+      <p>Google Analytics counts visits and demo launches.</p>
     </footer>
     <script>
       // Multimedia card: film timecode (MM:SS:FF) that runs with the looping reel preview.
@@ -488,7 +498,7 @@
           tc.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60) + ':' + pad(Math.floor((t % 1) * 30));
           if (!v.paused) requestAnimationFrame(tick);
         }
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce), (hover: none), (max-width: 760px)').matches || navigator.connection?.saveData) return;
         v.addEventListener('playing', tick);
         function play() { var p = v.play && v.play(); if (p && p.catch) p.catch(function () {}); }
         // Run the reel only while the card is on screen.
@@ -496,22 +506,6 @@
           new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) play(); else v.pause(); }); }, { threshold: 0.2 }).observe(v);
         } else play();
       })();
-    </script>
-    <script>
-      // Publish the latest dated gallery batch without downloading its full prompt archive.
-      fetch('experiments/image-gen-2-benchmark/manifest.json')
-        .then(response => response.ok ? response.json() : null)
-        .then(manifest => {
-          const latest = manifest?.months?.[0]?.dates?.[0];
-          if (!latest?.date || !Number.isInteger(latest.count) || latest.count < 1) return;
-          const date = new Date(latest.date + 'T12:00:00');
-          if (!Number.isFinite(date.valueOf())) return;
-          const label = date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
-          document.getElementById('latest-gallery-date').textContent = label + ' · AI Images';
-          document.getElementById('latest-gallery').textContent = latest.count === 1
-            ? 'One new image and its prompt' : latest.count + ' new images and their prompts';
-        })
-        .catch(() => {}); // Keep the static gallery link if the archive is offline.
     </script>
     <script>
       // Quick Glance: live weather, next garden calendar entry and moon phase.
@@ -725,8 +719,8 @@
 
   <script src="assets/app.js"></script>
   <script src="assets/site-enhance.js" defer></script>
-  <script src="assets/side-menu.js?v=bd4a6c64ed" defer></script>
-  <script src="assets/nav.js?v=20261217" defer></script>
+  <script src="assets/side-menu.js?v=20261217b" defer></script>
+  <script src="assets/nav.js?v=20261217b" defer></script>
   <script src="assets/space-fx.js?v=20260702b" defer></script>
 </body>
 </html>

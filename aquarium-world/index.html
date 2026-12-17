@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Aquarium World — Jez237</title>
+  <meta name="description" content="Watch a living aquascape in fullscreen or explore freshwater tanks, reefs, ponds, filtration and fish health.">
+  <link rel="canonical" href="https://jez237.com/aquarium-world/">
+  <link rel="icon" href="../assets/brand.svg">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/explore.css?v=1">
+  <script defer src="../assets/side-menu.js?v=20261217b"></script>
+  <script defer src="../assets/previews.js?v=1"></script>
+  <script defer src="app.js?v=1"></script>
+</head>
+<body class="explore">
+  <header><a href="../">Jez237</a><nav><a href="../demos/">3D Lab</a><a href="../games/">Arcade</a><button type="button" data-all-sections hidden>All sections</button></nav></header>
+  <main>
+    <section class="tank">
+      <div><small>Live 3D · Living Aquascape</small>
+        <h1>Aquarium World</h1>
+        <p>Let the camera drift through a planted tank as daylight fades into evening. Sound starts off.</p>
+        <button id="start">Start screensaver</button>
+      </div>
+    </section>
+    <div class="choices" role="group" aria-label="Aquarium collections"></div>
+    <div class="tanks">
+      <a data-group="Freshwater" href="../demos/rotatable-aquascape/">
+        <img src="covers/rotatable-aquascape.webp" loading="lazy" alt="">
+        <small>Freshwater</small><h2>Living Aquascape</h2><p>Feed the school or follow a single fish.</p>
+      </a>
+      <a data-group="Saltwater" href="../demos/reef-aquarium/">
+        <img src="covers/reef-aquarium.webp" loading="lazy" alt="">
+        <small>Saltwater</small><h2>The Living Reef</h2><p>Look between the branches of a coral reef.</p>
+      </a>
+      <a data-group="Ponds" href="../demos/koi-pond-garden/">
+        <img src="covers/koi-pond-garden.webp" loading="lazy" alt="">
+        <small>Ponds</small><h2>Koi Pond Garden</h2><p>Visit the garden created by Sourany Phomhome.</p>
+      </a>
+      <a data-group="Saltwater" href="../demos/impossible-aquarium/">
+        <img src="covers/impossible-aquarium.webp" loading="lazy" alt="">
+        <small>Saltwater</small><h2>The Impossible Aquarium</h2><p>Explore a suspended sphere of seawater.</p>
+      </a>
+      <a data-group="Freshwater" href="../demos/betta-bowl/">
+        <img src="covers/betta-bowl.webp" loading="lazy" alt="">
+        <small>Freshwater</small><h2>Betta Bowl</h2><p>Watch a betta move through a glass bowl.</p>
+      </a>
+      <a data-group="Freshwater" href="../demos/globes/">
+        <img src="covers/globes.webp" loading="lazy" alt="">
+        <small>Freshwater</small><h2>Water in Glass</h2><p>Explore miniature worlds in glass globes.</p>
+      </a>
+      <a data-group="Freshwater" href="../demos/betta-atelier/">
+        <img src="covers/betta-atelier.webp" loading="lazy" alt="">
+        <small>Freshwater</small><h2>Betta Atelier</h2><p>Study the shape and movement of a betta’s fins.</p>
+      </a>
+      <a data-group="Filtration" href="../demos/aquarium-filtration/">
+        <img src="covers/aquarium-filtration.webp" loading="lazy" alt="">
+        <small>Filtration</small><h2>Aquarium Filtration</h2><p>Follow water through a collection of working filters.</p>
+      </a>
+      <a data-group="Education" href="../experiments/fish-health-lab/">
+        <img src="covers/fish-health-lab.webp" loading="lazy" alt="">
+        <small>Education</small><h2>Fish Health Lab</h2><p>Practice observing fish and investigating tank conditions.</p>
+      </a>
+    </div>
+    <dialog id="viewer" aria-label="Living Aquascape screensaver">
+      <p id="loading" role="status">Preparing the tank…</p>
+      <div class="tools">
+        <button id="cycle">Light · Auto</button><button id="sound" aria-pressed="false">Sound off</button>
+        <button id="pause">Pause</button><button id="exit">Exit</button>
+      </div>
+    </dialog>
+  </main>
+  <footer><a href="../">Home</a> · <a href="../search/">Site search</a> · <a href="../aquarium-world/">Aquarium World</a></footer>
+</body>
+</html>

@@ -1,0 +1,53 @@
+name: Discovery and mobile layouts
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/**'
+      - 'aquarium-world/**'
+      - 'search/**'
+      - 'games/index.html'
+      - 'games/previews/**'
+      - 'demos/**/catalog.json'
+      - 'demos/index.html'
+      - 'multimedia/index.html'
+      - 'plants/index.html'
+      - 'ai-sounds/tracks.json'
+      - 'experiments/image-gen-2-benchmark/manifest.json'
+      - 'scripts/*discovery*'
+      - '.github/workflows/discovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /assets/
+            /aquarium-world/
+            /search/
+            /scripts/*discovery*
+            /demos/index.html
+            /demos/assets/
+            /demos/catalog.json
+            /demos/aquarium-filtration/catalog.json
+            /games/index.html
+            /games/card-art.js
+            /games/previews/
+            /plants/index.html
+            /multimedia/index.html
+            /ai-sounds/tracks.json
+            /experiments/image-gen-2-benchmark/manifest.json
+            /experiments/image-gen-2-benchmark/gallery-*.json
+      - run: node scripts/build-discovery.mjs
+      - run: npm install --prefix "$RUNNER_TEMP/discovery" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+      - run: PLAYWRIGHT_PATH="$RUNNER_TEMP/discovery/node_modules/playwright-core" node scripts/check-discovery.cjs
