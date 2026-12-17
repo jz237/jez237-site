@@ -134,6 +134,10 @@ export function wonders(app,id){
    }
    return {key,lens:Object.hasOwn(stations,key)?closeUp(app,key,true,true):null};
  }
+ // In a fresh Endless visit the second view falls inside the
+ // feeding window. That wide angle uses several materials that are
+ // absent from the narrow portraits. Submit it once at 8 × 8.
+ if(id==='endless')api.feedingView=()=>plan('shoal').lens.view(w.camera.aspect,40);
  function cue(e){
    if(subject&&!skip&&end-e<18&&end>e){
      if(!upcoming){

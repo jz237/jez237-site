@@ -148,10 +148,11 @@ const film=common+readBoundary+`
    if(uMono>.5)c=vec3(lum(c));
    float grain=(hash(gl_FragCoord.xy+floor(time*19.))-.5)*.017;
    c+=grain;
-   if(dissolve>.0001){
-     vec3 prior=texture2D(lastView,tc).rgb;
-     c=sqrt(mix(c*c,prior*prior,dissolve));
-   }
+   // Blend in linear light. Keep both samplers active as the camera
+   // crosses the cut so the driver can reuse the same program.
+   vec3 prior=texture2D(lastView,tc).rgb;
+   vec3 blend=sqrt(mix(c*c,prior*prior,dissolve));
+   c=mix(c,blend,step(.0001,dissolve));
    gl_FragColor=vec4(c,1.);
  }`;
 
@@ -256,7 +257,12 @@ export function stage(canvas,{test=false}={}){
      lens.compile(renderer);bright.compile(renderer);
    }
    renderer.setRenderTarget(null);
-   if(first)composite.compile(renderer);
+   if(first){
+     // The film pass has separate canvas and texture output programs.
+     // Link both during reef construction, before the first dissolve.
+     composite.compile(renderer);renderer.setRenderTarget(still);
+     composite.compile(renderer);renderer.setRenderTarget(null);
+   }
    gl.flush();
  }
  function bake(){

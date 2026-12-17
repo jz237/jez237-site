@@ -173,3 +173,7 @@ The playback log records the frame intervals, selected resolution and tour subje
 
 - Run `node qa/wing-normals.mjs` to compare the dynamic normals of both manta meshes against the original indexed surface calculation at 16 phases.
 - Run `node qa/flyby52.mjs '{"dir":"qa/ray","views":["tiny"],"duration":45}'` to cue the sea fan and follow the full manta pass. The clock jumps before the measurement, so this probe is separate from the sustained, unmodified tour.
+
+## First dissolve and extended pacing
+
+Run `node qa/live52.mjs '{"dir":"qa/live","views":["tiny","endless"],"duration":61}'` to measure the first minute of each view at 1080p. The Endless sample continues to 136 seconds, including the first wide shot and the manta encounter. The extended result includes the initial sample.

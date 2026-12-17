@@ -402,7 +402,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.52.0';
+ const VERSION='1.53.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -455,6 +455,11 @@ async function boot(){
      app.custom=true;app.intro=app.draw=false;
      app.after=w.finalSwim=undefined;startFade=0;$('curtain').style.opacity=0;
      app.study=wonders(app,vignette);
+     if(directTour&&direct&&app.study.feedingView){
+       w.camera.userData.prime=true;
+       w.view(app.study.feedingView());w.prime(false);
+       w.camera.userData.prime=false;
+     }
      if(vignette==='night')sky.use('set',1365,true);
      if(vignette==='saver'){
        if(direct&&hour!=null)sky.use('set',hour,true);
@@ -536,7 +541,11 @@ async function boot(){
    photo.open(shot);
  }
  openView();window.addEventListener('hashchange',openView);
- if(!fixed&&directTour){await w.settled();w.render()}
+ if(!fixed&&directTour){
+   // Prime the outgoing frame and its texture binding before the
+   // camera starts moving. The cut still samples its actual last view.
+   w.remember();await w.settled();w.render();
+ }
  if(params.has('debug'))$('diagnostics').hidden=false;
  ready();
 }
