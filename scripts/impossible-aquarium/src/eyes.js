@@ -92,6 +92,9 @@ vec3 tearFilm(vec3 p,vec3 V,vec3 n,float footprint){
 `;
 export const iris=reflections+/*glsl*/`
 varying vec3 eyeRay;
+#ifndef SCHOOL
+uniform vec3 fixation;
+#endif
 vec2 glance(float beat,float seed){
  // Hold the eye still between small, independent refixations.
  float tick=floor(beat),u=smoothstep(.39,.54,fract(beat));
@@ -114,6 +117,8 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  vec2 shift=glance(watch,seed)*vec2(.274,.196);
  shift+=vec2(.037,.014)+.016*vec2(sin(time*1.67+seed),sin(time*.916+variant));
  #ifndef SCHOOL
+ float visibleSide=smoothstep(-.45,.19,tag.w*fixation.z);
+ shift+=visibleSide*vec2(.134,.102)*fixation.xy;
  if(kind==3.){
     shift*=vec2(.924,.797);
     shift+=vec2(.016,-.068)*scoop.x;

@@ -7,6 +7,7 @@ import {v,up,TAU,smooth,gate,mix,damp,clamp} from './base.js';
 import {buildFish} from './fish.js';
 import {propel} from './spine.js';
 import {steer} from './swimming.js';
+import {bedTime} from './current.js';
 import {face} from './life.js';
 import {cushions} from './ampullae.js';
 import {bearing,provision} from './sharing.js';
@@ -55,7 +56,8 @@ export function partnership(w){
     const day=1.-dark;
     const reach=(1.-.59*cover)*(1.-.482*dark);
     const excursion=gate((e+11.*i)%37.317,8.1,9.04,10.74,12.29)*day*(1-cover);
-    const brush=gate((t+16.43*i)%23.502,2.26,3.61,5.11,6.59)*(1-cover);
+    const groom=w.ambient?gate(bedTime(e)-i*3,8,10,17,20)*(.51+.49*Math.sin(e*3.8)):0;
+    const brush=Math.max(groom,gate((t+16.43*i)%23.502,2.26,3.61,5.11,6.59))*(1-cover);
     const span=(i?.112:.131)+.019*Math.cos(.253*t)+.038*excursion;
     const s=(span*Math.sin(a)+.03*Math.cos(.369*t+1.01))*reach+.024*sign;
     const h=sign*(.076+.014*Math.sin(a+1.01)+.012*Math.cos(.73*t+1.49)+.0023*Math.sin(t*3.86))+

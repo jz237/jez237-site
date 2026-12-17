@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {burst} from './current.js';
 import {surfaceField} from './surface.js';
 import {v,unit,additive,TAU,rng,smooth,clamp} from './base.js';
 import {common,lens,marine} from './light.js';
@@ -18,7 +19,7 @@ void main(){
  vec3 p=position;
  float mot=grain.y;
  float phase=grain.z;
- vec3 drift=current(p,t,smoothstep(301.,307.,film)*(1.-smoothstep(355.,376.,film)));
+ vec3 drift=current(p,t,surge);
  float h=mod(time+phase*89.,89.);
  p.x=mod(p.x+time*.066+6.,12.)-6.;
  p.y=mod(p.y-time*(.022+.018*phase)+6.,12.)-6.;
@@ -71,10 +72,11 @@ void main(){
  float age=t/data.w;
  float seed=data.y;
  vec3 p=position;
+ bool food=data.z<0.;
  vec3 f=vec3(cos(seed*63.5),sin(seed*112.1),sin(seed*34.15));
  p+=(.011+min(t,5.)*.038)*f+min(t,5.)*.056*current(p, time, surge);
  float d=distance(cameraPosition,p);
- float l=(1.-smoothstep(.08,1.,age))*smoothstep(.0,.026,t)*data.z;
+ float l=(1.-smoothstep(.08,1.,age))*smoothstep(.0,.026,t)*abs(data.z);
  gl_Position=projectWet(p);
  float px=eyeSize.y*projectionMatrix[1].y/max(.085,d);
  gl_PointSize=clamp((.0018+.0031*seed)*px+1.3+2.75*l,1.,23.);
@@ -83,7 +85,8 @@ void main(){
  spread=.0;
  float dist=length(p);
  if(dist>5.48&&dist<6.34)dist-=tideAt(p/dist).w;
- fac=l*(1.-smoothstep(5.9,6.,dist))*(1.-.924*day)*mix(.62,1.,smoothstep(.15,.97,d));
+ if(food)tint=mix(vec3(.43,.66,.31),vec3(.91,.69,.42),seed);
+ fac=l*(1.-smoothstep(5.9,6.,dist))*(food?.23+.47*day:1.-.924*day)*mix(.62,1.,smoothstep(.15,.97,d));
 }`;
 export function plankton(w){
  const {U,mist}=w,R=rng(612);
@@ -126,12 +129,21 @@ export function plankton(w){
    if(U.day.value<.91)emit(p,e,11+power*18,.46+.27*power,3.6,.046);
    U.activeTouch.value.set(p.x,p.y,p.z,Math.min(1.54,.47+power));
  }
+ const shoal=v();let lastFlake=-1,bloomUntil=-1;
  function update(t,e,dt){
+   if(w.ambient&&burst(e)>.02&&U.day.value>.5){
+     const turn=Math.floor(e*7);
+     if(lastFlake!==turn){
+       lastFlake=turn;
+       shoal.set(-2.18+.13*Math.sin(e),1.26+.08*Math.cos(e*1.28),1.81);
+       emit(shoal,e,Math.ceil(13*burst(e)),-.65,4.38,.38);bloomUntil=e+6.2;
+     }
+   }
    const a=U.activeTouch.value;
    a.w*=Math.exp(-dt*1.27);
    U.panic.value=a.w;
    if(dirty){P.needsUpdate=D.needsUpdate=true;dirty=false}
-   g.setDrawRange(0,total);pts.visible=total>0&&U.day.value<.99;
+   g.setDrawRange(0,total);pts.visible=total>0&&(U.day.value<.99||e<bloomUntil);
  }
- return {emit,update,touch,history,get version(){return version},stop(){start=true},clear(){cur=total=0;U.activeTouch.value.w=0}};
+ return {emit,update,touch,history,get version(){return version},stop(){start=true},clear(){cur=total=0;bloomUntil=lastFlake=-1;U.activeTouch.value.w=0}};
 }

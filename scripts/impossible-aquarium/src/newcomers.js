@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {v,TAU,gate,clamp,smooth,up,forward} from './base.js';
 import {buildFish} from './fish.js';
+import {slipstream} from './current.js';
 import {attend} from './temperament.js';
 import {steer,travel} from './swimming.js';
 import {propel} from './spine.js';
@@ -49,6 +50,11 @@ export function newcomers(w){
      const u=s*.411+.7;
      p.set(1.68+.664*Math.cos(u),-.523+.225*Math.sin(2.141*u),2.399+.48*Math.sin(u));
    }
+   if(w.ambient&&(j===4||j===5)){
+     const shelter=gate((t+41*f.seed)%73,12,16,21,24);
+     if(j===4)p.lerp(axis.set(-1.58,-.63,2.46),.88*shelter);
+     else p.lerp(axis.set(1.69,-.58,2.21),.84*shelter);
+   }
    return clearOfReef(w,p,f.size*.62,true,false);
  }
  function update(e,dt,snap){
@@ -75,7 +81,10 @@ export function newcomers(w){
      const pickTime=(e+.34*Math.sin(e*.39))%11.748;
      const pick=f.breed===1?gate(pickTime%5.874,1.5,1.91,2.17,2.67)+.78*gate(pickTime,2.8,3.03,3.14,3.51):0;
      course.y-=pick*.126;
-     if(f.breed!==1)attend(w,f,course,e,dt,snap);
+     if(f.breed!==1){
+       if(w.ambient)slipstream(w,f,e,course,.73);
+       attend(w,f,course,e,dt,snap);
+     }
      if(f.breed>=4)clearOfReef(w,f.p,f.size*.43,true,false);
      const turn=steer(f,course,.084*Math.sin(e*.91+f.seed),dt,snap);
      const speed=clamp(f.vel.length()/(.24+f.size*.82),0,1);

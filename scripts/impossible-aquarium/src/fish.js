@@ -53,7 +53,7 @@ export function flank(fish,x,y,foot=false){
    const g=Math.max(0,Math.sin(PI*clamp(f,0,1))),edge=g**.62;
    z-=.0034*Math.exp(-(((x-line)/.018)**2))*edge;
    const e=U.time.value,v=U.variant.value;
-   const phase=e*5.73+7.36*v+.526*Math.sin(1.687*e+11.12*v)+.24*Math.sin(e*.713+2);
+   const phase=e*5.73+(U.respiration?.value.x||0)+7.36*v+.526*Math.sin(1.687*e+11.12*v)+.24*Math.sin(e*.713+2);
    const breath=.5+.5*Math.sin(phase-1.93);
    const lift=(.0006+.0139*breath*breath*(2.2-1.2*breath))*g**.73;
    const widthAt=Math.max(.01,ex-.012-.013*edge-line);
@@ -175,6 +175,7 @@ varying float webBase;
 uniform float kind;
 #ifndef SCHOOL
  uniform float variant,finPhase,speed,brake,bend,breed;
+ uniform vec2 respiration;
  uniform vec4 nibble,scoop;
  `+restPose+`
 #else
@@ -687,7 +688,7 @@ void main(){
 }`;
 export function buildFish(group,U,kind,size,seed=0,light=false,breed=0){
  const geo=makeModel(kind,light);
- const uniforms={...U,breed:unit(breed),nibble:unit(new T.Vector4()),fanReach:unit(0),optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),tailLag:unit(0),brake:unit(.22),visibility:unit(1)};
+ const uniforms={...U,fixation:unit(v()),respiration:unit(new T.Vector2()),scull:unit(new T.Vector2()),breed:unit(breed),nibble:unit(new T.Vector4()),fanReach:unit(0),optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),tailLag:unit(0),brake:unit(.22),visibility:unit(1)};
  uniforms.stock=unit(plan(kind).rows[0][0]);
  const maps=U.coats?.value;
  uniforms.study=unit(maps?.[kind]||null);

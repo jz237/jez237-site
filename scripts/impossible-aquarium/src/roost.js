@@ -2,6 +2,7 @@
 // Track the ends of the actual tentacles. Each little pad has a separate
 // position and a load. The cap follows the pad
 // exactly. Its motion is blended into the flexible stalk in forest.js.
+import {tide as waterFlow} from './current.js';
 import * as T from 'three';
 import {v,unit,clamp,smooth,damp} from './base.js';
 const {sin,cos}=Math;
@@ -29,15 +30,7 @@ export function roost(prim,index,origin){
  const centre=v(),flow=v(),delta=v(),stem=v();
  // Mean advection over a single flower, using the same eddies as the
  // water current in light.js. All points on one pad share the drift.
- function tide(e){
-   const {x,y,z}=root;
-   const a=z*1.63+y*.73+e*.64,b=x*1.77-z*1.19+e*.91;
-   const lx=x+2,lz=z-.4,rx=x-2.1,rz=z+.9;
-   const left=(.7/(.75+lx*lx+lz*lz))*sin(e*.45+.6);
-   const right=(.57/(.42+rx*rx+rz*rz))*cos(e*.37);
-   flow.set(.52-.96*U.surge.value+.16*sin(a)-lz*left+rz*right,.095*cos(a+b*.26),
-     .16*sin(b)+.14*cos(a*.72)+lx*left-rx*right);
- }
+ function tide(e){waterFlow(flow,root,e,U.surge.value)}
  function update(t,e,dt,reset){
    const a=U.activeTouch.value;
    const tap=clamp(a.w*(1-smooth(.069,.38,root.distanceTo(a))),0,1);

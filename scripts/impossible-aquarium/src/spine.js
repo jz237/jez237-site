@@ -106,6 +106,21 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  const feeding=f.browse?.info;
  if(U.fanReach)U.fanReach.value=feeding?.weight?
    smooth(.008,.096,feeding.time)*(1-smooth(.116,.344,feeding.time))*feeding.weight:0;
+ // The two pectorals correct roll separately. Carry the oxygen
+ // demand past the burst so ventilation eases off during the glide.
+ if(U.scull){
+   const load=smooth(.14,.96,speed)+.34*pressure;
+   const breath=U.respiration.value;
+   if(snap){breath.set(0,0);U.scull.value.set(0,0)}
+   else{
+     breath.y=damp(breath.y,load,load>breath.y?1.38:.43,dt);
+     breath.x=(breath.x+dt*1.76*breath.y)%TAU;
+     const trim=clamp((f.rollRate||0)*.36+turn*.39,-.38,.38);
+     const swing=(.087+.207*hold)*(goby?.28:1);
+     U.scull.value.x=damp(U.scull.value.x,trim+swing*Math.sin(3.36*e+41*seed),9,dt);
+     U.scull.value.y=damp(U.scull.value.y,-trim+swing*Math.cos(2.83*e+33*seed),7,dt);
+   }
+ }
  U.finBeat.value=f.paddle;
  U.finPhase.value=f.phase;
  U.speed.value=snap?.12+.77*speed:damp(U.speed.value,.12+.77*speed,12.73,dt);

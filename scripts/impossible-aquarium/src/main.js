@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {notice} from './current.js';
 import {passage} from './passage.js';
 import {runningTime,storyTime,feature} from './programme.js';
 import {makeStudies} from './studies.js';
@@ -209,8 +210,12 @@ async function boot(){
    let playing=mode==='play',coverMode=mode==='cover';
    if(app.study)app.note=app.study.cue(e);
    const story=app.note??(coverMode||app.intro&&t===0?32:extended.story);
-   const autoLight=extended.sun??daylight(story);
-   let day=sky.sample(autoLight,dt,instant);
+   w.ambient=app.study?.roaming?1:0;
+   w.endless=app.study?.id==='endless';
+   const dusk=w.endless&&sky.mode==='film'&&app.manual==null?
+     smooth(156,190,e%443)*(1-smooth(277,341,e%443)):0;
+   const autoLight=(extended.sun??daylight(story))*(1-.66*dusk);
+   const day=sky.sample(autoLight,dt,instant,dusk);
    const weight=playing||mode==='pause'||app.after!=null&&mode==='free'&&e-app.after<9.8&&app.pose.pos.y<-5.79?1:0;
    directorWeight=instant?weight:damp(directorWeight,weight,3.34,dt);
    if(instant)w.plankton.clear();
@@ -222,6 +227,9 @@ async function boot(){
    w.foodStudy=mealAt(extended.id?story:app.note);
    if(extended.moon&&sky.mode==='film'&&app.manual==null)U.moon.value=extended.moon;
    cues(w,story,e,day,directorWeight,instant);
+   if(w.ambient||app.study?.id==='tiny'){
+     U.surge.value=.225+.18*Math.sin(e*.089)+.071*Math.sin(e*.213);
+   }
    if(extended.id){
      U.flash.value=U.reveal.value=U.accent.value=0;
    }
@@ -243,6 +251,7 @@ async function boot(){
      w.arrivals.update(tick,dt/steps,instant);
    }
    regroup=false;
+   notice(w,e,dt,instant);
    w.pools.update(e,instant);
    w.garden.sway.swimmers(e,instant);
    w.garden.sway.cycle(e,instant);
@@ -387,7 +396,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.48.0';
+ const VERSION='1.49.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

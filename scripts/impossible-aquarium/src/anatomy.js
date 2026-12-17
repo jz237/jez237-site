@@ -226,9 +226,15 @@ export function anatomy(kind,rows,eye,profile,skin,body,small=false){
 export const breathe=/*glsl*/`
  float cycle=time*(kind==3.?5.91:kind==0.?6.89:kind==1.?6.43:5.73)+
      7.36*variant+.526*sin(1.687*time+11.12*variant)+.24*sin(time*.713+kind);
+ #ifndef SCHOOL
+ cycle+=respiration.x;
+ #endif
  float draw=.5+.5*sin(cycle);
  float vent=.5+.5*sin(cycle-1.93);
  vent=vent*vent*(2.2-1.2*vent);
+ #ifndef SCHOOL
+ if(kind!=2.)vent*=1.+.086*respiration.y;
+ #endif
  if(kind!=2.)vent*=1.12+.088*sin(.84*time+variant*19.);
  float forage=0.,fill=0.,flow=0.;
  #ifndef SCHOOL

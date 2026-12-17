@@ -1,4 +1,5 @@
 import {v,up,clamp,smooth,damp} from './base.js';
+import {eventScore} from './current.js';
 import {stations,closeUp} from './closeups.js';
 import {frame} from './film.js';
 
@@ -56,7 +57,7 @@ function staghorn(w){
  return route;
 }
 export function wonders(app,id){
- const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:scenes;
+ const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:id==='endless'?{...scenes,shoal:'Lyretail anthias',release:'Spawning ledge'}:scenes;
  const spare=v(),boom=v(),axis=v();
  const keys=Object.keys(titles),seen=new Set(),history=[];
  let subject='',shot,start,end,step=-1,skip=false,route;
@@ -92,7 +93,10 @@ export function wonders(app,id){
  }
  function score(key,e){
    const f=w.life[key];
-   let n=Math.random();
+   const arrival=subject&&!skip?end:e;
+   if(key==='shoal')return arrival%173>=29&&arrival%173<60?10:-4;
+   if(key==='release')return arrival%443>=173&&arrival%443<=242?10:-4;
+   let n=Math.random()+eventScore(key,arrival);
    if(f?.vel)n+=.28*smooth(.13,.46,f.vel.length());
    if(key==='graze'||key==='probe')n+=1.15*(key==='graze'?w.life.lemon:w.life.copper).browse.info.weight;
    if(key==='spirals'&&w.garden.spirals.animals.some(a=>e-a.start<3))n+=1.2;
@@ -115,6 +119,14 @@ export function wonders(app,id){
    return chosen;
  }
  function plan(key){
+   if(key==='shoal'||key==='release'){
+     const shoal=key==='shoal';
+     return {key,lens:{begin(){},cue(){return shoal?165:183},view(aspect,e){
+       if(!shoal)return w.encounters.spawn.view(aspect);
+       const eye=v(-1.62+.07*Math.cos(e*.17),1.43,2.91),aim=v(-2.12,1.19,1.72);
+       return frame(eye,aim,clamp(49/aspect,44,86),.134,eye.distanceTo(aim));
+     }}};
+   }
    return {key,lens:Object.hasOwn(stations,key)?closeUp(app,key,true,true):null};
  }
  function cue(e){

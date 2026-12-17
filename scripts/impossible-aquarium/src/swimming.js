@@ -21,12 +21,16 @@ export function travel(f,point,flow,dt,snap){
    const pull=1-Math.exp(-(fast?14.7:12.9)*pace*step);
    // Surge on either tail sweep, coast through reversal. The trajectory
    // spring removes any accumulated drift from the intended feeding site.
-   const pulse=1-.096*(f.uniforms?.effort?.value||0)*Math.cos(2*(f.phase||0)-.32);
+   const effort=f.uniforms?.effort?.value||0;
+   const rush=Math.max(.0,vel.length()-flow.length());
+   const glide=smooth(.53,.11,effort)*smooth(.038,.23,rush);
+   const pulse=1-.126*effort*Math.cos(2*(f.phase||0)-.32);
    for(let i=0;i<n;i++){
      error.subVectors(point,centre).addScaledVector(flow,-(n-i)*step);
      target.copy(flow).multiplyScalar(pulse).addScaledVector(error,fast?6.91:5.36).clampLength(0,maximum);
      previous.copy(vel);
-     vel.add(target.sub(vel).multiplyScalar(pull).clampLength(0,accel*step));
+     vel.add(target.sub(vel).multiplyScalar(pull*(1.-.39*glide)).clampLength(0,accel*step));
+     vel.multiplyScalar(1/(1+.42*glide*step*vel.length()));
      centre.addScaledVector(previous,.5*step).addScaledVector(vel,.5*step);
    }
  }

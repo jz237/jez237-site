@@ -29,15 +29,15 @@ export function observatory(app){
    if(choice==='set'&&Number.isFinite(time))minutes=clamp(time,0,1439);
    if(choice!=='manual')app.manual=null;
  }
- function sample(filmLight,dt,instant){
+ function sample(filmLight,dt,instant,dusk=0){
    let date=new Date();
    local=date.getHours()*60+date.getMinutes()+(date.getSeconds()+date.getMilliseconds()*.001)/60;
    const timed=mode==='set'||mode==='local';
    const light=timed?lightAt(mode==='local'?local:minutes):null;
    const day=app.manual??light?.day??filmLight;
    const k=instant?1:1-Math.exp(-3.6*dt);
-   U.amber.value=mix(U.amber.value,light?.amber||0,k);
-   U.moon.value=mix(U.moon.value,light?.moon??(mode==='manual'?.69*(1-smooth(.004,.17,day)):0),k);
+   U.amber.value=mix(U.amber.value,light?.amber??.42*dusk,k);
+   U.moon.value=mix(U.moon.value,light?.moon??(mode==='manual'?.69*(1-smooth(.004,.17,day)):.31*dusk),k);
    U.sun.value.lerp(light?.sun||studio,k).normalize();
    return mix(U.day.value,day,k);
  }

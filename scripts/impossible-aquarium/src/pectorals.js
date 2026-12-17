@@ -66,9 +66,14 @@ export function paired(kind,chart,profile,widthAt,skin,fin,body,distant=false){
 // shoulder fairly stiff while the softer trailing edge lags and curls.
 export const strokes=/*glsl*/`
 uniform float finBeat,care,fanReach;
+uniform vec2 scull;
 attribute vec3 mount;
 vec3 feather(vec3 arm,float u,float w,float side,float brake,float speed,float turn,float kind){
  float stroke=finBeat+side*(.118+.291*brake+.946*turn);
+ #ifndef SCHOOL
+ float adjust=side>0.?scull.x:scull.y;
+ stroke+=adjust;
+ #endif
  float lever=1.-u,softness=.712+.677*lever;
  float cue=stroke-w*(.747+.449*w)*softness-.143*lever;
  float load=sin(cue);
@@ -93,6 +98,7 @@ vec3 feather(vec3 arm,float u,float w,float side,float brake,float speed,float t
    pitch=mix(pitch,-.601+.109*twist,care);
  }
  #ifndef SCHOOL
+ theta+=.24*adjust*(.53+brake);
  // Cup the fin forward to counter the pull of a strand. Blend
  // angles of the blade directly so the beat can keep its phase.
  theta=mix(theta,1.223+.113*side+.24*cup,fanReach);

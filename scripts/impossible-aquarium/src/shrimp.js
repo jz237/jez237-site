@@ -2,6 +2,7 @@ import * as T from 'three';
 import {v,up,forward,col,rng,put,unit,gate,smooth,key,blendAlpha} from './base.js';
 import {MeshBatch,colonyShader} from './tissue.js';
 import {common,marine,lens} from './light.js';
+import {clinic} from './current.js';
 import {flank} from './fish.js';
 import {stepping,sweep} from './cleaning.js';
 import {carapace,appendages,abdomen} from './exoskeleton.js';
@@ -163,13 +164,15 @@ export function station(w){
  const shelter=v(1.327,-2.314,1.45);
  const basis=new T.Matrix4(),axis=v(),outward=v(),lat=v();
  function update(t,e,dt,reset){
-   const release=1-smooth(.005,.164,w.roam);
-   const patrol=gate((e+3.32)%28.7,3,8,16,22)*w.roam*(.5+.5*w.U.day.value);
-   const emerge=Math.max(patrol,gate(t,165,178,202,208)*release);
-   const deck=gate(t,180.04,183.45,198.4,201.84)*(1-smooth(.0,.021,w.roam));
-   const busy=gate(t,183,186,197,199)*release;
+   const visiting=w.ambient?gate(clinic(e),.1,4.3,17,20.7)*smooth(.6,.91,w.U.day.value):0;
+   const release=Math.max(visiting,1-smooth(.005,.164,w.roam));
+   const moment=visiting?174+1.45*clinic(e):t;
+   const patrol=gate((e+3.32)%28.7,3,8,16,22)*w.roam*(1-visiting)*(.5+.5*w.U.day.value);
+   const emerge=Math.max(patrol,gate(moment,165,178,202,208)*release);
+   const deck=gate(moment,180.04,183.45,195,197.5)*visiting+gate(t,180.04,183.45,198.4,201.84)*(1-smooth(.0,.021,w.roam));
+   const busy=(visiting?gate(moment,183.5,186,193,195):gate(t,183,186,197,199))*release;
    const groom=busy*sweep(e);
-   const s=key(t,[[158,.0,.0,.0],[168,-.006,.013,.016],[174,-.037,-.031,.021],[179,-.071,-.075,.019],
+   const s=key(moment,[[158,.0,.0,.0],[168,-.006,.013,.016],[174,-.037,-.031,.021],[179,-.071,-.075,.019],
      [182,-.075,-.13,.047],[187,-.055,-.14,.06],[199,-.055,-.14,.06],[201,-.063,-.116,.036],[204,-.051,-.048,.017],[208,0,0,0]]);
    cleaner.p.copy(shelter).addScaledVector(walking.set(...s),release);
    cleaner.p.addScaledVector(walking.set(-.071,-.075+.009*Math.sin(e*2.3),.019),patrol);
@@ -193,7 +196,7 @@ export function station(w){
        .multiply(rake.setFromAxisAngle(zAxis,-.078-.11*groom+.048*Math.sin(e*4.13)));
      cleaner.q.slerp(poise,deck);
    }
-   tang.uniforms.care.value=gate(t,177.6,181.61,200.34,203.26)*release;
+   tang.uniforms.care.value=gate(moment,177.6,181.61,200.34,203.26)*release;
    cleaner.tail.beat(e,deck,emerge*(1-deck)*.186);
    gait.update(e,deck,busy);
    cleaner.uniforms.busy.value=busy;

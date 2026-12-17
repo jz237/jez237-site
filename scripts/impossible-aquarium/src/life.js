@@ -6,6 +6,7 @@ import {browsing} from './forage.js';
 import {perch} from './perch.js';
 import {aimAt,bedSite,rollAt,scoopAt,sit} from './scoop.js';
 import {propel} from './spine.js';
+import {slipstream,tide,clinic,burst} from './current.js';
 import {attend,part} from './temperament.js';
 import {steer,travel} from './swimming.js';
 import {buildFish,fishBatch} from './fish.js';
@@ -116,6 +117,11 @@ function natural(w,fish,e,p){
    // Slow at the ledge before the final approach to a particular stem.
    p.addScaledVector(c.subVectors(perch,spot.surface).normalize(),.039+.012*bite);
    p.x+=.014*bite*Math.sin(e*1.71);
+ }
+ if(kind===2&&w.ambient){
+   const age=clinic(e);
+   const hold=gate(age,1,6,16.4,21.5)*smooth(.6,.91,dawn);
+   if(hold>0)p.lerp(c.set(1.16+.007*Math.cos(e),-2.615+.006*Math.sin(1.4*e),1.44),hold);
  }
  if(kind===7||kind===10||spot){
    const tuck=1-smooth(.078,.518,dawn);
@@ -334,7 +340,7 @@ export function residents(w){
  school(8,14);
  // Keep previously shared fish indices in their original order.
  const all=actors.slice(0,-1).concat(...groups.map(g=>g.swimmers),black);
- const run=new T.Matrix4(),scale=v(),tmpHeading=v(),start=v(),nv=v(),sep=v();
+ const eddy=v(),run=new T.Matrix4(),scale=v(),tmpHeading=v(),start=v(),nv=v(),sep=v();
  // A moving water-space spine with fixed individual lanes. Fish aim at a small patch
  // ahead of the spine, sample nearby flockmates and turn with different latencies.
  function shoalPoint(out,f,t,e,group){
@@ -400,6 +406,14 @@ export function residents(w){
      const energy=kind===6?1-wU.day.value:wU.day.value;
      const a=s*(.423+.577*energy);
      out.set(x+a*(.9*Math.cos(u)+.34*side),y+a*(.62*h+.22*Math.sin(u*2.01)+.21*Math.sin(.3*d)),z+a*(.49*Math.sin(u)+.43*side));
+     if(w.ambient&&kind===4&&x<0){
+       const forage=burst(e)*energy;
+       const bite=gate((e+seed*31.)%3.43,0,.55,.68,1.85);
+       const h=forage*(.31+.46*bite);
+       out.x+=(x+.18+.11*Math.sin(5*u)-out.x)*h;
+       out.z+=(z+.17+.14*Math.cos(3*u)-out.z)*h;
+       out.y+=(y+.12+.15*Math.sin(e*1.73+dl)-out.y)*h;
+     }
      if(kind===6){
        // The cardinalfish follow the wall around its southern end.
        out.x+=1.121*smooth(.591,.982,energy)-.214*Math.sin(PI*energy);
@@ -439,6 +453,16 @@ export function residents(w){
      shoalPoint(start,f,t+(live?.074:0),e+.074,group);
      nv.subVectors(start,target).multiplyScalar(1/.074);
      let count=0;sep.setScalar(0);bias.setScalar(0);
+     let alarm=0;
+     if(w.ambient){
+       nv.addScaledVector(tide(eddy,p,e,wU.surge.value),.038);
+       const predator=w.pools.eel.group;
+       if(predator.visible&&p.distanceToSquared(predator.position)<1.45){
+         eddy.subVectors(p,predator.position);eddy.x-=.27;
+         alarm=smooth(.94,.22,eddy.length());
+         nv.addScaledVector(eddy.normalize(),alarm*.38);
+       }
+     }
      for(let j=grid?grid.next(p,0,swimmers.length):0;j<swimmers.length;j=grid?grid.next(p,j+1,swimmers.length):j+1){
        let other=swimmers[j];
        if(j===i||Math.abs(other.p.x-p.x)>.47)continue;
@@ -448,10 +472,20 @@ export function residents(w){
          sep.addScaledVector(push.subVectors(p,other.p),(.161-m)*5.15/m);
        }
        if(!snap&&l<.115)anticipate(f,other,sep);
+       if(w.ambient)alarm=Math.max(alarm,(other.signal||0)*.72);
        bias.add(other.heading);count++;
      }
      if(!snap)for(const hero of w.life.portraits||actors){
        if(hero.root.visible&&p.distanceToSquared(hero.p)<.433)anticipate(f,hero,sep);
+     }
+     // A warning travels to the next rank on the following water step.
+     // Each neighbour first dodges and then returns to its own lane.
+     if(w.ambient){
+       alarm=Math.max(alarm,smooth(.103,.44,f.urge.length()));
+       const last=f.signal||0;
+       f.warning=snap?0:damp(last,alarm,alarm>last?12+17*f.seed:3.6,dt);
+       nv.y+=.185*f.warning;
+       nv.x+=.241*(f.w<0?-1:1)*f.warning;
      }
      if(count&&kind===0){
        // A compressed school aligns more closely. Stragglers accelerate
@@ -462,6 +496,13 @@ export function residents(w){
      goal.addVectors(target,f.offset).sub(p);
      nv.addScaledVector(goal,4.15).clampLength(0,kind===0?2.34:1.4);
      if(kind===0||kind===4||kind===5)part(w,f,nv,dt,snap);
+     if(w.ambient&&kind===0){
+       // A rolling startle moves along the school, with the near file
+       // turning first. No instant change of direction at the rear.
+       const crest=gate((e+17)%49.6-1.18*f.dl-f.lag,2,2.28,2.43,3.68);
+       nv.x+=crest*.74;nv.y+=crest*.41;
+       f.warning=Math.max(f.warning,crest);
+     }
      if(kind!==0&&!snap){
        // Give the nose the first part of a tight reversal. Paired fins
        // can brake a fish or shuffle it a short distance backwards.
@@ -521,6 +562,7 @@ export function residents(w){
      run.compose(p,rollQ,scale.setScalar(size));
      run.toArray(matrices,16*i);info.setXYZ(i,f.seed,flash,shine);
    }
+   if(w.ambient)for(const f of swimmers)f.signal=f.warning;
    separate(w,group,w.life.portraits||actors,constrain,snap);
  }
  let lastStory=0;
@@ -541,7 +583,8 @@ export function residents(w){
        now.copy(w.guide.pos);
      }else now.copy(locate(w,f,t,e)).add(f.offset);
      if(f.offset.lengthSq()>.00004&&kind!==3&&now.y>-4)clearOfReef(w,now,size*.39);
-     const clean=kind===2?gate(t,169,177,202,206)*(1.-smooth(.0,.12,w.roam)):0;
+     const clean=kind===2?(w.ambient?gate(clinic(e),4,6.4,16,18)*smooth(.6,.91,wU.day.value):
+       gate(t,169,177,202,206)*(1.-smooth(.0,.12,w.roam))):0;
      if(guiding||kind===3){
        if(!snap&&dt>0)f.vel.subVectors(now,p).multiplyScalar(1/dt);else f.vel.setScalar(0);
        p.copy(now);f.centre?.copy(now);dir.copy(f.vel);
@@ -585,12 +628,7 @@ export function residents(w){
      // slightly upstream while the rest of the body follows the wake.
      if(w.roam>.01&&!guiding&&kind!==3&&now.y>-4){
        const free=w.roam*(1-attending)*(1-(f.browse?.info?.weight||0));
-       const stream=e*.73+.59*p.z-.33*p.x;
-       dir.x+=free*.011*Math.sin(stream+.77);
-       dir.z+=free*.017*Math.sin(stream);
-       dir.y+=free*.006*Math.cos(stream*.79);
-       p.x+=free*.018*Math.sin(stream-.61);
-       p.y+=free*.008*Math.sin(stream*.79);
+       slipstream(w,f,e,dir,free*(1-clean));
      }
      if(guiding)dir.copy(w.guide.direction);
      else if(kind!==3&&!clean&&!attending)attend(w,f,dir,e,dt,snap);

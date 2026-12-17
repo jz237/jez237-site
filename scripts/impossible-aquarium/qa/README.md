@@ -146,3 +146,20 @@ Use `python3 qa/storycheck.py qa/screening/screen.rgb` with NumPy to find simila
 ### Swimming and steering
 
 Run `node qa/stride.mjs` in the aquarium source folder. It checks segment lengths through complete strokes and samples a controlled turn at 60 and 120 steps per second. The three excursions in each row are percentages of total fish length at the trunk, tail stock and fan. `turn` measures how far the tail trails the head after steering begins and as it straightens again.
+
+## Camera movement and live encounters
+
+Run these from the aquarium source root with Google Chrome installed and GPU acceleration available. Run one benchmark at a time. The static and timed runs measure different things. The local gallery server uses gzip.
+
+```sh
+npm run build
+node build.mjs hosted --site
+node qa/boot48.mjs '{"dir":"qa/reload","site":"hosted","steps":["cold","warm"]}'
+node qa/public48.mjs '{"dir":"qa/playback","views":["tiny","endless"],"duration":90}'
+node qa/roundtrip47.mjs '{"dir":"qa/two-cycles"}'
+node qa/events49.mjs '{"dir":"qa/encounters"}'
+node qa/measure.mjs '{"dir":"qa/frame-breakdown","duration":60}'
+node qa/inspect48.mjs '{"dir":"qa/browser-timeline"}'
+```
+
+The playback log records the frame intervals, selected resolution and tour subject on stalls over 50.1 ms. The browser timeline includes GPU process tasks. The deeper instrumented trace adds overhead. Use the plain playback log for frame rates. The in-player stats track the last 48 hitches in memory. No diagnostic data is sent to a server.

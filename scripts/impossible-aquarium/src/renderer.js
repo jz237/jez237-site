@@ -459,7 +459,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);scratch.dispose();
  }
  function render(out=null){
-   ripples();renderer.info.reset();caustics.render(renderer);
+   U.airLens.value=0;ripples();renderer.info.reset();caustics.render(renderer);
    // Keep both projections registered, including while scrubbing through sunset.
    const sunMoved=source.distanceToSquared(U.sun.value)>2.5e-7;
    const y=camera.position.y,dist=6+clearance(U,camera.position);

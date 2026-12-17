@@ -4,13 +4,15 @@ An original real-time film and explorable reef for [jez237.com](https://jez237.c
 
 ## Live views
 
-- [Endless](https://jez237.com/demos/impossible-aquarium/?view=endless) (J) watches 33 subjects. It uses feeding, motion and nearby disturbances to pick the next view every 32–49 seconds. Each cycle includes all 33 before the first repeat. The last seven subjects stay out of the draw across the boundary.
+- [Endless](https://jez237.com/demos/impossible-aquarium/?view=endless) (J) watches 35 subjects. It uses feeding, motion and nearby disturbances to pick the next view every 32–49 seconds. Each cycle includes all 35 before the first repeat. The last seven subjects stay out of the draw across the boundary.
 - [Impossible scale](https://jez237.com/demos/impossible-aquarium/?view=tiny) (K) follows ten macro paths on the living reef. Drag or use the arrows to look around. Scroll or pinch to change the magnification.
 - [Night reef](https://jez237.com/demos/impossible-aquarium/?view=night) (U) visits the octopus, snowflake moray, flashlight fish and fluorescent corals. Move the pointer or drag to aim your light. Use the wheel to adjust brightness.
 - [Screensaver](https://jez237.com/demos/impossible-aquarium/?view=saver) (Y) hides the controls and follows the local day. Disable local time in Settings or use [film light](https://jez237.com/demos/impossible-aquarium/?view=saver&clock=film). Press Escape or tap to show the controls. The display still follows your device’s sleep settings.
 - [Under a brittle star](https://jez237.com/demos/impossible-aquarium/?view=pods) follows an amphipod through the striped arms. Watch for quick jumps from the copepods.
 - Press the period key or tap the arrow above the film controls to advance the tour. Space returns to the film. H hides the controls.
 - Under **Field notes → New life**, look for the mandarin dragonet, Achilles tang, Moorish idol, royal gramma, flame angelfish, blue-spotted jawfish, garden eels, harlequin shrimp, brittle stars, button polyps, and feather dusters. **Close-ups** also includes Christmas tree worms.
+
+The reef has its own clock during a tour. In Endless the anthias gather to feed, a regal tang visits the cleaner and the staghorns spawn during a compressed evening. Choose a fixed clock to override the lighting cycle. The 30-minute film retains its own light and camera cues.
 
 ## Run
 

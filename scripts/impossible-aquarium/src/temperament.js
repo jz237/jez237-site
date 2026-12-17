@@ -32,6 +32,8 @@ export function part(w,f,course,dt,snap){
 // brake as the intruder turns, then give up the chase at its boundary.
 export function attend(w,f,course,e,dt,snap){
  const home=f.breed===4||f.breed===5;
+ const cautious=f.kind===1||f.breed===4;
+ const bold=f.kind===10||f.breed===2;
  const gaze=f.gaze??=v();
  if(snap)gaze.setScalar(0);
  let interest=0;
@@ -49,11 +51,12 @@ export function attend(w,f,course,e,dt,snap){
      interest=smooth(radius,radius*.43,reach)*smooth(-.57,.32,aim.dot(f.heading))*
        (home?1:gate((e+f.seed*17)%7.63,0,.67,2.98,4.12))*w.roam;
 
-     aim.multiplyScalar(interest*(home?.28:.11)*clamp(1.32-course.length(),.3,1));
+     const intent=home?.28:(!w.ambient?.11:cautious?-.106:bold?.175:.076);
+     aim.multiplyScalar(interest*intent*clamp(1.32-course.length(),.3,1));
    }
  }
  if(!interest)aim.setScalar(0);
  gaze.lerp(aim,1-Math.exp(-dt*(interest?6.2:2.8)));
- if(home)f.p.addScaledVector(gaze,.224);
+ if(home||w.ambient&&f.kind!==3)f.p.addScaledVector(gaze,home?.224:.165);
  course.add(gaze);
 }

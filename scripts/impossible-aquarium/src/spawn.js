@@ -158,7 +158,10 @@ export function spawning(w){
  }
  function update(sky,dt,instant,free){
    const cue=(sky.minutes-when)*60;
-   if(!free||sky.mode==='manual'||sky.mode==='film'){
+   if(w.endless&&sky.mode==='film'){
+     // Start from a fixed tide phase, including after a change of subject.
+     dial=null;set(w.U.time.value%443-187);
+   }else if(!free||sky.mode==='manual'||sky.mode==='film'){
      dial=null;set(-1);
    }else if(sky.mode==='local'){
      // Explicit time window: joining late or resuming a suspended tab picks
