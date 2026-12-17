@@ -110,8 +110,8 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  vec2 travel=localV.xy/(max(.0,localV.z)*.734+.451);
  vec2 parallax=travel*(.233*z-.096);
  float seed=variant*91.+kind*64.+tag.w*3.;
- float watch=(kind==3.?.719:.61)*time+.143*sin(.613*time+variant*2.43)+seed;
- vec2 shift=glance(watch,seed)*vec2(.225,.162);
+ float watch=(kind==3.?.792:.64)*time+.063*tag.w*time+.143*sin(.613*time+variant*2.43)+seed;
+ vec2 shift=glance(watch,seed)*vec2(.274,.196);
  shift+=vec2(.037,.014)+.016*vec2(sin(time*1.67+seed),sin(time*.916+variant));
  #ifndef SCHOOL
  if(kind==3.){

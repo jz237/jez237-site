@@ -219,8 +219,9 @@ async function boot(){
    w.encounters.prepare(sky,dt,instant,!playing&&!coverMode&&!extended.id);
    lens.before(extended,t,instant);
    guide.prep(story,e,dt,!playing&&!coverMode);
-   w.garden.sway.cycle(e,instant);
    w.life.update(story,e,dt,instant||regroup||extended.change,playing||instant);regroup=false;
+   w.garden.sway.swimmers(e,instant);
+   w.garden.sway.cycle(e,instant);
    w.garden.spirals.update(e,instant);
    w.doris.update(e,instant);w.jellies.update(e);
    w.station.update(story,e,dt,instant);w.forest.update(story,e);w.night.update(story,e);w.pearl.update(story,e);w.sift();w.visitors.update(story,e,dt,instant);w.memory.update(story,e,dt,instant,mode==='free'||mode==='drift');w.plankton.update(story,e,dt);
@@ -295,7 +296,7 @@ async function boot(){
      const tail=a[Math.floor(used*.95)];
      const slow=median>21.7||avg>23.5&&tail>27;
      if(severe&&adaptive>.65){adaptive=.64;resize()}
-     else if(severe&&median>95&&a[Math.floor(.2*n)]>60)w.conserve=true;
+     else if(slow&&adaptive<=.65&&median>25)w.conserve=true;
      else if(slow&&adaptive>.65){adaptive=Math.max(.64,adaptive-.12);resize()}
      else if(avg<17.53&&tail<19.4&&adaptive<1&&now-lastScaleChange>12800){adaptive=Math.min(1,adaptive+.06);w.conserve=false;resize()}
    }
@@ -333,7 +334,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.37.0';
+ const VERSION='1.38.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

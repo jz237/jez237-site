@@ -12,6 +12,34 @@ export function recoil(w){
  U.hearth=unit(new T.Vector4(10,10,10,0));
  const pending=Array.from({length:5},()=>({p:new T.Vector3(),start:-30,end:-20,weight:0}));
  let last=0;
+ const tail=new T.Vector3(),nose=new T.Vector3(),leading=new T.Vector3();
+ let lastPulse=-20,lastT=-1,driver=null;
+ function swimmers(t,reset){
+   const cap=U.pressureCap.value;
+   if(reset||lastT>t){lastPulse=t-3;driver=null;cap.w=0}
+   const dt=Math.min(.1,Math.max(0,t-lastT));lastT=t;
+   let best=0,candidate=null;
+   for(const f of w.life.portraits){
+     if(f.hidden||f.root.visible===false)continue;
+     const speed=f.vel?.length()||0;
+     nose.copy(f.p).addScaledVector(f.heading,.44*f.size);
+     const reach=smooth(5.16,5.92,nose.length());
+     const pressure=reach*(.042+.059*smooth(.04,.67,speed));
+     if(pressure>best){best=pressure;candidate=f;leading.copy(nose).normalize()}
+   }
+   if(candidate&&(!driver||cap.w<.002||candidate===driver)){
+     driver=candidate;
+     if(!reset&&cap.w<.032&&best>=.032&&t-lastPulse>3.6){
+       w.waves.strike(leading,.127+.035*best,t);lastPulse=t;
+     }
+     cap.set(leading.x,leading.y,leading.z,reset?best:cap.w+(best-cap.w)*(1-Math.exp(-10*dt)));
+   }else cap.w*=Math.exp(-10*dt);
+   // A broad travelling wave and intermittent airborne drops between dives.
+   if(!reset&&w.roam>.4&&Math.floor(t/26.3)!==Math.floor((t-dt)/26.3)){
+     leading.set(Math.sin(t*.59),.41+.28*Math.cos(t),Math.cos(t*.59)).normalize();
+     w.waves.strike(leading,.186,t);
+   }
+ }
  function touch(p,t,power){
    if(p.lengthSq()>35.97)return;
    let a=pending[last];
@@ -39,9 +67,21 @@ export function recoil(w){
       const dist=(h.x-x)**2+(h.y-y)**2+(h.z-z)**2;
       h.w=Math.max(h.w,value/(1.+17.*dist));
    }
+   // Touch has priority. Fill unoccupied channels with the nearest
+   // moving tail wakes, and let the tissue unfurl as the fish leaves.
+   for(const f of w.life.portraits){
+     if(n===5)break;
+     if(f.hidden||!f.vel||f.root.visible===false||f.p.y>2.6)continue;
+     tail.copy(f.p).addScaledVector(f.heading,-.38*f.size);
+     const dist=w.reef.distance(tail.x,tail.y,tail.z);
+     const wake=.73*smooth(.028,.41,f.vel.length())*smooth(1.17,.21,dist);
+     if(wake<.012)continue;
+     bands.value[n++].set(tail.x,tail.y,tail.z,wake);
+     h.w=Math.max(h.w,wake/(1.+17.*tail.distanceToSquared(h)));
+   }
    U.waftCount.value=n;
    w.garden?.shelves.current(t,reset);
    relax(U,reset);
  }
- return {cycle,touch};
+ return {cycle,touch,swimmers};
 }

@@ -21,7 +21,7 @@ export function bendChain(f){
  // rear can therefore be leaning in opposite directions for a moment.
  // Ease out of the stroke while coasting, but keep the tip compliant.
  const ease=.947+.053*smooth(.095,.386,load);
- const drive=twist*load*ease*(1.-.128*Math.min(1.,Math.abs(turn)));
+ const drive=twist*load*ease*(goby?1:1.092)*(1.-.128*Math.min(1.,Math.abs(turn)));
  let x=start,z=0,angle=0;
  line[0].set(x,z,1,0);
  for(let j=1;j<count;j++){
@@ -62,7 +62,13 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  const silver=kind===0,goby=kind===3,copper=kind===1;
  const phase=e*(1.529+.228*seed)+seed*24.41;
  const cue=.57*Math.sin(phase)+.274*Math.sin(phase*1.786+1.89)+.147*Math.cos(e*.849);
- const stroke=smooth(-.473,.212,cue);
+ const stroke=smooth(-.34,.19,cue);
+ // The body straightens between short bouts. Fin brakes open as velocity
+ // falls, then feather edge-on again on the next power stroke.
+ const decel=snap||!dt?0:clamp(((f.lastSpeed??speed)-speed)/dt,0,1.8);
+ f.lastSpeed=speed;
+ f.stopping=snap?0:damp(f.stopping||0,decel,7.2,dt);
+ const glide=(goby?0:1-stroke)*(1-smooth(.13,.56,Math.abs(U.bend.value)));
  const pressure=smooth(.152,.853,f.urge.length());
  let power;
  if(silver)power=(.238+.734*speed)*(.296+.731*stroke);
@@ -71,11 +77,11 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  // Recruit the tail in advance of a sustained turn. Its speed does
  // not jump if the desired course changes between animation frames.
  if(!goby)power+=.119*smooth(.013,.418,Math.abs(U.bend.value));
- const demand=Math.min(1.1,power+.477*pressure);
+ const demand=Math.min(1.1,power*(1-.64*glide)+.477*pressure);
  U.effort.value=snap?demand:damp(U.effort.value,demand,demand>U.effort.value?8.17:4.68,dt);
  const rate=silver?1.09+1.714*speed:goby?.517+.831*speed:copper?.648+.931*speed:kind===9?1.443+2.026*speed:.672+1.1*speed;
- const catchRate=.71+.23*stroke+.064*cue+.119*U.effort.value;
- const flutter=(silver?6.26:copper?9.93:goby?3.71:kind===9?16.83:9.71)+speed*4.91+1.46*Math.sin(e*2.21+seed*7.61);
+ const catchRate=.72+.23*stroke+.055*cue+.119*U.effort.value-.25*glide;
+ const flutter=1.9*f.stopping+(silver?6.26:copper?9.93:goby?3.71:kind===9?16.83:9.71)+speed*4.91+1.46*Math.sin(e*2.21+seed*7.61);
  if(dt>0){
    // Limit phase before the low bits of a floating point uniform
    // cause a visible stutter in the fins on long-running displays.
@@ -96,7 +102,7 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  U.finBeat.value=f.paddle;
  U.finPhase.value=f.phase;
  U.speed.value=snap?.12+.77*speed:damp(U.speed.value,.12+.77*speed,12.73,dt);
- U.brake.value=snap?.14+.85*hold:damp(U.brake.value,.14+.85*hold,10.45,dt);
+ U.brake.value=snap?.14+.85*hold:damp(U.brake.value,Math.min(1,.14+.85*hold+.43*f.stopping),10.45,dt);
  bendChain(f);
  if(!goby&&f.q){
    // The snout counters a fraction of the trailing fin's lateral

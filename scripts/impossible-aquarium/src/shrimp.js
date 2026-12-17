@@ -164,13 +164,15 @@ export function station(w){
  const basis=new T.Matrix4(),axis=v(),outward=v(),lat=v();
  function update(t,e,dt,reset){
    const release=1-smooth(.005,.164,w.roam);
-   const emerge=gate(t,165,178,202,208)*release;
+   const patrol=gate((e+3.32)%28.7,3,8,16,22)*w.roam*(.5+.5*w.U.day.value);
+   const emerge=Math.max(patrol,gate(t,165,178,202,208)*release);
    const deck=gate(t,180.04,183.45,198.4,201.84)*(1-smooth(.0,.021,w.roam));
    const busy=gate(t,183,186,197,199)*release;
    const groom=busy*sweep(e);
    const s=key(t,[[158,.0,.0,.0],[168,-.006,.013,.016],[174,-.037,-.031,.021],[179,-.071,-.075,.019],
      [182,-.075,-.13,.047],[187,-.055,-.14,.06],[199,-.055,-.14,.06],[201,-.063,-.116,.036],[204,-.051,-.048,.017],[208,0,0,0]]);
    cleaner.p.copy(shelter).addScaledVector(walking.set(...s),release);
+   cleaner.p.addScaledVector(walking.set(-.071,-.075+.009*Math.sin(e*2.3),.019),patrol);
    cleaner.p.x+=.0027*Math.sin(e*3.41);
    cleaner.p.y+=.004*Math.cos(e*2.13);
    normal.setFromAxisAngle(zAxis,-1.86+.28*Math.sin(e*.51)+.34*emerge);

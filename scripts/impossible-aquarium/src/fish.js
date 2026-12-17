@@ -326,6 +326,16 @@ void main(){
  if(part<.5||part==2.||part==3.){
    enamel(c,n,sheen,V,H,p,tint,salt,seedling);
    if(kind==2.||kind==7.)overlap(c,n,sheen,V,H,salt,seedling);
+   #ifndef SCHOOL
+   else if(kind!=3.&&part==0.){
+     vec3 plate=c,glaze=vec3(0.),tilted=n;
+     overlap(plate,tilted,glaze,V,H,salt,seedling);
+     n=normalize(mix(n,tilted,.54));
+     c=mix(c,plate,.52);
+     vec3 pearlTint=.73+.27*cos(vec3(1.1,3.,5.6)+7.*sat(dot(n,V))+1.8*salt.r);
+     sheen+=glaze*pearlTint*(kind==10.?.43:.89);
+   }
+   #endif
    f=sat(dot(n,V));rim=sq(1.-f);
    sheen+=vec3(.018,.035,.062)*sq(rim)*(.68+.21*sin(71.*p.x+14.*f));
    if(part==2.){
@@ -622,6 +632,9 @@ void main(){
    }
    #endif
  }
+ #endif
+ #ifdef IS_FIN
+   alpha*=1.-.24*smoothstep(.76,1.,tag.y)*(1.-.45*rim);
  #endif
  light*=1.-.29*schooling.x;
  #if !defined(IS_FIN) && !defined(SCHOOL)

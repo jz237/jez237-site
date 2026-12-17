@@ -84,7 +84,8 @@ export const feedingVertex=common+lens+/*glsl*/`
     if(distance(root,hearth.xyz)<.012)stir=hearth.w;
    #endif
    float tide=time*(1.07+.36*s)+8.79*s;
-   float shimmer=tide+.28*sin(time*1.47+13.79*s);
+   float shimmer=tide+.28*sin(time*1.47+13.79*s)+.39*sin(root.x*4.27+root.z*3.1+time*.83);
+   ot.xz+=vec2(.23,-.12)*stir*sin(shimmer+seed);
    float tension=.5+.5*sin(tide*.49+root.x*1.87);
    float follow=.989*(1.-(1.-t)*(1.-t));
    float moving=part==2.?mix(t,follow,.43)*smoothstep(.0,.716,t):clamp(p.y*.8,.0,1.);

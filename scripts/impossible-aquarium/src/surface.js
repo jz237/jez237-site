@@ -46,6 +46,7 @@ export const surfaceField=/*glsl*/`
  uniform vec2 wake[${maxJets}];
  uniform int releasing;
  uniform float compensation;
+ uniform vec4 pressureCap;
  void accumulate(inout vec3 g,inout float h,vec3 n,vec3 axis,float size,float steepness,float t){
    // Bound second harmonic. The trailing trough rounds out while
    // the crest grows steeper. Keep the derivative in phase with it.
@@ -57,6 +58,14 @@ export const surfaceField=/*glsl*/`
  vec4 tideAt(vec3 n){
    vec3 gradient=vec3(0.);
    float height=-compensation;
+   // A fish pushing water ahead of its head lifts a small cap with
+   // a surrounding trough. Its integral over the sphere is near zero.
+   if(pressureCap.w>.00001){
+     float q=max(0.,1.-dot(pressureCap.xyz,n))*159.;
+     float rise=pressureCap.w*exp(-q);
+     height+=rise*(1.-q);
+     gradient+=159.*rise*(2.-q)*pressureCap.xyz;
+   }
 ${sum}
    for(int i=0;i<8;i++){
      if(i>=pulseCount)break;
@@ -125,6 +134,11 @@ ${sum}
 export function altitude(U,n){
  const time=U.time.value;
  let height=-U.compensation.value;
+ const cap=U.pressureCap?.value;
+ if(cap?.w>.00001){
+   const q=Math.max(0,1-cap.x*n.x-cap.y*n.y-cap.z*n.z)*159;
+   height+=cap.w*Math.exp(-q)*(1-q);
+ }
  for(const wave of waves){
    const s=Math.sin(wave.axis.dot(n)+wave.phase+wave.rate*time);
    height+=wave.a*(s+wave.steepness*(2*s*s-1));

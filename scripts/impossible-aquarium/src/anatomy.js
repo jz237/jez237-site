@@ -229,6 +229,7 @@ export const breathe=/*glsl*/`
  float draw=.5+.5*sin(cycle);
  float vent=.5+.5*sin(cycle-1.93);
  vent=vent*vent*(2.2-1.2*vent);
+ if(kind!=2.)vent*=1.12+.088*sin(.84*time+variant*19.);
  float forage=0.,fill=0.,flow=0.;
  #ifndef SCHOOL
  if(kind==3.){

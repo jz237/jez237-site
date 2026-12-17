@@ -565,6 +565,17 @@ export function residents(w){
          }
        }
      }
+     // A slow cross-current moves free swimmers together. They yaw
+     // slightly upstream while the rest of the body follows the wake.
+     if(w.roam>.01&&!guiding&&kind!==3&&now.y>-4){
+       const free=w.roam*(1-attending)*(1-(f.browse?.info?.weight||0));
+       const stream=e*.73+.59*p.z-.33*p.x;
+       dir.x+=free*.011*Math.sin(stream+.77);
+       dir.z+=free*.017*Math.sin(stream);
+       dir.y+=free*.006*Math.cos(stream*.79);
+       p.x+=free*.018*Math.sin(stream-.61);
+       p.y+=free*.008*Math.sin(stream*.79);
+     }
      if(guiding)dir.copy(w.guide.direction);
      let speed=kind===3?.096:Math.min(1,(f.vel.length()*.824+Math.min(1,dir.length())*.176)/(.27+size*.53));
      if(kind===0&&t>442&&t<444)speed=Math.max(speed,gate(t,442.35,442.86,443.24,443.84));
