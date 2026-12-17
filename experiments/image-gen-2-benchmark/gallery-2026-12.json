@@ -376,6 +376,98 @@
     }
   },
   {
+    "id": "2026-12-17-factual-infographic-factual-infographic-chronic-venous-insu",
+    "title": "Factual infographic: Chronic Venous Insufficiency, Valves and Pooling",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed valve mechanism and clinical context; archive_slot=2026-12-17T14:20; concept=chronic-venous-insufficiency-leg-valve-reflux-pooling; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished medical educational infographic directly, no photographed poster, frame, mockup, logos or bibliography. Title: \"CHRONIC VENOUS INSUFFICIENCY\". Subtitle: \"When leg-vein valves fail\". Beautiful artwork-led anatomical atlas, asymmetrical flowing composition on pale cool ivory with deep indigo venous pathways, muted coral skin and warm copper annotation accents. A dominant exquisitely rendered lower leg and ankle in three-quarter anatomical cutaway occupies the center-left, with translucent skin revealing a leg vein; fine fiber textures and soft dimensional shading, not gore. An organically enlarged longitudinal venous lumen rises out of the leg silhouette: compare an intact valve closing against backward flow with a damaged valve leaving a gap. Label \"Working valve: limits backward flow\" and \"Damaged valve: blood flows backward\". Upward arrows labeled \"Toward the heart\" and a clear downward return arrow only at the faulty valve. Mark pooling below it; visual arrows are schematic, not literal swirling anatomy. Use open leader lines, no rigid grid, no equal cards. Full leg remains dominant, type readable and explanatory content substantial.\nWeave these exact explanatory studies and copy through the natural spaces around the hero, varying their scales. Upper-right valve comparison copy: \"Leg veins return blood toward the heart. When valves fail, blood can flow backward and pool, raising pressure in the veins.\" A curving lower-ankle study shows swelling, brown skin discoloration near the ankle and a small non-graphic skin ulcer with labels. Copy: \"Possible signs: swollen ankles, tight or heavy calves, aching or itchy legs, visible varicose veins, brown ankle skin and hard-to-heal ulcers. Not everyone has every symptom.\" Keep ulcers clinically understated, no blood or graphic tissue.\nAn open flowing risk annotation beside the shin: \"Why it happens: valve dysfunction or damage after a deep vein blood clot (DVT).\" Smaller readable copy: \"Risk factors include aging, injury, pregnancy, obesity, family history, long periods sitting or standing, smoking and inactivity. Risk is not certainty.\"\nIntegrate a delicate ultrasound probe silhouette beside a clean schematic vein study, captioned \"Assessment: medical history, examination and duplex ultrasound to evaluate blood flow and vein structure.\" No invented diagnostic measurements or waveform claims.\nAlong the base, a gentle arc of small studies shows elevated legs, a walking silhouette and compression stockings with the heading \"Management is individualized\". Copy: \"Most treatment is nonsurgical. Leg elevation, regular exercise and compression stockings can improve flow or ease symptoms. Avoiding long periods of standing may help.\" Adjacent open caption: \"Skin care and wound care help manage complications. Symptoms and hard-to-heal ulcers warrant medical assessment.\" Smaller branch annotation: \"Selected veins may be closed with ablation or sclerotherapy. Severe cases may need vein surgery. Choice depends on severity and individual factors.\" Footer: \"General education, not a diagnosis or a personal treatment plan.\" No promises of cure, no medicine doses, no invented statistics, no anatomical labels beyond those supplied. Render a refined richly detailed scientific illustration with clean typographic hierarchy and enough space for all substantive educational copy; remove decorative flourishes rather than shrinking type into illegibility.",
+    "image": "images/2026-12-17-factual-infographic-factual-infographic-chronic-venous-insu.jpg",
+    "thumb": "thumbs/2026-12-17-factual-infographic-factual-infographic-chronic-venous-insu.webp",
+    "color": "#d4c5c9",
+    "date": "2026-12-17",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "chronic-venous-insufficiency-leg-valve-reflux-pooling",
+      "imageSha256": "adec7a6a004400e6120a7c3b839d0cc37c73113ca9a036608f5ee310d1afeda0",
+      "imageDHash": "e8b9d8d2cccca2b4"
+    },
+    "factualInfographic": {
+      "topic": "How chronic venous insufficiency damages leg-vein valve function, pools blood, causes swelling and skin changes, and is evaluated and managed",
+      "description": "Artwork-led leg-vein anatomy with valve comparison, clinical signs, risk factors, assessment and individualized management.",
+      "sourceNote": "Society for Vascular Surgery: https://vascular.org/your-vascular-health/vascular-conditions/chronic-venous-insufficiency ; Stanford Health Care: https://stanfordhealthcare.org/medical-conditions/blood-heart-circulation/venous-insufficiency.html . Verified valve failure, pooling, clinical context and management.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-17T19:21:49.264091+00:00",
+        "sources": [
+          {
+            "id": "svs",
+            "publisher": "Society for Vascular Surgery",
+            "title": "Chronic Venous Insufficiency",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://vascular.org/your-vascular-health/vascular-conditions/chronic-venous-insufficiency"
+          },
+          {
+            "id": "stanford",
+            "publisher": "Stanford Health Care",
+            "title": "Venous Insufficiency",
+            "sourceType": "university",
+            "url": "https://stanfordhealthcare.org/medical-conditions/blood-heart-circulation/venous-insufficiency.html"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Leg veins return blood toward the heart. Their valves prevent backward flow; damaged valves allow backward flow and pooling, increasing pressure in leg veins.",
+            "sourceIds": [
+              "svs",
+              "stanford"
+            ]
+          },
+          {
+            "claim": "Chronic venous insufficiency can cause swollen legs or ankles, tight or heavy calves, aching or itchy legs, visible varicose veins, brown skin near the ankles and hard-to-treat leg ulcers. Not everyone has all symptoms.",
+            "sourceIds": [
+              "svs",
+              "stanford"
+            ]
+          },
+          {
+            "claim": "Valve damage can follow deep vein thrombosis (DVT), a blood clot, or occur with valve dysfunction. Aging, injury, pregnancy, obesity, family history, prolonged sitting or standing, smoking and inactivity are risk factors, not certainties.",
+            "sourceIds": [
+              "svs"
+            ]
+          },
+          {
+            "claim": "Assessment includes medical history and physical examination; duplex ultrasound evaluates blood flow and vein structure. Accurate diagnosis and an individualized treatment plan require clinical evaluation.",
+            "sourceIds": [
+              "svs"
+            ]
+          },
+          {
+            "claim": "Most treatment is nonsurgical and depends on severity and individual factors. Leg elevation, regular exercise and compression stockings can improve blood flow or relieve symptoms. Avoiding long periods of standing may help.",
+            "sourceIds": [
+              "svs",
+              "stanford"
+            ]
+          },
+          {
+            "claim": "Skin care and wound care for ulcers are part of management. Early detection and management help prevent complications; symptoms and hard-to-treat ulcers warrant medical assessment.",
+            "sourceIds": [
+              "svs"
+            ]
+          },
+          {
+            "claim": "Selected damaged veins may be closed with endovenous ablation or sclerotherapy. Severe cases may need vein ligation or stripping. Treatment choice depends on severity and individual factors.",
+            "sourceIds": [
+              "svs"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-16-retro-tech-ad-retro-ad-video-calls-1964",
     "title": "Retro Ad: Video Calls (1964)",
     "tests": "Non-factual Retro Ads for Modern Tech series; fictional Hearthline brand. Subject unused in packet series_history. 1964 photographic magazine spread, orange and teal, family picture telephone; distinct from 1928 cloud-storage and 1896 robot-vacuum ads.; archive_slot=2026-12-16T16:20; concept=hearthline-grandparents-cake-picture-telephone; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: video calls — Hearthline",

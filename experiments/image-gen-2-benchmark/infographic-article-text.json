@@ -23397,5 +23397,61 @@
     ]
    }
   ]
+ },
+ "2026-12-17-factual-infographic-factual-infographic-chronic-venous-insu": {
+  "dek": "Chronic venous insufficiency makes it harder for leg veins to return blood toward the heart. Damaged valves allow backward flow and pooling, which can lead to swelling, skin changes and ulcers.",
+  "glance": [
+   [
+    "Main problem",
+    "Damaged valves and backward blood flow"
+   ],
+   [
+    "Common signs",
+    "Swollen ankles and heavy or aching legs"
+   ],
+   [
+    "Assessment",
+    "Examination and duplex ultrasound"
+   ],
+   [
+    "Management",
+    "Individualized treatment, usually nonsurgical"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "When valves fail",
+    "body": [
+     "Leg veins contain valves that keep blood moving toward the heart rather than backward. When valves are damaged, blood can pool and pressure inside the leg veins increases. Valve problems can follow deep vein thrombosis, a blood clot, or occur with valve dysfunction.",
+     "Risk factors include aging, injury, pregnancy, obesity, family history, prolonged sitting or standing, smoking and inactivity. These factors increase risk rather than make the condition certain."
+    ],
+    "sources": [
+     "svs",
+     "stanford"
+    ]
+   },
+   {
+    "heading": "Symptoms and assessment",
+    "body": [
+     "Swollen ankles, tight calves and aching or heavy legs can accompany venous insufficiency. Other signs include itching, visible varicose veins, brown skin near the ankles and hard-to-treat ulcers. Not everyone has all of these symptoms.",
+     "Clinical assessment includes a medical history and physical examination. Duplex ultrasound evaluates blood flow and vein structure. Symptoms and ulcers warrant medical assessment, and early detection and management can help prevent complications."
+    ],
+    "sources": [
+     "svs",
+     "stanford"
+    ]
+   },
+   {
+    "heading": "Managing flow and skin changes",
+    "body": [
+     "Most treatment is nonsurgical and depends on severity and individual factors. Regular exercise, leg elevation and compression stockings can improve flow or relieve symptoms. Avoiding long periods of standing may help. Skin care and wound care for ulcers are also part of management.",
+     "For selected damaged veins, endovenous ablation or sclerotherapy can close the problem vein. Severe cases may need vein ligation or stripping. An accurate diagnosis and individualized treatment plan require clinical evaluation."
+    ],
+    "sources": [
+     "svs",
+     "stanford"
+    ]
+   }
+  ]
  }
 }
