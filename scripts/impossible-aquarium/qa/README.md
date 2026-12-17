@@ -168,3 +168,8 @@ The playback log records the frame intervals, selected resolution and tour subje
 
 - Run `node qa/ledge51.mjs '{"dir":"qa/ledge"}'` after the standalone build. Chrome compares both high-detail meshes delivered by the worker with the models built locally. Every vertex attribute, index and bounding radius must match.
 - Run `node qa/loop50.mjs '{"dir":"qa/loop","duration":241,"views":["tiny"]}'` for a full cycle at 1920 × 1080. The test saves cumulative statistics every 900 frames and the final results at the end.
+
+## Manta encounter
+
+- Run `node qa/wing-normals.mjs` to compare the dynamic normals of both manta meshes against the original indexed surface calculation at 16 phases.
+- Run `node qa/flyby52.mjs '{"dir":"qa/ray","views":["tiny"],"duration":45}'` to cue the sea fan and follow the full manta pass. The clock jumps before the measurement, so this probe is separate from the sustained, unmodified tour.

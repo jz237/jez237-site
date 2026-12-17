@@ -228,6 +228,28 @@ export function anatomy(small){
  g.attributes.position.setUsage(T.DynamicDrawUsage);g.attributes.normal.setUsage(T.DynamicDrawUsage);
  const base=g.attributes.rest.array,verts=g.attributes.position.array;
  const body=g.attributes.cut.array,open=g.attributes.respire.array;
+ // Keep the area-weighted seam normals of the welded lattice, in
+ // exactly the same triangle order. The ray can fill most of the view.
+ // Work directly in the dynamic attributes on each wing beat.
+ const triangles=g.index.array,normals=g.attributes.normal.array;
+ function surface(){
+   normals.fill(0);
+   for(let k=0;k<triangles.length;k+=3){
+     const a=3*triangles[k],b=3*triangles[k+1],c=3*triangles[k+2];
+     const x=verts[c]-verts[b],y=verts[c+1]-verts[b+1],z=verts[c+2]-verts[b+2];
+     const u=verts[a]-verts[b],v=verts[a+1]-verts[b+1],w=verts[a+2]-verts[b+2];
+     const i=y*w-z*v,j=z*u-x*w,l=x*v-y*u;
+     normals[a]+=i;normals[a+1]+=j;normals[a+2]+=l;
+     normals[b]+=i;normals[b+1]+=j;normals[b+2]+=l;
+     normals[c]+=i;normals[c+1]+=j;normals[c+2]+=l;
+   }
+   for(let k=0;k<normals.length;k+=3){
+     const x=normals[k],y=normals[k+1],z=normals[k+2];
+     const length=1/(Math.sqrt(x*x+y*y+z*z)||1);
+     normals[k]=x*length;normals[k+1]=y*length;normals[k+2]=z*length;
+   }
+   g.attributes.normal.needsUpdate=true;
+ }
  function deform(t,bank,yawRate,pitchRate){
    const beat=t*1.715+.58*Math.sin(.614*t)+.172*Math.sin(.817*t-1.92);
    const heft=.93+.178*Math.sin(.63*t-.4);
@@ -248,11 +270,12 @@ export function anatomy(small){
        const co=Math.cos(theta),sn=Math.sin(theta);
        dx+=(x-last)*co;dy+=(x-last)*sn;last=x;
        const lag=-.187*(1.-smooth(.518,1,span))*Math.cos(phase-.41)*smooth(.237,.562,span);
+       const lift=.022*sweep*Math.sin(beat-2.1*span);
        for(let i=start;i<start+rows;i++){
          const a=i*3,b=i*4;
          const thick=base[a+1]+lag*(body[b+1]-.35)+open[b+1]*jaw;
          verts[a]=side*(dx-sn*thick);
-         verts[a+1]=dy+co*thick+.022*sweep*Math.sin(beat-2.1*span);
+         verts[a+1]=dy+co*thick+lift;
          verts[a+2]=base[a+2]-.02*sweep*sn+.00264*vent*open[b+3];
        }
      }
@@ -272,7 +295,7 @@ export function anatomy(small){
        verts[j+2]=base[j+2]+s*s*.0064*Math.sin(t*1.93+.5*side);
      }
    }
-   g.attributes.position.needsUpdate=true;g.computeVertexNormals();
+   g.attributes.position.needsUpdate=true;surface();
  }
  return {g,deform,count,rows,columns};
 }

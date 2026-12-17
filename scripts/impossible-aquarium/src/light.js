@@ -161,10 +161,12 @@ float shadeAt(vec3 pos,vec3 n){
    vec2 footprint=vec2(.53248,.69632)/vec2(textureSize(swimmerShadow,0));
    float f=sunDisc(swimmerShadow,uv,d-.0017,footprint);
    float factor=mix(.35,1.,f);
-   if(visitor.w>.0){
+   // Keep a single lighting path when the ray enters the channel.
+   // Gate on local shadow coverage instead of a scene-wide branch.
+   {
      vec3 r=visitor.xyz-pos;
      vec3 side=r-sun*dot(sun,r);
-     float body=1.-smoothstep(1.57,2.1,dot(side,side));
+     float body=step(.00001,visitor.w)*(1.-smoothstep(1.57,2.1,dot(side,side)));
      if(body>.0&&dot(sun,r)>.17){
        vec2 h=vec2(.0012,.00063)*clamp(dot(r,sun)*.52,1.,3.);
        f=.5*(f+sunDisc(swimmerShadow,uv,d-.0017,h));

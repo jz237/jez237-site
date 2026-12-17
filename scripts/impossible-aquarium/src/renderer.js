@@ -315,6 +315,13 @@ export function stage(canvas,{test=false}={}){
      }
      sand.count=grains;
      api.garden?.shelves.warm(renderer,lens);
+     // The manta can arrive during any camera path. Exercise its
+     // dynamic position and normal buffers before the first fly-by.
+     const ray=api.encounters.ray;
+     ray.pose(.2);
+     ray.fish.geometry.setDrawRange(0,3);
+     renderer.render(ray.fish,lens);
+     ray.fish.geometry.setDrawRange(0,Infinity);ray.pose(-83);
      // Upload both close surfaces with one triangle apiece. Restore the
      // original geometry before the first visible frame or shadow pass.
      for(const {body,near} of [api.benthos.clam,api.benthos.urchin]){
