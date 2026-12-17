@@ -163,6 +163,8 @@ export function stage(canvas,{test=false}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
  renderer.info.autoReset=false;renderer.setClearColor(0,0);
  const gl=renderer.getContext();
+ // Cache this synchronous driver query before the shader queue fills.
+ renderer.capabilities.getMaxAnisotropy();
  const label=gl.getParameter(gl.RENDERER);
  const ext=(!label||label==='WebKit WebGL')&&gl.getExtension('WEBGL_debug_renderer_info');
  const gpu=(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):label)||'WebGL 2';

@@ -241,7 +241,9 @@ export function grow(w,{count,points,roots}){
    patches.push(nursery(w,points,k,start,i));
  }
  const rockwork=porites(w),spirals=fanworms(w,rockwork);
- const shelves=terraces(w);
+ let shelves;
+ const finish=()=>shelves??=terraces(w);
+ if(w.plants)finish();
  const room=canopy(patches.concat(rockwork),count+rockwork.centres.length/4);
  function detail(cam,pixels,secondary,outside,bake=false){
    rockwork.detail(cam,pixels,secondary);
@@ -250,5 +252,5 @@ export function grow(w,{count,points,roots}){
    shelves.detail(cam,pixels,secondary,outside,bake);
    w.hosts?.arms.detail(cam,secondary||outside||bake);
  }
- return {patches,count,detail,room,rockwork,spirals,sway,shelves};
+ return {patches,count,detail,room,rockwork,spirals,sway,finish,get shelves(){return shelves}};
 }

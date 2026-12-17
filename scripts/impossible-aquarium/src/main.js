@@ -54,7 +54,7 @@ async function boot(){
    return globalThis.scheduler?.yield?.()??new Promise(r=>setTimeout(r,0));
  };
  let startColony=nursery();
- let ledge=ledgeModels();
+ const building=ledgeModels();
  const coats={},charts=makeStudies(coats,map=>renderer.initTexture(map));
  charts.catch(()=>{}); // also awaited before the first texture upload
  const w=stage(canvas);
@@ -69,6 +69,7 @@ async function boot(){
  w.U.coats={value:coats};
  w.U.relic.value=w.U.coats.value.limestone;
  w.reef.sand.material.uniforms.grains={value:w.U.coats.value.aragonite};
+ const ledge=await building;
  w.life=residents(w);
  w.prepare();
  await breathe();
@@ -81,17 +82,19 @@ async function boot(){
  w.prepare();
  await breathe();
  const pieces=await buildSettlers(reservations(w));buildSettlers=null;
- w.plants=transplant(w,await colonies);
- colonies=startColony=null;
  await breathe('Settling the colonies');
  w.garden=grow(w,settlers);
- w.filaments=filaments(w);
  w.doris=nudibranch(w);
  w.hosts=partnership(w);
  w.arrivals.responders=w.life.portraits.concat(w.arrivals.members);
  w.life.all.push(...w.arrivals.members);
+ w.prepare();
+ w.plants=transplant(w,await colonies);
+ colonies=startColony=null;
+ w.garden.finish();
+ w.filaments=filaments(w);
  w.pools=tidepools(w);
- w.benthos=benthos(w,await ledge);ledge=null;w.jellies=gooseberries(w);
+ w.benthos=benthos(w,ledge);w.jellies=gooseberries(w);
  w.encounters=encounters(w,den);
  w.prepare();
  await breathe();
@@ -250,12 +253,14 @@ async function boot(){
    // Two steps still resolve a 30 Hz screen at 60 Hz. Bound the
    // catch-up cost so one late display frame cannot force four
    // complete rounds of schooling and create another late frame.
+   const startFish=performance.now();
    const steps=app.study&&!snapLife&&dt>.021?2:1;
    for(let i=1;i<=steps;i++){
      const tick=e-(steps-i)*dt/steps;
      w.life.update(story,tick,dt/steps,snapLife,playing||instant);
      w.arrivals.update(tick,dt/steps,instant);
    }
+   timing.fish=performance.now()-startFish;
    regroup=false;
    notice(w,e,dt,instant);
    w.pools.update(e,instant);
@@ -315,14 +320,28 @@ async function boot(){
      if(app.study.subject==='den'&&(instant||e-app.study.since<=dt+.001))w.encounters.den.setWatch(151);
      app.study.beam(p,dt,instant);
    }else U.diveLight.value.w=0;
-   if(present)w.render();
- }
- const hitches=[];
- function performanceTest(now,ms){
-   if(ms>50.1){
-     if(hitches.length===48)hitches.shift();
-     hitches.push({ms,at:app.e,subject:app.study?.subject,programs:renderer.info.programs.length,draws:renderer.info.render.calls,scale:w.scale});
+   if(present){
+     const startDraw=performance.now();
+     w.render();timing.draw=performance.now()-startDraw;
    }
+ }
+ // Attribute the previous animation callback to a specific stage.
+ // A short callback with a long gap can be a driver or scheduler wait.
+ const hitches=[],timing={fish:0,other:0,draw:0,frame:0,programs:0};
+ let priorSubject='',previousPrograms=0;
+ function lateFrame(ms){
+   const {fish,other,draw,frame,programs}=timing;
+   const longest=Math.max(fish,other,draw);
+   const stage=programs?'program':ms-frame>Math.max(longest,22)?'between frames':
+     longest===fish?'fish':longest===draw?'render':'world';
+   const round=n=>Math.round(n*10)/10;
+   if(hitches.length===48)hitches.shift();
+   hitches.push({ms,at:app.e,subject:app.study?.subject,stage,priorSubject,
+     fish:round(fish),other:round(other),draw:round(draw),frame:round(frame),
+     linked:programs,programs:renderer.info.programs.length,draws:renderer.info.render.calls,scale:w.scale});
+ }
+ function performanceTest(now,ms){
+   if(ms>50.1)lateFrame(ms);
    if(ms<.1)return;
    // A long stall on its own should not lower quality. Include very
    // slow frames in the median so sustained stalls can be handled.
@@ -337,6 +356,7 @@ async function boot(){
        'The Impossible Aquarium   /   '+VERSION,'WebGL 2   ·   '+w.gpu,
        app.mode+'   '+app.t.toFixed(2)+' s   /   world '+app.e.toFixed(2)+' s',
        stats.fps.toFixed(1)+' fps    p50 '+median.toFixed(1)+' ms    p95 '+p95.toFixed(1)+' ms',
+       ...(hitches.length?['Last delay  '+hitches.at(-1).ms.toFixed(1)+' ms  ·  '+hitches.at(-1).stage]:[]),
        'peak '+stats.peak.toFixed(1)+' ms   ·   '+(app.study?.subject||'film')+'   ·   '+renderer.info.programs.length+' programs',
        canvas.width+' × '+canvas.height+'    '+info.calls+' calls    '+(info.triangles/1e6).toFixed(2)+' M triangles',
        app.pose.pos.toArray().map(x=>x.toFixed(3)).join('  ')+'   /   '+app.pose.fov.toFixed(1)+'°',
@@ -376,8 +396,14 @@ async function boot(){
        app.t=Math.min(end,app.t+dt);
        if(app.t>=end){app.mode='free';go=null;nav.clear();nav.take(app.pose);app.after=w.finalSwim=app.e}
      }
+     const before=performance.now();
+     priorSubject=app.study?.subject;
      render(dt);
      ui.update(now);
+     timing.frame=performance.now()-before;
+     timing.other=Math.max(0,timing.frame-timing.fish-timing.draw);
+     timing.programs=Math.max(0,renderer.info.programs.length-previousPrograms);
+     previousPrograms=renderer.info.programs.length;
    }
    last=now;requestAnimationFrame(loop);
  }
@@ -399,10 +425,11 @@ async function boot(){
      $(queued).click();
    }
    $('firstLight').remove();
+   previousPrograms=renderer.info.programs.length;
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.53.0';
+ const VERSION='1.54.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -544,7 +571,13 @@ async function boot(){
  if(!fixed&&directTour){
    // Prime the outgoing frame and its texture binding before the
    // camera starts moving. The cut still samples its actual last view.
-   w.remember();await w.settled();w.render();
+   w.remember();
+   const presented=w.settled();
+   // Exercise the moving camera and integrators while the first frame
+   // retires. Fixed captures and film seeks never run this pre-roll.
+   for(let k=0;k<4;k++){app.e+=1/60;render(1/60,false,k===3)}
+   await presented;await w.settled();w.render();
+   previousPrograms=renderer.info.programs.length;
  }
  if(params.has('debug'))$('diagnostics').hidden=false;
  ready();

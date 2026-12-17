@@ -506,4 +506,6 @@ void main(){
  if(P.y< -4.2)outLight*=1.-.93*reveal;
  gl_FragColor=oceanColor(outLight,P);
 }`;
-export const colonyShader=U=>new T.ShaderMaterial({uniforms:{...U,rods:{value:grainMap()},rows:{value:lattice()},foliosa:{value:U.coats?.value.foliosa},discs:{value:U.coats?.value.micromussa}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+// These immutable, seed-generated maps are shared across every colony.
+let grains,ridges;
+export const colonyShader=U=>new T.ShaderMaterial({uniforms:{...U,rods:{value:grains??=grainMap()},rows:{value:ridges??=lattice()},foliosa:{value:U.coats?.value.foliosa},discs:{value:U.coats?.value.micromussa}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});

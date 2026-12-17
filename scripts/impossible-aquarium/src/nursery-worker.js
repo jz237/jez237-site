@@ -2,31 +2,56 @@ import {restoreMesh,storeMesh} from './mesh-store.js';
 import * as T from 'three';
 import {stoneQueries} from './geology.js';
 import {plant} from './coral.js';
+import {makeModel} from './fish.js';
 import {maxima} from './maxima.js';
 import {diadema} from './diadema.js';
 
 // Transfer the exact close-up surfaces, including the normals welded
 // across the seams. Computing them during a camera cut can take 100+ ms.
-function ledge(){
- const buffers=[];
+async function ledge(skip,revision){
+ const key='residents';
+ function sendStock([clam,urchin,...stock]){
+   const transfers=new Set();
+   for(const g of [clam,urchin,...stock.flatMap(r=>[r[1],r[2]])]){
+     transfers.add(g.index.buffer);
+     for(const a of Object.values(g.attributes))transfers.add(a.array.buffer);
+   }
+   self.postMessage([clam,urchin,stock],[...transfers]);
+ }
+ const saved=!skip&&await restoreMesh(key);
+ if(saved?.revision===revision&&saved.rows?.length===22){
+   sendStock(saved.rows);
+   self.close();return;
+ }
  function pack(g){
    const attributes={};
    for(const [name,a] of Object.entries(g.attributes)){
      attributes[name]={array:a.array,size:a.itemSize};
-     buffers.push(a.array.buffer);
+
    }
-   buffers.push(g.index.array.buffer);
+
    return {attributes,index:g.index.array,sphere:g.boundingSphere};
  }
- const result=[pack(maxima(true)),pack(diadema(true))];
- self.postMessage(result,buffers);
+ const stock=[];
+ function fish(kind,detail){
+    const {body,fin,optic}=makeModel(kind,detail);
+    stock.push([kind+':'+detail,pack(body),pack(fin),optic]);
+ }
+ for(const k of [0,1,2,3,7,9,10])fish(k,false);
+ for(const k of [0,4,5,6,8])fish(k,true);
+ for(const k of [0,1,4,5,6,7,8,9])fish(k,'portrait');
+ const rows=[pack(maxima(true)),pack(diadema(true)),...stock];
+ let sent=false;
+ const send=()=>{if(!sent){sent=true;sendStock(rows)}};
+ if(!skip)await storeMesh(key,{revision,rows},send);
+ send();
  self.close();
 }
 
 // Ship the shared typed arrays once. Renderer objects, material uniforms and
 // the fan's per-camera selection state belong to the rendering thread.
 self.onmessage=async({data:{mobile,stone,section,layout,revision,skip}})=>{
- if(section==='ledge')return ledge();
+ if(section==='ledge')return ledge(skip,revision);
  const key=(mobile?'phone':'desktop')+'-'+(section||'all');
  const saved=skip?null:await restoreMesh(key);
  if(saved?.revision===revision&&saved.rows?.length){

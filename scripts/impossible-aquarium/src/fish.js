@@ -17,6 +17,11 @@ const dims=Array.from({length:11},(_,kind)=>{
  const {rows,eye}=plan(kind);return [rows,eye];
 });
 const cache=new Map();
+export function receiveModels(stock,unpack){
+ for(const [id,body,fin,optic] of stock){
+   cache.set(id,{body:unpack(body),fin:unpack(fin),optic:optic?v().copy(optic):null});
+ }
+}
 function profile(rows,u){
   const x=clamp(u,0,.999999)*(rows.length-1), i=x|0,t=x-i;
   const A=rows[Math.max(0,i-1)],B=rows[i],C=rows[i+1],D=rows[Math.min(i+2,rows.length-1)];

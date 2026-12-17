@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {v,up} from './base.js';
 import plots from './data/layout.json';
+import {receiveModels} from './fish.js';
 import {plant,coralSet} from './coral.js';
 import {colonyShader} from './tissue.js';
 import {openFringe} from './pinnules.js';
@@ -81,12 +82,13 @@ function task(url){
  return data=>{send(data);return result};
 }
 
-function reunite([base,branches]){
- if(!base||!branches)return null;
+function reunite(batches){
+ if(batches.some(b=>!b))return null;
+ const base=batches[0];
  // Restore the original order of both the scene graph and the
  // observation list, including links between skeletons and their buds.
  const nodes=[];
- for(const batch of [base,branches]){
+ for(const batch of batches){
    batch.rows.forEach((row,i)=>nodes.push({batch,i,row,plot:batch.plots[i]??Infinity}));
    batch.at=[];
  }
@@ -96,9 +98,9 @@ function reunite([base,branches]){
  for(const {batch,row} of nodes){
    if(row.props?.buds>=0)row.props.buds=batch.at[row.props.buds];
  }
- for(const batch of [base,branches])for(const i of batch.order)order.push(batch.at[i]);
+ for(const batch of batches)for(const i of batch.order)order.push(batch.at[i]);
  order.sort((i,j)=>Number(!!nodes[j].row.props.colony)-Number(!!nodes[i].row.props.colony)||i-j);
- return {cached:base.cached&&branches.cached,rows:nodes.map(x=>x.row),items:base.items,sites:base.sites,order};
+ return {cached:batches.every(b=>b.cached),rows:nodes.map(x=>x.row),items:base.items,sites:base.sites,order};
 }
 
 function workerSource(){return URL.createObjectURL(new Blob([REEF_WORKER],{type:'text/javascript'}))}
@@ -110,32 +112,59 @@ export async function ledgeModels(){
  const url=workerSource();
  try{
    const pair=await task(url)({section:'ledge'});
-   if(pair?.length!==2)return null;
-   return pair.map(({attributes,index,sphere})=>{
+   if(pair?.length!==3)return null;
+   function unpack({attributes,index,sphere}){
      const g=new T.BufferGeometry();
      for(const [key,a] of Object.entries(attributes))g.setAttribute(key,new T.BufferAttribute(a.array,a.size));
      g.setIndex(new T.BufferAttribute(index,1));
-     g.boundingSphere=new T.Sphere(v().copy(sphere.center),sphere.radius);
+     if(sphere)g.boundingSphere=new T.Sphere(v().copy(sphere.center),sphere.radius);
      return g;
-   });
+   }
+   receiveModels(pair[2],unpack);
+   return [unpack(pair[0]),unpack(pair[1])];
  }catch{return null}finally{URL.revokeObjectURL(url)}
 }
-export function nursery(){
- if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return ()=>null;
- const url=workerSource();
- const base=task(url);
- return (w,stone)=>{
-   const mobile=w.mobile,layout=plots.both||(mobile?plots.phone:plots.desk);
-   const pos=new Float32Array(layout.length*3),normals=new Float32Array(pos.length);
-   for(let j=0;j<layout.length;j++){
+function anchorSamples(layout,stone){
+ const pos=new Float32Array(layout.length*3),normals=new Float32Array(pos.length);
+ for(let j=0;j<layout.length;j++){
+   if(stone){
      const i=layout[j][1];
      pos.set(stone.pos.subarray(i,i+3),j*3);
      normals.set(stone.normals.subarray(i,i+3),j*3);
+   }else{
+     const i=j*5,a=REEF_ANCHORS;
+     for(let k=0;k<3;k++)pos[j*3+k]=a[i+k]/5200;
+     let x=a[i+3]/127,y=a[i+4]/127,z=1-Math.abs(x)-Math.abs(y),t=Math.max(0,-z);
+     x+=x<0?t:-t;y+=y<0?t:-t;
+     const l=1/Math.hypot(x,y,z);
+     normals.set([x*l,y*l,z*l],j*3);
+   }
+ }
+ return {pos,normals};
+}
+
+export function nursery(){
+ if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return ()=>null;
+ const url=workerSource();
+ const early=typeof REEF_ANCHORS!=='undefined'&&REEF_ANCHORS&&plots.both&&
+   navigator.hardwareConcurrency>=8&&(navigator.deviceMemory??8)>=8&&
+   !matchMedia('(pointer: coarse)').matches;
+ const seeds=early?anchorSamples(plots.both,null):null;
+ const first=early?['bed','fan','twig'].map(section=>task(url)({section,layout:plots.both,mobile:false,stone:seeds})):null;
+ const base=task(url);
+ return (w,stone)=>{
+   const mobile=w.mobile,layout=plots.both||(mobile?plots.phone:plots.desk);
+   const {pos,normals}=seeds||anchorSamples(layout,stone);
+   if(first&&!mobile){
+     const hosts=base({mobile,layout,section:'hosts',stone:{pos,normals,raw:stone.raw}});
+     return Promise.all([...first,hosts]).then(reunite).catch(()=>null).finally(()=>URL.revokeObjectURL(url));
    }
    const fork=!mobile&&navigator.hardwareConcurrency>=6&&(navigator.deviceMemory??8)>=4;
-   const side=fork?task(url)({mobile,layout,section:'branches',stone:{pos,normals}}):null;
-   const primary=base({mobile,layout,section:fork?'base':null,stone:{pos,normals,raw:stone.raw}});
-   return (fork?Promise.all([primary,side]).then(reunite):primary)
+   const split=fork&&navigator.hardwareConcurrency>=8&&(navigator.deviceMemory??8)>=8;
+   const parts=split?['bed','hosts','fan','twig']:fork?['base','branches']:[null];
+   const jobs=parts.map((section,i)=>(i?task(url):base)({mobile,section,layout,
+     stone:{pos,normals,raw:(!section||section==='hosts'||section==='base')?stone.raw:null}}));
+   return (fork?Promise.all(jobs).then(reunite):jobs[0])
      .catch(()=>null).finally(()=>URL.revokeObjectURL(url));
  };
 }

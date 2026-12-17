@@ -1,4 +1,5 @@
 import {build} from 'esbuild';
+import {gunzipSync} from 'node:zlib';
 import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -23,6 +24,18 @@ const split={name:'cache-reef',setup(ctx){
    return {contents:'export default '+JSON.stringify(url),loader:'js'};
  });
 }};
+// Bake just the sampled anchor vertices, without shipping a second
+// copy of the reef. Preserve decode()'s quantization and float rounding.
+const layout=JSON.parse(read('src/data/layout.json','utf8')).both;
+function anchors(){
+ if(!layout)return 'null';
+ const b=gunzipSync(read('src/data/stone.gz')),n=b.readUInt32LE(0);
+ return JSON.stringify(layout.flatMap(([,i])=>{
+   const row=i/3;
+   return [0,1,2].map(k=>b.readInt16LE(8+2*(row+k*n))).concat(
+     b.readInt8(8+6*n+row),b.readInt8(8+7*n+row));
+ }));
+}
 const key=createHash('sha256');
 for(const name of ['data/layout.json','data/stone.gz','geology.js','lip.js','erosion.js','nursery.js','base.js'])key.update(read('src/'+name));
 const MESH_REV=JSON.stringify(key.digest('hex').slice(0,18));
@@ -33,7 +46,7 @@ const worker=await build({absWorkingDir:process.cwd(),define:{MESH_REV},entryPoi
 const result=await build({absWorkingDir:process.cwd(),entryPoints:['src/main.js'], bundle:true, minify:!dev,
   target:'es2021', write:false, legalComments:'inline', format:'iife',
   loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},
-  plugins:hosted?[split]:[],define:{MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(createHash('sha256').update(worker.outputFiles[0].text).digest('hex').slice(0,18)),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
+  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(createHash('sha256').update(worker.outputFiles[0].text).digest('hex').slice(0,18)),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
 mkdirSync(dest,{recursive:true});
 let css=read('src/style.css','utf8').replace(/url\((@fontsource[^)]+)\)/g,(_,name)=>{
   const buf=read('node_modules/'+name);

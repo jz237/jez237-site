@@ -120,9 +120,13 @@ export function plant(engine,stone){
    // Fans and antlers have their own skeletons. Their neighbours
    // share a mesh for the holdfasts, so keep those batches together.
    const branch=type==='twig'||type==='fan';
-   const B=engine.section==='branches'?null:ready(p,S);
+   const part=engine.section;
+   const B=!part||part==='base'||part==='bed'?ready(p,S):null;
+   // Each site has a separate seed. Keep the placement and neighbour
+   // traversal identical even on workers that skip the site's geometry.
+   const owner=type==='flower'?'hosts':branch?type:'bed';
    engine.record?.push([type,i,S,palette,extra,+priority,R.state()]);
-   if(!engine.section||branch===(engine.section==='branches')){
+   if(!part||part===owner||part==='base'&&!branch||part==='branches'&&branch){
      const first=engine.land.children.length;
      funcs[type](B,seed==null?R:rng(seed),c,direction,S,palette,patch,extra);
      if(engine.plots)for(let j=first;j<engine.land.children.length;j++)engine.plots[j]=occupied.length;
