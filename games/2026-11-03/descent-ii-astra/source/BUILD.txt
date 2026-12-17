@@ -1889,3 +1889,15 @@ pyre122 (2026-12-17 UTC) updates the campaign demo.
   cockpit view. Module.autoGuide exposes the current escort and key state
   for checks. The bot, carrier and encounter times vary between runs.
   Also check a standard loadout, pause, mine changes, arena and solo play.
+
+pyre123 (2026-12-17 UTC) improves countdown escapes.
+
+- During an escape, a cell just before a door can be too short for the
+  ship to enter while the door is shut. The pilot now checks the next
+  few cells for an accessible door even if its hull cannot move farther.
+  It fires a flare only after confirming a clear line from the barrel
+  to that door. A hostile blocking the passage gets priority.
+- Test Vertigo 2 from the Live demo tab and from the end of Vertigo 1.
+  Confirm that the ship enters the exit cell before the countdown
+  expires. A change of level alone can also follow a reactor blast.
+  Check both approaches to the short tunnel in chase and cockpit view.

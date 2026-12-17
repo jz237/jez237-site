@@ -2537,16 +2537,25 @@ void astra_auto_frame(void){
     if(door<0 && aa_goal>=0 && seg!=aa_goal){
         int path[MAX_SEGMENTS],count=0,at=aa_goal;
         while(at>=0&&at!=seg&&count<MAX_SEGMENTS){path[count++]=at;at=aa_parent[at];}
-        int from=seg;
+        int from=seg,clear_course=1;
         if(at==seg)for(int p=count-1;p>=0&&p>=count-4;p--){
             int next=path[p],side=-1;for(int j=0;j<6;j++)if(Segments[from].children[j]==next){side=j;break;}
             if(side<0)break;
             if(!(WALL_IS_DOORWAY(&Segments[from],side)&WID_FLY_FLAG)){
                 int w=Segments[from].sides[side].wall_num;if(aa_flare_door(w,0))flare_door=w;break;
             }
-            vms_vector candidate;compute_segment_center(&candidate,&Segments[next]);
-            if(aa_len(&candidate,&ConsoleObject->pos)>95||!aa_visible(&candidate,ConsoleObject->size))break;
-            target=candidate;from=next;obstructed=side_crossing=0;
+            /* The last cell before an exit door can be shallower than the
+             * hull. Stop extending the flight path at the first obstruction,
+             * but keep checking the route for a door within flare range.
+             * The flare still needs its own clear ray from the barrel. */
+            if(clear_course){
+                vms_vector candidate;compute_segment_center(&candidate,&Segments[next]);
+                if(aa_len(&candidate,&ConsoleObject->pos)>95||!aa_visible(&candidate,ConsoleObject->size)){
+                    if(!Control_center_destroyed||aa_arena)break;
+                    clear_course=0;
+                }else{target=candidate;obstructed=side_crossing=0;}
+            }
+            from=next;
         }
     }
     aa_line_active=0;
@@ -2887,6 +2896,7 @@ void astra_auto_frame(void){
         aim=aa_watch_point;speed=aa_visible(&target,ConsoleObject->size)?(aa_arena?8:fminf(speed,42)):0;
         attacking=0;door=-1;flare_door=-1;aa_mode=8;aa_stuck_since=GameTime64;vm_vec_zero(&aa_target_velocity);
     }
+    if(attacking)flare_door=-1;
     if(flare_door>=0){
         wall *gate=&Walls[flare_door];compute_center_point_on_side(&aim,&Segments[gate->segnum],gate->sidenum);
         float distance=aa_len(&aim,&ConsoleObject->pos);
