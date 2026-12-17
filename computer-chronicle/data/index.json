@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-17",
+      "historicDate": "1986-04-07",
+      "displayDate": "Week of April 7-13, 1986",
+      "edition": "Issue 193 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "The dungeon and the ski slope beckon.",
+      "leadHeadline": "Epyx brings Winter Games, Rogue and Apshai to the new machines",
+      "storyHeadlines": [
+        "IBM joins the laptop race—and cuts desktop prices",
+        "Atari makes the megabyte a sub-$1,000 proposition",
+        "DeluxePaint gives Amiga artists color—and a memory bill"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-04-07.jpg",
+      "thumb": "media/thumbs/1986-04-07.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-16",
       "historicDate": "1986-03-31",
       "displayDate": "Week of March 31-April 6, 1986",

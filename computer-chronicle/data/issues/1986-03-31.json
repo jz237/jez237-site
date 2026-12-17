@@ -328,9 +328,9 @@
   "market": {
     "headline": "IBM tests the portable market",
     "summary": "Infocorp projected portable-market sales of $2.5 billion in 1986 versus $887 million in 1985, explicitly contingent on IBM entering; these are period forecasts, not actual results.",
-    "confidence": "exact-date",
+    "confidence": "same-month",
     "sourceRefs": [
-      0
+      7
     ]
   },
   "worldAnchor": {

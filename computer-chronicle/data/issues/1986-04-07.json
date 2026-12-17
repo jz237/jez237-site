@@ -1,0 +1,379 @@
+{
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "aged newsprint, column rules, slight ink bleed"
+  },
+  "currentDate": "2026-12-17",
+  "historicDate": "1986-04-07",
+  "displayDate": "Week of April 7-13, 1986",
+  "edition": "Issue 193 - Weekly 1986 Computer & Culture Chronicle",
+  "sources": [
+    {
+      "title": "atari",
+      "url": "https://www.atarimagazines.com/compute/issue71/electronics_show.php",
+      "date": "1986-04 (cover month)"
+    },
+    {
+      "title": "paint",
+      "url": "https://www.atarimagazines.com/compute/issue71/review_deluxe_paint.php",
+      "date": "1986-04 (cover month)"
+    },
+    {
+      "title": "epyx",
+      "url": "https://www.atarimagazines.com/compute/issue71/news_products_epyx_games.php",
+      "date": "1986-04 (cover month)"
+    },
+    {
+      "title": "silent",
+      "url": "https://www.atarimagazines.com/compute/issue71/review_silent_service.php",
+      "date": "1986-04 (cover month)"
+    },
+    {
+      "title": "modem",
+      "url": "https://www.atarimagazines.com/compute/issue71/ibm_pc.php",
+      "date": "1986-04 (cover month)"
+    },
+    {
+      "title": "joke",
+      "url": "https://www.atarimagazines.com/compute/issue71/telecomputing.php",
+      "date": "1986-04 (cover month)"
+    },
+    {
+      "title": "video",
+      "url": "https://www.atarimagazines.com/compute/issue71/new_technologies.php",
+      "date": "1986-04 (cover month)"
+    },
+    {
+      "title": "ibm",
+      "url": "https://www.latimes.com/archives/la-xpm-1986-04-03-fi-2834-story.html",
+      "date": "1986-04-03"
+    },
+    {
+      "title": "chart",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-12/",
+      "date": "1986-04-12"
+    },
+    {
+      "title": "film",
+      "url": "https://boxofficehistory.com/weekend/1986-15",
+      "date": "1986-04-11/1986-04-13"
+    },
+    {
+      "title": "scene",
+      "url": "https://illm.blogspot.com/1986/04/sa-arbetar-piraterna.html",
+      "date": "1986-04 attributed original; later transcription"
+    },
+    {
+      "title": "halley",
+      "url": "https://www.latimes.com/archives/la-xpm-1986-04-11-mn-3851-story.html",
+      "date": "1986-04-11"
+    },
+    {
+      "title": "scan",
+      "url": "https://archive.org/details/1986-04-compute-magazine",
+      "date": "1986-04 (cover month)"
+    },
+    {
+      "title": "ocr",
+      "url": "https://archive.org/stream/1986-04-compute-magazine/Compute_Issue_071_1986_Apr_djvu.txt",
+      "date": "1986-04 (cover month)"
+    }
+  ],
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 193 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of April 7-13, 1986",
+    "price": "75 cents"
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-04-07.jpg",
+    "alt": "Computer Chronicle for April 7-13, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "visualProfile": {
+    "tone": "Warm aged newsprint, red and blue headers, dense newspaper columns",
+    "motifs": [
+      "Winter Games on Amiga and Atari ST",
+      "Rogue dungeon",
+      "IBM portable"
+    ],
+    "layout": "Gaming lead; spring announcements, not exact-week launches. Music is verified number one only; games are selections not sales ranks."
+  },
+  "layoutPlan": {
+    "leadPlacement": "Epyx games large halftone",
+    "secondaryRail": "Verbatim feature headlines and fixed page jump lines"
+  },
+  "lead": {
+    "headline": "Epyx brings Winter Games, Rogue and Apshai to the new machines",
+    "dek": "April COMPUTE!, page 119, says Amiga and Atari ST versions of three Epyx games will be available this spring.",
+    "body": [
+      "April COMPUTE!, page 119, says Amiga and Atari ST versions of three Epyx games will be available this spring.",
+      "Winter Games supports up to eight competitors across seven Winter Olympics events.",
+      "Rogue adapts the campus mainframe adventure tradition for microcomputers.",
+      "Temple of Apshai Trilogy offers 1,400 chambers and enhanced high-resolution graphics.",
+      "Expected retail range for both platforms: $19–$39. Exact release dates are not provided."
+    ],
+    "confidence": "same-month",
+    "sourceRefs": [
+      2
+    ]
+  },
+  "stories": [
+    {
+      "headline": "IBM joins the laptop race—and cuts desktop prices",
+      "dek": "Donna K. H. Walters reported April 3 that IBM unveiled the PC Convertible on Wednesday, April 2.",
+      "body": [
+        "Donna K. H. Walters reported April 3 that IBM unveiled the PC Convertible on Wednesday, April 2.",
+        "Price $1,995; 256KB RAM; two 720KB 3½-inch drives; weight less than 13 pounds; detachable LCD for desktop monitor use.",
+        "Store availability was expected in May, not immediate shipment.",
+        "IBM also upgraded AT and XT models and cut many PC-product prices 5–25 percent.",
+        "Production of the older Portable PC was being discontinued.",
+        "Analysts attributed desktop moves to pressure from lower-priced, faster compatibles. Infocorp forecast $2.5 billion in 1986 portable sales versus $887 million in 1985, explicitly contingent on IBM entering."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        7
+      ]
+    },
+    {
+      "headline": "Atari makes the megabyte a sub-$1,000 proposition",
+      "dek": "Tom R. Halfhill reports the 1040ST has 1,024K RAM, built-in double-sided 3½-inch disk drive, internal power supply and TOS in ROM.",
+      "body": [
+        "Tom R. Halfhill reports the 1040ST has 1,024K RAM, built-in double-sided 3½-inch disk drive, internal power supply and TOS in ROM.",
+        "Suggested package prices: $999.95 monochrome, $1,199.95 RGB color. Sold through computer dealers.",
+        "ST interfaces include MIDI in/out, RS-232, parallel and disk interfaces; GEM retained.",
+        "520ST monochrome and color packages drop $100 to $699 and $899 and move toward mass-market distribution.",
+        "Report estimates at least 100,000 520ST sales worldwide through Christmas; attribute estimates, not audited figures.",
+        "Writer says information was current at mid-January; the April cover date is not evidence of an April hardware launch."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "headline": "DeluxePaint gives Amiga artists color—and a memory bill",
+      "dek": "Electronic Arts publishes Dan Silva’s DeluxePaint. Reviewer Lee Noel tests its graphics and limitations.",
+      "body": [
+        "Electronic Arts publishes Dan Silva’s DeluxePaint. Reviewer Lee Noel tests its graphics and limitations.",
+        "256K minimum, 512K recommended; 320×200 supports 32 colors from 4,096. 640×200 and 640×400 support 16 colors.",
+        "Features include custom brushes, rotation, scaling, color cycling, blending, zoom, grid and symmetry tools.",
+        "Reviewer finds 320×200 the most practical mode; high resolution slows markedly and 640×400 flickers. A 512K machine swaps modules from disk in that mode.",
+        "Manual criticized for incompleteness; data disks must be prepared outside the program.",
+        "Introductory price $79.95; regular price $99.95. Not a newly released product this week."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "editorNote": "Spring games head toward the new machines; April magazine coverage surveys the shelves.",
+  "morningLine": "The dungeon and the ski slope beckon.",
+  "computerItems": [
+    {
+      "title": "Winter Games / Rogue / Temple of Apshai Trilogy",
+      "summary": "Amiga and ST spring versions announced; expected $19–$39.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Silent Service",
+      "summary": "MicroProse simulation reviewed this month; $34.95–$39.95 by version.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "title": "Atari 1040ST",
+      "summary": "1MB, integrated double-sided drive, $999.95 monochrome package; January CES news reviewed in April.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "title": "IBM PC Convertible",
+      "summary": "April 2 announcement; $1,995, 256KB, twin 720KB disks; May availability expected.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        7
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "DeluxePaint",
+      "detail": "Dan Silva / Electronic Arts; $79.95 introductory, $99.95 regular.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "name": "Managing the Market",
+      "detail": "MECA $79.95 program downloads Dow Jones quotations into Managing Your Money portfolios and exports Lotus-readable files.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        4
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Computer Games — spring selections, not sales ranks",
+      "items": [
+        "Winter Games",
+        "Rogue",
+        "Temple of Apshai Trilogy",
+        "Silent Service"
+      ],
+      "sourceRefs": [
+        2,
+        3
+      ]
+    },
+    {
+      "label": "Top 5 Movies — April 11-13 weekend",
+      "items": [
+        "The Money Pit",
+        "Police Academy 3: Back in Training",
+        "Band of the Hand",
+        "Gung Ho",
+        "Off Beat"
+      ],
+      "sourceRefs": [
+        9
+      ]
+    }
+  ],
+  "musicChart": [
+    {
+      "chart": "Billboard Album Rock Tracks (archive labels Mainstream Rock Airplay)",
+      "chartDate": "1986-04-12",
+      "rank": 1,
+      "title": "Why Can't This Be Love",
+      "artist": "Van Halen",
+      "facts": [
+        "Second week at No. 1; fifth week on chart."
+      ],
+      "confidence": "same-week",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-12/"
+      ],
+      "song": "Why Can't This Be Love",
+      "sourceRefs": [
+        8
+      ]
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Atari 520ST packages",
+      "price": "$699 monochrome or $899 color suggested retail.",
+      "note": "Period coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "item": "DeluxePaint introductory versus regular price",
+      "price": "$79.95 introductory / $99.95 regular, not a verified expiration date.",
+      "note": "Period coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Silent Service puts the captain at every station",
+      "summary": "April COMPUTE! reviews the MicroProse submarine simulation; disk required, joystick recommended. Prices range from $34.95 to $39.95 by version.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    }
+  ],
+  "periodAd": {
+    "headline": "DeluxePaint: an Amiga canvas",
+    "summary": "Dan Silva / Electronic Arts; $79.95 introductory, $99.95 regular.",
+    "tagline": "Brushes without the cleanup.",
+    "sourceRefs": [
+      1
+    ]
+  },
+  "market": {
+    "headline": "IBM tests the portable market",
+    "summary": "Infocorp projected portable-market sales of $2.5 billion in 1986 versus $887 million in 1985, explicitly contingent on IBM entering; these are period forecasts, not actual results.",
+    "confidence": "same-month",
+    "sourceRefs": [
+      7
+    ]
+  },
+  "worldAnchor": {
+    "headline": "Halley passes Earth",
+    "summary": "Lee Dye’s April 11 report places closest approach at 1:44 p.m. Pacific on Thursday April 10, about 39 million miles away. Article distinguishes universal-date April 11 from local Thursday. International Halley Watch brings together astronomers from 47 countries.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      11
+    ]
+  },
+  "gadgetWatch": {
+    "headline": "Toshiba and Polaroid aim to print the TV picture",
+    "summary": "Selby Bateman’s April feature describes a jointly announced instant video film recorder with digital freeze-field capture, NTSC input, optional RGB input, color preview and prints or slides with the appropriate camera. Expected by midyear; no verified price or April launch day.",
+    "confidence": "same-month",
+    "sourceRefs": [
+      6
+    ]
+  },
+  "bbsNote": {
+    "headline": "Stock quotes, social forums and multiplayer games on the phone line",
+    "summary": "Real April material is in the IBM column and CompuServe advertisement, not the satirical Telecomputing Today column. Posts below are editorial research notes, not fabricated historical BBS messages.",
+    "posts": [
+      {
+        "topic": "Portfolio automation",
+        "platform": "Dow Jones News/Retrieval / IBM PC",
+        "text": "Donald B. Trivette describes MECA Managing the Market ($79.95), compatibility with Hayes and other modems, and Lotus-readable output. His own dozen-stock weekday updates after 6 p.m. cost less than $10 monthly; this is a personal bill, not a general tariff."
+      },
+      {
+        "topic": "Community services",
+        "platform": "CompuServe",
+        "text": "April advertisement promotes email, national bulletin boards, SIG forums, multichannel CB simulation, news, shopping, banking and games. Attribute promotional claims to CompuServe."
+      },
+      {
+        "topic": "Modem-play background",
+        "platform": "CompuServe / PC Pursuit",
+        "text": "March column by Arlan R. Levitan describes MegaWars III for up to 100 players and a 1200-bps transcontinental COMM-BAT session over PC Pursuit. Background only; no April release claim."
+      }
+    ],
+    "sourceRefs": [
+      4,
+      13
+    ]
+  },
+  "curiosity": {
+    "headline": "A modem that knows the BBS is boring",
+    "summary": "A genuine period joke—not a genuine peripheral.",
+    "detail": "April COMPUTE! Telecomputing Today invents a Kreskin 2400 that senses an uninteresting BBS before dialing and executes an infinite loop in 37 seconds. Suitable only as an explicitly attributed April Fool’s humor item.",
+    "sourceRefs": [
+      5
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "Exact-week computing coverage remains thin; all primary computing stories here are honestly marked same-month. IBM announcement predates this week.",
+      "Only Billboard rock No. 1 verified; do not invent remaining rankings. Modern chart-page methodology boilerplate is not evidence of 1986 electronic monitoring.",
+      "Macintosh 512Ke and Macintosh discontinuation dates were not established within April 7–13; omit rather than import later April events.",
+      "No era-defining event verified for this week; omit milestone.",
+      "Underground transcription supplies period attribution but not independently verified original pagination."
+    ]
+  }
+}
