@@ -2,123 +2,256 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Website Demos — Page 2 — Jez237</title>
-<meta name="description" content="A growing collection of interactive experiments from the Jez237 workbench. Explore, inspect, and take a working demo for a spin.">
+<title>Interactive 3D Lab — Page 2 — Jez237</title>
+<meta name="description" content="Explore 3D aquariums, engines, anatomy, interactive films and simulations in your browser. Search the Jez237 collection by topic and controls.">
 <link rel="canonical" href="https://jez237.com/demos/page-2">
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/demos.css?v=20261124-light-theme">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0f14">
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=5e2f180f8ef7" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
-  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
-  <meta name="theme-color" content="#0b0f14" />
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CollectionPage", "@id": "https://jez237.com/demos/#page", "url": "https://jez237.com/demos/", "name": "Website Demos — Jez237", "description": "A growing collection of interactive experiments from the Jez237 workbench. Explore, inspect, and take a working demo for a spin.", "isPartOf": {"@id": "https://jez237.com/#website"}, "author": {"@id": "https://jez237.com/#person"}, "inLanguage": "en"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Jez237", "item": "https://jez237.com/"}, {"@type": "ListItem", "position": 2, "name": "Website Demos", "item": "https://jez237.com/demos/"}]}]}</script>
+<link rel="stylesheet" href="assets/demos.css?v=20261217">
+<script type="module" src="assets/gallery.mjs?v=20261217"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://jez237.com/demos/page-2#page","url":"https://jez237.com/demos/page-2","name":"Interactive 3D Lab — Page 2 — Jez237","description":"Explore 3D aquariums, engines, anatomy, interactive films and simulations in your browser. Search the Jez237 collection by topic and controls.","isPartOf":{"@id":"https://jez237.com/#website"},"author":{"@id":"https://jez237.com/#person"},"inLanguage":"en"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Jez237","item":"https://jez237.com/"},{"@type":"ListItem","position":2,"name":"Interactive 3D Lab","item":"https://jez237.com/demos/"}]}]}</script>
 </head><body>
 <a class="skip" href="#experiments">Skip to demos</a>
 <div class="workbench">
 <aside class="rail">
-<a class="brand" href="../">Jez237<span>THE WEB WORKBENCH</span></a>
-<p class="rail-note">A corner of the internet<br>for things worth making.</p>
+<a class="brand" href="../">Jez237</a>
+<button type="button" data-all-sections hidden>All sections</button>
 <nav class="side-nav" data-site-menu data-active="demos" data-base="../" aria-label="Site sections"></nav>
-<a class="rail-home" href="../">← Home Base</a>
 </aside>
 <main>
-<header class="masthead"><span><i class="signal"></i> WORKBENCH / DEMOS</span><a href="https://github.com/jz237/jez237-site/tree/main/demos">THE COLLECTION ON GITHUB ↗</a></header>
-<section class="intro" aria-labelledby="title">
-<div><p class="eyebrow">IDEAS, BROUGHT TO LIFE</p><h1 id="title">Website <em>demos.</em></h1><p class="deck">A place for curious builds and hands-on experiments.<br> Open one up. Look closer. See what makes it work.</p></div>
-<div class="collection-count"><strong data-demo-count>38</strong><span>IN THE<br>COLLECTION</span></div>
-</section>
-<section id="experiments" aria-label="Interactive demo collection">
-<div class="collection-heading"><h2>On the workbench</h2><span>EXPLORE / INTERACT / INSPECT</span></div>
+<header class="intro">
+  <div>
+    <h1>Interactive <em>3D Lab</em></h1>
+    <p>Take apart a <a href="v8-engine/">V8 engine</a>, explore the <a href="anatomy-studio/">human body</a> or step inside a <a href="model-s-studio/">Model S</a>.</p>
+  </div>
+  <svg class="layers" aria-hidden="true" width="162" height="118" viewBox="0 0 162 118" fill="none" stroke="currentColor" stroke-linejoin="round">
+    <path d="M29 32v52m104-52v52M81 6v107" stroke-dasharray="2 4" opacity=".65"/>
+    <g fill="currentColor" fill-opacity=".13">
+      <path d="m29 84 52-26 52 26-52 26z"/>
+      <path d="m29 58 52-26 52 26-52 26z"/>
+      <path d="M29 32 81 6l52 26-52 26z"/>
+    </g>
+    <path d="m55 19 52 26M55 45l52-26M22 53l-6-3m124 3 6-3M22 89l-6 3m124-3 6 3" opacity=".75"/>
+    <path d="M118 9v10m-5-5h10M7 64v8m-4-4h8m128 33v10m-5-5h10" stroke-width="1.5"/>
+  </svg>
+</header>
+<section id="experiments" aria-label="Interactive demos" tabindex="-1">
+<!-- FILTERS START -->
+<form id="filters" role="search" aria-label="Search the entire lab" hidden>
+  <label class="search-box">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 37 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+  </label>
+  <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
+  <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
+</form>
+<!-- FILTERS END -->
+<p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
+<div class="result-bar">
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 11–20 of 37</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
-  <p class="page-summary">Demos 11–20 of 38 · Page 2 of 4</p>
-  <div class="page-links"><a href="./#experiments" rel="prev">← Previous</a>
+  <a href="./#experiments" rel="prev" aria-label="Previous page">←</a>
   <a href="./#experiments" aria-label="Page 1">1</a><span aria-current="page" aria-label="Page 2">2</span><a href="page-3#experiments" aria-label="Page 3">3</a><a href="page-4#experiments" aria-label="Page 4">4</a>
-  <a href="page-3#experiments" rel="next">Next →</a></div></nav>
+  <a href="page-3#experiments" rel="next" aria-label="Next page">→</a></nav>
 <!-- PAGINATION TOP END -->
-<div class="demo-grid">
+</div>
+<div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
+<div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured">
-  <a class="preview" href="voxel-engine/" aria-label="Open Voxel Engine"><span class="preview-label">EXPERIMENT / 033</span><img src="assets/voxel-engine.jpg" width="1280" height="800" alt="Voxel town with buildings, roads and a destruction-tool belt" fetchpriority="high"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D · Destruction sandbox</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>Voxel Engine</h2><p class="description">A town made of 10 cm voxels. Break buildings, drive vehicles and bring entire structures down in this standalone copy of @mattshumer’s Voxel Engine on Spawn.</p>
-  <ul class="features"><li>Eight scenes, from town streets to castle keeps</li><li>Destructible buildings and physics-driven debris</li><li>Tools, vehicles, objectives and replays</li><li>Keyboard, gamepad and touch controls</li></ul>
-  <div class="actions"><a class="primary" href="voxel-engine/">Launch demo <span aria-hidden="true">→</span></a><a href="https://github.com/jz237/jez237-site/tree/main/demos/voxel-engine">View source ↗</a></div>
-  <p class="compatibility">Original by @mattshumer on Spawn · Modern browser required · Heavy destruction can be demanding on phones.</p><div class="facts"><span>Self-hosted</span><span>WebGL2 + WebAssembly</span><span>v1.0.1</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="aquarium-filtration/" aria-label="Open Aquarium Filtration"><span class="preview-label">EXPERIMENT / 032</span><img src="assets/moving-bed-studio.jpg" width="1440" height="900" alt="Cutaway biological filter with animated carriers, one of eleven detailed interactive filtration studies" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D · Interactive filter collection</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>Aquarium Filtration</h2><p class="description">One collection for all eleven filter studies: inline ultraviolet treatment, water-driven Bio-Wheel biology, automatic fleece rolling, marine protein skimming, fluidized sand, drum screening, moving-bed biology, wet/dry trickle, AquaClear hang-on-back, FiltoClear pond canister and reef-sump filtration. Open the machinery, follow the water and explore the biology.</p>
-  <ul class="features"><li>Eleven complete interactive filter demos</li><li>Exploded assemblies &amp; close-up mechanisms</li><li>Animated water paths &amp; operating experiments</li><li>Biology, maintenance &amp; guided explanations</li></ul>
-  <div class="actions"><a class="primary" href="aquarium-filtration/">Launch demo <span aria-hidden="true">→</span></a><a href="https://github.com/jz237/jez237-site/tree/main/demos/aquarium-filtration">View source ↗</a></div>
-  <p class="compatibility">Collection gallery · Interactive studies require WebGL · Existing direct demo links preserved</p><div class="facts"><span>Aquarium, reef &amp; pond</span><span>Eleven filter studies</span><span>Mouse, touch &amp; keyboard</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="reef-aquarium/" aria-label="Open The Living Reef"><span class="preview-label">EXPERIMENT / 022</span><img src="assets/reef-aquarium.jpg" width="1440" height="900" alt="The 3D reef aquarium: two coral-covered live rock islands in blue-lit water, a sand channel between them, with tangs, clownfish and a school of anthias" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D · Living systems</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>The Living Reef</h2><p class="description">Explore a living coral reef in 3D. Orbit the rimless tank, watch reef fish graze, school and shelter among branching corals, plate corals and swaying anemones, and add or remove fish of your own. Feed the tank, switch to blue-hour light, or open the water chemistry lab.</p>
-  <ul class="features"><li>Drag to orbit &amp; zoom</li><li>Add &amp; remove fish</li><li>Feed fish &amp; blue-hour light</li><li>Identify corals &amp; fish</li></ul>
-  <div class="actions"><a class="primary" href="reef-aquarium/">Launch demo <span aria-hidden="true">→</span></a><a href="https://github.com/jz237/jez237-site/tree/main/scripts/rotatable-aquascape/reef">View source ↗</a></div>
-  <p class="compatibility">WebGL 2 · Desktop &amp; touch · Artistic reef study</p><div class="facts"><span>22 fish at launch</span><span>14 species</span><span>Mouse &amp; touch</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="v8-engine/" aria-label="Open V8 Engine Laboratory"><span class="preview-label">EXPERIMENT / 001</span><img src="assets/v8-engine-cover-20261006.webp" width="1536" height="1024" alt="Illustrated cutaway V8 engine with exposed pistons and crankshaft, metallic finishes and dramatic studio lighting" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D · Mechanics</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>V8 Engine Laboratory</h2><p class="description">Eight cylinders. One synchronized machine. Slice through a working cross-plane V8 and follow the motion from ignition to crankshaft.</p>
-  <ul class="features"><li>Cutaway &amp; exploded views</li><li>Clickable components</li><li>Guided walkthrough</li><li>Motion charts</li></ul>
-  <div class="actions"><a class="primary" href="v8-engine/">Launch demo <span aria-hidden="true">→</span></a><a href="https://github.com/jz237/jez237-site/tree/main/scripts/v8-engine">View source ↗</a></div>
-  <p class="compatibility">WebGL 2 · Desktop &amp; mobile · Idealized teaching model · Illustrated cover</p><div class="facts"><span>8 cylinders</span><span>16 valves</span><span>720° cycle</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="skynet-3d/" aria-label="Open Cyberdyne Systems · SKYNET"><span class="preview-label">EXPERIMENT / 002</span><img src="assets/skynet.webp" width="1100" height="579" alt="Chrome and red Cyberdyne Systems Skynet concept artwork that inspired the interactive sculpture" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D · Sci-fi sculpture</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>Cyberdyne Systems · SKYNET</h2><p class="description">Chrome armor. A glowing neural core. Explore an animated Cyberdyne Systems sculpture with mechanical rings, cinematic lighting, and a living network of signals.</p>
-  <ul class="features"><li>Drag to orbit</li><li>Cinematic intro</li><li>Adjustable glow</li><li>Fullscreen showcase</li></ul>
-  <div class="actions"><a class="primary" href="skynet-3d/">Launch demo <span aria-hidden="true">→</span></a><a href="https://github.com/jz237/jez237-site/tree/main/demos/skynet-3d">View source ↗</a></div>
-  <p class="compatibility">Desktop &amp; mobile · Interactive sculpture · Preview shows concept artwork</p><div class="facts"><span>Procedural 3D</span><span>Animated neural core</span><span>Mouse &amp; touch</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="fluid-lab/" aria-label="Open Fluid Lab"><span class="preview-label">EXPERIMENT / 003</span><img src="assets/fluid-lab.svg" width="1100" height="579" alt="Illustrated cyan, violet and pink currents swirling across a dark background" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>WebGL · Fluid simulation</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>Fluid Lab</h2><p class="description">Stir color into motion. Paint flowing dye, build swirling currents, and explore a real-time fluid simulation with hands-on controls.</p>
-  <ul class="features"><li>Drag to stir</li><li>Touch controls</li><li>Pressure &amp; vorticity</li><li>Bloom &amp; dye settings</li></ul>
-  <div class="actions"><a class="primary" href="fluid-lab/">Launch demo <span aria-hidden="true">→</span></a><a href="https://github.com/jz237/jez237-site/tree/main/demos/fluid-lab">View source ↗</a></div>
-  <p class="compatibility">WebGL · Desktop &amp; mobile · Interactive fluid sandbox</p><div class="facts"><span>GPU simulation</span><span>Live controls</span><span>Mouse &amp; touch</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="philadelphia-relief/" aria-label="Open Philadelphia Relief Diorama"><span class="preview-label">EXPERIMENT / 004</span><img src="assets/philadelphia-city-hall-20261015.webp" width="2141" height="1227" alt="Philadelphia City Hall and the Center City skyline in the map&#39;s photographic 3D view" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D · Geography</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>Philadelphia Relief Diorama</h2><p class="description">The Delaware Valley, in miniature. Explore wooded ridges and two rivers, then zoom seamlessly into photographic 3D buildings and streets. One map, from regional relief to neighborhood detail.</p>
-  <ul class="features"><li>Diorama to photographic 3D</li><li>Continuous zoom and place search</li><li>Guided tours and saved views</li><li>Historical and flood map layers</li></ul>
-  <div class="actions"><a class="primary" href="philadelphia-relief/">Launch demo <span aria-hidden="true">→</span></a><a href="https://github.com/jz237/jez237-site/tree/main/demos/philadelphia-relief">View source ↗</a></div>
-  <p class="compatibility">WebGL 2 · Desktop &amp; mobile · Real elevation and Google photographic 3D via Cesium · Imagery streams on approach</p><div class="facts"><span>Real elevation data</span><span>Delaware Valley</span><span>Mouse &amp; touch</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="defender-exhibit/" aria-label="Open Defender, Robotron &amp; Joust — Inside the Arcade"><span class="preview-label">EXPERIMENT / 005</span><img src="assets/defender-exhibit.webp" width="1100" height="579" alt="Live exploded Defender exhibit with a detailed cabinet and autonomous space battle on its CRT" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D · Arcade preservation</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>Defender, Robotron &amp; Joust — Inside the Arcade</h2><p class="description">Explore three arcade cabinets after closing. Click Defender, Robotron or Joust to bring it forward, separate its assemblies, trace the circuits and watch autonomous battles with original sprites and sounds.</p>
-  <ul class="features"><li>Hero, exploded &amp; organs-and-vessels views</li><li>Defender, Robotron &amp; Joust displays</li><li>Machine-specific guided tours</li><li>CRT close-up watch mode</li></ul>
-  <div class="actions"><a class="primary" href="defender-exhibit/">Launch demo <span aria-hidden="true">→</span></a><a href="https://github.com/jz237/jez237-site/tree/main/scripts/defender-exhibit">View source ↗</a></div>
-  <p class="compatibility">WebGL · Desktop &amp; mobile · Interpretive model · Preview captured from the live exhibit</p><div class="facts"><span>13 assemblies</span><span>Original game sprites &amp; sound</span><span>Automatic combat &amp; rescues</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="rotatable-aquascape/" aria-label="Open The Living Aquascape"><span class="preview-label">EXPERIMENT / 006</span><img src="assets/rotatable-aquascape.jpg" width="1100" height="579" alt="Actual 3D aquarium with a tetra school, branching driftwood, red and green plants, and a winding sand path" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D &amp; photographic · Living systems</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>The Living Aquascape</h2><p class="description">Explore a planted aquarium in 3D: orbit the glass tank, follow a school of cardinal tetras and watch flowing plants and rippling water. Switch to the photographic aquarium to explore its ecosystem, circulation and leaf details.</p>
-  <ul class="features"><li>Drag to orbit &amp; zoom</li><li>Feed fish &amp; change lighting</li><li>Photographic aquarium option</li><li>Ecosystem &amp; macro exploration</li></ul>
-  <div class="actions"><a class="primary" href="rotatable-aquascape/">Launch demo <span aria-hidden="true">→</span></a><a href="living-aquascape/">Photographic aquarium</a><a href="https://github.com/jz237/jez237-site/tree/main/scripts/rotatable-aquascape">View source ↗</a></div>
-  <p class="compatibility">WebGL 2 · Desktop &amp; touch · Switch views inside the aquarium</p><div class="facts"><span>3D by default</span><span>Two aquarium views</span><span>Mouse &amp; touch</span></div></div>
-  </article>
-<article class="demo-card">
-  <a class="preview" href="model-s-studio/" aria-label="Open Model S Studio"><span class="preview-label">EXPERIMENT / 007</span><img src="assets/model-s-studio.jpg" width="1100" height="579" alt="Actual Model S Studio showing a silver Tesla Model S Plaid with separated body panels, glass, wheels, cabin surfaces and an added schematic battery" loading="lazy"><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>3D · Electric vehicle</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>Model S Studio</h2><p class="description">Explore a silver Model S Plaid in 308 selectable pieces, then take the driver’s seat. Take a guided tour, inspect four interior close-ups, try the interactive display and discover the schematic battery anatomy.</p>
-  <ul class="features"><li>All 308 pieces on one board</li><li>Driver’s seat &amp; interactive display</li><li>Layered schematic battery anatomy</li><li>Infographic, manual &amp; technical reference</li></ul>
-  <div class="actions"><a class="primary" href="model-s-studio/">Launch demo <span aria-hidden="true">→</span></a><a href="model-s-studio/tour">Take the guided tour</a><a href="https://github.com/jz237/jez237-site/tree/main/demos/model-s-studio">View source ↗</a></div>
-  <p class="compatibility">WebGL 2 · Desktop &amp; mobile · Artist model by 3D Hawk, CC BY 4.0 · Preview captured from the running demo</p><div class="facts"><span>Tesla Model S Plaid</span><span>308 visual pieces</span><span>Mouse &amp; touch</span></div></div>
-  </article>
+<article class="demo-card featured" data-id="032">
+  <a class="preview" href="aquarium-filtration/" tabindex="-1"><img src="assets/moving-bed-studio.jpg" width="1440" height="900" alt="Cutaway biological filter with animated carriers, one of eleven detailed interactive filtration studies" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Interactive filter collection</span><span aria-hidden="true">№ 032</span></div>
+    <h2>Aquarium Filtration</h2>
+    <p class="description">Take apart eleven aquarium and pond filters. Trace the water through each machine and see how it stays clean.</p>
+    <p class="requirements">Touch · Keyboard</p>
+    <div class="actions">
+      <a class="primary" href="aquarium-filtration/" aria-label="Launch Aquarium Filtration">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Aquarium Filtration</span></summary>
+      <p>One collection for all eleven filter studies: inline ultraviolet treatment, water-driven Bio-Wheel biology, automatic fleece rolling, marine protein skimming, fluidized sand, drum screening, moving-bed biology, wet/dry trickle, AquaClear hang-on-back, FiltoClear pond canister and reef-sump filtration. Open the machinery, follow the water and explore the biology.</p>
+      <ul><li>Eleven complete interactive filter demos</li><li>Exploded assemblies &amp; close-up mechanisms</li><li>Animated water paths &amp; operating experiments</li><li>Biology, maintenance &amp; guided explanations</li></ul>
+      <p>Collection gallery · Interactive studies require WebGL · Existing direct demo links preserved</p><p>Aquarium, reef &amp; pond · Eleven filter studies · Mouse, touch &amp; keyboard</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/aquarium-filtration">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="022">
+  <a class="preview" href="reef-aquarium/" tabindex="-1"><img src="assets/reef-aquarium.jpg" width="1440" height="900" alt="The 3D reef aquarium: two coral-covered live rock islands in blue-lit water, a sand channel between them, with tangs, clownfish and a school of anthias" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Living systems</span><span aria-hidden="true">№ 022</span></div>
+    <h2>The Living Reef</h2>
+    <p class="description">Stock a coral reef, feed the shoal and switch to blue-hour lighting. The chemistry lab lets you test the water.</p>
+    <p class="requirements">Touch</p>
+    <div class="actions">
+      <a class="primary" href="reef-aquarium/" aria-label="Launch The Living Reef">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for The Living Reef</span></summary>
+      <p>Explore a living coral reef in 3D. Orbit the rimless tank, watch reef fish graze, school and shelter among branching corals, plate corals and swaying anemones, and add or remove fish of your own. Feed the tank, switch to blue-hour light, or open the water chemistry lab.</p>
+      <ul><li>Drag to orbit &amp; zoom</li><li>Add &amp; remove fish</li><li>Feed fish &amp; blue-hour light</li><li>Identify corals &amp; fish</li></ul>
+      <p>WebGL 2 · Desktop &amp; touch · Artistic reef study</p><p>22 fish at launch · 14 species · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/rotatable-aquascape/reef">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="001">
+  <a class="preview" href="v8-engine/" tabindex="-1"><img src="assets/v8-engine-cover-20261006.webp" width="1536" height="1024" alt="Illustrated cutaway V8 engine with exposed pistons and crankshaft, metallic finishes and dramatic studio lighting" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Mechanics</span><span aria-hidden="true">№ 001</span></div>
+    <h2>V8 Engine Laboratory</h2>
+    <p class="description">Eight cylinders. One synchronized machine. Slice through a working cross-plane V8 and follow the motion from ignition to crankshaft.</p>
+    <p class="requirements">Touch</p>
+    <div class="actions">
+      <a class="primary" href="v8-engine/" aria-label="Launch V8 Engine Laboratory">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for V8 Engine Laboratory</span></summary>
+      <ul><li>Cutaway &amp; exploded views</li><li>Clickable components</li><li>Guided walkthrough</li><li>Motion charts</li></ul>
+      <p>WebGL 2 · Desktop &amp; mobile · Idealized teaching model · Illustrated cover</p><p>8 cylinders · 16 valves · 720° cycle</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/v8-engine">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="002">
+  <a class="preview" href="skynet-3d/" tabindex="-1"><img src="assets/skynet.webp" width="1100" height="579" alt="Chrome and red Cyberdyne Systems Skynet concept artwork that inspired the interactive sculpture" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Sci-fi sculpture</span><span aria-hidden="true">№ 002</span></div>
+    <h2>Cyberdyne Systems · SKYNET</h2>
+    <p class="description">Chrome armor. A glowing neural core. Explore an animated Cyberdyne Systems sculpture with mechanical rings, cinematic lighting, and a living network of signals.</p>
+    <p class="requirements">Touch</p>
+    <div class="actions">
+      <a class="primary" href="skynet-3d/" aria-label="Launch Cyberdyne Systems · SKYNET">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Cyberdyne Systems · SKYNET</span></summary>
+      <ul><li>Drag to orbit</li><li>Cinematic intro</li><li>Adjustable glow</li><li>Fullscreen showcase</li></ul>
+      <p>Desktop &amp; mobile · Interactive sculpture · Preview shows concept artwork</p><p>Procedural 3D · Animated neural core · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/skynet-3d">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="003">
+  <a class="preview" href="fluid-lab/" tabindex="-1"><img src="assets/fluid-lab.svg" width="1100" height="579" alt="Illustrated cyan, violet and pink currents swirling across a dark background" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Fluid simulation</span><span aria-hidden="true">№ 003</span></div>
+    <h2>Fluid Lab</h2>
+    <p class="description">Stir color into motion. Paint flowing dye, build swirling currents, and explore a real-time fluid simulation with hands-on controls.</p>
+    <p class="requirements">Touch · Keyboard</p>
+    <div class="actions">
+      <a class="primary" href="fluid-lab/" aria-label="Launch Fluid Lab">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Fluid Lab</span></summary>
+      <ul><li>Drag to stir</li><li>Touch controls</li><li>Pressure &amp; vorticity</li><li>Bloom &amp; dye settings</li></ul>
+      <p>WebGL · Desktop &amp; mobile · Interactive fluid sandbox</p><p>GPU simulation · Live controls · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/fluid-lab">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="004">
+  <a class="preview" href="philadelphia-relief/" tabindex="-1"><img src="assets/philadelphia-city-hall-20261015.webp" width="2141" height="1227" alt="Philadelphia City Hall and the Center City skyline in the map&#39;s photographic 3D view" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Geography</span><span aria-hidden="true">№ 004</span></div>
+    <h2>Philadelphia Relief Diorama</h2>
+    <p class="description">Follow the rivers across the Delaware Valley, then zoom all the way down to street level in photographic 3D.</p>
+    <p class="requirements">Touch · Keyboard</p>
+    <div class="actions">
+      <a class="primary" href="philadelphia-relief/" aria-label="Launch Philadelphia Relief Diorama">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Philadelphia Relief Diorama</span></summary>
+      <p>The Delaware Valley, in miniature. Explore wooded ridges and two rivers, then zoom seamlessly into photographic 3D buildings and streets. One map, from regional relief to neighborhood detail.</p>
+      <ul><li>Diorama to photographic 3D</li><li>Continuous zoom and place search</li><li>Guided tours and saved views</li><li>Historical and flood map layers</li></ul>
+      <p>WebGL 2 · Desktop &amp; mobile · Real elevation and Google photographic 3D via Cesium · Imagery streams on approach</p><p>Real elevation data · Delaware Valley · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/philadelphia-relief">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="005">
+  <a class="preview" href="defender-exhibit/" tabindex="-1"><img src="assets/defender-exhibit.webp" width="1100" height="579" alt="Live exploded Defender exhibit with a detailed cabinet and autonomous space battle on its CRT" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Arcade preservation</span><span aria-hidden="true">№ 005</span></div>
+    <h2>Defender, Robotron &amp; Joust — Inside the Arcade</h2>
+    <p class="description">Pull apart three arcade cabinets, trace their circuits and watch the games play themselves with original sprites and sound.</p>
+    <p class="requirements">Touch</p>
+    <div class="actions">
+      <a class="primary" href="defender-exhibit/" aria-label="Launch Defender, Robotron &amp; Joust — Inside the Arcade">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Defender, Robotron &amp; Joust — Inside the Arcade</span></summary>
+      <p>Explore three arcade cabinets after closing. Click Defender, Robotron or Joust to bring it forward, separate its assemblies, trace the circuits and watch autonomous battles with original sprites and sounds.</p>
+      <ul><li>Hero, exploded &amp; organs-and-vessels views</li><li>Defender, Robotron &amp; Joust displays</li><li>Machine-specific guided tours</li><li>CRT close-up watch mode</li></ul>
+      <p>WebGL · Desktop &amp; mobile · Interpretive model · Preview captured from the live exhibit</p><p>13 assemblies · Original game sprites &amp; sound · Automatic combat &amp; rescues</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/defender-exhibit">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="006">
+  <a class="preview" href="rotatable-aquascape/" tabindex="-1"><img src="assets/rotatable-aquascape.jpg" width="1100" height="579" alt="Actual 3D aquarium with a tetra school, branching driftwood, red and green plants, and a winding sand path" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Living systems</span><span aria-hidden="true">№ 006</span></div>
+    <h2>The Living Aquascape</h2>
+    <p class="description">Orbit a planted tank and follow a school of cardinal tetras. Switch to a photograph to inspect the leaves and water flow.</p>
+    <p class="requirements">Touch</p>
+    <div class="actions">
+      <a class="primary" href="rotatable-aquascape/" aria-label="Launch The Living Aquascape">Launch <span aria-hidden="true">→</span></a>
+      <a class="alternate" href="living-aquascape/">Photographic aquarium</a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for The Living Aquascape</span></summary>
+      <p>Explore a planted aquarium in 3D: orbit the glass tank, follow a school of cardinal tetras and watch flowing plants and rippling water. Switch to the photographic aquarium to explore its ecosystem, circulation and leaf details.</p>
+      <ul><li>Drag to orbit &amp; zoom</li><li>Feed fish &amp; change lighting</li><li>Photographic aquarium option</li><li>Ecosystem &amp; macro exploration</li></ul>
+      <p>WebGL 2 · Desktop &amp; touch · Switch views inside the aquarium</p><p>3D by default · Two aquarium views · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/rotatable-aquascape">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="007">
+  <a class="preview" href="model-s-studio/" tabindex="-1"><img src="assets/model-s-studio.jpg" width="1100" height="579" alt="Actual Model S Studio showing a silver Tesla Model S Plaid with separated body panels, glass, wheels, cabin surfaces and an added schematic battery" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Electric vehicle</span><span aria-hidden="true">№ 007</span></div>
+    <h2>Model S Studio</h2>
+    <p class="description">Explore a Model S Plaid in 308 selectable pieces, then take the driver&#39;s seat and try the display.</p>
+    <p class="requirements">Touch</p>
+    <div class="actions">
+      <a class="primary" href="model-s-studio/" aria-label="Launch Model S Studio">Launch <span aria-hidden="true">→</span></a>
+      <a class="alternate" href="model-s-studio/tour">Take the guided tour</a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Model S Studio</span></summary>
+      <p>Explore a silver Model S Plaid in 308 selectable pieces, then take the driver’s seat. Take a guided tour, inspect four interior close-ups, try the interactive display and discover the schematic battery anatomy.</p>
+      <ul><li>All 308 pieces on one board</li><li>Driver’s seat &amp; interactive display</li><li>Layered schematic battery anatomy</li><li>Infographic, manual &amp; technical reference</li></ul>
+      <p>WebGL 2 · Desktop &amp; mobile · Artist model by 3D Hawk, CC BY 4.0 · Preview captured from the running demo</p><p>Tesla Model S Plaid · 308 visual pieces · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/model-s-studio">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="008">
+  <a class="preview" href="anatomy-studio/" tabindex="-1"><img src="assets/anatomy-studio.jpg" width="1100" height="579" alt="Actual Anatomy Studio showing a human body mid-explosion: translucent skin regions and muscles fanned outward from the skeleton, with organs, vessels and nerves separated in layers" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Human anatomy</span><span aria-hidden="true">№ 008</span></div>
+    <h2>Anatomy Studio</h2>
+    <p class="description">Separate the human body into 2,270 named pieces. Zoom in on the heart, the joints of a hand or the layers of the eye.</p>
+    <p class="requirements">Touch · Keyboard · Best on desktop</p>
+    <div class="actions">
+      <a class="primary" href="anatomy-studio/" aria-label="Launch Anatomy Studio">Launch <span aria-hidden="true">→</span></a>
+      <a class="alternate" href="anatomy-studio/manual">Read the anatomy manual</a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Anatomy Studio</span></summary>
+      <p>Explode a complete human body into 2,270 named anatomical pieces across ten systems, then open seventeen nested exploded views, from the heart, lungs, spine and brain to the skull, eye, hand, knee, rib cage, digestive tract, urinary system, face, aorta, pelvis, shoulder, larynx and foot. Skin, X-ray, realistic, colour-coded and clay finishes with ambient occlusion, and detail that sharpens as you zoom; every piece described.</p>
+      <ul><li>2,270 selectable pieces on one board</li><li>Seventeen nested explodes: heart to foot</li><li>Terminologia Anatomica names &amp; descriptions</li><li>Skin, X-ray, realistic, organs-only, colour-coded &amp; clay finishes</li></ul>
+      <p>WebGL 2 · Desktop first, phones load the core systems · Z-Anatomy model, CC BY-SA 4.0 · Preview captured from the running demo</p><p>Z-Anatomy model · 8.4 M triangles at full zoom · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/anatomy-studio">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
 <!-- CATALOG END -->
 </div>
 <!-- PAGINATION BOTTOM START -->
 <nav class="pagination" aria-label="Demo pages (bottom)">
-  <p class="page-summary">Demos 11–20 of 38 · Page 2 of 4</p>
-  <div class="page-links"><a href="./#experiments" rel="prev">← Previous</a>
+  <a href="./#experiments" rel="prev" aria-label="Previous page">←</a>
   <a href="./#experiments" aria-label="Page 1">1</a><span aria-current="page" aria-label="Page 2">2</span><a href="page-3#experiments" aria-label="Page 3">3</a><a href="page-4#experiments" aria-label="Page 4">4</a>
-  <a href="page-3#experiments" rel="next">Next →</a></div></nav>
+  <a href="page-3#experiments" rel="next" aria-label="Next page">→</a></nav>
 <!-- PAGINATION BOTTOM END -->
 </section>
-<aside class="collection-note"><span class="note-symbol" aria-hidden="true">✦</span><div><h2>The collection keeps growing.</h2><p>New builds will land here as they’re ready. Every card opens a working demo.</p></div><span class="note-line" aria-hidden="true"></span><span class="note-end" aria-hidden="true">+</span></aside>
-<footer><a href="../">← Home Base</a><span>CURIOUS BY DESIGN</span><a href="https://github.com/jz237/jez237-site">GitHub ↗</a></footer>
+<footer><a href="../">← Home</a><a href="#experiments">Back to top ↑</a><a href="https://github.com/jz237/jez237-site/tree/main/demos">GitHub ↗</a></footer>
 </main>
-</div><script src="../assets/side-menu.js"></script>
+</div><script src="../assets/side-menu.js?v=20261217"></script>
 </body></html>

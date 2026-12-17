@@ -1,0 +1,174 @@
+/* Shared header, sidebar and the All sections dialog. Page themes set global
+   button/link colors, so keep high-priority overrides local to these controls. */
+#site-nav > nav[aria-label="Jez237"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  gap: 10px;
+}
+#site-nav .brand-mark { margin-inline-end: auto; }
+header#site-nav > nav[aria-label="Jez237"] > * { order: 0; }
+header#site-nav .brand-mark .brand-text { display: inline; }
+#site-nav .theme-toggle {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0;
+  font-size: 17px;
+}
+#site-nav .links[data-section-shortcuts] a {
+  min-height: 38px;
+  font: 600 13px/1.25 system-ui, sans-serif;
+}
+@media (max-width: 1060px) {
+  #site-nav [data-section-shortcuts] a:nth-child(n+4) { display: none; }
+}
+@media (max-width: 760px) {
+  #site-nav .links[data-section-shortcuts] { display: none; }
+}
+@media (max-width: 350px) {
+  #site-nav .brand-mark svg { display: none; }
+  header#site-nav > nav[aria-label="Jez237"] { gap: 6px; }
+}
+
+/* Some older topbars hid the entire actions row on phones. */
+.hub-topbar .topbar-actions:has([data-all-sections]) {
+  display: flex !important;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.weather-page-intro .topbar-actions a { display: none; }
+.hub-topbar .topbar-actions:has([data-all-sections]) a { color: #fff !important; }
+.desktop-hub .side-nav[data-site-menu] a span {
+  white-space: normal;
+  line-height: 1.35;
+}
+:where(button[data-all-sections]:not([hidden])) { display: inline-flex; }
+button[data-all-sections],
+#jez-sections button {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #668ab1 !important;
+  border-radius: 9px !important;
+  background: #102947 !important;
+  color: #f0f7ff !important;
+  font: 650 14px/1.25 system-ui, sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button[data-all-sections]:hover,
+#jez-sections button:hover { background: #214672 !important; }
+:root[data-theme="light"] button[data-all-sections],
+:root[data-theme="light"] #jez-sections button {
+  background: #f8faff !important;
+  color: #143455 !important;
+  border-color: #667c93 !important;
+}
+:root[data-theme="light"] button[data-all-sections]:hover,
+:root[data-theme="light"] #jez-sections button:hover { background: #d9eaff !important; }
+
+html:has(#jez-sections[open]) { overflow: hidden; }
+#jez-sections {
+  --menu-bg: #08172b;
+  --menu-text: #f0f7ff;
+  --menu-accent: #80d9ff;
+  --menu-line: #314761;
+  --menu-highlight: #17395f;
+  width: min(40rem, 100% - 24px);
+  max-width: none;
+  max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px);
+  box-sizing: border-box;
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--menu-line);
+  border-radius: 16px;
+  background: var(--menu-bg);
+  color: var(--menu-text);
+  font: 500 1rem/1.35 system-ui, sans-serif;
+  box-shadow: 0 20px 64px #0007;
+  overflow: hidden;
+}
+:root[data-theme="light"] #jez-sections {
+  --menu-bg: #fffdf8;
+  --menu-text: #182c44;
+  --menu-accent: #005b90;
+  --menu-line: #c2d0dd;
+  --menu-highlight: #daeefe;
+}
+#jez-sections[open] { display: flex; flex-direction: column; }
+#jez-sections::backdrop { background: rgba(1, 7, 16, .75); }
+#jez-sections .jez-sections-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 10px 20px;
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--menu-line);
+}
+#jez-sections button { width: 44px; height: 44px; padding: 0; font-size: 24px; }
+#jez-sections nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  padding: 16px 12px;
+  gap: 16px 18px;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 10px;
+}
+#jez-sections .side-nav-section { display: block; padding: 0; margin: 0; border: 0; }
+#jez-sections .side-nav-heading {
+  padding: 0 8px 6px;
+  color: var(--menu-accent);
+  font: 700 .75rem/1.35 system-ui, sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+#jez-sections .side-nav-heading::before { content: none; }
+#jez-sections a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--menu-text) !important;
+  overflow-wrap: anywhere;
+}
+#jez-sections a:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--menu-accent) !important;
+  background: var(--menu-highlight);
+}
+#jez-sections a[aria-current] { font-weight: 750; }
+#jez-sections .side-nav-icon {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  color: var(--menu-accent);
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  filter: none;
+}
+[data-all-sections]:focus-visible, #site-nav :focus-visible,
+[data-site-menu] a:focus-visible, #jez-sections :focus-visible {
+  outline: 2px solid #58c5ff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #103756;
+}

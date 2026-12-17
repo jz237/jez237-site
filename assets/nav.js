@@ -1,28 +1,6 @@
-/* === nav.js — single-source site header + nav links === */
+/* Standard header. The link directory is shared with the workbench sidebar. */
 (function () {
-  function siteRoot() {
-    const host = location.hostname;
-    if (host === 'jz237.github.io') return '/jez237-site';
-    return '';
-  }
-
-  const ROOT = siteRoot();
-  const LINKS = [
-    { href: ROOT + '/weather/', label: 'Weather', sections: ['weather'] },
-    { href: ROOT + '/plants/', label: 'Garden', sections: ['plants', 'garden'] },
-    { href: ROOT + '/experiments/image-gen-2-benchmark/', label: 'AI Images', sections: ['experiments/image-gen-2-benchmark'] },
-    { href: ROOT + '/ai-news/', label: 'AI News', sections: ['ai-news'] },
-    { href: ROOT + '/computer-generated-sounds/', label: 'Music', sections: ['computer-generated-sounds', 'ai-sounds', 'experiments/sid-player', 'experiments/amiga-mod-player'] },
-    { href: ROOT + '/multimedia/', label: 'Multimedia', sections: ['multimedia'] },
-    { href: ROOT + '/computer-chronicle/', label: 'Chronicle', sections: ['computer-chronicle'] },
-    { href: ROOT + '/photos/', label: 'Photos', sections: ['photos', 'plants/past-years'] },
-    { href: ROOT + '/games/', label: 'Arcade', sections: ['games'] },
-    { href: ROOT + '/how-ai-works/', label: 'How AI Works', sections: ['how-ai-works', 'experiments/ai-explainer'] },
-    { href: 'https://hidden-reef.pages.dev/', label: 'Hidden Reef', sections: ['prototypes/hidden-reef'], external: true },
-    { href: ROOT + '/network/', label: 'Network', sections: ['network', 'ops'] },
-    { href: ROOT + '/stock-market/', label: 'Stocks', sections: ['stock-market'] },
-    { href: 'https://baudersigns.com/', label: 'Bauder Signs', external: true }
-  ];
+  const scriptURL = document.currentScript.src;
 
   // Inline brand SVG — small botanical monogram
   const BRAND_SVG = '' +
@@ -41,55 +19,39 @@
       '<path d="M20 14 Q16 15 13 17 M20 14 Q24 15 27 17 M20 20 Q15 21 11 24 M20 20 Q25 21 29 24 M20 26 Q17 27 15 29 M20 26 Q23 27 25 29" stroke="rgba(0,0,0,0.28)" stroke-width="0.6" fill="none" stroke-linecap="round"/>' +
     '</svg>';
 
-  function currentSection() {
-    // Normalize path to the active section, keeping nested feature pages distinct.
-    const path = location.pathname.replace(/^\/jez237-site/, '') || '/';
-    if (path === '/' || /^\/(index\.html)?$/.test(path)) return 'index';
-    const segments = path.split('/').filter(Boolean);
-    const first = segments[0] || '';
-    if (first === 'experiments' && segments[1]) return 'experiments/' + segments[1];
-    if (first === 'prototypes' && segments[1]) return 'prototypes/' + segments[1];
-    if (first === 'plants' && segments[1] === 'past-years') return 'plants/past-years';
-    return first;
-  }
-
   function render() {
+    try {
+      if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    } catch (_) {}
+    // Workbench pages have their own topbar and already include side-menu.js.
     const mount = document.getElementById('site-nav');
-    if (!mount) return;
-    mount.innerHTML = '';
+    if (!mount || mount.classList.contains('home-hidden-nav')) return;
 
     const nav = document.createElement('nav');
+    nav.setAttribute('aria-label', 'Jez237');
 
     const brand = document.createElement('a');
     brand.className = 'brand-mark';
-    brand.href = ROOT + '/index.html';
-    brand.innerHTML = BRAND_SVG + '<span class="brand-text">jez237</span>';
+    brand.href = new URL('../', scriptURL);
+    brand.setAttribute('aria-label', 'Jez237 home');
+    brand.innerHTML = BRAND_SVG + '<span class="brand-text">Jez237</span>';
 
     const linkBox = document.createElement('div');
     linkBox.className = 'links';
-
-    const current = currentSection();
-    LINKS.forEach(l => {
-      const a = document.createElement('a');
-      a.href = l.href;
-      a.textContent = l.label;
-      if (l.external) {
-        a.target = '_blank';
-        a.rel = 'noopener';
-      }
-      if ((l.sections || []).includes(current)) a.setAttribute('aria-current', 'page');
-      linkBox.appendChild(a);
-    });
+    linkBox.setAttribute('data-section-shortcuts', '');
+    const menu = document.createElement('button');
+    menu.type = 'button';
+    menu.hidden = true;
+    menu.setAttribute('data-all-sections', '');
 
     // Theme toggle
-    const saved = (function(){ try { return localStorage.getItem('theme') || ''; } catch(_) { return ''; } })();
-    if (saved === 'light') document.documentElement.setAttribute('data-theme', 'light');
     const toggle = document.createElement('button');
     toggle.className = 'theme-toggle';
     toggle.type = 'button';
-    toggle.setAttribute('aria-label', 'Toggle color theme');
     function updateToggleLabel() {
-      toggle.textContent = document.documentElement.getAttribute('data-theme') === 'light' ? '🌙' : '☀';
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
+      toggle.textContent = light ? '🌙' : '☀';
+      toggle.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
     }
     updateToggleLabel();
     toggle.addEventListener('click', () => {
@@ -100,10 +62,12 @@
       updateToggleLabel();
     });
 
-    nav.appendChild(brand);
-    nav.appendChild(linkBox);
-    nav.appendChild(toggle);
-    mount.appendChild(nav);
+    nav.append(brand, linkBox, menu, toggle);
+    mount.replaceChildren(nav);
+
+    const sections = document.createElement('script');
+    sections.src = new URL('side-menu.js?v=20261217', scriptURL);
+    document.head.appendChild(sections);
   }
 
   if (document.readyState === 'loading') {

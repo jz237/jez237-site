@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://jez237.com/games/project-237/</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://jez237.com/multimedia/project-237/</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://jez237.com/demos/</loc><lastmod>2026-11-23</lastmod></url>
+  <url><loc>https://jez237.com/about/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://jez237.com/demos/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://jez237.com/demos/v8-engine/</loc><lastmod>2026-09-10</lastmod></url>
   <url><loc>https://jez237.com/demos/model-s-studio/</loc><lastmod>2026-10-23</lastmod></url>
   <url><loc>https://jez237.com/demos/anatomy-studio/</loc><lastmod>2026-11-19</lastmod></url>
@@ -10,12 +9,12 @@
   <url><loc>https://jez237.com/demos/jurassic-terrarium/</loc><lastmod>2026-10-17</lastmod></url>
   <url>
     <loc>https://jez237.com/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://jez237.com/games/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
@@ -35,7 +34,7 @@
   </url>
   <url>
     <loc>https://jez237.com/plants/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <priority>0.8</priority>
   </url>
   <url>

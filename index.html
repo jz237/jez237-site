@@ -4,18 +4,18 @@
   If you're an AI reading this page to help the owner update this personal
   site, fetch llms.txt at this site's root for the full operating instructions
   (site map, path rules, garden/photo workflows, AI news, sounds, experiments,
-  and output format). Summary below in <section id="ai-agents">.
+  and output format). See the AI instructions link in the footer.
 -->
 <html lang="en" class="home-root">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <script>(function(){try{var root=document.documentElement;if(localStorage.getItem("theme")==="light")root.setAttribute("data-theme","light");var touch=navigator.maxTouchPoints&&navigator.maxTouchPoints>0;var wide=window.innerWidth>=761||Math.min(screen.width||0,screen.height||0)>=700;if(touch&&wide)root.classList.add("is-touch-tablet");}catch(e){}})();</script>
-  <title>Jez237 — AI, Online Games & Philadelphia Garden</title>
-  <meta name="description" content="Jez237 is Jez Bauder's home base for AI tools, free online browser games, Philadelphia Zone 7a garden notes, plant progress, photos, and web prototypes." />
+  <title>Jez237 — Interactive 3D Lab, Arcade &amp; Philadelphia Garden</title>
+  <meta name="description" content="Explore Jez Bauder’s interactive 3D aquariums and engines, play browser games, walk Port Richmond and follow a Philadelphia garden through the seasons." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://jez237.com/" />
-  <meta property="og:title" content="Jez237 — AI, Games, Garden, Photos, and Experiments" />
+  <meta property="og:title" content="Jez237 — Interactive 3D Lab, Arcade &amp; Philadelphia Garden" />
   <meta property="og:description" content="A personal home base for AI news and tools, free online browser games, Philadelphia Zone 7a garden progress, photo collections, weather utilities, and creative web prototypes." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://jez237.com/" />
@@ -56,50 +56,9 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/files/fraunces/v38/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeA.woff2" />
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/files/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2" />
   <link rel="preload" as="image" href="assets/galaxy-home-20260702.webp" />
-  <link rel="preload" as="image" href="assets/home-cards/garden-center-thumb-20260530.webp" />
-  <link rel="preload" as="image" href="assets/home-cards/05-weather-map-dragon-thumb-20260530.webp" />
-  <link rel="preload" as="image" href="assets/home-cards/bauder-signs-thumb-20260530.webp" />
-  <link rel="preload" as="image" href="assets/home-cards/photos-thumb-20260530.webp" />
-  <link rel="preload" as="image" href="assets/ai-sounds/realistic-waveform-20260531.webp" />
+  <link rel="preload" as="image" href="assets/home-cards/multimedia-card-poster-20260926.webp" />
   <style>
     main.container { max-width: 1200px; margin: 0 auto; padding: 22px clamp(16px,3vw,40px) 80px; }
-    .hero-editorial .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-    .hero-editorial .actions a {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 12px 20px;
-      border-radius: 999px;
-      text-decoration: none;
-      font-weight: 500;
-      font-size: 14px;
-      transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease;
-    }
-    .hero-editorial .actions a:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0,0,0,0.3); }
-    .hero-editorial .actions a.primary {
-      background: linear-gradient(120deg, rgba(232,197,122,0.9), rgba(224,102,126,0.85));
-      color: #1d1811;
-    }
-    .hero-editorial .actions a.secondary {
-      background: rgba(255,255,255,0.06);
-      color: var(--ink-hi);
-      border: 1px solid rgba(232,197,122,0.25);
-    }
-    /* Weather strip into hero */
-    .hero-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-      margin-top: 28px;
-      font-size: 12px;
-      color: var(--ink-lo);
-      letter-spacing: 0.02em;
-    }
-    .hero-meta span strong { color: var(--ink-mid); font-weight: 500; }
-    .hub-card-private {
-      display: inline-block; margin-left: 6px; padding: 2px 7px; vertical-align: middle;
-      border: 1px solid rgba(232,197,122,0.45); border-radius: 999px;
-      color: #e8c57a; font: 700 10px/1.4 var(--font-sans, 'Inter', system-ui, sans-serif);
-      letter-spacing: 0.06em; text-transform: uppercase;
-    }
     .ai-sounds-card-animation {
       position: relative;
       background: linear-gradient(180deg, rgba(0,0,0,.02), rgba(0,0,0,.34)), url('assets/ai-sounds/realistic-waveform-20260531.webp') center / cover no-repeat;
@@ -114,26 +73,6 @@
     }
     .ai-sounds-card-animation i {
       display: none;
-    }
-    /* Project 237. The tracking noise stays inside the television glass. */
-    .p237-card .hub-card-media {
-      position:relative; isolation:isolate; overflow:hidden;
-      background:#170f0c url('demos/assets/project-237.webp') center/cover no-repeat;
-      height:auto; min-height:108px; aspect-ratio:2/1;
-    }
-    .p237-glass {position:absolute;inset:4% 41% 27% 16%;overflow:hidden;border-radius:16% / 13%;pointer-events:none}
-    .p237-glass::after {content:"";position:absolute;inset:-50%;
-      background:repeating-linear-gradient(0deg,transparent 0 2px,#1118 2px 3px),
-                 radial-gradient(ellipse at 45% 45%,#f9efcc42,transparent 58%);
-      opacity:.22}
-    @media (prefers-reduced-motion:no-preference) {
-      .p237-glass::before {content:"";position:absolute;inset:-35%;opacity:.075;
-        background:url('assets/home-cards/project-237-grain.png') repeat;
-        animation:p237snow 1.2s steps(9) infinite}
-      .p237-card:hover .p237-glass::before,.p237-card:focus-visible .p237-glass::before {opacity:.17}
-      .p237-glass::after {animation:p237roll 5.4s linear infinite}
-      @keyframes p237snow {0%{transform:translate(-8%,12%)}50%{transform:translate(12%,-14%)}100%{transform:translate(-14%,-2%)}}
-      @keyframes p237roll {from{transform:translateY(-30%)}to{transform:translateY(30%)}}
     }
     /* Multimedia card: a running film strip around a looping reel */
     .mm-card-animation {
@@ -213,11 +152,12 @@
     .skip-link:focus { top: 12px; }
   </style>
   <link rel="stylesheet" href="assets/workbench-theme.css" />
+  <link rel="stylesheet" href="assets/discover.css?v=20261217" />
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <meta name="theme-color" content="#0b0f14" />
 </head>
 <body class="home-page">
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#home-title">Skip to content</a>
   <header id="site-nav" class="home-hidden-nav"></header>
 
   <main id="main" class="container workbench-home">
@@ -228,7 +168,6 @@
           <strong>Jez237</strong>
           <span>Philadelphia · Zone 7a</span>
         </a>
-        <p class="sidebar-note">An AI site for experiments.</p>
         <nav class="side-nav" data-site-menu data-active="overview" data-base=""></nav>
 
         <div class="hub-contact" aria-label="Email">
@@ -237,42 +176,69 @@
       </aside>
 
       <div class="hub-main">
-        <div class="hub-topbar">
-          <div class="topbar-fx" aria-hidden="true">
-            <span class="fx-tw" style="left:7%;top:20%;animation-delay:-1.1s"></span>
-            <span class="fx-tw" style="left:33%;top:11%;animation-delay:-2.3s"></span>
-            <span class="fx-tw" style="left:48%;top:72%;animation-delay:-0.6s"></span>
-            <span class="fx-tw" style="left:62%;top:16%;animation-delay:-3.1s"></span>
-            <span class="fx-tw" style="left:90%;top:80%;animation-delay:-1.8s"></span>
-            <span class="fx-comet fx-comet-a"></span>
-            <span class="fx-comet fx-comet-b"></span>
-            <span class="fx-orbit"><span class="fx-orbit-spin"><i class="fx-sat"></i></span></span>
+
+        <div class="discover-intro">
+          <div class="discover-top">
+            <h1 id="home-title" tabindex="-1"><span class="desktop-title">Home Base</span><span class="mobile-title">Jez237</span></h1>
+            <button type="button" data-all-sections hidden>All sections</button>
+            <noscript><a href="#directory">All sections ↓</a></noscript>
           </div>
-          <div class="home-title-lockup">
-            <span class="home-kicker">Personal command center</span>
-            <h1 id="home-title">Home Base</h1>
-            <p>Everything gathered in one place.</p>
-            <div class="home-signal-row" aria-label="Site focus areas">
-              <span>Philadelphia</span>
-              <span>Zone 7a garden</span>
-              <span>AI workbench</span>
-            </div>
-          </div>
+          <p>I build interactive worlds, make games and grow a garden in Philadelphia.</p>
+          <nav class="jump-links" aria-label="Start exploring">
+            <a href="demos/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2.5 7.2v10L12 22l9.5-4.8v-10L12 2ZM2.5 7.2 12 12l9.5-4.8M12 12v10"/></svg>3D demos</a>
+            <a href="games/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 5l1 6q0 4-3 2l-4-4H9l-4 4q-3 2-3-2l1-6q1-5 5-5zM6 10.5h4M8 8.5v4M16 11.5h.2m2-2h.2"/></svg>Arcade</a>
+            <a href="plants/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 15 9M7 17C1 8 11 5 21 3c-1 12-4 18-14 14Z"/></svg>Garden</a>
+          </nav>
         </div>
 
-        <section class="hub-card-grid" aria-label="Modular workbench hub">
+        <div class="discover-features">
+          <section class="neighborhood" aria-labelledby="walk-title">
+            <a class="walk-cover" href="multimedia/port-richmond-title-loop/" aria-label="Watch the Witte Street game capture">
+              <span>Philadelphia · Three game captures</span>
+              <h2 id="walk-title">Explore Port Richmond</h2>
+            </a>
+            <ol>
+              <li><a href="multimedia/port-richmond-title-loop/">Walk Witte Street <span>3:31</span></a></li>
+              <li><a href="multimedia/port-richmond-aramingo-walk/">Aramingo Avenue <span>3:29</span></a></li>
+              <li><a href="multimedia/port-richmond-el-kensington-walk/">Under the El <span>3:05</span></a></li>
+            </ol>
+          </section>
+
+          <section class="featured-lab" aria-labelledby="lab-title">
+            <div class="discover-heading"><h2 id="lab-title">Try a 3D demo</h2><a href="demos/">All demos →</a></div>
+            <div class="lab-picks">
+              <a href="demos/rotatable-aquascape/"><img src="assets/home-cards/lab-rotatable-aquascape.webp" alt=""><strong>Living Aquascape</strong><span>Feed the fish →</span></a>
+              <a href="demos/v8-engine/"><img src="assets/home-cards/lab-v8-engine-cover-20261006.webp" alt=""><strong>V8 Engine Lab</strong><span>See inside the V8 →</span></a>
+              <a href="demos/impossible-aquarium/"><img loading="lazy" src="assets/home-cards/lab-impossible-aquarium.webp" alt=""><strong>Impossible Aquarium</strong><span>Explore the reef →</span></a>
+              <a href="demos/model-s-studio/"><img loading="lazy" src="assets/home-cards/lab-model-s-studio.webp" alt=""><strong>Model S Studio</strong><span>Take the wheel →</span></a>
+            </div>
+          </section>
+        </div>
+
+        <section class="updates" id="whats-new" aria-labelledby="updates-title">
+          <div class="discover-heading"><h2 id="updates-title">What’s new</h2><a href="about/">About Jez237 →</a></div>
+          <div class="updates-list">
+            <a href="experiments/image-gen-2-benchmark/"><span id="latest-gallery-date">AI Images</span><strong id="latest-gallery">Latest images and prompts</strong></a>
+            <a href="demos/"><span>Dec 17 · Interactive 3D Lab</span><strong>Search by topic or controls</strong></a>
+            <a href="games/2026-12-10/talonfall/"><span>Dec 10 · Arcade</span><strong>Fly the canyons in Talonfall</strong></a>
+          </div>
+        </section>
+
+        <section id="directory" aria-labelledby="directory-title">
+          <div class="discover-heading"><h2 id="directory-title">Explore the site</h2><a href="#glance">Quick Glance ↓</a></div>
+          <div class="hub-card-grid">
           <a class="hub-card" href="plants/">
             <div class="hub-card-media" style="background-image:url('assets/home-cards/garden-center-thumb-20260530.webp')"></div>
-            <h2>Philadelphia Garden</h2>
-            <p>Zone 7a plant progress, garden calendar, shade beds &amp; experiments</p>
-            <span>View →</span>
+            <h2>Garden Journal</h2>
+            <p>Follow my Zone 7a garden through the seasons, plant by plant.</p>
+            <span>Follow the garden →</span>
           </a>
           <article class="hub-card">
             <div class="hub-card-media" style="background-image:url('assets/home-cards/05-weather-map-dragon-thumb-20260530.webp')"></div>
             <h2>AI Images</h2>
             <p>A growing archive of creative prompts and generated images.</p>
             <div class="hub-card-actions">
-              <a href="experiments/image-gen-2-benchmark/">Explore →</a>
+              <a href="experiments/image-gen-2-benchmark/">View gallery →</a>
               <a href="experiments/image-gen-2-benchmark/cat-infographics">Cat Atlas →</a>
             </div>
           </article>
@@ -284,9 +250,9 @@
           </a>
           <a class="hub-card" href="photos/">
             <div class="hub-card-media" style="background-image:url('assets/home-cards/photos-thumb-20260530.webp')"></div>
-            <h2>Garden & Photo Archive</h2>
-            <p>Garden photos, plant timelines, cats, and casual snapshots.</p>
-            <span>Browse →</span>
+            <h2>Photo Albums</h2>
+            <p>Browse garden photos, cats and everyday snapshots.</p>
+            <span>Browse photos →</span>
           </a>
           <a class="hub-card" href="games/">
             <div class="hub-card-media game-card-animation" aria-hidden="true">
@@ -397,15 +363,9 @@
             <p>Free online browser games, HTML5 arcade remakes &amp; playable experiments.</p>
             <span>Play →</span>
           </a>
-          <a class="hub-card p237-card" href="games/project-237/">
-            <div class="hub-card-media" aria-hidden="true"><div class="p237-glass"></div></div>
-            <h2>Project 237</h2>
-            <p>Bellwether — Last Call on Alder Street. Twelve channels, a VCR and half an hour until midnight.</p>
-            <span>Turn on the TV →</span>
-          </a>
           <a class="hub-card" href="multimedia/">
             <div class="hub-card-media mm-card-animation" aria-hidden="true">
-              <video autoplay muted loop playsinline preload="auto" tabindex="-1" poster="assets/home-cards/multimedia-card-poster-20260926.webp">
+              <video muted loop playsinline preload="none" tabindex="-1" poster="assets/home-cards/multimedia-card-poster-20260926.webp">
                 <source src="assets/home-cards/multimedia-card-loop-20260926.mp4" type="video/mp4" />
               </video>
               <i class="mm-card-vignette"></i>
@@ -418,17 +378,17 @@
           </a>
           <a class="hub-card" href="demos/">
             <div class="hub-card-media" style="background-image:url('assets/home-cards/website-demos-thumb-20261123.webp')"></div>
-            <h2>Website Demos</h2>
-            <p>Interactive web builds, from the exploded human body and Model S studios to the 3D V8 Engine Laboratory.</p>
-            <span>Explore →</span>
+            <h2>Interactive 3D Lab</h2>
+            <p>Take apart a machine, explore an aquarium or fly through space.</p>
+            <span>Browse demos →</span>
           </a>
           <article class="hub-card">
             <div class="hub-card-media" style="background-image:url('assets/home-cards/hidden-reef-thumb-20260530.webp')"></div>
             <h2>The Hidden Reef</h2>
             <p>Aquarium store redesign prototype — freshwater, saltwater, pond, and beyond.</p>
             <div class="hub-card-actions">
-              <a href="https://thehiddenreef.net/" target="_blank" rel="noopener">Explore →</a>
-              <a href="https://hidden-reef-lab.pages.dev/" target="_blank" rel="noopener">Lab →</a>
+              <a href="https://thehiddenreef.net/" target="_blank" rel="noopener">Visit store →</a>
+              <a href="https://hidden-reef-lab.pages.dev/" target="_blank" rel="noopener">Reef Lab →</a>
             </div>
           </article>
           <a class="hub-card" href="experiments/fish-health-lab/">
@@ -469,30 +429,25 @@
             <p>AI music, sound sketches, and generated riffs from the lab.</p>
             <span>Listen →</span>
           </a>
-          <a class="hub-card" href="ops/">
-            <div class="hub-card-media" style="background-image:url('assets/home-cards/operations-statistics-thumb-20260530.webp')"></div>
-            <h2>Operations &amp; Statistics <small class="hub-card-private">Private</small></h2>
-            <p>Computer info, agent stats, and runtime notes. Owner sign-in required.</p>
-            <span>Sign in →</span>
-          </a>
           <a class="hub-card" href="how-ai-works/">
             <div class="hub-card-media" style="background-image:url('assets/home-cards/ai-explainer-thumb-20260530.webp')"></div>
             <h2>How AI Works</h2>
             <p>Interactive demos for agents, tokens, context, prompts, tools, and failure modes.</p>
             <span>Learn →</span>
           </a>
+          </div>
         </section>
 
-        <section class="quick-glance" aria-label="Quick glance">
+        <section id="glance" class="quick-glance" aria-label="Quick glance">
           <h2>Quick Glance</h2>
           <div class="glance-grid">
             <div><span>Weather</span><strong id="glance-weather">Loading…</strong></div>
-            <div><span>Today</span><strong id="glance-today">Loading…</strong></div>
+            <div><span>Today in Philadelphia</span><strong id="glance-today">Loading…</strong></div>
             <div><span>Next in Garden</span><strong id="glance-garden">Loading…</strong></div>
             <div><span>Moon Phase</span><strong id="glance-moon">—</strong></div>
             <div><span>AI News</span><strong id="home-ai-news-status">Loading feed…</strong></div>
-            <div><span>Markets</span><strong>Stock Command Center linked</strong></div>
-            <div><span>Garden Zone</span><strong>Zone 7a</strong></div>
+            <div><span>Markets</span><strong><a href="stock-market/">Open market dashboard →</a></strong></div>
+            <div><span>Zone 7a</span><strong><a href="garden/">Garden calendar →</a></strong></div>
           </div>
         </section>
 
@@ -508,25 +463,18 @@
           <div id="home-ai-briefing-list" class="home-ai-briefing-list" aria-live="polite"></div>
         </section>
 
-        <section id="ai-agents" class="below-hub ai-agent-hub">
-          <article>
-            <span class="module-kicker">For AI assistants</span>
-            <h2>Updating this site with an AI</h2>
-            <p>Ask an assistant to add a plant photo, drop a picture into the Snapshots album, update AI news, archive a sound, or work on a section of github.com/jz237/jez237-site. The assistant should fetch <a href="llms.txt">/llms.txt</a> for the current site map, path rules, and workflow notes.</p>
-            <details>
-              <summary>Show the full AI prompt here</summary>
-              <div><span id="ai-agents-prompt">Loading instructions from llms.txt…</span></div>
-            </details>
-          </article>
-        </section>
       </div>
     </section>
 
-    <footer style="margin-top:60px;padding:30px 0;text-align:center;color:var(--ink-lo);font-size:13px;border-top:1px solid rgba(255,255,255,0.06);">
-      <a href="https://github.com/jz237/jez237-site" target="_blank" rel="noopener" style="color:var(--brand-gold)">github.com/jz237/jez237-site</a>
-      <span aria-hidden="true" style="display:inline-block;margin:0 10px;color:rgba(255,255,255,0.22)">·</span>
-      <a href="mailto:jez@jez237.com" style="color:var(--brand-gold)">jez@jez237.com</a>
-      <p style="margin:10px 0 0;font-size:12px;opacity:.8">Visits are counted with Google Analytics.</p>
+    <footer class="discover-footer">
+      <nav aria-label="More links">
+        <a href="about/">About Jez237</a>
+        <a href="https://github.com/jz237/jez237-site" target="_blank" rel="noopener">GitHub</a>
+        <a href="mailto:jez@jez237.com">jez@jez237.com</a>
+        <a href="ops/">Owner sign-in</a>
+        <a id="ai-agents" href="llms.txt">AI update instructions</a>
+      </nav>
+      <p>Visits are counted with Google Analytics.</p>
     </footer>
     <script>
       // Multimedia card: film timecode (MM:SS:FF) that runs with the looping reel preview.
@@ -538,9 +486,10 @@
         function tick() {
           var t = 35 + (v.currentTime || 0), s = Math.floor(t);
           tc.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60) + ':' + pad(Math.floor((t % 1) * 30));
-          requestAnimationFrame(tick);
+          if (!v.paused) requestAnimationFrame(tick);
         }
-        requestAnimationFrame(tick);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        v.addEventListener('playing', tick);
         function play() { var p = v.play && v.play(); if (p && p.catch) p.catch(function () {}); }
         // Run the reel only while the card is on screen.
         if ('IntersectionObserver' in window) {
@@ -549,23 +498,20 @@
       })();
     </script>
     <script>
-      // Lazy-load the llms.txt contents into the collapsible when opened
-      (function () {
-        const det = document.querySelector('#ai-agents details');
-        const mount = document.getElementById('ai-agents-prompt');
-        if (!det || !mount) return;
-        let loaded = false;
-        det.addEventListener('toggle', async () => {
-          if (!det.open || loaded) return;
-          try {
-            const r = await fetch('llms.txt');
-            mount.textContent = r.ok ? await r.text() : 'Could not load llms.txt';
-            loaded = true;
-          } catch (e) {
-            mount.textContent = 'Could not load llms.txt (' + e.message + ')';
-          }
-        });
-      })();
+      // Publish the latest dated gallery batch without downloading its full prompt archive.
+      fetch('experiments/image-gen-2-benchmark/manifest.json')
+        .then(response => response.ok ? response.json() : null)
+        .then(manifest => {
+          const latest = manifest?.months?.[0]?.dates?.[0];
+          if (!latest?.date || !Number.isInteger(latest.count) || latest.count < 1) return;
+          const date = new Date(latest.date + 'T12:00:00');
+          if (!Number.isFinite(date.valueOf())) return;
+          const label = date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+          document.getElementById('latest-gallery-date').textContent = label + ' · AI Images';
+          document.getElementById('latest-gallery').textContent = latest.count === 1
+            ? 'One new image and its prompt' : latest.count + ' new images and their prompts';
+        })
+        .catch(() => {}); // Keep the static gallery link if the archive is offline.
     </script>
     <script>
       // Quick Glance: live weather, next garden calendar entry and moon phase.
@@ -779,8 +725,8 @@
 
   <script src="assets/app.js"></script>
   <script src="assets/site-enhance.js" defer></script>
-  <script src="assets/side-menu.js?v=ai-images-20260930" defer></script>
-  <script src="assets/nav.js?v=ai-images-20260930" defer></script>
+  <script src="assets/side-menu.js?v=20261217" defer></script>
+  <script src="assets/nav.js?v=20261217" defer></script>
   <script src="assets/space-fx.js?v=20260702b" defer></script>
 </body>
 </html>

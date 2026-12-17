@@ -1,28 +1,5 @@
 [
   {
-    "id": "043",
-    "title": "Project 237 · Bellwether — Last Call on Alder Street",
-    "category": "Three.js · Interactive mystery",
-    "description": "Every phone on Alder Street rang at once. The people who picked up heard tomorrow’s weather. You have a television, a VCR and thirty minutes before midnight.",
-    "url": "../games/project-237/",
-    "image": "assets/project-237.webp",
-    "imageAlt": "A wooden television showing the Last Call on Alder Street title above a VHS recorder in a lamplit living room.",
-    "imageWidth": 1280,
-    "imageHeight": 720,
-    "source": "https://github.com/jz237/jez237-site/tree/main/games/project-237",
-    "features": [
-      "Turn the dial and join twelve broadcasts already in progress",
-      "Record one station while you watch another",
-      "Compare video prints and decide what to say when the phone rings"
-    ],
-    "facts": [
-      "12 channels",
-      "30 minutes",
-      "3 endings"
-    ],
-    "note": "Press G for the guide, R to record and N for your notebook. Play in landscape. Captions and reduced effects are available for the simulated TV interference."
-  },
-  {
     "id": "042",
     "title": "Beyond the Observable II — The Infinite Passage",
     "category": "Digital Consciousness · Real-time 3D",
@@ -44,7 +21,14 @@
       "Spatial audio",
       "WebGL 2"
     ],
-    "note": "Choose Begin with sound, then F for fullscreen. Drag or pinch to explore; tap Rejoin to return. Headphone, speaker and night mixes are in Settings."
+    "note": "Choose Begin with sound, then F for fullscreen. Drag or pinch to explore; tap Rejoin to return. Headphone, speaker and night mixes are in Settings.",
+    "topics": [
+      "films"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ]
   },
   {
     "id": "041",
@@ -70,7 +54,15 @@
       "Spatial audio",
       "4K stills"
     ],
-    "note": "Intense body horror, clusters of eyes and sudden sounds. Quiet mix and reduced motion are available before entry. The original 10:15 cut is under Chapters. Evolution is optional and saves only on this device."
+    "note": "Intense body horror, clusters of eyes and sudden sounds. Quiet mix and reduced motion are available before entry. The original 10:15 cut is under Chapters. Evolution is optional and saves only on this device.",
+    "topics": [
+      "films"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ],
+    "notice": "Body horror, clusters of eyes and sudden sounds."
   },
   {
     "id": "040",
@@ -94,7 +86,8 @@
       "Spatial audio",
       "Two endings"
     ],
-    "note": "Tap Sound or press M. Draw at 2:00. X switches between film and exploration. Choose ✦ Beyond for the cosmic voyage, or ⋯ for optional device-only memory and the original Recognition film."
+    "note": "Tap Sound or press M. Draw at 2:00. X switches between film and exploration. Choose ✦ Beyond for the cosmic voyage, or ⋯ for optional device-only memory and the original Recognition film.",
+    "summary": "Draw a stroke in a glass forest and watch it return as you follow a signal from a silent circuit to a city of lights."
   },
   {
     "id": "039",
@@ -142,7 +135,11 @@
       "Web Audio",
       "Self-contained"
     ],
-    "note": "Choose Watch, Explore or Drift. Drag to look around, scroll or pinch to swim, and tap a fish to follow. Press N for Field notes, P for Photo mode or Space to resume the film."
+    "note": "Choose Watch, Explore or Drift. Drag to look around, scroll or pinch to swim, and tap a fish to follow. Press N for Field notes, P for Photo mode or Space to resume the film.",
+    "topics": [
+      "aquariums",
+      "nature"
+    ]
   },
   {
     "id": "037",
@@ -166,7 +163,15 @@
       "Web Audio",
       "Self-hosted"
     ],
-    "note": "Open Modes + for The Hunt and inspection tools. Speaker enables sound. Contains sudden movement, growls and lightning."
+    "note": "Open Modes + for The Hunt and inspection tools. Speaker enables sound. Contains sudden movement, growls and lightning.",
+    "topics": [
+      "engineering"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ],
+    "notice": "Sudden movement, growls and lightning."
   },
   {
     "id": "036",
@@ -191,7 +196,10 @@
       "Web Audio",
       "Optional WebXR"
     ],
-    "note": "Touch the heart or press Space. V to fly, P to pause, U for Extreme, R to replay, H for Home, F for fullscreen, M for sound. On compatible VR headsets, use J or the headset button to explore a moment. Trigger to step; hold grip to exit."
+    "note": "Touch the heart or press Space. V to fly, P to pause, U for Extreme, R to replay, H for Home, F for fullscreen, M for sound. On compatible VR headsets, use J or the headset button to explore a moment. Trigger to step; hold grip to exit.",
+    "topics": [
+      "engineering"
+    ]
   },
   {
     "id": "035",
@@ -215,7 +223,15 @@
       "WebGL 2",
       "Single file"
     ],
-    "note": "Not by Jez: a copy of a public Claude artifact whose author is not named · Per-scene music added here, generated with ElevenLabs · WebGL 2 required · Best on a computer with a keyboard."
+    "note": "Not by Jez: a copy of a public Claude artifact whose author is not named · Per-scene music added here, generated with ElevenLabs · WebGL 2 required · Best on a computer with a keyboard.",
+    "topics": [
+      "films"
+    ],
+    "controls": [
+      "keyboard"
+    ],
+    "summary": "Step through thirteen scenes about AI, from a chart that outgrows its page to a calendar that runs out.",
+    "notice": "Adapted from a public Claude artifact by an unnamed author."
   },
   {
     "id": "034",
@@ -239,7 +255,14 @@
     ],
     "note": "Original by Rahul Bhola · MIT license · Touch helm added · Demanding scenes work best on desktop.",
     "imageWidth": 1280,
-    "imageHeight": 760
+    "imageHeight": 760,
+    "topics": [
+      "simulations"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ]
   },
   {
     "id": "033",
@@ -263,7 +286,15 @@
       "WebGL2 + WebAssembly",
       "v1.0.1"
     ],
-    "note": "Original by @mattshumer on Spawn · Modern browser required · Heavy destruction can be demanding on phones."
+    "note": "Original by @mattshumer on Spawn · Modern browser required · Heavy destruction can be demanding on phones.",
+    "topics": [
+      "simulations"
+    ],
+    "controls": [
+      "touch",
+      "keyboard",
+      "gamepad"
+    ]
   },
   {
     "id": "032",
@@ -287,7 +318,12 @@
     ],
     "note": "Collection gallery · Interactive studies require WebGL · Existing direct demo links preserved",
     "imageWidth": 1440,
-    "imageHeight": 900
+    "imageHeight": 900,
+    "topics": [
+      "aquariums",
+      "engineering"
+    ],
+    "summary": "Take apart eleven aquarium and pond filters. Trace the water through each machine and see how it stays clean."
   },
   {
     "id": "022",
@@ -311,7 +347,12 @@
     ],
     "note": "WebGL 2 · Desktop & touch · Artistic reef study",
     "imageWidth": 1440,
-    "imageHeight": 900
+    "imageHeight": 900,
+    "topics": [
+      "aquariums",
+      "nature"
+    ],
+    "summary": "Stock a coral reef, feed the shoal and switch to blue-hour lighting. The chemistry lab lets you test the water."
   },
   {
     "id": "001",
@@ -335,7 +376,14 @@
     ],
     "note": "WebGL 2 · Desktop & mobile · Idealized teaching model · Illustrated cover",
     "imageWidth": 1536,
-    "imageHeight": 1024
+    "imageHeight": 1024,
+    "topics": [
+      "engineering",
+      "simulations"
+    ],
+    "controls": [
+      "touch"
+    ]
   },
   {
     "id": "002",
@@ -357,7 +405,10 @@
       "Animated neural core",
       "Mouse & touch"
     ],
-    "note": "Desktop & mobile · Interactive sculpture · Preview shows concept artwork"
+    "note": "Desktop & mobile · Interactive sculpture · Preview shows concept artwork",
+    "topics": [
+      "engineering"
+    ]
   },
   {
     "id": "003",
@@ -379,7 +430,13 @@
       "Live controls",
       "Mouse & touch"
     ],
-    "note": "WebGL · Desktop & mobile · Interactive fluid sandbox"
+    "note": "WebGL · Desktop & mobile · Interactive fluid sandbox",
+    "topics": [
+      "simulations"
+    ],
+    "controls": [
+      "keyboard"
+    ]
   },
   {
     "id": "004",
@@ -403,7 +460,14 @@
       "Delaware Valley",
       "Mouse & touch"
     ],
-    "note": "WebGL 2 · Desktop & mobile · Real elevation and Google photographic 3D via Cesium · Imagery streams on approach"
+    "note": "WebGL 2 · Desktop & mobile · Real elevation and Google photographic 3D via Cesium · Imagery streams on approach",
+    "topics": [
+      "places"
+    ],
+    "controls": [
+      "keyboard"
+    ],
+    "summary": "Follow the rivers across the Delaware Valley, then zoom all the way down to street level in photographic 3D."
   },
   {
     "id": "005",
@@ -425,7 +489,14 @@
       "Original game sprites & sound",
       "Automatic combat & rescues"
     ],
-    "note": "WebGL · Desktop & mobile · Interpretive model · Preview captured from the live exhibit"
+    "note": "WebGL · Desktop & mobile · Interpretive model · Preview captured from the live exhibit",
+    "topics": [
+      "engineering"
+    ],
+    "controls": [
+      "touch"
+    ],
+    "summary": "Pull apart three arcade cabinets, trace their circuits and watch the games play themselves with original sprites and sound."
   },
   {
     "id": "006",
@@ -449,7 +520,12 @@
     ],
     "note": "WebGL 2 · Desktop & touch · Switch views inside the aquarium",
     "alternateUrl": "living-aquascape/",
-    "alternateLabel": "Photographic aquarium"
+    "alternateLabel": "Photographic aquarium",
+    "topics": [
+      "aquariums",
+      "nature"
+    ],
+    "summary": "Orbit a planted tank and follow a school of cardinal tetras. Switch to a photograph to inspect the leaves and water flow."
   },
   {
     "id": "007",
@@ -473,7 +549,11 @@
     ],
     "note": "WebGL 2 · Desktop & mobile · Artist model by 3D Hawk, CC BY 4.0 · Preview captured from the running demo",
     "alternateUrl": "model-s-studio/tour.html",
-    "alternateLabel": "Take the guided tour"
+    "alternateLabel": "Take the guided tour",
+    "topics": [
+      "engineering"
+    ],
+    "summary": "Explore a Model S Plaid in 308 selectable pieces, then take the driver's seat and try the display."
   },
   {
     "id": "008",
@@ -497,7 +577,14 @@
     ],
     "note": "WebGL 2 · Desktop first, phones load the core systems · Z-Anatomy model, CC BY-SA 4.0 · Preview captured from the running demo",
     "alternateUrl": "anatomy-studio/manual.html",
-    "alternateLabel": "Read the anatomy manual"
+    "alternateLabel": "Read the anatomy manual",
+    "topics": [
+      "nature"
+    ],
+    "controls": [
+      "keyboard"
+    ],
+    "summary": "Separate the human body into 2,270 named pieces. Zoom in on the heart, the joints of a hand or the layers of the eye."
   },
   {
     "id": "009",
@@ -519,7 +606,10 @@
       "40 verified specifications",
       "Mouse & touch"
     ],
-    "note": "WebGL 2 · Desktop & mobile · Original educational reconstruction, not factory CAD"
+    "note": "WebGL 2 · Desktop & mobile · Original educational reconstruction, not factory CAD",
+    "topics": [
+      "engineering"
+    ]
   },
   {
     "id": "010",
@@ -541,7 +631,14 @@
       "Three.js · WebGL",
       "MIT licensed"
     ],
-    "note": "WebGL · Best on desktop · By Sourany Phomhome · Preview supplied by the original project"
+    "note": "WebGL · Best on desktop · By Sourany Phomhome · Preview supplied by the original project",
+    "topics": [
+      "aquariums",
+      "nature"
+    ],
+    "controls": [
+      "keyboard"
+    ]
   },
   {
     "id": "011",
@@ -563,7 +660,15 @@
       "Blender-built 52 m schooner",
       "Cinematic tour · Free flight · Fullscreen"
     ],
-    "note": "WebGL 2 · Best on a desktop GPU · Drag or use movement keys to take over · H hides the controls"
+    "note": "WebGL 2 · Best on a desktop GPU · Drag or use movement keys to take over · H hides the controls",
+    "topics": [
+      "nature",
+      "simulations"
+    ],
+    "controls": [
+      "keyboard"
+    ],
+    "summary": "Sail a three-masted schooner from calm water into a storm. Dive beneath the waves or take the controls in free flight."
   },
   {
     "id": "012",
@@ -585,7 +690,14 @@
       "2 smart-glass wings",
       "502 detailed components"
     ],
-    "note": "WebGL 2 · Best on a desktop GPU · Touch supported · Original concept reconstruction · Preview captured from the running exhibit"
+    "note": "WebGL 2 · Best on a desktop GPU · Touch supported · Original concept reconstruction · Preview captured from the running exhibit",
+    "topics": [
+      "engineering"
+    ],
+    "controls": [
+      "touch"
+    ],
+    "summary": "Look inside a mechanical bumblebee. Find the geared flight drives, smart-glass wings and pollen collector among 502 components."
   },
   {
     "id": "013",
@@ -607,7 +719,16 @@
       "Three.js · WebGL 2",
       "Self-hosted scene"
     ],
-    "note": "WebGL 2 · Best on a desktop GPU · Tap or press Enter after loading · Original: claude-creative-xbmc.vercel.app"
+    "note": "WebGL 2 · Best on a desktop GPU · Tap or press Enter after loading · Original: claude-creative-xbmc.vercel.app",
+    "topics": [
+      "nature",
+      "places"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ],
+    "summary": "Watch waves break below a Queensland headland as clouds drift past and the wind moves through the vegetation."
   },
   {
     "id": "014",
@@ -629,7 +750,12 @@
       "Three.js · WebGL 2",
       "Keyboard, touch & gamepad"
     ],
-    "note": "WebGL 2 · Best on a desktop GPU · Touch supported · Sound stays off until you turn it on · Preview captured from the running piece"
+    "note": "WebGL 2 · Best on a desktop GPU · Touch supported · Sound stays off until you turn it on · Preview captured from the running piece",
+    "topics": [
+      "engineering",
+      "films"
+    ],
+    "summary": "Fly a mechanical bee through a Victorian glasshouse. Pollinate porcelain blooms or watch the garden wake up in a 58-second film."
   },
   {
     "id": "015",
@@ -652,7 +778,11 @@
       "Three.js · WebGL 2",
       "Mouse & touch"
     ],
-    "note": "WebGL 2 · Best on a desktop GPU · Touch supported · Built by an iterating render-and-review loop; a strict independent reviewer scored it 3.8 out of 5 against the photo, short of the 4.5 target: a close match in layout and palette, not an exact one · Preview captured from the running demo"
+    "note": "WebGL 2 · Best on a desktop GPU · Touch supported · Built by an iterating render-and-review loop; a strict independent reviewer scored it 3.8 out of 5 against the photo, short of the 4.5 target: a close match in layout and palette, not an exact one · Preview captured from the running demo",
+    "topics": [
+      "engineering"
+    ],
+    "summary": "Move the sliders to pull apart a clockwork flower, from its enamel petals down to the gears and 84 gold screws."
   },
   {
     "id": "016",
@@ -674,7 +804,10 @@
       "WebGPU rendering",
       "By Pavel / Vibe Game Engine"
     ],
-    "note": "WebGPU-capable desktop browser · First visit prepares lighting and may take a few minutes"
+    "note": "WebGPU-capable desktop browser · First visit prepares lighting and may take a few minutes",
+    "topics": [
+      "places"
+    ]
   },
   {
     "id": "017",
@@ -700,7 +833,10 @@
     ],
     "note": "Requires WebGPU · Best on a recent desktop GPU · Preview supplied by the original project",
     "alternateUrl": "procedural-fire/",
-    "alternateLabel": "Procedural Fire"
+    "alternateLabel": "Procedural Fire",
+    "topics": [
+      "simulations"
+    ]
   },
   {
     "id": "026",
@@ -724,7 +860,14 @@
       "No texture or audio samples",
       "MIT licensed"
     ],
-    "note": "Requires advanced WebGPU features · Best on a recent desktop GPU · Preview supplied by the original project"
+    "note": "Requires advanced WebGPU features · Best on a recent desktop GPU · Preview supplied by the original project",
+    "topics": [
+      "simulations"
+    ],
+    "controls": [
+      "keyboard"
+    ],
+    "summary": "Stoke a campfire, send a gust through it and orbit the glowing logs. Both the flames and the crackle are simulated."
   },
   {
     "id": "018",
@@ -748,7 +891,11 @@
       "Three.js · WebGL 2",
       "Mouse & touch"
     ],
-    "note": "WebGL 2 · Desktop & touch controls · Preview captured from the running demo"
+    "note": "WebGL 2 · Desktop & touch controls · Preview captured from the running demo",
+    "topics": [
+      "nature",
+      "simulations"
+    ]
   },
   {
     "id": "021",
@@ -772,7 +919,11 @@
       "Three.js · WebGL 2",
       "Mouse & touch"
     ],
-    "note": "Desktop & touch · Real-time 3D · Habitat and motion are illustrative · Preview captured from the running demo"
+    "note": "Desktop & touch · Real-time 3D · Habitat and motion are illustrative · Preview captured from the running demo",
+    "topics": [
+      "nature"
+    ],
+    "summary": "Follow a bearded dragon as it basks on sandstone, hunts crickets and retreats to a cool hide after dark."
   },
   {
     "id": "019",
@@ -796,7 +947,12 @@
       "Three.js · WebGL 2",
       "Mouse & touch"
     ],
-    "note": "WebGL 2 · Best on desktop GPUs · Preview captured from the running demo"
+    "note": "WebGL 2 · Best on desktop GPUs · Preview captured from the running demo",
+    "topics": [
+      "nature",
+      "simulations"
+    ],
+    "summary": "Shake lightning from clouds and stir the wind in a miniature rainforest shared by neon tetras and a fire-bellied toad."
   },
   {
     "id": "020",
@@ -820,7 +976,11 @@
       "Three.js · WebGL 2",
       "Mouse & touch"
     ],
-    "note": "WebGL 2 · Best on desktop GPUs · Preview captured from the running demo"
+    "note": "WebGL 2 · Best on desktop GPUs · Preview captured from the running demo",
+    "topics": [
+      "nature"
+    ],
+    "summary": "Bring rain to a prehistoric valley, follow a hunting Tyrannosaurus or select an animal to read its field notes."
   },
   {
     "id": "023",
@@ -844,7 +1004,15 @@
       "GPU fluid simulation",
       "MIT licensed"
     ],
-    "note": "Requires WebGPU · Best on a fast desktop GPU · Lighter settings on phones · Preview supplied by the original project"
+    "note": "Requires WebGPU · Best on a fast desktop GPU · Lighter settings on phones · Preview supplied by the original project",
+    "topics": [
+      "aquariums",
+      "simulations"
+    ],
+    "controls": [
+      "touch"
+    ],
+    "summary": "Tilt a glass globe to send waves across five scenes, from a lone koi to an anemone reef."
   },
   {
     "id": "025",
@@ -868,7 +1036,16 @@
       "Ray-traced glass",
       "Built on Globes by Will Waltz"
     ],
-    "note": "Requires WebGPU · Best on a fast desktop GPU · Lighter settings on phones · Preview captured from the running bowl"
+    "note": "Requires WebGPU · Best on a fast desktop GPU · Lighter settings on phones · Preview captured from the running bowl",
+    "topics": [
+      "aquariums",
+      "nature",
+      "simulations"
+    ],
+    "controls": [
+      "touch"
+    ],
+    "summary": "Feed a betta, roll its bowl and watch the fish rebuild its bubble nest as the sand and water settle."
   },
   {
     "id": "024",
@@ -892,6 +1069,11 @@
       "Interactive 3D",
       "Mouse & touch"
     ],
-    "note": "WebGL 2 · Best on a recent GPU · Artistic anatomical study · Preview captured from the running showcase"
+    "note": "WebGL 2 · Best on a recent GPU · Artistic anatomical study · Preview captured from the running showcase",
+    "topics": [
+      "aquariums",
+      "nature"
+    ],
+    "summary": "Orbit a halfmoon betta, magnify the branching rays in its fins and compare eleven color varieties."
   }
 ]
