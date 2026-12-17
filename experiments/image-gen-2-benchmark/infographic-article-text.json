@@ -23286,5 +23286,59 @@
     ]
    }
   ]
+ },
+ "2026-12-17-factual-infographic-factual-infographic-polycystic-ovary-sy": {
+  "dek": "Polycystic ovary syndrome is a hormonal disorder involving androgen levels and ovulation. Symptoms vary, and care addresses menstrual health, fertility, metabolic risk and emotional well-being.",
+  "glance": [
+   [
+    "Short name",
+    "PCOS"
+   ],
+   [
+    "Main changes",
+    "Hormonal imbalance and irregular or absent ovulation"
+   ],
+   [
+    "Important distinction",
+    "Ovarian cysts are not required for diagnosis"
+   ],
+   [
+    "Care goal",
+    "Manage symptoms and support longer-term health"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Hormones and egg release",
+    "body": [
+     "Ovulation releases a mature egg from the ovary into the fallopian tube. In PCOS, ovulation may be absent, contributing to irregular or absent periods and difficulty conceiving. Ovarian growths are often clumps of follicles that have stopped developing, but some people with PCOS have no such growths.",
+     "Higher androgen levels can accompany excess facial or body hair, acne, oily skin and scalp hair thinning. Periods can be unpredictable or absent, or sometimes heavy and painful. Symptoms differ between people and can change over time."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Risk and clinical evaluation",
+    "body": [
+     "The cause is unknown. Family history of PCOS or type 2 diabetes increases risk. Insulin resistance and type 2 diabetes are associated with PCOS, but diabetes is not inevitable. Infrequent periods may also raise the risk of abnormal growth or cancer of the uterine lining.",
+     "Clinical assessment considers androgen signs or levels, menstrual patterns and ovarian appearance, while excluding other causes and considering life stage. Blood tests can assess hormones and metabolic and cardiovascular risks. Ovarian cysts are not required for diagnosis."
+    ],
+    "sources": [
+     "S1"
+    ]
+   },
+   {
+    "heading": "Care follows individual goals",
+    "body": [
+     "There is no cure, but treatment can reduce symptoms and support fertility and longer-term health. Healthy eating and physical activity matter even without weight loss. Combined oral contraceptive pills can regulate cycles and may reduce acne or excess hair. Androgen receptor blockers may also help those symptoms.",
+     "Fertility care may include medicines to stimulate ovulation or assisted reproductive technologies. Choices depend on shared decision-making and individual preferences. PCOS can affect emotional well-being through anxiety, depression or negative body image; early health care for symptoms can help protect well-being."
+    ],
+    "sources": [
+     "S1"
+    ]
+   }
+  ]
  }
 }

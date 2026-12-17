@@ -34537,5 +34537,114 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-17-factual-infographic-factual-infographic-polycystic-ovary-sy",
+    "title": "Factual infographic: Polycystic Ovary Syndrome, Hormones and Ovulation",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed variable symptoms and clinical context; archive_slot=2026-12-17T05:20; concept=polycystic-ovary-follicles-ovulation-hormonal-imbalance; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished sophisticated medical educational infographic, direct canvas, entitled \"POLYCYSTIC OVARY SYNDROME\" with subtitle \"PCOS • Hormones, ovulation and whole-person health\". Refined contemporary anatomical watercolor and precise ink on warm ivory with deep plum, muted teal and coral. Dominant large anatomically credible ovary cutaway at center-left, a graceful fallopian tube leading toward a smaller simplified uterus silhouette; fine follicular textures and subtle translucent tissue shading. Integrate a large open comparison study of a maturing follicle releasing an egg versus several small arrested follicles, clearly labeled \"Simplified schematic: appearances vary\". Do not depict giant destructive cysts or literal blocked plumbing. Restrained curved leaders guide the reader from ovary to cycle to symptoms to care. No rigid boxed grid, detached dashboard cards, fake scans, bibliography, tiny URLs or filler. Elegant large readable title and substantial genuinely readable educational copy, roughly 250 words, not just labels. Use these factual texts and no additional scientific claims:\n\"Hormones and ovulation: PCOS involves hormonal imbalance, often higher androgen levels. Ovulation is the release of a mature egg into the fallopian tube. When ovulation is absent, periods may become irregular or absent and conception may be difficult.\"\n\"Follicles, not a required cyst diagnosis: Ovarian growths are often clusters of follicles that stopped developing. Some people with PCOS have no such growths. Ovarian cysts are not required for diagnosis.\"\n\"Symptoms differ: Unpredictable or absent periods; sometimes heavy or painful periods; acne or oily skin; excess facial or body hair; scalp hair thinning. Symptoms can change over time.\"\n\"Beyond the ovary: PCOS is associated with insulin resistance and increased type 2 diabetes risk, not inevitable diabetes. Infrequent periods may raise the risk of abnormal growth or cancer of the uterine lining. Emotional well-being can also be affected.\"\n\"Why it happens: The cause is unknown. Family history of PCOS or type 2 diabetes increases risk.\"\n\"Clinical assessment: Clinicians assess androgen signs or levels, menstrual patterns and ovarian appearance, exclude other causes and consider life stage. Blood testing can assess hormonal and metabolic risks.\"\n\"Care follows personal goals: No cure, but symptoms and long-term health can improve. Healthy eating and activity matter even without weight loss. Combined contraceptive pills can regulate cycles and may reduce acne or excess hair; androgen blockers may also help. Fertility treatment may stimulate ovulation or use assisted reproduction. Treatment choices are shared and individualized.\"\nSmall clear footer: \"General education, not a diagnosis. Early clinical care for symptoms supports well-being.\"\nIntegrate symptoms as small elegant skin/hair studies near the outer edge, metabolic context as restrained typographic callouts, no stigmatizing body-size imagery. Main ovary remains visually dominant with rich cross-sectional depth and calm generous whitespace between organic paths. No invented hormone pathway arrows, numerical criteria or treatment doses. Render all text in crisp intentional hierarchy with short paragraphs woven into the anatomy, never microscopic type.",
+    "image": "images/2026-12-17-factual-infographic-factual-infographic-polycystic-ovary-sy.jpg",
+    "thumb": "thumbs/2026-12-17-factual-infographic-factual-infographic-polycystic-ovary-sy.webp",
+    "color": "#e4d2c9",
+    "date": "2026-12-17",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "polycystic-ovary-follicles-ovulation-hormonal-imbalance",
+      "imageSha256": "ec379883d3635120e61da54ef23e3b635ff42a44ec886159dacfbbc0b8307be4",
+      "imageDHash": "4c96d2278188181c"
+    },
+    "factualInfographic": {
+      "topic": "How polycystic ovary syndrome alters hormones and ovulation, causes variable symptoms, and is evaluated and managed",
+      "description": "An artwork-led anatomical explanation of PCOS, follicle development, variable symptoms, clinical evaluation and individualized management.",
+      "sourceNote": "WHO https://www.who.int/news-room/fact-sheets/detail/polycystic-ovary-syndrome and NICHD https://www.nichd.nih.gov/health/topics/pcos/conditioninfo; read directly for ovulation, follicular changes, symptoms, uncertainty, associated risks, diagnosis and care.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-17T10:21:13.441452+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "World Health Organization",
+            "title": "Polycystic ovary syndrome",
+            "sourceType": "government-agency",
+            "url": "https://www.who.int/news-room/fact-sheets/detail/polycystic-ovary-syndrome"
+          },
+          {
+            "id": "S2",
+            "publisher": "NICHD, National Institutes of Health",
+            "title": "About Polycystic Ovary Syndrome (PCOS)",
+            "sourceType": "government-agency",
+            "url": "https://www.nichd.nih.gov/health/topics/pcos/conditioninfo"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "PCOS is a hormonal disorder with higher than normal androgen levels, irregular or absent ovulation and variable symptoms.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Ovulation is release of a mature egg from the ovary into the fallopian tube; absence of ovulation can lead to irregular or absent periods and difficulty conceiving.",
+            "sourceIds": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Ovarian growths in PCOS are often clumps of follicles that have stopped developing; some people with PCOS have no such growths. Ovarian cysts are not required for diagnosis.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Possible symptoms include unpredictable or absent periods, sometimes heavy or painful periods, excess facial or body hair, acne, oily skin and scalp hair thinning. Symptoms vary and may change over time.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "The cause is unknown; family history of PCOS or type 2 diabetes increases risk. PCOS is associated with insulin resistance and increased risk of type 2 diabetes, not an inevitable outcome.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Irregular or infrequent periods may increase risk of endometrial hyperplasia or endometrial cancer, involving the inner lining of the uterus.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Clinical diagnosis assesses high androgen signs or levels, irregular or absent periods and polycystic ovaries, excludes other causes and considers life stage. Some people have PCOS without polycystic ovaries. Blood testing can assess hormones and metabolic and cardiovascular risks.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "There is no cure, but management can reduce symptoms and support fertility and longer-term health. Healthy eating and physical activity matter even without weight loss.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "Combined oral contraceptive pills can regulate cycles and may reduce acne or excess hair. Androgen receptor blockers may treat excess hair or acne. Fertility care may include medicines to stimulate ovulation and assisted reproductive technologies. Choices use shared decision-making and individual preferences.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "PCOS can affect emotional well-being, with anxiety, depression and negative body image. Early health care for symptoms can help protect well-being.",
+            "sourceIds": [
+              "S1"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]
