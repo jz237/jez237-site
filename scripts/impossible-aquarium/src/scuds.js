@@ -44,7 +44,8 @@ export function scuds(w,sites,brush,material){
      if(i<2){
        const emerge=gate((t+4.6+7*i)%16,0,3.1,11.7,15.9);
        const angle=a+.266*Math.sin(t*.94+i)+.243*emerge;
-       const d=.019+.009*emerge+.003*Math.sin(t*1.636);
+       const d=.019+.009*emerge+.003*Math.sin(t*1.636)+.00057*Math.sin(t*10.3+i);
+
        return p.set(d*Math.cos(angle),.0068+.009*emerge+.0011*Math.sin(3.13*t+i),d*Math.sin(angle));
      }
      // Fast escape jumps alternate with a slow sinking drift.
@@ -52,12 +53,28 @@ export function scuds(w,sites,brush,material){
      const phase=beat+clamp(u*5,0,1)**2*(3-2*clamp(u*5,0,1));
      return p.set(.027*Math.sin(a+.29*phase),.021+.017*Math.cos(2.21*a+.48*phase)+.005*Math.sin(Math.PI*u),.023*Math.cos(a+.43*phase));
    }
+   // Detect the snout of a passing planktivore in the colony frame.
+   const direction=v(),inv=bed.quaternion.clone().invert(),escape=v();
+   let threat=-20;
    function update(t,instant){
      bed.visible=w.camera.position.distanceToSquared(o)<.79;
      if(!bed.visible)return;
+     if(instant||t<threat)threat=-20;
+     if(t-threat>1.52)for(const f of w.arrivals.responders){
+       if(f.hidden||!f.root.visible||f.vel.lengthSq()<.0004)continue;
+       direction.copy(o).sub(f.p).addScaledVector(f.heading,-.41*f.size);
+       if(direction.lengthSq()>.049||direction.dot(f.heading)<-.028)continue;
+       escape.copy(direction).applyQuaternion(inv);escape.y=Math.abs(escape.y)+.06;
+       escape.normalize();threat=t;break;
+     }
      animals.forEach((m,i)=>{
        path(m.position,t,i);
+       const elapsed=t-threat-.013*i;
+       if(i>=2&&elapsed>0&&elapsed<1.28){
+         m.position.addScaledVector(escape,.031*gate(elapsed,0,.063,.192,1.28));
+       }
        axis.subVectors(path(after,t+.037,i),path(point,t-.037,i));
+       if(i>=2&&elapsed>0&&elapsed<.19)axis.addScaledVector(escape,.037*(1.-elapsed/.19));
        if(axis.lengthSq()<1.e-10)return;
        axis.normalize();arch.copy(axis);
        if(i<2)arch.y*=.31;

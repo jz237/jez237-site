@@ -29,7 +29,7 @@ try{
       const {app:a,engine:w}=reef,l=w.life;
       reef.freeze();reef.draw();
       const valid=l.all.every(f=>[f.p.length(),f.q.length(),f.vel.length()].every(Number.isFinite));
-      return {valid,version:reef.version,subject:a.study.subject,time:a.e,age:w.encounters.spawn.age,clean:w.station.cleaner.uniforms.busy.value,count:l.all.length,grip:l.tang.uniforms.care.value,brightness:w.U.day.value,casts:w.renderer.info.render.calls};
+      return {filaments:w.filaments?.count,valid,version:reef.version,subject:a.study.subject,time:a.e,age:w.encounters.spawn.age,clean:w.station.cleaner.uniforms.busy.value,count:l.all.length,grip:l.tang.uniforms.care.value,brightness:w.U.day.value,casts:w.renderer.info.render.calls};
     });
     console.log(JSON.stringify(stats));results.push(stats);
     await p.screenshot({path:dir+'/'+key+'.png'});

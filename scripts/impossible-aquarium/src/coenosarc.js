@@ -69,6 +69,7 @@ const vertex=common+lens+/*glsl*/`
  uniform mat3 reflex[2];
  varying vec3 P,N,ink;
  varying vec4 crest,trace;
+ varying vec3 radialWall;
  void main(){
    vec3 root=instanceMatrix[3].xyz;
    vec3 p=position;
@@ -103,6 +104,7 @@ const vertex=common+lens+/*glsl*/`
    vec3 flow=current(root,time*.857,surge);
    P=root+rotation*p+k*flex*(flow*.469+.078*vec3(sin(meal),.0,cos(meal*.72)));
    N=normalize(rotation*normal);
+   radialWall=normal;
    ink=instanceColor;
    crest=vec4(dye,tissue.x);
    trace=vec4(t,tissue.w,s,withdraw);
@@ -112,6 +114,7 @@ const vertex=common+lens+/*glsl*/`
 const fragment=common+marine+/*glsl*/`
  varying vec3 P,N,ink;
  varying vec4 crest,trace;
+ varying vec3 radialWall;
  void main(){
    vec3 eye=normalize(cameraPosition-P);
    vec3 n=normalize(N);
@@ -146,7 +149,19 @@ const fragment=common+marine+/*glsl*/`
       c+=vec3(.18,.078,.036)*cell*crest.y;
    }
    vec3 light=illumination(P,n,ao,.23+.53*stem);
+   // The thinner tentacles transmit light around a darker canal.
+   // Radial folds stay attached to the base as the crown bends.
+   float radial=atan(radialWall.z,radialWall.x+.00001);
+   float fold=pow(.5+.5*cos(12.*radial+.51*sin(4.3*t)),5.);
+   float inner=smoothstep(.48,.91,abs(dot(eye,n)))*stem*(1.-swell*.73);
+   float vein=.5+.5*sin(11.2*t+7.1*trace.y+.45*sin(time*1.174+k));
+   float membrane=(.12+.88*stem)*(.26+.74*wrap);
+   c*=1.-inner*(.174+.21*vein)-.21*fold*(1.-stem);
    vec3 body=c*(.626+.407*ao)*light;
+   vec3 through=mix(vec3(.318,.091,.039),vec3(.383,.277,.118),swell);
+   float back=smoothstep(-.27,.96,-dot(eye,sun));
+   body+=through*membrane*ao*day*(.29+.75*back);
+   body+=vec3(.087,.051,.036)*ao*fold*(1.-stem)*day;
    body+=c*vec3(.151,.231,.179)*(.078+.922*stem*swell)*(.46+.67*day)*ao;
    body+=c*vec3(.11,.74,.522)*(.15+.872*crest.y)*(.07+.74*(1.-day))*ao*(crest.w>2.5?.1:1.);
    float shine=pow(sat(dot(n,normalize(eye+skyDir[0]))),72.);

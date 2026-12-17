@@ -46,6 +46,20 @@ await p.addInitScript(()=>{
 for(const name of o.views||['tiny','endless']){
  await p.goto((o.url||pathToFileURL('build/index.html').href)+'?view='+name+'&clean',{waitUntil:'commit'});
  await p.waitForFunction(()=>document.body?.dataset.ready==='yes',undefined,{timeout:120000});
+ if(o.branch&&name==='tiny'){
+   await p.evaluate(()=>{
+     const w=reef.engine;
+     for(const x of [w,w.garden,w.hosts.arms,w.hosts.arms.cover,w.renderer,w.life,w.plants,w.garden.shelves,w.pools,reef.app.study]){
+       for(const key of ['detail','apply','update','view','cue','render','remember','warmNext','anticipate']){
+         if(typeof x?.[key]!=='function')continue;
+         const orig=x[key];x[key]=function(...args){const s=performance.now();const r=orig.apply(this,args),dt=performance.now()-s;if(dt>2.5)events.push([Math.round(s),[w,w.garden,w.hosts.arms,w.hosts.arms.cover,w.renderer,w.life,w.plants,w.garden.shelves,w.pools,reef.app.study].indexOf(x)+'-'+key,+dt.toFixed(2)]);return r}
+       }
+     }
+     reef.app.study.next();
+   });
+   await p.waitForFunction(()=>reef.app.study.subject==='branches');
+   await p.evaluate(()=>{reef.app.e+=15});
+ }
  console.log(await p.evaluate(()=>[reef.version,reef.gpu,performance.now()]));
  await p.waitForTimeout((o.duration||32)*1000);
  const report=await p.evaluate(()=>({data,events}));

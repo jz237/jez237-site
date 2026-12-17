@@ -235,7 +235,11 @@ void main(){
    c*=colour*(.678+.48*mid.r+.27*fine.g+.45*grains+ridge)*(.461+.539*age);
    c+=rimLight*vec3(.103,.076,.052)+.086*rim*sqrt(pigment);
    vec3 grit=vec3(pore.g-.5,pore.b-.5,pore.r-.5);
-   n=normalize(n+grit*stipple+.15*vec3(fine.gr-.5,grains));
+   // Eroded corallite pits, down to a fraction of a millimetre.
+   vec3 fleck=texture2D(stone,vec2(P.x+.69*P.y,P.z-.452*P.y)*27.41).rgb-.5;
+   float micro=1.-smoothstep(.078,.29,length(P-cameraPosition));
+   c*=1.+micro*(.29*fleck.g+.19*fleck.r-.26*peak((pore.r-.171)*12.));
+   n=normalize(n+grit*stipple+.15*vec3(fine.gr-.5,grains)+.22*micro*fleck);
    ao=side?.613+.366*smoothstep(.07,.41,h):.433+.53*age;
    tissue=.348+.189*cup;
    emissive=pigment*(.071+.22*h+.031*rimLight)*(.716+.426*meta.w);

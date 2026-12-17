@@ -50,7 +50,12 @@ function staghorn(w){
          gap=Math.min(gap,q.length());
        }
        const score=gap*32-1.1*Math.abs(c.x+.82)-Math.abs(c.z)-Math.abs(c.y-.18);
-       if(score>best&&w.reef.distance(c.x,c.y,c.z)>.1){route={c,axis,side};best=score}
+       if(score>best&&w.reef.distance(c.x,c.y,c.z)>.1){
+         // Look into the stand, away from the open edge of the colony.
+         const centre=patch.geometry.boundingSphere?.center;
+         if(centre&&axis.dot(centre.clone().sub(c))<0)axis.negate();
+         route={c,axis,side};best=score;
+       }
      }
    }
  }
@@ -61,7 +66,7 @@ export function wonders(app,id){
  const spare=v(),boom=v(),axis=v();
  const keys=Object.keys(titles),seen=new Set(),history=[];
  let subject='',shot,start,end,step=-1,skip=false,route;
- let upcoming=null,loading=false,lastWarm=0,stabilize;
+ let upcoming=null,loading=false,lastWarm=0,stabilize,hostSoon=false;
  let yaw=0,pitch=0,lift=0,pan=0,zoom=1,power=1;
  const api={id,start:app.e,get size(){return keys.length},label:tiny?'Impossible scale':night?'Night reef':id==='saver'?'Screensaver':'Endless',perch:tiny,roaming:!tiny,cue,view,next(){skip=true}};
  if(tiny){
@@ -138,9 +143,12 @@ export function wonders(app,id){
        if(upcoming.lens)p=upcoming.lens.view(a,e,0,app.reduced);
        else if(upcoming.key==='branches')p=frame(route.c.clone().addScaledVector(route.side,.032).addScaledVector(up,.019),route.c.clone().addScaledVector(route.axis,.047),60);
        else if(upcoming.key==='tentacles')p=frame(w.hosts.frame(v(),-.152,-.033,.323),w.hosts.frame(v(),-.053,.032,.144),60);
+       hostSoon=p&&p.pos.distanceToSquared(w.hosts.root)<2.88;
        if(p){w.anticipate(p);loading=true;lastWarm=e}
      }else if(loading&&e-lastWarm>.09&&end-e>.55&&w.canWarm!==false){
        lastWarm=e;loading=w.warmNext();
+     }else if(hostSoon&&end-e>2&&e-lastWarm>.04&&w.canWarm!==false){
+       w.hosts.arms.prepare();
      }
    }
    if(!subject||skip||e>=end){
@@ -197,8 +205,8 @@ export function wonders(app,id){
      aim=w.hosts.frame(v(),.082*u+.029,.032,.144);
    }else if(subject==='branches'){
      const {c,axis,side}=route;
-     eye=c.clone().addScaledVector(side,-.032*u).addScaledVector(up,.019-.036*arc);
-     aim=c.clone().addScaledVector(axis,.047).addScaledVector(up,-.028).addScaledVector(side,-.007);
+     eye=c.clone().addScaledVector(side,-.039*u).addScaledVector(up,.039-.029*arc);
+     aim=c.clone().addScaledVector(axis,.046).addScaledVector(up,-.021).addScaledVector(side,-.003);
    }else if(subject==='shelves'){
      eye=v(-.2589+.001*arc,-1.011-.00187*u,-.449+.006*u);
      aim=v(-.23589,-1.0055-.00177*u,-.445+.007*u);
@@ -216,6 +224,14 @@ export function wonders(app,id){
    const direction=spare.copy(aim).sub(eye),span=direction.length();
    direction.applyAxisAngle(up,pan).applyAxisAngle(axis.crossVectors(direction,up).normalize(),lift);
    const p=frame(eye,eye.clone().add(direction),clamp(57*zoom*Math.max(1,Math.pow(.97/aspect,.65)),29,108),.08,span);
+   if(!reduced){
+     // Rack focus once from the near rim to the centre, give it
+     // time to settle and drift back as the camera leaves the colony.
+     const pull=smooth(.08,.46,t)-smooth(.69,.96,t);
+     const depth=subject==='branches'?.23:subject==='shelves'?.133:subject==='tentacles'?.094:.071;
+     const rack=(pull-.53)*depth;
+     p.focus=span*(1.+rack);p.iris=subject==='branches'?.124:.108;
+   }
    p.near=.00021;
    return p;
  }

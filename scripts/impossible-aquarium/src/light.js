@@ -158,7 +158,8 @@ float shadeAt(vec3 pos,vec3 n){
    a=mix(a,sunDisc(shadow,uv,d-.00171,vec2(.00103,.00178)),.56);
    return a*mix(.89,1.,f);
  #else
-   float f=sunDisc(swimmerShadow,uv,d-.0017,vec2(.00052,.00068));
+   vec2 footprint=vec2(.53248,.69632)/vec2(textureSize(swimmerShadow,0));
+   float f=sunDisc(swimmerShadow,uv,d-.0017,footprint);
    float factor=mix(.35,1.,f);
    if(visitor.w>.0){
      vec3 r=visitor.xyz-pos;

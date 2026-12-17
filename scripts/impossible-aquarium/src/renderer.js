@@ -423,6 +423,7 @@ export function stage(canvas,{test=false}={}){
    api.doris?.detail(cam,secondary);
    api.benthos?.detail(cam,secondary);api.jellies?.detail(cam,secondary);
    api.garden?.detail(cam,pixels,secondary,distant);
+   api.filaments?.detail(cam,secondary||distant);
    if(api.plants)api.plants.list.forEach(configure);
    if(api.fragments)api.fragments.forEach(configure);
    if(api.loose)api.loose.visible=!secondary&&cam.position.distanceToSquared(api.loose.boundingSphere.center)<1.991;

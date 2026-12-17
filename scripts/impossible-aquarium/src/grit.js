@@ -45,6 +45,14 @@ const vertex=common+lens+hollow+/*glsl*/`
    P=base+shift;
    P.y-=r*(.91*dip+1.41*(1.-detailAt(base)));
    P.xz+=pull.xz*dip*.084;
+   // Slightly larger grains shiver into a new seat beside the gill.
+   vec2 offsetFromMouth=base.xz-watchman[3].xz;
+   float gain=exp(-dot(offsetFromMouth,offsetFromMouth)*438.)*smoothstep(.24,.92,k);
+   float tick=sin(22.*time+39.*k);
+   float kick=gain*scoop.z*(.63+.37*tick);
+   P.y+=kick*r*(.49+1.1*k);
+   P.xz+=kick*offsetFromMouth*.024;
+   P.xz+=r*.74*gain*vec2(sin(time*2.03+13.*k),cos(time*1.48+k))*(.23+.77*scoop.w);
    vec3 length2=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
    N=normalize(m*(position/length2));
    C=chip.rgb;opening=light;

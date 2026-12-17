@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {filaments} from './filaments.js';
 import {notice} from './current.js';
 import {passage} from './passage.js';
 import {runningTime,storyTime,feature} from './programme.js';
@@ -83,6 +84,7 @@ async function boot(){
  colonies=startColony=null;
  await breathe('Settling the colonies');
  w.garden=grow(w,settlers);
+ w.filaments=filaments(w);
  w.doris=nudibranch(w);
  w.hosts=partnership(w);
  w.arrivals.responders=w.life.portraits.concat(w.arrivals.members);
@@ -244,7 +246,10 @@ async function boot(){
    // Keep short frames continuous and split delayed samples so a contact
    // or stroke never consumes a whole missed frame in one calculation.
    const snapLife=instant||regroup||extended.change;
-   const steps=app.study&&!snapLife?clamp(Math.ceil(dt/.018),1,4):1;
+   // Two steps still resolve a 30 Hz screen at 60 Hz. Bound the
+   // catch-up cost so one late display frame cannot force four
+   // complete rounds of schooling and create another late frame.
+   const steps=app.study&&!snapLife&&dt>.021?2:1;
    for(let i=1;i<=steps;i++){
      const tick=e-(steps-i)*dt/steps;
      w.life.update(story,tick,dt/steps,snapLife,playing||instant);
@@ -396,7 +401,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.49.0';
+ const VERSION='1.50.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

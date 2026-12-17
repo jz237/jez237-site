@@ -228,7 +228,13 @@ export function cushions(w,crowns,choice,meal){
       }
    }
  }
+ // A soft tip recovers its radius more slowly than the water moves
+ // between two touching arms. Re-seed on a seek or a new close-up.
+ const pressure=floats(n);
+ let previous=-100;
  function solve(t,steps=5,shade=true){
+    const elapsed=t-previous;previous=t;
+    const retain=elapsed>=0&&elapsed<.18?Math.exp(-elapsed*8.3):0;
     ready(t);drift();avoid();
     const total=candidates();
     for(let k=0;k<steps;k++){
@@ -241,12 +247,23 @@ export function cushions(w,crowns,choice,meal){
        const squeeze=i%stride===0||i%stride===sections?soft:
            .52*soft+.24*(compression[i+1]+compression[i-1]);
        packed[j]=x[i];packed[j+1]=y[i];packed[j+2]=z[i];
-       packed[j+3]=1.-Math.min(.244,squeeze*.322);
+       pressure[i]=Math.max(squeeze,pressure[i]*retain);
+       packed[j+3]=1.-Math.min(.277,pressure[i]*.39);
        if(soft>.01)occupied++;
     }
     metrics.press=occupied;
     texture.needsUpdate=true;
     if(shade)cover.apply(packed,rest);
+ }
+ // Exercise the high-resolution contact and light kernels ahead of the
+ // first close-up. Skip the work if this animal is already on screen.
+ let preparations=0,lastPrep=-100;
+ function prepare(){
+    const t=U.time.value;
+    if(preparations>=8||U.contactDetail.value>0||Math.abs(t-lastPrep)<.43)return;
+    ++preparations;lastPrep=t;
+    solve(t,preparations<3?1:5,true);
+    previous=-100;
  }
  function detail(cam,secondary){
     U.contactDetail.value=U.shelterDepth.value=0;
@@ -258,5 +275,5 @@ export function cushions(w,crowns,choice,meal){
     U.shelterDepth.value=1.-smooth(1.054,1.67,distance);
     solve(U.time.value,5,U.shelterDepth.value>0);
  }
- return {solve,detail,cover,metrics,samples,weight,x,y,z,restX,restY,restZ,rest,length,packed,sections,stride};
+ return {solve,prepare,detail,cover,metrics,samples,weight,x,y,z,restX,restY,restZ,rest,length,packed,sections,stride};
 }

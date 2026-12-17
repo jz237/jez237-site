@@ -19,7 +19,16 @@ void main(){
   vec3 delta=anchor-rippleAt.xyz;
   float alert=rippleAt.w*(1.-smoothstep(.06,.34,length(delta)));
   float beat=time*(1.23+.51*fract(s)) + 19.*s;
-  if(part==1.){
+  if(part==7.){
+    // Fine chips tumble out with each spit and settle along the rim.
+    float t=mod(time+4.2,17.6);
+    float phase=clamp((t-9.82-.43*s)*2.52,0.,1.);
+    float settle=1.-smoothstep(10.84,15.,t);
+    float arc=4.*phase*(1.-phase);
+    vec3 start=anchor+vec3(.012,.036,.005);
+    q+=settle*((1.-phase)*(start-anchor)+vec3(.0,.024*arc,.003*arc*sin(7.*s)));
+    q.y-=.06*(1.-smoothstep(9.78+.43*s,9.97+.43*s,t))*settle;
+  }else if(part==1.){
     // Each eel contracts down the axis of its own hole. The tail
     // remains buried. The mouth follows a slower countercurrent.
     float dip=pow(.5+.5*cos(time*.49+10.*s),9.);
@@ -167,6 +176,12 @@ export function tidepools(w){
     }
  }
  den(bottom(...burrow),.045);
+ for(let j=0;j<26;j++){
+   const k=j*2.39996,dist=.018+.028*(.5+.5*Math.cos(k*1.39));
+   const o=bottom(burrow[0]+dist*Math.cos(k),burrow[1]+dist*Math.sin(k));
+   floor.set(7,o,j/26);
+   floor.oval(o,.0013,.001,.0009,j%2?0xb98b65:0xefd5aa,0,k,6);
+ }
  const school=bottom(.02,2.244);
  const bases=[];
  for(let i=0;i<13;i++){

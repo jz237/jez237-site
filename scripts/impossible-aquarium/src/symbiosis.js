@@ -189,7 +189,10 @@ export const feedingVertex=common+lens+/*glsl*/`
           vec3 fixedAxis=normalize(orient*rest);
           vec3 shell=steering(fixedAxis,tangent,orient*(position-cord));
           liveNormal=normalize(steering(fixedAxis,tangent,orient*normal));
-          P=mix(P,lift.xyz+shell*squeeze,covered);
+          // Displaced tissue wells up along the adjacent shoulder.
+          float bulge=min(.076,(1.-squeeze)*.42)*smoothstep(.48,.94,t);
+          liveNormal=normalize(liveNormal+tangent*bulge);
+          P=mix(P,lift.xyz+shell*squeeze+tangent*length(shell)*bulge,covered);
        }
     }
    #endif
