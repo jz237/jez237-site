@@ -66,7 +66,7 @@
     mount.replaceChildren(nav);
 
     const sections = document.createElement('script');
-    sections.src = new URL('side-menu.js?v=20261217', scriptURL);
+    sections.src = new URL('side-menu.js?v=bd4a6c64ed', scriptURL);
     document.head.appendChild(sections);
   }
 

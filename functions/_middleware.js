@@ -121,6 +121,11 @@ export async function onRequest(context) {
   }
 
   if (retiredPaths.includes(url.pathname)
+    // Do not fall through to cached entry pages or assets from this retired release.
+    || /^\/(?:games|multimedia)\/project-237(?:\/|$)/.test(url.pathname)
+    || url.pathname === "/games/previews/project-237.webp"
+    || url.pathname === "/demos/assets/project-237.webp"
+    || url.pathname === "/assets/home-cards/project-237-grain.png"
     || url.pathname.startsWith("/demos/bauder-signs/")
     || url.pathname === "/prototypes/bauder-70"
     || url.pathname.startsWith("/prototypes/bauder-70/")

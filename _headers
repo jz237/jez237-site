@@ -32,6 +32,11 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/nav.js
+  ! Cache-Control
+  Cache-Control: no-cache, must-revalidate
+
+/assets/side-menu.js
+  ! Cache-Control
   Cache-Control: no-cache, must-revalidate
 
 # Self-hosted Google Fonts keep Google's versioned file names; a changed font
