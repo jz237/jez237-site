@@ -784,17 +784,25 @@ export function fishBatch(group,U,kind,count){
  const broad=layer(makeModel(kind,true),false),close=layer(model,true);
  const {body,fins}=broad,order=Array.from({length:count},(_,i)=>i),distance=new Float32Array(count);
  const backToFront=(a,b)=>distance[b]-distance[a];
- const bound=new T.Sphere();
- function select(camera,minimum=2,frustum=null){
+ // One buffer upload serves both passes. Store the visible fish first
+ // in transparent draw order, then append the off-screen shadow casters.
+ const bound=new T.Sphere(),extra=new Int32Array(count);
+ let visibleBroad=0,visibleClose=0;
+ function trim(){
+   broad.body.count=broad.fins.count=broad.paths.count=visibleBroad;
+   close.body.count=close.fins.count=close.paths.count=visibleClose;
+ }
+ function select(camera,minimum=2,frustum=null,cast=true){
+   let hidden=0;
    body.count=close.body.count=0;
    if(body.visible){
      const magnification=camera.projectionMatrix.elements[5];
      const window=(U.low.value>.5?2.03:3.76)*magnification;
-     if(!frustum)for(let i=0;i<count;i++){
+     for(let i=0;i<count;i++){
        const a=i*16,dx=matrices[a+12]-camera.position.x,dy=matrices[a+13]-camera.position.y,dz=matrices[a+14]-camera.position.z;
        distance[i]=dx*dx+dy*dy+dz*dz;
      }
-     if(!frustum)order.sort(backToFront);
+     order.sort(backToFront);
      // Keep the two nearest neighbours in fine detail. The first
      // change from an empty batch to a single instanced draw could
      // otherwise interrupt a close shot on some graphics drivers.
@@ -806,12 +814,20 @@ export function fishBatch(group,U,kind,count){
        if(frustum){
          bound.center.fromArray(matrices,a+12);
          bound.radius=Math.sqrt(extent)*1.18+.012;
-         if(!frustum.intersectsSphere(bound))continue;
+         if(!frustum.intersectsSphere(bound)){
+           if(cast)extra[hidden++]=layer===broad?i:~i;
+           continue;
+         }
        }
        layer.add(i);
      }
    }
+   visibleBroad=body.count;visibleClose=close.body.count;
+   for(let j=0;j<hidden;j++){
+     const i=extra[j];
+     if(i<0)close.add(~i);else broad.add(i);
+   }
    broad.finish();close.finish();
  }
- return {body,fins,info,stroke,uniforms,select,close,matrices,paths:broad.paths};
+ return {body,fins,info,stroke,uniforms,select,trim,close,matrices,paths:broad.paths};
 }

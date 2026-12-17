@@ -411,9 +411,7 @@ export function stage(canvas,{test=false}={}){
    if(api.loose)api.loose.visible=!secondary&&cam.position.distanceToSquared(api.loose.boundingSphere.center)<1.991;
    if(api.life)for(const f of api.life.portraits)f.edge.visible=!secondary;
    ocean.visible=!distant||volume.intersectsSphere(ball);
-   // Off-camera fish still cast shadows. Pack only the visible members
-   // for the colour pass once lighting and the gallery mirror are done.
-   if(!secondary&&!distant&&api.life)for(const g of api.life.groups)g.select(cam,lean?0:2,volume);
+
  }
  function crossesHorizon(camera,dist){
    if(Math.abs(dist-6)>=.069)return false;
@@ -444,16 +442,19 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);scratch.dispose();
  }
  function render(out=null){
-   if(api.life)for(const g of api.life.groups)g.select(camera,api.conserve&&!U.photo.value?0:2);
    ripples();renderer.info.reset();caustics.render(renderer);
    // Keep both projections registered, including while scrubbing through sunset.
    const sunMoved=source.distanceToSquared(U.sun.value)>2.5e-7;
+   const y=camera.position.y,dist=6+clearance(U,camera.position);
+   const cast=sunMoved||frames%2===0||U.low.value<.5||U.photo.value;
+   const clip=dist<=5.93&&volume.setFromProjectionMatrix(proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   if(api.life)for(const g of api.life.groups)g.select(camera,api.conserve&&!U.photo.value?0:2,clip,cast);
    if(sunMoved){placeLight();shadows(true)}
-   if(sunMoved||frames%2===0||U.low.value<.5||U.photo.value)shadows(false);
+   if(cast)shadows(false);
+   if(clip&&cast&&api.life)for(const g of api.life.groups)g.trim();
    if(!U.low.value||sunMoved||frames%2===0||U.photo.value)bounce?.();
    api.localShade?.update();
    frames++;
-   const y=camera.position.y,dist=6+clearance(U,camera.position);
    // Skip the floor reflection if the lower ray of the view clears
    // the opposite side of the gallery.
    const bottom=Math.asin(camera.getWorldDirection(dir).y)-camera.fov*Math.PI/360;
