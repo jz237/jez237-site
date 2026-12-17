@@ -68,8 +68,10 @@ export function nursery(){
      worker.onerror=e=>{e.preventDefault();finish(null)};
      worker.onmessageerror=()=>finish(null);
      worker.onmessage=e=>finish(e.data);
-     timer=setTimeout(()=>finish(null),30000);
      start=(w,{pos,normals,ao,raw})=>{
+       // A slow download isn't time spent growing coral. Don't discard
+       // a nearly complete reef and repeat that work on the UI thread.
+       timer=setTimeout(()=>finish(null),90000);
        try{worker.postMessage({mobile:w.mobile,stone:{pos,normals,ao,raw}})}catch{finish(null)}
        return result;
      };

@@ -9,6 +9,7 @@ import {partnership} from './hosts.js';
 import {reefLife,grow} from './garden.js';
 import {nursery,transplant} from './nursery.js';
 import {geology} from './geology.js';
+import {wonders} from './wonders.js';
 import {visitors} from './visitors.js';
 import {pearl} from './pearl.js';
 import {remembering} from './memory.js';
@@ -70,6 +71,7 @@ async function boot(){
  w.memory=remembering(w);w.pearl=pearl(w);w.sift=sift(w);
  await breathe();
  w.visitors=visitors(w);
+ w.arrivals=newcomers(w);
  w.prepare();
  w.plants=transplant(w,await colonies);
  colonies=startColony=null;
@@ -77,7 +79,8 @@ async function boot(){
  w.garden=grow(w,settlers);
  w.doris=nudibranch(w);
  w.hosts=partnership(w);
- w.arrivals=newcomers(w);
+ w.arrivals.responders=w.life.portraits.concat(w.arrivals.members);
+ w.life.all.push(...w.arrivals.members);
  w.pools=tidepools(w);
  w.benthos=benthos(w);w.jellies=gooseberries(w);
  w.encounters=encounters(w,den);
@@ -208,7 +211,7 @@ async function boot(){
    // The choreography can be relinquished independently of the lens.
    if(playing||instant||coverMode)idleAge=0;else idleAge+=dt;
    const resting=mode==='pause'?13.4:2.48;
-   w.roam=extended.rest??(coverMode||app.study?.perch?0:smooth(resting,resting+13.71,idleAge));
+   w.roam=app.study?.roaming?1:extended.rest??(coverMode||app.study?.perch?0:smooth(resting,resting+13.71,idleAge));
    w.yellowPerch=app.note===stations.yellow||extended.slot==='yellow'?stations.yellow:null;
    w.foodStudy=mealAt(extended.id?story:app.note);
    if(extended.moon&&sky.mode==='film'&&app.manual==null)U.moon.value=extended.moon;
@@ -301,8 +304,8 @@ async function boot(){
      const avg=used===n?m:a.slice(0,used).reduce((x,y)=>x+y,0)/used;
      const tail=a[Math.floor(used*.95)];
      const slow=median>21.7||avg>23.5&&tail>27;
-     if(severe&&adaptive>.65){adaptive=.64;resize()}
-     else if(slow&&adaptive<=.65&&median>25)w.conserve=true;
+     if(severe&&adaptive>.65){w.conserve=true;adaptive=.64;resize()}
+     else if(slow&&adaptive<=.65&&(median>25||avg>24.8))w.conserve=true;
      else if(slow&&adaptive>.65){adaptive=Math.max(.64,adaptive-.12);resize()}
      else if(avg<17.53&&tail<19.4&&adaptive<1&&now-lastScaleChange>12800){adaptive=Math.min(1,adaptive+.06);w.conserve=false;resize()}
    }
@@ -340,7 +343,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.39.0';
+ const VERSION='1.40.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -375,6 +378,18 @@ async function boot(){
  const timeQuery=params.get('clock'),hour=parseHour(timeQuery);
  const timed=timeQuery==='local'||hour!=null;
  function visit(vignette,direct=false){
+   if(vignette==='endless'||vignette==='tiny'){
+     if(guide.locked||guide.asked)guide.release();
+     app.close();pause();sky.use('film');
+     if(!direct){app.sound.start();app.slowCut()}
+     if(direct&&timed)sky.use(hour==null?'local':'set',hour);
+     app.custom=true;app.intro=app.draw=false;
+     app.after=w.finalSwim=undefined;startFade=0;$('curtain').style.opacity=0;
+     app.study=wonders(app,vignette);
+     if(!direct)canvas.focus({preventScroll:true});
+     render(0,true);fixed=direct&&params.has('still');ui.clean(false);ui.update(performance.now(),true);
+     return true;
+   }
    const close=Object.hasOwn(stations,vignette);
    const crown=vignette==='crown',carrier=vignette==='carrier',lantern=vignette==='lanterns';
    const finale=vignette==='guide'||vignette==='follow';

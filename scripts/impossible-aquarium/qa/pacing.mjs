@@ -17,7 +17,7 @@ try{
  p.on('pageerror',e=>log.errors.push(e.message));
  p.on('console',c=>{if(['error','warning'].includes(c.type()))log.errors.push(c.text().slice(0,860))});
  const begin=Date.now();
- await p.goto(url);await p.waitForSelector('[data-ready=yes]',{timeout:45000});
+ await p.goto(url,{waitUntil:'commit'});await p.waitForSelector('[data-ready=yes]',{timeout:120000});
  log.load=Date.now()-begin;
  await p.locator('#watch').click();
  Object.assign(log,await p.evaluate(()=>({renderer:reef.gpu,version:reef.version,end:reef.end,handheld:reef.engine.mobile})));

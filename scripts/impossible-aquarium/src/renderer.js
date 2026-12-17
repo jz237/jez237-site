@@ -359,7 +359,7 @@ export function stage(canvas,{test=false}={}){
  function detail(cam,distant,secondary){
    // Pick a ring density by projected edge size. The small hysteresis gap
    // keeps a swaying observer from flicking back and forth between meshes.
-   // Only after a second very slow window at the minimum auto scale.
+   // At the minimum auto scale under sustained load.
    // Reduce distant tessellation without changing the simulation, fish
    // portraits or the camera's physical resolution. Bypass for photos.
    const lean=api.conserve&&!U.photo.value;

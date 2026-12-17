@@ -278,7 +278,7 @@ export function tidepools(w){
    const dz=(reef.sandSkin(x,z+.01)-reef.sandSkin(x,z-.01))/.02;
    shrimp.quaternion.setFromUnitVectors(up,v(-dx,1,-dz).normalize());shrimp.rotateY(-.29+.22*Math.sin(t*.627));
    if(!instant&&a>2.1){
-     for(const f of w.life.portraits){
+     for(const f of w.arrivals.responders){
         if(f.p.distanceToSquared(school)<.29)stir(school,t);
      }
    }

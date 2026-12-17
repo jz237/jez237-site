@@ -189,6 +189,7 @@ export function diver(w,app){
    app.toast('Following '+f.name.toLowerCase()+'  ·  Drag to orbit');
  }
  function steer(dx,dy){
+   if(app.study?.look)return app.study.look(dx,dy);
    free();
    let outer=!buddy&&w.gap(target.pos)>.06&&dir.subVectors(target.aim,target.pos).normalize().dot(tmp.copy(target.pos).normalize())<-.51;
    const scale=clamp(target.fov/44,.31,1.25)*(app.reduced?.56:1);
@@ -216,6 +217,7 @@ export function diver(w,app){
    target.shift=0;wait=Math.min(.12,wait);
  }
  function dolly(d){
+   if(app.study?.zoom)return app.study.zoom(d);
    free();orbit=0;wait=Math.min(.21,wait);
    if(buddy)off.setLength(clamp(off.length()*Math.exp(-d),buddy.size*.95,5.4));
    else zoom=clamp(zoom+d,-1.6,1.6);
@@ -360,6 +362,9 @@ export function diver(w,app){
  window.addEventListener('blur',release);
  function keydown(ev){
    if(!/^(Key[ASDWQE]|Arrow(Right|Left|Down|Up)|Shift(Right|Left))$/.test(ev.code))return false;
+   if(app.study?.look&&ev.code.startsWith('Arrow')){
+     app.study.look(({ArrowLeft:-24,ArrowRight:24})[ev.code]||0,({ArrowDown:24,ArrowUp:-24})[ev.code]||0);return true;
+   }
    if(!ev.code.includes('Shift'))free();keys.add(ev.code);
    return true;
  }

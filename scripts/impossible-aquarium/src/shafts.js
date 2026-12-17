@@ -17,7 +17,7 @@ export const suspended=/*glsl*/`
    vec2 q0=sunPlane(start),span=sunPlane(end)-q0;
    vec3 entry=(sunMat*vec4(start,1.)).xyz*.5+.5;
    vec3 path=(sunMat*vec4(ray*travel,.0)).xyz*.5;
-   int steps=low>.5?7:photo>.5?42:19;
+   int steps=photo>.5?42:travel<2.4?(low>.5?4:9):(low>.5?7:19);
    float count=float(steps);
    // An interleaved starting position suppresses marching bands. Keep
    // the sample sequence fixed in a stationary view, including photos.

@@ -25,7 +25,6 @@ export function newcomers(w){
    f.root.name=name;
    f.root.scale.set(size,h*size,z*size);
    if(id==='idol')f.fins.frustumCulled=false;
-   w.life.all.push(f);
    w.life[id]=f;
    return f;
  });
@@ -38,7 +37,7 @@ export function newcomers(w){
      p.set(x,w.reef.sandSkin(x,z)+.084+.023*Math.cos(t*2.03),z);
    }else if(j===2){
      const u=s*.221;
-     p.set(2.19*Math.sin(u),.622+.48*Math.sin(u*2.16),2.87+.727*Math.cos(u));
+     p.set(2.19*Math.sin(u),.622+.48*Math.sin(u*2.16),2.87+.727*Math.cos(u)+1.942*smooth(.48,1,Math.cos(u))*smooth(-.75,.86,Math.cos(u*.51)));
    }else if(j===3){
      const u=s*.183+.43;
      p.set(1.57*Math.cos(u),1.236+.381*Math.cos(1.38*u),2.18+1.022*Math.sin(u));

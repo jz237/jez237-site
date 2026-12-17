@@ -33,7 +33,9 @@
      <button id="enter"><span data-icon="explore"></span>Explore</button>
      <button id="glide" title="Drift in local time · R"><span data-icon="drift"></span>Drift</button>
     </div>
+    <div class="trips"><button id="endless" title="Follow the living reef · J">Endless</button><i></i><button id="tiny" title="Dive between polyps · K">Impossible scale</button></div>
  </section>
+ <button id="outing" hidden title="Next view · ." aria-label="Next view"><span id="outingName"></span><span aria-hidden="true">→</span></button>
  <div id="hint"><span data-icon="ripple"></span><span>Touch the water to make a wave</span></div>
  <footer>
    <div id="transport">
@@ -74,12 +76,15 @@
    <p>Tap a fish to follow it. Double-tap a spot to move closer. At night, use the ripple button to draw light underwater with the camera held still.</p>
    <p>After the film, a young silver fish may invite you to follow. Tap it to join, or drag to leave the swim.</p>
    <p>Drift follows your local time. In Settings you can try a different hour or return to the film’s light. Press play to rejoin the film.</p>
+   <p>Endless follows the animals as they feed and swim. Impossible scale takes you between the coral branches at the size of a copepod. Drag to look around and pinch or scroll to zoom. Use the arrow above the film controls for the next view.</p>
    <p>Open the camera to freeze the reef. Tap to focus, drag to frame, then save a picture or copy a link to your view.</p>
    <dl>
     <dt>Play or pause</dt><dd>Space</dd>
     <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
     <dt>Look around</dt><dd>Arrow keys</dd>
     <dt>Follow the juvenile</dt><dd>G</dd>
+    <dt>Endless · Impossible scale</dt><dd>J &nbsp; K</dd>
+    <dt>Next view</dt><dd>.</dd>
     <dt>Field notes</dt><dd>N</dd>
     <dt>Chapters</dt><dd>[ &nbsp; ]</dd>
     <dt>Explore · Drift · Macro</dt><dd>V &nbsp; R &nbsp; X</dd>
@@ -98,6 +103,7 @@
  <aside class="panel" id="observations" aria-label="Field notes" hidden>
     <div class="head"><h2>Field notes</h2><button data-close data-icon="close" aria-label="Close"></button></div>
     <p>Choose a view. Press play to return to the film.</p>
+    <div class="trips"><button id="notesEndless">Endless</button><i></i><button id="notesTiny">Impossible scale</button></div>
     <button id="openWall" aria-controls="wallChart" aria-label="Explore the living wall, six stops on the map"><span data-icon="chart"></span>Explore the living wall <small>6 stops</small></button>
     <div class="shelves" role="group" aria-label="Field notes section">
       <button id="newLife" aria-controls="pages" aria-pressed="true">New life</button>

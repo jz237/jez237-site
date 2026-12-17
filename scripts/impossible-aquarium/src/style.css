@@ -429,3 +429,17 @@ body.idle #instruction{opacity:0}
 @media(max-width:355px){
  #lengths a{flex-direction:column;gap:1px;height:43px}
 }
+
+.trips{display:flex;gap:17px;align-items:center;color:#c4efea;letter-spacing:.01em}
+.trips button{font-size:14px;min-height:40px;color:inherit;font-weight:500}
+.trips button:hover{text-decoration:underline;text-underline-offset:5px;color:white}
+.trips i{background:currentColor;opacity:.65;width:3px;height:3px;border-radius:50%}
+#cover .trips{margin-top:clamp(5px,1.8vh,23px)}
+#observations .trips{margin:-8px 0 9px;justify-content:center}
+#outing{position:absolute;bottom:calc(var(--bottom) + 65px);left:50%;transform:translateX(-50%);padding:10px 16px;background:#04141ec7;border:1px solid #c9eeec50;border-radius:32px;font-size:14px;gap:15px;white-space:nowrap}
+#outing:hover{background:#123941ed}
+#outing span+span{font-size:18px;color:var(--pearl)}
+#outing[hidden],#layer:has(.panel:not([hidden])) #outing{display:none}
+@media(max-width:590px){#outing{bottom:calc(var(--bottom) + 88px)}}
+@media(max-aspect-ratio:1119/1000){#cover .trips{justify-content:center}}
+@media(max-height:490px){#cover .trips{margin-top:3px}#cover .trips button{min-height:27px;font-size:12px}}

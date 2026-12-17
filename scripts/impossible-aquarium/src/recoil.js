@@ -19,7 +19,7 @@ export function recoil(w){
    if(reset||lastT>t){lastPulse=t-3;driver=null;cap.w=0}
    const dt=Math.min(.1,Math.max(0,t-lastT));lastT=t;
    let best=0,candidate=null;
-   for(const f of w.life.portraits){
+   for(const f of w.arrivals?.responders||w.life.portraits){
      if(f.hidden||f.root.visible===false)continue;
      const speed=f.vel?.length()||0;
      nose.copy(f.p).addScaledVector(f.heading,.44*f.size);
@@ -69,8 +69,8 @@ export function recoil(w){
    }
    // Touch has priority. Fill unoccupied channels with the nearest
    // moving tail wakes, and let the tissue unfurl as the fish leaves.
-   for(const f of w.life.portraits){
-     if(n===5)break;
+   for(const f of w.arrivals?.responders||w.life.portraits){
+     if(n>=(w.conserve?2:5))break;
      if(f.hidden||!f.vel||f.root.visible===false||f.p.y>2.6)continue;
      tail.copy(f.p).addScaledVector(f.heading,-.38*f.size);
      const dist=w.reef.distance(tail.x,tail.y,tail.z);

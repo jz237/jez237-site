@@ -260,6 +260,13 @@ export function waterLens(U){
    float coverage=waterFootprint(water);
    bool front=water.a>.021;
    if(uMono>.5){gl_FragColor=raw;return;}
+   // The direct underwater view has no front interface. Retain the
+   // light column and the far surface already rendered into frame.
+   if(h<-.169&&splitEye<.5){
+     float clearRay=smoothstep(-.52,-.08,raw.a-end);
+     raw.rgb+=volume(o,ray,clamp(raw.a,0.,max(0.,end)))*(1.-.924*reveal)*mix(.094,.66,clearRay);
+     gl_FragColor=raw;return;
+   }
    // Reflected light and fine ripples use derivatives shared by a 2 by 2
    // pixel quad. A dry neighbour must still supply its slope at a moving
    // edge. Skip only quads that miss the water on all four rays.

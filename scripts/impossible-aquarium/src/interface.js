@@ -111,6 +111,9 @@ export function wire(app){
  const chart=wallChart(app);
  notes(app,$('pages'));
  for(const id of ['notes','guideNotes','chapterNotes'])onclick(id,openNotes);
+ for(const id of ['endless','notesEndless'])onclick(id,()=>app.visit('endless'));
+ for(const id of ['tiny','notesTiny'])onclick(id,()=>app.visit('tiny'));
+ onclick('outing',()=>{app.study?.next?.();$('sea').focus({preventScroll:true})});
  onclick('acts',()=>panel('chapters','acts'));
  onclick('sun',()=>{app.sky.use('film');showLight();toast('Following the film’s daylight')});
  onclick('sync',()=>{app.sky.use('local');showLight()});
@@ -152,6 +155,8 @@ export function wire(app){
    if(ev.repeat)return;
    switch(ev.key.toLowerCase()){
     case ' ':togglePlay();break;
+    case 'j':app.visit('endless');break;
+    case 'k':app.visit('tiny');break;
     case 'v':explore();break;
     case 'p':app.photo.open();break;
     case 'r':toggleDrift();break;
@@ -168,6 +173,7 @@ export function wire(app){
     case '[':chapter(-1);break;
     case ']':chapter(1);break;
     case ',':case '.':{
+      if(app.study?.next&&ev.key==='.'){app.study.next();break}
       const prev=ev.key===',';
       let k=prev?[...cuts].reverse().find(v=>v<app.t-.86):cuts.find(v=>v>app.t+.23);
       app.jump(k??0);break
@@ -180,6 +186,10 @@ export function wire(app){
  function update(now,force=false){
    chart.step();
    const k=app.mode;
+   const outing=app.study?.title||'';
+   if($('outingName').textContent!==outing){
+     $('outingName').textContent=outing;$('outing').hidden=!outing;force=true;
+   }
    if(body.dataset.mode!==k){body.dataset.mode=k;force=true;wake()}
    if(!open&&k!=='cover'&&now-woke>3380&&w.frames-wakeFrame>=16&&!body.classList.contains('idle')&&!document.querySelector('button:focus-visible, input:focus-visible'))body.classList.add('idle');
    if(open==='settings'&&now-lightAt>163){showLight();lightAt=now}
@@ -193,7 +203,7 @@ export function wire(app){
    set('mode',k==='free');set('brush',!!app.draw);set('macro',nav.macro);set('auto',k==='drift');
    $('seek').value=app.t;fill($('seek'));$('position').textContent=clockText(app.t);
    const idx=chapterAt(app.t);
-   $('chapter').textContent=chapters[idx][1];
+   $('chapter').textContent=app.study?.label||chapters[idx][1];
    $('seek').setAttribute('aria-valuetext',clockText(app.t)+' · '+chapters[idx][1]);
    Array.from($('chapterList').children).forEach((el,i)=>el.setAttribute('aria-current',String(i===idx)));
 

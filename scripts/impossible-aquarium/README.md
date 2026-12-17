@@ -2,6 +2,13 @@
 
 An original real-time film and explorable reef for [jez237.com](https://jez237.com/demos/impossible-aquarium/). The full film runs for 30 minutes in 18 chapters. The [original ten-minute cut](https://jez237.com/demos/impossible-aquarium/?cut=short) remains available through **Chapters**. When it ends, the water and animals keep moving and you have the camera.
 
+## Live views
+
+- [Endless](https://jez237.com/demos/impossible-aquarium/?view=endless) (J) watches 25 subjects. It uses feeding, motion and nearby disturbances to pick the next view every 15–29 seconds. Each cycle includes all 25 before the first repeat. The last seven subjects stay out of the draw across the boundary.
+- [Impossible scale](https://jez237.com/demos/impossible-aquarium/?view=tiny) (K) follows four macro paths on the living reef. Drag or use the arrows to look around. Scroll or pinch to change the magnification.
+- Press the period key or tap the arrow above the film controls to advance either tour. Space returns to the film. H hides the controls.
+- Under **Field notes → New life**, look for the mandarin dragonet, Achilles tang, Moorish idol, royal gramma, flame angelfish, blue-spotted jawfish, garden eels, harlequin shrimp, brittle stars, button polyps, and feather dusters. **Close-ups** also includes Christmas tree worms.
+
 ## Run
 
 Open the built `index.html` in a current browser with WebGL 2 and graphics acceleration. The offline edition needs no server, credentials, external fonts or network requests. The complete download includes a **Field-guide.html** with chapter links and stills. Select **Watch**, **Explore** or **Drift** to start sound.
