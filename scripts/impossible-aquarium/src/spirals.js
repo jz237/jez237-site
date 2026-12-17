@@ -94,7 +94,7 @@ export function fanworms(w,rock){
        for(const a of animals)a.start=-1e3;
        return;
     }
-    for(const f of w.life.portraits){
+    for(const f of w.life.portraits.concat(w.arrivals?.members||[])){
       if(f.hidden||f.p.y>2.426)continue;
       local.copy(f.p).addScaledVector(f.heading,.374*f.size);
       const near=.079+.232*f.size;

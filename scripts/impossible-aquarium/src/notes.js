@@ -35,6 +35,30 @@ import yellow from './data/note-yellow.webp';
 import glass from './data/note-glass.webp';
 import polyps from './data/note-polyps.webp';
 
+import photo_mandarin from './data/note-mandarin.webp';
+import photo_achilles from './data/note-achilles.webp';
+import photo_idol from './data/note-idol.webp';
+import photo_gramma from './data/note-gramma.webp';
+import photo_flame from './data/note-flame.webp';
+import photo_jawfish from './data/note-jawfish.webp';
+import photo_eels from './data/note-eels.webp';
+import photo_harlequin from './data/note-harlequin.webp';
+import photo_stars from './data/note-stars.webp';
+import photo_buttons from './data/note-buttons.webp';
+import photo_feathers from './data/note-feathers.webp';
+const arrivals=[
+ ['mandarin',photo_mandarin,'Mandarin dragonet','Watch the sand for a quick peck.'],
+ ['achilles',photo_achilles,'Achilles tang','Look for the orange teardrop.'],
+ ['idol',photo_idol,'Moorish idol','Follow the long white pennant.'],
+ ['gramma',photo_gramma,'Royal gramma','See where violet gives way to gold.'],
+ ['flame',photo_flame,'Flame angelfish','Look for the blue fringe on the fins.'],
+ ['jawfish',photo_jawfish,'Blue-spotted jawfish','Wait for a retreat into the burrow.'],
+ ['eels',photo_eels,'Garden eels','Tap the sand to startle the colony.'],
+ ['harlequin',photo_harlequin,'Harlequin shrimp','Look closely at the paddle-shaped claws.'],
+ ['stars',photo_stars,'Brittle stars','Follow each striped arm into the rock.'],
+ ['buttons',photo_buttons,'Fluorescent buttons','Brush the tentacles to draw them in.'],
+ ['feathers',photo_feathers,'Feather dusters','Look between the feathered rays.']
+];
 const pages=[
  ['octopus',octopus,'A watching eye','The octopus is about to move.'],
  ['manta',manta,'A shadow on the sand','Watch the channel, then look up.'],
@@ -92,15 +116,14 @@ export function notes(app,book){
  };
  const den=document.getElementById('stay'),places=document.getElementById('places'),macro=document.getElementById('details');
  den.addEventListener('click',()=>take('den'));
- const list=pages.map(button),close=details.map(button);
- function open(near){
-   places.setAttribute('aria-pressed',!near);
-   macro.setAttribute('aria-pressed',near);
-   book.setAttribute('aria-labelledby',near?'details':'places');
-   book.replaceChildren(...(near?close:list));
-   den.hidden=near;book.parentElement.scrollTop=0;
+ const list=pages.map(button),close=details.map(button),fresh=arrivals.map(button),newLife=document.getElementById('newLife');
+ const tabs=new Map([[newLife,fresh],[places,list],[macro,close]]);
+ function open(tab){
+   for(const item of tabs.keys())item.setAttribute('aria-pressed',String(tab===item));
+   book.setAttribute('aria-labelledby',tab.id);
+   book.replaceChildren(...tabs.get(tab));
+   den.hidden=tab!==places;book.parentElement.scrollTop=0;
  }
- places.addEventListener('click',()=>open(false));
- macro.addEventListener('click',()=>open(true));
- open(false);
+ for(const tab of tabs.keys())tab.addEventListener('click',()=>open(tab));
+ open(newLife);
 }

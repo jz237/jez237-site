@@ -15,6 +15,8 @@ import {remembering} from './memory.js';
 import {nocturne} from './night.js';
 import {forest} from './forest.js';
 import {station} from './shrimp.js';
+import {tidepools} from './tidepools.js';
+import {newcomers} from './newcomers.js';
 import {residents} from './life.js';
 import {cues,daylight,director,reducedView,cover,drifting,blend,end,cuts,chapters} from './film.js';
 import {plankton} from './drift.js';
@@ -75,6 +77,8 @@ async function boot(){
  w.garden=grow(w,settlers);
  w.doris=nudibranch(w);
  w.hosts=partnership(w);
+ w.arrivals=newcomers(w);
+ w.pools=tidepools(w);
  w.benthos=benthos(w);w.jellies=gooseberries(w);
  w.encounters=encounters(w,den);
  w.prepare();
@@ -220,6 +224,8 @@ async function boot(){
    lens.before(extended,t,instant);
    guide.prep(story,e,dt,!playing&&!coverMode);
    w.life.update(story,e,dt,instant||regroup||extended.change,playing||instant);regroup=false;
+   w.arrivals.update(e,dt,instant);
+   w.pools.update(e,instant);
    w.garden.sway.swimmers(e,instant);
    w.garden.sway.cycle(e,instant);
    w.garden.spirals.update(e,instant);
@@ -334,7 +340,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.38.0';
+ const VERSION='1.39.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

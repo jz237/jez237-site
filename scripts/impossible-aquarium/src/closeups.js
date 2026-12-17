@@ -8,7 +8,9 @@ import {offeringStart} from './sharing.js';
 import {shoulder} from './crests.js';
 
 import {clamTime} from './benthicClock.js';
-export const stations={
+import {tideViews} from './tidepools.js';
+import {portraits} from './newcomers.js';
+export const stations={...portraits,...tideViews,
  clam:clamTime,urchin:183.255,comb:459.26,
  surface:17.561,drop:shoulder.start+.082*shoulder.duration,
  copperband:106.6,goby:154.41,tang:188.3,cleaner:189.43,
@@ -61,6 +63,8 @@ export function closeUp(app,id,direct,filmed=false){
  let subject,eye,look,centre,heading;
  function view(aspect,e,dt,reduced){
    const elapsed=e-start;
+   if(Object.hasOwn(tideViews,id))return w.pools.view(id,aspect,e);
+   if(Object.hasOwn(portraits,id))return w.arrivals.view(id,aspect,e);
    if(id==='surface'){
      return lens(v(3.04,-2.747,20.81),v(0,-.183,0),43.5,0,.91,aspect);
    }

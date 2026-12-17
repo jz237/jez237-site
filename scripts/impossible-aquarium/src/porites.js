@@ -50,6 +50,7 @@ function stone(info,i,mesh,animals,spheres){
  const bases=[];
  const size=Math.min(.0419,r*.536);
  const colony=layouts[count-1].slice();
+ if(i>=3&&i%3!==0)colony.push([.193,.664,.428,-1.19]);
  if(i===1)colony.push([.396,-.539,.329,-1.446]);
  for(const [j,[x,z,f,angle]] of colony.entries()){
     const root=at(x,z),dir=axis(x,z);

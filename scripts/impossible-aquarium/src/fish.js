@@ -3,6 +3,7 @@ import * as T from 'three';
 import {v,unit,TAU,PI,meshData,mix,clamp,smooth,put,blendAlpha} from './base.js';
 import {common,lens,marine} from './light.js';
 import {iris,makeEye} from './eyes.js';
+import {markings,finsOfGuests} from './liveries.js';
 import {nacre} from './scales.js';
 import {restPose} from './bed-follow.js';
 import {anatomy,breathe,seatTail} from './anatomy.js';
@@ -173,7 +174,7 @@ varying vec2 stPlate;
 varying float webBase;
 uniform float kind;
 #ifndef SCHOOL
- uniform float variant,finPhase,speed,brake,bend;
+ uniform float variant,finPhase,speed,brake,bend,breed;
  uniform vec4 nibble,scoop;
  `+restPose+`
 #else
@@ -213,7 +214,7 @@ void main(){
  #ifndef DISTANT
  `+breathe+`
  #endif
- `+articulate+`
+ `+articulate+finsOfGuests+`
  #ifdef SCHOOL
   // Integrate the tangent along the back. The fixed nodes approximate
   // the same inextensible curve at both tessellation levels. Fish of
@@ -649,14 +650,49 @@ void main(){
  #endif
  gl_FragColor=finalColor;
 }`;
-export function buildFish(group,U,kind,size,seed=0,light=false){
+const guestColor=common+'\n#define SWIMMER\n'+marine+`
+ uniform float kind,visibility,variant;
+ uniform vec4 nibble,scoop;
+ uniform sampler2D study;
+ varying vec3 P,N,local;
+ varying vec4 tag;
+ float band(float f,float x,float width,float s){return 1.-smoothstep(width-s,width+s,abs(f-x));}
+`+nacre+iris+markings+`
+void main(){
+ vec3 V=normalize(cameraPosition-P),n=normalize(N);
+ if(dot(n,V)<0.)n=-n;
+ vec3 H=normalize(V+sun);
+ vec3 grain=detail(local,5.82),mottle=detail(local,1.47);
+ float part=floor(tag.x+.5);
+ vec3 c=markings(part,grain,n,V);
+ vec3 sheen=vec3(.034,.047,.066)*pow(sat(dot(n,H)),47.);
+ float alpha=1.;
+ if(part==1.)cornea(c,sheen,n,V);
+ else if(part==0.||part==2.||part==11.){
+   overlap(c,n,sheen,V,H,grain,mottle);
+   c*=.921+.118*sat(n.y+.52)+.093*mottle.g;
+   if(part==2.)c*=.61+.39*smoothstep(.0,.118,tag.y);
+   sheen+=vec3(.031,.073,.086)*sq(1.-sat(dot(n,V)));
+ }
+ #ifdef IS_FIN
+ alpha=(part==8.?.48:part==9.?.74:.958)-.26*smoothstep(.84,1.,tag.z);
+ #endif
+ vec3 E=illumination(P,n,.94,.21);
+ vec3 lit=c*(E+.097*day)+sheen*(.079+day);
+ vec4 res=oceanColor(lit,P);
+ #ifdef IS_FIN
+ res.a=alpha;
+ #endif
+ gl_FragColor=res;
+}`;
+export function buildFish(group,U,kind,size,seed=0,light=false,breed=0){
  const geo=makeModel(kind,light);
- const uniforms={...U,nibble:unit(new T.Vector4()),fanReach:unit(0),optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),tailLag:unit(0),brake:unit(.22),visibility:unit(1)};
+ const uniforms={...U,breed:unit(breed),nibble:unit(new T.Vector4()),fanReach:unit(0),optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),tailLag:unit(0),brake:unit(.22),visibility:unit(1)};
  uniforms.stock=unit(plan(kind).rows[0][0]);
  const maps=U.coats?.value;
  uniforms.study=unit(maps?.[kind]||null);
  if(plan(kind))uniforms.socket=unit(v(...plan(kind).eye));
- const shader={uniforms,vertexShader:swim,fragmentShader:colorFish,side:T.DoubleSide};
+ const shader={uniforms,vertexShader:swim,fragmentShader:breed?guestColor:colorFish,side:T.DoubleSide};
  const root=new T.Group();group.add(root);
  if(kind===2)uniforms.cleaning=unit(Array.from({length:24},()=>new T.Vector4(0,0,0,0)));
  const body=put(root,geo.body,new T.ShaderMaterial(kind===2?{...shader,defines:{CLIENT:1}}:shader),'Flank');

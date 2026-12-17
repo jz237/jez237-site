@@ -129,6 +129,7 @@ export function diver(w,app){
      if(!drag||app.e-stir>.096){waves.strike(tmp.copy(loc).normalize(),.032+.17*power);stir=app.e}
    }
    w.doris.touch(ray.ray,loc,app.e,power);
+   w.pools?.stir(app.study?.id==='eels'?w.pools.school:loc,app.e);
    w.garden.spirals.touch(loc,app.e,power);w.garden.sway.touch(loc,app.e,power);
    life.touch(loc,power);w.encounters.touch(loc,power,drag);
    plankton.touch(loc,app.e,power,save);
