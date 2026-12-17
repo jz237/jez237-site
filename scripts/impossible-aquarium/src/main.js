@@ -39,10 +39,12 @@ import {benthos} from './benthos.js';
 import {nudibranch} from './doris.js';
 import {mealAt} from './forage.js';
 import {closeUp,stations} from './closeups.js';
+import {paint} from './icons.js';
 import {wire,$} from './interface.js';
 
 const aspect=()=>innerWidth/innerHeight;
 async function boot(){
+ document.querySelectorAll('#cover [data-icon]').forEach(el=>paint(el,el.dataset.icon));
  const canvas=$('sea');
  if(!window.WebGL2RenderingContext)throw new Error('This reef needs a browser with WebGL 2 and graphics acceleration.');
  const breathe=label=>{
@@ -342,10 +344,17 @@ async function boot(){
  function ready(){
    $('layer').removeAttribute('inert');
    document.body.dataset.ready='yes';
+   delete document.body.dataset.wait;
+   const queued=document.body.dataset.queue;
+   if(queued){
+     $(queued).removeAttribute('aria-current');
+     $(queued).click();
+   }
+   $('firstLight').remove();
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.44.0';
+ const VERSION='1.45.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -360,16 +369,24 @@ async function boot(){
  // corallites, moving fans and scallop all come into view on this dive.
  // Match the tide at the two lenses. Keep the clock and the distance
  // bands for the first visible view independent of these draws.
- w.camera.userData.prime=true;
- for(const t of [104.25,99.92]){
-    U.time.value=t;w.refreshSurface();
-    w.view(director(w,t,aspect()));w.prime(false);
+ const warm=[104.25,99.92,90];
+ function uploadView(t){
+    const old=U.time.value;
+    w.camera.userData.prime=true;
+    U.time.value=t===90?17.62:t;w.refreshSurface();
+    w.view(director(w,t,aspect()));w.prime(t===90);
+    w.camera.userData.prime=false;U.time.value=old;
+    w.view(app.pose);
  }
- w.camera.userData.prime=false;
- U.time.value=app.e;w.refreshSurface();
- // Prepare the jet, satellite and focus passes, then restore the cover.
- w.view(director(w,90,aspect()));
- U.time.value=17.62;w.refreshSurface();w.prime(true);
+ // During the gallery opening, stream distant detail to the GPU across
+ // separate frames. Direct visits draw only what their own lens needs.
+ function stream(){
+    if(document.hidden||fixed||photo.active||app.study||app.mode!=='cover'&&!(app.mode==='play'&&app.t<25))return;
+    uploadView(warm.shift());
+    if(warm.length)requestAnimationFrame(stream);
+ }
+ if(fixed)warm.forEach(uploadView);
+ else if(!location.search&&!location.hash)requestAnimationFrame(()=>requestAnimationFrame(stream));
  U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();
  const start=Number(params.get('t')||params.get('shot'));
  if(params.has('t')||params.has('shot')){

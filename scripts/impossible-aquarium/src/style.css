@@ -443,3 +443,20 @@ body.idle #instruction{opacity:0}
 @media(max-width:590px){#outing{bottom:calc(var(--bottom) + 88px)}}
 @media(max-aspect-ratio:1119/1000){#cover .trips{justify-content:center}}
 @media(max-height:490px){#cover .trips{margin-top:3px}#cover .trips button{min-height:27px;font-size:12px}}
+
+/* The first frame comes from the same lens as the live gallery. */
+[data-wait]:not([data-error]) #firstLight{position:fixed;inset:0;background:center/cover url(OPEN_wide);pointer-events:none}
+[data-wait] :is(header nav,#hint,footer){visibility:hidden}
+[data-wait]:not([data-error]) #loading{background:none;top:auto;bottom:var(--bottom);right:var(--edge);left:auto;height:auto;width:auto;flex-direction:row;gap:12px;text-shadow:0 2px 6px #001320}
+[data-wait] #notice{font-size:10px;letter-spacing:.12em}
+#queued{font-size:12px;color:var(--paper)}
+#queued:empty{display:none}
+[data-wait] .orbit{width:30px;height:30px}
+[data-wait] #cover button[aria-current]{color:#ffdda6;text-decoration:underline;text-underline-offset:6px}
+[data-wait] #cover button[aria-current] span{background:#ffdda6;color:#021119}
+@media(max-aspect-ratio:1119/1000){
+ [data-wait]:not([data-error]) #firstLight{background-image:url(OPEN_tall)}
+ [data-wait]:not([data-error]) #loading{bottom:max(8px,env(safe-area-inset-bottom));width:100%;right:0;justify-content:center;gap:7px}
+ [data-wait] #notice{font-size:9px;letter-spacing:.03em}
+ [data-wait] #queued{font-size:10px}
+}

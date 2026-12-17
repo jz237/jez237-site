@@ -63,7 +63,7 @@ function task(url){
      if(done)return;
      done=true;
      clearTimeout(timer);
-     worker?.terminate();
+     if(!data)worker?.terminate();
      resolve(data);
    }
    try{
@@ -74,7 +74,7 @@ function task(url){
      send=data=>{
        if(done)return;
        timer=setTimeout(()=>finish(null),90000);
-       try{worker.postMessage(data)}catch{finish(null)}
+       try{worker.postMessage({...data,revision:typeof CORAL_REV==='string'?CORAL_REV:0,skip:location.protocol==='file:'||location.search.includes('nocache')})}catch{finish(null)}
      };
    }catch{finish(null)}
  });
@@ -98,7 +98,7 @@ function reunite([base,branches]){
  }
  for(const batch of [base,branches])for(const i of batch.order)order.push(batch.at[i]);
  order.sort((i,j)=>Number(!!nodes[j].row.props.colony)-Number(!!nodes[i].row.props.colony)||i-j);
- return {rows:nodes.map(x=>x.row),items:base.items,sites:base.sites,order};
+ return {cached:base.cached&&branches.cached,rows:nodes.map(x=>x.row),items:base.items,sites:base.sites,order};
 }
 
 export function nursery(){
@@ -123,7 +123,7 @@ export function nursery(){
 
 export function transplant(w,data){
  if(data){
-   try{return assemble(w,data)}catch(e){console.warn('Rebuilding colonies locally',e)}
+   try{w.coralCache=!!data.cached;return assemble(w,data)}catch(e){console.warn('Rebuilding colonies locally',e)}
  }
  return plant(w,w.reef);
 }

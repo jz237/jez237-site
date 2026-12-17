@@ -1,3 +1,4 @@
+import {restoreMesh,storeMesh} from './mesh-store.js';
 import {inflate} from './unpack.js';
 import {lip} from './lip.js';
 import * as T from 'three';
@@ -436,11 +437,30 @@ function sediment(stone){
  return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop,sandSkin,sandLight};
 }
 export async function geology(engine,onStone){
+ const key=engine.mobile?'rock-small':'rock';
+ const restored=restoreMesh(key);
  const stone=await decode(),{U,land}=engine;
  onStone?.(stone);
  U.calyx=unit(skeleton());U.relic=unit(null);
  const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
- const display=lip(engine.mobile?stone.geo:erode(stone.geo));
+ const saved=await restored;
+ let display;
+ if(saved?.attrs?.position&&saved.index&&saved.edges&&saved.sphere){
+   display=new T.BufferGeometry();
+   for(const [name,[array,size,norm]] of Object.entries(saved.attrs))display.setAttribute(name,new T.BufferAttribute(array,size,norm));
+   display.edges=saved.edges;display.boundingSphere=new T.Sphere().copy(saved.sphere);
+   if(saved.seams){
+     display.seams=new T.BufferAttribute(saved.seams,1);
+     display.nearIndex=new T.BufferAttribute(saved.index,1);
+     display.farIndex=stone.geo.index;display.setIndex(display.farIndex);
+   }else display.setIndex(new T.BufferAttribute(saved.index,1));
+   engine.rockCache=true;
+ }else{
+   display=lip(engine.mobile?stone.geo:erode(stone.geo));
+   const attrs={};
+   for(const [name,a] of Object.entries(display.attributes))attrs[name]=[a.array,a.itemSize,a.normalized];
+   storeMesh(key,{attrs,index:(display.nearIndex||display.index).array,seams:display.seams?.array,edges:display.edges,sphere:display.boundingSphere});
+ }
  opts.uniforms.carpet=unit(null);opts.uniforms.pedal=unit(null);opts.uniforms.polish=unit(0);opts.uniforms.mantle=unit(null);
  opts.uniforms.nursery=unit(new T.Vector4(0,0,0,0));opts.uniforms.grazer=unit(new T.Vector4());
  opts.uniforms.tufts=unit(Array.from({length:7},()=>new T.Vector4()));

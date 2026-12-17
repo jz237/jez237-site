@@ -155,6 +155,7 @@ function nursery(w,points,kind,start,end){
      const projected=pixels*.5*bias*s/Math.max(.018,dist-.621*radius);
      const r=photo?projected:projected*(.73+.27*Math.min(1,projected/84));
      if(r<minimum)continue;
+     if(clip&&!secondary&&depth>1.15&&r>6&&w.blocked(eye,x,y,z,radius*1.42))continue;
      let l=r>edges[4]?4:r>edges[3]?3:r>edges[2]?2:r>edges[1]?1:0;
      const old=last[j];
      if(!secondary){

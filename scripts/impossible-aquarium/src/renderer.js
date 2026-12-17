@@ -365,6 +365,21 @@ export function stage(canvas,{test=false}={}){
    }
  }
  const dir=v(),volume=new T.Frustum(),proj=new T.Matrix4(),ball=new T.Sphere(v(),6.05+crestLimit);
+ // A ray bundle to a bounded object narrows towards the eye. Cull
+ // only if one entire cross-section lies inside solid limestone.
+ function blocked(eye,x,y,z,r){
+   if(x*x+y*y+z*z<.81||r>.75||!api.reef)return false;
+   const field=api.reef.distance;
+   for(let k=1;k<5;k++){
+     const u=k*.2;
+     if(field(eye.x+x*u,eye.y+y*u,eye.z+z*u)<-.259-u*r)return true;
+   }
+   return false;
+ }
+ const sight={intersectsSphere(s){
+   const eye=camera.position,c=s.center;
+   return volume.intersectsSphere(s)&&!blocked(eye,c.x-eye.x,c.y-eye.y,c.z-eye.z,s.radius);
+ }};
  function detail(cam,distant,secondary){
    // Pick a ring density by projected edge size. The small hysteresis gap
    // keeps a swaying observer from flicking back and forth between meshes.
@@ -390,7 +405,7 @@ export function stage(canvas,{test=false}={}){
          if(cups.visible&&cups.userData.detail)cups.userData.detail(cam,pixels*quality,g);
          else if(cups.visible){
            h.setIndex(metric>1540&&!secondary?h.nearIndex:metric>726?h.midIndex:h.farIndex);
-           if(cups.isInstancedMesh&&cups.name==='Radial corallites')trimCups(cups,volume);
+           if(cups.isInstancedMesh&&cups.name==='Radial corallites')trimCups(cups,cam===camera&&cam.position.lengthSq()<34?sight:volume);
          }
        }
        patch.frustumCulled=!distant;
@@ -448,7 +463,7 @@ export function stage(canvas,{test=false}={}){
    const y=camera.position.y,dist=6+clearance(U,camera.position);
    const cast=sunMoved||frames%2===0||U.low.value<.5||U.photo.value;
    const clip=dist<=5.93&&volume.setFromProjectionMatrix(proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-   if(api.life)for(const g of api.life.groups)g.select(camera,api.conserve&&!U.photo.value?0:2,clip,cast);
+   if(api.life)for(const g of api.life.groups)g.select(camera,api.conserve&&!U.photo.value?0:2,clip&&sight,cast);
    if(sunMoved){placeLight();shadows(true)}
    if(cast)shadows(false);
    if(clip&&cast&&api.life)for(const g of api.life.groups)g.trim();
@@ -515,5 +530,6 @@ export function stage(canvas,{test=false}={}){
  }
  const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
   get scale(){return pixel},get frames(){return frames}};
+ api.blocked=blocked;
  return api;
 }

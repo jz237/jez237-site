@@ -1,10 +1,17 @@
+import {restoreMesh,storeMesh} from './mesh-store.js';
 import * as T from 'three';
 import {stoneQueries} from './geology.js';
 import {plant} from './coral.js';
 
 // Ship the shared typed arrays once. Renderer objects, material uniforms and
 // the fan's per-camera selection state belong to the rendering thread.
-self.onmessage=({data:{mobile,stone,section,layout}})=>{
+self.onmessage=async({data:{mobile,stone,section,layout,revision,skip}})=>{
+ const key=(mobile?'phone':'desktop')+'-'+(section||'all');
+ const saved=skip?null:await restoreMesh(key);
+ if(saved?.revision===revision&&saved.rows?.length){
+   deliver({...saved,cached:true});
+   self.close();return;
+ }
  const land=new T.Group(),plots=[];
  const field=stone.raw?stoneQueries(stone.raw):{};
  const {items,sites,list}=plant({land,mobile,section,layout,plots,packing:true},{...stone,...field});
@@ -17,11 +24,20 @@ self.onmessage=({data:{mobile,stone,section,layout}})=>{
      attributes,index,nearIndex,midIndex,farIndex,ranges,bounds,
      props:{...m.userData,buds:slot(m.userData.buds)}};
  });
+ const data={rows,items,sites,plots,order:list.map(slot),revision};
+ const writing=skip?null:storeMesh(key,data);
+ // Start the structured clone before handing ownership to the renderer.
+ await writing;
+ deliver(data);
+ self.close();
+};
+function deliver(data){
+ const {rows}=data;
  const transfers=new Set();
  function collect(x){
    if(ArrayBuffer.isView(x))transfers.add(x.buffer);
    else if(x&&typeof x==='object')for(const value of Object.values(x))collect(value);
  }
  collect(rows);
- self.postMessage({rows,items,sites,plots,order:list.map(slot)},[...transfers]);
+ self.postMessage(data,[...transfers]);
 };

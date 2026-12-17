@@ -23,11 +23,14 @@ const split={name:'cache-reef',setup(ctx){
    return {contents:'export default '+JSON.stringify(url),loader:'js'};
  });
 }};
-const worker=await build({entryPoints:['src/nursery-worker.js'],alias:{three:'three/src/Three.Core.js'},bundle:true,write:false,minify:true,format:'iife',target:'es2021',loader:{'.gz':'empty','.webp':'empty'}});
+const key=createHash('sha256');
+for(const name of ['data/layout.json','data/stone.gz','geology.js','lip.js','erosion.js','nursery.js','base.js'])key.update(read('src/'+name));
+const MESH_REV=JSON.stringify(key.digest('hex').slice(0,18));
+const worker=await build({absWorkingDir:process.cwd(),define:{MESH_REV},entryPoints:['src/nursery-worker.js'],alias:{three:'three/src/Three.Core.js'},bundle:true,write:false,minify:true,format:'iife',target:'es2021',loader:{'.gz':'empty','.webp':'empty'}});
 const result=await build({absWorkingDir:process.cwd(),entryPoints:['src/main.js'], bundle:true, minify:!dev,
   target:'es2021', write:false, legalComments:'inline', format:'iife',
   loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},
-  plugins:hosted?[split]:[],define:{DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
+  plugins:hosted?[split]:[],define:{MESH_REV,CORAL_REV:JSON.stringify(createHash('sha256').update(worker.outputFiles[0].text).digest('hex').slice(0,18)),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
 mkdirSync(dest,{recursive:true});
 let css=read('src/style.css','utf8').replace(/url\((@fontsource[^)]+)\)/g,(_,name)=>{
   const buf=read('node_modules/'+name);
@@ -40,6 +43,11 @@ let css=read('src/style.css','utf8').replace(/url\((@fontsource[^)]+)\)/g,(_,nam
 });
 const notices=['THREE-LICENSE.txt','DM-Sans-OFL.txt','Newsreader-OFL.txt'].map(file=>read('references/'+file,'utf8')).join('\n');
 let html=read('src/index.html','utf8').replace('</body>',()=>'<!--\n'+notices.replaceAll('--','—')+'\n-->\n</body>').replace('/*CSS*/',()=>css);
+for(const name of ['wide','tall']){
+ const buffer=read('src/data/open-'+name+'.webp');
+ const image=hosted?asset('open-'+name,buffer,'.webp'):'data:image/webp;base64,'+buffer.toString('base64');
+ html=html.replace('OPEN_'+name,image);
+}
 if(hosted){
  const code=result.outputFiles[0].text.replace(/[ \t]+$/gm,'').replace(/^[ \t]+/gm,x=>x.replaceAll('\t','  '));
  const js=asset('reef',code,'.js');
