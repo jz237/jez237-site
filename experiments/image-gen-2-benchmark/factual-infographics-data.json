@@ -34391,5 +34391,151 @@
       },
       "group": "insects"
     }
+  },
+  {
+    "id": "2026-12-17-factual-infographic-factual-infographic-uterine-fibroids-bl",
+    "title": "Factual infographic: Uterine Fibroids, Bleeding and Pelvic Pressure",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed anatomy and clinical context; archive_slot=2026-12-17T02:20; concept=uterine-fibroids-wall-growth-bleeding-pressure; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed medical educational infographic, artwork directly on canvas, not a poster mockup. Headline “UTERINE FIBROIDS”, subtitle “Muscular growths in and around the uterus”. Refined contemporary anatomical gouache and fine technical ink on cool ivory, deep plum muscular tissue, dusty rose lining, teal annotations, restrained rust-red warning accent. A dominant oblique frontal uterine cutaway sweeps diagonally across the canvas; visibly distinct muscular wall, inner lining and cavity, embedded rounded fibroid cross sections with fine fibrous texture. Illustrative schematic, not a clinical scan or a specific patient. No scale or prevalence numbers. Surround with asymmetrical nested anatomical studies connected by thin curved leader lines, not boxes, cards or a rigid grid. Strong editorial typography, generously readable explanatory copy, detailed natural tissue shading without gore. Give the anatomy most of the visual weight while retaining all substantive copy below. Place labels precisely: “Uterine lining”, “Muscular wall”, “Uterine cavity”. Locate “Submucosal: beneath the lining, bulging into the cavity”, “Intramural: within the muscular wall”, “Subserosal: on the outer surface”, and a stalk study “Pedunculated: attached by a stalk”. Do not depict ovarian lesions or cancer invasion. In a magnified tissue study show smooth muscle cells and fibroblasts, label both, with text “Single or multiple growths; size can increase, decrease or remain stable.” Integrate the following concise educational text around the anatomy with clear headings and visual reading order:\n“What they are: Also called leiomyomas. Almost always benign, meaning not cancerous.”\n“Why they grow: The exact cause is unknown. Estrogen and progesterone affect growth; family history raises risk. Fibroids usually shrink after menopause.”\n“Symptoms vary: Many cause no symptoms. Others cause heavy or painful periods, pelvic fullness, lower back pain, pain during sex or constipation.”\nUse an open curved symptom pathway “Heavy bleeding → iron-deficiency anemia” and a separate small side-view bladder-pressure study labeled “Large fibroids can press on the bladder → urinary frequency or other urinary problems”. Do not imply every fibroid causes either outcome.\n“Finding the cause: Symptom history and examination guide assessment. Ultrasound shows the number, location and size of fibroids.”\n“Care is individualized: No symptoms may mean monitoring rather than treatment. Clinician-selected pain relievers, tranexamic acid or hormonal medicines may help pain or heavy bleeding; not every option suits everyone.”\nIn an organically flowing treatment branch, use three small explanatory studies: “Myomectomy removes fibroids but keeps the uterus; new fibroids can grow.” “Embolization blocks the fibroid blood supply so it shrinks.” “Hysterectomy removes the uterus and ends the ability to carry a pregnancy.”\n“Pregnancy plans matter: Size, number, location and future pregnancy plans guide choices. Some procedures prevent pregnancy or increase pregnancy risks.”\nAt the bottom, a readable open rust-red safety line, not a fear-inducing alarm box: “Do not assume pelvic pain is fibroids. Pelvic pain with severe or worsening pain, faintness or heavy vaginal bleeding needs emergency care. Possible pregnancy with pelvic pain needs urgent assessment.” End with “General education, not a diagnosis. Persistent or disruptive symptoms deserve clinical assessment.” No bibliography, URLs, citations, invented statistics, medication doses, logos or watermark. Avoid tiny filler. Preserve substantial information rather than decorative empty space.",
+    "image": "images/2026-12-17-factual-infographic-factual-infographic-uterine-fibroids-bl.jpg",
+    "thumb": "thumbs/2026-12-17-factual-infographic-factual-infographic-uterine-fibroids-bl.webp",
+    "color": "#dabfba",
+    "date": "2026-12-17",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "uterine-fibroids-wall-growth-bleeding-pressure",
+      "imageSha256": "adbd02ac422ea41b86f3ebd1bdad833fa92ca13b8528d83e5fb332300bab4d9c",
+      "imageDHash": "ec38b0b69ab0b28a"
+    },
+    "factualInfographic": {
+      "topic": "How uterine fibroids grow within and around the uterine wall, cause bleeding or pressure symptoms, and are evaluated and managed",
+      "description": "An artwork-led anatomical guide to uterine fibroid locations, variable symptoms, assessment, individualized treatment and pelvic-pain warning signs.",
+      "sourceNote": "NICHD: https://www.nichd.nih.gov/health/topics/uterine/conditioninfo; Office on Women’s Health: https://www.womenshealth.gov/a-z-topics/uterine-fibroids; NHS: https://www.nhs.uk/conditions/fibroids/; NHS: https://www.nhs.uk/symptoms/pelvic-pain/. Verified anatomy, symptoms, evaluation, treatment limitations and general pelvic-pain emergency context.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-17T07:21:52.128723+00:00",
+        "sources": [
+          {
+            "id": "N",
+            "publisher": "NICHD",
+            "title": "About Uterine Fibroids",
+            "sourceType": "government-agency",
+            "url": "https://www.nichd.nih.gov/health/topics/uterine/conditioninfo"
+          },
+          {
+            "id": "W",
+            "publisher": "Office on Women’s Health",
+            "title": "Uterine fibroids",
+            "sourceType": "government-agency",
+            "url": "https://www.womenshealth.gov/a-z-topics/uterine-fibroids"
+          },
+          {
+            "id": "H",
+            "publisher": "NHS",
+            "title": "Fibroids",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/fibroids/"
+          },
+          {
+            "id": "P",
+            "publisher": "NHS",
+            "title": "Pelvic pain",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/symptoms/pelvic-pain/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Uterine fibroids, also called leiomyomas, are muscular growths in or on the uterus and are almost always benign (not cancerous).",
+            "sourceIds": [
+              "N",
+              "W"
+            ]
+          },
+          {
+            "claim": "Fibroids contain smooth muscle cells, fibroblasts and other material. They may be single or multiple, vary in size, and can grow, shrink or stay the same size.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Submucosal fibroids grow just beneath the uterine lining into the uterine cavity; intramural fibroids grow within the muscular uterine wall; subserosal fibroids grow on the outside. Pedunculated fibroids hang from stalks inside or outside the uterus.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "The exact cause is unknown. Estrogen and progesterone affect fibroid growth; a close family history is associated with greater risk. Fibroids usually shrink after menopause.",
+            "sourceIds": [
+              "W",
+              "H"
+            ]
+          },
+          {
+            "claim": "Many people have no symptoms. Possible symptoms include heavy or painful periods, pelvic fullness or pain, lower back pain, pain during sex, frequent urination and constipation.",
+            "sourceIds": [
+              "W",
+              "H"
+            ]
+          },
+          {
+            "claim": "Heavy bleeding can cause iron-deficiency anemia. Large fibroids can press on the bladder and cause urinary problems.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Assessment includes symptom history and physical examination; ultrasound can show number, location and size.",
+            "sourceIds": [
+              "H"
+            ]
+          },
+          {
+            "claim": "Fibroids without symptoms may not need treatment; clinical monitoring may be used.",
+            "sourceIds": [
+              "W",
+              "H"
+            ]
+          },
+          {
+            "claim": "Clinician-selected medicines can help pain or heavy bleeding, including pain relievers, tranexamic acid or hormonal treatment. These options are not suitable for everyone.",
+            "sourceIds": [
+              "H",
+              "W"
+            ]
+          },
+          {
+            "claim": "Myomectomy removes fibroids while preserving the uterus; new fibroids can grow afterward. Hysterectomy removes the uterus and ends the ability to carry a pregnancy.",
+            "sourceIds": [
+              "W"
+            ]
+          },
+          {
+            "claim": "Uterine artery embolization blocks the blood supply to fibroids, causing them to shrink. Procedures are not suitable for everyone; pregnancy plans and fibroid size, number and location guide choices. Some treatments prevent pregnancy or increase pregnancy risks.",
+            "sourceIds": [
+              "H",
+              "W"
+            ]
+          },
+          {
+            "claim": "Persistent symptoms or symptoms affecting daily life warrant clinical assessment. Pelvic pain has many possible causes and should not be self-diagnosed as fibroids.",
+            "sourceIds": [
+              "H",
+              "P"
+            ]
+          },
+          {
+            "claim": "Pelvic pain with severe or worsening pain, faintness, or heavy vaginal bleeding needs emergency medical care. Pelvic pain during possible pregnancy needs urgent assessment. These are general pelvic-pain warnings, not proof of fibroids.",
+            "sourceIds": [
+              "P"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

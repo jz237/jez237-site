@@ -23220,5 +23220,71 @@
     ]
    }
   ]
+ },
+ "2026-12-17-factual-infographic-factual-infographic-uterine-fibroids-bl": {
+  "dek": "Uterine fibroids are muscular growths in or on the uterus that are almost always benign. Some cause no symptoms, while others cause heavy bleeding, pelvic pressure or urinary problems.",
+  "glance": [
+   [
+    "Also called",
+    "Leiomyomas"
+   ],
+   [
+    "Location",
+    "Within or around the uterine wall"
+   ],
+   [
+    "Symptoms",
+    "Often absent; possible heavy periods or pelvic pressure"
+   ],
+   [
+    "Assessment",
+    "History, examination and ultrasound"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Where fibroids grow",
+    "body": [
+     "Submucosal fibroids grow beneath the uterine lining into the cavity. Intramural fibroids grow within the muscular wall, while subserosal fibroids grow on the outside. Pedunculated fibroids hang from stalks inside or outside the uterus.",
+     "Fibroids contain smooth muscle cells, fibroblasts and other material. They may be single or multiple and can grow, shrink or stay the same size. The exact cause is unknown. Estrogen and progesterone affect growth, and fibroids usually shrink after menopause. Close family history is associated with greater risk."
+    ],
+    "sources": [
+     "N",
+     "W",
+     "H"
+    ]
+   },
+   {
+    "heading": "Bleeding and pressure symptoms",
+    "body": [
+     "Many people have no symptoms. Others have heavy or painful periods, pelvic fullness or pain, lower back pain, pain during sex, frequent urination or constipation. Heavy bleeding can cause iron-deficiency anemia. Large fibroids can press on the bladder.",
+     "Assessment includes symptom history and a physical examination. Ultrasound can show the number, location and size of fibroids. Persistent symptoms or symptoms affecting daily life warrant clinical assessment."
+    ],
+    "sources": [
+     "W",
+     "H"
+    ]
+   },
+   {
+    "heading": "Treatment depends on the person",
+    "body": [
+     "Fibroids without symptoms may not need treatment, and clinical monitoring may be used. Clinician-selected medicines can help pain or heavy bleeding. Options include pain relievers, tranexamic acid and hormonal treatment, but they are not suitable for everyone.",
+     "Myomectomy removes fibroids while preserving the uterus, although new fibroids can grow afterward. Embolization blocks their blood supply to shrink them. Hysterectomy removes the uterus and ends the ability to carry a pregnancy. Pregnancy plans and fibroid size, number and location guide choices. Some treatments prevent pregnancy or increase pregnancy risks."
+    ],
+    "sources": [
+     "H",
+     "W"
+    ]
+   },
+   {
+    "heading": "Symptoms that need urgent care",
+    "body": [
+     "Pelvic pain has many possible causes and should not be self-diagnosed as fibroids. Pelvic pain with severe or worsening pain, faintness or heavy vaginal bleeding needs emergency medical care. Pelvic pain during possible pregnancy needs urgent assessment. These warnings do not prove that fibroids are the cause."
+    ],
+    "sources": [
+     "P"
+    ]
+   }
+  ]
  }
 }
