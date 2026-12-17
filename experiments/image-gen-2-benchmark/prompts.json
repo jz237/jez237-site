@@ -44829,5 +44829,126 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-17-factual-infographic-factual-infographic-spontaneous-pneumot",
+    "title": "Factual infographic: Spontaneous Pneumothorax, Air Around the Lung",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed anatomy and clinical context; archive_slot=2026-12-17T11:20; concept=spontaneous-pneumothorax-pleural-air-lung-collapse; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed artistic medical infographic on an opaque pale cool ivory canvas. Title: \"SPONTANEOUS PNEUMOTHORAX\"; subtitle \"Air around the lung\". A dominant three-quarter thoracic anatomical cutaway fills the center-left, beautiful scientific gouache with precision ink, luminous salmon lung tissue, translucent ivory ribs, fine branching bronchi, slate-teal air space. Show one lung partially retracted inward with surrounding pleural air distinctly outside the lung, without gore. No invented structures, no dramatic mediastinal shift. Use delicate curved leaders from chest wall to parietal lining, pleural space, lung surface and compressed lung. A smaller normal expanded-lung comparison and magnified pleural fold with a thin lubricating fluid layer weave into the upper sweep. A magnified surface bleb and curved leak arrow are explicitly labeled \"One possible mechanism: a bleb breaks open\"; not presented as universal. The whole spread is asymmetric, organically flowing, with generous readable text lanes and meaningful illustrated studies, no rigid boxes or grid. Fine tissue textures, layered translucent membranes, subtle reflected light, crisp typography, restrained coral and teal with amber clinical caution accents. Actual educational copy, integrated in readable open callouts, not tiny bibliography:\n\"What changes: Air collects between lung and chest wall, pushing on the lung. It cannot expand normally. Collapse may be partial or complete.\"\n\"Normally: The pleura covers the lung and lines the chest cavity. A thin fluid layer lets these surfaces glide during breathing.\"\n\"Why it happens: A spontaneous episode may have no obvious cause. Blebs can rupture and release air. Underlying lung disease can increase risk; injury and medical procedures are other causes of pneumothorax.\"\n\"Risk is not destiny: Smoking and a tall, thin build increase risk. Not every episode has an identifiable trigger.\"\n\"Recognize the symptoms: Sudden chest pain and shortness of breath. Sharp chest or shoulder pain can worsen with a deep breath or cough. Symptoms warrant medical assessment, especially after an earlier episode.\"\nAn amber open warning ribbon, clearly readable: \"Can be life-threatening: bluish skin, near fainting, rapid heartbeat, shock or collapse can signal a more severe episode.\"\nA stethoscope and chest-radiograph silhouette, educational not fabricated diagnostic film: \"Assessment: A clinician listens for reduced breath sounds and may order a chest X-ray. CT may help if other injury or disease is suspected.\"\nA flowing lower anatomical mini-study shows removal of pleural air through a clinically schematic tube, not a procedural placement guide, no insertion measurements or do-it-yourself instructions. Copy: \"Care depends on the situation: A small pneumothorax may resolve on its own, sometimes with oxygen and rest. Needle or chest-tube drainage removes air to let the lung re-expand. Some people need surgery to repair a leak or prevent recurrence.\"\n\"Recurrence: Another episode can occur. Pleurodesis creates scarring to help prevent recurrence. Not smoking reduces risk, but not every episode is preventable.\"\nFooter: \"General medical education, not a diagnosis or individual treatment plan.\" No statistics, doses, logos, URLs, citations, fake handwriting or decorative filler. Let the thorax dominate while retaining the explanatory depth and readable sentences. The normal comparison is schematic, not a claim about this individual's other lung.",
+    "image": "images/2026-12-17-factual-infographic-factual-infographic-spontaneous-pneumot.jpg",
+    "thumb": "thumbs/2026-12-17-factual-infographic-factual-infographic-spontaneous-pneumot.webp",
+    "color": "#d0baab",
+    "date": "2026-12-17",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "spontaneous-pneumothorax-pleural-air-lung-collapse",
+      "imageSha256": "11b266a09046c2e2a9559aec4c0a7388e82ad263bb0a33a5012d7622aa3cffa0",
+      "imageDHash": "9acae4acbc9ac8ec"
+    },
+    "factualInfographic": {
+      "topic": "How spontaneous pneumothorax allows air around the lung, restricts expansion, and is evaluated and managed",
+      "description": "Artwork-led thoracic anatomy explaining spontaneous pneumothorax, clinical symptoms, evaluation and management, with recurrence and risk caveats.",
+      "sourceNote": "MedlinePlus https://medlineplus.gov/ency/article/000087.htm; Mayo Clinic https://www.mayoclinic.org/diseases-conditions/pneumothorax/symptoms-causes/syc-20350367; NHLBI https://www.nhlbi.nih.gov/health/pleural-disorders. Verified pleural anatomy, air leak mechanism, variable causes, symptoms, assessment and management.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-17T16:21:44.007151+00:00",
+        "sources": [
+          {
+            "id": "S1",
+            "publisher": "MedlinePlus, U.S. National Library of Medicine",
+            "title": "Collapsed lung (pneumothorax)",
+            "sourceType": "government-agency",
+            "url": "https://medlineplus.gov/ency/article/000087.htm"
+          },
+          {
+            "id": "S2",
+            "publisher": "Mayo Clinic",
+            "title": "Pneumothorax: Symptoms and causes",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.mayoclinic.org/diseases-conditions/pneumothorax/symptoms-causes/syc-20350367"
+          },
+          {
+            "id": "S3",
+            "publisher": "National Heart, Lung, and Blood Institute",
+            "title": "Pleural Disorders",
+            "sourceType": "government-agency",
+            "url": "https://www.nhlbi.nih.gov/health/pleural-disorders"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Pneumothorax occurs when air leaks into the space between the lung and chest wall, pushes on the lung and makes it collapse; collapse may be partial or complete.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "The pleura covers the outside of the lungs and lines the chest cavity. Its two layers enclose a thin pleural space with a small amount of fluid that helps the layers glide during breathing.",
+            "sourceIds": [
+              "S3"
+            ]
+          },
+          {
+            "claim": "Air around the lung limits how much it can expand during a breath. Show a schematic comparison of an expanded lung and a partially collapsed lung with air outside it, not air replacing the lung tissue.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "A spontaneous pneumothorax may occur for no obvious reason. Small air blisters on the lung, called blebs, can break open and leak air into the space around the lung. A bleb rupture is one possible mechanism, not the cause in every case.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Smoking and a tall, thin build increase risk. Underlying lung diseases can also increase risk; pneumothorax can also follow chest injury or medical procedures.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Common symptoms include sudden chest pain and shortness of breath. Sharp chest or shoulder pain may worsen with a deep breath or cough.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "More severe symptoms can include bluish skin from low oxygen, lightheadedness or near fainting, rapid heart rate, shock and collapse. A collapsed lung can be life-threatening. Symptoms warrant medical assessment, especially after a previous pneumothorax.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Evaluation includes listening for decreased or absent breath sounds on the affected side and may include a chest X-ray. CT may be used when other injuries or conditions are suspected.",
+            "sourceIds": [
+              "S1"
+            ]
+          },
+          {
+            "claim": "A small pneumothorax may resolve on its own; oxygen and rest may be sufficient. A needle or chest tube may remove air from around the lung and allow re-expansion. Management depends on the clinical situation, not a treatment that fits everyone.",
+            "sourceIds": [
+              "S1",
+              "S2"
+            ]
+          },
+          {
+            "claim": "Some people need surgery to repair the leak or prevent recurrence. Pleurodesis creates scarring to help prevent future episodes. Another pneumothorax can occur, and not smoking can reduce risk; there is no known way to prevent every collapsed lung.",
+            "sourceIds": [
+              "S1"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

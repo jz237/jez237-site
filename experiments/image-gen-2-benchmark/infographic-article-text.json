@@ -23340,5 +23340,62 @@
     ]
    }
   ]
+ },
+ "2026-12-17-factual-infographic-factual-infographic-spontaneous-pneumot": {
+  "dek": "Spontaneous pneumothorax is air around the lung that limits expansion and can cause partial or complete collapse. It may occur for no obvious reason and can be life-threatening.",
+  "glance": [
+   [
+    "Mechanism",
+    "Air between the lung and chest wall restricts expansion"
+   ],
+   [
+    "Symptoms",
+    "Sudden chest pain and shortness of breath"
+   ],
+   [
+    "Assessment",
+    "Breath sounds and chest X-ray"
+   ],
+   [
+    "Management",
+    "Depends on the clinical situation"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Air outside the lung",
+    "body": [
+     "The pleura covers the lungs and lines the chest cavity. A thin space between its layers contains a small amount of fluid that helps the layers glide during breathing. In pneumothorax, air enters this space and pushes on the lung, limiting expansion. Collapse can be partial or complete.",
+     "A spontaneous pneumothorax may occur for no obvious reason. Small air blisters called blebs can break open and leak air around the lung, but this is not the mechanism in every case. Smoking, a tall, thin build and underlying lung disease can increase risk. Chest injuries and medical procedures can also cause pneumothorax."
+    ],
+    "sources": [
+     "S1",
+     "S2",
+     "S3"
+    ]
+   },
+   {
+    "heading": "Symptoms and medical assessment",
+    "body": [
+     "Sudden chest pain and shortness of breath are common symptoms. Sharp chest or shoulder pain may worsen with a deep breath or cough. More severe symptoms include bluish skin from low oxygen, lightheadedness or near fainting, rapid heart rate, shock and collapse. The condition can be life-threatening. Symptoms warrant medical assessment, especially after a previous episode.",
+     "Evaluation includes listening for decreased or absent breath sounds on the affected side and may include a chest X-ray. CT may be used when other injuries or conditions are suspected."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   },
+   {
+    "heading": "Removing air and preventing recurrence",
+    "body": [
+     "A small pneumothorax may resolve on its own, and oxygen and rest may be sufficient. A needle or chest tube may remove air from around the lung and allow it to expand again. Management depends on the clinical situation.",
+     "Some people need surgery to repair the leak or prevent recurrence. Pleurodesis creates scarring to help prevent future episodes. Another pneumothorax can occur. Not smoking can reduce risk, but there is no known way to prevent every collapsed lung."
+    ],
+    "sources": [
+     "S1",
+     "S2"
+    ]
+   }
+  ]
  }
 }
