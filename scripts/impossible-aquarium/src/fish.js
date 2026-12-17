@@ -779,7 +779,7 @@ export function fishBatch(group,U,kind,count){
        body.instanceMatrix.needsUpdate=true;
      }
    }
-   return {body,fins,add,finish};
+   return {body,fins,paths,add,finish};
  }
  const broad=layer(makeModel(kind,true),false),close=layer(model,true);
  const {body,fins}=broad,order=Array.from({length:count},(_,i)=>i),distance=new Float32Array(count);
@@ -813,5 +813,5 @@ export function fishBatch(group,U,kind,count){
    }
    broad.finish();close.finish();
  }
- return {body,fins,info,stroke,uniforms,select,close,matrices};
+ return {body,fins,info,stroke,uniforms,select,close,matrices,paths:broad.paths};
 }

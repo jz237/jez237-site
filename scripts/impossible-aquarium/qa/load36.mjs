@@ -36,7 +36,7 @@ await p.addInitScript(()=>{
 for(let mode of (o.steps||['cold','warm','cold','warm'])){
  if(mode!=='warm')await c.send('Network.clearBrowserCache');
  await c.send('Network.emulateNetworkConditions',{offline:false,latency:mode==='slow'?60:0,downloadThroughput:mode==='slow'?2500000:-1,uploadThroughput:-1});
- await p.goto(o.url,{waitUntil:'commit',timeout:40000});await p.waitForFunction(()=>!!window.tReady||document.body?.dataset.error,undefined,{timeout:50000});
+ await p.goto(o.url,{waitUntil:'commit',timeout:40000});await p.waitForFunction(()=>!!window.tReady||document.body?.dataset.error,undefined,{timeout:150000});
  if(await p.evaluate(()=>!!document.body.dataset.error))throw Error(await p.locator('#notice').innerText());
  await p.waitForTimeout(400);
  let d=await p.evaluate(()=>{

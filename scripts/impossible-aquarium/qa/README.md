@@ -1,5 +1,8 @@
 # Replaying the browser checks
 
+- Run `node qa/sim.mjs qa/thermal.js` to hash all 366 animal poses and velocities over 1,200 frames from eight film and ambient sequences. Each timing includes the hash and finite-value checks.
+- For a fixed-resolution comparison, run `node qa/paired.mjs '{"dir":"qa/paired","before":"/path/to/older/index.html"}'`. It alternates two players on the same GPU and reverses the order on the second pass. Only one runs at a time. Endless uses a repeatable first subject for this comparison. Normal playback still chooses subjects dynamically.
+
 - Run `node qa/tour-cost.mjs '{"dir":"qa/parallel","cores":8,"workers":2}'` and `node qa/tour-cost.mjs '{"dir":"qa/serial","cores":4,"workers":1}'` with Chrome on a desktop. Compare the matching live views with `python3 qa/pixel-delta.py qa/parallel qa/serial`. The last command uses Pillow and NumPy. The browser test also reports the time to the first interactive frame, submitted triangles and draw counts. Use `qa/pacing.mjs` for playback frame rates.
 
 - Run `node qa/outings.mjs '{"dir":"qa/outings"}'` to exercise both tours, check the first 25 Endless subjects for repeats and save frames from each of the four miniature paths. Inspect the wide and narrow cover and the next-view control.

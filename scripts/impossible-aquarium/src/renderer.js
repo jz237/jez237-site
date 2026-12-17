@@ -206,6 +206,9 @@ export function stage(canvas,{test=false}={}){
    return a;
  };
  const plants=smap(mobile?1024:2048),swimmers=smap(mobile?512:1024);
+ // The fin focus meshes reuse the visible fin triangles. They affect
+ // the lens only. A second copy in the sun map writes identical depth.
+ const optical=[];
  const depthMat=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});
  function shadows(bake){
    scene.overrideMaterial=depthMat;sky.visible=air.visible=mist.visible=false;land.visible=bake;fauna.visible=!bake;
@@ -216,12 +219,12 @@ export function stage(canvas,{test=false}={}){
      if(g.midIndex)g.setIndex(g.midIndex);
      if(item.userData.buds)item.userData.buds.visible=false;
    }
-   if(api.life)for(const f of api.life.portraits)f.edge.visible=false;
+   if(!bake)for(const mesh of optical)mesh.visible=false;
    if(bake&&!U.skyOcclusion.value)overhangs(renderer,scene,U,smap,mobile);
    renderer.setRenderTarget(bake?plants:swimmers);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;sky.visible=air.visible=mist.visible=fauna.visible=land.visible=true;
    if(bake)U.shadow.value=plants.depthTexture;else U.swimmerShadow.value=swimmers.depthTexture;
-   if(api.life)for(const f of api.life.portraits)f.edge.visible=true;
+   if(!bake)for(const mesh of optical)mesh.visible=true;
  }
  const cube=n=>mipTarget(renderer,new T.WebGLCubeRenderTarget(n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter}));
  const chamber=cube(mobile?256:512),reef=cube(mobile?128:256);
@@ -257,7 +260,12 @@ export function stage(canvas,{test=false}={}){
    gl.flush();
  }
  function bake(){
-   if(api.life)api.localShade=sandLight(api);
+   if(api.life){
+     api.localShade=sandLight(api);
+     optical.length=0;
+     for(const f of api.arrivals?.responders||api.life.portraits)optical.push(f.edge);
+     for(const g of api.life.groups)optical.push(g.paths,g.close.paths);
+   }
    immutable(sky.geometry);
    for(const patch of api.plants?.list||[])immutable(patch.geometry);
    for(const patch of api.fragments||[])immutable(patch.geometry);

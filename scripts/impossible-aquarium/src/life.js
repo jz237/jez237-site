@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {inwardBound} from './surface.js';
 import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
-import {anticipate,separate} from './school.js';
+import {anticipate,separate,neighbours} from './school.js';
 import {browsing} from './forage.js';
 import {perch} from './perch.js';
 import {aimAt,bedSite,rollAt,scoopAt,sit} from './scoop.js';
@@ -238,10 +238,18 @@ export function clearOfReef(w,p,r,flowers=true,approach=true){
  if(p.y<2.48){
    const D=w.reef.distance(p.x,p.y,p.z);
    if(D<r)p.addScaledVector(w.reef.normal(p.x,p.y,p.z),r-D);
-   if(flowers)for(const item of w.plants.items){
-     const range=item.r*.87+r*.87;
-     let d=p.distanceToSquared(item.center);
-     if(d<range*range)p.addScaledVector(push.subVectors(p,item.center),range/Math.max(.0001,Math.sqrt(d))-1);
+   if(flowers){
+     const {items,footprints}=w.plants;
+     // Once pushed by a colony the new location may belong to another
+     // bin. Resume the ordered scan immediately after that contact.
+     let local=r<=.32&&footprints?footprints[(Math.floor(p.x)&15)|((Math.floor(p.z)&15)<<4)]:null;
+     for(let j=0;j<(local||items).length;j++){
+       const i=local?local[j]:j,item=items[i],range=item.r*.87+r*.87;
+       const d=p.distanceToSquared(item.center);
+       if(d>=range*range)continue;
+       p.addScaledVector(push.subVectors(p,item.center),range/Math.max(.0001,Math.sqrt(d))-1);
+       j=i;local=null;
+     }
    }
    if(w.garden&&flowers&&D<r+.558){
      const pad=.87*r;
@@ -314,7 +322,7 @@ export function residents(w){
        target:v(),urge:v(),offset:v(),lag:R(.014,.414),dl:R(-1,1),h:Math.sin(wing)*tier,w:Math.cos(wing)*tier};
      return f;
    });
-   groups.push({swimmers,area,...batch,kind});
+   groups.push({swimmers,area,...batch,kind,grid:N>=96?neighbours(N):null});
  }
  school(0,w.mobile?164:259);
  school(4,19,[-2.23,1.05,1.65]);
@@ -410,7 +418,7 @@ export function residents(w){
  }
  const wU=w.U;
  function flock(group,t,e,dt,snap,live){
-   const {swimmers,kind,body,info,uniforms,stroke,matrices}=group;
+   const {swimmers,kind,body,info,uniforms,stroke,matrices,grid}=group;
    if(kind===8){
      const active=wU.moon.value>.003;
      if(active&&!body.visible)snap=true;
@@ -422,6 +430,7 @@ export function residents(w){
    for(const f of swimmers){
      shoalPoint(f.target,f,t,e,group);
      if(snap){f.p.copy(f.target);f.urge.setScalar(0);f.offset.setScalar(0)}
+     grid?.update(f);
    }
    for(const f of swimmers){
      const {i,p,target,q,size,heading}=f;
@@ -429,7 +438,7 @@ export function residents(w){
      shoalPoint(start,f,t+(live?.074:0),e+.074,group);
      nv.subVectors(start,target).multiplyScalar(1/.074);
      let count=0;sep.setScalar(0);bias.setScalar(0);
-     for(let j=0;j<swimmers.length;j++){
+     for(let j=grid?grid.next(p,0,swimmers.length):0;j<swimmers.length;j=grid?grid.next(p,j+1,swimmers.length):j+1){
        let other=swimmers[j];
        if(j===i||Math.abs(other.p.x-p.x)>.47)continue;
        let l=p.distanceToSquared(other.p);if(l>.214)continue;
@@ -471,6 +480,7 @@ export function residents(w){
          if(goal.dot(f.vel)<0)f.vel.add(goal);
        }
      }
+     grid?.update(f);
      const effort=clamp(f.vel.length()/Math.max(size*4.36,.53),0,1);
      // The target leads the centre of mass. A limited prediction
      // lets the head turn into the next stroke, ahead of the body.

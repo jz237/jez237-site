@@ -208,5 +208,12 @@ export function coralSet(items,sites,list){
    for(const fan of fans)if(fan.visible)far=fan.userData.contact(ray,far);
    return far;
  }
- return {items,sites,list,fans,fronds};
+ const footprints=Array.from({length:256},()=>[]);
+ items.forEach(({center,r},i)=>{
+   const pad=.87*(r+.32)+.00001;
+   for(let x=Math.floor(center.x-pad);x<=center.x+pad;x++){
+     for(let z=Math.floor(center.z-pad);z<=center.z+pad;z++)footprints[(x&15)|((z&15)<<4)].push(i);
+   }
+ });
+ return {items,sites,list,fans,fronds,footprints};
 }

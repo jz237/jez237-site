@@ -38,15 +38,52 @@ export function anticipate(a,b,sep){
  sep.addScaledVector(side,((b.root?.598:.286)+.071*Math.min(1.8,velocity.length()))*alarm*alarm/gap);
 }
 
+// Each silverside occupies the four metre-wide cells touched by a
+// half-metre margin in X and Z. The largest neighbour test is 47 cm.
+// Bits retain the exact old traversal order even when a collision
+// moves a fish into a new cell during the same pass.
+export function neighbours(n){
+ const stride=Math.ceil(n/32),bits=new Uint32Array(256*stride);
+ const last=new Int16Array(n).fill(-1);
+ function mark(i,cell){
+   const offset=i>>>5,flag=1<<(i&31);
+   const row=cell&240,x=(cell+1)&15;
+   bits[cell*stride+offset]^=flag;
+   bits[(row+x)*stride+offset]^=flag;
+   bits[((cell+16)&255)*stride+offset]^=flag;
+   bits[(((row+16)&255)+x)*stride+offset]^=flag;
+ }
+ function update(f){
+   const {p,i}=f;
+   const k=(Math.floor(p.x-.5)&15)|((Math.floor(p.z-.5)&15)<<4);
+   if(last[i]===k)return;
+   if(last[i]>=0)mark(i,last[i]);
+   mark(i,k);last[i]=k;
+ }
+ function next(p,from,limit){
+   const cell=(Math.floor(p.x)&15)|((Math.floor(p.z)&15)<<4);
+   const start=cell*stride;
+   let k=from>>>5;
+   if(from>=limit)return limit;
+   let word=bits[start+k]&(-1<<(from&31));
+   while(!word){
+     if((++k<<5)>=limit)return limit;
+     word=bits[start+k];
+   }
+   return (k<<5)+31-Math.clz32(word&-word);
+ }
+ return {update,next};
+}
+
 export function separate(w,group,actors,clear,snap){
- const school=group.swimmers,radius=section[group.kind];
+ const school=group.swimmers,radius=section[group.kind],grid=group.grid;
  const maxPass=snap?9:4;
  for(let pass=0;pass<maxPass;pass++){
    let any=false;
    for(let i=0;i<school.length;i++){
      const a=school[i];
      const broad=.475*a.size;
-     for(let j=-actors.length;j<i;j++){
+     for(let j=-actors.length;j<i;j=grid&&j>=-1?grid.next(a.p,j+1,i):j+1){
        const fixed=j<0,b=fixed?actors[-j-1]:school[j];
        if(fixed&&!b.root.visible)continue;
        const loose=broad+.475*b.size;
@@ -66,6 +103,7 @@ export function separate(w,group,actors,clear,snap){
        if(!fixed){
          b.p.addScaledVector(axis,(share-1.)*d);
          b.shifted=true;
+         grid?.update(b);
        }
        if(!snap&&pass===0){
          const toward=axis.dot(velocity.subVectors(a.vel,b.vel));
@@ -76,11 +114,13 @@ export function separate(w,group,actors,clear,snap){
          }
        }
      }
+     if(a.shifted)grid?.update(a);
    }
    if(!any)break;
    for(const f of school)if(f.shifted){
      clear(w,f.p,f.size*.37);
      f.shifted=false;
+     grid?.update(f);
    }
  }
  // Change only the translation of the instance. Keep the instantaneous
