@@ -118,7 +118,8 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  shift+=vec2(.037,.014)+.016*vec2(sin(time*1.67+seed),sin(time*.916+variant));
  #ifndef SCHOOL
  float visibleSide=smoothstep(-.45,.19,tag.w*fixation.z);
- shift+=visibleSide*vec2(.134,.102)*fixation.xy;
+ shift*=1.-.71*visibleSide*dot(fixation,fixation);
+ shift+=visibleSide*vec2(.169,.133)*fixation.xy;
  if(kind==3.){
     shift*=vec2(.924,.797);
     shift+=vec2(.016,-.068)*scoop.x;

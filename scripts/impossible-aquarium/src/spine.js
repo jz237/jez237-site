@@ -63,7 +63,11 @@ export function moveSection(chain,x,z,coord){
 export function propel(f,e,dt,snap,speed,hold,yaw){
  const {seed,kind,uniforms:U}=f;
  const silver=kind===0,goby=kind===3,copper=kind===1;
- const phase=e*(1.529+.228*seed)+seed*24.41;
+ // Tail-powered cruisers alternate short bouts and long coasts.
+ // Hovering grazers and the watchman use their paired fins more often.
+ const dart=kind===9||f.breed===4,grazer=kind===7||kind===10||kind===2;
+ const beat=silver?1.46:dart?2.04:grazer?1.23:goby?.946:1.57;
+ const phase=e*(beat+.211*seed)+seed*24.41+.204*Math.sin(e*(.39+.14*seed)+kind);
  const cue=.57*Math.sin(phase)+.274*Math.sin(phase*1.786+1.89)+.147*Math.cos(e*.849);
  const stroke=smooth(-.34,.19,cue);
  // The body straightens between short bouts. Fin brakes open as velocity
@@ -71,7 +75,7 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  const decel=snap||!dt?0:clamp(((f.lastSpeed??speed)-speed)/dt,0,1.8);
  f.lastSpeed=speed;
  f.stopping=snap?0:damp(f.stopping||0,decel,7.2,dt);
- const glide=(goby?0:1-stroke)*(1-smooth(.13,.56,Math.abs(U.bend.value)));
+ const glide=(goby?0:1-stroke)*(dart?.78:1)*(1-smooth(.13,.56,Math.abs(U.bend.value)));
  const pressure=smooth(.152,.853,f.urge.length());
  let power;
  if(silver)power=(.238+.734*speed)*(.296+.731*stroke);
@@ -80,11 +84,14 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  // Recruit the tail in advance of a sustained turn. Its speed does
  // not jump if the desired course changes between animation frames.
  if(!goby)power+=.119*smooth(.013,.418,Math.abs(U.bend.value));
- const tempo=.87+.23*seed;
+ const tempo=(.87+.23*seed)*(kind===10?.926:dart?1.056:1);
  const pickup=snap||!dt?0:clamp((speed-(f.cruise??speed))/dt,0,2);
  f.cruise=speed;
  f.push=snap?0:damp(f.push||0,pickup,8,dt);
- const demand=Math.min(1.1,power*(1-.71*glide)+.477*pressure+(goby?0:.14*f.push));
+ // Ease out on a power stroke and recover with a short asymmetrical
+ // catch. A change in cadence never resets the position of the tail.
+ const recovery=glide*smooth(.052,.246,speed)*(1-pressure);
+ const demand=Math.min(1.1,power*(1-.71*glide-.09*recovery)+.477*pressure+(goby?0:.14*f.push));
  U.effort.value=snap?demand:damp(U.effort.value,demand,demand>U.effort.value?8.17:4.68,dt);
  const rate=silver?1.09+1.714*speed:goby?.517+.831*speed:copper?.648+.931*speed:kind===9?1.443+2.026*speed:.672+1.1*speed;
  const catchRate=.72+.23*stroke+.055*cue+.119*U.effort.value-.25*glide;
@@ -115,8 +122,9 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
    else{
      breath.y=damp(breath.y,load,load>breath.y?1.38:.43,dt);
      breath.x=(breath.x+dt*1.76*breath.y)%TAU;
-     const trim=clamp((f.rollRate||0)*.36+turn*.39,-.38,.38);
-     const swing=(.087+.207*hold)*(goby?.28:1);
+     const current=(grazer?.17:dart?.21:.11)*hold*Math.sin(e*1.12+seed*16.1);
+     const trim=clamp((f.rollRate||0)*.36+turn*.39+current,-.417,.417);
+     const swing=(.087+.207*hold+.054*recovery)*(goby?.28:grazer?1.22:1);
      U.scull.value.x=damp(U.scull.value.x,trim+swing*Math.sin(3.36*e+41*seed),9,dt);
      U.scull.value.y=damp(U.scull.value.y,-trim+swing*Math.cos(2.83*e+33*seed),7,dt);
    }

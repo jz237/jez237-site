@@ -9,7 +9,7 @@ import {v,params,clamp,cameraPose,smooth,mix,damp} from './base.js';
 import {scatter,settlersCache} from './fragments.js';
 import {partnership} from './hosts.js';
 import {reefLife,grow} from './garden.js';
-import {nursery,transplant,reservations,ledgeModels} from './nursery.js';
+import {nursery,transplant,reservations,ledgeModels,buildBeach,detailMaps} from './nursery.js';
 import {geology} from './geology.js';
 import {wonders} from './wonders.js';
 import {visitors} from './visitors.js';
@@ -54,7 +54,7 @@ async function boot(){
    return globalThis.scheduler?.yield?.()??new Promise(r=>setTimeout(r,0));
  };
  let startColony=nursery();
- const building=ledgeModels();
+ const building=ledgeModels(),tiles=detailMaps();
  const coats={},charts=makeStudies(coats,map=>renderer.initTexture(map));
  charts.catch(()=>{}); // also awaited before the first texture upload
  const w=stage(canvas);
@@ -62,9 +62,11 @@ async function boot(){
  w.prepare(true);
  let colonies;
  let buildSettlers=settlersCache(w);
- const stone=geology(w,data=>{colonies=startColony(w,data)});
+ const stone=geology(w,data=>{colonies=startColony(w,data)},tiles);
  const [reef,den,lanes,settlers]=await Promise.all([stone,unpackDen(),passages(),reefLife()]);
  w.reef=reef;
+ const beachPieces=buildSettlers(reservations(w),w.mobile?null:buildBeach);
+ buildSettlers=null;
  await breathe('Growing the reef');
  w.U.coats={value:coats};
  w.U.relic.value=w.U.coats.value.limestone;
@@ -81,7 +83,7 @@ async function boot(){
  w.arrivals=newcomers(w);
  w.prepare();
  await breathe();
- const pieces=await buildSettlers(reservations(w));buildSettlers=null;
+ const pieces=await beachPieces;
  await breathe('Settling the colonies');
  w.garden=grow(w,settlers);
  w.doris=nudibranch(w);
@@ -220,8 +222,10 @@ async function boot(){
    w.endless=app.study?.id==='endless';
    const dusk=w.endless&&sky.mode==='film'&&app.manual==null?
      smooth(156,190,e%443)*(1-smooth(277,341,e%443)):0;
-   const autoLight=(extended.sun??daylight(story))*(1-.66*dusk);
-   const day=sky.sample(autoLight,dt,instant,dusk);
+   // Let the spawning light recede into a short moonlit interval.
+   const blueHour=dusk*smooth(217,248,e%443)*(1-smooth(266,304,e%443));
+   const autoLight=(extended.sun??daylight(story))*(1-.66*dusk-.148*blueHour);
+   const day=sky.sample(autoLight,dt,instant,dusk,blueHour);
    const weight=playing||mode==='pause'||app.after!=null&&mode==='free'&&e-app.after<9.8&&app.pose.pos.y<-5.79?1:0;
    directorWeight=instant?weight:damp(directorWeight,weight,3.34,dt);
    if(instant)w.plankton.clear();
@@ -244,6 +248,10 @@ async function boot(){
    if(app.reduced){U.flash.value*=.32;U.accent.value*=.28}
    U.uMono.value=+params.has('mono');
    w.encounters.prepare(sky,dt,instant,!playing&&!coverMode&&!extended.id);
+   if(w.endless&&app.study.subject==='flyby'&&(instant||e-app.study.since<=dt+.001))
+     w.encounters.ray.pose(3+e-app.study.since);
+   w.morayVisit=w.endless&&app.study.subject==='moray'?e-app.study.since:-1;
+   w.moult=w.endless&&app.study.subject==='moult'?e-app.study.since:-1;
    lens.before(extended,t,instant);
    guide.prep(story,e,dt,!playing&&!coverMode);
    // Integrate the schools and residents on a bounded water clock.
@@ -316,6 +324,8 @@ async function boot(){
    w.view(p);w.pools.small.update(e,instant);if(instant||extended.change)updateDetail(story,e);
    if(extended.id&&t>=845&&t<970)w.encounters.den.setWatch(119+t-845);
    else w.encounters.update(story,e,dt,instant,!playing&&!coverMode);
+   if(w.endless&&app.study.subject==='den'&&(instant||e-app.study.since<=dt+.001))
+     w.encounters.den.setWatch(146);
    if(app.study?.beam){
      if(app.study.subject==='den'&&(instant||e-app.study.since<=dt+.001))w.encounters.den.setWatch(151);
      app.study.beam(p,dt,instant);
@@ -382,11 +392,24 @@ async function boot(){
    }
    frameSamples=[];statTime=now;
  }
+ // On a fast display, spread an isolated missed refresh over the
+ // following strokes. Keep real callback gaps in the performance log.
+ // Sustained low refresh rates use the ordinary two-step integrator.
+ let lag=0,cadence=1/60,tracking=null;
+ function tourTime(ms){
+   const elapsed=Math.min(.067,ms*.001);
+   if(tracking!==app.study){tracking=app.study;lag=0;cadence=1/60}
+   if(!elapsed||rate!==1||ms>110){lag=0;return Math.min(.067,ms*.001*rate)}
+   const step=Math.min(elapsed+lag,Math.max(cadence*1.24,.011));
+   lag=Math.min(.058,elapsed+lag-step);
+   cadence+=.21*(Math.min(.052,elapsed)-cadence);
+   return step;
+ }
  function loop(now){
    if(photo.active){if(!document.hidden)photo.step(clamp((now-last)*.001,0,.072))}
    else if(!fixed&&!document.hidden){
      const ms=Math.max(0,now-last);
-     const dt=app.study?Math.min(.067,ms*.001*rate):Math.min(.149,ms*.001)*rate;
+     const dt=app.study?tourTime(ms):Math.min(.149,ms*.001)*rate;
      // Resizing invalidates the canvas. Use the last completed frame's
      // timings to choose the next size, then draw into it before presenting.
      performanceTest(now,ms);
@@ -429,14 +452,14 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.54.0';
+ const VERSION='1.55.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fixed=true;error(new Error('The graphics context was lost. Refresh to restart the aquarium.'))});
  canvas.addEventListener('webglcontextrestored',()=>location.reload());
  window.addEventListener('resize',resize);
- document.addEventListener('visibilitychange',()=>{last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
+ document.addEventListener('visibilitychange',()=>{tracking=null;last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
  w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);w.bake();
  await breathe();
  const directTour=['tiny','endless','night','saver'].includes(params.get('view'))&&!params.has('t')&&!params.has('shot')&&!fixed;

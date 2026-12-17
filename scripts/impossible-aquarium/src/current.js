@@ -31,13 +31,22 @@ export function notice(w,e,dt,snap){
      const camera=w.camera.position;
      if(f.p.distanceToSquared(camera)<closest*.72&&Math.sin(e*1.16+f.seed*43)>.13)which=camera;
    }
+   // Keep a short fixation through crossing paths. A food particle or
+   // a much closer neighbour can interrupt it immediately.
+   if(snap){f.watching=null;f.holdGaze=0}
+   else if(f.watching&&e<f.holdGaze&&which!==food.position&&
+     f.p.distanceToSquared(f.watching)<Math.min(reach*reach,closest*1.52))which=f.watching;
+   if(which!==f.watching){
+     f.watching=which;
+     f.holdGaze=e+.158+.297*f.seed;
+   }
    if(which){
      local.subVectors(which,f.p).normalize().applyQuaternion(inverse.copy(f.q).invert());
      target.copy(local).multiplyScalar(smooth(-.74,-.04,local.x));
    }else target.setScalar(0);
    if(f.browse?.info.weight>.2||f.kind===3&&w.U.scoop.value.x>.28)target.set(.54,-.83,0);
    if(snap)look.setScalar(0);
-   else look.lerp(target,1-Math.exp(-dt*(which?12:5)));
+   else look.lerp(target,1-Math.exp(-dt*(which?18:5)));
  }
 }
 

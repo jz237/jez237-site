@@ -160,7 +160,14 @@ export function closeUp(app,id,direct,filmed=false){
    if(fixed){
      const shrimp=id==='cleaner';
      const pose=director(w,shrimp?stations.cleaner:259.4,1.68);
-     if(shrimp)pose.aim.lerp(w.station.cleaner.p,.356);
+     if(shrimp&&w.moult>=0){
+       const cast=w.station.cast.husk;
+       const aim=w.station.cleaner.p.clone();
+       if(cast.visible)aim.lerp(cast.position,.46);
+       pose.aim.lerp(aim,.95);
+       pose.pos.lerp(pose.aim,.118*smooth(0,7,elapsed));
+       pose.iris=.163;
+     }else if(shrimp)pose.aim.lerp(w.station.cleaner.p,.356);
      return lens(pose.pos,pose.aim,pose.fov*(shrimp?1.082:1.113),shrimp?pose.iris:.831,shrimp?1.32:.94,aspect);
    }
    const [key,from,towards,fov,iris,fit]=lenses[id];

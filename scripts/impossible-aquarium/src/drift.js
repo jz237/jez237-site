@@ -26,11 +26,13 @@ void main(){
  p.z+=.24*sin(phase*31.+t*.73);
  p+=drift*.214;
  p.x-=surge*1.34;
+ float wake=.0;
  // Suspended flakes curl around the travelling eddy behind a tail.
  for(int i=0;i<5;i++){
    if(i>=waftCount)break;
    vec3 off=p-wafts[i].xyz;
    float edge=max(0.,1.-3.64*dot(off,off));
+   wake=max(wake,edge*edge*abs(wafts[i].w));
    p+=edge*edge*wafts[i].w*(vec3(-off.z,.12*mot,off.x)*.43+off*.16);
  }
  vec3 delta=p-activeTouch.xyz;
@@ -46,7 +48,8 @@ void main(){
  float dof=clamp(aperture*abs(d-shotFocus)/max(d,.02),.0,1.);
  float glowAtNight=l*(1.-day);
  float alpha=inside*smoothstep(.035,.45,d)*(1.-smoothstep(3.,9.,d))*(1.-reveal);
- float heat=.91*glowAtNight+.018*stars;
+ float blink=smoothstep(.41,.97,sin(phase*246.+time*5.3));
+ float heat=.91*glowAtNight+.018*stars+.41*min(1.,wake)*moon*blink;
  gl_PointSize=clamp(1.+size+dof*.018*eyeSize.y+12.*heat,1.,44.);
  float bright=.062+.36*pow(a,4.);
  fac=alpha*(.68+.32*cos(t*2.13+phase*100.));

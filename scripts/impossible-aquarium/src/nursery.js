@@ -3,7 +3,7 @@ import {v,up} from './base.js';
 import plots from './data/layout.json';
 import {receiveModels} from './fish.js';
 import {plant,coralSet} from './coral.js';
-import {colonyShader} from './tissue.js';
+import {colonyShader,seedDetail} from './tissue.js';
 import {openFringe} from './pinnules.js';
 
 function assemble(w,{rows,items,sites,order}){
@@ -107,6 +107,23 @@ function workerSource(){return URL.createObjectURL(new Blob([REEF_WORKER],{type:
 
 // Build the two dense foreground animals while the limestone is loading.
 // No extra download. A worker failure uses the same builders at setup.
+export async function detailMaps(){
+ if(typeof REEF_WORKER!=='string'||!globalThis.Worker||navigator.hardwareConcurrency<6)return null;
+ const url=workerSource();
+ try{
+   const data=await task(url)({section:'tiles'});
+   if(data?.rows?.length!==5)return null;
+   const tiles=data.rows.map(({data,width,height},i)=>{
+     const tile=new T.DataTexture(data,width,height,T.RGBAFormat);
+     if(i!==4)tile.wrapS=tile.wrapT=T.RepeatWrapping;
+     tile.magFilter=T.LinearFilter;tile.minFilter=T.LinearMipmapLinearFilter;
+     tile.generateMipmaps=true;tile.anisotropy=i<3?2:1;tile.needsUpdate=true;
+     return tile;
+   });
+   seedDetail(tiles[3],tiles[4]);
+   return tiles;
+ }catch{return null}finally{URL.revokeObjectURL(url)}
+}
 export async function ledgeModels(){
  if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return null;
  const url=workerSource();
@@ -122,6 +139,20 @@ export async function ledgeModels(){
    }
    receiveModels(pair[2],unpack);
    return [unpack(pair[0]),unpack(pair[1])];
+ }catch{return null}finally{URL.revokeObjectURL(url)}
+}
+// The close-up shell builder needs both the original triangles and the
+// rounded surface for its ray tests. Clone only the arrays it samples.
+export async function buildBeach(reef,occupied){
+ if(typeof REEF_WORKER!=='string'||!globalThis.Worker||
+    navigator.hardwareConcurrency<6||(navigator.deviceMemory??8)<4)return null;
+ const url=workerSource();
+ try{
+   const {pos,normals,ao,geo,raw,display}=reef;
+   const high=display.nearIndex&&{nearIndex:display.nearIndex.array,
+     position:display.attributes.position.array,rounded:display.attributes.rounded.array};
+   return await task(url)({section:'beach',layout:occupied,beachRevision:BEACH_REV,
+     stone:{pos,normals,ao,raw,index:geo.index.array,high}});
  }catch{return null}finally{URL.revokeObjectURL(url)}
 }
 function anchorSamples(layout,stone){

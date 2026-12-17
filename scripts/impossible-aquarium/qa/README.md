@@ -1,5 +1,9 @@
 # Replaying the browser checks
 
+- Run `node qa/boot55.mjs '{"dir":"qa/start","site":"hosted","steps":["cold","warm"]}'` after `node build.mjs hosted --site` for the gallery. The results include the first paint, readiness, network transfer and geometry cache flags.
+- Build the standalone edition with `node build.mjs`. On a desktop with hardware acceleration, use `node qa/ledge55.mjs '{"dir":"qa/residents"}'` to compare worker output with the original geometry, texture and fish path calculations. The check requires six or more logical cores and at least 4 GB reported device memory. It includes close-ups of the new encounters.
+- `node qa/round55.mjs '{"dir":"qa/tours"}'` checks every camera path twice. For uninterrupted timing run `node qa/loop55.mjs '{"dir":"qa/loop","views":["tiny"],"duration":243}'` or `node qa/live55.mjs '{"dir":"qa/live","views":["tiny","endless"],"duration":61,"url":"https://jez237.com/demos/impossible-aquarium/"}'`. Run each test separately. Timer data includes actual browser frame intervals, even when the swimming simulation spreads a delay over several frames.
+
 - `node qa/voyage.mjs '{"dir":"qa/voyage"}'` checks the opening page on five screen shapes, each unique subject in the three guided tours and the screensaver controls. The study images are individual camera checks. Use `node qa/sustained.mjs '{"dir":"qa/long","times":["tiny","endless","night"],"duration":55}'` for uninterrupted frame times through scene changes.
 - `node qa/loading45.mjs '{"dir":"qa/returns","site":"hosted","steps":["cold","warm"]}'` checks which local meshes are reused. This local test includes screenshot work. Use `qa/load36.mjs` for actual timing without screenshots.
 

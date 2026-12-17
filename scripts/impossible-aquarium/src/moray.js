@@ -128,9 +128,10 @@ export function moray(w,brush){
  }
  B.finish();
  function update(e,instant){
-   group.visible=w.U.day.value<.72;
+   const peeking=w.morayVisit>=0;
+   group.visible=peeking||w.U.day.value<.72;
    if(!group.visible)return;
-   const shelter=smooth(.031,.72,w.U.day.value);
+   const shelter=smooth(.031,.72,w.U.day.value)*(peeking?.14+.36*(1-smooth(0,5,w.morayVisit)):1);
    group.position.x=anchor.x-.315*shelter-.033*(1+Math.cos(.279*e));
  }
  function view(a,e){

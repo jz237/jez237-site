@@ -136,11 +136,64 @@ function animal(w,glass=false){
  if(glass){optical(outer,.494);optical(inner,.438)}
  optical(feel,glass?.29:.339);
  put(root,eyes.make(),mat,'Stalk eyes');
- return {root,p:root.position,q:root.quaternion,uniforms,bodyMat,thin,optical,tail};
+ return {shell:outer.geometry,root,p:root.position,q:root.quaternion,uniforms,bodyMat,thin,optical,tail};
+}
+
+// The shed shell opens between the carapace and the first abdominal
+// plate. Reuse the rigid shell, without eyes, gills or living pigment.
+function exuvia(w,cleaner){
+ const split=unit(0);
+ const material=new T.ShaderMaterial(blendAlpha({
+   uniforms:{...w.U,split},side:T.DoubleSide,forceSinglePass:true,
+   vertexShader:common+lens+`
+   uniform float split;
+   varying vec3 P,N;
+   void main(){
+     vec3 p=position;
+     float lid=step(.067,p.x)*smoothstep(-.071,.053,p.y);
+     p.y+=split*lid*(.064-.146*(p.x-.07));
+     p.x+=.042*split*lid;
+     p.z*=1.+.095*lid*split;
+     p.y-=split*.079*smoothstep(.0,.42,-p.x);
+     N=mat3(modelMatrix)*normal;
+     P=(modelMatrix*vec4(p,1.)).xyz;
+     gl_Position=projectWet(P);
+   }`,
+   fragmentShader:common+`
+   uniform float split;
+   varying vec3 P,N;
+   void main(){
+     vec3 n=normalize(N),V=normalize(cameraPosition-P);
+     float rim=1.-abs(dot(n,V));
+     float catchLight=pow(abs(dot(n,normalize(sun+V))),36.);
+     vec3 c=mix(vec3(.22,.36,.41),vec3(.74,.87,.81),rim*.7+catchLight);
+     gl_FragColor=vec4(c*(.18+.82*day),split*(.041+.277*rim*rim+.21*catchLight));
+   }`
+ }));
+ const husk=put(w.fauna,cleaner.shell,material,'Cast cuticle');
+ husk.visible=false;husk.scale.copy(cleaner.root.scale);husk.renderOrder=4;
+ const anchor=v(),attitude=new T.Quaternion(),sway=new T.Quaternion();
+ const axis=v(0,0,1);
+ return {husk,update(age,e,root){
+   const k=gate(age,8.7,9.81,27,31.2);
+   husk.visible=k>0;
+   if(!husk.visible)return;
+   const t=age-9,drift=smooth(0,14,t);
+   split.value=k;
+   // Remain snagged by the tail as the loose shield catches the tide.
+   anchor.copy(root);anchor.x+=.0027*Math.sin((e-t)*3.41);
+   anchor.y+=.004*Math.cos((e-t)*2.13);
+   attitude.setFromAxisAngle(axis,-1.86+.28*Math.sin((e-t)*.51));
+   attitude.multiply(sway.setFromAxisAngle(forward,.93));
+   husk.position.copy(anchor);
+   husk.position.y-=drift*.022;
+   husk.position.z+=drift*(.008+.006*Math.sin(1.61*t));
+   husk.quaternion.copy(attitude).multiply(sway.setFromAxisAngle(up,drift*(.34+.25*Math.sin(t*1.68))));
+ }};
 }
 
 export function station(w){
- const cleaner=animal(w);
+ const cleaner=animal(w),cast=exuvia(w,cleaner);
  const tenant=animal(w,true),climb=grip(tenant);
  tenant.optical(climb.mesh,.411);
  const B=new MeshBatch(),R=rng(15);
@@ -164,10 +217,12 @@ export function station(w){
  const shelter=v(1.327,-2.314,1.45);
  const basis=new T.Matrix4(),axis=v(),outward=v(),lat=v();
  function update(t,e,dt,reset){
-   const visiting=w.ambient?gate(clinic(e),.1,4.3,17,20.7)*smooth(.6,.91,w.U.day.value):0;
+   const age=w.moult??-1;
+   cast.update(age,e,shelter);
+   const visiting=w.ambient&&age<0?gate(clinic(e),.1,4.3,17,20.7)*smooth(.6,.91,w.U.day.value):0;
    const release=Math.max(visiting,1-smooth(.005,.164,w.roam));
    const moment=visiting?174+1.45*clinic(e):t;
-   const patrol=gate((e+3.32)%28.7,3,8,16,22)*w.roam*(1-visiting)*(.5+.5*w.U.day.value);
+   const patrol=age>=0?0:gate((e+3.32)%28.7,3,8,16,22)*w.roam*(1-visiting)*(.5+.5*w.U.day.value);
    const emerge=Math.max(patrol,gate(moment,165,178,202,208)*release);
    const deck=gate(moment,180.04,183.45,195,197.5)*visiting+gate(t,180.04,183.45,198.4,201.84)*(1-smooth(.0,.021,w.roam));
    const busy=(visiting?gate(moment,183.5,186,193,195):gate(t,183,186,197,199))*release;
@@ -196,8 +251,16 @@ export function station(w){
        .multiply(rake.setFromAxisAngle(zAxis,-.078-.11*groom+.048*Math.sin(e*4.13)));
      cleaner.q.slerp(poise,deck);
    }
+   let kick=0;
+   if(age>=0){
+     kick=gate(age,8.23,8.86,9.02,9.57);
+     const withdraw=smooth(8.89,9.62,age),hide=smooth(10,18,age);
+     cleaner.p.addScaledVector(walking.set(.014,.068,.027),withdraw)
+       .addScaledVector(walking.set(-.076,-.021,-.008),hide);
+     cleaner.q.multiply(rake.setFromAxisAngle(zAxis,.38*kick-.86*hide));
+   }
    tang.uniforms.care.value=gate(moment,177.6,181.61,200.34,203.26)*release;
-   cleaner.tail.beat(e,deck,emerge*(1-deck)*.186);
+   cleaner.tail.beat(e,deck,emerge*(1-deck)*.186+kick*3.2);
    gait.update(e,deck,busy);
    cleaner.uniforms.busy.value=busy;
    cleaner.uniforms.signal.value=emerge*(1.-deck);
@@ -206,5 +269,5 @@ export function station(w){
    tenant.uniforms.signal.value=.319*startle;
    tenant.uniforms.gleam.value=gate(t,270,273,274,276)+.072*Math.sin(e*1.56);
  }
- return {cleaner,tenant,gait,climb,update};
+ return {cleaner,tenant,gait,climb,cast,update};
 }

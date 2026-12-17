@@ -21,7 +21,7 @@ export function photography(app,resizeWorld){
  let printLong=3840,cssW,cssH,pixel,oldDissolve=0,markTimer=0,timer=0,focusFrom=null;
  const gl=w.renderer.getContext();
  // Never allocate a render target larger than the device can support.
- const edge=Math.min(3840,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+ const edge=w.photoEdge;
  function status(text,time=2400){
    const pop=$('photoStatus');pop.textContent=text;pop.hidden=false;
    clearTimeout(timer);timer=setTimeout(()=>pop.hidden=true,time);

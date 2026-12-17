@@ -1,3 +1,4 @@
+import {silverLane,lanesAhead} from './lanes.js';
 import * as T from 'three';
 import {inwardBound} from './surface.js';
 import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
@@ -343,19 +344,12 @@ export function residents(w){
  const eddy=v(),run=new T.Matrix4(),scale=v(),tmpHeading=v(),start=v(),nv=v(),sep=v();
  // A moving water-space spine with fixed individual lanes. Fish aim at a small patch
  // ahead of the spine, sample nearby flockmates and turn with different latencies.
+ let tracks;
  function shoalPoint(out,f,t,e,group){
    const {h,w:side,seed,dl,kind}=f;
    let d=e-f.lag;
    if(kind===0){
-     const u=d*.246+.58+.91*dl+.12*side;
-     const y=2.49+.82*Math.sin(1.92*u+.06*d)+h*.73+.19*Math.sin(d*1.03+seed*7);
-     const radius=3.17+.5*Math.sin(.24*d)+side*.69+.089*Math.cos(d*1.2+seed*8);
-     out.set(radius*Math.sin(u),y,radius*Math.cos(u));
-     // Lift the lower ranks over the west spur before the slope
-     // compresses several lanes against the same piece of limestone.
-     const rise=1-smooth(.907,2.69,Math.hypot(out.x+2.69,(out.z+.713)*1.12));
-     out.y+=rise*(.437+.713*(1.-smooth(1.09,2.691,y)));
-     out.y+=.273*(1.-smooth(.331,1.233,Math.hypot(out.x+3.014,out.z+.749)))*(1.-smooth(1.91,2.525,y));
+     if(!tracks?.sample(out,f.i,e))silverLane(out,f,e,smooth);
      if(t>300&&t<380){
        const k=gate(t,301,317,366,378)*(1-w.roam);
        let z=t+dl*(3.21-1.29*gate(t,313.5,318,322,327)-.844*gate(t,326,330,337,344))-f.lag;
@@ -434,6 +428,10 @@ export function residents(w){
  const wU=w.U;
  function flock(group,t,e,dt,snap,live){
    const {swimmers,kind,body,info,uniforms,stroke,matrices,grid}=group;
+   if(kind===0){
+     if(!snap&&w.ambient&&tracks===undefined)tracks=lanesAhead(swimmers);
+     tracks?.advance(e,!snap&&!!w.ambient);
+   }
    if(kind===8){
      const active=wU.moon.value>.003;
      if(active&&!body.visible)snap=true;

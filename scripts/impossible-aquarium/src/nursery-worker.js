@@ -1,6 +1,11 @@
 import {restoreMesh,storeMesh} from './mesh-store.js';
 import * as T from 'three';
-import {stoneQueries} from './geology.js';
+import {skeleton} from './coquina.js';
+import {aragonite} from './calcium.js';
+import {grainMap} from './sclerites.js';
+import {lattice} from './ridges.js';
+import {scatterGeometry,packBeach} from './fragments.js';
+import {stoneQueries,sediment} from './geology.js';
 import {plant} from './coral.js';
 import {makeModel} from './fish.js';
 import {maxima} from './maxima.js';
@@ -50,7 +55,25 @@ async function ledge(skip,revision){
 
 // Ship the shared typed arrays once. Renderer objects, material uniforms and
 // the fan's per-camera selection state belong to the rendering thread.
-self.onmessage=async({data:{mobile,stone,section,layout,revision,skip}})=>{
+self.onmessage=async({data:{mobile,stone,section,layout,revision,skip,beachRevision}})=>{
+ if(section==='tiles'){
+   const rows=[skeleton(),aragonite(),aragonite(true),grainMap(),lattice()].map(tile=>tile.image);
+   deliver({rows});self.close();return;
+ }
+ if(section==='beach'){
+   const {high,index,raw}=stone;
+   const {geometry,...surface}=sediment(stoneQueries(raw));
+   const display=high?{nearIndex:{array:high.nearIndex},attributes:{
+     position:new T.BufferAttribute(high.position,3),rounded:new T.BufferAttribute(high.rounded,3)}}:null;
+   Object.assign(stone,stoneQueries(raw),surface,{geo:{index:{array:index}},display,
+     sand:{geometry,material:{uniforms:{}}}});
+   const pieces=scatterGeometry({mobile:false},stone,layout);
+   const data=packBeach(stone,pieces,beachRevision);
+   let sent=false;
+   const send=()=>{if(!sent){sent=true;deliver(data)}};
+   if(!skip)await storeMesh('settlers',data,send);
+   send();self.close();return;
+ }
  if(section==='ledge')return ledge(skip,revision);
  const key=(mobile?'phone':'desktop')+'-'+(section||'all');
  const saved=skip?null:await restoreMesh(key);

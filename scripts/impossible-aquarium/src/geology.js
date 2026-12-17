@@ -345,7 +345,7 @@ export function bed(x,z){
  base+=.058*Math.sin(x*4.1+z*1.96)+.032*Math.sin(z*7.4+x*3.14)+.017*Math.sin(z*19.4+1.68*x);
  return Math.max(base,-Math.sqrt(Math.max(0,5.941**2-r*r)));
 }
-function sediment(stone){
+export function sediment(stone){
  const d=meshData;
  const N=612,M=96,K=120;
  const rim=a=>4.21-.34*Math.cos(2*a)-.51*Math.cos(a)-.29*Math.cos(4*a-.18)+.11*Math.sin(a*11.)+.08*Math.cos(a*17);
@@ -436,13 +436,14 @@ function sediment(stone){
  }
  return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop,sandSkin,sandLight};
 }
-export async function geology(engine,onStone){
+export async function geology(engine,onStone,detailMaps){
  const key=engine.mobile?'rock-small':'rock';
  const restored=restoreMesh(key);
  const stone=await decode(),{U,land}=engine;
  onStone?.(stone);
- U.calyx=unit(skeleton());U.relic=unit(null);
- const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(aragonite())},side:T.DoubleSide};
+ const maps=await detailMaps;
+ U.calyx=unit(maps?.[0]??skeleton());U.relic=unit(null);
+ const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(maps?.[1]??aragonite())},side:T.DoubleSide};
  const saved=await restored;
  let display;
  if(saved?.attrs?.position&&saved.index&&saved.edges&&saved.sphere){
@@ -475,7 +476,7 @@ export async function geology(engine,onStone){
    display.setIndex(near?display.nearIndex:display.farIndex);
  }
  const {geometry,sandGap,sandTop,sandSkin,sandLight}=sediment(stone);
- const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(aragonite(true))},defines:{IS_SAND:1}}),'Aragonite channel');
+ const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(maps?.[2]??aragonite(true))},defines:{IS_SAND:1}}),'Aragonite channel');
  // Neighbouring faces in the packed reef are spatially coherent. Only
  // intersect blocks under the ray, retaining the original triangle order.
  const ray=new T.Raycaster(),blocks=[],stride=3*96;

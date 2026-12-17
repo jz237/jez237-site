@@ -96,7 +96,10 @@ export const feedingVertex=common+lens+/*glsl*/`
    // slowly extend them again. Each head has its own recovery time.
    if(f==4.||f==7.){
      float beat=time*(1.42+.521*s)+s*4.732+root.z*6.77+.247*sin(.952*time+s);
-     float pinch=smoothstep(-.55,.963,cos(beat+.132*seed));
+     // Neighbouring polyps entrain for a few beats, then drift apart.
+     float rippleBeat=1.752*time+2.13*root.x-1.73*root.z;
+     float pulse=mix(cos(beat+.132*seed),cos(rippleBeat+.417*seed),.36*tension);
+     float pinch=smoothstep(-.55,.913,pulse);
      float shut=f==4.?pinch*.857:.142*tension+.519*(1.-day);
      gather=max(shut,smoothstep(.083,.82,stir)*.879);
      float load=part==2.?t:.0;
@@ -400,6 +403,8 @@ export const feedingFragment=common+marine+/*glsl*/`
    float spec=pow(sat(dot(n,normalize(eye+sun))),54.);
    vec3 c=body*(.84+.216*ao)*light;
    c+=scatter*(.057+.943*day)*ao*ao;
+   float edgeGlow=sq(rim)*softness*ao*sat(dot(-eye,sun));
+   c+=edgeGlow*(.11*day*body+.062*scatter);
    c+=(.018+.117*glint)*day*(.56*rim*rim*rim+.692*spec)*ao;
    c+=body*(.069+.113*softness)*day*ao*ao;
    if(diveLight.w>.001){

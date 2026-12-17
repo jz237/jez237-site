@@ -104,7 +104,11 @@ void overlap(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec3 grain
  float flank=face*(.54+.459*fit);
  vec3 reflection=mix(vec3(.973,.832,.411),vec3(.209,.439,.91),blue);
  float field=(.051*turn+.009*sheet+.026*wing*sheet)*(.48+.746*blotch);
- sheen+=reflection*field*flank;
+ // A shallow change of colour travels along the overlapping edges.
+ float rolloff=clamp(dot(plate,V),.0,1.);
+ vec3 edgeTint=mix(vec3(.69,1.14,1.21),vec3(1.12,1.04,.91),rolloff);
+ sheen+=reflection*field*flank*edgeTint;
+ sheen+=edgeTint*flank*catchLight*.052*(1.-rolloff);
  sheen+=vec3(.81,.967,1.03)*flank*(.099*ceiling+.142*flash)*(.25+.53*blotch);
  sheen+=reflection*catchLight*(.023+.117*turn+.247*flash)*(.182+.83*seed);
 

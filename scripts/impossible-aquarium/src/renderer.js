@@ -163,6 +163,7 @@ export function stage(canvas,{test=false}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
  renderer.info.autoReset=false;renderer.setClearColor(0,0);
  const gl=renderer.getContext();
+ const photoEdge=Math.min(3840,renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
  // Cache this synchronous driver query before the shader queue fills.
  renderer.capabilities.getMaxAnisotropy();
  const label=gl.getParameter(gl.RENDERER);
@@ -553,8 +554,10 @@ export function stage(canvas,{test=false}={}){
  const reserve=(mobile?14:(navigator.deviceMemory||4)>=8?96:40)*1048576;
  let speculative=0;
  const planned=new Set();
+ let primeHost=false,hostResident=false;
  function anticipate(pose){
    jobs.length=0;planned.clear();
+   primeHost=!hostResident&&pose.pos.distanceToSquared(api.hosts.root)<2.88;
    scout.position.copy(pose.pos);scout.lookAt(pose.aim);
    scout.fov=Math.min(113,pose.fov+12);scout.aspect=camera.aspect;
    scout.near=.00018;scout.far=13;scout.updateProjectionMatrix();scout.updateMatrixWorld();
@@ -576,6 +579,25 @@ export function stage(canvas,{test=false}={}){
    jobs.sort((a,b)=>(b.geometry.boundingSphere?.center||scout.position).distanceToSquared(scout.position)-(a.geometry.boundingSphere?.center||scout.position).distanceToSquared(scout.position));
  }
  function warmNext(){
+   // Exercise the contact-texture path on a single triangle. Keep the
+   // working set of instance matrices and the current view untouched.
+   if(primeHost){
+     primeHost=false;
+     const m=api.garden.patches[2].levels[4].m,g=m.geometry;
+     const {start,count}=g.drawRange,instances=m.count,visible=m.visible;
+     const depth=U.shelterDepth.value,contact=U.contactDetail.value;
+     try{
+       m.visible=true;m.count=1;g.setDrawRange(0,3);
+       U.shelterDepth.value=U.contactDetail.value=1;
+       renderer.setRenderTarget(scratch);renderer.render(m,scout);
+       hostResident=true;
+     }finally{
+       renderer.setRenderTarget(null);g.setDrawRange(start,count);
+       m.count=instances;m.visible=visible;
+       U.shelterDepth.value=depth;U.contactDetail.value=contact;
+     }
+     return jobs.length>0;
+   }
    const m=jobs.pop();
    if(!m)return false;
    const g=m.geometry,index=g.index;
@@ -633,7 +655,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,remember,anticipate,warmNext,settled,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
+ const api={photoEdge,conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,remember,anticipate,warmNext,settled,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  api.blocked=blocked;
  return api;

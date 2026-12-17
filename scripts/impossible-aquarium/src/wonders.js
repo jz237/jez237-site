@@ -1,5 +1,5 @@
 import {v,up,clamp,smooth,damp} from './base.js';
-import {eventScore} from './current.js';
+import {eventScore,clinic} from './current.js';
 import {stations,closeUp} from './closeups.js';
 import {frame} from './film.js';
 
@@ -62,7 +62,7 @@ function staghorn(w){
  return route;
 }
 export function wonders(app,id){
- const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:id==='endless'?{...scenes,shoal:'Lyretail anthias',release:'Spawning ledge'}:scenes;
+ const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:id==='endless'?{...scenes,shoal:'Lyretail anthias',release:'Spawning ledge',flyby:'Above the channel',den:'Octopus at the den',moray:'Snowflake moray',moult:'A new shell'}:scenes;
  const spare=v(),boom=v(),axis=v();
  const keys=Object.keys(titles),seen=new Set(),history=[];
  let subject='',shot,start,end,step=-1,skip=false,route;
@@ -99,6 +99,18 @@ export function wonders(app,id){
  function score(key,e){
    const f=w.life[key];
    const arrival=subject&&!skip?end:e;
+   // Match the fly-by to the next pass and reserve the darker part
+   // of the tide for the more secretive inhabitants.
+   const phase=arrival%443;
+   if(key==='flyby'){
+     const age=w.encounters.ray.age+arrival-e;
+     return age>=-19&&age<=15?9:-3;
+   }
+   if(key==='moray'||key==='den')return phase>=213&&phase<279?5+Math.random():-.53;
+   if(key==='moult'){
+     const time=clinic(arrival);
+     return time>32&&time<105&&phase>280&&phase<396?5:-2;
+   }
    if(key==='shoal')return arrival%173>=29&&arrival%173<60?10:-4;
    if(key==='release')return arrival%443>=173&&arrival%443<=242?10:-4;
    let n=Math.random()+eventScore(key,arrival);
@@ -124,6 +136,15 @@ export function wonders(app,id){
    return chosen;
  }
  function plan(key){
+   if(key==='moult')return {key,lens:closeUp(app,'cleaner',true,true)};
+   if(key==='den'||key==='moray'||key==='flyby'){
+     let at;
+     return {key,lens:{begin(e){at=e},cue(){return 174.94},view(aspect,e){
+       if(key==='den')return w.encounters.den.viewpoint(aspect);
+       if(key==='moray')return w.pools.eel.view(aspect,e);
+       return w.encounters.ray.view(at==null?5:clamp(3+e-at,3,29.97),aspect,app.reduced);
+     }}};
+   }
    if(key==='shoal'||key==='release'){
      const shoal=key==='shoal';
      return {key,lens:{begin(){},cue(){return shoal?165:183},view(aspect,e){
@@ -160,6 +181,7 @@ export function wonders(app,id){
      if(subject)app.slowCut(!skip&&coupled[subject]===next.key&&!app.reduced);
      subject=next.key;api.subject=subject;api.title=titles[subject];
      skip=false;start=e;end=e+(tiny?24:night?28:32+Math.random()*17)*(app.reduced?1.6:1);
+     if(subject==='flyby')end=e+26.85;
      shot=next.lens;
      if(shot)shot.begin(e);
      upcoming=null;loading=false;stabilize=null;api.since=e;
@@ -180,7 +202,7 @@ export function wonders(app,id){
    }
    if(!tiny){
      const p=shot.view(aspect,e,dt,reduced);
-     if(!reduced){
+     if(!reduced&&subject!=='flyby'&&subject!=='den'&&subject!=='moray'){
        const t=(e-start)/(end-start),d=p.aim.distanceTo(p.pos);
        const u=Math.sin(t*Math.PI),angle=.107*Math.sin(t*5.4)*u;
        const z=spare.copy(p.pos).sub(p.aim).applyAxisAngle(up,angle);
