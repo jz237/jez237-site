@@ -27,7 +27,7 @@ body,html,#sea,#layer,#curtain,#shade,#loading{position:fixed;inset:0;width:100%
 @keyframes breath{0%,100%{transform:translateY(3px) rotate(-3deg) scale(.94,1.04)}38%{transform:rotate(2deg) scale(1.05,.96)}74%{transform:translate(-1px,-3px) rotate(-2deg) scale(.976,1.012)}}
 @keyframes release{0%,100%{opacity:0;transform:translate(-11px,1px) scale(.2)}31%{opacity:.95;transform:translate(-1px,1px)}62%{opacity:.88;transform:translate(8px,-4px) scale(.89,1)}90%{opacity:0;transform:translate(-10px,-3px) scale(.54)}}
 @keyframes echo{0%,100%{opacity:.8;transform:scaleX(.8)}62%{opacity:.49;transform:scaleX(1.17)}}
-[data-ready=yes] #loading{opacity:0;visibility:hidden}
+[data-ready=yes] #loading{display:none}
 [data-ready=yes] .orbit *{animation-play-state:paused}
 .recovery{display:none}
 [data-error] .recovery{display:flex;align-items:center;gap:22px;font-size:14px;color:var(--pearl);margin-top:9px}
@@ -479,7 +479,7 @@ body[data-mode=cover] #cover .trips button{font-size:clamp(12px,1.09vw,15px)}
  #cover .trips{gap:8px}
  body[data-mode=cover] #cover .trips button{font-size:11px}
 }
-</style><link rel="preload" as="script" href="./load/reef-e16f2226e230304e.js" fetchpriority="high">
+</style><link rel="preload" as="script" href="./load/reef-d7990e31e2beb1a9.js" fetchpriority="high">
 <link rel="preload" as="fetch" crossorigin href="./load/den-05b03814b621f000.bin">
 <link rel="preload" as="fetch" crossorigin href="./load/garden-91972f9e61ba4b4a.bin">
 <link rel="preload" as="fetch" crossorigin href="./load/lanes-590afb75a19b2170.bin">
@@ -711,7 +711,7 @@ body[data-mode=cover] #cover .trips button{font-size:clamp(12px,1.09vw,15px)}
  cover.addEventListener('click',queue,true);
 })();
 </script>
-<script defer src="./load/reef-e16f2226e230304e.js" onerror="document.body.dataset.error=1;document.getElementById('reload').onclick=()=>location.reload();document.getElementById('notice').textContent='Could not load the reef. Reload to try again.'"></script><!--
+<script defer src="./load/reef-d7990e31e2beb1a9.js" onerror="document.body.dataset.error=1;document.getElementById('reload').onclick=()=>location.reload();document.getElementById('notice').textContent='Could not load the reef. Reload to try again.'"></script><!--
 The MIT License
 
 Copyright © 2010-2026 three.js authors

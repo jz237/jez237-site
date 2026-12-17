@@ -4,7 +4,7 @@ import {runningTime,storyTime,feature} from './programme.js';
 import {makeStudies} from './studies.js';
 import {stage} from './renderer.js';
 import {v,params,clamp,cameraPose,smooth,mix,damp} from './base.js';
-import {scatter,scatterGeometry} from './fragments.js';
+import {scatter,settlersCache} from './fragments.js';
 import {partnership} from './hosts.js';
 import {reefLife,grow} from './garden.js';
 import {nursery,transplant,reservations} from './nursery.js';
@@ -52,12 +52,13 @@ async function boot(){
    return globalThis.scheduler?.yield?.()??new Promise(r=>setTimeout(r,0));
  };
  let startColony=nursery();
- const coats={},charts=makeStudies(coats);
+ const coats={},charts=makeStudies(coats,map=>renderer.initTexture(map));
  charts.catch(()=>{}); // also awaited before the first texture upload
  const w=stage(canvas);
  const {renderer,U}=w;
  w.prepare(true);
  let colonies;
+ let buildSettlers=settlersCache(w);
  const stone=geology(w,data=>{colonies=startColony(w,data)});
  const [reef,den,lanes,settlers]=await Promise.all([stone,unpackDen(),passages(),reefLife()]);
  w.reef=reef;
@@ -76,7 +77,7 @@ async function boot(){
  w.arrivals=newcomers(w);
  w.prepare();
  await breathe();
- const pieces=scatterGeometry(w,w.reef,reservations(w));
+ const pieces=await buildSettlers(reservations(w));buildSettlers=null;
  w.plants=transplant(w,await colonies);
  colonies=startColony=null;
  await breathe('Settling the colonies');
@@ -231,8 +232,17 @@ async function boot(){
    w.encounters.prepare(sky,dt,instant,!playing&&!coverMode&&!extended.id);
    lens.before(extended,t,instant);
    guide.prep(story,e,dt,!playing&&!coverMode);
-   w.life.update(story,e,dt,instant||regroup||extended.change,playing||instant);regroup=false;
-   w.arrivals.update(e,dt,instant);
+   // Integrate the schools and residents on a bounded water clock.
+   // Keep short frames continuous and split delayed samples so a contact
+   // or stroke never consumes a whole missed frame in one calculation.
+   const snapLife=instant||regroup||extended.change;
+   const steps=app.study&&!snapLife?clamp(Math.ceil(dt/.018),1,4):1;
+   for(let i=1;i<=steps;i++){
+     const tick=e-(steps-i)*dt/steps;
+     w.life.update(story,tick,dt/steps,snapLife,playing||instant);
+     w.arrivals.update(tick,dt/steps,instant);
+   }
+   regroup=false;
    w.pools.update(e,instant);
    w.garden.sway.swimmers(e,instant);
    w.garden.sway.cycle(e,instant);
@@ -292,7 +302,12 @@ async function boot(){
    }else U.diveLight.value.w=0;
    if(present)w.render();
  }
+ const hitches=[];
  function performanceTest(now,ms){
+   if(ms>50.1){
+     if(hitches.length===48)hitches.shift();
+     hitches.push({ms,at:app.e,subject:app.study?.subject,programs:renderer.info.programs.length,draws:renderer.info.render.calls,scale:w.scale});
+   }
    if(ms<.1)return;
    // A long stall on its own should not lower quality. Include very
    // slow frames in the median so sustained stalls can be handled.
@@ -301,12 +316,13 @@ async function boot(){
    const a=frameSamples.sort((a,b)=>a-b),n=a.length,m=a.reduce((x,y)=>x+y,0)/n;
    const median=a[n>>1],p95=a[Math.floor(n*.95)];
    const info=renderer.info.render;
-   stats={fps:1000/m,median,p95,frames:total,scale:w.scale,draws:info.calls,triangles:info.triangles,points:info.points};
+   stats={peak:a[n-1],hitches,fps:1000/m,median,p95,frames:total,scale:w.scale,draws:info.calls,triangles:info.triangles,points:info.points};
    if(!$('diagnostics').hidden){
      $('diagnostics').textContent=[
        'The Impossible Aquarium   /   '+VERSION,'WebGL 2   ·   '+w.gpu,
        app.mode+'   '+app.t.toFixed(2)+' s   /   world '+app.e.toFixed(2)+' s',
        stats.fps.toFixed(1)+' fps    p50 '+median.toFixed(1)+' ms    p95 '+p95.toFixed(1)+' ms',
+       'peak '+stats.peak.toFixed(1)+' ms   ·   '+(app.study?.subject||'film')+'   ·   '+renderer.info.programs.length+' programs',
        canvas.width+' × '+canvas.height+'    '+info.calls+' calls    '+(info.triangles/1e6).toFixed(2)+' M triangles',
        app.pose.pos.toArray().map(x=>x.toFixed(3)).join('  ')+'   /   '+app.pose.fov.toFixed(1)+'°',
        w.life.all.length+' fish · '+w.plankton.history.length+' samples · '+w.U.pulseCount.value+' waves'
@@ -335,10 +351,11 @@ async function boot(){
    if(photo.active){if(!document.hidden)photo.step(clamp((now-last)*.001,0,.072))}
    else if(!fixed&&!document.hidden){
      const ms=Math.max(0,now-last);
-     const dt=Math.min(.149,ms*.001)*rate;
+     const dt=app.study?Math.min(.067,ms*.001*rate):Math.min(.149,ms*.001)*rate;
      // Resizing invalidates the canvas. Use the last completed frame's
      // timings to choose the next size, then draw into it before presenting.
      performanceTest(now,ms);
+     w.canWarm=ms<21&&performance.now()-now<7;
      app.e+=dt;
      if(app.mode==='play'){
        app.t=Math.min(end,app.t+dt);
@@ -370,7 +387,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.47.0';
+ const VERSION='1.48.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -380,7 +397,9 @@ async function boot(){
  document.addEventListener('visibilitychange',()=>{last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
  w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);w.bake();
  await breathe();
- resize(true);render(0,true,false);w.primeCover();
+ const directTour=['tiny','endless','night','saver'].includes(params.get('view'))&&!params.has('t')&&!params.has('shot')&&!fixed;
+ resize(true);
+ if(!directTour){render(0,true,false);w.primeCover()}
  // Prime the first underwater batches while the gallery is hidden. The
  // corallites, moving fans and scallop all come into view on this dive.
  // Match the tide at the two lenses. Keep the clock and the distance
@@ -403,7 +422,7 @@ async function boot(){
  }
  if(fixed)warm.forEach(uploadView);
  else if(!location.search&&!location.hash)requestAnimationFrame(()=>requestAnimationFrame(stream));
- U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render();
+ if(!directTour){U.time.value=app.e;w.refreshSurface();w.view(app.pose);w.render()}
  const start=Number(params.get('t')||params.get('shot'));
  if(params.has('t')||params.has('shot')){
    seek(Number.isFinite(start)?start:0);if(!params.has('still')){fixed=false;app.mode='play';ui.clean(false)}
@@ -502,6 +521,7 @@ async function boot(){
    photo.open(shot);
  }
  openView();window.addEventListener('hashchange',openView);
+ if(!fixed&&directTour){await w.settled();w.render()}
  if(params.has('debug'))$('diagnostics').hidden=false;
  ready();
 }

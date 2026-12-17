@@ -57,6 +57,7 @@ function staghorn(w){
 }
 export function wonders(app,id){
  const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:scenes;
+ const spare=v(),boom=v(),axis=v();
  const keys=Object.keys(titles),seen=new Set(),history=[];
  let subject='',shot,start,end,step=-1,skip=false,route;
  let upcoming=null,loading=false,lastWarm=0,stabilize;
@@ -117,7 +118,7 @@ export function wonders(app,id){
    return {key,lens:Object.hasOwn(stations,key)?closeUp(app,key,true,true):null};
  }
  function cue(e){
-   if(subject&&!skip&&end-e<5&&end>e){
+   if(subject&&!skip&&end-e<18&&end>e){
      if(!upcoming){
        upcoming=plan(choose(e));
        const a=w.camera.aspect;
@@ -126,7 +127,7 @@ export function wonders(app,id){
        else if(upcoming.key==='branches')p=frame(route.c.clone().addScaledVector(route.side,.032).addScaledVector(up,.019),route.c.clone().addScaledVector(route.axis,.047),60);
        else if(upcoming.key==='tentacles')p=frame(w.hosts.frame(v(),-.152,-.033,.323),w.hosts.frame(v(),-.053,.032,.144),60);
        if(p){w.anticipate(p);loading=true;lastWarm=e}
-     }else if(loading&&e-lastWarm>.22&&end-e>.55){
+     }else if(loading&&e-lastWarm>.09&&end-e>.55&&w.canWarm!==false){
        lastWarm=e;loading=w.warmNext();
      }
    }
@@ -158,7 +159,7 @@ export function wonders(app,id){
      if(!reduced){
        const t=(e-start)/(end-start),d=p.aim.distanceTo(p.pos);
        const u=Math.sin(t*Math.PI),angle=.107*Math.sin(t*5.4)*u;
-       const z=p.pos.clone().sub(p.aim).applyAxisAngle(up,angle);
+       const z=spare.copy(p.pos).sub(p.aim).applyAxisAngle(up,angle);
        z.multiplyScalar(1.-.109*u*u);z.y+=.039*d*u*Math.sin(t*6.28);z.add(p.aim);
        const room=d>.12?smooth(.014,.115,w.reef.distance(z.x,z.y,z.z))*smooth(-.036,-.153,w.gap(z)):1;
        p.pos.lerp(z,room);
@@ -166,7 +167,7 @@ export function wonders(app,id){
        // Smooth the camera arm, independently of the swimmer’s beating
        // head and fins. Keep the aim on the moving subject.
        if(w.life[subject]?.p&&d>.127&&dt>0){
-         const arm=p.pos.clone().sub(p.aim);
+         const arm=boom.copy(p.pos).sub(p.aim);
          if(!stabilize)stabilize=arm.clone();
          stabilize.lerp(arm,1-Math.exp(-dt*5.8)).setLength(arm.length());
          z.copy(stabilize).add(p.aim);
@@ -200,8 +201,8 @@ export function wonders(app,id){
      aim=p.aim;eye=p.pos.lerp(aim,.12+.21*arc);eye.z+=.0037*u+.0014;
    }
    pan=damp(pan,yaw,7,dt);lift=damp(lift,pitch,7,dt);zoom=damp(zoom,power,7,dt);
-   const direction=aim.clone().sub(eye),span=direction.length();
-   direction.applyAxisAngle(up,pan).applyAxisAngle(v().crossVectors(direction,up).normalize(),lift);
+   const direction=spare.copy(aim).sub(eye),span=direction.length();
+   direction.applyAxisAngle(up,pan).applyAxisAngle(axis.crossVectors(direction,up).normalize(),lift);
    const p=frame(eye,eye.clone().add(direction),clamp(57*zoom*Math.max(1,Math.pow(.97/aspect,.65)),29,108),.08,span);
    p.near=.00021;
    return p;

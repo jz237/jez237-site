@@ -14,7 +14,7 @@ export function lighting(){
     stone:unit(noiseTile()), pool:unit(black), bounceMap:unit(null), room:unit(null), garden:unit(null),
     amber:unit(0), moon:unit(0), photo:unit(0), ev:unit(0),
     sun:unit(v(-.46,.85,-.23).normalize()), shadow:unit(black), swimmerShadow:unit(black),
-    sunMat:unit(new T.Matrix4()), shOn:unit(0), capture:unit(0), mirror:unit(black),
+    sunMat:unit(new T.Matrix4()), shOn:unit(0), airLens:unit(0),capture:unit(0), mirror:unit(black),
     mirrorVP:unit(new T.Matrix4()), eyeSize:unit(new T.Vector2()), wCam:unit(new T.Matrix4()),invP:unit(new T.Matrix4()),
     sandImage:unit(black),sandStrength:unit(0),sandSun:unit(new T.Matrix4()),
     scoop:unit(new T.Vector4()),watchman:unit(Array.from({length:5},()=>new T.Vector4())),bedPlane:unit(Array.from({length:13},()=>new T.Vector4(0,1,0,6))),
@@ -109,9 +109,12 @@ export const lens=/*glsl*/`
 // Invert the paraxial solution for a sphere centred on the origin.
 // A correction near the limb bounds the singular fold of the far surface.
 // It is applied to vertices so the reef can project OUTSIDE its air image.
+// Keep the branch independent of the continuously changing camera
+// coordinates. The renderer makes this decision once per projection.
+uniform float airLens;
 vec3 apparent(vec3 p,vec3 eye){
+ if(airLens<.5||capture>.5)return p;
  float dist=length(eye);
- if(dist<R||capture>.5)return p;
  vec3 axis=eye/dist;
  float z=dot(axis,p),x=length(p-z*axis);
  if(x<.00001)return p;

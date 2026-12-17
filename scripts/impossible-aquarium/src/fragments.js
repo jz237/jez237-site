@@ -1,9 +1,37 @@
+import {restoreMesh,storeMesh} from './mesh-store.js';
 import * as T from 'three';
 import {v,up,col,put,sat,TAU,rng,clamp,mix} from './base.js';
 import {MeshBatch,colonyShader} from './tissue.js';
 import {bed} from './geology.js';
 import {beach} from './shells.js';
 import {footholds} from './foothold.js';
+// Read the small settlers independently while the two larger colonies grow.
+export function settlersCache(w){
+ const key=w.mobile?'settlers-small':'settlers';
+ const result=restoreMesh(key);
+ return async occupied=>{
+   const cached=await result;
+   if(cached?.contacts&&cached.revision===BEACH_REV&&cached.rows?.length){
+     try{
+       const pieces=cached.rows.map(({name,attributes,near,far,bounds})=>{
+         const g=new T.BufferGeometry();
+         for(const [attr,array] of Object.entries(attributes))g.setAttribute(attr,new T.BufferAttribute(array,attr==='life'?4:3));
+         g.nearIndex=new T.BufferAttribute(near,1);g.farIndex=new T.BufferAttribute(far,1);
+         g.setIndex(g.nearIndex);g.boundingSphere=new T.Sphere().copy(bounds);
+         return [name,g];
+       });
+       beach(w.reef,w.mobile,cached.contacts);
+       w.settlersCache=true;
+       return pieces;
+     }catch{/* fall through to deterministic construction */}
+   }
+   const pieces=scatterGeometry(w,w.reef,occupied);
+   if(typeof BEACH_REV==='undefined')return pieces;
+   const rows=pieces.map(([name,g])=>({name,attributes:Object.fromEntries(Object.entries(g.attributes).map(([k,a])=>[k,a.array])),near:g.nearIndex.array,far:g.farIndex.array,bounds:g.boundingSphere}));
+   storeMesh(key,{revision:BEACH_REV,contacts:w.reef.sand.material.uniforms.contacts.value.image.data,rows});
+   return pieces;
+ };
+}
 export function scatter(engine,stone,pieces=scatterGeometry(engine,stone)){
  const shader=colonyShader(engine.U);
  return pieces.map(([k,g])=>put(engine.land,g,shader,'Shell fragments and settlers '+k));

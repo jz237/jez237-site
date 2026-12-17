@@ -30,7 +30,7 @@ export async function restoreMesh(key){
    })()]);
  }catch{return null}finally{clearTimeout(timer)}
 }
-export async function storeMesh(key,mesh){
+export async function storeMesh(key,mesh,queued){
  try{
    const db=await database();
    if(!db)return;
@@ -43,6 +43,7 @@ export async function storeMesh(key,mesh){
      const rows=mesh.rows||[],blocks=Math.ceil(rows.length/8);
      table.put({revision,blocks,mesh:blocks?{...mesh,rows:null}:mesh},[key,0]);
      for(let i=0;i<blocks;i++)table.put(rows.slice(i*8,i*8+8),[key,i+1]);
+     queued?.();
    });
  }catch(e){console.warn('Mesh cache unavailable',key,e.name)} // Quota pressure must never block a visit.
 }

@@ -326,6 +326,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setSize(w,h,false);
    main.setSize(w,h);water.setSize(w,h);
    renderer.initRenderTarget(water);
+   still.setSize(w,h);renderer.initRenderTarget(still);
    mirror.setSize(Math.ceil(w*.52),Math.ceil(h*.52));
    refraction.setSize(mirror.width,mirror.height);bloom.setSize(Math.ceil(w*.2),Math.ceil(h*.2));
    mipTarget(renderer,bloom);
@@ -354,6 +355,7 @@ export function stage(canvas,{test=false}={}){
  function draw(cam,raw,out){
    U.invP.value.copy(cam.projectionMatrixInverse);U.wCam.value.copy(cam.matrixWorld);
    U.eyeSize.value.set(raw.width,raw.height);
+   U.airLens.value=+(cam.position.lengthSq()>=36);
    interfacePass(renderer,cam,raw,cam===reflected);
    renderer.setRenderTarget(raw);renderer.render(scene,cam);
    U.frame.value=raw.texture;lens(renderer,out);
@@ -490,6 +492,7 @@ export function stage(canvas,{test=false}={}){
    // the pupil straddles the surface, reuse the raw mirror target for the
    // view through the dry part of the aperture. It has the same parallax as
    // the real room even when a ray starts a few millimetres underwater.
+   U.airLens.value=+(camera.position.lengthSq()>=36);
    if(crossesHorizon(camera,dist)){
      ocean.visible=sky.visible=false;
      renderer.setRenderTarget(mirror);renderer.render(scene,camera);
@@ -516,31 +519,65 @@ export function stage(canvas,{test=false}={}){
  // target. Use a separate projection and leave the active lens alone.
  const scout=new T.PerspectiveCamera(),frustum=new T.Frustum(),scratch=target(8,8,true,hdr);
  const jobs=[];
+ // Only speculate on geometry already in the scene. Reuse the final
+ // vertex buffers and cap additional speculative uploads for the session.
+ const reserve=(mobile?14:(navigator.deviceMemory||4)>=8?96:40)*1048576;
+ let speculative=0;
+ const planned=new Set();
  function anticipate(pose){
-   jobs.length=0;
+   jobs.length=0;planned.clear();
    scout.position.copy(pose.pos);scout.lookAt(pose.aim);
    scout.fov=Math.min(113,pose.fov+12);scout.aspect=camera.aspect;
    scout.near=.00018;scout.far=13;scout.updateProjectionMatrix();scout.updateMatrixWorld();
    frustum.setFromProjectionMatrix(proj.multiplyMatrices(scout.projectionMatrix,scout.matrixWorldInverse));
-   for(const mesh of api.plants.list){
-     const g=mesh.geometry;
-     if(!g.nearIndex?.array||!frustum.intersectsSphere(g.boundingSphere))continue;
-     const range=g.boundingSphere.center.distanceTo(scout.position)-g.boundingSphere.radius;
-     if(range<.84)jobs.push(mesh);
+   function enqueue(mesh){
+     const g=mesh.geometry,b=g.boundingSphere;
+     if(!b||!frustum.intersectsSphere(b))return;
+     const range=b.center.distanceTo(scout.position)-b.radius;
+     if(range>3.7)return;
+     if(g.nearIndex?.array&&!planned.has(g.nearIndex)){
+       jobs.push(mesh);planned.add(g.nearIndex);
+     }
+     const buds=mesh.userData.buds;
+     if(buds?.isMesh&&buds.geometry&&buds!==mesh&&range<1.6&&buds.geometry.nearIndex?.array&&!planned.has(buds.geometry.nearIndex)){
+       jobs.push(buds);planned.add(buds.geometry.nearIndex);
+     }
    }
-   jobs.sort((a,b)=>b.geometry.boundingSphere.center.distanceToSquared(scout.position)-a.geometry.boundingSphere.center.distanceToSquared(scout.position));
+   api.plants.list.forEach(enqueue);api.fragments.forEach(enqueue);
+   jobs.sort((a,b)=>(b.geometry.boundingSphere?.center||scout.position).distanceToSquared(scout.position)-(a.geometry.boundingSphere?.center||scout.position).distanceToSquared(scout.position));
  }
  function warmNext(){
    const m=jobs.pop();
    if(!m)return false;
    const g=m.geometry,index=g.index;
    if(g.nearIndex.array){
-     g.setIndex(g.nearIndex);
-     renderer.setRenderTarget(scratch);
-     renderer.render(m,scout);
-     renderer.setRenderTarget(null);g.setIndex(index);
+     const cost=g.nearIndex.array.byteLength;
+     if(speculative+cost>reserve)return jobs.length>0;
+     speculative+=cost;
+     const {start,count}=g.drawRange,visible=m.visible,culled=m.frustumCulled;
+     try{
+       g.setIndex(g.nearIndex);g.setDrawRange(0,3);
+       m.visible=true;m.frustumCulled=false;
+       renderer.setRenderTarget(scratch);
+       renderer.render(m,scout);
+     }finally{
+       renderer.setRenderTarget(null);g.setIndex(index);g.setDrawRange(start,count);
+       m.visible=visible;m.frustumCulled=culled;
+     }
    }
    return jobs.length>0;
+ }
+ // Submit the first view and allow pending buffer transfers to retire.
+ // Poll without blocking input. A lost context must not trap the opening UI.
+ async function settled(){
+   const mark=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+   if(!mark)return;
+   gl.flush();
+   const deadline=performance.now()+1350;
+   try{
+     while(gl.clientWaitSync(mark,0,0)===gl.TIMEOUT_EXPIRED&&performance.now()<deadline)
+       await new Promise(resolve=>setTimeout(resolve,6));
+   }finally{gl.deleteSync(mark)}
  }
  function captureView(pose){
    U.lastView.value=null;U.dissolve.value=0;
@@ -567,7 +604,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,remember,anticipate,warmNext,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
+ const api={conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,remember,anticipate,warmNext,settled,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  api.blocked=blocked;
  return api;

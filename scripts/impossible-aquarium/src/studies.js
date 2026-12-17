@@ -27,7 +27,7 @@ import yellow from './data/skins/yellow.webp';
 
 // The skin is diffuse colour only. Sample in display space to separate
 // melanin, pearly guanine and reflective metallic stripe before lighting.
-export async function makeStudies(result={}){
+export async function makeStudies(result={},upload){
  const plates={0:silver,1:copper,2:regal,3:diamond,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,9:cinnamon,10:rostratum,maxima,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa,zoanthus,encrusted};
  const loader=new T.ImageLoader();
  await Promise.all(Object.entries(plates).map(async([kind,src])=>{
@@ -44,7 +44,7 @@ export async function makeStudies(result={}){
    if(kind==='maxima'||kind==='limestone'||kind==='encrusted'||kind==='carapace'||kind==='aragonite'||kind==='cyanea'||kind==='foliosa')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
    map.colorSpace=T.NoColorSpace;
    map.anisotropy=4;
-   map.needsUpdate=true;
+   map.needsUpdate=true;upload?.(map);
  }));
  return result;
 }

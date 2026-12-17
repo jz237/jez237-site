@@ -20,7 +20,7 @@ body,html,#sea,#layer,#curtain,#shade,#loading{position:fixed;inset:0;width:100%
 @keyframes breath{0%,100%{transform:translateY(3px) rotate(-3deg) scale(.94,1.04)}38%{transform:rotate(2deg) scale(1.05,.96)}74%{transform:translate(-1px,-3px) rotate(-2deg) scale(.976,1.012)}}
 @keyframes release{0%,100%{opacity:0;transform:translate(-11px,1px) scale(.2)}31%{opacity:.95;transform:translate(-1px,1px)}62%{opacity:.88;transform:translate(8px,-4px) scale(.89,1)}90%{opacity:0;transform:translate(-10px,-3px) scale(.54)}}
 @keyframes echo{0%,100%{opacity:.8;transform:scaleX(.8)}62%{opacity:.49;transform:scaleX(1.17)}}
-[data-ready=yes] #loading{opacity:0;visibility:hidden}
+[data-ready=yes] #loading{display:none}
 [data-ready=yes] .orbit *{animation-play-state:paused}
 .recovery{display:none}
 [data-error] .recovery{display:flex;align-items:center;gap:22px;font-size:14px;color:var(--pearl);margin-top:9px}

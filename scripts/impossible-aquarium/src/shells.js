@@ -5,13 +5,14 @@ import {fluted,branch,rubble,spire} from './wrack.js';
 
 // Scatter broken shells, bleached skeletons and fragments of lime. A small
 // contact map anchors them in the actual sand mesh, even on a steep ripple.
-export function beach(stone,mobile){
+export function beach(stone,mobile,saved){
  const N=mobile?768:1536,pixel=N/10;
- const values=new Uint8Array(N*N);values.fill(255);
+ const values=saved||new Uint8Array(N*N).fill(255);
  const map=new T.DataTexture(values,N,N,T.RedFormat);
  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipMapLinearFilter;
  map.generateMipmaps=true;map.needsUpdate=true;
  stone.sand.material.uniforms.contacts={value:map};
+ if(saved)return;
  const white=col(0xedd8b7),dusk=col(0x663933);
  function shade(x,z,rx,rz,a,strength){
    const ix=(x+5)*pixel-.5,iz=(z+5)*pixel-.5;

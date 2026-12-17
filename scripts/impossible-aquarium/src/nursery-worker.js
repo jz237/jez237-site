@@ -25,10 +25,12 @@ self.onmessage=async({data:{mobile,stone,section,layout,revision,skip}})=>{
      props:{...m.userData,buds:slot(m.userData.buds)}};
  });
  const data={rows,items,sites,plots,order:list.map(slot),revision};
- const writing=skip?null:storeMesh(key,data);
- // Start the structured clone before handing ownership to the renderer.
- await writing;
- deliver(data);
+ // IndexedDB clones its inputs when put() returns. Transfer immediately
+ // after the last clone. Keep this worker alive to finish the transaction.
+ let sent=false;
+ const send=()=>{if(!sent){sent=true;deliver(data)}};
+ if(!skip)await storeMesh(key,data,send);
+ send();
  self.close();
 };
 function deliver(data){
