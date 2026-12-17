@@ -38,7 +38,9 @@ export function bendChain(f){
    // A bottom dweller braces the tail off to one side. On a swimming
    // fish a soft caudal fan folds out of phase on the recovery stroke.
    const brace=goby?(.324*Math.sin(.543*uniforms.time.value+.313)+.287)*along:0;
-   const trail=goby?0:(f.sweep||0)*fan;
+   // The distal rays are carried sideways on the first passive stroke
+   // after a burst. The shoulder has already gone quiet at this point.
+   const trail=goby?0:((f.sweep||0)+.102*(f.afterbeat||0)*Math.cos(wave-.73))*fan;
    const arc=beat*amp*(1.-.18*fan)+peel+brace+trail-.136*drive*fan*Math.sin(wave-.4);
    const excess=Math.max(0,Math.abs(arc)-.998);
    const next=arc-Math.sign(arc)*excess*(1.-1./(1.+excess*4.82));
@@ -135,6 +137,9 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  U.brake.value=snap?.14+.85*hold:damp(U.brake.value,Math.min(1,.14+.85*hold+.43*f.stopping),10.45,dt);
  // Delay tail recovery through a direction change and let sustained
  // turning hand off smoothly to the next propulsive stroke.
+ const release=Math.max(0,(f.lastDrive??U.effort.value)-U.effort.value);
+ f.lastDrive=U.effort.value;
+ f.afterbeat=snap?0:Math.min(1,(f.afterbeat||0)*Math.exp(-dt*4.1)+2.46*release);
  f.sweep=snap?0:damp(f.sweep||0,clamp(.66*(U.tailLag.value-U.bend.value),-.19,.19),7.2,dt);
  bendChain(f);
  if(!goby&&f.q){

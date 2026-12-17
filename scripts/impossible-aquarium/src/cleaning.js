@@ -108,12 +108,15 @@ export function stepping(cleaner,tang,material){
      const step=smooth(front?.294:.683,1,phase),swing=Math.sin(PI*step);
      const walk=(busy*mix(sweep(at),sweep(at+period),step)-wiggle);
      const pitch=.022*Math.cos(e*(front?7.11:5.41)+8.42*seed);
+     // Alternate the picking claw and the patch of scales it searches.
+     // Use a continuous offset so the supporting feet stay planted.
+     const sweepHeight=front?steady*busy*(.023*Math.sin(.543*e+side)+.013*Math.sin(1.62*e+j)):0;
      const reach=front?.037:.013;
      const lift=swing*(front?.061:.046);
      const x=.076+s*.196;
      hip.set(x,-.007,side*.031);
      knuckle.set(x-.063+.096*s,-.086+.039*s+pitch*.31,side*(.088-.028*s));
-     toe.set([-.331,-.179,-.019,.226,.351][j]+.302*walk+pitch*reach*32,-.222+.034*s,
+     toe.set([-.331,-.179,-.019,.226,.351][j]+.302*walk+pitch*reach*32,-.222+.034*s+sweepHeight,
        side*[.169,.228,.195,.144,.096][j]+.157*walk-.013*Math.sin(11.2*seed+e*4.16));
      if(steady>0){
        // Bracket the slot on the gill cover. The front claw picks the

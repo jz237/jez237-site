@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {v,up,TAU,clamp,mix,smooth,unit,rng,col,put} from './base.js';
 import {common,lens,marine} from './light.js';
+import {crevices} from './crevices.js';
 import {moray} from './moray.js';
 import {scuds} from './scuds.js';
 import {burrow} from './newcomers.js';
@@ -44,6 +45,25 @@ void main(){
     float pull=max(alert,.37*pow(.5+.5*sin(.94*beat),6.));
     q=mix(q,anchor,flex*pull*(part==4.?.965:.67));
     q.xz+=vec2(sin(beat+flex),cos(.78*beat+flex))*.0028*flex;
+  }else if(part==8.){
+    float wave=3.1*time-.76*position.x;
+    q.z+=1.27*sin(wave*.43)+.68*flex*sin(wave);
+    q.y+=.38*cos(wave)+.52*flex*cos(wave+.9);
+    q.x+=2.7*sin(.28*time)+.23*sin(wave);
+  }else if(part==9.){
+    q.x+=3.8*sin(.18*time+2.4*s);
+    q.z+=flex*sin(beat*1.64);
+    q.y+=.7*flex*sin(beat*1.38+position.z);
+  }else if(part==10.){
+    q.x+=.67*flex*sin(beat+.19*q.z);
+    q.y+=.59*flex*cos(.18*q.x+beat*.55);
+  }else if(part==11.||part==12.){
+    float t=flex;
+    if(part==12.){
+      t=1.-fract(time*.12+s);
+      q+=vec3(t*(13.+motion.w*4.),t*(15.-motion.w*4.)+2.*sin(t*6.),t*(motion.w-1.)*7.);
+    }
+    q.z+=t*t*4.5*sin(beat+.8*t);q.y+=2.1*t*sin(.76*beat+t);
   }else if(part==6.){
     q.z+=.32*flex*sin(beat*7.+position.x*1.81);
     q.x+=.34*flex*sin(beat*6.+position.z*1.81);
@@ -88,6 +108,26 @@ void main(){
  radiance+=vec3(.097,.13,.15)*gloss*(day+.06);
  if(f==3.&&diveLight.w>.0)radiance+=coneLight(P)*ink*vec3(.97,1.36,.41)*state.y;
  if(f==3.)radiance+=c*vec3(.091,.184,.149)*(.39+.61*state.y)*(.86+.14*sin(1372.*length(point)));
+ if(f>=8.){
+    vec2 uv=(point.xz+point.y*vec2(.73,.36));
+    vec3 pores=texture2D(stone,uv*.097).rgb-.5;
+    vec3 moss=texture2D(stone,uv*.019).rgb-.5;
+    if(f==13.){
+      vec3 crust=mix(vec3(.31,.202,.119),vec3(.46,.099,.181),smoothstep(-.13,.13,moss.g+.31*pores.r));
+      crust=mix(crust,vec3(.23,.35,.25),smoothstep(.036,.26,moss.b-moss.r));
+      radiance=crust*illumination(P,normalize(n+.84*pores),.73,.27)*clamp(.71+2.7*pores.r+1.48*moss.g,.19,1.47);
+      radiance*=.69+.31*smoothstep(.64,1.,state.y);
+    }else{
+      radiance*=.87+.61*pores.r+.36*moss.g+.17*grit.r;
+      if(f==10.)radiance*=.63+.46*smoothstep(1.,3.4,point.y);
+      if(f==9.)radiance*=.897+.103*sin(32.*point.y+1.1*pores.g);
+      if(f==14.)radiance*=.72+.28*sin(12.*point.y+1.4*pores.g);
+    }
+ }
+ if(f>=8.&&f<=12.){
+    float silk=pow(1.-abs(dot(n,V)),2.);
+    radiance+=ink*(.06+.32*silk)*(.18+day)+vec3(.41,.53,.55)*gloss*day;
+ }
  if(f==6.){
    float rim=pow(1.-abs(dot(n,V)),2.);
    radiance+=rim*ink*vec3(.27,.22,.126)*(.31+day)*(.63+.37*grit.x);
@@ -236,17 +276,20 @@ export function tidepools(w){
 
  // Seek sunlit patches with room above the animal for an unobstructed lens.
  const cluster=brush(w,'Fluorescent buttons, sponges, plumes and brittle stars',w.land,mat);
- const locations=[];
- for(let trial=0;trial<1050&&locations.length<77;trial++){
+ const locations=[],sites={};
+ for(let trial=0;trial<1700&&locations.length<81;trial++){
    const k=reef.siteIndex(R),o=v().fromArray(reef.pos,k),n=v().fromArray(reef.normals,k).normalize();
    if(n.y<-.24||o.y< -3.22||o.length()>5.09||reef.ao[k/3]<147||locations.some(p=>p.distanceToSquared(o)<.083))continue;
    const tip=o.clone().addScaledVector(n,.24);
    if(reef.distance(tip.x,tip.y,tip.z)<.184||w.garden.room(tip,.168,v())<.122)continue;
    if(w.plants.items.some(item=>item.center.distanceTo(tip)<item.r+.09))continue;
-   const i=locations.length;locations.push(o);
+   const i=locations.length;
+   if(i>=77&&reef.ao[k/3]<182)continue;
+   locations.push(o);
    const x=v().crossVectors(n,Math.abs(n.y)>.886?v(1):up).normalize(),y=v().crossVectors(n,x);
    const place=(u,h,z)=>o.clone().addScaledVector(x,u).addScaledVector(n,h).addScaledVector(y,z);
    const near=i<4,style=i%4,s=R();
+   if(i>=77){sites[['bristles','trails','pearls','web'][i-77]]={o,x,y,n};continue}
    if(near)targets[['stars','buttons','feathers','tubes'][i]]={o,n,x,y};
    if(style===0){
      cluster.set(5,o,s);
@@ -309,6 +352,7 @@ export function tidepools(w){
      }
    }
  }
+ const micro=crevices(w,sites,brush,mat);
  const colonies=cluster.finish(),small=scuds(w,targets,brush,mat),eel=moray(w,brush);
  let last=-30;
  function stir(point,t){
@@ -357,5 +401,5 @@ export function tidepools(w){
    }
    return {pos,aim,fov:Math.max(46,2*Math.atan(.46/aspect)*180/Math.PI),iris:.121,focus:aim.distanceTo(pos)};
  }
- return {view,stir,update,small,eel,school,bases,targets,colonies,locations,shrimp};
+ return {view,stir,update,micro,small,eel,school,bases,targets,colonies,locations,shrimp};
 }

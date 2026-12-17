@@ -1,6 +1,7 @@
 import {v,up,clamp,smooth,damp} from './base.js';
 import {eventScore,clinic} from './current.js';
 import {stations,closeUp} from './closeups.js';
+import {studies,study} from './fieldwork.js';
 import {frame} from './film.js';
 
 // The ambient camera consults the living reef each time it changes its
@@ -62,9 +63,10 @@ function staghorn(w){
  return route;
 }
 export function wonders(app,id){
- const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:id==='endless'?{...scenes,shoal:'Lyretail anthias',release:'Spawning ledge',flyby:'Above the channel',den:'Octopus at the den',moray:'Snowflake moray',moult:'A new shell'}:scenes;
+ const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:id==='endless'?{...scenes,...studies,shoal:'Lyretail anthias',release:'Spawning ledge',flyby:'Above the channel',den:'Octopus at the den',moray:'Snowflake moray',moult:'A new shell'}:scenes;
  const spare=v(),boom=v(),axis=v();
  const keys=Object.keys(titles),seen=new Set(),history=[];
+ let cycle=0;
  let subject='',shot,start,end,step=-1,skip=false,route;
  let upcoming=null,loading=false,lastWarm=0,stabilize,hostSoon=false;
  let yaw=0,pitch=0,lift=0,pan=0,zoom=1,power=1;
@@ -113,6 +115,7 @@ export function wonders(app,id){
    }
    if(key==='shoal')return arrival%173>=29&&arrival%173<60?10:-4;
    if(key==='release')return arrival%443>=173&&arrival%443<=242?10:-4;
+   if(Object.hasOwn(studies,key)&&arrival<90)return -1;
    let n=Math.random()+eventScore(key,arrival);
    if(f?.vel)n+=.28*smooth(.13,.46,f.vel.length());
    if(key==='graze'||key==='probe')n+=1.15*(key==='graze'?w.life.lemon:w.life.copper).browse.info.weight;
@@ -125,7 +128,7 @@ export function wonders(app,id){
  }
  function choose(e){
    if(tiny||night)return keys[++step%keys.length];
-   if(seen.size===keys.length)seen.clear();
+   if(seen.size===keys.length){seen.clear();cycle++}
    let best=-Infinity,chosen;
    for(const key of keys){
      if(seen.has(key)||history.includes(key))continue;
@@ -136,6 +139,10 @@ export function wonders(app,id){
    return chosen;
  }
  function plan(key){
+   if(Object.hasOwn(studies,key)&&!Object.hasOwn(stations,key)){
+     if(key==='grove')w.branchRoute??=staghorn(w);
+     return {key,lens:study(app,key,cycle)};
+   }
    if(key==='moult')return {key,lens:closeUp(app,'cleaner',true,true)};
    if(key==='den'||key==='moray'||key==='flyby'){
      let at;
@@ -204,7 +211,7 @@ export function wonders(app,id){
      const p=shot.view(aspect,e,dt,reduced);
      if(!reduced&&subject!=='flyby'&&subject!=='den'&&subject!=='moray'){
        const t=(e-start)/(end-start),d=p.aim.distanceTo(p.pos);
-       const u=Math.sin(t*Math.PI),angle=.107*Math.sin(t*5.4)*u;
+       const u=Math.sin(t*Math.PI),angle=(cycle%2?-.097:.107)*Math.sin(t*5.4)*u;
        const z=spare.copy(p.pos).sub(p.aim).applyAxisAngle(up,angle);
        z.multiplyScalar(1.-.109*u*u);z.y+=.039*d*u*Math.sin(t*6.28);z.add(p.aim);
        const room=d>.12?smooth(.014,.115,w.reef.distance(z.x,z.y,z.z))*smooth(-.036,-.153,w.gap(z)):1;
@@ -224,7 +231,7 @@ export function wonders(app,id){
      return p;
    }
    const t=smooth(-.08,1.08,(e-start)/(end-start));
-   const u=(t*2-1)*(reduced?.25:1),arc=Math.cos(u*Math.PI*.5);
+   const u=(t*2-1)*(reduced?.25:1)*(Math.floor((step-(upcoming?1:0))/keys.length)%2?-1:1),arc=Math.cos(u*Math.PI*.5);
    let eye,aim;
    if(subject==='tentacles'){
      eye=w.hosts.frame(v(),.152*u,-.033+.054*arc,.323-.053*arc);

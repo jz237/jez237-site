@@ -400,6 +400,25 @@ export function residents(w){
      const energy=kind===6?1-wU.day.value:wU.day.value;
      const a=s*(.423+.577*energy);
      out.set(x+a*(.9*Math.cos(u)+.34*side),y+a*(.62*h+.22*Math.sin(u*2.01)+.21*Math.sin(.3*d)),z+a*(.49*Math.sin(u)+.43*side));
+     if(w.ambient&&(kind===4||kind===5)){
+       // Each pass has a different initiator. A neighbour rises slightly
+       // later. The two lanes of chromis part and rejoin in their own time.
+       const period=kind===4?34.2:27.6;
+       const age=e+period*group.swimmers.length+(x>0?11.7:4);
+       const tick=Math.floor(age/period),phase=age-tick*period;
+       const rank=(f.i+group.swimmers.length-tick%group.swimmers.length)%group.swimmers.length;
+       if(kind===4&&rank<2){
+         const p=phase-.58*rank;
+         const ride=gate(p,4,6.4,7.3,10.9)*energy;
+         out.y+=ride*(.37-.14*rank);
+         out.x+=ride*.124*Math.sin(1.97*p+rank);
+         out.z+=ride*.126*Math.cos(1.97*p+rank);
+       }else if(kind===5){
+         const peel=gate(phase-f.lag-1.24*dl,3,6.2,8.14,13)*energy;
+         out.x+=peel*.179*Math.tanh(side*5);
+         out.y+=peel*(.079*h-.07);out.z+=peel*.098*dl;
+       }
+     }
      if(w.ambient&&kind===4&&x<0){
        const forage=burst(e)*energy;
        const bite=gate((e+seed*31.)%3.43,0,.55,.68,1.85);
@@ -454,10 +473,28 @@ export function residents(w){
      let alarm=0;
      if(w.ambient){
        nv.addScaledVector(tide(eddy,p,e,wU.surge.value),.038);
+       const ray=w.encounters.ray;
+       if(ray.fish.visible&&ray.center.y>p.y){
+         const dx=p.x-ray.center.x,dz=p.z-ray.center.z;
+         const shade=smooth(2.78,.2,dx*dx+.79*dz*dz);
+         nv.y-=.39*shade;nv.x+=.33*shade*dx;
+         alarm=.54*shade;
+       }
+       // The night beam sweeps past each animal at a different time.
+       if(wU.diveLight.value.w>0&&kind!==8){
+         const beam=wU.diveLight.value;
+         eddy.subVectors(p,w.camera.position);
+         const depth=eddy.dot(beam);
+         if(depth>0&&depth<2.4){
+           eddy.addScaledVector(beam,-depth);
+           const lit=smooth(.038+.036*depth*depth,.002,eddy.lengthSq());
+           nv.addScaledVector(eddy,.81*lit);alarm=Math.max(alarm,.24*lit);
+         }
+       }
        const predator=w.pools.eel.group;
        if(predator.visible&&p.distanceToSquared(predator.position)<1.45){
          eddy.subVectors(p,predator.position);eddy.x-=.27;
-         alarm=smooth(.94,.22,eddy.length());
+         alarm=Math.max(alarm,smooth(.94,.22,eddy.length()));
          nv.addScaledVector(eddy.normalize(),alarm*.38);
        }
      }
@@ -547,9 +584,10 @@ export function residents(w){
      // phase continuous when neighbours scatter or rejoin the school.
      const cycle=e*(1.563+.426*f.seed)+5.31*f.h+f.seed*47.2;
      const burst=smooth(-.726,.416,Math.sin(cycle)+.321*Math.sin(cycle*2.338));
-     const kick=.091+(.158+.752*effort)*(.31+.69*burst)+.24*Math.abs(yaw);
+     const slip=clamp((nv.lengthSq()-f.vel.lengthSq())/(.13+f.vel.lengthSq()),-.8,1);
+     const kick=.091+(.158+.752*effort)*(.31+.69*burst)+.24*Math.abs(yaw)+.139*Math.max(0,slip);
      const rate=(kind===0?13.1:kind===8?11.39:kind===6?9.3:14.46)*(.861+.284*f.seed);
-     const slow=1-smooth(.061,.72,effort);
+     const slow=Math.min(1,1-smooth(.061,.72,effort)+.46*Math.max(0,-slip));
      f.thrust=snap?kick:damp(f.thrust,kick,kick>f.thrust?13.6:6.7,dt);
      f.steering=snap?yaw:damp(f.steering,yaw,9.131,dt);
      f.hold=snap?slow:damp(f.hold,slow,6.17,dt);
