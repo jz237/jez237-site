@@ -34859,5 +34859,116 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-17-factual-infographic-factual-infographic-epilepsy-electrical",
+    "title": "Factual infographic: Epilepsy, Electrical Activity and Varied Seizures",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed clinical context; archive_slot=2026-12-17T17:20; concept=epilepsy-brain-electrical-discharges-seizure-variation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished artwork itself, a richly detailed medical infographic titled 'EPILEPSY' with subtitle 'Recurrent seizures, varied experiences'. Use a luminous anatomical illustration in plum, warm coral and midnight teal against soft ivory, finely modeled cortical folds and delicate ink leaders. No rigid grid, no detached fact cards, no photographed poster or frame. Dominant brain illustration fills the left center, with an organically expanding close-up of a small group of brain cells and fine branching processes, labeled 'Conceptual electrical-activity schematic, not a diagnostic scan'. Show excessive discharges as restrained luminous marks, not literal lightning bolts, lesions or a brain on fire. Curved pathways connect the mechanism to three substantial illustrative studies of symptom variation on the right: a focal sensory/movement study, an absence awareness study, and a tonic-clonic muscle activity study. Use dignified small human silhouettes, not distressing patient photography. Avoid implying a fixed brain region causes all seizures. Include enlarged readable callouts with this exact explanatory copy:\n'Epilepsy is a chronic brain condition with recurrent seizures. One seizure does not always mean epilepsy.'\n'Excessive electrical discharges in groups of brain cells can cause a seizure. Symptoms depend on where activity starts and how far it spreads.'\n'Not every seizure involves shaking. Some cause unusual sensations, brief lapses of awareness or muscle jerks.'\n'Focal: unusual feelings, sensations or movements. Absence: brief interruption of awareness. Tonic-clonic: unconsciousness, stiffening and jerking.'\nWeave a lower sweeping clinical pathway with an EEG motif clearly labeled schematic, a specialist assessment icon, and a subtle medicine/safety motif. Do not invent diagnostic waveform criteria. Expanded readable copy:\n'Assessment: a specialist reviews events before, during and after the seizure, including witness accounts. EEG checks brain electrical activity; MRI or CT and blood tests may also be used.'\n'Causes vary: genetic factors, head injury, stroke or brain infection may contribute. For many people the cause is unclear. Epilepsy is not contagious.'\n'Management: antiseizure medicine is the main treatment, chosen for the seizure type and individual. Do not change or stop treatment without specialist advice.'\n'Selected cases may need surgery, vagus nerve stimulation or a specialist ketogenic diet. These are not universal treatments.'\n'Safety: seizures can cause accidents or injuries. An individual care plan and seizure diary can support safety and identify triggers such as tiredness or stress. Triggers vary.'\nIntegrate a prominent coral urgent-care ribbon along the bottom, without enclosing the rest in boxes:\n'Emergency help: first seizure; longer than usual, or over 5 minutes if usual duration is unknown; or repeated seizures without recovery. Follow a known epilepsy care plan when appropriate.'\nFooter 'General education, not individual diagnosis or treatment.' Keep expanded text genuinely readable, elegant typography and generous separation of labels. No statistics, URLs, tiny bibliography, unsupported cure claims, prescription doses, gore, logos or watermark. Rich layered neural detail rewards close inspection but remains a conceptual schematic rather than invented diagnostic anatomy.",
+    "image": "images/2026-12-17-factual-infographic-factual-infographic-epilepsy-electrical.jpg",
+    "thumb": "thumbs/2026-12-17-factual-infographic-factual-infographic-epilepsy-electrical.webp",
+    "color": "#d7c1b9",
+    "date": "2026-12-17",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "epilepsy-brain-electrical-discharges-seizure-variation",
+      "imageSha256": "66420f1feef7867a7e2ddfbdf808024d46fc0e91b8b205a562720b4beddf6d07",
+      "imageDHash": "5c94a4b0a4808888"
+    },
+    "factualInfographic": {
+      "topic": "How epilepsy involves recurrent seizures from excessive brain-cell electrical activity, varies in presentation, and is evaluated and managed",
+      "description": "Epilepsy mechanism, seizure variation, specialist evaluation, individualized management and emergency context.",
+      "sourceNote": "WHO https://www.who.int/news-room/fact-sheets/detail/epilepsy and NHS https://www.nhs.uk/conditions/epilepsy/ support the mechanism, variable presentation and clinical context.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-17T22:21:56.743104+00:00",
+        "sources": [
+          {
+            "id": "W",
+            "publisher": "World Health Organization",
+            "title": "Epilepsy",
+            "sourceType": "government-agency",
+            "url": "https://www.who.int/news-room/fact-sheets/detail/epilepsy"
+          },
+          {
+            "id": "N",
+            "publisher": "NHS",
+            "title": "Epilepsy",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/epilepsy/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Epilepsy is a chronic noncommunicable brain disease characterized by recurrent seizures; a single seizure does not always mean epilepsy.",
+            "sourceIds": [
+              "W",
+              "N"
+            ]
+          },
+          {
+            "claim": "Seizures result from excessive electrical discharges in groups of brain cells; symptoms vary with where the disturbance starts and how far it spreads.",
+            "sourceIds": [
+              "W"
+            ]
+          },
+          {
+            "claim": "Seizures may involve brief lapses of awareness, unusual sensations, muscle jerks, stiffening or convulsions; not every seizure involves shaking or loss of consciousness.",
+            "sourceIds": [
+              "W",
+              "N"
+            ]
+          },
+          {
+            "claim": "Focal seizures may involve unusual feelings, sensations or movements; absence seizures briefly interrupt awareness; tonic-clonic seizures involve unconsciousness, stiffening and jerking.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Genetic factors, head injury, stroke or brain infection may contribute; for many people the cause is unclear. Epilepsy is not contagious.",
+            "sourceIds": [
+              "W",
+              "N"
+            ]
+          },
+          {
+            "claim": "Specialist assessment considers events before, during and after a seizure and witness accounts. Tests may include EEG to check brain electrical activity, brain MRI or CT, and blood tests.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Antiseizure medicine is the main treatment; selection depends on seizure type and individual circumstances. Treatment must not be changed or stopped without specialist advice.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Selected people may need surgery, vagus nerve stimulation or a specialist ketogenic diet when other treatment is needed; these are not universal treatments.",
+            "sourceIds": [
+              "N",
+              "W"
+            ]
+          },
+          {
+            "claim": "Emergency help is needed for a first seizure, a seizure lasting longer than usual or over 5 minutes when usual duration is unknown, or repeated seizures without recovery. Known epilepsy may have an individualized care plan.",
+            "sourceIds": [
+              "N"
+            ]
+          },
+          {
+            "claim": "Seizures can cause accidents or injuries. Safety planning and a seizure diary can help identify individual triggers such as tiredness or stress; triggers vary.",
+            "sourceIds": [
+              "N"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

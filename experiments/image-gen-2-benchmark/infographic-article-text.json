@@ -23453,5 +23453,60 @@
     ]
    }
   ]
+ },
+ "2026-12-17-factual-infographic-factual-infographic-epilepsy-electrical": {
+  "dek": "Epilepsy is a chronic brain condition involving recurrent seizures. Symptoms vary with where abnormal electrical activity begins and how far it spreads.",
+  "glance": [
+   [
+    "Condition",
+    "Recurrent seizures"
+   ],
+   [
+    "Mechanism",
+    "Excessive electrical discharges in groups of brain cells"
+   ],
+   [
+    "Assessment",
+    "Specialist history and tests such as EEG"
+   ],
+   [
+    "Main treatment",
+    "Individually selected antiseizure medicine"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Different forms of seizures",
+    "body": [
+     "Seizures can involve a brief lapse of awareness, unusual sensations, muscle jerks, stiffening or convulsions. Not every seizure involves shaking or loss of consciousness. Focal seizures may cause unusual feelings or movements, while absence seizures briefly interrupt awareness. Tonic-clonic seizures involve unconsciousness, stiffening and jerking.",
+     "Genetic factors, head injury, stroke or brain infection may contribute to epilepsy. For many people the cause remains unclear. Epilepsy is not contagious, and a single seizure does not always mean epilepsy."
+    ],
+    "sources": [
+     "W",
+     "N"
+    ]
+   },
+   {
+    "heading": "Assessment and ongoing treatment",
+    "body": [
+     "Specialist assessment considers what happened before, during and after a seizure, including witness accounts. Tests may include EEG to check electrical activity in the brain, MRI or CT scans, and blood tests.",
+     "Antiseizure medicine is the main treatment. The choice depends on seizure type and individual circumstances. Treatment changes or stopping medicine require specialist advice. Selected people may need surgery, vagus nerve stimulation or a specialist ketogenic diet. These options are not treatments for everyone."
+    ],
+    "sources": [
+     "N",
+     "W"
+    ]
+   },
+   {
+    "heading": "Emergency context and safety",
+    "body": [
+     "Emergency help is needed for a first seizure, one lasting longer than usual or over 5 minutes when the usual duration is unknown, or repeated seizures without recovery. People with known epilepsy may have an individualized care plan.",
+     "Seizures can cause accidents or injuries. Safety planning and a seizure diary can help identify individual triggers such as tiredness or stress. Triggers vary between people."
+    ],
+    "sources": [
+     "N"
+    ]
+   }
+  ]
  }
 }
