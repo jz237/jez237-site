@@ -181,3 +181,7 @@ The playback log records the frame intervals, selected resolution and tour subje
 ## First dissolve and extended pacing
 
 Run `node qa/live52.mjs '{"dir":"qa/live","views":["tiny","endless"],"duration":61}'` to measure the first minute of each view at 1080p. The Endless sample continues to 136 seconds, including the first wide shot and the manta encounter. The extended result includes the initial sample.
+
+### Frame pacing
+
+Run `node qa/loop56.mjs '{"views":["tiny","endless"],"duration":600,"dir":"qa/tours"}'` for a ten-minute run per tour after building the hosted files. Use `?view=tiny&profile` for a diagnostic pass. On devices with EXT_disjoint_timer_query_webgl2, `reef.engine.metrics.history` holds up to 180 asynchronously resolved sets of GPU timings in milliseconds, keyed by frame and subject. Sort by frame before comparing with CPU pass timings in the hitch log. Use a normal URL for release benchmarks to exclude the cost of the queries.

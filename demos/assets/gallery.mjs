@@ -149,3 +149,36 @@ if (typeof document !== 'undefined') enableSearch().catch(error => {
   console.warn('Showing the static gallery.', error);
   document.getElementById('search-error').hidden = false;
 });
+
+// A deliberate hover or keyboard focus on this particular demo lets the
+// next page reuse its script and limestone data. Use the published hashes
+// so an old gallery never pins a new visitor to a previous build.
+if (typeof document !== 'undefined' && location.protocol === 'https:') {
+  let pending, started = false;
+  const preview = event => {
+    const a = event.target.closest?.('a[href="impossible-aquarium/"]');
+    const connection = navigator.connection;
+    if (!a || started || event.pointerType === 'touch' || connection?.saveData ||
+        ['slow-2g', '2g', '3g'].includes(connection?.effectiveType)) return;
+    clearTimeout(pending);
+    pending = setTimeout(async () => {
+      if (document.hidden || started) return;
+      started = true;
+      try {
+        const page = await fetch(a.href, {priority:'low'});
+        if (!page.ok) return;
+        const source = await page.text();
+        const files = new Set(source.match(/\.\/load\/(?:stone-[a-f0-9]{16}\.bin|reef-[a-f0-9]{16}\.js)/g));
+        for (const file of [...files].slice(0,2)) {
+          const link = document.createElement('link');
+          link.rel = 'prefetch';
+          link.href = new URL(file, a.href).href;
+          link.fetchPriority = 'low';
+          document.head.append(link);
+        }
+      } catch { /* Navigation still works without prefetch. */ }
+    }, 450);
+  };
+  for (const name of ['pointerover','focusin']) document.addEventListener(name, preview);
+  for (const name of ['pointerout','focusout']) document.addEventListener(name, () => clearTimeout(pending));
+}

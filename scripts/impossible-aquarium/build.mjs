@@ -36,6 +36,25 @@ function anchors(){
      b.readInt8(8+6*n+row),b.readInt8(8+7*n+row));
  }));
 }
+// Ray broad phase for the static rock. Preserve triangle order and
+// use the original quantized coordinates for bit-exact AABBs.
+function bounds(){
+ const b=gunzipSync(read('src/data/stone.gz')),n=b.readUInt32LE(0),m=b.readUInt32LE(4)*3;
+ const offset=8+9*n,stride=288;
+ const boxes=new Int16Array(Math.ceil(m/stride)*6);
+ let vertex=0;
+ for(let i=0;i<m;i++){
+   const j=offset+i,base=6*Math.floor(i/stride);
+   vertex+=b[j]|b[j+m]<<8|b[j+2*m]<<16|b[j+3*m]<<24;
+   if(vertex<0||vertex>=n)throw Error('Bad stone index');
+   for(let k=0;k<3;k++){
+     const a=b.readInt16LE(8+2*(vertex+k*n)),q=base+k;
+     if(i%stride===0||a<boxes[q])boxes[q]=a;
+     if(i%stride===0||a>boxes[q+3])boxes[q+3]=a;
+   }
+ }
+ return JSON.stringify(Buffer.from(boxes.buffer).toString('base64'));
+}
 const key=createHash('sha256');
 for(const name of ['data/layout.json','data/stone.gz','geology.js','lip.js','erosion.js','nursery.js','base.js'])key.update(read('src/'+name));
 const MESH_REV=JSON.stringify(key.digest('hex').slice(0,18));
@@ -46,7 +65,7 @@ const worker=await build({absWorkingDir:process.cwd(),define:{MESH_REV},entryPoi
 const result=await build({absWorkingDir:process.cwd(),entryPoints:['src/main.js'], bundle:true, minify:!dev,
   target:'es2021', write:false, legalComments:'inline', format:'iife',
   loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},
-  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(createHash('sha256').update(worker.outputFiles[0].text).digest('hex').slice(0,18)),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
+  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),REEF_BOXES:bounds(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(createHash('sha256').update(worker.outputFiles[0].text).digest('hex').slice(0,18)),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
 mkdirSync(dest,{recursive:true});
 let css=read('src/style.css','utf8').replace(/url\((@fontsource[^)]+)\)/g,(_,name)=>{
   const buf=read('node_modules/'+name);

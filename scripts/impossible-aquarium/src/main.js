@@ -55,7 +55,7 @@ async function boot(){
  };
  let startColony=nursery();
  const building=ledgeModels(),tiles=detailMaps();
- const coats={},charts=makeStudies(coats,map=>renderer.initTexture(map));
+ const coats={},charts=makeStudies(coats);
  charts.catch(()=>{}); // also awaited before the first texture upload
  const w=stage(canvas);
  const {renderer,U}=w;
@@ -63,7 +63,11 @@ async function boot(){
  let colonies;
  let buildSettlers=settlersCache(w);
  const stone=geology(w,data=>{colonies=startColony(w,data)},tiles);
- const [reef,den,lanes,settlers]=await Promise.all([stone,unpackDen(),passages(),reefLife()]);
+ // Start work on the first visible surfaces as soon as rock data
+ // arrives. The pilot and the den are independent of that first pass.
+ const later=Promise.all([unpackDen(),passages(),reefLife()]);
+ later.catch(()=>{});
+ const reef=await stone;
  w.reef=reef;
  const beachPieces=buildSettlers(reservations(w),w.mobile?null:buildBeach);
  buildSettlers=null;
@@ -83,7 +87,7 @@ async function boot(){
  w.arrivals=newcomers(w);
  w.prepare();
  await breathe();
- const pieces=await beachPieces;
+ const [den,lanes,settlers]=await later;
  await breathe('Settling the colonies');
  w.garden=grow(w,settlers);
  w.doris=nudibranch(w);
@@ -100,9 +104,18 @@ async function boot(){
  w.encounters=encounters(w,den);
  w.prepare();
  await breathe();
- w.fragments=scatter(w,w.reef,pieces);
+ w.fragments=scatter(w,w.reef,await beachPieces);
  w.loose=looseSand(w);
  await charts;
+ // Feed the largest opening surfaces first. Pigment plates for
+ // animals that are absent at startup go to the end of this queue.
+ const lead=params.get('view')==='tiny'?['foliosa','encrusted','limestone','micromussa']:
+   params.get('view')==='endless'?['0','4','5','2','encrusted']:['0','limestone','aragonite'];
+ const plates=[...new Set([...lead.map(k=>coats[k]).filter(Boolean),...Object.values(coats)])];
+ for(let i=0;i<plates.length;i++){
+   renderer.initTexture(plates[i]);
+   if(i%6===5)await breathe();
+ }
  await breathe('Lighting the water');
  const app={w,t:0,e:0,mode:'cover',manual:null,sound:soundtrack(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
  let rate=1,last=performance.now(),fixed=params.has('still'),go=null,startFade=0,quality='auto',adaptive=1,lastScaleChange=0;
@@ -220,6 +233,7 @@ async function boot(){
    const story=app.note??(coverMode||app.intro&&t===0?32:extended.story);
    w.ambient=app.study?.roaming?1:0;
    w.endless=app.study?.id==='endless';
+   w.touring=w.endless||app.study?.id==='tiny';w.subject=app.study?.subject;
    const dusk=w.endless&&sky.mode==='film'&&app.manual==null?
      smooth(156,190,e%443)*(1-smooth(277,341,e%443)):0;
    // Let the spawning light recede into a short moonlit interval.
@@ -346,7 +360,7 @@ async function boot(){
      longest===fish?'fish':longest===draw?'render':'world';
    const round=n=>Math.round(n*10)/10;
    if(hitches.length===48)hitches.shift();
-   hitches.push({ms,at:app.e,subject:app.study?.subject,stage,priorSubject,
+   hitches.push({passes:{...w.metrics.cpu},ms,at:app.e,subject:app.study?.subject,stage,priorSubject,
      fish:round(fish),other:round(other),draw:round(draw),frame:round(frame),
      linked:programs,programs:renderer.info.programs.length,draws:renderer.info.render.calls,scale:w.scale});
  }
@@ -360,7 +374,7 @@ async function boot(){
    const a=frameSamples.sort((a,b)=>a-b),n=a.length,m=a.reduce((x,y)=>x+y,0)/n;
    const median=a[n>>1],p95=a[Math.floor(n*.95)];
    const info=renderer.info.render;
-   stats={peak:a[n-1],hitches,fps:1000/m,median,p95,frames:total,scale:w.scale,draws:info.calls,triangles:info.triangles,points:info.points};
+   stats={passes:w.metrics.cpu,gpu:w.metrics.gpu,peak:a[n-1],hitches,fps:1000/m,median,p95,frames:total,scale:w.scale,draws:info.calls,triangles:info.triangles,points:info.points};
    if(!$('diagnostics').hidden){
      $('diagnostics').textContent=[
        'The Impossible Aquarium   /   '+VERSION,'WebGL 2   ·   '+w.gpu,
@@ -413,7 +427,8 @@ async function boot(){
      // Resizing invalidates the canvas. Use the last completed frame's
      // timings to choose the next size, then draw into it before presenting.
      performanceTest(now,ms);
-     w.canWarm=ms<21&&performance.now()-now<7;
+     w.canWarm=ms<21&&performance.now()-now<7&&timing.frame<12.8;
+     w.stream();
      app.e+=dt;
      if(app.mode==='play'){
        app.t=Math.min(end,app.t+dt);
@@ -452,7 +467,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.55.0';
+ const VERSION='1.56.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -460,9 +475,11 @@ async function boot(){
  canvas.addEventListener('webglcontextrestored',()=>location.reload());
  window.addEventListener('resize',resize);
  document.addEventListener('visibilitychange',()=>{tracking=null;last=performance.now();frameSamples.length=0;app.sound.hold(document.hidden||photo.active);nav.release()});
- w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);w.bake();
+ w.roam=0;w.life.update(32,0,0,true);w.station.update(32,0,0,true);w.forest.update(32,0);w.night.update(32,0);w.pearl.update(32,0);w.visitors.update(32,0,0,true);
+ const entry=params.get('view')||'gallery';
+ w.bake(fixed||params.has('t')||params.has('shot')||location.hash?'still':entry);
  await breathe();
- const directTour=['tiny','endless','night','saver'].includes(params.get('view'))&&!params.has('t')&&!params.has('shot')&&!fixed;
+ const directTour=['tiny','endless','night','saver'].includes(entry)&&!params.has('t')&&!params.has('shot')&&!fixed;
  resize(true);
  if(!directTour){render(0,true,false);w.primeCover()}
  // Prime the first underwater batches while the gallery is hidden. The

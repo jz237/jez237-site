@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {earlyLinks} from './early.js';
+import {passes} from './passes.js';
 import {v,unit,put,params,floorY,rng,sat,clamp,smooth} from './base.js';
 import {lighting,common} from './light.js';
 import {photonMap,mipTarget,reservoir,horizon,quad,waterLens} from './water.js';
@@ -163,6 +165,7 @@ export function stage(canvas,{test=false}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
  renderer.info.autoReset=false;renderer.setClearColor(0,0);
  const gl=renderer.getContext();
+ const metrics=passes(gl,params.has('profile'));
  const photoEdge=Math.min(3840,renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
  // Cache this synchronous driver query before the shader queue fills.
  renderer.capabilities.getMaxAnisotropy();
@@ -250,6 +253,7 @@ export function stage(canvas,{test=false}={}){
  }
  // Link the gallery, surface and fish programs while the CPU
  // assembles the limestone and colonies. Flush only between batches.
+ let pending;
  function prepare(first=false){
    renderer.setRenderTarget(main);
    renderer.compile(scene,camera);
@@ -264,11 +268,29 @@ export function stage(canvas,{test=false}={}){
      // The film pass has separate canvas and texture output programs.
      // Link both during reef construction, before the first dissolve.
      composite.compile(renderer);renderer.setRenderTarget(still);
-     composite.compile(renderer);renderer.setRenderTarget(null);
+     composite.compile(renderer);renderer.setRenderTarget(main);
+     pending=earlyLinks(mobile);renderer.compile(pending,camera);
+     renderer.setRenderTarget(null);
    }
    gl.flush();
  }
- function bake(){
+ // Each job submits a single close-up resource to the existing small
+ // target. Never queue another transfer behind an unfinished one.
+ const uploads=[];
+ let fence=null,previousUpload=-100;
+ function stream(){
+   if(!uploads.length||!api.canWarm||frames<12||frames-previousUpload<13)return;
+   if(fence){
+     if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return;
+     gl.deleteSync(fence);fence=null;
+   }
+   const previous=renderer.getRenderTarget();
+   renderer.setRenderTarget(scratch);
+   try{uploads.shift()()}finally{renderer.setRenderTarget(previous)}
+   previousUpload=frames;
+   if(uploads.length)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+ }
+ function bake(mode){
    if(api.life){
      api.localShade=sandLight(api);
      optical.length=0;
@@ -284,6 +306,10 @@ export function stage(canvas,{test=false}={}){
    // Use the scene target's colour space, just as in draw().
    renderer.setRenderTarget(main);
    renderer.compile(scene,camera);
+   if(pending){
+     for(const m of pending.children)m.material.dispose();
+     pending=null;
+   }
    caustics.render(renderer);shadows(true);shadows(false);U.shOn.value=1;
    bounce=upwelling(api);bounce?.();
    api.localShade?.update(true);
@@ -303,14 +329,16 @@ export function stage(canvas,{test=false}={}){
    if(mount){
      const lens=new T.PerspectiveCamera(62,1,.013,15);
      renderer.setRenderTarget(main);
-     for(const actor of [api.visitors.flame.root,mount]){
+     const primeActor=actor=>{
         lens.position.copy(actor.position);lens.position.z+=1.21;
         lens.lookAt(actor.position);
         const was=actor.visible;
         actor.visible=true;
         renderer.render(actor,lens);
         actor.visible=was;
-     }
+     };
+     primeActor(api.visitors.flame.root);
+     if(mode==='tiny'||mode==='endless')uploads.push(()=>primeActor(mount));else primeActor(mount);
      // The grazing angle of the feeding shot just catches suspended
      // sand too. Exercise the instanced attribute with one grain.
      const sand=api.sift.grains,food=api.hosts.meal.state.food;
@@ -334,6 +362,7 @@ export function stage(canvas,{test=false}={}){
      // Upload both close surfaces with one triangle apiece. Restore the
      // original geometry before the first visible frame or shadow pass.
      for(const {body,near} of [api.benthos.clam,api.benthos.urchin]){
+       const submit=()=>{
        const far=body.geometry,culled=body.frustumCulled;
        const {start,count}=near.drawRange;
        try{
@@ -343,6 +372,8 @@ export function stage(canvas,{test=false}={}){
          body.geometry=far;body.frustumCulled=culled;
          near.setDrawRange(start,count);
        }
+       };
+       if(mode==='tiny'||mode==='gallery')uploads.push(submit);else submit();
      }
    }
    renderer.setClearColor(0,0);renderer.setRenderTarget(null);
@@ -387,6 +418,7 @@ export function stage(canvas,{test=false}={}){
    U.airLens.value=+(cam.position.lengthSq()>=36);
    interfacePass(renderer,cam,raw,cam===reflected);
    renderer.setRenderTarget(raw);renderer.render(scene,cam);
+   if(cam===camera)metrics.mark(5);
    U.frame.value=raw.texture;lens(renderer,out);
    if(U.portGap.value>.014&&(ripples.drops.visible||ripples.flow.mesh.visible)){
      const clear=renderer.autoClear;
@@ -424,6 +456,16 @@ export function stage(canvas,{test=false}={}){
    const limit=clamp(pixels*.00324*quality,.98,7.4);
    const configure=patch=>{
      const g=patch.geometry,s=g.boundingSphere;
+     // Use the point-to-eye volume test only on static, world-space
+     // colonies. Release the visibility override before lighting passes.
+     if(cam===camera&&!distant&&!secondary&&cam.position.lengthSq()<32&&
+        !patch.isInstancedMesh&&s&&s.radius<.73&&patch.visible&&
+        blocked(cam.position,s.center.x-cam.position.x,s.center.y-cam.position.y,s.center.z-cam.position.z,s.radius+.071)){
+       hidden.push(patch);patch.visible=false;
+       const buds=patch.userData.buds;
+       if(buds?.visible){hidden.push(buds);buds.visible=false}
+       return;
+     }
      if(g.ranges){
        // The feeding cups sit on the full-resolution triangle pairs.
        if(patch.userData.sheet?.feeding)g.setIndex(g.nearIndex);
@@ -473,7 +515,7 @@ export function stage(canvas,{test=false}={}){
  // full camera's culling and tessellation. Nothing samples these pixels.
  // No need to compute a floor mirror, shadows, glare or focus for them.
  function prime(jets){
-   const scratch=target(8,8,true,hdr);
+
    renderer.setRenderTarget(scratch);
    if(jets){
      detail(camera,clearance(U,camera.position)>.01,false);
@@ -484,22 +526,38 @@ export function stage(canvas,{test=false}={}){
      air.visible=sky.visible=false;
      detail(camera,false,false);
      renderer.render(scene,camera);
+     for(const patch of hidden)patch.visible=true;hidden.length=0;
      air.visible=sky.visible=true;
    }
-   renderer.setRenderTarget(null);scratch.dispose();
+   renderer.setRenderTarget(null);
  }
+ const hidden=[],lastEye=v(1e3,0,0);
+ let lastCast=-100,lastBounce=-100;
  function render(out=null){
+   metrics.begin(frames,api.subject);
    U.airLens.value=0;ripples();renderer.info.reset();caustics.render(renderer);
    // Keep both projections registered, including while scrubbing through sunset.
    const sunMoved=source.distanceToSquared(U.sun.value)>2.5e-7;
    const y=camera.position.y,dist=6+clearance(U,camera.position);
-   const cast=sunMoved||frames%2===0||U.low.value<.5||U.photo.value;
+   // Static macro views keep the full shadow map. A moving light,
+   // close swimmer, photo or cut always gets a fresh one. Bound the
+   // lifetime of a reused distant projection to two display refreshes.
+   metrics.mark(1);
+   const clock=U.time.value;
+   const macro=api.touring&&dist<5.64&&U.shotFocus.value<.49&&!out&&!U.photo.value;
+   const quick=macro&&lastEye.distanceToSquared(camera.position)<.00049&&
+     !api.arrivals.responders.some(f=>f.root.visible&&f.p.distanceToSquared(camera.position)<.84);
+   const cast=sunMoved||!quick||frames%2===0||Math.abs(clock-lastCast)>.028;
+   lastEye.copy(camera.position);
    const clip=dist<=5.93&&volume.setFromProjectionMatrix(proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
    if(api.life)for(const g of api.life.groups)g.select(camera,api.conserve&&!U.photo.value?0:2,clip&&sight,cast);
    if(sunMoved){placeLight();shadows(true)}
-   if(cast)shadows(false);
+   if(cast){shadows(false);lastCast=clock}
    if(clip&&cast&&api.life)for(const g of api.life.groups)g.trim();
-   if(!U.low.value||sunMoved||frames%2===0||U.photo.value)bounce?.();
+   metrics.mark(2);
+   if(!quick||sunMoved||frames%2!==0||Math.abs(clock-lastBounce)>.028){
+     bounce?.();lastBounce=clock;
+   }
    api.localShade?.update();
    frames++;
    // Skip the floor reflection if the lower ray of the view clears
@@ -529,11 +587,15 @@ export function stage(canvas,{test=false}={}){
      ocean.visible=sky.visible=true;
      U.splitEye.value=1;
    }
-   detail(camera,dist>6.01,false);draw(camera,main,water);
+   metrics.mark(3);
+   detail(camera,dist>6.01,false);
+   metrics.mark(4);draw(camera,main,water);
+   for(const patch of hidden)patch.visible=true;hidden.length=0;
+   metrics.mark(6);
    U.splitEye.value=0;
    ocean.visible=true;
    U.frame.value=water.texture;bright(renderer,bloom);
-   U.illum.value=bloom.texture;composite(renderer,out);
+   U.illum.value=bloom.texture;composite(renderer,out);metrics.end();
    air.visible=true;
  }
  // Reuse the already resolved colour, depth-of-field inputs and bloom
@@ -567,6 +629,9 @@ export function stage(canvas,{test=false}={}){
      if(!b||!frustum.intersectsSphere(b))return;
      const range=b.center.distanceTo(scout.position)-b.radius;
      if(range>3.7)return;
+     if(g.midIndex?.array&&range<2.75&&!planned.has(g.midIndex)){
+       jobs.push({mesh,geometry:g,detail:g.midIndex});planned.add(g.midIndex);
+     }
      if(g.nearIndex?.array&&!planned.has(g.nearIndex)){
        jobs.push(mesh);planned.add(g.nearIndex);
      }
@@ -579,6 +644,7 @@ export function stage(canvas,{test=false}={}){
    jobs.sort((a,b)=>(b.geometry.boundingSphere?.center||scout.position).distanceToSquared(scout.position)-(a.geometry.boundingSphere?.center||scout.position).distanceToSquared(scout.position));
  }
  function warmNext(){
+   if(frames-previousUpload<4||uploads.length)return true;
    // Exercise the contact-texture path on a single triangle. Keep the
    // working set of instance matrices and the current view untouched.
    if(primeHost){
@@ -598,16 +664,16 @@ export function stage(canvas,{test=false}={}){
      }
      return jobs.length>0;
    }
-   const m=jobs.pop();
-   if(!m)return false;
-   const g=m.geometry,index=g.index;
-   if(g.nearIndex.array){
-     const cost=g.nearIndex.array.byteLength;
+   const job=jobs.pop();
+   if(!job)return false;
+   const m=job.mesh||job,g=m.geometry,index=g.index,detail=job.detail||g.nearIndex;
+   if(detail.array){
+     const cost=detail.array.byteLength;
      if(speculative+cost>reserve)return jobs.length>0;
      speculative+=cost;
      const {start,count}=g.drawRange,visible=m.visible,culled=m.frustumCulled;
      try{
-       g.setIndex(g.nearIndex);g.setDrawRange(0,3);
+       g.setIndex(detail);g.setDrawRange(0,3);
        m.visible=true;m.frustumCulled=false;
        renderer.setRenderTarget(scratch);
        renderer.render(m,scout);
@@ -655,7 +721,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(null);
    return 2**((bytes[0]*256+bytes[1])/65535*17-10);
  }
- const api={photoEdge,conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,remember,anticipate,warmNext,settled,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
+ const api={stream,metrics,photoEdge,conserve:false,spray,through,refreshSurface:ripples,gap:eye=>clearance(U,eye),captureView,meter,U,scene,air,land,fauna,mist,ocean,remember,anticipate,warmNext,settled,renderer,camera,gpu,mobile,hdr,waves,prepare,bake,prime,primeCover:()=>detail(camera,true,false),view,render,size,
   get scale(){return pixel},get frames(){return frames}};
  api.blocked=blocked;
  return api;

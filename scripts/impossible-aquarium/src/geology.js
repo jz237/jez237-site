@@ -1,5 +1,5 @@
 import {restoreMesh,storeMesh} from './mesh-store.js';
-import {inflate} from './unpack.js';
+import {inflate,decodeBytes} from './unpack.js';
 import {lip} from './lip.js';
 import * as T from 'three';
 import {v,meshData,put,TAU,mix,clamp,smooth,sat,rng,unit} from './base.js';
@@ -481,9 +481,16 @@ export async function geology(engine,onStone,detailMaps){
  // intersect blocks under the ray, retaining the original triangle order.
  const ray=new T.Raycaster(),blocks=[],stride=3*96;
  const {index,attributes,drawRange}=stone.geo,point=v();
+ const bounds=typeof REEF_BOXES==='string'?new Int16Array(decodeBytes(REEF_BOXES).buffer):null;
  for(let i=0;i<index.count;i+=stride){
    const box=new T.Box3(),end=Math.min(index.count,i+stride);
-   for(let j=i;j<end;j++)box.expandByPoint(point.fromBufferAttribute(attributes.position,index.array[j]));
+   if(bounds){
+     const base=6*blocks.length;
+     for(let k=0;k<3;k++){
+       box.min.setComponent(k,Math.fround(bounds[base+k]/5200));
+       box.max.setComponent(k,Math.fround(bounds[base+3+k]/5200));
+     }
+   }else for(let j=i;j<end;j++)box.expandByPoint(point.fromBufferAttribute(attributes.position,index.array[j]));
    blocks.push(box);
  }
  function site(p,dir=v(0,-1,0)){
@@ -501,3 +508,4 @@ export async function geology(engine,onStone,detailMaps){
  }
  return {...stone,display,detail,rock,sand,site,bed,sandGap,sandTop,sandSkin,sandLight};
 }
+export {V as stoneV,material as stoneF};

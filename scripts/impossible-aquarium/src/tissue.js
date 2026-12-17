@@ -510,3 +510,4 @@ void main(){
 let grains,ridges;
 export function seedDetail(a,b){grains??=a;ridges??=b}
 export const colonyShader=U=>new T.ShaderMaterial({uniforms:{...U,rods:{value:grains??=grainMap()},rows:{value:ridges??=lattice()},foliosa:{value:U.coats?.value.foliosa},discs:{value:U.coats?.value.micromussa}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+export {vertex as tissueV,fragment as tissueF};

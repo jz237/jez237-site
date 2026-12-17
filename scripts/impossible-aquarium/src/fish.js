@@ -217,9 +217,7 @@ void main(){
   schooling=vec3(0.);
  #endif
  float side=feature.w;
- #ifndef DISTANT
  `+breathe+`
- #endif
  `+articulate+finsOfGuests+`
  #ifdef SCHOOL
   // Integrate the tangent along the back. The fixed nodes approximate
@@ -330,6 +328,7 @@ void main(){
  float rim=pow(1.-sat(f),2.);
  vec3 H=normalize(V+sun);
  vec3 sheen=vec3(.0);
+ #ifndef IS_FIN
  if(part<.5||part==2.||part==3.){
    enamel(c,n,sheen,V,H,p,tint,salt,seedling);
    if(kind==2.||kind==7.)overlap(c,n,sheen,V,H,salt,seedling);
@@ -464,7 +463,8 @@ void main(){
    c*=.159+.846*smoothstep(.194,.55,r);
    sheen=vec3(.22,.25,.27)*pow(sat(dot(n,H)),18.)*smoothstep(.21,.53,r);
  }else if(part==10.)c=vec3(.012,.031,.043);
- else{
+ #else
+ {
     filaments(part,u,r,V,H,salt,n,c,alpha,sheen);
     if(kind==1.&&part==6.){
       float badge=(1.-smoothstep(.071,.081,length(p-vec2(-.226,.213))))*(1.-smoothstep(.217,.481,lum(tint)));
@@ -472,6 +472,7 @@ void main(){
       c=mix(c,c*.161,badge);
     }
  }
+ #endif
  vec3 E=illumination(P,n,1.,part==8.||part==5.?.66:part>4.&&part<10.?.391:.247);
   // The polished flank keeps its hue under a narrow moving caustic.
   float beam=lum(E);
@@ -691,6 +692,13 @@ void main(){
  #endif
  gl_FragColor=res;
 }`;
+// The instanced schools use just five species. Fold impossible species
+// tests before the driver translates the fragment program. Leave every
+// per-pixel calculation for the species actually present unchanged.
+const clientColor=colorFish.replace(/\bkind([!=]=)(\d+)\.(?!\d)/g,
+ (_,comparison,id)=>String((comparison==='==')===(Number(id)===2)));
+const schoolColor=colorFish.replace(/\bkind([!=]=)(1|2|3|7|9|10)\.(?!\d)/g,
+ (_,comparison)=>comparison==='=='?'false':'true');
 export function buildFish(group,U,kind,size,seed=0,light=false,breed=0){
  const geo=makeModel(kind,light);
  const uniforms={...U,fixation:unit(v()),respiration:unit(new T.Vector2()),scull:unit(new T.Vector2()),breed:unit(breed),nibble:unit(new T.Vector4()),fanReach:unit(0),optic:unit(geo.optic||v(0,0,1)),kind:unit(kind),variant:unit(seed),effort:unit(.3),vertebrae:unit(chain()),finBeat:unit(seed*TAU+1.72),care:unit(0),finPhase:unit(seed*TAU),speed:unit(.42),bend:unit(0),tailLag:unit(0),brake:unit(.22),visibility:unit(1)};
@@ -701,7 +709,7 @@ export function buildFish(group,U,kind,size,seed=0,light=false,breed=0){
  const shader={uniforms,vertexShader:swim,fragmentShader:breed?guestColor:colorFish,side:T.DoubleSide};
  const root=new T.Group();group.add(root);
  if(kind===2)uniforms.cleaning=unit(Array.from({length:24},()=>new T.Vector4(0,0,0,0)));
- const body=put(root,geo.body,new T.ShaderMaterial(kind===2?{...shader,defines:{CLIENT:1}}:shader),'Flank');
+ const body=put(root,geo.body,new T.ShaderMaterial(kind===2?{...shader,fragmentShader:clientColor,defines:{CLIENT:1}}:shader),'Flank');
  finShade(body,geo.fin,uniforms);
  const fins=put(root,geo.fin,new T.ShaderMaterial({...blendAlpha({...shader,defines:{IS_FIN:1},forceSinglePass:true}),depthWrite:kind===1||kind===2||kind===7||kind===10||kind===9}),'Fins');
  root.scale.setScalar(size);
@@ -743,8 +751,8 @@ export function fishBatch(group,U,kind,count){
  function layer(geometry,near){
    const schoolInfo=info.clone(),swimStroke=stroke.clone();
    swimStroke.setUsage(T.DynamicDrawUsage);schoolInfo.setUsage(T.DynamicDrawUsage);
-   const flags={SCHOOL:1,...(near?{}:{DISTANT:1})};
-   const shader={uniforms,vertexShader:swim,fragmentShader:colorFish,side:T.DoubleSide,defines:flags};
+   const flags={SCHOOL:1};
+   const shader={uniforms,vertexShader:swim,fragmentShader:schoolColor,side:T.DoubleSide,defines:flags};
    function set(source,material){
      const g=source.clone();
      g.setAttribute('schoolInfo',schoolInfo);g.setAttribute('swimStroke',swimStroke);
@@ -837,3 +845,4 @@ export function fishBatch(group,U,kind,count){
  }
  return {body,fins,info,stroke,uniforms,select,trim,close,matrices,paths:broad.paths};
 }
+export {swim,guestColor};
