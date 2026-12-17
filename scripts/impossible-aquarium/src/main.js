@@ -9,7 +9,7 @@ import {v,params,clamp,cameraPose,smooth,mix,damp} from './base.js';
 import {scatter,settlersCache} from './fragments.js';
 import {partnership} from './hosts.js';
 import {reefLife,grow} from './garden.js';
-import {nursery,transplant,reservations} from './nursery.js';
+import {nursery,transplant,reservations,ledgeModels} from './nursery.js';
 import {geology} from './geology.js';
 import {wonders} from './wonders.js';
 import {visitors} from './visitors.js';
@@ -54,6 +54,7 @@ async function boot(){
    return globalThis.scheduler?.yield?.()??new Promise(r=>setTimeout(r,0));
  };
  let startColony=nursery();
+ let ledge=ledgeModels();
  const coats={},charts=makeStudies(coats,map=>renderer.initTexture(map));
  charts.catch(()=>{}); // also awaited before the first texture upload
  const w=stage(canvas);
@@ -90,7 +91,7 @@ async function boot(){
  w.arrivals.responders=w.life.portraits.concat(w.arrivals.members);
  w.life.all.push(...w.arrivals.members);
  w.pools=tidepools(w);
- w.benthos=benthos(w);w.jellies=gooseberries(w);
+ w.benthos=benthos(w,await ledge);ledge=null;w.jellies=gooseberries(w);
  w.encounters=encounters(w,den);
  w.prepare();
  await breathe();
@@ -401,7 +402,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.50.0';
+ const VERSION='1.51.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

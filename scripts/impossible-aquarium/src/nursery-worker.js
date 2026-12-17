@@ -2,10 +2,31 @@ import {restoreMesh,storeMesh} from './mesh-store.js';
 import * as T from 'three';
 import {stoneQueries} from './geology.js';
 import {plant} from './coral.js';
+import {maxima} from './maxima.js';
+import {diadema} from './diadema.js';
+
+// Transfer the exact close-up surfaces, including the normals welded
+// across the seams. Computing them during a camera cut can take 100+ ms.
+function ledge(){
+ const buffers=[];
+ function pack(g){
+   const attributes={};
+   for(const [name,a] of Object.entries(g.attributes)){
+     attributes[name]={array:a.array,size:a.itemSize};
+     buffers.push(a.array.buffer);
+   }
+   buffers.push(g.index.array.buffer);
+   return {attributes,index:g.index.array,sphere:g.boundingSphere};
+ }
+ const result=[pack(maxima(true)),pack(diadema(true))];
+ self.postMessage(result,buffers);
+ self.close();
+}
 
 // Ship the shared typed arrays once. Renderer objects, material uniforms and
 // the fan's per-camera selection state belong to the rendering thread.
 self.onmessage=async({data:{mobile,stone,section,layout,revision,skip}})=>{
+ if(section==='ledge')return ledge();
  const key=(mobile?'phone':'desktop')+'-'+(section||'all');
  const saved=skip?null:await restoreMesh(key);
  if(saved?.revision===revision&&saved.rows?.length){

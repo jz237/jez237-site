@@ -163,3 +163,8 @@ node qa/inspect48.mjs '{"dir":"qa/browser-timeline"}'
 ```
 
 The playback log records the frame intervals, selected resolution and tour subject on stalls over 50.1 ms. The browser timeline includes GPU process tasks. The deeper instrumented trace adds overhead. Use the plain playback log for frame rates. The in-player stats track the last 48 hitches in memory. No diagnostic data is sent to a server.
+
+## Ledge models and the continuous macro tour
+
+- Run `node qa/ledge51.mjs '{"dir":"qa/ledge"}'` after the standalone build. Chrome compares both high-detail meshes delivered by the worker with the models built locally. Every vertex attribute, index and bounding radius must match.
+- Run `node qa/loop50.mjs '{"dir":"qa/loop","duration":241,"views":["tiny"]}'` for a full cycle at 1920 × 1080. The test saves cumulative statistics every 900 frames and the final results at the end.

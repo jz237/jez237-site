@@ -101,9 +101,28 @@ function reunite([base,branches]){
  return {cached:base.cached&&branches.cached,rows:nodes.map(x=>x.row),items:base.items,sites:base.sites,order};
 }
 
+function workerSource(){return URL.createObjectURL(new Blob([REEF_WORKER],{type:'text/javascript'}))}
+
+// Build the two dense foreground animals while the limestone is loading.
+// No extra download. A worker failure uses the same builders at setup.
+export async function ledgeModels(){
+ if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return null;
+ const url=workerSource();
+ try{
+   const pair=await task(url)({section:'ledge'});
+   if(pair?.length!==2)return null;
+   return pair.map(({attributes,index,sphere})=>{
+     const g=new T.BufferGeometry();
+     for(const [key,a] of Object.entries(attributes))g.setAttribute(key,new T.BufferAttribute(a.array,a.size));
+     g.setIndex(new T.BufferAttribute(index,1));
+     g.boundingSphere=new T.Sphere(v().copy(sphere.center),sphere.radius);
+     return g;
+   });
+ }catch{return null}finally{URL.revokeObjectURL(url)}
+}
 export function nursery(){
  if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return ()=>null;
- const url=URL.createObjectURL(new Blob([REEF_WORKER],{type:'text/javascript'}));
+ const url=workerSource();
  const base=task(url);
  return (w,stone)=>{
    const mobile=w.mobile,layout=plots.both||(mobile?plots.phone:plots.desk);

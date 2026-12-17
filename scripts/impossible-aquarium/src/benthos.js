@@ -21,7 +21,7 @@ const attributes=/*glsl*/`
  varying vec4 A,H;
  varying vec3 P,N;
 `;
-function resident(w,base,name,model,action,surface,uniforms){
+function resident(w,base,name,model,action,surface,uniforms,prepared){
  const mat=new T.ShaderMaterial({
    uniforms:{...w.U,...uniforms},side:T.DoubleSide,
    vertexShader:common+lens+attributes+`
@@ -45,17 +45,18 @@ function resident(w,base,name,model,action,surface,uniforms){
  const far=model(false),body=put(w.land,far,mat,name);
  body.position.copy(base.origin);body.quaternion.setFromRotationMatrix(base.basis);
  body.updateMatrix();body.matrixAutoUpdate=false;
- let near;
+ const near=prepared||model(true);
  function detail(camera,secondary){
    const d=camera.position.distanceToSquared(base.origin);
-   if(!secondary&&d<1.37)body.geometry=near??=model(true);
+   if(!secondary&&d<1.37)body.geometry=near;
    else if(d>2.49)body.geometry=far;
  }
- return {...base,body,detail};
+ return {...base,body,near,detail};
 }
-export function benthos(w){
- const clam=resident(w,ledge(w.reef,3135,-.132,-.023,.004),'Maxima clam',maxima,fold,iridescence,maximaUniforms(w));
- const urchin=resident(w,ledge(w.reef,20976,.171,.002,-.004),'Long-spined sea urchin',diadema,bristle,obsidian,{});
+export function benthos(w,models){
+ w.ledgeWorker=!!models;
+ const clam=resident(w,ledge(w.reef,3135,-.132,-.023,.004),'Maxima clam',maxima,fold,iridescence,maximaUniforms(w),models?.[0]);
+ const urchin=resident(w,ledge(w.reef,20976,.171,.002,-.004),'Long-spined sea urchin',diadema,bristle,obsidian,{},models?.[1]);
  const light=clam.point(0,.094,0).addScaledVector(w.U.sun.value,.7);
  function view(id,s=.5){
    const c=clam.point,d=urchin.point;

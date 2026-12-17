@@ -315,6 +315,19 @@ export function stage(canvas,{test=false}={}){
      }
      sand.count=grains;
      api.garden?.shelves.warm(renderer,lens);
+     // Upload both close surfaces with one triangle apiece. Restore the
+     // original geometry before the first visible frame or shadow pass.
+     for(const {body,near} of [api.benthos.clam,api.benthos.urchin]){
+       const far=body.geometry,culled=body.frustumCulled;
+       const {start,count}=near.drawRange;
+       try{
+         body.geometry=near;body.frustumCulled=false;
+         near.setDrawRange(0,3);renderer.render(body,lens);
+       }finally{
+         body.geometry=far;body.frustumCulled=culled;
+         near.setDrawRange(start,count);
+       }
+     }
    }
    renderer.setClearColor(0,0);renderer.setRenderTarget(null);
  }
