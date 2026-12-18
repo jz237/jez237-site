@@ -151,7 +151,20 @@ export class Feet {
   //  - touch-down: a small dip of the body that springs back (heavier animals dip more), and onPlant for
   //    sound, dust and shake.
   // plant: hold standing feet where they are even though it isn't walking (a shake, a rub: the body moves)
-  update(dt, { initial = false, running = false, enabled = true, moving = false, plant = false, turning = 0, phase, speed = 0 } = {}) {
+  update(
+    dt,
+    {
+      initial = false,
+      running = false,
+      enabled = true,
+      moving = false,
+      plant = false,
+      turning = 0,
+      phase,
+      speed = 0,
+      backward = false,
+    } = {},
+  ) {
     // The very first paused frame also needs a solved stance. Settle to the
     // terrain without running the step clock, breathing or impact sounds.
     if (dt <= 0 && !initial) return;
@@ -203,7 +216,7 @@ export class Feet {
       // Separate touchdown and lift-off thresholds keep noisy clip samples from
       // making a stationary foot lift and strike the ground on alternate frames.
       const low = lift < tol * (L.down ? 2.1 : 1.3);
-      let down = low && (!moving || L.vz < (L.down ? 0.11 : 0.025) * H);
+      let down = low && (!moving || (backward ? -L.vz : L.vz) < (L.down ? 0.11 : 0.025) * H);
       let pivotLift = 0,
         stepTarget = null;
       if (inPlace) {
@@ -214,7 +227,7 @@ export class Feet {
         const angle = (turning * (stance * 0.5 + (1 - swing) * (1 - stance))) / cadence;
         const nx = L.neutral.x * ratio,
           nz = L.neutral.z * ratio;
-        const lead = (speed * (stance * 0.5 + (1 - swing) * (1 - stance))) / cadence;
+        const lead = ((backward ? -speed : speed) * (stance * 0.5 + (1 - swing) * (1 - stance))) / cadence;
         const x = root.position.x + Math.cos(h + angle) * nx + Math.sin(h + angle) * nz + Math.sin(h) * lead;
         const z = root.position.z - Math.sin(h + angle) * nx + Math.cos(h + angle) * nz + Math.cos(h) * lead;
         if (!down) {

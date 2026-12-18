@@ -1,6 +1,7 @@
 // Test the generated demo locally with a fresh, non-persistent Playwright profile.
 // node tools/check-life.mjs [--phone] [--channel chrome]
 import { chromium } from 'playwright';
+import { checkVisits } from './check-visits.mjs';
 import { existsSync } from 'node:fs';
 import { extname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -817,6 +818,15 @@ try {
   });
   assert.deepEqual(film, { clips: 24, lost: [], pair: true, caught: true, current: true, hidden: true, restored: true });
   console.log('Documentary frame bounds, family shots, captions and screensaver passed.');
+  await page.goto(origin + '/?paused&view=valley&quality=low&hatch=12&seed=91');
+  await ready();
+  const visits = await page.evaluate(checkVisits);
+  assert.equal(visits.blocked, null);
+  assert.equal(visits.crowded, null);
+  assert.ok(visits.play?.touched > 8 && visits.play.clearance > 0.092, JSON.stringify(visits));
+  assert.ok(visits.bow?.touched > 8 && visits.bow.clearance > 0.28, JSON.stringify(visits));
+  assert.ok(visits.spar?.recoil > 0.045 && visits.spar.windup < 0.02, JSON.stringify(visits));
+  console.log('Calf contact, parent reach, sparring distance and recoil passed.', visits);
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

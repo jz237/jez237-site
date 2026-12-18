@@ -1324,7 +1324,7 @@ class Dino {
       this.keepOffTrunks(dt);
       this.keepInside();
       this.feet.update(dt, { running: this.currentName === 'run', enabled: this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
-        turning:dh/dt, growth:this.grow, phase:this.gaitWave()?.phase, speed:this.speed });
+        turning:dh/dt, growth:this.grow, phase:this.gaitWave()?.phase, speed:this.speed, backward:this.current?.timeScale<0 });
       clearBank(this,dt);
       this.drinkFx(dt);
       this.skinFrame(dt);
@@ -1412,6 +1412,15 @@ class Dino {
   lookTarget(dt) {
     const mod = this.mod;
     let tgt = null;
+    // In a greeting, keep the gaze on the partner. The final bow is
+    // solved against the moving beaks after the gait and neck poses.
+    if(this.soc?.cast && this.state==='social'){
+      const other=this.soc.cast.find(d=>d!==this);
+      if(other) {
+        const a=Math.atan2(other.pos.x-this.pos.x,other.pos.z-this.pos.z)-this.heading;
+        return {yaw:MathUtils.clamp(Math.atan2(Math.sin(a),Math.cos(a)),-.34,.34),pitch:0};
+      }
+    }
     // browsing a lower crown: the neck bows down into it
     if (this.currentName === 'browse' && this.browseDip) return { yaw: 0, pitch: this.browseDip, maxPitch: 1.2 };
     if (this.state === 'sleep' || this.state === 'oneshot' || this.state==='drinking' || this.currentName==='drink') return null;
@@ -3100,7 +3109,10 @@ class Dinosaurs {
       // The long neck reaches above neighbours. Use the hips and the actual
       // shoulder span for collisions, excluding the narrow end of the tail.
       const front = d.feet.frontZ * d.model.scale.x / d.feet.birthScale;
-      const fore = Math.max(d.length * (d.sp.tooBig ? .23 : .32) * d.grow, front + d.bodyRadius() * .4);
+      // A growing Triceratops' frill extends well past its shoulders.
+      // Keep space for it while siblings turn to meet, except at hatching.
+      const nose=d.parent && !d._emerging ? d.front*.767 : 0;
+      const fore = Math.max(d.length * (d.sp.tooBig ? .23 : .32) * d.grow, front + d.bodyRadius() * .4,nose);
       const back = d.length * (d.sp.tooBig ? .17 : .22) * d.grow;
       const fx = Math.sin(d.heading), fz = Math.cos(d.heading);
       return [d.pos.x - fx*back, d.pos.z - fz*back, d.pos.x + fx*fore, d.pos.z + fz*fore];
@@ -3109,7 +3121,7 @@ class Dinosaurs {
     for (let i = 0; i < W.length; i++)
       for (let j = i + 1; j < W.length; j++) {
         const a = W[i], b = W[j];
-        const close = (a.parent === b || b.parent === a || (a.soc && a.soc === b.soc)) ? 0.6 : 1;
+        const close = a.parent === b || b.parent === a ? .6 : a.soc && a.soc===b.soc ? .92 : 1;
         const ra = a.bodyRadius(), rb = b.bodyRadius(), lim = (ra + rb) * close;
         if (Math.abs(a.pos.x - b.pos.x) > a.length + b.length + lim || Math.abs(a.pos.z - b.pos.z) > a.length + b.length + lim) continue;
         const [px, pz, qx, qz] = closestSegSeg(S[i], S[j]);
