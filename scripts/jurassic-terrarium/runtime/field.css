@@ -1,7 +1,7 @@
 body.jt-inside .wg-brand{text-shadow:0 1px 3px #000,0 0 10px #000b}
 body.jt-inside .wg-toasts{visibility:hidden}
 /* Use the weather controls' safe-area insets and fonts. Leave the middle of the scene free. */
-.jt-guide,.jt-entry {
+.jt-guide,.jt-entry,.jt-sighting {
   --warm:var(--accent,#ffda93);
   --quiet:#d5d6c9;
   color:#fff9ed;
@@ -49,6 +49,7 @@ body.jt-inside .wg-toasts{visibility:hidden}
 .jt-item em{margin-left:auto;font:inherit;color:var(--quiet);font-variant-numeric:tabular-nums}
 .jt-item svg{color:var(--quiet);width:14px}
 .jt-hint{padding:5px 8px 7px;color:var(--quiet);font-size:11px;text-align:center}
+#jt-guide:has(.jt-nest) .jt-hint{display:none}
 .jt-strip button{flex:none;min-width:36px;padding:5px}
 .jt-strip button[data-a=details]{text-align:left;flex:1;align-items:flex-start;flex-direction:column;gap:2px;padding:5px 8px}
 .jt-strip span{font-size:11.5px;color:var(--warm)}
@@ -93,3 +94,31 @@ body.jt-saver,body.jt-saver canvas{cursor:none!important}
 .jt-quality select{min-height:39px;border-radius:11px;padding:0 10px;background:#282c26;color:#fff4d8;font:inherit;border:1px solid #f4e6c743;cursor:pointer}
 .jt-quality select:focus-visible{outline:2px solid var(--warm)}
 .jt-quality button{grid-column:1/-1;background:#ecbd5e26;color:var(--warm)}
+
+.jt-guide .jt-nest{width:100%;text-align:left;gap:8px;justify-content:flex-start}
+.jt-nest svg:first-child{color:var(--warm);width:17px;height:17px}
+.jt-nest svg:last-child{margin-left:auto}
+.jt-guide .jt-journal{margin:5px 4px 0;border-top:1px solid #ffebc724}
+.jt-journal summary,.jt-journal label{padding:10px 5px;cursor:pointer}
+.jt-journal label{color:var(--quiet);display:flex;align-items:center;gap:8px}
+.jt-journal input{width:16px;height:16px;margin:0;accent-color:#ecbb73}
+.jt-log{color:var(--quiet);font-size:12px;padding:0 6px 4px}
+.jt-log button,.jt-guide button[data-a=young]{color:var(--warm);text-align:left;justify-content:flex-start;padding:6px 0;width:100%}
+.jt-log button:after{content:'›';margin-left:auto}
+.jt-live{color:#ffedc8;margin:6px 0 9px}
+.jt-sighting{
+  display:flex;left:calc(var(--gut,16px) + var(--sal,0px));top:calc(var(--sat,0px) + var(--gut,16px) + 101px);
+  border-radius:16px;overflow:hidden;max-width:min(335px,calc(100vw - 30px));
+}
+.jt-sighting button{color:inherit;background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 11px;font:inherit;text-align:left}
+.jt-sighting button:is(:hover,:focus-visible){background:#ffffff19}
+.jt-sighting button:focus-visible{outline:2px solid var(--warm);outline-offset:-3px}
+.jt-sighting .jt-jump{font-weight:600;padding-left:14px}
+.jt-sighting b{color:var(--warm);font-weight:600}
+.jt-sighting svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.7;flex:none;width:17px;height:17px}
+.jt-jump svg{color:var(--warm)}
+.jt-sighting [data-a=dismiss]{border-left:1px solid #ffebc72b;color:var(--quiet);min-width:40px}
+.jt-sighting[hidden],body:is(.no-ui,.jt-photo,.jt-saver,.is-drawer-open) .jt-sighting{display:none!important}
+@media (max-height:620px),(max-width:960px){.jt-sighting{top:calc(var(--sat,0px) + 94px)}}
+@media(max-height:480px){.jt-sighting{max-width:min(280px,43vw);left:9px}}
+@media(max-height:480px) and (max-width:580px){.wg-hud:has(.jt-open) .jt-sighting{display:none}}

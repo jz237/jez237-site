@@ -1,3 +1,4 @@
+import { Family } from './family.js';
 import { altitude, alongArc, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
 import { bindSkin, updateDetail } from './detail.js';
@@ -608,13 +609,14 @@ class Dino {
       U.uFlare.value += (flare - U.uFlare.value) * Math.min(1, dt * 10);
       this.flesh(dt);
       // colours through the year (skin.js): the breeding flush in spring, winter's dull coat, a calf's
-      // mottling fading as it grows (over about half an hour)
+      // mottling fading as the horns, tail and frill reach adult proportions
       {
         const le = mod.ctx.modules.life?.env || {};
         this._age = (this._age || 0) + dt;
         const male = this._male ??= rand() < 0.5;
-        U.uColour.value.set((le.spring || 0) * (male ? 1 : 0.65) * (this.parent ? 0 : 1), (le.winter || 0) * 0.85,
-          this.parent ? Math.max(0.15, 1 - this._age / 1800) : 0, 0);
+        const young = this.parent ? 1 - MathUtils.smoothstep(this.k,.22,1) : 0;
+        U.uColour.value.set((le.spring || 0) * (male ? 1 : .65) * (1-young), (le.winter || 0) * .85,
+          young, young);
       }
       // a full belly (feeding.js), going down slowly as it digests
       this.full = Math.max(0, (this.full || 0) - dt / 300);
@@ -1116,7 +1118,7 @@ class Dino {
     const m = this.parent;
     const side = this.followSide ?? (this.followSide = (rand() < 0.5 ? -1 : 1) * (0.5 + rand() * 0.9));
     const a = m.heading + Math.PI + side;
-    const r = m.length * 0.45 + 0.08;
+    const r = m.length * 0.45 + 0.08 + Math.max(0,this.k-.22)*.9 + (this.cohort===2?.18:0);
     const tx = m.pos.x + Math.sin(a) * r, tz = m.pos.z + Math.cos(a) * r;
     const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
     if (d < 0.2) {
@@ -1253,7 +1255,7 @@ class Dino {
   }
 
   finish(dt) {
-    if (this.grow < 1) {
+    if (this.grow < 1 && !this.birth) {
       this.grow = Math.min(1, this.grow + dt / 45);
       this.model.scale.setScalar(S * this.k * this.grow);
     }
@@ -1547,6 +1549,7 @@ class Dino {
 
   act(kind) {
     const mod = this.mod;
+    if (this.leaving) { this.timer=8; return; }
     if (kind === 'wander') {
       let tx, tz;
       if (this.sp.herd) {
@@ -1572,7 +1575,7 @@ class Dino {
     } else if (kind === 'hunt') {
       if ((this.huntCool || 0) > this.mod.clock) return void this.act('wander'); // still smarting from the last standoff
       const prey = mod.walkers
-        .filter((d) => !d.sp.predator && !d.sp.tooBig && !d.parent && d.state !== 'sleep')
+        .filter((d) => !d.sp.predator && !d.sp.tooBig && !d.parent && !d.leaving && d.state !== 'sleep')
         .sort((a, b) => Math.hypot(a.pos.x - this.pos.x, a.pos.z - this.pos.z) - Math.hypot(b.pos.x - this.pos.x, b.pos.z - this.pos.z))[0];
       if (!prey) return void (this.timer = 1);
       this.prey = prey;
@@ -1748,6 +1751,22 @@ class Dino {
 
   // the motion of each, layered on the pose after the bends and feet (bones are restored each frame)
   performFrame(dt) {
+    if (this.parent) {
+      const young = 1 - MathUtils.smoothstep(this.k,.22,1);
+      this.headBone?.scale.multiplyScalar(1 + .085 * young);
+      this.flex.tail[0]?.scale.multiplyScalar(1 - .15 * young);
+    }
+    // Push up from the shell, steady the head, then shake the last fragments free.
+    if (this._emerging > 0) {
+      this._emerging=Math.max(0,this._emerging-dt);
+      const t=1-this._emerging/2.55;
+      const push=1-MathUtils.smoothstep(t,0,.54);
+      this.root.position.y-=this.height*this.grow*.21*push;
+      this.root.rotation.z+=.09*Math.sin(13*t)*(1-t);
+      this.turnBone(this.headBone,'x',push*.27-.18*Math.sin(t*Math.PI));
+      this.turnBone(this.headBone,'y',.16*Math.sin(t*41)*Math.sin(Math.PI*MathUtils.smoothstep(t,.58,.92)));
+      this.turnBone(this.flex.jaw,'x',.21*Math.sin(Math.PI*MathUtils.smoothstep(t,.2,.63)));
+    }
     // drinking: the neck bows on down from its base until the muzzle meets the water (the clip alone
     // stops short for the long-necked), the head tipped back up a little to keep the muzzle level
     if ((this.drinkDip || 0) > 0.005 && this.flex.neck.length) {
@@ -2783,6 +2802,8 @@ class Dinosaurs {
     if (this.nest?.site && mother) {
       this.mother = mother;
       mother.guarding = this.nest;
+      this.family = new Family(this,params,rand);
+      this.family.restore();
     }
     this.ready = true;
     this.guide = new Guide(this, SPECIES);
@@ -2920,18 +2941,26 @@ class Dinosaurs {
   }
 
   // an egg has opened: a Triceratops hatchling climbs out and turns to find its mother
-  hatchling(p, a) {
+  hatchling(p, a, restored=false) {
     const A = this.assets?.triceratops, mother = this.mother;
     if (!A || !mother) return;
     const sp = SPECIES.find((s) => s.id === 'triceratops');
     const d = new Dino(this, sp, A.info, A.gltf, `hatchling${this.dinos.length}`, { scale: 0.22, parent: mother, at: { x: p.x, z: p.z } });
-    d.heading = a;
+    d.prevHeading = d.heading = Math.PI / 2 - a;
     d.state = 'idle';
     d.timer = 1.5 + rand(); // a moment to find its feet
     this.group.add(d.root);
     this.dinos.push(d);
     this.walkers.push(d);
-    this.voice.play('grunt', p, 0.3);
+    this.family?.born(d);
+    d._age=d.youngAge || 0;
+    d.place(0);
+    if(!restored) {
+      d._emerging=2.55;
+      d.timer=2.9+rand();
+      mother._focus={pos:d.root.position,height:.06,until:(this.clock||0)+3.4};
+      this.voice.play('grunt', p, 0.3);
+    }
     if (this.nest.hatched >= this.nest.eggs.length) this.nest.done = true;
   }
 
@@ -3168,6 +3197,7 @@ class Dinosaurs {
     this.paths?.update(dt);
     this.interact?.update(dt);
     this.atmosphere?.update(dt);
+    this.family?.update(dt);
     this.nest?.update(dt, (p, a) => this.hatchling(p, a));
     this.ambience.update(dt, env);
     for (let i = this.timers.length - 1; i >= 0; i--) {

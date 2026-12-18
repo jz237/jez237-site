@@ -1,21 +1,61 @@
+import { Journal } from './journal.js';
 // The guide stays separate from poking and petting. Only an explicit choice starts tracking.
 import { FieldCamera } from './field-camera.js';
 import css from './field.css';
 
 const NAMES = {
-  trex: ['Rook'], triceratops: ['Hazel', 'Flint', 'Cedar', 'Pip', 'Fern', 'Bean'],
-  stegosaurus: ['Ember', 'Ash'], brachiosaurus: ['Willow'], pteranodon: ['Kite', 'Skye'],
+  trex: ['Rook'],
+  triceratops: ['Hazel', 'Flint', 'Cedar', 'Pip', 'Fern', 'Bean'],
+  stegosaurus: ['Ember', 'Ash'],
+  brachiosaurus: ['Willow'],
+  pteranodon: ['Kite', 'Skye'],
 };
 const ACTIONS = {
-  idle:'Looking around', walk:'Walking', turn:'Turning', run:'Running', hunt:'Hunting', flee:'Fleeing',
-  shelter:'Sheltering', sleep:'Sleeping', soak:'Cooling off', drinking:'Drinking', drink:'Drinking',
-  standoff:'Standing guard', graze:'Grazing', rub:'Rubbing', scratch:'Scratching', sniff:'Testing the air',
-  dustbath:'Dust bathing', alert:'On alert', roar:'Roaring', yawn:'Yawning', browse:'Browsing',
-  threat:'Warning the herd', tailswing:'Defending', rest:'Resting', circle:'Circling',
-  dive:'Diving for fish', rejoin:'Climbing', glide:'Gliding', fly:'Flying', perch:'Perched',
-  stalk:'Stalking', scavenge:'Scavenging', guard:'Guarding the herd',
+  idle: 'Looking around',
+  walk: 'Walking',
+  turn: 'Turning',
+  run: 'Running',
+  hunt: 'Hunting',
+  flee: 'Fleeing',
+  shelter: 'Sheltering',
+  sleep: 'Sleeping',
+  soak: 'Cooling off',
+  drinking: 'Drinking',
+  drink: 'Drinking',
+  standoff: 'Standing guard',
+  graze: 'Grazing',
+  rub: 'Rubbing',
+  scratch: 'Scratching',
+  sniff: 'Testing the air',
+  dustbath: 'Dust bathing',
+  alert: 'On alert',
+  roar: 'Roaring',
+  yawn: 'Yawning',
+  browse: 'Browsing',
+  threat: 'Warning the herd',
+  tailswing: 'Defending',
+  rest: 'Resting',
+  circle: 'Circling',
+  dive: 'Diving for fish',
+  rejoin: 'Climbing',
+  glide: 'Gliding',
+  fly: 'Flying',
+  perch: 'Perched',
+  stalk: 'Stalking',
+  scavenge: 'Scavenging',
+  guard: 'Guarding the herd',
 };
 export function activity(d) {
+  if (d._emerging > 0) return 'Hatching';
+  if (d.leaving) return 'Migrating';
+  if (d.soc?.kind) return { spar: 'Sparring', nuzzle: 'Nuzzling', play: 'Playing' }[d.soc.kind] || 'Socializing';
+  if (d.sp.flyer) {
+    if (d.fishHold > 0) return 'Carrying a catch';
+    if (d.state === 'toPerch') return 'Landing';
+    if (d.state === 'takeoff') return 'Taking off';
+    if (d.state === 'perch' && d.perch.act?.kind === 'preen') return 'Preening';
+    if (d.state === 'fly' && d.flapW < 0.15) return 'Gliding';
+  }
   if (d._eating) return 'Feeding';
   if (d.perf?.kind && ACTIONS[d.perf.kind]) return ACTIONS[d.perf.kind];
   if (d.swimming) return 'Swimming';
@@ -25,18 +65,28 @@ export function activity(d) {
   return ACTIONS[d.state] || ACTIONS[d.currentName] || (d.sp.flyer ? 'Soaring' : 'Looking around');
 }
 const paths = {
-  guide:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
-  cameras:'M4 6h4l1.5-2h5L16 6h4q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2 M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
-  feed:'M4 20 15 9 M6 18C0 6 15 6 20 3c0 12-5 18-14 15',
-  focus:'M9 3H3v6m0 6v6h6m6 0h6v-6m0-6V3h-6 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-  close:'M6 6l12 12M18 6 6 18', next:'m9 5 7 7-7 7',
-  enter:'M10 4H4v16h6m-2-8h13m-5-5 5 5-5 5',
+  nest: 'M2 14Q4 21 12 21T22 14Q12 17 2 14 M5 14C2 10 6 4 9 4S14 10 12 15 M13 8Q19 2 20 11L19 14',
+  guide: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+  cameras: 'M4 6h4l1.5-2h5L16 6h4q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2 M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  feed: 'M4 20 15 9 M6 18C0 6 15 6 20 3c0 12-5 18-14 15',
+  focus: 'M9 3H3v6m0 6v6h6m6 0h6v-6m0-6V3h-6 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  close: 'M6 6l12 12M18 6 6 18',
+  next: 'm9 5 7 7-7 7',
+  enter: 'M10 4H4v16h6m-2-8h13m-5-5 5 5-5 5',
 };
-const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
-const modes = { case:'Glass case', valley:'Inside', ground:'Ground level', aerial:'Aerial', track:'Tracking', film:'Documentary', saver:'Screensaver' };
-const tabs = { guide:'Field guide', feed:'Feed', cameras:'Cameras' };
-const stop = el => {
-  for (const ev of ['pointerdown','wheel','click']) el.addEventListener(ev, e => e.stopPropagation());
+const icon = (name) => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
+const modes = {
+  case: 'Glass case',
+  valley: 'Inside',
+  ground: 'Ground level',
+  aerial: 'Aerial',
+  track: 'Tracking',
+  film: 'Documentary',
+  saver: 'Screensaver',
+};
+const tabs = { guide: 'Field guide', feed: 'Feed', cameras: 'Cameras' };
+const stop = (el) => {
+  for (const ev of ['pointerdown', 'wheel', 'click']) el.addEventListener(ev, (e) => e.stopPropagation());
 };
 
 export class Guide {
@@ -49,16 +99,18 @@ export class Guide {
     style.textContent = css;
     document.head.append(style);
     const host = document.querySelector('.wg-hud') || document.body;
-    const el = this.el = document.createElement('section');
+    const el = (this.el = document.createElement('section'));
     el.className = 'wg-panel jt-guide';
-    el.setAttribute('aria-label','Terrarium');
-    el.innerHTML = `<nav aria-label="Terrarium controls">${Object.entries(tabs).map(([k,v]) =>
-        `<button data-tab="${k}" aria-controls="jt-${k}" aria-expanded="false">${icon(k)}${v}</button>`).join('')}</nav>
+    el.setAttribute('aria-label', 'Terrarium');
+    el.innerHTML = `<nav aria-label="Terrarium controls">${Object.entries(tabs)
+      .map(([k, v]) => `<button data-tab="${k}" aria-controls="jt-${k}" aria-expanded="false">${icon(k)}${v}</button>`)
+      .join('')}</nav>
       <div class="jt-scroll">
         <div id="jt-guide" hidden><div class="jt-list"></div><div class="jt-hint">Choose an animal to follow</div></div>
         <div id="jt-feed" hidden></div>
-        <div id="jt-cameras" hidden><div class="jt-views">${Object.entries(modes).map(([k,v]) =>
-          `<button data-view="${k}">${v}</button>`).join('')}</div>
+        <div id="jt-cameras" hidden><div class="jt-views">${Object.entries(modes)
+          .map(([k, v]) => `<button data-view="${k}">${v}</button>`)
+          .join('')}</div>
           <div class="jt-quality">
             <label for="jt-preset">Graphics</label><select id="jt-preset">
               <option value="auto">Automatic</option><option value="low">Performance</option>
@@ -70,86 +122,103 @@ export class Guide {
         <div class="jt-tracking" hidden>
           <div class="jt-strip">
             <button data-a="details" aria-expanded="false" aria-controls="jt-details"><strong></strong><span></span></button>
-            ${Object.entries({next:'Next individual',focus:'Reframe',close:'Stop following'}).map(([k,v]) =>
-              `<button title="${v}" aria-label="${v}" data-a="${k}">${icon(k)}</button>`).join('')}
+            ${Object.entries({ next: 'Next individual', focus: 'Reframe', close: 'Stop following' })
+              .map(([k, v]) => `<button title="${v}" aria-label="${v}" data-a="${k}">${icon(k)}</button>`)
+              .join('')}
           </div>
           <div id="jt-details" hidden></div>
         </div>
         <button data-a="cancel" hidden></button>
       </div>`;
-    const entry = this.entry = document.createElement('button');
+    const entry = (this.entry = document.createElement('button'));
     entry.className = 'wg-panel jt-entry';
-    host.append(el,entry);
+    host.append(el, entry);
     stop(el);
     stop(entry);
-    const preset=el.querySelector('#jt-preset'), apply=el.querySelector('[data-a=apply]');
-    const original=window.__jtBoot?.level || 'auto';
-    preset.value=original;
-    preset.addEventListener('change',()=>{ apply.hidden=preset.value===original; });
-    apply.addEventListener('click',()=>{
-      const url=new URL(location.href);
+    const preset = el.querySelector('#jt-preset'),
+      apply = el.querySelector('[data-a=apply]');
+    const original = window.__jtBoot?.level || 'auto';
+    preset.value = original;
+    preset.addEventListener('change', () => {
+      apply.hidden = preset.value === original;
+    });
+    apply.addEventListener('click', () => {
+      const url = new URL(location.href);
       url.searchParams.delete('skins');
       try {
-        localStorage.setItem('jt-quality',preset.value);
+        localStorage.setItem('jt-quality', preset.value);
         url.searchParams.delete('quality');
-      } catch { url.searchParams.set('quality',preset.value); }
-      url.searchParams.set('view',this.follow?'valley':this.camera.mode);
-      if(url.href===location.href) location.reload();
+      } catch {
+        url.searchParams.set('quality', preset.value);
+      }
+      url.searchParams.set('view', this.follow ? 'valley' : this.camera.mode);
+      if (url.href === location.href) location.reload();
       else location.replace(url.href);
     });
     this.list = el.querySelector('.jt-list');
     this.tracking = el.querySelector('.jt-tracking');
     this.card = el.querySelector('#jt-details');
     this.details = el.querySelector('[data-a=details]');
+    this.journal = new Journal(this, host, icon, stop);
     this.cancel = el.querySelector('[data-a=cancel]');
     entry.addEventListener('click', () => this.view(this.camera.mode === 'case' ? 'valley' : 'case'));
-    el.addEventListener('click', e => {
+    el.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       const { tab, a, view } = b.dataset;
       if (tab) {
         if (tab !== 'feed' && mod.feeding?.kind) mod.feeding.choose(null);
         this.open(this.tab === tab ? '' : tab);
-        if (tab === 'guide') try { localStorage.setItem('jt-guide-closed',this.tab ? '0' : '1'); } catch {}
+        if (tab === 'guide')
+          try {
+            localStorage.setItem('jt-guide-closed', this.tab ? '0' : '1');
+          } catch {}
       }
       if (view) this.view(view);
+      if (a === 'young') this.select(mod.family?.young[0] || mod.mother);
       if (a === 'close') this.release();
       if (a === 'cancel') mod.feeding?.choose(null);
       if (a === 'next') this.cycle(this.follow.sp.id);
-      if (a === 'focus') { this.camera.manual=false; this.camera.reframe(true); }
+      if (a === 'focus') {
+        this.camera.manual = false;
+        this.camera.reframe(true);
+      }
       if (a === 'details') this.expand(this.card.hidden);
     });
     this.render();
     let saved;
-    try { saved=localStorage.getItem('jt-guide-closed'); } catch {}
+    try {
+      saved = localStorage.getItem('jt-guide-closed');
+    } catch {}
     this.open(!matchMedia('(max-width:940px), (max-height:620px)').matches && saved !== '1' ? 'guide' : '');
-    window.addEventListener('keydown', e => {
+    window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || mod.interact?.photo || mod.feeding?.kind) return;
-      if (this.tab) this.open('');
+      if (this.journal.current) this.journal.hide();
+      else if (this.tab) this.open('');
       else if (!this.card.hidden) this.expand(false);
       else if (this.follow) this.release();
     });
   }
 
   open(tab) {
-    this.tab=tab;
+    this.tab = tab;
     for (const b of this.el.querySelectorAll('[data-tab]')) {
       const active = tab === b.dataset.tab;
-      b.setAttribute('aria-expanded',active);
-      this.el.querySelector('#jt-'+b.dataset.tab).hidden=!active;
+      b.setAttribute('aria-expanded', active);
+      this.el.querySelector('#jt-' + b.dataset.tab).hidden = !active;
     }
     this.tracking.hidden = !this.follow || !!tab;
     this.el.querySelector('.jt-scroll').scrollTop = 0;
-    this.el.classList.toggle('jt-open',!!tab);
+    this.el.classList.toggle('jt-open', !!tab);
     this.sync();
   }
 
   sync() {
-    const mode=this.camera.mode;
+    const mode = this.camera.mode;
     const label = mode === 'case' ? 'Enter terrarium' : 'View case';
-    if (this.entry.textContent !== label) this.entry.innerHTML=icon('enter')+label;
-    for(const b of this.el.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed',mode===b.dataset.view);
-    this.el.classList.toggle('jt-following',!!this.follow);
+    if (this.entry.textContent !== label) this.entry.innerHTML = icon('enter') + label;
+    for (const b of this.el.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', mode === b.dataset.view);
+    this.el.classList.toggle('jt-following', !!this.follow);
     this.cancel.hidden = !this.mod.feeding?.kind || this.tab === 'feed';
   }
 
@@ -157,72 +226,102 @@ export class Guide {
     if (this.mod.feeding?.kind) this.mod.feeding.choose(null);
     if (mode === 'track') {
       if (!this.follow) return this.open('guide');
-      this.camera.manual=false;
+      this.camera.manual = false;
       this.camera.reframe(true);
       return this.open('');
     }
     this.open('');
     if (mode === 'film' || mode === 'saver') return this.mod.interact.enterPhoto(mode === 'saver');
-    if(this.follow) this.release(false);
+    if (this.follow) this.release(false);
     this.camera.set(mode);
     this.sync();
   }
 
   render() {
-    const all=this.mod.dinos;
-    this.count=all.length;
-    this.rows=[];
+    const all = this.mod.dinos;
+    this.count = all.length;
+    this.rows = [];
     this.list.replaceChildren();
-    for(const sp of this.species) {
-      const group=all.filter(d=>d.sp.id===sp.id);
-      group.forEach((d,i) => {
-        d.displayName ||= NAMES[sp.id]?.[i] || `${sp.common} ${i+1}`;
-        d.identity ||= sp.id+'-'+i;
+    for (const sp of this.species) {
+      const group = all.filter((d) => d.sp.id === sp.id);
+      group.forEach((d, i) => {
+        d.displayName ||= NAMES[sp.id]?.[i] || `${sp.common} ${i + 1}`;
+        d.identity ||= sp.id + '-' + i;
       });
-      const b=document.createElement('button');
-      b.className='jt-item';
-      b.disabled=!group.length;
-      b.dataset.species=sp.id;
-      b.innerHTML=`<i style="background:${sp.dot}"></i><span><b>${sp.common}</b><small></small></span><em>${group.length>1?'× '+group.length:''}</em>${icon('next')}`;
-      b.addEventListener('click',()=>this.cycle(sp.id));
+      const b = document.createElement('button');
+      b.className = 'jt-item';
+      b.disabled = !group.length;
+      b.dataset.species = sp.id;
+      b.innerHTML = `<i style="background:${sp.dot}"></i><span><b>${sp.common}</b><small></small></span><em>${group.length > 1 ? '× ' + group.length : ''}</em>${icon('next')}`;
+      b.addEventListener('click', () => this.cycle(sp.id));
       this.list.append(b);
-      this.rows.push({group, b, sub:b.querySelector('small')});
+      this.rows.push({ group, b, sub: b.querySelector('small') });
     }
     this.refresh();
   }
 
+  signal(...args) {
+    this.journal.signal(...args);
+  }
+
   refresh() {
-    for (const {group,b,sub} of this.rows) {
-      const active=group.includes(this.follow);
-      const d=active?this.follow:group[0];
-      const label=d ? d.displayName+' · '+activity(d) : this.mod.ready && this.mod.loadDone ? 'Unavailable' : 'Arriving…';
-      if(sub.textContent!==label) sub.textContent=label;
-      b.classList.toggle('on',active);
+    this.journal.update();
+    for (const { group, b, sub } of this.rows) {
+      const active = group.includes(this.follow);
+      const d = active ? this.follow : group[0];
+      const label = d ? d.displayName + ' · ' + activity(d) : this.mod.ready && this.mod.loadDone ? 'Unavailable' : 'Arriving…';
+      if (sub.textContent !== label) sub.textContent = label;
+      b.classList.toggle('on', active);
     }
-    const d=this.follow;
+    const d = this.follow;
     if (d) {
-      const label=activity(d)+(d.parent?' · Young':'');
-      const line=this.details.querySelector('span');
-      if(line.textContent!==label) line.textContent=label;
-      this.el.querySelector('[data-a=next]').hidden=!this.mod.dinos.some(o=>o!==d && o.sp===d.sp);
+      const label = d.isNest ? this.journal.status() : activity(d) + (d.parent ? (d.k > 0.6 ? ' · Juvenile' : ' · Young') : '');
+      if (!this.card.hidden) this.updateCard(d);
+      const line = this.details.querySelector('span');
+      if (line.textContent !== label) line.textContent = label;
+      this.el.querySelector('[data-a=next]').hidden = !this.mod.dinos.some((o) => o !== d && o.sp === d.sp);
     }
   }
 
+  updateCard(d) {
+    const family = this.mod.family;
+    const detail = this.card.querySelector('.jt-live');
+    let text = '';
+    if (d.isNest) {
+      text = family.phase + ' · ' + family.familyLine;
+      const young = family.young[0],
+        go = this.card.querySelector('[data-a=young]');
+      const label = young ? 'Follow ' + young.displayName : 'Follow ' + this.mod.mother.displayName;
+      if (go.textContent !== label) go.textContent = label;
+    } else if (d.generation) {
+      text = 'Generation ' + d.generation + (d.parentName ? ' · Raised by ' + d.parentName : '');
+      if (d === this.mod.mother && family?.young.length)
+        text += ' · Young include ' + family.young.map((y) => y.displayName).join(', ');
+    }
+    if (detail.textContent !== text) detail.textContent = text;
+    detail.hidden = !text;
+  }
+
   cycle(id) {
-    const group=this.mod.dinos.filter(d=>d.sp.id===id);
-    if(group.length) this.select(group[(group.indexOf(this.follow)+1)%group.length]);
+    const group = this.mod.dinos.filter((d) => d.sp.id === id);
+    if (group.length) this.select(group[(group.indexOf(this.follow) + 1) % group.length]);
   }
 
   select(d) {
     if (!d) return;
     if (this.mod.feeding?.kind) this.mod.feeding.choose(null);
     if (!d.displayName) this.render();
-    this.follow=d;
+    if (this.journal.current?.target === d) this.journal.hide();
+    this.follow = d;
     this.camera.follow(d);
-    const sp=d.sp;
-    this.details.querySelector('strong').textContent=d.displayName+' · '+sp.common;
-    this.details.title='Show or hide species details';
-    this.card.innerHTML=`<div class="jt-latin">${d.info.name}</div><div class="jt-era">${sp.era}</div>
+    const sp = d.sp;
+    this.details.querySelector('strong').textContent = d.isNest ? 'Triceratops nest' : d.displayName + ' · ' + sp.common;
+    this.details.title = 'Show or hide species details';
+    this.card.innerHTML = d.isNest
+      ? `<div class="jt-latin">The family line</div><div class="jt-live"></div>
+      <div>${this.mod.family.canSave ? 'This family grows while you watch. Its progress stays in this browser.' : 'This family grows while you watch.'}</div>
+      <button data-a="young"></button>`
+      : `<div class="jt-live"></div><div class="jt-latin">${d.info.name}</div><div class="jt-era">${sp.era}</div>
       <dl><dt>Size</dt><dd>${sp.size}</dd><dt>Weight</dt><dd>${sp.mass}</dd><dt>Diet</dt><dd>${sp.diet}</dd></dl>
       <div>${sp.fact}</div>`;
     this.expand(false);
@@ -231,15 +330,19 @@ export class Guide {
   }
 
   expand(show) {
-    this.card.hidden=!show;
-    this.details.setAttribute('aria-expanded',show);
+    this.card.hidden = !show;
+    if (show && this.follow) this.updateCard(this.follow);
+    this.details.setAttribute('aria-expanded', show);
   }
 
-  release(restore=true) {
-    this.follow=null;
+  release(restore = true) {
+    this.follow = null;
     this.expand(false);
     if (restore) this.camera.set(this.camera.returnMode || 'case');
-    else { this.camera.animal=null; this.camera.mode='valley'; }
+    else {
+      this.camera.animal = null;
+      this.camera.mode = 'valley';
+    }
     this.open('');
     this.refresh();
   }
@@ -247,9 +350,9 @@ export class Guide {
   update(dt) {
     this.camera.update(dt);
     if (this.count !== this.mod.dinos.length) this.render();
-    this.wait=(this.wait||0)-dt;
-    if(this.wait<=0) {
-      this.wait=.4;
+    this.wait = (this.wait || 0) - dt;
+    if (this.wait <= 0) {
+      this.wait = 0.4;
       this.refresh();
     }
   }

@@ -11,7 +11,7 @@ import { Vector3 } from 'three';
 const angTo = (a, b) => Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // free to join a scene: standing about, or just ambling (a calf trotting after its mother, a wander)
-const free = (d) => d.root.visible && !d.perf && !d.rally && !d.swimming && d.inWater < 0.2 &&
+const free = (d) => !d.leaving && !d._emerging && d.root.visible && !d.perf && !d.rally && !d.swimming && d.inWater < 0.2 &&
   (d.state === 'idle' || (d.state === 'walk' && d.gait !== 'run' && !d._trailWalk && (!d.parent || d.parent.state !== 'flee')));
 const _v = new Vector3();
 
