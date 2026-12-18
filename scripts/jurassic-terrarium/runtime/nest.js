@@ -50,6 +50,9 @@ export class Nest {
       // the front half of the case, where it is easy to see
       const x = (rand() * 2 - 1) * 5.5,
         z = 0.2 + rand() * 2.0;
+      // Leave the open west meadow to passing herds where a quieter
+      // sheltered bank is available for the nest.
+      if (tries < 2200 && x < -3.95) continue;
       const h = T.height(x, z);
       if (h < 0.06 || h > 0.9 || T.slope(x, z) > 0.1) continue;
       if (Math.max(T.lakeMask(x, z), T.riverMask(x, z)) > 0.02) continue;

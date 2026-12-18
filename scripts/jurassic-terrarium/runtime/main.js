@@ -38,6 +38,7 @@ import { clearWoodland } from './sight.js';
 import { tailEnd, bendTail, clearTail, tailPressure } from './tail.js';
 import { carryPortion } from './portion.js';
 import { grazePose, leanForLeaf, cropLeaf } from './graze.js';
+import { rangeWalk } from './range.js';
 import { nearFronds } from './fern-site.js';
 import { chewLeaf } from './fodder.js';
 import { braceMeal, mealPose, besideMeal } from './meal.js';
@@ -374,7 +375,7 @@ class Dino {
       ([k]) => k === 'wander' || k === 'drink' || k === 'trail' || PERFORM.has(k) || (k === 'hunt' && prey) || this.actions[k],
     );
     // a hot, sunny day: off to cool off in the water or the mud (cooling.js)
-    if (this.mod.cooling?.hot() && !this.parent && !this._cooled) opts.push(['cool', 3]);
+    if (this.mod.cooling?.hot() && !this.parent && !this._cooled) opts.push(['cool', 1.26 + (this.mod.ecology.heat || 0)]);
     this.mod.ecology?.weigh(this,opts);
     let tot = opts.reduce((a, [, w]) => a + w, 0);
     let r = rand() * tot;
@@ -778,7 +779,7 @@ class Dino {
     const d = this.mod.den;
     // Leave room under the arch for the whole sweep of the snout and
     // the balancing tail as the animal turns to face outwards.
-    if (!this.goTo(d.inside.x, d.z + d.hz * .27, () => {
+    if (!this.goTo(d.inside.x, d.z + d.hz * .079, () => {
       this.state = 'turn';
       this.turnThen = () => settle(this,1.2);
       this.turnTo = 0; // face +z: out of the mouth, towards the glass
@@ -1592,23 +1593,7 @@ class Dino {
     const mod = this.mod;
     if (this.leaving) { this.timer=8; return; }
     if (kind === 'wander') {
-      let tx, tz;
-      if (this.sp.herd) {
-        // stay with the herd: aim near the herd's centre
-        const mates = mod.dinos.filter((d) => d.sp.id === this.sp.id && !d.parent);
-        const cx = mates.reduce((a, d) => a + d.pos.x, 0) / mates.length;
-        const cz = mates.reduce((a, d) => a + d.pos.z, 0) / mates.length;
-        const rex = mod.predator, wary = rex && !this.sp.predator && rex.state !== 'sleep';
-        const t = this.layer.randomOpen(rand, (x, z) => this.clearOfGlass(x, z) && Math.hypot(x - cx, z - cz) < 1.6 + rand() * 1.5 && !(wary && Math.hypot(x - rex.pos.x, z - rex.pos.z) < 2.2));
-        (tx = t.x), (tz = t.z);
-      } else {
-        const t = this.layer.randomOpen(rand, (x, z) => {
-          const d = Math.hypot(x - this.pos.x, z - this.pos.z);
-          return d > 1.5 && d < 6 && this.clearOfGlass(x, z);
-        });
-        (tx = t.x), (tz = t.z);
-      }
-      if (!this.goTo(tx, tz, null, !this.sp.noRun && rand() < 0.08 ? 'run' : 'walk')) this.timer = 1;
+      if (!rangeWalk(this, rand)) this.timer = 1;
     } else if (kind==='graze' && mod.ecology.forage(this)) {
       return;
     } else if (kind === 'cool') {
@@ -1700,7 +1685,7 @@ class Dino {
         const d = Math.hypot(x - this.pos.x, z - this.pos.z);
         if (!best || d < best.d) best = { li, i, d };
       }));
-      if (!best || best.d > 3.5) return false;
+      if (!best || best.d > 1.37) return false;
       const line = lines[best.li];
       let dir = rand() < 0.5 ? 1 : -1;
       if (best.i + dir < 0 || best.i + dir >= line.length) dir = -dir;
@@ -1721,7 +1706,15 @@ class Dino {
         const mates = this.mod.dinos.filter((d) => d !== this && d.sp.id === this.sp.id && !d.parent);
         mates.forEach((m, k) =>
           this.mod.later((k + 1) * (2.2 + rand() * 0.8), () => {
-            if ((m.state === 'idle' || m.state === 'walk') && !m.guarding) m.walkTrail(pts);
+            if (
+              m.state === 'idle' &&
+              !m.guarding &&
+              !m._eating &&
+              !m._sprig &&
+              !m.soc &&
+              Math.hypot(m.pos.x - pts[0].x, m.pos.z - pts[0].z) < 1.84
+            )
+              m.walkTrail(pts);
           }));
       }
     }
@@ -2172,18 +2165,20 @@ class Flyer {
     for (const clip of gltf.animations) this.actions[clip.name] = this.mixer.clipAction(closeCycle(clip));
     const box = mod.ctx.box;
     this.box = box;
-    this.rx = 2.0 + rand() * 1.6;
-    this.rz = 1.2 + rand() * 1.0;
-    this.c = new Vector3((rand() - 0.5) * 2, 0, (rand() - 0.5) * 1.2);
-    this.cGoal = this.c.clone();
-    this.a = rand() * Math.PI * 2;
+    // Launch over different slopes. Each flyer follows its own broad
+    // circuit with an overlapping stretch of sky over the pool.
     this.lane = idx === 0 ? 1 : -1;
+    this.rx = 3.68 + rand() * 1.12;
+    this.rz = 1.67 + rand() * 0.89;
+    this.c = new Vector3(-this.lane * 2.13 + (rand() - 0.5) * 0.83, 0, (rand() - 0.5) * 0.68);
+    this.cGoal = this.c.clone();
+    this.a = (idx === 0 ? 2.44 : 1.1) + (rand() - 0.5) * 0.55;
     this.dir = this.lane;
     this.glideT = 1.5 + rand() * 8;
     this.beat = .46 + rand() * .15;
     this.velocity = new Vector3();
     this.speed = 0.7 + rand() * 0.15;
-    this.alt = 3.58 + this.lane * .31 + (rand() - .5) * .38;
+    this.alt = 3.46 + this.lane * 0.24 + (rand() - 0.5) * 0.38;
     this.pos = new Vector3();
     this.prev = new Vector3();
     this.retarget = 8 + rand() * 10;
@@ -2377,7 +2372,7 @@ class Flyer {
     this.retarget -= dt;
     if (this.retarget < 0) {
       this.retarget = 10 + rand() * 14;
-      this.cGoal.set((rand() - 0.5) * 3.5, 0, (rand() - 0.5) * 1.6);
+      this.cGoal.set(-this.lane * 2.33 + (rand() - 0.5) * 2.06, 0, (rand() - 0.5) * 1.37);
       this.alt = 3.5 + this.lane * .29 + (rand() - .5) * .78;
     }
     if (this.state === 'fly') {
@@ -2755,7 +2750,7 @@ class Dinosaurs {
       return null; // the first: here
     }
     const lead = h.taken[0];
-    if (Math.hypot(d.pos.x - lead.x, d.pos.z - lead.z) > 16) return null;
+    if (Math.hypot(d.pos.x - lead.x, d.pos.z - lead.z) > 3.24) return null;
     const gap = Math.max((d.sp.bodyR ?? 0.15) * d.k * 2.8, d.length * 0.36), sx = Math.cos(h.face), sz = -Math.sin(h.face);
     for (let k = 1; k <= 6; k++)
       for (const side of [1, -1]) {

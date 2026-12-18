@@ -10,15 +10,15 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const approach = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const FAN = [0, 0.32, -0.32, 0.68, -0.68, 1.12, -1.12, 1.54, -1.54, 1.94, -1.94];
 const ranges = {
-  trex: [[4.5, 0.78, -1.18]],
+  trex: [[7.04, 1.19, -1.25]],
   triceratops: [
     [-5, 1, 0.3],
-    [-1.35, 1.72, 1.29],
-    [-3.75, -0.65, 1.02],
+    [-7.29, 1.47, 1.18],
+    [-4.39, 2.67, 1.53],
   ],
   stegosaurus: [
-    [1.25, -0.58, -1.3],
-    [2.72, -0.64, -1.55],
+    [1.83, 0.45, -1.18],
+    [4.49, 0.78, -1.26],
   ],
   brachiosaurus: [[-0.77, -0.57, 1.43]],
 };
@@ -78,6 +78,9 @@ export function startingPlace(d, index, reserved = d.mod.walkers || []) {
       const heading = h0 + offset,
         fx = Math.sin(heading),
         fz = Math.cos(heading);
+      // Favour a three-quarter view on the outer shelves, where the
+      // sightline from the front pane is quite oblique.
+      if (Math.abs(x) > 3.6) cost += Math.max(0, 0.75 - Math.abs(Math.sin(heading + Math.atan2(x, 20 - z)))) * 1.27;
       for (const u of [-0.36, -0.18, 0.16, 0.32, 0.46]) {
         const px = x + fx * u * d.length,
           pz = z + fz * u * d.length;

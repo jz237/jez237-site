@@ -205,7 +205,7 @@ export class Guide {
     try {
       saved = localStorage.getItem('jt-guide-closed');
     } catch {}
-    this.open(!matchMedia('(max-width:940px), (max-height:620px)').matches && saved !== '1' ? 'guide' : '');
+    this.open(!matchMedia('(max-width:940px), (max-height:620px)').matches && saved === '0' ? 'guide' : '');
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || mod.interact?.photo || mod.feeding?.kind) return;
       if (this.expanded) {

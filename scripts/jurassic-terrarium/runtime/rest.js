@@ -71,7 +71,11 @@ function suitability(d, x, z, a) {
 function bedHeading(d, x, z, preferred) {
   let heading = preferred,
     best = Infinity;
-  for (const offset of [0, 0.63, -0.63, 1.29, -1.29, 2.13, -2.13, Math.PI]) {
+  // The flat floor can continue under the walls. Keep the resting jaw
+  // inside the arch instead of turning into the slightly flatter rock.
+  const den = d.sp.den && Math.abs(x - d.mod.den.x) < d.mod.den.hx * 0.7 && Math.abs(z - d.mod.den.z) < d.mod.den.hz * 0.8;
+  if (den) preferred = Math.atan2(d.mod.den.x - x, 1.46);
+  for (const offset of den ? [0, 0.19, -0.19] : [0, 0.63, -0.63, 1.29, -1.29, 2.13, -2.13, Math.PI]) {
     const a = preferred + offset;
     const score = suitability(d, x, z, a) + Math.abs(offset) * 0.16;
     if (score < best) {

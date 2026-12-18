@@ -1,3 +1,4 @@
+import { pressure, wantsRoom, rangeWalk } from './range.js';
 import { calfProfile } from './individual.js';
 import { settle } from './rest.js';
 // Small, local decisions for the residents. A memory is a place and a time, not
@@ -186,9 +187,10 @@ export class Ecology {
       const k = entry[0];
       if (k === 'hunt') entry[1] *= hunger * hunger * 2.45 * travel * (b.energy < 0.24 ? 0.04 : 1);
       if (k === 'graze' || k === 'browse') entry[1] *= 0.12 + hunger * hunger * 3.2;
-      if (k === 'drink') entry[1] *= 0.03 + Math.pow(1 - b.water, 2) * 6.8;
+      if (k === 'drink') entry[1] *= 0.025 + Math.pow(1 - b.water, 3) * 9.3;
       if (k === 'alert' || k === 'threat') entry[1] *= 0.32 + b.alert * 2.2 + b.bold * 0.37;
-      if (k === 'wander' || k === 'trail') entry[1] *= travel * (0.54 + b.curious) * (0.92 - this.storm * 0.48);
+      if (k === 'wander' || k === 'trail')
+        entry[1] *= (k === 'trail' ? 0.61 : 1.22) * travel * (0.54 + b.curious) * (0.92 - this.storm * 0.48);
       if (k === 'yawn') entry[1] *= 0.52 + (1 - b.energy) * 2.6;
       if (k === 'cool') entry[1] *= 1 + 0.6 * this.heat;
       if (k === 'dustbath') entry[1] *= 1 - this.rain;
@@ -254,11 +256,24 @@ export class Ecology {
         return true;
       }
     }
+    // Once immediate needs are met, prefer vacant ground to converging
+    // on the same crossing. Keep calves with their mother.
+    if (wantsRoom(d, this.t) && rangeWalk(d, this.rand, true)) {
+      this.intent(d, d.sp.predator ? 'Patrolling' : 'Exploring', 14);
+      return true;
+    }
     const lead = this.leaders.get(d.sp.id);
-    if (d.sp.herd && lead && lead !== d && gap(lead.pos, d.pos) > 2.8 && this.rand() < b.social * 0.8) {
+    if (
+      d.sp.herd &&
+      lead &&
+      lead !== d &&
+      gap(lead.pos, d.pos) > 5.17 &&
+      gap(lead.pos, b.home) < 4.1 &&
+      this.rand() < b.social * 0.44
+    ) {
       const a = lead.heading + Math.PI + (b.temper - 0.5) * 1.6;
       const t = d.layer.nearestOpen(lead.pos.x + Math.sin(a) * 1.45, lead.pos.z + Math.cos(a) * 1.45);
-      if (t && d.goTo(t.x, t.z)) {
+      if (t && pressure(d, t.x, t.z) < 1.7 && d.goTo(t.x, t.z)) {
         this.intent(d, 'Rejoining ' + lead.displayName, 19);
         return true;
       }
@@ -302,7 +317,9 @@ export class Ecology {
         x = p.x - Math.sin(dir) * reach,
         z = p.z - Math.cos(dir) * reach;
       if (!d.layer.walkable(x, z) || !d.clearOfGlass(x, z)) continue;
-      best = score;
+      const total = score + pressure(d, x, z) * 0.44;
+      if (total >= best) continue;
+      best = total;
       target = { p, x, z, seen };
     }
     if (!target) return false;

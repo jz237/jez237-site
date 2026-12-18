@@ -779,6 +779,16 @@ export class FieldCamera {
         this.trackedSize = d.length;
       }
       if (!this.manual && !this.reduced && this.atDen !== this.atEntrance(d)) this.reframe();
+      if (this.atDen && this.portrait && !this.manual && !this.reduced) {
+        // Follow the safe part of the entrance as Rook rounds either
+        // post. Waiting for a ray to hit the jamb leaves the lens inside
+        // stone for half a stride during the turn.
+        const h = this.landmarksOf(d).head;
+        const exit = Math.atan2(this.mod.den.x - h.x, Math.max(0.69, this.mod.den.mouth.z - h.z + 0.14));
+        const lead = turn(exit, r.goal.theta);
+        const band = clamp(0.57 + (h.z - this.mod.den.mouth.z) * 0.315, 0.19, 0.53);
+        r.goal.theta += clamp(lead - clamp(lead, -band, band), -dt * 2.1, dt * 2.1);
+      }
       if (d.sp.flyer) this.flight.update(this, d, dt);
       else if (this.portrait) {
         // Follow translation quickly enough to keep a running animal framed.

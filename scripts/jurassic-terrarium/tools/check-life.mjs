@@ -84,6 +84,20 @@ try {
   await page.goto(origin + '/?quality=low&view=valley&paused');
   await ready();
   assert.equal((await status()).count, 9);
+  const ranges = await page.evaluate(() => {
+    const m = window.__dinos;
+    const ground = m.walkers.filter((d) => !d.parent && d.root.visible).map((d) => d.pos.x);
+    const sky = m.dinos.filter((d) => d.sp.flyer).map((d) => d.pos.x);
+    const width = 2 * m.ctx.box.halfW;
+    return {
+      left: Math.min(...ground) / width,
+      right: Math.max(...ground) / width,
+      zones: new Set(ground.map((x) => Math.floor((x / width + 0.5) * 6))).size,
+      flight: (Math.max(...sky) - Math.min(...sky)) / width,
+    };
+  });
+  assert.ok(ranges.left < -0.32 && ranges.right > 0.32 && ranges.zones >= 4, 'Both meadows should be in use on arrival');
+  assert.ok(ranges.flight > 0.27, 'The two flyers should launch over separate slopes');
   const arrival = await page.evaluate(() => {
     const screen = document.querySelector('#veil');
     return {

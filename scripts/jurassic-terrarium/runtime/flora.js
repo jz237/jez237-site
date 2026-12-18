@@ -57,6 +57,7 @@ export class Flora {
     this.obstacles = []; // {x, z, r} trunks for the dinosaurs' route finder
     this.placements = {};
     this.plan();
+    this.meadows();
     for (const group of Object.values(this.placements))
       for (const p of group) p.y = groundY(ctx, p.x, p.z);
     // trunks, for the animals' bodies to keep off: the stem's radius at the foot and the height where the
@@ -82,6 +83,43 @@ export class Flora {
       const cx = c.trees.reduce((s, t) => s + t.x, 0) / c.trees.length, cz = c.trees.reduce((s, t) => s + t.z, 0) / c.trees.length;
       const r = Math.max(...c.trees.map((t) => Math.hypot(t.x - cx, t.z - cz))) + 0.06;
       this.trunks.push({ x: cx, z: cz, r, y0: -9, crownY: -9, kind: 'stand' });
+    }
+  }
+
+  // Keep open approaches on either side of the lake. The high forest
+  // stays behind these clearings. Along the near rim, short fern banks
+  // leave a sightline over the leaves to the resident animals. Shape
+  // the existing layout without rerolling the rest of the landscape.
+  meadows() {
+    const P = this.placements;
+    const opening = (x, z) => {
+      const u = x + z * 0.116;
+      const west = Math.hypot((u + 5.87) / 2.48, (z - 2.53) / 1.42);
+      const east = Math.hypot((u - 6.68) / 1.99, (z - 1.55) / 1.83);
+      return Math.min(west, east);
+    };
+    const clear = new Set();
+    for (const kind of ['treefern', 'cycad', 'araucaria', 'ginkgo', 'redwood']) {
+      P[kind] = P[kind].filter((p) => {
+        const k = opening(p.x, p.z);
+        if (k > 1.07) return true;
+        if (k > 0.91 && !p.wantTop) {
+          p.scale *= 0.43 + (0.51 * (k - 0.91)) / 0.16;
+          return true;
+        }
+        clear.add(p.x + ',' + p.z);
+        return false;
+      });
+    }
+    this.obstacles = this.obstacles.filter((p) => !clear.has(p.x + ',' + p.z));
+    for (const stand of this.stands || []) stand.trees = stand.trees.filter((p) => !clear.has(p.x + ',' + p.z));
+    for (const kind of ['fern', 'fernlet', 'redplant']) {
+      for (const p of P[kind]) {
+        const r = opening(p.x, p.z);
+        if (r > 1.16) continue;
+        const t = Math.max(0, Math.min(1, (r - 0.38) / 0.78));
+        p.scale *= (kind === 'fern' ? 0.47 : 0.72) + (kind === 'fern' ? 0.53 : 0.28) * t * t * (3 - 2 * t);
+      }
     }
   }
 
