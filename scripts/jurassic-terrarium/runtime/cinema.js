@@ -4,7 +4,7 @@
 //     less saturated at night; flat and cool under rain;
 //   - the vignette deepens towards night and while the camera follows an animal.
 // The grade's uniforms are patched into the page (tools/build-page.mjs). (The depth of field tried in
-// v1.46 is gone: it blurred badly while zooming. Weatherglass's own soft focus is untouched.)
+// v1.46 is gone: it blurred badly while zooming. Soft focus belongs to the miniature in its case.)
 import { Vector3 } from 'three';
 
 const _v = new Vector3();
@@ -14,7 +14,7 @@ const LOOKS = {
   dawn: [0.95, 0.14, [0.01, 0.015, 0.05], [0.06, 0.035, 0.03]],
   golden: [1.22, 0.3, [-0.03, 0.012, 0.045], [0.1, 0.045, -0.05]],
   dusk: [1.05, 0.26, [0.03, -0.012, 0.07], [0.09, 0.02, 0.02]],
-  night: [0.72, 0.28, [-0.015, 0.005, 0.06], [-0.02, 0.01, 0.04]],
+  night: [0.83, 0.174, [-0.006, 0.006, 0.043], [-0.02, 0.01, 0.04]],
   rain: [0.75, 0.1, [-0.008, 0.008, 0.028], [-0.012, 0.0, 0.02]],
 };
 
@@ -32,6 +32,12 @@ export class Cinema {
   update(dt) {
     if (!this.on || !this.post?.grade) return;
     const sub = this.mod.guide?.follow || null;
+    // The tilt-shift pass blurs wingtips and muzzles near the frame edge.
+    // Preserve the adaptive renderer's preference for the display case.
+    if (this.post.tiltX && this.post.tiltY) {
+      const allow = this.mod.guide?.camera?.mode === 'case' && !sub;
+      this.post.tiltX.enabled=this.post.tiltY.enabled=allow && !!this.post.caseTilt;
+    }
     // the grade for the hour and the weather
     const e = this.ctx.modules.life?.env || {};
     const t = this.ctx.world.timeOfDay ?? 0.5;
@@ -60,7 +66,7 @@ export class Cinema {
     U.uGCon.value += (con - U.uGCon.value) * k;
     U.uGShadow.value.lerp(_v.set(sh[0], sh[1], sh[2]), k);
     U.uGHigh.value.lerp(_v.set(hi[0], hi[1], hi[2]), k);
-    const vig = 0.26 + 0.14 * night + 0.05 * tw + (sub ? 0.06 : 0);
+    const vig = 0.225 + 0.088 * night + 0.041 * tw + (sub ? 0.03 : 0);
     U.uVignette.value += (vig - U.uVignette.value) * k;
   }
 }

@@ -2,6 +2,7 @@ import { stoneSurface } from './stone.js';
 import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
 import { Ecology } from './ecology.js';
 import { Family } from './family.js';
+import { depthLight } from './light-depth.js';
 import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
 import { altitude, alongArc, clearDescent, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
@@ -2507,6 +2508,7 @@ class Dinosaurs {
     this.aquatic = params.get('aquatic') === '0' ? null : new Aquatic(ctx, rand);
     this.ground = params.get('ground') === '0' ? null : new GroundCover(ctx, this.flora, rand);
     this.rocks = params.get('rocks') === '0' ? null : new Rocks(ctx, rand, { den: this.den });
+    depthLight(ctx);
     const {renderer,scene,camera,post}=this.ctx;
     this.warm=async(subject=scene)=>{
       if(params.has('noWarm') || !renderer.extensions.has('KHR_parallel_shader_compile')) return;

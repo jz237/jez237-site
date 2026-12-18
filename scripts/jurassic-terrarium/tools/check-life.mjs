@@ -501,6 +501,36 @@ try {
     assert.ok(thunder.done && thunder.deck);
   }
   console.log('Storm light, shared cloud volume and reduced motion passed.');
+  // Changing the viewport can recreate either side of the composer.
+  // The mist must still see the scene depth, including at the low tier.
+  for (const mode of ['valley', 'case']) {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await page.evaluate((mode) => window.__dinos.guide.view(mode), mode);
+    await page.waitForFunction(
+      ({ mode, width }) => {
+        const m = window.__dinos,
+          c = m.ctx;
+        const U = c.modules.sky.atmosphere.mesh.material.uniforms;
+        const depth = U.uValleyDepth.value;
+        const canvas = c.renderer.domElement;
+        return (
+          innerWidth === width &&
+          Math.abs(canvas.width / canvas.height - innerWidth / innerHeight) < 0.02 &&
+          U.uDepthReady.value === 1 &&
+          depth?.isDepthTexture &&
+          depth.image.width === canvas.width &&
+          depth.image.height === canvas.height &&
+          m.atmosphere.group.visible === (mode === 'case') &&
+          (mode === 'case' || (!c.post.tiltX.enabled && !c.post.tiltY.enabled))
+        );
+      },
+      { mode, width: size.height },
+      { timeout: 15000 },
+    );
+    assert.equal(await page.evaluate(() => window.__wg.ctx.renderer.getContext().getError()), 0);
+  }
+  console.log('Light depth, display case and rotated viewport passed.');
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

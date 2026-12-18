@@ -2,8 +2,19 @@
 // lenses and a few real spot lights that pool warm light on the jungle. They are always on, a little
 // brighter as the room darkens, so the case reads like a lit exhibit at dusk and at night.
 import {
-  Group, Mesh, CylinderGeometry, CircleGeometry, MeshStandardMaterial, MeshBasicMaterial, SpotLight, Object3D,
-  Color, Sprite, SpriteMaterial, CanvasTexture, AdditiveBlending,
+  Group,
+  Mesh,
+  CylinderGeometry,
+  CircleGeometry,
+  MeshStandardMaterial,
+  MeshBasicMaterial,
+  SpotLight,
+  Object3D,
+  Color,
+  Sprite,
+  SpriteMaterial,
+  CanvasTexture,
+  AdditiveBlending,
 } from 'three';
 
 // a soft warm bloom with a faint four-point star, drawn once
@@ -19,7 +30,10 @@ function haloTexture() {
   g.fillStyle = r;
   g.fillRect(0, 0, 128, 128);
   g.globalCompositeOperation = 'lighter';
-  for (const [w, h] of [[128, 3], [3, 128]]) {
+  for (const [w, h] of [
+    [128, 3],
+    [3, 128],
+  ]) {
     const l = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     l.addColorStop(0, 'rgba(255,230,190,0.5)');
     l.addColorStop(1, 'rgba(255,230,190,0)');
@@ -44,8 +58,13 @@ export class Lamps {
     const lensG = new CircleGeometry(0.085, 20);
     const stem = new CylinderGeometry(0.018, 0.018, 0.36, 8);
     this.haloMat = new SpriteMaterial({
-      map: haloTexture(), color: 0xffffff, blending: AdditiveBlending, depthWrite: false, transparent: true,
-      toneMapped: false, opacity: 0.85,
+      map: haloTexture(),
+      color: 0xffffff,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+      toneMapped: false,
+      opacity: 0.85,
     });
     this.halos = [];
     this.xs = [];
@@ -68,7 +87,7 @@ export class Lamps {
     // a few real lights: shadowless warm spots spread along the row
     this.spots = [];
     for (let i = 0; i < spots; i++) {
-      const x = -box.halfW * 0.6 + (i / Math.max(1, spots - 1)) * box.halfW * 1.2;
+      const x = spots === 1 ? 0 : box.halfW * ((1.2 * i) / (spots - 1) - 0.6);
       const s = new SpotLight(0xffd29a, 0, 14, 0.75, 0.85, 1.2);
       s.position.set(x, y - 0.1, z);
       const t = new Object3D();
@@ -85,8 +104,23 @@ export class Lamps {
     const night = env ? env.night : 0;
     const dusk = env ? Math.max(env.dusk || 0, env.golden || 0) : 0;
     const dark = Math.min(1, night + dusk * 0.5);
-    const want = 7 + 18 * dark;
-    for (const s of this.spots) s.intensity += (want - s.intensity) * Math.min(1, dt * 2);
-    this.haloMat.opacity = 0.55 + 0.4 * dark;
+    // Keep a fixed light count for every material. Inside the valley,
+    // use the same lights as a broad, cool sky fill beneath the canopy.
+    const mode = this.ctx.modules.dinosaurs?.guide?.camera?.mode;
+    const outside = !mode || mode === 'case';
+    const want = outside ? 6.4 + 13 * dark : 3.2 + 2.85 * dark + 1.48 * (env?.storm || 0);
+    const blend = !dt || outside !== this.wasCase ? 1 : 1 - Math.exp(-dt * 3);
+    for (const s of this.spots) {
+      s.color.setHex(outside ? 0xffd29a : 0xb5daff);
+      if (!outside) s.color.lerp(cool, night).lerp(warm, dusk * 0.52);
+      s.angle = outside ? 0.78 : 1.295;
+      s.penumbra = outside ? 0.85 : 0.92;
+      s.intensity += (want - s.intensity) * blend;
+    }
+    this.wasCase = outside;
+    this.haloMat.opacity = 0.42 + 0.28 * dark;
   }
 }
+
+const cool = new Color(0x8cbefa);
+const warm = new Color(0xffdba5);

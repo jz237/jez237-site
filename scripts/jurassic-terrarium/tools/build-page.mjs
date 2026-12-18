@@ -7,6 +7,7 @@
 //   - hold the loading veil until the dinosaurs have loaded (window.__wgHold),
 //   - load dinos.js after the main bundle.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { skylight } from './skylight.mjs';
 import { fronts } from './fronts.mjs';
 import { rapids } from './rapids.mjs';
 import { meadow } from './meadow.mjs';
@@ -140,6 +141,7 @@ patch('caus *= smoothstep(0.0, 0.03, cd) * exp(-cd * 1.4) * sub', 'caus *= 2.1 *
 // Surface currents, broken whitewater, the plunge pool and lake shallows.
 rapids(html,patch);
 fronts(patch);
+skylight(patch);
 // The film look (runtime/cinema.js drives it): a colour grade in the last pass (saturation, a soft S-curve,
 // shadows and highlights split-toned), set for the time of day
 patch('AT={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:.32},', 'AT={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:.32},uGSat:{value:1},uGCon:{value:0},uGShadow:{value:[0,0,0]},uGHigh:{value:[0,0,0]},', 'grade uniforms');
@@ -167,7 +169,7 @@ patch('this.fastEvery=n.pick(2,2,1),this.slowEvery=n.pick(5,4,3)', 'this.fastEve
 patch('const m=.04+(f?.05:.02);', 'const m=.09;', 'mirror margin fixed');
 patch('M=Math.min(this.maxScale,Math.sqrt(_/Math.max(w*y,1)))', 'M=this.maxScale', 'mirror scale fixed');
 patch('float tw = wgHash(gc + floor(uTime * 5.0 + wgHash(gc) * 5.0) * 0.731);', 'float tw = wgHash(gc + floor(uTime * 1.2 + wgHash(gc) * 5.0) * 0.731);', 'slower glitter twinkle');
-patch('float k = (g * 5.0 * fade + pdf * 1.1) * F * amount;', 'float k = (g * 1.8 * fade + pdf * 1.1) * F * amount;', 'softer glitter');
+patch('float k = (g * 5.0 * fade + pdf * 1.1) * F * amount;', 'float k=(g*.86*fade+pdf*.63)*F*amount;', 'softer glitter');
 // A shallower substrate, as in the Terramundi reference: the case floor is raised (bottomY -0.42) and the
 // pool made shallower to fit; the cut-away reads topsoil with hanging roots, loam, a clay band and a bed of
 // rounded pebbles at the bottom (bedrock only shows under the mountains)

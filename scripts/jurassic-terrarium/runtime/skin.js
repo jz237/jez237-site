@@ -598,6 +598,22 @@ float jtNoise(vec3 p) {
     float back = pow(clamp(dot(Vv, -Lv), 0.0, 1.0), 2.5);
     float wrap = clamp(dot(-normal, Lv), 0.0, 1.0);
     float th = jtPass${membrane ? ' * (1.0 - 0.55 * smoothstep(0.82, 0.97, abs(sin(vLocal.x * 18.0 + sin(vLocal.z * 7.0) * 2.4)))) * (1.0 - 0.35 * jtFib)' : ''};
+    // Broad skylight reaches the shaded cheeks and scales. The grazing
+    // angle and the actual light direction decide where moonlight picks
+    // out a silhouette. Keep the ground occlusion below this term.
+    float openSky=smoothstep(-.88,.72,jtUpF);
+    float rim=1.-clamp(dot(normal,Vv),0.,1.);
+    float edgeLight=(.31+.69*clamp(dot(normal,Lv)*.8+.39,0.,1.))*rim*rim;
+    float headSpan=max(.059,distance(uSocket.xyz,uNare.xyz));
+    float cheek=1.-smoothstep(.94,2.09,length(vec3(abs(vLocal.x),vLocal.yz)-uSocket.xyz)/headSpan);
+    vec3 skyFill=mix(vec3(.116,.142,.154),vec3(.105,.172,.251),uNight);
+    skyFill+=vec3(.12,.142,.16)*cheek*(.72+.88*uNight);
+    vec3 edge=mix(vec3(1.,.82,.64),vec3(.42,.7,1.),uNight);
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*skyFill*(.49+.63*openSky);
+    reflectedLight.indirectSpecular+=edge*edgeLight*(.013+.022*uNight)*(.35+.65*openSky);
+    // A dim front-facing reflection in wet scales makes a shaded snout
+    // readable without raising the black point for the entire scene.
+    reflectedLight.indirectSpecular+=cheek*vec3(.006,.008,.011)*(.43+.57*openSky)*(1.-rim)*(.61+uNight);
     vec3 blood = mix(diffuseColor.rgb, vec3(0.52, 0.156, 0.044), 0.45);
     reflectedLight.directDiffuse += blood * uLightColor * th * (back * 0.54 + wrap * 0.19) * (1.0 - jtMud * 0.8) * (1.0 - uNight * 0.7);
   }
@@ -644,7 +660,7 @@ float jtNoise(vec3 p) {
     float ph = fract(uTime * (1.6 + 1.2 * h) + h * 7.0);
     vec2 o = vec2(jtHash(vec3(c, 1.0)), jtHash(vec3(c, 2.0))) * 0.5 + 0.25;
     float r = length(fract(q) - o);
-    float ring = smoothstep(0.035, 0.0, abs(r - ph * 0.22)) * (1.0 - ph) * (1.0 - ph) * step(h, uRain * 0.6 + 0.05) * smoothstep(0.25, 0.75, jtUpF);
+    float ring = (1.-smoothstep(.0,.035,abs(r-ph*.22))) * (1.0 - ph) * (1.0 - ph) * step(h, uRain * 0.6 + 0.05) * smoothstep(0.25, 0.75, jtUpF);
     reflectedLight.directSpecular += (uLightColor * 0.12 + vec3(0.08)) * ring * (1.0 - uNight * 0.6);
   }${DEBUG ? '\n  reflectedLight.directDiffuse = vec3(vThin, jtMud, vNeck * 0.5); reflectedLight.indirectDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0);' : ''}`);
   };
