@@ -13,10 +13,20 @@
 // breathe slowly; any animal that has just run pants faster and deeper for a while.
 import { Vector3, Quaternion } from 'three';
 
-const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _t = new Vector3();
-const _p = new Vector3(), _n = new Vector3(), _dir = new Vector3(), _perp = new Vector3();
-const _q = new Quaternion(), _q2 = new Quaternion(), _qm = new Quaternion(), _qp = new Quaternion();
-const _v1 = new Vector3(), _v2 = new Vector3();
+const _a = new Vector3(),
+  _b = new Vector3(),
+  _c = new Vector3(),
+  _t = new Vector3();
+const _p = new Vector3(),
+  _n = new Vector3(),
+  _dir = new Vector3(),
+  _perp = new Vector3();
+const _q = new Quaternion(),
+  _q2 = new Quaternion(),
+  _qm = new Quaternion(),
+  _qp = new Quaternion();
+const _v1 = new Vector3(),
+  _v2 = new Vector3();
 
 function rotateBoneWorld(bone, q) {
   // apply a world-space rotation q to bone (about its own head)
@@ -38,17 +48,38 @@ export class Feet {
     const hipH = pelvis ? root.worldToLocal(pelvis.getWorldPosition(new Vector3())).y : 1;
     this.legs = [];
     for (const s of ['L', 'R']) {
-      const thigh = bones.get(`thigh${s}`), shin = bones.get(`shin${s}`), meta = bones.get(`meta${s}`);
+      const thigh = bones.get(`thigh${s}`),
+        shin = bones.get(`shin${s}`),
+        meta = bones.get(`meta${s}`);
       const toe = bones.get(`toe${s}`);
       // knee: hind knees bend forwards, elbows backwards (in the body's frame)
       if (thigh && shin && meta) this.legs.push({ a: thigh, b: shin, c: meta, contact: toe || meta, off: 0, liftMul: 2.3, knee: 1 });
-      const up = bones.get(`upperarm${s}`), fore = bones.get(`forearm${s}`), hand = bones.get(`hand${s}`);
+      const up = bones.get(`upperarm${s}`),
+        fore = bones.get(`forearm${s}`),
+        hand = bones.get(`hand${s}`);
       if (up && fore && hand) {
         // only forelimbs that walk: the wrist hangs near the ground in the rest pose
         const wy = root.worldToLocal(hand.getWorldPosition(new Vector3())).y;
         if (wy < hipH * 0.4) this.legs.push({ a: up, b: fore, c: hand, contact: hand, off: 0, liftMul: 1.4, knee: -1 });
       }
     }
+    this.bindH = hipH;
+    this.birthScale = model.scale.x;
+    this.model = model;
+    this.loadSide = 0;
+    this.roll = 0;
+    this.pitch = 0;
+    this.transfer = 0;
+    this.pivot = 0;
+    for (const L of this.legs) {
+      const p = root.worldToLocal(L.contact.getWorldPosition(new Vector3()));
+      L.neutral = p.clone();
+      L.side = Math.sign(p.x);
+      L.down = true;
+      L.freeTime = 0;
+      L.since = 1;
+    }
+    this.frontZ = Math.max(...this.legs.map((l) => l.neutral.z), 0);
     this.reach = hipH * 0.5; // the most a foot is moved up or down
     this.hipH = hipH;
     this.hipDrop = 0;
@@ -56,7 +87,7 @@ export class Feet {
     this.dipV = 0;
     this.liftMul = 2.3; // swing lift relative to the clip's
     this.weight = 1; // landing dip scale (set by the runtime from the animal's size)
-    for (const L of this.legs) (L.lockW = 0), (L.cx = 0), (L.cz = 0), (L.lift = 0);
+    for (const L of this.legs) ((L.lockW = 0), (L.cx = 0), (L.cz = 0), (L.lift = 0));
     // breathing
     const spine = [];
     for (let i = 1; i < 20 && bones.get(`spine${i}`); i++) spine.push(bones.get(`spine${i}`));
@@ -77,79 +108,156 @@ export class Feet {
   //  - touch-down: a small dip of the body that springs back (heavier animals dip more), and onPlant for
   //    sound, dust and shake.
   // plant: hold standing feet where they are even though it isn't walking (a shake, a rub: the body moves)
-  update(dt, { running = false, enabled = true, moving = false, plant = false } = {}) {
+  update(dt, { running = false, enabled = true, moving = false, plant = false, turning = 0, phase, speed = 0 } = {}) {
     if (dt <= 0) return;
     this.breathe(dt, running);
     if (!enabled || !this.legs.length) {
-      for (const L of this.legs) (L.lock = null), (L.rel = null), (L.lockW = 0);
+      for (const L of this.legs) ((L.lock = null), (L.rel = null), (L.lockW = 0));
       return;
     }
-    const root = this.root, T = this.T;
+    const root = this.root,
+      T = this.T;
+    const ratio = this.model.scale.x / this.birthScale;
+    const H = (this.hipH = this.bindH * ratio);
+    const reach = (this.reach = H * 0.48);
+    const ease = (k) => 1 - Math.exp(-dt * k);
+    const turn = Math.min(1, Math.abs(turning) / 0.86);
+    const effort = Math.abs(turning) * Math.max(this.frontZ * ratio, H * 0.36);
+    this.steppingTurn = effort > (this.steppingTurn ? 0.4 : 0.62) * Math.max(speed, H * 0.15);
+    const inPlace = this.steppingTurn;
+    // Support transfers toward the weight-bearing side before the free foot swings.
+    const load = (this.support || 0) * (this.legs.length === 2 ? 0.055 : 0.035);
+    this.transfer += (H * load - this.transfer) * ease(7.5);
+    const bank = Math.max(-0.055, Math.min(0.055, -turning * speed * 0.22));
+    this.roll += ((-this.transfer / H) * 0.54 + bank - this.roll) * ease(6);
+    const h = root.rotation.y;
+    root.position.x += Math.cos(h) * this.transfer;
+    root.position.z -= Math.sin(h) * this.transfer;
+    root.rotation.z += this.roll;
+    // During a pivot the front and rear feet sweep different arcs. Advance the
+    // foot clock by the outer step's travel rather than the forward clip time.
+    const cadence = Math.min(2.45, Math.max(0.66, effort / (H * 0.44)));
+    if (inPlace) this.pivot = (this.pivot + dt * cadence) % 1;
+    else if (phase != null) this.pivot = phase;
     root.updateMatrixWorld(true);
-    const tol = this.hipH * 0.03, maxSlip = this.hipH * 0.38;
-    let lowest = 0;
+    const tol = H * 0.034;
+    let lowest = 0,
+      weight = 0,
+      sum = 0,
+      reachDrop = 0;
     for (const L of this.legs) {
+      L.since += dt;
       L.contact.getWorldPosition(_p);
       const local = root.worldToLocal(_c.copy(_p));
-      // the clip's lowest foot height, adapting slowly (poses differ between clips)
-      L.minY = L.minY === undefined ? local.y : Math.min(local.y, L.minY + dt * this.hipH * 0.05);
-      const lift = local.y - L.minY;
-      // stance: in the body's own frame a planted foot travels backward, a swinging one forward
+      const pad = L.neutral.y * ratio;
+      L.minY = L.minY === undefined ? Math.min(pad, local.y) : Math.min(local.y, L.minY + dt * H * 0.05, pad);
+      const lift = Math.max(0, local.y - L.minY);
       const vz = L.pz === undefined ? 0 : (local.z - L.pz) / dt;
       L.pz = local.z;
-      L.vz = L.vz === undefined ? vz : L.vz + (vz - L.vz) * Math.min(1, dt * 20);
-      const stance = moving ? L.vz < 0 && lift < tol * 2.5 : lift < tol;
-      const hold = moving || plant;
-      if (stance && !L.lock && hold) {
-        L.lock = { x: _p.x, z: _p.z };
-        if (moving && L.wasSwing) this.plant(L, _p, running);
-      } else if ((!stance || !hold) && L.lock) (L.rel = L.lock), (L.lock = null); // lifting off: ease out of the hold
-      L.wasSwing = !stance;
-      L.lockW += ((L.lock ? 1 : 0) - (L.lockW || 0)) * Math.min(1, dt * (L.lock ? 18 : 7));
-      let cx = 0, cz = 0;
-      if (L.lock) {
-        cx = (L.lock.x - _p.x) * L.lockW;
-        cz = (L.lock.z - _p.z) * L.lockW;
-        // holding it would over-stretch the leg (a turn, a stop, a stride the clip and the body disagree
-        // on): the planted foot drags a little with the body instead of popping free in one frame
-        const m = Math.hypot(cx, cz), lim = maxSlip * 0.55;
-        if (m > lim) {
-          const k = lim / m;
-          cx *= k;
-          cz *= k;
-          const w = Math.max(L.lockW, 1e-3);
-          L.lock.x = _p.x + cx / w;
-          L.lock.z = _p.z + cz / w;
+      L.vz = (L.vz || 0) + (vz - (L.vz || 0)) * ease(27);
+      // Separate touchdown and lift-off thresholds keep noisy clip samples from
+      // making a stationary foot lift and strike the ground on alternate frames.
+      const low = lift < tol * (L.down ? 2.1 : 1.3);
+      let down = low && (!moving || L.vz < (L.down ? 0.11 : 0.025) * H);
+      let pivotLift = 0,
+        stepTarget = null;
+      if (inPlace) {
+        const cycle = (this.pivot + (L.side > 0 ? 0.5 : 0) + (L.knee < 0 ? 0.24 : 0)) % 1;
+        const stance = this.legs.length > 2 ? 0.59 : 0.54;
+        down = cycle < stance;
+        const swing = Math.max(0, (cycle - stance) / (1 - stance));
+        const angle = (turning * (stance * 0.5 + (1 - swing) * (1 - stance))) / cadence;
+        const nx = L.neutral.x * ratio,
+          nz = L.neutral.z * ratio;
+        const lead = (speed * (stance * 0.5 + (1 - swing) * (1 - stance))) / cadence;
+        const x = root.position.x + Math.cos(h + angle) * nx + Math.sin(h + angle) * nz + Math.sin(h) * lead;
+        const z = root.position.z - Math.sin(h + angle) * nx + Math.cos(h + angle) * nz + Math.cos(h) * lead;
+        if (!down) {
+          if (!L.swingFrom) L.swingFrom = { x: L.lock?.x ?? _p.x, z: L.lock?.z ?? _p.z };
+          const f = swing * swing * (3 - 2 * swing);
+          pivotLift = 0.078 * H * Math.sin(swing * Math.PI);
+          stepTarget = { x: L.swingFrom.x + (x - L.swingFrom.x) * f, z: L.swingFrom.z + (z - L.swingFrom.z) * f };
+          L.landing = stepTarget;
+        } else L.swingFrom = null;
+      } else {
+        L.landing = null;
+        L.swingFrom = null;
+      }
+      if (!moving && plant) down = lift < tol * (L.down ? 2.3 : 1.65);
+      L.down = down;
+      if (down && (moving || plant)) {
+        if (!L.lock) {
+          L.lock = L.landing || { x: _p.x, z: _p.z };
+          L.landing = null;
+          if (moving && L.freeTime > 0.085 && L.since > 0.19) {
+            _t.set(L.lock.x, T.height(L.lock.x, L.lock.z), L.lock.z);
+            this.plant(L, _t, running);
+          }
+          L.since = 0;
         }
-      } else if (L.rel && L.lockW > 0.01) {
-        cx = (L.rel.x - _p.x) * L.lockW;
-        cz = (L.rel.z - _p.z) * L.lockW;
-      } else L.rel = null;
+        L.freeTime = 0;
+      } else {
+        L.freeTime += dt;
+        if (L.lock) {
+          L.rel = L.lock;
+          L.lock = null;
+        }
+      }
+      L.lockW += ((L.lock ? 1 : 0) - L.lockW) * ease(L.lock ? 46 : 16);
+      const anchor = L.lock || (L.lockW > 0.006 && L.rel);
+      let cx = anchor ? (anchor.x - _p.x) * L.lockW : 0,
+        cz = anchor ? (anchor.z - _p.z) * L.lockW : 0;
+      if (inPlace && (stepTarget || L.lock)) {
+        const point = stepTarget || L.lock;
+        cx = point.x - _p.x;
+        cz = point.z - _p.z;
+      }
+      const length = Math.hypot(cx, cz),
+        limit = H * (inPlace ? 0.54 : running ? 0.36 : 0.31);
+      if (length > limit) {
+        cx *= limit / length;
+        cz *= limit / length;
+        if (L.lock) {
+          L.lock.x = _p.x + cx;
+          L.lock.z = _p.z + cz;
+        }
+      }
       L.cx = cx;
       L.cz = cz;
-      // the swing lifted higher than the clip has it, only while actually stepping (a raised paw in an
-      // alert or a drink is the clip's own pose and must not be exaggerated); forefeet only a little
-      L.lift = stance || !moving ? 0 : lift * (L.liftMul - 1) * Math.min(1, lift / (tol * 2));
-      const gx = _p.x + cx, gz = _p.z + cz;
-      const floorY = _p.y - local.y; // the clip's floor under this foot
-      L.want = Math.max(-this.reach, Math.min(this.reach, T.height(gx, gz) - floorY));
-      lowest = Math.min(lowest, L.want);
+      L.lift = inPlace ? pivotLift : down || !moving ? 0 : Math.min(H * 0.14, lift * (L.liftMul - 1) * Math.min(1, lift / (tol * 2)));
+      const footing = T.height(_p.x + cx, _p.z + cz);
+      const surface = footing + pad;
+      const clipOffset = local.y - pad;
+      const target = surface + (inPlace ? 0 : Math.max(0, clipOffset) * (1 - L.lockW));
+      L.want = Math.max(-reach, Math.min(reach, target - _p.y));
+      if (down) {
+        const w = L.lockW * (L.knee > 0 ? 1 : 0.74);
+        sum += L.side * w;
+        weight += w;
+        lowest = Math.min(lowest, L.want);
+        // The stance leg must reach before the ankle is solved. Lower the pelvis
+        // slightly when its projected horizontal span would otherwise overextend.
+        L.a.getWorldPosition(_a);
+        L.b.getWorldPosition(_b);
+        L.c.getWorldPosition(_c);
+        const max = (_a.distanceTo(_b) + _b.distanceTo(_c)) * 0.997;
+        const horiz = (_c.x + cx - _a.x) ** 2 + (_c.z + cz - _a.z) ** 2;
+        const dy = Math.sqrt(Math.max(0, max * max - horiz)) - (_a.y - _c.y) + L.want;
+        reachDrop = Math.min(reachDrop, dy * w);
+      }
     }
-    // let the body sink when a downhill foot would have to stretch for the ground
-    const drop = Math.max(-this.reach * 0.6, lowest * 0.6);
-    this.hipDrop += (drop - this.hipDrop) * Math.min(1, dt * 6);
-    // the landing dip: a damped spring kicked at each touch-down
+    this.support = moving && weight > 0.08 ? sum / weight : 0;
+    const drop = Math.max(-H * 0.24, Math.min(lowest * 0.52, reachDrop));
+    this.hipDrop += (drop - this.hipDrop) * ease(drop < this.hipDrop ? 16 : 7);
     this.dipV += (-90 * this.dip - 13 * this.dipV) * dt;
     this.dip += this.dipV * dt;
     const y = this.hipDrop + this.dip;
-    if (Math.abs(y) > 1e-4) {
-      root.position.y += y;
-      root.updateMatrixWorld(true);
-    }
+    root.position.y += y;
+    root.updateMatrixWorld(true);
     for (const L of this.legs) {
       const dy = L.want - y + L.lift;
-      L.off += (dy - L.off) * Math.min(1, dt * 12); // no pops when a foot crosses a step in the ground
-      if (Math.abs(L.off) < 1e-4 && Math.abs(L.cx) + Math.abs(L.cz) < 1e-4) continue;
+      L.off += (dy - L.off) * ease(L.lock ? 44 : 17);
+      if (Math.abs(L.off) < 1e-5 && Math.abs(L.cx) + Math.abs(L.cz) < 1e-5) continue;
       this.solve(L, L.cx, L.off, L.cz);
     }
   }
@@ -167,7 +275,8 @@ export class Feet {
     C.getWorldPosition(_c);
     C.getWorldQuaternion(_qm);
     _t.set(_c.x + dx, _c.y + dy, _c.z + dz);
-    const la = _a.distanceTo(_b), lb = _b.distanceTo(_c);
+    const la = _a.distanceTo(_b),
+      lb = _b.distanceTo(_c);
     _dir.subVectors(_t, _a);
     const d = Math.min(Math.max(_dir.length(), Math.abs(la - lb) + 1e-4), la + lb - 1e-4);
     _dir.normalize();
@@ -178,16 +287,19 @@ export class Feet {
     _v2.subVectors(_b, _a);
     _v1.subVectors(_c, _a);
     const t = _v2.dot(_v1) / Math.max(1e-8, _v1.lengthSq());
-    const off = _v2.clone().addScaledVector(_v1, -t); // the knee's offset from the hip-ankle line
+    const off = _v2.addScaledVector(_v1, -t); // the knee's offset from the hip-ankle line
     _n.set(0, 0, L.knee || 1).applyQuaternion(this.root.getWorldQuaternion(_qp)); // the way it should bend
-    if (off.length() > la * 0.12 && off.dot(_n) > 0) _perp.copy(off);
-    else _perp.copy(_n);
+    const k = Math.max(0, Math.min(1, (off.dot(_n) / la - 0.03) / 0.22));
+    _perp.copy(_n).lerp(off.normalize(), k * k * (3 - 2 * k));
     _perp.addScaledVector(_dir, -_perp.dot(_dir));
     if (_perp.lengthSq() < 1e-10) return;
     _perp.normalize();
     const cosA = Math.max(-1, Math.min(1, (la * la + d * d - lb * lb) / (2 * la * d)));
     const sinA = Math.sqrt(1 - cosA * cosA);
-    const knee = _p.copy(_a).addScaledVector(_dir, la * cosA).addScaledVector(_perp, la * sinA);
+    const knee = _p
+      .copy(_a)
+      .addScaledVector(_dir, la * cosA)
+      .addScaledVector(_perp, la * sinA);
     // upper bone: swing so the knee lands on the new knee
     _q.setFromUnitVectors(_v1.subVectors(_b, _a).normalize(), _v2.subVectors(knee, _a).normalize());
     rotateBoneWorld(A, _q);
@@ -207,7 +319,8 @@ export class Feet {
     this.puff += ((running ? 1 : 0) - this.puff) * Math.min(1, dt * (running ? 0.8 : 0.08));
     this.breathT += dt * this.rate * (1 + this.puff * 1.6) * Math.PI * 2;
     // a quicker in-breath and a slower settle
-    const s = Math.sin(this.breathT), w = s > 0 ? s : s * 0.7;
+    const s = Math.sin(this.breathT),
+      w = s > 0 ? s : s * 0.7;
     const amp = 0.022 + this.puff * 0.03;
     const k = 1 + w * amp;
     this.chest.scale.set(k, 1, k);

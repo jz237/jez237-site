@@ -196,7 +196,12 @@ class NavLayer {
     this.comp = comp;
     this.main = best;
     this.open = [];
-    for (let k = 0; k < n; k++) if (comp[k] === best) this.open.push(k);
+    // A tiny island of low-cost cells in the middle of a cliff is not a
+    // reachable place to step, even after another animal has pushed us there.
+    for (let k = 0; k < n; k++) {
+      if (comp[k] === best) this.open.push(k);
+      else this.cost[k] = Infinity;
+    }
   }
   cellOf(x, z) {
     const g = this.g;

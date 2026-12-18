@@ -1,3 +1,5 @@
+import { altitude, alongArc, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
+import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
 import { bindSkin, updateDetail } from './detail.js';
 // Jurassic Terrarium: the dinosaur module for Weatherglass.
 //
@@ -55,11 +57,13 @@ function faceEyes(o, dt, { shut = 0 } = {}) {
   o._sacT = (o._sacT ?? 0) - dt;
   if (o._sacT <= 0) {
     o._sacT = 0.3 + rand() * 2.2;
-    o._eyeGoal = [MathUtils.clamp((rand() - 0.5) * 0.3 + (o._look?.yaw || 0) * 0.4, -0.22, 0.22), MathUtils.clamp((rand() - 0.5) * 0.12 + (o._look?.pitch || 0) * 0.3, -0.1, 0.1)];
+    o._eyeGoal = [MathUtils.clamp((rand() - 0.5) * 0.24 + (o._look?.yaw || 0) * 0.18, -0.22, 0.22), MathUtils.clamp((rand() - 0.5) * 0.12 + (o._look?.pitch || 0) * 0.3, -0.1, 0.1)];
   }
   const g = o._eyeGoal || [0, 0], e = E.uEyeRot.value, k = Math.min(1, dt * 30);
-  e.x += (g[0] - e.x) * k;
-  e.y += (g[1] - e.y) * k;
+  // During a change of focus, let the pupil lead the head, then center as the neck catches up.
+  const gaze = o.flex || o;
+  e.x += (MathUtils.clamp(g[0] * .56 + (gaze.eyeX || 0), -.23, .23) - e.x) * k;
+  e.y += (MathUtils.clamp(g[1] * .56 + (gaze.eyeY || 0), -.12, .12) - e.y) * k;
   // the pupil opens in the dark and closes down in bright sun (slowly, as a real one does); wider for a
   // moment when startled or hunting
   const sp = EYES[o.sp.id];
@@ -260,10 +264,11 @@ class Dino {
       this.actions[clip.name] = a;
     }
     this.layer = mod.layers[sp.id];
-    const nav = mod.nav;
-    const p = opts.at || this.layer.randomOpen(rand, (x, z, k) => nav.slope[k] < 0.18 && nav.water[k] < 0.1 && this.clearOfGlass(x, z));
+    this.length = info.length * S * this.k;
+    this.height = (info.height || 3) * S * this.k;
+    const p = opts.at || startingPlace(this,idx);
     this.pos = new Vector3(p.x, 0, p.z);
-    this.heading = rand() * Math.PI * 2;
+    this.heading = p.heading ?? rand() * Math.PI * 2;
     this.speed = 0;
     this.yawRate = 0;
     this.state = 'idle';
@@ -271,16 +276,21 @@ class Dino {
     this.path = null;
     this.current = null;
     this.play('idle', 0);
-    this.length = info.length * S * this.k;
-    this.height = (info.height || 3) * S * this.k;
     this.stepSize = (sp.step || 1) * this.k;
-    this.flex = new Flex(this.model, { flex: sp.flex ?? 1 });
-    this.feet = new Feet(this.model, this.root, mod.ctx.terrain);
+    this.flex = new Flex(this.model, {
+      flex: sp.flex ?? 1, heavy: sp.tooBig, predator: sp.predator, young: !!this.parent,
+      horned: sp.id === 'triceratops', plated: sp.id === 'stegosaurus',
+    });
+    this.feet = new Feet(this.model, this.root, mod.footing);
     // heavier animals land harder; footfalls of the big ones raise dust and (close to the camera) a tremor
     this.feet.weight = Math.min(1.7, Math.max(0.35, Math.sqrt(this.length / 1.5)));
     this.feet.onPlant = (p, running) => {
       if (this._jig) this._jig.kick += (running ? 9 : 5) * this.feet.weight; // the flesh drops as the foot lands
       mod.contact?.footprint(this, p, this.heading, !this.sp.predator);
+      if((this._lastStep??-1)+.095<(mod.clock||0)){
+        this._lastStep=mod.clock;
+        mod.voice.play('step',p,this.stepSize*(running?1.3:1)*this.grow,mod.surfaceAt(p.x,p.z));
+      }
       const T = mod.ctx.terrain;
       if (Math.max(T.lakeMask(p.x, p.z), T.riverMask(p.x, p.z)) > 0.35)
         mod.ctx.modules.water?.ripple?.(p.x, p.z, Math.min(0.12, 0.025 + this.length * 0.02), running ? 1.4 : 0.9);
@@ -341,7 +351,10 @@ class Dino {
       if (a) a.timeScale = timeScale;
       return a;
     }
+    const sync=(name==='walk'||name==='run') && (this.currentName==='walk'||this.currentName==='run');
+    const phase=sync ? this.current.time/this.current.getClip().duration : 0;
     a.reset();
+    if(sync) a.time=phase*a.getClip().duration;
     a.timeScale = timeScale;
     a.enabled = true;
     a.setEffectiveWeight(1);
@@ -412,7 +425,8 @@ class Dino {
     this._trailWalk = false;
     this.path = path;
     this.pathIdx = 1;
-    this.yawRate = 0;
+    this._heldCorner = 0;
+    if(this.speed<.01) this.yawRate *= .3;
     this.state = 'walk';
     this.gait = this.actions[gait] && !(gait === 'run' && this.sp.noRun) ? gait : 'walk';
     this.then = then;
@@ -672,7 +686,7 @@ class Dino {
     this._caps = caps.filter((c) => c.r > 0);
   }
 
-  keepOffTrunks() {
+  keepOffTrunks(dt) {
     const grid = this.mod.trunkGrid;
     if (!grid) return;
     if (!this._caps) this.buildCapsules();
@@ -719,13 +733,18 @@ class Dino {
           }
         }
       }
-    if (!px && !pz) return;
+    if (!px && !pz) { this._pressTime = 0; return; }
     const m = Math.hypot(px, pz), walking = this.state === 'walk' || this.state === 'flee' || this.state === 'hunt' || this.state === 'circle';
-    const cap = walking ? 0.03 : 0.012;
+    this._pressTime = (this._pressTime || 0) + dt;
+    if (walking && this._pressTime > 1.05 && m > .002) {
+      this._pressTime = 0;
+      this._wall = { x:px/m, z:pz/m, until:this.mod.clock + 1.35 };
+    }
+    const cap = Math.min(.04,dt*(walking ? Math.min(.33, .12 + this.speed * .67) : .105));
     if (m > cap) (px *= cap / m), (pz *= cap / m);
     // standing and being pressed off something: take a step away rather than slide
     if (!walking && !/^(sleep|perform|standoff|drinking|wading|soak)$/.test(this.state) && !this.parent && !this._tear && !this._eating && !this._peer && !this._lean) {
-      this._pressed = (this._pressed || 0) + m;
+      this._pressed = (this._pressed || 0) + Math.min(m,cap);
       if (this._pressed > 0.03 * this.length) {
         this._pressed = 0;
         const t = this.layer.nearestOpen(this.pos.x + (px / m) * this.length * 0.25, this.pos.z + (pz / m) * this.length * 0.25);
@@ -766,6 +785,8 @@ class Dino {
 
   rest(fade = 0.6) {
     this.state = 'idle';
+    this._drive=0;
+    this.speed=0;
     this.play('idle', fade);
     this.timer = 2 + rand() * 5;
   }
@@ -1217,6 +1238,7 @@ class Dino {
     if (!this._pose) {
       const set = new Set([...this.flex.spine, ...this.flex.neck, ...this.flex.tail]);
       if (this.flex.head) set.add(this.flex.head);
+      if (this.flex.jaw) set.add(this.flex.jaw);
       for (const L of this.feet.legs) set.add(L.a).add(L.b).add(L.c);
       if (this.feet.chest) {
         set.add(this.feet.chest);
@@ -1235,7 +1257,8 @@ class Dino {
       this.grow = Math.min(1, this.grow + dt / 45);
       this.model.scale.setScalar(S * this.k * this.grow);
     }
-    this.place();
+    settleTurn(this,dt);
+    this.place(dt);
     this.restorePose();
     this.mixer.update(dt);
     this.snapPose();
@@ -1248,6 +1271,12 @@ class Dino {
         turnRate: dh / dt,
         speed: moving ? this.speed : 0,
         segLen: this.segLen,
+        grade: moving ? this._pitch : 0,
+        drive: moving ? this._drive || 0 : 0,
+        effort: moving ? Math.min(1, this.speed / (this.clipSpeed('walk') * 2.25)) : 0,
+        relaxed: /^(idle|walk|run)$/.test(this.currentName),
+        searching: this.state === 'hunt' && this.gait !== 'run' || this._inspect > 0,
+        chewing: (this._chew || 0) > 0 || !!this._tear || !!this.perf,
         look: (this._look = this.lookTarget(dt)),
         calm: moving ? 0.35 : this.state === 'sleep' ? 0.15 : 1,
         gait: this.gaitWave(),
@@ -1256,9 +1285,10 @@ class Dino {
       const stepping = (this.state === 'walk' || this.state === 'flee' || this.state === 'hunt') && this.speed > 0.01;
       // the idles sway the body first; the feet are then planted under it
       this.performFrame(dt);
-      this.feet.update(dt, { running: this.currentName === 'run', enabled: this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn, plant: /^(shake|rub|yawn)$/.test(this.perf?.kind || '') });
-      this.keepOffTrunks();
+      this.keepOffTrunks(dt);
       this.keepInside();
+      this.feet.update(dt, { running: this.currentName === 'run', enabled: this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
+        turning:dh/dt, growth:this.grow, phase:this.gaitWave()?.phase, speed:this.speed });
       this.skinFrame(dt);
     }
     this.crop(dt);
@@ -1357,6 +1387,16 @@ class Dino {
       const p = mod.predator;
       if (Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 3.2 && p.state !== 'sleep') tgt = p;
     }
+    const approaching = this.state === 'walk' || this.state === 'flee';
+    if (!tgt && approaching) {
+      const offered = mod.feeding?.foods.find(f => !f.gone && f.eaters.includes(this));
+      if (offered) tgt = { pos: offered.p, height: 0 };
+      else if (this.parent) tgt = this.parent;
+      else if (Math.abs(this._anticipate) > .19) return { yaw: .77 * this._anticipate, pitch: .03 };
+    }
+    if (!tgt && this._focus && this._focus.until > mod.clock) tgt = this._focus;
+    if (!tgt && this.guarding && !this.guarding.done && Math.sin(this.flex.t * .9) > .35)
+      tgt = { pos: this.guarding.site, height: .035 };
     if (!tgt) {
       this.glanceT -= dt;
       if (this.glanceT <= 0) {
@@ -1378,7 +1418,8 @@ class Dino {
     yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
     if (Math.abs(yaw) > 2.2) return null; // behind: it would have to turn round
     const dist = Math.hypot(dx, dz);
-    const dy = (tgt.height || 0) * 0.6 - this.height * 0.6;
+    const dy = (tgt.root?.position.y ?? tgt.pos.y ?? 0) - this.root.position.y +
+      (tgt.height || 0) * .6 - this.height * .6 * this.grow;
     return { yaw, pitch: -Math.atan2(dy, Math.max(dist, 0.2)) * 0.5 };
   }
 
@@ -1386,6 +1427,10 @@ class Dino {
   huntStep(dt) {
     const prey = this.prey;
     this.huntT -= dt;
+    if(this._heldCorner>1.4) {
+      this._heldCorner=0;
+      this.huntT=0;
+    }
     if (!prey || this.huntT <= 0 || this.deterred) {
       const near = this.deterred;
       this.prey = null;
@@ -1402,6 +1447,7 @@ class Dino {
       const t = this.layer.nearestOpen(prey.pos.x, prey.pos.z);
       const path = t && this.layer.path(this.pos.x, this.pos.z, t.x, t.z);
       if (path && path.length > 1) {
+        this._trailWalk = false;
         this.path = path;
         this.pathIdx = 1;
       }
@@ -1493,20 +1539,8 @@ class Dino {
     if (this.current) this.current.timeScale *= 0.8; // a slow, deliberate prowl
   }
 
-  // footfalls synced to the gait clip's contact phases, and the odd idle call
+  // Plant sounds are emitted with the actual ground contact, including turning steps.
   sounds(dt) {
-    const a = this.current;
-    const name = this.currentName;
-    if (a && (name === 'walk' || name === 'run') && this.sp.feet) {
-      const d = a.getClip().duration;
-      const p = (a.time % d) / d;
-      const prev = this._stepPhase ?? p;
-      for (const f of this.sp.feet) {
-        const crossed = prev <= p ? prev < f && f <= p : prev < f || f <= p;
-        if (crossed) this.mod.voice.play('step', this.root.position, this.stepSize * (name === 'run' ? 1.3 : 1), this.mod.surfaceAt(this.pos.x, this.pos.z));
-      }
-      this._stepPhase = p;
-    } else this._stepPhase = undefined;
     if (this.state === 'idle' && this.sp.sounds?.idle && rand() < dt * 0.02)
       this.mod.voice.play(this.sp.sounds.idle, this.root.position, this.stepSize);
   }
@@ -1729,9 +1763,10 @@ class Dino {
       this._ct = (this._ct || 0) + dt;
       if (this._chew > 0) {
         this._chew -= dt;
-        const k = Math.min(1, this._chew / 0.4);
+        const k = MathUtils.clamp(this._chew / 0.4, 0, 1);
         this.turnBone(B.jaw, 'x', (0.12 + 0.1 * Math.sin(this._ct * 13)) * k);
         this.turnBone(B.head, 'x', 0.04 * Math.sin(this._ct * 13 + 1) * k);
+        if (this._chew <= 0) this._swallow = .76;
       }
       const R = this._tear;
       if (R?.bow > 0) {
@@ -1745,6 +1780,17 @@ class Dino {
         this.turnBone(B.head, 'y', 0.35 * Math.sin(this._ct * 16) * k);
         this.turnBone(B.jaw, 'x', 0.35 * k);
         if (this.flex.neck[0]) this.turnBone(this.flex.neck[0], 'x', -0.12 * k);
+      }
+    }
+    // One swallowing motion after the last bite, travelling down the throat.
+    if (this._swallow > 0 && !(this._chew > 0)) {
+      this._swallow = Math.max(0, this._swallow - dt);
+      const t = 1 - this._swallow / .76;
+      this.turnBone(this.flex.head, 'x', -.097 * Math.sin(Math.PI * t));
+      const neck = this.flex.neck;
+      for (let i = 0; i < neck.length; i++) {
+        const pulse = Math.sin(Math.PI * MathUtils.clamp(2 * t - (neck.length - i - 1) / neck.length, 0, 1));
+        neck[i].scale.z *= 1 + .037 * pulse;
       }
     }
     // touched (touch.js): a start at a poke; leaning into a stroking hand
@@ -1916,11 +1962,12 @@ class Dino {
     const d = Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z);
     // steer for a point a little way down the route, not the next waypoint: the animal curves through
     // the route's corners instead of walking straight and pivoting at each one, so its body bends
-    const look = Math.max(0.2, this.length * 0.45);
+    const look = Math.max(.15, Math.min(.62,this.length*.32)+this.speed*.30);
     const last = this.pathIdx >= this.path.length - 1;
     // (the last point counts as reached within a fraction of the body's length: a long animal with a
     // limited turning circle would otherwise orbit a goal close by)
-    if (d < (last ? Math.max(0.06, v * 0.25, this.length * 0.12) : Math.max(0.06, v * 0.25, look * 0.6))) {
+    const stop=Math.max(.035, v*.13, this.length*.063);
+    if (d < (last ? stop+.007 : Math.max(.055, v*.25, look*.49))) {
       this.pathIdx++;
       if (this.pathIdx >= this.path.length) {
         if (hunting) return void (this.path = null);
@@ -1937,7 +1984,7 @@ class Dino {
     const pr = this._prog || (this._prog = { idx: -1, best: 0, t: 0, tries: 0 });
     if (pr.idx !== this.pathIdx || pr.path !== this.path) Object.assign(pr, { idx: this.pathIdx, path: this.path, best: d, t: 0 });
     else if (d < pr.best - 0.02) (pr.best = d), (pr.t = 0);
-    else if ((pr.t += dt) > 3) {
+    else if ((pr.t += dt) > (this.sp.tooBig ? 4.5 : 3.6) || this._heldCorner>.95) {
       const end = this.path[this.path.length - 1], was = this.state, then = this.then;
       pr.tries = (pr.tries || 0) + 1;
       if (pr.tries > 2 || hunting || !this.goTo(end.x, end.z, then, this.gait)) {
@@ -1952,56 +1999,14 @@ class Dino {
       return;
     }
     if (pr.t === 0 && d < 0.1) pr.tries = 0;
-    const c = this.carrot(look);
-    let want = Math.atan2(c.x - this.pos.x, c.z - this.pos.z);
-    // another animal in the way (standing, or coming the other way): veer round it, slowing a little,
-    // rather than walking into it (bodies are also kept apart, Dinosaurs.separate)
-    let avoid = 0, slow = 1;
-    if (!hunting) {
-      const fx = Math.sin(want), fz = Math.cos(want), me = this.bodyRadius(), reach = this.length * 1.1 + 0.2;
-      for (const o of this.mod.walkers) {
-        if (o === this || !o.root.visible || o.sp.flyer || o === this.parent || o.parent === this) continue;
-        const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, ahead = dx * fx + dz * fz;
-        if (ahead <= 0 || ahead > reach + o.length * 0.4) continue;
-        const side = dx * fz - dz * fx, clear = me + o.bodyRadius() + o.length * 0.18 + 0.04;
-        if (Math.abs(side) > clear) continue;
-        if (o.speed > 0.03 && Math.cos(o.heading - this.heading) > 0.5) continue; // going the same way: the queue handles it
-        const k = (1 - Math.abs(side) / clear) * (1 - Math.max(0, ahead - this.length * 0.3) / reach);
-        const turn = (side > 0 ? -1 : 1) * 0.9 * k; // steer away from the side it is on
-        if (Math.abs(turn) > Math.abs(avoid)) avoid = turn;
-        if (this.state !== 'flee') slow = Math.min(slow, 1 - 0.5 * k); // (running for it: no slowing down)
-      }
+    const c = this.carrot(this._heldCorner > 0 ? Math.min(d,look) : look);
+    let want=Math.atan2(c.x-this.pos.x,c.z-this.pos.z);
+    if (this._wall?.until > this.mod.clock) {
+      const {x,z}=this._wall;
+      const dot=x*Math.sin(want)+z*Math.cos(want);
+      if (dot < .3) want=Math.atan2(Math.sin(want)+x*(.62-dot),Math.cos(want)+z*(.62-dot));
     }
-    want += avoid;
-    let dh = want - this.heading;
-    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-    const turnRate = (gait === 'run' ? 1.4 : 0.9) * Math.min(2, 1.2 / Math.max(this.length, 0.4));
-    // the turn rate itself eases in and out (no instant pivots), which the flex layer reads as a curve
-    const wantRate = MathUtils.clamp(dh * 2.2, -turnRate, turnRate);
-    this.yawRate += (wantRate - this.yawRate) * Math.min(1, dt * 4);
-    this.heading += this.yawRate * dt;
-    const align = Math.max(0.2, Math.cos(Math.min(Math.abs(dh), Math.PI / 2)));
-    // queueing: slow down behind an animal in the way (single file on the trail, a herd bunching up),
-    // rather than walking into its tail
-    let room = 1;
-    if (!this.parent && !hunting && !this.rally && this.state === 'walk') {
-      const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
-      for (const o of this.mod.walkers) {
-        if (o === this || o.parent || o.sp.flyer || o.speed < 0.03) continue; // only behind one that is moving
-        const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, ahead = dx * fx + dz * fz;
-        if (ahead <= 0) continue;
-        const side = Math.abs(dx * fz - dz * fx), wide = ((this.sp.bodyR ?? 0.12) + (o.sp.bodyR ?? 0.12)) * 1.3;
-        if (side > wide) continue;
-        const gap = ahead - (this.length + o.length) * 0.45;
-        room = Math.min(room, MathUtils.clamp(gap / 0.35, 0, 1));
-      }
-    }
-    this.speed += (v * align * room * slow - this.speed) * Math.min(1, dt * 1.5);
-    this.pos.x += Math.sin(this.heading) * this.speed * dt;
-    this.pos.z += Math.cos(this.heading) * this.speed * dt;
-    this.play(gait, 0.5);
-    // the clip's steps match the ground actually covered, down to a slow, careful step
-    if (this.current) this.current.timeScale = Math.max(0.06, this.speed / v) * (this.swimming ? 1.7 : 1); // paddling legs
+    advance(this,dt,want,v,last && !hunting ? Math.max(0,d-stop) : Infinity,hunting);
     if (this.state === 'flee' && this.pathIdx >= this.path.length - 1) this.state = 'walk';
   }
 
@@ -2016,15 +2021,24 @@ class Dino {
     return this._hip0 * this.model.scale.x;
   }
 
-  place() {
+  place(dt=0) {
     const T = this.mod.ctx.terrain;
-    const h = T.height(this.pos.x, this.pos.z);
+    const soil = T.height(this.pos.x, this.pos.z);
+    const h = Math.min(soil + this.feet.hipH*.29, this.mod.footing.height(this.pos.x, this.pos.z));
     const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
-    const half = this.length * 0.25;
-    const hf = T.height(this.pos.x + fx * half, this.pos.z + fz * half);
-    const hb = T.height(this.pos.x - fx * half, this.pos.z - fz * half);
-    const pitch = Math.atan2(hb - hf, 2 * half) * 0.6;
-    let y = Math.min(h, (hf + hb) / 2 + 0.002);
+    // Measure the slope under the supports. A tail overhanging a river or a head
+    // browsing above a ledge must not tip the entire animal towards it.
+    const fore=this.feet.legs.length>2?this.feet.frontZ*this.model.scale.x/this.feet.birthScale:this.length*.125;
+    const rear=this.length*(this.feet.legs.length>2?.043:.125);
+    const hf=T.height(this.pos.x+fx*fore,this.pos.z+fz*fore);
+    const hb=T.height(this.pos.x-fx*rear,this.pos.z-fz*rear);
+    const bend=this.feet.legs.length>2?.74:.29;
+    const target=MathUtils.clamp(Math.atan2(hb-hf,fore+rear)*bend,-.29,.29);
+    const mix=dt>0?1-Math.exp(-8*dt):1;
+    this._pitch=(this._pitch??target)+(target-(this._pitch??target))*mix;
+    const pitch=this._pitch;
+    const floor=MathUtils.clamp((hf*rear+hb*fore)/(fore+rear),h-.032,h+.032);
+    let y=h*.64+floor*.36;
     // where the water is deeper than half the legs (a hatchling at a ford), the animal swims: it floats
     // with the water line at mid-leg instead of walking on the bottom with only its back showing
     const sy = this.mod.waterSurface?.(this.pos.x, this.pos.z);
@@ -2035,7 +2049,9 @@ class Dino {
         this.swimming = true;
       } else this.swimming = false;
     } else this.swimming = false;
-    this.root.position.set(this.pos.x, y, this.pos.z);
+    const old=this._floor??y;
+    this._floor=dt>0 && Math.abs(old-y)<.23 ? old+(y-old)*(1-Math.exp(-22*dt)):y;
+    this.root.position.set(this.pos.x, this._floor, this.pos.z);
     this.root.rotation.set(pitch, this.heading, 0, 'YXZ');
   }
 }
@@ -2071,9 +2087,13 @@ class Flyer {
     this.c = new Vector3((rand() - 0.5) * 2, 0, (rand() - 0.5) * 1.2);
     this.cGoal = this.c.clone();
     this.a = rand() * Math.PI * 2;
-    this.dir = rand() < 0.5 ? 1 : -1;
+    this.lane = idx === 0 ? 1 : -1;
+    this.dir = this.lane;
+    this.glideT = 1.5 + rand() * 8;
+    this.beat = .46 + rand() * .15;
+    this.velocity = new Vector3();
     this.speed = 0.7 + rand() * 0.15;
-    this.alt = 3.2 + rand() * 0.8;
+    this.alt = 3.58 + this.lane * .31 + (rand() - .5) * .38;
     this.pos = new Vector3();
     this.prev = new Vector3();
     this.retarget = 8 + rand() * 10;
@@ -2090,6 +2110,10 @@ class Flyer {
     this.makeFish();
     this.place(0);
     this.prev.copy(this.pos);
+    const tangent = this.orbit(this.a + this.dir * .01, this.velocity).sub(this.pos);
+    this.heading = Math.atan2(tangent.x, tangent.z);
+    this.root.position.copy(this.pos);
+    this.root.rotation.y = this.heading;
     // glide and flap play together; the flap's weight rises when climbing. Blending the two also
     // narrows the stroke, which suits the slow, soaring flight in the case.
     this.flapW = 0;
@@ -2114,14 +2138,11 @@ class Flyer {
   }
 
   place(dt) {
-    const T = this.mod.ctx.terrain;
     this.orbit(this.a, this.pos);
-    // stay well above the ground and the peaks, below the clouds
-    const ahead = this.orbit(this.a + this.dir * 0.4, new Vector3());
-    const ground = Math.max(T.height(this.pos.x, this.pos.z), T.height(ahead.x, ahead.z));
-    const want = Math.max(this.alt + 0.25 * Math.sin(this.a * 2 + this.dir), ground + 1.0);
-    this.y = this.y === undefined ? want : this.y + (want - this.y) * Math.min(1, dt * 0.6);
+    const want = altitude(this, this.pos, this.a);
+    this.y = this.y === undefined ? want : this.y + (want - this.y) * (1 - Math.exp(-dt * 1.16));
     this.pos.y = this.y;
+    yieldAir(this,dt);
   }
 
   // ------------------------------------------------------------ fishing
@@ -2130,6 +2151,7 @@ class Flyer {
   // water; a level skim along it with the lower beak cutting a wake through the surface; up and away with
   // the catch. The whole route is checked against the terrain before it commits.
   planDive(want = null) {
+    if (this.mod.dinos.some(o => o !== this && ['toPerch','takeoff','rejoin','dive'].includes(o.state))) return false;
     const T = this.mod.ctx.terrain, box = this.box;
     let target = want ? new Vector3(want.x, 0.07, want.z) : null;
     for (let i = 0; i < 60 && !target; i++) {
@@ -2166,6 +2188,7 @@ class Flyer {
         if (q.y < Math.max(g, 0) + (nearSkim(q) ? 0.03 : 0.2)) return false;
       }
     }
+    this.airOffset = 0;
     this.dive = { legs, leg: 0, u: 0, target, lens: legs.map((L) => bezLen(L)), wakeT: 0, food: want?.food || null };
     this.state = 'dive';
     return true;
@@ -2192,8 +2215,7 @@ class Flyer {
         if (D.food && !D.food.gone) (this.mod.feeding?.finish(D.food), (D.food.g.visible = false));
       } else {
         // rejoin the circuit from wherever the climb ended
-        this.state = 'rejoin';
-        this.rejoin = { from: this.pos.clone(), vel: this.pos.clone().sub(this.prev).divideScalar(Math.max(dt, 1e-3)), t: 0 };
+        returnArc(this);
         this.y = this.pos.y;
         this.dive = null;
         return;
@@ -2299,24 +2321,29 @@ class Flyer {
   // fours as pterosaurs did (the folded wing finger swept back up along the body, the long hand bones as
   // front legs). It preens and looks about, and leaves when its time is up or when something comes close.
   planPerch() {
-    const spots = this.mod.perchSpots().filter((s) => !this.mod.dinos.some((o) => o !== this && o.perch && Math.hypot(o.perch.spot.x - s.x, o.perch.spot.z - s.z) < 0.6));
+    if (this.mod.dinos.some(o => o !== this && ['toPerch','takeoff','rejoin','dive'].includes(o.state))) return false;
+    const spots = this.mod.perchSpots().filter((s) => !this.mod.dinos.some((o) => o !== this && o.perch && Math.hypot(o.perch.spot.x - s.x, o.perch.spot.z - s.z) < 1.1));
     const T = this.mod.ctx.terrain, box = this.box, q = new Vector3();
     for (let tries = 0; tries < 8 && spots.length; tries++) {
       const s = spots[Math.floor(rand() * spots.length)];
       const target = new Vector3(s.x, s.y, s.z), p0 = this.pos.clone();
       const fwd = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
       const app = target.clone().sub(p0).setY(0), dist = app.length();
-      if (dist < 1.6 || dist > 7) continue;
+      if (dist < 1.6 || dist > 7 || target.y < T.height(s.x, s.z) + .044) continue;
       app.normalize();
       const L = [p0, p0.clone().addScaledVector(fwd, dist * 0.4), target.clone().addScaledVector(app, -0.9).setY(Math.min(box.topY - 0.7, target.y + 0.55)), target.clone()];
       let ok = true;
-      for (let i = 1; i < 24 && ok; i++) {
-        bez(L, i / 24, q);
+      for (let i = 1; i < 56 && ok; i++) {
+        bez(L, i / 56, q);
         if (Math.abs(q.x) > box.halfW - 0.5 || Math.abs(q.z) > box.halfD - 0.35 || q.y > box.topY - 0.3) ok = false;
-        else if (q.distanceTo(target) > 0.45 && q.y < Math.max(T.height(q.x, q.z), 0) + 0.25) ok = false;
+        else if (q.y < Math.max(T.height(q.x, q.z), 0) + Math.min(.28, .03 + q.distanceTo(target) * .5)) ok = false;
+        else if (this.mod.dinos.some(o => o !== this && o.sp.flyer && o.perch && q.distanceTo(o.perch.target) < .73)) ok = false;
       }
       if (!ok) continue;
-      this.perch = { spot: s, target, legs: L, u: 0, len: bezLen(L), face: Math.atan2(app.x, app.z), fold: 0 };
+      const lane = launchLane(this, target, Math.atan2(app.x, app.z));
+      if (!lane) continue;
+      this.airOffset = 0;
+      this.perch = { lane, spot: s, target, legs: L, u: 0, len: bezLen(L), face: Math.atan2(app.x, app.z), fold: 0 };
       this.state = 'toPerch';
       return true;
     }
@@ -2324,13 +2351,18 @@ class Flyer {
   }
 
   takeOff() {
-    const P = this.perch, box = this.box;
-    let h = this.heading;
-    // leave towards the open middle of the case if facing the glass
-    const t = P.target, ahead = (k) => new Vector3(t.x + Math.sin(h) * k, 0, t.z + Math.cos(h) * k);
-    if (Math.abs(ahead(2.4).x) > box.halfW - 0.8 || Math.abs(ahead(2.4).z) > box.halfD - 0.6) h = Math.atan2(-t.x, -t.z);
-    const f = new Vector3(Math.sin(h), 0, Math.cos(h));
-    P.legs = [t.clone(), t.clone().addScaledVector(f, 0.35).setY(t.y + 0.25), t.clone().addScaledVector(f, 1.5).setY(t.y + 1.0), t.clone().addScaledVector(f, 2.6).setY(Math.min(box.topY - 0.8, Math.max(t.y + 1.2, this.alt - 0.6)))];
+    const P = this.perch;
+    if (this.mod.dinos.some(o => o !== this && ['toPerch','takeoff','rejoin','dive'].includes(o.state))) {
+      P.t = 1;
+      return;
+    }
+    const {h,leg} = P.lane;
+    if (Math.abs(Math.atan2(Math.sin(h - this.heading), Math.cos(h - this.heading))) > .045) {
+      P.depart = h;
+      P.t = 0;
+      return;
+    }
+    P.legs = leg;
     P.len = bezLen(P.legs);
     P.u = 0;
     this.heading = h;
@@ -2404,8 +2436,7 @@ class Flyer {
     // takeoff
     P.u += (dt * 0.75 * (0.5 + P.u)) / P.len;
     if (P.u >= 1) {
-      this.state = 'rejoin';
-      this.rejoin = { from: this.pos.clone(), vel: this.pos.clone().sub(this.prev).divideScalar(Math.max(dt, 1e-3)), t: 0 };
+      returnArc(this);
       this.y = this.pos.y;
       this.perch = null;
       return;
@@ -2447,7 +2478,7 @@ class Flyer {
       }
     }
     this.fishT = (this.fishT ?? 18 + rand() * 25) - dt;
-    if (this.state === 'fly' && this.fishT <= 0) {
+    if (this.state === 'fly' && this.fishT <= 0 && !this.mod.dinos.some(o => o.state === 'dive')) {
       this.fishT = this.planDive() ? 40 + rand() * 40 : 6;
     }
     this.perchT = (this.perchT ?? 25 + rand() * 40) - dt;
@@ -2457,53 +2488,19 @@ class Flyer {
     if (this.retarget < 0) {
       this.retarget = 10 + rand() * 14;
       this.cGoal.set((rand() - 0.5) * 3.5, 0, (rand() - 0.5) * 1.6);
-      this.alt = 3.0 + rand() * 1.1;
-      if (rand() < 0.3) this.dir *= -1;
+      this.alt = 3.5 + this.lane * .29 + (rand() - .5) * .78;
     }
-    this.c.lerp(this.cGoal, Math.min(1, dt * 0.08));
-    const rMean = (this.rx + this.rz) / 2;
-    this.a += (this.dir * this.speed * dt) / rMean;
+    if (this.state === 'fly') {
+      this.c.lerp(this.cGoal, 1 - Math.exp(-dt * .059));
+      cruise(this,dt);
+    }
     this.prev.copy(this.pos);
-    const y0 = this.state === 'fly' ? this.y ?? 0 : this.pos.y;
     const perching = this.state === 'toPerch' || this.state === 'perch' || this.state === 'takeoff';
     if (this.state === 'dive') this.diveStep(dt);
     else if (perching) this.perchStep(dt);
-    else if (this.state === 'rejoin') {
-      const R = this.rejoin;
-      R.t += dt;
-      const from = R.from.clone().addScaledVector(R.vel, Math.min(R.t, 3) * 0.6);
-      this.place(dt);
-      const k = Math.min(1, R.t / 3.5), e = k * k * (3 - 2 * k);
-      this.pos.lerpVectors(from, this.pos.clone(), e);
-      if (k >= 1) this.state = 'fly';
-    } else this.place(dt);
-    if (this.state !== 'fly') this.y = this.state === 'rejoin' ? this.y : this.pos.y;
-    const standing = this.state === 'perch';
-    const v = this.pos.clone().sub(this.prev);
-    if (standing) {
-      // perched: level, nose up, wings and legs folding in; flap/glide fade out
-      this.roll += (0 - this.roll) * Math.min(1, dt * 3);
-      this.pitch += (-0.5 - this.pitch) * Math.min(1, dt * 3);
-      this.flapW += (0 - this.flapW) * Math.min(1, dt * 3);
-      this.actions.flap?.setEffectiveWeight(this.flapW);
-      this.actions.glide?.setEffectiveWeight(1 - this.flapW);
-    } else if (dt > 0 && v.lengthSq() > 1e-10) {
-      const h = Math.atan2(v.x, v.z);
-      let dh = Math.atan2(Math.sin(h - this.heading), Math.cos(h - this.heading));
-      this.heading += dh;
-      const turn = dh / Math.max(dt, 1e-3);
-      const bank = this.state === 'fly' ? 0.6 : 0.3; // a shallow bank on the dive's long curve
-      this.roll += (MathUtils.clamp(-turn * 0.9, -bank, bank) - this.roll) * Math.min(1, dt * 2);
-      const climb = (this.pos.y - y0) / Math.max(dt, 1e-3);
-      this.pitch += (MathUtils.clamp(-climb * 0.8, -0.3, 0.3) - this.pitch) * Math.min(1, dt * 2);
-      // flap when climbing, or in short bursts to hold speed
-      this.flapT -= dt;
-      const wantFlap = climb > 0.05 || this.flapT > 0;
-      if (!wantFlap && rand() < dt * 0.06) this.flapT = 1.5 + rand() * 2;
-      this.flapW += ((wantFlap ? 0.62 : 0) - this.flapW) * Math.min(1, dt * 1.8);
-      this.actions.flap?.setEffectiveWeight(this.flapW);
-      this.actions.glide?.setEffectiveWeight(1 - this.flapW);
-    }
+    else if (this.state === 'rejoin') alongArc(this,dt);
+    else this.place(dt);
+    flightPose(this, this.velocity.subVectors(this.pos, this.prev), dt, rand);
     this.root.position.copy(this.pos);
     this.root.rotation.set(this.pitch, this.heading, this.roll, 'YXZ');
     for (const sd of this._wf?.sides || []) for (const j of sd.joints) j.b.quaternion.copy(j.q0); // (in case a clip leaves one unkeyed)
@@ -2597,6 +2594,12 @@ class Dinosaurs {
       ...(ctx.modules.vegetation?.trees || []).filter((t) => t.kind !== 'bush' && t.height >= 0.45)
         .map((t) => ({ x: t.x, z: t.z, r: 0.04, y0: t.y, crownY: t.y + t.height * 0.3, kind: 'wg-' + t.kind })),
     ];
+    this.airTrees = Object.values(this.flora.placements).flat().filter(t => t.top > 2.12)
+      .map(t => ({x:t.x, z:t.z, y:t.top}));
+    for (const tree of ctx.modules.vegetation?.trees || []) {
+      const top = tree.height + tree.y;
+      if (top > 2.12) this.airTrees.push({x:tree.x, z:tree.z, y:top});
+    }
     // the cabin is solid to the ridge: a swinging tail or a passing neck keeps off its walls and roof
     const cab = ctx.terrain.shape?.CABIN, lp = ctx.modules.life?.props;
     if (cab && lp?.ridgeY) this.trunks.push({ x: cab.x, z: cab.z, r: 0.44, y0: cab.y ?? 0, crownY: lp.ridgeY + 0.05, kind: 'cabin' });
@@ -2613,8 +2616,9 @@ class Dinosaurs {
       if (den) spots.push({ x: den.x, z: den.z, r: 0.7, a: 0.55 });
       this.contact.groundShade(spots);
     }
+    this.footing = groundContacts(this);
     this.trunkGrid = new Map();
-    for (const t of this.trunks) {
+    for (const t of [...this.trunks, ...this.footing.blocks]) {
       const key = Math.floor(t.x / 0.5) + ',' + Math.floor(t.z / 0.5);
       if (!this.trunkGrid.has(key)) this.trunkGrid.set(key, []);
       this.trunkGrid.get(key).push(t);
@@ -2622,7 +2626,7 @@ class Dinosaurs {
     this.nav = new NavGrid(ctx, {
       trunks: this.trunks,
       fords: fords(ctx.terrain),
-      obstacles: [...this.flora.obstacles, ...(this.aquatic?.obstacles || []), ...(this.ground?.obstacles || []), ...(this.rocks?.obstacles || []), ...(this.nest?.obstacle ? [this.nest.obstacle] : [])],
+      obstacles: [...this.footing.blocks, ...this.flora.obstacles, ...(this.aquatic?.obstacles || []), ...(this.ground?.obstacles || []), ...(this.rocks?.obstacles || []), ...(this.nest?.obstacle ? [this.nest.obstacle] : [])],
       rects: [
         { x0: DEN.x - 1.45 * ds, x1: DEN.x + 1.45 * ds, z0: DEN.z - 1.5 * ds, z1: DEN.z + 0.55 * ds, block: true },
         { x0: DEN.x - 0.72 * ds, x1: DEN.x + 0.72 * ds, z0: DEN.z - 0.6 * ds, z1: DEN.z + 0.62 * ds, block: false },
@@ -2779,8 +2783,6 @@ class Dinosaurs {
     if (this.nest?.site && mother) {
       this.mother = mother;
       mother.guarding = this.nest;
-      const t = mother.layer.nearestOpen(this.nest.site.x + 0.6, this.nest.site.z + 0.2);
-      if (t) mother.pos.set(t.x, 0, t.z);
     }
     this.ready = true;
     this.guide = new Guide(this, SPECIES);
@@ -2961,7 +2963,7 @@ class Dinosaurs {
         for (let a = -2; a <= 2; a++)
           for (let c = -2; c <= 2; c++)
             for (const t of grid.get(gx + a + ',' + (gz + c)) || []) {
-              if (t.kind === 'stand' || t.kind === 'cabin') continue;
+              if (['stand','cabin','log','boulder'].includes(t.kind)) continue;
               const top = t.top ?? t.crownY + 0.5;
               if (p.y < t.y0 || p.y > top + 0.2) continue;
               const dd = Math.hypot(p.x - t.x, p.z - t.z) - t.r;
@@ -3109,8 +3111,13 @@ class Dinosaurs {
   separate(dt) {
     const W = (this.walkers || []).filter((d) => d.root.visible && !d.sp.flyer && !d.swimming);
     const seg = (d) => {
-      const h = d.length * 0.3, fx = Math.sin(d.heading) * h, fz = Math.cos(d.heading) * h;
-      return [d.pos.x - fx, d.pos.z - fz, d.pos.x + fx * 1.2, d.pos.z + fz * 1.2];
+      // The long neck reaches above neighbours. Use the hips and the actual
+      // shoulder span for collisions, excluding the narrow end of the tail.
+      const front = d.feet.frontZ * d.model.scale.x / d.feet.birthScale;
+      const fore = Math.max(d.length * (d.sp.tooBig ? .23 : .32) * d.grow, front + d.bodyRadius() * .4);
+      const back = d.length * (d.sp.tooBig ? .17 : .22) * d.grow;
+      const fx = Math.sin(d.heading), fz = Math.cos(d.heading);
+      return [d.pos.x - fx*back, d.pos.z - fz*back, d.pos.x + fx*fore, d.pos.z + fz*fore];
     };
     const S = W.map(seg);
     for (let i = 0; i < W.length; i++)
@@ -3122,13 +3129,26 @@ class Dinosaurs {
         const [px, pz, qx, qz] = closestSegSeg(S[i], S[j]);
         let dx = qx - px, dz = qz - pz, d = Math.hypot(dx, dz);
         if (d >= lim) continue;
-        if (d < 1e-4) (dx = b.pos.x - a.pos.x || 1e-3), (dz = b.pos.z - a.pos.z), (d = Math.hypot(dx, dz) || 1e-3);
-        const over = Math.min(lim - d, 0.04 + dt * 0.6), ma = a.length ** 3, mb = b.length ** 3;
+        const overlap=lim-d;
+        if (d < 1e-4) {
+          dx=b.pos.x-a.pos.x;
+          dz=b.pos.z-a.pos.z;
+          if(Math.hypot(dx,dz)<1e-5) { dx=Math.cos(a.heading); dz=-Math.sin(a.heading); }
+          d=Math.hypot(dx,dz);
+        }
+        const over=Math.min(overlap,dt*(a.parent || b.parent ? .32 : .50));
+        const ma=(a.length*a.grow)**2.4,mb=(b.length*b.grow)**2.4;
         const ka = mb / (ma + mb), kb = ma / (ma + mb), ux = dx / d, uz = dz / d;
-        a.pos.x -= ux * over * ka;
-        a.pos.z -= uz * over * ka;
-        b.pos.x += ux * over * kb;
-        b.pos.z += uz * over * kb;
+        // Yield towards open ground. In a bottleneck, give priority to the
+        // animal with no foothold behind it, even when it's much smaller.
+        const room = (d, sign) => d.layer.walkable(d.pos.x + sign * ux * .052, d.pos.z + sign * uz * .052);
+        const freeA = room(a,-1), freeB = room(b,1);
+        const share = freeA === freeB ? ka : freeA ? Math.min(1, ka * 2) : Math.max(0, 1 - kb * 2);
+        const correction = (freeA || freeB ? over : over * .18) * (a.parent || b.parent ? .82 : .64);
+        a.pos.x -= ux * correction * share;
+        a.pos.z -= uz * correction * share;
+        b.pos.x += ux * correction * (1-share);
+        b.pos.z += uz * correction * (1-share);
       }
   }
 

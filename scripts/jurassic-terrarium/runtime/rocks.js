@@ -62,6 +62,7 @@ export class Rocks {
     this.group = new Group();
     this.group.name = 'rockwork';
     this.obstacles = [];
+    this.stones = [];
     this.tops = [];
     this.shadeSpots = []; // {x, z, r}: soft shade on the ground round the stones (contact.js)
     const T = ctx.terrain, box = ctx.box, tier = ctx.quality?.tier ?? 1;
@@ -150,6 +151,9 @@ export class Rocks {
         // way in must stay open (the rubble there is decoration on the flanks)
         const nearMouth = den && Math.abs(r.x - den.x) < 2.4 && r.z > den.z - 1.2 && r.z < den.mouth.z + 1.4;
         // (bank stones are small enough to step over: walling the stream with them would cut the case in two)
+        if (!r.lift && r.s > .045) this.stones.push({
+          x:r.x, z:r.z, r:(S.x+S.z)*.45, top:y+S.y*.79, arch:!!nearMouth || r.bank,
+        });
         if (!r.lift && !r.bank && !nearMouth && T.slope(r.x, r.z) < 0.35 && r.s > 0.1) this.obstacles.push({ x: r.x, z: r.z, r: r.s * 0.75 });
         if (!r.lift && r.s > 0.05) this.shadeSpots.push({ x: r.x, z: r.z, r: r.s * 1.5, a: 0.55 });
       });
