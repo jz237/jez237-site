@@ -238,7 +238,7 @@ export class GroundCover {
     const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: DoubleSide });
 
     // fallen logs
-    const logs = [];
+    const logs = this.logs = [];
     for (let t = 0; t < 4000 && logs.length < (tier === 0 ? 7 : 15); t++) {
       const x = (rand() * 2 - 1) * 7.6, z = (rand() * 2 - 1) * 3.2, rot = rand() * Math.PI;
       const len = 0.5 + rand() * 0.6;
@@ -260,7 +260,9 @@ export class GroundCover {
         E.set(0,l.rot,Math.atan2(rise,l.len),'YXZ');
         M.compose(P.set(l.x,y+.045,l.z),Q.setFromEuler(E),S.set(Math.hypot(l.len,rise),.9+rand()*.3,.9+rand()*.3));
         im.setMatrixAt(i, M);
-        for (let k = -1; k <= 1; k++) this.obstacles.push({ x: l.x + Math.cos(l.rot) * l.len * 0.33 * k, z: l.z - Math.sin(l.rot) * l.len * 0.33 * k, r: 0.09 });
+        l.width=S.z*.085; l.height=S.y*.085;
+        l.dx=Math.cos(l.rot); l.dz=-Math.sin(l.rot);
+        for (let k = -1; k <= 1; k++) this.obstacles.push({ x: l.x + Math.cos(l.rot) * l.len * 0.33 * k, z: l.z - Math.sin(l.rot) * l.len * 0.33 * k, r: 0.09, timber:true });
       });
       im.castShadow = im.receiveShadow = true;
       im.name = 'groundcover-logs';

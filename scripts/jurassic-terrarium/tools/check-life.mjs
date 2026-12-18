@@ -1,6 +1,7 @@
 // Test the generated demo locally with a fresh, non-persistent Playwright profile.
 // node tools/check-life.mjs [--phone] [--channel chrome]
 import { chromium } from 'playwright';
+import { checkRoutes } from './check-routes.mjs';
 import { checkVisits } from './check-visits.mjs';
 import { existsSync } from 'node:fs';
 import { extname, join, sep } from 'node:path';
@@ -827,6 +828,12 @@ try {
   assert.ok(visits.bow?.touched > 8 && visits.bow.clearance > 0.28, JSON.stringify(visits));
   assert.ok(visits.spar?.recoil > 0.045 && visits.spar.windup < 0.02, JSON.stringify(visits));
   console.log('Calf contact, parent reach, sparring distance and recoil passed.', visits);
+  await page.goto(origin + '/?paused&view=valley&quality=low&hatch=12&seed=91');
+  await ready();
+  const routes = await page.evaluate(checkRoutes);
+  assert.ok(routes.clear && routes.blocked, 'A diagonal crossed a blocked corner');
+  for (const trip of routes.result) assert.ok(trip.arrived && trip.worst < 2 && trip.left < 0.118, JSON.stringify(trip));
+  console.log('Blocked diagonals, forest, log and ford routes passed.', routes.result);
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

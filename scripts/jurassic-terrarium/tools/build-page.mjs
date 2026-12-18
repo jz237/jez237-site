@@ -112,6 +112,15 @@ patch(
     '{x:-.45,z:-.2,y:.64},{x:-.28,z:0,y:.42},{x:.45,z:.62,y:.36},{x:.62,z:.78,y:.17},{x:1.5,z:1.5,y:.12},{x:2.15,z:2.1,y:.06}]',
   'tiered cascades',
 );
+// Body parts can be on opposite sides of a cascade. Sample the same
+// channel spline as the visible stream at the actual point of contact.
+patch(
+  '_rayRiver(t,e){if(this.riverFreeze',
+  'surfaceAt(x,z){if(this.isLakeWater(x,z))return this.level;const T=this.ctx.terrain;' +
+    'if(T.riverMask(x,z)<.16||!Vs(x,z,Ks)||Ks.dist>Gi(Ks.t)*1.6)return null;' +
+    'return Ks.y>T.height(x,z)+.002?Ks.y:null}_rayRiver(t,e){if(this.riverFreeze',
+  'continuous stream height for noses, feet and wakes',
+);
 // A warm, humid Mesozoic jungle: spring and autumn are tropical (winter keeps its snow), and the case
 // opens in early summer, so Weatherglass's own fireflies, butterflies and insects come out
 patch('seasonBase:[12,24,10,-7]', 'seasonBase:[21,27,22,-7]', 'tropical seasons');

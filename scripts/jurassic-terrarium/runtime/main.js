@@ -1,3 +1,4 @@
+import { worldPoint } from './landmarks.js';
 import { stoneSurface } from './stone.js';
 import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
 import { Ecology } from './ecology.js';
@@ -16,7 +17,7 @@ import { bindSkin, updateDetail } from './detail.js';
 // own loop (after the vegetation and wildlife, before the clouds). Models are rigged GLBs built in
 // Blender (scripts/jurassic-terrarium/blender); each comes with a JSON sidecar describing its size,
 // gait speeds and clips.
-import { Group, Object3D, Vector3, Quaternion, AnimationMixer, LoopOnce, LoopRepeat, MathUtils, Mesh, MeshStandardMaterial, Box3, Ray, Raycaster } from 'three';
+import { Group, Object3D, Vector3, Quaternion, AnimationMixer, LoopOnce, LoopRepeat, MathUtils, Mesh, MeshStandardMaterial, Box3, Raycaster } from 'three';
 
 const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new Vector3();
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
@@ -663,10 +664,11 @@ class Dino {
     const caps = [], byBone = new Map();
     this.root.updateMatrixWorld(true);
     const v = new Vector3(), a = new Vector3(), b = new Vector3();
+    const tip = this.muzzlePoint(_kc);
     this.model.traverse((o) => {
       if (!o.isBone || /claw|finger|eye/i.test(o.name)) return;
       const kid = o.children.find((c) => c.isBone);
-      const cap = { a: o, b: kid || null, r: 0, d: [], dn: [] };
+      const cap = { a: o, b: kid || null, cranial:/^(head|jaw|neck)/i.test(o.name), r: 0, d: [], dn: [] };
       caps.push(cap);
       byBone.set(o, cap);
     });
@@ -681,7 +683,13 @@ class Dino {
         if (!cap) continue;
         m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
         cap.a.getWorldPosition(a);
-        if (cap.b) cap.b.getWorldPosition(b);
+        // In the rig the jaw is directly below the skull. Measuring around
+        // that vertical line mistook the whole length of the beak for the
+        // width of the frill, so the animal could not pass between trees.
+        if (tip && /^(head|jaw)$/i.test(cap.a.name)) {
+          cap.muzzle = true;
+          b.copy(a).lerp(tip, .79);
+        } else if (cap.b) cap.b.getWorldPosition(b);
         else b.copy(a);
         cap.d.push(segDist2D(v.x, v.z, a.x, a.z, b.x, b.z));
         cap.dn.push(Math.max(0, Math.min(a.y, b.y) - v.y)); // how far the skin hangs below the bone
@@ -699,27 +707,39 @@ class Dino {
     this._caps = caps.filter((c) => c.r > 0);
   }
 
+  muzzlePoint(out) {
+    const i = this.skinMesh?.geometry.userData.jtSkin?.snoutIdx;
+    return i >= 0 ? worldPoint(this.skinMesh, i, out) : null;
+  }
+
   keepOffTrunks(dt) {
     const grid = this.mod.trunkGrid;
     if (!grid) return;
     if (!this._caps) this.buildCapsules();
     const scale = this.model.scale.x;
     let px = 0, pz = 0;
+    const tip = this.muzzlePoint(_kc);
     for (const c of this._caps) {
-      const a = c.a.getWorldPosition(_ka), b = c.b ? c.b.getWorldPosition(_kb) : _kb.copy(a), r = c.r * scale, down = c.down * scale;
+      const a = c.a.getWorldPosition(_ka), b = c.muzzle && tip ? _kb.copy(a).lerp(tip, .79) : c.b ? c.b.getWorldPosition(_kb) : _kb.copy(a), r = c.r * scale, down = c.down * scale;
       const gx = Math.floor((a.x + b.x) / 1.0), gz = Math.floor((a.z + b.z) / 1.0); // midpoint's 0.5 cell
       for (let di = -1; di <= 1; di++)
         for (let dj = -1; dj <= 1; dj++) {
           const cell = grid.get(gx + di + ',' + (gz + dj));
           if (!cell) continue;
           for (const t of cell) {
+            if (t.kind==='log' && this.height*this.grow>.285 && this.state!=='sleep') continue;
             if (t.kind === 'cycad' && this.sp.tooBig) continue; // stubby: a sauropod straddles them
             // closest point of the segment to the trunk's axis (in plan), and its height
             const ax = a.x + px, az = a.z + pz, bx = b.x + px, bz = b.z + pz;
             const ex = bx - ax, ez = bz - az, L = ex * ex + ez * ez;
             const u = L > 1e-8 ? Math.max(0, Math.min(1, ((t.x - ax) * ex + (t.z - az) * ez) / L)) : 0;
             const cx = ax + ex * u, cz = az + ez * u, cy = a.y + (b.y - a.y) * u;
-            if (cy - Math.max(r, down) > t.crownY) continue; // the belly hangs lower than the bone
+            if (cy - (c.cranial ? down + .01 : Math.max(r, down)) > t.crownY) continue;
+            // A frill and a long beak project sideways much further than
+            // they hang below the skull. Let the neck and muzzle solver
+            // clear low stone tops, retaining the shoulder and trunk guard.
+            if (c.cranial && (t.kind==='boulder'||t.kind==='log') && cy + this.height*this.grow*.33 > t.crownY &&
+                this.sp.id!=='brachiosaurus' && this.state!=='sleep') continue;
             // (the trunk it is rubbing on may press into the skin a little)
             const dx = cx - t.x, dz = cz - t.z, d = Math.hypot(dx, dz), need = t === this.rubTrunk ? t.r + r * 0.6 : t.r + r + 0.012;
             if (d >= need) continue;
@@ -733,7 +753,7 @@ class Dino {
     if (!this.sp.den)
       for (const B of this.mod.solidBoxes || []) {
         for (const c of this._caps) {
-          const a = c.a.getWorldPosition(_ka), b = c.b ? c.b.getWorldPosition(_kb) : _kb.copy(a), r = c.r * scale;
+          const a = c.a.getWorldPosition(_ka), b = c.muzzle && tip ? _kb.copy(a).lerp(tip, .79) : c.b ? c.b.getWorldPosition(_kb) : _kb.copy(a), r = c.r * scale;
           for (const u of [0, 0.5, 1]) {
             const x = a.x + (b.x - a.x) * u + px, z = a.z + (b.z - a.z) * u + pz, y = a.y + (b.y - a.y) * u;
             if (y - r > B.top || x < B.x0 - r || x > B.x1 + r || z < B.z0 - r || z > B.z1 + r) continue;
@@ -758,8 +778,9 @@ class Dino {
     }
     const cap = Math.min(.04,dt*(walking ? Math.min(.33, .12 + this.speed * .67) : .105));
     if (m > cap) (px *= cap / m), (pz *= cap / m);
-    // standing and being pressed off something: take a step away rather than slide
-    if (!walking && !/^(sleep|perform|standoff|drinking|wading|soak)$/.test(this.state) && !this.parent && !this._tear && !this._eating && !this._peer && !this._lean) {
+    // Social scenes have their own approach, recoil and exit. An idle
+    // detour here would interrupt a warning sweep during the turn.
+    if (!walking && !/^(sleep|perform|standoff|drinking|wading|soak|social)$/.test(this.state) && !this.parent && !this._tear && !this._eating && !this._peer && !this._lean) {
       this._pressed = (this._pressed || 0) + Math.min(m,cap);
       if (this._pressed > 0.03 * this.length) {
         this._pressed = 0;
@@ -793,6 +814,14 @@ class Dino {
   oneShot(name, fade = 0.4) {
     const a = this.actions[name];
     if (!a) return false;
+    if(name==='graze' && !this._eating && !this._forage) {
+      const r=this.length*this.grow*.5;
+      const x=this.pos.x+r*Math.sin(this.heading), z=this.pos.z+r*Math.cos(this.heading);
+      if(this.swimming || (this.mod.waterSurface(x,z) ?? -9) > this.mod.ctx.terrain.height(x,z)+.014*this.k){
+        this.rest(.4);
+        return false;
+      }
+    }
     const snd = this.sp.sounds?.[name];
     if (snd) this.mod.voice.play(snd, this.root.position, this.stepSize);
     if (name === 'roar' && this.sp.predator) this.mod.roared(this);
@@ -1434,6 +1463,7 @@ class Dino {
         return { yaw: MathUtils.clamp(turn, -.32,.32), pitch: inside * (.1 + .32 * MathUtils.smoothstep(.78-Math.cos(this.heading),0,1)) };
       }
     }
+    if(this.aisle?.until>mod.clock && (this.state==='walk'||this.state==='flee'))return {yaw:this.aisle.look,pitch:-.065};
     if (this.sp.predator && (this.prey || this.foe)) tgt = this.prey || this.foe;
     else if (!this.sp.predator && mod.predator) {
       const p = mod.predator;
@@ -2027,7 +2057,10 @@ class Dino {
     // (the last point counts as reached within a fraction of the body's length: a long animal with a
     // limited turning circle would otherwise orbit a goal close by)
     const stop = settling ? Math.max(.032, Math.min(.065, v*.11)) : Math.max(.035, v*.13, this.length*.063);
-    if (d < (last ? stop+.007 : Math.max(.055, v*.25, look*.49))) {
+    const L=this.layer,at=this.pos,next=this.path[this.pathIdx+1];
+    const onGrid=!this._trailWalk && L.walkable(at.x,at.z);
+    const corner=onGrid && !last && d < look && !L.lineClear(at.x,at.z,next.x,next.z,Infinity);
+    if (d < (last ? stop+.007 : corner ? .018 : Math.max(.055, v*.25, look*.49))) {
       this.pathIdx++;
       if (this.pathIdx >= this.path.length) {
         if (hunting) return void (this.path = null);
@@ -2059,7 +2092,8 @@ class Dino {
       return;
     }
     if (pr.t === 0 && d < 0.1) pr.tries = 0;
-    const c = this.carrot(this._heldCorner > 0 ? Math.min(d,look) : look);
+    let c = this.carrot(this._heldCorner > 0 || corner ? Math.min(d,look) : look);
+    if(onGrid && !L.lineClear(at.x,at.z,c.x,c.z,Infinity)) c=wp;
     let want=Math.atan2(c.x-this.pos.x,c.z-this.pos.z);
     if (this._wall?.until > this.mod.clock && !settling) {
       const {x,z}=this._wall;
@@ -2636,24 +2670,8 @@ class Dinosaurs {
       // a sauropod's legs, neck and tail sweep wide of its route: it gives Weatherglass's trees a wide berth
       // (the cabin can't be: it stands in the way between two halves of its range)
       const discs = sp.tooBig ? this.trunks.filter((t) => /^wg-/.test(t.kind)).map((t) => ({ x: t.x, z: t.z, r: t.r + (sp.bodyR ?? 0.12) + 0.55 })) : [];
-      this.layers[sp.id] = this.nav.layer({ clearance: sp.clearance, maxWater: sp.maxWater, maxSlope: sp.maxSlope, blockRects, bodyR: sp.bodyR ?? 0.12, discs });
-    }
-    // the water surface over each wet cell of the route grid (the lake's level is read live; the stream's
-    // surface is fixed), for animals that have to swim
-    {
-      const g = this.nav, Wt = ctx.modules.water, ray = new Ray(), out = new Vector3();
-      this.surf = new Float32Array(g.nx * g.nz).fill(NaN);
-      for (let k = 0; k < this.surf.length; k++) {
-        if (g.water[k] < 0.2 || !Wt) continue;
-        const x = g.minX + ((k % g.nx) + 0.5) * g.cell, z = g.minZ + (Math.floor(k / g.nx) + 0.5) * g.cell;
-        if (Wt.lakeDepth(x, z) > 0.006) {
-          this.surf[k] = -Infinity;
-          continue;
-        }
-        ray.origin.set(x, 8, z);
-        ray.direction.set(0, -1, 0);
-        if (Wt._rayRiver?.(ray, out) != null) this.surf[k] = out.y;
-      }
+      const turn=sp.id==='stegosaurus' ? [.535,.289] : sp.id==='triceratops' ? [.64,.396] : null;
+      this.layers[sp.id] = this.nav.layer({ turn, clearance: sp.clearance, maxWater: sp.maxWater, maxSlope: sp.maxSlope, blockRects, bodyR: sp.bodyR ?? 0.12, discs });
     }
     // let the camera come close enough to see a dinosaur's skin
     const rig = ctx.cameraRig;
@@ -3011,14 +3029,7 @@ class Dinosaurs {
 
   // the water's surface height at (x, z), or null on dry ground
   waterSurface(x, z) {
-    const g = this.nav;
-    if (!g || !this.surf) return null;
-    const i = Math.floor((x - g.minX) / g.cell), j = Math.floor((z - g.minZ) / g.cell);
-    if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return null;
-    const v = this.surf[j * g.nx + i];
-    if (Number.isNaN(v)) return null;
-    if (v === -Infinity) return this.ctx.modules.water.lakeDepth(x, z) > 0.006 ? this.ctx.modules.water.level : null;
-    return v;
+    return this.ctx.modules.water?.surfaceAt(x,z) ?? null;
   }
 
   roared(rex) {

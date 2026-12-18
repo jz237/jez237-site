@@ -50,7 +50,6 @@ export function clearBank(d, dt) {
   const footing = d.mod.footing,
     s = d.k * d.grow;
   const drinking = d.currentName === 'drink' || d._sip > 0;
-  const wet = d.swimming || drinking || d.state === 'sleep' || d.inWater > 0.15;
   const scale = Math.min(0.012, d.length * 0.007) * d.grow;
   const pad = drinking ? 0.0015 * s : scale;
   const throat = d.height * (d.sp.predator ? 0.135 : d.sp.tooBig ? 0.023 : d.sp.id === 'stegosaurus' ? 0.061 : 0.15) * d.grow;
@@ -59,13 +58,14 @@ export function clearBank(d, dt) {
     footing.height(chin.x, chin.z) - chin.y + pad,
     footing.height(head.x, head.z) - head.y + throat,
   );
-  if (wet) {
-    const sy = d.mod.waterSurface(nose.x, nose.z);
-    if (drinking) sipDepth(d, nose, sy, dt);
-    if (sy != null) raise = Math.max(raise, sy - nose.y + (drinking ? -0.007 : 0.014) * s);
-  }
+  // A calf can be standing entirely on the bank with its face in the
+  // stream. Sample the lips even when the pelvis is still on dry land.
+  const sy = d.mod.waterSurface(nose.x, nose.z);
+  const freeboard = (drinking ? -0.007 : 0.014) * s;
+  if (drinking) sipDepth(d, nose, sy, dt);
+  if (sy != null) raise = Math.max(raise, sy - nose.y + freeboard);
   const previous = d.bankLift || 0;
-  if (raise < -0.045 && previous < 0.0002 && !d.bankTurn) return;
+  if (raise < -0.045 - Math.min(0.135, Math.abs(d.yawRate || 0) * 0.1) && previous < 0.0002 && !d.bankTurn) return;
   neck[0].getWorldPosition(pivot);
   const x = nose.x - pivot.x,
     z = nose.z - pivot.z;
@@ -74,6 +74,16 @@ export function clearBank(d, dt) {
     fz = z / span;
   const lead = Math.min(0.11, Math.max(0, d.speed) * 0.16);
   if (lead > 0.003) raise = Math.max(raise, (footing.height(nose.x + fx * lead, nose.z + fz * lead) - nose.y + pad) * 0.68);
+  // When the body is pivoting, sample a little of the approaching arc.
+  // A stationary pelvis can carry the nose across a bank in a few frames.
+  const sweep = clamp((d.yawRate || 0) * 0.13, -0.28, 0.28);
+  if (!drinking && Math.abs(sweep) > 0.015) {
+    const a = nose.x - d.pos.x,
+      b = nose.z - d.pos.z;
+    const tx = d.pos.x + a * Math.cos(sweep) + b * Math.sin(sweep);
+    const tz = d.pos.z + b * Math.cos(sweep) - a * Math.sin(sweep);
+    raise = Math.max(raise, (footing.height(tx, tz) - nose.y + pad) * 0.63);
+  }
   const base = clamp(raise / (span * 0.91), 0, 0.79);
   let target = base;
   // Raising a bowed head also takes the beak forward. Predict its displaced
@@ -89,15 +99,29 @@ export function clearBank(d, dt) {
   let yaw = 0;
   const prev = d.bankTurn || 0;
   if (!drinking && (raise > span * 0.32 || Math.abs(prev) > 0.005)) {
-    const a = 0.65,
-      f = span * Math.cos(a),
-      lateral = span * Math.sin(a);
-    const ax = pivot.x + fx * f,
-      az = pivot.z + fz * f;
-    const left = footing.height(ax - lateral * fz, az + lateral * fx);
-    const right = footing.height(ax + lateral * fz, az - lateral * fx);
-    const dir = left - right + prev * 0.12;
-    if (Math.min(left, right) < nose.y + raise - 0.018 * s) yaw = Math.sign(dir) * 0.84 * smoothstep(raise / span, 0.27, 0.87);
+    // Compare both ways around the bank at the predicted *lifted*
+    // reach. Penalise a change of side while the current side is open,
+    // otherwise a turning animal can swing straight through a cliff.
+    const bend = target * 0.78,
+      rise = nose.y - pivot.y;
+    const reach = Math.max(0.01, span * Math.cos(bend) - rise * Math.sin(bend));
+    const baseY = pivot.y + span * Math.sin(bend) + rise * Math.cos(bend) - pad;
+    let best = Infinity;
+    for (const a of [0, 0.25, -0.25, 0.51, -0.51, 0.79, -0.79, 1.04, -1.04]) {
+      const along = reach * Math.cos(a),
+        lateral = reach * Math.sin(a);
+      const tx = pivot.x + fx * along + fz * lateral;
+      const tz = pivot.z + fz * along - fx * lateral;
+      const depth = Math.max(footing.height(tx, tz), d.mod.waterSurface(tx, tz) ?? -9) - baseY;
+      const cost = (Math.max(0, depth + 0.015 * s) / span) * 7 + Math.abs(a) * 0.19 + Math.abs(prev - a) * 0.23;
+      if (cost < best) {
+        best = cost;
+        yaw = a;
+      }
+    }
+    const obstacle = smoothstep(raise / span, 0.45, 1.92);
+    target += obstacle * 0.285;
+    if (Math.abs(prev) > 0.28 && Math.sign(prev) !== Math.sign(yaw)) target += 0.12 * obstacle;
   }
   const turn = prev + clamp(yaw - prev, -dt * 2.6, dt * 2.6);
   d.bankTurn = Math.abs(turn) < 0.0001 ? 0 : turn;
@@ -108,19 +132,27 @@ export function clearBank(d, dt) {
   // Only the cervical chain. Moving a chest bone would undo planted forefeet.
   if (d.bankTurn) rotate(neck[0], up, turn);
   if (d.bankTurn) axis.applyAxisAngle(up, turn);
-  rotate(neck[0], axis, d.bankLift * 0.71);
-  rotate(neck[1], axis, d.bankLift * 0.29);
-  rotate(d.headBone, axis, -d.bankLift * 0.16);
+  const bow = Math.min(0.8, d.bankLift);
+  rotate(neck[0], axis, d.bankLift - bow * 0.29);
+  rotate(neck[1], axis, bow * 0.29);
+  rotate(d.headBone, axis, -bow * 0.16);
   // Check once more after yaw and the distributed bend. Keep this small so
   // crossing a sharp cell boundary cannot produce a single-frame head snap.
-  if (raise > 0 && lift < 0.78) {
+  let budget = Math.min(1.22 - d.bankLift, dt * 6.12, dt * 5.45 + previous - d.bankLift);
+  for (let i = 0; i < 2 && budget > 0.0002; i++) {
     sample(d);
-    const err = Math.max(footing.height(nose.x, nose.z) + pad - nose.y, footing.height(chin.x, chin.z) + pad - chin.y);
-    if (err > 0) {
-      const fine = Math.min(err / Math.max(0.025, Math.hypot(chin.x - pivot.x, chin.z - pivot.z)), 0.8 - lift, dt * 1.82);
-      rotate(neck[0], axis, fine);
-      d.bankLift += fine;
-    }
+    const water = d.mod.waterSurface(nose.x, nose.z);
+    const err = Math.max(
+      footing.height(nose.x, nose.z) + pad - nose.y,
+      footing.height(chin.x, chin.z) + pad - chin.y,
+      footing.height(head.x, head.z) + throat - head.y,
+      water != null ? water + freeboard - nose.y : 0,
+    );
+    if (err <= 0.001 * s) break;
+    const fine = Math.min(err / Math.max(0.025, Math.hypot(chin.x - pivot.x, chin.z - pivot.z)), budget);
+    rotate(neck[0], axis, fine);
+    budget -= fine;
+    d.bankLift += fine;
   }
 }
 
@@ -147,7 +179,7 @@ export function bankPressure(d, out, dt) {
   // The same slope that deflects a lowered nose on level land is the
   // climb out of a ford. Prefer lifting the neck there. Keep the normal
   // barrier for steep rock where even the base of the neck is buried.
-  const climbing = d.crossingBank && (d.state === 'walk' || d.state === 'flee' || d.state === 'hunt');
+  const climbing = (d.crossingBank || d.supportUntil > d.mod.clock) && (d.state === 'walk' || d.state === 'flee' || d.state === 'hunt');
   const returning = d.state === 'walk' && d.then && d.then === d.bedTrip;
   const step = Math.max(0, dt * d.speed);
   const yieldBank = returning || d._edgeCell != null || (climbing && T.height(pivot.x, pivot.z) < pivot.y + 0.032 * scale);

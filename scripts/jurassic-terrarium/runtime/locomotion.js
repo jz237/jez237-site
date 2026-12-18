@@ -1,5 +1,6 @@
 // Ground locomotion. Positions are terrarium units, angular rates are radians per second.
 import { MathUtils } from 'three';
+import { shoulders } from './clearance.js';
 import { underFall } from './channels.js';
 
 const { clamp, smoothstep } = MathUtils;
@@ -100,7 +101,9 @@ export function steer(d, want, dt, hunting) {
     life = d.mod,
     p = d.pos;
   const scale = clamp(d.k * d.grow, 0.19, 1);
-  const lead = clamp(d.length * d.grow * 0.29 + d.speed * 0.62, 0.19 * scale, 0.82);
+  const waypoint = d.path?.[d.pathIdx];
+  const range = waypoint ? Math.hypot(waypoint.x - p.x, waypoint.z - p.z) : Infinity;
+  const lead = Math.max(0.045, Math.min(range, clamp(d.length * d.grow * 0.29 + d.speed * 0.62, 0.19 * scale, 0.82)));
   const forecast = clamp(lead / Math.max(0.22, d.speed), 0.3, 1.35);
   let best = Infinity,
     offset = 0,
@@ -117,14 +120,12 @@ export function steer(d, want, dt, hunting) {
       z = p.z + lead * fz;
     let score = Math.abs(a) * 0.95 + Math.abs(a - (d._avoid || 0)) * 0.27,
       room = 1;
-    if (restricted)
-      for (const step of [0.024, 0.074, 0.143]) {
-        if (!L.walkable(p.x + step * fx, p.z + step * fz)) {
-          score += step < 0.05 ? 11 : step < 0.1 ? 7 : 4;
-          room = 0.42;
-          break;
-        }
-      }
+    const first = Math.min(0.143, lead);
+    if (restricted && !L.lineClear(p.x, p.z, p.x + first * fx, p.z + first * fz, Infinity)) {
+      const close = !L.lineClear(p.x, p.z, p.x + 0.046 * fx, p.z + 0.046 * fz, Infinity);
+      score += close ? 12 : 5;
+      room = 0.42;
+    }
     if (!L.walkable(x, z)) {
       score += 1.6;
       room = 0.72;
@@ -144,8 +145,9 @@ export function steer(d, want, dt, hunting) {
       const grade = smoothstep(bank / d.height, d.sp.predator ? 0.47 : 0.14, d.sp.predator ? 0.92 : 0.57);
       // At a crossing the higher ground just beyond the muzzle is the
       // destination. Commit to the connected route while the shoulders rise.
-      score += grade * (d.crossingBank ? 0.48 : 4.8);
-      room = Math.min(room, 1 - grade * (d.crossingBank ? 0.41 : 0.8));
+      const up = range < reach * 0.83 || d.crossingBank;
+      score += grade * (up ? 0.38 : 2.84);
+      room = Math.min(room, 1 - grade * (up ? 0.23 : 0.51));
     }
     for (const o of life.walkers) {
       if (o === d || !o.root.visible || o.swimming || (hunting && o === d.prey) || (d.soc && o.soc === d.soc)) continue;
@@ -206,13 +208,26 @@ export function advance(d, dt, route, v, remaining, hunting) {
   // A last short step out of the shallows used to see obstacles beyond
   // the destination. Give the known route priority for the final approach.
   const resting = !!d.then && d.bedTrip === d.then;
-  const aiming = (resting || d._edgeCell != null) && !(d._heldCorner > 0.18);
-  const aligned = aiming ? route + clamp(wrap(angle - route), -0.16, 0.16) : angle;
-  let dh = wrap(aligned - d.heading);
+  const waypoint = d.path?.[d.pathIdx];
+  const range = waypoint ? Math.hypot(waypoint.x - p.x, waypoint.z - p.z) : Infinity;
+  const committed =
+    waypoint &&
+    !d._trailWalk &&
+    (range < Math.min(0.37, d.length * 0.31) || d._prog?.t > 0.61 || d._prog?.tries > 0 || d._heldCorner > 0 || remaining < 0.34) &&
+    d.layer.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity);
+  const aiming = resting || d._edgeCell != null || committed;
+  if (aiming || (waypoint && d.layer.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity))) d.supportUntil = d.mod.clock + 0.32;
+  const aligned = committed
+    ? Math.atan2(waypoint.x - p.x, waypoint.z - p.z)
+    : aiming
+      ? route + clamp(wrap(angle - route), -0.16, 0.16)
+      : angle;
+  const face = shoulders(d, aligned, range);
+  let dh = wrap(face - d.heading);
   // Even if a clear route exists, a running animal may need another half
   // stride to turn onto it. Brake before that stride puts its head in rock.
   let bankRoom = 1;
-  if (!d.sp.tooBig && d.speed > 0.015) {
+  if (!d.sp.tooBig) {
     const len = d.length * d.grow * (d.sp.predator ? 0.45 : d.sp.id === 'triceratops' ? 0.59 : 0.49);
     const margin = clamp(0.12 + d.speed * 0.43, 0.12, 0.46) * clamp(d.k * d.grow, 0.18, 1);
     const probe = (offset, r) => {
@@ -222,14 +237,14 @@ export function advance(d, dt, route, v, remaining, hunting) {
     const barrier = Math.max(probe(0, len), probe(0, len + margin), probe(d.yawRate * 0.12, len + margin * 0.42));
     // Judge remaining clearance after the next foothold, not just from
     // the bottom of the channel. A sheer face still stops the animal.
-    const climb = d.crossingBank ? clamp(probe(0, len * 0.58), 0, d.height * d.grow * 0.42) : 0;
-    const risk = smoothstep((barrier - climb) / (d.height * d.grow), d.sp.predator ? 0.35 : 0.13, d.sp.predator ? 0.72 : 0.43);
-    if (aiming) bankRoom = 1 - risk * 0.18;
+    const climb = clamp(probe(0, len * 0.58), 0, d.height * d.grow * (d.crossingBank ? 0.56 : 0.33));
+    const risk = smoothstep((barrier - climb) / (d.height * d.grow), d.sp.predator ? 0.45 : 0.29, d.sp.predator ? 0.84 : 0.69);
+    if (aiming) bankRoom = 1 - risk * (committed && !d.crossingBank ? 0.48 : 0.26);
     else if (risk > 0) {
-      bankRoom = 1 - risk * (d.crossingBank ? 0.66 : 1);
+      bankRoom = 1 - risk * (d.crossingBank ? 0.44 : 0.71);
       const diff = probe(-0.59, len + margin * 0.4) - probe(0.59, len + margin * 0.4);
       const side = Math.abs(dh) > 0.46 ? Math.sign(dh) : Math.sign(diff + 0.06 * dh) || 1;
-      dh += side * risk * Math.max(0, (d.crossingBank ? 0.15 : 1.14) - Math.abs(dh));
+      dh += side * risk * Math.max(0, (d.crossingBank ? 0.12 : 0.89) - Math.abs(dh));
     }
   }
   const size = clamp(Math.sqrt(1.48 / d.length), 0.62, 1.48);
@@ -246,6 +261,7 @@ export function advance(d, dt, route, v, remaining, hunting) {
   const finish = remaining < Infinity ? Math.min(Math.sqrt(2 * brake * Math.max(0, remaining)), remaining * 2.65 + 0.008) : maxSpeed;
   const bank = Math.min(1, d.mod.ctx.terrain.slope(d.pos.x, d.pos.z) * 4);
   const target = Math.min(
+    committed ? Math.max(0.038, range * 1.72) : Infinity,
     finish,
     maxSpeed * align * (aiming ? Math.max(0.82, room) : room) * bankRoom * (1 - bank * 0.18) * (d.inWater > 0.3 ? 0.81 : 1),
   );
@@ -254,10 +270,11 @@ export function advance(d, dt, route, v, remaining, hunting) {
   let speed = clamp(d.speed + d._drive * dt, 0, Math.max(d.speed, maxSpeed));
   if (bankRoom < 0.25) speed = Math.max(0, Math.min(speed, d.speed - brake * dt * 1.21));
   if (Math.abs(target - d.speed) < 0.006 && Math.abs(d._drive) < 0.015) speed = target;
-  const h = d.heading - yaw * 0.5,
+  const stride = d.heading - yaw * 0.5;
+  const h = d.aisle?.until > d.mod.clock ? stride + clamp(wrap(aligned - stride), -0.6, 0.6) : stride,
     fx = Math.sin(h),
     fz = Math.cos(h);
-  const canStep = (len) => d.layer.walkable(d.pos.x + fx * len, d.pos.z + fz * len);
+  const canStep = (len) => d.layer.lineClear(p.x, p.z, p.x + fx * len, p.z + fz * len, Infinity);
   if (!canStep(Math.max(0.004, speed * dt)) && d.layer.walkable(d.pos.x, d.pos.z) && !d._trailWalk) {
     // Pivot at a blocked corner. Replanning will take over if the turn cannot clear it.
     speed = Math.max(0, d.speed - brake * dt);
@@ -310,10 +327,24 @@ export function groundContacts(mod) {
         cells.get(k).push(stone);
       }
   }
+  // The same tilted trunk the visitor sees is also a rounded support.
+  // Keep the main route clear of it, but let a foot step on the end
+  // and let a jaw rise over it instead of pushing the whole animal away.
+  for (const log of mod.ground?.logs || []) {
+    const x = log.x,
+      z = log.z,
+      r = log.len * 0.5 + log.width;
+    for (let i = Math.floor(4 * (x - r)); i <= Math.floor(4 * (x + r)); i++)
+      for (let j = Math.floor(4 * (z - r)); j <= Math.floor(4 * (z + r)); j++) {
+        const k = i + j * 256;
+        if (!cells.has(k)) cells.set(k, []);
+        cells.get(k).push(log);
+      }
+  }
   for (const p of mod.ground?.obstacles || []) {
     if (p.r < 0.08) continue;
     const g = T.height(p.x, p.z);
-    blocks.push({ ...p, kind: 'log', y0: g, crownY: g + p.r * 1.52 });
+    blocks.push({ ...p, kind: p.timber ? 'log' : 'stump', y0: g, crownY: g + p.r * 1.52 });
   }
   return {
     blocks,
@@ -322,6 +353,16 @@ export function groundContacts(mod) {
       const nearby = cells.get(key(x, z));
       if (nearby)
         for (const rock of nearby) {
+          if (rock.len) {
+            const dx = x - rock.x,
+              dz = z - rock.z;
+            const t = (dx * rock.dx + dz * rock.dz) / rock.len + 0.5;
+            const u = (dx * rock.dz - dz * rock.dx) / rock.width;
+            if (t < -0.025 || t > 1.025 || Math.abs(u) >= 1) continue;
+            const top = rock.left + (rock.right - rock.left) * t + 0.045 + rock.height * Math.sqrt(1 - u * u);
+            h = Math.max(h, top);
+            continue;
+          }
           const k = ((x - rock.x) ** 2 + (z - rock.z) ** 2) / (rock.r * rock.r);
           if (k >= 1 || rock.top <= h) continue;
           h += (rock.top - h) * (1 - smoothstep(k, rock.flat ? 0.61 : 0.08, 1));
