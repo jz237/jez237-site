@@ -72,6 +72,8 @@ export class Feet {
     this.pitch = 0;
     this.transfer = 0;
     this.pivot = 0;
+    this.shiftX = this.shiftZ = 0;
+    this.sidestepping = false;
     for (const L of this.legs) {
       const p = root.worldToLocal(L.contact.getWorldPosition(new Vector3()));
       L.neutral = p.clone();
@@ -172,9 +174,12 @@ export class Feet {
     if (dt <= 0 && !initial) return;
     if (!initial) this.breathe(dt, running);
     if (!enabled || !this.legs.length) {
+      this.prevX = this.prevZ = null;
+      this.shiftX = this.shiftZ = 0;
+      this.sidestepping = false;
       for (const L of this.legs) {
         L.lock = L.rel = L.swingFrom = L.landing = L.adjust = null;
-        L.strain = 0;
+        L.strain = L.brace = 0;
         L.pxW = L.pzW = L.prevY = null;
         L.air = 0;
         L.lockW = 0;
@@ -187,13 +192,32 @@ export class Feet {
     const H = (this.hipH = this.bindH * ratio);
     const reach = (this.reach = H * 0.48);
     const ease = (k) => (initial ? 1 : 1 - Math.exp(-dt * k));
+    // A bank, a switchback or another animal can push the hips sideways
+    // even when the walk cycle has stopped. Carry that movement into
+    // the next footfall, without counting our own transfer of weight.
+    const h = root.rotation.y;
+    const forward = backward ? -speed : speed;
+    const vx = this.prevX != null && dt > 0 ? (root.position.x - this.prevX) / dt : Math.sin(h) * forward;
+    const vz = this.prevZ != null && dt > 0 ? (root.position.z - this.prevZ) / dt : Math.cos(h) * forward;
+    this.prevX = root.position.x;
+    this.prevZ = root.position.z;
+    const sx = vx - Math.sin(h) * forward;
+    const sz = vz - Math.cos(h) * forward;
+    const drift = Math.hypot(sx, sz);
+    const gain = Math.min(1, (H * 2.3) / Math.max(drift, 1e-5));
+    const response = ease(21);
+    this.shiftX += (sx * gain - this.shiftX) * response;
+    this.shiftZ += (sz * gain - this.shiftZ) * response;
+    const shift = Math.hypot(this.shiftX, this.shiftZ);
+    const drifting = shift > H * (this.sidestepping ? 0.49 : 0.73);
+    this.sidestepping = drifting;
     const effort = Math.abs(turning) * Math.max(this.frontZ * ratio, H * 0.36);
     // A weaving animal can reverse its steering within a stride. Complete the
     // turn through brief gaps in steering rather than swapping foot clocks.
     const demand = effort / Math.max(speed, H * 0.15);
     this.turnLoad = Math.max(demand, (this.turnLoad || 0) * Math.exp(-dt * 8));
     const wasTurning = this.steppingTurn;
-    this.steppingTurn = this.turnLoad > (this.steppingTurn ? 0.44 : 0.73);
+    this.steppingTurn = drifting || this.turnLoad > (this.steppingTurn ? 0.44 : 0.73);
     this.steer = (this.steer || 0) + (turning - (this.steer || 0)) * ease(17);
     const inPlace = this.steppingTurn;
     // Support transfers toward the weight-bearing side before the free foot swings.
@@ -201,15 +225,15 @@ export class Feet {
     this.transfer += (H * load - this.transfer) * ease(7.5);
     const bank = Math.max(-0.055, Math.min(0.055, -turning * speed * 0.22));
     this.roll += ((-this.transfer / H) * 0.54 + bank - this.roll) * ease(6);
-    const h = root.rotation.y;
     root.position.x += Math.cos(h) * this.transfer;
     root.position.z -= Math.sin(h) * this.transfer;
     root.rotation.z += this.roll;
     // During a pivot the front and rear feet sweep different arcs. Advance the
     // foot clock by the outer step's travel rather than the forward clip time.
     const stride = this.legs.length === 2 ? 0.86 : 0.665;
-    const pace = Math.hypot(effort, speed) / (H * stride);
-    const cadence = Math.max(0.63, Math.min(2.34, pace));
+    const pace = Math.hypot(effort, drifting ? Math.hypot(vx, vz) : speed) / (H * stride);
+    const quick = drifting && this.legs.length > 2 && pace > 2.8;
+    const cadence = quick ? Math.min(3.27, pace * 0.84) : Math.max(0.63, Math.min(2.34, pace));
     if (inPlace && !wasTurning) {
       // Put the most extended support first in the new stepping order.
       let best = 0.09;
@@ -266,22 +290,56 @@ export class Feet {
         stepTarget = null;
       if (inPlace) {
         const cycle = (this.pivot + (L.side > 0 ? 0.5 : 0) + (L.knee < 0 ? 0.24 : 0)) % 1;
-        const stance = this.legs.length > 2 ? 0.56 : 0.54;
+        const stance = this.legs.length === 2 ? 0.54 : drifting ? 0.532 : 0.56;
         down = cycle < stance;
-        const swing = Math.max(0, (cycle - stance) / (1 - stance));
-        const angle = (this.steer * (stance * 0.5 + (1 - swing) * (1 - stance))) / cadence;
-        const nx = L.neutral.x * ratio,
-          nz = L.neutral.z * ratio;
-        const lead = ((backward ? -speed : speed) * (stance * 0.5 + (1 - swing) * (1 - stance))) / cadence;
-        const x = root.position.x + Math.cos(h + angle) * nx + Math.sin(h + angle) * nz + Math.sin(h) * lead;
-        const z = root.position.z - Math.sin(h + angle) * nx + Math.cos(h + angle) * nz + Math.cos(h) * lead;
-        if (!down) {
+        // A fast sideways step can finish between two frames.
+        // Carry the landing all the way to the end of its arc.
+        const landing = down && drifting && L.swingFrom && L.landing && !L.adjust;
+        if (!down || landing) {
+          const swing = landing ? 1 : Math.max(0, (cycle - stance) / (1 - stance));
+          const ahead = (stance * 0.5 + (1 - swing) * (1 - stance)) / cadence;
+          const angle = this.steer * ahead;
+          const nx = L.neutral.x * ratio,
+            nz = L.neutral.z * ratio;
+          const lead = forward * ahead;
+          const x =
+            root.position.x +
+            Math.cos(h + angle) * nx +
+            Math.sin(h + angle) * nz +
+            Math.sin(h) * lead +
+            (drifting ? this.shiftX * ahead : 0);
+          const z =
+            root.position.z -
+            Math.sin(h + angle) * nx +
+            Math.cos(h + angle) * nz +
+            Math.cos(h) * lead +
+            (drifting ? this.shiftZ * ahead : 0);
           if (!L.swingFrom) L.swingFrom = { x: L.lock?.x ?? L.pxW ?? _p.x, z: L.lock?.z ?? L.pzW ?? _p.z };
-          const f = swing * swing * (3 - 2 * swing);
+          // Keep the middle of the recovery swing at nearly constant
+          // speed so a sideways step doesn't whip the ankle forwards.
+          const ramp = 0.174;
+          const edge = Math.min(swing, 1 - swing);
+          const dist = (edge < ramp ? (edge * edge) / (2 * ramp) : edge - 0.5 * ramp) / (1 - ramp);
+          const f = swing < 0.5 ? dist : 1 - dist;
           pivotLift = 0.12 * H * Math.sin(swing * Math.PI);
           stepTarget = { x: L.swingFrom.x + (x - L.swingFrom.x) * f, z: L.swingFrom.z + (z - L.swingFrom.z) * f };
+          // In a tight sidestep the outer forefoot can be asked to
+          // land past the reach of the shorter arm. Limit the lead
+          // relative to the shoulder, before the sole takes weight.
+          const nxW = root.position.x + Math.cos(h) * nx + Math.sin(h) * nz;
+          const nzW = root.position.z - Math.sin(h) * nx + Math.cos(h) * nz;
+          const aheadX = stepTarget.x - nxW,
+            aheadZ = stepTarget.z - nzW;
+          const span = Math.hypot(aheadX, aheadZ);
+          const room = H * (L.knee < 0 ? 0.324 : this.legs.length === 2 ? 0.51 : 0.43);
+          if (span > room) {
+            const fit = Math.min(1, 1.65 * f) * (room / span - 1);
+            stepTarget.x += aheadX * fit;
+            stepTarget.z += aheadZ * fit;
+          }
           if (L.pad && swing > 0.55) chooseStep(stepTarget, L.pad, T, h, ratio, H, Math.min(1, (swing - 0.55) * 3));
           L.landing = stepTarget;
+          if (landing) L.swingFrom = null;
         } else L.swingFrom = null;
       } else {
         if (!down) L.landing = null;
@@ -293,8 +351,27 @@ export class Feet {
       // A turn, stop or a change from a trot to a walk can leave a foot
       // behind the body for longer than a whole stance. Take a short
       // recovery step before the elbow or knee reaches full extension.
+      // A slow biped can hesitate halfway through a swing while
+      // the planted leg runs out of reach. Set down the free foot a
+      // little earlier so the other side can take its recovery step.
+      if (this.legs.length === 2 && !inPlace && !running && moving && speed < 0.75 * H) {
+        const other = this.legs[0] === L ? this.legs[1] : this.legs[0];
+        if (!down && !L.lock && !L.adjust && L.freeTime > 0.17 && other.lock && other.strain > 0.158) {
+          L.brace = 0.22;
+          L.landing = { x: L.pxW ?? _p.x, z: L.pzW ?? _p.z };
+        }
+        if (L.brace > 0) down = true;
+      }
+      L.brace = Math.max(0, (L.brace || 0) - dt);
+      const stretched = L.lock && Math.hypot(L.lock.x - _p.x, L.lock.z - _p.z) > H * (inPlace ? 0.593 : 0.463);
       const strained = L.strain > (running ? 0.19 : 0.225) && (!quiet || Math.hypot(L.cx, L.cz) > H * 0.19);
-      if (!L.adjust && down && L.lock && (balance === L || (strained && (!quiet || this.waitStep <= 0))) && L.since > 0.12) {
+      if (
+        !L.adjust &&
+        down &&
+        L.lock &&
+        (balance === L || stretched || (strained && (!quiet || this.waitStep <= 0))) &&
+        L.since > 0.12
+      ) {
         const other = this.legs.some((p) => p !== L && p.lock && p.lockW > 0.55);
         if (other) {
           this.waitStep = quiet ? 0.285 : 0.118;
@@ -324,7 +401,7 @@ export class Feet {
           L.lock = L.landing || { x: _p.x, z: _p.z };
           if (L.pad && !L.landing && moving && L.freeTime > 0.05) chooseStep(L.lock, L.pad, T, h, ratio, H);
           L.landing = null;
-          if (moving && L.freeTime > 0.085 && L.since > 0.19) {
+          if ((moving || drifting) && L.freeTime > 0.085 && L.since > 0.19) {
             L.lock.impact = running ? 'run' : 'walk';
             this.dipV -= H * (running ? 0.5 : 0.3) * this.weight;
           }
@@ -348,7 +425,7 @@ export class Feet {
         cz = point.z - _p.z;
       }
       const length = Math.hypot(cx, cz),
-        limit = H * (inPlace ? 0.64 : 0.505);
+        limit = H * (L.lock ? (inPlace ? 0.78 : 0.68) : inPlace ? 0.64 : 0.505);
       if (length > limit) {
         cx *= limit / length;
         cz *= limit / length;
@@ -363,7 +440,7 @@ export class Feet {
         const dx = _p.x + cx - L.pxW,
           dz = _p.z + cz - L.pzW;
         const motion = Math.hypot(dx, dz);
-        const cap = dt * H * (inPlace ? 6.08 : 4.6);
+        const cap = dt * H * (quick ? Math.min(7.32, 2.4 * pace * stride) : inPlace && !drifting ? 6.08 : 4.6);
         if (motion > cap && motion < H * 1.5) {
           cx += dx * (cap / motion - 1);
           cz += dz * (cap / motion - 1);

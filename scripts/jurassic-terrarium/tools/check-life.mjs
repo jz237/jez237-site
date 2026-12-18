@@ -2,7 +2,7 @@
 // node tools/check-life.mjs [--phone] [--channel chrome]
 import { chromium } from 'playwright';
 import { checkHatch } from './check-hatch.mjs';
-import { checkRoutes, checkPassing } from './check-routes.mjs';
+import { checkRoutes, checkPassing, checkYield } from './check-routes.mjs';
 import { checkVisits } from './check-visits.mjs';
 import { existsSync } from 'node:fs';
 import { extname, join, sep } from 'node:path';
@@ -1039,6 +1039,9 @@ try {
   });
   for (const c of calls) assert.ok(c.travel < 1e-6 && c.peak > 0.003 && c.peak < 0.08 && c.paused && c.end === 0, JSON.stringify(c));
   console.log('Calls move the throat without shifting the skull on all four walkers.');
+  const allowance = await page.evaluate(checkYield);
+  assert.ok(allowance.every((v) => v > 0.1 && v < 2.031), JSON.stringify(allowance));
+  console.log('A calf can sidestep two adults without being pushed beyond its reach.', allowance);
   await page.goto(origin + '/?paused&view=valley&quality=low&hatch=12&seed=91');
   await ready();
   const visits = await page.evaluate(checkVisits);

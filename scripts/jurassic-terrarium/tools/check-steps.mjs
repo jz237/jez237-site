@@ -34,7 +34,8 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
     swings = 0,
     unsupported = 0,
     n = 0,
-    steps = 0;
+    steps = 0,
+    sidesteps = 0;
   const H = feet.hipH;
   const prints = new Set();
   feet.onPlant = (p, running, leg, bearing) => {
@@ -55,12 +56,15 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
     }
     assert.ok(left < 0 && right > 0 && rear < 0 && tip > 0, 'Print must be inside the skinned sole bounds');
   };
-  for (const [name, angle, sx, sz, sec] of [
+  for (const [name, angle, sx, sz, sec, pressure] of [
     ['walk', 1.32, 0, 0, 4],
     ['run', 1.57, 0, 0, 4],
     ['walk', -0.49, 0.12, -0.19, 4],
     ['run', -1.1, -0.12, 0.16, 4],
     ['idle', 0, -0.12, 0.16, 3],
+    // A walking neighbour passes a stationary animal. With no forward
+    // animation to help, its feet still need to lift and take new weight.
+    ['idle', 0, -0.12, 0.16, 4, true],
   ]) {
     copy(animated);
     mixer.stopAllAction();
@@ -80,7 +84,11 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
       h += dt * turn;
       x += dt * Math.sin(h) * speed;
       z += dt * Math.cos(h) * speed;
-      if (name === 'idle' && t < 1.29) x += 0.38 * H * dt;
+      if (pressure) {
+        const shift = t > 0.47 && t < 1.61 ? 1.58 : t > 2.33 && t < 3.21 ? -1.37 : 0;
+        x += dt * H * shift * Math.cos(h);
+        z -= dt * H * shift * Math.sin(h);
+      } else if (name === 'idle' && t < 1.29) x += 0.38 * H * dt;
       root.position.set(x, field.height(x, z), z);
       const grade = sx * Math.sin(h) + sz * Math.cos(h);
       root.rotation.set(-Math.atan(grade) * (id === 'trex' ? 0.29 : 0.74), h, 0, 'YXZ');
@@ -118,7 +126,8 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
           if (a.anchor !== l.lock) {
             a.anchor = l.lock;
             a.spot.copy(a.p);
-            if (name === 'idle') steps++;
+            if (pressure) sidesteps++;
+            else if (name === 'idle') steps++;
           }
           if (Math.hypot(a.p.x - a.spot.x, a.p.z - a.spot.z) > 0.06 * H) moved++;
         }
@@ -134,12 +143,13 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
   root.position.set(0, 0, 0);
   root.rotation.set(0, 0, 0, 'YXZ');
   root.updateMatrixWorld(true);
-  const detail = JSON.stringify({ id, dt, travel, buried, air, moved, held, swings, unsupported, n, steps });
+  const detail = JSON.stringify({ id, dt, travel, buried, air, moved, held, swings, unsupported, n, steps, sidesteps });
   // Distances use hip height and travel is per second. Require real
   // swings and firm supports so a frozen leg cannot pass by staying put.
   assert.ok(prints.size > 10, detail);
   assert.ok(travel < 9 && swings > 0.35 * n && held > 0.85 * n, detail);
   assert.ok(!buried && !air && !moved, detail);
   assert.ok(unsupported / n < (id === 'trex' ? 0.09 : 0.04), detail);
+  assert.ok(sidesteps >= 2 * feet.legs.length, detail);
   assert.ok(steps >= feet.legs.length && steps <= 2 * feet.legs.length, detail);
 }

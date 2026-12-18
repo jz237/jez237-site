@@ -110,3 +110,30 @@ export function checkPassing() {
   }
   return result;
 }
+
+// Two adults reach the same side of a grazing calf. Separate them
+// as a group, without moving the calf twice as far in a single tick.
+export function checkYield() {
+  const m = window.__dinos;
+  const calf = m.walkers.find((d) => d.parent);
+  const adults = m.walkers.filter((d) => ['Flint', 'Cedar'].includes(d.displayName));
+  const herd = [calf, ...adults];
+  for (const d of m.walkers) d.root.visible = herd.includes(d);
+  const step = [];
+  for (const hz of [24, 30, 60]) {
+    for (const [i, d] of herd.entries()) {
+      d.heading = d.prevHeading = 0;
+      d._emerging = 0;
+      d.soc = null;
+      d.rest();
+      d.pos.x = -1.15 - (i ? d.bodyRadius() * 0.87 : 0);
+      d.pos.z = 2.44 + (i === 1 ? -0.11 : i === 2 ? 0.11 : 0);
+      d.place(0);
+      d.root.updateMatrixWorld(true);
+    }
+    const from = calf.pos.clone();
+    m.separate(1 / hz);
+    step.push((calf.pos.distanceTo(from) * hz) / calf.feet.hipH);
+  }
+  return step;
+}

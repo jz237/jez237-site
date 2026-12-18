@@ -104,9 +104,13 @@ export function faceContact(a, b) {
   if (A._emerging > 0 || B._emerging > 0 || (A.soc && A.soc === B.soc)) return null;
   crossing(a, b);
   const family = A.parent === B || B.parent === A;
-  const pad = family
-    ? 0.002
-    : Math.min(0.047, 0.021 + 0.033 * ((A.speed || 0) + (B.speed || 0))) * Math.min(A.k * A.grow, B.k * B.grow);
+  // A tiny calf can only shuffle a few centimetres per frame.
+  // Allow the approaching animal time to slow before the two
+  // touch, including a sideways sweep of the head on a turn.
+  const young = A.parent || B.parent;
+  const speed = (A.speed || 0) + (B.speed || 0);
+  const room = young ? Math.min(0.047, 0.011 + 0.058 * speed + 0.012 * (Math.abs(A.yawRate || 0) + Math.abs(B.yawRate || 0))) : 0;
+  const pad = family ? 0.002 + 0.6 * room : Math.min(0.047, 0.021 + 0.033 * speed) * Math.min(A.k * A.grow, B.k * B.grow) + room;
   hit.depth = 0;
   for (let i = 0; i < a.used; i++) {
     const p = a.parts[i];

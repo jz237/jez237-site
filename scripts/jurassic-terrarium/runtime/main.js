@@ -3135,6 +3135,12 @@ class Dinosaurs {
       return [d.pos.x - fx*back, d.pos.z - fz*back, d.pos.x + fx*fore, d.pos.z + fz*fore];
     };
     const S = W.map(seg), bodies = W.map(outline);
+    // Several adults can close the same gap in a single frame.
+    // Give each youngster one allowance across the whole herd,
+    // measured in the distance its shorter legs can actually step.
+    const roomToStep = W.map(d => d.parent
+      ? dt * Math.max(d.feet.hipH * 1.16, d.feet.hipH * 2.03 - Math.abs(d.speed || 0) * .46)
+      : Infinity);
     for (let i = 0; i < W.length; i++)
       for (let j = i + 1; j < W.length; j++) {
         const a = W[i], b = W[j];
@@ -3178,10 +3184,22 @@ class Dinosaurs {
           : b.state==='idle' && a.state==='walk' && freeA ? 1-kb*.16
           : freeA === freeB ? ka : freeA ? Math.min(1, ka * 2) : Math.max(0, 1 - kb * 2);
         const correction = (freeA || freeB ? over : over * (hit ? .55 : .18)) * (calf ? .82 : .64);
-        a.pos.x -= ux * correction * share;
-        a.pos.z -= uz * correction * share;
-        b.pos.x += ux * correction * (1-share);
-        b.pos.z += uz * correction * (1-share);
+        let left = Math.min(roomToStep[i], correction * share);
+        let right = Math.min(roomToStep[j], correction * (1 - share));
+        if (calf) {
+          // Let the larger neighbour take up the remaining distance
+          // when it can yield without stepping into rock or the nest.
+          if (left < correction * share && freeB && b.state !== 'sleep' && !(b._emerging > 0))
+            right = Math.min(roomToStep[j], correction - left);
+          if (right < correction * (1 - share) && freeA && a.state !== 'sleep' && !(a._emerging > 0))
+            left = Math.min(roomToStep[i], correction - right);
+          roomToStep[i] -= left;
+          roomToStep[j] -= right;
+        }
+        a.pos.x -= ux * left;
+        a.pos.z -= uz * left;
+        b.pos.x += ux * right;
+        b.pos.z += uz * right;
       }
   }
 
