@@ -1,5 +1,5 @@
 // Talonfall 2026 graphics: shared helpers, procedural noise textures and the particle sprite atlas.
-import * as THREE from '../../vendor/three.module.min.js?v=16';
+import * as THREE from '../../vendor/three.module.min.js?v=18';
 
 export function rng(seed) {
   let a = seed >>> 0;

@@ -1,13 +1,13 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=16';
-import { REGIONS, PLAYFIELD } from '../config.js?v=16';
-import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=16';
-import { valueNoise2D } from '../rng.js?v=16';
-import { LOOKS } from './looks.js?v=16';
-import { hexLin, clamp, smooth, rng } from './util.js?v=16';
-import { createPropLibrary } from './scatter.js?v=16';
+import * as THREE from '../../vendor/three.module.min.js?v=18';
+import { REGIONS, PLAYFIELD } from '../config.js?v=18';
+import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=18';
+import { valueNoise2D } from '../rng.js?v=18';
+import { LOOKS } from './looks.js?v=18';
+import { hexLin, clamp, smooth, rng } from './util.js?v=18';
+import { createPropLibrary } from './scatter.js?v=18';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD; attribute vec2 aZ;
@@ -441,9 +441,12 @@ function patch(material, key, vertHead, vertBody, fragHead, fragSteps, uniforms)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vertBody);
     let fs = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + fragHead);
     for (const [chunk, extra] of fragSteps) fs = fs.replace(chunk, chunk + '\n' + extra);
+    // boss fights turn the ground down so the machine and its shots stand out (lamps and windows most of all)
+    fs = fs.replace('#include <common>', '#include <common>\nuniform float uDim;')
+      .replace('#include <lights_physical_fragment>', 'diffuseColor.rgb *= uDim; totalEmissiveRadiance *= uDim * uDim;\n#include <lights_physical_fragment>');
     shader.fragmentShader = fs;
   };
-  material.customProgramCacheKey = () => key;
+  material.customProgramCacheKey = () => key + '-d';
 }
 
 export function createTerrain({ scene, tier, tex }) {
@@ -460,7 +463,7 @@ export function createTerrain({ scene, tier, tex }) {
   // ---- uniforms shared by terrain and water ------------------------------------------------
   const U = {
     uNoise: { value: tex.noise }, uGrad: { value: tex.grad },
-    uTime: { value: 0 }, uWorldZ: { value: 0 }, uBase: { value: 1 },
+    uTime: { value: 0 }, uWorldZ: { value: 0 }, uBase: { value: 1 }, uDim: { value: 1 },
     uCol: { value: new Float32Array(30) }, uPat: { value: new Float32Array(24) }, uCrk: { value: new Float32Array(6) },
     uCloud: { value: new THREE.Vector3(0.4, 0, 0) },
     uWCol: { value: new Float32Array(18) }, uWPar: { value: new Float32Array(24) }, uTech: { value: new Float32Array(8) },

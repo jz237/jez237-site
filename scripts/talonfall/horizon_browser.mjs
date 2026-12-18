@@ -37,7 +37,7 @@ try{
   const pause=async()=>{await click('av-pause');await page.waitForSelector('#av-resume:visible');};
   await page.goto(site.url+'/games/2026-12-10/talonfall/');
   await page.waitForFunction(()=>window.__TALONFALL?.getFlightRun);
-  await click('btn-horizon');
+  await click('btn-flight');await click('btn-horizon');
   await page.selectOption('#hz-finish',{index:1});
   await page.selectOption('#hz-badge',{index:2});
   await shot('hangar');
@@ -62,7 +62,7 @@ try{
   await click('hz-modes button:nth-child(3)');
   await launch();await pilot(5200,1);
   await page.waitForSelector('#hz-replay:visible');
-  await page.reload();await click('btn-horizon');
+  await page.reload();await click('btn-flight');await click('btn-horizon');
   assert.match(await page.textContent('#hz-record'),/GHOST/);
   assert.equal(await page.locator('#hz-ships button:disabled').count(),0);
   await launch();
@@ -81,7 +81,7 @@ try{
   assert.ok((await state())[2]>=1750);
   assert.equal((await state())[5],0);
   await pause();await click('av-quit');
-  await page.waitForSelector('#btn-horizon:visible');
+  await page.waitForSelector('#btn-flight:visible');
   assert.equal(scores.getPostHits(),0);
   assert.deepEqual(errors,[]);
   console.log(await page.evaluate(()=>window.__TALONFALL.VERSION),'Horizon flight, replay, ghost, hover and retry passed at',site.url);
