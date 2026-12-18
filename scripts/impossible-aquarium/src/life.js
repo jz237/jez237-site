@@ -382,14 +382,24 @@ export function residents(w){
      // A shoal of splitfins feeds up the sand channel after dusk.
      const u=.213*d+dl*.37+side*.067;
      const open=wU.moon.value;
-     const jolt=.058*Math.sin(d*3.84+seed*37);
+     const jolt=.019*Math.sin(d*2.24+seed*37);
+     if(w.subject==='lanterns'){
+       // Spread along the open channel. The near file makes a slow
+       // broadside pass before turning away to feed in the current.
+       const t=d*.463+seed*6.28+.11*Math.sin(d*.84+dl*5);
+       const reach=.396+.121*h;
+       out.set(.074+reach*Math.sin(t)+.11*side,
+         -2.24+.239*h+.092*Math.sin(1.21*t+side)+jolt,
+         2.22+.263*Math.cos(t)+.198*dl);
+       return;
+     }
      // Swim the channel between the two fans. Narrow the formation at
      // the outcrop, then spread again above the sand as the tide changes.
      const z=.979+1.446*Math.cos(u)+.124*side-.094*(1-open);
      const widen=smooth(.732,1.947,z);
      const flank=(.142+.166*widen)*Math.sin(u)+(.144+.138*widen)*side;
      const center=.486-.14*smooth(-.26,.577,z)-.312*widen;
-     const x=center+flank+.039*Math.cos(3.84*d+seed*37);
+     const x=center+flank+.021*Math.cos(2.24*d+seed*37);
      const pinch=gate(z,.347,.66,.934,1.471);
      out.set(mix(x,.34+.205*Math.tanh((x-.34)*4.37),pinch),
              -2.17+.287*Math.cos(u*1.27)+.412*h+jolt+.062*Math.sin(e*.758+seed*48.)-.426*(1-open),z);
@@ -575,8 +585,9 @@ export function residents(w){
      const night=kind===0?gate(t,502,509,521,529)*(1-w.roam):0;
      let shine=night*(.49+.51*Math.cos(t*1.735+f.dl*4.68+f.seed*.72));
      if(kind===8){
-       const cycle=e*(3.73+.83*f.seed)+f.seed*37+Math.sin(e*.774+f.i)*.44;
-       const pulse=smooth(-.68,-.26,Math.sin(cycle));
+       const cycle=e*(4.31+1.16*f.seed)+f.seed*37+.59*Math.sin(e*1.371+f.i);
+       const chase=.5+.5*Math.sin(e*.894+f.dl*1.33);
+       const pulse=smooth(-.576,-.123,Math.sin(cycle)+.283*chase-.152);
        const turn=1.-smooth(.22,.76,1.-heading.dot(tmpHeading.copy(f.vel).normalize()));
        shine=smooth(.04,.77,wU.moon.value)*pulse*(.09+.91*turn);
      }

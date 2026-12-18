@@ -205,7 +205,12 @@ export function wonders(app,id){
        const p=w.night.polyps.sites[0].tip;
        return frame(p.clone().add(v(.214,.053,.096)),p.clone(),49,.12,.241);
      }
-     if(subject==='lanterns')return frame(v(.14,-2.61,3.36),v(.12,-2.37,1.92),clamp(41/aspect,35,78),.16,1.48);
+     if(subject==='lanterns'){
+       const drift=reduced?0:Math.sin((e-start)*.223);
+       const eye=v(.129+.14*drift,-2.273+.048*drift,3.071+.091*drift);
+       const aim=v(.079,-2.237,2.276);
+       return frame(eye,aim,clamp(46/aspect,37,81),.119,eye.distanceTo(aim));
+     }
    }
    if(!tiny){
      const p=shot.view(aspect,e,dt,reduced);

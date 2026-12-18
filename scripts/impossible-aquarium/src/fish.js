@@ -146,10 +146,10 @@ export function makeModel(kind,light){
    for(const side of [-1,1]){
      // Set the dark bezel and the rotating light on the cheek just
      // below each eye. Each fish shows and hides both lights together.
-     skin(body,close?28:15,close?10:6,10,(u,f)=>{
+     skin(body,close?36:18,close?14:8,10,(u,f)=>{
        const k=u*2-1,t=f*2-1;
-       const x=ex-.009+k*.0547,y=-.027+.011*k*k+.0027*k+.0211*t*Math.sqrt(Math.max(0,1.-k*k));
-       const z=widthAt(x,y)+.003+.009*(1.-k*k)*(1.-t*t);
+       const x=ex-.009+k*.057,y=-.031+.0093*k*k+.0018*k+.0191*t*Math.sqrt(Math.max(0,1.-k*k));
+       const z=widthAt(x,y)+.0028+.0072*(1.-k*k)*(1.-t*t);
        return [v(x,y,side*z),v(.22+.68*k,-.14+.65*t,side).normalize(),k,t,side];
      });
    }
@@ -553,18 +553,50 @@ void main(){
    light+=vec3(.27,1.04,1.48)*schooling.z*coat*(part>=5.?.49:1.);
  }
  if(kind==8.){
-   vec3 glowColor=vec3(.204,1.58,1.41);
+   vec3 glowColor=vec3(.293,1.084,.971);
    float open=schooling.z;
-   vec2 org=(p-vec2(.37,-.025))*vec2(10.,21.);
+   vec2 org=(p-vec2(.371,-.031))*vec2(12.1,25.4);
    float bounce=exp(-dot(org,org));
-   light+=vec3(.005,.013,.028)*(.19+rim*1.6)+sheen*.157;
-   light+=open*glowColor*bounce*(.072+.109*rim);
-   if(part==10.){
-     float a=1.-smoothstep(-.14,.18,r+1.22-2.42*open);
-     a*=(1.-smoothstep(.73,1.,abs(r)))*(1.-smoothstep(.86,1.,abs(u)));
-     light+=glowColor*(1.17-.36*u*u+.21*salt.z-.18*r+.079*sin(67.*u+salt.y*2.))*a;
+   float beam=coneLight(P);
+   float key=.22+.78*beam+.68*day;
+   if(part==0.||part==15.||part==11.){
+     // Absorb most blue light in the dark skin. Individual scales pick
+     // up narrow highlights at grazing angles across the shoulder.
+     vec2 tile=p*vec2(56.,68.);
+     tile.x+=.51*floor(tile.y);
+     vec2 cell=fract(tile)-.5;
+     float aa=1.-smoothstep(.2,.94,length(fwidth(tile)));
+     float glint=peak((cell.x+.27-.76*cell.y*cell.y)*9.)*aa;
+     float sheenLine=peak((p.y-.055-.041*sin(6.5*p.x))/.047);
+     float shine=.5+.5*salt.r;
+     light*=vec3(.59,.61,.65);
+     light+=vec3(.036,.069,.083)*key*(.073+rim*.62+glint*shine*(.39+.94*sheenLine))*(.59+seedling.y);
+     light+=open*glowColor*bounce*(.061+.044*rim);
    }
-   if(part==1.)light+=glowColor*open*.234*peak(length(vec2(u,r+.71))/.27);
+   if(part==10.){
+     // A recessed aperture. During rotation a curved dark rim moves
+     // over a stippled, milky reflector, leaving a narrow glint.
+     float edge=max(abs(u),abs(r));
+     float aperture=(1.-smoothstep(.76,.986,abs(r)))*(1.-smoothstep(.76,1.,abs(u)));
+     float gate=1.-smoothstep(-.119,.136,r+1.22-2.47*open+.094*u*u);
+     float lens=sqrt(sat((1.-u*u)*(1.-r*r)));
+     float fibres=.91+.13*salt.g+.048*cos(84.*u+3.*r+salt.r);
+     float depth=.54+.36*lens-.099*r;
+     light=vec3(.004,.009,.011)*key*(.49+edge);
+     light+=vec3(.046,.073,.096)*key*peak((edge-.87)*15.);
+     light+=mix(glowColor,vec3(.69,1.11,.975),.67*lens)*depth*gate*aperture*fibres;
+     light+=vec3(.061,.11,.12)*key*peak((r-.39+.35*u*u)*8.)*aperture;
+   }
+   if(part==1.){
+     light*=.65;
+     light+=glowColor*open*.124*peak(length(vec2(u,r+.706))/.225);
+     light+=vec3(.17,.197,.228)*key*pow(sat(dot(n,normalize(V+vec3(.36,.81,.23)))),116.);
+   }
+   if(part>=5.&&part<=9.){
+     float margin=smoothstep(.861,1.,r);
+     light*=vec3(.51,.58,.67);
+     light+=vec3(.023,.069,.117)*key*margin*(.45+.77*rim);
+   }
  }
  if(kind>=4.&&(part==0.||part==5.)){
    float w=1.-smoothstep(.021,.067,abs(p.x-stock));

@@ -77,6 +77,7 @@ void main(){
   gl_Position=projectWet(P);
 }`;
 const frag=common+marine+`
+uniform sampler2D podShade;
 varying vec3 P,N,ink,point;
 varying vec4 state;
 void main(){
@@ -117,6 +118,11 @@ void main(){
       crust=mix(crust,vec3(.23,.35,.25),smoothstep(.036,.26,moss.b-moss.r));
       radiance=crust*illumination(P,normalize(n+.84*pores),.73,.27)*clamp(.71+2.7*pores.r+1.48*moss.g,.19,1.47);
       radiance*=.69+.31*smoothstep(.64,1.,state.y);
+      if(abs(fract(s)-.3)<.01){
+         vec2 q=clamp(point.xz/36.+.5,.008,.992);
+         q.y=.5*(q.y+floor(s));
+         radiance*=1.-texture2D(podShade,q).r;
+      }
     }else{
       radiance*=.87+.61*pores.r+.36*moss.g+.17*grit.r;
       if(f==10.)radiance*=.63+.46*smoothstep(1.,3.4,point.y);
@@ -130,6 +136,8 @@ void main(){
  }
  if(f==6.){
    float rim=pow(1.-abs(dot(n,V)),2.);
+   vec3 pore=texture2D(stone,(point.xy+.7*point.zy)*.22).rgb-.5;
+   radiance*=clamp(.77+.78*pore.g+.39*grit.r,.44,1.17)*(.58+.42*smoothstep(-1.41,1.,point.y));
    radiance+=rim*ink*vec3(.27,.22,.126)*(.31+day)*(.63+.37*grit.x);
    radiance+=vec3(.23,.214,.174)*pow(sat(dot(n,H)),35.)*day;
  }
@@ -199,7 +207,9 @@ export const tideViews={eels:198,harlequin:207,stars:123,buttons:159,feathers:18
 export function tidepools(w){
  const R=rng(488),reef=w.reef;
  const touch=unit(new T.Vector4(80,80,80,0));
- const mat=new T.ShaderMaterial({uniforms:{...w.U,rippleAt:touch},vertexShader:vert,fragmentShader:frag,side:T.DoubleSide});
+ const contact=new T.DataTexture(new Uint8Array(64*128),64,128,T.RedFormat);
+ contact.minFilter=contact.magFilter=T.LinearFilter;contact.needsUpdate=true;
+ const mat=new T.ShaderMaterial({uniforms:{...w.U,rippleAt:touch,podShade:unit(contact)},vertexShader:vert,fragmentShader:frag,side:T.DoubleSide});
  const floor=brush(w,'Garden eels and burrows',w.land,mat);
  const bottom=(x,z)=>v(x,reef.sandSkin(x,z),z);
  function den(p,r){

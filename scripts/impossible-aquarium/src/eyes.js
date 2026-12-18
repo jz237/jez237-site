@@ -133,7 +133,7 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  vec2 pupilAt=(irisAt-.018*travel)*(kind==3.?vec2(.883,1.108):vec2(.99,1.019));
  float pupil=length(pupilAt);
  float cut=kind==2.?.541:kind==3.?.476:kind==1.?.522:kind==7.?.489:.54;
- if(kind==8.)cut=.688;
+ if(kind==8.)cut=.773;
  if(kind==10.)cut=.562;
  if(kind==9.)cut=.498;
  if(kind==5.)cut=.446;
