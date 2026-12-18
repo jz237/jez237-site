@@ -596,6 +596,14 @@ attribute vec2 aBend;
       float t = dot(df, ray) / max(dot(ray, ray), .001);
       float keep = smoothstep(.38, 1., length(df - t * ray) / (uViewClear.w * clamp(t + .30, .35, 1.)));
       tx.a *= mix(keep, 1., smoothstep(.82, 1., t));
+      // An animal may browse deep into a crown. Clear just the foreground
+      // leaflets across its face while retaining the foliage behind its jaw.
+      if(uHeadClear.w>.001) {
+        vec3 faceRay = uHeadClear.xyz-cameraPosition;
+        float h = dot(df, faceRay) / max(dot(faceRay,faceRay),.001);
+        float edge = length(df-h*faceRay) / (uHeadClear.w * clamp(h+.28,.32,1.));
+        tx.a *= mix(smoothstep(.47,1.,edge),1.,smoothstep(.99,1.055,h));
+      }
     }
     diffuseColor *= tx;
   }

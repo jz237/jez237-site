@@ -628,6 +628,64 @@ try {
   });
   assert.deepEqual(crossing, { wetStart: true, calm: true, dry: true, rested: 90, awake: true });
   console.log('Calf returning to dry ground, abandoned food and rising water passed.');
+  // Follow the T. rex all the way through the narrow entrance, rather
+  // than testing only the easy angle after it is already asleep.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(origin + '/?paused&view=valley&quality=low&hatch=16&seed=91');
+  await ready();
+  const shelter = await page.evaluate(() => {
+    const m = window.__dinos,
+      g = m.guide,
+      f = g.camera,
+      { cameraRig: rig, camera } = m.ctx;
+    window.__wg.scenario('night');
+    window.__wg.simulate(3.5);
+    const d = m.predator,
+      v = d.pos.clone();
+    g.select(d);
+    f.closeUp(true);
+    f.update(0);
+    rig.update(0);
+    let inCave = 0,
+      clipped = 0,
+      lost = 0,
+      asleep = 0;
+    for (let i = 0; i < 720; i++) {
+      m.update(1 / 30);
+      rig.update(1 / 30);
+      camera.updateMatrixWorld();
+      const h = d.headBone.getWorldPosition(v);
+      if (f.atEntrance(d)) {
+        inCave++;
+        if (f.obstruction(camera.position, h, d, true) >= 30) clipped++;
+      }
+      const p = h.project(camera);
+      if (!Number.isFinite(p.x + p.y + p.z) || Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1) lost++;
+      if (d.state === 'sleep' && d.inDen()) asleep++;
+    }
+    const blocked = [];
+    for (const subject of m.dinos) {
+      if (!subject.root.visible) continue;
+      g.select(subject);
+      f.closeUp(true);
+      f.update(0);
+      rig.update(0);
+      camera.updateMatrixWorld();
+      const { head, nose } = f.landmarksOf(subject);
+      if (
+        [head, nose].some((pt) => {
+          const p = v.copy(pt).project(camera);
+          return !Number.isFinite(p.x + p.y + p.z) || Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
+        })
+      )
+        blocked.push(subject.displayName);
+    }
+    return { inCave, clipped, lost, asleep, blocked };
+  });
+  assert.ok(shelter.inCave > 200 && shelter.clipped < shelter.inCave * 0.08 && shelter.asleep > 30, JSON.stringify(shelter));
+  assert.equal(shelter.lost, 0, 'Lost the T. rex at the cave entrance');
+  assert.deepEqual(shelter.blocked, [], 'Head or snout out of frame in close-up');
+  console.log('Den entrance, turn and group close-ups passed.', shelter);
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

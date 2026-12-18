@@ -779,7 +779,9 @@ class Dino {
 
   goDen() {
     const d = this.mod.den;
-    if (!this.goTo(d.inside.x, d.inside.z, () => {
+    // Leave room under the arch for the whole sweep of the snout and
+    // the balancing tail as the animal turns to face outwards.
+    if (!this.goTo(d.inside.x, d.z + d.hz * .27, () => {
       this.state = 'turn';
       this.turnThen = () => settle(this,1.2);
       this.turnTo = 0; // face +z: out of the mouth, towards the glass
@@ -1411,6 +1413,16 @@ class Dino {
     // browsing a lower crown: the neck bows down into it
     if (this.currentName === 'browse' && this.browseDip) return { yaw: 0, pitch: this.browseDip, maxPitch: 1.2 };
     if (this.state === 'sleep' || this.state === 'oneshot' || this.state==='drinking' || this.currentName==='drink') return null;
+    if (this.sp.den && (this.state === 'walk' || this.state === 'turn')) {
+      const den = mod.den;
+      if (Math.abs(this.pos.x-den.x) < den.hx && this.pos.z < den.mouth.z + .4) {
+        // Duck under the arch, carrying the gaze into the turn rather
+        // than looking sideways at a passing animal through the wall.
+        const inside = MathUtils.smoothstep(den.mouth.z + .4 - this.pos.z, 0, .86);
+        const turn = this.state === 'turn' ? Math.atan2(Math.sin(this.turnTo-this.heading), Math.cos(this.turnTo-this.heading)) : 0;
+        return { yaw: MathUtils.clamp(turn, -.32,.32), pitch: inside * (.1 + .32 * MathUtils.smoothstep(.78-Math.cos(this.heading),0,1)) };
+      }
+    }
     if (this.sp.predator && (this.prey || this.foe)) tgt = this.prey || this.foe;
     else if (!this.sp.predator && mod.predator) {
       const p = mod.predator;
