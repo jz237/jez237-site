@@ -489,7 +489,7 @@ export class Feeding {
           } else if (f.vy < -0.6) f.vy = -f.vy * 0.25;
           else {
             f.landed = true;
-            this.mod.voice.play('step', f.g.position, 0.4);
+            this.mod.voice.play('land', f.g.position, 0.4);
           }
           f.p.copy(f.g.position);
           this.call(f);

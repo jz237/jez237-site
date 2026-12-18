@@ -266,7 +266,7 @@ export class Interact {
           if (f.vy < -0.6) f.vy = -f.vy * 0.25; // a small bounce
           else {
             f.landed = true;
-            this.mod.voice.play('step', f.g.position, 0.4);
+            this.mod.voice.play('land', f.g.position, 0.4);
             this.call(f);
           }
         }

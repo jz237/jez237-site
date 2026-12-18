@@ -1,6 +1,17 @@
+import { fringe } from './fringe.js';
 // Inside the exhibit there is no cabinet. Continue its terrain beyond the cut, and wrap the
 // existing valley painting around the horizon instead of showing the edges of three flat panels.
-import { Group, Mesh, SphereGeometry, ShaderMaterial, BackSide, BufferGeometry, Float32BufferAttribute, DoubleSide } from 'three';
+import {
+  Vector2,
+  Group,
+  Mesh,
+  SphereGeometry,
+  ShaderMaterial,
+  BackSide,
+  BufferGeometry,
+  Float32BufferAttribute,
+  DoubleSide,
+} from 'three';
 
 // The last ground rings sample the *same* sky ray as the dome. Even a high
 // camera looking down over the forest sees no seam where the terrain ends.
@@ -72,6 +83,20 @@ vec3 beyond(vec3 v) {
   #endif
   return col*uDay;
 }`;
+
+// The orbit and the entry dolly can look back through the outer hills.
+// Open a shallow foreground on the observer's side only. Treat the two
+// axes separately so corners join as the camera rounds the enclosure.
+// Use world distances, leaving the shared shoreline and far ridges intact.
+const foreground = `
+uniform vec2 uBounds;
+float onNearSide(){
+  vec2 over = cameraPosition.xz*sign(position.xz)-uBounds;
+  vec2 bank = smoothstep(vec2(-.7),vec2(1.18),abs(position.xz)-uBounds);
+  vec2 facing = smoothstep(vec2(.08),vec2(1.63),over)*bank;
+  return max(facing.x,facing.y);
+}
+`;
 const sky =
   atmosphere +
   `
@@ -80,27 +105,84 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-const ground =
-  atmosphere +
-  `
-varying float range;
-float hash(vec2 p){vec3 k=fract(p.xyx*vec3(.1031,.103, .0973)); k+=dot(k,k.yzx+33.33); return fract((k.x+k.y)*k.z);}
-float hill(vec2 p){
-  vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+// Both sides of the seam finish in the same world-space moss. Keep the
+// detailed terrain shader on the narrow strip that touches the exhibit,
+// including its snow, footprints, and moisture. Beyond it, the ridge uses
+// just the ground noise and lighting at a fraction of the shading cost.
+const moss = `
+float jtHash(vec2 p){
+  vec3 k=fract(p.xyx*vec3(.1031,.103,.0973));
+  k+=dot(k,k.yzx+33.33);
+  return fract((k.x+k.y)*k.z);
 }
-void main(){
-  vec2 xz=point.xz;
-  float n=hill(1.6*xz)*.35+hill(6.1*xz)*.32+hill(23.*xz)*.21+hill(82.*xz)*.12;
-  vec3 N=normalize(cross(dFdx(point),dFdy(point)));
-  float diff=.39+.61*max(0.,dot(N*sign(N.y),uLightDir));
+float jtHill(vec2 p){
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(jtHash(i),jtHash(i+vec2(1,0)),f.x),mix(jtHash(i+vec2(0,1)),jtHash(i+1.),f.x),f.y);
+}
+vec3 jtMoss(vec3 p, float q, vec3 sun) {
+  vec2 xz=p.xz;
+  float n=jtHill(1.6*xz)*.35+jtHill(6.1*xz)*.32+jtHill(23.*xz)*.21+jtHill(82.*xz)*.12;
+  vec3 N=normalize(cross(dFdx(p),dFdy(p)));
+  float diff=.39+.61*max(0.,dot(N*sign(N.y),sun));
   vec3 c=mix(vec3(.024,.047,.018),vec3(.15,.19,.064),smoothstep(.31,.74,n));
   c=mix(c,vec3(.107,.093,.079)*(.62+n),smoothstep(.052,.46,1.-abs(N.y)));
-  c=mix(c,vec3(.031,.154,.136)*(.86+n),1.-smoothstep(-.016,.05,point.y));
+  c=mix(c,vec3(.031,.154,.136)*(.86+n),1.-smoothstep(-.016,.05,p.y));
+  float speck=jtHill(xz*175.)-.5;
+  vec3 lichen=mix(vec3(.056,.064,.029),vec3(.205,.201,.093),smoothstep(.18,.83,n+.076*speck));
+  float shore=(1.-smoothstep(.05,.24,p.y+(n-.5)*.08))* (1.-smoothstep(.51,1.48,q));
+  lichen=mix(lichen,vec3(.25,.218,.161),shore*.86);
+  lichen*=.95+.23*speck+.14*(jtHill(xz*41.)-.5);
+  return mix(lichen,c*diff,smoothstep(1.02,3.81,q));
+}
+`;
+// Reuse the exhibit's compiled terrain on the apron. A narrow film of
+// moss blends out its edges without compiling another full terrain program
+// or dipping into the water surface in front of it.
+function seam(geometry, uniforms) {
+  const mat = new ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+    vertexShader: `
+      varying vec3 point;
+      void main() {
+        point=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:
+      moss +
+      `
+      uniform vec2 uBounds;
+      uniform vec3 uLightDir, uDay;
+      varying vec3 point;
+      void main(){
+        vec2 outset=abs(point.xz)-uBounds;
+        float q=max(outset.x,outset.y);
+        vec3 c=jtMoss(point,q,uLightDir)*uDay;
+        gl_FragColor=vec4(c,smoothstep(.065,.53,q));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const layer = new Mesh(geometry, mat);
+  layer.name = 'valley-moss';
+  layer.renderOrder = -6;
+  return layer;
+}
+
+const ground =
+  atmosphere +
+  moss +
+  `
+varying float range;
+void main(){
   vec3 far=beyond(normalize(point-cameraPosition));
   float valley=1.-smoothstep(.32,1.85,point.y);
   float fog=smoothstep(1.,10.4,range)*(.22+.34*valley);
-  vec3 rgb=mix(c*diff,vec3(.35,.46,.47),fog)*uDay;
+  vec3 rgb=mix(jtMoss(point,range,uLightDir),vec3(.35,.46,.47),fog)*uDay;
   gl_FragColor=vec4(mix(rgb,far,smoothstep(4.2,14.,range)),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -169,11 +251,12 @@ function valleyRim(ctx) {
   // height with the weather. Share its boundary vertices, normals and
   // shader so neither a gap nor a straight wall appears with the case off.
   const G = ctx.modules.terrain.grid;
+  const edgeStride = 5;
   function verge() {
     const pos = [],
       normals = [],
       tri = [],
-      stride = 5;
+      stride = edgeStride;
     const near = [0, 0.097, 0.31, 0.61, 1.07];
     for (let side = 0; side < 4; side++) {
       const n = side % 2 === 0 ? G.segZ : G.segX;
@@ -218,7 +301,7 @@ function valleyRim(ctx) {
         const q = steps[k],
           [X, Z] = xy(j / n, q);
         const p = r.length;
-        a.push(X, hill(X, Z, h, q) - (k === 0 ? 0.034 : 0), Z);
+        a.push(X, hill(X, Z, h, q) - (q < 0.59 ? 0.058 : 0), Z);
         r.push(q);
         if (k && j) {
           const v = p - steps.length;
@@ -292,7 +375,7 @@ function valleyRim(ctx) {
   const trees = geom(pos, dist, ix);
   trees.setAttribute('aTint', new Float32BufferAttribute(colour, 4));
   trees.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-  return { ground: geom(a, r, index), trees, verge: verge() };
+  return { ground: geom(a, r, index), trees, verge: verge(), edgeStride };
 }
 
 export class Horizon {
@@ -309,7 +392,15 @@ export class Horizon {
     if (!b) return;
     const { uLightDir, uGolden, uNight, uStorm } = ctx.uniforms;
     const rim = valleyRim(ctx);
-    const uniforms = { uLightDir, uGolden, uNight, uStorm, uDay: { value: b.farMat.color }, uValley: { value: b.farMat.map } };
+    const uniforms = {
+      uLightDir,
+      uGolden,
+      uNight,
+      uStorm,
+      uDay: { value: b.farMat.color },
+      uValley: { value: b.farMat.map },
+      uBounds: { value: new Vector2(ctx.box.halfW, ctx.box.halfD) },
+    };
     const vista = new Group();
     vista.name = 'Beyond the valley';
     const dome = new Mesh(
@@ -338,10 +429,15 @@ export class Horizon {
         uniforms,
         side: DoubleSide,
         fragmentShader: ground,
-        vertexShader: `attribute float aRange;
+        vertexShader:
+          foreground +
+          `attribute float aRange;
         varying vec3 point; varying float range;
-        void main(){range=aRange; point=position;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        void main(){
+          range=aRange; point=position;
+          float k=onNearSide()*smoothstep(.63,2.15,range);
+          point.y=mix(point.y,min(point.y,.024+.058*point.y),k);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);}`,
       }),
     );
     const forest = new Mesh(
@@ -354,9 +450,12 @@ export class Horizon {
         depthWrite: false,
         forceSinglePass: true,
         fragmentShader: treeFragment,
-        vertexShader: `attribute float aRange;attribute vec4 aTint;
+        vertexShader:
+          foreground +
+          `attribute float aRange;attribute vec4 aTint;
         varying vec3 point;varying vec2 vUV; varying vec4 vC; varying float range;
         void main(){point=position;vUV=uv;vC=aTint;range=aRange;
+        vC.a*=1.-onNearSide();
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       }),
     );
@@ -365,9 +464,13 @@ export class Horizon {
     const edge = new Mesh(rim.verge, ctx.modules.terrain.mesh.material);
     edge.name = 'valley-verge';
     edge.receiveShadow = true;
-    vista.add(dome, land, edge, forest);
+    vista.add(dome, land, edge, seam(rim.verge, uniforms), forest);
+    fringe(vista, mod.flora, rim.verge, rim.edgeStride);
     this.group = vista;
     ctx.scene.add(vista);
+    // This group is constructed after the initial scene warm-up. Link its
+    // programs in parallel before the visitor asks to enter the valley.
+    void mod.warm?.(vista);
   }
   display(inside) {
     if (this.group) this.group.visible = inside;

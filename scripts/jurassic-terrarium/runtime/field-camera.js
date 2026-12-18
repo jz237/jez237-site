@@ -185,12 +185,16 @@ export class FieldCamera {
   keepAboveGround(camera, point) {
     const p = camera.position,
       box = this.ctx.box;
-    if (Math.abs(p.x) < box.halfW && Math.abs(p.z) < box.halfD) {
-      const floor = Math.max(0.04, this.ctx.terrain.height(p.x, p.z)) + (this.portrait && this.animal?.headBone ? 0.076 : 0.14);
-      if (p.y < floor) {
-        p.y = floor;
-        camera.lookAt(point);
-      }
+    const q = Math.max(0, Math.abs(p.x) - box.halfW, Math.abs(p.z) - box.halfD);
+    const near = 1 - MathUtils.smoothstep(q, 0.54, 2.15);
+    // The outer apron shares the height of its matching point at the edge.
+    // Glide down to the foreground floor even when a manual pan goes below it.
+    const h = near ? this.ctx.terrain.height(p.x / (1 + q / box.halfW), p.z / (1 + q / box.halfD)) : 0;
+    const apron = Math.min(1, q) * (0.12 + 0.48 * near);
+    const floor = Math.max(0.04, h * near + apron) + (this.portrait && this.animal?.headBone ? 0.076 : 0.14);
+    if (p.y < floor) {
+      p.y = floor;
+      camera.lookAt(point);
     }
   }
 
@@ -226,7 +230,12 @@ export class FieldCamera {
       place(0, 0.45, 0, portrait ? -1.42 : -0.1, 0.32, portrait ? 15.5 : 13.6);
     } else {
       if (portrait) place(-0.075, 1.38, -0.94, 0.345, 1.633, 7.67);
-      else place(-0.14, 1.37, -0.64, 0.244, 1.526, 8.95);
+      else if (this.ctx.camera.aspect >= 1.4) {
+        // Leave an open view across both banks on a desktop. Ease
+        // forward on ultrawides without cropping the waterfall.
+        const wide = MathUtils.smoothstep(this.ctx.camera.aspect, 1.82, 2.39);
+        place(-0.31, 1.49, -0.37, 0.176, 1.473 + 0.025 * wide, 9.73 - 0.82 * wide);
+      } else place(-0.14, 1.37, -0.64, 0.244, 1.526, 8.95);
     }
     r.poke();
     this.leaves.value.w = this.face.value.w = this.clearance = 0;

@@ -37,7 +37,9 @@ export async function checkSound(page) {
       log = [],
       reset = v.cool,
       steps = v.levels.steps,
-      lightning = v.storm.next;
+      lightning = v.storm.next,
+      habitat = v.levels.habitat,
+      spray = v.storm.spray;
     try {
       v.cool = {};
       v.out = function (...args) {
@@ -59,7 +61,12 @@ export async function checkSound(page) {
       v.levels.steps = steps;
       for (let i = 0; i < 20; i++) v.play('step', near, 2, 'ground', following);
       if (log.length !== 1 || log[0].bus !== 'steps' || log[0].level > 0.09) throw new Error('Footstep gate');
-      v.play('roar', point(-0.5, 2), 3);
+      // A long neck can put the mouth on the opposite side from the feet.
+      const head = new THREE.Object3D();
+      head.position.copy(point(-0.5, 2));
+      head.updateMatrixWorld(true);
+      const d = { root: { position: point(0.5, 2) }, headBone: head, sp: { id: 'trex' } };
+      v.play('roar', d.root.position, 3, 'ground', d);
       v.play('splash', point(0.5, 2));
       if (log.length !== 3 || !(log[1].pan < 0 && log[2].pan > 0) || log[1].duration < 1) throw new Error('Stereo routing');
       const e = lib.engine;
@@ -71,12 +78,31 @@ export async function checkSound(page) {
       e.play('thunder', { strength: 0.5 });
       if (log.length !== 4 || log[3].bus !== 'habitat' || log[3].when < now + 0.17 || log[3].pan !== 0.32)
         throw new Error('Lightning timing or duplication');
+      v.storm.spray = 0;
+      v.levels.habitat = 0;
+      e.play('squish', { volume: 0.66 });
+      if (log.length !== 4) throw new Error('Muted rain');
+      v.levels.habitat = habitat;
+      for (let i = 0; i < 3; i++) e.play('squish', { volume: 0.66 });
+      if (log.length !== 5 || log[4].bus !== 'habitat' || log[4].level > 0.11)
+        throw new Error('Overlapping cloud sounds');
+      const tracking = [...v.active.values()].find((t) => t?.subject === d);
+      if (!tracking || tracking.pan?.value >= 0) throw new Error('Mouth did not anchor call');
+      const tone = tracking.tone.value;
+      head.position.copy(point(6, 16));
+      head.updateMatrixWorld(true);
+      await new Promise((resolve) => setTimeout(resolve, 470));
+      if (tracking.pan?.value <= 0 || tracking.volume.value > 0.7 || tracking.tone.value >= tone)
+        throw new Error('Moving call did not follow subject');
+      const count = log.length;
       audio.setMuted(true);
       v.play('peep', near);
-      if (log.length !== 4 || v.engine) throw new Error('Mute did not block calls');
+      if (log.length !== count || v.engine) throw new Error('Mute did not block calls');
     } finally {
       v.levels.steps = steps;
       v.storm.next = lightning;
+      v.storm.spray = spray;
+      v.levels.habitat = habitat;
       v.out = keep;
       v.cool = reset;
     }

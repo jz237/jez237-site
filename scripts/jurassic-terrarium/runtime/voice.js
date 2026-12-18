@@ -4,7 +4,8 @@ import { Storm } from './storm.js';
 import { recordings } from './recordings.js';
 import { SoundLibrary } from './sound-library.js';
 
-const screen = new Vector3();
+const screen = new Vector3(),
+  mouth = new Vector3();
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 // Cue, close gain, pitch ratio, minimum wait and mixer channel. All
@@ -32,6 +33,7 @@ const cues = {
   wings: ['flight', 0.151, 1.09, 3.3, 'detail'],
   splash: ['splash', 0.257, 1.01, 0.9, 'detail'],
   shell: ['shell', 0.219, 0.88, 0.91, 'detail'],
+  land: ['fern', 0.079, 0.93, 0.52, 'detail'],
   step: ['fern', 0.066, 1, 0.44, 'steps'],
   grove: ['sky', 0.111, 1, 5.8, 'habitat'],
   frog: ['night', 0.167, 1, 4.8, 'habitat'],
@@ -46,7 +48,7 @@ export class Voices {
     if (!this.levels.master) ctx.audio?.setMuted?.(true);
     this.last = {};
     this.cool = {};
-    this.active = new Set();
+    this.active = new Map();
     this.seed = Math.floor(Math.random() * 4294967295);
   }
 
@@ -70,9 +72,10 @@ export class Voices {
       this.library = new SoundLibrary(engine);
       applyChannels(this.library, this.levels, true);
       this.storm = new Storm(this, this.library);
-      this.requestAt = 0;
+      this.requestAt = this.moveAt = 0;
     }
     const now = engine.ac.currentTime;
+    this.move(now);
     if (now >= this.requestAt) {
       this.requestAt = now + 0.25;
       this.library.start(night);
@@ -85,16 +88,38 @@ export class Voices {
     const dist = camera.position.distanceTo(pos);
     screen.copy(pos).project(camera);
     const behind = screen.z > 1 || screen.z < -1;
+    if (!Number.isFinite(screen.x)) screen.x = 0;
     const across = Math.max(0, Math.abs(screen.x) - 0.82);
     const gain = (behind ? 0.38 : 1 - 0.42 * clamp(across)) / Math.hypot(1, dist / 8.45);
     const pan = clamp(screen.x * (behind ? -0.4 : 0.74), -0.85, 0.85);
     return { dist, gain, pan };
   }
 
+  // The head can be several body widths from the root on a long neck.
+  // Use the last rendered bones, never a second pose or skeleton update.
+  origin(d, wing = false) {
+    return d.headBone && !wing ? mouth.setFromMatrixPosition(d.headBone.matrixWorld) : d.root.position;
+  }
+
+  // Smooth the changing location independently of the attack and release.
+  // One animal can move across the entire scene during a long call or a cut.
+  move(now) {
+    if (now < this.moveAt || !this.active.size) return;
+    this.moveAt = now + 0.04;
+    for (const t of this.active.values()) {
+      if (!t) continue;
+      const { dist, gain, pan } = this.place(this.origin(t.subject, t.wing));
+      const level = clamp(gain / t.start, 0.17, 2.6);
+      t.volume.setTargetAtTime(level, now, 0.091);
+      t.pan?.setTargetAtTime(pan, now, 0.063);
+      t.tone.setTargetAtTime(Math.min(t.ceiling, 13900 / (1 + dist * 0.072)), now, 0.13);
+    }
+  }
+
   play(kind, pos, size = 1, surface = 'ground', animal = null) {
     const cue = cues[kind];
     if (!cue || !pos) return;
-    const d = animal || (cue[4] ? null : this.mod.dinos.find((o) => o.root?.position === pos));
+    const d = animal || (cue[4] && kind !== 'wings' ? null : this.mod.dinos.find((o) => o.root?.position === pos));
     if (d && !cue[4] && kind !== 'croak') d._callT = 1.1;
     const e = this.engine;
     if (!e || this.library?.engine !== e) return;
@@ -105,7 +130,9 @@ export class Voices {
     if (!this.levels[bus]) return;
     const follow = this.mod.guide?.follow;
     const subject = !!d && d === follow;
-    const { dist, gain, pan } = this.place(pos);
+    const wing = kind === 'wings';
+    const moves = d?.root && (bus === 'calls' || wing);
+    const { dist, gain, pan } = this.place(moves ? this.origin(d, wing) : pos);
     const extra = bus === 'steps' || bus === 'detail';
     if (bus === 'steps') {
       // One shared gate, even on quadrupeds. Only close, visible
@@ -172,8 +199,9 @@ export class Voices {
     const source = ac.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
-    const out = this.out(e, t0, volume, pan, bus, dist, length, source);
-    this.active.add(source);
+    const track = moves ? { subject: d, start: gain, wing } : null;
+    const out = this.out(e, t0, volume, pan, bus, dist, length, source, track);
+    this.active.set(source, track);
     source.onended = () => {
       this.active.delete(source);
       for (const node of out) node.disconnect();
@@ -183,7 +211,7 @@ export class Voices {
     source.stop(t0 + length + 0.015);
   }
 
-  out(e, t0, volume, pan, bus, dist, len, source) {
+  out(e, t0, volume, pan, bus, dist, len, source, track) {
     const { ac } = e;
     const g = ac.createGain(),
       filter = ac.createBiquadFilter();
@@ -197,11 +225,21 @@ export class Voices {
     g.gain.linearRampToValueAtTime(0, t0 + len);
     source.connect(filter).connect(g);
     let end = g;
-    if (ac.createStereoPanner) {
-      end = ac.createStereoPanner();
-      end.pan.value = pan;
-      nodes.push(end);
+    if (track) {
+      end = ac.createGain();
+      track.volume = end.gain;
+      track.tone = filter.frequency;
+      track.ceiling = ac.sampleRate * 0.46;
       g.connect(end);
+      nodes.push(end);
+    }
+    if (ac.createStereoPanner) {
+      const panner = ac.createStereoPanner();
+      panner.pan.value = pan;
+      if (track) track.pan = panner.pan;
+      nodes.push(panner);
+      end.connect(panner);
+      end = panner;
     }
     end.connect(this.library.buses[bus]);
     return nodes;
