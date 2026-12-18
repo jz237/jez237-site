@@ -1,0 +1,52 @@
+/* The mixer takes the guide's place so the animals stay visible. */
+.jt-mix {
+  --warm:var(--accent,#ffda93);
+  position:absolute;pointer-events:auto;z-index:12;
+  top:calc(var(--gut,16px) + var(--sat,0px) + 54px);
+  right:calc(var(--gut,16px) + var(--sar,0px));
+  box-sizing:border-box;width:min(314px,calc(100vw - 24px));
+  max-height:calc(100dvh - var(--sat,0px) - var(--sab,0px) - 154px);
+  padding:9px 17px 13px;overflow-y:auto;scrollbar-width:thin;
+  overscroll-behavior:contain;touch-action:pan-y;
+  border:1px solid #ffebc742;border-radius:19px;
+  background:linear-gradient(112deg,rgba(34,37,31,.97),rgba(23,24,22,.94));
+  box-shadow:inset 0 1px 0 #fff1,0 4px 18px #0003;
+  color:#fff9ed;font:500 13px/1.35 var(--font,system-ui);
+}
+.jt-mix[hidden],.jt-mix [hidden],body.no-ui .jt-mix,.is-drawer-open .jt-mix,
+body.jt-saver .jt-mix,body.jt-photo .jt-mix{display:none!important}
+.jt-mixing .jt-guide{visibility:hidden;pointer-events:none}
+.jt-mix-launch[aria-expanded=true]{
+  background:#ecbd5e25;box-shadow:inset 0 0 0 1px #ecbd5e42;color:var(--accent,#ffda93)
+}
+.jt-mix-heading{display:flex;gap:3px;align-items:center;margin-right:-8px}
+.jt-mix-heading strong{flex:1;font-weight:650;font-size:15px}
+.jt-mix-heading button{
+  display:flex;align-items:center;justify-content:center;
+  font:inherit;font-size:12px;color:#ecece3;cursor:pointer;
+  border:none;background:none;border-radius:12px;min-height:35px;padding:5px 9px
+}
+.jt-mix-heading .jt-mix-enable{color:var(--warm);background:#ecbd5e21}
+.jt-mix button:hover{background:#ffffff1c}
+.jt-mix :focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+.jt-level{display:grid;grid-template-columns:1fr auto;align-items:center;padding-top:8px;line-height:1.4}
+.jt-level output{color:var(--warm);font-variant-numeric:tabular-nums;font-size:12px}
+.jt-level label{cursor:pointer}
+.jt-level:nth-child(2){padding:9px 0 6px;margin-bottom:4px;border-block:1px solid #ffebc724}
+.jt-level input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  grid-column:span 2;box-sizing:border-box;margin:0;
+  width:100%;height:24px;cursor:pointer;padding:0;touch-action:pan-y;
+  border:0;box-shadow:none;border-radius:6px;color:var(--warm);accent-color:var(--warm);
+  background:linear-gradient(to right,currentColor var(--fill),#fff3 var(--fill)) center/100% 4px no-repeat
+}
+.jt-level input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:currentColor;
+  box-shadow:0 1px 4px #0006
+}
+.jt-level input[type=range]::-moz-range-thumb{
+  width:14px;height:14px;border:0;border-radius:50%;background:currentColor;box-shadow:0 1px 4px #0006
+}
+.jt-level input[type=range]:hover{color:#ffe8b8}
+@media(max-width:720px){.jt-mix-launch,.jt-mix{display:none!important}}
+@media(forced-colors:active){.jt-level input[type=range]{appearance:auto}}

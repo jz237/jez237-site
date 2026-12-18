@@ -1,5 +1,20 @@
 // ElevenLabs SFX. Each cue is [start, duration] in milliseconds in its decoded MP3.
 export const recordings = {
+  rain: { file: 'rain-7fac02a5a.mp3' },
+  storm: {
+    file: 'storm-8f1966c4f.mp3',
+    clips: {
+      roll: [
+        [93, 6641],
+        [6827, 6521],
+      ],
+      distant: [[13441, 7549]],
+      drops: [
+        [21083, 1408],
+        [22584, 1920],
+      ],
+    },
+  },
   canopy: { file: 'canopy-c16aeaab7.mp3' },
   marsh: { file: 'marsh-a42d5e82b.mp3' },
   stream: { file: 'stream-7613fcc50.mp3' },

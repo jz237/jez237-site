@@ -1,3 +1,5 @@
+import { soundPanel } from './audio-panel.js';
+import audioCSS from './audio-panel.css';
 import { Journal } from './journal.js';
 import { profiles } from './profiles.js';
 import { PanelFrame } from './panel-frame.js';
@@ -105,9 +107,10 @@ export class Guide {
     this.follow = null;
     this.camera = new FieldCamera(mod);
     const style = document.createElement('style');
-    style.textContent = css;
+    style.textContent = css + '\n' + audioCSS;
     document.head.append(style);
     const host = document.querySelector('.wg-hud') || document.body;
+    soundPanel(mod,host);
     const el = (this.el = document.createElement('section'));
     el.className = 'wg-panel jt-guide';
     el.setAttribute('aria-label', 'Terrarium');

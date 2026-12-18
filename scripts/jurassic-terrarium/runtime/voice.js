@@ -1,4 +1,6 @@
+import { applyChannels, loadLevels } from './levels.js';
 import { Vector3 } from 'three';
+import { Storm } from './storm.js';
 import { recordings } from './recordings.js';
 import { SoundLibrary } from './sound-library.js';
 
@@ -39,6 +41,9 @@ export class Voices {
   constructor(ctx, mod) {
     this.ctx = ctx;
     this.mod = mod;
+    this.levels = loadLevels();
+    ctx.audio?.setVolume?.(this.levels.master / 100);
+    if (!this.levels.master) ctx.audio?.setMuted?.(true);
     this.last = {};
     this.cool = {};
     this.active = new Set();
@@ -63,6 +68,8 @@ export class Voices {
       this.active.clear();
       this.cool = {};
       this.library = new SoundLibrary(engine);
+      applyChannels(this.library, this.levels, true);
+      this.storm = new Storm(this, this.library);
       this.requestAt = 0;
     }
     const now = engine.ac.currentTime;
@@ -95,6 +102,7 @@ export class Voices {
       t0 = ac.currentTime + 0.014;
     if (this.cool[kind] > t0 || this.active.size >= 7) return;
     let [name, level, rate, gap, bus = 'calls'] = cue;
+    if (!this.levels[bus]) return;
     const follow = this.mod.guide?.follow;
     const subject = !!d && d === follow;
     const { dist, gain, pan } = this.place(pos);

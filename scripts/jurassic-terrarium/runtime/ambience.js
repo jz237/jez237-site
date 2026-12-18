@@ -20,7 +20,7 @@ export class Ambience {
     const native = this.ctx.audio?.scape;
     if (!native?.beds) return;
     // Only retire the synth layer when its recording has decoded.
-    // Leave the existing wind, rain, snow, room and thunder responsive.
+    // The underlying wind, snow and room remain responsive.
     for (const name of names) {
       const old = native[name],
         idx = native.beds.indexOf(old);
@@ -49,7 +49,7 @@ export class Ambience {
       else g.connect(bank.buses.habitat);
       src.start(now, this.voices.random() * buffer.duration);
       l = this.loops[name] = { src, g, p, last: now };
-      this.retire(name === 'stream' ? ['water'] : ['birds', 'insects', 'frogs']);
+      this.retire(name === 'stream' ? ['water'] : name === 'rain' ? ['rain'] : ['birds', 'insects', 'frogs']);
     }
     if (level > 0.001) l.last = now;
     if (now - l.last > 9) {
@@ -89,6 +89,8 @@ export class Ambience {
     const mild = unit((temp + 7) / 22);
     const shade = 0.84 + 0.16 * Math.sin(now * 0.118) * Math.sin(now * 0.19 + 0.5);
     const focus = now < v.callUntil ? 0.74 : 1;
+    const wet = v.storm.update(env, now);
+    this.layer('rain', Math.sqrt(wet) * 0.274, null, now);
     const wildlife = (1 - rain * 0.79) * (0.4 + 0.6 * mild);
     // Fade between habitats by energy, not by adding two full beds.
     let sunset = night;
