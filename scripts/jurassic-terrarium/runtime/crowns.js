@@ -47,9 +47,7 @@ export function crowns(mesh) {
         const front = Math.max(0, j - (top ? 9 : 8));
         const mid = Math.sin(Math.PI * u);
         const variation = 0.5 + 0.5 * Math.sin(j * 8.243 + u * 13.66 + side * 0.53);
-        const z0 = top
-          ? 4.378 + 0.727 * u + (front === 1 ? 0.058 : front === 2 ? 0.099 : 0)
-          : 4.433 + 0.618 * u + 0.059 * front;
+        const z0 = top ? 4.378 + 0.727 * u + (front === 1 ? 0.058 : front === 2 ? 0.099 : 0) : 4.433 + 0.618 * u + 0.059 * front;
         const x0 = top
           ? 0.195 - 0.061 * u - 0.048 * u * u - (front === 1 ? 0.024 : front === 2 ? 0.062 : 0)
           : 0.127 - 0.087 * u - 0.021 * front;
@@ -101,4 +99,26 @@ export function crowns(mesh) {
   next.userData.jtCrowns = true;
   mesh.geometry = next;
   mesh.material.vertexColors = true;
+}
+
+// The crowns sit in the shadow of the muzzle. Scatter some of the
+// valley's cool night light through the ivory, strongest near the tips.
+export function enamel(material, shared) {
+  material.color.setRGB(0.205, 0.16, 0.105);
+  material.roughness = 0.53;
+  material.envMapIntensity = 0.37;
+  const previous = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    previous?.call(material, shader, renderer);
+    shader.uniforms.uNight = shared.uNight;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+        vec3 skyAxis = (viewMatrix*vec4(0.,1.,0.,0.)).xyz;
+        float facing = clamp(dot(normal,skyAxis)*.5+.5,0.,1.);
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * uNight * (.51+.49*facing) *
+          vec3(.073,.103,.162);`,
+    );
+  };
+  material.customProgramCacheKey = () => 'jt-enamel';
 }

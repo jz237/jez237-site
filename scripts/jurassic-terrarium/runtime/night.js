@@ -2,15 +2,14 @@
 //   - the cabin's hearth glowing out through its windows and the jetty lantern light the animals that pass
 //     near (warm, flickering, falling off with distance; see WARM in skin.js), and pool warm light on the
 //     ground round them;
-//   - eyeshine: after dark the animals' eyes throw light back, amber, green or blue by species, brightest
-//     when they look straight at us, and brighter still near a light;
+//   - the same four lights reflect in each cornea in eyes.js.
 //   - lightning: the strike rims every animal in hard cold light and flares the painted sky behind them,
 //     so for an instant they stand out as silhouettes.
-import { Mesh, PlaneGeometry, MeshBasicMaterial, CanvasTexture, AdditiveBlending, Vector3, Color } from 'three';
-import { WARM, SHINE } from './skin.js';
+import { Mesh, PlaneGeometry, MeshBasicMaterial, CanvasTexture, AdditiveBlending, Vector3 } from 'three';
+import { WARM } from './skin.js';
 import { guardMaterial } from './safety.js';
 
-const _p = new Vector3(), _e = new Vector3();
+const _p = new Vector3();
 
 function poolTexture() {
   const c = document.createElement('canvas');
@@ -101,23 +100,6 @@ export class Night {
         const k = 1.25 * pdark * fl;
         C[2 + i].set(1.0 * k, 0.62 * k, 0.3 * k, 0.75);
       });
-    }
-    // eyeshine, by species; near one of the warm lights it flares
-    for (const d of this.mod.dinos || []) {
-      const E = d.eyeU;
-      if (!E) continue;
-      const col = SHINE[d.sp.id] || SHINE.trex;
-      let near = 0;
-      if (d.headBone) {
-        d.headBone.getWorldPosition(_e);
-        for (let i = 0; i < 4; i++) {
-          if (C[i].w <= 0) continue;
-          _p.copy(P[i]).applyMatrix4(ctx.camera.matrixWorld);
-          near = Math.max(near, Math.max(0, 1 - _p.distanceTo(_e) / C[i].w));
-        }
-      }
-      const k = (night * 0.9 + dusk * 0.4) * (0.6 + 1.4 * near) * (d.state === 'sleep' ? 0 : 1);
-      E.uShine.value.setRGB(col[0] * k, col[1] * k, col[2] * k);
     }
   }
 }

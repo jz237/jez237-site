@@ -50,8 +50,6 @@ export const WARM = {
   uWarmPos: { value: [new Vector3(), new Vector3(), new Vector3(), new Vector3()] },
   uWarmCol: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] },
 };
-// eyeshine colour per species (light thrown back from behind the retina, in the dark)
-export const SHINE = { trex: [1.0, 0.45, 0.12], triceratops: [0.55, 1.0, 0.35], stegosaurus: [0.9, 0.85, 0.3], brachiosaurus: [0.45, 0.9, 1.0], pteranodon: [1.0, 0.7, 0.3] };
 const DEBUG = new URLSearchParams(location.search).get('skindebug') === '1'; // thin = red, mud = green, neck = blue
 
 // positions and normals of a skinned mesh in the model's own space, in metres, in the bind pose. (The

@@ -8,6 +8,7 @@ export const EYES = {
   trex: {
     in: [0.96, 0.54, 0.1],
     out: [0.49, 0.19, 0.035],
+    shine: [1, 0.45, 0.12],
     lid: [0.113, 0.069, 0.036],
     opening: [0.565, 0.362],
     blink: 0.215,
@@ -16,6 +17,7 @@ export const EYES = {
   triceratops: {
     in: [0.62, 0.52, 0.22],
     out: [0.24, 0.2, 0.08],
+    shine: [0.55, 1, 0.35],
     lid: [0.15, 0.115, 0.074],
     opening: [0.55, 0.322],
     blink: 0.255,
@@ -24,6 +26,7 @@ export const EYES = {
   stegosaurus: {
     in: [0.82, 0.5, 0.16],
     out: [0.32, 0.18, 0.06],
+    shine: [0.9, 0.85, 0.3],
     lid: [0.16, 0.123, 0.074],
     opening: [0.624, 0.424],
     blink: 0.232,
@@ -32,6 +35,7 @@ export const EYES = {
   brachiosaurus: {
     in: [0.48, 0.33, 0.14],
     out: [0.18, 0.105, 0.05],
+    shine: [0.45, 0.9, 1],
     lid: [0.117, 0.092, 0.063],
     opening: [0.68, 0.425],
     blink: 0.285,
@@ -40,6 +44,7 @@ export const EYES = {
   pteranodon: {
     in: [0.5, 0.18, 0.06],
     out: [0.12, 0.05, 0.03],
+    shine: [1, 0.7, 0.3],
     lid: [0.18, 0.155, 0.137],
     opening: [0.748, 0.49],
     blink: 0.158,
@@ -47,11 +52,18 @@ export const EYES = {
   },
 };
 
-export function eyeShader(mat, U, shared) {
+export function eyeShader(mat, U, shared, warm) {
+  mat.roughness = 0.08;
+  mat.emissiveIntensity = 0;
+  if ('clearcoat' in mat) {
+    mat.clearcoat = 1;
+    mat.clearcoatRoughness = 0.03;
+  }
+  mat.envMapIntensity = 1.6;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r);
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, warm);
     if (shared) for (const k of ['uLightDir', 'uLightColor', 'uSkyColor', 'uNight']) sh.uniforms[k] = shared[k];
     sh.vertexShader = sh.vertexShader
       .replace(
@@ -100,6 +112,8 @@ uniform float uFilm;
 uniform vec2 uOpening;
 uniform vec3 uLidColor;
 uniform vec3 uShine;
+uniform vec3 uWarmPos[4];
+uniform vec4 uWarmCol[4];
 uniform vec3 uIrisIn;
 uniform vec3 uIrisOut;
 uniform vec2 uPupil;
@@ -187,12 +201,27 @@ float jeN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-  // (the material's own night glow, too, only out of the pupil)
-  totalEmissiveRadiance *= jePup * 1.5 + 0.04;
-  // eyeshine: in the dark, light thrown straight back from behind the retina, out through the (wide open)
-  // pupil, strongest looking right at us; a faint glow in the iris round it
-  totalEmissiveRadiance += uShine * pow(clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.0) * (jePup * 1.05 + 0.03 * (1.0 - smoothstep(jeIrisR * 0.6, jeIrisR, jeRho)));
-  totalEmissiveRadiance *= jeShow*(1.-jeFilm);`,
+  // Light can only return through an open pupil and towards the
+  // illuminator. The cornea reflects a separate, off-axis highlight.
+  vec3 jeRf = reflect(-jeV, normal);
+  vec3 jeSun = normalize((viewMatrix * vec4(uLightDir, 0.0)).xyz);
+  float jeBack = smoothstep(.935,.999,dot(jeSun,jeV)) * .035;
+  vec3 jeLamps = vec3(0.);
+  if(uNight > .01) {
+    for (int i=0; i<4; i++) {
+      vec4 light = uWarmCol[i];
+      if(light.w <= 0.) continue;
+      vec3 dir = uWarmPos[i] + vViewPosition;
+      float d2 = dot(dir,dir);
+      float fade = max(0.,1.-d2/(light.w*light.w));
+      dir *= inversesqrt(max(d2,.000001));
+      light.rgb *= fade*fade;
+      jeBack += light.r * smoothstep(.957,.999,dot(jeV,dir)) * .105;
+      jeLamps += light.rgb * pow(clamp(dot(jeRf,dir),0.,1.),260.) * .62;
+    }
+  }
+  totalEmissiveRadiance = uShine * jeBack * smoothstep(.36,.91,dot(jeL,jeV)) *
+    jePup * jeShow * (1.-jeFilm) * (1.-.64*jeShadow) * uNight;`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -214,13 +243,19 @@ float jeN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   {
     // catchlights: the sun, sharp, and the bright sky above as a soft window on the top of the cornea,
     // so an eye in shade still glints; and the wet line of tears along the lids
-    vec3 jeRf = reflect(-jeV, normal);
-    vec3 jeSun = normalize((viewMatrix * vec4(uLightDir, 0.0)).xyz);
     vec3 jeUpV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
     float open = jeShow*(1.-.58*jeFilm);
     float day = 1.0 - uNight;
     float jeSpec = pow(max(dot(jeRf,jeSun),0.),520.);
-    reflectedLight.directSpecular += uLightColor * jeSpec * 1.24 * open;
+    reflectedLight.directSpecular += (uLightColor * jeSpec * 1.24 + jeLamps) * open;
+    // Skylight just catches the coloured iris under the upper lid.
+    reflectedLight.indirectDiffuse += jeCol * vec3(.061,.081,.106) * uNight * open;
+    // A small, cool reflection from the clear sky between the
+    // treetops. Its location follows the view and the moon.
+    vec3 jeGapDir = normalize(jeV + jeUpV*.54 + jeSun*.31);
+    float jeDot = clamp(dot(jeRf,jeGapDir),0.,1.);
+    float jeNightGlint = (.082*pow(jeDot,38.)+.37*pow(jeDot,372.)) * uNight;
+    reflectedLight.indirectSpecular += uLightColor * open * jeNightGlint;
     float win = smoothstep(.84,.96,dot(jeRf,jeUpV)) * smoothstep(-.5,0.,dot(jeRf,jeV-jeUpV*dot(jeV,jeUpV)));
     reflectedLight.indirectSpecular += uSkyColor * win * .38 * open * (.22+.78*day);
     float tear = jtRim*(.016+.055*pow(max(dot(jeRf,jeUpV),0.),4.));
@@ -229,7 +264,7 @@ float jeN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       );
   };
   const key = mat.customProgramCacheKey?.bind(mat);
-  mat.customProgramCacheKey = () => (key ? key() : '') + '-jteye2';
+  mat.customProgramCacheKey = () => (key ? key() : '') + '-jteye3';
   mat.needsUpdate = true;
 }
 
@@ -243,7 +278,7 @@ export function eyeUniforms(id) {
     uEyeRot: { value: new Vector2() },
     uBlink: { value: 0 },
     uLidColor: { value: new Color(...s.lid) },
-    uShine: { value: new Color(0, 0, 0) },
+    uShine: { value: new Color(...s.shine) },
     uIrisIn: { value: new Color(...s.in) },
     uIrisOut: { value: new Color(...s.out) },
     uPupil: { value: new Vector2(s.pupil[0], s.pupil[1]) },

@@ -61,17 +61,25 @@ export function gape(jaw, reference) {
   return (4 * Math.PI) / 180 + 0.035 - 2 * Math.asin(Math.max(-1, Math.min(1, swing.x * Math.sign(swing.w))));
 }
 
+// The upper lip drapes over the outside of the dental arcade while
+// the lower one lifts to meet it. Continue the seal round the nose
+// and taper both at the corners, outside the cheek and tongue.
 function lip(p, d) {
   const { x, y, z } = p;
   d.set(0, 0, 0);
-  if (z < 4.29 || z > 5.19 || y < 3.36 || y > 3.71) return d;
+  if (z < 4.17 || z > 5.39 || y < 3.17 || y > 3.76) return d;
   const edge = 3.502 - 0.067 * (z - 4.54);
-  const lower = ramp(y, edge - 0.051, edge - 0.015);
-  const side = ramp(Math.abs(x), 0.115 - 0.051 * ramp(z, 4.5, 4.82), 0.169);
-  const skin = lower * (1 - ramp(y, edge + 0.038, edge + 0.183)) * side;
-  const rim = skin * ramp(z, 4.292, 4.494) * (1 - ramp(z, 4.824, 5.174));
-  d.y = -rim * 0.029;
-  d.x = Math.sign(x) * rim * 0.012;
+  const back = 1 - ramp(z, 4.32, 4.7);
+  const front = ramp(z, 4.78, 5.24);
+  const side = ramp(Math.abs(x), 0.107 + 0.025 * back - 0.081 * front, 0.164 + 0.023 * back - 0.062 * front);
+  const edgeWeight = ramp(z, 4.213, 4.384) * (1 - ramp(z, 5.211, 5.388));
+  const outer = 1 - ramp(Math.abs(x), 0.281, 0.324);
+  const k = (side + (1 - side) * ramp(z, 5.045, 5.208)) * edgeWeight * outer;
+  const split = ramp(y, edge - 0.067 + 0.021 * back - 0.029 * front, edge - 0.012 + 0.016 * back - 0.005 * front);
+  const top = k * split * (1 - ramp(y, edge + 0.039, edge + 0.185));
+  const bottom = k * (1 - split) * ramp(y, edge - 0.254, edge - 0.105);
+  d.y = -top * (0.036 + 0.012 * back + 0.005 * front) + bottom * (0.012 + 0.009 * back + 0.016 * front);
+  d.x = Math.sign(x) * ramp(Math.abs(x), 0, 0.126) * (top * 0.014 + bottom * 0.012);
   return d;
 }
 

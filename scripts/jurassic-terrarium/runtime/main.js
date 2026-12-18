@@ -25,7 +25,7 @@ const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new V
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // Close-up dressing shared by walkers and flyers: the skin shader (light through thin skin, mud, creases,
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
-import { crowns } from './crowns.js';
+import { crowns, enamel } from './crowns.js';
 import { sculpt, gape } from './sculpt.js';
 import { prepareCalf } from './growth.js';
 import { markings } from './individual.js';
@@ -47,7 +47,7 @@ function dress(owner, index) {
     if (!o.isSkinnedMesh || !/_eye$/.test(o.material?.name || '') || !o.geometry.userData.jtEye) return;
     if (!o.material.userData.jtOwn) (o.material = o.material.clone()), (o.material.userData.jtOwn = true);
     owner.eyeU = eyeUniforms(owner.sp.id);
-    eyeShader(o.material, owner.eyeU, owner.mod.ctx.uniforms);
+    eyeShader(o.material, owner.eyeU, owner.mod.ctx.uniforms, WARM);
   });
 }
 
@@ -104,7 +104,7 @@ import { Wakes } from './wakes.js';
 import { Cinema } from './cinema.js';
 import { Rocks } from './rocks.js';
 import { Paths } from './paths.js';
-import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, skinUniforms, skinShader, SCALES } from './skin.js';
+import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, skinUniforms, skinShader, SCALES, WARM } from './skin.js';
 import { BufferGeometry as BG3, BufferAttribute as BA3, DoubleSide as DS3 } from 'three';
 
 // One terrarium unit is 5.5 m: the 18 x 8 unit floor is a 100 x 44 m valley. Like a museum diorama,
@@ -200,27 +200,11 @@ class Dino {
           // Teeth lie in the shade of the lips and gums. Let light reach
           // the enamel as the jaw opens, including on the first frame.
           this.enamel = o.material = o.material.clone();
-          o.material.color.setRGB(.205,.16,.105);
-          o.material.roughness=.53;
-          o.material.envMapIntensity=.37;
-        }
-        if (/_eye$/.test(o.material?.name || '')) {
-          // a wet, glassy eye with a sharp highlight; at night it catches the lamplight (eyeshine)
-          o.material = o.material.clone();
-          o.material.roughness = 0.08;
-          if ('clearcoat' in o.material) {
-            o.material.clearcoat = 1;
-            o.material.clearcoatRoughness = 0.03;
-          }
-          o.material.envMapIntensity = 1.6;
-          o.material.emissive?.setRGB(1.0, 0.62, 0.22);
-          o.material.emissiveIntensity = 0;
-          this.eyes = (this.eyes || []).concat(o.material);
+          enamel(this.enamel, mod.ctx.uniforms);
         }
       }
     });
     for (const m of this.skins) m.userData.jtOwn = true;
-    for (const m of this.eyes || []) m.userData.jtOwn = true;
     dress(this,idx);
     // the T. rex: saliva strung between its teeth when it roars
     this.model.traverse((o) => {
@@ -1345,10 +1329,6 @@ class Dino {
     this.crop(dt);
     this.waterTouch(dt);
     this.vocalize(dt);
-    if (this.eyes) {
-      const night = this.mod.ctx.modules.life?.env?.night ?? 0;
-      for (const m of this.eyes) m.emissiveIntensity = 0.35 * night;
-    }
     this.sounds(dt);
   }
 

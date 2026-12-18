@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { AnimationMixer, BufferAttribute, Vector3 } from 'three';
+import { AnimationMixer, BufferAttribute, Vector3, MathUtils, Ray } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { sculpt, gape } from '../runtime/sculpt.js';
@@ -39,8 +39,7 @@ export async function checkBite(bytes, params, far, weights) {
         skin.getVertexPosition(i, v).sub(p.fromBufferAttribute(bind, i));
         const nostril = weights[i * 8 + 6] / 255;
         v.addScaledVector(n, -flare * nostril * params.nostrilDepth * params.perUnit);
-        if (p.z < 3.65 || Math.hypot(p.y - 3.98, p.z - 4.29) < 0.062)
-          assert.ok(v.length() < 0.0005, 'Moved the body or eyelid');
+        if (p.z < 3.65 || Math.hypot(p.y - 3.98, p.z - 4.29) < 0.062) assert.ok(v.length() < 0.0005, 'Moved the body or eyelid');
         assert.ok(v.length() < 0.1);
         v.toArray(movement.array, i * 3);
       }
@@ -80,12 +79,23 @@ export async function checkBite(bytes, params, far, weights) {
       return a - b > 0.002;
     });
   }
+  let sealed = false;
   for (let i = 0; i <= 60; i++) {
     mixer.setTime((0.12 + (i * 0.15) / 60) * clip.duration);
     scene.updateMatrixWorld(true);
     const oriented = fixed.clone().multiply(head.matrixWorld.clone().invert());
     const angle = gape(jaw, neutral);
     if (!i) assert.ok(Math.abs(angle) < 0.005);
+    if (!sealed && angle >= 0.027) {
+      assert.ok(angle < 0.039);
+      skin.morphTargetInfluences[0] = 1 - MathUtils.smoothstep(angle, 0.009, 0.248);
+      assert.deepEqual(visibleTeeth(skin, teeth, oriented), [0, 0], 'Exposed teeth during a quiet breath');
+      sealed = true;
+    }
+    if (i === 60) {
+      skin.morphTargetInfluences[0] = 0;
+      assert.ok(sealed && visibleTeeth(skin, teeth, oriented).every((n) => n > 80), 'Missing teeth during the roar');
+    }
     if (i === 60) assert.ok(angle > 0.59);
     rows.forEach((row, tooth) =>
       row.forEach((p, j) => {
@@ -99,7 +109,44 @@ export async function checkBite(bytes, params, far, weights) {
     );
     for (const s of [0, 1])
       for (let j = 0; j < 12; j++)
-        for (let k = 0; k < 10; k++)
-          assert.ok(apart(rows[s * 12 + j], rows[24 + s * 10 + k]), 'Crown contact at angle ' + angle);
+        for (let k = 0; k < 10; k++) assert.ok(apart(rows[s * 12 + j], rows[24 + s * 10 + k]), 'Crown contact at angle ' + angle);
   }
+}
+
+// Cast rays outward from actual enamel samples. A quiet breath should
+// leave a continuous lip in front of them, including from below the
+// chin. An open jaw must expose the tips from both sides.
+function visibleTeeth(skin, teeth, oriented) {
+  const q = new Vector3();
+  const geometry = skin.geometry;
+  const transform = (m, i) => m.getVertexPosition(i, new Vector3()).applyMatrix4(m.matrixWorld).applyMatrix4(oriented);
+  const points = Array.from({ length: geometry.attributes.position.count }, (_, i) => transform(skin, i));
+  const triangles = [];
+  const index = geometry.index.array;
+  for (let i = 0; i < index.length; i += 3) {
+    const a = points[index[i]],
+      b = points[index[i + 1]],
+      c = points[index[i + 2]];
+    if (Math.max(a.z, b.z, c.z) < 4.1 || Math.min(a.y, b.y, c.y) > 3.83) continue;
+    triangles.push([a, b, c]);
+  }
+  const ray = new Ray();
+  const length = teeth.geometry.attributes.position.count / 44;
+  const seen = [0, 0];
+  for (let j = 0; j < 44; j++) {
+    const side = j < 12 || (j >= 24 && j < 34) ? -1 : 1;
+    for (const i of [24, 30, 48, 54, length - 2]) {
+      ray.origin.copy(transform(teeth, j * length + i));
+      for (const [x, y, z] of [
+        [1, 0, 0],
+        [1, -0.36, 0],
+        [0.7, -0.32, 0.7],
+        [0, -0.45, 1],
+      ]) {
+        ray.direction.set(side * x, y, z).normalize();
+        if (!triangles.some(([a, b, c]) => ray.intersectTriangle(a, b, c, false, q))) seen[side < 0 ? 0 : 1]++;
+      }
+    }
+  }
+  return seen;
 }
