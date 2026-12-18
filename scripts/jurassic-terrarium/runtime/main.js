@@ -20,6 +20,8 @@ function dress(owner) {
     if (!o.isSkinnedMesh || !/_skin/.test(o.material?.name || '') || !o.geometry.userData.jtSkin) return;
     if (!o.material.userData.jtOwn) (o.material = o.material.clone()), (o.material.userData.jtOwn = true);
     owner.skinU = skinUniforms(o.geometry.userData.jtSkin, SCALES[owner.sp.id]);
+    // Keep the first frame and the flyers in the same world units as the walkers.
+    owner.skinU.uScaleH.value *= owner.model.scale.x;
     owner.skinMesh = o;
     skinShader(o.material, owner.skinU, owner.mod.ctx.uniforms, { membrane: !!owner.sp.flyer });
     owner.lidColour = o.geometry.userData.jtLid || (o.geometry.userData.jtLid = averageColour(o.material.map));
@@ -493,7 +495,7 @@ class Dino {
       x: [new Vector3(), new Vector3(), new Vector3()], v: [new Vector3(), new Vector3(), new Vector3()],
       pv: new Vector3(), pp: this.root.position.clone(), legs: null, kick: 0,
     });
-    const ws = this._skinWS ??= this.skinMesh?.getWorldScale(new Vector3()).x || this.model.scale.x;
+    const ws = this.model.scale.x;
     const Lm = this.info?.length || 6; // the body's length in the bind pose's metres (a hatchling shares its mother's)
     // velocity and acceleration of the body, in metres, in its own frame (x side, y up, z forward)
     const p = this.root.position, vel = _jv.copy(p).sub(J.pp).divideScalar(dt * ws);
@@ -618,7 +620,7 @@ class Dino {
         const male = this._male ??= rand() < 0.5;
         const young = this.parent ? 1 - MathUtils.smoothstep(this.k,.22,1) : 0;
         U.uColour.value.set((le.spring || 0) * (male ? 1 : .65) * (1-young), (le.winter || 0) * .85,
-          young, young);
+          young, this.sp.id === 'triceratops' ? young : 0);
       }
       // a full belly (feeding.js), going down slowly as it digests
       this.full ??= 0;
@@ -628,7 +630,7 @@ class Dino {
       U.uAOr.value = NO_AO ? 1e-4 : this.height * 0.42;
       U.uHipY.value = NO_AO ? 1e-4 : this._hipBind;
       // the scales' relief, from metres in the bind pose to the view's units
-      if (U.uScaleH.value > 0) U.uScaleH.value = (SCALES[this.sp.id]?.h ?? 0.012) * (this._skinWS ??= this.skinMesh?.getWorldScale(new Vector3()).x || this.model.scale.x);
+      if (U.uScaleH.value > 0) U.uScaleH.value = (SCALES[this.sp.id]?.h ?? 0.012) * this.model.scale.x;
     }
     // the throat pulses with each call
     if ((this._callT || 0) > 0) {
@@ -796,6 +798,18 @@ class Dino {
   }
 
   update(dt, env) {
+    // A still frame freezes the solved feet and flexed neck too. Running the
+    // mixer alone would replace them with the uncorrected studio pose.
+    if (dt <= 0) {
+      if (!this._pose) {
+        this._env = env;
+        this.place();
+        this.mixer.update(0);
+        this.snapPose();
+        this.skinFrame(0);
+      }
+      return;
+    }
     this.timer -= dt;
     this._env = env;
     const mod = this.mod;
@@ -2127,6 +2141,13 @@ class Flyer {
       a.setEffectiveWeight(n === 'glide' ? 1 : 0);
       if (n === 'flap') a.timeScale = 0.55;
     }
+    this.mixer.update(0);
+    // Held glide keys are not re-written on every mixer tick. Restore the
+    // clip's actual pose before layering folding, preening or spring motion.
+    this.clipPose = [];
+    this.model.traverse(b => {
+      if (b.isBone) this.clipPose.push({ b, q:b.quaternion.clone(), s:b.scale.clone() });
+    });
   }
 
   pickPoints() {
@@ -2311,7 +2332,7 @@ class Flyer {
       const G = [[260, 0.2, 3], [240, 0.25, 4], [220, 0.3, 5], [200, 0.35, 6], [180, 0.4, 7]];
       sides.push({
         shoulder, tip: chain[4], sign: side,
-        joints: chain.map((b, i) => ({ b, q0: b.quaternion.clone(), k: G[i][0], g: G[i][1], d: G[i][2], a: 0, v: 0 })),
+        joints: chain.map((b, i) => ({ b, k: G[i][0], g: G[i][1], d: G[i][2], a: 0, v: 0 })),
       });
     }
     // half the wingspan in the bind pose's metres (for the membrane's billow)
@@ -2471,6 +2492,7 @@ class Flyer {
   }
 
   update(dt, env) {
+    if (dt <= 0) return;
     if (this.fishHold !== undefined) {
       this.fishHold -= dt;
       // the fish thrashes in the beak, weaker as it goes
@@ -2510,8 +2532,15 @@ class Flyer {
     flightPose(this, this.velocity.subVectors(this.pos, this.prev), dt, rand);
     this.root.position.copy(this.pos);
     this.root.rotation.set(this.pitch, this.heading, this.roll, 'YXZ');
-    for (const sd of this._wf?.sides || []) for (const j of sd.joints) j.b.quaternion.copy(j.q0); // (in case a clip leaves one unkeyed)
+    for (const p of this.clipPose) {
+      p.b.quaternion.copy(p.q);
+      p.b.scale.copy(p.s);
+    }
     this.mixer.update(dt);
+    for (const p of this.clipPose) {
+      p.q.copy(p.b.quaternion);
+      p.s.copy(p.b.scale);
+    }
     this.wingFlex(dt);
     // the fold blends in as it lands and out as it leaves
     if (this.perch) {

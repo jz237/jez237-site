@@ -1,110 +1,288 @@
 // Inside the exhibit there is no cabinet. Continue its terrain beyond the cut, and wrap the
 // existing valley painting around the horizon instead of showing the edges of three flat panels.
-import { Group, Mesh, SphereGeometry, ShaderMaterial, BackSide, BufferGeometry, Float32BufferAttribute, DoubleSide } from 'three';
+import {
+  Group,
+  Mesh,
+  SphereGeometry,
+  ShaderMaterial,
+  BackSide,
+  BufferGeometry,
+  Float32BufferAttribute,
+  DoubleSide,
+} from 'three';
 
-const sky = `
+// The last ground rings sample the *same* sky ray as the dome. Even a high
+// camera looking down over the forest sees no seam where the terrain ends.
+const atmosphere = `
 uniform sampler2D uValley;
 uniform vec3 uDay;
+uniform vec3 uLightDir;
+uniform float uStorm, uGolden, uNight;
 varying vec3 point;
-void main() {
-  vec3 v=normalize(point-cameraPosition);
-  float lon=atan(v.x,-v.z)*.63661977+.5;
-  vec2 uv=vec2(1.-abs(mod(lon,2.)-1.),clamp(.39+v.y*1.7,.005,.99));
+vec3 beyond(vec3 v) {
+  float lon=fract(atan(v.x,-v.z)*.477464829+.506+.026*v.z-.024*v.x);
+  float y=clamp(.315+v.y*1.41,.007,.997);
+  // Wrap in a short overlap instead of reflecting whole mountain ranges.
+  vec2 uv=vec2(.92*lon+.08,y);
   vec3 paint=texture2D(uValley,uv).rgb;
-  vec3 light=mix(vec3(.67,.78,.9),vec3(.10,.32,.62),smoothstep(.18,.96,v.y));
-  vec3 rgb=mix(paint,light,smoothstep(.18,.39,v.y));
-  rgb=mix(rgb,vec3(.11,.18,.14),smoothstep(.02,.36,-v.y));
-  gl_FragColor=vec4(rgb*uDay,1.);
+  if(lon>.913)paint=mix(paint,texture2D(uValley,vec2(uv.x-.92,y)).rgb,smoothstep(.913,.999,lon));
+  float gold=uGolden*(1.-uNight);
+  float lit=pow(max(0.,dot(uLightDir,v)),6.);
+  vec3 sky=mix(vec3(.47,.68,.87),vec3(.07,.25,.54),smoothstep(.13,.89,v.y));
+  sky=mix(sky,vec3(.26,.32,.41),uStorm*.87);
+  float clouds=smoothstep(.54,.98,paint.r);
+  float blue=.14+.54*smoothstep(.15,.36,v.y)*(1.-.61*clouds);
+  vec3 col=mix(paint,sky,blue*(1.-gold*.78));
+  col=mix(col,sky,smoothstep(.34,.49,v.y));
+  col=mix(col,vec3(.085,.126,.087),1.-smoothstep(-.33,-.12,v.y));
+  col=mix(col,vec3(.25,.32,.39)*(.65+col.g),uStorm*.76);
+  col+=lit*(.09+gold*.52)*vec3(1.,.74,.42)*(1.-uStorm)*(1.-uNight);
+  col=mix(col,vec3(.93,.51,.27),gold*.3*(1.-smoothstep(.04,.41,abs(v.y-.125))));
+  col*=mix(vec3(1.),vec3(.46,.69,.99),uNight);
+  return col*uDay;
+}`;
+const sky =
+  atmosphere +
+  `
+void main() {
+  gl_FragColor=vec4(beyond(normalize(point-cameraPosition)),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-const ground = `
-uniform vec3 uDay;
-varying vec3 point;
+const ground =
+  atmosphere +
+  `
 varying float range;
-float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+float hash(vec2 p){vec3 k=fract(p.xyx*vec3(.1031,.103, .0973)); k+=dot(k,k.yzx+33.33); return fract((k.x+k.y)*k.z);}
 float hill(vec2 p){
   vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
 void main(){
   vec2 xz=point.xz;
-  float n=hill(3.*xz)*.48+hill(11.*xz)*.25+hill(43.*xz)*.16+hill(104.*xz)*.11;
+  float n=hill(1.6*xz)*.35+hill(6.1*xz)*.32+hill(23.*xz)*.21+hill(82.*xz)*.12;
   vec3 N=normalize(cross(dFdx(point),dFdy(point)));
-  float diff=.34+.66*max(0.,dot(N,normalize(vec3(-.52,.77,.42))));
-  vec3 c=mix(vec3(.035,.061,.024),vec3(.195,.24,.088),smoothstep(.3,.69,n));
-  float slope=1.-abs(N.y);
-  c=mix(c,vec3(.105,.085,.069)*(.7+n),smoothstep(.06,.53,slope));
-  c=mix(c,vec3(.032,.185,.165)*(.8+n),1.-smoothstep(-.016,.05,point.y));
-  c=mix(c*diff,vec3(.36,.47,.47),smoothstep(1.,15.,range));
-  gl_FragColor=vec4(c*uDay,1.);
+  float diff=.39+.61*max(0.,dot(N*sign(N.y),uLightDir));
+  vec3 c=mix(vec3(.024,.047,.018),vec3(.15,.19,.064),smoothstep(.31,.74,n));
+  c=mix(c,vec3(.107,.093,.079)*(.62+n),smoothstep(.052,.46,1.-abs(N.y)));
+  c=mix(c,vec3(.031,.154,.136)*(.86+n),1.-smoothstep(-.016,.05,point.y));
+  vec3 far=beyond(normalize(point-cameraPosition));
+  float valley=1.-smoothstep(.32,1.85,point.y);
+  float fog=smoothstep(1.,10.4,range)*(.22+.34*valley);
+  vec3 rgb=mix(c*diff,vec3(.35,.46,.47),fog)*uDay;
+  gl_FragColor=vec4(mix(rgb,far,smoothstep(4.2,14.,range)),1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+const treeFragment =
+  atmosphere +
+  `
+uniform sampler2D uTree;
+varying vec4 vC;
+varying vec2 vUV;
+varying float range;
+void main(){
+  vec3 v=point-cameraPosition;
+  float len=length(v);
+  vec4 t=texture2D(uTree,vUV);
+  // Use the painting's translucent crowns, keying out the pale air between
+  // branches. This lets us layer real ridgeline silhouettes in a depth pass.
+  float alpha= (1.-smoothstep(.046,.22,t.g))*smoothstep(.54,1.,t.a);
+  alpha=max(alpha,1.-smoothstep(.26,.46,vUV.y));
+  alpha*=smoothstep(1.4,3.7,len)*vC.a;
+  alpha*=1.-smoothstep(.61,.72,vUV.y);
+  if(alpha < .35)discard;
+  float depth=smoothstep(.0,10.,range);
+  float valley=1.-smoothstep(.2,1.91,point.y);
+  vec3 col=vec3(.023,.034,.025)+(t.rgb*vec3(.91,1.09,.91)) * vC.rgb;
+  col=mix(col,vec3(.30,.41,.416),.022+depth*(.18+.27*valley));
+  vec3 far=beyond(normalize(v));
+  gl_FragColor=vec4(mix(col*uDay,far,smoothstep(4.5,12.,range)),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
 function valleyRim(ctx) {
-  const T=ctx.terrain, {halfW:w,halfD:d}=ctx.box;
-  const a=[], index=[], r=[];
-  const count=ctx.quality.tier===0?112:180;
-  const steps=[0,.05,.14,.31,.53,.82,1.2,1.6,2.2,3,4.1,5.5,7.8,10,12,14,16,19,22,26,31,38];
-  const sides=[[w,-d,w,d],[w,d,-w,d],[-w,d,-w,-d],[-w,-d,w,-d]];
-  for (const [x0,z0,x1,z1] of sides) {
-    const n=x1===x0?Math.ceil(count*d/w):count;
-    for(let j=0;j<=n;j++) {
-      const x=x0+(x1-x0)*j/n,z=z0+(z1-z0)*j/n;
-      const h=T.height(x,z);
-      for(let k=0;k<steps.length;k++) {
-        const q=steps[k], X=x*(1+q/w), Z=z*(1+q/d);
-        const ridges=Math.sin(X*.8+Math.cos(Z))*.31 + Math.sin(Z*.65-X*.35)*.18 + Math.cos(Z*3.5+X*2.7)*.066;
-        const hills= .34+(.58+ridges*.7)*Math.min(q*.21,3.4);
-        const y=h+(hills-h)*(1-Math.exp(-q*.59)) + Math.min(q,.3)*ridges;
-        const p=r.length;
-        a.push(X,Math.max(-.012,y)-(k===0?.025:0),Z);
+  const T = ctx.terrain,
+    { halfW: w, halfD: d } = ctx.box;
+  const a = [],
+    index = [],
+    r = [],
+    low = ctx.quality.tier === 0;
+  const count = low ? 106 : 168;
+  const steps = [0, 0.07, 0.2, 0.38, 0.6, 0.88, 1.22, 1.6, 2, 2.55, 3.2, 4, 4.9, 6, 7.2, 8.6, 10.2, 12.2, 14.5, 18];
+  const sides = [
+    [w, -d, w, d],
+    [w, d, -w, d],
+    [-w, d, -w, -d],
+    [-w, -d, w, -d],
+  ];
+  const pos = [],
+    colour = [],
+    uv = [],
+    dist = [],
+    ix = [];
+  let seed = 3776;
+  const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  function hill(x, z, h, q) {
+    const ridges =
+      Math.sin(x * 0.48 + Math.cos(z * 0.73)) * 0.3 +
+      Math.sin(z * 0.75 - x * 0.35) * 0.21 +
+      Math.cos(z * 2.3 + x * 1.7) * 0.052 +
+      Math.sin(x * 1.24 - z * 0.45) * 0.09;
+    const height = 0.24 + (0.48 + ridges) * Math.min(q * 0.32, 2.31);
+    return Math.max(-0.014, h + (height - h) * (1 - Math.exp(-q * 0.62)) + Math.min(q, 0.36) * ridges);
+  }
+  for (const [x0, z0, x1, z1] of sides) {
+    const n = x1 === x0 ? Math.ceil((count * d) / w) : count;
+    const start = r.length;
+    const xy = (j, q) => [(x0 + (x1 - x0) * j) * (1 + q / w), (z0 + (z1 - z0) * j) * (1 + q / d)];
+    for (let j = 0; j <= n; j++) {
+      const [x, z] = xy(j / n, 0),
+        h = T.height(x, z);
+      for (let k = 0; k < steps.length; k++) {
+        const q = steps[k],
+          [X, Z] = xy(j / n, q);
+        const p = r.length;
+        a.push(X, hill(X, Z, h, q) - (k === 0 ? 0.034 : 0), Z);
         r.push(q);
-        if(k&&j) {
-          const v=p-steps.length;
-          index.push(p,v,v-1,p,v-1,p-1);
+        if (k && j) {
+          const v = p - steps.length;
+          index.push(p, v, v - 1, p, v - 1, p - 1);
+        }
+      }
+    }
+    // Stands follow the actual triangulated surface, including the concave
+    // sides of the hills. Every trunk reaches the surface below its own root.
+    const stride = steps.length;
+    function floor(f, k) {
+      const j = Math.min(n - 1, Math.floor(n * f)),
+        t = n * f - j;
+      const a0 = start + j * stride + k;
+      return a[3 * a0 + 1] * (1 - t) + a[3 * (a0 + stride) + 1] * t;
+    }
+    for (const k of low ? [8, 10, 12, 14, 16] : [7, 9, 10, 11, 12, 13, 14, 15, 16]) {
+      const q = steps[k];
+      const span = Math.hypot(...xy(0, q).map((x, i) => x - xy(1, q)[i]));
+      const size = 1.8 + rand() * 1.25;
+      const stands = Math.max(2, Math.ceil(span / (size * 1.15)));
+      const wide = 1 / stands;
+      for (let i = 0; i < stands; i++) {
+        const f0 = i * wide,
+          f1 = (i + 1) * wide;
+        const [mx, mz] = xy(f0 + wide * 0.5, q);
+        const open = Math.cos(mx * 0.96 + mz * 0.48) + Math.cos(mz * 0.83 - mx * 0.4);
+        if ((q < 3 && open < 0.26) || (open < -0.93 && rand() < 0.6)) continue;
+        const bottom = 0.14 + 0.15 * rand(),
+          tall = size * (0.72 + rand() * 0.29) * Math.min(1, q * 0.35);
+        const uvSize = (wide * span) / (tall * 6.4),
+          u0 = rand() * (1 - uvSize);
+        const tint = 0.46 + rand() * 0.67,
+          g = 0.87 + rand() * 0.26;
+        const cols = Math.ceil(n / stands);
+        const level = floor(f0 + wide * 0.5, k);
+        const drift = 0.2 * (rand() - 0.5);
+        for (let j = 0; j <= cols; j++) {
+          const f = f0 + ((f1 - f0) * j) / cols,
+            [x, z] = xy(f, q),
+            h = floor(f, k);
+          const opening = smoothEdge(j / cols);
+          const base = h - bottom - 0.056;
+          // Maintain a constant texel scale on the slopes. Anchor the roots
+          // below grade and clip the ends of each clump in the canopy.
+          const centre = level + 0.22 * (h - level) + drift;
+          const apex = Math.max(base + 0.05, centre + tall * 0.61);
+          const p = dist.length;
+          for (let v = 0; v < 2; v++) {
+            pos.push(x, v ? apex : base, z);
+            colour.push(tint, tint * g, tint, opening);
+            uv.push(u0 + (j / cols) * uvSize, Math.min(0.989, 0.147 + (0.973 * ((v ? apex : base) - centre)) / tall));
+            dist.push(q);
+          }
+          if (j) ix.push(p - 2, p, p + 1, p - 2, p + 1, p - 1);
         }
       }
     }
   }
-  const geom=new BufferGeometry();
-  geom.setAttribute('position',new Float32BufferAttribute(a,3));
-  geom.setAttribute('aRange',new Float32BufferAttribute(r,1));
-  geom.setIndex(index);
-  return geom;
+  function smoothEdge(p) {
+    const a = Math.min(1, p * 5.6, (1 - p) * 5.6);
+    return a * a * (3 - 2 * a);
+  }
+  function geom(pos, r, index) {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    g.setAttribute('aRange', new Float32BufferAttribute(r, 1));
+    g.setIndex(index);
+    return g;
+  }
+  const trees = geom(pos, dist, ix);
+  trees.setAttribute('aTint', new Float32BufferAttribute(colour, 4));
+  trees.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  return { ground: geom(a, r, index), trees };
 }
 
 export class Horizon {
   constructor(mod) {
-    const {ctx,lamps,backdrop:b}=mod;
-    this.hide=[ctx.modules.terrain?.skirt,...(lamps?.group.children||[]).filter(o=>o.isMesh||o.isSprite),
-      b?.far,b?.near,...(b?.sides||[]),...(b?.mists||[])].filter(Boolean);
-    if(!b) return;
-    const uniforms={uDay:{value:b.farMat.color},uValley:{value:b.farMat.map}};
-    const vista=new Group();
-    vista.name='Beyond the valley';
-    const dome=new Mesh(new SphereGeometry(120,32,16),new ShaderMaterial({
-      uniforms, side:BackSide, depthWrite:false, fragmentShader:sky,
-      vertexShader:`varying vec3 point;
+    const { ctx, lamps, backdrop: b } = mod;
+    this.hide = [
+      ctx.modules.terrain?.skirt,
+      ...(lamps?.group.children || []).filter((o) => o.isMesh || o.isSprite),
+      b?.far,
+      b?.near,
+      ...(b?.sides || []),
+      ...(b?.mists || []),
+    ].filter(Boolean);
+    if (!b) return;
+    const { uLightDir, uGolden, uNight, uStorm } = ctx.uniforms;
+    const rim = valleyRim(ctx);
+    const uniforms = { uLightDir, uGolden, uNight, uStorm, uDay: { value: b.farMat.color }, uValley: { value: b.farMat.map } };
+    const vista = new Group();
+    vista.name = 'Beyond the valley';
+    const dome = new Mesh(
+      new SphereGeometry(120, 32, 16),
+      new ShaderMaterial({
+        uniforms,
+        side: BackSide,
+        depthWrite: false,
+        fragmentShader: sky,
+        vertexShader: `varying vec3 point;
         void main(){point=position+cameraPosition;
-        gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);}`
-    }));
-    dome.frustumCulled=false;
-    dome.renderOrder=-10;
-    const land=new Mesh(valleyRim(ctx),new ShaderMaterial({
-      uniforms,side:DoubleSide,fragmentShader:ground,
-      vertexShader:`attribute float aRange;
+        gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);}`,
+      }),
+    );
+    dome.frustumCulled = false;
+    dome.renderOrder = -10;
+    const land = new Mesh(
+      rim.ground,
+      new ShaderMaterial({
+        uniforms,
+        side: DoubleSide,
+        fragmentShader: ground,
+        vertexShader: `attribute float aRange;
         varying vec3 point; varying float range;
         void main(){range=aRange; point=position;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
-    }));
-    vista.add(dome,land);
-    this.group=vista;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      }),
+    );
+    const forest = new Mesh(
+      rim.trees,
+      new ShaderMaterial({
+        uniforms: { ...uniforms, uTree: { value: b.nearMat.map } },
+        side: DoubleSide,
+        fragmentShader: treeFragment,
+        vertexShader: `attribute float aRange;attribute vec4 aTint;
+        varying vec3 point;varying vec2 vUV; varying vec4 vC; varying float range;
+        void main(){point=position;vUV=uv;vC=aTint;range=aRange;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      }),
+    );
+    forest.name = 'valley-forest';
+    vista.add(dome, land, forest);
+    this.group = vista;
     ctx.scene.add(vista);
   }
   display(inside) {
-    if(this.group) this.group.visible=inside;
-    for(const object of this.hide) object.visible=!inside;
+    if (this.group) this.group.visible = inside;
+    for (const object of this.hide) object.visible = !inside;
   }
 }

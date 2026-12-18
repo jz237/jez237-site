@@ -31,6 +31,7 @@ const JUNGLE = {
 
 export class Flora {
   constructor(ctx, S, rand) {
+    this.headClear = { value: new Vector4(0, 0, 0, 0) };
     this.viewClear = { value: new Vector4(0, 0, 0, 0) };
     this.ctx = ctx;
     this.S = S; // metres -> units
@@ -525,6 +526,7 @@ attribute vec2 aBend;
     sh.uniforms.uTint = U.uTint;
     sh.uniforms.uBPush = U.uBPush;
     sh.uniforms.uBPushV = U.uBPushV;
+    sh.uniforms.uHeadClear = this.headClear;
     sh.uniforms.uViewClear = this.viewClear;
     sh.uniforms.uBodyTex = U.uBodyTex;
   }
@@ -551,7 +553,7 @@ attribute vec2 aBend;
         .replace('#include <begin_vertex>', this.bendChunk(kind))
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vFWorld = (toW * vec4(transformed, 1.0)).xyz;\n  vRoot = base;\n  vTrunk = aTrunk;\n  #if defined(LOD_NEAR)\n  vLod = 1.0 - aFar;\n  if (aFar > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #elif defined(LOD_FAR)\n  vLod = aFar;\n  if (aFar < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #endif');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec4 uViewClear;\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying vec3 vRoot;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
+        .replace('#include <common>', '#include <common>\nuniform vec4 uViewClear;\nuniform vec4 uHeadClear;\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying vec3 vRoot;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
         .replace('#include <map_fragment>', `
   if (vTrunk > 0.5) {
     // bark: the vertex colour is the albedo (brown, greening to moss towards the foot)
@@ -581,14 +583,18 @@ attribute vec2 aBend;
   // A branch-by-branch cutout left a dark trunk across the animal. Fade the
   // entire foreground tree from its base so the crown never floats on its own.
   if (uViewClear.w > .001) {
-    vec3 look = uViewClear.xyz - cameraPosition;
-    vec3 root = vRoot - cameraPosition;
-    float t = dot(root.xz,look.xz) / max(dot(look.xz,look.xz),.001);
-    if(t>-.04 && t<1. && root.y<look.y*t+.11) {
-      float lateral = length(root.xz-t*look.xz);
-      float r = max(.20,uViewClear.w)*clamp(t+.28,.31,1.);
-      float cover = 1.0-smoothstep(.48,.92,lateral/r);
-      diffuseColor.a *= 1.0-cover*(1.0-smoothstep(.84,.995,t));
+    for(int i=0;i<2;i++){
+      vec4 target=i==0?uViewClear:uHeadClear;
+      if(target.w<=.001) continue;
+      vec3 look = target.xyz - cameraPosition;
+      vec3 root = vRoot - cameraPosition;
+      float t = dot(root.xz,look.xz) / max(dot(look.xz,look.xz),.001);
+      if(t>-.04 && t<1. && root.y<look.y*t+.11) {
+        float lateral = length(root.xz-t*look.xz);
+        float r = max(.20,target.w)*clamp(t+.28,.31,1.);
+        float cover = 1.0-smoothstep(.60,1.05,lateral/r);
+        diffuseColor.a *= 1.0-cover*(1.0-smoothstep(.895,.997,t));
+      }
     }
   }`)
         .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= uTint;')

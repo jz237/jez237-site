@@ -23,6 +23,7 @@ export class FieldCamera {
     this.mode = 'case';
     this.focus = new Vector3();
     this.leaves = mod.flora.viewClear;
+    this.face = mod.flora.headClear;
     this.clearance = 0;
     this.blockers = [];
     for (const t of mod.trunks) {
@@ -106,7 +107,8 @@ export class FieldCamera {
     const m = Math.ceil((box.max.y - lo.y) / cell) + 2;
     const l = Math.ceil((box.max.z - lo.z) / cell) + 2;
     const data = new Uint8Array(n * m * l);
-    const idx = (x, y, z) => Math.floor((x - lo.x) / cell) + n * (Math.floor((y - lo.y) / cell) + m * Math.floor((z - lo.z) / cell));
+    const idx = (x, y, z) =>
+      Math.floor((x - lo.x) / cell) + n * (Math.floor((y - lo.y) / cell) + m * Math.floor((z - lo.z) / cell));
     den.traverse((o) => {
       if (!o.isMesh) return;
       const pos = o.geometry.attributes.position;
@@ -161,7 +163,7 @@ export class FieldCamera {
       place(0.1, 0.98, -0.2, -0.075, 1.25, portrait ? 8.5 : 9.6);
     }
     r.poke();
-    this.leaves.value.w = this.clearance = 0;
+    this.leaves.value.w = this.face.value.w = this.clearance = 0;
     if (immediate || this.reduced) r.update(0);
   }
 
@@ -373,7 +375,9 @@ export class FieldCamera {
       if (target) {
         from.subVectors(target, p);
         const t = clamp(temp.subVectors(c.position, p).dot(from) / Math.max(0.01, from.lengthSq()), 0, 1);
-        if (t < 0.99) alpha = MathUtils.smoothstep(temp.addScaledVector(from, -t).length(), c.size + 0.36, c.size + 1.12);
+        const gap = temp.addScaledVector(from, -t).length();
+        const size = c.size * 1.28 + this.clearance * 0.34;
+        alpha = MathUtils.smoothstep(gap, size + 0.26, size + 0.88);
       } else if (this.mode === 'aerial') alpha = 0.24;
       c.jtAlpha = (c.jtAlpha ?? alpha) + (alpha - (c.jtAlpha ?? alpha)) * (dt && !this.reduced ? 1 - Math.exp(-10 * dt) : 1);
       u.value.x *= c.jtAlpha;
@@ -411,6 +415,13 @@ export class FieldCamera {
     const target = film?.on ? film.look : d ? this.focus : null;
     const amount = target ? Math.min(1.05, Math.max(0.24, (film?.on ? film.story?.d?.length : d.length) * 0.38 || 0.4)) : 0;
     this.clearance += (amount - this.clearance) * (dt && !this.reduced ? 1 - Math.exp(-6 * dt) : 1);
+    // A long neck can carry the face a full canopy away from the hips.
+    // Keep a second, narrower sight line clear to the moving head.
+    const subject = film?.on ? film.story?.d : d;
+    if (subject?.headBone && target) {
+      subject.headBone.getWorldPosition(to);
+      this.face.value.set(to.x, to.y, to.z, Math.max(0.14, this.clearance * (subject.sp.tooBig ? 0.68 : 0.54)));
+    } else this.face.value.w = 0;
     if (target) this.leaves.value.set(target.x, target.y, target.z, this.clearance);
     else this.leaves.value.w = this.clearance < 0.01 ? 0 : this.clearance;
   }

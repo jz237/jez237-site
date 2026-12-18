@@ -71,6 +71,22 @@ try {
   await page.goto(origin + '/?quality=low&view=valley&paused');
   await ready();
   assert.equal((await status()).count, 9);
+  const stable = await page.evaluate(() => {
+    const m = window.__dinos;
+    if (m.dinos.some((d) => d.skinU.uColour.value.w !== 0 || d.skinU.uLegFlex.value.w !== 0)) return false;
+    const pose = () => m.dinos.flatMap((d) =>
+      [d.root, ...d.skinMesh.skeleton.bones].flatMap((b) => [...b.position, ...b.quaternion, ...b.scale]),
+    );
+    m.update(1 / 30);
+    const solved = pose();
+    for (let i = 0; i < 6; i++) m.update(0);
+    const still = pose();
+    if (solved.some((n, i) => !Number.isFinite(n) || n !== still[i])) return false;
+    m.update(1 / 30);
+    const resumed = pose();
+    return resumed.every(Number.isFinite) && resumed.some((n, i) => n !== still[i]);
+  });
+  assert.equal(stable, true, 'clean first frame, pause and resume for every adult');
   await jump(-6);
   await page.locator('.jt-jump').click();
   assert.equal((await status()).selected, 'nest');

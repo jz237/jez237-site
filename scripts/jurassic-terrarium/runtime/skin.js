@@ -44,7 +44,7 @@ const _v = new Vector3(), _n = new Vector3();
 // nothing for them.
 export const WARM = {
   uWarmPos: { value: [new Vector3(), new Vector3(), new Vector3(), new Vector3()] },
-  uWarmCol: { value: [new Vector4(), new Vector4(), new Vector4(), new Vector4()] },
+  uWarmCol: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] },
 };
 // eyeshine colour per species (light thrown back from behind the retina, in the dark)
 export const SHINE = { trex: [1.0, 0.45, 0.12], triceratops: [0.55, 1.0, 0.35], stegosaurus: [0.9, 0.85, 0.3], brachiosaurus: [0.45, 0.9, 1.0], pteranodon: [1.0, 0.7, 0.3] };
@@ -228,7 +228,7 @@ export function prepareSkinGeometry(mesh) {
 export function prepareEyeGeometry(mesh) {
   const g = mesh.geometry;
   if (g.userData.jtEye) return;
-  const pos = g.attributes.position, n = pos.count, sums = [new Vector4(), new Vector4()];
+  const pos = g.attributes.position, n = pos.count, sums = [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)];
   for (let i = 0; i < n; i++) {
     _v.fromBufferAttribute(pos, i);
     const s = sums[_v.x < 0 ? 0 : 1];
@@ -321,12 +321,12 @@ export function skinUniforms(info, sc = SCALES.trex) {
     uJig: { value: [new Vector3(), new Vector3(), new Vector3()] }, // belly, throat, thigh offsets (metres, model frame)
     uBreath: { value: 0 }, // ribcage swell, metres
     uBelly: { value: 0 }, // a full belly after a meal, metres
-    uLegFlex: { value: new Vector4() }, // bunching at the top of each leg (thigh L, R, upper arm L, R), metres
+    uLegFlex: { value: new Vector4(0, 0, 0, 0) }, // bunching at the top of each leg (thigh L, R, upper arm L, R), metres
     uLegIdx: { value: new Vector4(-1, -1, -1, -1) }, // their bone indices in the skeleton
     uInvUnit: { value: 1 / (info?.perUnit || 1) }, // stored units per metre
     uFlapW: { value: new Vector2() }, // wing membranes: each side's stroke speed (rad/s, + = rising)
     uSpan: { value: 3 }, // half the wingspan, metres
-    uColour: { value: new Vector4() }, // x breeding flush, y winter dullness, z calf mottling
+    uColour: { value: new Vector4(0, 0, 0, 0) }, // x breeding flush, y winter dullness, z mottling, w immature horns
     uAOr: { value: 0.12 }, // how far the ground's shade reaches up the body (the case's units)
     uHipY: { value: 1.5 }, // hip height in the bind pose's metres (for the shade between the legs)
     uSnow: { value: 0 }, // 0..1 snow lying on it
