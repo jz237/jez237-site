@@ -280,7 +280,7 @@ async function boot(){
    const steps=app.study&&!snapLife&&dt>.021?2:1;
    for(let i=1;i<=steps;i++){
      const tick=e-(steps-i)*dt/steps;
-     w.life.update(story,tick,dt/steps,snapLife,playing||instant);
+     w.life.update(story,tick,dt/steps,snapLife,playing||instant,i===steps);
      w.arrivals.update(tick,dt/steps,instant);
    }
    timing.fish=performance.now()-startFish;
@@ -365,7 +365,15 @@ async function boot(){
      fish:round(fish),other:round(other),draw:round(draw),frame:round(frame),
      linked:programs,programs:renderer.info.programs.length,draws:renderer.info.render.calls,scale:w.scale});
  }
- let pressure=0;
+ let pressure=0,work=10,deviation=1.5;
+ // Use recent submission cost and its variation to admit background
+ // work. Pause preparation during expensive turns or a missed refresh.
+ function headroom(ms,delay){
+   const cost=Math.min(30,timing.frame||10);
+   deviation+=.09*(Math.abs(cost-work)-deviation);
+   work+=(cost-work)*(cost>work?.17:.065);
+   return ms<21&&delay<6&&cost<13.6&&work+deviation+delay<14.5;
+ }
  function performanceTest(now,ms){
    if(ms>50.1)lateFrame(ms);
    if(ms<.1)return;
@@ -401,7 +409,8 @@ async function boot(){
      let sum=0;for(let j=0;j<used;j++)sum+=a[j];
      const avg=used===n?m:sum/used;
      const tail=a[Math.floor(used*.95)];
-     const slow=median>21.7||avg>23.5&&tail>27;
+     // An isolated CPU stall gains nothing from a framebuffer resize.
+     const slow=median>21.7||avg>23.5&&tail>27&&(!w.touring||a[Math.floor(.78*used)]>22);
      // Require two sustained windows before reallocating render
      // targets. During a brief CPU stall a smaller framebuffer only
      // adds to the cost of the next refresh.
@@ -411,7 +420,7 @@ async function boot(){
      if(severe&&adaptive>.65){w.conserve=true;adaptive=.64;resize()}
      else if(slow&&adaptive<=.65&&(median>25||avg>24.8))w.conserve=true;
      else if(resizeNow&&adaptive>.65){pressure=0;adaptive=Math.max(.64,adaptive-.12);resize()}
-     else if(avg<17.53&&tail<19.4&&adaptive<1&&now-lastScaleChange>12800){adaptive=Math.min(1,adaptive+.06);w.conserve=false;resize()}
+     else if(avg<17.53&&tail<19.4&&adaptive<1&&now-lastScaleChange>12800){adaptive=Math.min(1,adaptive+(w.touring?.12:.06));w.conserve=false;resize()}
    }
    frameSamples.length=0;statTime=now;
  }
@@ -436,7 +445,7 @@ async function boot(){
      // Resizing invalidates the canvas. Use the last completed frame's
      // timings to choose the next size, then draw into it before presenting.
      performanceTest(now,ms);
-     w.canWarm=ms<21&&performance.now()-now<7&&timing.frame<12.8;
+     w.canWarm=headroom(ms,Math.max(0,performance.now()-now));
      w.stream();
      app.e+=dt;
      if(app.mode==='play'){
@@ -476,7 +485,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.63.0';
+ const VERSION='1.64.0';
  mark('engine');window.reef={milestones,app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

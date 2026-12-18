@@ -260,10 +260,11 @@ export function cushions(w,crowns,choice,meal){
  let preparations=0,lastPrep=-100;
  function prepare(){
     const t=U.time.value;
-    if(preparations>=8||U.contactDetail.value>0||Math.abs(t-lastPrep)<.43)return;
+    if(preparations>=8||U.contactDetail.value>0)return false;
+    if(Math.abs(t-lastPrep)<.43)return true;
     ++preparations;lastPrep=t;
     solve(t,preparations<3?1:5,true);
-    previous=-100;
+    previous=-100;return preparations<8;
  }
  function detail(cam,secondary){
     U.contactDetail.value=U.shelterDepth.value=0;

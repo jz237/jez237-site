@@ -1,4 +1,4 @@
-import {v,up,clamp,smooth,damp} from './base.js';
+import {params,rng,v,up,clamp,smooth,damp} from './base.js';
 import {eventScore,clinic} from './current.js';
 import {stations,closeUp} from './closeups.js';
 import {studies,study} from './fieldwork.js';
@@ -7,6 +7,7 @@ import {frame} from './film.js';
 // The ambient camera consults the living reef each time it changes its
 // subject. Exhaust a bag before replenishing it, with a rolling exclusion
 // across the join. The film time and the animals' clock remain independent.
+const fixed=params.has('tourSeed'),random=fixed?rng(Number(params.get('tourSeed'))||237):Math.random;
 const scenes={
  achilles:'Achilles tang',idol:'Moorish idol',flame:'Flame angelfish',gramma:'Royal gramma',
  mandarin:'Mandarin dragonet',jawfish:'At the burrow',black:'Black tang',pair:'Anemonefish',
@@ -69,7 +70,7 @@ export function wonders(app,id,first=null){
  if(night&&keys.includes(first))keys.push(...keys.splice(0,keys.indexOf(first)));
  let cycle=0,drift=1,arcPhase=0;
  let subject='',shot,start,end,step=-1,skip=false,route;
- let upcoming=null,loading=false,lastWarm=0,stabilize,hostSoon=false;
+ let upcoming=null,second=null,warming=null,loading=false,lastWarm=0,stabilize,hostSoon=false;
  let yaw=0,pitch=0,lift=0,pan=0,zoom=1,power=1;
  const api={id,start:app.e,get size(){return keys.length},label:tiny?'Impossible scale':night?'Night reef':id==='saver'?'Screensaver':'Endless',perch:tiny,roaming:!tiny,cue,view,next(){skip=true}};
  if(tiny){
@@ -99,9 +100,10 @@ export function wonders(app,id,first=null){
      d.normalize();u.set(d.x,d.y,d.z,gain);
    };
  }
- function score(key,e){
+ function score(key,e,arrival){
+   if(fixed)return random();
    const f=w.life[key];
-   const arrival=subject&&!skip?end:e;
+
    // Match the fly-by to the next pass and reserve the darker part
    // of the tide for the more secretive inhabitants.
    const phase=arrival%443;
@@ -109,7 +111,7 @@ export function wonders(app,id,first=null){
      const age=w.encounters.ray.age+arrival-e;
      return age>=-19&&age<=15?9:-3;
    }
-   if(key==='moray'||key==='den')return phase>=213&&phase<279?5+Math.random():-.53;
+   if(key==='moray'||key==='den')return phase>=213&&phase<279?5+random():-.53;
    if(key==='moult'){
      const time=clinic(arrival);
      return time>32&&time<105&&phase>280&&phase<396?5:-2;
@@ -117,7 +119,7 @@ export function wonders(app,id,first=null){
    if(key==='shoal')return arrival%173>=29&&arrival%173<60?10:-4;
    if(key==='release')return arrival%443>=173&&arrival%443<=242?10:-4;
    if(Object.hasOwn(studies,key)&&arrival<90)return -1;
-   let n=Math.random()+eventScore(key,arrival);
+   let n=random()+eventScore(key,arrival);
    if(f?.vel)n+=.28*smooth(.13,.46,f.vel.length());
    if(key==='graze'||key==='probe')n+=1.15*(key==='graze'?w.life.lemon:w.life.copper).browse.info.weight;
    if(key==='spirals'&&w.garden.spirals.animals.some(a=>e-a.start<3))n+=1.2;
@@ -127,13 +129,13 @@ export function wonders(app,id,first=null){
    if(key==='eels'&&w.pools.school.distanceTo(w.life.mandarin.p)<.7)n+=.49;
    return n;
  }
- function choose(e){
+ function choose(e,arrival=subject&&!skip?end:e,previous=subject){
    if(tiny||night)return keys[++step%keys.length];
    if(seen.size===keys.length){seen.clear();cycle++}
    let best=-Infinity,chosen;
    for(const key of keys){
      if(seen.has(key)||history.includes(key))continue;
-     const value=score(key,e)+(key===coupled[subject]?3:0);
+     const value=score(key,e,arrival)+(key===coupled[previous]?3:0);
      if(value>best){chosen=key;best=value}
    }
    seen.add(chosen);history.push(chosen);if(history.length>7)history.shift();
@@ -167,37 +169,51 @@ export function wonders(app,id,first=null){
  // feeding window. That wide angle uses several materials that are
  // absent from the narrow portraits. Submit it once at 8 × 8.
  if(id==='endless')api.feedingView=()=>plan('shoal').lens.view(w.camera.aspect,40);
+ function schedule(key){
+   const item=plan(key);
+   let span=(tiny?24:night?28:32+random()*17)*(app.reduced?1.6:1);
+   if(id==='endless'&&['probe','graze','pair','moray','cleaner','comb','offering'].includes(key))span=Math.max(span,43.5);
+   item.span=key==='flyby'?26.85:span;
+   return item;
+ }
+ function prime(item,e){
+   const a=w.camera.aspect;
+   let p;
+   if(item.lens)p=item.lens.view(a,e,0,app.reduced);
+   else if(item.key==='branches')p=frame(route.c.clone().addScaledVector(route.side,.032).addScaledVector(up,.019),route.c.clone().addScaledVector(route.axis,.047),60);
+   else if(item.key==='tentacles')p=frame(w.hosts.frame(v(),-.152,-.033,.323),w.hosts.frame(v(),-.053,.032,.144),60);
+   else if(item.key==='shelves')p=frame(v(-.2589,-1.01,-.455),v(-.23589,-1.004,-.452),60);
+   warming=item;hostSoon=p&&p.pos.distanceToSquared(w.hosts.root)<2.88;
+   if(p){w.anticipate(p);loading=true;lastWarm=e}
+ }
  function cue(e){
-   if(subject&&!skip&&end-e<(tiny?20:23)&&end>e){
-     if(!upcoming){
-       upcoming=plan(choose(e));
-       const a=w.camera.aspect;
-       let p;
-       if(upcoming.lens)p=upcoming.lens.view(a,e,0,app.reduced);
-       else if(upcoming.key==='branches')p=frame(route.c.clone().addScaledVector(route.side,.032).addScaledVector(up,.019),route.c.clone().addScaledVector(route.axis,.047),60);
-       else if(upcoming.key==='tentacles')p=frame(w.hosts.frame(v(),-.152,-.033,.323),w.hosts.frame(v(),-.053,.032,.144),60);
-       hostSoon=p&&p.pos.distanceToSquared(w.hosts.root)<2.88;
-       if(p){w.anticipate(p);loading=true;lastWarm=e}
-     }else if(loading&&e-lastWarm>.074&&end-e>.55&&w.canWarm!==false){
-       lastWarm=e;loading=w.warmNext();
-     }else if(hostSoon&&end-e>2&&e-lastWarm>.04&&w.canWarm!==false){
-       w.hosts.arms.prepare();
+   const left=end-e;
+   if(subject&&!skip&&left<(tiny?20:23)&&left>.55&&w.canWarm!==false){
+     if(!upcoming)upcoming=schedule(choose(e));
+     if(!warming)prime(upcoming,e);
+     else if(loading){
+       if(e-lastWarm>.048){lastWarm=e;loading=w.warmNext()}
+     }else if(hostSoon&&left>2){
+       hostSoon=w.hosts.arms.prepare();
+     }else if(!second&&left>2&&(tiny||id==='endless')){
+       // Reserve the following shot after the nearest view has finished
+       // uploading. Roll the reservation forward at each camera cut.
+       second=schedule(choose(e,end+upcoming.span,upcoming.key));
+       prime(second,e);
      }
    }
    if(!subject||skip||e>=end){
-     const next=upcoming||plan(choose(e));
+     const next=upcoming||schedule(choose(e));
      if(subject)app.slowCut(!skip&&coupled[subject]===next.key&&!app.reduced);
      subject=next.key;api.subject=subject;api.title=titles[subject];
-     skip=false;start=e;end=e+(tiny?24:night?28:32+Math.random()*17)*(app.reduced?1.6:1);
+     skip=false;start=e;end=e+next.span;
      if(id==='endless'){
-       if(['probe','graze','pair','moray','cleaner','comb','offering'].includes(subject))end=Math.max(end,e+43.5);
-       drift=Math.random()<.5?-1:1;
-       arcPhase=1.29*Math.random()-.645;
+       drift=random()<.5?-1:1;
+       arcPhase=1.29*random()-.645;
      }
-     if(subject==='flyby')end=e+26.85;
      shot=next.lens;
      if(shot)shot.begin(e);
-     upcoming=null;loading=false;stabilize=null;api.since=e;
+     upcoming=second;second=warming=null;loading=false;stabilize=null;api.since=e;
      yaw=pitch=lift=pan=0;zoom=power=1;
    }
    // Never carry the film's opening fade into a daylight observation.

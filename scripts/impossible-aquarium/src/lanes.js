@@ -18,7 +18,7 @@ function sampleBlock(lane){
  let fish;
  const point={set(x,y,z){this.x=x;this.y=y;this.z=z}};
  function smooth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
- self.onmessage=({data:{base,members,scan}})=>{
+ self.onmessage=({data:{base,members,scan,recycle}})=>{
    if(scan){
      // Candidate pairs for schooling and collision avoidance. The
      // extra 24 cm covers movement during the round trip. The frame
@@ -37,13 +37,19 @@ function sampleBlock(lane){
    }
    if(members)fish=members;
    // Two seconds at 32 Hz plus the spline and velocity look-ahead.
-   const data=new Float32Array(70*fish.length*3);
+   const data=recycle?.data||new Float32Array(70*fish.length*3);
+   const rhythm=recycle?.rhythm||new Float32Array(data.length);
    let j=0;
    for(let k=-1;k<69;k++)for(const f of fish){
-     lane(point,f,base+k/32,smooth);
+     const e=base+k/32,cycle=e*(1.563+.426*f.seed)+5.31*f.h+f.seed*47.2;
+     rhythm[j]=.106*Math.sin(e*1.2+f.seed*21);
+     rhythm[j+1]=smooth(-.726,.416,Math.sin(cycle)+.321*Math.sin(cycle*2.338));
+     const at=(e+17)%49.6-1.18*f.dl-f.lag;
+     rhythm[j+2]=smooth(2,2.28,at)*smooth(3.68,2.43,at);
+     lane(point,f,e,smooth);
      data[j++]=point.x;data[j++]=point.y;data[j++]=point.z;
    }
-   self.postMessage({base,data},[data.buffer]);
+   self.postMessage({base,data,rhythm},[data.buffer,rhythm.buffer]);
  };
 }
 function interpolate(a,i,s,t){
@@ -57,7 +63,7 @@ export function lanesAhead(fish){
    url=URL.createObjectURL(new Blob(['(',sampleBlock.toString(),')(',silverLane.toString(),');'],{type:'text/javascript'}));
    worker=new Worker(url);
  }catch{return null}finally{if(url)URL.revokeObjectURL(url)}
- let current,next,active,pending=false;
+ let current,next,active,recycle,pending=false;
  let members=fish.map(({lag,dl,h,w,seed})=>({lag,dl,h,w,seed}));
  const stride=fish.length*3;
  function stop(){worker?.terminate();worker=active=next=current=null}
@@ -92,12 +98,13 @@ export function lanesAhead(fish){
    active=null;
    if(!live||!worker)return;
    const base=Math.floor(e/2)*2;
-   if(next?.base===base){current=next;next=null}
+   if(next?.base===base){recycle=current;current=next;next=null}
    if(current?.base===base)active=current;
    const need=active?base+2:base;
    if(!pending&&next?.base!==need&&(!active||e-base>1.2)){
      pending=true;
-     try{worker.postMessage({base:need,members});members=null}catch{stop()}
+     try{worker.postMessage({base:need,members,recycle},recycle?[recycle.data.buffer,recycle.rhythm.buffer]:[]);
+       members=recycle=null}catch{stop()}
    }
  }
  function sample(out,i,e){
@@ -107,5 +114,12 @@ export function lanesAhead(fish){
    out.set(interpolate(a,j,stride,t),interpolate(a,j+1,stride,t),interpolate(a,j+2,stride,t));
    return true;
  }
- return {advance,sample,nearby,moved};
+ function rhythm(out,i,e){
+   if(!active)return false;
+   const x=(e-active.base)*32,k=Math.floor(x),t=x-k,j=(k+1)*stride+i*3;
+   const a=active.rhythm;
+   out.set(interpolate(a,j,stride,t),interpolate(a,j+1,stride,t),interpolate(a,j+2,stride,t));
+   return true;
+ }
+ return {advance,sample,nearby,moved,rhythm};
 }

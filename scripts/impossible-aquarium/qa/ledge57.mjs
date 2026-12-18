@@ -22,7 +22,7 @@ try{
          this.addEventListener('message',({data:r})=>{
            if(data.section==='beach')samples.beach=r;
            if(data.section==='tiles')samples.tiles=r;
-           if(data.members&&r.data)samples.lanes=r;
+           if(data.members&&r.data&&!samples.lanes)samples.lanes=structuredClone(r);
            if(r.scan&&!samples.scan)samples.scan=structuredClone(r.scan);
          });
        }

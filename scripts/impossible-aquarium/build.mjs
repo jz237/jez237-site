@@ -97,7 +97,7 @@ if(hosted){
  const preload=['<link rel="preload" as="script" href="'+js+'" fetchpriority="high">',...early.sort().map(url=>'<link rel="preload" as="fetch" crossorigin href="'+url+'">')];
  // Discover the texture transfers while the main script is in flight.
  // Keep the decoder's fetch mode and allow the mesh payloads to lead.
- for(const url of skins.sort())preload.push('<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="'+url+'">');
+ preload.push('<script>(()=>{const view=new URLSearchParams(location.search).get("view"),first=({tiny:["foliosa","micromussa","encrusted"],endless:["anthias","regal","limestone"],night:["lantern","limestone"]})[view]||["silver","aragonite"];for(const url of '+JSON.stringify(skins.sort())+'){const l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.fetchPriority=first.includes(url.split("/").pop().split("-")[0])?"auto":"low";l.href=url;document.head.append(l)}})()</script>');
  html=html.replace('</head>',()=>preload.join('\n')+'\n</head>').replace('<script>/*JS*/</script>',()=>'<script defer src="'+js+'" onerror="document.body.dataset.error=1;document.getElementById(\'reload\').onclick=()=>location.reload();document.getElementById(\'notice\').textContent=\'Could not load the reef. Reload to try again.\'"></script>');
 }else html=html.replace('/*JS*/',()=>result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write(path.join(dest,'index.html'),html.replace(/[ \t]+$/gm,'').replace(/^[ \t]+/gm,x=>x.replaceAll('\t','  ')));

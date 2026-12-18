@@ -380,6 +380,7 @@ export function stage(canvas,{test=false}={}){
  }
  let W=0,H=0,pixel=1,frames=0;
  function size(width=innerWidth,height=innerHeight,scale=pixel){
+   if(width===W&&height===H&&scale===pixel)return;
    W=width;H=height;pixel=scale;
    const w=Math.max(4,Math.round(W*scale)),h=Math.max(4,Math.round(H*scale));
    camera.aspect=W/H;camera.updateProjectionMatrix();
@@ -646,7 +647,7 @@ export function stage(canvas,{test=false}={}){
  function nextSlice(){
    if(!scan)return;
    const list=api.plants.list,extra=api.fragments;
-   const end=list.length+extra.length,stop=Math.min(end,indexToScan+96);
+   const end=list.length+extra.length,stop=Math.min(end,indexToScan+42);
    while(indexToScan<stop){
      const i=indexToScan++;
      scan(i<list.length?list[i]:extra[i-list.length]);
@@ -682,6 +683,10 @@ export function stage(canvas,{test=false}={}){
  }
  function warmNext(){
    if(frames-previousUpload<4||uploads.length)return true;
+   if(fence){
+     if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return true;
+     gl.deleteSync(fence);fence=null;
+   }
    nextSlice();
    // Exercise the contact-texture path on a single triangle. Keep the
    // working set of instance matrices and the current view untouched.
@@ -715,6 +720,7 @@ export function stage(canvas,{test=false}={}){
        m.visible=true;m.frustumCulled=false;
        renderer.setRenderTarget(scratch);
        renderer.render(m,scout);resident.add(detail);
+       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);previousUpload=frames;
      }finally{
        renderer.setRenderTarget(null);g.setIndex(index);g.setDrawRange(start,count);
        m.visible=visible;m.frustumCulled=culled;

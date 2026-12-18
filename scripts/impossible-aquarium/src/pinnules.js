@@ -307,6 +307,11 @@ export function openFringe(patch,{model,coarse,ranges,n,phase}){
  const saved=new Float32Array(3*n),stamp=new Float64Array(n).fill(-10);
  const savedGrade=new Int8Array(n),water=new Float32Array(n);
  let phaseSlot=0;
+ // Rotate distant sectors over three display frames. Each cache
+ // contains only instance IDs. Vertex motion still runs every frame.
+ const shown=new Int8Array(n).fill(-1);
+ const views=ranges.map(()=>({eye:v(),q:new T.Quaternion(),time:-10,far:false,level:-1,
+    half:0,x:0,y:0,sx:0,sy:0,surge:0,light:0}));
  function displace(o,j){
     if(grade.value>0){
        const k=j/2+4*(grade.value-1);
@@ -335,10 +340,28 @@ export function openFringe(patch,{model,coarse,ranges,n,phase}){
     const clock=U.time.value,surge=U.surge.value;
     const preview=keep&&!U.photo?.value&&U.activeTouch.value.w<.0001;
     phaseSlot=(phaseSlot+1)%3;
-    for(const box of ranges){
-       const r=shift(box,p);
+    for(let block=0;block<ranges.length;block++){
+       const box=ranges[block],view=views[block];
+       if(preview&&block%3!==phaseSlot&&view.far&&view.level===grade.value&&
+          clock>=view.time&&clock-view.time<.039&&Math.abs(surge-view.surge)<.005&&
+          Math.abs(view.light-U.day.value)<.006&&view.half===half&&
+          sx===view.sx&&sy===view.sy&&ox===view.x&&oy===view.y&&
+          o.distanceToSquared(view.eye)<.000009&&Math.abs(cam.quaternion.dot(view.q))>.999996){
+         for(let i=box.start;i<box.end;i++)if(shown[i]>=0)levels[shown[i]].add(i);
+         continue;
+       }
+       const size=shift(box,p);
        const x=p.x-o.x,y=p.y-o.y,z=p.z-o.z;
        const depth=-x*e[2]-y*e[6]-z*e[10];
+       view.far=preview&&depth-size>.41;
+       if(view.far){
+         view.eye.copy(o);view.q.copy(cam.quaternion);view.level=grade.value;
+         view.time=clock;view.surge=surge;view.light=U.day.value;
+         view.half=half;view.x=ox;view.y=oy;view.sx=sx;view.sy=sy;
+         shown.fill(-1,box.start,box.end);
+       }
+       const margin=view.far?.004+.007*(depth+size)+.19*(box.flex+box.spread):0;
+       const r=size+margin;
        if(depth< -r||depth>half*.0103+r)continue;
        const dx=sx*(x*e[0]+y*e[4]+z*e[8])-ox*depth;
        const dy=sy*(x*e[1]+y*e[5]+z*e[9])-oy*depth;
@@ -351,7 +374,7 @@ export function openFringe(patch,{model,coarse,ranges,n,phase}){
             // Reproject using the current camera even for cached points.
             // Keep exact positions around the lens and the touchable tip.
             const age=clock-stamp[i];
-            const reuse=preview&&depth-r>.13&&i%3!==phaseSlot&&age>=0&&age<.044&&
+            const reuse=!view.far&&preview&&depth-r>.13&&i%3!==phaseSlot&&age>=0&&age<.044&&
               savedGrade[i]===grade.value&&Math.abs(water[i]-surge)<.005;
             if(reuse)q.fromArray(saved,i*3);
             else{
@@ -363,7 +386,7 @@ export function openFringe(patch,{model,coarse,ranges,n,phase}){
             }
             const a=q.x-o.x,b=q.y-o.y,c=q.z-o.z;
             d=-a*e[2]-b*e[6]-c*e[10];
-            const pad=model[j+11]*3.72+(reuse?.001+.19*(box.flex+box.spread):0);
+            const pad=model[j+11]*3.72+margin+(reuse?.001+.19*(box.flex+box.spread):0);
             if(d< -pad||Math.abs(sx*(a*e[0]+b*e[4]+c*e[8])-ox*d)>d+hx*pad||
                Math.abs(sy*(a*e[1]+b*e[5]+c*e[9])-oy*d)>d+hy*pad)continue;
           }else d=depth-(model[j]-box.center.x)*e[2]-(model[j+1]-box.center.y)*e[6]-(model[j+2]-box.center.z)*e[10];
@@ -373,6 +396,7 @@ export function openFringe(patch,{model,coarse,ranges,n,phase}){
           if(old===l+1&&width>.871*bands[old])l=old;
           else if(old===l-1&&width<1.034*bands[l])l=old;
           if(keep)last[i]=l;
+          if(view.far)shown[i]=l;
           if(l>=0)levels[l].add(i);
        }
     }

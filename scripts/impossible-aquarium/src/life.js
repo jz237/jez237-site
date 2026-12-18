@@ -345,6 +345,7 @@ export function residents(w){
  // A moving water-space spine with fixed individual lanes. Fish aim at a small patch
  // ahead of the spine, sample nearby flockmates and turn with different latencies.
  let tracks;
+ const rhythm=v();
  function shoalPoint(out,f,t,e,group){
    const {h,w:side,seed,dl,kind}=f;
    let d=e-f.lag;
@@ -483,6 +484,7 @@ export function residents(w){
    }
    for(const f of swimmers){
      const {i,p,target,q,size,heading}=f;
+     const predicted=kind===0&&tracks?.rhythm(rhythm,i,e);
      spring(f,dt);
      shoalPoint(start,f,t+(live?.074:0),e+.074,group);
      nv.subVectors(start,target).multiplyScalar(1/.074);
@@ -554,7 +556,7 @@ export function residents(w){
      if(w.ambient&&kind===0){
        // A rolling startle moves along the school, with the near file
        // turning first. No instant change of direction at the rear.
-       const crest=gate((e+17)%49.6-1.18*f.dl-f.lag,2,2.28,2.43,3.68);
+       const crest=predicted?clamp(rhythm.z,0,1):gate((e+17)%49.6-1.18*f.dl-f.lag,2,2.28,2.43,3.68);
        nv.x+=crest*.74;nv.y+=crest*.41;
        f.warning=Math.max(f.warning,crest);
      }
@@ -589,7 +591,7 @@ export function residents(w){
      goal.subVectors(nv,f.vel).clampLength(0,.061+f.vel.length()*.684);
      dir.copy(f.vel).addScaledVector(goal,kind===0?.354:.638);
      const authority=smooth(.042,.143,dir.length());
-     const steering=steer(f,dir,.106*Math.sin(e*1.2+f.seed*21),dt,snap,authority);
+     const steering=steer(f,dir,predicted?rhythm.x:.106*Math.sin(e*1.2+f.seed*21),dt,snap,authority);
      const yaw=dt?clamp(steering*.191/dt,-.924,.924):0;
      const flash=kind===0?(1-w.roam)*Math.exp(-(((t-348.30+f.dl*2.29-f.lag)/.65)**2)):0;
      const night=kind===0?gate(t,502,509,521,529)*(1-w.roam):0;
@@ -605,7 +607,7 @@ export function residents(w){
      // Tiny hover corrections give way to bursts and coasting. Keep
      // phase continuous when neighbours scatter or rejoin the school.
      const cycle=e*(1.563+.426*f.seed)+5.31*f.h+f.seed*47.2;
-     const burst=smooth(-.726,.416,Math.sin(cycle)+.321*Math.sin(cycle*2.338));
+     const burst=predicted?clamp(rhythm.y,0,1):smooth(-.726,.416,Math.sin(cycle)+.321*Math.sin(cycle*2.338));
      const slip=clamp((nv.lengthSq()-f.vel.lengthSq())/(.13+f.vel.lengthSq()),-.8,1);
      const kick=.091+(.158+.752*effort)*(.31+.69*burst)+.24*Math.abs(yaw)+.139*Math.max(0,slip);
      const rate=(kind===0?13.1:kind===8?11.39:kind===6?9.3:14.46)*(.861+.284*f.seed);
@@ -644,7 +646,7 @@ export function residents(w){
      saved.stroke[2]=f.hold;saved.stroke[3]=f.steering;
    }
  }
- function schoolStep(g,t,e,dt,snap,live){
+ function schoolStep(g,t,e,dt,snap,live,display){
    if(!w.touring||g.kind===8){
      g.clock=-1;flock(g,t,e,dt,snap,live);return;
    }
@@ -661,6 +663,7 @@ export function residents(w){
      flock(g,t,g.clock,step,false,live,true);
      g.first=false;step=swimStep;
    }
+   if(!display)return;
    const u=clamp((e-g.clock)/swimStep,0,1);
    for(const f of g.swimmers){
      const old=former[f.i],st=old.stroke;
@@ -672,7 +675,7 @@ export function residents(w){
    }
  }
  let lastStory=0;
- function update(t,e,dt,snap=false,live=true){
+ function update(t,e,dt,snap=false,live=true,display=true){
    w.hosts?.swim(e,dt,snap);
    const delta=.206;
    // A portrait may hold the old story clock while water time runs.
@@ -770,7 +773,7 @@ export function residents(w){
      }
      propel(f,e,dt,snap,speed,stand,turn.y);
    }
-   for(const g of groups)schoolStep(g,t,e,dt,snap,live);
+   for(const g of groups)schoolStep(g,t,e,dt,snap,live,display);
  }
  return {actors,portraits:actors,groups,all,silver,copper,tang,goby,lemon,young,black,update,touch(p,force){
    for(const f of all)startle(f,p,force);
