@@ -108,6 +108,16 @@ export function steer(d, want, dt, hunting) {
     }
     if (!L.walkable(x + fz * r * 0.58, z - fx * r * 0.58)) score += 0.45;
     if (!L.walkable(x - fz * r * 0.58, z + fx * r * 0.58)) score += 0.45;
+    // Check the trajectory of the muzzle too. The pelvis may be on flat
+    // ground while a low-slung head would be inside the bank on this heading.
+    if (!d.sp.tooBig) {
+      const reach = d.length * (d.sp.predator ? 0.45 : d.sp.id === 'triceratops' ? 0.59 : 0.49);
+      const front = reach + Math.min(0.24, 0.05 + d.speed * 0.36);
+      const bank = life.ctx.terrain.height(p.x + front * fx, p.z + front * fz) - d.root.position.y;
+      const grade = smoothstep(bank / d.height, d.sp.predator ? 0.47 : 0.14, d.sp.predator ? 0.92 : 0.57);
+      score += grade * 4.8;
+      room = Math.min(room, 1 - grade * 0.8);
+    }
     for (const o of life.walkers) {
       if (o === d || !o.root.visible || o.swimming || (hunting && o === d.prey) || (d.soc && o.soc === d.soc)) continue;
       let dx = o.pos.x - p.x,
@@ -121,7 +131,8 @@ export function steer(d, want, dt, hunting) {
         tz = dz + (o.speed || 0) * oz * forecast;
       const body = clamp((lead * fx - tx) * ox + (lead * fz - tz) * oz, -o.length * 0.24, o.length * 0.28);
       const closest = Math.hypot(tx + body * ox - lead * fx, tz + body * oz - lead * fz);
-      const gap = (r + o.bodyRadius() + 0.1) * (o === d.parent || d === o.parent || (d.parent && o.parent === d.parent) ? 0.8 : 1);
+      const gap =
+        (r + o.bodyRadius() + 0.1) * (o === d.parent || d === o.parent || (d.parent && o.parent === d.parent) ? 0.8 : 1);
       const pressure = 1 - smoothstep(closest, gap * 0.65, gap + 0.19);
       score += pressure * (ahead < lead * 0.9 ? 3 : 2.1);
       if (pressure > 0.1 && a < 0) score += 0.09;
@@ -160,7 +171,26 @@ export function advance(d, dt, route, v, remaining, hunting) {
     }
   } else d._edgeCell = null;
   const { angle, room } = d._edgeCell != null ? { angle: route, room: 0.82 } : steer(d, route, dt, hunting);
-  const dh = wrap(angle - d.heading);
+  let dh = wrap(angle - d.heading);
+  // Even if a clear route exists, a running animal may need another half
+  // stride to turn onto it. Brake before that stride puts its head in rock.
+  let bankRoom = 1;
+  if (!d.sp.tooBig && d.speed > 0.015) {
+    const len = d.length * d.grow * (d.sp.predator ? 0.45 : d.sp.id === 'triceratops' ? 0.59 : 0.49);
+    const margin = clamp(0.12 + d.speed * 0.43, 0.12, 0.46);
+    const probe = (offset, r) => {
+      const a = d.heading + offset;
+      return d.mod.ctx.terrain.height(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r) - d.root.position.y;
+    };
+    const barrier = Math.max(probe(0, len), probe(0, len + margin), probe(d.yawRate * 0.12, len + margin * 0.42));
+    const risk = smoothstep(barrier / (d.height * d.grow), d.sp.predator ? 0.35 : 0.13, d.sp.predator ? 0.72 : 0.43);
+    if (risk > 0) {
+      bankRoom = 1 - risk;
+      const diff = probe(-0.59, len + margin * 0.4) - probe(0.59, len + margin * 0.4);
+      const side = Math.abs(dh) > 0.46 ? Math.sign(dh) : Math.sign(diff + 0.06 * dh) || 1;
+      dh += side * risk * Math.max(0, 1.14 - Math.abs(dh));
+    }
+  }
   const size = clamp(Math.sqrt(1.48 / d.length), 0.62, 1.48);
   const maxTurn = (fast ? 1.49 : 1.03) * size;
   const maxSpeed = v * (d.pace || 1);
@@ -172,12 +202,14 @@ export function advance(d, dt, route, v, remaining, hunting) {
   const yaw = clamp(d.yawRate * dt, -Math.abs(dh), Math.abs(dh));
   d.heading += yaw;
   const align = 1 - 0.98 * smoothstep(Math.abs(dh), 0.28, 1.72);
-  const finish = remaining < Infinity ? Math.min(Math.sqrt(2 * brake * Math.max(0, remaining)), remaining * 2.65 + 0.008) : maxSpeed;
+  const finish =
+    remaining < Infinity ? Math.min(Math.sqrt(2 * brake * Math.max(0, remaining)), remaining * 2.65 + 0.008) : maxSpeed;
   const bank = Math.min(1, d.mod.ctx.terrain.slope(d.pos.x, d.pos.z) * 4);
-  const target = Math.min(finish, maxSpeed * align * room * (1 - bank * 0.18) * (d.inWater > 0.3 ? 0.81 : 1));
+  const target = Math.min(finish, maxSpeed * align * room * bankRoom * (1 - bank * 0.18) * (d.inWater > 0.3 ? 0.81 : 1));
   const accel = clamp((target - d.speed) * 4.4, -brake, drive);
   d._drive = approach(d._drive || 0, accel, fast ? 8.2 : 6.4, dt);
   let speed = clamp(d.speed + d._drive * dt, 0, Math.max(d.speed, maxSpeed));
+  if (bankRoom < 0.25) speed = Math.max(0, Math.min(speed, d.speed - brake * dt * 1.21));
   if (Math.abs(target - d.speed) < 0.006 && Math.abs(d._drive) < 0.015) speed = target;
   const h = d.heading - yaw * 0.5,
     fx = Math.sin(h),

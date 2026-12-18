@@ -147,7 +147,6 @@ export class Family {
       seg: d.segLen,
       step: d.stepSize,
       pick: d.pickRadius,
-      draw: d.drinkReach,
     };
     this.grow(d);
     this.saveIn = 0;
@@ -170,7 +169,6 @@ export class Family {
     d.segLen = b.seg * k * d.grow;
     d.stepSize = b.step * k;
     d.pickRadius = b.pick * k * d.grow;
-    if (b.draw) d.drinkReach = b.draw * k * d.grow;
     if (d.snout && d.tipBones) {
       b.snout ??= d.snout / (k * d.grow);
       d.snout = b.snout * k * d.grow;

@@ -134,8 +134,8 @@ export class Ecology {
       b.energy = range(b.energy + dt * (still - (0.0034 + 0.0014 * this.cold) * effort - (fast ? 0.0019 : 0)));
       d.full = clamp(d.full - dt * (0.0014 + effort * 0.00136) * (1 + this.cold * 0.4) * (d.parent ? 1.18 : 1), 0, 1.15);
       b.water = range(b.water - dt * (0.00123 + 0.00125 * effort) * (1 + 0.55 * this.heat) * (1 - 0.33 * env.rain));
-      if (d.currentName === 'drink' || d.state === 'drinking' || d.state === 'soak' || d.fishHold > 0)
-        b.water = range(b.water + dt * 0.125);
+      if (d._atWater || d.state === 'soak' || d.fishHold > 0)
+        b.water = range(b.water + dt * (d._atWater ? .24 : .125));
       if (d.inWater > 0.4) b.water = range(b.water + dt * 0.033);
       if (
         d.state === 'walk' &&

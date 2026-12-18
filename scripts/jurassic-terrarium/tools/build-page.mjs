@@ -284,6 +284,21 @@ const GL_HELP =
   '<a style=\\""+B+"\\" href=\\"javascript:location.reload()\\">Reload</a>")}' +
   '})()</script>';
 
+// The trail crosses the outflow diagonally. Round the eroded lips of the
+// banks into a broad shallow ford so the path, feet, river and visible mesh
+// agree. Runs after the channel and lake cuts, in both worker and fallback.
+patch(
+  'e=WT(e,o,.18)}return e}const qT={cabin:',
+  'e=WT(e,o,.18)}' +
+    'if(r>-.86&&r<2.83&&t>-.36&&t<2.48){' +
+      'const dx=r-.98,dz=t-1.08,v=dx*.434+dz*.901,u=dx*.901-dz*.434-v*.29;' +
+      'const a=Math.abs(u),k=(1-$(.22,.68,Math.abs(v)))*(1-$(.83,1.34,a));' +
+      'const run=a-.37,grade=.072+.235*(run+Math.sqrt(run*run+.019))-.034*v;' +
+      'e=at(e,grade,k*.94)' +
+    '}return e}const qT={cabin:',
+  'round the crossing below the last cascade',
+);
+
 // Hold the veil while dinos.js loads its models. The hold is set before the bundle runs.
 patch(
   '<link rel="icon" href="favicon.svg" type="image/svg+xml">',

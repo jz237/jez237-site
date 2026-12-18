@@ -1,3 +1,4 @@
+import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
 import { Ecology } from './ecology.js';
 import { Family } from './family.js';
 import { altitude, alongArc, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
@@ -326,17 +327,6 @@ class Dino {
     this.model.traverse((o) => o.isBone && o.name === 'head' && (this.headBone = o));
     // where the head is at the height of a browse (measured on the clip once): up and forward of the feet
     if (this.actions.browse && this.headBone) this.browseReach = this.measureReach('browse');
-    // how far ahead of its feet the muzzle comes down to drink (the lowest point of the drink clip)
-    if (this.actions.drink && this.headBone) {
-      const p = new Vector3();
-      let low = null;
-      this.sampleClip('drink', [0.3, 0.4, 0.5, 0.6, 0.7], () => {
-        this.headBone.getWorldPosition(p);
-        if (!low || p.y < low.y) low = { y: p.y, fwd: Math.hypot(p.x, p.z) };
-      });
-      this.drinkLow = low;
-      this.drinkReach = Math.max(0.2, low.fwd * 0.95);
-    }
     // the hips and the chest press the ferns aside as the animal pushes through
     this.pushBones = [this.flex.spine[this.flex.spine.length - 1], null].filter(Boolean);
     this.model.traverse((o) => o.isBone && o.name === 'pelvis' && this.pushBones.unshift(o));
@@ -559,19 +549,12 @@ class Dino {
   drinkFx(dt) {
     const mod = this.mod, h = this.headBone;
     if (!h) return;
-    // the extra bow: steered by how far the muzzle still is above the water, through the middle of the sip
-    const sipping = this.currentName === 'drink' && this.current && this.state === 'drinking';
-    const u = sipping ? this.current.time / this.current.getClip().duration : 0;
-    // (measured at the snout's tip, where the skin has one; otherwise the head)
-    const tip = () => mod.weather?.vert(this, this.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1, _kd) || h.getWorldPosition(_kd);
-    if (sipping && u > 0.2 && u < 0.8) {
-      const p = tip(), sy = mod.waterSurface(p.x, p.z) ?? mod.ctx.terrain.height(p.x, p.z);
-      const err = p.y - (sy - 0.005);
-      this.drinkDip = MathUtils.clamp((this.drinkDip || 0) + err * dt * 0.9, 0, 1.2);
-    } else if (!this._peer && !this._tear) this.drinkDip = Math.max(0, (this.drinkDip || 0) - dt * (sipping ? 0.8 : 0.5));
-    if (this.currentName === 'drink') {
-      const p = tip(), sy = mod.waterSurface(p.x, p.z);
-      if (sy != null && p.y < sy + 0.03) {
+    this._atWater = false;
+    if (this.currentName === 'drink' || this._sip>0) {
+      const p = mod.weather?.vert(this, this.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1, _kd) || h.getWorldPosition(_kd);
+      const sy = mod.waterSurface(p.x,p.z);
+      if (sy != null && Math.abs(p.y-sy) < .024*this.k) {
+        this._atWater = true;
         this._chin = 2.5;
         if ((this._ripT = (this._ripT || 0) - dt) <= 0) {
           this._ripT = 0.3 + rand() * 0.3;
@@ -753,6 +736,9 @@ class Dino {
           }
         }
       }
+    _kd.set(px,0,pz);
+    bankPressure(this,_kd);
+    px=_kd.x; pz=_kd.z;
     if (!px && !pz) { this._pressTime = 0; return; }
     const m = Math.hypot(px, pz), walking = this.state === 'walk' || this.state === 'flee' || this.state === 'hunt' || this.state === 'circle';
     this._pressTime = (this._pressTime || 0) + dt;
@@ -946,7 +932,7 @@ class Dino {
         if ((this._wadeT -= dt) <= 0) {
           this._wadeT = 2.5 + rand() * 3;
           if (this.currentName === 'drink') this.play('idle', 0.6);
-          else if (rand() < 0.35 && this.actions.drink) this.play('drink', 0.6);
+          else if (rand() < 0.35 && this.actions.drink && faceWater(this,this.heading)===this.heading) this.play('drink', 0.6);
           else {
             const sy = mod.waterSurface(this.pos.x, this.pos.z), fw = this.length * 0.3;
             if (sy != null) {
@@ -1061,6 +1047,7 @@ class Dino {
       case 'drinking':
         // sip, lift the head a moment (water running off the chin), sip again
         if (this.timer <= 0) {
+          if(this.sp.predator){this.rest(.65); break;}
           if (this.currentName === 'drink') {
             // a sip done: the last, or the head comes up a moment
             if (--this.sips <= 0) {
@@ -1140,7 +1127,6 @@ class Dino {
         this.walkStep(dt);
         break;
     }
-    this.drinkFx(dt);
     this.finish(dt);
   }
 
@@ -1324,6 +1310,8 @@ class Dino {
       this.keepInside();
       this.feet.update(dt, { running: this.currentName === 'run', enabled: this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
         turning:dh/dt, growth:this.grow, phase:this.gaitWave()?.phase, speed:this.speed });
+      clearBank(this,dt);
+      this.drinkFx(dt);
       this.skinFrame(dt);
     }
     this.crop(dt);
@@ -1393,11 +1381,6 @@ class Dino {
       const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
       W.ripple(this.pos.x + fx * this.length * 0.2, this.pos.z + fz * this.length * 0.2, Math.min(0.2, this.length * 0.08), 0.8);
     }
-    if (this.currentName === 'drink' && this.headBone && this.wakeT <= 0) {
-      this.wakeT = 1.1 + rand() * 0.8;
-      const p = this.headBone.getWorldPosition(_kd);
-      W.ripple(p.x, p.z, 0.03, 0.6);
-    }
   }
 
   // the stride phase of the walk or run clip, for the trunk's sideways swing (heavier animals swing less)
@@ -1416,7 +1399,7 @@ class Dino {
     let tgt = null;
     // browsing a lower crown: the neck bows down into it
     if (this.currentName === 'browse' && this.browseDip) return { yaw: 0, pitch: this.browseDip, maxPitch: 1.2 };
-    if (this.state === 'sleep' || this.state === 'oneshot') return null;
+    if (this.state === 'sleep' || this.state === 'oneshot' || this.state==='drinking' || this.currentName==='drink') return null;
     if (this.sp.predator && (this.prey || this.foe)) tgt = this.prey || this.foe;
     else if (!this.sp.predator && mod.predator) {
       const p = mod.predator;
@@ -1589,16 +1572,26 @@ class Dino {
     } else if (kind === 'drink') {
       // the Brachiosaurus goes down to the pool itself and drinks long, sip after sip
       const big = this.sp.tooBig && this.actions.drink;
-      const shore = mod.shore(this, big);
+      const shore = mod.shore(this);
       const drink = () => {
-        if (!big) return this.oneShot(this.actions.drink ? 'drink' : 'sniff');
+        const face=faceWater(this,this.heading);
+        if (face==null || Math.abs(Math.atan2(Math.sin(face-this.heading), Math.cos(face-this.heading)))>.72) return this.rest(.5);
+        if (this.sp.predator) {
+          this.state='drinking';
+          this.play('idle',.5);
+          this.timer=5.2;
+          return;
+        }
+        if (!big) return this.oneShot('drink',.6);
         this.sips = 3 + Math.floor(rand() * 2);
         this.oneShot('drink', 0.6);
         this.state = 'drinking';
       };
       // on arrival, turn to face the water, then drink
       const faceIt = () => {
-        this.turnTo = shore.face;
+        const face=faceWater(this,shore.face);
+        if (face==null) return this.rest(.5);
+        this.turnTo = face;
         this.turnThen = drink;
         this.state = 'turn';
       };
@@ -1779,8 +1772,8 @@ class Dino {
       this.turnBone(this.headBone,'y',.16*Math.sin(t*41)*Math.sin(Math.PI*MathUtils.smoothstep(t,.58,.92)));
       this.turnBone(this.flex.jaw,'x',.21*Math.sin(Math.PI*MathUtils.smoothstep(t,.2,.63)));
     }
-    // drinking: the neck bows on down from its base until the muzzle meets the water (the clip alone
-    // stops short for the long-necked), the head tipped back up a little to keep the muzzle level
+    sipPose(this,dt);
+    // Leaning in to inspect an offered hand uses the same neck chain.
     if ((this.drinkDip || 0) > 0.005 && this.flex.neck.length) {
       const n = this.flex.neck, dip = this.drinkDip;
       this.turnBone(n[0], 'x', dip * 0.55);
@@ -2953,40 +2946,7 @@ class Dinosaurs {
     }
   }
 
-  // somewhere to drink from: open ground (for this animal) with water within reach of its muzzle, and
-  // which way the water lies. pool: the big pool only (the Brachiosaurus, reaching out with its neck)
-  shore(d, pool = false) {
-    const nav = this.nav, L = d.layer, T = this.ctx.terrain;
-    const reach = d.drinkReach ?? Math.max(0.25, d.length * 0.22);
-    const wet = (x, z) => (pool ? T.lakeMask(x, z) : Math.max(T.lakeMask(x, z), T.riverMask(x, z)));
-    let best = null, bd = Infinity;
-    const key = d.sp.id+'-'+Math.round(reach*10)+'-'+(pool?1:0);
-    this._banks ||= new Map();
-    let choices = this._banks.get(key);
-    if (!choices) {
-      choices=[];
-      this._banks.set(key,choices);
-    for (const k of L.open) {
-      if (nav.water[k] > 0.55 || nav.slope[k] > 0.3) continue;
-      const c = L.centre(k);
-      let face = 0, wv = 0;
-      for (let a = 0; a < 12; a++) {
-        const ang = (a * Math.PI) / 6, sx = Math.sin(ang), sz = Math.cos(ang);
-        // water all along where the muzzle comes down (a bowed neck brings it back towards the feet)
-        const v = pool ? Math.min(wet(c.x + sx * reach, c.z + sz * reach), wet(c.x + sx * reach * 0.65, c.z + sz * reach * 0.65)) : wet(c.x + sx * reach, c.z + sz * reach);
-        if (v > wv) (wv = v), (face = ang);
-      }
-      if (wv >= .6) choices.push({...c,face});
-    }
-    }
-    for(const c of choices) {
-      if (!d.parent && !d.clearOfGlass(c.x,c.z)) continue;
-      const face=c.face;
-      const dist = Math.hypot(c.x - d.pos.x, c.z - d.pos.z) + rand() * .4;
-      if (dist < bd) (bd = dist), (best = { ...c, face });
-    }
-    return best ? { ...best, water: true } : null;
-  }
+  shore(d) { return drinkSite(this,d,rand); }
 
   // an egg has opened: a Triceratops hatchling climbs out and turns to find its mother
   hatchling(p, a, restored=false) {

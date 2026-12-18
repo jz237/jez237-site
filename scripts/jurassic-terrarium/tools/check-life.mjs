@@ -13,7 +13,9 @@ const browser = await chromium.launch({
   channel: channel > -1 ? process.argv[channel + 1] : undefined,
   headless: true,
   args:
-    process.platform === 'win32' ? ['--enable-gpu', '--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    process.platform === 'win32'
+      ? ['--enable-gpu', '--use-angle=d3d11']
+      : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({
   viewport: phone ? { width: 390, height: 844 } : { width: 1400, height: 820 },
@@ -75,7 +77,9 @@ try {
     const m = window.__dinos;
     if (m.dinos.some((d) => d.skinU.uColour.value.w !== 0 || d.skinU.uLegFlex.value.w !== 0)) return false;
     const pose = () =>
-      m.dinos.flatMap((d) => [d.root, ...d.skinMesh.skeleton.bones].flatMap((b) => [...b.position, ...b.quaternion, ...b.scale]));
+      m.dinos.flatMap((d) =>
+        [d.root, ...d.skinMesh.skeleton.bones].flatMap((b) => [...b.position, ...b.quaternion, ...b.scale]),
+      );
     m.update(1 / 30);
     const solved = pose();
     for (let i = 0; i < 6; i++) m.update(0);
@@ -260,6 +264,52 @@ try {
   assert.equal(behavior.defence, 'triceratops');
   assert.equal(behavior.protected, 3);
   console.log('Grazing, regrowth, scavenging and herd defence passed.', behavior);
+  // Exercise both the authored clips and the procedural T. rex bow. Test at
+  // several spots because a tree, ledge or another walker can occupy a bank.
+  const drinking = await page.evaluate(() => {
+    const m = window.__dinos;
+    const result = {};
+    const v = new m.ctx.THREE.Vector3(),
+      h = v.clone();
+    for (const code of ['trex', 'triceratops', 'stegosaurus', 'brachiosaurus']) {
+      const d = m.walkers.find((o) => o.sp.id === code && !o.parent);
+      m.shore(d);
+      const sites = [...m._banks].find(([key]) => key.startsWith(code + '-'))[1];
+      let best = 0;
+      for (const s of sites
+        .slice()
+        .sort((a, b) => a.score - b.score)
+        .slice(0, 12)) {
+        d.pos.set(s.x, 0, s.z);
+        d.heading = d.prevHeading = s.face;
+        d._sip = d._sipAdjust = d.bankLift = d.bankTurn = d.speed = d.yawRate = 0;
+        d._floor = d._face = d.perf = d.soc = d._tear = d.prey = d._look = null;
+        d.timer = 5.2;
+        d.state = code === 'trex' || code === 'brachiosaurus' ? 'drinking' : 'oneshot';
+        d.restorePose();
+        d.current?.stop();
+        d.current = null;
+        d.play(code === 'trex' ? 'idle' : 'drink', 0);
+        const frames = Math.round((code === 'trex' ? 5.2 : d.current.getClip().duration) * 24);
+        let wet = 0;
+        for (let i = 0; i < frames * 0.7; i++) {
+          d.timer -= 1 / 24;
+          d.finish(1 / 24);
+          const tip = m.weather.vert(d, d.skinMesh.geometry.userData.jtSkin.snoutIdx, v);
+          const sy = m.waterSurface(v.x, v.z);
+          d.headBone.getWorldPosition(h);
+          const forward = (tip.x - h.x) * Math.sin(d.heading) + (tip.z - h.z) * Math.cos(d.heading);
+          if (i > frames * 0.31 && d._atWater && sy != null && Math.abs(tip.y - sy) < 0.024 && forward > 0) wet++;
+        }
+        best = Math.max(best, wet);
+        if (best >= 10) break;
+      }
+      result[code] = best;
+    }
+    return result;
+  });
+  for (const [code, n] of Object.entries(drinking)) assert.ok(n >= 10, code + ' muzzle missed the water ' + n);
+  console.log('Forward-facing mouth contact at the waterline passed.', drinking);
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {
