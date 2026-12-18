@@ -130,6 +130,10 @@
           sky(data.voxels);
           return;
         }
+        if(data?.floor?.length===512*512*4) {
+          performance.mark('jt-soil-worker');
+          window.__jtTopsoil=data.floor;
+        }
         const sheet=data?.leaves;
         if(sheet?.size===area && sheet.color?.length===area*area*4 && (!raised || sheet.relief?.length===area*area)) {
           performance.mark('jt-leaf-worker');

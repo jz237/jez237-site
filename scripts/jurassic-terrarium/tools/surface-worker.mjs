@@ -13,6 +13,7 @@ export function surfaceWorker(html) {
   const random = part('function di(r){let t=r>>>0;', ',ae=(r,t,e,i)=>at') + ';';
   const density = part('const Hd=r=>r<0?0:r>1?1:r,vz=', 'return jtVolume(u,r)') + 'return u}';
   const source = `
+    import { forestFloor } from './litter.js';
     import { paintFronds } from './floragen.js';
     ${random}
     ${density}
@@ -27,7 +28,9 @@ export function surfaceWorker(html) {
       } catch { /* use the browser fallback for unsupported canvas methods */ }
       const transfer=leaves?[leaves.color.buffer]:[];
       if(leaves?.relief)transfer.push(leaves.relief.buffer);
-      self.postMessage({leaves},transfer);
+      const floor=forestFloor();
+      transfer.push(floor.buffer);
+      self.postMessage({leaves,floor},transfer);
     };
   `;
   const { outputFiles } = buildSync({

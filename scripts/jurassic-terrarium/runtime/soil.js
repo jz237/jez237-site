@@ -1,6 +1,21 @@
 // Planting and contact use the visible triangles. The habitat's original
 // bilinear field remains useful for pathfinding, erosion and water masks.
-import { DataTexture, RedFormat, FloatType, Vector4 } from 'three';
+import { DataTexture, RedFormat, FloatType, Vector4, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
+import { forestFloor, width } from './litter.js';
+
+export function floorMaterial(ctx) {
+  const pixels = window.__jtTopsoil || forestFloor();
+  delete window.__jtTopsoil;
+  const tex = new DataTexture(pixels, width, width);
+  tex.name = 'Jurassic ground cover';
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = ctx.quality?.tier === 0 ? 2 : 4;
+  tex.needsUpdate = true;
+  ctx.uniforms.uJtTurf.value = tex;
+}
 
 export function groundY(ctx, x, z, n) {
   const ground = ctx.modules.terrain;

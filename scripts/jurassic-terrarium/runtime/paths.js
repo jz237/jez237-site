@@ -139,6 +139,7 @@ export class Paths {
       M.compose(P.set(s.x, s.y + s.s * 0.2, s.z), Q.setFromEuler(E), S.set(s.s, s.s * 0.6, s.s * 0.8));
     });
     this.stones = stones;
+    this.shadeSpots = pebbles.map(({x,z,s}) => ({ x, z, r: s * 1.64, a: .49 }));
 
     // lanterns along the way: wooden posts with a hook arm and a small lamp, lit from dusk
     this.lamps = [];

@@ -1,5 +1,5 @@
 import { mapChannel } from './river.js';
-import { groundRoots } from './soil.js';
+import { floorMaterial, groundRoots } from './soil.js';
 import { worldPoint } from './landmarks.js';
 import { stoneSurface } from './stone.js';
 import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
@@ -2632,7 +2632,7 @@ class Dinosaurs {
     if (cab && lp?.ridgeY) this.trunks.push({ x: cab.x, z: cab.z, r: 0.44, y0: cab.y ?? 0, crownY: lp.ridgeY + 0.05, kind: 'cabin' });
     // ambient occlusion pooled on the ground round their feet (contact.js)
     if (!NO_AO) {
-      const spots = [...(this.rocks?.shadeSpots || [])];
+      const spots = [...(this.rocks?.shadeSpots || []), ...(this.paths?.shadeSpots || [])];
       for (const t of this.trunks) {
         if (t.kind === 'stand') continue;
         if (t.kind === 'cabin') spots.push({ x: t.x, z: t.z, r: 0.78, a: 0.5 });
@@ -2763,6 +2763,7 @@ class Dinosaurs {
     const ready = SPECIES.filter(sp=>sp.ready);
     const opening=ready.filter(sp=>sp.id==='triceratops'||sp.id==='trex').map(safeLoad);
     await this.flora.load().catch(e=>console.warn('[flora] load failed',e));
+    floorMaterial(this.ctx);
     this.drawBatches = installVisibility(this);
     this.atmosphere = params.get('air') === '0' ? null : new Atmosphere(this.ctx,this);
     const shaders=Promise.all([this.landscapeReady,warm()]);

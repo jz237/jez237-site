@@ -5,24 +5,33 @@ uniform sampler2D uTerrainTex;
 uniform sampler2D uGroundTex;
 uniform vec2 uFieldMin, uFieldSize;
 varying vec3 vJtRock;
+varying vec2 vJtChip;
+uniform sampler2D uJtTurf;
 `;
 
 export function stoneSurface(mat, ctx, { cave = false, trail = false } = {}) {
   // All dynamic fields already exist in the base scene. Share the uniforms
   // rather than uploading a second copy when the weather changes.
   const shade = !/[?&]ao=0/.test(location.search);
-  mat.customProgramCacheKey = () => 'jurassic-ground-' + (trail ? 'trail' : cave ? 'den' : 'basalt') + (shade ? '-ao' : '');
+  mat.customProgramCacheKey = () =>
+    'jurassic-ground-' + (trail ? 'trail' : cave ? 'den' : 'basalt') + (shade ? '-ao' : '');
   mat.onBeforeCompile = (sh) => {
     for (const key of ['uTerrainTex', 'uGroundTex', 'uFieldMin', 'uFieldSize']) sh.uniforms[key] = ctx.uniforms[key];
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vJtRock;').replace(
-      '#include <worldpos_vertex>',
-      `#include <worldpos_vertex>
+    if (trail) sh.uniforms.uJtTurf = ctx.uniforms.uJtTurf;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vJtRock;\nvarying vec2 vJtChip;')
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
       vec4 jtW=vec4(transformed,1.);
+      vJtChip=vec2(0.);
       #ifdef USE_INSTANCING
         jtW=instanceMatrix*jtW;
+        float chipSize=length(instanceMatrix[0].xyz);
+        vJtChip=vec2(1.-smoothstep(.022,.051,chipSize),fract(dot(instanceMatrix[3].xz,vec2(36.47,21.37))));
       #endif
       vJtRock=(modelMatrix*jtW).xyz;`,
-    );
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + weather + (trail ? grain : strata) + relief)
       .replace(
@@ -40,12 +49,21 @@ export function stoneSurface(mat, ctx, { cave = false, trail = false } = {}) {
       ${
         trail
           ? `
-      float sand=jtGrit(vJtRock*vec3(92.,3.,108.));
-      float sand2=jtGrit(vJtRock*247.);
+      vec4 ground=texture2D(uJtTurf,mat2(.81,-.586,.586,.81)*vJtRock.xz*1.66);
+      float sand=ground.r-.506;
+      float sand2=texture2D(uJtTurf,vJtRock.xz*.89+.32).r-.506;
       float mottled=jtGrit(vJtRock*23.);
-      float jtHeightMap=((sand-.5)*.0016+(sand2-.5)*.00094)*jtFine+(mottled-.5)*.003;
-      diffuseColor.rgb*=.68+.58*sand+.34*(sand2-.5)*jtFine+.45*(mottled-.5);
-      diffuseColor.a*=smoothstep(.14,.66,mottled+.37*sand+.27*vColor.a-.13)*(1.-jtSnow);
+      float loam=jtGrit(vJtRock*64.+vec3(.8,-.4,.2)*mottled);
+      float chips=smoothstep(.112,.346,sand2+.41*sand)*jtFine;
+      float sunken=smoothstep(.13,.26,-sand2-sand*.17)*jtFine;
+      float chaff=ground.a*(1.-smoothstep(.55,.98,vColor.a)*.64);
+      float jtHeightMap=(sand*.00042+sand2*.00069+chips*.00063+chaff*.00065-.00038*sunken)*jtFine;
+      jtHeightMap+=(mottled-.5)*.0024+(loam-.5)*.00095;
+      diffuseColor.rgb*=1.+jtFine*(sand*.5+sand2*.66)+.31*(mottled-.5)+.33*(loam-.5);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.15,.11,.083),vec3(.38,.31,.24),loam),chips*.79);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.154,.084,.033)*(.7+ground.b),chaff);
+      diffuseColor.rgb*=1.-.24*sunken;
+      diffuseColor.a*=smoothstep(.14,.68,mottled+.29*loam+.47*sand2+.27*vColor.a-.11)*(1.-jtSnow);
       roughnessFactor=mix(.92,.51,jtWet);`
           : `
       JtStone jS=jtBasalt(vJtRock,jN,jtFine,jtHumid);
@@ -58,6 +76,15 @@ export function stoneSurface(mat, ctx, { cave = false, trail = false } = {}) {
       `
           : `
       diffuseColor.rgb=jS.pigment*clamp(vColor.rgb*.54+.82,vec3(.81),vec3(1.24));
+      // Small rounded pebbles pick up the colour of nearby silt.
+      if (vJtChip.x>.001) {
+        vec3 pebble=mix(vec3(.116,.082,.061),vec3(.325,.282,.223),vJtChip.y);
+        pebble=mix(pebble,vec3(.157,.155,.138),smoothstep(.72,.98,fract(vJtChip.y*3.4)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,pebble*(.67+.76*vColor.rgb),vJtChip.x*.89);
+        jtHeightMap*=1.-.89*vJtChip.x;
+        float dust=jtGrit(vJtRock*387.);
+        diffuseColor.rgb*=1.+vJtChip.x*jtFine*(.56*dust-.28);
+      }
       `
       }
       roughnessFactor=mix(.84,.32,jtWet)*(1.-jS.moss)+jS.moss*(.98-.24*jtWet);`

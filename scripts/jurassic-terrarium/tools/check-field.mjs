@@ -10,6 +10,7 @@ import './check-canopy.mjs';
 import './check-eyes.mjs';
 import { checkStance } from './check-stance.mjs';
 import { checkGrowth } from './check-growth.mjs';
+import { forestFloor } from '../runtime/litter.js';
 import { surfaceWorker } from './surface-worker.mjs';
 import { terrainWorker } from './terrain-worker.mjs';
 
@@ -30,6 +31,8 @@ runInNewContext(surface,{self:receiver});
 receiver.onmessage({data:{size:8,raised:false}});
 assert.equal(messages[0].voxels.length,8**3*4);
 assert.ok(messages[0].voxels.some(x=>x>0 && x<255));
+assert.equal(messages[1].floor.length,512*512*4);
+assert.deepEqual(Buffer.from(messages[1].floor),Buffer.from(forestFloor()));
 assert.equal(messages[1].leaves,undefined,'A worker without OffscreenCanvas must fall back');
 function bake(tiles) {
   const field=new Float32Array(384*256*4);

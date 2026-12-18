@@ -49,21 +49,49 @@ export function groundMaterials(patch) {
     'weathered river rock relief',
   );
 
+  patch(
+    'uniform sampler2D uTDetail;',
+    'uniform sampler2D uTDetail;\nuniform sampler2D uJtTurf;',
+    'ground-cover atlas',
+  );
+  patch(
+    'float nD = wgNoise(p.xz * 31.0 - 2.9);',
+    'float nD=wgNoise(mat2(.811,-.585,.585,.811)*p.xz*28.7+1.12*vec2(nA,nB));',
+    'organic soil grain',
+  );
   // A ragged transition into soil. Preserve fresh prints, the wet margin
   // and the seasonal colours the terrain already computes.
   patch(
     'float H = (tuft - 0.5) * 0.008 * fine;',
-    `float jtLitter=wgNoise(p.xz*57.3+vec2(6.,-11.));
-    float jtSand=wgNoise(p.xz*173.4+vec2(.2,1.7));
-    float jtFines=wgNoise(p.xz*369.2);
-    float jtGroundDetail=1.-smoothstep(.002,.012,fw);
-    float jtCrumble=(jtSand-.5)*.66+(jtFines-.5)*.48;
+    `vec2 jtCoord=p.xz+.037*vec2(nA,nB);
+    vec4 jtShort=texture2D(uJtTurf,jtCoord*1.64);
+    vec4 jtLong=texture2D(uJtTurf,mat2(.57,.822,-.822,.57)*jtCoord*1.05+vec2(.3,.05));
+    float jtGather=smoothstep(.28,.71,.53*nB+.47*nC);
+    vec4 jtFibre=mix(jtShort,jtLong,jtGather);
+    float jtLitter=wgNoise(mat2(.61,-.792,.792,.61)*jtCoord*41.+vec2(nD,nC)*.71);
+    float jtSand=jtFibre.r;
+    float jtGroundDetail=1.-smoothstep(.003,.016,fw);
+    float jtCrumble=(jtSand-.507)*1.31+(jtLong.r-.507)*.39;
     float jtPale=jtLitter*.24+nD*.27+nC*.23+nB*.26+jtCrumble*.18;
     float jtWorn=smoothstep(.61,.76,jtPale)*.72*(1.-rockM);
     bareM=max(bareM,jtWorn*(1.-riverBed)*(1.-underwater));
     col*=mix(vec3(.79,.93,.72),vec3(1.05,1.02,.85),tuft);
-    float H=(tuft-.5)*.008*fine;`,
+    float H=(tuft-.5)*.005*fine;`,
     'crumbly forest floor',
+  );
+  // Worn angular gravel, with varied axes and flatter tops near the ford.
+  patch(
+    `float pr = 0.26 + 0.2 * fract(c.z * 7.7);
+  float inside = 1.0 - smoothstep(pr * 0.8, pr, c.x);
+  float dome = sqrt(max(0.0, 1.0 - (c.x * c.x) / (pr * pr)));`,
+    `float pr=.126+.291*fract(c.z*7.7);
+  vec2 axis=normalize(vec2(fract(c.z*27.3)-.5,.04+.96*fract(c.z*6.45)));
+  vec2 chip=abs(vec2(dot(toF,axis),dot(toF,vec2(-axis.y,axis.x))*(.89+.82*fract(c.z*18.9))));
+  float radial=mix(length(chip),max(chip.x,chip.y),.25+.36*fract(c.z*13.5));
+  float t=radial/pr;
+  float inside=1.-smoothstep(.68,1.,t);
+  float dome=(1.-smoothstep(.23,1.05,t))*(.39+.44*fract(c.z*52.1));`,
+    'shapes of worn gravel',
   );
   patch(
     'peb = tPebbles(p.xz, 26.0);',
@@ -74,10 +102,20 @@ export function groundMaterials(patch) {
   );
   patch(
     'float por = 1.0 - rockM * 0.45;',
-    `float jtDust=(.28*(jtLitter-.5)+.56*jtCrumble*jtGroundDetail)*(1.-rockM);
-  col*=1.+jtDust*(1.-.43*sub);
-  col+=vec3(.043,.032,.019)*smoothstep(.76,.89,jtSand+.11*jtLitter)*jtGroundDetail*(1.-rockM);
-  H+=((jtLitter-.5)*.00145+jtCrumble*.00146*jtGroundDetail)*(1.-rockM);
+    `float jtShow=(1.-rockM)*(1.-sub);
+  float jtMeadow=(1.-bareM)*(1.-bankM)*(1.-beachW);
+  float jtBlade=(jtFibre.g-.415)*jtMeadow;
+  float jtDry=clamp(jtFibre.a*1.19,0.,1.)*(.36+.64*smoothstep(.21,.72,nB*.61+nD*.39));
+  float jtStripe=jtFibre.b-.494;
+  float jtGrain=(.18*(jtLitter-.5)+.51*jtCrumble*jtGroundDetail)*(1.-rockM);
+  col*=1.+jtGrain*(1.-.5*sub);
+  col+=vec3(.074,.056,.039)*smoothstep(.714,.912,jtSand+.05*jtLitter)*jtGroundDetail*(1.-rockM);
+  col*=max(.29,1.+jtShow*(1.71*jtBlade+.83*jtStripe));
+  col+=vec3(.045,.069,.006)*max(jtBlade,0.)*jtShow;
+  vec3 jtChaff=mix(vec3(.082,.043,.013),vec3(.39,.266,.083),clamp(.52+jtStripe*1.34,0.,1.));
+  col=mix(col,jtChaff,jtDry*jtShow*(.84-.33*bareM));
+  H+=((jtLitter-.5)*.0011+jtCrumble*.00086*jtGroundDetail)*(1.-rockM);
+  H+=jtShow*(jtBlade*.00135+jtStripe*.00082+jtDry*.00085);
   float por = 1.0 - rockM * 0.45;`,
     'sunlit sand and leaf litter',
   );
