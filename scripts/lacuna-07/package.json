@@ -1,0 +1,20 @@
+{
+  "name": "lacuna-07",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tools/check.mjs math",
+    "test:browser": "node tools/check.mjs browser",
+    "test:duration": "node tools/check.mjs runtime"
+  },
+  "dependencies": {
+    "three": "0.184.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.58.2"
+  }
+}

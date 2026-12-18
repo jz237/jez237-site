@@ -1,0 +1,359 @@
+[
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-bloat-m1-8eb828a32af8.jpg",
+    "sha256": "8eb828a32af86849e3335da04ad940405af3efb7631b020f30a8e5363a5ff7fa",
+    "bytes": 54490,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-bloat-m2-33b5f313d883.jpg",
+    "sha256": "33b5f313d883405dcbe8219fdb57c8dfd315acbe66ef7806749a38f2f5c32bc7",
+    "bytes": 58287,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-bloat-m3-7534dd2d9de3.jpg",
+    "sha256": "7534dd2d9de3600fec983cceb0b71f204dce80af8552269a3eb2f860fc188f09",
+    "bytes": 51954,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-cloudy-eye-m1-3cd56fe0d1d7.jpg",
+    "sha256": "3cd56fe0d1d7a5fa7208f98ccddb3acef0188f809c70567bad7e59ba79eea4cf",
+    "bytes": 63101,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-cloudy-eye-m2-f22ceba5e620.jpg",
+    "sha256": "f22ceba5e6209ca5e9bb203b0091903e20c1c35d5268e7492eebc0d63960719f",
+    "bytes": 51586,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-cloudy-eye-m3-1fdf76cb0690.jpg",
+    "sha256": "1fdf76cb06904b1ea334530c15a1b341074165857c806ea90462cfc9066f5b41",
+    "bytes": 61861,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-cloudy-eye-m4-e61388b3723b.jpg",
+    "sha256": "e61388b3723bc6de2970f9ec88639ab688451c1bac715c2ed4c835e8398000b0",
+    "bytes": 62108,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-dropsy-m1-902e247b72df.jpg",
+    "sha256": "902e247b72df8f95412de6d86755e4458efe39810c12e063209f8bdaf294b70d",
+    "bytes": 61631,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-dropsy-m2-64dd1124bf3f.jpg",
+    "sha256": "64dd1124bf3fa9dde4c914f53475e3518d29b4042939a7650866596654026ee2",
+    "bytes": 67477,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-dropsy-m3-efe571495961.jpg",
+    "sha256": "efe5714959617c4cfeb5a8e4495cf086b90204ddc87291d1ee3b5ec1bd3f538a",
+    "bytes": 49662,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-dropsy-m4-61ffe26bb52d.jpg",
+    "sha256": "61ffe26bb52d5923e5dc59ea4d397819d22f279b2c631495a652490eefbab39f",
+    "bytes": 60457,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-fin-rot-m1-50e5788426e6.jpg",
+    "sha256": "50e5788426e6feb4ac3501d7d29379e214a5d1ce9934f35268f392e39d1d5649",
+    "bytes": 51654,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-fin-rot-m2-0496cead4b71.jpg",
+    "sha256": "0496cead4b715b47ba82d8bc5708ba0ac395ceb851c094eb76c25e23419b2997",
+    "bytes": 55786,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-fin-rot-m3-0209e776febe.jpg",
+    "sha256": "0209e776febe114efca74c1e4c39df804dba5495f17a03ce661fd0a986d10ab0",
+    "bytes": 66102,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-fin-rot-m4-c903d8dfb71c.jpg",
+    "sha256": "c903d8dfb71cfaae6bb5e19a747b2f70b8a5138091e485bed2a2d3b2196cf240",
+    "bytes": 56508,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-flukes-m1-177366651b6c.jpg",
+    "sha256": "177366651b6ce800b96829fd792ce8bc42644150a90d531d2ae32cc1f590d476",
+    "bytes": 81237,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-flukes-m2-b3b4e6386bdf.jpg",
+    "sha256": "b3b4e6386bdf467372e290f6f167754f074081553dec58c9ed4d8e31c9161bc8",
+    "bytes": 55595,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-flukes-m3-fd588f58e3e5.jpg",
+    "sha256": "fd588f58e3e5a62bc0a11a09d556bbd558c27c09f5a4283ea4b6b260055f2d69",
+    "bytes": 48118,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-flukes-m4-e6977187d8b8.jpg",
+    "sha256": "e6977187d8b85d89f75abf5c5487d919110108620c67bfa0247c998184231bb4",
+    "bytes": 64144,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-growth-m1-68835dc626c8.jpg",
+    "sha256": "68835dc626c848512ee257e51765431b9534f4acc55e9fc9bfdfd55627a67081",
+    "bytes": 57614,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-growth-m2-40acbc7875cb.jpg",
+    "sha256": "40acbc7875cb4215b006fdc7573bff92fbc6411cfa5ebdcd0fef9be79de0559c",
+    "bytes": 57868,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-growth-m3-c8a91905062b.jpg",
+    "sha256": "c8a91905062be5f97b9f01d630a49fd5c3d3edccd0c951f6d1a3d9cd0fcdc7ca",
+    "bytes": 52384,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-growth-m4-93b19e532055.jpg",
+    "sha256": "93b19e532055bb054f8ff4dfe40073bbfeee3e6f242cc787ccccbe88cc731dca",
+    "bytes": 56637,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-injury-m1-3877cbb421c4.jpg",
+    "sha256": "3877cbb421c447f1b8345eed023b812f7f56808a2ab8b1e970c204eed5c17b5c",
+    "bytes": 52948,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-injury-m2-1f9803b4def8.jpg",
+    "sha256": "1f9803b4def82aa44243d7f318cab732e76c4f7199df9b2a8c2dd33f802ddb39",
+    "bytes": 62279,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-injury-m3-c194266bb4e0.jpg",
+    "sha256": "c194266bb4e01677bc3de2c504dfa530d799c197335d18be6ff07aa7c27d6719",
+    "bytes": 56230,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-injury-m4-3bb05e7bbfcc.jpg",
+    "sha256": "3bb05e7bbfcc646dfe2c5b3ea94271080ec1865425ebd371b9b1b4f387a9e135",
+    "bytes": 59414,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-lymphocystis-f3-1f6353aae0d1.jpg",
+    "sha256": "1f6353aae0d1a1e5899ca4a42c0e6523c0d4f63509e0774202e7a4b278d6b2cc",
+    "bytes": 70187,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-lymphocystis-m1-8ee60189ba3e.jpg",
+    "sha256": "8ee60189ba3efd874b34d61c4d75d450239331d9dac2881c944b8b4b33b85abe",
+    "bytes": 68587,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-lymphocystis-m2-dfdd8e8520bf.jpg",
+    "sha256": "dfdd8e8520bf7bd82f574f1da2af9bf4052a115e2b3d78e7f83acb8715c25a69",
+    "bytes": 64937,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-lymphocystis-m4-b0644fae3823.jpg",
+    "sha256": "b0644fae38239f5e89150a229cf62faf1f21e0623e34cd25cad8a487bb19628a",
+    "bytes": 60241,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-popeye-m1-482d538186f9.jpg",
+    "sha256": "482d538186f9189e986a3a592d6a6bbd0790fb7d4e7a3e9b5e1156eaea806b15",
+    "bytes": 46232,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-popeye-m2-0adbd7c18852.jpg",
+    "sha256": "0adbd7c188529e87ef853b33d1fde0f8e6413d06b38e727ee1dfd4607cda91be",
+    "bytes": 52345,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-popeye-m3-94e104e86ddd.jpg",
+    "sha256": "94e104e86dddd7aa6b7b8205e87b9dae217165eecbb51735cd77a40fd226d881",
+    "bytes": 68064,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-popeye-m4-fd9d7156af9e.jpg",
+    "sha256": "fd9d7156af9e05a09d69b93ace8f711a8fce7c04a2f5f90472f068ab7d8a0ef3",
+    "bytes": 64754,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-septicemia-m1-d03ca35c363a.jpg",
+    "sha256": "d03ca35c363a53d676dc1994026c9cc3685b6ff0497163bc0857e9785c882063",
+    "bytes": 53576,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-septicemia-m2-3f8209727310.jpg",
+    "sha256": "3f8209727310657313fb55bcc111d2cc6140f8ed4cb624613333fb274aed877b",
+    "bytes": 60423,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-septicemia-m3-e3edd0f41659.jpg",
+    "sha256": "e3edd0f416595a6fb01b671fbcd3a901c6f5ebf6050ddd33a5323aee78a8b338",
+    "bytes": 65064,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-septicemia-m4-7304f3e7ecdd.jpg",
+    "sha256": "7304f3e7ecdd82d28d9aa36efb498afee620aabcf5b6b3250e907c50b27cb58b",
+    "bytes": 49202,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-swim-bladder-m1-1c4c61cc0a02.jpg",
+    "sha256": "1c4c61cc0a0273ccfa75ce3cb1383e0143a54fa6bdec6387c4e85e2e5537805b",
+    "bytes": 47765,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-swim-bladder-m2-0e5983bf4fd8.jpg",
+    "sha256": "0e5983bf4fd8a6b2ad880bcb58b1c0f3d17b3de5f331e1781a509abe8d84ae65",
+    "bytes": 45613,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-swim-bladder-m3-547c97509c01.jpg",
+    "sha256": "547c97509c016acc8256f9273fb61234d310c2bf39fb8123fa7b43820d2e68af",
+    "bytes": 66718,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-swim-bladder-m4-527a0eee10a7.jpg",
+    "sha256": "527a0eee10a74d8f9382de8a92747addc37d18fa2e1531e6b601fcfe359da5a3",
+    "bytes": 50372,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-ulcer-m1-dfc123a7ec9d.jpg",
+    "sha256": "dfc123a7ec9d5d4ad9c240f461cbf63951923fa24596cb5fb54990353af43667",
+    "bytes": 58618,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-ulcer-m2-9f3a1469d377.jpg",
+    "sha256": "9f3a1469d377582e36f758f72a45f4e54e7c28bdba60d28d7b7b9dcc9e547e27",
+    "bytes": 61388,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-ulcer-m3-f2b5b0c2fe58.jpg",
+    "sha256": "f2b5b0c2fe580058ade55c585201ffbd9b982235d1badf1c27aace512cfa9ed6",
+    "bytes": 51158,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-ulcer-m4-a9589b187331.jpg",
+    "sha256": "a9589b187331421ac0731b9cdcbf110a80a090d344599ced4aa823ff9e58f027",
+    "bytes": 59946,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-water-m1-cab64d50c080.jpg",
+    "sha256": "cab64d50c0807d6f31bef24ff63be54ed2cf296d5a9f8aa6462763f741690afb",
+    "bytes": 58336,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-water-m2-f16c84ee6614.jpg",
+    "sha256": "f16c84ee66148140fbe843ae18f06c82e0e787786e55ea40f980eee8259acc05",
+    "bytes": 61022,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-water-m3-b2220c331630.jpg",
+    "sha256": "b2220c3316305213bf6a59ac8ddabb48afa870772887d6a809abf1e9f6b9b9b4",
+    "bytes": 67084,
+    "width": 640,
+    "height": 640
+  },
+  {
+    "r2Key": "experiments/fish-health-lab/library-saltwater/lib-water-m4-c28ab40829f7.jpg",
+    "sha256": "c28ab40829f73e1ee6d2335708959e877c49173268e43c24629a85d9f6793660",
+    "bytes": 55473,
+    "width": 640,
+    "height": 640
+  }
+]

@@ -1,3 +1,4 @@
+import { pressure } from './range.js';
 // Hot days. When it is hot and sunny the animals go to cool off:
 //   - the plant-eaters wade into the shallows of the pool or the stream, stand in the water, stamp and
 //     splash, and dip to drink; the calves hop and splash about beside their mother;
@@ -75,21 +76,69 @@ export class Cooling {
     return this.hole;
   }
 
+  // A shaded patch is a local alternative to crossing the valley to
+  // cool down. Choose ground underneath a real crown, away from its
+  // solid trunk, before asking the normal navigation layer for a path.
+  shade(d) {
+    let best = Infinity,
+      choice;
+    for (const tree of this.mod.trunks) {
+      if (!tree.top || tree.top - tree.y0 < 0.87 || tree.top - tree.y0 < d.height * 0.81) continue;
+      const from = Math.hypot(d.pos.x - tree.x, d.pos.z - tree.z);
+      if (from > 3.64) continue;
+      const r = tree.r + d.bodyRadius() + 0.17;
+      const dir = Math.atan2(d.pos.x - tree.x, d.pos.z - tree.z);
+      for (let i = 0; i < 9; i++) {
+        const a = dir + Math.ceil(i * 0.5) * (i % 2 ? -1 : 1) * 0.689;
+        const x = tree.x + r * Math.sin(a),
+          z = tree.z + r * Math.cos(a);
+        if (!d.clearOfGlass(x, z) || !d.layer.walkable(x, z) || this.mod.waterSurface(x, z) != null) continue;
+        const cost = Math.hypot(x - d.pos.x, z - d.pos.z) + pressure(d, x, z) + this.ctx.terrain.slope(x, z) * 3.8;
+        if (cost < best) {
+          best = cost;
+          choice = { x, z };
+        }
+      }
+    }
+    if (!choice || best > 4.72) return false;
+    const pause = () => {
+      d.rest(0.63);
+      d.timer = 7 + Math.random() * 8;
+      this.mod.ecology.intent(d, 'Cooling in the shade', d.timer);
+    };
+    if (Math.hypot(choice.x - d.pos.x, choice.z - d.pos.z) < 0.22) {
+      pause();
+      return true;
+    }
+    if (!d.goTo(choice.x, choice.z, pause)) return false;
+    this.mod.ecology.intent(d, 'Seeking shade', 18);
+    return true;
+  }
+
   // somewhere in the water to stand: deep enough to cool off in, not so deep the animal can't go
   shallows(d, deep = false, stream = false) {
-    const L = d.layer, T = this.ctx.terrain;
+    const L = d.layer,
+      T = this.ctx.terrain;
     // really in the water where it stands (the stream is only open at its fords)
-    const lo = deep ? 0.6 : 0.35, hi = deep ? 1.0 : 0.85;
-    let best = null, bd = Infinity;
+    const lo = deep ? 0.6 : 0.35,
+      hi = deep ? 1.0 : 0.85;
+    let best = null,
+      bd = Infinity;
     for (const k of L.open) {
       const c = L.centre(k);
-      const lake = T.lakeMask(c.x, c.z), river = T.riverMask(c.x, c.z), w = Math.max(lake, river);
+      const lake = T.lakeMask(c.x, c.z),
+        river = T.riverMask(c.x, c.z),
+        w = Math.max(lake, river);
       if (w < lo || w > hi || (stream && river < 0.35)) continue;
       if (!d.clearOfGlass(c.x, c.z)) continue;
       const sy = this.mod.waterSurface(c.x, c.z);
       if (sy == null || sy < T.height(c.x, c.z) + 0.01) continue;
-      const dist = Math.hypot(c.x - d.pos.x, c.z - d.pos.z) + Math.random() * 2.5;
-      if (dist < bd) (bd = dist), (best = c);
+      const walk = Math.hypot(c.x - d.pos.x, c.z - d.pos.z);
+      if (walk > (d.sp.predator ? 5.1 : 3.73)) continue;
+      const traffic = pressure(d, c.x, c.z);
+      if (traffic > 2.37) continue;
+      const dist = walk + traffic + Math.random() * 0.97;
+      if (dist < bd) ((bd = dist), (best = c));
     }
     return best;
   }
@@ -98,16 +147,16 @@ export class Cooling {
   start(d) {
     if (d.sp.predator) {
       const s = this.shallows(d, false, true) || this.shallows(d, false);
-      return s && d.goTo(s.x, s.z, () => d.beginSoak(s));
+      return s ? d.goTo(s.x, s.z, () => d.beginSoak(s)) : this.shade(d);
     }
     const hole = (d.sp.id === 'triceratops' || d.sp.id === 'stegosaurus') && Math.random() < 0.45 ? this.makeHole() : null;
-    if (hole && !this.hole.busy) {
+    if (hole && !this.hole.busy && Math.hypot(d.pos.x - hole.x, d.pos.z - hole.z) < 3.6 && pressure(d, hole.x, hole.z) < 1.65) {
       const a = Math.random() * Math.PI * 2;
       const t = d.layer.nearestOpen(hole.x + Math.cos(a) * 0.1, hole.z + Math.sin(a) * 0.1);
       if (t && d.goTo(t.x, t.z, () => (this.hole.busy = d, d.perform('mudbath')))) return true;
     }
     const s = this.shallows(d, !!d.sp.tooBig) || this.shallows(d, false);
-    return s && d.goTo(s.x, s.z, () => d.beginWade(s));
+    return s ? d.goTo(s.x, s.z, () => d.beginWade(s)) : this.shade(d);
   }
 
   update(dt) {

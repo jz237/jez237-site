@@ -4,14 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <script>(function(){try{var root=document.documentElement;if(localStorage.getItem("theme")==="light")root.setAttribute("data-theme","light");var touch=navigator.maxTouchPoints&&navigator.maxTouchPoints>0;var wide=window.innerWidth>=761||Math.min(screen.width||0,screen.height||0)>=700;if(touch&&wide)root.classList.add("is-touch-tablet");}catch(e){}})();</script>
-  <title>Multimedia — Jez237 Screening Room</title>
+  <title>Multimedia Screening Room — Jez237</title>
   <meta name="description" content="The Jez237 screening room: game captures, AI films and renders from the lab, played at full resolution. Now showing: seven Port Richmond title walks, with game audio, maps and chapters." />
-  <meta name="keywords" content="Jez237 multimedia, game capture, Unreal Engine 5, Port Richmond, AI video, screening room, Jez237 videos" />
-  <meta name="robots" content="index, follow" />
+  <meta name="robots" content="noindex" />
   <link rel="canonical" href="https://jez237.com/multimedia/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Jez237" />
-  <meta property="og:title" content="Multimedia — Jez237 Screening Room" />
+  <meta property="og:title" content="Multimedia Screening Room — Jez237" />
   <meta property="og:description" content="Game captures, AI films and renders, played at full resolution. Now showing: seven Port Richmond walks." />
   <meta property="og:url" content="https://jez237.com/multimedia/" />
   <meta property="og:image" content="https://jez237.com/multimedia/port-richmond-title-loop/og.jpg" />
@@ -70,6 +69,8 @@
     .mm-reel { position: relative; display: flex; flex-direction: column; min-height: 250px; padding: 14px; border: 1px solid rgba(55,121,220,.5); border-radius: 10px; background: radial-gradient(circle at 92% 0%, rgba(24,92,220,.11), transparent 38%), rgba(3,14,31,.54); color: #eef6f8; text-decoration: none; box-shadow: inset 0 1px 0 rgba(120,179,255,.09), -7px 8px 0 rgba(0,0,0,.52), 0 12px 30px rgba(0,0,0,.28); transition: transform .22s ease, border-color .22s ease; }
     .mm-reel:hover { transform: translateY(-3px); border-color: rgba(62,188,255,.72); text-decoration: none; }
     .mm-reel-media { position: relative; aspect-ratio: 16 / 9; margin: -2px -2px 14px; border-radius: 7px; background: #000 center / cover no-repeat; box-shadow: inset 0 -42px 42px rgba(0,0,0,.35); }
+    .mm-warn { position: absolute; left: 8px; top: 8px; padding: 5px 9px; border-radius: 5px; background: #b3141f; color: #fff; font: 800 11px/1.2 "Courier New", monospace; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 0 0 1px rgba(255,255,255,.28), 0 4px 12px rgba(0,0,0,.5); }
+    .mm-reel p strong { color: #ff9a8f; }
     .mm-reel-media b { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 5px; background: rgba(0,0,0,.72); color: #fff; font: 700 11px "Courier New", monospace; }
     .mm-reel h3 { margin: 0 0 8px; color: #f4ecdf; font-family: var(--font-serif, 'Fraunces', Georgia, serif); font-size: 1.12rem; line-height: 1.12; }
     .mm-reel p { margin: 0; color: #a8bdc6; font-size: 13px; line-height: 1.45; }
@@ -84,6 +85,9 @@
     @media (max-width: 640px) { .mm-grid { grid-template-columns: 1fr; } .mm-marquee { letter-spacing: .16em; font-size: 11px; padding: 10px 16px; } }
     @media (max-width: 860px) { .desktop-hub { border-radius:0; } main.container { padding-inline:0; } .hub-main { padding:14px 10px 28px !important; } }
   </style>
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0b0f14" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CollectionPage", "@id": "https://jez237.com/multimedia/#page", "url": "https://jez237.com/multimedia/", "name": "Multimedia Screening Room — Jez237", "description": "The Jez237 screening room: game captures, AI films and renders from the lab, played at full resolution. Now showing: seven Port Richmond title walks, with game audio, maps and chapters.", "isPartOf": {"@id": "https://jez237.com/#website"}, "author": {"@id": "https://jez237.com/#person"}, "inLanguage": "en"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Jez237", "item": "https://jez237.com/"}, {"@type": "ListItem", "position": 2, "name": "Multimedia", "item": "https://jez237.com/multimedia/"}]}]}</script>
 </head>
 <body class="ai-sounds-page multimedia-page">
   <header id="site-nav" class="home-hidden-nav"></header>
@@ -103,7 +107,7 @@
             <h1 id="mm-title">Multimedia</h1>
             <p>Game captures, AI films and renders from the lab, projected at full resolution. Grab a seat.</p>
           </div>
-          <div class="topbar-actions"><a href="../">Overview</a><button type="button" aria-label="Menu">☰</button></div>
+          <div class="topbar-actions"><a href="../">Home</a><button type="button" aria-label="Menu">☰</button></div>
         </div>
 
         <div class="mm-marquee" aria-label="Now showing: Port Richmond"><i aria-hidden="true"></i>Now showing <b>· Seven Port Richmond walks ·</b></div>
@@ -126,8 +130,22 @@
           </div>
         </a>
 
-        <div class="mm-shelf-head"><h2>The reel shelf</h2><span>A Halloween film and 7 Port Richmond walks</span></div>
+        <div class="mm-shelf-head"><h2>The reel shelf</h2><span>Music videos, short films and 7 Port Richmond walks</span></div>
         <section class="mm-grid" aria-label="Videos">
+          <a class="mm-reel" href="witch-hunt/"><div class="mm-reel-media" style="background-image:url('witch-hunt/thumb.webp')"><span class="mm-warn">⚠ Gore warning</span><b>4:46</b></div><h3>Rush — Witch Hunt</h3><p><strong>Graphic gore. Not for children.</strong> A lie spreads like a black moth, and the same four faces lead the mob in the 1690s, the 1930s and today.</p><span>Read the warning, then watch →</span></a>
+          <a class="mm-reel" href="time-stand-still/"><div class="mm-reel-media" style="background-image:url('time-stand-still/thumb.webp')"><b>5:10</b></div><h3>Rush — Time Stand Still</h3><p>Every scene shows the line being sung: a ship runs aground, children grow up, friends grow old, and the world stops in mid-air. The band plays in between, with a 3D drum kit in the corner.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="dance-of-eternity/"><div class="mm-reel-media" style="background-image:url('dance-of-eternity/thumb.webp')"><span class="mm-warn">⚠ Gore warning</span><b>6:16</b></div><h3>Dream Theater — The Dance of Eternity</h3><p><strong>Graphic gore. Not for children.</strong> A man checks into a sleep clinic and wakes from one nightmare into the next.</p><span>Read the warning, then watch →</span></a>
+          <a class="mm-reel" href="starship-trooper/"><div class="mm-reel-media" style="background-image:url('starship-trooper/thumb.webp')"><b>9:29</b></div><h3>Yes — Starship Trooper · The Last Light</h3><p>A pilot follows two flashes of blue light to a stranded hatchling. Saving its world could cost her the trip home.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="south-side-of-the-sky/"><div class="mm-reel-media" style="background-image:url('south-side-of-the-sky/thumb.webp')"><b>7:57</b></div><h3>Yes — South Side of the Sky</h3><p>A climber falls behind in a storm on a giant south face. When the piano enters, the cold gives way to a warm world above the clouds.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="siberian-khatru/"><div class="mm-reel-media" style="background-image:url('siberian-khatru/thumb.webp')"><b>8:57</b></div><h3>Yes — Siberian Khatru</h3><p>A golden eagle flies from winter into spring, past mammoths made of northern lights and a palace of ice on Lake Baikal.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="wonderous-stories/"><div class="mm-reel-media" style="background-image:url('wonderous-stories/thumb.webp')"><b>3:49</b></div><h3>Yes — Wonderous Stories</h3><p>A traveller, an old storyteller and a book that opens into a living world: floating islands, two suns, a stone gate and a stair of floating stones into the sky, with the lyrics woven through the picture.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="dream-weaver/"><div class="mm-reel-media" style="background-image:url('dream-weaver/thumb.webp')"><b>4:16</b></div><h3>Gary Wright — Dream Weaver</h3><p>A closing eye opens onto 28 code-rendered dream worlds that follow the words: a train round the moon, a cloud whale, a loom of light and a sunrise over giant flowers. 4K60.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="oxygene-4/"><div class="mm-reel-media" style="background-image:url('oxygene-4/thumb.webp')"><b>4:06</b></div><h3>Jean-Michel Jarre — Oxygène (Part 4)</h3><p>A flight over a shader landscape: an amber rail that traces the melody, a pylon on every beat and a new visual style every four bars, twenty in all.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="cry-little-sister/"><div class="mm-reel-media" style="background-image:url('cry-little-sister/thumb.webp')"><b>4:48</b></div><h3>Gerard McMann — Cry Little Sister</h3><p>The theme from The Lost Boys. A sister called by her brother, who has been taken by the night: the black house on the cliff, blind choirboys, and a stained-glass window that finally shatters.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="distant-early-warning-69-north/"><div class="mm-reel-media" style="background-image:url('distant-early-warning-69-north/thumb.webp?v=ghostkit2')"><b>5:15</b></div><h3>Rush — Distant Early Warning</h3><p>69° North. A snowcat crosses the DEW Line under an aurora that follows Geddy’s voice. Neil’s kick sends rings across the snow, and a ghost plays his kit in the corner.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="rush-animate/"><div class="mm-reel-media" style="background-image:url('rush-animate/thumb.webp?v=instruments-2')"><b>6:03</b></div><h3>Rush — Animate</h3><p>Countercurrent. Neil Peart’s kit, Geddy Lee’s four-string bass, and Alex Lifeson’s guitar play themselves.</p><span>Watch the film →</span></a>
+          <a class="mm-reel" href="limelight-neil-peart/"><div class="mm-reel-media" style="background-image:url('limelight-neil-peart/thumb.webp?v=peart-tribute')"><b>4:21</b></div><h3>Rush — Limelight · For Neil Peart</h3><p>The Light He Left. Two sticks, an open road and a life behind the drums.</p><span>Watch with chapters →</span></a>
+          <a class="mm-reel" href="limelight-escape-velocity/"><div class="mm-reel-media" style="background-image:url('limelight-escape-velocity/thumb.webp?v=iris-machine')"><b>4:21</b></div><h3>Rush — Limelight</h3><p>The Iris Machine. Neil’s fills roll through a theater of mechanical eyes. Alex’s solo bends a glass harp.</p><span>Watch with chapters →</span></a>
           <a class="mm-reel" href="port-richmond-halloween-intro/"><div class="mm-reel-media" style="background-image:url('port-richmond-halloween-intro/thumb.webp')"><b>1:28</b></div><h3>Port Richmond — HIDE (Halloween intro)</h3><p>A real-time horror short on Witte St, drawn live in your browser. Graphic horror and sudden loud sounds.</p><span>Play the film →</span></a>
           <a class="mm-reel" href="port-richmond-title-loop/"><div class="mm-reel-media" style="background-image:url('port-richmond-title-loop/thumb.webp')"><b>3:31</b></div><h3>Port Richmond — Witte Street</h3><p>Witte → E Pacific → Janney → E Venango.</p><span>Watch with map &amp; chapters →</span></a>
           <a class="mm-reel" href="port-richmond-aramingo-walk/"><div class="mm-reel-media" style="background-image:url('port-richmond-aramingo-walk/thumb.webp')"><b>3:29</b></div><h3>Port Richmond — Aramingo Avenue</h3><p>E Venango → Aramingo.</p><span>Watch with map &amp; chapters →</span></a>
@@ -139,6 +157,12 @@
         </section>
       </div>
     </section>
+    <footer class="site-footer" style="margin-top:60px;padding:30px 16px;text-align:center;color:var(--ink-lo,#9aa7b5);font-size:13px;border-top:1px solid rgba(255,255,255,0.06);">
+      <a href="../" style="color:var(--brand-gold,#e8c57a)">← Back to Home</a>
+      <span aria-hidden="true" style="display:inline-block;margin:0 10px;opacity:.4">·</span>
+      <a href="https://github.com/jz237/jez237-site" target="_blank" rel="noopener" style="color:var(--brand-gold,#e8c57a)">Source on GitHub</a>
+      <p style="margin:10px 0 0;font-size:12px;opacity:.8">Visits are counted with Google Analytics.</p>
+    </footer>
   </main>
   <script>
     // Film timecode (HH:MM:SS:FF at 30 fps) that runs with the looping preview.
@@ -160,8 +184,8 @@
       } else play();
     })();
   </script>
-  <script src="../assets/nav.js?v=nav-20260926-multimedia"></script>
-  <script src="../assets/side-menu.js?v=multimedia-20260926"></script>
+  <script src="../assets/nav.js?v=20261217b"></script>
+  <script src="../assets/side-menu.js?v=20261217b"></script>
   <script src="../assets/site-enhance.js"></script>
   <script src="../assets/space-fx.js?v=20260702b" defer></script>
 </body>

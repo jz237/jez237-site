@@ -2,7 +2,10 @@
 (()=>{
   const root='/home/web_user/.d2-astra/',key='astra.checkpoints.v1',names=Object.keys(window.astraCampaigns);
   const q=id=>document.getElementById(id);let index={},status=null;
-  try{index=JSON.parse(localStorage.getItem(key)||'{}');}catch{}
+  try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(saved&&typeof saved==='object'&&!Array.isArray(saved))index=saved;
+  }catch{}
   const enabled=q('checkpoints');try{enabled.checked=localStorage.getItem('astra.checkpoints.enabled')!=='0';}catch{}
   enabled.onchange=()=>{try{localStorage.setItem('astra.checkpoints.enabled',enabled.checked?'1':'0');}catch{}if(window.Module)Module.checkpoints=enabled.checked;};
   const panel=document.createElement('details');panel.id='objectiveTracker';panel.hidden=true;
@@ -58,6 +61,8 @@
     }
   };
   q('campaign').addEventListener('change',refresh);refresh();
+  // The terminal restores the selected campaign after this script loads.
+  document.addEventListener('DOMContentLoaded',refresh,{once:true});
   q('continueFlight').onclick=()=>{if(!index[selected()]||launchPending)return;window.astraResumeCheckpoint=true;q('start').click();};
   q('restoreCheckpoint').onclick=()=>{releaseFlightMouse();if(confirm('Restore the last checkpoint and replace the current flight?'))Module.checkpointCommand=1;};
   // Low-frequency DOM updates; no giant overlay or per-frame layout work.

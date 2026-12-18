@@ -111,7 +111,7 @@ export class NavGrid {
   // blockRects: extra no-go rectangles for this species only (the den is open to its owner alone)
   // bodyR: half the body's width; every trunk is kept that far off its bark, so dense groves are closed
   // discs: extra round no-go areas for this species only ({x, z, r})
-  layer({ clearance = 0.1, maxWater = 0.85, maxSlope = 0.7, blockRects = [], bodyR = 0.1, discs = [] } = {}) {
+  layer({ clearance = 0.1, maxWater = 0.85, maxSlope = 0.7, blockRects = [], bodyR = 0.1, discs = [], turn = null } = {}) {
     const n = this.nx * this.nz;
     const cost = new Float32Array(n);
     const rad = Math.ceil(clearance / this.cell);
@@ -132,7 +132,28 @@ export class NavGrid {
           const x = this.minX + (i + 0.5) * this.cell, z = this.minZ + (j + 0.5) * this.cell;
           if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) cost[j * this.nx + i] = Infinity;
         }
+    // A path that dead-ends at a steep shelf can leave room for the
+    // hind feet but no way to turn the shoulders. Exclude only places
+    // where the rise exceeds the base of the neck within that turning
+    // radius. Low banks and stepping stones stay open.
     const trunk = (arr) => {
+      if(turn) {
+        const [reach,rise]=turn;
+        const offsets=[],cells=Math.ceil(reach/this.cell);
+        for(let j=-cells;j<=cells;j++)for(let i=-cells;i<=cells;i++){
+          const r=Math.hypot(i,j)*this.cell;
+          if(r<=reach && r>=reach-this.cell*1.35)offsets.push([i,j]);
+        }
+        for(let k=0;k<n;k++){
+          if(arr[k]===Infinity || this.inFord[k])continue;
+          const i=k%this.nx;
+          for(const [di,dj] of offsets){
+            if(i+di<0 || i+di>=this.nx)continue;
+            const h=this.height[k+dj*this.nx+di];
+            if(h-this.height[k]>rise){arr[k]=Infinity;break;}
+          }
+        }
+      }
       for (const c of discs) this._stampInto(arr, c.x, c.z, c.r);
       // a little more than the body guard needs, so a planned route never brushes a trunk
       for (const t of this.trunks) this._stampInto(arr, t.x, t.z, t.r + bodyR + (t.kind === 'stand' ? 0 : 0.04));
@@ -196,7 +217,12 @@ class NavLayer {
     this.comp = comp;
     this.main = best;
     this.open = [];
-    for (let k = 0; k < n; k++) if (comp[k] === best) this.open.push(k);
+    // A tiny island of low-cost cells in the middle of a cliff is not a
+    // reachable place to step, even after another animal has pushed us there.
+    for (let k = 0; k < n; k++) {
+      if (comp[k] === best) this.open.push(k);
+      else this.cost[k] = Infinity;
+    }
   }
   cellOf(x, z) {
     const g = this.g;
@@ -230,14 +256,34 @@ class NavLayer {
     }
     return best;
   }
-  lineClear(ax, az, bx, bz) {
-    const d = Math.hypot(bx - ax, bz - az);
-    const n = Math.ceil(d / (this.g.cell * 0.5));
-    for (let s = 1; s < n; s++) {
-      const t = s / n;
-      if (!(this.cost[this.cellOf(ax + (bx - ax) * t, az + (bz - az) * t)] < 4)) return false;
+  // Traverse every cell the segment touches. A fixed sampling interval
+  // can miss a corner by a few millimetres and send the feet into a cell
+  // that A* correctly rejected. Match the diagonal rule in the search.
+  lineClear(ax,az,bx,bz,limit=4) {
+    const g=this.g,n=g.nx;
+    let k=this.cellOf(ax,az);
+    const end=this.cellOf(bx,bz);
+    if(this.cost[k]===Infinity || this.cost[end]===Infinity)return false;
+    if(k===end)return true;
+    const dx=bx-ax,dz=bz-az,xDir=Math.sign(dx),zDir=Math.sign(dz);
+    const xStep=xDir?g.cell/Math.abs(dx):Infinity;
+    const zStep=zDir?g.cell/Math.abs(dz):Infinity;
+    const x0=(k%n)+(xDir>0?1:0),z0=Math.floor(k/n)+(zDir>0?1:0);
+    let tx=xDir?(g.minX+x0*g.cell-ax)/dx:Infinity;
+    let tz=zDir?(g.minZ+z0*g.cell-az)/dz:Infinity;
+    const goalX=end%n,goalZ=Math.floor(end/n);
+    let remaining=n+g.nz;
+    while(k!==end && --remaining>0) {
+      const x=k%n===goalX?Infinity:tx;
+      const z=Math.floor(k/n)===goalZ?Infinity:tz;
+      if(Math.abs(x-z)<1e-8){
+        if(this.cost[k+xDir]>=limit || this.cost[k+zDir*n]>=limit)return false;
+        k+=xDir+zDir*n;tx+=xStep;tz+=zStep;
+      }else if(x<z){ k+=xDir;tx+=xStep; }
+      else { k+=zDir*n;tz+=zStep; }
+      if(k!==end && this.cost[k]>=limit)return false;
     }
-    return true;
+    return k===end;
   }
   // A* with an octile heuristic; returns [{x,z}...] or null.
   path(ax, az, bx, bz, maxIter = 40000) {
@@ -245,7 +291,8 @@ class NavLayer {
     // an animal standing in a blocked cell (pushed into a grove, or spawned there) starts from the
     // nearest open one; an unreachable goal snaps to the nearest open cell too
     let s = this.cellOf(ax, az), t = this.cellOf(bx, bz);
-    if (this.cost[s] === Infinity) {
+    const offGrid = this.cost[s] === Infinity;
+    if (offGrid) {
       const c = this.nearestOpen(ax, az);
       if (!c) return null;
       s = this.cellOf(c.x, c.z);
@@ -256,6 +303,9 @@ class NavLayer {
       t = this.cellOf(c.x, c.z);
       (bx = c.x), (bz = c.z);
     }
+    // When the goal is the nearest open cell, a displaced animal still
+    // needs a step onto that cell even though A* has no edges to traverse.
+    if (s===t)return offGrid || Math.hypot(ax-bx,az-bz)>.035 ? [{x:ax,z:az},{x:bx,z:bz}] : [{x:ax,z:az}];
     const n = nx * nz;
     const gs = new Float32Array(n).fill(Infinity);
     const from = new Int32Array(n).fill(-1);
@@ -296,15 +346,18 @@ class NavLayer {
     const cells = [];
     for (let k = t; k >= 0 && k !== s; k = from[k]) cells.push(k);
     cells.reverse();
-    const pts = [{ x: ax, z: az }, ...cells.map((k) => this.centre(k))];
-    pts[pts.length - 1] = { x: bx, z: bz };
+    // Keep the centres at tricky first and last diagonals. The actual
+    // start can be right against a wall, well away from its cell centre.
+    const pts = [this.centre(s), ...cells.map((k) => this.centre(k))];
+    if(!offGrid)pts.unshift({x:ax,z:az});
+    pts.push({ x: bx, z: bz });
     // string pulling
-    const out = [pts[0]];
+    const out = offGrid ? [{x:ax,z:az},pts[0]] : [pts[0]];
     let a = 0;
     while (a < pts.length - 1) {
       let b = pts.length - 1;
       while (b > a + 1 && !this.lineClear(pts[a].x, pts[a].z, pts[b].x, pts[b].z)) b--;
-      out.push(pts[b]);
+      if(Math.hypot(pts[a].x-pts[b].x,pts[a].z-pts[b].z)>.0001)out.push(pts[b]);
       a = b;
     }
     return out;

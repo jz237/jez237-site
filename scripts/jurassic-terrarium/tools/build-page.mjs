@@ -1,12 +1,17 @@
 // Builds demos/jurassic-terrarium/index.html from the original Weatherglass page.
 //
 // Weatherglass is a single minified file, so every change is an exact-string patch that must
-// match once; the build fails loudly if the source ever changes under it. The patches only:
-//   - rename the page and its loading veil,
-//   - let a later module script join the simulation (window.__wg.addModule),
-//   - hold the loading veil until the dinosaurs have loaded (window.__wgHold),
-//   - load dinos.js after the main bundle.
+// match once. The transforms add the habitat, lighting and weather, prepare
+// the workers and connect the dinosaur module to the existing render loop.
+import { entrance, entranceStyle } from './entrance.mjs';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { skylight } from './skylight.mjs';
+import { fronts } from './fronts.mjs';
+import { rapids } from './rapids.mjs';
+import { meadow } from './meadow.mjs';
+import { groundMaterials } from './ground.mjs';
+import { surfaceWorker } from './surface-worker.mjs';
+import { terrainWorker } from './terrain-worker.mjs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +22,8 @@ const src = join(repo, 'demos/weatherglass/index.html');
 const outDir = join(repo, 'demos/jurassic-terrarium');
 mkdirSync(outDir, { recursive: true });
 
-let html = readFileSync(src, 'utf8');
+// Template literal patches use LF on every OS, including Windows checkouts.
+let html = readFileSync(src, 'utf8').replace(/\r\n/g, '\n');
 
 function patch(from, to, label) {
   const n = html.split(from).length - 1;
@@ -37,25 +43,22 @@ patch(
 );
 patch(
   '<div class="veil-title">Weatherglass</div><div class="veil-sub">sealing the atmosphere…</div>',
-  '<div class="veil-title">Jurassic Terrarium</div><div class="veil-sub">hatching the Mesozoic…</div>',
-  'veil',
+  entrance,
+  'illustrated opening',
 );
-// When the browser will not give us WebGL 2 at all (most often Chrome blocking it on the page after the
-// GPU ran out of memory on an earlier visit), phones and tablets say so in plain words, with what to do,
-// instead of three.js's raw "Error creating WebGL context". Desktop and other errors keep the plain message.
+patch('<div id="ui"></div>', '<div id="ui" inert></div>', 'disable controls until the first frame');
+patch('<div id="fatal"></div>', '<div id="fatal" role="alert"></div>', 'announce startup failures');
 patch(
   't.textContent="Weatherglass could not start: "+r.message',
-  '(/WebGL/.test(r.message)&&window.__jtNoGL&&window.__jtNoGL(t)||(t.textContent="Jurassic Terrarium could not start: "+r.message))',
-  'fatal message',
+  'window.__jtFailure(/WebGL/.test(r.message)?"graphics":"scene")',
+  'startup recovery',
 );
-// A lost WebGL context used to reload the page as soon as the browser restored it. When the loss came
-// from running out of graphics memory, the reload ran out again: a loop that ends with Chrome blocking
-// WebGL on the page. Now, on phones and tablets only, the page stops and offers a reload or a lighter reload
-// (low quality, small skins). Desktop keeps the old reload-on-restore unchanged.
+// A lost WebGL context may indicate memory pressure. Automatically reloading
+// with the same settings can keep crashing until the browser blocks WebGL.
 patch(
   'r.addEventListener("webglcontextlost",T=>{T.preventDefault()},!1),r.addEventListener("webglcontextrestored",()=>location.reload(),!1)',
-  'r.addEventListener("webglcontextlost",T=>{T.preventDefault(),t.mobile&&window.__jtLost&&window.__jtLost()},!1),r.addEventListener("webglcontextrestored",()=>{t.mobile||location.reload()},!1)',
-  'no reload loop on context loss',
+  'r.addEventListener("webglcontextlost",T=>{T.preventDefault(),window.__jtFailure("lost")},!1)',
+  'offer a lighter reload after context loss',
 );
 
 // On-screen names: the HUD title, the brass plaque on the case, and the coach-mark storage key.
@@ -92,20 +95,34 @@ const PATHS = [
 ];
 const PATH_HALF = 0.09;
 patch('h=(w,y,_,M,A)=>!(!a(w,y,M)||', 'h=(w,y,_,M,A)=>!(!a(w,y,M)||window.__jtDenAt&&window.__jtDenAt(w,y,M)||window.__jtPathAt&&window.__jtPathAt(w,y,M*.5)||', 'no trees in the den');
-// Jurassic rock: the concept's mountains are dark volcanic stone thick with moss on every ledge and
-// upward face (moss rule after the reptile terrarium's rocks), not pale alpine limestone
-patch(
-  `    ao = mix(1.0, rAO, rockM);
-  }`,
-  `    ao = mix(1.0, rAO, rockM);
-    float jMoss = smoothstep(0.5, 0.72, smoothstep(0.2, 0.8, nG.y) * 0.75 + (n3 * 0.6 + nC * 0.4) * 0.55);
-    vec3 jDark = rock * vec3(0.5, 0.48, 0.45);
-    vec3 jMossC = mix(vec3(0.1, 0.16, 0.045), vec3(0.2, 0.28, 0.08), nD) * (0.8 + 0.4 * nC);
-    col = mix(col, mix(jDark, jMossC, jMoss), rockM);
-    rough = mix(rough, mix(0.84, 0.96, jMoss), rockM);
-  }`,
-  'mossy dark rock',
-);
+// At a close focus the four noisy classification taps in the wide
+// landscape shadow can stand out as a field of bright pinholes. Blend to
+// a fixed separable kernel with hardware-filtered taps over the last metre.
+patch('float rWide = max( shadowRadius',`float jtNear = smoothstep(.64, 1.32, gl_FragCoord.w);
+      float jtDetail = 0.;
+      if(jtNear>0.){
+        vec2 jtUV = shadowCoord.xy;
+        float dz = shadowCoord.z;
+        float a = texel * 1.22;
+        jtDetail = texture(shadowMap,vec3(jtUV,dz))*4.;
+        jtDetail += 2.*(texture(shadowMap,vec3(jtUV+vec2(0.,a),dz))+
+                        texture(shadowMap,vec3(jtUV-vec2(0.,a),dz))+
+                        texture(shadowMap,vec3(jtUV+vec2(a,0.),dz))+
+                        texture(shadowMap,vec3(jtUV-vec2(a,0.),dz)));
+        jtDetail += texture(shadowMap,vec3(jtUV+vec2(a,a),dz))+
+                    texture(shadowMap,vec3(jtUV-vec2(a,a),dz))+
+                    texture(shadowMap,vec3(jtUV+vec2(-a,a),dz))+
+                    texture(shadowMap,vec3(jtUV-vec2(-a,a),dz));
+        jtDetail = mix(1.,jtDetail*.0625,shadowIntensity);
+        if(jtNear>=1.)return jtDetail;
+      }
+      float rWide = max( shadowRadius`, 'close focus shadow filter');
+patch('if ( lit > 3.995 ) return 1.0;', 'if ( lit > 3.995 ) return mix(1.,jtDetail,jtNear);','sunlit transition');
+patch('if ( lit < 0.005 ) return 1.0 - shadowIntensity;', 'if ( lit < 0.005 ) return mix(1.-shadowIntensity,jtDetail,jtNear);','shade transition');
+patch('return mix( 1.0, s * ${(1/r).toFixed(5)}, shadowIntensity );',
+      'return mix(mix(1.,s*${(1/r).toFixed(5)},shadowIntensity),jtDetail,jtNear);','filtered transition');
+groundMaterials(patch);
+meadow(patch);
 // Tiered cascades, as in the concept: below the waterfall's plunge pool the river no longer slides
 // gently to the lake; it steps down in three short cascades between calm pools, the last dropping into
 // the front pool. Each spline segment eases in and out, so a short, steep segment between long, flat
@@ -116,15 +133,15 @@ patch(
     '{x:-.45,z:-.2,y:.64},{x:-.28,z:0,y:.42},{x:.45,z:.62,y:.36},{x:.62,z:.78,y:.17},{x:1.5,z:1.5,y:.12},{x:2.15,z:2.1,y:.06}]',
   'tiered cascades',
 );
-// the scattered boulders too: dark basalt with moss on their tops, as in the concept's jungle floor
+// Body parts can be on opposite sides of a cascade. Sample the same
+// channel spline as the visible stream at the actual point of contact.
 patch(
-  `TRock tR = rockSurface(vRPos, normalize(vRNrm), vRLoc, vRock, vRock2);
-        diffuseColor.rgb = tR.albedo;`,
-  `TRock tR = rockSurface(vRPos, normalize(vRNrm), vRLoc, vRock, vRock2);
-        float jrMoss = smoothstep(0.45, 0.7, smoothstep(0.1, 0.75, tR.n.y) * 0.75 + wgNoise(vRPos.xz * 9.0 + vRLoc.y * 3.0) * 0.55);
-        vec3 jrMossC = mix(vec3(0.1, 0.16, 0.045), vec3(0.2, 0.28, 0.08), wgNoise(vRPos.xz * 31.0));
-        diffuseColor.rgb = mix(tR.albedo * vec3(0.55, 0.53, 0.5), jrMossC, jrMoss);`,
-  'mossy boulders',
+  '_rayRiver(t,e){if(this.riverFreeze',
+  'surfaceAt(x,z){if(this.jtChannel)return this.jtChannel(x,z)??(this.isLakeWater(x,z)?this.level:null);' +
+    'if(this.isLakeWater(x,z))return this.level;const T=this.ctx.terrain;' +
+    'if(T.riverMask(x,z)<.16||!Vs(x,z,Ks)||Ks.dist>Gi(Ks.t)*1.6)return null;' +
+    'return Ks.y>T.height(x,z)+.002?Ks.y:null}_rayRiver(t,e){if(this.riverFreeze',
+  'continuous stream height for noses, feet and wakes',
 );
 // A warm, humid Mesozoic jungle: spring and autumn are tropical (winter keeps its snow), and the case
 // opens in early summer, so Weatherglass's own fireflies, butterflies and insects come out
@@ -153,15 +170,10 @@ patch('uVignette:{value:.32},uGrain:{value:.035}', 'uVignette:{value:.32},uGrain
 // The sun's caustics on the lake bed and the river bed: brighter and plainer to see (they were a faint
 // shimmer under the water's absorption)
 patch('caus *= smoothstep(0.0, 0.03, cd) * exp(-cd * 1.4) * sub', 'caus *= 2.1 * smoothstep(0.0, 0.03, cd) * exp(-cd * 1.2) * sub', 'stronger bed caustics');
-// The plunge pool under the waterfall: wider, and churned white (a dense core of froth, rings of foam
-// breaking outwards, more bubbles), whiter still when the stream runs high
-patch('const c=.36,h=new Tr(c,40)', 'const c=.52,h=new Tr(c,48)', 'wider plunge pool');
-patch(`float core = smoothstep(0.75, 0.0, r);
-  float foam = clamp(core * 0.8 + smoothstep(0.45, 0.8, ring) * (1.0 - r) * 1.3, 0.0, 1.0) * clamp(0.55 + uFlow * 0.35, 0.0, 1.2);
-  float bubbles = step(0.72, wgHash(floor(vWorld.xz * 70.0 + floor(clock * 6.0)))) * core;`, `float core = smoothstep(0.62, 0.0, r + (ring - 0.5) * 0.25);
-  float foam = clamp(core * 1.05 + smoothstep(0.38, 0.72, ring) * (1.0 - r) * 1.7, 0.0, 1.0) * clamp(0.8 + uFlow * 0.35, 0.0, 1.25);
-  vec2 bq = vWorld.xz * 70.0 + floor(clock * 6.0);
-  float bubbles = step(0.62, wgHash(floor(bq))) * smoothstep(0.45, 0.2, length(fract(bq) - 0.5)) * smoothstep(0.95, 0.2, r);`, 'whiter plunge pool');
+// Surface currents, broken whitewater, the plunge pool and lake shallows.
+rapids(html,patch);
+fronts(patch);
+skylight(patch);
 // The film look (runtime/cinema.js drives it): a colour grade in the last pass (saturation, a soft S-curve,
 // shadows and highlights split-toned), set for the time of day
 patch('AT={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:.32},', 'AT={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:.32},uGSat:{value:1},uGCon:{value:0},uGShadow:{value:[0,0,0]},uGHigh:{value:[0,0,0]},', 'grade uniforms');
@@ -189,7 +201,7 @@ patch('this.fastEvery=n.pick(2,2,1),this.slowEvery=n.pick(5,4,3)', 'this.fastEve
 patch('const m=.04+(f?.05:.02);', 'const m=.09;', 'mirror margin fixed');
 patch('M=Math.min(this.maxScale,Math.sqrt(_/Math.max(w*y,1)))', 'M=this.maxScale', 'mirror scale fixed');
 patch('float tw = wgHash(gc + floor(uTime * 5.0 + wgHash(gc) * 5.0) * 0.731);', 'float tw = wgHash(gc + floor(uTime * 1.2 + wgHash(gc) * 5.0) * 0.731);', 'slower glitter twinkle');
-patch('float k = (g * 5.0 * fade + pdf * 1.1) * F * amount;', 'float k = (g * 1.8 * fade + pdf * 1.1) * F * amount;', 'softer glitter');
+patch('float k = (g * 5.0 * fade + pdf * 1.1) * F * amount;', 'float k=(g*.86*fade+pdf*.63)*F*amount;', 'softer glitter');
 // A shallower substrate, as in the Terramundi reference: the case floor is raised (bottomY -0.42) and the
 // pool made shallower to fit; the cut-away reads topsoil with hanging roots, loam, a clay band and a bed of
 // rounded pebbles at the bottom (bedrock only shows under the mountains)
@@ -220,7 +232,7 @@ patch('float a = pow(vT, 2.2) * exp(-vSide * vSide * 3.0) * uAlpha;', 'float a =
 patch('vec3 dir = normalize(uHead - uTail);\n  vec3 toCam', 'vec3 dir = normalize(uHead - uTail + vec3(1e-4, 0.0, 0.0));\n  vec3 toCam', 'meteor direction');
 // Game trails (runtime/trails.js keeps the map): a shared trample texture every Weatherglass shader can
 // read; the grass lies flat and short where the animals keep walking, and the ground wears to bare earth.
-patch('const ke={uTime:{value:0},', 'const ke={uJtTrample:{value:null},uTime:{value:0},', 'trample uniform');
+patch('const ke={uTime:{value:0},', 'const ke={uJtTurf:{value:null},uJtTrample:{value:null},uTime:{value:0},', 'trample uniform');
 patch('vec2 fieldUV(vec2 xz) { return clamp((xz - uFieldMin) / uFieldSize, 0.0, 1.0); }',
   'vec2 fieldUV(vec2 xz) { return clamp((xz - uFieldMin) / uFieldSize, 0.0, 1.0); }\nuniform sampler2D uJtTrample;\nfloat jtTrample(vec2 xz) { return texture2D(uJtTrample, fieldUV(xz)).r; }', 'trample lookup');
 patch('  H *= 1.0 - 0.55 * snowFlat;\n  // drowned', '  H *= 1.0 - 0.55 * snowFlat;\n  float jtTr = jtTrample(aRoot.xz);\n  H *= 1.0 - 0.7 * jtTr; // trodden flat\n  // drowned', 'trodden grass');
@@ -262,30 +274,25 @@ if (!process.env.JT_TALL) {
   patch('n.preset(ki.get("cam")||"hero",!0)', 'n.preset(ki.get("cam")||"front",!0)', 'default view');
 }
 
-// The messages shown when WebGL 2 is unavailable or the context is lost (see the patches above). The
-// lighter link reloads with ?quality=low&skins=1024: the low tier and 1024 px dinosaur skins.
-const GL_HELP =
-  '<script>(function(){' +
-  'function lite(){var u=new URL(location.href);u.searchParams.set("quality","low");u.searchParams.set("skins","1024");return u.href}' +
-  'var B="display:inline-block;margin:12px 10px 0 0;padding:8px 14px;border-radius:8px;border:1px solid #ffd98a;color:#ffd98a;background:none;font:inherit;text-decoration:none;cursor:pointer";' +
-  'function show(el,html){var v=document.getElementById("veil");v&&(v.style.display="none");el.innerHTML=html;el.style.width="min(420px,calc(100vw - 32px))";el.style.display="block";el.style.pointerEvents="auto"}' +
-  'var M=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||typeof matchMedia=="function"&&matchMedia("(pointer: coarse)").matches&&navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900;' +
-  'window.__jtNoGL=function(el){if(!M)return!1;show(el,' +
-  '"<b>3D graphics are switched off in this browser right now.</b><br>' +
-  'Jurassic Terrarium needs WebGL 2. Browsers turn it off for a page after it runs out of graphics memory. ' +
-  'Close the browser completely (on a phone, swipe it away from recent apps), open it again and reload, or try another browser.<br>' +
-  '<a style=\\""+B+"\\" href=\\""+lite()+"\\">Reload the lighter version</a>");return!0};' +
-  'window.__jtLost=function(){var el=document.getElementById("fatal");el&&show(el,' +
-  '"<b>The 3D view stopped: the graphics chip ran out of memory.</b><br>' +
-  'The lighter version uses smaller dinosaur skins and less detail.<br>' +
-  '<a style=\\""+B+"\\" href=\\""+lite()+"\\">Reload the lighter version</a>' +
-  '<a style=\\""+B+"\\" href=\\"javascript:location.reload()\\">Reload</a>")}' +
-  '})()</script>';
+// The trail crosses the outflow diagonally. Round the eroded lips of the
+// banks into a broad shallow ford so the path, feet, river and visible mesh
+// agree. Runs after the channel and lake cuts, in both worker and fallback.
+patch(
+  'e=WT(e,o,.18)}return e}const qT={cabin:',
+  'e=WT(e,o,.18)}' +
+    'if(r>-.86&&r<2.83&&t>-.36&&t<2.48){' +
+      'const dx=r-.98,dz=t-1.08,v=dx*.434+dz*.901,u=dx*.901-dz*.434-v*.29;' +
+      'const a=Math.abs(u),k=(1-$(.22,.68,Math.abs(v)))*(1-$(.83,1.34,a));' +
+      'const run=a-.37,grade=.072+.235*(run+Math.sqrt(run*run+.019))-.034*v;' +
+      'e=at(e,grade,k*.94)' +
+    '}return e}const qT={cabin:',
+  'round the crossing below the last cascade',
+);
 
 // Hold the veil while dinos.js loads its models. The hold is set before the bundle runs.
 patch(
   '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
-  '<link rel="icon" href="favicon.svg" type="image/svg+xml"><script>window.__wgHold=1</script>' + GL_HELP,
+  '<link rel="icon" href="favicon.svg" type="image/svg+xml"><script>window.__wgHold=1</script>',
   'hold flag',
 );
 patch(
@@ -309,7 +316,7 @@ patch(
 );
 patch(
   '_===2&&(document.body.classList.add("ready"),S.ready=!0)',
-  '_>=2&&!S.ready&&!(window.__wgHold>0)&&(document.body.classList.add("ready"),S.ready=!0)',
+  '_>=2&&!S.ready&&!(window.__wgHold>0)&&(window.__jtArrived(),document.body.classList.add("ready"),S.ready=!0)',
   'ready gate',
 );
 
@@ -324,11 +331,55 @@ patch(
   'addModule',
 );
 
-// Load the dinosaur module after the main bundle (module scripts run in document order).
+patch('transition:opacity 1.4s ease .2s,visibility 0s linear 1.6s}body.ready #veil{opacity:0;visibility:hidden}',
+      'transition:opacity .28s ease,visibility 0s linear .28s}body.ready #veil{opacity:0;visibility:hidden;pointer-events:none}',
+      'release input on first usable frame');
+// Parse the two bundles and prepare the height grid concurrently. Only start the scene
+// loop after the dinosaur lighting and the first animal are present. A first draw without
+// those lights would compile every lit shader twice, even behind the loading screen.
+const worker = terrainWorker(html);
+const workerHash = createHash('sha256').update(worker).digest('hex').slice(0,12);
+writeFileSync(join(outDir,'terrain.worker.js'),worker);
+// Start the noise volume and foliage together with terrain. Both become
+// available during graphics setup, before the corresponding materials load.
+patch('const p=new La(u,r,r,r);', 'return jtVolume(u,r)}function jtVolume(u,r){const p=new La(u,r,r,r);', 'separate cloud upload');
+patch('f.moduleObjects={};for(const[T,R]of ud)', 'window.__jtStep(.34,"Growing the forest…");f.moduleObjects={};window.__jtPixels=await window.__jtSky;delete window.__jtSky;for(const[T,R]of ud)', 'overlap sky and reflection setup');
+patch('this.shared={uNoise:{value:yz(e.pick(48,64,64))}}', 'const jtSize=e.pick(48,64,64),jtBytes=window.__jtPixels;delete window.__jtPixels;this.shared={uNoise:{value:jtBytes?.length===jtSize**3*4?jtVolume(jtBytes,jtSize):yz(jtSize)}}', 'use the matching cloud tier');
+const surface = surfaceWorker(html);
+const surfaceHash=createHash('sha256').update(surface).digest('hex').slice(0,12);
+writeFileSync(join(outDir,'surface.worker.js'),surface);
+const startup=readFileSync(join(repo,'scripts/jurassic-terrarium/runtime/boot.js'),'utf8')
+  .replace(/\r\n/g,'\n').replace('WORKER_HASH',workerHash).replace('SURFACE_HASH',surfaceHash);
+patch('function dL(){JT();','async function dL(){JT();','background boot');
+// Query the graphics adapter on the renderer we actually use. The original
+// probe created and immediately discarded a second WebGL context.
+const rendererCtor='new Cy({canvas:r,antialias:!1,powerPreference:"high-performance",preserveDrawingBuffer:!1,stencil:!1})';
+patch('function pT(){try{const r=document.createElement("canvas"),t=r.getContext("webgl2")||r.getContext("webgl");','function pT(t){try{','reuse the real WebGL context');
+patch('return t.getExtension("WEBGL_lose_context")?.loseContext(),{name:i,ok:!0}', 'return {name:i,ok:!0}', 'keep active context');
+patch('function TT(r,t){const e='+rendererCtor+';return', 'function TT(e,t){return', 'configure existing renderer');
+patch('t=new gT(ki),e=TT(r,t);ZT(e);','e='+rendererCtor+',t=new gT(ki,e.getContext());TT(e,t);ZT(e);e.capabilities.getMaxAnisotropy();', 'single context for hardware selection');
+patch('o=pT();let a=mT(o.name,s);','o=pT(jtGL);let a=mT(o.name,s);','read active adapter');
+// Generate the studio reflections while the worker builds the relief.
+const probe='const o=new tc(i),a=OT();this.envTexture=o.fromScene(a,.03).texture,a.traverse(l=>{l.isMesh&&(l.geometry.dispose(),l.material.dispose())}),e.environment=this.envTexture,e.environmentIntensity=.17,o.dispose(),';
+patch(probe,'this.envTexture=jtProbe,e.environment=jtProbe,e.environmentIntensity=.17,','reuse environment probe');
+patch('class VT{constructor(t){', 'function jtEnvironment(i){const o=new tc(i),a=OT(),p=o.fromScene(a,.03).texture;a.traverse(l=>{l.isMesh&&(l.geometry.dispose(),l.material.dispose())});o.dispose();return p} class VT{constructor(t,jtProbe){', 'prepare environment separately');
+patch('o=new dT,a=new bE,l=new jT;', 'o=new dT,a=new bE,jtRoom=jtEnvironment(e),l=new jT;', 'overlap studio reflection and terrain');
+patch('f.lights=new VT(f),','f.lights=new VT(f,jtRoom),','share studio reflection');
+patch('jT{constructor(){const t=Dy(384,256);this.baked=t','jT{constructor(field){const t=field||Dy(384,256);this.baked=t','transfer height field');
+patch('l=new jT;ke.uTerrainTex.value','l=new jT(await window.__jtLand);ke.uTerrainTex.value','overlap GPU and terrain setup');
+patch('gT{constructor(t){const e=t.get("quality")','gT{constructor(t,jtGL){const e=window.__jtBoot.level','graphics preset');
+patch('this.adaptive=!t.has("quality")&&!t.has("shot")','this.adaptive=!e&&!t.has("shot")','adaptive preset');
+patch('t.sample(R),x(z),m(z),','if(document.hidden||window.__wgHold>0)return;t.sample(R),x(z),m(z),','skip hidden draws');
+// The dynamic import awaits the inline bundle and the worker. All platforms fall
+// back to the original terrain generator if a worker cannot be created.
 // dinos.js is versioned by its content: the page itself is always fetched fresh but dinos.js may be cached
 // for hours, and a new page with an old runtime (or the reverse) can fail to boot. (Build the runtime first.)
 const runtimeV = createHash('md5').update(readFileSync(join(outDir, 'dinos.js'))).digest('hex').slice(0, 10);
-patch('</script>\n</body></html>', `</script>\n<script type="module" src="dinos.js?v=${runtimeV}"></script>\n</body></html>`, 'dinos.js tag');
+// The packaged base page has its meta description and styles at the start
+// of the body. Close the head after them, keeping the preloads early.
+patch('<canvas id="scene">', `${entranceStyle}</head><body><canvas id="scene">`,'opening styles');
+patch('</head><body>\n', `<link rel="modulepreload" href="dinos.js?v=${runtimeV}"><script>${startup}</script>`,'boot assets');
+patch('try{dL()}catch(r){', `try{await dL();await import("./dinos.js?v=${runtimeV}")}catch(r){`,'await scene');
 
 writeFileSync(join(outDir, 'index.html'), html);
 for (const f of ['favicon.svg', 'THREE-LICENSE.txt']) copyFileSync(join(repo, 'demos/weatherglass', f), join(outDir, f));

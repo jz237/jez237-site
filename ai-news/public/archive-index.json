@@ -1,6 +1,228 @@
 {
-  "updatedAt": "2026-11-09T19:45:23.650792+00:00",
+  "updatedAt": "2026-12-18T15:44:09.722187+00:00",
   "archives": [
+    {
+      "date": "2026-12-18",
+      "path": "public/ai-news-daily-2026-12-18.json",
+      "count": 18,
+      "updatedAt": "2026-12-18T15:44:09.722187+00:00"
+    },
+    {
+      "date": "2026-12-17",
+      "path": "public/ai-news-daily-2026-12-17.json",
+      "count": 18,
+      "updatedAt": "2026-12-17T15:46:29.706273+00:00"
+    },
+    {
+      "date": "2026-12-16",
+      "path": "public/ai-news-daily-2026-12-16.json",
+      "count": 18,
+      "updatedAt": "2026-12-16T19:25:13.359755+00:00"
+    },
+    {
+      "date": "2026-12-15",
+      "path": "public/ai-news-daily-2026-12-15.json",
+      "count": 18,
+      "updatedAt": "2026-12-16T04:17:06.000376+00:00"
+    },
+    {
+      "date": "2026-12-13",
+      "path": "public/ai-news-daily-2026-12-13.json",
+      "count": 12,
+      "updatedAt": "2026-12-14T00:49:01.946040+00:00"
+    },
+    {
+      "date": "2026-12-12",
+      "path": "public/ai-news-daily-2026-12-12.json",
+      "count": 18,
+      "updatedAt": "2026-12-13T01:06:23.327940+00:00"
+    },
+    {
+      "date": "2026-12-11",
+      "path": "public/ai-news-daily-2026-12-11.json",
+      "count": 18,
+      "updatedAt": "2026-12-12T02:24:39.665368+00:00"
+    },
+    {
+      "date": "2026-12-10",
+      "path": "public/ai-news-daily-2026-12-10.json",
+      "count": 18,
+      "updatedAt": "2026-12-11T02:33:35.710826+00:00"
+    },
+    {
+      "date": "2026-12-09",
+      "path": "public/ai-news-daily-2026-12-09.json",
+      "count": 18,
+      "updatedAt": "2026-12-10T00:01:39.022966+00:00"
+    },
+    {
+      "date": "2026-12-08",
+      "path": "public/ai-news-daily-2026-12-08.json",
+      "count": 18,
+      "updatedAt": "2026-12-08T21:19:03.195053+00:00"
+    },
+    {
+      "date": "2026-12-07",
+      "path": "public/ai-news-daily-2026-12-07.json",
+      "count": 18,
+      "updatedAt": "2026-12-07T22:47:47.268520+00:00"
+    },
+    {
+      "date": "2026-12-06",
+      "path": "public/ai-news-daily-2026-12-06.json",
+      "count": 14,
+      "updatedAt": "2026-12-06T17:49:48.119699+00:00"
+    },
+    {
+      "date": "2026-12-05",
+      "path": "public/ai-news-daily-2026-12-05.json",
+      "count": 10,
+      "updatedAt": "2026-12-05T17:55:33.139492+00:00"
+    },
+    {
+      "date": "2026-12-04",
+      "path": "public/ai-news-daily-2026-12-04.json",
+      "count": 18,
+      "updatedAt": "2026-12-04T17:54:32.307290+00:00"
+    },
+    {
+      "date": "2026-12-03",
+      "path": "public/ai-news-daily-2026-12-03.json",
+      "count": 11,
+      "updatedAt": "2026-12-03T11:27:35.138000+00:00"
+    },
+    {
+      "date": "2026-12-02",
+      "path": "public/ai-news-daily-2026-12-02.json",
+      "count": 1,
+      "updatedAt": "2026-12-02T06:50:17.048669+00:00"
+    },
+    {
+      "date": "2026-11-30",
+      "path": "public/ai-news-daily-2026-11-30.json",
+      "count": 18,
+      "updatedAt": "2026-11-30T22:27:56.218907+00:00"
+    },
+    {
+      "date": "2026-11-29",
+      "path": "public/ai-news-daily-2026-11-29.json",
+      "count": 7,
+      "updatedAt": "2026-11-29T17:44:56.037124+00:00"
+    },
+    {
+      "date": "2026-11-28",
+      "path": "public/ai-news-daily-2026-11-28.json",
+      "count": 6,
+      "updatedAt": "2026-11-28T17:29:32.880682+00:00"
+    },
+    {
+      "date": "2026-11-27",
+      "path": "public/ai-news-daily-2026-11-27.json",
+      "count": 11,
+      "updatedAt": "2026-11-27T18:54:55.722756+00:00"
+    },
+    {
+      "date": "2026-11-26",
+      "path": "public/ai-news-daily-2026-11-26.json",
+      "count": 18,
+      "updatedAt": "2026-11-26T18:58:07.892084+00:00"
+    },
+    {
+      "date": "2026-11-25",
+      "path": "public/ai-news-daily-2026-11-25.json",
+      "count": 18,
+      "updatedAt": "2026-11-25T19:12:36.668367+00:00"
+    },
+    {
+      "date": "2026-11-24",
+      "path": "public/ai-news-daily-2026-11-24.json",
+      "count": 18,
+      "updatedAt": "2026-11-24T20:07:20.964959+00:00"
+    },
+    {
+      "date": "2026-11-23",
+      "path": "public/ai-news-daily-2026-11-23.json",
+      "count": 18,
+      "updatedAt": "2026-11-23T21:16:01.725053+00:00"
+    },
+    {
+      "date": "2026-11-22",
+      "path": "public/ai-news-daily-2026-11-22.json",
+      "count": 4,
+      "updatedAt": "2026-11-22T17:06:17.323500+00:00"
+    },
+    {
+      "date": "2026-11-21",
+      "path": "public/ai-news-daily-2026-11-21.json",
+      "count": 16,
+      "updatedAt": "2026-11-21T16:44:33.381755+00:00"
+    },
+    {
+      "date": "2026-11-20",
+      "path": "public/ai-news-daily-2026-11-20.json",
+      "count": 14,
+      "updatedAt": "2026-11-20T17:44:55.414177+00:00"
+    },
+    {
+      "date": "2026-11-19",
+      "path": "public/ai-news-daily-2026-11-19.json",
+      "count": 18,
+      "updatedAt": "2026-11-19T18:13:29.275961+00:00"
+    },
+    {
+      "date": "2026-11-18",
+      "path": "public/ai-news-daily-2026-11-18.json",
+      "count": 18,
+      "updatedAt": "2026-11-18T17:59:40.966962+00:00"
+    },
+    {
+      "date": "2026-11-17",
+      "path": "public/ai-news-daily-2026-11-17.json",
+      "count": 18,
+      "updatedAt": "2026-11-17T18:31:07.879191+00:00"
+    },
+    {
+      "date": "2026-11-16",
+      "path": "public/ai-news-daily-2026-11-16.json",
+      "count": 18,
+      "updatedAt": "2026-11-16T19:32:25.495967+00:00"
+    },
+    {
+      "date": "2026-11-15",
+      "path": "public/ai-news-daily-2026-11-15.json",
+      "count": 4,
+      "updatedAt": "2026-11-15T16:17:53.017532+00:00"
+    },
+    {
+      "date": "2026-11-14",
+      "path": "public/ai-news-daily-2026-11-14.json",
+      "count": 9,
+      "updatedAt": "2026-11-14T15:46:38.259738+00:00"
+    },
+    {
+      "date": "2026-11-13",
+      "path": "public/ai-news-daily-2026-11-13.json",
+      "count": 18,
+      "updatedAt": "2026-11-13T17:09:42.664992+00:00"
+    },
+    {
+      "date": "2026-11-12",
+      "path": "public/ai-news-daily-2026-11-12.json",
+      "count": 18,
+      "updatedAt": "2026-11-12T17:32:45.980604+00:00"
+    },
+    {
+      "date": "2026-11-11",
+      "path": "public/ai-news-daily-2026-11-11.json",
+      "count": 18,
+      "updatedAt": "2026-11-11T17:04:14.600867+00:00"
+    },
+    {
+      "date": "2026-11-10",
+      "path": "public/ai-news-daily-2026-11-10.json",
+      "count": 18,
+      "updatedAt": "2026-11-10T16:59:54.864065+00:00"
+    },
     {
       "date": "2026-11-09",
       "path": "public/ai-news-daily-2026-11-09.json",
@@ -48,228 +270,6 @@
       "path": "public/ai-news-daily-2026-11-02.json",
       "count": 18,
       "updatedAt": "2026-11-02T19:26:56.091799+00:00"
-    },
-    {
-      "date": "2026-11-01",
-      "path": "public/ai-news-daily-2026-11-01.json",
-      "count": 11,
-      "updatedAt": "2026-11-01T15:59:00.407164+00:00"
-    },
-    {
-      "date": "2026-10-31",
-      "path": "public/ai-news-daily-2026-10-31.json",
-      "count": 10,
-      "updatedAt": "2026-10-31T15:17:24.101816+00:00"
-    },
-    {
-      "date": "2026-10-30",
-      "path": "public/ai-news-daily-2026-10-30.json",
-      "count": 18,
-      "updatedAt": "2026-10-30T15:53:32.186741+00:00"
-    },
-    {
-      "date": "2026-10-29",
-      "path": "public/ai-news-daily-2026-10-29.json",
-      "count": 18,
-      "updatedAt": "2026-10-29T16:04:58.627061+00:00"
-    },
-    {
-      "date": "2026-10-28",
-      "path": "public/ai-news-daily-2026-10-28.json",
-      "count": 18,
-      "updatedAt": "2026-10-28T15:58:28.785386+00:00"
-    },
-    {
-      "date": "2026-10-27",
-      "path": "public/ai-news-daily-2026-10-27.json",
-      "count": 18,
-      "updatedAt": "2026-10-27T15:19:03.238833+00:00"
-    },
-    {
-      "date": "2026-10-26",
-      "path": "public/ai-news-daily-2026-10-26.json",
-      "count": 18,
-      "updatedAt": "2026-10-26T16:05:11.746125+00:00"
-    },
-    {
-      "date": "2026-10-25",
-      "path": "public/ai-news-daily-2026-10-25.json",
-      "count": 11,
-      "updatedAt": "2026-10-25T13:41:28.225770+00:00"
-    },
-    {
-      "date": "2026-10-24",
-      "path": "public/ai-news-daily-2026-10-24.json",
-      "count": 7,
-      "updatedAt": "2026-10-24T13:17:44.998877+00:00"
-    },
-    {
-      "date": "2026-10-23",
-      "path": "public/ai-news-daily-2026-10-23.json",
-      "count": 18,
-      "updatedAt": "2026-10-23T14:12:31.495885+00:00"
-    },
-    {
-      "date": "2026-10-22",
-      "path": "public/ai-news-daily-2026-10-22.json",
-      "count": 18,
-      "updatedAt": "2026-10-22T14:29:19.190634+00:00"
-    },
-    {
-      "date": "2026-10-21",
-      "path": "public/ai-news-daily-2026-10-21.json",
-      "count": 18,
-      "updatedAt": "2026-10-21T14:27:51.328284+00:00"
-    },
-    {
-      "date": "2026-10-20",
-      "path": "public/ai-news-daily-2026-10-20.json",
-      "count": 18,
-      "updatedAt": "2026-10-20T14:16:29.048045+00:00"
-    },
-    {
-      "date": "2026-10-19",
-      "path": "public/ai-news-daily-2026-10-19.json",
-      "count": 18,
-      "updatedAt": "2026-10-19T16:25:36.589177+00:00"
-    },
-    {
-      "date": "2026-10-18",
-      "path": "public/ai-news-daily-2026-10-18.json",
-      "count": 6,
-      "updatedAt": "2026-10-18T13:14:18.878981+00:00"
-    },
-    {
-      "date": "2026-10-17",
-      "path": "public/ai-news-daily-2026-10-17.json",
-      "count": 7,
-      "updatedAt": "2026-10-17T12:56:18.326237+00:00"
-    },
-    {
-      "date": "2026-10-16",
-      "path": "public/ai-news-daily-2026-10-16.json",
-      "count": 15,
-      "updatedAt": "2026-10-16T13:55:44.512099+00:00"
-    },
-    {
-      "date": "2026-10-15",
-      "path": "public/ai-news-daily-2026-10-15.json",
-      "count": 18,
-      "updatedAt": "2026-10-15T14:08:35.875458+00:00"
-    },
-    {
-      "date": "2026-10-14",
-      "path": "public/ai-news-daily-2026-10-14.json",
-      "count": 18,
-      "updatedAt": "2026-10-14T14:28:58.916725+00:00"
-    },
-    {
-      "date": "2026-10-13",
-      "path": "public/ai-news-daily-2026-10-13.json",
-      "count": 18,
-      "updatedAt": "2026-10-13T16:55:11.373417+00:00"
-    },
-    {
-      "date": "2026-10-12",
-      "path": "public/ai-news-daily-2026-10-12.json",
-      "count": 18,
-      "updatedAt": "2026-10-12T18:59:15.446820+00:00"
-    },
-    {
-      "date": "2026-10-11",
-      "path": "public/ai-news-daily-2026-10-11.json",
-      "count": 18,
-      "updatedAt": "2026-10-11T15:37:19.210398+00:00"
-    },
-    {
-      "date": "2026-10-10",
-      "path": "public/ai-news-daily-2026-10-10.json",
-      "count": 14,
-      "updatedAt": "2026-10-10T15:20:31.675473+00:00"
-    },
-    {
-      "date": "2026-10-09",
-      "path": "public/ai-news-daily-2026-10-09.json",
-      "count": 18,
-      "updatedAt": "2026-10-09T16:09:18.010433+00:00"
-    },
-    {
-      "date": "2026-10-08",
-      "path": "public/ai-news-daily-2026-10-08.json",
-      "count": 18,
-      "updatedAt": "2026-10-08T16:26:14.182586+00:00"
-    },
-    {
-      "date": "2026-10-07",
-      "path": "public/ai-news-daily-2026-10-07.json",
-      "count": 18,
-      "updatedAt": "2026-10-07T16:24:46.906846+00:00"
-    },
-    {
-      "date": "2026-10-06",
-      "path": "public/ai-news-daily-2026-10-06.json",
-      "count": 18,
-      "updatedAt": "2026-10-06T15:54:51.038932+00:00"
-    },
-    {
-      "date": "2026-10-05",
-      "path": "public/ai-news-daily-2026-10-05.json",
-      "count": 18,
-      "updatedAt": "2026-10-05T18:23:15.936347+00:00"
-    },
-    {
-      "date": "2026-10-04",
-      "path": "public/ai-news-daily-2026-10-04.json",
-      "count": 1,
-      "updatedAt": "2026-10-04T14:46:48.873294+00:00"
-    },
-    {
-      "date": "2026-10-03",
-      "path": "public/ai-news-daily-2026-10-03.json",
-      "count": 3,
-      "updatedAt": "2026-10-03T14:17:56.621507+00:00"
-    },
-    {
-      "date": "2026-10-02",
-      "path": "public/ai-news-daily-2026-10-02.json",
-      "count": 18,
-      "updatedAt": "2026-10-02T15:45:35.613948+00:00"
-    },
-    {
-      "date": "2026-10-01",
-      "path": "public/ai-news-daily-2026-10-01.json",
-      "count": 18,
-      "updatedAt": "2026-10-01T16:24:18.157647+00:00"
-    },
-    {
-      "date": "2026-09-30",
-      "path": "public/ai-news-daily-2026-09-30.json",
-      "count": 18,
-      "updatedAt": "2026-09-30T15:53:40.576097+00:00"
-    },
-    {
-      "date": "2026-09-29",
-      "path": "public/ai-news-daily-2026-09-29.json",
-      "count": 18,
-      "updatedAt": "2026-09-29T15:47:03.905075+00:00"
-    },
-    {
-      "date": "2026-09-28",
-      "path": "public/ai-news-daily-2026-09-28.json",
-      "count": 18,
-      "updatedAt": "2026-09-28T18:29:45.079744+00:00"
-    },
-    {
-      "date": "2026-09-27",
-      "path": "public/ai-news-daily-2026-09-27.json",
-      "count": 4,
-      "updatedAt": "2026-09-27T14:40:33.564264+00:00"
-    },
-    {
-      "date": "2026-09-26",
-      "path": "public/ai-news-daily-2026-09-26.json",
-      "count": 1,
-      "updatedAt": "2026-09-26T13:43:54.775419+00:00"
     }
   ]
 }

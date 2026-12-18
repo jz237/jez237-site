@@ -1,9 +1,13 @@
 import './build-filtration.mjs';
 import { readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { controls, topics, facets, renderCard } from '../demos/assets/gallery.mjs';
 const root = new URL('../demos/', import.meta.url);
-const demos = JSON.parse(readFileSync(new URL('catalog.json', root), 'utf8'));
-const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const catalog = readFileSync(new URL('catalog.json', root), 'utf8');
+const version = createHash('sha256').update(catalog.replaceAll('\r\n','\n')).digest('hex').slice(0, 12);
+const demos = JSON.parse(catalog);
 const pageSize = 10;
+const name = 'Interactive 3D Lab';
 const ids = new Set();
 if (!Array.isArray(demos) || !demos.length) throw new Error('Add at least one demo to the catalog.');
 const cards = demos.map((demo, i) => {
@@ -12,29 +16,46 @@ const cards = demos.map((demo, i) => {
   }
   if (ids.has(demo.id)) throw new Error(`Duplicate demo ID: ${demo.id}`);
   ids.add(demo.id);
-  if (!/^[a-z0-9][a-z0-9/-]*\/$/i.test(demo.url) || !/^assets\/[\w.-]+$/.test(demo.image) || !demo.source.startsWith('https://github.com/jz237/')) throw new Error(`Invalid paths for ${demo.title}`);
+  if ((!/^[a-z0-9][a-z0-9/-]*\/$/i.test(demo.url) && !/^\.\.\/games\/[a-z0-9-]+\/$/i.test(demo.url)) || !/^assets\/[\w.-]+$/.test(demo.image) || !demo.source.startsWith('https://github.com/jz237/')) throw new Error(`Invalid paths for ${demo.title}`);
   for (const key of ['features','facts']) if (!Array.isArray(demo[key]) || demo[key].some(v => typeof v !== 'string')) throw new Error(`Invalid ${key}`);
+  for (const [key, options] of Object.entries({topics, controls})) {
+    const values = demo[key] ?? [];
+    if (!Array.isArray(values) || values.some(value => !Object.hasOwn(options, value))) {
+      throw new Error(`Invalid ${key} for ${demo.title}`);
+    }
+  }
+  if (!facets(demo).subjects.size) throw new Error(`Add a topic for ${demo.title}`);
   readFileSync(new URL(`${demo.url}index.html`, root));
   readFileSync(new URL(demo.image, root));
   if (demo.alternateUrl !== undefined) {
-    if (!/^[a-z0-9][a-z0-9/-]*(?:\/|\.html)$/i.test(demo.alternateUrl) || typeof demo.alternateLabel !== 'string' || !demo.alternateLabel.trim()) throw new Error(`Invalid alternate view for ${demo.title}`);
-    readFileSync(new URL(demo.alternateUrl.endsWith('/') ? `${demo.alternateUrl}index.html` : demo.alternateUrl, root));
+    // A chapter is an entry point within a player. Only a numbered
+    // chapter on this same demo can use a query; still check the file.
+    const chapter = typeof demo.alternateUrl === 'string' && demo.alternateUrl.startsWith(demo.url) &&
+      /^\?chapter=[1-9][0-9]?$/.test(demo.alternateUrl.slice(demo.url.length));
+    if ((!chapter && !/^[a-z0-9][a-z0-9/-]*(?:\/|\.html)$/i.test(demo.alternateUrl)) || typeof demo.alternateLabel !== 'string' || !demo.alternateLabel.trim()) throw new Error(`Invalid alternate view for ${demo.title}`);
+    const localPath = chapter ? demo.url : demo.alternateUrl;
+    readFileSync(new URL(localPath.endsWith('/') ? `${localPath}index.html` : localPath, root));
   }
   const imageWidth = demo.imageWidth ?? 1100;
   const imageHeight = demo.imageHeight ?? 579;
   if (!Number.isSafeInteger(imageWidth) || imageWidth <= 0 || !Number.isSafeInteger(imageHeight) || imageHeight <= 0) throw new Error(`Invalid image dimensions for ${demo.title}`);
-  const d = Object.fromEntries(Object.entries(demo).filter(([,v]) => typeof v === 'string').map(([k,v]) => [k,escape(v)]));
-  return `<article class="demo-card${i % pageSize === 0 ? ' featured' : ''}">
-  <a class="preview" href="${d.url}" aria-label="Open ${d.title}"><span class="preview-label">EXPERIMENT / ${d.id}</span><img src="${d.image}" width="${imageWidth}" height="${imageHeight}" alt="${d.imageAlt}" ${i % pageSize === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}><span class="preview-hint"><b aria-hidden="true">↗</b> OPEN INTERACTIVE DEMO</span></a>
-  <div class="details"><div class="card-meta"><span>${d.category}</span><span class="live"><i class="signal"></i> LIVE DEMO</span></div><h2>${d.title}</h2><p class="description">${d.description}</p>
-  <ul class="features">${demo.features.map(v => `<li>${escape(v)}</li>`).join('')}</ul>
-  <div class="actions"><a class="primary" href="${d.url}">Launch demo <span aria-hidden="true">→</span></a>${d.alternateUrl ? `<a href="${d.alternateUrl.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '')}">${d.alternateLabel}</a>` : ''}<a href="${d.source}">View source ↗</a></div>
-  <p class="compatibility">${d.note}</p><div class="facts">${demo.facts.map(v => `<span>${escape(v)}</span>`).join('')}</div></div>
-  </article>`;
+  return renderCard(demo, i % pageSize === 0);
 });
 const page = new URL('index.html', root);
 const html = readFileSync(page, 'utf8');
-if (!html.includes('<!-- CATALOG START -->') || !html.includes('<!-- CATALOG END -->')) throw new Error('Missing catalog markers');
+for (const block of ['CATALOG', 'FILTERS']) {
+  if (!html.includes(`<!-- ${block} START -->`) || !html.includes(`<!-- ${block} END -->`)) throw new Error(`Missing ${block} markers`);
+}
+const options = choices => Object.entries(choices).map(([value, label]) =>
+  `<option value="${value}">${label.replaceAll('&','&amp;')}</option>`).join('');
+const filters = `<form id="filters" role="search" aria-label="Search the entire lab" hidden>
+  <label class="search-box">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all ${demos.length} demos" maxlength="100" autocomplete="off" aria-controls="cards">
+  </label>
+  <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option>${options(topics)}</select>
+  <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option>${options(controls)}</select>
+</form>`;
 const pageCount = Math.ceil(cards.length / pageSize);
 const pageFile = number => number === 1 ? 'index.html' : `page-${number}.html`;
 // Link to the extensionless URLs Cloudflare Pages serves; `page-2.html` would cost a 308 redirect.
@@ -44,16 +65,32 @@ const generatedMarker = '<!-- GENERATED DEMO PAGE: scripts/build-demos.mjs -->';
 for (let number = 1; number <= pageCount; number++) {
   const start = (number - 1) * pageSize;
   const end = Math.min(start + pageSize, cards.length);
+  const url = `https://jez237.com/demos/${number === 1 ? '' : pageUrl(number)}`;
+  const title = `${name}${number > 1 ? ` — Page ${number}` : ''} — Jez237`;
+  const metadata = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {'@type': 'CollectionPage', '@id': url + '#page', url, name: title,
+        description: html.match(/<meta name="description" content="([^"]+)">/)[1],
+        isPartOf: {'@id': 'https://jez237.com/#website'}, author: {'@id': 'https://jez237.com/#person'}, inLanguage: 'en'},
+      {'@type': 'BreadcrumbList', itemListElement: [
+        {'@type': 'ListItem', position: 1, name: 'Jez237', item: 'https://jez237.com/'},
+        {'@type': 'ListItem', position: 2, name, item: 'https://jez237.com/demos/'}
+      ]}
+    ]
+  };
   const navigation = position => `<nav class="pagination" aria-label="Demo pages (${position})">
-  <p class="page-summary">Demos ${start + 1}–${end} of ${cards.length} · Page ${number} of ${pageCount}</p>
-  <div class="page-links">${number > 1 ? `<a href="${pageHref(number - 1)}" rel="prev">← Previous</a>` : '<span class="page-disabled" aria-disabled="true">← Previous</span>'}
+  ${number > 1 ? `<a href="${pageHref(number - 1)}" rel="prev" aria-label="Previous page">←</a>` : ''}
   ${Array.from({length: pageCount}, (_, index) => index + 1).map(n => n === number ? `<span aria-current="page" aria-label="Page ${n}">${n}</span>` : `<a href="${pageHref(n)}" aria-label="Page ${n}">${n}</a>`).join('')}
-  ${number < pageCount ? `<a href="${pageHref(number + 1)}" rel="next">Next →</a>` : '<span class="page-disabled" aria-disabled="true">Next →</span>'}</div></nav>`;
+  ${number < pageCount ? `<a href="${pageHref(number + 1)}" rel="next" aria-label="Next page">→</a>` : ''}</nav>`.replace(/^[ \t]+\n/gm, '');
   let output = html
-    .replace(/<!-- CATALOG START -->[\s\S]*?<!-- CATALOG END -->/, `<!-- CATALOG START -->\n${cards.slice(start, end).join('\n')}\n<!-- CATALOG END -->`)
-    .replace(/data-demo-count>[^<]*/, `data-demo-count>${String(demos.length).padStart(2,'0')}`)
-    .replace(/<title>[^<]*<\/title>/, `<title>Website Demos${number > 1 ? ` — Page ${number}` : ''} — Jez237</title>`)
-    .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="https://jez237.com/demos/${number === 1 ? '' : pageUrl(number)}">`);
+    .replace(/(<link id="catalog"[^>]*href=)"[^"]+"/, `$1"catalog.json?v=${version}"`)
+    .replace(/<!-- CATALOG START -->[\s\S]*?<!-- CATALOG END -->/, () => `<!-- CATALOG START -->\n${cards.slice(start, end).join('\n')}\n<!-- CATALOG END -->`)
+    .replace(/<!-- FILTERS START -->[\s\S]*?<!-- FILTERS END -->/, `<!-- FILTERS START -->\n${filters}\n<!-- FILTERS END -->`)
+    .replace(/(<p id="results"[^>]*>)[^<]*/, `$1Demos ${start + 1}–${end} of ${cards.length}`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace(/<script type="application\/ld\+json">.*?<\/script>/, `<script type="application/ld+json">${JSON.stringify(metadata)}</script>`)
+    .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`);
   for (const position of ['TOP', 'BOTTOM']) {
     // String.raw keeps the character class intact in the dynamic expression.
     const marker = new RegExp(String.raw`<!-- PAGINATION ${position} START -->[\s\S]*?<!-- PAGINATION ${position} END -->`);

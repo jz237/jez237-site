@@ -1,0 +1,55 @@
+import {browser,open} from './chrome.mjs'
+import assert from 'node:assert/strict'
+import {writeFile} from 'node:fs/promises'
+const b=await browser()
+try{
+ let page=await open(b,'?qa',390,844,true),err=[],report=[]
+ page.on('pageerror',e=>err.push(e.message))
+ page.on('console',m=>{if(m.type()==='error')err.push(m.text().slice(0,220))})
+ const test=async(label,fn)=>{
+  let result=await page.evaluate(fn);report.push([label,result]);console.log(label,result);assert(result)
+ }
+ await page.waitForFunction(()=>window.qa)
+ await page.locator('#soft').check();await page.locator('#reduced').check()
+ await page.locator('#labStart').tap();await page.waitForFunction(()=>qa.s);await page.waitForTimeout(400)
+ await test('Touch lab defaults',()=>qa.lab&&qa.snd.settings.soft&&qa.m.reduced)
+ await page.touchscreen.tap(190,400)
+ await test('Touch contact',()=>qa.m.taps.length===1)
+ const cdp=await page.context().newCDPSession(page)
+ const touch=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p.map(([x,y],id)=>({x,y,id,force:.5}))})
+ await touch('touchStart',[[174,422],[223,425]])
+ await touch('touchMove',[[132,422],[267,425]])
+ await touch('touchMove',[[87,422],[321,425]])
+ await touch('touchEnd',[])
+ await page.waitForTimeout(230)
+ await test('Pinch',()=>qa.pilot.manual.r<2.84&&qa.pilot.manual.r>=1.02)
+ await page.locator('#walk').tap();await page.waitForSelector('#walkpad',{state:'visible'})
+ await page.locator('#walk').tap()
+ await page.locator('#scan').tap();await page.waitForSelector('#section');await page.waitForTimeout(240)
+ await page.locator('#freeze').tap();await page.waitForTimeout(140)
+ await test('Touch scan hold',()=>qa.w.scanner.frozen)
+ for(let [width,height] of [[390,844],[844,390],[320,568],[768,1024],[1440,900]]){
+  await page.setViewportSize({width,height});await page.waitForTimeout(380)
+  const issues=await page.evaluate(()=>[...document.querySelectorAll('#session button')].filter(el=>{let r=el.getBoundingClientRect();return r.width>0&&r.height>0&&(!el.closest('#scanbox')||innerHeight>550)&&(r.left<-.5||r.top<-.5||r.right>innerWidth+1||r.bottom>innerHeight+1)}).map(el=>el.id))
+  report.push([[width,height],issues]);console.log(width,height,issues)
+ }
+ await page.locator('#stopScan').tap()
+ await page.locator('#more').tap();await page.locator('#quality').selectOption('high')
+ await page.waitForTimeout(700)
+ await test('High',()=>qa.pace.mode==='high'&&qa.w.optics.target.samples>0)
+ await page.locator('#quality').selectOption('low');await page.waitForTimeout(740)
+ await test('Smooth',()=>qa.pace.mode==='low'&&qa.w.optics.target.samples===0)
+ await page.locator('#quality').selectOption('auto');await page.waitForTimeout(330)
+ await page.locator('#service').check();await test('Lamp',()=>qa.m.white)
+ await page.locator('#neutral').check();await test('Neutral',()=>qa.m.raw)
+ await page.locator('#more').tap()
+ await page.locator('#mode').tap();await page.waitForTimeout(450)
+ await test('Film returns',()=>!qa.lab)
+ await page.keyboard.press('KeyF');await page.waitForTimeout(270);report.push(['fullscreen',await page.evaluate(()=>!!document.fullscreenElement)])
+ await page.evaluate(()=>document.fullscreenElement&&document.exitFullscreen())
+ await page.locator('#leave').tap();await page.waitForTimeout(200)
+ await test('Exit',()=>!document.getElementById('gate').hidden&&qa.snd.blocked)
+ report.push(['errors',err])
+ await writeFile('review/touch.json',JSON.stringify(report,null,2))
+ assert(!err.length)
+}finally{await b.close()}

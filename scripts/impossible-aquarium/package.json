@@ -1,0 +1,16 @@
+{
+  "name": "the-impossible-aquarium",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/newsreader": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
+    "three": "^0.187.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs build --dev"
+  }
+}

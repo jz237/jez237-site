@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06111b">
+<title>Beyond the Observable II — The Infinite Passage · Jez237</title>
+<meta name="description" content="An interactive, real-time 3D voyage through sixty encounters. Follow the one-hour director’s journey, explore freely or choose a new sky with an endless seeded route.">
+<link rel="canonical" href="https://jez237.com/demos/beyond-the-observable-ii/">
+<meta property="og:title" content="Beyond the Observable II — The Infinite Passage">
+<meta property="og:description" content="Travel for an hour, or stay in a place that catches your eye. A real-time, interactive journey with an original score and spatial sound.">
+<meta property="og:image" content="https://jez237.com/demos/assets/beyond-the-observable-ii.jpg">
+<meta property="og:url" content="https://jez237.com/demos/beyond-the-observable-ii/">
+<link rel="icon" href="emblem.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts/css/outfit-playfair-display.css">
+<link rel="stylesheet" href="screen.css">
+<link rel="modulepreload" href="../the-birth-of-consciousness/vendor/three.core.js">
+<link rel="modulepreload" href="../the-birth-of-consciousness/vendor/three.module.js">
+<link rel="preconnect" href="https://media.jez237.com" crossorigin>
+<link rel="preload" href="https://media.jez237.com/demos/beyond-the-observable-ii/media-018c30650b843c10/maps/stars.webp" as="image" crossorigin="anonymous">
+<script type="module" src="player.js"></script>
+</head>
+<body data-page="lobby">
+<canvas id="space" role="img" aria-label="Live 3D view of the voyage. Drag to explore, or use the keyboard controls in Help."></canvas>
+<main id="lobby">
+  <header class="cap">
+    <a class="brand" href="/demos/" aria-label="Jez237 Demos">
+      <svg viewBox="0 0 44 40" width="44" height="40" fill="none" aria-hidden="true"><g transform="rotate(-28 22 20)"><path d="M34 28A14.4 14.4 0 1 1 34 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="22" cy="20" rx="21.7" ry="4.6" stroke="currentColor"/><g fill="#ffe1b5"><circle cx="36" cy="20" r="1.85"/><circle cx="35.2" cy="15.5" r=".91"/><circle cx="35.2" cy="24.5" r=".91"/></g></g></svg>
+      <span>JEZ237</span><i></i><span>Demos</span>
+    </a>
+    <div class="icons">
+      <button data-do="help" data-icon="help" aria-label="Help and controls" title="Help and controls"></button>
+      <button data-do="settings" data-icon="settings" aria-label="Settings" title="Settings"></button>
+      <button data-do="fullscreen" data-icon="fullscreen" aria-label="Fullscreen" title="Fullscreen"></button>
+    </div>
+  </header>
+  <div class="launch">
+    <div class="intro">
+      <p class="overline"><i></i> Beyond the Observable <b>II</b></p>
+      <h1>The Infinite<br><em>Passage</em></h1>
+      <div class="choose" role="group" aria-label="Journey">
+        <button data-do="director" aria-pressed="true">Director’s Voyage</button>
+        <button data-do="infinite" aria-pressed="false">Infinite Passage</button>
+      </div>
+      <div id="directorText" class="copy">Sixty encounters in one unbroken hour.<br>Take the controls whenever you like.</div>
+      <div id="seedPane" hidden>
+        <label for="seed">Endless route</label>
+        <div class="seedline"><input id="seed" type="text" maxlength="36" spellcheck="false" autocapitalize="none" autocomplete="off" aria-label="Journey seed"><button class="tool" data-do="shuffle" data-icon="shuffle" aria-label="New seed" title="New seed"></button><button class="tool" data-do="copyseed" data-icon="copy" aria-label="Copy seed" title="Copy seed"></button></div>
+        <small>Use the same seed to retrace a journey.</small>
+      </div>
+      <div class="begin">
+        <button class="action" data-do="begin" data-icon="play" disabled>Begin with sound</button>
+        <button class="quiet" data-do="silent" data-icon="mute" disabled>Start silent</button>
+      </div>
+      <div class="last">
+        <button id="resume" data-do="resume" data-icon="restore" hidden>Resume</button>
+        <span id="starting" role="status">Preparing the first view…</span>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="listen" data-icon="phones">Headphones or a full-range sound system</div>
+    <div class="links">
+      <a href="/demos/the-birth-of-consciousness/beyond">Original voyage</a>
+      <button data-do="credits">Credits</button>
+    </div>
+  </footer>
+</main>
+<section id="hud" hidden aria-label="Voyage controls">
+  <div class="top">
+    <div class="icons">
+     <button data-do="exit" data-icon="back" aria-label="Exit to title" title="Exit to title"></button>
+     <div id="here"><span id="progress"></span><b id="place"></b></div>
+    </div>
+    <div class="icons">
+     <button data-do="info" data-icon="info" title="About this encounter · I" aria-label="About this encounter"></button>
+     <button data-do="atlas" data-icon="atlas" title="Atlas · A" aria-label="Atlas"><span>Atlas</span></button>
+     <button data-do="help" data-icon="help" title="Controls · ?" aria-label="Help and controls"></button>
+     <button data-do="settings" data-icon="settings" title="Settings · S" aria-label="Settings"></button>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="bar">
+      <div class="ticker">
+        <span id="elapsed">00:00</span>
+        <input type="range" id="seek" aria-label="Seek in the one-hour voyage" min="0" max="3600" step="0.01" value="0">
+        <span id="total">60:00</span>
+      </div>
+      <div class="row">
+        <div class="icons transport">
+          <button data-do="prev" data-icon="prev" aria-label="Previous encounter" title="Previous · Left"></button>
+          <button data-do="pause" data-icon="pause" aria-label="Pause" title="Pause · Space" class="major"></button>
+          <button data-do="next" data-icon="next" aria-label="Next encounter" title="Next · Right"></button>
+          <button data-do="replay" data-icon="replay" aria-label="Replay crossing" title="Replay crossing · R"></button>
+          <button data-do="speed" id="speed" aria-label="Change playback speed" title="Change speed">1×</button>
+        </div>
+        <div class="icons travel">
+          <button data-do="explore" id="explore" data-icon="orbit" aria-label="Explore" title="Explore or rejoin · E"><span>Explore</span></button>
+          <button data-do="glance" data-icon="look" aria-label="Look back" title="Look back · B"></button>
+          <button data-do="bookmark" data-icon="save" aria-label="Bookmark this moment" title="Bookmark · K"></button>
+        </div>
+        <div class="icons display">
+          <button data-do="sound" data-icon="speaker" aria-label="Mute" title="Sound · M"></button>
+          <button data-do="hide" data-icon="hide" aria-label="Hide controls" title="Hide controls · H"></button>
+          <button data-do="fullscreen" data-icon="fullscreen" aria-label="Fullscreen" title="Fullscreen · F"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="nameTag" hidden></div>
+<div id="notice" role="status" hidden></div>
+<section id="end" hidden>
+  <p class="overline">The Infinite Passage</p>
+  <h2>Journey complete</h2>
+  <div class="end-actions">
+    <button class="action" data-do="continue" data-icon="infinite">Keep traveling</button>
+    <button class="quiet" data-do="home">Return to title</button>
+  </div>
+</section>
+<dialog id="panel" aria-labelledby="panelTitle"><div class="scroll">
+  <div class="panel-header"><h2 id="panelTitle"></h2><button data-do="close" data-icon="close" class="tool" aria-label="Close"></button></div>
+  <div id="panelBody"></div>
+</div></dialog>
+<div id="fallback" hidden role="alert">
+ <div><p class="overline">The Infinite Passage</p>
+ <h2 id="problem">The sky couldn’t open</h2><p id="remedy">This experience needs WebGL 2. Try a current browser with hardware acceleration enabled, then reload.</p>
+ <button class="action" data-do="reload">Try again</button> <a href="/demos/">Return to Demos</a></div>
+</div>
+<noscript><p>Enable JavaScript and WebGL 2 to start the voyage. <a href="/demos/">Back to Demos</a>.</p></noscript>
+</body>
+</html>

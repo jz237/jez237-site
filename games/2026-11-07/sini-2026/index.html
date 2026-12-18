@@ -418,6 +418,6 @@ addEventListener('error', (e) => window.__snErrors.push(String(e.message || e)))
 addEventListener('unhandledrejection', (e) => window.__snErrors.push('rejection: ' + String(e.reason && e.reason.message || e.reason)));
 (() => { const ce = console.error; console.error = (...a) => { window.__snErrors.push(a.map(String).join(' ')); ce.apply(console, a); }; })();
 </script>
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=world-save-1"></script>
 </body>
 </html>

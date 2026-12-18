@@ -13,6 +13,7 @@ import { slotsFor } from './visuals.mjs';
 import { MEDIA_BASE } from './fish-images-data.mjs';
 import { CROPS as LIB_CROPS, IMAGE_SOURCE as LIB_IMAGE_SOURCE } from './library-images-data.mjs';
 import { CROPS as LIB_REEF_CROPS, IMAGE_SOURCE as LIB_REEF_IMAGE_SOURCE } from './library-reef-images-data.mjs';
+import { CROPS as LIB_MARINE_CROPS, FRESH_CROPS as LIB_FRESH_CROPS } from './library-marine-images-data.mjs';
 
 // Where on the fish it shows (keys of ZONES) and how it usually changes.
 export const LIB_INFO = {
@@ -73,8 +74,15 @@ const libPic = id => {
 
 // Four close-ups: the new library sheet, or (ich, velvet, cottony growth) their existing detail pictures.
 const OLD_DETAIL_SLOTS = ['closeup', 'subtle', 'marked', 'lookalikes', 'variations', 'overview'];
-export function closeupsFor(id) {
-  const fresh = [1, 2, 3, 4].map(n => libPic(`lib-${id}-${n}`)).filter(Boolean);
+// On a saltwater page, an illness found in both waters has its own close-ups of saltwater fish (Lab addition,
+// Nov 27 2026; port to jez237-site: the pictures are in /assets/fish-health-saltwater/, not yet on the media host).
+const marinePic = id => { const e = LIB_MARINE_CROPS[id]; return e && (e.reuse ? libPic(e.reuse) : { id: id + '-marine', ...e }); };
+export function closeupsFor(id, water) {
+  const salt = water === 'marine' ? [1, 2, 3, 4].map(n => marinePic(`lib-${id}-${n}`)).filter(Boolean) : [];
+  if (salt.length) return salt;
+  // The other way round: on a freshwater page, a close-up that shows a saltwater fish has a freshwater twin.
+  const twin = key => water === 'fresh' && LIB_FRESH_CROPS[key] ? { id: key + '-fresh', ...LIB_FRESH_CROPS[key] } : libPic(key);
+  const fresh = [1, 2, 3, 4].map(n => twin(`lib-${id}-${n}`)).filter(Boolean);
   if (fresh.length) return fresh;
   return OLD_DETAIL_SLOTS.map(slot => slotsFor(id).find(s => s.id === slot && s.image)).filter(Boolean).slice(0, 4)
     .map(s => ({ id: `${id}-${s.id}`, url: s.image.url, alt: s.image.alt, caption: s.label, width: s.image.width, height: s.image.height }));
@@ -99,9 +107,11 @@ export function fishStripFor(id) {
 }
 
 // The picture that leads a library card: a fish-type picture, else the first close-up.
-export function leadImageFor(id) {
+// With a water type given, a fish of that water where there is one (Lab fix, Nov 27 2026; port to jez237-site:
+// a saltwater page led with a betta).
+export function leadImageFor(id, water) {
   const strip = fishStripFor(id);
-  return strip[0] || closeupsFor(id)[0] || null;
+  return strip.find(s => s.water === water) || strip[0] || closeupsFor(id)[0] || null;
 }
 
 export const libraryPictureCount = id => fishStripFor(id).length + closeupsFor(id).length;

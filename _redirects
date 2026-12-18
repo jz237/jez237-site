@@ -14,8 +14,14 @@ https://www.jez237.com/* https://jez237.com/:splat 301
 /news.html /ai-news/ 301
 /news /ai-news/ 301
 /photos/garden/images/* https://media.jez237.com/photos/garden/images/:splat 302
+/experiments/image-gen-2-benchmark/thumbs/* https://media.jez237.com/image-gen-2-benchmark/thumbs/:splat 302
+/experiments/sid-player/sids/* https://media.jez237.com/experiments/sid-player/sids/:splat 302
 /stock-command-center/* /stock-market/:splat 301
 /experiments/vauxhall-cat/* /experiments/particle-graphics-cat/:splat 301
+/experiments/ai-explainer/* /how-ai-works/:splat 301
+/how-ai-works/classic/training-alignment /how-ai-works/training-alignment 301
+/how-ai-works/classic/training-alignment.html /how-ai-works/training-alignment 301
+/how-ai-works/classic/* /how-ai-works/ 301
 
 /games/demos/philadelphia-relief /demos/philadelphia-relief/ 301
 /games/demos/philadelphia-relief/* /demos/philadelphia-relief/:splat 301

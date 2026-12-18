@@ -1,73 +1,73 @@
+import { playClip, mixClips, strideWave } from './transitions.js';
+import { mapChannel } from './river.js';
+import { floorMaterial, groundRoots } from './soil.js';
+import { worldPoint } from './landmarks.js';
+import { fitArch } from './den.js';
+import { stoneSurface } from './stone.js';
+import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
+import { Ecology } from './ecology.js';
+import { Family } from './family.js';
+import { measureRest, settle, flooded } from './rest.js';
+import { depthLight } from './light-depth.js';
+import { closeCycle } from './cycle.js';
+import { ledges } from './ledges.js';
+import { neckArcs, curveNeck } from './cervical.js';
+import { advanceGroom, groom } from './groom.js';
+import { landing } from './landing.js';
+import { foldWings, landingPose, perchRig, seat } from './perch.js';
+import { prepareWings, flexWings } from './wing.js';
+import { settleBill, call as callFlyer } from './bill.js';
+import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
+import { altitude, alongArc, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
+import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
+import { preparePasses } from './pipeline.js';
+import { installVisibility } from './visibility.js';
+import { bindSkin, shapeSkin, updateDetail, skinFile } from './detail.js';
 // Jurassic Terrarium: the dinosaur module for Weatherglass.
 //
 // Registers itself with window.__wg.addModule, so it is updated and rendered inside Weatherglass's
 // own loop (after the vegetation and wildlife, before the clouds). Models are rigged GLBs built in
 // Blender (scripts/jurassic-terrarium/blender); each comes with a JSON sidecar describing its size,
 // gait speeds and clips.
-import { Group, Object3D, Vector3, Quaternion, AnimationMixer, LoopOnce, LoopRepeat, MathUtils, Mesh, SphereGeometry, MeshStandardMaterial, Box3, Ray, Raycaster } from 'three';
+import { Group, Object3D, Vector3, Quaternion, AnimationMixer, LoopOnce, LoopRepeat, MathUtils, Mesh, MeshStandardMaterial, Box3 } from 'three';
 
 const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new Vector3();
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // Close-up dressing shared by walkers and flyers: the skin shader (light through thin skin, mud, creases,
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
-function dress(owner) {
+import { clearWoodland } from './sight.js';
+import { tailEnd, bendTail, clearTail, tailPressure } from './tail.js';
+import { carryPortion } from './portion.js';
+import { grazePose, leanForLeaf, cropLeaf } from './graze.js';
+import { rangeWalk } from './range.js';
+import { nearFronds } from './fern-site.js';
+import { chewLeaf } from './fodder.js';
+import { braceMeal, mealPose, besideMeal } from './meal.js';
+import { crowns, enamel } from './crowns.js';
+import { gape } from './sculpt.js';
+import { prepareCalf } from './growth.js';
+import { markings } from './individual.js';
+import { eyeShader, eyeUniforms, faceEyes } from './eyes.js';
+
+function dress(owner, index) {
   owner.model.traverse((o) => {
     if (!o.isSkinnedMesh || !/_skin/.test(o.material?.name || '') || !o.geometry.userData.jtSkin) return;
     if (!o.material.userData.jtOwn) (o.material = o.material.clone()), (o.material.userData.jtOwn = true);
-    owner.skinU = skinUniforms(o.geometry.userData.jtSkin, SCALES[owner.sp.id]);
+    owner.skinU = skinUniforms(o.geometry.userData.jtSkin, owner.sp.id);
+    o.material.normalScale.multiplyScalar(.72);
+    // Keep the first frame and the flyers in the same world units as the walkers.
+    owner.skinU.uScaleH.value *= owner.model.scale.x;
+    if(Number.isInteger(index)) markings(owner,index);
     owner.skinMesh = o;
     skinShader(o.material, owner.skinU, owner.mod.ctx.uniforms, { membrane: !!owner.sp.flyer });
-    owner.lidColour = o.geometry.userData.jtLid || (o.geometry.userData.jtLid = averageColour(o.material.map));
   });
   owner.model.traverse((o) => {
     if (!o.isSkinnedMesh || !/_eye$/.test(o.material?.name || '') || !o.geometry.userData.jtEye) return;
     if (!o.material.userData.jtOwn) (o.material = o.material.clone()), (o.material.userData.jtOwn = true);
-    owner.eyeU = eyeUniforms(owner.lidColour?.clone().multiplyScalar(0.8));
-    const sp = EYES[owner.sp.id];
-    if (sp) {
-      owner.eyeU.uIrisIn.value.setRGB(...sp.in);
-      owner.eyeU.uIrisOut.value.setRGB(...sp.out);
-      owner.eyeU.uPupil.value.set(sp.pupil[0], sp.pupil[1]);
-    }
-    eyeShader(o.material, owner.eyeU, owner.mod.ctx.uniforms);
+    owner.sockets = o.geometry.userData.jtEye;
+    owner.eyeU = eyeUniforms(owner.sp.id);
+    eyeShader(o.material, owner.eyeU, owner.mod.ctx.uniforms, WARM);
   });
-}
-
-// lids and eyeballs: blinks (now and then a double), drowsy and shut lids, quick small saccades that lean
-// towards whatever the animal is watching
-function faceEyes(o, dt, { shut = 0 } = {}) {
-  const E = o.eyeU;
-  if (!E) return;
-  o._blinkT = (o._blinkT ?? 1 + rand() * 4) - dt;
-  if (o._blinkT <= 0) {
-    o._blinkPh = 0;
-    o._blinkT = rand() < 0.15 ? 0.3 : 2.5 + rand() * 5;
-  }
-  let b = shut;
-  if (o._blinkPh !== undefined) {
-    o._blinkPh += dt;
-    const p = o._blinkPh / 0.17;
-    if (p >= 1) o._blinkPh = undefined;
-    else b = Math.max(b, Math.sin(Math.PI * p));
-  }
-  E.uBlink.value += (b - E.uBlink.value) * Math.min(1, dt * (b > E.uBlink.value ? 40 : 14));
-  o._sacT = (o._sacT ?? 0) - dt;
-  if (o._sacT <= 0) {
-    o._sacT = 0.3 + rand() * 2.2;
-    o._eyeGoal = [MathUtils.clamp((rand() - 0.5) * 0.3 + (o._look?.yaw || 0) * 0.4, -0.22, 0.22), MathUtils.clamp((rand() - 0.5) * 0.12 + (o._look?.pitch || 0) * 0.3, -0.1, 0.1)];
-  }
-  const g = o._eyeGoal || [0, 0], e = E.uEyeRot.value, k = Math.min(1, dt * 30);
-  e.x += (g[0] - e.x) * k;
-  e.y += (g[1] - e.y) * k;
-  // the pupil opens in the dark and closes down in bright sun (slowly, as a real one does); wider for a
-  // moment when startled or hunting
-  const sp = EYES[o.sp.id];
-  if (sp) {
-    const env = o.mod.ctx.modules.life?.env || {};
-    const dark = Math.min(1, (env.night || 0) + (env.dusk || 0) * 0.5 + (o._inCave || 0)), want = Math.min(1, dark + (o.state === 'flee' || o.state === 'hunt' ? 0.45 : 0));
-    o._pupil = (o._pupil ?? want) + (want - (o._pupil ?? want)) * Math.min(1, dt * 0.8);
-    E.uPupil.value.set(MathUtils.lerp(sp.pupil[0], sp.pupil[2], o._pupil), MathUtils.lerp(sp.pupil[1], sp.pupil[3], o._pupil));
-  }
 }
 
 // the closest points of two 2D segments [ax, az, bx, bz]: [px, pz on the first, qx, qz on the second]
@@ -123,7 +123,8 @@ import { Wakes } from './wakes.js';
 import { Cinema } from './cinema.js';
 import { Rocks } from './rocks.js';
 import { Paths } from './paths.js';
-import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, averageColour, skinUniforms, skinShader, eyeShader, eyeUniforms, EYES, SCALES } from './skin.js';
+import { outline, faceContact, waiting, herdRoute } from './spacing.js';
+import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, skinUniforms, swallowFrame, skinShader, SCALES, WARM } from './skin.js';
 import { BufferGeometry as BG3, BufferAttribute as BA3, DoubleSide as DS3 } from 'three';
 
 // One terrarium unit is 5.5 m: the 18 x 8 unit floor is a 100 x 44 m valley. Like a museum diorama,
@@ -132,7 +133,6 @@ export const METRES_PER_UNIT = 5.5;
 const S = 1 / METRES_PER_UNIT;
 // The den: must match DEN in tools/build-page.mjs (the terrain shelf under it).
 const _jv = new Vector3(), _ja = new Vector3();
-const _fa = new Vector3(), _fb = new Vector3(), _tq3 = new Quaternion();
 const FLESH = Number(new URLSearchParams(location.search).get('flesh') ?? 1); // ?flesh=0 off, >1 exaggerated (testing)
 const DEN = window.__jtDen || { x: 5.4, z: -1.55, hx: 1.25, hz: 0.95, y: 0.66, s: 1 / 6.2 };
 
@@ -215,24 +215,17 @@ class Dino {
           o.material = o.material.clone(); // per-animal, so wetness can differ
           this.skins.push(o.material);
         }
-        if (/_eye$/.test(o.material?.name || '')) {
-          // a wet, glassy eye with a sharp highlight; at night it catches the lamplight (eyeshine)
-          o.material = o.material.clone();
-          o.material.roughness = 0.08;
-          if ('clearcoat' in o.material) {
-            o.material.clearcoat = 1;
-            o.material.clearcoatRoughness = 0.03;
-          }
-          o.material.envMapIntensity = 1.6;
-          o.material.emissive?.setRGB(1.0, 0.62, 0.22);
-          o.material.emissiveIntensity = 0;
-          this.eyes = (this.eyes || []).concat(o.material);
+        if (/_tooth/.test(o.material?.name || '')) {
+          // Teeth lie in the shade of the lips and gums. Let light reach
+          // the enamel as the jaw opens, including on the first frame.
+          this.teeth = o;
+          this.enamel = o.material = o.material.clone();
+          enamel(this.enamel, mod.ctx.uniforms);
         }
       }
     });
     for (const m of this.skins) m.userData.jtOwn = true;
-    for (const m of this.eyes || []) m.userData.jtOwn = true;
-    dress(this);
+    dress(this,idx);
     // the T. rex: saliva strung between its teeth when it roars
     this.model.traverse((o) => {
       const pairs = o.isSkinnedMesh && o.geometry.userData.jtStrands;
@@ -250,8 +243,8 @@ class Dino {
     this.mixer = new AnimationMixer(this.model);
     this.actions = {};
     for (const clip of gltf.animations) {
-      const a = this.mixer.clipAction(clip);
       const ci = info.clips[clip.name] || {};
+      const a = this.mixer.clipAction(ci.loop ? closeCycle(clip) : clip);
       if (ci.loop === false) {
         a.setLoop(LoopOnce, 1);
         a.clampWhenFinished = true;
@@ -259,10 +252,12 @@ class Dino {
       this.actions[clip.name] = a;
     }
     this.layer = mod.layers[sp.id];
-    const nav = mod.nav;
-    const p = opts.at || this.layer.randomOpen(rand, (x, z, k) => nav.slope[k] < 0.18 && nav.water[k] < 0.1 && this.clearOfGlass(x, z));
+    this.length = info.length * S * this.k;
+    this.height = (info.height || 3) * S * this.k;
+    this.feet = new Feet(this.model, this.root, mod.footing, { skin: this.skinMesh });
+    const p = opts.at || startingPlace(this, idx, opts.reserved);
     this.pos = new Vector3(p.x, 0, p.z);
-    this.heading = rand() * Math.PI * 2;
+    this.heading = p.heading ?? rand() * Math.PI * 2;
     this.speed = 0;
     this.yawRate = 0;
     this.state = 'idle';
@@ -270,29 +265,36 @@ class Dino {
     this.path = null;
     this.current = null;
     this.play('idle', 0);
-    this.length = info.length * S * this.k;
-    this.height = (info.height || 3) * S * this.k;
     this.stepSize = (sp.step || 1) * this.k;
-    this.flex = new Flex(this.model, { flex: sp.flex ?? 1 });
-    this.feet = new Feet(this.model, this.root, mod.ctx.terrain);
+    this.flex = new Flex(this.model, {
+      flex: sp.flex ?? 1, heavy: sp.tooBig, predator: sp.predator, young: !!this.parent,
+      horned: sp.id === 'triceratops', plated: sp.id === 'stegosaurus',
+    });
+    if (this.enamel && this.flex.jaw) this.closedJaw=this.flex.jaw.quaternion.clone();
     // heavier animals land harder; footfalls of the big ones raise dust and (close to the camera) a tremor
     this.feet.weight = Math.min(1.7, Math.max(0.35, Math.sqrt(this.length / 1.5)));
-    this.feet.onPlant = (p, running) => {
-      if (this._jig) this._jig.kick += (running ? 9 : 5) * this.feet.weight; // the flesh drops as the foot lands
-      mod.contact?.footprint(this, p, this.heading, !this.sp.predator);
-      const T = mod.ctx.terrain;
-      if (Math.max(T.lakeMask(p.x, p.z), T.riverMask(p.x, p.z)) > 0.35)
-        mod.ctx.modules.water?.ripple?.(p.x, p.z, Math.min(0.12, 0.025 + this.length * 0.02), running ? 1.4 : 0.9);
-      // a foot coming down in water throws up a splash (bigger at a run, and for the big animals)
-      const sy = mod.waterSurface(p.x, p.z);
-      if (sy != null && sy > T.height(p.x, p.z) + 0.012 && (this.splashT ?? 0) < performance.now()) {
-        this.splashT = performance.now() + 140;
-        mod.effects.splash(p.x, p.z, sy, Math.min(1.3, 0.25 + this.length * 0.22) * (running ? 1.5 : 1));
+    this.feet.onPlant = (p, running, leg, bearing, stamp) => {
+      if (this._jig) this._jig.kick += (stamp ? 11 : running ? 9 : 5) * this.feet.weight; // the flesh drops as the foot lands
+      mod.contact?.footprint(this, p, bearing, leg, running);
+      if(stamp || (this._lastStep??-1)+.095<(mod.clock||0)){
+        this._lastStep=mod.clock;
+        mod.voice.play('step',p,this.stepSize*(stamp?1.6:running?1.3:1)*this.grow,mod.surfaceAt(p.x,p.z),this);
       }
-      if (this.length > 1.3 || running) mod.effects.dust(p, this.length * (running ? 0.05 : 0.035));
-      if (this.length > 2) {
+      const T = mod.ctx.terrain;
+      const sy = mod.waterSurface(p.x, p.z);
+      const wet=sy!=null && sy>T.height(p.x,p.z)+.009 && p.y<sy+.009;
+      if(wet){
+        this._sprayUntil=(mod.clock||0)+1.1;
+        if(stamp || (this.splashT??-1)<(mod.clock||0)){
+          this.splashT=(mod.clock||0)+.14;
+          mod.effects.splash(p.x,p.z,sy,Math.min(1.2,.22+this.length*.21)*(stamp?1.55:running?1.41:1));
+        }
+      } else if(stamp || this.length>1.3 || running){
+        mod.effects.dust(p,this.length*(stamp?.08:running?.05:.035));
+      }
+      if (stamp || this.length > 2) {
         const cam = mod.ctx.camera.position, d = cam.distanceTo(p);
-        if (d < 7) mod.ctx.cameraRig?.shake?.(0.012 * this.feet.weight * (1 - d / 7));
+        if (d < 7) mod.ctx.cameraRig?.shake?.((stamp ? 0.02 : 0.012) * this.feet.weight * (1 - d / 7));
       }
     };
     // the ground speed each gait's stride really covers, measured from the clip (so feet don't skate)
@@ -301,20 +303,10 @@ class Dino {
     this.model.traverse((o) => o.isBone && o.name === 'head' && (this.headBone = o));
     // where the head is at the height of a browse (measured on the clip once): up and forward of the feet
     if (this.actions.browse && this.headBone) this.browseReach = this.measureReach('browse');
-    // how far ahead of its feet the muzzle comes down to drink (the lowest point of the drink clip)
-    if (this.actions.drink && this.headBone) {
-      const p = new Vector3();
-      let low = null;
-      this.sampleClip('drink', [0.3, 0.4, 0.5, 0.6, 0.7], () => {
-        this.headBone.getWorldPosition(p);
-        if (!low || p.y < low.y) low = { y: p.y, fwd: Math.hypot(p.x, p.z) };
-      });
-      this.drinkLow = low;
-      this.drinkReach = Math.max(0.2, low.fwd * 0.95);
-    }
     // the hips and the chest press the ferns aside as the animal pushes through
     this.pushBones = [this.flex.spine[this.flex.spine.length - 1], null].filter(Boolean);
     this.model.traverse((o) => o.isBone && o.name === 'pelvis' && this.pushBones.unshift(o));
+    measureRest(this);
     this.pushR = Math.max(0.12 * this.k, (info.length || 6) * S * this.k * 0.16);
     this.segLen = this.length / Math.max(6, this.flex.spine.length + this.flex.neck.length + this.flex.tail.length + 2);
     this.prevHeading = this.heading;
@@ -335,21 +327,11 @@ class Dino {
   }
 
   play(name, fade = 0.4, timeScale = 1) {
-    const a = this.actions[name];
-    if (!a || this.current === a) {
-      if (a) a.timeScale = timeScale;
-      return a;
-    }
-    a.reset();
-    a.timeScale = timeScale;
-    a.enabled = true;
-    a.setEffectiveWeight(1);
-    if (this.current && fade > 0) a.crossFadeFrom(this.current, fade, false);
-    else if (this.current) this.current.stop();
-    a.play();
-    this.current = a;
-    this.currentName = name;
-    return a;
+    return playClip(this, name, fade, timeScale);
+  }
+
+  mixClips(dt) {
+    mixClips(this, dt);
   }
 
   clipSpeed(name) {
@@ -394,7 +376,8 @@ class Dino {
       ([k]) => k === 'wander' || k === 'drink' || k === 'trail' || PERFORM.has(k) || (k === 'hunt' && prey) || this.actions[k],
     );
     // a hot, sunny day: off to cool off in the water or the mud (cooling.js)
-    if (this.mod.cooling?.hot() && !this.parent && !this._cooled) opts.push(['cool', 3]);
+    if (this.mod.cooling?.hot() && !this.parent && !this._cooled) opts.push(['cool', 1.26 + (this.mod.ecology.heat || 0)]);
+    this.mod.ecology?.weigh(this,opts);
     let tot = opts.reduce((a, [, w]) => a + w, 0);
     let r = rand() * tot;
     for (const [k, w] of opts) if ((r -= w) <= 0) return k;
@@ -402,18 +385,21 @@ class Dino {
   }
 
   goTo(x, z, then = null, gait = 'walk') {
-    if (!this.clearOfGlass(x, z) && !this.parent) {
+    if (this._emerging > 0) return false;
+    if (!this.clearOfGlass(x, z) && !this.parent && !then?.meat && !then?.greens) {
       const g = this.insideGoal(x, z), o = this.layer.nearestOpen(g.x, g.z);
       if (o) (x = o.x), (z = o.z);
     }
-    const path = this.layer.path(this.pos.x, this.pos.z, x, z);
+    const path = herdRoute(this, x, z);
     if (!path || path.length < 2) return false;
     this._trailWalk = false;
     this.path = path;
     this.pathIdx = 1;
-    this.yawRate = 0;
+    this._heldCorner = 0;
+    if(this.speed<.01) this.yawRate *= .3;
     this.state = 'walk';
     this.gait = this.actions[gait] && !(gait === 'run' && this.sp.noRun) ? gait : 'walk';
+    if (then !== this.bedTrip) this.bedTrip = null;
     this.then = then;
     return true;
   }
@@ -439,7 +425,7 @@ class Dino {
       this.model.traverse((o) => o.isBone && (bones[o.name] = o));
       const tails = Object.keys(bones).filter((n) => /^tail\d+$/.test(n)).sort((a, b) => +a.slice(4) - +b.slice(4));
       const necks = Object.keys(bones).filter((n) => /^neck\d+$/.test(n)).sort((a, b) => +a.slice(4) - +b.slice(4));
-      this.tipBones = { head: bones.head, neck: bones[necks[necks.length - 1]] || bones.spine3, tail: bones[tails[tails.length - 1]] };
+      this.tipBones = { head: bones.head, neck: bones[necks[necks.length - 1]] || bones.spine3, tail: tailEnd(this) || bones[tails[tails.length - 1]] };
       // the snout reaches this far past the head joint (bind pose)
       this.root.updateMatrixWorld(true);
       const hp = this.root.worldToLocal(bones.head.getWorldPosition(new Vector3()));
@@ -475,7 +461,7 @@ class Dino {
       x: [new Vector3(), new Vector3(), new Vector3()], v: [new Vector3(), new Vector3(), new Vector3()],
       pv: new Vector3(), pp: this.root.position.clone(), legs: null, kick: 0,
     });
-    const ws = this._skinWS ??= this.skinMesh?.getWorldScale(new Vector3()).x || this.model.scale.x;
+    const ws = this.model.scale.x;
     const Lm = this.info?.length || 6; // the body's length in the bind pose's metres (a hatchling shares its mother's)
     // velocity and acceleration of the body, in metres, in its own frame (x side, y up, z forward)
     const p = this.root.position, vel = _jv.copy(p).sub(J.pp).divideScalar(dt * ws);
@@ -529,19 +515,13 @@ class Dino {
   drinkFx(dt) {
     const mod = this.mod, h = this.headBone;
     if (!h) return;
-    // the extra bow: steered by how far the muzzle still is above the water, through the middle of the sip
-    const sipping = this.currentName === 'drink' && this.current && this.state === 'drinking';
-    const u = sipping ? this.current.time / this.current.getClip().duration : 0;
-    // (measured at the snout's tip, where the skin has one; otherwise the head)
-    const tip = () => mod.weather?.vert(this, this.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1, _kd) || h.getWorldPosition(_kd);
-    if (sipping && u > 0.2 && u < 0.8) {
-      const p = tip(), sy = mod.waterSurface(p.x, p.z) ?? mod.ctx.terrain.height(p.x, p.z);
-      const err = p.y - (sy - 0.005);
-      this.drinkDip = MathUtils.clamp((this.drinkDip || 0) + err * dt * 0.9, 0, 1.2);
-    } else if (!this._peer && !this._tear) this.drinkDip = Math.max(0, (this.drinkDip || 0) - dt * (sipping ? 0.8 : 0.5));
-    if (this.currentName === 'drink') {
-      const p = tip(), sy = mod.waterSurface(p.x, p.z);
-      if (sy != null && p.y < sy + 0.03) {
+    this._atWater = false;
+    if (this.currentName === 'drink' || this._sip>0) {
+      const p = mod.weather?.vert(this, this.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1, _kd) || h.getWorldPosition(_kd);
+      const sy = mod.waterSurface(p.x,p.z);
+      if (sy != null && Math.abs(p.y-sy) < .024*this.k) {
+        this._atWater = true;
+        if (dt > 0 && !(this._chin > 0)) mod.voice.play('drink', p, this.stepSize);
         this._chin = 2.5;
         if ((this._ripT = (this._ripT || 0) - dt) <= 0) {
           this._ripT = 0.3 + rand() * 0.3;
@@ -592,30 +572,51 @@ class Dino {
       if (name === 'roar' || name === 'threat' || name === 'alert') flare = 1;
       U.uFlare.value += (flare - U.uFlare.value) * Math.min(1, dt * 10);
       this.flesh(dt);
+      // A call swells the soft tissue under the throat. Scaling the
+      // first two vertebrae also stretched every joint above them,
+      // kicking a long-necked animal's head forward on each call.
+      if (dt > 0 && (this._callT > 0 || U.uCall.value > 0)) {
+        this._callT = Math.max(0, (this._callT || 0) - dt);
+        const swell = Math.min(.068, (this.info?.length || 6) * .0061) * FLESH;
+        const pulse = swell * (.57 + .43 * Math.sin(t * 17)) * MathUtils.smoothstep(this._callT, 0, .32);
+        U.uCall.value += (pulse - U.uCall.value) * (1 - Math.exp(-20 * dt));
+        if (this._callT === 0 && U.uCall.value < 1e-5) U.uCall.value = 0;
+      }
+      if (this._swallow > 0 && !(this._chew > 0)) {
+        const phase = 1 - this._swallow / .76;
+        const size = Math.min(.098, (this.info?.length || 6) * .0084) * FLESH;
+        swallowFrame(this, size * Math.sin(Math.PI * phase), phase);
+      } else U.uSwallow.value.w = 0;
       // colours through the year (skin.js): the breeding flush in spring, winter's dull coat, a calf's
-      // mottling fading as it grows (over about half an hour)
+      // mottling fading as the horns, tail and frill reach adult proportions
       {
         const le = mod.ctx.modules.life?.env || {};
         this._age = (this._age || 0) + dt;
         const male = this._male ??= rand() < 0.5;
-        U.uColour.value.set((le.spring || 0) * (male ? 1 : 0.65) * (this.parent ? 0 : 1), (le.winter || 0) * 0.85,
-          this.parent ? Math.max(0.15, 1 - this._age / 1800) : 0, 0);
+        const young = this.parent ? 1 - MathUtils.smoothstep(this.k,.22,1) : 0;
+        if (this.sp.id==='triceratops' && this.skinMesh.morphTargetInfluences) this.skinMesh.morphTargetInfluences[0]=young;
+        U.uColour.value.set((le.spring || 0) * (male ? 1 : .65) * (1-young), (le.winter || 0) * .85,
+          young, this.sp.id === 'triceratops' ? young : 0);
       }
       // a full belly (feeding.js), going down slowly as it digests
-      this.full = Math.max(0, (this.full || 0) - dt / 300);
+      this.full ??= 0;
       U.uBelly.value = this.full * (this.info?.length || 6) * 0.012 * FLESH;
       // ambient occlusion reach and hip height (skin.js)
       this._hipBind = Math.max(this._hipBind || 0, this.hipHeight() / this.model.scale.x); // (standing: the highest it gets)
       U.uAOr.value = NO_AO ? 1e-4 : this.height * 0.42;
       U.uHipY.value = NO_AO ? 1e-4 : this._hipBind;
       // the scales' relief, from metres in the bind pose to the view's units
-      if (U.uScaleH.value > 0) U.uScaleH.value = (SCALES[this.sp.id]?.h ?? 0.012) * (this._skinWS ??= this.skinMesh?.getWorldScale(new Vector3()).x || this.model.scale.x);
+      if (U.uScaleH.value > 0) U.uScaleH.value = (SCALES[this.sp.id]?.h ?? 0.012) * this.model.scale.x;
     }
-    // the throat pulses with each call
-    if ((this._callT || 0) > 0) {
-      this._callT -= dt;
-      const k = 1 + 0.08 * Math.sin(t * 17) * Math.min(1, this._callT * 3);
-      for (const b of this.flex.neck.slice(0, 2)) (b.scale.x *= k), (b.scale.y *= k);
+    if (this.closedJaw) {
+      const gap = gape(this.flex.jaw, this.closedJaw, this.sp.id);
+      const browse = this.sp.id === 'brachiosaurus';
+      const open = MathUtils.smoothstep(gap, .02, browse ? .148 : .59);
+      if (this.skinMesh?.morphTargetInfluences) {
+        this.skinMesh.morphTargetInfluences[0] = 1 - MathUtils.smoothstep(gap, browse ? .024 : .009, browse ? .117 : .248);
+      }
+      this.enamel.color.setRGB(.205+.40*open,.16+.35*open,.105+.28*open);
+      this.saliva?.update(dt, this.currentName === 'roar', mod.ctx.camera.position, this.model.scale.x, this.heading, gap);
     }
     let shut = this.state === 'sleep' ? 1 : this.state === 'shelter' ? 0.35 : this.state === 'idle' && (env.night || 0) > 0.4 ? 0.45 : 0;
     if (this.perf?.kind === 'yawn') shut = Math.max(shut, (this._yawnShut || 0) * 0.9);
@@ -623,8 +624,7 @@ class Dino {
     shut = Math.max(shut, (this._calm || 0) * 0.55);
     // eyes narrowed against a strong wind, and a little against the rain
     shut = Math.max(shut, MathUtils.smoothstep(this.windS || 0, 0.5, 1.6) * 0.5, (env.rain || 0) * (this.state === 'shelter' ? 0.1 : 0.25));
-    faceEyes(this, dt, { shut });
-    if (this.saliva) this.saliva.update(dt, this.currentName === 'roar', mod.ctx.camera.position, this.model.scale.x, { x: Math.sin(this.heading), z: Math.cos(this.heading) });
+    faceEyes(this, dt, rand, shut);
   }
 
   // Trunk guard: the routes keep the body clear of every trunk, but steering cuts corners, a turning body
@@ -635,10 +635,12 @@ class Dino {
     const caps = [], byBone = new Map();
     this.root.updateMatrixWorld(true);
     const v = new Vector3(), a = new Vector3(), b = new Vector3();
+    const tip = this.muzzlePoint(_kc);
     this.model.traverse((o) => {
       if (!o.isBone || /claw|finger|eye/i.test(o.name)) return;
-      const kid = o.children.find((c) => c.isBone);
-      const cap = { a: o, b: kid || null, r: 0, d: [], dn: [] };
+      const tail = this.flex.tail.indexOf(o);
+      const kid = tail >= 0 ? (this.flex.tail[tail + 1] || tailEnd(this)) : o.children.find((c) => c.isBone);
+      const cap = { a: o, tail, b: kid || null, cranial:/^(head|jaw|neck)/i.test(o.name), r: 0, d: [], dn: [] };
       caps.push(cap);
       byBone.set(o, cap);
     });
@@ -653,7 +655,13 @@ class Dino {
         if (!cap) continue;
         m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
         cap.a.getWorldPosition(a);
-        if (cap.b) cap.b.getWorldPosition(b);
+        // In the rig the jaw is directly below the skull. Measuring around
+        // that vertical line mistook the whole length of the beak for the
+        // width of the frill, so the animal could not pass between trees.
+        if (tip && /^(head|jaw)$/i.test(cap.a.name)) {
+          cap.muzzle = true;
+          b.copy(a).lerp(tip, .79);
+        } else if (cap.b) cap.b.getWorldPosition(b);
         else b.copy(a);
         cap.d.push(segDist2D(v.x, v.z, a.x, a.z, b.x, b.z));
         cap.dn.push(Math.max(0, Math.min(a.y, b.y) - v.y)); // how far the skin hangs below the bone
@@ -671,27 +679,40 @@ class Dino {
     this._caps = caps.filter((c) => c.r > 0);
   }
 
-  keepOffTrunks() {
+  muzzlePoint(out) {
+    const i = this.skinMesh?.geometry.userData.jtSkin?.snoutIdx;
+    return i >= 0 ? worldPoint(this.skinMesh, i, out) : null;
+  }
+
+  keepOffTrunks(dt) {
     const grid = this.mod.trunkGrid;
     if (!grid) return;
     if (!this._caps) this.buildCapsules();
+    bendTail(this, dt);
     const scale = this.model.scale.x;
     let px = 0, pz = 0;
+    const tip = this.muzzlePoint(_kc);
     for (const c of this._caps) {
-      const a = c.a.getWorldPosition(_ka), b = c.b ? c.b.getWorldPosition(_kb) : _kb.copy(a), r = c.r * scale, down = c.down * scale;
+      const a = c.a.getWorldPosition(_ka), b = c.muzzle && tip ? _kb.copy(a).lerp(tip, .79) : c.b ? c.b.getWorldPosition(_kb) : _kb.copy(a), r = c.r * scale, down = c.down * scale;
       const gx = Math.floor((a.x + b.x) / 1.0), gz = Math.floor((a.z + b.z) / 1.0); // midpoint's 0.5 cell
       for (let di = -1; di <= 1; di++)
         for (let dj = -1; dj <= 1; dj++) {
           const cell = grid.get(gx + di + ',' + (gz + dj));
           if (!cell) continue;
           for (const t of cell) {
+            if (t.kind==='log' && this.height*this.grow>.285 && this.state!=='sleep') continue;
             if (t.kind === 'cycad' && this.sp.tooBig) continue; // stubby: a sauropod straddles them
             // closest point of the segment to the trunk's axis (in plan), and its height
             const ax = a.x + px, az = a.z + pz, bx = b.x + px, bz = b.z + pz;
             const ex = bx - ax, ez = bz - az, L = ex * ex + ez * ez;
             const u = L > 1e-8 ? Math.max(0, Math.min(1, ((t.x - ax) * ex + (t.z - az) * ez) / L)) : 0;
             const cx = ax + ex * u, cz = az + ez * u, cy = a.y + (b.y - a.y) * u;
-            if (cy - Math.max(r, down) > t.crownY) continue; // the belly hangs lower than the bone
+            if (cy - (c.cranial ? down + .01 : Math.max(r, down)) > t.crownY) continue;
+            // A frill and a long beak project sideways much further than
+            // they hang below the skull. Let the neck and muzzle solver
+            // clear low stone tops, retaining the shoulder and trunk guard.
+            if (c.cranial && (t.kind==='boulder'||t.kind==='log') && cy + this.height*this.grow*.33 > t.crownY &&
+                this.sp.id!=='brachiosaurus' && this.state!=='sleep') continue;
             // (the trunk it is rubbing on may press into the skin a little)
             const dx = cx - t.x, dz = cz - t.z, d = Math.hypot(dx, dz), need = t === this.rubTrunk ? t.r + r * 0.6 : t.r + r + 0.012;
             if (d >= need) continue;
@@ -705,7 +726,7 @@ class Dino {
     if (!this.sp.den)
       for (const B of this.mod.solidBoxes || []) {
         for (const c of this._caps) {
-          const a = c.a.getWorldPosition(_ka), b = c.b ? c.b.getWorldPosition(_kb) : _kb.copy(a), r = c.r * scale;
+          const a = c.a.getWorldPosition(_ka), b = c.muzzle && tip ? _kb.copy(a).lerp(tip, .79) : c.b ? c.b.getWorldPosition(_kb) : _kb.copy(a), r = c.r * scale;
           for (const u of [0, 0.5, 1]) {
             const x = a.x + (b.x - a.x) * u + px, z = a.z + (b.z - a.z) * u + pz, y = a.y + (b.y - a.y) * u;
             if (y - r > B.top || x < B.x0 - r || x > B.x1 + r || z < B.z0 - r || z > B.z1 + r) continue;
@@ -718,13 +739,27 @@ class Dino {
           }
         }
       }
-    if (!px && !pz) return;
+    _kd.set(px,0,pz);
+    bankPressure(this,_kd,dt);
+    tailPressure(this,_kd);
+    if (!this.swimming && !this._emerging && !this._tear && !this.crossingBank &&
+        !(this.supportUntil > this.mod.clock) && this._edgeCell == null && this.currentName !== 'rest')
+      this.feet.clearSteps(_kd,this.heading);
+    this.mod.nest?.keepClear(this, _kd);
+    px=_kd.x; pz=_kd.z;
+    if (!px && !pz) { this._pressTime = 0; return; }
     const m = Math.hypot(px, pz), walking = this.state === 'walk' || this.state === 'flee' || this.state === 'hunt' || this.state === 'circle';
-    const cap = walking ? 0.03 : 0.012;
+    this._pressTime = (this._pressTime || 0) + dt;
+    if (walking && this._pressTime > 1.05 && m > .002) {
+      this._pressTime = 0;
+      this._wall = { x:px/m, z:pz/m, until:this.mod.clock + 1.35 };
+    }
+    const cap = Math.min(.04,dt*(walking ? Math.min(.33, .12 + this.speed * .67) : .105));
     if (m > cap) (px *= cap / m), (pz *= cap / m);
-    // standing and being pressed off something: take a step away rather than slide
-    if (!walking && !/^(sleep|perform|standoff|drinking|wading|soak)$/.test(this.state) && !this.parent && !this._tear && !this._eating && !this._peer && !this._lean) {
-      this._pressed = (this._pressed || 0) + m;
+    // Social scenes have their own approach, recoil and exit. An idle
+    // detour here would interrupt a warning sweep during the turn.
+    if (!walking && !/^(sleep|perform|standoff|drinking|wading|soak|social)$/.test(this.state) && !this.parent && !this._tear && !this._eating && !this.turnThen?.greens && !this._peer && !this._lean) {
+      this._pressed = (this._pressed || 0) + Math.min(m,cap);
       if (this._pressed > 0.03 * this.length) {
         this._pressed = 0;
         const t = this.layer.nearestOpen(this.pos.x + (px / m) * this.length * 0.25, this.pos.z + (pz / m) * this.length * 0.25);
@@ -745,15 +780,32 @@ class Dino {
 
   goDen() {
     const d = this.mod.den;
-    if (!this.goTo(d.inside.x, d.inside.z, () => {
+    // Leave room under the arch for the whole sweep of the snout and
+    // the balancing tail as the animal turns to face outwards.
+    if (!this.goTo(d.inside.x, d.z + d.hz * .079, () => {
       this.state = 'turn';
+      this.turnThen = () => settle(this,1.2);
       this.turnTo = 0; // face +z: out of the mouth, towards the glass
     })) this.timer = 2;
   }
 
   oneShot(name, fade = 0.4) {
+    if (this._emerging > 0) return false;
     const a = this.actions[name];
     if (!a) return false;
+    if(name==='graze' && !this._eating && !this._forage) {
+      const r=this.length*this.grow*.5;
+      const x=this.pos.x+r*Math.sin(this.heading), z=this.pos.z+r*Math.cos(this.heading);
+      const clutch = this.mod.nest?.site;
+      if (clutch && Math.hypot(x - clutch.x, z - clutch.z) < .34) {
+        this.rest(.6);
+        return false;
+      }
+      if(this.swimming || (this.mod.waterSurface(x,z) ?? -9) > this.mod.ctx.terrain.height(x,z)+.014*this.k){
+        this.rest(.4);
+        return false;
+      }
+    }
     const snd = this.sp.sounds?.[name];
     if (snd) this.mod.voice.play(snd, this.root.position, this.stepSize);
     if (name === 'roar' && this.sp.predator) this.mod.roared(this);
@@ -764,12 +816,28 @@ class Dino {
   }
 
   rest(fade = 0.6) {
+    this.bedTrip = null;
     this.state = 'idle';
+    this._drive=0;
+    this.speed=0;
     this.play('idle', fade);
     this.timer = 2 + rand() * 5;
   }
 
   update(dt, env) {
+    // A still frame freezes the solved feet and flexed neck too. Running the
+    // mixer alone would replace them with the uncorrected studio pose.
+    if (dt <= 0) {
+      if (!this._pose) {
+        this._env = env;
+        this.place();
+        this.mixer.update(0);
+        this.snapPose();
+        if(!this.swimming)this.feet.update(0,{plant:true,initial:true});
+        this.skinFrame(0);
+      }
+      return;
+    }
     this.timer -= dt;
     this._env = env;
     const mod = this.mod;
@@ -808,6 +876,9 @@ class Dino {
       this.windV = mod.weather.windAt(this.pos.x, this.pos.z, 0.3);
       this.windS = Math.hypot(this.windV.x, this.windV.z);
     }
+    // A hatchling needs its feet under it before it can follow, bolt or
+    // bed down. It still feels the weather, looks around and hears alarms.
+    if(this._emerging > 0) return this.finish(dt);
     // a lightning strike close by: flinch and run from it
     const bolt = mod.bolt;
     if (bolt && bolt.t > (this.lastBolt || 0) && this.state !== 'sleep') {
@@ -827,7 +898,8 @@ class Dino {
     if (!this.sp.predator && mod.predator && this.state !== 'flee' && this.state !== 'sleep' && this.state !== 'standoff' && !this.rally) {
       const p = mod.predator.pos;
       const dd = Math.hypot(p.x - this.pos.x, p.z - this.pos.z);
-      const charging = mod.predator.state === 'hunt' && mod.predator.prey === this;
+      const aware = mod.ecology?.alerted(this) || dd<.88;
+      const charging = mod.predator.state === 'hunt' && mod.predator.prey === this && !mod.predator._stalk;
       // a sleeping predator is left alone; one lying in the stream is given less room; and after running
       // off, an animal settles a few seconds before it bolts again (unless charged, or very close)
       const asleep = mod.predator.state === 'sleep', lying = mod.predator.state === 'soak';
@@ -839,8 +911,8 @@ class Dino {
           this.watchT = performance.now() + 20000;
           this.oneShot('alert');
         }
-      } else if (!asleep && ((dd < (lying ? 1.0 : 1.6) && (settled || dd < 0.9)) || (charging && dd < 2.6)) && !night) {
-        if (charging && this.sp.standsGround && this.actions.threat && rand() < this.sp.standsGround) {
+      } else if (!asleep && aware && ((dd < (lying ? 1 : 1.78 - (this.mind?.bold || 0)*.43) && (settled || dd < .9)) || (charging && dd < 2.6)) && !night && !(this._coverUntil>mod.clock)) {
+        if (charging && this.sp.standsGround && this.actions.threat && rand() < this.sp.standsGround*.55+(this.mind?.bold||0)*.41) {
           // face the predator and present the horns: a standoff (see Dinosaurs.standoff)
           this.heading = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
           mod.standoff(this, mod.predator);
@@ -850,7 +922,7 @@ class Dino {
         const k = 2.5 / Math.max(dd, 0.01);
         const t = this.layer.nearestOpen(this.pos.x + ax * k, this.pos.z + az * k);
         if (t && this.goTo(t.x, t.z, null, 'run')) (this.state = 'flee'), (this._fledAt = mod.clock || 0);
-      } else if (dd < 3 && this.state === 'idle' && this.actions.alert && rand() < dt * 0.3) this.oneShot('alert');
+      } else if (!asleep && aware && dd < 3 && this.state === 'idle' && this.actions.alert && rand() < dt * 0.3) this.oneShot('alert');
     }
     switch (this.state) {
       case 'standoff': {
@@ -891,12 +963,12 @@ class Dino {
         if ((this._wadeT -= dt) <= 0) {
           this._wadeT = 2.5 + rand() * 3;
           if (this.currentName === 'drink') this.play('idle', 0.6);
-          else if (rand() < 0.35 && this.actions.drink) this.play('drink', 0.6);
+          else if (rand() < 0.35 && this.actions.drink && faceWater(this,this.heading)===this.heading) this.play('drink', 0.6);
           else {
             const sy = mod.waterSurface(this.pos.x, this.pos.z), fw = this.length * 0.3;
             if (sy != null) {
               mod.effects.splash(this.pos.x + Math.sin(this.heading) * fw, this.pos.z + Math.cos(this.heading) * fw, sy, Math.min(1.2, 0.4 + this.length * 0.25));
-              mod.voice.play('step', this.root.position, this.stepSize * 1.2, 'water');
+              mod.voice.play('step', this.root.position, this.stepSize * 1.2, 'water', this);
             }
             this._flinch = 0.2;
           }
@@ -919,14 +991,16 @@ class Dino {
         this.huntStep(dt);
         break;
       case 'idle':
+        // Finish chewing before turning downhill to sleep, even if the
+        // last sprig is enough to fill the animal up.
+        if (this._greens || this._sprig || this._tear || this._mouthful || this._chew > 0 || this._swallow > 0) break;
         if (this.parent) {
           // they sleep when she sleeps, curled up at her side
           if (this.parent.state === 'sleep' && this.actions.rest) {
-            this.state = 'sleep';
-            this.play('rest', 1.2);
+            settle(this,1.2);
             break;
           }
-          if (this.timer <= 0 || this.parent.state === 'flee') this.follow();
+          if ((this.timer <= 0 || this.parent.state === 'flee') && !mod.ecology.young(this)) this.follow();
           break;
         }
         if (this.guarding && this.timer <= 0) {
@@ -954,9 +1028,7 @@ class Dino {
         // a big meal: lie down and sleep it off
         if ((this.full || 0) > 0.85 && !this._napped && !this.parent) {
           this._napped = true;
-          this._napT = 25 + rand() * 20;
-          this.state = 'sleep';
-          this.play('rest', 1.5);
+          settle(this,1.5,25+rand()*20);
           break;
         }
         if ((this.full || 0) < 0.3) this._napped = false;
@@ -981,10 +1053,7 @@ class Dino {
         if (night && this.sp.herd && !this.parent && !this._huddled) {
           this._huddled = true;
           const spot = mod.huddleSpot(this);
-          const sleep = () => {
-            this.state = 'sleep';
-            this.play('rest', 1.5);
-          };
+          const sleep = () => settle(this,1.5);
           if (spot && Math.hypot(spot.x - this.pos.x, spot.z - this.pos.z) > 0.2 && this.goTo(spot.x, spot.z, () => {
             this.turnTo = spot.face;
             this.turnThen = sleep;
@@ -992,13 +1061,12 @@ class Dino {
           })) break;
         }
         if (night || (this.sp.den && (env.storm > 0.6 || env.rain > 0.35))) {
-          this.state = 'sleep';
-          this.play('rest', 1.5);
+          settle(this,1.5);
           break;
         }
         // in a gale they mostly hunker down where they are rather than wander about
         if (this.timer <= 0 && (this.windS || 0) > 0.75 && rand() < 0.6) this.timer = 4 + rand() * 5;
-        if (this.timer <= 0) this.act(this.chooseAct());
+        if (this.timer <= 0 && !mod.ecology.decide(this)) this.act(this.chooseAct());
         break;
       case 'oneshot':
         if (this.timer <= 0) this.rest(0.6);
@@ -1006,6 +1074,7 @@ class Dino {
       case 'drinking':
         // sip, lift the head a moment (water running off the chin), sip again
         if (this.timer <= 0) {
+          if(this.sp.predator){this.rest(.65); break;}
           if (this.currentName === 'drink') {
             // a sip done: the last, or the head comes up a moment
             if (--this.sips <= 0) {
@@ -1029,6 +1098,13 @@ class Dino {
         }
         break;
       case 'sleep':
+        if (flooded(this)) {
+          const remaining=Math.max(0,this._napT||0);
+          this._napT=0;
+          this.rest(.6);
+          settle(this,1.2,remaining);
+          break;
+        }
         if (this._napT > 0) {
           if ((this._napT -= dt) <= 0) this.rest(1.2);
           break;
@@ -1068,8 +1144,8 @@ class Dino {
             this.rest(0.6);
             this.timer = 5 + rand() * 6;
           } else {
-            this.state = 'sleep';
-            this.play('rest', 1.2);
+            this.rest(.5);
+            settle(this,1.2);
           }
         }
         break;
@@ -1077,7 +1153,7 @@ class Dino {
       case 'walk':
       case 'flee':
         // a hatchling keeps re-aiming at its mother as she moves
-        if (this.parent && (this.replanT = (this.replanT ?? 1) - dt) <= 0) {
+        if (this.parent && !this.then?.greens && !(this.then && this.then===this.bedTrip && this.parent.state==='sleep') && !(this._coverUntil>mod.clock) && (this.replanT = (this.replanT ?? 1) - dt) <= 0) {
           this.replanT = 1.2;
           this.follow();
           if (this.state !== 'walk' && this.state !== 'flee') break;
@@ -1085,7 +1161,6 @@ class Dino {
         this.walkStep(dt);
         break;
     }
-    this.drinkFx(dt);
     this.finish(dt);
   }
 
@@ -1093,8 +1168,10 @@ class Dino {
   follow() {
     const m = this.parent;
     const side = this.followSide ?? (this.followSide = (rand() < 0.5 ? -1 : 1) * (0.5 + rand() * 0.9));
-    const a = m.heading + Math.PI + side;
-    const r = m.length * 0.45 + 0.08;
+    const threat = this.mind?.lastDanger;
+    const shelter = threat && this.mod.clock-threat.t<4 && this.mind.alert>.35;
+    const a = shelter ? Math.atan2(m.pos.x-threat.x,m.pos.z-threat.z)+side*.64 : m.heading + Math.PI + side;
+    const r = m.length * 0.45 + 0.08 + Math.max(0,this.k-.22)*.9 + (this.cohort===2?.18:0);
     const tx = m.pos.x + Math.sin(a) * r, tz = m.pos.z + Math.cos(a) * r;
     const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
     if (d < 0.2) {
@@ -1189,7 +1266,7 @@ class Dino {
 
   // cropping fronds: a bite every second or so through the middle of the browse
   crop(dt) {
-    if (this.currentName !== 'browse' || this.cropT === undefined) return;
+    if (this._greens || this.currentName !== 'browse' || this.cropT === undefined) return;
     this.cropT -= dt;
     const a = this.current, d = a.getClip().duration;
     if (this.cropT <= 0 && a.time > 1.5 && a.time < d - 1.5) {
@@ -1216,7 +1293,8 @@ class Dino {
     if (!this._pose) {
       const set = new Set([...this.flex.spine, ...this.flex.neck, ...this.flex.tail]);
       if (this.flex.head) set.add(this.flex.head);
-      for (const L of this.feet.legs) set.add(L.a).add(L.b).add(L.c);
+      if (this.flex.jaw) set.add(this.flex.jaw);
+      for (const L of this.feet.legs) set.add(L.a).add(L.b).add(L.c).add(L.contact);
       if (this.feet.chest) {
         set.add(this.feet.chest);
         for (const c of this.feet.chestKids) set.add(c);
@@ -1230,43 +1308,73 @@ class Dino {
   }
 
   finish(dt) {
-    if (this.grow < 1) {
+    if (this.grow < 1 && !this.birth) {
       this.grow = Math.min(1, this.grow + dt / 45);
       this.model.scale.setScalar(S * this.k * this.grow);
     }
-    this.place();
+    // Once the forefeet take the load, pace out of the split shell.
+    // Let the stride set the distance rather than sliding the root.
+    this._firstStep=false;
+    if(this._emerging>0 && this._emerging<1.64 && this.state==='idle') {
+      const t=this._emerging;
+      const pace=MathUtils.smoothstep(1.64-t,0,.33)*MathUtils.smoothstep(t,.08,.35)*1.11*(this.mind?.pace || 1);
+      this._firstStep=pace>.015;
+      this.speed=this.clipSpeed('walk')*pace;
+      this.pos.x+=Math.sin(this.heading)*this.speed*dt;
+      this.pos.z+=Math.cos(this.heading)*this.speed*dt;
+      if(this._firstStep)this.play('walk',.22,pace);
+      else if(t<.12){this.play('idle',.24);this.speed=0;}
+    }
+    settleTurn(this,dt);
+    this.place(dt);
     this.restorePose();
-    this.mixer.update(dt);
+    this.mixClips(dt);
     this.snapPose();
     if (dt > 0) {
       let dh = this.heading - this.prevHeading;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       this.prevHeading = this.heading;
-      const moving = this.state === 'walk' || this.state === 'flee' || this.state === 'hunt';
+      const moving = this._firstStep || this.state === 'walk' || this.state === 'flee' || this.state === 'hunt';
+      const gait = strideWave(this, dt);
       this.flex.update(dt, {
         turnRate: dh / dt,
         speed: moving ? this.speed : 0,
         segLen: this.segLen,
+        grade: (this._pitch || 0) * (gait?.weight || 0),
+        drive: moving ? this._drive || 0 : 0,
+        effort: moving ? Math.min(1, this.speed / (this.clipSpeed('walk') * 2.25)) : 0,
+        relaxed: /^(idle|walk|run)$/.test(this.currentName),
+        searching: this.state === 'hunt' && this.gait !== 'run' || this._inspect > 0,
+        chewing: (this._chew || 0) > 0 || !!this._tear || !!this.perf,
         look: (this._look = this.lookTarget(dt)),
         calm: moving ? 0.35 : this.state === 'sleep' ? 0.15 : 1,
-        gait: this.gaitWave(),
+        gait,
       });
       // feet onto the real ground (not while lying down), and breathing
-      const stepping = (this.state === 'walk' || this.state === 'flee' || this.state === 'hunt') && this.speed > 0.01;
+      const stepping = this._firstStep || (this.state === 'walk' || this.state === 'flee' || this.state === 'hunt') && this.speed > 0.01;
       // the idles sway the body first; the feet are then planted under it
+      this._footGesture = null;
       this.performFrame(dt);
-      this.feet.update(dt, { running: this.currentName === 'run', enabled: this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn, plant: /^(shake|rub|yawn)$/.test(this.perf?.kind || '') });
-      this.keepOffTrunks();
+      if(!(this._emerging>1.69))this.keepOffTrunks(dt);
       this.keepInside();
+      if (this._tear || this._braceMeal) braceMeal(this, dt);
+      if (this._greens || this._fernLean || this._fernDip) leanForLeaf(this, dt);
+      this.feet.update(dt, { running: this.currentName === 'run', enabled: !(this._emerging>1.96) && this.currentName !== 'rest' && !this.swimming, gesture: this._footGesture, moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
+        turning:dh/dt, growth:this.grow, phase:gait?.phase, speed:this.speed, backward:this.current?.timeScale<0 });
+      if (this._tear || this._mouthful) mealPose(this, dt);
+      if (this._greens || this._leafPose) grazePose(this,dt);
+      clearBank(this,dt);
+      clearTail(this,dt);
+      if (this._tear && this.state === 'idle') this.mod.feeding.contact(this, dt);
+      if (this._piece) carryPortion(this, dt);
+      if (this._greens) cropLeaf(this,dt);
+      if (this._sprig) chewLeaf(this,dt);
+      this.drinkFx(dt);
       this.skinFrame(dt);
     }
     this.crop(dt);
     this.waterTouch(dt);
     this.vocalize(dt);
-    if (this.eyes) {
-      const night = this.mod.ctx.modules.life?.env?.night ?? 0;
-      for (const m of this.eyes) m.emissiveIntensity = 0.35 * night;
-    }
     this.sounds(dt);
   }
 
@@ -1327,20 +1435,6 @@ class Dino {
       const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
       W.ripple(this.pos.x + fx * this.length * 0.2, this.pos.z + fz * this.length * 0.2, Math.min(0.2, this.length * 0.08), 0.8);
     }
-    if (this.currentName === 'drink' && this.headBone && this.wakeT <= 0) {
-      this.wakeT = 1.1 + rand() * 0.8;
-      const p = this.headBone.getWorldPosition(_kd);
-      W.ripple(p.x, p.z, 0.03, 0.6);
-    }
-  }
-
-  // the stride phase of the walk or run clip, for the trunk's sideways swing (heavier animals swing less)
-  gaitWave() {
-    const a = this.current, name = this.currentName;
-    if (!a || (name !== 'walk' && name !== 'run') || this.sp.flyer) return null;
-    const d = a.getClip().duration;
-    const amp = (this.sp.gaitSwing ?? 0.075) * Math.min(1, this.speed / Math.max(0.01, this.clipSpeed('walk')) + 0.3);
-    return { phase: (a.time % d) / d, amp: amp * (name === 'run' ? 0.6 : 1) };
   }
 
   // what the animal is watching: the hunter for prey, the prey for the hunter, otherwise now and
@@ -1348,14 +1442,46 @@ class Dino {
   lookTarget(dt) {
     const mod = this.mod;
     let tgt = null;
+    if (this._greens) return {yaw:0,pitch:0};
+    if (this._tear || this._mouthful) return { yaw: 0, pitch: 0.042 };
+    // In a greeting, keep the gaze on the partner. The final bow is
+    // solved against the moving beaks after the gait and neck poses.
+    if(this.soc?.cast && this.state==='social'){
+      const other=this.soc.cast.find(d=>d!==this);
+      if(other) {
+        const a=Math.atan2(other.pos.x-this.pos.x,other.pos.z-this.pos.z)-this.heading;
+        return {yaw:MathUtils.clamp(Math.atan2(Math.sin(a),Math.cos(a)),-.34,.34),pitch:0};
+      }
+    }
     // browsing a lower crown: the neck bows down into it
     if (this.currentName === 'browse' && this.browseDip) return { yaw: 0, pitch: this.browseDip, maxPitch: 1.2 };
-    if (this.state === 'sleep' || this.state === 'oneshot') return null;
+    if (this.state === 'sleep' || this.state === 'oneshot' || this.state==='drinking' || this.currentName==='drink') return null;
+    if (this.sp.den && (this.state === 'walk' || this.state === 'turn')) {
+      const den = mod.den;
+      if (Math.abs(this.pos.x-den.x) < den.hx && this.pos.z < den.mouth.z + .4) {
+        // Duck under the arch, carrying the gaze into the turn rather
+        // than looking sideways at a passing animal through the wall.
+        const inside = MathUtils.smoothstep(den.mouth.z + .4 - this.pos.z, 0, .86);
+        const turn = this.state === 'turn' ? Math.atan2(Math.sin(this.turnTo-this.heading), Math.cos(this.turnTo-this.heading)) : 0;
+        return { yaw: MathUtils.clamp(turn, -.32,.32), pitch: inside * (.1 + .32 * MathUtils.smoothstep(.78-Math.cos(this.heading),0,1)) };
+      }
+    }
+    if(this.aisle?.until>mod.clock && (this.state==='walk'||this.state==='flee'))return {yaw:this.aisle.look,pitch:-.065};
     if (this.sp.predator && (this.prey || this.foe)) tgt = this.prey || this.foe;
     else if (!this.sp.predator && mod.predator) {
       const p = mod.predator;
-      if (Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 3.2 && p.state !== 'sleep') tgt = p;
+      if (mod.ecology?.alerted(this) && Math.hypot(p.pos.x-this.pos.x,p.pos.z-this.pos.z)<3.2 && p.state!=='sleep') tgt=p;
     }
+    const approaching = this.state === 'walk' || this.state === 'flee';
+    if (!tgt && approaching) {
+      const offered = mod.feeding?.foods.find(f => !f.gone && f.eaters.includes(this));
+      if (offered) tgt = { pos: offered.p, height: 0 };
+      else if (this.parent) tgt = this.parent;
+      else if (Math.abs(this._anticipate) > .19) return { yaw: .77 * this._anticipate, pitch: .03 };
+    }
+    if (!tgt && this._focus && this._focus.until > mod.clock) tgt = this._focus;
+    if (!tgt && this.guarding && !this.guarding.done && Math.sin(this.flex.t * .9) > .35)
+      tgt = { pos: this.guarding.site, height: .035 };
     if (!tgt) {
       this.glanceT -= dt;
       if (this.glanceT <= 0) {
@@ -1377,40 +1503,13 @@ class Dino {
     yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
     if (Math.abs(yaw) > 2.2) return null; // behind: it would have to turn round
     const dist = Math.hypot(dx, dz);
-    const dy = (tgt.height || 0) * 0.6 - this.height * 0.6;
+    const dy = (tgt.root?.position.y ?? tgt.pos.y ?? 0) - this.root.position.y +
+      (tgt.height || 0) * .6 - this.height * .6 * this.grow;
     return { yaw, pitch: -Math.atan2(dy, Math.max(dist, 0.2)) * 0.5 };
   }
 
-  // stalk the prey, then charge; give up after a while, or when it stands its ground
   huntStep(dt) {
-    const prey = this.prey;
-    this.huntT -= dt;
-    if (!prey || this.huntT <= 0 || this.deterred) {
-      const near = this.deterred;
-      this.prey = null;
-      this.deterred = null;
-      if (near) this.heading = Math.atan2(near.pos.x - this.pos.x, near.pos.z - this.pos.z);
-      this.speed = 0;
-      this.oneShot('roar', 0.3) || this.rest(0.5);
-      return;
-    }
-    const d = Math.hypot(prey.pos.x - this.pos.x, prey.pos.z - this.pos.z);
-    this.replan -= dt;
-    if (this.replan <= 0 || !this.path) {
-      this.replan = 1.2;
-      const t = this.layer.nearestOpen(prey.pos.x, prey.pos.z);
-      const path = t && this.layer.path(this.pos.x, this.pos.z, t.x, t.z);
-      if (path && path.length > 1) {
-        this.path = path;
-        this.pathIdx = 1;
-      }
-    }
-    if (d < this.length * 0.55) {
-      this.huntT = 0; // caught up: it lunges and roars, the prey bolts
-      return;
-    }
-    this.gait = d < 2.4 ? 'run' : 'walk';
-    if (this.path) this.walkStep(dt, true);
+    this.mod.ecology.hunt(this,dt);
   }
 
   // The predator's half of a standoff: it prowls round the animal standing its ground at a wary distance,
@@ -1492,54 +1591,29 @@ class Dino {
     if (this.current) this.current.timeScale *= 0.8; // a slow, deliberate prowl
   }
 
-  // footfalls synced to the gait clip's contact phases, and the odd idle call
+  // Plant sounds are emitted with the actual ground contact, including turning steps.
   sounds(dt) {
-    const a = this.current;
-    const name = this.currentName;
-    if (a && (name === 'walk' || name === 'run') && this.sp.feet) {
-      const d = a.getClip().duration;
-      const p = (a.time % d) / d;
-      const prev = this._stepPhase ?? p;
-      for (const f of this.sp.feet) {
-        const crossed = prev <= p ? prev < f && f <= p : prev < f || f <= p;
-        if (crossed) this.mod.voice.play('step', this.root.position, this.stepSize * (name === 'run' ? 1.3 : 1), this.mod.surfaceAt(this.pos.x, this.pos.z));
-      }
-      this._stepPhase = p;
-    } else this._stepPhase = undefined;
     if (this.state === 'idle' && this.sp.sounds?.idle && rand() < dt * 0.02)
       this.mod.voice.play(this.sp.sounds.idle, this.root.position, this.stepSize);
   }
 
   act(kind) {
     const mod = this.mod;
+    if (this.leaving) { this.timer=8; return; }
     if (kind === 'wander') {
-      let tx, tz;
-      if (this.sp.herd) {
-        // stay with the herd: aim near the herd's centre
-        const mates = mod.dinos.filter((d) => d.sp.id === this.sp.id && !d.parent);
-        const cx = mates.reduce((a, d) => a + d.pos.x, 0) / mates.length;
-        const cz = mates.reduce((a, d) => a + d.pos.z, 0) / mates.length;
-        const rex = mod.predator, wary = rex && !this.sp.predator && rex.state !== 'sleep';
-        const t = this.layer.randomOpen(rand, (x, z) => this.clearOfGlass(x, z) && Math.hypot(x - cx, z - cz) < 1.6 + rand() * 1.5 && !(wary && Math.hypot(x - rex.pos.x, z - rex.pos.z) < 2.2));
-        (tx = t.x), (tz = t.z);
-      } else {
-        const t = this.layer.randomOpen(rand, (x, z) => {
-          const d = Math.hypot(x - this.pos.x, z - this.pos.z);
-          return d > 1.5 && d < 6 && this.clearOfGlass(x, z);
-        });
-        (tx = t.x), (tz = t.z);
-      }
-      if (!this.goTo(tx, tz, null, !this.sp.noRun && rand() < 0.08 ? 'run' : 'walk')) this.timer = 1;
+      if (!rangeWalk(this, rand)) this.timer = 1;
+    } else if (kind==='graze' && mod.ecology.forage(this)) {
+      return;
     } else if (kind === 'cool') {
       this._cooled = true;
       this.mod.later(240, () => (this._cooled = false)); // not again for a while
       if (!mod.cooling.start(this)) this.act('wander');
     } else if (kind === 'hunt') {
       if ((this.huntCool || 0) > this.mod.clock) return void this.act('wander'); // still smarting from the last standoff
-      const prey = mod.walkers
-        .filter((d) => !d.sp.predator && !d.sp.tooBig && !d.parent && d.state !== 'sleep')
-        .sort((a, b) => Math.hypot(a.pos.x - this.pos.x, a.pos.z - this.pos.z) - Math.hypot(b.pos.x - this.pos.x, b.pos.z - this.pos.z))[0];
+      if(mod.ecology.scavenge(this))return;
+      const prey = mod.ecology.prey(this);
       if (!prey) return void (this.timer = 1);
+      mod.ecology.beginHunt(this,prey);
       this.prey = prey;
       this.state = 'hunt';
       this.huntT = 16 + rand() * 8;
@@ -1549,20 +1623,31 @@ class Dino {
     } else if (kind === 'drink') {
       // the Brachiosaurus goes down to the pool itself and drinks long, sip after sip
       const big = this.sp.tooBig && this.actions.drink;
-      const shore = mod.shore(this, big);
+      const shore = mod.shore(this);
       const drink = () => {
-        if (!big) return this.oneShot(this.actions.drink ? 'drink' : 'sniff');
+        const face=faceWater(this,this.heading);
+        if (face==null || Math.abs(Math.atan2(Math.sin(face-this.heading), Math.cos(face-this.heading)))>.72) return this.rest(.5);
+        if (this.sp.predator) {
+          this.state='drinking';
+          this.play('idle',.5);
+          this.timer=5.2;
+          return;
+        }
+        if (!big) return this.oneShot('drink',.6);
         this.sips = 3 + Math.floor(rand() * 2);
         this.oneShot('drink', 0.6);
         this.state = 'drinking';
       };
       // on arrival, turn to face the water, then drink
       const faceIt = () => {
-        this.turnTo = shore.face;
+        const face=faceWater(this,shore.face);
+        if (face==null) return this.rest(.5);
+        this.turnTo = face;
         this.turnThen = drink;
         this.state = 'turn';
       };
-      if (!shore || !this.goTo(shore.x, shore.z, faceIt)) this.timer = 1;
+      if (shore && Math.hypot(this.pos.x-shore.x,this.pos.z-shore.z)<.18) faceIt();
+      else if (!shore || !this.goTo(shore.x, shore.z, faceIt)) this.timer = 1;
     } else if (kind === 'rub') {
       // to the nearest trunk, flank to it
       const t = (this.mod.trunks || []).filter((t) => t.kind !== 'stand' && t.kind !== 'cabin' && t.kind !== 'cycad' && Math.hypot(t.x - this.pos.x, t.z - this.pos.z) < 6)
@@ -1608,7 +1693,7 @@ class Dino {
         const d = Math.hypot(x - this.pos.x, z - this.pos.z);
         if (!best || d < best.d) best = { li, i, d };
       }));
-      if (!best || best.d > 3.5) return false;
+      if (!best || best.d > 1.37) return false;
       const line = lines[best.li];
       let dir = rand() < 0.5 ? 1 : -1;
       if (best.i + dir < 0 || best.i + dir >= line.length) dir = -dir;
@@ -1629,7 +1714,15 @@ class Dino {
         const mates = this.mod.dinos.filter((d) => d !== this && d.sp.id === this.sp.id && !d.parent);
         mates.forEach((m, k) =>
           this.mod.later((k + 1) * (2.2 + rand() * 0.8), () => {
-            if ((m.state === 'idle' || m.state === 'walk') && !m.guarding) m.walkTrail(pts);
+            if (
+              m.state === 'idle' &&
+              !m.guarding &&
+              !m._eating &&
+              !m._sprig &&
+              !m.soc &&
+              Math.hypot(m.pos.x - pts[0].x, m.pos.z - pts[0].z) < 1.84
+            )
+              m.walkTrail(pts);
           }));
       }
     }
@@ -1713,8 +1806,48 @@ class Dino {
 
   // the motion of each, layered on the pose after the bends and feet (bones are restored each frame)
   performFrame(dt) {
-    // drinking: the neck bows on down from its base until the muzzle meets the water (the clip alone
-    // stops short for the long-necked), the head tipped back up a little to keep the muzzle level
+    const low=this.state==='hunt' && this._stalk;
+    this._crouch=(this._crouch||0)+((low?1:0)-(this._crouch||0))*(1-Math.exp(-dt*3.8));
+    if(this._crouch>.001) {
+      this.root.position.y-=this.height*.043*this._crouch;
+      this.turnBone(this.flex.spine[0],'x',.085*this._crouch);
+      this.turnBone(this.flex.neck[0],'x',.12*this._crouch);
+      this.turnBone(this.flex.head,'x',-.155*this._crouch);
+      this.turnBone(this.flex.tail[0],'x',.09*this._crouch);
+    }
+    if (this.parent) {
+      const young = 1 - MathUtils.smoothstep(this.k,.22,1);
+      this.headBone?.scale.multiplyScalar(1 + .085 * young);
+      this.flex.tail[0]?.scale.multiplyScalar(1 - .15 * young);
+    }
+    // Push up from the shell, steady the head, then shake the last fragments free.
+    if (this._emerging > 0) {
+      this._emerging=Math.max(0,this._emerging-dt);
+      const t=1-this._emerging/2.55;
+      // The calf unfolds from its side. The frill comes through the lid
+      // first, with the tail easing out of a curl behind it. Bring the
+      // feet down onto the bedding before the final push into a stance.
+      const curl=1-MathUtils.smoothstep(t,.034,.37);
+      const knee=1-MathUtils.smoothstep(t,.075,.236);
+      const push=1-MathUtils.smoothstep(t,.17,.55);
+      const side=this._eggSide||1;
+      const height=this.height*this.grow;
+      this.root.position.y+=.018*knee-height*.17*push;
+      this.root.rotation.z+=side*(.19*curl+.09*Math.sin(13*t)*(1-t));
+      for(const limb of this.feet.legs) {
+        this.turnBone(limb.a,'x',-limb.knee*.76*knee);
+        this.turnBone(limb.b,'x',limb.knee*1.12*knee);
+      }
+      for(const bone of this.flex.spine)this.turnBone(bone,'y',.18*side*curl);
+      for(const bone of this.flex.tail)this.turnBone(bone,'y',-2.53*side*curl/this.flex.tail.length);
+      this.turnBone(this.flex.neck[0],'x',-.47*curl);
+      this.turnBone(this.flex.neck[0],'y',.48*side*curl);
+      this.turnBone(this.headBone,'x',push*.17-.32*Math.sin(Math.PI*MathUtils.smoothstep(t,.06,.54)));
+      this.turnBone(this.headBone,'y',.16*Math.sin(t*41)*Math.sin(Math.PI*MathUtils.smoothstep(t,.58,.92)));
+      this.turnBone(this.flex.jaw,'x',.21*Math.sin(Math.PI*MathUtils.smoothstep(t,.2,.63)));
+    }
+    sipPose(this,dt);
+    // Leaning in to inspect an offered hand uses the same neck chain.
     if ((this.drinkDip || 0) > 0.005 && this.flex.neck.length) {
       const n = this.flex.neck, dip = this.drinkDip;
       this.turnBone(n[0], 'x', dip * 0.55);
@@ -1722,29 +1855,20 @@ class Dino {
       if (n[2]) this.turnBone(n[2], 'x', dip * 0.15);
       this.turnBone(this.headBone, 'x', -dip * 0.35);
     }
-    // eating (feeding.js): the jaw working between bites; tearing meat, the head wrenched side to side
-    if ((this._chew || 0) > 0 || this._tear) {
-      const B = this._pfb || (this._pfb = (() => { const b = {}; this.model.traverse((o) => o.isBone && (b[o.name] = o)); return b; })());
+    // The jaw closes on the bite, then gradually starts chewing.
+    if (this._chew > 0) {
       this._ct = (this._ct || 0) + dt;
-      if (this._chew > 0) {
-        this._chew -= dt;
-        const k = Math.min(1, this._chew / 0.4);
-        this.turnBone(B.jaw, 'x', (0.12 + 0.1 * Math.sin(this._ct * 13)) * k);
-        this.turnBone(B.head, 'x', 0.04 * Math.sin(this._ct * 13 + 1) * k);
-      }
-      const R = this._tear;
-      if (R?.bow > 0) {
-        // stooped to the meat: back tipped forward, neck down, head down to it
-        this.flex.spine.forEach((b) => this.turnBone(b, 'x', 0.1 * R.bow));
-        this.flex.neck.forEach((b) => this.turnBone(b, 'x', 0.32 * R.bow));
-        this.turnBone(B.head, 'x', 0.2 * R.bow);
-      }
-      if (R?.shake > 0) {
-        const k = Math.min(1, R.shake / 0.25);
-        this.turnBone(B.head, 'y', 0.35 * Math.sin(this._ct * 16) * k);
-        this.turnBone(B.jaw, 'x', 0.35 * k);
-        if (this.flex.neck[0]) this.turnBone(this.flex.neck[0], 'x', -0.12 * k);
-      }
+      this._chew -= dt;
+      const k = MathUtils.smoothstep(this._chew, 0, 0.4) * MathUtils.smoothstep(1.6 - this._chew, 0, 0.16);
+      this.turnBone(this.flex.jaw, 'x', (0.12 + 0.1 * Math.sin(this._ct * 13)) * k);
+      this.turnBone(this.headBone, 'x', 0.04 * Math.sin(this._ct * 13 + 1) * k);
+      if (this._chew <= 0 && !this._tear) this._swallow = .76;
+    }
+    // One swallowing motion after the last bite, travelling down the throat.
+    if (this._swallow > 0 && !(this._chew > 0)) {
+      this._swallow = Math.max(0, this._swallow - dt);
+      const t = 1 - this._swallow / .76;
+      this.turnBone(this.flex.head, 'x', -.097 * Math.sin(Math.PI * t));
     }
     // touched (touch.js): a start at a poke; leaning into a stroking hand
     if (this._flinch > 0) this.root.position.y += Math.sin((this._flinch / 0.35) * Math.PI) * this.height * 0.06;
@@ -1777,24 +1901,9 @@ class Dino {
     if (P.kind === 'stamp') {
       // a forefoot lifted high and slammed down: dust, a thud, the ground shaking a little
       const u = t / P.len, L = P.side > 0, up = Math.sin(Math.PI * Math.min(1, u / 0.55)) * (u < 0.55 ? 1 : 0);
-      const ua = B[L ? 'upperarmL' : 'upperarmR'], fa = B[L ? 'forearmL' : 'forearmR'];
-      turn(ua, 'x', -0.75 * up);
-      turn(fa, 'x', 0.9 * up);
+      this._footGesture = { stamp: true, bone: L ? 'upperarmL' : 'upperarmR', lift: 0.22 * up, forward: 0.162 * up, out: 0.032 * up };
       fx.spine.forEach((b) => turn(b, 'z', (L ? -1 : 1) * 0.04 * up));
       turn(B.head, 'x', 0.18 * Math.sin(Math.PI * u)); // horns dipped
-      if (!P.hit && u > 0.58) {
-        P.hit = true;
-        const foot = (fa || ua)?.getWorldPosition(_kd);
-        if (foot) {
-          foot.y = this.mod.ctx.terrain.height(foot.x, foot.z);
-          this.mod.effects.dust(foot, this.length * 0.08);
-          this.mod.effects.dust(foot, this.length * 0.06);
-          this.mod.voice.play('step', this.root.position, this.stepSize * 1.6);
-          const cam = this.mod.ctx.camera.position, dd = cam.distanceTo(foot);
-          if (dd < 6) this.mod.ctx.cameraRig?.shake?.(0.02 * (1 - dd / 6));
-        }
-      }
-      this.root.position.y -= 0.01 * this.k * (u > 0.55 && u < 0.75 ? 1 : 0);
     } else if (P.kind === 'shake') {
       // a wet-dog shake travelling down the body, drops flying off. A long neck (the Brachiosaurus) can't
       // twist bone by bone like a short one: the rolls add up along it into a wild flail. So it shakes
@@ -1861,7 +1970,7 @@ class Dino {
           // mud flung about: dark clods and wet splats, and the squelch of it
           this.mod.effects.bits?.(at, 0x2c1d10, 4);
           this.mod.effects.spray(at, 3, 0.25, at.y - 0.02);
-          if (rand() < 0.5) this.mod.voice.play('step', this.root.position, this.stepSize, 'mud');
+          if (rand() < 0.5) this.mod.voice.play('step', this.root.position, this.stepSize, 'mud', this);
         } else this.mod.effects.dust(at, this.length * 0.09);
       }
       const U = this.skinU;
@@ -1879,11 +1988,14 @@ class Dino {
     } else if (P.kind === 'scratch') {
       // a hind foot swung up and out to scratch the flank in quick strokes, head turned to it, the body
       // leaning onto the other three legs
-      const L = P.side > 0, g = env, th = B[L ? 'thighL' : 'thighR'], sh = B[L ? 'shinL' : 'shinR'];
+      const L = P.side > 0, g = env * env * (3 - 2 * env);
+      this._footGesture = {
+        bone: L ? 'thighL' : 'thighR',
+        lift: (0.448 + 0.057 * Math.sin(t * 20)) * g,
+        forward: (0.256 + 0.052 * Math.cos(t * 20)) * g,
+        out: 0.198 * g,
+      };
       fx.spine.forEach((b) => turn(b, 'z', (L ? -1 : 1) * 0.03 * g));
-      turn(th, 'x', -0.85 * g);
-      turn(th, 'z', (L ? 1 : -1) * 0.35 * g);
-      turn(sh, 'x', (0.9 + 0.3 * Math.sin(t * 20)) * g);
       if (fx.neck[0]) turn(fx.neck[0], 'y', (L ? 1 : -1) * 0.45 * g);
       turn(B.head, 'y', (L ? 1 : -1) * 0.3 * g);
     }
@@ -1915,11 +2027,25 @@ class Dino {
     const d = Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z);
     // steer for a point a little way down the route, not the next waypoint: the animal curves through
     // the route's corners instead of walking straight and pivoting at each one, so its body bends
-    const look = Math.max(0.2, this.length * 0.45);
+    const settling = this.then && (this.then === this.bedTrip || this.then.meat || this.then.greens);
+    const look = settling ? Math.max(.115, Math.min(.32, this.length*.2) + this.speed*.2)
+      : Math.max(.15, Math.min(.62,this.length*.32)+this.speed*.30);
     const last = this.pathIdx >= this.path.length - 1;
     // (the last point counts as reached within a fraction of the body's length: a long animal with a
     // limited turning circle would otherwise orbit a goal close by)
-    if (d < (last ? Math.max(0.06, v * 0.25, this.length * 0.12) : Math.max(0.06, v * 0.25, look * 0.6))) {
+    const stop = this.then?.greens ? Math.max(.012, .027*this.k*this.grow) : this.then?.meat
+      ? 0.062
+      : settling
+        ? Math.max(0.032, Math.min(0.065, v * 0.11))
+        : Math.max(0.035, v * 0.13, this.length * 0.063);
+    const L=this.layer,at=this.pos,next=this.path[this.pathIdx+1];
+    const onGrid=!this._trailWalk && L.walkable(at.x,at.z);
+    const corner=onGrid && !last && d < look && !L.lineClear(at.x,at.z,next.x,next.z,Infinity);
+    // Near a pane the curved approach can finish a little obliquely.
+    // Turn to eat as soon as the working radius is reached.
+    const meal = last && this.then?.meat;
+    const inReach = (meal && besideMeal(this, meal, wp, d)) || (last && this.then?.greens && nearFronds(this, this.then.greens, wp, d));
+    if (inReach || d < (last ? stop+.007 : corner ? .018 : Math.max(.055, v*.25, look*.49))) {
       this.pathIdx++;
       if (this.pathIdx >= this.path.length) {
         if (hunting) return void (this.path = null);
@@ -1936,8 +2062,14 @@ class Dino {
     const pr = this._prog || (this._prog = { idx: -1, best: 0, t: 0, tries: 0 });
     if (pr.idx !== this.pathIdx || pr.path !== this.path) Object.assign(pr, { idx: this.pathIdx, path: this.path, best: d, t: 0 });
     else if (d < pr.best - 0.02) (pr.best = d), (pr.t = 0);
-    else if ((pr.t += dt) > 3) {
+    else if (!waiting(this) && ((pr.t += dt) > (this.sp.tooBig ? 4.5 : 3.6) || this._heldCorner>.95)) {
       const end = this.path[this.path.length - 1], was = this.state, then = this.then;
+      if (then?.meat && !hunting && was === 'walk' && pr.tries > 0) {
+        this.then = null;
+        this.rest(0.46);
+        this.mod.feeding.retry(this, then.meat, end);
+        return;
+      }
       pr.tries = (pr.tries || 0) + 1;
       if (pr.tries > 2 || hunting || !this.goTo(end.x, end.z, then, this.gait)) {
         pr.tries = 0;
@@ -1951,56 +2083,15 @@ class Dino {
       return;
     }
     if (pr.t === 0 && d < 0.1) pr.tries = 0;
-    const c = this.carrot(look);
-    let want = Math.atan2(c.x - this.pos.x, c.z - this.pos.z);
-    // another animal in the way (standing, or coming the other way): veer round it, slowing a little,
-    // rather than walking into it (bodies are also kept apart, Dinosaurs.separate)
-    let avoid = 0, slow = 1;
-    if (!hunting) {
-      const fx = Math.sin(want), fz = Math.cos(want), me = this.bodyRadius(), reach = this.length * 1.1 + 0.2;
-      for (const o of this.mod.walkers) {
-        if (o === this || !o.root.visible || o.sp.flyer || o === this.parent || o.parent === this) continue;
-        const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, ahead = dx * fx + dz * fz;
-        if (ahead <= 0 || ahead > reach + o.length * 0.4) continue;
-        const side = dx * fz - dz * fx, clear = me + o.bodyRadius() + o.length * 0.18 + 0.04;
-        if (Math.abs(side) > clear) continue;
-        if (o.speed > 0.03 && Math.cos(o.heading - this.heading) > 0.5) continue; // going the same way: the queue handles it
-        const k = (1 - Math.abs(side) / clear) * (1 - Math.max(0, ahead - this.length * 0.3) / reach);
-        const turn = (side > 0 ? -1 : 1) * 0.9 * k; // steer away from the side it is on
-        if (Math.abs(turn) > Math.abs(avoid)) avoid = turn;
-        if (this.state !== 'flee') slow = Math.min(slow, 1 - 0.5 * k); // (running for it: no slowing down)
-      }
+    let c = this.carrot(this._heldCorner > 0 || corner ? Math.min(d,look) : look);
+    if(onGrid && !L.lineClear(at.x,at.z,c.x,c.z,Infinity)) c=wp;
+    let want=Math.atan2(c.x-this.pos.x,c.z-this.pos.z);
+    if (this._wall?.until > this.mod.clock && !settling) {
+      const {x,z}=this._wall;
+      const dot=x*Math.sin(want)+z*Math.cos(want);
+      if (dot < .3) want=Math.atan2(Math.sin(want)+x*(.62-dot),Math.cos(want)+z*(.62-dot));
     }
-    want += avoid;
-    let dh = want - this.heading;
-    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-    const turnRate = (gait === 'run' ? 1.4 : 0.9) * Math.min(2, 1.2 / Math.max(this.length, 0.4));
-    // the turn rate itself eases in and out (no instant pivots), which the flex layer reads as a curve
-    const wantRate = MathUtils.clamp(dh * 2.2, -turnRate, turnRate);
-    this.yawRate += (wantRate - this.yawRate) * Math.min(1, dt * 4);
-    this.heading += this.yawRate * dt;
-    const align = Math.max(0.2, Math.cos(Math.min(Math.abs(dh), Math.PI / 2)));
-    // queueing: slow down behind an animal in the way (single file on the trail, a herd bunching up),
-    // rather than walking into its tail
-    let room = 1;
-    if (!this.parent && !hunting && !this.rally && this.state === 'walk') {
-      const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
-      for (const o of this.mod.walkers) {
-        if (o === this || o.parent || o.sp.flyer || o.speed < 0.03) continue; // only behind one that is moving
-        const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, ahead = dx * fx + dz * fz;
-        if (ahead <= 0) continue;
-        const side = Math.abs(dx * fz - dz * fx), wide = ((this.sp.bodyR ?? 0.12) + (o.sp.bodyR ?? 0.12)) * 1.3;
-        if (side > wide) continue;
-        const gap = ahead - (this.length + o.length) * 0.45;
-        room = Math.min(room, MathUtils.clamp(gap / 0.35, 0, 1));
-      }
-    }
-    this.speed += (v * align * room * slow - this.speed) * Math.min(1, dt * 1.5);
-    this.pos.x += Math.sin(this.heading) * this.speed * dt;
-    this.pos.z += Math.cos(this.heading) * this.speed * dt;
-    this.play(gait, 0.5);
-    // the clip's steps match the ground actually covered, down to a slow, careful step
-    if (this.current) this.current.timeScale = Math.max(0.06, this.speed / v) * (this.swimming ? 1.7 : 1); // paddling legs
+    advance(this,dt,want,v,last && !hunting ? Math.max(0,d-stop) : Infinity,hunting);
     if (this.state === 'flee' && this.pathIdx >= this.path.length - 1) this.state = 'walk';
   }
 
@@ -2015,27 +2106,44 @@ class Dino {
     return this._hip0 * this.model.scale.x;
   }
 
-  place() {
+  place(dt=0) {
     const T = this.mod.ctx.terrain;
-    const h = T.height(this.pos.x, this.pos.z);
+    const soil = this.mod.nest?.floor(this.pos.x,this.pos.z) ?? T.height(this.pos.x, this.pos.z);
+    const h = Math.min(soil + this.feet.hipH*.29, this.mod.footing.height(this.pos.x, this.pos.z));
     const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
-    const half = this.length * 0.25;
-    const hf = T.height(this.pos.x + fx * half, this.pos.z + fz * half);
-    const hb = T.height(this.pos.x - fx * half, this.pos.z - fz * half);
-    const pitch = Math.atan2(hb - hf, 2 * half) * 0.6;
-    let y = Math.min(h, (hf + hb) / 2 + 0.002);
+    // Measure the slope under the supports. A tail overhanging a river or a head
+    // browsing above a ledge must not tip the entire animal towards it.
+    const fore=this.feet.legs.length>2?this.feet.frontZ*this.model.scale.x/this.feet.birthScale:this.length*.125;
+    const rear=this.length*(this.feet.legs.length>2?.043:.125);
+    const n=this._emerging || this.parent ? this.mod.nest : null;
+    const hf=n ? n.floor(this.pos.x+fx*fore,this.pos.z+fz*fore) : T.height(this.pos.x+fx*fore,this.pos.z+fz*fore);
+    const hb=n ? n.floor(this.pos.x-fx*rear,this.pos.z-fz*rear) : T.height(this.pos.x-fx*rear,this.pos.z-fz*rear);
+    const bend=this.feet.legs.length>2?.74:.29;
+    const columnar=this.sp.tooBig && this.feet.legs.length===4;
+    const fitted=this.feet.legs.length===4;
+    if(fitted)this.feet.slope(this.pos.x,this.pos.z,fx,fz,dt,columnar);
+    const slope=MathUtils.clamp(Math.atan2(hb-hf,fore+rear)*bend,-.29,.29);
+    const target=columnar?this.feet.grade:fitted?this.feet.grade*.94+slope*.06:slope;
+    const mix=dt>0?1-Math.exp(-8*dt):1;
+    this._pitch=(this._pitch??target)+(target-(this._pitch??target))*mix;
+    const pitch=this._pitch;
+    const floor=MathUtils.clamp((hf*rear+hb*fore)/(fore+rear),h-.032,h+.032);
+    let y=columnar?MathUtils.clamp(this.feet.level,soil-.115,soil+.16):h*.64+floor*.36;
+    if(fitted && !columnar)y+=.81*(MathUtils.clamp(this.feet.level,soil-this.feet.hipH*.22,soil+this.feet.hipH*.34)-y);
     // where the water is deeper than half the legs (a hatchling at a ford), the animal swims: it floats
     // with the water line at mid-leg instead of walking on the bottom with only its back showing
     const sy = this.mod.waterSurface?.(this.pos.x, this.pos.z);
     if (sy != null) {
       const hip = this.hipHeight();
       if (hip > 0 && sy - y > hip * 0.5) {
-        y = sy - hip * 0.5 + 0.004 * Math.sin(performance.now() * 0.006 + this.k * 9); // a gentle bob
+        y = sy - hip * 0.5 + 0.004 * Math.sin((this.mod.clock || 0) * 6 + this.k * 9); // a gentle bob
         this.swimming = true;
       } else this.swimming = false;
     } else this.swimming = false;
-    this.root.position.set(this.pos.x, y, this.pos.z);
-    this.root.rotation.set(pitch, this.heading, 0, 'YXZ');
+    const old=this._floor??y;
+    this._floor=dt>0 && Math.abs(old-y)<.23 ? old+(y-old)*(1-Math.exp(-22*dt)):y;
+    this.root.position.set(this.pos.x, this._floor, this.pos.z);
+    this.root.rotation.set(pitch, this.heading, fitted ? this.feet.crossSlope : 0, 'YXZ');
   }
 }
 
@@ -2059,20 +2167,26 @@ class Flyer {
         o.frustumCulled = false;
       }
     });
-    dress(this);
+    dress(this,idx);
     this.mixer = new AnimationMixer(this.model);
     this.actions = {};
-    for (const clip of gltf.animations) this.actions[clip.name] = this.mixer.clipAction(clip);
+    for (const clip of gltf.animations) this.actions[clip.name] = this.mixer.clipAction(closeCycle(clip));
     const box = mod.ctx.box;
     this.box = box;
-    this.rx = 2.0 + rand() * 1.6;
-    this.rz = 1.2 + rand() * 1.0;
-    this.c = new Vector3((rand() - 0.5) * 2, 0, (rand() - 0.5) * 1.2);
+    // Launch over different slopes. Each flyer follows its own broad
+    // circuit with an overlapping stretch of sky over the pool.
+    this.lane = idx === 0 ? 1 : -1;
+    this.rx = 3.68 + rand() * 1.12;
+    this.rz = 1.67 + rand() * 0.89;
+    this.c = new Vector3(-this.lane * 2.13 + (rand() - 0.5) * 0.83, 0, (rand() - 0.5) * 0.68);
     this.cGoal = this.c.clone();
-    this.a = rand() * Math.PI * 2;
-    this.dir = rand() < 0.5 ? 1 : -1;
+    this.a = (idx === 0 ? 2.44 : 1.1) + (rand() - 0.5) * 0.55;
+    this.dir = this.lane;
+    this.glideT = 1.5 + rand() * 8;
+    this.beat = .46 + rand() * .15;
+    this.velocity = new Vector3();
     this.speed = 0.7 + rand() * 0.15;
-    this.alt = 3.2 + rand() * 0.8;
+    this.alt = 3.46 + this.lane * 0.24 + (rand() - 0.5) * 0.38;
     this.pos = new Vector3();
     this.prev = new Vector3();
     this.retarget = 8 + rand() * 10;
@@ -2086,9 +2200,15 @@ class Flyer {
     this.roll = 0;
     this.pitch = 0;
     this.state = 'fly';
-    this.makeFish();
+    billRig(this);
+    perchRig(this);
+    neckArcs(this);
     this.place(0);
     this.prev.copy(this.pos);
+    const tangent = this.orbit(this.a + this.dir * .01, this.velocity).sub(this.pos);
+    this.heading = Math.atan2(tangent.x, tangent.z);
+    this.root.position.copy(this.pos);
+    this.root.rotation.y = this.heading;
     // glide and flap play together; the flap's weight rises when climbing. Blending the two also
     // narrows the stroke, which suits the slow, soaring flight in the case.
     this.flapW = 0;
@@ -2099,6 +2219,14 @@ class Flyer {
       a.setEffectiveWeight(n === 'glide' ? 1 : 0);
       if (n === 'flap') a.timeScale = 0.55;
     }
+    this.mixer.update(0);
+    // Held glide keys are not re-written on every mixer tick. Restore the
+    // clip's actual pose before layering folding, preening or spring motion.
+    this.clipPose = [];
+    this.model.traverse(b => {
+      if (b.isBone) this.clipPose.push({ b, q:b.quaternion.clone(), s:b.scale.clone() });
+    });
+    settleBill(this,0);
   }
 
   pickPoints() {
@@ -2113,14 +2241,11 @@ class Flyer {
   }
 
   place(dt) {
-    const T = this.mod.ctx.terrain;
     this.orbit(this.a, this.pos);
-    // stay well above the ground and the peaks, below the clouds
-    const ahead = this.orbit(this.a + this.dir * 0.4, new Vector3());
-    const ground = Math.max(T.height(this.pos.x, this.pos.z), T.height(ahead.x, ahead.z));
-    const want = Math.max(this.alt + 0.25 * Math.sin(this.a * 2 + this.dir), ground + 1.0);
-    this.y = this.y === undefined ? want : this.y + (want - this.y) * Math.min(1, dt * 0.6);
+    const want = altitude(this, this.pos, this.a);
+    this.y = this.y === undefined ? want : this.y + (want - this.y) * (1 - Math.exp(-dt * 1.16));
     this.pos.y = this.y;
+    yieldAir(this,dt);
   }
 
   // ------------------------------------------------------------ fishing
@@ -2129,105 +2254,18 @@ class Flyer {
   // water; a level skim along it with the lower beak cutting a wake through the surface; up and away with
   // the catch. The whole route is checked against the terrain before it commits.
   planDive(want = null) {
+    if (this.mod.dinos.some(o => o !== this && ['toPerch','takeoff','rejoin','dive'].includes(o.state))) return false;
     const T = this.mod.ctx.terrain, box = this.box;
-    let target = want ? new Vector3(want.x, 0.07, want.z) : null;
+    const water=this.mod.ctx.modules.water;
+    const level=water?.level??.1;
+    if(!water || this.fishHold || (want?.y==null && water.ice>.87))return false;
+    let target = want ? new Vector3(want.x,want.y??level,want.z) : null;
     for (let i = 0; i < 60 && !target; i++) {
       const x = 0.8 + rand() * 3.8, z = 1.3 + rand() * 1.9;
-      if (T.lakeMask(x, z) > 0.9 && T.height(x, z) < -0.2 && z < box.halfD - 0.6) target = new Vector3(x, 0.07, z);
+      if (T.lakeMask(x, z) > 0.9 && T.height(x, z) < -0.2 && z < box.halfD - 0.6) target = new Vector3(x,level,z);
     }
-    if (!target) return false;
-    const p0 = this.pos.clone();
-    const fwd = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
-    const app = target.clone().sub(p0).setY(0);
-    const dist = app.length();
-    if (dist < 2.4) return false;
-    app.normalize();
-    // the skim: a straight, level run through the target, over open water all the way
-    // (a fish held out over the water: the run passes at the height it is held, to snatch it)
-    const sy = want?.y != null ? want.y + 0.02 : 0.06;
-    const SK = 1.0, s0 = target.clone().addScaledVector(app, -SK / 2).setY(sy), s1 = target.clone().addScaledVector(app, SK / 2).setY(sy);
-    if (want?.y == null) for (const q of [s0, s1, target]) if (T.lakeMask(q.x, q.z) < (want ? 0.4 : 0.9) || T.height(q.x, q.z) > (want ? 0 : -0.12)) return false;
-    const exitDir = app.clone().lerp(fwd, 0.3).normalize();
-    const legs = [
-      [p0, p0.clone().addScaledVector(fwd, dist * 0.35), s0.clone().addScaledVector(app, -1.1).setY(0.28), s0],
-      [s0, s0.clone().addScaledVector(app, SK / 3), s1.clone().addScaledVector(app, -SK / 3), s1],
-      [s1, s1.clone().addScaledVector(exitDir, 0.7).setY(0.12), s1.clone().addScaledVector(exitDir, 1.6).setY(1.1),
-        s1.clone().addScaledVector(exitDir, 2.6).setY(2.3)],
-    ];
-    // the whole route must clear the ground (and, away from the skim, the water) and stay inside the glass
-    const q = new Vector3();
-    const nearSkim = (p) => segDist2D(p.x, p.z, s0.x, s0.z, s1.x, s1.z) < 0.6;
-    for (const L of legs) {
-      for (let i = 1; i < 20; i++) {
-        bez(L, i / 20, q);
-        if (Math.abs(q.x) > box.halfW - 0.7 || Math.abs(q.z) > box.halfD - 0.45) return false;
-        const g = T.height(q.x, q.z);
-        if (q.y < Math.max(g, 0) + (nearSkim(q) ? 0.03 : 0.2)) return false;
-      }
-    }
-    this.dive = { legs, leg: 0, u: 0, target, lens: legs.map((L) => bezLen(L)), wakeT: 0, food: want?.food || null };
-    this.state = 'dive';
-    return true;
-  }
-
-  diveStep(dt) {
-    const D = this.dive;
-    const speed = [1.15, 0.95, 0.85][D.leg];
-    D.u += (dt * speed) / D.lens[D.leg];
-    if (D.u >= 1) {
-      if (D.leg === 0) {
-        // touching down onto the skim: the beak enters the water
-        D.leg = 1;
-        D.u = 0;
-        this.mod.voice.play('splash', D.target, 0.6);
-      } else if (D.leg === 1) {
-        // the snatch: a burst of spray and the fish comes up in the beak
-        D.leg = 2;
-        D.u = 0;
-        const e = D.legs[1][3];
-        this.mod.effects.splash(e.x, e.z, 0, 1);
-        this.mod.voice.play('splash', e, 1);
-        this.catchFish();
-        if (D.food && !D.food.gone) (this.mod.feeding?.finish(D.food), (D.food.g.visible = false));
-      } else {
-        // rejoin the circuit from wherever the climb ended
-        this.state = 'rejoin';
-        this.rejoin = { from: this.pos.clone(), vel: this.pos.clone().sub(this.prev).divideScalar(Math.max(dt, 1e-3)), t: 0 };
-        this.y = this.pos.y;
-        this.dive = null;
-        return;
-      }
-    }
-    bez(D.legs[D.leg], Math.min(1, D.u), this.pos);
-    // skimming: a wake of rings behind the beak, and spray flicked up now and then
-    if (D.leg === 1 && (D.wakeT -= dt) <= 0) {
-      D.wakeT = 0.05;
-      const b = this.headBone ? this.headBone.getWorldPosition(_kd) : this.pos;
-      const water = this.mod.ctx.modules.water;
-      water?.ripple?.(b.x, b.z, 0.045, 1.4);
-      if (rand() < 0.35) this.mod.effects.spray(new Vector3(b.x, 0.02, b.z), 2, 0.25, 0, { x: Math.sin(this.heading) * 0.5, z: Math.cos(this.heading) * 0.5 });
-    }
-  }
-
-  // the fish it carries: made at load (held at zero size) so its shader is compiled before it is needed
-  makeFish() {
-    this.model.traverse((o) => o.isBone && o.name === 'jaw' && (this.headBone = o));
-    if (!this.headBone) return;
-    this.fish = new Mesh(new SphereGeometry(1, 10, 6), new MeshStandardMaterial({ color: 0xc9d4d8, metalness: 0.6, roughness: 0.3 }));
-    this.fish.name = 'pteranodon-fish';
-    this.fish.frustumCulled = false;
-    this.fish.scale.setScalar(1e-5);
-    this.headBone.add(this.fish);
-  }
-
-  catchFish() {
-    if (!this.fish) return;
-    // held crosswise in the beak; the bone is in the model's (scaled) space
-    const k = 1 / S;
-    this.fish.scale.set(0.006 * k, 0.005 * k, 0.022 * k);
-    this.fish.position.set(0, 0.03 * k, 0.05 * k);
-    this.fish.rotation.set(0, Math.PI / 2, 0);
-    this.fishHold = 3.5;
+    if (!target || (want?.y==null && water.iceAt(target.x,target.z)>.48)) return false;
+    return approachFish(this,target,want?.food||null);
   }
 
   // ------------------------------------------------------------ flexible wings
@@ -2236,60 +2274,11 @@ class Flyer {
   // bow, and on the upstroke they trail down and whip through at the top. The stroke's speed also goes
   // to the skin shader, where the membrane bellies against the air (see skin.js).
   wingFlex(dt) {
-    if (dt <= 0) return;
-    const W = this._wf || (this._wf = this.initWings());
-    if (!W) return;
-    const fold = this.perch?.fold || 0, live = 1 - fold;
-    const qr = this.root.getWorldQuaternion(_tq1), qi = _tq2.copy(qr).invert();
-    W.sides.forEach((sd, si) => {
-      sd.shoulder.getWorldPosition(_fa);
-      sd.tip.getWorldPosition(_fb);
-      _fb.sub(_fa).applyQuaternion(qi); // in the body's own frame
-      const elev = Math.atan2(_fb.y, Math.hypot(_fb.x, _fb.z));
-      if (sd.prev === undefined) (sd.prev = elev), (sd.w = 0);
-      const w = (elev - sd.prev) / dt;
-      sd.prev = elev;
-      const acc = MathUtils.clamp((w - sd.w) / dt, -400, 400);
-      sd.w += (w - sd.w) * Math.min(1, dt * 20);
-      let total = 0;
-      for (const j of sd.joints) {
-        // a damped spring for how far this joint's segment is bent (+ = tip up), driven by the stroke
-        // (inertia: it lags the stroke's turnarounds; drag: the air holds it bent against the stroke)
-        const c = 2 * 0.32 * Math.sqrt(j.k);
-        j.v += (-j.k * j.a - c * j.v - acc * j.g - sd.w * j.d) * dt;
-        j.a = MathUtils.clamp(j.a + j.v * dt, -0.45, 0.45);
-        total += j.a;
-        // about the body's long axis: for a wing on the +x side a positive turn lifts its tip
-        _tv.set(0, 0, 1).applyQuaternion(qr).applyQuaternion(j.b.getWorldQuaternion(_tq3).invert());
-        j.b.rotateOnAxis(_tv.normalize(), j.a * sd.sign * live);
-      }
-      sd.bend = total;
-      if (this.skinU) this.skinU.uFlapW.value.setComponent(si, sd.w * live);
-    });
+    flexWings(this,dt);
   }
 
   initWings() {
-    const bones = {};
-    this.model.traverse((o) => o.isBone && (bones[o.name] = o));
-    const sides = [];
-    for (const L of ['L', 'R']) {
-      const chain = ['forearm', 'hand', 'wingfinger1', 'wingfinger2', 'wingfinger3'].map((n) => bones[n + L]);
-      const shoulder = bones['upperarm' + L];
-      if (!shoulder || chain.some((b) => !b)) return null;
-      // which side of the body it lies on (in the body's frame)
-      this.root.updateMatrixWorld(true);
-      const p = chain[4].getWorldPosition(new Vector3()), o = this.root.getWorldPosition(new Vector3());
-      const side = Math.sign(p.sub(o).applyQuaternion(this.root.getWorldQuaternion(new Quaternion()).invert()).x) || 1;
-      // stiffer near the body, softer and more lagging out towards the tip
-      const G = [[260, 0.2, 3], [240, 0.25, 4], [220, 0.3, 5], [200, 0.35, 6], [180, 0.4, 7]];
-      sides.push({
-        shoulder, tip: chain[4], sign: side,
-        joints: chain.map((b, i) => ({ b, q0: b.quaternion.clone(), k: G[i][0], g: G[i][1], d: G[i][2], a: 0, v: 0 })),
-      });
-    }
-    // half the wingspan in the bind pose's metres (for the membrane's billow)
-    if (this.skinU) this.skinU.uSpan.value = Math.max(1, (this.info?.span || 6) * 0.5);
-    return { sides };
+    return prepareWings(this);
   }
 
   // ------------------------------------------------------------ perching
@@ -2298,85 +2287,49 @@ class Flyer {
   // fours as pterosaurs did (the folded wing finger swept back up along the body, the long hand bones as
   // front legs). It preens and looks about, and leaves when its time is up or when something comes close.
   planPerch() {
-    const spots = this.mod.perchSpots().filter((s) => !this.mod.dinos.some((o) => o !== this && o.perch && Math.hypot(o.perch.spot.x - s.x, o.perch.spot.z - s.z) < 0.6));
-    const T = this.mod.ctx.terrain, box = this.box, q = new Vector3();
-    for (let tries = 0; tries < 8 && spots.length; tries++) {
-      const s = spots[Math.floor(rand() * spots.length)];
-      const target = new Vector3(s.x, s.y, s.z), p0 = this.pos.clone();
-      const fwd = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
-      const app = target.clone().sub(p0).setY(0), dist = app.length();
-      if (dist < 1.6 || dist > 7) continue;
-      app.normalize();
-      const L = [p0, p0.clone().addScaledVector(fwd, dist * 0.4), target.clone().addScaledVector(app, -0.9).setY(Math.min(box.topY - 0.7, target.y + 0.55)), target.clone()];
-      let ok = true;
-      for (let i = 1; i < 24 && ok; i++) {
-        bez(L, i / 24, q);
-        if (Math.abs(q.x) > box.halfW - 0.5 || Math.abs(q.z) > box.halfD - 0.35 || q.y > box.topY - 0.3) ok = false;
-        else if (q.distanceTo(target) > 0.45 && q.y < Math.max(T.height(q.x, q.z), 0) + 0.25) ok = false;
-      }
-      if (!ok) continue;
-      this.perch = { spot: s, target, legs: L, u: 0, len: bezLen(L), face: Math.atan2(app.x, app.z), fold: 0 };
-      this.state = 'toPerch';
-      return true;
-    }
-    return false;
+    const plan = landing(this,rand);
+    this.returnPerch = !plan;
+    if (!plan) return false;
+    this.lastPerch = plan.spot;
+    this.airOffset = 0;
+    this.perch = plan;
+    this.state = 'toPerch';
+    return true;
   }
 
   takeOff() {
-    const P = this.perch, box = this.box;
-    let h = this.heading;
-    // leave towards the open middle of the case if facing the glass
-    const t = P.target, ahead = (k) => new Vector3(t.x + Math.sin(h) * k, 0, t.z + Math.cos(h) * k);
-    if (Math.abs(ahead(2.4).x) > box.halfW - 0.8 || Math.abs(ahead(2.4).z) > box.halfD - 0.6) h = Math.atan2(-t.x, -t.z);
-    const f = new Vector3(Math.sin(h), 0, Math.cos(h));
-    P.legs = [t.clone(), t.clone().addScaledVector(f, 0.35).setY(t.y + 0.25), t.clone().addScaledVector(f, 1.5).setY(t.y + 1.0), t.clone().addScaledVector(f, 2.6).setY(Math.min(box.topY - 0.8, Math.max(t.y + 1.2, this.alt - 0.6)))];
+    const P = this.perch;
+    if (this.mod.dinos.some(o => o !== this && ['toPerch','takeoff','rejoin','dive'].includes(o.state))) {
+      P.t = 1;
+      return;
+    }
+    // A second flyer can settle nearby while this one rests. Recheck
+    // the opening over the rock before unfolding both wings.
+    if (P.depart == null && this.mod.dinos.some(o=>o!==this && o.sp.flyer && o.state==='perch')) {
+      const clear=launchLane(this,P.target,this.heading);
+      if(!clear) { P.t=1; return; }
+      P.lane=clear;
+    }
+    const {h,leg} = P.lane;
+    if (Math.abs(Math.atan2(Math.sin(h - this.heading), Math.cos(h - this.heading))) > .045) {
+      P.depart = h;
+      P.t = 0;
+      return;
+    }
+    P.legs = leg;
     P.len = bezLen(P.legs);
     P.u = 0;
     this.heading = h;
     this.state = 'takeoff';
+    this.mod.voice.play('wings', this.root.position);
+    P.from = P.fold;
+    P.spring = 0;
     this.flapT = 2.5;
-    this.mod.voice.play('croak', this.root.position);
+    callFlyer(this);
   }
 
-  // the folded, standing pose: each wing and leg bone turned to point where it should (in the heading's
-  // frame), blended in by w; then the body set down so knuckles and toes rest on the perch
   perchPose(w) {
-    if (w <= 0.001) return;
-    if (!this._pb) {
-      const b = {};
-      this.model.traverse((o) => o.isBone && (b[o.name] = o));
-      const chain = (side, names, dirs) => names.map((n, i) => ({ bone: b[n + side], kid: b[(names[i + 1] || (side === 'L' || side === 'R' ? '' : '')) + side] || b[n + side]?.children.find((c) => c.isBone), dir: dirs[i], sx: side === 'L' ? 1 : -1 }));
-      const arm = ['upperarm', 'forearm', 'hand', 'wingfinger1', 'wingfinger2'];
-      const armD = [[0.45, -0.45, -0.25], [0.15, -0.55, 0.6], [0.05, -0.98, 0.12], [0.12, 0.72, -0.68], [0.05, 0.3, -0.95]];
-      const leg = ['thigh', 'shin', 'meta'];
-      const legD = [[0.2, -0.85, 0.25], [0.08, -0.85, -0.45], [0, -0.25, 1]];
-      this._pb = { list: [...chain('L', arm, armD), ...chain('R', arm, armD), ...chain('L', leg, legD), ...chain('R', leg, legD)].filter((c) => c.bone && c.kid), b };
-    }
-    const h = this.heading, ch = Math.cos(h), sh = Math.sin(h);
-    const a = new Vector3(), c = new Vector3(), d = new Vector3(), qd = new Quaternion(), qw = new Quaternion(), qp = new Quaternion();
-    this.root.updateMatrixWorld(true);
-    for (const L of this._pb.list) {
-      const [x, y, z] = L.dir, X = x * L.sx;
-      d.set(X * ch + z * sh, y, -X * sh + z * ch).normalize();
-      L.bone.getWorldPosition(a);
-      L.kid.getWorldPosition(c);
-      qd.setFromUnitVectors(c.sub(a).normalize(), d);
-      L.bone.getWorldQuaternion(qw);
-      L.bone.parent.getWorldQuaternion(qp);
-      const local = qp.invert().multiply(qd.multiply(qw));
-      L.bone.quaternion.slerp(local, w);
-      L.bone.updateMatrixWorld(true);
-    }
-    // the wing finger and its membrane draw in tight as it folds (the skin can't really collapse, so the
-    // finger is drawn shorter instead)
-    const B = this._pb.b;
-    for (const n of ['wingfinger1L', 'wingfinger1R']) if (B[n]) B[n].scale.setScalar(1 - 0.55 * w);
-    for (const n of ['wingfinger2L', 'wingfinger2R']) if (B[n]) B[n].scale.setScalar(1 - 0.3 * w);
-    this.root.updateMatrixWorld(true);
-    // stand on the perch: the lowest knuckle or toe touches its top
-    let low = Infinity;
-    for (const n of ['wingfinger1L', 'wingfinger1R', 'toeL', 'toeR']) if (B[n]) low = Math.min(low, B[n].getWorldPosition(a).y);
-    if (low < Infinity && this.perch) this.root.position.y += (this.perch.target.y - low) * w;
+    foldWings(this, w);
   }
 
   perchStep(dt) {
@@ -2400,11 +2353,12 @@ class Flyer {
       if (P.t <= 0 || near || this.mod.tapped?.()) this.takeOff();
       return;
     }
-    // takeoff
-    P.u += (dt * 0.75 * (0.5 + P.u)) / P.len;
+    // Open the wings with the hind feet still planted, then push away.
+    P.spring += dt;
+    if (P.spring <= .54) return;
+    P.u += (Math.min(dt, P.spring - .54) * 0.75 * (0.5 + P.u)) / P.len;
     if (P.u >= 1) {
-      this.state = 'rejoin';
-      this.rejoin = { from: this.pos.clone(), vel: this.pos.clone().sub(this.prev).divideScalar(Math.max(dt, 1e-3)), t: 0 };
+      returnArc(this);
       this.y = this.pos.y;
       this.perch = null;
       return;
@@ -2412,111 +2366,61 @@ class Flyer {
     bez(P.legs, Math.min(1, P.u), this.pos);
   }
 
-  // preening and looking about while perched: now the neck sweeps round and the beak works along a wing
-  preen(dt) {
-    const P = this.perch, b = this._pb?.b;
-    if (!b) return;
-    P.preen -= dt;
-    if (P.preen <= 0 && !P.act) P.act = { t: 0, len: 2.2 + rand() * 1.5, side: rand() < 0.5 ? -1 : 1, kind: rand() < 0.6 ? 'preen' : 'look' };
-    const A = P.act;
-    if (!A) return;
-    A.t += dt;
-    const e = Math.sin(Math.PI * Math.min(1, A.t / A.len));
-    if (A.kind === 'preen') {
-      b.neck1?.rotateY(0.55 * A.side * e);
-      b.neck2?.rotateY(0.5 * A.side * e);
-      b.neck3?.rotateX(0.35 * e);
-      b.head?.rotateX(0.25 * e + 0.08 * Math.sin(A.t * 14) * e);
-    } else {
-      b.neck2?.rotateY(0.45 * A.side * e);
-      b.head?.rotateY(0.3 * A.side * e);
-    }
-    if (A.t >= A.len) (P.act = null), (P.preen = 2.5 + rand() * 5);
-  }
-
   update(dt, env) {
-    if (this.fishHold !== undefined) {
-      this.fishHold -= dt;
-      // the fish thrashes in the beak, weaker as it goes
-      if (this.fish) this.fish.rotation.z = Math.sin(this.fishHold * 31) * 0.6 * Math.min(1, this.fishHold / 2);
-      if (this.fishHold <= 0) {
-        this.fish?.scale.setScalar(1e-5); // swallowed
-        this.fishHold = undefined;
-        this.mod.voice.play('croak', this.root.position);
-      }
-    }
+    if (dt <= 0) return;
     this.fishT = (this.fishT ?? 18 + rand() * 25) - dt;
-    if (this.state === 'fly' && this.fishT <= 0) {
-      this.fishT = this.planDive() ? 40 + rand() * 40 : 6;
+    if (this.state === 'fly' && this.fishT <= 0 && !this.mod.dinos.some(o => o.state === 'dive')) {
+      // Try a second patch if the approach to the first one is behind a ridge.
+      const hungry=(this.full??.5)<.3;
+      const committed=this.planDive() || hungry && this.planDive();
+      this.fishT=committed ? 40+rand()*40 : hungry ? 3 : 6;
     }
     this.perchT = (this.perchT ?? 25 + rand() * 40) - dt;
-    if (this.state === 'fly' && this.perchT <= 0) this.perchT = this.planPerch() ? 70 + rand() * 60 : 8;
+    if (this.state === 'fly' && this.perchT <= 0 && (this.full>.19 || this.mind?.energy<.2)) this.perchT = this.planPerch() ? 70 + rand() * 60 : 8;
     // drift the circuit around the case now and then
     this.retarget -= dt;
     if (this.retarget < 0) {
       this.retarget = 10 + rand() * 14;
-      this.cGoal.set((rand() - 0.5) * 3.5, 0, (rand() - 0.5) * 1.6);
-      this.alt = 3.0 + rand() * 1.1;
-      if (rand() < 0.3) this.dir *= -1;
+      this.cGoal.set(-this.lane * 2.33 + (rand() - 0.5) * 2.06, 0, (rand() - 0.5) * 1.37);
+      this.alt = 3.5 + this.lane * .29 + (rand() - .5) * .78;
     }
-    this.c.lerp(this.cGoal, Math.min(1, dt * 0.08));
-    const rMean = (this.rx + this.rz) / 2;
-    this.a += (this.dir * this.speed * dt) / rMean;
+    if (this.state === 'fly') {
+      this.c.lerp(this.cGoal, 1 - Math.exp(-dt * .059));
+      cruise(this,dt);
+    }
     this.prev.copy(this.pos);
-    const y0 = this.state === 'fly' ? this.y ?? 0 : this.pos.y;
     const perching = this.state === 'toPerch' || this.state === 'perch' || this.state === 'takeoff';
-    if (this.state === 'dive') this.diveStep(dt);
+    if (this.state === 'dive') fishingStep(this,dt);
     else if (perching) this.perchStep(dt);
-    else if (this.state === 'rejoin') {
-      const R = this.rejoin;
-      R.t += dt;
-      const from = R.from.clone().addScaledVector(R.vel, Math.min(R.t, 3) * 0.6);
-      this.place(dt);
-      const k = Math.min(1, R.t / 3.5), e = k * k * (3 - 2 * k);
-      this.pos.lerpVectors(from, this.pos.clone(), e);
-      if (k >= 1) this.state = 'fly';
-    } else this.place(dt);
-    if (this.state !== 'fly') this.y = this.state === 'rejoin' ? this.y : this.pos.y;
-    const standing = this.state === 'perch';
-    const v = this.pos.clone().sub(this.prev);
-    if (standing) {
-      // perched: level, nose up, wings and legs folding in; flap/glide fade out
-      this.roll += (0 - this.roll) * Math.min(1, dt * 3);
-      this.pitch += (-0.5 - this.pitch) * Math.min(1, dt * 3);
-      this.flapW += (0 - this.flapW) * Math.min(1, dt * 3);
-      this.actions.flap?.setEffectiveWeight(this.flapW);
-      this.actions.glide?.setEffectiveWeight(1 - this.flapW);
-    } else if (dt > 0 && v.lengthSq() > 1e-10) {
-      const h = Math.atan2(v.x, v.z);
-      let dh = Math.atan2(Math.sin(h - this.heading), Math.cos(h - this.heading));
-      this.heading += dh;
-      const turn = dh / Math.max(dt, 1e-3);
-      const bank = this.state === 'fly' ? 0.6 : 0.3; // a shallow bank on the dive's long curve
-      this.roll += (MathUtils.clamp(-turn * 0.9, -bank, bank) - this.roll) * Math.min(1, dt * 2);
-      const climb = (this.pos.y - y0) / Math.max(dt, 1e-3);
-      this.pitch += (MathUtils.clamp(-climb * 0.8, -0.3, 0.3) - this.pitch) * Math.min(1, dt * 2);
-      // flap when climbing, or in short bursts to hold speed
-      this.flapT -= dt;
-      const wantFlap = climb > 0.05 || this.flapT > 0;
-      if (!wantFlap && rand() < dt * 0.06) this.flapT = 1.5 + rand() * 2;
-      this.flapW += ((wantFlap ? 0.62 : 0) - this.flapW) * Math.min(1, dt * 1.8);
-      this.actions.flap?.setEffectiveWeight(this.flapW);
-      this.actions.glide?.setEffectiveWeight(1 - this.flapW);
-    }
+    else if (this.state === 'rejoin') alongArc(this,dt);
+    else this.place(dt);
+    flightPose(this, this.velocity.subVectors(this.pos, this.prev), dt, rand);
     this.root.position.copy(this.pos);
     this.root.rotation.set(this.pitch, this.heading, this.roll, 'YXZ');
-    for (const sd of this._wf?.sides || []) for (const j of sd.joints) j.b.quaternion.copy(j.q0); // (in case a clip leaves one unkeyed)
+    if (this.perch) landingPose(this, dt);
+    for (const p of this.clipPose) {
+      p.b.quaternion.copy(p.q);
+      p.b.scale.copy(p.s);
+    }
     this.mixer.update(dt);
+    for (const p of this.clipPose) {
+      p.q.copy(p.b.quaternion);
+      p.s.copy(p.b.scale);
+    }
     this.wingFlex(dt);
+    if (this.perch) advanceGroom(this,dt,rand);
+    settleBill(this,dt);
+    if(this.dive)strike(this,dt);
+    if(this.fishHold)carry(this,dt);
     // the fold blends in as it lands and out as it leaves
     if (this.perch) {
-      const want = this.state === 'perch' ? 1 : this.state === 'toPerch' ? Math.max(0, (this.perch.u - 0.85) / 0.15) * 0.6 : Math.max(0, 1 - this.perch.u * 4);
-      this.perch.fold += (want - this.perch.fold) * Math.min(1, dt * (this.state === 'perch' ? 2.5 : 6));
       this.perchPose(this.perch.fold);
-      if (this.state === 'perch') this.preen(dt);
+      if (this.perch.act) groom(this,this.perch.act);
+      seat(this);
     }
-    faceEyes(this, dt, { shut: this.state === 'perch' && (env?.night || 0) > 0.6 ? 0.8 : 0 });
-    if (rand() < dt * 0.015) this.mod.voice.play('croak', this.root.position);
+    curveNeck(this);
+    faceEyes(this, dt, rand, this.state === 'perch' && (env?.night || 0) > 0.6 ? 0.88 : 0);
+    if (rand() < dt * 0.015) callFlyer(this);
   }
 }
 
@@ -2529,22 +2433,17 @@ class Dinosaurs {
     this.dinos = [];
     this.layers = {};
     this.ready = false;
-    this.voice = new Voices(ctx);
-    // which animal is calling: a vocal call sets that animal's throat pulsing
-    {
-      const play = this.voice.play.bind(this.voice), quiet = /^(step|crop|splash|croak)$/;
-      this.voice.play = (name, at, ...rest) => {
-        if (!quiet.test(name)) for (const d of this.dinos || []) if (d.root?.position === at) d._callT = 1.1;
-        return play(name, at, ...rest);
-      };
-    }
+    this.voice = new Voices(ctx, this);
     this.lamps = params.get('lamps') === '0' ? null : new Lamps(ctx, { spots: (ctx.quality?.tier ?? 1) > 0 ? 3 : 1 });
     this.bolt = null;
     ctx.events?.on?.('lightning', (e) => {
       const p = e?.end;
       if (p) this.bolt = { x: p.x, z: p.z, t: performance.now() };
     });
+    groundRoots(ctx);
+    mapChannel(ctx);
     this.flora = new Flora(ctx, S, rand);
+    clearWoodland(ctx, this.flora);
     this.group.add(this.flora.group);
     // den footprint in units: the rock was modelled in metres and is shown at DEN.s
     const ds = DEN.s / (1 / 8); // relative to the 1/8 scale the rectangles below were measured at
@@ -2552,11 +2451,37 @@ class Dinosaurs {
     this.aquatic = params.get('aquatic') === '0' ? null : new Aquatic(ctx, rand);
     this.ground = params.get('ground') === '0' ? null : new GroundCover(ctx, this.flora, rand);
     this.rocks = params.get('rocks') === '0' ? null : new Rocks(ctx, rand, { den: this.den });
+    depthLight(ctx);
+    const {renderer,scene,camera,post}=this.ctx;
+    this.warm=async(subject=scene)=>{
+      if(params.has('noWarm') || !renderer.extensions.has('KHR_parallel_shader_compile')) return;
+      // Compile for the same linear render target as the post processing pipeline.
+      const old=renderer.getRenderTarget();
+      let work;
+      try {
+        renderer.setRenderTarget(post.composer.readBuffer);
+        work=renderer.compileAsync(subject,camera,scene);
+      } catch(e) { console.warn('[jurassic] shader warmup skipped',e); }
+      finally { renderer.setRenderTarget(old); }
+      let timer;
+      try {
+        await Promise.race([work,new Promise(resolve=>{ timer=setTimeout(resolve,8500); })]);
+      } catch(e) { console.warn('[jurassic] warmup deferred to first draw',e); }
+      finally { clearTimeout(timer); }
+      if (subject===scene && this.landscapeReady) performance.mark('jt-compiled');
+    };
+    if(params.get('waterguard')!=='0') this.guarded=guardWater(this.ctx.scene);
     this.paths = params.get('paths') === '0' ? null : new Paths(ctx, rand);
     const hatch = params.get('hatch');
-    this.nest = params.get('nest') === '0' ? null : new Nest(ctx, this.flora, rand, { hatchAt: hatch != null ? Number(hatch) : undefined });
+    this.nest = params.get('nest') === '0' ? null : new Nest(ctx, this.flora, rand, { habitat: this, hatchAt: hatch != null ? Number(hatch) : undefined });
     this.room = params.get('room') === '0' ? null : new Room(ctx, new URL('models/room.webp', document.baseURI).href);
     this.effects = new Effects(ctx);
+    // The lantern is the last point light. Adding even an unlit source after
+    // warm-up creates a second variant of every lit program in the valley.
+    this.landscapeReady = this.warm();
+    // Isolate a bad highlight before bloom scatters it across the frame.
+    guardMaterial(ctx.post?.bloom?.materialHighPassFilter);
+    this.releasePasses = preparePasses(ctx);
     this.backdrop = params.get('backdrop') === '0' ? null : new Backdrop(ctx, new URL('models/', document.baseURI));
     this.contact = new Contact(ctx, this);
     this.weather = new DinoWeather(this);
@@ -2566,6 +2491,7 @@ class Dinosaurs {
     this.touch = new Touch(this);
     this.cooling = new Cooling(this);
     this.wakes = params.get('wakes') === '0' ? null : new Wakes(this);
+    this.effects.wakes=this.wakes;
     this.cinema = new Cinema(this);
     this.ambience = new Ambience(ctx, this.voice);
     this.timers = [];
@@ -2575,12 +2501,18 @@ class Dinosaurs {
       ...(ctx.modules.vegetation?.trees || []).filter((t) => t.kind !== 'bush' && t.height >= 0.45)
         .map((t) => ({ x: t.x, z: t.z, r: 0.04, y0: t.y, crownY: t.y + t.height * 0.3, kind: 'wg-' + t.kind })),
     ];
+    this.airTrees = Object.values(this.flora.placements).flat().filter(t => t.top > 2.12)
+      .map(t => ({x:t.x, z:t.z, y:t.top}));
+    for (const tree of ctx.modules.vegetation?.trees || []) {
+      const top = tree.height + tree.y;
+      if (top > 2.12) this.airTrees.push({x:tree.x, z:tree.z, y:top});
+    }
     // the cabin is solid to the ridge: a swinging tail or a passing neck keeps off its walls and roof
     const cab = ctx.terrain.shape?.CABIN, lp = ctx.modules.life?.props;
     if (cab && lp?.ridgeY) this.trunks.push({ x: cab.x, z: cab.z, r: 0.44, y0: cab.y ?? 0, crownY: lp.ridgeY + 0.05, kind: 'cabin' });
     // ambient occlusion pooled on the ground round their feet (contact.js)
     if (!NO_AO) {
-      const spots = [...(this.rocks?.shadeSpots || [])];
+      const spots = [...(this.rocks?.shadeSpots || []), ...(this.paths?.shadeSpots || [])];
       for (const t of this.trunks) {
         if (t.kind === 'stand') continue;
         if (t.kind === 'cabin') spots.push({ x: t.x, z: t.z, r: 0.78, a: 0.5 });
@@ -2591,8 +2523,9 @@ class Dinosaurs {
       if (den) spots.push({ x: den.x, z: den.z, r: 0.7, a: 0.55 });
       this.contact.groundShade(spots);
     }
+    this.footing = groundContacts(this);
     this.trunkGrid = new Map();
-    for (const t of this.trunks) {
+    for (const t of [...this.trunks, ...this.footing.blocks]) {
       const key = Math.floor(t.x / 0.5) + ',' + Math.floor(t.z / 0.5);
       if (!this.trunkGrid.has(key)) this.trunkGrid.set(key, []);
       this.trunkGrid.get(key).push(t);
@@ -2600,7 +2533,7 @@ class Dinosaurs {
     this.nav = new NavGrid(ctx, {
       trunks: this.trunks,
       fords: fords(ctx.terrain),
-      obstacles: [...this.flora.obstacles, ...(this.aquatic?.obstacles || []), ...(this.ground?.obstacles || []), ...(this.rocks?.obstacles || []), ...(this.nest?.obstacle ? [this.nest.obstacle] : [])],
+      obstacles: [...this.footing.blocks, ...this.flora.obstacles, ...(this.aquatic?.obstacles || []), ...(this.ground?.obstacles || []), ...(this.rocks?.obstacles || []), ...(this.nest?.obstacle ? [this.nest.obstacle] : [])],
       rects: [
         { x0: DEN.x - 1.45 * ds, x1: DEN.x + 1.45 * ds, z0: DEN.z - 1.5 * ds, z1: DEN.z + 0.55 * ds, block: true },
         { x0: DEN.x - 0.72 * ds, x1: DEN.x + 0.72 * ds, z0: DEN.z - 0.6 * ds, z1: DEN.z + 0.62 * ds, block: false },
@@ -2615,109 +2548,185 @@ class Dinosaurs {
       // a sauropod's legs, neck and tail sweep wide of its route: it gives Weatherglass's trees a wide berth
       // (the cabin can't be: it stands in the way between two halves of its range)
       const discs = sp.tooBig ? this.trunks.filter((t) => /^wg-/.test(t.kind)).map((t) => ({ x: t.x, z: t.z, r: t.r + (sp.bodyR ?? 0.12) + 0.55 })) : [];
-      this.layers[sp.id] = this.nav.layer({ clearance: sp.clearance, maxWater: sp.maxWater, maxSlope: sp.maxSlope, blockRects, bodyR: sp.bodyR ?? 0.12, discs });
-    }
-    // the water surface over each wet cell of the route grid (the lake's level is read live; the stream's
-    // surface is fixed), for animals that have to swim
-    {
-      const g = this.nav, Wt = ctx.modules.water, ray = new Ray(), out = new Vector3();
-      this.surf = new Float32Array(g.nx * g.nz).fill(NaN);
-      for (let k = 0; k < this.surf.length; k++) {
-        if (g.water[k] < 0.2 || !Wt) continue;
-        const x = g.minX + ((k % g.nx) + 0.5) * g.cell, z = g.minZ + (Math.floor(k / g.nx) + 0.5) * g.cell;
-        if (Wt.lakeDepth(x, z) > 0.006) {
-          this.surf[k] = -Infinity;
-          continue;
-        }
-        ray.origin.set(x, 8, z);
-        ray.direction.set(0, -1, 0);
-        if (Wt._rayRiver?.(ray, out) != null) this.surf[k] = out.y;
-      }
+      const turn=sp.id==='stegosaurus' ? [.535,.289] : sp.id==='triceratops' ? [.64,.396] : null;
+      this.layers[sp.id] = this.nav.layer({ turn, clearance: sp.clearance, maxWater: sp.maxWater, maxSlope: sp.maxSlope, blockRects, bodyR: sp.bodyR ?? 0.12, discs });
+      this.nest?.planAround(this.layers[sp.id], sp);
     }
     // let the camera come close enough to see a dinosaur's skin
     const rig = ctx.cameraRig;
     if (rig) rig.limits.minRadius = 0.9;
     this.load().catch((e) => {
       console.error('[dinosaurs] load failed', e);
-      window.__wgHold = 0;
+      window.__jtFailure('scene');
     });
   }
 
   async load() {
-    // phones and tablets get smaller skins, loaded one species at a time (see skincap.js)
+    performance.mark('jt-habitat');
+    window.__jtStep(.57,'Gathering the herd…');
+    const boot=window.__jtBoot || {base:'models/'};
+    const compact=new URL('models/light/',document.baseURI);
+    const source=new URL(boot.base,document.baseURI);
     const cap = skinCap(this.ctx.quality, params);
     const loader = capLoaderTextures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cap);
     const base = new URL('models/', document.baseURI);
-    const floraReady = this.flora.load().catch((e) => console.warn('[flora] load failed', e));
-    const denReady = loader
-      .loadAsync(new URL('den.glb', base).href)
-      .then((g) => {
+    const warm=this.warm;
+    const file=boot.modelFile || (id=>id+'.glb');
+    const model = async id=>{
+      try { return await loader.loadAsync(new URL(file(id,boot.light),source).href); }
+      catch (e) {
+        // First try the other build. In particular a missed optional file should
+        // never prevent the animals that did arrive from being usable.
+        const alternate=boot.light?base:compact;
+        const retry=boot.light ? capLoaderTextures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),1024) : loader;
+        return retry.loadAsync(new URL(file(id,!boot.light),alternate).href);
+      }
+    };
+    const denReady = model('den')
+      .then(async (g) => {
         const m = g.scene;
         m.scale.setScalar(DEN.s);
         m.position.set(DEN.x, DEN.y - 0.03, DEN.z);
+        fitArch(m, DEN);
         m.traverse((o) => {
           if (o.isMesh) {
             o.castShadow = true;
             o.receiveShadow = true;
+            stoneSurface(o.material,this.ctx,{cave:true});
           }
         });
         m.name = 'den';
+        await warm(m);
         this.group.add(m);
+        this.guide?.camera.indexDen();
         // the rock is solid for every animal but its owner: a long neck may not reach over or into it
         const bb = new Box3().setFromObject(m);
         this.solidBoxes = [{ x0: bb.min.x + 0.15, x1: bb.max.x - 0.15, z0: bb.min.z, z1: bb.max.z - 0.12, top: bb.max.y - 0.1 }];
       })
       .catch((e) => console.warn('[den] load failed', e));
+    // A cast is published only after its shaders are ready. Reserve
+    // the initial stance as soon as it is chosen, even within a cast.
+    const reserved = [];
     const loadSpecies = async (sp) => {
-        const [gltf, info] = await Promise.all([
-          loader.loadAsync(new URL(`${sp.id}.glb`, base).href),
-          fetch(new URL(`${sp.id}.json`, base)).then((r) => r.json()),
+        const [gltf, info, skin] = await Promise.all([
+          model(sp.id),
+          fetch(new URL(sp.id+'.json',base)).then(r=>r.json()),
+          params.has('noLod') ? null : fetch(new URL(skinFile(sp.id),source)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),
         ]);
         (this.assets || (this.assets = {}))[sp.id] = { gltf, info };
         // measure the skin (thickness, neck, nostrils) and the eyeballs once per model
         gltf.scene.updateMatrixWorld(true);
         gltf.scene.traverse((o) => {
           if (!o.isSkinnedMesh) return;
-          if (/_skin/.test(o.material?.name || '')) prepareSkinGeometry(o);
-          else if (sp.id === 'trex' && /_tooth/.test(o.material?.name || '')) prepareTeeth(o);
+          if (/_skin/.test(o.material?.name || '')) {
+            if (!bindSkin(o,skin)) prepareSkinGeometry(o,sp.id);
+            shapeSkin(o,sp.id);
+            if (sp.id==='triceratops') prepareCalf(o);
+          }
+          else if ((sp.id === 'trex' || sp.id === 'brachiosaurus') && /_tooth/.test(o.material?.name || '')) {
+            crowns(o, sp.id);
+            if (sp.id === 'trex') prepareTeeth(o);
+          }
           else if (/_eye$/.test(o.material?.name || '')) prepareEyeGeometry(o);
         });
+        const arrivals=[];
         for (let i = 0; i < sp.count; i++) {
-          const d = sp.flyer ? new Flyer(this, sp, info, gltf, i) : new Dino(this, sp, info, gltf, i);
+          const d = sp.flyer ? new Flyer(this, sp, info, gltf, i) : new Dino(this, sp, info, gltf, i, { reserved });
+          if (!sp.flyer) reserved.push(d);
+          arrivals.push(d);
+        }
+        const cast=new Group();
+        cast.add(...arrivals.map(d=>d.root));
+        await warm(cast);
+        for(const d of arrivals) {
           this.group.add(d.root);
           this.dinos.push(d);
+          if (!d.sp.flyer) this.walkers.push(d);
+          if (d.sp.predator) this.predator=d;
         }
     };
-    const ready = SPECIES.filter((sp) => sp.ready);
-    if (cap) {
-      // one at a time, so only one model's full-size images are ever decoded at once
-      for (const sp of ready) await loadSpecies(sp);
-    } else {
-      await Promise.all(ready.map(loadSpecies));
+    this.walkers=[];
+    this.predator=null;
+    const safeLoad=async sp=>{
+      try { await loadSpecies(sp); performance.mark('jt-'+sp.id); }
+      catch(e) { console.warn('[dinosaurs] '+sp.id+' unavailable',e); }
+    };
+    const ready = SPECIES.filter(sp=>sp.ready);
+    const opening=ready.filter(sp=>sp.id==='triceratops'||sp.id==='trex').map(safeLoad);
+    await this.flora.load().catch(e=>console.warn('[flora] load failed',e));
+    floorMaterial(this.ctx);
+    this.drawBatches = installVisibility(this);
+    this.atmosphere = params.get('air') === '0' ? null : new Atmosphere(this.ctx,this);
+    const shaders=Promise.all([this.landscapeReady,warm()]);
+    const depths=new Group();
+    const seen=new Set();
+    this.flora.group.traverse(o=>{
+      if(!o.customDepthMaterial || seen.has(o.name.split('-')[1])) return;
+      seen.add(o.name.split('-')[1]);
+      // Reuse instance attributes without copying an entire forest.
+      const proxy=o.clone(false);
+      proxy.material=o.customDepthMaterial;
+      depths.add(proxy);
+    });
+    void warm(depths);
+    const remaining=ready.filter(sp=>sp.id!=='trex' && sp.id!=='triceratops');
+    const loadMore=async()=>{
+      for(const sp of remaining) {
+        await new Promise(resolve=>setTimeout(resolve,0));
+        await safeLoad(sp);
+      }
+      await denReady;
+    };
+    const pending=loadMore();
+    await Promise.all(opening);
+    // If both opening downloads failed, allow the other animals to arrive
+    // before revealing the scene. An empty exhibit should offer a retry.
+    if(!this.dinos.length) {
+      await pending;
+      if(!this.dinos.length) return window.__jtFailure('animals');
     }
-    await floraReady;
-    await denReady;
-    this.predator = this.dinos.find((d) => d.sp.predator) || null;
-    this.walkers = this.dinos.filter((d) => !d.sp.flyer);
     // the herd's first Triceratops guards the nest until the eggs have hatched
     const mother = this.dinos.find((d) => d.sp.id === 'triceratops');
     if (this.nest?.site && mother) {
       this.mother = mother;
       mother.guarding = this.nest;
-      const t = mother.layer.nearestOpen(this.nest.site.x + 0.6, this.nest.site.z + 0.2);
-      if (t) mother.pos.set(t.x, 0, t.z);
+      this.family = new Family(this,params,rand);
+      this.family.restore();
+    } else if(this.nest?.site) {
+      // Keep the clearing and its footprint, but no phantom hatch sequence
+      // if neither Triceratops model could be decoded.
+      for(const egg of this.nest.eggs) egg.mesh.removeFromParent();
+      this.nest.eggs.length=0;
+      this.nest.done=true;
     }
     this.ready = true;
     this.guide = new Guide(this, SPECIES);
     this.interact = new Interact(this, this.flora);
     this.interact.mountButtons(this.guide.el);
-    this.feeding = new Feeding(this, this.flora);
+    this.feeding = new Feeding(this);
     this.feeding.mount(this.interact.feedBtn, this.guide.el);
-    // the water's shaders can produce NaN/Inf pixels on some GPUs (bloomed into full-screen flashes)
-    if (params.get('waterguard') !== '0') this.guarded = guardWater(this.ctx.scene);
-    this.atmosphere = params.get('air') === '0' ? null : new Atmosphere(this.ctx, this);
+    this.ecology = new Ecology(this,rand);
+    this.ecology.update(0,this.env());
     if (params.has('debug')) debugPanel(this.ctx, this);
-    window.__wgHold = 0;
+    window.__jtStep(.79,'Lighting the valley…');
+    await shaders;
+    performance.mark('jt-unveil');
+    if(this.releasePasses) requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      this.releasePasses();
+      this.releasePasses=null;
+    }));
+    if(!window.__jtStep(.92)) return;
+    window.__wgHold=0;
+    await pending;
+    this.loadDone=true;
+    this.guide.render();
+    performance.mark('jt-cast');
+  }
+
+  beforeRender(dt) {
+    if(!this.ready) return;
+    updateDetail(this);
+    this.guide?.camera.beforeRender(dt);
   }
 
   // a walkable spot at the water's edge, near the animal
@@ -2746,12 +2755,12 @@ class Dinosaurs {
       return null; // the first: here
     }
     const lead = h.taken[0];
-    if (Math.hypot(d.pos.x - lead.x, d.pos.z - lead.z) > 16) return null;
+    if (Math.hypot(d.pos.x - lead.x, d.pos.z - lead.z) > 3.24) return null;
     const gap = Math.max((d.sp.bodyR ?? 0.15) * d.k * 2.8, d.length * 0.36), sx = Math.cos(h.face), sz = -Math.sin(h.face);
     for (let k = 1; k <= 6; k++)
       for (const side of [1, -1]) {
         const t = d.layer.nearestOpen(lead.x + sx * gap * k * side, lead.z + sz * gap * k * side);
-        if (!t || h.taken.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < gap * 0.85)) continue;
+        if (!t || this.waterSurface(t.x,t.z)!=null || h.taken.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < gap * 0.85)) continue;
         h.taken.push({ x: t.x, z: t.z });
         return { x: t.x, z: t.z, face: h.face };
       }
@@ -2764,6 +2773,10 @@ class Dinosaurs {
     const len = 14 + rand() * 5;
     const mates = [];
     this.duel = { def, rex, t: 0, len, mates };
+    rex._stalk=false;
+    rex.search=null;
+    if (rex.mind) rex.mind.lastRival=def.identity;
+    this.ecology?.cover(def,rex);
     def.state = 'standoff';
     def.timer = len;
     def.foe = rex;
@@ -2803,43 +2816,31 @@ class Dinosaurs {
     }
   }
 
-  // somewhere to drink from: open ground (for this animal) with water within reach of its muzzle, and
-  // which way the water lies. pool: the big pool only (the Brachiosaurus, reaching out with its neck)
-  shore(d, pool = false) {
-    const nav = this.nav, L = d.layer, T = this.ctx.terrain;
-    const reach = d.drinkReach ?? Math.max(0.25, d.length * 0.22);
-    const wet = (x, z) => (pool ? T.lakeMask(x, z) : Math.max(T.lakeMask(x, z), T.riverMask(x, z)));
-    let best = null, bd = Infinity;
-    for (const k of L.open) {
-      if (nav.water[k] > 0.55 || nav.slope[k] > 0.3) continue;
-      const c = L.centre(k);
-      let face = 0, wv = 0;
-      for (let a = 0; a < 12; a++) {
-        const ang = (a * Math.PI) / 6, sx = Math.sin(ang), sz = Math.cos(ang);
-        // water all along where the muzzle comes down (a bowed neck brings it back towards the feet)
-        const v = pool ? Math.min(wet(c.x + sx * reach, c.z + sz * reach), wet(c.x + sx * reach * 0.65, c.z + sz * reach * 0.65)) : wet(c.x + sx * reach, c.z + sz * reach);
-        if (v > wv) (wv = v), (face = ang);
-      }
-      if (wv < 0.6 || !d.clearOfGlass(c.x, c.z)) continue;
-      const dist = Math.hypot(c.x - d.pos.x, c.z - d.pos.z) + rand() * 1.5;
-      if (dist < bd) (bd = dist), (best = { ...c, face });
-    }
-    return best ? { ...best, water: true } : null;
-  }
+  shore(d) { return drinkSite(this,d,rand); }
 
   // an egg has opened: a Triceratops hatchling climbs out and turns to find its mother
-  hatchling(p, a) {
+  hatchling(p, a, restored=false) {
     const A = this.assets?.triceratops, mother = this.mother;
     if (!A || !mother) return;
     const sp = SPECIES.find((s) => s.id === 'triceratops');
     const d = new Dino(this, sp, A.info, A.gltf, `hatchling${this.dinos.length}`, { scale: 0.22, parent: mother, at: { x: p.x, z: p.z } });
-    d.heading = a;
+    d.prevHeading = d.heading = Math.PI / 2 - a;
     d.state = 'idle';
     d.timer = 1.5 + rand(); // a moment to find its feet
     this.group.add(d.root);
     this.dinos.push(d);
     this.walkers.push(d);
-    this.voice.play('grunt', p, 0.3);
+    this.family?.born(d);
+    d._age=d.youngAge || 0;
+    d.place(0);
+    if(!restored) {
+      d._emerging=2.55;
+      d._eggSide=(d.cohort%2===0?1:-1);
+      d.timer=2.9+rand();
+      mother._focus={pos:d.root.position,height:.06,until:(this.clock||0)+3.4};
+      this.voice.play('shell', p);
+      this.later(0.57, () => this.voice.play('peep', d.root.position, 0.35));
+    }
     if (this.nest.hatched >= this.nest.eggs.length) this.nest.done = true;
   }
 
@@ -2871,7 +2872,7 @@ class Dinosaurs {
         for (let a = -2; a <= 2; a++)
           for (let c = -2; c <= 2; c++)
             for (const t of grid.get(gx + a + ',' + (gz + c)) || []) {
-              if (t.kind === 'stand' || t.kind === 'cabin') continue;
+              if (['stand','cabin','log','boulder'].includes(t.kind)) continue;
               const top = t.top ?? t.crownY + 0.5;
               if (p.y < t.y0 || p.y > top + 0.2) continue;
               const dd = Math.hypot(p.x - t.x, p.z - t.z) - t.r;
@@ -2904,18 +2905,22 @@ class Dinosaurs {
     (this._shake || (this._shake = [])).push({ x: t.x + Math.sin(ph) * 0.05, y: t.y0 + H * 0.85, z: t.z + Math.cos(ph) * 0.05, r: 0.08 + 0.12 * amount });
   }
 
-  // places a Pteranodon can land: the tops of big boulders, the cabin's ridge, the den rock (heights found
-  // by casting down onto them)
+  // The camera can follow a flyer before either one decides to land.
+  // Share the same lazily indexed rock surfaces in both call orders.
+  ledgeHeight(x, z) {
+    this._ledgeHeight ??= ledges(this);
+    return this._ledgeHeight(x, z);
+  }
+
   perchSpots() {
     if (this._perches) return this._perches;
-    const list = [], ray = new Raycaster(), hits = [this.rocks?.group, this.group.getObjectByName('den')].filter(Boolean);
+    const list = [];
     const at = (x, z, kind) => {
-      ray.set(new Vector3(x, 8, z), new Vector3(0, -1, 0));
-      const h = ray.intersectObjects(hits, true)[0];
-      if (h && h.point.y > 0.3) list.push({ x, z, y: h.point.y + 0.005, kind });
+      const y=this.ledgeHeight(x,z);
+      if (y>.3) list.push({x,z,y:y+.005,kind});
     };
     for (const t of this.rocks?.tops || []) at(t.x, t.z, 'rock');
-    for (const B of this.solidBoxes || []) at((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2 + 0.3, 'den');
+    for (const B of this.solidBoxes || []) at((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2 + 0.09, 'den');
     const lp = this.ctx.modules.life?.props, cab = this.ctx.terrain.shape?.CABIN;
     if (lp?.ridgeY && cab) list.push({ x: cab.x, z: cab.z, y: lp.ridgeY + 0.01, kind: 'roof' });
     const box = this.ctx.box;
@@ -2924,14 +2929,7 @@ class Dinosaurs {
 
   // the water's surface height at (x, z), or null on dry ground
   waterSurface(x, z) {
-    const g = this.nav;
-    if (!g || !this.surf) return null;
-    const i = Math.floor((x - g.minX) / g.cell), j = Math.floor((z - g.minZ) / g.cell);
-    if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return null;
-    const v = this.surf[j * g.nx + i];
-    if (Number.isNaN(v)) return null;
-    if (v === -Infinity) return this.ctx.modules.water.lakeDepth(x, z) > 0.006 ? this.ctx.modules.water.level : null;
-    return v;
+    return this.ctx.modules.water?.surfaceAt(x,z) ?? null;
   }
 
   roared(rex) {
@@ -3017,28 +3015,86 @@ class Dinosaurs {
   // its body; where two overlap they are pushed apart along the line between them, the lighter one
   // moving more. (Head-butting calves and a mother with her calf at her flank are let a little closer.)
   separate(dt) {
-    const W = (this.walkers || []).filter((d) => d.root.visible && !d.sp.flyer && !d.swimming);
+    if (!(dt > 0)) return;
+    const W = (this.walkers || []).filter((d) => d.root.visible && !d.sp.flyer);
     const seg = (d) => {
-      const h = d.length * 0.3, fx = Math.sin(d.heading) * h, fz = Math.cos(d.heading) * h;
-      return [d.pos.x - fx, d.pos.z - fz, d.pos.x + fx * 1.2, d.pos.z + fz * 1.2];
+      // The long neck reaches above neighbours. Use the hips and the actual
+      // shoulder span for collisions, excluding the narrow end of the tail.
+      const front = d.feet.frontZ * d.model.scale.x / d.feet.birthScale;
+      // A growing Triceratops' frill extends well past its shoulders.
+      // Keep space for it while siblings turn to meet, except at hatching.
+      const nose=d.parent && !d._emerging ? d.front*.767 : 0;
+      const fore = Math.max(d.length * (d.sp.tooBig ? .23 : .32) * d.grow, front + d.bodyRadius() * .4,nose);
+      const back = d.length * (d.sp.tooBig ? .17 : .22) * d.grow;
+      const fx = Math.sin(d.heading), fz = Math.cos(d.heading);
+      return [d.pos.x - fx*back, d.pos.z - fz*back, d.pos.x + fx*fore, d.pos.z + fz*fore];
     };
-    const S = W.map(seg);
+    const S = W.map(seg), bodies = W.map(outline);
+    // Several adults can close the same gap in a single frame.
+    // Give each youngster one allowance across the whole herd,
+    // measured in the distance its shorter legs can actually step.
+    const roomToStep = W.map(d => d.parent
+      ? dt * Math.max(d.feet.hipH * 1.16, d.feet.hipH * 2.03 - Math.abs(d.speed || 0) * .46)
+      : Infinity);
     for (let i = 0; i < W.length; i++)
       for (let j = i + 1; j < W.length; j++) {
         const a = W[i], b = W[j];
-        const close = (a.parent === b || b.parent === a || (a.soc && a.soc === b.soc)) ? 0.6 : 1;
+        const close = a.parent === b || b.parent === a ? .6 : a.soc && a.soc===b.soc ? .92 : 1;
         const ra = a.bodyRadius(), rb = b.bodyRadius(), lim = (ra + rb) * close;
         if (Math.abs(a.pos.x - b.pos.x) > a.length + b.length + lim || Math.abs(a.pos.z - b.pos.z) > a.length + b.length + lim) continue;
         const [px, pz, qx, qz] = closestSegSeg(S[i], S[j]);
         let dx = qx - px, dz = qz - pz, d = Math.hypot(dx, dz);
-        if (d >= lim) continue;
-        if (d < 1e-4) (dx = b.pos.x - a.pos.x || 1e-3), (dz = b.pos.z - a.pos.z), (d = Math.hypot(dx, dz) || 1e-3);
-        const over = Math.min(lim - d, 0.04 + dt * 0.6), ma = a.length ** 3, mb = b.length ** 3;
+        // Keep just the deepest contact per pair, so a wide frill
+        // spanning several bones never applies the same impulse twice.
+        const hit = faceContact(bodies[i], bodies[j]);
+        let overlap = lim - d;
+        if (hit && hit.depth > overlap) {
+          dx = hit.x;
+          dz = hit.z;
+          d = hit.len;
+          overlap = hit.depth;
+        }
+        if (overlap <= 0) continue;
+        if (d < 1e-4) {
+          dx=b.pos.x-a.pos.x;
+          dz=b.pos.z-a.pos.z;
+          if(Math.hypot(dx,dz)<1e-5) { dx=Math.cos(a.heading); dz=-Math.sin(a.heading); }
+          d=Math.hypot(dx,dz);
+        }
+        const calf = a.parent || b.parent;
+        const over = Math.min(overlap, dt * (hit ? (calf ? .48 : .91) : (calf ? .32 : .50)));
+        const ma=(a.length*a.grow)**2.4,mb=(b.length*b.grow)**2.4;
         const ka = mb / (ma + mb), kb = ma / (ma + mb), ux = dx / d, uz = dz / d;
-        a.pos.x -= ux * over * ka;
-        a.pos.z -= uz * over * ka;
-        b.pos.x += ux * over * kb;
-        b.pos.z += uz * over * kb;
+        // Yield towards open ground. In a bottleneck, give priority to the
+        // animal with no foothold behind it, even when it's much smaller.
+        const room = (d, sign) => d.layer.walkable(d.pos.x + sign * ux * .052, d.pos.z + sign * uz * .052);
+        const freeA = room(a,-1), freeB = room(b,1);
+        // A passing animal yields to a bedded neighbour before displacing
+        // it. Keep the normal separation rule when both are waking up.
+        const share = a._emerging > 0 ? 0
+          : b._emerging > 0 ? 1
+          : a.state==='sleep' && b.state!=='sleep' && freeB ? 0
+          : b.state==='sleep' && a.state!=='sleep' && freeA ? 1
+          : a.state==='idle' && b.state==='walk' && freeB ? ka*.16
+          : b.state==='idle' && a.state==='walk' && freeA ? 1-kb*.16
+          : freeA === freeB ? ka : freeA ? Math.min(1, ka * 2) : Math.max(0, 1 - kb * 2);
+        const correction = (freeA || freeB ? over : over * (hit ? .55 : .18)) * (calf ? .82 : .64);
+        let left = Math.min(roomToStep[i], correction * share);
+        let right = Math.min(roomToStep[j], correction * (1 - share));
+        if (calf) {
+          // Let the larger neighbour take up the remaining distance
+          // when it can yield without stepping into rock or the nest.
+          if (left < correction * share && freeB && b.state !== 'sleep' && !(b._emerging > 0))
+            right = Math.min(roomToStep[j], correction - left);
+          if (right < correction * (1 - share) && freeA && a.state !== 'sleep' && !(a._emerging > 0))
+            left = Math.min(roomToStep[i], correction - right);
+          roomToStep[i] -= left;
+          roomToStep[j] -= right;
+        }
+        a.pos.x -= ux * left;
+        a.pos.z -= uz * left;
+        b.pos.x += ux * right;
+        b.pos.z += uz * right;
       }
   }
 
@@ -3058,7 +3114,10 @@ class Dinosaurs {
     this.paths?.update(dt);
     this.interact?.update(dt);
     this.atmosphere?.update(dt);
+    // Advance the clutch clock before deriving size and saving. On reload
+    // the same timestamp must reconstruct the same body, even between steps.
     this.nest?.update(dt, (p, a) => this.hatchling(p, a));
+    this.family?.update(dt);
     this.ambience.update(dt, env);
     for (let i = this.timers.length - 1; i >= 0; i--) {
       const T = this.timers[i];
@@ -3092,6 +3151,13 @@ class Dinosaurs {
       d.headBone.getWorldPosition(this._pv);
       pushers.push({ x: this._pv.x, y: this._pv.y, z: this._pv.z, r: 0.12 * d.k });
     }
+    // Food has weight too. Press the nearest fronds aside on landing
+    // and let them spring back as the pile is eaten.
+    for (const f of this.feeding.foods) {
+      if (!f.landed || (f.kind !== 'meat' && f.kind !== 'ferns')) continue;
+      const { x, y, z } = f.g.position;
+      pushers.push({ x, y, z, r: .125 * f.g.scale.x, pile: true });
+    }
     // trees being rubbed against sway (requests from the last frame)
     for (const e of this._shake || []) pushers.push(e);
     this._shake = [];
@@ -3099,6 +3165,7 @@ class Dinosaurs {
     if (!NO_AO) this.flora.setBodies(pushers); // (and the shade they cast on the planting round them)
     this.branchPush(dt);
     this.lamps?.update(dt);
+    this.ecology?.update(dt,env);
     this.social.update(dt);
     this.trails.update(dt);
     this.touch.update(dt);

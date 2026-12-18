@@ -334,6 +334,6 @@ addEventListener('error', (e) => window.__crErrors.push(String(e.message || e)))
 addEventListener('unhandledrejection', (e) => window.__crErrors.push('rejection: ' + String(e.reason && e.reason.message || e.reason)));
 (() => { const ce = console.error; console.error = (...a) => { window.__crErrors.push(a.map(String).join(' ')); ce.apply(console, a); }; })();
 </script>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=world-save-1"></script>
 </body>
 </html>

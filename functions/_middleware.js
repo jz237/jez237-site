@@ -60,7 +60,8 @@ class GoogleAnalyticsInjector {
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', '${GOOGLE_ANALYTICS_ID}');
+  gtag('config', '${GOOGLE_ANALYTICS_ID}', location.search.includes('q=') ?
+    {page_location: location.origin + location.pathname} : {});
 </script>`,
       { html: true },
     );
@@ -98,11 +99,20 @@ export async function onRequest(context) {
   const reefRedirect = onRequestHiddenReef(context); if (reefRedirect) return reefRedirect;
   const url = new URL(context.request.url);
   const retiredPaths = [
+    "/about", "/about/", "/about/index.html",
+    "/demos/bauder-signs",
+    "/demos/assets/bauder-signs.jpg",
     "/games/2026-06-06/missile-command-3js",
     "/games/2026-06-06/missile-command-3js/",
     "/games/2026-06-06/missile-command-3js/index.html",
   ];
 
+  // The shared games route lives on the canonical domain, not the Pages alias.
+  if (url.hostname === "jez237-site.pages.dev" &&
+      (url.pathname === "/games" || url.pathname.startsWith("/games/"))) {
+    url.hostname = "jez237.com";
+    return Response.redirect(url.toString(), 307);
+  }
   if (url.hostname === "www.jez237.com") {
     url.hostname = "jez237.com";
     return Response.redirect(url.toString(), 301);
@@ -113,6 +123,14 @@ export async function onRequest(context) {
   }
 
   if (retiredPaths.includes(url.pathname)
+    // Do not fall through to cached entry pages or assets from this retired release.
+    || /^\/(?:games|multimedia)\/project-237(?:\/|$)/.test(url.pathname)
+    || url.pathname === "/games/previews/project-237.webp"
+    || url.pathname === "/demos/assets/project-237.webp"
+    || url.pathname === "/assets/home-cards/project-237-grain.png"
+    || url.pathname.startsWith("/demos/bauder-signs/")
+    || url.pathname === "/prototypes/bauder-70"
+    || url.pathname.startsWith("/prototypes/bauder-70/")
     || url.pathname === "/demos/elderwood-webgpu"
     || url.pathname.startsWith("/demos/elderwood-webgpu/")) {
     return notFound();
@@ -136,7 +154,12 @@ export async function onRequest(context) {
 
   const contentType = response.headers.get("content-type") || "";
 
-  if (!contentType.includes("text/html")) {
+  // LACUNA is a standalone player. Its optional specimen history stays local;
+  // do not insert the site analytics tag into the experiment itself.
+  if (url.pathname.startsWith("/screening/")
+    || url.pathname === "/demos/lacuna-07"
+    || url.pathname.startsWith("/demos/lacuna-07/")
+    || !contentType.includes("text/html")) {
     return response;
   }
 

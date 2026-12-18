@@ -7,6 +7,7 @@ extern float astra_lamp[4],astra_flash[4];
 extern int astra_drawing_mine,astra_refinement;
 static float astra_surface[4];
 int astra_native_compare,astra_detail_upgrade=1;
+extern int astra_material_pass;
 static void ar_bind(int room);
 static void ar_bind_to(GLuint program,int room);
 static GLuint astra_normals[256],astra_program;
@@ -51,7 +52,8 @@ static void astra_init_shader(void)
     const char *vs="varying highp vec2 uv;varying mediump vec4 light;varying highp vec3 p;"
         "void main(){gl_Position=ftransform();uv=gl_MultiTexCoord0.xy;light=gl_Color;p=gl_Vertex.xyz;}";
     const char *fs="precision highp float;varying highp vec2 uv;varying mediump vec4 light;varying highp vec3 p;"
-        "uniform sampler2D colorMap,detailMap,nativeMap,nativeTop,doorMap;uniform float doorActive,doorLayer;uniform vec4 doorTiles;uniform vec3 doorScale;uniform vec3 generatedTint,topGeneratedTint;uniform float generatedShape,topGeneratedShape;uniform vec4 generatedRect,topGeneratedRect;uniform mat3 geologyWorld;uniform vec3 geologyEye;uniform float geologyOn;uniform float district;uniform float faithful,topFaithful,nativeCompare;uniform mat3 basis;uniform vec4 lamp,shot,surface;uniform vec4 fixturePos[4],fixtureColor[4],fixtureAxis[4];uniform float doorMotion;uniform vec2 density;uniform float refinement,detailUpgrade;uniform sampler2D topMap,topDetail;uniform float paired,topTurn;"
+        "uniform vec4 crease[4];"
+        "uniform sampler2D colorMap,detailMap,nativeMap,nativeTop,doorMap;uniform float doorActive,doorLayer;uniform vec4 doorTiles;uniform vec3 doorScale;uniform vec3 generatedTint,topGeneratedTint;uniform float generatedShape,topGeneratedShape;uniform vec4 generatedRect,topGeneratedRect;uniform mat3 geologyWorld;uniform vec3 geologyEye;uniform vec4 boundaryPlane;uniform float geologyOn;uniform float district;uniform float faithful,topFaithful,nativeCompare;uniform mat3 basis;uniform vec4 lamp,shot,surface;uniform vec4 fixturePos[4],fixtureColor[4],fixtureAxis[4];uniform vec4 hazeLamp[3],hazeColor[3];uniform float cinemaGloss;uniform vec4 shots[4],shotColor[4];uniform float shotMix;uniform float doorMotion;uniform vec2 density;uniform float refinement,detailUpgrade,materialPass;uniform sampler2D topMap,topDetail;uniform float paired,topTurn;"
         AR_ROOM_GLSL AS_STRATA_GLSL
         "float hash(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}"
         "float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}"
@@ -74,7 +76,14 @@ static void astra_init_shader(void)
         "if(faithful>.5&&nativeCompare<.5&&paired<.5){float h=texture2D(detailMap,guv(uv,faithful,generatedRect)).a-.42;vec2 e=vec2(dot(eye,basis[0]),dot(eye,basis[1]));coord-=e*h*mix(.018,.032,detailUpgrade)*close;}"
         "vec2 gc=guv(coord,faithful,generatedRect);if(doorActive>.5&&doorLayer<1.5&&faithful==24.)gc=leafUV(gc);vec4 a=texture2D(colorMap,gc);if(faithful>19.5){a=gs(colorMap,gc,faithful,0.);a.rgb=gt(a.rgb,gc,faithful,generatedTint);a.a=generatedShape>.5?gm(guv(uv,faithful,generatedRect),generatedShape):texture2D(nativeMap,uv).a;}if(doorActive>.5&&doorLayer<1.5&&nativeCompare<.5)a.a=doorAlpha(uv);if(nativeCompare>.5&&faithful>.5)a=texture2D(nativeMap,uv);"
         "vec3 sampleN=faithful>19.5?gs(detailMap,gc,faithful,1.).rgb:texture2D(detailMap,coord).rgb;"
-        "vec3 rockWorld=geologyWorld*p+geologyEye,rockNormal=normalize(geologyWorld*basis[2]);if(geologyOn>.5&&detailUpgrade>.5&&nativeCompare<.5){a.rgb=strataSample(colorMap,rockWorld,rockNormal)*strataTint(rockWorld);sampleN=strataSample(detailMap,rockWorld,rockNormal);if(district==4.){float lining=districtLining(coord);a.rgb=mix(a.rgb,texture2D(topMap,coord).rgb,lining);sampleN=mix(sampleN,texture2D(topDetail,coord).rgb,lining);}}"
+        "vec3 rockWorld=geologyWorld*p+geologyEye,rockNormal=normalize(geologyWorld*basis[2]);if(geologyOn>.5&&detailUpgrade>.5&&nativeCompare<.5){a.rgb=strataSample(colorMap,rockWorld,rockNormal)*strataTint(rockWorld);sampleN=strataSample(detailMap,rockWorld,rockNormal);"
+        "if(materialPass>.5){float bed=rockWorld.y+.16*rockWorld.x+.09*rockWorld.z+2.8*sin(rockWorld.x*.056+rockWorld.z*.043);"
+        "float seam=1.-smoothstep(.022,.12,abs(fract(bed*.23)-.48));float silt=smoothstep(.45,.78,fract(bed*.067));"
+        "float boundary=dot(boundaryPlane,vec4(rockWorld,1.));float cut=(1.-smoothstep(1.,12.,abs(boundary)))*min(1.,dot(boundaryPlane.xyz,boundaryPlane.xyz));"
+        "float exposed=(1.-smoothstep(.26,.67,abs(rockNormal.y)))*(.35+.65*cut)*smoothstep(.1,.8,sin(bed*.19));"
+        "float tool=1.-smoothstep(.015,.075,abs(fract((rockWorld.x*.37+rockWorld.z*.29)+bed*.034)-.5));"
+        "a.rgb*=mix(vec3(1.),district==3.?vec3(.74,.83,.91):vec3(1.15,1.06,.91),silt*.65);a.rgb=mix(a.rgb,vec3(dot(a.rgb,vec3(.28,.58,.14)))*vec3(1.18,1.09,.97),cut*.48);a.rgb*=1.-.25*seam-.16*tool*exposed;}"
+        "if(district==4.){float lining=districtLining(coord);a.rgb=mix(a.rgb,texture2D(topMap,coord).rgb,lining);sampleN=mix(sampleN,texture2D(topDetail,coord).rgb,lining);}}"
         "if(paired>.5){vec2 tuv=uv;if(topTurn>.5&&topTurn<1.5)tuv=vec2(1.-uv.y,uv.x);else if(topTurn>1.5&&topTurn<2.5)tuv=1.-uv;else if(topTurn>2.5)tuv=vec2(uv.y,1.-uv.x);"
         "vec2 tc=guv(tuv,topFaithful,topGeneratedRect);if(doorActive>.5&&doorLayer>1.5&&topFaithful==24.)tc=leafUV(tc);vec4 top=texture2D(topMap,tc);if(topFaithful>19.5){top=gs(topMap,tc,topFaithful,0.);top.rgb=gt(top.rgb,tc,topFaithful,topGeneratedTint);top.a=topGeneratedShape>.5?gm(tc,topGeneratedShape):texture2D(nativeTop,tuv).a;}if(doorActive>.5&&doorLayer>1.5&&nativeCompare<.5)top.a=doorAlpha(tuv);if(nativeCompare>.5&&topFaithful>.5)top=texture2D(nativeTop,tuv);if(top.a<.001)discard;float useTop=smoothstep(.004,.08,top.a);a=mix(a,vec4(top.rgb,1.),useTop);"
         "vec3 tn=topFaithful>19.5?gs(topDetail,tc,topFaithful,1.).rgb:texture2D(topDetail,tuv).rgb;vec2 normal=tn.xy*2.-1.;if(topTurn>.5&&topTurn<1.5)normal=vec2(normal.y,-normal.x);else if(topTurn>1.5&&topTurn<2.5)normal=-normal;else if(topTurn>2.5)normal=vec2(-normal.y,normal.x);"
@@ -102,6 +111,8 @@ static void astra_init_shader(void)
         "a.rgb=mix(a.rgb,vec3(.28,.32,.33),chip*.65);a.rgb*=1.-refinement*(smoothstep(.52,.80,grime)*.16+wet*.16);"
         "metal=mix(metal,.88,chip);expn=mix(expn,105.,wet*.8);expn=mix(min(expn,22.),expn,detailFade);"
         "float finish=noise(coord*1.7+surface.w*11.);float coating=smoothstep(.32,.67,finish)*hard;float rust=smoothstep(.72,.91,finish)*hard*detailUpgrade;metal*=1.-coating*.35*detailUpgrade;expn=mix(expn,mix(12.,68.,coating),detailUpgrade*.28);a.rgb=mix(a.rgb,a.rgb*vec3(1.09,.91,.80),rust*.45);a.rgb*=1.+(finish-.5)*.11*detailUpgrade;"
+        "float stoneFilm=geologyOn*step(2.5,district)*(1.-step(3.5,district))*smoothstep(.32,.68,finish);"
+        "float satin=materialPass*hard*(1.-ceramic)*(.30+.70*metal);float moist=materialPass*max(wet,stoneFilm);"
         "float cavity=clamp(1.-length(xy)*(.18+.12*rock),.72,1.);cavity*=mix(.78,1.,smoothstep(.24,.66,sampleN.z));"
         "float glint=pow(max(dot(n,normalize(L+eye)),0.),expn)*reach;"
         "vec3 D=shot.xyz-p;float sd=length(D);D/=max(.01,sd);float fire=shot.w/(1.+sd*sd*.009);"
@@ -109,8 +120,21 @@ static void astra_init_shader(void)
         "col+=vec3(.84,.91,1.)*pow(max(0.,dot(n,beam)),expn)*(.07+.15*metal)*room;"
         "vec3 lampTint=mix(vec3(1.,.75,.46),vec3(.40,.76,.85),step(1.5,surface.y)*(1.-step(2.5,surface.y)));"
         "col+=lampTint*glint*(.12+.35*metal)*(1.-rock*.8);"
-        "col+=vec3(1.,.29,.085)*fire*(a.rgb*.64*max(0.,dot(n,D))+.38*pow(max(dot(n,normalize(D+eye)),0.),25.));"
-        "for(int i=0;i<4;i++){vec3 F=fixturePos[i].xyz-p;F+=fixtureAxis[i].xyz*clamp(dot(-F,fixtureAxis[i].xyz),-fixtureAxis[i].w,fixtureAxis[i].w);float fd=length(F);F/=max(.01,fd);float fall=pow(max(0.,1.-fd/max(.01,fixturePos[i].w)),2.);vec3 fc=fixtureColor[i].rgb*fall;float diffuse=max(0.,dot(n,F));float spec=pow(max(0.,dot(n,normalize(F+eye))),expn);col+=fc*(a.rgb*(.12+.20*fixtureColor[i].w+.70*diffuse)*cavity+spec*(.08+.23*metal));}"
+        "col+=(1.-shotMix)*vec3(1.,.29,.085)*fire*(a.rgb*.64*max(0.,dot(n,D))+.38*pow(max(dot(n,normalize(D+eye)),0.),25.));"
+        /* pyre114: with Cinematic lighting, up to four nearby shots light the walls, each in its own colour. */
+        "if(shotMix>0.){for(int i=0;i<4;i++){if(shotColor[i].w<=0.||shotColor[i].w>1.5)continue;vec3 S=shots[i].xyz-p;float sl=length(S);S/=max(.01,sl);float sf=pow(max(0.,1.-sl/max(1.,shots[i].w)),2.);"
+        "col+=shotColor[i].rgb*sf*(a.rgb*(.10+.90*max(0.,dot(n,S)))*cavity+pow(max(dot(n,normalize(S+eye)),0.),max(12.,expn*.6))*(.16+.34*metal)*(1.-rock*.7));}}"
+        /* Cinematic lighting (pyre112): a glossy floor or wall shows each lamp as a soft streak stretched toward
+           the viewer, as wet or polished metal does. Rock barely, metal and wet surfaces most. */
+        /* The streak follows the face, mostly ignoring small bumps (a bumpy normal scattered it into blotches), and rock has none. */
+        "vec3 ns=normalize(mix(base,n,.3));vec3 R0=reflect(-eye,ns);vec3 Tg=eye-ns*dot(eye,ns);float tgl=length(Tg);Tg=tgl>.001?Tg/tgl:basis[0];vec3 Bg=cross(ns,Tg);"
+        "float sheen=cinemaGloss*clamp(.10+.55*metal+.9*wet+.35*moist,0.,1.)*(1.-rock)*(1.-geologyOn)*(.4+.6*detailFade);"
+        "for(int i=0;i<4;i++){vec3 F=fixturePos[i].xyz-p;F+=fixtureAxis[i].xyz*clamp(dot(-F,fixtureAxis[i].xyz),-fixtureAxis[i].w,fixtureAxis[i].w);float fd=length(F);F/=max(.01,fd);float fall=pow(max(0.,1.-fd/max(.01,fixturePos[i].w)),2.);vec3 fc=fixtureColor[i].rgb*fall;float diffuse=max(0.,dot(n,F));float spec=pow(max(0.,dot(n,normalize(F+eye))),expn);col+=fc*(a.rgb*(.12+.20*fixtureColor[i].w+.70*diffuse)*cavity+spec*(.08+.23*metal)"
+        "+materialPass*spec*(.56*moist*(.35+.65*detailFade)-.055*rock*(1.-moist))"
+        "+satin*.29*spec*(1.-min(1.,abs(dot(normalize(F+eye),basis[0]))*4.)));"
+        "if(sheen>0.){vec3 dv=F-R0*dot(R0,F);float al=dot(dv,Tg),sd=dot(dv,Bg);col+=fc*sheen*.85*exp(-(sd*sd*260.+al*al*12.))*step(0.,dot(R0,F));}}"
+        /* pyre116: shots and blasts show as soft streaks in glossy floors and walls too, like the lamps. */
+        "if(sheen>0.&&shotMix>0.){for(int i=0;i<4;i++){if(shotColor[i].w<=0.)continue;vec3 F=shots[i].xyz-p;float fd=length(F);F/=max(.01,fd);float fall=pow(max(0.,1.-fd/max(1.,shots[i].w*1.3)),2.);vec3 dv=F-R0*dot(R0,F);float al=dot(dv,Tg),sd=dot(dv,Bg);col+=shotColor[i].rgb*fall*sheen*.9*exp(-(sd*sd*220.+al*al*9.))*step(0.,dot(R0,F));}}"
         "vec3 H=normalize(beam+eye);float tangent=dot(H,basis[0]),across=dot(H,basis[1]);"
         "float brushed=exp(-(tangent*tangent*260.+across*across*16.))*max(0.,dot(n,beam));"
         "col+=refinement*hard*(1.-ceramic)*vec3(.19,.24,.27)*brushed*(.35+.65*metal)*room;"
@@ -119,7 +143,13 @@ static void astra_init_shader(void)
         "if(roomReflection>0.){float fresnel=.06+.35*pow(1.-max(0.,dot(n,eye)),4.);col+=roomReflection*roomRay(reflection,1.-metal)*fresnel*(.22+.65*metal)*(1.-rock*.86);}"
         "float vein=1.-smoothstep(.014,.045,abs(noise(cell*3.5+noise(cell*.8)*2.)-.51));"
         "col+=rock*refinement*vein*vec3(.038,.052,.048)*close*layout;"
-        "float haze=min(.16,1.-exp(-max(0.,-p.z-10.)*.0017));col=mix(col,vec3(.09,.145,.16),haze);"
+        /* An unlit face keeps a few percent of its own texture, and distance haze reaches a little further: a dark pit or far wall then has shape instead of being pure black. */
+        /* Creases: each entry is 0 along one edge of the face and 1 at the far side; an edge that is not a crease sends 1 everywhere. */
+        "float fold=1.;for(int i=0;i<4;i++)fold*=mix(.64,1.,smoothstep(0.,.34,dot(crease[i].xyz,p)+crease[i].w));col*=fold;"
+        "col=max(col,a.rgb*vec3(.030,.038,.042));"
+        "float haze=min(.24,1.-exp(-max(0.,-p.z-10.)*.0021));col=mix(col,vec3(.09,.145,.16),haze);"
+        /* Lamp haze (pyre112): light scattered in the air between the camera and this point, from the lamps of the camera's room. */
+        "if(cinemaGloss>0.){vec3 dir=normalize(p);float len=length(p);vec3 glow=vec3(0.);for(int i=0;i<3;i++){if(hazeLamp[i].w<=0.)continue;float tc=dot(hazeLamp[i].xyz,dir);float h=max(3.,length(hazeLamp[i].xyz-dir*tc));glow+=hazeColor[i].rgb*(atan((len-tc)/h)-atan(-tc/h))/h;}col+=glow*cinemaGloss;}"
         "if((faithful>2.5&&faithful<3.5)||(faithful>25.5&&faithful<26.5)){float hi=max(a.r,max(a.g,a.b)),lo=min(a.r,min(a.g,a.b));float emission=smoothstep(.53,.70,hi)*(faithful>19.5?1.:(1.-smoothstep(.15,.32,hi-lo)));col=mix(col,a.rgb*1.12,emission*.92);}"
         "gl_FragColor=vec4(col,a.a*light.a);}";
     GLuint v=astra_compile(GL_VERTEX_SHADER,vs), f=astra_compile(GL_FRAGMENT_SHADER,fs);
@@ -188,6 +218,48 @@ static int astra_material_begin(ogl_texture *tex,const float *p,const float *uv)
     for(int i=0;i<3;i++)mat[6+i]=mat[(i+1)%3]*mat[3+(i+2)%3]-mat[(i+2)%3]*mat[3+(i+1)%3];
     astra_unit(mat+6);
     glUniformMatrix3fv(astra_tangents,1,GL_FALSE,mat);
+    {   /* Crease shading. A large flat face was lit evenly from edge to edge,
+         * so a room read as coloured panels rather than a space. Light does
+         * not reach into the angle where two solid faces of a room meet, so
+         * each face is darkened softly toward such an edge. An edge whose
+         * neighbouring side of the room is open leads on to the same wall in
+         * the next room and gets nothing: a long wall is shaded along its
+         * foot and its top, not cut into squares. */
+        float crease[16]={0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1};
+        if(astra_drawing_mine&&!astra_native_compare&&sz_face_room>=0&&sz_face_room<=Highest_segment_index&&sz_face_side>=0&&sz_face_side<6){
+            static signed char beside[6][4];static int beside_ready;
+            if(!beside_ready){
+                for(int s=0;s<6;s++)for(int k=0;k<4;k++){
+                    int a=Side_to_verts[s][k],b=Side_to_verts[s][(k+1)%4];beside[s][k]=-1;
+                    for(int t=0;t<6;t++){
+                        if(t==s)continue;int has_a=0,has_b=0;
+                        for(int j=0;j<4;j++){has_a|=Side_to_verts[t][j]==a;has_b|=Side_to_verts[t][j]==b;}
+                        if(has_a&&has_b)beside[s][k]=t;
+                    }
+                }
+                beside_ready=1;
+            }
+            segment *room=&Segments[sz_face_room];float c[4][3],normal[3];
+            for(int k=0;k<4;k++){
+                g3s_point point;g3_rotate_point(&point,&Vertices[room->verts[Side_to_verts[sz_face_side][k]]]);
+                c[k][0]=f2glf(point.p3_vec.x);c[k][1]=f2glf(point.p3_vec.y);c[k][2]=-f2glf(point.p3_vec.z);
+            }
+            {float e[3],g[3];for(int i=0;i<3;i++){e[i]=c[1][i]-c[0][i];g[i]=c[3][i]-c[0][i];}
+             for(int i=0;i<3;i++)normal[i]=e[(i+1)%3]*g[(i+2)%3]-e[(i+2)%3]*g[(i+1)%3];}
+            for(int k=0;k<4;k++){
+                int other=beside[sz_face_side][k];
+                if(other<0||IS_CHILD(room->children[other]))continue;
+                float *a=c[k],*b=c[(k+1)%4],*far1=c[(k+2)%4],*far2=c[(k+3)%4],e[3],m[3];
+                for(int i=0;i<3;i++)e[i]=b[i]-a[i];
+                for(int i=0;i<3;i++)m[i]=normal[(i+1)%3]*e[(i+2)%3]-normal[(i+2)%3]*e[(i+1)%3];
+                float across=0;for(int i=0;i<3;i++)across+=m[i]*(.5f*(far1[i]+far2[i])-a[i]);
+                if(fabsf(across)<1e-6f)continue;
+                float offset=0;for(int i=0;i<3;i++){m[i]/=across;offset-=m[i]*a[i];}
+                crease[k*4]=m[0];crease[k*4+1]=m[1];crease[k*4+2]=m[2];crease[k*4+3]=offset;
+            }
+        }
+        glUniform4fv(AS_UNIFORM(astra_program,"crease"),4,crease);
+    }
     static int kinds[256],kinds_ready;
     if(!kinds_ready){EM_ASM({var k=window.astraMaterialTypes||[];for(var i=0;i<256;i++)HEAP32[($0>>2)+i]=k[i]??-1;},kinds);kinds_ready=1;}
     float surface[4];memcpy(surface,astra_surface,sizeof surface);if(kinds[id]==0||kinds[id]==4)surface[0]=kinds[id];else if(kinds[id]>0&&surface[0]==0)surface[0]=1;if(id>=181&&id<=183)surface[0]=1;
@@ -197,17 +269,37 @@ static int astra_material_begin(ogl_texture *tex,const float *p,const float *uv)
     if(districtFamily>=0)surface[0]=sz_natural(districtFamily)?0:1;
     int geological=astra_drawing_mine&&(districtFamily>=0?sz_natural(districtFamily):tex->faithful==23);glUniform1f(geologyOn,geological);
     if(geological){
+        static const float noBoundary[4]={0};
+        glUniform4fv(AS_UNIFORM(astra_program,"boundaryPlane"),1,districtFamily>=0?sz_boundary[sz_face_room]:noBoundary);
         float worldMatrix[9];const vms_matrix *view=&Unscaled_matrix;float scales[3]={f2fl(Matrix_scale.x),f2fl(Matrix_scale.y),-f2fl(Matrix_scale.z)};const vms_vector *directions[3]={&view->rvec,&view->uvec,&view->fvec};
         for(int k=0;k<3;k++){worldMatrix[k*3]=f2fl(directions[k]->x)/scales[k];worldMatrix[k*3+1]=f2fl(directions[k]->y)/scales[k];worldMatrix[k*3+2]=f2fl(directions[k]->z)/scales[k];}
         glUniformMatrix3fv(geologyMatrix,1,GL_FALSE,worldMatrix);glUniform3f(geologyEye,f2fl(View_position.x),f2fl(View_position.y),f2fl(View_position.z));
     }
     glUniform4fv(AS_UNIFORM(astra_program,"surface"),1,surface);
     glUniform1f(AS_UNIFORM(astra_program,"refinement"),astra_refinement);
-    static GLint upgrade=-2;if(upgrade==-2)upgrade=AS_UNIFORM(astra_program,"detailUpgrade");glUniform1f(upgrade,astra_detail_upgrade);ar_bind(aw_room);
+    static GLint upgrade=-2;if(upgrade==-2)upgrade=AS_UNIFORM(astra_program,"detailUpgrade");glUniform1f(upgrade,astra_detail_upgrade);glUniform1f(AS_UNIFORM(astra_program,"materialPass"),astra_material_pass&&astra_detail_upgrade);ar_bind(aw_room);
     EM_ASM(Module.wallDetailVersion=50;);
+    {   /* Cinematic lighting (pyre112): lamp haze uses the lamps of the room the camera
+         * is in, the same for every face, so the glow in the air is continuous. */
+        static int haze_frame=-1;static vms_vector haze_view;static float haze_pos[3][4],haze_col[3][4];extern object *Viewer;
+        float cinema=astra_cinema();
+        if(!afx_instance&&(haze_frame!=framecount||memcmp(&haze_view,&View_position,sizeof haze_view))){
+            haze_frame=framecount;haze_view=View_position;memset(haze_pos,0,sizeof haze_pos);memset(haze_col,0,sizeof haze_col);
+            if(cinema>0&&Viewer&&Viewer->segnum>=0&&Viewer->segnum<=Highest_segment_index){
+                static float keep[4][4][4];int keep_room=aw_room;
+                memcpy(keep[0],afx_lamps,sizeof afx_lamps);memcpy(keep[1],afx_colors,sizeof afx_colors);memcpy(keep[2],afx_light_world,sizeof afx_light_world);memcpy(keep[3],afx_axes,sizeof afx_axes);
+                astra_fixture_lights(Viewer->segnum);
+                for(int i=0;i<3;i++){memcpy(haze_pos[i],afx_lamps[i],sizeof haze_pos[i]);for(int c=0;c<3;c++)haze_col[i][c]=afx_colors[i][c]*.035f;}
+                memcpy(afx_lamps,keep[0],sizeof afx_lamps);memcpy(afx_colors,keep[1],sizeof afx_colors);memcpy(afx_light_world,keep[2],sizeof afx_light_world);memcpy(afx_axes,keep[3],sizeof afx_axes);aw_room=keep_room;
+            }
+        }
+        glUniform4fv(AS_UNIFORM(astra_program,"hazeLamp[0]"),3,&haze_pos[0][0]);glUniform4fv(AS_UNIFORM(astra_program,"hazeColor[0]"),3,&haze_col[0][0]);
+        glUniform1f(AS_UNIFORM(astra_program,"cinemaGloss"),cinema);
+    }
     glUniform4fv(AS_UNIFORM(astra_program,"fixtureAxis[0]"),4,&afx_axes[0][0]);
     glUniform4fv(AS_UNIFORM(astra_program,"fixturePos[0]"),4,&afx_lamps[0][0]);glUniform4fv(AS_UNIFORM(astra_program,"fixtureColor[0]"),4,&afx_colors[0][0]);
     glUniform4fv(astra_fixture,1,astra_lamp);glUniform4fv(astra_moving,1,astra_flash);
+    {float live=astra_shots_live();glUniform1f(AS_UNIFORM(astra_program,"shotMix"),live);if(live>0){glUniform4fv(AS_UNIFORM(astra_program,"shots[0]"),4,&astra_shot_pos[0][0]);glUniform4fv(AS_UNIFORM(astra_program,"shotColor[0]"),4,&astra_shot_col[0][0]);}}
     ++astra_shaded;return 1;
 }
 

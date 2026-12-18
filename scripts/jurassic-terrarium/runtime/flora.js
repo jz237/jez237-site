@@ -2,10 +2,13 @@
 // meadows and horsetails along the water. Plants are built like Weatherglass's own trees (floragen.js:
 // textured frond cards with alpha-to-coverage edges), instanced, and bent about their roots by
 // Weatherglass's wind field (windAt) plus a per-plant spring when an animal pushes through.
+import { groundY } from './soil.js';
 import {
   Group, Mesh, InstancedMesh, MeshStandardMaterial, MeshDepthMaterial, RGBADepthPacking, Matrix4, Quaternion, Vector3,
   Vector4, Vector2, Color, DoubleSide, InstancedBufferAttribute, DynamicDrawUsage, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter,
 } from 'three';
+import { barkDepth, barkSurface } from './bark.js';
+import { underFall } from './channels.js';
 import { pathAt } from './paths.js';
 import { ShaderChunk } from 'three';
 
@@ -22,15 +25,18 @@ import { frondAtlas, plantGeometry, vineGeometry, BASE_H } from './floragen.js';
 const UP = new Vector3(0, 1, 0);
 const _top = new Vector3();
 
+// Three converts hexadecimal swatches from sRGB on construction.
 const JUNGLE = {
-  grass: new Color(0x1c3614).convertSRGBToLinear(),
-  dry: new Color(0x3e4424).convertSRGBToLinear(),
-  foliage: new Color(0x2c4a22).convertSRGBToLinear(),
-  foliage2: new Color(0x3d5a26).convertSRGBToLinear(),
+  grass: new Color(0x325427),
+  dry: new Color(0x6a652f),
+  foliage: new Color(0x284c29),
+  foliage2: new Color(0x485e2a),
 };
 
 export class Flora {
   constructor(ctx, S, rand) {
+    this.headClear = { value: new Vector4(0, 0, 0, 0) };
+    this.viewClear = { value: new Vector4(0, 0, 0, 0) };
     this.ctx = ctx;
     this.S = S; // metres -> units
     this.rand = rand;
@@ -51,6 +57,9 @@ export class Flora {
     this.obstacles = []; // {x, z, r} trunks for the dinosaurs' route finder
     this.placements = {};
     this.plan();
+    this.meadows();
+    for (const group of Object.values(this.placements))
+      for (const p of group) p.y = groundY(ctx, p.x, p.z);
     // trunks, for the animals' bodies to keep off: the stem's radius at the foot and the height where the
     // crown begins (above it only fronds and branches, which part)
     const RAD = { treefern: 0.035, cycad: 0.085, araucaria: 0.05, redwood: 0.05, ginkgo: 0.04 };
@@ -74,6 +83,50 @@ export class Flora {
       const cx = c.trees.reduce((s, t) => s + t.x, 0) / c.trees.length, cz = c.trees.reduce((s, t) => s + t.z, 0) / c.trees.length;
       const r = Math.max(...c.trees.map((t) => Math.hypot(t.x - cx, t.z - cz))) + 0.06;
       this.trunks.push({ x: cx, z: cz, r, y0: -9, crownY: -9, kind: 'stand' });
+    }
+  }
+
+  // Keep open approaches on either side of the lake. The high forest
+  // stays behind these clearings. Along the near rim, short fern banks
+  // leave a sightline over the leaves to the resident animals. Shape
+  // the existing layout without rerolling the rest of the landscape.
+  meadows() {
+    const P = this.placements;
+    const opening = (x, z) => {
+      const u = x + z * 0.116;
+      const west = Math.hypot((u + 5.87) / 2.48, (z - 2.53) / 1.42);
+      const east = Math.hypot((u - 6.68) / 1.99, (z - 1.55) / 1.83);
+      return Math.min(west, east);
+    };
+    const clear = new Set();
+    for (const kind of ['treefern', 'cycad', 'araucaria', 'ginkgo', 'redwood']) {
+      P[kind] = P[kind].filter((p) => {
+        const k = opening(p.x, p.z);
+        if (k > 1.07) return true;
+        if (k > 0.91 && !p.wantTop) {
+          p.scale *= 0.43 + (0.51 * (k - 0.91)) / 0.16;
+          return true;
+        }
+        clear.add(p.x + ',' + p.z);
+        return false;
+      });
+    }
+    this.obstacles = this.obstacles.filter((p) => !clear.has(p.x + ',' + p.z));
+    for (const stand of this.stands || []) stand.trees = stand.trees.filter((p) => !clear.has(p.x + ',' + p.z));
+    for (const kind of ['fern', 'fernlet', 'redplant']) {
+      for (const p of P[kind]) {
+        // The worn slopes extend towards the glass. Broken edges
+        // keep little islands of full-height green between the trails.
+        const { x, z } = p;
+        const verge = Math.sin(4.6 * x + 2.7 * z) * 0.073 + Math.cos(8 * z - x) * 0.057;
+        const west = Math.hypot((x + 6.12 + z * 0.18) / 2.76, (z - 2.24) / 2.03);
+        const east = Math.hypot((x - 5.76 - z * 0.15) / 2.67, (z - 1.44) / 2.15);
+        const r = Math.min(west, east, opening(x, z)) + verge;
+        if (r > 1.2) continue;
+        const t = Math.max(0, Math.min(1, (r - 0.58) / 0.62));
+        const low = kind === 'fern' ? 0.32 : 0.54;
+        p.scale *= low + (1 - low) * t * t * (3 - 2 * t);
+      }
     }
   }
 
@@ -129,11 +182,15 @@ export class Flora {
     // browse trees: tall monkey puzzles on open, gentle ground, their crowns at the height a Brachiosaurus
     // feeds (scaled to fit when the mesh loads), placed so it can stand beside them inside the glass
     const browse = [];
+    // Keep a sunlit gap in the canopy over the central waterfall ford.
+    // Mature feeding trees frame the crossing. Young conifers below them
+    // leave room over the channel for a long neck and low flying birds.
+    const clearing = (x,z) => Math.hypot((x+.12)/2.08,(z+.22)/2.47);
     for (let tries = 0; tries < 4000 && browse.length < 5; tries++) {
       const x = (rand() * 2 - 1) * 7.2, z = (rand() * 2 - 1) * 2.4;
       const h = T.height(x, z);
       if (h < 0.05 || h > 0.9 || T.slope(x, z) > 0.14 || water(x, z) > 0.05 || nearCabin(x, z, 0.6)) continue;
-      if (!free(x, z, 0.35) || browse.some((b) => Math.hypot(b.x - x, b.z - z) < 2.2)) continue;
+      if (clearing(x,z) < 1 || !free(x, z, 0.35) || browse.some((b) => Math.hypot(b.x - x, b.z - z) < 2.2)) continue;
       // open ground around it for the browser to stand on
       let open = 0;
       for (let i = 0; i < 8; i++) {
@@ -188,6 +245,14 @@ export class Flora {
         }
       }
       this.stands = centres;
+    }
+    for(const kind of ['araucaria','redwood','ginkgo','treefern']){
+      for(const p of P[kind]){
+        if(p.wantTop)continue;
+        const t=Math.min(1,Math.max(0,(clearing(p.x,p.z)-.68)/.49));
+        const cap=Math.max(.43,1.54-p.y+.029*p.v);
+        p.scale += (Math.min(p.scale,cap/BASE_H[kind])-p.scale)*(1-t*t*(3-2*t));
+      }
     }
     // where Weatherglass's hero trees stood, and a few groves
     groveAt(-3.95, 0.25, 4, 0.6);
@@ -277,11 +342,40 @@ export class Flora {
     while (want > 0 && tries++ < 20000) {
       const x = (rand() * 2 - 1) * (box.halfW - 0.2), z = (rand() * 2 - 1) * (box.halfD - 0.2);
       const w = water(x, z);
-      if (w < 0.05 || w > 0.45 || T.slope(x, z) > 0.5 || nearCabin(x, z, 0.2)) continue;
+      if (w < 0.05 || w > 0.36 || underFall(x,z,.045) || T.slope(x, z) > 0.5 || nearCabin(x, z, 0.2)) continue;
       if (!free(x, z, 0.03)) continue;
-      add('horsetail', x, z, 0.8 + rand() * 0.6, 0.03, 0);
+      add('horsetail', x, z, 0.55 + rand() * 0.54, 0.03, 0);
       want--;
     }
+    // A root beside the final drop can be in a shallow lake cell even
+    // though the upper whorls project into a fast sheet of falling water.
+    // Search nearby quiet margins without consuming any habitat randomness.
+    for (const kind of ['fern', 'fernlet', 'redplant']) {
+      P[kind] = P[kind].filter(({ x,z,scale }) => {
+        const level = ctx.modules.water?.jtChannel?.(x,z);
+        return level == null || level < groundY(ctx,x,z) + scale * BASE_H[kind] * 0.16;
+      });
+    }
+    P.horsetail = P.horsetail.filter((p) => {
+      const quiet = (x,z) => {
+        if (underFall(x,z,0.077 + p.scale * 0.112) || T.riverMask(x,z) > 0.15 || T.slope(x,z) > 0.38) return false;
+        const level = ctx.modules.water?.surfaceAt(x,z);
+        return level == null || level - groundY(ctx,x,z) < 0.047;
+      };
+      if (quiet(p.x,p.z)) return true;
+      for (let i = 1; i <= 88; i++) {
+        const r = Math.sqrt(i) * 0.085, a = p.rot + i * 2.399963;
+        const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+        if (!inBox(x,z,0.2) || nearCabin(x,z,0.2)) continue;
+        const w = water(x,z);
+        if (w < 0.05 || w > 0.36 || !quiet(x,z) || !free(x,z,0.047)) continue;
+        p.x = x;
+        p.z = z;
+        taken.push({ x,z,r: 0.047 });
+        return true;
+      }
+      return false;
+    });
   }
 
   // ---------------------------------------------------------------- meshes
@@ -292,14 +386,18 @@ export class Flora {
     this.grid = new Map();
     this.cell = 0.5;
     const tier = this.ctx.quality?.tier ?? 1;
-    this.atlas = frondAtlas(tier === 0 ? 1024 : 2048);
-    // the leaves' relief (veins as ridges, domed leaflets): not on weak devices
-    this.relief = tier > 0 && new URLSearchParams(location.search).get('relief') !== '0' ? this.atlas.userData.relief() : null;
+    const raised=tier>0 && new URLSearchParams(location.search).get('relief')!=='0';
+    const {map,bump}=await frondAtlas(tier === 0 ? 1024 : 2048,raised);
+    this.atlas=map;
+    this.relief=bump;
     const M = new Matrix4(), q = new Quaternion(), s = new Vector3(), t = new Vector3(), col = new Color();
     for (const [kind, list] of Object.entries(this.placements)) {
+      // Keep stray pinnae out of the sheet without changing the random
+      // sequence used by later plantings or the animal paths.
+      const low = kind === 'fern' || kind === 'fernlet' || kind === 'redplant';
       const variants = kind === 'treefern' || kind === 'cycad' ? 4 : kind === 'araucaria' || kind === 'ginkgo' || kind === 'redwood' ? 3 : 3;
       for (let vi = 0; vi < variants; vi++) {
-        const mine = list.filter((p) => p.v % variants === vi);
+        const mine = list.filter((p) => p.v % variants === vi && !(low && underFall(p.x,p.z,.042 + .81 * p.scale * BASE_H[kind])));
         if (!mine.length) continue;
         const geo = plantGeometry(kind, vi);
         const H = geo.boundingBox.max.y; // height at scale 1
@@ -329,7 +427,7 @@ export class Flora {
           } else col.setRGB(k, k * (0.97 + ((i * 0.13) % 0.06)), k * 0.95);
           im.setColorAt(i, col);
           p.top = p.y + H * s.y; // crown height, for browsers
-          const rec = { kind, x: p.x, z: p.z, y: p.y, H: Math.max(0.02, H * s.y), give: mo.give, k: mo.k, crown: !!mo.crown,
+          const rec = { kind, matrices:im.instanceMatrix, x: p.x, z: p.z, y: p.y, H: Math.max(0.02, H * s.y), give: mo.give, k: mo.k, crown: !!mo.crown,
             attr, i, bx: 0, bz: 0, vx: 0, vz: 0, tx: 0, tz: 0, live: false };
           this.plants.push(rec);
           const key = Math.floor(p.x / this.cell) * 4096 + Math.floor(p.z / this.cell);
@@ -361,7 +459,15 @@ export class Flora {
           twin.frustumCulled = false;
           twin.name = `flora-${kind}-far-${vi}`;
           this.group.add(twin);
-          this.lods.push({ farA, pos: mine.map((p) => [p.x, p.y, p.z]) });
+          // Keep the original arrays for the simulation and the simple twin. Compact only
+          // nearby instances into the expensive geometry, including both ends of the fade.
+          im.instanceMatrix=twin.instanceMatrix.clone().setUsage(DynamicDrawUsage);
+          im.instanceColor=twin.instanceColor.clone().setUsage(DynamicDrawUsage);
+          geo.setAttribute('aFar',farA.clone());
+          geo.setAttribute('aBend',attr.clone());
+          this.lods.push({nearMesh:im,farMesh:twin,farA,attr,order:new Uint32Array(mine.length),
+            pos:mine.map(p=>[p.x,p.y,p.z]),version:-1});
+          im.count=0;
         }
       }
     }
@@ -396,8 +502,8 @@ export class Flora {
   // k: spring stiffness, i.e. how fast it swings back once released.
   // full-detail ferns within this distance of the camera (units), fading to the simpler version over the band
   static BRANCH_PUSHERS = 24;
-  static LOD_NEAR = 7.0;
-  static LOD_BAND = 3.0;
+  static LOD_NEAR = 2.65;
+  static LOD_BAND = 1.79;
 
   static MOTION = {
     fern: { flex: 0.48, give: 1.0, curve: 1.3, k: 70 },
@@ -516,6 +622,8 @@ attribute vec2 aBend;
     sh.uniforms.uTint = U.uTint;
     sh.uniforms.uBPush = U.uBPush;
     sh.uniforms.uBPushV = U.uBPushV;
+    sh.uniforms.uHeadClear = this.headClear;
+    sh.uniforms.uViewClear = this.viewClear;
     sh.uniforms.uBodyTex = U.uBodyTex;
   }
 
@@ -530,21 +638,22 @@ attribute vec2 aBend;
     });
     if (this.relief && !vine && lod !== 'far') {
       m.bumpMap = this.relief;
-      m.bumpScale = 2.2;
+      m.bumpScale = 1.25;
     }
     if (vine) m.defines = { VINE: 1 };
     if (lod) m.defines = { ...(m.defines || {}), [lod === 'far' ? 'LOD_FAR' : 'LOD_NEAR']: 1 };
     m.onBeforeCompile = (sh) => {
       this.hookUniforms(sh);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\n' + this.head() + 'varying vec3 vFWorld;\nvarying float vTrunk;')
+        .replace('#include <common>', '#include <common>\n' + this.head() + 'varying vec3 vFWorld;\nvarying vec3 vRoot;\nvarying float vTrunk;')
         .replace('#include <begin_vertex>', this.bendChunk(kind))
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vFWorld = (toW * vec4(transformed, 1.0)).xyz;\n  vTrunk = aTrunk;\n  #if defined(LOD_NEAR)\n  vLod = 1.0 - aFar;\n  if (aFar > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #elif defined(LOD_FAR)\n  vLod = aFar;\n  if (aFar < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #endif');
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vFWorld = (toW * vec4(transformed, 1.0)).xyz;\n  vRoot = base;\n  vTrunk = aTrunk;\n  #if defined(LOD_NEAR)\n  vLod = 1.0 - aFar;\n  if (aFar > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #elif defined(LOD_FAR)\n  vLod = aFar;\n  if (aFar < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #endif');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
+        .replace('#include <common>', '#include <common>\nuniform vec4 uViewClear;\nuniform vec4 uHeadClear;\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying vec3 vRoot;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
         .replace('#include <map_fragment>', `
+  float barkRise=0.;
   if (vTrunk > 0.5) {
-    // bark: the vertex colour is the albedo (brown, greening to moss towards the foot)
+    // jtTrunk
   } else {
     vec4 tx = texture2D(map, vMapUv);
     vec2 ts = vMapUv * vec2(textureSize(map, 0));
@@ -558,7 +667,44 @@ attribute vec2 aBend;
     #if defined(LOD_NEAR) || defined(LOD_FAR)
     tx.a *= vLod; // crossfade between the near and far versions (alpha-to-coverage dissolves smoothly)
     #endif
+    // Fade only close fronds between the subject and the lens.
+    if (uViewClear.w > 0.001) {
+      vec3 ray = uViewClear.xyz - cameraPosition;
+      vec3 df = vFWorld - cameraPosition;
+      float t = dot(df, ray) / max(dot(ray, ray), .001);
+      float keep = smoothstep(.38, 1., length(df - t * ray) / (uViewClear.w * clamp(t + .30, .35, 1.)));
+      tx.a *= mix(keep, 1., smoothstep(.82, 1., t));
+      // An animal may browse deep into a crown. Clear just the foreground
+      // leaflets across its face while retaining the foliage behind its jaw.
+      if(uHeadClear.w>.001) {
+        vec3 faceRay = uHeadClear.xyz-cameraPosition;
+        float h = dot(df, faceRay) / max(dot(faceRay,faceRay),.001);
+        float edge = length(df-h*faceRay) / (uHeadClear.w * clamp(h+.28,.32,1.));
+        tx.a *= mix(smoothstep(.47,1.,edge),1.,smoothstep(.99,1.055,h));
+      }
+    }
     diffuseColor *= tx;
+  }
+  // A branch-by-branch cutout left a dark trunk across the animal. Fade the
+  // entire foreground tree from its base so the crown never floats on its own.
+  if (uViewClear.w > .001) {
+    // A side branch can reach the lens from a trunk well off axis.
+    vec3 df = vFWorld - cameraPosition;
+    float len = min(length(uViewClear.xyz - cameraPosition), 2.0);
+    diffuseColor.a *= smoothstep(len * .11, len * .29, length(df));
+    for(int i=0;i<2;i++){
+      vec4 target=i==0?uViewClear:uHeadClear;
+      if(target.w<=.001) continue;
+      vec3 look = target.xyz - cameraPosition;
+      vec3 root = vRoot - cameraPosition;
+      float t = dot(root.xz,look.xz) / max(dot(look.xz,look.xz),.001);
+      if(t>-.04 && t<1. && root.y<look.y*t+.11) {
+        float lateral = length(root.xz-t*look.xz);
+        float r = max(.20,target.w)*clamp(t+.28,.31,1.);
+        float cover = 1.0-smoothstep(.60,1.05,lateral/r);
+        diffuseColor.a *= 1.0-cover*(1.0-smoothstep(.895,.997,t));
+      }
+    }
   }`)
         .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= uTint;')
         .replace('#include <lights_fragment_begin>', NO_TRANS ? 'vec3 jtTrans = vec3(0.0);\n#include <lights_fragment_begin>' : TRANS_BEGIN)
@@ -581,6 +727,7 @@ attribute vec2 aBend;
     vec3 V = normalize(cameraPosition - vFWorld);
     reflectedLight.indirectDiffuse += thru * uLightColor * pow(clamp(dot(V, -uLightDir), 0.0, 1.0), 3.0) * 0.06;
   }`);
+      if (!vine && !lod && kind !== 'horsetail' && kind !== 'redplant') barkSurface(sh);
     };
     m.customProgramCacheKey = () => `jt-flora-${kind}${vine ? '-vine' : ''}${lod ? '-' + lod : ''}`;
     return m;
@@ -593,6 +740,7 @@ attribute vec2 aBend;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\n' + this.head())
         .replace('#include <begin_vertex>', this.bendChunk(kind));
+      barkDepth(sh);
     };
     m.customProgramCacheKey = () => `jt-flora-depth-${kind}`;
     return m;
@@ -602,22 +750,44 @@ attribute vec2 aBend;
   updateLod() {
     if (!this.lods?.length) return;
     this._lodN = ((this._lodN || 0) + 1) % 4;
-    if (this._lodN) return;
+    if (this._lodN && this._lodSet) return;
+    this._lodSet=true;
     const c = this.ctx.camera.position;
-    const near = Flora.LOD_NEAR, band = Flora.LOD_BAND;
+    const mobile = this.ctx.quality?.tier === 0;
+    const near = mobile?1.55:Flora.LOD_NEAR, band = mobile?1.13:Flora.LOD_BAND;
     for (const L of this.lods) {
       const a = L.farA.array;
-      let changed = false;
+      let changed = false, wantNear=false, wantFar=false;
       for (let i = 0; i < a.length; i++) {
         const p = L.pos[i];
         const d = Math.hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z);
         const f = Math.min(1, Math.max(0, (d - near) / band));
+        wantNear ||= f<1;
+        wantFar ||= f>0;
         if (Math.abs(f - a[i]) > 0.02 || (f !== a[i] && (f === 0 || f === 1))) {
           a[i] = f;
           changed = true;
         }
       }
-      if (changed) L.farA.needsUpdate = true;
+      const mesh=L.nearMesh, twin=L.farMesh;
+      mesh.visible=wantNear;
+      twin.visible=wantFar;
+      if (changed || !L.initialized || L.plantVersion!==twin.instanceMatrix.version) {
+        L.plantVersion=twin.instanceMatrix.version;
+        L.initialized=true;
+        let count=0;
+        for(let i=0;i<a.length;i++) if(a[i]<1) {
+          L.order[count]=i;
+          for(let j=0;j<16;j++) mesh.instanceMatrix.array[16*count+j]=twin.instanceMatrix.array[16*i+j];
+          for(let j=0;j<3;j++) mesh.instanceColor.array[3*count+j]=twin.instanceColor.array[3*i+j];
+          mesh.geometry.attributes.aFar.array[count]=a[i];
+          count++;
+        }
+        mesh.count=count;
+        mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+        mesh.geometry.attributes.aFar.needsUpdate=L.farA.needsUpdate=true;
+        L.version=-1;
+      }
     }
   }
 
@@ -788,7 +958,8 @@ attribute vec2 aBend;
             const reach = s.r + (p.crown ? p.H * 0.25 : p.H * 0.55);
             if (d >= reach) continue;
             const k = 1 - d / reach;
-            const mag = Math.min(1.45, (0.35 + 1.25 * k) * k * 1.6) * p.give;
+            const force = s.pile ? Math.min(1, s.r * 14) * k * 3.65 : (0.35 + 1.25 * k) * k * 1.6;
+            const mag = Math.min(1.45, force) * p.give;
             const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0;
             if (!touched.has(p) || mag > Math.hypot(p.tx, p.tz)) {
               p.tx = ux * mag;
@@ -837,6 +1008,16 @@ attribute vec2 aBend;
       dirty.add(p.attr);
     }
     for (const attr of dirty) attr.needsUpdate = true;
+    for(const L of this.lods || []) {
+      if(!L.nearMesh.visible || L.version===L.attr.version) continue;
+      const bend=L.nearMesh.geometry.attributes.aBend;
+      for(let i=0;i<L.nearMesh.count;i++) {
+        bend.array[2*i]=L.attr.array[2*L.order[i]];
+        bend.array[2*i+1]=L.attr.array[2*L.order[i]+1];
+      }
+      bend.needsUpdate=true;
+      L.version=L.attr.version;
+    }
   }
 
   update(dt) {
@@ -851,8 +1032,8 @@ attribute vec2 aBend;
     }
     const U = this.uniforms;
     U.uFTime.value += dt;
-    this.simulate(dt);
     this.updateLod();
+    this.simulate(dt);
     // the idle sway follows Weatherglass's prevailing wind, so plants, smoke and mist all lean one way
     const amb = this.ctx.wind?.ambient, al = amb ? Math.hypot(amb.x, amb.y) : 0;
     const wd = U.uFWindDir.value, k = 1 - Math.exp(-dt * 0.8);

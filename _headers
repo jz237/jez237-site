@@ -4,24 +4,21 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://cdn.shoplightspeed.com https://nowcoast.noaa.gov; connect-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com https://game-scores.jez237.workers.dev https://steel-duel-online.jez237.workers.dev wss://steel-duel-online.jez237.workers.dev https://neon-vector-arena-online.jez237.workers.dev wss://neon-vector-arena-online.jez237.workers.dev https://iron-ridge-online.jez237.workers.dev wss://iron-ridge-online.jez237.workers.dev wss://quarry-impact-online.quarry-impact-free.workers.dev https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.weather.gov https://mapservices.weather.noaa.gov https://nowcoast.noaa.gov https://api.zippopotam.us https://raw.githubusercontent.com; font-src 'self' https://fonts.gstatic.com; media-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://jz237.github.io; worker-src 'self' blob:; frame-src 'self' https://embed.windy.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://cdn.shoplightspeed.com https://nowcoast.noaa.gov; connect-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.weather.gov https://mapservices.weather.noaa.gov https://nowcoast.noaa.gov https://api.zippopotam.us https://raw.githubusercontent.com; font-src 'self' https://fonts.gstatic.com; media-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://jz237.github.io; worker-src 'self' blob:; frame-src 'self' https://embed.windy.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests
 
 /assets/*
   Cache-Control: public, max-age=300, must-revalidate
 
 # game code updates often — always revalidate (etag 304s keep this cheap)
+# Game score and multiplayer servers are reachable only from game pages.
 /games/*
   Cache-Control: public, max-age=0, must-revalidate
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://cdn.shoplightspeed.com https://nowcoast.noaa.gov; connect-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com https://game-scores.jez237.workers.dev https://steel-duel-online.jez237.workers.dev wss://steel-duel-online.jez237.workers.dev https://neon-vector-arena-online.jez237.workers.dev wss://neon-vector-arena-online.jez237.workers.dev https://iron-ridge-online.jez237.workers.dev wss://iron-ridge-online.jez237.workers.dev wss://quarry-impact-online.quarry-impact-free.workers.dev https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.weather.gov https://mapservices.weather.noaa.gov https://nowcoast.noaa.gov https://api.zippopotam.us https://raw.githubusercontent.com; font-src 'self' https://fonts.gstatic.com; media-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://jz237.github.io; worker-src 'self' blob:; frame-src 'self' https://embed.windy.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests
 
 /games/2026-08-20/final-blow/sw.js
   Cache-Control: no-store
   Service-Worker-Allowed: /games/2026-08-20/final-blow/
-
-# entry page must never be edge-pinned (versioned ?v= assets handle the rest)
-/games/2026-07-17/stunt-car-racer/source
-  Cache-Control: no-store
-/games/2026-07-17/stunt-car-racer/source.html
-  Cache-Control: no-store
 
 # network map is all self-hosted; if a live traffic exporter is wired in
 # later (see network/traffic-sim.js adapter contract), its origin must be
@@ -35,6 +32,11 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/nav.js
+  ! Cache-Control
+  Cache-Control: no-cache, must-revalidate
+
+/assets/side-menu.js
+  ! Cache-Control
   Cache-Control: no-cache, must-revalidate
 
 # Self-hosted Google Fonts keep Google's versioned file names; a changed font
@@ -69,6 +71,13 @@
 # dev source of the stock app is deployed alongside the site; keep it out
 # of search indexes (the built app at /stock-market/ is the canonical page)
 /stock-market-src/*
+  X-Robots-Tag: noindex
+
+# The Multimedia screening room is unlisted for search engines (Jez, 2026-12-06):
+# every page there also carries <meta name="robots" content="noindex">.
+/multimedia
+  X-Robots-Tag: noindex
+/multimedia/*
   X-Robots-Tag: noindex
 
 /stock-market/sw.js
@@ -120,6 +129,9 @@
   Cache-Control: no-cache, must-revalidate
 
 # Aquarium filenames contain a content hash; new builds request new URLs.
+/demos/impossible-aquarium/load/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /demos/rotatable-aquascape/load/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -152,6 +164,15 @@
 /demos/philadelphia-relief/load/*.css
   Cache-Control: public, max-age=31536000, immutable
 
+# Anatomy Studio models are requested with a content hash (?v=<hash> from manifest.json, written by
+# scripts/anatomy-studio/stamp.mjs), so a changed model is always a new URL.
+/demos/anatomy-studio/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Its offline worker must never be served stale, or a fix to it could not reach visitors.
+/demos/anatomy-studio/sw.js
+  Cache-Control: no-cache
+
 # Content-hashed reef assets, including the embedded store copies.
 /demos/reef-aquarium/assets/*
   Cache-Control: public, max-age=31536000, immutable
@@ -174,4 +195,18 @@
   X-Robots-Tag: noindex, nofollow, noarchive
   Cache-Control: no-store
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://cdn.shoplightspeed.com https://nowcoast.noaa.gov; connect-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com https://game-scores.jez237.workers.dev https://steel-duel-online.jez237.workers.dev wss://steel-duel-online.jez237.workers.dev https://neon-vector-arena-online.jez237.workers.dev wss://neon-vector-arena-online.jez237.workers.dev https://iron-ridge-online.jez237.workers.dev wss://iron-ridge-online.jez237.workers.dev wss://quarry-impact-online.quarry-impact-free.workers.dev https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.weather.gov https://mapservices.weather.noaa.gov https://nowcoast.noaa.gov https://api.zippopotam.us https://raw.githubusercontent.com; font-src 'self' https://fonts.gstatic.com; media-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://jz237.github.io; worker-src 'self' blob:; frame-src 'self' https://embed.windy.com https://www.merckvetmanual.com https://bassleer.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://cdn.shoplightspeed.com https://nowcoast.noaa.gov; connect-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.weather.gov https://mapservices.weather.noaa.gov https://nowcoast.noaa.gov https://api.zippopotam.us https://raw.githubusercontent.com; font-src 'self' https://fonts.gstatic.com; media-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://jz237.github.io; worker-src 'self' blob:; frame-src 'self' https://embed.windy.com https://www.merckvetmanual.com https://bassleer.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests
+
+# The Last Boring Slide embeds its fonts as data: URIs.
+/demos/last-boring-slide/*
+  Cache-Control: public, max-age=0, must-revalidate
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://cdn.shoplightspeed.com https://nowcoast.noaa.gov; connect-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.weather.gov https://mapservices.weather.noaa.gov https://nowcoast.noaa.gov https://api.zippopotam.us https://raw.githubusercontent.com; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob: https://pub-26279ae8f18243e38be5748fbfb75f4c.r2.dev https://media.jez237.com https://jz237.github.io; worker-src 'self' blob:; frame-src 'self' https://embed.windy.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests
+
+# The specimen uses only inlined code, typefaces and audio. AudioContext
+# reads its embedded data: URLs using fetch; no third-party origins required.
+# Keep the CDN from adding its browser-only statistics script to the player.
+/demos/lacuna-07/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self' data:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; upgrade-insecure-requests

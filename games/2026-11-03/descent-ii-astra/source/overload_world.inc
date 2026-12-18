@@ -90,7 +90,7 @@ int astra_overload_side(int room){
     GLboolean cull=glIsEnabled(GL_CULL_FACE),depth=glIsEnabled(GL_DEPTH_TEST),blend=glIsEnabled(GL_BLEND),depthmask=astra_depth_write;
     GLenum blend_source=astra_blend_source,blend_dest=astra_blend_dest;float blend_color[4];memcpy(blend_color,astra_blend_value,sizeof blend_color);
     glDisable(GL_CULL_FACE);glEnable(GL_DEPTH_TEST);glUseProgram(fleet_program);
-    ov_shadow_bind();
+    ov_shadow_bind();af_shot_uniforms();glUniform1f(af_actor_rim,0);
     glUniform3f(af_energy,.58,.58,.58);glUniform4fv(af_flash,1,astra_flash);glUniform1f(af_clock,astra_visual_clock());
     vms_vector origin={0,0,0};g3s_point pt;g3_rotate_point(&pt,&origin);glUniform3f(af_origin,f2fl(pt.p3_x),f2fl(pt.p3_y),-f2fl(pt.p3_z));
     float basis[9];for(int k=0;k<3;k++){vms_vector axis={0,0,0},rot;if(k==0)axis.x=F1_0;else if(k==1)axis.y=F1_0;else axis.z=F1_0;g3_rotate_delta_vec(&rot,&axis);basis[k*3]=f2fl(rot.x);basis[k*3+1]=f2fl(rot.y);basis[k*3+2]=-f2fl(rot.z);}
@@ -113,7 +113,7 @@ int astra_overload_side(int room){
         glVertexPointer(3,GL_FLOAT,44,(void*)0);glColorPointer(4,GL_FLOAT,44,(void*)12);glTexCoordPointer(4,GL_FLOAT,44,(void*)28);glDrawElements(GL_TRIANGLES,p->count,GL_UNSIGNED_SHORT,(void*)0);draws++;
     }
     glBindBuffer(GL_ARRAY_BUFFER,0);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
-    glDisableClientState(GL_TEXTURE_COORD_ARRAY);glDisableClientState(GL_COLOR_ARRAY);glDisableClientState(GL_VERTEX_ARRAY);glUniform1f(af_light_on,0);glUniform1f(af_shadow_on,0);glUseProgram(0);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);glDisableClientState(GL_COLOR_ARRAY);glDisableClientState(GL_VERTEX_ARRAY);glUniform1f(af_light_on,0);glUniform1f(af_room_cinema,0);glUniform1f(af_shadow_on,0);glUseProgram(0);
     if(cull)glEnable(GL_CULL_FACE);if(!depth)glDisable(GL_DEPTH_TEST);
     glDepthMask(depthmask);glBlendColor(blend_color[0],blend_color[1],blend_color[2],blend_color[3]);glBlendFunc(blend_source,blend_dest);if(blend)glEnable(GL_BLEND);else glDisable(GL_BLEND);
     EM_ASM(Module.overloadDraws=(Module.overloadDraws||0)+$0;,draws);return 1;

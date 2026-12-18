@@ -120,6 +120,7 @@ export class Touch {
     if (d.parent) {
       // a calf: a peep and off to its mother
       V.play('peep', d.root.position, 0.5);
+      if (d._emerging > 0) return;
       d.followSide = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.9);
       d.state = 'idle';
       d.timer = 0;
@@ -153,7 +154,7 @@ export class Touch {
   }
 
   stroke(d, point, dt) {
-    if (d.sp.flyer || BUSY.test(d.state)) return;
+    if (d.sp.flyer || d._emerging > 0 || BUSY.test(d.state)) return;
     const V = this.mod.voice;
     if (d.state === 'walk' || d.state === 'sleep') (d.path = null), (d.speed = 0), d.rest(0.5);
     if (d.state === 'idle') d.timer = Math.max(d.timer, 2.5);

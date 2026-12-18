@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061219">
+<title>The Impossible Aquarium · jez237</title>
+<meta name="description" content="A floating ocean in a stone gallery. Watch a real-time film or dive in and explore a living three-dimensional reef.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%230b3040'/%3E%3Cpath d='M6 23Q12 9 19 19T34 16M8 28Q13 19 19 25T32 24' fill='none' stroke='%23f6deb1' stroke-width='2'/%3E%3C/svg%3E">
+<style>/*CSS*/</style></head><body data-mode="cover">
+<canvas id="sea" aria-label="The Impossible Aquarium, an interactive film and reef. Press the question mark key for controls." tabindex="0"></canvas>
+<div id="firstLight"></div>
+<div id="curtain"></div>
+<div id="layer" inert>
+ <div id="shade"></div>
+ <header>
+   <a class="brand" href="https://jez237.com/demos/" title="Return to jez237 demos" aria-label="Back to jez237 demos">
+    <svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    <b>jez237</b><span>/</span>Demos
+   </a>
+   <nav>
+     <button id="home" data-icon="home" aria-label="Return to the opening screen" title="Opening screen"></button>
+     <button id="notes" data-icon="book" aria-controls="observations" aria-label="Field notes" aria-expanded="false" title="Field notes · N"></button>
+     <button id="photo" data-icon="camera" aria-label="Photo mode" title="Photo mode · P" aria-controls="studio"></button>
+     <button id="sound" data-icon="volume" aria-label="Mute sound" title="Mute · M"></button>
+     <button id="config" data-icon="adjust" aria-controls="settings" aria-label="Sound, light and motion settings" title="Settings" aria-expanded="false"></button>
+     <button id="help" data-icon="help" aria-controls="guide" aria-label="How to explore" title="How to explore · ?" aria-expanded="false"></button>
+     <button id="fill" data-icon="full" aria-label="Enter fullscreen" title="Fullscreen · F"></button>
+   </nav>
+ </header>
+ <section id="cover" aria-label="Welcome">
+    <div class="kicker"><svg width="43" height="23" viewBox="0 0 43 23"><path d="M1 10q5-6 10-1t10-1q5-6 10-1t11-1M1 16q5-6 10-1t10-1q5-6 10-1t11-1"/></svg>An interactive film</div>
+    <h1>The Impossible<br><em>Aquarium</em></h1>
+    <div id="actions">
+     <button id="watch"><span data-icon="play"></span>Watch <small id="length">30:00</small></button>
+     <button id="enter"><span data-icon="explore"></span>Explore</button>
+     <button id="glide" title="Drift in local time · R"><span data-icon="drift"></span>Drift</button>
+    </div>
+    <div class="trips"><button id="endless" title="Follow the living reef · J">Endless</button><i></i><button id="tiny" title="Dive between polyps · K">Impossible scale</button><i></i><button id="night" title="Sweep a dive light over the reef · U">Night reef</button><i></i><button id="saver" title="Continuous viewing without controls · Y">Screensaver</button></div>
+ </section>
+ <button id="outing" hidden title="Next view · ." aria-label="Next view"><span id="outingName"></span><span aria-hidden="true">→</span></button>
+ <div id="hint"><span data-icon="ripple"></span><span>Touch the water to make a wave</span></div>
+ <footer>
+   <div id="transport">
+     <button id="play" aria-label="Play film" title="Play · Space" data-icon="play"></button>
+     <button id="acts" aria-controls="chapters" aria-label="Choose a chapter" title="Chapters" aria-expanded="false"><span data-icon="list"></span><span id="chapter"></span></button>
+     <span id="position">0:00</span>
+     <div id="rail"><div id="ticks"></div><input id="seek" type="range" min="0" max="1800" value="0" step="0.05" aria-label="Film position"></div>
+     <span class="total">30:00</span>
+     <button id="mode" title="Explore by hand · V" data-icon="explore" aria-label="Explore"></button>
+     <button id="auto" title="Drift · R" aria-label="Automatic drift" data-icon="drift"></button>
+     <button id="macro" title="Steady macro lens · X" aria-label="Macro lens" data-icon="focus"></button>
+     <button id="brush" title="Draw in the water with the camera locked · B" aria-label="Hold the camera still to draw" data-icon="ripple"></button>
+     <button id="clean" title="Hide controls · H" aria-label="Hide controls" data-icon="hide"></button>
+   </div>
+ </footer>
+ <aside class="panel" id="settings" hidden aria-label="Settings">
+   <div class="head"><h2>Settings</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+   <label>Music<input type="range" id="score" min="0" max="100" value="73"></label>
+   <label>Ambience<input type="range" id="ambient" min="0" max="100" value="79"></label>
+   <div class="rule"></div>
+   <div class="headClock"><span>Lighting</span><output id="hour" for="watchDial"></output></div>
+   <div id="timeModes" role="group" aria-label="Lighting">
+     <button id="sun" title="Follow the film’s light">Film</button>
+     <button id="sync" title="Match the time on this device">Local time</button>
+     <button id="setHour" title="Choose a time of day">Set time</button>
+   </div>
+   <div id="hourRow" hidden><input type="range" aria-label="Time of day" id="watchDial" min="0" max="1439" value="1080" step="1"></div>
+   <label>Daylight<input type="range" id="day" min="0" max="100" value="100"></label>
+   <div class="rule"></div>
+   <label>Local time in screensaver<input type="checkbox" id="saverLocal" checked></label>
+   <label>Reduced motion<input type="checkbox" id="reduce"></label>
+   <label>Resolution<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="low">Light</option></select></label>
+   <button class="textlink" id="save" data-icon="camera">Save a still</button>
+ </aside>
+ <aside class="panel" id="guide" hidden aria-label="Controls">
+   <div class="head"><h2>How to explore</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+   <button id="guideNotes" class="textlink" data-icon="book" aria-controls="observations">Open Field notes</button>
+   <p>Touch the surface to send out a wave. Drag to look around. Scroll or pinch to swim through the water.</p>
+   <p>Tap a fish to follow it. Double-tap a spot to move closer. At night, use the ripple button to draw light underwater with the camera held still.</p>
+   <p>After the film, a young silver fish may invite you to follow. Tap it to join, or drag to leave the swim.</p>
+   <p>Drift follows your local time. In Settings you can try a different hour or return to the film’s light. Press play to rejoin the film.</p>
+   <p>In Night reef, move your pointer or drag to aim the light. Scroll to change its strength. Screensaver uses local daylight unless you turn that off in settings. Press Escape or tap to reveal controls.</p>
+   <p>Endless follows the animals as they feed and swim. Impossible scale takes you between the coral branches at the size of a copepod. Drag to look around and pinch or scroll to zoom. Use the arrow above the film controls for the next view.</p>
+   <p>Open the camera to freeze the reef. Tap to focus, drag to frame, then save a picture or copy a link to your view.</p>
+   <dl>
+    <dt>Play or pause</dt><dd>Space</dd>
+    <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
+    <dt>Look around</dt><dd>Arrow keys</dd>
+    <dt>Follow the juvenile</dt><dd>G</dd>
+    <dt>Night reef · Screensaver</dt><dd>U &nbsp; Y</dd>
+    <dt>Endless · Impossible scale</dt><dd>J &nbsp; K</dd>
+    <dt>Next view</dt><dd>.</dd>
+    <dt>Field notes</dt><dd>N</dd>
+    <dt>Chapters</dt><dd>[ &nbsp; ]</dd>
+    <dt>Explore · Drift · Macro</dt><dd>V &nbsp; R &nbsp; X</dd>
+    <dt>Paint · Mute</dt><dd>B &nbsp; M</dd>
+    <dt>Photo · Save still</dt><dd>P &nbsp; Shift + S</dd>
+    <dt>Fullscreen</dt><dd>F</dd>
+    <dt>Hide or show controls</dt><dd>H &nbsp; Esc</dd>
+   </dl>
+ </aside>
+ <aside class="panel" id="chapters" hidden>
+    <div class="head"><h2>Chapters</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <nav id="lengths" aria-label="Choose film length"><a href="?cut=full" data-min="30">Full film <small>30:00</small></a><a href="?cut=short" data-min="10">Short cut <small>10:00</small></a></nav>
+    <div id="chapterList"></div>
+    <button id="chapterNotes" data-icon="book" class="textlink" aria-controls="observations">Field notes</button>
+ </aside>
+ <aside class="panel" id="observations" aria-label="Field notes" hidden>
+    <div class="head"><h2>Field notes</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <p>Choose a view. Press play to return to the film.</p>
+    <div class="trips"><button id="notesEndless">Endless</button><i></i><button id="notesTiny">Impossible scale</button></div>
+    <button id="openWall" aria-controls="wallChart" aria-label="Explore the living wall, six stops on the map"><span data-icon="chart"></span>Explore the living wall <small>6 stops</small></button>
+    <div class="shelves" role="group" aria-label="Field notes section">
+      <button id="newLife" aria-controls="pages" aria-pressed="true">New life</button>
+      <button id="places" aria-controls="pages" aria-pressed="false">Encounters</button>
+      <button id="details" aria-controls="pages" aria-pressed="false">Close-ups</button>
+    </div>
+    <div id="pages" role="group" aria-labelledby="newLife"></div>
+    <button class="textlink" id="stay">Wait at the den from the start <span>3 min</span></button>
+ </aside>
+ <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<section id="wallChart" aria-label="The living wall map" hidden>
+ <div id="wallStrip">
+   <button id="showPins" data-icon="chart" title="Back to the wall map" aria-label="Back to the wall map"></button>
+   <button id="earlierLens" data-icon="back" title="Previous close-up" aria-label="Previous close-up"></button>
+   <span id="where" aria-live="polite" aria-atomic="true"></span>
+   <button id="laterLens" data-icon="back" title="Next close-up" aria-label="Next close-up"></button>
+   <button id="leaveWall" data-icon="close" title="Hide the map" aria-label="Hide the map"></button>
+ </div>
+ <div id="pins" role="group" aria-label="Choose a close-up"></div>
+ <div id="instruction" role="status"></div>
+</section>
+<button id="invitation" title="Follow the juvenile · G" hidden>
+ <svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true"><path d="M2 4.1 9 9c5.3-5.6 12.6-5.6 17 .1C21 14 14.7 14.5 9 9l-7 5 1.65-5z"/><circle cx="21.1" cy="8.8" r=".58"/></svg>
+ <span>Follow the silver fish</span><kbd>G</kbd>
+</button>
+<section id="studio" aria-label="Photo mode" hidden>
+ <div id="thirds" hidden></div><div id="focusMark" hidden></div>
+ <div id="tools">
+  <button id="exitPhoto" title="Close photo mode · Esc" aria-label="Close photo mode" data-icon="back"></button>
+  <h2 id="photoTitle">Photo mode</h2>
+  <div class="spacer"></div>
+  <button id="grid" title="Rule of thirds · G" aria-label="Rule of thirds" aria-pressed="false" data-icon="grid"></button>
+  <button id="resetPhoto" title="Reset composition" aria-label="Reset composition" data-icon="undo"></button>
+  <button id="proof" title="Hide controls · H" aria-label="Preview without controls" data-icon="hide"></button>
+  <button id="sharePhoto" title="Copy a link to this viewpoint" aria-label="Copy view link" data-icon="link"><span>Copy link</span></button>
+  <button id="downloadPhoto" data-icon="download"><span id="saveLabel">Save 4K</span></button>
+ </div>
+ <div id="lensPanel">
+   <div id="phototip">Tap to focus <i>·</i> Drag to frame <i>·</i> Scroll or pinch to zoom</div>
+   <div id="lensControls">
+    <label>Focal length<output for="glass"></output><input type="range" id="glass" min="0" max="1000" step="1"></label>
+    <label>Aperture<output for="iris"></output><input type="range" id="iris" min="0" max="1000" step="1"></label>
+    <label>Focus<output for="range"></output><input type="range" id="range" min="0" max="1000" step="1"></label>
+    <label>Exposure<output for="expose"></output><input type="range" id="expose" min="-3" max="3" step=".1"></label>
+   </div>
+ </div>
+ <div id="postcard" hidden><button id="editPhoto" data-icon="adjust">Edit photo</button><button id="explorePhoto" data-icon="explore">Dive in</button></div>
+ <div id="photoStatus" role="status" aria-live="polite" hidden></div>
+ <div id="copyBox" hidden><label>Copy this view link<input id="address" type="text" readonly></label><button id="closeCopy" data-icon="close" aria-label="Close"></button></div>
+</section>
+<pre id="diagnostics" hidden></pre>
+<div id="loading">
+ <svg class="orbit" viewBox="0 0 140 128" width="140" height="128" aria-hidden="true">
+  <defs>
+   <radialGradient id="sea-light" cx=".29" cy=".21" r=".83">
+    <stop stop-color="#98dfdd" stop-opacity=".15"/><stop offset=".41" stop-color="#1f8499" stop-opacity=".083"/><stop offset=".77" stop-color="#0d516e" stop-opacity=".07"/><stop offset="1" stop-color="#69b4bf" stop-opacity=".145"/>
+   </radialGradient>
+   <linearGradient id="sea-glint" x1=".08" x2=".93" y1="0" y2=".85">
+    <stop stop-color="#fff0c9"/><stop offset=".5" stop-color="#9ce9ee" stop-opacity=".31"/><stop offset=".8" stop-color="#529eae" stop-opacity=".67"/><stop offset="1" stop-color="#dafff9"/>
+   </linearGradient>
+  </defs>
+  <g class="tide">
+   <path fill="url(#sea-light)" stroke="url(#sea-glint)" stroke-width="1.2" d="M32 68C25 52 33 33 45 27C51 24 52 18 66 19C86 20 85 26 93 29C108 34 103 51 111 55C105 60 110 70 101 80C93 89 95 93 77 95C51 98 39 87 32 68Z"/>
+   <path stroke="#fae6b9" stroke-width="2.1" d="M42 40Q45 35 50 33M55 29Q56 28 59 27"/>
+   <path stroke="#98dedc" stroke-width=".9" opacity=".59" d="M39 46Q36 50 36 56M87 87Q93 84 96 77M101 66l-1 4"/>
+  </g>
+  <g fill="url(#sea-light)" stroke="#a5cbd1" stroke-width="1">
+   <path class="pearl" d="M111 55Q117 47 121 53C125 60 117 62 111 55Z"/>
+   <circle class="bead" cx="116" cy="42" r="1.6"/>
+  </g>
+  <g class="wake" stroke-width="1" stroke="#87c6ca">
+   <path d="M44 100C59 105 79 105 93 101M40 108C48 112 75 114 90 110M97 109l5-2" opacity=".42"/>
+   <path d="M30 102q1-2 8-3m62 0q8 0 11 3" opacity=".26"/>
+  </g>
+ </svg>
+ <span id="queued" aria-live="polite"></span><output id="notice" role="status">Entering the gallery</output>
+ <div class="recovery"><button id="reload">Try again</button><a href="https://jez237.com/demos/">Back to demos</a></div>
+</div>
+<noscript><style>#loading{display:none}noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#041017}</style>This 3D film needs JavaScript and WebGL 2.</noscript>
+<script data-opening>
+(()=>{
+ const body=document.body,cover=document.getElementById('cover');
+ if(location.search||location.hash)return;
+ body.dataset.wait='yes';
+ document.getElementById('layer').removeAttribute('inert');
+ function queue(e){
+   if(body.dataset.ready==='yes')return;
+   const b=e.target.closest('button');
+   if(!b)return;
+   e.stopImmediatePropagation();
+   const queued=body.dataset.queue;
+   cover.querySelectorAll('button').forEach(node=>node.removeAttribute('aria-current'));
+   body.dataset.queue=queued===b.id?'':b.id;
+   if(body.dataset.queue)b.setAttribute('aria-current','true');
+   document.getElementById('queued').textContent=body.dataset.queue?b.textContent.replace('30:00','').trim()+' selected':'';
+ }
+ cover.addEventListener('click',queue,true);
+})();
+</script>
+<script>/*JS*/</script></body></html>

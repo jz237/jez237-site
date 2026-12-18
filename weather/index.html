@@ -6,7 +6,6 @@
   <script>(function(){try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}})();</script>
   <title>Weather Console — Jez237</title>
   <meta name="description" content="Track hurricanes on an interactive NOAA/NHC map with forecast paths, uncertainty cones and tropical development areas, alongside local forecasts, alerts and radar." />
-  <meta name="keywords" content="Jez237 weather, weather console, local forecast, weather alerts, Philadelphia weather, garden weather, outdoor planning, daily weather dashboard" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://jez237.com/weather/" />
   <meta property="og:title" content="Weather Console — Jez237" />
@@ -73,6 +72,9 @@
   <link rel="stylesheet" href="weather-details.css?v=20261010-7" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="hurricane-tracker.css?v=20261010-13" />
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0b0f14" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://jez237.com/weather/#page", "url": "https://jez237.com/weather/", "name": "Weather Console — Jez237", "description": "Track hurricanes on an interactive NOAA/NHC map with forecast paths, uncertainty cones and tropical development areas, alongside local forecasts, alerts and radar.", "isPartOf": {"@id": "https://jez237.com/#website"}, "author": {"@id": "https://jez237.com/#person"}, "inLanguage": "en"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Jez237", "item": "https://jez237.com/"}, {"@type": "ListItem", "position": 2, "name": "Weather Console", "item": "https://jez237.com/weather/"}]}]}</script>
 </head>
 <body class="weather-page">
   <header id="site-nav" class="home-hidden-nav"></header>
@@ -107,8 +109,11 @@
         </div>
 
         <nav class="weather-jump-nav" aria-label="Weather sections">
-          <a href="#weather-hurricanes" class="weather-hurricane-jump">Hurricanes</a><a href="#weather-now">Now</a><a href="#weather-hourly">Hourly</a><a href="#weather-five-day">Five-day</a><a href="#weather-map">Radar</a><a href="#weather-almanac">Almanac</a>
+          <a href="#weather-now">Now</a><a href="#weather-hourly">Hourly</a><a href="#weather-five-day">Five-day</a><a href="#weather-map">Radar</a><a href="#weather-hurricanes" class="weather-hurricane-jump">Hurricanes</a><a href="#weather-almanac">Almanac</a>
         </nav>
+        <section id="philly-weather" class="below-hub weather-dashboard" aria-label="Weather dashboard">
+          <div id="philly-weather-widget"></div>
+        </section>
         <section id="weather-hurricanes" class="hurricane-tracker" aria-labelledby="hurricane-title">
           <header class="hurricane-header">
             <div><span class="hurricane-kicker"><span class="hurricane-status-dot" aria-hidden="true"></span> Tropical weather watch</span><h2 id="hurricane-title">Hurricane tracker</h2><p>Atlantic, eastern &amp; central Pacific · Official NOAA / NHC / WPC guidance</p></div>
@@ -125,7 +130,7 @@
             <div class="hurricane-map-column">
               <label class="hurricane-storm-picker" for="hurricane-system">Show system <select id="hurricane-system" disabled><option value="">Loading systems…</option></select></label>
               <div class="hurricane-map-frame"><div id="hurricane-map" aria-label="Interactive hurricane map. Use the arrow keys to pan and plus or minus to zoom. Storm details are also available in the adjacent storm list."></div><div id="hurricane-map-message" class="hurricane-map-message">Loading the tropical weather map…</div><div class="hurricane-map-actions"><button type="button" id="hurricane-reset-view" class="hurricane-reset-view" title="Fit the current basin and systems">Reset view</button><button type="button" id="hurricane-expand" aria-haspopup="dialog" aria-controls="hurricane-expanded" aria-expanded="false" aria-label="Open larger hurricane map">Expand <span aria-hidden="true">↗</span></button></div></div>
-              <div class="hurricane-layers" role="group" aria-label="Hurricane map layers"><label><input type="checkbox" data-layer="cones" checked> Forecast cone</label><label><input type="checkbox" data-layer="history" checked> Past track</label><label><input type="checkbox" data-layer="outlook" checked> Development areas</label><label><input type="checkbox" data-layer="warnings" checked> Coastal alerts</label><label><input type="checkbox" id="hurricane-satellite" aria-describedby="hurricane-satellite-note"> Satellite (infrared)</label></div>
+              <div class="hurricane-layers" role="group" aria-label="Hurricane map layers"><label><input type="checkbox" data-layer="cones" checked> Forecast cone</label><label><input type="checkbox" data-layer="history" checked> Past track</label><label><input type="checkbox" data-layer="outlook" checked> Development areas</label><label><input type="checkbox" data-layer="warnings" checked> Coastal alerts</label><label><input type="checkbox" id="hurricane-satellite" aria-describedby="hurricane-satellite-note" autocomplete="off" checked> Satellite (infrared)</label></div>
               <div id="hurricane-satellite-info" class="hurricane-satellite-info" hidden><p id="hurricane-satellite-status" role="status"></p><button type="button" id="hurricane-satellite-retry" hidden>Retry imagery</button><p id="hurricane-satellite-note">Hourly NOAA infrared mosaic; imagery can lag observations by several hours. Forecast controls move the storm positions; the satellite image stays at the time shown.</p></div>
               <div id="hurricane-timeline" class="hurricane-timeline" hidden>
                 <div class="hurricane-timeline-heading"><span>Explore the forecast</span><button type="button" id="hurricane-play" aria-pressed="false">▶ Play</button></div>
@@ -140,8 +145,7 @@
           <footer class="hurricane-footer"><p>The cone shows uncertainty in the storm center’s path, not the storm’s size. Dangerous conditions can occur outside it.</p><details class="hurricane-map-guide"><summary>Map key &amp; data notes</summary><div class="hurricane-guide-content"><p>Markers show the latest available NHC or WPC advisory position at its stated time. Colored points show forecast intensity; the slider steps through official forecast positions. A cone may end before five days if the forecast is shorter.</p><div class="hurricane-intensity-key"><span style="--key:#6dcaf6">D · Depression</span><span style="--key:#6de4bd">S · Tropical storm</span><span style="--key:#ffdc79">1 · Hurricane</span><span style="--key:#ffb45d">2</span><span style="--key:#ff8264">3 · Major</span><span style="--key:#ee73a7">4</span><span style="--key:#d5a0ff">5</span><span style="--key:#b1bccc">Other / post-tropical</span></div><p>Development areas show the chance of a tropical cyclone forming within seven days, not the chance of a hurricane hitting a location. Coastal lines show hurricane warnings (red), hurricane watches (pink), tropical storm warnings (blue), and tropical storm watches (yellow). Inland hazards and storm surge are not fully represented here.</p><p>Map layers come from the <a href="https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather_summary/MapServer" target="_blank" rel="noopener noreferrer">NOAA tropical weather service</a> and are checked every ten minutes while this tracker is visible. Map publication may lag NHC advisories. Inland systems are added from <a href="https://www.wpc.ncep.noaa.gov/tropical/tropical_advisories.php" target="_blank" rel="noopener noreferrer">WPC advisories</a> through the official NWS API. Their tracks have no supplied uncertainty cone. Systems may disappear after official advisories stop; lingering rain and flooding are not fully mapped. Wind speeds are converted from knots; times use your device’s time zone. <a href="https://www.nhc.noaa.gov/" target="_blank" rel="noopener noreferrer">Use the latest NHC advisories and local emergency guidance.</a></p></div></details></footer>
           <noscript><p class="hurricane-notice">JavaScript is needed for the interactive map. <a href="https://www.nhc.noaa.gov/">View the current hurricane outlook and forecasts at the National Hurricane Center.</a></p></noscript>
         </section>
-        <section id="philly-weather" class="below-hub weather-dashboard" aria-label="Weather dashboard">
-          <div id="philly-weather-widget"></div>
+        <section class="below-hub weather-dashboard weather-almanac-section" aria-label="Philly Weather Almanac">
           <figure id="weather-almanac" style="margin-top:22px;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:linear-gradient(135deg,rgba(13,19,28,.88),rgba(11,15,20,.7));box-shadow:0 18px 46px rgba(0,0,0,.22);">
             <figcaption class="weather-almanac-caption"><h2>Philly Weather Almanac</h2><p id="almanac-edition">Illustrated Philly 19111 forecast snapshot; printed numbers do not update with the live forecast above.</p></figcaption>
             <picture>
@@ -167,6 +171,6 @@
   <script src="weather-details.js?v=20261010-9" defer></script>
   <script src="weather-widget.js?v=20261010-9" defer></script>
   <script src="vendor/leaflet/leaflet.js" defer></script>
-  <script type="module" src="hurricane-tracker.mjs?v=20261010-15"></script>
+  <script type="module" src="hurricane-tracker.mjs?v=20261125-1"></script>
 </body>
 </html>

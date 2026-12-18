@@ -6,15 +6,17 @@
 //     fading into the moss (vertex alpha), little stones kicked to either side;
 //   - stepping stones: flat-topped stones wherever the line crosses water or the steep stream banks;
 //   - lanterns: a few posts with small lamps along the way, lit from dusk.
+import { groundY } from './soil.js';
 import {
-  Group, Mesh, BufferGeometry, BufferAttribute, MeshStandardMaterial, InstancedMesh, Matrix4, Quaternion,
+  Group, Mesh, Ray, BufferGeometry, BufferAttribute, MeshStandardMaterial, InstancedMesh, Matrix4, Quaternion,
   Vector3, Euler, Color, CylinderGeometry, BoxGeometry, Sprite, SpriteMaterial, CanvasTexture, AdditiveBlending,
 } from 'three';
 import { guardMaterial } from './safety.js';
+import { stoneSurface } from './stone.js';
 import { boulderGeometry } from './rocks.js';
 
 const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(), E = new Euler();
-const lin = (hex) => new Color(hex).convertSRGBToLinear();
+const lin = (hex) => new Color(hex);
 
 export const pathAt = (x, z, r = 0) => !!window.__jtPathAt?.(x, z, r);
 
@@ -27,8 +29,10 @@ export class Paths {
     const water = (x, z) => Math.max(T.lakeMask(x, z), T.riverMask(x, z));
     const tier = ctx.quality?.tier ?? 1;
     const stones = [], pebbles = [];
+    const ray=new Ray(new Vector3(),new Vector3(0,-1,0)), hit=new Vector3();
+    const river=ctx.modules.water;
     const pos = [], col = [], idx = [];
-    const dirt = lin(0x5a3f26), worn = lin(0x7c5f3e), dark = lin(0x3c2a1a), c = new Color();
+    const dirt = lin(0x795835), worn = lin(0xb18c5e), dark = lin(0x573e2a), c = new Color();
     const STEP = 0.02, ACROSS = [-1, -0.55, -0.2, 0.2, 0.55, 1];
 
     for (const line of lines) {
@@ -59,8 +63,13 @@ export class Paths {
             sinceStone = 0;
             const off = (rand() - 0.5) * 0.05;
             const ox = x + sx * off, oz = z + sz * off;
-            const top = Math.max(T.height(ox, oz), 0) + (wet ? 0.022 : 0.012);
-            stones.push({ x: ox, z: oz, top, s: 0.068 + rand() * 0.022 });
+            // Sit just above the real channel, not the soil under it.
+            const h=T.height(ox,oz);
+            ray.origin.set(ox,6,oz);
+            const surface=river?._rayRiver?.(ray,hit)!=null ? hit.y : river?.lakeDepth(ox,oz)>0 ? river.level : h;
+            const top=Math.max(h+.016,Math.min(h+.145,surface+.014));
+            const r=.061+rand()*.024;
+            stones.push({x:ox,z:oz,top,s:r,r:r*.96,h,kind:'stepping'});
           }
           continue;
         }
@@ -74,16 +83,16 @@ export class Paths {
           c.copy(dirt).lerp(worn, (1 - Math.abs(a)) * 0.6 * (0.6 + 0.4 * n1)).lerp(dark, n1 * 0.25);
           const al = Math.abs(a) > 0.9 ? 0 : Math.abs(a) > 0.5 ? 0.75 : 0.95;
           row.push(pos.length / 3);
-          pos.push(vx, T.height(vx, vz) + 0.006, vz);
+          pos.push(vx, groundY(ctx, vx, vz) + 0.004, vz);
           col.push(c.r, c.g, c.b, al);
         }
-        if (run) for (let k = 0; k < ACROSS.length - 1; k++) idx.push(run[k], row[k], run[k + 1], run[k + 1], row[k], row[k + 1]);
+        if (run) for (let k = 0; k < ACROSS.length - 1; k++) idx.push(run[k], run[k + 1], row[k], run[k + 1], row[k + 1], row[k]);
         run = row;
         // stones kicked to the verges
         if (rand() < 0.35) {
           const side = rand() < 0.5 ? -1 : 1, d = half * (0.85 + rand() * 0.5);
           const ex = x + sx * side * d, ez = z + sz * side * d;
-          pebbles.push({ x: ex, z: ez, y: T.height(ex, ez), s: 0.007 + rand() * 0.012 });
+          pebbles.push({ x: ex, z: ez, y: groundY(ctx, ex, ez), s: 0.007 + rand() * 0.012 });
         }
       }
     }
@@ -98,6 +107,7 @@ export class Paths {
       vertexColors: true, transparent: true, depthWrite: false, roughness: 1, metalness: 0,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
     });
+    stoneSurface(mat,ctx,{trail:true});
     guardMaterial(mat);
     const track = new Mesh(g, mat);
     track.name = 'paths-track';
@@ -107,6 +117,7 @@ export class Paths {
 
     // stepping stones and verge pebbles
     const stoneMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+    stoneSurface(stoneMat,ctx);
     const place = (geo, list, name, f) => {
       if (!list.length) return;
       const im = new InstancedMesh(geo, stoneMat, list.length);
@@ -119,7 +130,7 @@ export class Paths {
       this.group.add(im);
     };
     place(boulderGeometry(11.3, 2, { flat: 1, moss: 0.35 }), stones, 'paths-stepping-stones', (s) => {
-      const h = s.s * 0.5;
+      const h = Math.max(s.s*.5,(s.top-s.h)*.81);
       E.set((rand() - 0.5) * 0.08, rand() * 6.28, (rand() - 0.5) * 0.08);
       M.compose(P.set(s.x, s.top - h * 0.85, s.z), Q.setFromEuler(E), S.set(s.s, h, s.s * (0.75 + rand() * 0.3)));
     });
@@ -128,6 +139,7 @@ export class Paths {
       M.compose(P.set(s.x, s.y + s.s * 0.2, s.z), Q.setFromEuler(E), S.set(s.s, s.s * 0.6, s.s * 0.8));
     });
     this.stones = stones;
+    this.shadeSpots = pebbles.map(({x,z,s}) => ({ x, z, r: s * 1.64, a: .49 }));
 
     // lanterns along the way: wooden posts with a hook arm and a small lamp, lit from dusk
     this.lamps = [];
@@ -157,7 +169,7 @@ export class Paths {
       const side = (li + i) % 2 ? 1 : -1, x = x0 + sx * side * 0.13, z = z0 + sz * side * 0.13;
       if (water(x, z) > 0.02) continue;
       const lg = new Group();
-      lg.position.set(x, T.height(x, z), z);
+      lg.position.set(x, groundY(ctx,x,z), z);
       lg.rotation.y = Math.atan2(-sx * side, -sz * side) - Math.PI / 2;
       const post = new Mesh(new CylinderGeometry(0.0055, 0.007, 0.15, 6), wood);
       post.position.y = 0.075;

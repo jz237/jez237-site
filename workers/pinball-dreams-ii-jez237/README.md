@@ -1,6 +1,9 @@
-# Pinball Dreams II routed Worker
+# Pinball Dreams II — shared Worker component
 
-This directory preserves the production Worker that owns:
+Since 2026-12-12, ../jez237-games hosts these routes, assets and the D1-backed server.
+The former Worker is retired. recovery-config.json is input to the shared
+stager, not a standalone deployment configuration. Do not recreate old routes.
+This directory preserves the original server for:
 
 - `/games/2026-07-14/pinball-dreams-ii`
 - `/games/2026-07-14/pinball-dreams-ii/*`
@@ -27,11 +30,10 @@ keys, so a returning browser could still retain an earlier failed response.
 Non-successful asset responses are now served with `Cache-Control: no-store`
 to prevent a future partial deployment from poisoning a browser cache.
 
-To reconstruct a deployment payload:
+To regenerate a verified media recovery copy:
 
 ```bash
 node stage-assets.mjs
-wrangler deploy --config wrangler.jsonc
 ```
 
 The staging command refuses to reuse a non-empty directory and verifies every

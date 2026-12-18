@@ -1,0 +1,45 @@
+body.explore{color-scheme:dark;background:#040e1b url(galaxy-home-20260702.webp) center top/cover fixed;color:#f6f9ff;margin:auto;width:min(1120px,92%);font:16px/1.55 Inter,system-ui,sans-serif}
+.explore *{box-sizing:border-box}
+.explore header,.explore nav,.choices,#find,.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.explore header{justify-content:space-between;padding:22px 0 30px;background:none;position:static;border:none;backdrop-filter:none}
+.explore header nav{width:auto;padding:0;margin:0}
+.explore header>a{font:700 27px Fraunces,Georgia,serif;color:white}
+.explore a{color:#9fdefe;text-decoration:none}
+.explore nav a{padding:9px 5px}
+.explore button,.explore input{font:inherit;font-weight:600;border-radius:12px;border:1px solid #3a6488;padding:10px 16px;background:#0e233b;color:white;cursor:pointer;min-height:46px}
+.explore button:hover,.explore button[aria-pressed=true],#start,#find button{background:#92e2ee;color:#022435;border-color:#a3ebff}
+.explore :focus-visible{outline:3px solid #ffce89;outline-offset:3px}
+.explore h1,.explore h2{font:700 clamp(38px,6vw,66px)/1.04 Fraunces,Georgia,serif;letter-spacing:-.04em;margin:10px 0 20px;color:white}
+.explore h2{font-size:25px;margin:5px 0}
+.explore p{color:#c8dded;margin:6px 0 20px}
+.explore small{color:#94dfef;font-size:12px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+.explore footer{padding:36px 0}
+.choices{margin:25px 0}
+#find input{flex:1;min-width:0;cursor:text;font-weight:400;background:#06182ce8}
+#results,.tanks{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+.explore :is(#results,.tanks) a,.tank{background:#071b30f5;border:1px solid #305878;overflow:hidden;border-radius:18px;padding:18px;min-width:0;overflow-wrap:anywhere;color:white}
+.explore :is(#results,.tanks) a:hover{border-color:#91e2ef;background:#103257}
+.explore :is(#results,.tanks) img{display:block;margin:-18px -18px 16px;width:calc(100% + 36px);max-width:none;aspect-ratio:16/9;object-fit:cover}
+.tanks a{max-width:540px}
+.tanks p{margin-bottom:4px}
+#results strong{display:block}
+#more{margin-top:22px}
+.explore .tank{background:linear-gradient(90deg,#021124 5%,#021124dd 33%,#02112400 95%),url(../aquarium-world/covers/reef-aquarium.webp) right center/auto 115% no-repeat,#021124;padding:clamp(22px,5vw,60px)}
+.tank p{max-width:380px;color:#f0f6ff}
+#viewer{position:fixed;inset:0;margin:0;padding:0;background:#000;color:#fff;border:none;width:100%;height:100%;max-height:none;max-width:none;overflow:hidden}
+body:has(#viewer[open]){overflow:hidden}
+#viewer iframe{border:0;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tools,#loading{position:absolute;z-index:2;left:50%;transform:translateX(-50%);width:fit-content;max-width:96%;justify-content:center;text-align:center}
+.tools{bottom:max(22px,env(safe-area-inset-bottom));transition:opacity .3s;width:100%}
+#loading{top:45%;background:#06172b;padding:12px 20px;border-radius:14px}
+.resting,.resting *{cursor:none!important}
+.resting .tools{opacity:0;pointer-events:none}
+@media(max-width:680px){
+  .explore header{gap:6px;padding:14px 0 20px}
+  .explore nav a:first-child{display:none}
+  .explore nav{gap:3px;font-size:14px}
+  .explore button{padding:9px 11px;font-size:14px}
+  .explore .tank{padding-top:36vw;background-image:linear-gradient(0deg,#021124 35%,transparent 100%),url(../aquarium-world/covers/reef-aquarium.webp);background-size:cover,100% auto;background-position:center,center top}
+  .choices{gap:6px}
+}
+@media(prefers-reduced-motion:reduce){.tools{transition:none}}

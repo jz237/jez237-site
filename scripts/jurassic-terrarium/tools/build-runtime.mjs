@@ -29,6 +29,7 @@ const watch = process.argv.includes('--watch');
 const opts = {
   entryPoints: [join(root, 'runtime/main.js')],
   bundle: true,
+  loader: { '.css': 'text' },
   format: 'esm',
   target: 'es2022',
   minify: !process.argv.includes('--dev'),

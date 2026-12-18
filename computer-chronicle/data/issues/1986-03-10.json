@@ -1,0 +1,501 @@
+{
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "aged newsprint, column rules, slight ink bleed"
+  },
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 189 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of March 10-16, 1986",
+    "price": "75 cents"
+  },
+  "visualProfile": {
+    "tone": "Warm aged newsprint, red and blue headers, dense halftone newspaper",
+    "motifs": [
+      "Halley Project solar-system mission on a period CRT",
+      "Microsoft stock certificate and price ticker",
+      "Amiga and Atari ST"
+    ],
+    "layout": "Microsoft IPO is the strongest exact-week historical lead. Large Halley gaming illustration; boxed Top 5 Music, Movies and Computer Games; no dead footer space."
+  },
+  "layoutPlan": {
+    "leadPlacement": "Microsoft IPO headline across top; Halley game illustration prominent below",
+    "secondaryRail": "Silent Service, Amiga/ST, modem games; matching inside jump lines"
+  },
+  "currentDate": "2026-12-13",
+  "historicDate": "1986-03-10",
+  "displayDate": "Week of March 10-16, 1986",
+  "edition": "Issue 189 - Weekly 1986 Computer & Culture Chronicle",
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-03-10.jpg",
+    "alt": "Computer Chronicle newspaper front page for March 10-16, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "sources": [
+    {
+      "title": "The History of Microsoft — 1986 (retrospective chronology)",
+      "url": "https://learn.microsoft.com/en-us/shows/history/history-of-microsoft-1986",
+      "date": "1986-03-13 (event; retrospective publication)"
+    },
+    {
+      "title": "Goldman Sachs: Microsoft IPO retrospective",
+      "url": "https://www.goldmansachs.com/our-firm/history/moments/1986-microsoft-ipo",
+      "date": "1986-03-13 (event; retrospective publication)"
+    },
+    {
+      "title": "Computer Gaming World no. 26, pp. 6, 18–29 and contents",
+      "url": "https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/magazines/computer_gaming_world/Computer%20Gaming%20World-1986_03_issue26.pdf",
+      "date": "1986-03"
+    },
+    {
+      "title": "COMPUTE! no. 70: Telecomputing Today, Arlan R. Levitan",
+      "url": "https://www.atarimagazines.com/compute/issue70/118_1_Telecomputing_Today.php",
+      "date": "1986-03"
+    },
+    {
+      "title": "COMPUTE! no. 70: Editor’s Notes, p. 6",
+      "url": "https://www.atarimagazines.com/compute/issue70/049_1_Editors_Notes.php",
+      "date": "1986-03"
+    },
+    {
+      "title": "Billboard Mainstream Rock chart",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-03-15/",
+      "date": "1986-03-15"
+    },
+    {
+      "title": "Box Office History: March 14–16 weekend (archived Mojo figures)",
+      "url": "https://boxofficehistory.com/weekend/1986-11",
+      "date": "1986-03-14/1986-03-16"
+    },
+    {
+      "title": "ESA: Giotto’s brief encounter (20th-anniversary retrospective)",
+      "url": "https://www.esa.int/ga/articles/about-us/directorates/science/rosetta/giotto-s-brief-encounter",
+      "date": "2006 (covers 1986-03-12/1986-03-15)"
+    }
+  ],
+  "editorNote": "The computer week: software shares, solar-system missions and the home-machine debate.",
+  "morningLine": "Microsoft reaches Wall Street; Halley reaches the home computer.",
+  "lead": {
+    "headline": "Microsoft shares reach the public at $21",
+    "dek": "The MS-DOS supplier opens a new chapter on the public market.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      0,
+      1
+    ],
+    "body": [
+      "Microsoft went public on March 13 at $21 a share. The stock finished its first trading day at $28, and the offering raised $61 million for the software company behind MS-DOS.",
+      "Goldman Sachs and Alex. Brown & Sons co-managed the underwriting, with Goldman serving as book-running manager. The syndicate grew to 103 firms. A planned 2.5 million shares was supplemented by another 295,000 shares; first-day trading volume of approximately 3.5 million shares is a separate measure, not the size of the offering.",
+      "Founded in 1975 by Bill Gates and Paul Allen, Microsoft supplied MS-DOS for IBM’s personal computer in 1981. Its business now stands at the intersection of the home and office computer markets, with operating systems an essential purchase behind the machines on dealers’ shelves.",
+      "The flotation follows a busy stretch rather than a new software launch this week. Windows appeared in November, and Microsoft moved into buildings 1–4 of its Redmond campus on February 26. This week’s change is the company’s arrival on the public stock market."
+    ]
+  },
+  "stories": [
+    {
+      "headline": "Fly through the solar system while Halley makes the headlines",
+      "body": [
+        "With Halley in the news, Mindscape’s The Halley Project offers a home-computer route through the solar system. March’s Computer Gaming World reviews the Tom Snyder Productions game as a simulation that makes navigation part of the challenge, not merely scenery.",
+        "Ten increasingly demanding training missions prepare the player for a final project. Planetary positions change between missions, while the package supplies a briefing tape and mission dossier in a diplomatic-pouch presentation. Gregg Williams reports spending about 20 hours working through the missions once, excluding the final assignment.",
+        "The $49.95 disk carries Commodore 64 and Atari 800-family versions; Williams reviewed the Atari edition. An Amiga version is promised, not established as shipping. The magazine coverage is this month’s, while Giotto’s actual comet encounter gives the game an unmistakably current backdrop."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        2,
+        7
+      ]
+    },
+    {
+      "headline": "Sid Meier explains the machinery beneath Silent Service",
+      "body": [
+        "Silent Service puts its player in the captain’s place, explains MicroProse designer Sid Meier in March’s Computer Gaming World. A session can follow a single convoy engagement or a patrol lasting weeks in the Pacific setting.",
+        "Meier describes real-time action with accelerated time for quiet stretches. Maps can zoom to an area eight miles by five miles, while separate battle stations organize bridge views, periscope, instruments and damage control.",
+        "The escort ships are designed to act on limited information rather than all-knowing awareness. It is a design account of how the simulation builds tension, not an announcement of a new version or a newly verified retail price."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "headline": "Amiga or Atari ST? The home-computer argument turns on price and purpose",
+      "body": [
+        "Amiga or Atari ST? March’s COMPUTE! editorial makes the buying decision a matter of purpose as well as price. Its color-monitor-and-disk comparison puts the Amiga at $1,800 against $1,000 for the ST; these are the magazine’s configurations, not a promise from every dealer.",
+        "Both use Motorola 68000 processors, mice, graphical windows and 3½-inch disks. The editorial contrasts the Amiga’s four stereo voices and 4,096-color palette with the ST’s three mono voices and 512-color palette.",
+        "The ST brings built-in MIDI and hard-disk interfaces; the Amiga brings speech synthesis and multitasking. Software availability and the cost and inconvenience of peripherals remain part of the argument. Neither machine is being introduced this week."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        4
+      ]
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "The Halley Project",
+      "summary": "Mindscape/Tom Snyder Productions; C64 and Atari 800-family disk, $49.95; Amiga version promised, not verified shipping.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Silent Service",
+      "summary": "MicroProse submarine simulation; designer Sid Meier discusses real-time pacing and battle stations in March CGW.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Ultima IV",
+      "summary": "March CGW pp. 18 onward interviews Richard Garriott (Lord British) about Origin Systems and his latest game; coverage, not a launch date.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Hacker",
+      "summary": "March CGW Taking A Peek describes Activision’s adventure with no instruction book and a LOGON PLEASE opening; C64, Apple and Atari. The magazine explicitly distinguishes the fiction from real hacking.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Amiga versus ST",
+      "summary": "Period comparison covers 68000 processors, disk capacities, color palettes, sound, MIDI and multitasking; see companion story for configuration qualifications.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        4
+      ]
+    },
+    {
+      "title": "1200-bps home modems",
+      "summary": "Levitan’s transcontinental COMM-BAT rematch contrasts new 1200-bps links with his early 300-bps experience; no modem model or hardware price supplied.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "COMM-BAT",
+      "detail": "Adventure International still sells Apple, Atari and TRS-80 versions together for $49.95; inter-system modem games supported.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "name": "The Halley Project",
+      "detail": "Mindscape/Tom Snyder Productions; C64 and Atari 800-family disk, $49.95; Amiga version promised, not verified shipping.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "name": "Silent Service",
+      "detail": "MicroProse submarine simulation; designer Sid Meier discusses real-time pacing and battle stations in March CGW.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "name": "Ultima IV",
+      "detail": "March CGW pp. 18 onward interviews Richard Garriott (Lord British) about Origin Systems and his latest game; coverage, not a launch date.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "name": "Hacker",
+      "detail": "March CGW Taking A Peek describes Activision’s adventure with no instruction book and a LOGON PLEASE opening; C64, Apple and Atari. The magazine explicitly distinguishes the fiction from real hacking.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Computer games — editorial shelf selection, not a sales ranking",
+      "items": [
+        "The Halley Project — Mindscape/Tom Snyder Productions; C64 and Atari 800-family disk, $49.95; Amiga version promised, not verified shipping.",
+        "Silent Service — MicroProse submarine simulation; designer Sid Meier discusses real-time pacing and battle stations in March CGW.",
+        "Ultima IV — March CGW pp. 18 onward interviews Richard Garriott (Lord British) about Origin Systems and his latest game; coverage, not a launch date.",
+        "Hacker — March CGW Taking A Peek describes Activision’s adventure with no instruction book and a LOGON PLEASE opening; C64, Apple and Atari. The magazine explicitly distinguishes the fiction from real hacking.",
+        "COMM-BAT — cross-platform modem tank battles, $49.95 for all three versions"
+      ],
+      "sourceRefs": [
+        2,
+        3
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "label": "Top 5 Movies — March 14-16 weekend",
+      "items": [
+        "1. Gung Ho",
+        "2. Pretty in Pink",
+        "3. The Color Purple",
+        "4. Down and Out in Beverly Hills",
+        "5. Hannah and Her Sisters"
+      ],
+      "sourceRefs": [
+        6
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Amiga system comparison",
+      "price": "$1,800.00",
+      "note": "$1,800 with color monitor and disk drive, as quoted in March COMPUTE! editorial.",
+      "sourceRefs": [
+        4
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "ST system comparison",
+      "price": "$1,000.00",
+      "note": "$1,000 with color monitor and disk drive, inferred directly from the editorial’s $1,800 Amiga and $800 difference.",
+      "sourceRefs": [
+        4
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "The Halley Project",
+      "price": "$49.95",
+      "note": "$49.95; disk carries C64 and Atari versions.",
+      "sourceRefs": [
+        2
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "item": "COMM-BAT",
+      "price": "$49.95",
+      "note": "$49.95 for all three platform versions, confirmed by Levitan with publisher.",
+      "sourceRefs": [
+        3
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "All The Kings Horses",
+      "song": "All The Kings Horses",
+      "artist": "The Firm",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 2,
+      "title": "Addicted To Love",
+      "song": "Addicted To Love",
+      "artist": "Robert Palmer",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 3,
+      "title": "What You Need",
+      "song": "What You Need",
+      "artist": "INXS",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 4,
+      "title": "For America",
+      "song": "For America",
+      "artist": "Jackson Browne",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 5,
+      "title": "Harlem Shuffle",
+      "song": "Harlem Shuffle",
+      "artist": "The Rolling Stones",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 6,
+      "title": "Why Can’t This Be Love",
+      "song": "Why Can’t This Be Love",
+      "artist": "Van Halen",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 7,
+      "title": "Lying",
+      "song": "Lying",
+      "artist": "Peter Frampton",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 8,
+      "title": "American Storm",
+      "song": "American Storm",
+      "artist": "Bob Seger",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 9,
+      "title": "Dancing In The Ruins",
+      "song": "Dancing In The Ruins",
+      "artist": "Blue Oyster Cult",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 10,
+      "title": "These Dreams",
+      "song": "These Dreams",
+      "artist": "Heart",
+      "chart": "Billboard Mainstream Rock Airplay (archival chart name on website)",
+      "chartDate": "1986-03-15",
+      "sourceRefs": [
+        5
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Lord British on the origins of Origin",
+      "summary": "Garriott tells March CGW that his brother Robert, Chuck Bueche and he founded Origin Systems; recounts wanting cloth-map packaging and creative control. Retrospective interview, not a new company founding.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "headline": "New Amiga and British-games columns",
+      "summary": "March CGW contents introduce Amiga Preferences by Roy Wagner and Over There! by Leslie B. Bunder.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    }
+  ],
+  "periodAd": {
+    "headline": "Shelf spotlight: The Halley Project",
+    "summary": "Mindscape’s solar-system mission package: Commodore 64 and Atari 800-family versions on one $49.95 disk.",
+    "tagline": "A briefing tape, a mission dossier and ten training assignments.",
+    "sourceRefs": [
+      2
+    ]
+  },
+  "market": {
+    "headline": "Software takes a public-market bow",
+    "summary": "Microsoft’s $21 offering finishes its first session at $28. The $61 million raised belongs to the offering; trading turnover is not new capital raised.",
+    "sourceRefs": [
+      0,
+      1
+    ],
+    "confidence": "exact-date"
+  },
+  "worldAnchor": {
+    "headline": "Giotto survives its close encounter with Halley",
+    "summary": "During March 13/14 ESA’s Giotto passed within 596 kilometres of Halley’s nucleus at a relative speed of 68 kilometres per second. A particle impact disrupted contact before the spacecraft stabilized.",
+    "sourceRefs": [
+      7
+    ],
+    "confidence": "exact-date"
+  },
+  "bbsNote": {
+    "headline": "The modem desk discovers multiplayer worlds",
+    "summary": "March 1986 COMPUTE! documents established network games and a faster cross-country rematch. These are editorial research notes, not fabricated BBS messages.",
+    "posts": [
+      {
+        "topic": "Hundred-player space conflict",
+        "platform": "CompuServe",
+        "text": "Levitan reports MegaWars III supports up to 100 players with both battle and economic phases."
+      },
+      {
+        "topic": "Cross-platform modem duel",
+        "platform": "GTE PC Pursuit / COMM-BAT",
+        "text": "Atari rematch over 1200-bps modems; Apple, Atari and TRS-80 versions share a compatible display. Publisher still offers all three for $49.95."
+      },
+      {
+        "topic": "Sponsored online trivia",
+        "platform": "CompuServe / You Guessed It!",
+        "text": "Teams answer questions between sponsor commercials; accumulated points buy gifts. Levitan says two hours earned only enough for an advertiser’s bumper sticker."
+      }
+    ],
+    "sourceRefs": [
+      3
+    ]
+  },
+  "curiosity": {
+    "headline": "Two hours online buys an advertising bumper sticker",
+    "summary": "Online advertising and virtual prize economies already have a comic downside.",
+    "detail": "In March COMPUTE!, Arlan R. Levitan says his roughly two-hour You Guessed It! session earned only enough points for a sponsor-branded bumper sticker; he thought another hour or two might buy a logo baseball cap. This is his reported experience, not a guaranteed redemption rate or a dollar-cost estimate.",
+    "sourceRefs": [
+      3
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "Microsoft $28 close follows the explicit corporate chronology and Goldman account; a conflicting anniversary card was not used.",
+      "Magazine reviews and comparisons are same-month coverage, not new launches.",
+      "Computer-game shelf order is editorial, not an invented sales chart.",
+      "Movies: March 14-16 weekend. Rock chart: March 15.",
+      "No qualifying gadget or underground event established."
+    ]
+  }
+}

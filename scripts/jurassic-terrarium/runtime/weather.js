@@ -9,6 +9,8 @@
 // The vapour is a pool of soft sprites, recycled oldest first; drips use Effects' drop pool.
 import { Group, Sprite, SpriteMaterial, CanvasTexture, Vector3 } from 'three';
 
+import { worldPoint } from './landmarks.js';
+
 const _v = new Vector3(), _a = new Vector3(), _h = new Vector3();
 
 function puffTexture() {
@@ -84,8 +86,7 @@ export class DinoWeather {
   vert(d, i, out) {
     const m = d.skinMesh;
     if (!m || i < 0) return null;
-    m.getVertexPosition(i, out);
-    return m.localToWorld(out);
+    return worldPoint(m, i, out);
   }
 
   puff(p, v, size, alpha, life) {

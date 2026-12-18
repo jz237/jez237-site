@@ -1,3 +1,4 @@
+import { queueArcadeScore, showPendingScore } from '../../../../shared/arcade-score-upload.mjs?v=1';
 // High scores: top 10 on this device + the site's global game-scores worker (one board per mode and
 // difficulty: voltmaze-2026, voltmaze-2026-easy/-hard/-nightmare, voltmaze-2026-endless[-easy|-hard|-nightmare]).
 // Test and watch-only runs (?test, ?autoplay, ?fixed, ?noscores, ?demo, ?playthrough, the dev shortcuts ?boss,
@@ -36,6 +37,7 @@ export class Scores {
     return this.global;
   }
   // extra: a short note shown on the board (how far the run got, e.g. "S3" or "R24")
+  showPending() { if (!NO_POST) showPendingScore(this, API); }
   async submit(initials, score, extra) {
     initials = (initials || 'AAA').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'AAA';
     try { localStorage.setItem(INITIALS_KEY, initials); } catch { /* ignore */ }
@@ -43,11 +45,7 @@ export class Scores {
     const rows = [...this.local(), e].sort((a, b) => b.score - a.score || a.ts - b.ts).slice(0, 10);
     this.saveLocal(rows);
     if (NO_POST) return e;
-    try {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
-      await fetch(API + this.game, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initials, score: Math.max(0, Math.floor(score)), extra: String(extra || '').slice(0, 24) }), signal: ctl.signal });
-      clearTimeout(timer);
-    } catch { /* offline */ }
+    await queueArcadeScore(this, API, { initials, score: Math.max(0, Math.floor(score)), extra: String(extra || '').slice(0, 24) });
     return e;
   }
 }

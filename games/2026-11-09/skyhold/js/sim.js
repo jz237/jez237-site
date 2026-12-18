@@ -3,7 +3,7 @@
 // Nothing in here touches the DOM, WebGL or audio; it only pushes events into W.ev.
 //
 // The world is a band round a small planet: x along the ground (wraps every C metres), y altitude (0..H).
-import { F, STEP, C, H, ENEMY, SETTLER, BOSSES, B_KEYS, SECTORS, WAVES, rampAt, rampLevel, endlessLevel, ENDLESS, TUTOR, SCORE, START_LIVES, DIFFICULTY, applyDiff, POWERUPS, PW_KEYS, DROP, SKIM, HYPER, EVENTS, EVENT, PHASE2, B_KEYS as _BK, SHIPS, SHIP_KEYS, RIVALS, INTERSECT, WHIRL, COIL, SCORCH, MAW, GATE } from './config.js?v=15';
+import { F, STEP, C, H, ENEMY, SETTLER, BOSSES, B_KEYS, SECTORS, WAVES, rampAt, rampLevel, endlessLevel, ENDLESS, TUTOR, SCORE, START_LIVES, DIFFICULTY, applyDiff, POWERUPS, PW_KEYS, DROP, SKIM, HYPER, EVENTS, EVENT, PHASE2, B_KEYS as _BK, SHIPS, SHIP_KEYS, RIVALS, INTERSECT, WHIRL, COIL, SCORCH, MAW, GATE, SPECIALS, SPECIAL, SPAWN, STING, PACK } from './config.js?v=26';
 export { STEP };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -20,6 +20,9 @@ export function rand(W) {
 }
 const rr = (W, a, b) => a + (b - a) * rand(W);
 const D_OF = (W) => DIFFICULTY[W.diff] || DIFFICULTY.normal;
+// FEATURED MACHINE (the AI PLAYTHROUGH picker): every wave also brings 2 + (wave / 2) of this machine, as what makes it
+// (sparks come from coils, stingers from hive pods, whirlers in rings, lifters as extra lifters)
+const FEAT = { lifter: 'lifter', husk: 'husk', sower: 'sower', hive: 'hive', stinger: 'hive', prowler: 'prowler', whirler: 'whirl', coil: 'coil', spark: 'coil', scorcher: 'scorcher', maw: 'maw' };
 const HOSTILE = new Set(['lifter', 'husk', 'sower', 'hive', 'stinger', 'prowler', 'whirler', 'coil', 'spark', 'scorcher', 'maw']);
 
 // ------------------------------------------------------------------ world
@@ -27,10 +30,10 @@ const HOSTILE = new Set(['lifter', 'husk', 'sower', 'hive', 'stinger', 'prowler'
 export function makeWorld(o = {}) {
   const seed = (o.seed ?? 1) | 0, mode = o.mode === 'endless' ? 'endless' : 'campaign', sector = mode === 'endless' ? 0 : o.sector || 0;
   const W = {
-    n: 0, t: 0, seed, rs: (seed ^ 0x2545F491) | 0, mode, sector, k: sector, up: { ...(o.up || {}) }, demo: !!o.demo, coop: !!o.coop || !!o.rivals, rivals: !!o.rivals,
+    n: 0, t: 0, seed, rs: (seed ^ 0x2545F491) | 0, mode, sector, k: sector, up: { ...(o.up || {}) }, demo: !!o.demo, coop: !!o.coop || !!o.rivals, rivals: !!o.rivals, feat: FEAT[o.feat] ? o.feat : null,
     diff: DIFFICULTY[o.diff] ? o.diff : 'normal', lives: o.lives ?? START_LIVES + D_OF({ diff: o.diff }).lives, score: o.score || 0, lifePts: 0, nextLife: 0,
     wave: 0, cp: 0, phase: 'intro', phaseT: 2.4, secT: 0, waveT: 0, fightT: 0, R: null, level: 0, waveN: 0, bossN: 0,
-    players: [], enemies: [], settlers: [], sites: [], shots: [], bolts: [], pods: [], missiles: [], rings: [], gate: null, boss: null, plan: null, fallen: false,
+    players: [], enemies: [], settlers: [], sites: [], shots: [], bolts: [], pods: [], missiles: [], rings: [], gate: null, boss: null, plan: null, special: null, fallen: false,
     nextId: 1, ev: [], over: false, result: null, net: null, claims: [], chain: 0, chainT: -9, bestChain: 0, cpNova: [], tutorial: false, tut: {},
     stats: { kills: 0, lifters: 0, husks: 0, caught: 0, landed: 0, selfLanded: 0, lost: 0, fused: 0, fired: 0, hits: 0, novas: 0, blinks: 0, deaths: 0, shieldHits: 0, pods: 0,
       waveDeaths: [0, 0, 0, 0, 0], waveHits: [0, 0, 0, 0, 0], waveTries: [0, 0, 0, 0, 0], cause: {}, bossT: -1 },
@@ -70,7 +73,7 @@ function nearestPlayer(W, x, max = 1e9) {
   return best;
 }
 function tut(W, key) { if (!W.tutorial || W.tut[key] || W.demo) return; W.tut[key] = 1; W.ev.push({ k: 'tut', key }); }
-const safeNow = (W) => W.tutorial && W.waveT < TUTOR.safe;
+const safeNow = (W) => W.tutorial && !W.fallen && W.waveT < TUTOR.safe;
 
 // the colony: settlers live round a few sites spread round the planet
 function makeColony(W) {
@@ -149,11 +152,16 @@ function director(W, dt) {
       P.left -= n; P.groupT = R.gap * (W.tutorial && W.waveT < TUTOR.safe ? 1.4 : 1);
     }
   }
-  for (const x of P.extra) if (!x.done && W.waveT >= x.t) { x.done = true; if (x.type === 'cross') podCross(W); else if (x.type === 'whirl') whirlRing(W); else spawnEnemy(W, x.type); }
+  for (const x of P.extra) if (!x.done && W.waveT >= x.t) { x.done = true; if (x.type === 'cross') podCross(W); else if (x.type === 'whirl') whirlRing(W); else if (x.type === 'squad') squad(W, x); else spawnEnemy(W, x.type); }
+  // a special wave counts its fighters down (those still to come plus those in the sky)
+  if (W.special) W.special.left = P.extra.reduce((a, x) => a + (x.done ? 0 : x.kind === 'whirler' ? WHIRL.n : x.n), 0) + W.enemies.reduce((a, e) => a + (e.hp > 0 && HOSTILE.has(e.type) ? 1 : 0), 0);
+  if (P.packs > 0) packs(W, P, dt);
   // a PROWLER comes for a pilot who takes too long
   if (W.waveT > P.prowlT && !W.enemies.some((e) => e.type === 'prowler') && P.left === 0) { P.prowlT = W.waveT + 24; spawnEnemy(W, 'prowler'); }
   const busy = W.enemies.some((e) => HOSTILE.has(e.type) && e.hp > 0);
-  if (!busy && P.left === 0 && P.extra.every((x) => x.done)) waveClear(W);
+  const sent = P.left === 0 && !(P.packs > 0) && P.extra.every((x) => x.done);
+  if (!busy && sent) waveClear(W);
+  else if (sent) stragglers(W, P, dt);
 }
 function startWave(W, w) {
   if (W.mode === 'endless') { W.waveN++; W.wave = w; }
@@ -161,26 +169,105 @@ function startWave(W, w) {
   W.R = ramp(W);
   const R = W.R;
   W.phase = 'fight'; W.waveT = 0;
+  W.special = null;
+  if (W.fallen) launchSpacePack(W);
+  if (!W.rivals && (W.mode === 'endless' ? W.waveN % SPECIAL.every === 0 : w === SPECIAL.every - 1)) { specialWave(W, w); return; }
   const extra = [];
   for (let i = 0; i < R.sowers; i++) extra.push({ t: rr(W, 3, 14), type: 'sower' });
   const cross = !W.rivals && (W.mode === 'endless' ? W.waveN % 3 === 2 : (INTERSECT.waves[W.sector] || []).includes(w));
   for (let i = 0; i < R.hives - (cross ? 1 : 0); i++) extra.push({ t: rr(W, 6, 20), type: 'hive' });
   for (let i = 0; i < R.husks; i++) extra.push({ t: rr(W, 4, 18), type: 'husk' });
   if (cross) extra.push({ t: rr(W, INTERSECT.at[0], INTERSECT.at[1]), type: 'cross' });
+  const fx = W.feat && W.mode === 'campaign' ? FEAT[W.feat] : null, fn = fx ? 2 + Math.floor(w / 2) : 0;
   for (let i = 0; i < (R.whirls || 0); i++) extra.push({ t: rr(W, 5, 16), type: 'whirl' });
   for (let i = 0; i < (R.scorchers || 0); i++) extra.push({ t: rr(W, 6, 18), type: 'scorcher' });
   for (let i = 0; i < (R.coils || 0); i++) extra.push({ t: rr(W, 4, 12), type: 'coil' });
   for (let i = 0; i < (R.maws || 0); i++) extra.push({ t: rr(W, 10, 22), type: 'maw' });
-  W.plan = { left: R.lifters, groupT: W.tutorial ? TUTOR.firstAt : 1.2, extra, prowlT: R.prowlT };
+  for (let i = 0; i < fn; i++) if (fx !== 'lifter') extra.push({ t: rr(W, 3, 20), type: fx });
+  W.plan = { left: R.lifters + (fx === 'lifter' ? fn + 1 : 0), groupT: W.tutorial ? TUTOR.firstAt : 1.2, extra, prowlT: R.prowlT,
+    packs: W.rivals ? Math.round((R.packs || 0) * 0.6) : R.packs || 0, packI: 0, packT: PACK.first, packCD: PACK.first, dryT: 0 };
   for (const p of W.players) p.shield = Math.max(p.shield, R.shield + (W.up.deflector || 0));
   W.ev.push({ k: 'wave', w, n: W.mode === 'endless' ? W.waveN : w + 1 });
+}
+// SPECIAL WAVE: no lifters; squadrons of one kind of fighter, `gap` seconds apart
+function specialWave(W, w) {
+  const cyc = W.mode === 'endless' ? Math.floor(W.waveN / SPECIAL.every) - 1 : 0;
+  const S = SPECIALS[W.mode === 'endless' ? cyc % SPECIALS.length : clamp(W.sector, 0, SPECIALS.length - 1)];
+  // harder difficulties send more squadrons; endless adds two a cycle through the list
+  const squads = Math.max(2, Math.round((S.squads + (W.mode === 'endless' ? Math.min(6, Math.floor(cyc / SPECIALS.length) * 2) : 0)) * (D_OF(W).count || 1))), extra = [];
+  let total = 0;
+  for (let i = 0; i < squads; i++) {
+    const kind = S.kind === 'mix' ? SPECIAL.mix[i % SPECIAL.mix.length] : S.kind;
+    const n = kind === 'whirler' ? 1 : kind === 'maw' ? 2 : kind === 'husk' ? Math.min(S.n, 4) : S.n;
+    extra.push({ t: SPECIAL.first + i * S.gap, type: 'squad', kind, n });
+    total += kind === 'whirler' ? WHIRL.n : n;
+  }
+  W.special = { key: S.key, total, left: total };
+  W.plan = { left: 0, groupT: 99, extra, prowlT: W.R.prowlT + squads * S.gap };
+  for (const p of W.players) p.shield = Math.max(p.shield, W.R.shield + (W.up.deflector || 0));
+  W.ev.push({ k: 'wave', w, n: W.mode === 'endless' ? W.waveN : w + 1, special: S.key, total });
+}
+// one squadron warps in together, away from the pilots
+function squad(W, x) {
+  if (x.kind === 'whirler') { whirlRing(W, 1); return; }
+  const cx = spawnSpot(W, x.kind), cy = rr(W, 11, 26);
+  for (let k = 0; k < x.n; k++) {
+    const e = spawnEnemy(W, x.kind, wp(cx + rr(W, -7, 7)), clamp(cy + rr(W, -6, 6), 4, 31));
+    if (x.kind === 'spark') e.life = SPECIAL.sparkLife + rr(W, 0, 4);
+    if (x.kind === 'husk') e.st = 'hunt';
+  }
+}
+// hostile machines within `r` m of x (those still warping in count too)
+function around(W, x, r) { let n = 0; for (const e of W.enemies) if (e.hp > 0 && !e.gone && HOSTILE.has(e.type) && Math.abs(wd(e.x - x)) < r) n++; return n; }
+// FIGHTER PACKS: whenever the sky round a pilot thins out (and at least every PACK.wait s), a pack warps in ahead of it
+function packs(W, P, dt) {
+  if (W.tutorial && W.waveT < TUTOR.safe) return;
+  P.packT -= dt; P.packCD -= dt;
+  const ps = alivePlayers(W);
+  if (!ps.length || P.packCD > 0) return;
+  const p = ps.length > 1 ? ps[(rand(W) * ps.length) | 0] : ps[0];
+  if (P.packT > 0 && around(W, p.x, PACK.see) >= PACK.low) return;
+  const L = PACK.kinds[wi(W)], kind = L[P.packI % L.length];
+  P.packI++; P.packs--; P.packT = PACK.wait; P.packCD = PACK.cd;
+  if (kind === 'whirler') { whirlRing(W); return; }
+  const side = rand(W) < 0.7 ? p.face || 1 : -(p.face || 1);
+  const cx = wp(p.x + side * rr(W, PACK.ahead[0], PACK.ahead[1])), cy = clamp(p.y + rr(W, -6, 6), 10, 27);
+  const n = PACK.n[kind] + ((kind === 'spark' || kind === 'stinger') && wi(W) >= 2 ? 1 : 0);
+  for (let k = 0; k < n; k++) {
+    const e = spawnEnemy(W, kind, wp(cx + rr(W, -6, 6)), clamp(cy + rr(W, -5, 5), 4, 31));
+    if (kind === 'spark') e.life = PACK.sparkLife + rr(W, 0, 3);
+    if (kind === 'husk') e.st = 'hunt';
+    // a stinger pack flies on away from the pilot, a long first run: come in close behind it and shoot
+    if (kind === 'stinger') { e.dir = side; e.over = rr(W, PACK.run[0], PACK.run[1]); e.vx = side * W.R.stV * 0.6; }
+  }
+}
+// STRAGGLERS: the wave has sent everything and nothing is in sight: the machines far away warp back in close
+function stragglers(W, P, dt) {
+  const ps = alivePlayers(W);
+  if (!ps.length) return;
+  if (ps.some((p) => around(W, p.x, PACK.see) > 0)) { P.dryT = 0; return; }
+  P.dryT += dt;
+  if (P.dryT < PACK.dry) return;
+  P.dryT = 0;
+  let k = 0;
+  for (const e of W.enemies.slice()) {
+    if (k >= PACK.strag || e.hp <= 0 || e.gone || e.born > 0 || !HOSTILE.has(e.type) || e.ring || e.carry) continue;
+    if (e.type === 'lifter' && e.st !== 'roam' && e.st !== 'seek') continue;
+    if (ps.some((p) => Math.abs(wd(e.x - p.x)) < PACK.far)) continue;
+    const p = ps[k % ps.length], side = rand(W) < 0.7 ? p.face || 1 : -(p.face || 1);
+    e.gone = true; k++;
+    const q = spawnEnemy(W, e.type, wp(p.x + side * rr(W, PACK.ahead[0], PACK.ahead[1])), clamp(p.y + rr(W, -6, 6), 8, 28));
+    if (e.sting) q.sting = e.sting;
+    if (e.type === 'spark') q.life = Math.max(8, e.life || 0);
+  }
 }
 // POD INTERSECTION: two pods warp in either side of a point ahead of a pilot and drift through it on crossing paths
 const wi = (W) => clamp(W.mode === 'endless' ? Math.floor(W.level || 0) : W.sector, 0, 4);
 // a ring of whirlers warps in away from the pilots and starts to shadow one
-function whirlRing(W) {
+function whirlRing(W, storm = 0) {
   const x = spawnSpot(W, 'whirler'), y = rr(W, 14, 26), id = W.nextId++;
-  W.rings.push({ id, x, y, a: rr(W, 0, 6.28), st: 'cruise', t: rr(W, -2, 0), side: rand(W) < 0.5 ? -1 : 1, tx: x, ty: y });
+  // storm rings (a special wave) dive more than twice as often
+  W.rings.push({ id, x, y, a: rr(W, 0, 6.28), st: 'cruise', t: rr(W, -2, 0), side: rand(W) < 0.5 ? -1 : 1, tx: x, ty: y, k: storm ? 0.42 : 1 });
   for (let k = 0; k < WHIRL.n; k++) {
     const a = (k / WHIRL.n) * Math.PI * 2;
     const e = addEnemy(W, 'whirler', wp(x + Math.cos(a) * WHIRL.rad), y + Math.sin(a) * WHIRL.rad * 0.6);
@@ -201,7 +288,7 @@ function rings(W, dt) {
       const tx = p ? wp(p.x + r.side * 22) : wp(r.x + 10), ty = p ? clamp(p.y + 4, 8, 29) : r.y;
       const dx = wd(tx - r.x), dy = ty - r.y, l = Math.hypot(dx, dy) || 1, v = Math.min(WHIRL.v[i], l * 2);
       r.x = wp(r.x + (dx / l) * v * dt); r.y += (dy / l) * v * dt;
-      if (p && r.t > WHIRL.every[i] && Math.abs(wd(p.x - r.x)) < 40) { r.st = 'dive'; r.t = 0; r.tx = p.x; r.ty = p.y; W.ev.push({ k: 'whirldive', x: r.x, y: r.y, id: r.id }); }
+      if (p && r.t > WHIRL.every[i] * (r.k || 1) && Math.abs(wd(p.x - r.x)) < 40 && !safeNow(W)) { r.st = 'dive'; r.t = 0; r.tx = p.x; r.ty = p.y; W.ev.push({ k: 'whirldive', x: r.x, y: r.y, id: r.id }); }   // (no dives in the tutorial's safe half minute)
     } else {
       const dx = wd(r.tx - r.x), dy = r.ty - r.y, l = Math.hypot(dx, dy) || 1, v = WHIRL.dive[i];
       r.x = wp(r.x + (dx / l) * v * dt); r.y = clamp(r.y + (dy / l) * v * dt, 4, H - 3);
@@ -279,7 +366,16 @@ function maw(W, e, dt) {
   }
   if (e.life <= 0 && Math.abs(wd(p.x - e.x)) < MAW.stalk + 8 && !safeNow(W)) { e.tell = MAW.warn; W.ev.push({ k: 'tell', id: e.id, x: e.x, y: e.y, T: e.tell }); }
 }
-// the SKYGATE: fly through it and it throws you to wherever the colony needs you most
+export function rescueAtGate(W) {
+  let to = null, why = '';
+  const ls = W.enemies.filter((e) => e.type === 'lifter' && e.hp > 0 && e.born <= 0);
+  const lift = ls.filter((e) => e.st === 'lift').sort((a, b) => b.y - a.y)[0];
+  if (lift) { to = lift; why = 'lift'; }
+  if (!to) { const s = W.settlers.find((q) => q.st === 'fall' && q.dropY > W.R.safeH); if (s) { to = s; why = 'fall'; } }
+  if (!to) { const gr = ls.find((e) => e.st === 'grab' || e.st === 'down'); if (gr) { to = gr; why = 'grab'; } }
+  return { to, why };
+}
+// The pilot and the gate use the same distress signal.
 function gateCheck(W, p) {
   const g = W.gate;
   if (!g || !p.alive) { p.px = p.x; return; }
@@ -287,12 +383,7 @@ function gateCheck(W, p) {
   const was = wd((p.px ?? p.x) - g.x), now = wd(p.x - g.x);
   p.px = p.x;
   if (p.gateT > 0 || Math.sign(was) === Math.sign(now) || Math.abs(now) > 6 || Math.abs(p.y - g.y) > GATE.r) return;
-  let to = null, why = '';
-  const ls = W.enemies.filter((e) => e.type === 'lifter' && e.hp > 0 && e.born <= 0);
-  const lift = ls.filter((e) => e.st === 'lift').sort((a, b) => b.y - a.y)[0];
-  if (lift) { to = lift; why = 'lift'; }
-  if (!to) { const s = W.settlers.find((q) => q.st === 'fall' && q.dropY > W.R.safeH); if (s) { to = s; why = 'fall'; } }
-  if (!to) { const gr = ls.find((e) => e.st === 'grab' || e.st === 'down'); if (gr) { to = gr; why = 'grab'; } }
+  const { to, why } = rescueAtGate(W);
   p.gateT = GATE.cd;
   W.ev.push({ k: 'gate', pid: p.id, x: g.x, y: g.y, warp: !!to, why });
   if (!to) return;
@@ -342,21 +433,24 @@ function spawnSpot(W, type) {
     if (type === 'lifter') {
       let s = W.settlers.filter((q) => q.st === 'walk');
       const p0 = alivePlayers(W)[0];
-      if (p0 && rand(W) < 0.6) { const nr = s.filter((q) => Math.abs(wd(q.x - p0.x)) < 240); if (nr.length) s = nr; }
+      // most come down on the settlers near a pilot, so the fight is on screen
+      if (p0 && rand(W) < SPAWN.lifterNear) { const nr = s.filter((q) => Math.abs(wd(q.x - p0.x)) < SPAWN.lifterR); if (nr.length) s = nr; }
       x = s.length ? wp(s[(rand(W) * s.length) | 0].x + rr(W, -60, 60)) : rr(W, 0, C);
     }
     else if (type === 'prowler') { const p = nearestPlayer(W, 0) || W.players[0]; x = wp(p.x - (p.face || 1) * rr(W, 46, 54)); }
-    else { const p = alivePlayers(W)[0]; x = p && rand(W) < 0.6 ? wp(p.x + (rand(W) < 0.5 ? -1 : 1) * rr(W, 26, 70)) : rr(W, 0, C); }
+    else { const p = alivePlayers(W)[0]; x = p && rand(W) < SPAWN.near ? wp(p.x + (rand(W) < 0.5 ? -1 : 1) * rr(W, SPAWN.r[0], SPAWN.r[1])) : rr(W, 0, C); }
     const p = nearestPlayer(W, x);
     if (type === 'prowler' || !p || Math.abs(wd(p.x - x)) > 22) return x;
   }
   return rr(W, 0, C);
 }
-function spawnEnemy(W, type, x, y) {
+function spawnEnemy(W, type, x, y, entryDelay = 0) {
+  if (W.fallen && type === 'lifter') type = 'husk';
   if (x === undefined) x = spawnSpot(W, type);
   if (y === undefined) y = type === 'lifter' ? rr(W, 20, 30) : type === 'sower' ? rr(W, 24, 31) : type === 'prowler' ? clamp((nearestPlayer(W, x) || { y: 18 }).y, 6, 30) : rr(W, 12, 28);
   const e = addEnemy(W, type, x, y);
-  e.born = type === 'prowler' ? 0.8 : W.R.warn * 1.2 * (W.tutorial && W.waveT < TUTOR.safe ? 1.3 : 1);
+  e.born = (type === 'prowler' ? 0.8 : W.R.warn * 1.2 * (safeNow(W) ? 1.3 : 1)) + entryDelay;
+  if (W.fallen && type === 'husk') e.fireT = rr(W, 0.55, 1.65);
   W.ev.push({ k: 'warpin', type, x, y, id: e.id, T: e.born });
   if (type === 'prowler') W.ev.push({ k: 'prowler', x, y });
   return e;
@@ -660,10 +754,12 @@ function lose(W, s, why) {
     W.ev.push({ k: 'colonyfall' });
     // every lifter left turns on the pilots
     for (const e of W.enemies) if (e.type === 'lifter' && e.hp > 0) toHusk(W, e);
+    if (W.phase === 'fight' || W.phase === 'boss') launchSpacePack(W);
   }
 }
 function toHusk(W, e) {
   e.type = 'husk'; e.st = 'hunt'; e.carry = 0; e.tgt = 0; e.hp = ENEMY.husk.hp; e.tell = 0;
+  if (W.fallen) e.fireT = rr(W, 0.65, 1.8);
   W.ev.push({ k: 'fuse', x: e.x, y: e.y, id: e.id });
 }
 
@@ -706,6 +802,8 @@ function lifter(W, e, dt) {
   if (e.st !== 'roam' && e.st !== 'lift' && (!s || s.st !== 'walk')) { e.st = 'roam'; e.tgt = 0; }
   switch (e.st) {
     case 'roam': {
+      const np = nearestPlayer(W, e.x);
+      if (np && Math.abs(wd(np.x - e.x)) > SPAWN.leash) e.face = Math.sign(wd(np.x - e.x)) || e.face;
       e.vx += clamp(e.face * R.lV - e.vx, -6 * dt, 6 * dt);
       e.vy = (e.yT + Math.sin(e.t * 0.8 + e.ph) * 2 - e.y) * 1.2;
       if ((W.n + e.id * 13) % 60 === 0 && !(W.tutorial && W.waveT < TUTOR.grabAt)) {
@@ -714,7 +812,7 @@ function lifter(W, e, dt) {
           let best = null, bd = 520;
           for (const q of W.settlers) {
             if (q.st !== 'walk' || W.enemies.some((o) => o.tgt === q.id)) continue;
-            const d = Math.abs(wd(q.x - e.x));
+            const qp = nearestPlayer(W, q.x), d = Math.abs(wd(q.x - e.x)) + (qp ? Math.max(0, Math.abs(wd(qp.x - q.x)) - 90) * 1.5 : 0);
             if (d < bd) { bd = d; best = q; }
           }
           if (best) { e.tgt = best.id; e.st = 'seek'; }
@@ -755,7 +853,36 @@ function lifter(W, e, dt) {
     }
   }
 }
+// A finite pincer at collapse and each subsequent wave. Each arrival gets its
+// usual visible entry warning and counts toward the normal wave-clear condition.
+function launchSpacePack(W) {
+  const pilots = W.players.filter(p => p.alive);
+  if (!pilots.length) return;
+  const difficulty = D_OF(W);
+  const count = Math.min(Math.round(4 * difficulty.count), 8 - W.enemies.filter(e => e.hp > 0 && e.type === 'husk').length);
+  for (let i = 0; i < count; i++) {
+    const p = pilots[Math.floor(i / 2) % pilots.length], side = i % 2 ? 1 : -1;
+    const x = wp(p.x + side * rr(W, 46, 64) + (p.vx || 0) * 0.35);
+    const y = clamp(p.y + (i % 4 < 2 ? 1 : -1) * rr(W, 7, 14), 3, H - 3);
+    spawnEnemy(W, 'husk', x, y, Math.floor(i / 2) * 0.22);
+  }
+}
 function husk(W, e, dt) {
+  if (W.fallen) {
+    const p = nearestPlayer(W, e.x);
+    if (!p) { e.vx *= 1 - dt; e.vy *= 1 - dt; return; }
+    const distance = Math.abs(wd(p.x - e.x)), lane = e.id % 3 - 1;
+    const approach = clamp((distance - 5) / 29, 0, 1);
+    const lead = approach * (0.20 + (lane + 1) * 0.17);
+    const tx = p.x + p.vx * lead + lane * 4 * approach;
+    const ty = clamp(p.y + p.vy * lead + lane * 8 * approach + 2.2 * Math.sin(e.t * 3.1 + e.ph), 1.5, H - 1.5);
+    const gunship = SHIPS[p.ship] || SHIPS.warden;
+    const topSpeed = F.vmax * gunship.vmax * (1 + 0.08 * (W.up.thrust || 0));
+    const difficulty = D_OF(W).speed;
+    const speed = Math.max(topSpeed + 6.5 * difficulty, (topSpeed * 1.07 + W.R.hV * 0.55) * difficulty);
+    moveTo(e, tx, ty, speed, 56 + W.R.hV, dt);
+    return;
+  }
   const p = nearestPlayer(W, e.x, 140);
   if (!p) { e.vx += clamp(e.face * W.R.hV * 0.5 - e.vx, -10 * dt, 10 * dt); e.vy = (e.yT - e.y); return; }
   const jx = Math.sin(e.t * 3.1 + e.ph) * 5, jy = Math.sin(e.t * 4.3 + e.ph * 2) * 3;
@@ -795,10 +922,21 @@ function hive(W, e, dt) {
   if (p) moveTo(e, p.x - Math.sign(wd(p.x - e.x)) * 16, clamp(p.y + Math.sin(e.t + e.ph) * 6, 6, 30), W.R.lV * 0.6, 5, dt);
   else { e.vx = e.face * 2; e.vy = (e.yT - e.y) * 0.5; }
 }
+// a stinger's run: it holds its direction (e.dir) and only homes on the pilot's height; once the pilot is e.over m behind
+// it, it turns round in a wide sweep. A pilot who stays close behind it is never turned on.
 function stinger(W, e, dt) {
-  const p = nearestPlayer(W, e.x, 160);
-  if (!p) { e.vx += clamp(e.face * W.R.stV * 0.5 - e.vx, -20 * dt, 20 * dt); e.vy *= 0.98; return; }
-  moveTo(e, p.x + e.ox + Math.sin(e.t * 2 + e.ph) * 3, p.y + e.oy, W.R.stV, 30, dt);
+  const p = nearestPlayer(W, e.x, 160), v = W.R.stV;
+  if (!e.dir) { e.dir = p ? (Math.sign(wd(p.x - e.x)) || 1) : (e.face || 1); e.over = rr(W, STING.over[0], STING.over[1]); }
+  if (p) {
+    const dx = wd(p.x - e.x);
+    if (Math.sign(dx) === -e.dir && Math.abs(dx) > e.over) { e.dir = -e.dir; e.over = rr(W, STING.over[0], STING.over[1]); W.ev.push({ k: 'stturn', id: e.id, x: e.x, y: e.y }); }
+    const ahead = Math.sign(dx) === e.dir;
+    const ty = clamp((ahead ? p.y : e.yT ?? e.y) + e.oy + Math.sin(e.t * 2 + e.ph) * 1.6, 2, H - 2);
+    e.vy += clamp((ty - e.y) * 2 - e.vy, -v * 2.5 * dt, v * 2.5 * dt);
+    e.vy = clamp(e.vy, -v * STING.climb, v * STING.climb);
+    if (ahead) e.yT = e.y;
+  } else e.vy *= 0.98;
+  e.vx += clamp(e.dir * v - e.vx, -STING.turn * dt, STING.turn * dt);
 }
 // a skimmer flock sweeps round the planet in a weaving line; a member that sees a pilot ahead of it bends toward them
 function skimmer(W, e, dt) {
@@ -884,7 +1022,8 @@ function prowler(W, e, dt) {
 const NOGUN = new Set(['whirler', 'coil', 'spark', 'scorcher', 'maw']);
 function shoot(W, e, dt) {
   if (e.type === 'mine' || e.type === 'skimmer' || e.type === 'meteor' || NOGUN.has(e.type) || safeNow(W)) return;
-  const p = nearestPlayer(W, e.x, 46);
+  const mutant = W.fallen && e.type === 'husk';
+  const p = nearestPlayer(W, e.x, mutant ? 74 : 46);
   if (e.tell > 0) {
     e.tell -= dt;
     if (e.tell <= 0) { if (p) bolt(W, e, p); }
@@ -892,21 +1031,24 @@ function shoot(W, e, dt) {
   }
   e.fireT -= dt;
   if (e.fireT > 0) return;
-  const rate = W.R.fire * (e.type === 'husk' ? 1.4 : e.type === 'prowler' ? 2.4 : e.type === 'stinger' ? 0.5 : e.type === 'hive' ? 0.6 : 1);
+  const rate = mutant ? 0.74 * D_OF(W).fire + W.R.fire : W.R.fire * (e.type === 'husk' ? 1.4 : e.type === 'prowler' ? 2.4 : e.type === 'stinger' ? 0.5 : e.type === 'hive' ? 0.6 : 1);
   e.fireT = rr(W, 0.7, 1.3) / Math.max(0.02, rate);
   if (!p || e.type === 'lifter' && e.st === 'lift') return;
+  if (e.type === 'stinger' && Math.sign(wd(p.x - e.x)) !== e.face) return;   // a stinger only fires ahead of it
   const telling = W.enemies.filter((q) => q.tell > 0).length;
-  if (telling >= W.R.shooters) return;
-  e.tell = W.R.warn * 0.6;
+  if (telling >= (mutant ? Math.max(3, W.R.shooters) : W.R.shooters)) return;
+  e.tell = mutant ? clamp(W.R.warn * 0.43, 0.48, 0.85) : W.R.warn * 0.6;
   W.ev.push({ k: 'tell', id: e.id, x: e.x, y: e.y, T: e.tell });
 }
 function bolt(W, e, p, ang) {
-  const R = W.R, v = R.boltV;
+  const R = W.R, mutant = W.fallen && e.type === 'husk';
+  const v = mutant ? 22 * D_OF(W).boltV + R.boltV * 0.65 : R.boltV;
   let a = ang;
   if (a === undefined) {
     const dx0 = wd(p.x - e.x), dy0 = p.y - e.y, t = Math.hypot(dx0, dy0) / v;
-    const tx = dx0 + p.vx * t * R.lead, ty = dy0 + p.vy * t * R.lead * 0.5;
-    a = Math.atan2(ty, tx) + rr(W, -R.aim, R.aim);
+    const lead = mutant ? Math.max(0.55, R.lead) : R.lead;
+    const tx = dx0 + p.vx * t * lead, ty = dy0 + p.vy * t * lead * 0.5;
+    a = Math.atan2(ty, tx) + rr(W, -R.aim, R.aim) * (mutant ? 0.55 : 1);
   }
   W.bolts.push({ id: W.nextId++, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, from: e.type || 'carrier' });
   W.ev.push({ k: 'bolt', x: e.x, y: e.y, from: e.type || 'carrier' });
@@ -1286,7 +1428,7 @@ function contacts(W) {
       if (e.hp <= 0 || e.born > 0) continue;
       const r = ENEMY[e.type].r + F.r * 0.8;
       if (Math.abs(wd(e.x - p.x)) < r && Math.abs(e.y - p.y) < r * 0.8) {
-        if (p.hyper > 0) { kill(W, e, p.id, 'ram'); continue; }
+        if (p.hyper > 0 || safeNow(W)) { kill(W, e, p.id, 'ram'); continue; }   // (nothing hurts in the tutorial's safe half minute)
         if (p.inv > 0) continue;
         hurt(W, p, e.type, e.x, e.y);
         kill(W, e, p.id, 'ram');

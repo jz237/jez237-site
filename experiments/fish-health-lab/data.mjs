@@ -112,7 +112,7 @@ export function closerQuestionFor(sign, water) {
 export const FISH_TYPES = {
   fresh: [
     { id: 'betta', plural: 'bettas', title: 'Betta', text: 'Siamese fighting fish', icon: 'betta', boosts: { 'velvet-fresh': 2, 'fin-rot': 2, dropsy: 1, bloat: 1 } },
-    { id: 'goldfish', plural: 'goldfish', title: 'Goldfish', text: 'Fancy, common or koi', icon: 'goldfish', boosts: { 'swim-bladder': 3, bloat: 2, flukes: 2, ulcer: 2 } },
+    { id: 'goldfish', plural: 'goldfish', title: 'Goldfish', text: 'Fancy or common; not koi', icon: 'goldfish', boosts: { 'swim-bladder': 3, bloat: 2, flukes: 2, ulcer: 2 } },
     { id: 'guppy', plural: 'guppies', title: 'Guppy', text: 'Fancy & endler', icon: 'livebearer', boosts: { columnaris: 3, 'fin-rot': 2 } },
     { id: 'molly', plural: 'mollies and platies', title: 'Molly / platy', text: 'Incl. swordtails', icon: 'livebearer', boosts: { columnaris: 3, bloat: 1 } },
     { id: 'community', plural: 'tetras and rasboras', title: 'Tetra / rasbora', text: 'Small community fish', icon: 'tetra', boosts: { 'ich-fresh': 1, columnaris: 1 } },
@@ -463,6 +463,20 @@ export const CONDITIONS = [
     check: 'Pits or holes on the head of a freshwater fish are classic hole-in-the-head.',
     avoid: 'Don’t ignore it—the pits can get deeper.', source: ['parasites'],
     tips: { angelfish: 'Discus and angelfish get HITH—clean water and a varied diet help.', african: 'Oscars get HITH most often—big water changes and a varied diet help.' },
+  },
+  // Nov 26 2026: pregnancy as a possibility for swollen livebearers.
+  // Shown only for the livebearer fish types (onlyFish); never a diagnosis of illness, and never beside alarm signs.
+  {
+    id: 'pregnant', title: 'Pregnant (carrying fry)', scope: 'fresh', kind: 'Not an illness', art: 'swollen', urgency: 'watch',
+    onlyFish: ['guppy', 'molly'],
+    summary: 'Female guppies, mollies, platies and swordtails give birth to live young, and a pregnant one looks swollen. It is normal and needs no medicine.',
+    hint: 'A rounded female that eats and swims normally.',
+    weights: { swollen: 3, 'swollen:flat': 4, 'swollen:pinecone': 0 },
+    clues: ['A female whose belly has filled out gradually, with the scales lying flat.', 'Often a dark “gravid spot” near the vent—hard to see on dark fish such as black mollies.', 'She eats and swims normally.'],
+    distinguish: 'Only females get pregnant: a male has a narrow, rod-shaped fin under the belly, a female a fan-shaped one. Scales sticking out like a pinecone mean dropsy, not pregnancy. A swollen fish that stops eating, hides, floats or tilts, or passes stringy poop is more likely bloat.',
+    check: 'A swollen female livebearer that eats and acts normally may simply be pregnant.',
+    avoid: 'Don’t medicate or fast a fish only because she is pregnant.', source: ['management', 'bassleer-swelling'],
+    tips: { guppy: 'Thin red threads poking out of the vent are Camallanus worms, not pregnancy, and need a dewormer.' },
   },
   {
     id: 'normal', title: 'Normal markings or anatomy', scope: 'both', kind: 'Look-alike', art: 'plain', urgency: 'watch',

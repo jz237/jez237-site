@@ -15,7 +15,7 @@ window.ensureAstraHangar=async ()=>{
   try {
     await loadAstraShipAssets();
     if(launchPending&&!document.body.classList.contains("native-open")){hangarStarted=false;return;}
-    await script("hangar.js?v=29");
+    await script("hangar.js?v=30");
   } catch(error){hangarStarted=false;console.warn("Hangar preview:",error.message);}
 };
 document.addEventListener("DOMContentLoaded",()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -57,6 +57,8 @@ function discardSource() {
 const splitTracks = {"3":[16777216,14290380],"7":[16777216,13559687],"8":[16777216,10501226],"9":[16777216,16777216,569642]};
 function setSource(track) {
   discardSource();
+  player.loop=window.Module?.campaign==='elegies'&&track>=4;
+  if(player.loop){player.src='music/elegies/'+String((track-4)%4+1).padStart(2,'0')+'.mp3';return;}
   const path = "music/" + String(track).padStart(2,"0") + ".flac";
   if (!splitTracks[track]) { player.src=path; return; }
   const controller=new AbortController(), {signal}=controller;
@@ -227,7 +229,12 @@ window.addEventListener("keydown", e => {
   } else if (e.key === "Escape" && flightActive && !window.astraMenus?.active &&
              !window.astraNet?.menuOpen && !document.querySelector("dialog[open]")) {
     e.preventDefault(); e.stopImmediatePropagation();
-    if(!e.repeat){Module._astra_reset_flight_input?.();Module.menuCommand=1;}
+    if(e.repeat)return;
+    if(Module.autopilot){
+      setAutoControls($('autoPanel').hidden,true);
+      return;
+    }
+    Module._astra_reset_flight_input?.();Module.menuCommand=1;
   }
 }, true);
 window.addEventListener("blur", releaseFlightMouse);
@@ -237,7 +244,7 @@ function preloadFlightEngine() {
   if(location.protocol!=="http:"&&location.protocol!=="https:")return;
   if(document.getElementById("astraEnginePreload"))return;
   const link=document.createElement("link");link.id="astraEnginePreload";
-  link.rel="preload";link.as="script";link.href="engine.js?v=pyre86";
+  link.rel="preload";link.as="script";link.href="engine.js?v=pyre123";
   document.head.append(link);
 }
 let firstBlastProfile=0;
@@ -304,7 +311,7 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
     const scenery = astra && campaign!=="overload" ? script("scenery-art.js?v=74").then(()=>window.astraSceneryReady) : Promise.resolve(null);
     await readPack("game","Reading game data");
     await readPack("vertigo","Reading the mission");
-    if(window.astraCampaigns[campaign]?.arena)await readPack("classics86","Reading classic arenas");
+    if(window.astraCampaigns[campaign]?.arena)await readPack("classics103","Reading classic arenas");
     let assetDepot=null;
     if(astra){
       await script("payload/stream24/index.js?v=69");
@@ -326,7 +333,7 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
       mounted.set("collectibles.mesh",mesh);
       window.astraLoad?.progress("download","Explosion and collectible artwork ready",2,2);
     }
-    if(astra){await script("generated-materials.js?v=80");assetDepot=astraGeneratedLibrary(assetDepot);}
+    if(astra){await script("generated-materials.js?v=93");assetDepot=astraGeneratedLibrary(assetDepot);}
     if(astra)await loadAstraShipAssets();
     const districtMaps=await districtArt;if(districtMaps)for(const [name,bytes] of districtMaps)mounted.set(name,bytes);
     const sceneryBytes=await scenery;if(sceneryBytes)mounted.set("scenery74.png",sceneryBytes);
@@ -338,8 +345,8 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
     window.Module={
       resumeFlight:!!window.astraResumeLast,comfort:window.astraTools?.comfort,
       resumeCheckpoint:!!window.astraResumeCheckpoint,checkpoints:document.getElementById("checkpoints").checked,
-      netSession:window.astraNet?.session||null,
-      canvas,quick,demo,encounter,autopilot,openWeaponPriorities,shadowQuality:Number($("shadowQuality").value),combatInspect:window.astraCombatPending??-1,assetDepot,loadMovie,fastLaunch:true,blastInspect:preview?firstBlastProfile:0,mineInspect:mine?0:-1,mineInspectZoom:1,demoArsenal:autopilot&&$("demoArsenal").checked,weaponInspect:weapons?0:-1,difficulty:Number($("difficulty").value),mobileDemo:autopilot&&astraTouch,autoPaused:false,startLevel:mine?Number($("mineLevel").value):autopilot?Number($("demoLevel").value):window.astraCampaigns[campaign]?.arena?Number($("classicLevel").value)||1:1,pickupInspect:inspect?0:-1,pyroPreviewCommand:preview?1:0,campaign,wideHud:$("wideHud").checked,intro:!openWeaponPriorities && !quick && !demo && $("intro").checked,astra, arguments:["-hogdir","/mine","-pilot",autopilot?"watch":"astra","-window","-nostickykeys","-nojoystick",
+      netSession:window.astraNet?.session||null,arenaDemo:!!window.astraNet?.session?.spectator,
+      canvas,quick,demo,encounter,autopilot,openWeaponPriorities,fullWarmup:$("fullWarmup").checked,shadowQuality:Number($("shadowQuality").value),combatInspect:window.astraCombatPending??-1,assetDepot,loadMovie,fastLaunch:true,blastInspect:preview?firstBlastProfile:0,mineInspect:mine?0:-1,mineInspectZoom:1,demoArsenal:autopilot&&!window.astraNet?.session?.spectator&&$("demoArsenal").checked,weaponInspect:weapons?0:-1,difficulty:Number($("difficulty").value),mobileDemo:autopilot&&astraTouch,autoPaused:false,startLevel:mine?Number($("mineLevel").value):autopilot?Number($("demoLevel").value):window.astraCampaigns[campaign]?.arena?Number($("classicLevel").value)||1:1,pickupInspect:inspect?0:-1,pyroPreviewCommand:preview?1:0,campaign,wideHud:$("wideHud").checked,intro:!openWeaponPriorities && !quick && !demo && $("intro").checked,astra, arguments:["-hogdir","/mine","-pilot",autopilot?"watch":"astra","-window","-nostickykeys","-nojoystick",
         "-gl_gettexlevelparam_ok","0","-gl_intensity4_ok","0","-gl_luminance4_alpha4_ok","0","-gl_rgba2_ok","0"],
       print:console.log,printErr:console.warn,onAbort:astraFail,
       onExit:()=>{Module.astraExited=true;window.astraMenus?.hide();window.astraTerminal?.fail();window.astraFlightFocus(false);syncPilot();document.body.classList.remove("flying");$("status").textContent="Flight ended."; $("retry").hidden=false;},
@@ -359,8 +366,17 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
         F.mount(Module.IDBFS,{},save);
         Module.addRunDependency("pilot");
         F.syncfs(true,err=>{
-          Module.saveReady=!err;window.astraProgress?.mounted();
-          if(window.astraResume?.mounted()===false){astraFail("Your last flight is unavailable in browser storage. Return to the title to choose a campaign or a manual save.");return;}
+          Module.saveReady=!err;
+          // A failed storage read is not evidence that the saves are gone.
+          if(err){
+            if(Module.resumeFlight||Module.resumeCheckpoint){
+              astraFail("Could not read browser storage. Return to the title and try again.");
+              return;
+            }
+          }else{
+            window.astraProgress?.mounted();
+            if(window.astraResume?.mounted()===false){astraFail("Your last flight is unavailable in browser storage. Return to the title to choose a campaign or a manual save.");return;}
+          }
           let cfg="";
           const name=save+"/descent.cfg";
           if(F.analyzePath(name).exists) cfg=F.readFile(name,{encoding:"utf8"});
@@ -378,7 +394,7 @@ async function launch(quick,demo=false,encounter=false,preview=false,autopilot=f
         setInterval(syncPilot,3000);
       }
     };
-    await script("engine.js?v=pyre86");
+    await script("engine.js?v=pyre123");
   } catch(e) {console.error(e);astraFail(e.message);}
 }
 
@@ -409,7 +425,7 @@ window.addEventListener("keydown",e=>{
   }
 },true);
 
-window.astraLaunchSquadron=()=>launch(true);
+window.astraLaunchSquadron=()=>launch(true,false,false,false,!!window.astraNet?.session?.spectator);
 $("start").onclick=()=>window.astraResumeLast||window.astraResumeCheckpoint?launch(true):window.astraCampaigns[$("campaign").value]?.arena?window.astraNet.quickArena($("playMode").value==='coop'):$("playMode")?.value==='coop'?window.astraNet.quickCoop():launch(true);
 $("classicExplore").onclick=()=>launch(true);
 function launchBlastPreview(profile){
@@ -434,11 +450,20 @@ $("menus").onclick=()=>launchCampaignMenu(false);
 $("weaponPriorities").onclick=()=>launchCampaignMenu(true);
 $("demo").onclick=()=>launch(false,true);
 $("retry").onclick=()=>window.astraNavigation.home(false);
-$("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():$("stage").requestFullscreen();
 $("view").oncontextmenu=e=>e.preventDefault();
 document.addEventListener("visibilitychange",()=>{if(document.hidden)syncPilot();});
 window.addEventListener("pagehide",syncPilot);
-window.addEventListener("error",e=>{if(window.Module && e.message)astraFail(e.message);});
+// Only a fault that passed through the engine ends the flight. An error raised
+// by a launcher or HUD script alone is left in the console and the mine keeps running.
+function astraEngineFault(e) {
+  return e.error instanceof WebAssembly.RuntimeError ||
+    /engine\.js/.test(e.filename||"") || /engine\.js/.test(String(e.error?.stack||""));
+}
+window.addEventListener("error",e=>{if(window.Module && e.message && astraEngineFault(e))astraFail(e.message);});
+// SDL renames the tab after the engine build. Keep the game's own title.
+const astraTitle=document.title;
+new MutationObserver(()=>{if(document.title!==astraTitle)document.title=astraTitle;})
+  .observe(document.querySelector("title"),{childList:true,characterData:true,subtree:true});
 $("view").addEventListener("webglcontextlost",e=>{e.preventDefault();syncPilot();astraFail("The graphics device reset. Reopen the flight terminal to continue.");});
 
 
@@ -452,6 +477,8 @@ $("view").addEventListener("webglcontextlost",e=>{e.preventDefault();syncPilot()
 // Demo controls stay out of the flight view until requested.
 function setAutoControls(open, restoreFocus=false){
   const visible=!!window.Module?.autopilot && document.body.classList.contains('flying') && !window.astraPreview?.active;
+  $('autoMine').hidden=$('autoWeapons').hidden=!!window.Module?.arenaDemo;
+  $('autoNext').textContent=window.Module?.arenaDemo?'Next arena':'Next mine';
   $('autoToggle').hidden=!visible;
   $('autoPanel').hidden=!(open && visible);
   $('autoToggle').setAttribute('aria-expanded',String(open && visible));
@@ -463,10 +490,6 @@ document.addEventListener('pointerdown',event=>{
   if(!$('autoPanel').hidden && !event.target.closest('#autoPanel, #autoToggle'))setAutoControls(false);
 },true);
 for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
-  if(type==='keydown' && event.key==='Escape' && !$('autoPanel').hidden){
-    event.preventDefault();event.stopImmediatePropagation();setAutoControls(false,true);
-    return;
-  }
   // SDL consumes document keys. Handle these buttons before it sees them.
   const control=event.target.closest?.('#autoToggle, #autoPanel');
   if(control || (window.Module?.autopilot && event.key==='Tab'))event.stopImmediatePropagation();
@@ -479,21 +502,52 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
 // Touch-friendly controls for the autonomous pilot and the pickup inspection view.
 const astraTouch=matchMedia('(pointer:coarse)').matches;
 if(astraTouch)$('res').value='960';
+// Decoding artwork inside a flight frame stalls it. By default the engine
+// prepares everything a mine can show behind the loading screen instead.
+// Phones keep the lighter on-demand loading unless the pilot chooses otherwise.
+const warmupKey="astra.fullWarmup",savedWarmup=getSetting(warmupKey);
+$('fullWarmup').checked=savedWarmup===null?!astraTouch:savedWarmup==="1";
+$('fullWarmup').onchange=()=>saveSetting(warmupKey,$('fullWarmup').checked);
 $('full').hidden=!$('stage').requestFullscreen;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen?.();else await $('stage').requestFullscreen?.();}catch{}};
 const demoLevel=$('demoLevel');
 function populateDemoLevels(){
-  const count=window.astraCampaigns[$('campaign').value]?.levels||20;
-  demoLevel.replaceChildren(...Array.from({length:count},(_,i)=>new Option('Level '+(i+1),i+1)));
+  const c=window.astraCampaigns[$('campaign').value],count=c?.levels||20;
+  demoLevel.replaceChildren(...Array.from({length:count},(_,i)=>new Option(c?.maps?.[i]?(i+1)+' · '+c.maps[i]:'Level '+(i+1),i+1)));
 }
 $('campaign').addEventListener('change',populateDemoLevels);populateDemoLevels();
-let wakeLock;
-async function watchWake(){try{wakeLock=await navigator.wakeLock?.request('screen');}catch{}}
+let wakeLock,wakePending=false;
+async function watchWake(){
+  if(wakePending||document.hidden||wakeLock&&!wakeLock.released)return;
+  wakePending=true;
+  try{
+    wakeLock=await navigator.wakeLock?.request('screen');
+    if(document.hidden||window.Module?.autoPaused)await wakeLock?.release();
+  }catch{}finally{wakePending=false;}
+}
+function updateGuideCue(guide,task){
+  const cue=$('guideCue');
+  if(!cue)return; // Older cached launchers have no guide indicator.
+  let text='';
+  if(guide?.state && !Module.arenaDemo && !task.startsWith('Ship lost')){
+    if(guide.state===1)text=guide.cage>=0 && guide.range<60?'Freeing guide bot':'Finding guide bot';
+    else if(guide.state===2){
+      const goal={1:'Blue key',2:'Gold key',3:'Red key',4:'Reactor',5:'Exit',15:'Guardian'}[guide.goal];
+      text=goal?'Guide bot → '+goal:'Following guide bot';
+    }else if(guide.state===3)text='Hunting key carrier';
+  }
+  if(cue.textContent!==text)cue.textContent=text;
+  const hidden=!text;
+  if(cue.hidden!==hidden)cue.hidden=hidden;
+}
 window.astraAutoStatus=(task,rooms,deaths,kills,pickups)=>{
   if(!Module.autopilot)return;
-  $('autoTask').textContent=Module.autoPaused?'Paused':task;
+  if(Module.arenaDemo&&task==='Exploring the mine')task='Patrolling for opponents';
+  const remote=Module.arenaDemo&&(Module.arenaView|0)>0;
+  if(!remote)$('autoTask').textContent=Module.autoPaused?'Paused':task;
   const level=Module.flightState?.level||Module.startLevel;
-  $('autoStats').textContent=`${window.astraCampaigns[Module.campaign]?.name||'Astra'} · L${level} · ${kills} kills · ${pickups} pickups · ${rooms} rooms${Module.demoArsenal?' · Full arsenal':''}`;
+  if(!remote)$('autoStats').textContent=Module.arenaDemo?`${window.astraCampaigns[Module.campaign].name} · ${window.astraCampaigns[Module.campaign].maps[level-1]} · ${kills} kills · ${deaths} deaths · 4 AI pilots`:`${window.astraCampaigns[Module.campaign]?.name||'Astra'} · L${level} · ${kills} kills · ${pickups} pickups · ${rooms} rooms${Module.demoArsenal?' · Full loadout':''}`;
+  updateGuideCue(Module.autoGuide,task);
   Module.autoStats={task,rooms,deaths,kills,pickups};
 };
 function pauseDemo(paused){
@@ -501,28 +555,30 @@ function pauseDemo(paused){
   $('autoPause').setAttribute('aria-pressed',String(paused));
   $('autoToggleLabel').textContent=paused?'Paused · Controls':'Controls';
   $('autoToggle').dataset.paused=String(paused);
-  if(paused){astraDisc.audio.pause();$('autoTask').textContent='Paused';}
+  if(paused){astraDisc.audio.pause();wakeLock?.release();$('autoTask').textContent='Paused';}
   else {if(astraDisc.track)astraDisc.audio.play().catch(()=>{});watchWake();}
 }
-$('watch').onclick=()=>{$('look').value='astra';$('wideHud').checked=true;watchWake();launch(true,false,false,false,true);};
+$('watch').onclick=()=>{$('look').value='astra';$('wideHud').checked=true;watchWake();if(window.astraCampaigns[$('campaign').value]?.arena)window.astraNet.watchArena();else launch(true,false,false,false,true);};
 $('autoPause').onclick=()=>pauseDemo(!Module.autoPaused);
 $('autoStop').onclick=()=>window.astraNavigation.home(false);
 $('autoNext').onclick=()=>{
-  pauseDemo(false);Module.autoNext=(Module.flightState?.level||Module.startLevel)%(window.astraCampaigns[Module.campaign]?.levels||20)+1;
-  $('autoTask').textContent='Loading next mine';
+  if(Module.graphicsLoading||Module.autoNext)return;
+  const level=Module.flightState?.level||Module.startLevel;
+  pauseDemo(false);Module.autoNext=level<0?1:level%window.astraCampaigns[Module.campaign].levels+1;
+  $('autoTask').textContent=Module.arenaDemo?'Loading next arena':'Loading next mine';
 };
 window.astraAutoFinished=()=>{Module.autoNext=1;$('autoTask').textContent='Campaign complete · Starting a new tour';};
 let autoMuted=false;
 $('autoSound').onclick=()=>{
   autoMuted=!autoMuted;
-  astraDisc.audio.volume=autoMuted?0:.75;
+  player.muted=autoMuted;
   const context=window.SDL?.audioContext;
   if(context){if(autoMuted)context.suspend();else context.resume();}
   $('autoSound').textContent=autoMuted?'Sound off':'Sound on';
   $('autoSound').setAttribute('aria-pressed',String(autoMuted));
 };
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden && window.Module?.autopilot){pauseDemo(true);wakeLock?.release();}
+  if(document.hidden && window.Module?.autopilot)pauseDemo(true);
 });
 window.addEventListener('pagehide',()=>wakeLock?.release());
 window.astraCollectibleStatus=id=>{

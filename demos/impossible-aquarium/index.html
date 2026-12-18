@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061219">
+<title>The Impossible Aquarium · jez237</title>
+<meta name="description" content="A floating ocean in a stone gallery. Watch a real-time film or dive in and explore a living three-dimensional reef.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%230b3040'/%3E%3Cpath d='M6 23Q12 9 19 19T34 16M8 28Q13 19 19 25T32 24' fill='none' stroke='%23f6deb1' stroke-width='2'/%3E%3C/svg%3E">
+<style>@font-face{font-family:News;src:url(newsreader-latin-400-normal.woff2)}
+@font-face{font-family:News;src:url(newsreader-latin-400-italic.woff2);font-style:italic}
+@font-face{font-family:DM;src:url(dm-sans-latin-wght-normal.woff2);font-weight:100 900}
+:root{--paper:#f6f4ea;--pearl:#e8d6af;--muted:#b4c4ca;--edge:clamp(20px,3.6vw,84px);--top:max(env(safe-area-inset-top),clamp(20px,4.1vh,58px));--bottom:max(env(safe-area-inset-bottom),clamp(18px,4.3vh,58px));font:400 15px/1.4 DM,sans-serif;color-scheme:dark;background:#031019;color:var(--paper);-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,html,#sea,#layer,#curtain,#shade,#loading{position:fixed;inset:0;width:100%;height:100%;padding:0;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#sea{cursor:grab;display:block;outline:none;background:#040e14}
+#sea:active{cursor:grabbing}
+#layer,#curtain,#shade,#loading{pointer-events:none}
+#curtain{background:#021018;opacity:0}
+#loading{background:radial-gradient(ellipse 43vmax 35vmax at 50% 45%,#09202b,#041017);display:flex;flex-direction:column;align-items:center;gap:14px;justify-content:center;text-align:center;transition:opacity .75s,visibility .75s}
+#notice{letter-spacing:.17em;font-size:11px;text-transform:uppercase;max-width:min(75vw,420px);line-height:1.9;color:var(--pearl)}
+.orbit{overflow:visible}
+.orbit *{transform-box:fill-box;transform-origin:center}
+.tide{animation:breath 3.8s ease-in-out infinite}
+.pearl,.bead{animation:release 3.8s ease-in-out infinite}
+.bead{animation-delay:-.23s}
+.wake{animation:echo 3.8s ease-in-out infinite}
+@keyframes breath{0%,100%{transform:translateY(3px) rotate(-3deg) scale(.94,1.04)}38%{transform:rotate(2deg) scale(1.05,.96)}74%{transform:translate(-1px,-3px) rotate(-2deg) scale(.976,1.012)}}
+@keyframes release{0%,100%{opacity:0;transform:translate(-11px,1px) scale(.2)}31%{opacity:.95;transform:translate(-1px,1px)}62%{opacity:.88;transform:translate(8px,-4px) scale(.89,1)}90%{opacity:0;transform:translate(-10px,-3px) scale(.54)}}
+@keyframes echo{0%,100%{opacity:.8;transform:scaleX(.8)}62%{opacity:.49;transform:scaleX(1.17)}}
+[data-ready=yes] #loading{display:none}
+[data-ready=yes] .orbit *{animation-play-state:paused}
+.recovery{display:none}
+[data-error] .recovery{display:flex;align-items:center;gap:22px;font-size:14px;color:var(--pearl);margin-top:9px}
+#reload{background:var(--paper);color:#04141c;border-radius:26px;padding:11px 22px;font-weight:550}
+[data-error] .orbit *{animation:none}
+[data-error] .orbit{height:min(17vh,125px)}
+[data-error] #loading{transition:none;pointer-events:auto}
+[data-error] #notice{font-size:16px;text-transform:none;letter-spacing:0;line-height:1.65}
+#shade{background:linear-gradient(180deg,#00111b80,transparent 18%,transparent 80%,#000b13a8);transition:opacity .56s}
+[data-mode=cover] #shade{background:linear-gradient(90deg,#020d16ec,#041321b0 30%,transparent 59%),linear-gradient(0deg,#03121ba8,transparent 19%,transparent 79%,#02111b67)}
+button,a,input,select,.panel{pointer-events:auto;touch-action:manipulation}
+button,a,input,select{font:inherit;border:0;color:inherit;background:none;cursor:pointer;text-decoration:none;margin:0;padding:0;outline-offset:4px;outline-color:var(--pearl)}
+button,.brand,nav,.head,#actions,#hint,.kicker,#transport,[data-icon],header{display:flex;align-items:center}
+button{justify-content:center;white-space:nowrap}
+svg{fill:none;stroke:currentColor;stroke-width:1.48;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;pointer-events:none}
+header,footer,#hint,#cover,#toast{position:absolute}
+header,footer{left:var(--edge);right:var(--edge)}
+header{top:var(--top);justify-content:space-between;transition:opacity .52s}
+.brand{gap:12px;letter-spacing:.01em;font-weight:500;font-size:14px;text-shadow:0 1px 12px #00121c}
+.brand b{font-weight:640;font-size:16px;letter-spacing:-.04em}
+.brand span{opacity:.48}
+.brand svg{margin-right:2px;transition:transform .23s}
+.brand:hover svg{transform:translateX(-4px)}
+nav{gap:7px}
+nav>button,#transport>button:not(#acts),.head button{border-radius:50%;height:42px;width:42px;transition:background .24s,color .24s,opacity .24s;flex-shrink:0}
+nav>button{background:#02111b59;backdrop-filter:blur(12px);box-shadow:0 0 0 1px #ddf4ff29}
+button[aria-expanded=true],button[aria-pressed=true],nav>button:hover,#transport button:hover,.head button:hover{background:#ddf6ff26;color:white}
+[data-mode=cover] #home{display:none}
+[data-mode=cover] footer,body:not([data-mode=cover]) #cover,body:not([data-mode=cover]) #hint{opacity:0;visibility:hidden;pointer-events:none}
+[data-mode=cover] footer *,body:not([data-mode=cover]) #cover *{pointer-events:none}
+#cover{left:calc(var(--edge) * 1.59);top:49.2%;transform:translateY(-47%);transition:opacity .52s,visibility .52s}
+.kicker{font-weight:540;font-size:clamp(10px,.82vw,14px);letter-spacing:.226em;text-transform:uppercase;gap:15px;color:var(--pearl);margin-bottom:clamp(21px,3.3vh,43px)}
+.kicker svg{stroke-width:1.3}
+h1,h2{font:400 5.71vw/.99 News,Georgia,serif;letter-spacing:-.056em;margin:0;text-shadow:1px 3px 31px #02111e47}
+h1 em{font-size:1.24em;letter-spacing:-.059em}
+#actions{gap:clamp(24px,2.53vw,55px);margin-top:clamp(24px,4.25vh,60px)}
+#actions button{font-size:clamp(14px,1.05vw,18px);font-weight:560;gap:13px;letter-spacing:-.016em}
+#actions span{justify-content:center;border-radius:50%;width:clamp(43px,3.7vw,64px);aspect-ratio:1;transition:transform .26s,background .26s}
+#actions span svg{width:47%;height:47%}
+#watch span{color:#09202a;background:var(--paper)}
+#watch small{font-size:.8em;color:#c9d4d6;font-weight:420;margin-left:-6px;font-variant-numeric:tabular-nums}
+#actions button:hover span{transform:scale(1.09)}
+#watch:hover span{background:var(--pearl)}
+#enter span{border:1px solid #ebf4f58c}
+#enter:hover span{background:#eafdfa20}
+#hint{bottom:var(--bottom);left:var(--edge);font-size:13px;color:#e1e9ecdc;letter-spacing:.004em;gap:11px}
+#hint svg{width:25px;height:25px}
+footer{bottom:var(--bottom);transition:opacity .47s}
+#transport{width:100%;gap:10px;font-size:13px;text-shadow:1px 1px 5px #001119;font-variant-numeric:tabular-nums}
+#acts{gap:11px;padding:8px 12px 8px 9px;border-radius:19px;margin-right:10px;font-size:14px}
+#acts svg{width:19px;height:19px}
+.total{opacity:.72;margin-right:12px}
+#rail{position:relative;flex:1;min-width:42px;margin:0 5px;display:flex;align-items:center}
+#ticks{width:100%;height:12px;position:absolute}
+#ticks b{width:1px;background:#eef6f8b0;position:absolute;height:11px;border-radius:1px;top:1px}
+input[type=range]{appearance:none;width:100%;height:32px;background:none;position:relative;touch-action:none;--fill:linear-gradient(to right,var(--paper) 0 var(--pc,0%),#e4fcff43 var(--pc,0%) 100%)}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--fill);border-radius:2px}
+input[type=range]::-moz-range-track{height:3px;background:var(--fill);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{appearance:none;height:11px;width:11px;background:var(--paper);margin-top:-4px;border-radius:50%;box-shadow:0 0 8px #03233463}
+input[type=range]::-moz-range-thumb{background:var(--paper);border:none;border-radius:50%;width:11px;height:11px}
+#diagnostics,.panel,#toast{background:#05151eeb;border:1px solid #b0dce438;border-radius:17px;backdrop-filter:blur(21px);box-shadow:0 16px 60px #00121a1f}
+.panel{position:absolute;top:calc(var(--top) + 58px);right:var(--edge);width:322px;max-width:calc(100vw - var(--edge)*2);max-height:calc(100% - var(--top) - var(--bottom) - 113px);overflow:auto;touch-action:pan-y;padding:20px 24px 22px;font-size:14px;scrollbar-width:thin;scrollbar-color:#96a8af66 transparent}
+.head{justify-content:space-between;margin:0 0 16px}
+.head button{width:36px;height:36px;margin-right:-10px}
+h2{font-size:26px;letter-spacing:-.035em;line-height:1;padding-top:6px}
+.panel label{display:flex;justify-content:space-between;align-items:center;min-height:39px;font-size:14px;font-weight:450}
+.panel input[type=range]{width:55%}
+.panel input[type=checkbox]{height:18px;width:18px;accent-color:var(--pearl)}
+.panel select{background:#142832;border-radius:6px;padding:4px 9px}
+.rule{height:1px;background:#c1dae52b;margin:14px 0}
+.textlink{font-size:13px;color:var(--pearl);gap:10px;min-height:28px}
+.textlink:hover{text-decoration:underline}
+#save{margin-top:12px}
+#guide{width:384px;font-size:14px;line-height:1.49}
+#guide .head{margin-bottom:12px}#guide p{margin:0 0 11px}
+#guide dl{margin-top:14px;padding-top:14px}
+#guide p{color:#dce5e9}
+dl{display:grid;grid-template-columns:1fr auto;gap:7px 5px;font-size:13px;margin:19px 0 0;border-top:1px solid #d3eff529;padding-top:18px}
+dd{margin:0;text-align:right;color:var(--pearl)}
+#chapters{top:auto;right:auto;bottom:calc(var(--bottom) + 60px);left:var(--edge);width:344px}
+#chapterList button{padding:11px 0;justify-content:flex-start;width:100%;gap:16px;text-align:left;border-top:1px solid #c1dae520;white-space:normal}
+#chapterList small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#chapterList button:hover,#chapterList button[aria-current=true]{color:var(--pearl)}
+#toast{top:calc(var(--top) + 62px);left:50%;transform:translate(-50%,4px);padding:9px 19px;max-width:84%;min-width:max-content;font-size:13px;opacity:0;transition:opacity .37s,transform .37s}
+#toast.visible{opacity:1;transform:translate(-50%,0)}
+#diagnostics{position:fixed;top:80px;left:var(--edge);white-space:pre-wrap;padding:14px;color:#c9fff2;font-size:12px;line-height:1.6;pointer-events:none;max-width:min(90%,450px)}
+body.idle #layer,body.clean #layer{opacity:0;visibility:hidden;transition:opacity .59s,visibility .6s}
+body.idle #sea,body.clean #sea{cursor:none}
+body.idle #layer *,body.clean #layer *{pointer-events:none}
+body.clean #diagnostics{visibility:hidden}
+body.clean #layer{transition:none}
+@media(max-width:850px){
+ #chapter{display:none}
+ #transport{gap:5px}
+ #acts,.total{margin-right:0}
+ nav{gap:6px}
+ .brand{gap:7px;font-size:12px}
+ nav>button{width:37px;height:37px}
+ :root{--edge:21px;--top:max(env(safe-area-inset-top),18px);--bottom:max(env(safe-area-inset-bottom),19px)}
+}
+@media(max-aspect-ratio:1119/1000){
+ [data-mode=cover] #shade{background:linear-gradient(0deg,#03101bfa 0%,#061621bb 21%,transparent 46%,transparent 79%,#01131c88)}
+ #cover{top:auto;bottom:10.7%;left:0;width:100%;transform:none;text-align:center}
+ h1{font-size:min(10.95vw,7.35vh);line-height:.948}
+ .kicker{display:none}
+ #actions{justify-content:center;gap:30px;margin-top:2.85vh}
+ #actions span{width:min(12vw,5.87vh)}
+ #hint{width:100%;left:0;justify-content:center;font-size:12px}
+}
+@media(max-width:590px){
+ :root{--edge:14px}
+ .brand{gap:6px}.brand b{font-size:14px}.brand svg{width:16px}
+ header{gap:4px}nav{gap:5px}nav>button{width:34px;height:34px}
+ nav svg{width:18px;height:18px}
+ #transport{gap:1px;flex-wrap:wrap}
+ #transport>button:not(#acts){width:39px;height:39px}
+ #acts{margin:0 6px 0 0}
+ #position{order:-3}#rail{order:-2;flex:unset;width:calc(100% - 93px);margin:0 10px}
+ .total{order:-1}#transport{justify-content:space-between}
+ .panel{max-height:calc(100% - var(--top) - var(--bottom) - 147px)}
+ #chapters{bottom:calc(var(--bottom) + 83px)}
+ #hint{bottom:max(10px,env(safe-area-inset-bottom))}
+ body:not([data-mode=cover]) .brand{font-size:0;gap:3px}
+ body:not([data-mode=cover]) .brand span{display:none}
+}
+@media(max-height:520px) and (min-aspect-ratio:112/100){
+ .kicker{margin-bottom:15px;font-size:9px}
+ h1{font-size:min(5.7vw,11.5vh)}
+ #cover{top:51%}
+ #actions{margin-top:15px}
+ #actions span{width:36px}
+ #actions button{gap:9px}
+ #hint{font-size:11px}
+ .panel{top:50%;max-height:90vh;transform:translateY(-50%)}
+ #chapters{top:50%;bottom:auto}
+}
+@media (pointer:coarse){#guide dl{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#glide span{border:1px solid #ebf4f58c}
+#glide:hover span{background:#eafdfa20}
+.headClock,#timeModes,#tools,#postcard,#copyBox{display:flex;align-items:center}
+.headClock{justify-content:space-between;font-weight:450;margin:6px 0 12px}
+#hour{color:var(--pearl);font-size:13px;font-variant-numeric:tabular-nums}
+#timeModes{padding:3px;background:#0004;border:1px solid #c7eff11f;border-radius:10px;margin:0 0 11px}
+#timeModes button{font-size:13px;flex:1;height:33px;border-radius:7px;color:var(--muted)}
+#timeModes button:hover{color:white}
+#timeModes button[aria-pressed=true]{color:var(--paper);background:#e5f7ff21}
+#hourRow{padding:0 3px 4px}
+#hourRow input{width:100%;--fill:linear-gradient(90deg,#476f9a,#809fc9 18%,#f7b379 26%,#f8e8b8 38%,#fcf4de 57%,#eeb074 74%,#839bc9 82%,#476f9a)}
+@media(max-width:1080px) and (min-aspect-ratio:112/100){
+ #actions{gap:2.4vw}
+ #actions button{gap:9px}
+ #actions span{width:clamp(30px,4.23vw,42px)}
+ #watch small{display:none}
+}
+@media(max-width:590px){
+ #actions{gap:5vw}
+ #actions button{gap:7px}
+ #actions span{width:clamp(32px,9.8vw,42px)}
+ #watch small{display:none}
+ nav{gap:4px}
+ .brand{font-size:0;gap:3px}.brand span{display:none}
+}
+@media(max-width:360px){
+ nav>button{width:33px;height:33px}
+ nav{gap:3px}
+ #actions{gap:3.5vw}
+ #actions button{font-size:13px}
+}
+@media(max-width:705px) and (min-aspect-ratio:112/100){
+ #actions{gap:2.4vw}
+ #actions button{font-size:12px;gap:6px}
+ #actions span{width:28px}
+}
+/* The entire sensor is the picture. Photo controls live on a separate layer. */
+body.photograph #layer,body.photograph #diagnostics,body.photograph #curtain{display:none}
+body.photograph #sea{cursor:crosshair;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
+body.photograph #sea:active{cursor:grabbing}
+#studio{position:fixed;inset:0;pointer-events:none}
+#studio:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#03111b99,transparent 20%,transparent 81%,#03111b47)}
+#studio.preview{display:none}
+#studio.shared #tools,#studio.shared #lensPanel,#studio.shared:before{display:none}
+#tools{position:absolute;left:var(--edge);right:var(--edge);gap:9px;top:var(--top)}
+#tools h2{margin-left:8px;text-shadow:0 1px 8px #01141e}
+.spacer{flex:1}
+#studio button{height:42px;min-width:42px;border-radius:30px;gap:10px;background:#02111b73;box-shadow:0 0 0 1px #ddf4ff40;backdrop-filter:blur(15px);font-size:14px;font-weight:530;transition:background .2s}
+#studio button:hover{background:#193642b8}
+#studio #sharePhoto,#studio #downloadPhoto,#postcard button{padding:0 18px}
+#studio #downloadPhoto,#studio button[aria-pressed=true],#studio #explorePhoto{background:var(--paper);color:#08222c;box-shadow:0 0 0 1px #0929350c}
+#studio #downloadPhoto:hover,#studio #explorePhoto:hover{background:var(--pearl)}
+#studio button:disabled{opacity:.65;cursor:progress}
+#tools svg,#postcard svg{width:19px;height:19px}
+#lensPanel,#postcard{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--bottom)}
+#postcard{gap:12px}
+#lensPanel{width:min(940px,100% - var(--edge)*2)}
+#phototip{font-size:13px;font-weight:480;text-shadow:0 1px 5px #000,0 1px 15px #000;letter-spacing:.008em;text-align:center;margin-bottom:14px}
+#phototip i{font-style:normal;margin:0 7px;color:var(--pearl)}
+#lensControls{display:grid;grid-template-columns:repeat(4,1fr);gap:0 clamp(23px,3.6vw,47px);background:#05151eca;backdrop-filter:blur(22px);padding:19px 26px 10px;box-shadow:0 0 0 1px #ddf4ff33;border-radius:17px;pointer-events:auto}
+#lensControls label{font-size:14px;font-weight:500;min-width:0}
+#lensControls output{float:right;font-variant-numeric:tabular-nums;color:var(--pearl);font-size:13px}
+#lensControls input{display:block;margin:3px 0 0}
+#thirds{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);--grid:#ffffff59;background:linear-gradient(to right,transparent calc(100% - 1px),var(--grid) 0),linear-gradient(to top,transparent calc(100% - 1px),var(--grid) 0);background-size:calc(100% / 3) calc(100% / 3)}
+#focusMark{position:fixed;width:44px;height:44px;transform:translate(-50%,-50%);border:1.5px solid var(--pearl);box-shadow:0 0 1px #000,inset 0 0 2px #0002;border-radius:50%;animation:focusIn .25s ease-out}
+@keyframes focusIn{0%{transform:translate(-50%,-50%) scale(1.52)}}
+#photoStatus,#copyBox{position:absolute;top:calc(var(--top) + 62px);left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;font-size:14px;padding:10px 18px;border:1px solid #b0dce438;border-radius:16px;background:#061720ed;backdrop-filter:blur(18px)}
+#copyBox{pointer-events:auto;gap:14px}
+#copyBox input{display:block;cursor:text;user-select:all;-webkit-user-select:all;background:#153039;width:min(460px,60vw);padding:6px 11px;border-radius:6px;margin:6px 0}
+@media(max-width:855px){
+ #lensControls{padding:17px 19px 11px;gap:2px 25px;grid-template-columns:repeat(2,1fr)}
+ #tools{gap:7px}
+ #studio button{height:37px;min-width:37px}
+ #tools h2{font-size:22px;margin-left:4px}
+}
+@media(max-width:620px){
+ #tools{gap:6px}
+ #tools h2{display:none}
+ #studio #sharePhoto{padding:0}
+ #sharePhoto span{display:none}
+ #studio #downloadPhoto{padding:0 13px;font-size:13px;gap:6px}
+ #phototip{font-size:12px;line-height:1.7;margin:0 auto 10px}
+ #phototip i{margin:0 1px}
+ #lensControls{gap:2px 19px;padding:13px 15px 5px}
+ #lensControls label,#lensControls output{font-size:12px}
+}
+@media(max-width:385px){
+ #tools{gap:4px}
+ #studio button{height:34px;min-width:34px}
+ #tools svg{width:17px;height:17px}
+ #lensControls{padding:12px 11px 4px;gap:0 13px}
+ #lensControls output{font-size:11px}
+ #phototip{font-size:11px}
+}
+@media(max-height:500px) and (min-width:560px){
+ #lensControls{padding:11px 16px 3px;gap:15px;grid-template-columns:repeat(4,1fr)}
+ #lensControls label,#lensControls output{font-size:12px}
+ #phototip{display:none}
+ #tools h2{display:none}
+ #lensPanel{bottom:max(12px,env(safe-area-inset-bottom))}
+}
+
+/* A small field notebook. Each contact print is made from the live scene. */
+#observations{width:384px}
+#observations .head{margin-bottom:5px}
+#observations p{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 12px}
+.shelves{display:flex;margin:15px 0 13px;border-radius:10px;background:#01101994;padding:3px;border:1px solid #bcdde222}
+.shelves button{flex:1;min-height:36px;font-size:13.5px;font-weight:500;color:var(--muted);border-radius:7px}
+.shelves button:is(:hover,:focus-visible){color:var(--paper)}
+.shelves button[aria-pressed=true]{color:var(--paper);background:#abcfd72a;box-shadow:inset 0 0 0 1px #ebfbff11}
+#pages button{width:100%;gap:14px;justify-content:flex-start;text-align:left;white-space:normal;border-top:1px solid #c1dae520;padding:10px 0}
+#pages img{object-fit:cover;border-radius:6px;flex-shrink:0}
+#pages b,#pages small{display:block}
+#pages b{font-size:15px;font-weight:520;letter-spacing:-.015em}
+#pages button:is(:hover,:focus-visible) b{color:var(--pearl);text-decoration:underline;text-underline-offset:3px}
+#pages small{font-size:12.5px;line-height:1.46;margin-top:2px;color:var(--muted)}
+#stay{border-top:1px solid #c1dae520;white-space:normal;text-align:left;justify-content:space-between;padding-top:14px;width:100%}
+#stay span{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+#guideNotes{margin-bottom:12px}
+#chapterNotes{margin-top:12px}
+@media(max-width:370px){
+ body:not([data-mode=cover]) #notes{display:none}
+ #observations{padding-inline:16px}
+ #pages button{gap:11px}
+ #pages img{width:59px;height:46px}
+}
+@media(max-width:330px){
+ [data-mode=cover] .brand b{display:none}
+}
+
+
+@media(max-width:590px){
+ [data-mode=cover] #layer:has(.panel:not([hidden])) :is(#cover,#hint){visibility:hidden;opacity:0;transition:none}
+ #observations{max-height:calc(100% - var(--top) - var(--bottom) - 66px)}
+ body:not([data-mode=cover]) #observations{max-height:calc(100% - var(--top) - var(--bottom) - 147px)}
+}
+@media(max-height:520px) and (min-aspect-ratio:112/100){
+ #layer:has(.panel:not([hidden])) nav{visibility:hidden}
+}
+
+/* The invitation belongs to the quiet after the film. It never moves
+   the camera on its own, and disappears if the viewer ignores it. */
+#invitation{position:absolute;left:50%;bottom:calc(var(--bottom) + 68px);transform:translateX(-50%);
+ gap:12px;padding:12px 18px;border:1px solid #d4eae841;border-radius:28px;background:#041720bc;
+ backdrop-filter:blur(16px);font-size:14px;color:var(--paper);box-shadow:0 7px 28px #00131c38;animation:invite .84s ease-out}
+#invitation svg{stroke-width:1.18;color:var(--pearl)}
+#invitation kbd{font:500 11px DM,sans-serif;border:1px solid #e7f2ec5c;border-radius:5px;padding:2px 5px;color:var(--pearl)}
+body.photograph #invitation,body.clean #invitation,body:not([data-mode=free]) #invitation{display:none}
+#invitation:hover{background:#173344ea;border-color:#f4dfb7ad}
+@keyframes invite{from{opacity:0}to{opacity:1}}
+@media(pointer:coarse),(max-width:590px){#invitation kbd{display:none}#invitation{bottom:calc(var(--bottom) + 90px)}}
+
+/* The west wall can be read at full scale without leaving the player. */
+#openWall{width:100%;display:flex;gap:11px;padding:11px 14px;border-radius:12px;
+ color:var(--paper);background:linear-gradient(100deg,#2a5556a3,#16484970);font-size:14px;font-weight:520;
+ border:1px solid #a8d9c62e;min-height:46px}
+#openWall small{margin-left:auto;color:#c5dad6;font-size:12px;font-weight:400}
+#openWall:hover,#openWall:focus-visible{background:#356566b5}
+#openWall svg{width:19px;height:19px;stroke:var(--pearl)}
+#wallChart{position:fixed;inset:0;pointer-events:none}
+body:is(.clean,.photograph) #wallChart,body:has(.panel:not([hidden])) #wallChart{display:none}
+#wallStrip,#pins span{display:flex;align-items:center;text-shadow:0 1px 8px #00151a78;
+ border:1px solid #dae8e348;background:#061923d9;box-shadow:0 4px 25px #00182143;backdrop-filter:blur(10px);border-radius:50px}
+#wallStrip{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);padding:1px 3px;
+ min-height:42px;pointer-events:auto;gap:1px}
+#wallStrip button{border-radius:50%;flex-shrink:0;width:39px;height:39px;color:var(--pearl)}
+#wallStrip button:is(:hover,:focus-visible){background:#fff2;color:white}
+#wallStrip svg{width:18px;height:18px}
+#wallStrip #leaveWall{color:#dae5df}
+#wallStrip #leaveWall svg{width:17px;height:17px}
+#laterLens svg{transform:rotate(180deg)}
+#where{min-width:116px;white-space:nowrap;font-size:14px;font-weight:510;letter-spacing:-.012em;text-align:center}
+.overview #where{padding:3px 13px 0 17px;width:auto;font:400 21px/1 News,serif;letter-spacing:-.025em}
+.overview #where::after{content:'';display:inline-block;width:1px;margin-left:17px;vertical-align:-2px;height:15px;background:#aec7c45c}
+#wallStrip #leaveWall{margin-left:-3px}
+#instruction{position:absolute;top:calc(var(--top) + 52px);width:min(360px,94vw);left:50%;transform:translateX(-50%);font-size:13px;font-weight:450;
+ text-align:center;line-height:1.42;text-wrap:balance;text-shadow:0 1px 6px black,0 1px 2px #000e;transition:opacity .42s}
+body.idle #instruction{opacity:0}
+#pins button{position:absolute;top:0;left:0;height:44px;width:44px;display:block;outline:none;border-radius:50%;overflow:visible}
+#pins i,#pins span{position:absolute;top:50%;left:50%}
+#pins .lead{height:1px;width:1px;pointer-events:none;background:#fffff3d4;transform-origin:left center;box-shadow:0 1px 2px #00151a6b}
+#pins .spot{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:#fff8e7;border-radius:50%;
+ box-shadow:0 0 0 4px #182c3299,0 0 0 5px #fffff4ab,0 1px 12px #00151ac9}
+#pins .spot::before{content:'';position:absolute;inset:-17.5px;border-radius:50%}
+#pins span{transform:translate(-50%,-50%);padding:0 16px;min-height:38px;text-align:center;justify-content:center;font-size:14px;
+ font-weight:500;letter-spacing:-.008em;transition:background .22s,color .22s}
+#pins span::before{content:'';position:absolute;inset:-4px 0}
+#pins button:is(:hover,:focus-visible) span{background:var(--paper);color:#082932;text-shadow:none}
+#pins button:focus-visible span{outline:2px solid var(--pearl);outline-offset:4px}
+#pins button:is(:hover,:focus-visible) .spot{background:#ffe5a0;box-shadow:0 0 0 5px #0b2229b3,0 0 0 6px var(--pearl),0 1px 16px #0b172599}
+@media(max-width:1130px){
+ #wallStrip{top:calc(var(--top) + 58px)}
+ #instruction{top:calc(var(--top) + 111px)}
+}
+@media(max-width:590px){
+ #wallStrip{top:calc(var(--top) + 46px)}
+ #instruction{top:calc(var(--top) + 100px);font-size:12.5px}
+ #pins span{font-size:13px;min-height:36px;padding:0 13px}
+ #openWall{font-size:13px;padding-inline:10px;gap:7px}
+ #openWall small{font-size:11px}
+}
+@media(max-height:559px){
+ #wallStrip{top:calc(var(--top) + 46px)}
+ #wallStrip button{width:34px;height:34px}
+ #wallStrip{min-height:37px}
+ #instruction{top:calc(var(--top) + 92px);font-size:12px}
+ #pins span{min-height:33px;font-size:12.5px;padding:0 12px}
+ body:has(#wallChart.overview:not([hidden])) .brand{font-size:0;gap:0}
+ body:has(#wallChart.overview:not([hidden])) .brand :is(span,b){display:none}
+ #wallChart.overview #wallStrip{top:var(--top);left:calc(var(--edge) + 36px);transform:none}
+ .overview #where{font-size:18px;padding:3px 4px 0 13px}
+}
+@media(max-height:559px) and (max-width:590px){
+ body:has(#wallChart.overview:not([hidden])) #transport :is(#position,.total,#rail){display:none}
+ #instruction{display:none}
+}
+
+@media(max-height:559px) and (max-width:540px){
+ .overview #where{display:none}
+ #wallChart.overview #wallStrip{left:calc(var(--edge) + 20px);padding:0 2px}
+ #wallStrip #leaveWall{margin-left:0}
+}
+
+@media(max-height:435px) and (max-width:479px){
+ #pins [data-lens=torch] span{font-size:0;padding:0 10px}
+ #pins [data-lens=torch] span::after{content:'Torch';font-size:12px}
+ #pins [data-lens=spirals] span{font-size:0;padding:0 10px}
+ #pins [data-lens=spirals] span::after{content:'Spirals';font-size:12px}
+ #pins [data-lens=offering] span{font-size:0;padding:0 10px}
+ #pins [data-lens=offering] span::after{content:'Meal';font-size:12px}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ #pins{animation:readwall .38s ease-out .18s backwards}
+ @keyframes readwall{from{opacity:0}to{opacity:1}}
+}
+
+/* A ring of clear water leaves the colours of the moving mantle
+   visible at the centre of the marker. */
+#pins [data-lens="mantle"] .spot{background:#102b3112;box-shadow:0 0 0 3px #01171e69,0 0 0 4px #fffaecf2,0 0 0 5px #122e36b8}
+#pins :is([data-lens="shelves"],[data-lens="mantle"]) .spot::before{
+ inset:clamp(-17.5px,calc(4.5px - 5.7vh),-10px)
+}
+
+/* Keep both editions within reach of the transport, even in portrait. */
+#chapters{max-height:min(calc(100dvh - var(--top) - var(--bottom) - 115px),82dvh);overscroll-behavior:contain}
+#lengths{display:flex;gap:4px;align-items:center;border-radius:12px;background:#010f1877;padding:4px;margin:10px 0 14px}
+#lengths a{font-weight:500;display:flex;align-items:center;gap:7px;justify-content:center;text-decoration:none;min-height:38px;flex:1;color:#cbdfe3;border-radius:9px;font-size:13px;white-space:nowrap}
+#lengths small{color:inherit;font-size:.88em;font-variant-numeric:tabular-nums}
+#lengths a[aria-current]{color:#062428;background:#d1eee6}
+#lengths a[href]:hover{color:#fff;background:#aed7e21e}
+#lengths a:focus-visible{outline:2px solid var(--pearl);outline-offset:1px}
+#chapterList button{break-inside:avoid;min-height:44px}
+#chapterList button[aria-current=true] small{color:#a0e7d9}
+#chapterList button[aria-current=true] span::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 0 2px 8px;background:#a0e7d9}
+#chapters.feature-film #chapterNotes{margin-top:6px}
+#chapterList small{flex:0 0 35px;text-align:right}
+@media(min-width:665px){
+ #chapters.feature-film{width:min(642px,calc(100vw - 88px))}
+ #chapters.feature-film #chapterList{column-count:2;column-gap:26px}
+ #chapters.feature-film #lengths{max-width:315px}
+}
+@media(max-width:450px){
+ #lengths a{font-size:12px;gap:5px}
+ #chapterList button{gap:11px}
+}
+@media(max-width:355px){
+ #lengths a{flex-direction:column;gap:1px;height:43px}
+}
+
+.trips{display:flex;gap:17px;align-items:center;color:#c4efea;letter-spacing:.01em}
+.trips button{font-size:14px;min-height:40px;color:inherit;font-weight:500}
+.trips button:hover{text-decoration:underline;text-underline-offset:5px;color:white}
+.trips i{background:currentColor;opacity:.65;width:3px;height:3px;border-radius:50%}
+#cover .trips{margin-top:clamp(5px,1.8vh,23px)}
+#observations .trips{margin:-8px 0 9px;justify-content:center}
+#outing{position:absolute;bottom:calc(var(--bottom) + 65px);left:50%;transform:translateX(-50%);padding:10px 16px;background:#04141ec7;border:1px solid #c9eeec50;border-radius:32px;font-size:14px;gap:15px;white-space:nowrap}
+#outing:hover{background:#123941ed}
+#outing span+span{font-size:18px;color:var(--pearl)}
+#outing[hidden],#layer:has(.panel:not([hidden])) #outing{display:none}
+@media(max-width:590px){#outing{bottom:calc(var(--bottom) + 88px)}}
+@media(max-aspect-ratio:1119/1000){#cover .trips{justify-content:center}}
+@media(max-height:490px){#cover .trips{margin-top:3px}#cover .trips button{min-height:27px;font-size:12px}}
+
+/* The first frame comes from the same lens as the live gallery. */
+[data-wait]:not([data-error]) #firstLight{position:fixed;inset:0;background:center/cover url(./load/open-wide-0790946d5275f50f.webp);pointer-events:none}
+[data-wait] :is(header nav,#hint,footer){visibility:hidden}
+[data-wait]:not([data-error]) #loading{background:none;top:auto;bottom:var(--bottom);right:var(--edge);left:auto;height:auto;width:auto;flex-direction:row;gap:12px;text-shadow:0 2px 6px #001320}
+[data-wait] #notice{font-size:10px;letter-spacing:.12em}
+#queued{font-size:12px;color:var(--paper)}
+#queued:empty{display:none}
+[data-wait] .orbit{width:30px;height:30px}
+[data-wait] #cover button[aria-current]{color:#ffdda6;text-decoration:underline;text-underline-offset:6px}
+[data-wait] #cover button[aria-current] span{background:#ffdda6;color:#021119}
+@media(max-aspect-ratio:1119/1000){
+ [data-wait]:not([data-error]) #firstLight{background-image:url(./load/open-tall-26d9f324e047aeee.webp)}
+ [data-wait]:not([data-error]) #loading{bottom:max(8px,env(safe-area-inset-bottom));width:100%;right:0;justify-content:center;gap:7px}
+ [data-wait] #notice{font-size:9px;letter-spacing:.03em}
+ [data-wait] #queued{font-size:10px}
+}
+#cover .trips{gap:clamp(9px,1.13vw,17px)}
+body[data-mode=cover] #cover .trips button{font-size:clamp(12px,1.09vw,15px)}
+@media(max-width:560px){
+ #cover .trips{display:grid;grid-template-columns:1fr 1fr;gap:0 5px;margin:8px auto 0;width:min(87vw,332px)}
+ #cover .trips i{display:none}
+ #cover .trips button{justify-content:center;font-size:14px!important;min-height:36px}
+ #cover{bottom:max(8%,calc(env(safe-area-inset-bottom) + 29px))}
+}
+@media(max-height:490px) and (min-width:561px){
+ #cover .trips{gap:8px}
+ body[data-mode=cover] #cover .trips button{font-size:11px}
+}
+</style><link rel="preload" as="script" href="./load/reef-c47f419a9408bae4.js" fetchpriority="high">
+<link rel="preload" as="fetch" crossorigin href="./load/den-05b03814b621f000.bin">
+<link rel="preload" as="fetch" crossorigin href="./load/garden-91972f9e61ba4b4a.bin">
+<link rel="preload" as="fetch" crossorigin href="./load/lanes-590afb75a19b2170.bin">
+<link rel="preload" as="fetch" crossorigin href="./load/stone-91ae4941c4f2257e.bin">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/anthias-c5bd2785453d7305.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/aragonite-41ac2cc22a9ec2c2.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/carapace-162ca56225697029.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/cardinal-0a88149af4899e63.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/chromis-d2af9d4d26580edb.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/cinnamon-3305edcc70a1d8c0.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/copper-f94aaf4db3b3fab8.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/cyanea-7ef0511cb9b15acd.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/diamond-fc13c34b0044649c.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/encrusted-5ad35bf63626b6b3.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/foliosa-ee4948fd95057d39.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/lantern-09079f85690388ad.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/limestone-b6ad42e2f65bc2b6.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/lysmata-75b430435135150d.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/maxima-683d6b7af1131865.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/micromussa-800ca3e438317e35.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/mobula-12cc7a25966872c7.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/ophiuroid-9d577c80d5d9443e.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/regal-2660e170a497dd5a.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/rostratum-2f215e5dba722332.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/scallop-11a1094c33e2d119.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/silver-384a69d143daa215.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/yellow-1888b06572c7a8b5.webp">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="./load/zoanthus-c091362af360d56f.webp">
+</head><body data-mode="cover">
+<canvas id="sea" aria-label="The Impossible Aquarium, an interactive film and reef. Press the question mark key for controls." tabindex="0"></canvas>
+<div id="firstLight"></div>
+<div id="curtain"></div>
+<div id="layer" inert>
+ <div id="shade"></div>
+ <header>
+   <a class="brand" href="https://jez237.com/demos/" title="Return to jez237 demos" aria-label="Back to jez237 demos">
+    <svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    <b>jez237</b><span>/</span>Demos
+   </a>
+   <nav>
+     <button id="home" data-icon="home" aria-label="Return to the opening screen" title="Opening screen"></button>
+     <button id="notes" data-icon="book" aria-controls="observations" aria-label="Field notes" aria-expanded="false" title="Field notes · N"></button>
+     <button id="photo" data-icon="camera" aria-label="Photo mode" title="Photo mode · P" aria-controls="studio"></button>
+     <button id="sound" data-icon="volume" aria-label="Mute sound" title="Mute · M"></button>
+     <button id="config" data-icon="adjust" aria-controls="settings" aria-label="Sound, light and motion settings" title="Settings" aria-expanded="false"></button>
+     <button id="help" data-icon="help" aria-controls="guide" aria-label="How to explore" title="How to explore · ?" aria-expanded="false"></button>
+     <button id="fill" data-icon="full" aria-label="Enter fullscreen" title="Fullscreen · F"></button>
+   </nav>
+ </header>
+ <section id="cover" aria-label="Welcome">
+    <div class="kicker"><svg width="43" height="23" viewBox="0 0 43 23"><path d="M1 10q5-6 10-1t10-1q5-6 10-1t11-1M1 16q5-6 10-1t10-1q5-6 10-1t11-1"/></svg>An interactive film</div>
+    <h1>The Impossible<br><em>Aquarium</em></h1>
+    <div id="actions">
+     <button id="watch"><span data-icon="play"></span>Watch <small id="length">30:00</small></button>
+     <button id="enter"><span data-icon="explore"></span>Explore</button>
+     <button id="glide" title="Drift in local time · R"><span data-icon="drift"></span>Drift</button>
+    </div>
+    <div class="trips"><button id="endless" title="Follow the living reef · J">Endless</button><i></i><button id="tiny" title="Dive between polyps · K">Impossible scale</button><i></i><button id="night" title="Sweep a dive light over the reef · U">Night reef</button><i></i><button id="saver" title="Continuous viewing without controls · Y">Screensaver</button></div>
+ </section>
+ <button id="outing" hidden title="Next view · ." aria-label="Next view"><span id="outingName"></span><span aria-hidden="true">→</span></button>
+ <div id="hint"><span data-icon="ripple"></span><span>Touch the water to make a wave</span></div>
+ <footer>
+   <div id="transport">
+     <button id="play" aria-label="Play film" title="Play · Space" data-icon="play"></button>
+     <button id="acts" aria-controls="chapters" aria-label="Choose a chapter" title="Chapters" aria-expanded="false"><span data-icon="list"></span><span id="chapter"></span></button>
+     <span id="position">0:00</span>
+     <div id="rail"><div id="ticks"></div><input id="seek" type="range" min="0" max="1800" value="0" step="0.05" aria-label="Film position"></div>
+     <span class="total">30:00</span>
+     <button id="mode" title="Explore by hand · V" data-icon="explore" aria-label="Explore"></button>
+     <button id="auto" title="Drift · R" aria-label="Automatic drift" data-icon="drift"></button>
+     <button id="macro" title="Steady macro lens · X" aria-label="Macro lens" data-icon="focus"></button>
+     <button id="brush" title="Draw in the water with the camera locked · B" aria-label="Hold the camera still to draw" data-icon="ripple"></button>
+     <button id="clean" title="Hide controls · H" aria-label="Hide controls" data-icon="hide"></button>
+   </div>
+ </footer>
+ <aside class="panel" id="settings" hidden aria-label="Settings">
+   <div class="head"><h2>Settings</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+   <label>Music<input type="range" id="score" min="0" max="100" value="73"></label>
+   <label>Ambience<input type="range" id="ambient" min="0" max="100" value="79"></label>
+   <div class="rule"></div>
+   <div class="headClock"><span>Lighting</span><output id="hour" for="watchDial"></output></div>
+   <div id="timeModes" role="group" aria-label="Lighting">
+     <button id="sun" title="Follow the film’s light">Film</button>
+     <button id="sync" title="Match the time on this device">Local time</button>
+     <button id="setHour" title="Choose a time of day">Set time</button>
+   </div>
+   <div id="hourRow" hidden><input type="range" aria-label="Time of day" id="watchDial" min="0" max="1439" value="1080" step="1"></div>
+   <label>Daylight<input type="range" id="day" min="0" max="100" value="100"></label>
+   <div class="rule"></div>
+   <label>Local time in screensaver<input type="checkbox" id="saverLocal" checked></label>
+   <label>Reduced motion<input type="checkbox" id="reduce"></label>
+   <label>Resolution<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="low">Light</option></select></label>
+   <button class="textlink" id="save" data-icon="camera">Save a still</button>
+ </aside>
+ <aside class="panel" id="guide" hidden aria-label="Controls">
+   <div class="head"><h2>How to explore</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+   <button id="guideNotes" class="textlink" data-icon="book" aria-controls="observations">Open Field notes</button>
+   <p>Touch the surface to send out a wave. Drag to look around. Scroll or pinch to swim through the water.</p>
+   <p>Tap a fish to follow it. Double-tap a spot to move closer. At night, use the ripple button to draw light underwater with the camera held still.</p>
+   <p>After the film, a young silver fish may invite you to follow. Tap it to join, or drag to leave the swim.</p>
+   <p>Drift follows your local time. In Settings you can try a different hour or return to the film’s light. Press play to rejoin the film.</p>
+   <p>In Night reef, move your pointer or drag to aim the light. Scroll to change its strength. Screensaver uses local daylight unless you turn that off in settings. Press Escape or tap to reveal controls.</p>
+   <p>Endless follows the animals as they feed and swim. Impossible scale takes you between the coral branches at the size of a copepod. Drag to look around and pinch or scroll to zoom. Use the arrow above the film controls for the next view.</p>
+   <p>Open the camera to freeze the reef. Tap to focus, drag to frame, then save a picture or copy a link to your view.</p>
+   <dl>
+    <dt>Play or pause</dt><dd>Space</dd>
+    <dt>Move and rise or sink</dt><dd>W A S D · Q E</dd>
+    <dt>Look around</dt><dd>Arrow keys</dd>
+    <dt>Follow the juvenile</dt><dd>G</dd>
+    <dt>Night reef · Screensaver</dt><dd>U &nbsp; Y</dd>
+    <dt>Endless · Impossible scale</dt><dd>J &nbsp; K</dd>
+    <dt>Next view</dt><dd>.</dd>
+    <dt>Field notes</dt><dd>N</dd>
+    <dt>Chapters</dt><dd>[ &nbsp; ]</dd>
+    <dt>Explore · Drift · Macro</dt><dd>V &nbsp; R &nbsp; X</dd>
+    <dt>Paint · Mute</dt><dd>B &nbsp; M</dd>
+    <dt>Photo · Save still</dt><dd>P &nbsp; Shift + S</dd>
+    <dt>Fullscreen</dt><dd>F</dd>
+    <dt>Hide or show controls</dt><dd>H &nbsp; Esc</dd>
+   </dl>
+ </aside>
+ <aside class="panel" id="chapters" hidden>
+    <div class="head"><h2>Chapters</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <nav id="lengths" aria-label="Choose film length"><a href="?cut=full" data-min="30">Full film <small>30:00</small></a><a href="?cut=short" data-min="10">Short cut <small>10:00</small></a></nav>
+    <div id="chapterList"></div>
+    <button id="chapterNotes" data-icon="book" class="textlink" aria-controls="observations">Field notes</button>
+ </aside>
+ <aside class="panel" id="observations" aria-label="Field notes" hidden>
+    <div class="head"><h2>Field notes</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <p>Choose a view. Press play to return to the film.</p>
+    <div class="trips"><button id="notesEndless">Endless</button><i></i><button id="notesTiny">Impossible scale</button></div>
+    <button id="openWall" aria-controls="wallChart" aria-label="Explore the living wall, six stops on the map"><span data-icon="chart"></span>Explore the living wall <small>6 stops</small></button>
+    <div class="shelves" role="group" aria-label="Field notes section">
+      <button id="newLife" aria-controls="pages" aria-pressed="true">New life</button>
+      <button id="places" aria-controls="pages" aria-pressed="false">Encounters</button>
+      <button id="details" aria-controls="pages" aria-pressed="false">Close-ups</button>
+    </div>
+    <div id="pages" role="group" aria-labelledby="newLife"></div>
+    <button class="textlink" id="stay">Wait at the den from the start <span>3 min</span></button>
+ </aside>
+ <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<section id="wallChart" aria-label="The living wall map" hidden>
+ <div id="wallStrip">
+   <button id="showPins" data-icon="chart" title="Back to the wall map" aria-label="Back to the wall map"></button>
+   <button id="earlierLens" data-icon="back" title="Previous close-up" aria-label="Previous close-up"></button>
+   <span id="where" aria-live="polite" aria-atomic="true"></span>
+   <button id="laterLens" data-icon="back" title="Next close-up" aria-label="Next close-up"></button>
+   <button id="leaveWall" data-icon="close" title="Hide the map" aria-label="Hide the map"></button>
+ </div>
+ <div id="pins" role="group" aria-label="Choose a close-up"></div>
+ <div id="instruction" role="status"></div>
+</section>
+<button id="invitation" title="Follow the juvenile · G" hidden>
+ <svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true"><path d="M2 4.1 9 9c5.3-5.6 12.6-5.6 17 .1C21 14 14.7 14.5 9 9l-7 5 1.65-5z"/><circle cx="21.1" cy="8.8" r=".58"/></svg>
+ <span>Follow the silver fish</span><kbd>G</kbd>
+</button>
+<section id="studio" aria-label="Photo mode" hidden>
+ <div id="thirds" hidden></div><div id="focusMark" hidden></div>
+ <div id="tools">
+  <button id="exitPhoto" title="Close photo mode · Esc" aria-label="Close photo mode" data-icon="back"></button>
+  <h2 id="photoTitle">Photo mode</h2>
+  <div class="spacer"></div>
+  <button id="grid" title="Rule of thirds · G" aria-label="Rule of thirds" aria-pressed="false" data-icon="grid"></button>
+  <button id="resetPhoto" title="Reset composition" aria-label="Reset composition" data-icon="undo"></button>
+  <button id="proof" title="Hide controls · H" aria-label="Preview without controls" data-icon="hide"></button>
+  <button id="sharePhoto" title="Copy a link to this viewpoint" aria-label="Copy view link" data-icon="link"><span>Copy link</span></button>
+  <button id="downloadPhoto" data-icon="download"><span id="saveLabel">Save 4K</span></button>
+ </div>
+ <div id="lensPanel">
+   <div id="phototip">Tap to focus <i>·</i> Drag to frame <i>·</i> Scroll or pinch to zoom</div>
+   <div id="lensControls">
+    <label>Focal length<output for="glass"></output><input type="range" id="glass" min="0" max="1000" step="1"></label>
+    <label>Aperture<output for="iris"></output><input type="range" id="iris" min="0" max="1000" step="1"></label>
+    <label>Focus<output for="range"></output><input type="range" id="range" min="0" max="1000" step="1"></label>
+    <label>Exposure<output for="expose"></output><input type="range" id="expose" min="-3" max="3" step=".1"></label>
+   </div>
+ </div>
+ <div id="postcard" hidden><button id="editPhoto" data-icon="adjust">Edit photo</button><button id="explorePhoto" data-icon="explore">Dive in</button></div>
+ <div id="photoStatus" role="status" aria-live="polite" hidden></div>
+ <div id="copyBox" hidden><label>Copy this view link<input id="address" type="text" readonly></label><button id="closeCopy" data-icon="close" aria-label="Close"></button></div>
+</section>
+<pre id="diagnostics" hidden></pre>
+<div id="loading">
+ <svg class="orbit" viewBox="0 0 140 128" width="140" height="128" aria-hidden="true">
+  <defs>
+   <radialGradient id="sea-light" cx=".29" cy=".21" r=".83">
+    <stop stop-color="#98dfdd" stop-opacity=".15"/><stop offset=".41" stop-color="#1f8499" stop-opacity=".083"/><stop offset=".77" stop-color="#0d516e" stop-opacity=".07"/><stop offset="1" stop-color="#69b4bf" stop-opacity=".145"/>
+   </radialGradient>
+   <linearGradient id="sea-glint" x1=".08" x2=".93" y1="0" y2=".85">
+    <stop stop-color="#fff0c9"/><stop offset=".5" stop-color="#9ce9ee" stop-opacity=".31"/><stop offset=".8" stop-color="#529eae" stop-opacity=".67"/><stop offset="1" stop-color="#dafff9"/>
+   </linearGradient>
+  </defs>
+  <g class="tide">
+   <path fill="url(#sea-light)" stroke="url(#sea-glint)" stroke-width="1.2" d="M32 68C25 52 33 33 45 27C51 24 52 18 66 19C86 20 85 26 93 29C108 34 103 51 111 55C105 60 110 70 101 80C93 89 95 93 77 95C51 98 39 87 32 68Z"/>
+   <path stroke="#fae6b9" stroke-width="2.1" d="M42 40Q45 35 50 33M55 29Q56 28 59 27"/>
+   <path stroke="#98dedc" stroke-width=".9" opacity=".59" d="M39 46Q36 50 36 56M87 87Q93 84 96 77M101 66l-1 4"/>
+  </g>
+  <g fill="url(#sea-light)" stroke="#a5cbd1" stroke-width="1">
+   <path class="pearl" d="M111 55Q117 47 121 53C125 60 117 62 111 55Z"/>
+   <circle class="bead" cx="116" cy="42" r="1.6"/>
+  </g>
+  <g class="wake" stroke-width="1" stroke="#87c6ca">
+   <path d="M44 100C59 105 79 105 93 101M40 108C48 112 75 114 90 110M97 109l5-2" opacity=".42"/>
+   <path d="M30 102q1-2 8-3m62 0q8 0 11 3" opacity=".26"/>
+  </g>
+ </svg>
+ <span id="queued" aria-live="polite"></span><output id="notice" role="status">Entering the gallery</output>
+ <div class="recovery"><button id="reload">Try again</button><a href="https://jez237.com/demos/">Back to demos</a></div>
+</div>
+<noscript><style>#loading{display:none}noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#041017}</style>This 3D film needs JavaScript and WebGL 2.</noscript>
+<script data-opening>
+(()=>{
+ const body=document.body,cover=document.getElementById('cover');
+ if(location.search||location.hash)return;
+ body.dataset.wait='yes';
+ document.getElementById('layer').removeAttribute('inert');
+ function queue(e){
+   if(body.dataset.ready==='yes')return;
+   const b=e.target.closest('button');
+   if(!b)return;
+   e.stopImmediatePropagation();
+   const queued=body.dataset.queue;
+   cover.querySelectorAll('button').forEach(node=>node.removeAttribute('aria-current'));
+   body.dataset.queue=queued===b.id?'':b.id;
+   if(body.dataset.queue)b.setAttribute('aria-current','true');
+   document.getElementById('queued').textContent=body.dataset.queue?b.textContent.replace('30:00','').trim()+' selected':'';
+ }
+ cover.addEventListener('click',queue,true);
+})();
+</script>
+<script defer src="./load/reef-c47f419a9408bae4.js" onerror="document.body.dataset.error=1;document.getElementById('reload').onclick=()=>location.reload();document.getElementById('notice').textContent='Could not load the reef. Reload to try again.'"></script><!--
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) DMSans-Italic[opsz,wght].ttf: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader) Newsreader-Italic[opsz,wght].ttf: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+</body></html>

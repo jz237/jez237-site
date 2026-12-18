@@ -29,24 +29,14 @@ export class Interact {
 
   // ------------------------------------------------------------------ UI (in the field guide panel)
   mountButtons(panel) {
-    const row = document.createElement('div');
-    row.className = 'jt-actions';
-    row.innerHTML = `<button data-a="feed">Feed</button><button data-a="photo">Documentary</button>
-      <div class="jt-hint">Tap the glass to startle them</div>`;
-    row.querySelector('[data-a=photo]').addEventListener('click', () => this.enterPhoto());
-    panel.appendChild(row);
-    this.feedBtn = row.querySelector('[data-a=feed]');
-    const css = document.createElement('style');
-    css.textContent = `
-      .jt-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,217,138,.18)}
-      .jt-actions button{flex:1;font:inherit;font-size:12px;color:#f4ead8;background:rgba(255,217,138,.1);border:1px solid rgba(255,217,138,.35);border-radius:8px;padding:6px 8px;cursor:pointer}
-      .jt-actions button.on{background:rgba(255,217,138,.35);color:#1a140c}
-      .jt-hint{width:100%;font-size:11px;opacity:.7}
-      .jt-tip{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:40;background:rgba(20,16,12,.85);color:#f4ead8;font:13px system-ui,sans-serif;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,217,138,.35);pointer-events:none}
-      .jt-bar{position:fixed;left:0;right:0;height:9vh;background:#000;z-index:30;transition:transform .8s ease;pointer-events:none}
-      .jt-bar.t{top:0;transform:translateY(-100%)} .jt-bar.b{bottom:0;transform:translateY(100%)}
-      body.jt-photo .jt-bar{transform:none} body.jt-photo .jt-guide{display:none}`;
-    document.head.appendChild(css);
+    this.feedBtn = panel.querySelector('[data-tab=feed]');
+    // Stop a showing even when the tap is over an interactive animal or the sky.
+    this.ctx.renderer.domElement.addEventListener('pointerdown', e => {
+      if (!this.photo) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.exitPhoto();
+    }, true);
   }
 
   tip(text) {
@@ -193,10 +183,29 @@ export class Interact {
   }
 
   // ------------------------------------------------------------------ documentary mode
-  enterPhoto() {
-    if (!(this.mod.dinos || []).length) return;
+  enterPhoto(saver=false) {
+    if (this.photo || !(this.mod.dinos || []).length) return;
     this.setMode(null);
-    this.photo = { wasUi: document.body.classList.contains('no-ui') };
+    const guide = this.mod.guide;
+    const { camera, follow } = guide;
+    // A screensaver can run for generations. The previous tracked animal
+    // must be free to leave, even if the viewer never closes the film.
+    this.photo = {
+      wasUi: document.body.classList.contains('no-ui'),
+      mode: follow ? camera.returnMode || 'valley' : camera.mode,
+      id: follow?.identity,
+      portrait: camera.portrait,
+      expanded: !guide.card.hidden,
+      manual: camera.manual,
+      target: camera.rig.goalTarget.clone(),
+      orbit: { ...camera.rig.goal },
+      aspect: this.ctx.camera.aspect,
+      saver,
+    };
+    if (follow) guide.release(false);
+    guide.panelFrame.reset();
+    guide.camera.showCase(false);
+    this.ctx.modules.hud?.setDrawer?.(false);
     if (!this.bars) {
       this.bars = ['t', 'b'].map((c) => {
         const el = document.createElement('div');
@@ -206,9 +215,9 @@ export class Interact {
       });
     }
     document.body.classList.add('no-ui', 'jt-photo');
-    this.tip('Documentary — Esc or click to leave');
-    setTimeout(() => this.photo && this.tip(''), 2500);
-    this.mod.guide?.release?.();
+    document.body.classList.toggle('jt-saver',saver);
+    this.tip('Tap or press Esc to leave');
+    this.tipTimeout = setTimeout(() => this.photo && this.tip(''), 2200);
     this.docu = this.docu || new Docu(this.mod, this.ctx);
     this.docu.start();
   }
@@ -217,10 +226,29 @@ export class Interact {
     if (!this.photo) return;
     this.docu?.stop();
     if (!this.photo.wasUi) document.body.classList.remove('no-ui');
-    document.body.classList.remove('jt-photo');
+    document.body.classList.remove('jt-photo','jt-saver');
+    const { mode, id, portrait, expanded, manual, target, orbit, aspect } = this.photo;
     this.photo = null;
+    clearTimeout(this.tipTimeout);
     this.tip('');
-    window.__wg?.camera?.('front');
+    const guide = this.mod.guide;
+    const { camera } = guide, { rig } = camera;
+    const follow = id === 'nest' ? guide.journal.subject : id && this.mod.dinos.find((d) => d.identity === id);
+    camera.set(mode);
+    if (follow) {
+      guide.select(follow);
+      if (portrait) camera.closeUp(true);
+      if (expanded) guide.expand(true);
+    }
+    if (aspect === this.ctx.camera.aspect && (!id || (follow && manual))) {
+      Object.assign(rig.goal, orbit);
+      if (!id) rig.goalTarget.copy(target);
+      else camera.manual = true;
+    }
+    guide.sync();
+    rig.update(0);
+    if (!document.body.classList.contains('no-ui'))
+      (follow ? guide.details : guide.el.querySelector('[data-tab=cameras]')).focus({ preventScroll: true });
   }
 
   update(dt) {
@@ -238,7 +266,7 @@ export class Interact {
           if (f.vy < -0.6) f.vy = -f.vy * 0.25; // a small bounce
           else {
             f.landed = true;
-            this.mod.voice.play('step', f.g.position, 0.4);
+            this.mod.voice.play('land', f.g.position, 0.4);
             this.call(f);
           }
         }

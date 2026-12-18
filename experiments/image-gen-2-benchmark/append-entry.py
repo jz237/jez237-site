@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fcntl
+import importlib.util
 import json
 import mimetypes
 import os
@@ -22,23 +23,28 @@ from PIL import Image, ImageOps
 from urllib.parse import urlparse
 
 from duplicate_guard import assert_unique_candidate, build_metadata
+from factual_groups import GROUPS as FACTUAL_GROUPS, classify as classify_factual_group
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "gallery-data.json"
 PROMPTS = ROOT / "prompts.json"
 WORLDS = ROOT / "worlds-data.json"
-DATA_ARTIFACTS = ROOT / "data-artifacts-data.json"
-SUBJECT_ARTIFACTS = ROOT / "subject-artifacts-data.json"
 FACTUAL_INFOGRAPHICS = ROOT / "factual-infographics-data.json"
 HYBRID_CREATURES = ROOT / "hybrid-creatures-data.json"
 CREATURE_DESIGNS = ROOT / "creature-designs-data.json"
 RANDOM_RENDERING_STYLES = ROOT / "random-rendering-style-data.json"
 WORLD_THAT_NEVER_WAS = ROOT / "world-that-never-was-data.json"
 MACHINE_DREAMS = ROOT / "machine-dreams-data.json"
-VISUAL_THOUGHT_EXPERIMENTS = ROOT / "visual-thought-experiments-data.json"
 IMPOSSIBLE_DOCUMENTARY = ROOT / "impossible-documentary-data.json"
 STRANGE_BOTANICALS = ROOT / "strange-botanicals-data.json"
-CINEMATIC_CATS = ROOT / "cinematic-cats-data.json"
+# Retro series (Jez, 2026-12-10, 1580775659264020634): one collection per daily series.
+RETRO_SERIES = {
+    "ghost-sign": ROOT / "ghost-signs-data.json",
+    "one-corner-four-eras": ROOT / "four-eras-data.json",
+    "worlds-fair": ROOT / "worlds-fairs-data.json",
+    "lost-prog-album": ROOT / "lost-prog-albums-data.json",
+    "retro-tech-ad": ROOT / "retro-tech-ads-data.json",
+}
 OCEAN_SCENES = ROOT / "ocean-scenes-data.json"
 GALACTIC_PICTURES = ROOT / "galactic-pictures-data.json"
 IMAGES = ROOT / "images"
@@ -62,6 +68,14 @@ FACTUAL_SOURCE_TYPES = {
     "standards-body",
     "manufacturer-technical-documentation",
 }
+
+
+def article_builder():
+    """build-infographic-articles.py as a module: it owns the checks and the file for the factual page text."""
+    spec = importlib.util.spec_from_file_location("build_infographic_articles", ROOT / "build-infographic-articles.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def slugify(value: str) -> str:
@@ -278,6 +292,35 @@ def validate_factual_evidence(
     }
 
 
+def validate_factual_text(
+    text_path: Path,
+    title: str,
+    factual_topic: str,
+    factual_description: str,
+    source_note: str,
+    evidence: dict,
+) -> dict:
+    """Load and check one infographic's page text against its own record, before anything is made or saved.
+
+    The daily pipeline calls this before it generates the picture, and main() calls it before it saves or
+    uploads anything, so a text that needs fixing never leaves a half-finished entry behind.
+    """
+    builder = article_builder()
+    text = builder.read_text_file(Path(text_path).expanduser().resolve())
+    draft_row = {
+        "title": title,
+        "factualInfographic": {
+            "topic": factual_topic.strip(),
+            "description": factual_description.strip(),
+            "sourceNote": source_note.strip(),
+        },
+    }
+    problems = builder.check_text("page text", text, draft_row, evidence)
+    if problems:
+        raise SystemExit(f"The factual page text needs fixing (see {builder.GUIDE}):\n  " + "\n  ".join(problems))
+    return text
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--title", required=True)
@@ -291,27 +334,30 @@ def main() -> None:
     ap.add_argument("--size", default="1024x1024")
     ap.add_argument("--enforce-unique", action="store_true", help="Reject archive-wide duplicate concepts, styles, and image pixels")
     ap.add_argument("--concept-key", default="", help="Stable subject/action/setting identity used by the duplicate gate")
+    ap.add_argument("--no-style-reuse", action="store_true", help="Reject previously used rendering families even if approved for reuse")
     ap.add_argument("--style-family", default="", help="Canonical broad rendering family; required for scheduled random-style entries")
     ap.add_argument("--world-name", default="")
     ap.add_argument("--world-description", default="")
     ap.add_argument("--world-continuity", default="")
     ap.add_argument("--world-entry-description", default="")
     ap.add_argument("--world-only", action="store_true", help="Append to worlds-data.json only, not the main prompt gallery")
-    ap.add_argument("--artifact-category", default="")
-    ap.add_argument("--artifact-description", default="")
-    ap.add_argument("--artifact-continuity", default="")
-    ap.add_argument("--data-artifact-only", action="store_true", help="Append to data-artifacts-data.json only, not the main prompt gallery")
-    ap.add_argument("--subject-kind", default="")
-    ap.add_argument("--subject-description", default="")
-    ap.add_argument("--subject-continuity", default="")
-    ap.add_argument("--subject-artifact-only", action="store_true", help="Append to subject-artifacts-data.json only, not the main prompt gallery")
     ap.add_argument("--factual-topic", default="")
     ap.add_argument("--factual-description", default="")
     ap.add_argument("--factual-source-note", default="")
     ap.add_argument(
+        "--factual-group", default="", choices=("",) + FACTUAL_GROUPS,
+        help="Topic page for a factual infographic. Omit to derive it from the factual_subtype note and the title.",
+    )
+    ap.add_argument(
         "--factual-evidence-file",
         default="",
         help="JSON claim sheet with the independently fetched sources supporting a factual infographic",
+    )
+    ap.add_argument(
+        "--factual-text-file",
+        default="",
+        help="JSON with the infographic's page text (dek, glance, sections), written from the claim sheet as "
+             "INFOGRAPHIC_TEXT.md describes; checked here and saved to infographic-article-text.json",
     )
     ap.add_argument("--factual-infographic-only", action="store_true", help="Append to factual-infographics-data.json only, not the main prompt gallery")
     ap.add_argument("--hybrid-name", default="")
@@ -344,6 +390,11 @@ def main() -> None:
     ap.add_argument("--wrangler-bin", default=os.environ.get("WRANGLER_BIN", "wrangler"))
     args = ap.parse_args()
 
+    if args.slot in {"serious-cinematic-cat", "visual-thought-experiment"} or normalized_text(args.batch) in {
+        "data as artifact", "subject as artifact", "cats doing people things", "visual thought experiments",
+    }:
+        ap.error("This image collection has been retired.")
+
     if args.slot == "quietly-uncanny-domestic":
         raise SystemExit("Quietly Uncanny was retired by the owner on 2026-10-15; do not upload or republish it.")
 
@@ -373,6 +424,19 @@ def main() -> None:
             source_note,
         )
 
+    # The text for the infographic's text page. It is checked now, before anything is saved or uploaded,
+    # against the same record the page builder will check it against.
+    factual_text: dict | None = None
+    builder = None
+    if args.factual_text_file.strip():
+        if not is_factual_infographic:
+            raise SystemExit("--factual-text-file is only for factual infographics.")
+        builder = article_builder()
+        factual_text = validate_factual_text(
+            Path(args.factual_text_file), args.title, args.factual_topic, args.factual_description,
+            source_note, factual_evidence,
+        )
+
     src = Path(args.image).expanduser().resolve()
     if not src.exists():
         raise SystemExit(f"Image not found: {src}")
@@ -393,6 +457,7 @@ def main() -> None:
             concept_key=args.concept_key,
             style_family=args.style_family,
             image=src,
+            allow_style_reuse=not args.no_style_reuse,
         )
 
     IMAGES.mkdir(parents=True, exist_ok=True)
@@ -435,24 +500,13 @@ def main() -> None:
             "continuity": args.world_continuity.strip(),
             "entryDescription": args.world_entry_description.strip() or args.tests,
         }
-    if args.artifact_category.strip():
-        entry["artifact"] = {
-            "category": args.artifact_category.strip(),
-            "description": args.artifact_description.strip(),
-            "continuity": args.artifact_continuity.strip(),
-        }
-    if args.subject_kind.strip():
-        entry["subjectArtifact"] = {
-            "kind": args.subject_kind.strip(),
-            "description": args.subject_description.strip(),
-            "continuity": args.subject_continuity.strip(),
-        }
     if is_factual_infographic:
         entry["factualInfographic"] = {
             "topic": args.factual_topic.strip(),
             "description": args.factual_description.strip(),
             "sourceNote": source_note,
             "evidence": factual_evidence,
+            "group": args.factual_group or classify_factual_group(args.title, args.tests),
         }
     if args.hybrid_name.strip() or args.slot in {"hybrid-creature-infographic", "hybrid-creature-wild"}:
         entry["hybridCreature"] = {
@@ -480,15 +534,11 @@ def main() -> None:
             "template": args.world_that_never_was_template.strip(),
         }
 
-    exclusive = [args.world_only, args.data_artifact_only, args.subject_artifact_only, args.factual_infographic_only, args.hybrid_creature_only, args.creature_design_only, args.random_rendering_style_only, args.world_that_never_was_only]
+    exclusive = [args.world_only, args.factual_infographic_only, args.hybrid_creature_only, args.creature_design_only, args.random_rendering_style_only, args.world_that_never_was_only]
     if sum(1 for flag in exclusive if flag) > 1:
-        raise SystemExit("--world-only, --data-artifact-only, --subject-artifact-only, --factual-infographic-only, --hybrid-creature-only, --creature-design-only, --random-rendering-style-only, and --world-that-never-was-only are mutually exclusive")
+        raise SystemExit("--world-only, --factual-infographic-only, --hybrid-creature-only, --creature-design-only, --random-rendering-style-only, and --world-that-never-was-only are mutually exclusive")
     if args.world_only:
         paths = (WORLDS,)
-    elif args.data_artifact_only:
-        paths = (DATA_ARTIFACTS,)
-    elif args.subject_artifact_only:
-        paths = (SUBJECT_ARTIFACTS,)
     elif args.factual_infographic_only:
         paths = (FACTUAL_INFOGRAPHICS,)
     elif args.hybrid_creature_only:
@@ -513,14 +563,12 @@ def main() -> None:
             paths = (*paths, WORLD_THAT_NEVER_WAS)
         if args.slot == "machine-dream":
             paths = (*paths, MACHINE_DREAMS)
-        if args.slot == "visual-thought-experiment":
-            paths = (*paths, VISUAL_THOUGHT_EXPERIMENTS)
         if args.slot == "impossible-documentary":
             paths = (*paths, IMPOSSIBLE_DOCUMENTARY)
         if args.slot == "strange-botanical":
             paths = (*paths, STRANGE_BOTANICALS)
-        if args.slot == "serious-cinematic-cat":
-            paths = (*paths, CINEMATIC_CATS)
+        if args.slot in RETRO_SERIES:
+            paths = (*paths, RETRO_SERIES[args.slot])
         if args.slot == "ocean-exploration":
             paths = (*paths, OCEAN_SCENES)
         if args.slot == "outer-space-exploration":
@@ -531,6 +579,9 @@ def main() -> None:
         save(path, data)
         if path == DATA:
             rebuild_monthly(data)
+    in_factual_archive = FACTUAL_INFOGRAPHICS in paths and bool(entry.get("factualInfographic"))
+    if factual_text is not None and in_factual_archive:
+        builder.store_text(entry["id"], factual_text)
 
     if args.delete_source_after_success:
         src.unlink()
@@ -540,6 +591,11 @@ def main() -> None:
         base = args.r2_public_base_url.rstrip("/") + "/"
         print(f"Uploaded image to R2: {base}{dest.name}")
     print(json.dumps(entry, indent=2, ensure_ascii=False))
+    if in_factual_archive:
+        if factual_text is not None:
+            print(f"Saved the page text for {entry['id']}. Run build-infographic-articles.py to build its page.")
+        else:
+            print(article_builder().missing_text_notice([entry["id"]]))
 
 
 if __name__ == "__main__":

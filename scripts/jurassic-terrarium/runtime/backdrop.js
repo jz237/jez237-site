@@ -80,7 +80,22 @@ export class Backdrop {
     const box = ctx.box;
     const W = box.halfW * 2 - 0.02;
     const load = (name) => {
-      const t = new TextureLoader().load(new URL(name, base).href);
+      const small=window.__jtBoot?.smallHills;
+      const loader=new TextureLoader();
+      // Decode and upload while shader linking runs, keeping a large
+      // panorama upload out of the first visible frame.
+      const upload=tex=>{
+        tex.colorSpace=SRGBColorSpace;
+        tex.anisotropy=4;
+        ctx.renderer.initTexture(tex);
+      };
+      const fallback=()=>loader.load(new URL(name,base).href,original=>{
+        t.image=original.image;
+        t.needsUpdate=true;
+        upload(t);
+      });
+      const path=(small?'light/':'')+name;
+      const t = loader.load(new URL(path,base).href,upload,undefined,small?fallback:undefined);
       t.colorSpace = SRGBColorSpace;
       t.anisotropy = 4;
       return t;

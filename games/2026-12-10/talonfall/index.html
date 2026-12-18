@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05080c" />
+  <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
+  <link rel="stylesheet" href="./style.css?v=17" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
+
+  <!-- Loading Progress Ribbon (Title stays responsive while core assets warm up) -->
+  <div id="load-bar-wrap" class="load-bar-wrap" aria-live="polite">
+    <div class="load-bar-track"><div id="load-bar-fill" class="load-bar-fill"></div></div>
+    <span id="load-bar-text">Initializing flight telemetry...</span>
+  </div>
+
+  <!-- TITLE SCREEN OVERLAY -->
+  <section id="title-screen" class="overlay title-layout">
+    <div class="title-left">
+      <header class="insignia">
+        <div class="eyebrow">
+          <svg width="46" height="22" viewBox="0 0 46 22" fill="currentColor" aria-hidden="true">
+            <path d="M0 3h16l4 5H6zm8 7h9l4 5h-7zm38-7H30l-4 5h14zm-8 7h-9l-4 5h7zM23 0l4 8-4 14-4-14z"/>
+          </svg>
+          Aurelia Corridor <span id="title-version">v5.1.0</span>
+        </div>
+        <h1 class="game-logo" aria-label="Talonfall 2026">
+          <svg viewBox="0 0 535 70" aria-hidden="true">
+            <defs><linearGradient id="alloy" x2="0" y2="1">
+              <stop stop-color="#fff"/><stop offset=".55" stop-color="#e6f5ff"/>
+              <stop offset="1" stop-color="#94b9ca"/>
+            </linearGradient></defs>
+            <g transform="translate(14 2) skewX(-12)" fill="url(#alloy)" fill-rule="evenodd">
+              <path d="M0 0h57v15H38v51H20V15H0z"/>
+              <path id="letter-a" d="M43 66 67 0h25l23 66H96l-4-13H66l-5 13zm28-27h16l-8-24z"/>
+              <path d="M119 0h18v51h33v15h-51zM184 0h39l10 10v46l-10 10h-39l-10-10V10zm11 15-3 3v30l3 3h17l3-3V18l-3-3zM240 66V0h18l25 37V0h17v66h-18l-25-37v37zM308 0h53v15h-35v13h26v15h-26v23h-18z"/>
+              <use href="#letter-a" x="305"/>
+              <path d="M424 0h18v51h29v15h-47zm52 0h18v51h29v15h-47z"/>
+            </g>
+          </svg>
+          <span class="logo-year">2026</span>
+        </h1>
+      </header>
+      <div class="hangar">
+        <div id="model-frame" aria-hidden="true"></div>
+        <span>KF-9 KESTREL</span>
+        <div class="preview-switch" role="group" aria-label="Preview Kestrel form">
+          <button data-preview="0" aria-pressed="true">Flyer</button>
+          <button data-preview="1" aria-pressed="false">Prowler</button>
+        </div>
+      </div>
+      <p class="premise">Launch from a carrier. Dive beneath the waves.<br>Break through the clouds to the Helix.</p>
+
+      <div id="save-notice" class="notice-banner" hidden></div>
+
+      <div class="diff-row" role="group" aria-label="Difficulty">
+        <button class="pill-btn" data-diff="easy">EASY</button>
+        <button class="pill-btn active" data-diff="normal">NORMAL</button>
+        <button class="pill-btn" data-diff="hard">HARD</button>
+      </div>
+
+      <div class="menu-grid">
+        <button id="btn-horizon" class="btn-primary"><span>OCEAN TO ORBIT</span><small>NEW &nbsp; / &nbsp; 5 MODES ❯</small></button>
+        <button id="btn-campaign" class="btn-primary">CAMPAIGN</button>
+        <button class="btn-primary" id="btn-arcade">3D ARCADE FLIGHT</button>
+        <button id="btn-continue" class="btn-accent" hidden>CONTINUE CHECKPOINT</button>
+        <button id="btn-endless" title="Endless flight" class="btn-sec">LONG PATROL</button>
+        <button id="btn-daily" class="btn-sec">DAILY RUN</button>
+        <button id="btn-act-select" title="Practice an unlocked act" class="btn-sec">ACT SELECT</button>
+        <button id="btn-coop" class="btn-sec">2P CO-OP</button>
+        <button id="btn-ai-watch" class="btn-sec">AI PLAYTHROUGH</button>
+        <button id="btn-trophy" class="btn-sec">TROPHY ROOM</button>
+        <button id="btn-howto" class="btn-sec">HOW TO PLAY</button>
+        <button id="btn-options" class="btn-sec">OPTIONS</button>
+      </div>
+      <div class="flight-practice" role="group" aria-label="Practice camera views">
+        <span>PRACTICE</span>
+        <button id="btn-side-run" title="Bank into a side-scrolling sky route">SIDE FLIGHT</button>
+        <button id="btn-chase-run" title="Follow the Kestrel in third person">CHASE</button>
+        <button id="btn-cockpit-run" title="Dive into the pilot’s seat">COCKPIT</button>
+      </div>
+      <div class="title-foot">
+        <button id="btn-fullscreen-title" class="link-btn">Fullscreen</button>
+        <span class="sep">·</span>
+        <span id="attract-countdown">Demo in 18s</span>
+        <button id="btn-demo-toggle" class="link-btn" aria-pressed="false">Stop timer</button>
+      </div>
+    </div>
+
+    <aside class="title-right panel">
+      <div class="board-head">
+        <h2>RECORDS</h2>
+        <div class="tab-group">
+          <button id="tab-world" class="tab-btn active">WORLD</button>
+          <button id="tab-local" class="tab-btn">LOCAL</button>
+        </div>
+      </div>
+      <div class="board-filter-row">
+        <select id="title-board-mode" aria-label="Leaderboard Mode">
+          <option value="campaign">Campaign</option>
+          <option value="endless">Long Patrol</option>
+          <option value="daily">Daily Run (Today)</option>
+          <option value="coop">2P Co-op</option>
+        </select>
+        <span id="title-board-id" class="mono-dim" hidden>talonfall-2026</span>
+      </div>
+      <div id="title-scores-list" class="scores-table">Loading world records...</div>
+    </aside>
+  </section>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hud" hidden>
+    <div class="hud-top">
+      <div class="hud-chip hud-left">
+        <span class="lbl">SCORE</span>
+        <div class="hud-score-row">
+          <strong id="hud-score" class="mono">0</strong>
+          <span id="hud-chain" class="chain-badge" hidden>2 hits</span>
+          <span class="chain-track"><i id="chain-time"></i></span>
+        </div>
+      </div>
+      <div class="hud-chip hud-center">
+        <div class="reg-row"><span id="hud-reg-tag" class="reg-tag">R01</span><strong id="hud-region">VERIDIAN BASIN</strong><span id="hud-stage" class="stage-tag off"></span></div>
+        <span id="hud-sub" class="mono-dim">ACT 1 · NORMAL</span>
+        <div class="region-bar"><div id="hud-region-fill"></div></div>
+      </div>
+      <div class="hud-chip hud-right">
+        <div class="stat" title="Craft left"><span class="lbl">CRAFT</span><span id="hud-lives-pips" class="pips pips-green"></span><span id="hud-lives" class="mono stat-num">3</span></div>
+        <div class="stat" title="Shield"><span class="lbl">SHLD</span><span id="hud-shield-pips" class="pips"></span></div>
+        <div class="stat" title="Gun level, bomb level, pulse charges"><span class="lbl">GUN</span><span id="hud-gun-pips" class="pips"></span><span class="lbl">BOMB</span><span id="hud-bomb-pips" class="pips pips-amber"></span><span class="lbl">PULSE</span><span id="hud-sp" class="mono stat-num">2</span></div>
+        <div class="hud-btns">
+          <button id="btn-hud-pause" class="hud-icon-btn" title="Pause">II</button>
+          <button id="btn-view" class="hud-icon-btn" title="Change flight view (F)">VIEW</button>
+          <button id="btn-hud-photo" class="hud-icon-btn" title="Photo Mode">PHOTO</button>
+          <button id="btn-hud-fs" class="hud-icon-btn" title="Fullscreen">FS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Systems Deck: craft form, overdrive meter, wing loadout -->
+    <div id="hud-deck" class="hud-deck">
+      <div class="deck-row">
+        <span id="hud-form" class="form-badge">FLYER</span>
+        <span id="hud-morph-hint" class="mono-dim">E · MORPH</span>
+        <span id="hud-hold" class="hold-meter" title="Scroll hold time" hidden><i id="hud-hold-fill"></i></span>
+        <span id="hud-cores" class="deck-cores" title="Salvage cores banked">◆ 0</span>
+        <span class="deck-pips" title="Wing drones"><i id="pip-d1"></i><i id="pip-d2"></i><em>DRN</em></span>
+        <span class="deck-pips msl" title="Seeker missiles"><i id="pip-m1"></i><i id="pip-m2"></i><em>MSL</em></span>
+      </div>
+      <div class="od-track"><div id="hud-od-fill"></div><span id="hud-od-label">OVERDRIVE</span></div>
+    </div>
+
+    <!-- Floating score / salvage call-outs -->
+    <div id="pop-layer" class="pop-layer" aria-hidden="true"></div>
+    <div id="coach" class="coach" hidden role="status" aria-live="polite"></div>
+    <div id="od-vignette" class="od-vignette" hidden></div>
+
+    <!-- Boss Telemetry Bar -->
+    <div id="boss-bar" class="boss-bar" hidden>
+      <div class="boss-bar-meta">
+        <strong id="boss-name">IRON LEVIATHAN</strong>
+        <span id="boss-sub">Amphibious Sea-Wall Dreadnought</span>
+      </div>
+      <div class="boss-hp-track"><div id="boss-hp-fill"></div></div>
+    </div>
+
+    <!-- Region 1 Warm-up / Status Banner -->
+    <div id="hud-banner" class="hud-banner" hidden><span id="bn-kicker" class="bn-kicker"></span><strong id="bn-main" class="bn-main"></strong><span id="bn-sub" class="bn-sub"></span></div>
+
+    <!-- Smart AI Intent Panel (Attract Demo & AI Playthrough) -->
+    <div id="ai-panel" class="ai-panel" hidden>
+      <div class="ai-head">
+        <span class="ai-dot"></span>
+        <strong id="ai-mode-label">AI AUTOPILOT</strong>
+        <button id="btn-ai-exit" class="mini-btn">EXIT DEMO</button>
+      </div>
+      <div id="ai-intent" class="mono-dim">Scanning the corridor...</div>
+    </div>
+
+    <!-- Touch Controls (Portrait & Landscape Phone Thumb Reach) -->
+    <div id="touch-controls" class="touch-controls" hidden>
+      <div class="touch-hint">DRAG ANYWHERE TO STEER · AUTO-GUN ON</div>
+      <div class="touch-btns">
+        <button id="btn-touch-roll" class="touch-btn touch-roll">ROLL</button>
+        <button id="btn-touch-hold" class="touch-btn touch-hold" hidden>HOLD</button>
+        <button id="btn-touch-morph" class="touch-btn touch-morph">MORPH</button>
+        <button id="btn-touch-special" class="touch-btn touch-special">PULSE<span id="touch-sp-cnt">2</span></button>
+        <button id="btn-touch-bomb" class="touch-btn touch-bomb">BOMB</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENT TOAST (Never covers playfield center) -->
+  <div id="ach-toast" class="ach-toast" hidden role="status" aria-live="polite">
+    <div class="ach-toast-tier" id="ach-toast-tier">MEDAL</div>
+    <div>
+      <strong id="ach-toast-name">Wings Unfolded</strong>
+      <div id="ach-toast-desc" class="mono-dim">+10 pts</div>
+    </div>
+  </div>
+
+  <!-- CUTSCENE OVERLAY -->
+  <div id="cutscene-overlay" class="cutscene-overlay" hidden>
+    <div class="cs-top">
+      <strong id="cs-title">OPERATION TALONFALL</strong>
+      <div class="cs-actions">
+        <span id="cs-paused-tag" class="pill-warn" hidden>PAUSED — PRESS RESUME</span>
+        <button id="btn-cs-resume" class="mini-btn" hidden>RESUME</button>
+        <button id="btn-cs-skip" class="mini-btn">SKIP ›</button>
+      </div>
+    </div>
+    <div class="cs-bottom">
+      <p id="cs-subtitle" class="cs-subtitle"></p>
+      <div class="cs-bar"><div id="cs-progress"></div></div>
+    </div>
+  </div>
+
+  <!-- SALVAGE UPGRADES (between acts) -->
+  <div id="upgrade-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <h2>FIELD REFIT</h2>
+      <p id="upgrade-bank" class="mono-dim">0 SALVAGE CORES BANKED</p>
+      <div id="upgrade-list" class="upgrade-list"></div>
+      <div class="row-btns"><button id="btn-upgrade-skip" class="btn-sec">KEEP THE CORES · CONTINUE</button></div>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pause-modal" class="modal" hidden>
+    <div class="modal-card panel">
+      <h2>FLIGHT PAUSED</h2>
+      <p id="pause-reason" class="mono-dim">System paused</p>
+      <div class="stack-btns">
+        <button id="btn-resume" class="btn-primary">RESUME SORTIE</button>
+        <button id="btn-restart-cp" class="btn-accent">RESTART LAST CHECKPOINT</button>
+        <button id="btn-replay-last" class="btn-sec" hidden>WATCH INSTANT REPLAY</button>
+        <button id="btn-pause-options" class="btn-sec">OPTIONS</button>
+        <button id="btn-quit-title" class="btn-sec">SAVE &amp; RETURN TO TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO MODE BAR -->
+  <div id="photo-bar" class="photo-bar" hidden>
+    <span>PHOTO MODE · Drag to orbit · Wheel to zoom</span>
+    <button id="btn-photo-exit" class="mini-btn">EXIT PHOTO MODE (P)</button>
+  </div>
+
+  <!-- GAME OVER / VICTORY & SCORE UPLOAD MODAL -->
+  <div id="end-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <h2 id="end-title">SORTIE COMPLETE</h2>
+      <p id="end-summary" class="mono-dim"></p>
+      <div id="end-initials-box" class="initials-box">
+        <label for="input-initials">PILOT CALLSIGN (1–4 CHARS)</label>
+        <div class="initials-row">
+          <input id="input-initials" type="text" maxlength="4" value="ACE" autocomplete="off" />
+          <button id="btn-submit-score" class="btn-primary">POST SCORE</button>
+        </div>
+        <div id="end-rank-msg" class="mono-dim"></div>
+      </div>
+      <div class="board-head">
+        <h3>RECORDS</h3>
+        <div class="tab-group">
+          <button id="end-tab-world" class="tab-btn active">WORLD</button>
+          <button id="end-tab-local" class="tab-btn">LOCAL</button>
+        </div>
+      </div>
+      <div id="end-scores-list" class="scores-table"></div>
+      <div class="row-btns">
+        <button id="btn-end-replay" class="btn-sec" hidden>INSTANT REPLAY</button>
+        <button id="btn-end-loop2" class="btn-accent" hidden>START LOOP 2</button>
+        <button id="btn-end-retry" class="btn-primary">FLY AGAIN</button>
+        <button id="btn-end-title" class="btn-sec">TITLE SCREEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTIONS MODAL -->
+  <div id="hz-modal" class="modal" hidden>
+    <div class="modal-card panel hz-card">
+      <div class="modal-head"><h2>OCEAN TO ORBIT</h2><span id="hz-rank"></span><button class="close-x" data-close="hz-modal" aria-label="Close">×</button></div>
+      <div class="hz-grid">
+        <section>
+          <div id="hz-modes" class="hz-options"></div>
+          <svg id="hz-map" viewBox="0 0 400 128" role="img" aria-label="Launch from the fleet, take the Trench or Port route, climb to orbit and return">
+            <defs><linearGradient id="hz-fade" x2="0" y2="1"><stop stop-color="#060b22"/><stop offset=".8" stop-color="#1b5263"/><stop offset="1" stop-color="#102335"/></linearGradient>
+            <pattern id="hz-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 20V0H20" stroke="#90d6ff" stroke-opacity=".16" fill="none"/></pattern></defs>
+            <path fill="url(#hz-fade)" d="M0 0H400V128H0z"/><path fill="url(#hz-grid)" d="M0 0H400V128H0z"/>
+            <path d="M0 93Q210 81 400 94V128H0Z" fill="#031427" opacity=".8"/>
+            <g fill="none" stroke-width="2" stroke="#81faff"><path d="M23 84L70 84L107 62H150L184 76Q205 77 230 37L303 29L367 85"/>
+            <path d="M70 84L111 102H150L184 76" stroke="#ffc467"/><ellipse cx="302" cy="30" rx="15" ry="7" transform="rotate(-33 302 30)"/></g>
+            <g fill="#fdbb5a"><circle cx="24" cy="84" r="5"/><circle cx="127" cy="62" r="4"/><circle cx="127" cy="102" r="4"/><circle cx="230" cy="37" r="4"/><circle cx="302" cy="29" r="5"/><circle cx="367" cy="85" r="5"/></g>
+            <g fill="white" font-family="monospace" font-size="11"><text x="8" y="73">LAUNCH</text><text x="95" y="51">PORT ▶</text><text x="94" y="119">◀ TRENCH</text><text x="198" y="23">ORBIT</text><text x="319" y="24">HELIX</text><text x="334" y="104">LAND</text></g>
+          </svg>
+          <p id="hz-desc"></p><div class="hz-options" id="hz-sectors" hidden></div>
+          <div id="hz-record"></div>
+          <div id="hz-medals"></div>
+        </section>
+        <section>
+          <canvas id="hz-preview" aria-label="Drag to rotate your aircraft"></canvas>
+          <div class="hz-options" id="hz-ships"></div>
+          <div id="hz-paint" class="hz-options"></div>
+          <div class="hz-tune">
+            <label>Finish<select id="hz-finish"><option>Ivory</option><option>Titanium</option><option>Graphite</option></select></label>
+            <label>Decal<select id="hz-badge"><option>None</option><option>Stripes</option><option>Diamond</option></select></label>
+            <label>Lighting<select id="hz-light"><option>Dawn</option><option>Ice</option><option>Neon</option></select></label>
+          </div>
+          <label class="hz-gear">Module<select id="hz-gear"></select></label>
+        </section>
+      </div>
+      <p id="hz-guide"></p><button id="hz-launch" class="btn-primary">LAUNCH ❯❯</button>
+    </div>
+  </div>
+  <div id="av-modal" class="modal" hidden>
+    <div class="modal-card panel av-card">
+      <div class="modal-head"><h2>THE VESPER RUN</h2><button class="close-x" data-close="av-modal" aria-label="Close">×</button></div>
+      <div class="av-tag">3D ARCADE FLIGHT &nbsp; / &nbsp; SOLO</div>
+      <p>Thread the gold rings, choose a canyon at the fork and break through the Solaris Ark. Every third ring restores a shield and a pulse.</p>
+      <canvas id="av-preview" aria-label="Aircraft preview"></canvas>
+      <div id="av-wings"></div>
+      <div id="av-paints"><span>PAINT &amp; TRAIL</span><button aria-label="Red and gold" style="--paint:#ed512a"></button><button aria-label="Ocean blue" style="--paint:#1595ee"></button><button aria-label="Violet" style="--paint:#bd69ea"></button><button aria-label="Jade" style="--paint:#34da9e"></button></div>
+      <div class="av-tag" id="av-record"></div>
+      <p id="av-guide"></p>
+      <button id="av-launch" class="btn-primary">LAUNCH FLIGHT ❯❯</button>
+    </div>
+  </div>
+  <section id="av-flight" hidden>
+    <canvas id="av-glass" aria-hidden="true"></canvas>
+    <div id="av-nav"><button id="hz-skip" hidden>SKIP</button><button id="hz-slow" hidden>1×</button><button id="av-view">VIEW</button><button id="av-pause" aria-label="Pause flight">II</button></div>
+    <div id="av-touch" hidden><button id="av-roll">ROLL</button><button id="av-pulse">PULSE</button><button id="av-boost">BOOST</button></div>
+    <div id="av-panel" class="modal" hidden>
+      <div class="modal-card panel av-card"><div class="av-tag">THE VESPER RUN</div><h2 id="av-result"></h2><p id="av-summary"></p>
+        <button id="hz-replay" class="btn-primary" hidden>WATCH REPLAY</button>
+        <button id="av-resume" class="btn-primary">RESUME</button>
+        <button id="av-continue" class="btn-primary" title="Start a fresh score from this sector" hidden>RETRY SECTOR · NEW SCORE</button>
+        <button id="av-retry" class="btn-sec">FLY AGAIN</button>
+        <button id="av-loadout" class="btn-sec">CHANGE AIRCRAFT</button>
+        <button id="av-quit" class="btn-sec">RETURN TO TITLE</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="options-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head"><h2>FLIGHT OPTIONS</h2><button class="close-x" data-close="options-modal">×</button></div>
+      <div class="opt-grid">
+        <label>Music Volume <input id="opt-music" type="range" min="0" max="1" step="0.05" /></label>
+        <label>Effects Volume <input id="opt-sfx" type="range" min="0" max="1" step="0.05" /></label>
+        <label>Cutscene Voice <input id="opt-voice" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="chk"><input id="opt-narration" type="checkbox" /> Cutscene Narration ON</label>
+        <label class="chk"><input id="opt-autofire" type="checkbox" /> Auto-Fire Gun</label>
+        <label class="chk"><input id="opt-togglefire" type="checkbox" /> Toggle Fire Mode (vs Hold)</label>
+        <label class="chk">Flight view <select id="opt-view"><option value="auto">Auto by stage</option><option value="top">Overhead</option><option value="chase">Chase (solo)</option><option value="cockpit">Cockpit (solo)</option></select></label>
+        <label class="chk"><input id="opt-cinematic" type="checkbox" /> Cinematic Effects (Bloom / Haze)</label>
+        <label class="chk"><input id="opt-reducedflash" type="checkbox" /> Reduced Flash</label>
+        <label class="chk"><input id="opt-shake" type="checkbox" /> Screen Shake</label>
+        <label class="chk"><input id="opt-colorblind" type="checkbox" /> Colour-Blind-Safe Shot Colours</label>
+      </div>
+      <h3>KEY &amp; GAMEPAD REMAPPING</h3>
+      <div id="remap-list" class="remap-grid"></div>
+      <div class="row-btns">
+        <button id="btn-reset-opts" class="btn-sec">RESET DEFAULTS</button>
+        <button class="btn-primary" data-close="options-modal">SAVE &amp; CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TROPHY ROOM MODAL -->
+  <div id="trophy-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head">
+        <h2>TROPHY ROOM · <span id="trophy-pts" class="mono">0 / 0 PTS</span></h2>
+        <button class="close-x" data-close="trophy-modal">×</button>
+      </div>
+      <div class="tab-group" style="margin-bottom:10px">
+        <button id="trophy-tab-list" class="tab-btn active">MEDALS (<span id="trophy-cnt">0/50</span>)</button>
+        <button id="trophy-tab-world" class="tab-btn">WORLD RANKING</button>
+      </div>
+      <div id="trophy-list" class="trophy-grid"></div>
+      <div id="trophy-world" class="scores-table" hidden>Loading worldwide trophy standings...</div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="howto-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head"><h2>HOW TO PLAY</h2><button class="close-x" data-close="howto-modal">×</button></div>
+      <div class="howto-grid">
+        <div class="howto-card">
+          <h3>1. TWO MACHINES IN ONE</h3>
+          <p>Press <strong>E</strong> (pad Y, or tap MORPH) to change shape. The <strong>Flyer</strong> is fast: rail-guns for the sky, bombs for the ground. The <strong>Prowler</strong> hugs the deck: an auto-tracking cannon shreds ground machines, shots from aircraft pass overhead, and the scroll slows. Hold <strong>Q</strong> (pad RB, or the HOLD button) to <strong>stop the scroll</strong>, and keep holding to back up a little; the HOLD meter (6 s, refills while rolling) limits it. Ground guns and anything you drive into still hurt. Changing shape gives a split second of phase-shift safety.</p>
+        </div>
+        <div class="howto-card">
+          <h3>2. SALVAGE &amp; OVERDRIVE</h3>
+          <p>Wrecked ground machines leave green <strong>Salvage Cores</strong>. Only the Prowler can scoop them up: big points, a chunk of the <strong>Overdrive</strong> meter, and a core for the bank. After each act a <strong>Field Refit</strong> lets you spend banked cores on one upgrade. Kills fill it too. When it is full, Overdrive fires for 8 seconds: double score, faster and harder-hitting guns.</p>
+        </div>
+        <div class="howto-card">
+          <h3>3. WARDEN SENTINELS</h3>
+          <p>Partway through most regions a <strong>Warden</strong> drops in and parks at the top of the screen. It has three attack patterns and leaves after half a minute. Destroy it first for 4,000 points and two pick-ups. Each act has its own Warden with a signature attack.</p>
+          <p><strong>Gates:</strong> a glowing <strong>low barrier</strong> across the sky must be passed as the Prowler; crackling <strong>live deck plating</strong> must be crossed as the Flyer. <strong>Boss cores</strong> open one side at a time: sky-side to the Flyer's guns, keel vent to the Prowler's cannon.</p>
+        </div>
+        <div class="howto-card">
+          <h3>4. THE GROUND SIGHT</h3>
+          <p>Your bomb sight sits a fixed distance ahead of the Kestrel. When it snaps red/gold, a ground target is lined up. When it flashes <strong>cyan</strong> over bare deck, you found a <strong>Hidden Cache</strong>—bomb it!</p>
+        </div>
+        <div class="howto-card">
+          <h3>5. PICK-UPS &amp; SPECIAL</h3>
+          <p>Yellow Weapon Cores, orange Bomb Packs, cyan Shields, purple Tempest Pulse charges (clears bullets &amp; crowds), green Extra Craft, lime <strong>Wing Drones</strong> (up to two escorts that shoot with you) and white <strong>Seeker Racks</strong> (homing missiles). Quick kills build score chains up to x5.</p>
+        </div>
+        <div class="howto-card">
+          <h3>6. STAGES</h3>
+          <p>Every region runs through three stages, and each plays differently. <strong>Transit tunnel:</strong> the scroll runs fast and form gates come quickly. <strong>Deep cavern:</strong> rocks fall where a ring appears on the floor, so leave the ring; salvage is worth double. <strong>Machine hall:</strong> packed with ground machines and salvage. <strong>Above the clouds:</strong> flight only. There is no deck, so everything is an aircraft: fighters at your height and airships below to bomb, and the flyer scoops up salvage itself. On open fluid the enemy's ground machines come as boats.</p>
+        </div>
+        <div class="howto-card">
+          <h3>7. CONTROLS</h3>
+          <p><strong>Ocean to Orbit</strong> starts on the carrier. Chase the gold rings to restore boost. Every third ring repairs your shield and adds a pulse. Collect green rings to rescue pilots. At the fork, fly left to submerge or right to protect the fleet. Take the cyan ring for the hidden Prism Channel. In the Helix, steer until you see a gold lock and hold fire. Center on the last ring for a precision landing.</p>
+          <p>Rings from completed or failed missions unlock ships and modules locally. Pick a module on the Flight Deck. Race your best ghost in Time Trial, or use Free Flight to explore each sector without damage. Replays of scored flights up to 30 minutes are available on the results screen. Press View to change the camera and 1× for slow motion.</p>
+          <p>Hold <strong>B</strong> to boost while flying. Double-tap left or right or press <strong>R</strong> to barrel roll through danger. Click the left stick for boost or the right stick for a roll. In Arcade Flight, steer up and down to climb and dive. Follow the gold dot on the radar to collect rings. Line up with each orange lock and fire to open the Ark.</p>
+          <p><strong>F</strong> or <strong>VIEW</strong> switches cameras for this run. Set a default in Options. Auto banks right above the clouds. Steer up and down to change altitude, left and right to move along the track. In solo play, Auto follows the ship from behind in machine halls and drops into the cockpit in tunnels. Pick <strong>Chase</strong> to follow the ship throughout the route. Watch the radar for threats behind you. Bosses return to overhead.</p>
+          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · E/V/L Morph · Q/Ctrl Hold scroll · P Photo · Esc Pause.<br/>
+          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB Special · Y Morph · RB Hold scroll (with rumble).<br/>
+          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap PROWL/FLY, HOLD, BOMB, PULSE.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACT SELECT (PRACTICE) MODAL -->
+  <div id="act-modal" class="modal" hidden>
+    <div class="modal-card panel">
+      <div class="modal-head"><h2>ACT SELECT (PRACTICE)</h2><button class="close-x" data-close="act-modal">×</button></div>
+      <p class="mono-dim">Practice runs unlock no achievements and do not post to world boards.</p>
+      <div id="act-select-list" class="stack-btns"></div>
+    </div>
+  </div>
+
+  <section id="tour-strip" aria-label="Autopilot world tour" hidden>
+    <div class="tour-copy">
+      <div class="tour-meta"><span class="ai-dot"></span> AI DEMO <span id="tour-count"></span><span id="tour-group"></span></div>
+      <strong id="tour-place"></strong>
+      <div id="tour-intent"></div>
+    </div>
+    <div class="tour-controls">
+      <button id="tour-prev" aria-label="Previous destination" title="Previous destination (Left)">◀</button>
+      <button id="tour-pause" title="Pause or resume (Space)">Ⅱ</button>
+      <button id="tour-next" aria-label="Next destination" title="Next destination (Right)">▶</button>
+      <button id="tour-exit" title="Exit demo (Esc)">EXIT</button>
+    </div>
+    <div id="tour-progress"></div>
+  </section>
+
+  <!-- AI PLAYTHROUGH PICKER MODAL -->
+  <div id="ai-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head"><h2>AI PLAYTHROUGH DIRECTOR</h2><button class="close-x" data-close="ai-modal">×</button></div>
+      <div id="ai-program" role="group" aria-label="Demo type">
+        <button id="ai-tour-mode" type="button" aria-pressed="true">WORLD TOUR</button>
+        <button id="ai-classic-mode" type="button" aria-pressed="false">CUSTOM CAMPAIGN</button>
+      </div>
+      <div id="ai-itinerary">
+        <p class="mono-dim">Watch the pilot fly Ocean to Orbit and the Vesper Run, explore both forks of each route, then visit the flight challenges, all 15 campaign regions and five bosses.</p>
+        <div class="ai-picker-row"><label>Start the tour here<select id="ai-pick-tour"></select></label></div>
+        <p class="mono-dim">Use the arrows to skip stops, Space to pause and Esc to exit. Demo flights never change your records or unlocks.</p>
+      </div>
+      <div id="ai-custom" hidden>
+      <p class="mono-dim">Watch the autopilot play through the campaign from a region, jump to a boss or feature an enemy machine.</p>
+      <div class="ai-picker-row">
+        <label>Region (1–15) <select id="ai-pick-region"></select></label>
+        <label>Or Jump to Boss <select id="ai-pick-boss">
+          <option value="0">Normal Region Scroll</option>
+          <option value="1">Act 1: Iron Leviathan</option>
+          <option value="2">Act 2: Colossus Express</option>
+          <option value="3">Act 3: Typhoon Bastion</option>
+          <option value="4">Act 4: Aegis Monolith</option>
+          <option value="5">Act 5: Solaris Sovereign</option>
+        </select></label>
+      </div>
+      <div class="ai-picker-row">
+        <label>Feature This Machine <select id="ai-pick-machine"></select></label>
+      </div>
+      </div>
+      <div class="row-btns">
+        <button id="btn-ai-launch" class="btn-primary">START WORLD TOUR</button>
+        <button class="btn-sec" data-close="ai-modal">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CO-OP MODAL (LOCAL DESKTOP + ONLINE TF- RELAY) -->
+  <div id="coop-modal" class="modal" hidden>
+    <div class="modal-card panel">
+      <div class="modal-head"><h2>2-PLAYER CO-OP</h2><button class="close-x" data-close="coop-modal">×</button></div>
+      <div id="local-coop-box" class="coop-sec">
+        <h3>SAME DEVICE (DESKTOP ONLY)</h3>
+        <p class="mono-dim">Keyboard + Gamepad, or Two Gamepads.</p>
+        <button id="btn-local-coop" class="btn-primary">LAUNCH LOCAL 2P CO-OP</button>
+      </div>
+      <div class="coop-sec">
+        <h3>ONLINE CO-OP (ROOM PREFIX TF-)</h3>
+        <div class="initials-row">
+          <input id="coop-room-input" type="text" maxlength="10" placeholder="TF-XXXX" />
+          <button id="btn-coop-connect" class="btn-accent">JOIN / CREATE</button>
+        </div>
+        <div id="coop-status" class="mono-dim">Not connected</div>
+        <div id="coop-peers" class="mono-dim"></div>
+        <button id="btn-coop-start-online" class="btn-primary" hidden>START ONLINE SORTIE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ?test=1 SELF-TEST OVERLAY -->
+  <pre id="selftest-out" class="selftest-out" hidden></pre>
+
+  <script type="module" src="./js/main.js?v=17"></script>
+</body>
+</html>
