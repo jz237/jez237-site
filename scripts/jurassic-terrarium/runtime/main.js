@@ -566,6 +566,16 @@ class Dino {
       if (name === 'roar' || name === 'threat' || name === 'alert') flare = 1;
       U.uFlare.value += (flare - U.uFlare.value) * Math.min(1, dt * 10);
       this.flesh(dt);
+      // A call swells the soft tissue under the throat. Scaling the
+      // first two vertebrae also stretched every joint above them,
+      // kicking a long-necked animal's head forward on each call.
+      if (dt > 0 && (this._callT > 0 || U.uCall.value > 0)) {
+        this._callT = Math.max(0, (this._callT || 0) - dt);
+        const swell = Math.min(.068, (this.info?.length || 6) * .0061) * FLESH;
+        const pulse = swell * (.57 + .43 * Math.sin(t * 17)) * MathUtils.smoothstep(this._callT, 0, .32);
+        U.uCall.value += (pulse - U.uCall.value) * (1 - Math.exp(-20 * dt));
+        if (this._callT === 0 && U.uCall.value < 1e-5) U.uCall.value = 0;
+      }
       // colours through the year (skin.js): the breeding flush in spring, winter's dull coat, a calf's
       // mottling fading as the horns, tail and frill reach adult proportions
       {
@@ -596,12 +606,6 @@ class Dino {
       }
       this.enamel.color.setRGB(.205+.40*open,.16+.35*open,.105+.28*open);
       this.saliva?.update(dt, this.currentName === 'roar', mod.ctx.camera.position, this.model.scale.x, this.heading, gap);
-    }
-    // the throat pulses with each call
-    if ((this._callT || 0) > 0) {
-      this._callT -= dt;
-      const k = 1 + 0.08 * Math.sin(t * 17) * Math.min(1, this._callT * 3);
-      for (const b of this.flex.neck.slice(0, 2)) (b.scale.x *= k), (b.scale.y *= k);
     }
     let shut = this.state === 'sleep' ? 1 : this.state === 'shelter' ? 0.35 : this.state === 'idle' && (env.night || 0) > 0.4 ? 0.45 : 0;
     if (this.perf?.kind === 'yawn') shut = Math.max(shut, (this._yawnShut || 0) * 0.9);

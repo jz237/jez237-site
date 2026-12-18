@@ -1014,6 +1014,31 @@ try {
   });
   assert.deepEqual(film, { clips: 24, lost: [], pair: true, caught: true, current: true, hidden: true, restored: true });
   console.log('Documentary frame bounds, family shots, captions and screensaver passed.');
+  const calls = await page.evaluate(() => {
+    const m = window.__dinos;
+    return ['trex', 'triceratops', 'brachiosaurus', 'stegosaurus'].map((id) => {
+      const d = m.walkers.find((a) => a.sp.id === id);
+      const v = new m.ctx.THREE.Vector3();
+      const head = d.headBone.getWorldPosition(v.clone());
+      const u = d.skinU.uCall;
+      const { aNeck, aSoft } = d.skinMesh.geometry.attributes;
+      let mask = 0, peak = 0, travel = 0, paused = true;
+      for (let i = 0; i < aNeck.count; i++) mask = Math.max(mask, aNeck.getX(i) * (0.16 + 0.84 * aSoft.getY(i)));
+      // Hold the clip pose fixed to isolate motion caused by the call.
+      m.voice.play('rumble', d.root.position, 1);
+      for (let i = 0; i < 108; i++) {
+        d.skinFrame(1 / 60);
+        travel = Math.max(travel, d.headBone.getWorldPosition(v).distanceTo(head));
+        const pulse = u.value;
+        peak = Math.max(peak, pulse * mask);
+        d.skinFrame(0);
+        paused &&= pulse === u.value;
+      }
+      return { id, travel, peak, paused, end: u.value };
+    });
+  });
+  for (const c of calls) assert.ok(c.travel < 1e-6 && c.peak > 0.003 && c.peak < 0.08 && c.paused && c.end === 0, JSON.stringify(c));
+  console.log('Calls move the throat without shifting the skull on all four walkers.');
   await page.goto(origin + '/?paused&view=valley&quality=low&hatch=12&seed=91');
   await ready();
   const visits = await page.evaluate(checkVisits);
