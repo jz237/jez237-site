@@ -3207,8 +3207,10 @@ class Dinosaurs {
     this.paths?.update(dt);
     this.interact?.update(dt);
     this.atmosphere?.update(dt);
-    this.family?.update(dt);
+    // Advance the clutch clock before deriving size and saving. On reload
+    // the same timestamp must reconstruct the same body, even between steps.
     this.nest?.update(dt, (p, a) => this.hatchling(p, a));
+    this.family?.update(dt);
     this.ambience.update(dt, env);
     for (let i = this.timers.length - 1; i >= 0; i--) {
       const T = this.timers[i];

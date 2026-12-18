@@ -7,6 +7,7 @@
 //   - hold the loading veil until the dinosaurs have loaded (window.__wgHold),
 //   - load dinos.js after the main bundle.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { meadow } from './meadow.mjs';
 import { groundMaterials } from './ground.mjs';
 import { terrainWorker } from './terrain-worker.mjs';
 import { createHash } from 'node:crypto';
@@ -96,6 +97,7 @@ const PATHS = [
 const PATH_HALF = 0.09;
 patch('h=(w,y,_,M,A)=>!(!a(w,y,M)||', 'h=(w,y,_,M,A)=>!(!a(w,y,M)||window.__jtDenAt&&window.__jtDenAt(w,y,M)||window.__jtPathAt&&window.__jtPathAt(w,y,M*.5)||', 'no trees in the den');
 groundMaterials(patch);
+meadow(patch);
 // Tiered cascades, as in the concept: below the waterfall's plunge pool the river no longer slides
 // gently to the lake; it steps down in three short cascades between calm pools, the last dropping into
 // the front pool. Each spline segment eases in and out, so a short, steep segment between long, flat

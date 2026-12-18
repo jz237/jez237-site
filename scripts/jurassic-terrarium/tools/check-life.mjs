@@ -61,7 +61,7 @@ const status = () =>
       parent: m.mother.displayName,
       gen: m.family.generation,
       count: m.dinos.length,
-      young: m.family.young.map((d) => [d.displayName, d.parent.displayName, Math.round(d.k * 100)]),
+      young: m.family.young.map((d) => [d.displayName, d.parent.displayName, d.k, d.youngAge]),
       selected: m.guide.follow?.identity,
       err: window.__wg.errors,
     };

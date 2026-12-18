@@ -95,7 +95,7 @@ export class Family {
         if (d.mind && d.identity) {
           needs[d.identity] = [d.full, d.mind.energy, d.mind.water].map((x) => Math.round(clamp(x || 0, 0, 1) * 100));
         }
-      const entry = { v: 1, g: this.generation, t: +Math.min(n.t, 1500).toFixed(2), eggs: n.eggs.map((e) => +e.at.toFixed(2)), needs };
+      const entry = { v: 1, g: this.generation, t: Math.min(n.t, 1500), eggs: n.eggs.map((e) => e.at), needs };
       const prior = readFamily();
       if (prior?.v === 1 && (prior.g > entry.g || (prior.g === entry.g && prior.t > entry.t + 0.1))) return;
       localStorage.setItem(KEY, JSON.stringify(entry));

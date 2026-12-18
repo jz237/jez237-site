@@ -6,13 +6,14 @@ import {
   Group, InstancedMesh, BufferGeometry, BufferAttribute, MeshStandardMaterial, IcosahedronGeometry,
   CylinderGeometry, SphereGeometry, BoxGeometry, Matrix4, Quaternion, Vector3, Euler, Color, DoubleSide,
 } from 'three';
+import { timberSurface } from './bark.js';
 import { pathAt } from './paths.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(), E = new Euler();
 
 // paint a geometry one colour (as vertex colour), optionally darkened by a function of position
-function tint(g, col, shade = () => 1) {
+function tint(g, col, shade = () => 1, layer=-1) {
   col = col.clone().convertSRGBToLinear(); // display colours -> linear vertex colours
   const p = g.attributes.position, c = new Float32Array(p.count * 3), v = new Vector3();
   for (let i = 0; i < p.count; i++) {
@@ -23,54 +24,70 @@ function tint(g, col, shade = () => 1) {
     c[i * 3 + 2] = col.b * k;
   }
   g.setAttribute('color', new BufferAttribute(c, 3));
+  if(layer>=0) g.setAttribute('layer', new BufferAttribute(new Float32Array(p.count).fill(layer),1));
   if (g.index) return g.toNonIndexed();
   return g;
 }
 
 function strip(g) {
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color','layer'].includes(k)) g.deleteAttribute(k);
   return g;
 }
 
 // a fallen log along +x, length 1, lying on the ground: bark rings, a broken end, moss, bracket fungi
 function logGeometry(rnd) {
   const parts = [];
-  const bark = new Color(0.22, 0.15, 0.1), moss = new Color(0.17, 0.3, 0.08), wood = new Color(0.46, 0.4, 0.3);
+  const bark = new Color(.328,.225,.142), moss = new Color(0.17, 0.3, 0.08), wood = new Color(0.46, 0.4, 0.3);
   const body = new CylinderGeometry(0.075, 0.09, 1, 14, 10, true);
   body.rotateZ(Math.PI / 2);
   // knobbly: push vertices in and out
   const pp = body.attributes.position;
   for (let i = 0; i < pp.count; i++) {
     const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i);
-    const k = 1 + 0.08 * Math.sin(x * 23 + Math.atan2(z, y) * 3) + 0.05 * Math.sin(x * 61);
+    const k = 1+.088*Math.sin(x*9+Math.atan2(z,y)*3)+.048*Math.sin(x*47);
+    pp.setX(i,x+.016*Math.sin(Math.atan2(z,y)*5+x));
     pp.setY(i, y * k);
     pp.setZ(i, z * k);
   }
   body.computeVertexNormals();
-  parts.push(tint(body, bark, (v) => (0.7 + 0.5 * (0.5 + 0.5 * Math.sin(v.x * 70))) * (v.y > 0.03 ? 1 : 0.7)));
+  parts.push(tint(body, bark, (v) => (0.7 + 0.5 * (0.5 + 0.5 * Math.sin(v.x * 70))) * (v.y > 0.03 ? 1 : 0.7),0));
   // broken ends: pale wood discs
   for (const sx of [-0.5, 0.5]) {
-    const end = new CylinderGeometry(0.08, 0.08, 0.01, 14);
-    end.rotateZ(Math.PI / 2);
-    end.translate(sx, 0, 0);
-    parts.push(tint(end, wood, (v) => 0.7 + 0.3 * Math.sin(Math.hypot(v.y, v.z) * 120)));
+    const R=sx>0?.09:.075;
+    const end = new CylinderGeometry(R,R,.012,14);
+    end.rotateZ(Math.PI/2);
+    end.translate(sx,0,0);
+    const p=end.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const a=Math.atan2(p.getZ(i),p.getY(i));
+      const k=1+.088*Math.sin(sx*9+a*3)+.048*Math.sin(sx*47);
+      p.setXYZ(i,p.getX(i)+(Math.hypot(p.getY(i),p.getZ(i))>.001?.016*Math.sin(a*5+sx):0),p.getY(i)*k,p.getZ(i)*k);
+    }
+    end.computeVertexNormals();
+    parts.push(tint(end, wood, (v) => 0.7 + 0.3 * Math.sin(Math.hypot(v.y, v.z) * 120),1));
   }
   // moss cushions along the top
   for (let i = 0; i < 9; i++) {
     const m = new SphereGeometry(0.035 + rnd() * 0.03, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    m.scale(1.4, 0.5, 1.1);
-    m.translate(-0.42 + rnd() * 0.84, 0.065, (rnd() - 0.5) * 0.05);
-    parts.push(tint(m, moss, () => 0.75 + rnd() * 0.5));
+    m.scale(1.61,.48,.84);
+    const v=m.attributes.position;
+    for(let j=0;j<v.count;j++){
+      const k=1+.21*Math.sin(v.getX(j)*135+v.getZ(j)*113);
+      v.setXYZ(j,v.getX(j)*k,v.getY(j)*k,v.getZ(j)*k);
+    }
+    m.computeVertexNormals();
+    m.translate(-0.42 + rnd() * 0.84, 0.061, (rnd() - 0.5) * 0.05);
+    parts.push(tint(m, moss, () => 0.75 + rnd() * 0.5,2));
   }
   // bracket fungi: shelves stepping up the side
   for (let i = 0; i < 7; i++) {
     const f = new SphereGeometry(0.025 + rnd() * 0.02, 10, 4, 0, Math.PI, 0, Math.PI / 2);
     f.scale(1.3, 0.35, 1);
-    f.rotateY(Math.PI / 2);
+    f.rotateX(.18);
     const side = rnd() < 0.5 ? -1 : 1;
     f.rotateY(side < 0 ? Math.PI : 0);
-    f.translate(-0.4 + rnd() * 0.8, -0.02 + rnd() * 0.06, side * 0.085);
-    parts.push(tint(f, new Color(0.62, 0.42, 0.2), (v) => 0.75 + 0.35 * Math.sin(v.y * 200)));
+    f.translate(-0.4 + rnd() * 0.8, -0.02 + rnd() * 0.06, side * 0.067);
+    parts.push(tint(f, new Color(0.62, 0.42, 0.2), (v) => 0.75 + 0.35 * Math.sin(v.y * 200),3));
   }
   return mergeGeometries(parts.map(strip));
 }
@@ -79,7 +96,7 @@ function logGeometry(rnd) {
 // top with growth rings) or snapped (a jagged, splintered crown); moss on the roots, fungi up the side
 function stumpGeometry(rnd, sawn) {
   const parts = [];
-  const bark = new Color(0.22, 0.15, 0.1), moss = new Color(0.17, 0.3, 0.08), wood = new Color(0.5, 0.42, 0.3);
+  const bark = new Color(.328,.225,.142), moss = new Color(0.17, 0.3, 0.08), wood = new Color(0.5, 0.42, 0.3);
   const H = sawn ? 0.09 : 0.14;
   const body = new CylinderGeometry(0.05, 0.068, H, 16, 6, !sawn);
   body.translate(0, H / 2, 0);
@@ -94,17 +111,20 @@ function stumpGeometry(rnd, sawn) {
     if (!sawn && y > H - 0.001) pp.setY(i, y - 0.05 * (0.5 + 0.5 * Math.sin(a * 7 + 1.3)) * (0.4 + 0.6 * Math.abs(Math.sin(a * 3))));
   }
   body.computeVertexNormals();
-  parts.push(tint(body, bark, (v) => (0.7 + 0.5 * (0.5 + 0.5 * Math.sin(Math.atan2(v.z, v.x) * 22 + v.y * 14))) * (v.y > H - 0.006 && sawn ? 1.6 : 1)));
+  parts.push(tint(body, bark, (v) => (0.7 + 0.5 * (0.5 + 0.5 * Math.sin(Math.atan2(v.z, v.x) * 22 + v.y * 14))) * (v.y > H - 0.006 && sawn ? 1.6 : 1),0));
   if (sawn) {
     const top = new CylinderGeometry(0.05, 0.05, 0.004, 16);
     top.translate(0, H + 0.001, 0);
-    parts.push(tint(top, wood, (v) => 0.72 + 0.28 * Math.sin(Math.hypot(v.x, v.z) * 260)));
+    parts.push(tint(top, wood, (v) => 0.72 + 0.28 * Math.sin(Math.hypot(v.x, v.z) * 260),1));
   } else {
+    const inner = new CylinderGeometry(.048,.052,.017,16);
+    inner.translate(0,H-.047,0);
+    parts.push(tint(inner, wood, () => .85,1));
     // splinters standing up from the break
     for (let i = 0; i < 7; i++) {
       const a = rnd() * Math.PI * 2, s = new CylinderGeometry(0.002, 0.007, 0.03 + rnd() * 0.04, 4);
       s.translate(Math.cos(a) * 0.04, H - 0.03 + 0.02, Math.sin(a) * 0.04);
-      parts.push(tint(s, wood, () => 0.7 + rnd() * 0.3));
+      parts.push(tint(s, wood, () => 0.7 + rnd() * 0.3,1));
     }
   }
   // roots: tapered limbs dipping into the ground
@@ -113,17 +133,17 @@ function stumpGeometry(rnd, sawn) {
     const a = (i / nr) * Math.PI * 2 + rnd() * 0.4, L = 0.07 + rnd() * 0.05;
     const r = new CylinderGeometry(0.004, 0.016, L, 6);
     r.translate(0, L / 2, 0);
-    r.rotateZ(-(Math.PI / 2 - 0.35));
+    r.rotateZ(-(Math.PI / 2 + 0.38));
     r.rotateY(-a);
     r.translate(Math.cos(a) * 0.045, 0.012, Math.sin(a) * 0.045);
-    parts.push(tint(r, bark, () => 0.8 + rnd() * 0.3));
+    parts.push(tint(r, bark, () => 0.8 + rnd() * 0.3,0));
   }
   // moss cushions on the roots and the foot, fungi up one side
   for (let i = 0; i < 6; i++) {
     const a = rnd() * Math.PI * 2, m = new SphereGeometry(0.015 + rnd() * 0.012, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2);
     m.scale(1.3, 0.55, 1.1);
     m.translate(Math.cos(a) * (0.06 + rnd() * 0.03), 0.004, Math.sin(a) * (0.06 + rnd() * 0.03));
-    parts.push(tint(m, moss, () => 0.75 + rnd() * 0.5));
+    parts.push(tint(m, moss, () => 0.75 + rnd() * 0.5,2));
   }
   const fa = rnd() * Math.PI * 2;
   for (let i = 0; i < 4; i++) {
@@ -132,7 +152,7 @@ function stumpGeometry(rnd, sawn) {
     f.translate(0, 0, 0.058);
     f.rotateY(-fa + (rnd() - 0.5) * 0.6 + Math.PI / 2);
     f.translate(0, 0.02 + i * 0.016, 0);
-    parts.push(tint(f, new Color(0.66, 0.46, 0.22), (v) => 0.75 + 0.35 * Math.sin(v.y * 300)));
+    parts.push(tint(f, new Color(0.66, 0.46, 0.22), (v) => 0.75 + 0.35 * Math.sin(v.y * 300),3));
   }
   return mergeGeometries(parts.map(strip));
 }
@@ -219,15 +239,20 @@ export class GroundCover {
       const ex = Math.cos(rot) * len * 0.5, ez = -Math.sin(rot) * len * 0.5;
       if (!clear(x, z, len) || !clear(x + ex, z + ez, 0.2) || !clear(x - ex, z - ez, 0.2)) continue;
       if (T.slope(x, z) > 0.2 || Math.abs(T.height(x + ex, z + ez) - T.height(x - ex, z - ez)) > len * 0.25) continue;
+      // A level cylinder left one end hanging over the bank. Seat the
+      // shaft on the chord of the slope and reject sharp breaks in grade.
+      const left=T.height(x-ex,z-ez), right=T.height(x+ex,z+ez);
+      if([.23,.5,.77].some(u=>Math.abs(T.height(x+(2*u-1)*ex,z+(2*u-1)*ez)-(left+(right-left)*u))>.041)) continue;
       if (logs.some((l) => Math.hypot(l.x - x, l.z - z) < 1.2)) continue;
-      logs.push({ x, z, rot, len });
+      logs.push({ x,z,rot,len,left,right });
     }
     if (logs.length) {
-      const im = new InstancedMesh(logGeometry(rand), mat, logs.length);
+      const im = new InstancedMesh(logGeometry(rand), timberSurface(mat.clone(),true), logs.length);
       logs.forEach((l, i) => {
-        const y = (T.height(l.x + Math.cos(l.rot) * l.len * 0.5, l.z - Math.sin(l.rot) * l.len * 0.5) + T.height(l.x - Math.cos(l.rot) * l.len * 0.5, l.z + Math.sin(l.rot) * l.len * 0.5)) / 2;
-        E.set(0, l.rot, 0);
-        M.compose(P.set(l.x, y + 0.04, l.z), Q.setFromEuler(E), S.set(l.len, 0.9 + rand() * 0.3, 0.9 + rand() * 0.3));
+        const rise=l.right-l.left;
+        const y=(l.left+l.right)*.5;
+        E.set(0,l.rot,Math.atan2(rise,l.len),'YXZ');
+        M.compose(P.set(l.x,y+.045,l.z),Q.setFromEuler(E),S.set(Math.hypot(l.len,rise),.9+rand()*.3,.9+rand()*.3));
         im.setMatrixAt(i, M);
         for (let k = -1; k <= 1; k++) this.obstacles.push({ x: l.x + Math.cos(l.rot) * l.len * 0.33 * k, z: l.z - Math.sin(l.rot) * l.len * 0.33 * k, r: 0.09 });
       });
@@ -254,7 +279,7 @@ export class GroundCover {
     for (const sawn of [true, false]) {
       const list = stumps.filter((s) => s.sawn === sawn);
       if (!list.length) continue;
-      const im = new InstancedMesh(stumpGeometry(rand, sawn), mat, list.length);
+      const im = new InstancedMesh(stumpGeometry(rand, sawn), timberSurface(mat.clone(),false), list.length);
       list.forEach((s, i) => {
         const k = 0.8 + rand() * 0.6;
         E.set((rand() - 0.5) * 0.08, rand() * 6.28, (rand() - 0.5) * 0.08);

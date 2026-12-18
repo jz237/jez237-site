@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { MeshoptDecoder } from 'meshoptimizer';
+import './check-canopy.mjs';
 import { terrainWorker } from './terrain-worker.mjs';
 
 const dir=join(dirname(fileURLToPath(import.meta.url)),'../../../demos/jurassic-terrarium');

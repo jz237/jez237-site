@@ -1,3 +1,4 @@
+import { compound, rosette } from './fronds.js';
 // The planting, built for detail: every plant is many small parts, not a few big leaves. A frond is a
 // stem carrying pairs of separate leaflets, each its own small tilted card (so fronds have depth and
 // catch the light leaflet by leaflet); monkey-puzzle trees are tiers of whorled branches clothed in
@@ -104,12 +105,13 @@ export function frondAtlas(size = 2048) {
     }
   };
 
-  leaflet(CELL.fernPinna, { base: '#3f7a26', tip: '#9fca58', vein: 'rgba(210,240,150,0.55)', lobes: 7, width: 0.2 });
-  leaflet(CELL.fernPinnaB, { base: '#2f6a2a', tip: '#7fb64a', vein: 'rgba(200,235,150,0.5)', lobes: 9, width: 0.18 });
-  leaflet(CELL.treePinna, { base: '#3a6e24', tip: '#8cbc4c', vein: 'rgba(200,230,140,0.5)', lobes: 12, width: 0.12, shape: 0.7 });
-  leaflet(CELL.cycadLeaf, { base: '#24481a', tip: '#4f7d2c', vein: 'rgba(150,190,100,0.6)', width: 0.08, shape: 0.5 });
+  const botanical=mulberry(629);
+  compound(g,at(CELL.fernPinna),h,false,botanical);
+  compound(g,at(CELL.fernPinnaB),h,true,botanical);
+  leaflet(CELL.treePinna, { base: '#3a6e24', tip: '#8cbc4c', vein: 'rgba(200,230,140,0.5)', lobes: 12, width: 0.34, shape: 0.77 });
+  leaflet(CELL.cycadLeaf, { base: '#24481a', tip: '#4f7d2c', vein: 'rgba(150,190,100,0.6)', width: 0.31, shape: 0.58 });
   leaflet(CELL.vineLeaf, { base: '#2d6324', tip: '#6aa043', vein: 'rgba(190,230,140,0.5)', width: 0.34, shape: 0.9 });
-  leaflet(CELL.deadPinna, { base: '#4a3018', tip: '#8a6232', vein: 'rgba(200,160,100,0.4)', lobes: 12, width: 0.11, shape: 0.7 });
+  leaflet(CELL.deadPinna, { base: '#4a3018', tip: '#8a6232', vein: 'rgba(200,160,100,0.4)', lobes: 12, width: 0.27, shape: 0.7 });
   // frond-base stub: a short, tapering, scaly stalk end, dark and hairy
   {
     const { x, y } = at(CELL.stub);
@@ -240,15 +242,15 @@ export function frondAtlas(size = 2048) {
     g.moveTo(cx, y0);
     g.lineTo(cx, y1);
     g.stroke();
-    const n = 34;
+    const n = 25;
     for (let i = 0; i < n; i++) {
-      const t = i / n, yy = y0 + (y1 - y0) * t, w = h * (0.13 - 0.06 * t);
+      const t = .908*i/n, yy = y0+(y1-y0)*t, w = h*(.225 - .147*t)*(.85+.29*rnd());
       for (const s of [-1, 1]) {
-        g.fillStyle = mixHex('#1f4a1c', '#4f7a30', 0.3 + 0.7 * rnd());
+        g.fillStyle = mixHex('#264527', '#708f41', 0.3 + 0.7 * rnd());
         g.beginPath();
         g.moveTo(cx, yy + 6);
         g.lineTo(cx + s * w, yy - w * 0.9);
-        g.lineTo(cx + s * w * 0.25, yy - w * 0.25);
+        g.lineTo(cx + s * w * 0.26, yy - w * 0.42);
         g.closePath();
         g.fill();
       }
@@ -293,10 +295,10 @@ export function frondAtlas(size = 2048) {
     g.lineWidth = h * 0.05;
     g.beginPath();
     g.moveTo(cx, by);
-    g.lineTo(cx, by - h * 0.45);
+    g.quadraticCurveTo(cx-h*.056,by-h*.42,cx+h*.03,by-h*.64);
     for (let k = 0; k < 60; k++) {
       const a = k * 0.18, r = h * 0.18 * (1 - k / 70);
-      g.lineTo(cx + Math.sin(a) * r, by - h * 0.62 + Math.cos(a) * r * -1 + h * 0.0);
+      g.lineTo(cx+h*.21-Math.cos(a)*r, by-h*.64-Math.sin(a)*r*.58);
     }
     g.stroke();
   }
@@ -315,8 +317,8 @@ export function frondAtlas(size = 2048) {
       for (let i = 1; i <= nl; i++) {
         const t = i / (nl + 1), px = sx + Math.sin(ang) * len * t, py = sy - Math.cos(ang) * len * t, ww = w * (1 - 0.55 * t);
         for (const s of [-1, 1]) {
-          g.strokeStyle = mixHex('#1c3a24', '#4a7446', 0.25 + 0.75 * rnd());
-          g.lineWidth = h * 0.011;
+          g.strokeStyle = mixHex('#214733', '#72924c', 0.26 + 0.48 * rnd()+.24*t);
+          g.lineWidth = h * (0.011+.008*rnd());
           g.beginPath();
           g.moveTo(px, py);
           const a2 = ang + s * 1.25;
@@ -327,8 +329,8 @@ export function frondAtlas(size = 2048) {
     };
     shoot(cx, y0, 0, y0 - y1, 30, h * 0.075);
     for (let i = 0; i < 7; i++) {
-      const t = 0.12 + i * 0.11, sy = y0 - (y0 - y1) * t, L = h * (0.26 - 0.025 * i);
-      for (const s of [-1, 1]) shoot(cx, sy, s * 0.75, L, 12, h * 0.05);
+      const t = 0.12 + i * 0.11, sy = y0 - (y0 - y1) * t, L = h * (0.39 - 0.037 * i);
+      for (const s of [-1, 1]) shoot(cx, sy, s * (.68+.36*rnd()), L, 10, h * .088);
     }
   }
   // Transparent texels keep the colour of their cell's leaves, not black: the mip chain and the
@@ -406,7 +408,8 @@ class Builder {
   card(p, dir, side, len, wid, cell, ao, t, ph, tipT = t) {
     const { u0, u1, v0, v1 } = cellUV(cell);
     const n = new Vector3().crossVectors(side, dir).normalize();
-    if (n.y < 0) n.negate();
+    const reverse = n.y < 0;
+    if (reverse) n.negate();
     n.lerp(UPV, 0.3).normalize();
     const hw = wid * 0.5;
     const tip = p.clone().addScaledVector(dir, len);
@@ -414,7 +417,8 @@ class Builder {
     const b = this.vert(p.clone().addScaledVector(side, hw), n, u1, v0, ao, t, ph);
     const c = this.vert(tip.clone().addScaledVector(side, -hw), n, u0, v1, Math.min(1, ao + 0.25), tipT, ph);
     const d = this.vert(tip.clone().addScaledVector(side, hw), n, u1, v1, Math.min(1, ao + 0.25), tipT, ph);
-    this.idx.push(a, b, c, b, d, c);
+    if (reverse) this.idx.push(a, c, b, b, c, d);
+    else this.idx.push(a, b, c, b, d, c);
   }
 
   // A frond: a curved stem (thin strip) with pairs of leaflets along it, each a separate card angled
@@ -441,12 +445,12 @@ class Builder {
         const s = i / segs;
         const side = side0.clone().multiplyScalar(Math.cos(roll)).add(new Vector3(0, Math.sin(roll), 0));
         const w = length * stemW * (1 - 0.6 * s);
-        const nrm = new Vector3().crossVectors(side, tans[i]).normalize();
+        const nrm = new Vector3().crossVectors(tans[i], side).normalize();
         if (nrm.y < 0) nrm.negate();
         const t = tBase + tSpan * s, ao = aoBase + (1 - aoBase) * Math.min(1, s * 1.3);
         const a = this.vert(pts[i].clone().addScaledVector(side, -w), nrm, u0, v0 + (v1 - v0) * s, ao, t, ph);
         const b = this.vert(pts[i].clone().addScaledVector(side, w), nrm, u1, v0 + (v1 - v0) * s, ao, t, ph);
-        if (prev) this.idx.push(prev[0], prev[1], a, prev[1], b, a);
+        if (prev) this.idx.push(prev[0], a, prev[1], prev[1], a, b);
         prev = [a, b];
       }
     }
@@ -456,21 +460,21 @@ class Builder {
       return { p: pts[i].clone().lerp(pts[i + 1], k), tan: tans[i].clone().lerp(tans[i + 1], k).normalize() };
     };
     for (let j = 0; j < pairs; j++) {
-      const s = 0.08 + (0.9 * (j + 0.5)) / pairs;
+      const s = 0.095 + (0.88 * (j + 0.5 + .36*(rnd()-.5))) / pairs;
       const { p, tan } = curveAt(s);
       const sideH = new Vector3().crossVectors(UPV, tan).normalize();
       if (sideH.lengthSq() < 1e-6) sideH.copy(side0);
-      const size = length * pinna * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + s * 0.95)), 0.7) * (1.05 - 0.4 * s);
+      const size = length * pinna * Math.pow(Math.sin(Math.PI * Math.min(1, 0.10 + s * 0.89)), 0.7) * (1.05 - 0.4 * s);
       const t = tBase + tSpan * s, ao = aoBase + (1 - aoBase) * Math.min(1, s * 1.2);
       for (const sg of [-1, 1]) {
         // out to the side, swept towards the tip, lifted a little; alternate slightly along the stem
         const out = sideH.clone().multiplyScalar(sg).multiplyScalar(Math.cos(spread * 0.6)).addScaledVector(tan, Math.sin(spread * 0.6) * 0.9);
-        out.y += 0.18 + (rnd() - 0.5) * 0.1;
+        out.y += .1+.21*Math.sin(s*4.4+ph)*sg+(rnd()-.5)*.22+.11*sg*roll;
         out.normalize();
         const across = new Vector3().crossVectors(out, UPV).normalize();
         if (across.lengthSq() < 1e-6) across.copy(tan);
         const pp = p.clone().addScaledVector(tan, sg * size * 0.08);
-        this.card(pp, out, across.lerp(UPV, 0.25 * sg).normalize(), size, size * pinnaW, cell, ao, t, ph + sg, t + tSpan * 0.06);
+        this.card(pp, out, across.lerp(UPV, (0.14+.07*Math.sin(ph+s*5))*sg).normalize(), size*(.88+.24*rnd()), size * pinnaW, cell, ao, t, ph + sg, t + tSpan * 0.06);
       }
     }
     // the tip leaflet
@@ -482,22 +486,48 @@ class Builder {
   // a tapered tube (trunk or branch); colour(s, k) gives the vertex colour along / around it
   tube(points, radii, { color, sides = 7, t0 = 0, t1 = 0.6 }) {
     const n = points.length, ring = [];
+    // Carry the same radial frame around a bend. Picking an axis at
+    // each joint used to twist entire rings at the vertical threshold.
+    let radial = null, distance = 0;
     for (let i = 0; i < n; i++) {
       const p = points[i];
-      const fwd = (i < n - 1 ? points[i + 1].clone().sub(p) : p.clone().sub(points[i - 1])).normalize();
-      const a1 = new Vector3().crossVectors(fwd, Math.abs(fwd.y) > 0.9 ? new Vector3(1, 0, 0) : UPV).normalize();
-      const a2 = new Vector3().crossVectors(fwd, a1).normalize();
-      const t = t0 + (t1 - t0) * (i / (n - 1));
+      if (i) distance += p.distanceTo(points[i-1]);
+      const fwd = points[Math.min(i+1,n-1)].clone().sub(points[Math.max(0,i-1)]).normalize();
+      if (radial) radial.addScaledVector(fwd, -radial.dot(fwd));
+      if (!radial || radial.lengthSq() < 1e-6)
+        radial = new Vector3().crossVectors(fwd, Math.abs(fwd.y) > 0.9 ? new Vector3(1,0,0) : UPV);
+      radial.normalize();
+      const a2 = new Vector3().crossVectors(fwd, radial);
+      const t = t0 + (t1-t0)*(i/(n-1));
       const row = [];
-      for (let k = 0; k <= sides; k++) {
-        const a = (k / sides) * Math.PI * 2;
-        const nrm = a1.clone().multiplyScalar(Math.cos(a)).addScaledVector(a2, Math.sin(a));
-        row.push(this.vert(p.clone().addScaledVector(nrm, radii[i]), nrm, -1, -1, color(i / (n - 1), k / sides), t, 0, 1));
+      for (let k = 0; k < sides; k++) {
+        const a = k/sides * Math.PI * 2;
+        const nrm = radial.clone().multiplyScalar(Math.cos(a)).addScaledVector(a2,Math.sin(a));
+        const r = radii[i] * (1+.055*Math.sin(a*5+distance*12)+.044*Math.sin(a*3));
+        row.push(this.vert(p.clone().addScaledVector(nrm,r), nrm, k/sides, distance, color(i/(n-1),k/sides), t, 0, 1));
       }
+      // Keep the colour and position continuous across the UV seam.
+      const start = row[0]*3;
+      row.push(this.vert(new Vector3().fromArray(this.p,start), new Vector3().fromArray(this.n,start),
+        1,distance,new Color().fromArray(this.c,start),t,0,1));
       ring.push(row);
     }
     for (let i = 0; i < n - 1; i++)
-      for (let k = 0; k < sides; k++) this.idx.push(ring[i][k], ring[i + 1][k], ring[i][k + 1], ring[i][k + 1], ring[i + 1][k], ring[i + 1][k + 1]);
+      for (let k = 0; k < sides; k++) this.idx.push(ring[i][k], ring[i][k+1], ring[i+1][k], ring[i][k+1], ring[i+1][k+1], ring[i+1][k]);
+  }
+
+  roots(r, variant, color) {
+    // The outermost strands dive below the slope, so the tree remains
+    // seated on a hillside even at ankle height.
+    const rng = mulberry(238+variant*417);
+    for(let i=0;i<7;i++){
+      const a = i*2.399963 + .5*rng(), run = 3.1+2.4*rng();
+      const reach = new Vector3(Math.sin(a)*r,0,Math.cos(a)*r);
+      const bend = new Vector3(-reach.z,0,reach.x).multiplyScalar(rng()-.5);
+      const pts = [[.65,3.9+rng()*2,0],[1.18,1.15,.45],[run*.68,.18,1],[run,-1.32,1.85],[run*1.21,-2.9,1.67]]
+        .map(([x,y,z])=>reach.clone().multiplyScalar(x).addScaledVector(bend,z).setY(y*r));
+      this.tube(pts,[.4,.65,.47,.22,.035].map(s=>s*r), {color,sides:6,t0:.025,t1:0});
+    }
   }
 
   // moss tufts around a trunk foot
@@ -542,34 +572,13 @@ const bark = (rnd, dark, light, mossy = 0.6) => {
   };
 };
 
-function rosette(rnd, H, { n, len, rise: [r0, r1], droop, pairs, pinna, pinnaW = 0.3, cell, aoBase = 0.55, segs = 6, fiddle = true }) {
-  const b = new Builder();
-  const o = new Vector3();
-  for (let i = 0; i < n; i++) {
-    const yaw = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.7;
-    const L = H * len * (0.72 + rnd() * 0.5);
-    b.frond(o, { yaw, rise: r0 + (r1 - r0) * rnd(), droop: droop * (0.7 + rnd() * 0.6), length: L, segs, pairs, pinna, pinnaW, cell: rnd() < 0.5 ? cell : CELL.fernPinnaB, aoBase, ph: rnd() * 6.28, rnd, roll: (rnd() - 0.5) * 0.4 });
-  }
-  // a young fiddlehead or two in the middle
-  if (H > 0.08 && fiddle)
-    for (let i = 0; i < 2; i++) {
-      const a = rnd() * 6.28;
-      b.card(new Vector3(Math.cos(a) * H * 0.05, 0, Math.sin(a) * H * 0.05), new Vector3(0, 1, 0), new Vector3(Math.cos(a), 0, Math.sin(a)), H * 0.45, H * 0.25, CELL.fiddle, 0.7, 0.4, rnd() * 6);
-    }
-  return b;
-}
-
 export function plantGeometry(kind, variant, { far = false } = {}) {
   const rnd = mulberry(1000 + variant * 97 + kind.length * 13);
   const H = BASE_H[kind];
   switch (kind) {
     case 'fern':
-      // far: the same plant shape, fewer and broader leaflets (stable when small on screen)
-      if (far) return rosette(rnd, H, { n: 11 + Math.floor(rnd() * 5), len: 1.35, rise: [0.5, 1.15], droop: 1.2, pairs: 5, pinna: 0.5, pinnaW: 0.55, cell: CELL.fernPinna, segs: 4, fiddle: false }).build();
-      return rosette(rnd, H, { n: 11 + Math.floor(rnd() * 5), len: 1.35, rise: [0.5, 1.15], droop: 1.2, pairs: 14, pinna: 0.3, cell: CELL.fernPinna }).build();
     case 'fernlet':
-      if (far) return rosette(rnd, H, { n: 7 + Math.floor(rnd() * 3), len: 1.3, rise: [0.6, 1.2], droop: 1.05, pairs: 4, pinna: 0.52, pinnaW: 0.55, cell: CELL.fernPinna, segs: 3, fiddle: false }).build();
-      return rosette(rnd, H, { n: 7 + Math.floor(rnd() * 3), len: 1.3, rise: [0.6, 1.2], droop: 1.05, pairs: 9, pinna: 0.32, cell: CELL.fernPinna, segs: 5 }).build();
+      return rosette(new Builder(),rnd,kind,H,far,CELL,cellUV,variant);
     case 'redplant': {
       const b = new Builder();
       const n = 11 + Math.floor(rnd() * 5);
@@ -586,8 +595,8 @@ export function plantGeometry(kind, variant, { far = false } = {}) {
       for (let i = 0; i < n; i++) {
         const a = rnd() * Math.PI * 2, r = rnd() * H * 0.14;
         const base = new Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
-        const L = H * (0.6 + rnd() * 0.5), yaw = rnd() * 6.28, tilt = (rnd() - 0.5) * 0.25;
-        const up = new Vector3(Math.sin(tilt), 1, Math.cos(tilt) * 0.2).normalize();
+        const L = H * (0.6 + rnd() * 0.5), yaw = rnd() * 6.28, tilt = .04+rnd()*.28;
+        const up = new Vector3(Math.cos(a)*tilt, 1, Math.sin(a)*tilt).normalize();
         for (const k of [0, 1]) {
           const sd = new Vector3(Math.cos(yaw + k * Math.PI / 2), 0, -Math.sin(yaw + k * Math.PI / 2));
           b.card(base, up, sd, L, L * 0.3, CELL.horsetail, 0.6, 0.0, rnd() * 6, 1.0);
@@ -623,7 +632,7 @@ export function plantGeometry(kind, variant, { far = false } = {}) {
       const n = 13 + Math.floor(rnd() * 5);
       for (let i = 0; i < n; i++) {
         const yaw = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.4;
-        b.frond(top, { yaw, rise: 0.5 + rnd() * 0.55, droop: 0.45, length: H * (0.7 + rnd() * 0.3), segs: 6, pairs: 18, pinna: 0.22, pinnaW: 0.16, spread: 1.3, cell: CELL.cycadLeaf, tBase: 0.1, tSpan: 0.9, aoBase: 0.45, ph: rnd() * 6.28, rnd });
+        b.frond(top, { yaw, rise: 0.42 + rnd() * 0.83, droop: .46+rnd()*.81, length: H * (0.7 + rnd() * 0.3), segs: 6, pairs: 18, pinna: 0.237, pinnaW: 0.33, spread: 1.08, cell: CELL.cycadLeaf, tBase: 0.1, tSpan: 0.9, aoBase: 0.45, ph: rnd() * 6.28, rnd });
       }
       return b.build();
     }
@@ -670,8 +679,8 @@ export function plantGeometry(kind, variant, { far = false } = {}) {
       for (let i = 0; i < n; i++) {
         const yaw = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.35, young = i % 7 === 0;
         b.frond(top, {
-          yaw, rise: young ? 1.15 : 0.35 + rnd() * 0.45, droop: young ? 0.4 : 1.6 + rnd() * 0.5, length: H * (0.5 + rnd() * 0.18) * (young ? 0.6 : 1),
-          segs: 8, pairs: 22, pinna: 0.2, pinnaW: 0.2, cell: CELL.treePinna, tBase: 0.6, tSpan: 0.6, aoBase: 0.45, ph: rnd() * 6.28, rnd,
+          yaw, rise: young ? 1.30 : .27 + rnd() * .73, droop: young ? .55 : 1.1+rnd()*.93, length: H * (0.5 + rnd() * 0.18) * (young ? 0.6 : 1),
+          segs: 8, pairs: 22, pinna: 0.214, pinnaW: 0.39, cell: CELL.treePinna, tBase: 0.6, tSpan: 0.6, aoBase: 0.45, ph: rnd() * 6.28, rnd,
         });
       }
       return b.build();
@@ -679,21 +688,27 @@ export function plantGeometry(kind, variant, { far = false } = {}) {
     case 'araucaria': {
       // monkey puzzle: a straight trunk; tiers of 5-7 branches, upturned at the tips, clothed in branchlets
       const b = new Builder();
-      const th = H, r = H * 0.03;
+      const th = H, r = H * .0245;
       const pts = [0, 0.25, 0.5, 0.75, 1].map((s) => new Vector3(0, th * s, 0));
       b.tube(pts, [r * 1.6, r * 1.2, r * 1.0, r * 0.75, r * 0.4], { color: bark(rnd, 0.22, 0.55, 0.5), t1: 0.6, sides: 8 });
+      b.roots(r,variant,bark(rnd,0.22,0.51,0.6));
       b.moss(new Vector3(0, 0, 0), r * 2, 8, rnd, 0);
-      const tiers = 7;
+      const tiers = 6+variant;
       for (let k = 0; k < tiers; k++) {
-        const s = 0.35 + (0.62 * k) / (tiers - 1), y = th * s, nb = 5 + Math.floor(rnd() * 3);
-        const reach = H * (0.42 - 0.3 * (k / (tiers - 1))) * (0.85 + rnd() * 0.3);
+        const level = k/(tiers-1);
+        const nb = 4 + Math.floor(rnd()*4);
+        const extent = H * (.257+.124*Math.sin(1.1+level*2.44) - .131*level**3);
         for (let i = 0; i < nb; i++) {
+          const reach=extent*(.79+.37*rnd());
+          const s=.32+.637*level+.043*(rnd()-.5), y=th*s;
+          const lift=.16+.22*rnd()+.195*level;
+          const weight=.16+.16*rnd()-.13*level;
           const a = (i / nb) * Math.PI * 2 + k * 0.6 + (rnd() - 0.5) * 0.3;
           const d = new Vector3(Math.cos(a), 0, Math.sin(a));
           const bp = [];
           for (let j = 0; j <= 4; j++) {
             const u = j / 4;
-            bp.push(new Vector3(d.x * reach * u, y - reach * 0.18 * Math.sin(Math.PI * u * 0.8) + reach * 0.35 * u * u * u, d.z * reach * u));
+            bp.push(new Vector3(d.x * reach * u, y + reach * (lift*u*u*u-weight*Math.sin(Math.PI*u*.8)), d.z * reach * u));
           }
           // a monkey puzzle's limbs are clad in overlapping scale-leaves right back to the trunk: dark
           // green, not bark
@@ -703,24 +718,24 @@ export function plantGeometry(kind, variant, { far = false } = {}) {
           };
           b.tube(bp, bp.map((_, j) => r * 0.42 * (1 - j * 0.16)), { color: cladFn, sides: 6, t0: s * 0.6, t1: s * 0.6 + 0.35 });
           // branchlets: two rows of upturned scale-leaved shoots along the branch, plus one at the tip
-          for (let j = 1; j <= 11; j++) {
-            const u = j / 12, p = bp[Math.min(3, Math.floor(u * 4))].clone().lerp(bp[Math.min(4, Math.floor(u * 4) + 1)], (u * 4) % 1);
+          for (let j = 1; j <= 9; j++) {
+            const u = (j+.42*(rnd()-.5))/10, p = bp[Math.min(3, Math.floor(u * 4))].clone().lerp(bp[Math.min(4, Math.floor(u * 4) + 1)], (u * 4) % 1);
             const along = bp[4].clone().sub(bp[0]).normalize();
             for (const sg of [-1, 1]) {
               const side = new Vector3().crossVectors(along, UPV).normalize().multiplyScalar(sg);
-              const out = side.clone().multiplyScalar(0.75).addScaledVector(along, 0.45).add(new Vector3(0, 0.35, 0)).normalize();
-              const L = reach * (0.42 - 0.18 * u);
+              const out = side.clone().multiplyScalar(.53+.27*rnd()).addScaledVector(along,.34+rnd()*.28).add(new Vector3(0,.06+.36*rnd()+u*.39,0)).normalize();
+              const L = (reach*(.436-.205*u)+H*.014)*(.79+.42*rnd());
               const sd = new Vector3().crossVectors(out, UPV).normalize().lerp(UPV, 0.35).normalize();
               const ph = rnd() * 6, t0 = s * 0.6 + 0.35 * u;
               // two crossed cards per shoot, so it reads as a rope of leaves from any side, never edge-on
-              b.card(p, out, sd, L, L * 0.55, CELL.araucaria, 0.5, t0, ph, t0 + 0.1);
-              b.card(p, out, new Vector3().crossVectors(out, sd).normalize(), L, L * 0.5, CELL.araucaria, 0.45, t0, ph, t0 + 0.1);
+              b.card(p, out, sd, L, L * .63, CELL.araucaria, .67, t0, ph, t0 + 0.1);
+              b.card(p, out, new Vector3().crossVectors(out, sd).normalize(), L, L * .55, CELL.araucaria, .58, t0, ph, t0 + 0.1);
             }
           }
           const tipDir = bp[4].clone().sub(bp[3]).normalize();
           const tside = new Vector3().crossVectors(tipDir, UPV).normalize(), tph = rnd() * 6;
-          b.card(bp[4], tipDir, tside, reach * 0.35, reach * 0.16, CELL.araucaria, 0.7, s * 0.6 + 0.35, tph);
-          b.card(bp[4], tipDir, new Vector3().crossVectors(tipDir, tside).normalize(), reach * 0.35, reach * 0.16, CELL.araucaria, 0.7, s * 0.6 + 0.35, tph);
+          b.card(bp[4], tipDir, tside, reach * 0.39, reach * 0.25, CELL.araucaria, 0.7, s * 0.6 + 0.35, tph);
+          b.card(bp[4], tipDir, new Vector3().crossVectors(tipDir, tside).normalize(), reach * 0.39, reach * 0.25, CELL.araucaria, 0.7, s * 0.6 + 0.35, tph);
         }
       }
       // the crown tuft
@@ -743,37 +758,43 @@ export function plantGeometry(kind, variant, { far = false } = {}) {
         return red.setRGB(v * 1.35, v * 0.72, v * 0.48);
       };
       b.tube(pts, [r * 2.0, r * 1.25, r * 0.95, r * 0.6, r * 0.12], { color: redFn, t1: 0.6, sides: 9 });
+      b.roots(r,variant,redFn);
       b.moss(new Vector3(0, 0, 0), r * 2.3, 8, rnd, 0);
-      const tiers = 15;
+      const tiers = 12+variant;
       const limb = new Color(), limbFn = () => limb.setRGB(0.08, 0.055, 0.035);
       for (let k = 0; k < tiers; k++) {
-        const s = 0.2 + (0.78 * k) / (tiers - 1), y = th * s, nb = 5 + Math.floor(rnd() * 2);
-        const reach = H * (0.045 + 0.26 * Math.pow(1 - s, 0.85)) * (0.85 + rnd() * 0.3);
+        const nb=5+Math.floor(rnd()*3);
+        const level=k/(tiers-1);
         for (let i = 0; i < nb; i++) {
+          const s=.19+.789*level+.065*(rnd()-.5), y=s*th;
+          const reach=H*(.053+.28*Math.pow(Math.max(.01,1-s),.83))*(.69+.45*rnd());
+          const ly=.59*(level-.55)+.31*(rnd()-.5);
+          const arch=.22+.29*rnd();
+          const curl=(rnd()-.5)*.47;
           const a = (i / nb) * Math.PI * 2 + k * 1.1 + (rnd() - 0.5) * 0.4;
           const d = new Vector3(Math.cos(a), 0, Math.sin(a));
           const bp = [];
           for (let j = 0; j <= 3; j++) {
             const u = j / 3;
-            bp.push(new Vector3(d.x * reach * u, y - reach * 0.3 * u + reach * 0.2 * u * u * u, d.z * reach * u));
+            bp.push(new Vector3((d.x-curl*u*d.z)*reach*u,y+reach*(ly*u-arch*(u-u*u*u)),(d.z+curl*u*d.x)*reach*u));
           }
           const t0 = s * 0.6;
           b.tube(bp, bp.map((_, j) => r * 0.26 * (1 - j * 0.24)), { color: limbFn, sides: 4, t0, t1: t0 + 0.35 });
           const along = bp[3].clone().sub(bp[0]).normalize();
           for (let j = 1; j <= 5; j++) {
-            const u = j / 6, f = u * 3, p = bp[Math.floor(f)].clone().lerp(bp[Math.min(3, Math.floor(f) + 1)], f % 1);
+            const u = (j+.46*(rnd()-.5))/6, f = u * 3, p = bp[Math.floor(f)].clone().lerp(bp[Math.min(3, Math.floor(f) + 1)], f % 1);
             for (const sg of [-1, 1]) {
               const side = new Vector3().crossVectors(along, UPV).normalize().multiplyScalar(sg);
-              const out = side.clone().multiplyScalar(0.8).addScaledVector(along, 0.55).add(new Vector3(0, -0.12, 0)).normalize();
-              const L = reach * (0.5 - 0.22 * u) + H * 0.02;
-              const sd = new Vector3().crossVectors(out, UPV).normalize().lerp(UPV, 0.25).normalize();
+              const out = side.clone().multiplyScalar(.7).addScaledVector(along, .41+.4*rnd()).add(new Vector3(0, -.37+.63*rnd(), 0)).normalize();
+              const L = (reach * (.54 - .21*u) + H*.039)*(.86+.26*rnd());
+              const sd = new Vector3().crossVectors(out, UPV).normalize().lerp(UPV, .1+.44*rnd()).normalize();
               const ph = rnd() * 6, tt = t0 + 0.35 * u;
-              b.card(p, out, sd, L, L * 0.75, CELL.sprig, 0.45, tt, ph, tt + 0.1);
-              b.card(p, out, new Vector3().crossVectors(out, sd).normalize(), L * 0.9, L * 0.45, CELL.sprig, 0.4, tt, ph, tt + 0.1);
+              b.card(p, out, sd, L, L * 1.18, CELL.sprig, 0.69, tt, ph, tt + 0.1);
+              b.card(p, out, new Vector3().crossVectors(out, sd).normalize(), L * 0.9, L * .83, CELL.sprig, 0.55, tt, ph, tt + 0.1);
             }
           }
           const tipDir = bp[3].clone().sub(bp[2]).normalize(), tside = new Vector3().crossVectors(tipDir, UPV).normalize();
-          b.card(bp[3], tipDir, tside, reach * 0.4 + H * 0.02, reach * 0.3 + H * 0.015, CELL.sprig, 0.65, t0 + 0.35, rnd() * 6);
+          b.card(bp[3], tipDir, tside, reach*.45+H*.031,reach*.52+H*.044, CELL.sprig, 0.65, t0 + 0.35, rnd() * 6);
         }
       }
       // the leader
@@ -786,27 +807,50 @@ export function plantGeometry(kind, variant, { far = false } = {}) {
     case 'ginkgo': {
       // ginkgo: a trunk forking into a few ascending limbs, each with short spurs carrying fan-leaf clusters
       const b = new Builder();
-      const th = H * 0.45, r = H * 0.035;
+      const th = H * 0.45, r = H * 0.029;
       const trunk = [0, 0.5, 1].map((s) => new Vector3(0, th * s, 0));
       b.tube(trunk, [r * 1.5, r * 1.15, r], { color: bark(rnd, 0.3, 0.55, 0.4), t1: 0.35, sides: 8 });
+      b.roots(r,variant,bark(rnd,0.25,0.49,0.6));
       b.moss(new Vector3(0, 0, 0), r * 2, 6, rnd, 0);
-      const limbs = 4 + Math.floor(rnd() * 3);
-      for (let i = 0; i < limbs; i++) {
-        const a = (i / limbs) * Math.PI * 2 + (rnd() - 0.5) * 0.6, up = 0.9 + rnd() * 0.4, L = H * (0.45 + rnd() * 0.2);
-        const d = new Vector3(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up));
-        const lp = [0, 0.33, 0.66, 1].map((u) => new Vector3(0, th * 0.9, 0).addScaledVector(d, L * u).add(new Vector3(0, -L * 0.08 * u * u, 0)));
-        b.tube(lp, [r * 0.8, r * 0.6, r * 0.42, r * 0.25], { color: bark(rnd, 0.3, 0.55, 0), sides: 5, t0: 0.35, t1: 0.9 });
-        for (let j = 0; j < 9; j++) {
-          const u = 0.25 + 0.75 * (j / 8), p = lp[0].clone().lerp(lp[3], u);
-          const spurA = rnd() * 6.28;
-          const centre = p.clone().add(new Vector3(Math.cos(spurA) * H * 0.04, H * 0.02, Math.sin(spurA) * H * 0.04));
-          const leaves = 9 + Math.floor(rnd() * 6);
-          for (let k = 0; k < leaves; k++) {
-            const la = (k / leaves) * Math.PI * 2 + rnd(), tilt = 0.3 + rnd() * 0.7;
-            const out = new Vector3(Math.cos(la) * Math.cos(tilt), Math.sin(tilt), Math.sin(la) * Math.cos(tilt));
-            const s = H * (0.045 + rnd() * 0.02);
-            b.card(centre, out, new Vector3(-Math.sin(la), 0, Math.cos(la)), s, s * 0.95, CELL.ginkgo, 0.55, 0.35 + 0.55 * u, rnd() * 6, 0.45 + 0.55 * u);
-          }
+      const limbs = 6 + variant;
+      const limbColor=bark(rnd, .27, .5, .1);
+      const leaves=(point,t,age)=>{
+        const count=7+Math.floor(4*rnd());
+        const offset=rnd()*6.28;
+        for(let j=0;j<count;j++){
+          const a=offset+2.4*j, tilt=(j/count)*1.05-.13+age*.17;
+          const out=new Vector3(Math.cos(a)*Math.cos(tilt),Math.sin(tilt),Math.sin(a)*Math.cos(tilt));
+          const side=new Vector3(-Math.sin(a),.71*(rnd()-.5),Math.cos(a)).normalize();
+          const len=H*(.05+.052*rnd())*(1.13-age*.21);
+          b.card(point,out,side,len,len*1.15,CELL.ginkgo,.51+age*.23,t,rnd()*6,t+.077);
+        }
+      };
+      for(let i=0;i<limbs;i++){
+        const a=i*2.399+rnd()*.25;
+        const layer=(i+.25)/limbs;
+        const reach=H*(.23+.065*rnd()-.168*layer**3);
+        const tall=H*(.16+.39*layer+.095*rnd());
+        const height=th*(.65+.35*layer);
+        const trunkT=height/th*.35;
+        const main=[0,.27,.6,1].map(u=>new Vector3(
+          Math.cos(a+u*.31)*reach*Math.pow(u,.81),height+tall*u,Math.sin(a+u*.31)*reach*Math.pow(u,.81)
+        ));
+        b.tube(main,[.62,.48,.31,.078].map(w=>r*w),{color:limbColor,sides:6,t0:trunkT,t1:.91});
+        leaves(main[3],.91,1);
+        for(let j=0;j<8;j++){
+          const u=.14+.82*(j+.6*rnd())/8;
+          const n=Math.floor(u*3);
+          const p=main[n].clone().lerp(main[n+1],u*3-n);
+          const t=trunkT+(.91-trunkT)*u;
+          const yaw=a+(j%2===0?-1:1)*(.38+1.35*rnd());
+          const span=H*(.075+.133*rnd())*(1.18-u*.54);
+          const d=new Vector3(Math.cos(yaw),.24+u*.52,Math.sin(yaw)).normalize();
+          const mid=p.clone().addScaledVector(d,span*.58);
+          const end=p.clone().addScaledVector(d,span).addScaledVector(UPV,span*(.11+.46*rnd()));
+          b.tube([p,mid,end],[r*.22,r*.108,r*.033],{color:limbColor,sides:4,t0:t,t1:t+.109});
+          leaves(mid,t+.054,u*.81);
+          leaves(end,t+.109,u);
+          if(j%3===1) leaves(p,t,u*.61);
         }
       }
       return b.build();

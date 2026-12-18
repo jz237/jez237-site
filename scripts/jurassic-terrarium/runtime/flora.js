@@ -6,6 +6,8 @@ import {
   Group, Mesh, InstancedMesh, MeshStandardMaterial, MeshDepthMaterial, RGBADepthPacking, Matrix4, Quaternion, Vector3,
   Vector4, Vector2, Color, DoubleSide, InstancedBufferAttribute, DynamicDrawUsage, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter,
 } from 'three';
+import { barkDepth, barkSurface } from './bark.js';
+import { underFall } from './aquatic.js';
 import { pathAt } from './paths.js';
 import { ShaderChunk } from 'three';
 
@@ -22,11 +24,12 @@ import { frondAtlas, plantGeometry, vineGeometry, BASE_H } from './floragen.js';
 const UP = new Vector3(0, 1, 0);
 const _top = new Vector3();
 
+// Three converts hexadecimal swatches from sRGB on construction.
 const JUNGLE = {
-  grass: new Color(0x1c3614).convertSRGBToLinear(),
-  dry: new Color(0x3e4424).convertSRGBToLinear(),
-  foliage: new Color(0x2c4a22).convertSRGBToLinear(),
-  foliage2: new Color(0x3d5a26).convertSRGBToLinear(),
+  grass: new Color(0x325427),
+  dry: new Color(0x6a652f),
+  foliage: new Color(0x284c29),
+  foliage2: new Color(0x485e2a),
 };
 
 export class Flora {
@@ -279,9 +282,9 @@ export class Flora {
     while (want > 0 && tries++ < 20000) {
       const x = (rand() * 2 - 1) * (box.halfW - 0.2), z = (rand() * 2 - 1) * (box.halfD - 0.2);
       const w = water(x, z);
-      if (w < 0.05 || w > 0.45 || T.slope(x, z) > 0.5 || nearCabin(x, z, 0.2)) continue;
+      if (w < 0.05 || w > 0.36 || underFall(x,z,.045) || T.slope(x, z) > 0.5 || nearCabin(x, z, 0.2)) continue;
       if (!free(x, z, 0.03)) continue;
-      add('horsetail', x, z, 0.8 + rand() * 0.6, 0.03, 0);
+      add('horsetail', x, z, 0.55 + rand() * 0.54, 0.03, 0);
       want--;
     }
   }
@@ -406,8 +409,8 @@ export class Flora {
   // k: spring stiffness, i.e. how fast it swings back once released.
   // full-detail ferns within this distance of the camera (units), fading to the simpler version over the band
   static BRANCH_PUSHERS = 24;
-  static LOD_NEAR = 7.0;
-  static LOD_BAND = 3.0;
+  static LOD_NEAR = 2.65;
+  static LOD_BAND = 1.79;
 
   static MOTION = {
     fern: { flex: 0.48, give: 1.0, curve: 1.3, k: 70 },
@@ -542,7 +545,7 @@ attribute vec2 aBend;
     });
     if (this.relief && !vine && lod !== 'far') {
       m.bumpMap = this.relief;
-      m.bumpScale = 2.2;
+      m.bumpScale = 1.25;
     }
     if (vine) m.defines = { VINE: 1 };
     if (lod) m.defines = { ...(m.defines || {}), [lod === 'far' ? 'LOD_FAR' : 'LOD_NEAR']: 1 };
@@ -555,8 +558,9 @@ attribute vec2 aBend;
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec4 uViewClear;\nuniform vec4 uHeadClear;\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying vec3 vRoot;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
         .replace('#include <map_fragment>', `
+  float barkRise=0.;
   if (vTrunk > 0.5) {
-    // bark: the vertex colour is the albedo (brown, greening to moss towards the foot)
+    // jtTrunk
   } else {
     vec4 tx = texture2D(map, vMapUv);
     vec2 ts = vMapUv * vec2(textureSize(map, 0));
@@ -622,6 +626,7 @@ attribute vec2 aBend;
     vec3 V = normalize(cameraPosition - vFWorld);
     reflectedLight.indirectDiffuse += thru * uLightColor * pow(clamp(dot(V, -uLightDir), 0.0, 1.0), 3.0) * 0.06;
   }`);
+      if (!vine && !lod && kind !== 'horsetail' && kind !== 'redplant') barkSurface(sh);
     };
     m.customProgramCacheKey = () => `jt-flora-${kind}${vine ? '-vine' : ''}${lod ? '-' + lod : ''}`;
     return m;
@@ -634,6 +639,7 @@ attribute vec2 aBend;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\n' + this.head())
         .replace('#include <begin_vertex>', this.bendChunk(kind));
+      barkDepth(sh);
     };
     m.customProgramCacheKey = () => `jt-flora-depth-${kind}`;
     return m;
@@ -646,7 +652,8 @@ attribute vec2 aBend;
     if (this._lodN && this._lodSet) return;
     this._lodSet=true;
     const c = this.ctx.camera.position;
-    const near = Flora.LOD_NEAR, band = Flora.LOD_BAND;
+    const mobile = this.ctx.quality?.tier === 0;
+    const near = mobile?1.55:Flora.LOD_NEAR, band = mobile?1.13:Flora.LOD_BAND;
     for (const L of this.lods) {
       const a = L.farA.array;
       let changed = false, wantNear=false, wantFar=false;
