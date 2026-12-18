@@ -74,5 +74,24 @@
       "imageSha256": "1152eae6977abc3eafd907257e1e898e22d69a2b68fc5d7c81f7b8256751bbe2",
       "imageDHash": "e0c898b8ec6e6666"
     }
+  },
+  {
+    "id": "2026-12-18-lost-prog-album-lost-prog-album-moth-parliament-the-porcela",
+    "title": "Lost Prog Album: Moth Parliament — The Porcelain Navigator",
+    "tests": "; archive_slot=2026-12-18T12:20; concept=moth-parliament-porcelain-navigator-metamorphosis-sleeve; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Moth Parliament — The Porcelain Navigator; cover_artist_style: Patrick Woodroffe",
+    "prompt": "Create a richly detailed photograph of a physical fictional 1974 Italian symphonic progressive-rock LP, twelve-inch square sleeve resting diagonally on warm plum velvet, black vinyl halfway withdrawn to the right from its yellowed paper inner sleeve. Close oblique overhead framing; the complete front cover remains readable and occupies most of the image, with narrow margins and realistic sleeve thickness, soft afternoon sidelight, fine vinyl grooves, slight ring wear, rubbed edges, a small seam split and a faded lilac price sticker. Not a digital music screen, not an infographic, not multiple alternate covers.\nThe sleeve illustration is an entirely NEW meticulous jewel-like surreal fantasy painting about metamorphosis: a delicate porcelain navigator seated on an immense cracked ceramic nautilus, his cobalt-decorated white-glazed coat gradually transforming into a miniature harbor of luminous egg-shaped observatories. His slender porcelain hand becomes a branching coral compass, while moths with translucent map-like wings emerge from opened eggs in the foreground. A tiny sailing vessel crosses an amber puddle reflected inside a broken teacup; distant violet mountains curl into sleeping shell creatures below a deep emerald cosmic sky. Exceptional tiny painted details, luminous vermilion and turquoise glazes, rich miniature-like brushwork, convincing transformations connecting each object rather than random collage. Wondrous and contemplative, nonviolent. No recognizable existing album imagery, no prism, cow, burning handshake, flying pig, screaming face or green-gradient cover.\nOn the sleeve, large original elegant hand-drawn ivory lettering reads exactly \"MOTH PARLIAMENT\"; beneath, a smaller flowing copper cartouche reads exactly \"THE PORCELAIN NAVIGATOR\". On a modest bottom imprint: \"1974 • Lantern Snail Records • LSR 074\". The visible fictional record label repeats \"MOTH PARLIAMENT\" and \"SIDE ONE\" in readable type. All bands, labels and graphics invented. The cover painting must retain astonishing micro-detail while the surrounding record and sleeve materials look tangibly photographed. No artist names, watermarks, real brands or modern objects.",
+    "image": "images/2026-12-18-lost-prog-album-lost-prog-album-moth-parliament-the-porcela.jpg",
+    "thumb": "thumbs/2026-12-18-lost-prog-album-lost-prog-album-moth-parliament-the-porcela.webp",
+    "color": "#715948",
+    "date": "2026-12-18",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1448x1086",
+    "dedup": {
+      "conceptKey": "moth-parliament-porcelain-navigator-metamorphosis-sleeve",
+      "imageSha256": "d744a99cdfce6eae4d320e643913607e4374cca50613f22109201a7be3d49d84",
+      "imageDHash": "032a6b51173e6e73"
+    }
   }
 ]
