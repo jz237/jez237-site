@@ -231,7 +231,7 @@ export function flightPose(f, v, dt, rand) {
     const incline = -Math.atan2(v.y, Math.hypot(v.x, v.z));
     f.pitch = mix(f.pitch, clamp(0.72 * incline, -0.48, 0.51), 3.4, dt);
     f.eyeX = clamp(turn * 0.29, -0.21, 0.21);
-    f.eyeY = f.state === 'dive' ? -0.105 : f.pitch * 0.2;
+    f.eyeY = f.state === 'dive' ? -0.105 : -f.pitch * 0.2;
     f.flapT -= dt;
     f.glideT -= dt;
     if (f.glideT <= 0 && f.state === 'fly') {

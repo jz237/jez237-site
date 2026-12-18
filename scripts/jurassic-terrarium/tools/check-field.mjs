@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { MeshoptDecoder } from 'meshoptimizer';
 import './check-canopy.mjs';
+import './check-eyes.mjs';
 import { checkGrowth } from './check-growth.mjs';
 import { surfaceWorker } from './surface-worker.mjs';
 import { terrainWorker } from './terrain-worker.mjs';

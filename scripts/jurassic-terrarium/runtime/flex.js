@@ -136,7 +136,8 @@ export class Flex {
     const fast = 1 - Math.exp(-dt * (look ? 9.5 : 6) * response);
     const slow = 1 - Math.exp(-dt * (look ? 3.1 : 1.6) * response);
     this.eyeX = (this.gazeYaw - this.headYaw) * 0.47;
-    this.eyeY = (this.gazePitch - this.headPitch) * 0.33;
+    // A downward nod is positive pitch on the rig. Up is positive in the eye socket.
+    this.eyeY = (this.headPitch - this.gazePitch) * 0.33;
     this.headYaw += (this.gazeYaw - this.headYaw) * fast;
     this.headPitch += (this.gazePitch - this.headPitch) * fast;
     this.neckYaw += (this.gazeYaw - this.neckYaw) * slow;

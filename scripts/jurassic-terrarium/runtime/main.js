@@ -25,6 +25,7 @@ const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
 import { prepareCalf } from './growth.js';
 import { markings } from './individual.js';
+import { eyeShader, eyeUniforms, faceEyes } from './eyes.js';
 
 function dress(owner, index) {
   owner.model.traverse((o) => {
@@ -37,59 +38,13 @@ function dress(owner, index) {
     if(Number.isInteger(index)) markings(owner,index);
     owner.skinMesh = o;
     skinShader(o.material, owner.skinU, owner.mod.ctx.uniforms, { membrane: !!owner.sp.flyer });
-    owner.lidColour = o.geometry.userData.jtLid || (o.geometry.userData.jtLid = averageColour(o.material.map));
   });
   owner.model.traverse((o) => {
     if (!o.isSkinnedMesh || !/_eye$/.test(o.material?.name || '') || !o.geometry.userData.jtEye) return;
     if (!o.material.userData.jtOwn) (o.material = o.material.clone()), (o.material.userData.jtOwn = true);
-    owner.eyeU = eyeUniforms(owner.lidColour?.clone().multiplyScalar(0.8));
-    const sp = EYES[owner.sp.id];
-    if (sp) {
-      owner.eyeU.uIrisIn.value.setRGB(...sp.in);
-      owner.eyeU.uIrisOut.value.setRGB(...sp.out);
-      owner.eyeU.uPupil.value.set(sp.pupil[0], sp.pupil[1]);
-    }
+    owner.eyeU = eyeUniforms(owner.sp.id);
     eyeShader(o.material, owner.eyeU, owner.mod.ctx.uniforms);
   });
-}
-
-// lids and eyeballs: blinks (now and then a double), drowsy and shut lids, quick small saccades that lean
-// towards whatever the animal is watching
-function faceEyes(o, dt, { shut = 0 } = {}) {
-  const E = o.eyeU;
-  if (!E) return;
-  o._blinkT = (o._blinkT ?? 1 + rand() * 4) - dt;
-  if (o._blinkT <= 0) {
-    o._blinkPh = 0;
-    o._blinkT = rand() < 0.15 ? 0.3 : 2.5 + rand() * 5;
-  }
-  let b = shut;
-  if (o._blinkPh !== undefined) {
-    o._blinkPh += dt;
-    const p = o._blinkPh / 0.17;
-    if (p >= 1) o._blinkPh = undefined;
-    else b = Math.max(b, Math.sin(Math.PI * p));
-  }
-  E.uBlink.value += (b - E.uBlink.value) * Math.min(1, dt * (b > E.uBlink.value ? 40 : 14));
-  o._sacT = (o._sacT ?? 0) - dt;
-  if (o._sacT <= 0) {
-    o._sacT = 0.3 + rand() * 2.2;
-    o._eyeGoal = [MathUtils.clamp((rand() - 0.5) * 0.24 + (o._look?.yaw || 0) * 0.18, -0.22, 0.22), MathUtils.clamp((rand() - 0.5) * 0.12 + (o._look?.pitch || 0) * 0.3, -0.1, 0.1)];
-  }
-  const g = o._eyeGoal || [0, 0], e = E.uEyeRot.value, k = Math.min(1, dt * 30);
-  // During a change of focus, let the pupil lead the head, then center as the neck catches up.
-  const gaze = o.flex || o;
-  e.x += (MathUtils.clamp(g[0] * .56 + (gaze.eyeX || 0), -.23, .23) - e.x) * k;
-  e.y += (MathUtils.clamp(g[1] * .56 + (gaze.eyeY || 0), -.12, .12) - e.y) * k;
-  // the pupil opens in the dark and closes down in bright sun (slowly, as a real one does); wider for a
-  // moment when startled or hunting
-  const sp = EYES[o.sp.id];
-  if (sp) {
-    const env = o.mod.ctx.modules.life?.env || {};
-    const dark = Math.min(1, (env.night || 0) + (env.dusk || 0) * 0.5 + (o._inCave || 0)), want = Math.min(1, dark + (o.state === 'flee' || o.state === 'hunt' ? 0.45 : 0));
-    o._pupil = (o._pupil ?? want) + (want - (o._pupil ?? want)) * Math.min(1, dt * 0.8);
-    E.uPupil.value.set(MathUtils.lerp(sp.pupil[0], sp.pupil[2], o._pupil), MathUtils.lerp(sp.pupil[1], sp.pupil[3], o._pupil));
-  }
 }
 
 // the closest points of two 2D segments [ax, az, bx, bz]: [px, pz on the first, qx, qz on the second]
@@ -145,7 +100,7 @@ import { Wakes } from './wakes.js';
 import { Cinema } from './cinema.js';
 import { Rocks } from './rocks.js';
 import { Paths } from './paths.js';
-import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, averageColour, skinUniforms, skinShader, eyeShader, eyeUniforms, EYES, SCALES } from './skin.js';
+import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, skinUniforms, skinShader, SCALES } from './skin.js';
 import { BufferGeometry as BG3, BufferAttribute as BA3, DoubleSide as DS3 } from 'three';
 
 // One terrarium unit is 5.5 m: the 18 x 8 unit floor is a 100 x 44 m valley. Like a museum diorama,
@@ -658,7 +613,7 @@ class Dino {
     shut = Math.max(shut, (this._calm || 0) * 0.55);
     // eyes narrowed against a strong wind, and a little against the rain
     shut = Math.max(shut, MathUtils.smoothstep(this.windS || 0, 0.5, 1.6) * 0.5, (env.rain || 0) * (this.state === 'shelter' ? 0.1 : 0.25));
-    faceEyes(this, dt, { shut });
+    faceEyes(this, dt, rand, shut);
     if (this.saliva) this.saliva.update(dt, this.currentName === 'roar', mod.ctx.camera.position, this.model.scale.x, { x: Math.sin(this.heading), z: Math.cos(this.heading) });
   }
 
@@ -2577,7 +2532,7 @@ class Flyer {
       this.perchPose(this.perch.fold);
       if (this.state === 'perch') this.preen(dt);
     }
-    faceEyes(this, dt, { shut: this.state === 'perch' && (env?.night || 0) > 0.6 ? 0.8 : 0 });
+    faceEyes(this, dt, rand, this.state === 'perch' && (env?.night || 0) > 0.6 ? 0.88 : 0);
     if (rand() < dt * 0.015) this.mod.voice.play('croak', this.root.position);
   }
 }

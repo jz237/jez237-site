@@ -648,6 +648,9 @@ try {
         }
         if (D.leg === 1) {
           pass = true;
+          const film=bird.eyeU.uFilm.value;
+          if (held && film !== 0) throw Error('A held offer triggered water protection');
+          if (!held && D.u>.32 && D.u<.54 && film<.99) throw Error('Uncovered eyes at water contact');
           m.weather.vert(bird, bird.skinMesh.geometry.userData.jtSkin.snoutIdx, tip);
           if (tip.y < W.level + 0.008) dipped = true;
           for (const side of bird._wf.sides) {
@@ -665,6 +668,7 @@ try {
       const missed = mode === 'moved' && moved && !item.gone && !bird?.fishHold;
       if (!item.gone) feed.finish(item);
       for (let i = 0; i < 115; i++) tick();
+      if (bird?.eyeU.uFilm.value) throw Error('Inner eyelid stayed shut after takeoff');
       outcomes.push({ pass, clear, picked, gripOK, dipped, missed, clean: !bird?.fish.visible && !feed.foods.includes(item) });
     }
     return outcomes;
