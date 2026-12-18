@@ -15,7 +15,14 @@ export const recordings = {
       ],
     },
   },
-  canopy: { file: 'canopy-c16aeaab7.mp3' },
+  canopy: {
+    file: 'canopy-5f64b8b35.mp3',
+    // Each loop has extra material on both sides for decoder padding.
+    clips: {
+      canopy: [[220, 16250]],
+      leaves: [[16830, 9510]],
+    },
+  },
   marsh: { file: 'marsh-a42d5e82b.mp3' },
   stream: { file: 'stream-7613fcc50.mp3' },
   calls: {

@@ -26,11 +26,11 @@ Open the demo over HTTP. Use `?seed=91` for comparisons and a fresh browser prof
 
 ## Sound
 
-The bundled ElevenLabs sound effects play through Web Audio. The public page needs no credentials or generation service. Filenames in `audio/` are versioned. `runtime/recordings.js` maps each cue to start and duration in milliseconds in its decoded MP3. Keep a short silent guard around each take. Check the decoded loop boundary when replacing continuous recordings.
+The bundled ElevenLabs sound effects play through Web Audio. The public page needs no credentials or generation service. Filenames in `audio/` are versioned. `runtime/recordings.js` maps each cue to start and duration in milliseconds in its decoded MP3. Keep a short silent guard around each one-shot effect. The canopy file contains two loops. Include a little extra material from the opposite end on each side of each loop before encoding. Check both decoded boundaries after changing the recording or its cue points.
 
 - `voice.js` handles distance, stereo direction, per-animal pitch, alternative takes and limits on overlapping sounds. Long calls follow the head. Footsteps use the actual contact, terrain and current camera.
 - `sound-library.js` loads each recording once needed. The stream, calls and movement load after audio starts, with the daytime canopy or night marsh as needed. Weather recordings load on demand. Failed requests retry with a delay.
-- `ambience.js` fades between habitats and replaces synthetic layers after their recordings decode. `storm.js` combines a lightning strike's events into one delayed roll.
+- `ambience.js` fades between habitats and replaces synthetic layers after their recordings decode. The steady forest and moving leaves share one buffer. The wind field at six groves controls the leaf volume, stereo position and playback speed. `storm.js` combines a lightning strike's events into one delayed roll.
 - `levels.js` stores mixer values locally. On desktop, open Sound mix beside the speaker. Click the speaker beside Footsteps and reload. Check that feeding, calls and weather still work, then restore the previous level with a second click. Reset restores the default balance. The main speaker controls and remembers mute independently. Use `?mute=1` for a silent start.
 
 The desktop life test runs `tools/check-sound.mjs`. It decodes all seven recordings and checks seams, footstep limits, stereo positioning, listener distance, storm timing and mute. Listen through an ordinary session too. A distant step should stay silent even when many animals are moving.

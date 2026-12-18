@@ -46,7 +46,23 @@ export async function checkSound(page) {
     const lengths = Object.values(lib.buffers).map((b) => b.duration);
     if (lengths.some((t) => t <= 5 || !Number.isFinite(t))) throw new Error('Short audio file');
     const overlaps = [];
-    for (const name of ['canopy', 'stream', 'marsh', 'rain']) {
+    // The air and the moving leaves share a download but play different
+    // sections. Check the actual Web Audio loop boundaries on this device.
+    const { canopy, leaves } = m.ambience.loops;
+    if (!canopy || !leaves || leaves.src.buffer !== canopy.src.buffer || canopy.src.loopEnd > leaves.src.loopStart)
+      throw new Error('Missing independent forest layers');
+    for (const { src } of [canopy, leaves]) {
+      const b = src.buffer;
+      const first = Math.round(src.loopStart * b.sampleRate);
+      const end = Math.round(src.loopEnd * b.sampleRate);
+      if (!src.loop || first <= 0 || end - first < 8 * b.sampleRate || end >= b.length)
+        throw new Error('Invalid forest loop range');
+      for (let i = 0; i < b.numberOfChannels; i++) {
+        const a = b.getChannelData(i);
+        overlaps.push(Math.abs(a[first] - a[end - 1]));
+      }
+    }
+    for (const name of ['stream', 'marsh', 'rain']) {
       const b = lib.get(name);
       for (let i = 0; i < b.numberOfChannels; i++) {
         const a = b.getChannelData(i);
