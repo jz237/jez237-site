@@ -229,6 +229,29 @@ export function steer(d, want, dt, hunting) {
   return { angle: want + d._avoid, room: d._yield };
 }
 
+// A curved stride can leave the shortened A* segment alongside a trunk.
+// Rejoin it slightly ahead of the hip before trying to turn past the
+// far corner. Never cut a blocked cell to get back to the route.
+function rejoin(d, goal) {
+  const start = d.path[d.pathIdx - 1];
+  if (!start || d._trailWalk || d.sp.id !== 'triceratops') return;
+  const p = d.pos, L = d.layer;
+  if (L.lineClear(p.x, p.z, goal.x, goal.z, Infinity)) return;
+  const dx = goal.x - start.x,
+    dz = goal.z - start.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.26) return;
+  const near = ((p.x - start.x) * dx + (p.z - start.z) * dz) / len;
+  for (let lead = 0.28; lead >= -0.025; lead -= 0.06) {
+    const t = clamp((near + lead) / len, 0, 1);
+    const x = start.x + dx * t,
+      z = start.z + dz * t;
+    if (!L.walkable(x, z) || (x - p.x) ** 2 + (z - p.z) ** 2 < 0.025 ** 2) continue;
+    if (d._edgeCell == null && !L.lineClear(p.x, p.z, x, z, Infinity)) continue;
+    return { x, z, h: Math.atan2(dx, dz) };
+  }
+}
+
 // Blend into and out of the planted part of a stride. Keep taking short steps
 // through a tight turn even when the hips have very little forward travel.
 export function advance(d, dt, route, v, remaining, hunting) {
@@ -258,19 +281,20 @@ export function advance(d, dt, route, v, remaining, hunting) {
   const resting = !!d.then && d.bedTrip === d.then;
   const waypoint = d.path?.[d.pathIdx];
   const range = waypoint ? Math.hypot(waypoint.x - p.x, waypoint.z - p.z) : Infinity;
+  const recovery = waypoint && !hunting && (d._prog?.t > 0.42 || d._prog?.tries || d._edgeCell != null) && rejoin(d, waypoint);
   const committed =
     waypoint &&
     !d._trailWalk &&
     (range < Math.min(0.37, d.length * 0.31) || d._prog?.t > 0.61 || d._prog?.tries > 0 || d._heldCorner > 0 || remaining < 0.34) &&
     d.layer.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity);
-  const aiming = resting || d._edgeCell != null || committed;
+  const aiming = !!recovery || resting || d._edgeCell != null || committed;
   if (aiming || (waypoint && d.layer.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity))) d.supportUntil = d.mod.clock + 0.32;
   const next = d.path?.[d.pathIdx + 1];
   // Step across short inside corners before turning onto the next stretch.
   // The nearest viable footfall can be beside the hips, even behind them.
   const side = committed && next && range < Math.min(0.24, 0.15 * d.length) &&
     !d.layer.lineClear(p.x, p.z, next.x, next.z, Infinity);
-  const aligned = side
+  const aligned = recovery ? recovery.h : side
     ? Math.atan2(next.x - waypoint.x, next.z - waypoint.z)
     : committed
       ? Math.atan2(waypoint.x - p.x, waypoint.z - p.z)
@@ -348,12 +372,15 @@ export function advance(d, dt, route, v, remaining, hunting) {
   let speed = clamp(d.speed + d._drive * dt, 0, Math.max(d.speed, maxSpeed));
   if (bankRoom < 0.25) speed = Math.max(0, Math.min(speed, d.speed - brake * dt * 1.21));
   if (Math.abs(target - d.speed) < 0.006 && Math.abs(d._drive) < 0.015) speed = target;
-  if ((side || shuffle) && !holding && dt > 0) {
+  if (recovery && !holding && dt > 0) {
+    speed = Math.min(Math.hypot(recovery.x - p.x, recovery.z - p.z) / dt, 0.179, Math.max(0.135, speed));
+  } else if ((side || shuffle) && !holding && dt > 0) {
     speed = Math.min(range / dt, shuffle ? 0.201 : 0.135, Math.max(shuffle ? 0.155 : 0.071, speed));
   }
   const stride = d.heading - yaw * 0.5;
-  const h = side || shuffle
-      ? Math.atan2(waypoint.x - p.x, waypoint.z - p.z)
+  const stepPoint = recovery || ((side || shuffle) && waypoint);
+  const h = stepPoint
+      ? Math.atan2(stepPoint.x - p.x, stepPoint.z - p.z)
       : d.aisle?.until > d.mod.clock
         ? stride + clamp(wrap(aligned - stride), -0.6, 0.6)
         : stride,
