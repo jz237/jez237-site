@@ -431,6 +431,7 @@ class Dino {
   }
 
   goTo(x, z, then = null, gait = 'walk') {
+    if (this._emerging > 0) return false;
     if (!this.clearOfGlass(x, z) && !this.parent) {
       const g = this.insideGoal(x, z), o = this.layer.nearestOpen(g.x, g.z);
       if (o) (x = o.x), (z = o.z);
@@ -812,6 +813,7 @@ class Dino {
   }
 
   oneShot(name, fade = 0.4) {
+    if (this._emerging > 0) return false;
     const a = this.actions[name];
     if (!a) return false;
     if(name==='graze' && !this._eating && !this._forage) {
@@ -892,6 +894,9 @@ class Dino {
       this.windV = mod.weather.windAt(this.pos.x, this.pos.z, 0.3);
       this.windS = Math.hypot(this.windV.x, this.windV.z);
     }
+    // A hatchling needs its feet under it before it can follow, bolt or
+    // bed down. It still feels the weather, looks around and hears alarms.
+    if(this._emerging > 0) return this.finish(dt);
     // a lightning strike close by: flinch and run from it
     const bolt = mod.bolt;
     if (bolt && bolt.t > (this.lastBolt || 0) && this.state !== 'sleep') {
@@ -1327,7 +1332,7 @@ class Dino {
     this._firstStep=false;
     if(this._emerging>0 && this._emerging<1.64 && this.state==='idle') {
       const t=this._emerging;
-      const pace=MathUtils.smoothstep(1.64-t,0,.33)*MathUtils.smoothstep(t,.08,.35)*1.11;
+      const pace=MathUtils.smoothstep(1.64-t,0,.33)*MathUtils.smoothstep(t,.08,.35)*1.11*(this.mind?.pace || 1);
       this._firstStep=pace>.015;
       this.speed=this.clipSpeed('walk')*pace;
       this.pos.x+=Math.sin(this.heading)*this.speed*dt;
@@ -2707,18 +2712,13 @@ class Dinosaurs {
     if (rig) rig.limits.minRadius = 0.9;
     this.load().catch((e) => {
       console.error('[dinosaurs] load failed', e);
-      const el=document.getElementById('fatal');
-      el.innerHTML='The habitat could not finish loading. <a href="?quality=low" style="color:#ffd98a">Try Performance mode</a>';
-      el.style.display='block';
-      el.style.pointerEvents='auto';
-      window.__wgHold = 0;
+      window.__jtFailure('scene');
     });
   }
 
   async load() {
     performance.mark('jt-habitat');
-    const status=document.querySelector('.veil-sub');
-    if(status) status.textContent='Gathering the herd…';
+    window.__jtStep(.57,'Gathering the herd…');
     const boot=window.__jtBoot || {base:'models/'};
     const compact=new URL('models/light/',document.baseURI);
     const source=new URL(boot.base,document.baseURI);
@@ -2822,6 +2822,12 @@ class Dinosaurs {
     };
     const pending=loadMore();
     await Promise.all(opening);
+    // If both opening downloads failed, allow the other animals to arrive
+    // before revealing the scene. An empty exhibit should offer a retry.
+    if(!this.dinos.length) {
+      await pending;
+      if(!this.dinos.length) return window.__jtFailure('animals');
+    }
     // the herd's first Triceratops guards the nest until the eggs have hatched
     const mother = this.dinos.find((d) => d.sp.id === 'triceratops');
     if (this.nest?.site && mother) {
@@ -2829,6 +2835,12 @@ class Dinosaurs {
       mother.guarding = this.nest;
       this.family = new Family(this,params,rand);
       this.family.restore();
+    } else if(this.nest?.site) {
+      // Keep the clearing and its footprint, but no phantom hatch sequence
+      // if neither Triceratops model could be decoded.
+      for(const egg of this.nest.eggs) egg.mesh.removeFromParent();
+      this.nest.eggs.length=0;
+      this.nest.done=true;
     }
     this.ready = true;
     this.guide = new Guide(this, SPECIES);
@@ -2839,23 +2851,19 @@ class Dinosaurs {
     this.ecology = new Ecology(this,rand);
     this.ecology.update(0,this.env());
     if (params.has('debug')) debugPanel(this.ctx, this);
-    if(status) status.textContent='Lighting the valley…';
+    window.__jtStep(.79,'Lighting the valley…');
     await shaders;
     performance.mark('jt-unveil');
     if(this.releasePasses) requestAnimationFrame(()=>requestAnimationFrame(()=>{
       this.releasePasses();
       this.releasePasses=null;
     }));
+    if(!window.__jtStep(.92)) return;
     window.__wgHold=0;
     await pending;
     this.loadDone=true;
     this.guide.render();
     performance.mark('jt-cast');
-    if(!this.dinos.length) {
-      const el=document.getElementById('fatal');
-      el.textContent='The animals could not load. Check your connection and refresh to try again.';
-      el.style.display='block';
-    }
   }
 
   beforeRender(dt) {
@@ -3184,7 +3192,9 @@ class Dinosaurs {
         const freeA = room(a,-1), freeB = room(b,1);
         // A passing animal yields to a bedded neighbour before displacing
         // it. Keep the normal separation rule when both are waking up.
-        const share = a.state==='sleep' && b.state!=='sleep' && freeB ? 0
+        const share = a._emerging > 0 ? 0
+          : b._emerging > 0 ? 1
+          : a.state==='sleep' && b.state!=='sleep' && freeB ? 0
           : b.state==='sleep' && a.state!=='sleep' && freeA ? 1
           : freeA === freeB ? ka : freeA ? Math.min(1, ka * 2) : Math.max(0, 1 - kb * 2);
         const correction = (freeA || freeB ? over : over * .18) * (a.parent || b.parent ? .82 : .64);

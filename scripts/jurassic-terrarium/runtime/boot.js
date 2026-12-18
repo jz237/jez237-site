@@ -2,6 +2,67 @@
 // It owns no renderer. The terrain worker and the first network transfers can start
 // while the browser parses Three and the physics code.
 (() => {
+  // Milestones are tied to actual work. No timer or speculative transfer percentage.
+  const byId=id=>document.getElementById(id);
+  let failed=false;
+  const lighterUrl=()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('quality','low');
+    url.searchParams.set('skins','1024');
+    return url.href;
+  };
+  // Keep a slow download alive. An optional lighter restart is available
+  // even when the module itself has not arrived or the GPU is still warming.
+  const slow=setTimeout(()=>{
+    const panel=document.querySelector('#veil .veil-inner');
+    if(!panel || document.body.classList.contains('ready') || failed) return;
+    const link=document.createElement('a');
+    link.href=lighterUrl();
+    link.textContent=link.href===location.href ? 'Reload the terrarium' : 'Restart in Performance mode';
+    panel.append(link);
+  },14000);
+  window.__jtStep=(portion,caption)=>{
+    if(failed) return;
+    const veil=byId('veil');
+    veil.style.setProperty('--jt-step',String(portion));
+    if(caption) veil.querySelector('.veil-sub').textContent=caption;
+    return true;
+  };
+  window.__jtArrived=()=>{
+    if(failed) return;
+    clearTimeout(slow);
+    byId('veil').inert=true;
+    window.__jtStep(1);
+    byId('ui').inert=false;
+    byId('veil').setAttribute('aria-hidden','true');
+  };
+  window.__jtFailure=reason=>{
+    if(failed) return;
+    failed=true;
+    clearTimeout(slow);
+    window.__wgHold=1;
+    byId('ui').inert=true;
+    byId('ui').hidden=true;
+    byId('veil').style.display='none';
+    const el=byId('fatal');
+    const [title,hint]=({
+      graphics:['WebGL 2 is unavailable','Jurassic Terrarium needs WebGL 2. Close other 3D tabs and restart your browser, or try another browser with graphics acceleration enabled.'],
+      lost:['The 3D view stopped','The browser lost its graphics connection. Performance mode uses smaller textures and less memory.'],
+      animals:['The animals couldn’t load','Check your connection and try again.'],
+      scene:['The valley couldn’t open','Check your connection and try again. Performance mode uses less memory.']
+    })[reason];
+    const heading=document.createElement('h2');
+    heading.textContent=title;
+    const lighter=document.createElement('a'),retry=document.createElement('button');
+    lighter.href=lighterUrl();
+    lighter.textContent='Use Performance mode';
+    retry.type='button';
+    retry.textContent='Reload';
+    retry.onclick=()=>location.reload();
+    el.append(heading,hint,document.createElement('br'),lighter,retry);
+    el.style.display='block';
+    lighter.focus();
+  };
   const params=new URLSearchParams(location.search);
   const modes={performance:'low',balanced:'medium',ultra:'high',low:'low',medium:'medium',high:'high'};
   let selected=params.get('quality');

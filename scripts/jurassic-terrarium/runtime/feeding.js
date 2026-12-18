@@ -535,7 +535,7 @@ export class Feeding {
         // calves dart in for a mouthful while the grown-ups eat, then scamper back to their mother
         if (f.kind === 'ferns' && f.eaters.some((e) => !e.parent && e._eating === 'ferns')) {
           for (const c of this.mod.walkers || []) {
-            if (!c.parent || c._stealT > 0 || c.swimming || !/idle|walk/.test(c.state) || Math.random() > 0.3) continue;
+            if (!c.parent || c._emerging > 0 || c._stealT > 0 || c.swimming || !/idle|walk/.test(c.state) || Math.random() > 0.3) continue;
             if (Math.hypot(c.pos.x - f.p.x, c.pos.z - f.p.z) > 3) continue;
             c._stealT = 12;
             this.approach(c, f, 0.12, () => {

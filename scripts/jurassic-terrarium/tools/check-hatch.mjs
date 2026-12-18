@@ -24,7 +24,7 @@ export function checkHatch() {
     const t = Math.max(-0.5 * l.len, Math.min(0.5 * l.len, (x - l.x) * l.dx + (z - l.z) * l.dz));
     if (Math.hypot(l.x + t * l.dx - x, l.z + t * l.dz - z) < 0.336 + l.width) throw Error('fallen log across the nest');
   }
-  const stages = n.eggs.map(() => ({ cracked: false, folded: false, stood: false, walked: false }));
+  const stages = n.eggs.map(() => ({ cracked: false, folded: false, stood: false, walked: false, held: false }));
   const target = n.eggs.at(-1).at + 2.74;
   while (n.t < target) {
     m.update(1 / 30);
@@ -37,6 +37,23 @@ export function checkHatch() {
         state = stages[i];
       if (!e.done) state.cracked ||= e.fissure.visible && e.fissure.geometry.drawRange.count > 38;
       if (d && age < 0.21) state.folded ||= d.grow < 0.31;
+      if (d && age > 0.12 && age < 0.18 && !state.held) {
+        // One tick with the parent resting, one fleeing, and one direct tap.
+        // Each calf must be able to finish standing before reacting.
+        const update = d.update;
+        d.update = function (dt, env) {
+          const previous = d.parent.state;
+          try {
+            if (i === 2) m.touch.poke(d, d.root.position);
+            else d.parent.state = i === 0 ? 'sleep' : 'flee';
+            update.call(d, dt, env);
+            state.held = d.state === 'idle' && d._emerging > 0;
+          } finally {
+            d.parent.state = previous;
+            delete d.update;
+          }
+        };
+      }
       if (d && age > 1) {
         const feet = d.feet.legs.filter((leg) => {
           leg.contact.getWorldPosition(p);

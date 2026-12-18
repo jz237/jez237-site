@@ -1,11 +1,9 @@
 // Builds demos/jurassic-terrarium/index.html from the original Weatherglass page.
 //
 // Weatherglass is a single minified file, so every change is an exact-string patch that must
-// match once; the build fails loudly if the source ever changes under it. The patches only:
-//   - rename the page and its loading veil,
-//   - let a later module script join the simulation (window.__wg.addModule),
-//   - hold the loading veil until the dinosaurs have loaded (window.__wgHold),
-//   - load dinos.js after the main bundle.
+// match once. The transforms add the habitat, lighting and weather, prepare
+// the workers and connect the dinosaur module to the existing render loop.
+import { entrance, entranceStyle } from './entrance.mjs';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { skylight } from './skylight.mjs';
 import { fronts } from './fronts.mjs';
@@ -45,25 +43,22 @@ patch(
 );
 patch(
   '<div class="veil-title">Weatherglass</div><div class="veil-sub">sealing the atmosphere…</div>',
-  '<div class="veil-title">Jurassic Terrarium</div><div class="veil-sub">hatching the Mesozoic…</div>',
-  'veil',
+  entrance,
+  'illustrated opening',
 );
-// When the browser will not give us WebGL 2 at all (most often Chrome blocking it on the page after the
-// GPU ran out of memory on an earlier visit), phones and tablets say so in plain words, with what to do,
-// instead of three.js's raw "Error creating WebGL context". Desktop and other errors keep the plain message.
+patch('<div id="ui"></div>', '<div id="ui" inert></div>', 'disable controls until the first frame');
+patch('<div id="fatal"></div>', '<div id="fatal" role="alert"></div>', 'announce startup failures');
 patch(
   't.textContent="Weatherglass could not start: "+r.message',
-  '(/WebGL/.test(r.message)&&window.__jtNoGL&&window.__jtNoGL(t)||(t.textContent="Jurassic Terrarium could not start: "+r.message))',
-  'fatal message',
+  'window.__jtFailure(/WebGL/.test(r.message)?"graphics":"scene")',
+  'startup recovery',
 );
-// A lost WebGL context used to reload the page as soon as the browser restored it. When the loss came
-// from running out of graphics memory, the reload ran out again: a loop that ends with Chrome blocking
-// WebGL on the page. Now, on phones and tablets only, the page stops and offers a reload or a lighter reload
-// (low quality, small skins). Desktop keeps the old reload-on-restore unchanged.
+// A lost WebGL context may indicate memory pressure. Automatically reloading
+// with the same settings can keep crashing until the browser blocks WebGL.
 patch(
   'r.addEventListener("webglcontextlost",T=>{T.preventDefault()},!1),r.addEventListener("webglcontextrestored",()=>location.reload(),!1)',
-  'r.addEventListener("webglcontextlost",T=>{T.preventDefault(),t.mobile&&window.__jtLost&&window.__jtLost()},!1),r.addEventListener("webglcontextrestored",()=>{t.mobile||location.reload()},!1)',
-  'no reload loop on context loss',
+  'r.addEventListener("webglcontextlost",T=>{T.preventDefault(),window.__jtFailure("lost")},!1)',
+  'offer a lighter reload after context loss',
 );
 
 // On-screen names: the HUD title, the brass plaque on the case, and the coach-mark storage key.
@@ -278,26 +273,6 @@ if (!process.env.JT_TALL) {
   patch('n.preset(ki.get("cam")||"hero",!0)', 'n.preset(ki.get("cam")||"front",!0)', 'default view');
 }
 
-// The messages shown when WebGL 2 is unavailable or the context is lost (see the patches above). The
-// lighter link reloads with ?quality=low&skins=1024: the low tier and 1024 px dinosaur skins.
-const GL_HELP =
-  '<script>(function(){' +
-  'function lite(){var u=new URL(location.href);u.searchParams.set("quality","low");u.searchParams.set("skins","1024");return u.href}' +
-  'var B="display:inline-block;margin:12px 10px 0 0;padding:8px 14px;border-radius:8px;border:1px solid #ffd98a;color:#ffd98a;background:none;font:inherit;text-decoration:none;cursor:pointer";' +
-  'function show(el,html){var v=document.getElementById("veil");v&&(v.style.display="none");el.innerHTML=html;el.style.width="min(420px,calc(100vw - 32px))";el.style.display="block";el.style.pointerEvents="auto"}' +
-  'var M=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||typeof matchMedia=="function"&&matchMedia("(pointer: coarse)").matches&&navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900;' +
-  'window.__jtNoGL=function(el){if(!M)return!1;show(el,' +
-  '"<b>3D graphics are switched off in this browser right now.</b><br>' +
-  'Jurassic Terrarium needs WebGL 2. Browsers turn it off for a page after it runs out of graphics memory. ' +
-  'Close the browser completely (on a phone, swipe it away from recent apps), open it again and reload, or try another browser.<br>' +
-  '<a style=\\""+B+"\\" href=\\""+lite()+"\\">Reload the lighter version</a>");return!0};' +
-  'window.__jtLost=function(){var el=document.getElementById("fatal");el&&show(el,' +
-  '"<b>The 3D view stopped: the graphics chip ran out of memory.</b><br>' +
-  'The lighter version uses smaller dinosaur skins and less detail.<br>' +
-  '<a style=\\""+B+"\\" href=\\""+lite()+"\\">Reload the lighter version</a>' +
-  '<a style=\\""+B+"\\" href=\\"javascript:location.reload()\\">Reload</a>")}' +
-  '})()</script>';
-
 // The trail crosses the outflow diagonally. Round the eroded lips of the
 // banks into a broad shallow ford so the path, feet, river and visible mesh
 // agree. Runs after the channel and lake cuts, in both worker and fallback.
@@ -316,7 +291,7 @@ patch(
 // Hold the veil while dinos.js loads its models. The hold is set before the bundle runs.
 patch(
   '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
-  '<link rel="icon" href="favicon.svg" type="image/svg+xml"><script>window.__wgHold=1</script>' + GL_HELP,
+  '<link rel="icon" href="favicon.svg" type="image/svg+xml"><script>window.__wgHold=1</script>',
   'hold flag',
 );
 patch(
@@ -340,7 +315,7 @@ patch(
 );
 patch(
   '_===2&&(document.body.classList.add("ready"),S.ready=!0)',
-  '_>=2&&!S.ready&&!(window.__wgHold>0)&&(document.body.classList.add("ready"),S.ready=!0)',
+  '_>=2&&!S.ready&&!(window.__wgHold>0)&&(window.__jtArrived(),document.body.classList.add("ready"),S.ready=!0)',
   'ready gate',
 );
 
@@ -358,7 +333,6 @@ patch(
 patch('transition:opacity 1.4s ease .2s,visibility 0s linear 1.6s}body.ready #veil{opacity:0;visibility:hidden}',
       'transition:opacity .28s ease,visibility 0s linear .28s}body.ready #veil{opacity:0;visibility:hidden;pointer-events:none}',
       'release input on first usable frame');
-patch('class="veil-sub">hatching the Mesozoic…','class="veil-sub" role="status">Shaping the valley…','initial loading message');
 // Parse the two bundles and prepare the height grid concurrently. Only start the scene
 // loop after the dinosaur lighting and the first animal are present. A first draw without
 // those lights would compile every lit shader twice, even behind the loading screen.
@@ -368,7 +342,7 @@ writeFileSync(join(outDir,'terrain.worker.js'),worker);
 // Start the noise volume and foliage together with terrain. Both become
 // available during graphics setup, before the corresponding materials load.
 patch('const p=new La(u,r,r,r);', 'return jtVolume(u,r)}function jtVolume(u,r){const p=new La(u,r,r,r);', 'separate cloud upload');
-patch('f.moduleObjects={};for(const[T,R]of ud)', 'f.moduleObjects={};window.__jtPixels=await window.__jtSky;delete window.__jtSky;for(const[T,R]of ud)', 'overlap sky and reflection setup');
+patch('f.moduleObjects={};for(const[T,R]of ud)', 'window.__jtStep(.34,"Growing the forest…");f.moduleObjects={};window.__jtPixels=await window.__jtSky;delete window.__jtSky;for(const[T,R]of ud)', 'overlap sky and reflection setup');
 patch('this.shared={uNoise:{value:yz(e.pick(48,64,64))}}', 'const jtSize=e.pick(48,64,64),jtBytes=window.__jtPixels;delete window.__jtPixels;this.shared={uNoise:{value:jtBytes?.length===jtSize**3*4?jtVolume(jtBytes,jtSize):yz(jtSize)}}', 'use the matching cloud tier');
 const surface = surfaceWorker(html);
 const surfaceHash=createHash('sha256').update(surface).digest('hex').slice(0,12);
@@ -400,7 +374,10 @@ patch('t.sample(R),x(z),m(z),','if(document.hidden||window.__wgHold>0)return;t.s
 // dinos.js is versioned by its content: the page itself is always fetched fresh but dinos.js may be cached
 // for hours, and a new page with an old runtime (or the reverse) can fail to boot. (Build the runtime first.)
 const runtimeV = createHash('md5').update(readFileSync(join(outDir, 'dinos.js'))).digest('hex').slice(0, 10);
-patch('</head>', `<link rel="modulepreload" href="dinos.js?v=${runtimeV}"><script>${startup}</script></head>`,'boot assets');
+// The packaged base page has its meta description and styles at the start
+// of the body. Close the head after them, keeping the preloads early.
+patch('<canvas id="scene">', `${entranceStyle}</head><body><canvas id="scene">`,'opening styles');
+patch('</head><body>\n', `<link rel="modulepreload" href="dinos.js?v=${runtimeV}"><script>${startup}</script>`,'boot assets');
 patch('try{dL()}catch(r){', `try{await dL();await import("./dinos.js?v=${runtimeV}")}catch(r){`,'await scene');
 
 writeFileSync(join(outDir, 'index.html'), html);

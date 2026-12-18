@@ -71,9 +71,30 @@ const status = () =>
     };
   });
 try {
+  await page.addInitScript(() => {
+    window.openingStages = [];
+    new MutationObserver(() => {
+      const status = document.querySelector('#veil [role=status]');
+      if (status && status.textContent !== window.openingStages.at(-1)) window.openingStages.push(status.textContent);
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.goto(origin + '/?quality=low&view=valley&paused');
   await ready();
   assert.equal((await status()).count, 9);
+  const arrival = await page.evaluate(() => {
+    const screen = document.querySelector('#veil');
+    return {
+      stages: window.openingStages,
+      hidden: screen.inert && screen.getAttribute('aria-hidden') === 'true',
+      interactive: !document.querySelector('#ui').inert,
+      complete: screen.style.getPropertyValue('--jt-step') === '1',
+    };
+  });
+  assert.deepEqual(arrival, {
+    stages: ['Shaping the valley…', 'Growing the forest…', 'Gathering the herd…', 'Lighting the valley…'],
+    hidden: true, interactive: true, complete: true,
+  });
+  console.log('Opening milestones and input handoff passed.');
   const surfaces = () =>
     page.evaluate(() => {
       const { ctx, flora } = window.__dinos;
@@ -845,6 +866,18 @@ try {
   assert.ok(routes.clear && routes.blocked, 'A diagonal crossed a blocked corner');
   for (const trip of routes.result) assert.ok(trip.arrived && trip.worst < 2 && trip.left < 0.118, JSON.stringify(trip));
   console.log('Blocked diagonals, forest, log and ford routes passed.', routes.result);
+  const recovery = await page.evaluate(() => {
+    // Exercise the real loss listener, even on runners without WEBGL_lose_context.
+    document.querySelector('#scene').dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    const link = document.querySelector('#fatal a');
+    const params = new URL(link.href).searchParams;
+    return [
+      document.activeElement === link, document.querySelector('#ui').inert, params.get('quality'),
+      params.get('skins'), params.get('seed'), params.get('hatch'), params.has('paused'),
+    ];
+  });
+  assert.deepEqual(recovery, [true, true, 'low', '1024', '91', '12', true]);
+  console.log('Context loss, focus and a lighter retry with the same habitat passed.');
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {
