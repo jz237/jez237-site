@@ -56,7 +56,11 @@ export function activity(d) {
     if (d.state === 'perch' && d.perch.act?.kind === 'preen') return 'Preening';
     if (d.state === 'fly' && d.flapW < 0.15) return 'Gliding';
   }
-  if (d._eating) return 'Feeding';
+  if (d._eating) return d._scavenge ? 'Scavenging' : 'Feeding';
+  if (d.state === 'hunt') return d.search?.lost ? 'Searching' : d._stalk ? 'Stalking' : 'Chasing';
+  if (d.state === 'standoff' && d.rally) return 'Backing up the herd';
+  if (d.rally && d.state === 'walk') return 'Closing ranks';
+  if (d.mind?.intent && ['walk', 'idle', 'oneshot', 'turn'].includes(d.state)) return d.mind.intent;
   if (d.perf?.kind && ACTIONS[d.perf.kind]) return ACTIONS[d.perf.kind];
   if (d.swimming) return 'Swimming';
   if (d.state === 'idle' && d.guarding) return 'Watching the nest';
@@ -298,6 +302,25 @@ export class Guide {
       if (d === this.mod.mother && family?.young.length)
         text += ' · Young include ' + family.young.map((y) => y.displayName).join(', ');
     }
+    if (!d.isNest && d.mind) {
+      const b = d.mind;
+      const traits = [b.trait];
+      if (b.leader === d && !d.guarding) traits.push('Herd leader');
+      else if (d.guarding) traits.push('Nest guardian');
+      else if (b.alert > 0.45 && !d.sp.predator) traits.push('On edge');
+      if (text) traits.push(text);
+      text = traits.join(' · ');
+      const gauges = this.card.querySelector('.jt-needs');
+      if (gauges) {
+        gauges.hidden = false;
+        const values = [b.energy, Math.min(1, d.full), b.water];
+        gauges.querySelectorAll('meter').forEach((meter, i) => {
+          const percent = Math.round(values[i] * 100);
+          if (meter.value !== percent) meter.value = percent;
+          meter.title = percent + '%';
+        });
+      }
+    }
     if (detail.textContent !== text) detail.textContent = text;
     detail.hidden = !text;
   }
@@ -321,7 +344,9 @@ export class Guide {
       ? `<div class="jt-latin">The family line</div><div class="jt-live"></div>
       <div>${this.mod.family.canSave ? 'This family grows while you watch. Its progress stays in this browser.' : 'This family grows while you watch.'}</div>
       <button data-a="young"></button>`
-      : `<div class="jt-live"></div><div class="jt-latin">${d.info.name}</div><div class="jt-era">${sp.era}</div>
+      : `<div class="jt-live"></div><div class="jt-needs" hidden>
+        ${['Energy', 'Fullness', 'Hydration'].map((k) => `<label>${k}<meter min="0" max="100" low="27" optimum="85"></meter></label>`).join('')}
+      </div><div class="jt-latin">${d.info.name}</div><div class="jt-era">${sp.era}</div>
       <dl><dt>Size</dt><dd>${sp.size}</dd><dt>Weight</dt><dd>${sp.mass}</dd><dt>Diet</dt><dd>${sp.diet}</dd></dl>
       <div>${sp.fact}</div>`;
     this.expand(false);

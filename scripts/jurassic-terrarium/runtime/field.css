@@ -122,3 +122,11 @@ body.jt-saver,body.jt-saver canvas{cursor:none!important}
 @media (max-height:620px),(max-width:960px){.jt-sighting{top:calc(var(--sat,0px) + 94px)}}
 @media(max-height:480px){.jt-sighting{max-width:min(280px,43vw);left:9px}}
 @media(max-height:480px) and (max-width:580px){.wg-hud:has(.jt-open) .jt-sighting{display:none}}
+
+.jt-needs{display:flex;gap:15px;padding-bottom:10px;margin-bottom:9px;border-bottom:1px solid #ffebc722}
+.jt-needs label{min-width:0;flex:1;color:var(--quiet);font-size:11px}
+.jt-needs meter{height:7px;display:block;width:100%;margin-top:4px;border:none;background:#fff2;border-radius:5px}
+.jt-needs meter::-webkit-meter-bar{height:7px;background:#ffffff18;border:0}
+.jt-needs meter::-webkit-meter-optimum-value{background:#abd5ac;border-radius:5px}
+.jt-needs meter::-webkit-meter-suboptimum-value{background:#efbc74;border-radius:5px}
+.jt-needs meter::-moz-meter-bar{background:#abd5ac}

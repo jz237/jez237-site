@@ -78,6 +78,8 @@ try {
   await page.locator('[data-a=details]').click();
   await page.locator('[data-a=young]').click();
   assert.equal((await status()).selected, 'triceratops-2-0');
+  // A paused simulation must still clear foreground foliage when changing subjects.
+  await page.waitForFunction(() => window.__dinos.flora.viewClear.value.w >= 0.23);
   await jump(135);
   const saved = await status();
   assert.equal(saved.count, 12);
@@ -120,6 +122,91 @@ try {
   assert.equal(next.young[0][0], 'Juniper');
   assert.equal(next.count, 12);
   assert.deepEqual(next.err, []);
+  const behavior = await page.evaluate(() => {
+    const m = window.__dinos,
+      e = m.ecology,
+      r = m.predator,
+      guardian = m.mother;
+    const step = (n) => {
+      for (let i = 0; i < n * 25; i++) m.update(0.04);
+    };
+    // Present a small scrap under the nose. A normal meat offering summons the
+    // hunter automatically, but a dropped scrap must be discovered.
+    for (const d of m.walkers) {
+      d.rest();
+      d.timer = 60;
+    }
+    r.heading = r.prevHeading = -1;
+    r.full = 0.14;
+    const at = r.pos.clone();
+    at.x += Math.sin(r.heading) * r.length * 0.48;
+    at.z += Math.cos(r.heading) * r.length * 0.48;
+    at.y = m.ctx.terrain.height(at.x, at.z) + 0.02;
+    const food = m.feeding.add('meat', at, { source: m.dinos.find((d) => d.sp.flyer), remains: true });
+    const scavenged = e.scavenge(r);
+    step(12);
+    const full = r.full;
+    const grazer = m.walkers.find((d) => d.sp.id === 'stegosaurus');
+    const patch = e.plants.find(
+      (p) =>
+        p.kind === 'fern' &&
+        p.H > 0.07 &&
+        p.y > 0.05 &&
+        m.ctx.terrain.lakeMask(p.x,p.z)<.15 && !p.growth &&
+        grazer.layer.walkable(p.x, p.z) &&
+        Math.hypot(p.x - r.pos.x, p.z - r.pos.z) > 3,
+    );
+    grazer._forage = patch;
+    grazer.full = 0.13;
+    grazer.oneShot('graze');
+    grazer.current.time = grazer.current.getClip().duration * 0.46;
+    // Place the muzzle over the patch independently of the random spawn pose.
+    const v = grazer.headBone.getWorldPosition(at.clone());
+    const reach=grazer.length*grazer.grow*.108;
+    grazer.root.position.x+=patch.x-v.x-Math.sin(grazer.heading)*reach;
+    grazer.root.position.z+=patch.z-v.z-Math.cos(grazer.heading)*reach;
+    e.harvest(grazer);
+    const cropped = patch.growth;
+    if (!cropped) throw new Error('The grazer did not crop the selected plant');
+    e.regrow(3, { spring: 1 });
+    const grew = patch.growth > cropped && cropped < 1;
+    e.regrow(400, { spring: 1 });
+    const recovered = patch.growth === 1;
+    for (const d of m.walkers) {
+      d.rest();
+      d.soc = null;
+      d.perf = null;
+      d.timer = 66;
+    }
+    guardian.pos.set(-1, 0, 0.66);
+    for (const d of m.family.young) {
+      d.pos.set(-1.38, 0, 0.95);
+      d._emerging = 0;
+    }
+    r.pos.set(-0.04, 0, 0.6);
+    r.full = 0.1;
+    r.huntCool = 0;
+    r.mind.repelled = 0;
+    r.prey = grazer;
+    r.state = 'hunt';
+    r.huntT = 16;
+    e.beginHunt(r, grazer);
+    e.observe();
+    return {
+      scavenged,
+      bites: food.bites,
+      full,
+      grew,
+      recovered,
+      defence: m.duel?.def?.sp.id,
+      protected: m.family.young.filter((d) => d._coverUntil > e.t).length,
+    };
+  });
+  assert.ok(behavior.scavenged && behavior.bites > 0 && behavior.full > 0.2, JSON.stringify(behavior));
+  assert.ok(behavior.grew && behavior.recovered, JSON.stringify(behavior));
+  assert.equal(behavior.defence, 'triceratops');
+  assert.equal(behavior.protected, 3);
+  console.log('Grazing, regrowth, scavenging and herd defence passed.', behavior);
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

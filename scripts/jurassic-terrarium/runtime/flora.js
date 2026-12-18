@@ -330,7 +330,7 @@ export class Flora {
           } else col.setRGB(k, k * (0.97 + ((i * 0.13) % 0.06)), k * 0.95);
           im.setColorAt(i, col);
           p.top = p.y + H * s.y; // crown height, for browsers
-          const rec = { kind, x: p.x, z: p.z, y: p.y, H: Math.max(0.02, H * s.y), give: mo.give, k: mo.k, crown: !!mo.crown,
+          const rec = { kind, matrices:im.instanceMatrix, x: p.x, z: p.z, y: p.y, H: Math.max(0.02, H * s.y), give: mo.give, k: mo.k, crown: !!mo.crown,
             attr, i, bx: 0, bz: 0, vx: 0, vz: 0, tx: 0, tz: 0, live: false };
           this.plants.push(rec);
           const key = Math.floor(p.x / this.cell) * 4096 + Math.floor(p.z / this.cell);
@@ -547,11 +547,11 @@ attribute vec2 aBend;
     m.onBeforeCompile = (sh) => {
       this.hookUniforms(sh);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\n' + this.head() + 'varying vec3 vFWorld;\nvarying float vTrunk;')
+        .replace('#include <common>', '#include <common>\n' + this.head() + 'varying vec3 vFWorld;\nvarying vec3 vRoot;\nvarying float vTrunk;')
         .replace('#include <begin_vertex>', this.bendChunk(kind))
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vFWorld = (toW * vec4(transformed, 1.0)).xyz;\n  vTrunk = aTrunk;\n  #if defined(LOD_NEAR)\n  vLod = 1.0 - aFar;\n  if (aFar > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #elif defined(LOD_FAR)\n  vLod = aFar;\n  if (aFar < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #endif');
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vFWorld = (toW * vec4(transformed, 1.0)).xyz;\n  vRoot = base;\n  vTrunk = aTrunk;\n  #if defined(LOD_NEAR)\n  vLod = 1.0 - aFar;\n  if (aFar > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #elif defined(LOD_FAR)\n  vLod = aFar;\n  if (aFar < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #endif');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec4 uViewClear;\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
+        .replace('#include <common>', '#include <common>\nuniform vec4 uViewClear;\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying vec3 vRoot;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
         .replace('#include <map_fragment>', `
   if (vTrunk > 0.5) {
     // bark: the vertex colour is the albedo (brown, greening to moss towards the foot)
@@ -568,7 +568,7 @@ attribute vec2 aBend;
     #if defined(LOD_NEAR) || defined(LOD_FAR)
     tx.a *= vLod; // crossfade between the near and far versions (alpha-to-coverage dissolves smoothly)
     #endif
-    // Fade the foreground in a tapered cone. Leave the canopy behind the animal intact.
+    // Fade only close fronds between the subject and the lens.
     if (uViewClear.w > 0.001) {
       vec3 ray = uViewClear.xyz - cameraPosition;
       vec3 df = vFWorld - cameraPosition;
@@ -577,6 +577,19 @@ attribute vec2 aBend;
       tx.a *= mix(keep, 1., smoothstep(.82, 1., t));
     }
     diffuseColor *= tx;
+  }
+  // A branch-by-branch cutout left a dark trunk across the animal. Fade the
+  // entire foreground tree from its base so the crown never floats on its own.
+  if (uViewClear.w > .001) {
+    vec3 look = uViewClear.xyz - cameraPosition;
+    vec3 root = vRoot - cameraPosition;
+    float t = dot(root.xz,look.xz) / max(dot(look.xz,look.xz),.001);
+    if(t>-.04 && t<1. && root.y<look.y*t+.11) {
+      float lateral = length(root.xz-t*look.xz);
+      float r = max(.20,uViewClear.w)*clamp(t+.28,.31,1.);
+      float cover = 1.0-smoothstep(.48,.92,lateral/r);
+      diffuseColor.a *= 1.0-cover*(1.0-smoothstep(.84,.995,t));
+    }
   }`)
         .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= uTint;')
         .replace('#include <lights_fragment_begin>', NO_TRANS ? 'vec3 jtTrans = vec3(0.0);\n#include <lights_fragment_begin>' : TRANS_BEGIN)
@@ -641,7 +654,8 @@ attribute vec2 aBend;
       const mesh=L.nearMesh, twin=L.farMesh;
       mesh.visible=wantNear;
       twin.visible=wantFar;
-      if (changed || !L.initialized) {
+      if (changed || !L.initialized || L.plantVersion!==twin.instanceMatrix.version) {
+        L.plantVersion=twin.instanceMatrix.version;
         L.initialized=true;
         let count=0;
         for(let i=0;i<a.length;i++) if(a[i]<1) {

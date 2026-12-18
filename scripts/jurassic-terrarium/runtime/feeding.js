@@ -206,10 +206,20 @@ export class Feeding {
     void ptr;
   }
 
-  add(kind, at, { held = false } = {}) {
+  add(kind, at, { held = false, source = null, remains = false } = {}) {
     const g = this.make(kind);
     const f = { kind, g, p: at.clone(), held, vy: 0, landed: false, bites: 0, maxBites: FOODS[kind].bites, eaters: [], age: 0, callT: 0 };
     const T = this.ctx.terrain, box = this.ctx.box;
+    if (source) {
+      f.source=source.displayName;
+      f.remains=remains;
+      f.maxBites=remains?3:4;
+      g.scale.setScalar(remains?.66:.76);
+      g.position.copy(at);
+      f.landed=remains;
+      this.foods.push(f);
+      return f;
+    }
     if (held) {
       f.p.y = this.heldY(f, { ground: T.height(at.x, at.z) });
       g.position.copy(f.p);
@@ -239,11 +249,13 @@ export class Feeding {
 
   // ------------------------------------------------------------------ who comes to eat
   call(f) {
+    if(f.remains || f.gone)return;
     const mod = this.mod;
     f.callT = 1.2;
     if (f.kind === 'ferns') {
-      const cand = (mod.walkers || []).filter((d) => !d.parent && !d.sp.predator && !d.sp.tooBig && d.actions.graze && d.state !== 'sleep' && !d.guarding && !/standoff|circle|social|drinking/.test(d.state));
-      cand.sort((a, b) => a.pos.distanceTo(f.p) - b.pos.distanceTo(f.p));
+      const cand = (mod.walkers || []).filter((d) => !d.parent && !d.leaving && !d.sp.predator && !d.sp.tooBig && d.actions.graze && d.state !== 'sleep' && !d.guarding && !/standoff|circle|social|drinking/.test(d.state));
+      const interest=d=>Math.hypot(d.pos.x-f.p.x,d.pos.z-f.p.z)+(d.full||0)*1.7-(d.mind?.curious||0)*.45;
+      cand.sort((a,b)=>interest(a)-interest(b));
       for (const d of cand) {
         if (f.eaters.length >= 3 || f.eaters.includes(d) || d.pos.distanceTo(f.p) > 7) continue;
         if (this.approach(d, f, d.length * 0.42 + 0.05, () => this.graze(d, f))) f.eaters.push(d);
@@ -259,6 +271,7 @@ export class Feeding {
       if (d && !f.eaters.includes(d) && !/standoff|circle/.test(d.state)) {
         if (d.state === 'sleep') (d.rest(0.5), mod.voice.play('boom', d.root.position, d.stepSize));
         d.prey = null;
+        d._stalk=false;d.search=null;d._scavenge=null;
         if (this.approach(d, f, d.length * 0.48, () => this.tear(d, f))) f.eaters.push(d);
       }
     } else if (f.kind === 'fish') {
@@ -302,8 +315,14 @@ export class Feeding {
     this.mod.effects.bits?.(at, color, n);
     d.full = Math.min(1.2, (d.full || 0) + (f.kind === 'meat' ? 0.16 : f.kind === 'branch' ? 0.1 : 0.14));
     d._chew = 1.6;
+    const eco=this.mod.ecology;
+    if(eco && d.mind){
+      eco.remember(d,f.p,f.kind==='ferns'?'green':f.kind);
+      d.mind.water=Math.min(1,d.mind.water+.024);
+      eco.stats.meals++;
+    }
     const k = Math.max(0, 1 - f.bites / f.maxBites);
-    f.g.scale.setScalar(0.3 + 0.7 * k);
+    f.g.scale.setScalar((f.source?(f.remains?.66:.76):1)*(.3+.7*k));
     if (f.bites >= f.maxBites) this.finish(f);
   }
 
@@ -396,7 +415,7 @@ export class Feeding {
     d._eating = 'meat';
     d.oneShot('sniff') || d.rest(0.4);
     d.mod.later(1.6, () => {
-      if (f.gone) return (d._eating = null);
+      if (f.gone || !this.near(d,f,1.32) || !['idle','oneshot'].includes(d.state)) return (d._eating=null);
       d.state = 'idle';
       d.timer = 99;
       d.play('idle', 0.4);
@@ -469,7 +488,7 @@ export class Feeding {
       if (!f.held && f.landed && !f.gone) {
         f.age += dt;
         if (f.bites === 0 && f.age > 8 && Math.floor(f.age / 8) !== Math.floor((f.age - dt) / 8)) this.call(f);
-        if (f.age > 120) this.finish(f);
+        if (f.age > (f.remains?148:120)) this.finish(f);
       }
       if (f.held && !f.eaters.length && (f.age += dt) > 1 && Math.floor(f.age / 3) !== Math.floor((f.age - dt) / 3)) this.call(f);
       if (f.gone) {
@@ -477,8 +496,14 @@ export class Feeding {
         f.g.scale.multiplyScalar(Math.max(0.001, 1 - dt * 2));
         if (f.rope) f.rope.scale.x = f.rope.scale.z = Math.max(0.001, f.fade);
         if (f.fade <= 0) {
-          f.g.removeFromParent();
-          f.rope?.removeFromParent();
+          // Food meshes are made per offering. Natural drops must also release
+          // their GPU buffers during long sessions with no user intervention.
+          for(const root of [f.g,f.rope]) if(root) {
+            root.removeFromParent();
+            const assets=new Set();
+            root.traverse(o=>{if(o.isMesh)assets.add(o.geometry).add(o.material)});
+            for(const asset of assets)asset.dispose();
+          }
           this.foods.splice(i, 1);
         }
       }

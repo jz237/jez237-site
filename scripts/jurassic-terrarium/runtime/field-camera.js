@@ -375,7 +375,7 @@ export class FieldCamera {
         const t = clamp(temp.subVectors(c.position, p).dot(from) / Math.max(0.01, from.lengthSq()), 0, 1);
         if (t < 0.99) alpha = MathUtils.smoothstep(temp.addScaledVector(from, -t).length(), c.size + 0.36, c.size + 1.12);
       } else if (this.mode === 'aerial') alpha = 0.24;
-      c.jtAlpha = (c.jtAlpha ?? alpha) + (alpha - (c.jtAlpha ?? alpha)) * (1 - Math.exp(-10 * dt));
+      c.jtAlpha = (c.jtAlpha ?? alpha) + (alpha - (c.jtAlpha ?? alpha)) * (dt && !this.reduced ? 1 - Math.exp(-10 * dt) : 1);
       u.value.x *= c.jtAlpha;
       if (c.jtAlpha < 0.01) c.mesh.visible = false;
     }
@@ -410,7 +410,7 @@ export class FieldCamera {
     }
     const target = film?.on ? film.look : d ? this.focus : null;
     const amount = target ? Math.min(1.05, Math.max(0.24, (film?.on ? film.story?.d?.length : d.length) * 0.38 || 0.4)) : 0;
-    this.clearance += (amount - this.clearance) * (1 - Math.exp(-6 * dt));
+    this.clearance += (amount - this.clearance) * (dt && !this.reduced ? 1 - Math.exp(-6 * dt) : 1);
     if (target) this.leaves.value.set(target.x, target.y, target.z, this.clearance);
     else this.leaves.value.w = this.clearance < 0.01 ? 0 : this.clearance;
   }

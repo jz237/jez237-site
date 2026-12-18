@@ -1,3 +1,4 @@
+import { Ecology } from './ecology.js';
 import { Family } from './family.js';
 import { altitude, alongArc, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
@@ -410,6 +411,7 @@ class Dino {
     );
     // a hot, sunny day: off to cool off in the water or the mud (cooling.js)
     if (this.mod.cooling?.hot() && !this.parent && !this._cooled) opts.push(['cool', 3]);
+    this.mod.ecology?.weigh(this,opts);
     let tot = opts.reduce((a, [, w]) => a + w, 0);
     let r = rand() * tot;
     for (const [k, w] of opts) if ((r -= w) <= 0) return k;
@@ -619,7 +621,7 @@ class Dino {
           young, young);
       }
       // a full belly (feeding.js), going down slowly as it digests
-      this.full = Math.max(0, (this.full || 0) - dt / 300);
+      this.full ??= 0;
       U.uBelly.value = this.full * (this.info?.length || 6) * 0.012 * FLESH;
       // ambient occlusion reach and hip height (skin.js)
       this._hipBind = Math.max(this._hipBind || 0, this.hipHeight() / this.model.scale.x); // (standing: the highest it gets)
@@ -851,7 +853,8 @@ class Dino {
     if (!this.sp.predator && mod.predator && this.state !== 'flee' && this.state !== 'sleep' && this.state !== 'standoff' && !this.rally) {
       const p = mod.predator.pos;
       const dd = Math.hypot(p.x - this.pos.x, p.z - this.pos.z);
-      const charging = mod.predator.state === 'hunt' && mod.predator.prey === this;
+      const aware = mod.ecology?.alerted(this) || dd<.88;
+      const charging = mod.predator.state === 'hunt' && mod.predator.prey === this && !mod.predator._stalk;
       // a sleeping predator is left alone; one lying in the stream is given less room; and after running
       // off, an animal settles a few seconds before it bolts again (unless charged, or very close)
       const asleep = mod.predator.state === 'sleep', lying = mod.predator.state === 'soak';
@@ -863,8 +866,8 @@ class Dino {
           this.watchT = performance.now() + 20000;
           this.oneShot('alert');
         }
-      } else if (!asleep && ((dd < (lying ? 1.0 : 1.6) && (settled || dd < 0.9)) || (charging && dd < 2.6)) && !night) {
-        if (charging && this.sp.standsGround && this.actions.threat && rand() < this.sp.standsGround) {
+      } else if (!asleep && aware && ((dd < (lying ? 1 : 1.78 - (this.mind?.bold || 0)*.43) && (settled || dd < .9)) || (charging && dd < 2.6)) && !night && !(this._coverUntil>mod.clock)) {
+        if (charging && this.sp.standsGround && this.actions.threat && rand() < this.sp.standsGround*.55+(this.mind?.bold||0)*.41) {
           // face the predator and present the horns: a standoff (see Dinosaurs.standoff)
           this.heading = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
           mod.standoff(this, mod.predator);
@@ -874,7 +877,7 @@ class Dino {
         const k = 2.5 / Math.max(dd, 0.01);
         const t = this.layer.nearestOpen(this.pos.x + ax * k, this.pos.z + az * k);
         if (t && this.goTo(t.x, t.z, null, 'run')) (this.state = 'flee'), (this._fledAt = mod.clock || 0);
-      } else if (dd < 3 && this.state === 'idle' && this.actions.alert && rand() < dt * 0.3) this.oneShot('alert');
+      } else if (aware && dd < 3 && this.state === 'idle' && this.actions.alert && rand() < dt * 0.3) this.oneShot('alert');
     }
     switch (this.state) {
       case 'standoff': {
@@ -950,7 +953,7 @@ class Dino {
             this.play('rest', 1.2);
             break;
           }
-          if (this.timer <= 0 || this.parent.state === 'flee') this.follow();
+          if ((this.timer <= 0 || this.parent.state === 'flee') && !mod.ecology.young(this)) this.follow();
           break;
         }
         if (this.guarding && this.timer <= 0) {
@@ -1022,7 +1025,7 @@ class Dino {
         }
         // in a gale they mostly hunker down where they are rather than wander about
         if (this.timer <= 0 && (this.windS || 0) > 0.75 && rand() < 0.6) this.timer = 4 + rand() * 5;
-        if (this.timer <= 0) this.act(this.chooseAct());
+        if (this.timer <= 0 && !mod.ecology.decide(this)) this.act(this.chooseAct());
         break;
       case 'oneshot':
         if (this.timer <= 0) this.rest(0.6);
@@ -1101,7 +1104,7 @@ class Dino {
       case 'walk':
       case 'flee':
         // a hatchling keeps re-aiming at its mother as she moves
-        if (this.parent && (this.replanT = (this.replanT ?? 1) - dt) <= 0) {
+        if (this.parent && !(this._coverUntil>mod.clock) && (this.replanT = (this.replanT ?? 1) - dt) <= 0) {
           this.replanT = 1.2;
           this.follow();
           if (this.state !== 'walk' && this.state !== 'flee') break;
@@ -1117,7 +1120,9 @@ class Dino {
   follow() {
     const m = this.parent;
     const side = this.followSide ?? (this.followSide = (rand() < 0.5 ? -1 : 1) * (0.5 + rand() * 0.9));
-    const a = m.heading + Math.PI + side;
+    const threat = this.mind?.lastDanger;
+    const shelter = threat && this.mod.clock-threat.t<4 && this.mind.alert>.35;
+    const a = shelter ? Math.atan2(m.pos.x-threat.x,m.pos.z-threat.z)+side*.64 : m.heading + Math.PI + side;
     const r = m.length * 0.45 + 0.08 + Math.max(0,this.k-.22)*.9 + (this.cohort===2?.18:0);
     const tx = m.pos.x + Math.sin(a) * r, tz = m.pos.z + Math.cos(a) * r;
     const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
@@ -1387,7 +1392,7 @@ class Dino {
     if (this.sp.predator && (this.prey || this.foe)) tgt = this.prey || this.foe;
     else if (!this.sp.predator && mod.predator) {
       const p = mod.predator;
-      if (Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 3.2 && p.state !== 'sleep') tgt = p;
+      if (mod.ecology?.alerted(this) && Math.hypot(p.pos.x-this.pos.x,p.pos.z-this.pos.z)<3.2 && p.state!=='sleep') tgt=p;
     }
     const approaching = this.state === 'walk' || this.state === 'flee';
     if (!tgt && approaching) {
@@ -1425,41 +1430,8 @@ class Dino {
     return { yaw, pitch: -Math.atan2(dy, Math.max(dist, 0.2)) * 0.5 };
   }
 
-  // stalk the prey, then charge; give up after a while, or when it stands its ground
   huntStep(dt) {
-    const prey = this.prey;
-    this.huntT -= dt;
-    if(this._heldCorner>1.4) {
-      this._heldCorner=0;
-      this.huntT=0;
-    }
-    if (!prey || this.huntT <= 0 || this.deterred) {
-      const near = this.deterred;
-      this.prey = null;
-      this.deterred = null;
-      if (near) this.heading = Math.atan2(near.pos.x - this.pos.x, near.pos.z - this.pos.z);
-      this.speed = 0;
-      this.oneShot('roar', 0.3) || this.rest(0.5);
-      return;
-    }
-    const d = Math.hypot(prey.pos.x - this.pos.x, prey.pos.z - this.pos.z);
-    this.replan -= dt;
-    if (this.replan <= 0 || !this.path) {
-      this.replan = 1.2;
-      const t = this.layer.nearestOpen(prey.pos.x, prey.pos.z);
-      const path = t && this.layer.path(this.pos.x, this.pos.z, t.x, t.z);
-      if (path && path.length > 1) {
-        this._trailWalk = false;
-        this.path = path;
-        this.pathIdx = 1;
-      }
-    }
-    if (d < this.length * 0.55) {
-      this.huntT = 0; // caught up: it lunges and roars, the prey bolts
-      return;
-    }
-    this.gait = d < 2.4 ? 'run' : 'walk';
-    if (this.path) this.walkStep(dt, true);
+    this.mod.ecology.hunt(this,dt);
   }
 
   // The predator's half of a standoff: it prowls round the animal standing its ground at a wary distance,
@@ -1568,16 +1540,18 @@ class Dino {
         (tx = t.x), (tz = t.z);
       }
       if (!this.goTo(tx, tz, null, !this.sp.noRun && rand() < 0.08 ? 'run' : 'walk')) this.timer = 1;
+    } else if (kind==='graze' && mod.ecology.forage(this)) {
+      return;
     } else if (kind === 'cool') {
       this._cooled = true;
       this.mod.later(240, () => (this._cooled = false)); // not again for a while
       if (!mod.cooling.start(this)) this.act('wander');
     } else if (kind === 'hunt') {
       if ((this.huntCool || 0) > this.mod.clock) return void this.act('wander'); // still smarting from the last standoff
-      const prey = mod.walkers
-        .filter((d) => !d.sp.predator && !d.sp.tooBig && !d.parent && !d.leaving && d.state !== 'sleep')
-        .sort((a, b) => Math.hypot(a.pos.x - this.pos.x, a.pos.z - this.pos.z) - Math.hypot(b.pos.x - this.pos.x, b.pos.z - this.pos.z))[0];
+      if(mod.ecology.scavenge(this))return;
+      const prey = mod.ecology.prey(this);
       if (!prey) return void (this.timer = 1);
+      mod.ecology.beginHunt(this,prey);
       this.prey = prey;
       this.state = 'hunt';
       this.huntT = 16 + rand() * 8;
@@ -1600,7 +1574,8 @@ class Dino {
         this.turnThen = drink;
         this.state = 'turn';
       };
-      if (!shore || !this.goTo(shore.x, shore.z, faceIt)) this.timer = 1;
+      if (shore && Math.hypot(this.pos.x-shore.x,this.pos.z-shore.z)<.18) faceIt();
+      else if (!shore || !this.goTo(shore.x, shore.z, faceIt)) this.timer = 1;
     } else if (kind === 'rub') {
       // to the nearest trunk, flank to it
       const t = (this.mod.trunks || []).filter((t) => t.kind !== 'stand' && t.kind !== 'cabin' && t.kind !== 'cycad' && Math.hypot(t.x - this.pos.x, t.z - this.pos.z) < 6)
@@ -1751,6 +1726,15 @@ class Dino {
 
   // the motion of each, layered on the pose after the bends and feet (bones are restored each frame)
   performFrame(dt) {
+    const low=this.state==='hunt' && this._stalk;
+    this._crouch=(this._crouch||0)+((low?1:0)-(this._crouch||0))*(1-Math.exp(-dt*3.8));
+    if(this._crouch>.001) {
+      this.root.position.y-=this.height*.043*this._crouch;
+      this.turnBone(this.flex.spine[0],'x',.085*this._crouch);
+      this.turnBone(this.flex.neck[0],'x',.12*this._crouch);
+      this.turnBone(this.flex.head,'x',-.155*this._crouch);
+      this.turnBone(this.flex.tail[0],'x',.09*this._crouch);
+    }
     if (this.parent) {
       const young = 1 - MathUtils.smoothstep(this.k,.22,1);
       this.headBone?.scale.multiplyScalar(1 + .085 * young);
@@ -2231,6 +2215,7 @@ class Flyer {
         this.mod.effects.splash(e.x, e.z, 0, 1);
         this.mod.voice.play('splash', e, 1);
         this.catchFish();
+        this.mod.ecology?.catch(this,e,!!D.food);
         if (D.food && !D.food.gone) (this.mod.feeding?.finish(D.food), (D.food.g.visible = false));
       } else {
         // rejoin the circuit from wherever the climb ended
@@ -2498,10 +2483,13 @@ class Flyer {
     }
     this.fishT = (this.fishT ?? 18 + rand() * 25) - dt;
     if (this.state === 'fly' && this.fishT <= 0 && !this.mod.dinos.some(o => o.state === 'dive')) {
-      this.fishT = this.planDive() ? 40 + rand() * 40 : 6;
+      // Try a second patch if the approach to the first one is behind a ridge.
+      const hungry=(this.full??.5)<.3;
+      const committed=this.planDive() || hungry && this.planDive();
+      this.fishT=committed ? 40+rand()*40 : hungry ? 3 : 6;
     }
     this.perchT = (this.perchT ?? 25 + rand() * 40) - dt;
-    if (this.state === 'fly' && this.perchT <= 0) this.perchT = this.planPerch() ? 70 + rand() * 60 : 8;
+    if (this.state === 'fly' && this.perchT <= 0 && (this.full>.19 || this.mind?.energy<.2)) this.perchT = this.planPerch() ? 70 + rand() * 60 : 8;
     // drift the circuit around the case now and then
     this.retarget -= dt;
     if (this.retarget < 0) {
@@ -2811,6 +2799,8 @@ class Dinosaurs {
     this.interact.mountButtons(this.guide.el);
     this.feeding = new Feeding(this, this.flora);
     this.feeding.mount(this.interact.feedBtn, this.guide.el);
+    this.ecology = new Ecology(this,rand);
+    this.ecology.update(0,this.env());
     if (params.has('debug')) debugPanel(this.ctx, this);
     if(status) status.textContent='Lighting the valley…';
     await shaders;
@@ -2877,6 +2867,10 @@ class Dinosaurs {
     const len = 14 + rand() * 5;
     const mates = [];
     this.duel = { def, rex, t: 0, len, mates };
+    rex._stalk=false;
+    rex.search=null;
+    if (rex.mind) rex.mind.lastRival=def.identity;
+    this.ecology?.cover(def,rex);
     def.state = 'standoff';
     def.timer = len;
     def.foe = rex;
@@ -2923,6 +2917,12 @@ class Dinosaurs {
     const reach = d.drinkReach ?? Math.max(0.25, d.length * 0.22);
     const wet = (x, z) => (pool ? T.lakeMask(x, z) : Math.max(T.lakeMask(x, z), T.riverMask(x, z)));
     let best = null, bd = Infinity;
+    const key = d.sp.id+'-'+Math.round(reach*10)+'-'+(pool?1:0);
+    this._banks ||= new Map();
+    let choices = this._banks.get(key);
+    if (!choices) {
+      choices=[];
+      this._banks.set(key,choices);
     for (const k of L.open) {
       if (nav.water[k] > 0.55 || nav.slope[k] > 0.3) continue;
       const c = L.centre(k);
@@ -2933,8 +2933,13 @@ class Dinosaurs {
         const v = pool ? Math.min(wet(c.x + sx * reach, c.z + sz * reach), wet(c.x + sx * reach * 0.65, c.z + sz * reach * 0.65)) : wet(c.x + sx * reach, c.z + sz * reach);
         if (v > wv) (wv = v), (face = ang);
       }
-      if (wv < 0.6 || !d.clearOfGlass(c.x, c.z)) continue;
-      const dist = Math.hypot(c.x - d.pos.x, c.z - d.pos.z) + rand() * 1.5;
+      if (wv >= .6) choices.push({...c,face});
+    }
+    }
+    for(const c of choices) {
+      if (!d.parent && !d.clearOfGlass(c.x,c.z)) continue;
+      const face=c.face;
+      const dist = Math.hypot(c.x - d.pos.x, c.z - d.pos.z) + rand() * .4;
       if (dist < bd) (bd = dist), (best = { ...c, face });
     }
     return best ? { ...best, water: true } : null;
@@ -3239,6 +3244,7 @@ class Dinosaurs {
     if (!NO_AO) this.flora.setBodies(pushers); // (and the shade they cast on the planting round them)
     this.branchPush(dt);
     this.lamps?.update(dt);
+    this.ecology?.update(dt,env);
     this.social.update(dt);
     this.trails.update(dt);
     this.touch.update(dt);
