@@ -588,9 +588,12 @@ class Dino {
       if (U.uScaleH.value > 0) U.uScaleH.value = (SCALES[this.sp.id]?.h ?? 0.012) * this.model.scale.x;
     }
     if (this.closedJaw) {
-      const gap=gape(this.flex.jaw,this.closedJaw);
-      const open=MathUtils.smoothstep(gap,.02,.59);
-      if(this.skinMesh?.morphTargetInfluences) this.skinMesh.morphTargetInfluences[0]=1-MathUtils.smoothstep(gap,.009,.248);
+      const gap = gape(this.flex.jaw, this.closedJaw, this.sp.id);
+      const browse = this.sp.id === 'brachiosaurus';
+      const open = MathUtils.smoothstep(gap, .02, browse ? .148 : .59);
+      if (this.skinMesh?.morphTargetInfluences) {
+        this.skinMesh.morphTargetInfluences[0] = 1 - MathUtils.smoothstep(gap, browse ? .024 : .009, browse ? .117 : .248);
+      }
       this.enamel.color.setRGB(.205+.40*open,.16+.35*open,.105+.28*open);
       this.saliva?.update(dt, this.currentName === 'roar', mod.ctx.camera.position, this.model.scale.x, this.heading, gap);
     }
@@ -2726,9 +2729,9 @@ class Dinosaurs {
             sculpt(o,sp.id);
             if (sp.id==='triceratops') prepareCalf(o);
           }
-          else if (sp.id === 'trex' && /_tooth/.test(o.material?.name || '')) {
-            crowns(o);
-            prepareTeeth(o);
+          else if ((sp.id === 'trex' || sp.id === 'brachiosaurus') && /_tooth/.test(o.material?.name || '')) {
+            crowns(o, sp.id);
+            if (sp.id === 'trex') prepareTeeth(o);
           }
           else if (/_eye$/.test(o.material?.name || '')) prepareEyeGeometry(o);
         });

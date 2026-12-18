@@ -94,7 +94,7 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
       const clips=JSON.parse(readFileSync(join(dir,'models',id+'.json'),'utf8')).clips;
       await checkStance(b,id,clips,sub ? 1/30 : 1/60);
     }
-    if(id==='trex') await checkBite(b,meta.params,idx,weights);
+    if(id==='trex'||id==='brachiosaurus') await checkBite(b,meta.params,idx,weights,id);
     if(id==='triceratops') await checkGrowth(b,meta.params,idx);
     assert.ok(meta.params.dripIdx.every(i=>i>=0&&i<meta.n));
     const { nostrils, nosIdx }=meta.params;

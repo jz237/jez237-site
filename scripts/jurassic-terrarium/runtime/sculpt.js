@@ -2,6 +2,7 @@
 // opening, tongue and tooth rows retain the original rig clearances.
 // +z points forward. Distances are symmetric about the sagittal plane.
 import { BufferAttribute, Vector3, MathUtils, Quaternion } from 'three';
+import { splitLips } from './palate.js';
 const { smoothstep: ramp } = MathUtils;
 
 function patch(u, v) {
@@ -53,12 +54,12 @@ function rex(p, d) {
 }
 
 const swing = new Quaternion();
-export function gape(jaw, reference) {
-  // The model is bound with the jaw open four degrees. Its idle clip
-  // adds .035 radians of closure to seal the lips. Retain the sign of
-  // the rotation so a nearly closed mouth stays dark.
+export function gape(jaw, reference, id = 'trex') {
+  // Measure from the closed idle pose. Both rigs were bound with
+  // their mouths slightly open at different angles.
   swing.copy(reference).invert().multiply(jaw.quaternion);
-  return (4 * Math.PI) / 180 + 0.035 - 2 * Math.asin(Math.max(-1, Math.min(1, swing.x * Math.sign(swing.w))));
+  const shut = id === 'brachiosaurus' ? (3.5 * Math.PI) / 180 + 0.02 : (4 * Math.PI) / 180 + 0.035;
+  return shut - 2 * Math.asin(Math.max(-1, Math.min(1, swing.x * Math.sign(swing.w))));
 }
 
 // The upper lip drapes over the outside of the dental arcade while
@@ -83,9 +84,60 @@ function lip(p, d) {
   return d;
 }
 
+// The sauropod skull inclines thirty degrees from the neck joint.
+// Work along its palate so the nostrils, eyes and jaw hinge stay put.
+const cos = Math.sqrt(0.75);
+function sauropod(p, d) {
+  d.set(0, 0, 0);
+  if (p.z < 9.96 || p.y < 10.3) return d;
+  const x = p.x,
+    w = Math.abs(x);
+  const u = (p.z - 10.05) * cos - (p.y - 10.98) * 0.5;
+  const v = (p.z - 10.05) * 0.5 + (p.y - 10.98) * cos;
+  if (u < 0.017) return d;
+  const cheek = patch((u - 0.33) / 0.128, (v - 0.094) / 0.098);
+  const bone = patch((u - 0.237) / 0.161, (v - 0.261) / 0.077);
+  const brow = patch((u - 0.122) / 0.135, (v - 0.258) / 0.048);
+  const eye = ramp(Math.hypot(u - 0.17, v - 0.17), 0.059, 0.098);
+  const tip = patch((u - 0.594) / 0.241, (v - 0.018) / 0.166);
+  const chin = patch((u - 0.546) / 0.2, (v + 0.143) / 0.078);
+  const side = ramp(w, 0.04, 0.133);
+  const arch = patch((u - 0.277) / 0.183, (v - 0.318) / 0.091);
+  const corner = patch((u - 0.349) / 0.081, (v + 0.031) / 0.109);
+  const h = -0.366 * corner * (v + 0.031) + (0.009 * arch + 0.004 * bone - 0.008 * chin) * eye;
+  d.x = Math.sign(x) * side * eye * (-0.004 * cheek + 0.004 * bone + 0.003 * brow + 0.012 * tip + 0.006 * chin);
+  d.y = h * cos;
+  d.z = h * 0.5;
+  return d;
+}
+
+function browseLip(p, d) {
+  d.set(0, 0, 0);
+  if (p.z < 10.22 || p.y < 10.3) return d;
+  const u = (p.z - 10.05) * cos - (p.y - 10.98) * 0.5;
+  const v = (p.z - 10.05) * 0.5 + (p.y - 10.98) * cos;
+  const w = Math.abs(p.x);
+  const back = 1 - ramp(u, 0.35, 0.48),
+    front = ramp(u, 0.585, 0.663);
+  const split = ramp(v, -0.044 + 0.007 * back - 0.008 * front, -0.022 + 0.006 * back - 0.006 * front);
+  const side = ramp(w, 0.042, 0.09);
+  const edge = ramp(u, 0.345, 0.475) * (side + (1 - side) * ramp(u, 0.578, 0.647));
+  const top = edge * split * (1 - ramp(v, 0.004, 0.049));
+  const low = edge * (1 - split) * ramp(v, -0.155, -0.068);
+  const h = -top * (0.024 + 0.005 * front) + low * (0.016 + 0.005 * front);
+  d.x = Math.sign(p.x) * side * (0.006 * top + 0.005 * low);
+  d.y = h * cos;
+  d.z = h * 0.5;
+  return d;
+}
+
 export function sculpt(mesh, id) {
   const g = mesh.geometry;
-  if (id !== 'trex' || g.userData.jtSculpted) return;
+  const willow = id === 'brachiosaurus';
+  const shape = willow ? sauropod : rex,
+    seal = willow ? browseLip : lip;
+  if ((!willow && id !== 'trex') || g.userData.jtSculpted) return;
+  if (willow) splitLips(g);
   const { position, normal, aBind } = g.attributes;
   const inv = 1 / g.userData.jtSkin.perUnit;
   const origin = new Vector3(),
@@ -106,8 +158,8 @@ export function sculpt(mesh, id) {
   function turn(t, closed) {
     const eps = 0.0005;
     q.copy(origin).addScaledVector(t, eps);
-    rex(q, sample);
-    if (closed) sample.add(lip(q, extra)).sub(lips);
+    shape(q, sample);
+    if (closed) sample.add(seal(q, extra)).sub(lips);
     t.multiplyScalar(eps).add(sample).sub(delta).normalize();
   }
   function surface(closed) {
@@ -122,8 +174,8 @@ export function sculpt(mesh, id) {
   for (let i = 0; i < count; i++) {
     q.fromBufferAttribute(position, i).toArray(pos, i * 3);
     origin.fromBufferAttribute(aBind, i);
-    rex(origin, delta);
-    lip(origin, lips);
+    shape(origin, delta);
+    seal(origin, lips);
     if (delta.lengthSq() < 1e-13 && lips.lengthSq() < 1e-13) continue;
     q.addScaledVector(delta, inv).toArray(pos, i * 3);
     n.fromBufferAttribute(normal, i).normalize();

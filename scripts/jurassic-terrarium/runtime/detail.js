@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, Sphere, Vector3 } from 'three';
+import { splitLips } from './palate.js';
 import { sculpt } from './sculpt.js';
 import { prepareCalf } from './growth.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -38,6 +39,7 @@ export function bindSkin(mesh, payload) {
     far.morphTargetsRelative=true;
     far.userData=g.userData;
     far.setIndex(new BufferAttribute(n<65536?new Uint16Array(indices):indices,1));
+    if (mesh.material.name?.startsWith('brachiosaurus_skin')) splitLips(far, false);
     levels.set(g,{full:g,far});
     levels.set(far,levels.get(g));
     return true;
