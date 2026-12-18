@@ -2,7 +2,8 @@ import { stoneSurface } from './stone.js';
 import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
 import { Ecology } from './ecology.js';
 import { Family } from './family.js';
-import { altitude, alongArc, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
+import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
+import { altitude, alongArc, clearDescent, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
 import { bindSkin, updateDetail } from './detail.js';
 // Jurassic Terrarium: the dinosaur module for Weatherglass.
@@ -11,7 +12,7 @@ import { bindSkin, updateDetail } from './detail.js';
 // own loop (after the vegetation and wildlife, before the clouds). Models are rigged GLBs built in
 // Blender (scripts/jurassic-terrarium/blender); each comes with a JSON sidecar describing its size,
 // gait speeds and clips.
-import { Group, Object3D, Vector3, Quaternion, AnimationMixer, LoopOnce, LoopRepeat, MathUtils, Mesh, SphereGeometry, MeshStandardMaterial, Box3, Ray, Raycaster } from 'three';
+import { Group, Object3D, Vector3, Quaternion, AnimationMixer, LoopOnce, LoopRepeat, MathUtils, Mesh, MeshStandardMaterial, Box3, Ray, Raycaster } from 'three';
 
 const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new Vector3();
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
@@ -2134,7 +2135,7 @@ class Flyer {
     this.roll = 0;
     this.pitch = 0;
     this.state = 'fly';
-    this.makeFish();
+    billRig(this);
     this.place(0);
     this.prev.copy(this.pos);
     const tangent = this.orbit(this.a + this.dir * .01, this.velocity).sub(this.pos);
@@ -2187,105 +2188,16 @@ class Flyer {
   planDive(want = null) {
     if (this.mod.dinos.some(o => o !== this && ['toPerch','takeoff','rejoin','dive'].includes(o.state))) return false;
     const T = this.mod.ctx.terrain, box = this.box;
-    let target = want ? new Vector3(want.x, 0.07, want.z) : null;
+    const water=this.mod.ctx.modules.water;
+    const level=water?.level??.1;
+    if(!water || this.fishHold || (want?.y==null && water.ice>.87))return false;
+    let target = want ? new Vector3(want.x,want.y??level,want.z) : null;
     for (let i = 0; i < 60 && !target; i++) {
       const x = 0.8 + rand() * 3.8, z = 1.3 + rand() * 1.9;
-      if (T.lakeMask(x, z) > 0.9 && T.height(x, z) < -0.2 && z < box.halfD - 0.6) target = new Vector3(x, 0.07, z);
+      if (T.lakeMask(x, z) > 0.9 && T.height(x, z) < -0.2 && z < box.halfD - 0.6) target = new Vector3(x,level,z);
     }
-    if (!target) return false;
-    const p0 = this.pos.clone();
-    const fwd = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
-    const app = target.clone().sub(p0).setY(0);
-    const dist = app.length();
-    if (dist < 2.4) return false;
-    app.normalize();
-    // the skim: a straight, level run through the target, over open water all the way
-    // (a fish held out over the water: the run passes at the height it is held, to snatch it)
-    const sy = want?.y != null ? want.y + 0.02 : 0.06;
-    const SK = 1.0, s0 = target.clone().addScaledVector(app, -SK / 2).setY(sy), s1 = target.clone().addScaledVector(app, SK / 2).setY(sy);
-    if (want?.y == null) for (const q of [s0, s1, target]) if (T.lakeMask(q.x, q.z) < (want ? 0.4 : 0.9) || T.height(q.x, q.z) > (want ? 0 : -0.12)) return false;
-    const exitDir = app.clone().lerp(fwd, 0.3).normalize();
-    const legs = [
-      [p0, p0.clone().addScaledVector(fwd, dist * 0.35), s0.clone().addScaledVector(app, -1.1).setY(0.28), s0],
-      [s0, s0.clone().addScaledVector(app, SK / 3), s1.clone().addScaledVector(app, -SK / 3), s1],
-      [s1, s1.clone().addScaledVector(exitDir, 0.7).setY(0.12), s1.clone().addScaledVector(exitDir, 1.6).setY(1.1),
-        s1.clone().addScaledVector(exitDir, 2.6).setY(2.3)],
-    ];
-    // the whole route must clear the ground (and, away from the skim, the water) and stay inside the glass
-    const q = new Vector3();
-    const nearSkim = (p) => segDist2D(p.x, p.z, s0.x, s0.z, s1.x, s1.z) < 0.6;
-    for (const L of legs) {
-      for (let i = 1; i < 20; i++) {
-        bez(L, i / 20, q);
-        if (Math.abs(q.x) > box.halfW - 0.7 || Math.abs(q.z) > box.halfD - 0.45) return false;
-        const g = T.height(q.x, q.z);
-        if (q.y < Math.max(g, 0) + (nearSkim(q) ? 0.03 : 0.2)) return false;
-      }
-    }
-    this.airOffset = 0;
-    this.dive = { legs, leg: 0, u: 0, target, lens: legs.map((L) => bezLen(L)), wakeT: 0, food: want?.food || null };
-    this.state = 'dive';
-    return true;
-  }
-
-  diveStep(dt) {
-    const D = this.dive;
-    const speed = [1.15, 0.95, 0.85][D.leg];
-    D.u += (dt * speed) / D.lens[D.leg];
-    if (D.u >= 1) {
-      if (D.leg === 0) {
-        // touching down onto the skim: the beak enters the water
-        D.leg = 1;
-        D.u = 0;
-        this.mod.voice.play('splash', D.target, 0.6);
-      } else if (D.leg === 1) {
-        // the snatch: a burst of spray and the fish comes up in the beak
-        D.leg = 2;
-        D.u = 0;
-        const e = D.legs[1][3];
-        this.mod.effects.splash(e.x, e.z, 0, 1);
-        this.mod.voice.play('splash', e, 1);
-        this.catchFish();
-        this.mod.ecology?.catch(this,e,!!D.food);
-        if (D.food && !D.food.gone) (this.mod.feeding?.finish(D.food), (D.food.g.visible = false));
-      } else {
-        // rejoin the circuit from wherever the climb ended
-        returnArc(this);
-        this.y = this.pos.y;
-        this.dive = null;
-        return;
-      }
-    }
-    bez(D.legs[D.leg], Math.min(1, D.u), this.pos);
-    // skimming: a wake of rings behind the beak, and spray flicked up now and then
-    if (D.leg === 1 && (D.wakeT -= dt) <= 0) {
-      D.wakeT = 0.05;
-      const b = this.headBone ? this.headBone.getWorldPosition(_kd) : this.pos;
-      const water = this.mod.ctx.modules.water;
-      water?.ripple?.(b.x, b.z, 0.045, 1.4);
-      if (rand() < 0.35) this.mod.effects.spray(new Vector3(b.x, 0.02, b.z), 2, 0.25, 0, { x: Math.sin(this.heading) * 0.5, z: Math.cos(this.heading) * 0.5 });
-    }
-  }
-
-  // the fish it carries: made at load (held at zero size) so its shader is compiled before it is needed
-  makeFish() {
-    this.model.traverse((o) => o.isBone && o.name === 'jaw' && (this.headBone = o));
-    if (!this.headBone) return;
-    this.fish = new Mesh(new SphereGeometry(1, 10, 6), new MeshStandardMaterial({ color: 0xc9d4d8, metalness: 0.6, roughness: 0.3 }));
-    this.fish.name = 'pteranodon-fish';
-    this.fish.frustumCulled = false;
-    this.fish.scale.setScalar(1e-5);
-    this.headBone.add(this.fish);
-  }
-
-  catchFish() {
-    if (!this.fish) return;
-    // held crosswise in the beak; the bone is in the model's (scaled) space
-    const k = 1 / S;
-    this.fish.scale.set(0.006 * k, 0.005 * k, 0.022 * k);
-    this.fish.position.set(0, 0.03 * k, 0.05 * k);
-    this.fish.rotation.set(0, Math.PI / 2, 0);
-    this.fishHold = 3.5;
+    if (!target || (want?.y==null && water.iceAt(target.x,target.z)>.48)) return false;
+    return approachFish(this,target,want?.food||null);
   }
 
   // ------------------------------------------------------------ flexible wings
@@ -2374,7 +2286,7 @@ class Flyer {
         else if (q.y < Math.max(T.height(q.x, q.z), 0) + Math.min(.28, .03 + q.distanceTo(target) * .5)) ok = false;
         else if (this.mod.dinos.some(o => o !== this && o.sp.flyer && o.perch && q.distanceTo(o.perch.target) < .73)) ok = false;
       }
-      if (!ok) continue;
+      if (!ok || !clearDescent(this,L,true)) continue;
       const lane = launchLane(this, target, Math.atan2(app.x, app.z));
       if (!lane) continue;
       this.airOffset = 0;
@@ -2390,6 +2302,13 @@ class Flyer {
     if (this.mod.dinos.some(o => o !== this && ['toPerch','takeoff','rejoin','dive'].includes(o.state))) {
       P.t = 1;
       return;
+    }
+    // A second flyer can settle nearby while this one rests. Recheck
+    // the opening over the rock before unfolding both wings.
+    if (P.depart == null && this.mod.dinos.some(o=>o!==this && o.sp.flyer && o.state==='perch')) {
+      const clear=launchLane(this,P.target,this.heading);
+      if(!clear) { P.t=1; return; }
+      P.lane=clear;
     }
     const {h,leg} = P.lane;
     if (Math.abs(Math.atan2(Math.sin(h - this.heading), Math.cos(h - this.heading))) > .045) {
@@ -2503,16 +2422,6 @@ class Flyer {
 
   update(dt, env) {
     if (dt <= 0) return;
-    if (this.fishHold !== undefined) {
-      this.fishHold -= dt;
-      // the fish thrashes in the beak, weaker as it goes
-      if (this.fish) this.fish.rotation.z = Math.sin(this.fishHold * 31) * 0.6 * Math.min(1, this.fishHold / 2);
-      if (this.fishHold <= 0) {
-        this.fish?.scale.setScalar(1e-5); // swallowed
-        this.fishHold = undefined;
-        this.mod.voice.play('croak', this.root.position);
-      }
-    }
     this.fishT = (this.fishT ?? 18 + rand() * 25) - dt;
     if (this.state === 'fly' && this.fishT <= 0 && !this.mod.dinos.some(o => o.state === 'dive')) {
       // Try a second patch if the approach to the first one is behind a ridge.
@@ -2535,7 +2444,7 @@ class Flyer {
     }
     this.prev.copy(this.pos);
     const perching = this.state === 'toPerch' || this.state === 'perch' || this.state === 'takeoff';
-    if (this.state === 'dive') this.diveStep(dt);
+    if (this.state === 'dive') fishingStep(this,dt);
     else if (perching) this.perchStep(dt);
     else if (this.state === 'rejoin') alongArc(this,dt);
     else this.place(dt);
@@ -2552,6 +2461,8 @@ class Flyer {
       p.s.copy(p.b.scale);
     }
     this.wingFlex(dt);
+    if(this.dive)strike(this,dt);
+    if(this.fishHold)carry(this,dt);
     // the fold blends in as it lands and out as it leaves
     if (this.perch) {
       const want = this.state === 'perch' ? 1 : this.state === 'toPerch' ? Math.max(0, (this.perch.u - 0.85) / 0.15) * 0.6 : Math.max(0, 1 - this.perch.u * 4);

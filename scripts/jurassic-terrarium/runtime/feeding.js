@@ -14,7 +14,8 @@
 // back a little later); a Stegosaurus claims its space with a swing of the tail; calves dart in to snatch
 // a mouthful and scamper back to their mother; and when the T. rex comes for its meat, every plant-eater
 // near it scatters.
-import { Group, Mesh, SphereGeometry, CylinderGeometry, ConeGeometry, MeshStandardMaterial, Vector3, BufferAttribute, Color } from 'three';
+import { Group, Mesh, SphereGeometry, CylinderGeometry, MeshStandardMaterial, Vector3, BufferAttribute, Color } from 'three';
+import { offering, wriggle, drift } from './morsel.js';
 import { plantGeometry } from './floragen.js';
 
 const FOODS = {
@@ -38,7 +39,9 @@ export class Feeding {
       hitTest: () => (this.kind ? { distance: 0 } : null),
       onDown: (hit, ptr) => this.press(ptr),
       onMove: (ptr) => this.moveHeld(ptr),
-      onFrame: (ptr, dt) => this.press0 && (this.press0.t += dt),
+      onFrame: (ptr, dt) => {
+        if (this.press0 && !this.held && (this.press0.t += dt) > .22) this.moveHeld(ptr);
+      },
       onUp: (ptr) => this.release(ptr),
     });
     window.addEventListener('keydown', (e) => e.key === 'Escape' && this.kind && this.choose(null));
@@ -66,7 +69,7 @@ export class Feeding {
     this.btn?.classList.toggle('on', !!kind);
     if (kind) this.ctx.input.setTool('hand');
     else {
-      if (this.held) this.held.gone = true;
+      if (this.held) { const old=this.held; this.held=null; this.finish(old); }
       this.held = null;
       this.press0 = null;
     }
@@ -111,15 +114,7 @@ export class Feeding {
         }
       }
     } else if (kind === 'fish') {
-      const m = new MeshStandardMaterial({ color: 0xb9c7cc, metalness: 0.65, roughness: 0.28 });
-      const body = new Mesh(new SphereGeometry(1, 12, 8), m);
-      body.scale.set(0.014, 0.017, 0.055);
-      const tail = new Mesh(new ConeGeometry(0.018, 0.03, 4), m);
-      tail.rotation.x = -Math.PI / 2;
-      tail.scale.set(1, 1, 0.25);
-      tail.position.z = -0.065;
-      g.add(body, tail);
-      g.userData.tail = tail;
+      g.add(offering());
     } else if (kind === 'meat') {
       const flesh = new MeshStandardMaterial({ color: 0x7a1e18, roughness: 0.55 });
       const fat = new MeshStandardMaterial({ color: 0xe8d6c0, roughness: 0.6 });
@@ -145,7 +140,14 @@ export class Feeding {
 
   // where the food goes for a pointer: on the ground (or the water) under it
   aim(ptr) {
-    const T = this.ctx.terrain, hit = T.raycast(ptr.ray, new Vector3());
+    const T = this.ctx.terrain;
+    // Aim at the visible surface, even when the camera looks across deep water.
+    const W = this.ctx.modules.water, p = new Vector3();
+    if (W?._rayLake?.(ptr.ray,p) != null) {
+      const ground=T.height(p.x,p.z);
+      return {p,ground,water:true,pool:true,ice:W.iceAt(p.x,p.z)>.48};
+    }
+    const hit = T.raycast(ptr.ray, new Vector3());
     if (!hit) return null;
     const water = Math.max(T.lakeMask(hit.x, hit.z), T.riverMask(hit.x, hit.z)) > 0.4;
     return { p: hit, water, ground: T.height(hit.x, hit.z) };
@@ -156,7 +158,10 @@ export class Feeding {
     const a = this.aim(ptr);
     if (!a) return false;
     const k = this.kind;
-    if (k === 'fish' && !a.water) return void this.mod.interact?.tip('Over the pool: the Pteranodons fish there') || true;
+    if (k === 'fish' && (!a.pool || a.ice)) {
+      this.mod.interact?.tip(a.ice ? 'The lake is frozen here. Try open water.' : 'Offer the fish over the open pool');
+      return true;
+    }
     if (k !== 'fish' && a.water) return void this.mod.interact?.tip('On the ground, not in the water') || true;
     this.press0 = { t: 0, x: ptr.x, y: ptr.y, a };
     return true;
@@ -171,15 +176,16 @@ export class Feeding {
     }
     const a = this.aim(ptr), f = this.held;
     if (!f || !a) return;
-    if (f.kind === 'fish' && !a.water) return; // the fish stays over the water
+    if (f.kind === 'fish' && (!a.pool || a.ice)) return; // the fish stays over the water
     f.p.copy(a.p);
+    if (f.kind === 'fish') f.p.z = Math.min(f.p.z, this.ctx.box.halfD - .85);
     f.p.y = this.heldY(f, a);
     f.g.position.copy(f.p);
   }
 
   heldY(f, a) {
     if (f.kind === 'branch') return a.ground + this.branchY();
-    if (f.kind === 'fish') return Math.max(a.ground, this.ctx.world.lakeLevel ?? 0) + FOODS.fish.heldY;
+    if (f.kind === 'fish') return Math.max(a.ground, this.ctx.modules.water?.level ?? this.ctx.world.lakeLevel ?? .1) + FOODS.fish.heldY;
     return a.ground + FOODS[f.kind].heldY;
   }
 
@@ -221,6 +227,8 @@ export class Feeding {
       return f;
     }
     if (held) {
+      // Leave enough space for the outer wing between the fish and front pane.
+      if (kind === 'fish') f.p.z = Math.min(f.p.z, box.halfD - .85);
       f.p.y = this.heldY(f, { ground: T.height(at.x, at.z) });
       g.position.copy(f.p);
     } else if (kind === 'branch') this.hang(f);
@@ -275,6 +283,8 @@ export class Feeding {
         if (this.approach(d, f, d.length * 0.48, () => this.tear(d, f))) f.eaters.push(d);
       }
     } else if (f.kind === 'fish') {
+      if(f.eaters.some(b=>b.dive?.food===f))return;
+      f.callT=.72;
       const birds = mod.dinos.filter((x) => x.sp.flyer && x.state === 'fly');
       birds.sort((a, b) => a.pos.distanceTo(f.p) - b.pos.distanceTo(f.p));
       for (const b of birds) {
@@ -426,6 +436,11 @@ export class Feeding {
   finish(f) {
     if (f.gone) return;
     f.gone = true;
+    if(this.held===f){
+      this.held=null;
+      this.press0=null;
+      this.choose(null);
+    }
     f.fade = 1;
     for (const d of f.eaters) if (d._tear?.f === f) (d._tear = null), (d._eating = null), d.rest(0.8);
   }
@@ -440,7 +455,7 @@ export class Feeding {
         f.vy -= 3.2 * dt;
         f.g.position.y += f.vy * dt;
         f.g.rotation.y += dt * 2;
-        const floor = f.kind === 'fish' ? Math.max(T.height(f.p.x, f.p.z), this.ctx.world.lakeLevel ?? 0) : T.height(f.p.x, f.p.z);
+        const floor = f.kind === 'fish' ? Math.max(T.height(f.p.x, f.p.z), this.ctx.modules.water?.level ?? this.ctx.world.lakeLevel ?? .1) : T.height(f.p.x, f.p.z);
         if (f.g.position.y <= floor) {
           f.g.position.y = floor;
           if (f.kind === 'fish') {
@@ -458,8 +473,10 @@ export class Feeding {
       }
       // a fish flops and splashes; a held one wriggles
       if (f.kind === 'fish' && !f.gone) {
+        if((f.held||f.landed) && !f.eaters.length && (f.callT-=dt)<=0) this.call(f);
         f.g.rotation.z = Math.sin(t * (f.held ? 18 : 9)) * 0.5;
-        if (f.g.userData.tail) f.g.userData.tail.rotation.y = Math.sin(t * 24) * 0.6;
+        const effort=f.landed&&!f.held ? drift(f,this.ctx.modules.water,dt) : f.held ? .97 : .71;
+        wriggle(f.g.children[0],dt,effort);
         if (f.landed && !f.held && (f.flopT = (f.flopT || 0) - dt) <= 0) {
           f.flopT = 0.8 + Math.random() * 1.2;
           this.ctx.modules.water?.ripple?.(f.p.x, f.p.z, 0.03, 0.8);
@@ -487,10 +504,10 @@ export class Feeding {
       }
       if (!f.held && f.landed && !f.gone) {
         f.age += dt;
-        if (f.bites === 0 && f.age > 8 && Math.floor(f.age / 8) !== Math.floor((f.age - dt) / 8)) this.call(f);
+        if (f.kind !== 'fish' && f.bites === 0 && f.age > 8 && Math.floor(f.age / 8) !== Math.floor((f.age - dt) / 8)) this.call(f);
         if (f.age > (f.remains?148:120)) this.finish(f);
       }
-      if (f.held && !f.eaters.length && (f.age += dt) > 1 && Math.floor(f.age / 3) !== Math.floor((f.age - dt) / 3)) this.call(f);
+      if (f.kind !== 'fish' && f.held && !f.eaters.length && (f.age += dt) > 1 && Math.floor(f.age / 3) !== Math.floor((f.age - dt) / 3)) this.call(f);
       if (f.gone) {
         f.fade -= dt;
         f.g.scale.multiplyScalar(Math.max(0.001, 1 - dt * 2));

@@ -13,9 +13,7 @@ const browser = await chromium.launch({
   channel: channel > -1 ? process.argv[channel + 1] : undefined,
   headless: true,
   args:
-    process.platform === 'win32'
-      ? ['--enable-gpu', '--use-angle=d3d11']
-      : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    process.platform === 'win32' ? ['--enable-gpu', '--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({
   viewport: phone ? { width: 390, height: 844 } : { width: 1400, height: 820 },
@@ -393,6 +391,71 @@ try {
     gone: true,
   });
   console.log('Plunge pools, current, freeze and thaw, splash and wake lifetime passed.');
+  const fishing = await page.evaluate(() => {
+    const m = window.__dinos,
+      feed = m.feeding,
+      W = m.ctx.modules.water;
+    const birds = m.dinos.filter((d) => d.sp.flyer),
+      dt = 1 / 30;
+    const pos = birds[0].pos.clone(),
+      tip = pos.clone(),
+      grip = pos.clone();
+    for (const f of birds) f.perchT = f.fishT = Infinity;
+    const tick = () => {
+      for (const bird of birds) bird.update(dt, { night: 0 });
+      feed.update(dt);
+    };
+    // Choose a shallow bank, a hand-held target and an offer pulled away
+    // mid-dive. Check the mesh and bill, not just the behavioral state.
+    const outcomes = [];
+    for (const mode of ['bank', 'hand', 'moved']) {
+      const held = mode !== 'bank';
+      pos.set(held ? 2.58 : 2.31, W.level, held ? 2.38 : 1.55);
+      const item = feed.add('fish', pos, { held });
+      if (held) feed.held = item;
+      let picked = false,
+        pass = false,
+        dipped = false,
+        moved = false,
+        clear = true,
+        gripOK = false,
+        bird;
+      for (let frame = 0; frame < 30 * 92; frame++) {
+        tick();
+        bird ||= birds.find((d) => d.dive?.food === item);
+        const D = bird?.dive;
+        if (!D) continue;
+        if (mode === 'moved' && !moved && D.leg === 0 && D.u > 0.46) {
+          item.p.x -= 1;
+          item.g.position.copy(item.p);
+          moved = true;
+        }
+        if (D.leg === 1) {
+          pass = true;
+          m.weather.vert(bird, bird.skinMesh.geometry.userData.jtSkin.snoutIdx, tip);
+          if (tip.y < W.level + 0.008) dipped = true;
+          for (const side of bird._wf.sides) {
+            side.tip.getWorldPosition(grip);
+            clear &&= grip.y > W.level + 0.002;
+          }
+          if (D.caught && !picked) {
+            picked = !!item.gone && bird.fish.visible && !!bird.fishHold && !feed.held;
+            bird.bill.jaw.getWorldPosition(grip).lerp(tip, 0.75);
+            gripOK = bird.fish.getWorldPosition(tip).distanceTo(grip) < 0.009 && grip.distanceTo(item.g.position) < 0.057;
+          }
+        }
+        if (pass && D.leg === 2) break;
+      }
+      const missed = mode === 'moved' && moved && !item.gone && !bird?.fishHold;
+      if (!item.gone) feed.finish(item);
+      for (let i = 0; i < 115; i++) tick();
+      outcomes.push({ pass, clear, picked, gripOK, dipped, missed, clean: !bird?.fish.visible && !feed.foods.includes(item) });
+    }
+    return outcomes;
+  });
+  const caught = { pass: true, clear: true, picked: true, gripOK: true, dipped: false, missed: false, clean: true };
+  assert.deepEqual(fishing, [{ ...caught, dipped: true }, caught, { ...caught, picked: false, gripOK: false, missed: true }]);
+  console.log('Waterline pickup, hand feeding, missed pass and bill clearance passed.');
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

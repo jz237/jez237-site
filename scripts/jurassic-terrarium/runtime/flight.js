@@ -29,7 +29,11 @@ export function altitude(f, point, angle) {
     const near = Math.min(Math.hypot(point.x - other.pos.x, point.z - other.pos.z), Math.hypot(ahead.x - x, ahead.z - z));
     const weight = 1 - smoothstep(near, 0.52, 2.35);
     if (weight > 0) {
-      const level = f.lane > 0 ? Math.max(y, other.pos.y + 0.65) : Math.min(y, other.pos.y - 0.65);
+      // An avoidance maneuver can put the upper flyer temporarily below
+      // its partner. Finish that crossing before reverting to cruise lanes.
+      const gap = (f.y ?? f.pos.y) + (f.airOffset || 0) - other.pos.y;
+      const above = near < 1.32 && Math.abs(gap) > 0.19 ? gap > 0 : f.lane > 0;
+      const level = above ? Math.max(y, other.pos.y + 0.78) : Math.min(y, other.pos.y - 0.78);
       y += weight * (level - y);
     }
   }
@@ -44,6 +48,19 @@ export function altitude(f, point, angle) {
 // Rejoin the closest forward part of the circuit. Test several headings and
 // prefer long, smooth arcs over a U-turn at the end of a climb.
 export function returnArc(f) {
+  const other = f.mod.dinos.find((o) => o !== f && o.sp.flyer && o.state === 'fly');
+  // Test candidate arcs against the companion's future horizontal track.
+  // Include a little time beyond the merge where both fly normally again.
+  const perched = f.mod.dinos.find((o) => o !== f && o.sp.flyer && o.state === 'perch');
+  const forecast = [];
+  if (other) {
+    let angle = other.a;
+    for (let tick = 0; tick <= 90; tick++) {
+      forecast.push(other.orbit(angle, new Vector3()));
+      const r = other.orbit(angle + other.dir * 0.01, a).distanceTo(other.orbit(angle, b)) * 100;
+      angle += (other.dir * 0.15 * (other.airspeed || other.speed)) / Math.max(0.55, r);
+    }
+  }
   const origin = f.pos.clone();
   const dir = new Vector3(Math.sin(f.heading), 0.43, Math.cos(f.heading)).normalize();
   let best = Infinity,
@@ -70,12 +87,45 @@ export function returnArc(f) {
     curve.arcLengthDivisions = 38;
     let cost = distance + Math.max(0, 2 - distance) * 1.7;
     const facing = c.copy(dir);
+    const prev = origin.clone();
+    let elapsed = 0;
     for (let j = 1; j <= 14; j++) {
       const point = curve.getPoint(j / 14, a);
+      elapsed += point.distanceTo(prev) / (0.87 + ((f.speed - 0.87) * (j - 0.5)) / 14);
+      prev.copy(point);
+      if (forecast.length && point.y > other.pos.y - 1.25) {
+        const partner = forecast[Math.min(90, Math.round(elapsed / 0.15))];
+        const prox = Math.hypot(point.x - partner.x, point.z - partner.z);
+        cost += (1 - smoothstep(prox, 0.62, 1.66)) * (3 + (6 * j) / 14);
+      }
       const direction = curve.getTangent(j / 14, b);
       cost += 7 * (1 - facing.dot(direction));
       facing.copy(direction);
-      if (point.y < f.mod.ctx.terrain.height(point.x, point.z) + 0.45) cost += 8;
+      // Steering around an airborne partner must not send a wing through
+      // a ridge or across an occupied perch.
+      if (perched && perched.pos.distanceToSquared(point) < 0.84) cost += 94;
+      const terrain = f.mod.ctx.terrain;
+      const clearance = point.y - terrain.height(point.x, point.z);
+      if (clearance < 0.52) cost += 21 + 360 * (0.52 - clearance);
+      for (const side of [-0.42, 0.42]) {
+        const wing = point.y - terrain.height(point.x + direction.z * side, point.z - direction.x * side);
+        if (wing < 0.24) cost += 14 + 180 * (0.24 - wing);
+      }
+    }
+    if (forecast.length) {
+      const partner = forecast[Math.min(90, Math.round((elapsed + 0.66) / 0.15))];
+      const past = f.orbit(angle + (0.66 * f.speed * f.dir) / Math.max(1, f.rx), a);
+      cost += 11 * (1 - smoothstep(Math.hypot(past.x - partner.x, past.z - partner.z), 0.6, 1.45));
+    }
+    if (cost < best) {
+      // Narrow pinnacles can fit between the scoring samples. Recheck
+      // promising curves at fixed distances before accepting a merge.
+      const count = Math.ceil(curve.getLength() / 0.076);
+      for (let j = 1; j < count && cost < best; j++) {
+        curve.getPointAt(j / count, a);
+        const clearance = a.y - f.mod.ctx.terrain.height(a.x, a.z);
+        if (clearance < 0.37) cost += 90 + 1800 * (0.37 - clearance);
+      }
     }
     if (cost < best) {
       best = cost;
@@ -98,12 +148,41 @@ export function alongArc(f, dt) {
   }
 }
 
+// Before leaving the circuit, check the first seconds against the
+// companion's curved path. An animal directly below a turning diver
+// cannot yield enough altitude after that diver has already committed.
+export function clearDescent(f, leg, landing = false) {
+  const other = f.mod.dinos.find((o) => o !== f && o.sp.flyer && o.state === 'fly');
+  if (!other || other.pos.distanceTo(f.pos) > 6.5) return true;
+  const track = new CubicBezierCurve3(...leg);
+  track.arcLengthDivisions = 28;
+  const len = track.getLength();
+  let angle = other.a,
+    u = 0;
+  const dt = 0.15;
+  for (let step = 1; step <= 18; step++) {
+    const r = other.orbit(angle + other.dir * 0.01, a).distanceTo(other.orbit(angle, b)) * 100;
+    angle += (other.dir * dt * (other.airspeed || other.speed)) / Math.max(0.55, r);
+    other.orbit(angle, b);
+    u += (dt * (landing ? 0.95 * (1 - 0.55 * u) : 1.14)) / Math.max(0.1, len);
+    if (u > 1) break;
+    if (landing) track.getPoint(u, a);
+    else track.getPointAt(u, a);
+    if (a.y < other.pos.y - 1.24) break;
+    const d = Math.hypot(a.x - b.x, a.z - b.z);
+    if (d < 1.15 && a.y > other.pos.y - 0.75 && a.y < other.pos.y + 1.15) return false;
+  }
+  return true;
+}
+
 // If one animal is committed to a landing or dive, the animal still circling
 // yields. Resolve the predicted closest horizontal approach, then hold a lane
 // until they're past each other to avoid repeatedly swapping sides.
 export function yieldAir(f, dt) {
   if (dt <= 0) return;
   const other = f.mod.dinos.find((o) => o !== f && o.sp.flyer && o.state !== 'fly' && o.state !== 'perch');
+  const last = f.airOffset || 0,
+    current = f.y + last;
   let goal = 0;
   if (other) {
     const dx = other.pos.x - f.pos.x,
@@ -116,15 +195,15 @@ export function yieldAir(f, dt) {
       const level = Math.min(f.box.topY - 0.54, other.pos.y - Math.sin(other.pitch) * approach * 0.78);
       const high = f.box.topY - 0.43;
       const low = Math.max(f.mod.ctx.terrain.height(f.pos.x, f.pos.z) + 0.62, 2.24);
-      if (!f.passSide) f.passSide = level <= f.pos.y || level - 0.84 < low ? 1 : -1;
-      if (other.state === 'dive' && other.dive.leg === 0 && level < high - 0.8) f.passSide = 1;
-      if (level + 0.77 > high) f.passSide = -1;
+      if (!f.passSide) f.passSide = level <= current || level - 0.84 < low ? 1 : -1;
+      const comingDown = other.state === 'toPerch' || (other.state === 'dive' && other.dive.leg === 0);
+      if ((comingDown && level < high - 0.8) || level - 0.81 < low) f.passSide = 1;
+      if (level + 0.77 > high && (Math.hypot(dx, dz) > 1.31 || other.pos.y > current)) f.passSide = -1;
       const gap = f.passSide * (level - f.y) + 0.94;
-      goal = f.passSide * clamp(gap, 0, 1.18) * (1 - smoothstep(closest, 0.69, 1.42));
+      goal = f.passSide * clamp(gap, 0, 1.66) * (1 - smoothstep(closest, 0.69, 1.42));
       goal = clamp(f.y + goal, low, high) - f.y;
     } else f.passSide = null;
   } else f.passSide = null;
-  const last = f.airOffset || 0;
   f.airOffset = last + clamp((goal - last) * (1 - Math.exp(-dt * (goal ? 5.4 : 2))), -dt * 0.82, dt * 0.82);
   f.pos.y += f.airOffset;
 }
@@ -141,7 +220,12 @@ export function flightPose(f, v, dt, rand) {
     const dh = delta(Math.atan2(v.x, v.z) - f.heading);
     const turn = clamp(dh / dt, -2.25, 2.25);
     f.heading += turn * dt;
-    const bank = f.state === 'dive' && f.dive.leg === 1 ? 0.08 : f.state === 'fly' ? 0.56 : 0.43;
+    const bank =
+      f.state === 'dive'
+        ? 0.035 + 0.39 * smoothstep(f.pos.y - (f.mod.ctx.modules.water?.level ?? 0.1), 0.12, 0.84)
+        : f.state === 'fly'
+          ? 0.56
+          : 0.43;
     f.roll = mix(f.roll, clamp(-turn * 0.82, -bank, bank), 4.6, dt);
     const climb = v.y / dt;
     const incline = -Math.atan2(v.y, Math.hypot(v.x, v.z));
@@ -198,10 +282,15 @@ export function launchLane(f, origin, heading) {
         valid = false;
         break;
       }
-      if (mod.dinos.some((o) => o !== f && o.sp.flyer && o.perch && o.pos.distanceTo(p) < 0.61)) {
+      if (mod.dinos.some((o) => o !== f && o.sp.flyer && o.perch && o.pos.distanceTo(p) < 0.89)) {
         valid = false;
         break;
       }
+    }
+    // Leave room to continue on the takeoff tangent above the crest.
+    for (let j = 1; valid && j <= 8; j++) {
+      a.copy(leg[3]).addScaledVector(forward, j * 0.084);
+      if (leg[3].y < mod.ctx.terrain.height(a.x, a.z) + 0.4) valid = false;
     }
     if (!valid) continue;
     best = cost;
