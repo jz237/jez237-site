@@ -3,9 +3,9 @@
 // HARD RULE: NO voices during gameplay in ANY mode (campaign, endless, daily, co-op, attract demo, AI playthrough).
 // Voice clips may ONLY play inside active cutscenes when Narration is ON.
 
-import { createMusic } from './music.js?v=16';
+import { createMusic } from './music.js?v=18';
 
-import { SFX, AMB } from './sfx_pack.js?v=16';
+import { SFX, AMB } from './sfx_pack.js?v=18';
 
 // v3.5: every effect is a recording made with ElevenLabs sound effects (scripts/talonfall/make_sfx.py), packed
 // back to back into assets/audio/sfx_pack.mp3; js/sfx_pack.js says where each one is.
@@ -538,6 +538,16 @@ export function createAudioEngine(basePath = './assets/audio/') {
     preloadCore,
     preloadActInBackground,
     playSfx,
+    // Sound test (Options): one exact recording, at its packed level, with no pitch variation or repeat gap
+    sfxIds: () => Object.keys(SFX),
+    auditionSfx: (id) => {
+      const ac = ensureContext(), at = SFX[id];
+      if (!ac || !at) return false;
+      if (!packBuf) { loadPack(); return false; }
+      const src = ac.createBufferSource(); src.buffer = packBuf;
+      src.connect(sfxGain); src.start(ac.currentTime, Math.max(0, at[0] - 0.003), at[1] + 0.003);
+      return true;
+    },
     playUiClick: () => playSfx('ui_click', { volume: 0.7, jitter: 0.02 }),
     playAchievement: () => playSfx('achievement', { volume: 0.92, jitter: 0, must: true }),
     setStage,

@@ -67,15 +67,20 @@ export async function startStaticServer(rootDir = REPO_ROOT) {
   };
 }
 
-export async function launchBrowser() {
-  const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+export async function launchBrowser(extraArgs = []) {
+  // Which browser: TF_CHROME if set, else the usual Windows Chrome if it is there, else Playwright's own Chromium
+  // (Linux, macOS, cloud sessions and CI).
+  const winChrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  const chromePath = process.env.TF_CHROME || (fs.existsSync(winChrome) ? winChrome : undefined);
+  // the v2 renderer is too heavy for software rendering: use the real GPU on Windows unless TF_SOFTWARE=1.
+  // Anywhere else there is usually no GPU, so software rendering is the default (TF_SOFTWARE=0 turns it off).
+  const software = process.env.TF_SOFTWARE ? process.env.TF_SOFTWARE !== '0' : process.platform !== 'win32';
   return chromium.launch({
-    executablePath: chromePath,
+    ...(chromePath ? { executablePath: chromePath } : {}),
     headless: true,
-    // the v2 renderer is too heavy for software rendering: use the real GPU unless TF_SOFTWARE=1
-    args: process.env.TF_SOFTWARE
-      ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox']
-      : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'],
+    args: (software
+      ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio']
+      : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio']).concat(extraArgs),
   });
 }
 
