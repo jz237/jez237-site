@@ -46,7 +46,7 @@ export class Docu {
     const out = [],
       mod = this.mod;
     for (const d of mod.dinos || []) {
-      if (!d.root.visible) continue;
+      if (!d.root.visible || d.leaving) continue;
       const name = d.sp.common,
         st = d.state,
         an = d.currentName,
@@ -131,7 +131,7 @@ export class Docu {
       else if (
         baby &&
         !d._emerging &&
-        d.parent.root.visible &&
+        !d.parent.leaving && d.parent.root.visible &&
         (st === 'walk' || (this.story?.partner === d && ['idle', 'turn'].includes(st))) &&
         d.root.position.distanceTo(d.parent.root.position) < (this.story?.partner === d ? 2 : 1.48)
       )
@@ -208,6 +208,16 @@ export class Docu {
       });
     }
     return out;
+  }
+
+  retire(herd) {
+    const retired = d => herd.includes(d?.owner || d?.duel?.def || d);
+    if (retired(this.duelSubject)) this.duelSubject = null;
+    if (this.recent) this.recent = this.recent.filter(d => !retired(d));
+    if (this.story && (retired(this.story.d) || retired(this.story.partner))) {
+      this.story = null;
+      if (this.on) this.direct(0);
+    }
   }
 
   direct(dt) {
@@ -492,6 +502,7 @@ export class Docu {
     cam.updateProjectionMatrix();
     this.capEl?.classList.remove('in');
     clearTimeout(this.capT);
+    this.frameGuide.cast.length = 0;
     this.story = null;
   }
 

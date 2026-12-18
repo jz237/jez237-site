@@ -42,11 +42,22 @@ body.jt-inside .wg-toasts{visibility:hidden}
 .jt-list,.jt-views,.jt-foods,.jt-tracking{
   margin-top:4px;border-top:1px solid #ffebc724;padding-top:5px
 }
-.jt-list .jt-item{width:100%;gap:10px;justify-content:flex-start;text-align:left;padding:7px 10px}
-.jt-item i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 1px #fff5,inset 0 1px 3px #fff4}
+.jt-list .jt-item{gap:10px;justify-content:flex-start;text-align:left;padding:7px 10px}
+.jt-species{display:flex;align-items:center;gap:3px}
+.jt-species [data-species]{flex:1;min-width:0;padding-inline:6px}
+.jt-species .jt-profile{fill:#edc888;stroke:none;width:39px;height:28px}
+.jt-species .jt-item>svg:last-child{margin-left:auto;margin-right:7px}
+.jt-species [data-more]{color:var(--quiet);min-width:56px;padding:4px 7px;background:#ffffff0c;font-variant-numeric:tabular-nums}
+.jt-species [data-more] svg{transform:rotate(90deg);width:14px}
+.jt-species [data-more][aria-expanded=true] svg{transform:rotate(-90deg)}
+.jt-roster{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:2px 2px 8px}
+.jt-roster [data-individual]{flex-direction:column;align-items:flex-start;gap:0;text-align:left;background:#ffebc70c;min-height:46px}
+.jt-roster [data-individual] b{color:var(--warm)}
+.jt-scroll{scrollbar-color:#f2d39377 transparent}
+@media(pointer:coarse){.jt-species [data-more]{min-height:44px}}
+@media(max-width:359px),(max-height:480px){.jt-species .jt-profile{width:32px}}
 .jt-guide b,.jt-guide strong{font-size:13px;font-weight:600;letter-spacing:.01em}
 .jt-guide small,.jt-details span{display:block;font-size:11px;color:var(--quiet);line-height:1.55}
-.jt-item em{margin-left:auto;font:inherit;color:var(--quiet);font-variant-numeric:tabular-nums}
 .jt-item svg{color:var(--quiet);width:14px}
 .jt-hint{padding:5px 8px 7px;color:var(--quiet);font-size:11px;text-align:center}
 #jt-guide:has(.jt-nest) .jt-hint{display:none}
@@ -76,13 +87,13 @@ body.jt-saver,body.jt-saver canvas{cursor:none!important}
   .jt-tip{top:calc(92px + var(--sat,0px));width:max-content;font-size:12px}
   .wg-hud:has(.jt-guide.jt-open,.jt-guide.jt-following) .wg-toasts{display:none}
 }
-@media(max-width:720px) and (min-height:481px),(orientation:portrait) and (max-width:940px) {
+@media(max-width:720px) and (min-height:481px),(max-width:559px),(orientation:portrait) and (max-width:940px) {
   .jt-guide{top:auto;bottom:calc(78px + var(--sab,0px));left:50%;right:auto;transform:translateX(-50%);width:min(344px,calc(100vw - 24px))}
   .jt-guide button{min-height:41px}
   .jt-scroll{max-height:min(46dvh,calc(100dvh - 243px - var(--sat,0px) - var(--sab,0px)))}
   .jt-guide .jt-item{padding-block:6px}
 }
-@media(max-height:480px){
+@media(max-height:480px) and (min-width:560px){
   .jt-guide{width:min(276px,calc(100vw - 24px));top:calc(60px + var(--sat,0px))}
   .jt-guide nav button{font-size:11.5px}
   .jt-scroll{max-height:calc(100dvh - 187px - var(--sat,0px) - var(--sab,0px))}
@@ -120,8 +131,23 @@ body.jt-saver,body.jt-saver canvas{cursor:none!important}
 .jt-sighting [data-a=dismiss]{border-left:1px solid #ffebc72b;color:var(--quiet);min-width:40px}
 .jt-sighting[hidden],body:is(.no-ui,.jt-photo,.jt-saver,.is-drawer-open) .jt-sighting{display:none!important}
 @media (max-height:620px),(max-width:960px){.jt-sighting{top:calc(var(--sat,0px) + 94px)}}
-@media(max-height:480px){.jt-sighting{max-width:min(280px,43vw);left:9px}}
-@media(max-height:480px) and (max-width:580px){.wg-hud:has(.jt-open) .jt-sighting{display:none}}
+/* In a short viewport keep the middle clear, including when the animal
+   is near the centre-left beside a docked information card. */
+@media(max-height:620px) and (min-width:560px) {
+  .jt-sighting{top:calc(var(--sat,0px) + 7px);left:calc(50% + 20px + (var(--sal,0px) - var(--sar,0px)) * .5);transform:translateX(-50%);width:max-content;max-width:min(335px,calc(100vw - 358px - var(--sal,0px) - var(--sar,0px)))}
+  .jt-sighting button{padding:4px 9px;min-height:42px}
+  .jt-sighting .jt-jump{min-width:0;gap:6px;padding-left:9px}
+  .jt-jump span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+@media(max-height:620px) and (min-width:560px) and (max-width:620px) {
+  .jt-jump svg{display:none}
+}
+@media(max-height:620px) and (max-width:559px) {
+  .jt-sighting{top:calc(var(--sat,0px) + 61px);left:auto;right:calc(var(--gut,16px) + var(--sar,0px));max-width:calc(100vw - 175px)}
+  .jt-sighting button{padding:3px 7px;min-height:40px}
+  .jt-sighting .jt-jump{gap:6px;padding-left:9px}
+  .jt-jump span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
 
 .jt-needs{display:flex;gap:15px;padding-bottom:10px;margin-bottom:9px;border-bottom:1px solid #ffebc722}
 .jt-needs label{min-width:0;flex:1;color:var(--quiet);font-size:11px}
@@ -130,3 +156,9 @@ body.jt-saver,body.jt-saver canvas{cursor:none!important}
 .jt-needs meter::-webkit-meter-optimum-value{background:#abd5ac;border-radius:5px}
 .jt-needs meter::-webkit-meter-suboptimum-value{background:#efbc74;border-radius:5px}
 .jt-needs meter::-moz-meter-bar{background:#abd5ac}
+
+/* Keep the face above an open field card on a small phone. */
+@media (max-width:720px) and (min-height:481px),(max-width:559px), (orientation:portrait) and (max-width:940px){
+  .jt-guide.jt-following:not(.jt-open) .jt-scroll{max-height:clamp(122px,calc(55dvh - 132px - var(--sab,0px)),48dvh)}
+  .jt-guide.jt-following:not(.jt-open) .jt-strip{position:sticky;top:0;z-index:1;background:#1c211d;border-radius:13px}
+}

@@ -297,9 +297,44 @@ try {
   await ready();
   assert.deepEqual((await status()).young, saved.young);
   assert.deepEqual(await portrait(), features);
+  const tab = page.locator('[data-tab=guide]');
+  if (await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
+  const picker = page.locator('[data-more=triceratops]');
+  await picker.click();
+  assert.equal(await page.locator('#jt-roster-triceratops [data-individual]').count(), 6);
+  await picker.focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.individual), 'triceratops-1-0');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.more), 'triceratops');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  assert.equal((await status()).selected, 'triceratops-1-0');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.a), 'details');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => {
+    const m = window.__dinos;
+    const v = m.guide.camera.landmarksOf(m.guide.follow).head.clone().project(m.ctx.camera);
+    return document.elementFromPoint((1 + v.x) * innerWidth / 2, (1 - v.y) * innerHeight / 2) === m.ctx.renderer.domElement;
+  });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Close-up' }).click();
   await page.evaluate(() => {
     const m = window.__dinos;
     m.guide.signal('visitor', 'Hazel is nearby', m.mother, 3);
+    m.guide.view('saver');
+  });
+  assert.equal((await status()).selected, undefined);
+  await page.keyboard.press('Escape');
+  assert.equal((await status()).selected, 'triceratops-1-0');
+  assert.ok(await page.evaluate(() => window.__dinos.guide.camera.portrait));
+  await page.evaluate(() => {
+    const m = window.__dinos;
+    m.guide.view('saver');
+    // The director itself can pick this adult. Even if the camera stays
+    // paused while time advances, an automatic shot cannot stall migration.
+    m.interact.docu.cutTo({ d: m.mother, kind:'portrait', shots:['track'], caption: m.mother.sp.common, score: 1 });
   });
   await jump(456);
   const stats = await page.evaluate(() => {
@@ -310,6 +345,8 @@ try {
       peak = 0;
     for (let i = 0; i < 960; i++) {
       m.update(1 / 30);
+      const film = m.interact.docu;
+      if (m.family.departing > 1 && (film.story?.d?.leaving || film.story?.partner?.leaving)) throw Error('filming retiring herd');
       peak = Math.max(peak, m.dinos.length);
       for (const d of m.dinos) {
         const v = d.pos;
@@ -327,6 +364,10 @@ try {
   assert.ok(stats.minHeight > -0.04);
   assert.equal(stats.peak, 12);
   assert.equal((await status()).gen, 2);
+  await page.keyboard.press('Escape');
+  assert.equal((await status()).selected, undefined);
+  assert.equal(await page.evaluate(() => window.__dinos.guide.camera.mode), 'valley');
+  console.log('Named herd selection, visible head, film return and migration during screensaver passed.');
   const adults = await portrait();
   assert.ok(adults.every((d, i) => d.shape === 0 && d.respiration < features[i].respiration));
   assert.ok(

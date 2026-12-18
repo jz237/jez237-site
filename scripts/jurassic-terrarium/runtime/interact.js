@@ -184,10 +184,26 @@ export class Interact {
 
   // ------------------------------------------------------------------ documentary mode
   enterPhoto(saver=false) {
-    if (!(this.mod.dinos || []).length) return;
+    if (this.photo || !(this.mod.dinos || []).length) return;
     this.setMode(null);
     const guide = this.mod.guide;
-    this.photo = { wasUi: document.body.classList.contains('no-ui'), mode: guide.camera.mode, follow: guide.follow, saver };
+    const { camera, follow } = guide;
+    // A screensaver can run for generations. The previous tracked animal
+    // must be free to leave, even if the viewer never closes the film.
+    this.photo = {
+      wasUi: document.body.classList.contains('no-ui'),
+      mode: follow ? camera.returnMode || 'valley' : camera.mode,
+      id: follow?.identity,
+      portrait: camera.portrait,
+      expanded: !guide.card.hidden,
+      manual: camera.manual,
+      target: camera.rig.goalTarget.clone(),
+      orbit: { ...camera.rig.goal },
+      aspect: this.ctx.camera.aspect,
+      saver,
+    };
+    if (follow) guide.release(false);
+    guide.panelFrame.reset();
     guide.camera.showCase(false);
     this.ctx.modules.hud?.setDrawer?.(false);
     if (!this.bars) {
@@ -211,14 +227,28 @@ export class Interact {
     this.docu?.stop();
     if (!this.photo.wasUi) document.body.classList.remove('no-ui');
     document.body.classList.remove('jt-photo','jt-saver');
-    const { mode, follow } = this.photo;
+    const { mode, id, portrait, expanded, manual, target, orbit, aspect } = this.photo;
     this.photo = null;
     clearTimeout(this.tipTimeout);
     this.tip('');
     const guide = this.mod.guide;
-    if(follow) guide.select(follow);
-    else guide.camera.set(mode,true);
+    const { camera } = guide, { rig } = camera;
+    const follow = id === 'nest' ? guide.journal.subject : id && this.mod.dinos.find((d) => d.identity === id);
+    camera.set(mode);
+    if (follow) {
+      guide.select(follow);
+      if (portrait) camera.closeUp(true);
+      if (expanded) guide.expand(true);
+    }
+    if (aspect === this.ctx.camera.aspect && (!id || (follow && manual))) {
+      Object.assign(rig.goal, orbit);
+      if (!id) rig.goalTarget.copy(target);
+      else camera.manual = true;
+    }
     guide.sync();
+    rig.update(0);
+    if (!document.body.classList.contains('no-ui'))
+      (follow ? guide.details : guide.el.querySelector('[data-tab=cameras]')).focus({ preventScroll: true });
   }
 
   update(dt) {

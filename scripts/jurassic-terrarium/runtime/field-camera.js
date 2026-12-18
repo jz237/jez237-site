@@ -121,11 +121,7 @@ export class FieldCamera {
         rig.goal.phi = elevation;
       }
       if (this.mode !== 'case') this.keepAboveGround(camera, rig.target);
-      const raised =
-        this.animal && !this.manual && this.aspect < 0.9 && !mod.guide?.card?.hidden && !mod.guide?.tab && !mod.interact?.photo;
-      const desired = raised ? -0.128 : 0;
-      this.shift = this.reduced || !dt ? desired : (this.shift || 0) + (desired - (this.shift || 0)) * (1 - Math.exp(-10 * dt));
-      if (this.shift && this.mode !== 'case') camera.rotateX(this.shift);
+      mod.guide?.panelFrame?.update(dt);
     };
     // A manual adjustment wins until the user explicitly asks to reframe.
     for (const key of ['rotate', 'zoom', 'pan']) {

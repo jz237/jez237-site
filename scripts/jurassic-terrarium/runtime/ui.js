@@ -1,4 +1,6 @@
 import { Journal } from './journal.js';
+import { profiles } from './profiles.js';
+import { PanelFrame } from './panel-frame.js';
 // The guide stays separate from poking and petting. Only an explicit choice starts tracking.
 import { FieldCamera } from './field-camera.js';
 import css from './field.css';
@@ -139,6 +141,7 @@ export class Guide {
     const entry = (this.entry = document.createElement('button'));
     entry.className = 'wg-panel jt-entry';
     host.append(el, entry);
+    this.panelFrame = new PanelFrame(this);
     stop(el);
     stop(entry);
     const preset = el.querySelector('#jt-preset'),
@@ -204,14 +207,25 @@ export class Guide {
     this.open(!matchMedia('(max-width:940px), (max-height:620px)').matches && saved !== '1' ? 'guide' : '');
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || mod.interact?.photo || mod.feeding?.kind) return;
-      if (this.journal.current) this.journal.hide();
-      else if (this.tab) this.open('');
-      else if (!this.card.hidden) this.expand(false);
+      if (this.expanded) {
+        const key = this.expanded;
+        this.chooseGroup('');
+        this.el.querySelector('[data-more=' + key + ']')?.focus();
+      } else if (this.tab) {
+        const key = this.tab;
+        this.open('');
+        this.el.querySelector('[data-tab=' + key + ']')?.focus();
+      } else if (!this.card.hidden) {
+        this.expand(false);
+        this.details.focus();
+      } else if (this.journal.current) this.journal.hide();
       else if (this.follow) this.release();
     });
   }
 
   open(tab) {
+    this.panelFrame.invalidate();
+    if (tab !== 'guide' && this.expanded) this.chooseGroup('');
     this.tab = tab;
     for (const b of this.el.querySelectorAll('[data-tab]')) {
       const active = tab === b.dataset.tab;
@@ -256,27 +270,82 @@ export class Guide {
     this.sync();
   }
 
+  chooseGroup(id, focus = false) {
+    this.expanded = id;
+    for (const { sp, more, roster } of this.rows) {
+      if (!more) continue;
+      const open = sp.id === id;
+      more.setAttribute('aria-expanded', open);
+      roster.hidden = !open;
+      if (open && focus) {
+        // Keep the row and the first names in reach, including on a short
+        // landscape phone. The outer page must never move with this list.
+        const scroll = this.el.querySelector('.jt-scroll');
+        const bounds = scroll.getBoundingClientRect(),
+          row = more.parentNode.parentNode.getBoundingClientRect();
+        if (row.bottom > bounds.bottom || row.top < bounds.top) scroll.scrollTop += row.top - bounds.top - 3;
+      }
+    }
+    this.panelFrame.invalidate();
+    if (focus) this.refresh();
+  }
+
   render() {
     const all = this.mod.dinos;
     this.count = all.length;
+    const active = this.list.contains(document.activeElement) ? document.activeElement.dataset : null;
     this.rows = [];
     this.list.replaceChildren();
+    let restore;
     for (const sp of this.species) {
       const group = all.filter((d) => d.sp.id === sp.id);
       group.forEach((d, i) => {
         d.displayName ||= NAMES[sp.id]?.[i] || `${sp.common} ${i + 1}`;
         d.identity ||= sp.id + '-' + i;
       });
-      const b = document.createElement('button');
-      b.className = 'jt-item';
+      const row = document.createElement('div');
+      const multiple = group.length > 1;
+      row.innerHTML = `<div class="jt-species">
+        <button class="jt-item" data-species="${sp.id}">
+          <svg class="jt-profile" viewBox="0 0 320 205" aria-hidden="true">
+            <path d="${profiles[sp.id]}" fill-rule="evenodd"/>
+          </svg>
+          <span><b>${sp.common}</b><small></small></span>${multiple ? '' : icon('next')}
+        </button>
+        ${multiple ? `<button data-more="${sp.id}" title="Choose by name" aria-label="Choose a ${sp.common} by name" aria-controls="jt-roster-${sp.id}" aria-expanded="false">× ${group.length} ${icon('next')}</button>` : ''}
+      </div>`;
+      const b = row.querySelector('[data-species]'),
+        more = row.querySelector('[data-more]');
       b.disabled = !group.length;
-      b.dataset.species = sp.id;
-      b.innerHTML = `<i style="background:${sp.dot}"></i><span><b>${sp.common}</b><small></small></span><em>${group.length > 1 ? '× ' + group.length : ''}</em>${icon('next')}`;
       b.addEventListener('click', () => this.cycle(sp.id));
-      this.list.append(b);
-      this.rows.push({ group, b, sub: b.querySelector('small') });
+      const members = [];
+      const roster = document.createElement('div');
+      if (multiple) {
+        roster.className = 'jt-roster';
+        roster.id = 'jt-roster-' + sp.id;
+        roster.setAttribute('role', 'group');
+        roster.setAttribute('aria-label', sp.common);
+        more.addEventListener('click', () => this.chooseGroup(this.expanded === sp.id ? '' : sp.id, true));
+        for (const d of group) {
+          const member = document.createElement('button');
+          member.dataset.individual = d.identity;
+          member.innerHTML = '<b></b><small></small>';
+          member.firstElementChild.textContent = d.displayName;
+          member.addEventListener('click', () => this.select(d));
+          if (active?.individual === d.identity) restore = member;
+          roster.append(member);
+          members.push({ member, d });
+        }
+        row.append(roster);
+      }
+      if (active?.species === sp.id) restore = b;
+      if (active?.more === sp.id) restore = more;
+      this.list.append(row);
+      this.rows.push({ sp, group, b, sub: b.querySelector('small'), more, roster, members });
     }
+    this.chooseGroup(this.expanded);
     this.refresh();
+    if (active) (restore || this.el.querySelector('[data-tab=guide]')).focus({ preventScroll: true });
   }
 
   signal(...args) {
@@ -285,7 +354,15 @@ export class Guide {
 
   refresh() {
     this.journal.update();
-    for (const { group, b, sub } of this.rows) {
+    for (const { group, b, sub, members, roster } of this.rows) {
+      if (members.length && !roster.hidden && this.tab === 'guide') {
+        for (const { member, d } of members) {
+          const action = activity(d);
+          const status = member.lastElementChild;
+          if (status.textContent !== action) status.textContent = action;
+          member.classList.toggle('on', d === this.follow);
+        }
+      }
       const active = group.includes(this.follow);
       const d = active ? this.follow : group[0];
       const label = d ? d.displayName + ' · ' + activity(d) : this.mod.ready && this.mod.loadDone ? 'Unavailable' : 'Arriving…';
@@ -347,6 +424,7 @@ export class Guide {
 
   select(d) {
     if (!d) return;
+    const inGuide = this.el.contains(document.activeElement) && !this.tracking.contains(document.activeElement);
     if (this.mod.feeding?.kind) this.mod.feeding.choose(null);
     if (!d.displayName) this.render();
     if (this.journal.current?.target === d) this.journal.hide();
@@ -367,15 +445,19 @@ export class Guide {
     this.expand(false);
     this.open('');
     this.refresh();
+    if (inGuide) this.details.focus({ preventScroll: true });
   }
 
   expand(show) {
+    this.panelFrame.invalidate();
     this.card.hidden = !show;
+    this.el.querySelector('.jt-scroll').scrollTop = 0;
     if (show && this.follow) this.updateCard(this.follow);
     this.details.setAttribute('aria-expanded', show);
   }
 
   release(restore = true) {
+    const refocus = this.tracking.contains(document.activeElement);
     this.follow = null;
     this.expand(false);
     if (restore) this.camera.set(this.camera.returnMode || 'case');
@@ -385,6 +467,7 @@ export class Guide {
     }
     this.open('');
     this.refresh();
+    if (refocus) this.el.querySelector('[data-tab=guide]').focus({ preventScroll: true });
   }
 
   update(dt) {

@@ -233,6 +233,7 @@ export class Family {
       }
     }
     m.guide.journal.retire(this.adults);
+    m.interact?.docu?.retire(this.adults);
     m.ecology.leaders.delete('triceratops');
     if (this.adults.includes(m.touch.hov)) m.touch.hov = null;
     if (this.adults.includes(m.touch.hold?.d)) m.touch.hold = null;
@@ -271,8 +272,9 @@ export class Family {
           d.rally ||
           d._eating ||
           d.state === 'standoff' ||
+          // An explicit selection holds the animal. Filming is passive.
+          // The director cuts away from leaving adults before they fade.
           m.guide?.follow === d ||
-          m.interact?.docu?.story?.d === d ||
           m.predator?.prey === d,
       );
       if (busy && this.departing > 14) {
