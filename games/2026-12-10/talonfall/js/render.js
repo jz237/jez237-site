@@ -1,19 +1,19 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=18';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=18';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=18';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=18';
-import { buildBossModelV2 } from './gfx/bosses.js?v=18';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=18';
-import { LOOKS } from './gfx/looks.js?v=18';
-import { createTerrain } from './gfx/terrain.js?v=18';
-import { createFX } from './gfx/fx.js?v=18';
-import { createSky } from './gfx/sky.js?v=18';
-import { createPost } from './gfx/post.js?v=18';
-import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=18';
+import * as THREE from '../vendor/three.module.min.js?v=16';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=16';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=16';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=16';
+import { buildBossModelV2 } from './gfx/bosses.js?v=16';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=16';
+import { LOOKS } from './gfx/looks.js?v=16';
+import { createTerrain } from './gfx/terrain.js?v=16';
+import { createFX } from './gfx/fx.js?v=16';
+import { createSky } from './gfx/sky.js?v=16';
+import { createPost } from './gfx/post.js?v=16';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=16';
 
-import { createFlight } from './gfx/flight.js?v=18';
+import { createFlight } from './gfx/flight.js?v=16';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -857,13 +857,6 @@ export function createRenderer(canvas, opts = {}) {
     flight.dive(state, playerMeshes[0], dt);
     const hull = playerMeshes[0].position;
     terrain.U.uChase.value.set(hull.x, hull.y, hull.z, flight.chase);
-    // overhead view: keep a 3-unit window open through anything that crosses above the craft
-    const p0 = state.players[0];
-    terrain.U.uOver.value.set(hull.x, hull.y, hull.z, p0 && p0.alive && !visual.photoMode && !visual.cutsceneCam ? 3.0 * Math.max(0, 1 - (flight.chase + flight.eye + flight.side) * 4) : 0);
-    // boss fights: ease the ground down to 62% so the machine reads against busy terrain
-    const bossOn = state.boss && !state.boss.defeated && (state.status === 'boss' || state.status === 'boss_intro');
-    const dimTo = bossOn && !visual.photoMode ? 0.62 : 1;
-    terrain.U.uDim.value += (dimTo - terrain.U.uDim.value) * Math.min(1, dt * 1.6);
     const boost = state.players[0]?.thrust || 0;
     if (boost && !visual.photoMode && !visual.cutsceneCam) {
       camera.fov += 6 * boost;

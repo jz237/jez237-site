@@ -5,10 +5,13 @@
 //   2. each ambience loop wraps onto itself;
 //   3. in play, the pack is loaded, a stage switches its ambience on and off, the voice limit holds,
 //      and no narration plays outside a cutscene.
-import { startStaticServer, launchBrowser, mockScoreEndpoint } from './_server.mjs';
+import { startStaticServer, chromium, mockScoreEndpoint } from './_server.mjs';
 
 const srv = await startStaticServer();
-const browser = await launchBrowser(['--autoplay-policy=no-user-gesture-required']);
+const browser = await chromium.launch({
+  executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true,
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'],
+});
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -65,9 +68,7 @@ check(pack.noisyGap.length === 0, `the gaps between effects are silent ${pack.no
 for (const [id, l] of Object.entries(pack.loops)) check(l.seconds > l.period + 0.6 && l.wrap > 0.9, `ambience ${id}: ${l.period} s loop wraps onto itself (match ${l.wrap.toFixed(3)})`);
 
 // in play: region 4 opens with a tunnel
-// `want` is the ambience expected: the page is polled for it (up to 20 s), because a software-rendered browser
-// draws only a few frames a second and the stage light and sound follow the frames.
-const play = async (region, stageIndex, want = null) => page.evaluate(async ([region, stageIndex, want]) => {
+const play = async (region, stageIndex) => page.evaluate(async ([region, stageIndex]) => {
   const T = window.__TALONFALL;
   T.returnToTitle();
   T.getAudio().unlock();
@@ -78,19 +79,18 @@ const play = async (region, stageIndex, want = null) => page.evaluate(async ([re
     st.worldZ = st.regionStartZ + (sp[0] + sp[1]) / 2; st.maxWorldZ = st.worldZ;
   }
   await new Promise((r) => setTimeout(r, 3500));
-  for (let i = 0; want && i < 66 && T.getAudio().getDiagnostics().ambience !== want; i++) await new Promise((r) => setTimeout(r, 250));
   const d = T.getAudio().getDiagnostics();
   return { ...d, running: T.getAudio().isRunning(), stage: T.getRenderer().getStage().type, kinds: T.getRenderer().terrain.stagesOf(st.region) };
-}, [region, stageIndex, want]);
+}, [region, stageIndex]);
 
-const inTunnel = await play(4, 0, 'tunnel');
+const inTunnel = await play(4, 0);
 console.log(JSON.stringify(inTunnel));
 check(inTunnel.running, 'the audio context is running');
 check(inTunnel.sfxPack === 'loaded', 'the effects pack is loaded in the game');
 check(inTunnel.stage === 'tunnel' && inTunnel.kinds[0] === 'tunnel', 'region 4, first stage: the renderer reports a tunnel');
 check(inTunnel.ambience === 'tunnel', 'the tunnel ambience is playing');
 check(inTunnel.voices <= 30, `voice limit holds (${inTunnel.voices} playing)`);
-const inSky = await play(7, 0, 'sky');
+const inSky = await play(7, 0);
 check(inSky.stage === 'sky' && inSky.ambience === 'sky', `region 7, first stage: sky, with its ambience (${inSky.stage}, ${inSky.ambience})`);
 const open = await play(4, -1);
 check(open.stage === null && open.ambience === null, `on open ground there is no stage and no ambience (${open.stage}, ${open.ambience})`);

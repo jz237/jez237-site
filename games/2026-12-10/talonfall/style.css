@@ -546,8 +546,6 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
 .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-bottom: 12px; font-size: 13px; color: #cfe2ea; }
 .opt-grid label { display: flex; flex-direction: column; gap: 4px; }
 .opt-grid label.chk { flex-direction: row; align-items: center; gap: 8px; }
-.sound-test { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-.sound-test select { flex: 1; min-width: 150px; }
 .remap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px; margin-bottom: 12px; }
 .remap-item {
   display: flex; justify-content: space-between; align-items: center;
@@ -569,21 +567,6 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
 .howto-card h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.2em; color: var(--cyan); }
 .howto-card p { margin: 0; }
 .howto-card strong { color: #fff; }
-/* How to Play is three tabs, so no pane is a long scroll */
-#howto-modal .modal-card { width: min(1040px, 96vw); max-height: 94vh; }
-#howto-modal .howto-card { line-height: 1.4; padding: 9px 12px 10px; }
-#howto-modal .modal-head { margin-bottom: 9px; padding-bottom: 8px; }
-@media (min-width: 900px) { #howto-modal .howto-grid { grid-template-columns: repeat(3, 1fr); } #howto-modal .howto-grid[data-pane="flight"] { grid-template-columns: 1fr 1fr; } #howto-modal .howto-keys { grid-template-columns: auto 1fr auto 1fr; } #howto-modal .howto-card:not(.howto-wide) .howto-keys { grid-template-columns: auto 1fr; } }
-.howto-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-.howto-tabs button { flex: 1; padding: 9px 4px; font: bold 12px var(--font-mono); letter-spacing: .1em; color: var(--cyan); background: #072432e6; border: 1px solid #64eafd66; }
-.howto-tabs button[aria-selected="true"] { background: var(--cyan); color: #04121a; border-color: var(--cyan); }
-.howto-pane[hidden] { display: none; }
-.howto-card p + p { margin-top: 7px; }
-.howto-keys { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; }
-.howto-keys dt { font: bold 12px var(--font-mono); color: #fff; white-space: nowrap; }
-.howto-keys dd { margin: 0; }
-.howto-wide { grid-column: 1 / -1; }
-@media (max-width: 520px) { .howto-keys { grid-template-columns: 1fr; gap: 1px 0; } .howto-keys dd { margin-bottom: 6px; } }
 .ai-picker-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
 .ai-picker-row label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--ink-dim); }
 .coop-sec { padding: 10px 0 14px; border-bottom: 1px solid var(--line); }
@@ -788,21 +771,9 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
   .flight-practice span { display: none; }
 }
 
-.menu-grid #btn-campaign { display: block; text-align: center; padding: 15px 4px; letter-spacing: .14em; font-size: clamp(14px,1.3vw,18px); }
-/* Flight modes chooser: two mode cards, then the practice views */
-.flight-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.flight-mode { display: flex; flex-direction: column; gap: 7px; text-align: left; padding: 14px 15px 12px; color: #e5f3ff;
-  background: linear-gradient(140deg,#11445a,#10496e 48%,#171d40); border: 1px solid #66e7ff; }
-.flight-mode:hover, .flight-mode:focus-visible { background: #125777; }
-#btn-arcade.flight-mode { background: linear-gradient(140deg,#0f4a4c,#0d5868 50%,#12303f); border-color: #95fff1; }
-#btn-arcade.flight-mode:hover, #btn-arcade.flight-mode:focus-visible { background: #14676f; }
-.flight-mode strong { font-size: 17px; letter-spacing: .12em; color: #fff; }
-.flight-mode span { font: 13px/1.45 var(--font-display); letter-spacing: 0; color: #c9dde6; flex: 1; }
-.flight-mode small { font: bold 11px var(--font-mono); color: var(--amber); letter-spacing: .1em; }
-#flight-modal .flight-practice { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
-#flight-modal .flight-practice span { flex-basis: 100%; }
-#flight-modal .flight-practice button { flex: 1; }
-@media (max-width: 560px) { .flight-modes { grid-template-columns: 1fr; } }
+.menu-grid #btn-campaign, .menu-grid #btn-arcade { grid-column: span 1; display: block; padding: 14px 4px; letter-spacing: .1em; font-size: clamp(12px,1.13vw,16px); }
+#btn-arcade { background: linear-gradient(110deg,#95fff1,#42d4ff); color: #012338; }
+#btn-arcade:hover { background: #d0fffa; }
 .av-card { width: min(550px,94vw); }
 .av-card p { line-height: 1.5; font-size: 15px; color: #d3e6f5; }
 .av-tag { font: bold 12px var(--font-mono); color: var(--amber); letter-spacing: .09em; }
@@ -830,8 +801,9 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
   #av-wings { gap:4px; }
   #av-wings button { padding:5px; font-size:11px; }
   .av-card p { font-size:13px; }
+  .menu-grid #btn-arcade { letter-spacing:.025em; }
 }
-@media(max-height:540px){ .menu-grid #btn-campaign { padding:8px 2px; } }
+@media(max-height:540px){ .menu-grid #btn-campaign, .menu-grid #btn-arcade { padding:8px 2px; } }
 
 
 .touch-roll { width:54px; height:54px; grid-column:1; font-size:11px; }
@@ -867,10 +839,9 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
 @media(max-height:480px) { #av-preview { display:none; } }
 
 /* Ocean to Orbit */
-#btn-flight { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 15px; color:#fff; background:linear-gradient(110deg,#11445a,#10496e 48%,#171d40); border:1px solid #66e7ff; letter-spacing:.1em; font-size:clamp(13px,1.29vw,19px); }
-#btn-flight:hover { background:#125777; }
-#btn-flight span { white-space:nowrap; }
-#btn-flight small { font: bold 10px var(--font-mono); color:var(--amber); letter-spacing:.04em; text-align:right; }
+#btn-horizon { display:flex; align-items:center; justify-content:space-between; padding:13px 15px; color:#fff; background:linear-gradient(110deg,#11445a,#10496e 48%,#171d40); border:1px solid #66e7ff; letter-spacing:.1em; font-size:clamp(13px,1.29vw,19px); }
+#btn-horizon:hover { background:#125777; }
+#btn-horizon small { font: bold 11px var(--font-mono); color:var(--amber); }
 .hz-card { width:min(890px,96vw); max-height:94vh; color:#e5f3ff; touch-action:pan-y; }
 .hz-card [hidden]{display:none}
 .hz-card .modal-head { gap:10px; }
@@ -909,7 +880,7 @@ input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; }
   #hz-guide{font-size:12px;}
   #hz-preview{height:120px}
 }
-@media(max-height:555px){#btn-flight{padding-block:7px}}
+@media(max-height:555px){#btn-horizon{padding-block:7px}}
 
 /* World tour. Keep the same transport controls across both renderers. */
 #ai-program { display:flex; gap:6px; }

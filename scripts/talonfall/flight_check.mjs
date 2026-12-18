@@ -25,7 +25,7 @@ try {
     await page.waitForTimeout(260);
     await page.keyboard.up(code);
   };
-  await page.click('#btn-flight'); await page.click('#btn-side-run');
+  await page.click('#btn-side-run');
   await waitFor('wanted', 'side');
   assert.ok(await page.evaluate(() => window.__TALONFALL.getRenderer().flight.side < 1));
   await waitFor('side', 1);
@@ -46,7 +46,7 @@ try {
   await waitFor('eye', 1);
   assert.ok((await pos()).altitude < 9);
   await page.evaluate(() => window.__TALONFALL.returnToTitle());
-  await page.click('#btn-flight'); await page.click('#btn-cockpit-run');
+  await page.click('#btn-cockpit-run');
   await waitFor('eye', 1);
   await snap('cockpit');
   await hold('e');
@@ -56,7 +56,7 @@ try {
   await waitFor('eye', 0);
   assert.ok((await pos()).altitude > 25);
   await page.evaluate(() => window.__TALONFALL.returnToTitle());
-  await page.click('#btn-flight'); await page.click('#btn-chase-run');
+  await page.click('#btn-chase-run');
   await waitFor('wanted', 'chase');
   await page.waitForFunction(() => {
     const flight = window.__TALONFALL.getRenderer().flight;

@@ -1,6 +1,6 @@
-import * as T from '../../vendor/three.module.min.js?v=18';
-import { Kit, MAT, box, cyl, sph, torus, lamp } from './kit.js?v=18';
-import { skyAndSea } from './horizonSky.js?v=18';
+import * as T from '../../vendor/three.module.min.js?v=16';
+import { Kit, MAT, box, cyl, sph, torus, lamp } from './kit.js?v=16';
+import { skyAndSea } from './horizonSky.js?v=16';
 const {sin,cos,PI}=Math,V=T.Vector3,smooth=T.MathUtils.smoothstep;
 const ease=(s,l,r,w)=>smooth(s,l,l+w)*(1-smooth(s,r-w,r));
 const hash=n=>{const t=sin(n*81.08+17.34)*23872.51;return t-Math.floor(t);};

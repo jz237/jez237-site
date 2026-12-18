@@ -1,4 +1,5 @@
-# TALONFALL 2026 — Game Design & Art Direction Bible (v5.2.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v3.1.0)
+# TALONFALL 2026 — Game Design & Art Direction Bible (v3.6.0)
 
 ## 1. Genre Mechanics Research (Early-80s Air-and-Ground Vertical Shooters)
 
@@ -358,8 +359,8 @@ all instrumental, in a late-80s home-computer shooter style: title, one per act,
   The next act's track and the boss track are fetched ahead of time; only the playing track is held decoded.
 - Game state still shapes it: calm stretches sit about 3 dB lower, Overdrive runs the track 6% fast, pausing muffles it.
 - If a file is missing or cannot be decoded, `music.js` plays its synthesized version of that track instead.
+- The prompts used are in the commit message of that release.
 - The prompts used are in the commit message of the v3.1.0 release.
-- Since v5.2.0 the files are 96 kbit/s (see that section).
 
 
 ---
@@ -546,85 +547,3 @@ before this change 95.8 / 77.1 / 63.5 / 34.4 / 19.8%).
 - `scripts/talonfall/stage_check.mjs` checks all of the above in the sim: sky is flight-only and all airships, the
   tunnel scroll is 1.30x, rockfalls hit a craft that stays and miss one that leaves, a hall has more ground machines,
   and across all 15 regions no machine is built for the wrong footing.
-
----
-
-## v3.7.0 to v5.1.0: summary written afterwards
-
-These releases (all 2026-12-12) were not written up at the time. This summary was put together on 2026-12-18 from the
-release commits and the code, so it records what is there, not the reasoning behind it.
-
-### v3.7.0
-Interactive Kestrel preview on the title screen (FLYER / PROWLER), a more detailed airframe for both forms, less water
-glare, the player stays visible while invulnerable, a shorter phone launch menu, awarded points and the real chain
-multiplier shown in the HUD, smoother Act 4 ground waves.
-
-### Flight views (`gfx/flight.js`, `gfx/canopy.js`)
-The campaign can be seen four ways. The seeded simulation and its collision coordinates are untouched: only the
-camera and the drawing change.
-
-| View | When Auto uses it | What it is |
-|---|---|---|
-| Overhead | open ground, caves, every boss | the original view |
-| Side flight | sky stages | the corridor banks onto its side; up and down change altitude, left and right move along the track |
-| Chase | machine halls (solo) | third person from behind the craft; scenery between lens and craft is cleared (`uChase`) |
-| Cockpit | tunnels (solo) | pilot's seat with canopy glass, instruments and a radar that shows threats behind |
-
-`F` or the VIEW button cycles the view for the run; Options sets the default. Co-op stays overhead. Three practice
-routes start a run in a chosen view.
-
-### Boost and barrel roll (`maneuvers.js`)
-Hold B (left stick click) to boost; R, a double tap left or right, or a right stick click rolls. The timers run on
-the simulation clock so replays, touch and pad follow the same rules.
-
-### v4.0: The Vesper Run (`arcade.js`, `arcadeUI.js`, `gfx/vesper.js`, `gfx/arcadeScene.js`)
-A separate 3D arcade flight along a banked, branching route to the Ark: collect rings, follow the radar, line up on
-each orange lock and fire. Three aircraft (Kestrel, Swift at 5 rings, Manta at 14) with finishes, decals and lighting
-chosen in a hangar.
-
-### v5.0: Ocean to Orbit (`horizon.js`, `horizonUI.js`, `gfx/horizonWorld.js`, `gfx/horizonSky.js`)
-A flight from a carrier deck to orbit and back: Carrier launch, then a fork (Pearl Trench under the sea or Port
-Meridian over the city), Stormwall, Orbital belt, Helix station, Reentry and a landing. Five modes: campaign, free
-flight, time trial (with a ghost of the best run), endless and survival. Rings unlock ships and five modules
-(Standard, Vector, Titan, Aegis, Echo) and raise a rank from Cadet to Admiral, stored locally. A flight recorder on
-fixed simulation ticks gives replays of scored flights.
-
-### v5.1: AI World Tour (`tour.js`)
-The AI Playthrough became a tour that flies every destination in the game (91 stops in `tour_check.mjs`) in its own
-simulation, with previous, next, pause and exit; it writes no score, save or replay.
-
----
-
-## v5.2.0: readability, menus and upkeep (2026-12-18)
-
-From a review of the running game. No rule of play changed.
-
-- **Overhead parts no longer hide the craft.** In the overhead view the prop shader opens a 3-unit window along the
-  line from the lens to the craft through anything above flying height (`uOver` in `gfx/scatter.js`, set in
-  `render.js`): roof beams, trusses, rock arches and stage portals. It is off in side, chase and cockpit views, in
-  photo mode and in cutscenes. Form gates are not props and are never cut.
-- **Boss fights turn the ground down.** `uDim` (terrain, fluid, lattice and scenery) eases to 0.62 while a boss is on
-  screen, and lamps and lit windows by its square, so the machine and enemy shots stand out. Bosses, units, shots and
-  landmarks are not dimmed.
-- **Balance was measured, not changed.** 96 runs per act on 2026-12-18: 92.7 / 88.5 / 62.5 / 38.5 / 27.1% (targets
-  95 / 80 / 60 / 40 / 25). Act 5 is on target; a 24-run sample that showed 17% was noise. Act 2 is easier than its
-  target, and raising its `ARSENAL_PRESSURE` from 1.25 to 1.33 only moved it to 87.5%, so that table was left alone:
-  fire rate is not what decides Act 2.
-- **Escape closes the menu on top** (any menu with a close button), before the pause key sees it. Options opened from
-  the pause menu now returns to the pause menu; it used to leave a paused game with no menu on screen.
-- **Title menu**: Campaign first, then one FLIGHT MODES entry that opens a chooser (Ocean to Orbit, The Vesper Run,
-  and the three practice views). The buttons keep their ids, so the check scripts open the chooser first.
-- **How to Play** is three tabs (Campaign, Flight modes, Controls); no tab scrolls at 1280 by 720. The controls are
-  tables.
-- **Phones**: the first coaching step waits until the region banner has cleared.
-- **Music is 96 kbit/s** instead of 128 (12.8 MB down to 9.6 MB). The files were re-encoded from the 128 kbit/s
-  files; length and alignment are unchanged to the sample, so `MUSIC_LOOPS` did not change. `make_music_loop.py`
-  writes 96 kbit/s too. This was checked by measurement only: nobody has listened to the result.
-- **Sound test** in Options: steps through all 51 recorded effects, each played exactly as packed (no pitch
-  variation). It exists so that the listening pass noted under v3.5.0 can be done; that pass is still owed.
-- **Cache tags**: every local import is `?v=18`.
-- **Check scripts** (`scripts/talonfall/_server.mjs`): the browser is `TF_CHROME` if set, else Chrome on Windows,
-  else Playwright's own Chromium, which uses software rendering (`TF_SOFTWARE=0` turns that off). The checks that
-  step the simulation themselves pass that way; `flight_check`, `arcade_browser`, `tour_browser` and
-  `verify_browser` wait on real time and still need a GPU. `sound_check` polls for the stage ambience.
-  Note that `verify_browser.mjs` rewrites `games/previews/talonfall.webp`.

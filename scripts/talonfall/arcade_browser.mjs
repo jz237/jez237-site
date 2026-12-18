@@ -19,7 +19,7 @@ try {
     await page.click('#av-launch');
     await page.waitForFunction(() => window.__TALONFALL.getFlightRun()?.a.s > 4);
   };
-  await page.click('#btn-flight'); await page.click('#btn-arcade');
+  await page.click('#btn-arcade');
   await page.click('#av-paints button[aria-label="Ocean blue"]');
   await page.waitForFunction(() => document.querySelector('#av-preview').width > 300);
   assert.equal(await page.locator('#av-wings button:disabled').count(), 2);
@@ -67,7 +67,7 @@ try {
   await page.click('#av-loadout');
   await page.click('#av-wings button:nth-child(3)');
   await page.reload();
-  await page.click('#btn-flight'); await page.click('#btn-arcade');
+  await page.click('#btn-arcade');
   assert.equal(await page.locator('#av-wings button:disabled').count(), 0);
   assert.equal(await page.getAttribute('#av-paints button[aria-label="Ocean blue"]', 'aria-pressed'), 'true');
   await launch();
@@ -84,7 +84,7 @@ try {
   assert.equal(await page.evaluate(() => window.__TALONFALL.getFlightRun().a.score), 0);
   await page.click('#av-pause');
   await page.click('#av-quit');
-  await page.click('#btn-flight'); await page.click('#btn-chase-run');
+  await page.click('#btn-chase-run');
   await page.keyboard.down('b');
   await page.waitForFunction(() => window.__TALONFALL.getSim().state.players[0].thrust > .3);
   await page.keyboard.up('b');

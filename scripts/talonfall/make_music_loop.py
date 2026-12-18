@@ -70,7 +70,7 @@ def main():
     peak = np.abs(y).max()
     if peak > 0.94: y = np.tanh(y / 0.94 * 1.0) * 0.94 if peak < 1.6 else y * (0.94 / peak)
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-',
-                    '-c:a', 'libmp3lame', '-b:a', '96k', dst], input=y.astype(np.float32).tobytes(), check=True)
+                    '-c:a', 'libmp3lame', '-b:a', '128k', dst], input=y.astype(np.float32).tobytes(), check=True)
     info.update({'seconds': round(len(y) / SR, 2), 'gain_db': round(20 * np.log10(g), 1), 'peak_in': round(float(peak), 2)})
     print(json.dumps(info))
 

@@ -74,7 +74,7 @@ try{
   await page.waitForFunction(()=>__TALONFALL.getSim().state.bossOnly===2);
   assert.ok(await page.isHidden('#tour-strip'));
   await click('btn-ai-exit');
-  await click('btn-flight');await click('btn-arcade');
+  await click('btn-arcade');
   await click('av-launch');
   await page.waitForFunction(()=>__TALONFALL.getFlightRun()?.a.s>0);
   assert.ok(!await page.evaluate(()=>__TALONFALL.getFlightRun().a.isDemo));
