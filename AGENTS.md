@@ -114,3 +114,17 @@ over the limit. It refuses to delete anything outside a Pages build; `--count-on
 exclusion list in step with the workspace `scripts/deploy_cloudflare_pages_site.sh` rsync excludes. Published files
 were 18,975 on 2026-12-10, growing about 150 a week: bulk assets (games are the largest folder) need to move to R2
 before the limit is reached again.
+
+# Game changes need the games Worker first (learned 2026-12-18)
+
+Files under `games/` other than `.html` pages and `sw.js` are served by the separate `jez237-games` Worker
+(`workers/jez237-games/README.md`), not by Pages. A production Pages build runs `verifyGames()` in
+`scripts/games_hosting.mjs` and fails unless `https://jez237.com/games/hosting-version.json` reports the same tree as
+`git rev-parse HEAD:games`. So a push to `main` that changes any game file does not publish by itself: the Pages build
+fails after about twelve minutes, and so does every later build of the whole site, until the Worker has been deployed
+for that commit (`python3 workers/jez237-games/stage.py ...`, then `wrangler deploy`). That deploy needs the Cloudflare
+login and the Pinball asset directory kept outside Git, so a cloud session without them cannot release a game: push a
+game change only when the Worker deploy can follow within minutes.
+
+On 2026-12-18 Skyhold 1.17.0 was pushed from a cloud session (`4b6259c83`), failed to build for this reason and was
+reverted (`122b2674b`) to unblock the site. Reverting that revert and deploying the Worker for the result publishes it.
