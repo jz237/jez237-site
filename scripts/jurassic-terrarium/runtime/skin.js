@@ -554,6 +554,16 @@ float jtNoise(vec3 p) {
     // A dim front-facing reflection in wet scales makes a shaded snout
     // readable without raising the black point for the entire scene.
     reflectedLight.indirectSpecular+=cheek*vec3(.006,.008,.011)*(.43+.57*openSky)*(1.-rim)*(.61+uNight);
+    // At enclosure scale the fine scale highlights are sub-pixel.
+    // Let the lit ridges of the back and the plane of the face carry
+    // those broad reflections. Fade this out smoothly on the way in.
+    float wide=smoothstep(7.2,17.0,length(vViewPosition));
+    float mantle=smoothstep(-.44,.84,jtUpF);
+    float wrapLight=clamp(dot(normal,Lv)*.53+.59,0.,1.);
+    vec3 fill=mix(vec3(.64,.551,.438),vec3(.133,.204,.325),uNight);
+    float softKey=(.29+.71*mantle)*(.81+.54*wrapLight);
+    reflectedLight.indirectDiffuse+=wide*diffuseColor.rgb*fill*(softKey+.32*cheek);
+    reflectedLight.indirectSpecular+=wide*edge*(.076-.041*uNight)*(.18+.82*mantle)*(.13*wrapLight+edgeLight);
     vec3 blood = mix(diffuseColor.rgb, vec3(0.52, 0.156, 0.044), 0.45);
     reflectedLight.directDiffuse += blood * uLightColor * th * (back * 0.54 + wrap * 0.19) * (1.0 - jtMud * 0.8) * (1.0 - uNight * 0.7);
   }

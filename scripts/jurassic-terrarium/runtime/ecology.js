@@ -452,22 +452,31 @@ export class Ecology {
     )
       return;
     this.scrapAt = this.t + 90;
-    const bank = m.predator.layer.nearestOpen(at.x, at.z);
-    if (!bank || gap(bank, at) > 2.9) return;
-    const t = new Vector3(bank.x, m.ctx.terrain.height(bank.x, bank.z) + 0.021, bank.z);
-    m.later(3.6, () => {
+    // Carry the catch out of the dive. The remains fall along the
+    // bird's actual path, which may cross either bank of the pool.
+    m.later(2.74, () => {
+      if (m.feeding.foods.length >= 4 || !d.root.visible) return;
+      const drop = d.headBone?.getWorldPosition(metre) || d.pos || at;
+      const bank = m.predator.layer.nearestOpen(drop.x, drop.z);
+      if (!bank || gap(bank, drop) > 1.55) return;
+      const t = new Vector3(bank.x, m.ctx.terrain.height(bank.x, bank.z) + 0.021, bank.z);
       const f = m.feeding.add('meat', t, { source: d, remains: true });
       f.handFed = handFed;
       const r = m.predator;
-      if (available(r) && !r.prey && r.full < 0.65 && gap(r.pos, t) < 4.5) this.scavenge(r);
+      if (available(r) && !r.prey && r.full < 0.65 && gap(r.pos, t) < 3.8) this.scavenge(r);
     });
   }
 
   scavenge(d) {
     const m = this.mod;
     if (!m.feeding || !d.sp.predator || !d.mind || d.full > 0.64) return false;
-    const f = m.feeding.foods.find((o) => o.remains && !o.gone && o.landed && gap(d.pos, o.p) < (d.full < 0.34 ? 6.4 : 4.6));
-    if (!f || (f.eaters.includes(d) && f.retry > this.t)) return false;
+    // Small scraps have a short scent trail. An earlier failed
+    // approach shouldn't send the hunter back to the same bottleneck.
+    const nose = d.full < 0.18 ? 3.88 : d.full < 0.36 ? 3.17 : 2.43;
+    const f = m.feeding.foods.find(
+      (o) => o.remains && !o.gone && o.landed && gap(d.pos, o.p) < nose && !(o.retry > this.t) && !(o.visits >= 2),
+    );
+    if (!f) return false;
     const ok = m.feeding.approach(d, f, () => {
       if (f.gone || gap(f.p, d.pos) > d.length * 0.8) {
         d.rest();
@@ -479,7 +488,8 @@ export class Ecology {
       m.guide.signal('scraps', d.displayName + ' found leftovers', d, 2);
     });
     if (!ok) return false;
-    f.retry = this.t + 21;
+    f.retry = this.t + 35;
+    f.visits = (f.visits || 0) + 1;
     if (!f.eaters.includes(d)) f.eaters.push(d);
     d.gait = 'walk';
     d._scavenge = f;

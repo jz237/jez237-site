@@ -97,7 +97,11 @@ export class FieldCamera {
       rig._updateFit();
       if (this.aspect !== camera.aspect) {
         this.aspect = camera.aspect;
-        this.caseFit = Math.max(1, 22.5 / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * 21.5));
+        // Leave room for the brass corners at 16:9. On wider monitors
+        // move closer until the lid and plinth use most of the height.
+        const span = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+        const margin = 0.052 * clamp((camera.aspect - 1.6) / 0.18, 0, 1);
+        this.caseFit = Math.max(0.876, 22.5 / (span * 21.5) + margin);
         if (this.animal && !this.manual) this.reframe(true);
       }
       const fit = this.mode === 'case' ? this.caseFit : 1;
@@ -214,7 +218,8 @@ export class FieldCamera {
     };
     if (mode === 'case') {
       const c = this.casePose;
-      place(c.target.x, c.target.y, c.target.z, c.theta, c.phi, c.radius);
+      const desktop = !portrait && !this.ctx.params.has('cam');
+      place(c.target.x, desktop ? 0.86 : c.target.y, c.target.z, c.theta, desktop ? 1.294 : c.phi, c.radius);
     } else if (mode === 'ground') {
       place(0.75, 0.98, -0.48, 0.38, 1.43, 5.8);
     } else if (mode === 'aerial') {

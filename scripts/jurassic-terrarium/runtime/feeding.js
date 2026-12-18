@@ -227,7 +227,16 @@ export class Feeding {
       const interest=d=>Math.hypot(d.pos.x-f.p.x,d.pos.z-f.p.z)+(d.full||0)*1.7-(d.mind?.curious||0)*.45;
       cand.sort((a,b)=>interest(a)-interest(b));
       for (const d of cand) {
-        if (f.eaters.length >= 3 || f.eaters.includes(d) || d.pos.distanceTo(f.p) > 7) continue;
+        // A handful of leaves falling from Willow's mouth is a local
+        // opportunity. Only a visitor's offering calls the wider herd.
+        const distance = d.pos.distanceTo(f.p);
+        if (f.eaters.includes(d)) continue;
+        if (f.source) {
+          if (f.eaters.length || distance > 2.22 || d.full > 0.64 || d.mind?.alert > 0.17 || d.soc || d.rally) continue;
+          if (d.state !== 'idle' && !(d.state === 'walk' && !d.then && !d._trailWalk && !d._eating)) continue;
+          const rex = mod.predator;
+          if (rex && rex.state !== 'sleep' && Math.hypot(rex.pos.x - f.p.x, rex.pos.z - f.p.z) < 2.34) continue;
+        } else if (f.eaters.length >= 3 || distance > 7) continue;
         this.invite(d, f);
       }
     } else if (f.kind === 'branch') {

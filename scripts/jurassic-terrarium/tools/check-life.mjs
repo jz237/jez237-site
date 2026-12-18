@@ -402,6 +402,8 @@ try {
   const stats = await page.evaluate(() => {
     const m = window.__dinos;
     const last = new Map();
+    const herdRanges = () => m.family.adults.map((d) => [d.mind.home.x, d.mind.home.z]);
+    const start = herdRanges();
     let maxTurn = 0,
       minHeight = Infinity,
       peak = 0;
@@ -420,8 +422,9 @@ try {
       }
     }
     m.family.save();
-    return { maxTurn, minHeight, peak };
+    return { maxTurn, minHeight, peak, separateRanges: JSON.stringify(start) === JSON.stringify(herdRanges()) };
   });
+  assert.ok(stats.separateRanges, 'Siblings should inherit distinct ranges after leaving the nest');
   assert.ok(stats.maxTurn <= 3.11);
   assert.ok(stats.minHeight > -0.04);
   assert.equal(stats.peak, 12);

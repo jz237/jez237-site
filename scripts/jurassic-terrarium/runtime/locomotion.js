@@ -64,6 +64,12 @@ export function startingPlace(d, index, reserved = d.mod.walkers || []) {
     x0 = nest.x + 0.64;
     z0 = nest.z + 0.25;
     h0 = -1.88;
+  } else if (nest && d.sp.id === 'triceratops' && index === 2 && nest.x < -3.9) {
+    // Some hillsides only have a level nest site in the west meadow.
+    // Leave the guarding adult room and use the unoccupied bank.
+    x0 = -1.56;
+    z0 = 1.95;
+    h0 = 1.29;
   }
   const T = ctx.terrain;
   let best = Infinity,

@@ -241,9 +241,18 @@ export class Family {
     this.history.push(m.mother.displayName);
     if (this.history.length > 3) this.history.shift();
     this.generation++;
+    // The siblings hatch a few centimetres apart. When they become
+    // independent, let each learn one of the outgoing herd's ranges.
+    // They can reach it on foot after their current activity ends.
+    const ranges = this.adults.map((d) => d.mind?.home || d.pos);
     this.adults = this.young;
     this.young = [];
-    for (const d of this.adults) {
+    for (const [i, d] of this.adults.entries()) {
+      const range = ranges[i];
+      if (range && d.mind) {
+        d.mind.home = { x: range.x, z: range.z };
+        d.mind.spaceAt = m.ecology.t + i * 2;
+      }
       d.parent = null;
       d.grow = 1;
       d.birth = null;

@@ -115,10 +115,17 @@ export class Flora {
     for (const stand of this.stands || []) stand.trees = stand.trees.filter((p) => !clear.has(p.x + ',' + p.z));
     for (const kind of ['fern', 'fernlet', 'redplant']) {
       for (const p of P[kind]) {
-        const r = opening(p.x, p.z);
-        if (r > 1.16) continue;
-        const t = Math.max(0, Math.min(1, (r - 0.38) / 0.78));
-        p.scale *= (kind === 'fern' ? 0.47 : 0.72) + (kind === 'fern' ? 0.53 : 0.28) * t * t * (3 - 2 * t);
+        // The worn slopes extend towards the glass. Broken edges
+        // keep little islands of full-height green between the trails.
+        const { x, z } = p;
+        const verge = Math.sin(4.6 * x + 2.7 * z) * 0.073 + Math.cos(8 * z - x) * 0.057;
+        const west = Math.hypot((x + 6.12 + z * 0.18) / 2.76, (z - 2.24) / 2.03);
+        const east = Math.hypot((x - 5.76 - z * 0.15) / 2.67, (z - 1.44) / 2.15);
+        const r = Math.min(west, east, opening(x, z)) + verge;
+        if (r > 1.2) continue;
+        const t = Math.max(0, Math.min(1, (r - 0.58) / 0.62));
+        const low = kind === 'fern' ? 0.32 : 0.54;
+        p.scale *= low + (1 - low) * t * t * (3 - 2 * t);
       }
     }
   }
