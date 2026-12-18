@@ -23665,5 +23665,58 @@
     ]
    }
   ]
+ },
+ "2026-12-18-factual-infographic-factual-infographic-british-shorthair": {
+  "dek": "The British Shorthair combines a compact, powerful body with a round head and a short, dense coat. Blue is only one of its recognized coat colors.",
+  "glance": [
+   [
+    "Breed",
+    "British Shorthair"
+   ],
+   [
+    "Build",
+    "Compact and powerful"
+   ],
+   [
+    "Coat",
+    "Short, dense and resilient"
+   ],
+   [
+    "Development",
+    "Full maturity at 3 to 5 years in the CFA standard"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Development in Britain",
+    "body": [
+     "CFA documents the breed through cat shows at Crystal Palace in London. After both World Wars, breeders used Persians and random-bred domestic shorthairs to rebuild the gene pool."
+    ],
+    "sources": [
+     "cfa"
+    ]
+   },
+   {
+    "heading": "Round features and strong proportions",
+    "body": [
+     "The body is medium to large, with a deep, broad chest, strong short-to-medium legs and rounded paws. The medium tail is thick at its base and ends in a rounded tip. Females are less massive, while males have larger jowls.",
+     "Large, round eyes sit wide apart. The ears are medium in size, broad at the base and rounded at the tips. The broad nose has a gentle dip rather than a sharp break, and the nostrils are open."
+    ],
+    "sources": [
+     "cfa"
+    ]
+   },
+   {
+    "heading": "Coat texture and color variation",
+    "body": [
+     "The short coat is very dense, firm and resilient rather than woolly or long. CFA describes it as not double coated. Blue, black, cream, white, tabby and bicolor varieties illustrate the range of recognized coats. Blue cats have gold or copper eyes; eye color requirements vary with coat color.",
+     "PDSA advises removing loose hair during shedding season. Its guidance says the coat length does not normally require daily brushing. The CFA standard describes full maturity and development at 3 to 5 years."
+    ],
+    "sources": [
+     "cfa",
+     "pdsa"
+    ]
+   }
+  ]
  }
 }

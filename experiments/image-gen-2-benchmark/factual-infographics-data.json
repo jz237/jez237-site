@@ -35278,5 +35278,94 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2026-12-18-factual-infographic-factual-infographic-british-shorthair",
+    "title": "Factual infographic: British Shorthair",
+    "tests": "factual_subtype: cat-infographic; cat_category: cat-breeds; ; archive_slot=2026-12-18T16:20; concept=british-shorthair-rounded-anatomy-resilient-coat-variation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly informative Cat Atlas artistic infographic titled \"British Shorthair\" with subtitle \"Round form, resilient coat, many colors\". Finished flat artwork, not a photographed page. Refined gouache and meticulous colored-pencil fur on warm ivory, cobalt, muted apricot and charcoal accents. A large exquisitely detailed healthy blue British Shorthair in three-quarter standing view occupies center-left, copper eyes, broad chest, correctly proportioned strong legs, rounded paws and thick rounded-tip tail. No obesity or exaggerated flat face. Integrate flowing open annotations and generous readable typography, no boxes or grid. On the upper right an enlarged front head study and small side profile show the actual labeled features: \"Round cheeks and firm chin\"; \"Large round eyes, set wide apart\"; \"Medium ears: broad bases, rounded tips\"; \"Broad nose: gentle dip, no sharp break; open nostrils\". Leader lines land precisely. Across the lower sweep, small naturalistic British Shorthair busts in black, cream, white, tabby and bicolor form an organic arc, not identical cards. Caption: \"Blue is one color, not the whole breed. Black, cream, white, tabby and bicolor are also recognized. Eye color requirements vary with coat color; blue cats have gold or copper eyes.\" Keep hero blue cat most dominant. Integrate a magnified fur texture study with copy \"Short, very dense and resilient: firm fur springs back rather than looking woolly or long. CFA describes the coat as not double coated.\" Annotate hero chest, paws and tail with \"Compact, powerful body; deep broad chest\", \"Strong short-to-medium legs; rounded paws\", \"Medium tail, thick at base, rounded tip\". Secondary caption near head studies: \"Females are less massive; males have larger jowls. CFA standard: full maturity and development at 3–5 years.\" A flowing small historical note with delicate Crystal Palace roofline motif, not a second scene: \"Developed in Britain. CFA documents Crystal Palace cat shows in London; after both World Wars, Persian and random-bred shorthair crosses helped rebuild the gene pool.\" Small coat-care note: \"PDSA: remove loose hair in shedding season; the short coat does not normally need daily brushing.\" No temperament stereotypes, disease claims, invented facts or extra numerical statistics. Every explanatory passage must be readable and elegantly integrated. Useful supporting studies, finely detailed whiskers and fur, soft directional light and real feline anatomy; visual richness without decorative clutter. Small source footer \"Sources: CFA • PDSA\".",
+    "image": "images/2026-12-18-factual-infographic-factual-infographic-british-shorthair.jpg",
+    "thumb": "thumbs/2026-12-18-factual-infographic-factual-infographic-british-shorthair.webp",
+    "color": "#c7bcb2",
+    "date": "2026-12-18",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "british-shorthair-rounded-anatomy-resilient-coat-variation",
+      "imageSha256": "7760394c5f0327469dd6d54b1365dbeebac2e648e8639bc36d4d623219bdcf31",
+      "imageDHash": "b09886f2cb8c9cc2"
+    },
+    "factualInfographic": {
+      "topic": "British Shorthair",
+      "description": "British Shorthair breed development, physical traits and coat variation.",
+      "sourceNote": "Sources: https://cfa.org/breed/british-shorthair/; https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/kittens-cats/british-shorthair",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-18T21:21:20.017351+00:00",
+        "sources": [
+          {
+            "id": "cfa",
+            "publisher": "Cat Fanciers Association",
+            "title": "British Shorthair",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://cfa.org/breed/british-shorthair/"
+          },
+          {
+            "id": "pdsa",
+            "publisher": "PDSA",
+            "title": "British Shorthair breed information",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/kittens-cats/british-shorthair"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "CFA documents British development through Crystal Palace cat shows in London; after both World Wars, Persians and random-bred domestic shorthairs were used to rebuild the gene pool.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "British Shorthairs have compact powerful medium-to-large bodies, deep broad chests, strong short-to-medium legs, round paws and medium tails thick at the base with rounded tips.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "The head has round cheeks, firm chin, large round widely set eyes and medium ears with broad bases and rounded tips, set far apart. The medium broad nose has a gentle dip, not a sharp break; nostrils are open.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "The coat is short, very dense, firm and resilient, not woolly or long; CFA describes it as not double coated.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "Blue is only one color: CFA recognizes black, cream, white, tabby and bicolor varieties among others. Blue cats have gold or copper eyes; eye color requirements vary with coat color.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "Females are less massive and males have larger jowls; CFA standard describes full maturity and development at 3 to 5 years.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "PDSA advises removing loose hair from the dense coat during shedding season; coat length does not normally require daily brushing.",
+            "sourceIds": [
+              "pdsa"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
