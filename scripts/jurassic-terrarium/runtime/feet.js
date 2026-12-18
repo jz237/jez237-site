@@ -60,6 +60,22 @@ function followJoints(L, arc) {
   (limit ? L.a : L.c).updateMatrixWorld(true);
 }
 
+// Phase landmarks of the supplied walk and run cycles. At the end
+// of swing, the flat of the sole starts to take the load before the
+// leg locks. Without a lead-in a curled toe can lose nearly its entire
+// lift on the one frame that changes from swing to stance.
+function rollIn(leg, phase, running, biped, columnar) {
+  const fore = leg.knee < 0;
+  const start = fore ? (running ? 0.247 : columnar ? 0.438 : 0.376) : running ? 0.538 : 0.674;
+  const end = fore ? 0.783 : biped ? 1.018 : 1.055;
+  const t = (phase + (leg.side < 0 ? 0.5 : 0)) % 1;
+  const u = Math.max(0, Math.min(1, ((t < start - 0.21 ? t + 1 : t) - start) / (end - start)));
+  const reach = Math.min(1, Math.max(0, (u - 0.56) / 0.42));
+  const height = biped ? 0.074 : columnar ? 0.081 : fore ? 0.089 : 0.105;
+  leg.landingTilt = reach * reach * (3 - 2 * reach);
+  return height * (running ? 1.46 : 1) * Math.sin(Math.PI * u) ** 1.35;
+}
+
 export class Feet {
   constructor(model, root, terrain, { skin } = {}) {
     this.root = root;
@@ -136,6 +152,7 @@ export class Feet {
   // while the forefeet are still approaching a ledge, and a rock under
   // the belly shouldn't lift all four feet off the ground.
   slope(x, z, fx, fz, dt, columnar = true) {
+    this.columnar = columnar;
     const ratio = this.model.scale.x / this.birthScale;
     const H = this.bindH * ratio;
     let fore = 0,
@@ -539,11 +556,14 @@ export class Feet {
       // A switch from one clock to the other can start in mid-swing.
       // Lift from the previous foothold instead of jumping to the apex.
       L.lift = Math.min(L.lift, H * L.freeTime * 1.65);
+      const rolling = L.pad && !down && moving && !backward && !stepTarget && !inPlace && phase != null;
+      L.landingTilt = 0;
+      const arc = rolling ? H * rollIn(L, phase, running, this.legs.length === 2, this.columnar) : 0;
       const footing = T.height(_p.x + cx, _p.z + cz);
       let surface = footing + pad;
       if (L.pad) {
         const t = Math.min(1, L.lockW / 0.92);
-        const offset = seatPad(L, T, _p, footing, ratio, H, t * t * (3 - 2 * t));
+        const offset = seatPad(L, T, _p, footing, ratio, H, Math.max(L.landingTilt, t * t * (3 - 2 * t)));
         cx += offset.x;
         cz += offset.z;
         L.cx = cx;
@@ -557,7 +577,16 @@ export class Feet {
       if (L.pad && (!down || L.lockW < 0.99)) {
         const free = swingFloor(L, T, ratio);
         const margin = Math.min(H * 0.05, L.lift * 0.8 + H * 0.01 * (1 - L.lockW));
-        L.minShift = Math.min(free + margin, L.want + L.lift + H * 0.21);
+        if (rolling) {
+          // Work from the lowest toe or heel in its current orientation,
+          // including the bend of the toes. A rock can still raise the
+          // entire foot. Stay within reach of the shoulder on high steps.
+          const lift = Math.min(arc, H * L.freeTime * 1.65);
+          const clearance = Math.min(free + lift, L.want + L.lift + H * 0.21);
+          L.minShift = Math.min(clearance, free + margin);
+          L.want = Math.max(-reach, clearance);
+          L.lift = 0;
+        } else L.minShift = Math.min(free + margin, L.want + L.lift + H * 0.21);
       } else L.minShift = -Infinity;
       if (down) {
         const w = L.lockW * (L.knee > 0 ? 1 : 0.74);
@@ -589,7 +618,7 @@ export class Feet {
     root.updateMatrixWorld(true);
     for (const L of this.legs) {
       const dy = L.want - y + L.lift;
-      const chase = ease(L.lock ? 44 : 17);
+      const chase = ease(L.lock ? 44 : 17 + 18 * L.landingTilt);
       L.off += (dy - L.off) * (chase + (1 - chase) * L.lockW * L.lockW);
       L.off = Math.max(L.off, L.minShift - y);
       const cy = L.c.matrixWorld.elements[13];

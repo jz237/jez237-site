@@ -78,7 +78,8 @@ export function prepareWings(f) {
       joints: chain.map(wingSpring),
     });
   }
-  return { sides };
+  const neck = [[bones.neck1, 0.13], [bones.neck2, 0.22], [bones.neck3, 0.29], [bones.head, 0.36]];
+  return { sides, neck, scan: 0, water: 0, side: 0, aim: 0, dip: 0, bank: 0 };
 }
 
 const body = new Quaternion(),
@@ -88,6 +89,45 @@ const shoulder = new Vector3(),
   tip = new Vector3(),
   axis = new Vector3();
 
+// Work in body coordinates. Joint axes in the imported rig change
+// from bone to bone, especially where the neck meets the skull.
+function bend(b, x, y, z, angle) {
+  if (Math.abs(angle) < 0.00001) return;
+  axis.set(x, y, z).applyQuaternion(body).applyQuaternion(b.getWorldQuaternion(parent).invert());
+  b.rotateOnAxis(axis.normalize(), angle);
+}
+
+function survey(f, w, dt) {
+  const watch = f.state === 'fly' && !f.fishHold;
+  // Compare the water on either side of the projected flight path.
+  // Sample sparsely, then let the gaze linger as the shore passes.
+  w.scan -= dt;
+  if (watch && w.scan <= 0) {
+    const t = f.mod.ctx.terrain, s = Math.sin(f.heading), c = Math.cos(f.heading);
+    const water = (offset) => {
+      const x = f.pos.x + 0.86 * s + offset * c;
+      const z = f.pos.z + 0.86 * c - offset * s;
+      return Math.max(t.lakeMask(x, z), t.riverMask(x, z));
+    };
+    const left = water(0.72), right = water(-0.72);
+    w.side = left - right;
+    w.water = Math.max(water(0), left, right);
+    w.scan = 0.21;
+  }
+  // A short concerted turn through the cervical chain keeps the bill
+  // steady during banks. Give the fishing and landing poses control
+  // again before the animal reaches the surface.
+  const follow = 1 - Math.exp(-(watch ? 3.8 : 12) * dt);
+  w.bank += ((watch ? f.roll : 0) - w.bank) * (1 - Math.exp(-dt * 14));
+  w.aim += ((watch ? 0.28 * w.side + 0.56 * (f.eyeX || 0) : 0) - w.aim) * follow;
+  w.dip += ((watch ? 0.065 + 0.22 * w.water - 0.31 * f.pitch : 0) - w.dip) * follow;
+  for (const [bone, weight] of w.neck) {
+    bend(bone, 0, 0, 1, -0.8 * w.bank * weight);
+    bend(bone, 0, 1, 0, w.aim * weight);
+    bend(bone, 1, 0, 0, w.dip * weight);
+  }
+}
+
 export function flexWings(f, dt) {
   if (dt <= 0) return;
   const wings = f._wf || (f._wf = f.initWings());
@@ -95,15 +135,18 @@ export function flexWings(f, dt) {
   const live = 1 - (f.perch?.fold || 0);
   if (f.skinU) f.skinU.uFlight.value = live;
   inverse.copy(f.root.getWorldQuaternion(body)).invert();
+  survey(f, wings, dt);
   for (const sd of wings.sides) {
     sd.shoulder.getWorldPosition(shoulder);
     sd.tip.getWorldPosition(tip).sub(shoulder).applyQuaternion(inverse);
     const elevation = Math.atan2(tip.y, Math.hypot(tip.x, tip.z));
     advanceWing(sd, elevation, dt);
-    for (const j of sd.joints) {
-      axis.set(0, 0, 1).applyQuaternion(body).applyQuaternion(j.b.getWorldQuaternion(parent).invert());
-      j.b.rotateOnAxis(axis.normalize(), j.a * sd.sign * live);
-    }
+    // Draw back the inside wrist and let its outer finger trail.
+    // Read clip elevation first so steering cannot feed the spring.
+    const sweep = Math.max(0, -wings.bank * sd.sign) * sd.sign * live;
+    bend(sd.joints[1].b, 0, 1, 0, sweep * 0.17);
+    bend(sd.joints[2].b, 0, 1, 0, sweep * 0.088);
+    for (const j of sd.joints) bend(j.b, 0, 0, 1, j.a * sd.sign * live);
     // GLB upperarmL is at positive bind x, which is the second slot
     // in the membrane shader. Preserve the correct side through banks.
     if (f.skinU) f.skinU.uFlapW.value.setComponent(sd.sign > 0 ? 1 : 0, sd.w * live);

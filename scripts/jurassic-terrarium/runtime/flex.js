@@ -32,6 +32,17 @@ function chain(bones, prefix) {
   return out;
 }
 
+// A critically damped turn with bounded travel. Limit how far ahead the
+// aim point can pull, rather than clipping the rotation after the fact.
+// That leaves time to brake before reaching a new focus.
+function track(position, velocity, target, rate, speed, dt) {
+  const reach = (2 * speed) / rate;
+  const error = Math.max(-reach, Math.min(reach, position - target));
+  const impulse = (velocity + rate * error) * dt;
+  const e = Math.exp(-rate * dt);
+  return [position + error * (e - 1) + impulse * e, (velocity - impulse * rate) * e];
+}
+
 export class Flex {
   constructor(model, opts = {}) {
     this.opts = opts;
@@ -58,6 +69,7 @@ export class Flex {
     this.gazePitch = 0;
     this.headYaw = 0; // fast: the head gets there first
     this.headPitch = 0;
+    this.yawVelocity = this.pitchVelocity = 0;
     this.neckYaw = 0; // slow: the neck follows
     this.neckPitch = 0;
     this.idleAt = { yaw: 0, pitch: 0, t: 0 };
@@ -106,7 +118,7 @@ export class Flex {
     const joints = Math.max(4, nS + nN + nT);
     const kMax = (1.9 * flex) / (segLen * joints);
     const kWant = Math.max(-kMax, Math.min(kMax, k));
-    this.curv += (kWant - this.curv) * Math.min(1, dt * 3.0);
+    this.curv += (kWant - this.curv) * (1 - Math.exp(-dt * 3.1));
     const arc = this.curv * segLen * flex; // rotation per joint for the body to lie on the arc
     // the trunk is stiffer than the neck and tail
     // attention. The wanted direction only re-aims the gaze once it has moved far enough away (a saccade);
@@ -129,26 +141,34 @@ export class Flex {
     const wantYaw = Math.max(-reach, Math.min(reach, want.yaw));
     const mp = want.maxPitch ?? 0.5;
     const wantPitch = Math.max(-0.5, Math.min(mp, want.pitch));
-    if (Math.abs(wantYaw - this.gazeYaw) > 0.14 || Math.abs(wantPitch - this.gazePitch) > 0.1) {
+    // Track a moving target continuously. A held idle glance stays
+    // still until the next saccade. The eyes get there first.
+    if (look || Math.abs(wantYaw - this.gazeYaw) > 0.14 || Math.abs(wantPitch - this.gazePitch) > 0.1) {
       this.gazeYaw = wantYaw;
       this.gazePitch = wantPitch;
     }
-    const response = heavy ? 0.56 : young ? 1.18 : horned ? 0.78 : 1;
-    const fast = 1 - Math.exp(-dt * (look ? 9.5 : 6) * response);
-    const slow = 1 - Math.exp(-dt * (look ? 3.1 : 1.6) * response);
+    const response = heavy ? 0.59 : young ? 1.24 : horned ? 0.76 : plated ? 0.85 : 1;
+    const rate = (look ? 13 : 8.7) * response;
+    const speedLimit = (look ? 3.05 : 1.62) * response;
     this.eyeX = (this.gazeYaw - this.headYaw) * 0.47;
-    // A downward nod is positive pitch on the rig. Up is positive in the eye socket.
     this.eyeY = (this.headPitch - this.gazePitch) * 0.33;
-    this.headYaw += (this.gazeYaw - this.headYaw) * fast;
-    this.headPitch += (this.gazePitch - this.headPitch) * fast;
-    this.neckYaw += (this.gazeYaw - this.neckYaw) * slow;
-    this.neckPitch += (this.gazePitch - this.neckPitch) * slow;
+    [this.headYaw, this.yawVelocity] = track(this.headYaw, this.yawVelocity, this.gazeYaw, rate, speedLimit, dt);
+    [this.headPitch, this.pitchVelocity] = track(this.headPitch, this.pitchVelocity, this.gazePitch, rate, speedLimit * 0.71, dt);
+    const follow = 1 - Math.exp(-dt * (look ? 5.6 : 3.45) * response);
+    this.neckYaw += (this.headYaw - this.neckYaw) * follow;
+    this.neckPitch += (this.headPitch - this.neckPitch) * follow;
     const neckShare = nN ? (heavy ? 0.82 : 0.65) : 0;
     const nYaw = this.neckYaw * neckShare,
       nPitch = this.neckPitch * neckShare;
-    // the stride: the trunk swings over each planted foot, the wave travelling back down the tail
-    const gp = gait ? gait.phase * Math.PI * 4 : 0; // two footfalls of each side per cycle
+    // Each side plants once per clip. The pelvis shifts once, whereas
+    // the head has two vertical rebounds. The shoulders counter the hip
+    // motion instead of adding a second lateral oscillation.
+    const gp = gait ? gait.phase * Math.PI * 2 : 0;
     const ga = gait ? gait.amp * flex : 0;
+    const carry = ga * (heavy ? 0.5 : predator ? 0.37 : horned ? 0.19 : 0.131);
+    const balance = Math.cos(gp - (predator ? 0.21 : 0.49));
+    const rebound = Math.cos(gp * 2 - 1.08);
+    const steady = (gait?.walk ?? 0) * (heavy ? 0.006 : predator ? 0.049 : horned ? 0.034 : 0.032);
     // Head stabilization on slopes. The neck absorbs the load when braking,
     // then the skull and tail settle back at different rates.
     this.brace += (Math.max(-1, Math.min(1, drive * 2.3)) - this.brace) * (1 - Math.exp(-dt * 5.1));
@@ -156,7 +176,7 @@ export class Flex {
     this.breath += dt * (heavy ? 1.6 : young ? 3.8 : 2.1) * (1 + this.effort * 0.88);
     const breath = Math.sin(this.breath);
     const sniff = searching ? Math.sin(2.8 * this.breath) * 0.028 : 0;
-    const chin = sniff + this.brace * 0.047 - grade * (heavy ? 0.67 : 0.46);
+    const chin = sniff - steady * rebound + this.brace * 0.047 - grade * (heavy ? 0.67 : 0.46);
     this.tailDrop += (this.brace * 0.083 - grade * 0.45 - this.tailDrop) * (1 - Math.exp(-dt * 3));
     if (this.jaw) {
       const opening = 0.005 + (predator ? 0.135 : 0.065) * this.effort + Math.abs(sniff) * 1.4;
@@ -166,11 +186,13 @@ export class Flex {
       this.pant = target + ((this.pant ?? target) - target) * Math.exp(-(chewing ? 28 : 13) * dt);
       if (this.pant > 0.00001) this.bend(this.jaw, 0, this.pant);
     }
-    for (let i = 0; i < nS; i++) this.bend(this.spine[i], arc * 0.75 + ga * Math.sin(gp - i * 0.5) * 0.6);
+    for (let i = 0; i < nS; i++) this.bend(this.spine[i], arc * 0.75 + carry * Math.cos(gp - (predator ? 0.21 : 0.49) - (i - 1) * 0.28));
+    // A tall neck corrects a longer lever at its base before the skull nods.
+    if (heavy && nN && gait?.walk) this.bend(this.neck[0], 0, -0.049 * gait.walk * Math.cos(2 * gp - 0.42));
     for (let i = 0; i < nN; i++) {
       const w = (i + 1) / ((nN * (nN + 1)) / 2); // more bend towards the head
       // the neck damps the trunk's swing so the head stays steady
-      this.bend(this.neck[i], arc * (heavy ? 0.48 : 0.8) + nYaw * w * flex - ga * Math.sin(gp) * 0.5 * w, (nPitch + chin * 0.61) * w);
+      this.bend(this.neck[i], arc * (heavy ? 0.48 : 0.8) + nYaw * w * flex - carry * balance * 1.17 * w, (nPitch + chin * 0.61) * w);
     }
     if (this.head) this.bend(this.head, (this.headYaw - nYaw) * flex, this.headPitch - nPitch + chin * 0.39 + breath * 0.007 * calm);
     // tail: damped springs chasing the arc (which lies the other way behind the hips), softer to the tip
@@ -178,7 +200,7 @@ export class Flex {
     const swish = Math.pow(Math.max(0, Math.sin(this.t * 0.47)), 12) * Math.sin(this.t * 3.5) * calm * 0.053;
     for (let i = 0; i < nT; i++) {
       const f = (i + 1) / nT;
-      const wave = ga * Math.sin(gp - (nS + i) * 0.5) * (0.6 + 0.8 * f);
+      const wave = ga * Math.sin(gp - i * 0.52 - 0.62) * (0.27 + 0.52 * f);
       const target = -arc * (0.7 + 0.4 * f) + sway * f + swish * f * f + wave;
       const kS = (plated ? 54 : heavy ? 32 : 40) * (1.2 - 0.7 * f),
         c = 2 * Math.sqrt(kS) * 0.55; // under-damped: a little overshoot
@@ -186,7 +208,7 @@ export class Flex {
       const drive = i > 0 ? (this.tailX[i - 1] - target) * 0.35 : 0;
       this.tailV[i] += (kS * (target + drive - this.tailX[i]) - c * this.tailV[i]) * dt;
       this.tailX[i] += this.tailV[i] * dt;
-      const lift = this.tailDrop + 0.025 * Math.sin(this.breath - 2 * f) + (gait ? 0.04 * gait.weight * Math.sin(gp - f * 3) : 0);
+      const lift = this.tailDrop + 0.025 * Math.sin(this.breath - 2 * f) + (gait ? 0.025 * gait.weight * Math.sin(2 * gp - f * 3) : 0);
       this.bend(this.tail[i], this.tailX[i] * flex, (lift * (0.6 + 0.8 * f)) / nT);
     }
   }

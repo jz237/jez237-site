@@ -2944,7 +2944,8 @@ class Dinosaurs {
         d.glanceUntil = 2.5 + rand();
         d.glanceT = 4 + rand() * 2;
         if (dd < 3 && (d.state === 'idle' || d.state === 'walk') && !d.rally && d.actions.alert && rand() < 0.7) {
-          d.heading = Math.atan2(p.x - d.pos.x, p.z - d.pos.z) * 0.3 + d.heading * 0.7;
+          const turn = Math.atan2(p.x - d.pos.x, p.z - d.pos.z) - d.heading;
+          d.heading += 0.3 * Math.atan2(Math.sin(turn), Math.cos(turn));
           d.oneShot('alert');
         }
       });

@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { checkTransitions, checkCycles } from './check-transitions.mjs';
 import { checkSteps } from './check-steps.mjs';
+import { Flex } from '../runtime/flex.js';
 import { Feet } from '../runtime/feet.js';
 
 export async function checkStance(bytes, id, clips, dt) {
@@ -31,6 +32,7 @@ export async function checkStance(bytes, id, clips, dt) {
   const bind = new BufferAttribute(new Float32Array(attr.position.count * 3), 3);
   for (let i = 0; i < bind.count; i++) skin.getVertexPosition(i, v).toArray(bind.array, i * 3);
   g.setAttribute('aBind', bind);
+  checkLook(model, bones, id);
   const mixer = new AnimationMixer(model);
   const idle = mixer.clipAction(animations.find((a) => a.name === 'idle'));
   const scale = 1 / 5.5;
@@ -95,5 +97,36 @@ export async function checkStance(bytes, id, clips, dt) {
       });
       idle.stop();
     }
+  }
+}
+
+// Abruptly swap targets. Test the actual world-space rotation of the
+// skull, including the slower contribution from the neck.
+function checkLook(model, bones, id) {
+  const base = bones.map((b) => b.quaternion.clone());
+  const reset = () => bones.forEach((b, i) => b.quaternion.copy(base[i]));
+  for (const hz of [24, 60]) {
+    const f = new Flex(model, {
+      heavy: id === 'brachiosaurus',
+      horned: id === 'triceratops',
+      plated: id === 'stegosaurus',
+      predator: id === 'trex',
+    });
+    const q = f.head.quaternion.clone();
+    const prev = f.head.getWorldQuaternion(q.clone());
+    let peak = 0;
+    for (const sign of [1, -1]) {
+      const look = { yaw: sign, pitch: sign * 0.28 };
+      for (let frame = 0; frame < 2 * hz; frame++) {
+        reset();
+        f.update(1 / hz, { look, calm: 0 });
+        f.head.getWorldQuaternion(q);
+        peak = Math.max(peak, q.angleTo(prev) * hz);
+        prev.copy(q);
+      }
+      assert.ok(sign * f.neckYaw > 0.65 && Math.abs(f.yawVelocity) < 0.03, id + ' did not settle');
+    }
+    assert.ok(peak < 4.4, JSON.stringify({ id, hz, peak }));
+    reset();
   }
 }

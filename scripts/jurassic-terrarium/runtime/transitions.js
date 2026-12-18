@@ -85,6 +85,7 @@ export function strideWave(d, dt) {
   return {
     phase: (clock.time % duration) / duration,
     weight: w + r,
+    walk: w * d.stridePower,
     amp: (d.sp.gaitSwing ?? 0.075) * d.stridePower * (w + r * 0.6),
   };
 }
