@@ -9,6 +9,7 @@ import { Family } from './family.js';
 import { measureRest, settle, flooded } from './rest.js';
 import { depthLight } from './light-depth.js';
 import { closeCycle } from './cycle.js';
+import { alignRoof, foldWings, landingPose, perchRig, seat, support } from './perch.js';
 import { prepareWings, flexWings } from './wing.js';
 import { settleBill, call as callFlyer } from './bill.js';
 import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
@@ -2184,6 +2185,7 @@ class Flyer {
     this.pitch = 0;
     this.state = 'fly';
     billRig(this);
+    perchRig(this);
     this.place(0);
     this.prev.copy(this.pos);
     const tangent = this.orbit(this.a + this.dir * .01, this.velocity).sub(this.pos);
@@ -2272,12 +2274,20 @@ class Flyer {
     const spots = this.mod.perchSpots().filter((s) => !this.mod.dinos.some((o) => o !== this && o.perch && Math.hypot(o.perch.spot.x - s.x, o.perch.spot.z - s.z) < 1.1));
     const T = this.mod.ctx.terrain, box = this.box, q = new Vector3();
     for (let tries = 0; tries < 8 && spots.length; tries++) {
-      const s = spots[Math.floor(rand() * spots.length)];
+      const [s] = spots.splice(Math.floor(rand() * spots.length), 1);
+      if (s === this.lastPerch && spots.length && !this.returnPerch) continue;
       const target = new Vector3(s.x, s.y, s.z), p0 = this.pos.clone();
       const fwd = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
       const app = target.clone().sub(p0).setY(0), dist = app.length();
       if (dist < 1.6 || dist > 7 || target.y < T.height(s.x, s.z) + .044) continue;
       app.normalize();
+      if (s.kind==='roof' && !alignRoof(this,app)) continue;
+      // Choose a bearing usable in both directions before committing to
+      // the approach. Pivoting on a good ledge could put a wing into a cliff.
+      const arrival = Math.atan2(app.x, app.z);
+      const lane = launchLane(this, target, arrival);
+      if (!lane || Math.cos(arrival - lane.h) < (s.kind==='roof' ? .999 : .16)) continue;
+      app.set(Math.sin(lane.h), 0, Math.cos(lane.h));
       const L = [p0, p0.clone().addScaledVector(fwd, dist * 0.4), target.clone().addScaledVector(app, -0.9).setY(Math.min(box.topY - 0.7, target.y + 0.55)), target.clone()];
       let ok = true;
       for (let i = 1; i < 56 && ok; i++) {
@@ -2287,13 +2297,16 @@ class Flyer {
         else if (this.mod.dinos.some(o => o !== this && o.sp.flyer && o.perch && q.distanceTo(o.perch.target) < .73)) ok = false;
       }
       if (!ok || !clearDescent(this,L,true)) continue;
-      const lane = launchLane(this, target, Math.atan2(app.x, app.z));
-      if (!lane) continue;
+      const base = support(this, s, app);
+      if (!base) continue;
+      this.returnPerch = false;
+      this.lastPerch = s;
       this.airOffset = 0;
-      this.perch = { lane, spot: s, target, legs: L, u: 0, len: bezLen(L), face: Math.atan2(app.x, app.z), fold: 0 };
+      this.perch = { lane, base, spot: s, target, legs: L, u: 0, len: bezLen(L), face: Math.atan2(app.x, app.z), fold: 0 };
       this.state = 'toPerch';
       return true;
     }
+    this.returnPerch = true;
     return false;
   }
 
@@ -2321,49 +2334,14 @@ class Flyer {
     P.u = 0;
     this.heading = h;
     this.state = 'takeoff';
+    P.from = P.fold;
+    P.spring = 0;
     this.flapT = 2.5;
     callFlyer(this);
   }
 
-  // the folded, standing pose: each wing and leg bone turned to point where it should (in the heading's
-  // frame), blended in by w; then the body set down so knuckles and toes rest on the perch
   perchPose(w) {
-    if (w <= 0.001) return;
-    if (!this._pb) {
-      const b = {};
-      this.model.traverse((o) => o.isBone && (b[o.name] = o));
-      const chain = (side, names, dirs) => names.map((n, i) => ({ bone: b[n + side], kid: b[(names[i + 1] || (side === 'L' || side === 'R' ? '' : '')) + side] || b[n + side]?.children.find((c) => c.isBone), dir: dirs[i], sx: side === 'L' ? 1 : -1 }));
-      const arm = ['upperarm', 'forearm', 'hand', 'wingfinger1', 'wingfinger2'];
-      const armD = [[0.45, -0.45, -0.25], [0.15, -0.55, 0.6], [0.05, -0.98, 0.12], [0.12, 0.72, -0.68], [0.05, 0.3, -0.95]];
-      const leg = ['thigh', 'shin', 'meta'];
-      const legD = [[0.2, -0.85, 0.25], [0.08, -0.85, -0.45], [0, -0.25, 1]];
-      this._pb = { list: [...chain('L', arm, armD), ...chain('R', arm, armD), ...chain('L', leg, legD), ...chain('R', leg, legD)].filter((c) => c.bone && c.kid), b };
-    }
-    const h = this.heading, ch = Math.cos(h), sh = Math.sin(h);
-    const a = new Vector3(), c = new Vector3(), d = new Vector3(), qd = new Quaternion(), qw = new Quaternion(), qp = new Quaternion();
-    this.root.updateMatrixWorld(true);
-    for (const L of this._pb.list) {
-      const [x, y, z] = L.dir, X = x * L.sx;
-      d.set(X * ch + z * sh, y, -X * sh + z * ch).normalize();
-      L.bone.getWorldPosition(a);
-      L.kid.getWorldPosition(c);
-      qd.setFromUnitVectors(c.sub(a).normalize(), d);
-      L.bone.getWorldQuaternion(qw);
-      L.bone.parent.getWorldQuaternion(qp);
-      const local = qp.invert().multiply(qd.multiply(qw));
-      L.bone.quaternion.slerp(local, w);
-      L.bone.updateMatrixWorld(true);
-    }
-    // the wing finger and its membrane draw in tight as it folds (the skin can't really collapse, so the
-    // finger is drawn shorter instead)
-    const B = this._pb.b;
-    for (const n of ['wingfinger1L', 'wingfinger1R']) if (B[n]) B[n].scale.setScalar(1 - 0.55 * w);
-    for (const n of ['wingfinger2L', 'wingfinger2R']) if (B[n]) B[n].scale.setScalar(1 - 0.3 * w);
-    this.root.updateMatrixWorld(true);
-    // stand on the perch: the lowest knuckle or toe touches its top
-    let low = Infinity;
-    for (const n of ['wingfinger1L', 'wingfinger1R', 'toeL', 'toeR']) if (B[n]) low = Math.min(low, B[n].getWorldPosition(a).y);
-    if (low < Infinity && this.perch) this.root.position.y += (this.perch.target.y - low) * w;
+    foldWings(this, w);
   }
 
   perchStep(dt) {
@@ -2387,8 +2365,10 @@ class Flyer {
       if (P.t <= 0 || near || this.mod.tapped?.()) this.takeOff();
       return;
     }
-    // takeoff
-    P.u += (dt * 0.75 * (0.5 + P.u)) / P.len;
+    // Open the wings with the hind feet still planted, then push away.
+    P.spring += dt;
+    if (P.spring <= .54) return;
+    P.u += (Math.min(dt, P.spring - .54) * 0.75 * (0.5 + P.u)) / P.len;
     if (P.u >= 1) {
       returnArc(this);
       this.y = this.pos.y;
@@ -2451,6 +2431,7 @@ class Flyer {
     flightPose(this, this.velocity.subVectors(this.pos, this.prev), dt, rand);
     this.root.position.copy(this.pos);
     this.root.rotation.set(this.pitch, this.heading, this.roll, 'YXZ');
+    if (this.perch) landingPose(this, dt);
     for (const p of this.clipPose) {
       p.b.quaternion.copy(p.q);
       p.b.scale.copy(p.s);
@@ -2466,10 +2447,9 @@ class Flyer {
     if(this.fishHold)carry(this,dt);
     // the fold blends in as it lands and out as it leaves
     if (this.perch) {
-      const want = this.state === 'perch' ? 1 : this.state === 'toPerch' ? Math.max(0, (this.perch.u - 0.85) / 0.15) * 0.6 : Math.max(0, 1 - this.perch.u * 4);
-      this.perch.fold += (want - this.perch.fold) * Math.min(1, dt * (this.state === 'perch' ? 2.5 : 6));
       this.perchPose(this.perch.fold);
       if (this.state === 'perch') this.preen(dt);
+      seat(this);
     }
     faceEyes(this, dt, rand, this.state === 'perch' && (env?.night || 0) > 0.6 ? 0.88 : 0);
     if (rand() < dt * 0.015) callFlyer(this);
@@ -2970,7 +2950,7 @@ class Dinosaurs {
       if (h && h.point.y > 0.3) list.push({ x, z, y: h.point.y + 0.005, kind });
     };
     for (const t of this.rocks?.tops || []) at(t.x, t.z, 'rock');
-    for (const B of this.solidBoxes || []) at((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2 + 0.3, 'den');
+    for (const B of this.solidBoxes || []) at((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2 + 0.09, 'den');
     const lp = this.ctx.modules.life?.props, cab = this.ctx.terrain.shape?.CABIN;
     if (lp?.ridgeY && cab) list.push({ x: cab.x, z: cab.z, y: lp.ridgeY + 0.01, kind: 'roof' });
     const box = this.ctx.box;

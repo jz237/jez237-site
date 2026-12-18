@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, Sphere, Vector3 } from 'three';
 import { splitLips } from './palate.js';
 import { sculpt } from './sculpt.js';
+import { prepareFold } from './perch.js';
 import { prepareCalf } from './growth.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { capLoaderTextures } from './skincap.js';
@@ -48,6 +49,7 @@ export function bindSkin(mesh, payload) {
 
 export function shapeSkin(mesh,id) {
   sculpt(mesh,id,levels.get(mesh.geometry)?.far.index.array);
+  if (id==='pteranodon') prepareFold(mesh);
 }
 
 function compatible(a,b) {

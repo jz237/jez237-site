@@ -215,7 +215,8 @@ export function flightPose(f, v, dt, rand) {
     f.roll = mix(f.roll, 0, 3, dt);
     f.pitch = mix(f.pitch, -0.5, 3, dt);
     // Turn on the rock before launching when the next leg faces the glass.
-    if (f.perch.depart != null) f.heading += clamp(delta(f.perch.depart - f.heading), -dt * 1.55, dt * 1.55);
+    const face = f.perch.depart ?? f.perch.face;
+    if (face != null) f.heading += clamp(delta(face - f.heading), -dt * 1.55, dt * 1.55);
   } else if (v.lengthSq() > 1e-11) {
     const dh = delta(Math.atan2(v.x, v.z) - f.heading);
     const turn = clamp(dh / dt, -2.25, 2.25);

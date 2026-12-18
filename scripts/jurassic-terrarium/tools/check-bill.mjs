@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { sculpt } from '../runtime/sculpt.js';
 import { measureBill, openBill, billCentre, settleBill, holdCatch } from '../runtime/bill.js';
+import { checkPerch } from './check-perch.mjs';
 import { checkWings } from './check-wing.mjs';
 import { checkShape } from './check-growth.mjs';
 
@@ -126,4 +127,5 @@ export async function checkBill(bytes, params, far, weights) {
   settleBill(rig, 0);
   assert.ok(closed.angleTo(jaw.quaternion) > 0.065);
   checkWings(rig, skin, animations);
+  checkPerch(rig, skin, far);
 }
