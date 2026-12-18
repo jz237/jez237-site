@@ -1,6 +1,7 @@
 // Test the generated demo locally with a fresh, non-persistent Playwright profile.
 // node tools/check-life.mjs [--phone] [--channel chrome]
 import { chromium } from 'playwright';
+import { checkSound } from './check-sound.mjs';
 import { checkHatch } from './check-hatch.mjs';
 import { checkRoutes, checkPassing, checkYield } from './check-routes.mjs';
 import { checkLeaves } from './check-leaves.mjs';
@@ -30,6 +31,7 @@ const errors = [];
 const origin = 'http://terrarium.local';
 const types = {
   '.html': 'text/html',
+  '.mp3': 'audio/mpeg',
   '.js': 'text/javascript',
   '.glb': 'model/gltf-binary',
   '.skin': 'application/octet-stream',
@@ -1132,6 +1134,7 @@ try {
     assert.ok(v.carried >= v.contacts * 25, JSON.stringify(v));
   }
   console.log('Ground and canopy feeding, moving branch, hand feeding, release and cancellation verified.', leaves);
+  if (!phone) console.log('Audio decoding, loop seams, stereo, mute and footstep limits passed.', await checkSound(page));
   const recovery = await page.evaluate(() => {
     // Exercise the real loss listener, even on runners without WEBGL_lose_context.
     document.querySelector('#scene').dispatchEvent(new Event('webglcontextlost', { cancelable: true }));

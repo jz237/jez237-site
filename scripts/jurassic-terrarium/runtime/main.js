@@ -277,7 +277,7 @@ class Dino {
       mod.contact?.footprint(this, p, bearing, leg, running);
       if(stamp || (this._lastStep??-1)+.095<(mod.clock||0)){
         this._lastStep=mod.clock;
-        mod.voice.play('step',p,this.stepSize*(stamp?1.6:running?1.3:1)*this.grow,mod.surfaceAt(p.x,p.z));
+        mod.voice.play('step',p,this.stepSize*(stamp?1.6:running?1.3:1)*this.grow,mod.surfaceAt(p.x,p.z),this);
       }
       const T = mod.ctx.terrain;
       const sy = mod.waterSurface(p.x, p.z);
@@ -520,6 +520,7 @@ class Dino {
       const sy = mod.waterSurface(p.x,p.z);
       if (sy != null && Math.abs(p.y-sy) < .024*this.k) {
         this._atWater = true;
+        if (dt > 0 && !(this._chin > 0)) mod.voice.play('drink', p, this.stepSize);
         this._chin = 2.5;
         if ((this._ripT = (this._ripT || 0) - dt) <= 0) {
           this._ripT = 0.3 + rand() * 0.3;
@@ -960,7 +961,7 @@ class Dino {
             const sy = mod.waterSurface(this.pos.x, this.pos.z), fw = this.length * 0.3;
             if (sy != null) {
               mod.effects.splash(this.pos.x + Math.sin(this.heading) * fw, this.pos.z + Math.cos(this.heading) * fw, sy, Math.min(1.2, 0.4 + this.length * 0.25));
-              mod.voice.play('step', this.root.position, this.stepSize * 1.2, 'water');
+              mod.voice.play('step', this.root.position, this.stepSize * 1.2, 'water', this);
             }
             this._flinch = 0.2;
           }
@@ -1962,7 +1963,7 @@ class Dino {
           // mud flung about: dark clods and wet splats, and the squelch of it
           this.mod.effects.bits?.(at, 0x2c1d10, 4);
           this.mod.effects.spray(at, 3, 0.25, at.y - 0.02);
-          if (rand() < 0.5) this.mod.voice.play('step', this.root.position, this.stepSize, 'mud');
+          if (rand() < 0.5) this.mod.voice.play('step', this.root.position, this.stepSize, 'mud', this);
         } else this.mod.effects.dust(at, this.length * 0.09);
       }
       const U = this.skinU;
@@ -2313,6 +2314,7 @@ class Flyer {
     P.u = 0;
     this.heading = h;
     this.state = 'takeoff';
+    this.mod.voice.play('wings', this.root.position);
     P.from = P.fold;
     P.spring = 0;
     this.flapT = 2.5;
@@ -2424,15 +2426,7 @@ class Dinosaurs {
     this.dinos = [];
     this.layers = {};
     this.ready = false;
-    this.voice = new Voices(ctx);
-    // which animal is calling: a vocal call sets that animal's throat pulsing
-    {
-      const play = this.voice.play.bind(this.voice), quiet = /^(step|crop|splash|croak)$/;
-      this.voice.play = (name, at, ...rest) => {
-        if (!quiet.test(name)) for (const d of this.dinos || []) if (d.root?.position === at) d._callT = 1.1;
-        return play(name, at, ...rest);
-      };
-    }
+    this.voice = new Voices(ctx, this);
     this.lamps = params.get('lamps') === '0' ? null : new Lamps(ctx, { spots: (ctx.quality?.tier ?? 1) > 0 ? 3 : 1 });
     this.bolt = null;
     ctx.events?.on?.('lightning', (e) => {
@@ -2833,7 +2827,8 @@ class Dinosaurs {
       d._eggSide=(d.cohort%2===0?1:-1);
       d.timer=2.9+rand();
       mother._focus={pos:d.root.position,height:.06,until:(this.clock||0)+3.4};
-      this.voice.play('grunt', p, 0.3);
+      this.voice.play('shell', p);
+      this.later(0.57, () => this.voice.play('peep', d.root.position, 0.35));
     }
     if (this.nest.hatched >= this.nest.eggs.length) this.nest.done = true;
   }

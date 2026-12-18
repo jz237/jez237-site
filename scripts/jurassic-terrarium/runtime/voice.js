@@ -1,276 +1,201 @@
-// Synthesised dinosaur sounds, played through Weatherglass's own audio engine (its sfx bus and reverb),
-// so the sound button, volume and the tab-hidden pause all apply. Nothing is sampled: each call is built
-// from oscillators, filtered noise and envelopes, then placed by distance and screen position.
-//
-// Sounds are guesses informed by living archosaurs: crocodilians and birds make closed-mouth booms,
-// hisses and grunts, so the T. rex's roar is a low, rasping growl rather than a film scream.
 import { Vector3 } from 'three';
+import { recordings } from './recordings.js';
+import { SoundLibrary } from './sound-library.js';
 
-const tmp = new Vector3();
+const screen = new Vector3();
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-// Every call has several variants (pitch, length, vowel colour, number of syllables), picked at random
-// and never the same one twice in a row for that call, so no sound repeats identically.
-const VARIANTS = 5;
+// Cue, close gain, pitch ratio, minimum wait and mixer channel. All
+// recordings are level-matched before encoding. Distance, attention
+// and individual variation are applied at the instant of the action.
+const cues = {
+  roar: ['roar', 0.53, 0.94, 8],
+  boom: ['growl', 0.2, 0.86, 8],
+  stalk: ['growl', 0.24, 0.97, 5.5],
+  sniff: ['breath', 0.22, 1, 2.6],
+  snore: ['rest', 0.115, 0.83, 5.8],
+  contact: ['horn', 0.245, 1.02, 6],
+  answer: ['horn', 0.202, 1.11, 5],
+  grunt: ['horn', 0.242, 0.92, 3],
+  bellow: ['signal', 0.34, 1.04, 6],
+  hiss: ['rest', 0.19, 1.32, 4],
+  peep: ['young', 0.197, 0.82, 2.1],
+  rumble: ['long', 0.29, 0.87, 9],
+  purr: ['growl', 0.145, 0.77, 7],
+  croak: ['croak', 0.181, 0.96, 5.6],
+  crop: ['bite', 0.138, 0.96, 0.52, 'detail'],
+  tear: ['strip', 0.167, 0.91, 0.64, 'detail'],
+  branch: ['leaves', 0.151, 0.97, 0.8, 'detail'],
+  drink: ['sip', 0.148, 1, 1.64, 'detail'],
+  wings: ['flight', 0.151, 1.09, 3.3, 'detail'],
+  splash: ['splash', 0.257, 1.01, 0.9, 'detail'],
+  shell: ['shell', 0.219, 0.88, 0.91, 'detail'],
+  step: ['fern', 0.066, 1, 0.44, 'steps'],
+  grove: ['sky', 0.111, 1, 5.8, 'habitat'],
+  frog: ['night', 0.167, 1, 4.8, 'habitat'],
+};
 
 export class Voices {
-  constructor(ctx) {
+  constructor(ctx, mod) {
     this.ctx = ctx;
-    this.noiseBuf = null;
+    this.mod = mod;
     this.last = {};
+    this.cool = {};
+    this.active = new Set();
+    this.seed = Math.floor(Math.random() * 4294967295);
   }
 
-  // a variant for this call: pitch p, length d, formant shift f, syllables n, roughness r
-  vary(kind) {
-    let i;
-    do i = Math.floor(Math.random() * VARIANTS);
-    while (i === this.last[kind] && VARIANTS > 1);
-    this.last[kind] = i;
-    const u = i / (VARIANTS - 1); // 0..1 across the variants, plus a little random spread
-    const j = () => (Math.random() - 0.5) * 0.08;
-    return { i, p: 0.86 + 0.28 * u + j(), d: 1.15 - 0.3 * u + j(), f: 0.9 + 0.2 * ((i * 3) % VARIANTS) / (VARIANTS - 1) + j(), n: 1 + (i % 3), r: 0.7 + 0.6 * ((i * 2) % VARIANTS) / (VARIANTS - 1) };
+  random() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
+    return this.seed / 4294967296;
   }
 
   get engine() {
     const a = this.ctx.audio;
-    if (!a || !a.engine || a.muted || !a.running) return null;
+    if (!a?.running || !a.engine || a.muted || a._hidden || document.hidden) return null;
     return a.engine;
   }
 
-  noise(ac) {
-    if (this.noiseBuf) return this.noiseBuf;
-    const n = ac.sampleRate * 2;
-    const b = ac.createBuffer(1, n, ac.sampleRate);
-    const d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    return (this.noiseBuf = b);
+  prepare(night = 0) {
+    const engine = this.engine;
+    if (!engine) return;
+    if (this.library?.engine !== engine) {
+      this.active.clear();
+      this.cool = {};
+      this.library = new SoundLibrary(engine);
+      this.requestAt = 0;
+    }
+    const now = engine.ac.currentTime;
+    if (now >= this.requestAt) {
+      this.requestAt = now + 0.25;
+      this.library.start(night);
+    }
+    return this.library;
   }
 
-  // distance gain and stereo pan for a point in the case
   place(pos) {
-    const cam = this.ctx.camera;
-    const dist = cam.position.distanceTo(pos);
-    tmp.copy(pos).project(cam);
-    return { gain: Math.min(1, 6 / (dist + 2)), pan: Math.max(-0.9, Math.min(0.9, tmp.x * 0.8)), dist };
+    const camera = this.ctx.camera;
+    const dist = camera.position.distanceTo(pos);
+    screen.copy(pos).project(camera);
+    const behind = screen.z > 1 || screen.z < -1;
+    const across = Math.max(0, Math.abs(screen.x) - 0.82);
+    const gain = (behind ? 0.38 : 1 - 0.42 * clamp(across)) / Math.hypot(1, dist / 8.45);
+    const pan = clamp(screen.x * (behind ? -0.4 : 0.74), -0.85, 0.85);
+    return { dist, gain, pan };
   }
 
-  out(e, at, gain, pan, verb = 0.25) {
-    const ac = e.ac;
-    const g = ac.createGain();
-    g.gain.value = gain;
-    const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
-    if (p) {
-      p.pan.value = pan;
-      g.connect(p).connect(e.sfx);
-    } else g.connect(e.sfx);
-    if (e.verbIn && verb > 0) {
-      const s = ac.createGain();
-      s.gain.value = verb;
-      g.connect(s).connect(e.verbIn);
-    }
-    return g;
-  }
-
-  osc(ac, type, f, t0, t1) {
-    const o = ac.createOscillator();
-    o.type = type;
-    o.frequency.setValueAtTime(f, t0);
-    o.start(t0);
-    o.stop(t1);
-    return o;
-  }
-
-  noiseSrc(ac, t0, t1) {
-    const s = ac.createBufferSource();
-    s.buffer = this.noise(ac);
-    s.loop = true;
-    s.start(t0, Math.random());
-    s.stop(t1);
-    return s;
-  }
-
-  env(ac, t0, a, hold, r, peak = 1) {
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0, t0);
-    g.gain.linearRampToValueAtTime(peak, t0 + a);
-    g.gain.setValueAtTime(peak, t0 + a + hold);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + hold + r);
-    return g;
-  }
-
-  bp(ac, f, q) {
-    const b = ac.createBiquadFilter();
-    b.type = 'bandpass';
-    b.frequency.value = f;
-    b.Q.value = q;
-    return b;
-  }
-
-  lp(ac, f, q = 0.7) {
-    const b = ac.createBiquadFilter();
-    b.type = 'lowpass';
-    b.frequency.value = f;
-    b.Q.value = q;
-    return b;
-  }
-
-  // a growl: a buzzing low source through two vocal-tract formants, with breath noise
-  growl(e, out, t0, dur, f0, f1, { formants = [380, 950], rasp = 0.5, vib = 5.5, level = 1 } = {}) {
-    const ac = e.ac;
-    const t1 = t0 + dur + 0.1;
-    const src = this.osc(ac, 'sawtooth', f0, t0, t1);
-    src.frequency.linearRampToValueAtTime(f0 * 1.25, t0 + dur * 0.35);
-    src.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
-    const lfo = this.osc(ac, 'sine', vib, t0, t1);
-    const lg = ac.createGain();
-    lg.gain.value = f0 * 0.04;
-    lfo.connect(lg).connect(src.frequency);
-    const shaper = ac.createWaveShaper();
-    const k = 18;
-    const curve = new Float32Array(256);
-    for (let i = 0; i < 256; i++) {
-      const x = (i / 255) * 2 - 1;
-      curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
-    }
-    shaper.curve = curve;
-    const env = this.env(ac, t0, dur * 0.18, dur * 0.5, dur * 0.4, 0.5 * level);
-    src.connect(shaper);
-    for (const f of formants) shaper.connect(this.bp(ac, f, 2.2)).connect(env);
-    shaper.connect(this.lp(ac, 220)).connect(env);
-    const n = this.noiseSrc(ac, t0, t1);
-    const ne = this.env(ac, t0, dur * 0.25, dur * 0.45, dur * 0.35, 0.25 * rasp * level);
-    n.connect(this.bp(ac, 1300, 0.8)).connect(ne).connect(out);
-    env.connect(out);
-  }
-
-  snort(e, out, t0, n = 2, level = 1) {
-    const ac = e.ac;
-    for (let i = 0; i < n; i++) {
-      const t = t0 + i * 0.28 + Math.random() * 0.05;
-      const s = this.noiseSrc(ac, t, t + 0.35);
-      const g = this.env(ac, t, 0.02, 0.05, 0.2, 0.5 * level);
-      s.connect(this.bp(ac, 650 + Math.random() * 300, 1.2)).connect(g).connect(out);
-    }
-  }
-
-  // ------------------------------------------------------------------ public
-  play(kind, pos, size = 1, surface = 'ground') {
+  play(kind, pos, size = 1, surface = 'ground', animal = null) {
+    const cue = cues[kind];
+    if (!cue || !pos) return;
+    const d = animal || (cue[4] ? null : this.mod.dinos.find((o) => o.root?.position === pos));
+    if (d && !cue[4] && kind !== 'croak') d._callT = 1.1;
     const e = this.engine;
-    if (!e) return;
-    const ac = e.ac;
-    const { gain, pan, dist } = this.place(pos);
-    const t0 = ac.currentTime + 0.03;
-    const foot = kind === 'step';
-    // Only the material under a nearby foot is audible. Share one
-    // interval across the herd so several walkers never build a beat.
-    if (foot) {
-      if (dist >= 5.5 || t0 < this.nextStep) return;
-      this.nextStep = t0 + 0.27 + 0.22 * Math.random();
-    }
-    const level = foot ? 0.086 * (1 - dist / 5.5) ** 2 : kind === 'roar' || kind === 'bellow' ? 0.62 : 0.45;
-    const out = this.out(e, t0, gain * level, pan, foot ? 0 : 0.16);
-    const V = this.vary(kind);
-    switch (kind) {
-      case 'roar': // T. rex: a long, rasping open-mouthed growl
-        this.growl(e, out, t0 + 0.35, 2.2 * V.d, 62 * V.p, 44 * V.p, { formants: [330 * V.f, 820 * V.f], rasp: 0.9 * V.r, level: 1.1 });
-        if (V.n === 3) this.growl(e, out, t0 + 0.35 + 2.2 * V.d, 0.7, 50 * V.p, 40 * V.p, { formants: [300, 700], rasp: 0.6, level: 0.6 }); // a trailing huff
-        break;
-      case 'boom': // closed-mouth boom (T. rex, idle)
-        this.growl(e, out, t0, 1.6 * V.d, 48 * V.p, 40 * V.p, { formants: [180 * V.f, 420 * V.f], rasp: 0.15, vib: 3, level: 0.5 });
-        break;
-      case 'stalk': // T. rex hunting: a low, close growl with breath
-        this.growl(e, out, t0, 1.3 * V.d, 40 * V.p, 36 * V.p, { formants: [210 * V.f, 520 * V.f], rasp: 0.55 * V.r, vib: 4, level: 0.55 });
-        this.snort(e, out, t0 + 1.0 * V.d, 1, 0.45);
-        break;
-      case 'snore': // a sleeping animal's slow breath: an in-breath hiss and a low out-breath
-        {
-          const s = this.noiseSrc(ac, t0, t0 + 2.4);
-          const g = this.env(ac, t0, 0.7 * V.d, 0.2, 0.6, 0.12 * Math.min(1.5, size * 0.4));
-          s.connect(this.bp(ac, 420 * V.f, 1.5)).connect(g).connect(out);
-          this.growl(e, out, t0 + 1.1 * V.d, 0.9 * V.d, 34 * V.p / Math.sqrt(size), 30 * V.p / Math.sqrt(size), { formants: [160, 380], rasp: 0.1, vib: 2, level: 0.18 });
-        }
-        break;
-      case 'contact': // herd contact call: a soft, nasal honk (ceratopsians, stegosaurs)
-      case 'answer':
-        for (let k = 0; k < (kind === 'answer' ? 1 + (V.n % 2) : V.n); k++)
-          this.growl(e, out, t0 + k * 0.42, 0.32 * V.d, (kind === 'answer' ? 118 : 104) * V.p / size, (kind === 'answer' ? 92 : 86) * V.p / size, { formants: [520 * V.f, 1250 * V.f], rasp: 0.2, vib: 7, level: 0.42 });
-        break;
-      case 'peep': // a hatchling: high, falling chirps
-        for (let k = 0; k < V.n + 1; k++) {
-          const t = t0 + k * (0.13 + Math.random() * 0.06);
-          const o = this.osc(ac, 'triangle', 900 * V.p, t, t + 0.16);
-          o.frequency.exponentialRampToValueAtTime(560 * V.p, t + 0.13);
-          const g = this.env(ac, t, 0.01, 0.03, 0.09, 0.22);
-          o.connect(this.bp(ac, 1500 * V.f, 1.2)).connect(g).connect(out);
-        }
-        break;
-      case 'purr': // a sauropod content while browsing: a long, very low rumble you feel more than hear
-        this.growl(e, out, t0 + 0.2, 1.8 * V.d, 40 * V.p, 34 * V.p, { formants: [200 * V.f, 470 * V.f], rasp: 0.1, vib: 2, level: 0.35 });
-        break;
-      case 'sniff':
-        this.snort(e, out, t0 + 0.6, 4, 1.5);
-        break;
-      case 'grunt': // ceratopsian / stegosaur
-        this.growl(e, out, t0, 0.55 * V.d, (95 * V.p) / size, (80 * V.p) / size, { formants: [420 * V.f, 1100 * V.f], rasp: 0.5 * V.r, vib: 9, level: 0.6 });
-        this.snort(e, out, t0 + 0.45, 1, 0.5);
-        break;
-      case 'bellow': // threat display
-        this.growl(e, out, t0, 1.3 * V.d, 80 * V.p, 62 * V.p, { formants: [360 * V.f, 900 * V.f], rasp: 0.7 * V.r, level: 0.9 });
-        this.snort(e, out, t0 + 1.2, 2, 0.6);
-        break;
-      case 'rumble': // sauropod: deep rumble with a nasal honk
-        this.growl(e, out, t0 + 0.3, 1.8 * V.d, 58 * V.p, 46 * V.p, { formants: [240 * V.f, 560 * V.f], rasp: 0.2, vib: 2.5, level: 0.7 });
-        break;
-      case 'hiss':
-        {
-          const s = this.noiseSrc(ac, t0, t0 + 1.2);
-          const g = this.env(ac, t0, 0.08, 0.5, 0.5, 0.35);
-          s.connect(this.bp(ac, 2600, 0.6)).connect(g).connect(out);
-        }
-        break;
-      case 'croak': // pterosaur call: short, raspy, falling
-        for (let i = 0; i < 1 + V.n % 3; i++)
-          this.growl(e, out, t0 + i * 0.3 * V.d, 0.26 * V.d, 420 * V.p, 300 * V.p, { formants: [900 * V.f, 2100 * V.f], rasp: 0.9 * V.r, vib: 25, level: 0.9 });
-        break;
-      case 'splash': // a pterosaur's beak hitting the water: a slap, a spray and a low plop
-        {
-          const s = this.noiseSrc(ac, t0, t0 + 0.5);
-          const g = this.env(ac, t0, 0.004, 0.03, 0.3, 0.8);
-          s.connect(this.bp(ac, 1500, 0.8)).connect(g).connect(out);
-          const o = this.osc(ac, 'sine', 320, t0, t0 + 0.25);
-          o.frequency.exponentialRampToValueAtTime(110, t0 + 0.2);
-          const og = this.env(ac, t0, 0.005, 0.02, 0.15, 0.5);
-          o.connect(og).connect(out);
-        }
-        break;
-      case 'crop': // a sauropod stripping fronds: a few dry tears and crackles
-        for (let i = 0; i < 3; i++) {
-          const t = t0 + i * (0.08 + Math.random() * 0.06);
-          const s = this.noiseSrc(ac, t, t + 0.12);
-          const g = this.env(ac, t, 0.003, 0.02, 0.07, 0.35);
-          s.connect(this.bp(ac, 2400 + Math.random() * 1500, 1.2)).connect(g).connect(out);
-        }
-        break;
-      case 'tear': // meat torn: a wet rip and a low growl through the teeth
-        {
-          const s = this.noiseSrc(ac, t0, t0 + 0.45);
-          const g = this.env(ac, t0, 0.02, 0.12, 0.25, 0.6);
-          s.connect(this.bp(ac, 900 * V.f, 0.7)).connect(g).connect(out);
-          for (let k = 0; k < 3 + V.n; k++) {
-            const t = t0 + 0.05 + k * 0.06 + Math.random() * 0.03, n2 = this.noiseSrc(ac, t, t + 0.06);
-            n2.connect(this.bp(ac, 2200 + Math.random() * 1500, 2)).connect(this.env(ac, t, 0.003, 0.01, 0.04, 0.3)).connect(out);
-          }
-          this.growl(e, out, t0, 0.7 * V.d, 70 * V.p, 55 * V.p, { formants: [300 * V.f, 760 * V.f], rasp: 0.6, level: 0.4 });
-        }
-        break;
-      case 'step': {
-        const wet = surface === 'mud' || surface === 'water';
-        const tone = wet ? 960 : surface === 'gravel' ? 2410 : surface === 'snow' ? 1510 : 1830;
-        const len = (wet ? 0.21 : 0.14) * V.d;
-        const source = this.noiseSrc(ac, t0, t0 + len + 0.06);
-        const g = this.env(ac, t0, 0.034, len * 0.13, len * 0.83, Math.min(1, 0.21 + 0.2 * size));
-        source.connect(this.bp(ac, tone * V.f, 0.76)).connect(g).connect(out);
-        break;
+    if (!e || this.library?.engine !== e) return;
+    const { ac } = e,
+      t0 = ac.currentTime + 0.014;
+    if (this.cool[kind] > t0 || this.active.size >= 7) return;
+    let [name, level, rate, gap, bus = 'calls'] = cue;
+    const follow = this.mod.guide?.follow;
+    const subject = !!d && d === follow;
+    const { dist, gain, pan } = this.place(pos);
+    const extra = bus === 'steps' || bus === 'detail';
+    if (bus === 'steps') {
+      // One shared gate, even on quadrupeds. Only close, visible
+      // steps can rustle. No bass oscillator, drum or impact layer.
+      if (dist > 5.25 || (follow && !subject) || Math.abs(screen.x) > 1.16 || Math.abs(screen.y) > 1.24 || screen.z > 1)
+        return;
+      name = surface === 'water' ? 'water' : surface === 'mud' || surface === 'gravel' ? 'soil' : 'fern';
+      if (name === 'water') {
+        level = 0.087;
+        gap = 0.74;
       }
+      if (surface === 'snow') rate *= 0.76;
+      level *= clamp((5.25 - dist) / 3.47) * clamp(0.42 + size * 0.18, 0.4, 1.08);
+      gap += 0.42 * this.random();
+    } else if (bus === 'detail') {
+      if (this.cool.detail > t0 && kind !== 'shell' && kind !== 'splash') return;
+      if (kind !== 'splash' && kind !== 'shell') {
+        if (dist > 12) return;
+        level *= clamp((12 - dist) / 8);
+      }
+      if (kind === 'splash' || kind === 'shell') level *= 1.13;
+      if (kind === 'splash' && size < 0.7) {
+        name = 'water';
+        level *= 0.76;
+      }
+    } else if (bus === 'calls') {
+      if (this.cool.group > t0 && !subject && kind !== 'roar' && kind !== 'answer') return;
+      if (this.cool.answerWindow > t0 && kind === 'answer') return;
+      if (kind === 'snore' && dist > 5) return;
+      if (kind === 'sniff' && dist > 11) return;
+      if (d?.sp.id === 'stegosaurus' && ['contact', 'answer', 'grunt'].includes(kind)) {
+        name = kind === 'grunt' || (kind === 'contact' && this.random() < 0.58) ? 'trill' : 'hoot';
+        level *= name === 'hoot' ? 0.73 : 0.96;
+        rate *= name === 'hoot' ? 0.78 : 0.95;
+      }
+      if (d?.mind) rate *= 0.935 + 0.126 * d.mind.temper;
+      if (follow && !subject) level *= 0.5;
+      if (subject) level *= 1.1;
+      if (kind === 'peep') level *= 0.82;
+      // Calls carry further over the water than small movements. Keep
+      // a clear foreground voice even when looking through the glass.
+      level *= 1.11 + 0.62 * clamp((dist - 3) / 16);
     }
+
+    const pack = extra ? 'foley' : 'calls';
+    const buffer = this.library.get(pack);
+    if (!buffer || level <= 0.001) return;
+    const takes = recordings[pack].clips[name];
+    let index = Math.floor(this.random() * takes.length);
+    if (index === this.last[name] && takes.length > 1) index = (index + 1) % takes.length;
+    this.last[name] = index;
+    const [at, span] = takes[index];
+    rate *= 0.946 + this.random() * 0.11;
+    const length = (span * 0.001) / rate;
+    this.cool[kind] = t0 + gap * (0.94 + 0.21 * this.random());
+    if (bus === 'calls') {
+      this.cool.group = t0 + Math.max(0.87, length * 0.89);
+      this.cool.answerWindow = t0 + Math.min(0.62, length * 0.48);
+      if (d && kind !== 'croak') d._callT = clamp(length, 0.46, 3);
+    }
+    if (bus === 'detail') this.cool.detail = t0 + 0.19;
+    const volume = level * gain * (0.91 + this.random() * 0.13);
+    if (bus === 'calls' && volume > 0.059) this.callUntil = Math.max(this.callUntil || 0, t0 + length + 0.24);
+    const source = ac.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    const out = this.out(e, t0, volume, pan, bus, dist, length, source);
+    this.active.add(source);
+    source.onended = () => {
+      this.active.delete(source);
+      for (const node of out) node.disconnect();
+      source.onended = null;
+    };
+    source.start(t0, at * 0.001, span * 0.001);
+    source.stop(t0 + length + 0.015);
+  }
+
+  out(e, t0, volume, pan, bus, dist, len, source) {
+    const { ac } = e;
+    const g = ac.createGain(),
+      filter = ac.createBiquadFilter();
+    const nodes = [source, filter, g];
+    filter.type = 'lowpass';
+    filter.Q.value = 0.47;
+    filter.frequency.value = Math.min(0.46 * ac.sampleRate, (bus === 'steps' ? 6250 : 13900) / (1 + dist * 0.072));
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(volume, t0 + (bus === 'steps' ? 0.035 : 0.009));
+    g.gain.setValueAtTime(volume, t0 + len - 0.043);
+    g.gain.linearRampToValueAtTime(0, t0 + len);
+    source.connect(filter).connect(g);
+    let end = g;
+    if (ac.createStereoPanner) {
+      end = ac.createStereoPanner();
+      end.pan.value = pan;
+      nodes.push(end);
+      g.connect(end);
+    }
+    end.connect(this.library.buses[bus]);
+    return nodes;
   }
 }

@@ -315,7 +315,7 @@ export class Feeding {
 
   bite(d, f, at, color, n, sound, portion=1) {
     f.bites+=portion;
-    this.mod.voice.play(sound, at, 1);
+    this.mod.voice.play(f.kind === 'branch' ? 'branch' : sound, at, 1);
     if (f.kind==='meat') this.mod.effects.bits?.(at, color, n);
     d.full = Math.min(1.2, (d.full || 0) + (f.kind === 'meat' ? 0.16 : f.kind === 'branch' || d.parent ? 0.1 : 0.14 * portion));
     d._chew = 1.6;
