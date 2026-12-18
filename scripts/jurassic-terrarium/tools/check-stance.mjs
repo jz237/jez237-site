@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { AnimationMixer, BufferAttribute, Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { checkTransitions } from './check-transitions.mjs';
 import { checkSteps } from './check-steps.mjs';
 import { Feet } from '../runtime/feet.js';
 
@@ -48,6 +49,9 @@ export async function checkStance(bytes, id, clips, dt) {
     assert.ok(vs.length > 10);
     return vs;
   });
+  // An interrupted clip retains its last blend weight even after
+  // stopAllAction. Keep the standalone stride tests at full weight.
+  checkTransitions(new AnimationMixer(model), animations, bones, dt);
   checkSteps({ model, root, field, skin, ids, mixer, animations, id, clips, dt });
   for (const size of id === 'triceratops' ? [1, 0.14, 0.37] : [1]) {
     model.scale.setScalar(size * scale);

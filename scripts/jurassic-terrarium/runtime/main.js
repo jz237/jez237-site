@@ -1,3 +1,4 @@
+import { playClip, mixClips, strideWave } from './transitions.js';
 import { mapChannel } from './river.js';
 import { floorMaterial, groundRoots } from './soil.js';
 import { worldPoint } from './landmarks.js';
@@ -309,24 +310,11 @@ class Dino {
   }
 
   play(name, fade = 0.4, timeScale = 1) {
-    const a = this.actions[name];
-    if (!a || this.current === a) {
-      if (a) a.timeScale = timeScale;
-      return a;
-    }
-    const sync=(name==='walk'||name==='run') && (this.currentName==='walk'||this.currentName==='run');
-    const phase=sync ? this.current.time/this.current.getClip().duration : 0;
-    a.reset();
-    if(sync) a.time=phase*a.getClip().duration;
-    a.timeScale = timeScale;
-    a.enabled = true;
-    a.setEffectiveWeight(1);
-    if (this.current && fade > 0) a.crossFadeFrom(this.current, fade, false);
-    else if (this.current) this.current.stop();
-    a.play();
-    this.current = a;
-    this.currentName = name;
-    return a;
+    return playClip(this, name, fade, timeScale);
+  }
+
+  mixClips(dt) {
+    mixClips(this, dt);
   }
 
   clipSpeed(name) {
@@ -1302,18 +1290,19 @@ class Dino {
     settleTurn(this,dt);
     this.place(dt);
     this.restorePose();
-    this.mixer.update(dt);
+    this.mixClips(dt);
     this.snapPose();
     if (dt > 0) {
       let dh = this.heading - this.prevHeading;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       this.prevHeading = this.heading;
       const moving = this._firstStep || this.state === 'walk' || this.state === 'flee' || this.state === 'hunt';
+      const gait = strideWave(this, dt);
       this.flex.update(dt, {
         turnRate: dh / dt,
         speed: moving ? this.speed : 0,
         segLen: this.segLen,
-        grade: moving ? this._pitch : 0,
+        grade: (this._pitch || 0) * (gait?.weight || 0),
         drive: moving ? this._drive || 0 : 0,
         effort: moving ? Math.min(1, this.speed / (this.clipSpeed('walk') * 2.25)) : 0,
         relaxed: /^(idle|walk|run)$/.test(this.currentName),
@@ -1321,7 +1310,7 @@ class Dino {
         chewing: (this._chew || 0) > 0 || !!this._tear || !!this.perf,
         look: (this._look = this.lookTarget(dt)),
         calm: moving ? 0.35 : this.state === 'sleep' ? 0.15 : 1,
-        gait: this.gaitWave(),
+        gait,
       });
       // feet onto the real ground (not while lying down), and breathing
       const stepping = this._firstStep || (this.state === 'walk' || this.state === 'flee' || this.state === 'hunt') && this.speed > 0.01;
@@ -1330,7 +1319,7 @@ class Dino {
       if(!(this._emerging>1.69))this.keepOffTrunks(dt);
       this.keepInside();
       this.feet.update(dt, { running: this.currentName === 'run', enabled: !(this._emerging>1.96) && this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
-        turning:dh/dt, growth:this.grow, phase:this.gaitWave()?.phase, speed:this.speed, backward:this.current?.timeScale<0 });
+        turning:dh/dt, growth:this.grow, phase:gait?.phase, speed:this.speed, backward:this.current?.timeScale<0 });
       clearBank(this,dt);
       this.drinkFx(dt);
       this.skinFrame(dt);
@@ -1398,15 +1387,6 @@ class Dino {
       const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
       W.ripple(this.pos.x + fx * this.length * 0.2, this.pos.z + fz * this.length * 0.2, Math.min(0.2, this.length * 0.08), 0.8);
     }
-  }
-
-  // the stride phase of the walk or run clip, for the trunk's sideways swing (heavier animals swing less)
-  gaitWave() {
-    const a = this.current, name = this.currentName;
-    if (!a || (name !== 'walk' && name !== 'run') || this.sp.flyer) return null;
-    const d = a.getClip().duration;
-    const amp = (this.sp.gaitSwing ?? 0.075) * Math.min(1, this.speed / Math.max(0.01, this.clipSpeed('walk')) + 0.3);
-    return { phase: (a.time % d) / d, amp: amp * (name === 'run' ? 0.6 : 1) };
   }
 
   // what the animal is watching: the hunter for prey, the prey for the hunter, otherwise now and

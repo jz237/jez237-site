@@ -74,7 +74,7 @@ export class Flex {
 
   // turnRate: rad/s of the body's heading; speed: units/s; segLen: length per vertebra (units);
   // look: {yaw, pitch} wanted for the head relative to the body (radians) or null
-  // gait: {phase 0..1 through the stride cycle, amp radians per joint} while walking, or null
+  // gait: {phase 0..1 through the stride cycle, amp radians per joint, weight during a transition} while walking, or null
   update(
     dt,
     {
@@ -157,9 +157,13 @@ export class Flex {
     const sniff = searching ? Math.sin(2.8 * this.breath) * 0.028 : 0;
     const chin = sniff + this.brace * 0.047 - grade * (heavy ? 0.67 : 0.46);
     this.tailDrop += (this.brace * 0.083 - grade * 0.45 - this.tailDrop) * (1 - Math.exp(-dt * 3));
-    if (this.jaw && relaxed && !chewing) {
+    if (this.jaw) {
       const opening = 0.005 + (predator ? 0.135 : 0.065) * this.effort + Math.abs(sniff) * 1.4;
-      this.bend(this.jaw, 0, opening * (0.64 + 0.36 * breath));
+      const target = relaxed && !chewing ? opening * (0.64 + 0.36 * breath) : 0;
+      // Wind down panting as a bite takes over. Keep the authored
+      // chewing action in charge once the jaws grip the food.
+      this.pant = target + ((this.pant ?? target) - target) * Math.exp(-(chewing ? 28 : 13) * dt);
+      if (this.pant > 0.00001) this.bend(this.jaw, 0, this.pant);
     }
     for (let i = 0; i < nS; i++) this.bend(this.spine[i], arc * 0.75 + ga * Math.sin(gp - i * 0.5) * 0.6);
     for (let i = 0; i < nN; i++) {
@@ -181,7 +185,7 @@ export class Flex {
       const drive = i > 0 ? (this.tailX[i - 1] - target) * 0.35 : 0;
       this.tailV[i] += (kS * (target + drive - this.tailX[i]) - c * this.tailV[i]) * dt;
       this.tailX[i] += this.tailV[i] * dt;
-      const lift = this.tailDrop + 0.025 * Math.sin(this.breath - 2 * f) + (gait ? 0.04 * Math.sin(gp - f * 3) : 0);
+      const lift = this.tailDrop + 0.025 * Math.sin(this.breath - 2 * f) + (gait ? 0.04 * gait.weight * Math.sin(gp - f * 3) : 0);
       this.bend(this.tail[i], this.tailX[i] * flex, (lift * (0.6 + 0.8 * f)) / nT);
     }
   }
