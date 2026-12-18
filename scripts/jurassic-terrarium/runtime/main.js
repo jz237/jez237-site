@@ -9,11 +9,13 @@ import { Family } from './family.js';
 import { measureRest, settle, flooded } from './rest.js';
 import { depthLight } from './light-depth.js';
 import { closeCycle } from './cycle.js';
-import { alignRoof, foldWings, landingPose, perchRig, seat, support } from './perch.js';
+import { ledges } from './ledges.js';
+import { landing } from './landing.js';
+import { foldWings, landingPose, perchRig, seat } from './perch.js';
 import { prepareWings, flexWings } from './wing.js';
 import { settleBill, call as callFlyer } from './bill.js';
 import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
-import { altitude, alongArc, clearDescent, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
+import { altitude, alongArc, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
 import { preparePasses } from './pipeline.js';
 import { installVisibility } from './visibility.js';
@@ -24,7 +26,7 @@ import { bindSkin, shapeSkin, updateDetail } from './detail.js';
 // own loop (after the vegetation and wildlife, before the clouds). Models are rigged GLBs built in
 // Blender (scripts/jurassic-terrarium/blender); each comes with a JSON sidecar describing its size,
 // gait speeds and clips.
-import { Group, Object3D, Vector3, Quaternion, AnimationMixer, LoopOnce, LoopRepeat, MathUtils, Mesh, MeshStandardMaterial, Box3, Raycaster } from 'three';
+import { Group, Object3D, Vector3, Quaternion, AnimationMixer, LoopOnce, LoopRepeat, MathUtils, Mesh, MeshStandardMaterial, Box3 } from 'three';
 
 const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new Vector3();
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
@@ -2270,44 +2272,14 @@ class Flyer {
   // fours as pterosaurs did (the folded wing finger swept back up along the body, the long hand bones as
   // front legs). It preens and looks about, and leaves when its time is up or when something comes close.
   planPerch() {
-    if (this.mod.dinos.some(o => o !== this && ['toPerch','takeoff','rejoin','dive'].includes(o.state))) return false;
-    const spots = this.mod.perchSpots().filter((s) => !this.mod.dinos.some((o) => o !== this && o.perch && Math.hypot(o.perch.spot.x - s.x, o.perch.spot.z - s.z) < 1.1));
-    const T = this.mod.ctx.terrain, box = this.box, q = new Vector3();
-    for (let tries = 0; tries < 8 && spots.length; tries++) {
-      const [s] = spots.splice(Math.floor(rand() * spots.length), 1);
-      if (s === this.lastPerch && spots.length && !this.returnPerch) continue;
-      const target = new Vector3(s.x, s.y, s.z), p0 = this.pos.clone();
-      const fwd = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
-      const app = target.clone().sub(p0).setY(0), dist = app.length();
-      if (dist < 1.6 || dist > 7 || target.y < T.height(s.x, s.z) + .044) continue;
-      app.normalize();
-      if (s.kind==='roof' && !alignRoof(this,app)) continue;
-      // Choose a bearing usable in both directions before committing to
-      // the approach. Pivoting on a good ledge could put a wing into a cliff.
-      const arrival = Math.atan2(app.x, app.z);
-      const lane = launchLane(this, target, arrival);
-      if (!lane || Math.cos(arrival - lane.h) < (s.kind==='roof' ? .999 : .16)) continue;
-      app.set(Math.sin(lane.h), 0, Math.cos(lane.h));
-      const L = [p0, p0.clone().addScaledVector(fwd, dist * 0.4), target.clone().addScaledVector(app, -0.9).setY(Math.min(box.topY - 0.7, target.y + 0.55)), target.clone()];
-      let ok = true;
-      for (let i = 1; i < 56 && ok; i++) {
-        bez(L, i / 56, q);
-        if (Math.abs(q.x) > box.halfW - 0.5 || Math.abs(q.z) > box.halfD - 0.35 || q.y > box.topY - 0.3) ok = false;
-        else if (q.y < Math.max(T.height(q.x, q.z), 0) + Math.min(.28, .03 + q.distanceTo(target) * .5)) ok = false;
-        else if (this.mod.dinos.some(o => o !== this && o.sp.flyer && o.perch && q.distanceTo(o.perch.target) < .73)) ok = false;
-      }
-      if (!ok || !clearDescent(this,L,true)) continue;
-      const base = support(this, s, app);
-      if (!base) continue;
-      this.returnPerch = false;
-      this.lastPerch = s;
-      this.airOffset = 0;
-      this.perch = { lane, base, spot: s, target, legs: L, u: 0, len: bezLen(L), face: Math.atan2(app.x, app.z), fold: 0 };
-      this.state = 'toPerch';
-      return true;
-    }
-    this.returnPerch = true;
-    return false;
+    const plan = landing(this,rand);
+    this.returnPerch = !plan;
+    if (!plan) return false;
+    this.lastPerch = plan.spot;
+    this.airOffset = 0;
+    this.perch = plan;
+    this.state = 'toPerch';
+    return true;
   }
 
   takeOff() {
@@ -2939,15 +2911,13 @@ class Dinosaurs {
     (this._shake || (this._shake = [])).push({ x: t.x + Math.sin(ph) * 0.05, y: t.y0 + H * 0.85, z: t.z + Math.cos(ph) * 0.05, r: 0.08 + 0.12 * amount });
   }
 
-  // places a Pteranodon can land: the tops of big boulders, the cabin's ridge, the den rock (heights found
-  // by casting down onto them)
   perchSpots() {
     if (this._perches) return this._perches;
-    const list = [], ray = new Raycaster(), hits = [this.rocks?.group, this.group.getObjectByName('den')].filter(Boolean);
+    const list = [];
+    this.ledgeHeight = ledges(this);
     const at = (x, z, kind) => {
-      ray.set(new Vector3(x, 8, z), new Vector3(0, -1, 0));
-      const h = ray.intersectObjects(hits, true)[0];
-      if (h && h.point.y > 0.3) list.push({ x, z, y: h.point.y + 0.005, kind });
+      const y=this.ledgeHeight(x,z);
+      if (y>.3) list.push({x,z,y:y+.005,kind});
     };
     for (const t of this.rocks?.tops || []) at(t.x, t.z, 'rock');
     for (const B of this.solidBoxes || []) at((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2 + 0.09, 'den');

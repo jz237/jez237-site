@@ -2,7 +2,7 @@
 // heading coordinates +z points towards the beak, +y is up and +x is L.
 // The first vector is a direction, the second controls the roll of
 // the membrane. Lengths come exclusively from the GLB skeleton.
-import { MathUtils, Quaternion, Vector3, Matrix4, Raycaster } from 'three';
+import { MathUtils, Quaternion, Vector3, Matrix4 } from 'three';
 
 import { relativeShape } from './shape.js';
 
@@ -135,7 +135,8 @@ export function foldWings(f, w) {
   if (f.skinMesh?.morphTargetInfluences) f.skinMesh.morphTargetInfluences[0] = smoothstep(w, 0.008, 0.67);
   if (w <= 0.001) return;
   yaw.setFromAxisAngle(axis.set(0, 1, 0), f.heading);
-  const up = smoothstep(w, 0, 0.53),
+  // Keep the elbows raised until the first downstroke clears the shelf.
+  const up = smoothstep(w, 0, f.state === 'takeoff' ? 0.382 : 0.53),
     gather = smoothstep(w, 0.24, 1),
     step = smoothstep(w, 0, 0.605);
   const { list, b, neck } = f._pb;
@@ -184,18 +185,22 @@ export function landingPose(f, dt) {
 
 // Fit the plane under the palms and feet. A ray through the middle alone
 // can put both hands past a ledge or one foot on the next rock up.
-const down = new Vector3(0, -1, 0),
-  upAxis = new Vector3(0, 1, 0);
-const ray = new Raycaster();
-export function alignRoof(f, dir) {
-  const cabin = f.mod.ctx.terrain.shape.CABIN;
-  const ridge = axis.set(Math.cos(cabin.rot), 0, -Math.sin(cabin.rot));
-  const dot = dir.dot(ridge);
-  if (Math.abs(dot) < 0.46) return false;
-  dir.copy(ridge).multiplyScalar(Math.sign(dot));
-  return true;
-}
+const upAxis = new Vector3(0, 1, 0);
 
+// Sample the contact patches of the folded skin, including the outer
+// claw and the tips of the rear toes. Measured in the GLB's metres.
+const palmSamples = [
+  [0.435, 0.001, 0.571],
+  [0.373, 0.012, 0.531],
+  [0.258, 0.01, 0.496],
+  [0.269, 0.029, 0.455],
+];
+const footSamples = [
+  [0.175, 0, -0.169],
+  [0.167, 0.001, -0.101],
+  [0.189, 0.002, -0.101],
+  [0.168, 0.035, -0.221],
+];
 export function support(f, spot, dir) {
   const { x, z, y, kind } = spot;
   let left, right, a, b;
@@ -210,11 +215,7 @@ export function support(f, spot, dir) {
     left = right = rise - scale * 0.286 * Math.tan((40 * Math.PI) / 180);
     a = b = rise - scale * 0.154 * Math.tan((40 * Math.PI) / 180);
   } else {
-    const surfaces = kind === 'den' ? [f.mod.group.getObjectByName('den')] : [f.mod.rocks.group];
-    const height = (u, v) => {
-      ray.set(axis.set(x + u * dir.z + v * dir.x, 8, z + v * dir.z - u * dir.x), down);
-      return ray.intersectObjects(surfaces, true)[0]?.point.y;
-    };
+    const height = (u, v) => f.mod.ledgeHeight(x + u * dir.z + v * dir.x, z + v * dir.z - u * dir.x);
     left = height(width, reach);
     right = height(-width, reach);
     a = height(hips, -back);
@@ -241,13 +242,43 @@ export function support(f, spot, dir) {
     }
   }
   if (![left, right, a, b].every((v) => Math.abs(v - y) < 0.053)) return null;
-  const front = 0.5 * (left + right),
-    rear = 0.5 * (a + b);
-  const across = ((left - right) * width + (a - b) * hips) / (2 * (width * width + hips * hips));
-  const along = (front - rear) / (reach + back);
-  if (Math.hypot(across, along) > 0.32 || Math.abs(a - rear - across * hips) > 0.004) return null;
-  const n = axis.set(-across * dir.z - along * dir.x, 1, across * dir.x - along * dir.z).normalize();
-  return { rotation: new Quaternion().setFromUnitVectors(upAxis, n), offset: rear + back * along - y + (kind==='roof'?0:.001) };
+  const rotation = new Quaternion();
+  let across = 0,
+    along = 0,
+    offset = 0;
+  const contact = (samples, sign) => {
+    let top = -Infinity;
+    for (const [u, v, w] of samples) {
+      axis
+        .set(sign * u * dir.z + w * dir.x, v, w * dir.z - sign * u * dir.x)
+        .multiplyScalar(scale)
+        .applyQuaternion(rotation);
+      top = Math.max(top, f.mod.ledgeHeight(x + axis.x, z + axis.z) - axis.y);
+    }
+    return top;
+  };
+  // Fit a plane through the four centres, then remove the remaining
+  // error at the first point to touch on each contact patch.
+  for (let i = 0; i < (kind === 'roof' ? 1 : 2); i++) {
+    if (i) {
+      left = contact(palmSamples, 1);
+      right = contact(palmSamples, -1);
+      a = contact(footSamples, 1);
+      b = contact(footSamples, -1);
+      if (![left, right, a, b].every((v) => Math.abs(v - y) < 0.044)) return null;
+    }
+    const front = (left + right) * 0.5,
+      rear = (a + b) * 0.5;
+    const dx = ((left - right) * width + (a - b) * hips) / (2 * (width * width + hips * hips));
+    const dz = (front - rear) / (reach + back);
+    across += dx;
+    along += dz;
+    if (Math.hypot(across, along) > 0.32 || Math.abs(a - rear - dx * hips) > (i ? 0.0033 : 0.0048)) return null;
+    const n = axis.set(-across * dir.z - along * dir.x, 1, across * dir.x - along * dir.z).normalize();
+    rotation.setFromUnitVectors(upAxis, n);
+    offset = rear + back * dz - y;
+  }
+  return { rotation, offset };
 }
 
 // Rotate about the support surface rather than the hip. During the last

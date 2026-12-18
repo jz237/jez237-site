@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { MeshoptDecoder } from 'meshoptimizer';
 import './check-canopy.mjs';
 import './check-tail.mjs';
+import './check-ledges.mjs';
 import './check-eyes.mjs';
 import { checkStance } from './check-stance.mjs';
 import { checkBill } from './check-bill.mjs';

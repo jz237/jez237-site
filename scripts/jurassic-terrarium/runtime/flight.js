@@ -20,7 +20,11 @@ export function cruise(f, dt) {
 export function altitude(f, point, angle) {
   const T = f.mod.ctx.terrain;
   const ahead = f.orbit(angle + f.dir * 0.4, a);
-  let y = Math.max(f.alt + 0.18 * Math.sin(angle * 2 + f.dir), T.height(point.x, point.z) + 0.94, T.height(ahead.x, ahead.z) + 0.94);
+  let y = Math.max(
+    f.alt + 0.18 * Math.sin(angle * 2 + f.dir),
+    T.height(point.x, point.z) + 0.94,
+    T.height(ahead.x, ahead.z) + 0.94,
+  );
   // Give the other flier vertical room before their projected paths cross.
   for (const other of f.mod.dinos) {
     if (other === f || !other.sp.flyer || other.state !== 'fly') continue;
@@ -244,58 +248,86 @@ export function flightPose(f, v, dt, rand) {
     wanted = strong ? 0.91 : f.flapT > 0 ? 0.69 : smoothstep(climb, 0.045, 0.26) * 0.71;
     if (f.state === 'dive' && f.dive.leg < 2) wanted = 0;
     if (f.actions.flap)
-      f.actions.flap.timeScale = mix(f.actions.flap.timeScale, f.beat + 0.24 * Math.max(0, climb) + (strong ? 0.14 : 0), 3.5, dt);
+      f.actions.flap.timeScale = mix(
+        f.actions.flap.timeScale,
+        f.beat + 0.24 * Math.max(0, climb) + (strong ? 0.14 : 0),
+        3.5,
+        dt,
+      );
   }
   f.flapW = mix(f.flapW, wanted, wanted > 0 ? 3.3 : 2.4, dt);
   f.actions.flap?.setEffectiveWeight(f.flapW);
   f.actions.glide?.setEffectiveWeight(1 - f.flapW);
 }
 
-// Don't set down on a face without an open departure lane. Test the leg as a
-// curve, including the first few centimeters over the lip of the rock.
-export function launchLane(f, origin, heading) {
-  let best = Infinity,
-    result;
+// The returning finger passes behind the shoulder as the elbow opens.
+// Check the moving tips as well as the centre of the trajectory.
+export function wingRoom(mod, p, h, r, behind, lift) {
+  const dx = Math.sin(h),
+    dz = Math.cos(h);
+  for (const side of [-r, r]) {
+    const x = p.x + dz * side - dx * behind,
+      z = p.z - dx * side - dz * behind;
+    if (p.y + lift < Math.max(mod.ledgeHeight(x, z), mod.ctx.terrain.height(x, z)) + 0.016) return false;
+  }
+  return true;
+}
+
+// Leave the ledge in the same direction as the hands. When a straight
+// departure would meet the case, turn towards open space during the
+// climb, after the feet and the long fingers have cleared the surface.
+export function launchLane(f, origin, h) {
   const { box, mod } = f;
-  const open = Math.atan2(-origin.x, -origin.z);
-  for (let i = 0; i <= 24; i++) {
-    const h = i ? open + ((i - 1) * Math.PI) / 12 : heading;
-    const cost = Math.abs(delta(h - heading)) + 0.58 * Math.abs(delta(h - open));
-    if (cost >= best) continue;
-    const forward = new Vector3(Math.sin(h), 0, Math.cos(h));
-    const at = (s, y) =>
-      origin
-        .clone()
-        .addScaledVector(forward, s)
-        .setY(Math.min(box.topY - 0.66, y));
-    const leg = [
-      origin.clone(),
-      at(0.31, origin.y + 0.39),
-      at(1.28, origin.y + 1.04),
-      at(2.37, Math.max(origin.y + 1.29, f.alt - 0.53)),
-    ];
-    if (Math.abs(leg[3].x) > box.halfW - 0.9 || Math.abs(leg[3].z) > box.halfD - 0.65) continue;
+  const open = delta(Math.atan2(-origin.x, -origin.z) - h);
+  const sign = open < 0 ? -1 : 1;
+  const point = (dir, s, height) =>
+    new Vector3(origin.x + s * Math.sin(dir), Math.min(box.topY - 0.61, height), origin.z + s * Math.cos(dir));
+  const ahead = new Vector3();
+  for (const bend of [0, 0.54 * sign, 1.09 * sign, -0.6 * sign, 1.49 * sign, -1.2 * sign]) {
+    const bearing = h + bend;
+    const end = point(bearing, 2.37, Math.max(origin.y + 1.29, f.alt - 0.53));
+    if (Math.abs(end.x) > box.halfW - 0.9 || Math.abs(end.z) > box.halfD - 0.65) continue;
+    const leg = [origin.clone(), point(h, 0.31, origin.y + 0.39), point(h + 0.63 * bend, 1.28, origin.y + 1.04), end];
     const curve = new CubicBezierCurve3(...leg);
-    let valid = true;
+    let ok = true;
     for (let j = 1; j <= 36; j++) {
       const p = curve.getPoint(j / 36, a);
-      if (p.y < mod.ctx.terrain.height(p.x, p.z) + Math.min(0.48, 0.034 + j * 0.019)) {
-        valid = false;
-        break;
-      }
-      if (mod.dinos.some((o) => o !== f && o.sp.flyer && o.perch && o.pos.distanceTo(p) < 0.89)) {
-        valid = false;
+      if (
+        Math.abs(p.x) > box.halfW - 0.53 ||
+        Math.abs(p.z) > box.halfD - 0.49 ||
+        p.y < mod.ctx.terrain.height(p.x, p.z) + Math.min(0.48, 0.034 + 0.019 * j) ||
+        p.y < mod.ledgeHeight(p.x, p.z) + Math.min(0.25, 0.024 * j) ||
+        mod.dinos.some((o) => o !== f && o.sp.flyer && o.perch && o.perch.target.distanceTo(p) < 0.89)
+      ) {
+        ok = false;
         break;
       }
     }
-    // Leave room to continue on the takeoff tangent above the crest.
-    for (let j = 1; valid && j <= 8; j++) {
-      a.copy(leg[3]).addScaledVector(forward, j * 0.084);
-      if (leg[3].y < mod.ctx.terrain.height(a.x, a.z) + 0.4) valid = false;
+    if (!ok) continue;
+    for (let i = 1; i <= 4; i++) {
+      const p = curve.getPoint(i * 0.024, a);
+      curve.getTangent(i * 0.024, b);
+      if (
+        !wingRoom(mod, p, Math.atan2(b.x, b.z), Math.min(0.51, 0.227 + 0.081 * i), 0.116 - 0.022 * i, 0.23 - 0.063 * i)
+      ) {
+        ok = false;
+        break;
+      }
     }
-    if (!valid) continue;
-    best = cost;
-    result = { h, leg };
+    if (!ok) continue;
+    ahead.subVectors(end, leg[2]).setY(0).normalize();
+    for (let i = 1; i <= 8; i++) {
+      a.copy(end).addScaledVector(ahead, i * 0.084);
+      if (
+        Math.abs(a.x) > box.halfW - 0.31 ||
+        Math.abs(a.z) > box.halfD - 0.27 ||
+        end.y < Math.max(mod.ctx.terrain.height(a.x, a.z), mod.ledgeHeight(a.x, a.z)) + 0.4
+      ) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return { h, leg };
   }
-  return result;
+  return null;
 }
