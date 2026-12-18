@@ -58,6 +58,7 @@ async function boot(){
  mark('start');
  let startColony=nursery();
  const building=ledgeModels(),tiles=detailMaps();
+ building.then(()=>mark('animals'));tiles.then(()=>mark('tiles'));
  const coats={},charts=makeStudies(coats);
  charts.catch(()=>{}); // joined before the first draw
  const w=stage(canvas);
@@ -65,7 +66,7 @@ async function boot(){
  w.prepare(true);mark('shaders');
  let colonies;
  let buildSettlers=settlersCache(w);
- const stone=geology(w,data=>{mark('decoded');colonies=startColony(w,data)},tiles);
+ const stone=geology(w,data=>{mark('decoded');colonies=Promise.resolve(startColony(w,data)).then(m=>{mark('colonies');return m})},tiles);
  // Start work on the first visible surfaces as soon as rock data
  // arrives. The pilot and the den are independent of that first pass.
  const later=Promise.all([unpackDen(),passages(),reefLife()]);
@@ -79,7 +80,7 @@ async function boot(){
  w.U.relic.value=w.U.coats.value.limestone;
  w.reef.sand.material.uniforms.grains={value:w.U.coats.value.aragonite};
  const ledge=await building;
- mark('ledge');w.life=residents(w);
+ mark('ledge');w.modelSource=ledge?.source;w.life=residents(w);
  await breathe();
  w.station=station(w);w.forest=forest(w);w.grazing=grazing(w);
  w.night=nocturne(w);w.plankton=plankton(w);
@@ -475,7 +476,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.62.0';
+ const VERSION='1.63.0';
  mark('engine');window.reef={milestones,app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

@@ -1,4 +1,5 @@
 import {build} from 'esbuild';
+import {edges,stock} from './bake.mjs';
 import {gunzipSync} from 'node:zlib';
 import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -56,16 +57,23 @@ function bounds(){
  return JSON.stringify(Buffer.from(boxes.buffer).toString('base64'));
 }
 const key=createHash('sha256');
-for(const name of ['data/layout.json','data/stone.gz','geology.js','lip.js','erosion.js','nursery.js','base.js'])key.update(read('src/'+name));
+for(const name of ['data/stone.gz','geology.js','lip.js','erosion.js','base.js'])key.update(read('src/'+name));
 const MESH_REV=JSON.stringify(key.digest('hex').slice(0,18));
 const beachKey=createHash('sha256');
 for(const name of ['fragments','shells','foothold','tissue','wrack','scoop'])beachKey.update(read('src/'+name+'.js'));
+beachKey.update(MESH_REV);
 const BEACH_REV=JSON.stringify(beachKey.digest('hex').slice(0,18));
+const residents=hosted?asset('stock',await stock(),'.bin'):'';
+const cuts=hosted?asset('edges',edges(),'.bin'):'';
+// Derive the colony key from the tree-shaken construction code only.
+// Pigment changes, animal rigs and tour edits do not invalidate it.
+const plant=await build({stdin:{contents:"export {plant} from './src/coral.js';export {stoneQueries} from './src/geology.js';",resolveDir:process.cwd()},alias:{three:'three/src/Three.Core.js'},bundle:true,write:false,minify:true,format:'esm',target:'es2021',loader:{'.gz':'empty','.webp':'empty'}});
+const colonyHash=createHash('sha256').update(plant.outputFiles[0].text).update(read('src/data/layout.json')).update(read('src/data/stone.gz')).digest('hex').slice(0,18);
 const worker=await build({absWorkingDir:process.cwd(),define:{MESH_REV},entryPoints:['src/nursery-worker.js'],alias:{three:'three/src/Three.Core.js'},bundle:true,write:false,minify:true,format:'iife',target:'es2021',loader:{'.gz':'empty','.webp':'empty'}});
 const result=await build({absWorkingDir:process.cwd(),entryPoints:['src/main.js'], bundle:true, minify:!dev,
   target:'es2021', write:false, legalComments:'inline', format:'iife',
   loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},
-  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),REEF_BOXES:bounds(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(createHash('sha256').update(worker.outputFiles[0].text).digest('hex').slice(0,18)),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
+  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),REEF_BOXES:bounds(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(colonyHash),BAKED_STOCK:JSON.stringify(residents),EDGE_STREAM:JSON.stringify(cuts),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
 mkdirSync(dest,{recursive:true});
 let css=read('src/style.css','utf8').replace(/url\((@fontsource[^)]+)\)/g,(_,name)=>{
   const buf=read('node_modules/'+name);

@@ -13,20 +13,58 @@ import {diadema} from './diadema.js';
 
 // Transfer the exact close-up surfaces, including the normals welded
 // across the seams. Computing them during a camera cut can take 100+ ms.
-async function ledge(skip,revision){
+async function readStock(atlas){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),2300);
+ try{
+   const resp=await fetch(atlas,{signal:abort.signal,priority:'low'});
+   if(!resp.ok)return;
+   const buf=await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+   const len=new DataView(buf).getUint32(0,true);
+   const group=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,len)));
+   const data=new Uint8Array(buf),arrays=[];
+   let p=4+len;
+   function block(spec){
+     if(typeof spec==='number')return arrays[spec];
+     const [index,type,bytes,step]=spec;
+     if(arrays[index])return arrays[index];
+     const T={Uint8Array,Uint16Array,Uint32Array,Int8Array,Int16Array,Float32Array}[type];
+     if(!T||bytes>data.length-p||step<1||bytes%step)throw Error('Invalid stock');
+     const dest=new Uint8Array(bytes);
+     for(let c=0;c<step;c++){
+       let sum=0;
+       for(let j=c;j<bytes;j+=step)dest[j]=sum+=data[p++];
+     }
+     return arrays[index]=new T(dest.buffer);
+   }
+   function mesh(g){
+     for(const item of Object.values(g.attributes))item.array=block(item.array);
+     g.index=block(g.index);
+   }
+   mesh(group[0]);mesh(group[1]);
+   for(const [,body,fin] of group[2]){mesh(body);mesh(fin)}
+   if(p===data.length&&group[2].length===20)return [group[0],group[1],...group[2]];
+ }catch{/* The procedural path also works offline. */}
+ finally{clearTimeout(timer)}
+}
+async function ledge(skip,revision,atlas){
  const key='residents';
- function sendStock([clam,urchin,...stock]){
+ function sendStock([clam,urchin,...stock],source){
    const transfers=new Set();
    for(const g of [clam,urchin,...stock.flatMap(r=>[r[1],r[2]])]){
      transfers.add(g.index.buffer);
      for(const a of Object.values(g.attributes))transfers.add(a.array.buffer);
    }
-   self.postMessage([clam,urchin,stock],[...transfers]);
+   self.postMessage(source?{models:[clam,urchin,stock],source}:[clam,urchin,stock],[...transfers]);
  }
  const saved=!skip&&await restoreMesh(key);
  if(saved?.revision===revision&&saved.rows?.length===22){
-   sendStock(saved.rows);
+   sendStock(saved.rows,'cache');
    self.close();return;
+ }
+ if(atlas){
+   const rows=await readStock(atlas);
+   // The immutable response already lives in the HTTP cache.
+   if(rows){sendStock(rows,'binary');self.close();return}
  }
  function pack(g){
    const attributes={};
@@ -55,7 +93,7 @@ async function ledge(skip,revision){
 
 // Ship the shared typed arrays once. Renderer objects, material uniforms and
 // the fan's per-camera selection state belong to the rendering thread.
-self.onmessage=async({data:{mobile,stone,section,layout,revision,skip,beachRevision}})=>{
+self.onmessage=async({data:{mobile,stone,section,layout,revision,skip,beachRevision,atlas,atlasKey}})=>{
  if(section==='tiles'){
    const rows=[skeleton(),aragonite(),aragonite(true),grainMap(),lattice()].map(tile=>tile.image);
    deliver({rows});self.close();return;
@@ -74,7 +112,7 @@ self.onmessage=async({data:{mobile,stone,section,layout,revision,skip,beachRevis
    if(!skip)await storeMesh('settlers',data,send);
    send();self.close();return;
  }
- if(section==='ledge')return ledge(skip,revision);
+ if(section==='ledge')return ledge(skip,atlasKey||revision,atlas);
  const key=(mobile?'phone':'desktop')+'-'+(section||'all');
  const saved=skip?null:await restoreMesh(key);
  if(saved?.revision===revision&&saved.rows?.length){

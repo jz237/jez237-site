@@ -3,7 +3,7 @@
 // collision tests, the shadow bake and every distant view.
 import * as T from 'three';
 import {v,rng} from './base.js';
-export function erode(raw){
+export function erode(raw,order){
  const idx=raw.index.array,base=raw.attributes.position.count;
  // Each edge of the two closed shells occurs twice.
  const count=base+idx.length/2,p=new Float32Array(count*3),n=p.slice();
@@ -13,12 +13,22 @@ export function erode(raw){
  const fine=new Uint32Array(idx.length*4);
  const bound=new Float32Array(count).fill(.0057);
  const track=new Map(),r=rng(294);
- let next=base;
+ let next=base,byte=0;
  function divide(i,j,k){
    const key=i<j?i*base+j:j*base+i;
-   let t=track.get(key);
+   let t;
+   if(order){
+     let scale=1,d=0,value;
+     do{
+       value=order[byte++];
+       if(value===undefined||scale>2097152)throw Error('Bad edge stream');
+       d+=(value&127)*scale;scale*=128;
+     }while(value&128);
+     if(d)t=next-d;
+   }else t=track.get(key);
    if(t===undefined){
-     track.set(key,t=next++);
+     t=next++;
+     if(!order)track.set(key,t);
      for(let axis=0;axis<3;axis++){
        p[3*t+axis]=.5*(p[3*i+axis]+p[3*j+axis]);
        n[3*t+axis]=.5*(n[3*i+axis]+n[3*j+axis]);

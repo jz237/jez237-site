@@ -128,7 +128,14 @@ export async function ledgeModels(){
  if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return null;
  const url=workerSource();
  try{
-   const pair=await task(url)({section:'ledge'});
+   const link=navigator.connection;
+   const script=performance.getEntriesByType('resource').find(r=>r.name.includes('/load/reef-'));
+   const quick=script&&(script.transferSize===0||script.transferSize>5700*Math.max(1,script.responseEnd-script.responseStart));
+   const bake=typeof BAKED_STOCK==='string'&&BAKED_STOCK&&!link?.saveData&&!matchMedia('(pointer: coarse)').matches&&
+     !location.search.includes('procedural')&&(quick||location.search.includes('prebake'))&&
+     (!link?.effectiveType||link.effectiveType==='4g');
+   const packet=await task(url)({section:'ledge',atlasKey:typeof BAKED_STOCK==='string'?BAKED_STOCK:'',atlas:bake?new URL(BAKED_STOCK,location.href).href:''});
+   const pair=packet?.models||packet;
    if(pair?.length!==3)return null;
    function unpack({attributes,index,sphere}){
      const g=new T.BufferGeometry();
@@ -138,7 +145,9 @@ export async function ledgeModels(){
      return g;
    }
    receiveModels(pair[2],unpack);
-   return [unpack(pair[0]),unpack(pair[1])];
+   const meshes=[unpack(pair[0]),unpack(pair[1])];
+   meshes.source=packet?.source||'procedural';
+   return meshes;
  }catch{return null}finally{URL.revokeObjectURL(url)}
 }
 // The close-up shell builder needs both the original triangles and the

@@ -439,6 +439,10 @@ export function sediment(stone){
 export async function geology(engine,onStone,detailMaps){
  const key=engine.mobile?'rock-small':'rock';
  const restored=restoreMesh(key);
+ const order=restored.then(saved=>{
+   if(!saved&&!engine.mobile&&typeof EDGE_STREAM==='string'&&EDGE_STREAM&&!navigator.connection?.saveData)
+     return inflate(EDGE_STREAM).then(b=>new Uint8Array(b)).catch(()=>null);
+ });
  const stone=await decode(),{U,land}=engine;
  onStone?.(stone);
  // Tile synthesis can continue through rock refinement and fish setup.
@@ -457,7 +461,9 @@ export async function geology(engine,onStone,detailMaps){
    }else display.setIndex(new T.BufferAttribute(saved.index,1));
    engine.rockCache=true;
  }else{
-   display=lip(engine.mobile?stone.geo:erode(stone.geo));
+   const recipe=await order;
+   display=lip(engine.mobile?stone.geo:erode(stone.geo,recipe));
+   engine.edgeStream=!!recipe;
    const attrs={};
    for(const [name,a] of Object.entries(display.attributes))attrs[name]=[a.array,a.itemSize,a.normalized];
    storeMesh(key,{attrs,index:(display.nearIndex||display.index).array,seams:display.seams?.array,edges:display.edges,sphere:display.boundingSphere});

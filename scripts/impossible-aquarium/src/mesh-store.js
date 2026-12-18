@@ -1,6 +1,9 @@
 // Store only reproducible meshes. Replace the previous entry per device
 // and section, even across releases. Storage is optional in private tabs.
 const revision=typeof MESH_REV==='string'?MESH_REV:'';
+// Each non-rock section carries its own content revision. Keep the
+// storage format independent of all geometry and material changes.
+const versionOf=key=>key.startsWith('rock')?revision:'rows-2';
 let opening;
 function database(){
  if(!revision||!globalThis.indexedDB||globalThis.location.protocol==='file:'||globalThis.location.search.includes('nocache'))return Promise.resolve(null);
@@ -21,7 +24,7 @@ export async function restoreMesh(key){
        const req=db.transaction('reef').objectStore('reef').getAll(IDBKeyRange.bound([key,0],[key,512]));
        req.onsuccess=()=>{
          const [header,...blocks]=req.result;
-         if(header?.revision!==revision||blocks.length!==header.blocks)return resolve(null);
+         if(header?.revision!==versionOf(key)||blocks.length!==header.blocks)return resolve(null);
          if(blocks.length)header.mesh.rows=blocks.flat();
          resolve(header.mesh);
        };
@@ -41,7 +44,7 @@ export async function storeMesh(key,mesh,queued){
      const table=tx.objectStore('reef');
      table.delete(IDBKeyRange.bound([key,0],[key,512]));
      const rows=mesh.rows||[],blocks=Math.ceil(rows.length/8);
-     table.put({revision,blocks,mesh:blocks?{...mesh,rows:null}:mesh},[key,0]);
+     table.put({revision:versionOf(key),blocks,mesh:blocks?{...mesh,rows:null}:mesh},[key,0]);
      for(let i=0;i<blocks;i++)table.put(rows.slice(i*8,i*8+8),[key,i+1]);
      queued?.();
    });
