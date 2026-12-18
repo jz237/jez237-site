@@ -142,17 +142,6 @@ export class Voices {
     env.connect(out);
   }
 
-  thump(e, out, t0, f = 55, level = 1, len = 0.35) {
-    const ac = e.ac;
-    const o = this.osc(ac, 'sine', f, t0, t0 + len + 0.05);
-    o.frequency.exponentialRampToValueAtTime(f * 0.6, t0 + len);
-    const g = this.env(ac, t0, 0.008, 0.02, len, 0.8 * level);
-    o.connect(g).connect(out);
-    const n = this.noiseSrc(ac, t0, t0 + 0.2);
-    const ng = this.env(ac, t0, 0.005, 0.01, 0.12, 0.25 * level);
-    n.connect(this.lp(ac, 300)).connect(ng).connect(out);
-  }
-
   snort(e, out, t0, n = 2, level = 1) {
     const ac = e.ac;
     for (let i = 0; i < n; i++) {
@@ -168,18 +157,24 @@ export class Voices {
     const e = this.engine;
     if (!e) return;
     const ac = e.ac;
-    const { gain, pan } = this.place(pos);
+    const { gain, pan, dist } = this.place(pos);
     const t0 = ac.currentTime + 0.03;
-    const out = this.out(e, t0, gain, pan, kind === 'step' ? 0.08 : 0.3);
+    const foot = kind === 'step';
+    // Only the material under a nearby foot is audible. Share one
+    // interval across the herd so several walkers never build a beat.
+    if (foot) {
+      if (dist >= 5.5 || t0 < this.nextStep) return;
+      this.nextStep = t0 + 0.27 + 0.22 * Math.random();
+    }
+    const level = foot ? 0.086 * (1 - dist / 5.5) ** 2 : kind === 'roar' || kind === 'bellow' ? 0.62 : 0.45;
+    const out = this.out(e, t0, gain * level, pan, foot ? 0 : 0.16);
     const V = this.vary(kind);
     switch (kind) {
-      case 'roar': // T. rex: a long, rasping open-mouthed growl over a sub-bass boom (5 variants)
+      case 'roar': // T. rex: a long, rasping open-mouthed growl
         this.growl(e, out, t0 + 0.35, 2.2 * V.d, 62 * V.p, 44 * V.p, { formants: [330 * V.f, 820 * V.f], rasp: 0.9 * V.r, level: 1.1 });
-        this.thump(e, out, t0 + 0.35, 38 * V.p, 0.8, 1.6 * V.d);
         if (V.n === 3) this.growl(e, out, t0 + 0.35 + 2.2 * V.d, 0.7, 50 * V.p, 40 * V.p, { formants: [300, 700], rasp: 0.6, level: 0.6 }); // a trailing huff
         break;
       case 'boom': // closed-mouth boom (T. rex, idle)
-        this.thump(e, out, t0, 42 * V.p, 0.7, 1.8 * V.d);
         this.growl(e, out, t0, 1.6 * V.d, 48 * V.p, 40 * V.p, { formants: [180 * V.f, 420 * V.f], rasp: 0.15, vib: 3, level: 0.5 });
         break;
       case 'stalk': // T. rex hunting: a low, close growl with breath
@@ -209,7 +204,6 @@ export class Voices {
         }
         break;
       case 'purr': // a sauropod content while browsing: a long, very low rumble you feel more than hear
-        this.thump(e, out, t0, 30 * V.p, 0.45, 2.2 * V.d);
         this.growl(e, out, t0 + 0.2, 1.8 * V.d, 40 * V.p, 34 * V.p, { formants: [200 * V.f, 470 * V.f], rasp: 0.1, vib: 2, level: 0.35 });
         break;
       case 'sniff':
@@ -224,7 +218,6 @@ export class Voices {
         this.snort(e, out, t0 + 1.2, 2, 0.6);
         break;
       case 'rumble': // sauropod: deep rumble with a nasal honk
-        this.thump(e, out, t0, 36 * V.p, 0.8, 2.4 * V.d);
         this.growl(e, out, t0 + 0.3, 1.8 * V.d, 58 * V.p, 46 * V.p, { formants: [240 * V.f, 560 * V.f], rasp: 0.2, vib: 2.5, level: 0.7 });
         break;
       case 'hiss':
@@ -269,44 +262,15 @@ export class Voices {
           this.growl(e, out, t0, 0.7 * V.d, 70 * V.p, 55 * V.p, { formants: [300 * V.f, 760 * V.f], rasp: 0.6, level: 0.4 });
         }
         break;
-      case 'step': // a footfall, by what it lands on; big animals deeper and heavier on all of them
-        {
-          const lv = Math.min(1, 0.25 * size), deep = 1 / Math.sqrt(size);
-          const burst = (t, len, f, q, lvl, attack = 0.004) => {
-            const s = this.noiseSrc(ac, t, t + len + 0.05);
-            const g = this.env(ac, t, attack, len * 0.25, len * 0.75, lvl);
-            s.connect(this.bp(ac, f, q)).connect(g).connect(out);
-          };
-          if (surface === 'water') {
-            // a slap and spray, and a low plop as the foot goes in
-            burst(t0, 0.28 * V.d, 1300 * V.f, 0.8, 0.7 * lv + 0.08);
-            const o = this.osc(ac, 'sine', 260 * deep * V.p, t0 + 0.02, t0 + 0.3);
-            o.frequency.exponentialRampToValueAtTime(90 * deep, t0 + 0.24);
-            o.connect(this.env(ac, t0 + 0.02, 0.006, 0.03, 0.18, 0.5 * lv + 0.05)).connect(out);
-            this.thump(e, out, t0, 40 * deep, lv * 0.5, 0.25);
-          } else if (surface === 'mud') {
-            // a soft, sucking squelch: a low wet thud, then the foot pulling free
-            this.thump(e, out, t0, 42 * deep, lv * 0.8, 0.3);
-            burst(t0 + 0.02, 0.18, 520 * V.f, 1.5, 0.45 * lv + 0.05, 0.03);
-            const o = this.osc(ac, 'sine', 180 * V.p, t0 + 0.2, t0 + 0.36);
-            o.frequency.exponentialRampToValueAtTime(320 * V.p, t0 + 0.3);
-            o.connect(this.env(ac, t0 + 0.2, 0.01, 0.02, 0.08, 0.25 * lv + 0.03)).connect(out);
-          } else if (surface === 'gravel') {
-            // stones shifting: a scatter of short, bright ticks over the thud
-            this.thump(e, out, t0, 50 * deep, lv * 0.7, 0.22);
-            for (let k = 0; k < 5 + V.n * 2; k++) burst(t0 + Math.random() * 0.09, 0.025, 2800 + Math.random() * 2600, 2.5, (0.22 + Math.random() * 0.2) * (lv + 0.1));
-          } else if (surface === 'snow') {
-            // packed snow: a muffled, squeaky crunch and hardly any thud
-            this.thump(e, out, t0, 46 * deep, lv * 0.35, 0.2);
-            burst(t0, 0.16 * V.d, 1800 * V.f, 1.1, 0.4 * lv + 0.06, 0.03);
-            burst(t0 + 0.05, 0.06, 4200, 3, 0.15 * lv + 0.03);
-          } else {
-            // ordinary ground: the thud, and the planting brushed aside
-            this.thump(e, out, t0, 48 * deep, lv, 0.3);
-            burst(t0, 0.12, 2600 * V.f, 0.9, 0.1 * lv + 0.02);
-          }
-        }
+      case 'step': {
+        const wet = surface === 'mud' || surface === 'water';
+        const tone = wet ? 960 : surface === 'gravel' ? 2410 : surface === 'snow' ? 1510 : 1830;
+        const len = (wet ? 0.21 : 0.14) * V.d;
+        const source = this.noiseSrc(ac, t0, t0 + len + 0.06);
+        const g = this.env(ac, t0, 0.034, len * 0.13, len * 0.83, Math.min(1, 0.21 + 0.2 * size));
+        source.connect(this.bp(ac, tone * V.f, 0.76)).connect(g).connect(out);
         break;
+      }
     }
   }
 }
