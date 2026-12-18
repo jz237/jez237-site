@@ -6,6 +6,7 @@ import { checkHatch } from './check-hatch.mjs';
 import { checkRoutes, checkPassing, checkYield } from './check-routes.mjs';
 import { checkLeaves } from './check-leaves.mjs';
 import { checkMeals } from './check-meal.mjs';
+import { checkPortrait } from './check-portrait.mjs';
 import { checkFlightFrame } from './check-flight-frame.mjs';
 import { checkVisits } from './check-visits.mjs';
 import { existsSync } from 'node:fs';
@@ -1132,6 +1133,9 @@ try {
     return Math.cos(d.heading - r.theta);
   });
   assert.ok(rear > -0.78, 'The tail hides the head on approach to the den');
+  const portraitGuard = await page.evaluate(checkPortrait);
+  assert.ok(portraitGuard.every((r) => Object.values(r).every(Boolean)), JSON.stringify(portraitGuard));
+  console.log('Foreground crossings, shared meshes and manual close-ups passed.');
   await page.goto(origin + '/?paused&view=valley&quality=low&hatch=12&seed=91');
   await ready();
   const visits = await page.evaluate(checkVisits);

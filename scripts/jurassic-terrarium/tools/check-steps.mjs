@@ -9,19 +9,21 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
   const v = new Vector3(),
     feet = new Feet(model, root, field, { skin });
   feet.breathT = 0.42;
-  const home = skin.skeleton.bones.map((b) => ({ b, q: b.quaternion.clone(), s: b.scale.clone() }));
+  const home = skin.skeleton.bones.map((b) => ({ b, q: b.quaternion.clone(), s: b.scale.clone(), pos: b.position.clone() }));
   const copy = (pose, save = false) => {
-    for (const { b, q, s } of pose) {
+    for (const { b, q, s, pos } of pose) {
       if (save) {
         q.copy(b.quaternion);
         s.copy(b.scale);
+        pos.copy(b.position);
       } else {
         b.quaternion.copy(q);
         b.scale.copy(s);
+        b.position.copy(pos);
       }
     }
   };
-  const animated = home.map(({ b, q, s }) => ({ b, q: q.clone(), s: s.clone() }));
+  const animated = home.map(({ b, q, s, pos }) => ({ b, q: q.clone(), s: s.clone(), pos: pos.clone() }));
   const anchors = feet.legs.map(() => ({ p: new Vector3(), spot: new Vector3() }));
   let x = 0,
     z = 0,
@@ -143,6 +145,7 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
   root.position.set(0, 0, 0);
   root.rotation.set(0, 0, 0, 'YXZ');
   root.updateMatrixWorld(true);
+  checkWalk({ model, root, skin, id, dt, mixer, animations, clips, animated, copy, home });
   if (feet.legs.length === 4) checkBank({ model, root, skin, id, dt, mixer, animations, clips, animated, copy, home });
   const detail = JSON.stringify({ id, dt, travel, buried, air, moved, held, swings, unsupported, n, steps, sidesteps });
   // Distances use hip height and travel is per second. Require real
@@ -235,4 +238,53 @@ function checkBank({ model, root, skin, id, dt, mixer, animations, clips, animat
   const detail = JSON.stringify({ id, dt, low, high, maxAngle, loaded, n, planted, near });
   assert.ok(low > 0.06 && high - low > 0.2 && maxAngle < 27, detail);
   assert.ok(loaded > 0.4 * n && planted > 0.94 * loaded && near < 0.252, detail);
+}
+
+// The sole can be planted while the knee above it snaps straight.
+// Measure each hinge through two continuous strides on a level floor.
+function checkWalk({ model, root, skin, id, dt, mixer, animations, clips, animated, copy, home }) {
+  const feet = new Feet(model, root, { height: () => 0 }, { skin });
+  feet.breathT = 0.42;
+  feet.columnar = id === 'brachiosaurus';
+  // Align cycle boundaries with samples at both 30 and 60 Hz.
+  const frames = Math.round(feet.walkStride() / (clips.walk.speed * model.scale.x * dt));
+  const period = frames * dt;
+  const speed = feet.walkStride() / period;
+  const clip = animations.find((a) => a.name === 'walk');
+  const walk = mixer.clipAction(clip).reset().play();
+  walk.timeScale = clip.duration / period;
+  copy(animated, true);
+  const samples = feet.legs.map(() => ({ min: Infinity, max: 0, peak: 0, contacts: 0 }));
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  for (let i = 0; i < 3 * frames; i++) {
+    root.position.set(0, 0, speed * i * dt);
+    root.rotation.set(0, 0, 0, 'YXZ');
+    copy(animated);
+    mixer.update(dt);
+    copy(animated, true);
+    feet.update(dt, { moving: true, speed, plant: true, phase: walk.time / clip.duration });
+    if (i < frames - 1) continue;
+    for (const [j, leg] of feet.legs.entries()) {
+      const s = samples[j];
+      leg.a.getWorldPosition(a);
+      leg.b.getWorldPosition(b);
+      leg.c.getWorldPosition(c);
+      c.sub(b);
+      const angle = b.sub(a).angleTo(c);
+      s.min = Math.min(s.min, angle);
+      s.max = Math.max(s.max, angle);
+      s.peak = Math.max(s.peak, Math.abs(angle - (s.prev ?? angle)) / dt);
+      if (leg.down && s.down === false) s.contacts++;
+      s.down = leg.down;
+      s.prev = angle;
+    }
+  }
+  mixer.stopAllAction();
+  copy(home);
+  root.position.set(0, 0, 0);
+  root.rotation.set(0, 0, 0, 'YXZ');
+  root.updateMatrixWorld(true);
+  for (const s of samples) {
+    assert.ok(s.contacts === 2 && s.max - s.min > 0.24 && s.peak < 7, JSON.stringify({ id, dt, ...s }));
+  }
 }

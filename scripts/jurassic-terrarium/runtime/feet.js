@@ -199,6 +199,12 @@ export class Feet {
     this.level = 0.5 * (hind + Math.sin(angle) * backZ);
   }
 
+  // One cycle is a pair of steps. Allow longer strides for a biped
+  // with no short forelimbs, and slightly shorter ones on pillars.
+  walkStride() {
+    return this.hipH * (this.legs.length === 2 ? 0.97 : this.columnar ? 0.78 : 0.794);
+  }
+
   // Planted feet and weight. Each frame, for every leg:
   //  - stance: the clip has the foot down (its height above the clip's floor is near the lowest it gets).
   //    At touch-down the foot's spot on the ground is locked, and the IK holds it there while the body
@@ -276,6 +282,8 @@ export class Feet {
     this.steppingTurn = drifting || this.turnLoad > (this.steppingTurn ? 0.44 : 0.73);
     this.steer = (this.steer || 0) + (turning - (this.steer || 0)) * ease(17);
     const inPlace = this.steppingTurn;
+    const strideStep = moving && !backward && !running && phase != null && speed > 0 && !gesture;
+    const walking = !inPlace && strideStep;
     // Support transfers toward the weight-bearing side before the free foot swings.
     const load = (this.support || 0) * (this.legs.length === 2 ? 0.055 : 0.035);
     this.transfer += (H * load - this.transfer) * ease(7.5);
@@ -289,8 +297,8 @@ export class Feet {
     const stride = this.legs.length === 2 ? 0.86 : 0.665;
     const pace = Math.hypot(effort, drifting ? Math.hypot(vx, vz) : speed) / (H * stride);
     const quick = drifting && this.legs.length > 2 && pace > 2.8;
-    const cadence = quick ? Math.min(3.27, pace * 0.84) : Math.max(0.63, Math.min(2.34, pace));
-    if (inPlace && !wasTurning) {
+    const cadence = walking ? Math.max(0.21, speed / this.walkStride()) : quick ? Math.min(3.27, pace * 0.84) : Math.max(0.63, Math.min(2.34, pace));
+    if (inPlace && !wasTurning && (!strideStep || this.lastPhase == null)) {
       // Put the most extended support first in the new stepping order.
       let best = 0.09;
       for (const L of this.legs) {
@@ -299,8 +307,19 @@ export class Feet {
         this.pivot = (1.53 - (L.side > 0 ? 0.5 : 0) - (L.knee < 0 ? 0.24 : 0)) % 1;
       }
     }
+    if (inPlace && !wasTurning && strideStep && this.lastPhase != null) this.pivot = (this.pivot + 0.47) % 1;
+    if (walking && wasTurning) this.pivot = (this.pivot + 0.53) % 1;
     if (inPlace) this.pivot = (this.pivot + dt * cadence) % 1;
-    else if (phase != null) this.pivot = phase;
+    else if (walking && this.lastPhase != null) {
+      // Wind out any difference between the turning and walking
+      // clocks gradually. Never exchange a planted and a free foot.
+      const delta = (phase - this.lastPhase + 1.5) % 1 - 0.5;
+      const drift = (this.lastPhase - this.pivot + 1.5) % 1 - 0.5;
+      const travel = speed * dt / this.walkStride();
+      const step = Math.max(travel * 0.92, Math.min(travel * 1.11, delta));
+      this.pivot = (this.pivot + step + Math.min(step * 0.12, Math.max(-step * 0.12, drift))) % 1;
+    } else if (phase != null) this.pivot = phase;
+    this.lastPhase = moving ? phase : null;
     root.updateMatrixWorld(true);
     // When a resting animal yields space, shift one foot at a time. Do
     // not move an anchored foot merely because an idle clip is swaying.
@@ -344,28 +363,32 @@ export class Feet {
       let down = low && (!moving || (backward ? -L.vz : L.vz) < (L.down ? 0.11 : 0.025) * H);
       let pivotLift = 0,
         stepTarget = null;
-      if (inPlace) {
-        const cycle = (this.pivot + (L.side > 0 ? 0.5 : 0) + (L.knee < 0 ? 0.24 : 0)) % 1;
-        const stance = this.legs.length === 2 ? 0.54 : drifting ? 0.532 : 0.56;
+      let recovery = 0;
+      if (inPlace || walking) {
+        const cycle = (this.pivot + (walking ? 0.47 : 0) + (L.side > 0 ? 0.5 : 0) + (L.knee < 0 ? 0.24 : 0)) % 1;
+        const stance = walking ? (this.columnar ? 0.63 : L.knee < 0 ? 0.571 : 0.608)
+          : this.legs.length === 2 ? 0.54 : drifting ? 0.532 : 0.56;
         down = cycle < stance;
         // A fast sideways step can finish between two frames.
         // Carry the landing all the way to the end of its arc.
-        const landing = down && drifting && L.swingFrom && L.landing && !L.adjust;
+        const landing = down && (strideStep || drifting) && L.swingFrom && L.landing && !L.adjust;
         if (!down || landing) {
           const swing = landing ? 1 : Math.max(0, (cycle - stance) / (1 - stance));
+          recovery = swing;
           const ahead = (stance * 0.5 + (1 - swing) * (1 - stance)) / cadence;
-          const angle = this.steer * ahead;
-          const nx = L.neutral.x * ratio,
+          const angle = walking ? Math.max(-0.46, Math.min(0.46, this.steer * ahead)) : this.steer * ahead;
+          const width = this.legs.length === 2 ? 0.66 : L.knee < 0 ? 0.93 : 0.91;
+          const nx = L.neutral.x * ratio * (walking ? width : 1),
             nz = L.neutral.z * ratio;
-          const lead = forward * ahead;
+          const lead = forward * ahead + (walking && L.knee < 0 ? H * 0.025 : 0);
           const x =
-            root.position.x +
+            (walking ? this.prevX : root.position.x) +
             Math.cos(h + angle) * nx +
             Math.sin(h + angle) * nz +
             Math.sin(h) * lead +
             (drifting ? this.shiftX * ahead : 0);
           const z =
-            root.position.z -
+            (walking ? this.prevZ : root.position.z) -
             Math.sin(h + angle) * nx +
             Math.cos(h + angle) * nz +
             Math.cos(h) * lead +
@@ -376,9 +399,19 @@ export class Feet {
           const ramp = 0.174;
           const edge = Math.min(swing, 1 - swing);
           const dist = (edge < ramp ? (edge * edge) / (2 * ramp) : edge - 0.5 * ramp) / (1 - ramp);
-          const f = swing < 0.5 ? dist : 1 - dist;
-          pivotLift = 0.12 * H * Math.sin(swing * Math.PI);
+          const f = walking ? swing * swing * (3 - 2 * swing) : swing < 0.5 ? dist : 1 - dist;
+          const toeHeight = this.legs.length === 2 ? 0.089 : this.columnar ? 0.061 : L.knee < 0 ? 0.061 : 0.078;
+          pivotLift = H * (walking ? toeHeight * Math.sin(Math.PI * swing) ** 1.68 : 0.12 * Math.sin(swing * Math.PI));
           stepTarget = { x: L.swingFrom.x + (x - L.swingFrom.x) * f, z: L.swingFrom.z + (z - L.swingFrom.z) * f };
+          if (walking) {
+            // Swing out just enough to clear the supporting leg. A
+            // broad-footed biped needs more toe room than a columnar
+            // forelimb, especially in the first half of recovery.
+            const bow = this.legs.length === 2 ? 0.043 : this.columnar ? 0.017 : L.knee < 0 ? 0.031 : 0.023;
+            const out = H * L.side * bow * Math.sin(Math.PI * swing) ** 2;
+            stepTarget.x += Math.cos(h) * out;
+            stepTarget.z -= Math.sin(h) * out;
+          }
           // In a tight sidestep the outer forefoot can be asked to
           // land past the reach of the shorter arm. Limit the lead
           // relative to the shoulder, before the sole takes weight.
@@ -420,7 +453,7 @@ export class Feet {
       }
       L.brace = Math.max(0, (L.brace || 0) - dt);
       const stretched = L.lock && Math.hypot(L.lock.x - _p.x, L.lock.z - _p.z) > H * (inPlace ? 0.593 : 0.463);
-      const strained = L.strain > (running ? 0.19 : 0.225) && (!quiet || Math.hypot(L.cx, L.cz) > H * 0.19);
+      const strained = L.strain > (running ? 0.16 : 0.225) && (!quiet || Math.hypot(L.cx, L.cz) > H * 0.19);
       if (
         !L.adjust &&
         down &&
@@ -486,7 +519,7 @@ export class Feet {
           const stamp = L.lock.impact === 'stamp';
           if (stamp || ((moving || drifting) && L.freeTime > 0.085 && L.since > 0.19)) {
             if (!stamp) L.lock.impact = running ? 'run' : 'walk';
-            this.dipV -= H * (stamp ? 0.65 : running ? 0.5 : 0.3) * this.weight;
+            this.dipV -= H * (stamp ? 0.65 : running ? 0.5 : strideStep ? 0.072 : 0.3) * this.weight;
           }
           L.since = 0;
         }
@@ -502,7 +535,7 @@ export class Feet {
       const anchor = L.lock || (L.lockW > 0.006 && L.rel);
       let cx = anchor ? (anchor.x - _p.x) * L.lockW : 0,
         cz = anchor ? (anchor.z - _p.z) * L.lockW : 0;
-      if (stepTarget || (inPlace && L.lock)) {
+      if (stepTarget || ((inPlace || walking) && L.lock)) {
         const point = stepTarget || L.lock;
         cx = point.x - _p.x;
         cz = point.z - _p.z;
@@ -556,9 +589,10 @@ export class Feet {
       // A switch from one clock to the other can start in mid-swing.
       // Lift from the previous foothold instead of jumping to the apex.
       L.lift = Math.min(L.lift, H * L.freeTime * 1.65);
-      const rolling = L.pad && !down && moving && !backward && !stepTarget && !inPlace && phase != null;
-      L.landingTilt = 0;
-      const arc = rolling ? H * rollIn(L, phase, running, this.legs.length === 2, this.columnar) : 0;
+      const strideSwing = walking && !down && !L.adjust && recovery > 0;
+      const rolling = L.pad && !down && moving && !backward && (strideSwing || !stepTarget) && !inPlace && phase != null;
+      L.landingTilt = strideStep ? 1 - (this.legs.length === 2 ? 0.77 : 0.31) * Math.sin(Math.PI * recovery) ** 2 : 0;
+      const arc = strideSwing ? pivotLift : rolling ? H * rollIn(L, phase, running, this.legs.length === 2, this.columnar) : 0;
       const footing = T.height(_p.x + cx, _p.z + cz);
       let surface = footing + pad;
       if (L.pad) {
@@ -572,11 +606,11 @@ export class Feet {
       }
       L.bare = surface - _p.y;
       const clipOffset = local.y - pad;
-      const target = surface + (inPlace || stepTarget ? 0 : Math.max(0, clipOffset) * (1 - L.lockW));
+      const target = surface + (walking || inPlace || stepTarget ? 0 : Math.max(0, clipOffset) * (1 - L.lockW));
       L.want = Math.max(-reach, Math.min(reach, target - _p.y));
       if (L.pad && (!down || L.lockW < 0.99)) {
         const free = swingFloor(L, T, ratio);
-        const margin = Math.min(H * 0.05, L.lift * 0.8 + H * 0.01 * (1 - L.lockW));
+        const margin = strideStep && down ? -0.005 * H : Math.min(H * 0.05, L.lift * 0.8 + H * 0.01 * (1 - L.lockW));
         if (rolling) {
           // Work from the lowest toe or heel in its current orientation,
           // including the bend of the toes. A rock can still raise the
@@ -593,24 +627,31 @@ export class Feet {
         sum += L.side * w;
         weight += w;
         lowest = Math.min(lowest, L.want);
+      }
+      if (down || strideStep) {
         // The stance leg must reach before the ankle is solved. Lower the pelvis
         // slightly when its projected horizontal span would otherwise overextend.
         L.a.getWorldPosition(_a);
         L.b.getWorldPosition(_b);
         L.c.getWorldPosition(_c);
-        const max = (_a.distanceTo(_b) + _b.distanceTo(_c)) * 0.988;
+        const max = (_a.distanceTo(_b) + _b.distanceTo(_c)) * (walking ? 0.98 : 0.988);
         const horiz = (_c.x + cx - _a.x) ** 2 + (_c.z + cz - _a.z) ** 2;
         const dy = Math.sqrt(Math.max(0, max * max - horiz)) - (_a.y - _c.y) + L.want;
-        L.strain = -dy / H;
-        reachDrop = Math.min(reachDrop, dy * L.lockW);
+        if (down) L.strain = -dy / H;
+        // Prepare to take the approaching leg's weight before the sole
+        // touches down. Near full extension the last few millimetres
+        // would otherwise jerk the knee straight for a single frame.
+        const give = walking && L.knee < 0 ? 0.022 * H : 0;
+        const support = strideStep ? dy + Math.max(0, L.lift) + give : dy * L.lockW;
+        reachDrop = Math.min(reachDrop, support);
       }
     }
     this.support = moving && weight > 0.08 ? sum / weight : 0;
     // Keep a little extra flexion in reserve for a downhill reach. Pay
     // it back more slowly so the shoulders do not pop up at push-off.
-    const settle = Math.min(lowest * 0.52, reachDrop);
+    const settle = Math.min(lowest * (walking ? 0.12 : 0.52), reachDrop);
     const drop = Math.max(-H * (this.legs.length === 2 ? 0.35 : running ? 0.27 : 0.308), settle);
-    this.hipDrop += (drop - this.hipDrop) * ease(drop < this.hipDrop ? 29 : 7);
+    this.hipDrop += (drop - this.hipDrop) * ease(drop < this.hipDrop ? 29 : walking ? 4.5 : 7);
     this.dipV += (-90 * this.dip - 13 * this.dipV) * dt;
     this.dip += this.dipV * dt;
     const y = this.hipDrop + this.dip;
@@ -618,7 +659,7 @@ export class Feet {
     root.updateMatrixWorld(true);
     for (const L of this.legs) {
       const dy = L.want - y + L.lift;
-      const chase = ease(L.lock ? 44 : 17 + 18 * L.landingTilt);
+      const chase = ease(strideStep ? 55 : L.lock ? 44 : 17 + 18 * L.landingTilt);
       L.off += (dy - L.off) * (chase + (1 - chase) * L.lockW * L.lockW);
       L.off = Math.max(L.off, L.minShift - y);
       const cy = L.c.matrixWorld.elements[13];
@@ -641,12 +682,34 @@ export class Feet {
         const down = length * dt * (4.45 + 2.2 * L.lockW);
         L.off = Math.min(a[13] - cy - min, L.prevY - cy + up, Math.max(L.prevY - cy - down, L.off));
       }
+      let dx = L.cx, dyToFoot = L.off, dz = L.cz;
+      // A loaded shoulder can translate along the rib cage. Share
+      // the reach across that joint and the elbow, including through
+      // the hand's recovery, without moving its chosen contact.
+      if (L.knee < 0 && (walking || Math.abs(L.glide || 0) + Math.abs(L.rise || 0) > 0.00001)) {
+        const fore = (c[12] + L.cx - a[12]) * Math.sin(h) + (c[14] + L.cz - a[14]) * Math.cos(h);
+        const glide = walking ? Math.max(-0.034 * H, Math.min(0.034 * H, fore * 0.136)) : 0;
+        const span = length * (this.columnar ? 0.967 : 0.921);
+        const horizontal = lateral - (2 * fore - glide) * glide;
+        const room = Math.sqrt(Math.max(0, span * span - horizontal)) - (a[13] - cy - L.off);
+        const rise = walking ? Math.max(-0.029 * H, Math.min(0.049 * H, room * 0.67)) : 0;
+        L.glide = glide + ((L.glide || 0) - glide) * Math.exp(-dt * 11);
+        L.rise = rise + ((L.rise || 0) - rise) * Math.exp(-dt * 11);
+        const x = Math.sin(h) * L.glide;
+        const z = Math.cos(h) * L.glide;
+        _p.set(a[12] + x, a[13] + L.rise, a[14] + z);
+        L.a.position.copy(L.a.parent.worldToLocal(_p));
+        L.a.updateMatrixWorld(true);
+        dx -= x;
+        dz -= z;
+        dyToFoot -= L.rise;
+      }
       L.prevY = cy + L.off;
       L.air = (L.off + y - L.bare) / H;
       L.blocked = L.bare - y - (a[13] - cy - min);
-      if (L.pad?.tilt.w < 0.99999999 || Math.abs(L.off) >= 1e-5 || Math.abs(L.cx) + Math.abs(L.cz) >= 1e-5) {
+      if (L.pad?.tilt.w < 0.99999999 || Math.abs(dyToFoot) >= 1e-5 || Math.abs(dx) + Math.abs(dz) >= 1e-5) {
         L.interval = initial || L.bend == null ? 0 : dt;
-        this.solve(L, L.cx, L.off, L.cz);
+        this.solve(L, dx, dyToFoot, dz);
       }
       if (L.lock?.impact && L.lockW >= 0.9) this.plant(L, ratio);
     }

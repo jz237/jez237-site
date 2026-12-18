@@ -331,7 +331,15 @@ class Dino {
   }
 
   mixClips(dt) {
+    // Keep ground speed unchanged but fit the animated weight shift to
+    // a stride that the shortest supporting leg can actually reach.
+    const walk = this.actions.walk;
+    if (this.current !== walk || !walk || walk.timeScale <= 0 || this.swimming) return mixClips(this, dt);
+    const rate = walk.timeScale;
+    const cadence = this.clipSpeed('walk') / this.feet.walkStride();
+    walk.timeScale *= cadence * walk.getClip().duration;
     mixClips(this, dt);
+    walk.timeScale = rate;
   }
 
   clipSpeed(name) {
@@ -1290,6 +1298,7 @@ class Dino {
     for (const p of this._pose) {
       p.b.quaternion.copy(p.q);
       p.b.scale.copy(p.s);
+      if (p.origin) p.b.position.copy(p.origin);
     }
   }
 
@@ -1303,11 +1312,15 @@ class Dino {
         set.add(this.feet.chest);
         for (const c of this.feet.chestKids) set.add(c);
       }
-      this._pose = [...set].map((b) => ({ b, q: new Quaternion(), s: new Vector3() }));
+      this._pose = [...set].map((b) => ({
+        b, q: new Quaternion(), s: new Vector3(),
+        origin: this.feet.legs.some((leg) => leg.knee < 0 && leg.a === b) ? new Vector3() : null,
+      }));
     }
     for (const p of this._pose) {
       p.q.copy(p.b.quaternion);
       p.s.copy(p.b.scale);
+      p.origin?.copy(p.b.position);
     }
   }
 
@@ -2123,7 +2136,7 @@ class Dino {
     const hf=n ? n.floor(this.pos.x+fx*fore,this.pos.z+fz*fore) : T.height(this.pos.x+fx*fore,this.pos.z+fz*fore);
     const hb=n ? n.floor(this.pos.x-fx*rear,this.pos.z-fz*rear) : T.height(this.pos.x-fx*rear,this.pos.z-fz*rear);
     const bend=this.feet.legs.length>2?.74:.29;
-    const columnar=this.sp.tooBig && this.feet.legs.length===4;
+    const columnar=!!this.sp.tooBig && this.feet.legs.length===4;
     const fitted=this.feet.legs.length===4;
     if(fitted)this.feet.slope(this.pos.x,this.pos.z,fx,fz,dt,columnar);
     const slope=MathUtils.clamp(Math.atan2(hb-hf,fore+rear)*bend,-.29,.29);

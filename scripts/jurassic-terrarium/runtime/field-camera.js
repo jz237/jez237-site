@@ -3,6 +3,7 @@
 // time a shot is proposed can easily cost more than the frame.
 import { Vector3, MathUtils, Box3 } from 'three';
 import { FlightFrame, flightRadius, silhouette } from './flight-frame.js';
+import { PortraitSight } from './portrait-sight.js';
 import { Horizon } from './horizon.js';
 import { groundY } from './soil.js';
 
@@ -19,6 +20,7 @@ const headShots = {
 };
 const from = new Vector3(),
   fromBody = new Vector3(),
+  mid = new Vector3(),
   to = new Vector3(),
   temp = new Vector3();
 
@@ -46,6 +48,7 @@ export class FieldCamera {
     this.landmarks = new WeakMap();
     this.focus = new Vector3();
     this.flight = new FlightFrame();
+    this.shot = new PortraitSight();
     this.leaves = mod.flora.viewClear;
     this.face = mod.flora.headClear;
     this.clearance = 0;
@@ -245,14 +248,17 @@ export class FieldCamera {
   // Sample the animated hips, chest, head and tail once per framing check.
   // A tall animal can completely mask a calf even when its feet are off the ray.
   bodies() {
-    if (this.sampledAt === this.mod.clock && this.occluders) return;
+    const close = this.portrait && !this.mod.interact?.docu?.on;
+    if (this.sampledAt === this.mod.clock && this.sampledClose === close && this.occluders) return;
+    this.sampledClose = close;
     this.sampledAt = this.mod.clock;
     const list = (this.occluders ||= []);
     let index = 0;
-    const mark = (d, bone, r, wing = false) => {
+    const mark = (d, bone, r, wing = false, end = null) => {
       if (!bone) return;
       const o = (list[index] ||= { centre: new Vector3() });
       bone.getWorldPosition(o.centre);
+      if (end) o.centre.lerp(end.getWorldPosition(mid), 0.5);
       o.d = d;
       o.r = r;
       o.wing = wing;
@@ -269,7 +275,23 @@ export class FieldCamera {
       const { neck, tail } = d.flex;
       for (let j = 0; j < neck.length; j++) mark(d, neck[j], r * (0.83 - (0.43 * j) / neck.length));
       for (let j = 1; j < tail.length; j++) mark(d, tail[j], r * (0.98 - (0.9 * j) / tail.length));
+      // A portrait lens can fit between the old pelvis and shoulder
+      // samples, or between a knee and an ankle on a tall animal.
+      if (close) {
+        for (const b of d.flex.spine) mark(d, b, r * 1.15);
+        if (d.headBone) {
+          const point = this.landmarksOf(d);
+          if (point.hasNose) {
+            mark(d, d.headBone, r * 0.64);
+            list[index - 1].centre.lerp(point.nose, 0.73);
+          }
+        }
+      }
       for (const leg of d.feet.legs) {
+        if (close) {
+          mark(d, leg.a, r * 0.62, false, leg.b);
+          mark(d, leg.b, r * 0.44, false, leg.c);
+        }
         mark(d, leg.b, r * 0.49);
         mark(d, leg.c, r * 0.33);
       }
@@ -761,6 +783,7 @@ export class FieldCamera {
   // Cloud bodies are drawn after the animal update. Attenuate only those actually
   // between us and the subject. Cloud shadows, wind, rain and simulation are unchanged.
   beforeRender(dt) {
+    this.shot.update(this, dt);
     const p = this.ctx.camera.position;
     const film = this.mod.interact?.docu;
     const target = film?.on ? film.look : this.animal ? this.focus : null;
