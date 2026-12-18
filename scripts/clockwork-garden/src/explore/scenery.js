@@ -501,6 +501,14 @@ export class Scenery {
               float cgGr = n3( vWPos * 0.9 );
               diffuseColor.rgb *= mix( 0.78, 1.1, smoothstep( 0.25, 0.75, cgWs ) ) * mix( 0.92, 1.06, cgGr );
             }`);
+      } else if (kind === 'gravel') {
+        // raked gravel: grit at two sizes (near the eye only: far off it would shimmer), and broad patches where it lies damper or has been worn pale
+        frag = frag.replace('#include <color_fragment>', `#include <color_fragment>
+            {
+              float cgGd = 1.0 - smoothstep( 220.0, 800.0, length( vWPos - cameraPosition ) );
+              float cgG1 = n3( vWPos * 2.6 ), cgG2 = n3( vWPos * 0.7 + 5.0 ), cgG3 = n3( vWPos * 0.05 + 9.0 );
+              diffuseColor.rgb *= mix( 1.0, mix( 0.78, 1.15, cgG1 ) * mix( 0.9, 1.07, cgG2 ), cgGd ) * mix( 0.85, 1.06, smoothstep( 0.25, 0.75, cgG3 ) );
+            }`);
       } else if (kind === 'manor') {
         // which windows are lit: more as the night comes on, a candle's flicker in a few
         frag = frag.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

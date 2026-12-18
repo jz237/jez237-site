@@ -10,8 +10,10 @@
 //   3. serve this folder and open, once for each tier,
 //        index.html?mode=fly&bake=0&quality=high&garden=fresh
 //        index.html?mode=fly&bake=0&quality=low&garden=fresh
-//      wait for the planting (about 10 s), then run in the console:
+//      then run in the console (the first line grows the planting at once: in a window that is
+//      not in view the page's own frames do not run, and it would never finish by itself):
 //        const nf = __cg.explore().nearfield, tier = __cg.explore().quality.tier === 'low' ? 'low' : 'high';
+//        while (!nf.ready) nf.step(500);
 //        const gz = await new Response(new Blob([nf.serializeBake(tier)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
 //        await fetch(`http://localhost:8794/nearfield-${tier}.bin.gz`, { method: 'PUT', body: gz });
 //   4. node tools/bundle.mjs --publish

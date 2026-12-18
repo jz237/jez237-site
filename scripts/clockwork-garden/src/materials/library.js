@@ -25,6 +25,9 @@ export function createMaterials(quality) {
   const perlage = perlageTexture(3, quality.texSize * 2);
   const grime = noiseTexture(41, quality.texSize, { cells: 3, octaves: 5, lo: 0.55, hi: 1.25 });
 
+  // tarnish: brass and copper left in a damp house go dull and dark in patches (this is in the colour; the scratches are in the roughness)
+  const tarnish = noiseTexture(57, quality.texSize, { cells: 5, octaves: 5, lo: 0.64, hi: 1.12, tint: [255, 238, 210] });
+
   const hi = quality.tier !== 'low';
 
   const metal = (color, roughness, extra = {}) =>
@@ -101,7 +104,7 @@ export function createMaterials(quality) {
     paneGlass: new THREE.MeshPhysicalMaterial({
       color: '#8a968c',
       metalness: 0,
-      roughness: 0.3,
+      roughness: 0.2, // (old glass, but glass: it holds a recognisable sky)
       transparent: true,
       opacity: 0.32,
       depthWrite: false,
@@ -111,6 +114,8 @@ export function createMaterials(quality) {
       userData: { stained: true },
     }),
   };
+
+  for (const m of [lib.brass, lib.brassAged, lib.copper, lib.copperAged]) m.map = tarnish;
 
   // photographed wear (materials/scans.js): the vault's painted iron gets its
   // chips, grain and patchy sheen (projected from the world: its tubes and

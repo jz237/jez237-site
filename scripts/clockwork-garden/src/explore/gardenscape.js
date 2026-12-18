@@ -191,6 +191,7 @@ export class Gardenscape {
     this._buildShrubs();
     this._lampPosts();
     this._finish();
+    this._sunShadows();
     this._detail = 1;
   }
 
@@ -391,9 +392,10 @@ export class Gardenscape {
   _lampPosts() {
     const pos = this.lamps; if (!pos.length) return;
     const pole = mergeGeometries([
-      paint(new THREE.CylinderGeometry(1.2, 1.9, 48, 7).translate(0, 24, 0), [0.1, 0.11, 0.12]),
-      paint(new THREE.CylinderGeometry(4, 4, 2.6, 8).translate(0, 49, 0), [0.1, 0.11, 0.12]),
-      paint(new THREE.ConeGeometry(6, 6, 8).translate(0, 67, 0), [0.1, 0.11, 0.12]),
+      // (painted iron, a dark green-black: any darker and a post is a hole cut in the picture, with no round to it)
+      paint(new THREE.CylinderGeometry(1.2, 1.9, 48, 10).translate(0, 24, 0), [0.19, 0.225, 0.21]),
+      paint(new THREE.CylinderGeometry(4, 4, 2.6, 12).translate(0, 49, 0), [0.19, 0.225, 0.21]),
+      paint(new THREE.ConeGeometry(6, 6, 12).translate(0, 67, 0), [0.19, 0.225, 0.21]),
     ]);
     const poles = new THREE.InstancedMesh(pole, this.mats.wood, pos.length), m4 = new THREE.Matrix4(), w = new THREE.Color(1, 1, 1);
     pos.forEach((p, i) => { m4.makeTranslation(p.x, p.y - 1, p.z); poles.setMatrixAt(i, m4); poles.setColorAt(i, w); this.bounds?.cyl(p.x, p.z, 3, p.y - 2, p.y + 60, 'garden'); });
@@ -1190,6 +1192,20 @@ export class Gardenscape {
   //  2. instanced chunks that share a geometry and a material are joined into one mesh per 1,200-unit cell (their instances in a shuffled order, so that the
   //     governor's thinning, which keeps the first k, takes an even share of every place);
   //  3. the static meshes (walks, rings, plazas, sundials, the bridge, the walls) are baked into one mesh per material per cell.
+  // Out here the sun's shadow map is spread round the bee (explore.js widens it once the camera is past the glass), so what stands in the garden throws a
+  // real shadow and the lawns and walks take it: a hedge's across the gravel, a lamp post's down the grass, the wall's along its border. Without them
+  // everything looks set down on a green floor. The crowns cast none (theirs are the soft discs outside.js lays, at any distance), nor do the flowers and
+  // the grass (finer than the map's texels), nor the walks themselves. Not on the low tier, whose map stays small.
+  _sunShadows() {
+    if (this.low) return;
+    const lit = (o) => o.isMesh && o.material && !Array.isArray(o.material) && o.material.isMeshLambertMaterial && !o.material.transparent;
+    const solid = (o) => { const d = o.material.defines || {}; return !('CG_SWAY' in d) && !('CG_CANOPY' in d) && !o.material.polygonOffset; };
+    for (const g of [this.group, this.outside.group, this.scenery.group]) g.traverse((o) => {
+      if (!lit(o)) return;
+      o.receiveShadow = true;
+      if (solid(o) && g !== this.scenery.group) o.castShadow = true;
+    });
+  }
   _finish() {
     const SZ = 1200, cellOf = (x, z) => Math.floor(x / SZ) * 4096 + Math.floor(z / SZ);
     const canon = new Map();

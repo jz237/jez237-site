@@ -133,8 +133,30 @@ frames are no longer the ones of 2026-10: the blooms in it are the new ones).
 - **The sun's shadow** (`world/lighting.js`): a texel and a half of bias along the normal
   (was under half): a petal curving away from a low sun no longer shadows itself in stripes.
 
-Not done in this pass: wear and patina on the brass, sharper reflections in the glazing,
-larger scans (the soil's and moss's normal maps are still 512), the land beyond the glass.
+A second pass the same day, mostly out of doors (interactive modes; the brass and the
+glazing are in the film too):
+
+- **The sun's shadows in the garden** (`explore/gardenscape.js`, `explore/explore.js`): once
+  the camera is past the glass the sun's shadow map is spread to 240 units round the bee
+  (190 on the middle tier; it eases between the two), and what stands in the garden casts
+  into it: hedges, walls, lamp posts, benches, clipped shrubs and small trees throw real
+  shadows across the lawns and the gravel, which take them. The great crowns keep the soft
+  discs `outside.js` lays (at any distance); flowers and grass cast none. By night it is
+  the moon's light that is shadowed, so the vault's iron lies across the avenue. Not on
+  the low tier.
+- **Lamps** (`explore/outside.js`, `explore/gardenscape.js`): the posts are painted iron, a
+  dark green-black with a round to them (they were holes cut in the picture); an unlit
+  globe is opal glass in daylight, shaded from the sky down with a highlight on its
+  shoulder, and as it kindles the glow takes over.
+- **Gravel** (`explore/scenery.js`): grit at two sizes near the eye, and broad patches where
+  it lies damper or has been worn pale.
+- **Tarnish** (`materials/library.js`): brass and copper, plain and aged, are dull and dark
+  in patches (a noise in the colour; the scratches stay in the roughness).
+- **Glazing** (`materials/library.js`): a little less rough (0.2, was 0.3), so it holds a
+  recognisable sky.
+
+Still not done: larger scans (the soil's and moss's normal maps are still 512), the crowns
+of the big trees, which are lit and shaped as before, and the hedges, which are still boxes.
 
 The source is now in this repository at `scripts/clockwork-garden/` (its README says how
 to run and publish it); the tools named below belonged to the original project folder and

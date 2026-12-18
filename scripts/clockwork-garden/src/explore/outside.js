@@ -443,7 +443,7 @@ export class Outside {
   _lamps() {
     const g = this.group;
     const r = this.rng;
-    const iron = this.scenery.ext({ color: '#1a1d20' });
+    const iron = this.scenery.ext({ color: '#5c6964' }); // (painted iron, dark green-black: see the garden's posts)
     const pos = [];
     // along the north walk (from the house to the gate and on to the manor) and the south walk
     for (let z = H.z0 + 130; z < GARDEN.z0 - 40; z += 170) for (const sx of [-1, 1]) pos.push(V(AXIS_X + sx * 38, groundY(AXIS_X + sx * 38, z), z));
@@ -465,6 +465,28 @@ export class Outside {
     // the glow: a small lamp, and a halo that blooms in the lens
     const lampGeo = new THREE.SphereGeometry(5, 18, 12);
     const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.72, 0.38), fog: false });
+    // unlit, a globe is opal glass in daylight, not a flat disc: shaded from the sky down, with the sky's highlight on its shoulder; as it kindles
+    // (its colour rising past what daylight gives it) the glow takes over
+    lampMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uGlobeSun = OUT.uSunK;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGlobeN;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlobeN = normalize( normalMatrix * normal );');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGlobeN; uniform float uGlobeSun;')
+        .replace('#include <opaque_fragment>', `{
+            float cgLum = max( diffuse.r, max( diffuse.g, diffuse.b ) );
+            float cgDay = 1.0 - smoothstep( 0.3, 1.1, cgLum );
+            vec3 cgN = normalize( vGlobeN ), cgUpV = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
+            float cgSh = 0.42 + 0.58 * ( 0.5 + 0.5 * dot( cgN, cgUpV ) );
+            float cgHi = pow( max( dot( cgN, normalize( cgUpV + vec3( 0.25, 0.0, 0.8 ) ) ), 0.0 ), 48.0 );
+            float cgRim = pow( 1.0 - max( cgN.z, 0.0 ), 3.0 );
+            vec3 cgGlass = ( vec3( 0.9, 0.88, 0.82 ) * cgSh * ( 1.0 - 0.3 * cgRim ) + vec3( 0.9 ) * cgHi ) * mix( 0.16, 0.62, uGlobeSun );
+            outgoingLight = mix( outgoingLight, cgGlass, cgDay );
+          }
+          #include <opaque_fragment>`);
+    };
+    lampMat.customProgramCacheKey = () => 'cg-lamp-globe';
     const lamps = new THREE.InstancedMesh(lampGeo, lampMat, pos.length);
     pos.forEach((p, i) => lamps.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y + 68, p.z)));
     lamps.computeBoundingSphere();

@@ -825,7 +825,12 @@ export class Explore {
     const subject = (this.mode !== 'fly' && this.follow.subject) || a.pos;
     const center = this.debugView ? v.target.clone() : subject.clone().lerp(this.camera.position, 0.3).addScaledVector(fwd, this.follow.subject && this.mode !== 'fly' ? 4 : 14);
     this.focus.center.copy(center);
-    this.focus.radius = this.debugView?.shadowRadius ?? (this.quality.tier === 'low' ? 55 : 70);
+    // (out in the garden the sun's map is spread wide, so that hedges, walls and lamp posts throw their shadows across the lawns and the walks:
+    // explore/gardenscape.js; it eases between the two, as the texels' size changes with it)
+    const tier = this.quality.tier;
+    const wantR = tier === 'low' ? 55 : this.bounds.isOutside(this.camera.position) ? (tier === 'med' ? 190 : 240) : 70;
+    this._shadowR = this._shadowR == null || !(dt > 0) || Math.abs(wantR - this._shadowR) < 1 ? wantR : this._shadowR + (wantR - this._shadowR) * Math.min(1, dt * 2.5);
+    this.focus.radius = this.debugView?.shadowRadius ?? this._shadowR;
     this.tod.apply(this.scene, this.world, this.focus, this.camera);
     LF.u.cgGoboK.value.w = this.clock; // (the clouds' drift)
     this._practicals(ctx);
