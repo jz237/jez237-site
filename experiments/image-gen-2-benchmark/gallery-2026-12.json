@@ -1,5 +1,119 @@
 [
   {
+    "id": "2026-12-18-factual-infographic-factual-infographic-cat-play-mixed-sign",
+    "title": "Factual infographic: Cat Play, Mixed Signals and Conflict",
+    "tests": "factual_subtype: cat-infographic; cat_category: body-language; ; archive_slot=2026-12-18T00:20; concept=cats-wrestling-reciprocity-mixed-conflict-exchanges; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly informative finished Cat Atlas scientific art infographic, directly rendered edge to edge, no photographed poster or mockup. Focus solely on distinguishing reciprocal feline social play from mixed and agonistic exchanges. Luminous gouache and precise colored-pencil natural history illustration on pale cool blue, petrol teal and warm ivory; rust accents reserved for conflict cues. Anatomically credible adult domestic cats with exquisitely detailed fur, a silver tabby and a black-and-white partner consistently identified across sequence studies. Dominant large diagonal quiet wrestling pair fills the upper-middle, paws and limbs entirely readable without tangles or injuries. Organically weave smaller sequence studies around the hero at varied scales, with fine curved leaders, generous readable typography and no rigid grid, boxes or detached cards. No gore, human figures or dominance hierarchy. This is an observational comparison, not an instruction to provoke interactions. Include all the following expanded educational copy, carefully spelled, using short readable paragraphs next to the corresponding drawings. Title: PLAY, MIXED SIGNALS OR CONFLICT? Subtitle: Read the exchange, not a single pose. Main quiet-wrestling study: “Quiet wrestling: little or no vocalization is associated with play. Wrestling alone is not proof.” Adjacent two-step role-reversal drawings: “Reciprocity: partners may switch who is on top, within or between bouts.” Connect with curved arrows that show sequence, not a guaranteed behavior law. A sweeping chase comparison below: “Chasing needs context. Reciprocal chasing can be play; chasing with vocalization is more associated with conflict.” A smaller open vignette of one cat patting and the other withdrawing with a hiss: “Mixed interaction: one cat may want to stop. Unreturned invitations, a pat followed by a hiss, or one-way pursuit can signal mismatched participation.” A quiet space between two silhouettes: “A pause is not a verdict. Extended inactive breaks together with vocalization and chasing may indicate play is no longer fully mutual.” Small contextual warning study with crouching cat, tucked tail, ears flattened, raised fur and a hiss: “Read the cluster: these signs can accompany fear aggression. No single pose guarantees an emotion.” Bottom integrated explanation: “Pilot video study: 105 interactions, 210 cats. Broad behavior categories, not a universal diagnostic test. One encounter does not define a relationship.” Safety footer: “Never put hands between fighting cats. Barriers can separate them. Physical punishment can worsen fear and aggression. Veterinary assessment can rule out medical causes; persistent aggression may need a veterinary behaviorist.” Do not add factual labels, numerical thresholds, claimed emotional certainty, or unsupported anatomy. Prioritize educational explanations over ornament. Clear hierarchy, substantial readable content and flowing artistic composition.",
+    "image": "images/2026-12-18-factual-infographic-factual-infographic-cat-play-mixed-sign.jpg",
+    "thumb": "thumbs/2026-12-18-factual-infographic-factual-infographic-cat-play-mixed-sign.webp",
+    "color": "#b2b6ac",
+    "date": "2026-12-18",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "cats-wrestling-reciprocity-mixed-conflict-exchanges",
+      "imageSha256": "24084281c41d3258351e19790aede027b0fa27755dc2631be8750039216c2aea",
+      "imageDHash": "56e222c5b4341c67"
+    },
+    "factualInfographic": {
+      "topic": "Distinguishing reciprocal feline social play from mixed and agonistic inter-cat interactions",
+      "description": "A contextual comparison of reciprocal social play, mixed exchanges and agonistic interactions in domestic cats, including study limitations and safety.",
+      "sourceNote": "https://www.nature.com/articles/s41598-022-26121-1 ; https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feline-behavior-problems-aggression",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-18T05:21:26.230791+00:00",
+        "sources": [
+          {
+            "id": "study",
+            "publisher": "Scientific Reports",
+            "title": "An ethological analysis of close-contact inter-cat interactions determining if cats are playing, fighting, or something in between",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://www.nature.com/articles/s41598-022-26121-1"
+          },
+          {
+            "id": "cornell",
+            "publisher": "Cornell University College of Veterinary Medicine",
+            "title": "Feline Behavior Problems: Aggression",
+            "sourceType": "university",
+            "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feline-behavior-problems-aggression"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Close inter-cat interactions may be playful, intermediate (mixed), or agonistic (conflict); a simple play-versus-fight binary can miss mixed interactions.",
+            "sourceIds": [
+              "study"
+            ]
+          },
+          {
+            "claim": "Wrestling with little or no vocalization is associated with play, but wrestling alone is not proof of playfulness.",
+            "sourceIds": [
+              "study"
+            ]
+          },
+          {
+            "claim": "Reciprocity matters: role reversal, including which cat is on top during wrestling, can occur within or between bouts of mutual social play.",
+            "sourceIds": [
+              "study"
+            ]
+          },
+          {
+            "claim": "Chasing and vocalization were associated with agonistic interactions in the study; chasing can also occur in play, especially when reciprocated.",
+            "sourceIds": [
+              "study"
+            ]
+          },
+          {
+            "claim": "Mixed interactions can include unreciprocated invitations, a paw pat followed by a hiss, or one-way chasing; one cat may want to stop while the other continues.",
+            "sourceIds": [
+              "study"
+            ]
+          },
+          {
+            "claim": "Extended inactive breaks together with vocalization and chasing may indicate an interaction is not fully mutual social play; a pause alone is not a diagnostic rule.",
+            "sourceIds": [
+              "study"
+            ]
+          },
+          {
+            "claim": "The final analyzed sample was 105 interactions involving 210 cats; this was a pilot video study using broad behavioral categories, not a universal diagnostic test.",
+            "sourceIds": [
+              "study"
+            ]
+          },
+          {
+            "claim": "An individual encounter does not predict the entire relationship; interactions can change between occasions.",
+            "sourceIds": [
+              "study"
+            ]
+          },
+          {
+            "claim": "Flattened ears, hissing, a low crouch, tucked tail and raised fur can accompany fear aggression; read the cluster and context rather than assigning certainty to one pose.",
+            "sourceIds": [
+              "cornell",
+              "study"
+            ]
+          },
+          {
+            "claim": "Cornell advises never putting hands or other body parts between fighting cats; barriers can separate aggressive cats. Physical punishment can worsen fear or anxiety and aggression.",
+            "sourceIds": [
+              "cornell"
+            ]
+          },
+          {
+            "claim": "Cornell recommends veterinary consultation to rule out medical reasons for aggression, and veterinary behaviorist consultation for aggression that cannot be managed.",
+            "sourceIds": [
+              "cornell"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
     "id": "2026-12-17-factual-infographic-factual-infographic-uterine-fibroids-bl",
     "title": "Factual infographic: Uterine Fibroids, Bleeding and Pelvic Pressure",
     "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed anatomy and clinical context; archive_slot=2026-12-17T02:20; concept=uterine-fibroids-wall-growth-bleeding-pressure; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

@@ -23552,5 +23552,65 @@
     ]
    }
   ]
+ },
+ "2026-12-18-factual-infographic-factual-infographic-cat-play-mixed-sign": {
+  "dek": "Cat wrestling is not automatically a fight. Reciprocal play, mixed interactions and conflict can share movements, so sound, turn-taking and the sequence of behavior matter together.",
+  "glance": [
+   [
+    "Play clue",
+    "Quiet wrestling with reciprocal participation"
+   ],
+   [
+    "Conflict clues",
+    "Vocalization and chasing in context"
+   ],
+   [
+    "Mixed interaction",
+    "One cat may want to stop"
+   ],
+   [
+    "Key limitation",
+    "One encounter does not define the relationship"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Quiet wrestling and turn-taking",
+    "body": [
+     "Wrestling with little or no vocalization is associated with play, but wrestling alone does not prove playfulness. Reciprocity matters. During mutual social play, cats can reverse roles, including which cat is on top, within a bout or between bouts. Chasing can also be playful, especially when it is reciprocated."
+    ],
+    "sources": [
+     "study"
+    ]
+   },
+   {
+    "heading": "When the interaction becomes mixed",
+    "body": [
+     "An interaction can contain both play and conflict. A paw pat followed by a hiss, an unreciprocated invitation or one-way chasing can reflect mismatched participation. One cat may want to stop while the other continues. Extended inactive breaks together with vocalization and chasing may indicate that an interaction is not fully mutual play. A pause alone is not a diagnostic rule."
+    ],
+    "sources": [
+     "study"
+    ]
+   },
+   {
+    "heading": "Read context, not a snapshot",
+    "body": [
+     "The pilot video study analyzed 105 interactions involving 210 cats using broad behavioral categories. Its findings are not a universal diagnostic test. An individual encounter does not predict the whole relationship, and interactions can change between occasions. Flattened ears, hissing, a low crouch, a tucked tail and raised fur can accompany fear aggression, so the cluster and context matter."
+    ],
+    "sources": [
+     "study",
+     "cornell"
+    ]
+   },
+   {
+    "heading": "Safety around conflict",
+    "body": [
+     "Cornell advises against placing hands or other body parts between fighting cats and notes that barriers can separate aggressive cats. Physical punishment can worsen fear or anxiety and aggression. Veterinary consultation helps rule out medical reasons for aggression; behaviorist consultation may be needed for aggression that cannot be managed."
+    ],
+    "sources": [
+     "cornell"
+    ]
+   }
+  ]
  }
 }
