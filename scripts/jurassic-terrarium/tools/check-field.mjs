@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { MeshoptDecoder } from 'meshoptimizer';
 import './check-canopy.mjs';
+import './check-tail.mjs';
 import './check-eyes.mjs';
 import { checkStance } from './check-stance.mjs';
 import { checkBill } from './check-bill.mjs';
@@ -108,4 +109,4 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
   }
 }
 assert.ok(compact<bytes*.25);
-console.log('Runtime version, terrain seams, growth, bite, bill grip, wingbeats, foot placement, stride transitions, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});
+console.log('Runtime version, terrain seams, growth, bite, bill grip, wingbeats, tail clearance, foot placement, stride transitions, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});

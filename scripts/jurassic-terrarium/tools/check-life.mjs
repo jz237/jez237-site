@@ -1084,11 +1084,16 @@ try {
   for (const v of meals) {
     assert.equal(v.bites.length, v.mode === 'cancel' ? 0 : v.mode === 'scraps' ? 3 : 7, JSON.stringify(v));
     assert.ok(
-      v.bites.every((b) => b.gap < 0.058 * b.scale + 0.014),
+      v.bites.every((b) => b.gap < 0.058 * b.scale + 0.014 && b.jaw <= 0.072),
       JSON.stringify(v),
     );
     assert.ok(v.jump < 0.09 && v.turn < 0.16 && v.drift < 1e-6 && v.clear, JSON.stringify(v));
     assert.equal(v.cancelled, v.mode === 'cancel');
+    if (v.cancelled) assert.equal(v.carried + v.swallowed, 0);
+    else {
+      assert.ok(v.opened > 0.16 && v.missing === 0 && v.carried >= v.bites.length * 63 && v.gap < 0.022, JSON.stringify(v));
+      assert.ok(v.swallowed > 0.045 && v.pulses > 36, JSON.stringify(v));
+    }
   }
   console.log('Ground, hand-fed and interrupted bites passed.', meals);
   const recovery = await page.evaluate(() => {

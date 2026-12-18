@@ -406,6 +406,20 @@ export class Contact {
         n++;
       }
     }
+    // Keep falling and resting food attached to the same ground surface.
+    for (const f of this.mod.feeding.foods) {
+      if (n >= 160) break;
+      if (f.kind !== 'meat' && f.kind !== 'ferns') continue;
+      const p = f.g.position, s = f.g.scale.x;
+      const lift = Math.max(0, p.y - groundY(this.ctx, p.x, p.z) - (f.kind === 'meat' ? .037 * s : 0));
+      if (lift > .29 || s < .035) continue;
+      E.set(0, f.g.rotation.y, 0);
+      Q.setFromEuler(E);
+      M.compose(P.set(p.x, .003, p.z), Q, Sc.set(.184 * s + lift * .6, 1, .263 * s + lift * .6));
+      this.blob.im.setMatrixAt(n, M);
+      a.set([k * 1.47 * (1 - lift / .29) ** 2, 0, 1, 0], n * 4);
+      n++;
+    }
     for (let i = n; i < 160; i++) a[i * 4] = 0;
     this.blob.im.count=n;
     this.blob.im.instanceMatrix.needsUpdate = true;

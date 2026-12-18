@@ -58,7 +58,7 @@ export function crowns(mesh, id = 'trex') {
   if (upper < 0 || lower < 0) return;
   const p = new Vector3(),
     local = new Vector3();
-  const bite = [];
+  const bite = [], lowerBite = [];
   const positions = [],
     bones = [],
     weights = [],
@@ -121,7 +121,7 @@ export function crowns(mesh, id = 'trex') {
         }
         for (const [t, r] of rings) for (let j = 0; j < sides; j++) vertex(t, r, (j * 2 * Math.PI) / sides);
         const tip = positions.length / 3;
-        if (!leaf && top && j === count - 1) bite.push(tip);
+        if (!leaf && j === count - 1) (top ? bite : lowerBite).push(tip);
         vertex(1, 0, 0);
         vertex(0, 0, 0);
         for (let i = 0; i < rings.length; i++)
@@ -176,7 +176,7 @@ export function crowns(mesh, id = 'trex') {
   next.setIndex(indices);
   next.computeVertexNormals();
   next.userData.jtCrowns = true;
-  if (bite.length === 2) next.userData.bite = bite;
+  if (bite.length === 2) Object.assign(next.userData, { bite, lowerBite });
   next.userData.crownSize = sides * rings.length + 2;
   mesh.geometry = next;
   mesh.material.vertexColors = true;

@@ -14,6 +14,7 @@
 // back a little later); a Stegosaurus claims its space with a swing of the tail; calves dart in to snatch
 // a mouthful and scamper back to their mother; and when the T. rex comes for its meat, every plant-eater
 // near it scatters.
+import { portion, takePortion } from './portion.js';
 import { mealSite, setScrap, leanIn, grip } from './meal.js';
 import { groundY } from './soil.js';
 import { Group, Mesh, SphereGeometry, CylinderGeometry, MeshStandardMaterial, Vector3, BufferAttribute, Color } from 'three';
@@ -26,7 +27,7 @@ const FOODS = {
   fish: { label: 'Fish', who: 'Pteranodons', heldY: 0.35, bites: 1 },
   meat: { label: 'Meat', who: 'T. rex', heldY: 0.32, bites: 7 },
 };
-const _v = new Vector3(), _w = new Vector3();
+const _v = new Vector3(), _w = new Vector3(), up = new Vector3(0, 1, 0);
 
 export class Feeding {
   constructor(mod, flora) {
@@ -84,7 +85,7 @@ export class Feeding {
   }
 
   // ------------------------------------------------------------------ making the food
-  make(kind) {
+  make(kind, remains = false) {
     const g = new Group();
     if (kind === 'ferns' || kind === 'branch') {
       const geo = plantGeometry('fernlet', 1);
@@ -118,19 +119,7 @@ export class Feeding {
     } else if (kind === 'fish') {
       g.add(offering());
     } else if (kind === 'meat') {
-      const flesh = new MeshStandardMaterial({ color: 0x7a1e18, roughness: 0.55 });
-      const fat = new MeshStandardMaterial({ color: 0xe8d6c0, roughness: 0.6 });
-      const chunk = new Mesh(new SphereGeometry(1, 14, 10), flesh);
-      chunk.scale.set(0.055, 0.04, 0.07);
-      const cap = new Mesh(new SphereGeometry(1, 12, 8), fat);
-      cap.scale.set(0.05, 0.02, 0.06);
-      cap.position.y = 0.025;
-      const bone = new Mesh(new CylinderGeometry(0.009, 0.009, 0.09, 8), fat);
-      bone.rotation.x = Math.PI / 2;
-      bone.position.z = 0.08;
-      const knob = new Mesh(new SphereGeometry(0.016, 8, 6), fat);
-      knob.position.z = 0.125;
-      g.add(chunk, cap, bone, knob);
+      g.add(portion(remains));
     }
     g.traverse((o) => {
       o.frustumCulled = false;
@@ -219,7 +208,7 @@ export class Feeding {
   }
 
   add(kind, at, { held = false, source = null, remains = false } = {}) {
-    const g = this.make(kind);
+    const g = this.make(kind, remains);
     const f = { kind, g, p: at.clone(), held, vy: 0, landed: false, bites: 0, maxBites: FOODS[kind].bites, eaters: [], age: 0, callT: 0 };
     const T = this.ctx.terrain, box = this.ctx.box;
     if (source) {
@@ -467,6 +456,7 @@ export class Feeding {
       f = R.f;
     if (!grip(d, R, dt)) return;
     f.missed = null;
+    takePortion(d, f);
     if (f.held) {
       f.held = false;
       if (this.held === f) {
@@ -528,6 +518,14 @@ export class Feeding {
           f.p.copy(f.g.position);
           this.call(f);
         }
+      }
+      if (f.kind === 'meat' && f.landed && !f.tilted) {
+        // The group keeps the landing bearing used by the contact shadow.
+        // Tip only the offering to the actual triangle it landed on.
+        groundY(this.ctx, f.p.x, f.p.z, _v);
+        _v.applyAxisAngle(up, -f.g.rotation.y);
+        f.g.children[0].quaternion.setFromUnitVectors(up, _v);
+        f.tilted = true;
       }
       // a fish flops and splashes; a held one wriggles
       if (f.kind === 'fish' && !f.gone) {

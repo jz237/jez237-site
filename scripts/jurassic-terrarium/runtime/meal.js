@@ -232,9 +232,12 @@ export function mealPose(d, dt) {
     d.turnBone(a.b, 'x', a.pitch * k);
     d.turnBone(a.b, 'y', a.yaw * k);
   }
-  // Open on the way down only. Keep a grip as the neck draws back.
-  const opening =
-    R && (!R.next || R.t >= R.next - 0.79) ? 0.26 * smoothstep(R.bow, 0.55, 0.8) * (1 - smoothstep(R.bow, 0.82, 0.995)) : 0;
+  // Aim the upper row first. Close the lower jaw as the tips settle,
+  // then keep the grip while the neck draws back.
+  const closing = smoothstep(R?.press || 0, 0, 0.094);
+  const opening = R && (!R.next || R.t >= R.next - 0.79)
+    ? smoothstep(R.bow, 0.56, 0.82) * (0.267 - 0.086 * smoothstep(R.bow, 0.95, 1)) * (1 - closing)
+    : 0;
   P.open += clamp(opening - P.open, -dt * 2.93, dt * 2.42);
   d.turnBone(d.flex.jaw, 'x', P.open);
   if (P.tug > 0) {
@@ -273,7 +276,7 @@ export function grip(d, R, dt) {
   const scale = f.g.scale.x;
   const near = Math.hypot(a.x - b.x, a.z - b.z) < 0.049 * scale + 0.008 && Math.abs(a.y - b.y) < 0.045 * scale + 0.01;
   R.press = near ? (R.press || 0) + dt : 0;
-  if (R.press < 0.06) return false;
+  if (R.press < 0.078 || d._mouthful.open > 0.072) return false;
   R.press = 0;
   const P = d._mouthful;
   P.tug = 0.64;

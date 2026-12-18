@@ -55,6 +55,13 @@ export function checkMeals() {
       joints.forEach((b, i) => q[i].copy(b.quaternion).normalize());
       const bites = [];
       let jump = 0,
+        carried = 0,
+        missing = 0,
+        gap = 0,
+        swallowed = 0,
+        opened = 0,
+        pulses = 0,
+        bearing = -Infinity,
         turn = 0,
         cancelled = false,
         drift = 0,
@@ -64,7 +71,7 @@ export function checkMeals() {
         if (food === f) {
           upper.updateMatrixWorld(true);
           const v = tip(12).lerp(tip(24), 0.5);
-          bites.push({ gap: v.distanceTo(f.g.position), scale: f.g.scale.x });
+          bites.push({ jaw: r._mouthful.open, gap: v.distanceTo(f.g.position), scale: f.g.scale.x });
         }
         return actual.call(this, d, food, ...args);
       };
@@ -74,6 +81,22 @@ export function checkMeals() {
           cancelled = true;
         }
         tick();
+        if (r._tear?.bow > 0.95) opened = Math.max(opened, r._mouthful?.open || 0);
+        if (r._piece?.mesh.visible) {
+          carried++;
+          if (r._piece.age < 0.29) {
+            const v = tip(12)
+              .lerp(tip(24), 0.5)
+              .lerp(tip(34).lerp(tip(44), 0.5), 0.42);
+            gap = Math.max(gap, v.distanceTo(r._piece.mesh.getWorldPosition(r.pos.clone())));
+          }
+        } else if (r._chew > 0.5) missing++;
+        const motion = r.skinU.uSwallow.value;
+        if (motion.w > 1e-6) {
+          swallowed = Math.max(swallowed, motion.w);
+          if (motion.z > bearing) pulses++;
+          bearing = motion.z;
+        }
         drift = Math.max(drift, Math.hypot(f.p.x - p.x, f.p.z - p.z));
         r.headBone.getWorldPosition(delta);
         jump = Math.max(jump, delta.distanceTo(last) / r.feet.hipH);
@@ -83,9 +106,23 @@ export function checkMeals() {
           turn = Math.max(turn, q[k].angleTo(y));
           q[k].copy(y);
         }
-        if (f.gone && (settled += dt) > 1.3) break;
+        if (f.gone && (settled += dt) > 2.62) break;
       }
-      stats.push({ mode, bites, cancelled, jump, turn, drift, clear: !!f.gone && !r._tear && !r._mouthful && !feed.held });
+      stats.push({
+        mode,
+        bites,
+        cancelled,
+        jump,
+        turn,
+        drift,
+        carried,
+        missing,
+        gap,
+        swallowed,
+        opened,
+        pulses,
+        clear: !!f.gone && !r._tear && !r._mouthful && !feed.held && !r._piece?.mesh.visible && !r.skinU.uSwallow.value.w,
+      });
     }
   } finally {
     feed.bite = actual;

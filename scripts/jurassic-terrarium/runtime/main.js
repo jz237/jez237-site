@@ -29,6 +29,8 @@ const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new V
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // Close-up dressing shared by walkers and flyers: the skin shader (light through thin skin, mud, creases,
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
+import { tailEnd, bendTail, clearTail, tailPressure } from './tail.js';
+import { carryPortion } from './portion.js';
 import { braceMeal, mealPose, besideMeal } from './meal.js';
 import { crowns, enamel } from './crowns.js';
 import { gape } from './sculpt.js';
@@ -111,7 +113,7 @@ import { Cinema } from './cinema.js';
 import { Rocks } from './rocks.js';
 import { Paths } from './paths.js';
 import { outline, faceContact, waiting, herdRoute } from './spacing.js';
-import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, skinUniforms, skinShader, SCALES, WARM } from './skin.js';
+import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, skinUniforms, swallowFrame, skinShader, SCALES, WARM } from './skin.js';
 import { BufferGeometry as BG3, BufferAttribute as BA3, DoubleSide as DS3 } from 'three';
 
 // One terrarium unit is 5.5 m: the 18 x 8 unit floor is a 100 x 44 m valley. Like a museum diorama,
@@ -412,7 +414,7 @@ class Dino {
       this.model.traverse((o) => o.isBone && (bones[o.name] = o));
       const tails = Object.keys(bones).filter((n) => /^tail\d+$/.test(n)).sort((a, b) => +a.slice(4) - +b.slice(4));
       const necks = Object.keys(bones).filter((n) => /^neck\d+$/.test(n)).sort((a, b) => +a.slice(4) - +b.slice(4));
-      this.tipBones = { head: bones.head, neck: bones[necks[necks.length - 1]] || bones.spine3, tail: bones[tails[tails.length - 1]] };
+      this.tipBones = { head: bones.head, neck: bones[necks[necks.length - 1]] || bones.spine3, tail: tailEnd(this) || bones[tails[tails.length - 1]] };
       // the snout reaches this far past the head joint (bind pose)
       this.root.updateMatrixWorld(true);
       const hp = this.root.worldToLocal(bones.head.getWorldPosition(new Vector3()));
@@ -568,6 +570,11 @@ class Dino {
         U.uCall.value += (pulse - U.uCall.value) * (1 - Math.exp(-20 * dt));
         if (this._callT === 0 && U.uCall.value < 1e-5) U.uCall.value = 0;
       }
+      if (this._swallow > 0 && !(this._chew > 0)) {
+        const phase = 1 - this._swallow / .76;
+        const size = Math.min(.098, (this.info?.length || 6) * .0084) * FLESH;
+        swallowFrame(this, size * Math.sin(Math.PI * phase), phase);
+      } else U.uSwallow.value.w = 0;
       // colours through the year (skin.js): the breeding flush in spring, winter's dull coat, a calf's
       // mottling fading as the horns, tail and frill reach adult proportions
       {
@@ -619,8 +626,9 @@ class Dino {
     const tip = this.muzzlePoint(_kc);
     this.model.traverse((o) => {
       if (!o.isBone || /claw|finger|eye/i.test(o.name)) return;
-      const kid = o.children.find((c) => c.isBone);
-      const cap = { a: o, b: kid || null, cranial:/^(head|jaw|neck)/i.test(o.name), r: 0, d: [], dn: [] };
+      const tail = this.flex.tail.indexOf(o);
+      const kid = tail >= 0 ? (this.flex.tail[tail + 1] || tailEnd(this)) : o.children.find((c) => c.isBone);
+      const cap = { a: o, tail, b: kid || null, cranial:/^(head|jaw|neck)/i.test(o.name), r: 0, d: [], dn: [] };
       caps.push(cap);
       byBone.set(o, cap);
     });
@@ -668,6 +676,7 @@ class Dino {
     const grid = this.mod.trunkGrid;
     if (!grid) return;
     if (!this._caps) this.buildCapsules();
+    bendTail(this, dt);
     const scale = this.model.scale.x;
     let px = 0, pz = 0;
     const tip = this.muzzlePoint(_kc);
@@ -720,6 +729,7 @@ class Dino {
       }
     _kd.set(px,0,pz);
     bankPressure(this,_kd,dt);
+    tailPressure(this,_kd);
     if (!this.swimming && !this._emerging && !this._tear && !this.crossingBank &&
         !(this.supportUntil > this.mod.clock) && this._edgeCell == null && this.currentName !== 'rest')
       this.feet.clearSteps(_kd,this.heading);
@@ -1333,7 +1343,9 @@ class Dino {
         turning:dh/dt, growth:this.grow, phase:gait?.phase, speed:this.speed, backward:this.current?.timeScale<0 });
       if (this._tear || this._mouthful) mealPose(this, dt);
       clearBank(this,dt);
+      clearTail(this,dt);
       if (this._tear && this.state === 'idle') this.mod.feeding.contact(this, dt);
+      if (this._piece) carryPortion(this, dt);
       this.drinkFx(dt);
       this.skinFrame(dt);
     }
@@ -1841,11 +1853,6 @@ class Dino {
       this._swallow = Math.max(0, this._swallow - dt);
       const t = 1 - this._swallow / .76;
       this.turnBone(this.flex.head, 'x', -.097 * Math.sin(Math.PI * t));
-      const neck = this.flex.neck;
-      for (let i = 0; i < neck.length; i++) {
-        const pulse = Math.sin(Math.PI * MathUtils.clamp(2 * t - (neck.length - i - 1) / neck.length, 0, 1));
-        neck[i].scale.z *= 1 + .037 * pulse;
-      }
     }
     // touched (touch.js): a start at a poke; leaning into a stroking hand
     if (this._flinch > 0) this.root.position.y += Math.sin((this._flinch / 0.35) * Math.PI) * this.height * 0.06;
@@ -3191,6 +3198,13 @@ class Dinosaurs {
       if (d.parent || !d.headBone) continue;
       d.headBone.getWorldPosition(this._pv);
       pushers.push({ x: this._pv.x, y: this._pv.y, z: this._pv.z, r: 0.12 * d.k });
+    }
+    // Food has weight too. Press the nearest fronds aside on landing
+    // and let them spring back as the pile is eaten.
+    for (const f of this.feeding.foods) {
+      if (!f.landed || (f.kind !== 'meat' && f.kind !== 'ferns')) continue;
+      const { x, y, z } = f.g.position;
+      pushers.push({ x, y, z, r: .125 * f.g.scale.x, pile: true });
     }
     // trees being rubbed against sway (requests from the last frame)
     for (const e of this._shake || []) pushers.push(e);

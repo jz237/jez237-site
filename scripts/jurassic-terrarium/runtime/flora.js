@@ -913,7 +913,8 @@ attribute vec2 aBend;
             const reach = s.r + (p.crown ? p.H * 0.25 : p.H * 0.55);
             if (d >= reach) continue;
             const k = 1 - d / reach;
-            const mag = Math.min(1.45, (0.35 + 1.25 * k) * k * 1.6) * p.give;
+            const force = s.pile ? Math.min(1, s.r * 14) * k * 3.65 : (0.35 + 1.25 * k) * k * 1.6;
+            const mag = Math.min(1.45, force) * p.give;
             const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0;
             if (!touched.has(p) || mag > Math.hypot(p.tx, p.tz)) {
               p.tx = ux * mag;

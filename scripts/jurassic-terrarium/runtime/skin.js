@@ -280,6 +280,31 @@ export const SCALES = {
   pteranodon: { f: 49, kf: 0, k: 0, frill: 0, h: 0.0015 },
 };
 
+// Fit a distance along the throat in the skin's bind pose. Both the
+// lightweight and full mesh carry these attributes. Do this only on the
+// first meal so that an opening scene incurs no extra mesh scans.
+export function swallowFrame(d, amount, phase) {
+  const u = d.skinU.uSwallow.value;
+  u.w = amount;
+  if (!amount) return;
+  const g = d.skinMesh.geometry;
+  let band = g.userData.throat;
+  if (!band) {
+    const { aBind, aNeck } = g.attributes;
+    const rise = d.sp.id === 'brachiosaurus' ? 1.34 : d.sp.id === 'stegosaurus' ? -0.4 : 0.29;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < aNeck.count; i++) {
+      if (aNeck.getX(i) < .38) continue;
+      const s = aBind.getZ(i) + rise * aBind.getY(i);
+      lo = Math.min(lo, s);
+      hi = Math.max(hi, s);
+    }
+    const inv = 1 / Math.max(.12, hi - lo);
+    band = g.userData.throat = { y: rise * inv, z: inv, base: hi > lo ? -lo * inv : 0 };
+  }
+  u.set(band.y, band.z, band.base - 1.06 + 1.12 * phase, amount);
+}
+
 // per-animal uniforms for the skin shader
 export function skinUniforms(info, id) {
   const sc = SCALES[id], face = faces[id];
@@ -298,6 +323,7 @@ export function skinUniforms(info, id) {
     uNosDepth: { value: info?.nostrilDepth || 0 }, // how deep a full flare dips, in stored units
     uJig: { value: [new Vector3(), new Vector3(), new Vector3()] }, // belly, throat, thigh offsets (metres, model frame)
     uBreath: { value: 0 }, // ribcage swell, metres
+    uSwallow: { value: new Vector4(0, 0, 0, 0) },
     uCall: { value: 0 }, // throat swell during a call, metres
     uBelly: { value: 0 }, // a full belly after a meal, metres
     uLegFlex: { value: new Vector4(0, 0, 0, 0) }, // bunching at the top of each leg (thigh L, R, upper arm L, R), metres
@@ -344,6 +370,7 @@ uniform vec3 uJig[3];
 uniform float uBreath;
 uniform float uBelly;
 uniform float uCall;
+uniform vec4 uSwallow;
 uniform vec4 uLegFlex;
 uniform vec4 uLegIdx;
 uniform float uInvUnit;
@@ -375,7 +402,12 @@ varying vec3 vLocal;`)
     // soft flesh lagging the body, the ribcage breathing, the muscle at the top of each leg bunching
     vec3 jn = normalize(objectNormal);
     vec3 jd = uJig[0] * aSoft.x + uJig[1] * aSoft.y + uJig[2] * aSoft.z + jn * (uBreath * aSoft.w + uBelly * aSoft.x);
-    jd += jn * (uCall * aNeck * (0.16 + 0.84 * aSoft.y));
+    float throat = uCall;
+    if (uSwallow.w > 0.0) {
+      float offset = dot(aBind.yz, uSwallow.xy) + uSwallow.z;
+      throat += uSwallow.w * (1.0 - smoothstep(0.0, 0.265, abs(offset)));
+    }
+    jd += jn * (throat * aNeck * (0.16 + 0.84 * aSoft.y));
     vec4 lw = vec4(0.0);
     for (int c = 0; c < 4; c++) {
       float bi = skinIndex[c], bw = skinWeight[c];
