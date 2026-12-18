@@ -1,7 +1,7 @@
 # Skyhold 2026 scripts
 
-The game lives in `games/2026-11-09/skyhold/` (plain ES modules, three.js vendored, every local import `?v=15` (1.11.0); bump them
-all together, plus the `modulepreload` list in `index.html` and the scripts' imports here). The design brief is in the
+The game lives in `games/2026-11-09/skyhold/` (plain ES modules, three.js vendored, each local import carries a `?v=` tag for its module; when a
+module changes, give it a new tag wherever it is imported and in the `modulepreload` list in `index.html`). The design brief is in the
 work folder `D:/Projects/.tmp/skyhold-work/DESIGN.md`.
 
 | Script | What it checks |
@@ -29,10 +29,16 @@ Page hooks (`window.__sh`): `tick(n, dt = 1/60, draw = true)`, `startDemo()`, `s
 Storage keys `sh.*`; boards `skyhold-2026[-easy|-hard|-nightmare]` and `skyhold-2026-endless[...]`.
 
 Title screen: GUNSHIPS and THE ENEMY beside the card (main.js `syncHangar`). `R.portraits(kinds, livery)` draws each
-gunship into a 320 x 180 picture (again only when the livery changes); `R.machinePictures(types)` and
-`R.carrierPictures(keys)` draw the 12 machines and 5 carriers once, one a step after the title shows
-(`__sh.enemyDrawn()` resolves when they are all in). Each model is lit in the main scene on a layer of its own that
-every light joins, so it reuses the compiled shaders; only the small tone pass is new (one extra program at boot).
+gunship into a 320 x 180 picture (again only when the livery changes); a click picks that ship (`pickShip`).
+`R.machinePictures(types)` and `R.carrierPictures(keys)` draw the machines and the 5 carriers once, one a step after
+the title shows (`__sh.enemyDrawn()` resolves when they are all in). The machine list is `ROSTER` in main.js: skimmer
+flocks are on it only while `SKIM.near` in config.js keeps any (they have been off since 1.14.0). THE ENEMY is a log:
+a machine counts as met once its NEW MACHINE card has shown, a carrier once it has arrived in a game of the pilot's own
+(`sh.seen.v1`, carriers as `boss:<key>`); the rest are silhouettes called ??? unless the MET / ALL switch
+(`settings.codex`) or `?unlockall` shows them. A click opens the enemy card (`openCodex('m:hive')` / `('c:0')`), whose
+picture is drawn at twice the size (`machinePictures(types, 2)`) and whose WATCH button starts
+`startPlaythrough(world, wave, machine)`. Each model is lit in the main scene on a layer of its own that every light
+joins, so it reuses the compiled shaders; only the small tone pass is new (one extra program at boot).
 
 How it is drawn: the sim is a flat band (x along the equator, wraps every 1600 m; y altitude 0-36 m). `render.js`
 wraps it round a sphere of radius C / 2pi, with the sun fixed in the world, so flying round goes from day to night.
