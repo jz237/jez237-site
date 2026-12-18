@@ -2,6 +2,7 @@
 // framing, and cheap proxies for obstructions. A raycast against the whole forest every
 // time a shot is proposed can easily cost more than the frame.
 import { Vector3, MathUtils, Box3 } from 'three';
+import { FlightFrame, flightRadius, silhouette } from './flight-frame.js';
 import { Horizon } from './horizon.js';
 import { groundY } from './soil.js';
 
@@ -44,6 +45,7 @@ export class FieldCamera {
     this.minRadius = rig.limits.minRadius;
     this.landmarks = new WeakMap();
     this.focus = new Vector3();
+    this.flight = new FlightFrame();
     this.leaves = mod.flora.viewClear;
     this.face = mod.flora.headClear;
     this.clearance = 0;
@@ -433,6 +435,7 @@ export class FieldCamera {
         this.bearing = dx * dx + dz * dz > 0.00013 ? Math.atan2(dx, dz) : d.heading;
         out.lerp(nose, headShots[d.sp.id][1]);
       } else this.bearing = d.heading;
+      if (d.sp.flyer && d.perch?.act?.kind === 'preen') this.bearing = d.heading;
       const m = this.meal;
       if (m?.owner === d) {
         const level = m.anchor.y;
@@ -445,18 +448,18 @@ export class FieldCamera {
       }
       return out;
     }
+    if (d.sp.flyer) return out.copy(silhouette(this, d).centre);
     out.copy(p);
-    if (!d.sp.flyer) {
-      out.y += d.height * (d.grow ?? 1) * 0.53;
-      if (d.headBone) {
-        d.headBone.getWorldPosition(temp);
-        out.lerp(temp, 0.14);
-      }
+    out.y += d.height * (d.grow ?? 1) * 0.53;
+    if (d.headBone) {
+      d.headBone.getWorldPosition(temp);
+      out.lerp(temp, 0.14);
     }
     return out;
   }
 
   radius(d) {
+    if (d.sp.flyer) return flightRadius(this, d);
     const cam = this.ctx.camera;
     const half = Math.tan((cam.fov * Math.PI) / 360);
     if (this.portrait && d.headBone) {
@@ -472,7 +475,7 @@ export class FieldCamera {
     }
     if (d.isNest && this.portrait) return Math.max(0.439, 0.323 / cam.aspect);
     if (d.isNest) return Math.max(0.9, Math.min(1.45, 0.52 / cam.aspect));
-    const width = d.sp.flyer ? Math.max(0.95, d.length * 2.35) : d.length * (d.grow ?? 1);
+    const width = d.length * (d.grow ?? 1);
     const height = d.height * (d.grow ?? 1);
     const portrait = cam.aspect < 0.72;
     // Use both axes. On a phone the narrow horizontal field limits the fit.
@@ -605,7 +608,7 @@ export class FieldCamera {
                 : d.parent
                   ? 0.92
                   : d.sp.flyer
-                    ? 1.51
+                    ? 1.245
                     : 1.27;
     const offsets = [
       1.1,
@@ -624,11 +627,14 @@ export class FieldCamera {
       0.3 - heading,
       -0.3 - heading,
     ];
-    const candidates = beak
-      ? [0.78, -0.78, 0.55, -0.55, 1, -1, 0.26, -0.26]
-      : this.portrait
-        ? [1.15, -1.15, 0.87, -0.87, 1.47, -1.47, 0.6, -0.6, 1.72, -1.72, 0.33, -0.33, 1.93, -1.93]
-        : offsets;
+    const candidates =
+      d.sp.flyer && !beak
+        ? [0.82, -0.82, 1.15, -1.15, 0.5, -0.5, 1.49, -1.49, 0, 2.12, -2.12, Math.PI]
+        : beak
+          ? [0.78, -0.78, 0.55, -0.55, 1, -1, 0.26, -0.26]
+          : this.portrait
+            ? [1.15, -1.15, 0.87, -0.87, 1.47, -1.47, 0.6, -0.6, 1.72, -1.72, 0.33, -0.33, 1.93, -1.93]
+            : offsets;
     // While Rook walks into the cave, every forward-facing shot would
     // have to look through its back wall. Keep the lens in the opening.
     if (this.atDen) {
@@ -663,7 +669,7 @@ export class FieldCamera {
           if (this.portrait && !d.isNest && !beak && !this.atDen && score < 6) score += this.background(from, d);
           score +=
             Math.abs(turn(theta, rig.theta)) * (first ? 0.44 : 1.15) +
-            Math.abs(Math.abs(turn(a, 0)) - (beak ? 0.78 : 1.24)) * (beak ? 2.5 : 1.1);
+            Math.abs(Math.abs(turn(a, 0)) - (d.sp.flyer ? 0.82 : 1.24)) * (d.sp.flyer ? 2.5 : 1.1);
           score += Math.abs(low - phi) * 2.1;
           if (this.portrait) {
             const sun = this.ctx.uniforms.uLightDir.value;
@@ -691,7 +697,8 @@ export class FieldCamera {
     }
     if (goal) {
       Object.assign(rig.goal, goal);
-      if (this.portrait) this.relativeAngle = turn(goal.theta, heading);
+      if (this.portrait || d.sp.flyer) this.relativeAngle = turn(goal.theta, heading);
+      if (d.sp.flyer) this.flight.reset(this, d);
     }
     this.intro = first ? 0.82 : 0;
     this.trackedSize = d.length;
@@ -772,24 +779,28 @@ export class FieldCamera {
         this.trackedSize = d.length;
       }
       if (!this.manual && !this.reduced && this.atDen !== this.atEntrance(d)) this.reframe();
-      if (this.portrait) {
+      if (d.sp.flyer) this.flight.update(this, d, dt);
+      else if (this.portrait) {
         // Follow translation quickly enough to keep a running animal framed.
         // Let the head turn independently within a dead band to avoid camera bob.
         const near = r.target.distanceToSquared(this.focus) < r.goal.radius * r.goal.radius * 0.24;
         r.target.lerp(this.focus, 1 - Math.exp(-(near ? 20 : 3) * dt));
         if (!this.manual && !this.reduced && !this.atDen) {
           const drift = turn(this.bearing + this.relativeAngle, r.goal.theta);
-          const band = d.sp.flyer ? 0.14 : 0.24;
+          const band = 0.24;
           const correction = drift - clamp(drift, -band, band);
           r.goal.theta += clamp(correction * 2.8, -1.24, 1.24) * dt;
         }
-      } else if (d.sp.flyer) {
-        r.target.lerp(this.focus, 1 - Math.exp(-13 * dt));
       }
       r.idle = 0;
       if (!this.manual && !this.reduced && (this.hold -= dt) <= 0) {
         this.hold = this.portrait ? 0.18 : 0.32;
-        const cost = this.frameCost(this.ctx.camera.position, d, this.focus, true);
+        // A preening bill deliberately meets its own hand. Test the eye
+        // separately so that contact cannot send the lens over the crest.
+        const cost =
+          d.sp.flyer && d.state === 'perch' && d.perch.act
+            ? this.obstruction(this.ctx.camera.position, this.landmarksOf(d).head, d, true)
+            : this.frameCost(this.ctx.camera.position, d, this.focus, true);
         this.obscured = cost >= 9 ? this.obscured + 1 : 0;
         if (this.obscured >= 3 || (this.obscured >= 2 && cost >= 22) || (this.atDen && cost >= 20)) {
           this.reframe();

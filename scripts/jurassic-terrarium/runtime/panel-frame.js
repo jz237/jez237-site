@@ -2,6 +2,7 @@
 // size when a name wraps, when a family grows or when a phone rotates.
 // Measure only on layout changes. A lens shift preserves the camera's
 // position and all the existing sight lines to the animal.
+import { silhouette } from './flight-frame.js';
 import { MathUtils, Vector3 } from 'three';
 
 const { clamp } = MathUtils;
@@ -44,9 +45,10 @@ export class PanelFrame {
     const below = r.left + r.width * 0.5 < w * 0.64 && r.bottom > h * 0.56;
     const margin = clamp(h * 0.076, 26, 85);
     const side = clamp(w * 0.066, 35, 96);
+    const flyer = d.sp.flyer && !controller.manual ? silhouette(controller, d) : null;
     const meal = controller.meal?.owner === d && controller.meal.blend > 0.04 ? controller.meal : null;
     // A docked panel well outside the action does not need lens shifts.
-    if (!meal && !below && r.left > w * 0.8 && !this.x && !this.y) return;
+    if (!meal && !flyer && !below && r.left > w * 0.8 && !this.x && !this.y) return;
     const top = Math.min(89, h * 0.14);
     const preferred = !guide.card.hidden && !guide.tab ? h * 0.5 - (top + r.top) * 0.5 : 0;
     const compact = !below && h <= 620 && w < 1060;
@@ -62,11 +64,14 @@ export class PanelFrame {
       y1 = Infinity,
       y2 = -Infinity;
     const count = hasNose ? 2 : 1;
-    for (let i = 0; i < count + (meal ? 1 : 0); i++) {
-      point.copy(i === count ? meal.anchor : i ? nose : head).applyMatrix4(cam.matrixWorldInverse);
+    const marks = flyer ? (controller.portrait ? flyer.face : flyer.n) : count + (meal ? 1 : 0);
+    let across = 0;
+    for (let i = 0; i < marks; i++) {
+      point.copy(flyer ? flyer.marks[i].v : i === count ? meal.anchor : i ? nose : head).applyMatrix4(cam.matrixWorldInverse);
       if (point.z >= -0.001) continue;
       const px = w * 0.5 - (point.x * f) / point.z,
         py = h * 0.5 + (point.y * f) / point.z;
+      if (flyer && py < r.bottom + margin * 1.48) across = Math.max(across, px);
       x1 = Math.min(x1, px);
       x2 = Math.max(x2, px);
       y1 = Math.min(y1, py);
@@ -87,7 +92,11 @@ export class PanelFrame {
       // On short landscape phones compose in the open half. Keep the
       // baseline independent of the head's vertical movement, or a
       // dipping beak would also pull the camera sideways.
-      dx = clamp(Math.max(room, x2 + side - r.left), 0, Math.max(0, Math.min(w * 0.47, x1 - side)));
+      // A raised wing can cross a card while the whole face is clear.
+      // Give the shot a quiet, consistent bias towards the open space.
+      const boundary = flyer && !compact ? across : x2;
+      const drift = flyer && !compact ? Math.min((w - r.left) * 0.19, w * 0.048) : room;
+      dx = clamp(Math.max(drift, boundary + side - r.left), 0, Math.max(0, Math.min(w * 0.47, x1 - side)));
       if (meal && !compact) {
         // Leave space above the hand and weather tools during a feed.
         const bottom = h - 79 - margin * 0.49;

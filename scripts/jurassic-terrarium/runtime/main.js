@@ -2895,10 +2895,16 @@ class Dinosaurs {
     (this._shake || (this._shake = [])).push({ x: t.x + Math.sin(ph) * 0.05, y: t.y0 + H * 0.85, z: t.z + Math.cos(ph) * 0.05, r: 0.08 + 0.12 * amount });
   }
 
+  // The camera can follow a flyer before either one decides to land.
+  // Share the same lazily indexed rock surfaces in both call orders.
+  ledgeHeight(x, z) {
+    this._ledgeHeight ??= ledges(this);
+    return this._ledgeHeight(x, z);
+  }
+
   perchSpots() {
     if (this._perches) return this._perches;
     const list = [];
-    this.ledgeHeight = ledges(this);
     const at = (x, z, kind) => {
       const y=this.ledgeHeight(x,z);
       if (y>.3) list.push({x,z,y:y+.005,kind});

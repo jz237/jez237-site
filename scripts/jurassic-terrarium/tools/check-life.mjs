@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 import { checkHatch } from './check-hatch.mjs';
 import { checkRoutes, checkPassing, checkYield } from './check-routes.mjs';
 import { checkMeals } from './check-meal.mjs';
+import { checkFlightFrame } from './check-flight-frame.mjs';
 import { checkVisits } from './check-visits.mjs';
 import { existsSync } from 'node:fs';
 import { extname, join, sep } from 'node:path';
@@ -1069,6 +1070,10 @@ try {
   assert.ok(visits.bow?.touched > 8 && visits.bow.clearance > 0.28, JSON.stringify(visits));
   assert.ok(visits.spar?.recoil > 0.045 && visits.spar.windup < 0.02, JSON.stringify(visits));
   console.log('Calf contact, parent reach, sparring distance and recoil passed.', visits);
+  const framing = await page.evaluate(checkFlightFrame);
+  assert.ok(framing.manual && framing.wide > 90 && framing.near > 82 && framing.air > 30, JSON.stringify(framing));
+  assert.ok(framing.peak < 1 && !framing.held && !framing.lost, JSON.stringify(framing));
+  console.log('Landing, preening, launch and manual framing passed.', framing);
   await page.goto(origin + '/?paused&view=valley&quality=low&hatch=12&seed=91');
   await ready();
   const routes = await page.evaluate(checkRoutes);
