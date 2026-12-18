@@ -112,6 +112,9 @@ export class FieldCamera {
         rig.goal.phi = rig.phi + clamp(elevation - rig.phi, -vertical, vertical);
         this.intro = Math.max(0, this.intro - dt);
       }
+      // The base shake uses a fresh random sample per frame and decays
+      // in simulation time. A paused footfall must not vibrate forever.
+      if (dt===0)rig.shakeAmount=0;
       update(dt);
       if (paced) {
         rig.goal.theta = closer(goal, rig.theta);

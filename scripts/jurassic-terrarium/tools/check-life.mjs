@@ -170,6 +170,40 @@ try {
   });
   assert.ok(landmarks.maxError < 0.0001, 'snout must agree with the rendered skeleton ' + JSON.stringify(landmarks));
   assert.ok(landmarks.maxOffset < 0.95, 'flying subject left the frame ' + JSON.stringify(landmarks));
+  const packed = await page.evaluate(async () => {
+    const m = window.__dinos,
+      c = m.ctx,
+      r = c.cameraRig;
+    r.shake(0.18);
+    r.update(0);
+    const p = c.camera.position.clone();
+    r.update(0);
+    const stable = c.camera.position.distanceToSquared(p) === 0 && !r.shakeAmount;
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    let drawn = 0,
+      all = 0,
+      broken = 0;
+    for (const b of m.drawBatches) {
+      if (b.active || b.streams.some((s) => s.owner[s.key] !== s.src)) broken++;
+      if (!b.mesh.visible || !b.available) continue;
+      drawn += b.front;
+      all += b.available;
+      if (b.mesh.count !== b.available || b.front > b.available) broken++;
+      const unique = new Set();
+      for (let i = 0; i < b.front; i++) {
+        const n = b.order[i];
+        if (n >= b.available || unique.has(n)) broken++;
+        unique.add(n);
+        for (const s of b.streams) {
+          const k = s.src.itemSize;
+          for (let j = 0; j < k; j++) if (s.src.array[n * k + j] !== s.packed.array[i * k + j]) broken++;
+        }
+      }
+    }
+    return { stable, drawn, all, broken };
+  });
+  assert.ok(packed.stable && packed.all > 400 && packed.drawn < packed.all && !packed.broken, JSON.stringify(packed));
+  console.log('Still camera and visible plant positions, colours and bending passed.', packed);
   await page.getByRole('button', { name: 'Full body' }).click();
   await page.getByRole('button', { name: 'Stop following' }).click();
   await jump(-6);

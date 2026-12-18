@@ -7,6 +7,7 @@ import { depthLight } from './light-depth.js';
 import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
 import { altitude, alongArc, clearDescent, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
+import { installVisibility } from './visibility.js';
 import { bindSkin, updateDetail } from './detail.js';
 // Jurassic Terrarium: the dinosaur module for Weatherglass.
 //
@@ -2739,6 +2740,7 @@ class Dinosaurs {
     const ready = SPECIES.filter(sp=>sp.ready);
     const opening=ready.filter(sp=>sp.id==='triceratops'||sp.id==='trex').map(safeLoad);
     await this.flora.load().catch(e=>console.warn('[flora] load failed',e));
+    this.drawBatches = installVisibility(this);
     this.atmosphere = params.get('air') === '0' ? null : new Atmosphere(this.ctx,this);
     const shaders=Promise.all([this.landscapeReady,warm()]);
     const depths=new Group();
