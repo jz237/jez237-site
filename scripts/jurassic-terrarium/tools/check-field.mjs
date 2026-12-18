@@ -89,7 +89,10 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
     MeshoptDecoder.decodeVertexBuffer(weights,meta.n,8,data.subarray(head,head+meta.bytes));
     MeshoptDecoder.decodeIndexBuffer(new Uint8Array(idx.buffer),meta.lod,4,data.subarray(head+meta.bytes));
     assert.ok(idx.every(i=>i<meta.n));
-    if(id!=='pteranodon') await checkStance(b,id);
+    if(id!=='pteranodon') {
+      const clips=JSON.parse(readFileSync(join(dir,'models',id+'.json'),'utf8')).clips;
+      await checkStance(b,id,clips,sub ? 1/30 : 1/60);
+    }
     if(id==='triceratops') await checkGrowth(b,meta.params,idx);
     assert.ok(meta.params.dripIdx.every(i=>i>=0&&i<meta.n));
     const { nostrils, nosIdx }=meta.params;
@@ -101,4 +104,4 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
   }
 }
 assert.ok(compact<bytes*.25);
-console.log('Runtime version, terrain seams, growth, foot placement, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});
+console.log('Runtime version, terrain seams, growth, foot placement, stride transitions, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});

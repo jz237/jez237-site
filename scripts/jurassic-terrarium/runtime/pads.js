@@ -39,10 +39,20 @@ export function measurePad(leg, mesh, scale) {
       }
     }
   }
+  // Keep a second, bone-local copy for swing. A long heel follows the
+  // metatarsus while the toe rolls away from it during push-off.
+  const heel = [],
+    tips = [];
+  const base = leg.c.getWorldPosition(new Vector3()),
+    end = leg.contact.getWorldPosition(new Vector3());
+  const back = leg.c.getWorldQuaternion(new Quaternion()).invert();
+  const front = leg.contact.getWorldQuaternion(new Quaternion()).invert();
   const points = [];
   for (const id of new Set(probes.map((p) => p.id))) {
     if (id < 0) continue;
     const v = new Vector3().fromBufferAttribute(attrs.aBind, id).multiplyScalar(scale);
+    if (attrs.skinIndex.getX(id) === a) heel.push(v.clone().sub(base).applyQuaternion(back));
+    else tips.push(v.clone().sub(end).applyQuaternion(front));
     v.x -= leg.neutral.x;
     v.z -= leg.neutral.z;
     points.push(v);
@@ -57,6 +67,8 @@ export function measurePad(leg, mesh, scale) {
   if (Math.min(width, length) < 1e-5) return;
   return {
     points,
+    heel,
+    tips,
     x: (x1 + x0) * 0.5,
     z: (z1 + z0) * 0.5,
     width,
@@ -137,16 +149,8 @@ export function seatPad(leg, T, contact, height, ratio, H, weight) {
     sz = z + ratio * (F.z * pad.z - F.x * pad.x);
   const w = pad.width * 0.44 * ratio,
     l = pad.length * 0.44 * ratio;
-  const side = clamp(
-    (T.height(sx + F.z * w, sz - F.x * w) - T.height(sx - F.z * w, sz + F.x * w)) / (2 * w),
-    -0.5,
-    0.5,
-  );
-  const fore = clamp(
-    (T.height(sx + F.x * l, sz + F.z * l) - T.height(sx - F.x * l, sz - F.z * l)) / (2 * l),
-    -0.56,
-    0.56,
-  );
+  const side = clamp((T.height(sx + F.z * w, sz - F.x * w) - T.height(sx - F.z * w, sz + F.x * w)) / (2 * w), -0.5, 0.5);
+  const fore = clamp((T.height(sx + F.x * l, sz + F.z * l) - T.height(sx - F.x * l, sz - F.z * l)) / (2 * l), -0.56, 0.56);
   N.set(-F.z * side - F.x * fore, 1, F.x * side - F.z * fore).normalize();
   U.set(0, 1, 0).applyQuaternion(pose);
   change.setFromUnitVectors(U, N);
@@ -176,4 +180,24 @@ export function seatPad(leg, T, contact, height, ratio, H, weight) {
     offset.add(P.copy(D).applyQuaternion(pad.tilt)).sub(D);
   }
   return offset;
+}
+
+// Minimum ankle offset for all the supporting points after toe roll.
+// Sample the actual slope along the swing, including the forward claw.
+function clearance(points, bone, offset, leg, ratio, T) {
+  let floor = -Infinity;
+  if (!points.length) return floor;
+  bone.getWorldQuaternion(pose).premultiply(leg.pad.tilt);
+  for (const p of points) {
+    P.copy(p).multiplyScalar(ratio).applyQuaternion(pose).add(offset);
+    floor = Math.max(floor, T.height(P.x + leg.cx, P.z + leg.cz) - P.y);
+  }
+  return floor;
+}
+export function swingFloor(leg, T, ratio) {
+  leg.c.getWorldPosition(D);
+  const heel = clearance(leg.pad.heel, leg.c, D, leg, ratio, T);
+  if (!leg.pad.tips.length) return heel;
+  leg.contact.getWorldPosition(F).sub(D).applyQuaternion(leg.pad.tilt).add(D);
+  return Math.max(heel, clearance(leg.pad.tips, leg.contact, F, leg, ratio, T));
 }

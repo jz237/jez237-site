@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { AnimationMixer, BufferAttribute, Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { checkSteps } from './check-steps.mjs';
 import { Feet } from '../runtime/feet.js';
 
-export async function checkStance(bytes, id) {
+export async function checkStance(bytes, id, clips, dt) {
   globalThis.self = globalThis;
   globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -47,6 +48,7 @@ export async function checkStance(bytes, id) {
     assert.ok(vs.length > 10);
     return vs;
   });
+  checkSteps({ model, root, field, skin, ids, mixer, animations, id, clips, dt });
   for (const size of id === 'triceratops' ? [1, 0.14, 0.37] : [1]) {
     model.scale.setScalar(size * scale);
     for (const [sx, sz, yaw] of [

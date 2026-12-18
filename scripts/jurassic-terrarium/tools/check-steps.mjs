@@ -1,0 +1,145 @@
+// Keep the same gait through a winding climb, direction reversals and a
+// sideways nudge. Check actual soles, including the unlocked swing. Looking
+// only at the ankle misses a long toe sweeping through the ground.
+import assert from 'node:assert/strict';
+import { Vector3 } from 'three';
+import { Feet } from '../runtime/feet.js';
+
+export function checkSteps({ model, root, field, skin, ids, mixer, animations, id, clips, dt }) {
+  const v = new Vector3(),
+    feet = new Feet(model, root, field, { skin });
+  feet.breathT = 0.42;
+  const home = skin.skeleton.bones.map((b) => ({ b, q: b.quaternion.clone(), s: b.scale.clone() }));
+  const copy = (pose, save = false) => {
+    for (const { b, q, s } of pose) {
+      if (save) {
+        q.copy(b.quaternion);
+        s.copy(b.scale);
+      } else {
+        b.quaternion.copy(q);
+        b.scale.copy(s);
+      }
+    }
+  };
+  const animated = home.map(({ b, q, s }) => ({ b, q: q.clone(), s: s.clone() }));
+  const anchors = feet.legs.map(() => ({ p: new Vector3(), spot: new Vector3() }));
+  let x = 0,
+    z = 0,
+    h = 0;
+  let buried = 0,
+    air = 0,
+    travel = 0,
+    moved = 0,
+    held = 0,
+    swings = 0,
+    unsupported = 0,
+    n = 0,
+    steps = 0;
+  const H = feet.hipH;
+  const prints = new Set();
+  feet.onPlant = (p, running, leg, bearing) => {
+    assert.ok(Number.isFinite(bearing) && leg.lockW >= 0.9 && leg.down);
+    assert.ok(!prints.has(leg.lock));
+    prints.add(leg.lock);
+    assert.equal(p.y, field.height(p.x, p.z));
+    let left = Infinity,
+      right = -Infinity,
+      rear = Infinity,
+      tip = -Infinity;
+    for (const i of ids[feet.legs.indexOf(leg)]) {
+      skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld).sub(p);
+      left = Math.min(left, v.x);
+      right = Math.max(right, v.x);
+      rear = Math.min(rear, v.z);
+      tip = Math.max(tip, v.z);
+    }
+    assert.ok(left < 0 && right > 0 && rear < 0 && tip > 0, 'Print must be inside the skinned sole bounds');
+  };
+  for (const [name, angle, sx, sz, sec] of [
+    ['walk', 1.32, 0, 0, 4],
+    ['run', 1.57, 0, 0, 4],
+    ['walk', -0.49, 0.12, -0.19, 4],
+    ['run', -1.1, -0.12, 0.16, 4],
+    ['idle', 0, -0.12, 0.16, 3],
+  ]) {
+    copy(animated);
+    mixer.stopAllAction();
+    const action = mixer
+      .clipAction(animations.find((a) => a.name === name))
+      .reset()
+      .play();
+    const pace = name === 'idle' ? 0 : clips[name].speed * model.scale.x;
+    field.sx = sx;
+    field.sz = sz;
+    for (let i = 0; i < Math.round(sec / dt); i++) {
+      const t = i * dt;
+      const turn = Math.max(-1.9, Math.min(1.9, angle * (1.5 * Math.sin(t * 4.8 + 0.2) + 0.87 * Math.sin(t * 1.28 - 0.76))));
+      const rate = (1 + 0.18 * Math.sin(0.82 * t + 0.13)) * (1 - 0.215 * Math.abs(turn));
+      const speed = pace * rate;
+      action.timeScale = Math.max(0.64, rate);
+      h += dt * turn;
+      x += dt * Math.sin(h) * speed;
+      z += dt * Math.cos(h) * speed;
+      if (name === 'idle' && t < 1.29) x += 0.38 * H * dt;
+      root.position.set(x, field.height(x, z), z);
+      const grade = sx * Math.sin(h) + sz * Math.cos(h);
+      root.rotation.set(-Math.atan(grade) * (id === 'trex' ? 0.29 : 0.74), h, 0, 'YXZ');
+      copy(animated);
+      mixer.update(dt);
+      copy(animated, true);
+      feet.update(dt, {
+        plant: true,
+        moving: !!speed,
+        speed,
+        turning: turn,
+        running: name === 'run',
+        phase: pace ? action.time / action.getClip().duration : undefined,
+      });
+      root.updateMatrixWorld(true);
+      let support = 0;
+      feet.legs.forEach((l, j) => {
+        const a = anchors[j];
+        l.contact.getWorldPosition(v);
+        if (t > 0.24) travel = Math.max(travel, a.p.distanceTo(v) / (H * dt));
+        a.p.copy(v);
+        if (t < 0.24) return;
+        let gap = Infinity;
+        for (const k of ids[j]) {
+          skin.getVertexPosition(k, v).applyMatrix4(skin.matrixWorld);
+          gap = Math.min(gap, (v.y - field.height(v.x, v.z)) / H);
+        }
+        assert.ok(Number.isFinite(gap));
+        if (gap < -0.037) buried++;
+        if (!l.down && gap > 0.04) swings++;
+        if (l.lock && l.down && l.lockW > 0.91) {
+          support++;
+          held++;
+          if (gap > 0.035) air++;
+          if (a.anchor !== l.lock) {
+            a.anchor = l.lock;
+            a.spot.copy(a.p);
+            if (name === 'idle') steps++;
+          }
+          if (Math.hypot(a.p.x - a.spot.x, a.p.z - a.spot.z) > 0.06 * H) moved++;
+        }
+      });
+      if (t >= 0.24) {
+        n++;
+        if (!support) unsupported++;
+      }
+    }
+  }
+  mixer.stopAllAction();
+  copy(home);
+  root.position.set(0, 0, 0);
+  root.rotation.set(0, 0, 0, 'YXZ');
+  root.updateMatrixWorld(true);
+  const detail = JSON.stringify({ id, dt, travel, buried, air, moved, held, swings, unsupported, n, steps });
+  // Distances use hip height and travel is per second. Require real
+  // swings and firm supports so a frozen leg cannot pass by staying put.
+  assert.ok(prints.size > 10, detail);
+  assert.ok(travel < 9 && swings > 0.35 * n && held > 0.85 * n, detail);
+  assert.ok(!buried && !air && !moved, detail);
+  assert.ok(unsupported / n < (id === 'trex' ? 0.09 : 0.04), detail);
+  assert.ok(steps >= feet.legs.length && steps <= 2 * feet.legs.length, detail);
+}

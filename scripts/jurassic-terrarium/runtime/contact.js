@@ -352,7 +352,7 @@ export class Contact {
     const soft = Math.max(nearWater, (w.groundWetness || 0) * 0.9, onPath,(this.ctx.modules.life?.env?.wet||0)*.88);
     const h=groundY(this.ctx,p.x,p.z);
     if(inWater||soft<.3||this.mod.footing.height(p.x,p.z)>h+.015||T.slope(p.x,p.z)>.32)return;
-    const fore=leg?.knee<0,side=leg?.side||0;
+    const fore=leg?.knee<0;
     const kind=d.sp.predator?0:(d.sp.tooBig?5:d.sp.id==='stegosaurus'?3:1)+(fore?1:0);
     // Shifting weight while standing should deepen one print, not lay a
     // carpet of identical overlapping impressions on top of it.
@@ -365,7 +365,7 @@ export class Contact {
     const size=Math.max(.021,d.length*d.grow*(d.sp.tooBig?.046:d.sp.predator?.077:.072))*(fore?.78:1);
     // heavier animals press deeper; mud by the water seeps a little water into the print at once
     const depth=Math.min(1,soft+.12)*Math.min(1,.57+.30*d.feet.weight+(running?.16:0));
-    const f={x:p.x,z:p.z,y:onPath?.008:.0024,rot:heading+side*(fore?.19:.072)+.044*(Math.random()-.5),size,age:0,life:360+Math.random()*240,depth,kind,fill:nearWater>.6?.18:0};
+    const f={x:p.x,z:p.z,y:onPath?.008:.0024,rot:heading,size,age:0,life:360+Math.random()*240,depth,kind,fill:nearWater>.6?.18:0};
     if(leg)leg.mark=f;
     this.printList[i]=f;
     this.prints.im.count=Math.max(this.prints.im.count,i+1);
