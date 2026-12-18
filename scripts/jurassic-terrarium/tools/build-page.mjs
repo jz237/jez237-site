@@ -7,6 +7,7 @@
 //   - hold the loading veil until the dinosaurs have loaded (window.__wgHold),
 //   - load dinos.js after the main bundle.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { groundMaterials } from './ground.mjs';
 import { terrainWorker } from './terrain-worker.mjs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
@@ -94,20 +95,7 @@ const PATHS = [
 ];
 const PATH_HALF = 0.09;
 patch('h=(w,y,_,M,A)=>!(!a(w,y,M)||', 'h=(w,y,_,M,A)=>!(!a(w,y,M)||window.__jtDenAt&&window.__jtDenAt(w,y,M)||window.__jtPathAt&&window.__jtPathAt(w,y,M*.5)||', 'no trees in the den');
-// Jurassic rock: the concept's mountains are dark volcanic stone thick with moss on every ledge and
-// upward face (moss rule after the reptile terrarium's rocks), not pale alpine limestone
-patch(
-  `    ao = mix(1.0, rAO, rockM);
-  }`,
-  `    ao = mix(1.0, rAO, rockM);
-    float jMoss = smoothstep(0.5, 0.72, smoothstep(0.2, 0.8, nG.y) * 0.75 + (n3 * 0.6 + nC * 0.4) * 0.55);
-    vec3 jDark = rock * vec3(0.5, 0.48, 0.45);
-    vec3 jMossC = mix(vec3(0.1, 0.16, 0.045), vec3(0.2, 0.28, 0.08), nD) * (0.8 + 0.4 * nC);
-    col = mix(col, mix(jDark, jMossC, jMoss), rockM);
-    rough = mix(rough, mix(0.84, 0.96, jMoss), rockM);
-  }`,
-  'mossy dark rock',
-);
+groundMaterials(patch);
 // Tiered cascades, as in the concept: below the waterfall's plunge pool the river no longer slides
 // gently to the lake; it steps down in three short cascades between calm pools, the last dropping into
 // the front pool. Each spline segment eases in and out, so a short, steep segment between long, flat
@@ -117,16 +105,6 @@ patch(
   'In=[{x:-1.8,z:-2.35,y:2.2},{x:-1.55,z:-1.72,y:2.02},{x:-1.35,z:-1.22,y:.98},{x:-1.12,z:-.98,y:.95},{x:-.95,z:-.78,y:.7},' +
     '{x:-.45,z:-.2,y:.64},{x:-.28,z:0,y:.42},{x:.45,z:.62,y:.36},{x:.62,z:.78,y:.17},{x:1.5,z:1.5,y:.12},{x:2.15,z:2.1,y:.06}]',
   'tiered cascades',
-);
-// the scattered boulders too: dark basalt with moss on their tops, as in the concept's jungle floor
-patch(
-  `TRock tR = rockSurface(vRPos, normalize(vRNrm), vRLoc, vRock, vRock2);
-        diffuseColor.rgb = tR.albedo;`,
-  `TRock tR = rockSurface(vRPos, normalize(vRNrm), vRLoc, vRock, vRock2);
-        float jrMoss = smoothstep(0.45, 0.7, smoothstep(0.1, 0.75, tR.n.y) * 0.75 + wgNoise(vRPos.xz * 9.0 + vRLoc.y * 3.0) * 0.55);
-        vec3 jrMossC = mix(vec3(0.1, 0.16, 0.045), vec3(0.2, 0.28, 0.08), wgNoise(vRPos.xz * 31.0));
-        diffuseColor.rgb = mix(tR.albedo * vec3(0.55, 0.53, 0.5), jrMossC, jrMoss);`,
-  'mossy boulders',
 );
 // A warm, humid Mesozoic jungle: spring and autumn are tropical (winter keeps its snow), and the case
 // opens in early summer, so Weatherglass's own fireflies, butterflies and insects come out

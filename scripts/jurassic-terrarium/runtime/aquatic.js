@@ -1,3 +1,4 @@
+import { stoneSurface } from './stone.js';
 // The front pool and its shore, after the reptile terrarium's basin:
 //   - eelgrass: clumps of long ribbon blades rooted on the pool bed, leaning in the current and
 //     streaming in a slow travelling wave, all in one merged mesh swayed in the vertex shader;
@@ -21,6 +22,17 @@ const CASCADES = [
   { lip: { x: -0.45, z: -0.2 }, foot: { x: -0.28, z: 0, y: 0.42 } },
   { lip: { x: 0.45, z: 0.62 }, foot: { x: 0.62, z: 0.78, y: 0.17 } },
 ];
+
+// Keep the sheet of each fall free of channel stones. Otherwise a block
+// embedded in the carved bank can read as a floating stone through the water.
+export function underFall(x,z,r=0){
+  for(const {lip,foot} of CASCADES) {
+    const dx=foot.x-lip.x,dz=foot.z-lip.z;
+    const t=Math.max(0,Math.min(1,((x-lip.x)*dx+(z-lip.z)*dz)/(dx*dx+dz*dz)));
+    if(Math.hypot(x-lip.x-dx*t,z-lip.z-dz*t)<.245+r*.88)return true;
+  }
+  return false;
+}
 
 function hash3(x, y, z) {
   const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
@@ -199,6 +211,8 @@ export class Aquatic {
     const bedSpots = this.pick(bed, [24, 40, 56][Math.min(2, tier)] ?? 40, 0.09);
     const wetMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
     const dryMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+    stoneSurface(wetMat,this.ctx);
+    stoneSurface(dryMat,this.ctx);
     const place = (spots, mossy, wet, size, sink, obstacle) => {
       const groups = Array.from({ length: variants }, () => []);
       spots.forEach((s, i) => groups[i % variants].push(s));
@@ -238,14 +252,15 @@ export class Aquatic {
       const px = -dz, pz = dx;
       for (const side of [1, -1]) {
         for (const [at, off, r] of [[0, 0.2, 0.085], [0.15, 0.25, 0.06], [1, 0.24, 0.07], [-0.25, 0.27, 0.055]]) {
-          const x = c.lip.x + dx * l * at + px * side * (off + rand() * 0.04);
-          const z = c.lip.z + dz * l * at + pz * side * (off + rand() * 0.04);
+          const x = c.lip.x + dx * l * at + px * side * (off + .063 + rand() * 0.04);
+          const z = c.lip.z + dz * l * at + pz * side * (off + .063 + rand() * 0.04);
           spots.push({ x, z, h: T.height(x, z), r: r * (0.8 + rand() * 0.45) });
         }
       }
     }
     const M = new Matrix4(), q = new Quaternion(), e = new Euler(), sc = new Vector3(), p = new Vector3();
     const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
+    stoneSurface(mat,this.ctx);
     const mesh = new InstancedMesh(rockGeometry(5.3, true, false), mat, spots.length);
     mesh.name = 'aquatic-cascade-rocks';
     mesh.castShadow = mesh.receiveShadow = true;

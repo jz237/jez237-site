@@ -1,3 +1,4 @@
+import { stoneSurface } from './stone.js';
 import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
 import { Ecology } from './ecology.js';
 import { Family } from './family.js';
@@ -299,9 +300,9 @@ class Dino {
     this.feet = new Feet(this.model, this.root, mod.footing);
     // heavier animals land harder; footfalls of the big ones raise dust and (close to the camera) a tremor
     this.feet.weight = Math.min(1.7, Math.max(0.35, Math.sqrt(this.length / 1.5)));
-    this.feet.onPlant = (p, running) => {
+    this.feet.onPlant = (p, running, leg) => {
       if (this._jig) this._jig.kick += (running ? 9 : 5) * this.feet.weight; // the flesh drops as the foot lands
-      mod.contact?.footprint(this, p, this.heading, !this.sp.predator);
+      mod.contact?.footprint(this, p, this.heading, leg, running);
       if((this._lastStep??-1)+.095<(mod.clock||0)){
         this._lastStep=mod.clock;
         mod.voice.play('step',p,this.stepSize*(running?1.3:1)*this.grow,mod.surfaceAt(p.x,p.z));
@@ -2746,6 +2747,7 @@ class Dinosaurs {
           if (o.isMesh) {
             o.castShadow = true;
             o.receiveShadow = true;
+            stoneSurface(o.material,this.ctx,{cave:true});
           }
         });
         m.name = 'den';

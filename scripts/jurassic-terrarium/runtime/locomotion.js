@@ -251,7 +251,7 @@ export function groundContacts(mod) {
     cells = new Map(),
     blocks = [];
   const key = (x, z) => Math.floor(x * 4) + 256 * Math.floor(z * 4);
-  for (const rock of [...(mod.ctx.modules.terrain?.rocks || []), ...(mod.rocks?.stones || [])]) {
+  for (const rock of [...(mod.ctx.modules.terrain?.rocks || []), ...(mod.rocks?.stones || []), ...(mod.paths?.stones || [])]) {
     const { x, z, r, top } = rock;
     const base = T.height(x, z);
     if (!(top > base + 0.016) || r < 0.043) continue;

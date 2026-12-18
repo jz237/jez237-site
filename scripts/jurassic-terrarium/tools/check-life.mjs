@@ -12,10 +12,7 @@ const root = fileURLToPath(new URL('../../../demos/jurassic-terrarium/', import.
 const browser = await chromium.launch({
   channel: channel > -1 ? process.argv[channel + 1] : undefined,
   headless: true,
-  args:
-    process.platform === 'win32'
-      ? ['--enable-gpu', '--use-angle=d3d11']
-      : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: process.platform === 'win32' ? ['--enable-gpu', '--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({
   viewport: phone ? { width: 390, height: 844 } : { width: 1400, height: 820 },
@@ -77,9 +74,7 @@ try {
     const m = window.__dinos;
     if (m.dinos.some((d) => d.skinU.uColour.value.w !== 0 || d.skinU.uLegFlex.value.w !== 0)) return false;
     const pose = () =>
-      m.dinos.flatMap((d) =>
-        [d.root, ...d.skinMesh.skeleton.bones].flatMap((b) => [...b.position, ...b.quaternion, ...b.scale]),
-      );
+      m.dinos.flatMap((d) => [d.root, ...d.skinMesh.skeleton.bones].flatMap((b) => [...b.position, ...b.quaternion, ...b.scale]));
     m.update(1 / 30);
     const solved = pose();
     for (let i = 0; i < 6; i++) m.update(0);
@@ -310,6 +305,42 @@ try {
   });
   for (const [code, n] of Object.entries(drinking)) assert.ok(n >= 10, code + ' muzzle missed the water ' + n);
   console.log('Forward-facing mouth contact at the waterline passed.', drinking);
+  // A new print should follow a species and limb all the way into the
+  // instanced atlas, fill with rain, then clear without leaving a ghost.
+  const tracks = await page.evaluate(() => {
+    const m = window.__dinos,
+      c = m.contact,
+      T = m.ctx.terrain;
+    const path = window.__jtPathLines[0].filter(
+      ([x, z]) =>
+        T.slope(x, z) < 0.25 && T.riverMask(x, z) < 0.3 && T.lakeMask(x, z) < 0.3 && m.footing.height(x, z) <= T.height(x, z) + 0.01,
+    );
+    const ids = [],
+      indices = [];
+    for (const id of ['trex', 'triceratops', 'stegosaurus', 'brachiosaurus']) {
+      const d = m.walkers.find((o) => o.sp.id === id && !o.parent);
+      for (const leg of d.feet.legs.filter((l) => l.side > 0)) {
+        const [x, z] = path[Math.floor((path.length * (ids.length + 0.5)) / 7)];
+        const i = c.printNext;
+        leg.mark = null;
+        c.footprint(d, { x, z }, Math.PI, leg, true);
+        ids.push(leg.mark?.kind);
+        indices.push(i);
+      }
+    }
+    c.update(0.55);
+    const live = indices.every((i) => c.prints.attr.array[i * 4] > 0);
+    const life = m.ctx.modules.life.env,
+      old = life.rain;
+    life.rain = 0.8;
+    c.update(5);
+    const wet = indices.every((i) => c.prints.attr.array[i * 4 + 3] > 0.08);
+    life.rain = old;
+    c.update(610);
+    return { ids, live, wet, gone: indices.every((i) => !c.printList[i] && !c.prints.attr.array[i * 4]) };
+  });
+  assert.deepEqual(tracks, { ids: [0, 1, 2, 3, 4, 5, 6], live: true, wet: true, gone: true });
+  console.log('All seven track shapes, rain fill and erosion passed.');
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

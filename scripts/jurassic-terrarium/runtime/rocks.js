@@ -8,6 +8,8 @@ import {
   Euler, Color, PointLight, Mesh, SphereGeometry, MeshBasicMaterial, AdditiveBlending, Points, BufferGeometry,
   ShaderMaterial,
 } from 'three';
+import { underFall } from './aquatic.js';
+import { stoneSurface } from './stone.js';
 import { guardMaterial } from './safety.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -18,41 +20,46 @@ function hash(x, y, z) {
   return s - Math.floor(s);
 }
 
-// a faceted, lumpy boulder with moss on its upper faces (vertex colours, linear)
-export function boulderGeometry(seed, detail, { flat = 0.88, moss = 1 } = {}) {
-  let g = new IcosahedronGeometry(1, detail);
+// Break a block along tilted planes of weakness. Keep a rounded bevel on
+// the edges and small chips in the corners. The upper cut is broad and
+// flat enough to support the fliers and a foot on the stepping stones.
+export function boulderGeometry(seed, detail, {flat=.88,moss=1,block=false}={}){
+  let g=new IcosahedronGeometry(1,detail);
   g.deleteAttribute('normal');
   g.deleteAttribute('uv');
-  g = mergeVertices(g); // shared vertices: smooth, rounded stone rather than low-poly facets
-  const p = g.attributes.position, v = new Vector3();
-  const lump = (x, y, z) =>
-    0.2 * Math.sin(x * 1.7 + seed) * Math.cos(z * 1.3 - seed * 0.7) + 0.1 * Math.sin(y * 2.9 + x * 1.1 + seed * 1.9) +
-    0.05 * Math.sin(z * 5.3 + y * 4.1 + seed * 2.7) + 0.025 * Math.sin(x * 11 + z * 9 + seed) + 0.012 * Math.sin(x * 23 - y * 19 + seed);
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    v.multiplyScalar(1 + lump(v.x, v.y, v.z));
-    v.y *= flat;
-    if (v.y < -0.5) v.y = -0.5 + (v.y + 0.5) * 0.5;
-    p.setXYZ(i, v.x, v.y, v.z);
+  g=mergeVertices(g);
+  const p=g.attributes.position, v=new Vector3(), colours=new Float32Array(p.count*3);
+  const cuts=[];
+  const stone=hash(seed,2,11);
+  const corner=block?.91:.6;
+  const bias=block?.068:.14;
+  for(let k=0;k<7;k++){
+    const a=k*Math.PI/3.5+seed;
+    const h=(hash(seed,k,5)-.44)*.59;
+    const depth=.76+hash(k,3,seed)*.32;
+    cuts.push({x:Math.cos(a),z:Math.sin(a),y:h,d:depth});
   }
+  for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i);
+    const {x,y,z}=v;
+    const ceiling=y+bias*(Math.sin(seed*1.7)*x+Math.cos(seed)*z);
+    const radius=1.06+.065*Math.sin(seed+2.5*x+z)*Math.sin(1.6*z-3.2*y);
+    let plane=Math.max(ceiling/(.8+stone*.11),-ceiling/.77);
+    for(const cut of cuts)plane=Math.max(plane,(x*cut.x+y*cut.y+z*cut.z)/cut.d);
+    const edge=1/Math.max(.71,plane);
+    const shard=radius*(1-corner)+Math.min(radius*1.21,edge)*corner;
+    const chip=Math.sin(x*9.1+z*4+seed)*Math.sin(y*8.1-z*2.9+seed*4);
+    const notch=Math.pow(Math.max(0,Math.cos(y*11+z*1.4+seed)),8);
+    const scale=shard*(1+.033*chip-.054*notch);
+    const a=block?1.16:1,b=block?.86:1;
+    p.setXYZ(i,x*scale*a+y*.066,(y*scale+.016*chip)*flat,z*scale*b);
+    // A restrained per-block tint. The fragment shader supplies the fine
+    // stone grain and moss, including on triangles bigger than one leaf.
+    const tone=.24+.32*stone+.08*chip-.11*notch;
+    colours.set([tone+.045,tone+.045*moss,tone-.052],i*3);
+  }
+  g.setAttribute('color',new BufferAttribute(colours,3));
   g.computeVertexNormals();
-  const n = g.attributes.normal, col = new Float32Array(p.count * 3), c = new Color();
-  const rockA = new Color(0x837e72).convertSRGBToLinear(), rockB = new Color(0xb2aa98).convertSRGBToLinear();
-  const mossA = new Color(0x4a6a28).convertSRGBToLinear(), mossB = new Color(0x7e9e3c).convertSRGBToLinear();
-  const crack = new Color(0x34302a).convertSRGBToLinear();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const ny = n.getY(i), f = hash(Math.round(v.x * 6), Math.round(v.y * 6), Math.round(v.z * 6) + seed);
-    const noise = 0.5 + 0.5 * Math.sin(v.x * 3.3 + seed) * Math.sin(v.z * 2.9 + v.y * 2.1);
-    const cr = Math.max(0, Math.sin(v.x * 9 + seed) * Math.sin(v.z * 8 - v.y * 7)); // fine cracks
-    c.copy(rockA).lerp(rockB, f * 0.7 + 0.3 * noise);
-    c.lerp(crack, Math.max(ny < -0.3 ? 0.4 : 0, cr > 0.92 ? 0.6 : 0));
-    // moss in patches on the tops only: grey stone shows on every flank
-    const m = moss * Math.min(1, Math.max(0, (ny - 0.42) / 0.25 + (noise - 0.5) * 1.1)) * (0.55 + 0.45 * f);
-    c.lerp(mossA.clone().lerp(mossB, f), m);
-    col.set([c.r, c.g, c.b], i * 3);
-  }
-  g.setAttribute('color', new BufferAttribute(col, 3));
   return g;
 }
 
@@ -81,7 +88,7 @@ export class Rocks {
       const x = (rand() * 2 - 1) * (box.halfW - 0.3), z = (rand() * 2 - 1) * (box.halfD - 0.3);
       const h = T.height(x, z), sl = T.slope(x, z);
       if (h < 0.75 || sl < 0.42 || water(x, z) > 0.1 || inDen(x, z, 0.2) || !inBox(x, z, 0.25)) continue;
-      put(x, z, 0.08 + rand() * (h < 1.6 ? 0.3 : 0.18), 0.5);
+      put(x, z, 0.08 + rand() * (h < 1.6 ? 0.3 : 0.18), 0.5, { ledge:true });
       n++;
     }
     // b) the stream: boulders lining its banks; c) the pool's rim
@@ -109,28 +116,11 @@ export class Rocks {
 
     // build: a few shapes, two levels of detail by size
     const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: false });
-    // ambient occlusion: a stone darkens where it meets the ground (the crevice under its edge) and in its
-    // own hollows (faces turned down and in)
-    if (!/[?&]ao=0/.test(location.search)) mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTerrainTex = ctx.uniforms.uTerrainTex;
-      sh.uniforms.uFieldMin = ctx.uniforms.uFieldMin;
-      sh.uniforms.uFieldSize = ctx.uniforms.uFieldSize;
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vRkW;\nvarying float vRkDown;')
-        .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
-  vRkW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-  vRkDown = clamp(-normalize(mat3(modelMatrix * instanceMatrix) * objectNormal).y, 0.0, 1.0);`);
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uTerrainTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nvarying vec3 vRkW;\nvarying float vRkDown;')
-        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  {
-    float gh = texture2D(uTerrainTex, clamp((vRkW.xz - uFieldMin) / uFieldSize, 0.0, 1.0)).x;
-    float ao = mix(0.28, 1.0, smoothstep(0.0, 0.07, vRkW.y - gh)) * (1.0 - 0.45 * vRkDown);
-    reflectedLight.indirectDiffuse *= ao;
-    reflectedLight.directDiffuse *= mix(1.0, ao, 0.55);
-  }`);
-    };
-    const shapes = [0, 1, 2, 3, 4].map((i) => ({ big: boulderGeometry(i * 3.7 + 1, 3), small: boulderGeometry(i * 3.7 + 1, 2) }));
+    stoneSurface(mat,ctx);
+    const shapes = [0,1,2,3,4].map(i=>({
+      big:boulderGeometry(i*3.7+1,tier===0?3:4,{block:true}),
+      small:boulderGeometry(i*3.7+1,tier===0?1:2),
+    }));
     const buckets = new Map();
     list.forEach((r, i) => {
       const key = (i % shapes.length) + (r.s > 0.12 ? 'b' : 's');
@@ -140,23 +130,45 @@ export class Rocks {
     for (const [key, rs] of buckets) {
       const sh = shapes[+key[0]];
       const im = new InstancedMesh(key[1] === 'b' ? sh.big : sh.small, mat, rs.length);
+      let count=0;
       rs.forEach((r, i) => {
-        const y = T.height(r.x, r.z) + (r.lift || 0) - r.s * r.sink;
+        let y = T.height(r.x, r.z) + (r.lift || 0) - r.s * r.sink;
         E.set((rand() - 0.5) * 0.5, rand() * 6.28, (rand() - 0.5) * 0.5);
         M.compose(P.set(r.x, y, r.z), Q.setFromEuler(E), S.set(r.s * (0.8 + rand() * 0.5), r.s * (0.75 + rand() * 0.55), r.s * (0.8 + rand() * 0.5)));
+        if(r.bank && underFall(r.x,r.z,r.s))return;
+        if(r.ledge){
+          // Leave some continuous vertical faces between the exposed beds.
+          // Draw only the visible fraction, preserving the seeded placements
+          // of all later plants and animals regardless of skipped blocks.
+          const keep=hash(r.x,4.2,r.z);
+          const high=y>1.37;
+          if(high&&keep<.47)return;
+          const dx=T.height(r.x+.08,r.z)-T.height(r.x-.08,r.z);
+          const dz=T.height(r.x,r.z+.08)-T.height(r.x,r.z-.08);
+          const inv=1/Math.max(.01,Math.hypot(dx,dz));
+          const angle=Math.atan2(dx,dz);
+          S.x*=high?1.29:1.13;
+          S.z*=high?.73:.92;
+          S.y*=high?.85+.74*keep:.9;
+          y-=r.s*(high?.15:.04);
+          P.set(r.x+dx*inv*r.s*.19,y,r.z+dz*inv*r.s*.19);
+          E.set(.055*Math.sin(r.x*1.44),angle+.38*(keep-.5),.095*Math.cos(r.z*2.4),'YXZ');
+          M.compose(P,Q.setFromEuler(E),S);
+        }
         // big, fairly level boulders make perches for the Pteranodons
-        if (r.s > 0.2 && !r.bank && !r.lift && Math.abs(E.x) < 0.2 && Math.abs(E.z) < 0.2) this.tops.push({ x: r.x, z: r.z, y: y + S.y * 0.8, s: r.s });
-        im.setMatrixAt(i, M);
+        if (r.s > 0.2 && !r.bank && !r.lift && Math.abs(E.x) < 0.2 && Math.abs(E.z) < 0.2) this.tops.push({ x:P.x, z:P.z, y:y+S.y*.76, s:r.s });
+        im.setMatrixAt(count++, M);
         // walkable-ground boulders block the route finder, except round the cave mouth: the den's
         // way in must stay open (the rubble there is decoration on the flanks)
         const nearMouth = den && Math.abs(r.x - den.x) < 2.4 && r.z > den.z - 1.2 && r.z < den.mouth.z + 1.4;
         // (bank stones are small enough to step over: walling the stream with them would cut the case in two)
         if (!r.lift && r.s > .045) this.stones.push({
-          x:r.x, z:r.z, r:(S.x+S.z)*.45, top:y+S.y*.79, arch:!!nearMouth || r.bank,
+          x:P.x, z:P.z, r:(S.x+S.z)*.45, top:y+S.y*.76, arch:!!nearMouth || r.bank,
         });
         if (!r.lift && !r.bank && !nearMouth && T.slope(r.x, r.z) < 0.35 && r.s > 0.1) this.obstacles.push({ x: r.x, z: r.z, r: r.s * 0.75 });
         if (!r.lift && r.s > 0.05) this.shadeSpots.push({ x: r.x, z: r.z, r: r.s * 1.5, a: 0.55 });
       });
+      im.count=count;
       im.castShadow = true;
       im.receiveShadow = true;
       im.name = 'rockwork-' + key;

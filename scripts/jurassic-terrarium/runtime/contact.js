@@ -28,11 +28,12 @@ function blobTexture() {
   return new CanvasTexture(c);
 }
 
-// two prints in one height texture: left half a three-toed theropod print, right half a rounded print
-// (sauropods, ceratopsians, stegosaurs). R = height (0.5 = the ground, lower = pressed in, higher = the rim
-// of mud pushed up round it), A = where the print is (for blending)
+// One packed height map. A stride alternates smaller front and larger hind
+// impressions. R stores signed relief, G the depth used to fill a print and
+// A the footprint plus its surrounding rim of displaced soil.
+const tiles=7;
 function printTexture() {
-  const W = 512, H = 256;
+  const H=128,W=H*tiles;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -47,9 +48,9 @@ function printTexture() {
     r.addColorStop(0.85, 'rgba(255,255,255,0.45)');
     r.addColorStop(1, 'rgba(255,255,255,0)');
     g.save();
-    g.translate(x * 2, y * 2);
+    g.translate(x, y);
     g.rotate(rot);
-    g.scale(rx * 2, ry * 2);
+    g.scale(rx, ry);
     g.fillStyle = r;
     g.beginPath();
     g.arc(0, 0, 1, 0, Math.PI * 2);
@@ -57,17 +58,37 @@ function printTexture() {
     g.restore();
   };
   g.globalCompositeOperation = 'lighten';
-  // three-toed: heel pad and three splayed toes with claw tips, pointing up (+v)
-  dent(64, 86, 15, 19, 0);
-  dent(64, 44, 7, 26, 0);
-  dent(64, 16, 3, 6, 0);
-  dent(38, 52, 6, 23, -0.55);
-  dent(26, 32, 3, 5, -0.55);
-  dent(90, 52, 6, 23, 0.55);
-  dent(102, 32, 3, 5, 0.55);
-  // rounded: a broad oval pad with a rim of short toe marks
-  dent(192, 72, 33, 39, 0);
-  for (let k = -2; k <= 2; k++) dent(192 + k * 13, 29 + Math.abs(k) * 4, 6, 8, k * 0.25);
+  // Rook. Splayed toes follow a line of articulated pads to each claw.
+  dent(64,86,22,22,0);
+  for(const side of [-1,0,1]){
+    const angle=side*.49;
+    for(let i=0;i<4;i++){
+      const run=i*13;
+      dent(64+side*(14+run*.59),74+Math.abs(side)*4-run,10-i*.66,14-i,angle);
+    }
+    dent(64+side*40,20+Math.abs(side)*5,3.4,10,angle);
+  }
+  // Triceratops. Hand impressions are wider than the foot and splay out.
+  dent(194,72,32,36,.14);
+  dent(181,61,24,25,-.26);
+  dent(208,54,19,21,.35);
+  for(let i=-1.5;i<2;i++)dent(192+i*17,35+i*i*4-i*1.3,10.6-Math.abs(i),15-i,i*.28);
+  dent(320,71,39,26,.08);
+  dent(303,67,25,25,-.17);
+  for(let i=-2;i<3;i++)dent(320+i*15,43+i*i*4-i,9,15-i,i*.35);
+  // Stegosaurus. Three blunt toes and a more compact, rounded front print.
+  dent(448,76,28,33,.08);
+  dent(450,56,33,20,-.07);
+  for(let i=-1;i<2;i++)dent(448+i*22,36+Math.abs(i)*7+i*2,12,17-i,i*.37);
+  dent(576,67,33,30,0);
+  for(let i=-2;i<3;i++)dent(576+i*14,36+i*i*5.5,8.4,10,i*.38);
+  // Willow. Large hind pad, a crescent of weight on the forefoot.
+  dent(705,69,38,42,-.16);
+  for(let i=-1;i<2;i++)dent(699+i*21,33+Math.abs(i)*6-i*3,11,14-i*2,i*.3);
+  for(let i=-4;i<=4;i++){
+    const a=i*.38;
+    dent(832+Math.sin(a)*30,80-Math.cos(a)*31,15,20,a);
+  }
   const img = g.getImageData(0, 0, W, H), d = img.data, n = W * H;
   const depth = new Float32Array(n);
   for (let i = 0; i < n; i++) depth[i] = d[i * 4] / 255;
@@ -95,7 +116,7 @@ function printTexture() {
     }
     return out;
   };
-  const wide = blur(blur(depth, 7), 7);
+  const wide = blur(blur(depth, 4), 4);
   for (let i = 0; i < n; i++) {
     const rim = Math.max(0, wide[i] - depth[i]) * 1.6;
     const h = Math.max(-1, Math.min(1, rim * 0.55 - depth[i]));
@@ -115,7 +136,9 @@ function printTexture() {
 }
 
 const PRINT_VS = `
-attribute vec4 aDecal; // x: opacity, y: atlas half (0 or 0.5), z: atlas width (0.5), w: water in it, 0..1
+uniform sampler2D uTerrainTex;
+uniform vec2 uFieldMin, uFieldSize;
+attribute vec4 aDecal; // opacity, atlas offset, atlas width, rain fill
 varying vec2 vUv;
 varying float vA;
 varying float vFill;
@@ -123,11 +146,15 @@ varying vec3 vW;
 varying vec3 vAx;
 varying vec3 vAz;
 void main() {
-  vUv = vec2(aDecal.y + uv.x * aDecal.z, uv.y);
+  if(aDecal.x<.002){gl_Position=vec4(2.,2.,2.,1.);return;}
+  // The plane was laid down about X. The toes point along local +Z.
+  vUv = vec2(aDecal.y + uv.x * aDecal.z, 1.0-uv.y);
   vA = aDecal.x;
   vFill = aDecal.w;
   mat4 m = modelMatrix * instanceMatrix;
   vec4 w = m * vec4(position, 1.0);
+  vec2 grid=clamp((w.xz-uFieldMin)/uFieldSize,0.,1.);
+  w.y=texture2D(uTerrainTex,grid).x+m[3].y;
   vW = w.xyz;
   vAx = normalize(mat3(m) * vec3(1.0, 0.0, 0.0));
   vAz = normalize(mat3(m) * vec3(0.0, 0.0, 1.0));
@@ -150,28 +177,42 @@ varying vec3 vW;
 varying vec3 vAx;
 varying vec3 vAz;
 float ph(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float patchy(vec2 p) {
+  vec2 i=floor(p),a=fract(p);
+  a=a*a*(3.-2.*a);
+  return mix(mix(ph(i),ph(i+vec2(1.,0.)),a.x),mix(ph(i+vec2(0.,1.)),ph(i+1.),a.x),a.y);
+}
 void main() {
-  vec4 t = texture2D(map, vUv);
+  // Crumbling loam softens the outline differently on every footfall.
+  float grit=patchy(vW.xz*289.);
+  float clump=patchy(vW.xz*104.);
+  vec2 drift=vec2(grit*.4+clump*.6,patchy(vW.xz*163.+3.2))-.5;
+  vec2 uv=vUv+drift*vec2(.009,.061);
+  vec4 t=texture2D(map,uv);
   float cov = t.a * vA;
   if (cov < 0.004) discard;
   // the ground's slope across the print, from the height texture: a normal for the hollow and the rim
-  float hx = texture2D(map, vUv + vec2(uTexel.x, 0.0)).r - texture2D(map, vUv - vec2(uTexel.x, 0.0)).r;
-  float hy = texture2D(map, vUv + vec2(0.0, uTexel.y)).r - texture2D(map, vUv - vec2(0.0, uTexel.y)).r;
-  vec3 up = vec3(0.0, 1.0, 0.0);
-  vec3 n = normalize(up - (vAx * hx - vAz * hy) * 7.0);
+  float hx = texture2D(map, uv + vec2(uTexel.x, 0.0)).r - texture2D(map, uv - vec2(uTexel.x, 0.0)).r;
+  float hy = texture2D(map, uv + vec2(0.0, uTexel.y)).r - texture2D(map, uv - vec2(0.0, uTexel.y)).r;
+  vec3 face=cross(dFdx(vW),dFdy(vW));
+  vec3 up=length(face)>1e-12?normalize(face):vec3(0,1,0);
+  vec3 n = normalize(up - (vAx * hx + vAz * hy) * 3.9);
   vec3 L = normalize(uLightDir);
   float day = 1.0 - uNight * 0.75;
   float rel = (dot(n, L) - dot(up, L)) * day; // + where a wall faces the sun, - where it is turned away
-  float depth = t.g;
+  float depth = t.g*(.87+.15*clump+.08*grit);
   // the decal is unlit: its colours are scaled by how much light there is
   float lit = clamp(length(uLightColor) / 5.0, 0.12, 1.0);
   vec3 mud = vec3(0.07, 0.052, 0.034) * (0.35 + 0.65 * lit);
-  vec3 soil = vec3(0.5, 0.42, 0.29) * lit; // a wall or the rim catching the sun
+  vec3 soil = vec3(.36,.255,.142) * lit; // a wall or the rim catching the sun
   float sunlit = clamp(rel * 3.5, 0.0, 1.0), shade = clamp(-rel * 3.0, 0.0, 1.0);
   vec3 col = mix(mud * (1.0 - 0.35 * depth), soil, sunlit) * (1.0 - 0.5 * shade);
-  float a = cov * clamp(0.3 + 0.45 * depth + 0.6 * sunlit + 0.5 * shade, 0.0, 0.95);
+  float fleck=ph(floor(vW.xz*458.));
+  col*=.54+.31*grit+.33*clump+.26*fleck;
+  cov*=.73+.27*grit;
+  float a = cov * clamp(0.38 + 0.45 * depth + 0.6 * sunlit + 0.5 * shade, 0.0, 0.95);
   // rainwater lying in the deepest part: the sky mirrored, a glint of the sun, rings while it rains
-  float wet = vFill > 0.01 ? smoothstep(1.0 - vFill - 0.05, 1.0 - vFill + 0.05, depth) : 0.0;
+  float wet = vFill > 0.01 ? smoothstep(1.0 - vFill*.61 - .05, 1.0 - vFill*.61 + .13, depth) : 0.0;
   if (wet > 0.0) {
     vec3 V = normalize(cameraPosition - vW);
     vec3 wn = up;
@@ -187,18 +228,19 @@ void main() {
     vec3 R = reflect(-V, wn);
     // what it mirrors: low down, the dark trees round about; higher, the sky
     vec3 refl = mix(vec3(0.07, 0.08, 0.055) * (0.3 + 0.7 * lit), uSkyColor * (0.45 + 0.45 * lit), smoothstep(0.08, 0.7, R.y));
-    vec3 wc = mix(vec3(0.03, 0.026, 0.02) * (0.4 + 0.6 * lit), refl, min(1.0, fres + 0.15));
+    vec3 wc = mix(vec3(0.03, 0.026, 0.02) * (0.4 + 0.6 * lit), refl, min(.86, fres + .045));
     wc += uLightColor * pow(max(dot(R, L), 0.0), 180.0) * 2.5 * day;
     float edge = smoothstep(0.0, 0.06, depth - (1.0 - vFill)) * (1.0 - smoothstep(0.06, 0.14, depth - (1.0 - vFill)));
-    wc += uSkyColor * edge * 0.25 * lit;
+    wc += uSkyColor * edge * .081 * lit;
+    wc*=.81+.18*grit+.15*clump;
     col = mix(col, wc, wet);
-    a = mix(a, vA * 0.92, wet);
+    a = mix(a, cov * .88, wet);
   }
   gl_FragColor = vec4(col, a);
 }`;
 
 function printMesh(count, shared) {
-  const g = new PlaneGeometry(1, 1);
+  const g = new PlaneGeometry(1, 1, 4, 4);
   g.rotateX(-Math.PI / 2);
   const attr = new InstancedBufferAttribute(new Float32Array(count * 4), 4);
   attr.setUsage(DynamicDrawUsage);
@@ -206,6 +248,7 @@ function printMesh(count, shared) {
   const tex = printTexture();
   const m = new ShaderMaterial({
     uniforms: {
+      uTerrainTex:shared.uTerrainTex, uFieldMin:shared.uFieldMin, uFieldSize:shared.uFieldSize,
       map: { value: tex }, uTexel: { value: new Vector2(1.5 / tex.image.width, 1.5 / tex.image.height) },
       uLightDir: shared.uLightDir, uLightColor: shared.uLightColor, uSkyColor: shared.uSkyColor, uNight: shared.uNight,
       uTime: shared.uTime, uRain: { value: 0 },
@@ -217,7 +260,8 @@ function printMesh(count, shared) {
   const im = new InstancedMesh(g, m, count);
   im.name = 'footprints';
   im.frustumCulled = false;
-  im.renderOrder = 0.6;
+  im.count=0;
+  im.renderOrder = 1.1;
   for (let i = 0; i < count; i++) im.setMatrixAt(i, M.makeScale(0, 0, 0));
   return { im, attr };
 }
@@ -295,24 +339,35 @@ export class Contact {
   }
 
   // called when a foot plants: press a print if the ground there is soft
-  footprint(d, p, heading, rounded) {
+  footprint(d, p, heading, leg, running) {
     const T = this.ctx.terrain, w = this.ctx.world;
     const nearWater = Math.max(T.lakeMask(p.x + 0.25, p.z), T.lakeMask(p.x - 0.25, p.z), T.lakeMask(p.x, p.z + 0.25), T.lakeMask(p.x, p.z - 0.25), T.riverMask(p.x, p.z) * 1.2);
     const inWater = Math.max(T.lakeMask(p.x, p.z), T.riverMask(p.x, p.z)) > 0.5;
     // the trodden earth of the footpath takes a print too
     const onPath = window.__jtPathAt?.(p.x, p.z, 0.02) ? 0.75 : 0;
-    const soft = Math.max(nearWater, (w.groundWetness || 0) * 0.9, onPath);
-    if (inWater || soft < 0.3) return;
+    const soft = Math.max(nearWater, (w.groundWetness || 0) * 0.9, onPath,(this.ctx.modules.life?.env?.wet||0)*.88);
+    const h=T.height(p.x,p.z);
+    if(inWater||soft<.3||this.mod.footing.height(p.x,p.z)>h+.015||T.slope(p.x,p.z)>.32)return;
+    const fore=leg?.knee<0,side=leg?.side||0;
+    const kind=d.sp.predator?0:(d.sp.tooBig?5:d.sp.id==='stegosaurus'?3:1)+(fore?1:0);
+    // Shifting weight while standing should deepen one print, not lay a
+    // carpet of identical overlapping impressions on top of it.
+    if(leg&&leg.mark&&leg.mark.age<15&&Math.hypot(p.x-leg.mark.x,p.z-leg.mark.z)<leg.mark.size*.28) {
+      leg.mark.depth=Math.min(1,leg.mark.depth+.065);
+      return;
+    }
     const i = this.printNext;
     this.printNext = (i + 1) % this.NP;
-    const size = Math.max(0.03, d.length * 0.055) * (rounded ? 1.15 : 1);
+    const size=Math.max(.021,d.length*d.grow*(d.sp.tooBig?.046:d.sp.predator?.077:.072))*(fore?.78:1);
     // heavier animals press deeper; mud by the water seeps a little water into the print at once
-    const depth = Math.min(1, soft) * Math.min(1, 0.55 + 0.3 * (d.feet?.weight || 1));
-    const f = { x: p.x, z: p.z, y: T.height(p.x, p.z) + 0.003, rot: heading, size, age: 0, life: 360 + Math.random() * 240, depth, rounded, fill: nearWater > 0.6 ? 0.25 : 0 };
-    this.printList[i] = f;
+    const depth=Math.min(1,soft+.12)*Math.min(1,.57+.30*d.feet.weight+(running?.16:0));
+    const f={x:p.x,z:p.z,y:onPath?.008:.0024,rot:heading+side*(fore?.19:.072)+.044*(Math.random()-.5),size,age:0,life:360+Math.random()*240,depth,kind,fill:nearWater>.6?.18:0};
+    if(leg)leg.mark=f;
+    this.printList[i]=f;
+    this.prints.im.count=Math.max(this.prints.im.count,i+1);
     E.set(0, f.rot, 0);
     Q.setFromEuler(E);
-    M.compose(P.set(f.x, f.y, f.z), Q, Sc.set(f.size * (f.rounded ? 1 : 0.85), 1, f.size));
+    M.compose(P.set(f.x, f.y, f.z), Q, Sc.set(f.size*(d.sp.predator?.91:1),1,f.size));
     this.prints.im.setMatrixAt(i, M);
     this.prints.im.instanceMatrix.needsUpdate = true;
   }
@@ -371,8 +426,8 @@ export class Contact {
       else f.fill = Math.max(0, f.fill - dt * 0.0025 * (0.4 + sunny));
       const op = f.depth * Math.min(1, f.age * 4) * (1 - Math.max(0, (t - 0.7) / 0.3) ** 2);
       pa[i * 4] = op;
-      pa[i * 4 + 1] = f.rounded ? 0.5 : 0;
-      pa[i * 4 + 2] = 0.5;
+      pa[i * 4 + 1] = f.kind/tiles;
+      pa[i * 4 + 2] = 1/tiles;
       pa[i * 4 + 3] = f.fill;
       any = true;
     }

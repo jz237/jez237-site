@@ -264,7 +264,7 @@ export class Feet {
 
   plant(L, p, running) {
     this.dipV -= this.hipH * (running ? 0.5 : 0.3) * this.weight;
-    this.onPlant?.(p, running);
+    this.onPlant?.(p, running, L);
   }
 
   // move the end of a two-bone chain by (dx, dy, dz) (world), knee kept in its plane, foot kept at its angle
