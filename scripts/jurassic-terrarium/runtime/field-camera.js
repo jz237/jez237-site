@@ -26,6 +26,15 @@ export class FieldCamera {
     const { cameraRig: rig, camera, modules } = this.ctx;
     this.rig = rig;
     this.motion = matchMedia('(prefers-reduced-motion: reduce)');
+    // The same preference governs thunder and the smaller impulses from
+    // a heavy footfall. Honor OS changes during an open session as well.
+    const shake = rig.shake.bind(rig);
+    rig.shake = (amplitude) => {
+      if (!this.motion.matches) shake(amplitude);
+    };
+    this.motion.addEventListener?.('change', () => {
+      if (this.motion.matches) rig.shakeAmount = 0;
+    });
     this.caseFit = rig.fit;
     this.casePose = { ...rig.goal, target: rig.goalTarget.clone() };
     this.mode = 'case';

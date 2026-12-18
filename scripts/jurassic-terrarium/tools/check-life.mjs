@@ -456,6 +456,51 @@ try {
   const caught = { pass: true, clear: true, picked: true, gripOK: true, dipped: false, missed: false, clean: true };
   assert.deepEqual(fishing, [{ ...caught, dipped: true }, caught, { ...caught, picked: false, gripOK: false, missed: true }]);
   console.log('Waterline pickup, hand feeding, missed pass and bill clearance passed.');
+  // Isolate a single storm cell so that another spontaneous strike cannot
+  // make the light envelope test nondeterministic.
+  for (const reduce of [false, true]) {
+    await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+    await page.waitForFunction((wanted) => window.__dinos.guide.camera.reduced === wanted, reduce);
+    const thunder = await page.evaluate(() => {
+      const ctx = window.__dinos.ctx,
+        W = ctx.world,
+        P = ctx.modules.precipitation,
+        V = ctx.THREE.Vector3;
+      const channel = P.lightning;
+      W.flash = 0;
+      ctx.cameraRig.shakeAmount = 0;
+      ctx.cameraRig.shake(0.15);
+      const shake = ctx.cameraRig.shakeAmount > 0;
+      P.strike({ start: new V(-0.26, 3.52, 0.14), end: new V(0.95, 0.1, 1.955), strength: 1.03 });
+      const bolt = channel.bolts.find((b) => b.active && b.age < 0);
+      if (!bolt) throw Error('Missing lightning leader');
+      let rises = 0,
+        peak = 0;
+      for (let j = 0; j < 71; j++) {
+        const before = W.flash;
+        W.update(1 / 30);
+        bolt.update(1 / 30, 0.001);
+        if (W.flash > before) rises++;
+        peak = Math.max(peak, W.flash);
+      }
+      const sky = ctx.scene.getObjectByName('Beyond the valley');
+      const deck = sky?.children[0]?.material.uniforms.uDeck?.value;
+      return {
+        rises,
+        peak,
+        shake,
+        still: bolt.still,
+        done: !bolt.active && W.flash === 0,
+        deck: !!(deck && deck === ctx.modules.clouds.shared.uNoise.value),
+      };
+    });
+    assert.equal(thunder.rises, reduce ? 0 : 1);
+    assert.ok(reduce ? thunder.peak === 0 : thunder.peak > 0.12 && thunder.peak <= 0.52);
+    assert.equal(thunder.still, reduce);
+    assert.equal(thunder.shake, !reduce);
+    assert.ok(thunder.done && thunder.deck);
+  }
+  console.log('Storm light, shared cloud volume and reduced motion passed.');
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

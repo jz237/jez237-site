@@ -19,6 +19,43 @@ uniform vec3 uDay;
 uniform vec3 uLightDir;
 uniform float uStorm, uGolden, uNight;
 varying vec3 point;
+
+// Extend the weather past the enclosure. Sample the cloud system's tiling
+// volume on an upper layer, separate from the clouds in reach of the hand.
+// The fade below treetop level rejoins the distant valley painting.
+#ifdef JT_SKY_DECK
+uniform highp sampler3D uDeck;
+uniform float uTime, uFlash;
+vec3 highSky(vec3 v, vec3 base){
+  float curtain=smoothstep(.042,.354,v.y);
+  if(curtain<.002)return base;
+  float storm=clamp(uStorm,0.,1.);
+  float dusk=uGolden*(1.-uNight);
+  vec2 uv=v.xz/(.39+max(.0,v.y));
+  vec3 q=vec3(uv.x*.31+.013,uv.y*.49,.49)+vec3(-.0014,.0011,.00018)*uTime;
+  vec4 low=texture(uDeck,q);
+  vec4 detail=texture(uDeck,q*2.47+.12*low.gab);
+  float fine=texture(uDeck,q*5.24-.084*detail.bra).b;
+  float density=.48*low.r+.18*low.g+.21*detail.g+.085*detail.a+.045*fine;
+  float cover=smoothstep(.52-.26*storm,.81-.20*storm,density);
+  float hole=smoothstep(.11,.67,low.a*.51+low.r*.49);
+  float glare=pow(max(0.,dot(v,uLightDir)),9.);
+  float up=smoothstep(.04,.66,v.y);
+  vec3 blue=mix(vec3(.54,.72,.87),vec3(.05,.24,.52),up);
+  blue+=vec3(1.,.74,.48)*glare*.69;
+  vec3 fair=vec3(.85,.91,.985)*(1.24-.4*density)+glare*vec3(.53,.33,.14);
+  vec3 sky=mix(blue,fair,cover*(.56+.24*hole));
+  sky=mix(sky,base,.34+(1.-up)*.32);
+  sky=mix(sky,mix(vec3(.67,.32,.18),vec3(.215,.235,.39),up)+vec3(.74,.46,.29)*cover,dusk*.66);
+  sky=mix(sky,base*vec3(.91,1.01,1.13)+vec3(.07,.12,.24)*cover*(.3+glare),uNight);
+  vec3 highlight=vec3(.32,.405,.55)*(.52+hole*.52+glare*.29);
+  vec3 overcast=mix(highlight,vec3(.038,.059,.112)*(.83+.31*fine),cover);
+  overcast=mix(overcast,base,.12+.39*(1.-up));
+  sky=mix(sky,overcast,storm*.95);
+  sky+=vec3(.37,.52,.83)*uFlash*(.23+cover*.65);
+  return mix(base,sky,curtain);
+}
+#endif
 vec3 beyond(vec3 v) {
   float lon=fract(atan(v.x,-v.z)*.477464829+.506+.026*v.z-.024*v.x);
   float y=clamp(.315+v.y*1.41,.007,.997);
@@ -39,6 +76,9 @@ vec3 beyond(vec3 v) {
   col+=lit*(.09+gold*.52)*vec3(1.,.74,.42)*(1.-uStorm)*(1.-uNight);
   col=mix(col,vec3(.93,.51,.27),gold*.3*(1.-smoothstep(.04,.41,abs(v.y-.125))));
   col*=mix(vec3(1.),vec3(.46,.69,.99),uNight);
+  #ifdef JT_SKY_DECK
+    col=highSky(v,col);
+  #endif
   return col*uDay;
 }`;
 const sky =
@@ -242,7 +282,8 @@ export class Horizon {
     const dome = new Mesh(
       new SphereGeometry(120, 32, 16),
       new ShaderMaterial({
-        uniforms,
+        uniforms: {...uniforms,uDeck:ctx.modules.clouds?.shared?.uNoise || {value:null},uTime:ctx.uniforms.uTime,uFlash:ctx.uniforms.uFlash},
+        defines: ctx.modules.clouds?.shared?.uNoise ? {JT_SKY_DECK:1} : {},
         side: BackSide,
         depthWrite: false,
         fragmentShader: sky,

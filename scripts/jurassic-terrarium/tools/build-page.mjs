@@ -7,6 +7,7 @@
 //   - hold the loading veil until the dinosaurs have loaded (window.__wgHold),
 //   - load dinos.js after the main bundle.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { fronts } from './fronts.mjs';
 import { rapids } from './rapids.mjs';
 import { meadow } from './meadow.mjs';
 import { groundMaterials } from './ground.mjs';
@@ -138,6 +139,7 @@ patch('uVignette:{value:.32},uGrain:{value:.035}', 'uVignette:{value:.32},uGrain
 patch('caus *= smoothstep(0.0, 0.03, cd) * exp(-cd * 1.4) * sub', 'caus *= 2.1 * smoothstep(0.0, 0.03, cd) * exp(-cd * 1.2) * sub', 'stronger bed caustics');
 // Surface currents, broken whitewater, the plunge pool and lake shallows.
 rapids(html,patch);
+fronts(patch);
 // The film look (runtime/cinema.js drives it): a colour grade in the last pass (saturation, a soft S-curve,
 // shadows and highlights split-toned), set for the time of day
 patch('AT={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:.32},', 'AT={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:.32},uGSat:{value:1},uGCon:{value:0},uGShadow:{value:[0,0,0]},uGHigh:{value:[0,0,0]},', 'grade uniforms');
