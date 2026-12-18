@@ -7,9 +7,12 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { checkTransitions, checkCycles } from './check-transitions.mjs';
 import { checkSteps } from './check-steps.mjs';
 import { Flex } from '../runtime/flex.js';
+import { sculpt } from '../runtime/sculpt.js';
+import { faces } from '../runtime/faces.js';
+import { checkShape } from './check-growth.mjs';
 import { Feet } from '../runtime/feet.js';
 
-export async function checkStance(bytes, id, clips, dt) {
+export async function checkStance(bytes, id, clips, dt, params, far) {
   globalThis.self = globalThis;
   globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -32,6 +35,22 @@ export async function checkStance(bytes, id, clips, dt) {
   const bind = new BufferAttribute(new Float32Array(attr.position.count * 3), 3);
   for (let i = 0; i < bind.count; i++) skin.getVertexPosition(i, v).toArray(bind.array, i * 3);
   g.setAttribute('aBind', bind);
+  if (id === 'triceratops' || id === 'stegosaurus') {
+    g.userData.jtSkin = params;
+    sculpt(skin, id);
+    const delta = new BufferAttribute(new Float32Array(bind.count * 3), 3);
+    const [ex, ey, ez, radius] = faces[id].eye;
+    const p = new Vector3();
+    for (let i = 0; i < bind.count; i++) {
+      p.fromBufferAttribute(bind, i);
+      skin.getVertexPosition(i, v).sub(p);
+      if (Math.hypot(Math.abs(p.x) - ex, p.y - ey, p.z - ez) < 1.35 * radius)
+        assert.ok(v.length() < 0.0005, id + ' moved eyelid');
+      assert.ok(v.length() < 0.06);
+      v.toArray(delta.array, i * 3);
+    }
+    checkShape(bind, delta, g.index.array, far, 1, id);
+  }
   checkLook(model, bones, id);
   const mixer = new AnimationMixer(model);
   const idle = mixer.clipAction(animations.find((a) => a.name === 'idle'));
@@ -114,6 +133,7 @@ function checkLook(model, bones, id) {
     });
     const q = f.head.quaternion.clone();
     const prev = f.head.getWorldQuaternion(q.clone());
+    const bend = { x: 0, y: 0 };
     let peak = 0;
     for (const sign of [1, -1]) {
       const look = { yaw: sign, pitch: sign * 0.28 };
@@ -121,9 +141,11 @@ function checkLook(model, bones, id) {
         reset();
         f.update(1 / hz, { look, calm: 0 });
         f.head.getWorldQuaternion(q);
+        f.compression(bend, 1 / hz);
         peak = Math.max(peak, q.angleTo(prev) * hz);
         prev.copy(q);
       }
+      assert.ok(sign * bend.x > 0.5 && sign * bend.y < -0.12, JSON.stringify({ id, bend }));
       assert.ok(sign * f.neckYaw > 0.65 && Math.abs(f.yawVelocity) < 0.03, id + ' did not settle');
     }
     assert.ok(peak < 4.4, JSON.stringify({ id, hz, peak }));

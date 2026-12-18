@@ -273,10 +273,10 @@ export function prepareEyeGeometry(mesh) {
 // k = how many cells carry a knob, frill = grooves on thin skin, h = relief height in metres
 const NO_SCALES = new URLSearchParams(location.search).get('scales') === '0'; // for comparison
 export const SCALES = {
-  trex: { f: 31, kf: 10.1, k: 0.24, frill: 0, h: 0.0032 },
-  triceratops: { f: 21, kf: 6.8, k: 0.32, frill: 1, h: 0.0056 },
-  stegosaurus: { f: 28, kf: 6.2, k: 0.42, frill: 1, h: 0.0045 },
-  brachiosaurus: { f: 35, kf: 8.4, k: 0.21, frill: 0, h: 0.0027 },
+  trex: { f: 42, kf: 13.3, k: 0.18, frill: 0, h: 0.00165 },
+  triceratops: { f: 30, kf: 8.2, k: 0.28, frill: 1, h: 0.00255 },
+  stegosaurus: { f: 44, kf: 9.6, k: 0.32, frill: 1, h: 0.0019 },
+  brachiosaurus: { f: 40, kf: 10.4, k: 0.13, frill: 0, h: 0.00153 },
   pteranodon: { f: 49, kf: 0, k: 0, frill: 0, h: 0.0015 },
 };
 
@@ -318,7 +318,7 @@ export function skinUniforms(info, id) {
     uMudLine: { value: 0 }, // metres above the feet (model space)
     uMudAmt: { value: 0 }, // 0..1 how much mud there is
     uMudWet: { value: 0 }, // 1 fresh and glistening, 0 dried
-    uBend: { value: 0 }, // neck bend, 0..1
+    uBend: { value: new Vector2() }, // lateral and vertical compression
     uFlare: { value: 0 }, // nostril flare, 0..1
     uNosDepth: { value: info?.nostrilDepth || 0 }, // how deep a full flare dips, in stored units
     uJig: { value: [new Vector3(), new Vector3(), new Vector3()] }, // belly, throat, thigh offsets (metres, model frame)
@@ -388,12 +388,14 @@ uniform float uNosDepth;
 varying float vThin;
 ${membrane ? 'varying vec2 vWing;' : ''}
 varying float vNeck;
+varying vec3 vRest;
 varying vec3 vLocal;`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
   vJtW = (modelMatrix * vec4(transformed, 1.0)).xyz;`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
   vThin = aThin;
   vNeck = aNeck;
+  vRest = normal;
   vLocal = aBind; // the bind pose, in metres: patterns stick to the skin as it moves`)
       // nostrils: the skin round each one dips in a little (flaring), in the bind pose before skinning
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -438,7 +440,7 @@ uniform float uNight;
 uniform float uMudLine;
 uniform float uMudAmt;
 uniform float uMudWet;
-uniform float uBend;
+uniform vec2 uBend;
 uniform float uWet;
 uniform float uRain;
 uniform float uTime;
@@ -459,6 +461,7 @@ uniform float uScaleH;
 varying float vThin;
 ${membrane ? 'varying vec2 vWing;' : ''}
 varying float vNeck;
+varying vec3 vRest;
 varying vec3 vLocal;
 float jtHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 ${cells}
@@ -480,8 +483,16 @@ float jtNoise(vec3 p) {
   vec3 jtMudCol = mix(vec3(0.33, 0.28, 0.21), vec3(0.03, 0.022, 0.015), uMudWet);
   diffuseColor.rgb = mix(diffuseColor.rgb, jtMudCol * (0.7 + 0.6 * jtN), jtMud * 0.9);
   // creases across the neck, deepening as it bends
-  float jtCr = vNeck * uBend * smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(vLocal.z * 46.0 + sin(vLocal.y * 23.0) * 1.6));
-  diffuseColor.rgb *= 1.0 - jtCr * 0.32;
+  // The throat runs up the sauropod neck and down the stegosaur's.
+  // Follow that axis, using bind normals to select the shortening side.
+  vec2 jtAlong = uKind==4 ? vec2(.8,.6) : uKind==3 ? vec2(-.37,.93) : vec2(.28,.96);
+  vec2 jtRadial = vec2(vRest.x, dot(vRest.yz, vec2(jtAlong.y,-jtAlong.x)));
+  float jtPress = smoothstep(.035,.78,dot(jtRadial,uBend));
+  float jtFold = dot(vLocal.yz,jtAlong)*(uKind==4 ? 21. : uKind==3 ? 64. : 33.)
+               + 2.6*jtN + 1.8*sin(vLocal.x*5.+vLocal.y*3.);
+  float jtCr = vNeck*(1.-jtDisplay)*jtPress*(1.-smoothstep(.72,2.3,fwidth(jtFold)));
+  float jtValley = smoothstep(.09,.99,sin(jtFold));
+  diffuseColor.rgb *= 1.+jtCr*(.063-.235*jtValley);
   {
     float jtUpF0 = dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
     // the season: a breeding flush on the thin display skin (frills, plates, crests), richer at their
@@ -511,7 +522,8 @@ float jtNoise(vec3 p) {
 `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   // the sheen breaks up over the scales; wet mud glistens
-  roughnessFactor = clamp(roughnessFactor + (jtNoise(vLocal * 17.0) - 0.5) * 0.22 - jtMud * uMudWet * 0.7 + jtMud * (1.0 - uMudWet) * 0.3 + jtCr * 0.15, 0.05, 1.0);
+  roughnessFactor = clamp(roughnessFactor + (jtNoise(vLocal * 17.0) - 0.5) * 0.22 - jtMud * uMudWet * 0.7 + jtMud * (1.0 - uMudWet) * 0.3 + jtCr * jtValley * 0.11, 0.05, 1.0);
+  if(uKind!=5) roughnessFactor=mix(roughnessFactor,.48+.16*jtSpeck,jtKeratin*.82);
   // snow is matt; frost a little glassy
   ${membrane ? 'roughnessFactor=mix(roughnessFactor,.39+.15*jtSpeck,.83*jtKeratin); roughnessFactor=mix(roughnessFactor,.57+.113*jtSpeck,jtFabric);' : ''}
   roughnessFactor = mix(roughnessFactor, 0.8, jtSnowM);
@@ -528,6 +540,9 @@ float jtNoise(vec3 p) {
   }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   ${membrane ? 'normal=normalize(mix(normal,nonPerturbedNormal,.91*jtShell));' : ''}
+  ${membrane ? '' : `// Keep the softer skin around the lids and the continuous growth surfaces of horns and plates.
+  float jtSmooth = max(jtKeratin*.73,max(jtLidBand*.54,jtDisplay*.69));
+  normal=normalize(mix(normal,nonPerturbedNormal,mix(uKind==3?.52:.32,1.,jtSmooth)));`}
   ${scaleRelief(membrane)}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   {

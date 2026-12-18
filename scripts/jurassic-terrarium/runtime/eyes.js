@@ -256,6 +256,12 @@ float jeN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     float jeDot = clamp(dot(jeRf,jeGapDir),0.,1.);
     float jeNightGlint = (.082*pow(jeDot,38.)+.37*pow(jeDot,372.)) * uNight;
     reflectedLight.indirectSpecular += uLightColor * open * jeNightGlint;
+    // A small daylight reflection in the clear part of the cornea.
+    // Widen it for sub-pixel eyes and conserve its brightness so it
+    // neither sparkles in motion nor becomes a painted white dot.
+    float spread=clamp(fwidth(jeDot)*1.45,.008,.11);
+    float catchlight=(1.-smoothstep(0.,spread,1.-jeDot))*.008/spread;
+    reflectedLight.indirectSpecular+=mix(vec3(.62,.74,.81),uSkyColor,.45)*catchlight*day*open;
     float win = smoothstep(.84,.96,dot(jeRf,jeUpV)) * smoothstep(-.5,0.,dot(jeRf,jeV-jeUpV*dot(jeV,jeUpV)));
     reflectedLight.indirectSpecular += uSkyColor * win * .38 * open * (.22+.78*day);
     float tear = jtRim*(.016+.055*pow(max(dot(jeRf,jeUpV),0.),4.));

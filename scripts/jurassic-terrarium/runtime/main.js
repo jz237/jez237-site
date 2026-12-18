@@ -494,7 +494,7 @@ class Dino {
       const bones = this.skinMesh.skeleton.bones;
       J.legs = ['thighL', 'thighR', 'upperarmL', 'upperarmR'].map((n) => {
         const b = bones.find((o) => o.name === n);
-        return b ? { b, i: bones.indexOf(b), q0: b.quaternion.clone(), a: 0 } : null;
+        return b ? { b, i: bones.indexOf(b), q0: b.quaternion.clone(), a: 0, leg: F?.legs.find((l) => l.a === b), load: 0 } : null;
       });
       U.uLegIdx.value.set(...J.legs.map((l) => (l ? l.i : -1)));
     }
@@ -505,7 +505,13 @@ class Dino {
         const dq = Math.min(1, Math.abs(l.b.quaternion.dot(l.q0)));
         const ang = 2 * Math.acos(dq);
         l.a += (ang - l.a) * Math.min(1, dt * 12);
-        out[i] = Math.min(1, Math.max(0, (l.a - 0.08) * 2.2)) * Lm * 0.006;
+        // The thigh and shoulder take the load as the pad settles.
+        // Let the muscle release more slowly after push-off.
+        const loaded = l.leg?.down && !this.swimming ? l.leg.lockW : 0;
+        const weight = (loaded || 0) * Math.min(1, this.speed / 0.28);
+        l.load += (weight - l.load) * (1 - Math.exp(-dt * (weight > l.load ? 15 : 8)));
+        const swing = MathUtils.clamp((l.a - 0.08) * 2.2, 0, 1);
+        out[i] = Lm * (swing * 0.0045 + l.load * 0.0032);
       });
       U.uLegFlex.value.set(...out.map((x) => x * FLESH));
     }
@@ -563,9 +569,7 @@ class Dino {
           U.uMudWet.value = Math.max(U.uMudWet.value, 0.8);
         }
       }
-      const lk = this._look, bowed = /graze|drink|browse/.test(this.currentName || '') ? 0.75 : 0;
-      const bend = Math.min(1, Math.max(bowed, (lk ? Math.abs(lk.yaw) * 1.1 + Math.abs(lk.pitch) * 1.4 : 0) + Math.abs(this.yawRate) * 0.6));
-      U.uBend.value += (bend - U.uBend.value) * Math.min(1, dt * 3);
+      this.flex.compression(U.uBend.value, dt);
       const name = this.currentName;
       let flare = 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(t * (this.speed > 0.2 ? 4.5 : 1.7)));
       if (name === 'sniff') flare = 0.45 + 0.45 * Math.sin(t * 15);

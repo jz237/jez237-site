@@ -21,6 +21,7 @@ const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
 const qa = new Quaternion();
 const qb = new Quaternion();
+const sight = new Vector3();
 
 function chain(bones, prefix) {
   const out = [];
@@ -76,6 +77,20 @@ export class Flex {
     this.tailX = new Float32Array(this.tail.length);
     this.tailV = new Float32Array(this.tail.length);
     this.t = Math.random() * 100;
+  }
+
+  // Measure the posed skull relative to the shoulders. This includes
+  // grazing and drinking clips as well as turns and the live gaze.
+  compression(out, dt) {
+    const base = this.spine.at(-1);
+    if (!base || !this.head) return;
+    const skull = this.head.userData.flex, trunk = base.userData.flex;
+    sight.crossVectors(skull.side, skull.up)
+      .applyQuaternion(this.head.getWorldQuaternion(qa))
+      .applyQuaternion(base.getWorldQuaternion(qb).invert());
+    const k = 1 - Math.exp(-dt * 11);
+    out.x += (sight.dot(trunk.side) - out.x) * k;
+    out.y += (sight.dot(trunk.up) - out.y) * k;
   }
 
   bend(b, yaw, pitch = 0) {

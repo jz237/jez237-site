@@ -42,12 +42,14 @@ export function scaleRelief(membrane) {
     vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
     float px=max(length(du),length(dv));
     float see=(1.-smoothstep(.074,.212,px))*(1.-jtKeratin)*(1.-.66*jtLidBand);
-    see*=1.-(uKind==4?.71:.29)*jtFace;
+    see*=1.-(uKind==4?.53:.19)*jtFace;
+    if(uKind==2 || uKind==3) see*=1.-.93*jtDisplay;
     ${membrane ? 'see*=.64-.61*smoothstep(.43,.73,vLocal.y);' : ''}
     see*=1.-max(jtSnowM*.93,jtMud*.69);
+    vec2 dH=vec2(0.);
     if(see>.009 && uScaleH>0.) {
       JtCell c=jtCells(uvw);
-      float width=.142+.94*px;
+      float width=.195+.84*px;
       float t=clamp(c.edge/width,0.,1.);
       float dome=t*t*(3.-2.*t);
       float slope=6.*t*(1.-t)/width;
@@ -84,13 +86,18 @@ export function scaleRelief(membrane) {
       crev*=body;
       tone*=body;
       `:''}
-      vec2 dH=vec2(dot(grad,du),dot(grad,dv))*uScaleH*see;
+      dH=vec2(dot(grad,du),dot(grad,dv))*uScaleH*see;
+      diffuseColor.rgb*=1.+see*(.064*h-.115*crev+.135*tone);
+      roughnessFactor=clamp(roughnessFactor+see*(crev*.095-h*.045),.03,1.);
+    }
+    // Fold shadows move with the neck even when the fine scales are
+    // smaller than a pixel. Differentiate before the divergent branch.
+    dH-=vec2(dFdx(jtValley),dFdy(jtValley))*jtCr*uScaleH*(uKind==4?5.6:2.9);
+    if(see>.009 || jtCr>.001) {
       vec3 r1=cross(sy,normal), r2=cross(normal,sx);
       float det=dot(sx,r1)*faceDirection;
       vec3 relief=sign(det)*(dH.x*r1+dH.y*r2)/max(1.e-10,abs(det));
       normal=normalize(normal-relief*inversesqrt(1.+dot(relief,relief)*4.1));
-      diffuseColor.rgb*=1.+see*(.083*h-.186*crev+.096*tone);
-      roughnessFactor=clamp(roughnessFactor+see*(crev*.12-h*.05),.03,1.);
     }
   }`;
 }

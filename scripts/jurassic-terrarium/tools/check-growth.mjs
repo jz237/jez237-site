@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { BufferAttribute, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { sculpt } from '../runtime/sculpt.js';
 import { prepareCalf } from '../runtime/growth.js';
 
 // Check the actual compact and full meshes, including the sparse index
@@ -25,6 +26,9 @@ export async function checkGrowth(bytes, params, far) {
   for (let i = 0; i < count; i++) mesh.getVertexPosition(i, base).toArray(p.array, i * 3);
   g.setAttribute('aBind', p);
   g.userData.jtSkin = params;
+  sculpt(mesh, 'triceratops');
+  const adult = p.clone();
+  for (let i = 0; i < count; i++) mesh.getVertexPosition(i, base).toArray(adult.array, i * 3);
   prepareCalf(mesh);
   const delta = g.morphAttributes.position[0],
     normal = g.morphAttributes.normal[0];
@@ -38,7 +42,7 @@ export async function checkGrowth(bytes, params, far) {
   }
   assert.ok(reach > 0.62 && reach < 0.86, 'Unexpected brow horn length');
 
-  checkShape(p, delta, g.index.array, far, params.perUnit, 'calf', 900);
+  checkShape(adult, delta, g.index.array, far, params.perUnit, 'calf', 900);
 }
 
 export function checkShape(p, delta, index, far, unit, label, minimum = 1) {

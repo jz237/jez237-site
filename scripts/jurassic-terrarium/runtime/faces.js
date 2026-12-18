@@ -26,6 +26,42 @@ export const pigment = `
   // Sharing the same uniforms across quality levels keeps it attached when
   // a lightweight mesh is replaced by the full-detail one.
   diffuseColor.rgb*=uMark.y*(vec3(1.)+vec3(.14,.035,-.135)*uMark.x);
+  if(uKind!=5) {
+    // Broad countershading follows the animal, including a lifted head or
+    // arched tail. Break the boundary at two sizes, without a screen-space
+    // overlay that would slide when the animal turns.
+    float scale = uKind==4 ? 1.25 : uKind==3 ? 3.8 : 2.55;
+    float mottle=jtNoise(vLocal*vec3(1.4,.91,1.)*scale+uMark.z);
+    float freckle=.67*mottle+.33*jtSpeck;
+    float belly=1.-smoothstep(-.59,.08,vRest.y+.42*(mottle-.5));
+    float mantle=smoothstep(.03,.72,vRest.y+.53*(freckle-.54));
+    float hide=1.-smoothstep(.31,.87,vThin);
+    vec3 sand=vec3(.24,.159,.083);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.2,1.16,1.08)+.136*sand,belly*hide);
+    diffuseColor.rgb*=1.+hide*((freckle-.5)*.36-.13*mantle);
+    if(uKind==1) {
+      // Broken, tapering bars on the upper flanks. Small, irregular
+      // foramina follow the outside of the maxilla above the lip.
+      float back=(1.-smoothstep(2.9,3.91,vLocal.z))*smoothstep(1.63,2.4,vLocal.y);
+      float bar=sin(4.67*vLocal.z+.99*vLocal.y+uMark.z+2.5*mottle+jtSpeck);
+      float marks=smoothstep(.86,.99,bar*.76+mantle*.46);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.60,.57),marks*back);
+      float flecks=smoothstep(.652,.89,freckle)*smoothstep(.35,.67,jtSpeck);
+      diffuseColor.rgb+=vec3(.081,.048,.019)*flecks*(.33+.67*mantle)*hide;
+      float lip=vLocal.y-3.554+.067*(vLocal.z-4.68);
+      float rim=smoothstep(4.35,4.72,vLocal.z)*smoothstep(.073,.16,jtSideP.x);
+      float pit=length(vec2(sin(vLocal.z*48.+1.9*jtSpeck+3.*mottle)*.042,lip+.061*(jtSpeck-.5)));
+      diffuseColor.rgb*=1.+rim*(.21*(1.-smoothstep(.02,.068,abs(lip)))-.49*(1.-smoothstep(.003,.018,pit))*smoothstep(.2,.51,jtSpeck));
+    } else if(uKind==4) {
+      // Mottled olive saddle with ochre islands on the flanks and
+      // a much finer pattern at the cheek.
+      float shoulder=smoothstep(2.1,4.1,vLocal.y)*(1.-.75*jtFace);
+      float warm=smoothstep(.46,.76,freckle)*shoulder;
+      float shade=smoothstep(.48,.75,1.-freckle)*shoulder;
+      diffuseColor.rgb*=1.-shade*vec3(.32,.235,.35);
+      diffuseColor.rgb+=vec3(.069,.044,.016)*warm*(1.-belly);
+    }
+  }
   if(uKind==2){
     // Bony shield with an ivory scalloped edge and narrow radial ridges.
     float shield=smoothstep(3.12,3.25,vLocal.z)*smoothstep(1.51,1.96,vLocal.y)*(1.-smoothstep(3.77,4.11,vLocal.z));
@@ -53,21 +89,37 @@ export const pigment = `
     float brow=smoothstep(1.69,1.85,vLocal.y)*smoothstep(4.12,4.36,vLocal.z)*smoothstep(.06,.18,abs(vLocal.x));
     float nose=smoothstep(1.17,1.32,vLocal.y)*smoothstep(4.57,4.72,vLocal.z)*(1.-smoothstep(.1,.19,abs(vLocal.x)));
     float point=max(brow,nose);
-    float dark=max(smoothstep(4.57,5.17,vLocal.z)*brow, smoothstep(1.29,1.55,vLocal.y)*nose);
-    float ring=sin(vLocal.z*114.+vLocal.y*73.+jtSpeck*2.8)*.048;
-    vec3 horn=mix(vec3(.401,.308,.198),vec3(.078,.052,.034),dark)*(.86+ring+.24*jtSpeck);
-    diffuseColor.rgb=mix(diffuseColor.rgb,horn,point*.77);
+    // Follow the swept centreline rather than drawing horizontal rings
+    // on each horn. Fine fibres cross irregular growth bands.
+    float t=clamp((vLocal.z-4.13)*1.18,0.,1.);
+    vec2 rayH=vec2(jtSideP.x-.19-t*(.248-.04*t),vLocal.y-1.689-t*(.76-.26*t));
+    float fiber=sin(atan(rayH.y,rayH.x)*27.+jtSpeck*1.8);
+    float reach=max(t*brow,smoothstep(1.37,1.56,vLocal.y)*nose);
+    float dark=smoothstep(.32,.97,reach+.086*(jtSpeck-.5));
+    float ring=sin(t*142.+vLocal.y*18.+jtSpeck*2.8);
+    vec3 horn=mix(vec3(.422,.324,.208),vec3(.065,.039,.023),dark);
+    horn*=.83+.082*ring+.058*fiber+.26*jtSpeck;
+    diffuseColor.rgb=mix(diffuseColor.rgb,horn,point*.9);
     jtKeratin=max(point,smoothstep(4.8,4.98,vLocal.z));
   }else if(uKind==3){
-    jtDisplay=smoothstep(1.35,1.91,vLocal.y)*(1.-smoothstep(2.19,2.63,vLocal.z));
-    jtKeratin=smoothstep(3.02,3.15,vLocal.z);
-    // Vascular streaks following the long axis of each plate.
-    float fin=smoothstep(.03,.127,diffuseColor.r-diffuseColor.g)*jtDisplay;
-    float stria=sin(vLocal.z*45.+vLocal.y*14.+jtSpeck*1.6+uMark.z);
-    float ridges=smoothstep(.45,1.,stria)*.18;
-    float ember=smoothstep(.3,1.,sin(vLocal.z*4.+uMark.z));
-    vec3 plate=mix(vec3(.65,.43,.49),vec3(1.08,.96,.64),uMark.x*.5+.5);
-    diffuseColor.rgb*=mix(vec3(1.),plate*(1.0-ridges+.13*ember),fin);
+    // Use the baked russet pigment and the height above the curved
+    // back to find even the small plates on the neck and tail.
+    float z=vLocal.z;
+    float height=vLocal.y-2.05+max(-.208*z,.44*z-.095);
+    float red=diffuseColor.r-max(diffuseColor.g,diffuseColor.b);
+    jtDisplay=smoothstep(-.21,.095,height)*smoothstep(.022,.1,red);
+    float spike=(1.-smoothstep(-2.49,-2.33,z))*smoothstep(.051,.128,jtSideP.x);
+    jtKeratin=max(spike,smoothstep(3.02,3.15,z));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.255,.181,.096)*(.74+.5*jtSpeck),spike*.61);
+    // A darker rooting band, radial grooves and worn high edges.
+    float ridge=z*61.+vLocal.y*(z*3.+13.)+jtSpeck*1.78+uMark.z;
+    float channel=smoothstep(.36,.96,sin(ridge+1.3*sin(z*23.+vLocal.y*7.)));
+    float foot=1.-smoothstep(.012,.206,height+.084*(jtSpeck-.5));
+    float straw=smoothstep(.46,.76,height+.12*(jtSpeck-.5));
+    vec3 plate=mix(vec3(.70,.46,.43),vec3(1.14,.99,.66),uMark.x*.5+.5);
+    plate*=1.1-.27*channel-.36*foot+.19*(jtSpeck-.5);
+    diffuseColor.rgb*=mix(vec3(1.),plate,jtDisplay);
+    diffuseColor.rgb+=jtDisplay*straw*vec3(.095,.059,.025);
   }else if(uKind==5){
     jtDisplay=max(smoothstep(.11,.46,jtSideP.x),smoothstep(.63,.78,vLocal.y));
     jtKeratin=smoothstep(1.24,1.49,vLocal.z);
@@ -81,9 +133,9 @@ export const pigment = `
     float stripe=(1.-smoothstep(.32,1.49,abs(cheek)))*(1.-smoothstep(.75,5.,z))*smoothstep(.28,.87,jtSideP.x/uSocket.x);
     vec3 ochre=uKind==1?vec3(.30,.137,.047):vec3(.27,.18,.083);
     float brow=(1.-smoothstep(.28,1.19,abs(cheek-1.34)))*(1.-smoothstep(2.,5.15,abs(z)));
-    diffuseColor.rgb*=1.-stripe*.41*jtFace;
+    diffuseColor.rgb*=1.-stripe*.35*jtFace;
     diffuseColor.rgb=mix(diffuseColor.rgb,ochre*(.57+jtSpeck*.64),brow*(uKind==1?.35:.17)*jtFace);
-    diffuseColor.rgb*=1.-jtLidBand*.34;
+    diffuseColor.rgb*=1.-jtLidBand*.26;
     // Recessed nostrils and the moving soft rim around each opening.
     float opening=length(jtSnout*vec3(1.41,1.92,.96))/(1.+.105*uFlare);
     float nostril=uKind==5?0.:1.-smoothstep(.74,1.13,opening);

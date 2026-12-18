@@ -49,7 +49,12 @@ function rex(p, d) {
   d.x += side * ramp(w, 0.13, 0.245) * (-0.048 * cheek + 0.011 * jaw);
   const chin = patch((z - 4.986) / 0.421, (y - 3.224) / 0.198);
   d.x += x * 0.233 * chin;
-  d.y -= 0.026 * chin;
+  // Curved underside of the mandible and a fuller adductor behind
+  // the hinge. Keep the lip seal and the dental arcade clear.
+  const angle = patch((z - 4.018) / 0.219, (y - 3.54) / 0.303);
+  const under = patch((z - 4.564) / 0.421, (y - 3.126) / 0.155);
+  d.x += side * ramp(w, 0.17, 0.32) * angle * 0.028;
+  d.y += 0.036 * under - 0.033 * chin - 0.019 * angle;
   return d;
 }
 
@@ -104,8 +109,8 @@ function sauropod(p, d) {
   const side = ramp(w, 0.04, 0.133);
   const arch = patch((u - 0.277) / 0.183, (v - 0.318) / 0.091);
   const corner = patch((u - 0.349) / 0.081, (v + 0.031) / 0.109);
-  const h = -0.366 * corner * (v + 0.031) + (0.009 * arch + 0.004 * bone - 0.008 * chin) * eye;
-  d.x = Math.sign(x) * side * eye * (-0.004 * cheek + 0.004 * bone + 0.003 * brow + 0.012 * tip + 0.006 * chin);
+  const h = -0.366 * corner * (v + 0.031) + (0.009 * arch + 0.004 * bone - 0.009 * chin) * eye;
+  d.x = Math.sign(x) * side * eye * (-0.008 * cheek + 0.004 * bone + 0.005 * brow + 0.012 * tip + 0.006 * chin);
   d.y = h * cos;
   d.z = h * 0.5;
   return d;
@@ -223,13 +228,54 @@ function orientBill(g, sparse) {
   }
 }
 
+// Keep the eye openings, nostrils and cutting edges in the original
+// position. These two profiles describe the tissue around them.
+function horned({ x, y, z }, d) {
+  d.set(0, 0, 0);
+  if (z < 3.53 || y < 0.72 || z > 4.85) return d;
+  const w = Math.abs(x);
+  const eye = ramp(Math.hypot(z - 4.193, y - 1.485), 0.101, 0.174);
+  const outer = Math.sign(x) * ramp(w, 0.117, 0.295) * eye;
+  const boss = patch((z - 4.135) / 0.183, (y - 1.65) / 0.129);
+  const brow = patch((z - 4.215) / 0.198, (y - 1.57 + (z - 4.215) * 0.29) / 0.064);
+  // Use the skull's inclined axis for the shallow trough above the
+  // muscular cheek and the rounded base of the jugal projection.
+  const s = 0.914 * (z - 3.6) - 0.406 * (y - 1.53);
+  const h = 0.406 * (z - 3.6) + 0.914 * (y - 1.53);
+  const cheek = patch((s - 0.71) / 0.397, (h + 0.221) / 0.141);
+  const hollow = patch((s - 0.87) / 0.285, (h + 0.016) / 0.146);
+  const flare = patch((s - 0.313) / 0.212, (h + 0.224) / 0.2);
+  d.x = outer * (0.026 * boss + 0.015 * brow + 0.029 * cheek - 0.026 * hollow + 0.025 * flare);
+  d.y = Math.abs(outer) * (0.017 * boss - 0.016 * flare);
+  return d;
+}
+
+function plated({ x, y, z }, d) {
+  d.set(0, 0, 0);
+  if (z < 2.59 || y < 0.56 || z > 3.09) return d;
+  const w = Math.abs(x);
+  const side = ramp(w, 0.022, 0.069);
+  const eye = ramp(Math.hypot(z - 2.901, y - 0.825), 0.03, 0.049);
+  const h = y - 0.865 + (z - 2.73) * 0.4;
+  const brow = patch((z - 2.897) / 0.083, (h - 0.069) / 0.038);
+  const jaw = patch((z - 2.801) / 0.091, (h + 0.016) / 0.084);
+  const cheek = patch((z - 2.924) / 0.101, (h + 0.031) / 0.036);
+  const temple = patch((z - 2.974) / 0.071, (h - 0.021) / 0.045);
+  const throat = patch((z - 2.76) / 0.136, (h + 0.122) / 0.071);
+  d.x = Math.sign(x) * side * eye * (0.012 * brow + 0.013 * jaw + 0.011 * cheek - 0.008 * temple);
+  d.y = eye * (0.009 * brow * side - 0.007 * throat);
+  return d;
+}
+
+const profiles = { trex: rex, brachiosaurus: sauropod, triceratops: horned, stegosaurus: plated, pteranodon: flyer };
+
 export function sculpt(mesh, id, sparse) {
   const g = mesh.geometry;
   const willow = id === 'brachiosaurus';
   const crest = id === 'pteranodon';
-  const shape = crest ? flyer : willow ? sauropod : rex;
-  const seal = crest ? null : willow ? browseLip : lip;
-  if ((!willow && !crest && id !== 'trex') || g.userData.jtSculpted) return;
+  const shape = profiles[id];
+  const seal = willow ? browseLip : id === 'trex' ? lip : null;
+  if (!shape || g.userData.jtSculpted) return;
   if (willow) splitLips(g);
   if (crest) hinge(mesh);
   const { position, normal, aBind } = g.attributes;
