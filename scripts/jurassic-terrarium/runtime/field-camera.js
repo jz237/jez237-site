@@ -7,12 +7,13 @@ import { Horizon } from './horizon.js';
 const turn = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const { clamp } = MathUtils;
 const closer = (a, b) => b + turn(a, b);
+// Base distance, fraction from skull to nose, horizontal fit on small screens.
 const headShots = {
-  trex: [0.89, 0.42],
-  triceratops: [1.09, 0.2],
-  brachiosaurus: [0.51, 0.35],
-  stegosaurus: [0.395, 0.37],
-  pteranodon: [0.58, 0.33],
+  trex: [0.89, 0.42, 0.802],
+  triceratops: [1.09, 0.2, 0.89],
+  brachiosaurus: [0.51, 0.35, 0.795],
+  stegosaurus: [0.356, 0.37, 0.746],
+  pteranodon: [0.525, 0.33, 0.909],
 };
 const from = new Vector3(),
   fromBody = new Vector3(),
@@ -160,7 +161,8 @@ export class FieldCamera {
     const m = Math.ceil((box.max.y - lo.y) / cell) + 2;
     const l = Math.ceil((box.max.z - lo.z) / cell) + 2;
     const data = new Uint8Array(n * m * l);
-    const idx = (x, y, z) => Math.floor((x - lo.x) / cell) + n * (Math.floor((y - lo.y) / cell) + m * Math.floor((z - lo.z) / cell));
+    const idx = (x, y, z) =>
+      Math.floor((x - lo.x) / cell) + n * (Math.floor((y - lo.y) / cell) + m * Math.floor((z - lo.z) / cell));
     den.traverse((o) => {
       if (!o.isMesh) return;
       const pos = o.geometry.attributes.position;
@@ -177,7 +179,8 @@ export class FieldCamera {
     const p = camera.position,
       box = this.ctx.box;
     if (Math.abs(p.x) < box.halfW && Math.abs(p.z) < box.halfD) {
-      const floor = Math.max(0.04, this.ctx.terrain.height(p.x, p.z)) + 0.14;
+      const floor =
+        Math.max(0.04, this.ctx.terrain.height(p.x, p.z)) + (this.portrait && this.animal?.headBone ? 0.076 : 0.14);
       if (p.y < floor) {
         p.y = floor;
         camera.lookAt(point);
@@ -322,6 +325,8 @@ export class FieldCamera {
     }
     this.bodies();
     const inv = 1 / Math.max(0.00001, dx * dx + dy * dy + dz * dz);
+    const portrait = this.portrait && !film && d?.headBone;
+    const margin = portrait ? Math.min(0.235, 0.227 / Math.sqrt(inv)) : 0;
     for (const { d: other, centre: p, r } of this.occluders) {
       if (other === d || other === d?.owner || other === d?.duel?.rex || other === d?.duel?.def) continue;
       const along = ((p.x - cam.x) * dx + (p.y - cam.y) * dy + (p.z - cam.z) * dz) * inv;
@@ -332,10 +337,17 @@ export class FieldCamera {
       const x = cam.x + dx * t - p.x,
         y = cam.y + dy * t - p.y,
         z = cam.z + dz * t - p.z;
-      const limit = film
-        ? r * 0.91 + 0.004 + Math.min(0.105, d?.length * 0.056 || 0.04) * (1 - t)
-        : r + 0.04 + Math.min(0.16, d?.length * 0.08 || 0.08) * (1 - t);
+      // Behind a face, a broad torso can be a perfectly good
+      // background. In front, avoid placing the lens or the whole
+      // lower edge of the shot between a neighbour's legs.
+      if (portrait && along > 1) continue;
+      const limit = portrait
+        ? r * 0.96 + 0.014 + (1 - t) * margin
+        : film
+          ? r * 0.91 + 0.004 + Math.min(0.105, d?.length * 0.056 || 0.04) * (1 - t)
+          : r + 0.04 + Math.min(0.16, d?.length * 0.08 || 0.08) * (1 - t);
       const frac = (x * x + y * y + z * z) / (limit * limit);
+      if (portrait && along < 0.19 && frac < 1) cost += (1 - frac) * 36;
       if (frac < 1) cost += 6 + (1 - frac) * 16;
       else if (frac < 1.65) cost += 1.65 - frac;
     }
@@ -354,6 +366,13 @@ export class FieldCamera {
       a.mesh = d.skinMesh;
       a.bone = d.headBone;
       d.headBone.getWorldPosition(a.head);
+      if (d.sockets) {
+        a.eyes ??= d.sockets.map(() => ({ point: new Vector3(), axis: new Vector3() }));
+        for (let i = 0; i < d.sockets.length; i++) {
+          a.eyes[i].point.copy(d.sockets[i].point).applyMatrix4(d.headBone.matrixWorld);
+          a.eyes[i].axis.copy(d.sockets[i].axis).transformDirection(d.headBone.matrixWorld);
+        }
+      }
       const tip = d.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1;
       a.hasNose = !!this.mod.weather?.vert(d, tip, a.nose);
     }
@@ -395,7 +414,7 @@ export class FieldCamera {
     if (this.portrait && d.headBone) {
       const scale = (d.k ?? 1) * (d.grow ?? 1);
       const width = headShots[d.sp.id][0] * scale;
-      return Math.max(0.35, width * Math.max(1, 1.055 / cam.aspect));
+      return Math.max(0.35, width * Math.max(1, headShots[d.sp.id][2] / cam.aspect));
     }
     if (d.isNest && this.portrait) return Math.max(0.439, 0.323 / cam.aspect);
     if (d.isNest) return Math.max(0.9, Math.min(1.45, 0.52 / cam.aspect));
@@ -436,12 +455,50 @@ export class FieldCamera {
     return 0;
   }
 
+  // Measure each eye on the posed head. A clear ray to the skull can
+  // still put the lens above the plates, or behind a turning animal.
+  faceCost(cam, d) {
+    const eyes = this.landmarksOf(d).eyes;
+    if (!eyes) return 0;
+    let front = -2,
+      focus;
+    for (const { point, axis } of eyes) {
+      const alignment = temp.subVectors(cam, point).normalize().dot(axis);
+      if (alignment > front) {
+        front = alignment;
+        focus = point;
+      }
+    }
+    const rise = temp.subVectors(cam, focus).normalize().y;
+    const tilt = MathUtils.smoothstep(rise, 0.43, 0.92);
+    const glance = 1 - MathUtils.smoothstep(front, 0.24, 0.86);
+    const visible = this.obstruction(cam, focus, d, true);
+    return Math.min(42, visible) + 9 * tilt + 12 * glance + 1.4 * (1 - front);
+  }
+
   frameCost(cam, d, point, moving = false) {
+    const close = this.portrait && d.headBone;
+    // The foliage is cleared by the shader when the shot begins.
+    if (close) moving = true;
     let score = this.obstruction(cam, point, d, moving);
     if (d.headBone) {
       const { head, nose, hasNose } = this.landmarksOf(d);
       score += this.obstruction(cam, head, d, moving) * 1.55;
       if (hasNose) score += this.obstruction(cam, nose, d, moving) * (this.portrait ? 0.96 : 0.55);
+    }
+    if (close) {
+      score += this.faceCost(cam, d);
+      // A terrain or den hit can short-circuit a ray before it has
+      // tested neighbours. Never put the lens inside one in a crowd.
+      if (score > 4) {
+        this.bodies();
+        for (const { d: other, centre, r } of this.occluders) {
+          if (other !== d && cam.distanceToSquared(centre) < (r + 0.016) ** 2) {
+            score += 300;
+            break;
+          }
+        }
+      }
     }
     if (this.portrait) {
       // Reject a shot looking through the subject's own shoulder or neck.
@@ -514,44 +571,67 @@ export class FieldCamera {
     const candidates = beak
       ? [0.78, -0.78, 0.55, -0.55, 1, -1, 0.26, -0.26]
       : this.portrait
-        ? [1.15, -1.15, 0.82, -0.82, 1.47, -1.47, 0.48, -0.48, 0.16, -0.16]
+        ? [1.15, -1.15, 0.87, -0.87, 1.47, -1.47, 0.6, -0.6, 1.72, -1.72, 0.33, -0.33, 1.93, -1.93]
         : offsets;
     // While Rook walks into the cave, every forward-facing shot would
     // have to look through its back wall. Keep the lens in the opening.
     if (this.atDen) {
       const out = Math.atan2(this.mod.den.x - p.x, Math.max(0.35, this.mod.den.mouth.z - p.z));
       for (const delta of [0, 0.24, -0.24, 0.5, -0.5, 0.78, -0.78]) candidates.push(out + delta - heading);
+      if (this.portrait) for (const delta of [-0.95, 0.95, -1.16, 1.16, -1.34, 1.34]) candidates.push(out + delta - heading);
     }
-    for (const phi of this.atDen ? [low, 1.36, 1.56] : [low, 1.04, 0.75, 0.46, 1.54, 0.26]) {
-      for (const a of candidates) {
-        const theta = heading + a,
-          h = distance * Math.sin(phi);
-        from.set(p.x + h * Math.sin(theta), p.y + distance * Math.cos(phi), p.z + h * Math.cos(theta));
-        let score = this.frameCost(from, d, p, !first);
-        // Avoid orbiting back and forth as a neighbour or tail passes.
-        // Prefer a small tilt on the current side of the body.
-        if (!first && !this.atDen) {
-          score += Math.abs(phi - rig.phi) * 0.94;
-          if (this.portrait && Math.sign(a) !== Math.sign(this.relativeAngle)) score += 3.15;
+    const heights = this.atDen
+      ? [low, 1.36, 1.56]
+      : this.portrait && d.headBone
+        ? [low, 1.54, 1.22, 1.04, 0.87, 0.68, 0.46, 0.26]
+        : [low, 1.04, 0.75, 0.46, 1.54, 0.26];
+    const close = this.portrait && d.headBone;
+    const search = (radius, elevations) => {
+      for (const phi of elevations) {
+        for (const a of candidates) {
+          const theta = heading + a,
+            h = radius * Math.sin(phi);
+          from.set(p.x + h * Math.sin(theta), p.y + radius * Math.cos(phi), p.z + h * Math.cos(theta));
+          if (close && Math.abs(from.x) < this.ctx.box.halfW && Math.abs(from.z) < this.ctx.box.halfD) {
+            const floor = Math.max(0.04, this.ctx.terrain.height(from.x, from.z)) + 0.076;
+            if (from.y < floor) from.y = floor;
+          }
+          let score = this.frameCost(from, d, p, !first);
+          if (radius < distance) score += 2.5;
+          // Avoid orbiting back and forth as a neighbour or tail passes.
+          // Prefer a small tilt on the current side of the body.
+          if (!first && !this.atDen) {
+            score += Math.abs(phi - rig.phi) * 0.94;
+            if (this.portrait && Math.sign(a) !== Math.sign(this.relativeAngle)) score += 3.15;
+          }
+          if (this.portrait && !d.isNest && !beak && !this.atDen && score < 6) score += this.background(from, d);
+          score +=
+            Math.abs(turn(theta, rig.theta)) * (first ? 0.44 : 1.15) +
+            Math.abs(Math.abs(turn(a, 0)) - (beak ? 0.78 : 1.24)) * (beak ? 2.5 : 1.1);
+          score += Math.abs(low - phi) * 2.1;
+          if (this.portrait) {
+            const sun = this.ctx.uniforms.uLightDir.value;
+            score -= 0.73 * (sun.x * Math.sin(theta) + sun.z * Math.cos(theta));
+          }
+          if (from.z < -3.15) score += 3.6;
+          if (Math.abs(from.x) > 8.65) score += 1.5;
+          if (this.atDen) score += Math.abs(turn(theta, 0)) * (this.portrait ? 1.52 : 3.8) + (Math.cos(theta) < 0 ? 55 : 0);
+          if (score < best) {
+            best = score;
+            goal = { theta: closer(theta, rig.theta), phi, radius };
+          }
         }
-        if (this.portrait && !d.isNest && !beak && !this.atDen && score < 6) score += this.background(from, d);
-        score +=
-          Math.abs(turn(theta, rig.theta)) * (first ? 0.44 : 1.15) +
-          Math.abs(Math.abs(turn(a, 0)) - (beak ? 0.78 : 1.24)) * (beak ? 2.5 : 1.1);
-        score += Math.abs(low - phi) * 2.1;
-        if (this.portrait) {
-          const sun = this.ctx.uniforms.uLightDir.value;
-          score -= 0.73 * (sun.x * Math.sin(theta) + sun.z * Math.cos(theta));
-        }
-        if (from.z < -3.15) score += 3.6;
-        if (Math.abs(from.x) > 8.65) score += 1.5;
-        if (this.atDen) score += Math.abs(turn(theta, 0)) * 3.8 + (Math.cos(theta) < 0 ? 55 : 0);
-        if (score < best) {
-          best = score;
-          goal = { theta: closer(theta, rig.theta), phi, radius: distance };
-        }
+        if (best < 2.7) break;
       }
-      if (best < 2.7) break;
+    };
+    search(distance, heights);
+    // If a rock or shoulder fills the whole orbit, try the clear
+    // space just inside it, reserving more room for the flying bill.
+    if (close && best > 8 && !beak && distance > 0.37) {
+      search(
+        Math.max(0.35, distance * (d.sp.id === 'triceratops' ? 0.873 : 0.79)),
+        this.atDen ? [1.5, 1.28, 1.62] : [1.37, 1.54, 1.13, 0.95],
+      );
     }
     if (goal) {
       Object.assign(rig.goal, goal);

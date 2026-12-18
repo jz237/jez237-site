@@ -46,6 +46,7 @@ function dress(owner, index) {
   owner.model.traverse((o) => {
     if (!o.isSkinnedMesh || !/_eye$/.test(o.material?.name || '') || !o.geometry.userData.jtEye) return;
     if (!o.material.userData.jtOwn) (o.material = o.material.clone()), (o.material.userData.jtOwn = true);
+    owner.sockets = o.geometry.userData.jtEye;
     owner.eyeU = eyeUniforms(owner.sp.id);
     eyeShader(o.material, owner.eyeU, owner.mod.ctx.uniforms, WARM);
   });

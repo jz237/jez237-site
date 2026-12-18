@@ -256,7 +256,15 @@ export function prepareEyeGeometry(mesh) {
     L.set([look[k].x, look[k].y, look[k].z], i * 3);
   }
   g.setAttribute('aEyeL', new BufferAttribute(L, 3));
-  g.userData.jtEye = true;
+  // All ten meshes bind the eyes rigidly to the head. Save both
+  // corneas and their optical axes in head space for close-up shots.
+  const head = mesh.skeleton.bones.findIndex((b) => b.name === 'head');
+  if (head < 0) return;
+  const local = new Matrix4().multiplyMatrices(mesh.skeleton.boneInverses[head], mesh.bindMatrix);
+  g.userData.jtEye = cen.map((p, i) => ({
+    point: p.clone().addScaledVector(look[i], rad[i]).applyMatrix4(local),
+    axis: look[i].clone().transformDirection(local),
+  }));
 }
 
 // the scales, per species (in the bind pose's metres): f = scales per metre, kf = knobs per metre,

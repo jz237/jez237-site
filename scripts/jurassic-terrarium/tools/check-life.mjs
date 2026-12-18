@@ -936,9 +936,11 @@ try {
       f.update(0);
       rig.update(0);
       camera.updateMatrixWorld();
-      const { head, nose } = f.landmarksOf(subject);
+      const { head, nose, eyes } = f.landmarksOf(subject);
+      if (eyes?.length !== 2 || eyes.some(({ axis }) => Math.abs(axis.lengthSq() - 1) > 0.0001))
+        throw Error('Missing orbital landmarks on ' + subject.displayName);
       if (
-        [head, nose].some((pt) => {
+        [head, nose, ...eyes.map((e) => e.point)].some((pt) => {
           const p = v.copy(pt).project(camera);
           return !Number.isFinite(p.x + p.y + p.z) || Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
         })
@@ -949,7 +951,7 @@ try {
   });
   assert.ok(shelter.inCave > 200 && shelter.clipped < shelter.inCave * 0.08 && shelter.asleep > 30, JSON.stringify(shelter));
   assert.equal(shelter.lost, 0, 'Lost the T. rex at the cave entrance');
-  assert.deepEqual(shelter.blocked, [], 'Head or snout out of frame in close-up');
+  assert.deepEqual(shelter.blocked, [], 'Head, eyes or snout out of frame in close-up');
   console.log('Den entrance, turn and group close-ups passed.', shelter);
   const film = await page.evaluate(() => {
     const m = window.__dinos,
