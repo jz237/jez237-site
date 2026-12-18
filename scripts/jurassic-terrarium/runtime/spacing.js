@@ -32,6 +32,7 @@ export function outline(d) {
     }
   }
   f.left = f.right = f.brake = 0;
+  f.contactAt = d.mod.clock || 0;
   if (f.passing && (f.hold <= d.mod.clock || !f.passing.root.visible)) f.passing = null;
   f.bottom = Infinity;
   f.top = -Infinity;
@@ -212,8 +213,16 @@ function notice(f, p, nx, nz, room) {
   else f.left = Math.max(f.left, block);
 }
 
-export function giveWay(d, angle) {
+// A contact describes one pose. After leaving the visible herd, an
+// animal can advance independently. A stale sideways push otherwise
+// keeps rotating it long after it is clear of the other animal.
+function recentContact(d) {
   const f = forms.get(d);
+  return f && d.mod.clock - f.contactAt <= 0.1 ? f : null;
+}
+
+export function giveWay(d, angle) {
+  const f = recentContact(d);
   if (!f) return angle;
   const weight = angle < 0 ? f.left : f.right;
   const turn = Math.max(-1, Math.min(1, f.left - f.right));
@@ -221,7 +230,7 @@ export function giveWay(d, angle) {
 }
 
 export function brakeForHerd(d) {
-  const f = forms.get(d);
+  const f = recentContact(d);
   return 1 - (f?.brake || 0) * 0.934;
 }
 

@@ -10,6 +10,11 @@ export function checkHatch() {
     p = new V(),
     q = new V();
   const { x, z } = n.site;
+  const pose = new ctx.THREE.Quaternion();
+  function clearOfClutch(d, point, part) {
+    if (point.y < n.site.y + 0.11 && Math.hypot(point.x - x, point.z - z) < 0.14)
+      throw Error(d.displayName + ' crossed the clutch with ' + part + ' at ' + n.t.toFixed(2));
+  }
   let shoots = 0,
     raised = 0,
     clipped = 0,
@@ -30,6 +35,22 @@ export function checkHatch() {
     m.update(1 / 30);
     ctx.cameraRig.update(1 / 30);
     ctx.camera.updateMatrixWorld();
+    // A route can clear the nest while the toes cut across it. Check
+    // the moving heel and toe vertices, including when turning in place.
+    for (const d of m.walkers) {
+      if (d.parent || Math.hypot(d.pos.x - x, d.pos.z - z) > d.length) continue;
+      const ratio = d.model.scale.x / d.feet.birthScale;
+      for (const leg of d.feet.legs) {
+        if (!leg.pad) continue;
+        for (const [points, bone] of [[leg.pad.heel, leg.c], [leg.pad.tips, leg.contact]]) {
+          bone.getWorldPosition(q);
+          bone.getWorldQuaternion(pose);
+          for (const v of points) clearOfClutch(d, p.copy(v).multiplyScalar(ratio).applyQuaternion(pose).add(q), 'foot');
+        }
+      }
+      for (const bone of d.flex.tail) clearOfClutch(d, bone.getWorldPosition(p), 'tail');
+      if (d.muzzlePoint(p)) clearOfClutch(d, p, 'muzzle');
+    }
     n.eggs.forEach((e, i) => {
       const age = n.t - e.at;
       if (age < -0.65 || age > 2.66) return;

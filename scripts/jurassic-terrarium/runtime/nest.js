@@ -11,6 +11,26 @@ import { makeShells, openShell, settleShells } from './eggs.js';
 import { Group, Vector3, MathUtils } from 'three';
 
 const EGGS = 3;
+// Length from hips to forefeet and half-width of a moving stance.
+// Include the pad and the outward swing of the step.
+const stance = {
+  brachiosaurus: [0.845, 0.27],
+  triceratops: [0.46, 0.205],
+  stegosaurus: [0.33, 0.163],
+  trex: [0.13, 0.25],
+};
+const rim = 0.21;
+
+// Keep a lifted chin or a sweeping tail clear of the shells. Ease up
+// from the surrounding soil so a turn across the rim cannot cause a pop.
+// The calves stand on the actual bowl surface while they climb out.
+export function clearanceFloor(d, x, z) {
+  const ground = d.mod.footing.height(x, z);
+  const s = d.mod.nest?.site;
+  if (!s || d.k < 0.48 || Math.abs(x - s.x) > 0.49 || Math.abs(z - s.z) > 0.49) return ground;
+  const lift = 1 - MathUtils.smoothstep(Math.hypot(x - s.x, z - s.z), rim, 0.49);
+  return ground + Math.max(0, s.y + 0.17 - ground) * lift;
+}
 
 export class Nest {
   constructor(ctx, flora, rand, { hatchAt, habitat } = {}) {
@@ -102,6 +122,45 @@ export class Nest {
     const s = this.site;
     if (!s || Math.abs(x - s.x) > 0.38 || Math.abs(z - s.z) > 0.38) return soil;
     return Math.max(soil, nestLevel(x - s.x, z - s.z, s, soil));
+  }
+
+  turnRadius(sp, cell) {
+    const [fore, side] = stance[sp.id];
+    // Allow for the diagonal from the centre of a navigation cell.
+    return rim + fore + side + cell * Math.SQRT1_2;
+  }
+
+  // Prefer a route with enough room to turn. Blocking this whole
+  // circle can cut off a river crossing that is safe to pass side-on.
+  planAround(layer, sp) {
+    if (!this.site) return;
+    const radius = this.turnRadius(sp, layer.g.cell);
+    for (const k of layer.open) {
+      const p = layer.centre(k);
+      const margin = radius - Math.hypot(p.x - this.site.x, p.z - this.site.z);
+      if (margin > 0) layer.cost[k] += 4 + 14 * margin;
+    }
+  }
+
+  // Protect the footprint from heel to toe when neighbours push an
+  // adult off its path. Leave calves free to emerge from the bowl.
+  keepClear(d, step) {
+    if (!this.site || d.k < 0.48) return;
+    const [fore, side] = stance[d.sp.id];
+    const dx = d.pos.x + step.x - this.site.x,
+      dz = d.pos.z + step.z - this.site.z;
+    const k = d.k * d.grow;
+    const r = rim + side * k;
+    if (dx * dx + dz * dz >= (r + fore * k) ** 2) return;
+    const fx = Math.sin(d.heading),
+      fz = Math.cos(d.heading);
+    const along = MathUtils.clamp(-(dx * fx + dz * fz), -0.13 * k, fore * k);
+    const x = dx + along * fx,
+      z = dz + along * fz;
+    const distance = Math.hypot(x, z);
+    if (distance >= r || distance < 0.0001) return;
+    step.x += x * (r / distance - 1);
+    step.z += z * (r / distance - 1);
   }
 
   reset(hatchAt) {

@@ -2,6 +2,7 @@
 // bone is a poor proxy on a horned skull. The tip and underside of the lower
 // jaw exchange which is lowest as the animal moves from walking to grazing.
 import { MathUtils, Quaternion, Vector3 } from 'three';
+import { clearanceFloor } from './nest.js';
 import { worldPoint } from './landmarks.js';
 
 const { clamp, smoothstep } = MathUtils;
@@ -56,16 +57,15 @@ export function clearBank(d, dt) {
     mesh = d.skinMesh;
   if (!neck.length || !d.headBone || !(mesh?.geometry.userData.jtSkin?.snoutIdx >= 0)) return;
   sample(d);
-  const footing = d.mod.footing,
-    s = d.k * d.grow;
+  const s = d.k * d.grow;
   const drinking = d.currentName === 'drink' || d._sip > 0;
   const scale = Math.min(0.012, d.length * 0.007) * d.grow;
   const pad = drinking ? 0.0015 * s : d._tear ? 0.0035 * s : scale;
   const throat = d.height * (d.sp.predator ? 0.135 : d.sp.tooBig ? 0.023 : d.sp.id === 'stegosaurus' ? 0.061 : 0.15) * d.grow;
   let raise = Math.max(
-    footing.height(nose.x, nose.z) - nose.y + pad,
-    footing.height(chin.x, chin.z) - chin.y + pad,
-    footing.height(head.x, head.z) - head.y + throat,
+    clearanceFloor(d, nose.x, nose.z) - nose.y + pad,
+    clearanceFloor(d, chin.x, chin.z) - chin.y + pad,
+    clearanceFloor(d, head.x, head.z) - head.y + throat,
   );
   // A calf can be standing entirely on the bank with its face in the
   // stream. Sample the lips even when the pelvis is still on dry land.
@@ -82,7 +82,7 @@ export function clearBank(d, dt) {
     fx = x / span,
     fz = z / span;
   const lead = Math.min(0.11, Math.max(0, d.speed) * 0.16);
-  if (lead > 0.003) raise = Math.max(raise, (footing.height(nose.x + fx * lead, nose.z + fz * lead) - nose.y + pad) * 0.68);
+  if (lead > 0.003) raise = Math.max(raise, (clearanceFloor(d, nose.x + fx * lead, nose.z + fz * lead) - nose.y + pad) * 0.68);
   // When the body is pivoting, sample a little of the approaching arc.
   // A stationary pelvis can carry the nose across a bank in a few frames.
   const sweep = clamp((d.yawRate || 0) * 0.13, -0.28, 0.28);
@@ -91,7 +91,7 @@ export function clearBank(d, dt) {
       b = nose.z - d.pos.z;
     const tx = d.pos.x + a * Math.cos(sweep) + b * Math.sin(sweep);
     const tz = d.pos.z + b * Math.cos(sweep) - a * Math.sin(sweep);
-    raise = Math.max(raise, (footing.height(tx, tz) - nose.y + pad) * 0.63);
+    raise = Math.max(raise, (clearanceFloor(d, tx, tz) - nose.y + pad) * 0.63);
   }
   const base = clamp(raise / (span * 0.91), 0, 0.79);
   let target = base;
@@ -100,7 +100,7 @@ export function clearBank(d, dt) {
   if (base > 0.004) {
     const rise = nose.y - pivot.y,
       reach = span * Math.cos(base) - rise * Math.sin(base);
-    const h = footing.height(pivot.x + reach * fx, pivot.z + reach * fz);
+    const h = clearanceFloor(d, pivot.x + reach * fx, pivot.z + reach * fz);
     const missing = h + pad - pivot.y - (span * Math.sin(base) + rise * Math.cos(base));
     target = clamp(base + Math.max(0, missing) / Math.max(0.04, reach), 0, 0.8);
   }
@@ -123,7 +123,7 @@ export function clearBank(d, dt) {
         lateral = reach * Math.sin(a);
       const tx = pivot.x + fx * along + fz * lateral;
       const tz = pivot.z + fz * along - fx * lateral;
-      const depth = Math.max(footing.height(tx, tz), d.mod.waterSurface(tx, tz) ?? -9) - baseY;
+      const depth = Math.max(clearanceFloor(d, tx, tz), d.mod.waterSurface(tx, tz) ?? -9) - baseY;
       const cost = (Math.max(0, depth + 0.015 * s) / span) * 7 + Math.abs(a) * 0.19 + Math.abs(prev - a) * 0.23;
       if (cost < best) {
         best = cost;
@@ -154,9 +154,9 @@ export function clearBank(d, dt) {
     sample(d);
     const water = d.mod.waterSurface(nose.x, nose.z);
     const err = Math.max(
-      footing.height(nose.x, nose.z) + pad - nose.y,
-      footing.height(chin.x, chin.z) + pad - chin.y,
-      footing.height(head.x, head.z) + throat - head.y,
+      clearanceFloor(d, nose.x, nose.z) + pad - nose.y,
+      clearanceFloor(d, chin.x, chin.z) + pad - chin.y,
+      clearanceFloor(d, head.x, head.z) + throat - head.y,
       water != null ? water + freeboard - nose.y : 0,
     );
     if (err <= 0.001 * s) break;

@@ -60,8 +60,9 @@ export function startingPlace(d, index, reserved = d.mod.walkers || []) {
     layer = d.layer;
   let [x0, z0, h0] = ranges[d.sp.id][index] || ranges[d.sp.id][0];
   const nest = d.mod.nest?.site;
+  const room = nest ? d.mod.nest.turnRadius(d.sp, nav.cell) : 0;
   if (nest && d.sp.id === 'triceratops' && index === 0) {
-    x0 = nest.x + 0.64;
+    x0 = nest.x + 0.84;
     z0 = nest.z + 0.25;
     h0 = -1.88;
   } else if (nest && d.sp.id === 'triceratops' && index === 2 && nest.x < -3.9) {
@@ -78,6 +79,8 @@ export function startingPlace(d, index, reserved = d.mod.walkers || []) {
     const { x, z } = layer.centre(k);
     const base = (x - x0) ** 2 + (z - z0) ** 2;
     if (base >= best || nav.water[k] > 0.22 || nav.slope[k] > 0.24 || !d.clearOfGlass(x, z)) continue;
+    // Leave enough space to make the first turn beside the clutch.
+    if (nest && (x - nest.x) ** 2 + (z - nest.z) ** 2 < room * room) continue;
     const ground = T.height(x, z);
     for (const offset of d.sp.tooBig ? [0, 0.22, -0.2, 0.42, -0.43, 0.67, -0.68, 1, -1, Math.PI] : [0, 0.48, -0.48, 1, -1, Math.PI]) {
       let cost = base + Math.abs(offset) * 0.14 + nav.slope[k] * 4;

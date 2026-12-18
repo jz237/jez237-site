@@ -745,6 +745,7 @@ class Dino {
     if (!this.swimming && !this._emerging && !this._tear && !this.crossingBank &&
         !(this.supportUntil > this.mod.clock) && this._edgeCell == null && this.currentName !== 'rest')
       this.feet.clearSteps(_kd,this.heading);
+    this.mod.nest?.keepClear(this, _kd);
     px=_kd.x; pz=_kd.z;
     if (!px && !pz) { this._pressTime = 0; return; }
     const m = Math.hypot(px, pz), walking = this.state === 'walk' || this.state === 'flee' || this.state === 'hunt' || this.state === 'circle';
@@ -795,6 +796,11 @@ class Dino {
     if(name==='graze' && !this._eating && !this._forage) {
       const r=this.length*this.grow*.5;
       const x=this.pos.x+r*Math.sin(this.heading), z=this.pos.z+r*Math.cos(this.heading);
+      const clutch = this.mod.nest?.site;
+      if (clutch && Math.hypot(x - clutch.x, z - clutch.z) < .34) {
+        this.rest(.6);
+        return false;
+      }
       if(this.swimming || (this.mod.waterSurface(x,z) ?? -9) > this.mod.ctx.terrain.height(x,z)+.014*this.k){
         this.rest(.4);
         return false;
@@ -2544,6 +2550,7 @@ class Dinosaurs {
       const discs = sp.tooBig ? this.trunks.filter((t) => /^wg-/.test(t.kind)).map((t) => ({ x: t.x, z: t.z, r: t.r + (sp.bodyR ?? 0.12) + 0.55 })) : [];
       const turn=sp.id==='stegosaurus' ? [.535,.289] : sp.id==='triceratops' ? [.64,.396] : null;
       this.layers[sp.id] = this.nav.layer({ turn, clearance: sp.clearance, maxWater: sp.maxWater, maxSlope: sp.maxSlope, blockRects, bodyR: sp.bodyR ?? 0.12, discs });
+      this.nest?.planAround(this.layers[sp.id], sp);
     }
     // let the camera come close enough to see a dinosaur's skin
     const rig = ctx.cameraRig;

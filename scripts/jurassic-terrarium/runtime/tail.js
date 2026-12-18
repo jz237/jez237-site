@@ -2,6 +2,7 @@
 // it to the end of the weighted skin. Without this point a capsule fit
 // treated that whole length as the tail's thickness.
 import { MathUtils, Object3D, Vector3 } from 'three';
+import { clearanceFloor } from './nest.js';
 import { worldPoint } from './landmarks.js';
 
 const { clamp, smoothstep } = MathUtils;
@@ -105,7 +106,7 @@ export function bendTail(d, dt) {
     const ex = b.x - p.x,
       ez = b.z - p.z,
       len = ex * ex + ez * ez;
-    const h = d.mod.footing.height(b.x, b.z) + down + 0.012 * k - b.y;
+    const h = clearanceFloor(d, b.x, b.z) + down + 0.012 * k - b.y;
     if (h > 0) {
       push(sweep, i, b.x, b.z, h, 0, 0, true);
       // A sheer face behind the hips cannot be solved by ever more
@@ -198,11 +199,10 @@ export function clearTail(d, dt) {
     const dx = p.x - prev.x,
       dz = p.z - prev.z;
     const lead = Math.min(0.084 / dt, (0.09 * k) / (Math.hypot(dx, dz) || 1e-6));
-    const floor = d.mod.footing;
-    const h = floor.height(p.x, p.z);
+    const h = clearanceFloor(d, p.x, p.z);
     const next =
       sweep.active && lead > 0 && Math.abs(dx) + Math.abs(dz) > 0.01 * dt * k
-        ? floor.height(p.x + lead * dx, p.z + lead * dz)
+        ? clearanceFloor(d, p.x + lead * dx, p.z + lead * dz)
         : h;
     const r = nodes[i - 1].r * sc;
     const lift = h + clamp((next - h) * 0.74, 0, 0.09 * k) + r + 0.014 * k - p.y;
