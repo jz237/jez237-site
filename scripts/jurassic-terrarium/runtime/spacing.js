@@ -17,6 +17,20 @@ export function outline(d) {
   const scale = (f.scale = Math.max(0.001, d.k * d.grow));
   f.fx = Math.sin(d.heading);
   f.fz = Math.cos(d.heading);
+  // A single stride can point away from a crossing while the intended
+  // paths still intersect. Record the bearing of the approach once per
+  // animal. Discard it when pivoting or near the end of a short segment.
+  f.run = 0;
+  const target = d.state === 'walk' && d.path?.[d.pathIdx];
+  if (target && !d.parent) {
+    const x = target.x - d.pos.x, z = target.z - d.pos.z;
+    const len = Math.hypot(x, z);
+    if (len > 0.36 && x * f.fx + z * f.fz > len * 0.68) {
+      f.run = len;
+      f.dx = x / len;
+      f.dz = z / len;
+    }
+  }
   f.left = f.right = f.brake = 0;
   if (f.passing && (f.hold <= d.mod.clock || !f.passing.root.visible)) f.passing = null;
   f.bottom = Infinity;
@@ -215,14 +229,19 @@ function crossing(a, b) {
   const A = a.d,
     B = b.d;
   if (A.state !== 'walk' || B.state !== 'walk' || A.soc || B.soc || A._trailWalk || B._trailWalk) return;
-  const det = a.fx * b.fz - a.fz * b.fx;
-  if (Math.abs(det) < 0.78 || a.hold > A.mod.clock || b.hold > B.mod.clock) return;
+  if (a.hold > A.mod.clock || b.hold > B.mod.clock) return;
+  const planned = a.run && b.run;
+  const ax = planned ? a.dx : a.fx, az = planned ? a.dz : a.fz;
+  const bx = planned ? b.dx : b.fx, bz = planned ? b.dz : b.fz;
+  const det = ax * bz - az * bx;
+  if (Math.abs(det) < 0.78) return;
   // The first animal at a crossing keeps moving. If they reach it
   // together, yield to the one approaching from the right.
   const dx = B.pos.x - A.pos.x,
     dz = B.pos.z - A.pos.z;
-  const ta = (dx * b.fz - dz * b.fx) / det;
-  const tb = (dx * a.fz - dz * a.fx) / det;
+  const ta = (dx * bz - dz * bx) / det;
+  const tb = (dx * az - dz * ax) / det;
+  if (planned && (ta > a.run + 0.14 || tb > b.run + 0.14)) return;
   const first = ta + 0.34 < tb || (ta <= tb + 0.34 && det < 0);
   const go = first ? a : b,
     wait = first ? b : a;
@@ -235,8 +254,8 @@ function crossing(a, b) {
   if (wait.again > now) return;
   wait.hold = now + Math.min(8.4, Math.max(2.1, (travel + 0.4) / go.d.speed + 0.9));
   wait.again = wait.hold + 1.25;
-  wait.x = go.fx;
-  wait.z = go.fz;
+  wait.x = first ? ax : bx;
+  wait.z = first ? az : bz;
   wait.passing = go.d;
 }
 
