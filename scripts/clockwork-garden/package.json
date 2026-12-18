@@ -1,0 +1,15 @@
+{
+  "name": "clockwork-garden",
+  "private": true,
+  "type": "module",
+  "description": "Source of demos/clockwork-garden: see README.md",
+  "scripts": {
+    "setup": "node tools/setup.mjs",
+    "stamp": "node tools/cachebust.mjs",
+    "bake": "node tools/bake-receive.mjs",
+    "build": "node tools/cachebust.mjs && node tools/bundle.mjs --publish"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

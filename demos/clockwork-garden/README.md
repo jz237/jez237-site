@@ -106,6 +106,40 @@ the night: cool, through the vault's iron (its ribs, purlins and columns shadow
 the beds, as the sun's do by day), with faint moon shafts, stars and the moon in
 the roof. APX-9's wing lattice glows at its nodes.
 
+### Made to look made (2026-12-18)
+
+A pass over what gave the garden away as drawn rather than built. It applies to the
+film as well as the interactive modes (the film is still deterministic, but its
+frames are no longer the ones of 2026-10: the blooms in it are the new ones).
+
+- **Petals** (`geometry/shapes.js`, `world/flora.js`): the wall thins to a fifth at the rim
+  and the tip, as fired porcelain does; rows of the mesh crowd toward the tip, where the
+  outline turns fastest; the margin has a slow wave. The garden's blooms are 10x6 quads a
+  petal (were 7x5), the nearest sixteen of each kind 20x12 and the nearest five 34x20
+  (were eight at 13x9 and three at 26x16), fewer on the lower tiers, and stills and
+  photographs now get the fine ones too. No two petals are alike: each sits a little off
+  its place in the ring, opens a little more or less and is a little larger or smaller
+  (a hash of bloom and petal: it draws on no random stream, so the planting is where it was).
+- **Glaze** (`world/flora.js`, `materials/textures.js`): a full clear coat, sharper; the
+  painted veins and the glowing ones are now a breath (bright lines with dark between
+  them read as wood grain by day); and thin porcelain passes light: the sun on a petal's
+  far face shows through as a warm glow, most at the rim.
+- **Shade where things meet** (`render/pipeline.js`): ambient occlusion from the depth
+  buffer, at half size, before the depth of field: the dark in a bloom's cup, under a
+  leaf on the soil, where a stem enters the bed. Its radius is in the world but never
+  more than a tenth of the frame's height, so a macro shot and a wide one are each shaded
+  at their own scale; what glows is spared; the shade is warm, never black. Off on the
+  low tier.
+- **The sun's shadow** (`world/lighting.js`): a texel and a half of bias along the normal
+  (was under half): a petal curving away from a low sun no longer shadows itself in stripes.
+
+Not done in this pass: wear and patina on the brass, sharper reflections in the glazing,
+larger scans (the soil's and moss's normal maps are still 512), the land beyond the glass.
+
+The source is now in this repository at `scripts/clockwork-garden/` (its README says how
+to run and publish it); the tools named below belonged to the original project folder and
+only `cachebust` and `bundle` exist there, rewritten.
+
 ### The look: lens, stained glass, water, weather
 
 Interactive modes only; the film's pixels are untouched (`filmidentity`, `determinism`).
