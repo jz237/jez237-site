@@ -71,6 +71,38 @@ try {
   await page.goto(origin + '/?quality=low&view=valley&paused');
   await ready();
   assert.equal((await status()).count, 9);
+  const opening = await page.evaluate(() => {
+    const m = window.__dinos,
+      c = m.ctx,
+      v = new c.THREE.Vector3();
+    const giant = m.walkers.find((d) => d.sp.tooBig);
+    const feet = giant.feet.legs.map((leg) => {
+      const p = leg.contact.getWorldPosition(v);
+      const error = Math.abs(p.y - leg.neutral.y - m.footing.height(p.x, p.z));
+      return { error, planted: leg.down && leg.lockW === 1, water: m.waterSurface(p.x, p.z) };
+    });
+    const rim = c.scene.getObjectByName('valley-verge');
+    const p = rim.geometry.attributes.position;
+    const g = c.modules.terrain.grid;
+    let seam = 0;
+    for (let i = 0; i < g.nx; i++) {
+      const j = (g.nz + i) * 5,
+        k = g.pos.length - 3 * (1 + i);
+      seam = Math.max(seam, Math.abs(p.getX(j) - g.pos[k]), Math.abs(p.getY(j) - g.pos[k + 1]), Math.abs(p.getZ(j) - g.pos[k + 2]));
+    }
+    return { feet, seam, head: giant.headBone.getWorldPosition(v).project(c.camera).toArray() };
+  });
+  assert.equal(opening.seam, 0);
+  assert.equal(opening.feet.length, 4);
+  assert.ok(
+    opening.feet.every((f) => f.planted && f.error < 0.022 && f.water == null),
+    JSON.stringify(opening.feet),
+  );
+  assert.ok(
+    opening.head.every((n) => Math.abs(n) < 1),
+    JSON.stringify(opening.head),
+  );
+  console.log('Initial framing, planted forefeet and continuous bank passed.');
   const stable = await page.evaluate(() => {
     const m = window.__dinos;
     if (m.dinos.some((d) => d.skinU.uColour.value.w !== 0 || d.skinU.uLegFlex.value.w !== 0)) return false;

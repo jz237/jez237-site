@@ -98,6 +98,49 @@ export class Feet {
     this.rate = 1 / Math.max(0.6, Math.sqrt(hipH) * 2.2); // breaths per second: slower for big animals
   }
 
+  // A sauropod has tall, almost vertical limbs. A single rock sampled under
+  // its belly can lift all four feet off the ground. Fit the torso to the two
+  // pairs of supports, then let the ordinary foot solver handle the residual.
+  slope(x, z, fx, fz, dt) {
+    let fore = 0,
+      hind = 0,
+      frontZ = 0,
+      backZ = 0,
+      roll = 0,
+      span = 0;
+    for (const leg of this.legs) {
+      const p = leg.neutral;
+      let px = x + p.x * fz + p.z * fx,
+        pz = z + p.z * fz - p.x * fx;
+      if (leg.lock) {
+        // Follow only the travelling weight on a planted foot. Do not pull
+        // the torso off balance to reach a step that is behind the body.
+        const dx = leg.lock.x - px,
+          dz = leg.lock.z - pz;
+        const w = leg.lockW * Math.max(0, 1 - 4 * (dx * dx + dz * dz));
+        px += dx * w;
+        pz += dz * w;
+      }
+      const h = this.T.height(px, pz);
+      if (leg.knee < 0) {
+        fore += h;
+        frontZ += p.z;
+      } else {
+        hind += h;
+        backZ += p.z;
+      }
+      roll += leg.side * h;
+      span += Math.abs(p.x);
+    }
+    const drop = (hind - fore) / Math.max(0.2, frontZ - backZ);
+    const angle = Math.max(-0.28, Math.min(0.28, Math.atan(drop)));
+    const tilt = Math.max(-0.126, Math.min(0.126, Math.atan(roll / Math.max(0.1, span))));
+    const amount = dt > 0 ? 1 - Math.exp(-9 * dt) : 1;
+    this.crossSlope = (this.crossSlope ?? tilt) + (tilt - (this.crossSlope ?? tilt)) * amount;
+    this.grade = angle;
+    this.level = 0.5 * (hind + Math.sin(angle) * backZ);
+  }
+
   // Planted feet and weight. Each frame, for every leg:
   //  - stance: the clip has the foot down (its height above the clip's floor is near the lowest it gets).
   //    At touch-down the foot's spot on the ground is locked, and the IK holds it there while the body
@@ -108,9 +151,11 @@ export class Feet {
   //  - touch-down: a small dip of the body that springs back (heavier animals dip more), and onPlant for
   //    sound, dust and shake.
   // plant: hold standing feet where they are even though it isn't walking (a shake, a rub: the body moves)
-  update(dt, { running = false, enabled = true, moving = false, plant = false, turning = 0, phase, speed = 0 } = {}) {
-    if (dt <= 0) return;
-    this.breathe(dt, running);
+  update(dt, { initial = false, running = false, enabled = true, moving = false, plant = false, turning = 0, phase, speed = 0 } = {}) {
+    // The very first paused frame also needs a solved stance. Settle to the
+    // terrain without running the step clock, breathing or impact sounds.
+    if (dt <= 0 && !initial) return;
+    if (!initial) this.breathe(dt, running);
     if (!enabled || !this.legs.length) {
       for (const L of this.legs) ((L.lock = null), (L.rel = null), (L.lockW = 0));
       return;
@@ -120,7 +165,7 @@ export class Feet {
     const ratio = this.model.scale.x / this.birthScale;
     const H = (this.hipH = this.bindH * ratio);
     const reach = (this.reach = H * 0.48);
-    const ease = (k) => 1 - Math.exp(-dt * k);
+    const ease = (k) => (initial ? 1 : 1 - Math.exp(-dt * k));
     const turn = Math.min(1, Math.abs(turning) / 0.86);
     const effort = Math.abs(turning) * Math.max(this.frontZ * ratio, H * 0.36);
     this.steppingTurn = effort > (this.steppingTurn ? 0.4 : 0.62) * Math.max(speed, H * 0.15);
@@ -152,7 +197,7 @@ export class Feet {
       const pad = L.neutral.y * ratio;
       L.minY = L.minY === undefined ? Math.min(pad, local.y) : Math.min(local.y, L.minY + dt * H * 0.05, pad);
       const lift = Math.max(0, local.y - L.minY);
-      const vz = L.pz === undefined ? 0 : (local.z - L.pz) / dt;
+      const vz = initial || L.pz === undefined ? 0 : (local.z - L.pz) / dt;
       L.pz = local.z;
       L.vz = (L.vz || 0) + (vz - (L.vz || 0)) * ease(27);
       // Separate touchdown and lift-off thresholds keep noisy clip samples from

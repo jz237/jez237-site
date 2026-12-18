@@ -6,6 +6,7 @@ import {
   Group, InstancedMesh, BufferGeometry, BufferAttribute, MeshStandardMaterial, IcosahedronGeometry,
   CylinderGeometry, SphereGeometry, BoxGeometry, Matrix4, Quaternion, Vector3, Euler, Color, DoubleSide,
 } from 'three';
+import { fords } from './nav.js';
 import { underFall } from './channels.js';
 import { timberSurface } from './bark.js';
 import { pathAt } from './paths.js';
@@ -226,7 +227,11 @@ export class GroundCover {
     const T = ctx.terrain, box = ctx.box;
     const water = (x, z) => Math.max(T.lakeMask(x, z), T.riverMask(x, z));
     const den = window.__jtDen, cabin = T.shape?.CABIN;
+    // Logs can block both ends of an otherwise traversable river crossing.
+    // Check the banks and both ends of the log, as well as the water itself.
+    const access = fords(T);
     const clear = (x, z, r) =>
+      access.every(f => Math.hypot(x - f.x, z - f.z) > f.r + (f.trail ? 0.08 : 0.61)) &&
       Math.abs(x) < box.halfW - 0.4 && Math.abs(z) < box.halfD - 0.4 && water(x, z) < 0.05 &&
       !(den && Math.abs(x - den.x) < 2.2 && Math.abs(z - den.z) < 1.8) &&
       !(cabin && Math.hypot(x - cabin.x, z - cabin.z) < (cabin.padRadius || 0.75) + r) && !pathAt(x, z, Math.min(r, 0.25));

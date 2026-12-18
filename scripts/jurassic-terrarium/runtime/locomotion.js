@@ -1,5 +1,6 @@
 // Ground locomotion. Positions are terrarium units, angular rates are radians per second.
 import { MathUtils } from 'three';
+import { underFall } from './channels.js';
 
 const { clamp, smoothstep } = MathUtils;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -16,7 +17,7 @@ const ranges = {
     [1.25, -0.58, -1.3],
     [2.72, -0.64, -1.55],
   ],
-  brachiosaurus: [[-0.22, -0.95, 0.85]],
+  brachiosaurus: [[-0.77, -0.57, 1.43]],
 };
 
 // The first tableau has a foreground grazer, a stream crossing and a clear line to
@@ -39,7 +40,7 @@ export function startingPlace(d, index) {
     const base = (x - x0) ** 2 + (z - z0) ** 2;
     if (base >= best || nav.water[k] > 0.22 || nav.slope[k] > 0.24 || !d.clearOfGlass(x, z)) continue;
     const ground = T.height(x, z);
-    for (const offset of [0, 0.48, -0.48, 1, -1, Math.PI]) {
+    for (const offset of d.sp.tooBig ? [0, 0.22, -0.2, 0.42, -0.43, 0.67, -0.68, 1, -1, Math.PI] : [0, 0.48, -0.48, 1, -1, Math.PI]) {
       let cost = base + Math.abs(offset) * 0.14 + nav.slope[k] * 4;
       const heading = h0 + offset,
         fx = Math.sin(heading),
@@ -47,11 +48,36 @@ export function startingPlace(d, index) {
       for (const u of [-0.36, -0.18, 0.16, 0.32, 0.46]) {
         const px = x + fx * u * d.length,
           pz = z + fz * u * d.length;
-        if (!layer.walkable(px, pz)) cost += 0.68;
+        if (!layer.walkable(px, pz)) cost += d.sp.tooBig && Math.abs(u) > 0.25 ? 0.26 : 0.68;
         const rise = Math.abs(T.height(px, pz) - ground);
         cost += Math.max(0, rise - d.height * 0.16) * 3.5;
         if (Math.abs(px - den.x) < den.hx * 1.05 && Math.abs(pz - den.z) < den.hz) cost += 5;
         if (nest && Math.hypot(px - nest.x, pz - nest.z) < 0.24) cost += 0.8;
+      }
+      // Check the actual feet, which can be well forward of the root.
+      // A calm animal should start with all its toes away from a drop.
+      if (cost >= best) continue;
+      let fore = 0,
+        back = 0;
+      for (const { neutral: p, knee } of d.feet.legs) {
+        const px = x + p.x * fz + p.z * fx,
+          pz = z + p.z * fz - p.x * fx;
+        const y = d.mod.footing.height(px, pz);
+        if (knee < 0) fore += Math.sign(p.x) * y;
+        else back += Math.sign(p.x) * y;
+        const delta = Math.abs(y - ground);
+        cost += Math.max(0, delta - 0.022) * 6.1;
+        if (underFall(px, pz, 0.044)) cost += 2.45;
+        else if (T.riverMask(px, pz) > 0.42) cost += 0.37;
+      }
+      if (d.sp.tooBig) {
+        // Long, columnar legs tolerate much less uneven support than bent
+        // knees. Prefer level footing for each pair and room to lift the head.
+        cost += 19 * (Math.abs(fore) + Math.abs(back));
+        const hx = x + fx * d.length * 0.45,
+          hz = z + fz * d.length * 0.45;
+        cost += 2.2 * (hx - 0.89) ** 2 + 0.22 * (hz + 0.47) ** 2;
+        if (cost < best) for (const b of d.mod.trunks) if (b.top > 1.82 && Math.hypot(b.x - hx, b.z - hz) < 0.59) cost += 2;
       }
       for (const o of d.mod.walkers || []) {
         const gap = Math.hypot(x - o.pos.x, z - o.pos.z) - 0.38 * (o.length + d.length);
@@ -131,8 +157,7 @@ export function steer(d, want, dt, hunting) {
         tz = dz + (o.speed || 0) * oz * forecast;
       const body = clamp((lead * fx - tx) * ox + (lead * fz - tz) * oz, -o.length * 0.24, o.length * 0.28);
       const closest = Math.hypot(tx + body * ox - lead * fx, tz + body * oz - lead * fz);
-      const gap =
-        (r + o.bodyRadius() + 0.1) * (o === d.parent || d === o.parent || (d.parent && o.parent === d.parent) ? 0.8 : 1);
+      const gap = (r + o.bodyRadius() + 0.1) * (o === d.parent || d === o.parent || (d.parent && o.parent === d.parent) ? 0.8 : 1);
       const pressure = 1 - smoothstep(closest, gap * 0.65, gap + 0.19);
       score += pressure * (ahead < lead * 0.9 ? 3 : 2.1);
       if (pressure > 0.1 && a < 0) score += 0.09;
@@ -202,8 +227,7 @@ export function advance(d, dt, route, v, remaining, hunting) {
   const yaw = clamp(d.yawRate * dt, -Math.abs(dh), Math.abs(dh));
   d.heading += yaw;
   const align = 1 - 0.98 * smoothstep(Math.abs(dh), 0.28, 1.72);
-  const finish =
-    remaining < Infinity ? Math.min(Math.sqrt(2 * brake * Math.max(0, remaining)), remaining * 2.65 + 0.008) : maxSpeed;
+  const finish = remaining < Infinity ? Math.min(Math.sqrt(2 * brake * Math.max(0, remaining)), remaining * 2.65 + 0.008) : maxSpeed;
   const bank = Math.min(1, d.mod.ctx.terrain.slope(d.pos.x, d.pos.z) * 4);
   const target = Math.min(finish, maxSpeed * align * room * bankRoom * (1 - bank * 0.18) * (d.inWater > 0.3 ? 0.81 : 1));
   const accel = clamp((target - d.speed) * 4.4, -brake, drive);

@@ -283,6 +283,7 @@ class Dino {
     this.layer = mod.layers[sp.id];
     this.length = info.length * S * this.k;
     this.height = (info.height || 3) * S * this.k;
+    this.feet = new Feet(this.model, this.root, mod.footing);
     const p = opts.at || startingPlace(this,idx);
     this.pos = new Vector3(p.x, 0, p.z);
     this.heading = p.heading ?? rand() * Math.PI * 2;
@@ -299,7 +300,6 @@ class Dino {
       horned: sp.id === 'triceratops', plated: sp.id === 'stegosaurus',
     });
     if (this.enamel && this.flex.jaw) this.closedJaw=this.flex.jaw.quaternion.clone();
-    this.feet = new Feet(this.model, this.root, mod.footing);
     // heavier animals land harder; footfalls of the big ones raise dust and (close to the camera) a tremor
     this.feet.weight = Math.min(1.7, Math.max(0.35, Math.sqrt(this.length / 1.5)));
     this.feet.onPlant = (p, running, leg) => {
@@ -811,6 +811,7 @@ class Dino {
         this.place();
         this.mixer.update(0);
         this.snapPose();
+        if(!this.swimming)this.feet.update(0,{plant:true,initial:true});
         this.skinFrame(0);
       }
       return;
@@ -2062,12 +2063,14 @@ class Dino {
     const hf=T.height(this.pos.x+fx*fore,this.pos.z+fz*fore);
     const hb=T.height(this.pos.x-fx*rear,this.pos.z-fz*rear);
     const bend=this.feet.legs.length>2?.74:.29;
-    const target=MathUtils.clamp(Math.atan2(hb-hf,fore+rear)*bend,-.29,.29);
+    const columnar=this.sp.tooBig && this.feet.legs.length===4;
+    if(columnar)this.feet.slope(this.pos.x,this.pos.z,fx,fz,dt);
+    const target=columnar?this.feet.grade:MathUtils.clamp(Math.atan2(hb-hf,fore+rear)*bend,-.29,.29);
     const mix=dt>0?1-Math.exp(-8*dt):1;
     this._pitch=(this._pitch??target)+(target-(this._pitch??target))*mix;
     const pitch=this._pitch;
     const floor=MathUtils.clamp((hf*rear+hb*fore)/(fore+rear),h-.032,h+.032);
-    let y=h*.64+floor*.36;
+    let y=columnar?MathUtils.clamp(this.feet.level,soil-.115,soil+.16):h*.64+floor*.36;
     // where the water is deeper than half the legs (a hatchling at a ford), the animal swims: it floats
     // with the water line at mid-leg instead of walking on the bottom with only its back showing
     const sy = this.mod.waterSurface?.(this.pos.x, this.pos.z);
@@ -2081,7 +2084,7 @@ class Dino {
     const old=this._floor??y;
     this._floor=dt>0 && Math.abs(old-y)<.23 ? old+(y-old)*(1-Math.exp(-22*dt)):y;
     this.root.position.set(this.pos.x, this._floor, this.pos.z);
-    this.root.rotation.set(pitch, this.heading, 0, 'YXZ');
+    this.root.rotation.set(pitch, this.heading, columnar ? this.feet.crossSlope : 0, 'YXZ');
   }
 }
 

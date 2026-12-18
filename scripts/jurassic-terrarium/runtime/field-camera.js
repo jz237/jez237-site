@@ -193,7 +193,8 @@ export class FieldCamera {
     } else if (mode === 'aerial') {
       place(0, 0.45, 0, portrait ? -1.42 : -0.1, 0.32, portrait ? 15.5 : 13.6);
     } else {
-      place(0.1, 0.98, -0.2, -0.075, 1.25, portrait ? 8.5 : 9.6);
+      if (portrait) place(-0.075, 1.38, -0.94, 0.345, 1.633, 7.67);
+      else place(-0.14, 1.37, -0.64, 0.244, 1.526, 8.95);
     }
     r.poke();
     this.leaves.value.w = this.face.value.w = this.clearance = 0;

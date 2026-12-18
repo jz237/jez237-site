@@ -134,11 +134,15 @@ export class Flora {
     // browse trees: tall monkey puzzles on open, gentle ground, their crowns at the height a Brachiosaurus
     // feeds (scaled to fit when the mesh loads), placed so it can stand beside them inside the glass
     const browse = [];
+    // Keep a sunlit gap in the canopy over the central waterfall ford.
+    // Mature feeding trees frame the crossing. Young conifers below them
+    // leave room over the channel for a long neck and low flying birds.
+    const clearing = (x,z) => Math.hypot((x+.12)/2.08,(z+.22)/2.47);
     for (let tries = 0; tries < 4000 && browse.length < 5; tries++) {
       const x = (rand() * 2 - 1) * 7.2, z = (rand() * 2 - 1) * 2.4;
       const h = T.height(x, z);
       if (h < 0.05 || h > 0.9 || T.slope(x, z) > 0.14 || water(x, z) > 0.05 || nearCabin(x, z, 0.6)) continue;
-      if (!free(x, z, 0.35) || browse.some((b) => Math.hypot(b.x - x, b.z - z) < 2.2)) continue;
+      if (clearing(x,z) < 1 || !free(x, z, 0.35) || browse.some((b) => Math.hypot(b.x - x, b.z - z) < 2.2)) continue;
       // open ground around it for the browser to stand on
       let open = 0;
       for (let i = 0; i < 8; i++) {
@@ -193,6 +197,14 @@ export class Flora {
         }
       }
       this.stands = centres;
+    }
+    for(const kind of ['araucaria','redwood','ginkgo','treefern']){
+      for(const p of P[kind]){
+        if(p.wantTop)continue;
+        const t=Math.min(1,Math.max(0,(clearing(p.x,p.z)-.68)/.49));
+        const cap=Math.max(.43,1.54-p.y+.029*p.v);
+        p.scale += (Math.min(p.scale,cap/BASE_H[kind])-p.scale)*(1-t*t*(3-2*t));
+      }
     }
     // where Weatherglass's hero trees stood, and a few groves
     groveAt(-3.95, 0.25, 4, 0.6);

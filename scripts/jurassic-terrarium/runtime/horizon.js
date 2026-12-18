@@ -1,15 +1,6 @@
 // Inside the exhibit there is no cabinet. Continue its terrain beyond the cut, and wrap the
 // existing valley painting around the horizon instead of showing the edges of three flat panels.
-import {
-  Group,
-  Mesh,
-  SphereGeometry,
-  ShaderMaterial,
-  BackSide,
-  BufferGeometry,
-  Float32BufferAttribute,
-  DoubleSide,
-} from 'three';
+import { Group, Mesh, SphereGeometry, ShaderMaterial, BackSide, BufferGeometry, Float32BufferAttribute, DoubleSide } from 'three';
 
 // The last ground rings sample the *same* sky ray as the dome. Even a high
 // camera looking down over the forest sees no seam where the terrain ends.
@@ -174,6 +165,48 @@ function valleyRim(ctx) {
     const height = 0.24 + (0.48 + ridges) * Math.min(q * 0.32, 2.31);
     return Math.max(-0.014, h + (height - h) * (1 - Math.exp(-q * 0.62)) + Math.min(q, 0.36) * ridges);
   }
+  // The terrain stops just inside the glass, and its snowy roof changes
+  // height with the weather. Share its boundary vertices, normals and
+  // shader so neither a gap nor a straight wall appears with the case off.
+  const G = ctx.modules.terrain.grid;
+  function verge() {
+    const pos = [],
+      normals = [],
+      tri = [],
+      stride = 5;
+    const near = [0, 0.097, 0.31, 0.61, 1.07];
+    for (let side = 0; side < 4; side++) {
+      const n = side % 2 === 0 ? G.segZ : G.segX;
+      for (let j = 0; j <= n; j++) {
+        const i = 3 * [j * G.nx + G.segX, G.nz * G.nx - 1 - j, (G.segZ - j) * G.nx, j][side];
+        const x = G.pos[i],
+          z = G.pos[i + 2],
+          h = G.pos[i + 1];
+        for (let k = 0; k < stride; k++) {
+          const q = near[k];
+          const x1 = x * (1 + q / w),
+            z1 = z * (1 + q / d);
+          const wave = Math.sin(x * 3 + z * 4.1) * 0.038 + Math.cos(z * 10.1 - x * 5.7) * 0.023;
+          const drop = k === 0 ? 0 : k === 4 ? -0.18 : k === 3 ? wave - 0.013 : 0.025;
+          const y = k === 0 ? h : hill(x1, z1, h, q) + drop;
+          const a = pos.length / 3,
+            b = a - stride;
+          pos.push(x1, y, z1);
+          normals.push(G.nrm[i], G.nrm[i + 1], G.nrm[i + 2]);
+          if (k && j) tri.push(a, b, b - 1, a, b - 1, a - 1);
+        }
+      }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    g.setIndex(tri);
+    g.computeVertexNormals();
+    const out = g.attributes.normal;
+    for (let j = 0; j < out.count; j += stride) {
+      out.setXYZ(j, normals[j * 3], normals[j * 3 + 1], normals[j * 3 + 2]);
+    }
+    return g;
+  }
   for (const [x0, z0, x1, z1] of sides) {
     const n = x1 === x0 ? Math.ceil((count * d) / w) : count;
     const start = r.length;
@@ -259,7 +292,7 @@ function valleyRim(ctx) {
   const trees = geom(pos, dist, ix);
   trees.setAttribute('aTint', new Float32BufferAttribute(colour, 4));
   trees.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-  return { ground: geom(a, r, index), trees };
+  return { ground: geom(a, r, index), trees, verge: verge() };
 }
 
 export class Horizon {
@@ -282,8 +315,13 @@ export class Horizon {
     const dome = new Mesh(
       new SphereGeometry(120, 32, 16),
       new ShaderMaterial({
-        uniforms: {...uniforms,uDeck:ctx.modules.clouds?.shared?.uNoise || {value:null},uTime:ctx.uniforms.uTime,uFlash:ctx.uniforms.uFlash},
-        defines: ctx.modules.clouds?.shared?.uNoise ? {JT_SKY_DECK:1} : {},
+        uniforms: {
+          ...uniforms,
+          uDeck: ctx.modules.clouds?.shared?.uNoise || { value: null },
+          uTime: ctx.uniforms.uTime,
+          uFlash: ctx.uniforms.uFlash,
+        },
+        defines: ctx.modules.clouds?.shared?.uNoise ? { JT_SKY_DECK: 1 } : {},
         side: BackSide,
         depthWrite: false,
         fragmentShader: sky,
@@ -312,7 +350,9 @@ export class Horizon {
         uniforms: { ...uniforms, uTree: { value: b.nearMat.map } },
         side: DoubleSide,
         // Draw the stands back to front with soft ends where each meets its neighbours.
-        transparent: true, depthWrite: false, forceSinglePass:true,
+        transparent: true,
+        depthWrite: false,
+        forceSinglePass: true,
         fragmentShader: treeFragment,
         vertexShader: `attribute float aRange;attribute vec4 aTint;
         varying vec3 point;varying vec2 vUV; varying vec4 vC; varying float range;
@@ -322,7 +362,10 @@ export class Horizon {
     );
     forest.name = 'valley-forest';
     forest.renderOrder = -3;
-    vista.add(dome, land, forest);
+    const edge = new Mesh(rim.verge, ctx.modules.terrain.mesh.material);
+    edge.name = 'valley-verge';
+    edge.receiveShadow = true;
+    vista.add(dome, land, edge, forest);
     this.group = vista;
     ctx.scene.add(vista);
   }
