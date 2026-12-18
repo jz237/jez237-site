@@ -168,7 +168,7 @@ export function wonders(app,id,first=null){
  // absent from the narrow portraits. Submit it once at 8 × 8.
  if(id==='endless')api.feedingView=()=>plan('shoal').lens.view(w.camera.aspect,40);
  function cue(e){
-   if(subject&&!skip&&end-e<18&&end>e){
+   if(subject&&!skip&&end-e<(tiny?20:23)&&end>e){
      if(!upcoming){
        upcoming=plan(choose(e));
        const a=w.camera.aspect;
@@ -178,7 +178,7 @@ export function wonders(app,id,first=null){
        else if(upcoming.key==='tentacles')p=frame(w.hosts.frame(v(),-.152,-.033,.323),w.hosts.frame(v(),-.053,.032,.144),60);
        hostSoon=p&&p.pos.distanceToSquared(w.hosts.root)<2.88;
        if(p){w.anticipate(p);loading=true;lastWarm=e}
-     }else if(loading&&e-lastWarm>.09&&end-e>.55&&w.canWarm!==false){
+     }else if(loading&&e-lastWarm>.074&&end-e>.55&&w.canWarm!==false){
        lastWarm=e;loading=w.warmNext();
      }else if(hostSoon&&end-e>2&&e-lastWarm>.04&&w.canWarm!==false){
        w.hosts.arms.prepare();

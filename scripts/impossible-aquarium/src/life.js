@@ -350,7 +350,7 @@ export function residents(w){
    let d=e-f.lag;
    if(kind===0){
      if(!tracks?.sample(out,f.i,e))silverLane(out,f,e,smooth);
-     if(t>300&&t<380){
+     if(t>300&&t<380&&w.roam<1){
        const k=gate(t,301,317,366,378)*(1-w.roam);
        let z=t+dl*(3.21-1.29*gate(t,313.5,318,322,327)-.844*gate(t,326,330,337,344))-f.lag;
        const inside=f.i%7<4;
@@ -369,7 +369,7 @@ export function residents(w){
        const reef=1-smooth(.452,1.29,Math.hypot(out.x+2.56,out.z+.842));
        out.y+=gate(t,358,364,373,379)*reef*.894*(1-smooth(1.681,2.72,out.y));
      }
-     if(t>488&&t<556){
+     if(t>488&&t<556&&w.roam<1){
        const k=gate(t,488,502,543,556)*(1-w.roam);
        let at=t+dl*4.63-f.lag;
        home.set(...key(at,highWater));
@@ -458,8 +458,8 @@ export function residents(w){
  function flock(group,t,e,dt,snap,live){
    const {swimmers,kind,body,info,uniforms,stroke,matrices,grid}=group;
    if(kind===0){
-     if(!snap&&w.ambient&&tracks===undefined)tracks=lanesAhead(swimmers);
-     tracks?.advance(e,!snap&&!!w.ambient);
+     if(!snap&&(w.ambient||w.touring)&&tracks===undefined)tracks=lanesAhead(swimmers);
+     tracks?.advance(e,!snap&&!!(w.ambient||w.touring));
    }
    if(kind===8){
      const active=wU.moon.value>.003;
@@ -468,6 +468,8 @@ export function residents(w){
      for(const f of swimmers)f.hidden=!active;
      if(!active)return;
    }
+   let pairs=kind===0&&w.touring&&!snap?tracks?.nearby(e):null;
+   const stride=(swimmers.length+31)>>5;
    uniforms.finPhase.value=e*(kind===0?10.1:12.3);
    for(const f of swimmers){
      shoalPoint(f.target,f,t,e,group);
@@ -509,6 +511,7 @@ export function residents(w){
        }
      }
      for(let j=grid?grid.next(p,0,swimmers.length):0;j<swimmers.length;j=grid?grid.next(p,j+1,swimmers.length):j+1){
+       if(pairs&&!(pairs[i*stride+(j>>5)]&(1<<(j&31))))continue;
        let other=swimmers[j];
        if(j===i||Math.abs(other.p.x-p.x)>.47)continue;
        let l=p.distanceToSquared(other.p);if(l>.214)continue;
@@ -607,10 +610,49 @@ export function residents(w){
      stroke.setXYZW(i,f.phase,f.thrust,f.hold,f.steering);
      rollQ.copy(q).multiply(rot.setFromAxisAngle(forward,flash*1.19));
      run.compose(p,rollQ,scale.setScalar(size));
+     if(pairs&&tracks.moved(f))pairs=null;
      run.toArray(matrices,16*i);info.setXYZ(i,f.seed,flash,shine);
    }
    if(w.ambient)for(const f of swimmers)f.signal=f.warning;
    separate(w,group,w.life.portraits||actors,constrain,snap);
+ }
+ // The largest shoal advances on a bounded 40 Hz clock. Keep the
+ // two latest solved poses intact. The display clock interpolates
+ // position, orientation and fin phase even on 90/120 Hz displays.
+ const silverGroup=groups[0],swimStep=1/40;
+ const former=silverGroup.swimmers.map(()=>({p:v(),q:new T.Quaternion(),stroke:new Float32Array(4)}));
+ const blendQ=new T.Quaternion(),blendP=v();
+ let schoolClock=-1;
+ function snapshot(){
+   for(const f of silverGroup.swimmers){
+     const saved=former[f.i];
+     saved.p.copy(f.p);saved.q.copy(f.q);
+     saved.stroke[0]=f.phase;saved.stroke[1]=f.thrust;
+     saved.stroke[2]=f.hold;saved.stroke[3]=f.steering;
+   }
+ }
+ function silverStep(t,e,dt,snap,live){
+   const g=silverGroup;
+   if(!w.touring||snap||schoolClock<0||e<schoolClock||e-schoolClock>.13){
+     flock(g,t,e,dt,snap,live);schoolClock=w.touring?e:-1;
+     if(w.touring)snapshot();
+     return;
+   }
+   // Never let a lost refresh trigger an unbounded catch-up loop.
+   schoolClock=Math.max(schoolClock,e-2*swimStep);
+   while(e-schoolClock>=swimStep-1e-8){
+     snapshot();schoolClock+=swimStep;
+     flock(g,t,schoolClock,swimStep,false,live);
+   }
+   const u=clamp((e-schoolClock)/swimStep,0,1);
+   for(const f of g.swimmers){
+     const old=former[f.i],st=old.stroke;
+     blendQ.slerpQuaternions(old.q,f.q,u);
+     blendP.lerpVectors(old.p,f.p,u);
+     run.compose(blendP,blendQ,scale.setScalar(f.size)).toArray(g.matrices,16*f.i);
+     const phase=f.phase+(f.phase<st[0]-PI?TAU:0);
+     g.stroke.setXYZW(f.i,mix(st[0],phase,u),mix(st[1],f.thrust,u),mix(st[2],f.hold,u),mix(st[3],f.steering,u));
+   }
  }
  let lastStory=0;
  function update(t,e,dt,snap=false,live=true){
@@ -711,7 +753,8 @@ export function residents(w){
      }
      propel(f,e,dt,snap,speed,stand,turn.y);
    }
-   for(const g of groups)flock(g,t,e,dt,snap,live);
+   silverStep(t,e,dt,snap,live);
+   for(let i=1;i<groups.length;i++)flock(groups[i],t,e,dt,snap,live);
  }
  return {actors,portraits:actors,groups,all,silver,copper,tang,goby,lemon,young,black,update,touch(p,force){
    for(const f of all)startle(f,p,force);

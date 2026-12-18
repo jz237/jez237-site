@@ -2,7 +2,7 @@
 // colonies and fish arrive. Include the position attribute: Three uses
 // its presence in the program key. No proxy is drawn or uploaded.
 import * as T from 'three';
-import {swim,guestColor} from './fish.js';
+import {swim,guestColor,colorFish,clientColor,schoolColor} from './fish.js';
 import {stoneV,stoneF} from './geology.js';
 import {tissueV,tissueF} from './tissue.js';
 import {coralV,coralF} from './night.js';
@@ -17,6 +17,11 @@ export function earlyLinks(mobile){
    if(instances==='garden')mesh.instanceColor=new T.InstancedBufferAttribute(new Uint8Array(3),3,true);
    scene.add(mesh);
  }
+ add(swim,colorFish);
+ add(swim,colorFish,{IS_FIN:1},true);
+ add(swim,clientColor,{CLIENT:1});
+ add(swim,schoolColor,{SCHOOL:1},false,true);
+ add(swim,schoolColor,{SCHOOL:1,IS_FIN:1},true,true);
  add(swim,guestColor);
  add(swim,guestColor,{IS_FIN:1},true);
  add(stoneV,stoneF,mobile?{}:{REFINE:1});

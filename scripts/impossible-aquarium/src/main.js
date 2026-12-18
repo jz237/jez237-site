@@ -53,13 +53,16 @@ async function boot(){
    if(label)$('notice').textContent=label;
    return globalThis.scheduler?.yield?.()??new Promise(r=>setTimeout(r,0));
  };
+ const milestones=[];
+ function mark(label){milestones.push([label,Math.round(performance.now())])}
+ mark('start');
  let startColony=nursery();
  const building=ledgeModels(),tiles=detailMaps();
  const coats={},charts=makeStudies(coats);
  charts.catch(()=>{}); // also awaited before the first texture upload
  const w=stage(canvas);
  const {renderer,U}=w;
- w.prepare(true);
+ w.prepare(true);mark('shaders');
  let colonies;
  let buildSettlers=settlersCache(w);
  const stone=geology(w,data=>{colonies=startColony(w,data)},tiles);
@@ -68,7 +71,7 @@ async function boot(){
  const later=Promise.all([unpackDen(),passages(),reefLife()]);
  later.catch(()=>{});
  const reef=await stone;
- w.reef=reef;
+ w.reef=reef;mark('stone');
  const beachPieces=buildSettlers(reservations(w),w.mobile?null:buildBeach);
  buildSettlers=null;
  await breathe('Growing the reef');
@@ -76,8 +79,7 @@ async function boot(){
  w.U.relic.value=w.U.coats.value.limestone;
  w.reef.sand.material.uniforms.grains={value:w.U.coats.value.aragonite};
  const ledge=await building;
- w.life=residents(w);
- w.prepare();
+ mark('ledge');w.life=residents(w);
  await breathe();
  w.station=station(w);w.forest=forest(w);w.grazing=grazing(w);
  w.night=nocturne(w);w.plankton=plankton(w);
@@ -97,7 +99,7 @@ async function boot(){
  w.prepare();
  w.plants=transplant(w,await colonies);
  colonies=startColony=null;
- w.garden.finish();
+ w.garden.finish();mark('garden');
  w.filaments=filaments(w);
  w.pools=tidepools(w);
  w.benthos=benthos(w,ledge);w.jellies=gooseberries(w);
@@ -106,7 +108,7 @@ async function boot(){
  await breathe();
  w.fragments=scatter(w,w.reef,await beachPieces);
  w.loose=looseSand(w);
- await charts;
+ await charts;mark('maps');
  // Feed the largest opening surfaces first. Pigment plates for
  // animals that are absent at startup go to the end of this queue.
  const lead=params.get('view')==='tiny'?['foliosa','encrusted','limestone','micromussa']:
@@ -116,7 +118,7 @@ async function boot(){
    renderer.initTexture(plates[i]);
    if(i%6===5)await breathe();
  }
- await breathe('Lighting the water');
+ mark('textures');await breathe('Lighting the water');
  const app={w,t:0,e:0,mode:'cover',manual:null,sound:soundtrack(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
  let rate=1,last=performance.now(),fixed=params.has('still'),go=null,startFade=0,quality='auto',adaptive=1,lastScaleChange=0;
  let spectate=false,stillView=0,regroup=false,idleAge=0,statTime=0,frameSamples=[],total=0,stats={},directorWeight=0,driftStart=0,restore=null;
@@ -364,6 +366,7 @@ async function boot(){
      fish:round(fish),other:round(other),draw:round(draw),frame:round(frame),
      linked:programs,programs:renderer.info.programs.length,draws:renderer.info.render.calls,scale:w.scale});
  }
+ let pressure=0;
  function performanceTest(now,ms){
    if(ms>50.1)lateFrame(ms);
    if(ms<.1)return;
@@ -396,15 +399,22 @@ async function boot(){
      // from normal downscaling and recovery after a tab or device stalls.
      let used=n;
      if(!severe)while(used>1&&a[used-1]>=1000)used--;
-     const avg=used===n?m:a.slice(0,used).reduce((x,y)=>x+y,0)/used;
+     let sum=0;for(let j=0;j<used;j++)sum+=a[j];
+     const avg=used===n?m:sum/used;
      const tail=a[Math.floor(used*.95)];
      const slow=median>21.7||avg>23.5&&tail>27;
+     // Require two sustained windows before reallocating render
+     // targets. During a brief CPU stall a smaller framebuffer only
+     // adds to the cost of the next refresh.
+     pressure=slow?Math.min(3,pressure+1):0;
+     const resizeNow=pressure>=2&&(!app.study||now-lastScaleChange>5800)&&
+       (!app.study||app.e-app.study.since>1.3||!app.study.since);
      if(severe&&adaptive>.65){w.conserve=true;adaptive=.64;resize()}
      else if(slow&&adaptive<=.65&&(median>25||avg>24.8))w.conserve=true;
-     else if(slow&&adaptive>.65){adaptive=Math.max(.64,adaptive-.12);resize()}
+     else if(resizeNow&&adaptive>.65){pressure=0;adaptive=Math.max(.64,adaptive-.12);resize()}
      else if(avg<17.53&&tail<19.4&&adaptive<1&&now-lastScaleChange>12800){adaptive=Math.min(1,adaptive+.06);w.conserve=false;resize()}
    }
-   frameSamples=[];statTime=now;
+   frameSamples.length=0;statTime=now;
  }
  // On a fast display, spread an isolated missed refresh over the
  // following strokes. Keep real callback gaps in the performance log.
@@ -467,8 +477,8 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.59.0';
- window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
+ const VERSION='1.60.0';
+ mark('engine');window.reef={milestones,app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fixed=true;error(new Error('The graphics context was lost. Refresh to restart the aquarium.'))});

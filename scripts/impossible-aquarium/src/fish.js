@@ -877,4 +877,4 @@ export function fishBatch(group,U,kind,count){
  }
  return {body,fins,info,stroke,uniforms,select,trim,close,matrices,paths:broad.paths};
 }
-export {swim,guestColor};
+export {swim,guestColor,colorFish,clientColor,schoolColor};

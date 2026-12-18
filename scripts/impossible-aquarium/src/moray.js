@@ -12,25 +12,58 @@ const vertex=common+lens+`
  void main(){
    vec3 q=position,n=normal;
    p=q;ink=pigment;tissue=motion.x;
-   float breath=.5+.5*sin(2.34*time+.57*sin(.81*time));
-   float hinge=smoothstep(.196,.243,p.x);
-   float inhale=.84*breath+.16*breath*breath;
-   float angle=hinge*((.017+.039*inhale)*(1.-motion.y)-(.012+.269*inhale)*motion.y);
+   // Buccal expansion travels from the jaws to the throat and then
+   // the gill opening. Evaluate every surface in the same rest space
+   // so the palate, teeth, lip edges and cheek never lag one another.
+   float phase=2.18*time+.61*sin(.81*time)+.33*sin(.39*time);
+   float depth=.78+.15*sin(.611*time)+.07*sin(.919*time);
+   float open=smoothstep(-.94,.88,sin(phase))*depth;
+   float throat=smoothstep(-.91,.93,sin(phase-.86))*depth;
+   float gill=smoothstep(-.91,.96,sin(phase-2.36))*depth;
+   float jaw=motion.y,hand=sign(p.z);
+   float fraction=sat((p.x-.214)/.082);
+   float hinge=smoothstep(.204,.239,p.x);
+   float cheek=exp(-sq((p.x-.211)*30.)-sq((p.y-.047)*32.));
+   float floorMask=1.-smoothstep(.016,.054,p.y);
+   float neck=exp(-sq((p.x-.187)*25.));
+   float cheekRise=.0033*throat-.0017*open;
+   q.z+=p.z*(cheek*(.161*throat-.057*open)+.108*neck*gill);
+   q.x+=cheek*(.0028*open-.0019*throat);
+   q.y-=floorMask*(.0078*neck*throat+.0037*cheek*open);
+   q.y+=cheek*cheekRise*smoothstep(.035,.076,p.y);
+   n.y+=.35*neck*throat*floorMask*(p.y-.046)*19.;
+   n.x+=cheek*(p.x-.211)*6.4*throat;
+   // Lift the soft edge of the upper lip first. The lower edge cups
+   // inward on closing. Preserve a thin gap at the front of the mouth.
+   float line=.056-.0045*sin(3.14159*fraction)+.0037*fraction*fraction;
+   float corner=sin(3.14159*fraction);
+   float lip=exp(-sq((p.y-line)*134.))*corner;
+   float curl=.0021*open+.0014*sin(phase+.67-3.16*fraction)*open;
+   q.y+=lip*mix(curl,-.0019*throat,jaw);
+   q.z+=hand*lip*(.00129*open+.00049*sin(phase+hand)) * smoothstep(.006,.019,abs(p.z));
+   float angle=hinge*mix(.011+.068*open,-.012-.344*open,jaw);
    mat2 turn=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
    q.xy=turn*(q.xy-vec2(.214,.055))+vec2(.214,.055);
    n.xy=turn*n.xy;
+   // Only the free portion of each naris bends with the current.
+   float cilium=motion.z*smoothstep(.282,.292,p.x);
+   q.z+=cilium*(.00154*sin(time*3.41+hand)+hand*.00169*open);
+   q.x+=cilium*.00141*cos(time*4.73+hand*.82);
    float reach=smoothstep(-.02,.225,p.x);
    float delay=time*.917-6.1*p.x;
-   float glance=.192*sin(.521*time)+.083*sin(1.07*time+.6);
+   float scan=.5+.5*sin(.746*time);
+   float glance=.176*sin(.521*time)+.083*sin(1.07*time+.6)+.059*sin(time*1.92)*scan;
    float yaw=glance*smoothstep(.018,.199,p.x);
+   float nod=(.092*sin(.697*time+.51)+.043*open-.034*throat)*smoothstep(.07,.204,p.x);
+   mat2 lift=mat2(cos(nod),sin(nod),-sin(nod),cos(nod));
+   q.xy=lift*(q.xy-vec2(.146,.055))+vec2(.146,.055);
+   n.xy=lift*n.xy;
    mat2 look=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
    q.xz=look*(q.xz-vec2(.124,0.))+vec2(.124,0.);
    n.xz=look*n.xz;
    q.z+=reach*(.013*sin(delay)+.009*sin(.438*time));
-   q.y+=reach*(.006*sin(.711*time)+.0026*breath);
+   q.y+=reach*(.006*sin(.711*time)+.0026*throat);
    q.x-=reach*.019*(.5+.5*cos(time*.503));
-   q.y-=.0041*inhale*exp(-1120.*(p.x-.186)*(p.x-.186))*(1.-smoothstep(.023,.058,p.y));
-   q.z*=1.+.083*(1.-breath)*exp(-1200.*(p.x-.178)*(p.x-.178));
    P=(modelMatrix*vec4(q,1.)).xyz;
    N=normalize(mat3(modelMatrix)*n);
    gl_Position=projectWet(P);
@@ -81,7 +114,12 @@ const fragment=common+marine+`
      n=normalize(n+.139*(fleck-.5));
    }else if(tissue==3.){
      vec2 coord=(p.xy-vec2(.256,.07))/.00513;
-     coord.x+=.095*sin(.88*time+.37*sin(2.47*time));
+     // Alternate short eye movements and longer periods of fixation.
+     float hand=sign(p.z);
+     float tau=time*(.71+.052*hand)+hand*1.33;
+     float fix=floor(tau),glide=smoothstep(.0,.126,fract(tau));
+     vec2 gaze=mix(vec2(sin(fix*5.13),cos(fix*3.47)),vec2(sin((fix+1.)*5.13),cos((fix+1.)*3.47)),glide);
+     coord+=vec2(.174,.113)*gaze+.047*sin(vec2(.88,1.27)*time);
      float radius=length(coord),theta=atan(coord.y,coord.x);
      float rays=.63+.18*cos(36.*theta+3.*radius)+.14*sin(81.*theta+4.*radius)+.13*fleck.g;
      c=mix(vec3(.006,.008,.006),vec3(.506,.311,.067)*rays,smoothstep(.46,.511,radius));
@@ -139,6 +177,16 @@ export function moray(w,brush){
      const crown=.035*(1.-(jaw?.57:.26)*t)*edge;
      return v(.214+length*t,lip+side*(.0012*t+crown*Math.cos(u*Math.PI*.5)),span*Math.sin(u*Math.PI*.5));
    }
+   // The pleated skin at the two corners stretches across the gap.
+   if(jaw)for(const d of [-1,1]){
+     B.set(1,zero,0);
+     B.grid(18,14,0x873f37,(t,u)=>{
+       const f=.39*t,span=.02765*Math.sqrt(1.-f**4)*(1.-.128*f);
+       const pleat=.0012*Math.sin(16*u)*Math.sin(Math.PI*u);
+       return v(.214+.08*f,.056-.0045*Math.sin(Math.PI*f)+.0037*f*f+(.5-u)*.003,
+         d*(span-.001-pleat-.0041*t));
+     },u=>u);
+   }
    B.set(0,zero,0);
    B.grid(48,58,skin,(u,t)=>mouth(t,u*2-1),jaw);
    B.set(1,zero,0);
@@ -168,10 +216,11 @@ export function moray(w,brush){
    B.oval(centre,.00843,.00822,.00508,skin,0,0,28);
    B.set(3,zero,0);
    B.oval(centre.clone().add(v(0,0,.0037*d)),.00528,.00519,.00321,0x341913,0,0,34);
-   B.set(2,zero,0);
+   B.set(2,zero,1);
    const tube=t=>v(.283+.0071*t,.0721+.007*t-.0016*t*t,d*(.0103+.0037*t));
    B.tube(tube,t=>.00148+.00067*Math.sin(Math.PI*t)+.00051*t,0xe9a827,0,13,11);
    B.oval(tube(1),.00118,.00114,.00131,0x3c240d,0,0,12);
+   B.set(2,zero,0);
    B.oval(v(.265,.074,.0193*d),.00151,.00132,.0013,0x35271a,0,0,11);
    for(let j=0;j<5;j++){
      const t=.482+.106*j;

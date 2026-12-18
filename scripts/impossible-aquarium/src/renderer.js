@@ -443,6 +443,10 @@ export function stage(canvas,{test=false}={}){
    const eye=camera.position,c=s.center;
    return volume.intersectsSphere(s)&&!blocked(eye,c.x-eye.x,c.y-eye.y,c.z-eye.z,s.radius);
  }};
+ // Only a static colony may reuse a limestone test. The 4 cm
+ // clearance margin exceeds the displacement allowed before expiry.
+ const occlusionEye=v(1000,0,0),wideBound=new T.Sphere();
+ let epoch=0;
  function detail(cam,distant,secondary){
    // Pick a ring density by projected edge size. The small hysteresis gap
    // keeps a swaying observer from flicking back and forth between meshes.
@@ -454,17 +458,27 @@ export function stage(canvas,{test=false}={}){
    const pixels=Math.abs(cam.projectionMatrix.elements[5])*(secondary?mirror.height:main.height)*(lean?(secondary?.49:.65):1);
    const quality=secondary?.58:U.low.value?.65:1;
    const limit=clamp(pixels*.00324*quality,.98,7.4);
+   const clipStatic=cam===camera&&!distant&&!secondary&&cam.position.lengthSq()<32;
+   if(clipStatic&&occlusionEye.distanceToSquared(cam.position)>.000144){
+     occlusionEye.copy(cam.position);epoch++;
+   }
    const configure=patch=>{
      const g=patch.geometry,s=g.boundingSphere;
      // Use the point-to-eye volume test only on static, world-space
      // colonies. Release the visibility override before lighting passes.
-     if(cam===camera&&!distant&&!secondary&&cam.position.lengthSq()<32&&
-        !patch.isInstancedMesh&&s&&s.radius<.73&&patch.visible&&
-        blocked(cam.position,s.center.x-cam.position.x,s.center.y-cam.position.y,s.center.z-cam.position.z,s.radius+.071)){
-       hidden.push(patch);patch.visible=false;
-       const buds=patch.userData.buds;
-       if(buds?.visible){hidden.push(buds);buds.visible=false}
-       return;
+     if(clipStatic&&!patch.isInstancedMesh&&s&&patch.visible){
+       const data=patch.userData,buds=data.buds;
+       wideBound.copy(s);wideBound.radius+=.135;
+       const off=!volume.intersectsSphere(wideBound);
+       if(!off&&data.rockEpoch!==epoch){
+         data.rockEpoch=epoch;
+         data.behindStone=s.radius<.63&&blocked(occlusionEye,s.center.x-occlusionEye.x,s.center.y-occlusionEye.y,s.center.z-occlusionEye.z,s.radius+.111);
+       }
+       if(off||data.behindStone){
+         hidden.push(patch);patch.visible=false;
+         if(buds?.visible){hidden.push(buds);buds.visible=false}
+         return;
+       }
      }
      if(g.ranges){
        // The feeding cups sit on the full-resolution triangle pairs.
@@ -615,7 +629,18 @@ export function stage(canvas,{test=false}={}){
  // vertex buffers and cap additional speculative uploads for the session.
  const reserve=(mobile?14:(navigator.deviceMemory||4)>=8?96:40)*1048576;
  let speculative=0;
- const planned=new Set();
+ const planned=new Set(),resident=new WeakSet();
+ let scan=null,indexToScan=0;
+ function nextSlice(){
+   if(!scan)return;
+   const list=api.plants.list,extra=api.fragments;
+   const end=list.length+extra.length,stop=Math.min(end,indexToScan+96);
+   while(indexToScan<stop){
+     const i=indexToScan++;
+     scan(i<list.length?list[i]:extra[i-list.length]);
+   }
+   if(indexToScan>=end)scan=null;
+ }
  let primeHost=false,hostResident=false;
  function anticipate(pose){
    jobs.length=0;planned.clear();
@@ -629,22 +654,23 @@ export function stage(canvas,{test=false}={}){
      if(!b||!frustum.intersectsSphere(b))return;
      const range=b.center.distanceTo(scout.position)-b.radius;
      if(range>3.7)return;
-     if(g.midIndex?.array&&range<2.75&&!planned.has(g.midIndex)){
+     if(g.midIndex?.array&&range<2.75&&!resident.has(g.midIndex)&&!planned.has(g.midIndex)){
        jobs.push({mesh,geometry:g,detail:g.midIndex});planned.add(g.midIndex);
      }
-     if(g.nearIndex?.array&&!planned.has(g.nearIndex)){
+     if(g.nearIndex?.array&&!resident.has(g.nearIndex)&&!planned.has(g.nearIndex)){
        jobs.push(mesh);planned.add(g.nearIndex);
      }
      const buds=mesh.userData.buds;
-     if(buds?.isMesh&&buds.geometry&&buds!==mesh&&range<1.6&&buds.geometry.nearIndex?.array&&!planned.has(buds.geometry.nearIndex)){
+     if(buds?.isMesh&&buds.geometry&&buds!==mesh&&range<1.6&&buds.geometry.nearIndex?.array&&!resident.has(buds.geometry.nearIndex)&&!planned.has(buds.geometry.nearIndex)){
        jobs.push(buds);planned.add(buds.geometry.nearIndex);
      }
    }
-   api.plants.list.forEach(enqueue);api.fragments.forEach(enqueue);
-   jobs.sort((a,b)=>(b.geometry.boundingSphere?.center||scout.position).distanceToSquared(scout.position)-(a.geometry.boundingSphere?.center||scout.position).distanceToSquared(scout.position));
+   scan=enqueue;indexToScan=0;
+   nextSlice();
  }
  function warmNext(){
    if(frames-previousUpload<4||uploads.length)return true;
+   nextSlice();
    // Exercise the contact-texture path on a single triangle. Keep the
    // working set of instance matrices and the current view untouched.
    if(primeHost){
@@ -662,27 +688,27 @@ export function stage(canvas,{test=false}={}){
        m.count=instances;m.visible=visible;
        U.shelterDepth.value=depth;U.contactDetail.value=contact;
      }
-     return jobs.length>0;
+     return !!scan||jobs.length>0;
    }
    const job=jobs.pop();
-   if(!job)return false;
+   if(!job)return !!scan;
    const m=job.mesh||job,g=m.geometry,index=g.index,detail=job.detail||g.nearIndex;
    if(detail.array){
      const cost=detail.array.byteLength;
-     if(speculative+cost>reserve)return jobs.length>0;
+     if(speculative+cost>reserve)return !!scan||jobs.length>0;
      speculative+=cost;
      const {start,count}=g.drawRange,visible=m.visible,culled=m.frustumCulled;
      try{
        g.setIndex(detail);g.setDrawRange(0,3);
        m.visible=true;m.frustumCulled=false;
        renderer.setRenderTarget(scratch);
-       renderer.render(m,scout);
+       renderer.render(m,scout);resident.add(detail);
      }finally{
        renderer.setRenderTarget(null);g.setIndex(index);g.setDrawRange(start,count);
        m.visible=visible;m.frustumCulled=culled;
      }
    }
-   return jobs.length>0;
+   return !!scan||jobs.length>0;
  }
  // Submit the first view and allow pending buffer transfers to retire.
  // Poll without blocking input. A lost context must not trap the opening UI.
