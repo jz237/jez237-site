@@ -2,6 +2,7 @@
 // meadows and horsetails along the water. Plants are built like Weatherglass's own trees (floragen.js:
 // textured frond cards with alpha-to-coverage edges), instanced, and bent about their roots by
 // Weatherglass's wind field (windAt) plus a per-plant spring when an animal pushes through.
+import { groundY } from './soil.js';
 import {
   Group, Mesh, InstancedMesh, MeshStandardMaterial, MeshDepthMaterial, RGBADepthPacking, Matrix4, Quaternion, Vector3,
   Vector4, Vector2, Color, DoubleSide, InstancedBufferAttribute, DynamicDrawUsage, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter,
@@ -56,6 +57,8 @@ export class Flora {
     this.obstacles = []; // {x, z, r} trunks for the dinosaurs' route finder
     this.placements = {};
     this.plan();
+    for (const group of Object.values(this.placements))
+      for (const p of group) p.y = groundY(ctx, p.x, p.z);
     // trunks, for the animals' bodies to keep off: the stem's radius at the foot and the height where the
     // crown begins (above it only fronds and branches, which part)
     const RAD = { treefern: 0.035, cycad: 0.085, araucaria: 0.05, redwood: 0.05, ginkgo: 0.04 };

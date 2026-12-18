@@ -14,6 +14,7 @@
 // back a little later); a Stegosaurus claims its space with a swing of the tail; calves dart in to snatch
 // a mouthful and scamper back to their mother; and when the T. rex comes for its meat, every plant-eater
 // near it scatters.
+import { groundY } from './soil.js';
 import { Group, Mesh, SphereGeometry, CylinderGeometry, MeshStandardMaterial, Vector3, BufferAttribute, Color } from 'three';
 import { offering, wriggle, drift } from './morsel.js';
 import { plantGeometry } from './floragen.js';
@@ -150,7 +151,7 @@ export class Feeding {
     const hit = T.raycast(ptr.ray, new Vector3());
     if (!hit) return null;
     const water = Math.max(T.lakeMask(hit.x, hit.z), T.riverMask(hit.x, hit.z)) > 0.4;
-    return { p: hit, water, ground: T.height(hit.x, hit.z) };
+    return { p: hit, water, ground: groundY(this.ctx, hit.x, hit.z) };
   }
 
   // ------------------------------------------------------------------ dropping, holding, letting go
@@ -229,7 +230,7 @@ export class Feeding {
     if (held) {
       // Leave enough space for the outer wing between the fish and front pane.
       if (kind === 'fish') f.p.z = Math.min(f.p.z, box.halfD - .85);
-      f.p.y = this.heldY(f, { ground: T.height(at.x, at.z) });
+      f.p.y = this.heldY(f, { ground: groundY(this.ctx, at.x, at.z) });
       g.position.copy(f.p);
     } else if (kind === 'branch') this.hang(f);
     else g.position.set(at.x, box.topY - 0.3, at.z);
@@ -242,7 +243,7 @@ export class Feeding {
   // a branch hangs on a rope from the lid, at browsing height
   hang(f) {
     const T = this.ctx.terrain, box = this.ctx.box;
-    f.p.y = T.height(f.p.x, f.p.z) + this.branchY();
+    f.p.y = groundY(this.ctx, f.p.x, f.p.z) + this.branchY();
     f.g.position.copy(f.p);
     f.landed = true;
     f.swing = 0.3;
@@ -419,7 +420,7 @@ export class Feeding {
       if (this.held === f) (this.held = null), (this.press0 = null), this.choose(null);
       const T = this.ctx.terrain;
       f.p.set(d.pos.x + Math.sin(d.heading) * d.length * 0.42, 0, d.pos.z + Math.cos(d.heading) * d.length * 0.42);
-      f.p.y = T.height(f.p.x, f.p.z) + 0.02;
+      f.p.y = groundY(this.ctx, f.p.x, f.p.z) + 0.02;
       f.g.position.copy(f.p);
       f.landed = true;
       if (wasHeld) this.mod.voice.play('roar', d.root.position, d.stepSize * 0.6);
@@ -457,7 +458,7 @@ export class Feeding {
         f.vy -= 3.2 * dt;
         f.g.position.y += f.vy * dt;
         f.g.rotation.y += dt * 2;
-        const floor = f.kind === 'fish' ? Math.max(T.height(f.p.x, f.p.z), this.ctx.modules.water?.level ?? this.ctx.world.lakeLevel ?? .1) : T.height(f.p.x, f.p.z);
+        const floor = f.kind === 'fish' ? Math.max(groundY(this.ctx, f.p.x, f.p.z), this.ctx.modules.water?.level ?? this.ctx.world.lakeLevel ?? .1) : groundY(this.ctx, f.p.x, f.p.z);
         if (f.g.position.y <= floor) {
           f.g.position.y = floor;
           if (f.kind === 'fish') {
@@ -592,7 +593,7 @@ export class Feeding {
         const k = Math.min(1, dt * ((R.shake || 0) > 0 ? 3 : 0.8));
         f.p.x += (h.x - f.p.x) * k;
         f.p.z += (h.z - f.p.z) * k;
-        f.p.y = this.ctx.terrain.height(f.p.x, f.p.z) + 0.02;
+        f.p.y = groundY(this.ctx, f.p.x, f.p.z) + 0.02;
         f.g.position.copy(f.p);
       }
       if ((R.next -= dt) <= 0) {

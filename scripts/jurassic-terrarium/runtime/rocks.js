@@ -3,6 +3,7 @@
 // heaped stones with a warm glow inside. Boulders are faceted, lumpy stones (several shapes), moss on the
 // faces that look up, darker in the cracks; they sit part-buried in the terrain. Those on walkable ground
 // are obstacles for the route finder.
+import { groundY } from './soil.js';
 import {
   Group, InstancedMesh, IcosahedronGeometry, BufferAttribute, MeshStandardMaterial, Matrix4, Quaternion, Vector3,
   Euler, Color, PointLight, Mesh, SphereGeometry, MeshBasicMaterial, AdditiveBlending, Points, BufferGeometry,
@@ -132,7 +133,8 @@ export class Rocks {
       const im = new InstancedMesh(key[1] === 'b' ? sh.big : sh.small, mat, rs.length);
       let count=0;
       rs.forEach((r, i) => {
-        let y = T.height(r.x, r.z) + (r.lift || 0) - r.s * r.sink;
+        // Limit the lift of loose rubble to what its own base can support.
+        let y = groundY(ctx, r.x, r.z) + Math.min(r.lift || 0,r.s*.46) - r.s * r.sink;
         E.set((rand() - 0.5) * 0.5, rand() * 6.28, (rand() - 0.5) * 0.5);
         M.compose(P.set(r.x, y, r.z), Q.setFromEuler(E), S.set(r.s * (0.8 + rand() * 0.5), r.s * (0.75 + rand() * 0.55), r.s * (0.8 + rand() * 0.5)));
         if ((r.bank || r.ledge) && underFall(r.x, r.z, r.s * (r.ledge ? 1.52 : 1.23))) return;

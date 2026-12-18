@@ -2,6 +2,7 @@
 // cushions and shelves of bracket fungus), clusters of little mushrooms, leaf litter of shed frond pieces
 // under the trees, and pebbles along the stream banks. All instanced; placed from the terrain and kept
 // off water, the cabin and the den, and away from the routes' blocked cells (logs are obstacles).
+import { groundY } from './soil.js';
 import {
   Group, InstancedMesh, BufferGeometry, BufferAttribute, MeshStandardMaterial, IcosahedronGeometry,
   CylinderGeometry, SphereGeometry, BoxGeometry, Matrix4, Quaternion, Vector3, Euler, Color, DoubleSide,
@@ -291,7 +292,7 @@ export class GroundCover {
       list.forEach((s, i) => {
         const k = 0.8 + rand() * 0.6;
         E.set((rand() - 0.5) * 0.08, rand() * 6.28, (rand() - 0.5) * 0.08);
-        M.compose(P.set(s.x, T.height(s.x, s.z) - 0.006, s.z), Q.setFromEuler(E), S.set(k, k * (0.85 + rand() * 0.4), k));
+        M.compose(P.set(s.x, groundY(ctx, s.x, s.z) - 0.006, s.z), Q.setFromEuler(E), S.set(k, k * (0.85 + rand() * 0.4), k));
         im.setMatrixAt(i, M);
         this.obstacles.push({ x: s.x, z: s.z, r: 0.07 * k });
       });
@@ -359,7 +360,7 @@ export class GroundCover {
       const im = new InstancedMesh(mushroomGeometry(), mat, shrooms.length);
       shrooms.forEach((m, i) => {
         E.set(m.tilt, m.rot, m.tilt * 0.5);
-        M.compose(P.set(m.x, T.height(m.x, m.z) - 0.002, m.z), Q.setFromEuler(E), S.setScalar(m.s));
+        M.compose(P.set(m.x, groundY(ctx, m.x, m.z) - 0.002, m.z), Q.setFromEuler(E), S.setScalar(m.s));
         im.setMatrixAt(i, M);
         const v = 0.75 + rand() * 0.4;
         im.setColorAt(i, new Color(v, v * (0.92 + rand() * 0.1), v * 0.9));
@@ -385,10 +386,10 @@ export class GroundCover {
       const im = new InstancedMesh(litterGeometry(), mat, litter.length);
       const n = new Vector3();
       litter.forEach((l, i) => {
-        T.normal ? T.normal(l.x, l.z, n) : n.set(0, 1, 0);
+        const floor = groundY(ctx, l.x, l.z, n);
         Q.setFromUnitVectors(new Vector3(0, 1, 0), n.normalize ? n.normalize() : n);
         const q2 = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), l.rot);
-        M.compose(P.set(l.x, T.height(l.x, l.z) + 0.003, l.z), Q.multiply(q2), S.setScalar(l.s));
+        M.compose(P.set(l.x, floor + l.s * 0.004, l.z), Q.multiply(q2), S.setScalar(l.s));
         im.setMatrixAt(i, M);
         const v = 0.7 + rand() * 0.6;
         im.setColorAt(i, new Color(v * (0.9 + rand() * 0.25), v * (0.8 + rand() * 0.2), v * 0.7));
@@ -413,7 +414,7 @@ export class GroundCover {
       let count=0;
       pebbles.forEach(p => {
         E.set(rand() * 3, rand() * 6.28, rand() * 3);
-        M.compose(P.set(p.x, T.height(p.x, p.z) + p.s * 0.2, p.z), Q.setFromEuler(E), S.set(p.s * (1 + rand() * 0.6), p.s * 0.55, p.s));
+        M.compose(P.set(p.x, groundY(ctx, p.x, p.z) + p.s * 0.14, p.z), Q.setFromEuler(E), S.set(p.s * (1 + rand() * 0.6), p.s * 0.55, p.s));
         const v = 0.3 + rand() * 0.35;
         const tint=new Color(v * (1 + rand() * 0.2), v * (0.95 + rand() * 0.1), v * 0.9).convertSRGBToLinear();
         if (T.slope(p.x,p.z)>.37 || underFall(p.x,p.z,p.s)) return;

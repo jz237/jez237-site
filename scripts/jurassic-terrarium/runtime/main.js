@@ -1,3 +1,4 @@
+import { groundRoots } from './soil.js';
 import { worldPoint } from './landmarks.js';
 import { stoneSurface } from './stone.js';
 import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
@@ -2561,6 +2562,7 @@ class Dinosaurs {
       const p = e?.end;
       if (p) this.bolt = { x: p.x, z: p.z, t: performance.now() };
     });
+    groundRoots(ctx);
     this.flora = new Flora(ctx, S, rand);
     this.group.add(this.flora.group);
     // den footprint in units: the rock was modelled in metres and is shown at DEN.s

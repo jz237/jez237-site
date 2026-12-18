@@ -133,9 +133,28 @@ try {
         k = g.pos.length - 3 * (1 + i);
       seam = Math.max(seam, Math.abs(p.getX(j) - g.pos[k]), Math.abs(p.getY(j) - g.pos[k + 1]), Math.abs(p.getZ(j) - g.pos[k + 2]));
     }
-    return { feet, seam, head: giant.headBone.getWorldPosition(v).project(c.camera).toArray() };
+    // Cast independent rays against the actual indexed mesh. A height from
+    // the simulation's terrain field can mask a gap at a triangle diagonal.
+    const ray = new c.THREE.Raycaster();
+    ray.ray.direction.set(0, -1, 0);
+    let rooted = 0;
+    for(const kind of ['grass','flowers','reeds','cattails']) {
+      const geom = c.modules.vegetation[kind].geometry, roots = geom.attributes.aRoot;
+      const count = Math.min(roots.count,geom.instanceCount);
+      for (let i = 0; i < 4; i++) {
+        v.fromBufferAttribute(roots,Math.floor(count*(i+.5)/4));
+        ray.ray.origin.set(v.x, 8, v.z);
+        const hit=ray.intersectObject(c.modules.terrain.mesh, false)[0];
+        if(hit && hit.point.y > v.y && hit.point.y - v.y < .006) rooted++;
+      }
+    }
+    const prints = m.contact.prints.im.material.uniforms, shade = m.contact.blob.im.material.uniforms;
+    const aligned = prints.uMeshY.value === shade.uMeshY.value && prints.uMeshY.value.image.width === g.nx;
+    return { feet, seam, rooted, aligned, head: giant.headBone.getWorldPosition(v).project(c.camera).toArray() };
   });
   assert.equal(opening.seam, 0);
+  assert.equal(opening.rooted, 16);
+  assert.ok(opening.aligned);
   assert.equal(opening.feet.length, 4);
   assert.ok(
     opening.feet.every((f) => f.planted && f.error < 0.022 && f.water == null),

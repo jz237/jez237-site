@@ -1,4 +1,5 @@
 // Ground locomotion. Positions are terrarium units, angular rates are radians per second.
+import { groundY } from './soil.js';
 import { MathUtils } from 'three';
 import { shoulders } from './clearance.js';
 import { underFall } from './channels.js';
@@ -349,7 +350,7 @@ export function groundContacts(mod) {
   return {
     blocks,
     height(x, z) {
-      let h = mod.nest?.floor(x,z) ?? T.height(x,z);
+      let h = mod.nest?.floor(x,z) ?? groundY(mod.ctx,x,z);
       const nearby = cells.get(key(x, z));
       if (nearby)
         for (const rock of nearby) {

@@ -7,6 +7,7 @@
 //     heavier animals. Prints last for minutes, so the animals' comings and goings build up into tracks.
 //     Rain fills them: puddles that mirror the sky, catch the sun as a glint and ripple while it rains,
 //     then slowly dry out; heavy rain wears them away.
+import { groundY, surfaceShader, surfaceUniforms } from './soil.js';
 import {
   InstancedMesh, PlaneGeometry, ShaderMaterial, InstancedBufferAttribute, DynamicDrawUsage, Matrix4, Quaternion,
   Vector3, Vector2, Euler, CanvasTexture, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter,
@@ -136,8 +137,7 @@ function printTexture() {
 }
 
 const PRINT_VS = `
-uniform sampler2D uTerrainTex;
-uniform vec2 uFieldMin, uFieldSize;
+${surfaceShader}
 attribute vec4 aDecal; // opacity, atlas offset, atlas width, rain fill
 varying vec2 vUv;
 varying float vA;
@@ -153,8 +153,7 @@ void main() {
   vFill = aDecal.w;
   mat4 m = modelMatrix * instanceMatrix;
   vec4 w = m * vec4(position, 1.0);
-  vec2 grid=clamp((w.xz-uFieldMin)/uFieldSize,0.,1.);
-  w.y=texture2D(uTerrainTex,grid).x+m[3].y;
+  w.y=jtSoil(w.xz)+m[3].y;
   vW = w.xyz;
   vAx = normalize(mat3(m) * vec3(1.0, 0.0, 0.0));
   vAz = normalize(mat3(m) * vec3(0.0, 0.0, 1.0));
@@ -239,7 +238,7 @@ void main() {
   gl_FragColor = vec4(col, a);
 }`;
 
-function printMesh(count, shared) {
+function printMesh(count, shared, surface) {
   const g = new PlaneGeometry(1, 1, 4, 4);
   g.rotateX(-Math.PI / 2);
   const attr = new InstancedBufferAttribute(new Float32Array(count * 4), 4);
@@ -248,7 +247,7 @@ function printMesh(count, shared) {
   const tex = printTexture();
   const m = new ShaderMaterial({
     uniforms: {
-      uTerrainTex:shared.uTerrainTex, uFieldMin:shared.uFieldMin, uFieldSize:shared.uFieldSize,
+      ...surface,
       map: { value: tex }, uTexel: { value: new Vector2(1.5 / tex.image.width, 1.5 / tex.image.height) },
       uLightDir: shared.uLightDir, uLightColor: shared.uLightColor, uSkyColor: shared.uSkyColor, uNight: shared.uNight,
       uTime: shared.uTime, uRain: { value: 0 },
@@ -267,13 +266,17 @@ function printMesh(count, shared) {
 }
 
 const VS = `
+${surfaceShader}
 attribute vec4 aDecal; // x: opacity, y: atlas half (0 or 0.5), z: atlas width (1 or 0.5)
 varying vec2 vUv;
 varying float vA;
 void main() {
   vUv = vec2(aDecal.y + uv.x * aDecal.z, uv.y);
   vA = aDecal.x;
-  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+  if(vA<.002){gl_Position=vec4(2.,2.,2.,1.);return;}
+  vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+  p.y+=jtSoil(p.xz);
+  gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 
 const FS = `
@@ -287,14 +290,14 @@ void main() {
   gl_FragColor = vec4(uColor, a);
 }`;
 
-function decalMesh(tex, count, color, name) {
-  const g = new PlaneGeometry(1, 1);
+function decalMesh(tex, count, color, name, surface) {
+  const g = new PlaneGeometry(1, 1, 4, 4);
   g.rotateX(-Math.PI / 2);
   const attr = new InstancedBufferAttribute(new Float32Array(count * 4), 4);
   attr.setUsage(DynamicDrawUsage);
   g.setAttribute('aDecal', attr);
   const m = new ShaderMaterial({
-    uniforms: { map: { value: tex }, uColor: { value: color } },
+    uniforms: { ...surface, map: { value: tex }, uColor: { value: color } },
     vertexShader: VS, fragmentShader: FS,
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   });
@@ -311,9 +314,10 @@ export class Contact {
   constructor(ctx, mod) {
     this.ctx = ctx;
     this.mod = mod;
-    this.blob = decalMesh(blobTexture(), 160, new Color(0.02, 0.015, 0.01), 'contact-shadows');
+    this.surface = surfaceUniforms(ctx);
+    this.blob = decalMesh(blobTexture(), 160, new Color(0.02, 0.015, 0.01), 'contact-shadows', this.surface);
     this.NP = ctx.quality?.pick ? ctx.quality.pick(240, 480, 640) : 480;
-    this.prints = printMesh(this.NP, ctx.uniforms);
+    this.prints = printMesh(this.NP, ctx.uniforms, this.surface);
     this.printList = [];
     this.printNext = 0;
     ctx.scene.add(this.blob.im, this.prints.im);
@@ -323,12 +327,12 @@ export class Contact {
   // the cabin and the den ({x, z, r, a}); built once when the scene is laid out
   groundShade(spots) {
     if (this.shade) return;
-    const T = this.ctx.terrain, n = spots.length;
+    const n = spots.length;
     if (!n) return;
-    this.shade = decalMesh(blobTexture(), n, new Color(0.015, 0.012, 0.008), 'ground-occlusion');
+    this.shade = decalMesh(blobTexture(), n, new Color(0.015, 0.012, 0.008), 'ground-occlusion', this.surface);
     const a = this.shade.attr.array;
     spots.forEach((p, i) => {
-      M.compose(P.set(p.x, T.height(p.x, p.z) + 0.002, p.z), Q.identity(), Sc.set(p.r * 2, 1, p.r * 2));
+      M.compose(P.set(p.x, 0.002, p.z), Q.identity(), Sc.set(p.r * 2, 1, p.r * 2));
       this.shade.im.setMatrixAt(i, M);
       a.set([p.a ?? 0.45, 0, 1, 0], i * 4);
     });
@@ -346,7 +350,7 @@ export class Contact {
     // the trodden earth of the footpath takes a print too
     const onPath = window.__jtPathAt?.(p.x, p.z, 0.02) ? 0.75 : 0;
     const soft = Math.max(nearWater, (w.groundWetness || 0) * 0.9, onPath,(this.ctx.modules.life?.env?.wet||0)*.88);
-    const h=T.height(p.x,p.z);
+    const h=groundY(this.ctx,p.x,p.z);
     if(inWater||soft<.3||this.mod.footing.height(p.x,p.z)>h+.015||T.slope(p.x,p.z)>.32)return;
     const fore=leg?.knee<0,side=leg?.side||0;
     const kind=d.sp.predator?0:(d.sp.tooBig?5:d.sp.id==='stegosaurus'?3:1)+(fore?1:0);
@@ -373,7 +377,6 @@ export class Contact {
   }
 
   update(dt) {
-    const T = this.ctx.terrain;
     // contact shadows, rebuilt each frame
     let n = 0;
     const a = this.blob.attr.array;
@@ -382,11 +385,11 @@ export class Contact {
     for (const d of this.mod.walkers || []) {
       if (!d.root.visible) continue;
       const bx = d.pos.x, bz = d.pos.z;
-      const y = T.height(bx, bz) + 0.004;
+      const size = d.length * (d.grow ?? 1);
       // body pool, stretched along the body
       E.set(0, d.heading, 0);
       Q.setFromEuler(E);
-      M.compose(P.set(bx, y, bz), Q, Sc.set(Math.max((d.side || 0.1) * 2.6, d.length * 0.18), 1, d.length * 0.72));
+      M.compose(P.set(bx, 0.0035, bz), Q, Sc.set(Math.max((d.side || 0.1) * 2.6, size * 0.18), 1, size * 0.72));
       this.blob.im.setMatrixAt(n, M);
       a.set([k * 0.75, 0, 1, 0], n * 4);
       n++;
@@ -394,16 +397,17 @@ export class Contact {
       for (const L of d.feet.legs) {
         if (n >= 160) break;
         L.contact.getWorldPosition(P);
-        const gy = T.height(P.x, P.z), lift = Math.max(0, P.y - gy);
-        const s = d.length * 0.09;
-        const op = k * 1.25 * Math.max(0, 1 - lift / (d.length * 0.08));
-        M.compose(P.set(P.x, gy + 0.005, P.z), Q, Sc.set(s, 1, s * 1.3));
+        const gy = groundY(this.ctx,P.x, P.z), lift = Math.max(0, P.y - gy);
+        const s = size * 0.09;
+        const op = k * 1.25 * Math.max(0, 1 - lift / (size * 0.08));
+        M.compose(P.set(P.x, 0.003, P.z), Q, Sc.set(s, 1, s * 1.3));
         this.blob.im.setMatrixAt(n, M);
         a.set([op, 0, 1, 0], n * 4);
         n++;
       }
     }
     for (let i = n; i < 160; i++) a[i * 4] = 0;
+    this.blob.im.count=n;
     this.blob.im.instanceMatrix.needsUpdate = true;
     this.blob.attr.needsUpdate = true;
     // footprints: rain fills them and slowly wears them away; afterwards they dry out; they fade at the end

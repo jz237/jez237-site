@@ -6,6 +6,7 @@
 //     fading into the moss (vertex alpha), little stones kicked to either side;
 //   - stepping stones: flat-topped stones wherever the line crosses water or the steep stream banks;
 //   - lanterns: a few posts with small lamps along the way, lit from dusk.
+import { groundY } from './soil.js';
 import {
   Group, Mesh, Ray, BufferGeometry, BufferAttribute, MeshStandardMaterial, InstancedMesh, Matrix4, Quaternion,
   Vector3, Euler, Color, CylinderGeometry, BoxGeometry, Sprite, SpriteMaterial, CanvasTexture, AdditiveBlending,
@@ -82,7 +83,7 @@ export class Paths {
           c.copy(dirt).lerp(worn, (1 - Math.abs(a)) * 0.6 * (0.6 + 0.4 * n1)).lerp(dark, n1 * 0.25);
           const al = Math.abs(a) > 0.9 ? 0 : Math.abs(a) > 0.5 ? 0.75 : 0.95;
           row.push(pos.length / 3);
-          pos.push(vx, T.height(vx, vz) + 0.006, vz);
+          pos.push(vx, groundY(ctx, vx, vz) + 0.004, vz);
           col.push(c.r, c.g, c.b, al);
         }
         if (run) for (let k = 0; k < ACROSS.length - 1; k++) idx.push(run[k], run[k + 1], row[k], run[k + 1], row[k + 1], row[k]);
@@ -91,7 +92,7 @@ export class Paths {
         if (rand() < 0.35) {
           const side = rand() < 0.5 ? -1 : 1, d = half * (0.85 + rand() * 0.5);
           const ex = x + sx * side * d, ez = z + sz * side * d;
-          pebbles.push({ x: ex, z: ez, y: T.height(ex, ez), s: 0.007 + rand() * 0.012 });
+          pebbles.push({ x: ex, z: ez, y: groundY(ctx, ex, ez), s: 0.007 + rand() * 0.012 });
         }
       }
     }
@@ -167,7 +168,7 @@ export class Paths {
       const side = (li + i) % 2 ? 1 : -1, x = x0 + sx * side * 0.13, z = z0 + sz * side * 0.13;
       if (water(x, z) > 0.02) continue;
       const lg = new Group();
-      lg.position.set(x, T.height(x, z), z);
+      lg.position.set(x, groundY(ctx,x,z), z);
       lg.rotation.y = Math.atan2(-sx * side, -sz * side) - Math.PI / 2;
       const post = new Mesh(new CylinderGeometry(0.0055, 0.007, 0.15, 6), wood);
       post.position.y = 0.075;
