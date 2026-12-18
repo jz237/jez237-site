@@ -20,6 +20,8 @@ export function measureBill(f) {
     orientation: orientation.multiply(f.model.getWorldQuaternion(frame)),
     roof: edge(head, 0.5859),
     chin: edge(jaw, 0.5691),
+    // Most forward point of the lower blade, shared by both meshes.
+    brush: jaw.worldToLocal(f.model.localToWorld(new Vector3(0, 0.5653, 2.05081))),
   };
 }
 
@@ -38,7 +40,7 @@ export function billCentre(f, out) {
 }
 
 export function call(f) {
-  if (f.fishHold || f.dive) return;
+  if (f.fishHold || f.dive || f.perch?.act?.kind === 'preen') return;
   f.croakT = 0.61;
   f.mod.voice.play('croak', f.root.position);
 }
@@ -49,8 +51,8 @@ export function settleBill(f, dt) {
   const act = f.perch?.act;
   let angle = resting;
   if (act?.kind === 'preen') {
-    const nip = Math.sin(act.t * 14);
-    angle += (0.049 + 0.047 * nip) * Math.sin(Math.PI * Math.min(1, act.t / act.len));
+    const nip = Math.sin(act.t * (act.rate ?? 14));
+    angle += (act.weight ?? 1) * (0.049 + 0.047 * nip) * Math.sin(Math.PI * Math.min(1, act.t / act.len));
   }
   if (f.skinU) f.skinU.uCall.value = 0.005 * sound;
   openBill(f, angle + sound * (0.173 + 0.036 * Math.sin(left * 27)));

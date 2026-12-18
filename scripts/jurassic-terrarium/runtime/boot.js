@@ -75,7 +75,8 @@
   const detail=light && !small && !phone && level!=='low' && !navigator.connection?.saveData;
   const base=light ? 'models/light/' : 'models/';
   const smallHills=level==='low' || (!level && (phone || navigator.connection?.saveData===true));
-  window.__jtBoot={level,light,base,phone,detail,smallHills};
+  const modelFile=(id,compact)=>id+'.glb'+(compact&&id==='pteranodon'?'?v=3':'');
+  window.__jtBoot={level,light,base,phone,detail,smallHills,modelFile};
   window.__jtLand = new Promise(resolve=>{
     if(!window.Worker || params.has('noWorker')) return resolve(null);
     const threads=Math.min(phone?2:4,Math.max(1,Math.floor((navigator.hardwareConcurrency||2)/3)));
@@ -149,7 +150,7 @@
     link.rel='preload';
     link.as='fetch';
     link.crossOrigin='anonymous';
-    link.href=base+id+'.glb';
+    link.href=base+modelFile(id,light);
     link.fetchPriority=id==='triceratops'||id==='trex' ? 'high' : 'low';
     document.head.append(link);
   }

@@ -56,6 +56,7 @@ export function activity(d) {
     if (d.state === 'toPerch') return 'Landing';
     if (d.state === 'takeoff') return 'Taking off';
     if (d.state === 'perch' && d.perch.act?.kind === 'preen') return 'Preening';
+    if (d.state === 'perch' && d.perch.act?.target) return 'Watching ' + d.perch.act.target.displayName;
     if (d.state === 'fly' && d.flapW < 0.15) return 'Gliding';
   }
   if (d._eating) return d._scavenge ? 'Scavenging' : 'Feeding';

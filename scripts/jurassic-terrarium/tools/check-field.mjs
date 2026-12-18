@@ -110,4 +110,4 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
   }
 }
 assert.ok(compact<bytes*.25);
-console.log('Runtime version, terrain seams, growth, bite, bill grip, wingbeats, perch contacts, tail clearance, foot placement, stride transitions, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});
+console.log('Runtime version, terrain seams, growth, bite, bill grip and closure, preening, gaze, wingbeats, perch contacts, tail clearance, foot placement, stride transitions, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});

@@ -10,6 +10,8 @@ import { measureRest, settle, flooded } from './rest.js';
 import { depthLight } from './light-depth.js';
 import { closeCycle } from './cycle.js';
 import { ledges } from './ledges.js';
+import { neckArcs, curveNeck } from './cervical.js';
+import { advanceGroom, groom } from './groom.js';
 import { landing } from './landing.js';
 import { foldWings, landingPose, perchRig, seat } from './perch.js';
 import { prepareWings, flexWings } from './wing.js';
@@ -19,7 +21,7 @@ import { altitude, alongArc, cruise, flightPose, launchLane, returnArc, yieldAir
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
 import { preparePasses } from './pipeline.js';
 import { installVisibility } from './visibility.js';
-import { bindSkin, shapeSkin, updateDetail } from './detail.js';
+import { bindSkin, shapeSkin, updateDetail, skinFile } from './detail.js';
 // Jurassic Terrarium: the dinosaur module for Weatherglass.
 //
 // Registers itself with window.__wg.addModule, so it is updated and rendered inside Weatherglass's
@@ -2188,6 +2190,7 @@ class Flyer {
     this.state = 'fly';
     billRig(this);
     perchRig(this);
+    neckArcs(this);
     this.place(0);
     this.prev.copy(this.pos);
     const tangent = this.orbit(this.a + this.dir * .01, this.velocity).sub(this.pos);
@@ -2350,28 +2353,6 @@ class Flyer {
     bez(P.legs, Math.min(1, P.u), this.pos);
   }
 
-  // preening and looking about while perched: now the neck sweeps round and the beak works along a wing
-  preen(dt) {
-    const P = this.perch, b = this._pb?.b;
-    if (!b) return;
-    P.preen -= dt;
-    if (P.preen <= 0 && !P.act) P.act = { t: 0, len: 2.2 + rand() * 1.5, side: rand() < 0.5 ? -1 : 1, kind: rand() < 0.6 ? 'preen' : 'look' };
-    const A = P.act;
-    if (!A) return;
-    A.t += dt;
-    const e = Math.sin(Math.PI * Math.min(1, A.t / A.len));
-    if (A.kind === 'preen') {
-      b.neck1?.rotateY(0.55 * A.side * e);
-      b.neck2?.rotateY(0.5 * A.side * e);
-      b.neck3?.rotateX(0.35 * e);
-      b.head?.rotateX(0.25 * e + 0.08 * Math.sin(A.t * 14) * e);
-    } else {
-      b.neck2?.rotateY(0.45 * A.side * e);
-      b.head?.rotateY(0.3 * A.side * e);
-    }
-    if (A.t >= A.len) (P.act = null), (P.preen = 2.5 + rand() * 5);
-  }
-
   update(dt, env) {
     if (dt <= 0) return;
     this.fishT = (this.fishT ?? 18 + rand() * 25) - dt;
@@ -2414,15 +2395,17 @@ class Flyer {
       p.s.copy(p.b.scale);
     }
     this.wingFlex(dt);
+    if (this.perch) advanceGroom(this,dt,rand);
     settleBill(this,dt);
     if(this.dive)strike(this,dt);
     if(this.fishHold)carry(this,dt);
     // the fold blends in as it lands and out as it leaves
     if (this.perch) {
       this.perchPose(this.perch.fold);
-      if (this.state === 'perch') this.preen(dt);
+      if (this.perch.act) groom(this,this.perch.act);
       seat(this);
     }
+    curveNeck(this);
     faceEyes(this, dt, rand, this.state === 'perch' && (env?.night || 0) > 0.6 ? 0.88 : 0);
     if (rand() < dt * 0.015) callFlyer(this);
   }
@@ -2580,14 +2563,15 @@ class Dinosaurs {
     const loader = capLoaderTextures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cap);
     const base = new URL('models/', document.baseURI);
     const warm=this.warm;
+    const file=boot.modelFile || (id=>id+'.glb');
     const model = async id=>{
-      try { return await loader.loadAsync(new URL(id+'.glb',source).href); }
+      try { return await loader.loadAsync(new URL(file(id,boot.light),source).href); }
       catch (e) {
         // First try the other build. In particular a missed optional file should
         // never prevent the animals that did arrive from being usable.
         const alternate=boot.light?base:compact;
         const retry=boot.light ? capLoaderTextures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),1024) : loader;
-        return retry.loadAsync(new URL(id+'.glb',alternate).href);
+        return retry.loadAsync(new URL(file(id,!boot.light),alternate).href);
       }
     };
     const denReady = model('den')
@@ -2618,7 +2602,7 @@ class Dinosaurs {
         const [gltf, info, skin] = await Promise.all([
           model(sp.id),
           fetch(new URL(sp.id+'.json',base)).then(r=>r.json()),
-          params.has('noLod') ? null : fetch(new URL(sp.id+'.skin?v=2',source)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),
+          params.has('noLod') ? null : fetch(new URL(skinFile(sp.id),source)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),
         ]);
         (this.assets || (this.assets = {}))[sp.id] = { gltf, info };
         // measure the skin (thickness, neck, nostrils) and the eyeballs once per model

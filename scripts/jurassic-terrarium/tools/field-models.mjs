@@ -1,5 +1,6 @@
 // Build the mobile set from the published, rigged originals. This is an offline release step.
 // Requires ffmpeg with libwebp. Never changes the masters or regenerates their animation clips.
+import { billSimplifier } from './simplify-bill.mjs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { simplifyPrimitive, prune } from '@gltf-transform/functions';
@@ -47,7 +48,10 @@ for(const id of species.length?species:['trex','triceratops','brachiosaurus','st
     const count=prim.getIndices().getCount()/3;
     before+=count;
     // Keep the eyes, teeth and small details at source resolution.
-    if(count>10000) simplifyPrimitive(prim,{simplifier:MeshoptSimplifier,ratio:id==='den'?.28:.43,error:.0015});
+    if(count>10000) {
+      const simplifier=id==='pteranodon'?billSimplifier:MeshoptSimplifier;
+      simplifyPrimitive(prim,{simplifier,ratio:id==='den'?.28:.43,error:.0015});
+    }
     after+=prim.getIndices().getCount()/3;
   }
   for (const texture of root.listTextures()) resize(texture,/rough/.test(texture.getName())?512:1024);

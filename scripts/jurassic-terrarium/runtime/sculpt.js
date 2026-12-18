@@ -140,6 +140,7 @@ export function billArc(z) {
 // The exported envelopes overlap well beyond the hinge. Let the
 // commissure stretch, then make each blade rigid before the grip.
 // Both levels of detail share these four influence slots.
+const billMid = (z) => 0.5765 + 0.014365 * (z - 1.16) - 0.011345 * (z - 1.1);
 function hinge(mesh) {
   const { aBind, skinIndex, skinWeight } = mesh.geometry.attributes;
   const bones = mesh.skeleton.bones;
@@ -149,7 +150,7 @@ function hinge(mesh) {
   for (let i = 0; i < aBind.count; i++) {
     const z = aBind.getZ(i);
     if (z < 1.28) continue;
-    const mid = 0.5765 + 0.014365 * (z - 1.16) - 0.011345 * (z - 1.1);
+    const mid = billMid(z);
     const h = 0.00055 + 0.015 * (1 - ramp(z, 1.34, 1.493));
     const w = ramp(mid - aBind.getY(i), -h, h);
     let old = 0;
@@ -180,6 +181,15 @@ function flyer(p, d) {
   const brow = patch((z - 1.179) / 0.098, (y - 0.684) / 0.014);
   const cere = patch((z - 1.415) / 0.16, (y - 0.692) / 0.051);
   d.x += Math.sign(x) * trim * ramp(w, 0.004, 0.027) * (brow * 0.0039 + 0.0035 * cere);
+  // Relieve the two inner ridges symmetrically so the closed lower
+  // blade meets the roof without poking through. Keep the point fixed.
+  if (z > 1.38) {
+    const height = y - billMid(z);
+    const edge = (2 * ramp(height, -0.00074, 0.00074) - 1) * (1 - ramp(w, 0.013, 0.026));
+    const inner = (1 - ramp(Math.abs(height), 0.009, 0.028)) * (1 - ramp(z, 2.01, 2.047));
+    const taper = ramp(z, 1.38, 1.58) * (1 - 0.821 * ramp(z, 1.588, 2.023));
+    d.y += edge * inner * (0.0036 * patch((z - 1.501) / 0.094, 0) + 0.00105 * taper);
+  }
   d.y += trim * (billArc(z) + 0.009 * cere * (1 - ramp(w, 0, 0.024)));
   return d;
 }

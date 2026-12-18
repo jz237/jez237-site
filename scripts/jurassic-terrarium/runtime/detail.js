@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, Sphere, Vector3 } from 'three';
 import { splitLips } from './palate.js';
 import { sculpt } from './sculpt.js';
+import { smoothNeck } from './cervical.js';
 import { prepareFold } from './perch.js';
 import { prepareCalf } from './growth.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -9,6 +10,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 const temp = new Vector3(), scale = new Vector3();
 const levels = new WeakMap();
+export const skinFile = id => id + '.skin?v=' + (id === 'pteranodon' ? 3 : 2);
 
 // This sidecar is an acceleration cache. Missing, stale and unsupported data all use
 // the original live skin preparation and full index buffer.
@@ -49,7 +51,10 @@ export function bindSkin(mesh, payload) {
 
 export function shapeSkin(mesh,id) {
   sculpt(mesh,id,levels.get(mesh.geometry)?.far.index.array);
-  if (id==='pteranodon') prepareFold(mesh);
+  if (id==='pteranodon') {
+    prepareFold(mesh);
+    smoothNeck(mesh);
+  }
 }
 
 function compatible(a,b) {
@@ -66,7 +71,7 @@ async function sharpen(mod,id) {
   const base=new URL('models/',document.baseURI);
   const [master,cache]=await Promise.all([
     loader.loadAsync(new URL(id+'.glb',base).href),
-    fetch(new URL(id+'.skin?v=2',base)).then(r=>r.ok?r.arrayBuffer():null),
+    fetch(new URL(skinFile(id),base)).then(r=>r.ok?r.arrayBuffer():null),
   ]);
   master.scene.updateMatrixWorld(true);
   let src;

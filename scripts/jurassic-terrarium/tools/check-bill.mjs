@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { sculpt } from '../runtime/sculpt.js';
 import { measureBill, openBill, billCentre, settleBill, holdCatch } from '../runtime/bill.js';
+import { checkEdges, checkGroom } from './check-groom.mjs';
 import { checkPerch } from './check-perch.mjs';
 import { checkWings } from './check-wing.mjs';
 import { checkShape } from './check-growth.mjs';
@@ -49,6 +50,7 @@ export async function checkBill(bytes, params, far, weights) {
     checkShape(bind, delta, g.index.array, far, 1, 'bill', 80);
   }
   measureBill(rig);
+  checkEdges(rig, skin, far);
   // Intersect the *skinned* bill at the grip, including both sparse
   // index buffers. The four hits are the bottom, floor, roof and top.
   // Allow the rounding on the inside of the compact shell.
@@ -84,7 +86,8 @@ export async function checkBill(bytes, params, far, weights) {
   rig.root.position.set(1.2, 2.15, -0.62);
   rig.root.rotation.set(0.19, -1.51, 0.47);
   rig.root.updateMatrixWorld(true);
-  measureBill(rig);
+  // Keep the original bind-space calibration when the parent moves.
+  // Re-measuring here would bake the preceding open pose into the jaw.
   const { jaw, head } = rig.bill;
   const roof = new Vector3(),
     chin = new Vector3();
@@ -128,4 +131,5 @@ export async function checkBill(bytes, params, far, weights) {
   assert.ok(closed.angleTo(jaw.quaternion) > 0.065);
   checkWings(rig, skin, animations);
   checkPerch(rig, skin, far);
+  checkGroom(rig, skin, far);
 }
