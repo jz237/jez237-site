@@ -1,6 +1,7 @@
 // Test the generated demo locally with a fresh, non-persistent Playwright profile.
 // node tools/check-life.mjs [--phone] [--channel chrome]
 import { chromium } from 'playwright';
+import { checkHatch } from './check-hatch.mjs';
 import { checkRoutes } from './check-routes.mjs';
 import { checkVisits } from './check-visits.mjs';
 import { existsSync } from 'node:fs';
@@ -228,6 +229,16 @@ try {
   await jump(-6);
   await page.locator('.jt-jump').click();
   assert.equal((await status()).selected, 'nest');
+  await page.getByRole('button', { name: 'Close-up' }).click();
+  const hatch = await page.evaluate(checkHatch);
+  assert.ok(hatch.close && hatch.shoots === 0 && hatch.pieces === 9 && !hatch.floating, JSON.stringify(hatch));
+  assert.ok(hatch.samples > 120 && hatch.clipped === 0 && hatch.raised > 50, JSON.stringify(hatch));
+  assert.ok(
+    hatch.stages.every((s) => Object.values(s).every(Boolean)),
+    JSON.stringify(hatch),
+  );
+  await page.getByRole('button', { name: 'Whole nest' }).click();
+  console.log('Nest floor, open sight line, first steps and shell contact passed.', hatch.samples);
   await jump(12);
   await page.locator('[data-a=details]').click();
   await page.locator('[data-a=young]').click();

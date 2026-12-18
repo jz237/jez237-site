@@ -66,10 +66,14 @@ export class Composition {
     if (d.nest) {
       const nest = d.nest;
       d.root.getWorldPosition(this.centre);
-      const active = nest.eggs.find((e) => nest.t - e.at < 1.2) || nest.eggs.at(-1);
-      if (active) this.centre.lerp(temp.copy(active.p).addScaledVector(up, 0.025), 0.38);
-      for (const e of nest.eggs) this.point(e.p, 0.05);
-      this.span = d.length;
+      const amount = nest.closeFocus(temp);
+      this.centre.lerp(temp, amount);
+      this.nestZoom = amount;
+      for (const egg of nest.eggs) {
+        temp.copy(egg.p).lerp(this.centre, amount);
+        this.point(temp, 0.05 * (1 - amount * 0.13));
+      }
+      this.span = d.length - (d.length - 0.216) * amount;
     } else if (d.owner) {
       d.root.getWorldPosition(this.centre);
       const { head } = this.guide.landmarksOf(d.owner);
@@ -152,10 +156,11 @@ export class Composition {
     const half = Math.tan((sh.fov * Math.PI) / 360);
     const horizontal = half * camera.aspect;
     const size = flyer ? (d.state === 'perch' ? 0.72 : 1.08) : L;
-    const minimum = Math.max(size / (1.93 * horizontal), (size * (flyer ? 0.39 : pair ? 0.25 : 0.293)) / half, 0.52);
+    const macro = d.nest ? this.nestZoom : 0;
+    const minimum = Math.max(size / (1.93 * horizontal), (size * (flyer ? 0.39 : pair ? 0.25 : 0.293)) / half, 0.52 - macro * 0.165);
     const desired = Math.max(minimum, Math.min(cam.length() * L, minimum * 1.39));
     cam.setLength(desired).add(look);
-    const floor = sh.ground ?? 0.18;
+    const floor = sh.ground ?? 0.18 - macro * 0.053;
     const inside = Math.abs(cam.x) < box.halfW && Math.abs(cam.z) < box.halfD;
     cam.y = Math.max(cam.y, (inside ? Math.max(0.03, terrain.height(cam.x, cam.z)) : 0.08) + floor);
     const dist = Math.max(cam.distanceTo(look), this.distance(cam, look, sh.fov));
@@ -172,6 +177,11 @@ export class Composition {
       // Evaluate the shell that is cracking. An already hatched calf or
       // a parent leaning over the nest can quite naturally cover its centre.
       const nest = d.nest;
+      if (this.nestZoom > 0.55) {
+        const i = nest.eggs.findIndex((e) => nest.t - e.at < 1.75 && e.done);
+        const calf = this.mod.family?.young[i];
+        return guide.obstruction(cam, look, calf || d, moving, true);
+      }
       const egg = nest.eggs.find((e) => !e.done);
       if (egg) return guide.obstruction(cam, temp.copy(egg.p).addScaledVector(up, 0.035), d, moving, true);
       return guide.obstruction(cam, look, d, moving, true);

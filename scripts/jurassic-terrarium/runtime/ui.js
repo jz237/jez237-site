@@ -230,10 +230,10 @@ export class Guide {
     if (this.entry.textContent !== label) this.entry.innerHTML = icon('enter') + label;
     for (const b of this.el.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', mode === b.dataset.view);
     this.el.classList.toggle('jt-following', !!this.follow);
-    this.magnify.hidden = !this.follow?.headBone;
+    this.magnify.hidden = !this.follow?.headBone && !this.follow?.isNest;
     if (!this.magnify.hidden) {
       const close = this.camera.portrait;
-      this.magnify.title = close ? 'Full body' : 'Close-up';
+      this.magnify.title = close ? (this.follow.isNest ? 'Whole nest' : 'Full body') : 'Close-up';
       this.magnify.setAttribute('aria-label', this.magnify.title);
       this.magnify.classList.toggle('on', close);
       this.magnify.innerHTML = icon(close ? 'wide' : 'portrait');

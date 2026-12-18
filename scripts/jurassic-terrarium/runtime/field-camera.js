@@ -366,6 +366,11 @@ export class FieldCamera {
 
   centre(d, out) {
     const p = d.root.position;
+    if (d.isNest && this.portrait) {
+      this.bearing = 0;
+      this.mod.nest.closeFocus(out);
+      return out;
+    }
     if (this.portrait && d.headBone) {
       const { head, nose, hasNose } = this.landmarksOf(d);
       out.copy(head);
@@ -396,6 +401,7 @@ export class FieldCamera {
       const width = headShots[d.sp.id][0] * scale;
       return Math.max(0.35, width * Math.max(1, 1.055 / cam.aspect));
     }
+    if (d.isNest && this.portrait) return Math.max(0.439, 0.323 / cam.aspect);
     if (d.isNest) return Math.max(0.9, Math.min(1.45, 0.52 / cam.aspect));
     const width = d.sp.flyer ? Math.max(0.95, d.length * 2.35) : d.length * (d.grow ?? 1);
     const height = d.height * (d.grow ?? 1);
@@ -458,7 +464,7 @@ export class FieldCamera {
   }
 
   closeUp(on) {
-    if (!this.animal?.headBone) return;
+    if (!this.animal?.headBone && !this.animal?.isNest) return;
     this.portrait = on;
     this.manual = false;
     this.reframe(true);
@@ -476,7 +482,22 @@ export class FieldCamera {
       goal;
     const beak = this.portrait && d.sp.flyer;
     this.atDen = this.atEntrance(d);
-    const low = this.atDen ? 1.51 : beak ? 1.21 : this.portrait ? 1.37 : d.isNest ? 0.84 : d.parent ? 0.92 : d.sp.flyer ? 1.51 : 1.27;
+    const low =
+      d.isNest && this.portrait
+        ? 0.83
+        : this.atDen
+          ? 1.51
+          : beak
+            ? 1.21
+            : this.portrait
+              ? 1.37
+              : d.isNest
+                ? 0.84
+                : d.parent
+                  ? 0.92
+                  : d.sp.flyer
+                    ? 1.51
+                    : 1.27;
     const offsets = [
       1.1,
       -1.1,
@@ -517,7 +538,7 @@ export class FieldCamera {
           score += Math.abs(phi - rig.phi) * 0.94;
           if (this.portrait && Math.sign(a) !== Math.sign(this.relativeAngle)) score += 3.15;
         }
-        if (this.portrait && !beak && !this.atDen && score < 6) score += this.background(from, d);
+        if (this.portrait && !d.isNest && !beak && !this.atDen && score < 6) score += this.background(from, d);
         score +=
           Math.abs(turn(theta, rig.theta)) * (first ? 0.44 : 1.15) +
           Math.abs(Math.abs(turn(a, 0)) - (beak ? 0.78 : 1.24)) * (beak ? 2.5 : 1.1);

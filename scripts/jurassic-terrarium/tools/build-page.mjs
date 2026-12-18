@@ -100,6 +100,32 @@ const PATHS = [
 ];
 const PATH_HALF = 0.09;
 patch('h=(w,y,_,M,A)=>!(!a(w,y,M)||', 'h=(w,y,_,M,A)=>!(!a(w,y,M)||window.__jtDenAt&&window.__jtDenAt(w,y,M)||window.__jtPathAt&&window.__jtPathAt(w,y,M*.5)||', 'no trees in the den');
+// At a close focus the four noisy classification taps in the wide
+// landscape shadow can stand out as a field of bright pinholes. Blend to
+// a fixed separable kernel with hardware-filtered taps over the last metre.
+patch('float rWide = max( shadowRadius',`float jtNear = smoothstep(.64, 1.32, gl_FragCoord.w);
+      float jtDetail = 0.;
+      if(jtNear>0.){
+        vec2 jtUV = shadowCoord.xy;
+        float dz = shadowCoord.z;
+        float a = texel * 1.22;
+        jtDetail = texture(shadowMap,vec3(jtUV,dz))*4.;
+        jtDetail += 2.*(texture(shadowMap,vec3(jtUV+vec2(0.,a),dz))+
+                        texture(shadowMap,vec3(jtUV-vec2(0.,a),dz))+
+                        texture(shadowMap,vec3(jtUV+vec2(a,0.),dz))+
+                        texture(shadowMap,vec3(jtUV-vec2(a,0.),dz)));
+        jtDetail += texture(shadowMap,vec3(jtUV+vec2(a,a),dz))+
+                    texture(shadowMap,vec3(jtUV-vec2(a,a),dz))+
+                    texture(shadowMap,vec3(jtUV+vec2(-a,a),dz))+
+                    texture(shadowMap,vec3(jtUV-vec2(-a,a),dz));
+        jtDetail = mix(1.,jtDetail*.0625,shadowIntensity);
+        if(jtNear>=1.)return jtDetail;
+      }
+      float rWide = max( shadowRadius`, 'close focus shadow filter');
+patch('if ( lit > 3.995 ) return 1.0;', 'if ( lit > 3.995 ) return mix(1.,jtDetail,jtNear);','sunlit transition');
+patch('if ( lit < 0.005 ) return 1.0 - shadowIntensity;', 'if ( lit < 0.005 ) return mix(1.-shadowIntensity,jtDetail,jtNear);','shade transition');
+patch('return mix( 1.0, s * ${(1/r).toFixed(5)}, shadowIntensity );',
+      'return mix(mix(1.,s*${(1/r).toFixed(5)},shadowIntensity),jtDetail,jtNear);','filtered transition');
 groundMaterials(patch);
 meadow(patch);
 // Tiered cascades, as in the concept: below the waterfall's plunge pool the river no longer slides

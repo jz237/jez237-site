@@ -1322,6 +1322,19 @@ class Dino {
       this.grow = Math.min(1, this.grow + dt / 45);
       this.model.scale.setScalar(S * this.k * this.grow);
     }
+    // Once the forefeet take the load, pace out of the split shell.
+    // Let the stride set the distance rather than sliding the root.
+    this._firstStep=false;
+    if(this._emerging>0 && this._emerging<1.64 && this.state==='idle') {
+      const t=this._emerging;
+      const pace=MathUtils.smoothstep(1.64-t,0,.33)*MathUtils.smoothstep(t,.08,.35)*1.11;
+      this._firstStep=pace>.015;
+      this.speed=this.clipSpeed('walk')*pace;
+      this.pos.x+=Math.sin(this.heading)*this.speed*dt;
+      this.pos.z+=Math.cos(this.heading)*this.speed*dt;
+      if(this._firstStep)this.play('walk',.22,pace);
+      else if(t<.12){this.play('idle',.24);this.speed=0;}
+    }
     settleTurn(this,dt);
     this.place(dt);
     this.restorePose();
@@ -1331,7 +1344,7 @@ class Dino {
       let dh = this.heading - this.prevHeading;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       this.prevHeading = this.heading;
-      const moving = this.state === 'walk' || this.state === 'flee' || this.state === 'hunt';
+      const moving = this._firstStep || this.state === 'walk' || this.state === 'flee' || this.state === 'hunt';
       this.flex.update(dt, {
         turnRate: dh / dt,
         speed: moving ? this.speed : 0,
@@ -1347,12 +1360,12 @@ class Dino {
         gait: this.gaitWave(),
       });
       // feet onto the real ground (not while lying down), and breathing
-      const stepping = (this.state === 'walk' || this.state === 'flee' || this.state === 'hunt') && this.speed > 0.01;
+      const stepping = this._firstStep || (this.state === 'walk' || this.state === 'flee' || this.state === 'hunt') && this.speed > 0.01;
       // the idles sway the body first; the feet are then planted under it
       this.performFrame(dt);
-      this.keepOffTrunks(dt);
+      if(!(this._emerging>1.69))this.keepOffTrunks(dt);
       this.keepInside();
-      this.feet.update(dt, { running: this.currentName === 'run', enabled: this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
+      this.feet.update(dt, { running: this.currentName === 'run', enabled: !(this._emerging>1.96) && this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
         turning:dh/dt, growth:this.grow, phase:this.gaitWave()?.phase, speed:this.speed, backward:this.current?.timeScale<0 });
       clearBank(this,dt);
       this.drinkFx(dt);
@@ -1829,10 +1842,25 @@ class Dino {
     if (this._emerging > 0) {
       this._emerging=Math.max(0,this._emerging-dt);
       const t=1-this._emerging/2.55;
-      const push=1-MathUtils.smoothstep(t,0,.54);
-      this.root.position.y-=this.height*this.grow*.21*push;
-      this.root.rotation.z+=.09*Math.sin(13*t)*(1-t);
-      this.turnBone(this.headBone,'x',push*.27-.18*Math.sin(t*Math.PI));
+      // The calf unfolds from its side. The frill comes through the lid
+      // first, with the tail easing out of a curl behind it. Bring the
+      // feet down onto the bedding before the final push into a stance.
+      const curl=1-MathUtils.smoothstep(t,.034,.37);
+      const knee=1-MathUtils.smoothstep(t,.075,.236);
+      const push=1-MathUtils.smoothstep(t,.17,.55);
+      const side=this._eggSide||1;
+      const height=this.height*this.grow;
+      this.root.position.y+=.018*knee-height*.17*push;
+      this.root.rotation.z+=side*(.19*curl+.09*Math.sin(13*t)*(1-t));
+      for(const limb of this.feet.legs) {
+        this.turnBone(limb.a,'x',-limb.knee*.76*knee);
+        this.turnBone(limb.b,'x',limb.knee*1.12*knee);
+      }
+      for(const bone of this.flex.spine)this.turnBone(bone,'y',.18*side*curl);
+      for(const bone of this.flex.tail)this.turnBone(bone,'y',-2.53*side*curl/this.flex.tail.length);
+      this.turnBone(this.flex.neck[0],'x',-.47*curl);
+      this.turnBone(this.flex.neck[0],'y',.48*side*curl);
+      this.turnBone(this.headBone,'x',push*.17-.32*Math.sin(Math.PI*MathUtils.smoothstep(t,.06,.54)));
       this.turnBone(this.headBone,'y',.16*Math.sin(t*41)*Math.sin(Math.PI*MathUtils.smoothstep(t,.58,.92)));
       this.turnBone(this.flex.jaw,'x',.21*Math.sin(Math.PI*MathUtils.smoothstep(t,.2,.63)));
     }
@@ -2117,15 +2145,16 @@ class Dino {
 
   place(dt=0) {
     const T = this.mod.ctx.terrain;
-    const soil = T.height(this.pos.x, this.pos.z);
+    const soil = this.mod.nest?.floor(this.pos.x,this.pos.z) ?? T.height(this.pos.x, this.pos.z);
     const h = Math.min(soil + this.feet.hipH*.29, this.mod.footing.height(this.pos.x, this.pos.z));
     const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
     // Measure the slope under the supports. A tail overhanging a river or a head
     // browsing above a ledge must not tip the entire animal towards it.
     const fore=this.feet.legs.length>2?this.feet.frontZ*this.model.scale.x/this.feet.birthScale:this.length*.125;
     const rear=this.length*(this.feet.legs.length>2?.043:.125);
-    const hf=T.height(this.pos.x+fx*fore,this.pos.z+fz*fore);
-    const hb=T.height(this.pos.x-fx*rear,this.pos.z-fz*rear);
+    const n=this._emerging || this.parent ? this.mod.nest : null;
+    const hf=n ? n.floor(this.pos.x+fx*fore,this.pos.z+fz*fore) : T.height(this.pos.x+fx*fore,this.pos.z+fz*fore);
+    const hb=n ? n.floor(this.pos.x-fx*rear,this.pos.z-fz*rear) : T.height(this.pos.x-fx*rear,this.pos.z-fz*rear);
     const bend=this.feet.legs.length>2?.74:.29;
     const columnar=this.sp.tooBig && this.feet.legs.length===4;
     if(columnar)this.feet.slope(this.pos.x,this.pos.z,fx,fz,dt);
@@ -2597,7 +2626,7 @@ class Dinosaurs {
     if(params.get('waterguard')!=='0') this.guarded=guardWater(this.ctx.scene);
     this.paths = params.get('paths') === '0' ? null : new Paths(ctx, rand);
     const hatch = params.get('hatch');
-    this.nest = params.get('nest') === '0' ? null : new Nest(ctx, this.flora, rand, { hatchAt: hatch != null ? Number(hatch) : undefined });
+    this.nest = params.get('nest') === '0' ? null : new Nest(ctx, this.flora, rand, { habitat: this, hatchAt: hatch != null ? Number(hatch) : undefined });
     this.room = params.get('room') === '0' ? null : new Room(ctx, new URL('models/room.webp', document.baseURI).href);
     this.effects = new Effects(ctx);
     // The lantern is the last point light. Adding even an unlit source after
@@ -2941,6 +2970,7 @@ class Dinosaurs {
     d.place(0);
     if(!restored) {
       d._emerging=2.55;
+      d._eggSide=(d.cohort%2===0?1:-1);
       d.timer=2.9+rand();
       mother._focus={pos:d.root.position,height:.06,until:(this.clock||0)+3.4};
       this.voice.play('grunt', p, 0.3);

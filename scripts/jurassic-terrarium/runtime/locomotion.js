@@ -349,7 +349,7 @@ export function groundContacts(mod) {
   return {
     blocks,
     height(x, z) {
-      let h = T.height(x, z);
+      let h = mod.nest?.floor(x,z) ?? T.height(x,z);
       const nearby = cells.get(key(x, z));
       if (nearby)
         for (const rock of nearby) {

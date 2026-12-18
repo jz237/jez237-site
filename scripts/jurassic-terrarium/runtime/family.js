@@ -157,7 +157,8 @@ export class Family {
       b = d.birth;
     const scale = 0.22 + 0.78 * smoothstep(age, 21, grownAt);
     const k = scale / b.k;
-    d.grow = 0.45 + 0.55 * smoothstep(age, 0, 26);
+    const unroll = d._emerging > 0 ? 0.49 + 0.51 * smoothstep(age, 0, 0.83) : 1;
+    d.grow = (0.45 + 0.55 * smoothstep(age, 0, 26)) * unroll;
     d.model.scale.setScalar((d.feet.birthScale * scale * d.grow) / (b.k * 0.45));
     d.k = scale;
     d.length = b.length * k;
