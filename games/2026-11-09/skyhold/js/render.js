@@ -957,16 +957,16 @@ export class Renderer {
   portraits(kinds, L) {
     return this.pictures(kinds.map((k) => { const m = MD.gunship(k, L.color, L.accent); for (const f of m.flames) if (f) f.removeFromParent(); return m.g; }), VIEW_SHIP);
   }
-  machinePictures(types) { return this.pictures(types.map((k) => MD[k]().g), VIEW_MACHINE); }
-  carrierPictures(keys) { return this.pictures(keys.map((k) => MD.boss(k).g), VIEW_CARRIER); }
-  // models (fresh clones, used once) seen from direction view, each pulled back until all eight corners of its box fit
-  pictures(models, view) {
-    const r = this.r, S = this.scene, PL = PORTRAIT_LAYER;
+  // k = 2 draws them twice the size, for the enemy card's larger picture
+  machinePictures(types, k = 1) { return this.pictures(types.map((t) => MD[t]().g), VIEW_MACHINE, k); }
+  carrierPictures(keys, k = 1) { return this.pictures(keys.map((b) => MD.boss(b).g), VIEW_CARRIER, k); }
+  // models (fresh clones, used once) seen from direction view, each pulled back until all eight corners of its box fit;
+  // the pictures are PW k x PH k
+  pictures(models, view, k = 1) {
+    const r = this.r, S = this.scene, PL = PORTRAIT_LAYER, PWk = PW * k, PHk = PH * k;
     if (!this.pt) {
-      const hdrT = new THREE.WebGLRenderTarget(PW, PH, { type: THREE.HalfFloatType, samples: r.capabilities.isWebGL2 ? 4 : 0, depthBuffer: true });
-      const ldrT = new THREE.WebGLRenderTarget(PW, PH, { depthBuffer: false });
       const mat = new THREE.ShaderMaterial({
-        depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { tSrc: { value: hdrT.texture }, uExp: { value: 1.15 } },
+        depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { tSrc: { value: null }, uExp: { value: 1.15 } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         // MSAA edges come out premultiplied by their coverage over the clear (0, 0, 0, 0): divide it out before the curve
         fragmentShader: `uniform sampler2D tSrc; uniform float uExp; varying vec2 vUv;\n${TONE}\nvoid main(){ vec4 s = texture2D(tSrc, vUv); float a = clamp(s.a, 0.0, 1.0); vec3 c = a > 0.002 ? s.rgb / a : vec3(0.0); if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0); gl_FragColor = vec4(toSRGB(aces(max(c, 0.0) * uExp)), a); }`,
@@ -974,9 +974,14 @@ export class Renderer {
       const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
       const ts = new THREE.Scene(); ts.add(quad);
       const cam = new THREE.PerspectiveCamera(26, PW / PH, 0.1, 400); cam.layers.set(PL);
-      this.pt = { hdrT, ldrT, ts, tc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), cam, buf: new Uint8Array(PW * PH * 4) };
+      this.pt = { mat, ts, tc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), cam, sizes: {} };
     }
-    const { hdrT, ldrT, ts, tc, cam, buf } = this.pt;
+    // the targets for this size, made the first time it is asked for (the tone pass and its program are shared)
+    if (!this.pt.sizes[k]) this.pt.sizes[k] = {
+      hdrT: new THREE.WebGLRenderTarget(PWk, PHk, { type: THREE.HalfFloatType, samples: r.capabilities.isWebGL2 ? 4 : 0, depthBuffer: true }),
+      ldrT: new THREE.WebGLRenderTarget(PWk, PHk, { depthBuffer: false }), buf: new Uint8Array(PWk * PHk * 4) };
+    const { mat, ts, tc, cam } = this.pt, { hdrT, ldrT, buf } = this.pt.sizes[k];
+    mat.uniforms.tSrc.value = hdrT.texture;
     S.traverse((o) => { if (o.isLight) o.layers.enable(PL); });
     const key = this.key, hemi = this.hemi, fog = S.fog;
     const keep = { kp: key.position.clone(), kc: key.color.clone(), ki: key.intensity, hp: hemi.position.clone(), hc: hemi.color.clone(), hg: hemi.groundColor.clone(), hi: hemi.intensity,
@@ -1008,10 +1013,10 @@ export class Renderer {
         cam.position.copy(PORTRAIT_AT).addScaledVector(dir, d0 + need); cam.lookAt(PORTRAIT_AT); cam.updateMatrixWorld(true);
         r.setRenderTarget(hdrT); r.clear(); r.render(S, cam);
         r.setRenderTarget(ldrT); r.clear(); r.render(ts, tc);
-        r.readRenderTargetPixels(ldrT, 0, 0, PW, PH, buf);
+        r.readRenderTargetPixels(ldrT, 0, 0, PWk, PHk, buf);
         S.remove(cur); cur = null;
-        const img = new ImageData(PW, PH), row = PW * 4;
-        for (let y = 0; y < PH; y++) img.data.set(buf.subarray((PH - 1 - y) * row, (PH - y) * row), y * row);
+        const img = new ImageData(PWk, PHk), row = PWk * 4;
+        for (let y = 0; y < PHk; y++) img.data.set(buf.subarray((PHk - 1 - y) * row, (PHk - y) * row), y * row);
         out.push(img);
       }
     } finally {
