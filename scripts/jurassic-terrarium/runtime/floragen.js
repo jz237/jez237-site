@@ -55,7 +55,7 @@ function frondRelief(src, cell) {
 export function frondAtlas(size = 2048) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   const h = size / GRID; // cell size in px
   const rnd = mulberry(7);
   // cell i: column i % GRID, row from the bottom (uv v up; canvas y down)

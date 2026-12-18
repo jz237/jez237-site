@@ -7,6 +7,7 @@
 //   - hold the loading veil until the dinosaurs have loaded (window.__wgHold),
 //   - load dinos.js after the main bundle.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { terrainWorker } from './terrain-worker.mjs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -325,11 +326,31 @@ patch(
   'addModule',
 );
 
-// Load the dinosaur module after the main bundle (module scripts run in document order).
+patch('transition:opacity 1.4s ease .2s,visibility 0s linear 1.6s}body.ready #veil{opacity:0;visibility:hidden}',
+      'transition:opacity .28s ease,visibility 0s linear .28s}body.ready #veil{opacity:0;visibility:hidden;pointer-events:none}',
+      'release input on first usable frame');
+patch('class="veil-sub">hatching the Mesozoic…','class="veil-sub" role="status">Shaping the valley…','initial loading message');
+// Parse the two bundles and prepare the height grid concurrently. Only start the scene
+// loop after the dinosaur lighting and the first animal are present. A first draw without
+// those lights would compile every lit shader twice, even behind the loading screen.
+const worker = terrainWorker(html);
+const workerHash = createHash('sha256').update(worker).digest('hex').slice(0,12);
+writeFileSync(join(outDir,'terrain.worker.js'),worker);
+const startup=readFileSync(join(repo,'scripts/jurassic-terrarium/runtime/boot.js'),'utf8')
+  .replace(/\r\n/g,'\n').replace('WORKER_HASH',workerHash);
+patch('function dL(){JT();','async function dL(){JT();','background boot');
+patch('jT{constructor(){const t=Dy(384,256);this.baked=t','jT{constructor(field){const t=field||Dy(384,256);this.baked=t','transfer height field');
+patch('l=new jT;ke.uTerrainTex.value','l=new jT(await window.__jtLand);ke.uTerrainTex.value','overlap GPU and terrain setup');
+patch('gT{constructor(t){const e=t.get("quality")','gT{constructor(t){const e=window.__jtBoot.level','graphics preset');
+patch('this.adaptive=!t.has("quality")&&!t.has("shot")','this.adaptive=!e&&!t.has("shot")','adaptive preset');
+patch('t.sample(R),x(z),m(z),','if(document.hidden||window.__wgHold>0)return;t.sample(R),x(z),m(z),','skip hidden draws');
+// The dynamic import awaits the inline bundle and the worker. All platforms fall
+// back to the original terrain generator if a worker cannot be created.
 // dinos.js is versioned by its content: the page itself is always fetched fresh but dinos.js may be cached
 // for hours, and a new page with an old runtime (or the reverse) can fail to boot. (Build the runtime first.)
 const runtimeV = createHash('md5').update(readFileSync(join(outDir, 'dinos.js'))).digest('hex').slice(0, 10);
-patch('</script>\n</body></html>', `</script>\n<script type="module" src="dinos.js?v=${runtimeV}"></script>\n</body></html>`, 'dinos.js tag');
+patch('</head>', `<link rel="modulepreload" href="dinos.js?v=${runtimeV}"><script>${startup}</script></head>`,'boot assets');
+patch('try{dL()}catch(r){', `try{await dL();await import("./dinos.js?v=${runtimeV}")}catch(r){`,'await scene');
 
 writeFileSync(join(outDir, 'index.html'), html);
 for (const f of ['favicon.svg', 'THREE-LICENSE.txt']) copyFileSync(join(repo, 'demos/weatherglass', f), join(outDir, f));

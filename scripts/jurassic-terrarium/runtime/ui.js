@@ -58,7 +58,15 @@ export class Guide {
         <div id="jt-guide" hidden><div class="jt-list"></div><div class="jt-hint">Choose an animal to follow</div></div>
         <div id="jt-feed" hidden></div>
         <div id="jt-cameras" hidden><div class="jt-views">${Object.entries(modes).map(([k,v]) =>
-          `<button data-view="${k}">${v}</button>`).join('')}</div></div>
+          `<button data-view="${k}">${v}</button>`).join('')}</div>
+          <div class="jt-quality">
+            <label for="jt-preset">Graphics</label><select id="jt-preset">
+              <option value="auto">Automatic</option><option value="low">Performance</option>
+              <option value="medium">Balanced</option><option value="high">Ultra</option>
+            </select>
+            <button data-a="apply" hidden>Apply and reload</button>
+          </div>
+        </div>
         <div class="jt-tracking" hidden>
           <div class="jt-strip">
             <button data-a="details" aria-expanded="false" aria-controls="jt-details"><strong></strong><span></span></button>
@@ -74,6 +82,21 @@ export class Guide {
     host.append(el,entry);
     stop(el);
     stop(entry);
+    const preset=el.querySelector('#jt-preset'), apply=el.querySelector('[data-a=apply]');
+    const original=window.__jtBoot?.level || 'auto';
+    preset.value=original;
+    preset.addEventListener('change',()=>{ apply.hidden=preset.value===original; });
+    apply.addEventListener('click',()=>{
+      const url=new URL(location.href);
+      url.searchParams.delete('skins');
+      try {
+        localStorage.setItem('jt-quality',preset.value);
+        url.searchParams.delete('quality');
+      } catch { url.searchParams.set('quality',preset.value); }
+      url.searchParams.set('view',this.follow?'valley':this.camera.mode);
+      if(url.href===location.href) location.reload();
+      else location.replace(url.href);
+    });
     this.list = el.querySelector('.jt-list');
     this.tracking = el.querySelector('.jt-tracking');
     this.card = el.querySelector('#jt-details');

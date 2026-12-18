@@ -1,3 +1,4 @@
+import { bindSkin, updateDetail } from './detail.js';
 // Jurassic Terrarium: the dinosaur module for Weatherglass.
 //
 // Registers itself with window.__wg.addModule, so it is updated and rendered inside Weatherglass's
@@ -2552,6 +2553,27 @@ class Dinosaurs {
     this.aquatic = params.get('aquatic') === '0' ? null : new Aquatic(ctx, rand);
     this.ground = params.get('ground') === '0' ? null : new GroundCover(ctx, this.flora, rand);
     this.rocks = params.get('rocks') === '0' ? null : new Rocks(ctx, rand, { den: this.den });
+    const {renderer,scene,camera,post}=this.ctx;
+    this.warm=async(subject=scene)=>{
+      if(params.has('noWarm') || !renderer.extensions.has('KHR_parallel_shader_compile')) return;
+      // Compile for the same linear render target as the post processing pipeline.
+      const old=renderer.getRenderTarget();
+      let work;
+      try {
+        renderer.setRenderTarget(post.composer.readBuffer);
+        work=renderer.compileAsync(subject,camera,scene);
+      } catch(e) { console.warn('[jurassic] shader warmup skipped',e); }
+      finally { renderer.setRenderTarget(old); }
+      let timer;
+      try {
+        await Promise.race([work,new Promise(resolve=>{ timer=setTimeout(resolve,8500); })]);
+      } catch(e) { console.warn('[jurassic] warmup deferred to first draw',e); }
+      finally { clearTimeout(timer); }
+      if (subject===scene && this.landscapeReady) performance.mark('jt-compiled');
+    };
+    if(params.get('waterguard')!=='0') this.guarded=guardWater(this.ctx.scene);
+    // Start compiling the base landscape while planting the forest and preparing navigation.
+    this.landscapeReady=this.warm();
     this.paths = params.get('paths') === '0' ? null : new Paths(ctx, rand);
     const hatch = params.get('hatch');
     this.nest = params.get('nest') === '0' ? null : new Nest(ctx, this.flora, rand, { hatchAt: hatch != null ? Number(hatch) : undefined });
@@ -2639,19 +2661,37 @@ class Dinosaurs {
     if (rig) rig.limits.minRadius = 0.9;
     this.load().catch((e) => {
       console.error('[dinosaurs] load failed', e);
+      const el=document.getElementById('fatal');
+      el.innerHTML='The habitat could not finish loading. <a href="?quality=low" style="color:#ffd98a">Try Performance mode</a>';
+      el.style.display='block';
+      el.style.pointerEvents='auto';
       window.__wgHold = 0;
     });
   }
 
   async load() {
-    // phones and tablets get smaller skins, loaded one species at a time (see skincap.js)
+    performance.mark('jt-habitat');
+    const status=document.querySelector('.veil-sub');
+    if(status) status.textContent='Gathering the herd…';
+    const boot=window.__jtBoot || {base:'models/'};
+    const compact=new URL('models/light/',document.baseURI);
+    const source=new URL(boot.base,document.baseURI);
     const cap = skinCap(this.ctx.quality, params);
     const loader = capLoaderTextures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cap);
     const base = new URL('models/', document.baseURI);
-    const floraReady = this.flora.load().catch((e) => console.warn('[flora] load failed', e));
-    const denReady = loader
-      .loadAsync(new URL('den.glb', base).href)
-      .then((g) => {
+    const warm=this.warm;
+    const model = async id=>{
+      try { return await loader.loadAsync(new URL(id+'.glb',source).href); }
+      catch (e) {
+        // First try the other build. In particular a missed optional file should
+        // never prevent the animals that did arrive from being usable.
+        const alternate=boot.light?base:compact;
+        const retry=boot.light ? capLoaderTextures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),1024) : loader;
+        return retry.loadAsync(new URL(id+'.glb',alternate).href);
+      }
+    };
+    const denReady = model('den')
+      .then(async (g) => {
         const m = g.scene;
         m.scale.setScalar(DEN.s);
         m.position.set(DEN.x, DEN.y - 0.03, DEN.z);
@@ -2662,43 +2702,78 @@ class Dinosaurs {
           }
         });
         m.name = 'den';
+        await warm(m);
         this.group.add(m);
+        this.guide?.camera.indexDen();
         // the rock is solid for every animal but its owner: a long neck may not reach over or into it
         const bb = new Box3().setFromObject(m);
         this.solidBoxes = [{ x0: bb.min.x + 0.15, x1: bb.max.x - 0.15, z0: bb.min.z, z1: bb.max.z - 0.12, top: bb.max.y - 0.1 }];
       })
       .catch((e) => console.warn('[den] load failed', e));
     const loadSpecies = async (sp) => {
-        const [gltf, info] = await Promise.all([
-          loader.loadAsync(new URL(`${sp.id}.glb`, base).href),
-          fetch(new URL(`${sp.id}.json`, base)).then((r) => r.json()),
+        const [gltf, info, skin] = await Promise.all([
+          model(sp.id),
+          fetch(new URL(sp.id+'.json',base)).then(r=>r.json()),
+          params.has('noLod') ? null : fetch(new URL(sp.id+'.skin',source)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),
         ]);
         (this.assets || (this.assets = {}))[sp.id] = { gltf, info };
         // measure the skin (thickness, neck, nostrils) and the eyeballs once per model
         gltf.scene.updateMatrixWorld(true);
         gltf.scene.traverse((o) => {
           if (!o.isSkinnedMesh) return;
-          if (/_skin/.test(o.material?.name || '')) prepareSkinGeometry(o);
+          if (/_skin/.test(o.material?.name || '')) {
+            if (!bindSkin(o,skin)) prepareSkinGeometry(o);
+          }
           else if (sp.id === 'trex' && /_tooth/.test(o.material?.name || '')) prepareTeeth(o);
           else if (/_eye$/.test(o.material?.name || '')) prepareEyeGeometry(o);
         });
+        const arrivals=[];
         for (let i = 0; i < sp.count; i++) {
           const d = sp.flyer ? new Flyer(this, sp, info, gltf, i) : new Dino(this, sp, info, gltf, i);
+          arrivals.push(d);
+        }
+        const cast=new Group();
+        cast.add(...arrivals.map(d=>d.root));
+        await warm(cast);
+        for(const d of arrivals) {
           this.group.add(d.root);
           this.dinos.push(d);
+          if (!d.sp.flyer) this.walkers.push(d);
+          if (d.sp.predator) this.predator=d;
         }
     };
-    const ready = SPECIES.filter((sp) => sp.ready);
-    if (cap) {
-      // one at a time, so only one model's full-size images are ever decoded at once
-      for (const sp of ready) await loadSpecies(sp);
-    } else {
-      await Promise.all(ready.map(loadSpecies));
-    }
-    await floraReady;
-    await denReady;
-    this.predator = this.dinos.find((d) => d.sp.predator) || null;
-    this.walkers = this.dinos.filter((d) => !d.sp.flyer);
+    this.walkers=[];
+    this.predator=null;
+    const safeLoad=async sp=>{
+      try { await loadSpecies(sp); performance.mark('jt-'+sp.id); }
+      catch(e) { console.warn('[dinosaurs] '+sp.id+' unavailable',e); }
+    };
+    const ready = SPECIES.filter(sp=>sp.ready);
+    const opening=ready.filter(sp=>sp.id==='triceratops'||sp.id==='trex').map(safeLoad);
+    await this.flora.load().catch(e=>console.warn('[flora] load failed',e));
+    this.atmosphere = params.get('air') === '0' ? null : new Atmosphere(this.ctx,this);
+    const shaders=Promise.all([this.landscapeReady,warm()]);
+    const depths=new Group();
+    const seen=new Set();
+    this.flora.group.traverse(o=>{
+      if(!o.customDepthMaterial || seen.has(o.name.split('-')[1])) return;
+      seen.add(o.name.split('-')[1]);
+      // Reuse instance attributes without copying an entire forest.
+      const proxy=o.clone(false);
+      proxy.material=o.customDepthMaterial;
+      depths.add(proxy);
+    });
+    void warm(depths);
+    const remaining=ready.filter(sp=>sp.id!=='trex' && sp.id!=='triceratops');
+    const loadMore=async()=>{
+      for(const sp of remaining) {
+        await new Promise(resolve=>setTimeout(resolve,0));
+        await safeLoad(sp);
+      }
+      await denReady;
+    };
+    const pending=loadMore();
+    await Promise.all(opening);
     // the herd's first Triceratops guards the nest until the eggs have hatched
     const mother = this.dinos.find((d) => d.sp.id === 'triceratops');
     if (this.nest?.site && mother) {
@@ -2713,14 +2788,27 @@ class Dinosaurs {
     this.interact.mountButtons(this.guide.el);
     this.feeding = new Feeding(this, this.flora);
     this.feeding.mount(this.interact.feedBtn, this.guide.el);
-    // the water's shaders can produce NaN/Inf pixels on some GPUs (bloomed into full-screen flashes)
-    if (params.get('waterguard') !== '0') this.guarded = guardWater(this.ctx.scene);
-    this.atmosphere = params.get('air') === '0' ? null : new Atmosphere(this.ctx, this);
     if (params.has('debug')) debugPanel(this.ctx, this);
-    window.__wgHold = 0;
+    if(status) status.textContent='Lighting the valley…';
+    await shaders;
+    performance.mark('jt-unveil');
+    window.__wgHold=0;
+    await pending;
+    this.loadDone=true;
+    this.guide.render();
+    performance.mark('jt-cast');
+    if(!this.dinos.length) {
+      const el=document.getElementById('fatal');
+      el.textContent='The animals could not load. Check your connection and refresh to try again.';
+      el.style.display='block';
+    }
   }
 
-  beforeRender(dt) { this.guide?.camera.beforeRender(dt); }
+  beforeRender(dt) {
+    if(!this.ready) return;
+    updateDetail(this);
+    this.guide?.camera.beforeRender(dt);
+  }
 
   // a walkable spot at the water's edge, near the animal
   // what a foot lands on, for its sound: water, mud on the banks and in the wet, the gravel of the

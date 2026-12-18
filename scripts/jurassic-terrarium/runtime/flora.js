@@ -362,7 +362,15 @@ export class Flora {
           twin.frustumCulled = false;
           twin.name = `flora-${kind}-far-${vi}`;
           this.group.add(twin);
-          this.lods.push({ farA, pos: mine.map((p) => [p.x, p.y, p.z]) });
+          // Keep the original arrays for the simulation and the simple twin. Compact only
+          // nearby instances into the expensive geometry, including both ends of the fade.
+          im.instanceMatrix=twin.instanceMatrix.clone().setUsage(DynamicDrawUsage);
+          im.instanceColor=twin.instanceColor.clone().setUsage(DynamicDrawUsage);
+          geo.setAttribute('aFar',farA.clone());
+          geo.setAttribute('aBend',attr.clone());
+          this.lods.push({nearMesh:im,farMesh:twin,farA,attr,order:new Uint32Array(mine.length),
+            pos:mine.map(p=>[p.x,p.y,p.z]),version:-1});
+          im.count=0;
         }
       }
     }
@@ -612,22 +620,42 @@ attribute vec2 aBend;
   updateLod() {
     if (!this.lods?.length) return;
     this._lodN = ((this._lodN || 0) + 1) % 4;
-    if (this._lodN) return;
+    if (this._lodN && this._lodSet) return;
+    this._lodSet=true;
     const c = this.ctx.camera.position;
     const near = Flora.LOD_NEAR, band = Flora.LOD_BAND;
     for (const L of this.lods) {
       const a = L.farA.array;
-      let changed = false;
+      let changed = false, wantNear=false, wantFar=false;
       for (let i = 0; i < a.length; i++) {
         const p = L.pos[i];
         const d = Math.hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z);
         const f = Math.min(1, Math.max(0, (d - near) / band));
+        wantNear ||= f<1;
+        wantFar ||= f>0;
         if (Math.abs(f - a[i]) > 0.02 || (f !== a[i] && (f === 0 || f === 1))) {
           a[i] = f;
           changed = true;
         }
       }
-      if (changed) L.farA.needsUpdate = true;
+      const mesh=L.nearMesh, twin=L.farMesh;
+      mesh.visible=wantNear;
+      twin.visible=wantFar;
+      if (changed || !L.initialized) {
+        L.initialized=true;
+        let count=0;
+        for(let i=0;i<a.length;i++) if(a[i]<1) {
+          L.order[count]=i;
+          for(let j=0;j<16;j++) mesh.instanceMatrix.array[16*count+j]=twin.instanceMatrix.array[16*i+j];
+          for(let j=0;j<3;j++) mesh.instanceColor.array[3*count+j]=twin.instanceColor.array[3*i+j];
+          mesh.geometry.attributes.aFar.array[count]=a[i];
+          count++;
+        }
+        mesh.count=count;
+        mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+        mesh.geometry.attributes.aFar.needsUpdate=L.farA.needsUpdate=true;
+        L.version=-1;
+      }
     }
   }
 
@@ -847,6 +875,16 @@ attribute vec2 aBend;
       dirty.add(p.attr);
     }
     for (const attr of dirty) attr.needsUpdate = true;
+    for(const L of this.lods || []) {
+      if(!L.nearMesh.visible || L.version===L.attr.version) continue;
+      const bend=L.nearMesh.geometry.attributes.aBend;
+      for(let i=0;i<L.nearMesh.count;i++) {
+        bend.array[2*i]=L.attr.array[2*L.order[i]];
+        bend.array[2*i+1]=L.attr.array[2*L.order[i]+1];
+      }
+      bend.needsUpdate=true;
+      L.version=L.attr.version;
+    }
   }
 
   update(dt) {
@@ -861,8 +899,8 @@ attribute vec2 aBend;
     }
     const U = this.uniforms;
     U.uFTime.value += dt;
-    this.simulate(dt);
     this.updateLod();
+    this.simulate(dt);
     // the idle sway follows Weatherglass's prevailing wind, so plants, smoke and mist all lean one way
     const amb = this.ctx.wind?.ambient, al = amb ? Math.hypot(amb.x, amb.y) : 0;
     const wd = U.uFWindDir.value, k = 1 - Math.exp(-dt * 0.8);

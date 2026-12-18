@@ -36,7 +36,7 @@ function printTexture() {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently:true });
   g.fillStyle = '#000';
   g.fillRect(0, 0, W, H);
   const dent = (x, y, rx, ry, rot) => {
@@ -74,24 +74,25 @@ function printTexture() {
   // the rim: the depth spread out (box blur, twice) less the depth itself
   const blur = (src, r) => {
     const tmp = new Float32Array(n), out = new Float32Array(n);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        let a = 0, c2 = 0;
-        for (let k = -r; k <= r; k++) {
-          const xx = x + k;
-          if (xx >= 0 && xx < W) (a += src[y * W + xx]), c2++;
-        }
-        tmp[y * W + x] = a / c2;
+    // Running sums preserve the edge normalization without revisiting 15 neighbours
+    // per texel. Keep the height field on the CPU while the GPU compiles the scene.
+    for (let y=0; y<H; y++) {
+      const row=y*W;
+      let sum=0;
+      for(let x=-r; x<W; x++) {
+        if(x+r<W) sum+=src[row+x+r];
+        if(x>r) sum-=src[row+x-r-1];
+        if(x>=0) tmp[row+x]=sum/(Math.min(W-1,x+r)-Math.max(0,x-r)+1);
       }
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        let a = 0, c2 = 0;
-        for (let k = -r; k <= r; k++) {
-          const yy = y + k;
-          if (yy >= 0 && yy < H) (a += tmp[yy * W + x]), c2++;
-        }
-        out[y * W + x] = a / c2;
+    }
+    for(let x=0; x<W; x++) {
+      let sum=0;
+      for(let y=-r; y<H; y++) {
+        if(y+r<H) sum+=tmp[(y+r)*W+x];
+        if(y>r) sum-=tmp[(y-r-1)*W+x];
+        if(y>=0) out[y*W+x]=sum/(Math.min(H-1,y+r)-Math.max(0,y-r)+1);
       }
+    }
     return out;
   };
   const wide = blur(blur(depth, 7), 7);

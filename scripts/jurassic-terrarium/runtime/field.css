@@ -88,3 +88,8 @@ body.jt-saver,body.jt-saver canvas{cursor:none!important}
   .jt-tip{top:8px;max-width:44vw}
 }
 @media(prefers-reduced-motion:reduce){.jt-bar{transition:none}}
+
+.jt-quality{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:7px 2px 1px 9px;gap:6px;color:var(--quiet)}
+.jt-quality select{min-height:39px;border-radius:11px;padding:0 10px;background:#282c26;color:#fff4d8;font:inherit;border:1px solid #f4e6c743;cursor:pointer}
+.jt-quality select:focus-visible{outline:2px solid var(--warm)}
+.jt-quality button{grid-column:1/-1;background:#ecbd5e26;color:var(--warm)}

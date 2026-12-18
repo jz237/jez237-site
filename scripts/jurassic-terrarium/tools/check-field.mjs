@@ -1,0 +1,66 @@
+// Offline regression test. Run after rebuilding the page and before publishing.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
+import assert from 'node:assert/strict';
+import { MeshoptDecoder } from 'meshoptimizer';
+import { terrainWorker } from './terrain-worker.mjs';
+
+const dir=join(dirname(fileURLToPath(import.meta.url)),'../../../demos/jurassic-terrarium');
+const html=readFileSync(join(dir,'index.html'),'utf8');
+const runtime=readFileSync(join(dir,'dinos.js'));
+const worker=readFileSync(join(dir,'terrain.worker.js'),'utf8').replaceAll('\r','');
+const hash=(algo,data,n)=>createHash(algo).update(data).digest('hex').slice(0,n);
+assert.ok(html.includes('dinos.js?v='+hash('md5',runtime.toString().replaceAll('\r',''),10)));
+assert.ok(html.includes('terrain.worker.js?v='+hash('sha256',worker,12)));
+assert.equal(worker,terrainWorker(html));
+function bake(tiles) {
+  const field=new Float32Array(384*256*4);
+  for(let k=0;k<tiles;k++){
+    const start=Math.floor(k*256/tiles),rows=Math.floor((k+1)*256/tiles)-start;
+    const self={postMessage:m=>field.set(m.data,m.start*384*4)};
+    runInNewContext(worker,{self});
+    self.onmessage({data:{start,rows}});
+  }
+  return field;
+}
+const single=bake(1);
+assert.ok(single.every(Number.isFinite));
+assert.deepEqual(bake(3),single);
+assert.deepEqual(bake(4),single);
+await MeshoptDecoder.ready;
+let bytes=0,compact=0;
+for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon','den']){
+  let reference;
+  for(const sub of ['','light']){
+    const stem=join(dir,'models',sub,id);
+    const b=readFileSync(stem+'.glb');
+    if(sub) compact+=b.length;
+    else bytes+=b.length;
+    const json=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
+    const rig={
+      clips:json.animations?.map(a=>[a.name,a.channels.length]),
+      bones:json.skins?.map(s=>s.joints.map(i=>json.nodes[i].name)),
+    };
+    if(!sub) reference=rig;
+    else assert.deepEqual(rig,reference);
+    if(id==='den') continue;
+    const skin=json.meshes.flatMap(m=>m.primitives).find(p=>/_skin/.test(json.materials[p.material].name));
+    const data=readFileSync(stem+'.skin');
+    const head=4+data.readUInt32LE(0);
+    const meta=JSON.parse(data.subarray(4,head));
+    assert.equal(meta.n,json.accessors[skin.attributes.POSITION].count);
+    assert.equal(meta.count,json.accessors[skin.indices].count);
+    assert.ok(meta.lod>0 && meta.lod<meta.count && meta.lod%3===0);
+    const weights=new Uint8Array(meta.n*8);
+    const idx=new Uint32Array(meta.lod);
+    MeshoptDecoder.decodeVertexBuffer(weights,meta.n,8,data.subarray(head,head+meta.bytes));
+    MeshoptDecoder.decodeIndexBuffer(new Uint8Array(idx.buffer),meta.lod,4,data.subarray(head+meta.bytes));
+    assert.ok(idx.every(i=>i<meta.n));
+    assert.ok(meta.params.dripIdx.every(i=>i>=0&&i<meta.n));
+  }
+}
+assert.ok(compact<bytes*.25);
+console.log('Runtime version, terrain seams, rigs, clips and packed skin data passed.', {bytes,compact});
