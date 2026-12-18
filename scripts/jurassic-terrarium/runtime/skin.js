@@ -37,6 +37,7 @@
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3, Vector2, Vector4 } from 'three';
 
 import { worldPoint } from './landmarks.js';
+import { cells, scaleRelief } from './scales.js';
 import { faces, pigment, bounce } from './faces.js';
 
 const _v = new Vector3(), _n = new Vector3();
@@ -419,24 +420,7 @@ varying float vThin;
 varying float vNeck;
 varying vec3 vLocal;
 float jtHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-vec3 jtHash3(vec3 p) {
-  p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
-  return fract(sin(p) * 43758.5453);
-}
-// cellular: x = distance to the nearest cell centre, y = gap to the second (0 on a border), z = cell id
-vec3 jtCells(vec3 x) {
-  vec3 p = floor(x), f = fract(x);
-  float d1 = 8.0, d2 = 8.0, id = 0.0;
-  for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec3 b = vec3(float(i), float(j), float(k));
-    vec3 h = jtHash3(p + b);
-    vec3 r = b + 0.15 + h * 0.7 - f;
-    float d = dot(r, r);
-    if (d < d1) { d2 = d1; d1 = d; id = h.x; } else if (d < d2) d2 = d;
-  }
-  d1 = sqrt(d1);
-  return vec3(d1, sqrt(d2) - d1, id);
-}
+${cells}
 float jtNoise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(jtHash(i), jtHash(i + vec3(1,0,0)), f.x), mix(jtHash(i + vec3(0,1,0)), jtHash(i + vec3(1,1,0)), f.x), f.y),
@@ -508,55 +492,7 @@ float jtNoise(vec3 p) {
     diffuseColor.rgb *= 1.0 - 0.25 * jtRiv;
   }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  {
-    // the scales: only where one is big enough on screen to see (a few pixels), sharpening in closer
-    float jtPx = length(fwidth(vLocal)) * uScales.x;
-    float jtSee = (1.0 - smoothstep(0.125, 0.285, jtPx)) * (1.0 - jtKeratin) * (1.0 - .66 * jtLidBand);
-    jtSee *= 1.0 - (uKind == 4 ? .61 : .18) * jtFace;
-    if (jtSee > 0.01 && uScaleH > 0.0) {
-      vec3 c = jtCells(vLocal * uScales.x);
-      // domed scales with grooves between them
-      float h = smoothstep(0.0, 0.16, c.y) * (0.55 + 0.45 * (1.0 - c.x));
-      float crev = 1.0 - smoothstep(0.0, 0.12, c.y);
-      // knobs: big round tubercles (osteoderms) on some cells of a coarser grid, mostly on the upper body
-      if (uScales.z > 0.0) {
-        vec3 k = jtCells(vLocal * uScales.y + 11.0);
-        float on = step(1.0 - uScales.z, k.z) * smoothstep(-0.2, 0.5, jtUpF);
-        float knob = on * smoothstep(0.42, 0.05, k.x);
-        h = max(h, knob * 1.26);
-        crev = max(crev * (1.0 - knob), on * smoothstep(0.38, 0.46, k.x) * smoothstep(0.55, 0.46, k.x) * 0.8);
-      }
-      // a frill or plate: smoother, with grooves branching over it like blood vessels
-      if (uScales.w > 0.0 && jtPass > 0.3) {
-        float plate = smoothstep(0.31, 0.72, jtPass);
-        h *= 1.0 - 0.6 * plate;
-        crev *= 1.0 - 0.6 * plate;
-        float g = jtNoise(vLocal * 9.0 + vec3(0.0, jtNoise(vLocal * 4.0) * 2.0, 0.0));
-        float groove = smoothstep(0.08, 0.0, abs(g - 0.5)) * smoothstep(0.3, 0.6, vThin) * uScales.w;
-        h -= groove * 1.2;
-        crev = max(crev, groove * 0.8);
-      }
-      ${membrane ? `// a wing is skin, not scales: the cells only on the body; the membrane has its fibres
-      float body = 1.0 - smoothstep(0.1, 0.35, vThin);
-      h *= body;
-      crev *= body;` : ''}
-      h *= jtSee;
-      crev *= jtSee;
-      h += jtFib * 0.35;
-      // relief: tilt the normal by the height's slope across the pixel (a bump map without a map)
-      vec2 dH = vec2(dFdx(h), dFdy(h)) * uScaleH;
-      vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-      vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-      float det = dot(sx, r1) * faceDirection;
-      vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2);
-      // Bound the slope on silhouettes and tiny triangles.
-      grad /= max(abs(det), 1.e-10);
-      normal = normalize(normal - grad / max(1., length(grad)*1.5));
-      // dirt and shadow in the crevices, the scale tops a touch paler and a little glossier
-      diffuseColor.rgb *= (1.0 - 0.18 * crev) * (1.0 + 0.08 * h * (1.0 - crev));
-      roughnessFactor = clamp(roughnessFactor + crev * 0.12 - h * 0.05, 0.03, 1.0);
-    }
-  }`)
+  ${scaleRelief(membrane)}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   {
     // light through thin skin: frills, plates${membrane ? ', wing membranes (with their veins)' : ''}; warm and red when
