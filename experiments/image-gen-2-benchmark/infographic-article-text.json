@@ -23612,5 +23612,58 @@
     ]
    }
   ]
+ },
+ "2026-12-18-factual-infographic-factual-infographic-catnip-silver-vine-": {
+  "dek": "Catnip and silver vine can trigger licking, chewing, rubbing and rolling in responsive cats. Research links these behaviors to the transfer of mosquito-repellent plant chemicals onto fur.",
+  "glance": [
+   [
+    "Catnip",
+    "Nepeta cataria"
+   ],
+   [
+    "Silver vine",
+    "Actinidia polygama"
+   ],
+   [
+    "Chemical group",
+    "Iridoids"
+   ],
+   [
+    "Behavior",
+    "Licking, chewing, rubbing and rolling"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "From plant odor to rolling",
+    "body": [
+     "Catnip and silver vine elicit a characteristic response in responsive cats. Cats lick and chew the leaves, rub their face and head against them, and roll against the plants. Plant-emitted iridoids stimulate the olfactory system. Catnip mainly produces nepetalactone, while silver vine produces a more complex mixture that includes nepetalactol.",
+     "In the studied cats, silver vine nepetalactol stimulation increases beta-endorphin levels, and the response involves mu-opioid receptors. Rubbing and rolling transfer plant iridoids onto the fur of the face, head and body."
+    ],
+    "sources": [
+     "liv",
+     "isc"
+    ]
+   },
+   {
+    "heading": "Why leaf damage matters",
+    "body": [
+     "Licking and chewing crumple and tear the leaves. This damage increases airborne iridoid release from both plants and diversifies the silver vine mixture. Damaged silver vine induced a longer response than intact leaves in the study. Its more complex mixture increased mosquito repellency at low concentration in experimental assays."
+    ],
+    "sources": [
+     "isc"
+    ]
+   },
+   {
+    "heading": "What the experiments establish",
+    "body": [
+     "Cats with nepetalactol-treated fur attracted fewer mosquitoes than untreated controls under experimental conditions. These experiments support a chemical-defense function for rubbing and rolling. They do not establish guaranteed everyday protection or disease prevention, and this research explanation is not a parasite-control prescription."
+    ],
+    "sources": [
+     "liv",
+     "isc"
+    ]
+   }
+  ]
  }
 }

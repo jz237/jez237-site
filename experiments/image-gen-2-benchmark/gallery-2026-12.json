@@ -19,6 +19,98 @@
     }
   },
   {
+    "id": "2026-12-18-factual-infographic-factual-infographic-catnip-silver-vine-",
+    "title": "Factual infographic: Catnip, Silver Vine and the Rubbing Response",
+    "tests": "factual_subtype: cat-infographic; cat_category: curious-behaviors; ; archive_slot=2026-12-18T08:20; concept=cats-catnip-silver-vine-rubbing-iridoid-transfer; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, elaborate Cat Atlas scientific-art infographic, not a photographed print. Title: \"CATNIP & THE RUBBING RESPONSE\". Subtitle: \"Plant odor, rolling fur, and a chemical-defense benefit\". A luminous richly detailed smoke-gray-and-white domestic shorthair rolls diagonally against fresh botanical leaves, fur exquisitely rendered in emerald, muted teal, copper and ivory light. Flowing botanical-scientific illustration with fine ink, realistic anatomy, dramatic softly shaded fur, asymmetric organically connected studies, no rigid grid, detached cards, mockups or decorative filler. Large readable typography, substantial educational explanations on the image itself. Dominant rolling cat takes the central sweep; three smaller behavioral silhouettes (sniff, cheek rub, roll) follow a curved trail. Botanical studies accurately distinguish serrated catnip and silver vine leaves. Open close-up shows crumpled leaf edges and a magnified strand of fur with a symbolic film labeled \"Iridoids transferred to fur (schematic)\". Odor arrows are diagrammatic, not visible real vapor. No invented molecular structures.\nSet the following source-backed explanatory copy as integrated headings and short readable passages, connecting leaders to the actual studies:\n\"The characteristic response\" / \"Responsive cats lick and chew the leaves, rub their face and head, and roll against the plants.\"\n\"Smell starts the response\" / \"Airborne iridoids stimulate the olfactory system. Catnip (Nepeta cataria) mainly produces nepetalactone. Silver vine (Actinidia polygama) produces a more complex mixture, including nepetalactol.\"\n\"A reward-linked response\" / \"In studied cats, silver vine nepetalactol increases beta-endorphin levels; the response involves mu-opioid receptors.\" Connect this to a modest conceptual nose-to-response curved arrow, not an unsupported detailed brain map.\n\"Chewing changes the leaves\" / \"Licking and chewing crumple and tear leaves. Damage increases iridoid release in both plants and diversifies the silver vine mixture.\" Compare intact and torn silver vine leaves in one organically nested study.\n\"Rubbing coats the fur\" / \"Rubbing and rolling transfer plant iridoids onto the face, head and body fur.\"\n\"More than play?\" / \"Damaged silver vine induced a longer response than intact leaves in the study. Its more complex mixture increased mosquito repellency at low concentration in experimental assays.\"\n\"Chemical defense, tested\" / \"Cats with nepetalactol-treated fur attracted fewer mosquitoes than untreated controls under experimental conditions.\" Show a small mosquito turning away from the annotated fur study, not an impermeable shield.\nA clear bottom caveat: \"Research findings do not establish guaranteed everyday protection or disease prevention. Not a parasite-control prescription.\"\nPrioritize this useful educational copy over ornamental whitespace. No statistics, percentages, disease claims, universal response claims, dosing advice, anthropomorphic thoughts, or implied belly-touch invitation. Finished artwork only. Auto size, opaque background, medium quality.",
+    "image": "images/2026-12-18-factual-infographic-factual-infographic-catnip-silver-vine-.jpg",
+    "thumb": "thumbs/2026-12-18-factual-infographic-factual-infographic-catnip-silver-vine-.webp",
+    "color": "#bdba9c",
+    "date": "2026-12-18",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "cats-catnip-silver-vine-rubbing-iridoid-transfer",
+      "imageSha256": "5d8df25e9e9fc4d55f0fe46a19c985609d255f23c138c3ab3e51b5d753d5c90b",
+      "imageDHash": "6cb0586960aad8fa"
+    },
+    "factualInfographic": {
+      "topic": "How catnip and silver vine induce feline rubbing and rolling and transfer mosquito-repellent iridoids",
+      "description": "Feline plant-induced rubbing and rolling, leaf damage, iridoid transfer and experimentally demonstrated mosquito repellency with explicit limitations.",
+      "sourceNote": "University of Liverpool: https://news.liverpool.ac.uk/2021/02/05/cats-love-of-catnip-helps-protect-against-mosquitoes/ ; iScience primary study: https://pmc.ncbi.nlm.nih.gov/articles/PMC9308154/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-18T13:21:36.638378+00:00",
+        "sources": [
+          {
+            "id": "liv",
+            "publisher": "University of Liverpool",
+            "title": "Cats’ love of catnip helps protect against mosquitoes",
+            "sourceType": "university",
+            "url": "https://news.liverpool.ac.uk/2021/02/05/cats-love-of-catnip-helps-protect-against-mosquitoes/"
+          },
+          {
+            "id": "isc",
+            "publisher": "iScience / Cell Press",
+            "title": "Domestic cat damage to plant leaves containing iridoids enhances chemical repellency to pests",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9308154/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Catnip (Nepeta cataria) and silver vine (Actinidia polygama) elicit a characteristic response in responsive cats: licking, chewing, face and head rubbing, and rolling against the plants.",
+            "sourceIds": [
+              "liv",
+              "isc"
+            ]
+          },
+          {
+            "claim": "Plant-emitted iridoids stimulate the olfactory system. Catnip mainly produces nepetalactone; silver vine produces a more complex mixture including nepetalactol.",
+            "sourceIds": [
+              "isc"
+            ]
+          },
+          {
+            "claim": "Silver vine nepetalactol stimulation increases beta-endorphin levels and the response involves mu-opioid receptors in the studied cats.",
+            "sourceIds": [
+              "liv"
+            ]
+          },
+          {
+            "claim": "Rubbing and rolling transfer plant iridoids onto face, head and body fur. Cats with nepetalactol-treated fur attracted fewer mosquitoes than untreated controls under experimental conditions.",
+            "sourceIds": [
+              "liv",
+              "isc"
+            ]
+          },
+          {
+            "claim": "Licking and chewing crumple and tear leaves. Damage increases airborne iridoid release in both plants and diversifies the silver vine iridoid mixture.",
+            "sourceIds": [
+              "isc"
+            ]
+          },
+          {
+            "claim": "Damaged silver vine induced a longer response than intact leaves in the study. Its more complex iridoid mixture increased mosquito repellency at low concentration in experimental assays.",
+            "sourceIds": [
+              "isc"
+            ]
+          },
+          {
+            "claim": "These experiments support a chemical-defense function; they do not establish guaranteed everyday protection or disease prevention. The graphic is research explanation, not a parasite-control prescription.",
+            "sourceIds": [
+              "liv",
+              "isc"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
     "id": "2026-12-18-factual-infographic-factual-infographic-cat-play-mixed-sign",
     "title": "Factual infographic: Cat Play, Mixed Signals and Conflict",
     "tests": "factual_subtype: cat-infographic; cat_category: body-language; ; archive_slot=2026-12-18T00:20; concept=cats-wrestling-reciprocity-mixed-conflict-exchanges; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
