@@ -58,3 +58,55 @@ export function checkRoutes() {
   }
   return { clear, blocked, result };
 }
+
+// Send two routes across each other. Both animals must actually finish
+// their walks, with little help from the last-resort separation impulse.
+export function checkPassing() {
+  const m = window.__dinos,
+    dt = 1 / 30;
+  const result = [];
+  for (const [one, two, x, z, yaw] of [
+    ['Cedar', 'Flint', -1.15, 2.44, (5 * Math.PI) / 8],
+    ['Ember', 'Ash', -0.53, 1.7, Math.PI / 8],
+  ]) {
+    const pair = [one, two].map((name) => m.walkers.find((d) => d.displayName === name));
+    for (const o of m.dinos) o.root.visible = pair.includes(o);
+    const costs = pair[0].layer.cost.slice();
+    const goals = pair.map((d, i) => {
+      d.heading = d.prevHeading = yaw + (i * Math.PI) / 2;
+      const sx = Math.sin(d.heading) * 1.32,
+        sz = Math.cos(d.heading) * 1.32;
+      d.pos.x = x - sx;
+      d.pos.z = z - sz;
+      d.rest(100);
+      d.place(0);
+      d._floor = d.root.position.y;
+      d._face = d._wall = d._prog = d._edgeCell = null;
+      d.speed = d.yawRate = d._avoid = d._heldCorner = d._drive = 0;
+      d._yield = 1;
+      d.finish(0);
+      return [x + sx, z + sz];
+    });
+    for (let j = 0; j < 3; j++) for (const d of pair) d.finish(dt);
+    let arrived = 0,
+      shift = 0,
+      closest = Infinity,
+      time = 0;
+    pair.forEach((d, i) => d.goTo(...goals[i], () => arrived++));
+    while (pair.some((d) => d.state === 'walk') && time < 55) {
+      m.clock += dt;
+      time += dt;
+      const previous = pair.map((d) => [d.pos.x, d.pos.z]);
+      m.separate(dt);
+      pair.forEach((d, i) => {
+        shift += Math.hypot(d.pos.x - previous[i][0], d.pos.z - previous[i][1]);
+        if (d.state === 'walk') d.walkStep(dt);
+        d.finish(dt);
+      });
+      const [a, b] = pair.map((d) => d.headBone.getWorldPosition(new m.ctx.THREE.Vector3()));
+      closest = Math.min(closest, a.distanceTo(b));
+    }
+    result.push({ one, two, time, arrived, shift, closest, clean: costs.every((c, i) => pair[0].layer.cost[i] === c) });
+  }
+  return result;
+}

@@ -105,6 +105,7 @@ import { Wakes } from './wakes.js';
 import { Cinema } from './cinema.js';
 import { Rocks } from './rocks.js';
 import { Paths } from './paths.js';
+import { outline, faceContact, waiting, herdRoute } from './spacing.js';
 import { prepareSkinGeometry, prepareEyeGeometry, prepareTeeth, Saliva, skinUniforms, skinShader, SCALES, WARM } from './skin.js';
 import { BufferGeometry as BG3, BufferAttribute as BA3, DoubleSide as DS3 } from 'three';
 
@@ -236,7 +237,7 @@ class Dino {
     this.length = info.length * S * this.k;
     this.height = (info.height || 3) * S * this.k;
     this.feet = new Feet(this.model, this.root, mod.footing, { skin: this.skinMesh });
-    const p = opts.at || startingPlace(this,idx);
+    const p = opts.at || startingPlace(this, idx, opts.reserved);
     this.pos = new Vector3(p.x, 0, p.z);
     this.heading = p.heading ?? rand() * Math.PI * 2;
     this.speed = 0;
@@ -384,7 +385,7 @@ class Dino {
       const g = this.insideGoal(x, z), o = this.layer.nearestOpen(g.x, g.z);
       if (o) (x = o.x), (z = o.z);
     }
-    const path = this.layer.path(this.pos.x, this.pos.z, x, z);
+    const path = herdRoute(this, x, z);
     if (!path || path.length < 2) return false;
     this._trailWalk = false;
     this.path = path;
@@ -2057,7 +2058,7 @@ class Dino {
     const pr = this._prog || (this._prog = { idx: -1, best: 0, t: 0, tries: 0 });
     if (pr.idx !== this.pathIdx || pr.path !== this.path) Object.assign(pr, { idx: this.pathIdx, path: this.path, best: d, t: 0 });
     else if (d < pr.best - 0.02) (pr.best = d), (pr.t = 0);
-    else if ((pr.t += dt) > (this.sp.tooBig ? 4.5 : 3.6) || this._heldCorner>.95) {
+    else if (!waiting(this) && ((pr.t += dt) > (this.sp.tooBig ? 4.5 : 3.6) || this._heldCorner>.95)) {
       const end = this.path[this.path.length - 1], was = this.state, then = this.then;
       pr.tries = (pr.tries || 0) + 1;
       if (pr.tries > 2 || hunting || !this.goTo(end.x, end.z, then, this.gait)) {
@@ -2122,7 +2123,7 @@ class Dino {
     if (sy != null) {
       const hip = this.hipHeight();
       if (hip > 0 && sy - y > hip * 0.5) {
-        y = sy - hip * 0.5 + 0.004 * Math.sin(performance.now() * 0.006 + this.k * 9); // a gentle bob
+        y = sy - hip * 0.5 + 0.004 * Math.sin((this.mod.clock || 0) * 6 + this.k * 9); // a gentle bob
         this.swimming = true;
       } else this.swimming = false;
     } else this.swimming = false;
@@ -2706,6 +2707,9 @@ class Dinosaurs {
         this.solidBoxes = [{ x0: bb.min.x + 0.15, x1: bb.max.x - 0.15, z0: bb.min.z, z1: bb.max.z - 0.12, top: bb.max.y - 0.1 }];
       })
       .catch((e) => console.warn('[den] load failed', e));
+    // A cast is published only after its shaders are ready. Reserve
+    // the initial stance as soon as it is chosen, even within a cast.
+    const reserved = [];
     const loadSpecies = async (sp) => {
         const [gltf, info, skin] = await Promise.all([
           model(sp.id),
@@ -2730,7 +2734,8 @@ class Dinosaurs {
         });
         const arrivals=[];
         for (let i = 0; i < sp.count; i++) {
-          const d = sp.flyer ? new Flyer(this, sp, info, gltf, i) : new Dino(this, sp, info, gltf, i);
+          const d = sp.flyer ? new Flyer(this, sp, info, gltf, i) : new Dino(this, sp, info, gltf, i, { reserved });
+          if (!sp.flyer) reserved.push(d);
           arrivals.push(d);
         }
         const cast=new Group();
@@ -3108,7 +3113,8 @@ class Dinosaurs {
   // its body; where two overlap they are pushed apart along the line between them, the lighter one
   // moving more. (Head-butting calves and a mother with her calf at her flank are let a little closer.)
   separate(dt) {
-    const W = (this.walkers || []).filter((d) => d.root.visible && !d.sp.flyer && !d.swimming);
+    if (!(dt > 0)) return;
+    const W = (this.walkers || []).filter((d) => d.root.visible && !d.sp.flyer);
     const seg = (d) => {
       // The long neck reaches above neighbours. Use the hips and the actual
       // shoulder span for collisions, excluding the narrow end of the tail.
@@ -3121,7 +3127,7 @@ class Dinosaurs {
       const fx = Math.sin(d.heading), fz = Math.cos(d.heading);
       return [d.pos.x - fx*back, d.pos.z - fz*back, d.pos.x + fx*fore, d.pos.z + fz*fore];
     };
-    const S = W.map(seg);
+    const S = W.map(seg), bodies = W.map(outline);
     for (let i = 0; i < W.length; i++)
       for (let j = i + 1; j < W.length; j++) {
         const a = W[i], b = W[j];
@@ -3130,15 +3136,25 @@ class Dinosaurs {
         if (Math.abs(a.pos.x - b.pos.x) > a.length + b.length + lim || Math.abs(a.pos.z - b.pos.z) > a.length + b.length + lim) continue;
         const [px, pz, qx, qz] = closestSegSeg(S[i], S[j]);
         let dx = qx - px, dz = qz - pz, d = Math.hypot(dx, dz);
-        if (d >= lim) continue;
-        const overlap=lim-d;
+        // Keep just the deepest contact per pair, so a wide frill
+        // spanning several bones never applies the same impulse twice.
+        const hit = faceContact(bodies[i], bodies[j]);
+        let overlap = lim - d;
+        if (hit && hit.depth > overlap) {
+          dx = hit.x;
+          dz = hit.z;
+          d = hit.len;
+          overlap = hit.depth;
+        }
+        if (overlap <= 0) continue;
         if (d < 1e-4) {
           dx=b.pos.x-a.pos.x;
           dz=b.pos.z-a.pos.z;
           if(Math.hypot(dx,dz)<1e-5) { dx=Math.cos(a.heading); dz=-Math.sin(a.heading); }
           d=Math.hypot(dx,dz);
         }
-        const over=Math.min(overlap,dt*(a.parent || b.parent ? .32 : .50));
+        const calf = a.parent || b.parent;
+        const over = Math.min(overlap, dt * (hit ? (calf ? .48 : .91) : (calf ? .32 : .50)));
         const ma=(a.length*a.grow)**2.4,mb=(b.length*b.grow)**2.4;
         const ka = mb / (ma + mb), kb = ma / (ma + mb), ux = dx / d, uz = dz / d;
         // Yield towards open ground. In a bottleneck, give priority to the
@@ -3151,8 +3167,10 @@ class Dinosaurs {
           : b._emerging > 0 ? 1
           : a.state==='sleep' && b.state!=='sleep' && freeB ? 0
           : b.state==='sleep' && a.state!=='sleep' && freeA ? 1
+          : a.state==='idle' && b.state==='walk' && freeB ? ka*.16
+          : b.state==='idle' && a.state==='walk' && freeA ? 1-kb*.16
           : freeA === freeB ? ka : freeA ? Math.min(1, ka * 2) : Math.max(0, 1 - kb * 2);
-        const correction = (freeA || freeB ? over : over * .18) * (a.parent || b.parent ? .82 : .64);
+        const correction = (freeA || freeB ? over : over * (hit ? .55 : .18)) * (calf ? .82 : .64);
         a.pos.x -= ux * correction * share;
         a.pos.z -= uz * correction * share;
         b.pos.x += ux * correction * (1-share);

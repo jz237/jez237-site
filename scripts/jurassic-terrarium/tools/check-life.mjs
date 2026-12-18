@@ -2,7 +2,7 @@
 // node tools/check-life.mjs [--phone] [--channel chrome]
 import { chromium } from 'playwright';
 import { checkHatch } from './check-hatch.mjs';
-import { checkRoutes } from './check-routes.mjs';
+import { checkRoutes, checkPassing } from './check-routes.mjs';
 import { checkVisits } from './check-visits.mjs';
 import { existsSync } from 'node:fs';
 import { extname, join, sep } from 'node:path';
@@ -1029,6 +1029,11 @@ try {
   assert.ok(routes.clear && routes.blocked, 'A diagonal crossed a blocked corner');
   for (const trip of routes.result) assert.ok(trip.arrived && trip.worst < 2 && trip.left < 0.118, JSON.stringify(trip));
   console.log('Blocked diagonals, forest, log and ford routes passed.', routes.result);
+  const crossings = await page.evaluate(checkPassing);
+  for (const pass of crossings) {
+    assert.ok(pass.clean && pass.arrived === 2 && pass.shift < 0.65 && pass.closest > 0.102, JSON.stringify(pass));
+  }
+  console.log('Crossing herds arrived without blocking one another or changing shared routes.', crossings);
   const recovery = await page.evaluate(() => {
     // Exercise the real loss listener, even on runners without WEBGL_lose_context.
     document.querySelector('#scene').dispatchEvent(new Event('webglcontextlost', { cancelable: true }));

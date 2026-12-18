@@ -1,3 +1,4 @@
+import { giveWay, brakeForHerd, waiting, yieldingTo } from './spacing.js';
 // Ground locomotion. Positions are terrarium units, angular rates are radians per second.
 import { groundY } from './soil.js';
 import { MathUtils } from 'three';
@@ -54,7 +55,7 @@ function stanceCost(d, x, z, fx, fz, budget) {
 
 // The first tableau has a foreground grazer, a stream crossing and a clear line to
 // the cave. Score feet, head and tail together before placing a long animal.
-export function startingPlace(d, index) {
+export function startingPlace(d, index, reserved = d.mod.walkers || []) {
   const { nav, ctx, den } = d.mod,
     layer = d.layer;
   let [x0, z0, h0] = ranges[d.sp.id][index] || ranges[d.sp.id][0];
@@ -111,9 +112,17 @@ export function startingPlace(d, index) {
         cost += 2.2 * (hx - 0.89) ** 2 + 0.22 * (hz + 0.47) ** 2;
         if (cost < best) for (const b of d.mod.trunks) if (b.top > 1.82 && Math.hypot(b.x - hx, b.z - hz) < 0.59) cost += 2;
       }
-      for (const o of d.mod.walkers || []) {
+      for (const o of reserved) {
         const gap = Math.hypot(x - o.pos.x, z - o.pos.z) - 0.38 * (o.length + d.length);
         if (gap < 0) cost += 4 - 4 * gap;
+        if (d.sp.id === 'triceratops' && o.sp.id === d.sp.id) {
+          const dx = x + fx * d.front * 0.76 - o.pos.x;
+          const dz = z + fz * d.front * 0.76 - o.pos.z;
+          const sx = Math.sin(o.heading),
+            sz = Math.cos(o.heading);
+          const along = clamp(dx * sx + dz * sz, -o.length * 0.13, o.front * 0.83);
+          if ((dx - sx * along) ** 2 + (dz - sz * along) ** 2 < 0.48 ** 2) cost += 3;
+        }
       }
       if (cost < best) cost += stanceCost(d, x, z, fx, fz, best - cost);
       if (cost < best) {
@@ -144,6 +153,10 @@ export function steer(d, want, dt, hunting) {
   // An obstacle at the corner of the current cell can be invisible to both
   // long-range samples. Test the first few centimetres of each route too.
   const restricted = !d._trailWalk && (onRoute || d._heldCorner > 0);
+  const open = restricted && waypoint && range < lead * 2.4 &&
+    L.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity) &&
+    life.walkers.some((o) => o !== d && o.root.visible && o.state === 'walk' &&
+      (o.pos.x - p.x) ** 2 + (o.pos.z - p.z) ** 2 < (lead + o.length) ** 2);
   for (const a of FAN) {
     const h = want + a,
       fx = Math.sin(h),
@@ -166,6 +179,9 @@ export function steer(d, want, dt, hunting) {
       score += 2.8;
       room = 0.44;
     }
+    // A sidestep that cuts off the next waypoint can put both
+    // shoulders into a dead end. Keep a way back to the crossing.
+    if (a && open && !L.lineClear(x, z, waypoint.x, waypoint.z, Infinity)) score += 2.2;
     if (!L.walkable(x + fz * r * 0.58, z - fx * r * 0.58)) score += 0.45;
     if (!L.walkable(x - fz * r * 0.58, z + fx * r * 0.58)) score += 0.45;
     // Check the trajectory of the muzzle too. The pelvis may be on flat
@@ -182,7 +198,7 @@ export function steer(d, want, dt, hunting) {
       room = Math.min(room, 1 - grade * (up ? 0.23 : 0.51));
     }
     for (const o of life.walkers) {
-      if (o === d || !o.root.visible || o.swimming || (hunting && o === d.prey) || (d.soc && o.soc === d.soc)) continue;
+      if (o === d || !o.root.visible || o.swimming || yieldingTo(o, d) || (hunting && o === d.prey) || (d.soc && o.soc === d.soc)) continue;
       let dx = o.pos.x - p.x,
         dz = o.pos.z - p.z;
       if (dx * dx + dz * dz > (lead + o.length * 0.42 + 1.2) ** 2) continue;
@@ -249,13 +265,20 @@ export function advance(d, dt, route, v, remaining, hunting) {
     d.layer.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity);
   const aiming = resting || d._edgeCell != null || committed;
   if (aiming || (waypoint && d.layer.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity))) d.supportUntil = d.mod.clock + 0.32;
-  const aligned = committed
-    ? Math.atan2(waypoint.x - p.x, waypoint.z - p.z)
-    : aiming
-      ? route + clamp(wrap(angle - route), -0.16, 0.16)
-      : angle;
+  const next = d.path?.[d.pathIdx + 1];
+  // Step across short inside corners before turning onto the next stretch.
+  // The nearest viable footfall can be beside the hips, even behind them.
+  const side = committed && next && range < Math.min(0.24, 0.15 * d.length) &&
+    !d.layer.lineClear(p.x, p.z, next.x, next.z, Infinity);
+  const aligned = side
+    ? Math.atan2(next.x - waypoint.x, next.z - waypoint.z)
+    : committed
+      ? Math.atan2(waypoint.x - p.x, waypoint.z - p.z)
+      : aiming
+        ? route + clamp(wrap(angle - route), -0.16, 0.16)
+        : angle;
   const face = shoulders(d, aligned, range);
-  let dh = wrap(face - d.heading);
+  let dh = giveWay(d, wrap(face - d.heading));
   // Even if a clear route exists, a running animal may need another half
   // stride to turn onto it. Brake before that stride puts its head in rock.
   let bankRoom = 1;
@@ -284,26 +307,40 @@ export function advance(d, dt, route, v, remaining, hunting) {
   const maxSpeed = v * (d.pace || 1);
   const drive = Math.max(0.05, maxSpeed * (fast ? 2.25 : 1.4) * size);
   const brake = drive * 1.32;
+  const holding = waiting(d);
   let goal = clamp(dh * 2.45, -maxTurn, maxTurn);
   if (Math.abs(dh) > 2.91 && Math.abs(d.yawRate) > 0.15) goal = Math.sign(d.yawRate) * maxTurn;
-  d.yawRate = approach(d.yawRate, goal, fast ? 6 : 4, dt);
+  d.yawRate = approach(d.yawRate, holding ? 0 : goal, fast ? 6 : 4, dt);
   const yaw = clamp(d.yawRate * dt, -Math.abs(dh), Math.abs(dh));
   d.heading += yaw;
   const align = 1 - 0.98 * smoothstep(Math.abs(dh), 0.28, 1.72);
   const finish = remaining < Infinity ? Math.min(Math.sqrt(2 * brake * Math.max(0, remaining)), remaining * 2.65 + 0.008) : maxSpeed;
   const bank = Math.min(1, d.mod.ctx.terrain.slope(d.pos.x, d.pos.z) * 4);
-  const target = Math.min(
-    committed ? Math.max(0.038, range * 1.72) : Infinity,
-    finish,
-    maxSpeed * align * (aiming ? Math.max(0.82, room) : room) * bankRoom * (1 - bank * 0.18) * (d.inWater > 0.3 ? 0.81 : 1),
-  );
+  const target = holding
+    ? 0
+    : Math.min(
+        committed ? Math.max(0.038, range * 1.72) : Infinity,
+        finish,
+        maxSpeed *
+          brakeForHerd(d) *
+          align *
+          (aiming ? Math.max(0.82, room) : room) *
+          bankRoom *
+          (1 - bank * 0.18) *
+          (d.inWater > 0.3 ? 0.81 : 1),
+      );
   const accel = clamp((target - d.speed) * 4.4, -brake, drive);
   d._drive = approach(d._drive || 0, accel, fast ? 8.2 : 6.4, dt);
   let speed = clamp(d.speed + d._drive * dt, 0, Math.max(d.speed, maxSpeed));
   if (bankRoom < 0.25) speed = Math.max(0, Math.min(speed, d.speed - brake * dt * 1.21));
   if (Math.abs(target - d.speed) < 0.006 && Math.abs(d._drive) < 0.015) speed = target;
+  if (side && !holding && dt > 0) speed = Math.min(range / dt, 0.135, Math.max(0.071, speed));
   const stride = d.heading - yaw * 0.5;
-  const h = d.aisle?.until > d.mod.clock ? stride + clamp(wrap(aligned - stride), -0.6, 0.6) : stride,
+  const h = side
+      ? Math.atan2(waypoint.x - p.x, waypoint.z - p.z)
+      : d.aisle?.until > d.mod.clock
+        ? stride + clamp(wrap(aligned - stride), -0.6, 0.6)
+        : stride,
     fx = Math.sin(h),
     fz = Math.cos(h);
   const canStep = (len) => d.layer.lineClear(p.x, p.z, p.x + fx * len, p.z + fz * len, Infinity);
