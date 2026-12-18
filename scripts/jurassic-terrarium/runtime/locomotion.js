@@ -22,6 +22,36 @@ const ranges = {
   brachiosaurus: [[-0.77, -0.57, 1.43]],
 };
 
+// The centre can be on soil while a heel overhangs a boulder or a toe
+// is in a fern. Only examine the hull for promising starting positions.
+function stanceCost(d, x, z, fx, fz, budget) {
+  const { footing, ctx, flora } = d.mod;
+  let cost = 0;
+  for (const { neutral: p, pad } of d.feet.legs) {
+    if (!pad) continue;
+    const px = x + p.x * fz + p.z * fx,
+      pz = z + p.z * fz - p.x * fx;
+    const y = footing.height(px, pz);
+    let uneven = 0, stone = Math.abs(y - groundY(ctx, px, pz));
+    for (const q of pad.points) {
+      const u = px + (q.x * fz + q.z * fx) * 1.18,
+        v = pz + (q.z * fz - q.x * fx) * 1.18;
+      const h = footing.height(u, v);
+      uneven = Math.max(uneven, Math.abs(h - y));
+      stone = Math.max(stone, Math.abs(h - groundY(ctx, u, v)));
+    }
+    cost += Math.max(0, uneven - pad.width * 0.19) * 12 + Math.max(0, stone - 0.013) * 22;
+    if (cost >= budget) break;
+    for (const fern of flora.placements.fern) {
+      const dx = fern.x - px, dz = fern.z - pz;
+      const r = fern.scale * 0.083 + pad.width * 0.46;
+      const distance = dx * dx + dz * dz;
+      if (distance < r * r) cost += 0.48 * (1 - distance / (r * r));
+    }
+  }
+  return cost;
+}
+
 // The first tableau has a foreground grazer, a stream crossing and a clear line to
 // the cave. Score feet, head and tail together before placing a long animal.
 export function startingPlace(d, index) {
@@ -85,6 +115,7 @@ export function startingPlace(d, index) {
         const gap = Math.hypot(x - o.pos.x, z - o.pos.z) - 0.38 * (o.length + d.length);
         if (gap < 0) cost += 4 - 4 * gap;
       }
+      if (cost < best) cost += stanceCost(d, x, z, fx, fz, best - cost);
       if (cost < best) {
         best = cost;
         place = { x, z, heading };

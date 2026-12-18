@@ -5,6 +5,7 @@
 //
 // The site is chosen before the route finder is built, so the nest is an obstacle nobody walks over,
 // and the planting is cleared round it. `?hatch=<seconds>` sets when the first egg cracks.
+import { groundY } from './soil.js';
 import { clearGrowth, clearSite, seedFor, nestLevel, nestBowl } from './bedding.js';
 import { makeShells, openShell, settleShells } from './eggs.js';
 import { Group, Vector3, MathUtils } from 'three';
@@ -94,7 +95,7 @@ export class Nest {
     }
   }
 
-  floor(x, z, soil = this.ctx.terrain.height(x, z)) {
+  floor(x, z, soil = groundY(this.ctx, x, z)) {
     const s = this.site;
     if (!s || Math.abs(x - s.x) > 0.38 || Math.abs(z - s.z) > 0.38) return soil;
     return Math.max(soil, nestLevel(x - s.x, z - s.z, s, soil));

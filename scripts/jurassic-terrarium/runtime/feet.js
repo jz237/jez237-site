@@ -5,13 +5,14 @@
 // After the mixer and the flex layer have posed the skeleton, this measures, under each foot, how far
 // the real terrain is from the clip's floor and moves that ankle (or, for walking forelimbs, wrist)
 // by the difference with a two-bone IK (thigh/shin, upperarm/forearm), keeping the knee in its own
-// plane and the foot at its own angle, so the clip's toe roll and swing are kept. If a downhill foot
+// plane and fitting the weight-bearing pad to the local grade. If a downhill foot
 // cannot reach, the hips drop a little to let it.
 //
 // Breathing: the chest swells and settles: a small sideways and up-down scale of the last trunk bone,
 // cancelled on the bones that carry on from it so the neck and head stay their own size. Big animals
 // breathe slowly; any animal that has just run pants faster and deeper for a while.
 import { Vector3, Quaternion } from 'three';
+import { chooseStep, measurePad, seatPad } from './pads.js';
 
 const _a = new Vector3(),
   _b = new Vector3(),
@@ -38,7 +39,7 @@ function rotateBoneWorld(bone, q) {
 }
 
 export class Feet {
-  constructor(model, root, terrain, { scale = 1 } = {}) {
+  constructor(model, root, terrain, { skin } = {}) {
     this.root = root;
     this.T = terrain;
     const bones = new Map();
@@ -74,6 +75,7 @@ export class Feet {
     for (const L of this.legs) {
       const p = root.worldToLocal(L.contact.getWorldPosition(new Vector3()));
       L.neutral = p.clone();
+      L.pad = measurePad(L, skin, this.birthScale);
       L.side = Math.sign(p.x);
       L.down = true;
       L.freeTime = 0;
@@ -235,17 +237,21 @@ export class Feet {
           const f = swing * swing * (3 - 2 * swing);
           pivotLift = 0.078 * H * Math.sin(swing * Math.PI);
           stepTarget = { x: L.swingFrom.x + (x - L.swingFrom.x) * f, z: L.swingFrom.z + (z - L.swingFrom.z) * f };
+          if (L.pad && swing > 0.55) chooseStep(stepTarget, L.pad, T, h, ratio, H, Math.min(1, (swing - 0.55) * 3));
           L.landing = stepTarget;
         } else L.swingFrom = null;
       } else {
         L.landing = null;
         L.swingFrom = null;
       }
-      if (!moving && plant) down = lift < tol * (L.down ? 2.3 : 1.65);
+      // A slow pivot can happen during an idle clip. Its raised foot
+      // must be free until it comes around and takes the weight again.
+      if (!moving && plant && !inPlace) down = lift < tol * (L.down ? 2.3 : 1.65);
       L.down = down;
       if (down && (moving || plant)) {
         if (!L.lock) {
           L.lock = L.landing || { x: _p.x, z: _p.z };
+          if (L.pad && !L.landing && moving && L.freeTime > 0.05) chooseStep(L.lock, L.pad, T, h, ratio, H);
           L.landing = null;
           if (moving && L.freeTime > 0.085 && L.since > 0.19) {
             _t.set(L.lock.x, T.height(L.lock.x, L.lock.z), L.lock.z);
@@ -284,7 +290,16 @@ export class Feet {
       L.cz = cz;
       L.lift = inPlace ? pivotLift : down || !moving ? 0 : Math.min(H * 0.14, lift * (L.liftMul - 1) * Math.min(1, lift / (tol * 2)));
       const footing = T.height(_p.x + cx, _p.z + cz);
-      const surface = footing + pad;
+      let surface = footing + pad;
+      if (L.pad) {
+        const t = Math.min(1, L.lockW / 0.92);
+        const offset = seatPad(L, T, _p, footing, ratio, H, t * t * (3 - 2 * t));
+        cx += offset.x;
+        cz += offset.z;
+        L.cx = cx;
+        L.cz = cz;
+        surface += offset.y;
+      }
       const clipOffset = local.y - pad;
       const target = surface + (inPlace ? 0 : Math.max(0, clipOffset) * (1 - L.lockW));
       L.want = Math.max(-reach, Math.min(reach, target - _p.y));
@@ -301,12 +316,15 @@ export class Feet {
         const max = (_a.distanceTo(_b) + _b.distanceTo(_c)) * 0.997;
         const horiz = (_c.x + cx - _a.x) ** 2 + (_c.z + cz - _a.z) ** 2;
         const dy = Math.sqrt(Math.max(0, max * max - horiz)) - (_a.y - _c.y) + L.want;
-        reachDrop = Math.min(reachDrop, dy * w);
+        reachDrop = Math.min(reachDrop, dy * L.lockW);
       }
     }
     this.support = moving && weight > 0.08 ? sum / weight : 0;
-    const drop = Math.max(-H * 0.24, Math.min(lowest * 0.52, reachDrop));
-    this.hipDrop += (drop - this.hipDrop) * ease(drop < this.hipDrop ? 16 : 7);
+    // Keep a little extra flexion in reserve for a downhill reach. Pay
+    // it back more slowly so the shoulders do not pop up at push-off.
+    const settle = Math.min(lowest * 0.52, reachDrop);
+    const drop = Math.max(-H * (running ? 0.27 : 0.308), settle);
+    this.hipDrop += (drop - this.hipDrop) * ease(drop < this.hipDrop ? 22 : 7);
     this.dipV += (-90 * this.dip - 13 * this.dipV) * dt;
     this.dip += this.dipV * dt;
     const y = this.hipDrop + this.dip;
@@ -314,8 +332,9 @@ export class Feet {
     root.updateMatrixWorld(true);
     for (const L of this.legs) {
       const dy = L.want - y + L.lift;
-      L.off += (dy - L.off) * ease(L.lock ? 44 : 17);
-      if (Math.abs(L.off) < 1e-5 && Math.abs(L.cx) + Math.abs(L.cz) < 1e-5) continue;
+      const chase = ease(L.lock ? 44 : 17);
+      L.off += (dy - L.off) * (chase + (1 - chase) * L.lockW * L.lockW);
+      if ((!L.pad || L.pad.tilt.w > 0.99999999) && Math.abs(L.off) < 1e-5 && Math.abs(L.cx) + Math.abs(L.cz) < 1e-5) continue;
       this.solve(L, L.cx, L.off, L.cz);
     }
   }
@@ -325,7 +344,7 @@ export class Feet {
     this.onPlant?.(p, running, L);
   }
 
-  // move the end of a two-bone chain by (dx, dy, dz) (world), knee kept in its plane, foot kept at its angle
+  // move the end of a two-bone chain by (dx, dy, dz) (world), knee kept in its plane, foot rolled about its contact
   solve(L, dx, dy, dz) {
     const { a: A, b: B, c: C } = L;
     A.getWorldPosition(_a);
@@ -366,7 +385,8 @@ export class Feet {
     C.getWorldPosition(_c);
     _q.setFromUnitVectors(_v1.subVectors(_c, _b).normalize(), _v2.subVectors(_t, _b).normalize());
     rotateBoneWorld(B, _q);
-    // the foot keeps the angle the clip gave it
+    // Preserve the clip orientation and apply the measured stance tilt.
+    if (L.pad) _qm.premultiply(L.pad.tilt);
     C.parent.getWorldQuaternion(_qp).invert();
     C.quaternion.copy(_qp.multiply(_qm));
     C.updateMatrixWorld(true);

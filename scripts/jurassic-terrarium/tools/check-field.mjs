@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { MeshoptDecoder } from 'meshoptimizer';
 import './check-canopy.mjs';
 import './check-eyes.mjs';
+import { checkStance } from './check-stance.mjs';
 import { checkGrowth } from './check-growth.mjs';
 import { surfaceWorker } from './surface-worker.mjs';
 import { terrainWorker } from './terrain-worker.mjs';
@@ -85,6 +86,7 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
     MeshoptDecoder.decodeVertexBuffer(weights,meta.n,8,data.subarray(head,head+meta.bytes));
     MeshoptDecoder.decodeIndexBuffer(new Uint8Array(idx.buffer),meta.lod,4,data.subarray(head+meta.bytes));
     assert.ok(idx.every(i=>i<meta.n));
+    if(id!=='pteranodon') await checkStance(b,id);
     if(id==='triceratops') await checkGrowth(b,meta.params,idx);
     assert.ok(meta.params.dripIdx.every(i=>i>=0&&i<meta.n));
     const { nostrils, nosIdx }=meta.params;
@@ -96,4 +98,4 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
   }
 }
 assert.ok(compact<bytes*.25);
-console.log('Runtime version, terrain seams, growth, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});
+console.log('Runtime version, terrain seams, growth, foot placement, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});

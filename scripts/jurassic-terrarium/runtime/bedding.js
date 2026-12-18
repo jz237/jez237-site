@@ -1,3 +1,4 @@
+import { groundY } from './soil.js';
 import {
   BufferGeometry,
   Float32BufferAttribute,
@@ -78,14 +79,13 @@ export function nestLevel(dx, dz, site, soil) {
 // batched into one static draw for both a wide view and a close approach.
 export function nestBowl(n) {
   const { site, ctx } = n;
-  const rng = seedFor(site),
-    T = ctx.terrain;
+  const rng = seedFor(site);
   const simple = ctx.quality?.tier === 0;
   const pos = [],
     col = [],
     uv = [],
     ids = [];
-  const level = (x, z) => nestLevel(x, z, site, T.height(x + site.x, z + site.z)) - site.y;
+  const level = (x, z) => nestLevel(x, z, site, groundY(ctx, x + site.x, z + site.z)) - site.y;
   const vertex = (x, y, z, c, f = 1) => {
     const i = pos.length / 3;
     pos.push(x, y, z);
@@ -209,7 +209,7 @@ export function nestBowl(n) {
     const x = r * Math.cos(a),
       z = r * Math.sin(a);
     const w = 0.003 + 0.01 * rng() ** 2;
-    const y = Math.max(level(x, z), T.height(site.x + x, site.z + z) - site.y);
+    const y = Math.max(level(x, z), groundY(ctx, site.x + x, site.z + z) - site.y);
     leaf.copy(k % 3 ? soil : wet).lerp(r > 0.25 ? moss : ochre, rng() * 0.83);
     const top = vertex(x, y + w * 0.66, z, leaf, 1.1);
     for (let j = 0; j < 6; j++) {

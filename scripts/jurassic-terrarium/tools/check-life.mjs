@@ -122,7 +122,18 @@ try {
     const feet = giant.feet.legs.map((leg) => {
       const p = leg.contact.getWorldPosition(v);
       const error = Math.abs(p.y - leg.neutral.y - m.footing.height(p.x, p.z));
-      return { error, planted: leg.down && leg.lockW === 1, water: m.waterSurface(p.x, p.z) };
+      const water = m.waterSurface(p.x, p.z);
+      const mesh = giant.skinMesh, { aBind, skinIndex } = mesh.geometry.attributes;
+      const ankle = mesh.skeleton.bones.indexOf(leg.c);
+      const toe = mesh.skeleton.bones.indexOf(leg.contact);
+      let gap = Infinity;
+      for (let i = 0; i < aBind.count; i++) {
+        const bone = skinIndex.getX(i);
+        if ((bone !== toe && bone !== ankle) || aBind.getY(i) * giant.model.scale.x > 0.045) continue;
+        m.weather.vert(giant, i, v);
+        gap = Math.min(gap, v.y - m.footing.height(v.x, v.z));
+      }
+      return { error, planted: leg.down && leg.lockW === 1, water, gap };
     });
     const rim = c.scene.getObjectByName('valley-verge');
     const p = rim.geometry.attributes.position;
@@ -157,7 +168,7 @@ try {
   assert.ok(opening.aligned);
   assert.equal(opening.feet.length, 4);
   assert.ok(
-    opening.feet.every((f) => f.planted && f.error < 0.022 && f.water == null),
+    opening.feet.every((f) => f.planted && f.error < 0.022 && f.water == null && Math.abs(f.gap) < 0.012),
     JSON.stringify(opening.feet),
   );
   assert.ok(

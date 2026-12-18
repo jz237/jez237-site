@@ -247,7 +247,7 @@ class Dino {
     this.layer = mod.layers[sp.id];
     this.length = info.length * S * this.k;
     this.height = (info.height || 3) * S * this.k;
-    this.feet = new Feet(this.model, this.root, mod.footing);
+    this.feet = new Feet(this.model, this.root, mod.footing, { skin: this.skinMesh });
     const p = opts.at || startingPlace(this,idx);
     this.pos = new Vector3(p.x, 0, p.z);
     this.heading = p.heading ?? rand() * Math.PI * 2;
@@ -1270,7 +1270,7 @@ class Dino {
       const set = new Set([...this.flex.spine, ...this.flex.neck, ...this.flex.tail]);
       if (this.flex.head) set.add(this.flex.head);
       if (this.flex.jaw) set.add(this.flex.jaw);
-      for (const L of this.feet.legs) set.add(L.a).add(L.b).add(L.c);
+      for (const L of this.feet.legs) set.add(L.a).add(L.b).add(L.c).add(L.contact);
       if (this.feet.chest) {
         set.add(this.feet.chest);
         for (const c of this.feet.chestKids) set.add(c);
