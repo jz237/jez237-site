@@ -7,7 +7,7 @@ import {
   Vector4, Vector2, Color, DoubleSide, InstancedBufferAttribute, DynamicDrawUsage, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter,
 } from 'three';
 import { barkDepth, barkSurface } from './bark.js';
-import { underFall } from './aquatic.js';
+import { underFall } from './channels.js';
 import { pathAt } from './paths.js';
 import { ShaderChunk } from 'three';
 
@@ -302,9 +302,12 @@ export class Flora {
     this.relief = tier > 0 && new URLSearchParams(location.search).get('relief') !== '0' ? this.atlas.userData.relief() : null;
     const M = new Matrix4(), q = new Quaternion(), s = new Vector3(), t = new Vector3(), col = new Color();
     for (const [kind, list] of Object.entries(this.placements)) {
+      // Keep stray pinnae out of the sheet without changing the random
+      // sequence used by later plantings or the animal paths.
+      const low = kind === 'fern' || kind === 'fernlet' || kind === 'redplant';
       const variants = kind === 'treefern' || kind === 'cycad' ? 4 : kind === 'araucaria' || kind === 'ginkgo' || kind === 'redwood' ? 3 : 3;
       for (let vi = 0; vi < variants; vi++) {
-        const mine = list.filter((p) => p.v % variants === vi);
+        const mine = list.filter((p) => p.v % variants === vi && !(low && underFall(p.x,p.z,.042 + .81 * p.scale * BASE_H[kind])));
         if (!mine.length) continue;
         const geo = plantGeometry(kind, vi);
         const H = geo.boundingBox.max.y; // height at scale 1

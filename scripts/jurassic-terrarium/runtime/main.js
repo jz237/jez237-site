@@ -308,15 +308,17 @@ class Dino {
         mod.voice.play('step',p,this.stepSize*(running?1.3:1)*this.grow,mod.surfaceAt(p.x,p.z));
       }
       const T = mod.ctx.terrain;
-      if (Math.max(T.lakeMask(p.x, p.z), T.riverMask(p.x, p.z)) > 0.35)
-        mod.ctx.modules.water?.ripple?.(p.x, p.z, Math.min(0.12, 0.025 + this.length * 0.02), running ? 1.4 : 0.9);
-      // a foot coming down in water throws up a splash (bigger at a run, and for the big animals)
       const sy = mod.waterSurface(p.x, p.z);
-      if (sy != null && sy > T.height(p.x, p.z) + 0.012 && (this.splashT ?? 0) < performance.now()) {
-        this.splashT = performance.now() + 140;
-        mod.effects.splash(p.x, p.z, sy, Math.min(1.3, 0.25 + this.length * 0.22) * (running ? 1.5 : 1));
+      const wet=sy!=null && sy>T.height(p.x,p.z)+.009 && p.y<sy+.009;
+      if(wet){
+        this._sprayUntil=(mod.clock||0)+1.1;
+        if((this.splashT??-1)<(mod.clock||0)){
+          this.splashT=(mod.clock||0)+.14;
+          mod.effects.splash(p.x,p.z,sy,Math.min(1.2,.22+this.length*.21)*(running?1.41:1));
+        }
+      } else if(this.length>1.3 || running){
+        mod.effects.dust(p,this.length*(running?.05:.035));
       }
-      if (this.length > 1.3 || running) mod.effects.dust(p, this.length * (running ? 0.05 : 0.035));
       if (this.length > 2) {
         const cam = mod.ctx.camera.position, d = cam.distanceTo(p);
         if (d < 7) mod.ctx.cameraRig?.shake?.(0.012 * this.feet.weight * (1 - d / 7));
@@ -2629,6 +2631,7 @@ class Dinosaurs {
     this.touch = new Touch(this);
     this.cooling = new Cooling(this);
     this.wakes = params.get('wakes') === '0' ? null : new Wakes(this);
+    this.effects.wakes=this.wakes;
     this.cinema = new Cinema(this);
     this.ambience = new Ambience(ctx, this.voice);
     this.timers = [];

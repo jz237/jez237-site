@@ -7,6 +7,7 @@
 //   - hold the loading veil until the dinosaurs have loaded (window.__wgHold),
 //   - load dinos.js after the main bundle.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { rapids } from './rapids.mjs';
 import { meadow } from './meadow.mjs';
 import { groundMaterials } from './ground.mjs';
 import { terrainWorker } from './terrain-worker.mjs';
@@ -135,15 +136,8 @@ patch('uVignette:{value:.32},uGrain:{value:.035}', 'uVignette:{value:.32},uGrain
 // The sun's caustics on the lake bed and the river bed: brighter and plainer to see (they were a faint
 // shimmer under the water's absorption)
 patch('caus *= smoothstep(0.0, 0.03, cd) * exp(-cd * 1.4) * sub', 'caus *= 2.1 * smoothstep(0.0, 0.03, cd) * exp(-cd * 1.2) * sub', 'stronger bed caustics');
-// The plunge pool under the waterfall: wider, and churned white (a dense core of froth, rings of foam
-// breaking outwards, more bubbles), whiter still when the stream runs high
-patch('const c=.36,h=new Tr(c,40)', 'const c=.52,h=new Tr(c,48)', 'wider plunge pool');
-patch(`float core = smoothstep(0.75, 0.0, r);
-  float foam = clamp(core * 0.8 + smoothstep(0.45, 0.8, ring) * (1.0 - r) * 1.3, 0.0, 1.0) * clamp(0.55 + uFlow * 0.35, 0.0, 1.2);
-  float bubbles = step(0.72, wgHash(floor(vWorld.xz * 70.0 + floor(clock * 6.0)))) * core;`, `float core = smoothstep(0.62, 0.0, r + (ring - 0.5) * 0.25);
-  float foam = clamp(core * 1.05 + smoothstep(0.38, 0.72, ring) * (1.0 - r) * 1.7, 0.0, 1.0) * clamp(0.8 + uFlow * 0.35, 0.0, 1.25);
-  vec2 bq = vWorld.xz * 70.0 + floor(clock * 6.0);
-  float bubbles = step(0.62, wgHash(floor(bq))) * smoothstep(0.45, 0.2, length(fract(bq) - 0.5)) * smoothstep(0.95, 0.2, r);`, 'whiter plunge pool');
+// Surface currents, broken whitewater, the plunge pool and lake shallows.
+rapids(html,patch);
 // The film look (runtime/cinema.js drives it): a colour grade in the last pass (saturation, a soft S-curve,
 // shadows and highlights split-toned), set for the time of day
 patch('AT={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:.32},', 'AT={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:.32},uGSat:{value:1},uGCon:{value:0},uGShadow:{value:[0,0,0]},uGHigh:{value:[0,0,0]},', 'grade uniforms');

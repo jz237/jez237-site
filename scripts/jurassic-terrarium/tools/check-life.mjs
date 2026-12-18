@@ -12,7 +12,10 @@ const root = fileURLToPath(new URL('../../../demos/jurassic-terrarium/', import.
 const browser = await chromium.launch({
   channel: channel > -1 ? process.argv[channel + 1] : undefined,
   headless: true,
-  args: process.platform === 'win32' ? ['--enable-gpu', '--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args:
+    process.platform === 'win32'
+      ? ['--enable-gpu', '--use-angle=d3d11']
+      : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({
   viewport: phone ? { width: 390, height: 844 } : { width: 1400, height: 820 },
@@ -341,6 +344,55 @@ try {
   });
   assert.deepEqual(tracks, { ids: [0, 1, 2, 3, 4, 5, 6], live: true, wet: true, gone: true });
   console.log('All seven track shapes, rain fill and erosion passed.');
+  const river = await page.evaluate(async () => {
+    const m = window.__dinos,
+      W = m.ctx.modules.water,
+      river = W.river,
+      wakes = m.wakes;
+    const a = river.poolMesh.geometry;
+    const uv = a.attributes.uv,
+      xyz = a.attributes.position;
+    let bad = 0;
+    for (let i = 0; i < xyz.count; i++) {
+      if (!Number.isFinite(uv.getX(i) + uv.getY(i) + xyz.getX(i) + xyz.getZ(i) + xyz.getY(i))) bad++;
+    }
+    const finite = bad === 0 && a.index.array.every((idx) => idx >= 0 && idx < xyz.count);
+    const x = 0.05,
+      z = 0.29,
+      y = m.waterSurface(x, z);
+    wakes.patches.length = 0;
+    wakes.pulse(x, y, z, 0.063, 0.99);
+    const patch = wakes.patches[0];
+    if (!patch) throw Error('missing wake in stream at ' + y);
+    const before = { ...patch };
+    wakes.update(0);
+    const paused = JSON.stringify(before) === JSON.stringify(patch);
+    for (let i = 0; i < 22; i++) wakes.update(1 / 30);
+    const moves = patch.x > before.x + 0.012 && patch.z > before.z + 0.012 && patch.y <= y + 0.005;
+    const held = W.fallFrozen;
+    W.fallFrozen = 1;
+    m.aquatic.update(0.03);
+    const frozen = !m.aquatic.plume.points.visible;
+    W.fallFrozen = held;
+    m.aquatic.update(0.03);
+    const thawed = m.aquatic.plume.points.visible;
+    for (let i = 0; i < 81; i++) wakes.update(1 / 30);
+    m.effects.splash(x, z, y, 1.52);
+    m.effects.update(1 / 60, { rain: 0, night: 0 });
+    const drops = m.effects.dropMesh.instanceMatrix.array.every(Number.isFinite);
+    return { drops, finite, patches: xyz.count > 680, paused, moves, frozen, thawed, gone: !wakes.patches.includes(patch) };
+  });
+  assert.deepEqual(river, {
+    drops: true,
+    finite: true,
+    patches: true,
+    paused: true,
+    moves: true,
+    frozen: true,
+    thawed: true,
+    gone: true,
+  });
+  console.log('Plunge pools, current, freeze and thaw, splash and wake lifetime passed.');
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

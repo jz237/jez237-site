@@ -6,6 +6,7 @@ import {
   Group, InstancedMesh, BufferGeometry, BufferAttribute, MeshStandardMaterial, IcosahedronGeometry,
   CylinderGeometry, SphereGeometry, BoxGeometry, Matrix4, Quaternion, Vector3, Euler, Color, DoubleSide,
 } from 'three';
+import { underFall } from './channels.js';
 import { timberSurface } from './bark.js';
 import { pathAt } from './paths.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -402,13 +403,17 @@ export class GroundCover {
     if (pebbles.length) {
       const g = new IcosahedronGeometry(1, 1);
       const im = new InstancedMesh(g, new MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }), pebbles.length);
-      pebbles.forEach((p, i) => {
+      let count=0;
+      pebbles.forEach(p => {
         E.set(rand() * 3, rand() * 6.28, rand() * 3);
         M.compose(P.set(p.x, T.height(p.x, p.z) + p.s * 0.2, p.z), Q.setFromEuler(E), S.set(p.s * (1 + rand() * 0.6), p.s * 0.55, p.s));
-        im.setMatrixAt(i, M);
         const v = 0.3 + rand() * 0.35;
-        im.setColorAt(i, new Color(v * (1 + rand() * 0.2), v * (0.95 + rand() * 0.1), v * 0.9).convertSRGBToLinear());
+        const tint=new Color(v * (1 + rand() * 0.2), v * (0.95 + rand() * 0.1), v * 0.9).convertSRGBToLinear();
+        if (T.slope(p.x,p.z)>.37 || underFall(p.x,p.z,p.s)) return;
+        im.setMatrixAt(count,M);
+        im.setColorAt(count++,tint);
       });
+      im.count=count;
       im.receiveShadow = true;
       im.name = 'groundcover-pebbles';
       this.group.add(im);

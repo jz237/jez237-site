@@ -246,6 +246,11 @@ void main() {
     float gh = texture2D(uTerrainTex, clamp((vW.xz - uFieldMin) / uFieldSize, 0.0, 1.0)).x;
     a *= smoothstep(0.0, uGround, vW.y - gh + (n - 0.5) * 0.12);
   }
+  // The waterfall has its own drifting spray. Keep distant clouds above
+  // the slopes and thin them as the lens moves into the ravine.
+  float distanceToLens = length(cameraPosition-vW);
+  float channel=length(vW.xz-vec2(-1.32,-1.12));
+  a*=mix(.12,1.,smoothstep(.39,1.54,channel))*smoothstep(.66,2.82,distanceToLens);
   if (a < 0.003) discard;
   gl_FragColor = vec4(uColor, a);
 }`;
@@ -466,7 +471,7 @@ void main() {
       u.dz += u.wz * 0.8 * dt;
       s.position.set(u.x + (u.ox || 0) + u.dx, u.y + 0.04 + k * 0.28 / (1 + sp), u.z + (u.oz || 0) + u.dz);
       s.scale.setScalar(u.s0 * (0.4 + k));
-      s.material.opacity = 0.16 * Math.sin(Math.PI * k) * (0.7 + 0.5 * hum);
+      s.material.opacity = 0.109*Math.sin(Math.PI*k)*(.7+.5*hum)*(1-(this.ctx.modules.water?.fallFrozen||0));
     }
     // fireflies: warm nights only
     const warm = Math.min(1, Math.max(0, ((life?.temp ?? 20) - 12) / 8));

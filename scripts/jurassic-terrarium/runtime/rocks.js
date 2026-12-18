@@ -8,7 +8,7 @@ import {
   Euler, Color, PointLight, Mesh, SphereGeometry, MeshBasicMaterial, AdditiveBlending, Points, BufferGeometry,
   ShaderMaterial,
 } from 'three';
-import { underFall } from './aquatic.js';
+import { underFall } from './channels.js';
 import { stoneSurface } from './stone.js';
 import { guardMaterial } from './safety.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -135,7 +135,7 @@ export class Rocks {
         let y = T.height(r.x, r.z) + (r.lift || 0) - r.s * r.sink;
         E.set((rand() - 0.5) * 0.5, rand() * 6.28, (rand() - 0.5) * 0.5);
         M.compose(P.set(r.x, y, r.z), Q.setFromEuler(E), S.set(r.s * (0.8 + rand() * 0.5), r.s * (0.75 + rand() * 0.55), r.s * (0.8 + rand() * 0.5)));
-        if(r.bank && underFall(r.x,r.z,r.s))return;
+        if ((r.bank || r.ledge) && underFall(r.x, r.z, r.s * (r.ledge ? 1.52 : 1.23))) return;
         if(r.ledge){
           // Leave some continuous vertical faces between the exposed beds.
           // Draw only the visible fraction, preserving the seeded placements

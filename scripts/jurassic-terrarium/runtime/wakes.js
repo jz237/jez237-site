@@ -6,17 +6,27 @@
 //     and break up over a few seconds: the animal's wake, a V of foam behind a walking animal;
 //   - and each stride rings the water (Weatherglass's own ripples) where the leg goes in.
 // One instanced mesh of flat quads lying on the water, drawn after the water.
-import { InstancedMesh, PlaneGeometry, ShaderMaterial, InstancedBufferAttribute, DynamicDrawUsage, Matrix4, Vector3 } from 'three';
+import {
+  InstancedMesh,
+  PlaneGeometry,
+  ShaderMaterial,
+  InstancedBufferAttribute,
+  DynamicDrawUsage,
+  Matrix4,
+  Vector3,
+} from 'three';
 import { guardMaterial } from './safety.js';
 
 const VS = `
 attribute vec4 aFoam; // x: kind (0 collar, 1 wake), y: age 0..1, z: seed, w: strength
 varying vec2 vUv;
 varying vec4 vFoam;
+varying vec3 vGround;
 void main() {
   vUv = uv * 2.0 - 1.0;
   vFoam = aFoam;
-  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vGround=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+  gl_Position=projectionMatrix*viewMatrix*vec4(vGround,1.);
 }`;
 
 const FS = `
@@ -25,6 +35,10 @@ uniform vec3 uLightColor;
 uniform vec3 uSkyColor;
 uniform vec3 uLightDir;
 uniform float uNight;
+uniform sampler2D uTerrainTex;
+uniform vec2 uFieldMin;
+uniform vec2 uFieldSize;
+varying vec3 vGround;
 varying vec2 vUv;
 varying vec4 vFoam;
 float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -37,25 +51,32 @@ void main() {
   // bubbles: two scales of cells, drifting
   float n = fN(vUv * 5.0 + s + uTime * 0.35) * 0.6 + fN(vUv * 13.0 - s - uTime * 0.6) * 0.4;
   float f;
+  float lace=fN(vUv*29.+s*.72+uTime*.65+n*1.4);
+  r=clamp(r+.113*(n-.5)+.061*(lace-.5),0.,1.);
   if (vFoam.x < 0.5) {
     // a collar: a broken ring of froth round the leg, churning
     float ring = smoothstep(0.32, 0.5, r) * smoothstep(1.0, 0.62, r);
-    float churn = fN(vec2(a * 3.0 + uTime * 1.7, r * 5.0 - uTime * 2.3) + s);
+    float churn=fN(vec2(cos(a+uTime),sin(a+uTime))*2.9+r*5.-uTime*1.23+s);
     f = ring * smoothstep(0.25, 0.6, churn * 0.55 + n * 0.55);
   } else {
     // a wake patch: bubbles breaking up as it spreads, thinning from the middle out, with a fading rim
     float body = smoothstep(1.0, 0.25, r) * smoothstep(0.42 + 0.4 * age, 0.72 + 0.2 * age, n);
-    float rim = smoothstep(0.08, 0.0, abs(r - 0.82)) * smoothstep(0.35, 0.6, n) * 0.7;
+    float rim=(1.-smoothstep(.019,.133,abs(r-.76)))*smoothstep(.39,.68,n)*.55;
     f = max(body, rim) * pow(1.0 - age, 1.4);
   }
-  f *= vFoam.w;
+  float ground=texture2D(uTerrainTex,clamp((vGround.xz-uFieldMin)/uFieldSize,0.,1.)).x;
+  f*=smoothstep(.004,.029,vGround.y-ground)*vFoam.w*(.33+.84*lace);
   if (f < 0.01) discard;
   // lit as a white, rough surface lying flat: the sun (Lambert) and the sky
-  vec3 col = 0.78 * (uLightColor * max(uLightDir.y, 0.0) / 3.14159 + uSkyColor * 0.3) + vec3(0.01);
+  vec3 col = 0.68 * (uLightColor * max(uLightDir.y, 0.0) / 3.14159 + uSkyColor * 0.3) + vec3(0.01);
   gl_FragColor = vec4(col * (0.9 + 0.2 * n), clamp(f, 0.0, 0.92));
 }`;
 
-const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _p = new Vector3(), _M = new Matrix4();
+const _a = new Vector3(),
+  _b = new Vector3(),
+  _c = new Vector3(),
+  _p = new Vector3(),
+  _M = new Matrix4();
 
 export class Wakes {
   constructor(mod) {
@@ -63,7 +84,7 @@ export class Wakes {
     this.ctx = mod.ctx;
     const tier = this.ctx.quality?.tier ?? 1;
     this.N = tier === 0 ? 48 : 160;
-    this.wakeOn = tier > 0;
+    this.wakeOn = true;
     const g = new PlaneGeometry(1, 1);
     g.rotateX(-Math.PI / 2);
     this.attr = new InstancedBufferAttribute(new Float32Array(this.N * 4), 4);
@@ -71,9 +92,23 @@ export class Wakes {
     g.setAttribute('aFoam', this.attr);
     const U = this.ctx.uniforms;
     const m = new ShaderMaterial({
-      uniforms: { uTime: U.uTime, uLightColor: U.uLightColor, uSkyColor: U.uSkyColor, uLightDir: U.uLightDir, uNight: U.uNight },
-      vertexShader: VS, fragmentShader: FS,
-      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: {
+        uTerrainTex: U.uTerrainTex,
+        uFieldMin: U.uFieldMin,
+        uFieldSize: U.uFieldSize,
+        uTime: U.uTime,
+        uLightColor: U.uLightColor,
+        uSkyColor: U.uSkyColor,
+        uLightDir: U.uLightDir,
+        uNight: U.uNight,
+      },
+      vertexShader: VS,
+      fragmentShader: FS,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     guardMaterial(m);
     this.im = new InstancedMesh(g, m, this.N);
@@ -92,11 +127,14 @@ export class Wakes {
     const M = this.mod;
     L.a.getWorldPosition(_a);
     L.b.getWorldPosition(_b);
-    L.c.getWorldPosition(_c);
+    (L.contact || L.c).getWorldPosition(_c);
     const sy = M.waterSurface(_c.x, _c.z);
     if (sy == null || _c.y > sy) return null;
     // the lowest segment whose top is above the surface
-    for (const [lo, hi] of [[_c, _b], [_b, _a]]) {
+    for (const [lo, hi] of [
+      [_c, _b],
+      [_b, _a],
+    ]) {
       if (hi.y >= sy) {
         const t = (sy - lo.y) / Math.max(1e-6, hi.y - lo.y);
         return _p.set(lo.x + (hi.x - lo.x) * t, sy, lo.z + (hi.z - lo.z) * t);
@@ -105,8 +143,50 @@ export class Wakes {
     return null;
   }
 
+  // Capture a short-lived piece of aerated water. On a stream it is
+  // carried by the local tangent. On the lake it keeps only the momentum
+  // the leg or beak imparted, which dissipates over a few body lengths.
+  pulse(x, y, z, r, k, dx = 0, dz = 0) {
+    if (this.patches.length >= this.N - 24 || y == null) return;
+    const W = this.ctx.modules.water;
+    if (!W || (W.isLakeWater(x, z) ? W.iceAt(x, z) > 0.5 : W.riverFreeze > 0.63)) return;
+    let vx = 0,
+      vz = 0;
+    const surface = W.river?.ribbon?.geometry?.attributes;
+    if (surface && y > W.level + 0.005) {
+      const { position, aFlow, aDir } = surface;
+      let best = 0.46;
+      for (let i = 0; i < position.count; i++) {
+        if (Math.abs(aFlow.getY(i)) > 0.001) continue;
+        const d = (position.getX(i) - x) ** 2 + (position.getZ(i) - z) ** 2;
+        if (d < best) {
+          const speed = (0.079 + 0.11 * Math.min(1, aFlow.getZ(i))) * Math.min(2, W.flow);
+          best = d;
+          vx = speed * aDir.getX(i);
+          vz = speed * aDir.getY(i);
+        }
+      }
+    }
+    this.patches.push({
+      x,
+      y,
+      z,
+      vx,
+      vz,
+      px: dx * 0.24,
+      pz: dz * 0.24,
+      r0: r,
+      k,
+      life: 1.38 + Math.random() * 0.98,
+      seed: Math.random(),
+      age: 0,
+    });
+  }
+
   update(dt) {
-    const W = this.ctx.modules.water, A = this.attr.array;
+    if (dt <= 0) return;
+    const W = this.ctx.modules.water,
+      A = this.attr.array;
     let n = 0;
     const put = (x, y, z, r, kind, age, seed, k) => {
       if (n >= this.N) return;
@@ -122,28 +202,52 @@ export class Wakes {
     for (let i = this.patches.length - 1; i >= 0; i--) {
       const p = this.patches[i];
       p.age += dt / p.life;
-      if (p.age >= 1) this.patches.splice(i, 1);
+      p.x += dt * (p.vx + p.px);
+      p.z += dt * (p.vz + p.pz);
+      p.px *= Math.exp(-dt * 2.42);
+      p.pz *= Math.exp(-dt * 2.42);
+      const sy = this.mod.waterSurface(p.x, p.z);
+      if (p.age >= 1 || sy == null || Math.abs(sy - p.y) > 0.051) {
+        this.patches.splice(i, 1);
+        continue;
+      }
+      p.y = sy;
     }
     for (const d of this.mod.walkers || []) {
       if (!d.feet?.legs?.length || !d.root.visible) continue;
-      if ((d.inWater || 0) < 0.05 && d.state !== 'wading' && d.state !== 'soak' && !d.swimming) continue;
+      if (
+        (d.inWater || 0) < 0.05 &&
+        d.state !== 'wading' &&
+        d.state !== 'soak' &&
+        !d.swimming &&
+        (d._sprayUntil ?? 0) < (this.mod.clock || 0)
+      ) {
+        if (d._nearWet) {
+          for (const leg of d.feet.legs) this.legState.delete(leg);
+          d._nearWet = false;
+        }
+        continue;
+      }
+      d._nearWet = true;
       const legR = Math.max(0.015, d.height * 0.085);
       for (const L of d.feet.legs) {
         const p = this.crossing(L);
         let st = this.legState.get(L);
-        if (!p) {
+        if (!p || (W?.isLakeWater(p.x, p.z) ? W.iceAt(p.x, p.z) > 0.5 : W?.riverFreeze > 0.63)) {
           if (st) st.x = null;
           continue;
         }
         if (!st) this.legState.set(L, (st = { x: null, z: 0, ring: Math.random() }));
         const moved = st.x == null ? 0 : Math.hypot(p.x - st.x, p.z - st.z);
-        const speed = moved / Math.max(dt, 1e-3);
+        const speed = Math.min(1.42, moved / Math.max(dt, 1e-3));
         // the collar, frothier while the leg moves
-        put(p.x, p.y, p.z, legR * (1.6 + Math.min(0.8, speed * 4)), 0, 0, (L.c.id % 97) / 97, Math.min(1, 0.45 + speed * 6));
+        put(p.x, p.y, p.z, legR * (1.6 + Math.min(0.8, speed * 4)), 0, 0, (L.c.id % 97) / 97, Math.min(0.91, 0.16 + speed * 3.1));
         // foam left behind as it moves
         if (this.wakeOn && st.x != null && (st.dist = (st.dist || 0) + moved) > legR * 0.9) {
           st.dist = 0;
-          if (this.patches.length < this.N - 24) this.patches.push({ x: st.x, y: p.y, z: st.z, r0: legR * 1.5, age: 0, life: 3.2 + Math.random() * 1.8, seed: Math.random(), k: Math.min(1, 0.5 + speed * 5) });
+          const inv = Math.min(1 / Math.max(dt, 0.001), 1.2 / Math.max(0.001, moved));
+          if (moved < 0.19)
+            this.pulse(st.x, p.y, st.z, legR * 1.37, Math.min(0.97, 0.43 + speed * 1.83), (p.x - st.x) * inv, (p.z - st.z) * inv);
         }
         // the water rings where the leg goes in: with each stride, and now and then while it stands
         st.ring -= dt;
@@ -155,7 +259,7 @@ export class Wakes {
         st.z = p.z;
       }
     }
-    for (const p of this.patches) put(p.x, p.y, p.z, p.r0 * (1 + 2.8 * Math.sqrt(p.age)), 1, p.age, p.seed, p.k);
+    for (const p of this.patches) put(p.x, p.y, p.z, p.r0 * (1 + 1.97 * Math.sqrt(p.age)), 1, p.age, p.seed, p.k);
     this.im.count = n;
     if (n) {
       this.im.instanceMatrix.needsUpdate = true;

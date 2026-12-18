@@ -5,12 +5,13 @@
 //     at dusk and through the night.
 // Everything is pooled: fixed-size instanced meshes, recycled oldest-first.
 import {
-  Group, InstancedMesh, Mesh, PlaneGeometry, RingGeometry, SphereGeometry, CylinderGeometry, BoxGeometry,
+  Group, InstancedMesh, Mesh, PlaneGeometry, SphereGeometry, CylinderGeometry, BoxGeometry,
   MeshStandardMaterial, MeshBasicMaterial, PointLight, Matrix4, Quaternion, Vector3, Euler, Color, DoubleSide,
   AdditiveBlending, Sprite, SpriteMaterial, CanvasTexture,
 } from 'three';
 
 const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), Sc = new Vector3();
+const UP = new Vector3(0,1,0);
 const HIDE = new Matrix4().makeScale(0, 0, 0);
 
 export class Effects {
@@ -227,24 +228,12 @@ export class Effects {
 
   // ---------------------------------------------------------------- splashes
   buildSplash() {
-    const NR = 8, ND = 140;
-    this.ringMat = new MeshBasicMaterial({ color: 0xe8f4f2, transparent: true, opacity: 0.6, depthWrite: false, side: DoubleSide });
-    this.rings = [];
-    for (let i = 0; i < NR; i++) {
-      const r = new Mesh(new RingGeometry(0.8, 1, 40), this.ringMat.clone());
-      r.rotation.x = -Math.PI / 2;
-      r.scale.setScalar(1e-4); // kept visible so its shader compiles at load, not mid-animation
-      r.material.opacity = 0;
-      r.renderOrder = 1.06;
-      r.name = 'effects-ring';
-      this.group.add(r);
-      this.rings.push({ mesh: r, life: 0 });
-    }
-    this.ringNext = 0;
+    const ND = 140;
     const dg = new SphereGeometry(0.006, 6, 4);
-    this.dropMesh = new InstancedMesh(dg, new MeshBasicMaterial({ color: 0xf2fbfa, transparent: true, opacity: 0.85 }), ND);
+    this.dropMesh = new InstancedMesh(dg, new MeshBasicMaterial({ color: 0xbae3e9, transparent: true, opacity: 0.67, depthWrite: false }), ND);
     this.dropMesh.name = 'effects-drops';
     this.dropMesh.frustumCulled = false;
+    this.dropMesh.renderOrder=1.09;
     for (let i = 0; i < ND; i++) this.dropMesh.setMatrixAt(i, HIDE);
     this.drops = Array.from({ length: ND }, () => ({ life: 0 }));
     this.dropNext = 0;
@@ -277,15 +266,13 @@ export class Effects {
   }
 
   splash(x, z, y = 0, size = 1) {
-    for (let k = 0; k < 3; k++) {
-      const R = this.rings[this.ringNext];
-      this.ringNext = (this.ringNext + 1) % this.rings.length;
-      R.mesh.position.set(x, y + 0.004 + k * 0.001, z);
-      R.delay = k * 0.25;
-      R.life = 1.6;
-      R.size = size;
-    }
-    for (let k = 0; k < 14; k++) {
+    // Excite the water's actual reflection / refraction field. The old
+    // white rings floated over banks and stayed bright through the night.
+    const W=this.ctx.modules.water;
+    if(W?.isLakeWater(x,z) && W.iceAt(x,z)>.5) return;
+    if(W?.ripple?.(x,z,Math.min(.13,.032+size*.058),Math.min(1.42,size*1.1))===false)return;
+    this.wakes?.pulse(x,y,z,.067*size,Math.min(1,.55+size*.39));
+    for (let k = 0; k < Math.ceil(7+size*6); k++) {
       const D = this.drops[this.dropNext];
       this.dropNext = (this.dropNext + 1) % this.drops.length;
       const a = Math.random() * Math.PI * 2, s = (0.08 + Math.random() * 0.18) * size;
@@ -293,7 +280,7 @@ export class Effects {
       D.v = new Vector3(Math.cos(a) * s, (0.35 + Math.random() * 0.4) * size, Math.sin(a) * s);
       D.life = 1.2;
       D.y0 = y;
-      D.drip = 0;
+      D.drip = 0.54+Math.random()*.58;
     }
   }
 
@@ -357,20 +344,6 @@ export class Effects {
     });
     if (leavesLive || this._leavesWere) this.leafMesh.instanceMatrix.needsUpdate = true;
     this._leavesWere = leavesLive;
-    // rings spread and fade
-    for (const R of this.rings) {
-      if (R.life <= 0) continue;
-      if (R.delay > 0) {
-        R.delay -= dt;
-        continue;
-      }
-      R.life -= dt;
-      const t = 1 - R.life / 1.6;
-      const s = (0.03 + t * 0.28) * R.size;
-      R.mesh.scale.set(s, s, s);
-      R.mesh.material.opacity = R.life > 0 ? 0.55 * (1 - t) : 0;
-      if (R.life <= 0) R.mesh.scale.setScalar(1e-4);
-    }
     // drops arc out and fall back
     let dropsLive = false;
     this.drops.forEach((D, i) => {
@@ -380,9 +353,13 @@ export class Effects {
       D.v.y -= 2.4 * dt;
       D.p.addScaledVector(D.v, dt);
       if (D.p.y < D.y0) D.life = 0;
-      // a falling drip stretches with its speed
-      const st = D.drip ? Math.min(3.2, 1 + -D.v.y * 2.2) : 1, sz = D.drip || 1;
-      M.compose(D.p, Q.identity(), Sc.set(0.75 * sz / Math.sqrt(st), sz * st, 0.75 * sz / Math.sqrt(st)));
+      // Stretch along the velocity in either direction. Narrowing only by
+      // vertical velocity gave infinite or invalid radii on the way up.
+      const speed=D.v.length(), st=Math.min(2.68,1+speed*1.55);
+      const sz=(D.drip||1)*.71;
+      const radius=.77*sz/Math.sqrt(st);
+      if(speed>.001) Q.setFromUnitVectors(UP,P.copy(D.v).multiplyScalar(1/speed)); else Q.identity();
+      M.compose(D.p,Q,Sc.set(radius,sz*st,radius));
       this.dropMesh.setMatrixAt(i, D.life > 0 ? M : HIDE);
     });
     if (dropsLive || this._dropsWere) this.dropMesh.instanceMatrix.needsUpdate = true;
