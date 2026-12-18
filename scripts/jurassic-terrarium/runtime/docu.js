@@ -10,6 +10,7 @@
 //
 // While it runs it drives the camera itself (Weatherglass's orbit rig is set aside and given back after).
 import { Vector3 } from 'three';
+import { Composition } from './composition.js';
 
 const SHOTS = {
   // alongside, matching its pace, a little ahead, at eye level
@@ -21,7 +22,7 @@ const SHOTS = {
   // a slow orbit at middle distance
   orbit: (s, k) => ({ orbit: 0.9 + k * 0.9, dist: 2.1, up: 0.6, fov: 32, follow: 0.7 }),
   // the long lens: from far across the case, compressed, the background melting away
-  tele: (s, k) => ({ side: 4.5, fwd: 1.5, up: 1.1, look: 0, fov: 13, follow: 0.35, abs: true }),
+  tele: (s, k) => ({ side: 4.5, fwd: 1.5, up: 1.1, look: 0, fov: 13, follow: 0.35 }),
   // high and descending
   crane: (s, k) => ({ side: 1.6, fwd: -0.6, up: 2.6 - 1.4 * k, look: 0, fov: 34, follow: 0.6 }),
   // behind and above a flier
@@ -37,17 +38,23 @@ export class Docu {
     this.cam = new Vector3();
     this.look = new Vector3();
     this.camV = new Vector3();
+    this.frameGuide = new Composition(mod);
   }
 
   // ------------------------------------------------------------ what's worth filming
   candidates() {
-    const out = [], mod = this.mod;
+    const out = [],
+      mod = this.mod;
     for (const d of mod.dinos || []) {
       if (!d.root.visible) continue;
-      const name = d.sp.common, st = d.state, an = d.currentName, baby = !!d.parent;
-      const add = (score, kind, caption, shots) => out.push({ d, score, kind, caption, shots });
+      const name = d.sp.common,
+        st = d.state,
+        an = d.currentName,
+        baby = !!d.parent;
+      const add = (score, kind, caption, shots, partner = null) => out.push({ d, score, kind, caption, shots, partner });
       if (d.sp.flyer) {
-        if (st === 'dive') add(d.dive?.leg >= 1 ? 10 : 9, 'dive', d.dive?.leg >= 1 ? `${name} — skimming for fish` : `${name} — fishing`, ['chase', 'tele', 'track']);
+        if (d.fishHold > 0) add(9.4, 'catch', `${name} — carrying a catch`, ['track', 'push', 'tele']);
+        else if (st === 'dive') add(d.dive?.leg === 1 ? 10 : 9, 'dive', `${name} — fishing`, ['track', 'tele', 'chase']);
         else if (st === 'toPerch') add(8.5, 'land', `${name} — coming in to land`, ['tele', 'chase']);
         else if (st === 'perch') add(4.5, 'perch', `${name} — at rest`, ['orbit', 'low', 'push']);
         else if (st === 'takeoff') add(8, 'takeoff', `${name} — taking off`, ['tele', 'low']);
@@ -58,41 +65,84 @@ export class Docu {
       if (st === 'social' && d.soc) {
         const k = d.soc.kind;
         if (d !== d.soc.cast[0]) continue; // one story per scene
-        if (k === 'play') add(9, 'play', 'Triceratops calves — at play', ['low', 'push', 'orbit']);
-        else if (k === 'nuzzle') add(8.5, 'nuzzle', 'Triceratops — mother and calf', ['push', 'low', 'orbit']);
-        else if (k === 'spar') add(9.5, 'spar', 'Stegosaurus — sparring', ['tele', 'low', 'orbit']);
+        if (k === 'play') add(9, 'play', 'Triceratops calves — at play', ['low', 'push', 'orbit'], d.soc.cast[1]);
+        else if (k === 'nuzzle') add(8.5, 'nuzzle', 'Triceratops — parent and calf', ['push', 'low', 'orbit'], d.soc.cast[1]);
+        else if (k === 'spar') add(9.5, 'spar', 'Stegosaurus — sparring', ['tele', 'low', 'orbit'], d.soc.cast[1]);
         continue;
       }
       if (d.sp.tooBig && d._liftT > 0) add(8, 'lift', `${name} — letting a calf pass`, ['low', 'tele']);
       if (st === 'wading') add(6.5, 'wade', `${name} — cooling off in the shallows`, ['low', 'tele', 'push']);
       else if (st === 'soak') add(8, 'soak', `${name} — wallowing in the stream`, ['low', 'push', 'orbit']);
       else if (st === 'perform' && d.perf?.kind === 'mudbath') add(8.5, 'mud', `${name} — a mud bath`, ['low', 'push', 'orbit']);
-      if (d._eating) add(d._eating === 'meat' ? 9.5 : 8.5, 'eat', `${name} — ${{ ferns: 'feeding', branch: 'stripping a branch', meat: 'tearing at a meal' }[d._eating]}`, ['low', 'push', 'orbit']);
+      if (d._eating && d._scavenge) add(9, 'scavenge', `${name} — scavenging`, ['low', 'track', 'orbit']);
+      else if (d._eating)
+        add(
+          d._eating === 'meat' ? 9.5 : 8.5,
+          'eat',
+          `${name} — ${{ ferns: 'feeding', branch: 'stripping a branch', meat: 'tearing at a meal' }[d._eating]}`,
+          ['low', 'push', 'orbit'],
+        );
       else if (st === 'sleep' && d._napT > 0) add(5.5, 'nap', `${name} — sleeping it off`, ['push', 'orbit']);
-      else if (st === 'sleep' && d.sp.herd && d._huddled && !baby) add(4.5, 'sleep', `${name} — the herd asleep together`, ['crane', 'orbit', 'tele']);
-      if (st === 'hunt') add(10, 'hunt', `${name} — on the hunt`, ['track', 'low', 'tele']);
+      else if (st === 'sleep' && d.sp.herd && d._huddled && !baby)
+        add(4.5, 'sleep', `${name} — the herd asleep together`, ['crane', 'orbit', 'tele']);
+      if (st === 'hunt')
+        add(10, 'hunt', `${name} — ${d.search?.lost ? 'searching the trail' : d._stalk ? 'stalking' : 'in pursuit'}`, [
+          'track',
+          'low',
+          'tele',
+        ]);
       else if (st === 'standoff' || an === 'threat') add(9.5, 'standoff', `${name} — standing its ground`, ['low', 'push', 'tele']);
       else if (st === 'flee') add(8, 'flee', `${name} — running for cover`, ['track', 'tele']);
-      else if (an === 'roar') add(8.5, 'roar', `${name}`, ['low', 'push']);
+      else if (an === 'roar') add(8.5, 'roar', `${name} — roaring`, ['low', 'push']);
       else if (d.swimming) add(8.5, 'swim', `${name} hatchling — swimming`, ['track', 'push']);
       else if (d.inWater > 0.35 && d.speed > 0.03) add(7.5, 'cross', `${name} — crossing the stream`, ['track', 'low', 'tele']);
       else if (st === 'perform') {
-        const what = { dustbath: 'a dust bath', rub: 'scratching on a tree', shake: 'shaking off the water', yawn: '', scratch: 'an itch' }[d.perf?.kind] ?? '';
+        const what =
+          { dustbath: 'a dust bath', rub: 'scratching on a tree', shake: 'shaking off the water', yawn: '', scratch: 'an itch' }[
+            d.perf?.kind
+          ] ?? '';
         add(d.perf?.kind === 'yawn' ? 4 : 6.5, 'perform', what ? `${name} — ${what}` : name, ['push', 'orbit', 'low']);
       } else if (an === 'browse') add(6, 'browse', `${name} — browsing the canopy`, ['low', 'tele', 'crane']);
       else if (st === 'drinking') {
         // framed on the head down at the water (and its reflection), not the body high above
-        const w = mod.weather, idx = d.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1;
+        const face = () => mod.guide.camera.landmarksOf(d);
         d._drinkSubj = d._drinkSubj || {
-          owner: d, sp: {}, info: d.info, height: 0.25, speed: 0,
-          root: { visible: true, getWorldPosition: (v) => (w?.vert(d, idx, v) || d.headBone.getWorldPosition(v)).setY(Math.max(0.03, v.y - 0.1)) },
-          get length() { return Math.max(0.8, d.length * 0.4); },
-          get heading() { return d.heading; },
+          owner: d,
+          sp: {},
+          info: d.info,
+          height: 0.25,
+          speed: 0,
+          root: { visible: true, getWorldPosition: (v) => v.copy(face().hasNose ? face().nose : face().head) },
+          get length() {
+            return Math.max(0.8, d.length * 0.4);
+          },
+          get heading() {
+            return d.heading;
+          },
         };
-        out.push({ d: d._drinkSubj, score: 8.5, kind: 'drink', caption: `${name} — drinking at the pool`, shots: ['low', 'push', 'tele'] });
-      }
-      else if (an === 'drink') add(5, 'drink', `${name} — at the water`, ['push', 'tele', 'low']);
-      else if (baby && st === 'walk' && d.parent) out.push({ d: d.parent, score: 6, kind: 'follow', caption: `${name} — mother and young`, shots: ['track', 'crane', 'tele'] });
+        out.push({
+          d: d._drinkSubj,
+          score: 8.5,
+          kind: 'drink',
+          caption: `${name} — drinking at the pool`,
+          shots: ['low', 'push', 'tele'],
+        });
+      } else if (an === 'drink') add(5, 'drink', `${name} — at the water`, ['push', 'tele', 'low']);
+      else if (
+        baby &&
+        !d._emerging &&
+        d.parent.root.visible &&
+        (st === 'walk' || (this.story?.partner === d && ['idle', 'turn'].includes(st))) &&
+        d.root.position.distanceTo(d.parent.root.position) < (this.story?.partner === d ? 2 : 1.48)
+      )
+        out.push({
+          d: d.parent,
+          partner: d,
+          score: 6,
+          kind: 'follow',
+          caption: `${name} — parent and young`,
+          shots: ['track', 'crane', 'tele'],
+        });
       else if (st === 'walk' && d.path && d._trailWalk) add(5.5, 'trail', `${name} — on the trail`, ['track', 'tele', 'crane']);
       else if (st === 'sleep') add(2.5, 'sleep', `${name} — asleep`, ['push', 'orbit']);
       else if (an === 'graze') add(3, 'graze', `${name} — grazing`, ['push', 'orbit', 'tele']);
@@ -102,22 +152,60 @@ export class Docu {
     // a standoff: both of them in the frame, filmed from the side of the line between them
     const duel = mod.duel;
     if (duel && duel.def.root.visible && duel.rex.root.visible && duel.t < duel.len + 3) {
-      const a = duel.def, b = duel.rex;
-      this.duelSubject = this.duelSubject?.duel === duel ? this.duelSubject : {
-        duel, sp: {}, info: { name: 'Tyrannosaurus rex · Triceratops horridus' },
-        root: { visible: true, getWorldPosition: (v) => v.copy(a.root.position).add(b.root.position).multiplyScalar(0.5) },
-        get length() { return Math.max(1.2, Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) + .68 * (a.length+b.length)); },
-        get height() { return Math.max(a.height, b.height); },
-        get heading() { return Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z) + Math.PI / 2; },
-        speed: 0,
-      };
-      out.push({ d: this.duelSubject, score: 12, kind: 'standoff', caption: 'Tyrannosaurus and Triceratops — a standoff', shots: ['tele', 'low', 'orbit', 'push'] });
+      const a = duel.def,
+        b = duel.rex;
+      this.duelSubject =
+        this.duelSubject?.duel === duel
+          ? this.duelSubject
+          : {
+              duel,
+              sp: {},
+              info: { name: [b.info.name, a.info.name].join(' · ') },
+              root: { visible: true, getWorldPosition: (v) => v.copy(a.root.position).add(b.root.position).multiplyScalar(0.5) },
+              get length() {
+                return Math.max(1.2, Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) + 0.68 * (a.length + b.length));
+              },
+              get height() {
+                return Math.max(a.height, b.height);
+              },
+              get heading() {
+                return Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z) + Math.PI / 2;
+              },
+              speed: 0,
+            };
+      out.push({
+        d: this.duelSubject,
+        score: 12,
+        kind: 'standoff',
+        caption: 'Tyrannosaurus and Triceratops — a standoff',
+        shots: ['tele', 'low', 'orbit', 'push'],
+      });
     }
     // a hatching: the nest itself
     if (mod.nest?.hatching) {
-      const site = mod.nest.site, p = new Vector3(site.x, site.y, site.z);
-      this.nestSubject = this.nestSubject || { root: { visible: true, getWorldPosition: (v) => v.copy(p) }, length: 0.6, height: 0.15, heading: 0.4, sp: {}, info: { name: 'Triceratops horridus' } };
-      out.push({ d: this.nestSubject, score: 11, kind: 'hatch', caption: 'Triceratops — hatching', shots: ['push', 'orbit'] });
+      const nest = mod.nest;
+      this.nestSubject = this.nestSubject || {
+        nest,
+        root: {
+          visible: true,
+          getWorldPosition: (v) => {
+            const { x, y, z } = nest.site;
+            return v.set(x, y + 0.072, z);
+          },
+        },
+        length: 0.5,
+        height: 0.12,
+        heading: 0.4,
+        sp: {},
+        info: mod.mother?.info,
+      };
+      out.push({
+        d: this.nestSubject,
+        score: 11,
+        kind: 'hatch',
+        caption: nest.hatched ? 'Triceratops — first steps' : 'Triceratops — inside the nest',
+        shots: ['orbit', 'crane', 'push'],
+      });
     }
     return out;
   }
@@ -126,166 +214,240 @@ export class Docu {
     const S = this.story;
     this.scan = (this.scan || 0) - dt;
     if (this.scan > 0 && S) return;
-    this.scan = 1;
-    const c = this.candidates();
-    if (!c.length) return;
-    // the same animal keeps its story fresh; stale stories score lower the longer they run
-    for (const e of c) {
-      if (S && e.d === S.d) e.score += 1.5 - Math.min(2.5, S.age / 12);
-      if (S && e.d !== S.d && e.score < 4) e.score -= 0.5;
-      e.score += Math.random() * 0.8;
-      if (this.recent?.includes(e.d) && (!S || e.d !== S.d)) e.score -= 1.5;
+    this.scan = 0.36;
+    const list = this.candidates();
+    if (!list.length) return;
+    // Re-evaluate what the animal is doing even if a different subject wins
+    // the next cut. A diving pterosaur can catch a fish and be airborne again
+    // well within one shot. The caption, score and shot list must follow it.
+    for (const e of list) {
+      const same = S && e.d === S.d,
+        history = this.recent || [];
+      const distance = history.findIndex((o) => o === e.d);
+      const variety = history.slice(0, 2).filter((o) => o.sp === e.d.sp).length;
+      e.rank = e.score + Math.random() * 0.35;
+      if (same) e.rank += (e.partner && S.partner === e.partner ? 0.75 : 0) + (e.kind === S.kind ? 0.4 : 0);
+      else if (e.score < 11) {
+        if (distance >= 0) e.rank -= Math.max(0, 2.9 - distance * 0.72);
+        e.rank -= variety * (e.score < 8 ? 1.45 : 0.8);
+      }
     }
-    c.sort((a, b) => b.score - a.score);
-    let best = c[0];
-    if (S && S.age>24) best = c.find(e=>e.d!==S.d && e.score>2) || best;
-    // A feeding close-up should not stay on a patch of water after the animal walks away.
-    if (S && (!S.d.root.visible || (S.d.owner || S.d.duel || S.d===this.nestSubject) && !c.some(e=>e.d===S.d))) {
-      this.cutTo(best);
-      return;
-    }
-    // hold a story at least a few seconds, unless something big happens
-    const minHold = S ? (S.age < 7 ? (best.score >= 9 && S.score < 7 ? 1 : 99) : S.age < 14 ? 2.5 : 0) : -99;
-    if (!S || S.age>3.2 && best.d !== S.d && best.score > (S.score || 0) + minHold || S.age > 26) this.cutTo(best);
-    else if (best.d === S.d) (S.kind = best.kind), (S.score = best.score), (S.caption = best.caption);
+    list.sort((a, b) => b.rank - a.rank);
+    if (!S) return this.cutTo(list[0]);
+    const current = list.find((e) => e.d === S.d);
+    const next = list.find((e) => e.d !== S.d);
+    if (!current || !S.d.root.visible) return this.cutTo(next || list[0]);
+    const needCut = current.partner !== S.partner && (current.partner || S.partner);
+    const refresh = current.caption !== S.caption || needCut;
+    Object.assign(S, current);
+    const age = S.age;
+    const important = next && (next.kind === 'hatch' || next.d.duel);
+    const margin = age < 5 ? 4.5 : age < 8 ? 2 : age < 12 ? 0.35 : -1;
+    const nearCut = S.shotLen - S.shotT < 0.44;
+    // Prefer a clean edit at the end of a shot. If an event has ended, give
+    // the next animal a chance instead of spending 25 seconds on empty flight.
+    if (
+      next &&
+      S.d !== this.nestSubject &&
+      ((important && age > 1.8 && next.score > S.score) ||
+        ((S.shotT > 3.4 || nearCut) &&
+          (next.rank > current.rank + margin || (age > 12 && nearCut && next.score > 2.6) || (age > 19 && !S.d.duel))))
+    )
+      return this.cutTo(next);
+    if (refresh) this.caption(current);
+    if (needCut && S.shotT > 2.4) this.newShot();
   }
 
   cutTo(e) {
     this.recent = [e.d, ...(this.recent || [])].slice(0, 3);
-    this.story = { ...e, age: 0, shotIdx: 0, shotT: 0, shotLen: 0 };
+    this.capEl?.classList.remove('in');
+    this.story = { ...e, age: 0, shotT: 0, shotLen: 0 };
     this.newShot(true);
     this.caption(e);
   }
 
-  newShot(first = false) {
-    const S = this.story, list = S.shots;
-    // a different framing each time, one of those that suit the story
-    let pick = list[Math.floor(Math.random() * list.length)];
-    if (!first && list.length > 1) for (let i = 0; i < 4 && pick === S.shot; i++) pick = list[Math.floor(Math.random() * list.length)];
-    S.shotT = 0;
-    S.shotLen = 6 + Math.random() * 4;
+  newShot(first = false, retry = false) {
+    const S = this.story,
+      F = this.frameGuide,
+      old = S.shot;
+    const previous = retry ? { ...S, blocked: 0, checkT: 0.58 } : null;
+    F.sample(S);
+    S.heading = F.yaw;
+    S.den = F.den;
+    S.portrait = this.ctx.camera.aspect < 1;
+    S.pan = S.rise = S.panTo = S.riseTo = S.hold = 0;
+    const list = S.shots.filter((s) => first || s !== old);
+    const firstPick = list[Math.floor(Math.random() * list.length)] || S.shots[0];
+    const order = [...new Set([firstPick, ...list, 'track', 'orbit', 'crane', ...S.shots])];
+    const sign = Math.random() < 0.5 ? -1 : 1;
     S.orbit0 = Math.random() * Math.PI * 2;
-    S.cut = true; // jump, don't ease
-    // the crew looks for a clear view: this framing from either side, a little higher, then the others
-    const side0 = Math.random() < 0.5 ? -1 : 1, order = [pick, ...list.filter((x) => x !== pick), 'crane', 'tele'];
+    S.shotLen = (this.mod.guide.camera.reduced ? 10 : 6.8) + Math.random() * 3.2;
+    S.shotT = 0;
+    S.cut = true;
     S.blocked = 0;
-    let best = Infinity, chosen;
-    for (const shot of new Set(order)) {
-      for (const sign of [side0, -side0]) {
-        for (const lift of [0, .3, .75, 1.1]) {
-          Object.assign(S, { shot, sideSign: sign, lift });
-          const a=this.mark(0), b=this.mark(.72);
-          const score=this.cost(a)+.5*this.cost(b)+lift+order.indexOf(shot)*.2;
-          if (score < best) { best=score; chosen={shot,sideSign:sign,lift}; }
-          if (best < .1) return;
-        }
+    S.checkT = 0.12;
+    let best = Infinity;
+    let chosen;
+    const higher = F.den ? [0, 0.28, 0.65] : [0, 0.34, 0.71, 1.15];
+    const offsets = F.den ? [0, 0.25, -0.25, 0.51, -0.51] : [0, 0.46, -0.46, 1.12, -1.12];
+    // Test the opening, middle and far end of the move. Start with the
+    // director's preferred lens, then try the other shoulder and elevations.
+    search: for (const angle of offsets) {
+      for (const [i, shot] of order.entries()) {
+        for (const lift of higher)
+          for (const sideSign of [sign, -sign]) {
+            Object.assign(S, { shot, lift, sideSign, angle });
+            if (F.den && (i || sideSign !== sign)) continue;
+            const start = this.mark(0);
+            let score = F.cost(S, start.cam, start.look) + lift * 0.83 + i * 0.19 + Math.abs(angle) * 0.45;
+            if (!first && this.cam.distanceToSquared(start.cam) < F.span * F.span * 0.52) score += retry ? 4 : 1.7;
+            if (score >= best) continue;
+            for (const k of [0.48, 0.91]) {
+              const m = this.mark(k);
+              score += 0.27 * F.cost(S, m.cam, m.look);
+            }
+            if (score < best) {
+              best = score;
+              chosen = { shot, lift, sideSign, angle };
+            }
+            if (best < 0.12) break search;
+          }
+        if (best < 1.1) break search;
       }
-      if (best < 1.5) break;
+      if (best < 3.6) break;
     }
-    Object.assign(S,chosen);
-  }
-
-  cost({cam,look}) {
-    const guide=this.mod.guide.camera, d=this.story.d;
-    if(d.duel) {
-      return Math.max(...[d.duel.rex,d.duel.def].map(a=>guide.obstruction(cam,
-        a.headBone?.getWorldPosition(new Vector3()) || a.root.position,d)));
+    Object.assign(S, chosen);
+    // A pair of calves touching noses may briefly overlap from every
+    // angle. Do not cut back and forth if the new view is no clearer.
+    if (retry) {
+      const m = this.mark(0);
+      const before = F.cost(S, this.cam, this.look, true),
+        after = F.cost(S, m.cam, m.look, true);
+      if (after > Math.min(5, before * 0.68) || before - after < 2.5) Object.assign(S, previous);
     }
-    return guide.frameCost(cam,d,look);
   }
 
   caption(e) {
     const el = this.capEl;
-    if (!el) return;
-    const latin = [e.d.displayName || e.d.owner?.displayName,e.d.info?.name].filter(Boolean).join(' · ');
-    el.innerHTML = `<b>${e.caption}</b>${latin && !/hatchling/.test(e.caption) ? `<i>${latin}</i>` : ''}`;
-    el.classList.remove('in');
+    if (!el || this.mod.interact.photo?.saver) return;
+    const d = e.d;
+    const names = d.duel
+      ? [d.duel.rex.displayName, d.duel.def.displayName]
+      : [d.displayName || d.owner?.displayName, e.partner?.displayName];
+    const latin = [names.filter(Boolean).join(' & '), d.info?.name].filter(Boolean).join(' · ');
+    const label = document.createElement('b'),
+      sub = document.createElement('i');
+    label.textContent = e.caption;
+    sub.textContent = latin;
+    el.replaceChildren(label, sub);
     clearTimeout(this.capT);
-    this.capT = setTimeout(() => {
+    const show = () => {
       el.classList.add('in');
-      this.capT = setTimeout(() => el.classList.remove('in'), 5200);
-    }, 900);
+      this.capT = setTimeout(() => el.classList.remove('in'), 4650);
+    };
+    if (el.classList.contains('in')) show();
+    else this.capT = setTimeout(show, 420);
   }
 
-  // ------------------------------------------------------------ the camera
-  // where the camera wants to be (and look) k of the way through the current shot
   mark(k) {
-    const S = this.story, d = S.d, box = this.ctx.box, T = this.ctx.terrain;
-    const sh = SHOTS[S.shot](d, k);
-    const p = d.root.getWorldPosition(new Vector3());
-    const L = Math.max(0.5, d.length || 0.6), H = d.sp.flyer ? 0.25 : d.height || 0.4;
-    const h = d.heading ?? 0, fx = Math.sin(h), fz = Math.cos(h), sx = Math.cos(h) * S.sideSign, sz = -Math.sin(h) * S.sideSign;
-    const cam = new Vector3();
-    if (sh.orbit !== undefined) {
-      const a = S.orbit0 + sh.orbit * k;
-      cam.set(p.x + Math.sin(a) * L * sh.dist, p.y + H * 0.5 + L * sh.up, p.z + Math.cos(a) * L * sh.dist);
-    } else {
-      const sc = sh.abs ? 1 : L;
-      cam.set(p.x + sx * sc * sh.side + fx * sc * sh.fwd, p.y + H * 0.5 + L * sh.up, p.z + sz * sc * sh.side + fz * sc * sh.fwd);
+    const S = this.story;
+    const sh = SHOTS[S.shot](S.d, this.frameGuide.guide.reduced ? 0.38 : k);
+    return this.frameGuide.aim(S, sh);
+  }
+
+  // Check the lens position we are moving toward. A small rise or sidestep
+  // usually clears a boulder on the bank without interrupting a chase.
+  sidestep(k) {
+    const S = this.story,
+      F = this.frameGuide;
+    if (F.den || F.guide.reduced || S.hold > 0 || S.d.nest) return;
+    const test = (pan, rise) => {
+      const sh = SHOTS[S.shot](S.d, k);
+      const { cam, look } = F.aim(S, sh, pan, rise);
+      return F.cost(S, cam, look, true);
+    };
+    const p = S.panTo,
+      h = S.riseTo,
+      current = test(p, h);
+    if (current < 4.5) return;
+    let best = current,
+      chosen = [p, h];
+    for (const [dx, dy] of [
+      [0, 0.34],
+      [0.23, 0],
+      [-0.23, 0],
+      [0, 0.76],
+      [0.39, 0.32],
+      [-0.39, 0.32],
+      [0.62, 0],
+      [-0.62, 0],
+      [0, -0.48],
+    ]) {
+      const pan = Math.max(-0.75, Math.min(0.75, p + dx));
+      const rise = Math.max(0, Math.min(1.2, h + dy));
+      const score = test(pan, rise) + Math.abs(dx) * 2.8 + Math.abs(dy);
+      if (score < best) {
+        best = score;
+        chosen = [pan, rise];
+      }
+      if (best < 1.3) break;
     }
-    cam.y += (S.lift || 0) * L;
-    const lead = d.sp.flyer ? .12 : Math.min(.10, sh.look || 0);
-    const look = new Vector3(p.x+fx*L*lead,p.y+H*(d.sp.flyer ? 0 : .54),p.z+fz*L*lead);
-    if (d.headBone && !d.sp.flyer) look.lerp(d.headBone.getWorldPosition(new Vector3()), .13);
-    // The horizontal field on a portrait screen is often the limiting dimension.
-    // Fit after composing the shot, allowing for banking wings and letterbox bars.
-    const aspect=this.ctx.camera.aspect;
-    if (aspect < 1) sh.fov=Math.max(sh.fov,42);
-    const width=d.sp.flyer ? Math.max(1,L*2.1) : L;
-    const half=Math.tan(sh.fov*Math.PI/360);
-    const min=Math.max(width/(1.56*half*aspect), H/(1.10*half), width*1.08);
-    const dist=cam.distanceTo(look);
-    const reach=Math.max(min,Math.min(dist,min*1.56));
-    cam.sub(look).setLength(reach).add(look);
-    const floor = H < .25 ? .34 : sh.ground ?? .19;
-    const inside=Math.abs(cam.x)<box.halfW && Math.abs(cam.z)<box.halfD;
-    cam.y=Math.max(cam.y,(inside?Math.max(.03,T.height(cam.x,cam.z)):.08)+floor);
-    return { cam, look, sh };
+    [S.panTo, S.riseTo] = chosen;
+    S.hold = 0.44;
   }
 
   frame(dt) {
     const S = this.story;
     if (!S) return;
+    const F = this.frameGuide,
+      step = Math.min(dt, 0.12);
     S.age += dt;
     S.shotT += dt;
-    if (S.shotT > S.shotLen) this.newShot();
-    const k = Math.min(1, S.shotT / S.shotLen), m = this.mark(k), want = m.cam, lookAt = m.look, sh = m.sh;
-    // now and then, check the view hasn't been blocked (a tracking shot passing behind a tree)
-    S.checkT = (S.checkT || 0) - dt;
-    if (S.checkT <= 0 && S.shotT > 1.7) {
-      S.checkT = .37;
-      S.blocked = this.cost({cam:this.cam,look:lookAt}) >= 5 ? S.blocked+1 : 0;
-      if (S.blocked >= 3) return void this.newShot();
+    F.sample(S);
+    if (S.den !== F.den || S.portrait !== this.ctx.camera.aspect < 1) this.newShot();
+    const speed = S.d.sp.flyer ? 10 : 7;
+    const turn = Math.atan2(Math.sin(F.yaw - S.heading), Math.cos(F.yaw - S.heading));
+    const rate = (F.guide.reduced ? 0.38 : S.d.sp.flyer ? 0.98 : 0.72) * step;
+    S.heading += Math.max(-rate, Math.min(rate, turn));
+    S.checkT -= dt;
+    S.hold -= dt;
+    const limit = step * (S.d.sp.flyer ? 1.18 : 0.96);
+    S.pan += Math.max(-limit, Math.min(limit, S.panTo - S.pan));
+    S.rise += Math.max(-1.65 * limit, Math.min(1.65 * limit, S.riseTo - S.rise));
+    const due = S.shotT > S.shotLen;
+    if (!due && S.checkT <= 0 && !S.cut) {
+      S.checkT = 0.135;
+      this.sidestep(Math.min(1, (S.shotT + 0.31) / S.shotLen));
+      const cost = F.cost(S, this.cam, F.centre, true);
+      S.blocked = cost >= 7 ? S.blocked + (cost >= 14 ? 2 : 1) : 0;
     }
-    const jump = S.cut;
+    if (due || (S.blocked >= 5 && S.shotT > 1.58)) this.newShot(false, !due);
+    const { cam: want, look, sh } = this.mark(Math.min(1, S.shotT / S.shotLen));
     if (S.cut) {
       this.cam.copy(want);
-      this.look.copy(lookAt);
+      this.look.copy(look);
       this.camV.set(0, 0, 0);
       S.cut = false;
-    } else {
-      // a fluid, slightly lagging operator: spring the camera towards its mark
-      const f=sh.follow ?? .6, speed=S.d.sp.flyer?10:6;
-      const k=speed*(.55+.45*f);
-      // Analytic critically damped spring, stable across a slow frame or a tab switch.
-      const step=Math.min(dt,.14), decay=Math.exp(-k*step);
-      const delta=this.cam.clone().sub(want);
-      const v=this.camV.addScaledVector(delta,k);
-      this.cam.copy(delta).addScaledVector(v,step).multiplyScalar(decay).add(want);
-      v.multiplyScalar(decay).addScaledVector(this.cam.clone().sub(want),-k);
-      this.look.lerp(lookAt,1-Math.exp(-step*(speed+3)));
-      const needed=want.distanceTo(lookAt)*.87;
-      if (this.cam.distanceToSquared(this.look)<needed*needed) {
-        this.cam.sub(this.look).setLength(needed).add(this.look);
-      }
+    } else if (step > 0) {
+      // Analytic spring with a capped orbit speed. A turn changes the
+      // animal's heading immediately without swinging the lens through it.
+      const k = speed * (0.59 + 0.41 * (sh.follow ?? 0.6));
+      const decay = Math.exp(-k * step);
+      const delta = this.cam.clone().sub(want);
+      const v = this.camV.addScaledVector(delta, k);
+      this.cam.copy(delta).addScaledVector(v, step).multiplyScalar(decay).add(want);
+      v.multiplyScalar(decay).addScaledVector(this.cam.clone().sub(want), -k);
+      this.look.lerp(look, 1 - Math.exp(-step * (speed + 4)));
+      const needed = Math.max(want.distanceTo(look) * 0.87, F.distance(this.cam, this.look, sh.fov) * 0.985);
+      if (this.cam.distanceToSquared(this.look) < needed * needed) this.cam.sub(this.look).setLength(needed).add(this.look);
     }
     const cam = this.ctx.camera;
     cam.position.copy(this.cam);
-    cam.position.y += Math.sin(S.age * 0.7) * 0.004; // a hand-held breath
+    if (!F.guide.reduced) cam.position.y += Math.sin(S.age * 0.7) * 0.003;
     cam.lookAt(this.look);
-    this.mod.guide.camera.keepAboveGround(cam,this.look);
+    F.guide.keepAboveGround(cam, this.look);
     if (cam.fov !== sh.fov) {
-      cam.fov += (sh.fov - cam.fov) * (jump ? 1 : Math.min(1, dt * 2));
+      cam.fov = sh.fov;
       cam.updateProjectionMatrix();
     }
   }
@@ -293,20 +455,23 @@ export class Docu {
   // ------------------------------------------------------------ in and out
   start() {
     if (this.on) return;
-    const rig = this.ctx.cameraRig, cam = this.ctx.camera;
+    const rig = this.ctx.cameraRig,
+      cam = this.ctx.camera;
     this.on = true;
     this.fov0 = cam.fov;
-    this.rigUpdate = rig.update.bind(rig);
+    this.rigUpdate = rig.update;
     rig.update = (dt) => this.frame(dt);
     if (!this.capEl) {
       const css = document.createElement('style');
       css.textContent = `
-.jt-cap{position:fixed;left:calc(6vw + var(--sal,0px));bottom:calc(9vh + 26px);z-index:35;pointer-events:none;color:#f6efe2;
-  font:400 clamp(15px,2.1vw,24px)/1.25 var(--serif,Georgia,serif);letter-spacing:.02em;text-shadow:0 1px 8px #000a;
-  opacity:0;transform:translateY(6px);transition:opacity 1.1s ease,transform 1.1s ease}
+.jt-cap{position:fixed;left:calc(5vw + var(--sal,0px));bottom:calc(9vh + 18px);max-width:calc(90vw - var(--sal,0px) - var(--sar,0px));text-wrap:balance;z-index:35;pointer-events:none;color:#f6efe2;
+  font:400 clamp(15px,2.1vw,24px)/1.25 var(--serif,Georgia,serif);letter-spacing:.02em;text-shadow:0 1px 2px #000,0 0 9px #000d;
+  opacity:0;transform:translateY(6px);transition:opacity .48s ease,transform .48s ease}
 .jt-cap.in{opacity:1;transform:none}
 .jt-cap b{display:block;font-weight:400}
-.jt-cap i{display:block;font-size:.62em;letter-spacing:.06em;opacity:.8;margin-top:3px}`;
+.jt-cap i{display:block;font-size:.62em;letter-spacing:.06em;opacity:.94;margin-top:4px}
+.jt-cap::before{position:absolute;z-index:-1;inset:-1.5em -3em;content:'';background:radial-gradient(ellipse at 42% 55%,#08130e88,transparent 68%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){.jt-cap{transition:none;transform:none}}`;
       document.head.appendChild(css);
       this.capEl = document.createElement('div');
       this.capEl.className = 'jt-cap';
@@ -320,7 +485,8 @@ export class Docu {
   stop() {
     if (!this.on) return;
     this.on = false;
-    const rig = this.ctx.cameraRig, cam = this.ctx.camera;
+    const rig = this.ctx.cameraRig,
+      cam = this.ctx.camera;
     rig.update = this.rigUpdate;
     cam.fov = this.fov0;
     cam.updateProjectionMatrix();

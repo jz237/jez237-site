@@ -111,7 +111,7 @@ function requestDetail(mod,id) {
 export function updateDetail(mod) {
   const {camera,quality}=mod.ctx;
   const lens=1/Math.tan(camera.fov*Math.PI/360);
-  const film=mod.interact?.docu?.story?.d;
+  const story=mod.interact?.docu?.story,film=story?.d;
   let farCount=0, priority=0, subject;
   const upgrade=window.__jtBoot?.detail && quality.tier>0 && mod.loadDone && mod.clock>.45;
   for(const d of mod.dinos) {
@@ -129,7 +129,7 @@ export function updateDetail(mod) {
     const dist=Math.max(.01,camera.position.distanceTo(p));
     const screen=span*lens/(2*dist);
     const limit=quality.pick(.24,.18,.125);
-    const featured=d===mod.guide?.follow || d===film || d===film?.owner || d===film?.duel?.def || d===film?.duel?.rex;
+    const featured=(!film && d===mod.guide?.follow) || d===story?.partner || d===film || d===film?.owner || d===film?.duel?.def || d===film?.duel?.rex;
     if (upgrade && !mod.assets[d.sp.id]?.requested && (featured || screen>.38)) {
       const score=featured ? 5 : screen;
       if (score>priority) { subject=d.sp.id; priority=score; }

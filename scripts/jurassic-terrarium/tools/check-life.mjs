@@ -756,6 +756,67 @@ try {
   assert.equal(shelter.lost, 0, 'Lost the T. rex at the cave entrance');
   assert.deepEqual(shelter.blocked, [], 'Head or snout out of frame in close-up');
   console.log('Den entrance, turn and group close-ups passed.', shelter);
+  const film = await page.evaluate(() => {
+    const m = window.__dinos,
+      g = m.guide,
+      { camera, cameraRig: rig } = m.ctx;
+    const original = rig.update,
+      lens = camera.fov,
+      saved = g.follow;
+    const clips = [],
+      lost = [];
+    const v = saved.root.position.clone();
+    g.view('film');
+    const a = m.interact.docu;
+    const test = (d, partner = null) => {
+      for (const shot of ['track', 'push', 'crane', 'tele']) {
+        a.cutTo({ d, partner, kind: 'portrait', score: 1, shots: [shot], caption: d.sp.common });
+        rig.update(0);
+        camera.updateMatrixWorld();
+        const cast = partner ? [d, partner] : [d];
+        for (const who of cast) {
+          const { head, nose } = g.camera.landmarksOf(who);
+          const points = [head, nose, ...(who._wf?.sides || []).map((side) => side.tip.getWorldPosition(v.clone()))];
+          for (const p of points) {
+            const q = v.copy(p).project(camera);
+            if (!Number.isFinite(q.x + q.y + q.z) || Math.abs(q.x) > 1 || Math.abs(q.y) > 0.84 || Math.abs(q.z) > 1)
+              lost.push([who.displayName, shot, q.toArray()]);
+          }
+        }
+        clips.push(a.story.shot);
+      }
+    };
+    for (const id of ['trex', 'triceratops', 'stegosaurus', 'brachiosaurus', 'pteranodon']) test(m.dinos.find((d) => d.sp.id === id));
+    const calf = m.dinos.find((d) => d.parent);
+    test(calf.parent, calf);
+    const pair = [calf.parent, calf].every((d) => a.capEl.textContent.includes(d.displayName));
+    const f = m.dinos.find((d) => d.sp.flyer);
+    const prior = f.fishHold;
+    f.fishHold = 1;
+    a.cutTo(a.candidates().find((e) => e.d === f));
+    const caught = a.capEl.textContent.includes('carrying a catch');
+    f.fishHold = 0;
+    a.scan = 0;
+    a.direct(0);
+    const current = !a.capEl.textContent.includes('carrying a catch') && a.capEl.textContent.includes(a.story.caption);
+    f.fishHold = prior;
+    m.interact.exitPhoto();
+    g.view('saver');
+    rig.update(0);
+    const hidden = getComputedStyle(a.capEl).display === 'none';
+    m.interact.exitPhoto();
+    return {
+      clips: clips.length,
+      lost,
+      pair,
+      caught,
+      current,
+      hidden,
+      restored: camera.fov === lens && rig.update === original && g.follow === saved,
+    };
+  });
+  assert.deepEqual(film, { clips: 24, lost: [], pair: true, caught: true, current: true, hidden: true, restored: true });
+  console.log('Documentary frame bounds, family shots, captions and screensaver passed.');
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

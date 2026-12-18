@@ -1,0 +1,197 @@
+// Fit the living pose in camera space. Each landmark contributes the lens
+// distance needed for its own depth, including the two black bars. This also
+// covers banked wings, standing calves and both sides of a confrontation.
+import { Vector3 } from 'three';
+
+const up = new Vector3(0, 1, 0);
+const offset = new Vector3(),
+  forward = new Vector3(),
+  right = new Vector3(),
+  vertical = new Vector3();
+const temp = new Vector3();
+
+export class Composition {
+  constructor(mod) {
+    this.mod = mod;
+    this.guide = mod.guide.camera;
+    this.centre = new Vector3();
+    this.marks = [];
+    this.cast = [];
+  }
+
+  point(p, radius) {
+    const mark = (this.marks[this.count++] ||= { v: new Vector3() });
+    mark.v.copy(p);
+    mark.r = radius;
+  }
+
+  body(d) {
+    const guide = this.guide,
+      root = d.root.position;
+    const { head, nose, hasNose } = guide.landmarksOf(d);
+    const size = d.length * (d.grow || 1);
+    if (d.sp.flyer) {
+      this.point(root, 0.091);
+      this.point(head, 0.062);
+      if (hasNose) this.point(nose, 0.046);
+      // The last phalanx starts before the membrane tip. Leave room
+      // beyond it and do not zoom in and out with each wing beat.
+      for (const side of d._wf?.sides || []) {
+        side.tip.getWorldPosition(temp);
+        temp.sub(root).multiplyScalar(1.19).add(root);
+        this.point(temp, 0.052);
+      }
+      this.centre.add(temp.copy(root).lerp(head, 0.15));
+      return;
+    }
+    this.point(head, size * (d.sp.id === 'triceratops' ? 0.125 : 0.085));
+    if (hasNose) this.point(nose, size * 0.049);
+    const tail = d.flex?.tail;
+    if (tail?.length) this.point(tail[tail.length - 1].getWorldPosition(temp), size * 0.067);
+    for (const leg of d.feet?.legs || []) this.point(leg.contact.getWorldPosition(temp), size * 0.023);
+    const h = d.height * (d.grow || 1);
+    temp.copy(root);
+    temp.y += h * (d.state === 'sleep' ? 0.42 : 0.54);
+    this.point(temp, h * 0.5);
+    this.centre.add(temp.lerp(head, d.sp.tooBig ? 0.22 : 0.13));
+  }
+
+  sample(story) {
+    const { d, partner } = story;
+    this.count = 0;
+    this.cast.length = 0;
+    this.centre.set(0, 0, 0);
+    this.yaw = d.heading ?? 0;
+    this.den = false;
+    if (d.nest) {
+      const nest = d.nest;
+      d.root.getWorldPosition(this.centre);
+      const active = nest.eggs.find((e) => nest.t - e.at < 1.2) || nest.eggs.at(-1);
+      if (active) this.centre.lerp(temp.copy(active.p).addScaledVector(up, 0.025), 0.38);
+      for (const e of nest.eggs) this.point(e.p, 0.05);
+      this.span = d.length;
+    } else if (d.owner) {
+      d.root.getWorldPosition(this.centre);
+      const { head } = this.guide.landmarksOf(d.owner);
+      this.point(this.centre, 0.045);
+      this.point(head, d.owner.length * 0.055);
+      this.centre.lerp(head, 0.32);
+      this.span = d.length;
+    } else {
+      if (d.duel) this.cast.push(d.duel.def, d.duel.rex);
+      else {
+        this.cast.push(d);
+        if (partner?.root.visible) this.cast.push(partner);
+      }
+      for (const who of this.cast) this.body(who);
+      this.centre.multiplyScalar(1 / this.cast.length);
+      if (this.cast.length === 2) {
+        const [a, b] = this.cast;
+        temp.subVectors(b.root.position, a.root.position);
+        this.span = Math.max(0.52, temp.length() + 0.44 * (a.length * a.grow + b.length * b.grow));
+        this.yaw = Math.atan2(temp.x, temp.z);
+      } else {
+        this.den = this.guide.atEntrance(d);
+        this.span = Math.max(0.32, d.length * (d.grow || 1));
+        if (this.den) this.centre.lerp(this.guide.landmarksOf(d).head, 0.62);
+      }
+    }
+  }
+
+  distance(cam, look, fov) {
+    forward.subVectors(cam, look).normalize();
+    right.crossVectors(up, forward).normalize();
+    vertical.crossVectors(forward, right);
+    const half = Math.tan((fov * Math.PI) / 360);
+    const width = half * this.mod.ctx.camera.aspect * 0.89,
+      height = half * 0.731;
+    let min = 0;
+    for (let i = 0; i < this.count; i++) {
+      const { v, r } = this.marks[i];
+      offset.subVectors(v, look);
+      min = Math.max(
+        min,
+        offset.dot(forward) + Math.max((Math.abs(offset.dot(right)) + r) / width, (Math.abs(offset.dot(vertical)) + r) / height),
+      );
+    }
+    return min;
+  }
+
+  aim(story, sh, pan = story.pan, rise = story.rise) {
+    const { d, sideSign, lift, angle, heading } = story;
+    const h = heading ?? this.yaw,
+      L = this.span;
+    const { camera, terrain, box } = this.mod.ctx;
+    const look = this.centre.clone();
+    const flyer = d.sp.flyer,
+      portrait = camera.aspect < 1,
+      pair = this.cast.length > 1;
+    const cam = new Vector3();
+    const advance = pair || d.nest || d.owner ? 0 : Math.min(0.08, sh.look || 0) * L;
+    look.x += Math.sin(h) * advance;
+    look.z += Math.cos(h) * advance;
+    if (sh.orbit !== undefined) {
+      const a = story.orbit0 + sh.orbit * sideSign;
+      cam.set(Math.sin(a) * sh.dist, sh.up + lift, Math.cos(a) * sh.dist);
+    } else {
+      const rel = Math.atan2(sh.side * sideSign, sh.fwd);
+      const a = h + rel,
+        dist = Math.hypot(sh.side, sh.fwd);
+      cam.set(Math.sin(a) * dist, sh.up + lift, Math.cos(a) * dist);
+    }
+    if (angle || pan) cam.applyAxisAngle(up, angle + pan);
+    cam.y += rise * Math.hypot(cam.x, cam.z) * 0.58;
+    if (this.den) {
+      const den = this.mod.den;
+      const a = Math.atan2(den.x - look.x, Math.max(0.35, den.mouth.z - look.z)) + (angle || 0);
+      cam.set(Math.sin(a), 0.05 + lift * 0.19, Math.cos(a));
+      sh.fov = 34;
+    }
+    if (d.nest) cam.y = Math.max(cam.y, Math.hypot(cam.x, cam.z) * 0.58);
+    if (portrait) sh.fov = Math.max(sh.fov, 42);
+    const half = Math.tan((sh.fov * Math.PI) / 360);
+    const horizontal = half * camera.aspect;
+    const size = flyer ? (d.state === 'perch' ? 0.72 : 1.08) : L;
+    const minimum = Math.max(size / (1.93 * horizontal), (size * (flyer ? 0.39 : pair ? 0.25 : 0.293)) / half, 0.52);
+    const desired = Math.max(minimum, Math.min(cam.length() * L, minimum * 1.39));
+    cam.setLength(desired).add(look);
+    const floor = sh.ground ?? 0.18;
+    const inside = Math.abs(cam.x) < box.halfW && Math.abs(cam.z) < box.halfD;
+    cam.y = Math.max(cam.y, (inside ? Math.max(0.03, terrain.height(cam.x, cam.z)) : 0.08) + floor);
+    const dist = Math.max(cam.distanceTo(look), this.distance(cam, look, sh.fov));
+    cam.sub(look).setLength(dist).add(look);
+    if (inside && Math.abs(cam.x) < box.halfW && Math.abs(cam.z) < box.halfD)
+      cam.y = Math.max(cam.y, terrain.height(cam.x, cam.z) + floor);
+    return { cam, look, sh };
+  }
+
+  cost(story, cam, look, moving = false) {
+    const guide = this.guide,
+      { d } = story;
+    if (d.nest) {
+      // Evaluate the shell that is cracking. An already hatched calf or
+      // a parent leaning over the nest can quite naturally cover its centre.
+      const nest = d.nest;
+      const egg = nest.eggs.find((e) => !e.done);
+      if (egg) return guide.obstruction(cam, temp.copy(egg.p).addScaledVector(up, 0.035), d, moving, true);
+      return guide.obstruction(cam, look, d, moving, true);
+    }
+    if (d.owner) {
+      const a = guide.landmarksOf(d.owner);
+      return guide.obstruction(cam, a.head, d, moving, true) + guide.obstruction(cam, look, d, moving, true);
+    }
+    let worst = 0,
+      extra = 0;
+    for (const who of this.cast) {
+      const { head, nose, hasNose } = guide.landmarksOf(who);
+      const eyes = guide.obstruction(cam, head, who, moving, true);
+      const bill = hasNose ? guide.obstruction(cam, nose, who, moving, true) : 0;
+      const chest = who.pushBones?.[0]?.getWorldPosition(temp) || who.root.position;
+      const body = guide.obstruction(cam, chest, who, moving, true);
+      const c = eyes + Math.min(12, bill) * 0.48 + Math.min(12, body) * 0.41;
+      worst = Math.max(c, worst);
+      extra += c * 0.14;
+    }
+    return worst + extra;
+  }
+}

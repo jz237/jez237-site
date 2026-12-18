@@ -114,7 +114,7 @@ export class FieldCamera {
       }
       // The base shake uses a fresh random sample per frame and decays
       // in simulation time. A paused footfall must not vibrate forever.
-      if (dt===0)rig.shakeAmount=0;
+      if (dt === 0) rig.shakeAmount = 0;
       update(dt);
       if (paced) {
         rig.goal.theta = closer(goal, rig.theta);
@@ -271,7 +271,7 @@ export class FieldCamera {
 
   // A short ray segment checked against terrain, rock, trunks, canopy and neighbours.
   // Callers supply the eyes as well as the body — a visible tail is not a clear shot.
-  obstruction(cam, point, d, moving = false) {
+  obstruction(cam, point, d, moving = false, film = false) {
     const dx = point.x - cam.x,
       dy = point.y - cam.y,
       dz = point.z - cam.z;
@@ -328,11 +328,17 @@ export class FieldCamera {
     const inv = 1 / Math.max(0.00001, dx * dx + dy * dy + dz * dz);
     for (const { d: other, centre: p, r } of this.occluders) {
       if (other === d || other === d?.owner || other === d?.duel?.rex || other === d?.duel?.def) continue;
-      const t = clamp(((p.x - cam.x) * dx + (p.y - cam.y) * dy + (p.z - cam.z) * dz) * inv, 0, 0.97);
+      const along = ((p.x - cam.x) * dx + (p.y - cam.y) * dy + (p.z - cam.z) * dz) * inv;
+      // In a two-shot it is natural for the partners to touch. A
+      // neighbour just behind an eye never obscures that eye.
+      if (film && (along > 1 || along < 0)) continue;
+      const t = clamp(along, 0, 0.97);
       const x = cam.x + dx * t - p.x,
         y = cam.y + dy * t - p.y,
         z = cam.z + dz * t - p.z;
-      const limit = r + 0.04 + Math.min(0.16, d?.length * 0.08 || 0.08) * (1 - t);
+      const limit = film
+        ? r * 0.91 + 0.004 + Math.min(0.105, d?.length * 0.056 || 0.04) * (1 - t)
+        : r + 0.04 + Math.min(0.16, d?.length * 0.08 || 0.08) * (1 - t);
       const frac = (x * x + y * y + z * z) / (limit * limit);
       if (frac < 1) cost += 6 + (1 - frac) * 16;
       else if (frac < 1.65) cost += 1.65 - frac;
@@ -558,6 +564,26 @@ export class FieldCamera {
     const p = this.ctx.camera.position;
     const film = this.mod.interact?.docu;
     const target = film?.on ? film.look : this.animal ? this.focus : null;
+    if (film?.on && film.story) {
+      // The director runs after the guide. Refresh the rays at the cut
+      // itself so the first frame never clears the previous backdrop.
+      const S = film.story,
+        a = S.d.duel?.def || S.d.owner || S.d;
+      const b = S.partner || S.d.duel?.rex;
+      this.clearance = clamp((S.d.length || 0.55) * 0.39, 0.24, 1.02);
+      this.leaves.value.set(target.x, target.y, target.z, this.clearance);
+      if (a.headBone) {
+        const head = this.landmarksOf(a).head;
+        this.face.value.set(head.x, head.y, head.z, clamp(a.length * 0.24, 0.13, 0.7));
+      } else this.face.value.w = 0;
+      if (b?.headBone) {
+        const head = this.landmarksOf(b).head;
+        // Overshoot the smaller subject slightly, keeping leaflets
+        // across a calf's face in front of the end of the fade.
+        to.copy(p).lerp(head, 1.12);
+        this.leaves.value.set(to.x, to.y, to.z, clamp(b.length * 0.38, 0.21, 0.86));
+      }
+    }
     for (const c of this.ctx.modules.clouds?.list || []) {
       const u = c.material?.uniforms?.uLook2;
       if (!u) continue;
