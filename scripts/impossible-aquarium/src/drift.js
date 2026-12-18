@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {burst} from './current.js';
+import {burst,planktonRun} from './current.js';
 import {surfaceField} from './surface.js';
 import {v,unit,additive,TAU,rng,smooth,clamp} from './base.js';
 import {common,lens,marine} from './light.js';
@@ -23,7 +23,7 @@ void main(){
    float ph=grain.z*83.;
    float jump=smoothstep(.57,.99,sin(t*2.38+ph));
    vec3 path=vec3(.0051*t+.0044*sin(t+ph)+.003*jump,.0028*sin(t*.82+ph)-.0017*t,.0037*cos(t*.91+ph));
-   vec3 rel=mod(p+path-cameraPosition+.139,.278)-.139;
+   vec3 rel=grain.y>1.?p-cameraPosition:mod(p+path-cameraPosition+.139,.278)-.139;
    float range=length(rel);
    gl_Position=projectWet(cameraPosition+rel);
    float visible=smoothstep(.007,.026,range)*(1.-smoothstep(.087,.137,range));
@@ -83,7 +83,9 @@ void main(){
    float shell=1.-smoothstep(.12,.19,length(p*vec2(1.,.64)));
    float tail=1.-smoothstep(.012,.055,abs(abs(p.x)-.48*max(.0,p.y-.14)));
    float ocelli=1.-smoothstep(.023,.057,length(vec2(abs(p.x)-.059,p.y+.104)));
-   float m=.77*shell+.63*tail*smoothstep(.12,.2,p.y)*(1.-smoothstep(.34,.42,p.y))+1.4*ocelli;
+   float proboscis=abs(abs(p.x)+.48*(p.y+.137)+.023*sin(24.*p.y+spread*6.));
+   float whisker=(1.-smoothstep(.007,.033,proboscis))*smoothstep(.12,.21,-p.y)*(1.-smoothstep(.28,.455,-p.y));
+   float m=.44*whisker+.77*shell+.63*tail*smoothstep(.12,.2,p.y)*(1.-smoothstep(.34,.42,p.y))+1.4*ocelli;
    gl_FragColor=vec4(tint*fac*m,1.);
    return;
  }
@@ -133,6 +135,31 @@ export function plankton(w){
  }
  dust(w.mobile?7800:18600);
  const swarm=dust(w.mobile?348:612,true);swarm.visible=false;
+ // Small copepods pause between short runs along the mineral plate.
+ // Sample the actual sheet before the GPU retires its static arrays.
+ const tracks=[],point=v();
+ function colonise(rows){
+   const r=rng(7812),g=swarm.geometry;
+   const base=g.attributes.position.count,count=w.mobile?48:96;
+   const xyz=new Float32Array((base+count)*3),attr=new Float32Array((base+count)*4);
+   xyz.set(g.attributes.position.array);attr.set(g.attributes.grain.array);
+   const axis=v();
+   for(let i=0;i<count;i++){
+     const {mesh,locate}=rows[i%rows.length];
+     const h=Math.floor(r()*mesh.userData.sheet.N),t=r(.19,6.06),radius=r(.31,.871);
+     const path=[];
+     for(let j=0;j<=8;j++){
+       const a=t+.004*j,b=radius+.003*Math.sin(j*.51+i);
+       locate(point,axis,{x:b*Math.cos(a),y:b*Math.sin(a)},h,a,b);
+       path.push(point.clone().addScaledVector(axis,.00042));
+     }
+     const phase=r();
+     attr.set([.86,1.2,phase,-r(.00058,.00106)],4*(base+i));
+     tracks.push({path,index:base+i,phase:phase*TAU,speed:r(.37,.96)});
+   }
+   g.setAttribute('position',new T.BufferAttribute(xyz,3).setUsage(T.DynamicDrawUsage));
+   g.setAttribute('grain',new T.BufferAttribute(attr,4));
+ }
  const N=w.mobile?2400:5300;
  const P=new T.BufferAttribute(new Float32Array(3*N),3).setUsage(T.DynamicDrawUsage);
  const D=new T.BufferAttribute(new Float32Array(4*N),4).setUsage(T.DynamicDrawUsage);
@@ -164,12 +191,25 @@ export function plankton(w){
  const shoal=v();let lastFlake=-1,bloomUntil=-1;
  function update(t,e,dt){
    swarm.visible=!!w.touring&&U.shotFocus.value<.39;
-   if(w.ambient&&burst(e)>.02&&U.day.value>.5){
+   if(swarm.visible&&tracks.length){
+     const xyz=swarm.geometry.attributes.position;
+     for(const {path,index,phase,speed} of tracks){
+       const a=e*speed+phase;
+       const u=4.+3.999*Math.sin(a+.263*Math.sin(a*3.7));
+       const k=u|0;
+       point.lerpVectors(path[k],path[k+1],smooth(.17,.83,u-k));
+       xyz.setXYZ(index,point.x,point.y,point.z);
+     }
+     xyz.clearUpdateRanges();xyz.addUpdateRange(tracks[0].index*3,tracks.length*3);xyz.needsUpdate=true;
+   }
+   const patch=planktonRun(e);
+   const food=Math.max(burst(e),smooth(1,5,patch)*smooth(22,17,patch));
+   if(w.ambient&&food>.02&&U.day.value>.5){
      const turn=Math.floor(e*7);
      if(lastFlake!==turn){
        lastFlake=turn;
        shoal.set(-2.18+.13*Math.sin(e),1.26+.08*Math.cos(e*1.28),1.81);
-       emit(shoal,e,Math.ceil(13*burst(e)),-.65,4.38,.38);bloomUntil=e+6.2;
+       emit(shoal,e,Math.ceil(13*food),-.65,4.38,.38);bloomUntil=e+6.2;
      }
    }
    const a=U.activeTouch.value;
@@ -178,5 +218,5 @@ export function plankton(w){
    if(dirty){P.needsUpdate=D.needsUpdate=true;dirty=false}
    g.setDrawRange(0,total);pts.visible=total>0&&(U.day.value<.99||e<bloomUntil);
  }
- return {emit,update,touch,history,get version(){return version},stop(){start=true},clear(){cur=total=0;bloomUntil=lastFlake=-1;U.activeTouch.value.w=0}};
+ return {colonise,emit,update,touch,history,get version(){return version},stop(){start=true},clear(){cur=total=0;bloomUntil=lastFlake=-1;U.activeTouch.value.w=0}};
 }

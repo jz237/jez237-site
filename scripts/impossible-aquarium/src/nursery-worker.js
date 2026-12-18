@@ -93,10 +93,21 @@ async function ledge(skip,revision,atlas){
 
 // Ship the shared typed arrays once. Renderer objects, material uniforms and
 // the fan's per-camera selection state belong to the rendering thread.
-self.onmessage=async({data:{mobile,stone,section,layout,revision,skip,beachRevision,atlas,atlasKey}})=>{
+self.onmessage=async({data:{mobile,stone,section,hits,layout,revision,skip,beachRevision,atlas,atlasKey}})=>{
  if(section==='tiles'){
+   const revision=typeof TILE_REV==='string'?TILE_REV:'';
+   if(!skip&&revision){
+     const saved=await restoreMesh('patterns');
+     if(saved?.revision===revision&&saved.rows?.length===5){
+       deliver({...saved,cached:true});self.close();return;
+     }
+   }
    const rows=[skeleton(),aragonite(),aragonite(true),grainMap(),lattice()].map(tile=>tile.image);
-   deliver({rows});self.close();return;
+   const data={rows,revision};
+   let sent=false;
+   const send=()=>{if(!sent){sent=true;deliver(data)}};
+   if(!skip&&revision)await storeMesh('patterns',data,send);
+   send();self.close();return;
  }
  if(section==='beach'){
    const {high,index,raw}=stone;
@@ -105,7 +116,9 @@ self.onmessage=async({data:{mobile,stone,section,layout,revision,skip,beachRevis
      position:new T.BufferAttribute(high.position,3),rounded:new T.BufferAttribute(high.rounded,3)}}:null;
    Object.assign(stone,stoneQueries(raw),surface,{geo:{index:{array:index}},display,
      sand:{geometry,material:{uniforms:{}}}});
-   const pieces=scatterGeometry({mobile:false},stone,layout);
+   let pieces;
+   try{pieces=scatterGeometry({mobile:false,hits},stone,layout)}
+   catch(e){if(!hits)throw e;self.postMessage(null);self.close();return}
    const data=packBeach(stone,pieces,beachRevision);
    let sent=false;
    const send=()=>{if(!sent){sent=true;deliver(data)}};

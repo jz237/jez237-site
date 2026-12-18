@@ -5,6 +5,26 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 
+export async function samples(){
+ const program=await build({stdin:{contents:`
+ import {decode,sediment} from './src/geology.js';
+ import {scatterGeometry} from './src/fragments.js';
+ import {erode} from './src/erosion.js';
+ import {lip} from './src/lip.js';
+ export async function run(){
+   const s=await decode(),{geometry,...surface}=sediment(s),trace=[];
+   Object.assign(s,surface,{display:lip(erode(s.geo)),sand:{geometry,material:{uniforms:{}}}});
+   scatterGeometry({mobile:false,trace},s,[]);
+   return new Float64Array(trace);
+ }`,resolveDir:process.cwd()},plugins:[{name:'rock',setup(b){
+   b.onLoad({filter:/geology[.]js$/},({path})=>({contents:read(path,'utf8')+'\nexport {decode};'}));
+ }}],alias:{three:'three/src/Three.Core.js'},bundle:true,write:false,format:'iife',globalName:'terrain',loader:{'.gz':'base64','.webp':'empty'}});
+ const terrain=Function('location',program.outputFiles[0].text+';return terrain;')({search:'',protocol:'file:'});
+ const table=await terrain.run();
+ if(!table.length||table.length%6)throw Error('Invalid hit table');
+ return gzipSync(Buffer.from(table.buffer),{level:8});
+}
+
 export function edges(){
  const b=gunzipSync(read('src/data/stone.gz')),n=b.readUInt32LE(0),m=b.readUInt32LE(4)*3;
  const offset=8+9*n;

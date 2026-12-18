@@ -299,6 +299,24 @@ export function terraces(w){
  const last=new Int8Array(n).fill(-1);
  const distances=new Float32Array(n);
  for(let i=0;i<n;i++)distances[i]=Math.hypot(matrix[16*i],matrix[16*i+1],matrix[16*i+2]);
+ // Coarse rejection only. Retain the same per-polyp screen and
+ // occlusion tests everywhere a block could possibly be visible.
+ for(const row of rows){
+   row.blocks=[];
+   const p=v(),box=new T.Box3(),sphere=new T.Sphere();
+   for(let start=row.start;start<row.end;start+=48){
+     box.makeEmpty();
+     const end=Math.min(row.end,start+48);
+     let rad=0;
+     for(let i=start;i<end;i++){
+       box.expandByPoint(p.fromArray(matrix,i*16+12));
+       rad=Math.max(rad,distances[i]);
+     }
+     box.getBoundingSphere(sphere);
+     row.blocks.push({start,end,p:sphere.center.clone(),radius:sphere.radius+2.24*rad,rad});
+   }
+ }
+ w.plankton?.colonise?.(rows);
  const cutoff=[1.097,3.296,10.86];
  function detail(cam,pixels,secondary,outside,bake){
    const keep=!cam.userData?.prime;
@@ -309,9 +327,15 @@ export function terraces(w){
        const sx=proj[0],sy=proj[5],ox=proj[8],oy=proj[9];
        const hx=Math.hypot(sx,1+Math.abs(ox)),hy=Math.hypot(sy,1+Math.abs(oy));
        const half=.5*pixels*(w.mobile?.731:w.U.low.value>.5?.797:1.);
-       for(const {mesh,start,end} of rows){
+       for(const {mesh,blocks} of rows){
           const s=mesh.geometry.boundingSphere;
           if(o.distanceTo(s.center)>s.radius+.00163*half||o.distanceToSquared(s.center)>5.76)continue;
+          for(const block of blocks){
+          const {start,end,p,radius,rad:maxSize}=block;
+          const a=p.x-o.x,b=p.y-o.y,c=p.z-o.z,d=-a*e[2]-b*e[6]-c*e[10];
+          if(d< -radius||d>maxSize*half*1.13+radius||
+             Math.abs(sx*(a*e[0]+b*e[4]+c*e[8])-ox*d)>d+hx*radius||
+             Math.abs(sy*(a*e[1]+b*e[5]+c*e[9])-oy*d)>d+hy*radius)continue;
           for(let i=start;i<end;i++){
              const j=i*16;
              const x=matrix[j+12]-o.x,y=matrix[j+13]-o.y,z=matrix[j+14]-o.z;
@@ -331,6 +355,7 @@ export function terraces(w){
                mesh.userData.sheet.feeding=true;
              }
              if(keep)last[i]=l;
+          }
           }
        }
     }

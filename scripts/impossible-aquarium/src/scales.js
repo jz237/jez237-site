@@ -51,7 +51,9 @@ void overlap(inout vec3 c,inout vec3 n,inout vec3 sheen,vec3 V,vec3 H,vec3 grain
  float wire=pow(sat(dot(n,H)),111.);
  float glass=pow(sat(dot(n,H)),22.);
  float intensity=.878+.208*seed+.037*slope+.039*grain.g;
- float edge=(.161*ridge-.222*split);
+ // Fine growth rings resolve into the scale, then fade before aliasing.
+ float rings=cos(43.*cap+2.7*grain.r+3.11*seed)*(1.-smoothstep(.025,.124,pixel));
+ float edge=(.161*ridge-.222*split)+.044*rings;
  c*=1.+(intensity-1.+edge)*coat;
  if(kind==2.){
    float cobalt=smoothstep(.063,.496,c.b-c.r);

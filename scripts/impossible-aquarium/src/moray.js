@@ -26,6 +26,11 @@ const vertex=common+lens+`
    float cheek=exp(-sq((p.x-.211)*30.)-sq((p.y-.047)*32.));
    float floorMask=1.-smoothstep(.016,.054,p.y);
    float neck=exp(-sq((p.x-.187)*25.));
+   // Pressure recedes down each cheek at a slightly different time.
+   float pulse=sin(phase-1.25+24.*(p.x-.19)+hand*.27);
+   q.z+=p.z*.048*neck*pulse*depth;
+   q.y-=.00234*floorMask*neck*pulse;
+   n.x+=.047*neck*floorMask*cos(phase-1.25+24.*(p.x-.19));
    float cheekRise=.0033*throat-.0017*open;
    q.z+=p.z*(cheek*(.161*throat-.057*open)+.108*neck*gill);
    q.x+=cheek*(.0028*open-.0019*throat);
@@ -52,7 +57,10 @@ const vertex=common+lens+`
    float reach=smoothstep(-.02,.225,p.x);
    float delay=time*.917-6.1*p.x;
    float scan=.5+.5*sin(.746*time);
-   float glance=.176*sin(.521*time)+.083*sin(1.07*time+.6)+.059*sin(time*1.92)*scan;
+   float investigate=smoothstep(.56,.96,sin(time*.314)+.24*sin(.564*time));
+   q.x+=.018*investigate*reach;
+   q.y+=.0037*investigate*reach*sin(time*2.03);
+   float glance=.088*investigate*sin(time*.898)+.176*sin(.521*time)+.083*sin(1.07*time+.6)+.059*sin(time*1.92)*scan;
    float yaw=glance*smoothstep(.018,.199,p.x);
    float nod=(.092*sin(.697*time+.51)+.043*open-.034*throat)*smoothstep(.07,.204,p.x);
    mat2 lift=mat2(cos(nod),sin(nod),-sin(nod),cos(nod));
@@ -128,7 +136,9 @@ const fragment=common+marine+`
    }else if(tissue==2.){
      c*=.69+.52*fleck.r;
    }else if(tissue==1.){
-     c*=.49+.54*grains.g;
+     float folds=cos(677.*p.x+179.*abs(p.z)+3.6*grains.b);
+     c*=.54+.54*grains.g+.104*folds;
+     n=normalize(n+vec3(.075*folds,0.,0.));
    }
    float ao=.084+.916*smoothstep(.012,.171,p.x);
    float lightWrap=.49+.51*smoothstep(-.88,.63,n.y+.204*n.z);
@@ -137,6 +147,7 @@ const fragment=common+marine+`
    float shine=pow(sat(dot(n,H)),73.)+.31*pow(1.-facing,3.);
    float key=(.21+day+.62*beam)*ao;
    lit+=vec3(.127,.181,.19)*shine*key;
+   if(tissue==1.||tissue==2.)lit+=vec3(.71,.58,.49)*key*(.33+.56*fleck.g)*pow(sat(dot(n,H)),114.);
    if(tissue==3.)lit+=vec3(.82,.971,1.)*key*(glimmer+pow(sat(dot(n,H)),154.));
    if(tissue==0.)lit+=vec3(.085,.089,.071)*key*pow(sat(dot(n,H)),18.)*(.12+grains.g);
    gl_FragColor=oceanColor(lit,P);
@@ -199,10 +210,10 @@ export function moray(w,brush){
      B.tube(t=>mouth(t,sign*.98).add(v(0,-side*.0013,-.0029*sign)),.00196,0xa76f5b,jaw,29,8);
      // Low, rounded teeth rather than a row of needle-like spikes.
      for(let j=0;j<11;j++){
-       const t=.223+j*.071;
+       const wear=Math.sin(j*17.39+sign*2.7+side*.91),t=.223+j*.071+.0092*wear;
        const p=mouth(t,sign);p.z*=.75;p.y-=side*(.0011+.00044*Math.sin(4*j));
        const radius=.00113+.00041*Math.cos(2.32*j);
-       B.oval(p,radius,.0012+.00074*t,radius,0xbfad8b,jaw,-side*.14,8);
+       B.oval(p,radius,.0012+.00074*t+.00027*wear,radius,0xbfad8b,jaw,-side*.14,8);
      }
    }
  }

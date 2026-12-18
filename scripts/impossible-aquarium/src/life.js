@@ -7,7 +7,7 @@ import {browsing} from './forage.js';
 import {perch} from './perch.js';
 import {aimAt,bedSite,rollAt,scoopAt,sit} from './scoop.js';
 import {propel} from './spine.js';
-import {slipstream,tide,clinic,burst} from './current.js';
+import {slipstream,tide,clinic,burst,planktonRun} from './current.js';
 import {attend,part} from './temperament.js';
 import {steer,travel} from './swimming.js';
 import {buildFish,fishBatch} from './fish.js';
@@ -476,6 +476,7 @@ export function residents(w){
    }
    let pairs=kind===0&&w.touring&&!snap?tracks?.nearby(e):null;
    const stride=(swimmers.length+31)>>5;
+   const patchTime=w.ambient&&(kind===4||kind===5||kind===0)?planktonRun(e):100;
    uniforms.finPhase.value=e*(kind===0?10.1:12.3);
    for(const f of swimmers){
      shoalPoint(f.target,f,t,e,group);
@@ -498,6 +499,18 @@ export function residents(w){
          const shade=smooth(2.78,.2,dx*dx+.79*dz*dz);
          nv.y-=.39*shade;nv.x+=.33*shade*dx;
          alarm=.54*shade;
+       }
+       if(patchTime<36){
+         const clock=patchTime-.39*p.x-.29*p.z-1.44*f.seed;
+         if(kind!==0){
+           const feed=gate(clock,2.,5.,17.,20.)*wU.day.value;
+           const nip=gate((clock+4*f.seed)%2.74,.1,.36,.42,1.03);
+           nv.y+=feed*(.26*nip-.049);
+           nv.z+=feed*(.15*nip-.04);
+         }
+         const escape=gate(clock,21.,21.31,21.68,23.76);
+         nv.x-=escape*.64;nv.y-=escape*.19;
+         alarm=Math.max(alarm,escape);
        }
        // The night beam sweeps past each animal at a different time.
        if(wU.diveLight.value.w>0&&kind!==8){
@@ -565,7 +578,7 @@ export function residents(w){
        // can brake a fish or shuffle it a short distance backwards.
        const along=heading.dot(nv)/Math.max(.032,nv.length());
        const reverse=smooth(.42,-.725,along)*smooth(.065,.246,nv.length());
-       nv.multiplyScalar(1.-reverse*.462);
+       nv.multiplyScalar(1.-reverse*(.421+.132*f.seed));
      }
      if(snap)f.vel.copy(nv);else {
        // A separation request is a steering cue. Both the rate of

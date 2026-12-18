@@ -57,8 +57,12 @@ export function clinic(e){
 }
 export function burst(e){return gate(e%173,51,56,69,78)}
 export function bedTime(e){return (e+21)%192}
+// A travelling plankton patch and a short escape cascade. Keep the
+// two clocks incommensurate with both daylight and the ordinary shoal.
+export function planktonRun(e){return (e+83)%1877}
 export function eventScore(key,e){
  // Score the upcoming visit, including time to turn into the shot.
+ if(key==='pass'||key==='blue')return 13*gate(planktonRun(e+12),0,3,20,27);
  if(key==='cleaner')return 6*gate(clinic(e+15),.1,3,16,20);
  if(key==='offering'||key==='pair')return 4*gate(bedTime(e+15),7,10,23,30);
  return 0;

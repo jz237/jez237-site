@@ -304,6 +304,10 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
  float light=pow(sat(dot(n,H)),46.);
  sheen=vec3(.39,.64,.748)*(light*(.149+.422*ridges)+(.053+.214*transmit)*vein*(.44+rim));
  sheen+=vec3(.142,.217,.272)*edge*rim;
+ // Small splits in the translucent web between supporting rays.
+ float nick=smoothstep(.855,.996,r)*smoothstep(.612,.87,membrane+.41*salt.r)*(1.-sat(vein));
+ alpha*=1.-.73*nick;
+ sheen*=1.-.68*nick;
  if(kind==10.)sheen*=.326;
  if(part==8.){
    float stitch=.031*filigree*sat(webbing);

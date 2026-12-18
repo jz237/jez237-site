@@ -64,8 +64,8 @@ export function plume(w,count){
  function spill(p,t){
    const low=rate*p.i,speed=.012,tail=1.-Math.exp(-6.134*t);
    const vortex=p.phase+t*3.416;
-   const x=speed*t+.0044*Math.sin(vortex)*tail;
-   const z=-.007*t+.0033*Math.cos(vortex)*tail;
+   const x=speed*(1.-1.67*w.U.surge.value)*t+.0044*Math.sin(vortex)*tail;
+   const z=(-.005+.0035*Math.sin(.68*w.U.time.value+p.org.x))*t+.0033*Math.cos(vortex)*tail;
    for(let j=0;j<rate;j++){
      const f=flecks[low+j];
      if(t>=f.age)continue;

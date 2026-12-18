@@ -1,5 +1,5 @@
 import {params,rng,v,up,clamp,smooth,damp} from './base.js';
-import {eventScore,clinic} from './current.js';
+import {eventScore,clinic,planktonRun} from './current.js';
 import {stations,closeUp} from './closeups.js';
 import {studies,study} from './fieldwork.js';
 import {frame} from './film.js';
@@ -116,6 +116,7 @@ export function wonders(app,id,first=null){
      const time=clinic(arrival);
      return time>32&&time<105&&phase>280&&phase<396?5:-2;
    }
+   if(key==='shoal'&&planktonRun(arrival+12)<24)return 14;
    if(key==='shoal')return arrival%173>=29&&arrival%173<60?10:-4;
    if(key==='release')return arrival%443>=173&&arrival%443<=242?10:-4;
    if(Object.hasOwn(studies,key)&&arrival<90)return -1;

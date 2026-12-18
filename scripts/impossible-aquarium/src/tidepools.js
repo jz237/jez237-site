@@ -66,7 +66,10 @@ void main(){
     q.z+=t*t*4.5*sin(beat+.8*t);q.y+=2.1*t*sin(.76*beat+t);
   }else if(part==6.){
     if(motion.w!=0.){
-      float pick=beat*13.+position.x*2.21+.6*motion.w;
+      float search=smoothstep(-.31,.64,sin(.72*beat+motion.w));
+      float pick=beat*13.+position.x*2.21+.6*motion.w+.87*search;
+      q.x+=.13*flex*search;
+      q.z-=.09*motion.w*flex*search;
       q.xyz+=flex*vec3(.19*cos(pick),.30*sin(pick),motion.w*.14*sin(pick+1.7));
     }else{
     q.z+=.32*flex*sin(beat*7.+position.x*1.81);

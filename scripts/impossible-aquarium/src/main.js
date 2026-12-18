@@ -66,7 +66,10 @@ async function boot(){
  w.prepare(true);mark('shaders');
  let colonies;
  let buildSettlers=settlersCache(w);
- const stone=geology(w,data=>{mark('decoded');colonies=Promise.resolve(startColony(w,data)).then(m=>{mark('colonies');return m})},tiles);
+ const stone=geology(w,data=>{mark('decoded');
+   if(!w.mobile&&typeof HIT_TABLE==='string'&&HIT_TABLE&&!navigator.connection?.saveData&&!params.has('procedural'))
+     buildSettlers.begin(data,s=>buildBeach(s,reservations({reef:s,mobile:false}),true));
+   colonies=Promise.resolve(startColony(w,data)).then(m=>{mark('colonies');return m})},tiles);
  // Start work on the first visible surfaces as soon as rock data
  // arrives. The pilot and the den are independent of that first pass.
  const later=Promise.all([unpackDen(),passages(),reefLife()]);
@@ -445,7 +448,7 @@ async function boot(){
      // Resizing invalidates the canvas. Use the last completed frame's
      // timings to choose the next size, then draw into it before presenting.
      performanceTest(now,ms);
-     w.canWarm=headroom(ms,Math.max(0,performance.now()-now));
+     w.canWarm=headroom(ms,Math.max(0,performance.now()-now))&&now>=uploadAfter;
      w.stream();
      app.e+=dt;
      if(app.mode==='play'){
@@ -471,6 +474,7 @@ async function boot(){
  function inspect(x,a,f=45,k=0,iris=0,yaw=0,shift=0){
    seek(k);restore=cameraPose(x,a,f,0,iris,shift);app.pose=restore;w.view(restore);updateDetail(U.film.value,app.e);w.encounters.update(U.film.value,app.e,0,true,true);w.render();
  }
+ let uploadAfter=0;
  function ready(){
    $('layer').removeAttribute('inert');
    document.body.dataset.ready='yes';
@@ -482,10 +486,10 @@ async function boot(){
    }
    $('firstLight').remove();
    previousPrograms=renderer.info.programs.length;
-   last=performance.now();statTime=last;ui.update(last,true);
+   last=performance.now();statTime=last;uploadAfter=last+(directTour?1350:0);ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.64.0';
+ const VERSION='1.65.0';
  mark('engine');window.reef={milestones,app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -641,7 +645,21 @@ async function boot(){
      render(1/60,false,k===3||tour&&k%2===1);
      if(tour&&k%4===3)await breathe();
    }
-   await presented;await w.settled();w.render();
+   await presented;
+   // Submit the last full-resolution pass before waiting on its fence.
+   // Give the compositor a refresh between live shadow updates.
+   w.render();
+   await w.settled();
+   if(tour&&!document.hidden){
+     for(let i=0;i<2;i++){
+       await new Promise(done=>{
+         const id=requestAnimationFrame(()=>{clearTimeout(timer);done()});
+         const timer=setTimeout(()=>{cancelAnimationFrame(id);done()},80);
+       });
+       app.e+=1/60;render(1/60,false,true);
+     }
+     await w.settled();
+   }
    previousPrograms=renderer.info.programs.length;
  }
  if(params.has('debug'))$('diagnostics').hidden=false;

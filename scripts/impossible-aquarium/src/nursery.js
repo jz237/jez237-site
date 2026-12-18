@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {inflate} from './unpack.js';
 import {v,up} from './base.js';
 import plots from './data/layout.json';
 import {receiveModels} from './fish.js';
@@ -152,16 +153,17 @@ export async function ledgeModels(){
 }
 // The close-up shell builder needs both the original triangles and the
 // rounded surface for its ray tests. Clone only the arrays it samples.
-export async function buildBeach(reef,occupied){
+export async function buildBeach(reef,occupied,samples=false){
  if(typeof REEF_WORKER!=='string'||!globalThis.Worker||
     navigator.hardwareConcurrency<6||(navigator.deviceMemory??8)<4)return null;
  const url=workerSource();
  try{
    const {pos,normals,ao,geo,raw,display}=reef;
-   const high=display.nearIndex&&{nearIndex:display.nearIndex.array,
+   const hits=samples?new Float64Array(await inflate(HIT_TABLE)):null;
+   const high=!samples&&display.nearIndex&&{nearIndex:display.nearIndex.array,
      position:display.attributes.position.array,rounded:display.attributes.rounded.array};
-   return await task(url)({section:'beach',layout:occupied,beachRevision:BEACH_REV,
-     stone:{pos,normals,ao,raw,index:geo.index.array,high}});
+   return await task(url)({section:'beach',hits,layout:occupied,beachRevision:BEACH_REV,
+     stone:{pos,normals,ao,raw,index:samples?null:geo.index.array,high}});
  }catch{return null}finally{URL.revokeObjectURL(url)}
 }
 function anchorSamples(layout,stone){

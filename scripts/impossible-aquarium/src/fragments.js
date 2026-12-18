@@ -19,7 +19,8 @@ function unpack(rows){
 export function settlersCache(w){
  const key=w.mobile?'settlers-small':'settlers';
  const result=restoreMesh(key);
- return async (occupied,background)=>{
+ let early;
+ const load=async(occupied,background)=>{
    const cached=await result;
    if(cached?.contacts&&cached.revision===BEACH_REV&&cached.rows?.length){
      try{
@@ -29,7 +30,7 @@ export function settlersCache(w){
        return pieces;
      }catch{/* fall through to deterministic construction */}
    }
-   const prepared=await background?.(w.reef,occupied);
+   const prepared=await early||await background?.(w.reef,occupied);
    if(prepared?.rows?.length){
      w.settlerWorker=true;
      const {rows,contacts}=prepared;
@@ -40,6 +41,10 @@ export function settlersCache(w){
    if(typeof BEACH_REV!=='undefined')storeMesh(key,packBeach(w.reef,pieces,BEACH_REV));
    return pieces;
  };
+ load.begin=(stone,background)=>{
+   early=result.then(cached=>cached?.revision===BEACH_REV&&cached.rows?.length?null:background(stone)).catch(()=>null);
+ };
+ return load;
 }
 export function packBeach(stone,pieces,revision){
  const rows=pieces.map(([name,g])=>({name,attributes:Object.fromEntries(Object.entries(g.attributes).map(([k,a])=>[k,a.array])),near:g.nearIndex.array,far:g.farIndex.array,bounds:g.boundingSphere}));
@@ -61,7 +66,15 @@ export function scatterGeometry(engine,stone,occupied=engine.plants?.items){
  }
  const shellPaint=[0xf6ddab,0xffe8c9,0x90654c,0xbd957e,0x836453,0xf1c795,0xceb19f].map(col);
  const polypPaint=[0xdd5e35,0x819250,0xeca35e,0xe26474,0x8a4576,0xb9572d,0xcb3938,0x285c5b].map(col);
- const lay=beach(stone,engine.mobile),settle=footholds(stone);
+ const lay=beach(stone,engine.mobile);
+ // The baked list contains only ray hits, never approximated meshes.
+ const hits=engine.hits,settle=hits?null:footholds(stone);
+ let cursor=0;
+ function nextHit(){
+   const i=cursor;cursor+=6;
+   if(cursor>hits.length)throw Error('Incomplete surface samples');
+   return Number.isNaN(hits[i])?null:{p:v().fromArray(hits,i),n:v().fromArray(hits,i+3)};
+ }
  const deep=[[-.24,.53,0],[.17,.924,0],[.58,1.02,0],[.828,.957,0],[.962,.887,.69],[1,.817,1],[.996,.74,.83],[.934,.641,.37],[.71,.564,.06],[.49,.36,0],[.421,.0,0]];
  const short=[[-.29,.61,0],[.371,.963,0],[.792,.971,.0],[.961,.896,.63],[1,.738,1],[.961,.589,.53],[.741,.474,.04],[.52,.0,0]];
  const bag=[[-.28,.49,0],[.297,.894,0],[.598,1,0],[.848,.79,.07],[.934,.338,.36],[1,.271,.82],[.97,.167,.38],[.88,.0,0]];
@@ -162,7 +175,12 @@ export function scatterGeometry(engine,stone,occupied=engine.plants?.items){
      const lobe=type===0||type===3;
      const h=s*(lobe?R(.9,2.71):R(1.04,2.9));
      if(garden<.192||crevice)continue;
-     const spot=settle(pt,n,Math.min(.04,.013+h*.61),true);
+     const spot=hits?nextHit():settle(pt,n,Math.min(.04,.013+h*.61),true);
+     if(engine.trace){
+       if(spot)engine.trace.push(spot.p.x,spot.p.y,spot.p.z,spot.n.x,spot.n.y,spot.n.z);
+       else engine.trace.push(NaN,0,0,0,0,0);
+       continue;
+     }
      if(!spot)continue;
      let width=s*(lobe?(detailed?.81:.964):.734);
      const rad=spot.p.clone().addScaledVector(spot.n,h);
@@ -186,6 +204,8 @@ export function scatterGeometry(engine,stone,occupied=engine.plants?.items){
      vase(spot.p,spot.n,width,h,c,detailed,j*.163+k*.51,lobe&&!detailed);
    }
  }
+ if(engine.trace)return;
+ if(hits&&cursor!==hits.length)throw Error('Mismatched surface samples');
  // Tiny secondary colonies live on the cemented lip rather than the
  // mobile sand. Anchor each family directly to the lower shell mesh.
  const lower=stone.sand.geometry.attributes,S=rng(8821),bank=[];

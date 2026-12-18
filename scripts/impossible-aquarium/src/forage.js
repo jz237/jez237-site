@@ -153,7 +153,8 @@ export function browsing(w,f,route){
    const roll=.113*Math.sin(e*1.414)+.039*Math.sin(4.527*e)+.071*flick;
    q.setFromEuler(angle.set(roll,Math.atan2(-heading.z,heading.x),Math.asin(heading.y),'YZX'));
    const settle=(probe?.054:.042)+.017*Math.sin(e*2.104)+.009*Math.cos(e*3.689);
-   const reverse=settle*(1.-bite)+retract*.013+(1.-dart)*bite*.009+.094*alarm;
+   const hesitate=gate(z,-1.18,-.91,-.756,-.442)*smooth(.12,.83,Math.sin(3.13*seed));
+   const reverse=(settle+.0092*hesitate)*(1.-bite)+retract*.013+(1.-dart)*bite*.009+.094*alarm;
    const sway=.008*Math.sin(e*3.349)*drift+flick*(probe?.0036:.0127);
    target.addScaledVector(axis,reverse).addScaledVector(across,sway).addScaledVector(high,.006*Math.sin(e*2.41)*drift+.004*pull);
    // Invert the animation of the midline between the two lip rims.

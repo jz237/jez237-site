@@ -100,6 +100,9 @@ uniform vec2 eyeSize;
 varying vec4 A;
 varying vec3 P,N;
 varying float wave;
+vec3 strand(float h,float f){
+ return vec3(h*(.0249+.0132*sin(5.26*f)+.0321*f),-.0088-.166*f+.007*sin(4.721*f),.00317*h+.0111*sin(5.46*f+h)*f);
+}
 void main(){
  A=mark;
  vec3 p=position,n=normal;
@@ -114,8 +117,16 @@ void main(){
    p-=n*widen;
    wave=radius/(radius+widen);
    float f=mark.y;
+   float hand=mark.w,catchPhase=0.;
+   // Transport a capture along the same curved, contracting filament.
+   if(mark.z>6.5){
+     catchPhase=mod(.321*t+hand*1.2-1.54*f+.43,6.283185);
+     float dest=f*(1.-smoothstep(1.25,2.09,catchPhase));
+     p+=strand(hand,dest)-strand(hand,f);
+     p+=smoothstep(2.09,2.36,catchPhase)*(vec3(0.,-.031,0.)-strand(hand,0.));
+     f=dest;
+   }
    float now=t*.711-5.81*f;
-   float hand=mark.w;
    // The distal ends experience the current seconds after the roots.
    p.x+=f*(.036*sin(now*.661+hand*.61)+.013*sin(1.35*now-3.6*f));
    p.z+=f*(.027*cos(now*.752+hand*1.538)+.013*sin(.94*now+6.95*f));
@@ -124,10 +135,10 @@ void main(){
    p.y+=.046*f*retract;
    p.x-=hand*.017*f*retract;
    if(mark.z>6.5){
-     float catchPhase=mod(.321*t+hand*1.2-1.54*f+.43,6.283185);
+
      float glide=1.-smoothstep(.03,1.19,catchPhase);
      p+=glide*vec3(.031*hand+.002*sin(13.*t),-.011+.003*cos(9.*t),.008*sin(t*3.71));
-     wave=smoothstep(.0,.31,catchPhase)*(1.-smoothstep(1.84,2.14,catchPhase));
+     wave*=smoothstep(.0,.31,catchPhase)*(1.-smoothstep(2.31,2.44,catchPhase));
    }
    p.x+=pivot.w*.00327*sin(1.831*now+f*17.+hand);
    p.z+=pivot.w*pivot.w*.00431*cos(now*.83+hand+3.*f);
@@ -220,7 +231,7 @@ void main(){
    c=vec3(.133,.206,.254)*(.49+.41*beat)+light*level*(1.66*spectrum*spectrum+vec3(.214,.247,.281));
    opacity=stroke*(.139+.63*beat)*fibres*(.81+.23*grit.z);
  }else if(A.z<4.5){
-   float fold=.5+.5*cos(26.*A.x+4.*A.y+sin(6.*A.y+time*.76));
+   float fold=.5+.5*cos(26.*A.x+4.*A.y+sin(6.*A.y+time*.76)+.54*sin(time*1.43-17.*A.y));
    c=mix(vec3(.189,.093,.066),vec3(.729,.602,.476),.17+.47*edge+.13*grit.y);
    opacity=(A.z<3.5?.038:.076)+.089*edge+.044*fold+.028*grit.z;
  }else{

@@ -114,7 +114,7 @@ export const feedingVertex=common+lens+/*glsl*/`
      p.y*=1.-.147*gather;
    }
    if(f==2.||f==3.){
-     gather=.081*tension+.197*(1.-day)+.618*smoothstep(.147,.651,stir);
+     gather=.081*tension+.197*(1.-day)+.618*smoothstep(.147,.651,stir)+.16*feeding*appetite;
      p.xz*=1.-.423*gather;
      p.y*=1.-.399*gather;
      if(part==2.){

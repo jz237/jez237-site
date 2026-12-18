@@ -238,6 +238,8 @@ void main(){
    // Eroded corallite pits, down to a fraction of a millimetre.
    vec3 fleck=texture2D(stone,vec2(P.x+.69*P.y,P.z-.452*P.y)*27.41).rgb-.5;
    float micro=1.-smoothstep(.078,.29,length(P-cameraPosition));
+   float filmGrowth=smoothstep(.566,.731,mid.g*.72+fine.r*.28)*smoothstep(.42,.67,pore.a);
+   c*=mix(vec3(1.),vec3(.68,1.024,.76),filmGrowth*micro);
    c*=1.+micro*(.29*fleck.g+.19*fleck.r-.26*peak((pore.r-.171)*12.));
    n=normalize(n+grit*stipple+.15*vec3(fine.gr-.5,grains)+.22*micro*fleck);
    ao=side?.613+.366*smoothstep(.07,.41,h):.433+.53*age;
