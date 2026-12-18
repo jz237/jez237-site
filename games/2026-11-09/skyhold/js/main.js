@@ -1,9 +1,9 @@
 import {createPractice, advancePractice} from './practice.js?v=belt-rescue-2';
 // Skyhold 2026 — game flow, menus, HUD (with the scanner strip), commentary, demo director and the frame loop.
-import { VERSION, SECTORS, STEP, F, C, H, BOSSES, UPGRADES, UP_KEYS, UP_COST, MEDALS, parTime, TYPICAL_UP, START_LIVES, DIFFICULTY, POWERUPS, LIVERIES, CP_NAMES, WAVES, ENEMY, SHIPS, SHIP_KEYS, RIVALS, MASTERY, mastLevel, SPECIALS, SKIM } from './config.js?v=26';
+import { VERSION, SECTORS, STEP, F, C, H, BOSSES, UPGRADES, UP_KEYS, UP_COST, MEDALS, parTime, TYPICAL_UP, START_LIVES, DIFFICULTY, POWERUPS, LIVERIES, CP_NAMES, WAVES, ENEMY, SHIPS, SHIP_KEYS, RIVALS, MASTERY, mastLevel, SPECIALS } from './config.js?v=26';
 import { makeWorld, step, stepGuest, drainEvents, wd, wp, settlersLeft, nodePos, CHAIN_T, chainMult, beamRange } from './sim.js?v=belt-rescue-2';
 import { Autopilot } from './ai.js?v=belt-rescue-2';
-import { Renderer, pickQuality, CALM, LOOKS, PW, PH } from './render.js?v=enemy-log-1';
+import { Renderer, pickQuality, CALM, LOOKS, PW, PH } from './render.js?v=belt-rescue-2';
 import { Audio } from './audio.js?v=26';
 import { Input } from './input.js?v=26';
 import { Scores, NO_POST } from './scores.js?v=world-save-1';
@@ -18,7 +18,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const SKEY = 'sh.settings.v1';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touchFirst = matchMedia('(pointer:coarse)').matches;
-const settings = { codex: 'met', music: 50, sfx: 90, voice: 100, talk: 'on', flash: reduceMotion ? 'reduced' : 'full', shake: '1', rumble: 'on', touch: 'auto', quality: 'auto', netRoute: '0', diff: 'normal', livery: 'sky', assist: touchFirst ? 'light' : 'off', scanner: 'on', retro: 'on', cab: 'on', camera: 'side', layers: 'on', cine: 'on', aiWorld: '0', aiWave: '0', aiFeat: 'all', autofire: 'auto', ship: 'warden', netMode: 'coop' };
+const settings = { music: 50, sfx: 90, voice: 100, talk: 'on', flash: reduceMotion ? 'reduced' : 'full', shake: '1', rumble: 'on', touch: 'auto', quality: 'auto', netRoute: '0', diff: 'normal', livery: 'sky', assist: touchFirst ? 'light' : 'off', scanner: 'on', retro: 'on', cab: 'on', camera: 'side', layers: 'on', cine: 'on', aiWorld: '0', aiWave: '0', aiFeat: 'all', autofire: 'auto', ship: 'warden', netMode: 'coop' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch { /* defaults */ }
 const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch { /* private mode */ } };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
@@ -68,7 +68,7 @@ function say(name, o = {}) {
 function rumble(strong, weak, ms) { if (settings.rumble === 'off' || G.mode === 'demo' || G.mode === 'playthrough' || G.mode === 'title') return; I.rumble(strong, weak, ms); }
 
 // ------------------------------------------------------------------ screens
-const SCREENS = ['title', 'codex', 'aiwatch', 'sectors', 'upgrades', 'results', 'scores', 'medals', 'options', 'help', 'online', 'pause', 'practice-coach'];
+const SCREENS = ['title', 'aiwatch', 'sectors', 'upgrades', 'results', 'scores', 'medals', 'options', 'help', 'online', 'pause', 'practice-coach'];
 function show(id, push = true) {
   if (push && G.screen && G.screen !== id) G.back.push(G.screen);
   for (const s of SCREENS) $(s).classList.toggle('hidden', s !== id);
@@ -84,7 +84,7 @@ let selEl = null;
 function setSel(el) { if (selEl) selEl.classList.remove('sel'); selEl = el; if (el) el.classList.add('sel'); }
 function navigate(dir) {
   if (!G.screen) return;
-  const items = [...$(G.screen).querySelectorAll('.mbtn:not(.hidden):not([disabled]), .sec:not([disabled]), .upg, .seg button, [data-tab], [data-hd], .gs, .en, .jbtn')].filter((e) => e.offsetParent);
+  const items = [...$(G.screen).querySelectorAll('.mbtn:not(.hidden):not([disabled]), .sec:not([disabled]), .upg, .seg button, [data-tab], [data-hd]')].filter((e) => e.offsetParent);
   if (!items.length) return;
   let i = items.indexOf(selEl);
   if (i < 0) i = 0; else {
@@ -188,9 +188,9 @@ function beginSector(s, cp = 0, nova = null) {
 const AI_SHOP = ['rapid', 'deflector', 'rack', 'reach', 'rapid', 'tractor', 'thrust', 'deflector', 'rapid', 'rack', 'reach', 'thrust', 'tractor'];
 // AI PLAYTHROUGH from any world and wave (the menu's picker, or ?sector= / ?wave=); a later start gets the upgrades a
 // pilot would typically have by then, and the autopilot plays on through every world after it
-function startPlaythrough(s = +params.get('sector') || 0, cp = 0, featured = settings.aiFeat) {
+function startPlaythrough(s = +params.get('sector') || 0, cp = 0) {
   s = Math.max(0, Math.min(4, s | 0)); cp = Math.max(0, Math.min(4, cp | 0));
-  const feat = MACHINES[featured] ? featured : null;
+  const feat = MACHINES[settings.aiFeat] ? settings.aiFeat : null;
   G.run = { score: 0, lives: START_LIVES + 2, up: s ? { ...TYPICAL_UP[s] } : {}, salvage: 0, start: s, newMedals: [], ai: true, tries: 0, continues: 0, feat };
   beginSector(s, cp);
   caption(feat ? `AI PLAYTHROUGH · FEATURING ${MACHINES[feat][0]}: ${MACHINES[feat][1]} PRESS ESC OR PAUSE TO STOP` : `AI PLAYTHROUGH FROM WORLD ${s + 1}${cp ? ' · ' + (cp === 4 ? 'THE CARRIER' : 'WAVE ' + (cp + 1)) : ''}. PRESS ESC OR PAUSE TO STOP`, 7);
@@ -603,7 +603,6 @@ function handleEvents(list, W, live) {
         A.play('alarm', { vol: 0.8, gap: 0 }); snd('bossroar', e, { vol: 1, delay: 0.6, gap: 0 });
         A.playMusic('boss', 1);
         R.flashScreen(0.25, 0xff7a4a); R.addTrauma(0.4 * S); R.shock(e.x, e.y, 1.8);
-        if (live && !G.ai && G.mode !== 'demo' && G.mode !== 'playthrough' && G.mode !== 'practice') markSeen('boss:' + e.key);
         if (live) { banner('WARNING', `${BOSSES[e.key].name} IS ARRIVING`, 2.8); say('boss', { key: true, delay: 0.8 }); rumble(0.8, 0.6, 600); if (G.mode === 'demo') { R.frameShot([[e.x, e.y]], 2.4); slowmo(0.6, 1.2); } }
         break;
       }
@@ -954,9 +953,6 @@ function act(a) {
     case 'medals': buildMedals(); show('medals'); break;
     case 'options': buildLiveries(); buildShips(); show('options'); syncSegs(); break;
     case 'help': show('help'); break;
-    case 'jump-ships': case 'jump-enemy': { const el = $(a === 'jump-ships' ? 'hangar' : 'bestiary'); el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); setSel(el.querySelector('.gs, .en')); A.play('uimove', { gap: 0 }); break; }
-    case 'cx-watch': watchCodex(); break;
-    case 'cx-all': settings.codex = 'all'; saveSettings(); applySettings(); syncSegs(); A.play('uiok', { gap: 0 }); fillCodex(); break;
     case 'back': A.play('uiback', { gap: 0 }); goBack(); break;
     case 'net-quick': NET.quick({ ini: HS.initials() }, settings.netMode === 'rivals' ? QUICK_R : QUICK); break;
     case 'net-host': { const code = randomCode(4); $('room-code').textContent = code; $('room-wrap').classList.remove('hidden'); NET.connect(ROOM + (settings.netMode === 'rivals' ? 'R' : '') + code, 'host', { ini: HS.initials() }); break; }
@@ -978,12 +974,10 @@ function act(a) {
   }
 }
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act], [data-up], [data-sector], [data-tab], [data-hd], [data-pick], [data-codex], .seg button');
+  const t = e.target.closest('[data-act], [data-up], [data-sector], [data-tab], [data-hd], .seg button');
   if (!t) return;
   A.unlock();
   if (t.dataset.act) act(t.dataset.act);
-  else if (t.dataset.pick) pickShip(t.dataset.pick);
-  else if (t.dataset.codex) openCodex(t.dataset.codex);
   else if (t.dataset.up) buy(t.dataset.up);
   else if (t.dataset.sector !== undefined) { if (!t.hasAttribute('disabled')) { A.play('uiok', { gap: 0 }); startCampaign(+t.dataset.sector); } }
   else if (t.dataset.tab) renderScores(t.dataset.tab === 'deep' ? 'endless' : t.dataset.tab);
@@ -1022,81 +1016,48 @@ function buildShips() {
 }
 // ------------------------------------------------------------------ the title screen's gunships and enemy
 // Every gunship and its name, each drawn with its real model in the pilot's livery (drawn again only when the livery
-// changes). A click picks that ship; a locked one says how many medals it needs. Under them THE ENEMY, a log of what the
-// pilot has met: every machine and carrier, drawn once, a few at a time after the title shows; one not met yet in a
-// game of the pilot's own is a silhouette called ??? (the MET / ALL switch shows them all). A click opens its card
-// (openCodex). Right of the title card, or inside it when narrow, where two links at the top of the card jump down to it.
+// changes); locked ships are dimmed with the medals they need. Under them THE ENEMY: every machine and every carrier by
+// name, drawn once, a few at a time after the title shows. Right of the title card, or inside it when narrow.
 const HANGAR = { livery: '', enemy: null, narrow: matchMedia('(max-width: 739px)') };
-// the machines in about the order a campaign brings them (names as the NEW MACHINE card gives them); a mine or a
-// meteor is not a machine of its own, and skimmer flocks are listed only while the director keeps any (SKIM.near)
-const ROSTER = ['lifter', 'husk', 'sower', 'hive', 'stinger', 'prowler', 'skimmer', 'whirler', 'coil', 'spark', 'scorcher', 'maw'].filter((k) => k !== 'skimmer' || SKIM.near.some((n) => n > 0));
+// the machines in about the order a campaign brings them (names as the NEW MACHINE card gives them, the description
+// as a tooltip); a mine or a meteor is not a machine of its own
+const ROSTER = ['lifter', 'husk', 'sower', 'hive', 'stinger', 'prowler', 'whirler', 'coil', 'spark', 'scorcher', 'maw'];
 const ROSTER_NAME = { skimmer: 'SKIMMER', whirler: 'WHIRLER' };
-const machineName = (k) => ROSTER_NAME[k] || MACHINES[k][0];
-const shipOpen = (k) => UNLOCK_ALL || medals.size >= SHIPS[k].medals;
-// met in a game of your own: a machine once its NEW MACHINE card has shown, a carrier once it has arrived (or its
-// world has been cleared, for saves from before the log)
-const metMachine = (k) => seenM.has(k);
-const metCarrier = (i) => seenM.has('boss:' + SECTORS[i].boss) || i < reach || Object.keys(best).some((q) => q === 's' + i || q.endsWith(':s' + i));
-const showAll = () => UNLOCK_ALL || settings.codex === 'all';
 function placeHangar() {
-  const h = $('title-side'), title = $('title'), card = title.querySelector('.card'), narrow = HANGAR.narrow.matches;
-  card.classList.toggle('narrow', narrow);
-  if (narrow) { if (h.parentElement !== card) card.insertBefore(h, card.querySelector('.foot')); }
+  const h = $('title-side'), title = $('title'), card = title.querySelector('.card');
+  if (HANGAR.narrow.matches) { if (h.parentElement !== card) card.insertBefore(h, card.querySelector('.foot')); }
   else if (h.parentElement !== title) title.appendChild(h);
 }
 const putPic = (c, img) => c.getContext('2d', { willReadFrequently: true }).putImageData(img, 0, 0);
 function buildEnemy() {
-  $('en-machines').innerHTML = ROSTER.map((k) => `<button class="en" data-codex="m:${k}"><canvas width="${PW}" height="${PH}"></canvas><b></b></button>`).join('');
-  $('en-carriers').innerHTML = SECTORS.map((s, i) => `<button class="en" data-codex="c:${i}"><canvas width="${PW}" height="${PH}"></canvas><b></b><small>WORLD ${i + 1}</small></button>`).join('');
+  const esc = (t) => t.replace(/"/g, '&quot;');
+  $('en-count').textContent = `${ROSTER.length} MACHINES · ${SECTORS.length} CARRIERS`;
+  $('en-machines').innerHTML = ROSTER.map((k) => `<div class="en" data-type="${k}" title="${esc(MACHINES[k][1])}"><canvas width="${PW}" height="${PH}"></canvas><b>${ROSTER_NAME[k] || MACHINES[k][0]}</b></div>`).join('');
+  $('en-carriers').innerHTML = SECTORS.map((s, i) => `<div class="en" data-boss="${s.boss}" title="${esc(s.name)}"><canvas width="${PW}" height="${PH}"></canvas><b>${BOSSES[s.boss].name}</b><small>WORLD ${i + 1}</small></div>`).join('');
   // one picture a step, so the title keeps drawing while they come in (and none while a game is on)
   HANGAR.enemy = (async () => {
-    const jobs = [...[...$('en-machines').children].map((el) => [el, () => R.machinePictures([el.dataset.codex.slice(2)])[0]]),
-      ...[...$('en-carriers').children].map((el) => [el, () => R.carrierPictures([SECTORS[+el.dataset.codex.slice(2)].boss])[0]])];
+    const jobs = [...[...$('en-machines').children].map((el) => [el, () => R.machinePictures([el.dataset.type])[0]]),
+      ...[...$('en-carriers').children].map((el) => [el, () => R.carrierPictures([el.dataset.boss])[0]])];
     for (const [el, pic] of jobs) {
       do await new Promise((res) => setTimeout(res, G.state === 'title' ? 0 : 400)); while (G.state !== 'title');
-      try { putPic(el.querySelector('canvas'), pic()); } catch (e) { console.warn('enemy picture', el.dataset.codex, e); }
+      try { putPic(el.querySelector('canvas'), pic()); } catch (e) { console.warn('enemy picture', el.dataset.type || el.dataset.boss, e); }
     }
   })();
-}
-// names, silhouettes and the count, from what has been met so far
-function syncEnemy() {
-  const all = showAll();
-  let mm = 0, cm = 0;
-  for (const el of $('en-machines').children) {
-    const k = el.dataset.codex.slice(2), met = metMachine(k), open = met || all;
-    mm += met ? 1 : 0;
-    el.classList.toggle('unmet', !open);
-    el.querySelector('b').textContent = open ? machineName(k) : '???';
-    el.title = open ? MACHINES[k][1] : 'Not met yet';
-  }
-  for (const el of $('en-carriers').children) {
-    const i = +el.dataset.codex.slice(2), met = metCarrier(i), open = met || all;
-    cm += met ? 1 : 0;
-    el.classList.toggle('unmet', !open);
-    el.querySelector('b').textContent = open ? BOSSES[SECTORS[i].boss].name : '???';
-    el.title = open ? SECTORS[i].name : 'Not met yet';
-  }
-  const done = UNLOCK_ALL || (mm === ROSTER.length && cm === SECTORS.length);
-  $('en-count').textContent = done ? `${ROSTER.length} MACHINES · ${SECTORS.length} CARRIERS` : `MET ${mm} OF ${ROSTER.length} MACHINES · ${cm} OF ${SECTORS.length} CARRIERS`;
-  $('en-show').classList.toggle('hidden', done);
 }
 HANGAR.narrow.addEventListener('change', placeHangar);
 function syncHangar() {
   placeHangar();
-  const grid = $('gs-grid'), esc = (t) => t.replace(/"/g, '&quot;');
-  if (!grid.children.length) grid.innerHTML = SHIP_KEYS.map((k) => `<button class="gs" data-pick="${k}" title="${esc(SHIPS[k].desc)}"><canvas width="${PW}" height="${PH}"></canvas><i class="hidden">🔒 <span>${SHIPS[k].medals}</span><em> MEDALS</em></i><b>${SHIPS[k].name}</b><small>${SHIPS[k].role}</small></button>`).join('');
+  const grid = $('gs-grid');
+  if (!grid.children.length) grid.innerHTML = SHIP_KEYS.map((k) => `<div class="gs" data-ship="${k}"><canvas width="${PW}" height="${PH}"></canvas><i class="hidden">🔒 <span>${SHIPS[k].medals}</span><em> MEDALS</em></i><b>${SHIPS[k].name}</b><small>${SHIPS[k].role}</small></div>`).join('');
   let open = 0;
-  const mine = shipOf(settings.ship);
   for (const el of grid.children) {
-    const ok = shipOpen(el.dataset.pick);
+    const s = SHIPS[el.dataset.ship], ok = UNLOCK_ALL || medals.size >= s.medals;
     open += ok ? 1 : 0;
     el.classList.toggle('locked', !ok);
-    el.classList.toggle('on', el.dataset.pick === mine);
     el.querySelector('i').classList.toggle('hidden', ok);
   }
-  $('gs-sub').textContent = open > 1 ? 'PICK YOUR SHIP' : 'MEDALS UNLOCK THE REST';
+  $('gs-sub').textContent = open > 1 ? 'PICK ONE IN OPTIONS' : 'MEDALS UNLOCK THE REST';
   if (!HANGAR.enemy) buildEnemy();
-  syncEnemy();
   const L = liveryOf(settings.livery);
   if (HANGAR.livery === L.key) return;
   HANGAR.livery = L.key;
@@ -1105,59 +1066,6 @@ function syncHangar() {
     // drawn once and kept: CPU-backed canvases (cheap to read back for the self-test)
     [...grid.children].forEach((el, i) => putPic(el.querySelector('canvas'), pics[i]));
   } catch (e) { console.warn('hangar', e); }
-}
-// a click on a gunship: fly it from now on, or say what a locked one needs
-function pickShip(k) {
-  const s = SHIPS[k];
-  if (!s) return;
-  if (!shipOpen(k)) { A.play('uiback', { gap: 0 }); $('gs-sub').textContent = `${s.name} NEEDS ${s.medals} MEDALS · YOU HAVE ${medals.size}`; return; }
-  settings.ship = k; saveSettings(); applySettings(); syncSegs();
-  A.play('uiok', { gap: 0 });
-}
-// ------------------------------------------------------------------ the enemy card
-// One machine ('m:hive') or carrier ('c:2', by world): a larger picture, what it does, what it is worth and takes,
-// and WATCH IT IN ACTION, an AI playthrough of world 1 with extra of that machine in every wave (or of that world's
-// carrier fight). One not met yet shows only its silhouette, and offers to show them all.
-const CARRIER_ATK = { volley: 'bolt volleys', drop: 'sends down lifters', rush: 'charges at your height', sweep: 'sweeps a beam along the ground', mines: 'lays mines' };
-function openCodex(id) { G.codex = id; fillCodex(); show('codex'); A.play('uiok', { gap: 0 }); }
-function fillCodex() {
-  const id = G.codex;
-  if (!id) return;
-  const carrier = id[0] === 'c', key = id.slice(2), i = carrier ? +key : -1, boss = carrier ? SECTORS[i].boss : null;
-  const met = carrier ? metCarrier(i) : metMachine(key), open = met || showAll();
-  const stat = (a, b) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`;
-  $('cx-kind').textContent = carrier ? `CARRIER · WORLD ${i + 1}${open ? ' · ' + SECTORS[i].name : ''}` : 'MACHINE';
-  $('cx-name').textContent = open ? (carrier ? BOSSES[boss].name : machineName(key)) : '???';
-  $('codex').classList.toggle('unmet', !open);
-  if (!open) {
-    $('cx-desc').textContent = `Not met yet. The first time you meet ${carrier ? 'this carrier' : 'this machine'} in a game of your own it is named here, with what it does and how to beat it.`;
-    $('cx-stats').innerHTML = '';
-  } else if (carrier) {
-    const B = BOSSES[boss], bt = best[bestKey(settings.diff, i)];
-    $('cx-desc').textContent = `Arrives after the fourth wave of ${SECTORS[i].name}. Line up with its glowing weak points and fire: the hull stops other shots. With half of them gone it is enraged and attacks faster; once it sheds its armour it fights on from its core.`;
-    $('cx-stats').innerHTML = stat('WEAK POINTS', B.nodes.length) + stat('LENGTH', `${B.len.toFixed(0)} M`) + stat('ATTACKS', B.atk.map((a) => CARRIER_ATK[a] || a).join(', ').toUpperCase())
-      + stat(`YOUR BEST TIME · ${DL(settings.diff)}`, bt ? fmtT(bt) : 'NOT CLEARED YET') + (met ? '' : stat('IN YOUR LOG', 'NOT MET YET'));
-  } else {
-    const E = ENEMY[key];
-    $('cx-desc').textContent = MACHINES[key][1];
-    $('cx-stats').innerHTML = stat('POINTS', E.score.toLocaleString()) + stat('HITS TO DESTROY', E.hp) + (met ? '' : stat('IN YOUR LOG', 'NOT MET YET'));
-  }
-  const canWatch = open && (carrier || featurable(key));
-  $('cx-watch').classList.toggle('hidden', !canWatch);
-  $('cx-all').classList.toggle('hidden', open);
-  if (canWatch) $('cx-watch').innerHTML = carrier ? `WATCH THE FIGHT<small>The autopilot takes on ${BOSSES[boss].name}</small>` : `WATCH IT IN ACTION<small>The autopilot flies world 1 with extra ${machineName(key)}S in every wave</small>`;
-  // its picture at twice the size (the list's own picture stands in if that fails)
-  const c = $('cx-pic');
-  try { putPic(c, carrier ? R.carrierPictures([boss], 2)[0] : R.machinePictures([key], 2)[0]); }
-  catch (e) { console.warn('enemy card', id, e); const t = document.querySelector(`[data-codex="${id}"] canvas`), x = c.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, c.width, c.height); if (t) x.drawImage(t, 0, 0, c.width, c.height); }
-}
-// the machines the playthrough can feature are the ones its own picker offers
-const featurable = (k) => !!document.querySelector(`[data-opt="aiFeat"] button[data-v="${k}"]`);
-function watchCodex() {
-  const id = G.codex;
-  if (!id) return;
-  A.play('uiok', { gap: 0 }); A.cab('credit');
-  if (id[0] === 'c') startPlaythrough(+id.slice(2), 4, null); else startPlaythrough(0, 0, id.slice(2));
 }
 function liveryOf(key) { const s = LIVERIES.find((q) => q.key === key) || LIVERIES[0]; return medals.size >= s.medals ? s : LIVERIES[0]; }
 function buildLiveries() {
@@ -1273,14 +1181,13 @@ const MACHINES = {
   maw: ['MAW', 'A jawed hunter: when its jaws open, it is about to dash in and bite. Get out of its line.'],
 };
 const seenM = new Set(load('sh.seen.v1', []));
-function markSeen(k) { if (seenM.has(k)) return; seenM.add(k); store('sh.seen.v1', [...seenM]); }
 function meetMachines(W) {
   if (G.mode === 'demo' || G.mode === 'playthrough' || G.ai || G.capT > 0.4 || G.bannerT > 0) return;
   const half = halfView() * 0.9;
   if (W.gate && !seenM.has('gate') && Math.abs(wd(W.gate.x - R.cx)) < half) { seenM.add('gate'); store('sh.seen.v1', [...seenM]); caption('THE SKYGATE · Fly through it and it throws you to wherever a settler needs you most.', 4.4); return; }
   for (const e of W.enemies) {
     if (e.hp <= 0 || e.born > 0 || seenM.has(e.type) || !MACHINES[e.type] || Math.abs(wd(e.x - R.cx)) > half) continue;
-    markSeen(e.type);
+    seenM.add(e.type); store('sh.seen.v1', [...seenM]);
     const [n, d] = MACHINES[e.type];
     caption(`NEW MACHINE · ${n}: ${d}`, 4.2);
     if (e.type !== 'lifter' && e.type !== 'skimmer') { R.frameShot([[e.x, e.y]], 1.0); slowmo(0.55, 0.8); }
@@ -1623,7 +1530,7 @@ async function boot() {
   toTitle();
   boardOf('campaign', settings.diff).fresh(); boardOf('endless', settings.diff).fresh();
   if (!G.fixed && !params.has('test')) R.prepareAll(true);
-  if (params.has('test')) { const m = await import('./tests.js?v=enemy-log-1'); m.runTests(window.__sh); }
+  if (params.has('test')) { const m = await import('./tests.js?v=belt-rescue-2'); m.runTests(window.__sh); }
   else if (params.has('playthrough')) { A.unlock(); startPlaythrough(); }
   else if (params.has('room')) { act('online'); $('join-code').value = cleanCode(params.get('room')); }
   else if (G.autopilot) { A.unlock(); if (params.has('endless')) startEndless(); else startCampaign(+params.get('sector') || 0); }
@@ -1632,8 +1539,8 @@ async function boot() {
 // test hooks
 Object.assign(window.__sh, {
   tick: (n = 1, dt = 1 / 60, draw = true) => { for (let i = 0; i < n; i++) tickFrame(dt, draw || i === n - 1); },
-  startDemo, startCampaign, startEndless, startPlaythrough, toTitle, playReplay, pause, resume, act, buy, settingsApply: applySettings, settingsSave: saveSettings, continueRun,
-  noPost: NO_POST, LOOKS, nodePos, ENEMY, enemyDrawn: () => HANGAR.enemy || Promise.resolve(), seen: seenM, roster: ROSTER, openCodex, pickShip,
+  startDemo, startCampaign, startEndless, startPlaythrough, toTitle, playReplay, pause, resume, act, buy, settingsApply: applySettings, continueRun,
+  noPost: NO_POST, LOOKS, nodePos, ENEMY, enemyDrawn: () => HANGAR.enemy || Promise.resolve(),
   // tests / screenshots: world s from wave cp with the demo autopilot flying
   startAt: (s, cp = 0, ai = true) => { G.run = { score: 0, lives: 9, up: { ...TYPICAL_UP[s] }, salvage: 0, start: s, newMedals: [], diff: 'normal', continues: 0, ai }; beginSector(s, cp); if (ai) G.ai = new Autopilot(7, 'demo'); },
 });
