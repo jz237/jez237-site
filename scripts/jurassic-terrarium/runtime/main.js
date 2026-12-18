@@ -29,6 +29,7 @@ const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new V
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // Close-up dressing shared by walkers and flyers: the skin shader (light through thin skin, mud, creases,
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
+import { braceMeal, mealPose, besideMeal } from './meal.js';
 import { crowns, enamel } from './crowns.js';
 import { gape } from './sculpt.js';
 import { prepareCalf } from './growth.js';
@@ -204,6 +205,7 @@ class Dino {
         if (/_tooth/.test(o.material?.name || '')) {
           // Teeth lie in the shade of the lips and gums. Let light reach
           // the enamel as the jaw opens, including on the first frame.
+          this.teeth = o;
           this.enamel = o.material = o.material.clone();
           enamel(this.enamel, mod.ctx.uniforms);
         }
@@ -371,7 +373,7 @@ class Dino {
 
   goTo(x, z, then = null, gait = 'walk') {
     if (this._emerging > 0) return false;
-    if (!this.clearOfGlass(x, z) && !this.parent) {
+    if (!this.clearOfGlass(x, z) && !this.parent && !then?.meat) {
       const g = this.insideGoal(x, z), o = this.layer.nearestOpen(g.x, g.z);
       if (o) (x = o.x), (z = o.z);
     }
@@ -958,6 +960,8 @@ class Dino {
         this.huntStep(dt);
         break;
       case 'idle':
+        // Finish tearing and swallowing before settling down to sleep.
+        if (this.sp.predator && (this._tear || this._mouthful || this._chew > 0 || this._swallow > 0)) break;
         if (this.parent) {
           // they sleep when she sleeps, curled up at her side
           if (this.parent.state === 'sleep' && this.actions.rest) {
@@ -1320,9 +1324,12 @@ class Dino {
       this.performFrame(dt);
       if(!(this._emerging>1.69))this.keepOffTrunks(dt);
       this.keepInside();
+      if (this._tear || this._braceMeal) braceMeal(this, dt);
       this.feet.update(dt, { running: this.currentName === 'run', enabled: !(this._emerging>1.96) && this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
         turning:dh/dt, growth:this.grow, phase:gait?.phase, speed:this.speed, backward:this.current?.timeScale<0 });
+      if (this._tear || this._mouthful) mealPose(this, dt);
       clearBank(this,dt);
+      if (this._tear && this.state === 'idle') this.mod.feeding.contact(this, dt);
       this.drinkFx(dt);
       this.skinFrame(dt);
     }
@@ -1396,6 +1403,7 @@ class Dino {
   lookTarget(dt) {
     const mod = this.mod;
     let tgt = null;
+    if (this._tear || this._mouthful) return { yaw: 0, pitch: 0.042 };
     // In a greeting, keep the gaze on the partner. The final bow is
     // solved against the moving beaks after the gait and neck poses.
     if(this.soc?.cast && this.state==='social'){
@@ -1815,30 +1823,14 @@ class Dino {
       if (n[2]) this.turnBone(n[2], 'x', dip * 0.15);
       this.turnBone(this.headBone, 'x', -dip * 0.35);
     }
-    // eating (feeding.js): the jaw working between bites; tearing meat, the head wrenched side to side
-    if ((this._chew || 0) > 0 || this._tear) {
-      const B = this._pfb || (this._pfb = (() => { const b = {}; this.model.traverse((o) => o.isBone && (b[o.name] = o)); return b; })());
+    // The jaw closes on the bite, then gradually starts chewing.
+    if (this._chew > 0) {
       this._ct = (this._ct || 0) + dt;
-      if (this._chew > 0) {
-        this._chew -= dt;
-        const k = MathUtils.clamp(this._chew / 0.4, 0, 1);
-        this.turnBone(B.jaw, 'x', (0.12 + 0.1 * Math.sin(this._ct * 13)) * k);
-        this.turnBone(B.head, 'x', 0.04 * Math.sin(this._ct * 13 + 1) * k);
-        if (this._chew <= 0) this._swallow = .76;
-      }
-      const R = this._tear;
-      if (R?.bow > 0) {
-        // stooped to the meat: back tipped forward, neck down, head down to it
-        this.flex.spine.forEach((b) => this.turnBone(b, 'x', 0.1 * R.bow));
-        this.flex.neck.forEach((b) => this.turnBone(b, 'x', 0.32 * R.bow));
-        this.turnBone(B.head, 'x', 0.2 * R.bow);
-      }
-      if (R?.shake > 0) {
-        const k = Math.min(1, R.shake / 0.25);
-        this.turnBone(B.head, 'y', 0.35 * Math.sin(this._ct * 16) * k);
-        this.turnBone(B.jaw, 'x', 0.35 * k);
-        if (this.flex.neck[0]) this.turnBone(this.flex.neck[0], 'x', -0.12 * k);
-      }
+      this._chew -= dt;
+      const k = MathUtils.smoothstep(this._chew, 0, 0.4) * MathUtils.smoothstep(1.6 - this._chew, 0, 0.16);
+      this.turnBone(this.flex.jaw, 'x', (0.12 + 0.1 * Math.sin(this._ct * 13)) * k);
+      this.turnBone(this.headBone, 'x', 0.04 * Math.sin(this._ct * 13 + 1) * k);
+      if (this._chew <= 0 && !this._tear) this._swallow = .76;
     }
     // One swallowing motion after the last bite, travelling down the throat.
     if (this._swallow > 0 && !(this._chew > 0)) {
@@ -2020,17 +2012,25 @@ class Dino {
     const d = Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z);
     // steer for a point a little way down the route, not the next waypoint: the animal curves through
     // the route's corners instead of walking straight and pivoting at each one, so its body bends
-    const settling = this.then && this.then === this.bedTrip;
+    const settling = this.then && (this.then === this.bedTrip || this.then.meat);
     const look = settling ? Math.max(.115, Math.min(.32, this.length*.2) + this.speed*.2)
       : Math.max(.15, Math.min(.62,this.length*.32)+this.speed*.30);
     const last = this.pathIdx >= this.path.length - 1;
     // (the last point counts as reached within a fraction of the body's length: a long animal with a
     // limited turning circle would otherwise orbit a goal close by)
-    const stop = settling ? Math.max(.032, Math.min(.065, v*.11)) : Math.max(.035, v*.13, this.length*.063);
+    const stop = this.then?.meat
+      ? 0.062
+      : settling
+        ? Math.max(0.032, Math.min(0.065, v * 0.11))
+        : Math.max(0.035, v * 0.13, this.length * 0.063);
     const L=this.layer,at=this.pos,next=this.path[this.pathIdx+1];
     const onGrid=!this._trailWalk && L.walkable(at.x,at.z);
     const corner=onGrid && !last && d < look && !L.lineClear(at.x,at.z,next.x,next.z,Infinity);
-    if (d < (last ? stop+.007 : corner ? .018 : Math.max(.055, v*.25, look*.49))) {
+    // Near a pane the curved approach can finish a little obliquely.
+    // Turn to eat as soon as the working radius is reached.
+    const meal = last && this.then?.meat;
+    const inReach = meal && besideMeal(this, meal, wp, d);
+    if (inReach || d < (last ? stop+.007 : corner ? .018 : Math.max(.055, v*.25, look*.49))) {
       this.pathIdx++;
       if (this.pathIdx >= this.path.length) {
         if (hunting) return void (this.path = null);
@@ -2049,6 +2049,12 @@ class Dino {
     else if (d < pr.best - 0.02) (pr.best = d), (pr.t = 0);
     else if (!waiting(this) && ((pr.t += dt) > (this.sp.tooBig ? 4.5 : 3.6) || this._heldCorner>.95)) {
       const end = this.path[this.path.length - 1], was = this.state, then = this.then;
+      if (then?.meat && !hunting && was === 'walk' && pr.tries > 0) {
+        this.then = null;
+        this.rest(0.46);
+        this.mod.feeding.retry(this, then.meat, end);
+        return;
+      }
       pr.tries = (pr.tries || 0) + 1;
       if (pr.tries > 2 || hunting || !this.goTo(end.x, end.z, then, this.gait)) {
         pr.tries = 0;

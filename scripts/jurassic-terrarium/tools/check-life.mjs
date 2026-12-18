@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import { checkHatch } from './check-hatch.mjs';
 import { checkRoutes, checkPassing, checkYield } from './check-routes.mjs';
+import { checkMeals } from './check-meal.mjs';
 import { checkVisits } from './check-visits.mjs';
 import { existsSync } from 'node:fs';
 import { extname, join, sep } from 'node:path';
@@ -1079,6 +1080,17 @@ try {
     assert.ok(pass.clean && pass.arrived === 2 && pass.shift < 0.65 && pass.closest > 0.102, JSON.stringify(pass));
   }
   console.log('Crossing herds arrived without blocking one another or changing shared routes.', crossings);
+  const meals = await page.evaluate(checkMeals);
+  for (const v of meals) {
+    assert.equal(v.bites.length, v.mode === 'cancel' ? 0 : v.mode === 'scraps' ? 3 : 7, JSON.stringify(v));
+    assert.ok(
+      v.bites.every((b) => b.gap < 0.058 * b.scale + 0.014),
+      JSON.stringify(v),
+    );
+    assert.ok(v.jump < 0.09 && v.turn < 0.16 && v.drift < 1e-6 && v.clear, JSON.stringify(v));
+    assert.equal(v.cancelled, v.mode === 'cancel');
+  }
+  console.log('Ground, hand-fed and interrupted bites passed.', meals);
   const recovery = await page.evaluate(() => {
     // Exercise the real loss listener, even on runners without WEBGL_lose_context.
     document.querySelector('#scene').dispatchEvent(new Event('webglcontextlost', { cancelable: true }));

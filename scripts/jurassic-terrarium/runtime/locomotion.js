@@ -277,7 +277,15 @@ export function advance(d, dt, route, v, remaining, hunting) {
       : aiming
         ? route + clamp(wrap(angle - route), -0.16, 0.16)
         : angle;
-  const face = shoulders(d, aligned, range);
+  // Face a nearby offering before a pane stops the nose short. Keep the
+  // last step inside the planned corridor and leave room to turn the tail.
+  const meal = !next && d.then?.meat;
+  let direction = aligned;
+  if (meal && range < .46) {
+    const turn = wrap(Math.atan2(meal.p.x - p.x, meal.p.z - p.z) - aligned);
+    if (Math.abs(turn) < 1.52) direction += turn * .88 * clamp((.46 - range) / .31, 0, 1);
+  }
+  const face = shoulders(d, direction, range);
   let dh = giveWay(d, wrap(face - d.heading));
   // Even if a clear route exists, a running animal may need another half
   // stride to turn onto it. Brake before that stride puts its head in rock.

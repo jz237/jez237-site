@@ -14,6 +14,7 @@
 // back a little later); a Stegosaurus claims its space with a swing of the tail; calves dart in to snatch
 // a mouthful and scamper back to their mother; and when the T. rex comes for its meat, every plant-eater
 // near it scatters.
+import { mealSite, setScrap, leanIn, grip } from './meal.js';
 import { groundY } from './soil.js';
 import { Group, Mesh, SphereGeometry, CylinderGeometry, MeshStandardMaterial, Vector3, BufferAttribute, Color } from 'three';
 import { offering, wriggle, drift } from './morsel.js';
@@ -226,7 +227,8 @@ export class Feeding {
       f.remains=remains;
       f.maxBites=remains?3:4;
       g.scale.setScalar(remains?.66:.76);
-      g.position.copy(at);
+      if (kind === 'meat' && remains) setScrap(this.mod, f);
+      g.position.copy(f.p);
       f.landed=remains;
       this.foods.push(f);
       return f;
@@ -285,7 +287,7 @@ export class Feeding {
         if (d.state === 'sleep') (d.rest(0.5), mod.voice.play('boom', d.root.position, d.stepSize));
         d.prey = null;
         d._stalk=false;d.search=null;d._scavenge=null;
-        if (this.approach(d, f, d.length * 0.48, () => this.tear(d, f))) f.eaters.push(d);
+        if (this.approach(d, f, null, () => this.tear(d, f))) f.eaters.push(d);
       }
     } else if (f.kind === 'fish') {
       if(f.eaters.some(b=>b.dive?.food===f))return;
@@ -304,7 +306,7 @@ export class Feeding {
   // walk to a point `r` from the food on this side of it, and face it on arrival
   approach(d, f, r, then) {
     const a = Math.atan2(d.pos.x - f.p.x, d.pos.z - f.p.z);
-    const t = d.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
+    const t = f.kind === 'meat' ? mealSite(d, f) : d.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
     if (!t) return false;
     if (Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < 0.08) {
       d.heading = Math.atan2(f.p.x - d.pos.x, f.p.z - d.pos.z);
@@ -318,7 +320,11 @@ export class Feeding {
       d.heading = Math.atan2(f.p.x - d.pos.x, f.p.z - d.pos.z);
       then();
     };
-    if (f.kind === 'meat') f.arrival = arrival;
+    if (f.kind === 'meat') {
+      arrival.meat = f;
+      f.arrival = arrival;
+      if (d._prog) d._prog.tries = 0;
+    }
     return d.goTo(t.x, t.z, arrival, d.pos.distanceTo(f.p) > 2.5 && !d.sp.noRun ? 'run' : 'walk');
   }
 
@@ -339,7 +345,10 @@ export class Feeding {
       eco.stats.meals++;
     }
     const k = Math.max(0, 1 - f.bites / f.maxBites);
-    f.g.scale.setScalar((f.source?(f.remains?.66:.76):1)*(.3+.7*k));
+    // Equal-size bites remove equal volumes. Keep enough height on the
+    // remaining portion for the last grip, especially on sloping banks.
+    const size = f.kind === 'meat' ? Math.cbrt(Math.max(0.027, k)) : 0.3 + 0.7 * k;
+    f.g.scale.setScalar((f.source ? (f.remains ? 0.66 : 0.76) : 1) * size);
     if (f.bites >= f.maxBites) this.finish(f);
   }
 
@@ -413,31 +422,61 @@ export class Feeding {
     });
   }
 
+  // A route can end beside a blocked trunk, or a live offering can
+  // move after the sniff. Release the visit if the animal has given up.
+  retry(d, f, missed) {
+    if (f.gone) return;
+    const abandon = () => {
+      f.eaters = f.eaters.filter(e => e !== d);
+      f.target?.delete(d);
+      f.arrival = null;
+    };
+    if (!f.held && (f.retries || 0) >= 2) return abandon();
+    f.retries = (f.retries || 0) + 1;
+    f.missed = missed && { x: missed.x, z: missed.z };
+    // Raise the skull clear of the bank before turning.
+    d._sniffFood = f;
+    d.mod.later(d._mouthful ? 0.91 : 0.26, () => {
+      if (d._sniffFood !== f) return abandon();
+      d._sniffFood = null;
+      if (f.gone || d.state !== 'idle' || !this.approach(d, f, null, () => this.tear(d, f))) abandon();
+    });
+  }
+
   // meat: a sniff, then it bends to it and tears, head shaking
   tear(d, f) {
     if (f.gone) return d.rest(0.6);
-    // held out, or lying where it couldn't quite get to: it takes it and pins it at its feet
-    if (f.held || Math.hypot(d.pos.x - f.p.x, d.pos.z - f.p.z) > d.length * 0.62) {
-      const wasHeld = f.held;
-      // snatched out of the hand
-      f.held = false;
-      if (this.held === f) (this.held = null), (this.press0 = null), this.choose(null);
-      const T = this.ctx.terrain;
-      f.p.set(d.pos.x + Math.sin(d.heading) * d.length * 0.42, 0, d.pos.z + Math.cos(d.heading) * d.length * 0.42);
-      f.p.y = groundY(this.ctx, f.p.x, f.p.z) + 0.02;
-      f.g.position.copy(f.p);
-      f.landed = true;
-      if (wasHeld) this.mod.voice.play('roar', d.root.position, d.stepSize * 0.6);
-    }
     d._eating = 'meat';
-    d.oneShot('sniff') || d.rest(0.4);
-    d.mod.later(1.6, () => {
-      if (f.gone || !this.near(d,f,1.32) || !['idle','oneshot'].includes(d.state)) return (d._eating=null);
+    d._sniffFood = f;
+    if (f.bites === 0) d.oneShot('sniff') || d.rest(0.4);
+    d.mod.later(f.bites ? 0.58 : 1.6, () => {
+      if (d._sniffFood !== f) return;
+      d._sniffFood = null;
+      if (f.gone || !this.near(d, f, 1.32) || !['idle', 'oneshot'].includes(d.state)) return (d._eating = null);
       d.state = 'idle';
       d.timer = 99;
       d.play('idle', 0.4);
-      d._tear = { f, t: 0, next: 0.8 };
+      d._tear = { f, t: 0, bow: 0 };
     });
+  }
+
+  // Called after foot planting and bank clearance, on the same pose that
+  // reaches the screen. A timer alone never breaks off a piece.
+  contact(d, dt) {
+    const R = d._tear,
+      f = R.f;
+    if (!grip(d, R, dt)) return;
+    f.missed = null;
+    if (f.held) {
+      f.held = false;
+      if (this.held === f) {
+        this.held = null;
+        this.choose(null);
+      }
+      f.vy = 0;
+      f.landed = false;
+    }
+    this.bite(d, f, f.g.position.clone().add(_w.set(0, 0.03 * f.g.scale.x, 0)), 0x8a2018, 5, 'tear');
   }
 
   finish(f) {
@@ -449,7 +488,15 @@ export class Feeding {
       this.choose(null);
     }
     f.fade = 1;
-    for (const d of f.eaters) if (d._tear?.f === f) (d._tear = null), (d._eating = null), d.rest(0.8);
+    for (const d of f.eaters) {
+      if (d.then?.meat === f) {
+        d.then = null;
+        if (d.state === 'walk') d.rest(0.42);
+      }
+      if (d._tear?.f !== f && d._sniffFood !== f) continue;
+      d._sniffFood = d._tear = d._eating = null;
+      if (d.state === 'idle' || d.state === 'oneshot') d.rest(0.8);
+    }
   }
 
   // ------------------------------------------------------------------ each frame
@@ -462,7 +509,11 @@ export class Feeding {
         f.vy -= 3.2 * dt;
         f.g.position.y += f.vy * dt;
         f.g.rotation.y += dt * 2;
-        const floor = f.kind === 'fish' ? Math.max(groundY(this.ctx, f.p.x, f.p.z), this.ctx.modules.water?.level ?? this.ctx.world.lakeLevel ?? .1) : groundY(this.ctx, f.p.x, f.p.z);
+        const soil = groundY(this.ctx, f.p.x, f.p.z);
+        const floor =
+          f.kind === 'fish'
+            ? Math.max(soil, this.ctx.modules.water?.level ?? this.ctx.world.lakeLevel ?? 0.1)
+            : soil + (f.kind === 'meat' ? 0.037 * f.g.scale.x : 0);
         if (f.g.position.y <= floor) {
           f.g.position.y = floor;
           if (f.kind === 'fish') {
@@ -499,17 +550,20 @@ export class Feeding {
       if (f.held && f.target && (f.callT -= dt) <= 0) {
         f.callT = 0.8;
         for (const [d, at] of f.target) {
+          if (f.kind==='meat' && d.then!==f.arrival) continue;
           if (Math.hypot(at.x - f.p.x, at.z - f.p.z) > 0.35 && d.state === 'walk') {
             at.x = f.p.x;
             at.z = f.p.z;
-            const r = f.kind === 'branch' ? d.browseReach.fwd : d.length * (f.kind === 'meat' ? 0.48 : 0.42) + 0.05;
-            const a = Math.atan2(d.pos.x - f.p.x, d.pos.z - f.p.z), p = d.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
+            const r = f.kind === 'branch' ? d.browseReach.fwd : d.length * 0.42 + 0.05;
+            const a = Math.atan2(d.pos.x - f.p.x, d.pos.z - f.p.z),
+              p = f.kind === 'meat' ? mealSite(d, f) : d.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
             const then = d.then;
             if (p) d.goTo(p.x, p.z, then, d.gait);
           }
         }
       }
       if (!f.held && f.landed && !f.gone) {
+        if (f.kind === 'meat' && f.bites > 0) f.p.y = f.g.position.y = groundY(this.ctx, f.p.x, f.p.z) + 0.037 * f.g.scale.x;
         f.age += dt;
         if (f.kind !== 'fish' && f.bites === 0 && f.age > 8 && Math.floor(f.age / 8) !== Math.floor((f.age - dt) / 8)) this.call(f);
         if (f.age > (f.remains?148:120)) this.finish(f);
@@ -579,33 +633,18 @@ export class Feeding {
       const R = d._tear;
       if (!R) continue;
       const f = R.f;
-      if (f.gone || d.state !== 'idle' || !this.near(d, f, 1.2)) {
+      const gap = Math.hypot(f.p.x - d.pos.x, f.p.z - d.pos.z);
+      const moved = f.held && (gap < 0.49 || gap > 1.02);
+      if (moved || f.gone || d.state !== 'idle' || !this.near(d, f, 0.56) || R.t > (R.next || 1.13) + 1.12) {
         d._tear = null;
         d._eating = null;
+        if (d.state === 'idle') {
+          d.rest(0.46);
+          this.retry(d, f, moved ? null : d.pos);
+        }
         continue;
       }
-      R.t += dt;
-      d.timer = 99;
-      d.heading += Math.atan2(Math.sin(Math.atan2(f.p.x - d.pos.x, f.p.z - d.pos.z) - d.heading), Math.cos(Math.atan2(f.p.x - d.pos.x, f.p.z - d.pos.z) - d.heading)) * Math.min(1, dt * 2);
-      // the whole forequarters stoop until the jaws are down at the meat (main.js applies R.bow)
-      // (measured at the snout's tip, where the jaws close)
-      const tip = d.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1;
-      const h = this.mod.weather?.vert(d, tip, _v) || d.headBone?.getWorldPosition(_v);
-      if (h) R.bow = Math.max(0, Math.min(1.5, (R.bow || 0) + (h.y - (f.p.y + 0.02)) * dt * 2.2));
-      // the meat ends up under its jaws: each wrench drags it a little closer
-      if (h && R.bow > 0.4) {
-        const k = Math.min(1, dt * ((R.shake || 0) > 0 ? 3 : 0.8));
-        f.p.x += (h.x - f.p.x) * k;
-        f.p.z += (h.z - f.p.z) * k;
-        f.p.y = groundY(this.ctx, f.p.x, f.p.z) + 0.02;
-        f.g.position.copy(f.p);
-      }
-      if ((R.next -= dt) <= 0) {
-        R.next = 1.2 + Math.random() * 0.6;
-        R.shake = 0.7;
-        this.bite(d, f, f.g.position.clone().add(_w.set(0, 0.03, 0)), 0x8a2018, 5, 'tear');
-      }
-      R.shake = Math.max(0, (R.shake || 0) - dt);
+      leanIn(d, R, dt);
     }
   }
 

@@ -51,7 +51,7 @@ export function clearBank(d, dt) {
     s = d.k * d.grow;
   const drinking = d.currentName === 'drink' || d._sip > 0;
   const scale = Math.min(0.012, d.length * 0.007) * d.grow;
-  const pad = drinking ? 0.0015 * s : scale;
+  const pad = drinking ? 0.0015 * s : d._tear ? 0.0035 * s : scale;
   const throat = d.height * (d.sp.predator ? 0.135 : d.sp.tooBig ? 0.023 : d.sp.id === 'stegosaurus' ? 0.061 : 0.15) * d.grow;
   let raise = Math.max(
     footing.height(nose.x, nose.z) - nose.y + pad,
