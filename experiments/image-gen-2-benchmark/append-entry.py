@@ -41,6 +41,7 @@ STRANGE_BOTANICALS = ROOT / "strange-botanicals-data.json"
 RETRO_SERIES = {
     "ghost-sign": ROOT / "ghost-signs-data.json",
     "one-corner-four-eras": ROOT / "four-eras-data.json",
+    "worlds-fair": ROOT / "worlds-fairs-data.json",
     "lost-prog-album": ROOT / "lost-prog-albums-data.json",
     "retro-tech-ad": ROOT / "retro-tech-ads-data.json",
 }

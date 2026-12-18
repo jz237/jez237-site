@@ -32,6 +32,7 @@ ARCHIVE_FILENAMES = (
     "strange-botanicals-data.json",
     "ghost-signs-data.json",
     "four-eras-data.json",
+    "worlds-fairs-data.json",
     "lost-prog-albums-data.json",
     "retro-tech-ads-data.json",
     "ocean-scenes-data.json",
