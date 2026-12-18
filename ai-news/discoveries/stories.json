@@ -1,11 +1,72 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-17",
+  "coverageEnd": "2026-12-18",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Chiefly internal Claude models called Model 4 and Model 7; their public model identities are not disclosed.",
+      "sources": [
+        "https://www.anthropic.com/conjectures",
+        "https://assets.claude.com/2f8597c2309bb90e3d0ff585508583bc4a045f3b.pdf",
+        "https://www.nature.com/articles/d41586-026-04156-y"
+      ],
+      "status": "Early research-capability demonstration; author-run laboratory support for four examples, not independent confirmation or demonstrated medical benefit.",
+      "takeaway": "Claude agents searched public DNA and protein data and helped produce a catalog of 270 biological proposals, released December 17. The advance is finding questions worth testing, not simply answering questions scientists already chose. People supplied datasets, challenged and refined the leads, and ran laboratory tests supporting four examples. Most proposals remain untested; one enzyme result rests on a single unreplicated experiment and does not establish its natural role. The report is not peer reviewed, and these findings have not been confirmed in living organisms.",
+      "title": "AI proposes hundreds of biological leads, with a few early lab checks",
+      "id": "d-1583503444201832470-claude-biology-conjectures-launch",
+      "coveredOn": "2026-12-18",
+      "context": "🔬 **AI Discovery Watch · December 18, 2026**\n\n**AI proposes hundreds of biological leads, with a few early lab checks**\nClaude agents searched public DNA and protein data and helped produce a catalog of 270 biological proposals, released December 17. The advance is finding questions worth testing, not simply answering questions scientists already chose. People supplied datasets, challenged and refined the leads, and ran laboratory tests supporting four examples. Most proposals remain untested; one enzyme result rests on a single unreplicated experiment and does not establish its natural role. The report is not peer reviewed, and these findings have not been confirmed in living organisms.\n\n**AI used:** Chiefly internal Claude models called Model 4 and Model 7; their public model identities are not disclosed.\n**Evidence:** Early research-capability demonstration; author-run laboratory support for four examples, not independent confirmation or demonstrated medical benefit.\nOriginal source: <https://www.anthropic.com/conjectures>\nSupporting source: <https://assets.claude.com/2f8597c2309bb90e3d0ff585508583bc4a045f3b.pdf>\nSupporting source: <https://www.nature.com/articles/d41586-026-04156-y>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "AI NanoScientist combines a scientific reasoning agent with data-driven optimization; its underlying language-model version is not disclosed.",
+      "sources": [
+        "https://www.lila.ai/news/building-the-ai-nanoscientist",
+        "https://www.lila.ai/news/how-lilas-ai-learns-to-design-quantum-dots"
+      ],
+      "status": "Company-reported physical experiments; independent replication and peer review not established. Proposed chemical explanations remain unproven.",
+      "takeaway": "Lila reports that a robotic lab made and measured 29,000 batches of tiny light-emitting crystals over nine months. When recipe adjustments stopped helping, a reasoning agent proposed changing the molecules coating the crystals; subsequent experiments revealed different tradeoffs between brightness and color. People built the equipment, chose goals and limits, stocked chemicals and reviewed conclusions. The December 18 report demonstrates AI-guided experimental reasoning, not a proven new chemical mechanism. Its separate durability tests were human-selected, and some optimization comparisons used simulations rather than fresh laboratory experiments.",
+      "title": "An AI-run lab learns when to change its chemistry",
+      "id": "d-1583503796481433784-lila-nanoscientist-changes-chemistry",
+      "coveredOn": "2026-12-18",
+      "context": "🔬 **AI Discovery Watch · December 18, 2026**\n\n**An AI-run lab learns when to change its chemistry**\nLila reports that a robotic lab made and measured 29,000 batches of tiny light-emitting crystals over nine months. When recipe adjustments stopped helping, a reasoning agent proposed changing the molecules coating the crystals; subsequent experiments revealed different tradeoffs between brightness and color. People built the equipment, chose goals and limits, stocked chemicals and reviewed conclusions. The December 18 report demonstrates AI-guided experimental reasoning, not a proven new chemical mechanism. Its separate durability tests were human-selected, and some optimization comparisons used simulations rather than fresh laboratory experiments.\n\n**AI used:** AI NanoScientist combines a scientific reasoning agent with data-driven optimization; its underlying language-model version is not disclosed.\n**Evidence:** Company-reported physical experiments; independent replication and peer review not established. Proposed chemical explanations remain unproven.\nOriginal source: <https://www.lila.ai/news/building-the-ai-nanoscientist>\nSupporting source: <https://www.lila.ai/news/how-lilas-ai-learns-to-design-quantum-dots>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "followup",
+      "modelNote": "Original work: Alpöge, an unnamed collaborator and Claude, version unspecified. Claude Code assisted Sutherland’s verification and readable edition.",
+      "sources": [
+        "https://math.mit.edu/~drew/alpoge-anon-claude/",
+        "https://www.quantamagazine.org/updates/transformation/among-a-new-set-of-huge-ai-generated-proofs-evidence-of-intentional-obfuscation/"
+      ],
+      "status": "Update: independent specialist reports completed formal checks and readable code; mathematical interpretation still requires scrutiny. Checks not rerun here.",
+      "takeaway": "MIT mathematician Andrew Sutherland’s December 16 update makes previously reported AI-assisted proofs more transparent. He published code with readable names, replacing deliberately obscure labels, and reports that all checks now pass for the original 41 statements. His team also checked 60 additional standalone statements found within the same work—not necessarily 60 new discoveries. Claude helped the original researchers; Sutherland used Claude Code while checking and reorganizing their work. Computer acceptance still does not settle whether each statement captures the famous mathematical question people intended.",
+      "title": "Previously reported AI proofs become easier to inspect",
+      "id": "d-1583504154540638361-ai-proofs-readable-edition-december16",
+      "coveredOn": "2026-12-18",
+      "context": "🔬 **AI Discovery Watch · December 18, 2026**\n\n**Previously reported AI proofs become easier to inspect**\nMIT mathematician Andrew Sutherland’s December 16 update makes previously reported AI-assisted proofs more transparent. He published code with readable names, replacing deliberately obscure labels, and reports that all checks now pass for the original 41 statements. His team also checked 60 additional standalone statements found within the same work—not necessarily 60 new discoveries. Claude helped the original researchers; Sutherland used Claude Code while checking and reorganizing their work. Computer acceptance still does not settle whether each statement captures the famous mathematical question people intended.\n\n**AI used:** Original work: Alpöge, an unnamed collaborator and Claude, version unspecified. Claude Code assisted Sutherland’s verification and readable edition.\n**Evidence:** Update: independent specialist reports completed formal checks and readable code; mathematical interpretation still requires scrutiny. Checks not rerun here.\nOriginal source: <https://math.mit.edu/~drew/alpoge-anon-claude/>\nSupporting source: <https://www.quantamagazine.org/updates/transformation/among-a-new-set-of-huge-ai-generated-proofs-evidence-of-intentional-obfuscation/>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "early",
+      "modelNote": "GPT-6.3 Astra generated most of the manuscript and substantial mathematical arguments, according to Chen’s disclosure.",
+      "sources": [
+        "https://arxiv.org/abs/2612.29287",
+        "https://arxiv.org/html/2612.29287v1"
+      ],
+      "status": "Preliminary, author-reported proof claim awaiting independent verification; not a formally checked or peer-reviewed result.",
+      "takeaway": "Jiaming Chen’s December 17 preprint claims a long-sought restriction on abstract curved surfaces. For each fixed number of holes—1,000 or more—it concludes there are only finitely many surfaces whose associated mathematical spaces have a rare arithmetic structure. Chen says GPT-6.3 Astra generated most of the manuscript and substantial parts of the proposed proof; his prompting and checking process is not detailed. If correct, this would settle a high-complexity case of the Coleman–Oort conjecture. Independent verification is pending, and Chen acknowledges possible attribution gaps: this is not an accepted theorem.",
+      "title": "AI-written proof claim targets rare patterns in abstract geometry",
+      "id": "d-1583504537032065128-coleman-oort-chen-ai-proof-claim",
+      "coveredOn": "2026-12-18",
+      "context": "🔬 **AI Discovery Watch · December 18, 2026**\n\n**AI-written proof claim targets rare patterns in abstract geometry**\nJiaming Chen’s December 17 preprint claims a long-sought restriction on abstract curved surfaces. For each fixed number of holes—1,000 or more—it concludes there are only finitely many surfaces whose associated mathematical spaces have a rare arithmetic structure. Chen says GPT-6.3 Astra generated most of the manuscript and substantial parts of the proposed proof; his prompting and checking process is not detailed. If correct, this would settle a high-complexity case of the Coleman–Oort conjecture. Independent verification is pending, and Chen acknowledges possible attribution gaps: this is not an accepted theorem.\n\n**AI used:** GPT-6.3 Astra generated most of the manuscript and substantial mathematical arguments, according to Chen’s disclosure.\n**Evidence:** Preliminary, author-reported proof claim awaiting independent verification; not a formally checked or peer-reviewed result.\nOriginal source: <https://arxiv.org/abs/2612.29287>\nSupporting source: <https://arxiv.org/html/2612.29287v1>"
+    },
     {
       "category": "Medicine & biology",
       "evidenceKind": "lab",
