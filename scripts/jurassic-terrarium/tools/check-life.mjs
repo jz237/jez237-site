@@ -588,6 +588,46 @@ try {
   });
   assert.deepEqual(tracks, { ids: [0, 1, 2, 3, 4, 5, 6], live: true, wet: true, gone: true });
   console.log('All seven track shapes, rain fill and erosion passed.');
+  const banks = await page.evaluate(() => {
+    const m = window.__dinos, c = m.ctx, W = c.modules.water;
+    const { position, aFlow, aSide } = W.river.ribbon.geometry.attributes;
+    const ray = new c.THREE.Raycaster().ray, v = new c.THREE.Vector3(), at = new c.THREE.Vector3();
+    let count = 0, edge = 0, overlap = 0, missed = 0, spring = 0, merged = 0;
+    for (let i = 0; i < position.count; i += 11) {
+      v.fromBufferAttribute(position, i);
+      if (Math.abs(aFlow.getY(i)) > .79 || aFlow.getZ(i) > .19) continue;
+      if (v.y < W.level + .028 || c.terrain.height(v.x,v.z) > v.y - .04) continue;
+      const y = m.waterSurface(v.x,v.z);
+      // The first spring vertices fade in. At the lake the ribbon
+      // eases down to the pool, which is then the pickable surface.
+      if (aSide.getW(i) < .28) {
+        if (y == null) spring++;
+        else missed++;
+        continue;
+      }
+      if (aSide.getY(i) < 1.07) {
+        if (y === W.level) merged++;
+        else missed++;
+        continue;
+      }
+      count++;
+      if (c.terrain.riverMask(v.x,v.z) < .16) edge++;
+      if (W.isLakeWater(v.x,v.z)) overlap++;
+      if (y == null || y < W.level + .007) {
+        missed++;
+        continue;
+      }
+      v.y = y;
+      ray.origin.copy(v).add(at.set(.31,1.7,.22));
+      ray.direction.subVectors(v,ray.origin).normalize();
+      const d = W._rayRiver(ray,at), target = m.feeding.aim({ ray });
+      if (d == null || at.distanceTo(v) > .006 || !target?.water || target.pool || target.p.distanceTo(v) > .006) missed++;
+    }
+    const dry = m.flora.placements.horsetail.every((p) => (m.waterSurface(p.x,p.z) ?? -10) <= p.y + .048);
+    return { count, edge, overlap, missed, dry, spring, merged };
+  });
+  assert.ok(banks.count > 80 && banks.edge > 15 && banks.overlap > 3 && banks.spring && banks.merged && !banks.missed && banks.dry, JSON.stringify(banks));
+  console.log('Angled taps, feeding and stream contact at the banks and outlet passed.', banks);
   const river = await page.evaluate(async () => {
     const m = window.__dinos,
       W = m.ctx.modules.water,

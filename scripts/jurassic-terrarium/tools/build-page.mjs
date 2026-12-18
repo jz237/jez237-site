@@ -137,7 +137,8 @@ patch(
 // channel spline as the visible stream at the actual point of contact.
 patch(
   '_rayRiver(t,e){if(this.riverFreeze',
-  'surfaceAt(x,z){if(this.isLakeWater(x,z))return this.level;const T=this.ctx.terrain;' +
+  'surfaceAt(x,z){if(this.jtChannel)return this.jtChannel(x,z)??(this.isLakeWater(x,z)?this.level:null);' +
+    'if(this.isLakeWater(x,z))return this.level;const T=this.ctx.terrain;' +
     'if(T.riverMask(x,z)<.16||!Vs(x,z,Ks)||Ks.dist>Gi(Ks.t)*1.6)return null;' +
     'return Ks.y>T.height(x,z)+.002?Ks.y:null}_rayRiver(t,e){if(this.riverFreeze',
   'continuous stream height for noses, feet and wakes',

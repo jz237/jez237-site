@@ -14,6 +14,37 @@ export function rapids(source, apply) {
       throw Error('Water shader changed near ' + from);
     apply(prior, code.trim() + '\n  ', from);
   }
+  // Pick the same sheet with a pointer that legs and snouts can touch.
+  patch(
+    'return o&&o.distanceTo(s)<n-.08?null:n}',
+    'return o&&o.distanceTo(s)<n-.08||this.jtRay?.(t,null,n)!=null?null:n}',
+    'nearer stream in front of the lake',
+  );
+  patch(
+    'if(this.riverFreeze>.95)return null;const i=this.ctx.terrain.raycast(t,e);',
+    'if(this.riverFreeze>.95)return null;if(this.jtRay)return this.jtRay(t,e);const i=this.ctx.terrain.raycast(t,e);',
+    'cast against the flowing surface',
+  );
+  patch(
+    'const o=it(i,.012,.3);return this.isLakeWater(t,e)?',
+    'const o=it(i,.012,.3),jtWet=this.jtChannel?this.jtChannel(t,e)!=null:!this.isLakeWater(t,e)&&Vs(t,e,Ks)&&Ks.dist<Gi(Ks.t)*1.6;return !jtWet&&this.isLakeWater(t,e)?',
+    'ring on the uppermost surface',
+  );
+  patch(
+    'this.riverFreeze<.8&&Vs(t,e,Ks)&&Ks.dist<Gi(Ks.t)*1.6?',
+    'this.riverFreeze<.8&&jtWet?',
+    'stream ripple reach',
+  );
+  patch(
+    'let l=null;return this.isLakeWater(t,e)?(l=this.level,',
+    'let l=null;const jtY=this.jtChannel?this.jtChannel(t,e):(!this.isLakeWater(t,e)&&Vs(t,e,Ks)&&Ks.dist<Gi(Ks.t)*2?Ks.y:null);return jtY==null&&this.isLakeWater(t,e)?(l=this.level,',
+    'stream over the shallow outlet',
+  );
+  patch(
+    'Vs(t,e,Ks)&&Ks.dist<Gi(Ks.t)*2&&(l=Ks.y,this._impact',
+    'jtY!=null&&(l=jtY,this._impact',
+    'splash on the visible stream',
+  );
   // Drop native pebbles that project through a thin sheet, preserving
   // other placements and all of the ford's stepping stones.
   const drops = chutes.map(({ lip, foot }) => [(lip.x + foot.x) * 0.5, (lip.z + foot.z) * 0.5]);
@@ -53,6 +84,21 @@ export function rapids(source, apply) {
   vYe = ye;
   vWorld = p;`,
     'rolling ripples on the river',
+  );
+  // Looking down the back of a chute, the back-facing triangles disappear
+  // but a few ripples can still face the lens. Fade the whole grazing edge
+  // against its smooth flow normal. Looking into a pool keeps full coverage.
+  patch(
+    'if (coverage < 0.004) discard;',
+    `
+  vec3 jtToEye=cameraPosition-vWorld;
+  vec3 jtSheet=normalize(vec3(vDir.x*slope,1.,vDir.y*slope));
+  float jtFacing=dot(jtSheet,normalize(jtToEye));
+  float jtBehind=1.-smoothstep(.13,.48,jtFacing);
+  float jtClose=1.-smoothstep(.275,.52,length(jtToEye));
+  coverage*=1.-jtBehind*jtClose*smoothstep(.24,.93,slope);
+  if (coverage < 0.004) discard;`,
+    'near edge of a cascade',
   );
   // Travel time is integrated along the spline. The previous long-time phase
   // depended on distance from the bank, stretching waves ever thinner as

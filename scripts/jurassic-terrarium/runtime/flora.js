@@ -302,6 +302,35 @@ export class Flora {
       add('horsetail', x, z, 0.55 + rand() * 0.54, 0.03, 0);
       want--;
     }
+    // A root beside the final drop can be in a shallow lake cell even
+    // though the upper whorls project into a fast sheet of falling water.
+    // Search nearby quiet margins without consuming any habitat randomness.
+    for (const kind of ['fern', 'fernlet', 'redplant']) {
+      P[kind] = P[kind].filter(({ x,z,scale }) => {
+        const level = ctx.modules.water?.jtChannel?.(x,z);
+        return level == null || level < groundY(ctx,x,z) + scale * BASE_H[kind] * 0.16;
+      });
+    }
+    P.horsetail = P.horsetail.filter((p) => {
+      const quiet = (x,z) => {
+        if (underFall(x,z,0.077 + p.scale * 0.112) || T.riverMask(x,z) > 0.15 || T.slope(x,z) > 0.38) return false;
+        const level = ctx.modules.water?.surfaceAt(x,z);
+        return level == null || level - groundY(ctx,x,z) < 0.047;
+      };
+      if (quiet(p.x,p.z)) return true;
+      for (let i = 1; i <= 88; i++) {
+        const r = Math.sqrt(i) * 0.085, a = p.rot + i * 2.399963;
+        const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+        if (!inBox(x,z,0.2) || nearCabin(x,z,0.2)) continue;
+        const w = water(x,z);
+        if (w < 0.05 || w > 0.36 || !quiet(x,z) || !free(x,z,0.047)) continue;
+        p.x = x;
+        p.z = z;
+        taken.push({ x,z,r: 0.047 });
+        return true;
+      }
+      return false;
+    });
   }
 
   // ---------------------------------------------------------------- meshes

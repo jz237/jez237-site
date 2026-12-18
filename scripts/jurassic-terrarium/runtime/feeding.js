@@ -145,12 +145,15 @@ export class Feeding {
     // Aim at the visible surface, even when the camera looks across deep water.
     const W = this.ctx.modules.water, p = new Vector3();
     if (W?._rayLake?.(ptr.ray,p) != null) {
-      const ground=T.height(p.x,p.z);
+      const ground=groundY(this.ctx,p.x,p.z);
       return {p,ground,water:true,pool:true,ice:W.iceAt(p.x,p.z)>.48};
+    }
+    if (W?.jtRay?.(ptr.ray,p) != null) {
+      return {p, ground:groundY(this.ctx,p.x,p.z), water:true, pool:false, ice:W.riverFreeze>.63};
     }
     const hit = T.raycast(ptr.ray, new Vector3());
     if (!hit) return null;
-    const water = Math.max(T.lakeMask(hit.x, hit.z), T.riverMask(hit.x, hit.z)) > 0.4;
+    const water = this.mod.waterSurface(hit.x, hit.z) != null;
     return { p: hit, water, ground: groundY(this.ctx, hit.x, hit.z) };
   }
 
@@ -163,7 +166,7 @@ export class Feeding {
       this.mod.interact?.tip(a.ice ? 'The lake is frozen here. Try open water.' : 'Offer the fish over the open pool');
       return true;
     }
-    if (k !== 'fish' && a.water) return void this.mod.interact?.tip('On the ground, not in the water') || true;
+    if (k !== 'fish' && a.water) return void this.mod.interact?.tip('Place this on dry ground') || true;
     this.press0 = { t: 0, x: ptr.x, y: ptr.y, a };
     return true;
   }
@@ -178,6 +181,7 @@ export class Feeding {
     const a = this.aim(ptr), f = this.held;
     if (!f || !a) return;
     if (f.kind === 'fish' && (!a.pool || a.ice)) return; // the fish stays over the water
+    if (f.kind !== 'fish' && a.water) return;
     f.p.copy(a.p);
     if (f.kind === 'fish') f.p.z = Math.min(f.p.z, this.ctx.box.halfD - .85);
     f.p.y = this.heldY(f, a);

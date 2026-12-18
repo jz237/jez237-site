@@ -13,6 +13,7 @@ import {
   InstancedBufferAttribute,
   DynamicDrawUsage,
   Matrix4,
+  Quaternion,
   Vector3,
 } from 'three';
 import { guardMaterial } from './safety.js';
@@ -76,11 +77,15 @@ const _a = new Vector3(),
   _b = new Vector3(),
   _c = new Vector3(),
   _p = new Vector3(),
+  _sole = new Vector3(),
+  _paw = new Vector3(),
+  _pose = new Quaternion(),
   _M = new Matrix4();
 
 export class Wakes {
   constructor(mod) {
     this.mod = mod;
+    this.current = {};
     this.ctx = mod.ctx;
     const tier = this.ctx.quality?.tier ?? 1;
     this.N = tier === 0 ? 48 : 160;
@@ -122,23 +127,38 @@ export class Wakes {
     this.legState = new WeakMap(); // per leg: where it last went through, and when it last rang the water
   }
 
-  // where this leg goes through the water surface (thigh -> shin -> foot), or null
-  crossing(L) {
+  // Trace from the pad through the ankle and up the leg. A sauropod's
+  // wrist can be dry while most of its foot is already in the stream.
+  crossing(L, ratio = 1) {
     const M = this.mod;
-    L.a.getWorldPosition(_a);
+    L.contact.getWorldPosition(_sole);
+    if (L.pad) {
+      L.contact.getWorldQuaternion(_pose).multiply(L.pad.inverse);
+      _paw
+        .set(L.pad.x, L.pad.points[0].y - L.neutral.y, L.pad.z)
+        .multiplyScalar(ratio)
+        .applyQuaternion(_pose);
+      _sole.add(_paw);
+    }
+    const sy = M.waterSurface(_sole.x, _sole.z);
+    if (sy == null || _sole.y > sy) return null;
+    L.c.getWorldPosition(_c);
     L.b.getWorldPosition(_b);
-    (L.contact || L.c).getWorldPosition(_c);
-    const sy = M.waterSurface(_c.x, _c.z);
-    if (sy == null || _c.y > sy) return null;
-    // the lowest segment whose top is above the surface
-    for (const [lo, hi] of [
-      [_c, _b],
-      [_b, _a],
-    ]) {
+    L.a.getWorldPosition(_a);
+    let lo = _sole;
+    for (const hi of [_c, _b, _a]) {
       if (hi.y >= sy) {
-        const t = (sy - lo.y) / Math.max(1e-6, hi.y - lo.y);
-        return _p.set(lo.x + (hi.x - lo.x) * t, sy, lo.z + (hi.z - lo.z) * t);
+        let level = sy;
+        for (let i = 0; i < 2; i++) {
+          const t = Math.max(0, Math.min(1, (level - lo.y) / Math.max(1e-6, hi.y - lo.y)));
+          _p.lerpVectors(lo, hi, t);
+          const h = M.waterSurface(_p.x, _p.z);
+          if (h == null || Math.abs(h - level) > 0.084) return null;
+          _p.y = level = h;
+        }
+        return _p;
       }
+      lo = hi;
     }
     return null;
   }
@@ -149,24 +169,12 @@ export class Wakes {
   pulse(x, y, z, r, k, dx = 0, dz = 0) {
     if (this.patches.length >= this.N - 24 || y == null) return;
     const W = this.ctx.modules.water;
-    if (!W || (W.isLakeWater(x, z) ? W.iceAt(x, z) > 0.5 : W.riverFreeze > 0.63)) return;
-    let vx = 0,
-      vz = 0;
-    const surface = W.river?.ribbon?.geometry?.attributes;
-    if (surface && y > W.level + 0.005) {
-      const { position, aFlow, aDir } = surface;
-      let best = 0.46;
-      for (let i = 0; i < position.count; i++) {
-        if (Math.abs(aFlow.getY(i)) > 0.001) continue;
-        const d = (position.getX(i) - x) ** 2 + (position.getZ(i) - z) ** 2;
-        if (d < best) {
-          const speed = (0.079 + 0.11 * Math.min(1, aFlow.getZ(i))) * Math.min(2, W.flow);
-          best = d;
-          vx = speed * aDir.getX(i);
-          vz = speed * aDir.getY(i);
-        }
-      }
-    }
+    if (!W) return;
+    const stream = W.jtChannel?.(x, z, this.current);
+    if (stream == null ? W.iceAt(x, z) > 0.5 : W.riverFreeze > 0.63) return;
+    const speed = stream == null ? 0 : (0.079 + 0.11 * Math.min(1, this.current.grade)) * Math.min(2, W.flow);
+    const vx = stream == null ? 0 : speed * this.current.x,
+      vz = stream == null ? 0 : speed * this.current.z;
     this.patches.push({
       x,
       y,
@@ -191,6 +199,15 @@ export class Wakes {
     const put = (x, y, z, r, kind, age, seed, k) => {
       if (n >= this.N) return;
       _M.makeScale(r * 2, 1, r * 2).setPosition(x, y + 0.0025, z);
+      if (y > W.level + 0.005 && W.jtChannel?.(x, z, this.current) != null) {
+        const { grade, x: dx, z: dz, edge } = this.current;
+        // Foamy rings lie in the tangent plane. Whitewater takes over
+        // at a steep crest instead of hanging a flat ring in mid-air.
+        if (grade > 0.75) return;
+        _M.elements[1] = -2 * r * grade * dx;
+        _M.elements[9] = -2 * r * grade * dz;
+        k *= Math.min(1, (0.75 - grade) * 2.1) * Math.min(1, (1 - edge) * 3.1);
+      }
       this.im.setMatrixAt(n, _M);
       A[n * 4] = kind;
       A[n * 4 + 1] = age;
@@ -212,29 +229,29 @@ export class Wakes {
         continue;
       }
       p.y = sy;
+      if (sy > W.level + 0.005 && W.jtChannel?.(p.x, p.z, this.current) != null) {
+        const speed = (0.079 + 0.11 * Math.min(1, this.current.grade)) * Math.min(2, W.flow);
+        p.vx = speed * this.current.x;
+        p.vz = speed * this.current.z;
+      } else {
+        p.vx *= Math.exp(-dt * 2.8);
+        p.vz *= Math.exp(-dt * 2.8);
+      }
     }
     for (const d of this.mod.walkers || []) {
       if (!d.feet?.legs?.length || !d.root.visible) continue;
-      if (
-        (d.inWater || 0) < 0.05 &&
-        d.state !== 'wading' &&
-        d.state !== 'soak' &&
-        !d.swimming &&
-        (d._sprayUntil ?? 0) < (this.mod.clock || 0)
-      ) {
-        if (d._nearWet) {
-          for (const leg of d.feet.legs) this.legState.delete(leg);
-          d._nearWet = false;
-        }
-        continue;
-      }
-      d._nearWet = true;
-      const legR = Math.max(0.015, d.height * 0.085);
+      // A large animal's front foot can reach the bank while the body
+      // is still over completely dry ground.
+      const ratio = d.model.scale.x / d.feet.birthScale;
       for (const L of d.feet.legs) {
-        const p = this.crossing(L);
+        const legR = Math.max(0.006, L.pad ? L.pad.width * ratio * 0.64 : d.height * 0.085);
+        const p = this.crossing(L, ratio);
         let st = this.legState.get(L);
-        if (!p || (W?.isLakeWater(p.x, p.z) ? W.iceAt(p.x, p.z) > 0.5 : W?.riverFreeze > 0.63)) {
-          if (st) st.x = null;
+        if (!p || (p.y <= W.level + 0.005 ? W.iceAt(p.x, p.z) > 0.5 : W.riverFreeze > 0.63)) {
+          if (st) {
+            st.x = null;
+            st.dist = 0;
+          }
           continue;
         }
         if (!st) this.legState.set(L, (st = { x: null, z: 0, ring: Math.random() }));
