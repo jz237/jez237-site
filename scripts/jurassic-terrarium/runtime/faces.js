@@ -98,8 +98,8 @@ export const pigment = `
     diffuseColor.rgb*=1.-jtLidBand*.34;
     // Recessed nostrils and the moving soft rim around each opening.
     float opening=length(jtSnout*vec3(1.41,1.92,.96))/(1.+.105*uFlare);
-    float nostril=1.-smoothstep(.74,1.13,opening);
-    float rim=1.-smoothstep(.02,.32,abs(opening-1.19));
+    float nostril=uKind==5?0.:1.-smoothstep(.74,1.13,opening);
+    float rim=uKind==5?0.:1.-smoothstep(.02,.32,abs(opening-1.19));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009,.006,.004),nostril*.95);
     diffuseColor.rgb*=1.+.23*rim;
   }

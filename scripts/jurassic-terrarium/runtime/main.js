@@ -8,12 +8,13 @@ import { Ecology } from './ecology.js';
 import { Family } from './family.js';
 import { measureRest, settle, flooded } from './rest.js';
 import { depthLight } from './light-depth.js';
+import { settleBill, call as callFlyer } from './bill.js';
 import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
 import { altitude, alongArc, clearDescent, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
 import { preparePasses } from './pipeline.js';
 import { installVisibility } from './visibility.js';
-import { bindSkin, updateDetail } from './detail.js';
+import { bindSkin, shapeSkin, updateDetail } from './detail.js';
 // Jurassic Terrarium: the dinosaur module for Weatherglass.
 //
 // Registers itself with window.__wg.addModule, so it is updated and rendered inside Weatherglass's
@@ -27,7 +28,7 @@ const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // Close-up dressing shared by walkers and flyers: the skin shader (light through thin skin, mud, creases,
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
 import { crowns, enamel } from './crowns.js';
-import { sculpt, gape } from './sculpt.js';
+import { gape } from './sculpt.js';
 import { prepareCalf } from './growth.js';
 import { markings } from './individual.js';
 import { eyeShader, eyeUniforms, faceEyes } from './eyes.js';
@@ -2196,6 +2197,7 @@ class Flyer {
     this.model.traverse(b => {
       if (b.isBone) this.clipPose.push({ b, q:b.quaternion.clone(), s:b.scale.clone() });
     });
+    settleBill(this,0);
   }
 
   pickPoints() {
@@ -2359,7 +2361,7 @@ class Flyer {
     this.heading = h;
     this.state = 'takeoff';
     this.flapT = 2.5;
-    this.mod.voice.play('croak', this.root.position);
+    callFlyer(this);
   }
 
   // the folded, standing pose: each wing and leg bone turned to point where it should (in the heading's
@@ -2498,6 +2500,7 @@ class Flyer {
       p.s.copy(p.b.scale);
     }
     this.wingFlex(dt);
+    settleBill(this,dt);
     if(this.dive)strike(this,dt);
     if(this.fishHold)carry(this,dt);
     // the fold blends in as it lands and out as it leaves
@@ -2508,7 +2511,7 @@ class Flyer {
       if (this.state === 'perch') this.preen(dt);
     }
     faceEyes(this, dt, rand, this.state === 'perch' && (env?.night || 0) > 0.6 ? 0.88 : 0);
-    if (rand() < dt * 0.015) this.mod.voice.play('croak', this.root.position);
+    if (rand() < dt * 0.015) callFlyer(this);
   }
 }
 
@@ -2710,7 +2713,7 @@ class Dinosaurs {
           if (!o.isSkinnedMesh) return;
           if (/_skin/.test(o.material?.name || '')) {
             if (!bindSkin(o,skin)) prepareSkinGeometry(o,sp.id);
-            sculpt(o,sp.id);
+            shapeSkin(o,sp.id);
             if (sp.id==='triceratops') prepareCalf(o);
           }
           else if ((sp.id === 'trex' || sp.id === 'brachiosaurus') && /_tooth/.test(o.material?.name || '')) {

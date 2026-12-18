@@ -734,8 +734,15 @@ try {
           }
           if (D.caught && !picked) {
             picked = !!item.gone && bird.fish.visible && !!bird.fishHold && !feed.held;
-            bird.bill.jaw.getWorldPosition(grip).lerp(tip, 0.75);
-            gripOK = bird.fish.getWorldPosition(tip).distanceTo(grip) < 0.009 && grip.distanceTo(item.g.position) < 0.057;
+            // Compare the fish to the two moving edges at the grip.
+            // A point on the fixed jaw-to-nose chord is above an open bill.
+            const roof = bird.bill.head.localToWorld(bird.beak.roof.clone());
+            const chin = bird.bill.jaw.localToWorld(bird.beak.chin.clone());
+            grip.lerpVectors(roof, chin, 0.5);
+            const width = roof.distanceTo(chin);
+            const centre = bird.fish.getWorldPosition(tip);
+            gripOK = centre.distanceTo(grip) < 0.001 && grip.distanceTo(item.g.position) < 0.057 &&
+              Math.abs(width - 0.0292 * bird.fish.scale.y) < 0.001;
           }
         }
         if (pass && D.leg === 2) break;

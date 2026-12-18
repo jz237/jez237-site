@@ -39,6 +39,7 @@ import { BufferAttribute, BufferGeometry, Matrix4, Vector3, Vector2, Vector4 } f
 import { worldPoint } from './landmarks.js';
 import { cells, scaleRelief } from './scales.js';
 import { faces, pigment, bounce } from './faces.js';
+import { billPattern } from './display.js';
 
 const _v = new Vector3(), _n = new Vector3();
 
@@ -437,6 +438,7 @@ float jtNoise(vec3 p) {
 }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
   ${pigment}
+  ${membrane ? billPattern : ''}
   // mud up the legs and belly to the water line, ragged at its edge, darker and redder while wet
   float jtN = jtNoise(vLocal * 9.0) * 0.6 + jtNoise(vLocal * 31.0) * 0.4;
   float jtMud = uMudAmt * smoothstep(uMudLine + 0.08, uMudLine - 0.12, vLocal.y + (jtN - 0.5) * 0.35);
@@ -481,13 +483,14 @@ float jtNoise(vec3 p) {
   ${membrane ? `{
     float fq = (vLocal.x * 0.45 + vLocal.z) * 34.0 + jtNoise(vLocal * 3.0) * 2.0;
     float px = fwidth(fq);
-    jtFib = vThin * smoothstep(0.55, 0.95, abs(sin(fq))) * (1.0 - smoothstep(0.35, 0.9, px));
+    jtFib = vThin * smoothstep(.14,.31,abs(vLocal.x)) * smoothstep(0.55, 0.95, abs(sin(fq))) * (1.0 - smoothstep(0.35, 0.9, px));
     diffuseColor.rgb *= 1.0 - 0.28 * jtFib;
   }` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   // the sheen breaks up over the scales; wet mud glistens
   roughnessFactor = clamp(roughnessFactor + (jtNoise(vLocal * 17.0) - 0.5) * 0.22 - jtMud * uMudWet * 0.7 + jtMud * (1.0 - uMudWet) * 0.3 + jtCr * 0.15, 0.05, 1.0);
   // snow is matt; frost a little glassy
+  ${membrane ? 'roughnessFactor=mix(roughnessFactor,.39+.15*jtSpeck,.83*jtKeratin);' : ''}
   roughnessFactor = mix(roughnessFactor, 0.8, jtSnowM);
   roughnessFactor = mix(roughnessFactor, 0.45, jtFrostM * 0.7);
   // wet: rivulets running down the steep flanks, beads standing on the top surfaces, both glassy
@@ -501,6 +504,7 @@ float jtNoise(vec3 p) {
     diffuseColor.rgb *= 1.0 - 0.25 * jtRiv;
   }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  ${membrane ? 'normal=normalize(mix(normal,nonPerturbedNormal,.91*jtShell));' : ''}
   ${scaleRelief(membrane)}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   {

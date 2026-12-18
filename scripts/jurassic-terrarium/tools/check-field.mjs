@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import './check-canopy.mjs';
 import './check-eyes.mjs';
 import { checkStance } from './check-stance.mjs';
+import { checkBill } from './check-bill.mjs';
 import { checkBite } from './check-bite.mjs';
 import { checkGrowth } from './check-growth.mjs';
 import { forestFloor } from '../runtime/litter.js';
@@ -95,6 +96,7 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
       await checkStance(b,id,clips,sub ? 1/30 : 1/60);
     }
     if(id==='trex'||id==='brachiosaurus') await checkBite(b,meta.params,idx,weights,id);
+    if(id==='pteranodon') await checkBill(b,meta.params,idx,weights);
     if(id==='triceratops') await checkGrowth(b,meta.params,idx);
     assert.ok(meta.params.dripIdx.every(i=>i>=0&&i<meta.n));
     const { nostrils, nosIdx }=meta.params;
@@ -106,4 +108,4 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
   }
 }
 assert.ok(compact<bytes*.25);
-console.log('Runtime version, terrain seams, growth, bite, foot placement, stride transitions, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});
+console.log('Runtime version, terrain seams, growth, bite, bill grip, foot placement, stride transitions, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});

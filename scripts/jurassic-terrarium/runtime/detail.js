@@ -46,6 +46,10 @@ export function bindSkin(mesh, payload) {
   } catch { return false; }
 }
 
+export function shapeSkin(mesh,id) {
+  sculpt(mesh,id,levels.get(mesh.geometry)?.far.index.array);
+}
+
 function compatible(a,b) {
   const A=a.skeleton, B=b.skeleton;
   if (A.bones.length!==B.bones.length) return false;
@@ -66,7 +70,7 @@ async function sharpen(mod,id) {
   let src;
   master.scene.traverse(o=>{ if(o.isSkinnedMesh && /_skin/.test(o.material?.name)) src=o; });
   if(!src || !bindSkin(src,cache)) return false;
-  sculpt(src,id);
+  shapeSkin(src,id);
   if(id==='triceratops') prepareCalf(src);
   const template=mod.assets[id].gltf.scene;
   let baseMesh;

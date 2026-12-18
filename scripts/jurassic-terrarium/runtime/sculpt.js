@@ -131,13 +131,97 @@ function browseLip(p, d) {
   return d;
 }
 
-export function sculpt(mesh, id) {
+// The upper and lower edges follow the same shallow rise towards
+// the point. Keep the very tip and hinge fixed for fishing.
+export function billArc(z) {
+  return -0.0111 * patch((z - 1.685) / 0.384, 0);
+}
+
+// The exported envelopes overlap well beyond the hinge. Let the
+// commissure stretch, then make each blade rigid before the grip.
+// Both levels of detail share these four influence slots.
+function hinge(mesh) {
+  const { aBind, skinIndex, skinWeight } = mesh.geometry.attributes;
+  const bones = mesh.skeleton.bones;
+  const head = bones.findIndex((b) => b.name === 'head');
+  const jaw = bones.findIndex((b) => b.name === 'jaw');
+  if (head < 0 || jaw < 0) return;
+  for (let i = 0; i < aBind.count; i++) {
+    const z = aBind.getZ(i);
+    if (z < 1.28) continue;
+    const mid = 0.5765 + 0.014365 * (z - 1.16) - 0.011345 * (z - 1.1);
+    const h = 0.00055 + 0.015 * (1 - ramp(z, 1.34, 1.493));
+    const w = ramp(mid - aBind.getY(i), -h, h);
+    let old = 0;
+    for (let k = 0; k < 4; k++) {
+      if (skinIndex.getComponent(i, k) === jaw) old += skinWeight.getComponent(i, k);
+    }
+    const mix = old + (w - old) * ramp(z, 1.28, 1.443);
+    skinIndex.setXYZW(i, head, jaw, 0, 0);
+    skinWeight.setXYZW(i, 1 - mix, mix, 0, 0);
+  }
+}
+
+function flyer(p, d) {
+  d.set(0, 0, 0);
+  const { x, y, z } = p;
+  const w = Math.abs(x);
+  if (y < 0.43 || w > 0.13 || z < 0.39) return d;
+  // Fluted sides and a high, swept leading edge on the display crest.
+  const trim = 1 - ramp(w, 0.062, 0.13);
+  const blade = ramp(y, 0.691, 0.745) * trim;
+  const dorsal = y + 0.316 * (z - 1.36) - 0.704;
+  if (blade) {
+    const ridge = patch(dorsal / 0.031, (z - 0.938) / 0.456);
+    d.y += blade * (0.031 * ridge + 0.012 * patch(dorsal / 0.107, (z - 1.07) / 0.297));
+    d.x += x * blade * (0.34 * ridge + 0.21 * Math.sin(dorsal * 160 + 0.32 * Math.sin(z * 14)));
+  }
+  if (z < 1.08) return d;
+  const brow = patch((z - 1.179) / 0.098, (y - 0.684) / 0.014);
+  const cere = patch((z - 1.415) / 0.16, (y - 0.692) / 0.051);
+  d.x += Math.sign(x) * trim * ramp(w, 0.004, 0.027) * (brow * 0.0039 + 0.0035 * cere);
+  d.y += trim * (billArc(z) + 0.009 * cere * (1 - ramp(w, 0, 0.024)));
+  return d;
+}
+
+// Some very thin triangles left by simplification on the two sides
+// of the crest wind against the averaged smooth normal. A double-sided
+// material lights those slivers from the inside. Correct just the
+// conflicting faces in both index buffers, once at load time.
+function orientBill(g, sparse) {
+  const { aBind, position, normal } = g.attributes;
+  const a = new Vector3(),
+    b = new Vector3(),
+    c = new Vector3();
+  for (const index of [g.index.array, sparse]) {
+    if (!index) continue;
+    for (let k = 0; k < index.length; k += 3) {
+      const i = index[k],
+        j = index[k + 1],
+        l = index[k + 2];
+      if (aBind.getY(i) < 0.43 || aBind.getZ(i) < 0.38 || Math.abs(aBind.getX(i)) > 0.15) continue;
+      a.fromBufferAttribute(position, i);
+      b.fromBufferAttribute(position, j).sub(a);
+      c.fromBufferAttribute(position, l).sub(a);
+      b.cross(c).normalize();
+      a.fromBufferAttribute(normal, i);
+      a.add(c.fromBufferAttribute(normal, j)).add(c.fromBufferAttribute(normal, l));
+      if (b.dot(a.normalize()) > -0.32) continue;
+      index[k + 1] = l;
+      index[k + 2] = j;
+    }
+  }
+}
+
+export function sculpt(mesh, id, sparse) {
   const g = mesh.geometry;
   const willow = id === 'brachiosaurus';
-  const shape = willow ? sauropod : rex,
-    seal = willow ? browseLip : lip;
-  if ((!willow && id !== 'trex') || g.userData.jtSculpted) return;
+  const crest = id === 'pteranodon';
+  const shape = crest ? flyer : willow ? sauropod : rex;
+  const seal = crest ? null : willow ? browseLip : lip;
+  if ((!willow && !crest && id !== 'trex') || g.userData.jtSculpted) return;
   if (willow) splitLips(g);
+  if (crest) hinge(mesh);
   const { position, normal, aBind } = g.attributes;
   const inv = 1 / g.userData.jtSkin.perUnit;
   const origin = new Vector3(),
@@ -151,8 +235,8 @@ export function sculpt(mesh, id) {
     extra = new Vector3();
   const count = position.count;
   const pos = new Float32Array(count * 3);
-  const cover = new Float32Array(count * 3),
-    slope = new Float32Array(count * 3);
+  const cover = seal && new Float32Array(count * 3),
+    slope = seal && new Float32Array(count * 3);
   // Transport smooth normals across UV seams with the same continuous
   // field as the surface. Only the soft lip needs an animated shape.
   function turn(t, closed) {
@@ -175,7 +259,7 @@ export function sculpt(mesh, id) {
     q.fromBufferAttribute(position, i).toArray(pos, i * 3);
     origin.fromBufferAttribute(aBind, i);
     shape(origin, delta);
-    seal(origin, lips);
+    if (seal) seal(origin, lips);
     if (delta.lengthSq() < 1e-13 && lips.lengthSq() < 1e-13) continue;
     q.addScaledVector(delta, inv).toArray(pos, i * 3);
     n.fromBufferAttribute(normal, i).normalize();
@@ -188,9 +272,12 @@ export function sculpt(mesh, id) {
     }
   }
   g.setAttribute('position', new BufferAttribute(pos, 3));
-  g.morphTargetsRelative = true;
-  g.morphAttributes.position = [new BufferAttribute(cover, 3)];
-  g.morphAttributes.normal = [new BufferAttribute(slope, 3)];
-  mesh.updateMorphTargets();
+  if (seal) {
+    g.morphTargetsRelative = true;
+    g.morphAttributes.position = [new BufferAttribute(cover, 3)];
+    g.morphAttributes.normal = [new BufferAttribute(slope, 3)];
+    mesh.updateMorphTargets();
+  }
+  if (crest) orientBill(g, sparse);
   g.userData.jtSculpted = true;
 }

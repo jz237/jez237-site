@@ -2,13 +2,13 @@
 // centre of the animal is behind and below the tip of the bill. Pose and
 // test that tip after the clip mixer has advanced, before awarding a catch.
 import { Vector3, Quaternion, CubicBezierCurve3, MathUtils } from 'three';
+import { measureBill, openBill, billCentre, call, holdCatch } from './bill.js';
 import { worldPoint } from './landmarks.js';
 import { offering, wriggle } from './morsel.js';
 import { returnArc, clearDescent } from './flight.js';
 
 const { clamp, smoothstep } = MathUtils;
 const tip = new Vector3(),
-  jaw = new Vector3(),
   grip = new Vector3(),
   axis = new Vector3(),
   q = new Quaternion();
@@ -30,6 +30,7 @@ export function billRig(f) {
   });
   f.bill = b;
   f.headBone = b.head || b.jaw;
+  measureBill(f);
   f.fish = offering();
   f.fish.name = 'pteranodon-fish';
   f.fish.visible = false;
@@ -37,11 +38,9 @@ export function billRig(f) {
 }
 
 function points(f) {
-  const b = f.bill;
   const mesh = f.skinMesh;
   worldPoint(mesh, mesh.geometry.userData.jtSkin.snoutIdx, tip);
-  b.jaw.getWorldPosition(jaw);
-  grip.copy(jaw).lerp(tip, 0.75);
+  billCentre(f, grip);
 }
 
 // Pick a tangent through the food. The shortest line from a circling
@@ -258,8 +257,7 @@ export function strike(f, dt) {
   const approach = smoothstep(u, -0.145, 0.02) * (1 - smoothstep(u, 0.84, 1.065));
   const reach = smoothstep(u, 0.058, 0.37) * (1 - smoothstep(u, 0.55, 0.81));
   const snap = smoothstep(u, 0.18, 0.37) * (1 - smoothstep(u, 0.43, 0.55));
-  const mouth = D.caught ? 0.07 : 0.012 + 0.133 * snap;
-  if (!D.caught) rotate(f, b.jaw, mouth);
+  openBill(f, D.caught ? 0.185 : 0.003 + 0.023 * approach + (D.food ? 0.236 : 0.202) * snap);
   // The wingbeats stay clear of the surface. Lower the head along the
   // cervical chain and counter the glide's residual pitch as the neck reaches out. Aim at the offering instead of the bank behind it.
   points(f);
@@ -312,17 +310,12 @@ export function carry(f, dt) {
   const b = f.bill;
   rotate(f, b.neck2, -0.29 * gulp);
   rotate(f, b.head, -0.36 * gulp);
-  rotate(f, b.jaw, 0.067 * display + 0.12 * gulp);
-  points(f);
   const fish = f.fish;
-  local.copy(jaw).lerp(tip, 0.75 * display);
-  fish.position.copy(f.root.worldToLocal(local));
-  fish.rotation.set(0, Math.PI * 0.5 - 0.88 * gulp, 0.12 * Math.sin(21 * left) * display, 'YXZ');
-  fish.scale.setScalar(Math.max(0.00001, display * (f.catchSize ?? 0.83)));
+  holdCatch(f, left, display, gulp);
   wriggle(fish, dt, smoothstep(left, 0.2, 2.3));
   if (!left) {
     fish.visible = false;
     f.fishHold = undefined;
-    f.mod.voice.play('croak', f.pos);
+    call(f);
   }
 }

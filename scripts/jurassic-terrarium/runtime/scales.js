@@ -43,6 +43,7 @@ export function scaleRelief(membrane) {
     float px=max(length(du),length(dv));
     float see=(1.-smoothstep(.074,.212,px))*(1.-jtKeratin)*(1.-.66*jtLidBand);
     see*=1.-(uKind==4?.71:.29)*jtFace;
+    ${membrane ? 'see*=.64-.61*smoothstep(.43,.73,vLocal.y);' : ''}
     see*=1.-max(jtSnowM*.93,jtMud*.69);
     if(see>.009 && uScaleH>0.) {
       JtCell c=jtCells(uvw);
