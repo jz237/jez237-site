@@ -24,6 +24,8 @@ export function checkFlightFrame() {
     lost = 0,
     peak = 0;
   const dt = 1 / 30;
+  // The previous close-contact test hid animals outside the pair.
+  f.root.visible = other.root.visible = true;
   g.select(f);
   rig.update(0);
   const measure = () => {
@@ -85,5 +87,58 @@ export function checkFlightFrame() {
     rig.update(dt);
   }
   const manual = g.camera.manual && Math.abs(rig.goal.radius - radius) < 1e-5 && Math.abs(rig.goal.theta - theta) < 1e-5;
-  return { wide, near, land, air, lost, held, peak, manual };
+
+  // Keep the real director, including shot switches, while isolating
+  // its candidate list to one flight. Force one expired shot in the
+  // middle of the pass to check that the strike is a continuous shot.
+  m.interact.enterPhoto();
+  const film = m.interact.docu,
+    candidates = film.candidates;
+  film.candidates = () => candidates.call(film).filter((e) => e.d === f);
+  film.story = null;
+  film.scan = 0;
+  film.direct(0);
+  let perch = 0,
+    preen = 0,
+    skim = 0,
+    taken = 0,
+    interrupt = 0,
+    clipped = 0;
+  const vertices = [crest, left, right, mesh.geometry.userData.jtSkin.snoutIdx];
+  for (let frame = 0; frame < 3600; frame++) {
+    m.clock += dt;
+    if (f.state === 'fly' && frame % 23 === 0) {
+      if (preen) f.fishT = -1;
+      else f.perchT = -1;
+    }
+    const prev = f.state;
+    f.update(dt, { night: 0 });
+    other.update(dt, { night: 0 });
+    if (f.state === 'perch') {
+      if (prev !== 'perch') {
+        f.perch.t = 5.5;
+        f.perch.preen = 20;
+      }
+      if (++perch === 38) f.perch.act = { t: 0, kind: 'preen', side: 1, len: 3.19, rate: 14 };
+    }
+    const pass = f.dive?.leg === 1;
+    const clock = film.story.shotT;
+    if (pass && ++skim === 6) film.story.shotLen = clock;
+    f.root.updateMatrixWorld(true);
+    g.update(dt);
+    film.update(dt);
+    rig.update(dt);
+    if (pass && film.story.shotT < clock) interrupt++;
+    if (film.story.kind === 'preen' && film.capEl.textContent.includes('preening')) preen++;
+    if (f.fishHold > 0 && film.story.kind === 'catch') taken++;
+    camera.updateMatrixWorld();
+    for (const j of vertices) {
+      mesh.localToWorld(mesh.getVertexPosition(j, pos)).project(camera);
+      if (Math.abs(pos.x) > 1 || Math.abs(pos.y) > 0.84 || Math.abs(pos.z) > 1) clipped++;
+    }
+    if (taken > 30 && !pass) break;
+  }
+  film.candidates = candidates;
+  m.interact.exitPhoto();
+  return { wide, near, land, air, lost, held, peak, manual, preen, skim, taken, interrupt, clipped };
 }

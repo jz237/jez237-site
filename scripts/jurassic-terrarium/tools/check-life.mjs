@@ -1073,7 +1073,9 @@ try {
   const framing = await page.evaluate(checkFlightFrame);
   assert.ok(framing.manual && framing.wide > 90 && framing.near > 82 && framing.air > 30, JSON.stringify(framing));
   assert.ok(framing.peak < 1 && !framing.held && !framing.lost, JSON.stringify(framing));
-  console.log('Landing, preening, launch and manual framing passed.', framing);
+  assert.ok(framing.preen > 70 && framing.skim > 9 && framing.taken > 30, JSON.stringify(framing));
+  assert.ok(!framing.interrupt && !framing.clipped, JSON.stringify(framing));
+  console.log('Landing, preening, launch, manual framing and documentary pass verified.', framing);
   await page.goto(origin + '/?paused&view=valley&quality=low&hatch=12&seed=91');
   await ready();
   const routes = await page.evaluate(checkRoutes);

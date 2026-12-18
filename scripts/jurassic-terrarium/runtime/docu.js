@@ -5,7 +5,7 @@
 // fishing, a roar, a dust bath, browsing, drinking, sleep. It stays with a story for a while and cuts
 // away early only for something much better. Each story is filmed in a few shots, cut between, chosen
 // to suit it: a side tracking shot alongside a walker, a slow push-in, a low hero angle looking up, a slow
-// orbit, a long-lens shot from across the case, a high crane shot, a chase behind a flier. Shallow focus,
+// orbit, a long-lens shot from across the case, a high crane shot, a bank alongside a flier. Shallow focus,
 // letterbox bars, and a caption in the corner naming the animal and what it is doing.
 //
 // While it runs it drives the camera itself (Weatherglass's orbit rig is set aside and given back after).
@@ -25,9 +25,20 @@ const SHOTS = {
   tele: (s, k) => ({ side: 4.5, fwd: 1.5, up: 1.1, look: 0, fov: 13, follow: 0.35 }),
   // high and descending
   crane: (s, k) => ({ side: 1.6, fwd: -0.6, up: 2.6 - 1.4 * k, look: 0, fov: 34, follow: 0.6 }),
-  // behind and above a flier
-  chase: (s, k) => ({ side: 0.35, fwd: -1.6, up: 0.45, look: 0.6, fov: 40, follow: 1 }),
+  // Track the turn from the outside of a wing. Keep enough forward
+  // angle to read the head as the animal banks or gathers its fingers.
+  bank: (s, k) => ({ side: 1.61, fwd: 1.18 - 0.42 * k, up: 0.63 - 0.21 * k, look: 0.16, fov: 33, follow: 1 }),
+  shore: (s, k) => ({ side: 1.26, fwd: 0.8 + 0.48 * k, up: 0.37 - 0.18 * k, look: 0.08, fov: 31, follow: 1, ground: 0.115 }),
+  roost: (s, k) => ({ side: 1.39, fwd: 1.46 - 0.65 * k, up: 0.51, look: 0, fov: 29, follow: 0.89 }),
 };
+
+// Let the audience see a whole strike. End the hold after the first
+// wingbeat clear of the water, also when the animal misses its target.
+function fishingPass(d) {
+  const run = d.dive;
+  if (!run) return false;
+  return run.leg === 1 || (run.leg === 0 && (1 - run.u) * run.lens[0] < 1.12) || (run.leg === 2 && run.u * run.lens[2] < 0.74);
+}
 
 export class Docu {
   constructor(mod, ctx) {
@@ -53,12 +64,18 @@ export class Docu {
         baby = !!d.parent;
       const add = (score, kind, caption, shots, partner = null) => out.push({ d, score, kind, caption, shots, partner });
       if (d.sp.flyer) {
-        if (d.fishHold > 0) add(9.4, 'catch', `${name} — carrying a catch`, ['track', 'push', 'tele']);
-        else if (st === 'dive') add(d.dive?.leg === 1 ? 10 : 9, 'dive', `${name} — fishing`, ['track', 'tele', 'chase']);
-        else if (st === 'toPerch') add(8.5, 'land', `${name} — coming in to land`, ['tele', 'chase']);
-        else if (st === 'perch') add(4.5, 'perch', `${name} — at rest`, ['orbit', 'low', 'push']);
-        else if (st === 'takeoff') add(8, 'takeoff', `${name} — taking off`, ['tele', 'low']);
-        else add(2.5, 'fly', `${name} — soaring`, ['chase', 'tele']);
+        if (d.fishHold > 0) add(9.4, 'catch', `${name} — carrying a catch`, ['shore', 'bank', 'track']);
+        else if (d.dive?.leg === 2) add(5.6, 'climb', name + ' — climbing away from the water', ['bank', 'tele', 'track']);
+        else if (st === 'dive') add(d.dive?.leg === 1 ? 10 : 9, 'dive', `${name} — fishing`, ['shore', 'bank', 'tele']);
+        else if (st === 'toPerch') add(8.5, 'land', `${name} — coming in to land`, ['bank', 'tele', 'track']);
+        else if (st === 'perch') {
+          const act = d.perch?.act,
+            watch = act?.target;
+          if (act?.kind === 'preen') add(7.35, 'preen', name + ' — preening a wing', ['roost', 'push', 'orbit']);
+          else if (watch) add(5.7, 'watch', name + ' — watching ' + watch.displayName, ['roost', 'orbit']);
+          else add(4.5, 'perch', name + ' — at rest', ['roost', 'orbit', 'push']);
+        } else if (st === 'takeoff') add(8, 'takeoff', `${name} — taking off`, ['bank', 'track', 'tele']);
+        else add(2.5, 'fly', `${name} — soaring`, ['bank', 'tele', 'track']);
         continue;
       }
       if (st === 'circle' || (st === 'standoff' && mod.duel)) continue; // filmed as a pair, below
@@ -73,7 +90,8 @@ export class Docu {
       if (d.sp.tooBig && d._liftT > 0) add(8, 'lift', `${name} — letting a calf pass`, ['low', 'tele']);
       if (st === 'wading') add(6.5, 'wade', `${name} — cooling off in the shallows`, ['low', 'tele', 'push']);
       else if (st === 'soak') add(8, 'soak', `${name} — wallowing in the stream`, ['low', 'push', 'orbit']);
-      else if (st === 'perform' && d.perf?.kind === 'mudbath') add(8.5, 'mud', `${name} — a mud bath`, ['low', 'push', 'orbit']);
+      else if (st === 'perform' && d.perf?.kind === 'mudbath')
+        add(8.5, 'mud', `${name} — a mud bath`, ['low', 'push', 'orbit']);
       if (d._eating && d._scavenge) add(9, 'scavenge', `${name} — scavenging`, ['low', 'track', 'orbit']);
       else if (d._eating)
         add(
@@ -91,16 +109,21 @@ export class Docu {
           'low',
           'tele',
         ]);
-      else if (st === 'standoff' || an === 'threat') add(9.5, 'standoff', `${name} — standing its ground`, ['low', 'push', 'tele']);
+      else if (st === 'standoff' || an === 'threat')
+        add(9.5, 'standoff', `${name} — standing its ground`, ['low', 'push', 'tele']);
       else if (st === 'flee') add(8, 'flee', `${name} — running for cover`, ['track', 'tele']);
       else if (an === 'roar') add(8.5, 'roar', `${name} — roaring`, ['low', 'push']);
       else if (d.swimming) add(8.5, 'swim', `${name} hatchling — swimming`, ['track', 'push']);
       else if (d.inWater > 0.35 && d.speed > 0.03) add(7.5, 'cross', `${name} — crossing the stream`, ['track', 'low', 'tele']);
       else if (st === 'perform') {
         const what =
-          { dustbath: 'a dust bath', rub: 'scratching on a tree', shake: 'shaking off the water', yawn: '', scratch: 'an itch' }[
-            d.perf?.kind
-          ] ?? '';
+          {
+            dustbath: 'a dust bath',
+            rub: 'scratching on a tree',
+            shake: 'shaking off the water',
+            yawn: '',
+            scratch: 'an itch',
+          }[d.perf?.kind] ?? '';
         add(d.perf?.kind === 'yawn' ? 4 : 6.5, 'perform', what ? `${name} — ${what}` : name, ['push', 'orbit', 'low']);
       } else if (an === 'browse') add(6, 'browse', `${name} — browsing the canopy`, ['low', 'tele', 'crane']);
       else if (st === 'drinking') {
@@ -131,7 +154,8 @@ export class Docu {
       else if (
         baby &&
         !d._emerging &&
-        !d.parent.leaving && d.parent.root.visible &&
+        !d.parent.leaving &&
+        d.parent.root.visible &&
         (st === 'walk' || (this.story?.partner === d && ['idle', 'turn'].includes(st))) &&
         d.root.position.distanceTo(d.parent.root.position) < (this.story?.partner === d ? 2 : 1.48)
       )
@@ -161,7 +185,10 @@ export class Docu {
               duel,
               sp: {},
               info: { name: [b.info.name, a.info.name].join(' · ') },
-              root: { visible: true, getWorldPosition: (v) => v.copy(a.root.position).add(b.root.position).multiplyScalar(0.5) },
+              root: {
+                visible: true,
+                getWorldPosition: (v) => v.copy(a.root.position).add(b.root.position).multiplyScalar(0.5),
+              },
               get length() {
                 return Math.max(1.2, Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) + 0.68 * (a.length + b.length));
               },
@@ -211,9 +238,9 @@ export class Docu {
   }
 
   retire(herd) {
-    const retired = d => herd.includes(d?.owner || d?.duel?.def || d);
+    const retired = (d) => herd.includes(d?.owner || d?.duel?.def || d);
     if (retired(this.duelSubject)) this.duelSubject = null;
-    if (this.recent) this.recent = this.recent.filter(d => !retired(d));
+    if (this.recent) this.recent = this.recent.filter((d) => !retired(d));
     if (this.story && (retired(this.story.d) || retired(this.story.partner))) {
       this.story = null;
       if (this.on) this.direct(0);
@@ -224,7 +251,7 @@ export class Docu {
     const S = this.story;
     this.scan = (this.scan || 0) - dt;
     if (this.scan > 0 && S) return;
-    this.scan = 0.36;
+    this.scan = S?.d.sp.flyer ? 0.142 : 0.36;
     const list = this.candidates();
     if (!list.length) return;
     // Re-evaluate what the animal is doing even if a different subject wins
@@ -258,6 +285,7 @@ export class Docu {
     // the next animal a chance instead of spending 25 seconds on empty flight.
     if (
       next &&
+      !fishingPass(S.d) &&
       S.d !== this.nestSubject &&
       ((important && age > 1.8 && next.score > S.score) ||
         ((S.shotT > 3.4 || nearCut) &&
@@ -287,7 +315,10 @@ export class Docu {
     S.portrait = this.ctx.camera.aspect < 1;
     S.pan = S.rise = S.panTo = S.riseTo = S.hold = 0;
     const list = S.shots.filter((s) => first || s !== old);
-    const firstPick = list[Math.floor(Math.random() * list.length)] || S.shots[0];
+    const firstPick =
+      S.d.dive && S.d.dive.leg !== 2 && list.includes('shore')
+        ? 'shore'
+        : list[Math.floor(Math.random() * list.length)] || S.shots[0];
     const order = [...new Set([firstPick, ...list, 'track', 'orbit', 'crane', ...S.shots])];
     const sign = Math.random() < 0.5 ? -1 : 1;
     S.orbit0 = Math.random() * Math.PI * 2;
@@ -379,7 +410,20 @@ export class Docu {
     const p = S.panTo,
       h = S.riseTo,
       current = test(p, h);
-    if (current < 4.5) return;
+    if (current < 4.5) {
+      // As a cliff passes behind the animal, ease back down towards a
+      // profile instead of carrying a high angle all the way to a pool.
+      if (S.d.sp.flyer && (h > 0 || Math.abs(p) > 0.045)) {
+        const pan = Math.abs(p) < 0.09 ? 0 : p * 0.68;
+        const low = Math.max(0, h - 0.37);
+        if (test(pan, low) < Math.min(3, current + 0.73)) {
+          S.panTo = pan;
+          S.riseTo = low;
+          S.hold = 0.23;
+        }
+      }
+      return;
+    }
     let best = current,
       chosen = [p, h];
     for (const [dx, dy] of [
@@ -415,16 +459,19 @@ export class Docu {
     S.shotT += dt;
     F.sample(S);
     if (S.den !== F.den || S.portrait !== this.ctx.camera.aspect < 1) this.newShot();
-    const speed = S.d.sp.flyer ? 10 : 7;
+    const speed = S.d.sp.flyer ? 12 : 7;
     const turn = Math.atan2(Math.sin(F.yaw - S.heading), Math.cos(F.yaw - S.heading));
-    const rate = (F.guide.reduced ? 0.38 : S.d.sp.flyer ? 0.98 : 0.72) * step;
+    // Tight turns away from a ledge can outpace a telephoto shot. Add a
+    // little speed as the angle opens, before a wing passes over the eye.
+    const bank = Math.min(0.55, Math.abs(turn) * 1.47);
+    const rate = (F.guide.reduced ? 0.38 : S.d.sp.flyer ? 1.63 + bank : 0.72) * step;
     S.heading += Math.max(-rate, Math.min(rate, turn));
     S.checkT -= dt;
     S.hold -= dt;
     const limit = step * (S.d.sp.flyer ? 1.18 : 0.96);
     S.pan += Math.max(-limit, Math.min(limit, S.panTo - S.pan));
     S.rise += Math.max(-1.65 * limit, Math.min(1.65 * limit, S.riseTo - S.rise));
-    const due = S.shotT > S.shotLen;
+    const due = S.shotT > S.shotLen && !fishingPass(S.d);
     if (!due && S.checkT <= 0 && !S.cut) {
       S.checkT = 0.135;
       this.sidestep(Math.min(1, (S.shotT + 0.31) / S.shotLen));
@@ -481,6 +528,10 @@ export class Docu {
 .jt-cap b{display:block;font-weight:400}
 .jt-cap i{display:block;font-size:.62em;letter-spacing:.06em;opacity:.94;margin-top:4px}
 .jt-cap::before{position:absolute;z-index:-1;inset:-1.5em -3em;content:'';background:radial-gradient(ellipse at 42% 55%,#08130e88,transparent 68%);pointer-events:none}
+@media(max-height:550px){
+  .jt-cap{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:13px;font-size:15px;bottom:max(4vh - 9px,var(--sab,0px))}
+  .jt-cap i{font-size:11px;margin:0}
+}
 @media(prefers-reduced-motion:reduce){.jt-cap{transition:none;transform:none}}`;
       document.head.appendChild(css);
       this.capEl = document.createElement('div');

@@ -1,7 +1,8 @@
 // Fit the living pose in camera space. Each landmark contributes the lens
 // distance needed for its own depth, including the two black bars. This also
 // covers banked wings, standing calves and both sides of a confrontation.
-import { Vector3 } from 'three';
+import { silhouette, folded } from './flight-frame.js';
+import { Vector3, MathUtils } from 'three';
 
 const up = new Vector3(0, 1, 0);
 const offset = new Vector3(),
@@ -31,17 +32,12 @@ export class Composition {
     const { head, nose, hasNose } = guide.landmarksOf(d);
     const size = d.length * (d.grow || 1);
     if (d.sp.flyer) {
-      this.point(root, 0.091);
-      this.point(head, 0.062);
-      if (hasNose) this.point(nose, 0.046);
-      // The last phalanx starts before the membrane tip. Leave room
-      // beyond it and do not zoom in and out with each wing beat.
-      for (const side of d._wf?.sides || []) {
-        side.tip.getWorldPosition(temp);
-        temp.sub(root).multiplyScalar(1.19).add(root);
-        this.point(temp, 0.052);
+      const pose = silhouette(guide, d);
+      for (let i = 0; i < pose.n; i++) {
+        const { v, r } = pose.marks[i];
+        this.point(v, r);
       }
-      this.centre.add(temp.copy(root).lerp(head, 0.15));
+      this.centre.add(pose.centre);
       return;
     }
     this.point(head, size * (d.sp.id === 'triceratops' ? 0.125 : 0.085));
@@ -115,7 +111,8 @@ export class Composition {
       offset.subVectors(v, look);
       min = Math.max(
         min,
-        offset.dot(forward) + Math.max((Math.abs(offset.dot(right)) + r) / width, (Math.abs(offset.dot(vertical)) + r) / height),
+        offset.dot(forward) +
+          Math.max((Math.abs(offset.dot(right)) + r) / width, (Math.abs(offset.dot(vertical)) + r) / height),
       );
     }
     return min;
@@ -134,7 +131,11 @@ export class Composition {
     const advance = pair || d.nest || d.owner ? 0 : Math.min(0.08, sh.look || 0) * L;
     look.x += Math.sin(h) * advance;
     look.z += Math.cos(h) * advance;
-    if (sh.orbit !== undefined) {
+    if (flyer && sh.orbit !== undefined) {
+      // An orbit about the fold must keep the side of the head in view.
+      const a = h + (0.594 + 0.434 * sh.orbit) * sideSign;
+      cam.set(Math.sin(a) * sh.dist, sh.up + lift, Math.cos(a) * sh.dist);
+    } else if (sh.orbit !== undefined) {
       const a = story.orbit0 + sh.orbit * sideSign;
       cam.set(Math.sin(a) * sh.dist, sh.up + lift, Math.cos(a) * sh.dist);
     } else {
@@ -152,13 +153,38 @@ export class Composition {
       sh.fov = 34;
     }
     if (d.nest) cam.y = Math.max(cam.y, Math.hypot(cam.x, cam.z) * 0.58);
+    if (flyer) {
+      sh.fov = Math.max(24, sh.fov);
+      // A shot may have started in the treetops. Ease the lens into
+      // profile as the head reaches the surface, then follow the climb.
+      const run = d.dive;
+      if (run) {
+        const skim =
+          run.leg === 0
+            ? MathUtils.smoothstep(run.u, 0.25, 0.88)
+            : run.leg === 1
+              ? 1
+              : 1 - MathUtils.smoothstep(run.u, 0.03, 0.64);
+        const len = Math.hypot(cam.x, cam.z);
+        const yaw = Math.atan2(cam.x, cam.z) - h;
+        const delta = Math.atan2(Math.sin(yaw - pan), Math.cos(yaw - pan));
+        // Leave room for a deliberate sidestep around shoreline cover.
+        const a = h + MathUtils.lerp(delta, (delta < 0 ? -1 : 1) * 1.04, skim * 0.83) + pan;
+        cam.x = Math.sin(a) * len;
+        cam.z = Math.cos(a) * len;
+        cam.y = MathUtils.lerp(cam.y, (0.189 + rise * 0.58) * len, skim * 0.89);
+      }
+      cam.y = Math.max(cam.y, Math.hypot(cam.x, cam.z) * 0.154);
+    }
     if (portrait) sh.fov = Math.max(sh.fov, 42);
     const half = Math.tan((sh.fov * Math.PI) / 360);
     const horizontal = half * camera.aspect;
-    const size = flyer ? (d.state === 'perch' ? 0.72 : 1.08) : L;
+    const brace = flyer ? folded(d) : 0;
+    const size = flyer ? MathUtils.lerp(portrait ? 0.884 : 1.034, 0.382, brace) : L;
     const macro = d.nest ? this.nestZoom : 0;
-    const minimum = Math.max(size / (1.93 * horizontal), (size * (flyer ? 0.39 : pair ? 0.25 : 0.293)) / half, 0.52 - macro * 0.165);
-    const desired = Math.max(minimum, Math.min(cam.length() * L, minimum * 1.39));
+    const reserve = flyer ? MathUtils.lerp(0.417, 0.239, brace) : size * (pair ? 0.25 : 0.293);
+    const minimum = Math.max(size / (1.93 * horizontal), reserve / half, 0.52 - macro * 0.165);
+    const desired = Math.max(minimum, Math.min(cam.length() * L, minimum * (flyer ? 1.21 : 1.39)));
     cam.setLength(desired).add(look);
     const floor = sh.ground ?? 0.18 - macro * 0.053;
     const inside = Math.abs(cam.x) < box.halfW && Math.abs(cam.z) < box.halfD;
@@ -168,6 +194,29 @@ export class Composition {
     if (inside && Math.abs(cam.x) < box.halfW && Math.abs(cam.z) < box.halfD)
       cam.y = Math.max(cam.y, terrain.height(cam.x, cam.z) + floor);
     return { cam, look, sh };
+  }
+
+  // Test the real ridge under the sight line. Broad collision shapes
+  // around cliffs do not describe the saddle between two spires.
+  flightCost(d, cam, head) {
+    const eyes = this.guide.landmarksOf(d).eyes;
+    let visible = -1;
+    for (const eye of eyes || []) visible = Math.max(visible, temp.subVectors(cam, eye.point).normalize().dot(eye.axis));
+    const rise = temp.subVectors(cam, head).normalize().y;
+    const slope = MathUtils.smoothstep(rise, 0.59, 0.91);
+    const alignment = 1 - MathUtils.smoothstep(visible, 0.13, 0.75);
+    let glare = 0;
+    if (d.dive) {
+      const sun = this.mod.ctx.uniforms.uLightDir.value;
+      const spec = temp.y * sun.y - temp.x * sun.x - temp.z * sun.z;
+      glare = 5 * MathUtils.smoothstep(spec, 0.85, 0.98) + 3.7 * MathUtils.smoothstep(rise, 0.31, 0.59);
+    }
+    const count = Math.min(54, Math.ceil(cam.distanceTo(head) / 0.074));
+    for (let j = 0; j < count; j++) {
+      const { x, y, z } = temp.lerpVectors(cam, head, j / count);
+      if (this.mod.ledgeHeight(x, z) > y - 0.012) return 29;
+    }
+    return 6.75 * alignment + 4 * slope + glare;
   }
 
   cost(story, cam, look, moving = false) {
@@ -198,7 +247,8 @@ export class Composition {
       const bill = hasNose ? guide.obstruction(cam, nose, who, moving, true) : 0;
       const chest = who.pushBones?.[0]?.getWorldPosition(temp) || who.root.position;
       const body = guide.obstruction(cam, chest, who, moving, true);
-      const c = eyes + Math.min(12, bill) * 0.48 + Math.min(12, body) * 0.41;
+      const c =
+        eyes + Math.min(12, bill) * 0.48 + Math.min(12, body) * 0.41 + (who.sp.flyer ? this.flightCost(who, cam, head) : 0);
       worst = Math.max(c, worst);
       extra += c * 0.14;
     }
