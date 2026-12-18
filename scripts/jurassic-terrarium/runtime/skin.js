@@ -39,6 +39,7 @@ import { BufferAttribute, BufferGeometry, Matrix4, Vector3, Vector2, Vector4 } f
 import { worldPoint } from './landmarks.js';
 import { cells, scaleRelief } from './scales.js';
 import { faces, pigment, bounce } from './faces.js';
+import { wingPose, membranePattern } from './membrane.js';
 import { billPattern } from './display.js';
 
 const _v = new Vector3(), _n = new Vector3();
@@ -303,7 +304,7 @@ export function skinUniforms(info, id) {
     uLegIdx: { value: new Vector4(-1, -1, -1, -1) }, // their bone indices in the skeleton
     uInvUnit: { value: 1 / (info?.perUnit || 1) }, // stored units per metre
     uFlapW: { value: new Vector2() }, // wing membranes: each side's stroke speed (rad/s, + = rising)
-    uSpan: { value: 3 }, // half the wingspan, metres
+    uFlight: { value: 1 }, // wind load falls as the wings fold
     uColour: { value: new Vector4(0, 0, 0, 0) }, // x breeding flush, y winter dullness, z mottling, w immature horns
     uAOr: { value: 0.12 }, // how far the ground's shade reaches up the body (the case's units)
     uHipY: { value: 1.5 }, // hip height in the bind pose's metres (for the shade between the legs)
@@ -347,7 +348,8 @@ uniform vec4 uLegFlex;
 uniform vec4 uLegIdx;
 uniform float uInvUnit;
 uniform vec2 uFlapW;
-uniform float uSpan;
+uniform float uFlight;
+${membrane ? 'uniform vec4 uMark;' : ''}
 uniform float uTime;
 uniform float uSnow;
 uniform float uSnowH;
@@ -357,6 +359,7 @@ varying float vJtInner;
 uniform float uFlare;
 uniform float uNosDepth;
 varying float vThin;
+${membrane ? 'varying vec2 vWing;' : ''}
 varying float vNeck;
 varying vec3 vLocal;`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
@@ -385,12 +388,7 @@ varying vec3 vLocal;`)
     jd += jn * uSnow * jtUpB * uSnowH;
     // the inner faces of the legs (facing in towards the body's midline, below the hips)
     vJtInner = smoothstep(0.05, 0.6, -sign(aBind.x) * jn.x) * smoothstep(uHipY, uHipY * 0.1, aBind.y) * smoothstep(0.02, 0.12, abs(aBind.x));
-    ${membrane ? `// the membrane bellies against the air: lifted on a downstroke, pressed down on an upstroke, most
-    // out across the span and in the thin of the membrane; a light flutter in a glide
-    float sf = clamp(abs(aBind.x) / uSpan, 0.0, 1.0);
-    float wSide = aBind.x < 0.0 ? uFlapW.x : uFlapW.y;
-    float bil = aThin * sf * (1.0 - sf * 0.45);
-    jd.y += bil * (-wSide * 0.022 * uSpan / 3.0 + sin(uTime * 13.0 + aBind.z * 6.0 + aBind.x * 2.0) * 0.012);` : ''}
+    ${membrane ? wingPose : ''}
     transformed += jd * uInvUnit;
   }`);
     sh.fragmentShader = sh.fragmentShader
@@ -427,6 +425,7 @@ uniform vec4 uWarmCol[4];
 uniform vec4 uScales;
 uniform float uScaleH;
 varying float vThin;
+${membrane ? 'varying vec2 vWing;' : ''}
 varying float vNeck;
 varying vec3 vLocal;
 float jtHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -438,7 +437,7 @@ float jtNoise(vec3 p) {
 }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
   ${pigment}
-  ${membrane ? billPattern : ''}
+  ${membrane ? billPattern + membranePattern : ''}
   // mud up the legs and belly to the water line, ragged at its edge, darker and redder while wet
   float jtN = jtNoise(vLocal * 9.0) * 0.6 + jtNoise(vLocal * 31.0) * 0.4;
   float jtMud = uMudAmt * smoothstep(uMudLine + 0.08, uMudLine - 0.12, vLocal.y + (jtN - 0.5) * 0.35);
@@ -477,20 +476,12 @@ float jtNoise(vec3 p) {
   float jtSnowM = uSnow * smoothstep(0.3, 0.7, jtUpF + (jtNoise(vLocal * 5.0) * 0.6 + jtNoise(vLocal * 19.0) * 0.4 - 0.5) * 0.55);
   float jtFrostM = uFrost * clamp(vThin * 0.9 + smoothstep(0.2, 0.9, jtUpF) * 0.35, 0.0, 1.0) * smoothstep(0.35, 0.75, jtNoise(vLocal * 37.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.97), max(jtSnowM, jtFrostM * 0.75));
-  // wing membranes: fine stiffening fibres (actinofibrils) running out across the membrane, slanting
-  // back towards the trailing edge; they show as faint lines, and dark against the light behind
-  float jtFib = 0.0;
-  ${membrane ? `{
-    float fq = (vLocal.x * 0.45 + vLocal.z) * 34.0 + jtNoise(vLocal * 3.0) * 2.0;
-    float px = fwidth(fq);
-    jtFib = vThin * smoothstep(.14,.31,abs(vLocal.x)) * smoothstep(0.55, 0.95, abs(sin(fq))) * (1.0 - smoothstep(0.35, 0.9, px));
-    diffuseColor.rgb *= 1.0 - 0.28 * jtFib;
-  }` : ''}`)
+`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   // the sheen breaks up over the scales; wet mud glistens
   roughnessFactor = clamp(roughnessFactor + (jtNoise(vLocal * 17.0) - 0.5) * 0.22 - jtMud * uMudWet * 0.7 + jtMud * (1.0 - uMudWet) * 0.3 + jtCr * 0.15, 0.05, 1.0);
   // snow is matt; frost a little glassy
-  ${membrane ? 'roughnessFactor=mix(roughnessFactor,.39+.15*jtSpeck,.83*jtKeratin);' : ''}
+  ${membrane ? 'roughnessFactor=mix(roughnessFactor,.39+.15*jtSpeck,.83*jtKeratin); roughnessFactor=mix(roughnessFactor,.57+.113*jtSpeck,jtFabric);' : ''}
   roughnessFactor = mix(roughnessFactor, 0.8, jtSnowM);
   roughnessFactor = mix(roughnessFactor, 0.45, jtFrostM * 0.7);
   // wet: rivulets running down the steep flanks, beads standing on the top surfaces, both glassy
@@ -514,7 +505,7 @@ float jtNoise(vec3 p) {
     vec3 Vv = normalize(vViewPosition);
     float back = pow(clamp(dot(Vv, -Lv), 0.0, 1.0), 2.5);
     float wrap = clamp(dot(-normal, Lv), 0.0, 1.0);
-    float th = jtPass${membrane ? ' * (1.0 - 0.55 * smoothstep(0.82, 0.97, abs(sin(vLocal.x * 18.0 + sin(vLocal.z * 7.0) * 2.4)))) * (1.0 - 0.35 * jtFib)' : ''};
+    float th = jtPass${membrane ? ' * (1.-.68*jtVessel)*(1.-.28*jtFibre)' : ''};
     // Broad skylight reaches the shaded cheeks and scales. The grazing
     // angle and the actual light direction decide where moonlight picks
     // out a silhouette. Keep the ground occlusion below this term.

@@ -285,6 +285,16 @@ try {
   await page.getByRole('button', { name: 'Full body' }).click();
   await page.getByRole('button', { name: 'Stop following' }).click();
   await jump(-6);
+  if (phone) {
+    // The delayed weather coach used to cover both sighting buttons on a first visit.
+    await page.locator('.wg-coach').waitFor({state:'attached'});
+    for (const selector of ['.jt-jump', '.jt-sighting [data-a=dismiss]']) {
+      assert.ok(await page.locator(selector).evaluate(el=>{
+        const box=el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+      }), 'Cannot tap '+selector);
+    }
+  }
   await page.locator('.jt-jump').click();
   assert.equal((await status()).selected, 'nest');
   await page.getByRole('button', { name: 'Close-up' }).click();

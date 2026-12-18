@@ -71,18 +71,6 @@ export const pigment = `
   }else if(uKind==5){
     jtDisplay=max(smoothstep(.11,.46,jtSideP.x),smoothstep(.63,.78,vLocal.y));
     jtKeratin=smoothstep(1.24,1.49,vLocal.z);
-    // The same broad bars stretch with the wing even in a steep bank.
-    float wing=smoothstep(.12,.42,jtSideP.x);
-    float span=jtSideP.x+.068*vLocal.z+.025*(jtSpeck-.5);
-    float farTip=smoothstep(2.24,2.92,span);
-    float bar=1.-smoothstep(.027,.12,abs(span-1.60-uMark.w*.51));
-    float pale=1.-smoothstep(.044,.097,abs(span-1.12-uMark.w*.58));
-    vec3 leather=mix(vec3(.64,.87,1.06),vec3(1.01,.92,.73),uMark.x*.5+.5);
-    vec3 membrane=diffuseColor.rgb*leather*(1.-.66*farTip-.29*bar);
-    membrane+=vec3(.156,.123,.092)*pale*(.39+.5*uMark.w);
-    diffuseColor.rgb=mix(diffuseColor.rgb,membrane,wing);
-    float top=smoothstep(.64,.75,vLocal.y)*(1.-smoothstep(.81,1.23,vLocal.z));
-    diffuseColor.rgb*=mix(vec3(1.),leather,top*(1.-wing));
   }
   // A dark canthus, warm brow and a broken cheek stripe running back into
   // the neck. Preserve the baked eye recess and soften the raised scales.

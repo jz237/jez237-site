@@ -6,13 +6,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { sculpt } from '../runtime/sculpt.js';
 import { measureBill, openBill, billCentre, settleBill, holdCatch } from '../runtime/bill.js';
+import { checkWings } from './check-wing.mjs';
 import { checkShape } from './check-growth.mjs';
 
 export async function checkBill(bytes, params, far, weights) {
   globalThis.self = globalThis;
   globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene: model } = await loader.parseAsync(
+  const { scene: model, animations } = await loader.parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',
   );
@@ -124,4 +125,5 @@ export async function checkBill(bytes, params, far, weights) {
   rig.perch = { act: { kind: 'preen', t: 0.56, len: 1.14 } };
   settleBill(rig, 0);
   assert.ok(closed.angleTo(jaw.quaternion) > 0.065);
+  checkWings(rig, skin, animations);
 }
