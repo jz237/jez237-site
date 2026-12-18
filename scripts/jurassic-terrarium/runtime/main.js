@@ -228,8 +228,8 @@ class Dino {
     this.mixer = new AnimationMixer(this.model);
     this.actions = {};
     for (const clip of gltf.animations) {
-      const a = this.mixer.clipAction(clip);
       const ci = info.clips[clip.name] || {};
+      const a = this.mixer.clipAction(ci.loop ? closeCycle(clip) : clip);
       if (ci.loop === false) {
         a.setLoop(LoopOnce, 1);
         a.clampWhenFinished = true;

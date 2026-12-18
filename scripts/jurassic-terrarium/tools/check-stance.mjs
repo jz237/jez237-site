@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { AnimationMixer, BufferAttribute, Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { checkTransitions } from './check-transitions.mjs';
+import { checkTransitions, checkCycles } from './check-transitions.mjs';
 import { checkSteps } from './check-steps.mjs';
 import { Feet } from '../runtime/feet.js';
 
@@ -16,6 +16,7 @@ export async function checkStance(bytes, id, clips, dt) {
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',
   );
+  checkCycles(animations, clips);
   const v = new Vector3(),
     root = new Group();
   root.add(model);

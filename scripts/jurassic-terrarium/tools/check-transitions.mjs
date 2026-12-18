@@ -1,6 +1,8 @@
 // Switch direction during a fade, pause and accelerate again. At the
 // instant of an interruption the visible pose must stay exactly put.
 import assert from 'node:assert/strict';
+import { Quaternion } from 'three';
+import { closeCycle } from '../runtime/cycle.js';
 import { mixClips, playClip, strideWave } from '../runtime/transitions.js';
 
 export function checkTransitions(mixer, animations, bones, dt) {
@@ -50,4 +52,37 @@ export function checkTransitions(mixer, animations, bones, dt) {
   }
   assert.ok(layers >= 3 && active().length === 1 && !d.blend);
   mixer.stopAllAction();
+}
+
+// All four walkers use the same clip timings for both geometry levels.
+// Check the seam at 60 Hz, including the forearms on a stationary loop.
+export function checkCycles(animations, clips) {
+  const a = new Quaternion(),
+    b = new Quaternion();
+  for (const clip of animations) {
+    if (!clips[clip.name]?.loop) continue;
+    const duration = clip.duration;
+    closeCycle(clip);
+    assert.equal(clip.duration, duration);
+    const moving = clip.name === 'walk' || clip.name === 'run';
+    for (const track of clip.tracks) {
+      assert.equal(track.times[0], 0);
+      assert.equal(track.times.at(-1), duration);
+      assert.ok(track.times.every((t, i, x) => !i || t > x[i - 1]));
+      const values = track.values,
+        stride = track.getValueSize();
+      assert.ok(values.every(Number.isFinite));
+      for (let k = 0; k < stride; k++) assert.equal(values[k], values[values.length - stride + k]);
+      if (track.ValueTypeName !== 'quaternion') continue;
+      const curve = track.createInterpolant();
+      a.fromArray(curve.evaluate(duration - 1 / 60)).normalize();
+      b.fromArray(curve.evaluate(0)).normalize();
+      const angle = (a.angleTo(b) * 180) / Math.PI;
+      assert.ok(angle < (moving ? 6.5 : 1), `${track.name} jumped ${angle} degrees across ${clip.name}`);
+      if (!moving) {
+        a.fromArray(curve.evaluate(1 / 60)).normalize();
+        assert.ok(b.angleTo(a) < Math.PI / 180, 'Sharp weight shift after ' + clip.name);
+      }
+    }
+  }
 }
