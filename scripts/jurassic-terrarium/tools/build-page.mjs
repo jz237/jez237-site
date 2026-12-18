@@ -12,6 +12,7 @@ import { fronts } from './fronts.mjs';
 import { rapids } from './rapids.mjs';
 import { meadow } from './meadow.mjs';
 import { groundMaterials } from './ground.mjs';
+import { surfaceWorker } from './surface-worker.mjs';
 import { terrainWorker } from './terrain-worker.mjs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
@@ -329,12 +330,34 @@ patch('class="veil-sub">hatching the Mesozoic…','class="veil-sub" role="status
 const worker = terrainWorker(html);
 const workerHash = createHash('sha256').update(worker).digest('hex').slice(0,12);
 writeFileSync(join(outDir,'terrain.worker.js'),worker);
+// Start the noise volume and foliage together with terrain. Both become
+// available during graphics setup, before the corresponding materials load.
+patch('const p=new La(u,r,r,r);', 'return jtVolume(u,r)}function jtVolume(u,r){const p=new La(u,r,r,r);', 'separate cloud upload');
+patch('f.moduleObjects={};for(const[T,R]of ud)', 'f.moduleObjects={};window.__jtPixels=await window.__jtSky;delete window.__jtSky;for(const[T,R]of ud)', 'overlap sky and reflection setup');
+patch('this.shared={uNoise:{value:yz(e.pick(48,64,64))}}', 'const jtSize=e.pick(48,64,64),jtBytes=window.__jtPixels;delete window.__jtPixels;this.shared={uNoise:{value:jtBytes?.length===jtSize**3*4?jtVolume(jtBytes,jtSize):yz(jtSize)}}', 'use the matching cloud tier');
+const surface = surfaceWorker(html);
+const surfaceHash=createHash('sha256').update(surface).digest('hex').slice(0,12);
+writeFileSync(join(outDir,'surface.worker.js'),surface);
 const startup=readFileSync(join(repo,'scripts/jurassic-terrarium/runtime/boot.js'),'utf8')
-  .replace(/\r\n/g,'\n').replace('WORKER_HASH',workerHash);
+  .replace(/\r\n/g,'\n').replace('WORKER_HASH',workerHash).replace('SURFACE_HASH',surfaceHash);
 patch('function dL(){JT();','async function dL(){JT();','background boot');
+// Query the graphics adapter on the renderer we actually use. The original
+// probe created and immediately discarded a second WebGL context.
+const rendererCtor='new Cy({canvas:r,antialias:!1,powerPreference:"high-performance",preserveDrawingBuffer:!1,stencil:!1})';
+patch('function pT(){try{const r=document.createElement("canvas"),t=r.getContext("webgl2")||r.getContext("webgl");','function pT(t){try{','reuse the real WebGL context');
+patch('return t.getExtension("WEBGL_lose_context")?.loseContext(),{name:i,ok:!0}', 'return {name:i,ok:!0}', 'keep active context');
+patch('function TT(r,t){const e='+rendererCtor+';return', 'function TT(e,t){return', 'configure existing renderer');
+patch('t=new gT(ki),e=TT(r,t);ZT(e);','e='+rendererCtor+',t=new gT(ki,e.getContext());TT(e,t);ZT(e);', 'single context for hardware selection');
+patch('o=pT();let a=mT(o.name,s);','o=pT(jtGL);let a=mT(o.name,s);','read active adapter');
+// Generate the studio reflections while the worker builds the relief.
+const probe='const o=new tc(i),a=OT();this.envTexture=o.fromScene(a,.03).texture,a.traverse(l=>{l.isMesh&&(l.geometry.dispose(),l.material.dispose())}),e.environment=this.envTexture,e.environmentIntensity=.17,o.dispose(),';
+patch(probe,'this.envTexture=jtProbe,e.environment=jtProbe,e.environmentIntensity=.17,','reuse environment probe');
+patch('class VT{constructor(t){', 'function jtEnvironment(i){const o=new tc(i),a=OT(),p=o.fromScene(a,.03).texture;a.traverse(l=>{l.isMesh&&(l.geometry.dispose(),l.material.dispose())});o.dispose();return p} class VT{constructor(t,jtProbe){', 'prepare environment separately');
+patch('o=new dT,a=new bE,l=new jT;', 'o=new dT,a=new bE,jtRoom=jtEnvironment(e),l=new jT;', 'overlap studio reflection and terrain');
+patch('f.lights=new VT(f),','f.lights=new VT(f,jtRoom),','share studio reflection');
 patch('jT{constructor(){const t=Dy(384,256);this.baked=t','jT{constructor(field){const t=field||Dy(384,256);this.baked=t','transfer height field');
 patch('l=new jT;ke.uTerrainTex.value','l=new jT(await window.__jtLand);ke.uTerrainTex.value','overlap GPU and terrain setup');
-patch('gT{constructor(t){const e=t.get("quality")','gT{constructor(t){const e=window.__jtBoot.level','graphics preset');
+patch('gT{constructor(t){const e=t.get("quality")','gT{constructor(t,jtGL){const e=window.__jtBoot.level','graphics preset');
 patch('this.adaptive=!t.has("quality")&&!t.has("shot")','this.adaptive=!e&&!t.has("shot")','adaptive preset');
 patch('t.sample(R),x(z),m(z),','if(document.hidden||window.__wgHold>0)return;t.sample(R),x(z),m(z),','skip hidden draws');
 // The dynamic import awaits the inline bundle and the worker. All platforms fall

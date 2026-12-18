@@ -5,7 +5,7 @@ import { compound, rosette } from './fronds.js';
 // scale-leaved branchlets; ginkgos carry clusters of little fan leaves; vines hang from the tree-fern
 // crowns, strung with small leaves; moss tufts the trunk feet. Leaf shapes come from an atlas painted
 // once at load; cards use alpha-to-coverage, so edges stay soft and stable rather than shimmering.
-import { BufferGeometry, BufferAttribute, CanvasTexture, SRGBColorSpace, Vector3, Color } from 'three';
+import { BufferGeometry, BufferAttribute, DataTexture, RedFormat, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, Vector3, Color } from 'three';
 
 // heights at scale 1, matching the planting they replace (world units)
 export const BASE_H = { fern: 0.106, fernlet: 0.062, redplant: 0.057, horsetail: 0.26, cycad: 0.392, treefern: 0.945, araucaria: 1.0, ginkgo: 0.85, redwood: 1.0 };
@@ -22,40 +22,39 @@ const GRID = 4;
 // The leaves' relief, for a bump map over the same atlas: every leaflet domed (its edges curl down, from a
 // blurred copy of its outline) and its veins raised as ridges (the painted veins, against the blade round
 // them), so light rakes across the midribs and the pleats between the side veins.
-function frondRelief(src, cell) {
+function sheet(size) {
+  if (typeof document === 'undefined') return new OffscreenCanvas(size,size);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  return c;
+}
+
+function frondRelief(src, cell, S) {
   const W = src.width, H = src.height;
   const blur = (px) => {
-    const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
+    const c = sheet(W);
     const g = c.getContext('2d', { willReadFrequently: true });
     g.filter = `blur(${px}px)`;
     g.drawImage(src, 0, 0);
     return g.getImageData(0, 0, W, H).data;
   };
-  const S = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
   const B1 = blur(Math.max(1, cell * 0.004)), B2 = blur(Math.max(2, cell * 0.03));
-  const out = document.createElement('canvas');
-  out.width = W;
-  out.height = H;
-  const og = out.getContext('2d');
-  const img = og.createImageData(W, H), d = img.data;
+  // A bump map needs only red. Keep it single-channel all the way to the GPU.
+  const d = new Uint8Array(W * H);
   const lum = (A, k) => A[k] * 0.3 + A[k + 1] * 0.55 + A[k + 2] * 0.15;
-  for (let k = 0; k < d.length; k += 4) {
+  for (let k = 0; k < S.length; k += 4) {
     const dome = B2[k + 3] / 255;
     const ridge = (lum(S, k) - lum(B1, k)) / 255; // the veins: lighter than the blade beside them
     const v = Math.max(0, Math.min(1, 0.15 + 0.6 * dome * dome + 2.2 * ridge * (S[k + 3] / 255)));
-    d[k] = d[k + 1] = d[k + 2] = v * 255;
-    d[k + 3] = 255;
+    d[k >> 2] = Math.round(v*255);
   }
-  og.putImageData(img, 0, 0);
-  const t = new CanvasTexture(out);
-  t.anisotropy = 8;
-  return t;
+  return d;
 }
-export function frondAtlas(size = 2048) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
+
+// Plain pixel buffers are transferable. The fallback uses the same code
+// on a DOM canvas if a browser does not support a 2D canvas in a worker.
+export function paintFronds(size, relief) {
+  const c = sheet(size);
   const g = c.getContext('2d', { willReadFrequently: true });
   const h = size / GRID; // cell size in px
   const rnd = mulberry(7);
@@ -360,14 +359,28 @@ export function frondAtlas(size = 2048) {
             d[k + 2] = d[k + 2] * a + b * (1 - a);
           }
       }
-    g.putImageData(img, 0, 0);
+    // Preserve RGB in fully transparent texels across the transfer. A
+    // round trip through premultiplied canvas storage loses this fringe.
+    return {size, color:new Uint8Array(d.buffer), relief:relief ? frondRelief(c,h,d) : null};
   }
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.premultiplyAlpha = false;
-  tex.userData.relief = () => frondRelief(c, h);
-  return tex;
+}
+
+export async function frondAtlas(size, relief) {
+  const baked = await window.__jtLeaves;
+  delete window.__jtLeaves;
+  const data = baked?.size === size && (!relief || baked.relief) ? baked : paintFronds(size,relief);
+  const texture=(bytes,red=false)=>{
+    const t=new DataTexture(bytes,size,size,red ? RedFormat : undefined);
+    if(!red)t.colorSpace=SRGBColorSpace;
+    t.flipY=true;
+    t.magFilter=LinearFilter;
+    t.minFilter=LinearMipmapLinearFilter;
+    t.anisotropy=8;
+    t.generateMipmaps=true;
+    t.needsUpdate=true;
+    return t;
+  };
+  return {map:texture(data.color),bump:relief ? texture(data.relief,true) : null};
 }
 
 export function cellUV(i) {
@@ -378,7 +391,7 @@ export function cellUV(i) {
 // ------------------------------------------------------------------ geometry
 // position, normal, uv, color (rgb: albedo tint for trunks, ambient occlusion for leaves),
 // aT (bend share: 0 root .. 1 top), aPh (flutter phase), aTrunk (1 = bark/vertex-coloured)
-const UPV = new Vector3(0, 1, 0);
+const UPV = /* @__PURE__ */ new Vector3(0, 1, 0);
 
 class Builder {
   constructor() {

@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { MeshoptDecoder } from 'meshoptimizer';
 import './check-canopy.mjs';
+import { surfaceWorker } from './surface-worker.mjs';
 import { terrainWorker } from './terrain-worker.mjs';
 
 const dir=join(dirname(fileURLToPath(import.meta.url)),'../../../demos/jurassic-terrarium');
@@ -17,6 +18,16 @@ const hash=(algo,data,n)=>createHash(algo).update(data).digest('hex').slice(0,n)
 assert.ok(html.includes('dinos.js?v='+hash('md5',runtime.toString().replaceAll('\r',''),10)));
 assert.ok(html.includes('terrain.worker.js?v='+hash('sha256',worker,12)));
 assert.equal(worker,terrainWorker(html));
+const surface=readFileSync(join(dir,'surface.worker.js'),'utf8').replaceAll('\r','');
+assert.ok(html.includes('surface.worker.js?v='+hash('sha256',surface,12)));
+assert.equal(surface,surfaceWorker(html));
+const messages=[];
+const receiver={postMessage:packet=>messages.push(packet)};
+runInNewContext(surface,{self:receiver});
+receiver.onmessage({data:{size:8,raised:false}});
+assert.equal(messages[0].voxels.length,8**3*4);
+assert.ok(messages[0].voxels.some(x=>x>0 && x<255));
+assert.equal(messages[1].leaves,undefined,'A worker without OffscreenCanvas must fall back');
 function bake(tiles) {
   const field=new Float32Array(384*256*4);
   for(let k=0;k<tiles;k++){

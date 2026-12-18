@@ -71,6 +71,23 @@ try {
   await page.goto(origin + '/?quality=low&view=valley&paused');
   await ready();
   assert.equal((await status()).count, 9);
+  const surfaces = () =>
+    page.evaluate(() => {
+      const { ctx, flora } = window.__dinos;
+      const pixels = ctx.modules.clouds.shared.uNoise.value.image.data;
+      let hash = 2166136261;
+      for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
+      const sheet = flora.atlas.image;
+      const marks = performance
+        .getEntriesByType('mark')
+        .filter((e) => e.name.endsWith('-worker'))
+        .map((e) => e.name);
+      return { hash, size: sheet.width, cloud: pixels.length, marks };
+    });
+  const baked = await surfaces();
+  assert.ok(baked.marks.includes('jt-terrain-worker') && baked.marks.includes('jt-cloud-worker'), JSON.stringify(baked));
+  assert.equal(baked.size, 1024);
+  assert.equal(baked.cloud, 48 ** 3 * 4);
   const opening = await page.evaluate(() => {
     const m = window.__dinos,
       c = m.ctx,
@@ -631,8 +648,10 @@ try {
   // Follow the T. rex all the way through the narrow entrance, rather
   // than testing only the easy angle after it is already asleep.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto(origin + '/?paused&view=valley&quality=low&hatch=16&seed=91');
+  await page.goto(origin + '/?paused&view=valley&quality=low&hatch=16&seed=91&noWorker');
   await ready();
+  const fallback = await surfaces();
+  assert.deepEqual(fallback, { ...baked, marks: [] }, 'matching sky voxels and plant resolution without workers');
   const shelter = await page.evaluate(() => {
     const m = window.__dinos,
       g = m.guide,

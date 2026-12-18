@@ -43,6 +43,41 @@
       }
     } catch { done(null); }
   });
+  // The sky and leaf textures are independent of the height field.
+  // Keep one worker for both so painting does not fan out across cores.
+  if (window.Worker && !params.has('noWorker')) {
+    let sky,leaves,worker,timer;
+    const size=level==='low' || (!level && phone) ? 48 : 64;
+    const raised=size>48 && params.get('relief')!=='0';
+    const area=size===48 ? 1024 : 2048;
+    window.__jtSky=new Promise(done=>{sky=done});
+    window.__jtLeaves=new Promise(done=>{leaves=done});
+    const end=()=>{
+      clearTimeout(timer);
+      worker?.terminate();
+      sky(null);
+      leaves(null);
+    };
+    try {
+      worker=new Worker('./surface.worker.js?v=SURFACE_HASH');
+      worker.onerror=end;
+      timer=setTimeout(end,4500);
+      worker.onmessage=({data})=>{
+        if(data?.voxels?.length===size**3*4) {
+          performance.mark('jt-cloud-worker');
+          sky(data.voxels);
+          return;
+        }
+        const sheet=data?.leaves;
+        if(sheet?.size===area && sheet.color?.length===area*area*4 && (!raised || sheet.relief?.length===area*area)) {
+          performance.mark('jt-leaf-worker');
+          leaves(sheet);
+        }
+        end();
+      };
+      worker.postMessage({size,raised});
+    } catch { end(); }
+  }
   for(const id of ['triceratops','trex','brachiosaurus','den','stegosaurus','pteranodon']) {
     const link=document.createElement('link');
     link.rel='preload';

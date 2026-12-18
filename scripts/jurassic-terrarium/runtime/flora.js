@@ -309,9 +309,10 @@ export class Flora {
     this.grid = new Map();
     this.cell = 0.5;
     const tier = this.ctx.quality?.tier ?? 1;
-    this.atlas = frondAtlas(tier === 0 ? 1024 : 2048);
-    // the leaves' relief (veins as ridges, domed leaflets): not on weak devices
-    this.relief = tier > 0 && new URLSearchParams(location.search).get('relief') !== '0' ? this.atlas.userData.relief() : null;
+    const raised=tier>0 && new URLSearchParams(location.search).get('relief')!=='0';
+    const {map,bump}=await frondAtlas(tier === 0 ? 1024 : 2048,raised);
+    this.atlas=map;
+    this.relief=bump;
     const M = new Matrix4(), q = new Quaternion(), s = new Vector3(), t = new Vector3(), col = new Color();
     for (const [kind, list] of Object.entries(this.placements)) {
       // Keep stray pinnae out of the sheet without changing the random

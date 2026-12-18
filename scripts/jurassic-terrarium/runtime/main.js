@@ -2550,13 +2550,14 @@ class Dinosaurs {
       if (subject===scene && this.landscapeReady) performance.mark('jt-compiled');
     };
     if(params.get('waterguard')!=='0') this.guarded=guardWater(this.ctx.scene);
-    // Start compiling the base landscape while planting the forest and preparing navigation.
-    this.landscapeReady=this.warm();
     this.paths = params.get('paths') === '0' ? null : new Paths(ctx, rand);
     const hatch = params.get('hatch');
     this.nest = params.get('nest') === '0' ? null : new Nest(ctx, this.flora, rand, { hatchAt: hatch != null ? Number(hatch) : undefined });
     this.room = params.get('room') === '0' ? null : new Room(ctx, new URL('models/room.webp', document.baseURI).href);
     this.effects = new Effects(ctx);
+    // The lantern is the last point light. Adding even an unlit source after
+    // warm-up creates a second variant of every lit program in the valley.
+    this.landscapeReady = this.warm();
     this.backdrop = params.get('backdrop') === '0' ? null : new Backdrop(ctx, new URL('models/', document.baseURI));
     this.contact = new Contact(ctx, this);
     this.weather = new DinoWeather(this);
