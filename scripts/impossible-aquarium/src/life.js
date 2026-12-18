@@ -2,7 +2,7 @@ import {silverLane,lanesAhead} from './lanes.js';
 import * as T from 'three';
 import {inwardBound} from './surface.js';
 import {v,up,TAU,PI,forward,smooth,clamp,mix,rng,key,gate,damp} from './base.js';
-import {anticipate,separate,neighbours} from './school.js';
+import {anticipate,separate,neighbours,nextBit} from './school.js';
 import {browsing} from './forage.js';
 import {perch} from './perch.js';
 import {aimAt,bedSite,rollAt,scoopAt,sit} from './scoop.js';
@@ -387,10 +387,15 @@ export function residents(w){
        // Spread along the open channel. The near file makes a slow
        // broadside pass before turning away to feed in the current.
        const t=d*.463+seed*6.28+.11*Math.sin(d*.84+dl*5);
+       // Staggered lunges toward one moving patch of food.
+       const hunt=gate((e+dl*.47+seed*.39)%10.73,2.17,3.55,4.03,6.42);
        const reach=.396+.121*h;
        out.set(.074+reach*Math.sin(t)+.11*side,
          -2.24+.239*h+.092*Math.sin(1.21*t+side)+jolt,
          2.22+.263*Math.cos(t)+.198*dl);
+       out.x+=hunt*(.17*Math.cos(e*.741)-out.x*.43);
+       out.y+=hunt*(.12+.036*side);
+       out.z+=hunt*(.09+.067*Math.sin(e*.75));
        return;
      }
      // Swim the channel between the two fans. Narrow the formation at
@@ -510,8 +515,10 @@ export function residents(w){
          nv.addScaledVector(eddy.normalize(),alarm*.38);
        }
      }
-     for(let j=grid?grid.next(p,0,swimmers.length):0;j<swimmers.length;j=grid?grid.next(p,j+1,swimmers.length):j+1){
-       if(pairs&&!(pairs[i*stride+(j>>5)]&(1<<(j&31))))continue;
+     const countFish=swimmers.length,row=i*stride;
+     for(let j=pairs?nextBit(pairs,row,0,countFish):grid?grid.next(p,0,countFish):0;
+         j<countFish;
+         j=pairs?nextBit(pairs,row,j+1,countFish):grid?grid.next(p,j+1,countFish):j+1){
        let other=swimmers[j];
        if(j===i||Math.abs(other.p.x-p.x)>.47)continue;
        let l=p.distanceToSquared(other.p);if(l>.214)continue;
@@ -588,9 +595,10 @@ export function residents(w){
      const night=kind===0?gate(t,502,509,521,529)*(1-w.roam):0;
      let shine=night*(.49+.51*Math.cos(t*1.735+f.dl*4.68+f.seed*.72));
      if(kind===8){
-       const cycle=e*(4.31+1.16*f.seed)+f.seed*37+.59*Math.sin(e*1.371+f.i);
+       const hunting=gate((e+f.dl*.47+f.seed*.39)%10.73,1.94,3.17,4.28,6.17);
+       const cycle=e*(4.31+1.16*f.seed)+f.seed*37+.59*Math.sin(e*1.371+f.i)+.49*Math.cos(e*2.351+f.dl*9);
        const chase=.5+.5*Math.sin(e*.894+f.dl*1.33);
-       const pulse=smooth(-.576,-.123,Math.sin(cycle)+.283*chase-.152);
+       const pulse=smooth(-.576,-.123,Math.sin(cycle)+.283*chase-.152+hunting*(.463*Math.sin(8.51*e+f.dl)+.187));
        const turn=1.-smooth(.22,.76,1.-heading.dot(tmpHeading.copy(f.vel).normalize()));
        shine=smooth(.04,.77,wU.moon.value)*pulse*(.09+.91*turn);
      }

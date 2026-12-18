@@ -237,6 +237,13 @@ void main(){
     n.xz=mat2(axis.x,axis.y,-axis.y,axis.x)*n.xz;
   }
  #else
+  // The shortening side of a stroke thickens before the caudal peduncle.
+  if(kind==1.||kind==2.||kind==7.||kind==10.){
+    float flank=smoothstep(-.46,-.26,p.x)*(1.-smoothstep(.055,.27,p.x));
+    float tension=flank*speed*sin(t+7.4*p.x-.87);
+    p.z+=.074*abs(p.z)*tension;
+    n.x-=.51*abs(p.z)*flank*speed*cos(t+7.4*p.x-.87)*n.z;
+  }
   vertebral(p,n);
   if(kind==3.){
     // Keep the trailing web clear of the sloping gravel. The lower
@@ -567,7 +574,7 @@ void main(){
      vec2 cell=fract(tile)-.5;
      float aa=1.-smoothstep(.2,.94,length(fwidth(tile)));
      float glint=peak((cell.x+.27-.76*cell.y*cell.y)*9.)*aa;
-     float sheenLine=peak((p.y-.055-.041*sin(6.5*p.x))/.047);
+     float sheenLine=peak((p.y-.055-.041*sin(6.5*p.x)-.036*sin(time*2.19+schooling.x*6.+p.x*4.76))/.047);
      float shine=.5+.5*salt.r;
      light*=vec3(.59,.61,.65);
      light+=vec3(.036,.069,.083)*key*(.073+rim*.62+glint*shine*(.39+.94*sheenLine))*(.59+seedling.y);

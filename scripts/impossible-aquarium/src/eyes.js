@@ -122,7 +122,9 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  shift+=visibleSide*vec2(.169,.133)*fixation.xy;
  if(kind==3.){
     shift*=vec2(.924,.797);
-    shift+=vec2(.016,-.068)*scoop.x;
+    float search=smoothstep(.56,.92,sin(2.03*time+tag.w*.62+seed));
+    shift=mix(shift,vec2(.136,-.087),.64*search);
+    shift+=vec2(.039,-.089)*scoop.x;
  }
  // Fix on the next feeding site before the start of a reach.
  shift=mix(shift,vec2(.153,kind==1.?-.068:-.103)+.164*shift,nibble.w);

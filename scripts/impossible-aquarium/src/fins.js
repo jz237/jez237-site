@@ -274,7 +274,7 @@ void filaments(float part,float u,float r,vec3 V,vec3 H,vec3 salt,inout vec3 n,
      c=mix(vec3(.013,.018,.024),c,.524);
    }else alpha=.991-tip*(.215-.18*vein);
  }
- if(kind==8.&&part!=8.)alpha=mix(.823,.21+.44*vein,r);
+ if(kind==8.&&part!=8.)alpha=mix(.79,.095+.53*vein,r)*(.91+.09*vein);
  if(part==9.){
    alpha*=.83;
    if(kind==1.){

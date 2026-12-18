@@ -17,7 +17,7 @@ const scenes={
 };
 const miniature={shelves:'The rose shelf',branches:'Staghorn forest',tentacles:'Anemone garden',lace:'Sea fan polyps',stars:'Striped arms',pods:'The amphipod trail',feathers:'Feather grove',buttons:'Button garden',spirals:'Twin spirals',clam:'The mantle edge'};
 
-const coupled={stars:'pods',pods:'stars',pair:'anemone',anemone:'pair',offering:'pair'};
+const coupled={graze:'yellow',probe:'copperband',cleaner:'tang',jawfish:'goby',gramma:'wall',stars:'pods',pods:'stars',pair:'anemone',anemone:'pair',offering:'pair'};
 const dark={den:'Octopus at the den',moray:'Snowflake moray',sunburst:'Feeding sun coral',lanterns:'Flashlight fish',buttons:'Fluorescent garden',stars:'Brittle stars',pods:'Night foragers',comb:'Comb jelly',lace:'Sea fan at night',pair:'In the anemone'};
 function staghorn(w){
  // Locate an exposed colony bordering the central channel. Navigate a
@@ -67,7 +67,7 @@ export function wonders(app,id,first=null){
  const spare=v(),boom=v(),axis=v();
  const keys=Object.keys(titles),seen=new Set(),history=[];
  if(night&&keys.includes(first))keys.push(...keys.splice(0,keys.indexOf(first)));
- let cycle=0;
+ let cycle=0,drift=1,arcPhase=0;
  let subject='',shot,start,end,step=-1,skip=false,route;
  let upcoming=null,loading=false,lastWarm=0,stabilize,hostSoon=false;
  let yaw=0,pitch=0,lift=0,pan=0,zoom=1,power=1;
@@ -189,6 +189,11 @@ export function wonders(app,id,first=null){
      if(subject)app.slowCut(!skip&&coupled[subject]===next.key&&!app.reduced);
      subject=next.key;api.subject=subject;api.title=titles[subject];
      skip=false;start=e;end=e+(tiny?24:night?28:32+Math.random()*17)*(app.reduced?1.6:1);
+     if(id==='endless'){
+       if(['probe','graze','pair','moray','cleaner','comb','offering'].includes(subject))end=Math.max(end,e+43.5);
+       drift=Math.random()<.5?-1:1;
+       arcPhase=1.29*Math.random()-.645;
+     }
      if(subject==='flyby')end=e+26.85;
      shot=next.lens;
      if(shot)shot.begin(e);
@@ -217,9 +222,9 @@ export function wonders(app,id,first=null){
      const p=shot.view(aspect,e,dt,reduced);
      if(!reduced&&subject!=='flyby'&&subject!=='den'&&subject!=='moray'){
        const t=(e-start)/(end-start),d=p.aim.distanceTo(p.pos);
-       const u=Math.sin(t*Math.PI),angle=(cycle%2?-.097:.107)*Math.sin(t*5.4)*u;
+       const u=Math.sin(t*Math.PI),angle=drift*(cycle%2?-.097:.107)*Math.sin(t*5.4+arcPhase)*u;
        const z=spare.copy(p.pos).sub(p.aim).applyAxisAngle(up,angle);
-       z.multiplyScalar(1.-.109*u*u);z.y+=.039*d*u*Math.sin(t*6.28);z.add(p.aim);
+       z.multiplyScalar(1.-.109*u*u);z.y+=.039*d*u*Math.sin(t*6.28+arcPhase);z.add(p.aim);
        const room=d>.12?smooth(.014,.115,w.reef.distance(z.x,z.y,z.z))*smooth(-.036,-.153,w.gap(z)):1;
        p.pos.lerp(z,room);
        p.focus*=1.-.109*u*u*room;
@@ -266,10 +271,11 @@ export function wonders(app,id,first=null){
    if(!reduced){
      // Rack focus once from the near rim to the centre, give it
      // time to settle and drift back as the camera leaves the colony.
-     const pull=smooth(.08,.46,t)-smooth(.69,.96,t);
+     const settle=subject==='pods'||subject==='stars'?.28:subject==='tentacles'?.51:.41;
+     const pull=smooth(.055,settle,t)-smooth(.73,.987,t);
      const depth=subject==='branches'?.23:subject==='shelves'?.133:subject==='tentacles'?.094:.071;
      const rack=(pull-.53)*depth;
-     p.focus=span*(1.+rack);p.iris=subject==='branches'?.124:.108;
+     p.focus=span*(1.+rack*(subject==='pods'?.43:1));p.iris=subject==='branches'?.124:.108;
    }
    p.near=.00021;
    return p;

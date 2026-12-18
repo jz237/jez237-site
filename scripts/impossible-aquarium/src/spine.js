@@ -126,9 +126,11 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
      breath.x=(breath.x+dt*1.76*breath.y)%TAU;
      const current=(grazer?.17:dart?.21:.11)*hold*Math.sin(e*1.12+seed*16.1);
      const trim=clamp((f.rollRate||0)*.36+turn*.39+current,-.417,.417);
+     const stop=(grazer||copper)?Math.min(1,f.stopping)*.48:0;
      const swing=(.087+.207*hold+.054*recovery)*(goby?.28:grazer?1.22:1);
-     U.scull.value.x=damp(U.scull.value.x,trim+swing*Math.sin(3.36*e+41*seed),9,dt);
-     U.scull.value.y=damp(U.scull.value.y,-trim+swing*Math.cos(2.83*e+33*seed),7,dt);
+     const paddle=f.paddle+.42*Math.sin(e*.68+seed*27.);
+     U.scull.value.x=damp(U.scull.value.x,trim+stop*(.69+.31*Math.sin(paddle))+swing*Math.sin(3.36*e+41*seed),9,dt);
+     U.scull.value.y=damp(U.scull.value.y,-trim+stop*(.73+.27*Math.cos(paddle)) +swing*Math.cos(2.83*e+33*seed),7,dt);
    }
  }
  U.finBeat.value=f.paddle;

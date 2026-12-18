@@ -45,6 +45,10 @@ const vertex=common+lens+hollow+/*glsl*/`
    P=base+shift;
    P.y-=r*(.91*dip+1.41*(1.-detailAt(base)));
    P.xz+=pull.xz*dip*.084;
+   vec2 bedOffset=base.xz-watchman[1].xz;
+   float seat=exp(-dot(bedOffset,bedOffset)*611.);
+   P.y-=seat*r*(.88+.19*scoop.x);
+   P.xz+=seat*bedOffset*.039;
    // Slightly larger grains shiver into a new seat beside the gill.
    vec2 offsetFromMouth=base.xz-watchman[3].xz;
    float gain=exp(-dot(offsetFromMouth,offsetFromMouth)*438.)*smoothstep(.24,.92,k);

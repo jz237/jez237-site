@@ -62,7 +62,14 @@ export function neighbours(n){
  }
  function next(p,from,limit){
    const cell=(Math.floor(p.x)&15)|((Math.floor(p.z)&15)<<4);
-   const start=cell*stride;
+   return nextBit(bits,cell*stride,from,limit);
+ }
+ return {update,next};
+}
+
+// Iterate in the same order whether we received an exact candidate
+// row from the worker or use the synchronous spatial grid.
+export function nextBit(bits,start,from,limit){
    let k=from>>>5;
    if(from>=limit)return limit;
    let word=bits[start+k]&(-1<<(from&31));
@@ -71,8 +78,6 @@ export function neighbours(n){
      word=bits[start+k];
    }
    return (k<<5)+31-Math.clz32(word&-word);
- }
- return {update,next};
 }
 
 export function separate(w,group,actors,clear,snap){

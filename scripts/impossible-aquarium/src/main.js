@@ -58,14 +58,16 @@ async function boot(){
  mark('start');
  let startColony=nursery();
  const building=ledgeModels(),tiles=detailMaps();
- const coats={},charts=makeStudies(coats);
- charts.catch(()=>{}); // also awaited before the first texture upload
+ // Upload each decoded plate as it arrives. In particular, a large
+ // last WebP should not hold all the smaller fish behind it.
+ const coats={},charts=makeStudies(coats,map=>renderer.initTexture(map));
+ charts.catch(()=>{}); // joined before the first draw
  const w=stage(canvas);
  const {renderer,U}=w;
  w.prepare(true);mark('shaders');
  let colonies;
  let buildSettlers=settlersCache(w);
- const stone=geology(w,data=>{colonies=startColony(w,data)},tiles);
+ const stone=geology(w,data=>{mark('decoded');colonies=startColony(w,data)},tiles);
  // Start work on the first visible surfaces as soon as rock data
  // arrives. The pilot and the den are independent of that first pass.
  const later=Promise.all([unpackDen(),passages(),reefLife()]);
@@ -85,7 +87,7 @@ async function boot(){
  w.night=nocturne(w);w.plankton=plankton(w);
  w.memory=remembering(w);w.pearl=pearl(w);w.sift=sift(w);
  await breathe();
- w.visitors=visitors(w);
+ await reef.pigments;mark('pigments');w.visitors=visitors(w);
  w.arrivals=newcomers(w);
  w.prepare();
  await breathe();
@@ -108,17 +110,7 @@ async function boot(){
  await breathe();
  w.fragments=scatter(w,w.reef,await beachPieces);
  w.loose=looseSand(w);
- await charts;mark('maps');
- // Feed the largest opening surfaces first. Pigment plates for
- // animals that are absent at startup go to the end of this queue.
- const lead=params.get('view')==='tiny'?['foliosa','encrusted','limestone','micromussa']:
-   params.get('view')==='endless'?['0','4','5','2','encrusted']:['0','limestone','aragonite'];
- const plates=[...new Set([...lead.map(k=>coats[k]).filter(Boolean),...Object.values(coats)])];
- for(let i=0;i<plates.length;i++){
-   renderer.initTexture(plates[i]);
-   if(i%6===5)await breathe();
- }
- mark('textures');await breathe('Lighting the water');
+ await charts;mark('textures');await breathe('Lighting the water');
  const app={w,t:0,e:0,mode:'cover',manual:null,sound:soundtrack(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
  let rate=1,last=performance.now(),fixed=params.has('still'),go=null,startFade=0,quality='auto',adaptive=1,lastScaleChange=0;
  let spectate=false,stillView=0,regroup=false,idleAge=0,statTime=0,frameSamples=[],total=0,stats={},directorWeight=0,driftStart=0,restore=null;
@@ -477,7 +469,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.60.0';
+ const VERSION='1.61.0';
  mark('engine');window.reef={milestones,app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -625,7 +617,14 @@ async function boot(){
    const presented=w.settled();
    // Exercise the moving camera and integrators while the first frame
    // retires. Fixed captures and film seeks never run this pre-roll.
-   for(let k=0;k<4;k++){app.e+=1/60;render(1/60,false,k===3)}
+   // Alternate shadow and bounce passes before handing the first
+   // moving view to the compositor. Yield between pairs of draws.
+   const tour=entry==='tiny'||entry==='endless';
+   for(let k=0;k<(tour?8:4);k++){
+     app.e+=1/60;
+     render(1/60,false,k===3||tour&&k%2===1);
+     if(tour&&k%4===3)await breathe();
+   }
    await presented;await w.settled();w.render();
    previousPrograms=renderer.info.programs.length;
  }

@@ -441,9 +441,9 @@ export async function geology(engine,onStone,detailMaps){
  const restored=restoreMesh(key);
  const stone=await decode(),{U,land}=engine;
  onStone?.(stone);
- const maps=await detailMaps;
- U.calyx=unit(maps?.[0]??skeleton());U.relic=unit(null);
- const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(maps?.[1]??aragonite())},side:T.DoubleSide};
+ // Tile synthesis can continue through rock refinement and fish setup.
+ U.calyx=unit(null);U.relic=unit(null);
+ const opts={vertexShader:V,fragmentShader:material,uniforms:{...U,carbonate:unit(null)},side:T.DoubleSide};
  const saved=await restored;
  let display;
  if(saved?.attrs?.position&&saved.index&&saved.edges&&saved.sphere){
@@ -476,7 +476,7 @@ export async function geology(engine,onStone,detailMaps){
    display.setIndex(near?display.nearIndex:display.farIndex);
  }
  const {geometry,sandGap,sandTop,sandSkin,sandLight}=sediment(stone);
- const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(maps?.[2]??aragonite(true))},defines:{IS_SAND:1}}),'Aragonite channel');
+ const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(null)},defines:{IS_SAND:1}}),'Aragonite channel');
  // Neighbouring faces in the packed reef are spatially coherent. Only
  // intersect blocks under the ray, retaining the original triangle order.
  const ray=new T.Raycaster(),blocks=[],stride=3*96;
@@ -506,6 +506,11 @@ export async function geology(engine,onStone,detailMaps){
    if(!hit)return null;
    return {p:hit.point,n:hit.normal};
  }
- return {...stone,display,detail,rock,sand,site,bed,sandGap,sandTop,sandSkin,sandLight};
+ const pigments=Promise.resolve(detailMaps).then(maps=>{
+   U.calyx.value=maps?.[0]??skeleton();
+   opts.uniforms.carbonate.value=maps?.[1]??aragonite();
+   sand.material.uniforms.carbonate.value=maps?.[2]??aragonite(true);
+ });
+ return {...stone,display,detail,rock,sand,site,bed,pigments,sandGap,sandTop,sandSkin,sandLight};
 }
 export {V as stoneV,material as stoneF};

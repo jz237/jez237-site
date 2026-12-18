@@ -22,7 +22,8 @@ try{
          this.addEventListener('message',({data:r})=>{
            if(data.section==='beach')samples.beach=r;
            if(data.section==='tiles')samples.tiles=r;
-           if(data.members)samples.lanes=r;
+           if(data.members&&r.data)samples.lanes=r;
+           if(r.scan&&!samples.scan)samples.scan=structuredClone(r.scan);
          });
        }
        return super.postMessage(data,...rest);
@@ -33,7 +34,7 @@ try{
  await p.waitForFunction(()=>document.body.dataset.ready==='yes',undefined,{timeout:150000});
  const test=await build({stdin:{contents:"import {maxima} from './src/maxima.js';import {diadema} from './src/diadema.js';window.exact=[maxima(true),diadema(true)];",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',minify:true});
  await p.addScriptTag({content:test.outputFiles[0].text});
- await p.waitForFunction(()=>window.samples.lanes,undefined,{timeout:12000});
+ await p.waitForFunction(()=>window.samples.lanes&&window.samples.scan,undefined,{timeout:12000});
  const proof=await build({stdin:{contents:`
    import * as T from 'three';
    import {scatterGeometry,packBeach} from './src/fragments.js';
@@ -62,10 +63,16 @@ try{
      silverLane(out,f,base+k/32,smooth);
      for(const x of out.toArray())if(Math.fround(x)!==data[j++])lanes=false;
    }
-   window.proof={tiles,contacts,sites,lanes};
+   const {points,bits}=samples.scan,n=points.length/3,stride=(n+31)>>5;
+   let candidates=true;
+   for(let i=0;i<n;i++)for(let k=0;k<n;k++){
+     const dist2=(points[3*i]-points[3*k])**2+(points[3*i+1]-points[3*k+1])**2+(points[3*i+2]-points[3*k+2])**2;
+     if(!!(bits[i*stride+(k>>5)]&(1<<(k&31)))!==(i!==k&&dist2<=.71*.71))candidates=false;
+   }
+   window.proof={tiles,contacts,sites,lanes,candidates};
  `,resolveDir:process.cwd()},bundle:true,write:false,format:'iife',loader:{'.gz':'empty','.webp':'empty'}});
  await p.addScriptTag({content:proof.outputFiles[0].text});
- const check=await p.evaluate(()=>window.proof);
+ const check=await p.evaluate(()=>window.proof);assert.equal(typeof check?.lanes,'boolean');
  console.log('Worker comparisons',check);
  assert(Object.values(check).every(Boolean));
  const identical=await p.evaluate(()=>{

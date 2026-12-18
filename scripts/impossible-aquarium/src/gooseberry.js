@@ -74,6 +74,11 @@ function anatomy(){
        .00051+.00162*sin(PI*t)],(t,u)=>[[u,t,4,s]]);
     const base=v(s*.0122,-.00321,0),start=trail(s,0);
     stem(6,11,t=>[base.clone().lerp(start,t),.00049-.00024*t],(t,u)=>[[u,0,5,s]]);
+    // Two tiny swimmers caught at different points on each fishing line.
+    for(const f of [.31,.633]){
+      const prey=trail(s,f);
+      stem(7,8,t=>[prey.clone().add(v(.00192*(t-.5),.00072*t,0)),.00053*sin(PI*t)],(t,u)=>[[u,f,7,s],[0,0,0,0]]);
+    }
     stem(5,93,t=>[trail(s,t),.000196*(1.-.71*t)],(t,u)=>[[u,t,5,s]]);
     for(let j=0;j<61;j++){
        const root=(j+1)/63,anchor=trail(s,root),k=r(.012,.029)*(.976-.553*root);
@@ -104,7 +109,7 @@ void main(){
    // A strand can project to less than a pixel. Keep its silhouette
    // covered and reduce opacity in proportion to the added width.
    float pixel=length(cameraPosition-modelMatrix[3].xyz)*2./max(1.,eyeSize.y*projectionMatrix[1][1]);
-   float radius=mark.z>5.5?.000095*(1.-.65*pivot.w):.000196*(1.-.71*mark.y);
+   float radius=mark.z>6.5?.00053:mark.z>5.5?.000095*(1.-.65*pivot.w):.000196*(1.-.71*mark.y);
    float widen=clamp(.66*pixel-radius,0.,.00056);
    p-=n*widen;
    wave=radius/(radius+widen);
@@ -117,6 +122,13 @@ void main(){
    p.y+=f*f*(.014*sin(now*.513+hand+1.3)+.007);
    float retract=smoothstep(.72,.995,sin(.321*t+hand*1.2-1.54*f));
    p.y+=.046*f*retract;
+   p.x-=hand*.017*f*retract;
+   if(mark.z>6.5){
+     float catchPhase=mod(.321*t+hand*1.2-1.54*f+.43,6.283185);
+     float glide=1.-smoothstep(.03,1.19,catchPhase);
+     p+=glide*vec3(.031*hand+.002*sin(13.*t),-.011+.003*cos(9.*t),.008*sin(t*3.71));
+     wave=smoothstep(.0,.31,catchPhase)*(1.-smoothstep(1.84,2.14,catchPhase));
+   }
    p.x+=pivot.w*.00327*sin(1.831*now+f*17.+hand);
    p.z+=pivot.w*pivot.w*.00431*cos(now*.83+hand+3.*f);
  }else if(mark.z>1.5&&mark.z<2.5){
@@ -203,7 +215,7 @@ void main(){
    float spot=smoothstep(.11,.93,.5+.5*cos(A.w*1.27-A.y*6.7+1.34*tilt));
    float light=.27+.71*day+.654*coneLight(P);
    float level=pow(beat,2.01)*(.36+1.34*spot);
-   float fibres=.89+.11*sin(97.*A.x+sin(11.*A.x));
+   float fibres=.87+.09*sin(97.*A.x+sin(11.*A.x))+.04*cos(142.*A.x-2.*wave);
    float stroke=pow(sat(sin(A.x*3.14159265)),.56);
    c=vec3(.133,.206,.254)*(.49+.41*beat)+light*level*(1.66*spectrum*spectrum+vec3(.214,.247,.281));
    opacity=stroke*(.139+.63*beat)*fibres*(.81+.23*grit.z);
@@ -212,8 +224,13 @@ void main(){
    c=mix(vec3(.189,.093,.066),vec3(.729,.602,.476),.17+.47*edge+.13*grit.y);
    opacity=(A.z<3.5?.038:.076)+.089*edge+.044*fold+.028*grit.z;
  }else{
+   if(A.z>6.5){
+     c=vec3(.941,.577,.241)*(.61+.67*edge+.149*grit.r);
+     opacity=wave*.88;
+   }else{
    c=mix(vec3(.39,.342,.258),vec3(.474,.626,.679),.23+.58*A.y);
    opacity=(A.z>5.5?.294:.52)*(1.-.33*A.y)*sqrt(wave);
+   }
  }
  float visibility=1.-smoothstep(.544,2.78,dist);
  gl_FragColor=vec4(c*mix(.97,1.,day),sat(opacity*visibility));

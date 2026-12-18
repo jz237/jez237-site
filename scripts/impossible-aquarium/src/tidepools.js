@@ -65,9 +65,14 @@ void main(){
     }
     q.z+=t*t*4.5*sin(beat+.8*t);q.y+=2.1*t*sin(.76*beat+t);
   }else if(part==6.){
+    if(motion.w!=0.){
+      float pick=beat*13.+position.x*2.21+.6*motion.w;
+      q.xyz+=flex*vec3(.19*cos(pick),.30*sin(pick),motion.w*.14*sin(pick+1.7));
+    }else{
     q.z+=.32*flex*sin(beat*7.+position.x*1.81);
     q.x+=.34*flex*sin(beat*6.+position.z*1.81);
     q.y+=.17*flex*cos(beat*5.);
+    }
   }else if(part==5.){
     q.xz+=.0017*flex*vec2(cos(beat),sin(beat));
   }
@@ -147,6 +152,7 @@ void main(){
    float rim=pow(1.-abs(dot(n,V)),2.);
    vec3 pore=texture2D(stone,(point.xy+.7*point.zy)*.22).rgb-.5;
    radiance*=clamp(.77+.78*pore.g+.39*grit.r,.44,1.17)*(.58+.42*smoothstep(-1.41,1.,point.y));
+   radiance+=vec3(.43,.24,.083)*smoothstep(.015,.24,ink.r)*rim*(.24+day)*(.42+.58*max(0.,-dot(n,sun)));
    radiance+=rim*ink*vec3(.27,.22,.126)*(.31+day)*(.63+.37*grit.x);
    radiance+=vec3(.23,.214,.174)*pow(sat(dot(n,H)),35.)*day;
  }

@@ -35,7 +35,10 @@ export function attend(w,f,course,e,dt,snap){
  const cautious=f.kind===1||f.breed===4;
  const bold=f.kind===10||f.breed===2;
  const gaze=f.gaze??=v();
- if(snap)gaze.setScalar(0);
+ if(snap){gaze.setScalar(0);f.companion=null;f.shelterUntil=-1}
+ // Keep watching the same neighbour through a crossing. A retreat
+ // persists briefly after a large fish has passed the territory.
+ const companion=f.companion;
  let interest=0;
  if(w.roam>.16&&f.urge.lengthSq()<.003&&w.U.day.value>.14){
    const radius=home?.85:.48+.64*f.seed;
@@ -43,19 +46,31 @@ export function attend(w,f,course,e,dt,snap){
    for(const fish of w.arrivals?.responders||w.life.portraits){
      if(fish===f||!fish.root.visible||fish.hidden)continue;
      const d=f.p.distanceToSquared(fish.p);
-     if(d<nearest&&d>.012){other=fish;nearest=d}
+     const preference=companion===fish&&e<f.watchUntil?.57:1.;
+     if(d<radius*radius&&d*preference<nearest&&d>.012){other=fish;nearest=d*preference}
    }
    if(other){
-     const reach=Math.sqrt(nearest);
+     const reach=f.p.distanceTo(other.p);
+     if(other!==companion||e>f.watchUntil){
+       f.companion=other;f.watchUntil=e+1.1+f.seed*3.2;
+     }
+     if((cautious||home)&&other.size>1.52*f.size&&reach<.52)f.shelterUntil=e+1.36+f.seed;
      aim.subVectors(other.p,f.p).multiplyScalar(1/reach);
      interest=smooth(radius,radius*.43,reach)*smooth(-.57,.32,aim.dot(f.heading))*
        (home?1:gate((e+f.seed*17)%7.63,0,.67,2.98,4.12))*w.roam;
 
-     const intent=home?.28:(!w.ambient?.11:cautious?-.106:bold?.175:.076);
+     const intent=e<f.shelterUntil?-.183:home?.28:(!w.ambient?.11:cautious?-.106:bold?.175:.076);
      aim.multiplyScalar(interest*intent*clamp(1.32-course.length(),.3,1));
    }
  }
  if(!interest)aim.setScalar(0);
+ if(e<f.shelterUntil&&w.ambient){
+   aim.y-=.094*smooth(.0,.76,f.shelterUntil-e);
+   interest=1;
+ }else if(!interest&&w.ambient&&companion&&e<f.watchUntil&&!home&&!cautious&&companion.root.visible&&!companion.hidden){
+   const gap=companion.p.distanceToSquared(f.p);
+   if(gap<1.54)aim.copy(companion.heading).multiplyScalar(.063*smooth(0,1.,f.watchUntil-e)*smooth(1.54,.41,gap));
+ }
  gaze.lerp(aim,1-Math.exp(-dt*(interest?6.2:2.8)));
  if(home||w.ambient&&f.kind!==3)f.p.addScaledVector(gaze,home?.224:.165);
  course.add(gaze);

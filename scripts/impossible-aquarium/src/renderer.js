@@ -441,7 +441,19 @@ export function stage(canvas,{test=false}={}){
  }
  const sight={intersectsSphere(s){
    const eye=camera.position,c=s.center;
+   // The fish selector reuses a single sphere for many moving fish.
    return volume.intersectsSphere(s)&&!blocked(eye,c.x-eye.x,c.y-eye.y,c.z-eye.z,s.radius);
+ }};
+ const cupsSight={intersectsSphere(s){
+   if(!volume.intersectsSphere(s))return false;
+   const c=s.center;
+   // These spheres enclose static strips of corallites. A conservative
+   // margin covers eye motion up to the next occlusion test.
+   if(s.rockEpoch!==epoch){
+     s.rockEpoch=epoch;
+     s.obscured=blocked(occlusionEye,c.x-occlusionEye.x,c.y-occlusionEye.y,c.z-occlusionEye.z,s.radius+.061);
+   }
+   return !s.obscured;
  }};
  // Only a static colony may reuse a limestone test. The 4 cm
  // clearance margin exceeds the displacement allowed before expiry.
@@ -492,7 +504,7 @@ export function stage(canvas,{test=false}={}){
          if(cups.visible&&cups.userData.detail)cups.userData.detail(cam,pixels*quality,g);
          else if(cups.visible){
            h.setIndex(metric>1540&&!secondary?h.nearIndex:metric>726?h.midIndex:h.farIndex);
-           if(cups.isInstancedMesh&&cups.name==='Radial corallites')trimCups(cups,cam===camera&&cam.position.lengthSq()<34?sight:volume);
+           if(cups.isInstancedMesh&&cups.name==='Radial corallites')trimCups(cups,clipStatic?cupsSight:volume);
          }
        }
        patch.frustumCulled=!distant;

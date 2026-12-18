@@ -22,7 +22,8 @@ export function foothold(w,bed,brush,material,index){
    const x=u*N-18,z=t*N-18,r=sqrt(x*x*.64+z*z);
    const skirt=smooth(10.2,14.8,r);
    const rim=r+.59*sin(x*.84)+.47*cos(z)+.35*sin(.37*z+.21*x);
-   const h=10.4+.76*cos(.34*x+.58*z)+.38*sin(.53*x-.24*z)+R(-.21,.21)
+   const rise=1.94*Math.exp(-.053*(x+5)**2-.103*(z-4)**2)+1.39*Math.exp(-.072*(x-6)**2-.066*(z+4)**2);
+   const h=10.4+rise+.76*cos(.34*x+.58*z)+.38*sin(.53*x-.24*z)+R(-.21,.21)
       +skirt*(.62*sin(2.1*x+.81*z)+.67*cos(1.47*z-.42*x)+R(-.68,.68))
       -12.3*smooth(10.37,16.65,rim)-7.6*smooth(15.,18.,Math.max(Math.abs(x),Math.abs(z)));
    heights[Math.round(u*N)+Math.round(t*N)*(N+1)]=h;
@@ -54,6 +55,14 @@ export function foothold(w,bed,brush,material,index){
    body.tube(t=>v(3.06+3.89*t,-.32-1.98*t,side*(.43+1.71*t)),t=>.096-.075*t,0xf0bc73,t=>t*t,10,5);
    body.tube(t=>v(-3.02-1.37*t,-1.18-.48*t,side*(.19+.64*t)),t=>.19-.156*t,ink,t=>t,5,6);
    for(let j=0;j<3;j++)body.tube(t=>v(-.69-.5*j-1.36*t,-.48-.38*Math.sin(t*2.46)-.52*t,side*(.41+.67*t)),t=>.124-.056*t,0xe7a368,t=>t,8,4);
+ }
+ // Feeding appendages fold inward in pairs beneath the head.
+ for(const side of [-1,1]){
+   body.set(6,v(),.62+index,side);
+   for(let j=0;j<3;j++){
+     body.tube(t=>v(2.51+.25*j+(.46+.34*j)*t,-.44-.27*j-(1.12-.16*j)*t+.31*t**3,
+       side*(.52-.38*t*t+.13*j)),t=>(.156-.03*j)*(1.-.81*t),j===2?0xffcf8c:0x995838,t=>t*t,9,6);
+   }
  }
  const shell=body.finish();
  // One dynamic mesh for all fourteen legs. The geometry has four short

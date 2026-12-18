@@ -17,6 +17,23 @@ varying float spread,fac;
 void main(){
  float a=grain.x,t=time;
  vec3 p=position;
+ // Sub-millimetre plankton in a repeating patch of water. Wrap only
+ // beyond the fade radius, so a dolly through the polyps has parallax.
+ if(grain.w<0.){
+   float ph=grain.z*83.;
+   float jump=smoothstep(.57,.99,sin(t*2.38+ph));
+   vec3 path=vec3(.0051*t+.0044*sin(t+ph)+.003*jump,.0028*sin(t*.82+ph)-.0017*t,.0037*cos(t*.91+ph));
+   vec3 rel=mod(p+path-cameraPosition+.139,.278)-.139;
+   float range=length(rel);
+   gl_Position=projectWet(cameraPosition+rel);
+   float visible=smoothstep(.007,.026,range)*(1.-smoothstep(.087,.137,range));
+   float sz=-grain.w*eyeSize.y*projectionMatrix[1].y/max(.009,range);
+   gl_PointSize=clamp(sz,1.,23.);
+   spread=grain.y>.85?-1.2-.49*sin(ph+time*3.):.04;
+   fac=visible*min(1.,sz)*(.066+.39*a*a);
+   tint=mix(vec3(.31,.57,.69),vec3(.94,.73,.42),grain.z)*(.37+.63*day);
+   return;
+ }
  float mot=grain.y;
  float phase=grain.z;
  vec3 drift=current(p,t,surge);
@@ -60,6 +77,16 @@ void main(){
 const dot=`varying vec3 tint;
 varying float spread,fac;
 void main(){
+ if(spread<-.5){
+   vec2 p=gl_PointCoord-.5;
+   p=mat2(cos(spread),sin(spread),-sin(spread),cos(spread))*p;
+   float shell=1.-smoothstep(.12,.19,length(p*vec2(1.,.64)));
+   float tail=1.-smoothstep(.012,.055,abs(abs(p.x)-.48*max(.0,p.y-.14)));
+   float ocelli=1.-smoothstep(.023,.057,length(vec2(abs(p.x)-.059,p.y+.104)));
+   float m=.77*shell+.63*tail*smoothstep(.12,.2,p.y)*(1.-smoothstep(.34,.42,p.y))+1.4*ocelli;
+   gl_FragColor=vec4(tint*fac*m,1.);
+   return;
+ }
  float u=distance(gl_PointCoord,vec2(.5))*2.;
  float m=exp(-u*u*mix(5.,2.6,spread));
  gl_FragColor=vec4(tint*fac*max(0.,m-.035),1.);
@@ -93,17 +120,19 @@ void main(){
 }`;
 export function plankton(w){
  const {U,mist}=w,R=rng(612);
- function dust(N){
+ function dust(N,micro=false){
   const position=new Float32Array(3*N),grain=new Float32Array(4*N);
   for(let i=0;i<N;i++){
     position.set([R(-6,6),R(-6,6),R(-6,6)],3*i);
-    grain.set([R(),R(),R(),R(.001,.0052)],4*i);
+    const a=R(),b=R(),phase=R();
+    grain.set([a,b,phase,micro?(b>.85?-.00068:-R(.000074,.000216)):R(.001,.0052)],4*i);
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(position,3));g.setAttribute('grain',new T.BufferAttribute(grain,4));
   const pts=new T.Points(g,new T.ShaderMaterial(additive({uniforms:U,vertexShader:pass,fragmentShader:dot})));
-  pts.renderOrder=7;pts.frustumCulled=false;mist.add(pts);
+  pts.renderOrder=7;pts.frustumCulled=false;mist.add(pts);return pts;
  }
  dust(w.mobile?7800:18600);
+ const swarm=dust(w.mobile?348:612,true);swarm.visible=false;
  const N=w.mobile?2400:5300;
  const P=new T.BufferAttribute(new Float32Array(3*N),3).setUsage(T.DynamicDrawUsage);
  const D=new T.BufferAttribute(new Float32Array(4*N),4).setUsage(T.DynamicDrawUsage);
@@ -134,6 +163,7 @@ export function plankton(w){
  }
  const shoal=v();let lastFlake=-1,bloomUntil=-1;
  function update(t,e,dt){
+   swarm.visible=!!w.touring&&U.shotFocus.value<.39;
    if(w.ambient&&burst(e)>.02&&U.day.value>.5){
      const turn=Math.floor(e*7);
      if(lastFlake!==turn){

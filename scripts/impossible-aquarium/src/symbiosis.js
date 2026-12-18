@@ -83,6 +83,10 @@ export const feedingVertex=common+lens+/*glsl*/`
    #ifdef HOST
     if(distance(root,hearth.xyz)<.012)stir=hearth.w;
    #endif
+   // A wake closes neighbouring crowns at slightly different thresholds.
+   float appetite=.5+.5*sin(dot(root,vec3(53.,39.,31.))+s*17.+.29*time);
+   float feeding=smoothstep(.91,.996,sin(time*.796+4.2*s+dot(root,vec3(3.,5.,2.))));
+   stir=clamp(stir*(.76+.53*appetite)+feeding*appetite*.27,0.,1.31);
    float tide=time*(1.07+.36*s)+8.79*s;
    float shimmer=tide+.28*sin(time*1.47+13.79*s)+.39*sin(root.x*4.27+root.z*3.1+time*.83);
    ot.xz+=vec2(.23,-.12)*stir*sin(shimmer+seed);
