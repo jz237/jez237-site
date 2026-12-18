@@ -1093,6 +1093,7 @@ try {
     else {
       assert.ok(v.opened > 0.16 && v.missing === 0 && v.carried >= v.bites.length * 63 && v.gap < 0.022, JSON.stringify(v));
       assert.ok(v.swallowed > 0.045 && v.pulses > 36, JSON.stringify(v));
+      assert.ok(v.frames > v.bites.length * 70 && v.edge < .945, JSON.stringify(v));
     }
   }
   console.log('Ground, hand-fed and interrupted bites passed.', meals);

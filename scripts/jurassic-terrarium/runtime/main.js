@@ -29,6 +29,7 @@ const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new V
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // Close-up dressing shared by walkers and flyers: the skin shader (light through thin skin, mud, creases,
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
+import { clearWoodland } from './sight.js';
 import { tailEnd, bendTail, clearTail, tailPressure } from './tail.js';
 import { carryPortion } from './portion.js';
 import { braceMeal, mealPose, besideMeal } from './meal.js';
@@ -2502,6 +2503,7 @@ class Dinosaurs {
     groundRoots(ctx);
     mapChannel(ctx);
     this.flora = new Flora(ctx, S, rand);
+    clearWoodland(ctx, this.flora);
     this.group.add(this.flora.group);
     // den footprint in units: the rock was modelled in metres and is shown at DEN.s
     const ds = DEN.s / (1 / 8); // relative to the 1/8 scale the rectangles below were measured at

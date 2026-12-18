@@ -3,6 +3,7 @@
 // time a shot is proposed can easily cost more than the frame.
 import { Vector3, MathUtils, Box3 } from 'three';
 import { Horizon } from './horizon.js';
+import { groundY } from './soil.js';
 
 const turn = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const { clamp } = MathUtils;
@@ -179,8 +180,7 @@ export class FieldCamera {
     const p = camera.position,
       box = this.ctx.box;
     if (Math.abs(p.x) < box.halfW && Math.abs(p.z) < box.halfD) {
-      const floor =
-        Math.max(0.04, this.ctx.terrain.height(p.x, p.z)) + (this.portrait && this.animal?.headBone ? 0.076 : 0.14);
+      const floor = Math.max(0.04, this.ctx.terrain.height(p.x, p.z)) + (this.portrait && this.animal?.headBone ? 0.076 : 0.14);
       if (p.y < floor) {
         p.y = floor;
         camera.lookAt(point);
@@ -199,6 +199,7 @@ export class FieldCamera {
   set(mode, immediate = false) {
     const r = this.rig;
     this.animal = null;
+    this.meal = null;
     this.portrait = false;
     r.limits.minRadius = this.minRadius;
     this.manual = false;
@@ -379,6 +380,43 @@ export class FieldCamera {
     return a;
   }
 
+  // Frame a feeding sequence around the two things the viewer needs to
+  // see. Aim at the whole path between the eyes and the meal. Following
+  // each nod would lose the food and pitch the lens at every mouthful.
+  mealFrame(d, dt, initial = false) {
+    let m = this.meal;
+    const next = d?.then?.meat;
+    const early = next && !next.gone && Math.hypot(next.p.x - d.pos.x, next.p.z - d.pos.z) < 1.015;
+    const food = this.portrait && d?.sp?.predator && !this.manual && (d._tear?.f || d._sniffFood || (early && next));
+    if (m?.owner !== d || !this.portrait) this.meal = m = null;
+    // Anticipate the landing point as the offering falls and bounces.
+    const point = food && (food.held || food.landed ? food.g.position : food.p);
+    if (!m && food) {
+      this.meal = m = { owner: d, anchor: point.clone(), phase: initial ? 1 : 0 };
+    }
+    if (!m) return;
+    const active = food && !food.gone;
+    m.phase = clamp(m.phase + (active ? 1.94 : -1.47) * dt, 0, 1);
+    m.blend = MathUtils.smoothstep(m.phase, 0, 1);
+    const aboutToBite = active && !d._tear;
+    m.setup = clamp((m.setup ?? (aboutToBite ? 1 : 0)) + (aboutToBite ? 2.45 : -1.41) * dt, 0, 1);
+    if (active) {
+      // A held piece drops out of the hand on the first bite. Reserve
+      // space for the ground now, then settle with the falling piece.
+      m.hand = food.held ? 1 : Math.max(0, (m.hand || 0) - dt * 1.53);
+      temp.copy(point);
+      if (!food.landed) {
+        const floor = groundY(this.ctx, point.x, point.z) + 0.037 * food.g.scale.x;
+        temp.y = floor + clamp(food.g.position.y - floor, 0, 0.139) * m.hand;
+      }
+      m.anchor.lerp(temp, initial ? 1 : 1 - Math.exp(-17 * dt));
+    }
+    // Allow the full final head lift into the exit shot. Restore the
+    // viewer's lens controls immediately after an explicit adjustment.
+    if (!this.manual) this.rig.goal.radius = this.radius(d);
+    if (!active && !m.phase) this.meal = null;
+  }
+
   centre(d, out) {
     const p = d.root.position;
     if (d.isNest && this.portrait) {
@@ -395,6 +433,16 @@ export class FieldCamera {
         this.bearing = dx * dx + dz * dz > 0.00013 ? Math.atan2(dx, dz) : d.heading;
         out.lerp(nose, headShots[d.sp.id][1]);
       } else this.bearing = d.heading;
+      const m = this.meal;
+      if (m?.owner === d) {
+        const level = m.anchor.y;
+        const dy = out.y - level;
+        const middle = level + 0.247 + 0.16 * clamp(dy - 0.28, -0.19, 0.15) + 0.44 * Math.max(0, dy - 0.41);
+        out.x += (m.anchor.x - out.x) * m.blend * 0.7;
+        out.z += (m.anchor.z - out.z) * m.blend * 0.7;
+        out.y += (middle - out.y) * m.blend;
+        this.bearing += turn(d.heading, this.bearing) * m.blend;
+      }
       return out;
     }
     out.copy(p);
@@ -414,7 +462,13 @@ export class FieldCamera {
     if (this.portrait && d.headBone) {
       const scale = (d.k ?? 1) * (d.grow ?? 1);
       const width = headShots[d.sp.id][0] * scale;
-      return Math.max(0.35, width * Math.max(1, headShots[d.sp.id][2] / cam.aspect));
+      const base = Math.max(0.35, width * Math.max(1, headShots[d.sp.id][2] / cam.aspect));
+      const m = this.meal;
+      if (m?.owner !== d) return base;
+      const ready = Math.max(m.setup, 0.81 * (m.hand || 0));
+      const controls = window.innerHeight <= 620 && cam.aspect > 1.4 ? 0.175 : 0;
+      const span = 1.202 + controls + 0.346 * MathUtils.smoothstep(ready, 0, 1);
+      return base + m.blend * Math.max(0, span - base);
     }
     if (d.isNest && this.portrait) return Math.max(0.439, 0.323 / cam.aspect);
     if (d.isNest) return Math.max(0.9, Math.min(1.45, 0.52 / cam.aspect));
@@ -485,6 +539,7 @@ export class FieldCamera {
       const { head, nose, hasNose } = this.landmarksOf(d);
       score += this.obstruction(cam, head, d, moving) * 1.55;
       if (hasNose) score += this.obstruction(cam, nose, d, moving) * (this.portrait ? 0.96 : 0.55);
+      if (this.meal?.owner === d && this.meal.blend > 0.45) score += this.obstruction(cam, this.meal.anchor, d, true);
     }
     if (close) {
       score += this.faceCost(cam, d);
@@ -520,6 +575,7 @@ export class FieldCamera {
     if (!this.animal?.headBone && !this.animal?.isNest) return;
     this.portrait = on;
     this.manual = false;
+    this.mealFrame(this.animal, 0, true);
     this.reframe(true);
   }
 
@@ -651,6 +707,7 @@ export class FieldCamera {
     this.portrait = !!(this.portrait && this.animal && this.animal.sp === d.sp && d.headBone);
     this.animal = d;
     this.manual = false;
+    this.mealFrame(d, 0, true);
     this.showCase(false);
     this.reframe(true);
   }
@@ -707,6 +764,7 @@ export class FieldCamera {
       d = this.animal,
       film = this.mod.interact?.docu;
     if (d && !film?.on) {
+      this.mealFrame(d, dt);
       this.centre(d, this.focus);
       r.goalTarget.copy(this.focus);
       if (!this.manual && this.trackedSize && Math.abs(d.length / this.trackedSize - 1) > 0.13) {

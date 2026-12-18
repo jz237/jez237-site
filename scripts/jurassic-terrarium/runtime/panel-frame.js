@@ -44,8 +44,9 @@ export class PanelFrame {
     const below = r.left + r.width * 0.5 < w * 0.64 && r.bottom > h * 0.56;
     const margin = clamp(h * 0.076, 26, 85);
     const side = clamp(w * 0.066, 35, 96);
+    const meal = controller.meal?.owner === d && controller.meal.blend > 0.04 ? controller.meal : null;
     // A docked panel well outside the action does not need lens shifts.
-    if (!below && r.left > w * 0.8 && !this.x && !this.y) return;
+    if (!meal && !below && r.left > w * 0.8 && !this.x && !this.y) return;
     const top = Math.min(89, h * 0.14);
     const preferred = !guide.card.hidden && !guide.tab ? h * 0.5 - (top + r.top) * 0.5 : 0;
     const compact = !below && h <= 620 && w < 1060;
@@ -60,8 +61,9 @@ export class PanelFrame {
       x2 = -Infinity,
       y1 = Infinity,
       y2 = -Infinity;
-    for (let i = 0; i < (hasNose ? 2 : 1); i++) {
-      point.copy(i ? nose : head).applyMatrix4(cam.matrixWorldInverse);
+    const count = hasNose ? 2 : 1;
+    for (let i = 0; i < count + (meal ? 1 : 0); i++) {
+      point.copy(i === count ? meal.anchor : i ? nose : head).applyMatrix4(cam.matrixWorldInverse);
       if (point.z >= -0.001) continue;
       const px = w * 0.5 - (point.x * f) / point.z,
         py = h * 0.5 + (point.y * f) / point.z;
@@ -86,6 +88,11 @@ export class PanelFrame {
       // baseline independent of the head's vertical movement, or a
       // dipping beak would also pull the camera sideways.
       dx = clamp(Math.max(room, x2 + side - r.left), 0, Math.max(0, Math.min(w * 0.47, x1 - side)));
+      if (meal && !compact) {
+        // Leave space above the hand and weather tools during a feed.
+        const bottom = h - 79 - margin * 0.49;
+        dy = clamp(y2 - bottom, 0, Math.max(0, Math.min(y1 - top - margin * 0.28, h * 0.14))) * meal.blend;
+      }
       if (compact) {
         const bottom = h - 78 - margin * 0.5;
         const top = (x1 - dx < 130 ? 87 : 56) + margin * 0.27;

@@ -16,6 +16,9 @@ export function checkMeals() {
   const q = joints.map((b) => b.quaternion.clone());
   const walkerList = m.walkers;
   const stats = [];
+  const lens = m.guide.camera,
+    rig = m.ctx.cameraRig,
+    camera = m.ctx.camera;
   m.walkers = [r];
   function tick() {
     m.clock += dt;
@@ -43,6 +46,9 @@ export function checkMeals() {
       r._chew = r._dripT = r._swallow = r._braceMeal = r.bankTurn = r.bankLift = r._pressTime = r.yawRate = 0;
       r.full = 0.14;
       for (let i = 0; i < 90; i++) tick();
+      m.guide.select(r);
+      lens.closeUp(true);
+      rig.update(0);
       const at = r.pos.clone();
       at.x += Math.sin(r.heading) * r.length * 0.48;
       at.z += Math.cos(r.heading) * r.length * 0.48;
@@ -55,6 +61,8 @@ export function checkMeals() {
       joints.forEach((b, i) => q[i].copy(b.quaternion).normalize());
       const bites = [];
       let jump = 0,
+        frames = 0,
+        edge = 0,
         carried = 0,
         missing = 0,
         gap = 0,
@@ -81,6 +89,17 @@ export function checkMeals() {
           cancelled = true;
         }
         tick();
+        lens.update(dt);
+        rig.update(dt);
+        if (r._tear && lens.meal?.blend > 0.96) {
+          const marks = lens.landmarksOf(r);
+          const face = delta.copy(marks.eyes[0].point).lerp(marks.eyes[1].point, 0.5);
+          for (const point of [face, marks.nose, f.g.position]) {
+            const v = point.clone().project(camera);
+            edge = Math.max(edge, Math.abs(v.x), Math.abs(v.y));
+          }
+          frames++;
+        }
         if (r._tear?.bow > 0.95) opened = Math.max(opened, r._mouthful?.open || 0);
         if (r._piece?.mesh.visible) {
           carried++;
@@ -121,7 +140,16 @@ export function checkMeals() {
         swallowed,
         opened,
         pulses,
-        clear: !!f.gone && !r._tear && !r._mouthful && !feed.held && !r._piece?.mesh.visible && !r.skinU.uSwallow.value.w,
+        frames,
+        edge,
+        clear:
+          !lens.meal &&
+          !!f.gone &&
+          !r._tear &&
+          !r._mouthful &&
+          !feed.held &&
+          !r._piece?.mesh.visible &&
+          !r.skinU.uSwallow.value.w,
       });
     }
   } finally {
