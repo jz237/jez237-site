@@ -14,15 +14,15 @@
 // back a little later); a Stegosaurus claims its space with a swing of the tail; calves dart in to snatch
 // a mouthful and scamper back to their mother; and when the T. rex comes for its meat, every plant-eater
 // near it scatters.
-import { fernPile } from './fodder.js';
+import { hangBranch, swingBranch, turnBranch } from './bough.js';
+import { fernPile, leafyBranch } from './fodder.js';
 import { fernSite, beginVisit, endVisit } from './fern-site.js';
 import { advanceGraze, graze } from './graze.js';
 import { portion, takePortion } from './portion.js';
 import { mealSite, setScrap, leanIn, grip } from './meal.js';
 import { groundY } from './soil.js';
-import { Group, Mesh, CylinderGeometry, MeshStandardMaterial, Vector3, BufferAttribute } from 'three';
+import { Group, Vector3 } from 'three';
 import { offering, wriggle, drift } from './morsel.js';
-import { plantGeometry } from './floragen.js';
 
 const FOODS = {
   ferns: { label: 'Ferns', who: 'Triceratops and Stegosaurus', heldY: 0.224, bites: 6 },
@@ -33,10 +33,9 @@ const FOODS = {
 const _v = new Vector3(), _w = new Vector3(), up = new Vector3(0, 1, 0);
 
 export class Feeding {
-  constructor(mod, flora) {
+  constructor(mod) {
     this.mod = mod;
     this.ctx = mod.ctx;
-    this.flora = flora;
     this.foods = [];
     this.kind = null;
     const input = this.ctx.input;
@@ -91,23 +90,8 @@ export class Feeding {
   make(kind, remains = false, count) {
     const g = new Group();
     if (kind === 'ferns') fernPile(g,count);
-    else if (kind === 'branch') {
-      const geo = plantGeometry('fernlet', 1);
-      geo.setAttribute('aBend', new BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
-      const mat = this.flora.material('fernlet');
-      // a stick with sprays of leaves along it, hanging level
-      const bark = new MeshStandardMaterial({ color: 0x5a4030, roughness: 0.9 });
-      const stick = new Mesh(new CylinderGeometry(0.008, 0.012, 0.42, 6), bark);
-      stick.rotation.z = Math.PI / 2;
-      g.add(stick);
-      for (let i = 0; i < 6; i++) {
-        const f = new Mesh(geo, mat);
-        f.scale.setScalar(2.6 + Math.random());
-        f.position.set(-0.18 + i * 0.07, 0, 0);
-        f.rotation.set(Math.PI + (Math.random() - 0.5), Math.random() * 6.28, (Math.random() - 0.5) * 0.8);
-        g.add(f);
-      }
-    } else if (kind === 'fish') {
+    else if (kind === 'branch') leafyBranch(g,count);
+    else if (kind === 'fish') {
       g.add(offering());
     } else if (kind === 'meat') {
       g.add(portion(remains));
@@ -170,7 +154,7 @@ export class Feeding {
   }
 
   heldY(f, a) {
-    if (f.kind === 'branch') return a.ground + this.branchY();
+    if (f.kind === 'branch') return Math.min(this.ctx.box.topY-.19,a.ground + this.branchY());
     if (f.kind === 'fish') return Math.max(a.ground, this.ctx.modules.water?.level ?? this.ctx.world.lakeLevel ?? .1) + FOODS.fish.heldY;
     return a.ground + FOODS[f.kind].heldY;
   }
@@ -178,7 +162,7 @@ export class Feeding {
   // how high to hang a branch: where the Brachiosaurus's mouth comes in a browse
   branchY() {
     const b = (this.mod.walkers || []).find((d) => d.sp.tooBig && d.browseReach);
-    return b ? b.browseReach.up * 0.97 : 1.6;
+    return b ? b.browseReach.up + .104 : 2.27;
   }
 
   release(ptr) {
@@ -228,17 +212,8 @@ export class Feeding {
 
   // a branch hangs on a rope from the lid, at browsing height
   hang(f) {
-    const T = this.ctx.terrain, box = this.ctx.box;
-    f.p.y = groundY(this.ctx, f.p.x, f.p.z) + this.branchY();
-    f.g.position.copy(f.p);
-    f.landed = true;
-    f.swing = 0.3;
-    if (!f.rope) {
-      const len = box.topY - f.p.y;
-      f.rope = new Mesh(new CylinderGeometry(0.003, 0.003, len, 4), new MeshStandardMaterial({ color: 0x8a7552, roughness: 0.9 }));
-      f.rope.position.set(f.p.x, f.p.y + len / 2, f.p.z);
-      this.ctx.scene.add(f.rope);
-    }
+    f.p.y=this.heldY(f,{ground:groundY(this.ctx,f.p.x,f.p.z)});
+    hangBranch(f,this.ctx);
     this.call(f);
   }
 
@@ -256,10 +231,10 @@ export class Feeding {
         this.invite(d, f);
       }
     } else if (f.kind === 'branch') {
-      const d = (mod.walkers || []).find((x) => x.sp.tooBig && x.browseReach && x.state !== 'drinking');
+      const d = (mod.walkers || []).find((x) => x.sp.tooBig && x.browseReach && !x.leaving && !x._greens && !x.then?.greens && !x.turnThen?.greens && !/drinking|flee|wading/.test(x.state));
       if (d && !f.eaters.includes(d)) {
         if (d.state === 'sleep') d.rest(0.5);
-        if (this.approach(d, f, d.browseReach.fwd, () => this.browse(d, f))) f.eaters.push(d);
+        this.invite(d,f);
       }
     } else if (f.kind === 'meat') {
       const d = mod.predator;
@@ -267,7 +242,7 @@ export class Feeding {
         if (d.state === 'sleep') (d.rest(0.5), mod.voice.play('boom', d.root.position, d.stepSize));
         d.prey = null;
         d._stalk=false;d.search=null;d._scavenge=null;
-        if (this.approach(d, f, null, () => this.tear(d, f))) f.eaters.push(d);
+        if (this.approach(d, f, () => this.tear(d, f))) f.eaters.push(d);
       }
     } else if (f.kind === 'fish') {
       if(f.eaters.some(b=>b.dive?.food===f))return;
@@ -285,20 +260,21 @@ export class Feeding {
 
   invite(d,f){
     if(f.gone || f.eaters.includes(d) || d._greens || d.then?.greens || d.turnThen?.greens) return false;
-    if(!this.approach(d,f,null,()=>this.graze(d,f)))return false;
+    if(!this.approach(d,f,()=>this.graze(d,f)))return false;
     f.eaters.push(d);
     return true;
   }
 
-  // walk to a point `r` from the food on this side of it, and face it on arrival
-  approach(d, f, r, then) {
-    const a = Math.atan2(d.pos.x - f.p.x, d.pos.z - f.p.z);
-    const t = f.kind === 'ferns'?fernSite(d,f):f.kind === 'meat' ? mealSite(d, f) : d.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
+  // Find a stance for this animal and turn toward the food on arrival.
+  approach(d, f, then) {
+    const greens=f.kind!=='meat';
+    const t=greens?fernSite(d,f):mealSite(d,f);
     if (!t) return false;
-    if (f.kind==='ferns') {
+    if (greens) {
       const arrival=Object.assign(()=>beginVisit(d,f,then),{greens:f});
-      const close=Math.hypot(t.x-d.pos.x,t.z-d.pos.z)<.038*d.grow*d.k;
+      const close=Math.hypot(t.x-d.pos.x,t.z-d.pos.z)<(d.sp.tooBig?.081:.038)*d.grow*d.k;
       if(!close&&!d.goTo(t.x,t.z,arrival,d.parent||d.pos.distanceTo(f.p)>2.5?'run':'walk'))return false;
+      if(f.kind==='branch')turnBranch(f,t);
       f.target ||= new Map();
       f.target.set(d,{x:f.p.x,z:f.p.z,stance:t});
       if(close){d.rest(.3);arrival()}
@@ -331,7 +307,7 @@ export class Feeding {
   bite(d, f, at, color, n, sound, portion=1) {
     f.bites+=portion;
     this.mod.voice.play(sound, at, 1);
-    if (f.kind!=='ferns') this.mod.effects.bits?.(at, color, n);
+    if (f.kind==='meat') this.mod.effects.bits?.(at, color, n);
     d.full = Math.min(1.2, (d.full || 0) + (f.kind === 'meat' ? 0.16 : f.kind === 'branch' || d.parent ? 0.1 : 0.14 * portion));
     d._chew = 1.6;
     const eco=this.mod.ecology;
@@ -340,11 +316,12 @@ export class Feeding {
       d.mind.water=Math.min(1,d.mind.water+.024);
       eco.stats.meals++;
     }
-    const k = Math.max(0, 1 - f.bites / f.maxBites);
-    // Equal-size bites remove equal volumes. Keep enough height on the
-    // remaining portion for the last grip, especially on sloping banks.
-    const size = f.kind === 'meat' ? Math.cbrt(Math.max(0.027, k)) : 0.3 + 0.7 * k;
-    if(f.kind!=='ferns') f.g.scale.setScalar((f.source ? (f.remains ? 0.66 : 0.76) : 1) * size);
+    if(f.kind==='meat') {
+      // Equal-size bites remove equal volumes. Keep enough height on the
+      // remaining portion for the last grip, especially on sloping banks.
+      const size = Math.cbrt(Math.max(0.027, 1 - f.bites/f.maxBites));
+      f.g.scale.setScalar((f.remains?.66:1)*size);
+    }
     if (f.bites >= f.maxBites) this.finish(f);
   }
 
@@ -386,28 +363,8 @@ export class Feeding {
   }
 
   graze(d,f) {
-    if(!d.parent && Math.random()<.5 && this.jostle(d,f))return;
+    if(f.kind==='ferns' && !d.parent && Math.random()<.5 && this.jostle(d,f))return;
     graze(d,f);
-  }
-
-  // the branch: browse it, a bite every second or so through the middle of the reach
-  browse(d, f) {
-    if (f.gone || !this.near(d, f, 1.2)) return d.rest(0.6);
-    d._eating = 'branch';
-    d.oneShot('browse');
-    d.browseDip = 0;
-    const len = d.actions.browse.getClip().duration;
-    for (let t = 1.6; t < len - 1.2; t += 1.1 + Math.random() * 0.5)
-      d.mod.later(t, () => {
-        if (f.gone || d.currentName !== 'browse') return;
-        f.swing = Math.min(1, (f.swing || 0) + 0.5);
-        this.bite(d, f, f.g.position.clone(), 0x4f7a2c, 5, 'crop');
-        this.mod.effects?.leafBurst(f.g.position.clone(), 3);
-      });
-    d.mod.later(len - 0.2, () => {
-      if (!f.gone && this.near(d, f, 1.2)) this.browse(d, f);
-      else d._eating = null;
-    });
   }
 
   // A route can end beside a blocked trunk, or a live offering can
@@ -427,7 +384,7 @@ export class Feeding {
     d.mod.later(d._mouthful ? 0.91 : 0.26, () => {
       if (d._sniffFood !== f) return abandon();
       d._sniffFood = null;
-      if (f.gone || d.state !== 'idle' || !this.approach(d, f, null, () => this.tear(d, f))) abandon();
+      if (f.gone || d.state !== 'idle' || !this.approach(d, f, () => this.tear(d, f))) abandon();
     });
   }
 
@@ -478,7 +435,7 @@ export class Feeding {
     }
     f.fade = 1;
     for (const d of [...f.eaters]) {
-      if (f.kind==='ferns'){
+      if (f.kind==='ferns'||f.kind==='branch'){
         const invited=d.then?.greens===f||d.turnThen?.greens===f;
         const active=d._greens?.f===f;
         endVisit(d,f);
@@ -500,7 +457,7 @@ export class Feeding {
     const T = this.ctx.terrain, t = (this.t = (this.t || 0) + dt);
     for (let i = this.foods.length - 1; i >= 0; i--) {
       const f = this.foods[i];
-      if(f.kind==='ferns'&&!f.gone)for(let j=f.eaters.length-1;j>=0;j--){
+      if((f.kind==='ferns'||f.kind==='branch')&&!f.gone)for(let j=f.eaters.length-1;j>=0;j--){
         const d=f.eaters[j];
         if((d.state!=='walk'||d.then?.greens!==f) && (d.state!=='turn'||d.turnThen?.greens!==f) && d._greens?.f!==f && d._dispute!==f)endVisit(d,f);
       }
@@ -553,20 +510,18 @@ export class Feeding {
           this.ctx.modules.water?.ripple?.(f.p.x, f.p.z, 0.03, 0.8);
         }
       }
-      // a hung branch sways on its rope, more after a bite
-      if (f.kind === 'branch' && f.rope) {
-        f.swing = Math.max(0.05, (f.swing || 0) * Math.exp(-dt * 0.5));
-        f.g.rotation.z = Math.sin(t * 1.7) * 0.12 * f.swing;
-        f.g.rotation.y += dt * 0.15 * f.swing;
-      }
+      if (f.kind==='branch') swingBranch(f,this.ctx.box.topY,dt);
       // held food the animals are walking to: when it moves far, they re-aim at it
       if (f.held && f.target && (f.callT -= dt) <= 0) {
         f.callT = 0.8;
         for (const [d, at] of f.target) {
-          if (f.kind==='ferns'){
+          if (f.kind==='ferns'||f.kind==='branch'){
             if(d.then?.greens===f&&d.state==='walk'&&Math.hypot(at.x-f.p.x,at.z-f.p.z)>.16){
               const t=fernSite(d,f);
-              if(t&&d.goTo(t.x,t.z,d.then,d.gait))Object.assign(at,{x:f.p.x,z:f.p.z,stance:t});
+              if(t&&d.goTo(t.x,t.z,d.then,d.gait)) {
+                Object.assign(at,{x:f.p.x,z:f.p.z,stance:t});
+                if(f.kind==='branch')turnBranch(f,t);
+              }
             }
             continue;
           }
@@ -574,9 +529,7 @@ export class Feeding {
           if (Math.hypot(at.x - f.p.x, at.z - f.p.z) > 0.35 && d.state === 'walk') {
             at.x = f.p.x;
             at.z = f.p.z;
-            const r = f.kind === 'branch' ? d.browseReach.fwd : d.length * 0.42 + 0.05;
-            const a = Math.atan2(d.pos.x - f.p.x, d.pos.z - f.p.z),
-              p = f.kind === 'meat' ? mealSite(d, f) : d.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
+            const p=mealSite(d,f);
             const then = d.then;
             if (p) d.goTo(p.x, p.z, then, d.gait);
           }
@@ -585,7 +538,7 @@ export class Feeding {
       if (!f.held && f.landed && !f.gone) {
         if (f.kind === 'meat' && f.bites > 0) f.p.y = f.g.position.y = groundY(this.ctx, f.p.x, f.p.z) + 0.037 * f.g.scale.x;
         f.age += dt;
-        if (f.kind !== 'fish' && (f.bites === 0 || f.kind==='ferns'&&!f.eaters.length) && f.age > 8 && Math.floor(f.age / 8) !== Math.floor((f.age - dt) / 8)) this.call(f);
+        if (f.kind !== 'fish' && (f.bites === 0 || (f.kind==='ferns'||f.kind==='branch')&&!f.eaters.length) && f.age > 8 && Math.floor(f.age / 8) !== Math.floor((f.age - dt) / 8)) this.call(f);
         if (f.age > (f.remains?148:120)) this.finish(f);
       }
       if (f.kind !== 'fish' && f.held && !f.eaters.length && (f.age += dt) > 1 && Math.floor(f.age / 3) !== Math.floor((f.age - dt) / 3)) this.call(f);

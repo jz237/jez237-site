@@ -451,7 +451,7 @@ export class Ecology {
     if (!m.feeding || !d.sp.predator || !d.mind || d.full > 0.64) return false;
     const f = m.feeding.foods.find((o) => o.remains && !o.gone && o.landed && gap(d.pos, o.p) < (d.full < 0.34 ? 6.4 : 4.6));
     if (!f || (f.eaters.includes(d) && f.retry > this.t)) return false;
-    const ok = m.feeding.approach(d, f, null, () => {
+    const ok = m.feeding.approach(d, f, () => {
       if (f.gone || gap(f.p, d.pos) > d.length * 0.8) {
         d.rest();
         return;

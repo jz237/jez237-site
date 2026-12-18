@@ -754,7 +754,7 @@ class Dino {
     if (m > cap) (px *= cap / m), (pz *= cap / m);
     // Social scenes have their own approach, recoil and exit. An idle
     // detour here would interrupt a warning sweep during the turn.
-    if (!walking && !/^(sleep|perform|standoff|drinking|wading|soak|social)$/.test(this.state) && !this.parent && !this._tear && !this._eating && !this._peer && !this._lean) {
+    if (!walking && !/^(sleep|perform|standoff|drinking|wading|soak|social)$/.test(this.state) && !this.parent && !this._tear && !this._eating && !this.turnThen?.greens && !this._peer && !this._lean) {
       this._pressed = (this._pressed || 0) + Math.min(m,cap);
       if (this._pressed > 0.03 * this.length) {
         this._pressed = 0;
@@ -1257,7 +1257,7 @@ class Dino {
 
   // cropping fronds: a bite every second or so through the middle of the browse
   crop(dt) {
-    if (this.currentName !== 'browse' || this.cropT === undefined) return;
+    if (this._greens || this.currentName !== 'browse' || this.cropT === undefined) return;
     this.cropT -= dt;
     const a = this.current, d = a.getClip().duration;
     if (this.cropT <= 0 && a.time > 1.5 && a.time < d - 1.5) {
@@ -2703,7 +2703,7 @@ class Dinosaurs {
     this.guide = new Guide(this, SPECIES);
     this.interact = new Interact(this, this.flora);
     this.interact.mountButtons(this.guide.el);
-    this.feeding = new Feeding(this, this.flora);
+    this.feeding = new Feeding(this);
     this.feeding.mount(this.interact.feedBtn, this.guide.el);
     this.ecology = new Ecology(this,rand);
     this.ecology.update(0,this.env());

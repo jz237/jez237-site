@@ -42,6 +42,7 @@ export class Flex {
     this.tail = chain(bones, 'tail');
     this.head = bones.get('head') || null;
     this.jaw = bones.get('jaw') || null;
+    this.jawClosed = this.jaw?.quaternion.clone();
     this.effort = this.brace = this.breath = this.tailDrop = 0;
     // per-bone vertical (yaw) and lateral (pitch) axes in the bone's own frame, from the bind pose
     model.updateMatrixWorld(true);

@@ -17,8 +17,9 @@ export function checkLeaves() {
   const prior = m.predator.state;
   m.predator.state = 'sleep';
   try {
-    for (const species of ['triceratops', 'stegosaurus']) {
+    for (const species of ['triceratops', 'stegosaurus', 'brachiosaurus']) {
       const d = walkers.find((x) => x.sp.id === species && !x.parent);
+      const branch = species === 'brachiosaurus';
       const horns = species === 'triceratops';
       const mesh = d.skinMesh,
         geo = mesh.geometry;
@@ -66,14 +67,16 @@ export function checkLeaves() {
         d._chew = d._swallow = d._dripT = d.bankLift = d.bankTurn = d.yawRate = 0;
         d.full = 0.12;
         for (let i = 0; i < 35; i++) tick();
-        const len = horns ? 0.875 : 0.525;
+        const len = branch ? 1.781 : horns ? 0.875 : 0.525;
         const at = d.pos.clone();
         at.x += Math.sin(d.heading) * len;
         at.z += Math.cos(d.heading) * len;
         at.y = terrain.height(at.x, at.z);
-        const f = feed.add('ferns', at, { held: mode !== 'drop' });
+        const f = feed.add(branch ? 'branch' : 'ferns', at, { held: mode !== 'drop' });
         if (f.held) feed.held = f;
         const cut = new Set();
+        const count = f.g.children.filter((x) => x.userData.nodes).length;
+        let ax = 0;
         let missed = 0,
           contacts = 0,
           close = 0,
@@ -89,7 +92,7 @@ export function checkLeaves() {
               cut.add(s.leaf);
               peak = Math.max(peak, gap(s));
             }
-            close = Math.max(close, d._leafPose.open);
+            close = Math.max(close, d._leafPose.open, d.flex.jaw.quaternion.angleTo(d.flex.jawClosed));
           }
           return bite.call(feed, visitor, food, ...rest);
         };
@@ -100,9 +103,17 @@ export function checkLeaves() {
             else {
               feed.held = null;
               f.held = false;
+              if (branch) feed.hang(f);
             }
           }
           tick();
+          if (branch && f.rope && !f.gone) {
+            // Both ends of the moving line stay tied, even as the wood swings.
+            if (f.rope.localToWorld(pt.set(0, -0.5, 0)).distanceTo(f.g.position) > 0.0001) missed++;
+            f.rope.localToWorld(pt.set(0, 0.5, 0));
+            if (Math.hypot(pt.x - f.p.x, pt.y - m.ctx.box.topY, pt.z - f.p.z) > 0.0001) missed++;
+            ax = Math.max(ax, Math.hypot(f.g.position.x - f.p.x, f.g.position.z - f.p.z));
+          }
           if (d._sprig) {
             carried++;
             if (d._sprig.t < 0.19 && gap(d._sprig) > 0.004) missed++;
@@ -114,11 +125,13 @@ export function checkLeaves() {
           mode,
           missed,
           contacts,
+          count,
+          ax,
           close,
           peak,
           carried,
           interrupted,
-          clear: !d._greens && !d._sprig && !d._eating && !f.g.parent && !f.eaters.length,
+          clear: !d._greens && !d._sprig && !d._eating && !f.g.parent && !f.eaters.length && !f.rope?.parent,
         });
         if (!f.gone) feed.finish(f);
       }

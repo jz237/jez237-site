@@ -282,10 +282,11 @@ export function advance(d, dt, route, v, remaining, hunting) {
   const waypoint = d.path?.[d.pathIdx];
   const range = waypoint ? Math.hypot(waypoint.x - p.x, waypoint.z - p.z) : Infinity;
   const recovery = waypoint && !hunting && (d._prog?.t > 0.42 || d._prog?.tries || d._edgeCell != null) && rejoin(d, waypoint);
+  const branch=!d.path?.[d.pathIdx+1]&&d.then?.greens?.kind==='branch'&&range<.83;
   const committed =
     waypoint &&
     !d._trailWalk &&
-    (range < Math.min(0.37, d.length * 0.31) || d._prog?.t > 0.61 || d._prog?.tries > 0 || d._heldCorner > 0 || remaining < 0.34) &&
+    (branch || range < Math.min(0.37, d.length * 0.31) || d._prog?.t > 0.61 || d._prog?.tries > 0 || d._heldCorner > 0 || remaining < 0.34) &&
     d.layer.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity);
   const aiming = !!recovery || resting || d._edgeCell != null || committed;
   if (aiming || (waypoint && d.layer.lineClear(p.x, p.z, waypoint.x, waypoint.z, Infinity))) d.supportUntil = d.mod.clock + 0.32;
@@ -309,7 +310,16 @@ export function advance(d, dt, route, v, remaining, hunting) {
     const turn = wrap(Math.atan2(meal.p.x - p.x, meal.p.z - p.z) - aligned);
     if (Math.abs(turn) < 1.52) direction += turn * .88 * clamp((.46 - range) / .31, 0, 1);
   }
-  let face = shoulders(d, direction, range);
+  // A long neck can clear the glass while facing the hanging branch
+  // even when turning the head toward the final waypoint would wedge
+  // the tail against a rock. Take a measured side step on the clear path.
+  const broadside=branch && committed && Math.abs(wrap(direction-d.heading))<1.86;
+  if(broadside) {
+    const fruit=d.then.greens.p;
+    const turn=wrap(Math.atan2(fruit.x-p.x,fruit.z-p.z)-direction);
+    direction+=clamp(turn,-1.48,1.48)*clamp((.91-range)/.42,.15,1);
+  }
+  let face = broadside?direction:shoulders(d, direction, range);
   // If the last few steps are in an aisle between trunks, take them
   // sideways. Turning the frill directly toward the goal can wedge it
   // in the tree just beyond it while the hips remain outside the gap.
@@ -374,11 +384,11 @@ export function advance(d, dt, route, v, remaining, hunting) {
   if (Math.abs(target - d.speed) < 0.006 && Math.abs(d._drive) < 0.015) speed = target;
   if (recovery && !holding && dt > 0) {
     speed = Math.min(Math.hypot(recovery.x - p.x, recovery.z - p.z) / dt, 0.179, Math.max(0.135, speed));
-  } else if ((side || shuffle) && !holding && dt > 0) {
-    speed = Math.min(range / dt, shuffle ? 0.201 : 0.135, Math.max(shuffle ? 0.155 : 0.071, speed));
+  } else if ((broadside || side || shuffle) && !holding && dt > 0) {
+    speed = broadside?Math.min(range/dt,.211,Math.max(.092,speed)):Math.min(range / dt, shuffle ? 0.201 : 0.135, Math.max(shuffle ? 0.155 : 0.071, speed));
   }
   const stride = d.heading - yaw * 0.5;
-  const stepPoint = recovery || ((side || shuffle) && waypoint);
+  const stepPoint = recovery || ((broadside || side || shuffle) && waypoint);
   const h = stepPoint
       ? Math.atan2(stepPoint.x - p.x, stepPoint.z - p.z)
       : d.aisle?.until > d.mod.clock

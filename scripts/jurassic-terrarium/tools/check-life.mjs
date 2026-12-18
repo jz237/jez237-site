@@ -1107,12 +1107,14 @@ try {
   console.log('Ground, hand-fed and interrupted bites passed.', meals);
   const leaves = await page.evaluate(checkLeaves);
   for (const v of leaves) {
-    assert.equal(v.contacts, v.mode === 'cancel' ? 0 : 6, JSON.stringify(v));
+    assert.equal(v.count,v.species==='brachiosaurus'?8:6);
+    assert.equal(v.contacts, v.mode === 'cancel' ? 0 : v.count, JSON.stringify(v));
+    if(v.species==='brachiosaurus' && (v.mode==='drop'||v.mode==='release'))assert.ok(v.ax>.016 && v.ax<.11, JSON.stringify(v));
     assert.equal(v.interrupted, ['release', 'cancel'].includes(v.mode), JSON.stringify(v));
     assert.ok(v.clear && !v.missed && v.close <= .032 && v.peak <= .003, JSON.stringify(v));
     assert.ok(v.carried >= v.contacts * 25, JSON.stringify(v));
   }
-  console.log('Both grazers, dropped ferns, hand feeding, release and cancellation verified.', leaves);
+  console.log('Ground and canopy feeding, moving branch, hand feeding, release and cancellation verified.', leaves);
   const recovery = await page.evaluate(() => {
     // Exercise the real loss listener, even on runners without WEBGL_lose_context.
     document.querySelector('#scene').dispatchEvent(new Event('webglcontextlost', { cancelable: true }));

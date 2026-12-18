@@ -100,14 +100,18 @@ function cutMesh(b, leaf) {
   return new Mesh(geo, leaf);
 }
 
-export function fernPile(g, count = 6) {
-  const leaf = new MeshStandardMaterial({
+function cutMaterial() {
+  return new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.72,
     side: DoubleSide,
     envMapIntensity: 0.74,
     emissive: 0x060903,
   });
+}
+
+export function fernPile(g, count = 6) {
+  const leaf = cutMaterial();
   for (let i = 0; i < count; i++) {
     const b = new PlantBuilder();
     const a = i * 2.39996 + Math.random() * 0.21;
@@ -131,6 +135,99 @@ export function fernPile(g, count = 6) {
     sprig.userData.origin = sprig.position.clone();
     g.add(sprig);
   }
+}
+
+// Add a ring of lighter sapwood and a recessed pith to a cut end. The
+// outside edge is sampled from the uneven ring made by PlantBuilder.
+function crossCut(b, root, end, idx, n) {
+  const normal = new Vector3().subVectors(end, root).normalize();
+  const heart = new Color(0x926647),
+    light = new Color(0xd5ae76),
+    dark = new Color(0x68412c);
+  let prev;
+  const sign = idx === 0 ? -1 : 1;
+  for (const [r, col] of [
+    [1, dark],
+    [0.84, light],
+    [0.65, heart],
+    [0.58, light],
+    [0.03, heart],
+  ]) {
+    const ring = [];
+    for (let i = 0; i < n; i++) {
+      const p = new Vector3().fromArray(b.p, 3 * (idx + i)).lerp(end, 1 - r);
+      p.addScaledVector(normal, 0.00056 * Math.sin(r * 3.14));
+      ring.push(b.vert(p, normal, 0, 0, col, 0, 0));
+    }
+    if (prev)
+      for (let i = 0; i < n; i++) {
+        const j = (i + n + sign) % n;
+        b.idx.push(prev[i], prev[j], ring[i], ring[i], prev[j], ring[j]);
+      }
+    prev = ring;
+  }
+  for (let i = 1; i < n - 1; i++) b.idx.push(prev[0], prev[i], prev[i + 1]);
+}
+// Keep the bare wood at full length while individual sprays are stripped.
+// The knot at the origin is also the lower endpoint of the suspension line.
+export function leafyBranch(g, count) {
+  const mat = cutMaterial(),
+    bark = new PlantBuilder(),
+    limbs = [];
+  const wood = new Color(0x573520),
+    lighter = new Color(0xab7445);
+  const skin = (t, a) => wood.clone().lerp(lighter, 0.26 + 0.09 * Math.sin(31 * t + 6 * a) + 0.17 * Math.cos(9 * a - t));
+  for (let j = -5; j <= 5; j++)
+    limbs.push(new Vector3(j * 0.053, Math.sin(j * 1.18) * 0.008 - j * j * 0.0007 - 0.008, Math.sin(j * 0.74) * 0.011));
+  bark.tube(
+    limbs,
+    limbs.map((_, j) => 0.014 - j * 0.0008),
+    { sides: 9, color: skin },
+  );
+  crossCut(bark, limbs.at(-2), limbs.at(-1), bark.p.length / 3 - 10, 9);
+  crossCut(bark, limbs[1], limbs[0], 0, 9);
+  for (const x of [-0.008, 0, 0.008]) {
+    const coil = Array.from({ length: 13 }, (_, i) => {
+      const a = (i * Math.PI) / 6;
+      return new Vector3(x + 0.003 * Math.cos(a), 0.0122 * Math.cos(a) - 0.008, 0.0122 * Math.sin(a));
+    });
+    bark.tube(
+      coil,
+      coil.map(() => 0.00266),
+      { sides: 6, color: () => new Color(0xb18e59) },
+    );
+  }
+  for (let i = 0; i < count; i++) {
+    const b = new PlantBuilder(),
+      sign = i % 2 ? 1 : -1;
+    const u = 1 + (8 * (i + 0.36)) / count,
+      k = Math.floor(u);
+    const limb = limbs[k].clone().lerp(limbs[k + 1], u - k);
+    const end = limb.clone().add(new Vector3((i < 4 ? -1 : 1) * 0.018, -0.028 - 0.004 * Math.sin(i * 3.42), -0.017 + sign * 0.021));
+    bark.tube([limb, limb.clone().lerp(end, 0.5).addScaledVector(up, -0.004), end], [0.0056, 0.004, 0.0025], {
+      sides: 6,
+      color: skin,
+    });
+    const length = 0.219 + Math.random() * 0.029 + 0.017 * Math.sin(i * 2.473);
+    const rise = 0.34 + 0.22 * Math.random();
+    const base = new Vector3();
+    const stem = cutFrond(b, base, 0, rise, length, 13, i);
+    const side = cutFrond(b, base, sign * (0.41 + 0.16 * Math.random()), rise * 1.14, length * 0.87, 10, i + 2);
+    const side2 = cutFrond(b, base, -sign * 0.51, rise * 1.87, length * 0.83, 11, i + 3);
+    if (i % 3 !== 1) {
+      seed(b, stem[2], i);
+      seed(b, stem[3], i + 1);
+    }
+    const leaf = cutMesh(b, mat);
+    leaf.position.copy(end);
+    leaf.rotation.set(2.17 + sign * 0.207 + Math.random() * 0.11, Math.cos(i * 2.4) * 0.18, (i - 3.5) * 0.077, 'ZXY');
+    leaf.userData.nodes = stem.slice(3).concat(side.slice(3), side2.slice(3));
+    leaf.userData.origin = end;
+    leaf.userData.rest = leaf.quaternion.clone();
+    leaf.userData.push = leaf.userData.side = 0;
+    g.add(leaf);
+  }
+  g.add(cutMesh(bark, mat));
 }
 
 // Cache the leading edge of the moving mandible by geometry, as it
