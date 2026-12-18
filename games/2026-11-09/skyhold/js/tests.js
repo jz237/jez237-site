@@ -1,6 +1,6 @@
 // ?test=1 self-test page: determinism, exact replays, the gentle start, the difficulty ramp shape, lifters taking
 // and fusing settlers, the carrier fight, the live loop with no console errors and no score posts, and the title
-// screen naming every gunship, machine and carrier with its picture drawn.
+// screen's gunships (a click picks one) and its log of the enemy, with a card for each machine and carrier.
 import { makeWorld, addEnemy, step, drainEvents, STEP, settlersLeft, wp, wd } from './sim.js?v=belt-rescue-2';
 import { Autopilot } from './ai.js?v=belt-rescue-2';
 import { RAMP, SECTORS, TYPICAL_UP, rampAt, endlessLevel, DIFF_KEYS, applyDiff, MIN_WARN, TUTOR, WAVES, SHIPS, SHIP_KEYS, C } from './config.js?v=26';
@@ -200,16 +200,43 @@ export async function runTests(sh) {
     sh.toTitle();
     return { ok, info: errs.length ? errs.slice(0, 3).join(' | ') : `ran ${sh.G.W ? 'ok' : ''}, scores blocked: ${sh.noPost}` };
   });
-  await T('the title screen names every gunship, machine and carrier, each one drawn', async () => {
+  await T('the title screen: gunships to pick, an enemy log with a card for each, every picture drawn', async () => {
     sh.toTitle();
     await sh.enemyDrawn();
+    const $ = (id) => document.getElementById(id), S = sh.settings, keep = { codex: S.codex, ship: S.ship }, notes = [];
+    const bad = (why) => notes.push(why);
     // a drawn model covers a good part of its picture; an empty or failed one is clear
-    const drawn = (t) => { const c = t.querySelector('canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) n++; return n > c.width * c.height * 0.04; };
-    const check = (sel, want) => { const tiles = [...document.querySelectorAll(sel)], names = tiles.map((t) => t.querySelector('b').textContent); return { ok: names.length === want && names.every(Boolean) && tiles.every(drawn), names, n: tiles.filter(drawn).length }; };
-    const g = check('#gs-grid .gs', SHIP_KEYS.length), m = check('#en-machines .en', 11), c = check('#en-carriers .en', SECTORS.length);
-    const want = SHIP_KEYS.map((k) => SHIPS[k].name).join();
-    const shown = !document.getElementById('title-side').closest('.hidden');
-    return { ok: shown && g.ok && g.names.join() === want && m.ok && c.ok, info: `gunships ${g.n}/${SHIP_KEYS.length} (${g.names.join(', ')}), machines ${m.n}/11, carriers ${c.n}/${SECTORS.length} drawn${shown ? '' : ' · HIDDEN'}` };
+    const drawn = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) n++; return n > c.width * c.height * 0.04; };
+    const tiles = (sel) => [...document.querySelectorAll(sel)], names = (sel) => tiles(sel).map((t) => t.querySelector('b').textContent);
+    const M = sh.roster.length;
+    try {
+      if ($('title-side').closest('.hidden')) bad('the panels are hidden');
+      // the log: with only what has been met showing, an unmet machine is ??? and has no tooltip to give it away
+      S.codex = 'met'; sh.settingsApply();
+      const unmet = sh.roster.filter((k) => !sh.seen.has(k));
+      for (const k of unmet) { const t = document.querySelector(`[data-codex="m:${k}"]`); if (t.querySelector('b').textContent !== '???' || !t.classList.contains('unmet') || t.title !== 'Not met yet') bad(`${k} is named before it is met`); }
+      // ALL names every one
+      S.codex = 'all'; sh.settingsApply();
+      const m = names('#en-machines .en'), c = names('#en-carriers .en'), g = names('#gs-grid .gs');
+      if (m.length !== M || m.some((n) => !n || n === '???')) bad(`machines named ${m.filter((n) => n && n !== '???').length}/${M}`);
+      if (c.length !== SECTORS.length || c.some((n) => !n || n === '???')) bad(`carriers named ${c.length}/${SECTORS.length}`);
+      if (g.join() !== SHIP_KEYS.map((k) => SHIPS[k].name).join()) bad(`gunships ${g.join(', ')}`);
+      const pics = tiles('#gs-grid canvas, #en-machines canvas, #en-carriers canvas'), ok = pics.filter(drawn).length;
+      if (ok !== pics.length) bad(`${ok}/${pics.length} pictures drawn`);
+      // a gunship: a locked one stays locked, an open one becomes the pilot's ship
+      const locked = SHIP_KEYS.find((k) => document.querySelector(`[data-pick="${k}"]`).classList.contains('locked'));
+      if (locked) { sh.pickShip(locked); if (S.ship === locked) bad(`${locked} picked while locked`); }
+      sh.pickShip('warden');
+      if (S.ship !== 'warden' || !document.querySelector('[data-pick="warden"]').classList.contains('on')) bad('WARDEN was not picked');
+      // a card: a machine and a carrier, each with its larger picture and a WATCH button
+      for (const id of ['m:hive', 'c:0']) {
+        sh.openCodex(id);
+        if (sh.G.screen !== 'codex' || !$('cx-name').textContent || $('cx-name').textContent === '???' || !$('cx-desc').textContent || !drawn($('cx-pic')) || $('cx-watch').classList.contains('hidden')) bad(`the card for ${id} is incomplete`);
+        sh.act('back');
+      }
+      if (sh.G.screen !== 'title') bad('BACK did not return to the title');
+    } finally { S.codex = keep.codex; S.ship = keep.ship; sh.settingsSave(); sh.settingsApply(); }   // the pilot's own choices, as they were
+    return { ok: !notes.length, info: notes.join('; ') || `${SHIP_KEYS.length} gunships, ${M} machines, ${SECTORS.length} carriers; log, picking and cards work` };
   });
   void SECTORS;
   const pass = results.filter((r) => r.ok).length;
