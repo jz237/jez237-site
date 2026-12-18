@@ -9,10 +9,12 @@ export class SoundLibrary {
     this.pending = new Map();
     this.retry = {};
     this.failures = new Set();
-    this.buses = {};
-    for (const kind of ['habitat', 'calls', 'detail', 'steps']) {
+    // Wind, snow and the room tone already feed this gain. Put all the
+    // recordings on it as well so a mute reaches both paths together.
+    this.buses = { habitat: engine.beds };
+    for (const kind of ['calls', 'detail', 'steps']) {
       const bus = engine.ac.createGain();
-      bus.connect(kind === 'habitat' ? engine.beds : engine.sfx);
+      bus.connect(engine.sfx);
       this.buses[kind] = bus;
     }
     if (engine.verbIn) {

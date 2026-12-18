@@ -19,7 +19,7 @@ import {
 import { guardMaterial } from './safety.js';
 
 const VS = `
-attribute vec4 aFoam; // x: kind (0 collar, 1 wake), y: age 0..1, z: seed, w: strength
+attribute vec4 aFoam; // x: kind (0 collar, 1 wake), y: age 0..1 (patch) or 4 + current angle (river collar), z: seed, w: strength
 varying vec2 vUv;
 varying vec4 vFoam;
 varying vec3 vGround;
@@ -51,26 +51,38 @@ void main() {
   float a = atan(vUv.y, vUv.x), s = vFoam.z * 37.0, age = vFoam.y;
   // bubbles: two scales of cells, drifting
   float n = fN(vUv * 5.0 + s + uTime * 0.35) * 0.6 + fN(vUv * 13.0 - s - uTime * 0.6) * 0.4;
-  float f;
+  float f, shade=0.;
   float lace=fN(vUv*29.+s*.72+uTime*.65+n*1.4);
   r=clamp(r+.113*(n-.5)+.061*(lace-.5),0.,1.);
   if (vFoam.x < 0.5) {
-    // a collar: a broken ring of froth round the leg, churning
-    float ring = smoothstep(0.32, 0.5, r) * smoothstep(1.0, 0.62, r);
-    float churn=fN(vec2(cos(a+uTime),sin(a+uTime))*2.9+r*5.-uTime*1.23+s);
-    f = ring * smoothstep(0.25, 0.6, churn * 0.55 + n * 0.55);
+    // Pile water up against the upstream side of the leg, then let
+    // the crest trail away on either side. A lake has no fixed bow.
+    float river = step(0.5, age);
+    float downstream = cos(a - (age - 4.)) * river;
+    float front = 1. - smoothstep(.0,.75,downstream);
+    float churn=fN(vUv*4.8 - vec2(cos(age-4.),sin(age-4.))*uTime*.97 + s);
+    float edge = r - .487 - .102*max(0.,downstream) - .073*(churn-.5);
+    float sheen = 1. - smoothstep(.008,.076,abs(edge));
+    float froth = (1.-smoothstep(.016,.20,abs(edge))) * smoothstep(.39,.71,.62*churn+.47*n);
+    float breakUp = (.19+.78*front) * (.57+.66*churn) * (.41+.66*river);
+    f = max(.86*sheen, .71*froth) * breakUp;
+    shade = (1. - smoothstep(-.19,-.008,edge)) * smoothstep(.12,.31,r) * .41;
+    float wave = abs(edge-.29-.088*sin(uTime*2.+s+n*4.));
+    f += (1.-smoothstep(.0,.039,wave)) * smoothstep(.41,.68,n) * .39 * front;
+    f *= 1.-smoothstep(.88,.995,r);
   } else {
     // a wake patch: bubbles breaking up as it spreads, thinning from the middle out, with a fading rim
-    float body = smoothstep(1.0, 0.25, r) * smoothstep(0.42 + 0.4 * age, 0.72 + 0.2 * age, n);
+    float body = (1.0 - smoothstep(0.25, 1.0, r)) * smoothstep(0.42 + 0.4 * age, 0.72 + 0.2 * age, n);
     float rim=(1.-smoothstep(.019,.133,abs(r-.76)))*smoothstep(.39,.68,n)*.55;
     f = max(body, rim) * pow(1.0 - age, 1.4);
   }
   float ground=texture2D(uTerrainTex,clamp((vGround.xz-uFieldMin)/uFieldSize,0.,1.)).x;
-  f*=smoothstep(.004,.029,vGround.y-ground)*vFoam.w*(.33+.84*lace);
-  if (f < 0.01) discard;
+  float alpha = max(shade, f*(.37+.87*lace))*smoothstep(.004,.029,vGround.y-ground)*vFoam.w;
+  if (alpha < 0.01) discard;
   // lit as a white, rough surface lying flat: the sun (Lambert) and the sky
   vec3 col = 0.68 * (uLightColor * max(uLightDir.y, 0.0) / 3.14159 + uSkyColor * 0.3) + vec3(0.01);
-  gl_FragColor = vec4(col * (0.9 + 0.2 * n), clamp(f, 0.0, 0.92));
+  col *= 1. - .88 * shade / (f+shade);
+  gl_FragColor = vec4(col * (0.9 + 0.2 * n), clamp(alpha, 0.0, 0.92));
 }`;
 
 const _a = new Vector3(),
@@ -204,6 +216,11 @@ export class Wakes {
         // Foamy rings lie in the tangent plane. Whitewater takes over
         // at a steep crest instead of hanging a flat ring in mid-air.
         if (grade > 0.75) return;
+        if (!kind) {
+          // The plane's positive V axis points towards negative Z.
+          age = 4 + Math.atan2(-dz, dx);
+          k = Math.min(0.97, k + 0.37 * Math.min(1, W.flow));
+        }
         _M.elements[1] = -2 * r * grade * dx;
         _M.elements[9] = -2 * r * grade * dz;
         k *= Math.min(1, (0.75 - grade) * 2.1) * Math.min(1, (1 - edge) * 3.1);
@@ -258,13 +275,50 @@ export class Wakes {
         const moved = st.x == null ? 0 : Math.hypot(p.x - st.x, p.z - st.z);
         const speed = Math.min(1.42, moved / Math.max(dt, 1e-3));
         // the collar, frothier while the leg moves
-        put(p.x, p.y, p.z, legR * (1.6 + Math.min(0.8, speed * 4)), 0, 0, (L.c.id % 97) / 97, Math.min(0.91, 0.16 + speed * 3.1));
+        put(
+          p.x,
+          p.y,
+          p.z,
+          legR * (2.12 + Math.min(0.62, speed * 3.8)),
+          0,
+          0,
+          (L.c.id % 97) / 97,
+          Math.min(0.92, 0.345 + speed * 2.9),
+        );
+        // Split a few flecks off the sides of a stationary leg. The stream
+        // carries them downstream even when the animal isn't walking.
+        if (
+          this.wakeOn &&
+          p.y > W.level + 0.005 &&
+          speed < 0.044 &&
+          W.flow > 0.32 &&
+          dt > 0 &&
+          W.jtChannel?.(p.x, p.z, this.current) != null
+        ) {
+          const { grade, x, z, edge } = this.current;
+          if (grade < 0.58 && edge < 0.79 && (st.fleck = (st.fleck ?? 0.31 + (L.c.id % 11) * 0.086) - dt) <= 0) {
+            const phase = Math.sin(this.mod.clock * 2.7 + L.c.id);
+            st.fleck = (1.26 + 0.48 * phase) / Math.min(1.4, W.flow);
+            const side = Math.sign(phase) * legR * 0.94;
+            const u = p.x + x * legR * 0.55 + z * side;
+            const v = p.z + z * legR * 0.55 - x * side;
+            this.pulse(u, this.mod.waterSurface(u, v), v, legR * 0.61, 0.41, 0.037 * x, 0.037 * z);
+          }
+        }
         // foam left behind as it moves
         if (this.wakeOn && st.x != null && (st.dist = (st.dist || 0) + moved) > legR * 0.9) {
           st.dist = 0;
           const inv = Math.min(1 / Math.max(dt, 0.001), 1.2 / Math.max(0.001, moved));
           if (moved < 0.19)
-            this.pulse(st.x, p.y, st.z, legR * 1.37, Math.min(0.97, 0.43 + speed * 1.83), (p.x - st.x) * inv, (p.z - st.z) * inv);
+            this.pulse(
+              st.x,
+              p.y,
+              st.z,
+              legR * 1.37,
+              Math.min(0.97, 0.43 + speed * 1.83),
+              (p.x - st.x) * inv,
+              (p.z - st.z) * inv,
+            );
         }
         // the water rings where the leg goes in: with each stride, and now and then while it stands
         st.ring -= dt;

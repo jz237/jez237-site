@@ -937,6 +937,37 @@ try {
   await ready();
   const fallback = await surfaces();
   assert.deepEqual(fallback, { ...baked, marks: [] }, 'matching sky voxels, forest floor and plant resolution without workers');
+  // Shoot through the actual opening at jaw and eye height on both
+  // sides of a turn. A cost grid alone can miss the tip of the snout.
+  const arch = await page.evaluate(() => {
+    const m = window.__dinos,
+      { Raycaster, Vector3 } = m.ctx.THREE;
+    const cave = m.group.getObjectByName('den');
+    const { x, z, y, mouth } = m.den;
+    const ray = new Raycaster(),
+      v = new Vector3();
+    const blocked = [];
+    for (const h of [0.55, 0.8]) {
+      for (const offset of [-0.99, -0.76, 0, 0.76, 0.99]) {
+        ray.set(v.set(x + offset, y + h, mouth.z + 0.7), new Vector3(0, 0, -1));
+        ray.far = ray.ray.origin.z - z + 0.08;
+        if (ray.intersectObject(cave, true).length) blocked.push([offset, h]);
+      }
+    }
+    let normals = 0,
+      invalid = 0;
+    cave.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const a = obj.geometry.attributes.normal;
+      for (let i = 0; i < a.count; i++) {
+        normals++;
+        if (!(Math.abs(v.fromBufferAttribute(a, i).lengthSq() - 1) < 0.002)) invalid++;
+      }
+    });
+    return { normals, invalid, blocked };
+  });
+  assert.deepEqual(arch.blocked, [], 'The raised muzzle should clear both sides of the den');
+  assert.ok(arch.normals > 0 && !arch.invalid, JSON.stringify(arch));
   const shelter = await page.evaluate(() => {
     const m = window.__dinos,
       g = m.guide,

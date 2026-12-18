@@ -104,7 +104,7 @@ export class Storm {
     if (weather) {
       const wind = unit((ctx.world.windEnergy || 0) * 0.7);
       const level = 0.7 * (1 - 0.72 * heavy) * (1 - 0.41 * wind) * (1 - 0.31 * wet);
-      weather.gain.setTargetAtTime(level * this.library.buses.habitat.gain.value, now, heavy > 0.45 ? 0.13 : 0.68);
+      weather.gain.setTargetAtTime(level, now, heavy > 0.45 ? 0.13 : 0.68);
     }
     if (
       this.voices.levels.habitat &&

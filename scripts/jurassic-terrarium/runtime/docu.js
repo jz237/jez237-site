@@ -471,14 +471,18 @@ export class Docu {
     const limit = step * (S.d.sp.flyer ? 1.18 : 0.96);
     S.pan += Math.max(-limit, Math.min(limit, S.panTo - S.pan));
     S.rise += Math.max(-1.65 * limit, Math.min(1.65 * limit, S.riseTo - S.rise));
-    const due = S.shotT > S.shotLen && !fishingPass(S.d);
+    // A tree or bank at the waterline can also trigger an emergency
+    // cut. Keep steering around it during the strike and wait for the
+    // first clear wingbeat before allowing either kind of cut.
+    const fishing = fishingPass(S.d);
+    const due = S.shotT > S.shotLen && !fishing;
     if (!due && S.checkT <= 0 && !S.cut) {
       S.checkT = 0.135;
       this.sidestep(Math.min(1, (S.shotT + 0.31) / S.shotLen));
       const cost = F.cost(S, this.cam, F.centre, true);
       S.blocked = cost >= 7 ? S.blocked + (cost >= 14 ? 2 : 1) : 0;
     }
-    if (due || (S.blocked >= 5 && S.shotT > 1.58)) this.newShot(false, !due);
+    if (due || (!fishing && S.blocked >= 5 && S.shotT > 1.58)) this.newShot(false, !due);
     const { cam: want, look, sh } = this.mark(Math.min(1, S.shotT / S.shotLen));
     if (S.cut) {
       this.cam.copy(want);

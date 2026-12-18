@@ -504,7 +504,11 @@ export class FieldCamera {
     if (!d.sp.den || !d.headBone) return false;
     const p = this.landmarksOf(d).head,
       den = this.mod.den;
-    return Math.abs(p.x - den.x) < den.hx * 1.03 && p.z < den.mouth.z - 0.09;
+    // Protect the arc of the lens outside the pillars too. Otherwise
+    // a small nod across the threshold can send a close-up the long
+    // way round the post. Leave a little room before releasing it.
+    const margin = this.atDen && this.animal === d ? 0.21 : 0;
+    return Math.abs(p.x - den.x) < den.hx * 1.39 + margin && p.z < den.mouth.z + 0.18 + margin;
   }
 
   // Steer the muzzle away from dark rocks just behind its outline. They

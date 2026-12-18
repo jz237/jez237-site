@@ -124,6 +124,12 @@ export function checkFlightFrame() {
     const pass = f.dive?.leg === 1;
     const clock = film.story.shotT;
     if (pass && ++skim === 6) film.story.shotLen = clock;
+    // A nearby tree may also call for a fresh angle. Hold through
+    // this second cut request at the moment of contact.
+    if (pass && skim === 11) {
+      film.story.blocked = 5;
+      film.story.checkT = dt * 2;
+    }
     f.root.updateMatrixWorld(true);
     g.update(dt);
     film.update(dt);

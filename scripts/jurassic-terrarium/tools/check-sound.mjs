@@ -33,6 +33,14 @@ export async function checkSound(page) {
       throw new Error('Channel mute is not independent');
     switchSteps.click();
     if (v.levels.steps !== original.steps) throw new Error('Channel did not restore its previous volume');
+    // Sample the engine's actual ambience output. A separate slider
+    // gain used to leave several seconds of audible wind after mute.
+    const switchHabitat = panel.querySelector('[data-channel="habitat"]');
+    switchHabitat.click();
+    await new Promise((resolve) => setTimeout(resolve, 380));
+    if (v.levels.habitat || audio.engine.beds.gain.value > 0.001) throw new Error('Weather still audible after mute');
+    switchHabitat.click();
+    if (v.levels.habitat !== original.habitat) throw new Error('Weather level not restored');
     toggle.click();
     if (!panel.hidden) throw new Error('Mixer did not close');
     const lengths = Object.values(lib.buffers).map((b) => b.duration);

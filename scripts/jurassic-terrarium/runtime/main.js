@@ -2,6 +2,7 @@ import { playClip, mixClips, strideWave } from './transitions.js';
 import { mapChannel } from './river.js';
 import { floorMaterial, groundRoots } from './soil.js';
 import { worldPoint } from './landmarks.js';
+import { fitArch } from './den.js';
 import { stoneSurface } from './stone.js';
 import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
 import { Ecology } from './ecology.js';
@@ -2472,6 +2473,8 @@ class Dinosaurs {
     // The lantern is the last point light. Adding even an unlit source after
     // warm-up creates a second variant of every lit program in the valley.
     this.landscapeReady = this.warm();
+    // Isolate a bad highlight before bloom scatters it across the frame.
+    guardMaterial(ctx.post?.bloom?.materialHighPassFilter);
     this.releasePasses = preparePasses(ctx);
     this.backdrop = params.get('backdrop') === '0' ? null : new Backdrop(ctx, new URL('models/', document.baseURI));
     this.contact = new Contact(ctx, this);
@@ -2577,6 +2580,7 @@ class Dinosaurs {
         const m = g.scene;
         m.scale.setScalar(DEN.s);
         m.position.set(DEN.x, DEN.y - 0.03, DEN.z);
+        fitArch(m, DEN);
         m.traverse((o) => {
           if (o.isMesh) {
             o.castShadow = true;
