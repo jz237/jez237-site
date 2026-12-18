@@ -62,10 +62,11 @@ function staghorn(w){
  }
  return route;
 }
-export function wonders(app,id){
+export function wonders(app,id,first=null){
  const {w}=app,tiny=id==='tiny',night=id==='night',titles=tiny?miniature:night?dark:id==='endless'?{...scenes,...studies,shoal:'Lyretail anthias',release:'Spawning ledge',flyby:'Above the channel',den:'Octopus at the den',moray:'Snowflake moray',moult:'A new shell'}:scenes;
  const spare=v(),boom=v(),axis=v();
  const keys=Object.keys(titles),seen=new Set(),history=[];
+ if(night&&keys.includes(first))keys.push(...keys.splice(0,keys.indexOf(first)));
  let cycle=0;
  let subject='',shot,start,end,step=-1,skip=false,route;
  let upcoming=null,loading=false,lastWarm=0,stabilize,hostSoon=false;

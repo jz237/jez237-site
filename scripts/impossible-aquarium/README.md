@@ -12,6 +12,8 @@ An original real-time film and explorable reef for [jez237.com](https://jez237.c
 - Press the period key or tap the arrow above the film controls to advance the tour. Space returns to the film. H hides the controls.
 - Under **Field notes → New life**, look for the mandarin dragonet, Achilles tang, Moorish idol, royal gramma, flame angelfish, blue-spotted jawfish, garden eels, harlequin shrimp, brittle stars, button polyps, and feather dusters. **Close-ups** also includes Christmas tree worms.
 
+To begin a night dive with a particular animal, open the [snowflake moray](https://jez237.com/demos/impossible-aquarium/?view=night&subject=moray), [flashlight fish](https://jez237.com/demos/impossible-aquarium/?view=night&subject=lanterns), [night foragers](https://jez237.com/demos/impossible-aquarium/?view=night&subject=pods) or [comb jelly](https://jez237.com/demos/impossible-aquarium/?view=night&subject=comb). The tour continues from there.
+
 The reef has its own clock during a tour. Explore bare patches of limestone up close to find a bristleworm, three grazing snails, a mushroom garden and vermetid feeding threads. In Endless the anthias gather to feed, a regal tang visits the cleaner and the staghorns spawn during a compressed evening. The light cools after the spawn. Watch for the moray, the octopus, the manta and the cleaner shrimp slipping out of its old shell. On supported hardware a worker predicts the silversides’ swimming paths. Steering, interactions and the individual fin strokes still respond to the living reef on every frame. Choose a fixed clock to override the lighting cycle. The 30-minute film retains its own light and camera cues.
 
 ## Run
@@ -192,6 +194,8 @@ To see how the shadows work, start at the sand channel. Light in the water check
 Plankton store the latest 600 spatial samples in memory until reload. A separate fixed-size pool animates the visible trails. A visited stroke comes back on the sphere and in a second drifting strand beside the butterflyfish. The soundtrack is written in Web Audio. An aquarium clock, a film clock and the audio clock can run independently.
 
 ## Materials and credits
+
+For the night views, the [snowflake moray field photographs](https://seaunseen.com/snowflake-moray-eel/) informed the markings and head shape. The [Aquarium of the Pacific’s splitfin profile](https://www.aquariumofpacific.org/onlinelearningcenter/species/splitfin_flashlight_fish) informed the dark flanks and rotating light organs. The [Monterey Bay Aquarium’s comb jelly description](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/comb-jelly) informed the eight moving comb rows. The models use procedural geometry and shaders.
 
 All geometry, animation, lighting, sound and music were built for this piece. The film uses Three.js, custom GLSL and native Web Audio. DM Sans and Newsreader are embedded in the standalone edition and served with the hosted version. The Three.js MIT and font OFL texts are included in `references/` and in the HTML.
 

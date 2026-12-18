@@ -85,7 +85,7 @@ export function scuds(w,sites,brush,material){
    const {site:{o,n,x,y},walkers}=colonies[0];
    walkers[0].focus(point,e);
    const aim=o.clone().addScaledVector(n,point.y).addScaledVector(x,point.x).addScaledVector(y,-point.z);
-   const pos=aim.clone().addScaledVector(n,.014+.0015*Math.cos(.32*e)).addScaledVector(y,.018).addScaledVector(x,.005+.004*Math.sin(e*.407));
+   const pos=aim.clone().addScaledVector(n,.017+.0015*Math.cos(.32*e)).addScaledVector(y,.015).addScaledVector(x,.005+.004*Math.sin(e*.407));
    return {pos,aim,focus:pos.distanceTo(aim),fov:Math.max(43,2*Math.atan(.382/aspect)*180/Math.PI),iris:.109,near:.00018};
  }
  return {lens,colonies,update(t,instant){for(const c of colonies)c.update(t,instant)}};

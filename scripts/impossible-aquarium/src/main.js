@@ -467,7 +467,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.58.0';
+ const VERSION='1.59.0';
  window.reef={app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
@@ -521,7 +521,7 @@ async function boot(){
      if(direct&&timed)sky.use(hour==null?'local':'set',hour);
      app.custom=true;app.intro=app.draw=false;
      app.after=w.finalSwim=undefined;startFade=0;$('curtain').style.opacity=0;
-     app.study=wonders(app,vignette);
+     app.study=wonders(app,vignette,direct?params.get('subject'):null);
      if(directTour&&direct&&app.study.feedingView){
        w.camera.userData.prime=true;
        w.view(app.study.feedingView());w.prime(false);

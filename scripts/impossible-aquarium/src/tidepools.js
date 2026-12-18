@@ -119,6 +119,15 @@ void main(){
       radiance=crust*illumination(P,normalize(n+.84*pores),.73,.27)*clamp(.71+2.7*pores.r+1.48*moss.g,.19,1.47);
       radiance*=.69+.31*smoothstep(.64,1.,state.y);
       if(abs(fract(s)-.3)<.01){
+         // The steep skirt joins the shoulder of the parent rock.
+         // Sample its sides independently of the walking surface.
+         float skirt=1.-smoothstep(.1,9.63,point.y);
+         vec3 salt=texture2D(stone,(point.xy+vec2(.29,.51)*point.z)*.081).rgb;
+         vec3 film=texture2D(stone,point.zy*.116).rgb;
+         vec3 shade=mix(vec3(.062,.06,.084),vec3(.33,.129,.095),salt.r);
+         shade*=.21+.93*film.b+.51*salt.g;
+         radiance=mix(radiance,shade*illumination(P,normalize(n+.41*(film-.5)),.64,.19),skirt*.92);
+         radiance*=.39+.61*smoothstep(-.4,7.,point.y);
          vec2 q=clamp(point.xz/36.+.5,.008,.992);
          q.y=.5*(q.y+floor(s));
          radiance*=1.-texture2D(podShade,q).r;

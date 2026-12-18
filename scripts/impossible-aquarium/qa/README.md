@@ -185,3 +185,7 @@ Run `node qa/live52.mjs '{"dir":"qa/live","views":["tiny","endless"],"duration":
 ### Frame pacing
 
 Run `node qa/loop56.mjs '{"views":["tiny","endless"],"duration":600,"dir":"qa/tours"}'` for a ten-minute run per tour after building the standalone player. Use `?view=tiny&profile` for a diagnostic pass. On devices with EXT_disjoint_timer_query_webgl2, `reef.engine.metrics.history` holds up to 180 asynchronously resolved sets of GPU timings in milliseconds, keyed by frame and subject. Sort by frame before comparing with CPU pass timings in the hitch log. Use a normal URL for release benchmarks to exclude the cost of the queries.
+
+### Night reef animal checks
+
+Build the standalone file and run `node qa/night59.mjs '{"dir":"qa/night"}'` to enter the four updated scenes directly, collect frame times at 1080p, move the dive light and advance the camera. Use `node qa/animals59.mjs '{"dir":"qa/animals","keys":["pods"]}'` to sample the two walkers over 16 seconds. The latter test checks planted foot drift and terrain contact against the same triangle interpolation used by the surface mesh. It estimates limb clearance from the five brittle star arm centrelines, allowing for their radii and sway.

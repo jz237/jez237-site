@@ -20,8 +20,11 @@ export function foothold(w,bed,brush,material,index){
  b.set(13,v(),.3+index);
  b.grid(N,N,(u,t)=>col(0x986864).multiplyScalar(R(.67,1.08)),(u,t)=>{
    const x=u*N-18,z=t*N-18,r=sqrt(x*x*.64+z*z);
+   const skirt=smooth(10.2,14.8,r);
+   const rim=r+.59*sin(x*.84)+.47*cos(z)+.35*sin(.37*z+.21*x);
    const h=10.4+.76*cos(.34*x+.58*z)+.38*sin(.53*x-.24*z)+R(-.21,.21)
-     -19*smooth(10.7,16.3,r+.47*sin(x*.84)+.42*cos(z));
+      +skirt*(.62*sin(2.1*x+.81*z)+.67*cos(1.47*z-.42*x)+R(-.68,.68))
+      -12.3*smooth(10.37,16.65,rim)-7.6*smooth(15.,18.,Math.max(Math.abs(x),Math.abs(z)));
    heights[Math.round(u*N)+Math.round(t*N)*(N+1)]=h;
    return v(x,h,z);
  },t=>t);
