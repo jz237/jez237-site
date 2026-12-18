@@ -13,7 +13,8 @@
   const light=small ? small<=1024 : level!=='high' || phone;
   const detail=light && !small && !phone && level!=='low' && !navigator.connection?.saveData;
   const base=light ? 'models/light/' : 'models/';
-  window.__jtBoot={level,light,base,phone,detail};
+  const smallHills=level==='low' || (!level && (phone || navigator.connection?.saveData===true));
+  window.__jtBoot={level,light,base,phone,detail,smallHills};
   window.__jtLand = new Promise(resolve=>{
     if(!window.Worker || params.has('noWorker')) return resolve(null);
     const threads=Math.min(phone?2:4,Math.max(1,Math.floor((navigator.hardwareConcurrency||2)/3)));
@@ -86,5 +87,16 @@
     link.href=base+id+'.glb';
     link.fetchPriority=id==='triceratops'||id==='trex' ? 'high' : 'low';
     document.head.append(link);
+  }
+  for (const name of ['room.webp','backdrop-far.webp','backdrop-near.webp']) {
+    const room=name==='room.webp';
+    if(params.get(room?'room':'backdrop')==='0')continue;
+    const image=document.createElement('link');
+    image.rel='preload';
+    image.as='image';
+    image.fetchPriority='low';
+    image.crossOrigin='anonymous';
+    image.href='models/'+(!room && smallHills?'light/':'')+name;
+    document.head.append(image);
   }
 })();

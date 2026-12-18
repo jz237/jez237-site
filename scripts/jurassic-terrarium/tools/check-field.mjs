@@ -42,6 +42,18 @@ const single=bake(1);
 assert.ok(single.every(Number.isFinite));
 assert.deepEqual(bake(3),single);
 assert.deepEqual(bake(4),single);
+let backdrops=0;
+for(const name of ['backdrop-far.webp','backdrop-near.webp']){
+  const atlas=readFileSync(join(dir,'models/light',name));
+  assert.equal(atlas.toString('ascii',8,12),'WEBP');
+  const info=atlas.toString('ascii',12,16);
+  const extended=info==='VP8X';
+  const width=extended ? atlas.readUIntLE(24,3)+1 : (atlas.readUInt16LE(26)&16383);
+  assert.equal(width,2048);
+  if(name.includes('near')) assert.ok(extended && (atlas[20]&16),'Missing tree-line transparency');
+  backdrops+=atlas.length;
+}
+assert.ok(backdrops<600000);
 await MeshoptDecoder.ready;
 let bytes=0,compact=0;
 for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon','den']){
@@ -81,4 +93,4 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
   }
 }
 assert.ok(compact<bytes*.25);
-console.log('Runtime version, terrain seams, rigs, clips and packed skin data passed.', {bytes,compact});
+console.log('Runtime version, terrain seams, rigs, clips and packed skin data passed.', {bytes,compact,backdrops});

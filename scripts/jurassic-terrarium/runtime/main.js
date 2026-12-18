@@ -7,6 +7,7 @@ import { depthLight } from './light-depth.js';
 import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
 import { altitude, alongArc, clearDescent, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
 import { startingPlace, advance, settleTurn, groundContacts } from './locomotion.js';
+import { preparePasses } from './pipeline.js';
 import { installVisibility } from './visibility.js';
 import { bindSkin, updateDetail } from './detail.js';
 // Jurassic Terrarium: the dinosaur module for Weatherglass.
@@ -2559,6 +2560,7 @@ class Dinosaurs {
     // The lantern is the last point light. Adding even an unlit source after
     // warm-up creates a second variant of every lit program in the valley.
     this.landscapeReady = this.warm();
+    this.releasePasses = preparePasses(ctx);
     this.backdrop = params.get('backdrop') === '0' ? null : new Backdrop(ctx, new URL('models/', document.baseURI));
     this.contact = new Contact(ctx, this);
     this.weather = new DinoWeather(this);
@@ -2784,6 +2786,10 @@ class Dinosaurs {
     if(status) status.textContent='Lighting the valley…';
     await shaders;
     performance.mark('jt-unveil');
+    if(this.releasePasses) requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      this.releasePasses();
+      this.releasePasses=null;
+    }));
     window.__wgHold=0;
     await pending;
     this.loadDone=true;

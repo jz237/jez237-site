@@ -135,6 +135,21 @@ try {
     return resumed.every(Number.isFinite) && resumed.some((n, i) => n !== still[i]);
   });
   assert.equal(stable, true, 'clean first frame, pause and resume for every adult');
+  await page.waitForFunction(() => {
+    const b = window.__dinos.backdrop;
+    return [b.nearMat, b.farMat].every((mat) => mat.map.image?.width === 2048);
+  });
+  await page.evaluate(() => {
+    const m = window.__dinos;
+    m.guide.view('case');
+    m.guide.camera.update(0);
+    m.ctx.cameraRig.update(0);
+  });
+  await page.waitForFunction(() => {
+    const m = window.__dinos;
+    // Willow can still exceed the near-detail threshold in a wide case view.
+    return m.distant >= m.dinos.length - 1 && m.dinos.every((d) => d.lowDetail || d.sp.tooBig);
+  });
   // Simulate several frames with no intervening draw. The close-up target,
   // warm breath and dropped food all need the current position of the muzzle.
   await page.evaluate(() => {
@@ -142,6 +157,8 @@ try {
     m.guide.select(m.dinos.find((d) => d.sp.flyer));
   });
   await page.getByRole('button', { name: 'Close-up' }).click();
+  await page.waitForFunction(() => window.__dinos.guide.follow?.lowDetail === false);
+  console.log('Lightweight backgrounds, distant herd and return to full detail passed.');
   const landmarks = await page.evaluate(() => {
     const m = window.__dinos,
       r = m.ctx.cameraRig,

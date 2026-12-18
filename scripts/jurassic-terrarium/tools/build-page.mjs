@@ -347,7 +347,7 @@ const rendererCtor='new Cy({canvas:r,antialias:!1,powerPreference:"high-performa
 patch('function pT(){try{const r=document.createElement("canvas"),t=r.getContext("webgl2")||r.getContext("webgl");','function pT(t){try{','reuse the real WebGL context');
 patch('return t.getExtension("WEBGL_lose_context")?.loseContext(),{name:i,ok:!0}', 'return {name:i,ok:!0}', 'keep active context');
 patch('function TT(r,t){const e='+rendererCtor+';return', 'function TT(e,t){return', 'configure existing renderer');
-patch('t=new gT(ki),e=TT(r,t);ZT(e);','e='+rendererCtor+',t=new gT(ki,e.getContext());TT(e,t);ZT(e);', 'single context for hardware selection');
+patch('t=new gT(ki),e=TT(r,t);ZT(e);','e='+rendererCtor+',t=new gT(ki,e.getContext());TT(e,t);ZT(e);e.capabilities.getMaxAnisotropy();', 'single context for hardware selection');
 patch('o=pT();let a=mT(o.name,s);','o=pT(jtGL);let a=mT(o.name,s);','read active adapter');
 // Generate the studio reflections while the worker builds the relief.
 const probe='const o=new tc(i),a=OT();this.envTexture=o.fromScene(a,.03).texture,a.traverse(l=>{l.isMesh&&(l.geometry.dispose(),l.material.dispose())}),e.environment=this.envTexture,e.environmentIntensity=.17,o.dispose(),';
