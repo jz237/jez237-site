@@ -14,15 +14,18 @@
 // back a little later); a Stegosaurus claims its space with a swing of the tail; calves dart in to snatch
 // a mouthful and scamper back to their mother; and when the T. rex comes for its meat, every plant-eater
 // near it scatters.
+import { fernPile } from './fodder.js';
+import { fernSite, beginVisit, endVisit } from './fern-site.js';
+import { advanceGraze, graze } from './graze.js';
 import { portion, takePortion } from './portion.js';
 import { mealSite, setScrap, leanIn, grip } from './meal.js';
 import { groundY } from './soil.js';
-import { Group, Mesh, SphereGeometry, CylinderGeometry, MeshStandardMaterial, Vector3, BufferAttribute, Color } from 'three';
+import { Group, Mesh, CylinderGeometry, MeshStandardMaterial, Vector3, BufferAttribute } from 'three';
 import { offering, wriggle, drift } from './morsel.js';
 import { plantGeometry } from './floragen.js';
 
 const FOODS = {
-  ferns: { label: 'Ferns', who: 'Triceratops and Stegosaurus', heldY: 0.3, bites: 6 },
+  ferns: { label: 'Ferns', who: 'Triceratops and Stegosaurus', heldY: 0.224, bites: 6 },
   branch: { label: 'Branch', who: 'Brachiosaurus', bites: 8 },
   fish: { label: 'Fish', who: 'Pteranodons', heldY: 0.35, bites: 1 },
   meat: { label: 'Meat', who: 'T. rex', heldY: 0.32, bites: 7 },
@@ -85,36 +88,24 @@ export class Feeding {
   }
 
   // ------------------------------------------------------------------ making the food
-  make(kind, remains = false) {
+  make(kind, remains = false, count) {
     const g = new Group();
-    if (kind === 'ferns' || kind === 'branch') {
+    if (kind === 'ferns') fernPile(g,count);
+    else if (kind === 'branch') {
       const geo = plantGeometry('fernlet', 1);
       geo.setAttribute('aBend', new BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
       const mat = this.flora.material('fernlet');
-      if (kind === 'ferns') {
-        const fronds = new Mesh(geo, mat);
-        fronds.scale.setScalar(2.2);
-        fronds.rotation.x = Math.PI / 2.3;
-        g.add(fronds);
-        const seedM = new MeshStandardMaterial({ color: 0xc8341c, roughness: 0.35 });
-        for (let i = 0; i < 9; i++) {
-          const s = new Mesh(new SphereGeometry(0.012, 8, 6), seedM);
-          s.position.set((Math.random() - 0.5) * 0.08, 0.012 + Math.random() * 0.03, (Math.random() - 0.5) * 0.08);
-          g.add(s);
-        }
-      } else {
-        // a stick with sprays of leaves along it, hanging level
-        const bark = new MeshStandardMaterial({ color: 0x5a4030, roughness: 0.9 });
-        const stick = new Mesh(new CylinderGeometry(0.008, 0.012, 0.42, 6), bark);
-        stick.rotation.z = Math.PI / 2;
-        g.add(stick);
-        for (let i = 0; i < 6; i++) {
-          const f = new Mesh(geo, mat);
-          f.scale.setScalar(2.6 + Math.random());
-          f.position.set(-0.18 + i * 0.07, 0, 0);
-          f.rotation.set(Math.PI + (Math.random() - 0.5), Math.random() * 6.28, (Math.random() - 0.5) * 0.8);
-          g.add(f);
-        }
+      // a stick with sprays of leaves along it, hanging level
+      const bark = new MeshStandardMaterial({ color: 0x5a4030, roughness: 0.9 });
+      const stick = new Mesh(new CylinderGeometry(0.008, 0.012, 0.42, 6), bark);
+      stick.rotation.z = Math.PI / 2;
+      g.add(stick);
+      for (let i = 0; i < 6; i++) {
+        const f = new Mesh(geo, mat);
+        f.scale.setScalar(2.6 + Math.random());
+        f.position.set(-0.18 + i * 0.07, 0, 0);
+        f.rotation.set(Math.PI + (Math.random() - 0.5), Math.random() * 6.28, (Math.random() - 0.5) * 0.8);
+        g.add(f);
       }
     } else if (kind === 'fish') {
       g.add(offering());
@@ -208,13 +199,13 @@ export class Feeding {
   }
 
   add(kind, at, { held = false, source = null, remains = false } = {}) {
-    const g = this.make(kind, remains);
-    const f = { kind, g, p: at.clone(), held, vy: 0, landed: false, bites: 0, maxBites: FOODS[kind].bites, eaters: [], age: 0, callT: 0 };
+    const portions=source?(remains?3:4):FOODS[kind].bites;
+    const g = this.make(kind, remains, portions);
+    const f = { kind, g, p: at.clone(), held, vy: 0, landed: false, bites: 0, maxBites: portions, eaters: [], age: 0, callT: 0 };
     const T = this.ctx.terrain, box = this.ctx.box;
     if (source) {
       f.source=source.displayName;
       f.remains=remains;
-      f.maxBites=remains?3:4;
       g.scale.setScalar(remains?.66:.76);
       if (kind === 'meat' && remains) setScrap(this.mod, f);
       g.position.copy(f.p);
@@ -257,12 +248,12 @@ export class Feeding {
     const mod = this.mod;
     f.callT = 1.2;
     if (f.kind === 'ferns') {
-      const cand = (mod.walkers || []).filter((d) => !d.parent && !d.leaving && !d.sp.predator && !d.sp.tooBig && d.actions.graze && d.state !== 'sleep' && !d.guarding && !/standoff|circle|social|drinking/.test(d.state));
+      const cand = (mod.walkers || []).filter((d) => !d._greens && !(d._shovedT>0) && !d._dispute && !d.then?.greens && !d.turnThen?.greens && !d.parent && !d.leaving && !d.sp.predator && !d.sp.tooBig && d.actions.graze && d.state !== 'sleep' && !d.guarding && !/standoff|circle|social|drinking|flee/.test(d.state));
       const interest=d=>Math.hypot(d.pos.x-f.p.x,d.pos.z-f.p.z)+(d.full||0)*1.7-(d.mind?.curious||0)*.45;
       cand.sort((a,b)=>interest(a)-interest(b));
       for (const d of cand) {
         if (f.eaters.length >= 3 || f.eaters.includes(d) || d.pos.distanceTo(f.p) > 7) continue;
-        if (this.approach(d, f, d.length * 0.42 + 0.05, () => this.graze(d, f))) f.eaters.push(d);
+        this.invite(d, f);
       }
     } else if (f.kind === 'branch') {
       const d = (mod.walkers || []).find((x) => x.sp.tooBig && x.browseReach && x.state !== 'drinking');
@@ -292,11 +283,27 @@ export class Feeding {
     }
   }
 
+  invite(d,f){
+    if(f.gone || f.eaters.includes(d) || d._greens || d.then?.greens || d.turnThen?.greens) return false;
+    if(!this.approach(d,f,null,()=>this.graze(d,f)))return false;
+    f.eaters.push(d);
+    return true;
+  }
+
   // walk to a point `r` from the food on this side of it, and face it on arrival
   approach(d, f, r, then) {
     const a = Math.atan2(d.pos.x - f.p.x, d.pos.z - f.p.z);
-    const t = f.kind === 'meat' ? mealSite(d, f) : d.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
+    const t = f.kind === 'ferns'?fernSite(d,f):f.kind === 'meat' ? mealSite(d, f) : d.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
     if (!t) return false;
+    if (f.kind==='ferns') {
+      const arrival=Object.assign(()=>beginVisit(d,f,then),{greens:f});
+      const close=Math.hypot(t.x-d.pos.x,t.z-d.pos.z)<.038*d.grow*d.k;
+      if(!close&&!d.goTo(t.x,t.z,arrival,d.parent||d.pos.distanceTo(f.p)>2.5?'run':'walk'))return false;
+      f.target ||= new Map();
+      f.target.set(d,{x:f.p.x,z:f.p.z,stance:t});
+      if(close){d.rest(.3);arrival()}
+      return true;
+    }
     if (Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < 0.08) {
       d.heading = Math.atan2(f.p.x - d.pos.x, f.p.z - d.pos.z);
       then();
@@ -321,11 +328,11 @@ export class Feeding {
     return !f.gone && Math.hypot(d.pos.x - f.p.x, d.pos.z - f.p.z) < d.length * k;
   }
 
-  bite(d, f, at, color, n, sound) {
-    f.bites++;
+  bite(d, f, at, color, n, sound, portion=1) {
+    f.bites+=portion;
     this.mod.voice.play(sound, at, 1);
-    this.mod.effects.bits?.(at, color, n);
-    d.full = Math.min(1.2, (d.full || 0) + (f.kind === 'meat' ? 0.16 : f.kind === 'branch' ? 0.1 : 0.14));
+    if (f.kind!=='ferns') this.mod.effects.bits?.(at, color, n);
+    d.full = Math.min(1.2, (d.full || 0) + (f.kind === 'meat' ? 0.16 : f.kind === 'branch' || d.parent ? 0.1 : 0.14 * portion));
     d._chew = 1.6;
     const eco=this.mod.ecology;
     if(eco && d.mind){
@@ -337,7 +344,7 @@ export class Feeding {
     // Equal-size bites remove equal volumes. Keep enough height on the
     // remaining portion for the last grip, especially on sloping banks.
     const size = f.kind === 'meat' ? Math.cbrt(Math.max(0.027, k)) : 0.3 + 0.7 * k;
-    f.g.scale.setScalar((f.source ? (f.remains ? 0.66 : 0.76) : 1) * size);
+    if(f.kind!=='ferns') f.g.scale.setScalar((f.source ? (f.remains ? 0.66 : 0.76) : 1) * size);
     if (f.bites >= f.maxBites) this.finish(f);
   }
 
@@ -349,11 +356,16 @@ export class Feeding {
     for (const o of rivals) {
       const steg = d.sp.id === 'stegosaurus' && o.sp.id !== 'stegosaurus';
       if (!(steg ? Math.random() < 0.35 : o.length < d.length * 0.97 && Math.random() < 0.45)) continue;
-      d.heading = Math.atan2(o.pos.x - d.pos.x, o.pos.z - d.pos.z) * 0.4 + d.heading * 0.6;
+      d._focus={pos:o.pos,height:o.height,until:d.mod.clock+1.5};
       if (steg) (d.oneShot('tailswing', 0.25), this.mod.voice.play(d.sp.sounds?.tailswing || 'hiss', d.root.position, d.stepSize));
       else (d.oneShot(d.actions.threat ? 'threat' : 'alert', 0.25), this.mod.voice.play(d.sp.sounds?.threat || 'grunt', d.root.position, d.stepSize));
       this.backOff(o, f);
-      d.mod.later(1.8, () => !f.gone && (d.state === 'oneshot' || d.state === 'idle') && this.graze(d, f));
+      d._dispute=f;
+      d.mod.later(1.8, () => {
+        if(d._dispute!==f)return;
+        d._dispute=null;
+        if(!f.gone && (d.state==='oneshot'||d.state==='idle'))graze(d,f);
+      });
       return true;
     }
     return false;
@@ -362,33 +374,20 @@ export class Feeding {
   // shoved aside: a start, a few steps back, then it edges in again
   backOff(o, f) {
     o._flinch = 0.35;
-    o._eating = null;
+    endVisit(o,f);
     o._shovedT = 8;
     this.mod.voice.play('grunt', o.root.position, o.stepSize * 0.8);
     const a = Math.atan2(o.pos.x - f.p.x, o.pos.z - f.p.z), r = o.length * 0.9 + 0.3;
     const t = o.layer.nearestOpen(f.p.x + Math.sin(a) * r, f.p.z + Math.cos(a) * r);
     if (t) o.goTo(t.x, t.z, () => {
       o.heading = Math.atan2(f.p.x - o.pos.x, f.p.z - o.pos.z);
-      o.mod.later(3 + Math.random() * 3, () => !f.gone && o.state === 'idle' && this.approach(o, f, o.length * 0.42 + 0.05, () => this.graze(o, f)));
+      o.mod.later(3 + Math.random() * 3, () => !f.gone && o.state === 'idle' && this.invite(o,f));
     });
   }
 
-  // ferns: head down, a mouthful, chew, again
-  graze(d, f) {
-    if (f.gone || !this.near(d, f, 1.3)) return d.rest(0.6);
-    if (Math.random() < 0.5 && this.jostle(d, f)) return;
-    d.oneShot('graze');
-    d._eating = 'ferns';
-    d.mod.later(0.9, () => {
-      if (f.gone) return;
-      _v.copy(f.g.position).add(_w.set(0, 0.03, 0));
-      this.bite(d, f, _v.clone(), 0x4f7a2c, 4, 'crop');
-      this.mod.effects?.leafBurst(_v.clone(), 2);
-    });
-    d.mod.later(2.6, () => {
-      if (!f.gone && (d.state === 'oneshot' || d.state === 'idle') && this.near(d, f, 1.3)) this.graze(d, f);
-      else d._eating = null;
-    });
+  graze(d,f) {
+    if(!d.parent && Math.random()<.5 && this.jostle(d,f))return;
+    graze(d,f);
   }
 
   // the branch: browse it, a bite every second or so through the middle of the reach
@@ -478,7 +477,14 @@ export class Feeding {
       this.choose(null);
     }
     f.fade = 1;
-    for (const d of f.eaters) {
+    for (const d of [...f.eaters]) {
+      if (f.kind==='ferns'){
+        const invited=d.then?.greens===f||d.turnThen?.greens===f;
+        const active=d._greens?.f===f;
+        endVisit(d,f);
+        if(invited&&['walk','turn'].includes(d.state)||active&&['idle','oneshot'].includes(d.state))d.rest(.62);
+        continue;
+      }
       if (d.then?.meat === f) {
         d.then = null;
         if (d.state === 'walk') d.rest(0.42);
@@ -494,6 +500,10 @@ export class Feeding {
     const T = this.ctx.terrain, t = (this.t = (this.t || 0) + dt);
     for (let i = this.foods.length - 1; i >= 0; i--) {
       const f = this.foods[i];
+      if(f.kind==='ferns'&&!f.gone)for(let j=f.eaters.length-1;j>=0;j--){
+        const d=f.eaters[j];
+        if((d.state!=='walk'||d.then?.greens!==f) && (d.state!=='turn'||d.turnThen?.greens!==f) && d._greens?.f!==f && d._dispute!==f)endVisit(d,f);
+      }
       // falling (not held, not hung)
       if (!f.held && !f.landed && f.kind !== 'branch') {
         f.vy -= 3.2 * dt;
@@ -518,6 +528,11 @@ export class Feeding {
           f.p.copy(f.g.position);
           this.call(f);
         }
+      }
+      if (f.kind==='ferns' && f.landed && !f.tilted) {
+        groundY(this.ctx, f.p.x, f.p.z, _v);
+        f.g.quaternion.premultiply(f.g.quaternion.clone().setFromUnitVectors(up,_v));
+        f.tilted=true;
       }
       if (f.kind === 'meat' && f.landed && !f.tilted) {
         // The group keeps the landing bearing used by the contact shadow.
@@ -548,6 +563,13 @@ export class Feeding {
       if (f.held && f.target && (f.callT -= dt) <= 0) {
         f.callT = 0.8;
         for (const [d, at] of f.target) {
+          if (f.kind==='ferns'){
+            if(d.then?.greens===f&&d.state==='walk'&&Math.hypot(at.x-f.p.x,at.z-f.p.z)>.16){
+              const t=fernSite(d,f);
+              if(t&&d.goTo(t.x,t.z,d.then,d.gait))Object.assign(at,{x:f.p.x,z:f.p.z,stance:t});
+            }
+            continue;
+          }
           if (f.kind==='meat' && d.then!==f.arrival) continue;
           if (Math.hypot(at.x - f.p.x, at.z - f.p.z) > 0.35 && d.state === 'walk') {
             at.x = f.p.x;
@@ -563,7 +585,7 @@ export class Feeding {
       if (!f.held && f.landed && !f.gone) {
         if (f.kind === 'meat' && f.bites > 0) f.p.y = f.g.position.y = groundY(this.ctx, f.p.x, f.p.z) + 0.037 * f.g.scale.x;
         f.age += dt;
-        if (f.kind !== 'fish' && f.bites === 0 && f.age > 8 && Math.floor(f.age / 8) !== Math.floor((f.age - dt) / 8)) this.call(f);
+        if (f.kind !== 'fish' && (f.bites === 0 || f.kind==='ferns'&&!f.eaters.length) && f.age > 8 && Math.floor(f.age / 8) !== Math.floor((f.age - dt) / 8)) this.call(f);
         if (f.age > (f.remains?148:120)) this.finish(f);
       }
       if (f.kind !== 'fish' && f.held && !f.eaters.length && (f.age += dt) > 1 && Math.floor(f.age / 3) !== Math.floor((f.age - dt) / 3)) this.call(f);
@@ -590,22 +612,11 @@ export class Feeding {
       for (const f of this.foods) {
         if (f.gone || f.held || !f.landed) continue;
         // calves dart in for a mouthful while the grown-ups eat, then scamper back to their mother
-        if (f.kind === 'ferns' && f.eaters.some((e) => !e.parent && e._eating === 'ferns')) {
+        if (f.kind === 'ferns' && !f.eaters.some(e=>e.parent) && f.eaters.some((e) => e._eating === 'ferns')) {
           for (const c of this.mod.walkers || []) {
             if (!c.parent || c._emerging > 0 || c._stealT > 0 || c.swimming || !/idle|walk/.test(c.state) || Math.random() > 0.3) continue;
-            if (Math.hypot(c.pos.x - f.p.x, c.pos.z - f.p.z) > 3) continue;
-            c._stealT = 12;
-            this.approach(c, f, 0.12, () => {
-              c.oneShot('graze', 0.3) || c.rest(0.3);
-              c.mod.later(0.8, () => {
-                if (f.gone) return;
-                f.bites += 0.5;
-                this.mod.effects.bits?.(f.g.position.clone(), 0x4f7a2c, 2);
-                this.mod.voice.play('peep', c.root.position, 0.5);
-                c.full = Math.min(1.2, (c.full || 0) + 0.1);
-              });
-              c.mod.later(1.6, () => (c.state = 'idle', c.timer = 0, c.follow()));
-            });
+            if (c.k*c.grow<.17 || Math.hypot(c.pos.x - f.p.x, c.pos.z - f.p.z) > Math.min(2.6,.4+c.clipSpeed('run')*13)) continue;
+            if(this.invite(c,f)){c._stealT=12;break}
           }
         }
         // An abandoned meal is not a threat. The visitor list can outlive
@@ -628,6 +639,7 @@ export class Feeding {
     for (const d of this.mod.walkers || []) if (d._stealT > 0) d._stealT -= dt;
     // the T. rex at its meat: bending to it, tearing a mouthful every so often
     for (const d of this.mod.walkers || []) {
+      if(d._greens)advanceGraze(d,dt);
       const R = d._tear;
       if (!R) continue;
       const f = R.f;

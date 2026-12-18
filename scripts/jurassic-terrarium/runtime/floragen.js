@@ -585,6 +585,8 @@ const bark = (rnd, dark, light, mossy = 0.6) => {
   };
 };
 
+export { Builder as PlantBuilder };
+
 export function plantGeometry(kind, variant, { far = false } = {}) {
   const rnd = mulberry(1000 + variant * 97 + kind.length * 13);
   const H = BASE_H[kind];

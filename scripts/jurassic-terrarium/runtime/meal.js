@@ -1,14 +1,14 @@
 // The meat stays where it dropped. Find a place for the feet first, then
 // solve the distance from there to the cutting edge of the upper teeth.
 import { MathUtils, Quaternion, Vector3 } from 'three';
+import { solveReach } from './jaw-reach.js';
 import { groundY } from './soil.js';
 import { worldPoint } from './landmarks.js';
 
 const { clamp, smoothstep } = MathUtils;
 const point = new Vector3(),
   other = new Vector3(),
-  pivot = new Vector3(),
-  local = new Quaternion();
+  goalPoint = new Vector3();
 
 // A bird discards scraps on the bank. At a steep bend the closest
 // navigation cell can still intersect a rock, a stem or the wet edge.
@@ -85,8 +85,7 @@ export function mealSite(d, f) {
       if (b.crownY < base + 0.18 || b.kind === 'log') continue;
       const ahead = clamp((x - b.x) * dx + (z - b.z) * dz, -d.back, d.front);
       const pad = ahead < 0 ? 0.223 + ahead * 0.093 : 0.139;
-      if ((x - b.x - dx * ahead) ** 2 + (z - b.z - dz * ahead) ** 2 < (b.r + pad) ** 2)
-        score += ahead > radius ? 0.37 : 0.74;
+      if ((x - b.x - dx * ahead) ** 2 + (z - b.z - dz * ahead) ** 2 < (b.r + pad) ** 2) score += ahead > radius ? 0.37 : 0.74;
     }
     if (score >= best) continue;
     const ledge = d.mod.footing.height(x - dx * 0.48, z - dz * 0.48) - base;
@@ -131,7 +130,21 @@ function teeth(d, out) {
 
 function start(d) {
   const chain = [...d.flex.spine, ...d.flex.neck, d.flex.head];
-  return { k: 0, age: 0, open: 0, joints: chain.map((b) => ({ b, q: new Quaternion(), pitch: 0, yaw: 0 })) };
+  return {
+    k: 0,
+    age: 0,
+    open: 0,
+    joints: chain.map((b, i) => ({
+      b,
+      q: new Quaternion(),
+      pitch: 0,
+      yaw: 0,
+      weight: weight[i],
+      min: i < 3 ? -0.04 : -0.29,
+      max: i < 3 ? 0.41 : 0.56,
+      side: 0.26,
+    })),
+  };
 }
 
 // A damped least-squares reach in the plane of the body. Each joint's
@@ -143,7 +156,6 @@ function solve(d, P, R, dt) {
   const j = P.joints,
     f = R.f,
     t = R.aim;
-  d.root.getWorldQuaternion(local).normalize().invert();
   const goal = t.y + 0.027 * f.g.scale.x + 0.004;
   const bend = clamp(1 - (goal - d.root.position.y - 0.06) * 1.3, 0.39, 1.33);
   for (let i = 0; i < j.length; i++) {
@@ -152,50 +164,8 @@ function solve(d, P, R, dt) {
     a.x = bias[i] * bend;
     a.y = 0;
   }
-  for (let iter = 0; iter < 6; iter++) {
-    for (const a of j) {
-      a.b.quaternion.copy(a.q);
-      d.turnBone(a.b, 'x', a.x);
-      d.turnBone(a.b, 'y', a.y);
-    }
-    teeth(d, point);
-    const err = pivot.set(t.x - point.x, goal - point.y, t.z - point.z).applyQuaternion(local);
-    if (err.lengthSq() < 1e-7) break;
-    const { x, y, z } = err;
-    // Work in the tilted rig's frame. J consists of the pitch and yaw
-    // columns (0,-z,y), (z,0,-x) at each pivot. Solve J W J^T + damping
-    // directly. The side-to-up entry is zero and the first two diagonals match.
-    let xy = 0.003,
-      xz = 0,
-      yz = 0,
-      zz = 0.003;
-    for (let i = 0; i < j.length; i++) {
-      const a = j[i],
-        w = weight[i];
-      a.b.getWorldPosition(pivot);
-      pivot.subVectors(point, pivot).applyQuaternion(local);
-      a.dx = pivot.x;
-      a.dy = pivot.y;
-      a.dz = pivot.z;
-      xy += a.dz * a.dz * w;
-      xz -= a.dx * a.dz * w;
-      yz -= a.dy * a.dz * w;
-      zz += (a.dx * a.dx + a.dy * a.dy) * w;
-    }
-    const forward = (z - (x * xz + y * yz) / xy) / (zz - (xz * xz + yz * yz) / xy);
-    const sideways = (x - xz * forward) / xy,
-      up = (y - yz * forward) / xy;
-    for (let i = 0; i < j.length; i++) {
-      const a = j[i],
-        w = weight[i];
-      const pitch = (a.dy * forward - a.dz * up) * w;
-      const yaw = (a.dz * sideways - a.dx * forward) * w;
-      a.x = clamp(a.x + clamp(pitch, -0.16, 0.16), i < 3 ? -0.04 : -0.29, i < 3 ? 0.41 : 0.56);
-      a.y = clamp(a.y + clamp(yaw, -0.14, 0.14), -0.26, 0.26);
-    }
-  }
+  solveReach(d, j, goalPoint.set(t.x, goal, t.z), teeth, 0.003);
   for (const a of j) {
-    a.b.quaternion.copy(a.q);
     // A moving offering must never pull the head sideways in one frame.
     const turn = dt * (R.bow > 0.66 ? 0.845 : 1.65);
     a.pitch += clamp(a.x - a.pitch, -turn, turn);
@@ -235,9 +205,10 @@ export function mealPose(d, dt) {
   // Aim the upper row first. Close the lower jaw as the tips settle,
   // then keep the grip while the neck draws back.
   const closing = smoothstep(R?.press || 0, 0, 0.094);
-  const opening = R && (!R.next || R.t >= R.next - 0.79)
-    ? smoothstep(R.bow, 0.56, 0.82) * (0.267 - 0.086 * smoothstep(R.bow, 0.95, 1)) * (1 - closing)
-    : 0;
+  const opening =
+    R && (!R.next || R.t >= R.next - 0.79)
+      ? smoothstep(R.bow, 0.56, 0.82) * (0.267 - 0.086 * smoothstep(R.bow, 0.95, 1)) * (1 - closing)
+      : 0;
   P.open += clamp(opening - P.open, -dt * 2.93, dt * 2.42);
   d.turnBone(d.flex.jaw, 'x', P.open);
   if (P.tug > 0) {

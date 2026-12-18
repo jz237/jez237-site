@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import { checkHatch } from './check-hatch.mjs';
 import { checkRoutes, checkPassing, checkYield } from './check-routes.mjs';
+import { checkLeaves } from './check-leaves.mjs';
 import { checkMeals } from './check-meal.mjs';
 import { checkFlightFrame } from './check-flight-frame.mjs';
 import { checkVisits } from './check-visits.mjs';
@@ -1104,6 +1105,14 @@ try {
     }
   }
   console.log('Ground, hand-fed and interrupted bites passed.', meals);
+  const leaves = await page.evaluate(checkLeaves);
+  for (const v of leaves) {
+    assert.equal(v.contacts, v.mode === 'cancel' ? 0 : 6, JSON.stringify(v));
+    assert.equal(v.interrupted, ['release', 'cancel'].includes(v.mode), JSON.stringify(v));
+    assert.ok(v.clear && !v.missed && v.close <= .032 && v.peak <= .003, JSON.stringify(v));
+    assert.ok(v.carried >= v.contacts * 25, JSON.stringify(v));
+  }
+  console.log('Both grazers, dropped ferns, hand feeding, release and cancellation verified.', leaves);
   const recovery = await page.evaluate(() => {
     // Exercise the real loss listener, even on runners without WEBGL_lose_context.
     document.querySelector('#scene').dispatchEvent(new Event('webglcontextlost', { cancelable: true }));

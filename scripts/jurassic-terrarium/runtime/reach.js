@@ -7,6 +7,7 @@ import { worldPoint } from './landmarks.js';
 const { clamp, smoothstep } = MathUtils;
 const nose = new Vector3(),
   chin = new Vector3(),
+  edge = new Vector3(),
   head = new Vector3(),
   pivot = new Vector3(),
   axis = new Vector3(),
@@ -37,6 +38,14 @@ function sample(d) {
     geo = mesh.geometry;
   worldPoint(mesh, geo.userData.jtSkin.snoutIdx, nose);
   worldPoint(mesh, chinVertex(geo), chin);
+  // The hook on the upper beak and the closed chin are insufficient
+  // when the mandible opens during a low chew.
+  const lower = geo.userData.jtSkin.lowerEdge;
+  if (lower != null && (d._greens || d._chew > 0 || d._leafPose)) {
+    worldPoint(mesh, lower, edge);
+    const F=d.mod.footing;
+    if (F.height(edge.x,edge.z)-edge.y > F.height(chin.x,chin.z)-chin.y) chin.copy(edge);
+  }
   d.headBone.getWorldPosition(head);
 }
 
@@ -98,7 +107,9 @@ export function clearBank(d, dt) {
   // A high rock in front of the face calls for turning to its open side.
   let yaw = 0;
   const prev = d.bankTurn || 0;
-  if (!drinking && (raise > span * 0.32 || Math.abs(prev) > 0.005)) {
+  // A previous sidestep is useful while the ridge is still there. Once
+  // clear, keeping the bias alone could hold the face turned indefinitely.
+  if (!drinking && (raise > span * 0.32 || (Math.abs(prev) > 0.005 && raise > 0.003 * s))) {
     // Compare both ways around the bank at the predicted *lifted*
     // reach. Penalise a change of side while the current side is open,
     // otherwise a turning animal can swing straight through a cliff.
