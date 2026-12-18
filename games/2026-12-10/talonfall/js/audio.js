@@ -3,9 +3,9 @@
 // HARD RULE: NO voices during gameplay in ANY mode (campaign, endless, daily, co-op, attract demo, AI playthrough).
 // Voice clips may ONLY play inside active cutscenes when Narration is ON.
 
-import { createMusic } from './music.js?v=18';
+import { createMusic } from './music.js?v=19';
 
-import { SFX, AMB } from './sfx_pack.js?v=18';
+import { SFX, AMB } from './sfx_pack.js?v=19';
 
 // v3.5: every effect is a recording made with ElevenLabs sound effects (scripts/talonfall/make_sfx.py), packed
 // back to back into assets/audio/sfx_pack.mp3; js/sfx_pack.js says where each one is.
@@ -353,7 +353,9 @@ export function createAudioEngine(basePath = './assets/audio/') {
       loadClip('cs_intro'),
     ]);
     if (onProgress) onProgress(1);
-    preloadMusic(['title', 'act1']);
+    // Only the title theme is fetched with the page. Act 1 follows the visitor's first click or key (main.js), and
+    // each later theme near the end of the act before it (updateDynamicMusic).
+    preloadMusic(['title']);
   }
 
   function preloadActInBackground(act) {
@@ -419,7 +421,8 @@ export function createAudioEngine(basePath = './assets/audio/') {
     playTrack(isVictory ? 'victory' : isBoss ? 'boss' : `act${Math.max(1, Math.min(5, act))}`);
   }
 
-  function updateDynamicMusic(act, heat, isBoss, od = false) {
+  // stretch: 0, 1 or 2, how far through the act's three regions the run is.
+  function updateDynamicMusic(act, heat, isBoss, od = false, stretch = 2) {
     if (!ctx || !music) return;
     const want = isBoss ? 'boss' : `act${Math.max(1, Math.min(5, act))}`;
     const cur = currentTrackId();
@@ -427,7 +430,9 @@ export function createAudioEngine(basePath = './assets/audio/') {
     music.setHeat(heat);
     music.setOverdrive(od);
     driveRecorded(heat, od);
-    preloadMusic(['boss', `act${Math.min(5, act + 1)}`]);
+    // Fetch what comes next shortly before it is needed, not from the first second of the run.
+    if (isBoss || stretch >= 1) preloadMusic(['boss']);
+    if (isBoss || stretch >= 2) preloadMusic([`act${Math.min(5, act + 1)}`]);
   }
 
   // Cutscene-ONLY voice channel
@@ -527,7 +532,8 @@ export function createAudioEngine(basePath = './assets/audio/') {
       }
     }
     if (state) {
-      updateDynamicMusic(state.act, state.combatHeat, state.status === 'boss' || state.status === 'boss_intro', state.overdriveTimer > 0);
+      updateDynamicMusic(state.act, state.combatHeat, state.status === 'boss' || state.status === 'boss_intro', state.overdriveTimer > 0,
+        state.bossOnly ? 2 : ((state.region || 1) - 1) % 3);
       if (state.act < 5) preloadActInBackground(state.act + 1);
     }
   }
@@ -552,6 +558,7 @@ export function createAudioEngine(basePath = './assets/audio/') {
     playAchievement: () => playSfx('achievement', { volume: 0.92, jitter: 0, must: true }),
     setStage,
     ensureActMusic,
+    preloadMusic,
     updateDynamicMusic,
     stopMusic,
     playTrack,                                    // 'title' | 'act1'..'act5' | 'boss' | 'victory' | 'gameover'

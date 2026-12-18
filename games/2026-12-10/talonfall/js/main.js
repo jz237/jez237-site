@@ -1,22 +1,23 @@
-import { stops } from './tour.js?v=18';
-import { setupArcade } from './arcadeUI.js?v=18';
+import { stops } from './tour.js?v=19';
+import { setupArcade } from './arcadeUI.js?v=19';
 // Talonfall 2026 — Application Orchestrator (UI, Loop, Modes, Replay, Photo, Co-op, ?test=1 Self-Test)
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=18';
-import { hashString, getRegionById } from './rng.js?v=18';
-import { createSim } from './sim.js?v=18';
-import { createDemoAI } from './ai.js?v=18';
-import { createRenderer } from './render.js?v=18';
-import { createAudioEngine } from './audio.js?v=18';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=18';
-import { createSaveManager } from './save.js?v=18';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=18';
-import { createAchievementManager } from './achievements.js?v=18';
-import { createCutsceneController } from './cutscenes.js?v=18';
-import { createCoopClient, makeRoomCode } from './net.js?v=18';
+} from './config.js?v=19';
+import { hashString, getRegionById } from './rng.js?v=19';
+import { createSim } from './sim.js?v=19';
+import { createDemoAI } from './ai.js?v=19';
+import { createRenderer } from './render.js?v=19';
+import { createAudioEngine } from './audio.js?v=19';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP, prefersTouch, keyLabel } from './input.js?v=19';
+import { setupMenus } from './menus.js?v=19';
+import { createSaveManager } from './save.js?v=19';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=19';
+import { createAchievementManager } from './achievements.js?v=19';
+import { createCutsceneController } from './cutscenes.js?v=19';
+import { createCoopClient, makeRoomCode } from './net.js?v=19';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -29,7 +30,9 @@ const defaultOpts = {
   sfxVol: 0.78,
   voiceVol: 0.85,
   narration: true,
-  autoFire: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0),
+  autoFire: prefersTouch(),
+  muted: false,
+  quality: 'auto',
   toggleFire: false,
   view: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'top' : 'auto',
   cinematic: true,
@@ -82,6 +85,9 @@ let titleBoardTab = 'world';
 let endBoardTab = 'world';
 let lastHighlight = null;
 let attractIdle = 0;
+const ATTRACT_SECONDS = 45;     // was 18: the demo used to start while a new visitor was still reading the menu
+const perf = { ema: 1 / 60, slow: 0, trial: null, settled: false };   // automatic resolution (Options > Graphics: Auto)
+let faultFrames = 0, faultShown = false;
 let tour = null;
 let previewForm = 0;
 let demoPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -158,20 +164,26 @@ function offerUpgrades() {
 const COACH_KEY = 'talonfall_coach_v1';
 let coach = null;
 function coachDone() { try { return localStorage.getItem(COACH_KEY) === '1'; } catch { return true; } }
-function keyName(action) { return String(userOpts.keymap[action] || DEFAULT_KEYMAP[action]).replace(/^Key/, '').replace('Space', 'SPACE'); }
+function keyName(action) { return keyLabel(userOpts.keymap[action] || DEFAULT_KEYMAP[action]); }
+// The coach keeps the overhead view while it teaches (an automatic change to the cockpit in the first tunnel
+// came in the middle of the lesson); the pilot's own view comes back when it ends.
+function endCoach() {
+  if (coach?.heldView && renderer.flight.mode === 'top') renderer.flight.mode = userOpts.view;
+  coach = null;
+}
 function startCoach() {
   const touchUi = input.isTouchDevice;
   const s0 = { x: 0, z: 0, moved: 0 };
   coach = { i: 0, t: 0, steps: [
-    { text: touchUi ? 'DRAG anywhere to steer' : `${keyName('up')}${keyName('left')}${keyName('down')}${keyName('right')} or ARROWS to steer`, max: 7,
+    { text: touchUi ? 'DRAG anywhere to steer' : `${keyName('up')}${keyName('left')}${keyName('down')}${keyName('right')} or ARROWS to steer`, max: 12,
       ok: (st, p) => { s0.moved += Math.abs(p.x - s0.x) + Math.abs(p.z - s0.z); s0.x = p.x; s0.z = p.z; return s0.moved > 14; } },
-    { text: touchUi ? 'Rail-guns fire by themselves — line up on aircraft' : `HOLD ${keyName('fire')} — rail-guns hit aircraft`, max: 12, ok: (st) => st.stats.airKills >= 2 },
-    { text: touchUi ? 'Tap BOMB when the sight ring covers a ground machine' : `${keyName('bomb')} — BOMB what the sight ring covers`, wait: (st) => st.groundEnemies.length > 0, max: 16, ok: (st) => st.stats.groundKills >= 1 },
-    { text: touchUi ? 'Tap PROWL — change into the ground prowler' : `${keyName('morph')} — MORPH into the ground prowler`, max: 20, ok: (st, p) => p.form === 'ground' },
+    { text: touchUi ? 'Rail-guns fire by themselves — line up on aircraft' : `HOLD ${keyName('fire')} — rail-guns hit aircraft`, max: 20, ok: (st) => st.stats.airKills >= 2 },
+    { text: touchUi ? 'Tap BOMB when the sight ring covers a ground machine' : `${keyName('bomb')} — BOMB what the sight ring covers`, wait: (st) => st.groundEnemies.length > 0, max: 24, ok: (st) => st.stats.groundKills >= 1 },
+    { text: touchUi ? 'Tap PROWL — change into the ground prowler' : `${keyName('morph')} — MORPH into the ground prowler`, max: Infinity, ok: (st, p) => p.form === 'ground' },
     { text: 'The deck cannon aims itself. Air fire passes overhead.', max: 9, ok: (st) => st.stats.cannonKills >= 1 },
     { text: 'Drive over green SALVAGE cores — they buy upgrades', wait: (st) => st.salvage.length > 0, max: 12, ok: (st) => st.stats.salvageCollected >= 1 },
     { text: touchUi ? 'Hold HOLD to stop the scroll while you work' : `HOLD ${keyName('hold')} to stop the scroll while you work`, max: 8, ok: (st) => st.scrollK < 0.5 },
-    { text: touchUi ? 'Tap FLY — back into the air for the next wave' : `${keyName('morph')} again — back into the air`, max: 20, ok: (st, p) => p.form === 'air' },
+    { text: touchUi ? 'Tap FLY — back into the air for the next wave' : `${keyName('morph')} again — back into the air`, max: Infinity, ok: (st, p) => p.form === 'air' },
     { text: 'Watch for gates: low barriers need the PROWLER, live plating needs the FLYER', max: 6, ok: () => false },
   ] };
 }
@@ -179,7 +191,7 @@ function updateCoach(dt) {
   const el = $('coach');
   if (!coach) { el.hidden = true; return; }
   const st = sim.state, p = st.players[0], step = coach.steps[coach.i];
-  if (!step || !p || st.region !== 1) { coach = null; el.hidden = true; try { localStorage.setItem(COACH_KEY, '1'); } catch {} return; }
+  if (!step || !p || st.region !== 1) { endCoach(); el.hidden = true; try { localStorage.setItem(COACH_KEY, '1'); } catch {} return; }
   if (!coach.begun) { if (bannerTimer > 0) { el.hidden = true; return; } coach.begun = true; }   // let the region banner clear first
   if (step.wait && !step.shown && !step.wait(st)) { coach.w = (coach.w || 0) + dt; if (coach.w < 12) { el.hidden = true; return; } }
   step.shown = true; coach.w = 0;
@@ -204,6 +216,11 @@ function updateCoach(dt) {
 
 // Input manager
 const input = createInputManager(canvas, {
+  // first real touch on a machine that started with the keyboard layout (a touchscreen laptop)
+  onTouchUi: () => {
+    $('touch-controls').hidden = screen !== 'playing' || sim.state.isDemo;
+    $('local-coop-box').hidden = true;
+  },
   onAutoPause: (reason) => {
     if (tour) return;
     if (screen === 'arcade') return arcade.pause(true);
@@ -371,7 +388,7 @@ function pop(text, wx, wz, cls = '', wy = 3) {
 
 function morphKeyLabel() {
   if (input.isTouchDevice) return 'TAP MORPH';
-  return `PRESS ${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')}`;
+  return `PRESS ${keyName('morph')}`;
 }
 
 // Banners, call-outs, hit-stop and rumble for the v3 systems
@@ -463,8 +480,9 @@ function handleFeedback(ev, st) {
 }
 
 function closeAllModals() {
+  // (a menu may be missing for a few minutes after a release, while the page itself is still the previous one)
   for (const id of ['options-modal', 'trophy-modal', 'howto-modal', 'act-modal', 'ai-modal', 'coop-modal', 'pause-modal', 'end-modal', 'flight-modal']) {
-    $(id).hidden = true;
+    if ($(id)) $(id).hidden = true;
   }
 }
 
@@ -478,6 +496,8 @@ function applyAllOptions() {
   $('opt-sfx').value = userOpts.sfxVol;
   $('opt-voice').value = userOpts.voiceVol;
   $('opt-narration').checked = !!userOpts.narration;
+  if ($('opt-muted')) $('opt-muted').checked = !!userOpts.muted;
+  if ($('opt-quality')) $('opt-quality').value = userOpts.quality;
   $('opt-autofire').checked = !!userOpts.autoFire;
   const hint = document.querySelector('.touch-hint');
   hint.textContent = userOpts.autoFire ? 'DRAG TO STEER · AUTO-GUN' : 'DRAG TO STEER';
@@ -578,7 +598,11 @@ function startRun(opts = {}) {
   replayState = null;
   morphTipShown = isDemo || !!practiceView; salvageTipShown = isDemo || !!practiceView;
   coach = null;
-  if (!isDemo && !isTestParam && (opts.mode || 'campaign') === 'campaign' && (opts.startRegion || 1) === 1 && !opts.restoreSave && !opts.coop && !coachDone()) { startCoach(); morphTipShown = true; salvageTipShown = true; }
+  if (!isDemo && !isTestParam && (opts.mode || 'campaign') === 'campaign' && (opts.startRegion || 1) === 1 && !opts.restoreSave && !opts.coop && !coachDone()) {
+    startCoach(); morphTipShown = true; salvageTipShown = true;
+    if (renderer.flight.mode === 'auto') { renderer.flight.mode = 'top'; coach.heldView = true; }
+  }
+  audio.preloadMusic([`act${sim.state.act}`]);
   $('upgrade-modal').hidden = true;
   slowMoTimer = 0;
   audio.setMusicMuffled(false);
@@ -752,7 +776,7 @@ function renderRemapList() {
   $('remap-list').innerHTML = actions.map((a) => `
     <div class="remap-item">
       <span>${a.toUpperCase()}</span>
-      <button class="mini-btn" data-remap="${a}">${remappingKey === a ? 'PRESS KEY...' : (userOpts.keymap[a] || DEFAULT_KEYMAP[a])}</button>
+      <button class="mini-btn" data-remap="${a}" aria-label="${a}: ${keyName(a)}. Press to change">${remappingKey === a ? 'PRESS KEY...' : keyName(a)}</button>
     </div>
   `).join('');
   $('remap-list').querySelectorAll('[data-remap]').forEach((b) => {
@@ -827,7 +851,7 @@ function updateHud() {
     if ($('btn-touch-morph').hidden !== st.skyLock) $('btn-touch-morph').hidden = st.skyLock;
     hudTxt('hud-morph-hint', st.skyLock ? (input.isTouchDevice ? '' : 'FLIGHT ONLY') : ground
       ? `${input.isTouchDevice ? '' : keyName('hold') + ' · '}HOLD ${brake.toFixed(1)}s${mode === 'rev' ? ' ◄◄' : mode === 'hold' ? ' ■' : ''}`
-      : input.isTouchDevice ? '' : `${String(userOpts.keymap.morph || 'KeyE').replace(/^Key/, '')} · MORPH`);
+      : input.isTouchDevice ? '' : `${keyName('morph')} · MORPH`);
     hudTxt('hud-form', 'form-badge' + (ground ? ' ground' : '') + (p0.morphCd > 0 ? ' cooling' : ''), 'class');
     if (hudCache.formMode !== mode) {
       hudCache.formMode = mode;
@@ -1058,6 +1082,8 @@ function bindUI() {
   $('opt-sfx').oninput = (e) => { userOpts.sfxVol = Number(e.target.value); applyAllOptions(); };
   $('opt-voice').oninput = (e) => { userOpts.voiceVol = Number(e.target.value); applyAllOptions(); };
   $('opt-narration').onchange = (e) => { userOpts.narration = e.target.checked; applyAllOptions(); };
+  $('opt-muted')?.addEventListener('change', (e) => { userOpts.muted = e.target.checked; applyAllOptions(); });
+  $('opt-quality')?.addEventListener('change', (e) => { userOpts.quality = e.target.value; perf.slow = 0; perf.trial = null; perf.settled = false; applyAllOptions(); });
   $('opt-autofire').onchange = (e) => { userOpts.autoFire = e.target.checked; applyAllOptions(); };
   $('opt-togglefire').onchange = (e) => { userOpts.toggleFire = e.target.checked; applyAllOptions(); };
   $('opt-view')?.addEventListener('change', e => {
@@ -1090,7 +1116,7 @@ function bindUI() {
     top.querySelector(`[data-close="${top.id}"]`).click();
   }, true);
   // Sound test: step through every recorded effect and hear each one as it is in the pack
-  {
+  if ($('sfx-test-list')) {
     const list = $('sfx-test-list'), ids = audio.sfxIds();
     list.innerHTML = ids.map((id, i) => `<option value="${id}">${String(i + 1).padStart(2, '0')} · ${id.replace(/_/g, ' ')}</option>`).join('');
     const play = () => { $('sfx-test-note').textContent = audio.auditionSfx(list.value) ? '' : 'loading sounds — press again'; };
@@ -1107,9 +1133,11 @@ function bindUI() {
     };
   });
   // Flight modes: one title entry opens the chooser; picking a mode closes it
-  $('btn-flight').onclick = () => { closeAllModals(); $('flight-modal').hidden = false; audio.playUiClick(); };
-  for (const id of ['btn-horizon', 'btn-arcade', 'btn-side-run', 'btn-chase-run', 'btn-cockpit-run']) {
-    $(id).addEventListener('click', () => { $('flight-modal').hidden = true; });
+  if ($('btn-flight')) {
+    $('btn-flight').onclick = () => { closeAllModals(); $('flight-modal').hidden = false; audio.playUiClick(); };
+    for (const id of ['btn-horizon', 'btn-arcade', 'btn-side-run', 'btn-chase-run', 'btn-cockpit-run']) {
+      $(id).addEventListener('click', () => { $('flight-modal').hidden = true; });
+    }
   }
 
   // Touch Bomb & Special buttons
@@ -1144,17 +1172,77 @@ function bindUI() {
     renderer.visual.photoDist = Math.max(16, Math.min(68, renderer.visual.photoDist + e.deltaY * 0.03));
   }, { passive: true });
 
-  // Reset attract timer on title interaction
+  // Reset attract timer on title interaction; a visitor who has clicked or pressed something is likely to play,
+  // so that is when the Act 1 theme is fetched
+  let warmed = false;
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) {
-    window.addEventListener(ev, () => { attractIdle = 0; audio.unlock(); }, { passive: true });
+    window.addEventListener(ev, () => {
+      attractIdle = 0; audio.unlock();
+      if (!warmed) { warmed = true; audio.preloadMusic(['act1']); }
+    }, { passive: true });
   }
+  if ($('btn-records-jump')) $('btn-records-jump').onclick = () => document.querySelector('.title-right').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+// A notice across the top for trouble the game cannot fix by itself. It never blocks the menus under it.
+function showFault(text, withReload = true) {
+  let bar = $('fault-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'fault-bar'; bar.className = 'fault-bar'; bar.setAttribute('role', 'alert');
+    bar.innerHTML = '<span></span><button class="mini-btn" data-act="reload">RELOAD</button><button class="mini-btn" data-act="hide" aria-label="Dismiss">×</button>';
+    bar.querySelector('[data-act="reload"]').onclick = () => location.reload();
+    bar.querySelector('[data-act="hide"]').onclick = () => { bar.hidden = true; };
+    document.body.appendChild(bar);
+  }
+  bar.querySelector('span').textContent = text;
+  bar.querySelector('[data-act="reload"]').hidden = !withReload;
+  bar.hidden = false;
+}
+// The browser can take the graphics context away (driver reset, too many tabs). Pause and say so; three.js
+// rebuilds its state when the context comes back.
+document.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  if (screen === 'playing' && !sim.state.isDemo) pauseGame('Graphics paused by the browser');
+  else if (screen === 'arcade') arcade.pause(true);
+  showFault('The browser paused the graphics. They usually return by themselves; if the picture stays frozen, reload.');
+}, true);
+document.addEventListener('webglcontextrestored', () => { if ($('fault-bar')) $('fault-bar').hidden = true; faultFrames = 0; }, true);
 
 // Main 60Hz Fixed-Step Render Loop
 function frame(ts) {
   requestAnimationFrame(frame);
+  try {
+    runFrame(ts);
+    faultFrames = 0;
+  } catch (err) {
+    // one bad frame is survivable; a run of them is a frozen picture, so say so once
+    if (++faultFrames === 1) console.error(err);
+    if (faultFrames === 45 && !faultShown) { faultShown = true; showFault('Something went wrong and the game has stopped drawing. Reloading should fix it.'); }
+  }
+}
+function runFrame(ts) {
   const rawDt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
   lastFrameTs = ts;
+
+  // Automatic resolution: when frames run long for three seconds, draw fewer pixels. Each step is kept only if
+  // it made frames at least a tenth shorter; if it did not (a 30 Hz screen, or the processor is the limit),
+  // the step is undone and the resolution is left alone for the rest of the visit.
+  if (screen === 'playing' && userOpts.quality === 'auto' && !perf.settled) {
+    perf.ema += (rawDt - perf.ema) * 0.05;
+    perf.slow = perf.ema > 0.027 ? perf.slow + rawDt : Math.max(0, perf.slow - rawDt * 2);
+    if (perf.trial) {
+      perf.trial.t += rawDt;
+      if (perf.trial.t > 3) {
+        if (perf.ema > perf.trial.before * 0.9) { renderer.setResolutionScale(perf.trial.from); perf.settled = true; }
+        perf.trial = null; perf.slow = 0;
+      }
+    } else if (perf.slow > 3 && renderer.getResolutionScale() > 0.56) {
+      perf.trial = { from: renderer.getResolutionScale(), before: perf.ema, t: 0 };
+      renderer.setResolutionScale(perf.trial.from * 0.85);
+      perf.slow = 0;
+    }
+  }
 
   if (tour?.paused) return;
   if (bannerTimer > 0) {
@@ -1176,9 +1264,9 @@ function frame(ts) {
     const modalOpen = [...document.querySelectorAll('.modal')].some((m) => !m.hidden);
     if (!demoPaused && !modalOpen && !isTestParam) {
       attractIdle += rawDt;
-      const rem = Math.max(0, Math.ceil(18 - attractIdle));
+      const rem = Math.max(0, Math.ceil(ATTRACT_SECONDS - attractIdle));
       $('attract-countdown').textContent = `Demo in ${rem}s`;
-      if (attractIdle >= 18) {
+      if (attractIdle >= ATTRACT_SECONDS) {
         if ($('tour-strip')) tourStop(0);
         else startRun({ mode: 'demo', startRegion: 1, isDemo: true, ranked: false, aiLabel: 'ATTRACT DEMO' });
       }
@@ -1391,6 +1479,7 @@ window.__TALONFALL = {
 // Boot sequence
 initPickers();
 bindUI();
+setupMenus();
 applyAllOptions();
 audio.playTrack('title');
 renderer.warmup(sim.state);

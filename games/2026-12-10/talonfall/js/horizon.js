@@ -1,6 +1,6 @@
 // Ocean to Orbit. The flight recorder and time-trial ghost use fixed simulation ticks.
-import { WINGS, clamp } from './arcade.js?v=18';
-import { maneuver, resetFlight } from './maneuvers.js?v=18';
+import { WINGS, clamp } from './arcade.js?v=19';
+import { maneuver, resetFlight } from './maneuvers.js?v=19';
 
 export const FINISH=5200;
 export const MODES={

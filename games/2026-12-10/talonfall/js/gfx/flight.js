@@ -1,10 +1,10 @@
 // Flight views leave the seeded simulation and its collision coordinates intact.
 // In the sky, the corridor banks onto its side. The camera sweeps around the
 // course, and the craft level their wings relative to the new horizon.
-import * as THREE from '../../vendor/three.module.min.js?v=18';
-import { PLAYFIELD } from '../config.js?v=18';
-import { Kit, MAT, cyl, box, torus } from './kit.js?v=18';
-import { createCanopy } from './canopy.js?v=18';
+import * as THREE from '../../vendor/three.module.min.js?v=19';
+import { PLAYFIELD } from '../config.js?v=19';
+import { Kit, MAT, cyl, box, torus } from './kit.js?v=19';
+import { createCanopy } from './canopy.js?v=19';
 
 const halfPi = Math.PI / 2, cy = PLAYFIELD.CRAFT_Y;
 const ease = t => t * t * (3 - 2 * t);

@@ -628,3 +628,47 @@ From a review of the running game. No rule of play changed.
   step the simulation themselves pass that way; `flight_check`, `arcade_browser`, `tour_browser` and
   `verify_browser` wait on real time and still need a GPU. `sound_check` polls for the stage ambience.
   Note that `verify_browser.mjs` rewrites `games/previews/talonfall.webp`.
+
+---
+
+## v5.3.0: controls, loading and menus (2026-12-18)
+
+From a second review of the live game (played on desktop and at phone size, and read through). No rule of play,
+score or balance value changed, and the simulation is untouched.
+
+- **A quick key tap is never lost.** Keys were read as "held right now", so a press and release inside one frame did
+  nothing (morph and pulse most of all). `input.js` now also remembers a press for the next poll (`tapped`, ignored
+  after 200 ms so a key pressed in a menu does not fire when the run starts).
+- **A touchscreen laptop is treated as a keyboard machine** until its screen is touched (`prefersTouch()`: a coarse
+  primary pointer). It used to get auto-fire and the phone wording because it merely had a touchscreen. The first
+  real touch on the playfield switches to the touch layout (`onTouchUi`); `input.isTouchDevice` is now live.
+- **Gamepad in every menu** (`js/menus.js`, new): stick or D-pad moves the focus, A presses, B goes back, Start
+  resumes a paused flight; left and right change a list or a slider. Buttons act on release, and a button already
+  held when a menu opens is ignored until it is let go, so the Start that pauses does not also resume.
+- **Menus are dialogs**: `role="dialog"`, a label from their heading, focus moves in on open and back on close, and
+  Tab stays inside the menu on top. Close buttons are named.
+- **First sortie**: the two morph lessons wait for the morph (they used to move on after 20 s whether or not the
+  pilot had done it; the other steps have longer limits), and the coach keeps the overhead view until it ends, so the
+  first tunnel no longer switches to the cockpit mid-lesson. The pilot's chosen view returns afterwards.
+- **Attract demo after 45 s**, not 18: it started while a new visitor was still reading the menu.
+- **Music is fetched when it is about to be needed.** With the page: the title theme only. Act 1 on the visitor's
+  first click or key (and when a run starts). The boss theme from the act's second region, the next act's theme in
+  its third. Until 5.2 a run fetched the boss and next-act themes in its first second.
+- **Graphics option** (Auto / High / Medium / Low) sets a resolution scale in `render.js`. Auto starts at full
+  resolution and steps down 15% when frames run longer than 27 ms for three seconds; a step is kept only if frames
+  got at least a tenth shorter, otherwise it is undone and Auto stops for the visit (a 30 Hz screen, or the
+  processor is the limit). It never steps up again by itself. Only the campaign renderer is scaled, not the two
+  flight modes.
+- **Mute All Sound** in Options (the audio engine already had the switch; nothing set it).
+- **Key names** read `W`, `SPACE`, `ESC`, `←` instead of `KeyW`, `Space`, `Escape`, `ArrowLeft` (`keyLabel()`).
+- **Phones**: Pause, View, Photo and Fullscreen are 44 by 40 px on touch screens (they were about 25 by 18), the
+  title's Fullscreen and Stop-timer links have a 39 px target, close buttons are 40 px, and a "Records ▾" link on
+  the one-column title scrolls to the records panel, which sits below the fold.
+- **Trouble notices**: if the browser takes the graphics context away the game pauses and says so; if drawing
+  fails for 45 frames in a row a notice offers a reload. Before, both left a frozen picture with no explanation.
+- **Share tags**: description, canonical link, Open Graph and Twitter card, using `games/previews/talonfall.webp`.
+- **Cache tags**: every local import is `?v=19`.
+
+Not done here: the hard-wired second keys (Z, X, C, V, L, Shift, Ctrl) still cannot be re-bound, and the world
+leaderboard still trusts the score the browser sends. Checking a recorded replay on the score Worker would close
+that, but it is a change to the Worker, not to this game.

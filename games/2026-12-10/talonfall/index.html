@@ -5,7 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#05080c" />
   <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
-  <link rel="stylesheet" href="./style.css?v=18" />
+  <meta name="description" content="Talonfall 2026 is a free 3D shoot-'em-up that runs in the browser. Fly the Kestrel, morph into a ground prowler, and fight through 15 regions and five bosses. Keyboard, gamepad or touch; no download." />
+  <link rel="canonical" href="https://jez237.com/games/2026-12-10/talonfall/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Jez237" />
+  <meta property="og:title" content="Talonfall 2026 — Morphing Air &amp; Ground Strike" />
+  <meta property="og:description" content="A free 3D shoot-'em-up in the browser: fly the Kestrel, morph into a ground prowler, and fight through 15 regions and five bosses." />
+  <meta property="og:url" content="https://jez237.com/games/2026-12-10/talonfall/" />
+  <meta property="og:image" content="https://jez237.com/games/previews/talonfall.webp" />
+  <meta property="og:image:alt" content="The Kestrel strike craft over a neon river city in Talonfall 2026" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="./style.css?v=19" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
@@ -24,7 +34,7 @@
           <svg width="46" height="22" viewBox="0 0 46 22" fill="currentColor" aria-hidden="true">
             <path d="M0 3h16l4 5H6zm8 7h9l4 5h-7zm38-7H30l-4 5h14zm-8 7h-9l-4 5h7zM23 0l4 8-4 14-4-14z"/>
           </svg>
-          Aurelia Corridor <span id="title-version">v5.2.0</span>
+          Aurelia Corridor <span id="title-version">v5.3.0</span>
         </div>
         <h1 class="game-logo" aria-label="Talonfall 2026">
           <svg viewBox="0 0 535 70" aria-hidden="true">
@@ -62,7 +72,7 @@
       </div>
 
       <div class="menu-grid">
-        <button id="btn-campaign" class="btn-primary">CAMPAIGN</button>
+        <button id="btn-campaign" class="btn-primary" data-autofocus>CAMPAIGN</button>
         <button id="btn-continue" class="btn-accent" hidden>CONTINUE CHECKPOINT</button>
         <button id="btn-flight" class="btn-primary"><span>FLIGHT MODES</span><small>OCEAN TO ORBIT &nbsp;/&nbsp; VESPER RUN &nbsp;/&nbsp; PRACTICE ❯</small></button>
         <button id="btn-endless" title="Endless flight" class="btn-sec">LONG PATROL</button>
@@ -77,8 +87,9 @@
       <div class="title-foot">
         <button id="btn-fullscreen-title" class="link-btn">Fullscreen</button>
         <span class="sep">·</span>
-        <span id="attract-countdown">Demo in 18s</span>
+        <span id="attract-countdown">Demo in 45s</span>
         <button id="btn-demo-toggle" class="link-btn" aria-pressed="false">Stop timer</button>
+        <button id="btn-records-jump" class="link-btn records-jump">Records ▾</button>
       </div>
     </div>
 
@@ -124,10 +135,10 @@
         <div class="stat" title="Shield"><span class="lbl">SHLD</span><span id="hud-shield-pips" class="pips"></span></div>
         <div class="stat" title="Gun level, bomb level, pulse charges"><span class="lbl">GUN</span><span id="hud-gun-pips" class="pips"></span><span class="lbl">BOMB</span><span id="hud-bomb-pips" class="pips pips-amber"></span><span class="lbl">PULSE</span><span id="hud-sp" class="mono stat-num">2</span></div>
         <div class="hud-btns">
-          <button id="btn-hud-pause" class="hud-icon-btn" title="Pause">II</button>
+          <button id="btn-hud-pause" class="hud-icon-btn" title="Pause" aria-label="Pause">II</button>
           <button id="btn-view" class="hud-icon-btn" title="Change flight view (F)">VIEW</button>
           <button id="btn-hud-photo" class="hud-icon-btn" title="Photo Mode">PHOTO</button>
-          <button id="btn-hud-fs" class="hud-icon-btn" title="Fullscreen">FS</button>
+          <button id="btn-hud-fs" class="hud-icon-btn" title="Fullscreen" aria-label="Fullscreen">FS</button>
         </div>
       </div>
     </div>
@@ -226,7 +237,7 @@
       <h2>FLIGHT PAUSED</h2>
       <p id="pause-reason" class="mono-dim">System paused</p>
       <div class="stack-btns">
-        <button id="btn-resume" class="btn-primary">RESUME SORTIE</button>
+        <button id="btn-resume" class="btn-primary" data-autofocus>RESUME SORTIE</button>
         <button id="btn-restart-cp" class="btn-accent">RESTART LAST CHECKPOINT</button>
         <button id="btn-replay-last" class="btn-sec" hidden>WATCH INSTANT REPLAY</button>
         <button id="btn-pause-options" class="btn-sec">OPTIONS</button>
@@ -265,7 +276,7 @@
       <div class="row-btns">
         <button id="btn-end-replay" class="btn-sec" hidden>INSTANT REPLAY</button>
         <button id="btn-end-loop2" class="btn-accent" hidden>START LOOP 2</button>
-        <button id="btn-end-retry" class="btn-primary">FLY AGAIN</button>
+        <button id="btn-end-retry" class="btn-primary" data-autofocus>FLY AGAIN</button>
         <button id="btn-end-title" class="btn-sec">TITLE SCREEN</button>
       </div>
     </div>
@@ -304,7 +315,7 @@
           <label class="hz-gear">Module<select id="hz-gear"></select></label>
         </section>
       </div>
-      <p id="hz-guide"></p><button id="hz-launch" class="btn-primary">LAUNCH ❯❯</button>
+      <p id="hz-guide"></p><button id="hz-launch" class="btn-primary" data-autofocus>LAUNCH ❯❯</button>
     </div>
   </div>
   <div id="av-modal" class="modal" hidden>
@@ -317,7 +328,7 @@
       <div id="av-paints"><span>PAINT &amp; TRAIL</span><button aria-label="Red and gold" style="--paint:#ed512a"></button><button aria-label="Ocean blue" style="--paint:#1595ee"></button><button aria-label="Violet" style="--paint:#bd69ea"></button><button aria-label="Jade" style="--paint:#34da9e"></button></div>
       <div class="av-tag" id="av-record"></div>
       <p id="av-guide"></p>
-      <button id="av-launch" class="btn-primary">LAUNCH FLIGHT ❯❯</button>
+      <button id="av-launch" class="btn-primary" data-autofocus>LAUNCH FLIGHT ❯❯</button>
     </div>
   </div>
   <section id="av-flight" hidden>
@@ -338,12 +349,14 @@
 
   <div id="options-modal" class="modal" hidden>
     <div class="modal-card panel wide-card">
-      <div class="modal-head"><h2>FLIGHT OPTIONS</h2><button class="close-x" data-close="options-modal">×</button></div>
+      <div class="modal-head"><h2>FLIGHT OPTIONS</h2><button class="close-x" data-close="options-modal" aria-label="Close">×</button></div>
       <div class="opt-grid">
         <label>Music Volume <input id="opt-music" type="range" min="0" max="1" step="0.05" /></label>
         <label>Effects Volume <input id="opt-sfx" type="range" min="0" max="1" step="0.05" /></label>
         <label>Cutscene Voice <input id="opt-voice" type="range" min="0" max="1" step="0.05" /></label>
         <label class="chk"><input id="opt-narration" type="checkbox" /> Cutscene Narration ON</label>
+        <label class="chk"><input id="opt-muted" type="checkbox" /> Mute All Sound</label>
+        <label class="chk">Graphics <select id="opt-quality"><option value="auto">Auto (lowers detail if slow)</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
         <label class="chk"><input id="opt-autofire" type="checkbox" /> Auto-Fire Gun</label>
         <label class="chk"><input id="opt-togglefire" type="checkbox" /> Toggle Fire Mode (vs Hold)</label>
         <label class="chk">Flight view <select id="opt-view"><option value="auto">Auto by stage</option><option value="top">Overhead</option><option value="chase">Chase (solo)</option><option value="cockpit">Cockpit (solo)</option></select></label>
@@ -374,7 +387,7 @@
     <div class="modal-card panel wide-card">
       <div class="modal-head">
         <h2>TROPHY ROOM · <span id="trophy-pts" class="mono">0 / 0 PTS</span></h2>
-        <button class="close-x" data-close="trophy-modal">×</button>
+        <button class="close-x" data-close="trophy-modal" aria-label="Close">×</button>
       </div>
       <div class="tab-group" style="margin-bottom:10px">
         <button id="trophy-tab-list" class="tab-btn active">MEDALS (<span id="trophy-cnt">0/50</span>)</button>
@@ -405,7 +418,7 @@
   <!-- HOW TO PLAY MODAL -->
   <div id="howto-modal" class="modal" hidden>
     <div class="modal-card panel wide-card">
-      <div class="modal-head"><h2>HOW TO PLAY</h2><button class="close-x" data-close="howto-modal">×</button></div>
+      <div class="modal-head"><h2>HOW TO PLAY</h2><button class="close-x" data-close="howto-modal" aria-label="Close">×</button></div>
       <div class="howto-tabs" role="tablist" aria-label="How to play">
         <button role="tab" data-howto="campaign" aria-selected="true">CAMPAIGN</button>
         <button role="tab" data-howto="flight" aria-selected="false">FLIGHT MODES</button>
@@ -506,7 +519,7 @@
   <!-- ACT SELECT (PRACTICE) MODAL -->
   <div id="act-modal" class="modal" hidden>
     <div class="modal-card panel">
-      <div class="modal-head"><h2>ACT SELECT (PRACTICE)</h2><button class="close-x" data-close="act-modal">×</button></div>
+      <div class="modal-head"><h2>ACT SELECT (PRACTICE)</h2><button class="close-x" data-close="act-modal" aria-label="Close">×</button></div>
       <p class="mono-dim">Practice runs unlock no achievements and do not post to world boards.</p>
       <div id="act-select-list" class="stack-btns"></div>
     </div>
@@ -530,7 +543,7 @@
   <!-- AI PLAYTHROUGH PICKER MODAL -->
   <div id="ai-modal" class="modal" hidden>
     <div class="modal-card panel wide-card">
-      <div class="modal-head"><h2>AI PLAYTHROUGH DIRECTOR</h2><button class="close-x" data-close="ai-modal">×</button></div>
+      <div class="modal-head"><h2>AI PLAYTHROUGH DIRECTOR</h2><button class="close-x" data-close="ai-modal" aria-label="Close">×</button></div>
       <div id="ai-program" role="group" aria-label="Demo type">
         <button id="ai-tour-mode" type="button" aria-pressed="true">WORLD TOUR</button>
         <button id="ai-classic-mode" type="button" aria-pressed="false">CUSTOM CAMPAIGN</button>
@@ -567,7 +580,7 @@
   <!-- CO-OP MODAL (LOCAL DESKTOP + ONLINE TF- RELAY) -->
   <div id="coop-modal" class="modal" hidden>
     <div class="modal-card panel">
-      <div class="modal-head"><h2>2-PLAYER CO-OP</h2><button class="close-x" data-close="coop-modal">×</button></div>
+      <div class="modal-head"><h2>2-PLAYER CO-OP</h2><button class="close-x" data-close="coop-modal" aria-label="Close">×</button></div>
       <div id="local-coop-box" class="coop-sec">
         <h3>SAME DEVICE (DESKTOP ONLY)</h3>
         <p class="mono-dim">Keyboard + Gamepad, or Two Gamepads.</p>
@@ -589,6 +602,6 @@
   <!-- ?test=1 SELF-TEST OVERLAY -->
   <pre id="selftest-out" class="selftest-out" hidden></pre>
 
-  <script type="module" src="./js/main.js?v=18"></script>
+  <script type="module" src="./js/main.js?v=19"></script>
 </body>
 </html>

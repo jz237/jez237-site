@@ -1,19 +1,19 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=18';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=18';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=18';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=18';
-import { buildBossModelV2 } from './gfx/bosses.js?v=18';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=18';
-import { LOOKS } from './gfx/looks.js?v=18';
-import { createTerrain } from './gfx/terrain.js?v=18';
-import { createFX } from './gfx/fx.js?v=18';
-import { createSky } from './gfx/sky.js?v=18';
-import { createPost } from './gfx/post.js?v=18';
-import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=18';
+import * as THREE from '../vendor/three.module.min.js?v=19';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=19';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=19';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=19';
+import { buildBossModelV2 } from './gfx/bosses.js?v=19';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=19';
+import { LOOKS } from './gfx/looks.js?v=19';
+import { createTerrain } from './gfx/terrain.js?v=19';
+import { createFX } from './gfx/fx.js?v=19';
+import { createSky } from './gfx/sky.js?v=19';
+import { createPost } from './gfx/post.js?v=19';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=19';
 
-import { createFlight } from './gfx/flight.js?v=18';
+import { createFlight } from './gfx/flight.js?v=19';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -218,7 +218,20 @@ export function createRenderer(canvas, opts = {}) {
     shakeMag: 0, flashMag: 0, hurt: 0, time: 0, cutsceneCam: null,
   };
 
+  // Options > Graphics: 'auto' starts at full resolution and main.js lowers it if frames run long.
+  const QUALITY_SCALE = { auto: 1, high: 1, medium: 0.8, low: 0.62 };
+  let quality = 'auto', resScale = 1, lastW = window.innerWidth, lastH = window.innerHeight;
+  function setResolutionScale(k) {
+    k = Math.max(0.5, Math.min(1, k));
+    if (Math.abs(k - resScale) < 0.01) return;
+    resScale = k;
+    resize(lastW, lastH);
+  }
   function setOptions(o = {}) {
+    if (o.quality !== undefined && QUALITY_SCALE[o.quality] && o.quality !== quality) {
+      quality = o.quality;
+      setResolutionScale(QUALITY_SCALE[quality]);
+    }
     if (o.cinematic !== undefined) visual.cinematic = !!o.cinematic;
     if (o.reducedFlash !== undefined) visual.reducedFlash = !!o.reducedFlash;
     if (o.screenShake !== undefined) visual.screenShake = !!o.screenShake;
@@ -245,7 +258,8 @@ export function createRenderer(canvas, opts = {}) {
   }
   function resize(w, h) {
     const width = Math.max(2, Math.floor(w)), height = Math.max(2, Math.floor(h));
-    const dpr = Math.min(window.devicePixelRatio || 1, HI ? 2.0 : 1.6);
+    lastW = width; lastH = height;
+    const dpr = Math.min(window.devicePixelRatio || 1, HI ? 2.0 : 1.6) * resScale;
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     post.setSize(Math.floor(width * dpr), Math.floor(height * dpr));
@@ -915,5 +929,5 @@ export function createRenderer(canvas, opts = {}) {
     flight.reset(); fx.clear(); sky.reset();
   }
 
-  return { flight, showKestrel, renderer, scene, camera, visual, qualityTier, resize, render, warmup, setOptions, projectToScreen, shotHeight, groundY, clearEntities, getShotTheme: () => shotTheme, terrain, fx, post, getStage: () => stage };
+  return { flight, showKestrel, renderer, scene, camera, visual, qualityTier, setResolutionScale, getResolutionScale: () => resScale, resize, render, warmup, setOptions, projectToScreen, shotHeight, groundY, clearEntities, getShotTheme: () => shotTheme, terrain, fx, post, getStage: () => stage };
 }

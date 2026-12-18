@@ -1,10 +1,10 @@
-import * as T from '../../vendor/three.module.min.js?v=18';
-import { buildHeroCraft } from './craft.js?v=18';
-import { buildAirModelV2 } from './units.js?v=18';
-import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=18';
-import { basis, createHorizonWorld, relayTower } from './horizonWorld.js?v=18';
-import { createCourse, frame as legacyFrame } from './vesper.js?v=18';
-import { CITADEL, WINGS, clamp } from '../arcade.js?v=18';
+import * as T from '../../vendor/three.module.min.js?v=19';
+import { buildHeroCraft } from './craft.js?v=19';
+import { buildAirModelV2 } from './units.js?v=19';
+import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=19';
+import { basis, createHorizonWorld, relayTower } from './horizonWorld.js?v=19';
+import { createCourse, frame as legacyFrame } from './vesper.js?v=19';
+import { CITADEL, WINGS, clamp } from '../arcade.js?v=19';
 
 const {cos,sin,PI}=Math, V=T.Vector3, ease=t=>t*t*(3-2*t), mix=T.MathUtils.lerp;
 const glow=lamp(0xff9926,3.4),red=lamp(0xff2037,3),blue=lamp(0x47dfff,4);

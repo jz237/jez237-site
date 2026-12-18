@@ -25,9 +25,38 @@ export const DEFAULT_PADMAP = {
   pause: 9,   // Start
 };
 
+// True on phones and tablets (a coarse primary pointer), false on a laptop that merely has a touchscreen.
+export function prefersTouch() {
+  const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  if (!hasTouch || typeof matchMedia !== 'function') return hasTouch;
+  return matchMedia('(pointer: coarse)').matches || !matchMedia('(any-pointer: fine)').matches;
+}
+
+// 'KeyW' -> 'W', 'ArrowLeft' -> '←', 'ShiftLeft' -> 'L SHIFT': what a key is called on the keyboard.
+export function keyLabel(code) {
+  const c = String(code || '');
+  const named = { Space: 'SPACE', Escape: 'ESC', Enter: 'ENTER', Tab: 'TAB', Backspace: 'BACKSPACE', ArrowUp: '↑', ArrowDown: '↓',
+    ArrowLeft: '←', ArrowRight: '→', Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'",
+    BracketLeft: '[', BracketRight: ']', Backslash: '\\', Backquote: '`', CapsLock: 'CAPS' };
+  if (named[c]) return named[c];
+  let m;
+  if ((m = /^Key([A-Z])$/.exec(c))) return m[1];
+  if ((m = /^Digit(\d)$/.exec(c))) return m[1];
+  if ((m = /^Numpad(.+)$/.exec(c))) return 'NUM ' + m[1].toUpperCase();
+  if ((m = /^(Shift|Control|Alt|Meta)(Left|Right)$/.exec(c))) return (m[2] === 'Left' ? 'L ' : 'R ') + (m[1] === 'Control' ? 'CTRL' : m[1].toUpperCase());
+  return c.toUpperCase();
+}
+
 export function createInputManager(canvas, callbacks = {}) {
-  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  // A touchscreen laptop is a keyboard machine until its screen is actually touched: start from the primary
+  // pointer, and switch to the touch layout on the first real touch on the playfield (onTouchUi).
+  let touchUi = prefersTouch();
+  const isTouchDevice = touchUi;
   const keys = new Set();
+  // Keys pressed since the last poll. A press and release inside one frame still counts for one simulation step.
+  // Taps older than a fifth of a second are ignored, so keys pressed in a menu do not fire when the run starts.
+  const tapped = new Map();
+  const down = (code) => keys.has(code) || performance.now() - (tapped.get(code) ?? -1e9) < 200;
   let keymap = { ...DEFAULT_KEYMAP };
   let padmap = { ...DEFAULT_PADMAP };
   let autoFire = isTouchDevice; // Auto-fire ON by default on touch!
@@ -91,6 +120,7 @@ export function createInputManager(canvas, callbacks = {}) {
     }
     if (!e.repeat && e.code === keymap.roll) touch.roll = true;
     keys.add(e.code);
+    if (!e.repeat) tapped.set(e.code, performance.now());
   }
 
   function onKeyUp(e) {
@@ -98,7 +128,7 @@ export function createInputManager(canvas, callbacks = {}) {
   }
 
   function onBlur() {
-    keys.clear(); lastTap = '';
+    keys.clear(); tapped.clear(); lastTap = '';
     touch.boost = touch.roll = touch.holdHeld = false;
     touch.activeId = null;
     touch.dx = 0; touch.dy = 0;
@@ -107,7 +137,7 @@ export function createInputManager(canvas, callbacks = {}) {
 
   function onVisibility() {
     if (document.hidden) {
-      keys.clear();
+      keys.clear(); tapped.clear();
       triggerAutoPause('tab_hidden');
     }
   }
@@ -126,6 +156,7 @@ export function createInputManager(canvas, callbacks = {}) {
   // Touch drag-anywhere steering (ignores clicks on buttons/overlays)
   function onTouchStart(e) {
     if (e.target !== canvas) return;
+    if (!touchUi) { touchUi = true; if (callbacks.onTouchUi) callbacks.onTouchUi(); }
     for (const t of e.changedTouches) {
       if (touch.activeId === null) {
         touch.activeId = t.identifier;
@@ -208,21 +239,22 @@ export function createInputManager(canvas, callbacks = {}) {
   function poll(localCoop = false, arcade = false) {
     // Keyboard movement (arrows OR remapped WASD)
     let kmx = 0, kmz = 0;
-    if (keys.has(keymap.left) || keys.has('ArrowLeft')) kmx -= 1;
-    if (keys.has(keymap.right) || keys.has('ArrowRight')) kmx += 1;
-    if (keys.has(keymap.up) || keys.has('ArrowUp')) kmz -= 1;
-    if (keys.has(keymap.down) || keys.has('ArrowDown')) kmz += 1;
+    if (down(keymap.left) || down('ArrowLeft')) kmx -= 1;
+    if (down(keymap.right) || down('ArrowRight')) kmx += 1;
+    if (down(keymap.up) || down('ArrowUp')) kmz -= 1;
+    if (down(keymap.down) || down('ArrowDown')) kmz += 1;
     if (kmx && kmz) { kmx *= 0.7071; kmz *= 0.7071; }
 
-    const kFireRaw = keys.has(keymap.fire) || keys.has('KeyZ');
-    const kBomb = keys.has(keymap.bomb) || keys.has('KeyX') || keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const kSpecRaw = keys.has(keymap.special) || keys.has('KeyC');
+    const kFireRaw = down(keymap.fire) || down('KeyZ');
+    const kBomb = down(keymap.bomb) || down('KeyX') || down('ShiftLeft') || down('ShiftRight');
+    const kSpecRaw = down(keymap.special) || down('KeyC');
     const kSpecEdge = kSpecRaw && !prevSpecialKey;
     prevSpecialKey = kSpecRaw;
-    const kMorph = keys.has(keymap.morph) || keys.has('KeyV') || keys.has('KeyL');
-    const boost = keys.has(keymap.boost) || touch.boost;
-    const roll = keys.has(keymap.roll) || touch.roll; touch.roll = false;
-    const kHold = keys.has(keymap.hold) || keys.has('ControlLeft');
+    const kMorph = down(keymap.morph) || down('KeyV') || down('KeyL');
+    const boost = down(keymap.boost) || touch.boost;
+    const roll = down(keymap.roll) || touch.roll; touch.roll = false;
+    const kHold = down(keymap.hold) || down('ControlLeft');
+    tapped.clear();
 
     if (toggleFireMode) {
       if (kFireRaw && !prevFireHeld) fireToggledOn = !fireToggledOn;
@@ -266,7 +298,7 @@ export function createInputManager(canvas, callbacks = {}) {
     const mz = Math.max(-1, Math.min(1, kmz + (pad0?.mz || 0) + tmz));
     return [{
       mx, mz,
-      fire: kFire || !!pad0?.fire || (isTouchDevice && autoFire),
+      fire: kFire || !!pad0?.fire || (touchUi && autoFire),
       bomb: kBomb || !!pad0?.bomb || touch.bombHeld,
       special: kSpecEdge || !!pad0?.special || tSpec,
       morph: kMorph || !!pad0?.morph || tMorph,
@@ -303,7 +335,7 @@ export function createInputManager(canvas, callbacks = {}) {
   }
 
   return {
-    isTouchDevice,
+    get isTouchDevice() { return touchUi; },
     poll,
     rumble,
     requestWakeLock,
