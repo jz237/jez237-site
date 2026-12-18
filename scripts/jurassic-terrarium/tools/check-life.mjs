@@ -563,6 +563,71 @@ try {
     assert.equal(await page.evaluate(() => window.__wg.ctx.renderer.getContext().getError()), 0);
   }
   console.log('Light depth, display case and rotated viewport passed.');
+
+  // Isolate the choice at a ford. A parent on dry ground falls asleep
+  // while its calf is crossing. Later a sudden local flood lifts the water.
+  const crossing = await page.evaluate(() => {
+    const m = window.__dinos,
+      calf = m.family.young[0],
+      rex = m.predator;
+    const parent = calf.parent;
+    rex.state = 'sleep';
+    rex.pos.set(m.den.x, 0, m.den.z);
+    m.bolt = null;
+    parent.state = 'sleep';
+    parent.pos.set(-1.38, 0, 1.5);
+    calf.pos.set(0.12, 0, 0.28);
+    Object.assign(calf, {
+      heading: Math.PI,
+      prevHeading: Math.PI,
+      swimming: false,
+      _floor: undefined,
+      _emerging: false,
+      birth: null,
+      soc: null,
+      bedRetry: 0,
+      triedParent: 0,
+      _napT: 0,
+      _dripT: 0,
+      _pressed: 0,
+    });
+    calf.rest(0.05);
+    calf.place(0);
+    const wetStart = m.waterSurface(calf.pos.x, calf.pos.z) > calf.root.position.y;
+    // The visit list for a scrap can survive until the meal has decayed.
+    const meal = m.feeding.add('meat', calf.root.position.clone(), { remains: true });
+    meal.eaters.push(rex);
+    m.feeding.update(1 / 30);
+    const calm = calf.state !== 'flee';
+    m.feeding.finish(meal);
+    const tick = () => {
+      m.clock += 1 / 30;
+      calf.update(1 / 30, { night: 1, rain: 0, wet: 0, storm: 0 });
+    };
+    let dry = true,
+      rested = 0;
+    for (let i = 0; i < 1150 && rested < 90; i++) {
+      tick();
+      if (calf.state !== 'sleep') {
+        rested = 0;
+        continue;
+      }
+      const sy = m.waterSurface(calf.pos.x, calf.pos.z);
+      if (calf.swimming || (sy != null && sy > calf.root.position.y)) dry = false;
+      rested++;
+    }
+    const bank = calf.pos.clone();
+    const water = m.waterSurface;
+    try {
+      m.waterSurface = (x, z) => (Math.hypot(bank.x - x, bank.z - z) < 0.17 ? m.ctx.terrain.height(x, z) + 0.17 : water.call(m, x, z));
+      for (let i = 0; i < 16; i++) tick();
+    } finally {
+      m.waterSurface = water;
+    }
+    return { wetStart, calm, dry, rested, awake: calf.state !== 'sleep' };
+  });
+  assert.deepEqual(crossing, { wetStart: true, calm: true, dry: true, rested: 90, awake: true });
+  console.log('Calf returning to dry ground, abandoned food and rising water passed.');
   assert.deepEqual(errors, []);
   console.log('Nest, camera, hatching, persistence, movement and next generation passed.', stats);
 } finally {

@@ -1,3 +1,4 @@
+import { settle } from './rest.js';
 // Small, local decisions for the residents. A memory is a place and a time, not
 // a live pointer to another animal. A predator can lose a trail, and a feeding
 // patch can be empty when an animal returns.
@@ -220,12 +221,7 @@ export class Ecology {
     }
     if (b.energy < 0.26 && d.actions.rest && !b.alert && this.t > b.restAt) {
       b.restAt = this.t + 62;
-      const nap = () => {
-        d.state = 'sleep';
-        d._napT = 20 + this.rand() * 13;
-        d.speed = 0;
-        d.play('rest', 1.3);
-      };
+      const nap = () => settle(d,1.3,20+this.rand()*13);
       if (b.safety && gap(d.pos, b.safety) < 3 && gap(d.pos, b.safety) > 0.36 && d.goTo(b.safety.x, b.safety.z, nap))
         this.intent(d, 'Returning to shelter', 16);
       else nap();
@@ -787,11 +783,7 @@ export class Ecology {
     const b = d.mind;
     if (d.k < 0.19 || (dist > 2.7 + d.k && b.energy > 0.17 && d.full > 0.26)) return false;
     if (b.energy < 0.3 && d.actions.rest) {
-      d._napT = 12 + this.rand() * 6;
-      d.state = 'sleep';
-      d.speed = 0;
-      d.play('rest', 0.7);
-      return true;
+      return settle(d,.7,12+this.rand()*6);
     }
     if (b.water < 0.41 && this.t > (b.drinkAt || 0) && d.k > 0.33) {
       b.drinkAt = this.t + 28;

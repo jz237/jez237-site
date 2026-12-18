@@ -308,11 +308,13 @@ export class Feeding {
     }
     f.target = f.target || new Map();
     f.target.set(d, { x: f.p.x, z: f.p.z });
-    return d.goTo(t.x, t.z, () => {
+    const arrival = () => {
       if (f.gone) return d.rest(0.5);
       d.heading = Math.atan2(f.p.x - d.pos.x, f.p.z - d.pos.z);
       then();
-    }, d.pos.distanceTo(f.p) > 2.5 && !d.sp.noRun ? 'run' : 'walk');
+    };
+    if (f.kind === 'meat') f.arrival = arrival;
+    return d.goTo(t.x, t.z, arrival, d.pos.distanceTo(f.p) > 2.5 && !d.sp.noRun ? 'run' : 'walk');
   }
 
   near(d, f, k = 1) {
@@ -549,16 +551,19 @@ export class Feeding {
             });
           }
         }
-        // the T. rex coming for its meat: every plant-eater near it scatters
-        if (f.kind === 'meat' && this.mod.predator && (this.mod.predator._eating === 'meat' || f.eaters.includes(this.mod.predator))) {
-          const rex = this.mod.predator;
+        // An abandoned meal is not a threat. The visitor list can outlive
+        // the hunt, and Rook may be asleep far away from the remains.
+        const rex = this.mod.predator;
+        if (f.kind === 'meat' && rex && rex.state !== 'sleep' &&
+            (rex._tear?.f === f || (f.arrival && rex.state === 'walk' && rex.then === f.arrival) ||
+             (rex._eating === 'meat' && f.eaters.includes(rex) && this.near(rex,f,1.32)))) {
           for (const d of this.mod.walkers || []) {
             if (d.sp.predator || d.sp.tooBig || d.state === 'flee' || d.state === 'sleep') continue;
-            const near = Math.min(Math.hypot(d.pos.x - f.p.x, d.pos.z - f.p.z), Math.hypot(d.pos.x - rex.pos.x, d.pos.z - rex.pos.z));
-            if (near > 2.6) continue;
+            const near = Math.hypot(d.pos.x - rex.pos.x, d.pos.z - rex.pos.z);
+            if (near > 2.6 || this.mod.clock - (d._fledAt ?? -10) < 5) continue;
             const ax = d.pos.x - rex.pos.x, az = d.pos.z - rex.pos.z, k = 2.5 / Math.max(0.1, Math.hypot(ax, az));
             const t = d.layer.nearestOpen(d.pos.x + ax * k, d.pos.z + az * k);
-            if (t && d.goTo(t.x, t.z, null, 'run')) (d.state = 'flee', d._eating = null);
+            if (t && d.goTo(t.x, t.z, null, 'run')) (d.state = 'flee', d._fledAt = this.mod.clock, d._eating = null);
           }
         }
       }

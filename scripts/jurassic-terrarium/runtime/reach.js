@@ -50,7 +50,7 @@ export function clearBank(d, dt) {
   const footing = d.mod.footing,
     s = d.k * d.grow;
   const drinking = d.currentName === 'drink' || d._sip > 0;
-  const wet = d.swimming || drinking;
+  const wet = d.swimming || drinking || d.state === 'sleep' || d.inWater > 0.15;
   const scale = Math.min(0.012, d.length * 0.007) * d.grow;
   const pad = drinking ? 0.0015 * s : scale;
   const throat = d.height * (d.sp.predator ? 0.135 : d.sp.tooBig ? 0.023 : d.sp.id === 'stegosaurus' ? 0.061 : 0.15) * d.grow;
@@ -126,7 +126,7 @@ export function clearBank(d, dt) {
 
 // A steep bank can be taller than the entire neck. Feed pressure from the
 // shoulder and skull into the ordinary collision response and re-routing.
-export function bankPressure(d, out) {
+export function bankPressure(d, out, dt) {
   if (d.sp.tooBig || d.swimming || !d.flex.neck.length) return;
   d.headBone.getWorldPosition(head);
   d.flex.neck[0].getWorldPosition(pivot);
@@ -144,7 +144,16 @@ export function bankPressure(d, out) {
   const x = T.height(head.x - h, head.z) - T.height(head.x + h, head.z);
   const z = T.height(head.x, head.z - h) - T.height(head.x, head.z + h);
   const norm = Math.hypot(x, z);
-  const amount = Math.min(0.18 * scale, rise * 0.72);
+  // The same slope that deflects a lowered nose on level land is the
+  // climb out of a ford. Prefer lifting the neck there. Keep the normal
+  // barrier for steep rock where even the base of the neck is buried.
+  const climbing = d.crossingBank && (d.state === 'walk' || d.state === 'flee' || d.state === 'hunt');
+  const returning = d.state === 'walk' && d.then && d.then === d.bedTrip;
+  const step = Math.max(0, dt * d.speed);
+  const yieldBank = returning || d._edgeCell != null || (climbing && T.height(pivot.x, pivot.z) < pivot.y + 0.032 * scale);
+  // Pressure must not cancel a short step uphill, especially for small
+  // calves whose entire stride can be shorter than an adult toe.
+  const amount = Math.min(0.18 * scale, rise * 0.72, yieldBank ? step * 0.15 : Infinity);
   out.x += amount * (norm > 0.005 ? x / norm : -Math.sin(d.heading));
   out.z += amount * (norm > 0.005 ? z / norm : -Math.cos(d.heading));
 }

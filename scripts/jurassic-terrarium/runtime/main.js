@@ -2,6 +2,7 @@ import { stoneSurface } from './stone.js';
 import { clearBank, bankPressure, drinkSite, faceWater, sipPose } from './reach.js';
 import { Ecology } from './ecology.js';
 import { Family } from './family.js';
+import { measureRest, settle, flooded } from './rest.js';
 import { depthLight } from './light-depth.js';
 import { billRig, approachFish, fishingStep, strike, carry } from './fishing.js';
 import { altitude, alongArc, clearDescent, cruise, flightPose, launchLane, returnArc, yieldAir } from './flight.js';
@@ -335,6 +336,7 @@ class Dino {
     // the hips and the chest press the ferns aside as the animal pushes through
     this.pushBones = [this.flex.spine[this.flex.spine.length - 1], null].filter(Boolean);
     this.model.traverse((o) => o.isBone && o.name === 'pelvis' && this.pushBones.unshift(o));
+    measureRest(this);
     this.pushR = Math.max(0.12 * this.k, (info.length || 6) * S * this.k * 0.16);
     this.segLen = this.length / Math.max(6, this.flex.spine.length + this.flex.neck.length + this.flex.tail.length + 2);
     this.prevHeading = this.heading;
@@ -439,6 +441,7 @@ class Dino {
     if(this.speed<.01) this.yawRate *= .3;
     this.state = 'walk';
     this.gait = this.actions[gait] && !(gait === 'run' && this.sp.noRun) ? gait : 'walk';
+    if (then !== this.bedTrip) this.bedTrip = null;
     this.then = then;
     return true;
   }
@@ -742,7 +745,7 @@ class Dino {
         }
       }
     _kd.set(px,0,pz);
-    bankPressure(this,_kd);
+    bankPressure(this,_kd,dt);
     px=_kd.x; pz=_kd.z;
     if (!px && !pz) { this._pressTime = 0; return; }
     const m = Math.hypot(px, pz), walking = this.state === 'walk' || this.state === 'flee' || this.state === 'hunt' || this.state === 'circle';
@@ -778,6 +781,7 @@ class Dino {
     const d = this.mod.den;
     if (!this.goTo(d.inside.x, d.inside.z, () => {
       this.state = 'turn';
+      this.turnThen = () => settle(this,1.2);
       this.turnTo = 0; // face +z: out of the mouth, towards the glass
     })) this.timer = 2;
   }
@@ -795,6 +799,7 @@ class Dino {
   }
 
   rest(fade = 0.6) {
+    this.bedTrip = null;
     this.state = 'idle';
     this._drive=0;
     this.speed=0;
@@ -969,8 +974,7 @@ class Dino {
         if (this.parent) {
           // they sleep when she sleeps, curled up at her side
           if (this.parent.state === 'sleep' && this.actions.rest) {
-            this.state = 'sleep';
-            this.play('rest', 1.2);
+            settle(this,1.2);
             break;
           }
           if ((this.timer <= 0 || this.parent.state === 'flee') && !mod.ecology.young(this)) this.follow();
@@ -1001,9 +1005,7 @@ class Dino {
         // a big meal: lie down and sleep it off
         if ((this.full || 0) > 0.85 && !this._napped && !this.parent) {
           this._napped = true;
-          this._napT = 25 + rand() * 20;
-          this.state = 'sleep';
-          this.play('rest', 1.5);
+          settle(this,1.5,25+rand()*20);
           break;
         }
         if ((this.full || 0) < 0.3) this._napped = false;
@@ -1028,10 +1030,7 @@ class Dino {
         if (night && this.sp.herd && !this.parent && !this._huddled) {
           this._huddled = true;
           const spot = mod.huddleSpot(this);
-          const sleep = () => {
-            this.state = 'sleep';
-            this.play('rest', 1.5);
-          };
+          const sleep = () => settle(this,1.5);
           if (spot && Math.hypot(spot.x - this.pos.x, spot.z - this.pos.z) > 0.2 && this.goTo(spot.x, spot.z, () => {
             this.turnTo = spot.face;
             this.turnThen = sleep;
@@ -1039,8 +1038,7 @@ class Dino {
           })) break;
         }
         if (night || (this.sp.den && (env.storm > 0.6 || env.rain > 0.35))) {
-          this.state = 'sleep';
-          this.play('rest', 1.5);
+          settle(this,1.5);
           break;
         }
         // in a gale they mostly hunker down where they are rather than wander about
@@ -1077,6 +1075,13 @@ class Dino {
         }
         break;
       case 'sleep':
+        if (flooded(this)) {
+          const remaining=Math.max(0,this._napT||0);
+          this._napT=0;
+          this.rest(.6);
+          settle(this,1.2,remaining);
+          break;
+        }
         if (this._napT > 0) {
           if ((this._napT -= dt) <= 0) this.rest(1.2);
           break;
@@ -1116,8 +1121,8 @@ class Dino {
             this.rest(0.6);
             this.timer = 5 + rand() * 6;
           } else {
-            this.state = 'sleep';
-            this.play('rest', 1.2);
+            this.rest(.5);
+            settle(this,1.2);
           }
         }
         break;
@@ -1125,7 +1130,7 @@ class Dino {
       case 'walk':
       case 'flee':
         // a hatchling keeps re-aiming at its mother as she moves
-        if (this.parent && !(this._coverUntil>mod.clock) && (this.replanT = (this.replanT ?? 1) - dt) <= 0) {
+        if (this.parent && !(this.then && this.then===this.bedTrip && this.parent.state==='sleep') && !(this._coverUntil>mod.clock) && (this.replanT = (this.replanT ?? 1) - dt) <= 0) {
           this.replanT = 1.2;
           this.follow();
           if (this.state !== 'walk' && this.state !== 'flee') break;
@@ -1992,11 +1997,13 @@ class Dino {
     const d = Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z);
     // steer for a point a little way down the route, not the next waypoint: the animal curves through
     // the route's corners instead of walking straight and pivoting at each one, so its body bends
-    const look = Math.max(.15, Math.min(.62,this.length*.32)+this.speed*.30);
+    const settling = this.then && this.then === this.bedTrip;
+    const look = settling ? Math.max(.115, Math.min(.32, this.length*.2) + this.speed*.2)
+      : Math.max(.15, Math.min(.62,this.length*.32)+this.speed*.30);
     const last = this.pathIdx >= this.path.length - 1;
     // (the last point counts as reached within a fraction of the body's length: a long animal with a
     // limited turning circle would otherwise orbit a goal close by)
-    const stop=Math.max(.035, v*.13, this.length*.063);
+    const stop = settling ? Math.max(.032, Math.min(.065, v*.11)) : Math.max(.035, v*.13, this.length*.063);
     if (d < (last ? stop+.007 : Math.max(.055, v*.25, look*.49))) {
       this.pathIdx++;
       if (this.pathIdx >= this.path.length) {
@@ -2031,7 +2038,7 @@ class Dino {
     if (pr.t === 0 && d < 0.1) pr.tries = 0;
     const c = this.carrot(this._heldCorner > 0 ? Math.min(d,look) : look);
     let want=Math.atan2(c.x-this.pos.x,c.z-this.pos.z);
-    if (this._wall?.until > this.mod.clock) {
+    if (this._wall?.until > this.mod.clock && !settling) {
       const {x,z}=this._wall;
       const dot=x*Math.sin(want)+z*Math.cos(want);
       if (dot < .3) want=Math.atan2(Math.sin(want)+x*(.62-dot),Math.cos(want)+z*(.62-dot));
@@ -2811,7 +2818,7 @@ class Dinosaurs {
     for (let k = 1; k <= 6; k++)
       for (const side of [1, -1]) {
         const t = d.layer.nearestOpen(lead.x + sx * gap * k * side, lead.z + sz * gap * k * side);
-        if (!t || h.taken.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < gap * 0.85)) continue;
+        if (!t || this.waterSurface(t.x,t.z)!=null || h.taken.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < gap * 0.85)) continue;
         h.taken.push({ x: t.x, z: t.z });
         return { x: t.x, z: t.z, face: h.face };
       }
@@ -3101,7 +3108,11 @@ class Dinosaurs {
         // animal with no foothold behind it, even when it's much smaller.
         const room = (d, sign) => d.layer.walkable(d.pos.x + sign * ux * .052, d.pos.z + sign * uz * .052);
         const freeA = room(a,-1), freeB = room(b,1);
-        const share = freeA === freeB ? ka : freeA ? Math.min(1, ka * 2) : Math.max(0, 1 - kb * 2);
+        // A passing animal yields to a bedded neighbour before displacing
+        // it. Keep the normal separation rule when both are waking up.
+        const share = a.state==='sleep' && b.state!=='sleep' && freeB ? 0
+          : b.state==='sleep' && a.state!=='sleep' && freeA ? 1
+          : freeA === freeB ? ka : freeA ? Math.min(1, ka * 2) : Math.max(0, 1 - kb * 2);
         const correction = (freeA || freeB ? over : over * .18) * (a.parent || b.parent ? .82 : .64);
         a.pos.x -= ux * correction * share;
         a.pos.z -= uz * correction * share;

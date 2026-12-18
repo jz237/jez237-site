@@ -250,7 +250,8 @@ class NavLayer {
     // an animal standing in a blocked cell (pushed into a grove, or spawned there) starts from the
     // nearest open one; an unreachable goal snaps to the nearest open cell too
     let s = this.cellOf(ax, az), t = this.cellOf(bx, bz);
-    if (this.cost[s] === Infinity) {
+    const offGrid = this.cost[s] === Infinity;
+    if (offGrid) {
       const c = this.nearestOpen(ax, az);
       if (!c) return null;
       s = this.cellOf(c.x, c.z);
@@ -261,6 +262,9 @@ class NavLayer {
       t = this.cellOf(c.x, c.z);
       (bx = c.x), (bz = c.z);
     }
+    // When the goal is the nearest open cell, a displaced animal still
+    // needs a step onto that cell even though A* has no edges to traverse.
+    if (s === t && offGrid) return [{ x: ax, z: az }, { x: bx, z: bz }];
     const n = nx * nz;
     const gs = new Float32Array(n).fill(Infinity);
     const from = new Int32Array(n).fill(-1);

@@ -99,7 +99,8 @@ export function steer(d, want, dt, hunting) {
     r = d.bodyRadius(),
     life = d.mod,
     p = d.pos;
-  const lead = clamp(d.length * 0.29 + d.speed * 0.62, 0.19, 0.82);
+  const scale = clamp(d.k * d.grow, 0.19, 1);
+  const lead = clamp(d.length * d.grow * 0.29 + d.speed * 0.62, 0.19 * scale, 0.82);
   const forecast = clamp(lead / Math.max(0.22, d.speed), 0.3, 1.35);
   let best = Infinity,
     offset = 0,
@@ -137,12 +138,14 @@ export function steer(d, want, dt, hunting) {
     // Check the trajectory of the muzzle too. The pelvis may be on flat
     // ground while a low-slung head would be inside the bank on this heading.
     if (!d.sp.tooBig) {
-      const reach = d.length * (d.sp.predator ? 0.45 : d.sp.id === 'triceratops' ? 0.59 : 0.49);
-      const front = reach + Math.min(0.24, 0.05 + d.speed * 0.36);
+      const reach = d.length * d.grow * (d.sp.predator ? 0.45 : d.sp.id === 'triceratops' ? 0.59 : 0.49);
+      const front = reach + Math.min(0.24 * scale, 0.05 * scale + d.speed * 0.36);
       const bank = life.ctx.terrain.height(p.x + front * fx, p.z + front * fz) - d.root.position.y;
       const grade = smoothstep(bank / d.height, d.sp.predator ? 0.47 : 0.14, d.sp.predator ? 0.92 : 0.57);
-      score += grade * 4.8;
-      room = Math.min(room, 1 - grade * 0.8);
+      // At a crossing the higher ground just beyond the muzzle is the
+      // destination. Commit to the connected route while the shoulders rise.
+      score += grade * (d.crossingBank ? 0.48 : 4.8);
+      room = Math.min(room, 1 - grade * (d.crossingBank ? 0.41 : 0.8));
     }
     for (const o of life.walkers) {
       if (o === d || !o.root.visible || o.swimming || (hunting && o === d.prey) || (d.soc && o.soc === d.soc)) continue;
@@ -195,25 +198,38 @@ export function advance(d, dt, route, v, remaining, hunting) {
       route += wrap(dir - route) * 0.84;
     }
   } else d._edgeCell = null;
+  const nav = d.mod.nav,
+    cell = d.layer.cellOf(p.x, p.z);
+  if (d.swimming || nav.water[cell] > 0.1 || nav.inFord[cell]) d.bankUntil = d.mod.clock + 1.1;
+  d.crossingBank = d.bankUntil > d.mod.clock;
   const { angle, room } = d._edgeCell != null ? { angle: route, room: 0.82 } : steer(d, route, dt, hunting);
-  let dh = wrap(angle - d.heading);
+  // A last short step out of the shallows used to see obstacles beyond
+  // the destination. Give the known route priority for the final approach.
+  const resting = !!d.then && d.bedTrip === d.then;
+  const aiming = (resting || d._edgeCell != null) && !(d._heldCorner > 0.18);
+  const aligned = aiming ? route + clamp(wrap(angle - route), -0.16, 0.16) : angle;
+  let dh = wrap(aligned - d.heading);
   // Even if a clear route exists, a running animal may need another half
   // stride to turn onto it. Brake before that stride puts its head in rock.
   let bankRoom = 1;
   if (!d.sp.tooBig && d.speed > 0.015) {
     const len = d.length * d.grow * (d.sp.predator ? 0.45 : d.sp.id === 'triceratops' ? 0.59 : 0.49);
-    const margin = clamp(0.12 + d.speed * 0.43, 0.12, 0.46);
+    const margin = clamp(0.12 + d.speed * 0.43, 0.12, 0.46) * clamp(d.k * d.grow, 0.18, 1);
     const probe = (offset, r) => {
       const a = d.heading + offset;
       return d.mod.ctx.terrain.height(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r) - d.root.position.y;
     };
     const barrier = Math.max(probe(0, len), probe(0, len + margin), probe(d.yawRate * 0.12, len + margin * 0.42));
-    const risk = smoothstep(barrier / (d.height * d.grow), d.sp.predator ? 0.35 : 0.13, d.sp.predator ? 0.72 : 0.43);
-    if (risk > 0) {
-      bankRoom = 1 - risk;
+    // Judge remaining clearance after the next foothold, not just from
+    // the bottom of the channel. A sheer face still stops the animal.
+    const climb = d.crossingBank ? clamp(probe(0, len * 0.58), 0, d.height * d.grow * 0.42) : 0;
+    const risk = smoothstep((barrier - climb) / (d.height * d.grow), d.sp.predator ? 0.35 : 0.13, d.sp.predator ? 0.72 : 0.43);
+    if (aiming) bankRoom = 1 - risk * 0.18;
+    else if (risk > 0) {
+      bankRoom = 1 - risk * (d.crossingBank ? 0.66 : 1);
       const diff = probe(-0.59, len + margin * 0.4) - probe(0.59, len + margin * 0.4);
       const side = Math.abs(dh) > 0.46 ? Math.sign(dh) : Math.sign(diff + 0.06 * dh) || 1;
-      dh += side * risk * Math.max(0, 1.14 - Math.abs(dh));
+      dh += side * risk * Math.max(0, (d.crossingBank ? 0.15 : 1.14) - Math.abs(dh));
     }
   }
   const size = clamp(Math.sqrt(1.48 / d.length), 0.62, 1.48);
@@ -229,7 +245,10 @@ export function advance(d, dt, route, v, remaining, hunting) {
   const align = 1 - 0.98 * smoothstep(Math.abs(dh), 0.28, 1.72);
   const finish = remaining < Infinity ? Math.min(Math.sqrt(2 * brake * Math.max(0, remaining)), remaining * 2.65 + 0.008) : maxSpeed;
   const bank = Math.min(1, d.mod.ctx.terrain.slope(d.pos.x, d.pos.z) * 4);
-  const target = Math.min(finish, maxSpeed * align * room * bankRoom * (1 - bank * 0.18) * (d.inWater > 0.3 ? 0.81 : 1));
+  const target = Math.min(
+    finish,
+    maxSpeed * align * (aiming ? Math.max(0.82, room) : room) * bankRoom * (1 - bank * 0.18) * (d.inWater > 0.3 ? 0.81 : 1),
+  );
   const accel = clamp((target - d.speed) * 4.4, -brake, drive);
   d._drive = approach(d._drive || 0, accel, fast ? 8.2 : 6.4, dt);
   let speed = clamp(d.speed + d._drive * dt, 0, Math.max(d.speed, maxSpeed));
