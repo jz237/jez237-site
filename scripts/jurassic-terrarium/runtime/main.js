@@ -25,6 +25,8 @@ const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new V
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // Close-up dressing shared by walkers and flyers: the skin shader (light through thin skin, mud, creases,
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
+import { crowns } from './crowns.js';
+import { sculpt, gape } from './sculpt.js';
 import { prepareCalf } from './growth.js';
 import { markings } from './individual.js';
 import { eyeShader, eyeUniforms, faceEyes } from './eyes.js';
@@ -585,7 +587,7 @@ class Dino {
         this._age = (this._age || 0) + dt;
         const male = this._male ??= rand() < 0.5;
         const young = this.parent ? 1 - MathUtils.smoothstep(this.k,.22,1) : 0;
-        if (this.skinMesh.morphTargetInfluences) this.skinMesh.morphTargetInfluences[0]=young;
+        if (this.sp.id==='triceratops' && this.skinMesh.morphTargetInfluences) this.skinMesh.morphTargetInfluences[0]=young;
         U.uColour.value.set((le.spring || 0) * (male ? 1 : .65) * (1-young), (le.winter || 0) * .85,
           young, this.sp.id === 'triceratops' ? young : 0);
       }
@@ -600,8 +602,11 @@ class Dino {
       if (U.uScaleH.value > 0) U.uScaleH.value = (SCALES[this.sp.id]?.h ?? 0.012) * this.model.scale.x;
     }
     if (this.closedJaw) {
-      const open=MathUtils.smoothstep(this.flex.jaw.quaternion.angleTo(this.closedJaw),.04,.57);
+      const gap=gape(this.flex.jaw,this.closedJaw);
+      const open=MathUtils.smoothstep(gap,.02,.59);
+      if(this.skinMesh?.morphTargetInfluences) this.skinMesh.morphTargetInfluences[0]=1-MathUtils.smoothstep(gap,.009,.248);
       this.enamel.color.setRGB(.205+.40*open,.16+.35*open,.105+.28*open);
+      this.saliva?.update(dt, this.currentName === 'roar', mod.ctx.camera.position, this.model.scale.x, this.heading, gap);
     }
     // the throat pulses with each call
     if ((this._callT || 0) > 0) {
@@ -616,7 +621,6 @@ class Dino {
     // eyes narrowed against a strong wind, and a little against the rain
     shut = Math.max(shut, MathUtils.smoothstep(this.windS || 0, 0.5, 1.6) * 0.5, (env.rain || 0) * (this.state === 'shelter' ? 0.1 : 0.25));
     faceEyes(this, dt, rand, shut);
-    if (this.saliva) this.saliva.update(dt, this.currentName === 'roar', mod.ctx.camera.position, this.model.scale.x, { x: Math.sin(this.heading), z: Math.cos(this.heading) });
   }
 
   // Trunk guard: the routes keep the body clear of every trunk, but steering cuts corners, a turning body
@@ -2734,9 +2738,13 @@ class Dinosaurs {
           if (!o.isSkinnedMesh) return;
           if (/_skin/.test(o.material?.name || '')) {
             if (!bindSkin(o,skin)) prepareSkinGeometry(o,sp.id);
+            sculpt(o,sp.id);
             if (sp.id==='triceratops') prepareCalf(o);
           }
-          else if (sp.id === 'trex' && /_tooth/.test(o.material?.name || '')) prepareTeeth(o);
+          else if (sp.id === 'trex' && /_tooth/.test(o.material?.name || '')) {
+            crowns(o);
+            prepareTeeth(o);
+          }
           else if (/_eye$/.test(o.material?.name || '')) prepareEyeGeometry(o);
         });
         const arrivals=[];

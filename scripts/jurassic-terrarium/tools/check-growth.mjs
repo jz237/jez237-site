@@ -38,21 +38,26 @@ export async function checkGrowth(bytes, params, far) {
   }
   assert.ok(reach > 0.62 && reach < 0.86, 'Unexpected brow horn length');
 
+  checkShape(p, delta, g.index.array, far, params.perUnit, 'calf', 900);
+}
+
+export function checkShape(p, delta, index, far, unit, label, minimum = 1) {
+  const base = new Vector3();
   const u = new Vector3(),
     v = new Vector3(),
     du = new Vector3(),
     dv = new Vector3();
   const n = new Vector3(),
     temp = new Vector3();
-  for (const idx of [g.index.array, far]) {
+  for (const idx of [index, far]) {
     let moved = 0;
     for (let k = 0; k < idx.length; k += 3) {
       const i = idx[k],
         j = idx[k + 1],
         l = idx[k + 2];
       base.fromBufferAttribute(delta, i);
-      du.fromBufferAttribute(delta, j).sub(base).multiplyScalar(params.perUnit);
-      dv.fromBufferAttribute(delta, l).sub(base).multiplyScalar(params.perUnit);
+      du.fromBufferAttribute(delta, j).sub(base).multiplyScalar(unit);
+      dv.fromBufferAttribute(delta, l).sub(base).multiplyScalar(unit);
       if (!du.lengthSq() && !dv.lengthSq()) continue;
       moved++;
       base.fromBufferAttribute(p, i);
@@ -65,8 +70,8 @@ export async function checkGrowth(bytes, params, far) {
       const c = n.dot(temp.crossVectors(du, dv));
       const t = c > 0 ? Math.max(0, Math.min(1, -b / (2 * c))) : 0;
       const min = Math.min(a + b + c, a + t * (b + t * c));
-      assert.ok(min > 0, `Reversed calf triangle ${k / 3} of ${idx.length / 3}`);
+      assert.ok(min > 0, `Reversed ${label} triangle ${k / 3} of ${idx.length / 3}`);
     }
-    assert.ok(moved > 900);
+    assert.ok(moved > minimum);
   }
 }

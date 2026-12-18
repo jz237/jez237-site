@@ -615,7 +615,7 @@ export class Saliva {
     this.geo = new BufferGeometry();
     this.geo.setAttribute('position', new BufferAttribute(new Float32Array(nv * 3), 3));
     this.geo.setIndex(idx);
-    const mat = new MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.5, emissive: 0x161412, side: DoubleSide, depthWrite: false });
+    const mat = new MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.38, emissive: 0x0f0d0b, side: DoubleSide, depthWrite: false });
     guard?.(mat);
     this.obj = new Mesh(this.geo, mat);
     this.obj.frustumCulled = false;
@@ -623,7 +623,7 @@ export class Saliva {
     this.obj.visible = false;
     this.obj.name = 'saliva';
     scene.add(this.obj);
-    this.state = pairs.map(() => ({ alive: false, max: 0, ph: Math.random() * 6 }));
+    this.state = pairs.map(() => ({ alive: false, chosen: false, snap: 0, ph: Math.random() * 6 }));
     this.t = 0;
     this._a = new Vector3();
     this._b = new Vector3();
@@ -633,37 +633,50 @@ export class Saliva {
     this._d = new Vector3();
   }
 
-  update(dt, roaring, camPos, scale, fwd = null) {
+  update(dt, roaring, camPos, scale, heading, gap) {
     this.t += dt;
     if (!roaring && !this.was) return;
+    if (roaring && !this.was) {
+      // A few neighbouring tips briefly carry a film. Each thread breaks
+      // once on the opening stroke and stays broken through the return.
+      const side = this.pairs.length / 2;
+      const first = Math.floor(Math.random() * side), other = Math.floor(Math.random() * side);
+      this.state.forEach((st, i) => {
+        const pick = i < side ? first : other;
+        st.chosen = i % side === pick || i % side === (pick + 2) % side && Math.random() < 0.45;
+        st.snap = 0.415 + Math.random() * 0.16;
+      });
+    }
     const pos = this.geo.attributes.position.array, S = this.SEG;
+    const fx = Math.sin(heading), fz = Math.cos(heading);
     let any = false;
     this.pairs.forEach(([ui, li], s) => {
-      const st = this.state[s], a = worldPoint(this.mesh, ui, this._a), b = worldPoint(this.mesh, li, this._b);
-      const L = a.distanceTo(b);
-      // a fresh set forms as each roar begins; each snaps at its own stretch (some hold at full gape)
-      if (roaring && !this.was) (st.alive = true), (st.max = (0.3 + Math.random() * 0.4) * scale);
-      if (!roaring) st.alive = false;
-      if (st.alive && L > st.max) st.alive = false;
+      const st = this.state[s];
+      if (!roaring || gap >= st.snap) st.chosen = false;
+      const start = 0.34 - (s % 4) * 0.032;
+      st.alive = st.chosen && gap > start;
       const base = (s * (S + 1)) * 2 * 3;
       if (!st.alive) {
-        for (let k = 0; k < (S + 1) * 6; k++) pos[base + k] = a.x * (k % 3 === 0) + a.y * (k % 3 === 1) + a.z * (k % 3 === 2);
+        pos.fill(0, base, base + (S + 1) * 6);
         return;
       }
       any = true;
-      const sag = L * (0.35 + 0.1 * Math.sin(this.t * 3 + st.ph)), w = 0.013 * scale * (1 - 0.6 * L / st.max);
+      const a = worldPoint(this.mesh, ui, this._a), b = worldPoint(this.mesh, li, this._b);
+      const L = a.distanceTo(b);
+      const stretch = (gap - start) / (st.snap - start);
+      const sag = L * (0.123 + 0.04 * Math.sin(this.t * 3 + st.ph));
+      const w = 0.005 * scale * Math.min(1, stretch * 6) * Math.sqrt(1 - stretch);
+      const tan = this._s.subVectors(b, a).normalize();
       for (let k = 0; k <= S; k++) {
         const t = k / S, p = this._p.lerpVectors(a, b, t);
         // slack: the strand bows down, forward and out to its side of the mouth, and sways
         const bow = 4 * t * (1 - t), lat = s < this.pairs.length / 2 ? -1 : 1;
         p.y -= sag * 0.35 * bow;
-        if (fwd) {
-          p.x += (fwd.x * 0.55 + fwd.z * lat * 0.35) * sag * bow;
-          p.z += (fwd.z * 0.55 - fwd.x * lat * 0.35) * sag * bow;
-        }
-        p.x += Math.sin(this.t * 2.3 + st.ph + t * 3) * L * 0.05 * bow;
+        p.x += (fx * 0.55 + fz * lat * 0.35) * sag * bow;
+        p.z += (fz * 0.55 - fx * lat * 0.35) * sag * bow;
+        p.x += Math.sin(this.t * 2.3 + st.ph + t * 3) * L * 0.024 * bow;
         // a flat ribbon turned to face the camera, thinnest in the middle
-        const tan = this._s.subVectors(b, a).normalize(), side = this._d.copy(tan).cross(this._c.copy(camPos).sub(p).normalize()).normalize();
+        const side = this._d.copy(tan).cross(this._c.copy(camPos).sub(p).normalize()).normalize();
         const ww = w * (0.25 + 0.75 * Math.abs(2 * t - 1) ** 1.5);
         const o = base + k * 6;
         pos[o] = p.x - side.x * ww;
@@ -676,6 +689,6 @@ export class Saliva {
     });
     this.was = roaring;
     this.obj.visible = any;
-    this.geo.attributes.position.needsUpdate = true;
+    if (any) this.geo.attributes.position.needsUpdate = true;
   }
 }

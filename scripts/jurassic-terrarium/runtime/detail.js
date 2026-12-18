@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, Sphere, Vector3 } from 'three';
+import { sculpt } from './sculpt.js';
 import { prepareCalf } from './growth.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { capLoaderTextures } from './skincap.js';
@@ -63,6 +64,7 @@ async function sharpen(mod,id) {
   let src;
   master.scene.traverse(o=>{ if(o.isSkinnedMesh && /_skin/.test(o.material?.name)) src=o; });
   if(!src || !bindSkin(src,cache)) return false;
+  sculpt(src,id);
   if(id==='triceratops') prepareCalf(src);
   const template=mod.assets[id].gltf.scene;
   let baseMesh;

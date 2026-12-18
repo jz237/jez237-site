@@ -1,0 +1,136 @@
+// Refine the outer shell in bind metres, once per model tier. The eye
+// opening, tongue and tooth rows retain the original rig clearances.
+// +z points forward. Distances are symmetric about the sagittal plane.
+import { BufferAttribute, Vector3, MathUtils, Quaternion } from 'three';
+const { smoothstep: ramp } = MathUtils;
+
+function patch(u, v) {
+  const q = Math.max(0, 1 - u * u - v * v);
+  return q * q;
+}
+function rex(p, d) {
+  const { x, y, z } = p;
+  const w = Math.abs(x),
+    side = Math.sign(x);
+  d.set(0, 0, 0);
+  if (z < 3.71 || y < 2.93) return d;
+
+  // A deeper, squarer muzzle. The widened outer lip turns into the
+  // rounded tip in profile. Leave the palate and teeth where they are.
+  const nose = ramp(z, 4.48, 5.22);
+  const solid = ramp(y, 3.425, 3.59);
+  const tip = ramp(z, 5.19, 5.414);
+  const fall = 4.14 - 0.229 * (z - 4.56);
+  const top = ramp(y - fall, -0.22, -0.04);
+  d.x = x * nose * (0.167 + 0.226 * tip) * solid;
+  d.y = top * (0.028 + 0.026 * nose) * ramp(z, 4.28, 4.98);
+  d.z = -0.094 * ramp(z, 5.2, 5.46) + 0.047 * ramp(z, 5.166, 5.385) * ramp(y, 3.56, 3.851);
+
+  // Set the outer nostril into a shallow cup with a rolled leading edge.
+  const u = (z - 5.156) / 0.096,
+    v = (y - 3.797 + 0.1 * (z - 5.16)) / 0.067;
+  const radius = Math.sqrt(u * u + v * v);
+  d.x += side * ramp(w, 0.102, 0.163) * (0.012 * patch((radius - 1.114) / 0.66, 0) - 0.037 * patch(u * 0.92, v * 0.92));
+
+  // The bosses above the sockets and the low ridge between them. Keep
+  // a clear margin around the moving lids even at full closure.
+  const outer = ramp(w, 0.105, 0.314);
+  const brow = patch((z - 4.2) / 0.29, (y - 4.148 - 0.13 * (4.2 - z)) / 0.168) * outer * ramp(y, 4.046, 4.171);
+  const browTop = ramp(y, 4.05, 4.217) * patch((z - 4.166) / 0.347, (w - 0.301) / 0.249);
+  const ridge = patch((z - 4.438) / 0.217, (y - 4.097 + 0.19 * (z - 4.4)) / 0.134) * ramp(z, 4.394, 4.568) * outer;
+  d.y += 0.032 * browTop + 0.014 * brow + 0.014 * ridge;
+  d.x += side * (0.033 * brow + 0.017 * browTop + 0.009 * ridge);
+  d.z -= 0.005 * browTop;
+  const nasal = patch((z - 4.778) / 0.4, w / 0.203);
+  d.y += top * nasal * (0.021 + 0.004 * Math.sin(z * 46));
+  const cheek = patch((z - 4.648) / 0.314, (y - 3.836 - 0.171 * (z - 4.61)) / 0.193);
+  const jaw = patch((z - 4.25) / 0.319, (y - 3.648 + 0.15 * (z - 4.25)) / 0.141);
+  d.x += side * ramp(w, 0.13, 0.245) * (-0.048 * cheek + 0.011 * jaw);
+  const chin = patch((z - 4.986) / 0.421, (y - 3.224) / 0.198);
+  d.x += x * 0.233 * chin;
+  d.y -= 0.026 * chin;
+  return d;
+}
+
+const swing = new Quaternion();
+export function gape(jaw, reference) {
+  // The model is bound with the jaw open four degrees. Its idle clip
+  // adds .035 radians of closure to seal the lips. Retain the sign of
+  // the rotation so a nearly closed mouth stays dark.
+  swing.copy(reference).invert().multiply(jaw.quaternion);
+  return (4 * Math.PI) / 180 + 0.035 - 2 * Math.asin(Math.max(-1, Math.min(1, swing.x * Math.sign(swing.w))));
+}
+
+function lip(p, d) {
+  const { x, y, z } = p;
+  d.set(0, 0, 0);
+  if (z < 4.29 || z > 5.19 || y < 3.36 || y > 3.71) return d;
+  const edge = 3.502 - 0.067 * (z - 4.54);
+  const lower = ramp(y, edge - 0.051, edge - 0.015);
+  const side = ramp(Math.abs(x), 0.115 - 0.051 * ramp(z, 4.5, 4.82), 0.169);
+  const skin = lower * (1 - ramp(y, edge + 0.038, edge + 0.183)) * side;
+  const rim = skin * ramp(z, 4.292, 4.494) * (1 - ramp(z, 4.824, 5.174));
+  d.y = -rim * 0.029;
+  d.x = Math.sign(x) * rim * 0.012;
+  return d;
+}
+
+export function sculpt(mesh, id) {
+  const g = mesh.geometry;
+  if (id !== 'trex' || g.userData.jtSculpted) return;
+  const { position, normal, aBind } = g.attributes;
+  const inv = 1 / g.userData.jtSkin.perUnit;
+  const origin = new Vector3(),
+    delta = new Vector3(),
+    n = new Vector3();
+  const tangent = new Vector3(),
+    other = new Vector3();
+  const sample = new Vector3(),
+    q = new Vector3(),
+    lips = new Vector3(),
+    extra = new Vector3();
+  const count = position.count;
+  const pos = new Float32Array(count * 3);
+  const cover = new Float32Array(count * 3),
+    slope = new Float32Array(count * 3);
+  // Transport smooth normals across UV seams with the same continuous
+  // field as the surface. Only the soft lip needs an animated shape.
+  function turn(t, closed) {
+    const eps = 0.0005;
+    q.copy(origin).addScaledVector(t, eps);
+    rex(q, sample);
+    if (closed) sample.add(lip(q, extra)).sub(lips);
+    t.multiplyScalar(eps).add(sample).sub(delta).normalize();
+  }
+  function surface(closed) {
+    if (Math.abs(n.y) < 0.91) tangent.set(0, 1, 0);
+    else tangent.set(0, 0, 1);
+    tangent.cross(n).normalize();
+    other.crossVectors(n, tangent);
+    turn(tangent, closed);
+    turn(other, closed);
+    return tangent.cross(other).normalize();
+  }
+  for (let i = 0; i < count; i++) {
+    q.fromBufferAttribute(position, i).toArray(pos, i * 3);
+    origin.fromBufferAttribute(aBind, i);
+    rex(origin, delta);
+    lip(origin, lips);
+    if (delta.lengthSq() < 1e-13 && lips.lengthSq() < 1e-13) continue;
+    q.addScaledVector(delta, inv).toArray(pos, i * 3);
+    n.fromBufferAttribute(normal, i).normalize();
+    const a = surface(false);
+    normal.setXYZ(i, a.x, a.y, a.z);
+    if (lips.lengthSq() > 1e-13) {
+      const b = surface(true);
+      b.sub(q.fromBufferAttribute(normal, i)).toArray(slope, i * 3);
+      lips.multiplyScalar(inv).toArray(cover, i * 3);
+    }
+  }
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  g.morphTargetsRelative = true;
+  g.morphAttributes.position = [new BufferAttribute(cover, 3)];
+  g.morphAttributes.normal = [new BufferAttribute(slope, 3)];
+  mesh.updateMorphTargets();
+  g.userData.jtSculpted = true;
+}
