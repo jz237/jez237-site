@@ -1,22 +1,22 @@
-import { stops } from './tour.js?v=17';
-import { setupArcade } from './arcadeUI.js?v=17';
+import { stops } from './tour.js?v=18';
+import { setupArcade } from './arcadeUI.js?v=18';
 // Talonfall 2026 — Application Orchestrator (UI, Loop, Modes, Replay, Photo, Co-op, ?test=1 Self-Test)
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=17';
-import { hashString, getRegionById } from './rng.js?v=16';
-import { createSim } from './sim.js?v=17';
-import { createDemoAI } from './ai.js?v=16';
-import { createRenderer } from './render.js?v=16';
-import { createAudioEngine } from './audio.js?v=16';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=16';
-import { createSaveManager } from './save.js?v=16';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=16';
-import { createAchievementManager } from './achievements.js?v=16';
-import { createCutsceneController } from './cutscenes.js?v=16';
-import { createCoopClient, makeRoomCode } from './net.js?v=16';
+} from './config.js?v=18';
+import { hashString, getRegionById } from './rng.js?v=18';
+import { createSim } from './sim.js?v=18';
+import { createDemoAI } from './ai.js?v=18';
+import { createRenderer } from './render.js?v=18';
+import { createAudioEngine } from './audio.js?v=18';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP } from './input.js?v=18';
+import { createSaveManager } from './save.js?v=18';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=18';
+import { createAchievementManager } from './achievements.js?v=18';
+import { createCutsceneController } from './cutscenes.js?v=18';
+import { createCoopClient, makeRoomCode } from './net.js?v=18';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -180,6 +180,7 @@ function updateCoach(dt) {
   if (!coach) { el.hidden = true; return; }
   const st = sim.state, p = st.players[0], step = coach.steps[coach.i];
   if (!step || !p || st.region !== 1) { coach = null; el.hidden = true; try { localStorage.setItem(COACH_KEY, '1'); } catch {} return; }
+  if (!coach.begun) { if (bannerTimer > 0) { el.hidden = true; return; } coach.begun = true; }   // let the region banner clear first
   if (step.wait && !step.shown && !step.wait(st)) { coach.w = (coach.w || 0) + dt; if (coach.w < 12) { el.hidden = true; return; } }
   step.shown = true; coach.w = 0;
   coach.t += dt;
@@ -462,7 +463,7 @@ function handleFeedback(ev, st) {
 }
 
 function closeAllModals() {
-  for (const id of ['options-modal', 'trophy-modal', 'howto-modal', 'act-modal', 'ai-modal', 'coop-modal', 'pause-modal', 'end-modal']) {
+  for (const id of ['options-modal', 'trophy-modal', 'howto-modal', 'act-modal', 'ai-modal', 'coop-modal', 'pause-modal', 'end-modal', 'flight-modal']) {
     $(id).hidden = true;
   }
 }
@@ -1071,8 +1072,45 @@ function bindUI() {
   $('btn-reset-opts').onclick = () => { renderer.flight.mode = defaultOpts.view; userOpts = { ...defaultOpts, keymap: { ...DEFAULT_KEYMAP } }; applyAllOptions(); renderRemapList(); };
 
   document.querySelectorAll('[data-close]').forEach((b) => {
-    b.onclick = () => { $(b.dataset.close).hidden = true; };
+    b.onclick = () => {
+      $(b.dataset.close).hidden = true;
+      // Options opened from the pause menu goes back to it (it used to leave a paused game with no menu on screen)
+      if (b.dataset.close === 'options-modal' && screen === 'paused') $('pause-modal').hidden = false;
+    };
   });
+  // Escape closes the menu on top (the last one in the page that is open and has a close button).
+  // It runs before the pause key, so closing Options from the pause menu does not also resume the game.
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (remappingKey) return;       // a key is being re-bound: leave it to that
+    const open = [...document.querySelectorAll('.modal')].filter((el) => !el.hidden && el.querySelector(`[data-close="${el.id}"]`));
+    const top = open[open.length - 1];
+    if (!top) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    top.querySelector(`[data-close="${top.id}"]`).click();
+  }, true);
+  // Sound test: step through every recorded effect and hear each one as it is in the pack
+  {
+    const list = $('sfx-test-list'), ids = audio.sfxIds();
+    list.innerHTML = ids.map((id, i) => `<option value="${id}">${String(i + 1).padStart(2, '0')} · ${id.replace(/_/g, ' ')}</option>`).join('');
+    const play = () => { $('sfx-test-note').textContent = audio.auditionSfx(list.value) ? '' : 'loading sounds — press again'; };
+    const stepTo = (d) => { list.selectedIndex = (list.selectedIndex + d + ids.length) % ids.length; play(); };
+    $('btn-sfx-play').onclick = play; list.onchange = play;
+    $('btn-sfx-prev').onclick = () => stepTo(-1); $('btn-sfx-next').onclick = () => stepTo(1);
+  }
+  // How to Play tabs
+  document.querySelectorAll('[data-howto]').forEach((tab) => {
+    tab.onclick = () => {
+      document.querySelectorAll('[data-howto]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      document.querySelectorAll('#howto-modal .howto-pane').forEach((pane) => { pane.hidden = pane.dataset.pane !== tab.dataset.howto; });
+      audio.playUiClick();
+    };
+  });
+  // Flight modes: one title entry opens the chooser; picking a mode closes it
+  $('btn-flight').onclick = () => { closeAllModals(); $('flight-modal').hidden = false; audio.playUiClick(); };
+  for (const id of ['btn-horizon', 'btn-arcade', 'btn-side-run', 'btn-chase-run', 'btn-cockpit-run']) {
+    $(id).addEventListener('click', () => { $('flight-modal').hidden = true; });
+  }
 
   // Touch Bomb & Special buttons
   const bombBtn = $('btn-touch-bomb');

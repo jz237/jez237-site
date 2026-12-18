@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#05080c" />
   <title>Talonfall 2026 — Morphing Air &amp; Ground Strike</title>
-  <link rel="stylesheet" href="./style.css?v=17" />
+  <link rel="stylesheet" href="./style.css?v=18" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Talonfall 2026 3D Playfield"></canvas>
@@ -24,7 +24,7 @@
           <svg width="46" height="22" viewBox="0 0 46 22" fill="currentColor" aria-hidden="true">
             <path d="M0 3h16l4 5H6zm8 7h9l4 5h-7zm38-7H30l-4 5h14zm-8 7h-9l-4 5h7zM23 0l4 8-4 14-4-14z"/>
           </svg>
-          Aurelia Corridor <span id="title-version">v5.1.0</span>
+          Aurelia Corridor <span id="title-version">v5.2.0</span>
         </div>
         <h1 class="game-logo" aria-label="Talonfall 2026">
           <svg viewBox="0 0 535 70" aria-hidden="true">
@@ -62,10 +62,9 @@
       </div>
 
       <div class="menu-grid">
-        <button id="btn-horizon" class="btn-primary"><span>OCEAN TO ORBIT</span><small>NEW &nbsp; / &nbsp; 5 MODES ❯</small></button>
         <button id="btn-campaign" class="btn-primary">CAMPAIGN</button>
-        <button class="btn-primary" id="btn-arcade">3D ARCADE FLIGHT</button>
         <button id="btn-continue" class="btn-accent" hidden>CONTINUE CHECKPOINT</button>
+        <button id="btn-flight" class="btn-primary"><span>FLIGHT MODES</span><small>OCEAN TO ORBIT &nbsp;/&nbsp; VESPER RUN &nbsp;/&nbsp; PRACTICE ❯</small></button>
         <button id="btn-endless" title="Endless flight" class="btn-sec">LONG PATROL</button>
         <button id="btn-daily" class="btn-sec">DAILY RUN</button>
         <button id="btn-act-select" title="Practice an unlocked act" class="btn-sec">ACT SELECT</button>
@@ -74,12 +73,6 @@
         <button id="btn-trophy" class="btn-sec">TROPHY ROOM</button>
         <button id="btn-howto" class="btn-sec">HOW TO PLAY</button>
         <button id="btn-options" class="btn-sec">OPTIONS</button>
-      </div>
-      <div class="flight-practice" role="group" aria-label="Practice camera views">
-        <span>PRACTICE</span>
-        <button id="btn-side-run" title="Bank into a side-scrolling sky route">SIDE FLIGHT</button>
-        <button id="btn-chase-run" title="Follow the Kestrel in third person">CHASE</button>
-        <button id="btn-cockpit-run" title="Dive into the pilot’s seat">COCKPIT</button>
       </div>
       <div class="title-foot">
         <button id="btn-fullscreen-title" class="link-btn">Fullscreen</button>
@@ -359,6 +352,14 @@
         <label class="chk"><input id="opt-shake" type="checkbox" /> Screen Shake</label>
         <label class="chk"><input id="opt-colorblind" type="checkbox" /> Colour-Blind-Safe Shot Colours</label>
       </div>
+      <h3>SOUND TEST</h3>
+      <div class="sound-test">
+        <button id="btn-sfx-prev" class="mini-btn" aria-label="Previous effect">‹</button>
+        <select id="sfx-test-list" aria-label="Sound effect"></select>
+        <button id="btn-sfx-next" class="mini-btn" aria-label="Next effect">›</button>
+        <button id="btn-sfx-play" class="mini-btn">PLAY</button>
+        <span id="sfx-test-note" class="mono-dim"></span>
+      </div>
       <h3>KEY &amp; GAMEPAD REMAPPING</h3>
       <div id="remap-list" class="remap-grid"></div>
       <div class="row-btns">
@@ -384,11 +385,33 @@
     </div>
   </div>
 
+  <!-- FLIGHT MODES CHOOSER -->
+  <div id="flight-modal" class="modal" hidden>
+    <div class="modal-card panel wide-card">
+      <div class="modal-head"><h2>FLIGHT MODES</h2><button class="close-x" data-close="flight-modal" aria-label="Close">×</button></div>
+      <div class="flight-modes">
+        <button id="btn-horizon" class="flight-mode"><strong>OCEAN TO ORBIT</strong><span>Launch from a carrier, dive under the sea or cross the city, and climb to the Helix. Campaign, free flight, time trial, endless and survival.</span><small>5 MODES ❯</small></button>
+        <button id="btn-arcade" class="flight-mode"><strong>THE VESPER RUN</strong><span>3D arcade flight: chase rings, boost and roll through a branching route, and open the Ark. Three aircraft to unlock.</span><small>3D ARCADE ❯</small></button>
+      </div>
+      <div class="flight-practice" role="group" aria-label="Practice camera views">
+        <span>PRACTICE A CAMPAIGN VIEW</span>
+        <button id="btn-side-run" title="Bank into a side-scrolling sky route">SIDE FLIGHT</button>
+        <button id="btn-chase-run" title="Follow the Kestrel in third person">CHASE</button>
+        <button id="btn-cockpit-run" title="Dive into the pilot’s seat">COCKPIT</button>
+      </div>
+    </div>
+  </div>
+
   <!-- HOW TO PLAY MODAL -->
   <div id="howto-modal" class="modal" hidden>
     <div class="modal-card panel wide-card">
       <div class="modal-head"><h2>HOW TO PLAY</h2><button class="close-x" data-close="howto-modal">×</button></div>
-      <div class="howto-grid">
+      <div class="howto-tabs" role="tablist" aria-label="How to play">
+        <button role="tab" data-howto="campaign" aria-selected="true">CAMPAIGN</button>
+        <button role="tab" data-howto="flight" aria-selected="false">FLIGHT MODES</button>
+        <button role="tab" data-howto="controls" aria-selected="false">CONTROLS</button>
+      </div>
+      <div class="howto-grid howto-pane" data-pane="campaign">
         <div class="howto-card">
           <h3>1. TWO MACHINES IN ONE</h3>
           <p>Press <strong>E</strong> (pad Y, or tap MORPH) to change shape. The <strong>Flyer</strong> is fast: rail-guns for the sky, bombs for the ground. The <strong>Prowler</strong> hugs the deck: an auto-tracking cannon shreds ground machines, shots from aircraft pass overhead, and the scroll slows. Hold <strong>Q</strong> (pad RB, or the HOLD button) to <strong>stop the scroll</strong>, and keep holding to back up a little; the HOLD meter (6 s, refills while rolling) limits it. Ground guns and anything you drive into still hurt. Changing shape gives a split second of phase-shift safety.</p>
@@ -414,15 +437,67 @@
           <h3>6. STAGES</h3>
           <p>Every region runs through three stages, and each plays differently. <strong>Transit tunnel:</strong> the scroll runs fast and form gates come quickly. <strong>Deep cavern:</strong> rocks fall where a ring appears on the floor, so leave the ring; salvage is worth double. <strong>Machine hall:</strong> packed with ground machines and salvage. <strong>Above the clouds:</strong> flight only. There is no deck, so everything is an aircraft: fighters at your height and airships below to bomb, and the flyer scoops up salvage itself. On open fluid the enemy's ground machines come as boats.</p>
         </div>
+      </div>
+      <div class="howto-grid howto-pane" data-pane="flight" hidden>
         <div class="howto-card">
-          <h3>7. CONTROLS</h3>
-          <p><strong>Ocean to Orbit</strong> starts on the carrier. Chase the gold rings to restore boost. Every third ring repairs your shield and adds a pulse. Collect green rings to rescue pilots. At the fork, fly left to submerge or right to protect the fleet. Take the cyan ring for the hidden Prism Channel. In the Helix, steer until you see a gold lock and hold fire. Center on the last ring for a precision landing.</p>
+          <h3>OCEAN TO ORBIT</h3>
+          <p>You start on the carrier. Chase the gold rings to restore boost. Every third ring repairs your shield and adds a pulse. Collect green rings to rescue pilots. At the fork, fly left to submerge or right to protect the fleet. Take the cyan ring for the hidden Prism Channel. In the Helix, steer until you see a gold lock and hold fire. Center on the last ring for a precision landing.</p>
+        </div>
+        <div class="howto-card">
+          <h3>SHIPS, MODULES &amp; REPLAYS</h3>
           <p>Rings from completed or failed missions unlock ships and modules locally. Pick a module on the Flight Deck. Race your best ghost in Time Trial, or use Free Flight to explore each sector without damage. Replays of scored flights up to 30 minutes are available on the results screen. Press View to change the camera and 1× for slow motion.</p>
-          <p>Hold <strong>B</strong> to boost while flying. Double-tap left or right or press <strong>R</strong> to barrel roll through danger. Click the left stick for boost or the right stick for a roll. In Arcade Flight, steer up and down to climb and dive. Follow the gold dot on the radar to collect rings. Line up with each orange lock and fire to open the Ark.</p>
+        </div>
+        <div class="howto-card">
+          <h3>THE VESPER RUN</h3>
+          <p>Steer up and down to climb and dive. Follow the gold dot on the radar to collect rings. Line up with each orange lock and fire to open the Ark.</p>
+          <p>Hold <strong>B</strong> to boost while flying. Double-tap left or right or press <strong>R</strong> to barrel roll through danger. Click the left stick for boost or the right stick for a roll.</p>
+        </div>
+        <div class="howto-card">
+          <h3>CAMERAS</h3>
           <p><strong>F</strong> or <strong>VIEW</strong> switches cameras for this run. Set a default in Options. Auto banks right above the clouds. Steer up and down to change altitude, left and right to move along the track. In solo play, Auto follows the ship from behind in machine halls and drops into the cockpit in tunnels. Pick <strong>Chase</strong> to follow the ship throughout the route. Watch the radar for threats behind you. Bosses return to overhead.</p>
-          <p><strong>Keyboard:</strong> WASD/Arrows move · Space/Z Gun · J/X/Shift Bomb · K/C Special · E/V/L Morph · Q/Ctrl Hold scroll · P Photo · Esc Pause.<br/>
-          <strong>Gamepad:</strong> Stick/D-Pad move · A Gun · X Bomb · B/LB Special · Y Morph · RB Hold scroll (with rumble).<br/>
-          <strong>Phone Touch:</strong> Drag anywhere (craft sits above thumb) · Auto-gun ON · Tap PROWL/FLY, HOLD, BOMB, PULSE.</p>
+        </div>
+      </div>
+      <div class="howto-grid howto-pane" data-pane="controls" hidden>
+        <div class="howto-card howto-wide">
+          <h3>KEYBOARD</h3>
+          <dl class="howto-keys">
+            <dt>WASD / Arrows</dt><dd>Move</dd>
+            <dt>Space / Z</dt><dd>Gun</dd>
+            <dt>J / X / Shift</dt><dd>Bomb</dd>
+            <dt>K / C</dt><dd>Special (Tempest Pulse)</dd>
+            <dt>E / V / L</dt><dd>Morph between Flyer and Prowler</dd>
+            <dt>Q / Ctrl</dt><dd>Hold the scroll (Prowler)</dd>
+            <dt>B</dt><dd>Boost</dd>
+            <dt>R, or double-tap left / right</dt><dd>Barrel roll</dd>
+            <dt>F</dt><dd>Change camera</dd>
+            <dt>P</dt><dd>Photo mode</dd>
+            <dt>Esc</dt><dd>Pause, or close the open menu</dd>
+          </dl>
+        </div>
+        <div class="howto-card">
+          <h3>GAMEPAD</h3>
+          <dl class="howto-keys">
+            <dt>Stick / D-Pad</dt><dd>Move</dd>
+            <dt>A</dt><dd>Gun</dd>
+            <dt>X</dt><dd>Bomb</dd>
+            <dt>B / LB</dt><dd>Special</dd>
+            <dt>Y</dt><dd>Morph</dd>
+            <dt>RB</dt><dd>Hold the scroll (with rumble)</dd>
+            <dt>Left stick click</dt><dd>Boost</dd>
+            <dt>Right stick click</dt><dd>Barrel roll</dd>
+          </dl>
+        </div>
+        <div class="howto-card">
+          <h3>PHONE TOUCH</h3>
+          <dl class="howto-keys">
+            <dt>Drag anywhere</dt><dd>Steer (the craft sits above your thumb)</dd>
+            <dt>Gun</dt><dd>Fires by itself</dd>
+            <dt>PROWL / FLY</dt><dd>Morph</dd>
+            <dt>HOLD</dt><dd>Hold the scroll</dd>
+            <dt>BOMB, PULSE</dt><dd>Bomb and Special</dd>
+            <dt>BOOST, ROLL</dt><dd>Boost and barrel roll</dd>
+          </dl>
+          <p>Keys can be changed in Options.</p>
         </div>
       </div>
     </div>
@@ -514,6 +589,6 @@
   <!-- ?test=1 SELF-TEST OVERLAY -->
   <pre id="selftest-out" class="selftest-out" hidden></pre>
 
-  <script type="module" src="./js/main.js?v=17"></script>
+  <script type="module" src="./js/main.js?v=18"></script>
 </body>
 </html>
