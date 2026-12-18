@@ -92,7 +92,9 @@ try {
   });
   assert.deepEqual(arrival, {
     stages: ['Shaping the valley…', 'Growing the forest…', 'Gathering the herd…', 'Lighting the valley…'],
-    hidden: true, interactive: true, complete: true,
+    hidden: true,
+    interactive: true,
+    complete: true,
   });
   console.log('Opening milestones and input handoff passed.');
   const surfaces = () =>
@@ -267,13 +269,38 @@ try {
   // A paused simulation must still clear foreground foliage when changing subjects.
   await page.waitForFunction(() => window.__dinos.flora.viewClear.value.w >= 0.23);
   await jump(135);
+  // A returning juvenile uses the same pigment, profile, growing horns
+  // and frill. A migrated animal must vanish from the live sighting links.
+  const portrait = () =>
+    page.evaluate(() => {
+      const m = window.__dinos;
+      return m.dinos
+        .filter((d) => d.generation === 2)
+        .map((d) => ({
+          name: d.displayName,
+          mark: d.skinU.uMark.value.toArray(),
+          pace: d.mind.pace,
+          trait: d.mind.trait,
+          shape: d.skinMesh.morphTargetInfluences[0],
+          respiration: d.feet.rate,
+        }));
+    });
   const saved = await status();
+  const features = await portrait();
+  assert.equal(new Set(features.map((d) => d.mark.join(','))).size, 3);
+  assert.equal(new Set(features.map((d) => d.pace)).size, 3);
+  assert.ok(features.every((d) => d.shape > 0.1 && d.shape < 1));
   assert.equal(saved.count, 12);
   assert.equal(saved.young[0][0], 'Pip');
   await page.evaluate(() => window.__dinos.family.save());
   await page.reload();
   await ready();
   assert.deepEqual((await status()).young, saved.young);
+  assert.deepEqual(await portrait(), features);
+  await page.evaluate(() => {
+    const m = window.__dinos;
+    m.guide.signal('visitor', 'Hazel is nearby', m.mother, 3);
+  });
   await jump(456);
   const stats = await page.evaluate(() => {
     const m = window.__dinos;
@@ -300,9 +327,23 @@ try {
   assert.ok(stats.minHeight > -0.04);
   assert.equal(stats.peak, 12);
   assert.equal((await status()).gen, 2);
+  const adults = await portrait();
+  assert.ok(adults.every((d, i) => d.shape === 0 && d.respiration < features[i].respiration));
+  assert.ok(
+    await page.evaluate(() => {
+      const m = window.__dinos,
+        j = m.guide.journal;
+      return j.recent.every((e) => e.target === j.subject || m.dinos.includes(e.target));
+    }),
+  );
   await page.reload();
   await ready();
   assert.equal((await status()).parent, 'Pip');
+  const returned = await portrait();
+  for (const [i, d] of returned.entries()) assert.ok(Math.abs(adults[i].respiration - d.respiration) < 1e-5);
+  const identity = ({ name, mark, pace, trait }) => [name, mark, pace, trait];
+  assert.deepEqual(returned.map(identity), features.map(identity));
+  console.log('Individual markings, growth and returning adults passed.');
   await jump(12);
   const next = await status();
   assert.equal(next.young[0][0], 'Juniper');
@@ -872,8 +913,13 @@ try {
     const link = document.querySelector('#fatal a');
     const params = new URL(link.href).searchParams;
     return [
-      document.activeElement === link, document.querySelector('#ui').inert, params.get('quality'),
-      params.get('skins'), params.get('seed'), params.get('hatch'), params.has('paused'),
+      document.activeElement === link,
+      document.querySelector('#ui').inert,
+      params.get('quality'),
+      params.get('skins'),
+      params.get('seed'),
+      params.get('hatch'),
+      params.has('paused'),
     ];
   });
   assert.deepEqual(recovery, [true, true, 'low', '1024', '91', '12', true]);

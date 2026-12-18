@@ -22,13 +22,33 @@ export const pigment = `
   float jtFace = smoothstep(-9.,-3.,jtSocket.z);
   float jtDisplay=0., jtKeratin=0.;
   float jtSpeck=jtNoise(vLocal*vec3(17.,37.,26.));
+  // Individual pigment lives below mud, seasonal colour and snow.
+  // Sharing the same uniforms across quality levels keeps it attached when
+  // a lightweight mesh is replaced by the full-detail one.
+  diffuseColor.rgb*=uMark.y*(vec3(1.)+vec3(.14,.035,-.135)*uMark.x);
   if(uKind==2){
     // Bony shield with an ivory scalloped edge and narrow radial ridges.
-    float shield=smoothstep(1.51,1.96,vLocal.y)*(1.-smoothstep(3.77,4.11,vLocal.z));
+    float shield=smoothstep(3.12,3.25,vLocal.z)*smoothstep(1.51,1.96,vLocal.y)*(1.-smoothstep(3.77,4.11,vLocal.z));
     jtDisplay=shield;
     float ray=atan(vLocal.x,vLocal.y-1.57);
     float channel=sin(ray*32.+jtSpeck*1.45)*.5+.5;
     diffuseColor.rgb*=1.+shield*(channel-.5)*.23;
+    // A broad arc of dark rust, broken up by the radial grooves. Restrict
+    // the dye to the pigmented face of the shield and leave its rim ivory.
+    float dye=smoothstep(.035,.153,diffuseColor.r-diffuseColor.g)*shield;
+    float arc=length(vec2(vLocal.x,(vLocal.y-1.72)*.86));
+    float uneven=.026*sin(ray*11.+uMark.z)+.047*(jtSpeck-.5);
+    float edge=arc-.51-.22*uMark.w+uneven;
+    float band=1.-smoothstep(.015,.063+.043*uMark.w,abs(edge));
+    float gap=smoothstep(.14,.74,cos(ray*(10.+uMark.w*5.5)+sin(uMark.z)*1.7)+.72*jtSpeck);
+    float freckle=1.-smoothstep(.014,.049,abs(edge+.115));
+    vec3 lacquer=mix(vec3(.65,.52,.48),vec3(1.09,1.23,.78),uMark.x*.5+.5);
+    vec3 crest=diffuseColor.rgb*lacquer*(1.-band*(.48-.26*gap));
+    crest+=vec3(.189,.119,.045)*gap*freckle*(.58+.7*jtSpeck);
+    diffuseColor.rgb=mix(diffuseColor.rgb,crest,dye);
+    float back=smoothstep(.86,1.78,vLocal.y)*(1.-smoothstep(1.83,2.81,vLocal.z));
+    float saddle=smoothstep(.49,.93,sin(vLocal.z*6.2+uMark.z+.87*sin(vLocal.y*5.)+jtSpeck*1.61));
+    diffuseColor.rgb*=1.-back*(.065+.19*uMark.w)*saddle;
     // Horn sheaths, growing out of the paler boss.
     float brow=smoothstep(1.69,1.85,vLocal.y)*smoothstep(4.12,4.36,vLocal.z)*smoothstep(.06,.18,abs(vLocal.x));
     float nose=smoothstep(1.17,1.32,vLocal.y)*smoothstep(4.57,4.72,vLocal.z)*(1.-smoothstep(.1,.19,abs(vLocal.x)));
@@ -41,9 +61,28 @@ export const pigment = `
   }else if(uKind==3){
     jtDisplay=smoothstep(1.35,1.91,vLocal.y)*(1.-smoothstep(2.19,2.63,vLocal.z));
     jtKeratin=smoothstep(3.02,3.15,vLocal.z);
+    // Vascular streaks following the long axis of each plate.
+    float fin=smoothstep(.03,.127,diffuseColor.r-diffuseColor.g)*jtDisplay;
+    float stria=sin(vLocal.z*45.+vLocal.y*14.+jtSpeck*1.6+uMark.z);
+    float ridges=smoothstep(.45,1.,stria)*.18;
+    float ember=smoothstep(.3,1.,sin(vLocal.z*4.+uMark.z));
+    vec3 plate=mix(vec3(.65,.43,.49),vec3(1.08,.96,.64),uMark.x*.5+.5);
+    diffuseColor.rgb*=mix(vec3(1.),plate*(1.0-ridges+.13*ember),fin);
   }else if(uKind==5){
     jtDisplay=max(smoothstep(.11,.46,jtSideP.x),smoothstep(.63,.78,vLocal.y));
     jtKeratin=smoothstep(1.24,1.49,vLocal.z);
+    // The same broad bars stretch with the wing even in a steep bank.
+    float wing=smoothstep(.12,.42,jtSideP.x);
+    float span=jtSideP.x+.068*vLocal.z+.025*(jtSpeck-.5);
+    float farTip=smoothstep(2.24,2.92,span);
+    float bar=1.-smoothstep(.027,.12,abs(span-1.60-uMark.w*.51));
+    float pale=1.-smoothstep(.044,.097,abs(span-1.12-uMark.w*.58));
+    vec3 leather=mix(vec3(.64,.87,1.06),vec3(1.01,.92,.73),uMark.x*.5+.5);
+    vec3 membrane=diffuseColor.rgb*leather*(1.-.66*farTip-.29*bar);
+    membrane+=vec3(.156,.123,.092)*pale*(.39+.5*uMark.w);
+    diffuseColor.rgb=mix(diffuseColor.rgb,membrane,wing);
+    float top=smoothstep(.64,.75,vLocal.y)*(1.-smoothstep(.81,1.23,vLocal.z));
+    diffuseColor.rgb*=mix(vec3(1.),leather,top*(1.-wing));
   }
   // A dark canthus, warm brow and a broken cheek stripe running back into
   // the neck. Preserve the baked eye recess and soften the raised scales.

@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, Sphere, Vector3 } from 'three';
+import { prepareCalf } from './growth.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { capLoaderTextures } from './skincap.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -32,6 +33,8 @@ export function bindSkin(mesh, payload) {
     g.userData.jtSkin=params;
     const far=new BufferGeometry();
     far.attributes=g.attributes;
+    far.morphAttributes=g.morphAttributes;
+    far.morphTargetsRelative=true;
     far.userData=g.userData;
     far.setIndex(new BufferAttribute(n<65536?new Uint16Array(indices):indices,1));
     levels.set(g,{full:g,far});
@@ -60,6 +63,7 @@ async function sharpen(mod,id) {
   let src;
   master.scene.traverse(o=>{ if(o.isSkinnedMesh && /_skin/.test(o.material?.name)) src=o; });
   if(!src || !bindSkin(src,cache)) return false;
+  if(id==='triceratops') prepareCalf(src);
   const template=mod.assets[id].gltf.scene;
   let baseMesh;
   template.traverse(o=>{ if(o.isSkinnedMesh && /_skin/.test(o.material?.name)) baseMesh=o; });

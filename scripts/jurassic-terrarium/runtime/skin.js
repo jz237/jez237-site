@@ -297,6 +297,7 @@ export function skinUniforms(info, id) {
     uSocket: { value: new Vector4().fromArray(face.eye) },
     uNare: { value: new Vector4().fromArray(face.nare) },
     uKind: { value: face.type },
+    uMark: { value: new Vector4(0, 1, 0, 0) },
     uScales: { value: new Vector4(sc.f, sc.kf, sc.k, sc.frill) },
     uScaleH: { value: NO_SCALES ? 0 : sc.h }, // relief height in metres, before the model's scale (set per animal)
     uMudLine: { value: 0 }, // metres above the feet (model space)
@@ -348,7 +349,6 @@ attribute float aNeck;
 attribute float aNos;
 attribute vec3 aBind;
 attribute vec4 aSoft;
-uniform vec4 uColour;
 uniform vec3 uJig[3];
 uniform float uBreath;
 uniform float uBelly;
@@ -399,20 +399,6 @@ varying vec3 vLocal;`)
     float wSide = aBind.x < 0.0 ? uFlapW.x : uFlapW.y;
     float bil = aThin * sf * (1.0 - sf * 0.45);
     jd.y += bil * (-wSide * 0.022 * uSpan / 3.0 + sin(uTime * 13.0 + aBind.z * 6.0 + aBind.x * 2.0) * 0.012);` : ''}
-    // Local coordinates in metres from the Triceratops rig. Shorten the
-    // horn sheath progressively from its boss. Leave the eye sockets and beak
-    // seated while the leading edge of the young frill grows up and out.
-    if (uColour.w > 0.0001 && aBind.z > 3.12) {
-      float x = abs(aBind.x);
-      vec3 base = vec3(.19 * sign(aBind.x), 1.69, 4.13);
-      vec3 horn = aBind - base;
-      float brow = smoothstep(4.1, 4.29, aBind.z) * smoothstep(1.65, 1.78, aBind.y) * smoothstep(.05, .15, x);
-      jd -= horn * (uColour.w * brow) * vec3(.62,.59,.78);
-      float nose = smoothstep(4.59,4.77,aBind.z) * smoothstep(1.30,1.42,aBind.y) * (1.0-smoothstep(.10,.18,x));
-      jd -= (aBind - vec3(0.0,1.30,4.70)) * nose * uColour.w * .53;
-      float crest = smoothstep(1.68,2.52,aBind.y) * (1.0-smoothstep(3.87,4.14,aBind.z));
-      jd += vec3(-aBind.x*.17,-.38,.17) * uColour.w * crest;
-    }
     transformed += jd * uInvUnit;
   }`);
     sh.fragmentShader = sh.fragmentShader
@@ -420,6 +406,7 @@ varying vec3 vLocal;`)
 uniform vec4 uSocket;
 uniform vec4 uNare;
 uniform int uKind;
+uniform vec4 uMark;
 uniform float uFlare;
 uniform float uStorm;
 uniform vec3 uSkyColor;
@@ -501,11 +488,11 @@ float jtNoise(vec3 p) {
     diffuseColor.rgb = mix(diffuseColor.rgb, dusty, uColour.y);
     if (uColour.z > 0.01) {
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.17,1.12,1.02) + vec3(.035,.022,.014), uColour.z);
-      float bl = jtNoise(vLocal * 2.0 + 7.3) * 0.65 + jtNoise(vLocal * 5.5) * 0.35;
+      float bl = jtNoise(vLocal * 2.0 + 7.3 + uMark.z) * 0.65 + jtNoise(vLocal * 5.5 - uMark.z) * 0.35;
       float dark = smoothstep(0.48, 0.58, bl);
       // pale dapples and broken bands across the back, as on a young animal hiding in dappled shade
-      float band = smoothstep(0.55, 0.85, sin(vLocal.z * 5.0 + jtNoise(vLocal * 3.0) * 3.0)) * smoothstep(-0.1, 0.5, jtUpF0);
-      float pale = max(smoothstep(0.4, 0.28, bl) * smoothstep(0.5, 0.68, jtNoise(vLocal * 8.0 + 2.1)), band * 0.8);
+      float band = smoothstep(0.55, 0.85, sin(vLocal.z * 5.0 + uMark.z + jtNoise(vLocal * 3.0) * 3.0)) * smoothstep(-0.1, 0.5, jtUpF0);
+      float pale = max((1. - smoothstep(0.28, 0.4, bl)) * smoothstep(0.5, 0.68, jtNoise(vLocal * 8.0 + 2.1)), band * 0.8);
       diffuseColor.rgb *= mix(vec3(1.0), (1.0 - 0.6 * dark) * (1.0 + vec3(0.7, 0.6, 0.45) * pale), uColour.z);
     }
   }

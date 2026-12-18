@@ -1,3 +1,4 @@
+import { calfProfile } from './individual.js';
 import { settle } from './rest.js';
 // Small, local decisions for the residents. A memory is a place and a time, not
 // a live pointer to another animal. A predator can lose a trail, and a feeding
@@ -64,13 +65,7 @@ export class Ecology {
     let h = 31;
     for (const c of d.identity) h = (Math.imul(h, 33) + c.charCodeAt(0)) >>> 0;
     const f = (i) => ((h >>> i) & 255) / 255;
-    const [trait, bold, curious, social, pace] = profiles[d.displayName] || [
-      ['Playful', 'Curious', 'Cautious'][h % 3],
-      0.32 + 0.45 * f(7),
-      0.43 + 0.56 * f(16),
-      0.62 + 0.31 * f(0),
-      0.94 + 0.14 * f(4),
-    ];
+    const [trait, bold, curious, social, pace] = profiles[d.displayName] || calfProfile(d);
     const saved = this.mod.family?.savedNeeds?.[d.identity];
     const recall = (i, fallback) => (Array.isArray(saved) && Number.isFinite(saved[i]) ? range(saved[i] / 100) : fallback);
     d.full = recall(0, d.sp.predator ? 0.32 : d.parent ? 0.54 : 0.31 + 0.33 * f(1));

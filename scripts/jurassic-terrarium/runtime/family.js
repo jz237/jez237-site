@@ -1,6 +1,7 @@
 // A bounded Triceratops family. Time advances while the terrarium is running.
 // Only the clutch clock, ancestry and the animals' own needs are saved locally.
 import { MathUtils } from 'three';
+import { markings } from './individual.js';
 
 const KEY = 'jez237.jurassic.family.v1';
 function readFamily() {
@@ -81,9 +82,8 @@ export class Family {
     d.identity = 'triceratops-' + g + '-' + i;
     d.displayName = label(g, i);
     d.parentName = g > 1 ? label(g - 1, 0) : null;
-    // Hatchlings inherit the family's warm/cool frill tint, with sibling variation.
-    const hue = Math.sin((g - 1) * 2.71) * 0.009 + (i - 1) * 0.008;
-    for (const skin of d.skins) skin.color.offsetHSL(hue, 0, (i - 1) * 0.022);
+    d.cohort = i;
+    markings(d, i, g);
   }
 
   save() {
@@ -135,7 +135,6 @@ export class Family {
     this.young.push(d);
     d.bornAt = this.nest.eggs[i].at;
     d.followSide = [-0.84, 0.78, -0.35][i];
-    d.cohort = i;
     d.birth = {
       k: d.k,
       length: d.length,
@@ -174,6 +173,7 @@ export class Family {
       b.snout ??= d.snout / (k * d.grow);
       d.snout = b.snout * k * d.grow;
     }
+    d.feet.rate = 1 / Math.max(0.6, Math.sqrt(d.feet.bindH * d.model.scale.x / d.feet.birthScale) * 2.2);
     d.feet.weight = clamp(Math.sqrt((d.length * d.grow) / 1.5), 0.35, 1.7);
     d.flex.opts.young = scale < 0.57;
     d._age = age;
@@ -232,6 +232,10 @@ export class Family {
         if (o.prey === d) o.prey = null;
       }
     }
+    m.guide.journal.retire(this.adults);
+    m.ecology.leaders.delete('triceratops');
+    if (this.adults.includes(m.touch.hov)) m.touch.hov = null;
+    if (this.adults.includes(m.touch.hold?.d)) m.touch.hold = null;
     this.departing = null;
     this.history.push(m.mother.displayName);
     if (this.history.length > 3) this.history.shift();

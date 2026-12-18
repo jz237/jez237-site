@@ -23,7 +23,10 @@ const _ka = new Vector3(), _kb = new Vector3(), _kc = new Vector3(), _kd = new V
 const _tv = new Vector3(), _tq1 = new Quaternion(), _tq2 = new Quaternion();
 // Close-up dressing shared by walkers and flyers: the skin shader (light through thin skin, mud, creases,
 // sheen, nostrils) and the eyes (lids, saccades), each with its own uniforms on its own material copies
-function dress(owner) {
+import { prepareCalf } from './growth.js';
+import { markings } from './individual.js';
+
+function dress(owner, index) {
   owner.model.traverse((o) => {
     if (!o.isSkinnedMesh || !/_skin/.test(o.material?.name || '') || !o.geometry.userData.jtSkin) return;
     if (!o.material.userData.jtOwn) (o.material = o.material.clone()), (o.material.userData.jtOwn = true);
@@ -31,6 +34,7 @@ function dress(owner) {
     o.material.normalScale.multiplyScalar(.72);
     // Keep the first frame and the flyers in the same world units as the walkers.
     owner.skinU.uScaleH.value *= owner.model.scale.x;
+    if(Number.isInteger(index)) markings(owner,index);
     owner.skinMesh = o;
     skinShader(o.material, owner.skinU, owner.mod.ctx.uniforms, { membrane: !!owner.sp.flyer });
     owner.lidColour = o.geometry.userData.jtLid || (o.geometry.userData.jtLid = averageColour(o.material.map));
@@ -258,7 +262,7 @@ class Dino {
     });
     for (const m of this.skins) m.userData.jtOwn = true;
     for (const m of this.eyes || []) m.userData.jtOwn = true;
-    dress(this);
+    dress(this,idx);
     // the T. rex: saliva strung between its teeth when it roars
     this.model.traverse((o) => {
       const pairs = o.isSkinnedMesh && o.geometry.userData.jtStrands;
@@ -624,6 +628,7 @@ class Dino {
         this._age = (this._age || 0) + dt;
         const male = this._male ??= rand() < 0.5;
         const young = this.parent ? 1 - MathUtils.smoothstep(this.k,.22,1) : 0;
+        if (this.skinMesh.morphTargetInfluences) this.skinMesh.morphTargetInfluences[0]=young;
         U.uColour.value.set((le.spring || 0) * (male ? 1 : .65) * (1-young), (le.winter || 0) * .85,
           young, this.sp.id === 'triceratops' ? young : 0);
       }
@@ -2206,7 +2211,7 @@ class Flyer {
         o.frustumCulled = false;
       }
     });
-    dress(this);
+    dress(this,idx);
     this.mixer = new AnimationMixer(this.model);
     this.actions = {};
     for (const clip of gltf.animations) this.actions[clip.name] = this.mixer.clipAction(clip);
@@ -2770,6 +2775,7 @@ class Dinosaurs {
           if (!o.isSkinnedMesh) return;
           if (/_skin/.test(o.material?.name || '')) {
             if (!bindSkin(o,skin)) prepareSkinGeometry(o,sp.id);
+            if (sp.id==='triceratops') prepareCalf(o);
           }
           else if (sp.id === 'trex' && /_tooth/.test(o.material?.name || '')) prepareTeeth(o);
           else if (/_eye$/.test(o.material?.name || '')) prepareEyeGeometry(o);

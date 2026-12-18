@@ -86,11 +86,18 @@ export class Journal {
   visit(entry) {
     if (!entry) return;
     this.hide();
-    const animal = entry.target === this.subject || this.mod.dinos.includes(entry.target) ? entry.target : this.mod.mother;
-    if (animal) {
+    const animal = entry.target;
+    if (animal && (animal === this.subject || this.mod.dinos.includes(animal))) {
       this.guide.select(animal);
       this.guide.details.focus({ preventScroll: true });
     }
+  }
+
+  retire(departing) {
+    // An old sighting must never send the visitor to another individual.
+    if (departing.includes(this.current?.target)) this.hide();
+    this.recent = this.recent.filter((event) => !departing.includes(event.target));
+    this.renderList();
   }
 
   signal(kind, label, target, priority = 1) {
@@ -100,14 +107,7 @@ export class Journal {
     this.last.set(kind, t);
     const entry = { kind, label, target, t, priority };
     this.recent = [entry, ...this.recent.filter((e) => e.kind !== kind)].slice(0, 4);
-    this.list.replaceChildren();
-    for (const item of this.recent) {
-      const button = document.createElement('button');
-      button.textContent = item.label;
-      button.title = 'Follow ' + item.target.displayName;
-      button.addEventListener('click', () => this.visit(item));
-      this.list.append(button);
-    }
+    this.renderList();
     if (
       !this.unmuted ||
       this.guide.follow === target ||
@@ -123,6 +123,18 @@ export class Journal {
     this.current = entry;
     this.expire = t + (priority >= 3 ? 11 : 7.5);
     this.quietUntil = t + (priority >= 2 ? 21 : 28);
+  }
+
+  renderList() {
+    this.list.replaceChildren();
+    for (const item of this.recent) {
+      const button = document.createElement('button');
+      button.textContent = item.label;
+      button.title = 'Follow ' + item.target.displayName;
+      button.addEventListener('click', () => this.visit(item));
+      this.list.append(button);
+    }
+    if (!this.recent.length) this.list.textContent = 'Sightings will appear here as you watch.';
   }
 
   status() {
