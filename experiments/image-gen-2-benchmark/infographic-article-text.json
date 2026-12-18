@@ -23508,5 +23508,49 @@
     ]
    }
   ]
+ },
+ "2026-12-17-factual-infographic-factual-infographic-primary-aldosteroni": {
+  "dek": "Primary aldosteronism is excess aldosterone production from one or both adrenal glands. Sodium and water retention increase blood volume and raise blood pressure.",
+  "glance": [
+   [
+    "Hormone",
+    "Aldosterone"
+   ],
+   [
+    "Main effect",
+    "Sodium and water retention raise blood pressure"
+   ],
+   [
+    "Potassium",
+    "May be low in more severe forms"
+   ],
+   [
+    "Screening",
+    "Aldosterone, renin and their ratio"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "From adrenal hormone to blood pressure",
+    "body": [
+     "Aldosterone is produced in the zona glomerulosa of the adrenal cortex. It acts on distal tubules and collecting ducts to conserve sodium and secrete potassium. Sodium and water retention expand blood volume and raise blood pressure. Low potassium occurs in more severe forms, not in every case.",
+     "In primary aldosteronism, hormone production is at least partly independent of normal renin-angiotensin regulation, and renin is suppressed. A benign adenoma in one gland or hyperplasia of both glands may be responsible."
+    ],
+    "sources": [
+     "ES",
+     "NHS"
+    ]
+   },
+   {
+    "heading": "Testing and treatment choices",
+    "body": [
+     "Screening measures aldosterone and renin and their ratio. Potassium helps interpretation. Medications and low potassium can affect results, so testing requires clinical interpretation rather than a universal cutoff. CT and usually adrenal venous sampling help distinguish one-sided from bilateral hormone production when surgery is considered.",
+     "Selected surgical candidates with lateralizing disease may undergo unilateral adrenalectomy. Mineralocorticoid receptor antagonists are used for bilateral disease and for people not pursuing surgery. Follow-up monitors potassium, kidney function, renin and blood pressure. Compared with primary hypertension, this condition carries higher health risks. Targeted treatment aims to improve blood pressure and reduce adverse cardiovascular events. Treatment is individualized, not a self-treatment plan."
+    ],
+    "sources": [
+     "ES"
+    ]
+   }
+  ]
  }
 }

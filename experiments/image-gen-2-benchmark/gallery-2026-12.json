@@ -267,6 +267,108 @@
     }
   },
   {
+    "id": "2026-12-17-factual-infographic-factual-infographic-primary-aldosteroni",
+    "title": "Factual infographic: Primary Aldosteronism, Adrenal Hormone and Blood Pressure",
+    "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed endocrine mechanism and clinical context; archive_slot=2026-12-17T23:20; concept=primary-aldosteronism-adrenal-kidney-sodium-retention; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, artwork-led medical infographic titled \"PRIMARY ALDOSTERONISM\" with subtitle \"When adrenal aldosterone drives high blood pressure\". Use refined contemporary anatomical gouache and precise technical ink, luminous ivory background, deep plum adrenal cortex, warm amber hormone trails and teal renal tubules. No boxed grid, no detached dashboard cards. A large beautifully modeled adrenal cortex cutaway sweeps diagonally into an enlarged renal tubule study; flowing arrows guide the eye through sodium retention, water retention and expanded blood volume to an elegant blood-pressure motif. Maintain anatomical credibility; mark the renal close-up \"Schematic, not to scale\". Detailed tissue shading and delicate leader lines, no invented molecular structures. Integrate the following exact explanatory copy in readable, generous typography around the dominant illustrations, with varying scale and open margins:\n\"Excess aldosterone from one or both adrenal glands escapes normal renin-angiotensin regulation. Renin is suppressed.\"\n\"Adrenal cortex: zona glomerulosa produces aldosterone.\"\n\"At distal tubules and collecting ducts: sodium is conserved and potassium is secreted.\"\n\"Sodium + water retention → expanded blood volume → higher blood pressure.\"\n\"Low potassium can occur in more severe forms. Normal potassium does not exclude the condition.\"\nA branching adrenal study labeled \"Possible patterns\" shows \"Benign adenoma in one gland\" versus \"Hyperplasia of both glands\"; do not imply every case has a visible lump.\nAn organically curving diagnostic pathway reads \"Screening: aldosterone + renin and their ratio\", \"Potassium helps interpretation\", and \"Medicines and low potassium can affect results. Interpretation is clinical, not a universal cutoff.\"\nA lower flowing treatment pathway reads \"Considering surgery? CT and usually adrenal venous sampling help locate hormone production.\" Then branch to \"Selected one-sided disease: unilateral adrenalectomy\" and \"Bilateral disease or no surgery: mineralocorticoid receptor antagonists\". Include \"Follow-up: blood pressure, potassium, kidney function and renin.\"\nConclude with concise context: \"Higher health risks than primary hypertension. Targeted treatment aims to improve blood pressure and reduce adverse cardiovascular events.\" Footer \"General education, not diagnosis or a self-treatment plan. Care is individualized.\"\nDo not add unsupported symptoms, emergency thresholds, doses, statistics or guarantees. No bibliography, URLs, logos or watermark. Balance substantial educational text with rich anatomical art, legible words, coherent visual hierarchy, no clutter or microscopic filler.",
+    "image": "images/2026-12-17-factual-infographic-factual-infographic-primary-aldosteroni.jpg",
+    "thumb": "thumbs/2026-12-17-factual-infographic-factual-infographic-primary-aldosteroni.webp",
+    "color": "#d9c2b7",
+    "date": "2026-12-17",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "primary-aldosteronism-adrenal-kidney-sodium-retention",
+      "imageSha256": "893ee75fc5509560d19aa112fb60b9a16589b2bf031fbe575264bb463b2e6c3a",
+      "imageDHash": "a4f0921eb2b7ccdc"
+    },
+    "factualInfographic": {
+      "topic": "How primary aldosteronism increases renal sodium retention, raises blood pressure, and is evaluated and treated",
+      "description": "Artwork-led adrenal cortex and renal tubule studies explain excess aldosterone, sodium retention, blood pressure, clinical testing and treatment choices.",
+      "sourceNote": "Endocrine Society: https://www.endocrine.org/clinical-practice-guidelines/primary-aldosteronism-2 ; North West London Pathology, NHS: https://www.nwlpathology.nhs.uk/test/aldosterone/ . Verified endocrine mechanism, interpretation caveats and individualized treatment pathways.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-18T04:21:55.434625+00:00",
+        "sources": [
+          {
+            "id": "ES",
+            "publisher": "Endocrine Society",
+            "title": "Primary Aldosteronism: Clinical Practice Guideline",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.endocrine.org/clinical-practice-guidelines/primary-aldosteronism-2"
+          },
+          {
+            "id": "NHS",
+            "publisher": "North West London Pathology, NHS",
+            "title": "Aldosterone",
+            "sourceType": "government-agency",
+            "url": "https://www.nwlpathology.nhs.uk/test/aldosterone/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Primary aldosteronism is excess adrenal aldosterone production from one or both glands, at least partly independent of normal renin-angiotensin regulation; renin is suppressed.",
+            "sourceIds": [
+              "ES"
+            ]
+          },
+          {
+            "claim": "Aldosterone is produced in the zona glomerulosa of the adrenal cortex and acts on distal tubules and collecting ducts, conserving sodium and secreting potassium.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Sodium and water retention expand blood volume and raise blood pressure; low potassium occurs in more severe forms, not in every case.",
+            "sourceIds": [
+              "ES",
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Primary aldosteronism may reflect a benign adenoma in one adrenal gland or hyperplasia of both glands.",
+            "sourceIds": [
+              "NHS"
+            ]
+          },
+          {
+            "claim": "Compared with primary hypertension, primary aldosteronism carries higher health risks; targeted treatment aims to improve blood pressure and reduce adverse cardiovascular events.",
+            "sourceIds": [
+              "ES"
+            ]
+          },
+          {
+            "claim": "Screening measures aldosterone and renin and their ratio; potassium helps interpretation. Medications and low potassium can affect results, which require clinical interpretation rather than a universal cutoff.",
+            "sourceIds": [
+              "ES"
+            ]
+          },
+          {
+            "claim": "For people considering surgery, CT and usually adrenal venous sampling help distinguish one-sided from bilateral aldosterone production.",
+            "sourceIds": [
+              "ES"
+            ]
+          },
+          {
+            "claim": "Unilateral adrenalectomy is an option for selected surgical candidates with lateralizing disease; mineralocorticoid receptor antagonists are used for bilateral disease and for people not pursuing surgery.",
+            "sourceIds": [
+              "ES"
+            ]
+          },
+          {
+            "claim": "Medical treatment requires follow-up of potassium, kidney function, renin and blood pressure. Treatment is individualized, not a self-treatment plan.",
+            "sourceIds": [
+              "ES"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
+  },
+  {
     "id": "2026-12-17-factual-infographic-factual-infographic-polycystic-ovary-sy",
     "title": "Factual infographic: Polycystic Ovary Syndrome, Hormones and Ovulation",
     "tests": "factual_subtype: medical-health-infographic; factual_subtype: medical-health-infographic; source-backed variable symptoms and clinical context; archive_slot=2026-12-17T05:20; concept=polycystic-ovary-follicles-ovulation-hormonal-imbalance; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
