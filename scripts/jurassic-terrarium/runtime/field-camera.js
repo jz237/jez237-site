@@ -508,7 +508,15 @@ export class FieldCamera {
     // a small nod across the threshold can send a close-up the long
     // way round the post. Leave a little room before releasing it.
     const margin = this.atDen && this.animal === d ? 0.21 : 0;
-    return Math.abs(p.x - den.x) < den.hx * 1.39 + margin && p.z < den.mouth.z + 0.18 + margin;
+    const approaching = !this.portrait && d.state === 'walk' && p.z < d.pos.z - 0.26;
+    return Math.abs(p.x - den.x) < den.hx * 1.39 + margin && p.z < den.mouth.z + (approaching ? 1.02 : 0.18) + margin;
+  }
+
+  // A side view works on the meadow. Ease towards the entrance as the
+  // head disappears under the arch so neither post can hide the snout.
+  gateAngle(d) {
+    const front = this.mod.den.mouth.z + 0.67;
+    return clamp(1.46 + (d.pos.z - front) * 0.53, 0.63, 1.46);
   }
 
   // Steer the muzzle away from dark rocks just behind its outline. They
@@ -560,6 +568,13 @@ export class FieldCamera {
       const { head, nose, hasNose } = this.landmarksOf(d);
       score += this.obstruction(cam, head, d, moving) * 1.55;
       if (hasNose) score += this.obstruction(cam, nose, d, moving) * (this.portrait ? 0.96 : 0.55);
+      // A clear ray through the arch can still put the tail directly
+      // over the face. Read the silhouette from the head, so a turn
+      // near the threshold opens towards a three-quarter view.
+      if (this.atDen && !close && d.sp.den) {
+        const back = Math.atan2(head.x - cam.x, head.z - cam.z) - d.heading;
+        score += 14 * MathUtils.smoothstep(Math.cos(back), 0.42, 0.91) + 0.31 * this.faceCost(cam, d);
+      }
       if (this.meal?.owner === d && this.meal.blend > 0.45) score += this.obstruction(cam, this.meal.anchor, d, true);
     }
     if (close) {
@@ -660,6 +675,8 @@ export class FieldCamera {
       for (const delta of [0, 0.24, -0.24, 0.5, -0.5, 0.78, -0.78]) candidates.push(out + delta - heading);
       if (this.portrait) for (const delta of [-0.95, 0.95, -1.16, 1.16, -1.34, 1.34]) candidates.push(out + delta - heading);
     }
+    const depth = this.atDen ? MathUtils.smoothstep(this.mod.den.mouth.z - d.pos.z, 0, 0.89) : 0;
+    const gate = this.atDen && !this.portrait ? this.gateAngle(d) : Math.PI;
     const heights = this.atDen
       ? [low, 1.36, 1.56]
       : this.portrait && d.headBone
@@ -695,7 +712,11 @@ export class FieldCamera {
           }
           if (from.z < -3.15) score += 3.6;
           if (Math.abs(from.x) > 8.65) score += 1.5;
-          if (this.atDen) score += Math.abs(turn(theta, 0)) * (this.portrait ? 1.52 : 3.8) + (Math.cos(theta) < 0 ? 55 : 0);
+          if (this.atDen) {
+            const angle = Math.abs(turn(theta, 0));
+            score += angle * (this.portrait ? 1.52 : 0.78 + depth * 3.02);
+            score += Math.max(0, angle - gate) * 18 + (Math.cos(theta) < 0 ? 55 : 0);
+          }
           if (score < best) {
             best = score;
             goal = { theta: closer(theta, rig.theta), phi, radius };
@@ -797,6 +818,11 @@ export class FieldCamera {
         this.trackedSize = d.length;
       }
       if (!this.manual && !this.reduced && this.atDen !== this.atEntrance(d)) this.reframe();
+      if (this.atDen && !this.portrait && !this.manual && !this.reduced) {
+        const angle = turn(r.goal.theta, 0);
+        const gate = this.gateAngle(d);
+        r.goal.theta += clamp(clamp(angle, -gate, gate) - angle, -dt * 1.6, dt * 1.6);
+      }
       if (this.atDen && this.portrait && !this.manual && !this.reduced) {
         // Follow the safe part of the entrance as Rook rounds either
         // post. Waiting for a ray to hit the jamb leaves the lens inside

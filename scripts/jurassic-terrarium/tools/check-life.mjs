@@ -1112,6 +1112,26 @@ try {
   const allowance = await page.evaluate(checkYield);
   assert.ok(allowance.every((v) => v > 0.1 && v < 2.031), JSON.stringify(allowance));
   console.log('A calf can sidestep two adults without being pushed beyond its reach.', allowance);
+  // Standing at the entrance facing inwards used to give an uninterrupted
+  // ray to the head but show only the tail. Check the selected side view.
+  const rear = await page.evaluate(() => {
+    const m = window.__dinos,
+      f = m.guide.camera,
+      r = m.ctx.cameraRig,
+      d = m.predator;
+    m.guide.view('valley');
+    d.pos.set(m.den.x, 0, m.den.mouth.z + 0.81);
+    d.heading = Math.PI;
+    d.rest(0.1);
+    d.place(0);
+    d.root.updateMatrixWorld(true);
+    m.guide.select(d);
+    f.closeUp(false);
+    f.update(0);
+    r.update(0);
+    return Math.cos(d.heading - r.theta);
+  });
+  assert.ok(rear > -0.78, 'The tail hides the head on approach to the den');
   await page.goto(origin + '/?paused&view=valley&quality=low&hatch=12&seed=91');
   await ready();
   const visits = await page.evaluate(checkVisits);
