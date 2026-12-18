@@ -91,13 +91,14 @@ void main(){
   alpha=max(alpha,1.-smoothstep(.26,.46,vUV.y));
   alpha*=smoothstep(1.4,3.7,len)*vC.a;
   alpha*=1.-smoothstep(.61,.72,vUV.y);
-  if(alpha < .35)discard;
+  alpha*=smoothstep(-.04,.14,vUV.y);
+  if(alpha < .012) discard;
   float depth=smoothstep(.0,10.,range);
   float valley=1.-smoothstep(.2,1.91,point.y);
   vec3 col=vec3(.023,.034,.025)+(t.rgb*vec3(.91,1.09,.91)) * vC.rgb;
   col=mix(col,vec3(.30,.41,.416),.022+depth*(.18+.27*valley));
   vec3 far=beyond(normalize(v));
-  gl_FragColor=vec4(mix(col*uDay,far,smoothstep(4.5,12.,range)),1.);
+  gl_FragColor=vec4(mix(col*uDay,far,smoothstep(4.5,12.,range)),alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -161,7 +162,7 @@ function valleyRim(ctx) {
       const a0 = start + j * stride + k;
       return a[3 * a0 + 1] * (1 - t) + a[3 * (a0 + stride) + 1] * t;
     }
-    for (const k of low ? [8, 10, 12, 14, 16] : [7, 9, 10, 11, 12, 13, 14, 15, 16]) {
+    for (const k of low ? [16, 14, 12, 10, 8] : [16, 15, 14, 13, 12, 11, 10, 9, 7]) {
       const q = steps[k];
       const span = Math.hypot(...xy(0, q).map((x, i) => x - xy(1, q)[i]));
       const size = 1.8 + rand() * 1.25;
@@ -269,6 +270,8 @@ export class Horizon {
       new ShaderMaterial({
         uniforms: { ...uniforms, uTree: { value: b.nearMat.map } },
         side: DoubleSide,
+        // Draw the stands back to front with soft ends where each meets its neighbours.
+        transparent: true, depthWrite: false, forceSinglePass:true,
         fragmentShader: treeFragment,
         vertexShader: `attribute float aRange;attribute vec4 aTint;
         varying vec3 point;varying vec2 vUV; varying vec4 vC; varying float range;
@@ -277,6 +280,7 @@ export class Horizon {
       }),
     );
     forest.name = 'valley-forest';
+    forest.renderOrder = -3;
     vista.add(dome, land, forest);
     this.group = vista;
     ctx.scene.add(vista);

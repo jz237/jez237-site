@@ -36,6 +36,9 @@
 // eyeballs dart about in small, quick saccades.
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3, Vector2, Vector4, Color } from 'three';
 
+import { worldPoint } from './landmarks.js';
+import { faces, pigment, bounce } from './faces.js';
+
 const _v = new Vector3(), _n = new Vector3();
 
 // warm lights at night that only the animals feel (the cabin's hearth through its windows, the jetty
@@ -82,7 +85,7 @@ function boneOf(mesh, i) {
   return mesh.skeleton.bones[b];
 }
 
-export function prepareSkinGeometry(mesh) {
+export function prepareSkinGeometry(mesh, id) {
   const g = mesh.geometry;
   if (g.userData.jtSkin) return g.userData.jtSkin;
   const { P, N, n, perUnit } = modelSpace(mesh);
@@ -123,39 +126,19 @@ export function prepareSkinGeometry(mesh) {
     const flatK = near > 3 ? Math.min(1, Math.max(0, (flat / near - 0.45) / 0.3)) : 0;
     thin[i] = (1 - Math.min(1, Math.max(0, (th - 0.03) / 0.09))) * flatK;
   }
-  // neck weight, and the snout's nostrils (head-bone skin at the very front, facing sideways and up)
+  // Bind the breath emitters to the sculpted openings on the skull.
   const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = mesh.skeleton.bones;
-  let zMax = -1e9, zMin = 1e9;
   const head = [];
   for (let i = 0; i < n; i++) {
     let w = 0;
     for (let c = 0; c < 4; c++) if (/^neck/.test(bones[si.getComponent(i, c)]?.name || '')) w += sw.getComponent(i, c);
     neck[i] = w;
     const b = boneOf(mesh, i);
-    if (b?.name === 'head') {
-      head.push(i);
-      zMax = Math.max(zMax, P[i * 3 + 2]);
-      zMin = Math.min(zMin, P[i * 3 + 2]);
-    }
+    if (b?.name === 'head') head.push(i);
   }
-  const nostrils = [];
-  if (head.length) {
-    const front = zMax - (zMax - zMin) * 0.16;
-    for (const side of [-1, 1]) {
-      let sx = 0, sy = 0, sz = 0, cnt = 0;
-      for (const i of head) {
-        if (P[i * 3 + 2] < front) continue;
-        if (N[i * 3] * side < 0.35 || N[i * 3 + 1] < 0.1) continue;
-        sx += P[i * 3];
-        sy += P[i * 3 + 1];
-        sz += P[i * 3 + 2];
-        cnt++;
-      }
-      if (cnt > 3) nostrils.push(new Vector3(sx / cnt, sy / cnt, sz / cnt));
-    }
-  }
-  // each vertex's share of a nostril's flare (a soft disc round each nostril)
-  const headLen = zMax - zMin, nr = Math.max(0.03, headLen * 0.07), nos = new Float32Array(n);
+  const [x, y, z, radius] = faces[id].nare;
+  const nostrils = [new Vector3(-x,y,z), new Vector3(x,y,z)];
+  const nr = radius * 1.66, nos = new Float32Array(n);
   for (const c of nostrils)
     for (const i of head) {
       const d = Math.hypot(P[i * 3] - c.x, P[i * 3 + 1] - c.y, P[i * 3 + 2] - c.z);
@@ -221,7 +204,7 @@ export function prepareSkinGeometry(mesh) {
   g.setAttribute('aThin', new BufferAttribute(thin, 1));
   g.setAttribute('aNeck', new BufferAttribute(neck, 1));
   g.setAttribute('aNos', new BufferAttribute(nos, 1));
-  return (g.userData.jtSkin = { nostrils, nostrilDepth: nr * 0.3 / perUnit, nosIdx, snoutIdx, dripIdx, perUnit });
+  return (g.userData.jtSkin = { nostrils, nostrilDepth: nr * 0.16 / perUnit, nosIdx, snoutIdx, dripIdx, perUnit });
 }
 
 // the eyeballs: centre and radius of the ball each vertex belongs to (two balls, split by side)
@@ -300,16 +283,20 @@ export function averageColour(tex) {
 // k = how many cells carry a knob, frill = grooves on thin skin, h = relief height in metres
 const NO_SCALES = new URLSearchParams(location.search).get('scales') === '0'; // for comparison
 export const SCALES = {
-  trex: { f: 15, kf: 4.2, k: 0.45, frill: 0, h: 0.016 },
-  triceratops: { f: 7.5, kf: 2.6, k: 0.25, frill: 1, h: 0.02 },
-  stegosaurus: { f: 16, kf: 4, k: 0.6, frill: 1, h: 0.016 },
-  brachiosaurus: { f: 5, kf: 1.5, k: 0.35, frill: 0, h: 0.035 },
-  pteranodon: { f: 26, kf: 0, k: 0, frill: 0, h: 0.003 },
+  trex: { f: 31, kf: 10.1, k: 0.24, frill: 0, h: 0.0032 },
+  triceratops: { f: 21, kf: 6.8, k: 0.32, frill: 1, h: 0.0056 },
+  stegosaurus: { f: 28, kf: 6.2, k: 0.42, frill: 1, h: 0.0045 },
+  brachiosaurus: { f: 35, kf: 8.4, k: 0.21, frill: 0, h: 0.0027 },
+  pteranodon: { f: 49, kf: 0, k: 0, frill: 0, h: 0.0015 },
 };
 
 // per-animal uniforms for the skin shader
-export function skinUniforms(info, sc = SCALES.trex) {
+export function skinUniforms(info, id) {
+  const sc = SCALES[id], face = faces[id];
   return {
+    uSocket: { value: new Vector4().fromArray(face.eye) },
+    uNare: { value: new Vector4().fromArray(face.nare) },
+    uKind: { value: face.type },
     uScales: { value: new Vector4(sc.f, sc.kf, sc.k, sc.frill) },
     uScaleH: { value: NO_SCALES ? 0 : sc.h }, // relief height in metres, before the model's scale (set per animal)
     uMudLine: { value: 0 }, // metres above the feet (model space)
@@ -346,6 +333,8 @@ export function skinShader(mat, U, shared, { membrane = false } = {}) {
     sh.uniforms.uLightColor = shared.uLightColor;
     sh.uniforms.uNight = shared.uNight;
     sh.uniforms.uTime = shared.uTime;
+    sh.uniforms.uSkyColor = shared.uSkyColor;
+    sh.uniforms.uStorm = shared.uStorm;
     sh.uniforms.uFlash = shared.uFlash;
     sh.uniforms.uWarmPos = WARM.uWarmPos;
     sh.uniforms.uWarmCol = WARM.uWarmCol;
@@ -428,6 +417,12 @@ varying vec3 vLocal;`)
   }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
+uniform vec4 uSocket;
+uniform vec4 uNare;
+uniform int uKind;
+uniform float uFlare;
+uniform float uStorm;
+uniform vec3 uSkyColor;
 uniform vec3 uLightDir;
 uniform vec3 uLightColor;
 uniform float uNight;
@@ -480,6 +475,7 @@ float jtNoise(vec3 p) {
              mix(mix(jtHash(i + vec3(0,0,1)), jtHash(i + vec3(1,0,1)), f.x), mix(jtHash(i + vec3(0,1,1)), jtHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+  ${pigment}
   // mud up the legs and belly to the water line, ragged at its edge, darker and redder while wet
   float jtN = jtNoise(vLocal * 9.0) * 0.6 + jtNoise(vLocal * 31.0) * 0.4;
   float jtMud = uMudAmt * smoothstep(uMudLine + 0.08, uMudLine - 0.12, vLocal.y + (jtN - 0.5) * 0.35);
@@ -496,7 +492,7 @@ float jtNoise(vec3 p) {
     float jtUpF0 = dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
     // the season: a breeding flush on the thin display skin (frills, plates, crests), richer at their
     // edges; winter's dull, dusty coat; a calf's camouflage blotches and dapples
-    float disp = smoothstep(0.25, 0.75, vThin);
+    float disp = jtPass;
     float vein = jtNoise(vLocal * 6.0);
     vec3 flush = diffuseColor.rgb * vec3(1.9, 0.72, 0.42) + vec3(0.16, 0.03, 0.0) * (0.6 + 0.8 * vein);
     diffuseColor.rgb = mix(diffuseColor.rgb, flush, uColour.x * disp);
@@ -547,7 +543,8 @@ float jtNoise(vec3 p) {
   {
     // the scales: only where one is big enough on screen to see (a few pixels), sharpening in closer
     float jtPx = length(fwidth(vLocal)) * uScales.x;
-    float jtSee = 1.0 - smoothstep(0.12, 0.35, jtPx);
+    float jtSee = (1.0 - smoothstep(0.125, 0.285, jtPx)) * (1.0 - jtKeratin) * (1.0 - .66 * jtLidBand);
+    jtSee *= 1.0 - (uKind == 4 ? .61 : .18) * jtFace;
     if (jtSee > 0.01 && uScaleH > 0.0) {
       vec3 c = jtCells(vLocal * uScales.x);
       // domed scales with grooves between them
@@ -558,12 +555,12 @@ float jtNoise(vec3 p) {
         vec3 k = jtCells(vLocal * uScales.y + 11.0);
         float on = step(1.0 - uScales.z, k.z) * smoothstep(-0.2, 0.5, jtUpF);
         float knob = on * smoothstep(0.42, 0.05, k.x);
-        h = max(h, knob * 1.8);
+        h = max(h, knob * 1.26);
         crev = max(crev * (1.0 - knob), on * smoothstep(0.38, 0.46, k.x) * smoothstep(0.55, 0.46, k.x) * 0.8);
       }
       // a frill or plate: smoother, with grooves branching over it like blood vessels
-      if (uScales.w > 0.0 && vThin > 0.3) {
-        float plate = smoothstep(0.45, 0.85, vThin);
+      if (uScales.w > 0.0 && jtPass > 0.3) {
+        float plate = smoothstep(0.31, 0.72, jtPass);
         h *= 1.0 - 0.6 * plate;
         crev *= 1.0 - 0.6 * plate;
         float g = jtNoise(vLocal * 9.0 + vec3(0.0, jtNoise(vLocal * 4.0) * 2.0, 0.0));
@@ -584,9 +581,11 @@ float jtNoise(vec3 p) {
       vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
       float det = dot(sx, r1) * faceDirection;
       vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2);
-      normal = normalize(abs(det) * normal - grad);
+      // Bound the slope on silhouettes and tiny triangles.
+      grad /= max(abs(det), 1.e-10);
+      normal = normalize(normal - grad / max(1., length(grad)*1.5));
       // dirt and shadow in the crevices, the scale tops a touch paler and a little glossier
-      diffuseColor.rgb *= (1.0 - 0.32 * crev) * (1.0 + 0.08 * h * (1.0 - crev));
+      diffuseColor.rgb *= (1.0 - 0.18 * crev) * (1.0 + 0.08 * h * (1.0 - crev));
       roughnessFactor = clamp(roughnessFactor + crev * 0.12 - h * 0.05, 0.03, 1.0);
     }
   }`)
@@ -598,10 +597,11 @@ float jtNoise(vec3 p) {
     vec3 Vv = normalize(vViewPosition);
     float back = pow(clamp(dot(Vv, -Lv), 0.0, 1.0), 2.5);
     float wrap = clamp(dot(-normal, Lv), 0.0, 1.0);
-    float th = vThin${membrane ? ' * (1.0 - 0.55 * smoothstep(0.82, 0.97, abs(sin(vLocal.x * 18.0 + sin(vLocal.z * 7.0) * 2.4)))) * (1.0 - 0.35 * jtFib)' : ''};
-    vec3 blood = mix(diffuseColor.rgb, vec3(0.85, 0.2, 0.08), 0.7);
-    reflectedLight.directDiffuse += blood * uLightColor * th * (back * 0.75 + wrap * 0.25) * (1.0 - jtMud * 0.8) * (1.0 - uNight * 0.7);
+    float th = jtPass${membrane ? ' * (1.0 - 0.55 * smoothstep(0.82, 0.97, abs(sin(vLocal.x * 18.0 + sin(vLocal.z * 7.0) * 2.4)))) * (1.0 - 0.35 * jtFib)' : ''};
+    vec3 blood = mix(diffuseColor.rgb, vec3(0.52, 0.156, 0.044), 0.45);
+    reflectedLight.directDiffuse += blood * uLightColor * th * (back * 0.54 + wrap * 0.19) * (1.0 - jtMud * 0.8) * (1.0 - uNight * 0.7);
   }
+  ${bounce}
   {
     // ambient occlusion: shade from the ground close below (most on faces turned down to it), and
     // between the legs
@@ -609,7 +609,7 @@ float jtNoise(vec3 p) {
     float above = max(0.0, vJtW.y - gh);
     float down = clamp(0.5 - 0.5 * jtUpF, 0.0, 1.0);
     // (and the sky is hidden from the faces turned down: the underside is darker however high it is)
-    float ao = (1.0 - 0.85 * exp(-above / max(uAOr, 1e-3)) * (0.35 + 0.65 * down)) * (1.0 - 0.55 * vJtInner) * (1.0 - 0.35 * down * down);
+    float ao = (1.0 - 0.72 * exp(-above / max(uAOr, 1e-3)) * (0.35 + 0.65 * down)) * (1.0 - 0.55 * vJtInner) * (1.0 - 0.35 * down * down);
     reflectedLight.indirectDiffuse *= ao;
     reflectedLight.indirectSpecular *= ao;
     reflectedLight.directDiffuse *= mix(1.0, ao, 0.6);
@@ -656,10 +656,10 @@ float jtNoise(vec3 p) {
 // each species' eye: iris colours (inner, outer), pupil half-width and half-height by day (x, y) and fully
 // open in the dark (z, w), in the eye's own units (the sine of the angle from its axis)
 export const EYES = {
-  trex: { in: [1.0, 0.62, 0.12], out: [0.55, 0.26, 0.05], pupil: [0.05, 0.4, 0.26, 0.44] }, // a vertical slit
+  trex: { in: [0.96, 0.54, 0.1], out: [0.49, 0.19, 0.035], pupil: [0.21, 0.31, 0.36, 0.44] },
   triceratops: { in: [0.62, 0.52, 0.22], out: [0.24, 0.2, 0.08], pupil: [0.26, 0.11, 0.38, 0.28] }, // a goat's bar
   stegosaurus: { in: [0.82, 0.5, 0.16], out: [0.32, 0.18, 0.06], pupil: [0.17, 0.17, 0.34, 0.34] },
-  brachiosaurus: { in: [0.5, 0.48, 0.3], out: [0.2, 0.17, 0.1], pupil: [0.19, 0.19, 0.38, 0.38] },
+  brachiosaurus: { in: [0.48, 0.33, 0.14], out: [0.18, 0.105, 0.05], pupil: [0.3, 0.24, 0.42, 0.4] },
   pteranodon: { in: [0.5, 0.18, 0.06], out: [0.12, 0.05, 0.03], pupil: [0.16, 0.16, 0.32, 0.32] },
 };
 
@@ -759,7 +759,7 @@ float jeN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   totalEmissiveRadiance *= jePup * 1.5 + 0.04;
   // eyeshine: in the dark, light thrown straight back from behind the retina, out through the (wide open)
   // pupil, strongest looking right at us; a faint glow in the iris round it
-  totalEmissiveRadiance += uShine * pow(clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.0) * (jePup * 2.2 + 0.03 * (1.0 - smoothstep(jeIrisR * 0.6, jeIrisR, jeRho)));
+  totalEmissiveRadiance += uShine * pow(clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.0) * (jePup * 1.05 + 0.03 * (1.0 - smoothstep(jeIrisR * 0.6, jeIrisR, jeRho)));
   totalEmissiveRadiance *= 1.0 - jtLid;`)
       .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
@@ -775,9 +775,9 @@ float jeN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     vec3 jeUpV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
     float open = 1.0 - jtLid;
     float day = 1.0 - uNight;
-    reflectedLight.directSpecular += uLightColor * pow(max(dot(jeRf, jeSun), 0.0), 900.0) * 14.0 * open;
+    reflectedLight.directSpecular += uLightColor * pow(max(dot(jeRf, jeSun), 0.0), 740.0) * 2.8 * open;
     float win = smoothstep(0.84, 0.93, dot(jeRf, jeUpV)) * smoothstep(-0.5, 0.0, dot(jeRf, jeV - jeUpV * dot(jeV, jeUpV)));
-    reflectedLight.indirectSpecular += uSkyColor * win * 1.1 * open * (0.25 + 0.75 * day);
+    reflectedLight.indirectSpecular += uSkyColor * win * .62 * open * (0.25 + 0.75 * day);
     float tear = (1.0 - smoothstep(0.0, 0.05, abs(vEyeRel.y - jtUp + 0.03))) + (1.0 - smoothstep(0.0, 0.04, abs(vEyeRel.y - jtLo - 0.025)));
     reflectedLight.indirectSpecular += (uSkyColor * 0.45 + uLightColor * 0.25) * tear * open * (0.4 + 0.6 * day);
   }`);
@@ -856,10 +856,11 @@ export class Saliva {
 
   update(dt, roaring, camPos, scale, fwd = null) {
     this.t += dt;
-    const pos = this.geo.attributes.position.array, S = this.SEG, M = this.mesh.matrixWorld;
+    if (!roaring && !this.was) return;
+    const pos = this.geo.attributes.position.array, S = this.SEG;
     let any = false;
     this.pairs.forEach(([ui, li], s) => {
-      const st = this.state[s], a = this.mesh.getVertexPosition(ui, this._a).applyMatrix4(M), b = this.mesh.getVertexPosition(li, this._b).applyMatrix4(M);
+      const st = this.state[s], a = worldPoint(this.mesh, ui, this._a), b = worldPoint(this.mesh, li, this._b);
       const L = a.distanceTo(b);
       // a fresh set forms as each roar begins; each snaps at its own stretch (some hold at full gape)
       if (roaring && !this.was) (st.alive = true), (st.max = (0.3 + Math.random() * 0.4) * scale);

@@ -583,6 +583,10 @@ attribute vec2 aBend;
   // A branch-by-branch cutout left a dark trunk across the animal. Fade the
   // entire foreground tree from its base so the crown never floats on its own.
   if (uViewClear.w > .001) {
+    // A side branch can reach the lens from a trunk well off axis.
+    vec3 df = vFWorld - cameraPosition;
+    float len = min(length(uViewClear.xyz - cameraPosition), 2.0);
+    diffuseColor.a *= smoothstep(len * .11, len * .29, length(df));
     for(int i=0;i<2;i++){
       vec4 target=i==0?uViewClear:uHeadClear;
       if(target.w<=.001) continue;

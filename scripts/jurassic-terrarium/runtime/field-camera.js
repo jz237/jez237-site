@@ -7,7 +7,15 @@ import { Horizon } from './horizon.js';
 const turn = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const { clamp } = MathUtils;
 const closer = (a, b) => b + turn(a, b);
+const headShots = {
+  trex: [0.99, 0.41],
+  triceratops: [1.31, 0.21],
+  brachiosaurus: [0.69, 0.34],
+  stegosaurus: [0.54, 0.39],
+  pteranodon: [0.83, 0.27],
+};
 const from = new Vector3(),
+  fromBody = new Vector3(),
   to = new Vector3(),
   temp = new Vector3();
 
@@ -21,6 +29,9 @@ export class FieldCamera {
     this.caseFit = rig.fit;
     this.casePose = { ...rig.goal, target: rig.goalTarget.clone() };
     this.mode = 'case';
+    this.portrait = false;
+    this.minRadius = rig.limits.minRadius;
+    this.muzzle = new Vector3();
     this.focus = new Vector3();
     this.leaves = mod.flora.viewClear;
     this.face = mod.flora.headClear;
@@ -62,7 +73,19 @@ export class FieldCamera {
       }
       const fit = this.mode === 'case' ? this.caseFit : 1;
       rig.fit = dt && !this.reduced ? rig.fit + (fit - rig.fit) * (1 - Math.exp(-8 * dt)) : fit;
+      // The orbit rig normally eases a fixed fraction of *all* remaining
+      // travel per frame. Limit automatic corrections, especially a change
+      // of side when a second animal walks into a close-up.
+      const goal = rig.goal.theta;
+      const paced = this.animal && !this.manual && dt > 0 && !this.reduced && !mod.interact?.docu?.on;
+      if (paced) {
+        const rate = this.intro > 0 ? 3.35 : this.portrait ? 1.84 : 1.46;
+        const step = (rate * dt) / (1 - Math.exp(-7 * dt));
+        rig.goal.theta = rig.theta + clamp(turn(goal, rig.theta), -step, step);
+        this.intro = Math.max(0, this.intro - dt);
+      }
       update(dt);
+      if (paced) rig.goal.theta = closer(goal, rig.theta);
       if (this.mode !== 'case') this.keepAboveGround(camera, rig.target);
       const raised =
         this.animal && !this.manual && this.aspect < 0.9 && !mod.guide?.card?.hidden && !mod.guide?.tab && !mod.interact?.photo;
@@ -107,8 +130,7 @@ export class FieldCamera {
     const m = Math.ceil((box.max.y - lo.y) / cell) + 2;
     const l = Math.ceil((box.max.z - lo.z) / cell) + 2;
     const data = new Uint8Array(n * m * l);
-    const idx = (x, y, z) =>
-      Math.floor((x - lo.x) / cell) + n * (Math.floor((y - lo.y) / cell) + m * Math.floor((z - lo.z) / cell));
+    const idx = (x, y, z) => Math.floor((x - lo.x) / cell) + n * (Math.floor((y - lo.y) / cell) + m * Math.floor((z - lo.z) / cell));
     den.traverse((o) => {
       if (!o.isMesh) return;
       const pos = o.geometry.attributes.position;
@@ -144,6 +166,8 @@ export class FieldCamera {
   set(mode, immediate = false) {
     const r = this.rig;
     this.animal = null;
+    this.portrait = false;
+    r.limits.minRadius = this.minRadius;
     this.manual = false;
     this.mode = mode;
     this.showCase(mode === 'case');
@@ -265,6 +289,17 @@ export class FieldCamera {
 
   centre(d, out) {
     const p = d.root.position;
+    if (this.portrait && d.headBone) {
+      d.headBone.getWorldPosition(out);
+      const tip = d.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1;
+      if (this.mod.weather?.vert(d, tip, this.muzzle)) {
+        const dx = this.muzzle.x - out.x,
+          dz = this.muzzle.z - out.z;
+        this.bearing = dx * dx + dz * dz > 0.00013 ? Math.atan2(dx, dz) : d.heading;
+        out.lerp(this.muzzle, headShots[d.sp.id][1]);
+      } else this.bearing = d.heading;
+      return out;
+    }
     out.copy(p);
     if (!d.sp.flyer) {
       out.y += d.height * (d.grow ?? 1) * 0.53;
@@ -279,6 +314,11 @@ export class FieldCamera {
   radius(d) {
     const cam = this.ctx.camera;
     const half = Math.tan((cam.fov * Math.PI) / 360);
+    if (this.portrait && d.headBone) {
+      const scale = (d.k ?? 1) * (d.grow ?? 1);
+      const width = headShots[d.sp.id][0] * scale;
+      return Math.max(0.35, width * Math.max(1, 1.055 / cam.aspect));
+    }
     if (d.isNest) return Math.max(0.9, Math.min(1.45, 0.52 / cam.aspect));
     const width = d.sp.flyer ? Math.max(0.95, d.length * 2.35) : d.length * (d.grow ?? 1);
     const height = d.height * (d.grow ?? 1);
@@ -297,7 +337,27 @@ export class FieldCamera {
       d.headBone.getWorldPosition(to);
       score += this.obstruction(cam, to, d) * 1.2;
     }
+    if (this.portrait) {
+      // Reject a shot looking through the subject's own shoulder or neck.
+      fromBody.subVectors(point, cam);
+      const length2 = fromBody.lengthSq();
+      this.bodies();
+      for (const o of this.occluders) {
+        if (o.d !== d) continue;
+        temp.subVectors(o.centre, cam);
+        const f = temp.dot(fromBody) / Math.max(0.001, length2);
+        if (f < -0.12 || f > 0.81) continue;
+        if (temp.addScaledVector(fromBody, -f).lengthSq() < o.r * o.r * 0.67) score += 5;
+      }
+    }
     return score;
+  }
+
+  closeUp(on) {
+    if (!this.animal?.headBone) return;
+    this.portrait = on;
+    this.manual = false;
+    this.reframe(true);
   }
 
   reframe(first = false) {
@@ -306,10 +366,11 @@ export class FieldCamera {
     const rig = this.rig,
       distance = this.radius(d),
       p = this.centre(d, this.focus);
-    const heading = d.heading ?? 0;
+    const heading = this.portrait ? this.bearing : (d.heading ?? 0);
+    rig.limits.minRadius = this.portrait ? Math.min(this.minRadius, Math.max(0.27, distance * 0.47)) : this.minRadius;
     let best = Infinity,
       goal;
-    const low = d.isNest ? 0.84 : d.parent ? 0.92 : d.sp.flyer ? 1.51 : 1.27;
+    const low = this.portrait ? 1.37 : d.isNest ? 0.84 : d.parent ? 0.92 : d.sp.flyer ? 1.51 : 1.27;
     const offsets = [
       1.1,
       -1.1,
@@ -327,14 +388,19 @@ export class FieldCamera {
       0.3 - heading,
       -0.3 - heading,
     ];
+    const candidates = this.portrait ? [1.15, -1.15, 0.82, -0.82, 1.47, -1.47, 0.48, -0.48, 0.16, -0.16] : offsets;
     for (const phi of [low, 1.04, 0.75, 0.46, 1.54, 0.26]) {
-      for (const a of offsets) {
+      for (const a of candidates) {
         const theta = heading + a,
           h = distance * Math.sin(phi);
         from.set(p.x + h * Math.sin(theta), p.y + distance * Math.cos(phi), p.z + h * Math.cos(theta));
         let score = this.frameCost(from, d, p);
         score += Math.abs(turn(theta, rig.theta)) * (first ? 0.44 : 1.15) + Math.abs(Math.abs(turn(a, 0)) - 1.24) * 1.1;
         score += Math.abs(low - phi) * 2.1;
+        if (this.portrait) {
+          const sun = this.ctx.uniforms.uLightDir.value;
+          score -= 0.73 * (sun.x * Math.sin(theta) + sun.z * Math.cos(theta));
+        }
         if (from.z < -3.15) score += 3.6;
         if (Math.abs(from.x) > 8.65) score += 1.5;
         if (d.sp.predator && d.inDen?.()) score += Math.abs(turn(theta, 0)) * 2.5;
@@ -345,7 +411,11 @@ export class FieldCamera {
       }
       if (best < 2.7) break;
     }
-    if (goal) Object.assign(rig.goal, goal);
+    if (goal) {
+      Object.assign(rig.goal, goal);
+      if (this.portrait) this.relativeAngle = turn(goal.theta, heading);
+    }
+    this.intro = first ? 0.82 : 0;
     this.trackedSize = d.length;
     rig.goalTarget.copy(p);
     this.hold = d.parent || d.isNest ? 0.67 : first ? 1.4 : 2.4;
@@ -356,6 +426,7 @@ export class FieldCamera {
   follow(d) {
     if (!this.animal) this.returnMode = this.mode;
     this.mode = 'track';
+    this.portrait = !!(this.portrait && this.animal && this.animal.sp === d.sp && d.headBone);
     this.animal = d;
     this.manual = false;
     this.showCase(false);
@@ -400,20 +471,39 @@ export class FieldCamera {
         r.goal.radius = this.radius(d);
         this.trackedSize = d.length;
       }
-      if (d.sp.flyer) {
-        // A flyer can cross most of the frame in the orbit rig's normal easing period.
+      if (this.portrait) {
+        // Follow translation quickly enough to keep a running animal framed.
+        // Let the head turn independently within a dead band to avoid camera bob.
+        const near = r.target.distanceToSquared(this.focus) < r.goal.radius * r.goal.radius * 0.24;
+        r.target.lerp(this.focus, 1 - Math.exp(-(near ? 20 : 3) * dt));
+        if (!this.manual && !this.reduced) {
+          const drift = turn(this.bearing + this.relativeAngle, r.goal.theta);
+          const correction = drift - clamp(drift, -0.24, 0.24);
+          r.goal.theta += clamp(correction * 2.8, -1.24, 1.24) * dt;
+        }
+      } else if (d.sp.flyer) {
         r.target.lerp(this.focus, 1 - Math.exp(-13 * dt));
       }
       r.idle = 0;
       if (!this.manual && !this.reduced && (this.hold -= dt) <= 0) {
-        this.hold = 0.32;
+        this.hold = this.portrait ? 0.18 : 0.32;
         const cost = this.frameCost(this.ctx.camera.position, d, this.focus);
         this.obscured = cost >= 5 ? this.obscured + 1 : 0;
-        if (this.obscured >= 3 || (this.obscured >= 1 && cost >= 9)) this.reframe();
+        if (this.obscured >= 3 || (this.obscured >= 1 && cost >= 9)) {
+          this.reframe();
+          // More frequent short corrections are preferable to a long hold
+          // behind a sibling, but give the orbit time to reach the new angle.
+          if (this.portrait) this.hold = clamp(Math.abs(turn(r.goal.theta, r.theta)) * 0.52, 0.48, 1.85);
+        }
       }
     }
     const target = film?.on ? film.look : d ? this.focus : null;
-    const amount = target ? Math.min(1.05, Math.max(0.24, (film?.on ? film.story?.d?.length : d.length) * 0.38 || 0.4)) : 0;
+    const amount =
+      this.portrait && d && !film?.on
+        ? clamp(r.goal.radius * 0.36, 0.15, 0.56)
+        : target
+          ? Math.min(1.05, Math.max(0.24, (film?.on ? film.story?.d?.length : d.length) * 0.38 || 0.4))
+          : 0;
     this.clearance += (amount - this.clearance) * (dt && !this.reduced ? 1 - Math.exp(-6 * dt) : 1);
     // A long neck can carry the face a full canopy away from the hips.
     // Keep a second, narrower sight line clear to the moving head.

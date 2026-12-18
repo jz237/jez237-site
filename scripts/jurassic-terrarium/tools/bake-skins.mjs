@@ -24,7 +24,7 @@ for(const path of [dir,join(dir,'light')]) {
     scene.updateMatrixWorld(true);
     let skin;
     scene.traverse(o=>{ if(o.isSkinnedMesh && /_skin/.test(o.material.name)) skin=o; });
-    const params=prepareSkinGeometry(skin), geo=skin.geometry, a=geo.attributes, n=a.position.count;
+    const params=prepareSkinGeometry(skin,id), geo=skin.geometry, a=geo.attributes, n=a.position.count;
     const src=new Uint8Array(n*8);
     for(let i=0;i<n;i++) {
       for (const [name,slot] of [['aSoft',0],['aThin',4],['aNeck',5],['aNos',6]]) {

@@ -74,9 +74,8 @@ try {
   const stable = await page.evaluate(() => {
     const m = window.__dinos;
     if (m.dinos.some((d) => d.skinU.uColour.value.w !== 0 || d.skinU.uLegFlex.value.w !== 0)) return false;
-    const pose = () => m.dinos.flatMap((d) =>
-      [d.root, ...d.skinMesh.skeleton.bones].flatMap((b) => [...b.position, ...b.quaternion, ...b.scale]),
-    );
+    const pose = () =>
+      m.dinos.flatMap((d) => [d.root, ...d.skinMesh.skeleton.bones].flatMap((b) => [...b.position, ...b.quaternion, ...b.scale]));
     m.update(1 / 30);
     const solved = pose();
     for (let i = 0; i < 6; i++) m.update(0);
@@ -87,6 +86,43 @@ try {
     return resumed.every(Number.isFinite) && resumed.some((n, i) => n !== still[i]);
   });
   assert.equal(stable, true, 'clean first frame, pause and resume for every adult');
+  // Simulate several frames with no intervening draw. The close-up target,
+  // warm breath and dropped food all need the current position of the muzzle.
+  await page.evaluate(() => {
+    const m = window.__dinos;
+    m.guide.select(m.dinos.find((d) => d.sp.flyer));
+  });
+  await page.getByRole('button', { name: 'Close-up' }).click();
+  const landmarks = await page.evaluate(() => {
+    const m = window.__dinos,
+      r = m.ctx.cameraRig,
+      g = m.guide,
+      camera = m.ctx.camera;
+    let maxError = 0,
+      maxOffset = 0;
+    r.update(0);
+    for (let i = 0; i < 150; i++) {
+      m.update(1 / 30);
+      r.update(1 / 30);
+      camera.updateMatrixWorld();
+      const p = g.follow.headBone.getWorldPosition(g.follow.pos.clone()).project(camera);
+      maxOffset = Math.max(maxOffset, Math.abs(p.x), Math.abs(p.y));
+      if (i % 30 !== 29) continue;
+      for (const d of m.dinos) {
+        const mesh = d.skinMesh,
+          index = mesh.geometry.userData.jtSkin.snoutIdx;
+        const before = m.weather.vert(d, index, d.pos.clone());
+        d.root.updateMatrixWorld(true);
+        const after = mesh.getVertexPosition(index, d.pos.clone()).applyMatrix4(mesh.matrixWorld);
+        maxError = Math.max(maxError, before.distanceTo(after));
+      }
+    }
+    return { maxError, maxOffset };
+  });
+  assert.ok(landmarks.maxError < 0.0001, 'snout must agree with the rendered skeleton ' + JSON.stringify(landmarks));
+  assert.ok(landmarks.maxOffset < 0.95, 'flying subject left the frame ' + JSON.stringify(landmarks));
+  await page.getByRole('button', { name: 'Full body' }).click();
+  await page.getByRole('button', { name: 'Stop following' }).click();
   await jump(-6);
   await page.locator('.jt-jump').click();
   assert.equal((await status()).selected, 'nest');
@@ -168,7 +204,8 @@ try {
         p.kind === 'fern' &&
         p.H > 0.07 &&
         p.y > 0.05 &&
-        m.ctx.terrain.lakeMask(p.x,p.z)<.15 && !p.growth &&
+        m.ctx.terrain.lakeMask(p.x, p.z) < 0.15 &&
+        !p.growth &&
         grazer.layer.walkable(p.x, p.z) &&
         Math.hypot(p.x - r.pos.x, p.z - r.pos.z) > 3,
     );
@@ -178,9 +215,9 @@ try {
     grazer.current.time = grazer.current.getClip().duration * 0.46;
     // Place the muzzle over the patch independently of the random spawn pose.
     const v = grazer.headBone.getWorldPosition(at.clone());
-    const reach=grazer.length*grazer.grow*.108;
-    grazer.root.position.x+=patch.x-v.x-Math.sin(grazer.heading)*reach;
-    grazer.root.position.z+=patch.z-v.z-Math.cos(grazer.heading)*reach;
+    const reach = grazer.length * grazer.grow * 0.108;
+    grazer.root.position.x += patch.x - v.x - Math.sin(grazer.heading) * reach;
+    grazer.root.position.z += patch.z - v.z - Math.cos(grazer.heading) * reach;
     e.harvest(grazer);
     const cropped = patch.growth;
     if (!cropped) throw new Error('The grazer did not crop the selected plant');

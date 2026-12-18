@@ -73,6 +73,8 @@ const paths = {
   guide: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
   cameras: 'M4 6h4l1.5-2h5L16 6h4q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2 M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   feed: 'M4 20 15 9 M6 18C0 6 15 6 20 3c0 12-5 18-14 15',
+  portrait: 'M10 3a7 7 0 1 1 0 14 7 7 0 1 1 0-14M15 15l6 6M7 10h6m-3-3v6',
+  wide: 'M10 3a7 7 0 1 1 0 14 7 7 0 1 1 0-14M15 15l6 6M7 10h6',
   focus: 'M9 3H3v6m0 6v6h6m6 0h6v-6m0-6V3h-6 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   close: 'M6 6l12 12M18 6 6 18',
   next: 'm9 5 7 7-7 7',
@@ -126,7 +128,7 @@ export class Guide {
         <div class="jt-tracking" hidden>
           <div class="jt-strip">
             <button data-a="details" aria-expanded="false" aria-controls="jt-details"><strong></strong><span></span></button>
-            ${Object.entries({ next: 'Next individual', focus: 'Reframe', close: 'Stop following' })
+            ${Object.entries({ next: 'Next individual', portrait: 'Close-up', focus: 'Reframe', close: 'Stop following' })
               .map(([k, v]) => `<button title="${v}" aria-label="${v}" data-a="${k}">${icon(k)}</button>`)
               .join('')}
           </div>
@@ -162,6 +164,7 @@ export class Guide {
     this.list = el.querySelector('.jt-list');
     this.tracking = el.querySelector('.jt-tracking');
     this.card = el.querySelector('#jt-details');
+    this.magnify = el.querySelector('[data-a=portrait]');
     this.details = el.querySelector('[data-a=details]');
     this.journal = new Journal(this, host, icon, stop);
     this.cancel = el.querySelector('[data-a=cancel]');
@@ -183,6 +186,10 @@ export class Guide {
       if (a === 'close') this.release();
       if (a === 'cancel') mod.feeding?.choose(null);
       if (a === 'next') this.cycle(this.follow.sp.id);
+      if (a === 'portrait') {
+        this.camera.closeUp(!this.camera.portrait);
+        this.sync();
+      }
       if (a === 'focus') {
         this.camera.manual = false;
         this.camera.reframe(true);
@@ -223,6 +230,14 @@ export class Guide {
     if (this.entry.textContent !== label) this.entry.innerHTML = icon('enter') + label;
     for (const b of this.el.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', mode === b.dataset.view);
     this.el.classList.toggle('jt-following', !!this.follow);
+    this.magnify.hidden = !this.follow?.headBone;
+    if (!this.magnify.hidden) {
+      const close = this.camera.portrait;
+      this.magnify.title = close ? 'Full body' : 'Close-up';
+      this.magnify.setAttribute('aria-label', this.magnify.title);
+      this.magnify.classList.toggle('on', close);
+      this.magnify.innerHTML = icon(close ? 'wide' : 'portrait');
+    }
     this.cancel.hidden = !this.mod.feeding?.kind || this.tab === 'feed';
   }
 

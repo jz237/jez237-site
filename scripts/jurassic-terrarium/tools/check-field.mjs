@@ -60,6 +60,12 @@ for(const id of ['trex','triceratops','brachiosaurus','stegosaurus','pteranodon'
     MeshoptDecoder.decodeIndexBuffer(new Uint8Array(idx.buffer),meta.lod,4,data.subarray(head+meta.bytes));
     assert.ok(idx.every(i=>i<meta.n));
     assert.ok(meta.params.dripIdx.every(i=>i>=0&&i<meta.n));
+    const { nostrils, nosIdx }=meta.params;
+    assert.equal(nostrils.length,2);
+    assert.equal(new Set(nosIdx).size,2);
+    for (const i of nosIdx) assert.ok(i>=0 && i<meta.n && weights[8*i+6]>0, id+' nostril must have a flare weight');
+    assert.equal(nostrils[0].x,-nostrils[1].x);
+    assert.equal(nostrils[0].z,nostrils[1].z);
   }
 }
 assert.ok(compact<bytes*.25);

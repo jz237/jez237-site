@@ -19,7 +19,8 @@ function dress(owner) {
   owner.model.traverse((o) => {
     if (!o.isSkinnedMesh || !/_skin/.test(o.material?.name || '') || !o.geometry.userData.jtSkin) return;
     if (!o.material.userData.jtOwn) (o.material = o.material.clone()), (o.material.userData.jtOwn = true);
-    owner.skinU = skinUniforms(o.geometry.userData.jtSkin, SCALES[owner.sp.id]);
+    owner.skinU = skinUniforms(o.geometry.userData.jtSkin, owner.sp.id);
+    o.material.normalScale.multiplyScalar(.72);
     // Keep the first frame and the flyers in the same world units as the walkers.
     owner.skinU.uScaleH.value *= owner.model.scale.x;
     owner.skinMesh = o;
@@ -224,6 +225,14 @@ class Dino {
           o.material = o.material.clone(); // per-animal, so wetness can differ
           this.skins.push(o.material);
         }
+        if (/_tooth/.test(o.material?.name || '')) {
+          // Teeth lie in the shade of the lips and gums. Let light reach
+          // the enamel as the jaw opens, including on the first frame.
+          this.enamel = o.material = o.material.clone();
+          o.material.color.setRGB(.205,.16,.105);
+          o.material.roughness=.53;
+          o.material.envMapIntensity=.37;
+        }
         if (/_eye$/.test(o.material?.name || '')) {
           // a wet, glassy eye with a sharp highlight; at night it catches the lamplight (eyeshine)
           o.material = o.material.clone();
@@ -285,6 +294,7 @@ class Dino {
       flex: sp.flex ?? 1, heavy: sp.tooBig, predator: sp.predator, young: !!this.parent,
       horned: sp.id === 'triceratops', plated: sp.id === 'stegosaurus',
     });
+    if (this.enamel && this.flex.jaw) this.closedJaw=this.flex.jaw.quaternion.clone();
     this.feet = new Feet(this.model, this.root, mod.footing);
     // heavier animals land harder; footfalls of the big ones raise dust and (close to the camera) a tremor
     this.feet.weight = Math.min(1.7, Math.max(0.35, Math.sqrt(this.length / 1.5)));
@@ -631,6 +641,10 @@ class Dino {
       U.uHipY.value = NO_AO ? 1e-4 : this._hipBind;
       // the scales' relief, from metres in the bind pose to the view's units
       if (U.uScaleH.value > 0) U.uScaleH.value = (SCALES[this.sp.id]?.h ?? 0.012) * this.model.scale.x;
+    }
+    if (this.closedJaw) {
+      const open=MathUtils.smoothstep(this.flex.jaw.quaternion.angleTo(this.closedJaw),.04,.57);
+      this.enamel.color.setRGB(.205+.40*open,.16+.35*open,.105+.28*open);
     }
     // the throat pulses with each call
     if ((this._callT || 0) > 0) {
@@ -2754,7 +2768,7 @@ class Dinosaurs {
         const [gltf, info, skin] = await Promise.all([
           model(sp.id),
           fetch(new URL(sp.id+'.json',base)).then(r=>r.json()),
-          params.has('noLod') ? null : fetch(new URL(sp.id+'.skin',source)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),
+          params.has('noLod') ? null : fetch(new URL(sp.id+'.skin?v=2',source)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),
         ]);
         (this.assets || (this.assets = {}))[sp.id] = { gltf, info };
         // measure the skin (thickness, neck, nostrils) and the eyeballs once per model
@@ -2762,7 +2776,7 @@ class Dinosaurs {
         gltf.scene.traverse((o) => {
           if (!o.isSkinnedMesh) return;
           if (/_skin/.test(o.material?.name || '')) {
-            if (!bindSkin(o,skin)) prepareSkinGeometry(o);
+            if (!bindSkin(o,skin)) prepareSkinGeometry(o,sp.id);
           }
           else if (sp.id === 'trex' && /_tooth/.test(o.material?.name || '')) prepareTeeth(o);
           else if (/_eye$/.test(o.material?.name || '')) prepareEyeGeometry(o);

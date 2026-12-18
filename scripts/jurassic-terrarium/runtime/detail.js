@@ -54,7 +54,7 @@ async function sharpen(mod,id) {
   const base=new URL('models/',document.baseURI);
   const [master,cache]=await Promise.all([
     loader.loadAsync(new URL(id+'.glb',base).href),
-    fetch(new URL(id+'.skin',base)).then(r=>r.ok?r.arrayBuffer():null),
+    fetch(new URL(id+'.skin?v=2',base)).then(r=>r.ok?r.arrayBuffer():null),
   ]);
   master.scene.updateMatrixWorld(true);
   let src;
