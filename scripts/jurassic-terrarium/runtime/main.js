@@ -2720,6 +2720,8 @@ class Dinosaurs {
     window.__wgHold = 0;
   }
 
+  beforeRender(dt) { this.guide?.camera.beforeRender(dt); }
+
   // a walkable spot at the water's edge, near the animal
   // what a foot lands on, for its sound: water, mud on the banks and in the wet, the gravel of the
   // footpath, snow, or ordinary ground

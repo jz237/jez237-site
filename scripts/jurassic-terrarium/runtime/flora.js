@@ -31,6 +31,7 @@ const JUNGLE = {
 
 export class Flora {
   constructor(ctx, S, rand) {
+    this.viewClear = { value: new Vector4(0, 0, 0, 0) };
     this.ctx = ctx;
     this.S = S; // metres -> units
     this.rand = rand;
@@ -516,6 +517,7 @@ attribute vec2 aBend;
     sh.uniforms.uTint = U.uTint;
     sh.uniforms.uBPush = U.uBPush;
     sh.uniforms.uBPushV = U.uBPushV;
+    sh.uniforms.uViewClear = this.viewClear;
     sh.uniforms.uBodyTex = U.uBodyTex;
   }
 
@@ -541,7 +543,7 @@ attribute vec2 aBend;
         .replace('#include <begin_vertex>', this.bendChunk(kind))
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vFWorld = (toW * vec4(transformed, 1.0)).xyz;\n  vTrunk = aTrunk;\n  #if defined(LOD_NEAR)\n  vLod = 1.0 - aFar;\n  if (aFar > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #elif defined(LOD_FAR)\n  vLod = aFar;\n  if (aFar < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  #endif');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
+        .replace('#include <common>', '#include <common>\nuniform vec4 uViewClear;\nuniform sampler2D uBodyTex;\nuniform vec2 uFieldMin;\nuniform vec2 uFieldSize;\nuniform vec3 uTint;\nuniform vec3 uLightDir;\nuniform vec3 uLightColor;\nvarying vec3 vFWorld;\nvarying float vTrunk;\n#if defined(LOD_NEAR) || defined(LOD_FAR)\nvarying float vLod;\n#endif')
         .replace('#include <map_fragment>', `
   if (vTrunk > 0.5) {
     // bark: the vertex colour is the albedo (brown, greening to moss towards the foot)
@@ -558,6 +560,14 @@ attribute vec2 aBend;
     #if defined(LOD_NEAR) || defined(LOD_FAR)
     tx.a *= vLod; // crossfade between the near and far versions (alpha-to-coverage dissolves smoothly)
     #endif
+    // Fade the foreground in a tapered cone. Leave the canopy behind the animal intact.
+    if (uViewClear.w > 0.001) {
+      vec3 ray = uViewClear.xyz - cameraPosition;
+      vec3 df = vFWorld - cameraPosition;
+      float t = dot(df, ray) / max(dot(ray, ray), .001);
+      float keep = smoothstep(.38, 1., length(df - t * ray) / (uViewClear.w * clamp(t + .30, .35, 1.)));
+      tx.a *= mix(keep, 1., smoothstep(.82, 1., t));
+    }
     diffuseColor *= tx;
   }`)
         .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= uTint;')

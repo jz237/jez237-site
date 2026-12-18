@@ -9,7 +9,7 @@
 // letterbox bars, and a caption in the corner naming the animal and what it is doing.
 //
 // While it runs it drives the camera itself (Weatherglass's orbit rig is set aside and given back after).
-import { Vector3, Raycaster } from 'three';
+import { Vector3 } from 'three';
 
 const SHOTS = {
   // alongside, matching its pace, a little ahead, at eye level
@@ -84,7 +84,7 @@ export class Docu {
         // framed on the head down at the water (and its reflection), not the body high above
         const w = mod.weather, idx = d.skinMesh?.geometry.userData.jtSkin?.snoutIdx ?? -1;
         d._drinkSubj = d._drinkSubj || {
-          sp: {}, info: d.info, height: 0.25, speed: 0,
+          owner: d, sp: {}, info: d.info, height: 0.25, speed: 0,
           root: { visible: true, getWorldPosition: (v) => (w?.vert(d, idx, v) || d.headBone.getWorldPosition(v)).setY(Math.max(0.03, v.y - 0.1)) },
           get length() { return Math.max(0.8, d.length * 0.4); },
           get heading() { return d.heading; },
@@ -106,7 +106,7 @@ export class Docu {
       this.duelSubject = this.duelSubject?.duel === duel ? this.duelSubject : {
         duel, sp: {}, info: { name: 'Tyrannosaurus rex · Triceratops horridus' },
         root: { visible: true, getWorldPosition: (v) => v.copy(a.root.position).add(b.root.position).multiplyScalar(0.5) },
-        get length() { return Math.max(1.2, Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) * 0.8); },
+        get length() { return Math.max(1.2, Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) + .68 * (a.length+b.length)); },
         get height() { return Math.max(a.height, b.height); },
         get heading() { return Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z) + Math.PI / 2; },
         speed: 0,
@@ -137,10 +137,16 @@ export class Docu {
       if (this.recent?.includes(e.d) && (!S || e.d !== S.d)) e.score -= 1.5;
     }
     c.sort((a, b) => b.score - a.score);
-    const best = c[0];
+    let best = c[0];
+    if (S && S.age>24) best = c.find(e=>e.d!==S.d && e.score>2) || best;
+    // A feeding close-up should not stay on a patch of water after the animal walks away.
+    if (S && (!S.d.root.visible || (S.d.owner || S.d.duel || S.d===this.nestSubject) && !c.some(e=>e.d===S.d))) {
+      this.cutTo(best);
+      return;
+    }
     // hold a story at least a few seconds, unless something big happens
     const minHold = S ? (S.age < 7 ? (best.score >= 9 && S.score < 7 ? 1 : 99) : S.age < 14 ? 2.5 : 0) : -99;
-    if (!S || best.d !== S.d && best.score > (S.score || 0) + minHold || S.age > 26) this.cutTo(best);
+    if (!S || S.age>3.2 && best.d !== S.d && best.score > (S.score || 0) + minHold || S.age > 26) this.cutTo(best);
     else if (best.d === S.d) (S.kind = best.kind), (S.score = best.score), (S.caption = best.caption);
   }
 
@@ -162,61 +168,36 @@ export class Docu {
     S.cut = true; // jump, don't ease
     // the crew looks for a clear view: this framing from either side, a little higher, then the others
     const side0 = Math.random() < 0.5 ? -1 : 1, order = [pick, ...list.filter((x) => x !== pick), 'crane', 'tele'];
-    for (const shot of order)
-      for (const sign of [side0, -side0])
-        for (const lift of [0, 0.3, 0.7]) {
+    S.blocked = 0;
+    let best = Infinity, chosen;
+    for (const shot of new Set(order)) {
+      for (const sign of [side0, -side0]) {
+        for (const lift of [0, .3, .75, 1.1]) {
           Object.assign(S, { shot, sideSign: sign, lift });
-          if (this.clear(this.mark(0.5).cam)) return;
+          const a=this.mark(0), b=this.mark(.72);
+          const score=this.cost(a)+.5*this.cost(b)+lift+order.indexOf(shot)*.2;
+          if (score < best) { best=score; chosen={shot,sideSign:sign,lift}; }
+          if (best < .1) return;
         }
-    Object.assign(S, { shot: 'crane', sideSign: side0, lift: 0.8 }); // last resort: from above
+      }
+      if (best < 1.5) break;
+    }
+    Object.assign(S,chosen);
   }
 
-  // what stands between the camera and the animal: planting, rocks, the den, logs, the hills
-  clear(cam) {
-    const S = this.story, look = this.mark(0.5).look, mod = this.mod;
-    const dir = look.clone().sub(cam), dist = dir.length();
-    if (dist < 1e-3) return false;
-    dir.divideScalar(dist);
-    const T = this.ctx.terrain;
-    for (let i = 1; i < 12; i++) {
-      const q = cam.clone().addScaledVector(dir, (dist * i) / 12);
-      if (T.height(q.x, q.z) > q.y - 0.02) return false;
+  cost({cam,look}) {
+    const guide=this.mod.guide.camera, d=this.story.d;
+    if(d.duel) {
+      return Math.max(...[d.duel.rex,d.duel.def].map(a=>guide.obstruction(cam,
+        a.headBone?.getWorldPosition(new Vector3()) || a.root.position,d)));
     }
-    // inside a tree's crown, or looking out through one close by (crowns are leaf cards: the raycast
-    // below slips between them)
-    if (!this.crowns)
-      this.crowns = (mod.trunks || []).filter((t) => t.kind !== 'stand' && t.kind !== 'cabin').map((t) => {
-        const top = t.top ?? t.y0 + (t.crownY - t.y0) / 0.3, low = t.leafY ?? t.crownY;
-        return { x: t.x, z: t.z, low: low - 0.08, top: top + 0.08, r: Math.max(0.15, (top - t.y0) * 0.42) };
-      });
-    for (let i = 0; i <= 7; i++) if (this.inCrown(cam.clone().addScaledVector(dir, (dist * 0.6 * i) / 7))) return false;
-    // other animals in the way (a cheap body sphere each)
-    const c = new Vector3(), w = new Vector3();
-    for (const o of mod.dinos || []) {
-      if (o === S.d || o.sp.flyer || !o.root.visible) continue;
-      o.root.getWorldPosition(c);
-      c.y += (o.height || 0.4) * 0.5;
-      const r = Math.max((o.length || 0.5) * 0.32, (o.height || 0.4) * 0.5);
-      const u = Math.max(0, Math.min(dist, w.subVectors(c, cam).dot(dir)));
-      if (u > 0.05 && u < dist * 0.92 && c.distanceTo(w.copy(cam).addScaledVector(dir, u)) < r) return false;
-    }
-    if (!this.blockers)
-      this.blockers = [mod.flora?.group, mod.rocks?.group, mod.ground?.group, mod.aquatic?.group, mod.group.getObjectByName('den'), this.ctx.modules.vegetation?.group].filter(Boolean);
-    this.ray = this.ray || new Raycaster();
-    this.ray.set(cam, dir);
-    this.ray.far = dist * 0.9;
-    return !this.ray.intersectObjects(this.blockers, true).length;
-  }
-
-  inCrown(q) {
-    for (const c of this.crowns || []) if (q.y > c.low && q.y < c.top && (q.x - c.x) ** 2 + (q.z - c.z) ** 2 < c.r * c.r) return true;
-    return false;
+    return guide.frameCost(cam,d,look);
   }
 
   caption(e) {
     const el = this.capEl;
     if (!el) return;
-    const latin = e.d.info?.name || '';
+    const latin = [e.d.displayName || e.d.owner?.displayName,e.d.info?.name].filter(Boolean).join(' · ');
     el.innerHTML = `<b>${e.caption}</b>${latin && !/hatchling/.test(e.caption) ? `<i>${latin}</i>` : ''}`;
     el.classList.remove('in');
     clearTimeout(this.capT);
@@ -243,13 +224,22 @@ export class Docu {
       cam.set(p.x + sx * sc * sh.side + fx * sc * sh.fwd, p.y + H * 0.5 + L * sh.up, p.z + sz * sc * sh.side + fz * sc * sh.fwd);
     }
     cam.y += (S.lift || 0) * L;
-    // the crew stays inside the case, above the planting and out of the hills
-    cam.x = Math.max(-box.halfW + 0.2, Math.min(box.halfW - 0.2, cam.x));
-    cam.z = Math.max(-box.halfD + 0.15, Math.min(box.halfD - 0.15, cam.z));
-    // (small subjects in the grass are filmed from a little higher, looking down into it)
-    const floor = (d.height || 0.4) < 0.25 ? 0.32 : sh.ground ?? 0.22;
-    cam.y = Math.min(box.topY - 0.2, Math.max(cam.y, Math.max(T.height(cam.x, cam.z), 0.02) + floor));
-    const look = new Vector3(p.x + fx * L * (sh.look || 0), p.y + H * (d.sp.flyer ? 0 : 0.55), p.z + fz * L * (sh.look || 0));
+    const lead = d.sp.flyer ? .12 : Math.min(.10, sh.look || 0);
+    const look = new Vector3(p.x+fx*L*lead,p.y+H*(d.sp.flyer ? 0 : .54),p.z+fz*L*lead);
+    if (d.headBone && !d.sp.flyer) look.lerp(d.headBone.getWorldPosition(new Vector3()), .13);
+    // The horizontal field on a portrait screen is often the limiting dimension.
+    // Fit after composing the shot, allowing for banking wings and letterbox bars.
+    const aspect=this.ctx.camera.aspect;
+    if (aspect < 1) sh.fov=Math.max(sh.fov,42);
+    const width=d.sp.flyer ? Math.max(1,L*2.1) : L;
+    const half=Math.tan(sh.fov*Math.PI/360);
+    const min=Math.max(width/(1.56*half*aspect), H/(1.10*half), width*1.08);
+    const dist=cam.distanceTo(look);
+    const reach=Math.max(min,Math.min(dist,min*1.56));
+    cam.sub(look).setLength(reach).add(look);
+    const floor = H < .25 ? .34 : sh.ground ?? .19;
+    const inside=Math.abs(cam.x)<box.halfW && Math.abs(cam.z)<box.halfD;
+    cam.y=Math.max(cam.y,(inside?Math.max(.03,T.height(cam.x,cam.z)):.08)+floor);
     return { cam, look, sh };
   }
 
@@ -262,15 +252,12 @@ export class Docu {
     const k = Math.min(1, S.shotT / S.shotLen), m = this.mark(k), want = m.cam, lookAt = m.look, sh = m.sh;
     // now and then, check the view hasn't been blocked (a tracking shot passing behind a tree)
     S.checkT = (S.checkT || 0) - dt;
-    if (S.checkT <= 0 && S.shotT > 1.5) {
-      S.checkT = 0.6;
-      if (!this.clear(want)) return void this.newShot();
+    if (S.checkT <= 0 && S.shotT > 1.7) {
+      S.checkT = .37;
+      S.blocked = this.cost({cam:this.cam,look:lookAt}) >= 5 ? S.blocked+1 : 0;
+      if (S.blocked >= 3) return void this.newShot();
     }
-    // the camera itself (lagging its mark) wandered into a tree: cut away
-    if (S.shotT > 0.5 && (S.inT = (S.inT || 0) - dt) <= 0) {
-      S.inT = 0.25;
-      if (this.inCrown(this.cam)) return void this.newShot();
-    }
+    const jump = S.cut;
     if (S.cut) {
       this.cam.copy(want);
       this.look.copy(lookAt);
@@ -278,22 +265,29 @@ export class Docu {
       S.cut = false;
     } else {
       // a fluid, slightly lagging operator: spring the camera towards its mark
-      const f = sh.follow ?? 0.6, kk = 6 * f, damp = 2 * Math.sqrt(kk);
-      this.camV.addScaledVector(want.clone().sub(this.cam), kk * dt).multiplyScalar(Math.max(0, 1 - damp * dt));
-      this.cam.addScaledVector(this.camV, dt);
-      this.look.lerp(lookAt, Math.min(1, dt * 4));
+      const f=sh.follow ?? .6, speed=S.d.sp.flyer?10:6;
+      const k=speed*(.55+.45*f);
+      // Analytic critically damped spring, stable across a slow frame or a tab switch.
+      const step=Math.min(dt,.14), decay=Math.exp(-k*step);
+      const delta=this.cam.clone().sub(want);
+      const v=this.camV.addScaledVector(delta,k);
+      this.cam.copy(delta).addScaledVector(v,step).multiplyScalar(decay).add(want);
+      v.multiplyScalar(decay).addScaledVector(this.cam.clone().sub(want),-k);
+      this.look.lerp(lookAt,1-Math.exp(-step*(speed+3)));
+      const needed=want.distanceTo(lookAt)*.87;
+      if (this.cam.distanceToSquared(this.look)<needed*needed) {
+        this.cam.sub(this.look).setLength(needed).add(this.look);
+      }
     }
     const cam = this.ctx.camera;
     cam.position.copy(this.cam);
     cam.position.y += Math.sin(S.age * 0.7) * 0.004; // a hand-held breath
     cam.lookAt(this.look);
+    this.mod.guide.camera.keepAboveGround(cam,this.look);
     if (cam.fov !== sh.fov) {
-      cam.fov += (sh.fov - cam.fov) * (S.shotT < 0.05 ? 1 : Math.min(1, dt * 2));
+      cam.fov += (sh.fov - cam.fov) * (jump ? 1 : Math.min(1, dt * 2));
       cam.updateProjectionMatrix();
     }
-    // focus on the subject: a narrow sharp band where it is on screen
-    const ndc = this.look.clone().project(cam);
-    this.ctx.post?.setTiltShift?.(0.5 + ndc.y * 0.5, 0.07, 1.6);
   }
 
   // ------------------------------------------------------------ in and out

@@ -17,7 +17,8 @@ const src = join(repo, 'demos/weatherglass/index.html');
 const outDir = join(repo, 'demos/jurassic-terrarium');
 mkdirSync(outDir, { recursive: true });
 
-let html = readFileSync(src, 'utf8');
+// Template literal patches use LF on every OS, including Windows checkouts.
+let html = readFileSync(src, 'utf8').replace(/\r\n/g, '\n');
 
 function patch(from, to, label) {
   const n = html.split(from).length - 1;

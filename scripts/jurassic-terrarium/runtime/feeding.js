@@ -46,33 +46,35 @@ export class Feeding {
 
   // ------------------------------------------------------------------ the menu
   mount(btn, panel) {
-    const menu = document.createElement('div');
+    const menu = this.menu = document.createElement('div');
     menu.className = 'jt-foods';
-    menu.hidden = true;
-    menu.innerHTML = Object.entries(FOODS).map(([k, f]) => `<button data-f="${k}" title="for the ${f.who}">${f.label}</button>`).join('') +
-      '<div class="jt-hint">Click to drop it, or press and hold to feed from your hand</div>';
-    btn.after(menu);
-    for (const b of menu.querySelectorAll('button')) b.addEventListener('click', () => this.choose(this.kind === b.dataset.f ? null : b.dataset.f));
-    btn.addEventListener('click', () => {
-      menu.hidden = !menu.hidden;
-      if (menu.hidden) this.choose(null);
+    menu.innerHTML = Object.entries(FOODS).map(([k,f]) =>
+      `<button data-f="${k}">${f.label}<small>${k==='ferns' ? 'Low grazers' : f.who}</small></button>`).join('') +
+      '<div class="jt-hint">Tap to drop food or hold it out by hand</div>';
+    panel.querySelector('#jt-feed').append(menu);
+    for (const b of menu.querySelectorAll('button')) b.addEventListener('click', () => {
+      this.choose(this.kind === b.dataset.f ? null : b.dataset.f);
+      this.mod.guide.open('');
     });
-    this.menu = menu;
     this.btn = btn;
-    const css = document.createElement('style');
-    css.textContent = `.jt-foods{display:flex;flex-wrap:wrap;gap:5px;width:100%}
-      .jt-foods button{flex:1;min-width:0}
-      .jt-foods button.on{background:rgba(255,217,138,.35);color:#1a140c}`;
-    document.head.appendChild(css);
-    void panel;
+    this.ctx.events.on('tool', ({tool}) => { if (tool !== 'hand' && this.kind) this.choose(null); });
   }
 
   choose(kind) {
     this.kind = kind;
     for (const b of this.menu?.querySelectorAll('button') || []) b.classList.toggle('on', b.dataset.f === kind);
     this.btn?.classList.toggle('on', !!kind);
-    const ix = this.mod.interact;
-    ix?.tip(kind ? (kind === 'fish' ? 'Click the pool to toss a fish in, or hold it over the water' : kind === 'branch' ? 'Click where to hang the branch, or hold it up' : `Click to drop the ${FOODS[kind].label.toLowerCase()}, or hold it out`) + ' (Esc to stop)' : '');
+    if (kind) this.ctx.input.setTool('hand');
+    else {
+      if (this.held) this.held.gone = true;
+      this.held = null;
+      this.press0 = null;
+    }
+    const guide = this.mod.guide;
+    guide.cancel.textContent = kind ? `Stop feeding · ${FOODS[kind].label} ×` : '';
+    guide.sync();
+    this.mod.interact?.tip(kind ? kind === 'fish' ? 'Tap the pool or hold a fish over the water' :
+      kind === 'branch' ? 'Tap to hang a branch or hold it up' : 'Tap the ground or hold food out by hand' : '');
     this.ctx.input?.invalidateHover?.();
   }
 
