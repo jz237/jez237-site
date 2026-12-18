@@ -80,7 +80,7 @@ export function nextBit(bits,start,from,limit){
    return (k<<5)+31-Math.clz32(word&-word);
 }
 
-export function separate(w,group,actors,clear,snap){
+export function separate(w,group,actors,clear,snap,interpolate=false){
  const school=group.swimmers,radius=section[group.kind],grid=group.grid;
  const maxPass=snap?9:4;
  for(let pass=0;pass<maxPass;pass++){
@@ -130,6 +130,7 @@ export function separate(w,group,actors,clear,snap){
  }
  // Change only the translation of the instance. Keep the instantaneous
  // roll of the silver shoal and the rate of the tail stroke independent.
+ if(interpolate)return;
  const buffer=group.matrices;
  for(const f of school)f.p.toArray(buffer,16*f.i+12);
 }

@@ -460,7 +460,7 @@ export function residents(w){
    return clearOfReef(w,out,f.size*.48);
  }
  const wU=w.U;
- function flock(group,t,e,dt,snap,live){
+ function flock(group,t,e,dt,snap,live,interpolate=false){
    const {swimmers,kind,body,info,uniforms,stroke,matrices,grid}=group;
    if(kind===0){
      if(!snap&&(w.ambient||w.touring)&&tracks===undefined)tracks=lanesAhead(swimmers);
@@ -615,44 +615,53 @@ export function residents(w){
      f.hold=snap?slow:damp(f.hold,slow,6.17,dt);
      f.phase=snap?(e*rate+f.seed*73.16+.137*Math.sin(cycle))%TAU:
         (f.phase+dt*rate*(.386+.524*f.thrust+.778*effort+.288*burst))%TAU;
+     if(pairs&&tracks.moved(f))pairs=null;
+     info.setXYZ(i,f.seed,flash,shine);
+     if(interpolate)continue;
      stroke.setXYZW(i,f.phase,f.thrust,f.hold,f.steering);
      rollQ.copy(q).multiply(rot.setFromAxisAngle(forward,flash*1.19));
      run.compose(p,rollQ,scale.setScalar(size));
-     if(pairs&&tracks.moved(f))pairs=null;
-     run.toArray(matrices,16*i);info.setXYZ(i,f.seed,flash,shine);
+     run.toArray(matrices,16*i);
    }
    if(w.ambient)for(const f of swimmers)f.signal=f.warning;
-   separate(w,group,w.life.portraits||actors,constrain,snap);
+   separate(w,group,w.life.portraits||actors,constrain,snap,interpolate);
  }
- // The largest shoal advances on a bounded 40 Hz clock. Keep the
- // two latest solved poses intact. The display clock interpolates
- // position, orientation and fin phase even on 90/120 Hz displays.
- const silverGroup=groups[0],swimStep=1/40;
- const former=silverGroup.swimmers.map(()=>({p:v(),q:new T.Quaternion(),stroke:new Float32Array(4)}));
- const blendQ=new T.Quaternion(),blendP=v();
- let schoolClock=-1;
- function snapshot(){
-   for(const f of silverGroup.swimmers){
+ // Alternate the silverside solve and the small reef schools on
+ // opposite half steps. Evaluate body and fin poses every display
+ // frame. The splitfins retain their live light and pursuit timing.
+ const swimStep=1/30,blendQ=new T.Quaternion(),blendP=v();
+ for(const g of groups){
+   if(g.kind===8)continue;
+   g.clock=-1;
+   g.former=g.swimmers.map(()=>({p:v(),q:new T.Quaternion(),stroke:new Float32Array(4)}));
+ }
+ function snapshot(g){
+   const former=g.former;
+   for(const f of g.swimmers){
      const saved=former[f.i];
      saved.p.copy(f.p);saved.q.copy(f.q);
      saved.stroke[0]=f.phase;saved.stroke[1]=f.thrust;
      saved.stroke[2]=f.hold;saved.stroke[3]=f.steering;
    }
  }
- function silverStep(t,e,dt,snap,live){
-   const g=silverGroup;
-   if(!w.touring||snap||schoolClock<0||e<schoolClock||e-schoolClock>.13){
-     flock(g,t,e,dt,snap,live);schoolClock=w.touring?e:-1;
-     if(w.touring)snapshot();
-     return;
+ function schoolStep(g,t,e,dt,snap,live){
+   if(!w.touring||g.kind===8){
+     g.clock=-1;flock(g,t,e,dt,snap,live);return;
    }
-   // Never let a lost refresh trigger an unbounded catch-up loop.
-   schoolClock=Math.max(schoolClock,e-2*swimStep);
-   while(e-schoolClock>=swimStep-1e-8){
-     snapshot();schoolClock+=swimStep;
-     flock(g,t,schoolClock,swimStep,false,live);
+   const former=g.former;
+   if(snap||g.clock<0||e<g.clock||e-g.clock>.13){
+     flock(g,t,e,dt,snap,live);
+     g.clock=e;g.first=!!g.kind;snapshot(g);return;
    }
-   const u=clamp((e-schoolClock)/swimStep,0,1);
+   // A half-length opening solve staggers the smaller schools.
+   let step=g.first?swimStep*.5:swimStep;
+   g.clock=Math.max(g.clock,e-2*swimStep);
+   while(e-g.clock>=step-1e-8){
+     snapshot(g);g.clock+=step;
+     flock(g,t,g.clock,step,false,live,true);
+     g.first=false;step=swimStep;
+   }
+   const u=clamp((e-g.clock)/swimStep,0,1);
    for(const f of g.swimmers){
      const old=former[f.i],st=old.stroke;
      blendQ.slerpQuaternions(old.q,f.q,u);
@@ -761,8 +770,7 @@ export function residents(w){
      }
      propel(f,e,dt,snap,speed,stand,turn.y);
    }
-   silverStep(t,e,dt,snap,live);
-   for(let i=1;i<groups.length;i++)flock(groups[i],t,e,dt,snap,live);
+   for(const g of groups)schoolStep(g,t,e,dt,snap,live);
  }
  return {actors,portraits:actors,groups,all,silver,copper,tang,goby,lemon,young,black,update,touch(p,force){
    for(const f of all)startle(f,p,force);

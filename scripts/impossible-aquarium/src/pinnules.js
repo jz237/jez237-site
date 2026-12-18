@@ -302,6 +302,11 @@ export function openFringe(patch,{model,coarse,ranges,n,phase}){
  for(const l of levels)party.add(l.m);
  const last=new Int8Array(n).fill(-1);
  const bands=[.483,1.67,4.39,11.23,29.31];
+ // Only estimates used for frustum selection are reused. The GPU still
+ // bends every socket and every arm with the current time and flow.
+ const saved=new Float32Array(3*n),stamp=new Float64Array(n).fill(-10);
+ const savedGrade=new Int8Array(n),water=new Float32Array(n);
+ let phaseSlot=0;
  function displace(o,j){
     if(grade.value>0){
        const k=j/2+4*(grade.value-1);
@@ -327,6 +332,9 @@ export function openFringe(patch,{model,coarse,ranges,n,phase}){
     const sx=proj[0],sy=proj[5],ox=proj[8],oy=proj[9];
     const hx=Math.hypot(sx,1+Math.abs(ox)),hy=Math.hypot(sy,1+Math.abs(oy));
     const half=.5*pixels*(patch.mobile?.754:1.);
+    const clock=U.time.value,surge=U.surge.value;
+    const preview=keep&&!U.photo?.value&&U.activeTouch.value.w<.0001;
+    phaseSlot=(phaseSlot+1)%3;
     for(const box of ranges){
        const r=shift(box,p);
        const x=p.x-o.x,y=p.y-o.y,z=p.z-o.z;
@@ -340,10 +348,22 @@ export function openFringe(patch,{model,coarse,ranges,n,phase}){
           const j=16*i;
           let d;
           if(ambiguous||depth<.92){
-            displace(q,j);
+            // Reproject using the current camera even for cached points.
+            // Keep exact positions around the lens and the touchable tip.
+            const age=clock-stamp[i];
+            const reuse=preview&&depth-r>.13&&i%3!==phaseSlot&&age>=0&&age<.044&&
+              savedGrade[i]===grade.value&&Math.abs(water[i]-surge)<.005;
+            if(reuse)q.fromArray(saved,i*3);
+            else{
+              displace(q,j);
+              if(preview){
+                q.toArray(saved,i*3);stamp[i]=clock;
+                savedGrade[i]=grade.value;water[i]=surge;
+              }else stamp[i]=-10;
+            }
             const a=q.x-o.x,b=q.y-o.y,c=q.z-o.z;
             d=-a*e[2]-b*e[6]-c*e[10];
-            const pad=model[j+11]*3.72;
+            const pad=model[j+11]*3.72+(reuse?.001+.19*(box.flex+box.spread):0);
             if(d< -pad||Math.abs(sx*(a*e[0]+b*e[4]+c*e[8])-ox*d)>d+hx*pad||
                Math.abs(sy*(a*e[1]+b*e[5]+c*e[9])-oy*d)>d+hy*pad)continue;
           }else d=depth-(model[j]-box.center.x)*e[2]-(model[j+1]-box.center.y)*e[6]-(model[j+2]-box.center.z)*e[10];

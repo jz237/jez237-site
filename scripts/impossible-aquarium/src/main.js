@@ -58,9 +58,7 @@ async function boot(){
  mark('start');
  let startColony=nursery();
  const building=ledgeModels(),tiles=detailMaps();
- // Upload each decoded plate as it arrives. In particular, a large
- // last WebP should not hold all the smaller fish behind it.
- const coats={},charts=makeStudies(coats,map=>renderer.initTexture(map));
+ const coats={},charts=makeStudies(coats);
  charts.catch(()=>{}); // joined before the first draw
  const w=stage(canvas);
  const {renderer,U}=w;
@@ -110,7 +108,15 @@ async function boot(){
  await breathe();
  w.fragments=scatter(w,w.reef,await beachPieces);
  w.loose=looseSand(w);
- await charts;mark('textures');await breathe('Lighting the water');
+ // Upload the plates together once geometry construction has freed
+ // the worker threads. Yield between batches to let the driver drain.
+ await charts;mark('maps');
+ let batch=0;
+ for(const plate of Object.values(coats)){
+   renderer.initTexture(plate);
+   if(++batch%6===0)await breathe();
+ }
+ mark('textures');await breathe('Lighting the water');
  const app={w,t:0,e:0,mode:'cover',manual:null,sound:soundtrack(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
  let rate=1,last=performance.now(),fixed=params.has('still'),go=null,startFade=0,quality='auto',adaptive=1,lastScaleChange=0;
  let spectate=false,stillView=0,regroup=false,idleAge=0,statTime=0,frameSamples=[],total=0,stats={},directorWeight=0,driftStart=0,restore=null;
@@ -469,7 +475,7 @@ async function boot(){
    last=performance.now();statTime=last;ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.61.0';
+ const VERSION='1.62.0';
  mark('engine');window.reef={milestones,app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
