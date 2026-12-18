@@ -119,6 +119,53 @@ export function chooseStep(target, pad, T, yaw, ratio, H, weight = 1) {
   target.z += dz * weight;
 }
 
+// Check a free step before committing to it. A high stone at the front
+// of the pad may require more elbow flexion than the entire leg has.
+// Look for a nearby foothold clear of the lip, keeping to the same side
+// of the animal. Never move a pad that is already bearing weight.
+function highPoint(T, x, z, fx, fz, w, l, allowance) {
+  const center = T.height(x, z);
+  const edge = Math.max(
+    T.height(x + fx * l, z + fz * l),
+    T.height(x - fx * l, z - fz * l),
+    T.height(x + fz * w, z - fx * w),
+    T.height(x - fz * w, z + fx * w),
+  );
+  return Math.max(center, edge - allowance);
+}
+export function skirtLedge(leg, T, x, z, h, ratio, H, ceiling, rate) {
+  const pad = leg.pad,
+    fx = Math.sin(h),
+    fz = Math.cos(h);
+  const cx = x + ratio * (pad.x * fz + pad.z * fx);
+  const cz = z + ratio * (pad.z * fz - pad.x * fx);
+  const w = pad.width * 0.5 * ratio,
+    l = pad.length * 0.5 * ratio;
+  const allowance = 0.032 * H;
+  let dx = 0,
+    dz = 0;
+  let best = highPoint(T, cx, cz, fx, fz, w, l, allowance) - ceiling;
+  if (best > 0) {
+    const step = clamp(best * 0.82 + 0.064 * H, H * 0.093, H * 0.22);
+    for (let i = 0; i < 8; i++) {
+      const theta = h + i * Math.PI * 0.25;
+      const u = Math.sin(theta) * step,
+        v = Math.cos(theta) * step;
+      if ((u * fz - v * fx) * leg.side < -Math.abs(leg.neutral.x) * ratio * 0.64) continue;
+      const score =
+        Math.max(0, highPoint(T, cx + u, cz + v, fx, fz, w, l, allowance) - ceiling) +
+        step * 0.13 +
+        Math.hypot(u - (leg.avoidX || 0), v - (leg.avoidZ || 0)) * 0.22;
+      if (score >= best) continue;
+      dx = u;
+      dz = v;
+      best = score;
+    }
+  }
+  leg.avoidX = (leg.avoidX || 0) * (1 - rate) + dx * rate;
+  leg.avoidZ = (leg.avoidZ || 0) * (1 - rate) + dz * rate;
+}
+
 // Hold the bearing of a weight-bearing pad through a turn. Release
 // pitch, roll and toe bend during swing. Rotate about the sole,
 // including any offset between the anatomical toe and the end of the IK.
@@ -174,7 +221,7 @@ export function seatPad(leg, T, contact, height, ratio, H, weight) {
   const floor = Math.max(height - pad.points[0].y * ratio, edge * 0.85 + second * 0.15);
   const h = leg.neutral.y * ratio;
   offset.copy(U).multiplyScalar(h * weight);
-  offset.y += (clamp(floor - height, -0.04 * H, 0.15 * H) - h - 0.005 * H) * weight;
+  offset.y += (clamp(floor - height, -0.04 * H, 0.317 * H) - h - 0.005 * H) * weight;
   if (leg.c !== leg.contact) {
     leg.c.getWorldPosition(D).sub(contact);
     offset.add(P.copy(D).applyQuaternion(pad.tilt)).sub(D);

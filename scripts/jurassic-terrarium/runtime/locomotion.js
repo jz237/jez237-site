@@ -2,7 +2,7 @@ import { giveWay, brakeForHerd, waiting, yieldingTo } from './spacing.js';
 // Ground locomotion. Positions are terrarium units, angular rates are radians per second.
 import { groundY } from './soil.js';
 import { MathUtils } from 'three';
-import { shoulders } from './clearance.js';
+import { shoulders, finishBearing } from './clearance.js';
 import { underFall } from './channels.js';
 
 const { clamp, smoothstep } = MathUtils;
@@ -285,7 +285,13 @@ export function advance(d, dt, route, v, remaining, hunting) {
     const turn = wrap(Math.atan2(meal.p.x - p.x, meal.p.z - p.z) - aligned);
     if (Math.abs(turn) < 1.52) direction += turn * .88 * clamp((.46 - range) / .31, 0, 1);
   }
-  const face = shoulders(d, direction, range);
+  let face = shoulders(d, direction, range);
+  // If the last few steps are in an aisle between trunks, take them
+  // sideways. Turning the frill directly toward the goal can wedge it
+  // in the tree just beyond it while the hips remain outside the gap.
+  const shuffle = d.sp.id === 'triceratops' && !next && !meal && !hunting && !d._trailWalk &&
+    (committed || d._edgeCell != null) && range < Math.min(0.33, d.length * 0.21) && d.aisle?.until > d.mod.clock;
+  if (shuffle) face = finishBearing(d, waypoint, range, face);
   let dh = giveWay(d, wrap(face - d.heading));
   // Even if a clear route exists, a running animal may need another half
   // stride to turn onto it. Brake before that stride puts its head in rock.
@@ -342,9 +348,11 @@ export function advance(d, dt, route, v, remaining, hunting) {
   let speed = clamp(d.speed + d._drive * dt, 0, Math.max(d.speed, maxSpeed));
   if (bankRoom < 0.25) speed = Math.max(0, Math.min(speed, d.speed - brake * dt * 1.21));
   if (Math.abs(target - d.speed) < 0.006 && Math.abs(d._drive) < 0.015) speed = target;
-  if (side && !holding && dt > 0) speed = Math.min(range / dt, 0.135, Math.max(0.071, speed));
+  if ((side || shuffle) && !holding && dt > 0) {
+    speed = Math.min(range / dt, shuffle ? 0.201 : 0.135, Math.max(shuffle ? 0.155 : 0.071, speed));
+  }
   const stride = d.heading - yaw * 0.5;
-  const h = side
+  const h = side || shuffle
       ? Math.atan2(waypoint.x - p.x, waypoint.z - p.z)
       : d.aisle?.until > d.mod.clock
         ? stride + clamp(wrap(aligned - stride), -0.6, 0.6)

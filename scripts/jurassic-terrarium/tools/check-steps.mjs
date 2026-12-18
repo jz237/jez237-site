@@ -2,7 +2,7 @@
 // sideways nudge. Check actual soles, including the unlocked swing. Looking
 // only at the ankle misses a long toe sweeping through the ground.
 import assert from 'node:assert/strict';
-import { Vector3 } from 'three';
+import { Vector3, Quaternion } from 'three';
 import { Feet } from '../runtime/feet.js';
 
 export function checkSteps({ model, root, field, skin, ids, mixer, animations, id, clips, dt }) {
@@ -143,6 +143,7 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
   root.position.set(0, 0, 0);
   root.rotation.set(0, 0, 0, 'YXZ');
   root.updateMatrixWorld(true);
+  if (feet.legs.length === 4) checkBank({ model, root, skin, id, dt, mixer, animations, clips, animated, copy, home });
   const detail = JSON.stringify({ id, dt, travel, buried, air, moved, held, swings, unsupported, n, steps, sidesteps });
   // Distances use hip height and travel is per second. Require real
   // swings and firm supports so a frozen leg cannot pass by staying put.
@@ -152,4 +153,86 @@ export function checkSteps({ model, root, field, skin, ids, mixer, animations, i
   assert.ok(unsupported / n < (id === 'trex' ? 0.09 : 0.04), detail);
   assert.ok(sidesteps >= 2 * feet.legs.length, detail);
   assert.ok(steps >= feet.legs.length && steps <= 2 * feet.legs.length, detail);
+}
+
+// Send the two shorter forelegs over a steep bank and a rock on just
+// one side. In a flat stride test a pole reversal can go undetected,
+// even if every single touch-down is exactly on the ground.
+function checkBank({ model, root, skin, id, dt, mixer, animations, clips, animated, copy, home }) {
+  let H;
+  const field = {
+    height(x, z) {
+      const u = x / H,
+        v = z / H;
+      const bank = 0.305 * (1 + Math.tanh(4.5 * (v - 2.4))) - 0.245 * (1 + Math.tanh(3.8 * (v - 4.5)));
+      const stone = 0.49 * Math.exp(-9 * ((u + 0.28) ** 2 + (v - 3.48) ** 2));
+      return H * (bank + stone);
+    },
+  };
+  const feet = new Feet(model, root, field, { skin });
+  feet.breathT = 0.42;
+  H = feet.hipH;
+  const history = feet.legs.map((l) => [l.a, l.b, l.c].map((b) => b.quaternion.clone()));
+  const clip = animations.find((a) => a.name === 'walk');
+  const action = mixer.clipAction(clip).reset().play();
+  const speed = clips.walk.speed * model.scale.x;
+  copy(animated, true);
+  let maxAngle = 0,
+    low = Infinity,
+    high = -Infinity,
+    loaded = 0,
+    n = 0,
+    planted = 0,
+    near = 0;
+  const v = new Vector3(),
+    rotation = new Quaternion();
+  for (let i = 0; i * dt * speed < H * 6.4; i++) {
+    const z = i * dt * speed;
+    feet.slope(0, z, 0, 1, dt, id === 'brachiosaurus');
+    root.position.set(0, feet.level, z);
+    root.rotation.set(feet.grade, 0, feet.crossSlope, 'YXZ');
+    copy(animated);
+    mixer.update(dt);
+    copy(animated, true);
+    feet.update(dt, { moving: true, speed, plant: true, phase: action.time / clip.duration });
+    root.updateMatrixWorld(true);
+    feet.legs.forEach((l, j) => {
+      for (const [i, b] of [l.a, l.b, l.c].entries()) {
+        const q = history[j][i];
+        if (z > H * 0.2) maxAngle = Math.max(maxAngle, q.angleTo(b.quaternion) / dt);
+        q.copy(b.quaternion);
+      }
+      const dy = (l.a.matrixWorld.elements[13] - l.c.matrixWorld.elements[13]) / H;
+      low = Math.min(low, dy);
+      high = Math.max(high, dy);
+      if (l.lock && l.lockW > 0.94) {
+        loaded++;
+        let gap = Infinity;
+        for (const [pts, b] of [
+          [l.pad.heel, l.c],
+          [l.pad.tips, l.contact],
+        ]) {
+          b.getWorldQuaternion(rotation);
+          for (const p of pts) {
+            v.copy(p).applyQuaternion(rotation);
+            v.x += b.matrixWorld.elements[12];
+            v.y += b.matrixWorld.elements[13];
+            v.z += b.matrixWorld.elements[14];
+            gap = Math.min(gap, (v.y - field.height(v.x, v.z)) / H);
+          }
+        }
+        if (Math.abs(gap) < 0.04) planted++;
+        near = Math.max(near, Math.abs(gap));
+      }
+      n++;
+    });
+  }
+  mixer.stopAllAction();
+  copy(home);
+  root.position.set(0, 0, 0);
+  root.rotation.set(0, 0, 0, 'YXZ');
+  root.updateMatrixWorld(true);
+  const detail = JSON.stringify({ id, dt, low, high, maxAngle, loaded, n, planted, near });
+  assert.ok(low > 0.06 && high - low > 0.2 && maxAngle < 27, detail);
+  assert.ok(loaded > 0.4 * n && planted > 0.94 * loaded && near < 0.252, detail);
 }

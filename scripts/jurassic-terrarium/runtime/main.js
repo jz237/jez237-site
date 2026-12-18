@@ -260,28 +260,28 @@ class Dino {
     if (this.enamel && this.flex.jaw) this.closedJaw=this.flex.jaw.quaternion.clone();
     // heavier animals land harder; footfalls of the big ones raise dust and (close to the camera) a tremor
     this.feet.weight = Math.min(1.7, Math.max(0.35, Math.sqrt(this.length / 1.5)));
-    this.feet.onPlant = (p, running, leg, bearing) => {
-      if (this._jig) this._jig.kick += (running ? 9 : 5) * this.feet.weight; // the flesh drops as the foot lands
+    this.feet.onPlant = (p, running, leg, bearing, stamp) => {
+      if (this._jig) this._jig.kick += (stamp ? 11 : running ? 9 : 5) * this.feet.weight; // the flesh drops as the foot lands
       mod.contact?.footprint(this, p, bearing, leg, running);
-      if((this._lastStep??-1)+.095<(mod.clock||0)){
+      if(stamp || (this._lastStep??-1)+.095<(mod.clock||0)){
         this._lastStep=mod.clock;
-        mod.voice.play('step',p,this.stepSize*(running?1.3:1)*this.grow,mod.surfaceAt(p.x,p.z));
+        mod.voice.play('step',p,this.stepSize*(stamp?1.6:running?1.3:1)*this.grow,mod.surfaceAt(p.x,p.z));
       }
       const T = mod.ctx.terrain;
       const sy = mod.waterSurface(p.x, p.z);
       const wet=sy!=null && sy>T.height(p.x,p.z)+.009 && p.y<sy+.009;
       if(wet){
         this._sprayUntil=(mod.clock||0)+1.1;
-        if((this.splashT??-1)<(mod.clock||0)){
+        if(stamp || (this.splashT??-1)<(mod.clock||0)){
           this.splashT=(mod.clock||0)+.14;
-          mod.effects.splash(p.x,p.z,sy,Math.min(1.2,.22+this.length*.21)*(running?1.41:1));
+          mod.effects.splash(p.x,p.z,sy,Math.min(1.2,.22+this.length*.21)*(stamp?1.55:running?1.41:1));
         }
-      } else if(this.length>1.3 || running){
-        mod.effects.dust(p,this.length*(running?.05:.035));
+      } else if(stamp || this.length>1.3 || running){
+        mod.effects.dust(p,this.length*(stamp?.08:running?.05:.035));
       }
-      if (this.length > 2) {
+      if (stamp || this.length > 2) {
         const cam = mod.ctx.camera.position, d = cam.distanceTo(p);
-        if (d < 7) mod.ctx.cameraRig?.shake?.(0.012 * this.feet.weight * (1 - d / 7));
+        if (d < 7) mod.ctx.cameraRig?.shake?.((stamp ? 0.02 : 0.012) * this.feet.weight * (1 - d / 7));
       }
     };
     // the ground speed each gait's stride really covers, measured from the clip (so feet don't skate)
@@ -720,6 +720,9 @@ class Dino {
       }
     _kd.set(px,0,pz);
     bankPressure(this,_kd,dt);
+    if (!this.swimming && !this._emerging && !this._tear && !this.crossingBank &&
+        !(this.supportUntil > this.mod.clock) && this._edgeCell == null && this.currentName !== 'rest')
+      this.feet.clearSteps(_kd,this.heading);
     px=_kd.x; pz=_kd.z;
     if (!px && !pz) { this._pressTime = 0; return; }
     const m = Math.hypot(px, pz), walking = this.state === 'walk' || this.state === 'flee' || this.state === 'hunt' || this.state === 'circle';
@@ -1321,11 +1324,12 @@ class Dino {
       // feet onto the real ground (not while lying down), and breathing
       const stepping = this._firstStep || (this.state === 'walk' || this.state === 'flee' || this.state === 'hunt') && this.speed > 0.01;
       // the idles sway the body first; the feet are then planted under it
+      this._footGesture = null;
       this.performFrame(dt);
       if(!(this._emerging>1.69))this.keepOffTrunks(dt);
       this.keepInside();
       if (this._tear || this._braceMeal) braceMeal(this, dt);
-      this.feet.update(dt, { running: this.currentName === 'run', enabled: !(this._emerging>1.96) && this.currentName !== 'rest' && !this.swimming && this.perf?.kind !== 'scratch' && this.perf?.kind !== 'stamp', moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
+      this.feet.update(dt, { running: this.currentName === 'run', enabled: !(this._emerging>1.96) && this.currentName !== 'rest' && !this.swimming, gesture: this._footGesture, moving: stepping || this.state === 'turn' || !!this._socTurn || Math.abs(dh)>.01, plant: !this.swimming,
         turning:dh/dt, growth:this.grow, phase:gait?.phase, speed:this.speed, backward:this.current?.timeScale<0 });
       if (this._tear || this._mouthful) mealPose(this, dt);
       clearBank(this,dt);
@@ -1874,24 +1878,9 @@ class Dino {
     if (P.kind === 'stamp') {
       // a forefoot lifted high and slammed down: dust, a thud, the ground shaking a little
       const u = t / P.len, L = P.side > 0, up = Math.sin(Math.PI * Math.min(1, u / 0.55)) * (u < 0.55 ? 1 : 0);
-      const ua = B[L ? 'upperarmL' : 'upperarmR'], fa = B[L ? 'forearmL' : 'forearmR'];
-      turn(ua, 'x', -0.75 * up);
-      turn(fa, 'x', 0.9 * up);
+      this._footGesture = { stamp: true, bone: L ? 'upperarmL' : 'upperarmR', lift: 0.22 * up, forward: 0.162 * up, out: 0.032 * up };
       fx.spine.forEach((b) => turn(b, 'z', (L ? -1 : 1) * 0.04 * up));
       turn(B.head, 'x', 0.18 * Math.sin(Math.PI * u)); // horns dipped
-      if (!P.hit && u > 0.58) {
-        P.hit = true;
-        const foot = (fa || ua)?.getWorldPosition(_kd);
-        if (foot) {
-          foot.y = this.mod.ctx.terrain.height(foot.x, foot.z);
-          this.mod.effects.dust(foot, this.length * 0.08);
-          this.mod.effects.dust(foot, this.length * 0.06);
-          this.mod.voice.play('step', this.root.position, this.stepSize * 1.6);
-          const cam = this.mod.ctx.camera.position, dd = cam.distanceTo(foot);
-          if (dd < 6) this.mod.ctx.cameraRig?.shake?.(0.02 * (1 - dd / 6));
-        }
-      }
-      this.root.position.y -= 0.01 * this.k * (u > 0.55 && u < 0.75 ? 1 : 0);
     } else if (P.kind === 'shake') {
       // a wet-dog shake travelling down the body, drops flying off. A long neck (the Brachiosaurus) can't
       // twist bone by bone like a short one: the rolls add up along it into a wild flail. So it shakes
@@ -1976,11 +1965,14 @@ class Dino {
     } else if (P.kind === 'scratch') {
       // a hind foot swung up and out to scratch the flank in quick strokes, head turned to it, the body
       // leaning onto the other three legs
-      const L = P.side > 0, g = env, th = B[L ? 'thighL' : 'thighR'], sh = B[L ? 'shinL' : 'shinR'];
+      const L = P.side > 0, g = env * env * (3 - 2 * env);
+      this._footGesture = {
+        bone: L ? 'thighL' : 'thighR',
+        lift: (0.448 + 0.057 * Math.sin(t * 20)) * g,
+        forward: (0.256 + 0.052 * Math.cos(t * 20)) * g,
+        out: 0.198 * g,
+      };
       fx.spine.forEach((b) => turn(b, 'z', (L ? -1 : 1) * 0.03 * g));
-      turn(th, 'x', -0.85 * g);
-      turn(th, 'z', (L ? 1 : -1) * 0.35 * g);
-      turn(sh, 'x', (0.9 + 0.3 * Math.sin(t * 20)) * g);
       if (fx.neck[0]) turn(fx.neck[0], 'y', (L ? 1 : -1) * 0.45 * g);
       turn(B.head, 'y', (L ? 1 : -1) * 0.3 * g);
     }
@@ -2105,13 +2097,16 @@ class Dino {
     const hb=n ? n.floor(this.pos.x-fx*rear,this.pos.z-fz*rear) : T.height(this.pos.x-fx*rear,this.pos.z-fz*rear);
     const bend=this.feet.legs.length>2?.74:.29;
     const columnar=this.sp.tooBig && this.feet.legs.length===4;
-    if(columnar)this.feet.slope(this.pos.x,this.pos.z,fx,fz,dt);
-    const target=columnar?this.feet.grade:MathUtils.clamp(Math.atan2(hb-hf,fore+rear)*bend,-.29,.29);
+    const fitted=this.feet.legs.length===4;
+    if(fitted)this.feet.slope(this.pos.x,this.pos.z,fx,fz,dt,columnar);
+    const slope=MathUtils.clamp(Math.atan2(hb-hf,fore+rear)*bend,-.29,.29);
+    const target=columnar?this.feet.grade:fitted?this.feet.grade*.94+slope*.06:slope;
     const mix=dt>0?1-Math.exp(-8*dt):1;
     this._pitch=(this._pitch??target)+(target-(this._pitch??target))*mix;
     const pitch=this._pitch;
     const floor=MathUtils.clamp((hf*rear+hb*fore)/(fore+rear),h-.032,h+.032);
     let y=columnar?MathUtils.clamp(this.feet.level,soil-.115,soil+.16):h*.64+floor*.36;
+    if(fitted && !columnar)y+=.81*(MathUtils.clamp(this.feet.level,soil-this.feet.hipH*.22,soil+this.feet.hipH*.34)-y);
     // where the water is deeper than half the legs (a hatchling at a ford), the animal swims: it floats
     // with the water line at mid-leg instead of walking on the bottom with only its back showing
     const sy = this.mod.waterSurface?.(this.pos.x, this.pos.z);
@@ -2125,7 +2120,7 @@ class Dino {
     const old=this._floor??y;
     this._floor=dt>0 && Math.abs(old-y)<.23 ? old+(y-old)*(1-Math.exp(-22*dt)):y;
     this.root.position.set(this.pos.x, this._floor, this.pos.z);
-    this.root.rotation.set(pitch, this.heading, columnar ? this.feet.crossSlope : 0, 'YXZ');
+    this.root.rotation.set(pitch, this.heading, fitted ? this.feet.crossSlope : 0, 'YXZ');
   }
 }
 

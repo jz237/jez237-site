@@ -20,7 +20,9 @@ export function checkRoutes() {
   const T = m.ctx.terrain;
   for (const [name, x, z, h, gx, gz, gait] of [
     ['Cedar', -1.239, 1.047, -0.695, -5.9, 0.5, 'walk'],
-    ['Flint', -5.137, 0.545, -0.659, -4.3, 2.4, 'run'],
+    // Repeat the narrow approach. Starting at another point in the
+    // step cycle can put a different shoulder against the last trunk.
+    ...Array.from({ length: 9 }, () => ['Flint', -5.137, 0.545, -0.659, -4.3, 2.4, 'run']),
     ['Ash', 0.338, 2.82, -6.63, 0.7, 3.4, 'run'],
   ]) {
     const d = m.walkers.find((w) => w.displayName === name);

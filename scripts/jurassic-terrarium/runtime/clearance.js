@@ -106,3 +106,45 @@ export function shoulders(d, route, range) {
   }
   return face;
 }
+
+// A nearly sideways final footfall can end inside the turning circle.
+// Choose a bearing for the shoulders at the entrance and at the last
+// step, and keep it while the hips cross the opening.
+export function finishBearing(d, waypoint, range, face) {
+  if (d.sp.tooBig || !d.aisle || d.sp.id !== 'triceratops') return face;
+  const scale = d.k * d.grow;
+  const p = d.pos;
+  const old = d.approachSlot;
+  if (old?.goal === waypoint && Math.hypot(old.x - p.x, old.z - p.z) < 0.37 * scale) return old.h;
+  const k = Math.max(0, 1 - (0.092 * scale) / range);
+  const x = p.x + k * (waypoint.x - p.x),
+    z = p.z + k * (waypoint.z - p.z);
+  let best = -Infinity,
+    heading = face;
+  for (let i = -18; i <= 18; i++) {
+    const a = (i * Math.PI) / 32;
+    const h = d.heading + a;
+    const u = Math.sin(h),
+      v = Math.cos(h);
+    let room = 0.15;
+    for (const t of d.aisle.list) {
+      if (t.x0 != null || t.crownY < d.root.position.y + 0.133 * scale) continue;
+      for (let j = 0; j < 2; j++) {
+        const dx = (t.x - (j ? x : p.x)) / scale,
+          dz = (t.z - (j ? z : p.z)) / scale;
+        const along = dx * u + dz * v,
+          side = dx * v - dz * u;
+        const width = along < -0.2 ? 0.116 : along < 0.38 ? 0.186 : along < 0.53 ? 0.169 : along < 0.75 ? 0.216 : 0.14;
+        const past = along - clamp(along, -0.38, 0.862);
+        room = Math.min(room, Math.sqrt(side * side + past * past) - width - t.r / scale + (j ? 0 : 0.056));
+      }
+    }
+    const score = room - 0.036 * Math.abs(a) - 0.012 * Math.abs(wrap(h - face));
+    if (score > best) {
+      best = score;
+      heading = h;
+    }
+  }
+  d.approachSlot = { goal: waypoint, x: p.x, z: p.z, h: heading };
+  return heading;
+}
