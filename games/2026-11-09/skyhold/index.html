@@ -7,11 +7,11 @@
 <meta name="description" content="Skyhold 2026: an original planet-defence shooter in real-time 3D. Fly a gunship round and round a small planet, from the day side into the night, shoot down the machines lifting your settlers off the ground, catch the ones that fall and bring down a colossal carrier on each of five worlds. Endless Orbit, online co-op, upgrades, medals, instant replays and a smart demo mode.">
 <title>Skyhold 2026</title>
 <link rel="icon" href="data:,">
-<link rel="modulepreload" href="js/main.js?v=world-save-1">
+<link rel="modulepreload" href="js/main.js?v=enemy-log-1">
 <link rel="modulepreload" href="js/config.js?v=26">
 <link rel="modulepreload" href="js/sim.js?v=belt-rescue-2">
 <link rel="modulepreload" href="js/ai.js?v=belt-rescue-2">
-<link rel="modulepreload" href="js/render.js?v=belt-rescue-2">
+<link rel="modulepreload" href="js/render.js?v=enemy-log-1">
 <link rel="modulepreload" href="js/audio.js?v=26">
 <link rel="modulepreload" href="js/chip.js?v=26">
 <link rel="modulepreload" href="js/input.js?v=26">
@@ -362,6 +362,32 @@ table.hs tr.me td { color: #fff; background: rgba(255, 179, 71, .1); }
 .card .en-grid { grid-template-columns: repeat(4, 1fr); } .card .en-grid.car { grid-template-columns: repeat(3, 1fr); }
 .card .gs i em { display: none; }
 .card .gs b { font-size: 13px; letter-spacing: .06em; } .card .gs small { font-size: 8px; letter-spacing: .04em; } .card .gs i { top: 3px; right: 3px; padding: 1px 4px; font-size: 8px; }
+/* the tiles are buttons: a gunship picks itself (YOUR SHIP marks the one you fly), an enemy opens its card */
+.gs, .en { width: 100%; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s; }
+.gs:hover, .gs.sel, .en:hover, .en.sel { border-color: var(--amber); }
+.gs.on { border-color: rgba(255, 194, 90, .7); box-shadow: inset 0 0 0 1px rgba(255, 194, 90, .3); }
+.gs.on::after { content: '✓ YOUR SHIP'; position: absolute; top: 6px; left: 6px; font-size: 9px; font-weight: 700; letter-spacing: .1em; padding: 2px 6px; border-radius: 6px; color: #1c1404; background: var(--amber); }
+@container (max-width: 420px) { .gs.on::after { content: '✓'; } }
+.card .gs.on::after { content: '✓'; top: 3px; left: 3px; padding: 1px 4px; font-size: 8px; }
+/* the log: an enemy not met yet is a silhouette called ???; MET / ALL shows them all */
+.en.unmet canvas { filter: brightness(0) invert(.22) drop-shadow(0 5px 6px rgba(0, 0, 0, .55)); }
+.en.unmet b { color: var(--dim); letter-spacing: .22em; }
+.en-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#en-show { display: flex; gap: 4px; }
+#en-show button { padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, .14); font-size: 9px; letter-spacing: .14em; color: var(--dim); }
+#en-show button.on, #en-show button.sel { border-color: var(--amber); color: var(--amber); background: rgba(255, 179, 71, .1); }
+/* the enemy card */
+#codex .sub { margin: 0 0 2px; }
+.cx-pic { margin: 8px 0 10px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .08);
+  background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(255, 110, 80, .17), rgba(255, 110, 80, 0) 70%), rgba(255, 255, 255, .025); }
+.cx-pic canvas { display: block; width: 100%; height: auto; max-height: 36vh; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .6)); }
+#codex.unmet .cx-pic canvas { filter: brightness(0) invert(.22); }
+#codex .stat { gap: 16px; } #codex .stat b { text-align: right; font-size: 13px; }
+/* narrow screens: two links at the top of the card jump down to the gunships and the enemy */
+.jump { display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+.card.narrow .jump { display: grid; }
+.jbtn { padding: 8px 6px; border-radius: 10px; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .14em; color: var(--sky); background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); }
+.jbtn:hover, .jbtn.sel { border-color: var(--amber); }
 
 .diffrow{flex-wrap:wrap;gap:8px}.diffrow .seg{flex-wrap:wrap}
 @media(max-width:480px){.diffrow .seg{width:100%;justify-content:space-between}.diffrow .seg button{padding:7px 6px;letter-spacing:.04em}}
@@ -429,9 +455,10 @@ table.hs tr.me td { color: #fff; background: rgba(255, 179, 71, .1); }
   <div class="screen hidden" id="title">
     <div class="card">
       <h1 class="logo">SKYHOLD<span> 2026</span></h1>
-      <div class="ver">VERSION <b id="ver">1.16.0</b> · GUARD THE COLONY · HOLD THE SKY</div>
+      <div class="ver">VERSION <b id="ver">1.17.0</b> · GUARD THE COLONY · HOLD THE SKY</div>
       <div class="diffrow">DIFFICULTY<div class="seg" data-opt="diff"><button data-v="easy">EASY</button><button data-v="normal">NORMAL</button><button data-v="hard">HARD</button><button data-v="nightmare">NIGHTMARE</button></div></div>
       <div id="diff-desc"></div>
+      <div class="jump"><button class="jbtn" data-act="jump-ships">GUNSHIPS ▾</button><button class="jbtn" data-act="jump-enemy">THE ENEMY ▾</button></div>
       <div class="btns" id="title-btns">
         <button class="mbtn primary" data-act="campaign">START CAMPAIGN<small>Five worlds, four waves each, then a colossal carrier</small></button>
         <button class="mbtn" data-act="practice">PRACTICE THE BASICS<small>A safe flight, firing and rescue lesson · unranked</small></button>
@@ -449,7 +476,8 @@ table.hs tr.me td { color: #fff; background: rgba(255, 179, 71, .1); }
       <div class="rotate-hint">📱 Turn your phone sideways: the planet needs the width</div>
       <div class="foot"><span id="title-best">BEST 0</span><span>MUSIC, SOUND AND VOICE BY ELEVENLABS</span></div>
     </div>
-    <!-- beside the card: every gunship and every enemy, by name (the column moves into the card on narrow screens) -->
+    <!-- beside the card: every gunship (a click picks it) and a log of the enemy met so far (a click opens its card);
+         the column moves into the card on narrow screens -->
     <div id="title-side">
       <div id="hangar" class="tpanel" aria-label="Gunships">
         <div class="gs-head"><b>GUNSHIPS</b><span id="gs-sub">PICK ONE IN OPTIONS</span></div>
@@ -457,7 +485,7 @@ table.hs tr.me td { color: #fff; background: rgba(255, 179, 71, .1); }
       </div>
       <div id="bestiary" class="tpanel" aria-label="The enemy">
         <div class="gs-head"><b>THE ENEMY</b><span id="en-count"></span></div>
-        <div class="en-lbl">MACHINES</div>
+        <div class="en-lbl en-row"><span>MACHINES</span><div class="seg" id="en-show" data-opt="codex" aria-label="Show"><button data-v="met">MET</button><button data-v="all">ALL</button></div></div>
         <div class="en-grid" id="en-machines"></div>
         <div class="en-lbl">CARRIERS · ONE AT THE END OF EACH WORLD</div>
         <div class="en-grid car" id="en-carriers"></div>
@@ -469,6 +497,19 @@ table.hs tr.me td { color: #fff; background: rgba(255, 179, 71, .1); }
     <h2>WORLD SELECT</h2><div class="sub">START FROM ANY WORLD YOU HAVE REACHED · TYPICAL UPGRADES FITTED</div>
     <div class="secgrid" id="secgrid"></div>
     <div class="btns" style="margin-top:14px"><button class="mbtn" data-act="back">BACK</button></div>
+  </div></div>
+
+  <div class="screen hidden" id="codex"><div class="card">
+    <div class="sub" id="cx-kind">MACHINE</div>
+    <h2 id="cx-name"></h2>
+    <div class="cx-pic"><canvas id="cx-pic" width="640" height="360"></canvas></div>
+    <p id="cx-desc"></p>
+    <div id="cx-stats"></div>
+    <div class="btns" style="margin-top:14px">
+      <button class="mbtn primary" data-act="cx-watch" id="cx-watch"></button>
+      <button class="mbtn primary hidden" data-act="cx-all" id="cx-all">SHOW THEM ALL<small>Name every machine and carrier now, met or not</small></button>
+      <button class="mbtn" data-act="back">BACK</button>
+    </div>
   </div></div>
 
   <div class="screen hidden" id="aiwatch"><div class="card">
@@ -558,10 +599,11 @@ table.hs tr.me td { color: #fff; background: rgba(255, 179, 71, .1); }
     <h3>POWER-UPS</h3><div class="pwgrid">
       <span><b>⁂ TWIN BEAM</b> two beams at once</span><span><b>» OVERDRIVE</b> double fire rate</span>
       <span><b>⬡ SHIELD CELL</b> +1 shield</span><span><b>✸ NOVA</b> +1 nova</span>
-      <span><b>GUNSHIPS</b> earn medals to unlock the BREAKER (heavy cannon), the ARC (chain lightning) and the HORNET (homing missiles); pick one in Options. <b>MASTERY</b>: shooting down 150 and then 500 machines with a gunship unlocks its two perks, shown in Options; each applies from the next world</span>
+      <span><b>GUNSHIPS</b> earn medals to unlock the BREAKER (heavy cannon), the ARC (chain lightning) and the HORNET (homing missiles); pick one on the title screen (click it) or in Options. <b>MASTERY</b>: shooting down 150 and then 500 machines with a gunship unlocks its two perks, shown in Options; each applies from the next world</span>
       <span><b>HYPER</b> every kill fills the HYPER meter (faster with a chain). Full, you go HYPER for 8 seconds: everything else slows, the beam fires nonstop, ramming wrecks machines and kills score double</span>
       <span><b>METEORS AND LAVA BOMBS</b> planet events rain rocks on the colony: shoot them before they land</span>
       <span><b>◈ ESCORT DRONE</b> a drone flies with you and shoots the nearest machine</span></div>
+    <h3>THE ENEMY LOG</h3><p>The title screen keeps a log of every machine and carrier you have met in a game of your own; the rest are silhouettes until you meet them (MET / ALL shows them all). Click one for its card: what it does, what it is worth, and WATCH IT IN ACTION, an AI playthrough with extra of that machine in every wave, or that carrier's fight.</p>
     <h3>DIFFICULTY</h3><p>Easy, Normal, Hard and Nightmare each have their own high-score tables. Harder levels score more points (×0.6, ×1, ×1.5, ×2.2). Medals count on Normal and harder, and unlock new ship colours in Options.</p>
     <h3>KEYBOARD</h3><p>FLY: A / D or ← / → (the ship turns to face the way you push) · CLIMB / DIVE: W / S or ↑ / ↓ · FIRE: Space or J · NOVA: Shift or K · BLINK: H or L · CAMERA: C · PAUSE: Esc or P</p>
     <h3>THE MACHINES</h3><p><b>LIFTER</b> comes down for your settlers and carries them up; at the top it fuses with its captive into a <b>HUSK</b>, fast and vicious (when a colony falls, every lifter becomes one). <b>SOWER</b> drifts high and sows floating mines. <b>HIVE POD</b> breaks apart as you hit it and splits open into a swarm of <b>STINGERS</b>: each one holds its course and only fires ahead, turning round once it is well past you, so get in close behind a stinger and it never turns on you. <b>PROWLER</b> comes for a pilot who takes too long over a wave. Later worlds add a second wave: <b>WHIRLER</b> rings that spin around you and dive together, the <b>COIL</b>, a slow generator that keeps letting out <b>SPARKS</b> (destroy it first), the <b>SCORCHER</b>, which hops about and throws firebrands that curve after you, and the <b>MAW</b>, which opens its jaws and dashes in to bite. The first time you meet each one, a card names it.</p>
@@ -614,6 +656,6 @@ addEventListener('error', (e) => window.__shErrors.push(String(e.message || e)))
 addEventListener('unhandledrejection', (e) => window.__shErrors.push('rejection: ' + String(e.reason && e.reason.message || e.reason)));
 (() => { const ce = console.error; console.error = (...a) => { window.__shErrors.push(a.map(String).join(' ')); ce.apply(console, a); }; })();
 </script>
-<script type="module" src="js/main.js?v=world-save-1"></script>
+<script type="module" src="js/main.js?v=enemy-log-1"></script>
 </body>
 </html>
