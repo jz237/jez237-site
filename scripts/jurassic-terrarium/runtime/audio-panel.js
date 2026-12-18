@@ -13,6 +13,9 @@ const sliders = glyph(
   '<path d="M4 6h3m5 0h8M4 12h10m5 0h1M4 18h5m5 0h6"/><circle cx="9.5" cy="6" r="2.3"/><circle cx="16.5" cy="12" r="2.3"/><circle cx="11.5" cy="18" r="2.3"/>',
 );
 const close = glyph('<path d="M6 6l12 12M6 18L18 6"/>');
+const speaker = glyph(
+  '<path d="M3 9h4l5-4v14l-5-4H3z"/><path class="jt-audible" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/><path class="jt-quiet" d="m16 9 5 6m0-6-5 6"/>',
+);
 const format = (n) => (n ? n + '%' : 'Off');
 
 export function soundPanel(mod, host) {
@@ -44,7 +47,11 @@ export function soundPanel(mod, host) {
     .map(
       ([k, label]) => `<div class="jt-level">
   <label for="jt-gain-${k}">${label}</label>
-  <output for="jt-gain-${k}" aria-live="off"></output>
+  ${
+    k === 'master'
+      ? '<output for="jt-gain-master" aria-live="off"></output>'
+      : `<button type="button" data-channel="${k}"><span></span>${speaker}</button>`
+  }
   <input id="jt-gain-${k}" data-gain="${k}" type="range" min="0" max="100" step="1">
   </div>`,
     )
@@ -60,7 +67,16 @@ export function soundPanel(mod, host) {
       input.value = String(n);
       input.setAttribute('aria-valuetext', format(n));
       input.style.setProperty('--fill', n + '%');
-      input.previousElementSibling.value = format(n);
+      const control = input.previousElementSibling;
+      const key = input.dataset.gain;
+      if (key === 'master') control.value = format(n);
+      else {
+        control.querySelector('span').textContent = format(n);
+        control.classList.toggle('jt-off', !n);
+        const label = rows[key].toLowerCase();
+        control.title = n ? 'Mute ' + label : 'Restore ' + label + ' to ' + format(levels.resume[key]);
+        control.setAttribute('aria-label', control.title);
+      }
     }
     unmute.hidden = !audio.muted;
   };
@@ -81,21 +97,27 @@ export function soundPanel(mod, host) {
   button.addEventListener('click', (e) => set(el.hidden, e.detail === 0));
   el.querySelector('.jt-mix-close').addEventListener('click', () => set(false, true));
   el.querySelector('.jt-mix-reset').addEventListener('click', () => {
-    const off = !levels.master;
     Object.assign(levels, defaults);
     apply();
-    if (off) audio.setMuted(false);
   });
+  for (const control of el.querySelectorAll('[data-channel]')) {
+    control.addEventListener('click', () => {
+      const key = control.dataset.channel;
+      levels[key] = levels[key] ? 0 : levels.resume[key];
+      apply();
+    });
+  }
   unmute.addEventListener('click', () => {
     audio.setMuted(false);
     audio.resume();
     inputs[0].focus({ preventScroll: true });
   });
   mod.ctx.events?.on?.('audio:mute', ({ muted }) => {
+    levels.muted = muted;
     if (!muted && !levels.master) {
-      levels.master = 70;
+      levels.master = levels.resume.master;
       apply();
-    }
+    } else saveLevels(levels);
     unmute.hidden = !muted;
   });
   el.addEventListener('input', (e) => {

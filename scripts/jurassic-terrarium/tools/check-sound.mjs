@@ -23,6 +23,18 @@ export async function checkSound(page) {
     const { audio, camera, THREE } = m.ctx;
     const v = m.voice,
       lib = v.library;
+    const toggle = document.querySelector('.jt-mix-launch');
+    const panel = document.getElementById('jt-mix');
+    const original = { ...v.levels };
+    toggle.click();
+    const switchSteps = panel.querySelector('[data-channel="steps"]');
+    switchSteps.click();
+    if (panel.hidden || v.levels.steps || v.levels.calls !== original.calls || v.levels.habitat !== original.habitat)
+      throw new Error('Channel mute is not independent');
+    switchSteps.click();
+    if (v.levels.steps !== original.steps) throw new Error('Channel did not restore its previous volume');
+    toggle.click();
+    if (!panel.hidden) throw new Error('Mixer did not close');
     const lengths = Object.values(lib.buffers).map((b) => b.duration);
     if (lengths.some((t) => t <= 5 || !Number.isFinite(t))) throw new Error('Short audio file');
     const overlaps = [];

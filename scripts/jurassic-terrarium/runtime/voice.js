@@ -45,7 +45,7 @@ export class Voices {
     this.mod = mod;
     this.levels = loadLevels();
     ctx.audio?.setVolume?.(this.levels.master / 100);
-    if (!this.levels.master) ctx.audio?.setMuted?.(true);
+    if (!this.levels.master || this.levels.muted) ctx.audio?.setMuted?.(true);
     this.last = {};
     this.cool = {};
     this.active = new Map();

@@ -30,7 +30,15 @@ body.jt-saver .jt-mix,body.jt-photo .jt-mix{display:none!important}
 .jt-mix button:hover{background:#ffffff1c}
 .jt-mix :focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 .jt-level{display:grid;grid-template-columns:1fr auto;align-items:center;padding-top:8px;line-height:1.4}
-.jt-level output{color:var(--warm);font-variant-numeric:tabular-nums;font-size:12px}
+.jt-level output,.jt-level [data-channel]{color:var(--warm);font-variant-numeric:tabular-nums;font-size:12px}
+.jt-level [data-channel]{
+  display:flex;align-items:center;justify-content:flex-end;gap:7px;cursor:pointer;
+  min-width:68px;min-height:28px;margin:-4px -5px -4px 0;padding:2px 5px;
+  background:none;border:0;border-radius:8px;font-family:inherit;line-height:1
+}
+.jt-level [data-channel] svg{width:16px;height:16px}
+.jt-level [data-channel]:hover,.jt-level [data-channel].jt-off{background:#ecbd5e20}
+.jt-level .jt-off .jt-audible,.jt-level :not(.jt-off)[data-channel] .jt-quiet{display:none}
 .jt-level label{cursor:pointer}
 .jt-level:nth-child(2){padding:9px 0 6px;margin-bottom:4px;border-block:1px solid #ffebc724}
 .jt-level input[type=range]{
@@ -47,6 +55,7 @@ body.jt-saver .jt-mix,body.jt-photo .jt-mix{display:none!important}
 .jt-level input[type=range]::-moz-range-thumb{
   width:14px;height:14px;border:0;border-radius:50%;background:currentColor;box-shadow:0 1px 4px #0006
 }
+.jt-level input[type=range]:focus-visible{outline-offset:0}
 .jt-level input[type=range]:hover{color:#ffe8b8}
 @media(max-width:720px){.jt-mix-launch,.jt-mix{display:none!important}}
 @media(forced-colors:active){.jt-level input[type=range]{appearance:auto}}
