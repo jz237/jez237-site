@@ -345,33 +345,61 @@ export function bed(x,z){
  base+=.058*Math.sin(x*4.1+z*1.96)+.032*Math.sin(z*7.4+x*3.14)+.017*Math.sin(z*19.4+1.68*x);
  return Math.max(base,-Math.sqrt(Math.max(0,5.941**2-r*r)));
 }
-export function sediment(stone){
+export function sediment(stone,shared=null,baked=null){
  const d=meshData;
  const N=612,M=96,K=120;
  const rim=a=>4.21-.34*Math.cos(2*a)-.51*Math.cos(a)-.29*Math.cos(4*a-.18)+.11*Math.sin(a*11.)+.08*Math.cos(a*17);
- const pos=[],idx=[],ao=[],underside=[];
- for(let j=0;j<=M;j++)for(let i=0;i<N;i++){
-   let a=TAU*i/N,r=Math.pow(j/M,.94)*rim(a);
-   let x=r*Math.sin(a),z=r*Math.cos(a);
-   let y=bed(x,z);
-   const h=stone.distance(x,y+.06,z);
-   let sand=smooth(.02,.49,h),bottom=-Math.sqrt(5.9**2-r*r);
-   let taper=smooth(.79,1.,j/M);
-   const over=smooth(5.71,5.94,Math.hypot(x,y,z));
+ const count=N*(M+K+1);
+ const radii=new Float32Array(N),sin=new Float64Array(N),cos=new Float64Array(N),edges=new Float64Array(N);
+ const radius=new Float64Array(N);
+ for(let i=0;i<N;i++){
+   const a=TAU*i/N;
+   radii[i]=radius[i]=rim(a);sin[i]=Math.sin(a);cos[i]=Math.cos(a);
    const lip=.31+.13*Math.sin(a*31)+.06*Math.sin(a*81);
    const groove=.269+.042*Math.sin(a*9.)+.036*Math.sin(5.67*Math.sin(a*3.)+.86)+
        .012*Math.sin(a*36.+.63*Math.cos(7*a))+.019*Math.cos(18*a+1.61*Math.sin(11*a))+.0051*Math.sin(71*a+1.1);
-   y=Math.max(y+.127*(1.-sand)*(1.-over)-mix(lip,groove,smooth(.46,.83,Math.cos(a)))*taper,bottom);
-   pos.push(x,y,z);ao.push((.27+.73*sand)*(.97-.86*taper));underside.push(.388*smooth(.932,1,j/M));
-   if(j<M){
-     const p=j*N+i,q=j*N+(i+1)%N;
-     idx.push(p,p+N,q,p+N,q+N,q);
+   edges[i]=mix(lip,groove,smooth(.46,.83,cos[i]));
+ }
+ let geometry;
+ if(shared){
+   geometry=new T.BufferGeometry();
+   for(const [name,array] of Object.entries(shared))
+     geometry.setAttribute(name,new T.BufferAttribute(array,name==='underside'?1:3));
+ }else{
+ const pos=new Float64Array(count*3),idx=new Uint32Array(N*(M+K)*6),ao=new Float32Array(count),underside=new Float32Array(count);
+ const ready=baked?.length===count*8;
+ if(ready){
+   const decoded=new Uint32Array(count*2);
+   for(let c=0;c<2;c++){
+     let last=0,k=c*count*4;
+     for(let i=0;i<count;i++,k++){
+       last=(last+(baked[k]|baked[k+count]<<8|baked[k+count*2]<<16|baked[k+count*3]<<24))|0;
+       decoded[c*count+i]=last;
+     }
    }
+   const f=new Float32Array(decoded.buffer);
+   for(let i=0;i<count;i++){pos[3*i+1]=f[i];ao[i]=f[count+i]}
+ }
+ for(let j=0;j<M+K;j++)for(let i=0;i<N;i++){
+   const p=j*N+i,q=j*N+(i+1)%N,a=p*6;
+   idx[a]=p;idx[a+1]=p+N;idx[a+2]=q;idx[a+3]=p+N;idx[a+4]=q+N;idx[a+5]=q;
+ }
+ for(let j=0;j<=M;j++)for(let i=0;i<N;i++){
+   const p=j*N+i,r=Math.pow(j/M,.94)*radius[i],x=r*sin[i],z=r*cos[i];
+   pos[p*3]=x;pos[p*3+2]=z;underside[p]=.388*smooth(.932,1,j/M);
+   if(ready)continue;
+   const y=bed(x,z),h=stone.distance(x,y+.06,z);
+   const sand=smooth(.02,.49,h),bottom=-Math.sqrt(5.9**2-r*r);
+   const taper=smooth(.79,1.,j/M),over=smooth(5.71,5.94,Math.hypot(x,y,z));
+   pos[p*3+1]=Math.max(y+.127*(1.-sand)*(1.-over)-edges[i]*taper,bottom);
+   ao[p]=(.27+.73*sand)*(.97-.86*taper);
  }
  // The underside must stay below the top even in the deep grooves and
  // near the bubble, where there can be less than a handspan of water.
  for(let j=1;j<=K;j++)for(let i=0;i<N;i++){
-   const a=TAU*i/N,t=j/K,r=rim(a)*(1.-t),x=r*Math.sin(a),z=r*Math.cos(a);
+   const a=TAU*i/N,t=j/K,r=radius[i]*(1.-t),x=r*sin[i],z=r*cos[i],k0=(j+M)*N+i;
+   pos[3*k0]=x;pos[3*k0+2]=z;underside[k0]=.388+.612*smooth(0,.033,t);
+   if(ready)continue;
    const seam=.071*Math.sin(4.1*x+z*2.78)+.044*Math.sin(z*7.62-x*3.1)+
        .018*Math.cos(x*11.46+z*12.31)+.008*Math.sin(z*18.9+x*6.7)+.0047*Math.sin(x*36.-z*27.);
    const k=M*Math.pow(1.-t,1/.94),row=Math.floor(k);
@@ -382,15 +410,11 @@ export function sediment(stone){
    const balanced=mix(lip,-5.081+.049*r*r+seam,smooth(0,.217,t));
    const crumb=(.0041*Math.sin(81*x+16*z)+.0021*Math.cos(29.4*x-73.1*z)+.006*Math.cos(37*x+8*z))*smooth(0,.045,t);
    const y=Math.max(low,Math.min(hi-margin,balanced+crumb));
-   pos.push(x,y,z);ao.push(.106+.09*Math.abs(Math.sin(z*3.2+x)));
-   underside.push(.388+.612*smooth(0,.033,t));
-   const p=(j+M-1)*N+i,q=(j+M-1)*N+(i+1)%N;
-   idx.push(p,p+N,q,p+N,q+N,q);
+   pos[3*k0+1]=y;ao[k0]=.106+.09*Math.abs(Math.sin(z*3.2+x));
  }
- // Sample the same irregular top, skirt and underside the viewer sees.
- // This leaves the opening pocket under the reef accessible to a diver.
- const heights=new Float32Array(pos.length/3),radii=new Float32Array(N);
- for(let i=0;i<N;i++)radii[i]=rim(TAU*i/N);
+ geometry=d(pos,new T.BufferAttribute(idx,1),null,null,{occ:[ao,1],underside:[underside,1]});
+ }
+ const pos=geometry.attributes.position.array,heights=new Float32Array(count);
  for(let i=0;i<heights.length;i++)heights[i]=pos[3*i+1];
  function at(k,i,j,u){
    const a=Math.floor(k)*N,f=k-Math.floor(k);
@@ -434,7 +458,7 @@ export function sediment(stone){
    const h=stone.distance(x,bed(x,z)+.06,z);
    return .97*(.27+.73*smooth(.02,.49,h));
  }
- return {geometry:d(pos,idx,null,null,{occ:[ao,1],underside:[underside,1]}),sandGap,sandTop,sandSkin,sandLight};
+ return {geometry,sandGap,sandTop,sandSkin,sandLight};
 }
 export async function geology(engine,onStone,detailMaps){
  const key=engine.mobile?'rock-small':'rock';
@@ -443,7 +467,16 @@ export async function geology(engine,onStone,detailMaps){
    if(!saved&&!engine.mobile&&typeof EDGE_STREAM==='string'&&EDGE_STREAM&&!navigator.connection?.saveData)
      return inflate(EDGE_STREAM).then(b=>new Uint8Array(b)).catch(()=>null);
  });
+ // Share one bed between the render thread and the shell worker.
+ const link=navigator.connection;
+ const fast=!engine.mobile&&!link?.saveData&&(!link?.effectiveType||link.effectiveType==='4g');
+ const table=fast&&typeof BED_TABLE==='string'&&BED_TABLE&&!location.search.includes('procedural')?
+   inflate(BED_TABLE).then(b=>new Uint8Array(b)).catch(()=>null):null;
  const stone=await decode(),{U,land}=engine;
+ const samples=await table;
+ engine.bedSamples=!!samples;
+ const {geometry,sandGap,sandTop,sandSkin,sandLight}=sediment(stone,null,samples);
+ stone.bedAttributes=geometry.attributes;
  onStone?.(stone);
  // Tile synthesis can continue through rock refinement and fish setup.
  U.calyx=unit(null);U.relic=unit(null);
@@ -481,7 +514,7 @@ export async function geology(engine,onStone,detailMaps){
    opts.uniforms.polish.value=+near;
    display.setIndex(near?display.nearIndex:display.farIndex);
  }
- const {geometry,sandGap,sandTop,sandSkin,sandLight}=sediment(stone);
+
  const sand=put(land,geometry,new T.ShaderMaterial({...opts,uniforms:{...U,carbonate:unit(null)},defines:{IS_SAND:1}}),'Aragonite channel');
  // Neighbouring faces in the packed reef are spatially coherent. Only
  // intersect blocks under the ray, retaining the original triangle order.

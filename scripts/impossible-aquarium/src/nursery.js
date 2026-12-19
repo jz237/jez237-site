@@ -163,7 +163,8 @@ export async function buildBeach(reef,occupied,samples=false){
    const high=!samples&&display.nearIndex&&{nearIndex:display.nearIndex.array,
      position:display.attributes.position.array,rounded:display.attributes.rounded.array};
    return await task(url)({section:'beach',hits,layout:occupied,beachRevision:BEACH_REV,
-     stone:{pos,normals,ao,raw,index:samples?null:geo.index.array,high}});
+     stone:{pos,normals,ao,raw,index:samples?null:geo.index.array,high,
+       bed:reef.bedAttributes&&Object.fromEntries(['position','normal','underside'].map(k=>[k,reef.bedAttributes[k].array]))}});
  }catch{return null}finally{URL.revokeObjectURL(url)}
 }
 function anchorSamples(layout,stone){

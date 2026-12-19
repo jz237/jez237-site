@@ -30,7 +30,11 @@ import yellow from './data/skins/yellow.webp';
 export async function makeStudies(result={},upload){
  const plates={0:silver,1:copper,2:regal,3:diamond,4:anthias,5:chromis,6:cardinal,7:yellow,8:lantern,9:cinnamon,10:rostratum,maxima,lysmata,ophiuroid,scallop,carapace,aragonite,limestone,mobula,cyanea,micromussa,foliosa,zoanthus,encrusted};
  const loader=new T.ImageLoader();
- await Promise.all(Object.entries(plates).map(async([kind,src])=>{
+ const route=new URLSearchParams(location.search).get('view');
+ const order=({tiny:['foliosa','micromussa','encrusted','limestone'],endless:['4','2','5','0','limestone'],night:['8','limestone','lysmata','ophiuroid']})[route];
+ const priority=Array.isArray(order)?order:['0','aragonite','limestone'];
+ const rank=a=>priority.includes(a[0])?priority.indexOf(a[0]):99;
+ await Promise.all(Object.entries(plates).sort((a,b)=>rank(a)-rank(b)).map(async([kind,src])=>{
    const map=result[kind]=new T.Texture();
    if(globalThis.createImageBitmap){
      try{

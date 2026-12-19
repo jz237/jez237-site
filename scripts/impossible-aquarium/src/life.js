@@ -455,8 +455,10 @@ export function residents(w){
        else out.y-=.59*down;
      }
    }
-   out.y+=.026*Math.sin(d*2.15+seed*55.);
-   out.x+=.059*Math.cos(d*1.52+seed*28.);
+   if(kind!==0||!tracks?.sway(out,f.i,e)){
+     out.y+=.026*Math.sin(d*2.15+seed*55.);
+     out.x+=.059*Math.cos(d*1.52+seed*28.);
+   }
    if(kind===0)w.encounters?.ray.yieldToRay(out,f.lag*.21);
    return clearOfReef(w,out,f.size*.48);
  }
@@ -606,9 +608,9 @@ export function residents(w){
      const authority=smooth(.042,.143,dir.length());
      const steering=steer(f,dir,predicted?rhythm.x:.106*Math.sin(e*1.2+f.seed*21),dt,snap,authority);
      const yaw=dt?clamp(steering*.191/dt,-.924,.924):0;
-     const flash=kind===0?(1-w.roam)*Math.exp(-(((t-348.30+f.dl*2.29-f.lag)/.65)**2)):0;
+     const flash=kind===0&&w.roam<1?(1-w.roam)*Math.exp(-(((t-348.30+f.dl*2.29-f.lag)/.65)**2)):0;
      const night=kind===0?gate(t,502,509,521,529)*(1-w.roam):0;
-     let shine=night*(.49+.51*Math.cos(t*1.735+f.dl*4.68+f.seed*.72));
+     let shine=night&&(.49+.51*Math.cos(t*1.735+f.dl*4.68+f.seed*.72));
      if(kind===8){
        const hunting=gate((e+f.dl*.47+f.seed*.39)%10.73,1.94,3.17,4.28,6.17);
        const cycle=e*(4.31+1.16*f.seed)+f.seed*37+.59*Math.sin(e*1.371+f.i)+.49*Math.cos(e*2.351+f.dl*9);
@@ -639,7 +641,7 @@ export function residents(w){
      run.toArray(matrices,16*i);
    }
    if(w.ambient)for(const f of swimmers)f.signal=f.warning;
-   separate(w,group,w.life.portraits||actors,constrain,snap,interpolate);
+   separate(w,group,w.life.portraits||actors,constrain,snap,interpolate,pairs,tracks);
  }
  // Alternate the silverside solve and the small reef schools on
  // opposite half steps. Evaluate body and fin poses every display

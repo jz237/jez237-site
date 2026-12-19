@@ -64,7 +64,8 @@ for(const name of ['fragments','shells','foothold','tissue','wrack','scoop'])bea
 beachKey.update(MESH_REV);
 const BEACH_REV=JSON.stringify(beachKey.digest('hex').slice(0,18));
 const residents=hosted?asset('stock',await stock(),'.bin'):'';
-const hits=hosted?asset('roots',await samples(),'.bin'):'';
+let bottom='';
+const hits=hosted?asset('roots',await samples(bytes=>bottom=asset('bed',bytes,'.bin')),'.bin'):'';
 const cuts=hosted?asset('edges',edges(),'.bin'):'';
 // Derive the colony key from the tree-shaken construction code only.
 // Pigment changes, animal rigs and tour edits do not invalidate it.
@@ -77,7 +78,7 @@ const worker=await build({absWorkingDir:process.cwd(),define:{MESH_REV,TILE_REV}
 const result=await build({absWorkingDir:process.cwd(),entryPoints:['src/main.js'], bundle:true, minify:!dev,
   target:'es2021', write:false, legalComments:'inline', format:'iife',
   loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},
-  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),REEF_BOXES:bounds(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(colonyHash),BAKED_STOCK:JSON.stringify(residents),HIT_TABLE:JSON.stringify(hits),EDGE_STREAM:JSON.stringify(cuts),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
+  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),REEF_BOXES:bounds(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(colonyHash),BAKED_STOCK:JSON.stringify(residents),BED_TABLE:JSON.stringify(bottom),HIT_TABLE:JSON.stringify(hits),EDGE_STREAM:JSON.stringify(cuts),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
 mkdirSync(dest,{recursive:true});
 let css=read('src/style.css','utf8').replace(/url\((@fontsource[^)]+)\)/g,(_,name)=>{
   const buf=read('node_modules/'+name);

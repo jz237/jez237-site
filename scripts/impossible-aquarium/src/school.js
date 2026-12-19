@@ -80,15 +80,19 @@ export function nextBit(bits,start,from,limit){
    return (k<<5)+31-Math.clz32(word&-word);
 }
 
-export function separate(w,group,actors,clear,snap,interpolate=false){
+export function separate(w,group,actors,clear,snap,interpolate=false,pairs=null,tracks=null){
  const school=group.swimmers,radius=section[group.kind],grid=group.grid;
  const maxPass=snap?9:4;
+ const stride=(school.length+31)>>5;
+ // The worker swept an envelope larger than either fish's body.
+ // Switch back to the live grid on any exceptional displacement.
  for(let pass=0;pass<maxPass;pass++){
    let any=false;
    for(let i=0;i<school.length;i++){
      const a=school[i];
      const broad=.475*a.size;
-     for(let j=-actors.length;j<i;j=grid&&j>=-1?grid.next(a.p,j+1,i):j+1){
+     const row=i*stride;
+     for(let j=-actors.length;j<i;j=j< -1?j+1:pairs?nextBit(pairs,row,j+1,i):grid?grid.next(a.p,j+1,i):j+1){
        const fixed=j<0,b=fixed?actors[-j-1]:school[j];
        if(fixed&&!b.root.visible)continue;
        const loose=broad+.475*b.size;
@@ -110,6 +114,7 @@ export function separate(w,group,actors,clear,snap,interpolate=false){
          b.shifted=true;
          grid?.update(b);
        }
+       if(pairs&&(tracks.moved(a)||(!fixed&&tracks.moved(b))))pairs=null;
        if(!snap&&pass===0){
          const toward=axis.dot(velocity.subVectors(a.vel,b.vel));
          if(toward<0.){
@@ -124,6 +129,7 @@ export function separate(w,group,actors,clear,snap,interpolate=false){
    if(!any)break;
    for(const f of school)if(f.shifted){
      clear(w,f.p,f.size*.37);
+     if(pairs&&tracks.moved(f))pairs=null;
      f.shifted=false;
      grid?.update(f);
    }

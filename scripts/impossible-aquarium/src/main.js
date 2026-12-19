@@ -59,7 +59,7 @@ async function boot(){
  let startColony=nursery();
  const building=ledgeModels(),tiles=detailMaps();
  building.then(()=>mark('animals'));tiles.then(()=>mark('tiles'));
- const coats={},charts=makeStudies(coats);
+ const coats={},pendingPlates=[],charts=makeStudies(coats,m=>pendingPlates.push(m));
  charts.catch(()=>{}); // joined before the first draw
  const w=stage(canvas);
  const {renderer,U}=w;
@@ -78,12 +78,18 @@ async function boot(){
  w.reef=reef;mark('stone');
  const beachPieces=buildSettlers(reservations(w),w.mobile?null:buildBeach);
  buildSettlers=null;
+ // Feed small groups of decoded textures to the driver while
+ // independent workers finish the geometry, yielding between batches.
+ function preparePigments(){
+   for(let i=0;i<4&&pendingPlates.length;i++)renderer.initTexture(pendingPlates.shift());
+ }
+ preparePigments();
  await breathe('Growing the reef');
  w.U.coats={value:coats};
  w.U.relic.value=w.U.coats.value.limestone;
  w.reef.sand.material.uniforms.grains={value:w.U.coats.value.aragonite};
  const ledge=await building;
- mark('ledge');w.modelSource=ledge?.source;w.life=residents(w);
+ preparePigments();mark('ledge');w.modelSource=ledge?.source;w.life=residents(w);
  await breathe();
  w.station=station(w);w.forest=forest(w);w.grazing=grazing(w);
  w.night=nocturne(w);w.plankton=plankton(w);
@@ -94,14 +100,14 @@ async function boot(){
  w.prepare();
  await breathe();
  const [den,lanes,settlers]=await later;
- await breathe('Settling the colonies');
+ preparePigments();await breathe('Settling the colonies');
  w.garden=grow(w,settlers);
  w.doris=nudibranch(w);
  w.hosts=partnership(w);
  w.arrivals.responders=w.life.portraits.concat(w.arrivals.members);
  w.life.all.push(...w.arrivals.members);
  w.prepare();
- w.plants=transplant(w,await colonies);
+ preparePigments();w.plants=transplant(w,await colonies);
  colonies=startColony=null;
  w.garden.finish();mark('garden');
  w.filaments=filaments(w);
@@ -116,7 +122,7 @@ async function boot(){
  // the worker threads. Yield between batches to let the driver drain.
  await charts;mark('maps');
  let batch=0;
- for(const plate of Object.values(coats)){
+ for(const plate of pendingPlates){
    renderer.initTexture(plate);
    if(++batch%6===0)await breathe();
  }
@@ -280,7 +286,10 @@ async function boot(){
    // catch-up cost so one late display frame cannot force four
    // complete rounds of schooling and create another late frame.
    const startFish=performance.now();
-   const steps=app.study&&!snapLife&&dt>.021?2:1;
+   // The shoal already integrates at 30 Hz and travel subdivides
+   // acceleration internally. Do not run the whole world twice to
+   // recover from an isolated missed refresh.
+   const steps=app.study&&!snapLife&&dt>(w.touring?.0334:.021)?2:1;
    for(let i=1;i<=steps;i++){
      const tick=e-(steps-i)*dt/steps;
      w.life.update(story,tick,dt/steps,snapLife,playing||instant,i===steps);
@@ -368,14 +377,16 @@ async function boot(){
      fish:round(fish),other:round(other),draw:round(draw),frame:round(frame),
      linked:programs,programs:renderer.info.programs.length,draws:renderer.info.render.calls,scale:w.scale});
  }
- let pressure=0,work=10,deviation=1.5;
+ let pressure=0,work=10,deviation=1.5,logic=0,quietUntil=0;
  // Use recent submission cost and its variation to admit background
  // work. Pause preparation during expensive turns or a missed refresh.
  function headroom(ms,delay){
    const cost=Math.min(30,timing.frame||10);
+   logic+=.1*(Math.min(35,timing.fish+timing.other)-logic);
+   if(ms>32||delay>9)quietUntil=performance.now()+175;
    deviation+=.09*(Math.abs(cost-work)-deviation);
    work+=(cost-work)*(cost>work?.17:.065);
-   return ms<21&&delay<6&&cost<13.6&&work+deviation+delay<14.5;
+   return performance.now()>=quietUntil&&ms<21&&delay<6&&cost<13.6&&work+deviation+delay<14.5;
  }
  function performanceTest(now,ms){
    if(ms>50.1)lateFrame(ms);
@@ -413,15 +424,18 @@ async function boot(){
      const avg=used===n?m:sum/used;
      const tail=a[Math.floor(used*.95)];
      // An isolated CPU stall gains nothing from a framebuffer resize.
+     const gpu=w.metrics.gpuCost;
+     const cpuLimited=w.touring&&logic>8&&gpu>0&&gpu<13.8;
+     w.cpuLimited=cpuLimited;
      const slow=median>21.7||avg>23.5&&tail>27&&(!w.touring||a[Math.floor(.78*used)]>22);
      // Require two sustained windows before reallocating render
      // targets. During a brief CPU stall a smaller framebuffer only
      // adds to the cost of the next refresh.
-     pressure=slow?Math.min(3,pressure+1):0;
+     pressure=slow&&!cpuLimited?Math.min(3,pressure+1):0;
      const resizeNow=pressure>=2&&(!app.study||now-lastScaleChange>5800)&&
        (!app.study||app.e-app.study.since>1.3||!app.study.since);
-     if(severe&&adaptive>.65){w.conserve=true;adaptive=.64;resize()}
-     else if(slow&&adaptive<=.65&&(median>25||avg>24.8))w.conserve=true;
+     if(severe&&!cpuLimited&&adaptive>.65){w.conserve=true;adaptive=.64;resize()}
+     else if(slow&&!cpuLimited&&adaptive<=.65&&(median>25||avg>24.8))w.conserve=true;
      else if(resizeNow&&adaptive>.65){pressure=0;adaptive=Math.max(.64,adaptive-.12);resize()}
      else if(avg<17.53&&tail<19.4&&adaptive<1&&now-lastScaleChange>12800){adaptive=Math.min(1,adaptive+(w.touring?.12:.06));w.conserve=false;resize()}
    }
@@ -434,10 +448,13 @@ async function boot(){
  function tourTime(ms){
    const elapsed=Math.min(.067,ms*.001);
    if(tracking!==app.study){tracking=app.study;lag=0;cadence=1/60}
-   if(!elapsed||rate!==1||ms>110){lag=0;return Math.min(.067,ms*.001*rate)}
-   const step=Math.min(elapsed+lag,Math.max(cadence*1.24,.011));
-   lag=Math.min(.058,elapsed+lag-step);
-   cadence+=.21*(Math.min(.052,elapsed)-cadence);
+   if(!elapsed||rate!==1){lag=0;return Math.min(.067,ms*.001*rate)}
+   // A background stall must not trigger a chain of catch-up solves.
+   // The film clock, speed overrides and measured intervals stay intact.
+   if(ms>110){lag=0;cadence=1/60;return w.touring?1/30:.067}
+   const step=Math.min(elapsed+lag,Math.max(cadence*1.19,.011),w.touring&&w.cpuLimited?1/30:.067);
+   lag=Math.min(w.touring?.027:.058,elapsed+lag-step);
+   cadence+=.17*(Math.min(.041,elapsed)-cadence);
    return step;
  }
  function loop(now){
@@ -489,7 +506,7 @@ async function boot(){
    last=performance.now();statTime=last;uploadAfter=last+(directTour?1350:0);ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.65.0';
+ const VERSION='1.66.0';
  mark('engine');window.reef={milestones,app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};

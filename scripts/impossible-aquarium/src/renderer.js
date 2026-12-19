@@ -288,7 +288,7 @@ export function stage(canvas,{test=false}={}){
    renderer.setRenderTarget(scratch);
    try{uploads.shift()()}finally{renderer.setRenderTarget(previous)}
    previousUpload=frames;
-   if(uploads.length)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+   fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
  }
  function bake(mode){
    if(api.life){
@@ -338,7 +338,7 @@ export function stage(canvas,{test=false}={}){
         actor.visible=was;
      };
      primeActor(api.visitors.flame.root);
-     if(mode==='tiny'||mode==='endless')uploads.push(()=>primeActor(mount));else primeActor(mount);
+     if(mode==='tiny'||mode==='endless'||mode==='gallery')uploads.push(()=>primeActor(mount));else primeActor(mount);
      // The grazing angle of the feeding shot just catches suspended
      // sand too. Exercise the instanced attribute with one grain.
      const sand=api.sift.grains,food=api.hosts.meal.state.food;
@@ -373,7 +373,7 @@ export function stage(canvas,{test=false}={}){
          near.setDrawRange(start,count);
        }
        };
-       if(mode==='tiny'||mode==='gallery')uploads.push(submit);else submit();
+       if(mode==='tiny'||mode==='gallery'||mode==='endless')uploads.push(submit);else submit();
      }
    }
    renderer.setClearColor(0,0);renderer.setRenderTarget(null);
@@ -561,7 +561,7 @@ export function stage(canvas,{test=false}={}){
  const hidden=[],lastEye=v(1e3,0,0);
  let lastCast=-100,lastBounce=-100;
  function render(out=null){
-   metrics.begin(frames,api.subject);
+   metrics.begin(frames,api.subject,api.touring);
    U.airLens.value=0;ripples();renderer.info.reset();caustics.render(renderer);
    // Keep both projections registered, including while scrubbing through sunset.
    const sunMoved=source.distanceToSquared(U.sun.value)>2.5e-7;
@@ -643,11 +643,12 @@ export function stage(canvas,{test=false}={}){
  const reserve=(mobile?14:(navigator.deviceMemory||4)>=8?96:40)*1048576;
  let speculative=0;
  const planned=new Set(),resident=new WeakSet();
+
  let scan=null,indexToScan=0;
  function nextSlice(){
    if(!scan)return;
    const list=api.plants.list,extra=api.fragments;
-   const end=list.length+extra.length,stop=Math.min(end,indexToScan+42);
+   const end=list.length+extra.length,stop=Math.min(end,indexToScan+32);
    while(indexToScan<stop){
      const i=indexToScan++;
      scan(i<list.length?list[i]:extra[i-list.length]);
@@ -657,6 +658,16 @@ export function stage(canvas,{test=false}={}){
  let primeHost=false,hostResident=false;
  function anticipate(pose){
    jobs.length=0;planned.clear();
+
+   for(const fish of api.arrivals?.responders||api.life.portraits){
+     if(!fish.root.visible||fish.p.distanceToSquared(pose.pos)>3.24)continue;
+     for(const mesh of [fish.body,fish.fins]){
+       const detail=mesh?.geometry?.index;
+       if(detail?.array&&!resident.has(detail)&&!planned.has(detail)){
+         jobs.push({mesh,detail});planned.add(detail);
+       }
+     }
+   }
    primeHost=!hostResident&&pose.pos.distanceToSquared(api.hosts.root)<2.88;
    scout.position.copy(pose.pos);scout.lookAt(pose.aim);
    scout.fov=Math.min(113,pose.fov+12);scout.aspect=camera.aspect;

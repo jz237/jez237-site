@@ -15,7 +15,7 @@ export function silverLane(out,{h,w:side,seed,dl,lag},e,smooth){
 
 // This self-contained function also runs in the bundled blob worker.
 function sampleBlock(lane){
- let fish;
+ let fish,order;
  const point={set(x,y,z){this.x=x;this.y=y;this.z=z}};
  function smooth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
  self.onmessage=({data:{base,members,scan,recycle}})=>{
@@ -25,9 +25,14 @@ function sampleBlock(lane){
      // thread rejects this table whenever the bound no longer holds.
      const {points,bits}=scan,n=points.length/3,stride=(n+31)>>5;
      bits.fill(0);
-     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+     // Sweep in x. The output remains indexed in original fish order,
+     // so steering and contact impulses are solved in the same order.
+     if(!order||order.length!==n)order=Uint16Array.from({length:n},(_,i)=>i);
+     order.sort((a,b)=>points[3*a]-points[3*b]);
+     for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){
+       const i=order[a],j=order[b];
        const x=points[3*i]-points[3*j];
-       if(Math.abs(x)>.71)continue;
+       if(x<-.71)break;
        const y=points[3*i+1]-points[3*j+1],z=points[3*i+2]-points[3*j+2];
        if(x*x+y*y+z*z>.71*.71)continue;
        bits[i*stride+(j>>5)]|=1<<(j&31);
@@ -38,6 +43,8 @@ function sampleBlock(lane){
    if(members)fish=members;
    // Two seconds at 32 Hz plus the spline and velocity look-ahead.
    const data=recycle?.data||new Float32Array(70*fish.length*3);
+   const drift=recycle?.drift||new Float32Array(140*fish.length);
+   let index=0;
    const rhythm=recycle?.rhythm||new Float32Array(data.length);
    let j=0;
    for(let k=-1;k<69;k++)for(const f of fish){
@@ -47,9 +54,12 @@ function sampleBlock(lane){
      const at=(e+17)%49.6-1.18*f.dl-f.lag;
      rhythm[j+2]=smooth(2,2.28,at)*smooth(3.68,2.43,at);
      lane(point,f,e,smooth);
+     const d=e-f.lag;
+     drift[index++]=.059*Math.cos(d*1.52+f.seed*28.);
+     drift[index++]=.026*Math.sin(d*2.15+f.seed*55.);
      data[j++]=point.x;data[j++]=point.y;data[j++]=point.z;
    }
-   self.postMessage({base,data,rhythm},[data.buffer,rhythm.buffer]);
+   self.postMessage({base,data,rhythm,drift},[data.buffer,rhythm.buffer,drift.buffer]);
  };
 }
 function interpolate(a,i,s,t){
@@ -103,7 +113,7 @@ export function lanesAhead(fish){
    const need=active?base+2:base;
    if(!pending&&next?.base!==need&&(!active||e-base>1.2)){
      pending=true;
-     try{worker.postMessage({base:need,members,recycle},recycle?[recycle.data.buffer,recycle.rhythm.buffer]:[]);
+     try{worker.postMessage({base:need,members,recycle},recycle?[recycle.data.buffer,recycle.rhythm.buffer,recycle.drift.buffer]:[]);
        members=recycle=null}catch{stop()}
    }
  }
@@ -121,5 +131,12 @@ export function lanesAhead(fish){
    out.set(interpolate(a,j,stride,t),interpolate(a,j+1,stride,t),interpolate(a,j+2,stride,t));
    return true;
  }
- return {advance,sample,nearby,moved,rhythm};
+ function sway(out,i,e){
+   if(!active)return false;
+   const x=(e-active.base)*32,k=Math.floor(x),u=x-k,j=2*((k+1)*n+i);
+   out.x+=interpolate(active.drift,j,2*n,u);
+   out.y+=interpolate(active.drift,j+1,2*n,u);
+   return true;
+ }
+ return {advance,sample,nearby,moved,rhythm,sway};
 }

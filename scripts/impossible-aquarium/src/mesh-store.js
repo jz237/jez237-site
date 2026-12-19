@@ -17,7 +17,7 @@ function database(){
 export async function restoreMesh(key){
  let timer;
  try{
-   return await Promise.race([new Promise(resolve=>timer=setTimeout(()=>resolve(null),3200)),(async()=>{
+   return await Promise.race([new Promise(resolve=>timer=setTimeout(()=>resolve(null),12500)),(async()=>{
      const db=await database();
      if(!db)return null;
      return new Promise(resolve=>{

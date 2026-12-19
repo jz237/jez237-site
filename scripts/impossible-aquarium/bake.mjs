@@ -5,7 +5,7 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 
-export async function samples(){
+export async function samples(snapshot){
  const program=await build({stdin:{contents:`
  import {decode,sediment} from './src/geology.js';
  import {scatterGeometry} from './src/fragments.js';
@@ -15,12 +15,27 @@ export async function samples(){
    const s=await decode(),{geometry,...surface}=sediment(s),trace=[];
    Object.assign(s,surface,{display:lip(erode(s.geo)),sand:{geometry,material:{uniforms:{}}}});
    scatterGeometry({mobile:false,trace},s,[]);
-   return new Float64Array(trace);
+   return [new Float64Array(trace),geometry.attributes];
  }`,resolveDir:process.cwd()},plugins:[{name:'rock',setup(b){
    b.onLoad({filter:/geology[.]js$/},({path})=>({contents:read(path,'utf8')+'\nexport {decode};'}));
  }}],alias:{three:'three/src/Three.Core.js'},bundle:true,write:false,format:'iife',globalName:'terrain',loader:{'.gz':'base64','.webp':'empty'}});
  const terrain=Function('location',program.outputFiles[0].text+';return terrain;')({search:'',protocol:'file:'});
- const table=await terrain.run();
+ const [table,arrays]=await terrain.run();
+ if(snapshot){
+   // Delta-coded Float32 heights and occlusion. Coordinates in the
+   // horizontal plane are exactly recoverable from the radial grid.
+   const n=arrays.position.count,bytes=Buffer.alloc(n*8);
+   for(const [channel,a] of [arrays.position,arrays.occ].entries()){
+     const bits=new Uint32Array(a.array.buffer);
+     let last=0;
+     for(let i=0;i<n;i++){
+       const word=bits[i*a.itemSize+(channel?0:1)],d=(word-last)|0;
+       last=word;
+       for(let k=0;k<4;k++)bytes[(channel*4+k)*n+i]=d>>>(8*k);
+     }
+   }
+   snapshot(gzipSync(bytes,{level:7}));
+ }
  if(!table.length||table.length%6)throw Error('Invalid hit table');
  return gzipSync(Buffer.from(table.buffer),{level:8});
 }

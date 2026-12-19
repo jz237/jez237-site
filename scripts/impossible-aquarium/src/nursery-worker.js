@@ -111,7 +111,7 @@ self.onmessage=async({data:{mobile,stone,section,hits,layout,revision,skip,beach
  }
  if(section==='beach'){
    const {high,index,raw}=stone;
-   const {geometry,...surface}=sediment(stoneQueries(raw));
+   const {geometry,...surface}=sediment(stoneQueries(raw),stone.bed);
    const display=high?{nearIndex:{array:high.nearIndex},attributes:{
      position:new T.BufferAttribute(high.position,3),rounded:new T.BufferAttribute(high.rounded,3)}}:null;
    Object.assign(stone,stoneQueries(raw),surface,{geo:{index:{array:index}},display,
