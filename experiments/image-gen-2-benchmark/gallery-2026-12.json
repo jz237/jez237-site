@@ -1,5 +1,24 @@
 [
   {
+    "id": "2026-12-19-ghost-sign-ghost-sign-juniper-bell-hotel-tucson",
+    "title": "Ghost Sign: Juniper Bell Hotel, Tucson",
+    "tests": "; archive_slot=2026-12-19T00:08; concept=juniper-bell-hotel-rooftop-parapet-tucson; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Juniper Bell Hotel, Tucson",
+    "prompt": "Make a finished photographic artwork for Ghost Signs: a matched pair of wide panoramas stacked vertically, contemporary dusk above and 1927 dusk below, with a crisp narrow separation and no added graphic labels or surrounding border. A fictional modest commercial hotel in Tucson, Arizona. Lock the camera at parapet height on the adjoining flat roof, looking obliquely across a narrow gap at the upper sidewall of the hotel. Anchor both exposures with the same shallow stepped parapet, the same offset rain scupper, the slender shadow of the same projecting fire-escape landing, and the same distant mountain saddle; keep the perspective and foreshortening exactly aligned. The wall and its sign are the hero, not the skyline. The diagonal coping leads from the near left edge deep into the frame. The sign reads exactly “JUNIPER BELL” and, on a separate lower line, “HOTEL”. No other text.\nBelow, 1927: freshly painted warm ivory Tuscan capitals on a deep iron-red field, a fine dark offset shade, smaller condensed Gothic for HOTEL, and two slender ochre pinstripes turned by hand around the panel corners. Tiny spacing corrections and the texture of the brush on sandy buff stucco make it human work, not vinyl. At the far end of the roof a small painter’s plank, a lidded paint tin beside a folded rag, and a few chalk pounce dots just outside the border suggest the work has just finished. Copper flashing takes the last amber light; period roof vents, an unlit porcelain lamp on a bent arm, and a plain timber utility crossarm sit in the background. Above, today: the same painted strokes become dry islands on the grain of the stucco; the red chalks toward clay pink on the exposed wall and stays much denser in the narrow strip beneath the coping. A pale rectangular repair interrupts a border and clips a serif without obscuring the words. Trace the scupper’s mineral streak down the wall; show a capped conduit and an unlabeled modern ventilation unit set back so they do not compete with the letters. Dust and a few wind-caught dry leaves collect against the parapet foot. Contemporary dusk is cool violet-gray with a last apricot line over the mountains; the 1927 exposure is warmer, with rich umber and old copper shadows, not monochrome sepia. Realistic Southwestern dry air, fine masonry detail, coherent light and physically plausible wear. No trademarks, watermarks, fabricated archival stamps, extra panels, or extra text.",
+    "image": "images/2026-12-19-ghost-sign-ghost-sign-juniper-bell-hotel-tucson.jpg",
+    "thumb": "thumbs/2026-12-19-ghost-sign-ghost-sign-juniper-bell-hotel-tucson.webp",
+    "color": "#765349",
+    "date": "2026-12-19",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1774x887",
+    "dedup": {
+      "conceptKey": "juniper-bell-hotel-rooftop-parapet-tucson",
+      "imageSha256": "4669fe6ead7c38d248ba52c082320312e8400e9bb74af44ffb1888e63fb0e57a",
+      "imageDHash": "a094070380c05163"
+    }
+  },
+  {
     "id": "2026-12-18-retro-tech-ad-retro-ad-noise-cancelling-earbuds-1947",
     "title": "Retro Ad: Noise-Cancelling Earbuds (1947)",
     "tests": "; archive_slot=2026-12-18T20:20; concept=hushwick-earbuds-commuter-quiet-railway-billboard; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: noise-cancelling earbuds — Hushwick",
