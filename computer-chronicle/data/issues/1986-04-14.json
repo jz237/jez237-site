@@ -1,0 +1,371 @@
+{
+  "currentDate": "2026-12-19",
+  "historicDate": "1986-04-14",
+  "displayDate": "Week of April 14-20, 1986",
+  "edition": "Issue 194 - Weekly 1986 Computer & Culture Chronicle",
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 194 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of April 14-20, 1986",
+    "price": "75 cents"
+  },
+  "visualProfile": {
+    "tone": "Warm aged newsprint with red and blue rules and halftone photographs",
+    "motifs": [
+      "1986 boxed home computer games",
+      "mail-in coupon",
+      "Atari ST CRT"
+    ],
+    "layout": "Gaming offer dominates; five game selections, not sales ranks."
+  },
+  "layoutPlan": {
+    "leadPlacement": "Broad top headline with period game boxes and coupon halftone",
+    "secondaryRail": "Verbatim feature headlines, jump lines and a small world bulletin"
+  },
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "paper grain and slight ink bleed"
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-04-14.jpg",
+    "alt": "Computer Chronicle newspaper front page for April 14–20, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "editorNote": "April shelves bring mail-in games, an Atari price milestone and BASIC books for two machines.",
+  "morningLine": "Keep the receipt: another disk may be in the mail.",
+  "lead": {
+    "headline": "Electronic Arts puts a second title in play",
+    "dek": "A spring coupon puts another program within reach for $5 handling in the United States.",
+    "body": [
+      "Electronic Arts is making one software purchase do double duty. In the April issue of COMPUTE!, the publisher advertises a second eligible title to customers who buy a qualifying program during its February 1–May 31 promotion.",
+      "This is a mail-in offer, not an extra disk tucked into the package at the counter. The advertisement calls for proof of purchase and an official coupon, with $5 for shipping and handling in the United States or $7 in Canada.",
+      "The selection runs from the chessboard battles of Archon to the exploration of Seven Cities of Gold. Music Construction Set and Pinball Construction Set put the emphasis on making something rather than beating an opponent.",
+      "Check the machine before choosing. Availability varies by computer, so the names in the advertisement are a starting point: the coupon and system listings determine which second disk belongs on the order."
+    ],
+    "sourceRefs": [
+      0
+    ],
+    "confidence": "same-month"
+  },
+  "stories": [
+    {
+      "headline": "The Bard’s Tale sets out into an endless winter",
+      "dek": "Skara Brae is under a spell in the Electronic Arts advertisement.",
+      "body": [
+        "Winter has settled over Skara Brae and the wizard Mangar means to keep it there. Electronic Arts sells its fantasy adventure with a city under siege and a bard whose approach to hard times is to head for a drink.",
+        "The advertisement counts 85 spells, 128 color monsters and 16 dungeon levels. It lists the Apple II family edition at $44.95 and the Commodore 64/128 edition at $39.95."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "Atari prices a megabyte under $1,000",
+      "dek": "The monochrome 1040ST system is quoted at $999.95.",
+      "body": [
+        "Tom R. Halfhill’s April COMPUTE! report brings word from the January electronics show of a 1040ST with 1,024K of memory, an internal power supply and a double-sided 3½-inch disk drive built in. The report rates that drive at 770K.",
+        "Atari’s suggested system price is $999.95 with a monochrome monitor or $1,199.95 with RGB color. The report distinguishes the 1040ST’s computer-dealer route from planned mass-market distribution for the less expensive 520ST packages."
+      ],
+      "sourceRefs": [
+        3
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "Two BASIC books put sound and pictures to work",
+      "dek": "COMPUTE! Books announces practical guides for Amiga and ST owners.",
+      "body": [
+        "C. Regena’s Elementary Amiga BASIC and Elementary ST BASIC are advertised with sample programs and subroutines for owners who want to put graphics, animation and sound into their own programs.",
+        "The books are priced at $14.95 apiece. A companion disk is $15.95, or buyers can order the book and disk together for $29.95."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "sources": [
+    {
+      "title": "COMPUTE! issue 71",
+      "url": "https://archive.org/stream/1986-04-compute-magazine/Compute_Issue_071_1986_Apr_djvu.txt",
+      "date": "1986-04"
+    },
+    {
+      "title": "Billboard rock chart",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-19/",
+      "date": "1986-04-19"
+    },
+    {
+      "title": "Domestic weekend box office",
+      "url": "https://www.boxofficemojo.com/weekend/1986W16/",
+      "date": "1986-04-18"
+    },
+    {
+      "title": "Tom R. Halfhill: A Turning Point for Atari? COMPUTE! 71, page 30",
+      "url": "https://www.atarimagazines.com/compute/issue71/electronics_show.php",
+      "date": "1986-04"
+    },
+    {
+      "title": "Ronald Reagan address on the air strike against Libya",
+      "url": "https://www.reaganlibrary.gov/archives/speech/address-nation-united-states-air-strike-against-libya",
+      "date": "1986-04-14"
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Silent Service",
+      "summary": "Reviewed by Neil Randall on page 51 of April COMPUTE!; no release date inferred.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "title": "Heart of Africa",
+      "summary": "Reviewed by Neil Randall on page 60.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "title": "Sundog: Frozen Legacy",
+      "summary": "April CES report says Accolade/FTL has released the ST adaptation, redesigned from Apple II with compressed full-color screens. Not an exact-week release.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "DeluxePaint for Amiga",
+      "detail": "Reviewed by Lee Noel in April COMPUTE!, beginning on page 52.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "name": "Aegis Images and Animator",
+      "detail": "Images is quoted at $79.95, or $139.95 bundled with Animator.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — April desk selections, not sales ranks",
+      "items": [
+        "Silent Service",
+        "Heart of Africa",
+        "SunDog: Frozen Legacy",
+        "The Bard’s Tale",
+        "Archon"
+      ],
+      "sourceRefs": [
+        0,
+        3
+      ]
+    },
+    {
+      "label": "Top 5 Movies — April 18–20 domestic box office",
+      "items": [
+        "Legend",
+        "Murphy’s Law",
+        "The Money Pit",
+        "Police Academy 3: Back in Training",
+        "Gung Ho"
+      ],
+      "sourceRefs": [
+        2
+      ]
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "Why Can’t This Be Love",
+      "artist": "Van Halen",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-04-19",
+      "weeksAtNumberOne": 3,
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-19/"
+      ],
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 2,
+      "title": "American Storm",
+      "artist": "Bob Seger",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-04-19",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-19/"
+      ],
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 3,
+      "title": "Stick Around",
+      "artist": "Julian Lennon",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-04-19",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-19/"
+      ],
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 4,
+      "title": "Tuff Enuff",
+      "artist": "The Fabulous Thunderbirds",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-04-19",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-19/"
+      ],
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-week"
+    },
+    {
+      "rank": 5,
+      "title": "Rough Boy",
+      "artist": "ZZ Top",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-04-19",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-19/"
+      ],
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-week"
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "The Bard’s Tale",
+      "price": "$39.95 Commodore 64/128; $44.95 Apple II family",
+      "note": "Advertised prices",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "item": "Atari 1040ST",
+      "price": "$999.95 monochrome",
+      "note": "Suggested system price",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "item": "Hippo ST Sound Digitizer",
+      "price": "$139.95",
+      "note": "April show report",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "item": "COMPUTE! issue 71",
+      "price": "$2.95",
+      "note": "April cover price",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Silent Service comes under review",
+      "summary": "Neil Randall takes up the submarine simulation in the April issue of COMPUTE!.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "SunDog reaches the ST",
+      "summary": "April show coverage describes the Atari ST adaptation of the Apple II game.",
+      "sourceRefs": [
+        3
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "periodAd": {
+    "headline": "Play now, send the coupon later",
+    "summary": "Electronic Arts advertises its spring second-title mail-in offer in April COMPUTE!.",
+    "tagline": "A second eligible title for $5 U.S. handling",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "market": {
+    "headline": "Atari splits the ST sales routes",
+    "summary": "April show coverage places the 1040ST with computer dealers and cites mass-market plans for the 520ST, quoted at $699 monochrome or $899 color.",
+    "sourceRefs": [
+      3
+    ],
+    "confidence": "same-month"
+  },
+  "worldAnchor": {
+    "headline": "United States strikes Libya",
+    "summary": "President Ronald Reagan announced U.S. air strikes against targets in Libya in an April 14 address from Washington.",
+    "sourceRefs": [
+      4
+    ],
+    "confidence": "exact-date"
+  },
+  "bbsNote": {
+    "headline": "CompuServe sells a cross-platform online world",
+    "summary": "April COMPUTE! advertisement markets information, communications and entertainment; promotional claims should be attributed.",
+    "posts": [
+      {
+        "topic": "Online communities",
+        "platform": "CompuServe",
+        "text": "Advertisement lists electronic mail, national bulletin boards, special-interest forums and a multichannel CB simulator."
+      },
+      {
+        "topic": "Online entertainment",
+        "platform": "CompuServe",
+        "text": "Advertisement offers board, parlor, sports, space and educational games, plus an online TV-style game show for prizes."
+      }
+    ]
+  },
+  "curiosity": {
+    "headline": "Half-elves need no identification",
+    "summary": "The Bard’s Tale advertisement mixes fantasy adventuring with tavern humor.",
+    "detail": "Ad headline reads “When the Going Gets Tough, the Bard Goes Drinking”; a parenthetical says “No I.D. required for half-elves.”"
+  },
+  "accuracyLedger": {
+    "items": [
+      "Computing stories come from April cover-month sources; the Atari report revisits January CES and the Electronic Arts offer was already underway.",
+      "Game picks are editorial selections; movie ranks are weekend domestic grosses, and music ranks are the April 19 Billboard rock chart.",
+      "Game specifications and service offerings are attributed to contemporary advertisements."
+    ]
+  }
+}

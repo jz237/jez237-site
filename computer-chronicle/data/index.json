@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-19",
+      "historicDate": "1986-04-14",
+      "displayDate": "Week of April 14-20, 1986",
+      "edition": "Issue 194 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Keep the receipt: another disk may be in the mail.",
+      "leadHeadline": "Electronic Arts puts a second title in play",
+      "storyHeadlines": [
+        "The Bard’s Tale sets out into an endless winter",
+        "Atari prices a megabyte under $1,000",
+        "Two BASIC books put sound and pictures to work"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-04-14.jpg",
+      "thumb": "media/thumbs/1986-04-14.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-17",
       "historicDate": "1986-04-07",
       "displayDate": "Week of April 7-13, 1986",

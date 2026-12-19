@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 17 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 19 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of April 14-20, 1986 — Electronic Arts puts a second title in play</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-04-14</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-04-14</guid>
+      <pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+      <description>A spring coupon puts another program within reach for $5 handling in the United States. Electronic Arts is making one software purchase do double duty. In the April issue of COMPUTE!, the publisher advertises a second eligible title to customers who buy a qualifying program during its February 1–May 31 promotion. Also this week: The Bard’s Tale sets out into an endless winter · Atari prices a megabyte under $1,000 · Two BASIC books put sound and pictures to work.</description>
+    </item>
     <item>
       <title>Week of April 7-13, 1986 — Epyx brings Winter Games, Rogue and Apshai to the new machines</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-04-07</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-02</guid>
       <pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
       <description>Infocom’s text-only holiday prospect pairs approachable puzzles with a tangible glowing stone. A postal clerk, a mysterious stone and a town in trouble give Infocom’s Wishbringer a modest-looking beginning. December’s COMPUTE! review finds a text adventure that welcomes newcomers without draining the puzzles of their bite. James V. Trunzo tested the Commodore 64 edition; this is a holiday review selection, not a newly announced December release. Also this week: Commodore puts Rattigan in charge of operations · PC Pursuit puts a monthly price on distant BBS calls · NEC puts four office tools inside a $999 portable · A stained-glass knight steps onto the movie screen.</description>
-    </item>
-    <item>
-      <title>Week of November 25-December 1, 1985 — Atari holiday shelf offers worlds to conquer</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-11-25</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-11-25</guid>
-      <pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
-      <description>A home computer can become a council of world powers, an Eastern Front battlefield or an unexplained terminal this holiday season. November’s Antic product notices offer Atari owners a broad choice of disk adventures. These are the month’s listed offerings, not a fresh batch of releases dated to Thanksgiving week. Also this week: Windows faces the holiday buying test · Trackstar offers a second life for Apple disks · MPP lives on under Supra.</description>
     </item>
   </channel>
 </rss>
