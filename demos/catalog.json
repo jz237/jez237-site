@@ -19,9 +19,9 @@
     "facts": [
       "WebGL 2",
       "Web Audio",
-      "Single file"
+      "ElevenLabs audio"
     ],
-    "note": "Click or tap to start the engines and the sound. Drag to orbit, click a vehicle to fire, Space for nitro; H hides the controls and F goes full screen. Everything is generated in the page, and detail adjusts itself to hold 60 fps. Contains lightning flashes, explosions and fast cuts.",
+    "note": "Click or tap to start the engines and the sound. Drag to orbit, click a vehicle to fire, Space for nitro; H hides the controls and F goes full screen. Watch for the new wheel close-up and the four animated drummers. Detail adjusts automatically as you play. Contains lightning flashes, explosions and fast cuts.",
     "topics": [
       "films"
     ],

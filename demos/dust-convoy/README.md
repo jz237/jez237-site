@@ -3,9 +3,9 @@
 A 90-second desert chase that loops forever: an armored war rig, twelve pursuers, a sandstorm with lightning and tornadoes, and the breakout back into daylight. Built for Jez on 2026-12-18 from his request for a Three.js demo with the look and energy of *Mad Max: Fury Road*. The vehicles, figures and world are original; nothing is taken from the film.
 
 - Demo: https://jez237.com/demos/dust-convoy/
-- Everything is in `index.html`. There is no build step. Open the file's script to read or change it.
+- The scene and its animation code are in `index.html`. There is no build step. Open the file's script to read or change it.
 - `vendor/` holds Three.js r181 (MIT, see `vendor/LICENSE`). It is the only dependency.
-- No models, images, fonts or sound files. Terrain, vehicles, textures, the stencil lettering and all sound are generated when the page loads. Nothing is fetched from another site.
+- The page builds its terrain, vehicles and stencil lettering locally. The animated crew uses an embedded adaptation of MakeHuman hm08 and its default weights (CC0, Data Collection AB, Joel Palmius and Jonas Hauquier). Four local MP3s in `sound/` supply the original ElevenLabs score, engine, gravel and passing car. No external media requests.
 
 ## The four beats
 
@@ -30,11 +30,11 @@ Address options: `?tod=noon` or `?tod=night`, `?storm=0`, `?t=30` (start at that
 
 ## How it is put together
 
-The script has nine sections, in this order: core (generated textures, dune maths, detail levels), renderer and film look, world, vehicle models, effects, convoy simulation, camera director and input, sound, HUD and main loop.
+The script includes: core (generated textures, dune maths, detail levels), renderer and film look, world, vehicle models, crew rigging, effects, convoy simulation, camera director and input, sound, HUD and main loop.
 
 - **Film look.** The scene renders to a half-float HDR target. Its alpha channel carries depth, signed: positive for the world, negative for the convoy. One composite pass uses that for motion blur that streaks the ground but leaves the vehicles the camera travels with sharp, plus heat shimmer, bloom, grain, vignette and the grade.
 - **World.** The desert repeats every 4,680 m, exactly one lap at cruising speed. Every pattern is periodic over that distance, so the convoy's position can wrap without a seam.
-- **Vehicles.** Each body is one mesh welded from boxes, pipes, cones and balls. Colour, metalness, roughness and glow travel as vertex attributes; every wheel in the scene is one instanced draw.
+- **Vehicles.** Each body is one mesh welded from boxes, pipes, cones and balls. Colour, metalness, roughness and glow travel as vertex attributes; all wheels share a single instanced draw with a 128-segment curved tire profile. Four drummers use independently animated arms and mallets.
 - **Particles.** Dust, fire, sparks and scrap are stateless on the GPU: each particle stores where and when it was born and the vertex shader works out the rest.
 - **Storm.** The front is a displaced sheet whose shape is mirrored in JavaScript, so the murk closes in when the camera really crosses it.
 - **Detail governor.** Pixel ratio is capped at 2. A five-step ladder (resolution, anti-aliasing, shadow size, particle count, blur samples) steps down when frames run long and back up when there is room.
@@ -44,9 +44,9 @@ The script has nine sections, in this order: core (generated textures, dune math
 - Lightning lights the storm with one soft pulse per strike, never a strobe, and strikes are at least a second apart. With the system's reduced-motion setting (or `?calm=1`) flashes and camera shake are cut to about a third.
 - Needs WebGL 2 with half-float render targets. Without them the page says so instead of starting.
 - The choreography is scripted, not a physics simulation. Vehicles steer clear of each other but can still brush through one another in a tight spot.
-- People are deliberately made of boxes, like everything else.
+- The crew has stylized faces, clothing and articulated limbs; these are real-time models, not film footage.
 
-## Checked before release
+## Original launch checks (before the crew and sound update)
 
 Run in headless Chrome 158 on a real GPU (Radeon 8060S, ANGLE on OpenGL ES), 1680 × 1050, served with this site's Content-Security-Policy:
 
