@@ -23773,5 +23773,62 @@
     ]
    }
   ]
+ },
+ "2026-12-19-factual-infographic-factual-infographic-trichophobia": {
+  "dek": "Trichophobia is an intense fear of hair, especially loose strands. Fear can start before the person encounters hair and may disrupt ordinary grooming routines.",
+  "glance": [
+   [
+    "Trigger",
+    "Seeing or touching loose hair"
+   ],
+   [
+    "Early reaction",
+    "Dread can begin before an encounter"
+   ],
+   [
+    "Possible symptoms",
+    "Pounding heart, shaking, or fear of losing control"
+   ],
+   [
+    "Daily impact",
+    "Avoiding haircuts can disrupt grooming"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "When loose hair sets off alarm",
+    "body": [
+     "Seeing or touching loose strands can trigger fear. Dread can start before a haircut. The loose hair in the fictional salon scene poses no immediate physical threat, but the alarm can feel intense. A pounding heart, trembling, and fear of losing control are possible reactions. Symptoms vary."
+    ],
+    "sources": [
+     "penn",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Why avoidance can persist",
+    "body": [
+     "Avoiding a feared situation can ease distress briefly. That relief may make avoidance more likely the next time, allowing the fear to persist. This is one possible pattern, not a universal response.",
+     "The exact cause of trichophobia is unclear. Past experiences, learned fear, and biological susceptibility may contribute to specific phobias in general. None explains every case on its own."
+    ],
+    "sources": [
+     "avoid",
+     "penn",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "What assessment and therapy address",
+    "body": [
+     "Trichophobia is a descriptive name, not a separate diagnosis. Ordinary dislike alone is not a specific phobia. When fear disrupts daily life, a professional assessment can consider whether it is persistent, whether it causes significant distress or disruption, and whether another explanation fits better.",
+     "For specific phobias generally, gradual exposure guided by a clinician is a form of cognitive behavioral therapy. It can help break the cycle of anxiety and avoidance."
+    ],
+    "sources": [
+     "penn",
+     "nhs",
+     "avoid"
+    ]
+   }
+  ]
  }
 }

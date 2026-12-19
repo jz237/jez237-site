@@ -35473,5 +35473,101 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-19-factual-infographic-factual-infographic-trichophobia",
+    "title": "Factual infographic: Trichophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Trichophobia; archive_slot=2026-12-19T12:08; concept=trichophobia-loose-wet-hair-salon-shampoo-basin-closeup; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished, portrait-format editorial photo-infographic itself, not a mockup. Let one viscerally frightening but wholly believable photograph dominate: the viewer is at seated eye level, leaning just over a salon shampoo basin, with the camera inches from a small, actual-size tangle of wet loose hair. Shoot close with a wide-angle perspective and enough depth of field to resolve individual dark strands adhered to the ivory glaze. A single long strand stretches across the near rim toward the lens; others gather around the recessed stainless drain, whose ellipse pulls the eye sharply downward. Crop the high porcelain sides tight against both edges so the person's gaze feels trapped in the bowl with the trigger. Render intersecting fine fibers, minute beads and thin films of water, chrome scuffs and pale hard task light that makes the strands impossible to miss. No cozy wide establishing view, no supernatural movement, no bodily injury, gore, monsters, or manufactured physical hazard. The intense scale is optical and subjective: the loose hair remains ordinary and physically harmless in this scene. A short strip of wall mirror in the middle distance catches the fictional seated protagonist in profile, a hand gripping the denim cuff, not a generic screaming face. A wiry East Asian woman in her thirties with light warm skin, a blunt dark bob, narrow eyes, denim shirt and rolled sleeves, seated in profile. No other people.\n\nSet these three exact lines together in quiet charcoal wall space above the photograph, with only the first large and bold, meaning directly underneath, then smaller but very readable pronunciation:\nTrichophobia\nIntense fear of hair, especially loose strands\nPronunciation: trik-oh-FOH-bee-uh\n\nLet the visual order follow the tilt from the hair across the porcelain arc to a calm, open margin. Leave the fibers and drain unobstructed. Use high-contrast, clean humanist text on the pale glaze and deep slate wall negative space; compact passages with clear leading and open leaders, no cards, borders, boxed grids or rigid columns. Use one thin curved return arrow around the basin's outside edge for the avoidance loop, never implying that the hair moves. Place these exact short passages as naturally separated, readable callouts:\n“THE TRIGGER” — “Seeing or touching loose hair can set off fear. Dread may start before a haircut, and avoiding one can disrupt grooming.”\n“BODY ALARM” — “A pounding heart, shaking, or fear of losing control may follow. Symptoms vary.”\n“THE AVOIDANCE LOOP” — “Anticipation → alarm → avoidance → brief relief.” Add: “Relief can reinforce avoidance, so the fear persists.”\n“FEAR VS. DANGER” — “The loose hair here poses no immediate physical threat. The alarm can feel much greater than the danger.”\n“WHAT THE NAME MEANS” — “A descriptive name, not a separate diagnosis. Dislike alone is not a phobia. Assessment considers persistence, distress, disruption, and other explanations.”\n“WHY IT CAN START” — “Past experiences, learned fear, and biological susceptibility may play a part in specific phobias. The cause of this fear is unclear.”\n“HOW HELP WORKS” — “When fear disrupts daily life, a clinician can assess it. For specific phobias, guided gradual exposure in cognitive behavioral therapy can help interrupt avoidance.”\nSmall but legible footer: “Fictional photographic scene.” No other copy, statistics, citations, brand marks, or DIY exposure advice.",
+    "image": "images/2026-12-19-factual-infographic-factual-infographic-trichophobia.jpg",
+    "thumb": "thumbs/2026-12-19-factual-infographic-factual-infographic-trichophobia.webp",
+    "color": "#979187",
+    "date": "2026-12-19",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "trichophobia-loose-wet-hair-salon-shampoo-basin-closeup",
+      "imageSha256": "c4c4af3197a73e6c626036b96a59ff4e7f4cf0648465ed6bf62be52b5cf70b1d",
+      "imageDHash": "07e0e832f2e93627"
+    },
+    "factualInfographic": {
+      "topic": "Trichophobia: fear of hair, anticipatory anxiety, avoidance, and evidence-based help",
+      "description": "A fictional salon-basin photograph illustrates fear of loose hair and explains anticipatory anxiety, bodily alarm, avoidance, and care.",
+      "sourceNote": "Clinical criteria, symptoms, contributing factors, avoidance and care. University of Pennsylvania: https://www.med.upenn.edu/ctsa/phobias_symptoms.html; NHS: https://www.nhs.uk/mental-health/conditions/phobias/overview/; Journal of Anxiety Disorders: https://pmc.ncbi.nlm.nih.gov/articles/PMC5879019/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-19T17:10:32.543549+00:00",
+        "sources": [
+          {
+            "id": "penn",
+            "publisher": "University of Pennsylvania",
+            "title": "Specific Phobias (Symptoms)",
+            "sourceType": "university",
+            "url": "https://www.med.upenn.edu/ctsa/phobias_symptoms.html"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/overview/"
+          },
+          {
+            "id": "avoid",
+            "publisher": "Journal of Anxiety Disorders",
+            "title": "Rethinking Avoidance: Toward a Balanced Approach to Avoidance in Treating Anxiety Disorders",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5879019/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Trichophobia is a descriptive name for an intense fear of hair, especially seeing or touching loose strands. A haircut may be anticipated with dread or avoided, disrupting grooming routines. The salon image is fictional and illustrates the trigger. Hair-specific references and pronunciation are recorded in the research notes; the image reads “Pronunciation: trik-oh-FOH-bee-uh”.",
+            "sourceIds": [
+              "penn"
+            ]
+          },
+          {
+            "claim": "A phobic alarm may start before an encounter. Possible symptoms include trembling, a pounding heart or fear of losing control. Symptoms vary.",
+            "sourceIds": [
+              "penn",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "The depicted loose hair is not an immediate physical threat; in a specific phobia the fear is out of proportion to actual danger. A descriptive name is not a separate diagnosis. Assessment considers persistent fear, significant distress or disruption and whether another explanation better fits; ordinary dislike alone is not a specific phobia.",
+            "sourceIds": [
+              "penn",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Avoiding a feared situation can ease distress briefly; that relief may reinforce avoidance so that the fear persists. This is a possible pattern, not a universal response.",
+            "sourceIds": [
+              "avoid",
+              "penn"
+            ]
+          },
+          {
+            "claim": "The exact cause of this named fear is unclear. For specific phobias generally, past experiences, learned fear and biological susceptibility may contribute, but none alone explains every case.",
+            "sourceIds": [
+              "penn",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "When fear disrupts everyday life, professional assessment can help clarify the problem. For specific phobias generally, clinician-guided gradual exposure is a form of cognitive behavioral therapy that can help break the anxiety and avoidance cycle. This is clinical context, not a self-directed exercise.",
+            "sourceIds": [
+              "nhs",
+              "avoid",
+              "penn"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]
