@@ -55,5 +55,24 @@
       "imageSha256": "39d4825a8da5df0ca601339a4c0c27d8109afbc98568268b868ec870aaaefed9",
       "imageDHash": "8d8eefc9a9b998c8"
     }
+  },
+  {
+    "id": "2026-12-18-retro-tech-ad-retro-ad-noise-cancelling-earbuds-1947",
+    "title": "Retro Ad: Noise-Cancelling Earbuds (1947)",
+    "tests": "; archive_slot=2026-12-18T20:20; concept=hushwick-earbuds-commuter-quiet-railway-billboard; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: noise-cancelling earbuds — Hushwick",
+    "prompt": "Create a richly detailed finished fictional 1947 advertisement as a large horizontal railway-station billboard seen at a slight angle from the platform, not a magazine page or a grid. The advertisement sells modern noise-cancelling earbuds under the entirely fictional brand Hushwick. Dominant cream, midnight navy, warm vermilion and muted jade, hand-painted gouache commercial illustration with lithographic halftone shadows, slightly imperfect color registration and weathered paper seams. Large exact headline: \"HUSHWICK\". Smaller exact slogan: \"Your quiet goes with you.\" Within the billboard a confident middle-aged Black woman commuter in an elegant jade wool coat, russet gloves and small period hat closes her eyes with a serene expression, wearing two tiny ivory wireless earbuds. Her painted face and hands are exquisitely rendered with brushwork. An ivory oval of calm surrounds her head, interrupting swirling illustrated red sound ribbons and locomotive wheel rhythms; this is a sales illustration, not a scientific diagram. Below, one oversized lovingly painted pair of ivory earbuds on a navy velvet-like background with delicate chrome contacts and soft shadows, conveying futuristic miniature technology through 1940s advertising aesthetics. A small vermilion medallion reads \"NEW!\". A restrained lower copy line reads exactly \"Less clatter. More composure.\" and a price line reads \"$39.50 the pair\". No other prominent text. No real logos or trademarks. Surround the billboard with convincingly observed period railway atmosphere: riveted dark steel columns, warm opal platform lamps, cream tiled station wall, a distant steam locomotive with drifting pearly vapor, two softly blurred commuters carrying leather cases, a brass-edged analog station clock without branding. The billboard fills roughly four fifths of the composition and its lettering is clean, readable and spelled exactly. Beautiful raking amber evening light catches paper texture and enamel frame chips. Period architecture and attire remain plausible; the earbuds are the deliberate anachronism. Sincere persuasive vintage salesmanship, not parody collage. No smartphone, infographic labels, comparison panels, timeline, split-screen, watermarks, modern station signage, real brands or artist references. Render the actual finished artwork with opaque background and generous visual richness.",
+    "image": "images/2026-12-18-retro-tech-ad-retro-ad-noise-cancelling-earbuds-1947.jpg",
+    "thumb": "thumbs/2026-12-18-retro-tech-ad-retro-ad-noise-cancelling-earbuds-1947.webp",
+    "color": "#8b6042",
+    "date": "2026-12-18",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "hushwick-earbuds-commuter-quiet-railway-billboard",
+      "imageSha256": "9a6f6cc6142e3f15f0c4272a31571f3a73edb704cc683ed2d7572e636a96fdd0",
+      "imageDHash": "1d5a8e585e224b4e"
+    }
   }
 ]
