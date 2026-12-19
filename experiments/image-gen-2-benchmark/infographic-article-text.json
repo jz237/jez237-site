@@ -23718,5 +23718,60 @@
     ]
    }
   ]
+ },
+ "2026-12-19-factual-infographic-factual-infographic-dromophobia": {
+  "dek": "Dromophobia is intense fear of crossing roads. The fear can arise before a crossing and can interfere with ordinary trips.",
+  "glance": [
+   [
+    "Trigger",
+    "Crossing roads"
+   ],
+   [
+    "Before a crossing",
+    "Anticipation can trigger anxiety"
+   ],
+   [
+    "Possible body symptoms",
+    "Pounding heart, shaking, or dizziness"
+   ],
+   [
+    "Avoidance",
+    "Brief relief can keep fear going"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Waiting at a crossing",
+    "body": [
+     "Dromophobia names the fear of crossing roads. Its pronunciation is droh-muh-FOH-bee-uh. Anticipating a crossing or facing one can trigger marked anxiety. A pounding heart, shaking, dizziness, and fear of losing control are possible. Symptoms vary. Avoiding crossings can interfere with ordinary trips."
+    ],
+    "sources": [
+     "ub",
+     "apa",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Caution and the avoidance cycle",
+    "body": [
+     "Traffic carries real risks. Persistent fear out of proportion to the danger is different from ordinary caution. Dromophobia names the trigger, while specific phobia is the broader clinical category. Avoidance can bring short-term relief, but that relief can help maintain the fear."
+    ],
+    "sources": [
+     "ub",
+     "apa",
+     "cycle"
+    ]
+   },
+   {
+    "heading": "Contributing factors and care",
+    "body": [
+     "A frightening experience can contribute to a phobia, but its origin is not always clear. Professional assessment is appropriate when symptoms affect daily life. For specific phobias, gradual exposure in cognitive behavioral therapy approaches feared situations in manageable steps to help break the avoidance cycle. It does not require taking traffic risks."
+    ],
+    "sources": [
+     "nhs",
+     "cycle"
+    ]
+   }
+  ]
  }
 }

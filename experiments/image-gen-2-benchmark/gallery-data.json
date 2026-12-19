@@ -45626,5 +45626,111 @@
       "imageSha256": "4669fe6ead7c38d248ba52c082320312e8400e9bb74af44ffb1888e63fb0e57a",
       "imageDHash": "a094070380c05163"
     }
+  },
+  {
+    "id": "2026-12-19-factual-infographic-factual-infographic-dromophobia",
+    "title": "Factual infographic: Dromophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Dromophobia; archive_slot=2026-12-19T04:08; concept=dromophobia-curbside-multilane-crosswalk-passing-bus; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create one finished portrait-format factual photographic infographic directly on the canvas, not a mockup of a print. Lead with an immersive, very scary lifelike hero photograph of the fear trigger itself: stand on the wide sidewalk just behind the curb, inches behind and slightly below the left shoulder of the protagonist. A fictional broad-shouldered man in his late sixties with deep brown skin, close-cropped silver coils, a wide nose, and a rust-colored rain shell; seen only over one shoulder, with one hand tensing at his side. The end of the sidewalk drops out of frame beside the viewer's toes. The wet first stripe starts almost at the lens and the remaining stripes fall in steep perspective across the width of a six-lane crossing, the opposite curb visibly remote and squeezed between tall concrete facades. The close flank and tall wheel of a city bus fill the near left edge as it passes in its proper lane on green for traffic. A small red DON'T WALK hand is visible on the far signal as the protagonist waits safely behind the curb. Near-field tire spray against dark aggregate, a swipe of realistic reflected headlight across wet paint, taut shoulder fabric, glass glare, accurate perspective and natural wheel motion blur. The huge moving mass and sheer exposed traversal, not darkness or a facial expression, convey the dread. No impending collision, unsafe step, gore, monsters or exaggeration of traffic risk. Documentary realism, cool steel-gray afternoon with subdued amber reflections, credible lens and anatomy.\n\nSet these exact three consecutive lines in the open sky/concrete space above the shoulder: the first in large bold type, the meaning directly underneath, then the readable smaller pronunciation. No alternate headline:\nDromophobia\nIntense fear of crossing roads\nPronunciation: droh-muh-FOH-bee-uh\n\nKeep the crossing and bus visually dominant. Build a flowing asymmetrical atlas with no boxes or repeated cards. Use clean ivory sans-serif type against calm matte asphalt and concrete negative space. Thread a thin curved route line from the curb into the avoidance sequence, turning back at brief relief; it is a conceptual annotation, not a route instruction. Cluster the body alarm beside the small photographic hand detail, use the empty lower pavement for the risk and causes lines, and anchor the treatment explanation in a clean margin away from traffic. Keep all six short explanations readable, with restrained headings and comfortable line spacing. Exact explanatory copy:\nAt the curb: Facing a crossing, or just anticipating it, can trigger anxiety. Avoiding crossings can disrupt ordinary trips.\nBody alarm: A pounding heart, shaking, or dizziness may arrive with a fear of losing control.\nThe avoidance loop: Anticipate the crossing → anxiety rises → avoid it → brief relief. That relief can keep the fear going.\nFear versus risk: Traffic risks are real. A specific phobia is persistent fear out of proportion to the danger, beyond ordinary caution. Dromophobia names the trigger.\nWhy it starts: A frightening experience can contribute to a phobia, but the cause is not always clear.\nWhat can help: When fear disrupts daily life, professional assessment can help. Gradual exposure in cognitive behavioral therapy works to break the avoidance cycle without taking traffic risks.\nAdd the small readable note: Fictional scene. No bibliography, branding, extra facts, tiny filler or logos.",
+    "image": "images/2026-12-19-factual-infographic-factual-infographic-dromophobia.jpg",
+    "thumb": "thumbs/2026-12-19-factual-infographic-factual-infographic-dromophobia.webp",
+    "color": "#56524f",
+    "date": "2026-12-19",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "dromophobia-curbside-multilane-crosswalk-passing-bus",
+      "imageSha256": "204031b20f1549ee78a73845c38f8f7e7bb13330c81c39a89bec8826c6ee394a",
+      "imageDHash": "9393070f9b173734"
+    },
+    "factualInfographic": {
+      "topic": "Dromophobia: intense fear of crossing roads, anticipatory anxiety, bodily alarm, avoidance, and evidence-based help",
+      "description": "A fictional curbside photograph illustrates fear of crossing roads and explains anticipatory anxiety, symptoms, avoidance, and evidence-based care.",
+      "sourceNote": "Road-crossing trigger, phobic anxiety, avoidance, diagnostic context and evidence-based help. University of Surabaya: https://repository.ubaya.ac.id/31270/1/National%20Conference%20Promoting%20Harmony%20In%20Urban%20Community%202012%20%20intervensi%20psikologi.pdf NHS: https://www.nhs.uk/mental-health/conditions/phobias/overview/ American Psychological Association: https://dictionary.apa.org/specific-phobia Essex Partnership University NHS Foundation Trust: https://eput.nhs.uk/wp-content/uploads/2025/11/Exposure__Habituation_for_Specific_Phobia_Colour_.pdf",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-19T09:11:42.940475+00:00",
+        "sources": [
+          {
+            "id": "ub",
+            "publisher": "University of Surabaya",
+            "title": "Intervensi Psikologi terhadap Perilaku Takut Menyeberang Jalan",
+            "sourceType": "university",
+            "url": "https://repository.ubaya.ac.id/31270/1/National%20Conference%20Promoting%20Harmony%20In%20Urban%20Community%202012%20%20intervensi%20psikologi.pdf"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/overview/"
+          },
+          {
+            "id": "apa",
+            "publisher": "American Psychological Association",
+            "title": "Specific phobia",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://dictionary.apa.org/specific-phobia"
+          },
+          {
+            "id": "cycle",
+            "publisher": "Essex Partnership University NHS Foundation Trust",
+            "title": "Exposure and Habituation for Specific Phobias",
+            "sourceType": "government-agency",
+            "url": "https://eput.nhs.uk/wp-content/uploads/2025/11/Exposure__Habituation_for_Specific_Phobia_Colour_.pdf"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Dromophobia is an established descriptive name for intense fear of crossing roads. Collins English Dictionary, syndicated at https://www.thefreedictionary.com/dromophobia, defines the word and gives the pronunciation /ˌdrəʊməˈfəʊbɪə/, rendered here as droh-muh-FOH-bee-uh.",
+            "sourceIds": [
+              "ub"
+            ]
+          },
+          {
+            "claim": "For specific phobias, confronting or anticipating the feared situation can trigger marked anxiety. With road-crossing fear, the crossing itself is the trigger, and avoiding crossings can interfere with ordinary trips. The photo is a fictional illustration of this trigger, not a case portrait.",
+            "sourceIds": [
+              "apa",
+              "ub"
+            ]
+          },
+          {
+            "claim": "Phobic anxiety can bring a pounding heart, shaking, dizziness, or fear of losing control. These are possible symptoms, not a required list.",
+            "sourceIds": [
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Avoidance can reduce distress briefly but keep fear going over time.",
+            "sourceIds": [
+              "cycle"
+            ]
+          },
+          {
+            "claim": "Real traffic hazards warrant ordinary caution. A specific phobia involves persistent fear out of proportion to actual danger, not merely sensible caution around moving vehicles. Dromophobia names the trigger; specific phobia is the broader clinical category.",
+            "sourceIds": [
+              "apa",
+              "ub"
+            ]
+          },
+          {
+            "claim": "A frightening event can contribute to some phobias, but the origin is not always clear. Assessment is appropriate when the symptoms affect daily life.",
+            "sourceIds": [
+              "nhs"
+            ]
+          },
+          {
+            "claim": "For specific phobias, gradual exposure within cognitive behavioral therapy can help break the avoidance cycle. It involves a gradual approach to feared situations in manageable steps, not taking traffic risks.",
+            "sourceIds": [
+              "cycle",
+              "nhs"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]
