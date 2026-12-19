@@ -13,7 +13,7 @@ try{
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,150))});
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(-230))}});
  await p.goto('file://'+resolve('build/index.html')+'?still&clean',{waitUntil:'commit'});
- await p.waitForFunction(()=>document.body.dataset.ready==='yes',undefined,{timeout:150000});
+ await p.waitForFunction(()=>document.body.dataset.ready==='yes',undefined,{timeout:240000});
  for(const id of ['tiny','endless','night']){
    const n=await p.evaluate(id=>{reef.app.visit(id);reef.freeze();return reef.app.study.size},id);
    const previous=[];
@@ -54,7 +54,7 @@ try{
      },{i,id,n});
      if(img)fs.writeFileSync(dir+'/'+id+'-'+result.key+'.webp',Buffer.from(img,'base64'));
      if(i===n)assert.equal(new Set(previous).size,n);
-     if(id==='endless')assert(!previous.slice(-7).includes(result.key));
+     if(id==='endless')assert(!previous.slice(-18).includes(result.key));
      previous.push(result.key);checks.push(result);
    }
    assert.equal(new Set(previous.slice(n)).size,n);

@@ -78,7 +78,7 @@ const worker=await build({absWorkingDir:process.cwd(),define:{MESH_REV,TILE_REV}
 const result=await build({absWorkingDir:process.cwd(),entryPoints:['src/main.js'], bundle:true, minify:!dev,
   target:'es2021', write:false, legalComments:'inline', format:'iife',
   loader:{'.bin':'base64','.webp':'dataurl','.woff2':'dataurl','.gz':'base64'},
-  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),REEF_BOXES:bounds(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(colonyHash),BAKED_STOCK:JSON.stringify(residents),BED_TABLE:JSON.stringify(bottom),HIT_TABLE:JSON.stringify(hits),EDGE_STREAM:JSON.stringify(cuts),DEV: JSON.stringify(dev),REEF_WORKER:JSON.stringify(worker.outputFiles[0].text)}});
+  plugins:hosted?[split]:[],define:{REEF_ANCHORS:anchors(),REEF_BOXES:bounds(),MESH_REV,BEACH_REV,CORAL_REV:JSON.stringify(colonyHash),BAKED_STOCK:JSON.stringify(residents),BED_TABLE:JSON.stringify(bottom),HIT_TABLE:JSON.stringify(hits),EDGE_STREAM:JSON.stringify(cuts),DEV: JSON.stringify(dev),HOSTED_WORKER:JSON.stringify(hosted),REEF_WORKER:JSON.stringify(hosted?asset('nursery',worker.outputFiles[0].contents,'.js'):worker.outputFiles[0].text)}});
 mkdirSync(dest,{recursive:true});
 let css=read('src/style.css','utf8').replace(/url\((@fontsource[^)]+)\)/g,(_,name)=>{
   const buf=read('node_modules/'+name);
@@ -100,6 +100,9 @@ if(hosted){
  const code=result.outputFiles[0].text.replace(/[ \t]+$/gm,'').replace(/^[ \t]+/gm,x=>x.replaceAll('\t','  '));
  const js=asset('reef',code,'.js');
  const preload=['<link rel="preload" as="script" href="'+js+'" fetchpriority="high">',...early.sort().map(url=>'<link rel="preload" as="fetch" crossorigin href="'+url+'">')];
+ // On eligible desktops the exact seabed is on the critical path.
+ // Fetch it during script transfer with the same mode as inflate().
+ preload.push('<script>(()=>{const n=navigator.connection;if(!(n?.saveData||n?.effectiveType&&n.effectiveType!=="4g"||matchMedia("(pointer: coarse)").matches||location.search.includes("procedural"))){const l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.href='+JSON.stringify(bottom)+';document.head.append(l)}})()</script>');
  // Discover the texture transfers while the main script is in flight.
  // Keep the decoder's fetch mode and allow the mesh payloads to lead.
  preload.push('<script>(()=>{const view=new URLSearchParams(location.search).get("view"),first=({tiny:["foliosa","micromussa","encrusted"],endless:["anthias","regal","limestone"],night:["lantern","limestone"]})[view]||["silver","aragonite"];for(const url of '+JSON.stringify(skins.sort())+'){const l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.fetchPriority=first.includes(url.split("/").pop().split("-")[0])?"auto":"low";l.href=url;document.head.append(l)}})()</script>');

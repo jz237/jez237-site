@@ -20,7 +20,8 @@ export function bendChain(f){
  // reaches the narrow tail stock later. In a reversal the front and
  // rear can therefore be leaning in opposite directions for a moment.
  // Ease out of the stroke while coasting, but keep the tip compliant.
- const ease=.947+.053*smooth(.095,.386,load);
+ const fatigue=uniforms.respiration?.value.y||0;
+ const ease=(.932+.068*smooth(.095,.386,load))*(1.+.063*fatigue-.037*turn*turn);
  const drive=twist*load*ease*(goby?1:1.092)*(1.-.128*Math.min(1.,Math.abs(turn)));
  let x=start,z=0,angle=0;
  line[0].set(x,z,1,0);
@@ -110,7 +111,7 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  const turn=dt>0?clamp(yaw*lever/dt,-.737,.737):0;
  const first=U.bend.value;
  U.bend.value=snap?0:damp(first,turn,10.82,dt);
- const compliance=(kind===9?11.63:goby?7.12:8.52)+speed*2.82;
+ const compliance=(kind===9?11.63:goby?7.12:8.52)+speed*2.82-.87*glide+.73*(seed-.5);
  U.tailLag.value=snap?0:damp(U.tailLag.value,.5*(first+U.bend.value),compliance,dt);
  const feeding=f.browse?.info;
  if(U.fanReach)U.fanReach.value=feeding?.weight?
@@ -118,7 +119,7 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
  // The two pectorals correct roll separately. Carry the oxygen
  // demand past the burst so ventilation eases off during the glide.
  if(U.scull){
-   const load=smooth(.14,.96,speed)+.34*pressure;
+   const load=smooth(.14,.96,speed)+.34*pressure+.11*Math.abs(turn)+.097*f.stopping;
    const breath=U.respiration.value;
    if(snap){breath.set(0,0);U.scull.value.set(0,0)}
    else{
@@ -152,9 +153,13 @@ export function propel(f,e,dt,snap,speed,hold,yaw){
    const free=(1.-(feeding?.weight||0))*(1.-smooth(.26,.93,hold));
    const tip=line[21].y+.245*U.tailLag.value+.073*U.bend.value;
    const flex=clamp(tip,-.128,.128)*(silver?.217:kind===9?.143:.263)*free;
-   const bank=.587*flex;
+   // Lean against the outgoing stroke but allow the body to
+   // bank first on a turn. Feed this through the same pose as the eyes.
+   const bank=.53*flex;
+   const lead=clamp((f.yawRate||0)*.011,-.032,.032)*free;
+   const balance=flex*(1.+.18*U.effort.value)+lead;
    const pitch=.00234*U.effort.value*free*Math.sin(2*f.phase-.691);
-   f.q.multiply(recoil.setFromEuler(swing.set(bank,flex,pitch,'YZX')));
+   f.q.multiply(recoil.setFromEuler(swing.set(bank,balance,pitch,'YZX')));
    f.heading.copy(forward).applyQuaternion(f.q);
  }
 }

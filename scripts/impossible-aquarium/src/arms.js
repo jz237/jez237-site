@@ -251,8 +251,12 @@ export function rig(root,materials,local,mobile){
      const sz=r*(.343+.012*Math.sin(t+col*11.2+i))*(.928+.11*Math.sin(col*.628-1.45*time+i));
      const touch=smooth(.0,r*.41,local.gap(p.x,p.y,p.z));
      f.crossVectors(d,c).normalize();c.crossVectors(f,d);
-     const lift=.46+.54*touch;
-     mat.makeBasis(c.multiplyScalar(sz),f.multiplyScalar(sz*.97),d.multiplyScalar(sz*lift));
+     // A spreading rim seats on rock. Adjacent cups break their seal
+     // individually as the arm searches for a fresh hold.
+     const seal=(1.-touch)*smooth(.04,.69,Math.cos(2.3*time-col*.78+i+.611*t));
+     const lift=.46+.54*touch-.116*seal;
+     const collar=1.+.144*seal;
+     mat.makeBasis(c.multiplyScalar(sz*collar),f.multiplyScalar(sz*.97*collar),d.multiplyScalar(sz*lift));
      mat.setPosition(p);
      pads.setMatrixAt(2*(i*columns+col)+t,mat);
    }

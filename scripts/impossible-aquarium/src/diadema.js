@@ -88,7 +88,14 @@ void animate(inout vec3 p,inout vec3 n){
  float a=sin(.674*time-delay)+.414*cos(1.891*time+6.283*pivot.w);
  float b=cos(.895*time+1.632*delay+.516)+.58*sin(1.37*time+7.731*pivot.w);
  float speed=.058+.033*pivot.w;
- if(mark.z>3.5)speed=.343*mark.y;
+ if(mark.z>3.5){
+   float reach=.5+.5*sin(1.78*time-12.*pivot.w+delay);
+   q*=1.-.235*reach*mark.y;
+   speed=(.226+.131*reach)*mark.y;
+   q.xz+=.0018*mark.y*mark.y*vec2(sin(time*2.27+pivot.w*16.),b);
+ }
+ vec2 recoil=(pivot.xz-passingShade.xy)*passingShade.z;
+ q.xz+=q.y*recoil*2.3;
  vec2 d=vec2(a,b)*speed;
  q.xz+=d*q.y;q.y-=dot(d,q.xz);
  n.xz+=d*n.y;n.y-=dot(d,n.xz);

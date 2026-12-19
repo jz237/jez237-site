@@ -42,13 +42,15 @@ function animal(w,glass=false){
      float wave=t*13.83+1.379*s+.767*sin(t*1.834);
      float k=life.y*life.y;
      p.z+=.0075*k*sin(wave-.39*life.y);
-     p.x+=.013*k*sin(wave);
+     float pluck=busy*smoothstep(.11,.93,cos(3.7*t+2.*s));
+     p.x+=k*(.013*sin(wave)+.028*pluck);
+     p.z-=k*sign(s)*.008*pluck;
      p.y+=.024*k*cos(wave);
    }else if(life.x==3.){
      float h=life.y;
      float k=h*h;
      float turn=.73*sin(1.18*t+1.274*s)+.27*sin(2.367*t-1.8*s);
-     float probe=smoothstep(.52,.967,sin(t*1.31+2.74*s))/ (1.+signal);
+     float probe=smoothstep(.52,.967,sin(t*1.31+2.74*s))/(1.+signal);
      float reach=k*probe*(.42+.58*busy);
      p.x+=.062*reach;
      p.z-=sign(s)*.094*reach;

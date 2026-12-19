@@ -83,6 +83,8 @@ void animate(inout vec3 p,inout vec3 n){
  float react=smoothstep(-.138,.158,phase)*(1.-smoothstep(.874,6.729,phase));
  react*=1.-smoothstep(.001,.002,abs(film-${clamTime}));
  closing=react*(1.+.047*sin(21.*phase)*exp(-max(0.,phase)*4.1));
+ float crossed=exp(-sq(8.7*(p.x-passingShade.x))-sq(13.*(p.z-passingShade.y)));
+ closing=max(closing,passingShade.z*(.27+.47*crossed));
  float yaw=.013*pulse+.317*closing;
  float q=min(1.,abs(p.z)/max(.027,.674*p.y));
  float arc=yaw*q;
@@ -93,7 +95,11 @@ void animate(inout vec3 p,inout vec3 n){
    float wave=fringe*(1.-closing)*breeze;
    p.y+=.0037*wave+.0015*pulse-.0191*closing*(1.-.341*fringe);
    p.z+=s*(.0022*wave+.00086*pulse)*q;
-   p.z*=1.-.22*closing;
+   float siphon=exp(-sq((u-.369)*7.1)-sq((t-.12)*3.97));
+   float exhale=smoothstep(.26,.91,sin(1.535*time+.67+.32*u));
+   p.y+=.0029*siphon*exhale*(1.-closing);
+   p.z*=1.-.22*closing-.12*siphon*(1.-exhale);
+   p.y-=.0042*crossed*passingShade.z*fringe;
    n.z+=s*(.128*wave-.094*closing);
  }
  p.yz=R*p.yz;n.yz=R*n.yz;

@@ -214,6 +214,8 @@ void main(){
    }
  }else if(A.z<1.5){
    float pearl=.5+.5*sin(51.*A.y-1.74*time+A.w);
+   float bolus=fract(.137*time+.049*A.w);
+   pearl+=.48*exp(-sq((A.y-bolus)*19.))*sin(3.14159*bolus);
    c=vec3(.286,.47,.522)*(.49+.21*pearl+.12*grit.g);
    opacity=.086+.103*edge+.06*pearl;
  }else if(A.z<2.5){
@@ -226,6 +228,9 @@ void main(){
    float spot=smoothstep(.11,.93,.5+.5*cos(A.w*1.27-A.y*6.7+1.34*tilt));
    float light=.27+.71*day+.654*coneLight(P);
    float level=pow(beat,2.01)*(.36+1.34*spot);
+   float ghost=pow(max(0.,cos(wave-.74+tilt)),6.);
+   spectrum=mix(spectrum,spectrum.gbr,.22*ghost);
+   level+=.091*ghost;
    float fibres=.87+.09*sin(97.*A.x+sin(11.*A.x))+.04*cos(142.*A.x-2.*wave);
    float stroke=pow(sat(sin(A.x*3.14159265)),.56);
    c=vec3(.133,.206,.254)*(.49+.41*beat)+light*level*(1.66*spectrum*spectrum+vec3(.214,.247,.281));

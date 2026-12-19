@@ -500,7 +500,12 @@ export function residents(w){
          const dx=p.x-ray.center.x,dz=p.z-ray.center.z;
          const shade=smooth(2.78,.2,dx*dx+.79*dz*dz);
          nv.y-=.39*shade;nv.x+=.33*shade*dx;
-         alarm=.54*shade;
+         // Pressure rises at the leading edge, then subsides as
+         // the wings travel past. Each rank reacts at a different edge.
+         const ripple=shade*(1.-shade)*(.74+.25*f.seed);
+         nv.z+=ripple*dz*.42;
+         nv.y-=.29*ripple;
+         alarm=.54*shade+.68*ripple;
        }
        if(patchTime<36){
          const clock=patchTime-.39*p.x-.29*p.z-1.44*f.seed;

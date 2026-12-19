@@ -98,7 +98,9 @@ vec3 feather(vec3 arm,float u,float w,float side,float brake,float speed,float t
    pitch=mix(pitch,-.601+.109*twist,care);
  }
  #ifndef SCHOOL
- theta+=.24*adjust*(.53+brake);
+ float reverseStroke=brake*brake*smoothstep(-.46,.91,sin(stroke-.63));
+ theta+=.24*adjust*(.53+brake)+.12*reverseStroke;
+ pitch-=.103*reverseStroke*(.53+.47*w);
  // Cup the fin forward to counter the pull of a strand. Blend
  // angles of the blade directly so the beat can keep its phase.
  theta=mix(theta,1.223+.113*side+.24*cup,fanReach);

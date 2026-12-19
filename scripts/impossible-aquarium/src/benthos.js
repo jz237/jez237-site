@@ -22,10 +22,12 @@ const attributes=/*glsl*/`
  varying vec3 P,N;
 `;
 function resident(w,base,name,model,action,surface,uniforms,prepared){
+ const shade=new T.Vector3(),delta=v();
  const mat=new T.ShaderMaterial({
-   uniforms:{...w.U,...uniforms},side:T.DoubleSide,
+   uniforms:{...w.U,...uniforms,passingShade:{value:shade}},side:T.DoubleSide,
    vertexShader:common+lens+attributes+`
    attribute vec4 mark,pivot;
+   uniform vec3 passingShade;
    `+action+`
    void main(){
      A=mark;H=pivot;
@@ -46,8 +48,30 @@ function resident(w,base,name,model,action,surface,uniforms,prepared){
  body.position.copy(base.origin);body.quaternion.setFromRotationMatrix(base.basis);
  body.updateMatrix();body.matrixAutoUpdate=false;
  const near=prepared||model(true);
+ let last=-100;
  function detail(camera,secondary){
    const d=camera.position.distanceToSquared(base.origin);
+   if(!secondary&&!camera.userData?.prime&&d<3.24){
+     // Project each swimmer onto the local tangent plane along
+     // the incoming light. A shadow sweeps the mantle before it closes.
+     let strength=0,x=0,z=0;
+     for(const f of w.life.all){
+       if(f.hidden||f.root?.visible===false||!f.size)continue;
+       delta.subVectors(f.p,base.origin);
+       const ray=w.U.sun.value;
+       const along=delta.dot(ray);
+       if(along<.03||along>1.21)continue;
+       delta.addScaledVector(ray,-along);
+       const width=.085+.39*f.size;
+       const value=(1.-delta.lengthSq()/(width*width))*(1.-along*.56);
+       if(value>strength){strength=value;x=delta.dot(base.X);z=delta.dot(base.Z)}
+     }
+     const e=w.U.time.value,dt=e-last;
+     last=e;
+     const a=dt===0?0:dt<0||dt>.35?1:1-Math.exp(-dt*(strength>shade.z?12:1.67));
+     if(strength>0){shade.x+=a*(x-shade.x);shade.y+=a*(z-shade.y)}
+     shade.z+=a*(strength-shade.z);
+   }
    if(!secondary&&d<1.37)body.geometry=near;
    else if(d>2.49)body.geometry=far;
  }

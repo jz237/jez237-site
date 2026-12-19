@@ -104,7 +104,13 @@ function reunite(batches){
  return {cached:batches.every(b=>b.cached),rows:nodes.map(x=>x.row),items:base.items,sites:base.sites,order};
 }
 
-function workerSource(){return URL.createObjectURL(new Blob([REEF_WORKER],{type:'text/javascript'}))}
+// On the site the browser can share and cache the worker independently
+// of the player. Offline, keep the self-contained blob for each owner.
+function workerSource(){
+ if(typeof HOSTED_WORKER!=='undefined'&&HOSTED_WORKER)return new URL(REEF_WORKER,location.href).href;
+ return URL.createObjectURL(new Blob([REEF_WORKER],{type:'text/javascript'}));
+}
+function release(url){if(url.startsWith('blob:'))URL.revokeObjectURL(url)}
 
 // Build the two dense foreground animals while the limestone is loading.
 // No extra download. A worker failure uses the same builders at setup.
@@ -123,7 +129,7 @@ export async function detailMaps(){
    });
    seedDetail(tiles[3],tiles[4]);
    return tiles;
- }catch{return null}finally{URL.revokeObjectURL(url)}
+ }catch{return null}finally{release(url)}
 }
 export async function ledgeModels(){
  if(typeof REEF_WORKER!=='string'||!globalThis.Worker)return null;
@@ -149,7 +155,7 @@ export async function ledgeModels(){
    const meshes=[unpack(pair[0]),unpack(pair[1])];
    meshes.source=packet?.source||'procedural';
    return meshes;
- }catch{return null}finally{URL.revokeObjectURL(url)}
+ }catch{return null}finally{release(url)}
 }
 // The close-up shell builder needs both the original triangles and the
 // rounded surface for its ray tests. Clone only the arrays it samples.
@@ -165,7 +171,7 @@ export async function buildBeach(reef,occupied,samples=false){
    return await task(url)({section:'beach',hits,layout:occupied,beachRevision:BEACH_REV,
      stone:{pos,normals,ao,raw,index:samples?null:geo.index.array,high,
        bed:reef.bedAttributes&&Object.fromEntries(['position','normal','underside'].map(k=>[k,reef.bedAttributes[k].array]))}});
- }catch{return null}finally{URL.revokeObjectURL(url)}
+ }catch{return null}finally{release(url)}
 }
 function anchorSamples(layout,stone){
  const pos=new Float32Array(layout.length*3),normals=new Float32Array(pos.length);
@@ -200,7 +206,7 @@ export function nursery(){
    const {pos,normals}=seeds||anchorSamples(layout,stone);
    if(first&&!mobile){
      const hosts=base({mobile,layout,section:'hosts',stone:{pos,normals,raw:stone.raw}});
-     return Promise.all([...first,hosts]).then(reunite).catch(()=>null).finally(()=>URL.revokeObjectURL(url));
+     return Promise.all([...first,hosts]).then(reunite).catch(()=>null).finally(()=>release(url));
    }
    const fork=!mobile&&navigator.hardwareConcurrency>=6&&(navigator.deviceMemory??8)>=4;
    const split=fork&&navigator.hardwareConcurrency>=8&&(navigator.deviceMemory??8)>=8;
@@ -208,7 +214,7 @@ export function nursery(){
    const jobs=parts.map((section,i)=>(i?task(url):base)({mobile,section,layout,
      stone:{pos,normals,raw:(!section||section==='hosts'||section==='base')?stone.raw:null}}));
    return (fork?Promise.all(jobs).then(reunite):jobs[0])
-     .catch(()=>null).finally(()=>URL.revokeObjectURL(url));
+     .catch(()=>null).finally(()=>release(url));
  };
 }
 

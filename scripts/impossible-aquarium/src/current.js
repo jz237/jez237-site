@@ -63,6 +63,8 @@ export function planktonRun(e){return (e+83)%1877}
 export function eventScore(key,e){
  // Score the upcoming visit, including time to turn into the shot.
  if(key==='pass'||key==='blue')return 13*gate(planktonRun(e+12),0,3,20,27);
+ if(key==='moray')return 3.6*gate((e+12)%311,2,6,17,21);
+ if(key==='shoal')return 3.8*gate((e+11)%173,51,56,69,78);
  if(key==='cleaner')return 6*gate(clinic(e+15),.1,3,16,20);
  if(key==='offering'||key==='pair')return 4*gate(bedTime(e+15),7,10,23,30);
  return 0;

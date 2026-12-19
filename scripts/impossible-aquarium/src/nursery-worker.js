@@ -14,10 +14,15 @@ import {diadema} from './diadema.js';
 // Transfer the exact close-up surfaces, including the normals welded
 // across the seams. Computing them during a camera cut can take 100+ ms.
 async function readStock(atlas){
- const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),2300);
+ const abort=new AbortController();
+ let timer=setTimeout(()=>abort.abort(),2300);
  try{
    const resp=await fetch(atlas,{signal:abort.signal,priority:'low'});
    if(!resp.ok)return;
+   // Allow a streaming transfer to finish when CPU pressure delays
+   // decompression. A server that fails to respond still times out early.
+   clearTimeout(timer);
+   timer=setTimeout(()=>abort.abort(),4200);
    const buf=await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
    const len=new DataView(buf).getUint32(0,true);
    const group=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,len)));

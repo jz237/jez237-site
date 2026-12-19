@@ -211,6 +211,9 @@ void main(){
   schooling=schoolInfo;
   float variant=schoolInfo.x,t=swimStroke.x;
   float speed=swimStroke.y,brake=swimStroke.z,bend=swimStroke.w;
+  // One consistent build per animal on both mesh levels, including fins.
+  vec2 build=vec2(1.+.073*(variant-.5),1.+.059*(fract(7.19*variant)-.5));
+  p.yz*=build;n.yz/=build;
  #else
   mat4 space=modelMatrix;
   float t=finPhase;
@@ -484,6 +487,10 @@ void main(){
   // The polished flank keeps its hue under a narrow moving caustic.
   float beam=lum(E);
   E/=1.+(kind==1.?.55:kind==7.?.47:.327)*max(0.,beam-.619);
+ #ifdef SCHOOL
+ float tone=variant-.5;
+ c*=vec3(1.+.105*tone,1.+.049*tone,1.-.083*tone);
+ #endif
  vec3 light=E*c+sheen*(.067+day);
  if(part==14.||part==12.)light*=.579;
  if(kind==0.&&part==0.)light+=vec3(.066,.088,.094)*sq(1.-abs(n.y))*(.013+day*.243);

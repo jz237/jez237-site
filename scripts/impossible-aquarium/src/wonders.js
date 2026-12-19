@@ -70,6 +70,8 @@ export function wonders(app,id,first=null){
  if(night&&keys.includes(first))keys.push(...keys.splice(0,keys.indexOf(first)));
  let cycle=0,drift=1,arcPhase=0;
  let subject='',shot,start,end,step=-1,skip=false,route;
+ const visits=Object.create(null);
+ let approach=0,lap=0;
  let upcoming=null,second=null,warming=null,loading=false,lastWarm=0,stabilize,hostSoon=false;
  let yaw=0,pitch=0,lift=0,pan=0,zoom=1,power=1;
  const api={id,start:app.e,get size(){return keys.length},label:tiny?'Impossible scale':night?'Night reef':id==='saver'?'Screensaver':'Endless',perch:tiny,roaming:!tiny,cue,view,next(){skip=true}};
@@ -139,7 +141,7 @@ export function wonders(app,id,first=null){
      const value=score(key,e,arrival)+(key===coupled[previous]?3:0);
      if(value>best){chosen=key;best=value}
    }
-   seen.add(chosen);history.push(chosen);if(history.length>7)history.shift();
+   seen.add(chosen);history.push(chosen);if(history.length>Math.min(18,keys.length-1))history.shift();
    return chosen;
  }
  function plan(key){
@@ -174,6 +176,7 @@ export function wonders(app,id,first=null){
    const item=plan(key);
    let span=(tiny?24:night?28:32+random()*17)*(app.reduced?1.6:1);
    if(id==='endless'&&['probe','graze','pair','moray','cleaner','comb','offering'].includes(key))span=Math.max(span,43.5);
+   item.lap=Math.floor(step/keys.length);
    item.span=key==='flyby'?26.85:span;
    return item;
  }
@@ -206,7 +209,9 @@ export function wonders(app,id,first=null){
    if(!subject||skip||e>=end){
      const next=upcoming||schedule(choose(e));
      if(subject)app.slowCut(!skip&&coupled[subject]===next.key&&!app.reduced);
-     subject=next.key;api.subject=subject;api.title=titles[subject];
+     subject=next.key;lap=next.lap;api.subject=subject;
+     approach=visits[subject]||0;
+     visits[subject]=(approach+1)%4;api.title=titles[subject];
      skip=false;start=e;end=e+next.span;
      if(id==='endless'){
        drift=random()<.5?-1:1;
@@ -239,12 +244,15 @@ export function wonders(app,id,first=null){
      const p=shot.view(aspect,e,dt,reduced);
      if(!reduced&&subject!=='flyby'&&subject!=='den'&&subject!=='moray'){
        const t=(e-start)/(end-start),d=p.aim.distanceTo(p.pos);
-       const u=Math.sin(t*Math.PI),angle=drift*(cycle%2?-.097:.107)*Math.sin(t*5.4+arcPhase)*u;
+       // Keep each approach fixed through the cut, even when both
+       // following subjects have already entered the warm-up queue.
+       const u=Math.sin(t*Math.PI),angle=drift*(approach%2?-.097:.107)*Math.sin(t*5.4+arcPhase+approach*1.57)*u;
+       const push=(approach===1?-.036:approach===2?.058:approach===3?.086:.109)*u*u;
        const z=spare.copy(p.pos).sub(p.aim).applyAxisAngle(up,angle);
-       z.multiplyScalar(1.-.109*u*u);z.y+=.039*d*u*Math.sin(t*6.28+arcPhase);z.add(p.aim);
+       z.multiplyScalar(1.-push);z.y+=.039*d*u*Math.sin(t*6.28+arcPhase+approach*1.57);z.add(p.aim);
        const room=d>.12?smooth(.014,.115,w.reef.distance(z.x,z.y,z.z))*smooth(-.036,-.153,w.gap(z)):1;
        p.pos.lerp(z,room);
-       p.focus*=1.-.109*u*u*room;
+       p.focus*=1.-push*room;
        // Smooth the camera arm, independently of the swimmer’s beating
        // head and fins. Keep the aim on the moving subject.
        if(w.life[subject]?.p&&d>.127&&dt>0){
@@ -259,7 +267,7 @@ export function wonders(app,id,first=null){
      return p;
    }
    const t=smooth(-.08,1.08,(e-start)/(end-start));
-   const u=(t*2-1)*(reduced?.25:1)*(Math.floor((step-(upcoming?1:0))/keys.length)%2?-1:1),arc=Math.cos(u*Math.PI*.5);
+   const u=(t*2-1)*(reduced?.25:1)*(lap%2?-1:1),arc=Math.cos(u*Math.PI*.5);
    let eye,aim;
    if(subject==='tentacles'){
      eye=w.hosts.frame(v(),.152*u,-.033+.054*arc,.323-.053*arc);

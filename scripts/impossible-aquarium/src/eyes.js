@@ -97,7 +97,11 @@ uniform vec3 fixation;
 #endif
 vec2 glance(float beat,float seed){
  // Hold the eye still between small, independent refixations.
- float tick=floor(beat),u=smoothstep(.39,.54,fract(beat));
+ float tick=floor(beat);
+ float start=.34+.16*hash(vec2(tick,seed+.14));
+ float u=smoothstep(start,start+.097,fract(beat));
+ // Brief overshoot followed by a smaller corrective movement.
+ u+=.063*smoothstep(start+.052,start+.105,fract(beat))*(1.-smoothstep(start+.107,start+.194,fract(beat)));
  vec2 a=vec2(hash(vec2(seed,tick)),hash(vec2(tick,seed+123.)));
  vec2 b=vec2(hash(vec2(seed,tick+1.)),hash(vec2(tick+1.,seed+123.)));
  return mix(a,b,u)-.5;
@@ -117,7 +121,7 @@ void cornea(inout vec3 c,inout vec3 sheen,vec3 n,vec3 V){
  vec2 shift=glance(watch,seed)*vec2(.274,.196);
  shift+=vec2(.037,.014)+.016*vec2(sin(time*1.67+seed),sin(time*.916+variant));
  #ifndef SCHOOL
- float visibleSide=smoothstep(-.45,.19,tag.w*fixation.z);
+ float visibleSide=smoothstep(-.32,.28,tag.w*fixation.z);
  shift*=1.-.71*visibleSide*dot(fixation,fixation);
  shift+=visibleSide*vec2(.169,.133)*fixation.xy;
  if(kind==3.){

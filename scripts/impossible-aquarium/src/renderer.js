@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {sightlines} from './sightlines.js';
 import {earlyLinks} from './early.js';
 import {passes} from './passes.js';
 import {v,unit,put,params,floorY,rng,sat,clamp,smooth} from './base.js';
@@ -450,6 +451,7 @@ export function stage(canvas,{test=false}={}){
    const c=s.center;
    // These spheres enclose static strips of corallites. A conservative
    // margin covers eye motion up to the next occlusion test.
+   const {eye:occlusionEye,serial:epoch}=rays.groups[s.groupIndex??=(nextBundle++&7)];
    if(s.rockEpoch!==epoch){
      s.rockEpoch=epoch;
      s.obscured=blocked(occlusionEye,c.x-occlusionEye.x,c.y-occlusionEye.y,c.z-occlusionEye.z,s.radius+.061);
@@ -458,8 +460,8 @@ export function stage(canvas,{test=false}={}){
  }};
  // Only a static colony may reuse a limestone test. The 4 cm
  // clearance margin exceeds the displacement allowed before expiry.
- const occlusionEye=v(1000,0,0),wideBound=new T.Sphere();
- let epoch=0;
+ const rays=sightlines(),wideBound=new T.Sphere();
+ let nextBundle=0;
  function detail(cam,distant,secondary){
    // Pick a ring density by projected edge size. The small hysteresis gap
    // keeps a swaying observer from flicking back and forth between meshes.
@@ -472,9 +474,7 @@ export function stage(canvas,{test=false}={}){
    const quality=secondary?.58:U.low.value?.65:1;
    const limit=clamp(pixels*.00324*quality,.98,7.4);
    const clipStatic=cam===camera&&!distant&&!secondary&&cam.position.lengthSq()<32;
-   if(clipStatic&&occlusionEye.distanceToSquared(cam.position)>.000144){
-     occlusionEye.copy(cam.position);epoch++;
-   }
+   if(clipStatic)rays.advance(cam.position);
    const configure=patch=>{
      const g=patch.geometry,s=g.boundingSphere;
      // Use the point-to-eye volume test only on static, world-space
@@ -483,6 +483,7 @@ export function stage(canvas,{test=false}={}){
        const data=patch.userData,buds=data.buds;
        wideBound.copy(s);wideBound.radius+=.135;
        const off=!volume.intersectsSphere(wideBound);
+       const {eye:occlusionEye,serial:epoch}=rays.groups[patch.id&7];
        if(!off&&data.rockEpoch!==epoch){
          data.rockEpoch=epoch;
          data.behindStone=s.radius<.63&&blocked(occlusionEye,s.center.x-occlusionEye.x,s.center.y-occlusionEye.y,s.center.z-occlusionEye.z,s.radius+.111);

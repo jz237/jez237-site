@@ -1,4 +1,4 @@
-import {v,clamp,smooth,gate} from './base.js';
+import {v,clamp,smooth,gate,up} from './base.js';
 
 const probe=v(),slip=v(),aim=v();
 // Keep left/right preference through a split. Follow the tangent of the
@@ -59,7 +59,11 @@ export function attend(w,f,course,e,dt,snap){
      interest=smooth(radius,radius*.43,reach)*smooth(-.57,.32,aim.dot(f.heading))*
        (home?1:gate((e+f.seed*17)%7.63,0,.67,2.98,4.12))*w.roam;
 
-     const intent=e<f.shelterUntil?-.183:home?.28:(!w.ambient?.11:cautious?-.106:bold?.175:.076);
+     const patrol=home&&w.ambient&&other.size<1.35*f.size?
+       gate((e+27*f.seed)%41.7,4,4.7,6.3,8.1)*smooth(.25,.76,reach):0;
+     const intent=e<f.shelterUntil?-.183:home?.28+.164*patrol:(!w.ambient?.11:cautious?-.106:bold?.175:.076);
+     // Roll away from the flank at the end of a territorial sortie.
+     if(patrol)aim.applyAxisAngle(up,(f.seed>.5?1:-1)*.39*patrol);
      aim.multiplyScalar(interest*intent*clamp(1.32-course.length(),.3,1));
    }
  }

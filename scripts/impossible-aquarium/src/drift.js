@@ -24,6 +24,14 @@ void main(){
    float jump=smoothstep(.57,.99,sin(t*2.38+ph));
    vec3 path=vec3(.0051*t+.0044*sin(t+ph)+.003*jump,.0028*sin(t*.82+ph)-.0017*t,.0037*cos(t*.91+ph));
    vec3 rel=grain.y>1.?p-cameraPosition:mod(p+path-cameraPosition+.139,.278)-.139;
+   if(grain.y<=1.){
+     for(int i=0;i<5;i++){
+       if(i>=waftCount)break;
+       vec3 d=cameraPosition+rel-wafts[i].xyz;
+       float puff=max(0.,1.-8.*dot(d,d));
+       rel+=puff*puff*wafts[i].w*vec3(-d.z*.071,.003+.003*jump,d.x*.071);
+     }
+   }
    float range=length(rel);
    gl_Position=projectWet(cameraPosition+rel);
    float visible=smoothstep(.007,.026,range)*(1.-smoothstep(.087,.137,range));

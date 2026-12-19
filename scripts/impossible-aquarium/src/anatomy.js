@@ -233,7 +233,11 @@ export const breathe=/*glsl*/`
  float vent=.5+.5*sin(cycle-1.93);
  vent=vent*vent*(2.2-1.2*vent);
  #ifndef SCHOOL
- if(kind!=2.)vent*=1.+.086*respiration.y;
+ // Keep the cleaner's physical contact patch in sync with flank().
+ if(kind!=2.){
+   vent*=1.+.156*respiration.y;
+   draw*=1.+.12*respiration.y;
+ }
  #endif
  if(kind!=2.)vent*=1.12+.088*sin(.84*time+variant*19.);
  float forage=0.,fill=0.,flow=0.;
@@ -241,6 +245,9 @@ export const breathe=/*glsl*/`
  if(kind==3.){
    forage=scoop.x;fill=scoop.y;flow=scoop.z;
  }
+ #endif
+ #ifdef SCHOOL
+ vent*=.94+.21*speed;
  #endif
  float gape=(kind==1.?.0041:kind==3.?.0068:kind==0.?.0034:.0046)*(.196+draw)+.0397*forage;
  #ifndef SCHOOL

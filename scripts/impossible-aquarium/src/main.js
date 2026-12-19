@@ -506,7 +506,7 @@ async function boot(){
    last=performance.now();statTime=last;uploadAfter=last+(directTour?1350:0);ui.update(last,true);
    requestAnimationFrame(loop);
  }
- const VERSION='1.66.0';
+ const VERSION='1.67.0';
  mark('engine');window.reef={milestones,app,engine:w,version:VERSION,end,feature,runningTime,storyTime,seek,inspect,cover:home,draw(){w.view(app.pose);w.pools.micro.update();w.render()},gpu:w.gpu,cuts,chapters,pose:()=>app.pose,
    play:begin,pause,free,follow:i=>nav.follow(w.life.all[i]),get stats(){return stats},
    speed(s){rate=clamp(s,.05,3)},freeze(state=true){fixed=state;last=performance.now()}};
