@@ -45847,5 +45847,24 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-19-lost-prog-album-lost-prog-album-winter-semaphore-chrome-orc",
+    "title": "Lost Prog Album: Winter Semaphore — Chrome Orchard",
+    "tests": "; archive_slot=2026-12-19T16:08; concept=winter-semaphore-chrome-orchard-robotic-fruit-grading-back-sleeve; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Winter Semaphore — Chrome Orchard; cover_artist_style: Philip Castle",
+    "prompt": "Create a finished still-life photograph of the BACK of an invented 1981 West German electronic progressive-rock LP. The dominant physical object is a real-looking 12-inch square paperboard sleeve, nearly filling the photograph so its typography is readable. Shoot from almost directly overhead with a slight oblique rake; angle the square a few degrees on a cool lavender-gray brushed-aluminum record-shop listening counter, with a short run of empty perforated speaker grille glancing into one extreme corner. A narrow, soft warm light grazes one cream paper edge. A tiny top seam split, soft circular wear from the disc inside, rubbed graphite-gray corners, and a small chip in the satin varnish establish age without making the type illegible. No other sleeves, records, hands, or modern objects. The sleeve's actual period printed artwork is glossy, precise airbrushed pop realism, restrained but unmistakably retro-futurist. In one panoramic illustration occupying the left two-thirds, a brilliantly polished fruit-grading mechanism sits low in an automated glasshouse at blue hour; brushed steel chutes and jewel-red rubber rollers lead the eye straight to the hero, an outsized three-lobed mechanical sorting head holding a single mirror-chrome pear by its stem. Two smaller pear shapes roll down a dark cobalt chute, catching upside-down reflections of the curved glass ribs and violet service lights. Rows of shadowed orchard branches retreat down the glasshouse beyond the machine. Build the metal out of crisp hard reflected lines, flawless cyan-to-indigo airbrush gradients, tiny bright white glints and one precise warm apricot reflection on each pear. The reflections follow the actual curved surfaces; the machine is tactile, credible and entirely nonhuman. Let the deep cool ink field continue behind the type at right with no sharp dividing box, allowing generous contrast and negative space. Top lettering: 'WINTER SEMAPHORE' in original wide geometric capitals with a sliding split crossbar motif, then 'CHROME ORCHARD' in pale peach condensed capitals. Right-side back-cover track text in small but cleanly readable off-white type, exactly: 'SIDE A', 'I. Frost Relay', 'II. Sorting the Light', '20:14', then 'SIDE B', 'I. Pears of Mercury', 'II. Return to Glass', '19:48'. At bottom right, the invented label and catalog number 'VELLUM RELAY RECORDS' and 'VR-0817' beside a tiny invented emblem of three staggered cooling fins. These are the only words. Fine print grain and slight gloss preserve the distinction between the 1981 airbrushed artwork printed on board and the photograph of that used sleeve. No existing logos, album artwork or likenesses, no digital frame or page mockup.",
+    "image": "images/2026-12-19-lost-prog-album-lost-prog-album-winter-semaphore-chrome-orc.jpg",
+    "thumb": "thumbs/2026-12-19-lost-prog-album-lost-prog-album-winter-semaphore-chrome-orc.webp",
+    "color": "#4a4d69",
+    "date": "2026-12-19",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1254x1254",
+    "dedup": {
+      "conceptKey": "winter-semaphore-chrome-orchard-robotic-fruit-grading-back-sleeve",
+      "imageSha256": "6343c239ef720d2aec2d1d5584cb6e7441515280a80b61ab1fcde7060f0f255d",
+      "imageDHash": "a8bebe5e3efe6ee6"
+    }
   }
 ]
