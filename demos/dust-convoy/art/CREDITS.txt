@@ -1,0 +1,71 @@
+DUST CONVOY  /  THE SALT RUN
+Real-time WebGL • Original vehicle designs, rigging, costumes, choreography and shaders.
+The convoy, Salt Choir and locations are fictional.
+
+Three.js r181: Copyright the three.js authors. MIT, see ../vendor/LICENSE
+https://threejs.org/
+
+Environment, materials and set dressing
+---------------------------------------
+Based on assets from Poly Haven, licensed CC0 (https://polyhaven.com/license).
+Meshes are retopologized or reduced and repacked; materials are cropped,
+tone-mapped and channel-packed. Sky and skyline use panoramic imagery.
+
+Namaqualand Cliff 01 — Jenelle van Heerden, Rico Cilliers
+  https://polyhaven.com/a/namaqualand_cliff_01
+Namaqualand Cliff 02 — Dario Barresi, Rico Cilliers
+  https://polyhaven.com/a/namaqualand_cliff_02
+Namaqualand Boulders 01 — Greg Zaal, Jenelle van Heerden
+  https://polyhaven.com/a/namaqualand_boulders_01
+Rusted Wheel Rim 01 — John Hutcheson
+  https://polyhaven.com/a/rusted_wheel_rim_01
+Old Tyre — MP
+  https://polyhaven.com/a/old_tyre
+Barrel 03 — Serhii Khromov
+  https://polyhaven.com/a/barrel_03
+Wild Rooibos Bush — James Ray Cock, Jenelle van Heerden
+  https://polyhaven.com/a/wild_rooibos_bush
+Rusty Painted Metal — Amal Kumar
+  https://polyhaven.com/a/rusty_painted_metal
+Rusty Metal — Rob Tuytel
+  https://polyhaven.com/a/rusty_metal
+Rust Coarse 01 — Dimitrios Savva, Rico Cilliers
+  https://polyhaven.com/a/rust_coarse_01
+Red Sand — Rohit Seervi
+  https://polyhaven.com/a/red_sand
+Gravelly Sand — Dario Barresi
+  https://polyhaven.com/a/gravelly_sand
+Mud Cracked Dry 03 — Dario Barresi, Dimitrios Savva
+  https://polyhaven.com/a/mud_cracked_dry_03
+Brown Leather — Rob Tuytel
+  https://polyhaven.com/a/brown_leather
+Rough Linen — colormass, Rico Cilliers
+  https://polyhaven.com/a/rough_linen
+Denim Fabric 03 — colormass, Rico Cilliers
+  https://polyhaven.com/a/denim_fabric_03
+Kloofendal 38d Partly Cloudy (Pure Sky) — Greg Zaal, Jarod Guest
+  https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky
+Belfast Sunset (Pure Sky) — Greg Zaal, Dimitrios Savva, Jarod Guest
+  https://polyhaven.com/a/belfast_sunset_puresky
+Goegap — Greg Zaal
+  https://polyhaven.com/a/goegap
+
+The Salt Choir / crew
+---------------------
+Based on CC0 MakeHuman body, rig weights, adult shape and muscle targets.
+The MakeHuman team and community artists. Adapted mesh with new clothing,
+individual performances, hands, hair, facial shading and animation rigs.
+https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data
+
+Face details: cropped facial regions from the CC0 edition of MakeHuman
+Community Skins 02, by jartur69 (two textures), onlytheghosts and
+rehmanpolanski. Used with original costumes, pigments and weathering.
+https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+
+CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
+
+Sound
+-----
+Original score and sound effects generated for Dust Convoy using ElevenLabs.
+Live mix, positional engines, timing, processing and additional synthesized
+effects use Web Audio. No motion-picture footage or film soundtrack is used.

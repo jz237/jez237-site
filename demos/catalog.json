@@ -3,25 +3,25 @@
     "id": "043",
     "title": "Dust Convoy",
     "category": "Three.js · Desert chase",
-    "description": "An armored war rig thunders across the salt flats with twelve pursuers on its tail. Watch ninety seconds of chase loop through the attack, a sandstorm and the breakout into daylight, or take the camera and fire back.",
+    "description": "Twelve pursuers close in on an armored tanker as a wall of sand rolls across the salt flats. Ride alongside a jumping motorcycle, cut to four drummers on a speeding truck and chase the convoy through the storm. All 90 seconds run live in Three.js.",
     "url": "dust-convoy/",
     "image": "assets/dust-convoy.jpg",
-    "imageAlt": "A large rust-orange armored truck drives straight at the camera across orange sand, a figure standing on its roof, flanked by buggies and motorcycles, with dust around them and a red flare arcing across a blue sky",
+    "imageAlt": "An armored tanker heads straight toward the camera, flanked by buggies and motorcycles. A flare burns above the rooftop lookout and a cable arcs over the orange salt flats.",
     "imageWidth": 1680,
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/dust-convoy",
     "features": [
-      "Four beats on a loop: calm, attack, a storm with lightning and tornadoes, and the breakout",
-      "Drag to orbit and the director waits; let go and the cutting resumes",
-      "Click a pursuer to throw an explosive lance, or press Space for a nitro boost",
-      "Switch the storm off, change the time of day and drop into slow motion"
+      "Four drummers strike flexible drumheads in time with the percussion",
+      "Spatial engines follow the vehicles, right down to the passing motorcycle",
+      "Drag to orbit, fire an explosive lance or give the tanker a nitro boost",
+      "Switch between golden hour, noon and blue night, slow time or turn off the storm"
     ],
     "facts": [
       "WebGL 2",
-      "Web Audio",
-      "ElevenLabs audio"
+      "ElevenLabs audio",
+      "Auto + Ultra"
     ],
-    "note": "Click or tap to start the engines and the sound. Drag to orbit, click a vehicle to fire, Space for nitro; H hides the controls and F goes full screen. Watch for the new wheel close-up and the four animated drummers. Detail adjusts automatically as you play. Contains lightning flashes, explosions and fast cuts.",
+    "note": "Click or tap to start with sound. Drag to orbit, tap a vehicle to fire and press Space for nitro. Auto adapts to your device. Tap Auto or press U for Ultra, H to hide the controls and F for full screen. Contains lightning flashes, explosions and fast cuts.",
     "topics": [
       "films"
     ],

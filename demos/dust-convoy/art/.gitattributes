@@ -1,0 +1,2 @@
+# Packed geometry, lookup tables and volume textures are binary, not line-oriented data.
+*.dcm binary
