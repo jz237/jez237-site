@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-18-mechanical-creatures-mechanical-helical-roller-serpent-snowbound-railway-shed",
+  "title": "Snowshed Rolleradder",
+  "description": "A fictional fully mechanical serpent coils through a snowbound railway shed, its articulated spine riding counter-rotating traction drums beneath a wedge-shaped head with ratcheting steel fangs.",
+  "prompt": "A single original fictional fully mechanical serpent, Snowshed Rolleradder, in a photorealistic documentary photograph inside a disused mountain railway snow shed at blue dawn. Portrait composition showing the entire long sinuous creature from its low wedge-shaped head in the foreground to the tapered tail curling behind it; one coherent machine, not a normal snake wearing armor. Its locomotion and silhouette are built from a continuous series of exposed universal-jointed vertebral housings, each supporting a pair of angled counter-rotating helical traction drums. These short ribbed steel rollers contact the gritty snowy ground in alternating banks, giving a credible screw-driven sidewinding motion; tracks in powder snow show their spiral tread marks. Open bronze bearing cages, bevel gear couplings and flexible lubricant lines connect the segments, with credible clearance where the spine bends into a broad S. No biological flesh. The fully nonhuman head is a low articulated industrial serpent wedge: two small recessed optical lenses at its lateral corners, a split steel jaw, and two long curved ratcheting puncture fangs with pivot pins and mechanical stops. No human facial features, no human brow, nose, lips or expression. The machinery is the animal's actual anatomy, not mounted equipment. Tapering nested drive sections form the tail. Exposed load-bearing architecture, articulated segments, plausible moving joints, compressed suspension at the ground contacts, worn steel, dark blued iron, green-patinated bronze bearings, chipped ivory ceramic insulators, grease at seals, frost on upper surfaces, corrosion only where water collects. A few driven drums have slight motion blur while the frightening head and main spine remain sharply resolved. It seems about to uncoil toward the camera. Snow has blown between weathered railway sleepers; old rails and rough timber snow-shed braces recede into cold blue shadows. Low winter dawn leaks between timber slats and a dim amber maintenance lamp reflects on wet steel, realistic interacting light and texture, natural debris, cold atmospheric breathlike condensation from the machine's warm vents, no smoke obscuring anatomy. Ground-level 40mm documentary lens, physically convincing scale, subtle photographic grain, high material fidelity, dramatic but natural exposure. Scary predatory machine, no gore. No people, no other creatures, no labels, no lettering, no text, no watermark.",
+  "image": "images/mechanical-creatures/2026-12-18-snowshed-rolleradder-4a70c2c4.jpg",
+  "thumb": "images/mechanical-creatures/thumbs/2026-12-18-snowshed-rolleradder-4a70c2c4.jpg",
+  "date": "2026-12-18",
+  "slot": "2026-12-18T21:30",
+  "size": "1024x1536",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #creatures",
+  "discordMessageId": "1583673388075982921"
+ },
+ {
   "id": "2026-12-18-mechanical-creatures-mechanical-telescopic-giraffe-flooded-winter-vineyard",
   "title": "Vinegantry Stiltmaw",
   "description": "A fictional biomechanical giraffe wades through a flooded winter vineyard on towering scissor-linkage legs, its living throat threaded through a telescoping neck truss above an exposed pelvic transmission.",
