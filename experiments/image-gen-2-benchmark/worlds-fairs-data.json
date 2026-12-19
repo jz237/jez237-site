@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "id": "2026-12-19-worlds-fair-world-s-fairs-that-never-were-pavilion-of-the-s",
+    "title": "World’s Fairs That Never Were: Pavilion of the Singing Tides",
+    "tests": "; archive_slot=2026-12-19T08:08; concept=tidal-pipe-organ-glass-chamber-demonstration-valparaiso-pavilion; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Pavilion of the Singing Tides — tidal pipe organ",
+    "prompt": "Create one richly detailed, plausible period color photograph of an entirely fictional 1937 international exposition in Valparaíso, Chile, taken inside its Pavilion of the Singing Tides during a late-afternoon demonstration. One continuous exhibition scene, from a visitor’s standing eye level with a moderately wide period lens, looking diagonally across a crescent of terrazzo steps toward the central attraction. A broad slate-blue demonstration basin supports a semicircular bank of tall ribbed translucent glass air chambers, with bronze organ pipes rising out of their tops in a graduated fan. The pavilion imagines turning tidal surges into music: a slow surge in a visible flume lifts the waterlines in a few chambers, where bubbles and condensation catch the sunlight; flexible dark hoses and bolted manifolds connect to the pipe mouths. The installation is architectural in scale, tall as a two-story building. Make the static photograph convey the demonstration through people listening and watching, not through graphic sound waves.\n\nForeground left: a schoolgirl in a navy wool cape leans on a low patinated rail next to an older woman holding a folded ticket; on the right midground, a technician in rolled-up shirt sleeves monitors a pair of brass gauges while another staff member crouches by the flume's inspection hatch. A varied handful of visitors stand or sit in little groups on the curved risers, giving the machinery scale and leaving open sightlines to the water. Art Deco concrete ribs and narrow clerestory glazing, glazed sea-green tiles with cream grout, rain-damp soles tracked across the worn terrazzo, a narrow distant glimpse of hillside houses and harbor haze through the windows. Low warm sun skims the upper pipework against the cool teal of the basin; broken reflections under the banks of glass, softly lit faces and deep shadows with visible detail. Tactile, slightly muted 1930s color transparency character, gentle grain and warm highlights, no heavy aging effects. Keep a strong diagonal leading from the rail to the pipes, with believable perspective, a clearly dominant centerpiece and no competing attraction. One frame only: no timeline, before/after, comparisons, panels, collage, infographics, overlays, typography, watermark or existing pavilion likeness.",
+    "image": "images/2026-12-19-worlds-fair-world-s-fairs-that-never-were-pavilion-of-the-s.jpg",
+    "thumb": "thumbs/2026-12-19-worlds-fair-world-s-fairs-that-never-were-pavilion-of-the-s.webp",
+    "color": "#6b6157",
+    "date": "2026-12-19",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "tidal-pipe-organ-glass-chamber-demonstration-valparaiso-pavilion",
+      "imageSha256": "1d26fe721b60542112caf13f5d03b66a77368590f069c65c9b911c22fb60edc3",
+      "imageDHash": "9f6f710f099b979b"
+    }
+  }
+]
