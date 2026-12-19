@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=5e2f180f8ef7" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=6d27bc8e8062" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -45,7 +45,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 37 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 38 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -53,7 +53,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 11–20 of 37</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 11–20 of 38</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <a href="./#experiments" rel="prev" aria-label="Previous page">←</a>
@@ -64,8 +64,25 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="032">
-  <a class="preview" href="aquarium-filtration/" tabindex="-1"><img src="assets/moving-bed-studio.jpg" width="1440" height="900" alt="Cutaway biological filter with animated carriers, one of eleven detailed interactive filtration studies" fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="033">
+  <a class="preview" href="voxel-engine/" tabindex="-1"><img src="assets/voxel-engine.jpg" width="1280" height="800" alt="Voxel town with buildings, roads and a destruction-tool belt" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Destruction sandbox</span><span aria-hidden="true">№ 033</span></div>
+    <h2>Voxel Engine</h2>
+    <p class="description">A town made of 10 cm voxels. Break buildings, drive vehicles and bring entire structures down in this standalone copy of @mattshumer’s Voxel Engine on Spawn.</p>
+    <p class="requirements">Touch · Keyboard · Gamepad</p>
+    <div class="actions">
+      <a class="primary" href="voxel-engine/" aria-label="Launch Voxel Engine">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Voxel Engine</span></summary>
+      <ul><li>Eight scenes, from town streets to castle keeps</li><li>Destructible buildings and physics-driven debris</li><li>Tools, vehicles, objectives and replays</li><li>Keyboard, gamepad and touch controls</li></ul>
+      <p>Original by @mattshumer on Spawn · Modern browser required · Heavy destruction can be demanding on phones.</p><p>Self-hosted · WebGL2 + WebAssembly · v1.0.1</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/voxel-engine">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="032">
+  <a class="preview" href="aquarium-filtration/" tabindex="-1"><img src="assets/moving-bed-studio.jpg" width="1440" height="900" alt="Cutaway biological filter with animated carriers, one of eleven detailed interactive filtration studies" loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Interactive filter collection</span><span aria-hidden="true">№ 032</span></div>
     <h2>Aquarium Filtration</h2>
@@ -222,25 +239,6 @@
       <ul><li>All 308 pieces on one board</li><li>Driver’s seat &amp; interactive display</li><li>Layered schematic battery anatomy</li><li>Infographic, manual &amp; technical reference</li></ul>
       <p>WebGL 2 · Desktop &amp; mobile · Artist model by 3D Hawk, CC BY 4.0 · Preview captured from the running demo</p><p>Tesla Model S Plaid · 308 visual pieces · Mouse &amp; touch</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/demos/model-s-studio">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="008">
-  <a class="preview" href="anatomy-studio/" tabindex="-1"><img src="assets/anatomy-studio.jpg" width="1100" height="579" alt="Actual Anatomy Studio showing a human body mid-explosion: translucent skin regions and muscles fanned outward from the skeleton, with organs, vessels and nerves separated in layers" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Human anatomy</span><span aria-hidden="true">№ 008</span></div>
-    <h2>Anatomy Studio</h2>
-    <p class="description">Separate the human body into 2,270 named pieces. Zoom in on the heart, the joints of a hand or the layers of the eye.</p>
-    <p class="requirements">Touch · Keyboard · Best on desktop</p>
-    <div class="actions">
-      <a class="primary" href="anatomy-studio/" aria-label="Launch Anatomy Studio">Launch <span aria-hidden="true">→</span></a>
-      <a class="alternate" href="anatomy-studio/manual">Read the anatomy manual</a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Anatomy Studio</span></summary>
-      <p>Explode a complete human body into 2,270 named anatomical pieces across ten systems, then open seventeen nested exploded views, from the heart, lungs, spine and brain to the skull, eye, hand, knee, rib cage, digestive tract, urinary system, face, aorta, pelvis, shoulder, larynx and foot. Skin, X-ray, realistic, colour-coded and clay finishes with ambient occlusion, and detail that sharpens as you zoom; every piece described.</p>
-      <ul><li>2,270 selectable pieces on one board</li><li>Seventeen nested explodes: heart to foot</li><li>Terminologia Anatomica names &amp; descriptions</li><li>Skin, X-ray, realistic, organs-only, colour-coded &amp; clay finishes</li></ul>
-      <p>WebGL 2 · Desktop first, phones load the core systems · Z-Anatomy model, CC BY-SA 4.0 · Preview captured from the running demo</p><p>Z-Anatomy model · 8.4 M triangles at full zoom · Mouse &amp; touch</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/demos/anatomy-studio">View source on GitHub ↗</a>
     </details>
   </div>
 </article>

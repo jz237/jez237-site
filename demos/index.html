@@ -7,7 +7,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=5e2f180f8ef7" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=6d27bc8e8062" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -44,7 +44,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 37 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 38 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -52,7 +52,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 1–10 of 37</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 1–10 of 38</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <span aria-current="page" aria-label="Page 1">1</span><a href="page-2#experiments" aria-label="Page 2">2</a><a href="page-3#experiments" aria-label="Page 3">3</a><a href="page-4#experiments" aria-label="Page 4">4</a>
@@ -62,8 +62,26 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="042">
-  <a class="preview" href="beyond-the-observable-ii/" tabindex="-1"><img src="assets/beyond-the-observable-ii.jpg" width="1680" height="1050" alt="The curved edge of Saturn above its sweeping rings, with a small moon and the first light of an eclipse." fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="043">
+  <a class="preview" href="dust-convoy/" tabindex="-1"><img src="assets/dust-convoy.jpg" width="1680" height="1050" alt="A large rust-orange armored truck drives straight at the camera across orange sand, a figure standing on its roof, flanked by buggies and motorcycles, with dust around them and a red flare arcing across a blue sky" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Desert chase</span><span aria-hidden="true">№ 043</span></div>
+    <h2>Dust Convoy</h2>
+    <p class="description">An armored war rig thunders across the salt flats with twelve pursuers on its tail. Watch ninety seconds of chase loop through the attack, a sandstorm and the breakout into daylight, or take the camera and fire back.</p>
+    <p class="notice">Lightning flashes, explosions and fast cuts.</p>
+    <p class="requirements">Touch · Keyboard</p>
+    <div class="actions">
+      <a class="primary" href="dust-convoy/" aria-label="Launch Dust Convoy">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Dust Convoy</span></summary>
+      <ul><li>Four beats on a loop: calm, attack, a storm with lightning and tornadoes, and the breakout</li><li>Drag to orbit and the director waits; let go and the cutting resumes</li><li>Click a pursuer to throw an explosive lance, or press Space for a nitro boost</li><li>Switch the storm off, change the time of day and drop into slow motion</li></ul>
+      <p>Click or tap to start the engines and the sound. Drag to orbit, click a vehicle to fire, Space for nitro; H hides the controls and F goes full screen. Everything is generated in the page, and detail adjusts itself to hold 60 fps. Contains lightning flashes, explosions and fast cuts.</p><p>WebGL 2 · Web Audio · Single file</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/dust-convoy">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="042">
+  <a class="preview" href="beyond-the-observable-ii/" tabindex="-1"><img src="assets/beyond-the-observable-ii.jpg" width="1680" height="1050" alt="The curved edge of Saturn above its sweeping rings, with a small moon and the first light of an eclipse." loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Real-time 3D</span><span aria-hidden="true">№ 042</span></div>
     <h2>Beyond the Observable II — The Infinite Passage</h2>
@@ -218,23 +236,6 @@
       <ul><li>Nine ocean looks and a cinematic tour</li><li>Speedboat and pirate-ship sailing</li><li>Weather, buoyancy and procedural sound</li><li>Advanced controls and engine-setting exports</li></ul>
       <p>Original by Rahul Bhola · MIT license · Touch helm added · Demanding scenes work best on desktop.</p><p>Self-hosted · WebGL2 · v1.4.0</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/scripts/ocean-water-lab">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="033">
-  <a class="preview" href="voxel-engine/" tabindex="-1"><img src="assets/voxel-engine.jpg" width="1280" height="800" alt="Voxel town with buildings, roads and a destruction-tool belt" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Destruction sandbox</span><span aria-hidden="true">№ 033</span></div>
-    <h2>Voxel Engine</h2>
-    <p class="description">A town made of 10 cm voxels. Break buildings, drive vehicles and bring entire structures down in this standalone copy of @mattshumer’s Voxel Engine on Spawn.</p>
-    <p class="requirements">Touch · Keyboard · Gamepad</p>
-    <div class="actions">
-      <a class="primary" href="voxel-engine/" aria-label="Launch Voxel Engine">Launch <span aria-hidden="true">→</span></a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Voxel Engine</span></summary>
-      <ul><li>Eight scenes, from town streets to castle keeps</li><li>Destructible buildings and physics-driven debris</li><li>Tools, vehicles, objectives and replays</li><li>Keyboard, gamepad and touch controls</li></ul>
-      <p>Original by @mattshumer on Spawn · Modern browser required · Heavy destruction can be demanding on phones.</p><p>Self-hosted · WebGL2 + WebAssembly · v1.0.1</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/demos/voxel-engine">View source on GitHub ↗</a>
     </details>
   </div>
 </article>

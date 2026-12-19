@@ -1,5 +1,37 @@
 [
   {
+    "id": "043",
+    "title": "Dust Convoy",
+    "category": "Three.js · Desert chase",
+    "description": "An armored war rig thunders across the salt flats with twelve pursuers on its tail. Watch ninety seconds of chase loop through the attack, a sandstorm and the breakout into daylight, or take the camera and fire back.",
+    "url": "dust-convoy/",
+    "image": "assets/dust-convoy.jpg",
+    "imageAlt": "A large rust-orange armored truck drives straight at the camera across orange sand, a figure standing on its roof, flanked by buggies and motorcycles, with dust around them and a red flare arcing across a blue sky",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/demos/dust-convoy",
+    "features": [
+      "Four beats on a loop: calm, attack, a storm with lightning and tornadoes, and the breakout",
+      "Drag to orbit and the director waits; let go and the cutting resumes",
+      "Click a pursuer to throw an explosive lance, or press Space for a nitro boost",
+      "Switch the storm off, change the time of day and drop into slow motion"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Web Audio",
+      "Single file"
+    ],
+    "note": "Click or tap to start the engines and the sound. Drag to orbit, click a vehicle to fire, Space for nitro; H hides the controls and F goes full screen. Everything is generated in the page, and detail adjusts itself to hold 60 fps. Contains lightning flashes, explosions and fast cuts.",
+    "topics": [
+      "films"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ],
+    "notice": "Lightning flashes, explosions and fast cuts."
+  },
+  {
     "id": "042",
     "title": "Beyond the Observable II — The Infinite Passage",
     "category": "Digital Consciousness · Real-time 3D",

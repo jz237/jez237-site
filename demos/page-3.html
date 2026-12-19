@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=5e2f180f8ef7" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=6d27bc8e8062" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -45,7 +45,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 37 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 38 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -53,7 +53,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 21–30 of 37</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 21–30 of 38</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <a href="page-2#experiments" rel="prev" aria-label="Previous page">←</a>
@@ -64,8 +64,27 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="009">
-  <a class="preview" href="h2d-explorer/" tabindex="-1"><img src="assets/h2d-explorer.jpg" width="1100" height="579" alt="Actual H2D Explorer showing the reconstructed enclosed printer, glass door, motion system and build platform" fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="008">
+  <a class="preview" href="anatomy-studio/" tabindex="-1"><img src="assets/anatomy-studio.jpg" width="1100" height="579" alt="Actual Anatomy Studio showing a human body mid-explosion: translucent skin regions and muscles fanned outward from the skeleton, with organs, vessels and nerves separated in layers" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Human anatomy</span><span aria-hidden="true">№ 008</span></div>
+    <h2>Anatomy Studio</h2>
+    <p class="description">Separate the human body into 2,270 named pieces. Zoom in on the heart, the joints of a hand or the layers of the eye.</p>
+    <p class="requirements">Touch · Keyboard · Best on desktop</p>
+    <div class="actions">
+      <a class="primary" href="anatomy-studio/" aria-label="Launch Anatomy Studio">Launch <span aria-hidden="true">→</span></a>
+      <a class="alternate" href="anatomy-studio/manual">Read the anatomy manual</a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Anatomy Studio</span></summary>
+      <p>Explode a complete human body into 2,270 named anatomical pieces across ten systems, then open seventeen nested exploded views, from the heart, lungs, spine and brain to the skull, eye, hand, knee, rib cage, digestive tract, urinary system, face, aorta, pelvis, shoulder, larynx and foot. Skin, X-ray, realistic, colour-coded and clay finishes with ambient occlusion, and detail that sharpens as you zoom; every piece described.</p>
+      <ul><li>2,270 selectable pieces on one board</li><li>Seventeen nested explodes: heart to foot</li><li>Terminologia Anatomica names &amp; descriptions</li><li>Skin, X-ray, realistic, organs-only, colour-coded &amp; clay finishes</li></ul>
+      <p>WebGL 2 · Desktop first, phones load the core systems · Z-Anatomy model, CC BY-SA 4.0 · Preview captured from the running demo</p><p>Z-Anatomy model · 8.4 M triangles at full zoom · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/anatomy-studio">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="009">
+  <a class="preview" href="h2d-explorer/" tabindex="-1"><img src="assets/h2d-explorer.jpg" width="1100" height="579" alt="Actual H2D Explorer showing the reconstructed enclosed printer, glass door, motion system and build platform" loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Printer engineering</span><span aria-hidden="true">№ 009</span></div>
     <h2>H2D Explorer</h2>
@@ -220,24 +239,6 @@
       <ul><li>12 built-in effects</li><li>Live fire &amp; smoke controls</li><li>Wind, turbulence &amp; colliders</li><li>Save presets &amp; export effects</li></ul>
       <p>Requires WebGPU · Best on a recent desktop GPU · Preview supplied by the original project</p><p>By Dan Greenheck · GPU fluid simulation · MIT licensed</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/scripts/fire-pro">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="026">
-  <a class="preview" href="procedural-fire/" tabindex="-1"><img src="assets/procedural-fire.jpg" width="1920" height="1080" alt="Bright procedural campfire flames above charred logs and glowing coals, from Leon Lin’s original project" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Campfire simulation</span><span aria-hidden="true">№ 026</span></div>
-    <h2>Procedural Fire</h2>
-    <p class="description">Stoke a campfire, send a gust through it and orbit the glowing logs. Both the flames and the crackle are simulated.</p>
-    <p class="requirements">Keyboard · WebGPU required · Best on desktop</p>
-    <div class="actions">
-      <a class="primary" href="procedural-fire/" aria-label="Launch Procedural Fire">Launch <span aria-hidden="true">→</span></a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Procedural Fire</span></summary>
-      <p>Light a campfire made entirely from computation: curling flames, glowing logs, drifting sparks and crackling sound. Stoke the fire, send a gust through it and orbit the physically based scene.</p>
-      <ul><li>3D combustion &amp; volumetric flames</li><li>Procedural crackling fire audio</li><li>Stoke, sparks, gusts &amp; fire size</li><li>Orbit camera &amp; three quality levels</li></ul>
-      <p>Requires advanced WebGPU features · Best on a recent desktop GPU · Preview supplied by the original project</p><p>By Leon Lin · No texture or audio samples · MIT licensed</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/procedural-fire">View source on GitHub ↗</a>
     </details>
   </div>
 </article>
