@@ -104,13 +104,18 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
 
 Sound
 -----
-Original instrumental score: Iron Mile (5:00). Arranged and mastered for
-Dust Convoy with original ACE-Step 1.5 XL Turbo recordings, programmed
-guitar, bass, brass and percussion. Four additional drum parts control
-the live mallets, drumheads and strike sounds. The Salt Jackals, their
-paint, climbing gear and character animation were created for this demo.
-The engine layers, drum sample, storm,
-breakaway structures, vehicle damage and other recorded-style one-shots
-were created for this project using ElevenLabs Sound Effects.
-Live mix, positional engines, timing, processing and additional synthesized
-effects use Web Audio. No motion-picture footage or film soundtrack is used.
+Iron Mile (5:00) and Relay Nine (2:00) are original instrumental scores.
+The nine new passages are arranged from the same ACE-Step 1.5 XL Turbo
+recordings as Iron Mile. Additional guitar, bass, brass and percussion
+were programmed for this project. The four live drum parts also drive the
+mallets and drum skins in the scene.
+
+Original dialogue with designed synthetic voices (OmniVoice). Battle
+cries, cable and valve sounds, pump, wind, boots, lightning and tower
+effects were made with Stable Audio 3 Medium and custom sound editing.
+The earlier engine, drum, weather, structure and vehicle damage samples
+were made for this demo with ElevenLabs Sound Effects. Additional synthesis,
+filtering, impact ducking and spatial mixing use Web Audio.
+
+The Salt Jackals, costume designs, settlement and stunts were created for
+Dust Convoy. No motion-picture footage or film soundtrack is used.

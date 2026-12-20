@@ -1,9 +1,9 @@
 [
   {
     "id": "043",
-    "title": "Dust Convoy: The Last Crossing",
+    "title": "Dust Convoy: Relay Nine",
     "category": "Three.js · Desert chase",
-    "description": "A tanker races through Death Canyon with a storm at its back. Ride in the cab as the Salt Jackals leap aboard, then try to beat a collapsing bridge. All five minutes play out live in Three.js.",
+    "description": "The last water pump at Relay Nine has stopped. Get the diesel tanker through Death Canyon before the Salt Jackals take it. All seven minutes play out live in Three.js.",
     "url": "dust-convoy/",
     "image": "assets/dust-convoy.jpg",
     "imageAlt": "A red and cream tanker and a motorcycle race out of a dust cloud, with a flare glowing beside the drum truck and a broken bridge tower behind them.",
@@ -11,9 +11,9 @@
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/dust-convoy",
     "features": [
-      "Six chapters, from the first turn of the engine to the last crossing at sunset",
-      "Four drummers trade rapid fills to Iron Mile, an original five-minute metal score",
-      "Watch in Cinema, ride in the cab in Driver mode or fly a Drone around the convoy",
+      "Six chapters and nine scene jumps, from a distress call to a rescue on a collapsing bridge",
+      "Four drummers play Iron Mile with two new minutes of music and a cast of radio voices",
+      "Freeze the chase in Director Mode, move the camera, adjust focus and save a still up to 4K",
       "Endless varies the terrain, traffic and ambushes each lap"
     ],
     "facts": [
@@ -21,7 +21,7 @@
       "Spatial audio",
       "Auto + Ultra"
     ],
-    "note": "Press Start the chase for sound. Pick a chapter or drag the timeline. Drag to orbit, tap a vehicle to fire and press Space for nitro. In Drone, use WASD and Q/E or the touch controls. P pauses, U switches to Ultra and F opens full screen. Tap or press Esc to leave Cinema.",
+    "note": "Press Start the chase for sound. Pick a scene or drag the timeline. Drag to orbit, tap a vehicle to fire or press Space for nitro. C for Cinema, D for Driver, V for Drone and J for Director. Fly with WASD and Q/E. P pauses, U switches to Ultra and F opens full screen.",
     "topics": [
       "films"
     ],
