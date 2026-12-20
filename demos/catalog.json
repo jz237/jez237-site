@@ -1,27 +1,27 @@
 [
   {
     "id": "043",
-    "title": "Dust Convoy",
+    "title": "Dust Convoy: The Last Crossing",
     "category": "Three.js · Desert chase",
-    "description": "Twelve pursuers close in on an armored tanker as a wall of sand rolls across the salt flats. Ride alongside a jumping motorcycle, cut to four drummers on a speeding truck and chase the convoy through the storm. All 90 seconds run live in Three.js.",
+    "description": "A tanker races through Death Canyon with a storm at its back. Ride in the cab, watch the drummers count in the attack, then try to beat a collapsing bridge. All five minutes play out live in Three.js.",
     "url": "dust-convoy/",
     "image": "assets/dust-convoy.jpg",
-    "imageAlt": "An armored tanker heads straight toward the camera, flanked by buggies and motorcycles. A flare burns above the rooftop lookout and a cable arcs over the orange salt flats.",
+    "imageAlt": "A red and cream tanker and a motorcycle race out of a dust cloud, with a flare glowing beside the drum truck and a broken bridge tower behind them.",
     "imageWidth": 1680,
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/dust-convoy",
     "features": [
-      "Four drummers strike flexible drumheads in time with the percussion",
-      "Spatial engines follow the vehicles, right down to the passing motorcycle",
-      "Drag to orbit, fire an explosive lance or give the tanker a nitro boost",
-      "Switch between golden hour, noon and blue night, slow time or turn off the storm"
+      "Six chapters, from the first turn of the engine to the last crossing at sunset",
+      "Four drummers play along with an original five-minute ElevenLabs score",
+      "Watch in Cinema, ride in the cab in Driver mode or fly a Drone around the convoy",
+      "Endless varies the terrain, traffic and ambushes each lap"
     ],
     "facts": [
       "WebGL 2",
-      "ElevenLabs audio",
+      "Spatial audio",
       "Auto + Ultra"
     ],
-    "note": "Click or tap to start with sound. Drag to orbit, tap a vehicle to fire and press Space for nitro. Auto adapts to your device. Tap Auto or press U for Ultra, H to hide the controls and F for full screen. Contains lightning flashes, explosions and fast cuts.",
+    "note": "Press Start the chase for sound. Pick a chapter or drag the timeline. Drag to orbit, tap a vehicle to fire and press Space for nitro. In Drone, use WASD and Q/E or the touch controls. P pauses, U switches to Ultra and F opens full screen. Tap or press Esc to leave Cinema.",
     "topics": [
       "films"
     ],

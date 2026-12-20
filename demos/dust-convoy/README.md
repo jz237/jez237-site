@@ -1,29 +1,35 @@
-# Dust Convoy · 043
+# Dust Convoy: The Last Crossing · 043
 
-[Launch the chase](https://jez237.com/demos/dust-convoy/) · Three.js / WebGL 2 · 90 seconds
+[Start the chase](https://jez237.com/demos/dust-convoy/) · Three.js r181 · WebGL 2 · Five minutes per lap
 
-A salt-hauling convoy races across the desert with twelve pursuers, a four-piece percussion crew and a sandstorm on the horizon. The vehicles, choreography, characters, score and effects are original. This is a live scene, not a video or a film soundtrack.
+Thirteen vehicles start on a salt pan. A percussion crew keeps time from the back of a truck. From the cab you can see the chase in the mirror, the needles moving through the gears and the cracks that stay in your windshield. Every shot runs in the browser. There is no video underneath the controls.
 
-## Play
+## Cameras and playback
 
-Start with a click or tap to enable sound. The director cuts from an aerial approach (0–15 s) to an attack (15–45 s), the storm (45–75 s) and the breakout (75–90 s). With the default settings the four speed ramps are balanced by faster sections to complete one loop in about 90 seconds.
+- **Director** (X): follow the shot list. Drag to orbit the current subject, then release to go back. Pinch or scroll to change distance. Click or tap a vehicle to fire a lance. Space or Nitro gives the rig a burst of speed.
+- **Cinema** (C): letterboxed presentation without the interface. Tap or press Escape to return.
+- **Driver** (D): first-person view from the tanker. Drag to check the sides; release to face the road.
+- **Drone** (V): move relative to the convoy with WASD. Q/E lower and raise the camera. Drag or use the arrow keys to aim, scroll to push forward or back, hold Shift to travel faster, R to recenter. On a touchscreen, use the left stick, drag to look and use +/− for altitude. Press V or Escape to return.
+- **Endless** (L) works alongside the camera choices. It reseeds dunes, rock formations, refinery camps, traffic and attacks each lap. With it off, the same six-chapter journey repeats.
+- **Chapters** or 1–6 take you to the start of a chapter. Scrub the orange line for a specific time. P pauses both picture and sound. F switches full screen where supported. H hides the interface. M mutes. U switches adaptive graphics to Ultra and back. T cycles golden hour, noon and blue night. W toggles the storm and S toggles slow motion when not flying the drone.
 
-- Drag to orbit the active subject, then release to hand the camera back. Pinch or scroll to zoom.
-- Click or tap a pursuer to launch a lance. Space or **Nitro** boosts the rig.
-- **Auto / Ultra** (U) switches graphics modes. Auto chooses from five levels as frame time changes. Ultra locks the highest setting with finer volumetric sampling, up to 4096-pixel shadows and a 16-tap lens pass. It can run slower.
-- W toggles the storm. T cycles golden hour, noon and blue night. S toggles slow motion. M toggles sound. H hides the controls and F switches full screen.
-- Contains lightning, explosions and fast cuts. The operating system's reduced-motion preference or `?calm=1` reduces flash and shake. It does not stop the action.
+On the title screen, choose a view and press **Start the chase**. Audio starts only on a user gesture. The film contains lightning, explosions and fast cuts. The reduced-motion system setting reduces camera shake and lightning intensity.
 
-## Rendering and sound
+## Route
 
-The scene uses local packed meshes and material maps. The coachwork is shaded with worn enamel, metal, grime and baked ambient occlusion. Tires have 128-segment curved profiles, load-dependent contact patches and separate wire rims on the bikes. Spring travel, body pitch and rotating shafts follow each moving vehicle. The choreography is directed, not a full collision simulator.
+1. **0:00 · The Departure.** The starter turns over, the band counts in and the convoy picks up speed.
+2. **0:40 · The Pursuit.** A motorcycle clears a dune and a pursuit car rolls across the flats.
+3. **1:30 · Death Canyon.** Rockfall, a collapsing depot and a torn guardrail leave permanent damage for the rest of the lap.
+4. **2:20 · The Assault.** Harpoons, two jumps from moving vehicles and a chain of fuel fires.
+5. **3:10 · The Superstorm.** Lightning, airborne wrecks and very little visibility.
+6. **4:20 · The Escape.** Cross the suspension bridge as the roadway comes apart, then run into the sunset.
 
-The cast uses weighted skinning, jointed hands and fitted clothing. The four performers strike separate flexible drumheads; the mallet, surface response and percussion use the same beat phase. Rolling dust, fire and the approaching storm use depth-bounded volume rendering, with simpler storm geometry on low settings. The lens pass uses signed scene depth and previous-frame movement of the tracked vehicle.
+## Technical notes
 
-Eleven local audio files supply an original score and effects. Web Audio positions the engines, adjusts pitch for relative motion and delays thunder according to distance. Motorcycle gain follows a nearby, visible rider actually overtaking the camera. There are no scheduled flybys and the boost sound does not play a passing engine.
+The five-minute score is an original instrumental. Its 25 sections share a clock with the cameras, effects and drum patterns. Web Audio handles per-vehicle engines, Doppler shifts, stereo positioning, proximity and impact cues. Motorcycle audio requires a visible rider physically overtaking a nearby camera. Seeking, orbiting, switching shots or boosting does not schedule a drive-by.
 
-## Running locally
+The vehicle and crew meshes, height field, wind-driven cloth, segmented bridge, breakaway props and particle volumes are rendered on the GPU. Thirty-two sections of roadway fail in sequence. The cockpit mirror renders an additional rear-facing view. Adaptive resolution and detail protect frame rate on lighter hardware; Ultra uses a larger render budget. The scene resets at the end of each run.
 
-Serve this folder over HTTP with its relative paths intact. No build step is required. Three.js r181 is vendored under [vendor/](vendor/LICENSE); see [asset credits](art/CREDITS.txt) for the CC0 source material and adaptations. The .dcm files here are compact, custom binary mesh and lookup data, read as ArrayBuffers. The demo requires WebGL 2 with half-float render targets.
+Serve this directory over HTTP with its relative paths intact. No build step or outside runtime is necessary. The vendored [Three.js license](vendor/LICENSE) and [asset credits](art/CREDITS.txt) describe provenance. The .dcm files here are custom packed mesh and lookup data. WebGL 2 with half-float render targets is required.
 
-Useful options: `?quality=ultra`, `?tod=night`, `?tod=noon`, `?storm=0`, `?t=28`, `?ui=0` (silent, clean view), or `?q=0` through `?q=5` (fixed quality for tests). The small `window.__dust` inspection API exposes readiness, frame state, test seeks and an audio-level probe.
+URL options: `?mode=driver`, `?mode=cinema`, `?mode=drone&endless=1`, `?quality=ultra`, `?tod=night`, `?storm=0`, `?t=190`, `?ui=0` (silent, no UI) or `?q=0` through `?q=5` for fixed detail. The small `window.__dust` inspection API exposes readiness, chapters, camera, vehicle and performance data, test seeks and an audio-level probe.
