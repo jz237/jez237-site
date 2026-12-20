@@ -787,7 +787,8 @@ const Film={
      this.piece=j;this.unit=sat((s-r.cuts[j])/((r.cuts[j+1]??r.length)-r.cuts[j]));key=r.first+j;
    }
    if(key!==this.frameKey||reset){
-     const unbroken=r===descent&&this.last>=descent.at-.125&&!reset;
+     const unbroken=!reset&&((r===descent&&this.last>=descent.at-.125)||
+       (r?.id==='tower'&&this.piece===3&&this.last>=r.at+r.cuts[2]));
      this.frameKey=key;
      if(!unbroken){Director.cut();havePrev=false;}
    }
@@ -1411,7 +1412,8 @@ function renderFrame(scene, camera, dtReal) {
   // The music and shutter clocks are independent: the extra bars at
   // 424.95 s must not reset the rotating-body motion vectors to the coupe.
   const flight=Director.shot===98&&!Director.manual.on&&Views.mode!=='drone'&&FallLab.late;
-  const hero=Rook.directed&&Rook.shot!==7?(Rook.shot===0?Rook.foe:Rook.v):Cab.active||Cab.face?cars[0]:flight?flight.vehicle:reelActive?cars[Film.id==='vault'?4:Film.id==='barrel'?11:Film.spot===overture?8:0]:cars[anchorOf(SHOTS[Math.max(0,Director.shot)][2])];
+  const falling=reelActive&&Film.id==='tower'&&Film.s>6.03&&Film.s<9.73;
+  const hero=falling?Downwire:Rook.directed&&Rook.shot!==7?(Rook.shot===0?Rook.foe:Rook.v):Cab.active||Cab.face?cars[0]:flight?flight.vehicle:reelActive?cars[Film.id==='vault'?4:Film.id==='barrel'?11:Film.spot===overture?8:0]:cars[anchorOf(SHOTS[Math.max(0,Director.shot)][2])];
   // Compensate the photographed body rather than its towing vehicle. A spar
   // can sweep through metres in a fraction of a second; its passenger should
   // remain sharp while the canyon races past behind the shot.
@@ -6405,6 +6407,7 @@ const veil={
         u.uBall.value[i].set(b.x-c.x-a*.74+(i?1.54:-.386),b.y+a*(i?1.35:3.41),b.z+(i?.68:0)+a*.26,a);
       }
     }
+    if(Film.id==='tower'&&Film.s>=Downwire.burn)Downwire.volume(u);
     if(FallLab.ashAge>=0&&FallLab.ashAge<4.3){
       const b=FallLab.ash,age=FallLab.ashAge;
       for(let i=0;i<2;i++){
@@ -7008,7 +7011,7 @@ class Vehicle {
   slot(T, out) {
     if(!this.reserve)epicSlot(this,T,out);
     else {out.x=this.goalX;out.z=this.goalZ;}
-    if(this.id)Rook.lane(this,out);
+    if(this.id){Rook.lane(this,out);Downwire.split(this,out);}
     return out;
   }
   place(T) {       // drop straight onto the choreography (start-up and seeking)
@@ -7366,9 +7369,9 @@ function fireLance(nx, ny) {       // click, in normalised device coordinates
     const tca = _vp.dot(rd), r = v.model.rad * 1.15;
     if (tca > 0 && _vp.lengthSq() - tca * tca < r * r && tca < bt) { bt = tca; best = v; }
   }
-  const block=Rook.shieldHit(ro,rd,bt);
+  const block=Rook.shieldHit(ro,rd,bt)||Downwire.shield(ro,rd,best);
   const from = lanceFrom(V3());
-  if(block)launch('lance',from,{veh:block.v,speed:85,lob:.5,on:()=>Rook.deflect(block)});
+  if(block)launch('lance',from,{veh:block.v,speed:85,lob:.5,on:()=>block.v===Downwire?Downwire.deflect(block):Rook.deflect(block)});
   else if (best) {
     const life=best.life;
     launch('lance',from,{veh:best,speed:85,lob:.5,on:s=>{
@@ -7586,7 +7589,7 @@ function seekTo(t) {
   c.gear=speedGear(c.speed);c.gearTime=-2;c.shift=0;c.running=c.T>=2;
   if(!Route.stamp||Route.cycle!==c.loops)Route.prepare();
   evI=Route.incoming.findIndex(e=>e[0]>c.T);if(evI<0)evI=Route.incoming.length;
-  Lands.reset();Ruin.reset();Impact.reset();Boarding.reset();Patina.reset();Cab.reset();Lens.reset();WindRig.reset();Contacts.reset();Relief.reset();FallLab.zero();Slip.clear();Attend.reset();
+  Lands.reset();Ruin.reset();Impact.reset();Boarding.reset();Patina.reset();Cab.reset();Lens.reset();WindRig.reset();Contacts.reset();Relief.reset();FallLab.zero();Slip.clear();Attend.reset();Downwire.reset();
   stormFx.billow=0;stormFx.streakOff.set(0,0,0);
   for(const b of bolts)b.t=-1;
   env.flare=1;Shake.t=0;boom.i=0;fireLight.intensity=0;
@@ -8902,13 +8905,13 @@ const Pylon9={
     const s=Film.s,on=Film.id==='tower';this.pin.visible=this.root.visible=on;if(!on)return;
     const p=this.root.position,ground=groundAt(Film.position(Film.spot.at+7.61),-16.127);
     p.set(Film.position(Film.spot.at+7.61),ground,-16.127);
-    const r=this.cap,hit=sat((s-3.19)/4.69),d=Math.max(0,s-7.88);
+    const r=this.cap,hit=sat((Downwire.clock(s)-3.19)/4.69),d=Math.max(0,s-7.88);
     // Slow start; gravitational angular acceleration until first contact.
     this.angle=(hit<1?hit*hit*1.582:1.582-.089*Math.sin(d*9.42)*Math.exp(-d*2.99));
     r.rotation.x=this.angle;
     this.low.copy(p).y+=9;
     this.high.set(0,28.48,0).applyQuaternion(r.quaternion).add(this.low);
-    this.pin.position.copy(p);this.pin.position.z+=26.14;this.pin.position.y-=.673;
+    this.pin.position.copy(p);this.pin.position.z+=28.036;this.pin.position.y-=.673;
     this.arc.position.copy(this.high).sub(p);this.arc.position.y-=28.48;
     this.arc.visible=s>=2.78&&s<3.123&&convoy.stormOn;
     if(this.arc.visible){
@@ -8932,17 +8935,255 @@ const Pylon9={
   }
 };
 
+// Downed line. The bent ear and the rider share a contact clock, not a
+// timer on the camera cut. The rider is a stunt double outside the pool of
+// replaceable enemies: a player kill never reanimates an earlier casualty.
+const Downwire={
+  id:34,state:'gone',rel:V3(),pos:V3(),body:new THREE.Matrix4(),pin:V3(),at:V3(),tank:V3(),
+  lamp:V3(.799,1.129,0),edge:V3(-.23,22.04,8.58),
+  // Ramp into the last metre of travel. First bounce and the iron crash
+  // retain the score's existing downbeat at 7.88.
+  clock(s){return s+.704*Math.max(0,7.88-s)*smooth(6.14,7.88,s);},
+  init(){
+    const ear=new Geo(1198),rust=0x915034,steel=0xbaa588;
+    ear.tube([0,21,7.28],[0,22.24,8.32],.137,steel)
+       .tube([0,22.21,3.29],[0,22.24,8.26],.087,rust)
+       .tube([0,21,6.62],[0,22.24,7.93],.071,rust)
+       .box(.46,.4,.57,0,22.24,8.295,0xc67029,.54,.47)
+       .box(.49,.46,.115,0,22.24,8.115,0x403e3e)
+       .cyl(.115,.56,0,22.24,8.36,'x',steel,.87,.27);
+    for(let i=0;i<7;i++)ear.cyl(.188,.075,0,22.24,6.84+i*.138,'z',i%2?0x9ebbb4:0x407077);
+    structural(Pylon9.cap,ear);
+    // Solve the sweep of the lowest corner against the actual lamp shroud.
+    const e=this.edge,theta=Math.acos((this.lamp.y-9)/Math.hypot(e.y,e.z))-Math.atan2(e.z,e.y);
+    this.lane=-16.127+e.y*Math.sin(theta)+e.z*Math.cos(theta);
+    this.mark=3.19+4.69*Math.sqrt(theta/1.582);
+    let a=7,b=7.88;
+    for(let j=0;j<38;j++){const m=(a+b)*.5;if(this.clock(m)<this.mark)a=m;else b=m;}
+    this.strike=b;this.burn=b+.254;
+    const root=this.root=mount9(),model=this.model=buildBike(34,0x10999b);
+    this.bike=steelPart(root,model.geo);
+    this.pilot=mount9(this.bike);
+    this.pose=performer(this.pilot,model.geo.userData.crew[0],3);
+    this.light=steelPart(this.bike,new Geo(317).cyl(.09,.021,.781,1.019,0,'x',0xffedaa,.12,.46,{e:4.2}),false);
+    this.wheels=model.wheels.map((w,i)=>{
+      const tire=steelPart(root,wheelsLive.buckets[3].geometry);
+      tire.scale.set(w[2],w[2],w[3]);return tire;
+    });
+    // Contact shadows share the same sand shader as the other wheels.
+    const shadow=this.shadow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),blobs.material,3);
+    shadow.geometry.setAttribute('aO',new THREE.InstancedBufferAttribute(new Float32Array([.8,.97,.97]),1));
+    shadow.frustumCulled=false;shadow.renderOrder=-1;root.add(shadow);
+    this.plume=new THREE.InstancedMesh(Embers9.ball.geometry,Embers9.ball.material,32);
+    this.plume.frustumCulled=false;this.plume.renderOrder=4;root.add(this.plume);
+    const R=mulberry(3151);
+    this.bits=Array.from({length:32},(_,j)=>[R()*TAU,.17+R()*.89,.54+R()*.93,R(),j>=21?1:0]);
+    this.weld=new THREE.InstancedMesh(new Geo(390).box(.009,.009,1,0,0,.5,0xffcb72,.18,.37,{e:6.81}).build(),vehMat,82);
+    this.weld.frustumCulled=false;root.add(this.weld);
+    this.seed=Array.from({length:82},(_,j)=>[R()*.12,R()*TAU,2.9+R()*9.1,R()*7.5-1.66,R()]);
+    this.tankBounds=new THREE.Box3(V3(-.56,.36,-.19),V3(.49,1.013,.19));
+    this.hub=V3();this.obj=new THREE.Object3D();this.reset();this.dir=V3();this.forward=V3(0,0,1);root.visible=false;
+  },
+  // Split the outside traffic around the standing catch post. The tanker
+  // keeps its line; the original inside rider just makes it through.
+  split(v,o){
+    if(Film.id!=='tower')return;
+    const k=smooth(.05,4.31,Film.s)*(1-smooth(7.64,10.54,Film.s));
+    if(o.z>4.15&&(v.reserve||v.id===2||v.id===6||v.id===7))o.z+=7.82*k;
+    if(v.id===5){o.x+=8.42*k;o.z=lerp(o.z,3.74,k);}
+  },
+  reset(){this.count=0;this.deflected=0;},
+  // Don't shoot through the stunt double at a different vehicle. A hit
+  // follows the struck surface as it moves, as in the two Hard Turn rigs.
+  shield(ro,rd,best){
+    if(this.state!=='drive'||Film.id!=='tower')return null;
+    const inv=this.body.clone().invert(),ray=new THREE.Raycaster(ro,rd,.14);
+    const hit=ray.intersectObjects([this.bike,...this.wheels],true)[0];
+    // The frame is hollow between its tubes. Include the seat and tank
+    // between them rather than passing precise centre shots through.
+    const estimate=ray.ray.clone().applyMatrix4(inv).intersectBox(this.tankBounds,V3());
+    if(!hit&&!estimate)return null;
+    const at=hit?hit.point.applyMatrix4(inv):estimate;
+    if(best){
+      // A parked aim-assist sphere is wider than the steel it encloses.
+      // Only prefer this other target if it really occludes the bike.
+      ray.far=hit?hit.distance:at.clone().applyMatrix4(this.body).distanceTo(ro);
+      if(ray.intersectObject(best.mesh,false).length)return null;
+    }
+    return {v:this,at};
+  },
+  deflect(hit){
+    if(this.state!=='drive'||Film.id!=='tower')return;
+    const p=hit.at.applyMatrix4(this.body);
+    sparks(p.x,p.y,p.z,16,7.3,convoy.speed*.74);Sound.clang();this.deflected++;
+  },
+  contactShadow(i,x,z,w,d,h){
+    _vm.makeScale(w,1,d).setPosition(x,treadFloor(x,z)+.036,z);
+    this.shadow.setMatrixAt(i,_vm);this.shadow.geometry.attributes.aO.array[i]=.89*(1-smooth(.08,1.52,h));
+  },
+  fold(bike,X,z,h){
+    const up=smooth(0,.31,h),lay=smooth(.12,.85,h),skid=Math.max(0,h-.254),p=bike.position;
+    // The forks stop first. Momentum lifts the back of the frame; the
+    // chassis slews out from under the arm and folds onto its side.
+    const skip=Math.abs(Math.sin(skid*6.41))*Math.exp(-2.41*skid);
+    const slide=1-Math.exp(-2.06*skid);
+    bike.rotation.set(.14*up+1.19*lay,-.33*up-.49*lay,-.49*up*(1-lay)-.192*lay-.132*skip,'YZX');
+    p.set(X+.86-.396*up+1.74*slide,.36+skip*.53-.186*lay,z+.278*up+.73*slide);
+    p.sub(this.dir.set(.86,.36,0).applyQuaternion(bike.quaternion));
+  },
+  tick(dt){
+    const live=Film.id==='tower',s=Film.s;
+    this.root.visible=live;
+    if(!live){this.state='gone';this.reset();return;}
+    if(Film.frameReset||Film.last<0||s<this.strike)this.count=0;
+    const a=this.clock(s)-this.mark,h=s-this.strike,b=s-this.burn,x=Pylon9.low.x,X=x+this.edge.x-this.lamp.x,z=this.lane;
+    const riding=h<0,lit=b>=0;
+    this.state=riding?'drive':'wreck';
+    this.pin.copy(this.edge).applyQuaternion(Pylon9.cap.quaternion).add(Pylon9.low);
+    this.at.set(X+this.lamp.x,this.lamp.y,z);
+    const bike=this.bike,p=bike.position;
+    bike.material=lit?vehMatChar:vehMat;this.light.visible=riding;
+    const run=18.83*a-.69*a*a;
+    const up=smooth(0,.31,h),lay=smooth(.12,.85,h);
+    // Sample both rigid points at separation, even on a direct seek.
+    this.fold(this.obj,X,z,.254);
+    this.hub.set(-.74,.36,0).applyQuaternion(this.obj.quaternion).add(this.obj.position);
+    this.tank.set(.174,.892,0).applyQuaternion(this.obj.quaternion).add(this.obj.position);
+    const spin=riding?-run/.36:-4.91*(1-Math.exp(-3.52*h));
+    if(riding){
+      const j=smooth(.08,1.93,-a);
+      p.set(X+run,treadFloor(X+run,z)*j,z+j*(.502+.22*Math.sin(s*2.44)));
+      bike.rotation.set(j*(.106*Math.sin(s*2.44)-.051),.048*j,.014*j*Math.sin(s*14),'YXZ');
+    }else{
+      this.fold(bike,X,z,h);
+    }
+    bike.updateMatrix();this.body.copy(bike.matrix);
+    this.pos.set(0,.84,0).applyMatrix4(this.body);
+    this.rel.copy(this.pos).x-=convoy.x;this.y=this.pos.y-this.model.cy;
+    if(riding&&dt>0&&!Views.paused&&!reconstructing&&s>4.33&&Math.random()<dt*41)
+      puff(p.x-.94,p.y+.094,p.z,1.44,fx(.7,1.37),fx(-.58,.57),.313,.71,.321,.08,1.64);
+    this.pilot.visible=b<.049;
+    if(this.pilot.visible){this.pilot.rotation.x=.13*up;this.pilot.updateWorldMatrix(true,false);this.pose(Film.time);}
+    this.contactShadow(0,this.pos.x,this.pos.z,3.33,1.46,Math.max(0,p.y));
+    for(let i=0;i<2;i++){
+      const w=this.model.wheels[i],m=this.wheels[i],f=m.position;
+      f.set(w[0],w[2],0).applyMatrix4(this.body);
+      m.quaternion.copy(bike.quaternion);m.rotateZ(spin);
+      if(i===1&&lit){
+        // Separate from the actual raised axle on ignition, then bounce.
+        const u=1-Math.exp(-.91*b);
+        f.copy(this.hub).add(this.dir.set(5.88*u,0,1.28*u));
+        const t=Math.max(0,b-1.295);
+        f.y=.36+(b<1.295?Math.max(0,(this.hub.y-.36+4.905*b*1.295)*(1-b/1.295)):.62*Math.abs(Math.sin(9.64*t))*Math.exp(-2.33*t));
+        m.quaternion.copy(this.obj.quaternion);
+        m.rotateX(.265*Math.sin(b*8));m.rotateY(.218*Math.sin(b*4));m.rotateZ(-2.902-29*b);
+      }
+      f.y=Math.max(f.y,treadFloor(f.x,f.z)+.36-.195*lay*(i===0?1:0));
+      this.contactShadow(i,f.x,f.z,1.05,.58,Math.max(0,f.y-.36));
+    }
+    this.shadow.instanceMatrix.needsUpdate=this.shadow.geometry.attributes.aO.needsUpdate=true;
+    this.wreck(dt,h,b);
+  },
+  wreck(dt,h,b){
+    const hot=b>=0,active=!reconstructing&&!Views.paused&&H.started;
+    const weld=this.weld;
+    weld.visible=h>=0&&h<.59;weld.count=0;
+    if(active&&cue9(this.strike))Sound.world('snap',this.at,.82,1.144);
+    if(weld.visible){
+      const o=this.obj;
+      for(const [delay,angle,speed,lift,q] of this.seed){
+        const t=h-delay;if(t<0||t>.193+.278*q)continue;
+        const v=this.dir.set(Math.cos(angle)*speed,lift-9.81*t,Math.sin(angle)*speed*.78);
+        o.position.copy(this.at).addScaledVector(v,t);
+        o.position.y+=4.905*t*t-.67*smooth(0,.119,delay);
+        if(o.position.y<.06)continue;
+        o.quaternion.setFromUnitVectors(this.forward,v.normalize());
+        o.scale.set(1,1,(.027+.121*q)*(1-smooth(.06,.431,t)));o.updateMatrix();
+        weld.setMatrixAt(weld.count++,o.matrix);
+      }
+      weld.instanceMatrix.needsUpdate=true;
+    }
+    this.plume.visible=hot;
+    if(!hot)return;
+    const c=this.tank;
+    if(active&&cue9(this.burn)){
+      this.count++;veil.detonations++;
+      onBlast(c.x,c.y,c.z,1.04);
+      sparks(c.x,c.y,c.z,76,18.4,2.12);
+      scrap(c.x,c.y,c.z,12,8.6,2.47,.26);
+      for(let i=0;i<17;i++){
+        const k=TAU*i/17;
+        puff(c.x,.24,c.z,Math.cos(k)*6,fx(.47,2.56),Math.sin(k)*5,.83,2.05,.61,.11,2.31);
+      }
+    }
+    const f=this.plume;
+    f.material.uniforms.sec.value=.148+Math.min(.55,b*.75);
+    const n=Q.level<1?24:32;
+    f.count=n;
+    const grow=1-Math.exp(-b*9.1),u=1-Math.exp(-b*2.6);
+    for(let i=0;i<n;i++){
+      const [a,r,v,key,mist]=this.bits[i],phase=(b*(.92+.38*v)+key)%1;
+      const sp=r*(.19+.57*grow);
+      _vm.makeScale(v*(.61+grow*.97)*(1.-.72*phase),mist,key).setPosition(
+        this.pos.x+Math.cos(a)*sp-phase*.49,this.pos.y+.11+phase*(1.24+v*.37),
+        this.pos.z+Math.sin(a)*sp*.61);
+      f.setMatrixAt(i,_vm);
+    }
+    f.instanceMatrix.needsUpdate=true;
+    fireLight.position.copy(c);fireLight.position.y+=.54+u*1.31;
+    boom.i=Math.max(boom.i,(CALM?183:713)*Math.exp(-5.11*b)+76*Math.exp(-.66*b));
+    if(active&&dt>0&&b>.17){
+      const p=this.pos;
+      if(Math.random()<dt*28)flame(p.x,p.y+.16,p.z,fx(-.67,.28),fx(1.3,3.03),fx(-.69,.69),fx(.45,.88),.39,6.3,1.94,.24,1.6);
+      if(Math.random()<dt*10)puff(p.x,p.y+.52,p.z,-.5,2.33,.27,1.14,2.43,.36,.93,2.21);
+    }
+  },
+  volume(u){
+    // Keep the two newest live detonations, including player shots.
+    const balls=u.uBall.value,power=u.uPower.value;
+    for(let i=2;i>0;i--){balls[i].copy(balls[i-1]);power[i]=power[i-1];}
+    const b=this.tank,t=Film.s-this.burn;
+    balls[0].set(b.x-convoy.x-.48*t,b.y+.09+t*1.88+.24*t*t,b.z+.25*t,t);
+    power[0]=.924;
+  },
+  camera(P,G){
+    // The lens descends with the crossarm. Keep the bike and the leading
+    // tip on opposite sides of frame until the headlight is extinguished.
+    const s=Film.s,b=Pylon9.low,f=Pylon9.high,move=smooth(4.68,6.48,s);
+    const D=Math.max(0,this.at.x-this.pos.x-.799);
+    const swing=smooth(7.36,7.92,s),after=smooth(7.71,9.39,s);
+    P.copy(b).add(V3(-42.7,12.15,46.6));G.copy(b).lerp(f,.57);
+    const look=this.pos.clone().lerp(this.pin,.47);
+    look.y+=.067;
+    look.lerp(this.tank.clone().add(V3(.61*after,.15+after*.49,.24)),smooth(this.strike-.02,this.burn+.32,s));
+    const cam=V3(b.x-(.43+.65*(1-smooth(6.54,7.59,s)))*D-1.05+1.67*swing+6.16*after,
+        1.221+.27*D+2.58*after,this.lane+4.19+1.041*D+6.74*after);
+    P.lerp(cam,move);G.lerp(look,move);
+    return 51+7.83*move-13.83*smooth(6.91,7.72,s)+7*after;
+  },
+  read(){
+    if(!this.root.visible)return null;
+    const proj=p=>p.clone().project(camera).toArray().map(a=>+a.toFixed(4));
+    const c=this.lamp.clone().applyMatrix4(this.body);
+    const rim=this.wheels[0],rimBase=rim.position.clone();rimBase.y-=.36;
+    return {deflected:this.deflected,rim:proj(rimBase),strike:this.strike,ignition:this.burn,hit:this.state==='wreck',lit:this.plume.visible,count:this.count,
+      bike:proj(this.pos),tip:proj(this.pin),flash:proj(this.tank),wheel:proj(this.wheels[1].position),crew:this.pilot.visible,
+      gap:this.pin.distanceTo(c),power:this.weld.count,world:this.pos.toArray(),pin:this.pin.toArray()};
+  }
+};
+
 // Director, location recorder and test instrumentation all read the same
 // scene nodes. Paused frames never depend on an impact having been heard.
 const Relay={
   cab:false,
   init(){
-    Peer.init();FallLab.init();Machine.init();Junction.init();Vault9.init();Roll9.init();Swing9.init();Deck9.init();Embers9.init();Pylon9.init();
+    Peer.init();FallLab.init();Machine.init();Junction.init();Vault9.init();Roll9.init();Swing9.init();Deck9.init();Embers9.init();Pylon9.init();Downwire.init();
   },
   before(dt,title){
     // Let the displaced dust peel off behind the rolling car. Full-size
     // plumes at range, less foreground extinction when traffic slows down.
     U.uAirGap.value=Math.max(.89*interval(Film.time,turnReel.at-.09,valveReel.end+.19,.42),interval(Film.time,109.42,120.85,.56),.48*interval(Film.time,183.26,193.99,1.23));
+    if(Film.id==='tower')U.uAirGap.value=Math.max(U.uAirGap.value,.855*interval(Film.s,5.34,9.98,.63));
     Slip.before(dt);
     if(Slip.on)U.uAirGap.value=Math.max(U.uAirGap.value,(.626+.198*interval(Slip.t,3.17,11.41,1.82))*interval(Slip.t,-.5,11.7,.57));
     Cast.play();Vault9.before();Deck9.before();this.cab=false;
@@ -8952,7 +9193,7 @@ const Relay={
     Swing9.vehicle(v);
   },
   tick(dt,title){
-    FallLab.update(dt);Slip.finish();Machine.tick(dt);Junction.tick();Roll9.tick(dt);Swing9.tick();Deck9.tick();Embers9.tick();Pylon9.tick(dt);
+    FallLab.update(dt);Slip.finish();Machine.tick(dt);Junction.tick();Roll9.tick(dt);Swing9.tick();Deck9.tick();Embers9.tick();Pylon9.tick(dt);Downwire.tick(dt);
   },
   source(key){
     if(typeof key==='number')return cars[key]?.state==='drive'?cars[key].pos:null;
@@ -8982,7 +9223,7 @@ const Relay={
       separation:Deck9.catch?Deck9.headGap:null,footing:Deck9.catch?Deck9.boots:null,gripOK:Deck9.catch&&Deck9.gap>=0&&Deck9.gap<.125&&Deck9.helper.h.visible&&Deck9.helper.actor.visible&&Deck9.guard.actor.visible,
       hook:(Deck9.helper||Boarding.list[0]).h.visible&&(Deck9.helper||Boarding.list[0]).actor.visible?proj(Jackals.point((Deck9.helper||Boarding.list[0]).actor,V3())):null,
       debris:Embers9.amount,through:id==='cinders'?u(camera.position.x-Embers9.at.x):0,
-      tilt:id==='tower'?u(Pylon9.angle):0,arc:id==='tower'&&Pylon9.arc.visible,
+      wire:Downwire.read(),tilt:id==='tower'?u(Pylon9.angle):0,arc:id==='tower'&&Pylon9.arc.visible,
       subject:proj(Director.tgt),bike:proj(cars[4].pos),roller:Roll9.root.visible?proj(Roll9.root.position):null,
       flyer:Swing9.root.visible?proj(Jackals.point(Swing9.harness.actor,V3())):null};
   }
@@ -10087,14 +10328,7 @@ function shots9(P,G){
         P.copy(b).add(V3(-32.37+5.93*u,9.242,-18.53+4*u));
         G.copy(f);G.y-=1.363+3.91*u;return 49;
       }
-      if(i===2){
-        P.copy(b).add(V3(34.19,3.127-4.8*u,32.62-3.866*u));
-        G.copy(b).lerp(f,.617);G.y-=2.6+u;return 49;
-      }
-      if(i===3){
-        P.copy(rigCar.pos).add(V3(12.46,1.152,6.183));
-        G.copy(rigCar.pos).lerp(Pylon9.impact,.197);G.y+=1.063;return 51;
-      }
+      if(i===2||i===3)return Downwire.camera(P,G);
       P.copy(b).add(V3(-39.01+5.92*u,12.57+5.67*u,31.419));G.copy(b).lerp(Pylon9.impact,.57);G.y-=2.19;return 45;
     }
     case 'overtake':return Slip.camera(P,G);
@@ -12362,7 +12596,7 @@ function frame(now) {
 
 // For the test harness and for poking at it from the console.
 window.__dust = {
-  version:'11.0.0',hardTurn:(detail=false)=>Rook.read(detail),ready:false,chapters:CHAPTERS.map((label,i)=>[FILM_CHAPTERS[i],label]),
+  version:'11.0.1',hardTurn:(detail=false)=>Rook.read(detail),ready:false,chapters:CHAPTERS.map((label,i)=>[FILM_CHAPTERS[i],label]),
   edit:Film.cuts(),reels:REELS,duration:LENGTH,seekFilm:t=>Views.seek(+t),
   cuts:SHOTS.map(s=>s.slice(0,3)),
   state() {
