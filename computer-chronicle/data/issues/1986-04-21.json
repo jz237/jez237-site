@@ -1,0 +1,364 @@
+{
+  "currentDate": "2026-12-20",
+  "historicDate": "1986-04-21",
+  "displayDate": "Week of April 21-27, 1986",
+  "edition": "Issue 195 - Weekly 1986 Computer & Culture Chronicle",
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 195 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of April 21-27, 1986",
+    "price": "75 cents"
+  },
+  "visualProfile": {
+    "tone": "Warm aged newsprint, brick red and royal blue section headings, halftone photos",
+    "motifs": [
+      "Atari-era CRT with overhead town board",
+      "folding workslates and erasable markers",
+      "four friends at a shared home computer"
+    ],
+    "layout": "Lead with the game table, not the Atari hardware story. Keep all feature titles verbatim and use the inside page numbers."
+  },
+  "layoutPlan": {
+    "leadPlacement": "Large top headline over shared-screen deduction game halftone",
+    "secondaryRail": "Boxed world bulletin and compact entertainment lists with no empty footer"
+  },
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "paper grain and slight ink bleed"
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-04-21.jpg",
+    "alt": "Computer Chronicle newspaper front page for April 21–27, 1986, featuring Fooblitzky",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "editorNote": "Infocom puts a town on the screen and leaves the detective work to the players.",
+  "morningLine": "Bring a friend and keep your workslate to yourself.",
+  "lead": {
+    "headline": "Infocom turns the computer into a board-game referee",
+    "dek": "Fooblitzky gathers two to four players around one screen and gives them a town full of clues.",
+    "body": [
+      "Infocom has traded the solitary command prompt for a town seen from above. In the April Computer Gaming World, Gregg Williams takes up Fooblitzky, a deduction game for two to four people. On the Atari version they can share a keyboard or joystick, but there is no solitaire mode: the other people at the table are part of the machinery.",
+      "The town has shops, sidewalks and crosswalks, and the mystery concerns merchandise chosen from a list of eighteen items. The computer keeps the hidden information straight and reveals clues; it does not do the reasoning for the players. Williams calls it “a cross between Mastermind and Clue.”",
+      "The box makes room for an unusual accessory: four folding workslates with erasable markers. Each slate reproduces the board and gives its owner room for notes. Players can keep their guesses to themselves even as they take turns in front of the same screen.",
+      "Williams traces the game to Michael Berlyn’s experiment in making graphics portable and credits Brian Cody, Poh Lim and Paula Maxwell alongside him. The magazine names Apple, Atari and IBM versions. The result is a different sort of Infocom game: the computer keeps the secrets, but the evening depends on the company."
+    ],
+    "sourceRefs": [
+      0
+    ],
+    "confidence": "same-month"
+  },
+  "stories": [
+    {
+      "headline": "Seventh Fleet makes uncertainty part of the game",
+      "dek": "Radio traffic and fallible intelligence drive a naval simulation.",
+      "body": [
+        "Ed Curtis reviews Simulations Canada’s Seventh Fleet in the April Computer Gaming World. The game sets up a fictional 1995 conflict: China invades Vietnam, drawing the U.S. Seventh Fleet into a contest with the Soviet Pacific Fleet.",
+        "Once orders go out, radio messages and intelligence reports take the place of a perfect view of the map. Weather and detection complicate the picture, and satellite positions may already be old when they reach the commander.",
+        "The player can recommend a change in the level of conflict, but national command can overrule it. Curtis compares the turn mechanics with Fifth Eskadra; what distinguishes the experience is having to decide what to do before knowing exactly what is out there."
+      ],
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "Atari puts the disk drive and power supply inside the 1040ST",
+      "dek": "The extra memory matters, but so does the space saved on the desk.",
+      "body": [
+        "April COMPUTE! describes a machine that needs fewer boxes and cables. Atari’s 1040ST puts its power supply and a double-sided 3½-inch disk drive in the case and doubles the 520ST’s memory to 1,024K.",
+        "The GEM interface remains familiar, as do the serial, parallel and MIDI connections. With TOS in ROM, the magazine reports, more than 200K that was formerly needed to boot the operating system from disk becomes available.",
+        "Atari’s suggested packages come to $999.95 with a monochrome display or $1,199.95 with RGB color. ST BASIC, NEOchrome and 1st Word are bundled, giving buyers tools to try before making another trip to the software shelf."
+      ],
+      "sourceRefs": [
+        1
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Computer Gaming World no. 27",
+      "url": "https://www.cgwmuseum.org/galleries/issues/cgw_27.pdf",
+      "date": "1986-04"
+    },
+    {
+      "title": "COMPUTE! no. 71",
+      "url": "https://archive.org/stream/1986-04-compute-magazine/Compute_Issue_071_1986_Apr_djvu.txt",
+      "date": "1986-04"
+    },
+    {
+      "title": "NRC backgrounder on Chernobyl (event date)",
+      "url": "https://www.nrc.gov/reading-rm/doc-collections/fact-sheets/chernobyl-bg",
+      "date": "1986-04-26"
+    },
+    {
+      "title": "Billboard rock chart",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-26/",
+      "date": "1986-04-26"
+    },
+    {
+      "title": "Box Office History, April 25–27",
+      "url": "https://boxofficehistory.com/weekend/1986-17",
+      "date": "1986-04-25"
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Fooblitzky",
+      "summary": "Infocom multiplayer deduction game; Apple, Atari and IBM versions reported.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "title": "Seventh Fleet",
+      "summary": "Simulations Canada operational naval game reviewed by Ed Curtis.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "title": "Atari 1040ST",
+      "summary": "1 MB RAM, built-in double-sided floppy and ROM TOS; April coverage of an earlier unveiling.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "1st Word",
+      "detail": "Word processor bundled with the Atari 1040ST.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "name": "ST BASIC",
+      "detail": "Atari’s bundled BASIC programming environment.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "name": "NEOchrome",
+      "detail": "Bundled graphics software for the ST.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — April desk selections, not sales ranks",
+      "items": [
+        "Fooblitzky",
+        "Seventh Fleet",
+        "Europe Ablaze",
+        "U.S.A.A.F.",
+        "Silent Service"
+      ],
+      "sourceRefs": [
+        0,
+        1
+      ]
+    },
+    {
+      "label": "Top 5 Movies — April 25–27 domestic box office",
+      "items": [
+        "Legend",
+        "The Money Pit",
+        "Murphy’s Law",
+        "Police Academy 3: Back in Training",
+        "Violets Are Blue"
+      ],
+      "sourceRefs": [
+        4
+      ]
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "Stick Around",
+      "artist": "Julian Lennon",
+      "chart": "Billboard Mainstream Rock Airplay",
+      "chartDate": "1986-04-26",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-26/"
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "Why Can't This Be Love",
+      "artist": "Van Halen",
+      "chart": "Billboard Mainstream Rock Airplay",
+      "chartDate": "1986-04-26",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-26/"
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "One Hit To The Body",
+      "artist": "The Rolling Stones",
+      "chart": "Billboard Mainstream Rock Airplay",
+      "chartDate": "1986-04-26",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-26/"
+      ]
+    },
+    {
+      "rank": 4,
+      "title": "Be Good To Yourself",
+      "artist": "Journey",
+      "chart": "Billboard Mainstream Rock Airplay",
+      "chartDate": "1986-04-26",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-26/"
+      ]
+    },
+    {
+      "rank": 5,
+      "title": "Rough Boy",
+      "artist": "ZZ Top",
+      "chart": "Billboard Mainstream Rock Airplay",
+      "chartDate": "1986-04-26",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-04-26/"
+      ]
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Atari 1040ST (monochrome)",
+      "price": "$999.95",
+      "note": "Suggested retail",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "Atari 1040ST (RGB color)",
+      "price": "$1,199.95",
+      "note": "Suggested retail",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "Anchor Volksmodem",
+      "price": "$69.99",
+      "note": "Advertised price",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "Anchor Volksmodem 300/1200",
+      "price": "$189.99",
+      "note": "Advertised price",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "Hayes Smartmodem 2400",
+      "price": "$599.00",
+      "note": "Advertised price",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Air Traffic Controller headed to CompuServe",
+      "summary": "April CGW says Steve Estvanik’s game will be offered later in the spring; no launch date confirmed.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    },
+    {
+      "headline": "Two air campaigns on the review desk",
+      "summary": "Jay Selover takes up Europe Ablaze and U.S.A.A.F. side by side in April Computer Gaming World.",
+      "sourceRefs": [
+        0
+      ],
+      "confidence": "same-month"
+    }
+  ],
+  "periodAd": {
+    "headline": "Anchor Volksmodem — $69.99",
+    "summary": "April COMPUTE! advertising lists the $69.99 Volksmodem and the $189.99 Volksmodem 300/1200.",
+    "tagline": "Two ways to put a computer on the line.",
+    "sourceRefs": [
+      1
+    ]
+  },
+  "market": {
+    "headline": "A wide spread at the modem counter",
+    "summary": "April COMPUTE! advertisements range from $69.99 for the Anchor Volksmodem to $599 for the Hayes Smartmodem 2400.",
+    "sourceRefs": [
+      1
+    ],
+    "confidence": "same-month"
+  },
+  "worldAnchor": {
+    "headline": "Reactor No. 4 destroyed at Chernobyl",
+    "summary": "A surge during a systems test destroyed Reactor No. 4 at Chernobyl in Soviet Ukraine on April 26. The accident and ensuing fire released radioactive material.",
+    "sourceRefs": [
+      2
+    ],
+    "confidence": "exact-date"
+  },
+  "bbsNote": {
+    "headline": "CompuServe looks to the control tower as modem prices span $70 to $599",
+    "summary": "April CGW previews Steve Estvanik’s Air Traffic Controller on CompuServe for later in spring. April COMPUTE! ads offer entry-level and higher-speed modems at markedly different prices.",
+    "posts": [
+      {
+        "topic": "Games on the service",
+        "platform": "CompuServe",
+        "text": "CGW reports a planned later-spring offering, not a confirmed live date."
+      },
+      {
+        "topic": "Modem price watch",
+        "platform": "COMPUTE! advertising",
+        "text": "Anchor Volksmodem $69.99, 300/1200 model $189.99; Hayes Smartmodem 2400 $599."
+      }
+    ],
+    "sourceRefs": [
+      0,
+      1
+    ]
+  },
+  "curiosity": {
+    "headline": "Infocom’s computer game comes with erasable scoreboards",
+    "summary": "Fooblitzky players keep private notes outside the computer.",
+    "detail": "The package includes four folding workslates with a copy of the on-screen board and space for notes, plus erasable markers; the software handles the hidden information.",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "Computer coverage is drawn from April issues, not presented as exact-week release news.",
+      "Game picks are editorial selections; movies follow the April 25–27 domestic weekend box office and music follows the April 26 Billboard rock chart.",
+      "Modem prices are advertised, while Atari package prices are suggested retail."
+    ]
+  }
+}

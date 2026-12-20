@@ -2,6 +2,21 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-20",
+      "historicDate": "1986-04-21",
+      "displayDate": "Week of April 21-27, 1986",
+      "edition": "Issue 195 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Bring a friend and keep your workslate to yourself.",
+      "leadHeadline": "Infocom turns the computer into a board-game referee",
+      "storyHeadlines": [
+        "Seventh Fleet makes uncertainty part of the game",
+        "Atari puts the disk drive and power supply inside the 1040ST"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-04-21.jpg",
+      "thumb": "media/thumbs/1986-04-21.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-19",
       "historicDate": "1986-04-14",
       "displayDate": "Week of April 14-20, 1986",

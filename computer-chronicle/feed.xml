@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 19 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of April 21-27, 1986 — Infocom turns the computer into a board-game referee</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-04-21</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-04-21</guid>
+      <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Fooblitzky gathers two to four players around one screen and gives them a town full of clues. Infocom has traded the solitary command prompt for a town seen from above. In the April Computer Gaming World, Gregg Williams takes up Fooblitzky, a deduction game for two to four people. On the Atari version they can share a keyboard or joystick, but there is no solitaire mode: the other people at the table are part of the machinery. Also this week: Seventh Fleet makes uncertainty part of the game · Atari puts the disk drive and power supply inside the 1040ST.</description>
+    </item>
     <item>
       <title>Week of April 14-20, 1986 — Electronic Arts puts a second title in play</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-04-14</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-09</guid>
       <pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
       <description>December’s hands-on review finds fast circus action—and some rough edges—on Atari’s color computer. MichTron’s Mudpies gives the Atari 520ST a thoroughly undignified workout: Arnold must throw pies at pursuing circus clowns, moving through six rooms on each level. Gregg Keizer’s December COMPUTE! review finds an arcade-style diversion for the new machine’s growing games shelf. This is a current review, not an announcement of a release this week. Also this week: A 10-megabyte disk rides on a PC expansion card · Wishbringer makes room for the adventure beginner · NEC’s $999 portable carries a small office and a modem.</description>
-    </item>
-    <item>
-      <title>Week of December 2-8, 1985 — Wishbringer opens the door to adventure</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-12-02</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-02</guid>
-      <pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
-      <description>Infocom’s text-only holiday prospect pairs approachable puzzles with a tangible glowing stone. A postal clerk, a mysterious stone and a town in trouble give Infocom’s Wishbringer a modest-looking beginning. December’s COMPUTE! review finds a text adventure that welcomes newcomers without draining the puzzles of their bite. James V. Trunzo tested the Commodore 64 edition; this is a holiday review selection, not a newly announced December release. Also this week: Commodore puts Rattigan in charge of operations · PC Pursuit puts a monthly price on distant BBS calls · NEC puts four office tools inside a $999 portable · A stained-glass knight steps onto the movie screen.</description>
     </item>
   </channel>
 </rss>
