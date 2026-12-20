@@ -50,7 +50,7 @@ Belfast Sunset (Pure Sky) — Greg Zaal, Dimitrios Savva, Jarod Guest
 Goegap — Greg Zaal
   https://polyhaven.com/a/goegap
 
-Faultline: rockfall, cliff faces and strata (Poly Haven, CC0)
+Death Canyon: rockfall, cliff faces and strata (Poly Haven, CC0)
 Namaqualand Boulder 02 — Greg Zaal, Rico Cilliers
   https://polyhaven.com/a/namaqualand_boulder_02
 Namaqualand Boulder 03 — Jenelle van Heerden, Dario Barresi
@@ -104,11 +104,13 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
 
 Sound
 -----
-Original instrumental metal score: Faultline — Six Movements. 5:00.
-Iron Lung / Cut the Line / Teeth of Stone / Copper Kite / Black Weather /
-Open Sky. Six separate recordings edited, mixed and mastered for
-Dust Convoy using ElevenLabs Music v2.5. The engine layers, drum sample, storm,
+Original instrumental score: Iron Mile (5:00). Arranged and mastered for
+Dust Convoy with original ACE-Step 1.5 XL Turbo recordings, programmed
+guitar, bass, brass and percussion. Four additional drum parts control
+the live mallets, drumheads and strike sounds. The Salt Jackals, their
+paint, climbing gear and character animation were created for this demo.
+The engine layers, drum sample, storm,
 breakaway structures, vehicle damage and other recorded-style one-shots
-were also created for this project using ElevenLabs Sound Effects.
+were created for this project using ElevenLabs Sound Effects.
 Live mix, positional engines, timing, processing and additional synthesized
 effects use Web Audio. No motion-picture footage or film soundtrack is used.

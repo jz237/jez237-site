@@ -3,7 +3,7 @@
     "id": "043",
     "title": "Dust Convoy: The Last Crossing",
     "category": "Three.js · Desert chase",
-    "description": "A tanker races through Death Canyon with a storm at its back. Ride in the cab, watch the drummers count in the attack, then try to beat a collapsing bridge. All five minutes play out live in Three.js.",
+    "description": "A tanker races through Death Canyon with a storm at its back. Ride in the cab as the Salt Jackals leap aboard, then try to beat a collapsing bridge. All five minutes play out live in Three.js.",
     "url": "dust-convoy/",
     "image": "assets/dust-convoy.jpg",
     "imageAlt": "A red and cream tanker and a motorcycle race out of a dust cloud, with a flare glowing beside the drum truck and a broken bridge tower behind them.",
@@ -12,7 +12,7 @@
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/dust-convoy",
     "features": [
       "Six chapters, from the first turn of the engine to the last crossing at sunset",
-      "Four drummers play along with an original five-minute ElevenLabs score",
+      "Four drummers trade rapid fills to Iron Mile, an original five-minute metal score",
       "Watch in Cinema, ride in the cab in Driver mode or fly a Drone around the convoy",
       "Endless varies the terrain, traffic and ambushes each lap"
     ],
