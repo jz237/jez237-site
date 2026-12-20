@@ -104,8 +104,10 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
 
 Sound
 -----
-Iron Mile (5:00) and Relay Nine (2:00) are original instrumental scores.
-The nine new passages are arranged from the same ACE-Step 1.5 XL Turbo
+Iron Mile (5:00), Relay Nine (2:00) and Slipstream (0:16) are original
+instrumental music. Slipstream uses the same original recording sessions
+for the low overtake and the continuation of the bridge descent.
+The nine Relay Nine passages are arranged from the same ACE-Step 1.5 XL Turbo
 recordings as Iron Mile. Additional guitar, bass, brass and percussion
 were programmed for this project. The four live drum parts also drive the
 mallets and drum skins in the scene.

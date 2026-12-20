@@ -1,16 +1,16 @@
 # Dust Convoy: Relay Nine · 043
 
-[Start the chase](https://jez237.com/demos/dust-convoy/) · 7:00 · Three.js r181 · WebGL 2
+[Start the chase](https://jez237.com/demos/dust-convoy/) · 7:16 · Three.js r181 · WebGL 2
 
 The last pump at Relay Nine has stopped. Without diesel the settlement has no water. A tanker is coming across the flats, and the Salt Jackals want it. Follow the rescue from the opening radio call to the three amber lamps at sunset.
 
-This is a real-time scene, not a movie player. The 153 directed shots include the complete five-minute chase plus two minutes of new action and story. None of the original 105 shots or nine slow-motion sequences has been shortened.
+This is a real-time scene, not a movie player. All 153 setups from the seven-minute cut are here at full length, including the original nine slow-motion beats. An additional 16 seconds puts the camera beside the wheels during an overtake and keeps it with a car from the breaking bridge down to the ravine floor.
 
 [Cinema](https://jez237.com/demos/dust-convoy/?mode=cinema) · [Freeze the jump](https://jez237.com/demos/dust-convoy/?mode=studio&at=75.6) · [The fuel leak](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=valve) · [Bridge rescue](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=rescue)
 
 ## Cameras and playback
 
-Choose **Start the chase** for sound. Use the scene menu or scrub the timeline to go straight to an action sequence. Press **1–6** for a chapter; the menu also has nine individual scene links.
+Choose **Start the chase** for sound. Use the scene menu or scrub the timeline to go straight to an action sequence. Press **1–6** for a chapter; the menu also has eleven individual scene links.
 
 - **Chase (X)** follows the shot list. Drag to orbit a subject; release to return to the shot. Pinch or scroll to change distance. Click or tap a pursuer to fire a lance. Each vehicle you knock out brings a new sand rail or supercharged coupe up from behind. The replacements are targets too; no need to restart. Scrubbing to a new time or starting another lap resets the formation. Space or Nitro gives the rig a burst of speed.
 - **Cinema (C)** hides the controls for widescreen playback. Tap or press Escape to return.
@@ -29,13 +29,17 @@ The chase contains lightning, explosions and fast cuts. The reduced-motion syste
 3. **2:08 · Death Canyon.** Scanned stone, rockslides, an impact at the depot and a shredded tire.
 4. **2:58 · The Assault.** A cable swing between trucks, two boardings, an emergency fuel shutoff and a shot through flying wreckage.
 5. **4:28 · The Superstorm.** Airborne vehicles, a lightning strike and a collapsing transmission tower.
-6. **5:49 · The Escape.** A rescue on the failing bridge, the original two falls and a signal from the settlement.
+6. **5:49 · The Escape.** A wheel-level overtake, a tanker rescue, both bridge falls, the ground impact and a signal from the settlement.
 
 ## Sound and simulation
 
-[Iron Mile](sound/ironmile.mp3) is the complete five-minute master. [Relay Nine](sound/relay.mp3) adds nine passages from the same recording sessions. The two audio clocks advance in turn. Four mallet parts retain the original 4,444 strikes and add 1,019. The drum skins, mallets and spatial percussion share the same cues. The Copper Kite guitar fires twice. The directed slow-motion shots leave the music running at tempo.
+[Iron Mile](sound/ironmile.mp3) is the complete five-minute master. [Relay Nine](sound/relay.mp3) adds nine passages from the same recording sessions. [Slipstream](sound/slipstream.mp3) adds two passages (0:16) for the overtake and descent. The three music clocks advance in turn. Four mallet parts retain the original 4,444 strikes and add 1,019. The drum skins, mallets and spatial percussion share the same cues. The Copper Kite guitar fires twice. The directed slow-motion shots leave the music running at tempo.
 
 A radio exchange, shouted warnings, roof impacts, wind and brief pressure changes near explosions are mixed in Web Audio. The motorcycle pass requires a visible bike physically overtaking the camera. Boosting, seeking, tracking or orbiting a bike is not a pass.
+
+If a launcher goes down before the first jump, a tanker rigger climbs up and makes the rescue instead. A jumper already in flight can land independently. If the last bridge car has already been shot, an abandoned buggy on the failing span takes the fall. The camera follows the descent through ground contact and ignition. The casualties stay out of the chase.
+
+The tanker dives under braking before the trailer bears down on its hitch. A displaced sand ridge can throw fresh grit under a following wheel. Airflow splits the dust around passing hoods. Nearby vehicles move across the tank, cab glass and goggles. Inside the cab, wind and engines sound different before and after the driver loses a door.
 
 The seven Salt Jackals have individual markings and gear. Their moving faces, hands and clothing follow the action, including the handoffs from the poles onto the tanker. The vehicle and crew meshes, water pump, work lights, rotating machinery, tire tracks, wind-driven fabric, segmented bridge and particle fields are rendered in the browser. Sixteen scanned rock shapes and four cliff scans form Death Canyon. Gravity, spin, surface contact and fracture are baked into compact motion tracks for the rockslide. No film footage is used.
 
@@ -43,9 +47,10 @@ Serve the folder over HTTP with its relative paths intact. The demo needs WebGL 
 
 ## Direct links
 
+- [The undertow (5:53)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=overtake) · [The lifeline (6:14)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=rescue) · [Into the ravine (6:36)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=plunge)
 - [Join the pursuit at 1:34](https://jez237.com/demos/dust-convoy/?mode=drone&at=94.4) for a steady firing angle. The Multimedia link starts in Cinema; tap once to return to Chase before firing.
 
-- Use `?at=75.6` for elapsed seconds in this cut, or `?scene=` with `distress`, `vault`, `barrel`, `wire`, `valve`, `cinders`, `tower`, `rescue` or `home`.
+- Use `?at=75.6` for elapsed seconds in this cut, or `?scene=` with `distress`, `vault`, `barrel`, `wire`, `valve`, `cinders`, `tower`, `overtake`, `rescue`, `plunge` or `home`.
 - Old `?t=` links still use the original 300-second timeline. For example [the earlier boarding link](https://jez237.com/demos/dust-convoy/?mode=cinema&t=150) still opens the approach to the tanker. Start reapplies the selected time even if the title sat open.
 - Other options include `?mode=driver`, `?mode=cinema`, `?mode=drone&endless=1`, `?mode=studio`, `?quality=ultra`, `?tod=night`, `?storm=0`, `?ui=0` (silent, no UI) and `?q=0` through `?q=5`.
 - The inspection API `window.__dust` exposes the cut list, vehicle and sound status, controls and an audio probe. Use `state().film` and `seekFilm(seconds)` for the complete running time. `state().t` and `seek(seconds)` remain on the original clock.
