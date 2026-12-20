@@ -1,12 +1,12 @@
-import { resetFlight, maneuver } from './maneuvers.js?v=19';
+import { resetFlight, maneuver } from './maneuvers.js?v=20';
 // Talonfall 2026 — Fixed-Step Deterministic Simulation Engine (60 Hz, Zero DOM / Zero Three.js)
 import {
   PLAYFIELD, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES, BOSS_DEFS,
   DIFFICULTY_MULT, getRampRow, UPGRADES,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=19';
-import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=19';
-import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=19';
+} from './config.js?v=20';
+import { mulberry32, sampleBlendedTerrain, getRegionById } from './rng.js?v=20';
+import { surfaceAt, stageKindAt, regLenOf, SPAN, STAGE, G as GROUND_OUT } from './ground.js?v=20';
 
 const FORMATIONS = [
   'v_flight', 'diagonal_echelon', 'pincer_flanks', 'staggered_line',
@@ -691,7 +691,7 @@ export function createSim(options = {}) {
     } else {
       state.craters.push({ x: g.x, z: g.z, y: terr.height, r: g.r * 1.15, burning: true, age: 0 });
       if (state.craters.length > 40) state.craters.shift();
-      emit('ground_kill', { x: g.x, z: g.z, y: terr.height, type: g.type, chain: byChain, source });
+      emit('ground_kill', { x: g.x, z: g.z, y: terr.height, type: g.type, chain: byChain, source, id: g.id, surf: g.surf });
 
       // Wrecks can leave a data core on the deck: only the grounded prowler can pick it up
       // (a machine hall is full of them; a cavern's are worth double)
@@ -894,7 +894,7 @@ export function createSim(options = {}) {
     bumpChain(e.x, e.z, e.score);
     chargeOverdrive(e.type === 'warden' ? 0.2 : 0.011);
     state.adaptiveRank = Math.min(0.25, state.adaptiveRank + 0.006);
-    emit('air_kill', { x: e.x, z: e.z, type: e.type, source });
+    emit('air_kill', { x: e.x, z: e.z, type: e.type, source, id: e.id });
 
     if (e.type === 'warden') {
       state.stats.wardenKills++;

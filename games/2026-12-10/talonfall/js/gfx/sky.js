@@ -1,7 +1,7 @@
 // Talonfall 2026 graphics: sky dome, two cloud decks (one under the craft, one over it), rain, snow, ash,
 // embers, dust, lightning and aurora. Weather motes are animated on the GPU from a fixed set of seeds.
-import * as THREE from '../../vendor/three.module.min.js?v=19';
-import { rng, clamp } from './util.js?v=19';
+import * as THREE from '../../vendor/three.module.min.js?v=20';
+import { rng, clamp } from './util.js?v=20';
 
 const SKY_FRAG = /* glsl */`
 uniform float uSide; uniform sampler2D uNoise; uniform float uWorldZ;
@@ -236,6 +236,33 @@ export function createSky({ scene, tier, tex, fxShared }) {
 
   // ---- lightning ----
   let boltWait = 3, boltT = 0, boltPeak = 0;
+  // v5.4: the bolt itself, a jagged ribbon from the cloud base to the ground with one fork, redrawn for each strike
+  const BOLT_N = 14, boltPos = new Float32Array((BOLT_N * 2 + 12) * 2 * 3);
+  const boltGeo = new THREE.BufferGeometry();
+  boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPos, 3));
+  const boltIdx = [];
+  for (const [o, n] of [[0, BOLT_N * 2], [BOLT_N * 2, 12]]) for (let i = 0; i < n - 1; i++) { const a = (o + i) * 2; boltIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  boltGeo.setIndex(boltIdx);
+  const boltMesh = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.5, 7), transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  boltMesh.frustumCulled = false; boltMesh.renderOrder = 70; boltMesh.visible = false;
+  scene.add(boltMesh);
+  const lastStrike = { x: 0, z: 0, fresh: false };
+  function strike() {
+    const x1 = (rand() - 0.5) * 70, z1 = -30 + rand() * 38, x0 = x1 + (rand() - 0.5) * 30, z0 = z1 - 8 - rand() * 14;
+    let k = 0;
+    const put = (x, y, z, w) => { boltPos[k++] = x - w; boltPos[k++] = y; boltPos[k++] = z; boltPos[k++] = x + w; boltPos[k++] = y; boltPos[k++] = z; };
+    let fx0 = 0, fy0 = 0, fz0 = 0;
+    for (let i = 0; i < BOLT_N * 2; i++) {
+      const t = i / (BOLT_N * 2 - 1), j = Math.sin(t * Math.PI) * 5;
+      const x = x0 + (x1 - x0) * t + (rand() - 0.5) * j, y = 62 * (1 - t), z = z0 + (z1 - z0) * t + (rand() - 0.5) * j * 0.6;
+      put(x, y, z, 0.28 * (1 - t * 0.5));
+      if (i === 10) { fx0 = x; fy0 = y; fz0 = z; }
+    }
+    const fxd = (rand() - 0.5) * 30, fzd = (rand() - 0.5) * 10;
+    for (let i = 0; i < 12; i++) { const t = i / 11; put(fx0 + fxd * t + (rand() - 0.5) * 2.5, fy0 * (1 - t * 0.8), fz0 + fzd * t + (rand() - 0.5) * 2, 0.14 * (1 - t)); }
+    boltGeo.attributes.position.needsUpdate = true;
+    lastStrike.x = x1; lastStrike.z = z1; lastStrike.fresh = true;
+  }
 
   const _a = new THREE.Color(), _b = new THREE.Color();
   // L: blended look numbers, env: { skyTop, skyHor, sunDir, sunCol, fogC }
@@ -286,16 +313,17 @@ export function createSky({ scene, tier, tex, fxShared }) {
     let bolt = 0;
     if (L.lightning > 0.05) {
       boltWait -= dt * L.lightning;
-      if (boltWait <= 0) { boltWait = 2.5 + rand() * 6; boltT = 0.5; boltPeak = 0.6 + rand() * 0.4; }
+      if (boltWait <= 0) { boltWait = 2.5 + rand() * 6; boltT = 0.5; boltPeak = 0.6 + rand() * 0.4; strike(); }
     }
     if (boltT > 0) {
       boltT -= dt;
       const u = 1 - boltT / 0.5;
       bolt = boltPeak * Math.max(0, Math.sin(u * 20) * 0.5 + 0.5) * (1 - u);
+      boltMesh.visible = u < 0.42 && Math.sin(u * 60) > -0.4;
     }
     return bolt;
   }
 
   function reset() { lowDeck.reset(); highDeck.reset(); }
-  return { update, reset, envScene, dome };
+  return { update, reset, envScene, dome, lastStrike, boltMesh };
 }

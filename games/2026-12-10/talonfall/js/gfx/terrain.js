@@ -1,13 +1,14 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=19';
-import { REGIONS, PLAYFIELD } from '../config.js?v=19';
-import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=19';
-import { valueNoise2D } from '../rng.js?v=19';
-import { LOOKS } from './looks.js?v=19';
-import { hexLin, clamp, smooth, rng } from './util.js?v=19';
-import { createPropLibrary } from './scatter.js?v=19';
+import * as THREE from '../../vendor/three.module.min.js?v=20';
+import { REGIONS, PLAYFIELD } from '../config.js?v=20';
+import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=20';
+import { valueNoise2D } from '../rng.js?v=20';
+import { LOOKS } from './looks.js?v=20';
+import { hexLin, clamp, smooth, rng } from './util.js?v=20';
+import { createPropLibrary } from './scatter.js?v=20';
+import { glowPatch, glowKey } from './glow.js?v=20';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD; attribute vec2 aZ;
@@ -22,7 +23,7 @@ vTD = aD; vTN = normal; vTZ = aZ;
 const TERRAIN_FRAG_HEAD = /* glsl */`
 uniform sampler2D uNoise; uniform sampler2D uGrad;
 uniform float uTime; uniform float uBase;
-uniform vec3 uCol[10]; uniform vec4 uPat[6]; uniform vec3 uCrk[2]; uniform vec3 uCloud; uniform vec4 uTech[2];
+uniform vec3 uCol[10]; uniform vec4 uPat[6]; uniform vec3 uCrk[2]; uniform vec3 uCloud; uniform vec4 uTech[2]; uniform vec3 uSunC;
 varying vec3 vTW; varying vec4 vTD; varying vec3 vTN; varying vec2 vTZ;
 vec3 tAlb; float tRgh; vec3 tEmi; vec3 tBmp; float tMet;
 float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -212,6 +213,17 @@ void terrainShade() {
   float cs = texture2D(uNoise, cuv).r * 0.65 + texture2D(uNoise, cuv * 2.7 + 0.3).g * 0.35;
   c *= 1.0 - 0.5 * smoothstep(0.5, 0.68, cs) * uCloud.x * (1.0 - zEnc);
 
+  // v5.4 caustics: the bed of a canal or a pool, seen through the fluid, carries a moving net of light
+  {
+    float under = smoothstep(-0.05, -0.5, rel) * (1.0 - smoothstep(-2.6, -3.4, rel)) * (1.0 - steep) * (1.0 - zEnc * 0.6);
+    if (under > 0.001) {
+      float ca = texture2D(uNoise, w * 0.105 + vec2(uTime * 0.021, uTime * 0.008)).a;
+      float cb = texture2D(uNoise, w * 0.132 + vec2(-uTime * 0.014, uTime * 0.019) + 0.5).a;
+      float net = 1.0 - smoothstep(0.0, 0.085, min(ca, cb));
+      tEmi += uSunC * c * net * under * 0.5;
+    }
+  }
+
   // ---- the lower level: floors and walls of the deep shafts, with rail traffic ----
   float dk = smoothstep(-2.4, -4.4, rel);
   dk = max(dk, zTun * (1.0 - smoothstep(18.4, 19.2, abs(w.x))));   // a tunnel floor is the same railway
@@ -333,6 +345,8 @@ uniform sampler2D uNoise; uniform sampler2D uGrad;
 uniform float uTime; uniform float uBase;
 uniform vec3 uWCol[6]; uniform vec4 uWPar[6]; uniform vec3 uCloud;
 uniform vec3 uSunV; uniform vec3 uSunC; uniform vec3 uSkyC;
+uniform vec4 uWake[6]; uniform vec4 uRip[4]; uniform float uRain;
+float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 varying vec2 vWW; varying vec2 vWD;
 vec3 wAlb; float wA; float wRgh; vec3 wEmi; vec3 wBmp; float wGl;
 void waterShade() {
@@ -392,6 +406,40 @@ void waterShade() {
   vec2 cuv = (w + uCloud.yz) * 0.0052;
   float cs = texture2D(uNoise, cuv).r * 0.65 + texture2D(uNoise, cuv * 2.7 + 0.3).g * 0.35;
   c *= 1.0 - 0.4 * smoothstep(0.5, 0.68, cs) * uCloud.x;
+  // v5.4: wakes behind boats, the wash round a hull, rings from splashes and from rain
+  {
+    float thin = (1.0 - q0.y) * (1.0 - q0.w);            // not on lava or cloud
+    float wk = 0.0;
+    for (int i = 0; i < 6; i++) {
+      vec4 k = uWake[i];
+      if (k.z > 0.001) {
+        vec2 dd = w - k.xy; float along = dd.y, ax = abs(dd.x);
+        float wash = 1.0 - smoothstep(1.2, 2.4, length(dd * vec2(1.0, 0.5)));
+        float arm = (1.0 - smoothstep(0.0, 0.45 + along * 0.07, abs(ax - 0.8 - along * 0.33))) * smoothstep(0.0, 1.6, along) * (1.0 - smoothstep(6.0, 16.0, along));
+        float mid = (1.0 - smoothstep(0.2, 0.9 + along * 0.06, ax)) * smoothstep(0.6, 2.2, along) * (1.0 - smoothstep(3.0, 11.0, along));
+        wk += (wash * 0.45 + (arm + mid * 0.8) * k.w) * k.z * (0.55 + 0.6 * nA.r);
+      }
+    }
+    for (int i = 0; i < 4; i++) {
+      vec4 r = uRip[i];
+      if (r.w > 0.001) {
+        vec2 dd = w - r.xy; float l = length(dd);
+        float ring = exp(-pow((l - r.z * 5.5) * 1.5, 2.0)) * r.w;
+        ring += exp(-pow((l - r.z * 3.0) * 2.2, 2.0)) * r.w * 0.6;
+        wk += ring * 0.8; grad += dd / max(l, 0.05) * ring * 0.9;
+      }
+    }
+    if (uRain > 0.01) {
+      vec2 rc = w * 0.8; vec2 ri = floor(rc);
+      float rh = wHash(ri), rt = fract(uTime * (0.8 + rh) + rh * 9.0);
+      vec2 rf = fract(rc) - 0.5 - (vec2(wHash(ri + 3.1), wHash(ri + 7.7)) - 0.5) * 0.5;
+      float rl = length(rf);
+      float rr = exp(-pow((rl - rt * 0.42) * 20.0, 2.0)) * (1.0 - rt) * uRain * step(rh, uRain);
+      grad += rf / max(rl, 0.02) * rr * 0.7; c += rr * 0.16 * thin;
+    }
+    wk = clamp(wk, 0.0, 1.0) * thin;
+    c = mix(c, foamC, wk); alpha = max(alpha, wk * 0.9); rough = mix(rough, 0.6, wk);
+  }
   wAlb = c; wA = clamp(alpha * edgeA, 0.0, 1.0); wRgh = clamp(rough, 0.03, 1.0); wEmi = emi;
   wBmp = vec3(-grad.x, 0.0, grad.y) * mix(0.55, 0.15, foam);
   emi += mix(deep, shallow, 0.65) * q2.y * (0.55 + 0.6 * nA.r) * (1.0 - foam * 0.5);
@@ -445,8 +493,9 @@ function patch(material, key, vertHead, vertBody, fragHead, fragSteps, uniforms)
     fs = fs.replace('#include <common>', '#include <common>\nuniform float uDim;')
       .replace('#include <lights_physical_fragment>', 'diffuseColor.rgb *= uDim; totalEmissiveRadiance *= uDim * uDim;\n#include <lights_physical_fragment>');
     shader.fragmentShader = fs;
+    glowPatch(shader);                      // v5.4: shots, engines and fires light the ground
   };
-  material.customProgramCacheKey = () => key + '-d';
+  material.customProgramCacheKey = () => key + '-d-' + glowKey();
 }
 
 export function createTerrain({ scene, tier, tex }) {
@@ -468,6 +517,8 @@ export function createTerrain({ scene, tier, tex }) {
     uCloud: { value: new THREE.Vector3(0.4, 0, 0) },
     uWCol: { value: new Float32Array(18) }, uWPar: { value: new Float32Array(24) }, uTech: { value: new Float32Array(8) },
     uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uSkyC: { value: new THREE.Color(0.5, 0.7, 1) },
+    // v5.4 water: xy = world x, world z; wakes z = strength, w = under way (0 at anchor); rings z = age, w = strength
+    uWake: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uRip: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uRain: { value: 0 },
   };
 
   const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });

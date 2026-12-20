@@ -1,7 +1,8 @@
 // Talonfall 2026 graphics: small modelling kit shared by the unit and landmark builders.
 // A Kit collects primitives and merges everything that shares a material into one mesh, so a detailed model
 // still costs only a handful of draw calls. Finished models are cached as templates and cloned per instance.
-import * as THREE from '../../vendor/three.module.min.js?v=19';
+import * as THREE from '../../vendor/three.module.min.js?v=20';
+import { glowPatch, glowKey } from './glow.js?v=20';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const std = (color, roughness, metalness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -59,8 +60,9 @@ function detailed(mat, scale = 2.3, strength = 1) {
           dRough = ((tone - 0.5) * 0.26 + seam * 0.25 + hatch * 0.2) * fade;
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + dRough, 0.05, 1.0);');
+    glowPatch(sh);
   };
-  mat.customProgramCacheKey = () => `tf-detail-${scale}-${strength}`;
+  mat.customProgramCacheKey = () => `tf-detail-${scale}-${strength}-${glowKey()}`;
   return mat;
 }
 for (const n of ['graphite', 'plate', 'ochre', 'olive', 'rustRed', 'copper', 'bone', 'steel', 'steelDark', 'fuelRed', 'hazard']) detailed(MAT[n]);

@@ -1,8 +1,8 @@
 // Demo flights own their simulation. No loadout, replay, checkpoint or score writer.
-import { REGIONS, BOSS_DEFS } from './config.js?v=19';
-import { STAGE } from './ground.js?v=19';
-import { createHorizon, FINISH } from './horizon.js?v=19';
-import { createRun, LIMIT } from './arcade.js?v=19';
+import { REGIONS, BOSS_DEFS } from './config.js?v=20';
+import { STAGE } from './ground.js?v=20';
+import { createHorizon, FINISH } from './horizon.js?v=20';
+import { createRun, LIMIT } from './arcade.js?v=20';
 
 export const stops = [];
 function flight(group, route, mode, branch, wing, places) {

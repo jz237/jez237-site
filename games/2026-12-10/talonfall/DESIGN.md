@@ -672,3 +672,59 @@ score or balance value changed, and the simulation is untouched.
 Not done here: the hard-wired second keys (Z, X, C, V, L, Shift, Ctrl) still cannot be re-bound, and the world
 leaderboard still trusts the score the browser sends. Checking a recorded replay on the score Worker would close
 that, but it is a change to the Worker, not to this game.
+
+---
+
+## v5.4.0: realism and eye candy (2026-12-20)
+
+Owner request: "more realism and eye candy suggestions", then, of the four passes suggested, "do all and publish".
+The simulation's rules, scores and balance are untouched; two kill events gained fields for the renderer
+(`ground_kill`: `id`, `surf`; `air_kill`: `id`).
+
+### Lighting
+- **Things that glow light the scene** (`gfx/glow.js`). A fixed list of point lights in view space (14 on the desktop
+  tier, 6 on phones) is added to every material that takes part (ground, fluid, lattice, scenery, machines, the
+  craft) by the same few lines, with a diffuse term and a glint on anything wet or polished. `collectGlow()` in
+  `render.js` fills it each frame: kill flashes, the craft's engine wash and newest gun burst, enemy shots (spread
+  over the list when there are more shots than lights), missiles, pick-ups, salvage, enemy engines.
+  Three limits keep shots readable: a pale surface takes little added light (`gPale`), the sum is capped, and the
+  whole list is scaled by the region's own exposure (`glowGain`), so chrome and snow regions take about a third of
+  what a dark deck takes. Without them several kills at once whited out the chrome hall and its readability check failed.
+- **Ambient occlusion from depth** (`gfx/post.js`, desktop tier). The scene target now keeps its depth as a texture.
+  A half-resolution pass compares each pixel with pairs of opposite neighbours at two radii: a crease darkens, a
+  slope cancels out, and a neighbour far nearer or farther is ignored, so a craft over the deck casts no halo.
+  Nothing bright is darkened. The other modes (Vesper Run, Ocean to Orbit) get this too, through `post.plain()`.
+- **Light in the air** (`render.js`): shafts through a hall roof and into a cavern (kept off the middle of the
+  playfield), and the beam of the headlamp wherever there is no sky.
+- **Lens** (`gfx/post.js`): depth of field in photo mode and cutscenes, a sun flare when the sun is in the frame (side,
+  chase and cockpit views), streaks off lamps, heat shimmer on whatever is glowing hot (it masks itself: lava, fires,
+  engine plumes), and rain on the lens in the storm regions. All are uniforms at zero by default.
+
+### Destruction (`render.js`)
+- A machine that is shot down does not vanish. Its own hull is burnt black (`charHull`) and becomes a wreck: on the
+  deck it slumps and smoulders until it scrolls away; on fluid it rolls over and sinks, leaving foam and rings; in
+  the air it tumbles down trailing smoke and hits the ground (or falls away through the cloud). At most 16 (7 on
+  phones).
+- Armoured machines, the larger aircraft and boss parts smoke and then burn as they are worn down.
+- A destroyed boss part stays in place, burnt out and slumped. A beaten boss lists and settles while it blows apart.
+
+### Water and weather
+- `gfx/terrain.js` fluid shader: a wake behind every boat under way and wash round every hull (`uWake`), rings where
+  bombs, wrecks and falling machines go in (`uRip`), rain rings (`uRain`); the bed of a canal or pool carries
+  caustics.
+- `gfx/sky.js`: lightning is now a visible forked bolt, and the strike lights the ground.
+
+### Life
+- Aircraft roll into their turns and nose down in a dive, eased. Turrets and deck guns kick back and flash when they
+  fire. Service carts with head and tail lamps run along the seams between deck blocks; steam rises from the deck.
+
+### Not done from the suggestion list
+Per-object motion blur; distant megastructures on the horizon; missile hatches that open; mirror reflections of
+ships in the fluid (only lights are reflected); the phone tier has no depth, so no occlusion, depth of field or
+flare there. Vesper Run and Ocean to Orbit received the occlusion pass only.
+
+### Checks
+Every check script passes, including readability in all 15 regions and 45 stages and the browser checks of every
+mode. Frame time on the development PC stayed at 16.7 ms median (desktop and phone emulation). Hulls for boats and
+airships are now built during loading, and the new materials are compiled in the warm-up frames. Cache tags are
+`?v=20`. Not checked on a real phone or a mid-range GPU.

@@ -1,10 +1,11 @@
-import * as T from '../../vendor/three.module.min.js?v=19';
-import { buildHeroCraft } from './craft.js?v=19';
-import { buildAirModelV2 } from './units.js?v=19';
-import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=19';
-import { basis, createHorizonWorld, relayTower } from './horizonWorld.js?v=19';
-import { createCourse, frame as legacyFrame } from './vesper.js?v=19';
-import { CITADEL, WINGS, clamp } from '../arcade.js?v=19';
+import * as T from '../../vendor/three.module.min.js?v=20';
+import { buildHeroCraft } from './craft.js?v=20';
+import { glowBegin, glowEnd } from './glow.js?v=20';
+import { buildAirModelV2 } from './units.js?v=20';
+import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=20';
+import { basis, createHorizonWorld, relayTower } from './horizonWorld.js?v=20';
+import { createCourse, frame as legacyFrame } from './vesper.js?v=20';
+import { CITADEL, WINGS, clamp } from '../arcade.js?v=20';
 
 const {cos,sin,PI}=Math, V=T.Vector3, ease=t=>t*t*(3-2*t), mix=T.MathUtils.lerp;
 const glow=lamp(0xff9926,3.4),red=lamp(0xff2037,3),blue=lamp(0x47dfff,4);
@@ -333,6 +334,7 @@ export function createArcadeScene(host,audio,horizon=false){
     P.uHurt.value=a.hit;P.uHaze.value=0;P.uVig.value=.48;P.uTilt.value=0;P.uCA.value=a.thrust*.003;
     P.uFlash.value.w=a.flash*(opts.reducedFlash?.06:.35);P.uShotDensity.value=0;
     for(const u of P.uShock.value)u.set(0,0,0,0);
+    glowBegin(cam.matrixWorldInverse);glowEnd();post.plain(cam,0.7);   // v5.4: no stray lights from the campaign; creases darken here too
     renderer.setRenderTarget(post.target);renderer.clear();renderer.render(scene,cam);post.render();
     return (x,y,s)=>frame(s,a.branch).point(x*away,y).project(cam);
   }

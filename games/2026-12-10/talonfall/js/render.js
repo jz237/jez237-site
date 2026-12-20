@@ -1,19 +1,20 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=19';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=19';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel } from './gfx/units.js?v=19';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=19';
-import { buildBossModelV2 } from './gfx/bosses.js?v=19';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=19';
-import { LOOKS } from './gfx/looks.js?v=19';
-import { createTerrain } from './gfx/terrain.js?v=19';
-import { createFX } from './gfx/fx.js?v=19';
-import { createSky } from './gfx/sky.js?v=19';
-import { createPost } from './gfx/post.js?v=19';
-import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=19';
+import * as THREE from '../vendor/three.module.min.js?v=20';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=20';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel, GROUND_TYPES_V2 } from './gfx/units.js?v=20';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=20';
+import { buildBossModelV2 } from './gfx/bosses.js?v=20';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=20';
+import { LOOKS } from './gfx/looks.js?v=20';
+import { createTerrain } from './gfx/terrain.js?v=20';
+import { createFX } from './gfx/fx.js?v=20';
+import { createSky } from './gfx/sky.js?v=20';
+import { createPost } from './gfx/post.js?v=20';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=20';
 
-import { createFlight } from './gfx/flight.js?v=19';
+import { createFlight } from './gfx/flight.js?v=20';
+import { setGlowCount, glowBegin, glowAdd, glowEnd } from './gfx/glow.js?v=20';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -24,6 +25,7 @@ export function createRenderer(canvas, opts = {}) {
   const qualityTier = opts.qualityTier || (isPhone ? 'mobile' : 'high');
   const HI = qualityTier === 'high';
 
+  setGlowCount(HI ? 14 : 6);            // v5.4: how many glowing things can light the scene at once
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
@@ -171,7 +173,7 @@ export function createRenderer(canvas, opts = {}) {
   const droneMeshes = [[buildDroneModel(0), buildDroneModel(0)], [buildDroneModel(1), buildDroneModel(1)]];
   for (const pair of droneMeshes) for (const d of pair) { d.visible = false; d.scale.setScalar(1.25); action.add(d); }
   const deckY = [0, 0];            // smoothed deck height under each player (the prowler rides it)
-  let bossMesh = null, bossMeshId = null;
+  let bossMesh = null, bossMeshId = null, bossSink = 0;
 
   // ---- instanced projectiles ----
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
@@ -196,10 +198,12 @@ export function createRenderer(canvas, opts = {}) {
   const shotMat = (order) => new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false });
   const sHaloMat = shotMat(), sMidMat = shotMat(), sCoreMat = shotMat();
   const sHalo = inst(shotGeo, sHaloMat, 320, 100), sMid = inst(shotGeo, sMidMat, 320, 101), sCore = inst(shotGeo, sCoreMat, 320, 102);
+  const shotGlow = new THREE.Color();
   function applyShotTheme() {
     sHaloMat.color.setHex(shotTheme.halo);
     // only mildly over-bright: a hotter colour bleaches toward white and loses the reserved hue
     sMidMat.color.setHex(shotTheme.mid).multiplyScalar(1.25);
+    shotGlow.setHex(shotTheme.mid);
     sCoreMat.color.setHex(shotTheme.core).multiplyScalar(1.9);
   }
   applyShotTheme();
@@ -423,6 +427,233 @@ export function createRenderer(canvas, opts = {}) {
     P.uGrain.value = 0.018 * cine; P.uCA.value = 0.0015 * cine; P.uTilt.value = 0.5 * cine;
     P.uHaze.value = L.haze * (0.4 + 0.6 * cine);
     P.uTime.value = visual.time;
+    // v5.4 lens: occlusion in creases, heat shimmer on whatever glows hot, streaks off lamps, rain on the glass,
+    // depth of field when the camera is not the playing camera, and the sun's flare when it is in the frame
+    // regions graded down because their surfaces are pale and bright (exposure well under 1) take little added light
+    glowGain = clamp(lerp(LA.exposure, LB.exposure, t) * 0.72, 0.28, 1);
+    const still = visual.photoMode || !!visual.cutsceneCam;
+    P.uAO.value = post.hasDepth ? 0.85 : 0;
+    P.uHeat.value = (0.45 + 0.55 * lerp(LA.lava || 0, LB.lava || 0, t)) * (0.5 + 0.5 * cine);
+    P.uStreak.value = cine * (0.55 + 0.45 * enc);
+    P.uRainLens.value = L.rain * cine * (visual.reducedFlash ? 0.4 : 0.8) * (still ? 0 : 1);
+    if (still) {
+      const c = visual.cutsceneCam;
+      const focus = c ? Math.hypot(c.x - c.lx, c.y - c.ly, c.z - c.lz) : camera.position.distanceTo(playerMeshes[0].position);
+      P.uDof.value.set(focus, Math.max(14, focus * 0.9), 0.9);
+    } else P.uDof.value.z = 0;
+    _g.copy(env.sunDir).multiplyScalar(600).add(camera.position).project(camera);
+    const sunOn = post.hasDepth && _g.z < 1 && Math.abs(_g.x) < 1.15 && Math.abs(_g.y) < 1.15 ? (1 - enc) * (1 - L.eclipse) * clamp(1.6 - Math.max(Math.abs(_g.x), Math.abs(_g.y)) * 1.4, 0, 1) : 0;
+    P.uSun.value.set(_g.x * 0.5 + 0.5, _g.y * 0.5 + 0.5, 0, sunOn * (0.5 + 0.5 * cine));
+    P.uSunCol.value.set(env.sunCol.r, env.sunCol.g, env.sunCol.b);
+  }
+
+  // ---- v5.4 destruction: a machine that is shot down does not vanish. Its own hull is burnt black and becomes a
+  // wreck: on the deck it slumps and smoulders until it scrolls away, on fluid it rolls over and sinks, in the air it
+  // tumbles down trailing smoke and hits the ground (or falls away through the cloud). ----
+  const killed = new Map();                // id -> what it stood on, from this frame's kill events
+  const wrecks = [];
+  const charMat = new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 0.95, metalness: 0.25 });
+  const emberMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.7, 0.1), fog: false });
+  for (const wm of [charMat, emberMat]) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), wm); d.position.set(0, -400, 0); d.frustumCulled = false; scene.add(d); }
+  function charHull(root, embers = 0.3) {
+    root.traverse((o) => {
+      if (o.name === 'fieldDome' || o.name === 'coreShield' || o === root.userData.float || o === root.userData.crest) { o.visible = false; return; }
+      if (!o.isMesh) return;
+      if (o.material && o.material.transparent) { o.visible = false; return; }        // jets, fields, glass glow
+      o.material = o.material && o.material.isMeshBasicMaterial && Math.random() < embers ? emberMat : charMat;
+      o.castShadow = true;
+    });
+  }
+  function pruneToWrecks(map, live, state, layer) {
+    for (const [id, m] of map) {
+      if (live.has(id)) continue;
+      map.delete(id);
+      const how = killed.get(id);
+      if (!how || wrecks.length >= (HI ? 16 : 7) || !m.visible) { action.remove(m); continue; }
+      charHull(m);
+      wrecks.push({ m, wz: state.worldZ - m.position.z, how: layer === 'air' ? 'fall' : how === 'water' ? 'sink' : how === 'air' ? 'fall' : 'rest',
+        t: 0, vy: layer === 'air' ? 1.5 : 0, spin: (Math.random() - 0.5) * 3, tilt: (Math.random() - 0.5) * 0.5, landed: false });
+      if (layer !== 'air' && how === 'land') { m.scale.y *= 0.7; m.rotation.x = (Math.random() - 0.5) * 0.24; m.rotation.z = (Math.random() - 0.5) * 0.24; }
+    }
+    killed.clear();
+  }
+  function updateWrecks(state, dt) {
+    for (let i = wrecks.length - 1; i >= 0; i--) {
+      const w = wrecks[i], m = w.m;
+      w.t += dt;
+      const sz = state.worldZ - w.wz;
+      m.position.z = sz;
+      const g = terrain.groundAt(m.position.x, sz), floor = g.zt === 4 ? g.h : Math.max(g.h, g.w);
+      let gone = sz > PLAYFIELD.Z_BOTTOM + 10 || sz < PLAYFIELD.Z_TOP - 40 || w.t > 40;
+      if (w.how === 'fall' && !w.landed) {
+        w.vy -= 26 * dt; m.position.y += w.vy * dt;
+        m.rotation.x += w.spin * dt; m.rotation.z += w.spin * 0.7 * dt;
+        if (dt > 0.002 && frameN % 2 === 0) { fx.trailSmoke(m.position.x, m.position.y + 0.4, sz, 0.8, 0.16); if (frameN % 4 === 0) fx.exhaust(m.position.x, m.position.y, sz, [3.2, 1.4, 0.3, 0.9], [1.4, 0.2, 0, 0], 0.9); }
+        if (m.position.y <= floor + 0.3) {
+          if (g.zt === 4 && g.h < g.w - 6 && m.position.y > g.h + 1) { /* above the clouds: keep falling to the ground far below */ }
+          else {
+            w.landed = true; m.position.y = floor + 0.25; m.rotation.x = w.tilt; m.rotation.z = -w.tilt; m.scale.y *= 0.6;
+            if (g.h < g.w - 0.3 && g.zt !== 4) { w.how = 'sink'; w.t = 0; fx.waterBurst(m.position.x, g.w, sz, 1.0); ripple(m.position.x, sz, 1); }
+            else { w.how = 'rest'; fx.groundBurst(m.position.x, floor, sz, 0.7, true); fx.scorch(m.position.x, sz, 1.5); flash(m.position.x, floor + 1.5, sz, [1.3, 0.7, 0.25], 10, 0.45); visual.shakeMag = Math.max(visual.shakeMag, 0.3); }
+          }
+        }
+        if (m.position.y < -70) gone = true;
+      } else if (w.how === 'sink') {
+        // rolls over and goes down by the stern, leaving foam
+        const u = Math.min(1, w.t / 5);
+        m.position.y = g.w - 0.3 - u * u * 3.2; m.rotation.z = w.tilt * 0.4 + u * 0.9 * Math.sign(w.tilt || 1); m.rotation.x = -u * 0.5;
+        if (dt > 0.002 && frameN % 5 === 0 && u < 0.9) fx.vapour(m.position.x + (Math.random() - 0.5) * 2.4, g.w + 0.1, sz + (Math.random() - 0.5) * 2.4);
+        if (frameN % 40 === 0 && u < 0.8) ripple(m.position.x, sz, 0.5);
+        if (u >= 1) gone = true;
+      } else {
+        m.position.y = floor + (w.landed ? 0.25 : 0);
+        if (dt > 0.002 && w.t < 14 && (frameN + i) % 4 === 0) fx.trailSmoke(m.position.x + (Math.random() - 0.5), m.position.y + 1.2, sz + (Math.random() - 0.5), 0.9, 0.14);
+        if (dt > 0.002 && w.t < 7 && (frameN + i) % 5 === 0) fx.exhaust(m.position.x + (Math.random() - 0.5) * 1.2, m.position.y + 0.9, sz, [3.0, 1.3, 0.25, 0.9], [1.2, 0.2, 0, 0], 0.9);
+      }
+      if (gone) { action.remove(m); wrecks.splice(i, 1); }
+    }
+  }
+  // rings on the fluid where something went in
+  const rips = [];
+  function ripple(x, sz, strength) { if (rips.length >= 4) rips.shift(); rips.push({ x, wz: curWorldZ - sz, t: 0, s: strength }); }
+  function updateRipples(dt) {
+    const U4 = terrain.U.uRip.value;
+    for (let i = rips.length - 1; i >= 0; i--) { rips[i].t += dt; if (rips[i].t > 2.4) rips.splice(i, 1); }
+    for (let i = 0; i < 4; i++) { const r = rips[i]; if (r) U4[i].set(r.x, r.wz, r.t, r.s * (1 - r.t / 2.4)); else U4[i].set(0, 0, 0, 0); }
+  }
+
+  // ---- v5.4 life: service carts running along the seams between deck blocks, and steam from the deck ----
+  const CARTS = HI ? 18 : 8, LANES = [-21.5, -12, -2.5, 7, 16.5];
+  const cartBody = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.34, 1.15), new THREE.MeshStandardMaterial({ color: 0x3a4148, roughness: 0.5, metalness: 0.6 }), CARTS);
+  const cartLamp = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.1, 0.08), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 2.6, 1.6), fog: false }), CARTS * 2);
+  for (const im of [cartBody, cartLamp]) { im.frustumCulled = false; im.castShadow = false; action.add(im); }
+  const carts = [];
+  for (let i = 0; i < CARTS; i++) carts.push({ lane: LANES[i % LANES.length] + (i % 2 ? 0.5 : -0.5), base: i * 37.3, v: (i % 2 ? 1 : -1) * (3.5 + (i * 7 % 5)) });
+  const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
+  function updateTraffic(state) {
+    for (let i = 0; i < CARTS; i++) {
+      const c = carts[i];
+      let sz = state.worldZ - (c.base + c.v * visual.time);
+      sz = ((sz + 70) % 140 + 140) % 140 - 70;
+      const g = terrain.groundAt(c.lane, sz);
+      const ok = (g.zt === 0 || g.zt === 3 || g.zk < 0.02) && g.h > g.w + 0.25 && g.h < g.w + 2.2 && g.h - g.floor < 0.2;
+      if (!ok) { cartBody.setMatrixAt(i, HIDE); cartLamp.setMatrixAt(i * 2, HIDE); cartLamp.setMatrixAt(i * 2 + 1, HIDE); continue; }
+      const dir = c.v > 0 ? -1 : 1;            // which way it faces down the screen
+      _p.set(c.lane, g.h + 0.19, sz); cartBody.setMatrixAt(i, _m.compose(_p, _q.identity(), _s.setScalar(1)));
+      _p.set(c.lane, g.h + 0.24, sz + dir * 0.6); cartLamp.setMatrixAt(i * 2, _m.compose(_p, _q, _s.setScalar(1)));
+      _p.set(c.lane, g.h + 0.24, sz - dir * 0.6); cartLamp.setMatrixAt(i * 2 + 1, _m.compose(_p, _q, _s.set(0.8, 0.8, 0.5)));
+    }
+    cartBody.instanceMatrix.needsUpdate = true; cartLamp.instanceMatrix.needsUpdate = true;
+  }
+  let steamT = 0;
+  function updateSteam(state, dt) {
+    steamT -= dt;
+    if (steamT > 0 || dt < 0.002) return;
+    steamT = HI ? 0.45 : 0.9;
+    const x = (Math.random() * 2 - 1) * 26, sz = -28 + Math.random() * 50, g = terrain.groundAt(x, sz);
+    if (g.zt === 4 || g.h < g.w + 0.2) return;                  // not over the sky or over fluid
+    const y = Math.max(g.h, g.w);
+    for (let k = 0; k < 2; k++) fx.trailSmoke(x + (Math.random() - 0.5) * 0.3, y + 0.3 + k * 0.4, sz, 0.3 + k * 0.15, 0.85);
+  }
+
+  // ---- v5.4 light you can see in the air: shafts falling through a hall roof and through a cavern, and the beam of
+  // the craft's headlamp wherever there is no sky ----
+  const shaftMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(1, 0.9, 0.7) }, uTime: fx.shared.uTime, uK: { value: 0 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform vec3 uColor; uniform float uTime; uniform float uK; varying vec2 vUv; varying vec3 vW;
+      void main(){
+        float side = 1.0 - abs(vUv.x - 0.5) * 2.0;
+        float dust = 0.75 + 0.25 * sin(vW.y * 1.7 + uTime * 0.8 + vW.x * 0.6) * sin(vW.y * 0.6 - uTime * 0.5);
+        float a = side * side * smoothstep(0.0, 0.25, vUv.y) * (0.35 + 0.65 * vUv.y) * dust * uK;
+        gl_FragColor = vec4(uColor * a, 1.0);
+      }`,
+  });
+  const shaftGeo = new THREE.PlaneGeometry(5.5, 30); shaftGeo.translate(0, 15, 0);
+  const shafts = [];
+  let warming = false;                     // true while the first frames are drawn, so every v5.4 material compiles before play
+  for (let i = 0; i < 12; i++) {
+    const g = new THREE.Group();
+    const a = new THREE.Mesh(shaftGeo, shaftMat), b = new THREE.Mesh(shaftGeo, shaftMat); b.rotation.y = Math.PI / 2;
+    a.renderOrder = b.renderOrder = 58; a.frustumCulled = b.frustumCulled = false;
+    g.add(a); g.add(b); g.rotation.z = 0.1; g.visible = false; action.add(g); shafts.push(g);
+  }
+  const beamMat = new THREE.ShaderMaterial({
+    uniforms: { uK: { value: 0 }, uTime: fx.shared.uTime },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform float uK; uniform float uTime; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){ float rim = abs(dot(normalize(vN), vV)); float a = pow(vUv.y, 1.5) * smoothstep(0.0, 0.2, vUv.y) * (0.2 + 0.8 * rim * rim) * uK; gl_FragColor = vec4(vec3(1.0, 0.94, 0.8) * a, 1.0); }`,
+  });
+  const beamGeo = new THREE.ConeGeometry(4.6, 17, 20, 1, true); beamGeo.translate(0, -8.5, 0); beamGeo.rotateX(Math.PI / 2 - 0.36);   // apex at the lamp, opening forward and down
+  const beam = new THREE.Mesh(beamGeo, beamMat); beam.renderOrder = 59; beam.frustumCulled = false; beam.visible = false; action.add(beam);
+  function updateShafts(state) {
+    const enc = stage.hall + stage.cave;
+    let n = 0;
+    if (enc > 0.02) {
+      // (kept off the middle of the playfield and dimmer where the lamps are near white, so shots stay readable)
+      shaftMat.uniforms.uColor.value.copy(_lampC).multiplyScalar(1 / Math.max(1, _lampC.r, _lampC.g, _lampC.b));
+      shaftMat.uniforms.uK.value = 0.17 * stage.hall + 0.28 * stage.cave;
+      const step = stage.hall >= stage.cave ? 16 : 23, i0 = Math.ceil((state.worldZ - 26) / step), i1 = Math.floor((state.worldZ + 34) / step);
+      for (let i = i0; i <= i1 && n < shafts.length; i++) {
+        const sz = state.worldZ - i * step;
+        const xs = step === 16 ? [-14.5, 14.5] : [(((i * 37) % 23) + 23) % 23 - 11];
+        for (const x of xs) {
+          if (n >= shafts.length) break;
+          const g = terrain.groundAt(x, sz);
+          if (g.zk < 0.9 || (g.zt !== 3 && g.zt !== 2)) continue;
+          const s = shafts[n++]; s.visible = true; s.position.set(x - 1.5, Math.max(g.h, g.w), sz);
+        }
+      }
+    }
+    for (let i = n; i < shafts.length; i++) shafts[i].visible = warming && i === 0;
+    const p = state.players[0], k = p && p.alive ? stage.enc : 0;
+    beam.visible = (k > 0.02 && flight.eye < 0.5) || warming;
+    if (beam.visible) { beamMat.uniforms.uK.value = 0.16 * k; beam.position.copy(playerMeshes[0].position); beam.position.z -= 0.8; }
+  }
+
+  // ---- v5.4: things that glow light the scene (gfx/glow.js) ----
+  const flashes = [];                      // short-lived lights from kills and impacts: { x, y, wz, c, r, t, ttl }
+  function flash(x, y, sz, c, reach, ttl = 0.5) {
+    if (flashes.length > 10) flashes.shift();
+    flashes.push({ x, y, wz: curWorldZ - sz, c, r: reach, t: ttl, ttl });
+  }
+  let curWorldZ = 0, glowGain = 1;
+  const _gm = new THREE.Matrix4();
+  function collectGlow(state, dt) {
+    _gm.multiplyMatrices(camera.matrixWorldInverse, action.matrixWorld);
+    glowBegin(_gm, glowGain);
+    const k = visual.reducedFlash ? 0.55 : 1;
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f = flashes[i];
+      f.t -= dt;
+      if (f.t <= 0) { flashes.splice(i, 1); continue; }
+      const a = (f.t / f.ttl) * k;
+      glowAdd(f.x, f.y, state.worldZ - f.wz, f.c[0] * a, f.c[1] * a, f.c[2] * a, f.r);
+    }
+    const p = state.players[0];
+    if (p && p.alive) {
+      const pm = playerMeshes[0].position, od = state.overdriveTimer > 0;
+      const near = 1 - flight.eye;                                          // in the cockpit these would sit on the lens
+      glowAdd(pm.x, pm.y - 0.8, pm.z + 1.3, (od ? 0.5 : 1.5) * near, (od ? 1.5 : 0.85) * near, (od ? 2.0 : 0.3) * near, od ? 12 : 9);         // engine wash on the deck
+      const nb = state.playerBullets.length;
+      if (nb) { const b = state.playerBullets[nb - 1]; glowAdd(b.x, CY, b.z, 1.3, 1.1, 0.5, 8.5); }                // the newest burst leaving the guns
+      if (nb > 6) { const b = state.playerBullets[nb >> 1]; glowAdd(b.x, CY, b.z, 1.1, 0.95, 0.45, 8.5); }
+    }
+    // enemy shots: spread the list over them when there are more shots than lights
+    const shots = state.enemyShots, room = HI ? 7 : 3, step = Math.max(1, Math.ceil(shots.length / room));
+    for (let i = (frameN % step); i < shots.length; i += step) {
+      const s = shots[i];
+      if (s.z < -30 || s.z > 26) continue;
+      if (s.kind === 'missile') glowAdd(s.x, shotHeight(s, p), s.z, 2.0 * k, 1.0 * k, 0.3 * k, 10);
+      else glowAdd(s.x, shotHeight(s, p), s.z, shotGlow.r * 1.9 * k, shotGlow.g * 1.9 * k + 0.05, shotGlow.b * 1.9 * k, 10.5);
+    }
+    for (const m of state.playerMissiles || []) glowAdd(m.x, m.plane === 'ground' ? deckY[m.owner || 0] + 1.3 : CY, m.z, 1.8, 1.0, 0.3, 9);
+    for (const pk of state.pickups) glowAdd(pk.x, CY, pk.z, 0.5, 1.3, 0.8, 8.5);
+    for (const sv of state.salvage || []) glowAdd(sv.x, groundY(sv.x, sv.z) + 1.2, sv.z, 0.25, 1.4, 0.6, 6);
+    for (const e of state.airEnemies) glowAdd(e.x, CY - 0.3, e.z - 1.2, 1.2, 0.6, 0.15, 8);                         // their engines, while there is room
+    glowEnd();
   }
   let lastWorldZ = 0;
 
@@ -432,14 +663,16 @@ export function createRenderer(canvas, opts = {}) {
     for (const ev of events) {
       switch (ev.type) {
         case 'air_kill': {
+          if (ev.id !== undefined) killed.set(ev.id, 'air');
           fx.airBurst(ev.x, CY, ev.z, AIR_SIZE[ev.kind] || 1);
+          flash(ev.x, CY, ev.z, [1.3, 0.8, 0.3], 11, 0.4);
           visual.shakeMag = Math.max(visual.shakeMag, 0.28); break;
         }
-        case 'ground_kill': fx.groundBurst(ev.x, groundY(ev.x, ev.z), ev.z, 1.25, true); visual.shakeMag = Math.max(visual.shakeMag, 0.5); visual.flashMag = Math.max(visual.flashMag, 0.2); break;
+        case 'ground_kill': if (ev.id !== undefined) killed.set(ev.id, ev.surf || 'land'); if (ev.surf === 'water') ripple(ev.x, ev.z, 1); flash(ev.x, groundY(ev.x, ev.z) + 2, ev.z, [1.6, 0.8, 0.25], 12, 0.6); fx.groundBurst(ev.x, groundY(ev.x, ev.z), ev.z, 1.25, true); visual.shakeMag = Math.max(visual.shakeMag, 0.5); visual.flashMag = Math.max(visual.flashMag, 0.2); break;
         case 'bomb_impact': {
           const g = terrain.groundAt(ev.x, ev.z);
           if (g.zt === 4 && g.h < g.w - 3) fx.airBurst(ev.x, g.w + 0.5, ev.z, ev.hit ? 0.9 : 0.5);       // nothing but air down there
-          else if (g.h < g.w - 0.05) fx.waterBurst(ev.x, g.w, ev.z, 1.1);
+          else if (g.h < g.w - 0.05) { fx.waterBurst(ev.x, g.w, ev.z, 1.1); ripple(ev.x, ev.z, 0.8); }
           else fx.groundBurst(ev.x, g.h, ev.z, ev.hit ? 0.6 : 0.8, false);
           visual.shakeMag = Math.max(visual.shakeMag, ev.hit ? 0.3 : 0.2); break;
         }
@@ -447,7 +680,7 @@ export function createRenderer(canvas, opts = {}) {
         case 'boss_part_destroyed':
         case 'boss_explosion_burst': fx.megaBurst(ev.x, 3, ev.z, ev.isCore ? 2.6 : 1.5); visual.shakeMag = Math.max(visual.shakeMag, ev.isCore ? 1.2 : 0.7); visual.flashMag = Math.max(visual.flashMag, ev.isCore ? 0.7 : 0.35); break;
         case 'boss_part_hit': fx.hitSpark(ev.x, 3.6, ev.z); break;
-        case 'boss_defeated': visual.flashMag = 0.9; visual.shakeMag = 1.4; break;
+        case 'boss_defeated': visual.flashMag = 0.9; visual.shakeMag = 1.4; flash(state.boss ? state.boss.x : 0, 6, state.boss ? state.boss.z : -8, [1.8, 1.1, 0.5], 30, 1.2); break;
         case 'player_hit': fx.airBurst(ev.x, CY, ev.z, 1.6); visual.shakeMag = Math.max(visual.shakeMag, 1.0); visual.flashMag = Math.max(visual.flashMag, 0.6); visual.hurt = 1; break;
         case 'shield_hit': fx.ringPulse(ev.x, CY, ev.z, [1.0, 2.8, 3.6, 0.9], 9, 0.4); fx.hitSpark(ev.x, CY, ev.z, true); visual.shakeMag = Math.max(visual.shakeMag, 0.45); visual.hurt = Math.max(visual.hurt, 0.5); break;
         case 'shield_deflect':
@@ -599,7 +832,17 @@ export function createRenderer(canvas, opts = {}) {
       }
       if (m.userData.crest) m.userData.crest.rotation.z = visual.time * 1.4;
       m.position.set(e.x, CY, e.z);
-      m.rotation.z = -(e.vx || 0) * 0.035;
+      // v5.4: a machine rolls into its turns and noses down in a dive, eased so it never snaps
+      const rollTo = clamp(-(e.vx || 0) * 0.075, -0.8, 0.8), ease = Math.min(1, (dt > 0.002 ? dt : 0.016) * 7);
+      m.userData.roll = (m.userData.roll || 0) + (rollTo - (m.userData.roll || 0)) * ease;
+      m.rotation.z = m.userData.roll;
+      m.rotation.x = e.type === 'warden' ? 0 : clamp(((e.vz || 0) - 7) * 0.014, -0.12, 0.32);
+      // ...and shows the damage it has taken: smoke, then fire
+      if (e.maxHp >= 2 && dt > 0.002) {
+        const hurt = 1 - e.hp / e.maxHp;
+        if (hurt > 0.4 && (frameN + e.id) % 3 === 0) fx.trailSmoke(e.x + (Math.random() - 0.5) * 0.8, CY + 0.3, e.z - 0.6, 0.5 + hurt * 0.5, 0.3 - hurt * 0.14);
+        if (hurt > 0.66 && (frameN + e.id) % 2 === 0) { fx.exhaust(e.x + (Math.random() - 0.5) * 0.9, CY + 0.2, e.z - 0.3, [3.2, 1.5, 0.3, 0.9], [1.4, 0.2, 0, 0], 0.8); if (frameN % 12 === 0) fx.sparks(e.x, CY, e.z, 4, 8); }
+      }
       spin(m, dt);
       if (m.userData.petals) {
         const dist = e.shutterOpen ? 1.18 : 0.62;
@@ -616,9 +859,10 @@ export function createRenderer(canvas, opts = {}) {
       if (e.hitFlash > 0 && (frameN & 1)) fx.hitSpark(e.x, CY, e.z);
       if (dt > 0.002 && (frameN + e.id) % 3 === 0) fx.exhaust(e.x, CY, e.z - 1.2, [3.0, 1.5, 0.4, 0.7], [1.0, 0.2, 0.0, 0], 0.6);
     }
-    prune(airMap, liveAir);
+    pruneToWrecks(airMap, liveAir, state, 'air');
 
     const liveGround = new Set();
+    let wakeN = 0;
     const p0 = state.players[0];
     for (const g of state.groundEnemies) {
       liveGround.add(g.id);
@@ -640,11 +884,28 @@ export function createRenderer(canvas, opts = {}) {
       if (m.userData.float) m.userData.float.visible = afloat;
       if (surf === 'water' && g.type !== 'gunboat' && dt > 0.002 && (frameN + g.id) % 9 === 0) fx.vapour(g.x + (Math.random() - 0.5) * 2, t.w + 0.1, g.z + 2.2);
       spin(m, dt);
-      if (m.userData.turretHead && p0) m.userData.turretHead.rotation.y = Math.atan2(p0.x - g.x, p0.z - g.z);
+      if (m.userData.turretHead && p0) {
+        // v5.4: the gun kicks back when it fires
+        const head = m.userData.turretHead, a = Math.atan2(p0.x - g.x, p0.z - g.z);
+        if (head.userData.bx === undefined) { head.userData.bx = head.position.x; head.userData.bz = head.position.z; head.userData.kick = 0; head.userData.cd = g.fireCd; }
+        if (g.fireCd > head.userData.cd + 0.4 && !g.hidden) { head.userData.kick = 1; if (dt > 0.002) fx.muzzle(g.x + Math.sin(a) * 2.2, gy + 1.5, g.z + Math.cos(a) * 2.2); }
+        head.userData.cd = g.fireCd;
+        head.userData.kick = Math.max(0, head.userData.kick - (dt > 0.002 ? dt : 0.016) * 5);
+        head.rotation.y = a;
+        head.position.x = head.userData.bx - Math.sin(a) * 0.3 * head.userData.kick; head.position.z = head.userData.bz - Math.cos(a) * 0.3 * head.userData.kick;
+      }
+      // v5.4: armoured machines smoke, then burn, as they are worn down
+      if (g.maxHp >= 2 && dt > 0.002) {
+        const hurt = 1 - g.hp / g.maxHp;
+        if (hurt > 0.3 && (frameN + g.id) % 3 === 0) fx.trailSmoke(g.x + (Math.random() - 0.5) * g.r, gy + 1.5, g.z + (Math.random() - 0.5) * g.r, 0.8, 0.2);
+        if (hurt > 0.6 && (frameN + g.id) % 3 === 1) fx.exhaust(g.x + (Math.random() - 0.5) * g.r * 0.8, gy + 1.2, g.z, [3.2, 1.5, 0.3, 0.9], [1.4, 0.2, 0, 0], 1.0);
+      }
+      if (surf === 'water' && wakeN < 6) { const wu = terrain.U.uWake.value[wakeN++]; wu.set(g.x, state.worldZ - g.z, 1, g.type === 'gunboat' ? 1 : 0); }
       m.scale.setScalar(g.hitFlash > 0 ? 1.34 : 1.2);
       if (g.type === 'gunboat' && dt > 0.002 && (frameN + g.id) % 4 === 0) fx.vapour(g.x, t.w + 0.1, g.z + 1.6);
     }
-    prune(groundMap, liveGround);
+    pruneToWrecks(groundMap, liveGround, state, 'ground');
+    for (let i = wakeN; i < 6; i++) terrain.U.uWake.value[i].z = 0;
 
     const liveLm = new Set();
     for (const lm of state.landmarks) {
@@ -664,13 +925,25 @@ export function createRenderer(canvas, opts = {}) {
       }
       bossMesh.visible = true;
       const b = state.boss;
-      bossMesh.position.set(b.x, b.act === 4 ? 1.5 : groundY(b.x, b.z), b.z);
+      // v5.4: a beaten boss lists and settles while it blows apart
+      bossSink = b.defeated ? Math.min(3.2, bossSink + (dt > 0.002 ? dt : 0) * 0.9) : 0;
+      bossMesh.position.set(b.x, (b.act === 4 ? 1.5 : groundY(b.x, b.z)) - bossSink * 0.7, b.z);
+      bossMesh.rotation.z = bossSink * 0.045; bossMesh.rotation.x = -bossSink * 0.02;
       spin(bossMesh, dt);
       for (const part of b.parts) {
         const pm = bossMesh.userData.partMeshes.get(part.id);
         if (!pm) continue;
-        pm.visible = part.alive;
+        // v5.4: a destroyed part stays where it was, burnt out and slumped, instead of vanishing
+        if (!part.alive && !pm.userData.wrecked) {
+          pm.userData.wrecked = true; charHull(pm, 0.4);
+          pm.scale.set(1, 0.62, 1); pm.rotation.x = (Math.random() - 0.5) * 0.3; pm.rotation.z = (Math.random() - 0.5) * 0.3; pm.position.y -= 0.2;
+          const sh0 = pm.getObjectByName('coreShield'); if (sh0) sh0.visible = false;
+        }
+        pm.visible = true;
         if (part.alive) {
+          const worn = 1 - part.hp / Math.max(1, part.maxHp || part.hp);
+          if (worn > 0.45 && dt > 0.002 && (frameN + (part.x * 5 | 0)) % 4 === 0) fx.trailSmoke(part.x + (Math.random() - 0.5) * 1.5, 3.4, part.z, 0.9, 0.22);
+          if (worn > 0.75 && dt > 0.002 && frameN % 3 === 0) fx.exhaust(part.x + (Math.random() - 0.5) * 1.2, 3.2, part.z, [3.2, 1.4, 0.3, 0.9], [1.4, 0.2, 0, 0], 1.1);
           pm.position.x = part.x - b.x; pm.position.z = part.z - b.z;
           pm.scale.setScalar(part.hitFlash > 0 ? 1.12 : 1.0);
           if (pm.userData.head && p0) pm.userData.head.rotation.y = Math.atan2(p0.x - part.x, p0.z - part.z);
@@ -866,8 +1139,16 @@ export function createRenderer(canvas, opts = {}) {
       }
     }
     flight.update(state, dt, visual);
+    curWorldZ = state.worldZ;
     handleEvents(state, events);
     syncEntities(state, dt);
+    updateWrecks(state, dt > 0.002 ? Math.min(dt, 0.05) : 0);
+    updateRipples(dt);
+    updateTraffic(state);
+    updateSteam(state, dt);
+    updateShafts(state);
+    terrain.U.uRain.value = L.rain || 0;
+    if (sky.lastStrike.fresh) { sky.lastStrike.fresh = false; flash(sky.lastStrike.x, 5, sky.lastStrike.z, [1.3, 1.5, 2.1], 40, 0.35); fx.groundBurst(sky.lastStrike.x, groundY(sky.lastStrike.x, sky.lastStrike.z), sky.lastStrike.z, 0.5, false); }
     flight.dive(state, playerMeshes[0], dt);
     const hull = playerMeshes[0].position;
     terrain.U.uChase.value.set(hull.x, hull.y, hull.z, flight.chase);
@@ -885,6 +1166,9 @@ export function createRenderer(canvas, opts = {}) {
     }
     camera.updateMatrixWorld(true);
     atmosphere(state, dt);
+    curWorldZ = state.worldZ;
+    collectGlow(state, dt);
+    post.setCamera(camera);
     flight.draw(state);
     fx.end();
 
@@ -910,10 +1194,15 @@ export function createRenderer(canvas, opts = {}) {
   function warmup(dummyState) {
     resize(window.innerWidth || 1280, window.innerHeight || 720);
     if (dummyState) {
+      // v5.4: show the shafts, the headlamp beam and the lightning bolt once so their shaders compile now, and build
+      // the boat and airship hulls now instead of when the first one sails into view
+      warming = true; sky.boltMesh.visible = true;
+      for (const type of GROUND_TYPES_V2) for (const surf of ['water', 'air']) buildGroundModelV2(type, surf);
       render(dummyState, 0.016, []);
       renderer.compile(scene, camera);
       post.compile();
       render(dummyState, 0.016, []);
+      warming = false; sky.boltMesh.visible = false;
     }
   }
 
@@ -924,6 +1213,8 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   function clearEntities() {
+    for (const w of wrecks) action.remove(w.m); wrecks.length = 0; killed.clear(); rips.length = 0;
+    flashes.length = 0; glowBegin(_gm); glowEnd();
     for (const map of [airMap, groundMap, pickupMap, landmarkMap, salvageMap, gateMap]) { for (const m of map.values()) action.remove(m); map.clear(); }
     if (bossMesh) { action.remove(bossMesh); bossMesh = null; bossMeshId = null; }
     flight.reset(); fx.clear(); sky.reset();
