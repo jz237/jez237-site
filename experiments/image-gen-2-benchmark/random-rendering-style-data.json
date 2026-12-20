@@ -2026,5 +2026,30 @@
       "description": "Lensless pinhole photography: long exposure, soft diffraction, broad depth of field, vignetting and light-sensitive silver gelatin grain.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-20-random-image-style-chainmail-the-rainkeeper-s-procession",
+    "title": "Chainmail: The Rainkeeper’s Procession",
+    "tests": "; archive_slot=2026-12-20T04:20; concept=rainkeepers-carry-storm-desert-procession; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork in the physical medium of hand-woven chainmail: a ceremonial procession of rainkeepers carrying a captive storm across an immense ochre desert. The narrative is a ritual transfer: at the left edge small figures lift a suspended dark cloud in a ring-woven cradle, while a winding line of bearers passes it toward distant thirsty terraces on the right. Build the entire scene from individually interlocked metal rings, not painted texture: tight silver links for rain, dark oxidized steel for the cloud, warm copper and brass for dunes and robes, and sparse blue anodized links for falling drops. Show actual linked construction and flexible drape, overlapping sheets and changing ring gauges, subtle scratches, imperfect handmade joins, angled grazing light and dimensional shadows. Broad panoramic composition, asymmetrical sweeping diagonal, extraordinary tactile detail and restrained earthy palette with cool metallic accents. No text, logos, or watermarks.",
+    "image": "images/2026-12-20-random-image-style-chainmail-the-rainkeeper-s-procession.jpg",
+    "thumb": "thumbs/2026-12-20-random-image-style-chainmail-the-rainkeeper-s-procession.webp",
+    "color": "#71523c",
+    "date": "2026-12-20",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "2172x724",
+    "dedup": {
+      "conceptKey": "rainkeepers-carry-storm-desert-procession",
+      "imageSha256": "0b3f719adb76f176244950a2f3eaa488b82793fcb2f99658c7676ed6f2d31167",
+      "imageDHash": "c4c4e1c319230657",
+      "styleFamily": "chainmail-weaving"
+    },
+    "randomRenderingStyle": {
+      "medium": "chainmail-weaving",
+      "description": "Interlocked metal rings woven into flexible sheets, with visible individual links, varying ring sizes, and directional metallic reflections.",
+      "template": ""
+    }
   }
 ]
