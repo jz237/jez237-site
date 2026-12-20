@@ -12,7 +12,7 @@ This is a real-time scene, not a movie player. The 153 directed shots include th
 
 Choose **Start the chase** for sound. Use the scene menu or scrub the timeline to go straight to an action sequence. Press **1–6** for a chapter; the menu also has nine individual scene links.
 
-- **Chase (X)** follows the shot list. Drag to orbit a subject; release to return to the shot. Pinch or scroll to change distance. Click or tap a vehicle to fire a lance. Space or Nitro gives the rig a burst of speed.
+- **Chase (X)** follows the shot list. Drag to orbit a subject; release to return to the shot. Pinch or scroll to change distance. Click or tap a pursuer to fire a lance. Each vehicle you knock out brings a new sand rail or supercharged coupe up from behind. The replacements are targets too; no need to restart. Scrubbing to a new time or starting another lap resets the formation. Space or Nitro gives the rig a burst of speed.
 - **Cinema (C)** hides the controls for widescreen playback. Tap or press Escape to return.
 - **Driver (D)** puts you behind the wheel. Drag to look, release to face the road. The cockpit mirror shows the actual convoy.
 - **Drone (V)** flies relative to the tanker. Use WASD and Q/E to move, drag or use arrows to aim, hold Shift for speed. R recenters. On touchscreens use the left stick, drag to look and use +/− for altitude.
@@ -42,6 +42,8 @@ The seven Salt Jackals have individual markings and gear. Their moving faces, ha
 Serve the folder over HTTP with its relative paths intact. The demo needs WebGL 2 with half-float render targets. See [Three.js license](vendor/LICENSE) and [asset credits](art/CREDITS.txt). The .dcm files contain mesh and lookup data.
 
 ## Direct links
+
+- [Join the pursuit at 1:34](https://jez237.com/demos/dust-convoy/?mode=drone&at=94.4) for a steady firing angle. The Multimedia link starts in Cinema; tap once to return to Chase before firing.
 
 - Use `?at=75.6` for elapsed seconds in this cut, or `?scene=` with `distress`, `vault`, `barrel`, `wire`, `valve`, `cinders`, `tower`, `rescue` or `home`.
 - Old `?t=` links still use the original 300-second timeline. For example [the earlier boarding link](https://jez237.com/demos/dust-convoy/?mode=cinema&t=150) still opens the approach to the tanker. Start reapplies the selected time even if the title sat open.

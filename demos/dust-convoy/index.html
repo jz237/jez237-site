@@ -1922,7 +1922,7 @@ const Peer={
     const mat=new THREE.ShaderMaterial({vertexColors:true,uniforms:{sunlit:U.uSunCol,ambientLight:U.uAmbCol,sunway:U.uSunDir},
       vertexShader:'varying vec3 albedo;uniform vec3 ambientLight,sunlit,sunway;void main(){vec3 n=normalize(mat3(modelMatrix)*normal);albedo=color.rgb*(ambientLight*.73+.28*sunlit*max(0.,dot(n,sunway)))+vec3(.014,.009,.003);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:'varying vec3 albedo;void main(){gl_FragColor=vec4(albedo,1.);}'});
-    for(const v of cars)v.parts(m=>{
+    for(const v of fleet)v.parts(m=>{
       const o=new THREE.Mesh(m.geometry,mat);o.matrixAutoUpdate=false;
       this.stage.add(o);this.replicas.push({v,m,o});
     });
@@ -1933,7 +1933,7 @@ const Peer={
   render(){
     const p=U.uPeerCenter.value,now=Film.time;
     let near=null,best=39**2;
-    for(const v of cars){
+    for(const v of fleet){
       if(v.state==='gone'||!v.mesh.visible)continue;
       const d=Math.min(camera.position.distanceToSquared(v.pos),Director.tgt.distanceToSquared(v.pos)*1.63+.3);
       if(d<best){best=d;near=v;}
@@ -3629,7 +3629,7 @@ const Patina={
     for(const n of this.roll)n.mesh.visible=false;
     for(const c of this.cracks)c.visible=false;
     for(const m of this.punctures)m.visible=false;
-    for(const v of cars){v.lost=0;v.bent=0;}
+    for(const v of fleet){v.lost=0;v.bent=0;}
     for(const [g,a,b] of [[this.tractor,this.original,this.baseColors],[this.panels,this.pts,this.pristine]]){
       const {position:p,color:c}=g.attributes;p.array.set(a);c.array.set(b);p.needsUpdate=c.needsUpdate=true;
     }
@@ -4829,10 +4829,12 @@ class Cable {
 }
 const cables = [new Cable(), new Cable()];
 
+// The scripted cast keeps its original indices. Spare chassis never join its cue list.
+const STORY_COUNT=13, SPARE_COUNT=16, ROAD_CAP=STORY_COUNT+SPARE_COUNT;
 const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...OVER, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   vertexShader: 'attribute float aO; varying vec2 vUv; varying float vO; void main(){ vUv = uv; vO = aO; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'varying vec2 vUv; varying float vO; void main(){ vec2 c = vUv*2.0 - 1.0; float f = max(1.0 - dot(c, c), 0.0); gl_FragColor = vec4(0.03, 0.012, 0.006, f*f*vO); }' }), 13);
-blobs.geometry.setAttribute('aO', new THREE.InstancedBufferAttribute(new Float32Array(13), 1));
+  fragmentShader: 'varying vec2 vUv; varying float vO; void main(){ vec2 c = vUv*2.0 - 1.0; float f = max(1.0 - dot(c, c), 0.0); gl_FragColor = vec4(0.03, 0.012, 0.006, f*f*vO); }' }), ROAD_CAP);
+blobs.geometry.setAttribute('aO', new THREE.InstancedBufferAttribute(new Float32Array(ROAD_CAP), 1));
 blobs.frustumCulled = false; blobs.renderOrder = -1;
 scene.add(blobs);
 
@@ -5663,8 +5665,11 @@ const tracks={
     const N=this.N,offset=convoy.x-convoy.travel;
     this.mesh.position.x=offset;
     let cursor=0,alive=0;
-    for(const p of this.rows){
-      const data=p.data;
+    // The dormant reserve must not stream an extra set of empty tread strips.
+    const rowCount=Relief.live?this.rows.length:Relief.baseWheels;
+    this.mesh.geometry.setDrawRange(0,rowCount*30*(N-1));
+    for(let slot=0;slot<rowCount;slot++){
+      const p=this.rows[slot],data=p.data;
       for(let j=0;j<N;j++){
         const h=6*((p.at+N-1-Math.min(j,Math.max(0,p.n-1)))%N);
         const x=data[h],z=data[h+2],w=data[h+3];
@@ -5679,7 +5684,10 @@ const tracks={
         }
       }
     }
-    this.live=alive;this.p.needsUpdate=true;this.meta.needsUpdate=true;
+    this.live=alive;
+    for(const attr of [this.p,this.meta]){
+      attr.clearUpdateRanges();attr.addUpdateRange(0,cursor*3);attr.needsUpdate=true;
+    }
   }
 };
 
@@ -5688,16 +5696,16 @@ const tracks={
 // impulse and a much smaller friction impulse using the two inverse masses.
 // The cab and tanker are separate footprints with a common heavy root.
 const Contacts={
-  pairs:new Float64Array(169),n:0,hard:0,impulse:0,wall:0,last:null,units:[],
+  pairs:new Float64Array(ROAD_CAP*ROAD_CAP),n:0,hard:0,impulse:0,wall:0,last:null,units:[],
   reset(){
     this.pairs.fill(-1111);this.n=this.hard=this.impulse=this.wall=0;this.last=null;
-    if(!this.units.length)for(const v of cars){
+    if(!this.units.length)for(const v of fleet){
       const half=v.kind==='bike'?.38:v.kind==='rig'?1.607:v.kind==='drummer'?1.71:v.id===12?1.45:1.065;
       const longitudinal=v.kind==='bike'?.314:v.id===11?.82:.68;
       const a=v.ride.B-longitudinal,b=v.ride.L+longitudinal;
       this.units.push({x:(a+b)*.5,l:(b-a)*.5,z:half,m:v.id===0?.041:v.id===11?.132:v.id===12?.19:v.kind==='bike'?1.13:.516});
     }
-    for(const v of cars){v.impact=0;v.torque=0;v.shear=0;v.rattle=0;}
+    for(const v of fleet){v.impact=0;v.torque=0;v.shear=0;v.rattle=0;}
   },
   touch(a,b,dt){
     if(a.air||b.air||Math.abs(a.y-b.y)>1.4)return;
@@ -5709,20 +5717,22 @@ const Contacts={
     const dz=(trailer?1.6:A.z)+B.z-Math.abs(rz);if(dz<=0)return;
     const x=dx<dz?Math.sign(rx)||1:0,z=x?0:Math.sign(rz)||1;
     const approach=(a.vel.x-b.vel.x)*x+(a.vel.z-b.vel.z)*z,depth=Math.min(dx,dz);
-    const sum=A.m+B.m,torque=Math.min(7.5,Math.max(0,approach*1.21)+Math.min(.98,depth*dt*49))/sum;
+    // New arrivals yield to the original cars, whose paths carry the stunts.
+    const massA=b.reserve&&!a.reserve?0:A.m;
+    const sum=massA+B.m,torque=Math.min(7.5,Math.max(0,approach*1.21)+Math.min(.98,depth*dt*49))/sum;
     const loss=clamp((a.vel.z-b.vel.z)*x-(a.vel.x-b.vel.x)*z,-.154*torque,.154*torque);
     const u=torque*x-loss*z,v=torque*z+loss*x;
-    if(a.id){a.vel.x-=u*A.m;a.vel.z-=v*A.m;}
+    if(a.id){a.vel.x-=u*massA;a.vel.z-=v*massA;}
     b.vel.x+=u*B.m;b.vel.z+=v*B.m;
     const relief=Math.min(.19,depth*.18)/sum;
-    if(a.id){a.rel.x-=x*relief*A.m;a.rel.z-=z*relief*A.m;}
+    if(a.id){a.rel.x-=x*relief*massA;a.rel.z-=z*relief*massA;}
     b.rel.x+=x*relief*B.m;b.rel.z+=z*relief*B.m;
-    const tag=a.id*13+b.id;
+    const tag=a.id*ROAD_CAP+b.id;
     if(approach>1.14&&convoy.T-this.pairs[tag]>.72){
       this.pairs[tag]=convoy.T;this.n++;this.impulse=Math.max(this.impulse,approach);
       const point=V3(convoy.x+bx-x*B.l,.48+Math.min(.44,approach*.04),b.rel.z-z*B.z);
       this.last=[a.id,b.id,convoy.T,approach];
-      this.hit(a,-v*A.m,-u*A.m);this.hit(b,v*B.m,u*B.m);
+      this.hit(a,-v*massA,-u*massA);this.hit(b,v*B.m,u*B.m);
       if(approach>1.86){
         this.hard++;
         const amp=Math.min(1,approach/6.7);
@@ -5730,7 +5740,7 @@ const Contacts={
         Sound.world('slip',point,.263+amp*.584,1.22-.279*amp);
         sparks(point.x,point.y,point.z,Math.ceil(9+amp*27),9+amp*10,convoy.speed*.73);
         for(let i=0;i<2;i++)scrap(point.x,point.y,point.z,.65,6,convoy.speed*.98,.153);
-        if(!a.id&&trailer&&Math.abs(point.x-convoy.x+10)<5.92)Patina.puncture(point.x,point.y+.967,point.z);
+        if(!b.reserve&&!a.id&&trailer&&Math.abs(point.x-convoy.x+10)<5.92)Patina.puncture(point.x,point.y+.967,point.z);
       }
     }
   },
@@ -5773,7 +5783,7 @@ const veil={
     const t=convoy.clock;
     if(this.next<0||t>=this.next){
       this.next=t+.052;
-      for(const v of cars){
+      for(const v of fleet){
         if(v.state!=='drive'||v.air||convoy.speed<2||gapAt(v.pos.x))continue;
         const big=v.id===0,wide=big?1.61:v.kind==='drummer'?1.36:v.kind==='bike'?.66:.95;
         this.history.push({t,x:convoy.travel+v.rel.x-(big?17.87:v.model.rad*.59),z:v.rel.z,
@@ -6167,7 +6177,7 @@ const Impact={
   },
   hulls:[],parts:[],active:[],next:0,batches:[],splitters:0,thrown:0,folds:0,pools:0,fires:0,maxBrake:0,
   init(){
-    for(const v of cars){
+    for(const v of fleet){
       if(!v.id||v.kind==='drummer')continue;
       const src=runningGear(v),g=new THREE.BufferGeometry();
       g.index=src.index;
@@ -6394,7 +6404,7 @@ const Impact={
 // simulated relative to it; world x = convoy.x + rel.x, and convoy.x wraps each lap.
 const convoy = { x: 0, T: 0, clock: 0, loops: 0, speed: SPEED, travel: 0, storm: 0, flash: 0, flashT: 0, flashAmp:.72,
   nitro: 0, nitroT: 0, nitroCool: 0, lances: 0, kills: 0, stormOn: true, slow: false };
-const cars = [];
+const cars = [], fleet = [];
 let contactMesh, wheelCount = 0, lancePool = [];
 const _vm = new THREE.Matrix4(), _vm2 = new THREE.Matrix4(), _vq = new THREE.Quaternion(), _ve = new THREE.Euler(), _vp = V3(), _vs = V3(1, 1, 1), _slot = { x: 0, z: 0 };
 const ONE = V3(1, 1, 1), XAXIS = V3(1, 0, 0);
@@ -6404,7 +6414,7 @@ class Vehicle {
     this.ride=new Suspension(model);this.crew=[];this.id = id; this.model = model; this.kind = model.kind; this.keys = keys; this.weave = weave;
     this.rel = V3(keys[0][1], 0, keys[0][2]); this.vel = V3(); this.y = 0; this.vy = 0; this.air = false; this.gPrev = 0;
     this.yaw = 0; this.pitch = 0; this.steer = 0; this.spin = 0; this.trail = 0; this.swing = 0;
-    this.state = 'drive'; this.t = 0; this.respawnAt = -1; this.returning = false; this.ph = rand(TAU);
+    this.state = 'drive'; this.t = 0; this.respawnAt = -1; this.returning = false; this.reserve=id>=STORY_COUNT;this.life=0;this.ph=this.reserve?id*2.39996%TAU:rand(TAU);
     this.side = keys[2][2] < 0 ? -1 : 1; this.acc = 0; this.fireAcc = 0; this.ws = 0;
     this.q = new THREE.Quaternion(); this.av = V3(); this.wv = V3(); this.pos = V3();
     this.chassis = new THREE.Matrix4(); this.body = new THREE.Matrix4();
@@ -6427,7 +6437,10 @@ class Vehicle {
     return m;
   }
   parts(fn) { fn(this.mesh); if (this.trailer) fn(this.trailer); if (this.pole) fn(this.pole); }
-  slot(T, out) {return epicSlot(this,T,out);}
+  slot(T, out) {
+    if(!this.reserve)return epicSlot(this,T,out);
+    out.x=this.goalX;out.z=this.goalZ;return out;
+  }
   place(T) {       // drop straight onto the choreography (start-up and seeking)
     this.slot(T, _slot);
     this.rel.set(this.id ? _slot.x : 0, 0, _slot.z); this.vel.set(0, 0, 0);
@@ -6453,9 +6466,15 @@ class Vehicle {
     let ax = 0, az = 0;
     if (this.id) {
       const lim = lerp(200, 27, inCanyon(wx));
-      s.z = clamp(s.z, -lim, lim); s.x -= convoy.nitro * 14;
-      ax = clamp((s.x - this.rel.x) * 1.6 - this.vel.x * 2.4, -16, this.returning ? 60 : 16);
-      az = clamp((s.z - this.rel.z) * 3.0 - this.vel.z * 3.2, -9, 9);
+      s.z = clamp(s.z, -lim, lim); s.x -= convoy.nitro * 14*(this.reserve?1-.85*Relief.onDeck:1);
+      if(this.reserve){
+        const target=clamp((s.x-this.rel.x)*.89,-12,this.clearSpeed);
+        ax=clamp((target-this.vel.x)*3.87,-30,16.5);
+        az=clamp((s.z-this.rel.z)*7.8-this.vel.z*5.18,-12,12);
+      }else{
+        ax = clamp((s.x - this.rel.x) * 1.6 - this.vel.x * 2.4, -16, this.returning ? 60 : 16);
+        az = clamp((s.z - this.rel.z) * 3.0 - this.vel.z * 3.2, -9, 9);
+      }
       this.vel.x += ax * dt; this.vel.z += az * dt;
       this.rel.x += this.vel.x * dt; this.rel.z += this.vel.z * dt;
       if (this.returning && Math.abs(s.x - this.rel.x) < 12) this.returning = false;
@@ -6705,6 +6724,7 @@ function buildConvoy() {
     W(1.0, 12, 2.2, 8), W(1.0, 16, 2.4, 6), W(0.5, 9, 1.4, 5), W(0.5, 10, 1.4, 7), W(1.2, 7, 2, 4), W(1.0, 9, 2.2, 6)];
   models.forEach((m, i) => cars.push(new Vehicle(i, m, KEYS[i], weaves[i])));
   outfitDeck();lamps();
+  Relief.init();
   wheelsLive.init(wheelCount);tracks.start(wheelCount);
   contactMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),blobs.material,wheelCount);
   contactMesh.geometry.setAttribute('aO',new THREE.InstancedBufferAttribute(new Float32Array(wheelCount).fill(.94),1));
@@ -6768,14 +6788,21 @@ function lanceFrom(out) { const l = rig().model.lance; return rigPoint(l[0], l[1
 function fireLance(nx, ny) {       // click, in normalised device coordinates
   const ro = _sa.setFromMatrixPosition(camera.matrixWorld), rd = _sb.set(nx, ny, 0.5).unproject(camera).sub(ro).normalize();
   let best = null, bt = 1e9;
-  for (const v of cars) {
+  for (const v of fleet) {
     if (!v.id || v.state !== 'drive') continue;
     _vp.copy(v.pos).sub(ro);
     const tca = _vp.dot(rd), r = v.model.rad * 1.15;
     if (tca > 0 && _vp.lengthSq() - tca * tca < r * r && tca < bt) { bt = tca; best = v; }
   }
   const from = lanceFrom(V3());
-  if (best) launch('lance', from, { veh: best, speed: 85, lob: 0.5, on: s => { if (s.veh.state === 'drive') s.veh.destroy('boom'); } });
+  if (best) {
+    const life=best.life;
+    launch('lance',from,{veh:best,speed:85,lob:.5,on:s=>{
+      // Credit only the lance which actually ended this particular drive.
+      const v=s.veh;
+      if(v.life===life && v.destroy('boom'))Relief.request(v);
+    }});
+  }
   else {
     const hitsGround = rd.y < -0.01 && -ro.y / rd.y < 420, t = hitsGround ? -ro.y / rd.y : 170;
     launch('lance', from, { pt: V3(ro.x + rd.x * t - convoy.x, Math.max(ro.y + rd.y * t, 0.2), ro.z + rd.z * t), ground: hitsGround, speed: 85, lob: 0.4,
@@ -6985,7 +7012,7 @@ function seekTo(t) {
   c.gear=speedGear(c.speed);c.gearTime=-2;c.shift=0;c.running=c.T>=2;
   if(!Route.stamp||Route.cycle!==c.loops)Route.prepare();
   evI=Route.incoming.findIndex(e=>e[0]>c.T);if(evI<0)evI=Route.incoming.length;
-  Lands.reset();Ruin.reset();Impact.reset();Boarding.reset();Patina.reset();Cab.reset();Lens.reset();WindRig.reset();Contacts.reset();
+  Lands.reset();Ruin.reset();Impact.reset();Boarding.reset();Patina.reset();Cab.reset();Lens.reset();WindRig.reset();Contacts.reset();Relief.reset();
   stormFx.billow=0;stormFx.streakOff.set(0,0,0);
   for(const b of bolts)b.t=-1;
   env.flare=1;Shake.t=0;boom.i=0;fireLight.intensity=0;
@@ -7034,17 +7061,21 @@ function simulate(dt, titleShot=false) {
   c.shift=1-smooth(.031,.403,c.T-c.gearTime);
   updateStorm(dt,weatherTime(c.T));
   Relay.before(dt,titleShot);
+  Relief.tick(dt);
   // keep the pack from driving through each other or through the rig
-  for (let i = 1; i < cars.length; i++) {
-    const a = cars[i]; if (a.state !== 'drive') continue;
+  const road=Relief.live?fleet:cars;
+  for (let i = 1; i < road.length; i++) {
+    const a = road[i]; if (a.state !== 'drive') continue;
     if(a.rel.x> -24&&a.rel.x<12)Contacts.touch(cars[0],a,dt);
-    for(let j=i+1;j<cars.length;j++){
-      const b=cars[j];if(b.state==='drive'&&Math.abs(a.rel.x-b.rel.x)<15)Contacts.touch(a,b,dt);
+    for(let j=i+1;j<road.length;j++){
+      const b=road[j];if(b.state==='drive'&&Math.abs(a.rel.x-b.rel.x)<15)Contacts.touch(a,b,dt);
     }
   }
   wheelsLive.begin();SandFans.begin();
   const bo = blobs.geometry.attributes.aO;
-  cars.forEach((v, i) => {
+  blobs.count=road.length;contactMesh.count=Relief.live?wheelCount:Relief.baseWheels;
+  road.forEach((v, i) => {
+    if(v.reserve&&v.state==='gone'){bo.array[i]=0;return;}
     v.update(dt, c.T);
     const g = groundAt(c.x + v.rel.x, v.rel.z), big = v.kind === 'rig';
     _vm.compose(_vp.set(c.x + v.rel.x - (big ? 4.7 : 0), g + 0.05, v.rel.z), _vq.setFromEuler(_ve.set(0, v.yaw, 0, 'XYZ')),
@@ -7076,15 +7107,205 @@ function simulate(dt, titleShot=false) {
 // What can be shot at right now, in CSS pixels (also used by the test harness).
 function targets() {
   const out = [], w = innerWidth, h = innerHeight;
-  for (const v of cars) {
+  for (const v of fleet) {
     if (!v.id || v.state !== 'drive') continue;
     _vp.copy(v.pos).project(camera);
     const d = v.pos.distanceTo(camera.position);
-    out.push({ id: v.id, kind: v.kind, x: (_vp.x * 0.5 + 0.5) * w, y: (0.5 - _vp.y * 0.5) * h, r: v.model.rad / Math.max(d, 1) * h / (2 * Math.tan(camera.fov * DEG / 2)),
+    out.push({ id: v.id, kind: v.kind, life:v.life, x: (_vp.x * 0.5 + 0.5) * w, y: (0.5 - _vp.y * 0.5) * h, r: v.model.rad / Math.max(d, 1) * h / (2 * Math.tan(camera.fov * DEG / 2)),
       visible: _vp.z > -1 && _vp.z < 1 && Math.abs(_vp.x) < 0.94 && Math.abs(_vp.y) < 0.9 && d < 260 });
   }
   return out;
 }
+// The cast carries the film's cues. A separate traffic pool fills only vacancies
+// made by the player; it never rewinds a stunt or repairs an actor in shot.
+const Relief={
+  gaps:[-2.4,8.9,-13.5,-24.6,20.6,-35.6],lanes:[6.18,10.23,14.18,18.12],
+  pool:[],waiting:[],live:false,tickets:0,kills:0,repeats:0,launched:0,joined:0,
+  next:0,at:0,berths:0,longest:0,last:null,
+  init(){
+    const colors=[0xa43824,0x537b7e,0xb99444,0x465e48,0x804b34,0x948577,0x384b5d,0xbfc1a7,
+                  0x786945,0x87322d,0x427271,0xc27336,0x494547,0x967454,0xb6a17d,0x733c2c];
+    this.baseWheels=wheelCount;
+    fleet.push(...cars);
+    for(let i=0;i<SPARE_COUNT;i++){
+      const model=(i%2?buildBuggy:buildRod)(100+i,colors[i]);
+      const entry=[0,-120,10];
+      const v=new Vehicle(STORY_COUNT+i,model,[entry,entry,entry],null);
+      v.state='gone';v.respawnAt=Infinity;v.paint=colors[i];
+      v.parts(m=>m.visible=false);
+      this.pool.push(v);fleet.push(v);
+    }
+  },
+  reset(){
+    this.waiting.length=0;this.live=false;this.last=null;
+    this.tickets=this.kills=this.repeats=this.launched=this.joined=this.next=this.at=this.berths=this.longest=0;
+    for(const v of this.pool){
+      v.vanish();v.respawnAt=Infinity;v.crewSlot=-1;v.origin=0;v.joined=false;
+    }
+  },
+  request(v){
+    // A vacancy follows its succession of cars. At most 12 can ever be
+    // outstanding (driving + in transit + waiting), even in a long volley.
+    const side=v.rel.z<0?1:0;
+    let seat=v.crewSlot;
+    if(!v.reserve){
+      for(let i=0;i<STORY_COUNT-1;i++){
+        const k=i^side;
+        if(!(this.berths&(1<<k))){seat=k;this.berths|=1<<k;break;}
+      }
+      this.tickets++;
+    }else this.repeats++;
+    const n=++this.kills;
+    this.waiting.push({seat,origin:v.origin||v.id,n,kind:v.kind,from:v.id,asked:convoy.clock,ready:convoy.clock+.22+.045*(n%4)});
+    this.live=true;
+  },
+  nextCar(order){
+    let best=null,value=-Infinity;
+    for(let j=0;j<SPARE_COUNT;j++){
+      const v=this.pool[(this.next+j)%SPARE_COUNT];
+      if(v.id===order.from||v.state==='drive')continue;
+      // Leave the smoking wreck in the rear view. Prefer completely retired
+      // shells, then the oldest distant wreck, never a live or airborne car.
+      if(v.state!=='gone'&&(v.state!=='wreck'||v.t<1.68||v.t<4.2&&v.pos.distanceToSquared(camera.position)<61**2))continue;
+      const rank=(v.state==='gone'?1000:Math.min(50,v.t))+(v.kind!==order.kind?80:0)-j*.11;
+      if(rank>value){value=rank;best=v;}
+    }
+    return best;
+  },
+  // Where the deck is coming apart there is no road 100 m behind us.
+  // Use the remaining run-up on the last two intact spans instead.
+  bridge(){return smooth(DECK[0]-310,DECK[0]-80,convoy.x)*(1-smooth(DECK[1]+49,DECK[1]+212,convoy.x));},
+  slide(t){return interval(t,98.42,118.65,3.456);},
+  bend(side,t){return lerp(side>0?11.35:-.72,side>0?-.28:-9.57,smooth(106.32,108.91,t));},
+  enter(order,v,deck){
+    const side=order.seat%2?-1:1;
+    const cam=camera.position.x-convoy.x;
+    let start=-91-7*(order.n%4);
+    if(Math.abs(start-cam)<52)start=Math.min(start,Math.max(-155,cam-55));
+    // Look farther back in the dust if someone is using the merge lane.
+    // On the span try the farthest safe gap *ahead* of the breaking joint.
+    let x,z,free=false;
+    for(let k=0;k<4&&!free;k++){
+      x=lerp(start-10*k,-43.5+k*7.53,deck);
+      z=side*lerp(10.4+(order.n+k)%3*3.76,4.73,deck);
+      const turn=convoy.T+clamp(x/52,-1.9,.42)+.72;
+      z=lerp(z,this.bend(side,turn),this.slide(turn));
+      free=true;
+      for(const other of fleet)if(other!==v&&other.state==='drive'&&
+          Math.abs(other.rel.x-x)<6.97&&Math.abs(other.rel.z-z)<3.45){free=false;break;}
+    }
+    if(!free)return false;
+    v.life++;v.serial=order.n;v.origin=order.origin;v.crewSlot=order.seat;
+    v.side=side;v.joined=false;v.entryX=v.goalX=x;v.goalZ=z;
+    v.pace=23.4+1.07*(order.n%4);v.clearSpeed=v.pace;v.lane=1;v.scan=0;
+    v.lost=v.bent=v.impact=v.torque=v.shear=v.rattle=v.fireT=v.ws=0;
+    v.av.setScalar(0);v.wv.setScalar(0);
+    if(v.crush){v.crush.peak=v.crush.from=0;Impact.deform(v.crush,0);}
+    for(let i=0;i<v.model.wheels.length;i++){
+      const trail=tracks.rows[v.w0+i];trail.at=trail.n=0;
+    }
+    for(let i=0;i<ROAD_CAP;i++)Contacts.pairs[i*ROAD_CAP+v.id]=Contacts.pairs[v.id*ROAD_CAP+i]=-1111;
+    v.place(convoy.T);v.vel.x=lerp(v.pace*.86,13.7,deck);v.fireAcc=.46;
+    v.spin+=v.id*.745;v.respawnAt=Infinity;
+    if(!deck&&convoy.speed>4){
+      // Cross a dusty wake on the way in; never materialise next to the cab.
+      for(let j=0;j<11;j++)puff(v.pos.x+fx(-2.8,3.3),fx(.1,1.3),z+fx(-2.8,2.8),convoy.speed*.3,fx(.6,1.9),fx(-1.6,1.6),fx(1.9,3.1),fx(2.3,4),.36,0,1.9,0);
+    }
+    this.next=(v.id-STORY_COUNT+1)%SPARE_COUNT;this.launched++;
+    const delay=convoy.clock-order.asked;
+    this.longest=Math.max(this.longest,delay);
+    this.last={id:v.id,n:order.n,from:order.from,origin:order.origin,x,z,at:convoy.clock,delay};
+    return true;
+  },
+  plan(v,deck,dt){
+    const slot=v.crewSlot>>1,phase=v.ph+convoy.clock*.68;
+    // Two staggered columns. Leave the musical truck a channel down the centre.
+    const turn=convoy.T+clamp(v.rel.x/52,-1.9,.42)+.72;
+    const slide=this.slide(turn),open=1-Math.max(deck,slide);
+    // A passing run takes the front of each file through the windscreen's
+    // field of view. Ease the two files forward alternately, then fall back.
+    const surge=11.6+10.8*Math.sin(convoy.clock*.397+v.side*1.57);
+    let lead=this.gaps[slot]+smooth(3.84,8.3,v.t)*surge;
+    if(open<1){
+      // On a single-file approach, the original berth is irrelevant: the
+      // rear car cannot overtake. Close each gap in physical road order so
+      // a missing lead car never blocks the rear entrance to the bridge.
+      let rank=0;
+      for(const a of this.pool)if(a!==v&&a.state==='drive'&&a.side===v.side&&
+          (a.rel.x>v.rel.x||a.rel.x===v.rel.x&&a.id<v.id))rank++;
+      lead=lerp(lerp(11.9,19.6,deck)-8.72*rank,lead,open);
+    }
+    v.goalX=lead+open*(2.53*Math.sin(phase)+1.34*Math.sin(phase*.52));
+    const lanes=this.lanes;
+    // Check projected gaps rather than swerving at the point of impact.
+    // A lane-change penalty and short hold prevent side-to-side hunting.
+    v.scan-=dt;
+    if(v.scan<=0&&open>.15){
+      v.scan=.156;
+      let best=Infinity;
+      for(let k=0;k<lanes.length;k++){
+        const lane=lanes[k]*v.side;
+        let cost=k*1.13+(v.lane===k?0:.83)+.119*Math.abs(lane-v.rel.z);
+        for(const a of fleet){
+          if(a===v||a.state==='gone'||(a.state!=='drive'&&a.t>2.1))continue;
+          const dx=a.rel.x-v.rel.x;
+          if(dx< -8||dx>39)continue;
+          const look=clamp(dx/Math.max(7,v.vel.x-a.vel.x),0,1.24);
+          const sep=Math.abs(a.rel.z+look*clamp(a.vel.z,-4,4)-lane);
+          if(sep>4.08)continue;
+          const risk=(1-smooth(2.53,4.08,sep))*(1-smooth(23,39,dx));
+          cost+=risk*(Math.abs(a.rel.x-lead)<7?21:dx<0?6:12);
+        }
+        if(cost<best){best=cost;v.favored=k;}
+      }
+      v.lane=v.favored;
+    }
+    const z=lerp(v.side*lanes[v.lane]+.38*Math.sin(phase*1.71),v.side*4.73,deck);
+    v.goalZ=lerp(z,this.bend(v.side,turn),slide);
+    v.clearSpeed=v.pace;
+    for(const a of fleet){
+      if(a===v||a.state!=='drive')continue;
+      const dx=a.rel.x-v.rel.x;
+      if(dx<0||dx>37)continue;
+      const sep=Math.abs(a.rel.z-v.rel.z);
+      const wide=(!a.id||a.id===11)?3.32:a.kind==='bike'?1.91:2.54;
+      if(sep>=wide)continue;
+      const gap=dx-(!a.id?23:a.id===11?10.5:6.45);
+      const safe=clamp(a.vel.x,-8,24)+Math.sign(gap)*Math.min(Math.abs(gap)*1.84,Math.sqrt(41*Math.abs(gap)));
+      v.clearSpeed=Math.min(v.clearSpeed,Math.max(-11,safe));
+    }
+    if(!v.joined&&v.rel.x>=Math.min(-20,lead-6)){v.joined=true;this.joined++;}
+  },
+  tick(dt){
+    if(!this.live)return;
+    const deck=this.onDeck=this.bridge();
+    if(this.waiting.length&&this.at<=convoy.clock){
+      // Oldest *open* lane first. A blocked left merge cannot starve the right.
+      for(let j=0;j<this.waiting.length;j++){
+        const order=this.waiting[j];
+        if(order.ready>convoy.clock)continue;
+        const car=this.nextCar(order);
+        if(car&&this.enter(order,car,deck)){
+          this.waiting.splice(j,1);this.at=convoy.clock+.285;break;
+        }
+      }
+    }
+    for(const v of this.pool){
+      if(v.state==='drive')this.plan(v,deck,dt);
+      else if(v.state==='wreck'&&v.t>4&&v.rel.x< -176&&v.pos.distanceToSquared(camera.position)>86**2)v.vanish();
+    }
+  },
+  report(){
+    const active=[];
+    if(this.live)for(const v of this.pool)if(v.state==='drive')active.push({
+      id:v.id,n:v.serial,life:v.life,origin:v.origin,kind:v.kind,paint:v.paint,slot:v.crewSlot,joined:v.joined,
+      age:+v.t.toFixed(3),x:+v.rel.x.toFixed(3),z:+v.rel.z.toFixed(3),vx:+v.vel.x.toFixed(3),
+      entry:v.entryX,missing:v.lost,fold:v.crush?.level||0,shown:v.mesh.visible
+    });
+    return {capacity:SPARE_COUNT,hits:this.kills,slots:this.tickets,repeats:this.repeats,
+      pending:this.waiting.length,oldest:this.waiting.length?convoy.clock-this.waiting[0].asked:0,maxDelay:this.longest,spawned:this.launched,joined:this.joined,active,last:this.last};
+  }
+};
 
 // RELAY NINE · A municipal pumping station at the end of the dry line.
 // Architectural pieces are batched locally, so the two views of town use
@@ -9563,6 +9784,24 @@ const Sound = (() => {
       }
     }
     monitor.bikeNow=0;
+    // Follow live chassis, not kills. A pool member can run many times but
+    // never owns more than one engine. No new motorcycle pass is synthesized.
+    if(Relief.live||monitor.reinforcementMotors){
+      for(let i=motors.length-1;i>=0;i--){
+        const m=motors[i],v=m.v;
+        if(!v.reserve||v.state==='drive'&&m.life===v.life)continue;
+        m.gain.gain.cancelScheduledValues(now);shortTau(m.gain.gain,0,now,.042);
+        m.src.onended=()=>{m.src.disconnect();m.lp.disconnect();m.pan.disconnect();m.gain.disconnect();};
+        m.src.stop(now+.24);motors.splice(i,1);v.motor=null;
+      }
+      for(const v of Relief.pool)if(v.state==='drive'&&!v.motor){
+        const id=v.kind==='rod'?'blower':'eight',b=stems[id];if(!b)continue;
+        const bus=loopSource(b,(v.id*1.71+v.serial*.83)%b.duration,Math.floor(b.sampleRate*.394));
+        v.motor={...bus,v,id,life:v.life,prev:-1,dx:NaN,pass:null};motors.push(v.motor);
+      }
+      monitor.reinforcementMotors=motors.reduce((n,m)=>n+(m.v.reserve?1:0),0);
+      monitor.spatial=motors.length;
+    }
     for(const m of motors){
       const v=m.v,p=spatial(v.pos.x+(v.id===0?4:0),v.pos.y-.21,v.pos.z);
       const vel=jump||m.prev<0?0:clamp((p.d-m.prev)/delta,-72,92);m.prev=p.d;
@@ -9588,7 +9827,7 @@ const Sound = (() => {
       const close=1/(1+(p.d/(v.id?12:24))**1.55);
       const bike=m.id==='bike',loud=bike?1.196*passing(m,p,T,jump):m.id==='eight'?.376:v.id?.498:.871;
       const making=smooth(0,8,ms)*smooth(7.52,9,T);
-      const volume=active?breathFx*loud*close*(.873+nitro*.223)*(1-.33*storm)*(bike?1:making)*(1-unload*.33)*(Cab.active&&!bike?.714:1):0;
+      const volume=active?breathFx*loud*close*(v.reserve?.77:1)*(.873+nitro*.223)*(1-.33*storm)*(bike?1:making)*(1-unload*.33)*(Cab.active&&!bike?.714:1):0;
       shortTau(m.src.playbackRate,pitch,now,bike?.029:.089);
       if(bike&&volume===0){
         if(m.audible||jump){
@@ -10105,7 +10344,7 @@ function frame(now) {
 
 // For the test harness and for poking at it from the console.
 window.__dust = {
-  version:'9.0.1',ready:false,chapters:CHAPTERS.map((label,i)=>[FILM_CHAPTERS[i],label]),
+  version:'9.1.0',ready:false,chapters:CHAPTERS.map((label,i)=>[FILM_CHAPTERS[i],label]),
   edit:Film.cuts(),reels:REELS,duration:LENGTH,seekFilm:t=>Views.seek(+t),
   cuts:SHOTS.map(s=>s.slice(0,3)),
   state() {
@@ -10116,12 +10355,12 @@ window.__dust = {
       contacts:{n:Contacts.n,hard:Contacts.hard,strongest:Contacts.impulse,wall:Contacts.wall,last:Contacts.last},
       fx:{rockGap:+Scree.gap.toFixed(3),tested:Scree.crossings,recoil:Impact.flinches,strips:Impact.splitters,shrapnel:Impact.thrown,fallout:Impact.active.length,folds:Impact.folds,pools:Impact.pools,burning:Impact.fires,brakes:Impact.maxBrake,pits:Scree.marks,split:Scree.split,rocks:Lands.rolling,cloth:WindRig.n,wind:WindRig.air.toArray(),dirt:Lens.oil,hits:Lens.hits,damage:{...Patina.flags},dents:Patina.scars,removed:Patina.released,
         torn:Patina.torn,wet:Patina.oil.count,pieces:Ruin.damage,bounces:Ruin.bounces,stage:Boarding.stage,landed:Boarding.landed,sections:Span.fallen,breaks:Span.events},
-      actors:cars.map(v=>v.state),camera:camera.position.toArray().map((x,i)=>+(x-(i?0:convoy.x)).toFixed(3)),aim:Director.tgt.toArray().map((x,i)=>+(x-(i?0:convoy.x)).toFixed(3)),
+      reinforcements:Relief.report(),actors:cars.map(v=>v.state),camera:camera.position.toArray().map((x,i)=>+(x-(i?0:convoy.x)).toFixed(3)),aim:Director.tgt.toArray().map((x,i)=>+(x-(i?0:convoy.x)).toFixed(3)),
       t: +convoy.T.toFixed(3), beat: BEAT_N[beatAt(convoy.T)], loops: convoy.loops, auto: !Director.manual.on, storm: +convoy.storm.toFixed(3),
       stormEnabled: convoy.stormOn, tod: env.tod, slowmo: convoy.slow, nitro: convoy.nitro > 0.02, lances: convoy.lances, kills: convoy.kills,
       fps: +H.fps.toFixed(1), frameMs: +H.ms.toFixed(2), quality: Q.level, graphics:env.lockQ===ULTRA?'ultra':env.lockQ===null?'auto':'fixed', shadow:Q.shadow, taps:Q.taps, focus:+POST.focus.toFixed(2), aperture:+POST.aperture.toFixed(2), pixelRatio: +renderer.getPixelRatio().toFixed(3), buffer: [RT.w, RT.h], msaa: Q.msaa,
       particles: Math.round((FX.dust.n + FX.fire.n + FX.spark.n + FX.debris.n) * 1), calls: r.calls, triangles: r.triangles, shot: Director.shot,
-      alive: cars.filter(v => v.state === 'drive').length, flash: +convoy.flash.toFixed(2), bolts: bolts.map(b => +Math.max(b.t, 0).toFixed(2)), airborne: cars.filter(v => v.state === 'lift' || v.state === 'flip').map(v => [v.id, +v.y.toFixed(1)]), lapSeconds: +loopSeconds().toFixed(2), medium:{emissions:veil.history.length,peak:veil.peak,bursts:veil.detonations,fragments:fragments.live.length,impacts:fragments.impacts},road:{tracks:tracks.live,stroke:wheelsLive.maxStroke,wheels:wheelsLive.buckets.map(m=>m.count),shafts:wheelsLive.moving[1].count,scans:{...scanStats}},choir:{...choirMeter}, audio: Sound.state() };
+      alive: fleet.filter(v => v.state === 'drive').length, flash: +convoy.flash.toFixed(2), bolts: bolts.map(b => +Math.max(b.t, 0).toFixed(2)), airborne: cars.filter(v => v.state === 'lift' || v.state === 'flip').map(v => [v.id, +v.y.toFixed(1)]), lapSeconds: +loopSeconds().toFixed(2), medium:{emissions:veil.history.length,peak:veil.peak,bursts:veil.detonations,fragments:fragments.live.length,impacts:fragments.impacts},road:{tracks:tracks.live,stroke:wheelsLive.maxStroke,wheels:wheelsLive.buckets.map(m=>m.count),shafts:wheelsLive.moving[1].count,scans:{...scanStats}},choir:{...choirMeter}, audio: Sound.state() };
   },
   seek(t){Film.go(Film.sourceAt(clamp(+t||0,0,299.999)));Sound.resync();Views.drawStill=true;havePrev=false;H.last=0;},
   view:m=>Views.choose(m),endless:a=>Views.endless(!!a),pause:p=>Views.pause(!!p),
