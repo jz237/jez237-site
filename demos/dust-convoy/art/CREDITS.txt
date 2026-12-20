@@ -50,6 +50,44 @@ Belfast Sunset (Pure Sky) — Greg Zaal, Dimitrios Savva, Jarod Guest
 Goegap — Greg Zaal
   https://polyhaven.com/a/goegap
 
+Faultline: rockfall, cliff faces and strata (Poly Haven, CC0)
+Namaqualand Boulder 02 — Greg Zaal, Rico Cilliers
+  https://polyhaven.com/a/namaqualand_boulder_02
+Namaqualand Boulder 03 — Jenelle van Heerden, Dario Barresi
+  https://polyhaven.com/a/namaqualand_boulder_03
+Namaqualand Boulder 04 — Jenelle van Heerden
+  https://polyhaven.com/a/namaqualand_boulder_04
+Namaqualand Boulder 05 — Jenelle van Heerden, Dario Barresi
+  https://polyhaven.com/a/namaqualand_boulder_05
+Namaqualand Boulder 06 — Greg Zaal, Jenelle van Heerden
+  https://polyhaven.com/a/namaqualand_boulder_06
+Boulder 01 — Rico Cilliers
+  https://polyhaven.com/a/boulder_01
+Rock 07 — Jenelle van Heerden
+  https://polyhaven.com/a/rock_07
+Rock 09 — Jenelle van Heerden
+  https://polyhaven.com/a/rock_09
+Stone 01 — Dario Barresi, Rico Cilliers
+  https://polyhaven.com/a/stone_01
+Namaqualand Rocks 01 — Greg Zaal, Jenelle van Heerden
+  https://polyhaven.com/a/namaqualand_rocks_01
+Coast Rocks 05 — Rob Tuytel
+  https://polyhaven.com/a/coast_rocks_05
+Rock Face 01 — Dario Barresi
+  https://polyhaven.com/a/rock_face_01
+Rock Face 02 — Dario Barresi, Rico Cilliers
+  https://polyhaven.com/a/rock_face_02
+Coastal Cliff 01 — Rob Tuytel, Rico Cilliers
+  https://polyhaven.com/a/coastal_cliff_01
+Coastal Cliff 02 — Rob Tuytel
+  https://polyhaven.com/a/coastal_cliff_02
+Coastal Cliff 04 — Rob Tuytel, Rico Cilliers
+  https://polyhaven.com/a/coastal_cliff_04
+Coast Land Rocks 02 — Rob Tuytel, Rico Cilliers
+  https://polyhaven.com/a/coast_land_rocks_02
+Rock Face 04 — Dimitrios Savva
+  https://polyhaven.com/a/rock_face_04
+
 The Salt Choir / crew
 ---------------------
 Based on CC0 MakeHuman body, rig weights, adult shape and muscle targets.
@@ -66,7 +104,9 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
 
 Sound
 -----
-Original instrumental metal score: Firebrand. 5:00, 26 sections. Created for
+Original instrumental metal score: Faultline — Six Movements. 5:00.
+Iron Lung / Cut the Line / Teeth of Stone / Copper Kite / Black Weather /
+Open Sky. Six separate recordings edited, mixed and mastered for
 Dust Convoy using ElevenLabs Music v2.5. The engine layers, drum sample, storm,
 breakaway structures, vehicle damage and other recorded-style one-shots
 were also created for this project using ElevenLabs Sound Effects.
