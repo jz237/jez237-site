@@ -45970,5 +45970,30 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-20-random-image-style-pinhole-photography-the-tide-waits-for-n",
+    "title": "Pinhole Photography: The Tide Waits for Nobody",
+    "tests": "; archive_slot=2026-12-20T00:20; concept=tide-erases-causeway-walkers-bicycle; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished lensless pinhole photograph of a tidal causeway nearly overtaken by the sea. An unattended old bicycle leans against a low stone marker at the lower left while a thin procession of walkers dissolves into translucent ghost traces across the road, their movement recorded over a long exposure. The rising water is silky and luminous; distant headland and low clouds stretch across a broad horizon. Evoke real silver gelatin photographic paper, soft diffraction across the entire frame, delicate grain, subtle edge vignetting, slightly imperfect exposure and deep depth of field. Restrained silver-gray and warm sepia palette, quiet contemplative atmosphere, asymmetrical wide composition. No text, labels, borders, logos or watermark.",
+    "image": "images/2026-12-20-random-image-style-pinhole-photography-the-tide-waits-for-n.jpg",
+    "thumb": "thumbs/2026-12-20-random-image-style-pinhole-photography-the-tide-waits-for-n.webp",
+    "color": "#94826e",
+    "date": "2026-12-20",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "tide-erases-causeway-walkers-bicycle",
+      "imageSha256": "5accb84aa308dbf7507154f6fd5657ca4df8cd41f592f5740bb719ec4e08f5ae",
+      "imageDHash": "0f070f0f07870703",
+      "styleFamily": "pinhole-photography"
+    },
+    "randomRenderingStyle": {
+      "medium": "pinhole-photography",
+      "description": "Lensless pinhole photography: long exposure, soft diffraction, broad depth of field, vignetting and light-sensitive silver gelatin grain.",
+      "template": ""
+    }
   }
 ]
