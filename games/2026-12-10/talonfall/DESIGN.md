@@ -728,3 +728,57 @@ Every check script passes, including readability in all 15 regions and 45 stages
 mode. Frame time on the development PC stayed at 16.7 ms median (desktop and phone emulation). Hulls for boats and
 airships are now built during loading, and the new materials are compiled in the warm-up frames. Cache tags are
 `?v=20`. Not checked on a real phone or a mid-range GPU.
+
+---
+
+## v5.5.0: solid obstacles, World Tour graphics and the rest of the list (2026-12-20)
+
+Owner request: "do the not done list too and publish, also the world tour needs a lot of work with better graphics
+and not being able to fly through things".
+
+### Solid obstacles in the flight modes (`solids.js`)
+In Ocean to Orbit and the Vesper Run the craft used to pass straight through a pillar, a gate bar, an asteroid or a
+relay tower and only lose shield (a barrel roll went through for free). Now each has a footprint across the route
+(`col`, `bar`, `ball`) and a depth along it. The craft is held at the front face and pushed to the nearer open side
+inside the flight bounds; it takes the hit (a roll no longer protects against a solid), loses speed for half a second
+(`knock`), throws sparks and shakes the view (`jolt`, `scrape` effect). Its own footprint is the measured hull
+(2.68 half-span, scaled by the wing) turned by bank and roll, so knife-edge is narrow. After 0.7 s against a face it
+is let through, so it can never be trapped. Lightning and flame columns are energy and still pass through. The pillar
+model was slimmed to its solid radius (1.55). The tour pilot (`tour.js`) now plans round solids (with the wings
+banked, since dodging banks the craft) and rolls only past pillars; `arcade_check.mjs` steers the same way.
+
+### World Tour graphics (the Ocean to Orbit and Vesper Run stops)
+- `gfx/surface.js`: `natural()` gives instanced scenery rock strata, grit, moss or frost on top faces and a bumped
+  normal from world position (no textures); `rockGeometry()` is a noise-displaced icosphere that replaces the twelve-
+  sided blocks (islands, crags, asteroids, the rock hazard); `windows()` draws lit window grids on city towers.
+- Port Meridian, Vesper City and Midnight Reach towers have lit windows instead of stripes; islands and canyon walls
+  have strata and moss; trees have needle shading; the river has sky reflection, a sun glint path and foam along the
+  banks; cloud puffs lost their dark rims.
+- `gfx/arcadeScene.js`: shots, engines and explosions light the course (the v5.4 glow lights); a soft shadow under
+  the craft on the sea, the carrier deck and the course floor; the sun's flare; heat shimmer on reentry and in Ember
+  Rift; lamp streaks in the cities and tunnels. Depth shading fades out under cloud layers, where it drew the hidden
+  islands' edges on top of the cloud.
+
+### The v5.4 "not done" list
+- **Megastructures** (`gfx/mega.js`): hazy silhouettes 360-400 units out, two of five kinds per region (orbital
+  tether, arcology, colossus, broken arch gate, stacks with plumes), with lit windows and beacons. They are placed in
+  the lens's own horizon frame, because in side flight the course lies on its side and the lens looks down at it.
+- **Missile hatches** (`gfx/units.js`, `render.js`): the SAM launcher is a vertical launch pod with four cells under
+  two armoured doors. They open in the last 0.9 s before a launch and close 0.7 s after it. Boat and airship SAMs too.
+- **Reflections** (`render.js` mirror pass, `gfx/terrain.js`): on the desktop tier the machines and the craft (camera
+  layer 5: no shots, sights, rings or shafts) are drawn from a camera mirrored about the water height near the middle
+  of the screen, clipped at the surface, into a quarter-size target that the fluid shader mixes in with ripple
+  distortion and fresnel. A quarter as strong in boss fights: the boss's mirrored hull under the shots failed the
+  boss-kill readability check at full strength.
+- **Motion blur** (`render.js` motion pass, `gfx/post.js`): the same layer-5 meshes are drawn once more with an
+  override material that writes their screen motion since the last frame; the composite smears along it. Motion
+  under about five pixels (the deck's own scroll) and jumps of more than a few dozen (a pooled mesh reused elsewhere)
+  are ignored. Off in photo mode, cutscenes and side flight.
+- **Phones get depth**: the phone tier now keeps the depth texture, with occlusion at quarter size (0.6 strength),
+  so it also gets the sun flare and depth of field in photo mode. Mirror and motion passes stay desktop only.
+
+### Checks
+Every check script passes (simulation, playthrough, stage, arcade, horizon, tour, load, variety, readable in all 45
+stages and the boss kill, sound, flight, arcade and horizon browsers, tour browser, verify). Frame time on the
+development PC 16.7 ms median on desktop and in phone emulation; the one 100 ms hitch in those runs is the same in
+v5.4.0. Cache tags are `?v=21`. Not checked on a real phone or a mid-range GPU, and nobody has played it by hand.

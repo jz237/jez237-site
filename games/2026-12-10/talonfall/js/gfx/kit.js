@@ -1,8 +1,8 @@
 // Talonfall 2026 graphics: small modelling kit shared by the unit and landmark builders.
 // A Kit collects primitives and merges everything that shares a material into one mesh, so a detailed model
 // still costs only a handful of draw calls. Finished models are cached as templates and cloned per instance.
-import * as THREE from '../../vendor/three.module.min.js?v=20';
-import { glowPatch, glowKey } from './glow.js?v=20';
+import * as THREE from '../../vendor/three.module.min.js?v=21';
+import { glowPatch, glowKey } from './glow.js?v=21';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const std = (color, roughness, metalness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });

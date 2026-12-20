@@ -1,20 +1,21 @@
 // Talonfall 2026 renderer (v2). Ties together the streamed terrain, sky and weather, GPU particles and the
 // HDR post pipeline, and draws the sim's entities. The sim never depends on anything in here.
-import * as THREE from '../vendor/three.module.min.js?v=20';
-import { PLAYFIELD, SHOT_THEMES } from './config.js?v=20';
-import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel, GROUND_TYPES_V2 } from './gfx/units.js?v=20';
-import { buildLandmarkV2 } from './gfx/landmarks.js?v=20';
-import { buildBossModelV2 } from './gfx/bosses.js?v=20';
-import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=20';
-import { LOOKS } from './gfx/looks.js?v=20';
-import { createTerrain } from './gfx/terrain.js?v=20';
-import { createFX } from './gfx/fx.js?v=20';
-import { createSky } from './gfx/sky.js?v=20';
-import { createPost } from './gfx/post.js?v=20';
-import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=20';
+import * as THREE from '../vendor/three.module.min.js?v=21';
+import { PLAYFIELD, SHOT_THEMES } from './config.js?v=21';
+import { buildAirModelV2, buildGroundModelV2, buildPickupModelV2, buildDroneModel, buildSalvageModel, GROUND_TYPES_V2 } from './gfx/units.js?v=21';
+import { buildLandmarkV2 } from './gfx/landmarks.js?v=21';
+import { buildBossModelV2 } from './gfx/bosses.js?v=21';
+import { makeNoiseTextures, makeSpriteAtlas, clamp, lerp } from './gfx/util.js?v=21';
+import { LOOKS } from './gfx/looks.js?v=21';
+import { createTerrain } from './gfx/terrain.js?v=21';
+import { createFX } from './gfx/fx.js?v=21';
+import { createSky } from './gfx/sky.js?v=21';
+import { createMega } from './gfx/mega.js?v=21';
+import { createPost } from './gfx/post.js?v=21';
+import { buildHeroCraft, createShowcase } from './gfx/craft.js?v=21';
 
-import { createFlight } from './gfx/flight.js?v=20';
-import { setGlowCount, glowBegin, glowAdd, glowEnd } from './gfx/glow.js?v=20';
+import { createFlight } from './gfx/flight.js?v=21';
+import { setGlowCount, glowBegin, glowAdd, glowEnd } from './gfx/glow.js?v=21';
 
 const NUM = ['cloudLow', 'cloudHigh', 'cloudShadow', 'rain', 'snowfall', 'ash', 'embers', 'dust', 'mist', 'lightning', 'aurora', 'eclipse', 'beams',
   'exposure', 'contrast', 'saturation', 'bloom', 'haze', 'vignette', 'fogDensity', 'ambient'];
@@ -63,6 +64,7 @@ export function createRenderer(canvas, opts = {}) {
   const flight = createFlight(scene, action, camera);
   const fx = createFX({ scene: action, tier: qualityTier, atlas, groundAt: terrain.groundAt });
   const sky = createSky({ scene, tier: qualityTier, tex, fxShared: fx.shared });
+  const mega = createMega(scene, fx.shared, qualityTier);   // v5.5: distant megastructures
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   let envRT = null, envRegion = -1;
@@ -393,6 +395,7 @@ export function createRenderer(canvas, opts = {}) {
     scene.fog.density = lerp(scene.fog.density, sideFog, flight.side);
     fx.shared.uFogC.value.set(env.fogC.r, env.fogC.g, env.fogC.b);
     fx.shared.uFogD.value = scene.fog.density;
+    mega.update(state, enc, clamp(0.5 + L.fogDensity * 45 + L.mist * 0.2 - flight.side * 0.12, 0.35, 0.92), camera);
     fx.shared.uGain.value = clamp(0.95 / L.exposure, 0.55, 1.25);   // keep fire orange, not white, in dark regions
     _ca.copy(hemi.color).multiplyScalar(hemi.intensity * 0.3).add(_cb.copy(sun.color).multiplyScalar(sunI * 0.22));
     fx.shared.uLit.value.set(_ca.r, _ca.g, _ca.b);
@@ -432,7 +435,7 @@ export function createRenderer(canvas, opts = {}) {
     // regions graded down because their surfaces are pale and bright (exposure well under 1) take little added light
     glowGain = clamp(lerp(LA.exposure, LB.exposure, t) * 0.72, 0.28, 1);
     const still = visual.photoMode || !!visual.cutsceneCam;
-    P.uAO.value = post.hasDepth ? 0.85 : 0;
+    P.uAO.value = post.hasDepth ? (HI ? 0.85 : 0.6) : 0;
     P.uHeat.value = (0.45 + 0.55 * lerp(LA.lava || 0, LB.lava || 0, t)) * (0.5 + 0.5 * cine);
     P.uStreak.value = cine * (0.55 + 0.45 * enc);
     P.uRainLens.value = L.rain * cine * (visual.reducedFlash ? 0.4 : 0.8) * (still ? 0 : 1);
@@ -894,6 +897,14 @@ export function createRenderer(canvas, opts = {}) {
         head.rotation.y = a;
         head.position.x = head.userData.bx - Math.sin(a) * 0.3 * head.userData.kick; head.position.z = head.userData.bz - Math.cos(a) * 0.3 * head.userData.kick;
       }
+      // v5.5: launcher doors open just before a missile leaves and close behind it
+      if (m.userData.hatches?.length) {
+        const u = m.userData, cd = g.fireCd, step = dt > 0.002 ? dt : 0.016;
+        if (u.hatchCd !== undefined && cd > u.hatchCd + 0.4) u.hatchT = 0.7;   // it just fired
+        u.hatchCd = cd; u.hatchT = Math.max(0, (u.hatchT || 0) - step);
+        const open = g.hidden ? 0 : Math.max(1 - THREE.MathUtils.smoothstep(cd, 0.25, 0.95), Math.min(1, u.hatchT / 0.35));
+        m.userData.hatches[0].rotation.z = open * 1.95; if (m.userData.hatches[1]) m.userData.hatches[1].rotation.z = -open * 1.95;
+      }
       // v5.4: armoured machines smoke, then burn, as they are worn down
       if (g.maxHp >= 2 && dt > 0.002) {
         const hurt = 1 - g.hp / g.maxHp;
@@ -1185,10 +1196,123 @@ export function createRenderer(canvas, opts = {}) {
     P.uHurt.value = visual.hurt;
     P.uShotDensity.value = Math.min(1, state.enemyShots.length / 24);
 
+    mirrorPass(state);
     renderer.setRenderTarget(post.target);
     renderer.clear();
     renderer.render(scene, camera);
+    motionPass(dt);
     post.render();
+  }
+
+  // Solid machines and the craft carry camera layer 5, which the mirror and the motion pass draw. Shots are left
+  // out (a mirrored or smeared shot could be taken for a real one), and so are sights, rings and light shafts.
+  const OBJ_ONBR = THREE.Object3D.prototype.onBeforeRender, _v2 = new THREE.Vector2();
+  function markLayers() {
+    for (const c of action.children) {
+      if (c.isInstancedMesh || c.isLine || c.renderOrder >= 50 || c === beam || shafts.includes(c) || bombSights.includes(c) || prowlRings.includes(c) || dropLines.includes(c) || c === coreRing) continue;
+      if (c.userData.mirrorN !== c.children.length) {
+        c.traverse((o) => { o.layers.enable(5); if (o.isMesh && o.onBeforeRender === OBJ_ONBR) o.onBeforeRender = velHook; });
+        c.userData.mirrorN = c.children.length;
+      }
+    }
+  }
+  // ---- v5.5 motion blur: screen-space motion of the layer-5 meshes since the last frame, at half size. Each mesh
+  // keeps last frame's world matrix; the override material compares the two projections.
+  const vel = HI && post.floatOK ? {
+    rt: new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true }),
+    cam: new THREE.Matrix4(), prevVP: new THREE.Matrix4(), on: false, have: false, list: [],
+    mat: new THREE.ShaderMaterial({
+      uniforms: { uPrev: { value: new THREE.Matrix4() } },
+      vertexShader: `uniform mat4 uPrev; varying vec4 vC; varying vec4 vP;
+        void main(){ vC = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vP = uPrev * vec4(position, 1.0); gl_Position = vC; }`,
+      fragmentShader: `varying vec4 vC; varying vec4 vP;
+        void main(){ gl_FragColor = vec4((vC.xy / vC.w - vP.xy / vP.w) * 0.5, 0.0, 1.0); }`,
+    }),
+  } : null;
+  function velHook() {
+    if (!vel || !vel.on) return;
+    vel.mat.uniforms.uPrev.value.multiplyMatrices(vel.prevVP, this.userData.prevMW || this.matrixWorld);
+    vel.mat.uniformsNeedUpdate = true;
+    vel.list.push(this);
+  }
+  function motionPass(dt) {
+    if (!vel) return;
+    const P = post.U;
+    const moving = dt > 0.002 && !visual.photoMode && !visual.cutsceneCam && flight.side < 0.05;
+    markLayers();
+    const size = renderer.getDrawingBufferSize(_v2);
+    const rw = Math.max(64, Math.round(size.x / 2)), rh = Math.max(64, Math.round(size.y / 2));
+    if (vel.rt.width !== rw || vel.rt.height !== rh) vel.rt.setSize(rw, rh);
+    const src = renderer.getRenderTarget(), mask = camera.layers.mask, over = scene.overrideMaterial;
+    const shadowWas = renderer.shadowMap.autoUpdate, clearC = renderer.getClearColor(new THREE.Color()), clearA = renderer.getClearAlpha();
+    vel.on = true; vel.list.length = 0;
+    camera.layers.set(5); scene.overrideMaterial = vel.mat; renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(vel.rt); renderer.setClearColor(0x000000, 0); renderer.clear();
+    if (vel.have && moving) renderer.render(scene, camera);
+    vel.on = false;
+    camera.layers.mask = mask; scene.overrideMaterial = over; renderer.shadowMap.autoUpdate = shadowWas;
+    renderer.setClearColor(clearC, clearA); renderer.setRenderTarget(src);
+    // this frame becomes the previous one
+    for (const c of action.children) if (c.userData.mirrorN !== undefined) c.traverse((o) => { if (o.isMesh) (o.userData.prevMW ||= new THREE.Matrix4()).copy(o.matrixWorld); });
+    vel.prevVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); vel.have = true;
+    P.tVel.value = vel.rt.texture; P.uMB.value = moving ? 0.9 : 0;
+  }
+
+  // ---- v5.5 reflections: the machines and the craft mirrored in open water (desktop tier). Only the action group is
+  // drawn, from a camera mirrored about the water height near the middle of the screen and clipped at the surface
+  // (an oblique near plane, as three.js's Reflector does), into a quarter-size target the water shader samples.
+  const mirror = HI ? {
+    rt: new THREE.WebGLRenderTarget(4, 4, { type: post.floatOK ? THREE.HalfFloatType : THREE.UnsignedByteType }),
+    cam: new THREE.PerspectiveCamera(), plane: new THREE.Plane(), clip: new THREE.Vector4(), q: new THREE.Vector4(),
+    tm: new THREE.Matrix4(), a: new THREE.Vector3(), b: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0), rot: new THREE.Matrix4(), saved: [],
+  } : null;
+  function mirrorPass(state) {
+    const U = terrain.U;
+    U.uReflK.value = 0;
+    if (!mirror || flight.side > 0.05 || stage.enc > 0.6) return;
+    // the water height where there is water near the middle of the view
+    let w = -Infinity;
+    for (const [x, z] of [[0, -6], [-9, 0], [9, 0], [0, 6], [-5, -12], [5, -12], [0, 0]]) {
+      const g = terrain.groundAt(x, z); if (g.w > g.h + 0.05 && g.w > w) w = g.w;
+    }
+    if (w === -Infinity) return;
+    const M = mirror, cam = M.cam, src = renderer.getRenderTarget();
+    const size = renderer.getDrawingBufferSize(_v2);
+    const rw = Math.max(64, Math.round(size.x / 4)), rh = Math.max(64, Math.round(size.y / 4));
+    if (M.rt.width !== rw || M.rt.height !== rh) M.rt.setSize(rw, rh);
+    const pos = M.a.set(0, w, 0);
+    const view = M.b.subVectors(pos, camera.position).reflect(M.n).negate().add(pos);
+    M.rot.extractRotation(camera.matrixWorld);
+    const look = new THREE.Vector3(0, 0, -1).applyMatrix4(M.rot).add(camera.position);
+    const target = pos.clone().sub(look).reflect(M.n).negate().add(pos);
+    cam.position.copy(view);
+    cam.up.set(0, 1, 0).applyMatrix4(M.rot).reflect(M.n);
+    cam.lookAt(target);
+    cam.fov = camera.fov; cam.aspect = camera.aspect; cam.near = camera.near; cam.far = camera.far;
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    M.tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    // oblique clip at the surface so nothing under the water shows in the reflection
+    M.plane.setFromNormalAndCoplanarPoint(M.n, M.a.set(0, w, 0)).applyMatrix4(cam.matrixWorldInverse);
+    M.clip.set(M.plane.normal.x, M.plane.normal.y, M.plane.normal.z, M.plane.constant);
+    const e = cam.projectionMatrix.elements;
+    M.q.set((Math.sign(M.clip.x) + e[8]) / e[0], (Math.sign(M.clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    M.clip.multiplyScalar(2 / M.clip.dot(M.q));
+    e[2] = M.clip.x; e[6] = M.clip.y; e[10] = M.clip.z + 1 - 0.003; e[14] = M.clip.w;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    // draw only the machines and the craft (camera layer 5), on a clear background. Shots are left out: a mirrored
+    // shot could be taken for a real one. So are sights, rings and light shafts.
+    markLayers();
+    if (!M.lit) { M.lit = true; for (const c of scene.children) if (c.isLight) c.layers.enable(5); }
+    cam.layers.set(5);
+    const shadowWas = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
+    const clearC = renderer.getClearColor(new THREE.Color()), clearA = renderer.getClearAlpha();
+    renderer.setRenderTarget(M.rt); renderer.setClearColor(0x000000, 0); renderer.clear();
+    renderer.render(scene, cam);
+    renderer.setClearColor(clearC, clearA);
+    renderer.shadowMap.autoUpdate = shadowWas;
+    renderer.setRenderTarget(src);
+    U.uRefl.value = M.rt.texture; U.uReflM.value.copy(M.tm); U.uReflK.value = 0.6 * THREE.MathUtils.clamp((U.uDim.value - 0.62) / 0.38, 0.25, 1);   // quieter in boss fights, like the ground
   }
 
   function warmup(dummyState) {
@@ -1220,5 +1344,5 @@ export function createRenderer(canvas, opts = {}) {
     flight.reset(); fx.clear(); sky.reset();
   }
 
-  return { flight, showKestrel, renderer, scene, camera, visual, qualityTier, setResolutionScale, getResolutionScale: () => resScale, resize, render, warmup, setOptions, projectToScreen, shotHeight, groundY, clearEntities, getShotTheme: () => shotTheme, terrain, fx, post, getStage: () => stage };
+  return { mirrorTarget: () => mirror?.rt, motionTarget: () => vel?.rt, flight, showKestrel, renderer, scene, camera, visual, qualityTier, setResolutionScale, getResolutionScale: () => resScale, resize, render, warmup, setOptions, projectToScreen, shotHeight, groundY, clearEntities, getShotTheme: () => shotTheme, terrain, fx, post, getStage: () => stage };
 }

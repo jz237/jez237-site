@@ -1,11 +1,12 @@
-import * as T from '../../vendor/three.module.min.js?v=20';
-import { buildHeroCraft } from './craft.js?v=20';
-import { glowBegin, glowEnd } from './glow.js?v=20';
-import { buildAirModelV2 } from './units.js?v=20';
-import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=20';
-import { basis, createHorizonWorld, relayTower } from './horizonWorld.js?v=20';
-import { createCourse, frame as legacyFrame } from './vesper.js?v=20';
-import { CITADEL, WINGS, clamp } from '../arcade.js?v=20';
+import * as T from '../../vendor/three.module.min.js?v=21';
+import { buildHeroCraft } from './craft.js?v=21';
+import { glowBegin, glowAdd, glowEnd } from './glow.js?v=21';
+import { natural, rockGeometry } from './surface.js?v=21';
+import { buildAirModelV2 } from './units.js?v=21';
+import { MAT, Kit, box, cyl, torus, sph, lamp } from './kit.js?v=21';
+import { basis, createHorizonWorld, relayTower } from './horizonWorld.js?v=21';
+import { createCourse, frame as legacyFrame } from './vesper.js?v=21';
+import { CITADEL, WINGS, clamp } from '../arcade.js?v=21';
 
 const {cos,sin,PI}=Math, V=T.Vector3, ease=t=>t*t*(3-2*t), mix=T.MathUtils.lerp;
 const glow=lamp(0xff9926,3.4),red=lamp(0xff2037,3),blue=lamp(0x47dfff,4);
@@ -56,22 +57,35 @@ function makeMarker(kind){
       k.add(cyl(kind==='bolt'?.21:1.6,kind==='bolt'?.31:2.2,3,7),kind==='bolt'?blue:glow,x,-8+i*2,0,0,0,cos(i*7.34)*.48);
     }
   }else{
-    k.add(cyl(1.35,2.45,18,7),MAT.steelDark);
+    k.add(cyl(1.2,1.75,18,7),MAT.steelDark);
     for(let j=-3;j<=3;j++){
-      k.add(cyl(2.14-j*.11,2.18-j*.11,1.25,7),MAT.steel,0,j*2.38);
-      k.add(cyl(2.24-j*.11,2.24-j*.11,.21,7),red,0,j*2.38+.55);
+      k.add(cyl(1.5-j*.05,1.54-j*.05,1.25,7),MAT.steel,0,j*2.38);
+      k.add(cyl(1.58-j*.05,1.58-j*.05,.21,7),red,0,j*2.38+.55);
     }
   }
   if(kind!=='hoop'&&kind!=='gate'){
-    k.add(torus(2.7,.12,24),red,0,-6.9,0,PI/2);
-    for(const m of [-1,1]) k.add(box(.08,15,.12),red,m*2.48,0,0);
+    const hug=kind==='bolt'||kind==='fire'?1:.66;   // solid pillars: the warning trim hugs the column
+    k.add(torus(2.7*hug,.12,24),red,0,-6.9,0,PI/2);
+    for(const m of [-1,1]) k.add(box(.08,15,.12),red,m*2.48*hug,0,0);
   }
   return k.build();
 }
 export function createArcadeScene(host,audio,horizon=false){
   const {renderer,post}=host, scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.32,620);
   const frame=horizon?(s=>basis(s,previous)):legacyFrame;
-  const course=horizon?createHorizonWorld(scene,post.U.uNoise.value,frame):createCourse(scene,post.U.uNoise.value);
+  const lite=(host.qualityTier||"high")!=="high", noise=post.U.uNoise.value;
+  const course=horizon?createHorizonWorld(scene,noise,frame,lite):createCourse(scene,noise,lite);
+  // v5.5: an asteroid is a lumpy rock with strata and bump, not a twelve-sided block
+  const rockGeo=rockGeometry(lite?2:3,9.3,.02).scale(3.05,3.05,3.05);
+  const rockMat=natural(new T.MeshStandardMaterial({color:0x6d655c,roughness:.9}),noise,{kind:'rock',scale:2,bump:1.5,top:0x9a958c,topAmount:.3});
+  // A soft shadow under the craft wherever there is water or ground close below it.
+  const shade=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,
+    uniforms:{k:{value:.5}},vertexShader:`varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 u;uniform float k;void main(){
+      float wing=smoothstep(1.,.55,length(u*vec2(1.,2.6)))+smoothstep(1.,.4,length(u*vec2(4.,1.05)));
+      gl_FragColor=vec4(0.,.01,.02,min(1.,wing)*k);}`}));
+  shade.renderOrder=2;scene.add(shade);
+  const flashes=[];
   const ally=horizon?buildHeroCraft(1):null;
   let ghost;
   if(ally){
@@ -120,24 +134,28 @@ export function createArcadeScene(host,audio,horizon=false){
   const search=new T.SpotLight(0x9dcfff,2300,90,.14,.55);
   scene.add(blast,search,search.target);
   let previous=null,viewS=0;
+  const sunNight=a=>T.MathUtils.clamp(T.MathUtils.smoothstep(a.s,1450,2390)+0.62*(a.branch<0&&a.s>760&&a.s<1700?1:0),0,1)*(1-T.MathUtils.smoothstep(a.s,4200,4375));
   const rgb=[0xffcb66,0xfe4405,0xff8522,0x303544,0x141927];
   function effects(a,dt){
     blast.intensity*=Math.exp(-dt*7);
     for(const e of a.fx){
-      const snd=({gun:'gun',ring:'salvage',pulse:'special',burst:e.size>1?'boss_boom':'air_pop',tower:'chain_boom',bridge:'ground_kill',warning:'warden_alarm',hurt:'shield_hit',collapse:'boss_boom',salvo:'warden_fire'})[e.kind];
+      const snd=({gun:'gun',ring:'salvage',pulse:'special',burst:e.size>1?'boss_boom':'air_pop',tower:'chain_boom',bridge:'ground_kill',warning:'warden_alarm',hurt:'shield_hit',collapse:'boss_boom',salvo:'warden_fire',scrape:'shield_hit'})[e.kind];
       if(snd)audio.playSfx(snd,{volume:e.kind==='gun'?.29:.75,jitter:.06});
       if(e.kind==='boss')audio.ensureActMusic(4,true);
       if(e.kind==='roll')audio.playSfx('gate_pass',{volume:.57,rate:.83});
       if(e.kind==='boost')audio.playSfx('zone_sky',{volume:.36,rate:1.26});
-      if(!['burst','spark','ring','bridge','collapse','tower'].includes(e.kind))continue;
+      if(e.kind==='scrape')audio.playSfx('ground_kill',{volume:.5,rate:.7,jitter:.05});
+      if(!['burst','spark','ring','bridge','collapse','tower','scrape'].includes(e.kind))continue;
       const origin=frame(e.s,a.branch).point(e.x,e.y);
-      const size=e.kind==='collapse'?4:e.kind==='tower'?2.4:e.kind==='bridge'?1.7:e.kind==='spark'?.28:e.size;
+      const size=e.kind==='collapse'?4:e.kind==='tower'?2.4:e.kind==='bridge'?1.7:e.kind==='spark'?.28:e.kind==='scrape'?.55:e.size;
       blast.position.copy(origin);blast.intensity=Math.min(1700,size*700);
+      flashes.push({p:origin.clone(),size,t:0,ring:e.kind==='ring',scrape:e.kind==='scrape'});
       for(let j=0;j<Math.round(37*size);j++){
         const p=origin.clone(),speed=4+Math.random()*15;
         if(e.kind==='bridge')p.x+=Math.random()*30-15;
         const v=new V(Math.random()-.5,Math.random()-.28,Math.random()-.28).normalize().multiplyScalar(speed*size);
-        particles.push({p,v,t:0,life:.32+Math.random()*1.13,r:(.13+Math.random()*.66)*size,c:e.kind==='ring'?0xffb61a:rgb[j%5]});
+        if(e.kind==='scrape'){v.z+=9;v.multiplyScalar(2.2);}
+        particles.push({p,v,t:0,life:.32+Math.random()*1.13,r:(.13+Math.random()*.66)*size,c:e.kind==='ring'?0xffb61a:e.kind==='scrape'?(j%3?0xffd27a:0xffffff):rgb[j%5]});
       }
     }
     a.fx.length=0;
@@ -244,6 +262,9 @@ export function createArcadeScene(host,audio,horizon=false){
       eyePos.lerp(cf.point(clamp(px+radius*swing,-12,12),Math.min(ceiling,a.y+4),radius*(1-.73*Math.abs(swing))),q);
       aim.lerp(cf.point(px,a.y,-4),q);
     }
+    if(a.jolt&&!opts.reducedFlash){   // v5.5: an impact on a solid obstacle shakes the view
+      const k=a.jolt*a.jolt*.55;eyePos.add(new V(sin(a.time*71)*k,cos(a.time*53)*k,0).applyQuaternion(cf.q));
+    }
     cam.position.copy(eyePos);
     cam.up.set(-a.bank*.11,1,0).applyQuaternion(cf.q);
     cam.lookAt(aim);
@@ -274,7 +295,7 @@ export function createArcadeScene(host,audio,horizon=false){
     for(const e of a.hazards){
       if(e.s<a.s-1.8)continue;
       if(e.type==='rock'){
-        const m=place(get('rock',()=>new T.Mesh(new T.DodecahedronGeometry(3.05),MAT.stoneDark)),e);
+        const m=place(get('rock',()=>new T.Mesh(rockGeo,rockMat)),e);
         m.rotateX(a.time*.61);m.rotateY(e.s+a.time*.36);continue;
       }
       const o=place(get(e.type,()=>markers[e.type].clone()),e);
@@ -334,7 +355,65 @@ export function createArcadeScene(host,audio,horizon=false){
     P.uHurt.value=a.hit;P.uHaze.value=0;P.uVig.value=.48;P.uTilt.value=0;P.uCA.value=a.thrust*.003;
     P.uFlash.value.w=a.flash*(opts.reducedFlash?.06:.35);P.uShotDensity.value=0;
     for(const u of P.uShock.value)u.set(0,0,0,0);
-    glowBegin(cam.matrixWorldInverse);glowEnd();post.plain(cam,0.7);   // v5.4: no stray lights from the campaign; creases darken here too
+    // v5.5: what glows lights the course: explosions, the craft's engines, lasers and enemy plasma
+    glowBegin(cam.matrixWorldInverse,horizon&&a.orbit>.5?.8:1);
+    for(let i=flashes.length-1;i>=0;i--){
+      const f=flashes[i];f.t+=dt;
+      const life=.25+.22*f.size;
+      if(f.t>life){flashes.splice(i,1);continue;}
+      const k=(1-f.t/life)**2*Math.min(2.2,.8+f.size*.7);
+      if(f.ring)glowAdd(f.p.x,f.p.y,f.p.z,1.4*k,1.0*k,.35*k,9);
+      else if(f.scrape)glowAdd(f.p.x,f.p.y,f.p.z,2*k,1.4*k,.7*k,10);
+      else glowAdd(f.p.x,f.p.y,f.p.z,2.2*k,1.15*k,.4*k,10+f.size*9);
+    }
+    if(hero.visible){
+      const c=new T.Color(palettes[paint][1]),k=.7+1.1*a.thrust;
+      const tail=new V(0,.1,2.6).multiply(hero.scale).applyQuaternion(hero.quaternion).add(hero.position);
+      glowAdd(tail.x,tail.y,tail.z,c.r*k,c.g*k,c.b*k,7+5*a.thrust);
+    }
+    let lit=0;
+    for(const e of a.shots){
+      if(lit++>7)break;
+      const p=frame(e.s,a.branch).point(e.x*away,e.y);
+      if(e.foe)glowAdd(p.x,p.y,p.z,1.6,.25,.45,6);else glowAdd(p.x,p.y,p.z,.35,.9,1.6,5);
+    }
+    glowEnd();
+    // Depth shading is worked out from what is solid, so under translucent cloud layers it would draw the hidden
+    // ground's creases on top of the cloud. Fade it out there.
+    const sm=T.MathUtils.smoothstep,cloudy=horizon?(a.loop?0:sm(a.s,1440,1520)*(1-sm(a.s,2580,2660))+sm(a.s,4140,4220)*(1-sm(a.s,5080,5160))):sm(a.s,2560,2640)*(1-sm(a.s,3150,3230));
+    post.plain(cam,0.7*(1-Math.min(1,cloudy)));
+    // the sun's flare, when it is in the picture (desktop tier: it uses depth to know when the sun is hidden)
+    const sunDir=horizon?(a.orbit>.5?new V(.77,.34,-1):new V(.26,.115,-1)):new V(-.42,.24,-1);
+    const sp=sunDir.normalize().multiplyScalar(500).add(cam.position).project(cam);
+    const dark=horizon?Math.max(a.storm||0,a.sub||0,a.loop?0:T.MathUtils.smoothstep(a.s,3400,3520)*(1-T.MathUtils.smoothstep(a.s,4250,4320))):Math.max(sunNight(a),enclosed?1:0);
+    const sunOn=post.hasDepth&&sp.z<1&&Math.abs(sp.x)<1.15&&Math.abs(sp.y)<1.15?(1-dark)*T.MathUtils.clamp(1.6-Math.max(Math.abs(sp.x),Math.abs(sp.y))*1.4,0,1):0;
+    P.uSun.value.set(sp.x*.5+.5,sp.y*.5+.5,0,sunOn*.55);
+    P.uSunCol.value.set(1,.82,.6);
+    P.uHeat.value=horizon?reentry*.8:(a.branch===1&&a.s>800&&a.s<1700?.7:0);
+    P.uStreak.value=(horizon?(a.loop?0:T.MathUtils.smoothstep(a.s,820,900)*(1-T.MathUtils.smoothstep(a.s,1600,1700))*(a.branch>0?1:0)):(a.s>2240&&a.s<2620||a.s>3180&&a.s<3530||enclosed?1:0))*.6;
+    // craft shadow on the sea, the carrier deck, or the course floor
+    shade.visible=false;
+    if(hero.visible&&!top){
+      let gap=Infinity;
+      if(horizon){
+        const deckOn=!a.loop&&(a.s<120||a.s>4960);
+        if(deckOn||(a.sub<.1&&(a.orbit||0)<.1)){
+          const floor=deckOn?-.62:-7.5;
+          gap=hero.position.y-floor;
+          shade.position.set(hero.position.x,floor,hero.position.z);
+          const f=frame(a.s+a.z),fw=f.point(0,0,-1).sub(f.at);
+          shade.quaternion.setFromAxisAngle(new V(0,1,0),Math.atan2(-fw.x,-fw.z));
+        }
+      }else if(!(a.s>=2620&&a.s<3180||a.s>=3530&&a.s<3820||a.s>=4280)){
+        gap=a.y+7.94;shade.position.copy(craft.point(px,-7.94));shade.quaternion.copy(craft.q);
+      }
+      if(gap>0&&gap<16){
+        shade.visible=true;
+        const span=WINGS[a.wing].width*hero.scale.y*2.68*2*Math.max(.25,Math.abs(Math.cos(a.bank+a.rollAngle)));
+        shade.scale.set(span*(1+gap*.03),1,4.9*WINGS[a.wing].length*(1+gap*.03));
+        shade.material.uniforms.k.value=.55*(1-gap/16)*(1-eye);
+      }
+    }
     renderer.setRenderTarget(post.target);renderer.clear();renderer.render(scene,cam);post.render();
     return (x,y,s)=>frame(s,a.branch).point(x*away,y).project(cam);
   }

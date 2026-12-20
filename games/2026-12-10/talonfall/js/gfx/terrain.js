@@ -1,14 +1,14 @@
 // Talonfall 2026 graphics: streamed terrain, water and scenery.
 // The ground is built in strips as it scrolls in. Each row remembers how far it is between two regions,
 // so one region melts into the next across real distance instead of the whole screen morphing at once.
-import * as THREE from '../../vendor/three.module.min.js?v=20';
-import { REGIONS, PLAYFIELD } from '../config.js?v=20';
-import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=20';
-import { valueNoise2D } from '../rng.js?v=20';
-import { LOOKS } from './looks.js?v=20';
-import { hexLin, clamp, smooth, rng } from './util.js?v=20';
-import { createPropLibrary } from './scatter.js?v=20';
-import { glowPatch, glowKey } from './glow.js?v=20';
+import * as THREE from '../../vendor/three.module.min.js?v=21';
+import { REGIONS, PLAYFIELD } from '../config.js?v=21';
+import { G, ih, BX, BZ, WALL, SHAFT_P, cellKind, STAGE, SPAN, ZT, ZNAME, SKY_DROP, FORM, deckH, stageOf, regLenOf } from '../ground.js?v=21';
+import { valueNoise2D } from '../rng.js?v=21';
+import { LOOKS } from './looks.js?v=21';
+import { hexLin, clamp, smooth, rng } from './util.js?v=21';
+import { createPropLibrary } from './scatter.js?v=21';
+import { glowPatch, glowKey } from './glow.js?v=21';
 
 const TERRAIN_VERT_HEAD = /* glsl */`
 attribute vec4 aD; attribute vec2 aZ;
@@ -333,12 +333,13 @@ void terrainShade() {
 
 const WATER_VERT_HEAD = /* glsl */`
 attribute vec2 aW;
-uniform float uWorldZ;
-varying vec2 vWW; varying vec2 vWD;
+uniform float uWorldZ; uniform mat4 uReflM;
+varying vec2 vWW; varying vec2 vWD; varying vec4 vRefl;
 `;
 const WATER_VERT_BODY = /* glsl */`
 vec4 wfW = modelMatrix * vec4(transformed, 1.0);
 vWW = vec2(wfW.x, uWorldZ - wfW.z); vWD = aW;
+vRefl = uReflM * wfW;
 `;
 const WATER_FRAG_HEAD = /* glsl */`
 uniform sampler2D uNoise; uniform sampler2D uGrad;
@@ -346,6 +347,7 @@ uniform float uTime; uniform float uBase;
 uniform vec3 uWCol[6]; uniform vec4 uWPar[6]; uniform vec3 uCloud;
 uniform vec3 uSunV; uniform vec3 uSunC; uniform vec3 uSkyC;
 uniform vec4 uWake[6]; uniform vec4 uRip[4]; uniform float uRain;
+uniform sampler2D uRefl; uniform float uReflK; varying vec4 vRefl; float wRf;
 float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 varying vec2 vWW; varying vec2 vWD;
 vec3 wAlb; float wA; float wRgh; vec3 wEmi; vec3 wBmp; float wGl;
@@ -445,6 +447,7 @@ void waterShade() {
   emi += mix(deep, shallow, 0.65) * q2.y * (0.55 + 0.6 * nA.r) * (1.0 - foam * 0.5);
   wEmi = emi;
   wGl = q2.x * (1.0 - foam) * (1.0 - q0.y) * (1.0 - q0.w);
+  wRf = (1.0 - foam) * (1.0 - q0.y) * (1.0 - q0.w) * (1.0 - q0.z * 0.7);
 }
 `;
 
@@ -519,6 +522,8 @@ export function createTerrain({ scene, tier, tex }) {
     uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uSkyC: { value: new THREE.Color(0.5, 0.7, 1) },
     // v5.4 water: xy = world x, world z; wakes z = strength, w = under way (0 at anchor); rings z = age, w = strength
     uWake: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uRip: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uRain: { value: 0 },
+    // v5.5 mirror pass (render.js): texture, its projection and strength
+    uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflK: { value: 0 },
   };
 
   const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
@@ -538,7 +543,15 @@ export function createTerrain({ scene, tier, tex }) {
     ['#include <emissivemap_fragment>', `
       vec3 wH = normalize(uSunV + normalize(vViewPosition));
       float wSpec = pow(max(dot(normal, wH), 0.0), 900.0);
-      totalEmissiveRadiance += wEmi + uSunC * min(wSpec, 1.0) * wGl * 0.27 + uSkyC * 0.04 * wGl;`],
+      totalEmissiveRadiance += wEmi + uSunC * min(wSpec, 1.0) * wGl * 0.27 + uSkyC * 0.04 * wGl;
+      // v5.5: the machines and the craft mirrored in the water, broken up by its ripples
+      if (uReflK > 0.001) {
+        vec4 wRc = texture2D(uRefl, vRefl.xy / vRefl.w + wBmp.xz * 0.05);
+        float wFr = 0.55 + 0.45 * pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 3.0);
+        float wK = wRc.a * uReflK * wFr * wRf;
+        diffuseColor.rgb *= 1.0 - 0.85 * wK; totalEmissiveRadiance = totalEmissiveRadiance * (1.0 - 0.6 * wK) + min(wRc.rgb, vec3(0.9)) * wK * 1.2;
+        diffuseColor.a = max(diffuseColor.a, wRc.a * uReflK * wRf * 0.6);
+      }`],
   ], U);
 
   const grateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.8, alphaTest: 0.5, alphaToCoverage: HI, side: THREE.DoubleSide });

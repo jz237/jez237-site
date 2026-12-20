@@ -1,6 +1,7 @@
-import * as T from '../../vendor/three.module.min.js?v=20';
-import { Kit, MAT, box, cyl, sph, torus, lamp } from './kit.js?v=20';
-import { skyAndSea } from './horizonSky.js?v=20';
+import * as T from '../../vendor/three.module.min.js?v=21';
+import { Kit, MAT, box, cyl, sph, torus, lamp } from './kit.js?v=21';
+import { skyAndSea } from './horizonSky.js?v=21';
+import { natural, rockGeometry, windows } from './surface.js?v=21';
 const {sin,cos,PI}=Math,V=T.Vector3,smooth=T.MathUtils.smoothstep;
 const ease=(s,l,r,w)=>smooth(s,l,l+w)*(1-smooth(s,r-w,r));
 const hash=n=>{const t=sin(n*81.08+17.34)*23872.51;return t-Math.floor(t);};
@@ -131,15 +132,22 @@ export function relayTower(){
   return k.build();
 }
 
-function terrain(scene,frame){
+function terrain(scene,frame,noise,lite){
   // Recycle instances in a moving window. Hash world samples, so the exact same
   // islands and skyline come back on a replay, independent of render rate.
-  const plain=new T.MeshStandardMaterial({roughness:.78,flatShading:true});
-  const glow=new T.MeshBasicMaterial(),rock=new T.DodecahedronGeometry(1);
-  const parts={block:box(1,1,1),light:box(1,1,1),rock,ring:torus(1,.028,36),column:cyl(.73,1,1,9),twig:cyl(.16,1,1,6)};
+  // v5.5: lumpy rock with strata, moss and bump instead of flat-shaded twelve-sided blocks; lit city windows.
+  const plain=natural(new T.MeshStandardMaterial({roughness:.6,metalness:.35}),noise,{kind:'metal',scale:1.4,bump:.5});
+  const stone=natural(new T.MeshStandardMaterial({roughness:.86}),noise,{kind:'rock',top:0x4f7a3c,topAmount:.85});
+  const space=natural(new T.MeshStandardMaterial({roughness:.9}),noise,{kind:'rock',scale:1.6,bump:1.6,top:0x8a8f99,topAmount:.25});
+  const leaf=natural(new T.MeshStandardMaterial({roughness:.9}),noise,{kind:'leaf',scale:3,bump:1.2,top:0x9fd27a});
+  const bark=natural(new T.MeshStandardMaterial({roughness:.9}),noise,{kind:'rock',scale:2.5,topAmount:0});
+  const city=windows(new T.MeshStandardMaterial({roughness:.4,metalness:.55}),{size:1.7});
+  const glow=new T.MeshBasicMaterial(),rock=rockGeometry(lite?2:3,3.1);
+  const parts={block:box(1,1,1),tower:box(1,1,1),light:box(1,1,1),rock,stone:rockGeometry(lite?1:2,7.7,.05),ring:torus(1,.028,36),column:cyl(.73,1,1,9),twig:new T.ConeGeometry(1,1,9)};
+  const mats={block:plain,tower:city,light:glow,ring:glow,rock:stone,stone:space,column:bark,twig:leaf};
   const pools={};
   for(const [type,shape] of Object.entries(parts)){
-    const obj=new T.InstancedMesh(shape,type==='light'||type==='ring'?glow:plain,({light:1200,block:620,ring:55,rock:460,column:150,twig:480})[type]);
+    const obj=new T.InstancedMesh(shape,mats[type],({light:1200,block:620,tower:220,ring:55,rock:460,stone:300,column:150,twig:480})[type]);
     obj.frustumCulled=false;scene.add(obj);pools[type]=obj;
   }
   const matrix=new T.Matrix4(),scale=new V(),color=new T.Color();
@@ -203,16 +211,17 @@ function terrain(scene,frame){
         }else if(port){
           for(let row=0;row<2;row++){
             const h=17+hash(j+row*32+m)*47,xx=x+m*row*19;
-            add('block',xx,h*.5-9,0,9,h,11,0x233c57);
+            add('tower',xx,h*.5-9,0,9,h,11,0x2c4660);
             add('block',xx,h-8,0,7,3,9,0x94a2a6);
-            for(let k=0;k<10;k++)add('light',xx,-6+k*h*.097,0,9.14,.33,11.1,k%4?0x32abc8:0xffad4c);
+            add('block',xx,h-6.2,0,9.4,.5,11.4,0x55626b);
+            for(const k of [0,7])add('light',xx,-6+k*h*.097,0,9.14,.33,11.1,k?0xffad4c:0x32abc8);
             add('column',xx,h-5,0,.23,8,.23,0x41565d);
             add('light',xx,h-1,0,.55,.5,.55,0xff4620);
           }
         }else if(space){
           for(let i=0;i<3;i++){
             const h=hash(j*7+m+i);
-            add('rock',m*(36+i*24+h*26),(h-.49)*121,-i*3,2+h*8,1+r*8,2+h*8,i%2?0x59536b:0x867066,j,r*4);
+            add('stone',m*(36+i*24+h*26),(h-.49)*121,-i*3,2+h*8,1+r*8,2+h*8,i%2?0x59536b:0x867066,j,r*4);
           }
           if(j%2===0&&s<3550)add('light',m*14,-6,0,.15,.15,5,0x43daff);
         }else if(high||s>4380&&s<4960){
@@ -290,9 +299,9 @@ function effects(scene,frame){
     smoke.instanceMatrix.needsUpdate=true;
   };
 }
-export function createHorizonWorld(scene,noise,frame){
+export function createHorizonWorld(scene,noise,frame,lite=false){
   const clouds=cloudBanks(scene,noise,frame);
-  const sky=skyAndSea(scene,noise),land=terrain(scene,frame),fx=effects(scene,frame);
+  const sky=skyAndSea(scene,noise),land=terrain(scene,frame,noise,lite),fx=effects(scene,frame);
   const carrier=deck(),[fort,relay]=helix();
   const convoy=new Kit().add(box(3.6,2,10),MAT.ivory).add(box(2,2,5),MAT.glass,0,1,0)
     .pair(box(.4,.52,9),MAT.green,1.8,0).add(box(.56,3,1),MAT.steel,0,2,1).build();
@@ -344,7 +353,7 @@ function cloudBanks(scene,noise,frame){
         float a=1.-smoothstep(.19,.96,dot(uvw,uvw)+.75*(.5-f));
         vec3 c=mix(vec3(.2,.33,.51),vec3(.95,1.18,1.35),.41+uvw.y*.36+.43*f);
         c=mix(c,vec3(.87,.42,.29)+vec3(.91,.54,.1)*uvw.y,sunset*.68);
-        c*=.48+.95*f;
+        c*=.78+.42*f;   // v5.5: was .48+.95f, which drew a dark rim round every puff
         gl_FragColor=vec4(c*(1.-shade*.62),a*smoothstep(6.,32.,dist)*(1.-smoothstep(140.,242.,dist))*.89);
       }`});
   const layers=new T.InstancedMesh(new T.PlaneGeometry(2,2),material,136);

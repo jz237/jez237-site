@@ -1,6 +1,7 @@
 // Complete each route with an ordinary input stream, including the boss and escape.
 import assert from 'node:assert/strict';
 import { createRun, WINGS, LIMIT } from '../../games/2026-12-10/talonfall/js/arcade.js';
+import { pilot } from '../../games/2026-12-10/talonfall/js/tour.js';
 
 for (const [index, wing] of WINGS.entries()) {
   for (const branch of [-1, 1]) {
@@ -8,11 +9,13 @@ for (const [index, wing] of WINGS.entries()) {
     const phases = new Set(), views = new Set(), hazards = new Set();
     let overtaken = false;
     for (let i = 0; i < 12000 && a.phase !== 'won' && a.phase !== 'lost'; i++) {
-      const aim = a.phase === 'boss' ? a.targets.find(e => e.hp > 0) : a.hoops.find(e => !e.checked);
+      // Since v5.5 obstacles are solid, so the input stream steers around them the way the tour pilot does.
+      const aim = a.phase === 'boss' ? a.targets.find(e => e.hp > 0) : null;
       const steer = x => Math.max(-1, Math.min(1, x * .33));
-      const mx = a.s > 720 && a.s < 761 ? branch : aim ? steer(aim.x - a.x) : 0;
-      const mz = aim ? steer(a.y - aim.y) : 0;
-      run.step(1 / 60, { mx, mz, fire: true, special: a.hp < 3 && a.shots.some(b => b.foe), roll: i % 133 === 0 });
+      const p = pilot(a, { branch, route: 'check' });
+      const mx = a.s > 720 && a.s < 761 ? branch : aim ? steer(aim.x - a.x) : p.mx;
+      const mz = aim ? steer(a.y - aim.y) : p.mz;
+      run.step(1 / 60, { mx, mz, fire: true, special: a.hp < 3 && a.shots.some(b => b.foe), roll: p.roll });
       a.fx.length = 0;
       phases.add(a.phase);
       views.add(a.wanted);

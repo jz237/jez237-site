@@ -3,7 +3,7 @@
 // Every effect is switched by uniforms, so no shader ever compiles in the middle of play.
 // v5.4: on the desktop tier the scene target also keeps its depth, which gives ambient occlusion (creases and the
 // foot of every machine darken), depth of field for photo mode and cutscenes, and a sun flare that hides behind things.
-import * as THREE from '../../vendor/three.module.min.js?v=20';
+import * as THREE from '../../vendor/three.module.min.js?v=21';
 
 const VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
@@ -87,6 +87,7 @@ uniform vec3 uLift;
 uniform sampler2D tAO; uniform sampler2D tDepth; uniform sampler2D tBlur;
 uniform float uAO; uniform vec2 uAOTexel; uniform vec2 uNF; uniform vec3 uDof; uniform float uHeat; uniform float uStreak;
 uniform float uRainLens; uniform vec4 uSun; uniform vec3 uSunCol;
+uniform sampler2D tVel; uniform float uMB;
 varying vec2 vUv;
 float linD(vec2 uv){ float n = texture2D(tDepth, uv).x * 2.0 - 1.0; return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - n * (uNF.y - uNF.x)); }
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
@@ -136,6 +137,19 @@ void main(){
     col.g = texture2D(tScene, uv).g;
     col.b = texture2D(tScene, uv - cd * ca).b;
   } else col = texture2D(tScene, uv).rgb;
+  // v5.5 motion blur: each moving machine (and the craft) smears along its own motion on screen this frame
+  if (uMB > 0.001) {
+    vec2 v = texture2D(tVel, uv).rg * uMB;
+    float L = length(v);
+    // under about five pixels is the deck's own scroll (the deck is not blurred, so neither is what rides it);
+    // a jump of more than a few dozen pixels is a pooled mesh reused somewhere else, not motion
+    if (L > 0.004 && L < 0.05) {
+      v *= min(1.0, 0.03 / L);
+      vec3 acc = col;
+      for (int i = 0; i < 6; i++) { float t = (float(i) + 0.5) / 6.0 - 0.5; acc += texture2D(tScene, uv + v * t).rgb; }
+      col = acc / 7.0;
+    }
+  }
   vec3 bloom = texture2D(tBloom, uv).rgb;
   vec3 wide = texture2D(tWide, uv).rgb;
   // depth of field (photo mode, cutscenes): out of focus by distance from the focal plane
@@ -207,9 +221,10 @@ export function createPost(renderer, tier, noiseTex) {
     return rt;
   };
   const scene = mkRT(4, 4, HI ? 4 : 2, true);
-  // the desktop tier keeps the scene's depth as a texture (three resolves it with the colour)
+  // the scene keeps its depth as a texture (three resolves it with the colour). v5.5: phones too, with the
+  // occlusion worked out at quarter size instead of half
   let depthTex = null;
-  if (HI) {
+  {
     depthTex = new THREE.DepthTexture(4, 4);
     depthTex.type = THREE.UnsignedIntType; depthTex.minFilter = THREE.NearestFilter; depthTex.magFilter = THREE.NearestFilter;
     scene.depthTexture = depthTex;
@@ -245,9 +260,10 @@ export function createPost(renderer, tier, noiseTex) {
     uDof: { value: new THREE.Vector3(60, 30, 0) },        // focal distance, range, amount
     uHeat: { value: 0 }, uStreak: { value: 0 }, uRainLens: { value: 0 },
     uSun: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uSunCol: { value: new THREE.Vector3(1, 0.9, 0.7) },
+    tVel: { value: null }, uMB: { value: 0 },     // v5.5: screen motion of moving machines (render.js), shutter
   };
   const mAO = mk(AO, { tDepth: { value: depthTex }, uProj: { value: new THREE.Vector2(1, 1) }, uNF: U.uNF, uAspect: { value: 1 } });
-  // camera: the one the scene was drawn with (for depth). Without it, or on the phone tier, the depth effects stay off.
+  // camera: the one the scene was drawn with (for depth). Without it the depth effects stay off.
   function setCamera(cam3) {
     U.uNF.value.set(cam3.near, cam3.far);
     mAO.uniforms.uProj.value.set(0, 0.5 / Math.tan(cam3.fov * Math.PI / 360));
@@ -273,7 +289,8 @@ export function createPost(renderer, tier, noiseTex) {
       lw = Math.max(2, lw >> 1); lh = Math.max(2, lh >> 1);
       down[i].setSize(lw, lh); up[i].setSize(lw, lh);
     }
-    aoRT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); U.uAOTexel.value.set(1 / Math.max(2, W >> 1), 1 / Math.max(2, H >> 1));
+    const aoS = HI ? 1 : 2;
+    aoRT.setSize(Math.max(2, W >> aoS), Math.max(2, H >> aoS)); U.uAOTexel.value.set(1 / Math.max(2, W >> aoS), 1 / Math.max(2, H >> aoS));
     blurA.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); blurB.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
     U.uRes.value.set(W, H);
   }
@@ -320,7 +337,7 @@ export function createPost(renderer, tier, noiseTex) {
   // For a mode that does not drive the v5.4 effects itself: occlusion only, everything else off.
   function plain(cam3, ao = 0.7) {
     setCamera(cam3);
-    U.uAO.value = depthTex ? ao : 0; U.uDof.value.z = 0; U.uHeat.value = 0; U.uStreak.value = 0; U.uRainLens.value = 0; U.uSun.value.w = 0;
+    U.uAO.value = depthTex ? ao : 0; U.uDof.value.z = 0; U.uHeat.value = 0; U.uStreak.value = 0; U.uRainLens.value = 0; U.uSun.value.w = 0; U.uMB.value = 0;
   }
   return { target: scene, resolveTitle, U, setSize, setCamera, plain, hasDepth: !!depthTex, render, compile, floatOK };
 }

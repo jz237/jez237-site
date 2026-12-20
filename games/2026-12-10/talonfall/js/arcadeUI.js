@@ -1,7 +1,7 @@
-import { pilot, demoFlight } from './tour.js?v=20';
-import { flightDeck } from './horizonUI.js?v=20';
-import { createRun, sector, LIMIT, WINGS } from './arcade.js?v=20';
-import { createArcadeScene, hangar } from './gfx/arcadeScene.js?v=20';
+import { pilot, demoFlight } from './tour.js?v=21';
+import { flightDeck } from './horizonUI.js?v=21';
+import { createRun, sector, LIMIT, WINGS } from './arcade.js?v=21';
+import { createArcadeScene, hangar } from './gfx/arcadeScene.js?v=21';
 
 const $=id=>document.getElementById(id);
 const SAVE='talonfall.vesper.v1';

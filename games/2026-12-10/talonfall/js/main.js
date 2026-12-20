@@ -1,23 +1,23 @@
-import { stops } from './tour.js?v=20';
-import { setupArcade } from './arcadeUI.js?v=20';
+import { stops } from './tour.js?v=21';
+import { setupArcade } from './arcadeUI.js?v=21';
 // Talonfall 2026 — Application Orchestrator (UI, Loop, Modes, Replay, Photo, Co-op, ?test=1 Self-Test)
 import {
   VERSION, FIXED_DT, REGIONS, AIR_TYPES, GROUND_TYPES,
   getBoardId, ACHIEVEMENTS_BOARD, PLAYFIELD, ACHIEVEMENT_DEFS,
   CHAIN_WINDOW, chainMultiplier,
-} from './config.js?v=20';
-import { hashString, getRegionById } from './rng.js?v=20';
-import { createSim } from './sim.js?v=20';
-import { createDemoAI } from './ai.js?v=20';
-import { createRenderer } from './render.js?v=20';
-import { createAudioEngine } from './audio.js?v=20';
-import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP, prefersTouch, keyLabel } from './input.js?v=20';
-import { setupMenus } from './menus.js?v=20';
-import { createSaveManager } from './save.js?v=20';
-import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=20';
-import { createAchievementManager } from './achievements.js?v=20';
-import { createCutsceneController } from './cutscenes.js?v=20';
-import { createCoopClient, makeRoomCode } from './net.js?v=20';
+} from './config.js?v=21';
+import { hashString, getRegionById } from './rng.js?v=21';
+import { createSim } from './sim.js?v=21';
+import { createDemoAI } from './ai.js?v=21';
+import { createRenderer } from './render.js?v=21';
+import { createAudioEngine } from './audio.js?v=21';
+import { createInputManager, DEFAULT_KEYMAP, DEFAULT_PADMAP, prefersTouch, keyLabel } from './input.js?v=21';
+import { setupMenus } from './menus.js?v=21';
+import { createSaveManager } from './save.js?v=21';
+import { createScoreService, todayUtcCompact, cleanInitials } from './scores.js?v=21';
+import { createAchievementManager } from './achievements.js?v=21';
+import { createCutsceneController } from './cutscenes.js?v=21';
+import { createCoopClient, makeRoomCode } from './net.js?v=21';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);

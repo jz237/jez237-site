@@ -1,6 +1,6 @@
-import { WINGS } from './arcade.js?v=20';
-import { createHorizon, GEAR, MODES, CHAPTERS, region, rank, clock } from './horizon.js?v=20';
-import { hangar } from './gfx/arcadeScene.js?v=20';
+import { WINGS } from './arcade.js?v=21';
+import { createHorizon, GEAR, MODES, CHAPTERS, region, rank, clock } from './horizon.js?v=21';
+import { hangar } from './gfx/arcadeScene.js?v=21';
 
 const $=id=>document.getElementById('hz-'+id);
 const storage='talonfall.horizon.v1';

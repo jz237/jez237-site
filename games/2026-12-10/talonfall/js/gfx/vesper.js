@@ -1,7 +1,8 @@
 // Banked course geometry. All structures and moving actors use the same local frame.
-import * as T from '../../vendor/three.module.min.js?v=20';
-import { CITADEL, clamp } from '../arcade.js?v=20';
-import { MAT, Kit, box, cyl, torus, lamp } from './kit.js?v=20';
+import * as T from '../../vendor/three.module.min.js?v=21';
+import { CITADEL, clamp } from '../arcade.js?v=21';
+import { MAT, Kit, box, cyl, torus, lamp } from './kit.js?v=21';
+import { natural, rockGeometry, windows } from './surface.js?v=21';
 
 const {cos,sin,PI}=Math, V=T.Vector3, smooth=T.MathUtils.smoothstep;
 const island=(s,l,r,t)=>smooth(s,l,l+t)*(1-smooth(s,r-t,r));
@@ -21,7 +22,7 @@ export function frame(s,route){
   return {at,q,point:(x=0,y=0,z=0)=>new V(x,y,z).applyQuaternion(q).add(at)};
 }
 
-export function createCourse(scene,noise){
+export function createCourse(scene,noise,lite=false){
   const light=new T.DirectionalLight(0xffdfb6,3.2);light.position.set(-55,75,-45);
   const hemi=new T.HemisphereLight(0xffeee0,0x617298,1.95);
   scene.add(light,hemi);
@@ -47,12 +48,21 @@ export function createCourse(scene,noise){
   })); sky.renderOrder=-5;scene.add(sky);
   const lava={value:0};
   const water=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{time,tex,fog,night,lava},
-    vertexShader:`varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 w;uniform float time,night,lava;uniform vec3 fog;uniform sampler2D tex;
+    vertexShader:`attribute float edge;varying vec3 w;varying float e;void main(){w=position;e=edge;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 w;varying float e;uniform float time,night,lava;uniform vec3 fog;uniform sampler2D tex;
     void main(){
       vec2 uv=w.xz*vec2(.017,.05);float f=texture2D(tex,uv+vec2(time*.019,-time*.092)).r*.56+texture2D(tex,uv*2.9+time*.04).r*.44;
+      float g=texture2D(tex,uv*7.3+vec2(-time*.05,time*.21)).r;
       vec3 c=mix(vec3(.009,.1,.15),vec3(.04,.58,.68),smoothstep(.22,.79,f));
-      c+=vec3(1.9,1.42,.91)*smoothstep(.68,.84,f);
+      // v5.5: sky in the ripples, a sun glint path and foam where the river meets the banks
+      vec3 v=normalize(w-cameraPosition),nrm=normalize(vec3((f-.5)*.5,1.,(g-.5)*.5));
+      float fr=pow(1.-max(0.,dot(-v,nrm)),4.);
+      c=mix(c,mix(vec3(.62,.5,.42),vec3(.12,.18,.34),night),fr*.4);
+      float sun=max(0.,dot(reflect(v,nrm),normalize(vec3(-.42,.24,-1.))));
+      c+=mix(vec3(1.6,1.,.55),vec3(.5,.7,1.2),night)*(pow(sun,120.)*1.6+pow(sun,16.)*.05);
+      float foam=smoothstep(.6,.66,abs(e)+(g-.5)*.08)*(.55+.45*g);
+      c=mix(c,vec3(.95,1.,1.)*(1.-night*.6),foam*(1.-step(.5,lava))*.8);
+      c+=vec3(1.1,.9,.65)*smoothstep(.7,.86,f);
       if(lava>.5 && -w.z>803. && -w.z<1680.) {
           float seam=abs(f-.49);
           float crust=texture2D(tex,uv*6.+vec2(time*.04,0.)).r;
@@ -61,20 +71,12 @@ export function createCourse(scene,noise){
         }
         c*=1.-night*.77;gl_FragColor=vec4(mix(c,fog,smoothstep(48.,204.,distance(cameraPosition,w))),1.);
     }`});
-  // The cliff strata and mineral seams are mapped in world space, continuous across chunks.
-  const stone=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide});
-  stone.onBeforeCompile=shader=>{
-    shader.uniforms.basalt=tex;
-    shader.vertexShader='varying vec3 ridgePos;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n ridgePos=position;');
-    shader.fragmentShader='varying vec3 ridgePos; uniform sampler2D basalt;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      vec2 coord=vec2(ridgePos.z+ridgePos.x*.65,ridgePos.y);
-      float low=texture2D(basalt,coord*.025).r;
-      float grit=texture2D(basalt,coord*.37).r;
-      float layer=fract(coord.y*.45+low*2.3+grit*.26);
-      diffuseColor.rgb*=.66+low*.36+grit*.34-.19*smoothstep(.75,1.,layer);
-    `);
-  };
-  const solids=new T.MeshStandardMaterial({roughness:.78,metalness:.23}), lights=new T.MeshBasicMaterial();
+  // The cliff strata, moss and bump are mapped in world space (gfx/surface.js), continuous across chunks.
+  const stone=natural(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.9}),noise,{kind:'rock',scale:1.2,bump:1.3,top:0x56743f,topAmount:.55});
+  const solids=natural(new T.MeshStandardMaterial({roughness:.62,metalness:.4}),noise,{kind:'metal',scale:1.3,bump:.5}), lights=new T.MeshBasicMaterial();
+  const crag=natural(new T.MeshStandardMaterial({roughness:.88}),noise,{kind:'rock',scale:1.5,top:0x587a44,topAmount:.6});
+  const needles=natural(new T.MeshStandardMaterial({roughness:.92}),noise,{kind:'leaf',scale:3.2,top:0x86c46a});
+  const lit=windows(new T.MeshStandardMaterial({roughness:.35,metalness:.6}),{size:1.5,lit:0x8fdcff,warm:0xffb04a});
   // Wisps use a single instanced layer per visible section. Noise in the feathered
   // edge and two drifting octaves keep their profiles soft in the broadside view.
   const clouds=new T.ShaderMaterial({
@@ -97,14 +99,15 @@ export function createCourse(scene,noise){
         gl_FragColor=vec4(mix(c,fog,smoothstep(40.,160.,d)),a*.88*smoothstep(14.,38.,d));
       }`
   });
-  const shapes={cloud:new T.PlaneGeometry(2,2),box:box(1,1,1),rock:new T.DodecahedronGeometry(1),pine:new T.ConeGeometry(1,1,6),lamp:box(1,1,1)};
+  const shapes={cloud:new T.PlaneGeometry(2,2),box:box(1,1,1),tower:box(1,1,1),rock:rockGeometry(lite?1:2,4.2),pine:new T.ConeGeometry(1,1,lite?6:10),lamp:box(1,1,1)};
+  const shapeMat={cloud:null,box:solids,tower:lit,rock:crag,pine:needles,lamp:null};
   const chunks=[];
   const hash=n=>{const t=sin(n*213.43+6.32)*352.35;return t-Math.floor(t);};
   const ice=0x4cfbff,gold=0xffaf32;
   function chunk(start,end,route){
     const group=new T.Group();scene.add(group);chunks.push({start,end,route,group});
-    const all={cloud:[],box:[],pine:[],rock:[],lamp:[]};
-    const tri=[],colors=[],river=[];
+    const all={cloud:[],box:[],tower:[],pine:[],rock:[],lamp:[]};
+    const tri=[],colors=[],river=[],edges=[];
     function put(type,b,x,y,z,w,h,d,c,tilt=0,yaw=0){
       const q=b.q.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(0,yaw,tilt)));
       all[type].push([new T.Matrix4().compose(b.point(x,y,z),q,new V(w,h,d)),new T.Color(c).multiplyScalar(type==='lamp'?2.3:1)]);
@@ -112,6 +115,7 @@ export function createCourse(scene,noise){
     function quad(a,b,c,d,col){
       const arr=col?tri:river;
       for(const v of [a,b,c,a,c,d]){arr.push(v.x,v.y,v.z); if(col)colors.push(col.r,col.g,col.b);}
+      if(!col)edges.push(-1,1,1,-1,1,-1);
     }
     for(let s=start;s<end;s+=4){
       const b=frame(s,route),next=frame(s+4,route),fire=route===1 && s>825 && s<1660;
@@ -136,9 +140,9 @@ export function createCourse(scene,noise){
           }
           if(city){
             const h=6+hash(s+m*2)*38;
-            put('box',b,m*23,h*.5-4,0,7,h,4,0x344069);
-            for(let j=0;j<h-2;j+=2.2)put('lamp',b,m*19.4,j-3,0,.16,.38,3.25,j%3>1?ice:gold);
-            put('box',b,m*37,h-6,0,13,h*2,6,0x252d59);
+            put('tower',b,m*23,h*.5-4,0,7,h,4,0x3a4a78);
+            for(let j=0;j<h-2;j+=6.6)put('lamp',b,m*19.4,j-3,0,.16,.38,3.25,j%3>1?ice:gold);
+            put('tower',b,m*37,h-6,0,13,h*2,6,0x2a3566);
             put('lamp',b,m*30.4,h-6,0,.4,h*1.7,.35,rand>.5?0xff4289:ice);
           } else {
             put('rock',b,m*(18+rand*2),-4+rand,0,2.5,1+rand*5,3.5,fire?0x652843:0x835344,.2,rand);
@@ -206,7 +210,7 @@ export function createCourse(scene,noise){
       }
     }
     for(const [type,list] of Object.entries(all))if(list.length){
-      const obj=new T.InstancedMesh(shapes[type],type==='cloud'?clouds:type==='lamp'?lights:solids,list.length);
+      const obj=new T.InstancedMesh(shapes[type],type==='cloud'?clouds:type==='lamp'?lights:shapeMat[type],list.length);
       list.forEach(([matrix,col],i)=>{obj.setMatrixAt(i,matrix);obj.setColorAt(i,col);});
       group.add(obj);
     }
@@ -214,6 +218,7 @@ export function createCourse(scene,noise){
       const g=new T.BufferGeometry();
       g.setAttribute('position',new T.Float32BufferAttribute(data,3));
       if(data===tri){g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();}
+      else g.setAttribute('edge',new T.Float32BufferAttribute(edges,1));
       group.add(new T.Mesh(g,data===tri?stone:water));
     }
   }

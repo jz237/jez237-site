@@ -2,11 +2,24 @@
 // and the pick-ups.
 // Original designs. Air machines face +z (down the screen, toward the player). Sizes match the first build
 // so hit areas still line up. Contract with render.js: userData.animParts, petals, baffle, turretHead.
-import * as THREE from '../../vendor/three.module.min.js?v=20';
-import { Kit, MAT, box, cyl, cone, sph, dome, torus, octa, slab, profile, instance, lamp } from './kit.js?v=20';
+import * as THREE from '../../vendor/three.module.min.js?v=21';
+import { Kit, MAT, box, cyl, cone, sph, dome, torus, octa, slab, profile, instance, lamp } from './kit.js?v=21';
 
 const H = Math.PI / 2;
 const sub = (kit, name, x = 0, y = 0, z = 0) => { const g = kit.build(new THREE.Group(), name); g.position.set(x, y, z); return g; };
+// v5.5: a vertical launch pod. Four cells under two armoured doors hinged at the outer edges (render.js opens them
+// just before a launch and closes them after). Returns the door kits; the caller places them at x = -0.8 and +0.8.
+function launchPod(k, y) {
+  k.add(box(1.6, 0.8, 1.3), MAT.olive, 0, y + 0.4, 0).add(box(1.66, 0.1, 1.36), MAT.steelDark, 0, y + 0.05, 0);
+  for (const [x, z] of [[-0.4, -0.3], [0.4, -0.3], [-0.4, 0.3], [0.4, 0.3]]) {
+    k.add(box(0.5, 0.04, 0.5), MAT.dark, x, y + 0.81, z);
+    k.add(cone(0.15, 0.36, 8), MAT.rustRed, x, y + 0.86, z);
+  }
+  k.add(box(1.62, 0.14, 0.12), MAT.hazard, 0, y + 0.72, 0.66).add(sph(0.06, 6, 4), MAT.amber, 0.7, y + 0.83, -0.6);
+  const door = (m) => new Kit().add(box(0.8, 0.07, 1.26), MAT.plate, -m * 0.4, 0, 0).add(box(0.06, 0.09, 1.2), MAT.hazard, -m * 0.76, 0.02, 0)
+    .add(box(0.5, 0.03, 0.1), MAT.steelDark, -m * 0.4, 0.05, -0.3).add(box(0.5, 0.03, 0.1), MAT.steelDark, -m * 0.4, 0.05, 0.3);
+  return [door(-1), door(1)];   // left door hinges at x = -0.8 and spans to the middle; right mirrors it
+}
 const jet = (k, x, y, z, r = 0.14, len = 0.7) => k.add(cone(r, len, 8), MAT.jet, x, y, z - len / 2, -H);
 
 // ---- v3.6 detail parts: the small things that reward a second look ----
@@ -201,12 +214,9 @@ const TOP = {
   },
   sam(k, y, sub2) {
     k.add(cyl(0.9, 1.0, 0.3, 12), MAT.steelDark, 0, y + 0.15, 0); for (const [x, z] of [[1.0, 1.0], [-1.0, 1.0], [1.0, -1.0], [-1.0, -1.0]]) k.add(box(0.26, 0.1, 0.26), MAT.hazard, x, y + 0.05, z);
-    const h = new Kit();
-    h.add(box(1.5, 0.3, 0.5), MAT.olive, 0, 0.15, -0.1);
-    for (const x of [-0.54, -0.18, 0.18, 0.54]) { h.add(cyl(0.13, 0.13, 1.4, 8), MAT.bone, x, 0.62, 0.3, 1.05); h.add(cone(0.13, 0.32, 8), MAT.rustRed, x, 1.05, 1.05, 1.05); h.add(torus(0.135, 0.02, 10), MAT.dark, x, 0.45, 0.0, 1.05 - H); }
-    h.add(box(1.4, 0.12, 0.9), MAT.steelDark, 0, 0.38, 0.05, -0.52).add(sph(0.07, 6, 4), MAT.amber, 0.8, 0.4, -0.2);
-    sub2(h, 'head', 0, y + 0.3, 0);
-    return { refs: { turretHead: 'head' } };
+    const [dl, dr] = launchPod(k, y + 0.3);
+    sub2(dl, 'hatchL', -0.8, y + 1.15, 0); sub2(dr, 'hatchR', 0.8, y + 1.15, 0);
+    return { refs: { hatches: ['hatchL', 'hatchR'] } };
   },
   radar(k, y, sub2) {
     k.add(box(1.2, 0.7, 1.0), MAT.steel, 0.5, y + 0.35, -0.7).add(box(0.6, 0.1, 0.04), MAT.cyan, 0.5, y + 0.5, -0.19).add(box(1.3, 0.06, 1.1), MAT.steelDark, 0.5, y + 0.73, -0.7);
@@ -516,15 +526,11 @@ const GROUND = {
     for (const [x, z] of [[1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]]) k.add(box(0.3, 0.12, 0.3), MAT.hazard, x, 0.36, z);
     const root = k.build();
     const h = new Kit();
-    h.add(box(1.5, 0.3, 0.5), MAT.olive, 0, 0.15, -0.1);
-    for (const x of [-0.54, -0.18, 0.18, 0.54]) {
-      h.add(cyl(0.13, 0.13, 1.4, 8), MAT.bone, x, 0.62, 0.3, 1.05);
-      h.add(cone(0.13, 0.32, 8), MAT.rustRed, x, 1.05, 1.05, 1.05);
-      h.add(box(0.05, 0.3, 0.3), MAT.steelDark, x, 0.25, -0.35, 1.05);
-    }
-    h.add(box(1.4, 0.12, 0.9), MAT.steelDark, 0, 0.38, 0.05, -0.52);
-    root.add(sub(h, 'head', 0, 0.62, 0));
-    return { root, refs: { turretHead: 'head' } };
+    const [dl, dr] = launchPod(h, 0);
+    const head = sub(h, 'head', 0, 0.62, 0);
+    head.add(sub(dl, 'hatchL', -0.8, 0.85, 0), sub(dr, 'hatchR', 0.8, 0.85, 0));
+    root.add(head);
+    return { root, refs: { turretHead: 'head', hatches: ['hatchL', 'hatchR'] } };
   },
   radar() {
     const k = new Kit();

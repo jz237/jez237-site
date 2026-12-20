@@ -1,5 +1,6 @@
 // The Vesper Run. s is distance along the route, x and y are relative to its banked cross-section.
-import { maneuver, resetFlight } from './maneuvers.js?v=20';
+import { maneuver, resetFlight } from './maneuvers.js?v=21';
+import { collide, solidOf } from './solids.js?v=21';
 export const LIMIT = 4380, CITADEL = 3820;
 export const WINGS = [
   {name:'Kestrel', need:0, speed:18, armor:6, width:1, length:1, info:'Balanced handling'},
@@ -38,8 +39,8 @@ export function createRun(wing, difficulty) {
     const t = Math.max(0.45, Math.abs(dz) / (dz>0 ? v : v + a.speed));
     a.shots.push({ x:e.x,y:e.y,s:e.s, vx:(a.x-e.x+spread)/t,vy:(a.y-e.y)/t,vs:dz>0 ? a.speed+v : -v,foe:true,life:4 });
   };
-  const hit = ()=>{
-    if (a.inv>0 || a.rolling>0.1) return;
+  const hit = (solid=false)=>{
+    if (a.inv>0 || (!solid && a.rolling>0.1)) return;
     a.hp--; a.inv=easy?2.3:1.65; a.hit=1; event('hurt',a.x,a.y,a.s);
     if (!a.hp) {a.phase='lost'; burst(a,2);}
   };
@@ -86,8 +87,14 @@ export function createRun(wing, difficulty) {
     a.y=clamp(a.y+a.vy*dt,-5.1,5.1);
     a.bank+=(-a.vx*0.032-a.bank)*k;
     a.pitch+=(a.vy*0.016-a.pitch)*k;
-    a.speed=boss ? 0 : (a.s>3710 && a.s<3750 ? 19 : 32)*(1+0.92*a.thrust);
+    a.knock=Math.max(0,(a.knock||0)-dt);a.jolt=Math.max(0,(a.jolt||0)-dt*2.4);
+    a.speed=boss ? 0 : (a.s>3710 && a.s<3750 ? 19 : 32)*(1+0.92*a.thrust)*(1-.55*Math.min(1,a.knock*2));
     a.s+=dt*a.speed;
+    // v5.5: obstacles are solid (not in the broadside section, where the course is seen from the side).
+    if(a.side<.5)collide(a,a.hazards,prev,dt,(h,o)=>{
+      a.knock=.5;hit(true);
+      a.fx.push({kind:'scrape',x:o.shape==='bar'?a.x:(a.x+(o.x??a.x))/2,y:o.shape==='col'?a.y:(a.y+(o.y??a.y))/2,s:a.s+1.8,size:1});
+    },ship.width);
     const crossed=n=>prev<n && a.s>=n;
     if(crossed(580))say('FORK   ←  THUNDER FALLS    /    EMBER RIFT  →',5.5);
     if(crossed(760)) {
@@ -126,7 +133,7 @@ export function createRun(wing, difficulty) {
     }
     for(const h of a.hazards){
       if(crossed(h.s)){
-        if(h.type==='gate'?Math.abs(a.y-h.y)<1.5:Math.abs(h.x-a.x)<(h.type==='bolt'?2.1:2.8)) hit();
+        if(!solidOf(h)&&Math.abs(h.x-a.x)<(h.type==='bolt'?2.1:2.8)) hit();
         if(h.type==='debris') burst(h,1.5);
       }
     }

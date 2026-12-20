@@ -3,7 +3,7 @@
 // deck and on every hull nearby, and a matching glint on anything wet or polished. Real lights would cost a shader
 // variant per count and a great deal per pixel; this is one small fixed list of point lights in view space, added
 // to every material that takes part (ground, fluid, lattice, scenery, machines) by the same few lines.
-import * as THREE from '../../vendor/three.module.min.js?v=20';
+import * as THREE from '../../vendor/three.module.min.js?v=21';
 
 let N = 14;
 // call once, before the first frame is drawn: the list length is compiled into the shaders

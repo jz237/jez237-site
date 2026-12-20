@@ -1,8 +1,9 @@
 // Demo flights own their simulation. No loadout, replay, checkpoint or score writer.
-import { REGIONS, BOSS_DEFS } from './config.js?v=20';
-import { STAGE } from './ground.js?v=20';
-import { createHorizon, FINISH } from './horizon.js?v=20';
-import { createRun, LIMIT } from './arcade.js?v=20';
+import { REGIONS, BOSS_DEFS } from './config.js?v=21';
+import { STAGE } from './ground.js?v=21';
+import { createHorizon, FINISH } from './horizon.js?v=21';
+import { createRun, LIMIT, WINGS } from './arcade.js?v=21';
+import { solidOf, craftExtent, exitFrom } from './solids.js?v=21';
 
 export const stops = [];
 function flight(group, route, mode, branch, wing, places) {
@@ -57,14 +58,24 @@ export function pilot(a, stop) {
   const fork = a.horizon ? 815 : 760;
   const choose = !a.loop && a.s > fork - 60 && a.s <= fork;
   const bypass = stop.route === 'port' && next?.secret;
-  const steer = x => Math.max(-1, Math.min(1, x * .33));
-  const mx = choose ? stop.branch : steer((bypass ? -5 : next?.x ?? 0) - a.x);
-  const mz = steer(a.y - (next?.y ?? 0));
-  const evade = a.hazards.some(h => {
-    const gap = h.s - a.s;
-    if (gap <= 0 || gap > a.speed * .35) return false;
-    return h.type === 'gate' ? Math.abs(a.y-h.y) < 1.9 : Math.abs(a.x-h.x) < 3.1;
-  });
+  const steer = (x, k=.33) => Math.max(-1, Math.min(1, x * k));
+  // Aim for the next ring, then fly around anything solid on the way (v5.5: obstacles cannot be flown through).
+  let tx = bypass ? -5 : next?.x ?? 0, ty = next?.y ?? 0, gain = .33, evade = false;
+  // Plan with the wings level across and banked up and down, since dodging banks the craft.
+  const width = WINGS[a.wing]?.width ?? 1;
+  const level = { hx: craftExtent({ bank:0 }, width).hx, hy: craftExtent({ bank:.35 }, width).hy };
+  const ahead = a.hazards.concat(a.enemies.filter(e => e.structure))
+    .filter(h => h.s - a.s > -1 && h.s - a.s < a.speed * 1.25 + 10 && solidOf(h)).sort((p, q) => p.s - q.s);
+  for (const h of ahead) {
+    const o = solidOf(h), gap = h.s - a.s;
+    const now = exitFrom(o, a.x, a.y, level, 1.1), aim = exitFrom(o, tx, ty, level, 1.1);
+    if (!now && !aim) continue;
+    [tx, ty] = now ? exitFrom(o, a.x, a.y, level, 1.6) : aim;
+    gain = .75; evade = !!now && o.shape === 'col' && gap < a.speed * .4;
+    break;
+  }
+  const mx = choose && !evade ? stop.branch : steer(tx - a.x, gain);
+  const mz = steer(a.y - ty, gain);
   const special = a.pulse > 0 && !a.pulseCd && (a.hp < 4 || a.rear > 1 || a.mode === 'survival')
     && a.shots.some(b => b.foe && Math.abs(b.s-a.s) < 24);
   const boost = a.mode === 'trial' || (!boss && !choose && a.fuel > .35 &&
@@ -72,7 +83,7 @@ export function pilot(a, stop) {
   const roll = !a.rollCd && (evade || a.rear > 2.5);
   const intent = choose ? (stop.branch < 0 ? 'Banking left at the fork' : 'Banking right at the fork')
     : boss ? (next?.core ? 'Targeting the exposed core' : 'Breaking the outer locks')
-    : a.rolling ? 'Rolling clear' : a.sub > .25 ? 'Navigating the submerged ruins'
+    : a.rolling ? 'Rolling clear' : gain > .5 ? 'Steering around an obstacle' : a.sub > .25 ? 'Navigating the submerged ruins'
     : next?.rescue ? 'Recovering a pilot' : next?.secret && !bypass ? 'Entering the hidden channel'
     : a.horizon && !a.loop && a.s > 4930 ? 'Lining up for touchdown'
     : a.lock ? 'Tracking an interceptor' : a.thrust > .5 ? 'Afterburners engaged'

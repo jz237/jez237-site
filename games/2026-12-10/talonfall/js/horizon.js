@@ -1,6 +1,7 @@
 // Ocean to Orbit. The flight recorder and time-trial ghost use fixed simulation ticks.
-import { WINGS, clamp } from './arcade.js?v=20';
-import { maneuver, resetFlight } from './maneuvers.js?v=20';
+import { WINGS, clamp } from './arcade.js?v=21';
+import { maneuver, resetFlight } from './maneuvers.js?v=21';
+import { collide, solidOf } from './solids.js?v=21';
 
 export const FINISH=5200;
 export const MODES={
@@ -45,8 +46,8 @@ export function createHorizon(config){
   const tell=(msg,t=2.8)=>{a.message=msg;a.ttl=t;};
   const effect=(kind,o=a,size=1)=>a.fx.push({kind,x:o.x,y:o.y,s:o.s,size});
   const near=(o,r)=>hypot(o.x-a.x,o.y-a.y)<r;
-  const hurt=()=>{
-    if(free||a.inv>0||a.rolling>.1)return;
+  const hurt=(solid=false)=>{
+    if(free||a.inv>0||(!solid&&a.rolling>.1))return;
     a.inv=easy?2.5:1.9;a.hit=1;effect('hurt');a.damage++;
     if(trial){a.miss++;tell('COLLISION   +2 SEC',1.1);return;}
     if(--a.hp<=0){a.phase='lost';effect('burst',a,2);}
@@ -140,6 +141,7 @@ export function createHorizon(config){
     if(gear===1&&a.thrust>.5)a.fuel=Math.min(1,a.fuel+.122*dt);
     if(!rolling&&a.rolling)effect('roll');
     if(thrust<.4&&a.thrust>=.4)effect('boost');
+    a.knock=Math.max(0,(a.knock||0)-dt);a.jolt=Math.max(0,(a.jolt||0)-dt*2.4);
     const speed=ship.speed*(1-.19*a.sub),f=1-Math.exp(-dt*10);
     a.vx+=((land?0:inp.mx*speed+roll)-a.vx)*f;
     a.vy+=((land?0:-inp.mz*speed*.75)-a.vy)*f;
@@ -150,7 +152,13 @@ export function createHorizon(config){
     const cruise=loop?Math.min(58,32+a.s*.0016):land?Math.max(14,39-(a.s-5000)*.13):free?24:34;
     a.brake=free&&!!inp.hold;
     a.speed=duel||a.brake?0:cruise*(1+.92*a.thrust)*(launch?.6+.4*a.s/105:1)*(a.secret&&a.s<1800?1.6:1);
+    a.speed*=1-.55*Math.min(1,a.knock*2);
     a.s+=dt*a.speed;
+    // v5.5: obstacles are solid. Hold the nose at the face and push the craft to the open side.
+    collide(a,a.hazards.concat(a.enemies.filter(e=>e.structure)),prev,dt,(h,o)=>{
+      a.knock=.5;hurt(true);
+      a.fx.push({kind:'scrape',x:o.shape==='bar'?a.x:(a.x+(o.x??a.x))/2,y:o.shape==='col'?a.y:(a.y+(o.y??a.y))/2,s:a.s+1.8,size:1});
+    },ship.width);
     const cross=n=>prev<n&&a.s>=n;
     if(!loop){
       if(cross(200)&&story)tell('RESCUE   /   FLY THROUGH THE GREEN RINGS',3);
@@ -199,11 +207,11 @@ export function createHorizon(config){
       a.hazards.push({type,s:danger,x:type==='gate'?0:random()*16-8,y:type==='gate'?(random()<.5?2:-2):type==='rock'?random()*8-4:0});
       danger+=loop?Math.max(75,141-a.s*.003)+random()*32:141;
     }
-    for(const o of a.hazards)if(cross(o.s)&&(o.type==='rock'?near(o,3.2):o.type==='gate'?abs(o.y-a.y)<1.5:abs(o.x-a.x)<2.45))hurt();
+    for(const o of a.hazards)if(!solidOf(o)&&cross(o.s)&&abs(o.x-a.x)<2.45)hurt();
     a.hazards=a.hazards.filter(o=>o.s>a.s-14);
     if(combat&&a.s>=wave&&(loop||a.s<3410))formation();
     if(story&&a.branch>0)for(const [s,x] of [[950,-10],[1120,10],[1460,-10]]){
-      if(cross(s-96))a.enemies.push({x,lane:x,y:0,s,hp:3,age:0,structure:true,kind:'tower'});
+      if(cross(s-96))a.enemies.push({x,lane:x,y:0,s,hp:3,age:0,structure:true,kind:'tower',type:'tower'});
     }
     if(story&&cross(1530)&&a.branch>0&&a.convoy>0)tell('CONVOY SAFE   /   '+a.convoy+' INTACT');
     for(const e of a.enemies){

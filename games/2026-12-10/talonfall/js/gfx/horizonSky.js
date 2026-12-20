@@ -1,4 +1,4 @@
-import * as T from '../../vendor/three.module.min.js?v=20';
+import * as T from '../../vendor/three.module.min.js?v=21';
 const smooth=T.MathUtils.smoothstep;
 
 export function skyAndSea(scene,noise){
