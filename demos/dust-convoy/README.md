@@ -4,7 +4,7 @@
 
 The last pump at Relay Nine has stopped. Without diesel the settlement has no water. A tanker is coming across the flats, and the Salt Jackals want it. Follow the rescue from the opening radio call to the three amber lamps at sunset.
 
-This is a real-time scene, not a movie player. All 153 setups from the seven-minute cut are here at full length, including the original nine slow-motion beats. An additional 16 seconds puts the camera beside the wheels during an overtake and keeps it with a car from the breaking bridge down to the ravine floor.
+This is a real-time scene, not a movie player. All seven minutes of action and nine slow-motion beats are here. The bridge sequence now stays with **one** moving vehicle for 13.37 seconds without an intervening cut. An additional 16 seconds puts the camera beside the wheels during an overtake and keeps it with a car from the breaking bridge down to the ravine floor.
 
 [Cinema](https://jez237.com/demos/dust-convoy/?mode=cinema) · [Freeze the jump](https://jez237.com/demos/dust-convoy/?mode=studio&at=75.6) · [The fuel leak](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=valve) · [Bridge rescue](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=rescue)
 
@@ -29,7 +29,7 @@ The chase contains lightning, explosions and fast cuts. The reduced-motion syste
 3. **2:08 · Death Canyon.** Scanned stone, rockslides, an impact at the depot and a shredded tire.
 4. **2:58 · The Assault.** A cable swing between trucks, two boardings, an emergency fuel shutoff and a shot through flying wreckage.
 5. **4:28 · The Superstorm.** Airborne vehicles, a lightning strike and a collapsing transmission tower.
-6. **5:49 · The Escape.** A wheel-level overtake, a tanker rescue, both bridge falls, the ground impact and a signal from the settlement.
+6. **5:49 · The Escape.** A wheel-level overtake, a tanker rescue, a single plunge from the failing deck through the ground impact and a signal from the settlement.
 
 ## Sound and simulation
 
@@ -37,7 +37,7 @@ The chase contains lightning, explosions and fast cuts. The reduced-motion syste
 
 A radio exchange, shouted warnings, roof impacts, wind and brief pressure changes near explosions are mixed in Web Audio. The motorcycle pass requires a visible bike physically overtaking the camera. Boosting, seeking, tracking or orbiting a bike is not a pass.
 
-If a launcher goes down before the first jump, a tanker rigger climbs up and makes the rescue instead. A jumper already in flight can land independently. If the last bridge car has already been shot, an abandoned buggy on the failing span takes the fall. The camera follows the descent through ground contact and ignition. The casualties stay out of the chase.
+If a launcher goes down before the first jump, a tanker rigger climbs up and makes the rescue instead. A jumper already in flight can land independently. At 6:30.78 the camera picks up a moving turquoise sand rail. If you previously disabled it, a separate yellow escort coupe takes that lane. The camera stays on the same chassis through the buckled joint, rail strike, fall, ground impact and fire. There is no second vehicle cutaway or parked wreck. The casualties stay out of the chase.
 
 The tanker dives under braking before the trailer bears down on its hitch. A displaced sand ridge can throw fresh grit under a following wheel. Airflow splits the dust around passing hoods. Nearby vehicles move across the tank, cab glass and goggles. Inside the cab, wind and engines sound different before and after the driver loses a door.
 
@@ -47,7 +47,7 @@ Serve the folder over HTTP with its relative paths intact. The demo needs WebGL 
 
 ## Direct links
 
-- [The undertow (5:53)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=overtake) · [The lifeline (6:14)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=rescue) · [Into the ravine (6:36)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=plunge)
+- [The undertow (5:53)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=overtake) · [The lifeline (6:14)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=rescue) · [Into the ravine (6:30.78)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=plunge)
 - [Join the pursuit at 1:34](https://jez237.com/demos/dust-convoy/?mode=drone&at=94.4) for a steady firing angle. The Multimedia link starts in Cinema; tap once to return to Chase before firing.
 
 - Use `?at=75.6` for elapsed seconds in this cut, or `?scene=` with `distress`, `vault`, `barrel`, `wire`, `valve`, `cinders`, `tower`, `overtake`, `rescue`, `plunge` or `home`.

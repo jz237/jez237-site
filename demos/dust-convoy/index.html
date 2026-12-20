@@ -722,7 +722,7 @@ function epicSlot(v,T,out){
 const SLIDE=[[5.31,-4.97,0,0],[0,0,0,0],[10.97,-.28,6.6,-3.43],[-.64,-9.48,9.8,10.86],
   [1.98,-8.44,-5.7,-5.11],[13.53,-.81,20.58,17.77],[-.83,-11.46,-20,-18.4],[9.49,-.65,-11.4,-13.35],
   [-.81,-9.57,-9.24,-11.72],[1.63,-8.57,-25.73,-27.02],[12.88,-1.48,-20.54,-21.8],[4.41,-4.96,0,0],[9.35,-.83,-34.28,-35.1]];
-const BRIDGE_SLOTS=[[0,0,0],[-123,-5.4,3],[-58,-5.4,5],[-87,5.3,2],[-107,5,4],[15,4.9,1],[7,-4.7,1.3],[-58,5.6,5],[-50,-4.9,2],[-78,-5.5,4],[-61,4.8,3],[-27,0,0],[-109,0,3]];
+const BRIDGE_SLOTS=[[0,0,0],[-123,-5.4,3],[-47.2,-4.7,0],[-87,5.3,2],[-107,5,4],[15,4.9,1],[7,-4.7,1.3],[-58,5.6,5],[-33.5,4.84,0],[-78,-5.5,4],[-61,4.8,3],[-27,0,0],[-109,0,3]];
 
 
 // Relay Nine • two clocks, one edit list. An insert runs the world, wheels,
@@ -744,7 +744,7 @@ const REELS=[
  ['home',300,10,416,300,300,[0,3.1,6.24,9.2,12.65],'Three lights']
 ].map(([id,mark,bars,travel,a,b,cuts,title])=>({id,mark,bars,length:bars*1.6,travel,a,b,cuts,title}));
 // Keep all historical camera IDs, and the two approved scores, intact.
-// The plunge continues setup 100: same camera, no simulated shutter change.
+// The plunge continues setup 98 through the remaining music cues without cutting.
 const isCoda=r=>r.id==='plunge'||r.id==='overtake';
 let insertsLength=0,addedShots=0;
 for(const r of REELS){
@@ -794,7 +794,7 @@ const Film={
    return t;
  },
  // The extra ground is paid back over the run-up and roll-out. There are
- // no backwards jumps, and no offsets at the rockfall or the two deck falls.
+ // no backwards jumps, and no offsets at the rockfall or the bridge launch.
  road(t){
    let x=roadX(t);
    for(const r of REELS){
@@ -826,7 +826,7 @@ const Film={
  },
  // Original timestamps still open the same frame on old links. New
  // links use ?at= in presentation seconds or ?scene= on the reel.
- start(r){return r===descent?this.sourceAt(281.31):r.at;},
+ start(r){return r===descent?this.sourceAt(275.58):r.at;},
  entry(){
    if(params.has('at'))return clamp(+params.get('at')||0,0,LENGTH-.01);
    const r=reelOf(params.get('scene'));if(r)return this.start(r);
@@ -836,7 +836,13 @@ const Film={
  get added(){return Math.max(0,Math.min(insertsLength,this.time-convoy.T));},
  get linked(){return params.has('at')||params.has('t')||params.has('scene');},
  get name(){return this.spot?.title||'';},
- get key(){return this.frameKey<0?Director.shot:SHOTS.length+this.frameKey;},
+ // Cue IDs stay addressable for replay/score compatibility. A cue is not a
+ // shutter cut: the director holds the same lens through 98,99,100 and 154.
+ get key(){
+   if(this.frameKey>=0)return SHOTS.length+this.frameKey;
+   if(Director.shot===98)return convoy.T>=281.31?100:convoy.T>=278.82?99:98;
+   return Director.shot;
+ },
  cuts(){
    const base=SHOTS.map((a,i)=>[this.sourceAt(a[0]),a[1],a[2],i]);
    for(const r of REELS)r.cuts.forEach((t,i)=>base.push([r.at+t,r.id,'reel',SHOTS.length+r.first+i]));
@@ -1395,7 +1401,10 @@ function renderFrame(scene, camera, dtReal) {
   pass(meter,dst);u.tMeter.value=dst.texture;retina[0]=dst;retina[1]=prev;
   u.uPrevVP.value.copy(prevVP);
   const reelActive=!!Film.spot&&!Director.manual.on&&Views.mode!=='drone'&&!Cab.active&&!Cab.face;
-  const hero=Cab.active||Cab.face?cars[0]:reelActive?cars[Film.id==='vault'?4:Film.id==='barrel'?11:Film.spot===descent||Film.spot===overture?8:0]:cars[anchorOf(SHOTS[Math.max(0,Director.shot)][2])];
+  // The music and shutter clocks are independent: the extra bars at
+  // 399.35 s must not reset the rotating-body motion vectors to the coupe.
+  const flight=Director.shot===98&&!Director.manual.on&&Views.mode!=='drone'&&FallLab.late;
+  const hero=Cab.active||Cab.face?cars[0]:flight?flight.vehicle:reelActive?cars[Film.id==='vault'?4:Film.id==='barrel'?11:Film.spot===overture?8:0]:cars[anchorOf(SHOTS[Math.max(0,Director.shot)][2])];
   // Compensate the photographed body rather than its towing vehicle. A spar
   // can sweep through metres in a fraction of a second; its passenger should
   // remain sharp while the canyon races past behind the shot.
@@ -5117,7 +5126,7 @@ class Cable {
 const cables = [new Cable(), new Cable()];
 
 // The scripted cast keeps its original indices. Spare chassis never join its cue list.
-const STORY_COUNT=13, SPARE_COUNT=16, ROAD_CAP=STORY_COUNT+SPARE_COUNT;
+const STORY_COUNT=13, SPARE_COUNT=16, ROAD_CAP=STORY_COUNT+SPARE_COUNT+1;
 const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...OVER, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   vertexShader: 'attribute float aO; varying vec2 vUv; varying float vO; void main(){ vUv = uv; vO = aO; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }',
   fragmentShader: 'varying vec2 vUv; varying float vO; void main(){ vec2 c = vUv*2.0 - 1.0; float f = max(1.0 - dot(c, c), 0.0); gl_FragColor = vec4(0.03, 0.012, 0.006, f*f*vO); }' }), ROAD_CAP);
@@ -5197,13 +5206,29 @@ function stonePier(){
   const g=new Geo(719);
   for(const sign of [-1,1]){
     const z=sign*7;
-    stampGeo(g,6.56,118,4.69,0,-69,z,0x6d5a46,.12,.832);
+    // Staggered shuttered pours, chamfer strips, oxidation, anchor plates.
+    const cast=mulberry(sign>0?717:2173);
+    for(let j=0;j<24;j++){
+      const y=-12.46-4.92*j,w=6.55+.059*cast(),d=4.68+.044*cast();
+      stampGeo(g,w,4.926,d,0,y,z,[0x695945,0x645545,0x6d5a46,0x705e50][Math.floor(cast()*4)],.092,.859);
+      stampGeo(g,w+.048,.073,d+.048,0,y-2.41,z,0x423c32,.223,.827);
+      for(const s of [-1,1]){
+        const face=z+sign*d*.5;
+        stampGeo(g,.19,4.92,.109,s*2.862,y,face,0x534539,.12,.87);
+        stampGeo(g,.194,.211,.076,s*2.04,y+1.681,face,iron,.541,.716);
+        stampGeo(g,.43,4.92,.18,s*3.23,y,z+sign*2.33,0x57483a,.084,.88);
+      }
+    }
     stampGeo(g,8.4,23,6,0,-115,z,0x453729,.092,.926);
     stampGeo(g,9.3,.72,6.64,0,-103.4,z,0x5d4939,.14,.836);
     stampGeo(g,8.71,4.86,5.48,0,-10.39,z,0x785c43,.16,.842);
     stampGeo(g,9.77,1.631,6.81,0,-7.31,z,iron);
     for(let i=0;i<5;i++){
       stampGeo(g,7.19,.652,5.67,0,-21-i*17,z,0x423932,.38,.83);
+      for(const s of [-1,1]){
+        stampGeo(g,7.51,.15,5.86,0,-21-i*17+s*.31,z,oxide);
+        stampGeo(g,.67,1.36,.19,s*2.88,-21-i*17,z+sign*2.524,iron);
+      }
       girder(g,[0,-19-i*17,z],[0,-33-i*17,-z],1.33,.884,0x624636);
     }
   }
@@ -5275,10 +5300,10 @@ const Span={
       const n=k?153:128,m=new THREE.InstancedMesh(geomScan('stone1'),stoneMaterial('stone'),n);
       m.receiveShadow=true;m.castShadow=k===0;m.count=0;m.frustumCulled=false;
       for(let i=0;i<n;i++){
-        const x=k?R(13612,13702):R(13211,13777);
+        const x=k?R(13493,13629):R(13211,13777);
         const z=k?R(-46,11):R(-81,94),side=Math.abs(z+25);
         const scale=k?R(.11,.83):R(.34,5.72)*smooth(8,38,side);
-        if(scale<.1||x>13619&&x<13693&&z< -12&&z> -50&&scale>.46)continue;
+        if(scale<.1||x>13539&&x<13575&&z< -19&&z> -63&&scale>.38)continue;
         putMatrix(m,x,riverbed(x,z)-.258*scale,z,R(-.23,.24),r()*TAU,R(-.12,.13),scale*R(.94,1.76),scale*R(.56,1.11),scale);
         const c=R(.51,.88);m.setColorAt(m.count-1,new THREE.Color(c*1.12,c*.89,c*.76));
       }
@@ -5298,20 +5323,15 @@ const Span={
     for(let i=0;i<32;i++){
       const x=SEG*(i+.5),u=Math.max(0,(wave-x)/52),l=Math.min(1,u*.36),a=smooth(0,.69,u);
       const flip=i%2?1:-1;
-      // The last two pursuit cars are kicked outwards by the torn transverse
-      // joint. The outboard edge starts to hinge down before the span lets go.
-      let peel=0;
-      for(const [tx,id] of FALLS){
-        const age=t-tx;
-        if(age<-.075||age>2.26)continue;
-        const at=DECK[0]+x-roadX(tx)-BRIDGE_SLOTS[id][0]-convoy.extra;
-        if(at< -15||at>13)continue;
-        peel=Math.max(peel,smooth(-.075,.331,age)*(1-smooth(1.19,2.26,age)));
-      }
+      // The joint fails as the rear wheels cross. Its outside edge drops,
+      // then the travelling collapse wave takes the slab all the way down.
+      const flight=FallLab.late,age=flight?Film.time-flight.birth:-99;
+      const joint=flight&&Math.abs(DECK[0]+x-flight.x)<SEG*.5;
+      const peel=joint?smooth(-.136,.284,age)*(1-smooth(1.26,2.27,age)):0;
       if(u>0)broken++;
       if(u<5.38){
         const travel=u>0?Math.min(107,u*u*6.42+u*1.86):0;
-        putMatrix(this.deck,DECK[0]+x+(u>0?Math.sin(i*.91)*u*1.53:0),-travel-peel*.96,flip*5.48*l*l,flip*l*l*1.67-peel*.129,l*.24*flip,a*.136+u*.291+peel*.042);
+        putMatrix(this.deck,DECK[0]+x+(u>0?Math.sin(i*.91)*u*1.53:0),-travel-peel*1.13,flip*5.48*l*l,flip*l*l*1.67-peel*.146,l*.24*flip,a*.136+u*.291+peel*.042);
       }
       if(i%4===0)putMatrix(this.lower,DECK[0]+x-13,0,0);
     }
@@ -5334,7 +5354,7 @@ const Span={
       }
     }
     if(t>269&&t<286.73){
-      for(const v of cars)if(v.id!==0&&v.id!==11&&v.id!==2&&v.id!==8&&v.state==='drive'&&v.pos.x>DECK[0]&&v.pos.x<DECK[1]&&v.pos.x-DECK[0]<wave-5)v.destroy('drop');
+      for(const v of cars)if(v.id!==0&&v.id!==11&&v.id!==2&&v.id!==8&&v.state==='drive'&&v.pos.x>DECK[0]&&v.pos.x<DECK[1]&&v.pos.x-DECK[0]<wave-5)v.destroy('flip');
     }
     this.key=convoy.loops;this.fallen=broken;
     for(const m of [this.deck,this.lower,this.bents])settleBatch(m);
@@ -6998,17 +7018,6 @@ class Vehicle {
   destroy(mode, arg) {
     if (!this.id || this.state !== 'drive') return false;
     this.t = 0; this.ws = convoy.speed + this.vel.x; this.returning = false;this.respawnAt=Infinity;
-    if(mode==='drop'){
-      // Rail strike: the sprung mass takes a short kick from a lifting
-      // expansion joint, clears the edge, then rotates under gravity.
-      const side=Math.sign(this.rel.z)||1,late=this.id===8;
-      this.state='fall';this.vy=late?6.71:7.65;
-      this.wv.set(0,0,side*(late?7.48:8.91));this.av.set(-side*.31,-.15,.37);
-      this.ws=convoy.speed*(late?.58:.69);this.struck=false;
-      FallLab.release(this);
-      Sound.world('slip',this.pos,1.13,.84);sparks(this.pos.x,.1,this.pos.z,42,14,this.ws);
-      return true;
-    }
     if(mode!=='lift')Impact.bend(this,mode==='flip'?.44:.87);
     if(mode!=='lift'&&this.kind!=='bike')Patina.strip(this,this.id%2?2:3);
     if (mode === 'lift') {
@@ -7099,7 +7108,7 @@ class Vehicle {
       _vm.multiplyMatrices(frame, _vm2);
       const e=_vm.elements,road=treadFloor(e[12],e[14]),corner=this.ride.units[i0+i-this.w0];
       let load=0,dig=0;
-      if(this.state==='drive'&&!this.air){
+      if((this.state==='drive'||this.state==='skid')&&!this.air){
         load=corner.load;
         dig=SandFans.soft(e[12],e[14])*clamp(.012+.021*w[2]+.48*load+.031*Math.abs(this.steer)+.014*convoy.nitro,.0,.084);
         SandFans.depth=Math.max(SandFans.depth,dig);
@@ -7110,10 +7119,10 @@ class Vehicle {
         const a=.636+.041*Math.sin(this.spin*5.734);_vm.scale(_vs.set(a,a,.95));e[13]=Math.max(road+w[2]*a,e[13]-.224);
       }
       wheelsLive.add(_vm,load,w[2],this.kind==='bike');
-      const a=this.state==='drive'?1-smooth(.047,.386,Math.abs(e[13]-road-w[2])):0;
+      const a=this.state==='drive'||this.state==='skid'?1-smooth(.047,.386,Math.abs(e[13]-road-w[2])):0;
       SandFans.throw(this,e,w,road,dig,a,corner.eject);
       tracks.write(i0+i,e[12],road,e[14],w[3],a*(.288+load*3.2+Math.min(.168,Math.abs(this.steer)))*sat(dig*54),this.id);
-      if(this.state==='drive'&&this.kind!=='bike'){
+      if((this.state==='drive'||this.state==='skid')&&this.kind!=='bike'){
         const b=i0===this.w0?this.body:frame;
         linkA.set(e[12],e[13],e[14]).lerp(linkB.set(w[0],w[2],0).applyMatrix4(b),.34);
         linkB.set(w[0]-.31,w[2]+.503,w[1]*.567).applyMatrix4(b);
@@ -7132,7 +7141,7 @@ class Vehicle {
     this.body.multiplyMatrices(this.chassis, _vm2);
     Patina.flex(this,T);this.mesh.matrix.copy(this.body); this.mesh.matrixWorld.copy(this.body);
     this.wheels(m.wheels, this.chassis, this.w0);
-    if(this.state==='drive'&&this.kind!=='bike'){
+    if((this.state==='drive'||this.state==='skid')&&this.kind!=='bike'){
       const x=this.ride,rad=m.wheels[m.wheels.length-1][2];
       linkA.set(x.B,rad*.88,0).applyMatrix4(this.chassis);
       linkB.set(x.L-.22,rad*.76+.09,0).applyMatrix4(this.body);
@@ -7179,11 +7188,11 @@ const KEYS = {
   12: [[0,-532,64],[42,-464,38],[65,-43,15],[78,-27,14],[92,-36,7],[119,-32,8],[133,-22,9],[146,-19,6],[162,-19,5.6],[172,-14,5.55],[188,-34,6],[300,-115.8,6]],
 };
 // Seek reconstructs previous losses, but never invents kills for encounters the viewer stopped.
-const FALLS=[[276.56,2],[282.04,8]];
-const LOSSES=[[1,79.9],[3,114.9],[9,177.4],[10,180.1],[12,182.4],[4,215.69,1],[7,237.54,1],[2,284.15],[8,287.23]];
+const FALLS=[[275.42,2]];
+const LOSSES=[[1,79.9],[3,114.9],[9,177.4],[10,180.1],[12,182.4],[4,215.69,1],[7,237.54,1],[2,287.24]];
 function buildConvoy() {
   const W = (za, zn, xa, xn) => [za, zn, rand(TAU), xa, xn, rand(TAU)];
-  const models = [buildRig(), buildBuggy(21, C.red), buildBuggy(22, C.rust3), buildBuggy(23, C.olive), buildBike(31, C.red), buildBike(32, C.yellow), buildBike(33, C.dark),
+  const models = [buildRig(), buildBuggy(21, C.red), buildBuggy(22, 0x2ec0b8), buildBuggy(23, C.olive), buildBike(31, C.red), buildBike(32, C.yellow), buildBike(33, C.dark),
     buildRod(41, C.black), buildRod(42, C.rust2), buildPolecat(51, C.tan), buildPolecat(52, C.rust2), buildDrummer(), buildBigfoot()];
   const weaves = [W(0, 1, 0, 1), W(0.9, 13, 2.2, 7), W(0.9, 17, 2.4, 9), W(1.4, 11, 2.6, 6), W(4.5, 19, 3, 8), W(4.2, 23, 3.2, 11), W(1.6, 14, 4, 7),
     W(1.0, 12, 2.2, 8), W(1.0, 16, 2.4, 6), W(0.5, 9, 1.4, 5), W(0.5, 10, 1.4, 7), W(1.2, 7, 2, 4), W(1.0, 9, 2.2, 6)];
@@ -7439,7 +7448,7 @@ const EVENTS = [];
   at(233.12,()=>{if(convoy.stormOn)cars[7].destroy('lift',1);});
   at(246.2,()=>{if(convoy.stormOn)Patina.hit('second');});
   at(260,()=>{if(convoy.stormOn)onBreakout();});
-  salvo(263.51,5,6);for(const [t,id] of FALLS)at(t,()=>hit(id,'drop'));salvo(288,5,6,11);
+  salvo(263.51,5,6);for(const [t,id] of FALLS)at(t,()=>FallLab.bind(cars[id]));salvo(288,5,6,11);
   EVENTS.sort((a,b)=>a[0]-b[0]);
 }
 function setKick(amount){Shake.add(amount);}
@@ -7451,7 +7460,7 @@ let evI = 0;
 let reconstructing=false;
 const STUNT_CUES=[[74.98,79.92],[110.95,114.92],[122.07,126.21],[128.34,131.11],
  [170.01,173.31],[173.31,178.86],[211.06,215.69,1],[232.98,237.54,1],
- [269.56,271.68],[276.41,287.24]];
+ [269.56,271.68],[275.31,287.24]];
 function seekPicture(time){
   const t=((time%LOOP)+LOOP)%LOOP;
   const cue=STUNT_CUES.find(c=>t>=c[0]&&t<c[1]&&(!c[2]||convoy.stormOn));
@@ -7608,6 +7617,12 @@ const Relief={
       v.parts(m=>m.visible=false);
       this.pool.push(v);fleet.push(v);
     }
+    // An escort on a separate chassis. It never consumes a reinforcement
+    // request or reuses the disabled rig's identity, position or materials.
+    const run=[0,-47.2,-4.2];
+    const pilot=this.escort=new Vehicle(fleet.length,buildRod(188,0xffbc32),[run,run,run],null);
+    pilot.goalX=run[1];pilot.goalZ=run[2];pilot.state='gone';pilot.respawnAt=Infinity;
+    pilot.parts(m=>m.visible=false);fleet.push(pilot);
   },
   reset(){
     this.waiting.length=0;this.live=false;this.last=null;
@@ -9079,7 +9094,7 @@ function riverbed(x,z){
  return treadFloor(x,z)-canyonDepth(x)*channel*(108+8*Math.sin(x*.051+z*.03)+5*Math.sin(x*.021-z*.085));
 }
 const FallLab={
- shell:null,bodies:[],total:0,burst:null,near:0,shot:0,probe:V3(),spin:new THREE.Quaternion(),upright:new THREE.Quaternion(),
+ late:null,total:0,burst:null,near:0,shot:0,probe:V3(),spin:new THREE.Quaternion(),upright:new THREE.Quaternion(),
  hull(v){
    // Keep the extreme model vertices in a sphere of support directions. Add
    // both edges of the tire sidewalls: the rolling gear is a separate draw.
@@ -9132,11 +9147,11 @@ const FallLab={
    const up=V3(0,1,0).applyQuaternion(r.finalQ);
    if(up.dot(surface)<-.16)up.negate();
    r.finalQ.premultiply(this.spin.setFromUnitVectors(up,surface));
-   if(r.id===8)this.loose(r);
+   this.loose(r);
  },
 
  loose(r){
-   const w=cars[8].model.wheels[1],rad=w[2];
+   const w=r.vehicle.model.wheels[1],rad=w[2];
    const p=V3(w[0],rad-r.cy,w[1]).applyQuaternion(r.lastQ).add(r.hit);
    const v=V3(6.39,6.24,-6.43),h=1/90;
    r.tire=new Float32Array(3*405);r.bounces=0;r.tireAt=V3();
@@ -9159,51 +9174,95 @@ const FallLab={
    m.multiply(_vm2).scale(_vs.set(w[2],w[2],w[3])).setPosition(u);
  },
  init(){
-   this.hulls=new Map([2,8].map(id=>[id,this.hull(cars[id])]));
-   // If the player has taken out the coupe, the falling object is an old
-   // unoccupied rail balanced on the outside lip. It is never a new target.
-   const g=this.spare=new THREE.Group(),m=cars[2].model;
-   this.shell=new THREE.Mesh(m.geo,vehMatChar);g.add(this.shell);
-   const rims=wheelGeo(2);
-   for(const w of m.wheels){
-     const a=new THREE.Mesh(rims,vehMatChar);
-     a.position.set(w[0],w[2],w[1]);a.scale.set(w[2],w[2],w[3]);g.add(a);
+   this.hulls=new Map([cars[2],Relief.escort].map(v=>[v.id,this.hull(v)]));
+   // A ripped expansion plate pivots up in front of the outside lane.
+   // It breaks loose from the deck under the car, then falls with the slab.
+   const edge=new Geo(673);
+   stampGeo(edge,5.61,.17,5.86,2.805,-.076,0,tarmac,.27,.76);
+   for(const s of [-1,1]){
+     stampGeo(edge,.26,.31,5.93,2.8+s*2.703,-.088,0,iron);
+     stampGeo(edge,5.57,.4,.192,2.771,-.305,s*2.738,redLead);
+     stampGeo(edge,5.48,.014,.117,2.79,.018,s*2.349,0xe7bd70,.27,.68);
    }
-   g.traverse(n=>{n.castShadow=true;n.receiveShadow=true;});
-   g.visible=false;scene.add(g);
-   this.slab=V3(roadX(282.04)-50,1.097,-8.36);
-   this.ash=V3();this.spareMid=V3();this.zero();
+   for(let j=0;j<14;j++){
+     stampGeo(edge,.381,.152,.256,5.71,-.035,j*.417-2.74,j%3?0xb6803c:oxide);
+     stampGeo(edge,.096,.042,.098,5.444,.024,j*.417-2.74,chalk);
+   }
+   this.joint=structural(scene,edge);
+   this.ash=V3();this.zero();
  },
  zero(){
-   this.bodies.length=0;this.total=0;this.burst=null;this.ashAge=-1;this.shots=0;this.soundCount=0;
-   for(const v of cars)v.descent=null;
-   if(this.spare)this.spare.visible=false;
-   this.alt=this.late=null;
+   this.joint.visible=false;
+   this.total=0;this.burst=this.late=null;this.ashAge=-1;this.shots=0;this.soundCount=0;
+   for(const v of [cars[2],Relief.escort])v.descent=null;
+   Relief.escort.vanish();Relief.escort.respawnAt=Infinity;
  },
- release(v){
-   const id=v?v.id:0,early=id===2,mark=early?276.56:282.04;
-   const x=v?roadX(mark)+convoy.extra+v.rel.x:this.slab.x;
-   const z=v?v.rel.z:this.slab.z;
-   const h=id||2,cy=cars[h].model.cy;
-   const r={id,cy,birth:Film.sourceAt(mark),x,z,y:v?v.y+cy:this.slab.y,
-     speed:v?filmSpeed(mark)*(early?.69:.58):8.2,v:v?(early?7.65:6.71):2.86,
-     zv:v?(early?-9.23:-8.62):-6.33,rail:v?clamp((8.1+z)/8.51,.13,.66):.1,
-     axis:V3(early?-2.57:-3.97,early?-.53:.94,early?-2.49:-1.63).normalize(),
-     omega:early?3.56:3.63,start:v?v.q.clone():new THREE.Quaternion().setFromEuler(new THREE.Euler(-.33,.12,.08)),
-     center:V3(),q:new THREE.Quaternion(),contact:V3(),hull:this.hulls.get(h),hitOnce:false,hitRail:false,age:0,after:-100};
+ // Assign one physical chassis *before* the camera finds it. No swaps on a
+ // shot boundary, no parked prop, no restoring anything the player destroyed.
+ bind(main){
+   if(this.late)return;
+   const v=main.state==='drive'?main:Relief.escort;
+   const backup=v!==main,mark=278.23,birth=Film.sourceAt(mark),cy=v.model.cy;
+   if(backup){
+     Relief.live=true;
+     v.place(convoy.T);v.life++;v.spin=convoy.travel;v.lost=v.bent=0;
+   }
+   const x=roadX(mark)+convoy.extra-51.05,z=-5.881;
+   const r={id:v.id,vehicle:v,backup,cy,birth,x,z,y:cy+.294,run:birth-Film.sourceAt(FALLS[0][0]),
+     startX:v.rel.x,startZ:v.rel.z,offset:convoy.extra,roll:v.spin,
+     speed:44.2,v:6.62,zv:-10.28,rail:.24,
+     axis:V3(-2.83,-.49,-1.71).normalize(),omega:2.82,
+     start:new THREE.Quaternion().setFromEuler(new THREE.Euler(.06,.201,.16,'YZX')),
+     center:V3(),q:new THREE.Quaternion(),contact:V3(),hull:this.hulls.get(v.id),
+     hitOnce:false,hitRail:false,lift:false,age:0,after:-100};
    this.solve(r);
-   this.bodies.push(r);if(v)v.descent=r;
-   if(!early)this.late=r;
-   if(!v)this.alt=r;
-   return r;
+   r.duration=402.52-r.birth;r.stamp=r.birth+r.duration;
+   r.entry=Film.position(r.birth-r.run)+r.offset+r.startX;
+   this.late=v.descent=r;v.state='skid';v.t=0;v.ws=convoy.speed;v.vy=0;
+   v.struck=false;v.returning=false;v.respawnAt=Infinity;
+ },
+ // Slow the middle, not the ends. The time derivative is 1 at both joins,
+ // so neither the wheel departure nor the strike gets a velocity cut.
+ physical(r,elapsed){
+   const u=sat(elapsed/r.duration);
+   return r.when*u+(r.duration-r.when)*u*(1-u)*(1-2*u);
+ },
+ approach(r,v,elapsed,moving,dt){
+   const u=sat(1+elapsed/r.run),turn=smooth(-.66,0,elapsed),grip=smooth(-.16,0,elapsed);
+   const drift=1.12*Math.sin(u*Math.PI)**2;
+   const x=Film.position(Film.time)+r.offset+lerp(r.startX,-51.05,u*u*u)+drift;
+   const z=lerp(r.startZ,-4.91,smooth(0,.72,u))-.971*turn;
+   const y=treadFloor(x,z)+.294*grip;
+   r.center.set(x,y+r.cy,z);
+   r.q.setFromEuler(_ve.set(.06*turn,.027*Math.sin(u*TAU)+.201*turn,.16*grip,'YZX'));
+   v.q.copy(r.q);v.y=y;v.rel.set(x-convoy.x,0,z);v.ws=convoy.speed;v.spin=r.roll+x-r.entry;
+   v.steer=.18*turn;v.air=false;v.rollB=.013*Math.sin(41*elapsed);
+   v.pitchB=.009*Math.sin(31*elapsed);v.bounce=.011*Math.sin(59*elapsed);
+   v.ride.solve(v,dt,x,-6.7*turn,-3.1*turn);
+   if(moving&&elapsed>-.44&&elapsed<-.06&&Math.random()<dt*36){
+     sparks(r.x+1.73,.59,r.z+(Math.random()-.5)*4.73,10,8,1.7);
+   }
+   if(moving&&elapsed>-.53&&Math.random()<dt*26){
+     puff(x-1.61,.235,z-1.03,8,.61,-1.48,.48,.29,.21,.54,1,0);
+   }
  },
  animate(r,v,dt){
-   const t=r.age=Math.max(0,Film.time-r.birth),a=r.after=t-r.when;
+   const elapsed=Film.time-r.birth,t=r.age=this.physical(r,elapsed),a=r.after=Film.time-r.stamp;
    const moving=dt>.00002&&!reconstructing&&!Views.paused&&!Film.frameReset&&Film.last>=0&&Film.time>Film.last;
-   this.pose(r,Math.min(t,r.when));
+   if(elapsed<0){this.approach(r,v,elapsed,moving,dt);return;}
+   if(!r.lift){
+     v.state='fall';v.t=0;r.lift=true;
+     if(moving&&elapsed<.14){
+       const joint=V3(r.x-1.31,.24,r.z-.46);
+       Sound.world('slip',joint,1.13,.84);Sound.world('girder',joint,1.81,.86);
+       sparks(joint.x,.13,joint.z,48,17,12);
+       Shake.add(.33);
+     }
+   }
+   this.pose(r,t);
    if(t>=r.rail&&!r.hitRail){
      r.hitRail=true;
-     if(v){Impact.bend(v,.73);v.struck=true;}
+     Impact.bend(v,.59);v.struck=true;
      if(moving&&t<r.rail+.19){
        const rail=V3(r.center.x,1.1,-8.17);
        Sound.world('snap',rail,1.77,.73);Shake.add(.34);
@@ -9214,12 +9273,10 @@ const FallLab={
    if(a>=0){
      if(!r.hitOnce){
        this.total++;r.hitOnce=true;this.burst=r;
-       if(v){
-         convoy.kills++;v.state='bed';v.parts(m=>m.material=vehMatChar);
-         Impact.bend(v,1);
-       }
+       convoy.kills++;v.state='bed';v.parts(m=>m.material=vehMatChar);
+       Impact.bend(v,1);
        if(a<4.8)this.fire(r);
-       if(moving&&a<.155&&Film.last<r.birth+r.when){
+       if(moving&&a<.155&&Film.last<r.stamp){
          const d=camera.position.distanceTo(r.contact);
          if(d<280){
            if(Sound.ravine(r.contact,d))this.soundCount++;
@@ -9233,63 +9290,78 @@ const FallLab={
      r.q.copy(r.lastQ).slerp(r.finalQ,u).multiply(this.spin.setFromAxisAngle(r.axis,.26*Math.sin(a*8.7)*Math.exp(-a*3.08)));
      r.center.y+=k*.863-this.separation(r,false);
    }
-   if(v){
-     v.rel.set(r.center.x-convoy.x,0,r.center.z);v.y=r.center.y-r.cy;
-     v.vy=a<0?r.v-9.81*t:0;v.ws=a<0?r.speed*Math.exp(-t*.273):0;
-     v.q.copy(r.q);v.rollB=v.pitchB=v.bounce=0;v.spin+=dt*v.ws;
-     if(a>4.26||v.rel.x< -568)v.vanish();
-   }else{
-     this.spare.quaternion.copy(r.q);
-     this.spare.position.copy(r.center).sub(this.probe.set(0,r.cy,0).applyQuaternion(r.q));
-     this.spare.visible=a<4.26;this.spareMid.copy(r.center);
-   }
+   v.rel.set(r.center.x-convoy.x,0,r.center.z);v.y=r.center.y-r.cy;
+   v.vy=a<0?r.v-9.81*t:0;v.ws=a<0?r.speed*Math.exp(-t*.273):0;
+   v.q.copy(r.q);v.rollB=v.pitchB=v.bounce=0;v.air=true;
+   v.spin=r.roll+r.x-r.entry+r.speed*(-Math.expm1(-t*.27))/.27;
+   if(a>4.26||v.rel.x< -594)v.vanish();
  },
- update(dt){
-   const v=cars[8],t=Film.time-Film.sourceAt(282.04);
-   if(!v.descent&&v.state!=='drive'&&t>=-3.04&&t<9.6){
-     if(t<0){
-       this.spare.visible=true;this.spare.rotation.set(-.33,.12,.08);
-       this.spareMid.copy(this.slab);
-       this.spare.position.copy(this.slab).sub(this.probe.set(0,1,0).applyQuaternion(this.spare.quaternion));
-     }else this.animate(this.alt||this.release(null),null,dt);
-   }else this.spare.visible=false;
+ update(){
+   const fly=this.late,t=fly?Film.time-fly.birth:-99;
+   const edge=this.joint;
+   edge.visible=t>=-.83&&t<1.36;
+   if(edge.visible){
+     const rise=smooth(-.59,-.054,t),loose=Math.max(0,t-.044);
+     edge.position.set(fly.x-3.58+loose*11.43,.008-12.32*loose*loose,fly.z+.34-loose*2.77);
+     edge.rotation.set(.025*rise+loose*1.68,.021*rise+loose*.37,.194*rise-loose*1.91,'YZX');
+   }
    const r=this.burst;
-   this.ashAge=r?Film.time-r.birth-r.when:-1;
+   this.ashAge=r?Film.time-r.stamp:-1;
    if(r&&this.ashAge<4.3)this.ash.copy(r.contact);
  },
  track(P,G){
-   const r=this.late,t=Film.time-Film.sourceAt(282.04),a=r?r.after:-6;
-   const pre=this.spare.visible?this.spareMid:cars[8].pos;
+   const r=this.late;
+   if(!r){G.copy(cars[2].pos);P.copy(G).add(this.probe.set(8,4,5));return 41;}
+   const t=r.age,a=r.after,elapsed=Film.time-r.birth;
+   const crane=smooth(-2.14,-.08,elapsed);
    const tilt=smooth(.145,2.75,t),pan=smooth(-.8,4.97,t),brake=smooth(-1.57,.11,a);
    const boom=smooth(-.09,1.52,a),swing=smooth(1.71,4.32,t);
-   G.copy(r?r.center:pre);
+   G.copy(r.center);
    const drift=clamp(a,0,2.56);
    if(a>=0)G.lerp(this.probe.copy(r.contact).addScaledVector(XAXIS,1.28),.58*boom);
-   G.y+=.46*(1-tilt)+1.81*boom+.34*drift;
-   // Let the distant bridge climb through frame. Lead the tumbling car
-   // down with the lens, widen into the expanding blast, then coast past it.
-   const dx=lerp(8.21,-6.07,pan)-1.83*drift;
-   const dz=-10.23+2.33*tilt-3.25*swing-3.36*brake-5.35*boom;
-   const dy=4.12-4.47*smooth(-.24,1.64,t)+9.22*swing-3.22*brake-3.21*boom;
-   P.set(G.x+dx,G.y+dy,G.z+dz);
+   G.y+=.26*crane*(1-tilt)+1.81*boom+.34*drift;
+   const dx=lerp(8.65,-6.07,pan)-1.83*drift+1.31*Math.sin(crane*Math.PI)-14.27*smooth(-1.45,-.18,elapsed)*(1-smooth(.29,2.65,t));
+   const dz=lerp(5.48,-10.23,crane)+2.33*tilt-3.25*swing-3.36*brake-5.35*boom;
+   const dy=lerp(1.74,4.38,crane)+2.57*Math.sin(crane*Math.PI)-4.47*smooth(-.24,1.64,t)+9.22*swing+1.49*brake-5.06*boom;
+   // Pull the crane back at the two end-on angles, keeping the *entire*
+   // silhouette inside the cinema matte rather than just its centre.
+   const above=smooth(-2.5,-1.13,elapsed)*(1-smooth(-.96,-.15,elapsed));
+   const spin=smooth(.22,1.46,t)*(1-smooth(1.69,3.44,t));
+   const pad=1+.535*above+.347*spin;
+   P.set(G.x+dx*pad,G.y+dy*pad,G.z+dz*pad);
    P.y=Math.max(P.y,riverbed(P.x,P.z)+1.76);
    this.shots++;
-   return 37+7.4*tilt+4.87*brake+3.11*boom;
+   return 34+3*crane+7.4*tilt+4.87*brake+3.11*boom;
  },
  light(){
+   const r=this.late;
+   const fill=Impact.secondary;
+   if(this.bounced){fill.color.setHex(0xff862e);this.bounced=false;}
+   if(r&&r.center.y<-.2&&r.after<.18){
+     // Skylight from the open side of the ravine. Reuse the idle refinery
+     // lamp instead of adding a light variant during a high-speed shot.
+     const sun=smooth(.8,39,-r.center.y)*(1-smooth(-.02,.18,r.after));
+     fill.position.copy(r.center);fill.position.x-=2.3;fill.position.z-=7.8;fill.position.y+=4;
+     fill.color.setHex(0xffdfb8);fill.intensity=(env.tod==='night'?61:184)*sun;this.bounced=true;
+   }
    const a=this.ashAge;
    if(a<0||a>4.22)return;
    fireLight.position.copy(this.ash);fireLight.position.y+=1.24+Math.min(2.24,4.12*a);
    fireLight.intensity=(CALM?.46:1)*(1142*Math.exp(-a*6.4)+465*Math.exp(-a*1.07)+81*(1.+.36*Math.sin(18*a)))*(1-smooth(2,4.22,a));
  },
  report(){
-   const r=this.late,p=r?.center,v=cars[8];
+   const r=this.late,p=r?.center,v=r?.vehicle||cars[2];
    const point=x=>x.toArray().map(k=>+k.toFixed(4));
    const onScreen=x=>point(x.clone().project(camera));
-   const shot=!Director.manual.on&&(Views.mode==='cinema'||Views.mode==='director')&&Director.shot===100;
-   return {tracked:shot,alt:this.spare.visible,driver:v.state,impacts:this.total,detonations:this.soundCount,
-     age:r?.age??-1,elapsed:r?.after??-10,center:p&&point(p),projected:r?onScreen(p):onScreen(this.spare.visible?this.spareMid:v.pos),
-     rail:!!r?.hitRail,lit:!!r?.hitOnce,wheel:r?.tireAt&&r.hitOnce?point(r.tireAt):null,drop:r&&r.y-r.hit.y,from:r?.birth,seconds:r?.when,velocity:r?.hitSpeed,
+   const shot=!Director.manual.on&&(Views.mode==='cinema'||Views.mode==='director')&&Director.shot===98;
+   let rimX=0,rimY=0;
+   if(shot&&r)for(const a of r.hull){
+     const h=this.probe.copy(a).applyQuaternion(r.q).add(p).project(camera);
+     rimX=Math.max(rimX,Math.abs(h.x));rimY=Math.max(rimY,Math.abs(h.y));
+   }
+   return {tracked:shot,rimX,rimY,eye:shot?point(camera.position):null,alt:!!r?.backup,vehicle:v.id,mesh:v.mesh.id,visible:v.mesh.visible,shutter:lastHero,spin:v.spin,originalX:cars[2].pos.x,driver:v.state,impacts:this.total,detonations:this.soundCount,
+     age:r?.age??-1,elapsed:r?.after??-10,center:p&&point(p),projected:r?onScreen(p):onScreen(v.pos),
+     rail:!!r?.hitRail,lit:!!r?.hitOnce,wheel:r?.tireAt&&r.hitOnce?point(r.tireAt):null,drop:r&&r.y-r.hit.y,from:r?.birth,seconds:r?.duration,physical:r?.when,velocity:r?.hitSpeed,
      gap:r&&this.separation(r,false),bed:r&&point(r.contact),heightError:r?.error,at:r&&onScreen(r.contact),follow:this.shots,
      floor:camera.position.y-riverbed(camera.position.x,camera.position.z)};
  },
@@ -9297,7 +9369,7 @@ const FallLab={
    // A burst is an analytic sub-timeline, not a count of elapsed frames.
    // Restore its exact age, including the half-second build of the smoke,
    // when a director scrubs straight to the point of contact.
-   const rand=mulberry(73345+r.id),{x,y,z}=r.contact,stamp=r.birth+r.when;
+   const rand=mulberry(73345+r.id),{x,y,z}=r.contact,stamp=r.stamp;
    const range=(a,b)=>a+(b-a)*rand();
    for(let i=0;i<66;i++){
      const angle=TAU*rand(),c=Math.cos(angle),s=Math.sin(angle),speed=range(3,15);
@@ -9599,6 +9671,7 @@ const Director = {
     }
     let i = SHOTS.length - 1;
     while (i > 0 && T < SHOTS[i][0]) i--;
+    if(i===99||i===100)i=98;
     const free=H.started&&(Views.mode==="drone"||Views.mode==="driver");
     if (i !== this.shot && !m.on) {
       const joined = this.shot >= 0 && SHOTS[this.shot][1] === 'aerial' && SHOTS[i][1] === 'aerial';
@@ -9640,10 +9713,7 @@ const Director = {
       G.y+=.98;
       P.set(G.x+lerp(6.03,3.18,e),G.y+lerp(1.87,-.053,e),G.z+side*lerp(4.19,3.91,e));fov=lerp(40,43,e);
     }else if(s[1]==='drop'){
-      const fall=anc.state==='fall',a=fall?smooth(.08,1.83,anc.t):0,late=anc.id===8;
-      G.copy(fall?anc.pos:this.sub);
-      P.set(G.x+(late?-1:1)*lerp(8.42,-5.417,e),lerp(late?6.82:4.27,G.y-(late?1.35:5.21),a),G.z+p.side*lerp(11.7,14.95,a));
-      G.y+=.94*(1-a); fov=lerp(late?42:40,late?53:50,a);
+      fov=FallLab.track(P,G);this.sub.copy(G);
     }else if(s[1]==='aerial'){
       const k=.39*u+.61*e;
       P.set(ax-lerp(27,116,k),lerp(16,62,k),az+lerp(47,158,k));
@@ -9708,12 +9778,10 @@ const Director = {
       P.lerp(_db,on);G.lerp(anc.pos,Math.min(1,.45+on));
       G.y-=wide*.69;fov=lerp(fov,41+7*wide,on);
     }
-    if(!free&&!m.on&&anc.state==='gone'&&s[2]!==0&&s[1]!=='jump'){
+    if(!free&&!m.on&&anc.state==='gone'&&s[2]!==0&&s[1]!=='jump'&&s[1]!=='drop'){
       P.set(convoy.x+16.2,3.62,cars[0].rel.z+(anc.id%2?-16:16));G.set(convoy.x+2,2.58,cars[0].rel.z);fov=42;
     }
-    if(!free&&!m.on&&s[1]==='drop'&&s[2]===8){
-      fov=FallLab.track(P,G);this.sub.copy(G);
-    }else if(Film.spot&&!free&&!m.on){fov=Relay.camera(P,G);this.sub.copy(G);}
+    if(Film.spot&&Film.spot!==descent&&!free&&!m.on){fov=Relay.camera(P,G);this.sub.copy(G);}
     if (m.on) {       // free camera: orbit whatever the director was looking at
       const sp = Math.sin(m.pol);
       P.set(this.sub.x + Math.cos(m.az) * sp * m.dist, this.sub.y + Math.cos(m.pol) * m.dist, this.sub.z + Math.sin(m.az) * sp * m.dist);
@@ -10656,7 +10724,7 @@ const Sound = (() => {
     shortTau(pressure.frequency,19200*Math.pow(.058,hit*cut),now,hit>.64?.022:.082);
     if(stems.windblast){
       const x=stems.windblast;
-      const fall=FallLab.late,plunge=fall&&!fall.hitOnce&&!Director.manual.on&&Director.shot===100&&Views.mode!=='drone'&&!Cab.active;
+      const fall=FallLab.late,plunge=fall&&!fall.hitOnce&&!Director.manual.on&&Director.shot===98&&Views.mode!=='drone'&&!Cab.active;
       const wind=plunge?smooth(0,3.47,fall.age):0;
       const gust=(.6+.27*Math.sin(Film.time*2.54)+.13*Math.sin(Film.time*6.12))*smooth(13,55,convoy.speed)+wind*.784;
       shortTau(x.gain.gain,air*gust*(.242-.184*shell.seal)*(1+convoy.storm)*(1-.5*dialogueDuck()),now,.101);
@@ -10764,11 +10832,15 @@ const Sound = (() => {
       monitor.spatial=motors.length;
     }
     for(const m of motors){
-      const v=m.v,p=spatial(v.pos.x+(v.id===0?4:0),v.pos.y-.21,v.pos.z);
+      // If the sand rail was shot, its idle channel follows the moving
+      // escort. It never plays at the position of the destroyed vehicle.
+      const v=m.v.id===2&&FallLab.late?.backup?FallLab.late.vehicle:m.v;
+      const p=spatial(v.pos.x+(v.id===0?4:0),v.pos.y-.21,v.pos.z);
       const vel=jump||m.prev<0?0:clamp((p.d-m.prev)/delta,-72,92);m.prev=p.d;
       const doppler=343/(343+vel);
-      const active=v.state==='drive'||v.state==='flip';
-      const ms=Math.max(0,convoy.speed+v.vel.x);
+      const runningOff=v.descent&&v.state==='fall'&&v.descent.age<.72;
+      const active=v.state==='drive'||v.state==='flip'||v.state==='skid'||runningOff;
+      const ms=Math.max(0,v.descent?v.ws*(1-smooth(.19,.72,v.descent.age)):convoy.speed+v.vel.x);
       // Gear hysteresis, not a clunk on every oscillation of the suspension.
       const gearNow=speedGear(ms);
       let shiftGear=gearNow;
@@ -11320,7 +11392,7 @@ function frame(now) {
 
 // For the test harness and for poking at it from the console.
 window.__dust = {
-  version:'10.0.0',ready:false,chapters:CHAPTERS.map((label,i)=>[FILM_CHAPTERS[i],label]),
+  version:'10.1.0',ready:false,chapters:CHAPTERS.map((label,i)=>[FILM_CHAPTERS[i],label]),
   edit:Film.cuts(),reels:REELS,duration:LENGTH,seekFilm:t=>Views.seek(+t),
   cuts:SHOTS.map(s=>s.slice(0,3)),
   state() {
