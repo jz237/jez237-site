@@ -25,6 +25,31 @@
     }
   },
   {
+    "id": "2026-12-20-random-image-style-oil-painting-the-last-cloud-harvest",
+    "title": "Oil Painting: The Last Cloud Harvest",
+    "tests": "; archive_slot=2026-12-20T08:20; concept=cloud-harvesters-lower-twilight-fields; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished traditional oil painting on textured canvas: the last cloud harvest at twilight, an impossible agricultural ritual viewed from a low hillside. A vast luminous cloud is being gently lowered in long billowing swaths by tiny harvesters with ropes and tall wheeled frames, its drifting wisps catching on the geometric rows of an enormous field. Show the action as a legible diagonal from a close foreground of cut stalks, worn rope and an abandoned wooden cart to the immense suspended cloud and a distant violet horizon. Thick impasto ridges catch amber sunset light on the cloud, while transparent oil glazes make the deep indigo shadows glow; visible bristle marks, palette-knife edges, layered warm ochre, dusty rose, cobalt and pale cream pigment make the painting physically unmistakable. Atmospheric depth and a quiet, wistful mood; intricate but coherent figures and believable rope tension. No lettering, logos, borders, watermarks or explanatory panels.",
+    "image": "images/2026-12-20-random-image-style-oil-painting-the-last-cloud-harvest.jpg",
+    "thumb": "thumbs/2026-12-20-random-image-style-oil-painting-the-last-cloud-harvest.webp",
+    "color": "#936965",
+    "date": "2026-12-20",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "cloud-harvesters-lower-twilight-fields",
+      "imageSha256": "14159fa726f941b8aedc7a972f54250b0bbd68a4b877fe4868d55d4b8a07c13e",
+      "imageDHash": "0303038287038143",
+      "styleFamily": "oil-painting"
+    },
+    "randomRenderingStyle": {
+      "medium": "oil-painting",
+      "description": "Traditional oil painting with thick impasto, bristle marks, glazed shadows and layered pigment on textured canvas.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-12-20-random-image-style-chainmail-the-rainkeeper-s-procession",
     "title": "Chainmail: The Rainkeeper’s Procession",
     "tests": "; archive_slot=2026-12-20T04:20; concept=rainkeepers-carry-storm-desert-procession; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
