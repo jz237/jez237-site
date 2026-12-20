@@ -6,7 +6,7 @@ The last pump at Relay Nine has stopped. Without diesel the settlement has no wa
 
 This is a real-time scene, not a movie player. The 153 directed shots include the complete five-minute chase plus two minutes of new action and story. None of the original 105 shots or nine slow-motion sequences has been shortened.
 
-[Cinema](https://jez237.com/demos/dust-convoy/?mode=cinema) · [Freeze the jump](https://jez237.com/demos/dust-convoy/?mode=studio&at=75.6) · [On the tanker](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=valve) · [Bridge rescue](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=rescue)
+[Cinema](https://jez237.com/demos/dust-convoy/?mode=cinema) · [Freeze the jump](https://jez237.com/demos/dust-convoy/?mode=studio&at=75.6) · [The fuel leak](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=valve) · [Bridge rescue](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=rescue)
 
 ## Cameras and playback
 
@@ -27,7 +27,7 @@ The chase contains lightning, explosions and fast cuts. The reduced-motion syste
 1. **0:00 · The Departure.** A flywheel coasts to a halt, the lamps go out, and a radio message starts the run.
 2. **0:56 · The Pursuit.** A rider clears the tanker, the convoy accelerates and a rolling sand rail almost takes out the drummers.
 3. **2:08 · Death Canyon.** Scanned stone, rockslides, an impact at the depot and a shredded tire.
-4. **2:58 · The Assault.** A cable swing between trucks, two boardings, a struggle over the fuel valve and a shot through flying wreckage.
+4. **2:58 · The Assault.** A cable swing between trucks, two boardings, an emergency fuel shutoff and a shot through flying wreckage.
 5. **4:28 · The Superstorm.** Airborne vehicles, a lightning strike and a collapsing transmission tower.
 6. **5:49 · The Escape.** A rescue on the failing bridge, the original two falls and a signal from the settlement.
 

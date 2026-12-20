@@ -3472,8 +3472,7 @@ function performer(parent,o,k){
       palm.makeRotationFromQuaternion(q2);palm.setPosition(hand);
       if(hook&&s===-1){hook.matrix.copy(palm);hook.matrixWorldNeedsUpdate=true;}
       for(let f=0;f<5;f++){
-        const wave=o.role===4&&s>0&&Film.id==='valve'?interval(Film.s,8.36,10.77,.397):0;
-        const fist=wave?-1.19*wave:salt&&s===side&&!hook?signal:0;
+        const fist=salt&&s===side&&!hook?signal:0;
         const curl=lerp((.05+.16*lift)*Math.sin(phase*Math.PI+.65*f)*s,-.54*s,fist);
         pivotPt.set(s*.027,.023-f*.017,0);
         if(solo){
@@ -3597,10 +3596,22 @@ const Patina={
     }
     const hd=hole.build();
     for(let i=0;i<24;i++){const mesh=steelPart(v.trailer,hd,false);mesh.visible=false;this.punctures.push(mesh);}
-    const fluid=new THREE.IcosahedronGeometry(1,0);
-    const mat=patchStd(new THREE.MeshStandardMaterial({color:0x392518,metalness:.27,roughness:.18}),'oil',{convoy:true,env:true});
-    this.oil=new THREE.InstancedMesh(fluid,mat,112);this.oil.frustumCulled=false;this.oil.count=0;scene.add(this.oil);
-    this.spray=Array.from({length:112},(_,i)=>[i/112,Math.cos(i*3.727),Math.sin(i*2.447)]);
+    const fluid=new THREE.IcosahedronGeometry(1,0);fluid.computeVertexNormals();
+    const mat=patchStd(new THREE.MeshStandardMaterial({color:0x995527,metalness:.079,roughness:.149}),'oil',{convoy:true,env:true});
+    const atom=mulberry(8522);
+    this.oil=new THREE.InstancedMesh(fluid,mat,620);this.oil.frustumCulled=false;this.oil.count=0;scene.add(this.oil);
+    this.spray=Array.from({length:620},()=>[atom(),atom()*2-1,atom()*2-1,atom(),atom()]);
+    this.flowAxis=V3(1,0,0);this.flowDir=V3();this.flowQ=new THREE.Quaternion();
+    // A contiguous, rippled liquid core and a separate fan of airborne
+    // droplets. Geometry is preallocated and driven by the presentation clock.
+    const jet=new THREE.BufferGeometry(),indices=[];
+    for(let j=0;j<56;j++)for(let i=0;i<8;i++){
+      const a=j*8+i,b=j*8+(i+1)%8;
+      indices.push(a,b,a+8,b,b+8,a+8);
+    }
+    jet.setIndex(indices);
+    for(const key of ['position','normal'])jet.setAttribute(key,new THREE.BufferAttribute(new Float32Array(57*8*3),3).setUsage(THREE.DynamicDrawUsage));
+    this.stream=new THREE.Mesh(jet,mat);this.stream.frustumCulled=false;this.stream.visible=false;scene.add(this.stream);
     const shredded=new Geo();
     shredded.cyl(.399,.751,0,0,0,'z',0x53524d,.88,.456,{fine:true});
     for(let i=0;i<19;i++){
@@ -3697,7 +3708,7 @@ const Patina={
     }
   },
   update(dt){
-    const t=convoy.T,now=convoy.clock,r=rig();
+    const t=convoy.T,r=rig();
     if(this.flags.dent&&t<124.65){
       const a=r.local([5.18,1.31,-1.63],_vp);
       sparks(a.x,a.y,a.z,Math.ceil(dt*177),fx(6,19),convoy.speed*.43);
@@ -3727,14 +3738,39 @@ const Patina={
       }
       if(!gapAt(convoy.x)&&Math.random()<dt*(t<133?52:3))sparks(r.pos.x-.75,.165,r.pos.z-1.412,7,11,convoy.speed*.766);
     }
-    if(this.flags.leak&&Deck9.locked<1){
-      const v=this.oil,origin=_vp.set(-7.34,2.42,1.39).applyMatrix4(r.tm),amount=smooth(159.35,159.71,t)*(1-Deck9.locked);
+    this.stream.visible=this.flags.leak===true&&Deck9.locked<1;
+    if(this.stream.visible){
+      const v=this.oil,origin=_vp.copy(Deck9.jet).applyMatrix4(r.tm),amount=smooth(159.35,159.71,t)*(1-Deck9.locked);
       let n=0;
-      for(const [seed,a,b]of this.spray){
-        const age=((now*1.41+seed)%1)*.712,sz=(.037-.033*age)*(.81+.34*a)*amount;
-        const h=origin.y-age*(.65-b*.506)-4.9*age*age;
+      const speed=.477+amount*3.46,fall=1.73-.64*amount,rad=Math.sqrt(amount);
+      const attrs=this.stream.geometry.attributes,clock=Film.time;
+      for(let j=0;j<=56;j++){
+        const u=j/56,a=u*(.027+.084*rad),pulse=clock-a;
+        const dx=-a*(.63+a*20.7)+.032*a*Math.sin(95*pulse),dy=-a*(fall+4.9*a)+.047*a*Math.sin(83*pulse),dz=a*speed;
+        const curl=1+.131*Math.cos(pulse*106)+.071*Math.sin(pulse*165);
+        const r=(.0151-.005*u)*rad*curl*(1-smooth(.46,1,u));
+        const k=.63+41.4*a,h=fall+9.8*a,len=Math.hypot(k,h,speed);
+        const e=Math.hypot(k,speed),nx=speed/e,nz=k/e;
+        for(let i=0;i<8;i++){
+          const angle=TAU*i/8+.52*Math.sin(a*57-clock*35);
+          const ax=Math.cos(angle),ay=Math.sin(angle);
+          const x=nx*ax-h*nz/len*ay,y=ay*e/len,z=nz*ax+h*nx/len*ay;
+          const rr=r*(1+.124*Math.sin(angle*3+pulse*122));
+          attrs.position.setXYZ(j*8+i,dx+x*rr,dy+y*rr,dz+z*rr);
+          attrs.normal.setXYZ(j*8+i,x,y,z);
+        }
+      }
+      this.stream.position.copy(origin);attrs.position.needsUpdate=attrs.normal.needsUpdate=true;
+      for(const [seed,a,b,j,k]of this.spray){
+        const age=((clock*(1.59+.32*j)+seed)%1)*.603;
+        const spread=age*(.089+age*1.18)*(.21+2.51*j),radius=(.00053+.00297*k*k)*rad;
+        const h=origin.y-fall*age-4.9*age*age+spread*b;
         if(h<.02)continue;
-        _vm.makeRotationZ(.63-age*.396).scale(_vs.set(sz*(1+age*5.4),sz,sz)).setPosition(origin.x-age*age*(24+a*2.76),h,origin.z+age*(3.17+.536*a)+b*age*.56);
+        const dx=-age*(.63+age*(20.7+1.24*a))+.52*b*spread,dz=age*speed+spread*a;
+        this.flowDir.set(-.63-age*(41.4+2.48*a),-fall-9.8*age+b*(.24+age*3.57),speed+a*(.24+age*3.57)).normalize();
+        this.flowQ.setFromUnitVectors(this.flowAxis,this.flowDir);
+        _vm.makeRotationFromQuaternion(this.flowQ).scale(_vs.set((.003+age*.064+.027*k)*rad,radius,radius))
+          .setPosition(origin.x+dx,h,origin.z+dz);
         v.setMatrixAt(n++,_vm);
       }
       this.oil.count=n;this.oil.instanceMatrix.needsUpdate=true;
@@ -7529,11 +7565,10 @@ const Swing9={
     h.updateMatrixWorld(true);pose(Film.time);
   }
 };
-
-// The line that feeds the village. A damaged discharge manifold is isolated
-// upstream on the catwalk. All grip targets are transformed from this exact deck.
+// The damaged fuel line is closed from the cab. Only the bridge rescue
+// drives the keeper's body and overrides the landing poses of the boarders.
 const Deck9={
-  anchor:V3(),other:V3(),contact:V3(),heel:V3(),winch:0,grip:0,locked:0,reach:0,
+  anchor:V3(),contact:V3(),locked:0,reach:0,
   init(){
     const base=rig().trailer,g=new Geo(129),m=RN;
     const x=-7.56,z=.688;
@@ -7588,6 +7623,7 @@ const Deck9={
      .cyl(.062,.277,-9.098,4.722,-.61,'y',m.brass)
      .cyl(.057,.473,-9.098,4.842,-.61,'x',m.ochre);
     for(const x0 of [-9.248,-8.948])g.cyl(.028,.084,x0,4.64,-.61,'y',C.steel);
+    this.manifold(base,g);
     this.base=steelPart(base,g);
     const wheel=new Geo(722);
     hoop(wheel,.313,.034,0,0,0,'y',0xc3331a,.49,.483,88);
@@ -7623,55 +7659,140 @@ const Deck9={
     this.clasp=steelPart(this.line,h);
     this.guard.o.hand=(m,s,p)=>this.hands('keeper',m,s,p);
   },
+  // Pilot-operated cut-off on the starboard delivery pipe. The piston and
+  // pressure needle follow the actual closure, including paused seeks.
+  manifold(base,g){
+    const gold=0xd89c5c,red=0xdb3818,cream=0xf3d49a,dark=0x272421;
+    const x=-7.461,y=2.869,z=1.771,dx=-7.997,dy=2.945,port=-7.34;
+    this.pivot=V3(x,y,z);this.clevis=V3(-6.434,3.04,z+.05);this.pin=V3();
+    this.jet=V3(port,2.42,1.793);
+    // The feed, branch to the instrument, main valve and torn coupling.
+    g.cyl(.12,.48,x,3.323,1.464,'z',0x7a4232,.62,.56,{fine:true})
+     .cyl(.183,.056,x,3.323,1.53,'z',0x76513b,.66,.54,{fine:true})
+     .ball(.117,x,3.317,1.638,0xa24a29,.62,.62)
+     .cyl(.102,.555,x,3.086,1.639,'y',0x9e4f35,.64,.5,{fine:true})
+     .tube([x,y,1.643],[port,2.42,1.594],.087,0x935537,.64,.5)
+     .cyl(.162,.239,x,y,1.618,'z',0x994427,.67,.58,{fine:true})
+     .cyl(.133,.045,x,y,1.739,'z',gold,.81,.46,{fine:true})
+     .cyl(.089,.017,x,y,1.755,'z',dark,.68,.5,{fine:true})
+     .cyl(.093,.41,port,2.42,1.48,'z',0x663623,.71,.6,{fine:true})
+     .cyl(.152,.055,port,2.42,1.654,'z',0x916449,.7,.48,{fine:true})
+     .cyl(.094,.106,port,2.42,1.732,'z',gold,.78,.39,{fine:true})
+     .cyl(.067,.008,port,2.42,1.785,'z',0x140e0a,.15,.64,{fine:true});
+    for(const [X,Y,Z,r] of [[port,2.42,1.697,.121],[x,y,1.758,.111],[x,3.323,1.581,.149]]){
+      hoop(g,r*.73,.009,X,Y,Z-.013,'z',0xbe8855,.76,.46,40);
+      for(let k=0;k<8;k++){
+        const a=TAU*k/8;
+        g.cyl(.015,.046,X+r*Math.cos(a),Y+r*Math.sin(a),Z,'z',k%2?C.steel:0x95734e,.71,.43);
+      }
+    }
+    // Split seal and a sheared plug leave an off-centre hole.
+    g.cyl(.058,.005,port,2.42,1.788,'z',0x604637,.53,.408,{fine:true})
+     .cyl(.024,.004,port,2.42,1.791,'z',0x170f06,.15,.48,{fine:true});
+    for(let i=0;i<9;i++){
+      const a=i*.91,r=.029+.007*Math.sin(i);
+      g.tube([port+r*Math.sin(a),2.42+r*Math.cos(a),1.791],[port+.058*Math.sin(a+.27),2.42+.054*Math.cos(a+.27),1.791+.011*Math.cos(2*i)],.0024,0x342719,.5,.53);
+    }
+    for(let j=0;j<4;j++)hoop(g,.092,.006,port,2.42,1.721+.015*j,'z',C.steel,.77,.35,32);
+    for(const Y of [3.061,3.1,3.224]){
+      g.cyl(.126,.031,x,Y,1.639,'y',C.steel,.72,.45,{fine:true});
+    }
+    g.tube([port,2.522,1.623],[dx,2.522,1.619],.027,gold,.82,.376)
+     .tube([dx,2.522,1.619],[dx,dy,1.619],.026,gold,.82,.39)
+     .cyl(.048,.121,dx,2.668,1.619,'y',0x85603f,.72,.36)
+     .cyl(.219,.296,dx,dy,1.547,'z',dark,.72,.52,{fine:true})
+     .cyl(.227,.063,dx,dy,1.671,'z',0xa77746,.8,.46,{fine:true});
+    for(const [R,Z,T,K] of [[.223,1.697,.016,0xafa492],[.212,1.709,.009,0x975935],[.204,1.712,.006,dark]]){
+      hoop(g,R,T,dx,dy,Z,'z',K,.77,.39,72);
+    }
+    const dial=workshopTexture(448,448,(c,w)=>{
+      c.translate(w/2,w/2);const rand=mulberry(551);
+      const grad=c.createRadialGradient(-21,40,30,1,-12,223);
+      grad.addColorStop(0,'#f0deb4');grad.addColorStop(.82,'#c2aa7e');grad.addColorStop(1,'#544637');
+      c.fillStyle=grad;c.beginPath();c.arc(0,0,222,0,TAU);c.fill();
+      c.lineWidth=18;c.strokeStyle='#a62e16';c.beginPath();c.arc(0,0,183,.02,.74);c.stroke();
+      c.textAlign='center';c.textBaseline='middle';c.font='bold 30px sans-serif';
+      for(let j=0;j<=40;j++){
+        const a=4.66*(j/40-.5);c.save();c.rotate(a);
+        c.fillStyle='#352d23';c.fillRect(j%5?-1.3:-2.6,-189,j%5?2.6:5.2,j%5?12:29);
+        if(!(j%5)){c.translate(0,-135);c.rotate(-a);c.fillText(String(j/5),0,0);}
+        c.restore();
+      }
+      c.fillStyle='#3f3327';c.font='bold 20px monospace';c.fillText('DIESEL',0,-62);c.fillText('bar',0,68);
+      c.strokeStyle='#594331';c.lineWidth=2;c.strokeRect(-51,105,102,33);
+      c.font='bold 18px sans-serif';c.fillText('SL  82',0,122);
+      for(let i=0;i<1848;i++){
+        const a=TAU*rand(),r=rand()*210;c.fillStyle='rgba(65,46,21,'+rand()*.38+')';
+        c.fillRect(r*Math.cos(a),r*Math.sin(a),rand()*3,rand()*3);
+      }
+    });
+    this.face=sigil(base,dial,.425,.425,dx,dy,1.707,0,.574,.58);
+    const hand=new Geo(152);
+    hand.box(.011,.201,.009,0,.072,0,0x251f19,.11,.68).box(.008,.114,.011,0,.116,.002,0xb12614,.18,.69)
+      .cyl(.029,.016,0,0,0,'z',dark).cyl(.012,.024,0,0,0,'z',gold,.72,.32);
+    this.needle=steelPart(base,hand,false);this.needle.position.set(dx,dy,1.718);
+    // Moving yoke and its ram share a pin. The piston rod slides into
+    // a fixed-length sleeve, which pivots on the bolted saddle.
+    const crank=new Geo(180);
+    crank.cyl(.078,.064,0,0,0,'z',red,.42,.45,{fine:true})
+      .box(.085,.276,.051,0,.133,0,red,.38,.48)
+      .box(.055,.162,.006,0,.131,.025,0x812710,.47,.41)
+      .box(.061,.031,.009,0,.183,.028,cream,.29,.46)
+      .cyl(.056,.073,0,.268,0,'z',red,.44,.47,{fine:true})
+      .cyl(.046,.071,0,0,.015,'z',gold,.74,.46)
+      .cyl(.042,.084,0,.268,.054,'z',C.chrome,.85,.36)
+      .cyl(.026,.101,0,.268,.055,'z',0x8b562b,.69,.41);
+    this.lever=steelPart(base,crank);this.lever.position.copy(this.pivot);
+    const c=this.clevis;
+    g.box(.231,.353,.092,c.x,c.y,1.56,0x704830,.72,.55)
+     .cyl(.062,.366,c.x,c.y,1.737,'z',0x997660,.78,.5,{fine:true});
+    for(const d of [-1,1]){
+      g.cyl(.022,.064,c.x,c.y+.137*d,1.633,'z',C.steel,.76,.47)
+       .tube([c.x,c.y+.146*d,1.608],[c.x,c.y,1.79],.025,0x90704c,.73,.45);
+    }
+    const air=new Geo(215);
+    air.cyl(.054,.096,0,0,0,'z',gold,.76,.48,{fine:true})
+       .cyl(.055,.61,0,.33,0,'y',0xd09343,.52,.49,{fine:true})
+       .cyl(.061,.051,0,.642,0,'y',0x947c6a,.75,.53,{fine:true});
+    for(const Y of [.064,.092,.571,.61])air.cyl(.063,.02,0,Y,0,'y',dark,.55,.44,{fine:true});
+    this.bore=steelPart(base,air);this.bore.position.copy(c);
+    this.rod=line9(base,.026,0xe2ded2);
+  },
+  closeLine(){
+    const k=this.locked,t=Film.time,a=.799-1.598*k;
+    this.lever.rotation.z=a;
+    this.pin.set(this.pivot.x-.268*Math.sin(a),this.pivot.y+.268*Math.cos(a),this.clevis.z);
+    cable9(this.rod,this.clevis,this.pin);
+    this.bore.quaternion.copy(this.rod.quaternion);
+    const pressure=(1-k)*(.872+.014*Math.sin(t*24.2)+.009*Math.sin(t*11.9));
+    this.needle.rotation.z=2.33-4.66*pressure;
+  },
   before(){
     const id=Film.id,s=Film.s;
-    this.open=id==='valve';this.catch=id==='rescue';
-    this.locked=this.open?smooth(13.08,15.94,s):+(Film.time>REELS[4].end-.01);
-    this.winch=this.locked*(TAU*1.35)+.033*Math.sin(Film.time*37)*interval(s,13.1,16,.3);
-    this.wheel.rotation.y=this.winch;
-    this.wheel.position.y=5.481-.059*this.locked;
-    this.reach=this.open?interval(s,4.19,8.72,.88):this.catch?interval(s,5.32,12.72,1.23):0;
-    this.grip=this.open?interval(s,11.46,16.88,1.08):0;
+    this.catch=id==='rescue';
+    this.locked=id==='valve'?smooth(13.08,15.94,s):+(Film.time>REELS[4].end-.01);
+    this.reach=this.catch?interval(s,5.32,12.72,1.23):0;
+    this.closeLine();
   },
   middle(){
-    const s=Film.s,l=this.catch;
+    const s=Film.s;
     this.anchor.copy(deck9(-9.098,4.842,-.61));
-    this.heel.copy(deck9(-7.34,2.42,1.39));
-    this.contact.copy(l?deck9(-8.42,5.19+.68*smooth(6.4,11.05,s),-1.34+1.07*smooth(7.3,11.53,s)):
-      deck9(-7.56+.075*Math.sin(s*7.83),5.76+.109*Math.cos(s*5.37),-.102));
-    this.other.copy(deck9(-7.56,5.481-.059*this.locked,.688));
+    this.contact.copy(deck9(-8.42,5.19+.68*smooth(6.4,11.05,s),-1.34+1.07*smooth(7.3,11.53,s)));
   },
   block(a){
     const {o,h,i}=a,s=Film.s;
     o.hand=null;o.lookDown=0;
-    if(!this.open&&!this.catch)return;
+    if(!this.catch)return;
     this.middle();
     let x,z,y=4.547,az=0,walk=0,crouch=0,fall=0;
-    if(this.open){
-      // The hook carrier attempts to reach the valve. The keeper blocks his
-      // wrist, then the two turn the wheel together, one on each side.
-      if(!i){
-        x=-6.838-.248*smooth(.3,4.46,s)+.122*interval(s,6.34,8.11,.67)-.037*smooth(9.77,11.63,s);
-        z=-.19+.197*interval(s,3.13,8.17,1.29)+.689*smooth(9.8,12.31,s);
-        az=.556+2.536*smooth(0,2.66,s)-.67*interval(s,9.1,11.47,.91);
-        crouch=.37*interval(s,3.73,8.95,1.08)+.52*interval(s,11.1,16.86,1.24);
-        walk=interval(s,.1,2.74,.86)+interval(s,9.55,12.89,.73);
-      }else{
-        x=-4.65-.765*smooth(1.54,6.66,s)+.263*smooth(12.11,15.2,s);
-        z=.19-.53*smooth(.24,3.52,s);
-        az=-.566-2.39*smooth(0,1.86,s)-.17*Math.sin(s*3);
-        walk=interval(s,1.56,6.88,.92);crouch=.31*interval(s,5.63,11.43,.88);
-      }
-    }else{
-      const pull=smooth(6.79,11.15,s);
-      x=i?-4.65-2.12*smooth(1.31,5.17,s):-6.838-1.47*smooth(.26,4.96,s);
-      z=i?.19+.155*smooth(1,4,s):-.19-.517*smooth(2,5.35,s)+.467*pull;
-      az=i?-.566-1.841*smooth(.17,2.92,s):.56+1.126*smooth(.27,3.47,s)-1.1*pull;
-      walk=interval(s,1.,5.18,.88);
-      crouch=(i?.47:.837)*interval(s,3.86,12.44,1.52);
-      fall=-.122*crouch;
-    }
-    o.lookDown=this.catch&&!i?.358*interval(s,3.2,10.22,1.23):0;o.walk=walk;o.air=0;o.land=crouch;o.tuck=.121+.525*crouch+.111*Math.sin(s*3.7)*this.reach;
+    const pull=smooth(6.79,11.15,s);
+    x=i?-4.65-2.12*smooth(1.31,5.17,s):-6.838-1.47*smooth(.26,4.96,s);
+    z=i?.19+.155*smooth(1,4,s):-.19-.517*smooth(2,5.35,s)+.467*pull;
+    az=i?-.566-1.841*smooth(.17,2.92,s):.56+1.126*smooth(.27,3.47,s)-1.1*pull;
+    walk=interval(s,1.,5.18,.88);
+    crouch=(i?.47:.837)*interval(s,3.86,12.44,1.52);
+    fall=-.122*crouch;
+    o.lookDown=!i?.358*interval(s,3.2,10.22,1.23):0;o.walk=walk;o.air=0;o.land=crouch;o.tuck=.121+.525*crouch+.111*Math.sin(s*3.7)*this.reach;
     o.reachY=.066-.3*crouch;
     const mix=smooth(0,.77,s)*(1-smooth(Film.spot.length-1.47,Film.spot.length,s));
     h.position.lerp(deck9(x,y-.136*crouch+.026*Math.abs(Math.sin(9*s))*walk,z),mix);
@@ -7682,24 +7803,7 @@ const Deck9={
   },
   hands(role,m,d,p){
     const s=Film.s,guard=role==='keeper',watch=role==='watch';
-    if(this.open){
-      if(watch){
-        if(d>0)p.lerp(V3(.252+.189*Math.sin(s*11.),1.819+.063*Math.cos(s*14.),.351+.062*Math.sin(s*16.1)),interval(s,8.36,10.77,.397));
-        else p.lerp(V3(-.28,1.13,.521),interval(s,5.12,8.56,1.14));
-        return;
-      }
-      const front=d===1;
-      if(front){
-        grip9(m,p,this.contact.clone().add(V3(guard?-.035:.035,guard?.022:-.022,0)),this.reach);
-        // Hands slide from spoke to spoke, never around the far side of the stem.
-        const u=(this.winch+.41)% (Math.PI/3)-.41,side=guard?-1:1;
-        const w=deck9(-7.56+side*.313*Math.cos(u),5.5-.059*this.locked,.688-side*.313*Math.sin(u));
-        grip9(m,p,w,this.grip);
-      }else{
-        p.lerp(V3(-.278,1.283,.397),this.reach);
-        if(guard)grip9(m,p,deck9(-7.766,5.492-.059*this.locked,.471),this.grip);
-      }
-    }else if(this.catch){
+    if(this.catch){
       const u=smooth(6.4,11.19,s);
       if(watch){
         if(d===1)grip9(m,p,deck9(-7.23,5.593,.056),this.reach);
@@ -7717,39 +7821,29 @@ const Deck9={
   },
   tick(){
     const s=Film.s,{h,o,pose}=this.guard;
-    this.middle();
-    h.visible=this.open||this.catch;this.line.visible=this.catch&&s>1.61&&s<13.6;
-    if(!h.visible)return;
-    this.sent.visible=false;
+    h.visible=this.catch;this.line.visible=this.catch&&s>1.61&&s<13.6;
+    if(!h.visible){this.gap=-1;return;}
+    this.middle();this.sent.visible=false;
     let x,y,z,az,stride,crouch,air=0;
-    if(this.open){
-      x=-12.875+4.842*smooth(.11,4.611,s)+.09*Math.sin(s*6)*this.reach-.21*smooth(16.74,19.2,s);
-      z=-.09+.751*smooth(9.59,12.24,s);
-      az=Math.PI*(1-smooth(0,1.31,s))-.237*interval(s,9.1,12.46,1.36);
-      stride=interval(s,.45,4.92,1.17)+interval(s,9.49,11.86,.91);
-      crouch=.36*interval(s,4,8.72,.51)+.62*interval(s,11.43,17.19,1.14);
-      y=lerp(4.078,4.53,smooth(1.,2.31,s))-.232*crouch;
-    }else{
-      const slip=smooth(1.66,3.41,s),up=smooth(6.56,11.248,s),hang=slip-up;
-      x=-12.875+4.33*smooth(0,3.62,s)-.531*up;
-      z=-1.991*hang+.117*Math.sin(s*4)*hang-.35*up;
-      y=4.1+.402*smooth(.2,1.55,s)-1.27*hang-.058*Math.sin(s*5)*hang;
-      az=Math.PI*(1-smooth(.08,1.54,s))-1.607*smooth(1.24,3.87,s)+1.37*up;
-      stride=interval(s,.0,1.71,.389);crouch=.76*interval(s,9.73,12.8,.95);
-      air=.844*hang;
-      this.eye=deck9(x-.23,y+1.672-.3*crouch,z+.296);
-      this.clasp.position.copy(this.eye);
-      const lineDir=this.knot.subVectors(this.anchor,this.eye).normalize();
-      this.clasp.quaternion.setFromUnitVectors(_gup,lineDir);
-      this.clasp.rotateY(.22*Math.sin(s*2));
-      this.knot.multiplyScalar(.181).add(this.eye);
-      let prev=this.anchor;
-      for(let i=0;i<this.ropes.length;i++){
-        const f=(i+1)/this.ropes.length,u=this.anchor.clone().lerp(this.knot,f);
-        u.x+=Math.sin(f*Math.PI)*(.377-.303*hang)*Math.sin(s*6.81);
-        u.y-=Math.sin(f*Math.PI)*(.433-.389*hang);
-        cable9(this.ropes[i],prev,u);prev=u;
-      }
+    const slip=smooth(1.66,3.41,s),up=smooth(6.56,11.248,s),hang=slip-up;
+    x=-12.875+4.33*smooth(0,3.62,s)-.531*up;
+    z=-1.991*hang+.117*Math.sin(s*4)*hang-.35*up;
+    y=4.1+.402*smooth(.2,1.55,s)-1.27*hang-.058*Math.sin(s*5)*hang;
+    az=Math.PI*(1-smooth(.08,1.54,s))-1.607*smooth(1.24,3.87,s)+1.37*up;
+    stride=interval(s,.0,1.71,.389);crouch=.76*interval(s,9.73,12.8,.95);
+    air=.844*hang;
+    this.eye=deck9(x-.23,y+1.672-.3*crouch,z+.296);
+    this.clasp.position.copy(this.eye);
+    const lineDir=this.knot.subVectors(this.anchor,this.eye).normalize();
+    this.clasp.quaternion.setFromUnitVectors(_gup,lineDir);
+    this.clasp.rotateY(.22*Math.sin(s*2));
+    this.knot.multiplyScalar(.181).add(this.eye);
+    let prev=this.anchor;
+    for(let i=0;i<this.ropes.length;i++){
+      const f=(i+1)/this.ropes.length,u=this.anchor.clone().lerp(this.knot,f);
+      u.x+=Math.sin(f*Math.PI)*(.377-.303*hang)*Math.sin(s*6.81);
+      u.y-=Math.sin(f*Math.PI)*(.433-.389*hang);
+      cable9(this.ropes[i],prev,u);prev=u;
     }
     o.lookDown=-.215*air;o.tuck=.093+.469*crouch-.061*air;o.land=crouch;o.walk=stride;o.air=air;
     h.position.copy(deck9(x,y+.022*Math.abs(Math.sin(s*8))*stride,z));
@@ -7987,7 +8081,7 @@ const Relay={
   before(dt,title){
     // Let the displaced dust peel off behind the rolling car. Full-size
     // plumes at range, less foreground extinction when traffic slows down.
-    U.uAirGap.value=Math.max(interval(Film.time,109.42,120.85,.56),.48*interval(Film.time,183.26,193.99,1.23));
+    U.uAirGap.value=Math.max(.89*interval(Film.time,217.64,237.12,.42),interval(Film.time,109.42,120.85,.56),.48*interval(Film.time,183.26,193.99,1.23));
     Cast.play();Vault9.before();Deck9.before();this.cab=false;
   },
   vehicle(v,dt){
@@ -8001,6 +8095,7 @@ const Relay={
     if(typeof key==='number')return cars[key]?.state==='drive'?cars[key].pos:null;
     switch(key){
       case 'pump':return V3(-6,1.5,10.21).add(Junction.root.position);
+      case 'manifold':return Deck9.jet.clone().applyMatrix4(rig().tm);
       case 'deck':return Deck9.catch?Deck9.contact:deck9(-7.36,5.71,.11);
       case 'swing':return Swing9.root.visible?Swing9.hold:null;
       case 'roller':return Roll9.root.visible?Roll9.root.position:null;
@@ -8017,7 +8112,8 @@ const Relay={
       high:id==='vault'?u(Vault9.apex):0,clear:id==='vault'?u(Vault9.clear):id==='barrel'?u(Roll9.clear):-1,
       tumbler:Roll9.root.visible?u(Roll9.root.rotation.x):0,proximity:id==='barrel'?[Roll9.nextTo,u(Roll9.nearest)]:null,swing:Swing9.root.visible?u(Swing9.grab):0,transferred:!!Swing9.carried&&Swing9.harness.h.visible&&!Swing9.home.visible,
       cable:Swing9.root.visible?u(Swing9.wire.scale.y):0,
-      grip:Deck9.guard.h.visible?u(Deck9.grip):0,reach:Deck9.guard.h.visible?u(Deck9.reach):0,
+      stream:Patina.stream.visible,actuator:[u(Deck9.lever.rotation.z),u(Deck9.needle.rotation.z),u(Deck9.rod.scale.y)],
+      overrides:Boarding.list.filter(a=>a.h.visible&&a.o.hand).length,reach:u(Deck9.reach),
       gap:Deck9.guard.h.visible?u(Deck9.gap??-1):-1,guard:Deck9.guard.h.visible?proj(Jackals.point(Deck9.guard.actor,V3())):null,
       hook:Boarding.list[0].h.visible?proj(Jackals.point(Boarding.list[0].actor,V3())):null,
       debris:Embers9.amount,through:id==='cinders'?u(camera.position.x-Embers9.at.x):0,
@@ -8679,14 +8775,16 @@ function shots9(P,G){
       return rel(a,[7.062,4.81+1.332*u,-7.982],[0,1.64,-2.972],47.2);
     }
     case 'valve':{
-      if(i===0)return deck([-10.672+1.54*u,2.421+.864*u,6.63-u],[-7.63,2.435+.403*u,1.47],36);
-      if(i===1)return deck([-6.17,5.832+.271*u,-3.23],[-10.378+2.065*u,5.686,0],33);
-      if(i===2)return deck([-6.16-u,5.396+.739*u,-3.429],[-7.64,5.641,-.086],36);
-      if(i===3)return deck([-8.878+1.04*u,6.553-.502*u,-2.516],[-7.574,5.721,-.116],30);
-      if(i===4)return deck([-8.79,6.019,-2.631],[-6.49+.34*u,5.891,-.247],35);
-      if(i===5)return deck([-7.401+.503*u,6.841-.354*u,3.272-.437*u],[-7.53,5.646,.616],35);
-      if(i===6)return deck([-7.219-.528*u,6.251+.132*u,1.962],[-7.54,5.506,.668],35);
-      return deck([-9.712-3.1*u,2.276+2.51*u,6.532+1.935*u],[-7.56,2.83+2.22*u,1.06],40);
+      // Trace the leak from the coupling to the cab, then back down to the
+      // cut-off. The shot boundaries and the music never leave the master cut.
+      if(i===0)return deck([-11.29+1.98*u,2.02+.67*u,5.98-1.19*u],[-7.99+.25*u,2.12+.433*u,1.49],34);
+      if(i===1)return deck([-12.41+2.35*u,.71-.24*u,3.56-.39*u],[-9.88+1.31*u,.89,1.29],39);
+      if(i===2)return deck([-8.893+.893*u,1.842+.461*u,3.361-.336*u],[-7.488,2.343+.068*u,1.811],32);
+      if(i===3)return rel(rigCar.pos,[13.41-3.08*u,.662+.584*u,6.217-2.814*u],[3.33+.403*u,.854,0],41);
+      if(i===4){P.copy(place9(rigCar,5.83-.96*u,2.529-.239*u,2.666-.616*u));G.copy(place9(rigCar,4.84,2.12,.61));return 34;}
+      if(i===5)return deck([-7.027-.844*u,3.326-.372*u,3.816-.637*u],[-7.517-.207*u,2.942,1.701],35.5);
+      if(i===6)return deck([-8.731+.231*u,2.783-.846*u,3.194-.048*u],[-7.594+.271*u,2.646-.249*u,1.736],29.5);
+      return deck([-14.542-2.283*u,1.359+.211*u,3.164+.304*u],[-6.55+4.44*u,1.555,.07],32);
     }
     case 'cinders':{
       const b=Embers9.at;
@@ -9177,8 +9275,8 @@ const takeTimes=[
  ['wire',1.68,'guywire',1.35,'swing'],['wire',4.4,'rally',.68,'swing'],['wire',7.97,'boots',.89,'swing'],
  ['base',151.81,'bellow',.79,9],['base',155.5,'boots',1.21,'deck'],['base',156.29,'skids',1.09,'radio',1.4],
  ['base',161.65,'rally',.87,10],['base',164.31,'boots',1.34,'deck'],['base',166.94,'roar',.51,'deck'],
- ['valve',1.26,'snap',.91,'deck'],['valve',3.14,'boots',1.05,'deck'],['valve',5.78,'strop',1.1,'deck'],
- ['valve',8.6,'line',1.45,'deck',2.04],['valve',12.89,'shutoff',1.65,'deck'],['valve',15.94,'snap',1.11,'deck'],
+ ['valve',1.26,'snap',.91,'manifold'],['valve',3.14,'boots',1.05,'deck'],['valve',5.78,'strop',1.1,'manifold'],
+ ['valve',8.6,'line',1.45,'deck',2.04],['valve',12.89,'shutoff',1.65,'manifold'],['valve',15.94,'snap',1.11,'manifold'],
  ['cinders',.96,'strop',1.1,'cart'],['cinders',2.13,'girder',.73,'cart'],
  ['tower',2.8,'pylon',1.94,'pylon'],['tower',7.88,'smash',1.54,'pylon'],
  ['rescue',.49,'span',1.29,'radio',1.71],['rescue',2.32,'snap',.98,'deck'],['rescue',3.34,'brace',1.41,'deck',1.44],
@@ -10007,7 +10105,7 @@ function frame(now) {
 
 // For the test harness and for poking at it from the console.
 window.__dust = {
-  version:'9.0.0',ready:false,chapters:CHAPTERS.map((label,i)=>[FILM_CHAPTERS[i],label]),
+  version:'9.0.1',ready:false,chapters:CHAPTERS.map((label,i)=>[FILM_CHAPTERS[i],label]),
   edit:Film.cuts(),reels:REELS,duration:LENGTH,seekFilm:t=>Views.seek(+t),
   cuts:SHOTS.map(s=>s.slice(0,3)),
   state() {
