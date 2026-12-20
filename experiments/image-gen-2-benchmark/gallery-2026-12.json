@@ -50,6 +50,31 @@
     }
   },
   {
+    "id": "2026-12-20-random-image-style-copper-electroforming-the-lost-nest",
+    "title": "Copper Electroforming: The Lost Nest",
+    "tests": "; archive_slot=2026-12-20T16:20; concept=autumn-wind-lost-objects-nest; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork as an intricate copper electroformed sculpture: an abandoned bird nest becomes a poetic inventory of small things carried away by an autumn wind. Fine twigs, seed husks and delicate thread are encrusted in electrically deposited copper, with unmistakable granular metal buildup, irregular nodules and thin branching filaments. Nestled inside are a tiny key, a torn ribbon, one seed pod and a child’s lost brass button, partially engulfed by the copper growth. Show the nest from a close oblique overhead angle, asymmetrically positioned on a dark slate surface, with long empty space where a few windblown copper leaves trail out of frame. Moody side light catches warm rose-copper edges and muted green verdigris in recesses; deep charcoal shadows, selective sharp texture, restrained depth of field. The narrative is an archaeological recovery of forgotten objects, not an instructional diagram. No lettering, labels, logos or watermark.",
+    "image": "images/2026-12-20-random-image-style-copper-electroforming-the-lost-nest.jpg",
+    "thumb": "thumbs/2026-12-20-random-image-style-copper-electroforming-the-lost-nest.webp",
+    "color": "#382c22",
+    "date": "2026-12-20",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "autumn-wind-lost-objects-nest",
+      "imageSha256": "ad89f8e0f016e551f7c1b51f20b0951744731ce7999470219e3b37e4917a29e8",
+      "imageDHash": "784cde66a9583647",
+      "styleFamily": "electroforming"
+    },
+    "randomRenderingStyle": {
+      "medium": "electroforming",
+      "description": "Electroformed copper deposits grow over an intricate organic armature, with granular metallic buildup, fine branching forms and verdigris patina.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-12-20-random-image-style-chainmail-the-rainkeeper-s-procession",
     "title": "Chainmail: The Rainkeeper’s Procession",
     "tests": "; archive_slot=2026-12-20T04:20; concept=rainkeepers-carry-storm-desert-procession; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
