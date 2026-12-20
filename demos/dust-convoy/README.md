@@ -26,7 +26,7 @@ On the title screen, choose a view and press **Start the chase**. Audio starts o
 
 ## Technical notes
 
-The five-minute score is an original instrumental. Its 25 sections share a clock with the cameras, effects and drum patterns. Web Audio handles per-vehicle engines, Doppler shifts, stereo positioning, proximity and impact cues. Motorcycle audio requires a visible rider physically overtaking a nearby camera. Seeking, orbiting, switching shots or boosting does not schedule a drive-by.
+**Firebrand** is the original five-minute instrumental metal score. The 26-section arrangement uses a 180 BPM grid. Four players trade syncopated accents and fast fills; the same strike times drive the mallets, drum skins and positional percussion. The turquoise Copper Kite guitar fires twice in the directed cut, at 1:25 and 3:02. The seven in-camera slow-motion ramps leave the music running at tempo; the manual S control slows the whole performance. Web Audio handles per-vehicle engines, Doppler shifts, stereo positioning, proximity and impact cues. Motorcycle audio requires a visible rider physically overtaking a nearby camera. Seeking, orbiting, switching shots or boosting does not schedule a drive-by.
 
 The vehicle and crew meshes, height field, wind-driven cloth, segmented bridge, breakaway props and particle volumes are rendered on the GPU. Thirty-two sections of roadway fail in sequence. The cockpit mirror renders an additional rear-facing view. Adaptive resolution and detail protect frame rate on lighter hardware; Ultra uses a larger render budget. The scene resets at the end of each run.
 

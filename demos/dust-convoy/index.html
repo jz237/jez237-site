@@ -319,7 +319,7 @@ const params = new URLSearchParams(location.search);
 // Reduced motion (system setting, or ?calm=1): gentler flashes and far less camera shake.
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('calm') === '1';
 
-const LOOP = 300;             // five minutes, 150 bars at 120 BPM
+const LOOP = 300;             // five minutes, 225 bars at 180 BPM
 const WORLD_L = 16380;        // road longer than the route; no seam during a take
 const SPEED = 52;             // m/s
 const FAR = 6000;             // metres packed into the depth channel
@@ -527,18 +527,48 @@ function canyonDepth(x){return smooth(DECK[0]-2,DECK[0]+45,x)*(1-smooth(DECK[1]-
 function speedGear(v){
  return v<1?0:v<7?1:v<14?2:v<23?3:v<32?4:v<42?5:v<58?6:7;
 }
-const drumPhrases=[[0,0],[18,1],[30,2],[72,3],[90,1],[106,2],[116,1.5],[132,0],[140,2],[154,1],[160,2],[170,3],[184,0],[190,1],[204,2],[222,0],[236,2],[244,3],[252,2],[258,0],[260,2],[272,3],[280,0],[286,2],[296,0]];
-let countIn=0;
-for(let i=0;i<drumPhrases.length;i++){
- const r=drumPhrases[i];r[2]=countIn;
- if(i+1<drumPhrases.length)countIn+=(drumPhrases[i+1][0]-r[0])*r[1];
+// Firebrand: 225 bars. Four independent parts on a sixteenth-note grid.
+// A little push/pull is written into the performance, never regenerated at seek.
+const battle=(()=>{
+ const parts=[
+ ['X..x..X.X..x..x.','X.X...X..xX...x.','X..X..x.X.X..x..','X...x.X...x.X.x.'],
+ ['..x.X...x..X.x..','...x.X..X..x..X.','.x..X.x...x.X..x','..x...X.x..x..X.'],
+ ['X.x.X.x...x.X.x.','X..x..X.x.X.x.X.','X.x...X...x.X.x.','X.x.X...X..x..X.'],
+ ['.x..x.X.x..x..X.','.x.x..X..x.x.x..','..X.x..x..X.x..x','X..x.x..X.x.x...']
+ ];
+ const tracks=[];
+ for(let k=0;k<4;k++){
+   const hits=[{t:-1,v:0}],rng=mulberry(589+k*193);
+   for(let bar=0;bar<225;bar++){
+     const pattern=parts[k][(bar+Math.floor(bar/5)+2*k)%4];
+     for(let s=0;s<16;s++){
+       const t=(bar*16+s)/12;
+       if(t<7.99||t>=296||t>=137&&t<140||t>=186&&t<190||t>=222&&t<228||t>=280&&t<286)continue;
+       const thin=t<16||t>=132&&t<137||t>=228&&t<236;
+       const hot=t>=38&&t<90||t>=106&&t<124||t>=140&&t<186||t>=236&&t<280;
+       const fill=(bar%4===3||hot&&bar%4===1)&&s>=8;
+       let note=pattern[s];
+       if(fill)note=((s+k)%2===0?(s%4===0?'X':'x'):'.');
+       if(thin&&(k===1||k===2||s%4===2))continue;
+       if(!hot&&!fill&&note==='x'&&rng()<.22)continue;
+       if(!s&&bar%4===0)note='X';
+       if(note==='.')continue;
+       const stamp=t+[0,.009,.003,-.004][k]+(rng()-.5)*.009;
+       if(stamp-hits[hits.length-1].t<.144)continue;
+       hits.push({t:stamp,v:(note==='X'?1:.56)*(.88+.19*rng())*(thin?.76:1),pitch:.972+.059*rng()});
+     }
+   }
+   hits.push({t:302,v:0});tracks.push(hits);
+ }
+ return tracks;
+})();
+function beatPhase(t){return 3*t;}
+function strokeAt(k,t){
+ const a=battle[k];let l=0,r=a.length-1;
+ while(r-l>1){const n=(r+l)>>1;if(a[n].t>t)r=n;else l=n;}
+ return l;
 }
-function barAt(t){let n=drumPhrases.length-1;while(n&&t<drumPhrases[n][0])--n;return drumPhrases[n];}
-function beatPhase(t){const r=barAt(t);return r[2]+(t-r[0])*r[1]+.246;}
-function drummerLevel(t){
- const r=barAt(t);
- return !r[1]?0:Math.min(1,.36+.209*r[1]);
-}
+function drummerLevel(t){return t<7.7||t>296.25?0:1;}
 // In Endless each leg is a freshly seeded event sheet and a different set of convoy lanes.
 // The main landmarks still occupy reserved zones; all the smaller camps are re-sited.
 const Route={endless:params.get('mode')==='endless'||params.get('endless')==='1',cycle:0,seed:237,shift:0,z:0,stamp:0,
@@ -1824,9 +1854,9 @@ function buildPolecat(seed, paint) {
 }
 
 function buildDrummer(){
-  const crew=[{x:6.067,y:2.764,z:0,yaw:0,reach:.46}];
+  const crew=[{x:6.067,y:2.764,z:0,yaw:0,solo:true}];
   for(let i=0;i<4;i++)crew.push({x:-1.16-(i>>1)*2.18,y:1.465,z:(i&1?1:-1)*.724,yaw:Math.PI,drum:i});
-  return {kind:'drummer',geo:carriage('transport',crew),rad:6,cy:2.6,hood:[6.2,4.6,0],flame:[7.1,4.25,.12],pipes:[[-5.7,1,1],[-5.7,1,-1]],
+  return {kind:'drummer',geo:carriage('transport',crew),rad:6,cy:2.6,hood:[6.2,4.6,0],pipes:[[-5.7,1,1],[-5.7,1,-1]],
     wheels: [[4.7, 1.25, 0.66, 0.55, 1], [4.7, -1.25, 0.66, 0.55, 1], [1.3, 1.25, 0.66, 0.55, 0], [1.3, -1.25, 0.66, 0.55, 0], [-2.7, 1.25, 0.66, 0.55, 0], [-2.7, -1.25, 0.66, 0.55, 0], [-4.3, 1.25, 0.66, 0.55, 0], [-4.3, -1.25, 0.66, 0.55, 0]] };
 }
 
@@ -1841,12 +1871,99 @@ function lanceGeo() {       // 2.4 m along +x: explosive head forward
    .box(0.3, 0.02, 0.16, -1.05, 0, 0, C.bone, 0, 1);
   return g.build();
 }
+// The Copper Kite, a single-neck offset baritone. One draw for its layered
+// enamel shell, cream binding, blackwood neck, six live strings and hardware.
+const soloMarks=[85+1/3,182+1/3];
+const stage={tip:V3(),axis:V3(),power:0,bend:0,player:null,last:-1};
+function copperKite(human){
+ const b=new Geo(441),nickel=0xd9d2be,brz=0xb77639,ink=0x191a1c;
+ function contour(points,z,depth,c,m,r,scale=1){
+   const shape=new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x*scale,y*scale)));
+   const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:3,bevelSize:.003,bevelThickness:.003});
+   b.add(geo,1,1,1,0,0,z,0,0,0,c,m,r);
+ }
+ const shell=[[-.303,.119],[-.226,.141],[-.098,.147],[-.052,.123],[.02,.097],[.075,.11],[.168,.183],[.194,.19],[.169,.114],[.088,.044],[.116,-.032],[.089,-.062],[.07,-.082],[.15,-.113],[.201,-.172],[.097,-.164],[.011,-.133],[-.06,-.118],[-.165,-.182],[-.226,-.185],[-.169,-.041],[-.184,.025]];
+ contour(shell,-.031,.052,0x09413f,.42,.42);
+ contour(shell,.021,.004,0xf4d596,.32,.45,.991);
+ contour(shell,.025,.007,0x068f89,.45,.32,.957);
+ contour([[-.251,.104],[-.065,.061],[.06,.086],[.043,-.071],[-.05,-.08],[-.17,-.15],[-.08,-.033]],.034,.002,ink,.21,.36);
+ b.box(.715,.065,.042,.375,0,.009,0x613b27,.17,.52)
+  .box(.688,.068,.009,.374,0,.034,0xdfbf87,.15,.51)
+  .box(.688,.062,.006,.374,0,.041,0x201815,.14,.46);
+ contour([[.707,.03],[.778,.063],[.915,.037],[.865,-.035],[.749,-.048],[.706,-.031]],-.018,.048,0x0b5252,.39,.37);
+ for(let j=0;j<=22;j++){
+   const x=.714-.787*(1-2**(-j/12));
+   b.box(j?.0026:.009,.064,.003,x,0,.046,nickel,...CH);
+   if([3,5,7,9,12,15,17,19,21].includes(j))b.box(.011,.011,.002,x+.014,0,.045,0xffeabd,.24,.39,{rz:.785});
+ }
+ for(const x of [-.095,.006]){
+   b.box(.048,.089,.014,x,0,.044,brz,...ST).box(.042,.081,.012,x,0,.048,ink,.1,.35);
+   for(let j=0;j<6;j++)b.cyl(.0029,.003,x+.011,(j-2.5)*.011,.055,'z',nickel,...CH);
+ }
+ b.box(.023,.081,.018,-.138,0,.046,nickel,...CH);
+ for(let j=0;j<6;j++){
+   const y=(j-2.5)*.0103,s=j<3?-1:1,x=.755+(j%3)*.045;
+   b.tube([-.157,y,.059],[.719,y*.82,.052],.00113-j*.000091,0xf7ecd6,.77,.31)
+    .tube([.719,y*.82,.052],[x,s*.027,.043],.00098,nickel)
+    .cyl(.007,.029,x,s*.028,.031,'z',nickel,...ST)
+    .cyl(.003,.042,x,s*.049,.005,'y',nickel,...ST)
+    .box(.022,.016,.01,x,s*.07,.005,brz,...ST);
+ }
+ for(let j=0;j<3;j++)b.cyl(.013,.017,.018-.047*j,-.092,.045,'z',brz,...CH).cyl(.009,.003,.018-.047*j,-.092,.055,'z',ink);
+ for(let j=0;j<4;j++)b.cyl(.018+(j%2)*.005,.026,.893+j*.022,.016,0,'x',j%2?brz:ink,...ST);
+ b.cyl(.011,.004,.974,.016,0,'x',0x130e0a);
+ const guitar=new THREE.Mesh(b.build(),vehMat);guitar.castShadow=guitar.receiveShadow=true;human.add(guitar);
+ const rig=new Geo(223);
+ for(const s of [-1,1]){
+   rig.tube([s*.128,1.455,.02],[s*.135,1.33,.179],.023,0x332318,.17,.8)
+    .tube([s*.135,1.33,.179],[s*.114,1.052,.297],.021,0x462b1d,.19,.73)
+    .tube([s*.128,1.455,.02],[s*.08,1.06,-.151],.021,0x251b19,.19,.73)
+    .box(.052,.048,.016,s*.132,1.29,.2,brz,...ST,{rx:-.38});
+ }
+ const straps=new THREE.Mesh(rig.build(),vehMat);straps.castShadow=true;human.add(straps);
+ stage.player=guitar;
+ const world=new THREE.Matrix4();
+ return function(T){
+   const lead=interval(T,83.9,87.65,.41)+interval(T,181.13,184.13,.39);
+   const t=T-soloMarks[T<130?0:1];
+   stage.power=smooth(0,.078,t)*(1-smooth(.55,.89,t));
+   stage.bend=interval(t,-.35,1.08,.33);
+   const riff=TAU*3*T;
+   guitar.rotation.set(-.082+.055*Math.sin(riff*.25),-.077+.062*Math.cos(riff*.25),.28+.079*lead+.319*stage.bend+.043*Math.sin(riff*.5),'YXZ');
+   guitar.position.set(-.132+.011*Math.cos(riff*.5),1.039+.025*Math.sin(riff*.48)+.053*stage.bend,.294+.019*Math.sin(riff*.46));
+   guitar.updateMatrix();human.updateMatrix();
+   world.multiplyMatrices(human.parent.matrixWorld,human.matrix).multiply(guitar.matrix);
+   stage.tip.set(.976,.016,0).applyMatrix4(world);
+   stage.axis.set(1,.03,.16).transformDirection(world);
+ };
+}
+function jet(T){
+ const amp=stage.power;
+ if(!amp||!stage.player||cars[11].state!=='drive'||Views.paused||T===stage.last)return;
+ stage.last=T;
+ const p=stage.tip,d=stage.axis,v=convoy.speed+cars[11].vel.x;
+ const r=amp*(.88+.12*Math.sin(T*52));
+ for(let j=0;j<4;j++){
+   const u=j*.026,rate=fx(8.1,13.9);
+   flame(p.x+d.x*u,p.y+d.y*u,p.z+d.z*u,v+d.x*rate+fx(-1.5,.5),rate*d.y+fx(-.8,.9),rate*d.z+fx(-.75,.75),(.106+u)*r,.042+.064*r,7.6,2.29,.36,3.78,.84);
+ }
+ // Fuel-rich core stays welded to the nozzle even between motion samples.
+ for(let j=0;j<13;j++){
+   const u=(.018+j*.023)*r,sz=(.069+u*.317)*r;
+   const f=FX.fire,slot=f.i;
+   f.emit(p.x+d.x*u,p.y+d.y*u,p.z+d.z*u,0,0,0,.008,sz,sz,1,fx(0,1),j<3?2.4:4.6,1.37,j<3?2.8:.32,.81);
+   f.data[slot*16+3]-=.00135;
+ }
+ FX.fire.flush();
+ if(boom.i<13){fireLight.position.copy(p).addScaledVector(d,.22);fireLight.intensity=r*(CALM?3.9:11.6);}
+}
 
 // ═══ The Salt Choir · weighted anatomy, articulated grips & wind-reactive costume ═══
 const FACE_ACT=`
 float rally(float t,float a){
   float p=t-.071*a;
   float d=min(min(abs(p-17.65),abs(p-64.65)),min(abs(p-105.02),abs(p-142.21)));
+  d=min(d,min(abs(p-85.56),abs(p-182.53)));
   d=min(d,min(min(abs(p-171.34),abs(p-213.2)),min(abs(p-239.81),abs(p-274.25))));
   return (1.-smoothstep(.18,.69,d))*(.78+.22*sin(16.*p+a));
 }`;
@@ -2004,8 +2121,8 @@ const crewMat=patchStd(vehStd(),'SaltChoir',{convoy:true,env:true,patch(sh){
 }});
 const clothSwatch=[0x6d422b,0x5c5546,0x3c4341,0x503328],hideBrown=0x493125,blackhide=0x282320,brass=0xa78a57;
 const eyePrim=new THREE.SphereGeometry(1,10,7).toNonIndexed();
-function outfit(k,seat=0){
-  const id=k+seat*4;if(crewCache.has(id))return crewCache.get(id);
+function outfit(k,seat=0,lead=false){
+  const id=k+seat*4+(lead?12:0);if(crewCache.has(id))return crewCache.get(id);
   const A=anatomy(),g=new Geo(79+k),bones=Array.from(A.j),weights=Array.from(A.w),tail=[];
   const skin=[0xc48b6c,0xe0a788,0xc09077,0xd59a74][k],shirt=clothSwatch[k],sash=[0x92311e,0x514332,0x9d512e,0x994127][k];
   g.p=A.p.slice();g.n=A.normal.slice();
@@ -2130,11 +2247,34 @@ function outfit(k,seat=0){
   // Wrist cuffs; each glove is built around the gripped stick, with five separate flexion bones.
   for(let i=0;i<2;i++){
     const s=i===0?1:-1,b=4+2*i,W=V3(.4803*s,1.0784,.2025),a=V3(.1309*s,-.1233,.1841).normalize();
-    for(let t=0;t<5;t++){
+    for(let t=0;t<(lead?3:5);t++){
       let p=W.clone().addScaledVector(a,-.021*t),q=p.clone().addScaledVector(a,.024);
-      g.tube(p.toArray(),q.toArray(),.034+t*.0013,t===3?hideBrown:t%2?0x89725a:0x66503b,.06,.81);
+      g.tube(p.toArray(),q.toArray(),lead?.030+t*.001:.034+t*.0013,lead?(t===1?0x72503b:0x291e19):t===3?hideBrown:t%2?0x89725a:0x66503b,.06,.81);
     }
     lock(b,4);
+    if(lead){
+      // A fingerless glove around the neck, not the cylindrical mallet grip.
+      const fret=i===0;
+      dot(0,-.016,.004,.046,.038,.023,blackhide);
+      dot(s*.012,-.042,.016,.037,.033,.03,blackhide);
+      dot(0,-.032,.004,.035,.027,.022,hideBrown);
+      for(let f=0;f<3;f++)g.box(.053,.003,.006,0,-.018-f*.008,.025,0xbc8658,.21,.5);
+      lock(7+i,4);
+      for(let f=0;f<4;f++){
+        const x=(f-1.5)*.020,off=f*.002;
+        const a=[x,.002,.008],b=[x,.018,.026],c=[x+.003,.046-off,.029],d=[x+.004,.053-off,.013];
+        if(!fret){b[1]=.024;b[2]=.012;c[1]=.034-off;c[2]=-.013;d[1]=.021-off;d[2]=-.034;}
+        g.tube(a,b,.010,hideBrown,.14,.6).tube(b,c,.0087,skin,.05,.61).tube(c,d,.0082,skin,.04,.56);
+        dot(...b,.011,.011,.01,hideBrown);dot(...c,.009,.009,.009,skin);dot(...d,.008,.009,.008,skin);
+        g.box(.009,.008,.002,c[0],c[1],c[2]+.009,0xe2b79a,.12,.47);
+        lock(9+5*i+f,4);
+      }
+      const thumb=fret?[.013,.041,-.064]:[.027,.031,-.027];
+      g.tube([.032,-.018,0],[.04,.014,-.026],.014,hideBrown).tube([.04,.014,-.026],thumb,.012,skin);
+      dot(...thumb,.012,.013,.012,skin);
+      if(!fret)g.box(.019,.023,.002,.026,.039,-.034,0xe9c97d,.2,.56,{rz:.81});
+      lock(13+5*i,4);continue;
+    }
     dot(s*.025,-.006,.009,.026,.039,.054,blackhide);
     dot(s*.017,-.016,.036,.03,.028,.028,hideBrown);
     lock(7+i,4);
@@ -2225,7 +2365,7 @@ baton.cyl(.014,.46,0,.118,0,'y',0xa88056,.06,.58,{fine:true})
  .cyl(.021,.034,0,.33,0,'y',brass,...ST).ball(.048,0,.365,0,0xad9975,0,.9,{sy:1.12});
 for(let i=0;i<7;i++)baton.cyl(.0206,.005,0,-.066+.019*i,0,'y',blackhide,.07,.77);
 const beaterGeo=baton.build();
-const CHOIR_OFFSET=[0,.039,.505,.544];
+
 const choirMeter={contacts:0,voices:4,maxGap:0,meanGap:0,maxRadius:0,offSurface:0};
 const drumTips=[V3(),V3(),V3(),V3()];
 function drumHead(parent,o,k){
@@ -2260,12 +2400,12 @@ function drumHead(parent,o,k){
   const m=new THREE.Mesh(geo,mat);m.position.set(o.x-.79,2.398,o.z);m.receiveShadow=true;m.frustumCulled=false;parent.add(m);
   let prev=-1,lastDt=Infinity,lastGap=1,lastRad=0;
   const hit=V3(),axis=V3(),prevPt=new THREE.Vector2();
-  return (phase,near,human,sticks)=>{
+  return (phase,near,human,sticks,elapsed)=>{
     // Sample the actual beater shaft, including the performer's proportions and
     // wrist roll. Choose the closer of the two rendered frames bracketing impact.
     const count=Math.floor(phase),beat=Math.round(phase),d=phase-beat;
     const stick=sticks[beat&1];
-    age.value=(phase-count)*60/128;
+    age.value=elapsed;
     drumTips[k].copy(m.position).applyMatrix4(parent.matrixWorld);
     if(!near){prev=-1;return;}
     human.updateMatrix();stick.updateMatrix();
@@ -2307,7 +2447,7 @@ function climbingSuit(k){
 function performer(parent,o,k){
   const drummer=o.drum!==undefined,seat=o.bike||o.driver;
   const bones=Array.from({length:o.raid?25:19},()=>new THREE.Bone());
-  const human=new THREE.SkinnedMesh(o.raid?climbingSuit(k):outfit(k,o.bike?2:seat?1:0),crewMat);
+  const human=new THREE.SkinnedMesh(o.raid?climbingSuit(k):outfit(k,o.bike?2:seat?1:0,!!o.solo),crewMat);
   const skel=new THREE.Skeleton(bones,bones.map(crewM));
   human.bindMode=THREE.DetachedBindMode;human.bind(skel,crewM());human.normalizeSkinWeights();
   human.frustumCulled=false;human.castShadow=true;human.receiveShadow=true;
@@ -2315,6 +2455,7 @@ function performer(parent,o,k){
   const ys=drummer?[1.025,1.,1.019,1.048][k]:(o.driver?.849:o.bike?.945:1.);
   human.scale.set([1.04,1,1.02,1.07][k],ys,1);
   parent.add(human);
+  const solo=o.solo?copperKite(human):null;
   const scope=o.watch?binoculars(human):null;
   const sticks=[],strike=drummer?drumHead(parent,o,k):null;
   if(drummer)for(let i=0;i<2;i++){const b=new THREE.Mesh(beaterGeo,vehMat);b.castShadow=true;b.frustumCulled=false;human.add(b);sticks.push(b);}
@@ -2336,8 +2477,13 @@ function performer(parent,o,k){
   return function(T){
     const m=parent.matrixWorld.elements;
     const dist=Math.hypot(m[12]-camera.position.x,m[14]-camera.position.z),far=dist>(drummer?138:96);
-    human.visible=!far;if(far)return;
-    const t=beatPhase(T),phase=t+CHOIR_OFFSET[k],near=dist<32;
+    human.visible=!far;if(far&&!solo)return;
+    if(solo)solo(T);
+    const t=beatPhase(T),near=dist<32;
+    const track=battle[k%4],idx=drummer?strokeAt(k,T):0;
+    const elapsed=T-track[idx].t,span=track[idx+1].t-track[idx].t;
+    const phase=drummer?idx+elapsed/span:t, force=track[idx].v;
+    const playing=drummer&&Math.min(elapsed,span-elapsed)<.34;
     if(o.raid){
       const landing=o.land||0,air=o.air||0,foot=o.walk||0,brace=.24*convoy.storm;
       for(let i=0;i<2;i++){
@@ -2354,21 +2500,26 @@ function performer(parent,o,k){
       }
     }
     const brace=o.bike?.035*Math.sin(8.61*T+k)+.015*Math.cos(17*T+k):0;
-    const pulse=drummerLevel(T),raid=!!o.raid;
-    const lean=brace+(raid?o.tuck:0)+(o.pilot?.093*convoy.shift:0)+(drummer?.122+.079*pulse+.093*pulse*Math.cos(phase*TAU-.55)+.036*Math.sin(T*3.3+k):o.lean||.083)+.012*Math.sin(T*12+k);
-    const twist=drummer?.091*Math.sin(phase*Math.PI+.47)+.014*Math.sin(T*4.3):raid?.163*Math.sin(T*3.3):.03*Math.sin(T*2+k);
+    const pulse=playing?drummerLevel(T):0,raid=!!o.raid;
+    const lean=(solo?.044*Math.sin(T*TAU*1.5)-.139*stage.bend:0)+brace+(raid?o.tuck:0)+(o.pilot?.093*convoy.shift:0)+(drummer?.122+.079*pulse+.052*pulse*Math.cos(t*TAU-.55+k*.18)+.036*Math.sin(T*3.3+k):o.lean||.083)+.012*Math.sin(T*12+k);
+    const twist=solo?.077*Math.sin(T*5.12):drummer?.074*Math.sin(t*Math.PI+.47+k)+.014*Math.sin(T*4.3):raid?.163*Math.sin(T*3.3):.03*Math.sin(T*2+k);
     const sway=drummer?.042*Math.sin(T*4.72+k*4):.016*Math.cos(T*4.9+k);
     pivot(1,rest,rest,q.setFromEuler(_ve.set(lean,twist,sway,'XYZ')));
-    const glance=o.pilot?-.34*interval(T,14,17,1.23)+.524*interval(T,45,49,1.3)-.46*interval(T,103,107,1.32)+.26*interval(T,182,187,1.31):0;
-    const nod=drummer?.118+.078*Math.cos(phase*TAU-.98)+.05*Math.sin(T*3.1+k):lean*.45;
+    const glance=solo?.42*(1-stage.bend)*(.68+.32*Math.sin(T*3.1)):o.pilot?-.34*interval(T,14,17,1.23)+.524*interval(T,45,49,1.3)-.46*interval(T,103,107,1.32)+.26*interval(T,182,187,1.31):0;
+    const nod=solo?.181+.145*Math.cos(T*TAU*1.5-.66)-.398*stage.bend:drummer?.118+.066*Math.cos(t*TAU-.98+k*.22)+.05*Math.sin(T*3.1+k):lean*.45;
     pivot(2,neck,jnt.copy(neck).applyMatrix4(bones[1].matrixWorld),q.setFromEuler(_ve.set(nod,(o.pilot?.056:.15)*Math.sin(T*2.67+k*2.6)+twist+glance,.046*Math.cos(t*2+k))));
     if(scope){scope.matrix.copy(bones[2].matrixWorld);scope.matrixWorldNeedsUpdate=true;}
     const contactY=(2.398-o.y)/ys+.046;
     for(let i=0;i<2;i++){
       const s=i===0?1:-1,b=3+i*2,cycle=(phase*.5+i*.5)%1;
-      const lift=drummer&&pulse===0?.111+.033*Math.sin(T*3.089+k+i):Math.pow(Math.max(0,Math.sin(Math.PI*cycle)),1.49)*lerp(.739,1.07,pulse);
+      // Each arm recovers from its own last contact and prepares for its next.
+      const last=idx-((idx+i)&1),next=last+2;
+      const after=last<0?3:T-track[last].t,before=next>=track.length?3:track[next].t-T;
+      const velocity=track[next]?.v||.55;
+      const lift=drummer?(.17+.026*Math.sin(T*3+k+i)+(.28+.45*velocity)*smooth(.36,.125,before))*
+        smooth(.018,.148,after)*smooth(.015,.145,before):Math.pow(Math.max(0,Math.sin(Math.PI*cycle)),1.49);
       const ric=Math.max(0,cycle-.013);
-      const recoil=ric<.26?Math.sin(ric*12.08)*Math.exp(-ric*14.):0.;
+      const recoil=drummer?.17*force*Math.sin(Math.min(1,Math.max(0,(after-.014)/.113))*Math.PI):ric<.26?Math.sin(ric*12.08)*Math.exp(-ric*14.):0.;
       a.set(.1853*s,1.391,.0205);e.set(.3494*s,1.2017,.0184);rw.set(.4803*s,1.0784,.2025);
       start.copy(a).applyMatrix4(bones[1].matrixWorld);
       let ang=-.02;
@@ -2376,6 +2527,12 @@ function performer(parent,o,k){
         const h0=1.146+.009*k,low=Math.asin((contactY-h0)/.365);
         ang=low+lift*(1.77+.103*Math.sin(phase*3.14159+k))+.364*recoil;
         hand.set((.131+.118*lift)*s,h0+(.321+.048*Math.sin(T*4+k))*lift+.068*recoil,.79-.365*Math.cos(low)-.105*lift);
+      }else if(solo){
+        const alt=Math.sin(T*TAU*6+.41),bend=stage.bend;
+        const fret=.386+.093*Math.sin(T*4.47)+.026*Math.sin(T*17.31)-.089*bend;
+        if(i===0)hand.set(fret,-.041+.009*bend,.048);
+        else hand.set(-.061+.011*Math.cos(T*19),-.038+alt*(.045-.027*bend),.097);
+        hand.applyMatrix4(stage.player.matrix);
       }else if(scope){hand.set(.059*s,1.611,.207).applyMatrix4(bones[2].matrixWorld);ang=-.161;}
       else if(o.bike){hand.set(.292*s/human.scale.x,(1.156-o.y)/ys,.442-o.x);ang=.02;}
       else if(o.pilot){
@@ -2391,13 +2548,19 @@ function performer(parent,o,k){
       }
       else hand.set(.218*s,1.325+(o.raise||-.12),.055+Math.min(.494,o.reach||.32));
       q2.setFromEuler(_ve.set(Math.PI/2-ang,-.112*s*lift,-.043*s,'YXZ'));
+      if(solo)q2.copy(stage.player.quaternion);
       if(drummer){sticks[i].position.copy(hand);sticks[i].quaternion.copy(q2);}
       const palm=bones[7+i].matrixWorld;
       palm.makeRotationFromQuaternion(q2);palm.setPosition(hand);
       for(let f=0;f<5;f++){
         const curl=(.05+.16*lift)*Math.sin(phase*Math.PI+.65*f)*s;
         pivotPt.set(s*.027,.023-f*.017,0);
-        pivot(9+5*i+f,pivotPt,pivotPt,q.setFromAxisAngle(_gup,curl));
+        if(solo){
+          pivotPt.set((f-1.5)*.020,.002,.008);
+          const press=i||f===4?0:.28*smooth(.14,.94,Math.sin(T*TAU*3+f*1.72));
+          q.setFromEuler(_ve.set(press,0,(1.5-f)*.066));
+        }else q.setFromAxisAngle(_gup,curl);
+        pivot(9+5*i+f,pivotPt,pivotPt,q);
         bones[9+5*i+f].matrixWorld.premultiply(palm);
       }
       wrist.set(s*.018,-.049,.024).applyMatrix4(palm);
@@ -2407,7 +2570,7 @@ function performer(parent,o,k){
       jnt.copy(start).addScaledVector(d,along).addScaledVector(pole,Math.sqrt(Math.max(.00056,.2507**2-along**2)));
       limb(b,a,start,d.copy(e).sub(a),jnt);limb(b+1,e,jnt,d.copy(rw).sub(e),wrist);
     }
-    if(strike&&pulse>0)strike(phase,near,human,sticks);
+    if(strike)strike(phase,near,human,sticks,elapsed);
   };
 }
 
@@ -2729,8 +2892,8 @@ function outfitDeck(){
   for(const s of [-1,1])bar.tube([-13.339,5.521,s*.469],[-13.477,4.098,s*.627],.046,C.dark,...ST);
   fittings(tail,bar);bunting(tail,-13.345,5.511,.451,2.347,.163,0x984025,.631);
   const stage=cars[11].mesh,rack=new Geo(72);
-  rack.cyl(.032,1.54,6.543,3.98,0,'z',C.steel,...ST);
-  for(const s of [-1,1])rack.cyl(.036,1.267,6.541,3.37,s*.732,'y',C.steel,...ST);
+  rack.cyl(.032,1.54,6.543,3.19,0,'z',C.steel,...ST);
+  for(const s of [-1,1])rack.cyl(.036,.475,6.541,2.97,s*.732,'y',C.steel,...ST);
   fittings(stage,rack);
   for(const i of [9,10]){
     const grip=new Geo(i*77);
@@ -4669,7 +4832,7 @@ class Vehicle {
     const m = new THREE.Mesh(geo, vehMat);
     m.receiveShadow=true; m.castShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false;
     if(geo.userData.built)foundObjects(m,geo.userData.built);
-    for(const o of geo.userData.crew||[])this.crew.push(performer(m,o,o.drum??(this.id%4)));
+    for(const o of geo.userData.crew||[])this.crew.push(performer(m,o,o.solo?2:o.drum??(this.id%4)));
     scene.add(m);
     return m;
   }
@@ -4747,17 +4910,13 @@ class Vehicle {
       puff(wx + w[0] + ox - 0.4 + fx(-1.5, 1.5), 0.3, this.rel.z + w[1] + fx(-0.6, 0.6), convoy.speed * 0.16 + fx(-2, 2), fx(0.4, 1.5) * big, fx(-1.6, 1.6) + this.vel.z * 0.3,
         fx(0.8, 1.8) * big, fx(3.0, 5.0), fx(0.2, 0.36) * (1 - convoy.storm * 0.4), 0, 3.8, 0);
     }
-    // exhausts spit fire now and then; the drummer's guitar does it on the beat
+    // Exhaust only. The instrument uses the live player pose.
     this.fireAcc -= dt;
     if(this.fireAcc<=0 && m.pipes && convoy.speed>4) {
       this.fireAcc = fx(0.5, 2.6);
       const p = m.pipes[Math.random() * m.pipes.length | 0];
       this.local(p, _vp);
       for (let i = 0; i < 3; i++) flame(_vp.x, _vp.y, _vp.z, convoy.speed * 0.94 - fx(2, 6), fx(0.5, 2), fx(-1, 1), 0.3, fx(0.09, 0.17), 12, 5, 1.2, 2.2);
-    }
-    if(m.flame&&drummerLevel(T)>0&&T>=28) {
-      const bp = beatPhase(T) / 4, f = bp - Math.floor(bp);
-      if (f < 0.12) { this.local(m.flame, _vp); for (let i = 0; i < 2; i++) flame(_vp.x, _vp.y, _vp.z, convoy.speed + fx(6, 20), fx(3, 8), fx(-2, 2), 0.5, fx(0.3, 0.55), 15, 5, 1, 3.4); }
     }
   }
   local(p, out) { return out.set(p[0], p[1], p[2]).applyMatrix4(this.body); }
@@ -5372,7 +5531,7 @@ const SHOTS=(()=>{
  arc(74.06,1,[13.4,21.9],[1.1,4.1],[-.49,-1.239],[41,40],.73);
  rail(78.97,0,[26,3.2,-15],[12,5,-19],[42,46],[2,.4,0]);
  rail(81.94,8,[6.17,.87,-6.17],[8.79,3.41,-9.1],[45,40],[-1,.89,2.39]);
- rail(84.12,11,[19,1.26,9],[12,2.41,6.12],[43,41],[0,1.1,.43]);
+ mount(84.12,11,[9.57,3.38,1.48],[6.29,4.09,-.18],38,[9.03,4.22,-.69],[6.39,4.37,-.42],40,3.1);
  head(87.64,64);
  // III — Death Canyon. A rock slide, the depot, the concrete divider.
  rail(90,0,[24,11.2,15.6],[-5,19.6,14.53],[49,47],[-1.36,.3,0]);
@@ -5407,7 +5566,7 @@ const SHOTS=(()=>{
  rail(171.94,0,[32.1,9.41,28.4],[20.12,13.69,35.18],[45,53],[-5,1.26,5]);
  rail(175.26,0,[14.8,3.41,-17.3],[6.06,5.02,-21.5],[54,53],[-14,1.65,7.32]);
  front(178.79);
- rail(181.37,11,[15.79,2.37,-9.5],[13.45,1.04,-10.4],[43,46],[0,1.07,0]);
+ mount(181.37,11,[8.08,3.38,-1.92],[6.23,4.22,-.22],45,[9.42,3.09,-.86],[6.23,4.44,-.42],41,3.45);
  pilot(184.03);
  head(186.84,68);
  // V — Superstorm. Cut in to the eye and leave space for the sky to disappear.
@@ -5810,11 +5969,11 @@ const Sound = (() => {
   const RIFF = [82.41, 82.41, 98.0, 110.0, 82.41, 73.42, 98.0, 123.47];
 
   const stems=Object.create(null),motors=[],failed=[];
-  const monitor={drums:0,thunder:0,fire:0,spatial:0,dopplerMax:1,dopplerMin:1,panMin:0,panMax:0,bikePasses:0,bikeCrossings:0,bikeNow:0,lastPass:null};
+  const monitor={solos:0,drums:0,thunder:0,fire:0,spatial:0,dopplerMax:1,dopplerMin:1,panMin:0,panMax:0,bikePasses:0,bikeCrossings:0,bikeNow:0,lastPass:null};
   const once=['flash','hide','strike','starter','change','fracture','slip','blowout','slide','girder','smash','strop','snap'];
   const fxVoices=new Set();
   const precache=new Map();let lastWorld=0;
-  const sheet=['starter','idle','diesel','change','hide','eight','blower','bike','chain','axle','grit','crossing','flash','strike','squall','fracture','slip','blowout','slide','girder','smash','strop','snap'];
+  const sheet=['starter','idle','diesel','change','hide','eight','blower','bike','chain','axle','grit','firebrand','flash','strike','squall','fracture','slip','blowout','slide','girder','smash','strop','snap'];
   function bytes(id){
     if(!precache.has(id))precache.set(id,fetch('./sound/'+id+'.mp3').then(r=>{if(!r.ok)throw Error(id);return r.arrayBuffer();}));
     return precache.get(id);
@@ -5826,8 +5985,8 @@ const Sound = (() => {
   function warmScore(){
     const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
     if(!Offline||params.get('ui')==='0'||coarse||innerWidth<700||navigator.connection?.saveData||(navigator.deviceMemory||8)<4)return;
-    opening=bytes('crossing').then(data=>new Offline(2,1,44100).decodeAudioData(data))
-      .catch(()=>{precache.delete('crossing');return null;});
+    opening=bytes('firebrand').then(data=>new Offline(2,1,44100).decodeAudioData(data))
+      .catch(()=>{precache.delete('firebrand');return null;});
   }
   function warm(){if(params.get('ui')!=='0')for(const id of sheet)bytes(id).catch(()=>precache.delete(id));}
   const wet={drift:0,largest:0,syncs:0,seconds:0,cues:{},gears:0};
@@ -5896,11 +6055,11 @@ const Sound = (() => {
   }
   async function loadStem(id){
     let b;
-    if(id==='crossing'&&opening){b=await opening;opening=null;}
+    if(id==='firebrand'&&opening){b=await opening;opening=null;}
     if(!b)b=await ctx.decodeAudioData(await bytes(id));
     precache.delete(id);
     if(once.includes(id)){stems[id]=b;return;}
-    const music=id==='crossing',fade=music?0:Math.floor(b.sampleRate*.394);
+    const music=id==='firebrand',fade=music?0:Math.floor(b.sampleRate*.394);
     for(let i=0;fade&&i<b.numberOfChannels;i++){
       const d=b.getChannelData(i);
       for(let j=0;j<fade;j++){
@@ -5921,11 +6080,11 @@ const Sound = (() => {
     stems[id]=loopSource(b,music?convoy.T:0,fade,!music);
   }
   function lockMusic(T){
-    const m=stems.crossing;if(!m)return;
+    const m=stems.firebrand;if(!m)return;
     const now=ctx.currentTime;
     shortTau(m.gain.gain,0,now,.033);m.src.stop(now+.196);
     m.src.onended=()=>{m.src.disconnect();m.gain.disconnect();m.lp.disconnect();};
-    stems.crossing=loopSource(m.b,T,m.fade,false);
+    stems.firebrand=loopSource(m.b,T,m.fade,false);
   }
   // No sound clip knows when a pass happens. Use the front wheel crossing
   // the camera's transverse plane and follow the actual bike until it clears.
@@ -5978,18 +6137,30 @@ const Sound = (() => {
     // mechanical sounds that really break into them, such as a snapping stay.
     const breathFx=1-.911*interval(T,137.08,140.09,.457)-.945*interval(T,186.09,190.05,.489)-.732*interval(T,224.51,226.46,.43)-.794*interval(T,280.05,281.91,.356);
     wet.bed=breathFx;
-    const thump=spatial(cars[11].pos.x-2.42,cars[11].pos.y,cars[11].pos.z);
+    // An edit changes the listener, not the players' hands. A seek resets
+    // lastT in halt(). Only the bike and motor kinematics need cut isolation.
+    const continuous=lastT>=0&&T>lastT&&T-lastT<.12&&cars[11].state==='drive';
+    if(continuous){
+      for(const mark of soloMarks)if(lastT<mark&&mark<=T){
+        const p=stage.tip,loc=spatial(p.x,p.y,p.z);
+        const volume=1/(1+(loc.d/13)**1.8);
+        cue('flash',now+.002,.348*volume,loc.pan,1.31*low,.014);
+        noise(now+.004,.179*volume,1748,'bandpass',.38,drumBus,451);
+        monitor.solos++;
+      }
+    }
     const energy=drummerLevel(T);
-    if(!jump&&lastT>=0&&T>lastT&&energy>.1&&cars[11].state==='drive'){
+    if(continuous&&energy>.1){
       for(let k=0;k<4;k++){
-        const a=beatPhase(T)+CHOIR_OFFSET[k],p=beatPhase(lastT)+CHOIR_OFFSET[k];
-        if(Math.floor(p)===Math.floor(a))continue;
+        const a=strokeAt(k,T),p=strokeAt(k,lastT),stroke=battle[k][a];
+        if(p===a)continue;
         const p3=drumTips[k];
         const hit=spatial(p3.x,p3.y,p3.z);
-        const mult=1/(1+(hit.d/14)**1.7),amp=(k%2?.216:.346)*(mult+.046)*energy;
+        const mult=1/(1+(hit.d/14)**1.7),amp=[.28,.173,.212,.246][k]*(mult+.051)*energy*stroke.v;
         const t=now+.002;
-        if(stems.hide)cue('hide',t,amp*1.58,hit.pan,low*[.79,1.15,1.31,.896][k],.009,drumBus);
-        if(k%2===0){tone(t,amp*.743,129+k*13,55+k*8,.124,.482,'sine',drumBus);noise(t,amp*.252,1282,'bandpass',.073,drumBus,620);}
+        if(stems.hide)cue('hide',t,amp*1.58,hit.pan,low*[.79,1.15,1.31,.896][k]*stroke.pitch,.009,drumBus);
+        if(k%2===0){tone(t,amp*.743,129+k*13,55+k*8,.124,.482,'sine',drumBus);noise(t,amp*.22,1282,'bandpass',.073,drumBus,620);}
+        if(k===1||k===3)noise(t,amp*(stroke.v>.8?.405:.207),k===1?2450:1860,'bandpass',.048,drumBus,830);
         monitor.drums++;
       }
     }
@@ -6056,8 +6227,8 @@ const Sound = (() => {
       shortTau(stems.squall.gain.gain,breathFx*storm*.879,now,.18);
       shortTau(stems.squall.pan.pan,Math.sin(convoy.clock*2.24)*.31,now,.26);
     }
-    if(stems.crossing){
-      const m=stems.crossing;
+    if(stems.firebrand){
+      const m=stems.firebrand;
       const delta=Math.max(0,now-m.now);m.now=now;
       m.offset=(m.offset+m.rate*delta)%LOOP;
       const dif=((T-m.offset+450)%300)-150;
@@ -6067,8 +6238,8 @@ const Sound = (() => {
       else{
         m.rate=clamp(rate+clamp(dif*.67,-.018,.018),.24,1.045);
         m.src.playbackRate.setValueAtTime(m.rate,now);
-        const breath=.74*interval(T,132.1,140.05,.62)+.86*interval(T,184.32,190.08,.65)+.62*interval(T,223.1,227.2,.48)+.94*interval(T,280.01,286.04,.42);
-        shortTau(m.gain.gain,(.55-nitro*.063-storm*.031)*(1-.37*impactLevel)*(1-breath),now,.096);
+        const breath=.48*interval(T,136.5,140.05,.62)+.58*interval(T,185.72,190.08,.65)+.47*interval(T,223.1,227.2,.48)+.80*interval(T,280.01,286.04,.42);
+        shortTau(m.gain.gain,(.694-nitro*.057-storm*.021)*(1-.37*impactLevel)*(1-breath),now,.096);
         shortTau(m.lp.frequency,rate<.5?3550:18500,now,.12);
       }
     }
@@ -6088,9 +6259,10 @@ const Sound = (() => {
     limit.curve=limCurve;master.connect(comp);comp.connect(limit);limit.connect(ctx.destination);limit.connect(analyser);
     // drums get a short slap-back, like a canyon wall
     drumBus = ctx.createGain(); drumBus.gain.value = 0.9; drumBus.connect(master);
+    const echo=ctx.createGain();echo.gain.value=.177;
     const dl = ctx.createDelay(0.5), fb = ctx.createGain(), dlp = ctx.createBiquadFilter();
-    dl.delayTime.value = 0.105; fb.gain.value = 0.26; dlp.type = 'lowpass'; dlp.frequency.value = 1500;
-    drumBus.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(master);
+    dl.delayTime.value = 0.082; fb.gain.value = 0.145; dlp.type = 'lowpass'; dlp.frequency.value = 1500;
+    drumBus.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(echo);echo.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -6176,7 +6348,7 @@ const Sound = (() => {
     lastT=T;
     if (seq.next < 0 || Math.abs(seq.next - clock) > 1) { seq.k = Math.floor(T / STEP) + 1; seq.next = clock + (seq.k * STEP - T); }
     while (seq.next - clock < 0.11) {
-      if (failed.includes("crossing")) step(seq.k % STEPS, now + Math.max(0, (seq.next - clock) / Math.max(rate, 0.05)));
+      if (failed.includes("firebrand")) step(seq.k % STEPS, now + Math.max(0, (seq.next - clock) / Math.max(rate, 0.05)));
       seq.next += STEP; seq.k++;
     }
     const f = 55 * Math.max(.3,speed / SPEED) * Math.pow(Math.max(rate, 0.05), 0.5) * (1 + nitro * 0.25);
@@ -6529,7 +6701,7 @@ function frame(now) {
   updateEnv(dt);lampFootprint();
   Director.update(dt, convoy.T);
   updateWorld(camera, convoy.x - 4, cars[0].rel.z);
-  updateFX(dt);
+  updateFX(dt);jet(convoy.T);
   skyU.uTravel.value = convoy.travel;
   POST.cut = Director.cutNow; Director.cutNow = false;
   renderFrame(scene, camera, dt);
@@ -6541,11 +6713,11 @@ function frame(now) {
 
 // For the test harness and for poking at it from the console.
 window.__dust = {
-  version:'5.0.0',ready:false,chapters:CHAPTERS.map((label,i)=>[BEAT_T[i],label]),
+  version:'6.0.0',ready:false,chapters:CHAPTERS.map((label,i)=>[BEAT_T[i],label]),
   cuts:SHOTS.map(s=>s.slice(0,3)),
   state() {
     const r = renderer.info.render;
-    return {mode:Views.mode,paused:Views.paused,chapter:CHAPTERS[beatAt(convoy.T)],endless:Route.endless,
+    return {band:{burst:stage.power,bend:stage.bend,tip:stage.tip.clone().project(camera).toArray(),parts:battle.map(a=>a.length-2)},mode:Views.mode,paused:Views.paused,chapter:CHAPTERS[beatAt(convoy.T)],endless:Route.endless,
       route:{seed:Route.seed,survey:+groundAt(814,256).toFixed(3),encounters:Route.events.length,fired:Route.fires,camps:Route.outpost[0],shift:Route.shift},
       driver:{cab:Cab.active,portrait:Cab.face,mirrors:Cab.frames,gear:Cab.gear,rpm:Math.round(Cab.rpm),turn:+Cab.steer.toFixed(4),speed:+convoy.speed.toFixed(2)},
       contacts:{n:Contacts.n,hard:Contacts.hard,strongest:Contacts.impulse,wall:Contacts.wall,last:Contacts.last},

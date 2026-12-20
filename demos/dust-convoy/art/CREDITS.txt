@@ -66,8 +66,8 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
 
 Sound
 -----
-Original instrumental: The Last Crossing. 5:00, 25 sections. Created for
-Dust Convoy using ElevenLabs Music. The engine layers, drum sample, storm,
+Original instrumental metal score: Firebrand. 5:00, 26 sections. Created for
+Dust Convoy using ElevenLabs Music v2.5. The engine layers, drum sample, storm,
 breakaway structures, vehicle damage and other recorded-style one-shots
 were also created for this project using ElevenLabs Sound Effects.
 Live mix, positional engines, timing, processing and additional synthesized
