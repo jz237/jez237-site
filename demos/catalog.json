@@ -3,7 +3,7 @@
     "id": "043",
     "title": "Dust Convoy: Relay Nine",
     "category": "Three.js · Desert chase",
-    "description": "The last water pump at Relay Nine has stopped. Get the diesel tanker through Death Canyon before the Salt Jackals take it. The 7:16 chase runs live in Three.js.",
+    "description": "The last water pump at Relay Nine has stopped. Get the diesel tanker through Death Canyon before the Salt Jackals take it. The 7:41 chase runs live in Three.js.",
     "url": "dust-convoy/",
     "image": "assets/dust-convoy.jpg",
     "imageAlt": "A red and cream tanker and a motorcycle race out of a dust cloud, with a flare glowing beside the drum truck and a broken bridge tower behind them.",
@@ -11,7 +11,7 @@
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/dust-convoy",
     "features": [
-      "Six chapters and eleven scene jumps, including the tanker rescue and the plunge into the ravine",
+      "Six chapters and twelve scene jumps, including Hard Turn, the tanker rescue and the plunge into the ravine",
       "Four drummers play Iron Mile as fresh pursuers drive up to replace the ones you shoot",
       "Freeze the chase in Director Mode, move the camera, adjust focus and save a still up to 4K",
       "Cabin sound changes when the door comes off. Endless varies the terrain, traffic and ambushes each lap"

@@ -119,5 +119,11 @@ The earlier engine, drum, weather, structure and vehicle damage samples
 were made for this demo with ElevenLabs Sound Effects. Additional synthesis,
 filtering, impact ducking and spatial mixing use Web Audio.
 
+Hard Turn: the original driver and cab voices were designed with Qwen3-TTS
+VoiceDesign for this scene. The 48 kHz stereo performance includes the two
+calls, engine acceleration, score, gunfire and collision. The 60 Hz turn.dcm
+track contains only the paired vehicle transforms and contact motion. It is
+rendered with the same vehicles, terrain, crew rig and effects as the chase.
+
 The Salt Jackals, costume designs, settlement and stunts were created for
 Dust Convoy. No motion-picture footage or film soundtrack is used.
