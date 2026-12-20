@@ -23830,5 +23830,60 @@
     ]
    }
   ]
+ },
+ "2026-12-19-factual-infographic-factual-infographic-phobophobia": {
+  "dek": "Phobophobia is intense fear of being afraid. For some people the sensations that come with fear become frightening in their own right.",
+  "glance": [
+   [
+    "Name",
+    "Phobophobia"
+   ],
+   [
+    "Core fear",
+    "Being afraid"
+   ],
+   [
+    "Possible trigger",
+    "A pounding heart, sweaty palms, or breathlessness"
+   ],
+   [
+    "Clinical distinction",
+    "Fear of fear alone does not establish panic disorder"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "When the body feels threatening",
+    "body": [
+     "Some people fear the physical sensations of fear, such as sweating or breathlessness. Others dread developing a phobia. Interpreting a pounding heart as a sign of danger can amplify fear. In panic disorder, dread of another attack can lead to avoidance and feed a cycle of anxiety. Phobophobia can interfere with work, school, or social life."
+    ],
+    "sources": [
+     "cc",
+     "nimh",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Fear and actual danger",
+    "body": [
+     "Panic can feel like immediate danger even when there is no clear threat. A panic attack is not itself life-threatening, but similar symptoms can have other causes. Fear of fear alone does not establish panic disorder. That diagnosis involves recurrent unexpected attacks with ongoing worry or behavior changes related to future attacks. Its causes are not fully understood. It can run in families, and researchers are studying the roles of stress and environmental factors."
+    ],
+    "sources": [
+     "cc",
+     "nimh",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "What treatment can address",
+    "body": [
+     "A clinician can assess the symptoms, how they affect daily life, and whether something else is causing them. For panic disorder, cognitive behavioral therapy can help people respond differently to frightening bodily sensations and return to activities they have been avoiding."
+    ],
+    "sources": [
+     "nimh",
+     "nhs"
+    ]
+   }
+  ]
  }
 }

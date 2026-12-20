@@ -153,6 +153,110 @@
     }
   },
   {
+    "id": "2026-12-19-factual-infographic-factual-infographic-phobophobia",
+    "title": "Factual infographic: Phobophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Phobophobia; archive_slot=2026-12-19T20:08; concept=phobophobia-feared-pulse-kitchen-chair-wrist; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished portrait-format photographic health infographic directly on canvas, never a photograph of a poster. Make a single close, documentary-real scene viscerally immediate. The viewer is seated at an ordinary kitchen table at night, eyes pulled down toward their own lap. The near wrist rises within inches of the lens, held with two fingertips of the other hand; fingertips show ordinary pressure blanching, and a thin sheen of sweat picks up the kitchen fixture. Realistic width and anatomy, warm olive skin, wool cuffs with individual fibers, a glass of water just beyond reach on a scuffed laminate table. Tight chair-arm edges and the table's underside hem in the foreground; falloff toward a plainly empty, unobstructed doorway gives genuine depth without providing a visual distraction. Use an intimate wide lens at believable scale, sharp skin creases and a taut but subtle hand tremor conveyed by very slight directional motion blur only at the fingertips. The body is the trigger: stage the unnerving fixation on the felt pulse, not a jump scare, lurking person, physical restraint, or a visible medical emergency. A single soft profile in the dark window reflection anchors whose hands they are. A medium-built nonbinary person in their twenties with olive skin, an angular jaw, short curly hair and a green wool jacket, seated and looking down at their own hands. Keep the reflected face secondary, not screaming. No gore, monsters, hazards, or supernatural effects.\n\nIn the open upper wall area print exactly these three lines in this order, with the name bold and largest, the meaning directly below it, and the pronunciation slightly smaller but easy to read:\nPhobophobia\nIntense fear of being afraid\nPronunciation: foh-buh-FOH-bee-uh\n\nKeep both hands large and unobstructed. Lay out the following exact copy as asymmetric open annotations, not panels or cards. Follow the angle of the table with subtle curved leaders from wrist to the short fear loop; use matte wall and lower shadows as naturally clear type areas with high contrast, calm spacing, and humanist lettering. A thin returning arrow is an editorial mark, not a visible pulse trace.\n“WHAT SETS IT OFF” — “A pounding heart, sweaty palms, or breathlessness can become frightening. Some people dread developing a phobia.”\n“THE FEAR LOOP” — “Sensation → feared danger → more alarm.” Below it: “Fear of another panic attack can lead to avoidance, which can feed the cycle. Work, school, or social life may suffer.”\n“FEELS DANGEROUS” — “Panic can feel like danger without a clear threat. A panic attack itself is not life-threatening, but similar symptoms can have other causes.”\n“NOT THE SAME DIAGNOSIS” — “Fear of fear alone does not establish panic disorder. That disorder involves recurrent unexpected attacks with ongoing worry or behavior changes.”\n“WHAT MAY CONTRIBUTE” — “The causes of panic disorder are not fully understood. It can run in families; researchers are studying the role of stress.”\n“HOW HELP WORKS” — “A clinician can assess symptoms and check for other causes. For panic disorder, cognitive behavioral therapy can change responses to feared sensations and help people return to avoided activities.”\nSmall readable footer: “Fictional photographic scene.” No invented copy, bibliography, brand marks, vital-sign measurements, treatment exercises or personal medical advice.",
+    "image": "images/2026-12-19-factual-infographic-factual-infographic-phobophobia.jpg",
+    "thumb": "thumbs/2026-12-19-factual-infographic-factual-infographic-phobophobia.webp",
+    "color": "#483827",
+    "date": "2026-12-19",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "phobophobia-feared-pulse-kitchen-chair-wrist",
+      "imageSha256": "c9a73a7697dde32724a8e6bbf1d41f10d56ba942510587f4b8a0b09a29761441",
+      "imageDHash": "0f1b335f2d236366"
+    },
+    "factualInfographic": {
+      "topic": "Phobophobia: fear of fear itself, bodily sensations as triggers, avoidance and the distinction from panic disorder",
+      "description": "A fictional kitchen scene illustrates fear of bodily sensations, avoidance, and the distinction between fear of fear and panic disorder.",
+      "sourceNote": "Cleveland Clinic (https://my.clevelandclinic.org/health/diseases/22520-phobophobia-fear-of-fear) explains phobophobia and fear of bodily sensations. NHS (https://www.nhs.uk/mental-health/conditions/panic-disorder/) and NIMH (https://www.nimh.nih.gov/health/publications/panic-disorder-when-fear-overwhelms) support panic-related avoidance, diagnostic distinction, and treatment.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-20T01:09:55.336438+00:00",
+        "sources": [
+          {
+            "id": "cc",
+            "publisher": "Cleveland Clinic",
+            "title": "Phobophobia (Fear of Fear)",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://my.clevelandclinic.org/health/diseases/22520-phobophobia-fear-of-fear"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Panic disorder",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/panic-disorder/"
+          },
+          {
+            "id": "nimh",
+            "publisher": "National Institute of Mental Health",
+            "title": "Panic Disorder: What You Need to Know",
+            "sourceType": "government-agency",
+            "url": "https://www.nimh.nih.gov/health/publications/panic-disorder-when-fear-overwhelms"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Phobophobia means intense fear of being afraid. Some people fear the physical sensations of fear; others dread developing a phobia.",
+            "sourceIds": [
+              "cc"
+            ]
+          },
+          {
+            "claim": "A pounding heart, sweaty palms, or breathlessness can become frightening sensations in themselves. A pounding heart can be interpreted as a sign of danger, amplifying fear.",
+            "sourceIds": [
+              "cc",
+              "nimh"
+            ]
+          },
+          {
+            "claim": "In panic disorder, dread of another attack can lead to avoiding situations and can feed a cycle of anxiety. Avoidance can disrupt ordinary activities; phobophobia can interfere with work, school, or social life.",
+            "sourceIds": [
+              "nhs",
+              "cc",
+              "nimh"
+            ]
+          },
+          {
+            "claim": "Panic can feel like immediate danger even without a clear threat. Panic attacks themselves are not life-threatening, but similar symptoms can have other causes and should not automatically be attributed to panic.",
+            "sourceIds": [
+              "nhs",
+              "nimh"
+            ]
+          },
+          {
+            "claim": "Fear of fear describes an experience, not enough by itself to diagnose panic disorder. Panic disorder involves recurrent unexpected attacks plus ongoing worry or behavior changes related to future attacks.",
+            "sourceIds": [
+              "cc",
+              "nimh",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "The causes of panic disorder are not fully understood. It can run in families, and researchers are studying roles for stress and environmental factors.",
+            "sourceIds": [
+              "nimh",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "A clinician can assess symptoms and their impact and check for other causes. For panic disorder, cognitive behavioral therapy (CBT) can help people respond differently to frightening sensations and return to activities they avoid.",
+            "sourceIds": [
+              "nimh",
+              "nhs"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
+  },
+  {
     "id": "2026-12-19-factual-infographic-factual-infographic-dromophobia",
     "title": "Factual infographic: Dromophobia",
     "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Dromophobia; archive_slot=2026-12-19T04:08; concept=dromophobia-curbside-multilane-crosswalk-passing-bus; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
