@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-20-mutated-insects-cellular-quince-hollow-shoulderforceps-splitrump-earwig",
+  "title": "Quince-Hollow Earwig",
+  "description": "A fictional mutant with shoulder-grown pincers, front legs fused into one central hook, and an abdomen split into two unequal tails. The inset shows spiked cells pinched into three unequal chambers.",
+  "prompt": "Create a portrait-format photorealistic macro nature photograph of ONE living fictional mutant earwig (Dermaptera-inspired) emerging from a split, frost-softened quince on an orchard floor just after sunrise. The earwig must look unmistakably mutated in silhouette, before the viewer sees any color. All three gross anatomical defects are conspicuous, separated in the frame, and in sharp focus: (1) a pair of enormous earwig-style curved pincers, each rooted in a broad living socket on either side of the pronotum, rise from its shoulders and sweep forward over its head like opposing jaws; their separated tips frame the antennae without obscuring the head. (2) The front pair of walking legs has grown into ONE thick, load-bearing median foreleg, with two broad roots visibly merging into a single shaft before a single knuckled hooked foot; plant that foot prominently on the near edge of the fruit split, with the remaining side legs visibly braced farther back. (3) The abdomen clearly bifurcates midway into two independently segmented, blunt fleshy tails with daylight between them: one long and hooked upward, one short and swollen and pointing straight outward. The two tails belong to the same main abdomen and are not the shoulder pincers. Give it a fully insect-like head and face, with small black compound eyes, segmented antennae and chitinous mouthparts, no human facial features. Seamless tissue integration: overlap between deformed chitin plates, tough living membranes at each remodeled joint, pale lilac marks where newly molted cuticle stretches, graphite-black worn cuticle and tiny beads of condensed breathlike moisture on the surrounding fruit. It is a single coherent animal grown this way, not glued parts, unsettling but not gory. Frame the entire body and all abnormalities in a slightly elevated three-quarter front-side view, with the long axis diagonal, on a crisp focus plane; the insect fills most of the portrait. The split quince is dull ochre and bruised brown with gritty ice crystals and pearly exposed fibers; distant orchard leaf litter dissolves into slate-blue bokeh. Low sunrise rim light and cold natural sky fill. In a separate small, clean-edged rectangular microscope-photograph inset in the lower right, away from the body, show fictional altered cells from this same insect: spiked, off-center cell outlines pinched into three connected chambers of drastically unequal size, with pale green granular cytoplasm and swollen lilac nuclei crowded into the smallest chambers. Convincing optical micrograph textures and depth, no diagrams, no labels, no text, no watermark. Keep the whole insect overwhelmingly dominant.",
+  "image": "images/mutated-insects/2026-12-20-quince-hollow-earwig-58017e0f.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-20-quince-hollow-earwig-58017e0f.jpg",
+  "date": "2026-12-20",
+  "slot": "2026-12-20T19:30",
+  "size": "1086x1448",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1584367821251547246"
+ },
+ {
   "id": "2026-12-19-mutated-insects-cellular-vaultback-loopfeelers-stackedjaw-silverfish",
   "title": "Vaultback Silverfish",
   "description": "A fictional mutant with antennae fused into a hoop, a translucent abdomen vaulted over an open tunnel, and three oversized jaws stacked on one side; inset shows perforated cells with rings of amber nuclei.",
