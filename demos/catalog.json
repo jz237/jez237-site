@@ -11,16 +11,17 @@
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-frozen-second",
     "features": [
-      "At 612.0 ms, move sideways to watch the wheel travel across the glass while the rain hangs still",
+      "Browse 12 scenes, from a Ferris wheel inside a raindrop to the pencil mark on the ticket",
+      "Swap sides of the glass at 612.0 ms, or hold your own angle and move to a second one",
       "Rewind the first crack in steps of a tenth of a millisecond",
-      "Choose your own angle and replay the whole strike in one second"
+      "Name a bookmark, share the view by link or download a clean PNG"
     ],
     "facts": [
       "WebGL 2",
       "Spatial audio",
       "10 minutes"
     ],
-    "note": "Choose Play with sound for the film or Explore a frozen moment to start at the shard. Drag to orbit, scroll or pinch to zoom, and press R to rejoin the film. Reduce flash and Gentle motion are on the title screen.",
+    "note": "Play with sound for the film, or choose Browse scenes and compare both sides of the glass. Drag to orbit and pinch or scroll to zoom. Open Views for camera tools. Y swaps angles, N saves a PNG and R rejoins the film. Reduce flash and Gentle motion are on the title screen.",
     "topics": [
       "films",
       "places",
