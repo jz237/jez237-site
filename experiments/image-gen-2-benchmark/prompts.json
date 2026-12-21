@@ -46120,5 +46120,24 @@
       "description": "Frosted etched glass, translucent clear reserves and varying depths of abrasion catch raking light against a dark background.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-21-ghost-sign-ghost-sign-kestrel-net-twine-bergen",
+    "title": "Ghost Sign: Kestrel Net Twine, Bergen",
+    "tests": "; archive_slot=2026-12-21T00:20; concept=kestrel-net-twine-bergen-harbor-chandlery-limewash; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Kestrel Net Twine, Bergen",
+    "prompt": "Create a finished editorial photograph diptych of a fictional hand-painted advertisement on a limewashed rubble-stone chandlery at Bergen’s working harbor. Use one continuous, matched, low oblique viewpoint from beneath the dark edge of a fish-market canopy; the long wall recedes to the right, harbor light on wet setts, a glimpse of gray-green water past the corner. A clean vertical divide crosses the wall about two-fifths in from the left, separating the present-day view at left from the same place in 1954 at right. Echo the entire ad at the same scale in both views; use a shared crop and matched masonry seams across the divide, with no decorative frame or headings. Include enough space on both sides to read the sign, with the wall dominating. In both views the exact largest painted line is 'KESTREL', the second line is 'NET TWINE'. No other lettering. In 1954 hand-painted condensed block Gothic letters in deep maritime ultramarine have slender cream keylines and small dark shadows falling down and to the right; the thin brick-red double pinstripe border is brush-painted over a pale warm-gray field; a small simple cream kestrel silhouette at one end, subordinate to lettering. Show the craft in the slight joins at the corners, bristle tracks visible in sidelight, and chalk pounce dots just ahead of a fresh stripe. A wooden work trestle, coil of dry hemp twine and a paint pot sit beneath the fresh sign, not hiding it. In the current view the same shapes are legible but nearly powdered away: blue survives deeper in stone pores and under the iron gutter, reddish stripe persists in fine scratches and recessed mortar, exposed lime flakes in uneven scallops around damp salt blooms; one gray masonry repair interrupts the border. An unlettered gray downpipe and a modern rubber dock fender replace the period props. Rain has just stopped; low winter light off water, traces of pale peach reflecting from high clouds, steel blue shade under the canopy, small puddles mirroring pinstripe red. Strong architectural perspective, restrained natural colors, true wet textures, no sepia filter, intentionally asymmetric atmosphere and no additional panels, years, marks, modern branding or text overlays. The wall, lettering and period-to-present paint changes are the central subject.",
+    "image": "images/2026-12-21-ghost-sign-ghost-sign-kestrel-net-twine-bergen.jpg",
+    "thumb": "thumbs/2026-12-21-ghost-sign-ghost-sign-kestrel-net-twine-bergen.webp",
+    "color": "#6b6864",
+    "date": "2026-12-21",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "kestrel-net-twine-bergen-harbor-chandlery-limewash",
+      "imageSha256": "867d4b1e1b1cebea8d457357189caf297400a5f008405f66d135e51387e07166",
+      "imageDHash": "6747101935099819"
+    }
   }
 ]
