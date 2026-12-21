@@ -17,5 +17,24 @@
       "imageSha256": "1d26fe721b60542112caf13f5d03b66a77368590f069c65c9b911c22fb60edc3",
       "imageDHash": "9f6f710f099b979b"
     }
+  },
+  {
+    "id": "2026-12-21-worlds-fair-world-s-fairs-that-never-were-the-hall-of-woven",
+    "title": "World’s Fairs That Never Were: The Hall of Woven Weather",
+    "tests": "; archive_slot=2026-12-21T03:20; concept=izmir-weather-map-jacquard-tapestry-exhibition-loom; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Hall of Woven Weather — moving atmospheric tapestry",
+    "prompt": "A single opaque landscape photograph from a world’s fair that never happened: the Hall of Woven Weather, İzmir, 1936. On a bright windy afternoon at the fictional Aegean Exhibition, a monumental upright exhibition loom is in mid-demonstration, weaving an imaginary regional weather map into ONE continuous cloth. Photograph the moment from the public gallery at chest level, just behind a worn brass rail, slightly left of center looking down the hall obliquely. The towering sheet of taut ecru warp catches slanting light; the lower finished part shows rich indigo wind bands, ivory isobars and a tiny rusty-red storm spiral as actual threads, not luminous graphics. Show the logic of a loom: aligned warp threads passing through a visible reed into the growing cloth, a chain of perforated ocher program cards crawling above the beam, and a modest shuttle held up by a demonstrator beside the cloth rather than any flying sparks. Let the left foreground rail and the diagonal shadows on the limestone floor pull the eye toward the demonstrator and then up the fabric. There are no separate exhibits competing with this centerpiece.\n\nBelievable late-interwar İzmir exhibition architecture: pale limestone, a low-slung row of teal steel window frames, a stepped Deco mezzanine with a walnut handrail, broad fabric sunshades stirring beyond the open bays, a brief haze of pale waterfront daylight. A gray-haired loom operator in a faded blue work apron checks tension at a side crank. A girl with a folded admission ticket cranes her head under the handrail next to her father in a cream summer jacket; two visitors at the far end lean toward the operator, and a woman in a plum travel coat holds her hat against the breeze. Natural varied poses, candid rather than posed. Place a small enamel sign on the rail reading exactly 'HAVA DOKUMA', no other legible text. Scuffed floor where people queue, shadows of the warp on the truss, slight oil smudges on the mechanism, a stool pushed back with a spool of red wool beneath it. Convincing early color-transparency photography rather than an illustration: muted indigo, honeyed limestone and cyan-green window glass, fine grain, deep enough focus to show both fabric and architecture, soft fine shadow detail, subtle motion only in one worker’s fingertips. One place, one camera exposure, one event; no panels, grids, montage, comparison, infographic labels, modern hardware, glossy CGI or watermark.",
+    "image": "images/2026-12-21-worlds-fair-world-s-fairs-that-never-were-the-hall-of-woven.jpg",
+    "thumb": "thumbs/2026-12-21-worlds-fair-world-s-fairs-that-never-were-the-hall-of-woven.webp",
+    "color": "#75685e",
+    "date": "2026-12-21",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "izmir-weather-map-jacquard-tapestry-exhibition-loom",
+      "imageSha256": "39bdd17fcffb1296f17922d1662f2e680e5b56cddfb6e21ed37f872e35f29f3e",
+      "imageDHash": "672f677b47474f8f"
+    }
   }
 ]
