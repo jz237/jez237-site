@@ -1,0 +1,387 @@
+{
+  "visualProfile": {
+    "tone": "Warm aged newsprint, red and blue ink, dense halftone columns",
+    "motifs": [
+      "Winter Games skiing illustration",
+      "period Amiga and Atari ST desk setups",
+      "floppy disks"
+    ],
+    "layout": "Gaming lead dominates, with tight side rails and no dead footer"
+  },
+  "layoutPlan": {
+    "leadPlacement": "Large top headline over shared-screen deduction game halftone",
+    "secondaryRail": "Boxed world bulletin and compact entertainment lists with no empty footer"
+  },
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "paper grain and slight ink bleed"
+  },
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 195 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of April 28–May 4, 1986",
+    "price": "75 cents"
+  },
+  "currentDate": "2026-12-21",
+  "historicDate": "1986-04-28",
+  "displayDate": "Week of April 28–May 4, 1986",
+  "edition": "Issue 196 - Weekly 1986 Computer & Culture Chronicle",
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-04-28.jpg",
+    "alt": "Computer Chronicle front page for April 28–May 4, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "editorNote": "Epyx is backing both sides of the new home-computer rivalry.",
+  "morningLine": "Seven winter events, two home computers and one spring promise.",
+  "lead": {
+    "headline": "Epyx brings three games to the Amiga and Atari ST",
+    "dek": "Established publishers are backing both competing 16/32-bit home computers.",
+    "body": [
+      "Epyx is preparing three titles for both the Commodore Amiga and the Atari ST. April’s COMPUTE! names Winter Games, Rogue and Temple of Apshai Trilogy in its spring preview. The announcement gives buyers of either machine a look at the games being planned, not a guarantee that disks are already on shelves.",
+      "Winter Games is the company’s bid for the crowded living room. Up to eight players can take part across seven events. The other two titles trade the sporting program for dungeon corridors, but they come from quite different traditions.",
+      "Rogue has roots on mainframes and a following on college campuses. Temple of Apshai Trilogy, by contrast, sells its scale up front: Epyx advertises 1,400 chambers and enhanced high-resolution graphics. The projected price range for the three titles is $19 to $39 on either machine."
+    ],
+    "confidence": "same-month",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "stories": [
+    {
+      "headline": "Atari puts a megabyte below $1,000",
+      "dek": "April reporting places the 1040ST at the center of Atari’s bid to regain personal-computer buyers.",
+      "body": [
+        "Atari puts 1,024K of memory and a built-in double-sided disk drive into the 1040ST. The machine was shown at the January Consumer Electronics Show; April’s COMPUTE! reports the monochrome package at $999.95 and the RGB color package at $1,199.95.",
+        "Shoppers looking lower down the line get a $100 cut on either 520ST system. The monochrome setup drops to $699 and the color setup to $899 as Atari plans wider mass-market distribution."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "headline": "DeluxePaint puts the Amiga’s color to work",
+      "dek": "Dan Silva’s Electronic Arts paint program shows both the appeal and the costs of high-resolution home graphics.",
+      "body": [
+        "Electronic Arts’ DeluxePaint draws 32 simultaneous colors from the Amiga’s 4,096-color palette at 320 by 200. The two wider modes offer 16 colors, and the program puts its drawing tools under mouse control.",
+        "The program calls for at least 256K, though COMPUTE!’s reviewer recommends 512K. Even with that much memory, the 640-by-400 mode slows and calls modules back from disk. The review lists an introductory price of $79.95, against a regular price of $99.95."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "headline": "A $149.95 modem plugs straight into eight-bit Ataris",
+      "dek": "Direct connection avoids the cost and complexity of a separate Atari 850 interface.",
+      "body": [
+        "Quantum Microsystems’ Q-Modem plugs directly into an eight-bit Atari and can share the peripheral chain. At $149.95 it gives owners 300-baud service without buying a separate Atari 850 interface.",
+        "Antic reports automatic dialing and answering, plus software with a number database and audio monitoring through the video speaker. Quantum is planning a $79 upgrade to 1,200 baud; that is still a plan, not a feature of the reviewed unit."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Atari 1040ST",
+      "summary": "1,024K RAM and built-in double-sided disk drive; January CES announcement covered in April.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "title": "Q-Modem",
+      "summary": "300 baud, direct connection to eight-bit Atari.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "DeluxePaint",
+      "detail": "Electronic Arts paint program for the Amiga; 32 colors at 320 by 200.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — April desk selections, not sales ranks",
+      "items": [
+        "Winter Games",
+        "Rogue",
+        "Temple of Apshai Trilogy",
+        "Silent Service",
+        "Goonies"
+      ],
+      "sourceRefs": [
+        0,
+        3,
+        5
+      ]
+    },
+    {
+      "label": "Top 5 Movies — May 2–4 domestic box office",
+      "items": [
+        "Jo Jo Dancer, Your Life Is Calling",
+        "Blue City",
+        "The Money Pit",
+        "Legend",
+        "Police Academy 3: Back in Training"
+      ],
+      "sourceRefs": [
+        8
+      ]
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "1040ST with monochrome monitor",
+      "price": "$999.95",
+      "note": "Price reported in April coverage.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "1040ST with RGB monitor",
+      "price": "$1,199.95",
+      "note": "Price reported in April coverage.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "item": "DeluxePaint introductory price",
+      "price": "$79.95",
+      "note": "Price reported in April coverage.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "item": "DeluxePaint regular price",
+      "price": "$99.95",
+      "note": "Price reported in April coverage.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "item": "Q-Modem",
+      "price": "$149.95",
+      "note": "Price reported in April coverage.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    },
+    {
+      "item": "Goonies Atari disk",
+      "price": "$29.95",
+      "note": "Price reported in April coverage.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "Antic uses CompuServe for updates between issues",
+      "summary": "April issue directs readers to online tax-template corrections and advance Hanover Fair reporting; the notice refers to March access.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        6
+      ]
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "Stick Around",
+      "artist": "Julian Lennon",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-03",
+      "confidence": "exact-date",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-03/"
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "Be Good To Yourself",
+      "artist": "Journey",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-03",
+      "confidence": "exact-date",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-03/"
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "One Hit To The Body",
+      "artist": "The Rolling Stones",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-03",
+      "confidence": "exact-date",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-03/"
+      ]
+    },
+    {
+      "rank": 4,
+      "title": "Why Can't This Be Love",
+      "artist": "Van Halen",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-03",
+      "confidence": "exact-date",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-03/"
+      ]
+    },
+    {
+      "rank": 5,
+      "title": "Your Wildest Dreams",
+      "artist": "The Moody Blues",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-03",
+      "confidence": "exact-date",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-03/"
+      ]
+    }
+  ],
+  "periodAd": {
+    "headline": "Software counter: DeluxePaint",
+    "summary": "Electronic Arts’ Amiga paint package is listed at $79.95 introductory.",
+    "tagline": "Thirty-two colors on the standard canvas.",
+    "sourceRefs": [
+      2
+    ]
+  },
+  "market": {
+    "headline": "Atari trims both 520ST bundles",
+    "summary": "April coverage reports $699 monochrome and $899 color after $100 cuts.",
+    "confidence": "same-month",
+    "sourceRefs": [
+      1
+    ]
+  },
+  "worldAnchor": {
+    "headline": "Soviet Union acknowledges Chernobyl reactor accident",
+    "summary": "On April 28 elevated radiation was reported in Sweden and Finland, and Moscow acknowledged a reactor accident. The accident itself occurred April 26; the disclosure is the in-week event.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      9,
+      10
+    ]
+  },
+  "bbsNote": {
+    "headline": "Q-Modem reviewed as Antic promotes its CompuServe desk",
+    "summary": "April Antic combines a 300-baud hardware review with a real example of a print magazine using a dial-up service to publish updates.",
+    "posts": [
+      {
+        "topic": "Modem review",
+        "platform": "Atari 8-bit",
+        "text": "Q-Modem lists at $149.95 without requiring an Atari 850. The $79 1200-baud upgrade is a plan, not a verified shipping item."
+      },
+      {
+        "topic": "Online magazine desk",
+        "platform": "CompuServe / ANTIC ONLINE",
+        "text": "The April issue points readers to tax-template corrections and promised Hanover reports, with no extra access charge for ANTIC ONLINE beyond ordinary CompuServe usage; the notice refers to March."
+      }
+    ],
+    "sourceRefs": [
+      5,
+      6
+    ]
+  },
+  "curiosity": {
+    "headline": "The imaginary modem that knows when a BBS is boring",
+    "summary": "April COMPUTE! ran a spoof trade-show report for a converted tanker.",
+    "detail": "The fictional Kreskin 2400 predicts busy signals before dialing and refuses to call a bulletin board with nothing interesting on it. This was satire, not a product.",
+    "sourceRefs": [
+      4
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "April magazine coverage is not evidence of exact-week release dates.",
+      "Epyx prices are projections and the modem upgrade is planned.",
+      "Chernobyl’s April 28 acknowledgment is the in-week news event."
+    ]
+  },
+  "sources": [
+    {
+      "title": "COMPUTE! Epyx announcement",
+      "url": "https://www.atarimagazines.com/compute/issue71/news_products_epyx_games.php",
+      "date": "1986-04"
+    },
+    {
+      "title": "COMPUTE! Winter CES report",
+      "url": "https://www.atarimagazines.com/compute/issue71/electronics_show.php",
+      "date": "1986-04"
+    },
+    {
+      "title": "COMPUTE! DeluxePaint review",
+      "url": "https://www.atarimagazines.com/compute/issue71/review_deluxe_paint.php",
+      "date": "1986-04"
+    },
+    {
+      "title": "COMPUTE! Silent Service review",
+      "url": "https://www.atarimagazines.com/compute/issue71/review_silent_service.php",
+      "date": "1986-04"
+    },
+    {
+      "title": "COMPUTE! Telecomputing Today satire",
+      "url": "https://www.atarimagazines.com/compute/issue71/telecomputing.php",
+      "date": "1986-04"
+    },
+    {
+      "title": "Antic 8-Bit Product Reviews",
+      "url": "https://www.atarimagazines.com/v4n12/ProductReviews.php",
+      "date": "1986-04"
+    },
+    {
+      "title": "Antic Online",
+      "url": "https://www.atarimagazines.com/v4n12/AnticOnline.php",
+      "date": "1986-04"
+    },
+    {
+      "title": "Billboard rock chart",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-03/",
+      "date": "1986-05-03"
+    },
+    {
+      "title": "Box Office Mojo weekend chart",
+      "url": "https://www.boxofficemojo.com/weekend/1986W18/",
+      "date": "1986-05-02"
+    },
+    {
+      "title": "The Guardian archived Chernobyl report",
+      "url": "https://www.theguardian.com/environment/1986/apr/29/energy.russia",
+      "date": "1986-04-29"
+    },
+    {
+      "title": "IAEA Bulletin, Information exchange after Chernobyl",
+      "url": "https://www.iaea.org/sites/default/files/publications/magazines/bulletin/bull28-3/28302741822.pdf",
+      "date": "1986"
+    }
+  ]
+}

@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-21",
+      "historicDate": "1986-04-28",
+      "displayDate": "Week of April 28–May 4, 1986",
+      "edition": "Issue 196 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Seven winter events, two home computers and one spring promise.",
+      "leadHeadline": "Epyx brings three games to the Amiga and Atari ST",
+      "storyHeadlines": [
+        "Atari puts a megabyte below $1,000",
+        "DeluxePaint puts the Amiga’s color to work",
+        "A $149.95 modem plugs straight into eight-bit Ataris"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-04-28.jpg",
+      "thumb": "media/thumbs/1986-04-28.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-20",
       "historicDate": "1986-04-21",
       "displayDate": "Week of April 21-27, 1986",

@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 20 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 21 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of April 28–May 4, 1986 — Epyx brings three games to the Amiga and Atari ST</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-04-28</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-04-28</guid>
+      <pubDate>Mon, 21 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Established publishers are backing both competing 16/32-bit home computers. Epyx is preparing three titles for both the Commodore Amiga and the Atari ST. April’s COMPUTE! names Winter Games, Rogue and Temple of Apshai Trilogy in its spring preview. The announcement gives buyers of either machine a look at the games being planned, not a guarantee that disks are already on shelves. Also this week: Atari puts a megabyte below $1,000 · DeluxePaint puts the Amiga’s color to work · A $149.95 modem plugs straight into eight-bit Ataris.</description>
+    </item>
     <item>
       <title>Week of April 21-27, 1986 — Infocom turns the computer into a board-game referee</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-04-21</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-16</guid>
       <pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
       <description>SSI’s tactical simulation takes overall and wargame honors in the Nov–Dec reader ballot. Computer Gaming World’s first annual reader-ballot awards give SSI’s Kampfgruppe both Game of the Year and the wargame honor. The results appear in the November–December issue: a year-end verdict on computer play, not a newly announced release for this December week. Also this week: PC Pursuit puts distant bulletin boards on a flat monthly bill · A $999 NEC portable brings four ROM applications and a modem · Creative Computing reaches its final issue.</description>
-    </item>
-    <item>
-      <title>Week of December 9-15, 1985 — Mudpies puts the Atari 520ST through an arcade workout</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-12-09</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-09</guid>
-      <pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
-      <description>December’s hands-on review finds fast circus action—and some rough edges—on Atari’s color computer. MichTron’s Mudpies gives the Atari 520ST a thoroughly undignified workout: Arnold must throw pies at pursuing circus clowns, moving through six rooms on each level. Gregg Keizer’s December COMPUTE! review finds an arcade-style diversion for the new machine’s growing games shelf. This is a current review, not an announcement of a release this week. Also this week: A 10-megabyte disk rides on a PC expansion card · Wishbringer makes room for the adventure beginner · NEC’s $999 portable carries a small office and a modem.</description>
     </item>
   </channel>
 </rss>
