@@ -420,13 +420,14 @@ export class FieldGuide {
       set('walkPage', !b.wantWidth ? 'Enlarge' : back ? 'Walk back' : 'Walk in');
       set('reader', b.wantWidth ? 'Reframe' : h.lastPlace === 'reader' ? 'Pull back' : 'Read');
       $('walkPage').disabled = !!b.wantWidth && b.width !== 1;
-      tip =
-        'Vol. ' +
-        String(b.book.id).padStart(4, '0') +
-        ' / ' +
-        b.volumes.length +
-        ' · ' +
-        (b.depth ? 'Depth ' + b.depth + ' · Look back at the binding.' : 'Tap a spine, or open this volume.');
+      let cue = 'Tap a spine, or open this volume.';
+      if (b.wantWidth) {
+        if (b.width < 1) cue = 'The page is widening.';
+        else if (back)
+          cue = b.depth ? 'Depth ' + b.depth + ' · Look back at the binding.' : 'Walk back through the giant page.';
+        else cue = 'Step into the right-hand page.';
+      } else if (b.wantOpen) cue = 'Enlarge the page to step inside.';
+      tip = 'Vol. ' + String(b.book.id).padStart(4, '0') + ' / ' + b.volumes.length + ' · ' + cue;
     } else if (k === 'music') {
       const o = h.organ;
       for (let i = 0; i < 7; i++) {
