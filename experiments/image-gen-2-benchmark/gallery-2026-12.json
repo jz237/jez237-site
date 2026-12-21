@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2026-12-21-lost-prog-album-lost-prog-album-silt-receiver-the-weight-of",
+    "title": "Lost Prog Album: Silt Receiver — The Weight of an Echo",
+    "tests": "; archive_slot=2026-12-21T07:20; concept=silt-receiver-brass-plumb-bob-dented-slate-turntable-sleeve; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Silt Receiver — The Weight of an Echo; cover_artist_style: Hugh Syme",
+    "prompt": "Make one finished archival still-life photograph of a fictional 1976 Canadian chamber-prog record sleeve, not a graphic mockup or collage. The worn 12-inch square jacket nearly fills the frame, slightly off axis on the smoky acrylic lid of an unbranded period turntable. Shoot from close to overhead so every bit of the front remains legible; leave a narrow dark border of the lid, with one soft tungsten reflection along a far edge and a faint glimpse of the platter through the lid outside the sleeve. Keep the jacket distinct as a flat printed object: black ink lifted from two folded corners, paper fibers along the upper seam, subdued concentric ring wear and one hairline spine crease. No actual loose hardware on top of the sleeve.\n\nThe COVER ART printed on the jacket is a polished conceptual studio photo-illustration composed around a single visual paradox. A calibrated brass plumb bob hangs by a straight black thread above a broad slab of graphite-gray slate. Between the needle tip and the slate is an unmistakable finger's width of pale light. Directly beneath it the solid slate has puckered downward in a deep, smooth circular indentation as if it were lead foil; a few whisper-fine rings in the slate mark the pressure, not floating graphics. No cracks flying or extra bob. Show the slab's squared-off side and dark back edge in steep perspective, so its weight sets off the small suspended object. Place both just right of center in one shallow rake of cold blue light. The brass catches the only warm highlight, sharply defined against a broad blue-black ink field. Build the illusion through precise studio lighting, subtle analog grain, softly graduated shadows, and rich photographic material detail, not digital effects. The published photograph reads like restrained 1970s conceptual record photography: a striking symbol with ample clean negative space.\n\nOn the printed cover, set exactly “SILT RECEIVER” upper left in a compact, crisply cut sans-serif wordmark with a single small vertical brass-colored rule. In the same alignment below it, half-sized and letterspaced, print exactly “THE WEIGHT OF AN ECHO”. Place “HOLLOW GRADE RECORDS” and “HG 7614” in tiny clean type at the bottom left, as the invented imprint and catalogue number. No other lettering, real logos, modern devices, composition panels or typography outside the sleeve. The jacket's worn spots must not obscure its text. The visual emphasis is on the printed paradox, not the turntable.",
+    "image": "images/2026-12-21-lost-prog-album-lost-prog-album-silt-receiver-the-weight-of.jpg",
+    "thumb": "thumbs/2026-12-21-lost-prog-album-lost-prog-album-silt-receiver-the-weight-of.webp",
+    "color": "#2c3034",
+    "date": "2026-12-21",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1254x1254",
+    "dedup": {
+      "conceptKey": "silt-receiver-brass-plumb-bob-dented-slate-turntable-sleeve",
+      "imageSha256": "5a8d8405160b8a87241546b15dd445ee4ea8ce972628eddb9ab337170c1a2e3a",
+      "imageDHash": "181a8686860581cc"
+    }
+  },
+  {
     "id": "2026-12-21-ghost-sign-ghost-sign-kestrel-net-twine-bergen",
     "title": "Ghost Sign: Kestrel Net Twine, Bergen",
     "tests": "; archive_slot=2026-12-21T00:20; concept=kestrel-net-twine-bergen-harbor-chandlery-limewash; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Kestrel Net Twine, Bergen",
