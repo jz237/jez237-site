@@ -6,14 +6,14 @@
     "description": "Lightning strikes Starlight Pier. A red glass star shatters above the ticket booth. Watch one second unfold over ten minutes, then stop the glass in midair and walk around it.",
     "url": "the-frozen-second/",
     "image": "assets/the-frozen-second.jpg",
-    "imageAlt": "The lights of a Ferris wheel reflected in a triangular shard of red glass above the wet boards of the pier, with a wooden roller coaster behind it.",
+    "imageAlt": "A raindrop holds an upside-down view of Starlight Pier’s golden Ferris wheel, with the wheel itself behind it.",
     "imageWidth": 1680,
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-frozen-second",
     "features": [
-      "Browse 12 scenes, from a Ferris wheel inside a raindrop to the pencil mark on the ticket",
-      "Swap sides of the glass at 612.0 ms, or hold your own angle and move to a second one",
-      "Rewind the first crack in steps of a tenth of a millisecond",
+      "Browse 20 live views, from a Ferris wheel inside a raindrop to the printing on ticket 0237",
+      "Follow a shaft of light through the boards and hear the surf change under the pier",
+      "Swap sides of the glass at 612.0 ms and rewind the first crack in 0.1 ms steps",
       "Name a bookmark, share the view by link or download a clean PNG"
     ],
     "facts": [
@@ -21,7 +21,7 @@
       "Spatial audio",
       "10 minutes"
     ],
-    "note": "Play with sound for the film, or choose Browse scenes and compare both sides of the glass. Drag to orbit and pinch or scroll to zoom. Open Views for camera tools. Y swaps angles, N saves a PNG and R rejoins the film. Reduce flash and Gentle motion are on the title screen.",
+    "note": "Play with sound. Three seconds into the downpour, the camera catches one falling drop. Press Space to hold it and drag to look around. Or choose Browse scenes → Wheel in a drop. Pinch or scroll to zoom. Y swaps angles, N saves a PNG and R rejoins the film. Reduce flash and Gentle motion are on the title screen.",
     "topics": [
       "films",
       "places",
