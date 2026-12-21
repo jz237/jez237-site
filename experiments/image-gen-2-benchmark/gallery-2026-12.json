@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2026-12-21-worlds-fair-world-s-fairs-that-never-were-the-glass-orchard",
+    "title": "World’s Fairs That Never Were: The Glass Orchard",
+    "tests": "Fictional retro-futuristic exhibition; single period-photographic scene.; archive_slot=2026-12-21T17:20; concept=porto-blown-glass-orchard-prism-fed-riverside-conservatory; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Glass Orchard — prism-fed glass fruit promenade",
+    "prompt": "Make one richly observed period-photographic view of The Glass Orchard, the centerpiece of a fictional 1897 exposition on the Porto bank of the Douro. One continuous late-afternoon exposure just inside a downhill iron-and-glass conservatory, seen at a visitor's eye height from the shadow of a granite doorway. The camera looks down the slope diagonally across the grove, with the far end opening onto a narrow wedge of river and distant tiled roofs. The central attraction is entirely legible as one optical machine: a brass prism wheel on a waist-high cast-iron pedestal intercepts sunlight admitted by a clear oblique bay and sends colored light along a trellis of polished reflectors into glass fruits suspended from a spreading central tree of hammered copper branches. An attendant in rolled shirtsleeves is easing the wheel through one click; one large ruby glass pomegranate at eye level gathers the light through its seedlike bubbles, and a patch of broken red light lands on a child's cream cuff as the child reaches into the patch, not for the fruit. Other branches carry handblown medlars in honey glass and dusky violet figs, with slightly folded seams, fire-polished rims and thin wire collars. Along the edges two smaller trellises in softer focus feel like part of the same orchard, not separate exhibits. Frame these details with the heavy ribs and tiny bolted joints of the long asymmetric lean-to; dapple the slope with old damp granite setts, a cast drainage grate and worn ochre runners. A woman with a straw hat leans forward to follow the beam; farther down a worker carries a felt-lined crate with replacement glass pieces. Leave a still pool of unoccupied shade near the door to set off the gathering; keep visitors distinct and few, with plausible late-1890s Portuguese dress. Make the effect physical: specular glints and small colored caustics on nearby stone, only the thinnest lit dust at the prism, never glowing tubes or electric neon. Render as an exceptionally preserved late-Victorian hand-tinted glass-plate photograph, subdued warm silver shadows and mineral grays, restrained transparent color that deepens only in the colored glass, convincing soft daylight and purposeful depth of field. The architecture and device are wholly invented. No panels, collage, comparison, lettering, decorative border or modern graphic overlay.",
+    "image": "images/2026-12-21-worlds-fair-world-s-fairs-that-never-were-the-glass-orchard.jpg",
+    "thumb": "thumbs/2026-12-21-worlds-fair-world-s-fairs-that-never-were-the-glass-orchard.webp",
+    "color": "#6f5f51",
+    "date": "2026-12-21",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "porto-blown-glass-orchard-prism-fed-riverside-conservatory",
+      "imageSha256": "c381f7acc5499a2aa51d42ee7b503635fabcba3b8b93f399a93126ba396a6cef",
+      "imageDHash": "795c1d1c8485cf8f"
+    }
+  },
+  {
     "id": "2026-12-21-retro-tech-ad-retro-ad-portable-satellite-navigation-1978",
     "title": "Retro Ad: Portable Satellite Navigation (1978)",
     "tests": "; archive_slot=2026-12-21T10:20; concept=mileglass-satellite-navigator-road-atlas-cloverleaf; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: satellite navigation — Mileglass",
