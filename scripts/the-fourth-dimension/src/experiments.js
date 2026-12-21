@@ -1,34 +1,10 @@
 import * as T from 'three';
-import {
-  V,
-  X,
-  Y,
-  Z,
-  Q,
-  PI,
-  H,
-  TAU,
-  cos,
-  sin,
-  smooth,
-  fade,
-  mix,
-  mod,
-  ramp,
-  clamp,
-  seed,
-  drip,
-  poolY,
-  capY,
-  pin,
-  path3,
-  pos,
-} from './math.js';
-import { Craft, build, DROP, LIQUID, GLASS, BRASS, GOLD, ONYX, WHITE } from './craft.js';
+import { V, X, Y, Z, Q, PI, H, sin, smooth, fade, mix, mod, ramp, clamp, drip, poolY, capY } from './math.js';
+import { Craft, DROP } from './craft.js';
 import { Capillary } from './capillary.js';
 import { bronzeBall } from './relics.js';
 import { stairsZ, stepHeight, stairTop, firstCross } from './gates.js';
-import { turnPoint, bank, rise, stairHeight, gravityAt } from './nave.js';
+import { turnPoint, rise, stairHeight, gravityAt } from './nave.js';
 import { constrain, contact } from './contact.js';
 import { plateHeight } from './observatory.js';
 export const impact = 0.32,
@@ -215,9 +191,11 @@ class BodyView {
       const m = new T.ShaderMaterial({
         uniforms: { ...r.u, uBodyClip: { value: new T.Vector4(0, 0, 0, 1) } },
         vertexShader: r.mat.vertexShader,
-        fragmentShader: r.mat.fragmentShader
-          .replace('uniform float uLod;', 'uniform vec4 uBodyClip;uniform float uLod;')
-          .replace('if(outside(vP))discard;', 'if(outside(vP)||dot(vec4(vP,1.),uBodyClip)<-.00001)discard;'),
+        fragmentShader:
+          (name === 'Lapis • VI' ? '#define LAPIS\n' : '') +
+          r.mat.fragmentShader
+            .replace('uniform float uLod;', 'uniform vec4 uBodyClip;uniform float uLod;')
+            .replace('if(outside(vP))discard;', 'if(outside(vP)||dot(vec4(vP,1.),uBodyClip)<-.00001)discard;'),
         side: T.DoubleSide,
       });
       for (let i = 0; i < 2; i++) {
@@ -395,6 +373,37 @@ export class Experiment {
       u.uBallInv.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(body.q)).transpose();
     }
     this.visual.show(body, radius * (body?.scale || 1));
+    // A second surface, not a second sphere: sessile caps fixed in the
+    // engraved ball's own frame. Clip every cap on the same two planes.
+    const amount = body?.damp || 0;
+    if (amount > 0.051 && !this.drops) {
+      const c = new Craft(3018);
+      const centres = [];
+      for (let i = 0; i < 48; i++) {
+        const q = Q(Y, i * 2.3999632297).multiply(Q(Z, Math.acos(1 - (i + 0.51) / 24)));
+        const r = 0.00181 + (0.0051 + 0.0021 * Math.sin(i * 1.3)) * c.rng() ** 1.7;
+        const p = Y.clone()
+          .applyQuaternion(q)
+          .multiplyScalar(radius - 0.00039);
+        c.orient(p, q, () => c.ball(0, 0, 0, r, r * 0.78, r * 0.97, 64, 10, 7));
+        while (centres.length < c.v.length) centres.push(...p.toArray());
+      }
+      const g = c.geometry();
+      g.setAttribute('aCap', new T.Float32BufferAttribute(centres, 3));
+      this.drops = new BodyView(this.rooms, g, 'Lapis • surface tension');
+      const weight = { value: 1 };
+      for (const { o } of this.drops.meshes) {
+        o.material.uniforms.uFilm = weight;
+        o.material.vertexShader =
+          'attribute vec3 aCap;uniform float uFilm;\n' +
+          o.material.vertexShader.replace('m*vec4(position,1.)', 'm*vec4(mix(aCap,position,uFilm),1.)');
+      }
+      this.wetness = weight;
+    }
+    if (this.drops) {
+      this.wetness.value = 0.138 + 0.862 * Math.sqrt(amount);
+      this.drops.show(amount > 0.051 ? body : null, (radius + 0.009) * (body?.scale || 1));
+    }
   }
   fallAt(p, v, room = 'C', sheet = 0) {
     this.body = {
@@ -442,7 +451,7 @@ export class Experiment {
     this.present(null);
   }
   step(dt, now) {
-    if (!this.body || this.body.rests) return;
+    if (!this.body || this.body.rests || this.body.freeze) return;
     this.elapsed += dt;
     const n = Math.max(1, Math.ceil(dt * 144)),
       h = dt / n;
@@ -451,6 +460,10 @@ export class Experiment {
   }
   move(dt, now) {
     const b = this.body;
+    if (b.journey) {
+      b.journey.move(b, dt, now);
+      return;
+    }
     let r = this.rooms[b.room],
       up = gravityAt(r.id, b.p);
     // At the mineral the unit of length is 1:62. Accelerate in the
@@ -528,11 +541,12 @@ export class Experiment {
       }
       if (wet && next.y < r.flat + size && !b.wet) {
         b.wet = true;
+        b.damp = 1;
         this.water.strike(next, now, 1.71);
         // Equal-power stereo cannot distinguish front from back. Preserve
         // the direction of the pool behind the mineral at the listener.
         this.audio?.fx('water', r.id, next, 0.79, b.afterGem ? { binaural: true } : undefined);
-        b.v.multiplyScalar(b.afterGem ? 0.17 : 0.57);
+        b.v.multiplyScalar(b.afterGem ? 0.17 : b.freeSpin ? 0.247 : 0.57);
       }
     } else if (r.id === 'N') ground = stairHeight(next, b.p.y);
     else if (r.id === 'O') ground = plateHeight(next.x, next.z);
@@ -543,8 +557,7 @@ export class Experiment {
     if (gap < size) {
       next.addScaledVector(up, size - gap);
       if (vy < -0.61 && !b.wet) this.audio?.fx('strike', r.id, next, Math.min(0.9, -vy * 0.126));
-      if (vy < 0)
-        b.v.addScaledVector(up, -vy * (Math.abs(vy) < 0.39 ? 1 : b.wet && b.afterGem ? 1.073 : 1.43));
+      if (vy < 0) b.v.addScaledVector(up, -vy * (Math.abs(vy) < 0.39 ? 1 : b.wet && b.afterGem ? 1.073 : 1.43));
       const normal = up.clone().multiplyScalar(b.v.dot(up));
       b.v
         .sub(normal)
@@ -583,7 +596,10 @@ export class Experiment {
       b.lastStrike = now;
     }
     const axis = V().crossVectors(up, b.v);
-    if (axis.lengthSq() > 0.000001) b.q.premultiply(Q(axis.clone().normalize(), (axis.length() * dt) / size));
+    if (b.freeSpin && !b.wet) {
+      b.q.premultiply(Q(b.freeSpin.clone().normalize(), b.freeSpin.length() * dt)).normalize();
+    } else if (axis.lengthSq() > 0.000001)
+      b.q.premultiply(Q(axis.clone().normalize(), (axis.length() * dt) / size));
     b.p.copy(next);
   }
 }

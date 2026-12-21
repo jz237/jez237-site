@@ -1281,7 +1281,7 @@ noscript {
   }
 }
 
-/* Six discoveries · the field guide is entirely outside the film frame. */
+/* Seven discoveries · the field guide is entirely outside the film frame. */
 #discover {
   display: flex;
   position: absolute;
@@ -1773,3 +1773,37 @@ body[data-mode='cover'] #discoveries.panel {
     font-size: 1.37em;
   }
 }
+/* The seventh plate is a long-run experiment, the width of the lower rail. */
+#visits #to-trail {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: clamp(10px,1.3vw,38px);
+  padding-block: .78em;
+  padding-right: 4.5em;
+  background: linear-gradient(112deg,#40695e44,#20322b42 68%,#8d70372a);
+  border-color: #bca47069;
+}
+#visits #to-trail.selected, #visits #to-trail:hover {
+  background: linear-gradient(112deg,#30574d9c,#473e2d85);
+  border-color: #e3c58cc2;
+}
+#to-trail strong { flex-shrink:0; }
+#visits #to-trail i {top: calc(50% - .55em);}
+#visits #to-trail svg { flex-shrink:0; }
+#trailRide { background:#a6874936; border-color:#dcb2739e; }
+@media(max-height:820px) and (min-width:621px){
+  #visits{margin:1.8vh 0;}
+  #visits button{gap:.55em;}
+  #visits svg{width:2.74em;height:2.74em;}
+  #visits small{line-height:1.35;}
+}
+@media(max-width:620px){
+  #visits #to-trail{padding-block:.65em;}
+  #visits #to-trail small{display:none;}
+  #visits #to-trail strong{flex-shrink:1;}
+}
+@media(max-height:510px){
+  #visits #to-trail{padding-block:.42em;}
+}
+body.idle #workbench.small {opacity:0; pointer-events:none;}

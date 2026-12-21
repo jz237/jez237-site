@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { V } from './math.js';
+import { photometer } from './daylight.js';
 import { Temporal, reconstruction } from './temporal.js';
 const vs = `varying vec2 vUV;
 void main(){vUV=uv;gl_Position=vec4(position.xy,0.,1.);}`;
@@ -48,7 +49,8 @@ void main(){
 const final =
   common +
   `
-uniform sampler2D mist;
+uniform sampler2D mist,lux;
+uniform float eyeResponse;
 uniform float uGrade,ao,blur,focus,high,hasMist,pre,historyTarget;
 vec3 fc(vec2 uv){return texture2D(image,uv).rgb;}
 float sat(float x){return clamp(x,0.,1.);}
@@ -107,6 +109,13 @@ void main(){
   c+=s.rgb*.149*(1.-c*.52)+s.a*vec3(.79,.625,.416)*(1.-.58*c)*(color.a>.5?1.:1.-sat(color.a/.48));
  }
  if(pre>.5){gl_FragColor=vec4(c,1.);return;}
+ // Preserve black, white and highlight headroom. Apply this once,
+ // outside portal precorrection, for a single adapting pair of eyes.
+ if(eyeResponse>.5){
+   vec2 reading=texture2D(lux,vec2(.5)).rg;
+   float exposure=reading.x+reading.y/255.-.5;
+   c+=exposure*c*max(vec3(0.),1.-c)*1.234;
+ }
  // A very slight print curve, never a replacement for scene lighting.
  vec3 printColor=c*(1.052-.048*c)-.012+vec3(.012,.013,.012)*(1.-c);
  float vig=dot(p-.5,p-.5);
@@ -142,6 +151,10 @@ export class Post {
       volume: 1,
       glow: 1,
       uGrade: 1,
+      priorLux: null,
+      lux: null,
+      eyeResponse: 1,
+      deltaLux: -1,
       ao: 1,
       blur: 0,
       focus: 4,
@@ -158,6 +171,17 @@ export class Post {
         depthTest: false,
       });
     this.mist = shader(shafts);
+    this.meter = shader(photometer);
+    this.readings = [0, 1].map(
+      () =>
+        new T.WebGLRenderTarget(1, 1, {
+          depthBuffer: false,
+          minFilter: T.NearestFilter,
+          magFilter: T.NearestFilter,
+        })
+    );
+    this.read = 0;
+    this.meterReset = true;
     this.beauty = shader(final);
     this.tri = new T.Mesh(new T.PlaneGeometry(2, 2), this.beauty);
     this.tri.frustumCulled = false;
@@ -191,6 +215,20 @@ export class Post {
       this.tri.material = this.mist;
       renderer.setRenderTarget(this.low);
       renderer.render(this.tri, this.cam);
+    }
+    u.eyeResponse.value = +(!out && options.adaptation !== false);
+    if (u.eyeResponse.value) {
+      const dt = options.lightDt ?? 0.016;
+      if (this.meterReset || dt > 0) {
+        u.deltaLux.value = this.meterReset ? -1 : dt;
+        u.priorLux.value = this.readings[this.read].texture;
+        this.read ^= 1;
+        this.tri.material = this.meter;
+        renderer.setRenderTarget(this.readings[this.read]);
+        renderer.render(this.tri, this.cam);
+        this.meterReset = false;
+      }
+      u.lux.value = this.readings[this.read].texture;
     }
     const next = this.temporal.accumulate(cam, r.id, this.hd);
     u.historyTarget.value = +!!next;

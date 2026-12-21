@@ -1,6 +1,6 @@
 # The Fourth Dimension
 
-An eight-act interactive film for Jez. [Watch the film](https://jez237.com/demos/the-fourth-dimension/) · [Six discoveries](https://jez237.com/demos/the-fourth-dimension/?discover=all)
+An eight-act interactive film for Jez. [Watch the film](https://jez237.com/demos/the-fourth-dimension/) · [Seven discoveries](https://jez237.com/demos/the-fourth-dimension/?discover=all)
 
 Choose sound or muted playback. **V** takes the camera and returns to the same
 moment. **WASD** walks, drag to look, **Q/E** flies and **G** returns to the
@@ -10,15 +10,31 @@ chapters, **P** saves a picture, **F** toggles fullscreen. Touch controls are
 in the player. In the observatory, **T** frames the model in the 4D lab.
 
 
-## Six discoveries · edition 2.0
+## Seven discoveries · edition 3.0
 
-Choose **Explore six discoveries** on the title screen, or **J** at any
-time. A number from 1 to 6 selects a bookmark while the index is open.
-A bookmark is a new viewpoint, not a level restart. **V** returns to the
-earlier film time, including a paused frame. All six are also reachable
-from the original court in free exploration. Try the three plinths by the
-water: touch the object or use its nearby action button. The ordinary
-inspection and raking-light controls are still available.
+In **[The Wet Trail](https://jez237.com/demos/the-fourth-dimension/?discover=trail)**, choose **Start with sound** or **Start muted** to follow
+one marked sphere. The fork lifts it from the water. Try looking back at the
+line just after the threshold, then find the same mark from the balcony.
+
+From the regular film, **J → VII** brings you to the mechanism. Choose
+**Lift & follow** for the guided ride. Drag or steer to take over. **Find
+ball** returns to the action; **Walk** releases the camera. For a controlled
+experiment use **Lift only**, **Roll**, **Pause** and **Continue**. After the
+splash, **Retrieve** brings the body back. **Reset** starts a new experiment.
+The **Gentle motion** option gives you a stationary seat in the west loggia
+and a **Lift & roll** button. It also works partway through a ride.
+
+Open the cabinet and let the light reach the brass. Try the same footstep
+on wet and dry stone. Turn the winch through a small angle, reverse it, and
+watch the brake catch. In the library, watch the lower corners of the pages
+rather than the text.
+
+Choose **Explore seven discoveries** on the title screen, or **J** at any
+time. A number from 1 to 7 selects a bookmark while the index is open.
+A bookmark selects a viewpoint without rewinding the film. **V** returns
+to the saved time, including a paused frame. The original six can also be
+reached on foot. Try the three plinths by the water: touch the object or
+use its nearby action button. Inspection and raking light still work.
 
 - **Quarry.** Pull the lens back to 1×, then magnify the vein. Tap the water and listen behind
   you. **See the pool** moves the observer, not the ball.
@@ -42,8 +58,8 @@ visitor. Steer to interrupt one. Minus collapses the exhibit controls;
 **H** hides them for pictures. A chapter selection, replay or return to the
 title clears the experiments. Direct entries use the query parameter
 **?discover=all** or **?discover=stone**, **lift**, **tide**, **screw**,
-**library**, **music** to open the corresponding index selection. None
-autoplays sound or spoils the end of the film.
+**library**, **music** to open an index selection. **?discover=trail**
+goes straight to the Wet Trail title. Every entrance waits for a gesture.
 
 ## Source
 
@@ -70,6 +86,9 @@ is required. Audio starts only after a gesture.
 - `curator.js`, `folio.js`: bookmarks, assisted walks, gestures and the index.
 - `slices.js`, `annex.js`, `tide.js`, `inclusion.js`, `geode.js`: the oblique section and court instruments.
 - `lathe.js`, `bindery.js`, `exlibris.js`, `harmonics.js`, `prism.js`, `orchard.js`: exhibits and optics.
+- `course.js`, `trail.js`, `moisture.js`: curved stair, tracked body and drying marks.
+- `lapidary.js`, `daylight.js`, `silver.js`, `speculum.js`: mineral cuts, sunlight and reflected eyes.
+- `inertia.js`, `paper.js`, `acoustics.js`: moving mechanisms, page deformation and room-dependent early echoes.
 - [How the rooms fit together](ENGINE.md) **contains spoilers**.
 
 ## Credits

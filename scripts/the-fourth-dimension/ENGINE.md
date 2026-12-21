@@ -196,7 +196,90 @@ being simulated as a four-dimensional solid.
   overlaps takes, while a separate generative layer takes over on foot.
   There is no last-second restart of a ten-minute MP3.
 
-### Six discoveries · 2.0
+### A lost graphics context is not a pause command
+
+When WebGL is interrupted, the transport keeps its current mode. The
+simulation stops, the audio context suspends, and the player releases
+its view targets, including both water reflections. When the browser
+restores WebGL, it rebuilds shadows and room probes, then anchors the
+transport to the saved time. Only a visible tab can resume. A paused
+shot stays paused and a drop in progress retains its original state.
+This depends on the browser granting a replacement context.
+
+## The Wet Trail and the building in motion · 3.0
+
+**One marked body.** In `course.js`, distance zero is the existing
+court-to-balcony threshold. The brass fork sets the sphere down at
+−2.207 m. Nine 330 mm goings, each rising 135 mm, flank a narrow sloping
+race. Two quarter turns of radius 2.48 m surround a 2.135 m vertical run.
+Position, local vertical, contact tangent and tread height are functions of
+this one developed distance. The visitor can use the steps or walk them in
+reverse. The ball rolls in the race rather than bumping up the risers.
+
+`trail.js` temporarily takes over integration of the usual experiment
+body. A constrained drive and rolling resistance advance it. Its swept
+contact crosses the same paired door as the walker, at a different instant.
+Near the threshold, two clipped draws of the same state show the wet brass
+and its beads. The last lip releases position, velocity and spin to the
+ordinary airborne solver. Retrieve lifts that body again. Reset creates a
+new experiment. This is a designed gravitational track, not a claim that
+a passive ball can gain height in a Euclidean room.
+
+The following camera has its own progress on the strip. Moving or looking
+takes control. Gentle motion uses a fixed loggia across the court. Switching
+to that view does not move the ball. VII is an optional experiment, not an
+insert in the eight-act score or a video file.
+
+**Surface memory.** A world-space strip receives a decreasing dose at the
+contact. Degenerate triangles interrupt the strip at the identification;
+nothing draws a long diagonal across the hall. Independent impressions
+carry orientation, birth time, porosity, a pressure field and lifetime.
+The heel, waist and toes release water differently. The wet specular lobe
+fades before the darker, wicked stain. Course prints die with their stair.
+A falling tide retains a high-water mark. The basin sums displacement and
+slope from the original radial packets, axial wall images and weaker corner
+images. It is a bounded wave model rather than a fluid dynamics solver.
+
+**Stone and daylight.** The chipped lip is cut from several mineral
+strata with distinct fracture outlines and crystal facets (`lapidary.js`).
+The shader adds depth-dependent veining, backlit calcite, directional
+turning marks and protected oxide. In `daylight.js` a shared cloud field
+drives the vault and sunlight. Its longitude repeats once per film loop.
+A light in the nave is mapped back through the cabinet and restricted by
+the aperture and current hinge opening. Direct spill and indirect bounce
+are local approximations; the static irradiance field is not rebaked.
+Dust is drawn in the lit air, not as a full-screen overlay. A GPU luminance
+meter integrates 48 points into alternating one-pixel targets. It adapts
+during travel and starts afresh on a deliberate jump.
+
+**Reflections.** `silver.js` reflects the actual eye separately in the
+water plane, the polished pavement and, when present, the inverted pool.
+Each view gets destination clipping and a bounded view through openings.
+The receiver bounds crop the off-axis projection on a 16-texel grid. The
+wave offset remains in full-eye coordinates. Guard the whole mip footprint
+at each active edge, not just its centre: the rest of that render target
+may still contain an earlier view. High and Ultra separate the court floor
+from the basin; smaller tiers share a pass. A local, box-corrected cubemap
+(`speculum.js`) follows the ball, cabinet, crystal or glass. It looks
+through a real portal, hides its owner when necessary and updates one face
+at a time. Rough or distant surfaces can fall back to room probes. Curved
+reflections can lag motion and are not an offline path trace.
+
+**Mass and echoes.** `inertia.js` integrates limited drive torque, stopping
+distance and damped spring response with small substeps. Hinges flex under
+load. The screw resists engagement, the winch takes up slack on reversal,
+and the library leaves flex around a real opening in `paper.js`. Moving
+air from the turn excites the corners without displacing the doorway.
+
+`acoustics.js` reuses the carved triangles and their coarse and fine bounds.
+It follows room transforms, water and active section planes, and admits
+a far return through an open threshold. Reflection paths are tested at
+the hit, filtered by material and wetness, spaced using 343.42 m/s and
+panned by arrival direction. Up to three distinct early returns supplement
+the direct voice and the longer convolution tails. This is sparse geometric
+acoustics; it does not solve every frequency in the building.
+
+## The original six discoveries
 
 The film still takes exactly ten minutes. The new spaces are experiments,
 not a ninth act. **J** pauses at the current instant. Select a viewpoint

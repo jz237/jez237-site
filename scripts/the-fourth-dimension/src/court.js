@@ -1,58 +1,8 @@
 import * as T from 'three';
-import {
-  V,
-  X,
-  Y,
-  Z,
-  Q,
-  TAU,
-  PI,
-  H,
-  sin,
-  cos,
-  seed,
-  clamp,
-  mix,
-  arc,
-  atan2,
-  smooth,
-  drip,
-  pin,
-  poolY,
-  spire,
-  capY,
-  cab,
-} from './math.js';
-import {
-  LIME,
-  INK,
-  BRASS,
-  GOLD,
-  JOINT,
-  WHITE,
-  BRONZE,
-  ONYX,
-  LIGHT,
-  GLASS,
-  SLATE,
-  TRACE,
-  ENAMEL,
-  LIQUID,
-  build,
-} from './craft.js';
-import {
-  inGate,
-  portalFrame,
-  column,
-  arcade,
-  rail,
-  tiles,
-  both,
-  astral,
-  spindle,
-  ticks,
-  socket,
-} from './ornament.js';
+import { V, X, Y, Q, PI, H, sin, cos, clamp, atan2, smooth, drip, pin, spire, capY } from './math.js';
+import { LIME, INK, BRASS, GOLD, JOINT, WHITE, BRONZE, ONYX, SLATE, ENAMEL, build } from './craft.js';
+import { inGate, portalFrame, column, arcade, rail, tiles, both, astral, ticks } from './ornament.js';
+import { arris, bearing } from './lapidary.js';
 import { chipped, restored, makeBob, atelier } from './relics.js';
 
 function surround(c) {
@@ -62,8 +12,17 @@ function surround(c) {
     tiles(c, ...xx(4, 13.4), -15.7, 15.7, 0, 1.564, 1.56, LIME, 0.009);
     tiles(c, -4, 4, ...xx(5.7, 15.7), 0, 1.6, 1.43, INK, 0.009);
     tiles(c, ...xx(3.4, 4), -5.7, 5.7, 0, 0.61, 1.425, WHITE, 0.011);
-    if (sign > 0) tiles(c, -3.4, 3.4, 5.1, 5.7, 0, 1.36, 0.6, WHITE);
-    else {
+    if (sign > 0) {
+      // The coping opposite the chipped step has its own, unrelated
+      // losses. A matching moulding, not a repeated chip.
+      for (let i = -2; i <= 2; i++) {
+        if (i === -1 || i === 1)
+          c.local(i * 1.36, 0, 5.1, PI, () =>
+            arris(c, 0, 0, 0, 1.353, 0.592, 0.244, 101 + 7 * i, WHITE, i === 1 ? 0.82 : 1.22)
+          );
+        else c.box(i * 1.36, -0.122, 5.4, 1.351, 0.244, 0.593, WHITE, 0.006);
+      }
+    } else {
       tiles(c, -3.4, -0.97, -5.7, -5.1, 0, 1.22, 0.6, WHITE);
       tiles(c, 0.97, 3.4, -5.7, -5.1, 0, 1.22, 0.6, WHITE);
       chipped(c, 0, 0, -5.4, 1.934, 0.596, 0.32);
@@ -164,8 +123,7 @@ function walls(r) {
           buttress(c, side * 11.3, 0, 0.755);
           c.box(side * 7, 12.12, 0.275, 14, 0.37, 0.69, INK, 0.02);
           c.box(side * 8.1, 15.1, -0.29, 9, 6.3, 0.97, LIME);
-          for (let i = 0; i < 5; i++)
-            c.box(side * (0.44 + i * 0.74), 15.78, -0.47, 0.082, 6.98, 0.291, BRONZE);
+          for (let i = 0; i < 5; i++) c.box(side * (0.44 + i * 0.74), 15.78, -0.47, 0.082, 6.98, 0.291, BRONZE);
         }
         c.box(0, 18.55, -0.38, 27, 1.6, 1.18, WHITE);
         for (const x of [-5.16, 5.16]) {
@@ -309,9 +267,7 @@ function makeCabinet(r, g) {
         // exists on the other side of the opening, in nave coordinates.
         c.box(s * (w / 2 - 0.029), h / 2, -0.014, 0.062, h, 0.091, BRONZE, 0.006);
         for (const y of [0.228, 1.278, 2.338]) {
-          c.drum(s * 0.91, y, 0, 0.057, 0.123, BRONZE, 0.004, 28);
-          c.drum(s * 0.91, y + 0.016, 0, 0.058, 0.017, BRASS, 0.002, 24);
-          c.drum(s * 0.91, y + 0.092, 0, 0.058, 0.017, BRASS, 0.002, 24);
+          bearing(c, s * 0.91, y, 0, s, y);
           c.rod([s * 0.911, y + 0.061, 0], [s * 1.046, y + 0.061, 0.107], 0.028, BRONZE, 14);
         }
         // Both side returns receive the same inset bronze measure. The
@@ -482,9 +438,15 @@ export function wingStop(gates, body, radius, before, next) {
   const d = clearance(next);
   return d < radius && d < clearance(before) - 1e-7;
 }
-export function leaves(r, t) {
+export function leaves(r, t, flex = 0) {
   const u = wingAngle(t);
-  r.leaves.forEach((o, i) => (o.other.rotation.y = o.rotation.y = -both[i] * u));
+  r.u.uHinge.value = u;
+  r.u.uDoor.value = t;
+  r.leaves.forEach((o, i) => {
+    const deflection = (0.00189 * sin(u) + flex) * (i ? 0.941 : 1.034);
+    o.rotation.set(0, -both[i] * u, both[i] * deflection, 'YXZ');
+    o.other.quaternion.copy(o.quaternion);
+  });
 }
 function processional(r) {
   r.rows = [];

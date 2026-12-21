@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { V, X, Y, H, PI, clamp, smooth, at, mix, cos, sin, facing, drip } from './math.js';
+import { Trail } from './trail.js';
 import { Walk } from './walk.js';
 import { prepareContact } from './contact.js';
 import { studies } from './relics.js';
@@ -13,10 +14,12 @@ import { lectern } from './bindery.js';
 import { clavier } from './harmonics.js';
 const rooms = ['lift', 'screw', 'library', 'music'];
 const byPlinth = ['lift', 'tide', 'stone'];
-// The six entries are chapter-like bookmarks, never forced checkpoints.
+// The seven entries are chapter-like bookmarks, never forced checkpoints.
 // Once here, every spatial transition (including guided walking) uses
 // the same Walk, gate sweeps and contact solver as the visitor.
 const views = {
+  trail: ['C', [0.476, 1.302, -2.91], [0, 0.004, -4.913], 56],
+  bank: ['C', [-8.732, 8.12, 2.631], [0.166, 7.513, 0.932], 84],
   stone: ['C', [-7.253, 1.521, -8.395], [-7.26, 1.238, -8.602], 55],
   lift: ['C', [-4.163, 1.891, 3.67], [-4.402, 1.362, 0.964], 54],
   tide: ['C', [3.197, 1.829, 6.051], [3.617, 1.409, 4.082], 51],
@@ -33,6 +36,13 @@ function viewPose(key, aspect) {
     p = V(...eye),
     t = V(...look);
   const k = smooth(1.18, 0.47, aspect);
+  // The stationary western loggia has an unbroken line of sight to
+  // all 29 surveyed stations, including the splash. Fit the other
+  // axis on a tall screen. Do not bank or pan in Gentle motion.
+  if (key === 'bank') {
+    p.lerp(V(-10.096, 8.12, 3.505), k);
+    t.lerp(V(0.166, 7.478, 0.932), k);
+  }
   const factor =
     key === 'stone'
       ? 0.227
@@ -50,7 +60,18 @@ function viewPose(key, aspect) {
     room,
     p,
     q: facing(p, t),
-    fov: field + k * (key === 'surface' ? 9 : 17),
+    // The renderer compensates the angle of every film lens on tall
+    // screens. The loggia is already fitted in both axes; undo it once.
+    fov:
+      key === 'bank'
+        ? (2 *
+            Math.atan(
+              Math.max(Math.tan(((84 - 8 * k) * PI) / 360), (0.91 - 0.085 * k) / Math.max(aspect, 0.25)) /
+                clamp(Math.pow(1.68 / aspect, 0.59), 0.95, 1.84)
+            ) *
+            180) /
+          PI
+        : field + k * (key === 'surface' ? 9 : 17),
     sheet: 0,
     focus: t.distanceTo(p),
     bearing: -PI,
@@ -82,9 +103,7 @@ export class Curator {
     this.preparing = true;
     const schedule = (fn) => {
       requestAnimationFrame(() =>
-        'requestIdleCallback' in window
-          ? window.requestIdleCallback(fn, { timeout: 130 })
-          : setTimeout(fn, 19)
+        'requestIdleCallback' in window ? window.requestIdleCallback(fn, { timeout: 130 }) : setTimeout(fn, 19)
       );
     };
     const pump = () => {
@@ -167,6 +186,11 @@ export class Curator {
     this.on = true;
     this.name = key;
     if (bookmark) this.bookmark = true;
+    if (key === 'trail') {
+      this.tide?.power(false);
+      this.trail ??= new Trail(this);
+      this.trail.power(true);
+    } else if (this.trail?.on) this.trail.power(false);
     if (key === 'stone') {
       if (!this.quarry) this.quarry = new Quarry(this);
       this.quarry.power(true);
@@ -244,6 +268,7 @@ export class Curator {
     this.bookmark = false;
     this.name = '';
     this.tide?.power(false);
+    this.trail?.power(false);
     this.quarry?.power(false);
     this.app.rooms.E.prism?.free();
     if (this.lift) {
@@ -263,6 +288,7 @@ export class Curator {
       return rooms[cell(a.pose.p.x, this.lift.h)] || 'lift';
     }
     if (a.pose.room === 'C') {
+      if (this.trail?.on) return 'trail';
       if (this.name === 'stone' && this.quarry?.on) return 'stone';
       if (this.name === 'tide' && this.tide?.on) return 'tide';
       if (this.name === 'lift' && this.lift?.on) return 'lift';
@@ -274,6 +300,7 @@ export class Curator {
     if (g.id === 'folio' || g.id === 'frontispiece') {
       const into = g.id === 'folio';
       this.books.depth += into ? 1 : -1;
+      this.books.paper.impulse(into ? 1.13 : -1.22);
       this.fx('leaf', g.out.center, 0.228, { cat: true, rate: into ? 0.701 : 1.134 });
       this.name = 'library';
     }
@@ -287,11 +314,12 @@ export class Curator {
       this.pilot.leg++;
       this.pilot.crossed = true;
     }
-    this.app.ui.field?.expand(!this.pilot);
+    this.app.ui.field?.expand(!this.pilot && !this.trail?.follow);
   }
   // Each assisted walk supplies *input*, not poses. Walking into an
   // obstacle stalls it. WASD, a look, a pinch or either thumb cancels it.
   stop() {
+    if (this.trail) this.trail.follow = false;
     this.pilot = null;
     this.turn = null;
   }
@@ -349,8 +377,7 @@ export class Curator {
       legs.push(V(x, 1.575, 1.218));
     }
     if (gate === 'echo' && p.z < 2.97 && Math.abs(p.x) < 2.963) legs.push(V(3.221, 1.575, 3.163));
-    if (gate === 'dialReturn' && p.z < 3.33 && Math.abs(p.x - 2.72) < 1.347)
-      legs.push(V(-0.711, 1.575, 3.97));
+    if (gate === 'dialReturn' && p.z < 3.33 && Math.abs(p.x - 2.72) < 1.347) legs.push(V(-0.711, 1.575, 3.97));
     const offset = gate === 'frontispiece' ? 4.715 : 1.575;
     const step = (z, y) => g.base.clone().addScaledVector(g.n, z).addScaledVector(Y, y);
     legs.push(step(Math.min(g.side(p), 1.267), offset));
@@ -371,12 +398,13 @@ export class Curator {
     const a = this.app,
       w = a.walk,
       route = this.pilot;
-    if (!route && !this.turn) return w.frame(dt, input, a.gentle);
+    if (!route && !this.turn && !this.trail?.follow) return w.frame(dt, input, a.gentle);
     if (input.forward || input.side || input.lift || input.pan || input.tilt || w.pointer.some(Boolean)) {
       this.stop();
       this.app.ui.field?.expand(true);
       return w.frame(dt, input, a.gentle);
     }
+    if (this.trail?.follow) return this.trail.guide(dt);
     const p = w.pose.p,
       q = w.pose.q;
     if (this.turn) {
@@ -520,6 +548,7 @@ export class Curator {
     }
     this.lift?.tick(dt);
     this.tide?.tick(dt);
+    this.trail?.tick(dt);
     this.quarry?.tick(dt);
     if (a.pose.room === 'G' && a.clock - (this.lastSpring || 0) > 8.28) {
       const j = Math.floor(a.clock / 8.28) % 4;
@@ -581,6 +610,8 @@ export class Curator {
       if (t && t.d > 0) all.push(t);
     };
     if (place === 'C') {
+      if (this.trail?.on && this.trail.body.p.distanceTo(a.pose.p) < 6)
+        add(sphere(ray, this.trail.body.p, 0.186, () => this.trail.action()));
       for (const [i, plinth] of studies.entries()) {
         const k = byPlinth[i];
         if (k === 'stone' && this.quarry?.on) {
@@ -649,9 +680,9 @@ export class Curator {
   use() {
     if (!this.on || !this.place) return false;
     if (this.tapAt()) return true;
-    if (this.place === 'stone') this.quarry.drop();
-    else if (this.place === 'lift')
-      this.lift.set(this.lift.want >= 3 ? 0.999 : Math.round(this.lift.want) + 1);
+    if (this.place === 'trail') this.trail.action();
+    else if (this.place === 'stone') this.quarry.drop();
+    else if (this.place === 'lift') this.lift.set(this.lift.want >= 3 ? 0.999 : Math.round(this.lift.want) + 1);
     else if (this.place === 'tide') this.tide.strike(drip);
     else if (this.place === 'screw') this.tap.flip();
     else if (this.place === 'library') this.books.toggle();
@@ -674,6 +705,10 @@ export class Curator {
       h: this.lift?.h,
       selected: this.lift?.want,
       tide: this.tide?.h,
+      winch: this.tide?.on
+        ? { shaft: this.tide.shaft, lash: this.tide.shaft - this.tide.h, reversals: this.tide.lost }
+        : undefined,
+      trail: this.trail?.on ? this.trail.state : undefined,
       high: this.tide?.r.upper?.position.y,
       low: this.app.rooms.C.flat,
       screw: this.tap?.state,

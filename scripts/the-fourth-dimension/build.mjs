@@ -26,7 +26,7 @@ const escaped=licenses.replaceAll('&','&amp;').replaceAll('<','&lt;');
 const version=b=>digest(b).slice(0,14);
 const html=(await read('index.html'))
   .replace('<link rel="stylesheet" href="src/style.css">', [
-    '<meta name="description" content="Explore an impossible museum in a ten-minute interactive film. Walk through a book, turn a room through the fourth dimension or play the hidden court into view.">',
+    '<meta name="description" content="Watch a ten-minute interactive film, then explore seven discoveries. Follow a wet brass ball from a marble pool through a doorway and along the ceiling.">',
     '<link rel="canonical" href="https://jez237.com/demos/the-fourth-dimension/">',
     '<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/cormorant-garamond.woff2">',
     '<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/manrope.woff2">',

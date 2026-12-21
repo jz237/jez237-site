@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { V, X, TAU, sin, clamp, mix, smooth, at, poolY } from './math.js';
 
+import { DriveTrain, Spring } from './inertia.js';
 import { Capillary } from './capillary.js';
 import { studies } from './relics.js';
-import { next, placeMoving, moving, shift } from './slices.js';
+import { placeMoving, moving, shift } from './slices.js';
 import { waterVertex, water, common } from './shaders.js';
 // Disassemble only on first use. Keep original ordering (and all tools and
 // the stationary base) in the canonical mesh for film and still studies.
@@ -108,12 +109,16 @@ export const overPool = (p) => Math.abs(p.x) < 3.352 && Math.abs(p.z) < 5.04;
 export class Tides {
   constructor(host) {
     this.host = host;
+    this.train = new DriveTrain();
+    this.pawl = new Spring();
     const r = (this.r = host.app.rooms.C);
     const u = {
       ...r.u,
       uHasMirror: { value: 0 },
       uMirror: { value: r.u.uMirror.value },
       uMirrorVP: { value: new T.Matrix4() },
+      uMirrorUV: { value: new T.Vector4(1, 1, 0, 0) },
+      uMirrorFill: { value: new T.Vector2(1, 1) },
     };
     const mat = new T.ShaderMaterial({
       uniforms: u,
@@ -136,6 +141,10 @@ export class Tides {
   power(on) {
     this.on = on;
     this.h = this.want = 0;
+    this.shaft = this.side = 0;
+    this.lost = 0;
+    this.train.reset();
+    this.pawl.reset();
     this.r.movingFloor = on ? (p) => (overPool(p) ? this.r.flat : undefined) : null;
     this.paint();
   }
@@ -150,7 +159,8 @@ export class Tides {
     const r = this.r,
       s = this.h;
     r.lake.position.y = r.flat = poolY + 0.646 * s;
-    this.drive.set(this.on, -s * TAU * 2.73);
+    const handle = Math.abs(this.shaft - s) < 0.014 ? this.shaft : s;
+    this.drive.set(this.on, -handle * TAU * 2.73 + this.pawl.x);
     r.upper.position.y = mix(14.495, 3.092, smooth(0, 1, s));
     r.upper.visible = r.inverted = s > 0.001;
     this.line2.visible = r.inverted;
@@ -167,9 +177,33 @@ export class Tides {
     if (!this.on) return;
     const p = a.pose.p,
       inside = a.pose.room === 'C' && overPool(p);
-    if (this.h !== this.want) {
-      const before = this.r.flat;
-      this.h = next(this.h, this.want, 0.309, dt);
+    const lash = 0.0064;
+    const dir = Math.sign(this.want - this.h) || this.side;
+    const target = this.want + dir * lash;
+    if (
+      this.h !== this.want ||
+      Math.abs(target - this.shaft) > 0.0000001 ||
+      this.pawl.x !== 0 ||
+      this.pawl.v !== 0
+    ) {
+      const before = this.r.flat,
+        old = this.h;
+      if (this.side && dir !== this.side) {
+        this.lost++;
+        this.pawl.v += dir * 0.887;
+        this.host.fx('strike', V(4.143, 1.421, 4.341), 0.092, { rate: 1.395 }, 'C');
+      }
+      this.side = dir;
+      // A screw winch cannot pull on the far flank of the pawl until
+      // the handle has traversed the actual dead band on reversal.
+      this.shaft = clamp(this.train.advance(this.shaft, target, 0.359, dt, 7.2, 0.27), -lash, 1 + lash);
+      this.h = clamp(clamp(this.h, this.shaft - lash, this.shaft + lash));
+      if (this.shaft === target) this.h = this.want;
+      if (this.h === this.want && old !== this.h) {
+        this.pawl.v += dir * 0.897;
+        this.host.fx('pivot', V(4.15, 1.42, 4.34), 0.152, { rate: 0.887 }, 'C');
+      }
+      this.pawl.sample(dt, 0, 26, 0.271);
       this.paint();
       if (inside && w?.walking) p.y += this.r.flat - before;
     }

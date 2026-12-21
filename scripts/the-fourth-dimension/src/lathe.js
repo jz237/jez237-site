@@ -4,7 +4,8 @@ import * as T from 'three';
 import { V, X, PI, H, TAU, Q, cos, sin, smooth, clamp, mix, mod, at } from './math.js';
 import { BRASS, BRONZE, ONYX, INK, GOLD, JOINT, TURNED, CABOCHON, SCREW, ENAMEL, GILD } from './craft.js';
 import { ticks } from './ornament.js';
-import { next, placeMoving, projectLeaf, shift } from './slices.js';
+import { DriveTrain, Spring } from './inertia.js';
+import { placeMoving, projectLeaf, shift } from './slices.js';
 export const bench = V(-3.52, 1.31, 1.36);
 const lead = 0.166,
   core = 0.217,
@@ -74,11 +75,7 @@ function helix(c, female = false, hand = 1) {
       }
       if (female && i && (j === 0 || j === rows)) {
         const a0 = mix(start, end, (i - 1) / n);
-        c.quad(point(y, a0), point(y, a), point(y, a, 0.477), point(y, a0, 0.477), TURNED, [
-          0,
-          j ? 1 : -1,
-          0,
-        ]);
+        c.quad(point(y, a0), point(y, a), point(y, a, 0.477), point(y, a0, 0.477), TURNED, [0, j ? 1 : -1, 0]);
       }
     }
   }
@@ -238,8 +235,7 @@ function table(c) {
   for (const hand of [-1, 1]) {
     c.local(hand * offset, 0, 0, 0, () => socket(c, hand));
     c.drum(hand * 1.87, -1.31, -0.49, 0.213, 3.61, ONYX, 0.02);
-    for (const y of [-1.25, -1.08, -0.05, 1.94, 2.18])
-      c.drum(hand * 1.87, y, -0.49, 0.23, 0.065, BRASS, 0.009);
+    for (const y of [-1.25, -1.08, -0.05, 1.94, 2.18]) c.drum(hand * 1.87, y, -0.49, 0.23, 0.065, BRASS, 0.009);
     c.box(hand * 1.87, 1.038, -0.269, 0.043, 1.763, 0.021, TURNED, 0.003);
     for (let i = 0; i < 49; i++)
       c.box(hand * 1.87, 0.179 + i * 0.034, -0.255, i % 6 ? 0.026 : 0.041, 0.003, 0.005, JOINT);
@@ -264,6 +260,10 @@ function table(c) {
 export class Tap {
   constructor(host, c) {
     this.host = host;
+    this.feed = new DriveTrain();
+    this.travel = new DriveTrain();
+    this.rotor = new DriveTrain();
+    this.torsion = new Spring();
     this.c = c;
     c.make('Sine bar · matched taps', (o) => o.local(...bench.toArray(), 0, () => table(o)));
     this.male = c.make('One turned screw', bolt, { motion: true });
@@ -296,6 +296,11 @@ export class Tap {
   }
   reset() {
     this.x = 0;
+    this.drag = 0;
+    this.feed.reset();
+    this.travel.reset();
+    this.rotor.reset();
+    this.torsion.reset();
     this.angle = this.want = 0;
     this.sink = -raised;
     this.job = 0;
@@ -326,14 +331,20 @@ export class Tap {
     this.host.fx('pivot', bench, 0.12);
   }
   tick(dt) {
-    if (this.phase === 'ready' || this.phase === 'seated') return;
+    if (this.phase === 'ready' || this.phase === 'seated') {
+      if (this.torsion.x !== 0 || this.torsion.v !== 0) {
+        this.torsion.sample(dt, 0, 26, 0.384);
+        this.paint();
+      }
+      return;
+    }
     const s = this.sink;
     if (this.phase === 'return') {
-      this.sink = next(s, -raised, s > 0 ? 0.662 : 1.23, dt);
+      this.sink = this.feed.advance(s, -raised, s > 0 ? 0.719 : 1.31, dt, 8.4, 0.164);
       if (this.sink === -raised) this.phase = 'align';
     } else if (this.phase === 'align') {
-      this.angle = next(this.angle, this.want, 2.19, dt);
-      this.x = next(this.x, this.job * offset, 1.68, dt);
+      this.angle = clamp(this.rotor.advance(this.angle, this.want, 2.59, dt, 7.34), 0, PI);
+      this.x = clamp(this.travel.advance(this.x, this.job * offset, 1.986, dt, 8.64), -offset, offset);
       if (this.angle === this.want && this.x === this.job * offset) {
         if (this.job) {
           const m = gauge(this.angle, this.job);
@@ -343,7 +354,16 @@ export class Tap {
       }
     } else if (this.phase === 'turn' || this.phase === 'jam') {
       const stop = this.phase === 'turn' ? travel : Math.abs(sin(this.angle)) > 1e-5 ? -0.057 : 0.041;
-      this.sink = next(s, stop, s < -0.011 ? 0.955 : 0.453, dt);
+      // Lead and angle are still coupled in paint(). The rotating
+      // contact is loaded harder towards the seat; small asperities
+      // repeat at the thread lead, not on an unrelated animation timer.
+      const turn = (TAU * s) / lead;
+      this.drag =
+        smooth(-0.04, 0.066, s) *
+        (0.211 + 0.31 * smooth(0.471, 0.836, s) + 0.064 * cos(3 * turn) + 0.046 * sin(turn));
+      const rate = s < -0.071 ? 1.061 : 0.639 / (1 + this.drag * 1.301);
+      this.sink = this.feed.advance(s, stop, rate, dt, 10.18, 0.159);
+      if (this.sink > 0) this.torsion.sample(dt, -this.job * this.drag * 0.144, 19, 0.572);
       if (s <= 0 && this.sink > 0) this.host.fx('roll', bench, 0.073, { rate: 1.23, duration: 1.74 });
       if (this.sink === stop) {
         this.host.fx('strike', bench, 0.139, { rate: this.phase === 'jam' ? 0.71 : 1.18 });
@@ -353,6 +373,7 @@ export class Tap {
               ? 'The axis is still oblique. Try 0° or 180°.'
               : 'The crests collide. Try the other socket.';
           this.phase = 'bounce';
+          this.torsion.v += this.job * 2.103;
           this.delay = 0.33;
         } else {
           this.won |= this.job > 0 ? 1 : 2;
@@ -363,9 +384,17 @@ export class Tap {
           this.phase = 'seated';
         }
       }
-    } else if (this.phase === 'bounce' && (this.delay -= dt) <= 0) {
-      this.job = 0;
-      this.phase = 'return';
+    } else if (this.phase === 'bounce') {
+      this.delay -= dt;
+      this.torsion.sample(dt, 0, 24, 0.312);
+      if (this.delay <= 0) {
+        this.job = 0;
+        this.phase = 'return';
+      }
+    }
+    if (this.phase === 'return' || this.phase === 'align') {
+      this.torsion.sample(dt, 0, 24, 0.361);
+      this.drag *= Math.exp(-dt * 11);
     }
     this.paint();
   }
@@ -373,7 +402,8 @@ export class Tap {
     const m = shift(bench.x + this.x, bench.y, bench.z);
     placeMoving(this.rail, m);
     const y = 1.304 - this.sink;
-    placeMoving(this.collet, m.clone().multiply(shift(0, y, 0)));
+    const engaged = (-(cos(this.angle) < 0 ? -1 : 1) * TAU * Math.max(0, this.sink)) / lead;
+    placeMoving(this.collet, m.clone().multiply(at(0, y, 0, engaged + this.torsion.x)));
     placeMoving(
       this.shaft,
       m
@@ -384,7 +414,7 @@ export class Tap {
     this.male.userData.part = Math.abs(cos(this.angle)) > 1e-6;
     // y is measured in the stationary female. Rotation matches axial
     // translation by precisely one revolution per lead in either direction.
-    const turn = (-(cos(this.angle) < 0 ? -1 : 1) * TAU * Math.max(0, this.sink)) / lead;
+    const turn = engaged;
     placeMoving(
       this.male,
       m
@@ -403,6 +433,9 @@ export class Tap {
       phase: this.phase,
       won: this.won,
       clearance: this.clearance,
+      load: this.drag,
+      feed: this.feed.v,
+      twist: this.torsion.x,
       last: this.last,
     };
   }

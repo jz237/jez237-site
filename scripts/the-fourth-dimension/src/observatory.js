@@ -1,33 +1,7 @@
 import * as T from 'three';
-import { V, X, Y, Z, Q, H, PI, TAU, cos, sin, clamp, mix, smooth, fade } from './math.js';
-import {
-  Craft,
-  LIME,
-  INK,
-  ONYX,
-  WHITE,
-  BRASS,
-  BRONZE,
-  LIGHT,
-  GOLD,
-  GLASS,
-  SLATE,
-  TURNED,
-  CABOCHON,
-  build,
-} from './craft.js';
-import {
-  tiles,
-  portalFrame,
-  rail,
-  spindle,
-  astral,
-  arcade,
-  both,
-  column,
-  ticks,
-  inGate,
-} from './ornament.js';
+import { V, X, Y, Q, H, TAU, cos, sin, clamp, mix } from './math.js';
+import { Craft, LIME, INK, ONYX, WHITE, BRASS, BRONZE, GOLD, GLASS, SLATE, CABOCHON, build } from './craft.js';
+import { tiles, portalFrame, astral, both, column, ticks, inGate } from './ornament.js';
 import { model, exhibit } from './polytope.js';
 export const orrery = V(0, 4.92, 0);
 export const plateHeight = (x, z) =>
@@ -45,8 +19,7 @@ function staircasePlan(c) {
     for (let j = 0; j < 4; j++)
       c.local(0, y, 0, j * H, () => {
         c.box(0, 0, r - 0.063, r * 2 - 0.118, 0.006, 0.014, BRASS);
-        if (i < 5)
-          for (let m = -4; m <= 4; m++) c.box(m * 1.08, 0.001, r - 0.196, 0.006, 0.003, 0.35, BRONZE);
+        if (i < 5) for (let m = -4; m <= 4; m++) c.box(m * 1.08, 0.001, r - 0.196, 0.006, 0.003, 0.35, BRONZE);
       });
   }
   for (let j = 0; j < 4; j++)
@@ -193,6 +166,8 @@ function cage(r, accent) {
       uClip: r.u.uCut,
       uClip2: r.u.uCut2,
       uEnv: r.u.uEnv,
+      uLive: r.u.uLive,
+      uProbe: r.u.uProbe,
       uReady: r.u.uHasEnv,
       uSun: r.u.uSun,
       opacity: { value: 1 },
@@ -202,7 +177,7 @@ function cage(r, accent) {
    void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
     fragmentShader: `
    uniform vec4 uClip,uClip2;uniform float opacity,uGlass,uReady;
-   uniform vec3 uSun;uniform samplerCube uEnv;
+   uniform vec3 uSun;uniform samplerCube uEnv,uLive;uniform vec4 uProbe;
    varying vec3 vP;
    float sat(float x){return clamp(x,0.,1.);}
    void main(){
@@ -216,6 +191,10 @@ function cage(r, accent) {
     if(uReady>.5){
      env=textureLod(uEnv,R,.41).rgb;
      back=textureLod(uEnv,ray,1.14).rgb;
+     if(uProbe.w>.01) {
+       env=mix(env,textureLod(uLive,R,.63).rgb,uProbe.w);
+       back=mix(back,textureLod(uLive,ray,1.29).rgb,uProbe.w);
+     }
     }
     float pole=.5+.5*dot(N,normalize(vec3(.681,.71,.326)));
     vec3 deep=mix(vec3(.028,.164,.224),vec3(.041,.213,.202),uGlass);
@@ -239,6 +218,7 @@ function cage(r, accent) {
   faces.renderOrder = 71;
   faces.frustumCulled = false;
   faces.userData.cast = false;
+  faces.userData.crystal = true;
   r.scene.add(faces);
   const m = new T.Matrix4(),
     q = new T.Quaternion(),

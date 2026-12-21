@@ -1,33 +1,13 @@
 import * as T from 'three';
-import {
-  V,
-  Y,
-  Z,
-  X,
-  H,
-  PI,
-  Q,
-  clamp,
-  smooth,
-  arc,
-  mod,
-  mix,
-  facing,
-  spire,
-  cab,
-  fade,
-  chapter,
-  poolY,
-  capY,
-  pos,
-} from './math.js';
-import { firstCross, stairsZ, stairTop } from './gates.js';
+import { V, X, PI, Q, clamp, smooth, arc, mix, facing, spire, poolY } from './math.js';
+import { firstCross, stairsZ } from './gates.js';
 import { gravityAt, bank, turnPoint, stairHeight } from './nave.js';
 import { constrain } from './contact.js';
 import { plateHeight } from './observatory.js';
+import { advanceStrip, elevation, plumbAt, stations } from './course.js';
 import { orderAt } from './court.js';
 export const clonePose = (k) => ({ ...k, p: k.p.clone(), q: k.q.clone() });
-const upOf = (k) => gravityAt(k.room, k.p);
+export const upOf = (k) => (k.ribbon != null ? plumbAt(k.ribbon) : gravityAt(k.room, k.p));
 const isBank = (id, p) =>
   id === 'N' && p.x > 4.706 && p.x <= 11.37 && Math.abs(p.z - stairsZ) < 2.937 && p.y < 5.18;
 export function floorAt(id, p, est = 0) {
@@ -96,6 +76,7 @@ export function keepIn(r, p, prev, rad = 0.104) {
 }
 function eyeHeight(pose) {
   const { p, room } = pose;
+  if (pose.ribbon != null) return elevation(p, pose.ribbon);
   if (isBank(room, p)) return clamp(p.clone().sub(turnPoint(p.x, 0)).dot(upOf(pose)), 0.065, 3.96);
   let h = floorAt(room, p, p.y - 1.44);
   return clamp(p.y - h, 0.065, 24);
@@ -123,6 +104,30 @@ export function moveEye(pose, delta, rooms, vel, options = {}) {
     prev = pose.p.clone(),
     oldUp = upOf(pose);
   let next = prev.clone().add(delta);
+  // Both the ordinary west stair and the paired gate lead to the
+  // landing. Acquire its gravity field only above the open central bay.
+  if (r.course && r.id === 'C') {
+    const s = 8.24 - next.z;
+    if (
+      pose.ribbon == null &&
+      s > 0.45 &&
+      s < stations.start + 0.03 &&
+      Math.abs(next.x) < 1.055 &&
+      next.y > 5.822 &&
+      next.y < 7.693 &&
+      delta.z < 0 &&
+      prev.z > 7.251
+    ) {
+      pose.ribbon = 8.24 - prev.z;
+    }
+    if (pose.ribbon != null) {
+      if (pose.ribbon < 0.69 && delta.z > 0) delete pose.ribbon;
+      else {
+        advanceStrip(pose, delta, vel);
+        return null;
+      }
+    }
+  }
   if (isBank(r.id, next) && isBank(r.id, prev)) {
     const q = Q(X, bank(next.x) - bank(prev.x));
     const c = V(next.x, 2.2, stairsZ);
@@ -138,6 +143,9 @@ export function moveEye(pose, delta, rooms, vel, options = {}) {
     pose.room = g.out.room.id;
     pose.sheet ^= g.flip;
     vel.applyQuaternion(g.rot);
+    if (r.course && g.id === 'threshold' && Math.abs(pose.p.x) < 1.06 && pose.p.y > 5.83 && pose.p.y < 7.701)
+      pose.ribbon = 8.24 - pose.p.z;
+    else delete pose.ribbon;
     if (g.ratio && g.ratio !== 1) vel.multiplyScalar(g.ratio);
     return g;
   }
@@ -343,9 +351,12 @@ export class Walk {
       if (this.walking && a.room !== 'F') {
         const near = upOf(a),
           banked = isBank(a.room, p);
-        const height = banked
-          ? p.clone().sub(turnPoint(p.x, 0)).dot(near)
-          : p.y - (this.rooms[a.room].movingFloor?.(p) ?? floorAt(a.room, p, p.y - this.y + 0.124));
+        const height =
+          a.ribbon != null
+            ? elevation(p, a.ribbon)
+            : banked
+              ? p.clone().sub(turnPoint(p.x, 0)).dot(near)
+              : p.y - (this.rooms[a.room].movingFloor?.(p) ?? floorAt(a.room, p, p.y - this.y + 0.124));
         const delta = clamp(this.y - height, -1.86 * h, 1.86 * h);
         v.addScaledVector(near, delta);
         if (Math.abs(height - this.y) < 0.008) this.snap = false;

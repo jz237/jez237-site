@@ -1,3 +1,5 @@
+import { silverSampler } from './silver.js';
+import { weather } from './daylight.js';
 // Forward materials, in metres. Surface lighting is evaluated in linear
 // space. Capture targets hold the same display encoding as the main pass.
 export const vertex = /* glsl */ `
@@ -18,7 +20,53 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*p;
 }
 `;
-export const common = /* glsl */ `
+// Method of images. A rigid lip returns the same height phase but
+// reverses the wall-normal slope. Include the first four wall paths
+// and a fainter twice-reflected packet in each corner. Sum the slopes,
+// not four independent normal-map highlights.
+const surfaceWave = /* glsl */ `
+uniform vec4 uDrop[4];
+vec3 packet(vec2 off,float age,float amp){
+ float r=length(off)+.0001,x=r-1.24*age;
+ if(x>.65+age*.221||x< -1.17-age*.231)return vec3(0.);
+ float m=(x+.112)/(.15+age*.084),n=(x+.43)/(.18+age*.092);
+ float damp=amp/(.82+r*.62);
+ float a=exp(-m*m),b=.51*exp(-n*n);
+ float f=x*32.-age*3.8,g=x*43.+.7;
+ return damp*vec3(off/r*(a*sin(f)+b*sin(g)),a*cos(f)/32.+b*cos(g)/43.);
+}
+vec3 swell(vec2 p){
+ vec3 wsum=vec3(0.);
+ const vec2 width=vec2(6.704,10.128);
+ for(int j=0;j<4;j++){
+  vec4 w=uDrop[j];float age=w.z;
+  if(age<0.||age>8.)continue;
+  float amp=exp(-age*.296)*smoothstep(0.,.033,age)*(1.-smoothstep(6.,8.,age))*w.w*.082;
+  vec2 d=p-w.xy,c=p+w.xy;
+  wsum+=packet(d,age,amp);
+  vec2 wall=width-abs(c);
+  float reach=1.462*age+.65;
+  if(wall.x<reach){
+   wsum+=packet(vec2(c.x-width.x,d.y),age,amp*.74);
+   wsum+=packet(vec2(c.x+width.x,d.y),age,amp*.74);
+  }
+  if(wall.y<reach){
+   wsum+=packet(vec2(d.x,c.y-width.y),age,amp*.69);
+   wsum+=packet(vec2(d.x,c.y+width.y),age,amp*.69);
+  }
+  if(dot(wall,wall)<reach*reach){
+   wsum+=packet(c-width,age,amp*.451);
+   wsum+=packet(c+width,age,amp*.451);
+   wsum+=packet(c+vec2(width.x,-width.y),age,amp*.451);
+   wsum+=packet(c-vec2(width.x,-width.y),age,amp*.451);
+  }
+ }
+ return wsum;
+}
+`;
+export const common =
+  surfaceWave +
+  /* glsl */ `
 uniform vec4 uCut,uCut2;
 uniform vec3 uSun,uBall;
 uniform mat3 uBallInv;
@@ -28,13 +76,19 @@ uniform vec4 uWing;
 uniform mat4 uToCase;
 #endif
 uniform sampler2D uStrata,uGrit,uMirror;
-uniform samplerCube uEnv,uLens;
+uniform samplerCube uEnv,uLens,uLive;
+uniform vec4 uProbe;
+uniform vec3 uBoxLo,uBoxHi;
 uniform mat4 uMirrorVP,uShadowVP;
+${silverSampler}
 uniform highp sampler2DShadow uSunDepth;
 uniform float uTexel,uHasShadow,uHasEnv,uHasMirror;
-uniform vec4 uDrop[4];
+uniform vec3 uShore;
 uniform float uTrace;
 uniform vec3 uSource;
+` +
+  weather +
+  /* glsl */ `
 const float PI=3.14159265;
 const vec3 sunColor=vec3(1.,.806,.56);
 float sat(float x){return clamp(x,0.,1.);}
@@ -79,7 +133,17 @@ vec3 reflected(vec3 p,vec3 R,float rough){
  vec3 c=daylight(R)*(.12+.12*max(R.y,0.));
  if(uHasEnv>.5){
   vec3 e=textureLod(uEnv,R,rough*5.5).rgb;
-  c=e*e*(.19+1.4*e*e*e)+c*.105;
+  if(uProbe.w>.001){
+   // Intersect the reflected ray with the enclosing slab, then sample
+   // relative to the local probe, not an infinitely distant skydome.
+   vec3 t=max((uBoxLo-p)/(R+vec3(.000012)),(uBoxHi-p)/(R+vec3(.000012)));
+   float reach=max(0.,min(t.x,min(t.y,t.z)));
+   vec3 d=mix(R,p+R*reach-uProbe.xyz,smoothstep(.08,.68,reach));
+   float near=1.-smoothstep(1.18,8.95,distance(p,uProbe.xyz));
+   vec3 live=textureLod(uLive,d,.28+rough*5.31).rgb;
+   e=mix(e,live,uProbe.w*near);
+  }
+  c=e*e*(.251+1.73*e*e*e)+c*.105;
  }
  // A family of bright clerestory panels reflected at grazing angles.
  float slit=1.-smoothstep(.36,.49,abs(fract((R.z+.01*p.z)/(abs(R.x)+.16)*3.)-.5));
@@ -87,21 +151,7 @@ vec3 reflected(vec3 p,vec3 R,float rough){
  return c;
 }
 bool outside(vec3 p){return dot(uCut,vec4(p,1.))<-.0005||dot(uCut2,vec4(p,1.))<-.0005;}
-vec2 ripples(vec2 p){
- vec2 g=vec2(0.);
- for(int j=0;j<4;j++){
-  vec4 w=uDrop[j];
-  float age=w.z;
-  if(age<0.||age>8.)continue;
-  vec2 off=p-w.xy;
-  float r=length(off)+.0001,x=r-age*1.24;
-  float a=exp(-age*.38)*smoothstep(0.,.033,age)*(1.-smoothstep(6.,8.,age));
-  float train=exp(-sq((x+.112)/(.15+age*.084)))*sin(x*32.-age*3.8)
-   +.51*exp(-sq((x+.43)/(.18+age*.092)))*sin(x*43.+.7);
-  g+=off/r*(w.w*a*.082*train/(.82+r*.62));
- }
- return g;
-}
+vec2 ripples(vec2 p){return swell(p).xy;}
 `;
 export const stone =
   /* glsl */ `
@@ -181,10 +231,18 @@ void main(){
  vec3 an=abs(vAxis),T=an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.);
  vec2 uv=an.y>max(an.x,an.z)?P.xz:vec2(dot(P,T),P.y);
  float k=floor(vStyle.x+.5),seed=vStyle.y;
+ #ifdef LAPIS
+ // A spun shell has continuous stock. Never switch from box X to box Z
+ // grain on a highlight as it travels around the equator.
+ if(k==2.){
+   vec3 shell=normalize(P);
+   uv=vec2(.111*shell.x+.093*shell.z,.115*asin(clamp(shell.y,-.99999,.99999)));
+ }
+ #endif
  float rock=k==1.||k==7.||k==10.||k==12.?1.:0.;
  // +32 is a silversmith's batch. Quietly retire details between
  // sixteen and a few screen samples, separately for every virtual eye.
- if(k>31.5){
+ if(k>31.5&&k<63.5){
   k-=32.;
   float d=dist/uLod;
   if(d>.59){
@@ -192,7 +250,7 @@ void main(){
    if(smoothstep(.59,1.,d)>rank)discard;
   }
  }
- bool metal=k==21.||k==2.||k==3.||k==6.||k==11.||k==17.||k==18.;
+ bool metal=k==67.||k==68.||k==21.||k==2.||k==3.||k==6.||k==11.||k==17.||k==18.;
  vec2 u=uv*(rock>.5?.273:.396)+vec2(.38,.61)*seed;
  vec3 stone=texture2D(uStrata,u).rgb;
  if(rock>.5&&an.x>.006&&an.z>.006){
@@ -209,11 +267,26 @@ void main(){
  vec3 albedo=vec3(.659,.558,.424);
  float r=.665,metallic=0.,spec=.035;
  vec3 emission=vec3(0.);
+ float crystalLight=0.;
+ vec3 grainAxis=vec3(0.);
+ float brushed=0.;
  if(k==5.)albedo=vec3(.858,.79,.652);
  if(k==0.||k==5.){
   albedo*=.935+(stone.r-.5)*.382+modulate*.17+.094*grit-.4*voids+seed*.101;
   albedo+=vec3(.04,.017,-.02)*(stone.b-.5);
   r+=modulate*.23;
+  if(dist<2.87){
+    // Two pore populations: open ochre inclusions and the tiny white
+    // crystal walls of a split pore. Mip-filter both before obliquity.
+    vec3 chalk=texture2D(uGrit,uv*8.34+seed*.84).rgb;
+    float hole=smoothstep(.619,.89,1.-chalk.r+.263*voids);
+    float shell=smoothstep(.722,.92,chalk.b+.148*micro.r);
+    float hollow=close*hole;
+    h+=close*(shell*.000037-hole*.000207);
+    albedo*=1.-.307*hollow;
+    albedo+=vec3(.117,.111,.091)*shell*close;
+    r+=.102*hollow;
+  }
  }else if(rock>.5){
   vec3 base=k==10.?vec3(.131,.143,.143):k==12.?vec3(.017,.134,.14):k==7.?vec3(.016,.019,.02):vec3(.029,.039,.043);
   float veining=stone.g;
@@ -230,7 +303,33 @@ void main(){
    albedo+=w*(vec3(.21,.202,.179)*seam+vec3(.266,.201,.08)*glint+vec3(.012,.014,.019)*sat((fineVein.b-.39)*1.57));
    h+=w*(.000038*seam+.000023*glint);
   }
-  r=k==10.?.59:k==7.?.247:.297;
+  if((k==1.||k==7.)&&dist<5.64){
+    // Polished rind over three inclusions, sampled along the refracted
+    // sight line. The spar beneath a moving eye shears against the outer
+    // vein; it does not float on the specular normal.
+    vec3 ray=refract(v,N,.629);
+    vec3 span=ray/max(.311,abs(dot(ray,N)));
+    vec2 slope=an.y>max(an.x,an.z)?span.xz:vec2(dot(span,T),span.y);
+    float fading=1.-smoothstep(1.87,5.64,dist);
+    vec2 face=uv*1.021+seed*vec2(.156,.094);
+    float cover=0.,porcelain=0.;
+    for(int j=0;j<3;j++){
+      float f=float(j);
+      vec2 st=face+(.0017+.00547*f)*slope+vec2(.0011,-.0023)*f;
+      vec3 inclusion=texture2D(uStrata,st).rgb;
+      float hair=pow(sat((inclusion.g-.255)*1.546),2.36);
+      float layer=exp(-.76*f)*(1.-cover*.561);
+      porcelain+=hair*layer;cover+=hair*.34;
+    }
+    vec2 fracture=uv*13.71+seed*.732;
+    vec3 mica=texture2D(uGrit,fracture+slope*.041).rgb;
+    float shard=pow(sat((mica.b-.637)*3.074),4.1);
+    crystalLight=(.133*porcelain+.062*shard*close)*fading;
+    albedo+=vec3(.17,.173,.166)*porcelain*fading+
+       vec3(.067,.059,.039)*shard*close*(.33+vein);
+    h+=.000031*fading*porcelain;
+  }
+  r=k==10.?.59:k==7.?.221:.268;
   spec=k==10.?.032:.060;
  }else if(metal){
   metallic=1.;r=k==6.?.39:k==2.?.26:.19;
@@ -259,13 +358,43 @@ void main(){
   vec3 through=reflected(vP,refract(v,N,.662),.073);
   emission=(.183+through*.936)*vec3(.067,.521,.548)*(.54+mu);
  }
+ if(k==64.){
+   // Actual water caps on a moving sphere. Split the refracted ray at
+   // its brass substrate; a warm transmitted lobe and cool silhouette.
+   vec3 R=reflect(v,N),t=refract(v,N,.751);
+   float f=.025+.975*pow(1.-sat(dot(-v,N)),4.1);
+   vec3 room=reflected(vP,R,.017);
+   vec3 tinge=vec3(.311,.163,.041)*(.53+.97*sat(dot(-t,N)));
+   float arc=pow(sat(dot(R,normalize(vec3(-.39,.84,.431)))),73.);
+   float point=pow(sat(dot(R,uSun)),214.)*sunShadow(vP,N);
+   vec3 cap=mix(tinge,room*2.16+vec3(.14,.201,.223),.33+.67*f);
+   cap+=vec3(1.81,1.831,1.74)*arc+sunColor*point*6.;
+   gl_FragColor=vec4(display(cap),1.);return;
+ }
+ if(k==65.||k==66.){
+   vec2 uv2=vec2(P.x-.23*P.y,P.y+P.z*.83+.079*P.x);
+   vec3 lode=texture2D(uStrata,uv2*12.613).rgb;
+   vec3 dust=texture2D(uGrit,uv2*28.413).rgb;
+   float ring=sin(92.*uv2.x+316.*uv2.y+5.338*lode.b+1.061*dust.r);
+   float lint=sat(.327+.318*ring+.34*lode.r+.187*grit);
+   vec3 dark=mix(vec3(.039,.043,.044),vec3(.157,.142,.123),lint);
+   vec3 white=mix(vec3(.486,.447,.352),vec3(.973,.936,.841),lint);
+   albedo=k==66.?white:dark;
+   h=lode.b*.00025+dust.g*.000094-voids*.00022;
+   r=k==66.?.268+.126*dust.g:.531+.221*lode.b;
+   spec=k==66.?.091:.06;
+   crystalLight=k==66.?.15+.072*lint:.043*lint;
+ }
+ if(k==67.){albedo=vec3(.74,.541,.217);r=.178+.133*grain.g;}
+ if(k==68.){albedo=vec3(.048,.131,.107)*(.871+grit*.31);r=.57;metallic=.248;}
  if(k==16.){
   // Fractured calcite has rough grains under the honed pale rind.
   float q=micro.b+.46*grit-.54;
   albedo=mix(vec3(.551,.438,.298),vec3(.94,.881,.784),sat(.74+q*1.72+modulate*.88));
   albedo*=1.-.49*voids-.093*sat((.51-grain.g)*8.);
   h=stone.r*.00096+grit*.00039-voids*.00081;
-  r=.662+.252*grit;
+  r=.619+.231*grit;
+  crystalLight=.069*(.469+micro.b);
  }
  if(k==17.){
   // Gold leaf set over a dark bole.  The pinholes thin out on a
@@ -447,6 +576,31 @@ void main(){
   c+=sunColor*(pow(sat(dot(uSun,R)),178.)*6.+pow(sat(dot(uSun,R)),8.)*.48);
   gl_FragColor=vec4(display(c),1.);return;
  }
+ if(metal&&dist<4.85&&k!=11.&&k!=17.&&k!=67.&&k!=68.){
+   float interest=1.-smoothstep(1.6,4.85,dist);
+   bool turned=vStyle.w>0.&&k!=21.;
+   float coordinate=turned?vStyle.w:dot(uv,vec2(.284,.916));
+   #ifdef LAPIS
+   if(k==2.)coordinate=uv.y+.000014*sin(uv.x*247.);
+   #endif
+   float phase=coordinate*(turned?13313.7:20704.4);
+   vec2 swarf=vec2(dot(uv,vec2(-.926,.377)),coordinate);
+   vec3 scratches=texture2D(uGrit,swarf*vec2(1.74,29.114)).rgb;
+   float feed=(1.-smoothstep(.51,3.16,fwidth(phase)))*cos(phase+.199*stone.g);
+   float crest=(1.-smoothstep(.44,3.37,fwidth(.182*phase)))*cos(.182*phase+1.15*stone.r);
+   float cuts=.53*feed+.297*crest+.82*(scratches.b-.49);
+   float seat=1.-smoothstep(.69,.979,vStyle.z);
+   float tarnish=smoothstep(.412,.832,.629*grain.b+.316*stone.b+.221*micro.g);
+   float bloom=interest*sat(.094+seat*.83+(k==6.?.097:0.))*tarnish;
+   albedo=mix(albedo*(1.+.066*cuts*interest),vec3(.036,.127,.097)*(.83+.49*scratches.g),bloom);
+   metallic*=1.-.683*bloom;
+   r+=.287*bloom+interest*(.064*cuts+.071*(scratches.g-.486));
+   h+=interest*(.000008*cuts+.000027*bloom);
+   vec3 line=dFdx(vP)*dFdy(coordinate)-dFdy(vP)*dFdx(coordinate);
+   grainAxis=line/max(1.e-12,length(line));
+   brushed=interest*(1.-bloom)*smoothstep(.0,.29,length(grainAxis));
+ }
+ r=clamp(r,.105,.94);
  vec3 n=relief(N,vP,h*(1.-smoothstep(6.,28.,dist)));
  #ifdef WING
  // A single local light field for these split solids. The soft blue
@@ -467,7 +621,10 @@ void main(){
  env+=vec3(.645,.412,.233)*(.167+.6*inside)*(1.-smoothstep(.03,.071,abs(r0.y+.213)));
  vec3 fr=mix(vec3(.061),albedo,brass);
  fr+=(1.-fr)*pow(1.-face,5.);
+ if(uProbe.w>.01)env=mix(env,reflected(vP,reflect(v,n),r),.523);
  vec3 raw=albedo*illum*(metal?.741:1.09)+fr*env*(.789+.279*inside);
+ float hingeGlow=smoothstep(.036,1.553,uHinge);
+ raw+=hingeGlow*vec3(1.,.712,.391)*(.056*albedo+.141*fr)*(.47+.53*inside);
  float contact=(.69+.31*smoothstep(0.,.183,.921-abs(cp.x)))*(.72+.28*smoothstep(0.,.225,min(cp.y,2.68-cp.y)));
  gl_FragColor=vec4(display(raw*contact),1.);return;
  #endif
@@ -475,9 +632,24 @@ void main(){
  float mu=sat(dot(n,-v)),ns=sat(dot(n,uSun));
  float occ=vStyle.z;
  float shade=ns>.0?sunShadow(vP,N):0.;
- vec3 indirect=ambient(vP,n);
+ float flux=(uWorld==3.?1.:sunshine(vP));
+ shade*=flux;
+ vec3 indirect=ambient(vP,n)*(.788+.223*flux);
+ float transmitted=0.;
  // Fine contact and bounce immediately above the water line.
  if(uWorld==0.){
+  // Source and aperture are in different local coordinate systems.
+  // The projected slit closes at the tips, not at the door jambs.
+  if(uHinge>.03&&vP.x>1.08){
+    transmitted=cabinetLux(vP);
+    float broad=sin(min(uHinge,1.570796));
+    vec3 aim=vec3(9.52,.021,1.78);
+    vec3 rel=vP-aim;
+    float bounced=broad*broad*max(0.,dot(n,-normalize(rel+vec3(.01,.01,.01))));
+    float vault=exp(-.00331*dot(rel,rel));
+    float arch=(.32+.68*max(0.,-n.y))*smoothstep(2.1,8.76,vP.y);
+    indirect+=vec3(1.,.674,.317)*bounced*(.222*exp(-.0126*dot(rel,rel))+.105*vault*arch);
+  }
   float nearPool=(1.-smoothstep(3.39,4.46,abs(vP.x)))*(1.-smoothstep(5.02,6.09,abs(vP.z)));
   float x=dot(vP,vec3(1.1,.39,-.57)),z=dot(vP,vec3(.45,.59,1.11));
   float wave=sin(x*9.+sin(z*8.+uTime*.6073745797)+uTime*.4921828491)+sin(z*7.5+sin(x*11.-uTime*.3665191429));
@@ -499,12 +671,14 @@ void main(){
   if(uHasMirror>.5&&abs(vP.y)<.018&&n.y>.979){
    vec4 q=uMirrorVP*vec4(vP,1.);
    vec2 s=q.xy/q.w*.5+.5;
-   vec3 m=textureLod(uMirror,s+n.xz*.055,2.3+r*3.).rgb;
-   env=m*m*(.38+.93*m*m);
+   vec2 st=s+n.xz*.043;
+   float trim=smoothstep(.002,.029,min(min(st.x,st.y),min(1.-st.x,1.-st.y)));
+   vec3 m=silverAt(st,.36+r*4.23);
+   env=mix(env,m*m*(.463+1.21*m*m),trim);
   }
   vec3 f=mix(vec3(spec),albedo,metallic);
   f+= (1.-f)*pow(1.-mu,5.);
-  color+=env*f*(1.-r*.54)*(metal?1.14:.65);
+  color+=env*f*(1.-r*.54)*(metal?1.22:.813);
  }
  if(k==17.){
   // Long bright clerestory and its pale floor return in the convex metal.
@@ -516,10 +690,30 @@ void main(){
  vec3 hn=normalize(uSun-v);
  float ndh=sat(dot(hn,n)),alpha=max(.023,r*r);
  float lobe=sq(alpha)/(3.14159*sq(1.+(sq(alpha)-1.)*ndh*ndh));
+ if(brushed>.01){
+   vec3 bitangent=normalize(cross(n,grainAxis));
+   float a=alpha*.672,b=alpha*1.826;
+   float l=sq(dot(hn,grainAxis)/a)+sq(dot(hn,bitangent)/b)+ndh*ndh;
+   lobe=mix(lobe,1./max(.00001,PI*a*b*l*l),brushed*.81);
+ }
+ if(crystalLight>.00001){
+   float transmission=pow(sat(dot(-v,uSun)),3.)*.61+.183+.28*max(0.,-dot(n,uSun));
+   color+=vec3(.916,.866,.756)*crystalLight*(transmission+.277*shade);
+ }
  vec3 f0=mix(vec3(spec),albedo,metallic);
  float geometry=1./(4.*max(.073,mix(mu,1.,alpha*.5))*max(.076,mix(ns,1.,alpha*.5)));
  vec3 direct=albedo*(1.-metallic)*ns+f0*min(13.,lobe*geometry*ns);
  color+=direct*sunColor*shade*2.33;
+ if(transmitted>.001){
+   vec3 source=vec3(12.19-uLantern.z,uLantern.y,2.1+uLantern.x);
+   vec3 l=normalize(source-vP);
+   float cosi=sat(dot(n,l));
+   float NdotH=sat(dot(n,normalize(l-v)));
+   float g=cosi*sq(alpha)/max(.0001,PI*sq(1.+(sq(alpha)-1.)*NdotH*NdotH));
+   vec3 diffuse=albedo*cosi*mix(1.,.358,metallic);
+   vec3 specular=f0*min(6.,g*1.06);
+   color+=vec3(1.,.758,.414)*transmitted*(diffuse*2.71+specular)*flux;
+ }
  if(uLamp>.5){
   float d=length(vP-uTarget);
   if(d<1.14){
@@ -535,7 +729,13 @@ void main(){
   }
  }
  float bd=length(vP-uBall);
+ #ifndef LAPIS
  occ*=1.-.62*(1.-smoothstep(.069,.299,bd));
+ #else
+ // Contact occlusion darkens the support rather than the entire
+ // moving body. Leave a narrow warmer return from the ball's seat.
+ occ*=.818;
+ #endif
  if(uWorld==2.&&vP.y<1.04){
   vec3 q=(uGnomonVP*vec4(vP,1.)).xyz*.5+.5;
   if(all(lessThan(abs(q.xy-.5),vec2(.5)))){
@@ -545,6 +745,26 @@ void main(){
    color=(color+albedo*window*.69)*(.092+.908*a/9.);
   }
  }
+ if(uWorld==0.&&uShore.z>.001&&vP.y<.571){
+  vec2 over=max(vec2(0.),abs(vP.xz)-vec2(3.354,5.069));
+  float d=length(over);
+  if(d<.72&&uShore.y>-.107){
+   vec2 pattern=texture2D(uStrata,vP.xz*1.079).gb;
+   float peak=max(0.,uShore.y+.095);
+   float rim=d-peak*(.813+.31*(pattern.x-.44))-.069*pattern.y;
+   float wick=1.-smoothstep(-.02,.065,rim);
+   float falloff=1.-smoothstep(uShore.y-.035,uShore.y+.083,vP.y);
+   float wet=sat(wick*falloff*uShore.z*(.73+.39*pattern.x));
+   float sheen=wet*sat(.78+uShore.x+.212*pattern.y)*(.12+.67*pow(1.-mu,3.));
+   vec3 returnLight=reflected(vP,R,.129);
+   // On a newly uncovered slab a thin water film lingers in the
+   // interlocking joints. It is lost sooner than the capillary stain.
+   float seam=texture2D(uGrit,vP.xz*.813).g;
+   float film=smoothstep(.376,.95,wet+seam*.24);
+   color=color*(1.-wet*(.402+.063*pattern.y))+returnLight*sheen*(.09+.82*film);
+   color+=vec3(.088,.081,.053)*exp(-abs(rim)*104.)*falloff*uShore.z;
+  }
+ }
  color*=occ;
  color+=emission;
  gl_FragColor=vec4(display(atmosphere(color,v,dist)),1.);
@@ -552,21 +772,13 @@ void main(){
 `;
 // Height and slope share the same radial packets. Height is evaluated
 // on real triangles; the higher-frequency normal is evaluated per pixel.
-export const waterVertex = /* glsl */ `
-uniform vec4 uDrop[4];
+export const waterVertex =
+  surfaceWave +
+  /* glsl */ `
 varying vec3 vP,vN;
 void main(){
  vec3 p=(modelMatrix*vec4(position,1.)).xyz;
- float delta=0.;
- for(int i=0;i<4;i++){
-  vec4 w=uDrop[i];float age=w.z;
-  if(age<0.||age>8.)continue;
-  float r=length(p.xz-w.xy)+.0001,x=r-1.24*age;
-  float a=exp(-age*.38)*smoothstep(0.,.033,age)*(1.-smoothstep(6.,8.,age));
-  float m=(x+.112)/(.15+age*.084),n=(x+.43)/(.18+age*.092);
-  delta+=w.w*a*.082*(exp(-m*m)*cos(x*32.-age*3.8)/32.
-    +.51*exp(-n*n)*cos(x*43.+.7)/43.)/(.82+r*.62);
- }
+ float delta=swell(p.xz).z;
  vec2 edge=vec2(3.352,5.064)-abs(p.xz);
  p.y+=delta+.0027*exp(-max(0.,min(edge.x,edge.y))*92.);
  vP=p;vN=vec3(0.,1.,0.);
@@ -597,8 +809,8 @@ void main(){
  vec4 q=uMirrorVP*vec4(vP,1.);
  vec2 uv=q.xy/q.w*.5+.5;
  vec2 off=g*min(.59,.26+1./(d+.01));
- vec3 mirrored=texture2D(uMirror,clamp(uv+off,vec2(.002),vec2(.998))).rgb;
- float shadow=sunShadow(vP,N);
+ vec3 mirrored=wetSilver(clamp(uv+off,vec2(.002),vec2(.998)));
+ float shadow=sunShadow(vP,N)*sunshine(vP);
  // Refract through the moving surface, then intersect the same four
  // submerged treads and wall returns as in the model. The near and far
  // lips separate as a visitor lowers the eye.
@@ -646,7 +858,7 @@ void main(){
   vec3 ray=refract(v,N,.7502),d=vP-uBall;
   float b=dot(ray,d),h=b*b-dot(d,d)+.013225;
   bottom*=1.-.73*exp(-dot(floorUV-uBall.xz,floorUV-uBall.xz)*53.);
-  if(h>0.&&b<0.){
+  if(h>0.&&b<0.&&(-b-sqrt(h))<=travel+.0015){
    float t=-b-sqrt(h);
    if(t>=0.){
     vec3 normal=normalize(d+t*ray),q=uBallInv*normal;
@@ -656,9 +868,23 @@ void main(){
     float r=length(vec2(q.y,ax));
     brass=mix(brass,vec3(.031,.061,.07),1.-smoothstep(.113,.167,r));
     brass=mix(brass,abs(az)<.43?vec3(.812,.834,.713):vec3(.04,.292,.321),1.-smoothstep(.056,.084,r));
-    float glint=pow(sat(dot(normal,normalize(uSun-ray))),49.);
-    vec3 col=brass*(.129+sat(dot(normal,uSun))*.986+max(.0,normal.y)*.195)+glint*sunColor*2.4;
-    bottom=mix(col,vec3(.015,.107,.119),1.-exp(-t*.516));
+    // Follow a second, reflected ray through the interface. The lower
+    // hemisphere returns the dark pool bed; shallow rays have total
+    // internal reflection rather than a painted gold diffuse lobe.
+    vec3 bounce=reflect(ray,normal);
+    float exitCone=smoothstep(.644,.69,bounce.y);
+    vec3 exitRay=refract(bounce,vec3(0.,-1.,0.),1.333);
+    vec3 surface=vec3(.017,.076,.084)+.079*max(.0,bounce.y);
+    if(exitCone>.001&&dot(exitRay,exitRay)>.1)
+      surface=mix(surface,reflected(uBall,normalize(exitRay),.217)*.914,exitCone);
+    float glint=pow(sat(dot(normal,normalize(uSun-ray))),107.);
+    float phase=asin(clamp(q.y,-.9999,.9999))*489.;
+    float milling=.924+.076*sin(phase)*(1.-smoothstep(.63,3.42,fwidth(phase)));
+    float sea=pow(1.-sat(dot(-ray,normal)),4.);
+    vec3 col=brass*(.157+.236*sat(dot(normal,uSun))+.071*normal.y)*milling;
+    col+=surface*mix(brass,vec3(.982),.09+.68*sea)*1.28;
+    col+=glint*sunColor*1.61+brass*(.021+.17*vein);
+    bottom=mix(col,vec3(.012,.092,.097),1.-exp(-t*.714));
    }
   }
  }
@@ -718,14 +944,16 @@ void main(){
 export const skyFrag =
   /* glsl */ `
 varying vec3 dir;
-uniform sampler2D uCirrus;
 ` +
   common +
   /* glsl */ `
 void main(){
  vec3 ray=normalize(dir);
  vec2 skyUv=vec2(.5+atan(ray.x,-ray.z)*.159154943,.5+asin(clamp(ray.y,-1.,1.))*.318309886);
- vec3 dome=texture2D(uCirrus,skyUv).rgb;
+ vec3 dome=texture2D(uCirrus,skyUv+vec2(uTime/600.,0.)).rgb;
+ vec2 cloudHit=cameraPosition.xz+ray.xz*((43.-cameraPosition.y)/max(.09,ray.y));
+ float vapor=cloudAt(cloudHit)*smoothstep(-.06,.23,ray.y);
+ dome=mix(dome,vec3(.938,.933,.89),.49*vapor);
  if(uWorld==6.){
   vec3 blue=mix(vec3(.873,.79,.642),vec3(.319,.612,.762),smoothstep(.019,.82,ray.y));
   float cloud=smoothstep(.44,.93,dome.r)*.51;

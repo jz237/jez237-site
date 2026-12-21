@@ -1,5 +1,6 @@
-import { V, Q, Y, X, Z, PI, TAU, mod, cos, sin, seed, mix, smooth, clamp, pin, drip, cab } from './math.js';
+import { V, Q, Y, X, Z, PI, cos, sin, seed, mix, smooth, clamp, cab } from './math.js';
 import { score, stems, library, trim, motif } from './score.js';
+import { EchoField, taps } from './acoustics.js';
 import { rolling } from './experiments.js';
 import { binary } from './assets.js';
 
@@ -30,12 +31,9 @@ function impulse(ctx, seconds, room) {
       tail = 0.63 * tail + (rng() - 0.5) * 0.71;
       a[i] = tail * Math.min(1, t * 21) * Math.exp((-7.8 * t) / seconds);
     }
-    // Early reflections of the short and long stone spans.
-    for (let j = 0; j < 9; j++) {
-      const ms = (room ? 26 : 11) + (room ? 27 : 9) * j + 3 * rng();
-      const i = Math.floor(sr * ms * 0.001);
-      a[i] += (1 - 2 * (j % 2)) * 3.2 * Math.exp(-j * 0.215);
-    }
+    // Keep only the late diffuse tail. Geometric early arrivals are
+    // routed independently through the measured delay taps below.
+    for (let i = 0; i < sr * 0.063; i++) a[i] *= smooth(0.014, 0.063, i / sr);
   }
   return b;
 }
@@ -147,7 +145,15 @@ export function heard(rooms, gates, pose, sound) {
         let p = origin.clone();
         for (let i = route.length - 1; i >= 0; i--) p = route[i].out.point(p);
         const open = route.every((x) => x.open);
-        return { p: p.lerp(route[0].center, 0.39), passes: route.length, amount: open ? 0.71 : 0.34, open };
+        const panel = route.some((x) => x.id === 'cabinet' || x.id === 'keyhole');
+        const width = panel ? smooth(0.024, 1.489, rooms.C.u?.uHinge?.value ?? (open ? 1.59 : 0)) : 1;
+        return {
+          p: p.lerp(route[0].center, 0.39),
+          passes: route.length,
+          amount: panel ? 0.143 + 0.633 * width : open ? 0.71 : 0.34,
+          open,
+          transmission: panel ? width : undefined,
+        };
       }
       if (route.length < 3) {
         seen.add(id);
@@ -201,6 +207,7 @@ export class Soundstage {
     this.voices = 0;
     this.state = 'off';
     this.offset = 0;
+    this.field = new EchoField();
     this.lastT = -1;
     this.nextFree = 0;
     this.freeIndex = 0;
@@ -226,12 +233,13 @@ export class Soundstage {
     }
     this.ready = true;
   }
-  init() {
+  init(context) {
     if (this.ctx) {
       this.ctx.resume().catch(() => {});
       return;
     }
-    const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
+    // Tests can render this exact graph to PCM without using desktop output.
+    const c = (this.ctx = context || new AudioContext({ latencyHint: 'interactive' }));
     const master = (this.master = gain(c, 0)),
       compress = c.createDynamicsCompressor();
     compress.threshold.value = -8;
@@ -261,10 +269,19 @@ export class Soundstage {
     this.musicLong = reverb(c, this.musicBus, 5.73, 1);
     this.airBus = gain(c, 0);
     this.airBus.connect(this.line);
+    // Distant air through the cabinet retains a position in the current
+    // room. It is almost inaudible behind the closed slabs.
+    this.leak = gain(c, 0);
+    this.aperture = c.createBiquadFilter();
+    this.aperture.type = 'lowpass';
+    this.aperture.Q.value = 0.422;
+    this.leakPan = c.createPanner();
+    this.leakPan.refDistance = 2.81;
+    this.airBus.connect(this.aperture).connect(this.leak).connect(this.leakPan).connect(this.long);
     this.lastAir = 0;
     this.nextAir = c.currentTime;
     this.volumeTo(this.volume);
-    c.resume().catch(() => {});
+    if (!c.startRendering) c.resume().catch(() => {});
   }
   volumeTo(n) {
     this.volume = n;
@@ -319,7 +336,16 @@ export class Soundstage {
       panner.refDistance = 2.36;
       panner.rolloffFactor = 0.447;
       filter.type = 'lowpass';
-      filter.frequency.value = event.filter || (!loc.open ? 918 : loc.passes ? 4240 : 16400);
+      const damp = clamp(event.damp || 0);
+      const base =
+        loc.transmission == null
+          ? !loc.open
+            ? 918
+            : loc.passes
+              ? 4240
+              : 16400
+          : 586 + 8131 * loc.transmission;
+      filter.frequency.value = event.filter || base * (1 - 0.686 * damp);
       filter.Q.value = 0.39;
       input.gain.value = loc.amount;
       const place = (p, when) => {
@@ -329,6 +355,15 @@ export class Soundstage {
       };
       place(loc.p, c.currentTime);
       if (event.follow === 'ball') input.follow = panner;
+      if (!event.music && !event.bed && loc.passes < 3 && this.rooms[this.pose.room]?.scene) {
+        const moving = event.follow === 'ball' && event.name === 'roll';
+        const paths = this.field.solve(this.rooms[this.pose.room], this.pose, loc, event, c.currentTime);
+        // Use the filtered mono source before direct-path panning. The
+        // virtual source has its own arrival angle and wall absorption.
+        const aim = taps(c, filter, this.dry, paths, moving);
+        if (moving) input.returnPath = { aim, next: c.currentTime + 0.204, filter };
+        this.onEcho?.(this.field.state());
+      }
       this.onSpatial?.({
         name: event.name,
         passes: loc.passes,
@@ -347,10 +382,18 @@ export class Soundstage {
     source.connect(out);
     if (!event.bed) {
       const inNave = event.cat || event.room === 'N' || this.pose.room === 'N';
-      const relay = gain(c, event.wet ?? (event.music ? 0.263 : inNave ? 0.49 : 0.284));
+      const size = event.wet ?? (event.music ? 0.263 : inNave ? 0.49 : 0.284);
+      const relay = gain(c, size * (1 - 0.19 * (event.damp || 0)));
       source
         .connect(relay)
         .connect(event.music ? (inNave ? this.musicLong : this.musicShort) : inNave ? this.long : this.short);
+      // The long volume is heard before it can be seen. Its send depends
+      // on the true hinge gap rather than an open/closed switch.
+      if (!event.music && !inNave && this.pose.room === 'C') {
+        const d = (event.p || this.pose.p).distanceTo(cab);
+        const coupling = (1 - smooth(1.38, 9.27, d)) * smooth(0.02, 1.53, this.rooms.C.u.uHinge.value);
+        if (coupling > 0.001) source.connect(gain(c, coupling * 0.371)).connect(this.long);
+      }
     }
     return input;
   }
@@ -450,7 +493,30 @@ export class Soundstage {
       const drift = (rate - 1) * 0.27 + 1;
       if (event.name === 'strike') modes(this, input, scope, at + 0.013, event.gain, bell, drift);
       if (event.name === 'pivot') modes(this, input, scope, at + 0.014, event.gain, pivotModes, drift);
-      if (event.name === 'heel') modes(this, input, scope, at + 0.004, event.gain, stoneModes, drift);
+      if (event.name === 'heel') {
+        const damp = event.damp || 0;
+        modes(this, input, scope, at + 0.004, event.gain * (1 - 0.37 * damp), stoneModes, drift - 0.077 * damp);
+        if (damp > 0.035) {
+          // Two brief releases of a water film at the ball of the foot.
+          // A fast downward bubble chirp, not a repeated splash sample.
+          for (const [t, f] of [
+            [0.083, 913],
+            [0.121, 1386],
+          ]) {
+            const osc = c.createOscillator(),
+              env = gain(c, 0),
+              when = at + t;
+            osc.frequency.setValueAtTime(f * rate, when);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.361, when + 0.069);
+            env.gain.setValueAtTime(0.00001, when);
+            env.gain.linearRampToValueAtTime(0.073 * event.gain * damp, when + 0.0038);
+            env.gain.exponentialRampToValueAtTime(0.00001, when + 0.063);
+            this.register(osc, env, input, scope);
+            osc.start(when);
+            osc.stop(when + 0.078);
+          }
+        }
+      }
     }
     let a = Math.min(
       duration * 0.23,
@@ -476,6 +542,7 @@ export class Soundstage {
     }
     const entry = this.register(src, v, input, scope);
     entry.panner = input.follow;
+    entry.echo = input.returnPath;
     entry.name = event.name;
     entry.time = event.t;
     src.start(at, start);
@@ -505,7 +572,7 @@ export class Soundstage {
       now = c.currentTime,
       b = this.bank.roll;
     if (!b) return;
-    const live = ball && !ball.wet && !ball.rests && this.state === 'free' && ball.contact;
+    const live = ball && !ball.freeze && !ball.wet && !ball.rests && this.state === 'free' && ball.contact;
     let sound = this.carrier;
     if (!live) {
       if (sound && (!ball || ball.wet || ball.rests || now - sound.last > 0.11 || this.state !== 'free')) {
@@ -539,22 +606,33 @@ export class Soundstage {
       }
       src.buffer = this.rollCycle;
       src.loop = true;
-      const input = this.bus(
-        { name: 'roll', room: ball.room, p: ball.p, follow: 'ball' },
-        'interaction',
-        now
-      );
+      const input = this.bus({ name: 'roll', room: ball.room, p: ball.p, follow: 'ball' }, 'interaction', now);
       sound = this.carrier = this.register(src, level, input, 'interaction');
       sound.pan = input.follow;
+      sound.echo = input.returnPath;
       src.start(now, 0.394);
     }
     if (!sound) return;
     const loc = heard(this.rooms, this.gates, this.pose, ball);
+    this.moveEcho(sound, loc, ball, now);
     const pan = sound.pan;
     for (const k of ['X', 'Y', 'Z']) pan['position' + k].setTargetAtTime(loc.p[k.toLowerCase()], now, 0.017);
     sound.level.gain.setTargetAtTime(Math.min(0.513, speed * 0.221) * loc.amount, now, 0.065);
     sound.src.playbackRate.setTargetAtTime(0.59 + 0.71 * clamp(speed * 0.32), now, 0.047);
     sound.last = now;
+  }
+  moveEcho(v, loc, ball, now) {
+    const e = v.echo;
+    if (!e || e.next > now) return;
+    e.next = now + 0.216;
+    const r = this.rooms[this.pose.room];
+    const paths = this.field.solve(r, this.pose, loc, { name: 'roll', damp: (ball.damp || 0) * 0.473 }, now);
+    e.aim(paths, now);
+    e.filter.frequency.setTargetAtTime(
+      (loc.passes ? 5490 : 14900) * (1 - 0.397 * (ball.damp || 0)),
+      now,
+      0.044
+    );
   }
   listen(pose) {
     const c = this.ctx,
@@ -606,6 +684,17 @@ export class Soundstage {
           : 1 - smooth(582.5, 595, t) + smooth(598.6, 600, t) * 0.094
         : 1;
     this.airBus.gain.setTargetAtTime((this.pose.room === 'N' ? 0.37 : 0.255) * amount, now, 0.13);
+    if (now >= (this.nextLeak ?? 0)) {
+      this.nextLeak = now + 0.091;
+      const g =
+        this.pose.room === 'C' ? this.gates.cabinet : this.pose.room === 'N' ? this.gates.keyhole : null;
+      const mix = g ? smooth(0, 1.54, this.rooms.C.u.uHinge.value) : 0;
+      this.aperture.frequency.setTargetAtTime(394 + mix * 5750, now, 0.116);
+      this.leak.gain.setTargetAtTime(g ? 0.012 + 0.537 * mix : 0, now, 0.137);
+      if (g)
+        for (const k of ['X', 'Y', 'Z'])
+          this.leakPan['position' + k].setTargetAtTime(g.center[k.toLowerCase()], now, 0.08);
+    }
   }
   cue(e) {
     const a = { ...e };
@@ -633,7 +722,9 @@ export class Soundstage {
     if (!ball) return;
     for (const v of this.active)
       if (v.panner) {
-        const p = heard(this.rooms, this.gates, this.pose, ball).p;
+        const loc = heard(this.rooms, this.gates, this.pose, ball);
+        const p = loc.p;
+        this.moveEcho(v, loc, ball, c.currentTime);
         const pan = v.panner;
         pan.positionX.setTargetAtTime(p.x, c.currentTime, 0.014);
         pan.positionY.setTargetAtTime(p.y, c.currentTime, 0.014);
@@ -660,12 +751,7 @@ export class Soundstage {
     this.listen(pose);
     const changed = this.state !== mode;
     if (changed) {
-      ramp(
-        this.line.gain,
-        mode === 'paused' || mode === 'off' ? 0 : 1,
-        now,
-        mode === 'paused' ? 0.036 : 0.123
-      );
+      ramp(this.line.gain, mode === 'paused' || mode === 'off' ? 0 : 1, now, mode === 'paused' ? 0.036 : 0.123);
       ramp(this.filmBus.gain, mode === 'film' ? 1 : 0, now, 0.61);
       ramp(this.liveBus.gain, mode === 'free' ? 1 : 0, now, 0.82);
       if (mode !== 'film') this.stop('film', mode === 'free' ? 0.91 : 0.052);
@@ -674,6 +760,7 @@ export class Soundstage {
       if (mode === 'free') this.nextFree = now;
     }
     if (mode === 'paused' || mode === 'off') return;
+    if (!this.muted && this.rooms[pose.room]?.scene) this.field.measure(this.rooms[pose.room], pose.p, now);
     this.air(t);
     if (mode === 'film') {
       const wrapped = t < this.lastT - 500;
@@ -733,6 +820,7 @@ export class Soundstage {
       music: this.music,
       rms: this.meter(),
       active: this.active.size,
+      echoes: this.field.state(),
     };
   }
 }

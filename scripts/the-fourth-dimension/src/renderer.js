@@ -1,16 +1,9 @@
 import * as T from 'three';
-import { V, X, Y, Z, Q, H, PI, TAU, at, frame, clamp, pos, mix, drip, poolY, arc, smooth } from './math.js';
+import { V, Y, H, PI, at, frame, clamp, drip, poolY, smooth } from './math.js';
 import { through, windowBounds } from './gates.js';
-import {
-  vertex,
-  stone,
-  water,
-  waterVertex,
-  portalVertex,
-  portalFrag,
-  skyVertex,
-  skyFrag,
-} from './shaders.js';
+import { vertex, stone, water, waterVertex, portalVertex, portalFrag, skyVertex, skyFrag } from './shaders.js';
+import { silver } from './silver.js';
+import { Speculum, limits } from './speculum.js';
 import { Post } from './post.js';
 import { depthPass } from './slices.js';
 const noop = new T.Vector4(0, 0, 0, 1);
@@ -38,8 +31,15 @@ export class Room {
     };
     this.sun = V(...(sun[id] || [0.22, 1, 0.1])).normalize();
     this.u = {};
+    const [lo, hi] = limits(id);
     const values = {
       uDoor: 0,
+      uHinge: 0,
+      uLantern: V(0.863, 6.822, -8.838),
+      uPixels: 1,
+      uDensity: 1,
+      uShore: V(poolY, poolY, 0),
+      uMoistTime: 0,
       uGnomon: assets.dummyDepth,
       uGnomonVP: new T.Matrix4(),
       uBaked: 0,
@@ -63,8 +63,14 @@ export class Room {
       uDust: id === 'N' ? 0.0043 : 0.0027,
       uMirror: assets.dummy,
       uMirrorVP: new T.Matrix4(),
+      uMirrorUV: vec4(1, 1, 0, 0),
+      uMirrorFill: new T.Vector2(1, 1),
       uHasMirror: 0,
       uEnv: null,
+      uLive: null,
+      uProbe: vec4(0, 0, 0, 0),
+      uBoxLo: lo,
+      uBoxHi: hi,
       uHasEnv: 0,
       uLens: null,
       uSunDepth: assets.dummyDepth,
@@ -146,7 +152,14 @@ export class Room {
       new T.ShaderMaterial({
         vertexShader: waterVertex,
         fragmentShader: water,
-        uniforms: this.u,
+        uniforms: {
+          ...this.u,
+          uMirror: { value: this.u.uMirror.value },
+          uHasMirror: { value: 0 },
+          uMirrorVP: { value: new T.Matrix4() },
+          uMirrorUV: { value: vec4(1, 1, 0, 0) },
+          uMirrorFill: { value: new T.Vector2(1, 1) },
+        },
         side: T.DoubleSide,
       })
     ));
@@ -191,6 +204,11 @@ export class Gallery {
     this.options = { level: 2, grade: true, beams: true, bloom: true, dof: false, focus: 4, lamp: false };
     this.size = { w: 1, h: 1 };
     this.pass = 0;
+    this.speculum = new Speculum(this);
+    this.paving = [-1, 1].map((sign) => ({
+      corners: [V(-4, 0, 5.67 * sign), V(4, 0, 5.67 * sign), V(4, 0, 15.45 * sign), V(-4, 0, 15.45 * sign)],
+    }));
+    this.paving.push({ corners: [V(6.34, 0, 1.32), V(12.09, 0, 1.32), V(12.09, 0, 2.84), V(6.34, 0, 2.84)] });
   }
   async prepareOptics() {
     await this.gl.compileAsync(this.rooms.E.scene, this.cam);
@@ -202,6 +220,7 @@ export class Gallery {
       // Portals share a high-water pool while the film is running. A
       // resolution or orientation change *must* give that storage back.
       this.rooms.E.prism?.free();
+      this.speculum.free();
       for (const t of [...this.targets, ...this.mirrors]) t?.dispose();
       this.targets.length = this.mirrors.length = 0;
       this.bridge.resize(1, 1);
@@ -313,7 +332,7 @@ export class Gallery {
     } else if (t.width < W || t.height < H) {
       t.setSize(Math.max(t.width, W), Math.max(t.height, H));
     }
-    if (!mirror) {
+    {
       t.usedW = Math.max(32, Math.ceil(w));
       t.usedH = Math.max(32, Math.ceil(h));
       t.viewport.set(0, 0, t.usedW, t.usedH);
@@ -330,6 +349,7 @@ export class Gallery {
       this.post.hd,
       this.post.low,
       ...this.post.temporal.targets,
+      ...this.post.readings,
       this.bridge.hd,
       this.bridge.low,
       this.bridgeColor,
@@ -338,7 +358,7 @@ export class Gallery {
       ...this.targets,
     ];
     for (const r of Object.values(this.rooms)) list.push(r.shadow, r.env, r.lens);
-    list.push(this.instrumentShadow);
+    list.push(this.instrumentShadow, this.speculum.target);
     return list.filter(Boolean);
   }
   contextLost() {
@@ -346,16 +366,23 @@ export class Gallery {
     // its dispose listeners *before* Three installs the new context.
     // Otherwise a later resize deletes handles belonging to the old one.
     this.rooms.E.prism?.free();
+    this.speculum.free();
     for (const target of this.allocations()) target.dispose();
     this.post.temporal.forget();
+    this.post.meterReset = true;
     this.bridge.temporal.forget();
     this.targets.length = this.mirrors.length = 0;
     for (const r of Object.values(this.rooms)) {
       r.env = r.lens = null;
       r.u.uHasEnv.value = 0;
-      r.u.uEnv.value = r.u.uLens.value = null;
-      r.u.uHasMirror.value = 0;
-      r.u.uMirror.value = this.assets.dummy;
+      r.u.uEnv.value = r.u.uLens.value = r.u.uLive.value = null;
+      // The pools own independent reflected eyes. Their previous
+      // textures must not be sampled during the room-probe rebuild.
+      for (const u of [r.u, r.lake?.material.uniforms, r.upper?.material.uniforms]) {
+        if (!u) continue;
+        u.uHasMirror.value = 0;
+        u.uMirror.value = this.assets.dummy;
+      }
     }
   }
   contextReady() {
@@ -478,12 +505,13 @@ export class Gallery {
       );
     }
     let mirror = null,
+      pavement = null,
       ceiling = null;
     // A second reflected eye, not a texture scrolling on the water.
     const mirrorPass =
       !reflect &&
       cam.position.y > r.flat + 0.01 &&
-      ((level === 0 && (r.id === 'C' || (quality >= 2 && r.id === 'O'))) ||
+      ((level === 0 && (r.id === 'C' || (quality >= 2 && ['O', 'E', 'G', 'N'].includes(r.id)))) ||
         (r.id === 'C' &&
           level === 1 &&
           w * h > (quality === 3 ? 58000 : 178000) &&
@@ -498,55 +526,49 @@ export class Gallery {
       cam.position.y > 0.036 &&
       active.some(({ g, texture }) => !!texture && g.up.y > 0.999999 && g.base.y >= 0 && this.filled(cam, g));
     if (mirrorPass && !noFloor) {
-      const y = r.flat,
-        eye = cam.position.clone();
-      eye.y = 2 * y - eye.y;
-      const f = cam.getWorldDirection(V());
-      f.y *= -1;
-      const up = Y.clone().applyQuaternion(cam.quaternion);
-      up.y *= -1;
-      const c = new T.PerspectiveCamera();
-      c.position.copy(eye);
-      c.up.copy(up);
-      c.lookAt(eye.clone().add(f));
-      c.near = cam.near;
-      c.far = cam.far;
-      c.aspect = cam.aspect;
-      c.projectionMatrix.copy(cam.projectionMatrix);
-      // A lookAt-reflected basis flips x; crop offsets flip with it.
-      c.projectionMatrix.elements[8] *= -1;
-      c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-      c.updateMatrixWorld();
-      const fscale = level === 0 ? [0.34, 0.46, 0.65, 0.9][quality] : 0.48;
-      mirror = this.target(w * fscale, h * fscale, true);
-      this.frame(r, c, mirror, level, null, true, noop, vec4(0, 1, 0, -y - 0.001), sheet);
-      u.uMirrorVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+      const lake = r.lake?.material.uniforms;
+      const fscale =
+        level === 0
+          ? r.id === 'C' || r.id === 'O'
+            ? [0.34, 0.46, 0.65, 0.9][quality]
+            : quality === 3
+              ? 0.54
+              : 0.392
+          : 0.48;
+      mirror = silver(this, r, cam, r.flat, level, sheet, w, h, fscale, lake || u, !!lake && quality >= 2);
+      // Court stone and water are separate planes. At low tide the
+      // reflected eye for the pool is 23 cm too low for the marble.
+      if (
+        lake &&
+        quality >= 2 &&
+        !level &&
+        cam.position.y > 0.028 &&
+        cam.position.y < 6.21 &&
+        this.paving.some((p) => windowBounds(p, vp, w, h)) &&
+        this.options.paving !== false
+      ) {
+        pavement = silver(this, r, cam, 0, 0, sheet, w, h, quality === 3 ? 0.486 : 0.382, u, false, 1, 0.013);
+        this.stat.pavement = !!pavement;
+      }
     }
     // The suspended reservoir needs its own reflected eye; reusing the
     // basin's photograph would move a reflected column the wrong way.
     if (r.inverted && !reflect && !level && cam.position.y < r.upper.position.y - 0.01) {
-      const y = r.upper.position.y,
-        eye = cam.position.clone(),
-        f = cam.getWorldDirection(V());
-      const up = Y.clone().applyQuaternion(cam.quaternion);
-      eye.y = 2 * y - eye.y;
-      f.y *= -1;
-      up.y *= -1;
-      const c = new T.PerspectiveCamera();
-      c.position.copy(eye);
-      c.up.copy(up);
-      c.lookAt(eye.clone().add(f));
-      c.near = cam.near;
-      c.far = cam.far;
-      c.aspect = cam.aspect;
-      c.projectionMatrix.copy(cam.projectionMatrix);
-      c.projectionMatrix.elements[8] *= -1;
-      c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-      c.updateMatrixWorld();
       const scale = [0.316, 0.404, 0.574, 0.823][quality];
-      ceiling = this.target(w * scale, h * scale, true);
-      this.frame(r, c, ceiling, level, null, true, noop, vec4(0, -1, 0, y - 0.001), sheet);
-      r.upper.material.uniforms.uMirrorVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+      ceiling = silver(
+        this,
+        r,
+        cam,
+        r.upper.position.y,
+        level,
+        sheet,
+        w,
+        h,
+        scale,
+        r.upper.material.uniforms,
+        true,
+        -1
+      );
     }
     for (const g of r.gates) g.plate.visible = false;
     for (const { g, b, texture, lit = 0, storage } of active) {
@@ -569,7 +591,20 @@ export class Gallery {
       uniforms.uSize.value.z = 0.5 - 0.5 * e[10];
       uniforms.uSize.value.w = 0.5 * e[14];
     }
-    if (r.lake) r.lake.visible = !reflect;
+    if (r.lake) {
+      r.lake.visible = !reflect || !!this.capture;
+      const lake = r.lake.material.uniforms;
+      lake.uMirror.value = mirror ? mirror.texture : this.assets.dummy;
+      lake.uHasMirror.value = mirror ? 1 : 0;
+      // One reflection in economy mode. At high quality use the dedicated
+      // floor eye where visible, or the local live field outside the crop.
+      if (quality >= 2) mirror = pavement;
+      else {
+        u.uMirrorVP.value.copy(lake.uMirrorVP.value);
+        u.uMirrorUV.value.copy(lake.uMirrorUV.value);
+        u.uMirrorFill.value.copy(lake.uMirrorFill.value);
+      }
+    }
     if (r.upper) {
       r.upper.visible = r.inverted && !reflect;
       const v = r.upper.material.uniforms;
@@ -590,11 +625,16 @@ export class Gallery {
       const d = bs.center.distanceTo(cam.position) - bs.radius;
       m.visible = d < m.userData.range * detail;
     }
+    if (r.motes) {
+      u.uPixels.value = Math.abs(cam.projectionMatrix.elements[5]) * h * 0.5;
+      u.uDensity.value = this.options.gentle ? 0.48 : 0.94;
+      r.motes.visible = !!opts.beams && !reflect && quality > 0 && level < 2;
+    }
     for (const m of r.partial) m.onEye?.(cam, reflect, level);
     // Layer zero is shared stone and water; 1/2 are the two sides of a
     // worldline crossing the self-paired oculus (including clipped caps).
     cam.layers.mask = 1 | (2 << sheet);
-    this.gl.setRenderTarget(out);
+    this.gl.setRenderTarget(out, out.face || 0);
     const glass = r.prism;
     if (glass && level === 0 && !reflect && r.instruments) glass.prepare(w, h, cam, quality);
     this.gl.render(r.scene, cam);
@@ -696,6 +736,7 @@ export class Gallery {
       fold.shadowKey = fold.fourthKey;
       fold.shadowAngles = fold.fourthAngles;
     }
+    this.speculum.update(r, cam, pose.sheet || 0);
     this.options.focus = pose.focus || 4;
     const gate = r.gates.find(
       (g) =>

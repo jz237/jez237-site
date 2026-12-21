@@ -1,3 +1,5 @@
+import { trace } from './acoustics.js';
+import { contact } from './contact.js';
 import { Museum } from './museum.js';
 const museum = new Museum();
 const api = {
@@ -13,7 +15,10 @@ const api = {
   resume: () => museum.resume(),
 };
 window.__fourth = api;
-if (location.hash === '#proof') window.__museum = museum;
+if (location.hash === '#proof') {
+  window.__museum = museum;
+  museum.survey = { trace, contact };
+}
 museum.prepare().catch((err) => {
   const note = document.getElementById('error');
   note.hidden = false;

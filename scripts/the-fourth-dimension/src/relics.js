@@ -15,13 +15,9 @@ import {
   mix,
   smooth,
   fade,
-  mod,
   pin,
-  spire,
-  drip,
   poolY,
   capY,
-  path3,
 } from './math.js';
 import {
   LIME,
@@ -32,12 +28,8 @@ import {
   WHITE,
   BRONZE,
   ONYX,
-  LIGHT,
-  GLASS,
   SLATE,
-  TRACE,
   ENAMEL,
-  LIQUID,
   SHELL,
   DEW,
   CALCITE,
@@ -243,8 +235,7 @@ export function restored(c, x, y, z, h = 10, r = 0.815) {
       }
       ps.push(original.at(-1));
       const bases = [
-        -1.137, -1.028, -0.943, -0.852, -0.692, -0.468, -0.182, 0.173, 0.386, 0.659, 0.848, 0.955, 1.024,
-        1.142,
+        -1.137, -1.028, -0.943, -0.852, -0.692, -0.468, -0.182, 0.173, 0.386, 0.659, 0.848, 0.955, 1.024, 1.142,
       ];
       const levels = [
         0.09, 0.156, 0.331, 0.586, 0.771, 0.884, 0.959, 1, 0.936, 0.781, 0.538, 0.316, 0.169, 0.077,
@@ -810,17 +801,18 @@ export function sway(r, t, age = 0) {
   }
   silk.position.x += 0.005;
 }
+import { arris } from './lapidary.js';
 export function bronzeBall(c, R = 0.115) {
-  c.ball(0, 0, 0, R, R, R, BRASS, 44);
+  c.ball(0, 0, 0, R, R, R, BRASS, 96, 62);
   for (const a of [-0.27, -0.2, 0.2, 0.27]) {
-    c.ring(0, R * a, 0, R * Math.sqrt(1 - a * a), a === 0.27 || a === -0.27 ? 0.0016 : 0.0035, ONYX, 56, 7);
+    c.ring(0, R * a, 0, R * Math.sqrt(1 - a * a), a === 0.27 || a === -0.27 ? 0.0016 : 0.0035, ONYX, 86, 9);
   }
   for (let j = 0; j < 6; j++)
     c.local(0, 0, 0, (j * TAU) / 6, () => {
       c.orient([0, 0, R - 0.002], Q(X, H), () => {
-        c.drum(0, 0, 0, 0.018, 0.003, INK, 0.001, 16);
-        c.ring(0, 0.003, 0, 0.016, 0.0016, GOLD, 18, 5);
-        c.ball(0, 0.003, 0, 0.009, 0.004, 0.009, j ? ENAMEL : WHITE, 12);
+        c.drum(0, 0, 0, 0.018, 0.003, INK, 0.001, 28);
+        c.ring(0, 0.003, 0, 0.016, 0.0016, GOLD, 36, 9);
+        c.ball(0, 0.003, 0, 0.009, 0.004, 0.009, j ? ENAMEL : WHITE, 23);
       });
     });
 }
@@ -850,7 +842,7 @@ export const studies = [
   },
 ];
 function stand(c) {
-  c.box(0, 0.06, 0, 1.17, 0.12, 1.02, INK, 0.018);
+  arris(c, 0, 0.12, 0.51, 1.17, 1.02, 0.12, 301 + Math.floor(c.rng() * 631), INK, 0.767);
   c.box(0, 0.154, 0, 1.01, 0.072, 0.88, LIME, 0.006);
   c.box(0, 0.56, 0, 0.828, 0.77, 0.71, ONYX, 0.02);
   for (const s of both) c.box(s * 0.341, 0.557, 0.354, 0.009, 0.711, 0.006, BRASS);
@@ -1092,9 +1084,7 @@ function winch(c, fine) {
     for (let i = 0; i < 33; i++)
       c.box(-0.083 + i * 0.0053, 1.10557, 0.253, 0.00084, 0.0002, i % 4 === 0 ? 0.029 : 0.012, BRONZE);
     for (let i = 0; i < 31; i++)
-      c.orient([-0.38 + i * 0.00084, 1.438, 0], Q(Z, H), () =>
-        c.ring(0, 0, 0, 0.068, 0.00056, BRONZE, 32, 4)
-      );
+      c.orient([-0.38 + i * 0.00084, 1.438, 0], Q(Z, H), () => c.ring(0, 0, 0, 0.068, 0.00056, BRONZE, 32, 4));
     c.ring(-0.134, 1.1198, 0.251, 0.0187, 0.00055, BRONZE, 64);
     for (let i = 0; i < 5; i++) c.ring(-0.134, 1.1214 + i * 0.00275, 0.251, 0.0129, 0.00069, BRASS, 48);
     // Interlocking lays: four strands, each beaten from five finer wires.

@@ -2,6 +2,8 @@
 // thumbnail cameras or book-specific levels. Selection removes one actual
 // spine from its shelf; the same binding, dye and press mark travel with it.
 import * as T from 'three';
+import { Leaves } from './paper.js';
+import { DriveTrain } from './inertia.js';
 import { leafToken } from './exlibris.js';
 import { V, X, Z, Q, PI, H, TAU, sin, clamp, mix, smooth, seed, at } from './math.js';
 import { Craft, BRASS, BRONZE, ONYX, INK, GOLD, TURNED, CABOCHON, ENAMEL, GILD } from './craft.js';
@@ -360,10 +362,16 @@ export class Bindery {
       c.add(m);
       c.r.scene.add(m);
     }
+    this.paper = new Leaves(c, axis);
+    this.spine = new DriveTrain();
+    this.reach = new DriveTrain();
     this.p = host.ports;
     this.reset();
   }
   reset() {
+    this.spine.reset();
+    this.reach.reset();
+    this.paper.reset();
     this.fly = 1;
     this.width = this.wantWidth = 0;
     this.open = this.wantOpen = 0;
@@ -439,6 +447,9 @@ export class Bindery {
       m.geometry = token;
     }
     if (!init) {
+      this.paper.reset();
+      this.spine.reset();
+      this.reach.reset();
       this.wantOpen = 1;
       this.open = 0;
       this.fly = 0;
@@ -475,6 +486,7 @@ export class Bindery {
     if (!this.safe()) return;
     if (this.wantWidth) this.wantWidth = 0;
     else this.wantOpen = +!this.wantOpen;
+    this.paper.impulse(this.wantOpen ? 1.21 : -1.18);
     this.host.fx('leaf', lectern, 0.16);
   }
   unfold() {
@@ -486,10 +498,12 @@ export class Bindery {
   tick(dt) {
     let changed = true;
     if (this.fly < 1) this.fly = next(this.fly, 1, 0.645, dt);
-    else if (this.wantWidth < this.width) this.width = next(this.width, 0, 0.968, dt);
-    else if (this.wantOpen !== this.open) this.open = next(this.open, this.wantOpen, 0.839, dt);
-    else if (this.wantWidth > this.width) this.width = next(this.width, 1, 0.836, dt);
+    else if (this.wantWidth < this.width) this.width = clamp(this.reach.advance(this.width, 0, 1.131, dt, 9.1));
+    else if (this.wantOpen !== this.open)
+      this.open = clamp(this.spine.advance(this.open, this.wantOpen, 1.033, dt, 7.07));
+    else if (this.wantWidth > this.width) this.width = clamp(this.reach.advance(this.width, 1, 0.966, dt, 8.1));
     else changed = false;
+    this.paper.step(this, dt);
     if (changed) this.paint();
     else this.apertures();
   }
@@ -527,6 +541,7 @@ export class Bindery {
     const turn = shift(-axis, 0, 0.053)
       .multiply(at(0, 0, 0, r))
       .multiply(shift(-axis, 0, 0));
+    this.paper.place(normal, large, this.open);
     placeMoving(this.page, normal);
     placeMoving(this.glyphs, normal);
     placeMoving(this.flap, normal.clone().multiply(turn));
@@ -553,6 +568,8 @@ export class Bindery {
       depth: this.depth,
       ratio: this.p.folio.ratio,
       passable: this.p.folio.passable,
+      paper: this.paper.air.x,
+      deflection: this.paper.peak,
     };
   }
 }

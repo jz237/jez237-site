@@ -1,18 +1,8 @@
 import * as T from 'three';
-import { V, X, Y, Z, Q, PI, H, TAU, cos, sin, smooth, clamp, mix, mod } from './math.js';
-import { build, LIME, WHITE, ONYX, INK, JOINT, GOLD, BRASS, BRONZE, SLATE, LIGHT, LIQUID } from './craft.js';
-import {
-  column,
-  arcade,
-  portalFrame,
-  tiles,
-  rail,
-  spindle,
-  astral,
-  inGate,
-  both,
-  ticks,
-} from './ornament.js';
+import { V, X, Y, Q, PI, H, cos, sin, smooth, clamp, mod } from './math.js';
+import { build, LIME, WHITE, ONYX, INK, BRASS, BRONZE, LIQUID } from './craft.js';
+import { column, arcade, portalFrame, tiles, rail, spindle, astral, inGate, both, ticks } from './ornament.js';
+import { arris } from './lapidary.js';
 import { chipped, instrument } from './relics.js';
 import { stairM, stepHeight, stairsZ, stairTop } from './gates.js';
 export const rise = stepHeight / 12;
@@ -62,7 +52,11 @@ export function stairs(c, fine = true) {
         const z = 2.2 - 0.4 * j,
           y = (j + 1) * rise;
         if (j === 0 && f === 0) chipped(c, -3.6, y, z, 2.39, 0.406, 0.221, fine);
-        else if (fine) worn(c, z, y, j + f * 33);
+        else if (fine && ((j === 5 && f === 0) || (j === 8 && f === 2))) {
+          arris(c, -3.6, y, z + 0.201, 2.393, 0.401, 0.118, 313 + j + f * 74, WHITE, 1.051);
+          c.box(-3.6, y - 0.15, z, 2.398, 0.091, 0.403, INK, 0.006);
+          for (const sign of both) c.box(-3.6 + sign * 0.99, y + 0.001, z, 0.018, 0.004, 0.396, BRASS);
+        } else if (fine) worn(c, z, y, j + f * 33);
         else c.box(-3.6, y - 0.105, z, 2.393, 0.21, 0.401, WHITE, 0.014);
       }
       for (const s of both) {
@@ -232,8 +226,7 @@ export function nave(r, g) {
         c.box(s * 16.013, 2.294, z, 1.36, 4.59, 8.005, INK, 0.012);
         c.box(s * 16, 4.78, z, 1.42, 0.395, 8.03, BRASS, 0.016);
         if (i < 10)
-          for (let j = 0; j < 3; j++)
-            c.box(s * 16.14, 11.62, z + 2.52 + j * 1.491, 0.38, 13.49, 0.126, BRONZE);
+          for (let j = 0; j < 3; j++) c.box(s * 16.14, 11.62, z + 2.52 + j * 1.491, 0.38, 13.49, 0.126, BRONZE);
         c.box(s * 12.18, 17.93, z, 8.5, 0.72, 1.157, LIME, 0.046);
         if (i < 10) c.box(s * 12.283, 18.47, z, 7.9, 0.45, 5.98, LIME, 0.024);
         if (i % 2 === 0) {

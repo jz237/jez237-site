@@ -37,10 +37,10 @@
     "id": "044",
     "title": "The Fourth Dimension",
     "category": "Three.js · Interactive film",
-    "description": "A drop falls into a marble pool. Through a doorway, you see the same ripple from above. Watch the ten-minute film or explore six discoveries, from a museum inside a stone to a library you can enter through a book.",
+    "description": "A drop falls into a marble pool. A doorway shows you the same ripple from above. Watch the ten-minute film or explore seven discoveries, including a wet trail that climbs the walls.",
     "url": "the-fourth-dimension/",
     "alternateUrl": "the-fourth-dimension/?discover=all",
-    "alternateLabel": "Six discoveries",
+    "alternateLabel": "Seven discoveries",
     "image": "assets/the-fourth-dimension.jpg",
     "imageAlt": "A ripple spreads beneath a suspended brass plumb bob. Beyond the sunlit steps, a doorway frames a second view of the pool beside a gold-mended black column.",
     "imageWidth": 1680,
@@ -48,18 +48,18 @@
     "source": "https://github.com/jz237/jez237-site/tree/main/scripts/the-fourth-dimension",
     "features": [
       "Eight acts in a continuous loop, with a spatial score that changes when you take control",
-      "Send a marked brass ball through a doorway, then follow it or walk back the way you came",
+      "Follow a wet brass ball up the stairs and onto the ceiling, or walk the drying trail backward",
       "Turn a tesseract and a 24-cell through the fourth dimension and compare their projections with real cross-sections",
       "Wind the pool up to meet its reflection, cut between floors and test a screw in two opposite threads",
       "Take a volume from the shelves or play the glass instrument to open a hidden courtyard",
-      "Inspect the instruments by the pool under grazing light and save a still at any time"
+      "Open the stone cabinet and watch the light cross the marble. Listen for the change in your footsteps"
     ],
     "facts": [
       "WebGL 2",
       "Spatial audio",
       "Adaptive to 4K Ultra"
     ],
-    "note": "Choose Start with sound or Start muted. Press J for six discoveries, or V to take over the film and return. Use WASD to walk, drag to look and Q or E to fly. B releases the ball, R clears it and X operates nearby exhibits. On a touchscreen, tap Explore. Gentle motion is in viewing options. Best on desktop.",
+    "note": "Press J and choose VII · The Wet Trail, then Lift & follow. Gentle motion keeps the camera still. V takes over the film or returns to it. Use WASD to walk, drag to look and Q or E to fly. B drops a ball, R resets it and X operates nearby exhibits. On a touchscreen, tap Explore. Best on desktop.",
     "topics": [
       "films",
       "places",

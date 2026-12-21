@@ -3,7 +3,7 @@ import { chip } from './inclusion.js';
 import { cell } from './slices.js';
 import { names } from './harmonics.js';
 const $ = (id) => document.getElementById(id);
-const letters = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const letters = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const places = [
   ['stone', 'The museum inside the stone', 'Release a speck of brass into a dark vein of limestone.'],
   ['lift', 'The fourth-dimensional elevator', 'Turn a meridian dial. Stop between three rooms.'],
@@ -11,6 +11,7 @@ const places = [
   ['screw', 'The impossible screw', 'Try two sockets with a single, unchanging thread.'],
   ['library', 'The infinite library', 'Take a volume from the shelves. Step into the page.'],
   ['music', 'The architecture of sound', 'Find the four notes that open a hidden court.'],
+  ['trail', 'The Wet Trail', 'Lift a brass ball from the pool. Follow its wet track onto the ceiling.'],
   ['garden', 'Court of four waters', 'Tap the four crystal springs to play the chord again.'],
 ];
 const symbols = [
@@ -20,11 +21,11 @@ const symbols = [
   'M21 19a12 4 0 1 0 22 0 12 4 0 1 0-22 0ZM21 19v26q10 9 22 0V19M21 26q12 2 22-5M21 32q12 2 22-5M21 38q12 2 22-5M21 44q12 2 22-5M12 36a23 23 0 0 1 35-24l-6 1m6-1-1-6M52 28a23 23 0 0 1-35 24l6-1m-6 1 1 6',
   'M5 14q14-2 27 6 13-8 27-6v35q-14-2-27 5-13-7-27-5ZM32 20v34M10 20q9-1 17 4M10 25q9-1 17 4M10 30q9-1 17 4M10 35q9-1 17 4M38 44V25l15-4v19ZM42 38v-9l7-2v9Z',
   'M6 51h52M10 51V26a4 4 0 0 1 8 0v25m4 0V17a4 4 0 0 1 8 0v34m4 0V31a4 4 0 0 1 8 0v20m4 0V21a4 4 0 0 1 8 0v30M6 41h52M8 55h48',
+  'M8 49h43M9 42h26a11 11 0 1 0 0-22h-8M7 54h41M17 27a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM15 30q-4 2-4 6M35 8q-10 12 0 12t0-12ZM48 15q14 9 6 23',
 ];
 const entry = (key) => places.find((x) => x[0] === key);
 const number = (key) => places.findIndex((x) => key === x[0]);
-const b = (id, label, opts = '') =>
-  '<button type="button" id="' + id + '" ' + opts + '>' + label + '</button>';
+const b = (id, label, opts = '') => '<button type="button" id="' + id + '" ' + opts + '>' + label + '</button>';
 const slider = (id, label, max, step) =>
   '<label class="drive"><span>' +
   label +
@@ -56,6 +57,12 @@ function read(id, n, description) {
 }
 function drive(key) {
   switch (key) {
+    case 'trail':
+      return (
+        row(b('trailRide', 'Lift & follow'), b('trailAction', 'Lift only')) +
+        row(b('trailFind', 'Find ball'), b('trailBank', 'Poolside'), b('trailClear', 'Reset')) +
+        status()
+      );
     case 'stone':
       return (
         slider('glassPower', 'Lens', 1, 0.001) +
@@ -115,8 +122,28 @@ export class FieldGuide {
     this.action = action;
     this.folded = false;
     this.current = '';
+    this.entry = new URLSearchParams(location.search).get('discover') === 'trail';
+    if (this.entry) {
+      const copy = [
+        ['.overline', '<span class="dash"></span>The Fourth Dimension'],
+        ['h1', 'The Wet<br>Trail'],
+        ['.length', '<span>Discovery VII</span><b>◆</b><span>Follow the ball</span>'],
+        ['#discover', '<svg><use href="#play"/></svg>Go to the ten-minute film <b aria-hidden="true">→</b>'],
+        ['.take-note span', 'Take control at any moment'],
+      ];
+      this.original = copy.map(([selector, text]) => {
+        const element = document.querySelector('#cover ' + selector);
+        const original = element.innerHTML;
+        element.innerHTML = text;
+        return [element, original];
+      });
+      this.pageTitle = document.title;
+      document.title = 'The Wet Trail · The Fourth Dimension';
+      $('discover').removeAttribute('aria-haspopup');
+      document.body.classList.add('trail-entry');
+    }
     $('visits').innerHTML = places
-      .slice(0, 6)
+      .slice(0, 7)
       .map(
         ([k, n, t], i) =>
           '<button id="to-' +
@@ -135,7 +162,8 @@ export class FieldGuide {
       )
       .join('');
     for (const el of $('visits').children) action(el, () => this.choose(el.dataset.visit));
-    for (const id of ['discover', 'discoverToggle', 'nextRoom']) action($(id), () => this.index());
+    for (const id of ['discover', 'discoverToggle', 'nextRoom'])
+      action($(id), () => (this.entry && id === 'discover' ? this.a.home() : this.index()));
     action($('indexClose'), () => this.close());
     // A compatibility click after pointerup can be retargeted to the
     // just-opened backdrop. Only a press *begun* on that backdrop dismisses.
@@ -154,10 +182,19 @@ export class FieldGuide {
     action($('foldTools'), () => this.expand(this.folded));
     action($('operate'), () => this.a.wing.operate(this.a.wing.nearest));
   }
+  restore() {
+    if (!this.entry) return;
+    document.title = this.pageTitle;
+    for (const [element, original] of this.original) element.innerHTML = original;
+    $('discover').setAttribute('aria-haspopup', 'dialog');
+    document.body.classList.remove('trail-entry');
+    this.entry = false;
+  }
   ready() {
     $('discover').disabled = false;
+    if (this.entry) return;
     const key = new URLSearchParams(location.search).get('discover');
-    if (key === 'all' || (number(key) >= 0 && number(key) < 6)) this.index(key);
+    if (key === 'all' || (number(key) >= 0 && number(key) < 7)) this.index(key);
   }
   index(k = '') {
     if (this.ui.panelId === 'discoveries') {
@@ -217,13 +254,13 @@ export class FieldGuide {
       if (key === 'Escape') {
         this.close();
         e.preventDefault();
-      } else if (/^Digit[1-6]$/.test(key) && !e.repeat) this.choose(places[+key.at(-1) - 1][0]);
+      } else if (/^Digit[1-7]$/.test(key) && !e.repeat) this.choose(places[+key.at(-1) - 1][0]);
       else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
         const m = [...$('visits').children],
           i = Math.max(0, m.indexOf(document.activeElement)),
           line = m.filter((t) => t.offsetTop === m[0].offsetTop).length;
         const step = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : key === 'ArrowUp' ? -line : line;
-        m[(i + step + 6) % 6].focus();
+        m[(i + step + m.length) % m.length].focus();
         e.preventDefault();
       } else if (key === 'Tab') {
         const focus = Array.from($('discoveries').querySelectorAll('button,input')).filter(
@@ -261,6 +298,17 @@ export class FieldGuide {
       };
       $(id).onpointerup = (e) => e.target.blur();
     };
+    if (k === 'trail') {
+      const t = h.trail;
+      on('trailRide', () => t.play());
+      on('trailAction', () => t.action(t.phase === 'perched'));
+      on('trailFind', () => t.look());
+      on('trailBank', () => h.position(h.lastPlace === 'bank' ? 'trail' : 'bank'));
+      on('trailClear', () => {
+        t.reset();
+        h.position('trail');
+      });
+    }
     if (k === 'stone') {
       bind('glassPower', (v) => {
         a.pose.fov = 74 - 55 * v;
@@ -367,7 +415,38 @@ export class FieldGuide {
     if (this.folded) return;
     const inHall = a.pose.room === 'E';
     let tip = '';
-    if (k === 'stone') {
+    if (k === 'trail') {
+      const t = h.trail,
+        phase = t.phase;
+      set('trailRide', phase === 'ready' ? (a.gentle ? 'Lift & roll' : 'Lift & follow') : 'Replay');
+      set(
+        'trailAction',
+        t.hold
+          ? 'Continue'
+          : phase === 'ready'
+            ? 'Lift only'
+            : phase === 'perched'
+              ? 'Roll'
+              : phase === 'home'
+                ? 'Retrieve'
+                : 'Pause'
+      );
+      set('trailFind', t.follow ? 'Walk' : a.gentle ? 'Wide view' : 'Find ball');
+      set('trailBank', h.lastPlace === 'bank' ? 'At scoop' : 'Poolside');
+      tip = t.hold
+        ? 'The ball is still. Walk along the waterline.'
+        : phase === 'ready'
+          ? 'Ride with the ball or lift it and walk beside it.'
+          : phase === 'perched'
+            ? 'Tap Roll to release the ball.'
+            : phase === 'home'
+              ? 'Back in the pool. Retrieve the same ball.'
+              : phase === 'returning'
+                ? 'Look beneath the surface.'
+                : t.follow
+                  ? 'Move or look to take the controls.'
+                  : 'Follow the wet line through the first door.';
+    } else if (k === 'stone') {
       const at = a.pose.p.distanceTo(chip) < 2.811;
       read(
         'glassPower',
@@ -424,7 +503,9 @@ export class FieldGuide {
       if (b.wantWidth) {
         if (b.width < 1) cue = 'The page is widening.';
         else if (back)
-          cue = b.depth ? 'Depth ' + b.depth + ' · Look back at the binding.' : 'Walk back through the giant page.';
+          cue = b.depth
+            ? 'Depth ' + b.depth + ' · Look back at the binding.'
+            : 'Walk back through the giant page.';
         else cue = 'Step into the right-hand page.';
       } else if (b.wantOpen) cue = 'Enlarge the page to step inside.';
       tip = 'Vol. ' + String(b.book.id).padStart(4, '0') + ' / ' + b.volumes.length + ' · ' + cue;

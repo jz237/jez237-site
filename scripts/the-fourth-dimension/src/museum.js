@@ -1,13 +1,9 @@
 import * as T from 'three';
 import {
-  V,
   X,
   Y,
-  Z,
   Q,
   PI,
-  H,
-  TAU,
   sin,
   cos,
   mix,
@@ -20,9 +16,6 @@ import {
   drip,
   spire,
   cab,
-  poolY,
-  pin,
-  facing,
 } from './math.js';
 import { surfaces } from './assets.js';
 import { nearby, Loupe, instrumentView } from './inspect.js';
@@ -30,14 +23,17 @@ import { prepareContact } from './contact.js';
 import { Gallery } from './renderer.js';
 import { lighting } from './lightfield.js';
 import { connect } from './gates.js';
-import { court, register, leaves, wingStop, orderAt } from './court.js';
+import { court, register, leaves, wingStop } from './court.js';
 import { nave, fall } from './nave.js';
 import { observatory, Orrery } from './observatory.js';
 import { exhibit } from './polytope.js';
 import { unfold, fold, actRotation } from './fold.js';
-import { sway, studies } from './relics.js';
-import { WaterClock, Experiment, rolling, beadAt, impact, second } from './experiments.js';
+import { sway } from './relics.js';
+import { WaterClock, Experiment, impact, second } from './experiments.js';
 import { Director, poster } from './director.js';
+import { DriveTrain, Spring } from './inertia.js';
+import { lantern } from './daylight.js';
+import { Moisture } from './moisture.js';
 import { Walk, clonePose } from './walk.js';
 import { Soundstage } from './audio.js';
 import { Controls } from './controls.js';
@@ -64,6 +60,8 @@ export class Museum {
   constructor() {
     this.input = {};
     this.audio = new Soundstage();
+    this.hingeDrive = new DriveTrain();
+    this.flexure = new Spring();
     this.mode = 'cover';
     this.t = 0;
     this.anchor = 0;
@@ -121,7 +119,9 @@ export class Museum {
       fn();
       await frame();
     }
+    lantern(this.rooms, this.gates);
     this.water = new WaterClock(this.rooms);
+    this.memory = new Moisture(this);
     this.ball = new Experiment(this.rooms, this.water, this.audio);
     this.instrument = new Orrery(O);
     gallery.instrumentShadow = this.instrument.target;
@@ -156,6 +156,13 @@ export class Museum {
     this.pose = save;
     this.ball.reset();
     gallery.resize(dim.w, dim.h);
+    // A direct invitation starts with its own live still life. Only this
+    // address prepares the ogee on the cover; the film never needs it.
+    if (this.ui.field.entry) {
+      this.wing.load('trail', null, true);
+      this.pose = this.wing.trail.frontispiece();
+      gallery.post.meterReset = true;
+    }
     this.updateWorld(0);
     gallery.draw(this.pose);
     await frame();
@@ -168,7 +175,9 @@ export class Museum {
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.lost = true;
-      this.pause();
+      // A graphics fault is a temporary interruption, not a user pause.
+      // Keep the transport, experiment and return stack intact.
+      this.visibilityChange();
       gallery.contextLost();
       this.ui.notify('Graphics paused · waiting for the context to return', 30000);
     });
@@ -176,6 +185,7 @@ export class Museum {
       gallery.contextReady();
       this.lost = false;
       this.instrument.last = '';
+      this.visibilityChange();
       this.ui.notify('Graphics restored');
       this.dirty = true;
     });
@@ -281,6 +291,11 @@ export class Museum {
   }
   start(sound) {
     if (!this.ready) return;
+    if (this.ui.field.entry && this.mode === 'cover') {
+      this.wing.visit('trail', sound);
+      this.wing.trail.play();
+      return;
+    }
     try {
       this.audio.setMute(!sound);
     } catch {
@@ -306,11 +321,17 @@ export class Museum {
   }
   setGentle(on) {
     this.gentle = on;
+    if (on && this.mode === 'free' && this.wing?.trail?.follow) {
+      // Keep the original body and clock; switch only the observer.
+      this.wing.position('bank');
+      this.ui.field?.expand(false);
+    }
     this.dirty = true;
     if (this.mode === 'paused') this.pose = this.guide(this.t);
   }
   play(t = this.t) {
     if (!this.ready) return;
+    if (Math.abs(this.t - t) > 0.176 || this.mode === 'cover') this.view.post.meterReset = true;
     this.t = mod(t, 600);
     this.anchor = time() - this.t;
     this.clearVisit();
@@ -343,6 +364,7 @@ export class Museum {
   seek(t, play = this.mode === 'film') {
     if (!this.ready) return;
     t = clamp(t, 0, 599.99999);
+    this.view.post.meterReset = true;
     if (play) {
       this.play(t);
       return;
@@ -355,7 +377,9 @@ export class Museum {
     this.dirty = true;
   }
   clearVisit() {
+    this.ui.field.restore();
     this.wing?.leave();
+    this.memory?.clear();
     this.walk = null;
     this.manual = null;
     this.forced = null;
@@ -401,15 +425,20 @@ export class Museum {
               )
             );
       },
-      step: (k) =>
-        this.audio.fx('heel', k.room, k.p.clone().addScaledVector(Y, -1.38), 0.23, {
-          rate: 0.8 + 0.22 * Math.random(),
+      step: (k) => {
+        const { p, water, wet } = this.memory.step(k, this.walk);
+        this.audio.fx('heel', k.room, p, water ? 0.091 : 0.23 - 0.041 * wet, {
+          rate: 0.8 + 0.22 * Math.random() - 0.052 * wet,
           cat: k.room === 'C' && k.p.distanceTo(cab) < 4.07,
-        }),
+          damp: wet,
+        });
+      },
     });
     this.pose = this.walk.pose;
     this.manual = { ...exhibit(this.t), spin: true, axis: 0 };
     this.manualDoor = false;
+    this.hingeDrive.reset();
+    this.flexure.reset();
     // A half-closed case can be on the other side of the museum.
     // Do not create a spurious 0.59 s return dolly while the visitor
     // stands still in the fold. Finish the swing only on approach.
@@ -433,9 +462,7 @@ export class Museum {
     this.lastRipple = this.clock;
     this.setMode('free');
     this.ui.notify(
-      this.touch
-        ? 'Left thumb to walk · drag to look'
-        : 'WASD to walk · drag to look · Q / E height · B ball',
+      this.touch ? 'Left thumb to walk · drag to look' : 'WASD to walk · drag to look · Q / E height · B ball',
       3450
     );
     this.audio.sync(this.pose, this.t, 'free');
@@ -469,6 +496,11 @@ export class Museum {
   release() {
     if (this.mode !== 'free') this.explore();
     if (this.mode !== 'free') return;
+    if (this.wing?.trail?.on) {
+      this.wing.trail.action();
+      this.ui.sync(true);
+      return;
+    }
     if (!this.ball.launch(this.pose)) {
       this.ui.notify('Take a step clear before releasing the ball', 1800);
       return;
@@ -479,6 +511,12 @@ export class Museum {
     this.ui.sync(true);
   }
   resetBall() {
+    if (this.wing?.trail?.on) {
+      this.wing.trail.reset();
+      this.ui.notify('Ball returned to the scoop');
+      this.ui.sync(true);
+      return;
+    }
     this.resetExperiment = true;
     this.ball.reset();
     this.ui.notify('Ball reset');
@@ -555,6 +593,8 @@ export class Museum {
     const free = this.mode === 'free' || this.mode === 'return',
       cover = this.mode === 'cover',
       t = this.t;
+    this.view.options.gentle = this.gentle;
+    this.view.options.lightDt = this.mode === 'paused' || this.mode === 'cover' ? 0 : dt;
     const R = this.rooms,
       dtw = free ? this.exploreAge : 0,
       playing = t + dtw;
@@ -583,14 +623,24 @@ export class Museum {
         this.toggleCabinet(true);
       // On the receiving side the panels open *toward* the visitor.
       // Sense that approach sooner and reserve the swing until it clears.
-      const drive = dt * (this.shutter > 0 && this.pose.room === 'N' ? 0.954 : 0.651);
-      let open = clamp(this.door + clamp(this.shutter - this.door, -drive, drive));
+      const rate =
+        (this.shutter > 0 && this.pose.room === 'N' ? 1.163 : 0.839) * (1 - 0.188 * Math.sin(this.door * PI));
+      let open = clamp(this.hingeDrive.advance(this.door, this.shutter, rate, dt, 8.71, 0.317));
       if (
         open !== this.door &&
         (wingStop(this.gates, this.pose, 0.123, this.door, open) ||
           wingStop(this.gates, this.ball.body, 0.119, this.door, open))
-      )
+      ) {
         open = this.door;
+        this.hingeDrive.reset();
+      }
+      if (
+        open === this.shutter &&
+        Math.abs(open - this.door) > 0.00001 &&
+        this.mode === 'free' &&
+        this.byCase(6.9)
+      )
+        this.audio.fx('pivot', 'C', cab, 0.192, { rate: open > 0.4 ? 0.74 : 1.086, cat: open > 0.5 });
       // Replay a real door movement on the way back, including time left
       // standing at the handle. Interpolating only toward the film value
       // could send a reverse crossing through a shut door.
@@ -600,7 +650,14 @@ export class Museum {
     this.door = door;
     R.N.u.uDoor.value = door;
     this.gates.cabinet.open = this.gates.keyhole.open = door > 0.025;
-    leaves(R.C, door);
+    // Sag is a property of the slab and its pivot, not a screen wobble.
+    // The two clipped halves of a leaf get exactly the same local rotation.
+    const flex =
+      free && this.mode !== 'return'
+        ? this.flexure.sample(dt, clamp(-0.000181 * this.hingeDrive.force, -0.00172, 0.00172), 24, 0.392)
+        : 0;
+    leaves(R.C, door, flex);
+    R.N.u.uHinge.value = R.C.u.uHinge.value;
     const theta = this.pose.bearing ?? -PI;
     let shifted = false;
     for (const [i, row] of R.C.rows.entries()) {
@@ -610,12 +667,7 @@ export class Museum {
     }
     // One movement in the stone, not a stack of eight-second recordings
     // as the view glances across several sectors or retraces a long walk.
-    if (
-      shifted &&
-      this.mode === 'free' &&
-      this.pose.room === 'C' &&
-      this.clock >= (this.nextOrderSound || 0)
-    ) {
+    if (shifted && this.mode === 'free' && this.pose.room === 'C' && this.clock >= (this.nextOrderSound || 0)) {
       const d = this.pose.p.distanceTo(spire);
       const level = 0.21 * (1 - 0.77 * smooth(2.07, 4.7, d));
       this.nextOrderSound = this.clock + 1.84;
@@ -671,7 +723,10 @@ export class Museum {
       }
       unfold(R.F, t, angle);
     }
-    if (free) this.wing?.update(dt);
+    if (free) {
+      this.wing?.update(dt);
+      this.memory?.update(dt);
+    }
     const activeFall = free && dtw <= this.freeDrop + 9;
     if (activeFall && !this.heardFall && dtw >= this.freeDrop) {
       this.audio.fx('water', 'C', drip, 0.93);
@@ -690,7 +745,8 @@ export class Museum {
       this.audio.fx('water', 'C', drip, 0.657);
     }
     this.water.update(cover ? 16 : playing, this.clock, free && !activeFall);
-    if (free && this.ball.body) this.ball.step(dt, this.clock);
+    if (cover && this.ui.field.entry && this.wing.trail?.on) this.ball.present(this.wing.trail.body);
+    else if (free && this.ball.body) this.ball.step(dt, this.clock);
     else if (!free || !this.resetExperiment)
       this.ball.film(cover ? 0 : free && (t < 246 || t > 366) ? 0 : playing);
   }
@@ -733,7 +789,8 @@ export class Museum {
         this.finishReturn();
         return;
       }
-    } else if (this.mode === 'cover') this.pose = clonePose(poster);
+    } else if (this.mode === 'cover')
+      this.pose = this.ui.field.entry ? this.wing.trail.frontispiece() : clonePose(poster);
     if (this.mode === 'paused' && this.forced) this.pose = this.forced;
     this.updateWorld(dt);
     const audioMode =
@@ -761,7 +818,7 @@ export class Museum {
   visibilityChange() {
     if (!this.ready) return;
     this.visibility = document.hidden;
-    if (this.visibility) {
+    if (this.visibility || this.lost) {
       this.ui.release();
       if (this.audio.ctx) this.audio.ctx.suspend().catch(() => {});
     } else {
@@ -787,8 +844,7 @@ export class Museum {
         const a = document.createElement('a');
         const url = URL.createObjectURL(b);
         a.href = url;
-        a.download =
-          'Fourth-Dimension-' + this.pose.room + '-' + this.t.toFixed(2).replace('.', 's') + '.jpg';
+        a.download = 'Fourth-Dimension-' + this.pose.room + '-' + this.t.toFixed(2).replace('.', 's') + '.jpg';
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
         this.ui.notify('Frame saved');
@@ -842,6 +898,9 @@ export class Museum {
           }
         : null,
       discoveries: this.wing?.state,
+      surface: this.memory
+        ? { prints: this.memory.count, shoes: this.memory.wet, shore: this.memory.shore }
+        : null,
       inspecting: this.walk?.inspect?.study?.id || null,
       drops: this.water.count,
       options: { ...this.view.options, gentle: this.gentle },

@@ -1,4 +1,4 @@
-import { V, Q, X, Y, Z, PI, TAU, clamp, mod, chapter, chapters, numeral, format, cab, drip } from './math.js';
+import { PI, TAU, clamp, mod, chapter, chapters, numeral, format, drip } from './math.js';
 const $ = (name) => document.getElementById(name);
 // Some touch browsers suppress the compatibility click immediately
 // following a slider drag. Honour a stationary pointer release once,
@@ -262,11 +262,8 @@ export class Controls {
     out.textContent = format(sec) + '  ·  ' + chapters[chapter(sec)][1];
     const width = $('scrubline').clientWidth;
     out.style.left =
-      clamp(
-        (x * width) / Math.max(1, t.width) - out.offsetWidth / 2,
-        0,
-        Math.max(width - out.offsetWidth, 0)
-      ) + 'px';
+      clamp((x * width) / Math.max(1, t.width) - out.offsetWidth / 2, 0, Math.max(width - out.offsetWidth, 0)) +
+      'px';
   }
   key(e) {
     if (e.ctrlKey || e.metaKey) return;
@@ -596,6 +593,23 @@ export class Controls {
       const c = a.pose.room === 'C',
         o = a.pose.room === 'O',
         f = a.pose.room === 'F';
+      const course = a.wing?.trail;
+      const ballLabel = course?.on
+        ? course.hold
+          ? 'Continue'
+          : course.phase === 'ready'
+            ? 'Lift & roll'
+            : course.phase === 'perched'
+              ? 'Roll ball'
+              : course.phase === 'home'
+                ? 'Retrieve'
+                : 'Pause ball'
+        : 'Drop ball';
+      const release = $('throw');
+      if (release.querySelector('span').textContent !== ballLabel) {
+        release.querySelector('span').textContent = ballLabel;
+        release.title = ballLabel + ' (B)';
+      }
       const part = a.byStudy(),
         box = a.byCase(5.9),
         well = c && a.pose.p.distanceTo(drip) < 7;
@@ -671,12 +685,7 @@ export class Controls {
           ' textures    ' +
           (mb ? Math.round(mb / 1048576) + ' MiB JS' : 'JS heap n/a'),
         (s.mp || 0).toFixed(2) + ' MP views     ~' + s.framebufferMiB + ' MiB targets',
-        'sound ' +
-          s.audio.decoded.length +
-          ' sources · ' +
-          s.audio.state +
-          ' · rms ' +
-          s.audio.rms.toFixed(4),
+        'sound ' + s.audio.decoded.length + ' sources · ' + s.audio.state + ' · rms ' + s.audio.rms.toFixed(4),
       ].join('\n');
     }
     if (
