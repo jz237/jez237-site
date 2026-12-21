@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101413">
+<meta name="color-scheme" content="dark">
+<title>The Fourth Dimension · An interactive film</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body data-mode="cover" class="loading">
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3.9a1 1 0 0 1 1.5-.85L21 11.1a1 1 0 0 1 0 1.8L7.5 20.95a1 1 0 0 1-1.5-.85z"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
+ <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V4h6M15 4h6v5M21 15v5h-6M9 20H3v-5"/></symbol>
+ <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V4M15 4v5h6M21 15h-6v5M9 20v-5H3"/></symbol>
+ <symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9.4 9.2a2.67 2.67 0 1 1 4.14 2.2c-1.11.66-1.54.97-1.54 2.15M12 16.7v.1" stroke-width="1.9"/></symbol>
+ <symbol id="back" viewBox="0 0 24 24"><path d="M9 5l-6 6 6 6M3 11h11c5 0 6 1.6 6 6.6"/></symbol>
+ <symbol id="replay" viewBox="0 0 24 24"><path d="M3.7 10A8.47 8.47 0 1 1 5 17M3.7 4v6h5.7"/></symbol>
+ <symbol id="stack" viewBox="0 0 24 24"><path d="M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10"/></symbol>
+ <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><path d="m16.67 7.33-2.81 6.53-6.53 2.81 2.81-6.53z"/><path fill="currentColor" d="m16.67 7.33-2.81 6.53-3.72-3.72z"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+ <symbol id="ball" viewBox="0 0 24 24"><circle cx="12" cy="15" r="6.1"/><path d="M9 16a3 3 0 0 0 3 2M12 2v3M7 4v2.5M17 4v2.5"/></symbol>
+ <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+ <symbol id="door" viewBox="0 0 24 24"><path d="M5 20V4h10v16M2 20h20M15 4l5 2v14M12 12v1"/></symbol>
+ <symbol id="loupe" viewBox="0 0 24 24"><circle cx="9.9" cy="9.9" r="6.9"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+ <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h5l1.8-3h4.4L16 7h5v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M4 11v9h16v-9M2 12 12 3l10 9M10 20v-7h4v7"/></symbol>
+ <symbol id="mark" viewBox="0 0 60 60"><path d="M30 2 55 16v28L30 58 5 44V16zM5 16l25 14 25-14M30 30v28M5 44l25-14 25 14M30 2v28"/><path d="M30 15 43 22.5v15L30 45 17 37.5v-15zM17 22.5 30 15l13 7.5M17 37.5 30 45l13-7.5"/></symbol>
+</svg>
+<canvas id="scene" aria-label="The Fourth Dimension, real-time 3D museum"></canvas>
+<div id="shade"></div>
+<main id="cover">
+ <div class="presentation">
+  <div class="overline"><span class="dash"></span>An interactive film</div>
+  <h1>The Fourth<br>Dimension</h1>
+  <div class="length"><span>10 minutes</span><b>◆</b><span>Eight acts</span></div>
+  <div class="start-buttons">
+   <button class="button primary" id="start" disabled><svg><use href="#play"/></svg>Start with sound</button>
+   <button class="button subtle" id="mutedStart" disabled><svg><use href="#silent"/></svg>Start muted</button>
+  </div>
+  <div id="prepare" role="status"><span></span>Preparing the gallery</div>
+ </div>
+ <div class="take-note"><svg><use href="#compass"/></svg><span>Take control at any moment</span></div>
+</main>
+<div id="filmTop" class="furniture">
+ <button id="homeButton" class="icon" title="Back to title" aria-label="Back to title"><svg><use href="#home"/></svg></button>
+ <div class="mini-mark" aria-hidden="true"><svg><use href="#mark"/></svg></div>
+ <div class="right">
+  <button class="icon" id="shot" title="Save a frame (P)" aria-label="Save a frame"><svg><use href="#camera"/></svg></button>
+  <button class="icon" id="helpToggle" title="Controls (?)" aria-label="Controls"><svg><use href="#info"/></svg></button>
+  <button class="icon" id="settingsToggle" title="Viewing options" aria-label="Viewing options"><svg><use href="#adjust"/></svg></button>
+  <button class="icon" id="fs" title="Fullscreen (F)" aria-label="Fullscreen"><svg><use href="#full"/></svg></button>
+ </div>
+</div>
+<div id="hud" class="furniture">
+ <div id="scrubline">
+  <div id="rail"><div id="fill"></div><div id="ticks"></div><span id="thumb"></span></div>
+  <input type="range" id="scrub" min="0" max="599.99" step="0.01" value="0" aria-label="Film position">
+  <output id="peek"></output>
+ </div>
+ <div id="bar">
+  <div class="cluster mainkeys">
+   <button id="playButton" class="icon" title="Play or pause (Space)" aria-label="Play or pause"><svg><use href="#pause"/></svg></button>
+   <button id="restart" class="icon" title="Replay from the beginning" aria-label="Replay from the beginning"><svg><use href="#replay"/></svg></button>
+   <span class="time"><b id="elapsed">0:00</b><i>/</i>10:00</span>
+   <span class="stem"></span>
+   <button id="chapterToggle" class="chapterbutton" title="Chapters (C)"><svg><use href="#stack"/></svg><span id="current">The Plumb Line</span></button>
+  </div>
+  <div class="cluster actions">
+   <div id="placeTools">
+    <button class="button tool" id="context" hidden><svg><use href="#door"/></svg><span>Open</span></button>
+    <button class="button tool" id="labToggle" hidden><svg><use href="#cube"/></svg><span>4D lab</span></button>
+    <button class="button tool" id="throw" title="Release ball (B)"><svg><use href="#ball"/></svg><span>Drop ball</span></button>
+    <button class="icon" id="clearBall" title="Reset ball (R)" aria-label="Reset ball"><svg><use href="#replay"/></svg></button>
+   </div>
+   <div class="cluster audio">
+    <button id="mute" class="icon" title="Mute (M)" aria-label="Mute"><svg><use href="#sound"/></svg></button>
+    <input id="volume" value="74" min="0" max="100" type="range" aria-label="Volume">
+   </div>
+   <button class="button tool" id="explore" title="Take control or return (V)"><svg><use href="#compass"/></svg><span>Explore</span></button>
+  </div>
+ </div>
+</div>
+<button id="paused" class="icon" aria-label="Resume playback"><svg><use href="#play"/></svg></button>
+<aside id="chapters" class="panel" hidden>
+ <header><h2>Chapters</h2><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></header>
+ <div id="list"></div>
+</aside>
+<aside id="preferences" class="panel" hidden>
+ <header><h2>Viewing options</h2><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></header>
+ <label>Quality<select id="quality"><option value="auto">Adaptive</option><option value="3">Ultra · 4K</option><option value="2">High</option><option value="1">Balanced</option><option value="0">Economy</option></select></label>
+ <label>Light shafts<input type="checkbox" id="beams" checked></label>
+ <label>Bloom<input type="checkbox" id="bloom" checked></label>
+ <label>Color grade<input type="checkbox" id="grade" checked></label>
+ <label>Depth of field<input type="checkbox" id="dof"></label>
+ <label>Grazing light · L<input type="checkbox" id="lamp"></label>
+ <label>Gentle motion<input type="checkbox" id="gentle"></label>
+ <label>Music<input type="checkbox" id="music" checked></label>
+ <label>Volume<input type="range" min="0" max="100" id="prefVolume" value="74"></label>
+ <output id="res"></output>
+</aside>
+<aside id="guide" class="panel" hidden>
+ <header><h2>Controls</h2><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></header>
+ <h3>Film</h3>
+ <dl><dt>Space</dt><dd>Play / pause</dd><dt>← &nbsp; →</dt><dd>Seek 5 seconds</dd><dt>C · Home</dt><dd>Chapters · Replay</dd><dt>V · H</dt><dd>Explore · Hide controls</dd><dt>1 – 8</dt><dd>Jump to an act</dd><dt>M · F · P</dt><dd>Mute · Fullscreen · Save frame</dd></dl>
+ <h3>Explore</h3>
+ <p>Drag the scene or press W to take over. Drag to look, and use the left thumb pad or the keys to move. Pinch to zoom.</p>
+ <dl><dt>W A S D</dt><dd>Walk · Shift fast · Alt slow</dd><dt>Q / E</dt><dd>Descend / rise</dd><dt>G · Wheel</dt><dd>Walk on floor · Zoom</dd><dt>B / R</dt><dd>Release / reset brass ball</dd><dt>X</dt><dd>Interact · Inspect / pull back</dd><dt>L</dt><dd>Grazing light</dd><dt>Space</dt><dd>Return to your place</dd></dl>
+ <p class="note">In the 4D lab, Frame (T) fits the whole exhibit. Select a plane and drag the strip to rotate. Drag outside it to look around.</p>
+</aside>
+<aside id="lab" class="panel" hidden>
+ <header><h2>Observatory</h2><button id="frameLab" aria-label="Frame sculpture" title="Frame sculpture (T)">Frame</button><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></header>
+ <div class="switches" id="objects"><button data-solid="8">Tesseract</button><button data-solid="24">24-cell</button></div>
+ <div class="switches" id="display"><button data-style="projection">Projection</button><button data-style="section">Section</button></div>
+ <label id="sliceLine">Slice <input type="range" id="slice" min="-0.99" max="0.99" step="0.001" value="0"><output id="sliceValue">0.00</output></label>
+ <div class="switches" id="axis"><button data-axis="0">XW</button><button data-axis="1">YW</button><button data-axis="2">ZW</button></div>
+ <div id="rotate" role="slider" aria-valuemin="0" aria-valuemax="360" tabindex="0" aria-label="Drag to rotate through the selected plane"><b>‹</b> Drag to rotate <b>›</b></div>
+ <div class="lab-foot"><button id="spin">Pause</button><button id="labels">Labels</button><button id="resetLab">Reset</button></div>
+ <output id="counts" hidden></output>
+</aside>
+<div id="touch">
+ <div id="pad" role="application" aria-label="Drag to walk"><i></i></div>
+ <div id="lift"><button class="icon" id="rise" aria-label="Rise"><svg><use href="#up"/></svg></button><button class="icon" id="sink" aria-label="Descend"><svg><use href="#down"/></svg></button></div>
+</div>
+<div id="toast" role="status"></div>
+<pre id="stats" hidden></pre>
+<div id="error" role="alert" hidden></div>
+<noscript>Enable JavaScript to enter the museum.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -7,7 +7,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=4de9711f78ea" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=98ef8f65b1d5" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -44,7 +44,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 38 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 39 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -52,7 +52,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 1–10 of 38</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 1–10 of 39</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <span aria-current="page" aria-label="Page 1">1</span><a href="page-2#experiments" aria-label="Page 2">2</a><a href="page-3#experiments" aria-label="Page 3">3</a><a href="page-4#experiments" aria-label="Page 4">4</a>
@@ -62,8 +62,25 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="043">
-  <a class="preview" href="dust-convoy/" tabindex="-1"><img src="assets/dust-convoy.jpg" width="1680" height="1050" alt="A red and cream tanker and a motorcycle race out of a dust cloud, with a flare glowing beside the drum truck and a broken bridge tower behind them." fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="044">
+  <a class="preview" href="the-fourth-dimension/" tabindex="-1"><img src="assets/the-fourth-dimension.jpg" width="1680" height="1050" alt="A ripple spreads beneath a suspended brass plumb bob. Beyond the sunlit steps, a doorway frames a second view of the pool beside a gold-mended black column." fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Interactive film</span><span aria-hidden="true">№ 044</span></div>
+    <h2>The Fourth Dimension</h2>
+    <p class="description">A drop falls into a marble pool. Through the doorway, you see the same ripple from the balcony above you. Watch the ten-minute film or take the camera and walk through.</p>
+    <p class="requirements">Touch · Keyboard · Best on desktop</p>
+    <div class="actions">
+      <a class="primary" href="the-fourth-dimension/" aria-label="Launch The Fourth Dimension">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for The Fourth Dimension</span></summary>
+      <ul><li>Eight acts in a continuous loop, with a spatial score that changes when you take control</li><li>Send a marked brass ball through a doorway, then follow it or walk back the way you came</li><li>Turn a tesseract and a 24-cell through the fourth dimension and compare their projections with real cross-sections</li><li>Inspect the instruments by the pool under grazing light and save a still at any time</li></ul>
+      <p>Choose Start with sound or Start muted. Press V to explore or return. Move with WASD, drag to look and use Q or E to fly. B releases the ball, R clears it and X operates nearby exhibits. On a touchscreen, tap Explore. Gentle motion is in viewing options. Best on desktop.</p><p>WebGL 2 · Spatial audio · Adaptive to 4K Ultra</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/the-fourth-dimension">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="043">
+  <a class="preview" href="dust-convoy/" tabindex="-1"><img src="assets/dust-convoy.jpg" width="1680" height="1050" alt="A red and cream tanker and a motorcycle race out of a dust cloud, with a flare glowing beside the drum truck and a broken bridge tower behind them." loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Desert chase</span><span aria-hidden="true">№ 043</span></div>
     <h2>Dust Convoy: Relay Nine</h2>
@@ -219,23 +236,6 @@
       <ul><li>Thirteen scenes with animated transitions</li><li>Its own recorded music for every scene</li><li>Speaker notes, slide overview and autoplay</li><li>Press ? for every shortcut, M for sound</li></ul>
       <p>Not by Jez: a copy of a public Claude artifact whose author is not named · Per-scene music added here, generated with ElevenLabs · WebGL 2 required · Best on a computer with a keyboard.</p><p>Self-hosted · WebGL 2 · Single file</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/demos/last-boring-slide">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="034">
-  <a class="preview" href="ocean-water-lab/" tabindex="-1"><img src="assets/ocean-water-lab.jpg" width="1280" height="760" alt="Golden coastal ocean and the Ocean Water Lab controls" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Ocean simulation</span><span aria-hidden="true">№ 034</span></div>
-    <h2>Ocean Water Lab</h2>
-    <p class="description">Shape a living ocean: rolling FFT waves, breaking surf, tides, storms and rogue waves. Cruise in a speedboat or take the helm of a cannon-firing pirate ship.</p>
-    <p class="requirements">Touch · Keyboard · Best on desktop</p>
-    <div class="actions">
-      <a class="primary" href="ocean-water-lab/" aria-label="Launch Ocean Water Lab">Launch <span aria-hidden="true">→</span></a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Ocean Water Lab</span></summary>
-      <ul><li>Nine ocean looks and a cinematic tour</li><li>Speedboat and pirate-ship sailing</li><li>Weather, buoyancy and procedural sound</li><li>Advanced controls and engine-setting exports</li></ul>
-      <p>Original by Rahul Bhola · MIT license · Touch helm added · Demanding scenes work best on desktop.</p><p>Self-hosted · WebGL2 · v1.4.0</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/ocean-water-lab">View source on GitHub ↗</a>
     </details>
   </div>
 </article>

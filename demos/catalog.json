@@ -1,5 +1,38 @@
 [
   {
+    "id": "044",
+    "title": "The Fourth Dimension",
+    "category": "Three.js · Interactive film",
+    "description": "A drop falls into a marble pool. Through the doorway, you see the same ripple from the balcony above you. Watch the ten-minute film or take the camera and walk through.",
+    "url": "the-fourth-dimension/",
+    "image": "assets/the-fourth-dimension.jpg",
+    "imageAlt": "A ripple spreads beneath a suspended brass plumb bob. Beyond the sunlit steps, a doorway frames a second view of the pool beside a gold-mended black column.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/the-fourth-dimension",
+    "features": [
+      "Eight acts in a continuous loop, with a spatial score that changes when you take control",
+      "Send a marked brass ball through a doorway, then follow it or walk back the way you came",
+      "Turn a tesseract and a 24-cell through the fourth dimension and compare their projections with real cross-sections",
+      "Inspect the instruments by the pool under grazing light and save a still at any time"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Spatial audio",
+      "Adaptive to 4K Ultra"
+    ],
+    "note": "Choose Start with sound or Start muted. Press V to explore or return. Move with WASD, drag to look and use Q or E to fly. B releases the ball, R clears it and X operates nearby exhibits. On a touchscreen, tap Explore. Gentle motion is in viewing options. Best on desktop.",
+    "topics": [
+      "films",
+      "places",
+      "simulations"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ]
+  },
+  {
     "id": "043",
     "title": "Dust Convoy: Relay Nine",
     "category": "Three.js · Desert chase",

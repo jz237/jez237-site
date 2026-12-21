@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=4de9711f78ea" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=98ef8f65b1d5" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -45,7 +45,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 38 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 39 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -53,7 +53,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 11–20 of 38</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 11–20 of 39</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <a href="./#experiments" rel="prev" aria-label="Previous page">←</a>
@@ -64,8 +64,25 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="033">
-  <a class="preview" href="voxel-engine/" tabindex="-1"><img src="assets/voxel-engine.jpg" width="1280" height="800" alt="Voxel town with buildings, roads and a destruction-tool belt" fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="034">
+  <a class="preview" href="ocean-water-lab/" tabindex="-1"><img src="assets/ocean-water-lab.jpg" width="1280" height="760" alt="Golden coastal ocean and the Ocean Water Lab controls" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Ocean simulation</span><span aria-hidden="true">№ 034</span></div>
+    <h2>Ocean Water Lab</h2>
+    <p class="description">Shape a living ocean: rolling FFT waves, breaking surf, tides, storms and rogue waves. Cruise in a speedboat or take the helm of a cannon-firing pirate ship.</p>
+    <p class="requirements">Touch · Keyboard · Best on desktop</p>
+    <div class="actions">
+      <a class="primary" href="ocean-water-lab/" aria-label="Launch Ocean Water Lab">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Ocean Water Lab</span></summary>
+      <ul><li>Nine ocean looks and a cinematic tour</li><li>Speedboat and pirate-ship sailing</li><li>Weather, buoyancy and procedural sound</li><li>Advanced controls and engine-setting exports</li></ul>
+      <p>Original by Rahul Bhola · MIT license · Touch helm added · Demanding scenes work best on desktop.</p><p>Self-hosted · WebGL2 · v1.4.0</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/ocean-water-lab">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="033">
+  <a class="preview" href="voxel-engine/" tabindex="-1"><img src="assets/voxel-engine.jpg" width="1280" height="800" alt="Voxel town with buildings, roads and a destruction-tool belt" loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Destruction sandbox</span><span aria-hidden="true">№ 033</span></div>
     <h2>Voxel Engine</h2>
@@ -220,25 +237,6 @@
       <ul><li>Drag to orbit &amp; zoom</li><li>Feed fish &amp; change lighting</li><li>Photographic aquarium option</li><li>Ecosystem &amp; macro exploration</li></ul>
       <p>WebGL 2 · Desktop &amp; touch · Switch views inside the aquarium</p><p>3D by default · Two aquarium views · Mouse &amp; touch</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/scripts/rotatable-aquascape">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="007">
-  <a class="preview" href="model-s-studio/" tabindex="-1"><img src="assets/model-s-studio.jpg" width="1100" height="579" alt="Actual Model S Studio showing a silver Tesla Model S Plaid with separated body panels, glass, wheels, cabin surfaces and an added schematic battery" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Electric vehicle</span><span aria-hidden="true">№ 007</span></div>
-    <h2>Model S Studio</h2>
-    <p class="description">Explore a Model S Plaid in 308 selectable pieces, then take the driver&#39;s seat and try the display.</p>
-    <p class="requirements">Touch</p>
-    <div class="actions">
-      <a class="primary" href="model-s-studio/" aria-label="Launch Model S Studio">Launch <span aria-hidden="true">→</span></a>
-      <a class="alternate" href="model-s-studio/tour">Take the guided tour</a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Model S Studio</span></summary>
-      <p>Explore a silver Model S Plaid in 308 selectable pieces, then take the driver’s seat. Take a guided tour, inspect four interior close-ups, try the interactive display and discover the schematic battery anatomy.</p>
-      <ul><li>All 308 pieces on one board</li><li>Driver’s seat &amp; interactive display</li><li>Layered schematic battery anatomy</li><li>Infographic, manual &amp; technical reference</li></ul>
-      <p>WebGL 2 · Desktop &amp; mobile · Artist model by 3D Hawk, CC BY 4.0 · Preview captured from the running demo</p><p>Tesla Model S Plaid · 308 visual pieces · Mouse &amp; touch</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/demos/model-s-studio">View source on GitHub ↗</a>
     </details>
   </div>
 </article>
