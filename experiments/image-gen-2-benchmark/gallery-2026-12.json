@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2026-12-21-retro-tech-ad-retro-ad-portable-satellite-navigation-1978",
+    "title": "Retro Ad: Portable Satellite Navigation (1978)",
+    "tests": "; archive_slot=2026-12-21T10:20; concept=mileglass-satellite-navigator-road-atlas-cloverleaf; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: satellite navigation — Mileglass",
+    "prompt": "Create the finished back-cover advertisement from a fictional American touring road atlas printed in 1978: portable satellite navigation sold with sincere, practical late-seventies salesmanship. One portrait composition, an almost flat press-art view filling the image to its paper edges, no hands, no desk, no frame. Use warm ivory uncoated stock and two spot inks only, deep petroleum blue and bright burnt orange. Across the upper quarter set the headline “THE ROAD IS YOURS” in a big compact petrol-blue slab serif; immediately below in small orange condensed capitals set “MILEGLASS SATELLITE NAVIGATOR”. The middle is a single half-tone product illustration: an obliquely viewed portable charcoal molded dashboard unit with knurled thumbwheel, external antenna lead, orange mechanical power toggle, rounded smoked glass over a greenish-blue monochrome dot-matrix road trace, and a small white triangular position indicator. Make the case tactile, with injection-mold parting seams, subtle scuffs, and neatly molded cable strain relief. Under and behind the unit, offset-print a sweeping fictional interstate interchange and tributary like a restrained atlas detail, crowned by one bright orange path that curves through a cloverleaf then visually continues into the device screen. Use coherent perspective, a clean silhouette, and generous areas of quiet tinted paper. At foot left, a single crisp sales line reads “Wrong turn? Keep driving.” At foot right, put “$249.95” above “ASK AT YOUR AUTO SUPPLY STORE”. Use no other prominent lettering. Close inspection should reveal period halftone dots in shadows, warm paper fibers, a slight orange registration drift around route markers and a thin ghost of an atlas fold; no distressed overlay. A believable commercial artifact, not a modern UI, infographic, collage, brand recreation, or an object photographed on a table. Fictional branding only.",
+    "image": "images/2026-12-21-retro-tech-ad-retro-ad-portable-satellite-navigation-1978.jpg",
+    "thumb": "thumbs/2026-12-21-retro-tech-ad-retro-ad-portable-satellite-navigation-1978.webp",
+    "color": "#979282",
+    "date": "2026-12-21",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1086x1448",
+    "dedup": {
+      "conceptKey": "mileglass-satellite-navigator-road-atlas-cloverleaf",
+      "imageSha256": "5cb82fb6f0676e7e6e0f0bc9ea53b7e35e198a6dad3ccfd77483938053d06b47",
+      "imageDHash": "dabeb8a4a4864c8c"
+    }
+  },
+  {
     "id": "2026-12-21-lost-prog-album-lost-prog-album-silt-receiver-the-weight-of",
     "title": "Lost Prog Album: Silt Receiver — The Weight of an Echo",
     "tests": "; archive_slot=2026-12-21T07:20; concept=silt-receiver-brass-plumb-bob-dented-slate-turntable-sleeve; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Silt Receiver — The Weight of an Echo; cover_artist_style: Hugh Syme",
