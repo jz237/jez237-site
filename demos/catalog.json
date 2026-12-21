@@ -1,5 +1,38 @@
 [
   {
+    "id": "045",
+    "title": "The Frozen Second",
+    "category": "Three.js · Interactive film",
+    "description": "Lightning strikes Starlight Pier. A red glass star shatters above the ticket booth. Watch one second unfold over ten minutes, then stop the glass in midair and walk around it.",
+    "url": "the-frozen-second/",
+    "image": "assets/the-frozen-second.jpg",
+    "imageAlt": "The lights of a Ferris wheel reflected in a triangular shard of red glass above the wet boards of the pier, with a wooden roller coaster behind it.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-frozen-second",
+    "features": [
+      "At 612.0 ms, move sideways to watch the wheel travel across the glass while the rain hangs still",
+      "Rewind the first crack in steps of a tenth of a millisecond",
+      "Choose your own angle and replay the whole strike in one second"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Spatial audio",
+      "10 minutes"
+    ],
+    "note": "Choose Play with sound for the film or Explore a frozen moment to start at the shard. Drag to orbit, scroll or pinch to zoom, and press R to rejoin the film. Reduce flash and Gentle motion are on the title screen.",
+    "topics": [
+      "films",
+      "places",
+      "simulations"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ],
+    "notice": "Lightning flashes and sudden thunder. Reduced flash still includes lightning."
+  },
+  {
     "id": "044",
     "title": "The Fourth Dimension",
     "category": "Three.js · Interactive film",
