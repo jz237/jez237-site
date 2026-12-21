@@ -726,6 +726,13 @@ void main(){
  vec3 ray=normalize(dir);
  vec2 skyUv=vec2(.5+atan(ray.x,-ray.z)*.159154943,.5+asin(clamp(ray.y,-1.,1.))*.318309886);
  vec3 dome=texture2D(uCirrus,skyUv).rgb;
+ if(uWorld==6.){
+  vec3 blue=mix(vec3(.873,.79,.642),vec3(.319,.612,.762),smoothstep(.019,.82,ray.y));
+  float cloud=smoothstep(.44,.93,dome.r)*.51;
+  vec3 field=mix(blue,vec3(.966,.911,.777),cloud);
+  float s=sat(dot(ray,uSun));
+  gl_FragColor=vec4(field+vec3(.335,.231,.143)*pow(s,19.),1.);return;
+ }
  if(uWorld==3.){
   vec3 c=clamp((dome-.434)*1.195+.449,0.,1.);
   c*=vec3(1.007,.991,.982);

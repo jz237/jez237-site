@@ -1,11 +1,11 @@
 {
   "name": "the-fourth-dimension",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test/unit.mjs"
+    "test": "node test/unit.mjs && node test/wing-unit.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

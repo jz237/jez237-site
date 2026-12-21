@@ -1,8 +1,8 @@
 # Inside the building
 **Construction notes · contains the ending.** Start with the film instead if you have not seen it.
 
-The museum is a collection of seven three-dimensional coordinate systems.
-A metre in one is a metre in all. Each has its own objects, clipping planes,
+The original film uses seven three-dimensional coordinate systems.
+Its doorways preserve the metre. The experiments below add two rooms and two scale-changing maps. Each has its own objects, clipping planes,
 gravity and lighting. It is impossible to give the entire visitor's walk one
 consistent embedding in ordinary 3D. The film is a path in this space; the
 space is not a video with a movable viewing angle.
@@ -195,3 +195,80 @@ being simulated as a four-dimensional solid.
   The dry music and music reflections have their own mute. The room tone
   overlaps takes, while a separate generative layer takes over on foot.
   There is no last-second restart of a ten-minute MP3.
+
+### Six discoveries · 2.0
+
+The film still takes exactly ten minutes. The new spaces are experiments,
+not a ninth act. **J** pauses at the current instant. Select a viewpoint
+or dismiss the index to continue. A visitor can also walk up to the three
+working plinths in C without opening the index. Mouse, touch and keyboard
+go through the same mechanisms.
+
+- **A sliver of C.** `inclusion.js` and `geode.js`. Two matching cuts of
+  the same fracture rotate away in XW. Lower the lens to 1× and raise it
+  again to see the branching seam, calcite bands and hollow between them.
+  Inside is a view of C from a virtual receiving plane at 6.18 m, with
+  62 world units per specimen unit. The plate is a lens, not a walkable
+  door. Tap a point or release a ball from the centre. One rigid body
+  starts at 1:62 scale. Crossing the cut transforms its position, velocity
+  and orientation. Clipped parts at the two ends are views of the one
+  body. On contact it drives the full-size water clock, with a binaural
+  splash at the actual hit, not a speaker in the rock.
+- **E · the lantern hall.** `slices.js`, `annex.js`. A stationary nave
+  surrounds a sequence of cells occupying intervals of unit width along
+  W. The dial moves an oblique section `w = h + 0.0448 x`. A cell j
+  survives where `j − ½ ≤ w < j + ½`. At h = 1.50 there is a genuine
+  join in the middle of the floor: the thread-cutting shop lies to the
+  left and the library to the right. At 2.50, try the book and the organ.
+  The sun depth pass and contacts use the same intervals. An incomplete
+  doorway can show a view before it admits a walker. Nothing switches
+  the population of the whole room at the halfway point.
+- **The second surface.** `tide.js`. Wind the actual drum of the court
+  winch. The lower surface rises by 646 mm; the upper water descends from
+  the vault. Reflections have distinct eye planes. Opposite signs of the
+  same wave field drive the surfaces. A strike has one location on the
+  shared pool map and two sound positions. A water-height walking plane
+  makes the gap traversable. This is a displaced surface model, not a
+  volumetric fluid solver.
+- **One screw.** `lathe.js` uses one indexed helical surface, not a swap
+  between models. The restriction of an XW half-turn to w = 0 sends
+  `(x,y,z)` to `(−x,y,z)`. The 4D rotation is proper; the endpoint's
+  3D restriction reverses orientation. At exactly 90° the restriction
+  loses rank and the zero-width drawing is omitted. Try both sectioned
+  sockets: the sampled crests bear on the wrong thread. A successful
+  engagement runs five leads at 166 mm per revolution. The gauge samples
+  both flanks, rejects an oblique axis and uses 9 mm design clearance.
+  It is a geometric registration test, not a finite-element simulation.
+- **The room in a book.** `bindery.js` and `exlibris.js`. The shelves hold
+  7,140 selectable bindings. The selected instance leaves a gap. Its dye
+  and tooling follow the volume; compare the number in the miniature and
+  its larger copy. The small door and the giant page are two ends of one
+  positive-scale identification of E. A closed book is not passable; an
+  open volume is already live. Enlarge it to walk through. The walkable
+  ratio is 3:1, with the reciprocal transformation on return. It is the
+  same room each time, not thousands of cloned scenes. Visible recursion
+  is bounded even when the visitor goes through repeatedly.
+- **G · the court of four waters.** `harmonics.js`, `prism.js` and
+  `orchard.js`. The mallets play the score's D–A–E–B motif on seven glasses.
+  Each right pitch moves one architectural rank in XW. The chord works
+  in any order; a wrong note resets the incomplete chord. Each leaf
+  turns edge-on and the opening becomes passable when all four align.
+  Listen demonstrates the notes without solving it. In the front view,
+  Balanced and higher copy the opaque background behind the vibrating
+  bowls for refraction. Off-screen and lower-budget views use the room
+  probe. This is screen-space transmission, not a ray tracer.
+
+`curator.js` connects those mechanisms to `walk.js` and the score.
+A chosen bookmark is an explicit change of viewpoint. From a bookmark
+**V** returns directly to the original film frame. An unassisted visitor
+starting in the film can instead unwind a recorded path, including the
+changing state of the instruments. Walk buttons steer the same collision
+controller as the keys. Moving the controls interrupts them. The model
+is not a pathfinder for arbitrary obstructions: step clear of furniture
+or a doorway before turning a dial or closing a book.
+
+The original seven film rooms still load on their original schedule.
+New geometry is constructed on demand. Opening the index schedules one
+chamber at a time and starts shader compilation without rendering an
+invisible level. The standalone file embeds the original 21 media files;
+no extra sample downloads, subscriptions or online services are needed.

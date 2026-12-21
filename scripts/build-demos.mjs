@@ -28,12 +28,13 @@ const cards = demos.map((demo, i) => {
   readFileSync(new URL(`${demo.url}index.html`, root));
   readFileSync(new URL(demo.image, root));
   if (demo.alternateUrl !== undefined) {
-    // A chapter is an entry point within a player. Only a numbered
-    // chapter on this same demo can use a query; still check the file.
+    // Only exact same-player entry points may use queries. Always
+    // validate the underlying local file, never a query-supplied path.
     const chapter = typeof demo.alternateUrl === 'string' && demo.alternateUrl.startsWith(demo.url) &&
       /^\?chapter=[1-9][0-9]?$/.test(demo.alternateUrl.slice(demo.url.length));
-    if ((!chapter && !/^[a-z0-9][a-z0-9/-]*(?:\/|\.html)$/i.test(demo.alternateUrl)) || typeof demo.alternateLabel !== 'string' || !demo.alternateLabel.trim()) throw new Error(`Invalid alternate view for ${demo.title}`);
-    const localPath = chapter ? demo.url : demo.alternateUrl;
+    const discoveries = demo.url === 'the-fourth-dimension/' && demo.alternateUrl === demo.url + '?discover=all';
+    if ((!chapter && !discoveries && !/^[a-z0-9][a-z0-9/-]*(?:\/|\.html)$/i.test(demo.alternateUrl)) || typeof demo.alternateLabel !== 'string' || !demo.alternateLabel.trim()) throw new Error(`Invalid alternate view for ${demo.title}`);
+    const localPath = chapter || discoveries ? demo.url : demo.alternateUrl;
     readFileSync(new URL(localPath.endsWith('/') ? `${localPath}index.html` : localPath, root));
   }
   const imageWidth = demo.imageWidth ?? 1100;

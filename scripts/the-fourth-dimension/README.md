@@ -1,6 +1,6 @@
 # The Fourth Dimension
 
-An eight-act interactive film for Jez. [Open the museum](https://jez237.com/demos/the-fourth-dimension/).
+An eight-act interactive film for Jez. [Watch the film](https://jez237.com/demos/the-fourth-dimension/) · [Six discoveries](https://jez237.com/demos/the-fourth-dimension/?discover=all)
 
 Choose sound or muted playback. **V** takes the camera and returns to the same
 moment. **WASD** walks, drag to look, **Q/E** flies and **G** returns to the
@@ -8,6 +8,42 @@ floor. Use **B** to release the marked ball, **R** to clear it, **X** to
 inspect or operate a nearby object and **L** for grazing light. **C** opens
 chapters, **P** saves a picture, **F** toggles fullscreen. Touch controls are
 in the player. In the observatory, **T** frames the model in the 4D lab.
+
+
+## Six discoveries · edition 2.0
+
+Choose **Explore six discoveries** on the title screen, or **J** at any
+time. A number from 1 to 6 selects a bookmark while the index is open.
+A bookmark is a new viewpoint, not a level restart. **V** returns to the
+earlier film time, including a paused frame. All six are also reachable
+from the original court in free exploration. Try the three plinths by the
+water: touch the object or use its nearby action button. The ordinary
+inspection and raking-light controls are still available.
+
+- **Quarry.** Pull the lens back to 1×, then magnify the vein. Tap the water and listen behind
+  you. **See the pool** moves the observer, not the ball.
+- **Meridian.** Drag the dial. Its W setting selects the machine room (1),
+  library (2) or organ (3). Stop at 1.50 or 2.50, walk in, and step across
+  the brass line. The other half is solid and usable. Centre the desired
+  room for a full doorway if the slice has crossed a frame.
+- **Tide.** Wind the handle and walk into the space between the two surfaces.
+  Tap the water overhead or below, or use **Ripple**.
+- **Screw.** Try either socket. Drag the screw itself or use the XW slider
+  and repeat. Click **Withdraw** to remove it without resetting the turn.
+- **Library.** Tap a visible spine or choose **Next book**. Open, read,
+  enlarge, then step through the right-hand page. Look for the same number
+  on the other binding. The large page is the way back.
+- **Sound.** Strike the glasses or use 1–7 at the instrument. **Listen**
+  plays the phrase and lights up the keys, even when muted. Try the crystal
+  springs inside the court.
+
+Walk buttons operate the same movement controls and collisions as the
+visitor. Steer to interrupt one. Minus collapses the exhibit controls;
+**H** hides them for pictures. A chapter selection, replay or return to the
+title clears the experiments. Direct entries use the query parameter
+**?discover=all** or **?discover=stone**, **lift**, **tide**, **screw**,
+**library**, **music** to open the corresponding index selection. None
+autoplays sound or spoils the end of the film.
 
 ## Source
 
@@ -31,6 +67,9 @@ is required. Audio starts only after a gesture.
 - `polytope.js`: 4D rotations, projections and geometric plane sections.
 - `renderer.js`, `shaders.js`, `temporal.js`: clipped views, illumination and motion stability.
 - `score.js` and `audio.js`: musical cue sheet, live synthesis, convolution and spatial mixing.
+- `curator.js`, `folio.js`: bookmarks, assisted walks, gestures and the index.
+- `slices.js`, `annex.js`, `tide.js`, `inclusion.js`, `geode.js`: the oblique section and court instruments.
+- `lathe.js`, `bindery.js`, `exlibris.js`, `harmonics.js`, `prism.js`, `orchard.js`: exhibits and optics.
 - [How the rooms fit together](ENGINE.md) **contains spoilers**.
 
 ## Credits

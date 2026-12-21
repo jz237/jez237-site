@@ -244,21 +244,32 @@ class BodyView {
     const r = this.rooms[body.room],
       a = body.p;
     const gate = r.gates.find(
-      (g) => g.open && g.enabled && g.side(a) >= -0.0001 && g.side(a) < radius && g.contains(a, -radius)
+      (g) =>
+        (g === body.gem || g === body.afterGem || (!g.optical && g.passable !== false)) &&
+        g.open &&
+        g.enabled &&
+        g.side(a) >= -0.0001 &&
+        g.side(a) < radius &&
+        g.contains(a, -radius)
     );
     const assign = (room, i, p, q, plane) => {
       const { o } = this.meshes.find((m) => m.r === room && m.i === i);
-      o.layers.set(body.sheet == null ? 0 : 1 + (body.sheet ^ (i ? gate.flip : 0)));
+      o.layers.set(body.sheet == null ? 0 : 1 + (body.sheet ^ (i ? gate?.flip || 0 : 0)));
       o.visible = true;
       o.position.copy(p);
       o.quaternion.copy(q);
-      o.scale.copy(shape).multiplyScalar(body.scale ?? 1);
+      o.scale.copy(shape).multiplyScalar((body.scale ?? 1) * (i ? gate?.ratio || 1 : 1));
       const v = o.material.uniforms.uBodyClip.value;
       if (plane) v.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
       else v.set(0, 0, 0, 1);
     };
-    assign(r, 0, a, body.q, gate?.plane);
-    if (gate) assign(gate.out.room, 1, gate.point(a), gate.orientation(body.q), gate.out.plane);
+    const cut = gate || (body.afterGem && body.afterGem.side(a) < radius ? body.afterGem : null);
+    assign(r, 0, a, body.q, cut?.plane);
+    if (cut) {
+      const o = this.meshes.find((m) => m.r === cut.out.room && m.i === 1).o;
+      assign(cut.out.room, 1, cut.point(a), cut.orientation(body.q), cut.out.plane);
+      o.scale.copy(shape).multiplyScalar((body.scale ?? 1) * (cut.ratio || 1));
+    }
   }
 }
 export class WaterClock {
@@ -307,7 +318,12 @@ export class WaterClock {
       else u.set(0, 0, -1, 0);
     });
     const w = waves.find((w) => w.age >= 0 && w.age < 0.74 && w.strength > 0.52);
+    this.splash.y = this.r.flat;
     this.splash.step(w, d, drip, k && t > 556.17 && t < 557.236 ? t : 0);
+    if (this.counter && this.r.upper?.visible) {
+      this.counter.y = this.r.upper.position.y;
+      this.counter.step(w, d, drip, 0);
+    } else if (this.counter) this.counter.group.visible = false;
   }
 }
 // A short reach below the eye, rather than emitting a 23 cm sphere
@@ -337,7 +353,7 @@ function hand(r, pose, up, f) {
       .addScaledVector(wrist, vertical)
       .addScaledVector(right, lateral);
     for (const g of r.gates) {
-      if (!g.enabled) continue;
+      if (!g.enabled || g.optical) continue;
       const a = g.side(pose.p),
         b = g.side(p);
       if (a * b > 0 || Math.abs(a) > 1 || !g.contains(p, -0.5)) continue;
@@ -378,7 +394,23 @@ export class Experiment {
       u.uBall.value.copy(body.p);
       u.uBallInv.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(body.q)).transpose();
     }
-    this.visual.show(body, radius);
+    this.visual.show(body, radius * (body?.scale || 1));
+  }
+  fallAt(p, v, room = 'C', sheet = 0) {
+    this.body = {
+      id: 'lapis-6',
+      room,
+      sheet,
+      p: p.clone(),
+      v: v.clone(),
+      q: Q(),
+      scale: 1,
+      wet: false,
+      rests: false,
+    };
+    this.crossings = [];
+    this.elapsed = 0;
+    this.present(this.body);
   }
   launch(pose) {
     const r = this.rooms[pose.room],
@@ -421,6 +453,26 @@ export class Experiment {
     const b = this.body;
     let r = this.rooms[b.room],
       up = gravityAt(r.id, b.p);
+    // At the mineral the unit of length is 1:62. Accelerate in the
+    // specimen, then push the same state and its velocity through the lens.
+    if (b.gem) {
+      const lens = b.gem;
+      b.v.y -= 0.224 * dt;
+      const q = b.p.clone().addScaledVector(b.v, dt);
+      b.q.premultiply(Q(X, dt * 3.73));
+      if (lens.side(q) > 0) {
+        b.p.copy(q);
+        return;
+      }
+      b.p = lens.point(q);
+      b.q = lens.orientation(b.q);
+      b.v = lens.direction(b.v).multiplyScalar(lens.ratio);
+      b.scale = 1;
+      b.afterGem = lens.out;
+      b.gem = null;
+      this.crossings.push(lens.id);
+      return;
+    }
     b.v.addScaledVector(up, -7.6 * dt);
     let next = b.p.clone().addScaledVector(b.v, dt);
     const crossed = firstCross(r, b.p, next, 0.016);
@@ -432,12 +484,25 @@ export class Experiment {
       b.q = g.orientation(b.q);
       b.room = g.out.room.id;
       b.sheet ^= g.flip;
+      if (g.ratio && g.ratio !== 1) {
+        b.v.multiplyScalar(g.ratio);
+        b.scale = clamp(b.scale * g.ratio, 0.11, 6);
+        b.paper = g.out;
+      }
       up = g.direction(up);
       r = g.out.room;
       this.crossings.push(g.id);
     }
     // Analytic collisions against opening backs, the cut pillars and the
     // walkable surfaces. A submerged launch sends a wave to all virtual eyes.
+    if (b.paper && b.paper.side(next) > 0.126 * Math.max(1, b.scale)) {
+      b.scale = mix(b.scale, 1, 1 - Math.exp(-3.54 * dt));
+      if (Math.abs(1 - b.scale) < 0.002) {
+        b.scale = 1;
+        b.paper = null;
+      }
+    }
+    const size = radius * b.scale;
     let ground = 0;
     if (r.id === 'C') {
       const wet = Math.abs(next.x) < 3.303 && Math.abs(next.z) < 5.033;
@@ -449,22 +514,37 @@ export class Experiment {
         const s = (Math.ceil((next.z + 4.6) / 0.349) * 5.65) / 34;
         if (s < b.p.y + 0.15) ground = s;
       }
-      if (wet && next.y < poolY + radius && !b.wet) {
+      if (
+        wet &&
+        r.upper?.visible &&
+        next.y + size >= r.upper.position.y &&
+        b.p.y <= r.upper.position.y &&
+        b.v.y > 0
+      ) {
+        next.y = r.upper.position.y - size;
+        b.v.y *= -0.271;
+        this.water.strike(next, now, 2.44);
+        this.audio?.fx('water', r.id, next, 0.81, { aloft: true, rate: 0.789 });
+      }
+      if (wet && next.y < r.flat + size && !b.wet) {
         b.wet = true;
         this.water.strike(next, now, 1.71);
-        this.audio?.fx('water', r.id, next, 0.79);
-        b.v.multiplyScalar(0.57);
+        // Equal-power stereo cannot distinguish front from back. Preserve
+        // the direction of the pool behind the mineral at the listener.
+        this.audio?.fx('water', r.id, next, 0.79, b.afterGem ? { binaural: true } : undefined);
+        b.v.multiplyScalar(b.afterGem ? 0.17 : 0.57);
       }
     } else if (r.id === 'N') ground = stairHeight(next, b.p.y);
     else if (r.id === 'O') ground = plateHeight(next.x, next.z);
     const local = up.z > 0.001;
     let gap = local ? next.clone().sub(turnPoint(next.x, 0.016)).dot(up) : next.y - ground;
     const vy = b.v.dot(up);
-    b.contact = gap < radius + 0.021;
-    if (gap < radius) {
-      next.addScaledVector(up, radius - gap);
+    b.contact = gap < size + 0.021;
+    if (gap < size) {
+      next.addScaledVector(up, size - gap);
       if (vy < -0.61 && !b.wet) this.audio?.fx('strike', r.id, next, Math.min(0.9, -vy * 0.126));
-      if (vy < 0) b.v.addScaledVector(up, -vy * (Math.abs(vy) < 0.39 ? 1 : 1.43));
+      if (vy < 0)
+        b.v.addScaledVector(up, -vy * (Math.abs(vy) < 0.39 ? 1 : b.wet && b.afterGem ? 1.073 : 1.43));
       const normal = up.clone().multiplyScalar(b.v.dot(up));
       b.v
         .sub(normal)
@@ -476,17 +556,22 @@ export class Experiment {
       }
     }
     for (const gate of r.gates) {
+      if (!gate.enabled || gate.optical) continue;
       const a = gate.side(b.p),
         s = gate.side(next);
-      if (gate.contains(next, -radius) && (a <= -0.055 || !gate.open) && Math.abs(s) < radius) {
+      if (
+        gate.contains(next, -size) &&
+        (a <= -0.055 || !gate.open || gate.passable === false) &&
+        Math.abs(s) < size
+      ) {
         const dir = a < 0 ? -1 : 1;
-        next.addScaledVector(gate.n, radius * dir - s);
+        next.addScaledVector(gate.n, size * dir - s);
         b.v.addScaledVector(gate.n, -1.52 * b.v.dot(gate.n));
       }
     }
-    const rebound = constrain(r, next, b.p, radius, b.v);
+    const rebound = constrain(r, next, b.p, size, b.v);
     if (rebound > 0) b.contact = true;
-    if (rebound > 0 && vy < 0 && gap >= radius && b.v.dot(up) >= -1e-5 && rebound < 0.4) {
+    if (rebound > 0 && vy < 0 && gap >= size && b.v.dot(up) >= -1e-5 && rebound < 0.4) {
       b.v.multiplyScalar(Math.exp(-0.981 * dt));
       if (this.elapsed > 0.7 && b.v.length() < 0.046) {
         b.rests = true;
@@ -498,8 +583,7 @@ export class Experiment {
       b.lastStrike = now;
     }
     const axis = V().crossVectors(up, b.v);
-    if (axis.lengthSq() > 0.000001)
-      b.q.premultiply(Q(axis.clone().normalize(), (axis.length() * dt) / radius));
+    if (axis.lengthSq() > 0.000001) b.q.premultiply(Q(axis.clone().normalize(), (axis.length() * dt) / size));
     b.p.copy(next);
   }
 }

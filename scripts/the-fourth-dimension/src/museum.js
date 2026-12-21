@@ -59,6 +59,7 @@ const frame = () =>
 const time = () => performance.now() / 1000;
 const profiles = ['Economy', 'Balanced', 'High', 'Ultra'];
 const qround = (n) => Math.max(2, Math.round(n * 0.5) * 2);
+import { Curator } from './curator.js';
 export class Museum {
   constructor() {
     this.input = {};
@@ -124,6 +125,7 @@ export class Museum {
     this.ball = new Experiment(this.rooms, this.water, this.audio);
     this.instrument = new Orrery(O);
     gallery.instrumentShadow = this.instrument.target;
+    this.wing = new Curator(this);
     gallery.init();
     await light;
     this.updateWorld(0);
@@ -353,6 +355,7 @@ export class Museum {
     this.dirty = true;
   }
   clearVisit() {
+    this.wing?.leave();
     this.walk = null;
     this.manual = null;
     this.forced = null;
@@ -381,7 +384,9 @@ export class Museum {
     this.exploreAge = 0;
     this.walk = new Walk(this.rooms, this.pose, {
       hinge: () => this.door,
+      mechanisms: () => this.wing.snapshot(),
       cross: (g) => {
+        this.wing.cross(g);
         if (g.id === 'cabinet' || g.id === 'keyhole') this.shutter = 1;
         this.audio.fx('pivot', g.out.room.id, g.out.center, 0.29, { rate: 0.884 });
         if (g.id === 'threshold')
@@ -440,6 +445,11 @@ export class Museum {
     this.ui.panel();
     this.ui.release();
     this.forced = null;
+    if (this.wing.bookmark) {
+      this.finishReturn();
+      return;
+    }
+    this.wing.stop();
     const altered =
       this.visitLab ||
       this.foldElapsed > 0.02 ||
@@ -505,6 +515,7 @@ export class Museum {
   }
   interact() {
     if (this.mode !== 'free') this.explore();
+    if (this.wing?.use()) return;
     if (this.byStudy()) this.inspect(this.byStudy());
     else if (this.pose.room === 'O') this.ui.panel('lab');
     else if (this.byCase(5.9)) this.toggleCabinet();
@@ -660,13 +671,20 @@ export class Museum {
       }
       unfold(R.F, t, angle);
     }
+    if (free) this.wing?.update(dt);
     const activeFall = free && dtw <= this.freeDrop + 9;
     if (activeFall && !this.heardFall && dtw >= this.freeDrop) {
       this.audio.fx('water', 'C', drip, 0.93);
       this.lastRipple = this.clock;
       this.heardFall = true;
     }
-    if (free && !activeFall && this.pose.room === 'C' && this.clock - this.lastRipple > 16.8) {
+    if (
+      free &&
+      !this.wing?.on &&
+      !activeFall &&
+      this.pose.room === 'C' &&
+      this.clock - this.lastRipple > 16.8
+    ) {
       this.water.strike(drip, this.clock, 1.56);
       this.lastRipple = this.clock;
       this.audio.fx('water', 'C', drip, 0.657);
@@ -707,7 +725,7 @@ export class Museum {
       this.pose = this.guide(this.t);
     } else if (this.mode === 'free') {
       this.exploreAge += dt;
-      this.pose = this.forced || this.walk.frame(dt, this.ui.input(), this.gentle);
+      this.pose = this.forced || this.wing.guide(dt, this.ui.input());
     } else if (this.mode === 'return') {
       const k = this.walk.unwind(dt);
       if (k) this.pose = k;
@@ -818,8 +836,12 @@ export class Museum {
             p: this.ball.body.p.toArray(),
             v: this.ball.body.v.toArray(),
             gates: this.ball.crossings.slice(),
+            scale: this.ball.body.scale,
+            wet: this.ball.body.wet,
+            rests: this.ball.body.rests,
           }
         : null,
+      discoveries: this.wing?.state,
       inspecting: this.walk?.inspect?.study?.id || null,
       drops: this.water.count,
       options: { ...this.view.options, gentle: this.gentle },

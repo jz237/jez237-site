@@ -46,7 +46,7 @@ export class Gate {
   // The sweep starts on the front. Horizon and motion are not re-derived
   // from a yaw angle: transform the entire right-handed local frame.
   hit(p0, p1, pad = 0) {
-    if (!this.enabled || !this.open) return null;
+    if (!this.enabled || !this.open || this.passable === false) return null;
     const a = this.side(p0),
       b = this.side(p1);
     if (a < -1e-6 || b > 0 || a - b < 1e-9) return null;

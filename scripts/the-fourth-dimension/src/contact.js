@@ -72,6 +72,9 @@ function boxes(positions, index) {
   }
   return { fine, coarse, index, positions };
 }
+// Immutable indexed drawings can be reused when a plinth grows a moving
+// part. Do not rebuild the court's entire contact hierarchy on each visit.
+const contactCache = new WeakMap();
 export function prepareContact(r) {
   if (r.shell) return r.shell;
   const shell = (r.shell = []);
@@ -79,9 +82,14 @@ export function prepareContact(r) {
     if (!m.isMesh || !m.userData.stonework) return;
     const g = m.geometry;
     if (!g.index || !g.attributes.position) return;
-    const data = boxes(g.attributes.position.array, g.index.array);
+    let data = contactCache.get(g);
+    if (!data || data.index !== g.index.array || data.positions !== g.attributes.position.array) {
+      data = boxes(g.userData.opening || g.attributes.position.array, g.index.array);
+      if (g.userData.opening) data.positions = g.attributes.position.array;
+      contactCache.set(g, data);
+    }
     if (!g.boundingBox) g.computeBoundingBox();
-    const rigid = m.matrixAutoUpdate && m.parent === r.scene;
+    const rigid = m.matrixAutoUpdate && m.parent === r.scene && !m.userData.moving;
     shell.push({ ...data, m, rigid });
   });
   return shell;
@@ -103,6 +111,8 @@ export function contact(r, p, prev, radius, player = true) {
   for (const obj of data) {
     const { m, index, positions, fine, coarse, rigid } = obj;
     if (!m.visible && !m.userData.range) continue;
+    const slab = m.userData.interval;
+    if (slab && (p.x < slab.x - radius || p.x >= slab.y + radius)) continue;
     let reach = radius;
     origin.copy(p);
     if (!rigid) {
@@ -140,6 +150,7 @@ export function contact(r, p, prev, radius, player = true) {
           }
           tri.closestPointToPoint(p, near);
           if (m.half && m.half.side(near) < -0.000012) continue;
+          if (slab && (near.x < slab.x || near.x >= slab.y)) continue;
           separation.subVectors(p, near);
           const sq = separation.lengthSq();
           if (!(sq < closest)) continue;

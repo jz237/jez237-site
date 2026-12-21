@@ -115,6 +115,7 @@ export function heard(rooms, gates, pose, sound) {
       for (const g of rooms[pose.room].gates) {
         if (
           !g.enabled ||
+          g.optical ||
           !g.open ||
           g.out.room !== g.room ||
           g === g.out ||
@@ -137,6 +138,7 @@ export function heard(rooms, gates, pose, sound) {
   while (todo.length) {
     const { r, path } = todo.shift();
     for (const g of r.gates) {
+      if (!g.enabled || g.optical) continue;
       const next = g.out.room,
         id = next.id;
       if (seen.has(id)) continue;
@@ -310,7 +312,9 @@ export class Soundstage {
       const panner = c.createPanner(),
         filter = c.createBiquadFilter();
       panner.panningModel =
-        event.aloft || (event.follow === 'ball' && event.name === 'roll') ? 'HRTF' : 'equalpower';
+        event.aloft || event.binaural || (event.follow === 'ball' && event.name === 'roll')
+          ? 'HRTF'
+          : 'equalpower';
       panner.distanceModel = 'inverse';
       panner.refDistance = 2.36;
       panner.rolloffFactor = 0.447;

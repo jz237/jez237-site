@@ -39,6 +39,7 @@ const icon = (id, name) =>
     .setAttribute('href', '#' + name);
 const bind = (target, action, fn, opts) => target.addEventListener(action, fn, opts);
 const now = () => performance.now();
+import { FieldGuide } from './folio.js';
 export class Controls {
   constructor(app) {
     this.a = app;
@@ -161,9 +162,11 @@ export class Controls {
     bind(scrub, 'pointermove', (e) => this.peek(e));
     this.pointing(app);
     this.lab(app);
+    this.field = new FieldGuide(this, action);
   }
   ready() {
     $('start').disabled = $('mutedStart').disabled = false;
+    this.field.ready();
     this.sync(true);
   }
   release() {
@@ -201,6 +204,7 @@ export class Controls {
     const resized = (name === 'lab') !== (this.panelId === 'lab');
     this.panelId = name;
     document.body.classList.toggle('panelOpen', !!name);
+    document.body.classList.toggle('indexOpen', name === 'discoveries');
     this.wake();
     document.body.classList.toggle('labOpen', name === 'lab');
     if (resized) this.a.resize();
@@ -268,6 +272,7 @@ export class Controls {
     if (e.ctrlKey || e.metaKey) return;
     const a = this.a,
       code = e.code;
+    if (a.ready && this.field.key(e)) return;
     if (code === 'Escape') {
       if (this.panelId) this.panel();
       else if (document.body.classList.contains('clean')) this.setHidden(false);
@@ -405,7 +410,7 @@ export class Controls {
       if (document.body.classList.contains('clean')) this.setHidden(false);
       c.setPointerCapture(e.pointerId);
       this.tracking.set(e.pointerId, pt(e));
-      this.drag = { x: e.clientX, y: e.clientY, turned: false, t: now() };
+      this.drag = { x: e.clientX, y: e.clientY, turned: false, t: now(), drive: a.wing.grab(e) };
       if (this.tracking.size === 2) this.pinch = dist();
     });
     bind(c, 'pointermove', (e) => {
@@ -414,6 +419,7 @@ export class Controls {
       this.tracking.set(e.pointerId, pt(e));
       if (this.tracking.size === 2) {
         if (a.mode !== 'free') a.explore();
+        this.drag.drive = null;
         let d = dist();
         a.walk?.zoom((this.pinch - d) * 0.156);
         this.pinch = d;
@@ -425,6 +431,12 @@ export class Controls {
       if (a.mode !== 'free') a.explore();
       if (!this.drag) return;
       this.drag.turned = true;
+      if (this.drag.drive) {
+        a.wing.stop();
+        this.drag.drive(e.clientX - this.drag.x, e.clientY - this.drag.y);
+        this.wake();
+        return;
+      }
       const scale = e.pointerType === 'touch' ? 2.38 : 1.27;
       a.walk?.look((e.clientX - old.x) * scale, (e.clientY - old.y) * scale);
     });
@@ -432,7 +444,8 @@ export class Controls {
       const ok = this.tracking.delete(e.pointerId);
       if (ok && e.type === 'pointerup' && this.drag && !this.drag.turned && now() - this.drag.t < 340) {
         if (a.mode === 'free') {
-          if (a.byCase(4.2)) a.toggleCabinet();
+          if (a.wing?.tapAt(e)) this.wake();
+          else if (a.byCase(4.2)) a.toggleCabinet();
           else if (a.pose.room === 'O' && this.panelId !== 'lab') this.panel('lab');
           else this.wake();
         } else if (e.pointerType !== 'touch') a.toggle();
@@ -567,6 +580,7 @@ export class Controls {
     const t = now();
     if (!force && t < this.syncAt) return;
     this.syncAt = t + 81;
+    this.field?.sync();
     const sec = a.t,
       i = chapter(sec);
     if (!this.scrubbing) $('scrub').value = sec;
@@ -586,7 +600,7 @@ export class Controls {
         box = a.byCase(5.9),
         well = c && a.pose.p.distanceTo(drip) < 7;
       $('labToggle').hidden = !o;
-      $('context').hidden = !(part || box || well || f);
+      $('context').hidden = !!a.wing?.place || !(part || box || well || f);
       if (part || box || well || f) {
         const verb = part
           ? a.walk.inspect?.dir > 0

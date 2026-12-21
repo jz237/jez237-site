@@ -63,6 +63,14 @@ export function keepIn(r, p, prev, rad = 0.104) {
     p.x = clamp(p.x, -41, 41);
     p.z = clamp(p.z, -36, 46);
     p.y = clamp(p.y, -24.6, 37.95);
+  } else if (id === 'E') {
+    p.x = clamp(p.x, -10.56, 10.56);
+    p.z = clamp(p.z, -15.77, 15.86);
+    p.y = clamp(p.y, 0.055, 16.22);
+  } else if (id === 'G') {
+    p.x = clamp(p.x, -12.12, 12.12);
+    p.z = clamp(p.z, -12.14, 11.79);
+    p.y = clamp(p.y, 0.048, 21.2);
   } else {
     p.x = clamp(p.x, -2.732, 2.732);
     p.z = clamp(p.z, -2.96, 2.96);
@@ -71,7 +79,7 @@ export function keepIn(r, p, prev, rad = 0.104) {
   // Stop at the closed side of a portal; the real frame, trim, door
   // leaves and lintels below are what block a lateral approach.
   for (const g of r.gates) {
-    if (!g.enabled) continue;
+    if (!g.enabled || g.optical) continue;
     const a = g.side(prev),
       b = g.side(p);
     if (g.swing && a >= 1.149999 && b < 1.15 && g.contains(p, -0.08)) {
@@ -80,7 +88,8 @@ export function keepIn(r, p, prev, rad = 0.104) {
     }
     if (Math.abs(b) > rad + 0.001 || !g.contains(p, -0.017)) continue;
     if (a >= -1e-6) {
-      if ((!g.open || !g.contains(p, 0.035)) && b < a) p.addScaledVector(g.n, Math.min(rad, a) - b);
+      if ((!g.open || g.passable === false || !g.contains(p, 0.035)) && b < a)
+        p.addScaledVector(g.n, Math.min(rad, a) - b);
     } else if (b > a) p.addScaledVector(g.n, Math.max(-rad, a) - b);
   }
   return p;
@@ -129,6 +138,7 @@ export function moveEye(pose, delta, rooms, vel, options = {}) {
     pose.room = g.out.room.id;
     pose.sheet ^= g.flip;
     vel.applyQuaternion(g.rot);
+    if (g.ratio && g.ratio !== 1) vel.multiplyScalar(g.ratio);
     return g;
   }
   const radius = options.radius || 0.061;
@@ -168,10 +178,15 @@ export class Walk {
     const { p, q, room, fov } = this.pose;
     let prev = this.data.at(-1);
     const hinge = this.listener?.hinge?.() ?? 0;
+    const mechanisms = this.listener?.mechanisms?.();
+    const changed = (k) =>
+      !!mechanisms !== !!k.mechanisms ||
+      (!!mechanisms && mechanisms.some((s, i) => Math.abs(s - k.mechanisms[i]) > 0.023));
     if (
       !force &&
       prev &&
       prev.room === room &&
+      !changed(prev) &&
       prev.p.distanceTo(p) < (this.inspect ? 0.015 : 0.123) &&
       prev.q.angleTo(q) < (this.inspect ? 0.037 : 0.109) &&
       Math.abs(prev.fov - fov) < 2.4 &&
@@ -187,6 +202,7 @@ export class Walk {
       const match = this.data.findIndex(
         (k) =>
           k.room === room &&
+          !changed(k) &&
           k.length < prev.length - (this.repeated ? 2.65 : 19) &&
           k.p.distanceToSquared(p) < 0.078 ** 2 &&
           k.rowBits === this.pose.rowBits &&
@@ -212,8 +228,20 @@ export class Walk {
         eye.distanceTo(prev.eye) +
         look.angleTo(prev.look) * 0.72 +
         Math.abs(fov - prev.fov) * 0.009 +
-        Math.abs(prev.hinge - hinge) * 5.8;
-    this.data.push({ ...clonePose(this.pose), eye, look, length, atlas: a, hinge, gateN: this.gates.length });
+        Math.abs(prev.hinge - hinge) * 5.8 +
+        (mechanisms && prev.mechanisms
+          ? Math.min(5.4, Math.max(...mechanisms.map((s, i) => Math.abs(s - prev.mechanisms[i]))) * 3.6)
+          : 0);
+    this.data.push({
+      ...clonePose(this.pose),
+      eye,
+      look,
+      length,
+      atlas: a,
+      hinge,
+      mechanisms,
+      gateN: this.gates.length,
+    });
     // Keep both sides of every seam, corners around objects and changes
     // in a mechanism. A long, unique walk can have more than 5600 protected
     // points. Avoid running the simplifier on every step in that case.
@@ -228,6 +256,10 @@ export class Walk {
         return (
           b.p.clone().lerp(c.p, t).distanceToSquared(x.p) > 0.013 ** 2 ||
           Math.abs(mix(b.hinge, c.hinge, t) - x.hinge) > 0.022 ||
+          (x.mechanisms &&
+            (!b.mechanisms ||
+              !c.mechanisms ||
+              x.mechanisms.some((v, i) => Math.abs(mix(b.mechanisms[i], c.mechanisms[i], t) - v) > 0.021))) ||
           Math.abs(mix(b.fov, c.fov, t) - x.fov) > 0.55 ||
           b.q.clone().slerp(c.q, t).angleTo(x.q) > 0.032
         );
@@ -287,7 +319,8 @@ export class Walk {
     const forward = V().crossVectors(u, right).normalize();
     const pace = input.slow ? 0.413 : gentle ? 1.34 : input.fast ? 5.33 : 2.36;
     // At high magnification the first few millimetres matter more than speed.
-    const drift = pace * (0.23 + 0.77 * smooth(20, 43, a.fov));
+    const drift = pace * (0.23 + 0.77 * smooth(20, 43, a.fov)) * (this.metric || 1);
+    if (this.metric) this.metric = mix(this.metric, 1, 1 - Math.exp(-dt * 3.1));
     const desired = V()
       .addScaledVector(forward, input.forward || 0)
       .addScaledVector(right, input.side || 0)
@@ -312,7 +345,7 @@ export class Walk {
           banked = isBank(a.room, p);
         const height = banked
           ? p.clone().sub(turnPoint(p.x, 0)).dot(near)
-          : p.y - floorAt(a.room, p, p.y - this.y + 0.124);
+          : p.y - (this.rooms[a.room].movingFloor?.(p) ?? floorAt(a.room, p, p.y - this.y + 0.124));
         const delta = clamp(this.y - height, -1.86 * h, 1.86 * h);
         v.addScaledVector(near, delta);
         if (Math.abs(height - this.y) < 0.008) this.snap = false;
@@ -328,7 +361,20 @@ export class Walk {
       if (g) {
         desired.applyQuaternion(g.rot);
         this.gates.push(g.id);
-        this.atlas = this.atlas.clone().multiply(g.out.map);
+        if (g.ratio && g.ratio !== 1) {
+          // Change units at the paper. Anchor each developed chart at
+          // the crossing, so visiting the folio 200 times cannot overflow
+          // a product of ever larger or smaller similarity matrices.
+          const before = V(x0, y0, z0),
+            end = g.out.point(p);
+          const h = g.hit(before, end, 0)?.p || before;
+          const linear = new T.Matrix4().makeRotationFromQuaternion(g.out.rot);
+          linear.setPosition(h.clone().sub(g.point(h).applyQuaternion(g.out.rot)));
+          this.atlas = this.atlas.clone().multiply(linear);
+          desired.multiplyScalar(g.ratio);
+          this.metric = g.ratio;
+          this.snap = this.walking;
+        } else this.atlas = this.atlas.clone().multiply(g.out.map);
         this.record(true);
         this.listener?.cross?.(g);
         if (g.id === 'oculus') {
@@ -428,6 +474,10 @@ export class Walk {
       p: eye.applyMatrix4(inv),
       q: q.premultiply(new T.Quaternion().setFromRotationMatrix(inv)),
       hinge: mix(b.hinge, c.hinge, t),
+      mechanisms:
+        b.mechanisms && c.mechanisms
+          ? b.mechanisms.map((v, j) => mix(v, c.mechanisms[j], t))
+          : chart.mechanisms,
       fov: mix(b.fov, c.fov, t),
       bearing: mix(b.bearing || 0, c.bearing || 0, t),
       focus: mix(b.focus || 4, c.focus || 4, t),

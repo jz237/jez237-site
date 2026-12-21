@@ -1029,10 +1029,12 @@ function dial(c, fine) {
       GOLD,
       42
     );
+    const start = c.idx.length;
     c.local(0, 1.118, 0, -0.4, () => {
       c.box(0, 0, 0, 0.015, 0.011, 0.653, BRASS, 0.003);
       c.ball(0, 0.009, 0.283, 0.016, 0.013, 0.016, ENAMEL, 20);
     });
+    c.drive = [start, c.idx.length];
   } else {
     ticks(c, 0, 1.097, 0, 0.419, 360, 0.076, JOINT);
     for (let j = 0; j < 48; j++)
@@ -1051,6 +1053,7 @@ function winch(c, fine) {
       c.orient([s * 0.308, 1.453, 0], Q(Z, H), () => c.drum(0, -0.047, 0, 0.141, 0.094, BRASS, 0.008, 44));
       c.orient([s * 0.233, 1.438, 0], Q(Z, H), () => c.drum(0, -0.013, 0, 0.219, 0.026, BRONZE, 0.005, 56));
     }
+    const start = c.idx.length;
     c.rod([-0.418, 1.438, 0], [0.473, 1.438, 0], 0.065, BRASS, 32);
     c.rod([-0.226, 1.438, 0], [0.226, 1.438, 0], 0.141, INK, 48);
     c.line(
@@ -1073,6 +1076,7 @@ function winch(c, fine) {
       BRASS,
       7
     );
+    c.drive = [start, c.idx.length];
     c.box(0, 1.07, 0.255, 0.481, 0.054, 0.134, BRONZE, 0.009);
     c.box(0, 1.101, 0.255, 0.438, 0.009, 0.105, BRASS, 0.003);
     c.rod([-0.169, 1.438, 0.149], [-0.134, 1.104, 0.251], 0.0031, BRONZE, 8);
@@ -1319,18 +1323,22 @@ export function atelier(r) {
   r.studies = studies;
   for (const [i, f] of [dial, winch, fossil].entries()) {
     const { name, p } = studies[i];
-    for (const fine of [false, true])
-      build(
+    for (const fine of [false, true]) {
+      let drive;
+      const component = build(
         r,
         name + (fine ? ' • tools' : ''),
         (c) =>
           c.local(...p, 0, () => {
             if (!fine) stand(c);
             f(c, fine);
+            drive = c.drive;
             if (fine) for (let j = 0; j < c.style.length; j += 4) c.style[j] += 32;
           }),
         { range: fine ? 13.4 : 0 }
       );
+      if (drive) component.userData.drive = drive;
+    }
     r.solids.push({ x: p[0], z: p[2], w: 1.08, d: 0.92, h: 1.041 });
   }
 }

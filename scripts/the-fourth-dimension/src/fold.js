@@ -408,6 +408,7 @@ export function unfold(r, t, angle = actRotation(t)) {
       m.matrixWorldNeedsUpdate = true;
     }
     r.fourthKey = key;
+    r.fourthAngles = angle;
   }
   r.u.uTrace.value = trip(t);
   if (r.u.uSource) r.u.uSource.value.copy(seamTrack.getPointAt(trip(t))).applyMatrix4(r.leaves4[0].m.matrix);

@@ -12,21 +12,30 @@ import {
   skyFrag,
 } from './shaders.js';
 import { Post } from './post.js';
+import { depthPass } from './slices.js';
 const noop = new T.Vector4(0, 0, 0, 1);
 const vec4 = (x, y, z, w) => new T.Vector4(x, y, z, w);
 const uncropped = { cx: 0, cy: 0, sx: 1, sy: 1 };
 const cut = (plane) => vec4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
-const worldIndex = { C: 0, N: 1, O: 2, F: 3, R1: 4, R2: 4, R3: 4 };
+const worldIndex = { C: 0, N: 1, O: 2, F: 3, R1: 4, R2: 4, R3: 4, E: 5, G: 6 };
 export class Room {
   constructor(id, assets) {
     this.id = id;
+    this.dormant = id === 'E' || id === 'G';
     this.scene = new T.Scene();
     this.scene.name = id;
     this.gates = [];
     this.solids = [];
     this.small = [];
     this.partial = [];
-    const sun = { C: [-1.085, 1, -0.43], N: [-0.889, 1, 0.353], O: [-0.36, 1, 0.22], F: [-0.73, 1, -0.46] };
+    const sun = {
+      C: [-1.085, 1, -0.43],
+      N: [-0.889, 1, 0.353],
+      O: [-0.36, 1, 0.22],
+      F: [-0.73, 1, -0.46],
+      E: [-0.341, 1, 0.314],
+      G: [0.552, 1, -0.273],
+    };
     this.sun = V(...(sun[id] || [0.22, 1, 0.1])).normalize();
     this.u = {};
     const values = {
@@ -50,7 +59,7 @@ export class Room {
       uStrata: assets.strata,
       uGrit: assets.grit,
       uCirrus: assets.cirrus,
-      uExposure: id === 'F' ? 0.98 : 1,
+      uExposure: id === 'F' ? 0.98 : id === 'E' ? 0.835 : id === 'G' ? 0.811 : 1,
       uDust: id === 'N' ? 0.0043 : 0.0027,
       uMirror: assets.dummy,
       uMirrorVP: new T.Matrix4(),
@@ -183,12 +192,16 @@ export class Gallery {
     this.size = { w: 1, h: 1 };
     this.pass = 0;
   }
+  async prepareOptics() {
+    await this.gl.compileAsync(this.rooms.E.scene, this.cam);
+  }
   resize(w, h) {
     const dropped = this.options.level < this.lastLevel;
     const smaller = w < 0.851 * (this.allocatedW || 0) || h < 0.851 * (this.allocatedH || 0);
     if (dropped || smaller) {
       // Portals share a high-water pool while the film is running. A
       // resolution or orientation change *must* give that storage back.
+      this.rooms.E.prism?.free();
       for (const t of [...this.targets, ...this.mirrors]) t?.dispose();
       this.targets.length = this.mirrors.length = 0;
       this.bridge.resize(1, 1);
@@ -210,8 +223,10 @@ export class Gallery {
       N: [3072, 68, 99, V(0, 7, -2)],
       O: [2048, 32, 32, V(0, 4, 0)],
       F: [1536, 83, 83, V(0, 4, 0)],
+      E: [2560, 41, 43, V(0, 4.74, 0)],
+      G: [2048, 33, 36, V(0, 3.45, 0)],
     }[r.id];
-    if (!params) return;
+    if (!params || r.dormant) return;
     const [s, w, h, center] = params;
     const dim = Math.min(s, this.gl.capabilities.maxTextureSize, this.smallScreen ? 2048 : 4096);
     if (!r.shadow) {
@@ -235,16 +250,14 @@ export class Gallery {
         obj.visible = false;
       }
     });
-    r.scene.overrideMaterial = this.shadowMat;
     this.gl.setRenderTarget(r.shadow);
-    this.gl.render(r.scene, r.sunCam);
-    r.scene.overrideMaterial = null;
+    depthPass(this.gl, r, r.sunCam, this.shadowMat);
     r.u.uHasShadow.value = 1;
     for (const o of hidden) o.visible = true;
     this.gl.setRenderTarget(null);
   }
   surroundings(r) {
-    if (r.env) return;
+    if (r.env || r.dormant) return;
     const at = { C: [0, 2.45, -1], N: [0, 3, -6], O: [0, 4.91, 0], F: [1, 3, 1] }[r.id] || [0, 1.74, 0];
     const cube = new T.WebGLCubeRenderTarget(r.id.startsWith('R') ? 64 : 128, {
       generateMipmaps: true,
@@ -332,6 +345,7 @@ export class Gallery {
     // The GL names are already invalid. Let the original renderer release
     // its dispose listeners *before* Three installs the new context.
     // Otherwise a later resize deletes handles belonging to the old one.
+    this.rooms.E.prism?.free();
     for (const target of this.allocations()) target.dispose();
     this.post.temporal.forget();
     this.bridge.temporal.forget();
@@ -354,7 +368,8 @@ export class Gallery {
   }
   framebufferMiB() {
     const list = this.allocations();
-    let bytes = 0;
+    const glass = this.rooms.E.prism?.buffer?.image;
+    let bytes = glass ? glass.width * glass.height * 4 : 0;
     for (const t of list) {
       if (!t) continue;
       const area = t.width * t.height,
@@ -388,7 +403,11 @@ export class Gallery {
     const opts = this.options,
       quality = opts.level;
     this.stat.depth = Math.max(this.stat.depth, level);
-    if (!r.shadow && !r.id.startsWith('R')) this.shade(r);
+    if ((!r.shadow || r.redrawSun) && !r.id.startsWith('R')) {
+      this.shade(r);
+      r.redrawSun = false;
+    }
+    if ((r.id === 'E' || r.id === 'G') && !r.env) this.surroundings(r);
     const u = r.u;
     const vp = new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     const active = [],
@@ -400,6 +419,8 @@ export class Gallery {
     if (level < maxDepth && this.stat.views < budget) {
       for (const g of r.gates) {
         if (!g.enabled || g === incoming || g.side(cam.position) < -1e-8 || !g.open) continue;
+        if (g.maxDistance && (reflect || level > 0 || g.center.distanceTo(cam.position) > g.maxDistance))
+          continue;
         if (incoming && g.corners.every((p) => incoming.side(p) < -0.001)) continue;
         const b =
           g.side(cam.position) < 0.00012 && g.contains(cam.position, -0.0001)
@@ -421,6 +442,7 @@ export class Gallery {
         level === 0 &&
         !reflect &&
         !incoming &&
+        !g.optical &&
         a === active[0] &&
         quality > 0 &&
         dist < 1.87 &&
@@ -455,7 +477,8 @@ export class Gallery {
         0.5 / target.height
       );
     }
-    let mirror = null;
+    let mirror = null,
+      ceiling = null;
     // A second reflected eye, not a texture scrolling on the water.
     const mirrorPass =
       !reflect &&
@@ -499,6 +522,32 @@ export class Gallery {
       this.frame(r, c, mirror, level, null, true, noop, vec4(0, 1, 0, -y - 0.001), sheet);
       u.uMirrorVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
     }
+    // The suspended reservoir needs its own reflected eye; reusing the
+    // basin's photograph would move a reflected column the wrong way.
+    if (r.inverted && !reflect && !level && cam.position.y < r.upper.position.y - 0.01) {
+      const y = r.upper.position.y,
+        eye = cam.position.clone(),
+        f = cam.getWorldDirection(V());
+      const up = Y.clone().applyQuaternion(cam.quaternion);
+      eye.y = 2 * y - eye.y;
+      f.y *= -1;
+      up.y *= -1;
+      const c = new T.PerspectiveCamera();
+      c.position.copy(eye);
+      c.up.copy(up);
+      c.lookAt(eye.clone().add(f));
+      c.near = cam.near;
+      c.far = cam.far;
+      c.aspect = cam.aspect;
+      c.projectionMatrix.copy(cam.projectionMatrix);
+      c.projectionMatrix.elements[8] *= -1;
+      c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+      c.updateMatrixWorld();
+      const scale = [0.316, 0.404, 0.574, 0.823][quality];
+      ceiling = this.target(w * scale, h * scale, true);
+      this.frame(r, c, ceiling, level, null, true, noop, vec4(0, -1, 0, y - 0.001), sheet);
+      r.upper.material.uniforms.uMirrorVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+    }
     for (const g of r.gates) g.plate.visible = false;
     for (const { g, b, texture, lit = 0, storage } of active) {
       if (!texture) continue;
@@ -521,6 +570,12 @@ export class Gallery {
       uniforms.uSize.value.w = 0.5 * e[14];
     }
     if (r.lake) r.lake.visible = !reflect;
+    if (r.upper) {
+      r.upper.visible = r.inverted && !reflect;
+      const v = r.upper.material.uniforms;
+      v.uMirror.value = ceiling ? ceiling.texture : this.assets.dummy;
+      v.uHasMirror.value = ceiling ? 1 : 0;
+    }
     u.uCut.value.copy(plane);
     u.uCut2.value.copy(extra);
     u.uMirror.value = mirror ? mirror.texture : this.assets.dummy;
@@ -540,7 +595,10 @@ export class Gallery {
     // worldline crossing the self-paired oculus (including clipped caps).
     cam.layers.mask = 1 | (2 << sheet);
     this.gl.setRenderTarget(out);
+    const glass = r.prism;
+    if (glass && level === 0 && !reflect && r.instruments) glass.prepare(w, h, cam, quality);
     this.gl.render(r.scene, cam);
+    if (glass) glass.stop();
     this.stat.passes++;
   }
   // An actual low, directional conservation lamp. Its short shadow
@@ -597,11 +655,9 @@ export class Gallery {
       }
     });
     for (const m of r.small) m.visible = true;
-    r.scene.overrideMaterial = this.shadowMat;
     this.gl.setRenderTarget(this.conservation);
-    this.gl.render(r.scene, c);
+    depthPass(this.gl, r, c, this.shadowMat);
     this.gl.setRenderTarget(null);
-    r.scene.overrideMaterial = null;
     for (const m of hide) m.visible = true;
     u.uLamp.value = 1;
   }
@@ -628,10 +684,17 @@ export class Gallery {
     if (
       (r.id === 'F' || r.id === 'O' || r.id === 'N') &&
       fold.shadowKey !== fold.fourthKey &&
-      (this.pass % 2 === 0 || r.id !== 'F' || filter === 'still')
+      // Preserve the two-frame cadence in motion, but a seek, manual
+      // fold or return from another room must not inherit a stale sun.
+      (this.pass % 2 === 0 ||
+        r.id !== 'F' ||
+        filter === 'still' ||
+        !fold.shadowAngles ||
+        fold.fourthAngles.some((v, i) => Math.abs(v - fold.shadowAngles[i]) > 0.006))
     ) {
       this.shade(fold, true);
       fold.shadowKey = fold.fourthKey;
+      fold.shadowAngles = fold.fourthAngles;
     }
     this.options.focus = pose.focus || 4;
     const gate = r.gates.find(
@@ -639,6 +702,7 @@ export class Gallery {
         g.open &&
         g.enabled &&
         g.side(cam.position) >= -1e-8 &&
+        !g.optical &&
         g.side(cam.position) < 0.192 &&
         g.contains(cam.position, 0.046) &&
         cam.position.distanceToSquared(r.u.uBall.value) > 0.21 &&
