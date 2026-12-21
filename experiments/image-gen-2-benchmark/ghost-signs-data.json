@@ -131,5 +131,24 @@
       "imageSha256": "867d4b1e1b1cebea8d457357189caf297400a5f008405f66d135e51387e07166",
       "imageDHash": "6747101935099819"
     }
+  },
+  {
+    "id": "2026-12-21-ghost-sign-ghost-sign-cinder-star-chewing-gum-buenos-aires",
+    "title": "Ghost Sign: Cinder Star Chewing Gum, Buenos Aires",
+    "tests": "; archive_slot=2026-12-21T14:20; concept=cinder-star-chicle-warehouse-gable-aligned-contact-print; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Cinder Star Chewing Gum, Buenos Aires",
+    "prompt": "Make a finished single opaque landscape editorial photograph for Ghost Signs. A fictional hand-painted chewing-gum advertisement on the yellowish lime-rendered triangular end gable of a Buenos Aires warehouse in the southern summer, seen today and in 1938 from the same elevated rooftop vantage. One continuous present-day color view, not an equal split, framed across a narrow lightwell at late afternoon; a conservator's sun-browned hand at lower right holds one physical, wide, subtly hand-tinted 1938 contact print into the scene. The print is large enough to read and aligns with the perspective of the actual gable, with the diagonal parapet, a copper raceway and the left corner of the old rain hopper serving as visual registration points. Its upper paper edge cuts through the sign's composition so the viewer can see soft ghost lettering uninterrupted on the exposed wall above and a fresh version directly below and beside it on the paper. Inside the period print alone the neon-free street beyond the roof includes a canvas awning and a sign painter's wooden staging with tied ropes; in the present view the staging is gone and bird scratches and patch mortar remain. No second inset, no graphic panels or explanatory labels.\nThe actual ad has exactly two hand-painted lines, \"CINDER STAR\" above \"CHICLE\"; repeat these exact two lines in the period print with enough of the upper line visible to recognize the correspondence. Typographic design: broad 1930s condensed block Gothic with a butter-yellow pinline, single deep wine-red cast shadow angling consistently down right, thick cobalt capitals and a tiny burnt-orange four-point star between the words as a pictorial emblem without touching the letters. The baseline sits on a long tapered brush stripe and \"CHICLE\" is compact ivory Roman slab lettering. Small ridges from a loaded brush and faint charcoal pounce registration survive near a letter's lower serif in the archival image. Now the cobalt has oxidized into a powdery gray-blue, dark blue is protected under a projecting cap and on the shaded lips of small hollows; in the sunny middle the render is warm chalk, with physically plausible flaked crescents, subsurface salt bloom and faint rusty vertical runnels under the coping. No additional legible lettering, logos or watermarks.\nCompose for a roof-level sightline, roughly forty-millimeter lens, eyes drawn from a foreground row of uneven terracotta coping across the warm gable and out to a narrow wedge of dense low rooftops under an off-white sky. Strong but hazy austral summer sunlight from upper left, hollow blue-violet shadows in the lightwell, ocher dust, weathered tin flashing, verdigris near the hopper and one dry grass seedhead caught in the gutter. Show a thin off-white bevel and bowed surface on the print with tiny cellulose fibers and a slight glint at the edge; hand tint is muted wine, ocher and blue rather than a black-and-white newspaper halftone. Keep the architectural joins understandable, the material weathering specific and the painter's handiwork the focal point. Invented business; no real brands.",
+    "image": "images/2026-12-21-ghost-sign-ghost-sign-cinder-star-chewing-gum-buenos-aires.jpg",
+    "thumb": "thumbs/2026-12-21-ghost-sign-ghost-sign-cinder-star-chewing-gum-buenos-aires.webp",
+    "color": "#8d765a",
+    "date": "2026-12-21",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "cinder-star-chicle-warehouse-gable-aligned-contact-print",
+      "imageSha256": "2cba1bd19f3cebb9ed15538b6fa6510b63cca6167ed1484aaa2f5ccadab644a1",
+      "imageDHash": "c824373323667e27"
+    }
   }
 ]
