@@ -50,6 +50,31 @@
     }
   },
   {
+    "id": "2026-12-20-random-image-style-glass-etching-the-museum-of-vanished-sou",
+    "title": "Glass Etching: The Museum of Vanished Sounds",
+    "tests": "; archive_slot=2026-12-20T20:20; concept=museum-vanished-sounds-glass-specimens; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork in the medium of hand-etched glass: a fictional museum collection of vanished sounds, arranged as an asymmetrical suspended sequence of overlapping clear glass plates in a dark quiet gallery. Each plate preserves an imaginative sound as a delicate frosted trace: the ripple of a bell, the sweeping arc of a bird call, the brittle crackle of old ice and the rhythmic pulse of a train, with visual echoes spilling between plates. Use deeply abraded white glass, fine stippled frosting, transparent untouched reserves, subtly beveled edges and distinct etching depths; raking cool silver light reveals every etched mark, while distant deep indigo shadow gives depth. A restrained warm amber glow catches one plate edge. The visual logic is a curatorial collection of intangible memories, not an infographic; sweeping negative space and a low oblique viewpoint give rhythm and intimacy. Rich tactile detail, coherent physical glass and intentional lighting; no readable text, logos or watermarks.",
+    "image": "images/2026-12-20-random-image-style-glass-etching-the-museum-of-vanished-sou.jpg",
+    "thumb": "thumbs/2026-12-20-random-image-style-glass-etching-the-museum-of-vanished-sou.webp",
+    "color": "#2a333e",
+    "date": "2026-12-20",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "museum-vanished-sounds-glass-specimens",
+      "imageSha256": "9cf52f1cdd10bc429f28e3accac04d3bac9d33293522d22fd6cab7dc562e198b",
+      "imageDHash": "5f7f4fd3f36f6167",
+      "styleFamily": "etching"
+    },
+    "randomRenderingStyle": {
+      "medium": "glass-etching",
+      "description": "Frosted etched glass, translucent clear reserves and varying depths of abrasion catch raking light against a dark background.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-12-20-random-image-style-copper-electroforming-the-lost-nest",
     "title": "Copper Electroforming: The Lost Nest",
     "tests": "; archive_slot=2026-12-20T16:20; concept=autumn-wind-lost-objects-nest; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
