@@ -1,8 +1,8 @@
 // Halcyon: the starship. The bluebird's own plan drawn in metal: ten blades to a wing where ten primaries were,
 // a rust belly, a white tail, and a turning ring of light for an engine. All of it modelled here in code.
 import * as THREE from '../vendor/three.module.min.js';
-import { COMMON, SKY } from './glsl.js?v=4cd2b138';
-import { LIT, shadowRig } from './bird.js?v=4cd2b138';
+import { COMMON, SKY } from './glsl.js?v=232e78d4';
+import { LIT, shadowRig } from './bird.js?v=232e78d4';
 
 const V3 = THREE.Vector3, { sin, cos, PI, max, min, pow, abs, sign, floor } = Math, V = (x, y, z) => new V3(x, y, z);
 const mixA = (a, b, f) => a + (b - a) * f, rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

@@ -1,6 +1,6 @@
 // Halcyon: feather becomes hull. A crowd of small plates leaves the bird, turns to metal in the air and locks onto the ship.
 import * as THREE from '../vendor/three.module.min.js';
-import { COMMON, SKY } from './glsl.js?v=4cd2b138';
+import { COMMON, SKY } from './glsl.js?v=232e78d4';
 const { sin, cos, PI, floor, abs, max, min } = Math;
 
 export function makeMorph(U, bird, ship, n) {

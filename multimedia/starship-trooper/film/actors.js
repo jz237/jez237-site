@@ -1,6 +1,6 @@
 // Halcyon: everything that is real geometry. All motion is a pure function of film time.
 import * as THREE from '../vendor/three.module.min.js';
-import { COMMON, SKY } from './glsl.js?v=4cd2b138';
+import { COMMON, SKY } from './glsl.js?v=232e78d4';
 
 const { sin, cos, PI: PI_ } = Math;
 
@@ -102,7 +102,7 @@ export function makeFlock(U, n) { // the same bluebird, light enough to draw by 
   void main(){vec3 c=pth(uT),e=pth(uT+.05);vec3 f=normalize((e-c)*.8+vec3(0.,0.,.06));vec3 rt=normalize(cross(vec3(0.,1.,0.),f)),up=cross(f,rt);
     float ph=uT*(15.+5.*aS.w)+aS.x*50.;float gld=smoothstep(-.2,.35,sin(uT*(1.3+aS.y)+aS.z*40.)+.35);float A=.85*gld;vec3 p=position;float ax=abs(p.x);
     if(aK>3.5&&ax>.09){float o=ax-.09;float a1=A*sin(ph)+.10,a2=A*sin(ph-.8)*1.15;float in_=min(o,.48),ou=max(0.,o-.48);float f=(1.-gld)*.55+.35*max(0.,cos(ph))*A;p.y+=in_*sin(a1)+ou*sin(a2);ax=.09+in_*cos(a1)*(1.-.35*f)+ou*cos(a2)*(1.-.75*f);p.x=sign(p.x)*ax;p.z-=o*f*.45;}
-    float nr=length(uFl+c-uCamPos);p*=uFlS*(.8+.4*aS.y)*smoothstep(1.3,4.,nr);
+    float nr=length(uFl+c-uCamPos);p*=uFlS*(.8+.4*aS.y)*smoothstep(5.,10.,nr);
     vec3 w=uFl+c+rt*p.x+up*p.y+f*p.z;vW=w;vH=aS.y;vX=abs(position.x);vK=aK;vN=vec3(0.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
   ENV + `uniform vec3 uFlC;uniform float uFlG;varying vec3 vN,vW;varying float vH,vX,vK;void main(){vec3 V=normalize(uCamPos-vW),N=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(N,V)<0.)N=-N;
     vec3 b=vK<.5?vec3(.03,.112,.39):vK<1.5?vec3(.38,.118,.036):vK<2.5?vec3(.66,.63,.58):vK<3.5?vec3(.02):vec3(.026,.105,.36);if(vK>3.5){b=mix(b,vec3(.03,.032,.045),smoothstep(.85,1.25,vX));if(N.y<-.05)b=mix(vec3(.24,.22,.20),b,.15);}b*=.8+.4*vH;

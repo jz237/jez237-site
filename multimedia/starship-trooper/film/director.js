@@ -1,13 +1,13 @@
 // Halcyon: the flight. There are no cuts. Inside a world the camera glides from one view to the next;
 // between worlds both run live, the traveller holds its place in the frame, and the next world opens around it.
 import * as THREE from '../vendor/three.module.min.js';
-import { score, solo, snap, beatIndex, plucks, BEATS, WURM_T, DURATION } from './score.js?v=4cd2b138';
-import { makeUniforms, backdrops, ground, riverX, mobile } from './engine.js?v=4cd2b138';
-import * as A from './actors.js?v=4cd2b138';
-import { makeBird } from './bird.js?v=4cd2b138';
-import { makeShip } from './ship.js?v=4cd2b138';
-import { makeMorph } from './morph.js?v=4cd2b138';
-import { makeForest, makeFalls, makeLantern, makeBranch, makeLegs } from './nature.js?v=4cd2b138';
+import { score, solo, snap, beatIndex, plucks, BEATS, WURM_T, DURATION } from './score.js?v=232e78d4';
+import { makeUniforms, backdrops, ground, riverX, mobile } from './engine.js?v=232e78d4';
+import * as A from './actors.js?v=232e78d4';
+import { makeBird } from './bird.js?v=232e78d4';
+import { makeShip } from './ship.js?v=232e78d4';
+import { makeMorph } from './morph.js?v=232e78d4';
+import { makeForest, makeFalls, makeLantern, makeBranch, makeLegs } from './nature.js?v=232e78d4';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, { sin, cos, PI, min, max, exp, abs, floor, pow, atan2, hypot } = Math;
 const V = (x = 0, y = 0, z = 0) => new V3(x, y, z), sat = x => max(0, min(1, x)), ss = (a, b, x) => { x = sat((x - a) / (b - a)); return x * x * (3 - 2 * x); }, ease = x => { x = sat(x); return x * x * x * (x * (x * 6 - 15) + 10); }, mix = (a, b, x) => a + (b - a) * x, TAU = PI * 2, UP = V(0, 1, 0);
@@ -58,7 +58,7 @@ export function makeDirector(gl) {
     const lat = f2.dot(rt) / (.0064 * size), lean = .85 * Math.tanh(-lat * .055 * bank * (o === ship ? 1.5 : 1)); m4.makeBasis(rt, up, f1); o.quaternion.setFromRotationMatrix(m4); o.rotateZ(lean); o.scale.setScalar(size); o.visible = true;
     if (o === bird) { // a small bird's flight: a burst of quick beats, then a glide on still wings, in time with the band
       const ph = (s.beat / 8) % 1, env = 1 - ss(.60, .67, ph) * (1 - ss(.93, .995, ph)), a = amp * (.07 + .80 * env * flap) * (.86 + .26 * s.mid), fl = (s.beat * 2 % 1) * TAU + PI;
-      B.uFlap.value = fl; B.uAmpl.value = a; B.uSpread.value = 1 - .10 * (1 - env); B.uGlow.value = glow; B.uDiss.value = born; B.uPerch.value = 0;
+      B.uFlap.value = fl; B.uAmpl.value = a; B.uSpread.value = 1 - .10 * (1 - env); B.uGlow.value = glow; B.uDiss.value = born; B.uPerch.value = 0; B.uLampK.value.set(0, 1);
       p.y += size * (.13 * (ss(0, .62, ph) - ss(.66, 1, ph)) - .06 + .030 * a * sin(fl + 1.1)); o.rotateX(-.10 * env + .05 + .035 * a * sin(fl + .4));
       B.uHead.value.set(.10 * env - .04 - .03 * a * sin(fl + .4), .30 * Math.tanh(lat * .05) + .16 * sin(t * .47) * ss(.2, .8, sin(t * .31)), -lean * .72);
     } else { W.uGlow.value = glow; W.uThrust.value = thrust; W.uFan.value = 1.5 * abs(lean) + .35 * s.low - .2 + .25 * sin(t * .6); }
@@ -137,7 +137,7 @@ export function makeDirector(gl) {
       const g = t < 16.4 ? 1 : exp(-(t - 16.4) * .55); swarmAs(0, t < 16.4 ? 8 : 8, ss(9, 16.2, t), V(0, .95, -6.9), mix(.9, .55, sat(t / 16)), 4.5 * ss(0, 4, t) * g * (.6 + .9 * s.mid), .6, [.15, .45, 1.2], [1.1, .55, .2]); if (t > 16.4) { S.uFA.value = 8; S.uFB.value = 3; S.uMix.value = 1; S.uGrow.value = .3 + (t - 16.4) * 1.3; S.uGain.value = 1.4 * g; }
       const path = tt => V(.22 * sin(tt * .5), .95 + .08 * sin(tt * .8), -6.9 + max(-.6, tt - 16.4) * .75); if (t > 14.2) fly(bird, path, { size: .8, glow: 1.3, born: 1 - ss(16.2, 19.4, t), trailA: .5 * ss(17, 19, t) * (1 - ss(22, 25, t)) }); camera(C, {}, V(0, .95, -6.9 + max(0, t - 16.4) * .75)); P.fade = ss(.1, 3.5, t); P.bloom = mix(1.1, .85, ss(16, 22, t)); },
     clouds(o, C) { see('clouds'); set({ ...o.pal, uPlR: 0, uBase: 0, uStorm: o.storm, uHeroC: [.02, .03, .05] }); sun(o.az, o.el); const b = fly(bird, cloudPath(o), { glow: .55 }); camera(C, {}); flockAt(o.fs, o.fr); swarmAs(7, 7, 0, b, 1, .08, .3, [1.2, .8, .4], [.8, .8, 1.0]); P.bloom = .6; },
-    river(o, C) { see('terrain'); set({ ...o.pal, ...LAND, ...o.land }); sun(o.az, o.el); const path = riverPath(o), b = fly(bird, path, { size: .9, glow: .55 }); camera(C, {}); dry(view.e); forest.visible = falls.visible = true; falls.userData.uOn.value = 1 - ss(.5, 5, abs(U.uValley.value - 13)); gateRun(path, o); flockAt(o.fs, o.fr); swarmAs(7, 7, 0, b, 1, o.motes, .4, o.m1, o.m2); P.bloom = .65; },
+    river(o, C) { see('terrain'); set({ ...o.pal, ...LAND, ...o.land }); sun(o.az, o.el); const path = riverPath(o), b = fly(bird, path, { size: .9, glow: .55 + 1.7 * U.uStars.value }); camera(C, {}); dry(view.e); forest.visible = falls.visible = true; falls.userData.uOn.value = 1 - ss(.5, 5, abs(U.uValley.value - 13)); gateRun(path, o); flockAt(o.fs, o.fr); swarmAs(7, 7, 0, b, 1, o.motes, .4, o.m1, o.m2); P.bloom = .65; },
     space(o, C) { see('space'); const b = spacePath(t); set({ ...DEEP, uPR: o.R, uPC: [b.x * .0 + o.C[0], o.C[1], b.z + o.C[2]], uNeb: o.neb, uNebA: o.a, uNebB: o.b, uSea: o.sea, uLand: o.la, uAir: o.air, uDetail: 1 }); U.uSun.value.set(...o.sun).normalize(); U.uSunC.value.multiplyScalar(o.sunK); fly(bird, spacePath, { size: .8, glow: 1.7 }); camera(C, {}); swarmAs(7, 7, 0, b, 1, o.dust, .32, [.4, .7, 1.4], [1.3, .8, .4]); if (o.end) { const k = ss(328, 336, t); P.exp = 1 + .5 * k; P.fade = 1 - ss(334.4, 336.9, t); } },
     galaxy(o, C) { see('space'); set({ ...DEEP, uPR: 0, uNeb: .55, uNebA: [.08, .16, .5], uNebB: [.5, .2, .3] }); U.uSun.value.set(-.8, .3, .5).normalize(); U.uSunC.value.multiplyScalar(.55); swarmAs(1, 1, 0, V(), 1, 5.2 * o.g, .85, [.22, .42, 1.35], [1.5, .80, .34]);
       const R = o.who ? 6 : 6.2, sp = o.who ? .30 : .34, path = tt => V(R * sin(tt * sp), 1.25 + .25 * sin(tt * .5), R * cos(tt * sp)); if (o.who) { const f = 1.26 - front_(R0, R1), k = .12 / .34; if (f < 1.02) fly(bird, path, { size: .62 * k, glow: 1.9, flap: ss(-.05, -.12, f) }); fly(ship, path, { size: .12, glow: 2.6, w: .05, trailA: ss(.9, 1.2, f) }); if (f < 1.37) change(f, k); hero.o = f < .5 ? bird : ship; hero.js = f < .5 ? .62 * k : .12; } else fly(bird, path, { size: .55, glow: 1.9 }); camera(C, {}, V()); P.bloom = 1.0; },
@@ -167,10 +167,10 @@ export function makeDirector(gl) {
       const z = .078, TL = LAND_T, a = t - TL, dip = a > 0 ? exp(-a * 3.2) * sin(a * 13) : 0, by = PERCH.y - .0045 * dip; branch.position.set(PERCH.x, by, PERCH.z); branch.rotation.set(0, 0, .006 * dip + .004 * sin(t * .9)); lamp.position.set(PERCH.x - .235, by - .030 - .016, PERCH.z + .012); lamp.rotation.set(.05 * sin(t * 1.4) + .10 * dip, .4, .035 * sin(t * 1.1) + .06 * dip); lamp.scale.setScalar(1); lamp.updateMatrixWorld(); lamp.children.forEach(c => c.position.y = -.162); lamp.updateMatrixWorld(); BR.uLampP.value.set(0, -.11, 0).applyMatrix4(lamp.matrixWorld); BR.uSc.value = 1;
       seeker.position.set(PERCH.x + .78, ground(U, PERCH.x + .78, PERCH.z + 1.75) - .01, PERCH.z + 1.75); seeker.scale.setScalar(.62); seeker.rotation.y = -.15; SKR.uGo.value = 0; SKR.uStep.value = 0; SKR.uLit.value = 0; lampA.visible = false; SKR.uLan.value.set(0, -99, 0);
       const f = x => { const q = max(0, x); return .30 * q + .19 * q * q; }, rest = V(PERCH.x, by + .245 * z, PERCH.z), path = tt => { const q = f(TL - tt); return V(rest.x + .62 * q, rest.y + .02 * q + .035 * sin(min(q, 3) * 1.1) - .06 * z * 0, rest.z + 1.25 * q); };
-      fly(bird, tt => path(min(tt, TL - .2 + (tt - t))), { size: z, glow: 1.7 }); const h = hero, sq = TL - t, near = ss(1.5, .05, sq), down = ss(.02, .75, a), yawP = 2.42, base = bird.quaternion.clone();
+      fly(bird, tt => path(min(tt, TL - .2 + (tt - t))), { size: z, glow: 2.2 }); const h = hero, sq = TL - t, near = ss(1.5, .05, sq), down = ss(.02, .75, a), yawP = 2.42, base = bird.quaternion.clone();
       const pq = new Q4().setFromEuler(new THREE.Euler(-.66 - .22 * ss(1.0, .25, sq) * (1 - down), yawP, 0, 'YXZ')); bird.quaternion.copy(base).slerp(pq, near); bird.position.copy(path(t)); if (a < 0) bird.position.y += z * .05 * sin(t * 17) * near;
       const fl = (s.beat * mix(2, 3, near) % 1) * TAU + PI; if (near > 0) { B.uFlap.value = fl; B.uAmpl.value = mix(B.uAmpl.value, .98, near) * (1 - ss(-.05, .30, a)); B.uSpread.value = 1; } B.uPerch.value = down; legs.visible = sq < .9; legs.position.set(PERCH.x, by, PERCH.z); legs.rotation.y = yawP; legs.scale.setScalar(z * mix(.55, 1, ss(.8, .1, sq)));
-      const lk = (u, v, x, y) => (y - x) * ss(u, u + .22, t) + 0 * v, look_ = -.10 + lk(TL + 1.5, 0, 0, .62) + lk(TL + 3.1, 0, 0, -1.0) + lk(TL + 4.6, 0, 0, .75), tilt = lk(TL + 2.2, 0, 0, .24) + lk(TL + 3.1, 0, 0, -.24); B.uHead.value.set(mix(0, .50, near), look_ * down, tilt * down); hero = h; hero.js = z; camera(C, {}, PERCH); if (view) view.e.y = max(view.e.y, ground(U, view.e.x, view.e.z) + .06); P.bloom = .8; P.fade = 1 - ss(563.4, 567.8, t); },
+      B.uLampP.value.copy(BR.uLampP.value); B.uLampK.value.set(.030, .012); const lk = (u, v, x, y) => (y - x) * ss(u, u + .22, t) + 0 * v, look_ = -.10 + lk(TL + 1.5, 0, 0, .62) + lk(TL + 3.1, 0, 0, -1.0) + lk(TL + 4.6, 0, 0, .75), tilt = lk(TL + 2.2, 0, 0, .24) + lk(TL + 3.1, 0, 0, -.24); B.uHead.value.set(mix(0, .50, near), look_ * down, tilt * down); hero = h; hero.js = z; camera(C, {}, PERCH); if (view) view.e.y = max(view.e.y, ground(U, view.e.x, view.e.z) + .06); P.bloom = .8; P.fade = 1 - ss(563.4, 567.8, t); },
   };
 
   // ---------------- the route: [time, world, settings, camera, seconds of transition]
@@ -211,6 +211,8 @@ export function makeDirector(gl) {
     U.uHero.value.set(0, -99, 0); X.uLamp.value.set(0, -99, 0); X.uCrack.value = 0; hero = null; U.uCutB.value = -1e7; U.uCutS.value = 1e7; B.uPerch.value = 0; S.uGrow.value = 1; B.uDiss.value = 0;
     P = { mix: 1, fb: 0, ang: 0, zm: .985, th: 1.0, bloom: .75, streak: .08, rad: 0, ca: .010, exp: 1, fade: 1, flash: 0, sat: 1.05, vig: .5, t };
     const o = list.length > 1 ? blend(list[0].o, list[1].o, w) : list[0].o; worlds[list[0].r](o, { list: list.map(q => ({ q })), w });
+    // a long lens close to the traveller: the nearer the subject, the softer the world behind it
+    if (hero && hero.o.visible) { const d = view.e.distanceTo(hero.o.position), n = d / hero.js; P.focus = d; P.deep = hero.o === bird ? .24 : .34; P.coc = hero.o === bird ? min(1, pow(3.4 / max(n, .5), 1.25)) * (list[0].r === 'home' ? .55 : 1) : min(.42, 1.5 / n); if (list[0].r === 'inside' || list[0].r === 'engine') P.coc *= .35; } P.taps = mobile ? 16 : 44;
     if (hero) hero.q = new Q4().setFromAxisAngle(UP, -hero.yaw).multiply(hero.o.quaternion); return { hero, view, P, land: bg.terrain.visible };
   }
   // what flies over the water also flies in it
@@ -237,7 +239,7 @@ export function makeDirector(gl) {
           let N = stage([c], 1); const O = stage([a], 0); const same = c.r !== 'home' && N.hero && O.hero && N.hero.o === O.hero.o; let J = null;
           if (same) { const e = inFrame(O), f = inFrame(N); J = { e: swing(e.e, f.e, V(), w), a: e.a.clone().lerp(f.a, w), fov: mix(O.view.fov, N.view.fov, w), roll: mixA(O.view.roll, N.view.roll, w), q: O.hero.q.clone().slerp(N.hero.q, w) }; }
           const join = R => { if (!J) return; const h = { ...R.hero, size: R.hero.js }; hero = h; view = { e: local(h, J.e.x, J.e.y, J.e.z), a: local(h, J.a.x, J.a.y, J.a.z), fov: J.fov, roll: J.roll }; if (R.land) dry(view.e); h.o.quaternion.setFromAxisAngle(UP, h.yaw).multiply(J.q); };
-          join(O); shot(true); N = stage([c], 1); join(N); shot(); U.uQ.value = q0; out = blend(O.P, N.P, w); out.mix = w0; out.t = t; } }
+          join(O); shot(true); N = stage([c], 1); join(N); shot(); U.uQ.value = q0; out = blend(O.P, N.P, w); out.mix = w0; out.focus = N.P.focus; out.coc = N.P.coc || 0; out.deep = N.P.deep; out.focusO = O.P.focus; out.cocO = O.P.coc || 0; out.deepO = O.P.deep; out.t = t; } }
       if (t > 20) out.exp *= 1 + .05 * s.kick; out.flc = flc; fin.finish(out); return { P: out, q: L[i], s, dual };
     },
     pixels(h) { S.uPx.value = h; },

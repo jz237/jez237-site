@@ -1,12 +1,13 @@
 // Halcyon: a real-time film for Starship Trooper. Player, clock and quality control.
 import * as THREE from '../vendor/three.module.min.js';
-import { DURATION } from './score.js?v=4cd2b138';
-import { Finish, mobile } from './engine.js?v=4cd2b138';
-import { makeDirector, CHAPTERS } from './director.js?v=4cd2b138';
+import { DURATION } from './score.js?v=232e78d4';
+import { Finish, mobile } from './engine.js?v=232e78d4';
+import { makeDirector, CHAPTERS } from './director.js?v=232e78d4';
 
 const $ = s => document.querySelector(s), stage = $('#stage'), canvas = $('#film'), audio = $('#sound'), q = new URLSearchParams(location.search);
 let gl, dir, fin, ready = false, t = 0, playing = false, wanted = false, last = 0, dirty = true;
-let quality = mobile ? .3 : .85, scale = mobile ? .62 : .9, cap = 1, slow = 0, fast = 0, acc = 0, n = 0;
+const strong = (() => { try { const g = document.createElement('canvas').getContext('webgl2'), e = g.getExtension('WEBGL_debug_renderer_info'), n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return !mobile && /RTX (3080|3090|[4-9]0[7-9]0)|RX (6[89]|7[89]|9[0-9])\d\d|Apple M\d+ (Max|Ultra)/.test(n); } catch { return false; } })();
+let quality = mobile ? .3 : strong ? 1 : .85, scale = mobile ? .62 : strong ? 1.4 : .9, cap = strong ? 1.5 : 1, slow = 0, fast = 0, acc = 0, n = 0;
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function build() {
@@ -15,9 +16,9 @@ function build() {
   dir = makeDirector(gl); fin = new Finish(gl); fin.resolve.uniforms.uNoise.value = dir.U.uNoise.value; ready = true; resize();
 }
 function resize() {
-  if (!ready) return; const r = stage.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, mobile ? 2 : 1.5); let w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
-  const lim = mobile ? 1.5e6 : 3.7e6, k = Math.min(1, Math.sqrt(lim / (w * h))); w = Math.round(w * k); h = Math.round(h * k); gl.setPixelRatio(1); if (canvas.width !== w || canvas.height !== h) gl.setSize(w, h, false);
-  const lim2 = mobile ? .75e6 : 2.1e6, s = Math.min(1, scale, scale * Math.sqrt(lim2 / (w * h))); const a = Math.round(w * s / 8) * 8, b = Math.round(h * s / 8) * 8; fin.size(a, b, mobile ? 2 : 4); dir.pixels(b); dir.U.uQ.value = quality; dirty = true;
+  if (!ready) return; const r = stage.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, mobile || strong ? 2 : 1.5); let w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
+  const lim = mobile ? 1.5e6 : strong ? 8.4e6 : 3.7e6, k = Math.min(1, Math.sqrt(lim / (w * h))); w = Math.round(w * k); h = Math.round(h * k); gl.setPixelRatio(1); if (canvas.width !== w || canvas.height !== h) gl.setSize(w, h, false);
+  const lim2 = mobile ? .75e6 : 2.1e6, s = Math.min(strong ? 1.5 : 1, scale, scale * Math.sqrt(lim2 / (w * h))); const a = Math.round(w * s / 8) * 8, b = Math.round(h * s / 8) * 8; fin.size(a, b, mobile ? 2 : 4); dir.pixels(b); dir.U.uQ.value = quality; dirty = true;
 }
 const draw = time => dir.frame(time, canvas.width / canvas.height, fin);
 function govern(dt) { // hold a smooth frame rate by trading resolution first, then ray steps
