@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
@@ -8,12 +8,14 @@ import { GTAOPass } from './vendor/postprocessing/GTAOPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
 import { FullScreenQuad } from './vendor/postprocessing/Pass.js';
 import { MeshBVH, acceleratedRaycast } from './vendor/three-mesh-bvh.min.js';
-import { PartsBoard } from './parts-board.js?v=38cf991a91';
-import { finishMaterial, studioEnvironment, fileLabels, fileColors, modes, organPiece, projectedUV, skinTint, tagLayer, enliven, lifeUniforms } from './materials.js?v=4f6f543d94';
-import { assemblies, bodyLandmarks, assemblyContext, assemblyOffset } from './assemblies.js?v=98fdd3ac69';
+import { PartsBoard } from './parts-board.js?v=0d6a52a545';
+import { finishMaterial, studioEnvironment, fileLabels, fileColors, modes, organPiece, projectedUV, skinTint, tagLayer, enliven, lifeUniforms } from './materials.js?v=d9d91e8fd4';
+import { assemblies, bodyLandmarks, assemblyContext, assemblyOffset } from './assemblies.js?v=d84050af3e';
 import { bodyOffset, bodySpread, explodeSchedule } from './explode-rules.js?v=742c72af7e';
-import { layoutLabels } from './labels.js?v=5a33037751';
-import { createSection } from './section.js?v=0cc11da02a';
+import { layoutLabels, COLUMN_WIDTH } from './labels.js?v=d8108fedef';
+import { growHair } from './hair.js?v=9098a7fe0f';
+import { drawTissueMaps, fibreField } from './tissue.js?v=1072e284d7';
+import { createSection } from './section.js?v=4ba5e6f644';
 import { createQuiz } from './quiz.js?v=1721c22256';
 import { createTour } from './tour.js?v=37c81856aa';
 import { keyFacts, relatedPieces, summary } from './facts.js?v=12aa155dc7';
@@ -21,13 +23,13 @@ import { readURL, writeURL, cleanPin } from './url-state.js?v=39ee241538';
 import { systemNotes, pieceNotes } from './tour-notes.js?v=bb3933d4cf';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { BokehPass } from './vendor/postprocessing/BokehPass.js';
-import { createOutline, syncSkinDepth, skinDepthMaterial, cavityTint, createFloorReflection, tubePath } from './effects.js?v=5807f634b1';
-import { createLife } from './life.js?v=b85a6d00ce';
-import { LESSONS, lessonPlan } from './lessons.js?v=8478007a8a';
+import { createOutline, syncSkinDepth, skinDepthMaterial, cavityTint, createFloorReflection, tubePath, createBackdrop, createFloor } from './effects.js?v=7deef297a3';
+import { createLife } from './life.js?v=a9a43396d6';
+import { LESSONS, lessonPlan } from './lessons.js?v=046be62a1f';
 import { wordOrigins, sayName, canSay } from './words.js?v=f4a9f131ed';
-import { createMeasure } from './measure.js?v=84b9161a79';
-import { createVitals } from './vitals.js?v=eca702b2dd';
-import { createFlow } from './flow.js?v=885bed84fa';
+import { createMeasure } from './measure.js?v=a8fb322c57';
+import { createVitals } from './vitals.js?v=ffe4e5dd4a';
+import { createFlow } from './flow.js?v=f8e287efc7';
 import { searchTerms } from './synonyms.js?v=47fefaf02f';
 
 const $ = id => document.getElementById(id);
@@ -51,7 +53,7 @@ const plain = part => part.label.replace(/ · \d+$/, '');
 // Automatic quality: if frames stay slow while something is moving, the costliest effects are switched off one at a time.
 const quality = { auto:!verifyQuality && params.get('quality') !== 'fixed', level:0, slow:0, last:0 };
 let resizeStage = () => {};
-let outline = null, mirror = null, bloomPass = null, bokehPass = null, tinting = false;
+let outline = null, mirror = null, backdrop = null, bloomPass = null, bokehPass = null, tinting = false;
 // The assembled body breathes and its heart beats (life.js). Off for reduced motion, in the verification runs (they compare exact positions) and with ?life=0.
 const life = createLife(); life.on = params.has('life') ? params.get('life') !== '0' : !reducedMotion && !verifyQuality && !mobile;
 const pins = new Map();   // piece id -> a short note pinned to it
@@ -116,12 +118,25 @@ const fallbackCopy = {
 
 function fail(error){ console.error(error); $('loading').hidden = true; $('error').hidden = false; $('scene-status').textContent = 'STUDIO UNAVAILABLE'; $('error-message').textContent = 'The 3D model could not load. Check your connection and that WebGL 2 / hardware acceleration is enabled, then try again.'; }
 
+// ---------------------------------------------------------------- resolution
+// The screen's pixel ratio changes when the page is zoomed or the window moves to another monitor, so it is read again each
+// time. Once the picture stops moving it is drawn one last time at twice the CSS resolution; the next movement drops back.
+let sharp = false;
+const baseRatio = () => verifyQuality || quality.lowRes ? 1 : Math.min(devicePixelRatio, 1.7);
+const mayStill = () => !verifyQuality && !mobile && !alwaysRender && quality.level === 0 && state.ready && !state.board && !state.compare && !state.loading && !section?.sweeping;
+function setRatio(r){ if (Math.abs(renderer.getPixelRatio() - r) < .001) return; renderer.setPixelRatio(r); composer.setPixelRatio(r); quality.last = 0; invalidate(2); }
+function watchRatio(){ matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { sharp = false; setRatio(baseRatio()); invalidate(4); watchRatio(); }, { once:true }); }
+
+const fibreQueue = [], fibreAsked = new Set(), wantsFibres = p => p.file === 'muscular' && !!p.mesh.userData.fibreOn; let combing = false;   // see pumpFibres
+let strands = null;   // hair, brows and lashes (hair.js)
+let extentKey = '', extentCorners = [];   // see studyExtent
+
 try { init(); await loadStudio(); } catch (error) { fail(error); }
 
 function init(){
  const host = $('viewport'); scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#090e14', .05);
  renderer = new THREE.WebGLRenderer({ antialias:!verifyQuality, alpha:true, stencil:true, powerPreference:'high-performance' });   // stencil: capped cross-sections
- renderer.setPixelRatio(verifyQuality ? 1 : Math.min(devicePixelRatio, 1.7)); renderer.setClearColor('#090e14', 0);
+ renderer.setPixelRatio(baseRatio()); renderer.setClearColor('#090e14', 0);
  renderer.shadowMap.enabled = !verifyQuality && !mobile; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate = false;   // redrawn by tick() once per frame: left automatic, every pass that draws the scene (occlusion, the floor reflection) would redraw it too
  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -132,7 +147,7 @@ function init(){
  // depth and normals: that second pass was half of each frame's draw calls. Normals are worked out from the depth. ?ao=own goes back.
  const sharedDepth = params.get('ao') !== 'own', depth = () => Object.assign(new THREE.DepthTexture(1, 1), { format:THREE.DepthStencilFormat, type:THREE.UnsignedInt248Type });
  const rt = new THREE.WebGLRenderTarget(1, 1, { type:THREE.HalfFloatType, stencilBuffer:true, samples:(verifyQuality || params.get('msaa') === '0') ? 0 : 4, depthTexture:sharedDepth ? depth() : null });   // multisampled so occlusion does not cost anti-aliasing
- composer = new EffectComposer(renderer, rt); renderPass = new RenderPass(scene, camera); composer.addPass(renderPass);
+ composer = new EffectComposer(renderer, rt); composer.setPixelRatio(baseRatio()); renderPass = new RenderPass(scene, camera); composer.addPass(renderPass);
  gtaoPass = new GTAOPass(scene, camera, 1, 1, undefined, { radius:.14, distanceExponent:1.1, thickness:1, scale:1.6, samples:14, distanceFallOff:1, screenSpaceRadius:false }, { lumaPhi:8, depthPhi:2.5, normalPhi:3.5, radius:4, radiusExponent:1, rings:2, samples:14 });
  gtaoPass.output = GTAOPass.OUTPUT.Default; gtaoPass.blendIntensity = 1; composer.addPass(gtaoPass);
  if (sharedDepth) { composer.renderTarget2.depthTexture ??= depth(); gtaoPass.setGBuffer(composer.readBuffer.depthTexture); occlusionDepth = () => { const d = sceneDepth = composer.readBuffer.depthTexture; gtaoPass.gtaoMaterial.uniforms.tDepth.value = d; gtaoPass.pdMaterial.uniforms.tDepth.value = d; }; }   // the composer swaps its two targets: follow whichever the scene is drawn into
@@ -161,28 +176,30 @@ function init(){
  // OrbitControls sets touch-action:none itself, so this has to come after it.
  if (mobile) renderer.domElement.style.touchAction = 'pan-y';
  controls.addEventListener('start', () => { viewTween = null; document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active')); });
+ const surfaceSize = verifyQuality ? 256 : mobile ? 1024 : 2048; drawTissueMaps(renderer, surfaceSize);
  scene.environment = studioEnvironment(renderer); scene.environmentIntensity = .75;
  scene.add(new THREE.HemisphereLight('#f3e9e2', '#1d2429', .6));
  keyLight = new THREE.DirectionalLight('#fff1e6', 2.0); keyLight.position.set(2.2, 4.5, 3); keyLight.castShadow = renderer.shadowMap.enabled; keyLight.shadow.mapSize.set(mobile ? 2048 : 4096, mobile ? 2048 : 4096); keyLight.shadow.radius = 6; keyLight.shadow.blurSamples = 12; keyLight.shadow.camera.left = -2.6; keyLight.shadow.camera.right = 2.6; keyLight.shadow.camera.top = 3; keyLight.shadow.camera.bottom = -.5; keyLight.shadow.camera.near = .5; keyLight.shadow.camera.far = 14; keyLight.shadow.normalBias = .004; keyLight.shadow.bias = -.00004; scene.add(keyLight);
  const rim = new THREE.DirectionalLight('#9fd3ff', 1.5); rim.position.set(-3, 2.5, -2.5); scene.add(rim);
  const fill = new THREE.DirectionalLight('#ffd9c4', .7); fill.position.set(2.5, 1.2, -3); scene.add(fill);
- const platform = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.36, .13, 128), new THREE.MeshPhysicalMaterial({ color:'#0d131b', metalness:.1, roughness:.35, clearcoat:.8, clearcoatRoughness:.3, envMapIntensity:.35 })); platform.position.y = -.065; platform.receiveShadow = true; scene.add(platform);
+ const platform = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.36, .13, 128), new THREE.MeshPhysicalMaterial({ color:'#10161e', metalness:0, roughness:.82, specularIntensity:.35, envMapIntensity:.3 })); platform.position.y = -.065; platform.receiveShadow = true; scene.add(platform);   // satin, not gloss: a clear coat here mirrored the rim light as a white glare
  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.34, .008, 8, 192), new THREE.MeshBasicMaterial({ color:'#f5b39c' })); ring.rotation.x = Math.PI / 2; ring.position.y = -.002; scene.add(ring);
  const inner = new THREE.Mesh(new THREE.TorusGeometry(1.22, .0025, 6, 160), new THREE.MeshBasicMaterial({ color:'#44525b' })); inner.rotation.x = Math.PI / 2; inner.position.y = .003; scene.add(inner);
- const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshPhysicalMaterial({ color:'#04060a', roughness:.55, metalness:0, clearcoat:.6, clearcoatRoughness:.45, envMapIntensity:.25 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.14; floor.receiveShadow = true; scene.add(floor);
+ const floor = createFloor(); scene.add(floor);
  const shadowCanvas = document.createElement('canvas'); shadowCanvas.width = shadowCanvas.height = 128; const ctx = shadowCanvas.getContext('2d'), gradient = ctx.createRadialGradient(64, 64, 8, 64, 64, 64); gradient.addColorStop(0, 'rgba(0,0,0,.6)'); gradient.addColorStop(.5, 'rgba(0,0,0,.35)'); gradient.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, 128, 128);
  const contact = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .8), new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(shadowCanvas), transparent:true, depthWrite:false })); contact.rotation.x = -Math.PI / 2; contact.position.y = .004; scene.add(contact);
  const positions = []; for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2, r = i % 8 === 0 ? 1.12 : 1.16; positions.push(Math.cos(a) * r, .003, Math.sin(a) * r, Math.cos(a) * 1.2, .003, Math.sin(a) * 1.2); }
  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)), new THREE.LineBasicMaterial({ color:'#64717a', transparent:true, opacity:.32 })));
  bodyCamera = camera; bodyControls = controls; studioFog = scene.fog; studioObjects = scene.children.filter(o => o.isMesh || o.isLineSegments);
+ backdrop = createBackdrop(); scene.add(backdrop);
  mirror = createFloorReflection(); mirror.visible = false; scene.add(mirror); outline = createOutline();
- const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); composer.setSize(w, h); invalidate(4); bodyCamera.aspect = w / h; bodyCamera.updateProjectionMatrix(); if (state.ready) { if (state.board) reflowBoard(true); else setView(state.view, true); } }; resizeStage = resize; new ResizeObserver(resize).observe(host); resize();
+ const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); composer.setSize(w, h); invalidate(4); bodyCamera.aspect = w / h; bodyCamera.updateProjectionMatrix(); if (state.ready) { if (state.board) reflowBoard(true); else setView(state.view, true); } }; resizeStage = resize; new ResizeObserver(resize).observe(host); resize(); watchRatio();
  // Scrolled out of sight (a phone reading the inspector below the stage, an embed further down a page): stop drawing altogether.
  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) invalidate(4); }).observe(host);
  MeshoptDecoder.useWorkers(Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)));   // models are unpacked off the main thread, so the page stays responsive while they arrive
  // A lost graphics context usually comes back (driver reset, laptop waking, too many tabs): wait for it before giving up.
  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); $('scene-status').textContent = 'GRAPHICS PAUSED · RESTORING'; clearTimeout(lostTimer); lostTimer = setTimeout(() => fail(new Error('WebGL context lost')), 8000); });
- renderer.domElement.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); $('error').hidden = true; scene.environment = studioEnvironment(renderer); updateUI(); invalidate(30); });
+ renderer.domElement.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); $('error').hidden = true; drawTissueMaps(renderer, surfaceSize); scene.environment = studioEnvironment(renderer); updateUI(); invalidate(30); });
  renderer.domElement.addEventListener('pointerdown', e => pointerStart = { x:e.clientX, y:e.clientY });
  renderer.domElement.addEventListener('pointerup', e => { if (state.ready && pointerStart && Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y) < 6) { const hit = pick(e);
    if (measure.active) { const at = hit && !state.board ? raycaster.intersectObject(hit, false).find(h => !section.clips(h.point)) : null; if (at) measure.add(at.point); pointerStart = null; return; }   // measuring: the click marks a point instead of selecting
@@ -200,7 +217,7 @@ function init(){
 }
 
 async function loadStudio(){
- manifest = await (await fetch('./manifest.json?v=d01265d206')).json();
+ manifest = await (await fetch('./manifest.json?v=a1b9a8d261')).json();
  $('piece-total').textContent = manifest.stats.pieces.toLocaleString(); life.setup(manifest); pieceById = new Map(manifest.pieces.map(p => [p.id, p])); pieceOrder = new Map(manifest.pieces.map((p, i) => [p.id, i]));
  model = new THREE.Group(); model.name = 'Human body'; scene.add(model);
  const select = $('system'); select.replaceChildren(new Option('Complete body', 'all'), ...manifest.files.map(f => new Option(fileLabels[f.id] || f.id, f.id)));
@@ -265,9 +282,11 @@ async function loadFiles(ids){
   attachQueue = f.loadingPromise.catch(() => {});
  }
  await Promise.all(wanted.map(f => f.loadingPromise));
+ if (!strands && (strands = growHair(parts))) for (const m of strands.materials) section.applyTo(m);
  buildBodyLandmarks(); updateList(); updateVisibility(); if (state.compare) buildCompare();
  for (const p of parts) if (p.file === 'skeletal' && !p.tintQueued) { p.tintQueued = true; tintQueue.push(p); }
  for (const p of parts) if (p.mesh.userData.gutPath && !p.pathQueued) { p.pathQueued = true; pathQueue.push(p); }
+ for (const p of parts) if (wantsFibres(p)) askFibres(p, p.loGeometry);
  if (pathQueue.length) setTimeout(pumpPaths, 600);
  if (tintQueue.length && !tinting) { tinting = true; setTimeout(pumpTints, 30); }
 }
@@ -277,6 +296,13 @@ function pumpPaths(){
  const p = pathQueue.pop(); if (!p) return;
  if (tubePath(p.loGeometry, p.mesh.scale.x) && p.mesh.geometry === p.loGeometry) p.mesh.userData.gutPath.value = 1;
  invalidate(); if (pathQueue.length) setTimeout(pumpPaths, 120);
+}
+/** The run of each muscle's fibres (tissue.js), worked out a few at a time between frames: the pieces on screen in a detail tier first. */
+function askFibres(p, g){ if (fibreAsked.has(g)) return; fibreAsked.add(g); fibreQueue.push([p, g]); if (!combing) { combing = true; setTimeout(pumpFibres, 40); } }
+function pumpFibres(){
+ const started = performance.now(), slice = state.loading ? 6 : 14;
+ while (fibreQueue.length && performance.now() - started < slice) { const [p, g] = fibreQueue.pop(); if (fibreField(g, p.mesh, p.region !== 'head') && p.mesh.geometry === g && p.mesh.userData.fibreOn) p.mesh.userData.fibreOn.value = 1; }
+ if (['realistic', 'skin', 'organs'].includes(state.mode)) invalidate(); if (fibreQueue.length) setTimeout(pumpFibres, 6); else combing = false;
 }
 function pumpTints(){
  const started = performance.now();
@@ -297,7 +323,7 @@ function updateStageUI(){
 }
 function captureMaterial(part){ const m = part.mesh.material; section.applyTo(m); syncSkinDepth(part); part.opacity = m.opacity; part.transparent = m.transparent; part.depthWrite = m.depthWrite; part.emissive = m.emissive.clone(); part.emissiveIntensity = m.emissiveIntensity; }
 function setMode(mode, { user = false } = {}){ if (!modes.includes(mode)) return; if (user) state.restoreMode = null; state.mode = mode;
- if ((mode === 'skin' || mode === 'organs') && manifest && !manifest.files.find(f => f.id === 'regions')?.loaded) loadFiles(['regions']).then(() => { if (state.mode === 'skin' || state.mode === 'organs') updateVisibility(); }); /* the skin lives in the detail stage */ for (const p of parts) { p.mesh.material.dispose(); finishMaterial(p.mesh, p.piece, mode); captureMaterial(p); p.mesh.castShadow = !p.mesh.material.transparent; } document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); }); boardDirty = true; updateVisibility(); syncURL(); placeCompare(); }
+ if ((mode === 'skin' || mode === 'organs') && manifest && !manifest.files.find(f => f.id === 'regions')?.loaded) loadFiles(['regions']).then(() => { if (state.mode === 'skin' || state.mode === 'organs') updateVisibility(); }); /* the skin lives in the detail stage */ for (const p of parts) { p.mesh.material.dispose(); finishMaterial(p.mesh, p.piece, mode); captureMaterial(p); p.mesh.castShadow = !p.mesh.material.transparent; } document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); }); boardDirty = true; updateVisibility(); syncURL(); placeCompare(); for (const p of parts) if (wantsFibres(p)) askFibres(p, p.mesh.geometry); }
 
 function buildBodyLandmarks(){
  for (const l of landmarks.filter(l => l.kind === 'body')) l.el.remove(); for (let i = landmarks.length - 1; i >= 0; i--) if (landmarks[i].kind === 'body') landmarks.splice(i, 1);
@@ -322,7 +348,7 @@ function ensureBoard(){ if (board && !boardDirty) return; if (board) { scene.rem
 function reflowBoard(force = false){ if (!board) return; const key = parts.filter(p => p.mesh.visible).map(p => p.id).join(','); if (force || key !== boardKey) { boardKey = key; board.layout($('viewport').clientWidth, $('viewport').clientHeight, p => p.mesh.visible); boardControls?.target.set(0, 0, 0); if (state.board) window.scrollTo(0, 0); } $('board-count').textContent = `${board.visible.length} / ${parts.length} PIECES`; }
 function toggleBoard(on){
  if (mobile) renderer.domElement.style.touchAction = on ? 'none' : 'pan-y';   // the board pans in every direction
- if (!state.ready) return; stopSequence(); viewTween = null; if (on && quiz.active) quiz.stop(); if (on) ensureBoard(); state.board = on; document.body.classList.toggle('board-mode', on); $('all-parts').setAttribute('aria-pressed', on); $('board-header').hidden = !on; model.visible = !on; if (board) board.group.visible = on; studioObjects.forEach(o => o.visible = !on); scene.fog = on ? null : studioFog; controls.enabled = false;
+ if (!state.ready) return; stopSequence(); viewTween = null; if (on && quiz.active) quiz.stop(); if (on) ensureBoard(); state.board = on; document.body.classList.toggle('board-mode', on); $('all-parts').setAttribute('aria-pressed', on); $('board-header').hidden = !on; model.visible = !on; if (board) board.group.visible = on; studioObjects.forEach(o => o.visible = !on); backdrop.visible = !on; scene.fog = on ? null : studioFog; controls.enabled = false;
  if (on) { camera = board.camera; if (!boardControls) { boardControls = new OrbitControls(camera, renderer.domElement); boardControls.enableRotate = false; boardControls.screenSpacePanning = true; boardControls.mouseButtons.LEFT = THREE.MOUSE.PAN; boardControls.minZoom = .3; boardControls.maxZoom = 30; boardControls.enableDamping = false; } else boardControls.object = camera; controls = boardControls; controls.enabled = true; controls.autoRotate = false; board.select(state.selected); reflowBoard(true); window.scrollTo(0, 0); }
  else { camera = bodyCamera; controls = bodyControls; controls.enabled = true; setView(state.view, true); }
  updateUI(); syncURL(); invalidate();
@@ -333,7 +359,7 @@ function setView(name, immediate = false){
  state.view = name; const aspectFactor = Math.max(1, Math.sqrt(1.4 / camera.aspect)), factor = (1 + state.target * (state.assembly ? 0 : 1.05)) * aspectFactor;
  const target = state.assembly ? assemblyTarget() : baseTarget.clone().add(new THREE.Vector3(0, state.target * .12, state.target * .25));
  const dir = state.assembly ? new THREE.Vector3().fromArray(assemblies[state.assembly].view).multiply(new THREE.Vector3(assemblies[state.assembly].paired && state.assemblySide === 'R' ? -1 : 1, 1, 1)).normalize() : new THREE.Vector3().fromArray(views[name]).sub(baseTarget).normalize();
- const distance = state.assembly ? assemblyDistance() : new THREE.Vector3().fromArray(views[name]).sub(baseTarget).length() * factor;
+ const distance = state.assembly ? assemblyDistance(dir) : new THREE.Vector3().fromArray(views[name]).sub(baseTarget).length() * factor;
  const destination = target.clone().addScaledVector(dir, distance);
  if (immediate || reducedMotion) { camera.position.copy(destination); controls.target.copy(target); viewTween = null; } else viewTween = { start:performance.now(), from:camera.position.clone(), to:destination, fromTarget:controls.target.clone(), toTarget:target };
  if (params.has('tracecam')) console.info('setView', name, immediate, new Error().stack.split('\n').slice(2, 5).join(' | '));
@@ -415,10 +441,14 @@ function renderFacts(part, text){
 }
 function updateVisibility(){
  const skinOnlyNow = skinOnly();
- for (const p of parts) { const selected = p === state.selected, mat = p.mesh.material, member = isMember(p);
+ const lifelike = ['skin', 'realistic', 'organs'].includes(state.mode); strands?.show(lifelike);
+ for (const p of parts) { const selected = p === state.selected, mat = p.mesh.material, member = isMember(p); if (p.strands === 'instead') mat.visible = !lifelike; if (p.strands === 'over' && lifelike) { mat.color.set('#170e0a'); mat.roughness = 1; mat.sheen = mat.anisotropy = mat.clearcoat = 0; mat.specularIntensity = .25; }
   p.mesh.visible = member && !state.hidden.has(p.id) && !state.off.has(p.file) && (state.system === 'all' || p.file === state.system) && (!state.isolated || selected) && (!skinOnlyNow || SURFACE(p)) && !(state.mode === 'organs' && state.system === 'all' && !state.isolated && !organPiece(p));   // Organs & vessels leaves out skin, muscles, fasciae and ligaments, unless one system or one piece was asked for
   const o = state.assembly && p.assemblyLayer?.opacity != null && state.amount > .05 ? p.assemblyLayer.opacity : null;
-  mat.opacity = o ?? p.opacity; mat.transparent = o != null || p.transparent; mat.depthWrite = o != null ? false : p.depthWrite;
+  const closedEye = p.file === 'brain' && state.amount < .02 && !state.isolated && lifelike;   // a closed eye: the clear parts behind the cornea would only veil the iris, and the lens is seen as the dark of the pupil
+  if (/^(((Anterior chamber|Anterior segment|Posterior segment) of eyeball)|Vitreous body)$/.test(p.name)) mat.visible = !closedEye;
+  if (p.name === 'Lens') { mat.color.set(closedEye ? '#010101' : '#f4fbfd'); mat.envMapIntensity = closedEye ? 0 : .8; mat.specularIntensity = mat.clearcoat = closedEye ? 0 : 1; } const pupil = closedEye && p.name === 'Lens';
+  mat.opacity = o ?? (pupil ? 1 : p.opacity); mat.transparent = o != null || (p.transparent && !pupil); mat.depthWrite = o != null ? false : p.depthWrite;
   mat.emissive.copy(selected ? new THREE.Color('#49c8a3') : p.emissive); mat.emissiveIntensity = selected ? (state.isolated ? .05 : .13) : p.emissiveIntensity;   // a light tint only: the outline marks the selection and the surface detail stays readable
  }
  $('isolate').disabled = !state.selected; $('clear').disabled = !state.selected; $('isolate').textContent = state.isolated ? 'Show surrounding pieces' : 'Isolate piece'; $('isolate').setAttribute('aria-pressed', state.isolated);
@@ -467,7 +497,22 @@ function isMember(p){ if (!state.assembly) return true; const a = assemblies[sta
 function assemblyMembers(id, side = state.assemblySide){ const a = assemblies[id]; return parts.filter(p => p.assemblies.includes(id) && (!a.paired || p.side === side)); }
 function assemblyBox(){ const b = new THREE.Box3(); const a = assemblies[state.assembly]; for (const p of assemblyMembers(state.assembly)) { if (a.frame && !a.frame(p.piece)) continue; const c = p.center.clone().addScaledVector(p.assemblyOffset, state.target); b.expandByPoint(c.clone().sub(p.size.clone().multiplyScalar(.5))); b.expandByPoint(c.clone().add(p.size.clone().multiplyScalar(.5))); } return b; }
 function assemblyTarget(){ return assemblyBox().getCenter(new THREE.Vector3()); }
-function assemblyDistance(){ const a = assemblies[state.assembly]; const radius = assemblyBox().getSize(new THREE.Vector3()).length() / 2; return radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(1, 1 / camera.aspect) * (a.padding || 1.1); }
+/** The corners of every piece the open study is framed on, where the slider is taking them. */
+function studyCorners(){ const a = assemblies[state.assembly], out = []; for (const p of assemblyMembers(state.assembly)) { if (a.frame && !a.frame(p.piece)) continue; const c = p.center.clone().addScaledVector(p.assemblyOffset, state.target); for (let i = 0; i < 8; i++) out.push(new THREE.Vector3(c.x + p.size.x * (i & 1 ? .5 : -.5), c.y + p.size.y * (i & 2 ? .5 : -.5), c.z + p.size.z * (i & 4 ? .5 : -.5))); } return out; }
+/** How far back the camera must be, looking along `dir`, for the open study to fill the stage and still leave a margin for the labels. */
+function assemblyDistance(dir){
+ const a = assemblies[state.assembly], target = assemblyTarget(), side = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(side), v = new THREE.Vector3();
+ const tall = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), roomy = $('viewport').clientWidth >= COLUMN_WIDTH, w = tall * camera.aspect * (roomy ? .7 : .86), h = tall * (roomy ? .8 : .76); let distance = .12;
+ for (const c of studyCorners()) { v.copy(c).sub(target); const near = v.dot(dir); distance = Math.max(distance, near + Math.abs(v.dot(side)) / w, near + Math.abs(v.dot(up)) / h); }
+ return distance * Math.max(1, (a.padding || 1.1) / 1.1);
+}
+/** Left and right edge of the open study on screen, in pixels: the label columns stand just outside them. */
+function studyExtent(W){
+ const key = `${state.assembly}|${state.assemblySide}|${state.target}`; if (key !== extentKey) { extentKey = key; extentCorners = studyCorners(); }
+ let l = W, r = 0; const v = new THREE.Vector3();
+ for (const c of extentCorners) { v.copy(c).project(camera); const x = (v.x * .5 + .5) * W; l = Math.min(l, x); r = Math.max(r, x); }
+ return { l, r };
+}
 async function enterAssembly(id, side){
  const a = assemblies[id]; if (!a || !state.ready) return; if (state.board) toggleBoard(false); stopSequence();
  state.assemblySide = a.paired ? (side === 'R' ? 'R' : side === 'L' ? 'L' : state.assemblySide) : 'L';
@@ -510,14 +555,14 @@ function buildAllLabels(){
 }
 
 // ---------------------------------------------------------------- zoom-level detail: full-resolution geometry streamed per system
-function swapGeometry(p, g){ invalidate(); if (p.mesh.userData.lifeLayer) tagLayer(g, p.mesh.userData.lifeLayer); if (p.mesh.userData.gutPath) p.mesh.userData.gutPath.value = g.attributes.gutPath ? 1 : 0; for (const child of p.mesh.children) if (child.userData.follow) child.geometry = g; if (p.mesh.material.vertexColors && !g.attributes.color && p.mesh.userData.uvWorld) skinTint(g, p.mesh.userData.uvWorld); p.mesh.geometry = g; }
+function swapGeometry(p, g){ invalidate(); if (p.mesh.userData.fibreOn) p.mesh.userData.fibreOn.value = g.attributes.fibre ? 1 : 0; if (p.mesh.userData.lifeLayer) tagLayer(g, p.mesh.userData.lifeLayer); if (p.mesh.userData.gutPath) p.mesh.userData.gutPath.value = g.attributes.gutPath ? 1 : 0; for (const child of p.mesh.children) if (child.userData.follow) child.geometry = g; if (p.mesh.material.vertexColors && !g.attributes.color && p.mesh.userData.uvWorld) skinTint(g, p.mesh.userData.uvWorld); p.mesh.geometry = g; }
 function setDetail(on){ state.detail = !!on; $('lod-toggle').setAttribute('aria-pressed', state.detail); if (!state.detail) for (const p of parts) if (p.lod === 'hi') { swapGeometry(p, p.loGeometry); p.lod = 'lo'; } else lodPass(); }
 const _v = new THREE.Vector3();
 function projectedRadiusPx(p){ const dist = _v.copy(p.mesh.position).sub(camera.position).length(); const fovScale = renderer.domElement.clientHeight / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return (p.size.length() / 2) / Math.max(dist, .001) * fovScale; }
 function lodPass(){
  const want = new Map();
  for (const p of parts) { if (!p.mesh.visible || !manifest.files.find(f => f.id === p.file)?.hi) continue; const r = projectedRadiusPx(p); const on = p.lod === 'hi' ? r > 70 : r > 110;
-  if (on) { const g = hi.geometries.get(p.id); if (g) { if (p.lod !== 'hi') { swapGeometry(p, g); p.lod = 'hi'; } } else want.set(p.file, Math.max(want.get(p.file) || 0, r)); }
+  if (on) { const g = hi.geometries.get(p.id); if (g) { if (p.lod !== 'hi') { if (wantsFibres(p) && !g.attributes.fibre) { askFibres(p, g); continue; } swapGeometry(p, g); p.lod = 'hi'; } } else want.set(p.file, Math.max(want.get(p.file) || 0, r)); }
   else if (p.lod === 'hi') { swapGeometry(p, p.loGeometry); p.lod = 'lo'; } }
  if (want.size && hi.loading.size < 2) { const next = [...want.entries()].filter(([f]) => !hi.loaded.has(f) && !hi.loading.has(f)).sort((a, b) => b[1] - a[1])[0]; if (next) loadHi(next[0]); }
 }
@@ -546,7 +591,7 @@ async function loadHi(fileId){
 function stopSequence(){ explodeTween = null; state.sequence = false; $('animate').textContent = '▷ Play sequence'; }
 function reset(){ tour.end(); if (quiz.active) quiz.stop(); if (state.compare) setCompare(null); state.only = 'all'; $('explode-only').value = 'all'; state.off.clear(); for (const box of document.querySelectorAll('[data-layer]')) box.checked = true; if (state.board) toggleBoard(false); stopSequence(); if (state.assembly) leaveAssembly(); state.hidden.clear(); $('section-axis').value = 'off'; section.setAxis('off'); controls.minDistance = .25; state.target = 0; state.system = 'all'; state.isolated = false; state.labels = false; state.view = 'hero'; controls.autoRotate = false; state.rotate = false; $('system').value = 'all'; $('search').value = ''; for (const id of ['rotate', 'label-toggle']) $(id).setAttribute('aria-pressed', 'false'); selectPart(null); updateList(); updateUI(); setView('hero'); }
 function bindControls(){
- section = createSection({ scene, materials:() => parts.flatMap(p => p.alt ? [p.mesh.material, p.alt] : [p.mesh.material]), bounds:visibleBounds, onChange:() => { const s = section.state; $('section-controls').hidden = s.axis === 'off'; $('section-pos').value = Math.round(s.position * 100); $('section-flip').setAttribute('aria-pressed', s.flip); $('section-caps').setAttribute('aria-pressed', s.caps); updateUI(); invalidate(); } });
+ section = createSection({ scene, materials:() => [...parts.flatMap(p => p.alt ? [p.mesh.material, p.alt] : [p.mesh.material]), ...(strands?.materials || [])], bounds:visibleBounds, onChange:() => { const s = section.state; $('section-controls').hidden = s.axis === 'off'; $('section-pos').value = Math.round(s.position * 100); $('section-flip').setAttribute('aria-pressed', s.flip); $('section-caps').setAttribute('aria-pressed', s.caps); updateUI(); invalidate(); } });
  $('section-axis').onchange = e => section.setAxis(e.target.value);
  $('section-pos').oninput = e => section.setPosition(Number(e.target.value) / 100);
  $('section-flip').onclick = () => section.flip(); $('section-caps').onclick = () => section.setCaps(!section.state.caps);
@@ -624,7 +669,7 @@ function stepDown(){
  if (quality.level === 1) { if (!state.fx) return stepDown(); state.fx = false; $('fx-toggle').setAttribute('aria-pressed', 'false'); }
  else if (quality.level === 2) { if (!state.ao) return stepDown(); state.ao = false; $('ao-toggle').setAttribute('aria-pressed', 'false'); }
  else if (quality.level === 3) { if (!keyLight.castShadow) return stepDown(); keyLight.castShadow = false; }
- else { renderer.setPixelRatio(1); resizeStage(); quality.auto = false; }
+ else { quality.lowRes = true; setRatio(baseRatio()); quality.auto = false; }
  $('quality-note').textContent = ['Reflection, glow and depth of field were switched off to keep the studio smooth. Turn Effects back on any time.', 'Shadowing was switched off to keep the studio smooth. Turn it back on any time.', 'Shadows were switched off to keep the studio smooth.', 'Resolution was lowered to keep the studio smooth.'][quality.level - 1]; $('quality-note').hidden = false; invalidate(4);
 }
 
@@ -726,7 +771,7 @@ function tick(now){
  const repose = alive > 0 || life.getState().weight > 0;
  if (state.ready && (lastApplied !== state.amount || repose)) { const t = state.amount, spread = THREE.MathUtils.smoothstep(t, explodeSchedule.spreadStart, explodeSchedule.spreadEnd);
   for (const p of parts) { if (state.assembly) { if (p.assemblyOffset) p.mesh.position.copy(p.base).addScaledVector(p.assemblyOffset, t); else p.mesh.position.copy(p.base); } else { const k = state.only === 'all' || p.file === state.only ? 1 : 0, ti = Math.min(1, Math.max(0, (t - p.lag) / LAG_SPAN)), si = ti === t ? spread : THREE.MathUtils.smoothstep(ti, explodeSchedule.spreadStart, explodeSchedule.spreadEnd); p.mesh.position.copy(p.base).addScaledVector(p.offset, ti * k).addScaledVector(p.spread, si * k); } }
-  if ((state.assembly && ((lastApplied < .05) !== (t < .05))) || (state.mode === 'skin' && ((lastApplied < .02) !== (t < .02)))) updateVisibility();
+  if ((state.assembly && ((lastApplied < .05) !== (t < .05))) || ((lastApplied < .02) !== (t < .02))) updateVisibility();
   lastApplied = state.amount;
   if (repose) life.apply(parts, alive, model, section.active || !!state.assembly || hovering); }
  if (viewTween) { const t = Math.min(1, (now - viewTween.start) / (viewTween.duration || 900)), s = t * t * (3 - 2 * t);
@@ -737,6 +782,8 @@ function tick(now){
  const moved = controls.update(dt);
  const busy = moved || alwaysRender || state.sequence || explodeTween || viewTween || controls.autoRotate || state.amount !== state.target || state.loading || hi.loading.size;
  if (busy) invalidate(3);
+ if (busy && sharp) { sharp = false; setRatio(baseRatio()); }
+ else if (renderFrames <= 0 && !sharp && mayStill()) { sharp = true; setRatio(Math.max(baseRatio(), 2)); }
  if (renderFrames <= 0) { quality.last = 0; return; }
  // While a cross-section is still testing pieces for watertightness, draw about three frames a second: the test runs on timers,
  // and on a slow machine back-to-back frames leave it no time (a software renderer took minutes over what should take seconds).
@@ -750,7 +797,7 @@ function tick(now){
  const placed = []; const W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
  for (const l of landmarks) { const show = !state.board && !state.quiz && l.part.mesh.visible && (l.kind === 'pin' ? true : l.kind === 'assembly' ? state.amount > .35 && !state.labelAll : l.kind === 'all' ? state.amount > .35 : state.labels && !state.assembly); l.el.hidden = !show; if (!show) continue; const anchor = l.anchor ? l.anchor.clone() : l.part.center.clone(); const p = anchor.add(l.part.mesh.position).sub(l.part.base).project(camera); l.el.hidden = Math.abs(p.x) > .95 || Math.abs(p.y) > .95 || p.z > 1; if (l.el.hidden) continue; l.x = (p.x * .5 + .5) * W; l.y = (-p.y * .5 + .5) * H; l.depth = p.z; l.priority = l.part.size.length(); placed.push(l); }
  // Layout lives in labels.js: floating labels are nudged apart, "label every piece" goes to a column down each side.
- const layout = layoutLabels(placed, W, H);
+ const layout = layoutLabels(placed, W, H, state.assembly && placed.length ? studyExtent(W) : null);
  if (layout.leaders !== lastLeaders) { $('leaders').innerHTML = layout.leaders; lastLeaders = layout.leaders; }
  const note = layout.total > layout.shown ? `${layout.shown} OF ${layout.total} LABELS SHOWN · ZOOM IN FOR THE REST` : ''; if (note !== labelNote) { labelNote = note; $('label-note').textContent = note; $('label-note').hidden = !note; }
  if (measure?.active && (state.amount > .02 || state.board) && measure.getState().points) measure.clear();   // the points mark places on the assembled body

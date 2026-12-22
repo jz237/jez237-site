@@ -7,7 +7,7 @@
  *
  * The studio hands over each clicked point (in world space); this module draws the markers and the label.
  */
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 
 export const formatLength = metres => metres < 0.1 ? `${Math.round(metres * 1000)} mm` : metres < 1 ? `${(metres * 100).toFixed(1)} cm` : `${metres.toFixed(2)} m`;
 

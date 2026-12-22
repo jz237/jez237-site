@@ -34,7 +34,7 @@ exploded views (heart, lungs, spine, brain, skull, eye, hand, knee, rib cage, di
 ## Files
 
 `index.html` + `studio.js` (engine), `life.js` (the living body), `vitals.js` (pace, conditions, monitor, sound), `flow.js` (blood-flow particles round the whole circulation), `lessons.js` (the five lessons), `words.js` (word origins and reading names aloud), `measure.js`, `sw.js` (offline copy), `synonyms.js` (everyday names for search), `CHANGELOG.md`, `labels.js` (label layout), `effects.js` (selection outline, skin depth pre-pass, bone cavity shading, platform reflection), `section.js` (cross-section plane), `quiz.js`, `tour.js`, `tour-notes.js` (text written for the tours), `facts.js` (key facts and related pieces from descriptions), `url-state.js` (shareable links), `assemblies.js` (nested explodes, dependency-free), `explode-rules.js` (whole-body vectors),
-`materials.js` (per-system finishes), `parts-board.js`, `manifest.json` (every piece: id, system, hierarchy, side, region, centre, size),
+`materials.js` (per-system finishes), `tissue.js` (surface detail drawn on the graphics card at start-up), `hair.js` (hair, brows, lashes and the lid margin), `parts-board.js`, `manifest.json` (every piece: id, system, hierarchy, side, region, centre, size),
 `descriptions.json`, `assets/*.glb.gz` (one meshopt-compressed, gzipped file per system, each under 25 MiB; unzipped in the browser), `manual.html`, `vendor/` (three.js 0.180; `three-mesh-bvh.min.js`, a minified bundle of MeshBVH and acceleratedRaycast from three-mesh-bvh 0.9.18, MIT).
 
 ## Life
@@ -74,7 +74,12 @@ The opening view is kept calm: blood flow and the monitor wait to be switched on
 - **X-ray** soft tissue is drawn additively with a rim term (clear faces, glowing edges), which looks the same whatever the draw order. Each system has its own strength: muscle, skin and ligaments are faint so the organs, vessels and nerves inside them read. A click in X-ray skips the wrappings (skin, fascia) and takes an organ if one lies in front of the first bone, otherwise that bone, otherwise the smallest structure under the pointer.
 - **See-through skin** gets a depth pre-pass, so only the nearest layer of skin is blended and limbs cannot show through each other in the wrong order.
 - **Skin** light wraps further in red than in green and blue; **organs** differ in gloss (matte lung, glossy liver, slick gut) and share a broad mottle map; **bone** gets cavity shading computed from each mesh's curvature after loading.
-- **Cut faces** carry a pattern per tissue (stipple for bone, lines for muscle, hatch otherwise), and ambient occlusion stays on while a section is active.
+- **Surface detail** (`tissue.js`): five tiling maps (bone, muscle, organ, brain, skin) of height, roughness and tone, 2048 pixels wide (1024 on phones), are drawn by the graphics card at start-up, so they add nothing to the download. Bone and organs take them from three sides at once, so nothing stretches; on muscle they run along the fibres, whose direction is worked out per piece after loading.
+- **Baked shading**: `scripts/anatomy-studio/bake.mjs` stores how enclosed each point of a piece is, and where fat lies on the heart, in the model files. Phones get this too; the live ambient occlusion comes on top on desktops.
+- **Hair** (`hair.js`) is grown when the skin loads: strips with cut-out strands on the scalp, and single hairs for brows and lashes. The sculpted hair of the model stays as the piece you select, and is what the other finishes show.
+- **Eyes**: while the eye is whole the chambers, lens and vitreous are not drawn and the pupil is black; pulled apart, every part is there.
+- **Sharpness**: a still view is drawn at twice the screen's resolution where the graphics card allows, a moving one at the normal ratio.
+- **Cut faces** have a rim and a core, drawn by a shader in real sizes: dense bone round spongy bone and marrow, muscle bundles in their sheaths, white matter with its small vessels. The patterns are illustrations, not data from the model. Ambient occlusion stays on while a section is active.
 - **Effects** (one toggle, desktop only, `?fx=0` to start without): a soft reflection of the body in the platform, a light bloom on true highlights, and depth of field when a piece of a study is in focus. They are the first thing the automatic quality step-down switches off.
 - **Motion**: the body explodes in layers (skin first, skeleton last; every piece still arrives at 100% and reassembly is exact), camera moves swing around the target, and the opening view pushes in.
 
@@ -94,7 +99,7 @@ Every local URL carries a content hash: module imports, stylesheets, the JSON fi
 
 Body regions are assigned by height, then corrected for the organs under the diaphragm (liver, stomach, spleen, kidneys and the vessels and nodes named for them are abdominal even though they sit level with the lower ribs).
 
-See `../../scripts/anatomy-studio/README.md`: `fetch-models.sh` → `run-exports.sh` (Blender 4.5, headless) → `node prepare.mjs` → `node check-assemblies.mjs` → `node verify.mjs`.
+See `../../scripts/anatomy-studio/README.md`: `fetch-models.sh` → `run-exports.sh` (Blender 4.5, headless) → `node prepare.mjs` → `node pack.mjs` → `node bake.mjs` → `node check-assemblies.mjs` → `node verify.mjs`.
 Pieces keep Z-Anatomy's Terminologia Anatomica names. Every bone, tooth, cartilage, muscle, organ, lobe, bronchus, heart and
 brain structure is an individual piece; branches of vessels and nerves below the fourth level of their tree, small ligaments,
 lymph-node groups, fasciae/bursae and skin sub-regions are merged into their parent structure. Geometry is decimated to about

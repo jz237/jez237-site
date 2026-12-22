@@ -1,7 +1,7 @@
 {
   "comment": "Ceilings checked by verify.mjs and verify-life.mjs. Each sits roughly 15% above the value measured on 2026-11-17 (in brackets below), so ordinary work passes and a real regression fails. Raise one only with a reason in the commit message.",
-  "codeBytes": 470000,
-  "codeBytesNote": "HTML, CSS and JavaScript in demos/anatomy-studio, excluding vendor/, with LF line endings [about 390,000]",
+  "codeBytes": 560000,
+  "codeBytesNote": "HTML, CSS and JavaScript in demos/anatomy-studio, excluding vendor/, with LF line endings [about 505,000 since tissue.js, hair.js and the cut-face shaders were added on 2026-12-22]",
   "vendorBytes": 1200000,
   "vendorBytesNote": "three.js and its add-ons in vendor/ [1,074,790]",
   "coreStageBytes": 10300000,

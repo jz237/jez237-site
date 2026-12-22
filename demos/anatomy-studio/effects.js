@@ -8,9 +8,9 @@
  * Helper meshes are children of the piece they belong to and share its geometry, so they follow it when the body
  * is exploded. They carry userData.follow so the studio can hand them the detail-tier geometry when it swaps in.
  */
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { Reflector } from './vendor/objects/Reflector.js';
-import { enliven } from './materials.js?v=4f6f543d94';
+import { enliven } from './materials.js?v=d9d91e8fd4';
 
 const noRaycast = () => {};
 
@@ -117,6 +117,35 @@ export function cavityTint(geometry, scale = 1) {
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return true;
+}
+
+// ---------------------------------------------------------------- backdrop and floor
+/** A soft pool of light behind the model, drawn at infinite depth. A shader, so it is tone-mapped like everything else and has no banding. */
+export function createBackdrop() {
+  const material = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, fog: false,
+    vertexShader: 'varying vec2 vPos; void main() { vPos = position.xy; gl_Position = vec4( position.xy, 1.0, 1.0 ); }',
+    fragmentShader: /* glsl */`
+      varying vec2 vPos;
+      void main() {
+        float glow = 1.0 - smoothstep( 0.0, 1.25, length( ( vPos - vec2( 0.0, 0.12 ) ) * vec2( 0.80, 0.92 ) ) );
+        vec3 c = mix( vec3( 0.0065, 0.0085, 0.0125 ), vec3( 0.050, 0.060, 0.074 ), glow * glow );
+        c += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.0022;
+        gl_FragColor = vec4( max( c, 0.0 ), 1.0 );
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  mesh.frustumCulled = false; mesh.raycast = noRaycast; mesh.renderOrder = -1e7; mirrorHidden.add(mesh);
+  return mesh;
+}
+/** The studio floor: matte, catching the body's shadow, and fading out into the backdrop so there is no horizon line. */
+export function createFloor(radius = 6) {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+  const c = canvas.getContext('2d'), g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, '#fff'); g.addColorStop(.25, '#c8c8c8'); g.addColorStop(.6, '#404040'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(radius, 96), new THREE.MeshPhysicalMaterial({ color: '#0c1117', roughness: 1, specularIntensity: 0, envMapIntensity: .2, transparent: true, alphaMap: new THREE.CanvasTexture(canvas), depthWrite: false, fog: false }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -.14; floor.receiveShadow = true; floor.renderOrder = -5;
+  return floor;
 }
 
 // ---------------------------------------------------------------- platform reflection

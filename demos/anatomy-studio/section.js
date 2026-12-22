@@ -8,14 +8,18 @@
  *      which leaves a non-zero count exactly where the plane passes through the inside of the piece;
  *   2. a quad lying on the plane is drawn in the piece's colour wherever the count is non-zero;
  *   3. the stencil is cleared for the next piece.
- * That needs three extra draws per piece, so it only runs while a section is active. The count is only meaningful
+ * Then the same again with the piece shrunk by a millimetre or so (its points moved in along their normals), which leaves the
+ * inside without its rim. So a cut has a skin and a core, as the real thing does: dense bone round spongy bone and marrow, the
+ * sheath of a muscle round its bundles, the capsule of an organ round its tissue. The picture on the cut is drawn by a shader
+ * in metres on the plane, so it has the right size at any zoom.
+ * That needs six extra draws per piece, so it only runs while a section is active. The count is only meaningful
  * for a closed surface: a mesh with an open end (many vessels and nerves, sheets such as skin and fascia) has no
  * inside and would smear cap colour across the view. So each piece's mesh is tested once (closedSurface) and only
  * watertight, opaque pieces are capped. The test runs in short slices on a timer, independent of the frame rate.
  * Opaque pieces are also drawn double-sided while a section is active, so anything left uncapped shows its inner wall.
  */
-import * as THREE from 'three';
-import { enliven, lifeUniforms } from './materials.js?v=4f6f543d94';
+import * as THREE from './vendor/three.module.min.js';
+import { enliven, lifeUniforms } from './materials.js?v=d9d91e8fd4';
 
 // Frame: metres, y up, +z anterior, +x subject's left.
 const NORMALS = { sagittal: [1, 0, 0], coronal: [0, 0, 1], transverse: [0, 1, 0] };
@@ -65,16 +69,37 @@ export function createSection({ materials, bounds, onChange, scene }) {
   capGroup.name = 'Section caps';
   scene.add(capGroup);
   const capGeometry = new THREE.PlaneGeometry(8, 8);
-  const capMatrix = new THREE.Matrix4();
-  const capped = new Map();   // part -> { back, front, cap, color }
+  const capMatrix = new THREE.Matrix4(), capSphere = new THREE.Sphere(), capCentre = new THREE.Vector3(), capScale = new THREE.Vector3();
+  const capped = new Map();   // part -> { helpers, caps, color, kind }
   const capMaterials = new Map();
-  // Cut-face patterns, about 5 mm across: stipple for bone (marrow), fine parallel lines for muscle, diagonal hatch for the rest.
-  const pattern = draw => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.strokeStyle = g.fillStyle = 'rgba(0,0,0,.42)'; draw(g); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1600, 1600); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-  const patterns = {
-    skeletal: pattern(g => { for (const [x, y, r] of [[10, 12, 4], [40, 8, 3], [26, 34, 5], [54, 40, 3.5], [8, 50, 3], [44, 56, 4]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }),
-    muscular: pattern(g => { g.lineWidth = 2; for (let y = 4; y < 64; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(64, y); g.stroke(); } }),
-    other: pattern(g => { g.lineWidth = 2.5; for (let i = -64; i < 128; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); } })
+  const CUT = /* glsl */`
+    uniform vec3 uColor; uniform float uCore; varying vec3 vWorld; uniform vec3 uU; uniform vec3 uV;
+    float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+    float noise( vec2 p ) { vec2 i = floor( p ), f = p - i; f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + 1.0 ), f.x ), f.y ); }
+    vec3 cells( vec2 p ) { vec2 i = floor( p ), f = p - i; vec3 r = vec3( 9.0, 9.0, 0.0 ); for ( int y = -1; y < 2; y ++ ) for ( int x = -1; x < 2; x ++ ) { vec2 g = vec2( x, y ), c = i + g; float d = length( g + 0.1 + 0.8 * vec2( hash( c ), hash( c + 71.7 ) ) - f ); if ( d < r.x ) r = vec3( d, r.x, hash( c + 3.3 ) ); else if ( d < r.y ) r.y = d; } return r; }
+    // fine patterns fade to their average before they get smaller than a pixel
+    float seen( float size ) { return 1.0 - smoothstep( 0.25, 0.7, length( fwidth( vec2( dot( vWorld, uU ), dot( vWorld, uV ) ) ) ) / size ); }`;
+  const CUTS = {
+    bone: /* glsl */`
+      vec3 dense = vec3( 0.80, 0.70, 0.53 ) * ( 0.92 + 0.10 * noise( p * 900.0 ) );
+      if ( uCore < 0.5 ) c = dense; else { vec3 k = cells( p * 620.0 + noise( p * 300.0 ) ); float strut = 1.0 - smoothstep( 0.08, 0.30, k.y - k.x ), marrow = noise( p * 90.0 );
+        c = mix( mix( vec3( 0.36, 0.10, 0.07 ), vec3( 0.55, 0.30, 0.13 ), marrow ), dense * 0.9, mix( 0.45, strut, seen( 0.0016 ) ) ); }`,
+    muscle: /* glsl */`
+      if ( uCore < 0.5 ) c = vec3( 0.66, 0.52, 0.42 ); else { vec2 q = p + 0.0012 * vec2( noise( p * 260.0 ), noise( p * 260.0 + 9.0 ) ); vec3 big = cells( q * 230.0 ), small = cells( q * 1100.0 );
+        c = uColor * ( 0.70 + 0.34 * big.z ) * ( 0.94 + 0.12 * noise( p * 60.0 ) ); c *= mix( 1.0, 0.86 + 0.24 * small.z, seen( 0.0009 ) );
+        c = mix( c, vec3( 0.60, 0.42, 0.33 ), ( 1.0 - smoothstep( 0.03, 0.13, big.y - big.x ) ) * 0.75 * seen( 0.0030 ) ); }`,
+    grey: /* glsl */`
+      c = uCore < 0.5 ? vec3( 0.52, 0.35, 0.32 ) : mix( vec3( 0.60, 0.42, 0.38 ), vec3( 0.54, 0.36, 0.33 ), noise( p * 500.0 ) ); c *= 0.95 + 0.1 * noise( p * 1500.0 );`,
+    white: /* glsl */`
+      c = uCore < 0.5 ? vec3( 0.66, 0.52, 0.45 ) : vec3( 0.80, 0.74, 0.65 ) * ( 0.93 + 0.10 * noise( vec2( p.x * 260.0, p.y * 1400.0 ) ) ); { vec3 k = cells( p * 210.0 ); if ( uCore > 0.5 ) c = mix( c, vec3( 0.50, 0.12, 0.11 ), ( 1.0 - smoothstep( 0.05, 0.11, k.x ) ) * step( 0.8, k.z ) ); }`,
+    organ: /* glsl */`
+      c = uColor * ( uCore < 0.5 ? 1.12 : 0.72 + 0.20 * noise( p * 140.0 ) + 0.12 * noise( p * 800.0 ) ); if ( uCore > 0.5 ) { vec3 k = cells( p * 620.0 ), v = cells( p * 110.0 ); c *= mix( 1.0, 0.90 + 0.12 * smoothstep( 0.0, 0.2, k.y - k.x ), seen( 0.0016 ) ); c = mix( c, vec3( 0.12, 0.02, 0.02 ), ( 1.0 - smoothstep( 0.06, 0.12, v.x ) ) * step( 0.66, v.z ) * 0.8 ); }`
   };
+  const cutKind = part => part.file === 'skeletal' ? (/cartilage/i.test(part.name + part.path) ? 'organ' : 'bone') : part.file === 'muscular' ? 'muscle' : part.file === 'brain' ? (/white matter|callosum|commissure|fornix|capsule|tract|peduncle/i.test(part.name) ? 'white' : /ventricle|eye|lens|sclera|retina|iris|lacrimal|ear|cochlea/i.test(part.name) ? 'organ' : 'grey') : part.file === 'heart' && /ventricle|atrium|papillary/i.test(part.name) ? 'muscle' : 'organ';
+  const uU = { value: new THREE.Vector3(1, 0, 0) }, uV = { value: new THREE.Vector3(0, 1, 0) };
+  const INSETS = [.0005, .0009, .0016, .0028, .0042];
+  /** How thick the rim is, as an index into INSETS: a sixth of a bone's smallest side, a thin sheath on everything else. */
+  const rimOf = part => { const s = part.size, want = cutKind(part) === 'bone' && s ? Math.min(s.x, s.y, s.z) * .13 : cutKind(part) === 'grey' ? .0009 : cutKind(part) === 'organ' ? .0009 : .0005; return INSETS.reduce((best, v, i) => Math.abs(v - want) < Math.abs(INSETS[best] - want) ? i : best, 0); };
   const stencilMaterial = (side, op) => new THREE.MeshBasicMaterial({
     side, clippingPlanes: [plane], colorWrite: false, depthWrite: false, depthTest: false,
     stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op
@@ -82,15 +107,22 @@ export function createSection({ materials, bounds, onChange, scene }) {
   const backMaterial = stencilMaterial(THREE.BackSide, THREE.IncrementWrapStencilOp);
   const frontMaterial = stencilMaterial(THREE.FrontSide, THREE.DecrementWrapStencilOp);
   enliven(backMaterial); enliven(frontMaterial);   // count the faces where the living piece actually is
-  function capMaterial(hex, file) {
-    const kind = patterns[file] ? file : 'other', key = `${hex}-${kind}`;
+  const insetMaterials = INSETS.map(inset => [[THREE.BackSide, THREE.IncrementWrapStencilOp], [THREE.FrontSide, THREE.DecrementWrapStencilOp]].map(([side, op]) => {
+    const m = stencilMaterial(side, op);
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\ttransformed -= normalize( normal ) * ${inset.toFixed(5)} / length( modelMatrix[ 0 ].xyz );`); };
+    m.customProgramCacheKey = () => `inset-${inset}`; enliven(m); return m;
+  }));
+  function capMaterial(hex, kind, core) {
+    const key = `${hex}-${kind}-${core}`;
     let m = capMaterials.get(key);
     if (!m) {
-      // a little darker than the surface, so a cut face reads as a cut and not as more skin
-      m = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(hex).multiplyScalar(0.8), map: patterns[kind], side: THREE.DoubleSide,
-        stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc,
-        stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp
+      m = new THREE.ShaderMaterial({
+        side: THREE.DoubleSide, uniforms: { uColor: { value: new THREE.Color(hex) }, uCore: { value: core ? 1 : 0 }, uU, uV },
+        vertexShader: 'varying vec3 vWorld; void main() { vec4 w = modelMatrix * vec4( position, 1.0 ); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: `${CUT}\nvoid main() { vec2 p = vec2( dot( vWorld, uU ), dot( vWorld, uV ) ); vec3 c; ${CUTS[kind]}\n gl_FragColor = vec4( c * 0.86, 1.0 );\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+        // the shrunken piece can turn itself inside out where it is thinner than its rim; only a count of exactly one is really inside
+        stencilWrite: true, stencilRef: core ? 1 : 0, stencilFunc: core ? THREE.EqualStencilFunc : THREE.NotEqualStencilFunc,
+        stencilFail: THREE.ZeroStencilOp, stencilZFail: THREE.ZeroStencilOp, stencilZPass: THREE.ZeroStencilOp
       });
       capMaterials.set(key, m);
     }
@@ -116,22 +148,20 @@ export function createSection({ materials, bounds, onChange, scene }) {
   };
 
   function addCap(part, order) {
-    const helper = material => {
+    const helper = (material, later = 0) => {
       const m = new THREE.Mesh(part.mesh.geometry, material);
-      m.renderOrder = order; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; m.raycast = () => {};
+      m.renderOrder = order + later; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; m.raycast = () => {};
       part.mesh.add(m);   // rides along with the piece when the body is exploded
       return m;
     };
-    const color = part.mesh.material.color.getHex();
-    const cap = new THREE.Mesh(capGeometry, capMaterial(color, part.file));
-    cap.renderOrder = order + 0.5; cap.frustumCulled = false; cap.matrixAutoUpdate = false; cap.matrixWorldAutoUpdate = false;
-    cap.onAfterRender = clearStencil;
-    capGroup.add(cap);
-    capped.set(part, { back: helper(backMaterial), front: helper(frontMaterial), cap, color });
+    const color = part.mesh.material.color.getHex(), kind = cutKind(part), rim = insetMaterials[rimOf(part)];
+    const quad = (core, at) => { const cap = new THREE.Mesh(capGeometry, capMaterial(color, kind, core)); cap.renderOrder = at; cap.frustumCulled = false; cap.matrixAutoUpdate = false; cap.matrixWorldAutoUpdate = false; cap.onAfterRender = clearStencil; capGroup.add(cap); return cap; };
+    const helpers = [helper(backMaterial), helper(frontMaterial), helper(rim[0], .6), helper(rim[1], .6)];
+    capped.set(part, { helpers, caps: [quad(false, order + .5), quad(true, order + .7)], color, kind });
   }
 
   function removeCaps() {
-    for (const [part, c] of capped) { part.mesh.remove(c.back, c.front); capGroup.remove(c.cap); part.mesh.renderOrder = 0; }
+    for (const [part, c] of capped) { part.mesh.remove(...c.helpers); capGroup.remove(...c.caps); part.mesh.renderOrder = 0; }
     capped.clear();
   }
 
@@ -155,26 +185,29 @@ export function createSection({ materials, bounds, onChange, scene }) {
     if (untested.length && !pumping) { pumping = true; setTimeout(pump, 0); }
     // the quad: centred on the plane, facing along its normal
     const n = plane.normal, q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
-    capMatrix.compose(n.clone().multiplyScalar(-plane.constant).add(new THREE.Vector3(0, 0.9, 0).projectOnPlane(n)), q, new THREE.Vector3(1, 1, 1));
+    uU.value.set(1, 0, 0).applyQuaternion(q); uV.value.set(0, 1, 0).applyQuaternion(q);
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
       let c = capped.get(part);
       if (!c && part.mesh.visible && wantsCap(part)) { addCap(part, i + 1); c = capped.get(part); part.mesh.renderOrder = ABOVE_CAPS; }
       if (!c) continue;
       const show = part.mesh.visible && wantsCap(part);
-      c.cap.visible = c.back.visible = c.front.visible = show;
+      for (const m of c.helpers) m.visible = show; for (const m of c.caps) m.visible = show;
       if (!show) continue;
-      c.cap.matrixWorld.copy(capMatrix);
-      if (c.back.geometry !== part.mesh.geometry) c.back.geometry = c.front.geometry = part.mesh.geometry;   // the detail tier swapped in
+      // a quad just large enough for the piece, with room for a breath: a full-screen one per piece costs far more to fill
+      const mesh = part.mesh; if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      capSphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld); capScale.setScalar((capSphere.radius + .04) / 4);
+      capMatrix.compose(plane.projectPoint(capSphere.center, capCentre), q, capScale); for (const m of c.caps) m.matrixWorld.copy(capMatrix);
+      if (c.helpers[0].geometry !== part.mesh.geometry) for (const m of c.helpers) m.geometry = part.mesh.geometry;   // the detail tier swapped in
       const color = part.mesh.material.color.getHex();
-      if (color !== c.color) { c.color = color; c.cap.material = capMaterial(color, part.file); }   // the finish changed
+      if (color !== c.color) { c.color = color; c.caps.forEach((m, k) => { m.material = capMaterial(color, c.kind, k === 1); }); }   // the finish changed
     }
   }
 
   /** Give one material the current section state. Called for every material the studio creates. */
   function applyTo(mat) {
     const on = active();
-    const side = on && !mat.transparent ? THREE.DoubleSide : THREE.FrontSide;
+    const side = (on && !mat.transparent) || mat.userData.strands ? THREE.DoubleSide : THREE.FrontSide;
     if ((mat.clippingPlanes?.length === 1) === on && mat.side === side) return;
     mat.clippingPlanes = on ? [plane] : null;
     mat.clipShadows = on;

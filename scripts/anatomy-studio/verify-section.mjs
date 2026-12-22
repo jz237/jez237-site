@@ -28,7 +28,7 @@ try {
     });
     const section = createSection({scene, materials: () => [material],
       bounds: () => new THREE.Box3(new THREE.Vector3(-4, -4, -4), new THREE.Vector3(4, 4, 4)), onChange() {}});
-    const visible = () => scene.getObjectByName('Section caps').children.filter(p => p.visible).length;
+    const visible = () => scene.getObjectByName('Section caps').children.filter(p => p.visible).length / 2;   // two faces per cut piece, its rim and its core: an odd one out gives a fraction and fails
     section.setAxis('sagittal'); section.frame(parts);
     for (let i = 0; section.state.tested < 3 && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 5));
     section.frame(parts); const initial = visible();

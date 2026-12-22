@@ -14,7 +14,7 @@
  * part of the round trip at a time.
  * It is a diagram laid over the model, drawn through everything, so it is shown in the X-ray finish only.
  */
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 
 const BLUE = new THREE.Color('#2f8cff'), RED = new THREE.Color('#ff3a2e');
 const SPEED = { vein: 0.07, inflow: 0.3, outflow: 0.55, artery: 0.07, surge: 0.4 };   // metres a second (slowed from life so the eye can follow)

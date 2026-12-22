@@ -209,7 +209,7 @@ export const assemblies = {
     title: 'The knee', eyebrow: 'FEMUR · TIBIA · PATELLA · MENISCI · LIGAMENTS', files: ['skeletal', 'joints'], color: '#d8d1c0',
     paired: true,
     match: (p, side = 'L') => p.side === side && (/Knee joint/.test(p.path) || (p.file === 'skeletal' && /^(Femur|Tibia|Fibula|Patella)$/.test(p.name))),
-    view: [1.3, 0.35, 1.2], padding: 1.15, scale: 1,
+    view: [1.3, 0.35, 1.2], padding: 1.42, scale: 1,
     frame: p => !/^(Femur|Tibia|Fibula)$/.test(p.name),   // camera frames the joint; the long bones run out of view
     primary: p => /^(Femur|Tibia|Patella|Lateral meniscus|Medial meniscus|Anterior cruciate ligament|Posterior cruciate ligament|Fibular collateral ligament)$/.test(p.name),
     layers: [
@@ -396,7 +396,7 @@ export const assemblies = {
   foot: {
     title: 'The foot', eyebrow: '26 BONES · SESAMOIDS · INTRINSIC MUSCLES', files: ['skeletal', 'muscular'], color: '#f0e6c8', paired: true,
     match: (p, side = 'L') => p.side === side && ((p.file === 'skeletal' && /free part of lower limb/i.test(p.path) && p.center[1] < 0.12) || (p.file === 'muscular' && /Muscles of foot|Adductor hallucis|Flexor hallucis brevis/.test(p.path))),
-    view: [0.9, 0.7, 1.3], padding: 0.98, scale: 1,
+    view: [0.9, 0.7, 1.3], padding: 1.3, scale: 1,
     primary: p => /^(Talus|Calcaneus|Navicular bone|Cuboid bone|Medial cuneiform bone|Intermediate cuneiform bone|Lateral cuneiform bone)$/.test(p.name) || /^(First|Fifth) metatarsal bone$/.test(p.name) || /^Distal phalanx/.test(p.name),
     layers: [
       {test: p => p.name === 'Talus', offset: () => [0, 0.10, -0.02]},

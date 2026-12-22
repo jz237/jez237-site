@@ -12,7 +12,7 @@
  * may do: life (the engine), look(pieceId, distance, direction), view(name), speed(k), zone(name) to light one part
  * of the circulation.
  */
-import { BEAT_PHASES } from './life.js?v=b85a6d00ce';
+import { BEAT_PHASES } from './life.js?v=a9a43396d6';
 
 export const LESSONS = { beat: 'One heartbeat', breath: 'One breath', swallow: 'One swallow', trip: 'Blood’s round trip', digest: 'A meal’s route' };
 

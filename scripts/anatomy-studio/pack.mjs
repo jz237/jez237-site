@@ -23,7 +23,7 @@ const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../d
 const BITS = 10;
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 
-function repack(glb) {
+export function repack(glb) {
   if (glb.readUInt32LE(0) !== 0x46546c67) throw new Error('not a glb');
   const jsonLength = glb.readUInt32LE(12), json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString('utf8'));
   const binStart = 20 + jsonLength + 8, bin = glb.subarray(binStart, binStart + glb.readUInt32LE(20 + jsonLength));
@@ -60,6 +60,7 @@ function repack(glb) {
   return { glb: Buffer.concat([header, jsonHead, text, binHead, ...pieces]), changed };
 }
 
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const manifestPath = path.join(DEMO, 'manifest.json'), manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 let before = 0, after = 0;
 for (const entry of manifest.files.flatMap(f => [f, f.hi].filter(Boolean))) {
@@ -74,3 +75,4 @@ for (const entry of manifest.files.flatMap(f => [f, f.hi].filter(Boolean))) {
 manifest.stats.bytes = manifest.files.reduce((n, f) => n + f.bytes + (f.hi?.bytes || 0), 0);
 writeFileSync(manifestPath, JSON.stringify(manifest));
 if (before) console.log(`total ${before} -> ${after} bytes (${Math.round((1 - after / before) * 100)}% smaller)`);
+}

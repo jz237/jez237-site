@@ -10,6 +10,7 @@ python3 make-normalize.py            # work/normalize.json from skeletal landmar
 bash run-exports.sh                  # eight headless Blender exports in parallel -> work/raw/*.glb (+ anchors, reports)
 node prepare.mjs                     # compress to ../../demos/anatomy-studio/assets/*.glb, write manifest.json + descriptions.json
 node pack.mjs                        # octahedral normals + gzip: assets/*.glb -> assets/*.glb.gz (what the studio loads), about half the bytes
+node bake.mjs                        # shading, heart fat and smoother vessels, face and hands, written into the packed files; run once after pack.mjs (skips files already baked)
 node check-assemblies.mjs            # prove the four nested assemblies resolve against real piece names
 node stamp.mjs                       # content-hash every ?v= (imports, CSS, JSON, models) and write index.html's preload hints; run after pack.mjs and after any edit to the demo
 node stamp.mjs --check               # exit 1 if any stamp is stale (also run by .github/workflows/anatomy-studio-stamps.yml)
@@ -48,6 +49,10 @@ Cloudflare Pages limit, derives each piece's body region from its centre, matche
 
 `prepare.mjs` writes a full-resolution file only for systems that were decimated for the base tier; a system whose two tiers
 have the same triangle count (skeleton, heart) gets no `assets/hi` file and no `hi` entry in the manifest.
+
+`bake.mjs` casts rays from every vertex of a piece against that piece and stores the result as a per-vertex attribute (`_BAKE`:
+shading, and on the heart fat and vessel roots). It takes about a minute and a half on all cores. A piece is shaded
+by itself only (the skin's pieces count as one surface), so pulling the body apart never leaves a neighbour's shadow behind.
 
 `stamp.mjs` hashes text with LF line endings, so Windows and Linux checkouts produce the same stamps. Each module's hash
 covers its text after its own imports were stamped, so a change in a leaf module ripples up to `studio.js` and `index.html`,

@@ -76,7 +76,8 @@ function moduleGraph() {
     const source = path.dirname(file) === '.' && text.has(file) ? finalText(file) : readFileSync(path.join(DEMO, file), 'utf8');
     for (const [, spec] of source.matchAll(FROM)) {
       const bare = spec.split('?')[0];
-      const target = bare === 'three' ? 'vendor/three.module.min.js' : bare.startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(file), bare)) : null;
+      if (bare === 'three') throw new Error(`${file} imports "${spec}" by name: use a relative path, there is no import map`);
+      const target = bare.startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(file), bare)) : null;
       if (target && /\.js$/.test(target)) visit(target);
     }
     order.push(file);
@@ -100,7 +101,8 @@ for (const page of ['index.html', 'manual.html']) {
   const before = read(page);
   let after = before.replace(ASSET, (all, head, file, tail) => (versions.has(file) ? `${head}${file}?v=${versions.get(file)}${tail}` : all));
   if (page === 'index.html') {
-    if (!HINTS.test(after)) after = after.replace(/(<script type="importmap">.*?<\/script>)/, `$1\n${'<!-- preload: written by scripts/anatomy-studio/stamp.mjs --><!-- /preload -->'}`);   // after the import map, which must come first
+    if (!HINTS.test(after)) throw new Error('index.html has lost its preload block');
+    if (/type="importmap"/.test(after)) throw new Error('index.html must not use an import map: Cloudflare repeats the preload hints as a Link header, so modules can load before the map is read');
     after = after.replace(HINTS, () => hints);
   }
   save(page, before, after);

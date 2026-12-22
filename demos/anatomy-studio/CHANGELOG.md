@@ -2,6 +2,18 @@
 
 Newest first. The README says what the studio does now; this says how it got there.
 
+## 2026-12-22: closer to the real thing
+
+- **Loading**: the import map is gone; every module imports three.js by its path, so a browser that preloads modules before the map can no longer fail to start.
+- **Stage**: matte floor and platform, a soft backdrop, and brightness is limited before the bloom, which removes the glare and the blocky glow beside the head.
+- **Studies** fill more of the stage, and their labels stand in columns beside the anatomy with leader lines.
+- **Sharpness**: a still view is drawn at twice the resolution; moving the window to another screen updates it.
+- **Tissue**: new surface detail for bone, muscle, organs, brain and skin (`tissue.js`); muscle fibres follow each muscle and end in pale tendon; muscle is browner and less glossy.
+- **Heart**: fat along the coronary grooves, colour variation, and great vessels joined to the heart without a hard seam.
+- **Face**: dark pupils, wet lid margins, brows, lashes and hair made of strands (`hair.js`); pores and varied shine on the skin.
+- **Shading baked into the models** (`scripts/anatomy-studio/bake.mjs`), so phones have it too. Heart vessels, and the face and hands in the zoom tier, are subdivided for smoother outlines.
+- **Cut faces** show bone with marrow, muscle bundles and white matter instead of flat hatching.
+
 ## 2026-11-27: faster loading, less work per frame
 
 - **Models about half the size** (90 MB → 47 MB in all; the opening view 16.0 MB → 9.0 MB): normals stored with meshopt's octahedral filter at the same 10-bit precision, then gzipped (`scripts/anatomy-studio/pack.mjs`), because Cloudflare does not compress glTF. The studio unzips them with the browser's DecompressionStream.
