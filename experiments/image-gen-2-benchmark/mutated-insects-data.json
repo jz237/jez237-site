@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-21-mutated-insects-cellular-horsetail-keelback-four-dorsal-eyes-caddisfly",
+  "title": "Keelback Caddisfly",
+  "description": "A fictional mutant with a blade-shaped abdomen, four compound eyes on its back, and both wing pairs rooted on one side; the inset shows fused cells with crescent nuclei crowded around giant off-center vacuoles.",
+  "prompt": "A single original fictional adult mutant caddisfly (Trichoptera) photographed alive on a broken green horsetail stem leaning over a clear upland creek. At first glance the body plan is startlingly, unmistakably malformed, not an ordinary insect with strange colors. THREE huge readable structural abnormalities with separate silhouettes: (1) its abdomen grows upward into a tall sideways-compressed sickle-shaped blade, bigger than the thorax and standing upright like a crooked knife, with continuous transverse abdominal joints running up the blade and a rounded tip; not a wing or decoration; (2) exactly four large protruding black compound eyes sit in an uneven row on top of the thick thorax behind the head, each glossy and visibly faceted, with eyelike domes rising from chitin sockets; the head is small and wholly insectoid with mouth palps and threadlike antennae, not humanoid in any respect; (3) both pairs of hairy caddisfly wings erupt from four separate exposed knuckled wing hinges all crowded onto its left flank, fanning out like crooked shingles, while the other flank has continuous visibly wingless chitin. Keep the left wing roots, row of four dorsal eyes and full blade profile separately readable with clear negative space. The wings do not cover the abdomen. One animal with a single continuous head, thorax and abdomen: homologous insect structures distorted by extreme asymmetrical growth, seamless epidermal continuity, interwoven muscle and chitin at the wing sockets, load-bearing articulated limbs gripping the wet ridges of the stem, tiny molting scars and sensory hairs. Unsettling and convincingly alive, no blood, wounds or gore; the mutations grew as part of it. Side-on near-left three-quarter view slightly from above, whole animal large in frame, full appendages visible, striking silhouette in crisp focus. Photoreal documentary macro nature photograph, 90 mm macro, diffused sky with a bright slice of bounced creek light, warm charcoal body, storm-blue translucent wings, pale lime horsetail and silver rippled water in soft background, no other animals. A small separate rectangular microscope-photograph inset in the lower right, about one fifth the width, on open soft water background without covering the insect: this same fictional insect's altered cells appear as grotesquely elongated fused chains, with scalloped purple membranes enclosing several crescent-shaped cobalt nuclei crowded around huge off-center clear vacuoles, realistic transmitted-light microscopy texture. Clearly an inset and not an object in the scene. No text, letters, annotations, scale-bar labels, logo or watermark.",
+  "image": "images/mutated-insects/2026-12-21-keelback-caddisfly-ba5f1085.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-21-keelback-caddisfly-ba5f1085.jpg",
+  "date": "2026-12-21",
+  "slot": "2026-12-21T19:30",
+  "size": "1536x1024",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1584730242164072489"
+ },
+ {
   "id": "2026-12-20-mutated-insects-cellular-quince-hollow-shoulderforceps-splitrump-earwig",
   "title": "Quince-Hollow Earwig",
   "description": "A fictional mutant with shoulder-grown pincers, front legs fused into one central hook, and an abdomen split into two unequal tails. The inset shows spiked cells pinched into three unequal chambers.",
