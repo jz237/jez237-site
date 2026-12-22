@@ -1,0 +1,202 @@
+import {Universe} from './renderer.js'
+import {MASS,SPIN,M_SEC,DEG,clamp,fromEvent,makeFall} from './kerr.js'
+import {Voyage,rad,titleScene,starts} from './course.js'
+import {decodeTable,lookup} from './tables.js'
+import {Controls} from './controls.js'
+import {fixed} from './station.js'
+import {station} from './dynamics.js'
+import {Music,bank} from './music.js'
+const params=new URLSearchParams(location.search)
+const inspect=params.has('inspect')
+const canvas=document.getElementById('sky')
+const fail=e=>{
+  document.body.classList.remove('loading')
+  document.getElementById('failure-text').textContent=e.message||'WebGL 2 with hardware acceleration is required.'
+  document.getElementById('failure').hidden=false
+  console.error(e)
+}
+class Player {
+  constructor(rows,pcm,universe,tables){
+    this.v=new Voyage(rows,tables)
+    this.audio=new Music(pcm)
+    this.gpu=universe
+    this.build=document.body.dataset.build
+    this.stats=[]
+    this.title=true
+    this.last=null
+    this.lost=false
+    this.renderNow=true
+    this.frozen=false
+    this.quality='auto'
+    this.factor=1
+    this.sample=[]
+    this.lastRender=0
+    this.seconds=0
+    this.ready=false
+    this.rows=rows
+    this.controls=new Controls(this)
+    const gl=universe.gl
+    const extension=gl.getExtension('WEBGL_debug_renderer_info')
+    this.device=extension?gl.getParameter(extension.UNMASKED_RENDERER_WEBGL):'WebGL 2'
+    this.constrained=/SwiftShader|llvmpipe|Adreno|Mali|Apple A/i.test(this.device)||window.innerWidth<630
+    this.factor=this.constrained?.78:1
+    this.rescale()
+    window.addEventListener('resize',()=>{this.rescale();this.controls.wake()})
+    document.addEventListener('visibilitychange',()=>{
+      this.last=null
+      this.renderNow=true
+      if(document.hidden)this.audio.update(0,false,0,1)
+    })
+    canvas.addEventListener('webglcontextlost',e=>{
+      e.preventDefault()
+      this.lost=true
+      this.last=null
+      this.audio.update(0,false,0,1)
+    })
+    canvas.addEventListener('webglcontextrestored',async()=>{
+      try{
+        await this.gpu.init(this.constrained)
+        this.lost=false;this.renderNow=true;this.last=null
+      }catch(e){fail(e)}
+    })
+    this.animate=this.animate.bind(this)
+  }
+  rescale(){
+    const aspect=innerWidth/Math.max(1,innerHeight)
+    this.v.aspect=aspect
+    const q=this.quality
+    const height={lite:640,hd:1080,ultra:2160,auto:this.constrained?780:1080}[q]
+    const px=q==='auto'?Math.min(devicePixelRatio,2)*this.factor:1
+    const maxPixels=height*height*16/9
+    const h=Math.round(Math.min(innerHeight*px,Math.sqrt(maxPixels/aspect),4096/aspect,2880))
+    this.h=Math.max(2,h)
+    this.w=Math.max(2,Math.round(h*aspect))
+    this.renderNow=true
+    this.sample=[]
+  }
+  adapt(ms){
+    if(this.quality!=='auto'||this.title||!this.v.playing||this.controls.seeking)return
+    const sample=this.sample
+    sample.push(ms)
+    if(sample.length<100)return
+    const sorted=sample.sort((a,b)=>a-b),m=sorted[50],p=sorted[90]
+    this.sample=[]
+    const old=this.factor
+    if(m>22||p>36)this.factor=Math.max(.51,old-.11)
+    if(m<17.4&&p<19.3)this.factor=Math.min(1,old+.035)
+    if(old!==this.factor)this.rescale()
+  }
+  config(){
+    const small=this.quality==='lite'||(this.quality==='auto'&&this.factor<.85)
+    return {w:this.w,h:this.h,detail:small?0:1,limit:small?100:184,
+      step:this.quality==='ultra'?.115:small?.219:.15}
+  }
+  draw(scene){
+    this.gpu.render({...scene,...this.config()})
+    this.scene=scene
+    this.renderNow=false
+    this.lastRender=performance.now()
+  }
+  diagnostics(){
+    const s=this.stats.slice(-180).sort((a,b)=>a-b)
+    const ms=(q)=>s[Math.floor(s.length*q)]?.toFixed(2)??'—'
+    return [this.build+'  ·  '+this.w+' × '+this.h,
+      this.device.slice(0,62),'median '+ms(.5)+'   p95 '+ms(.95)+' ms',
+      'yaw '+(this.v.camera.yaw/DEG).toFixed(1)+'°   fov '+this.v.camera.fov.toFixed(2)+'°',
+      this.gpu.renderer.info.memory.textures+' textures'].join('\n')
+  }
+  animate(now){
+    if(this.lost||this.frozen||document.hidden){this.last=null;requestAnimationFrame(this.animate);return}
+    const dt=Math.max(0,(now-(this.last??now))*.001)
+    this.last=now
+    const v=this.v,u=this.controls
+    try{
+      const burn=u.inputStep(Math.min(dt,.12))
+      this.seconds+=dt
+      if(this.title){
+        if(this.renderNow||(!v.comfort&&now-this.lastRender>=55))this.draw(titleScene(v.fall,v.aspect,this.seconds))
+      }else{
+        if(dt>0&&v.playing&&!u.seeking){
+          if(inspect||u.stats)this.stats.push(dt*1000)
+          if(this.stats.length>130000)this.stats.splice(0,1000)
+          this.adapt(dt*1000)
+        }
+        const moving=!!v.turn
+        if(!u.seeking)v.advance(dt,burn)
+        else v.updateLook(0)
+        if(!v.look)v.updateLook(0)
+        const scene=v.scene()
+        if(v.playing||moving||u.seeking||this.renderNow||v.ended&&!this.wasEnded)this.draw(scene)
+        this.wasEnded=v.ended
+        u.update(scene,now)
+        this.audio.update(scene.time,v.playing&&!u.seeking,scene.beat,scene.pg,v.trueLight,scene.beat8)
+      }
+      requestAnimationFrame(this.animate)
+    }catch(e){fail(e)}
+  }
+  captureFrame(){
+    return new Promise((resolve,reject)=>{
+      this.draw(this.v.scene())
+      canvas.toBlob(b=>b?resolve(b):reject(new Error('Screenshot unavailable')),'image/png')
+    })
+  }
+  direct(){
+    const ch=Number(params.get('chapter'))
+    const mode=['crossing','film','lab'].includes(params.get('mode'))?params.get('mode'):null
+    if(!mode && !(ch>=1&&ch<=8&&Number.isInteger(ch)))return
+    const t=params.has('t')?Number(params.get('t')):NaN
+    this.controls.sound(false)
+    this.controls.run(mode||'film',Number.isFinite(t)?clamp(t,mode==='crossing'?360:0,mode==='crossing'?480:720):starts[ch-1],false)
+    if(mode==='lab'){
+      if(params.has('spin')&&Number.isFinite(+params.get('spin')))this.v.setSpin(clamp(+params.get('spin'),0,.99))
+      if(params.has('mass')&&Number.isFinite(+params.get('mass')))this.v.setMass(clamp(+params.get('mass'),7.44,744))
+      if(params.has('r')&&Number.isFinite(+params.get('r')))this.v.setRadius(clamp(+params.get('r'),.05,54))
+    }
+    const view=(params.get('view')||'').split(',').map(Number)
+    if(view.length===4&&view.every(Number.isFinite))this.v.target(rad(view[0],clamp(view[1],-89.99,89.99),clamp(view[2],2.5,125),view[3]),true)
+    this.v.trueLight=params.get('light')==='true'
+    this.v.disk=params.get('disk')!=='off'
+    this.v.updateLook(0)
+    this.controls.sync()
+    this.controls.note('Press play to continue from this view.')
+  }
+  async boot(){
+    this.direct()
+    // Also compile the brass and transmission passes behind the curtain.
+    // The companion can swing into view on any frame of the fall.
+    this.draw({...this.v.scene(),camera:rad(-86,3.4,47)})
+    this.draw(this.title?titleScene(this.v.fall,this.v.aspect,0):this.v.scene())
+    // Finish compilation before the first interaction starts the watch.
+    const gl=this.gpu.gl
+    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+    document.body.classList.remove('loading')
+    this.ready=true
+    if(inspect){
+      window.player=this
+      window.universe=this.gpu
+      window.shot=({r=1.6,yaw=0,pitch=0,fov=78,w=1280,h=720,roll=0,...rest}={})=>{
+        const E=this.v.fall.atRadius(r)
+        let F=fromEvent({...E,theta:(rest.theta||80)*DEG,psi:rest.psi!=null?rest.psi*DEG:E.psi})
+        if(rest.frame==='fixed')F=fixed(F)
+        if(rest.frame==='orbit'||rest.frame==='hover')F=station(F,rest.frame)
+        if(rest.ks!=null)F.t=rest.ks
+        const lamps=rest.frame||rest.theta||rest.psi?[]:lookup(this.v.rows,E.tau)?.lamps??[]
+        this.gpu.render({F,camera:rad(yaw,pitch,fov,roll),w,h,lamps,...rest})
+        return canvas.toDataURL('image/png')
+      }
+      window.ready=true
+    }
+    requestAnimationFrame(this.animate)
+  }
+}
+async function main(){
+  const gpu=new Universe(canvas)
+  const [table,pcm,approach,station]=await Promise.all([
+    fetch('./geodesics.f64').then(r=>r.arrayBuffer()).then(decodeTable),
+    bank(),fetch('./approach.f64').then(r=>r.arrayBuffer()).then(decodeTable),
+    fetch('./station.f64').then(r=>r.arrayBuffer()).then(b=>decodeTable(b,59)),gpu.init(innerWidth<630||navigator.deviceMemory<4)
+  ])
+  const app=new Player(table,pcm,gpu,{approach,station})
+  await app.boot()
+}
+main().catch(fail)

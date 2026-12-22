@@ -1,0 +1,287 @@
+// A shearing sheet. Density is advected in overlapping local orbit
+// intervals. Renewal bounds the shear without resetting the material.
+uniform int uDetail;
+float diskShift(float r,float dv,Constants j){
+  float a=uHole.x, ri=uHole.z, w=sqrt(max(r,ri));
+  float den=sqrt(max(.000001,w*w*w*(w*w*w-3.*w+2.*a)));
+  if(r>=ri)return den/(j.E*(w*w*w+a)-j.L);
+  // ISCO energy and angular momentum continue into a ballistic plunge.
+  float e=(w*w*w-2.*w+a)/den;
+  float l=(w*w*w*w-2.*a*w+a*a)/den;
+  float q=sq(l-a*e)+r*r;
+  float p=e*(r*r+a*a)-a*l, delta=r*r-2.*r+a*a;
+  float vr=-sqrt(max(0.,p*p-delta*q))/(r*r);
+  float b=q/(p-r*r*vr);
+  float vt=e+2.*b/r, vp=(l-a*e+a*b)/(r*r);
+  float pr=ksFactor(1./r,dv,j)-j.E;
+  float emitted=j.E*vt-j.L*vp-pr*vr;
+  return emitted>0.?1./emitted:0.;
+}
+float diskNoise(vec3 p,float width){
+  float w=1.-smoothstep(.27,1.45,width);
+  return (noise3(p)-.5)*w;
+}
+vec3 flows(vec2 dir,float r,float lr,float phase,float life,float footprint,float layer) {
+  float t=fract(phase+layer);
+  float age=t-.5;
+  float seed=floor(phase+layer)+layer;
+  // An exact circular frequency in KS time, plus differential shear.
+  float om=1./(sqrt(r)*r+uHole.x);
+  vec2 s=rot(-age*life*om+.18*lr)*dir;
+  vec3 p=vec3(lr*3.8,s*2.8+vec2(17.,9.)*seed);
+  float large=diskNoise(p,.8*footprint);
+  float lane=diskNoise(vec3(p.x*4.,p.yz*1.78)+large*.79,footprint*2.);
+  vec3 b=vec3(37.*lr+large*1.42+lane*.55,s*7.+vec2(27.,15.)*seed);
+  float filament=diskNoise(b,footprint*9.);
+  float knot=diskNoise(b*vec3(1.8,4.,4.)+filament,footprint*17.);
+  float twist=sin(63.*lr+2.1*filament+5.*large+dot(s,vec2(9.,8.)));
+  float braid=twist*(.65+.65*knot);
+  vec3 f=vec3(136.*lr+2.8*large+.7*lane+filament*1.42+.37*braid,b.yz*2.4);
+  float fine=diskNoise(f,footprint*34.);
+  float strand=bell(19.*(fine+.06*braid+.17*knot))*(1.-smoothstep(.16,1.,footprint*38.));
+  float sparks=0.;
+  if(uDetail>0){
+    float hair=diskNoise(f*vec3(3.4,2.,2.)+fine*1.32,footprint*100.);
+    float pin=diskNoise(f*vec3(8.3,8.2,8.2)+hair*2.1,footprint*240.);
+    fine+=hair*.63+pin*.34;
+    sparks=pow(max(0.,knot+pin*1.4+.35),6.);
+  }
+  float activity=1.-smoothstep(.05,.74,abs(age));
+  float spot=exp2(11.*(knot+.51*filament-.49))*activity;
+  float flow=large*.79+lane*.78+filament*.51+knot*.34+fine*.34;
+  return vec3(flow,strand*.25+spot*.11+sparks*.22,filament*.54+large*.61+.25*knot);
+}
+// Local transfer within one thin equatorial layer. All positions are in
+// (log radius, longitude, height/r); the tangent is the direction of the
+// SAME KS geodesic that supplied this equatorial event. Heights are samples
+// of a shearing photosphere. No post-projection displacement is used.
+vec2 orbitCoord(float lr,vec2 xy,float omega,float t) {
+  return vec2(lr,atan(xy.y,xy.x)-omega*t);
+}
+float heightField(vec2 p, float key) {
+  vec2 axis=vec2(cos(p.y),sin(p.y));
+  vec3 q=vec3(p.x*54.,axis*23.+key*vec2(12.,17.));
+  vec3 w=rnd(q).rgb;
+  float low=w.r-.5;
+  float hill=noise3(q*2.47+w.zxy*.64)-.5;
+  float crag=noise3(q*vec3(7.9,5.1,5.1)+1.03*hill+.9*w)-.5;
+  return .0138+.016*low+.0082*hill+.0036*crag;
+}
+// The resolved layer extends down to a few times 10^-5 r. A hierarchy
+// of distorted sheet coordinates gives filaments within convection cells.
+vec2 plasma(vec3 p,float fp){
+  vec3 swash=rnd(p*.58).xyz-.5;
+  vec3 a=p*vec3(2.4,1.5,1.5)+swash*2.05;
+  float low=1.-smoothstep(.0006,.0025,fp);
+  float med=1.-smoothstep(.00016,.00089,fp);
+  float high=1.-smoothstep(.000038,.00027,fp);
+  vec3 u=rnd(a).xyz-.5;
+  vec3 b=a*3.08+2.18*u+swash*.53;
+  vec3 v=rnd(b).xyz-.5;
+  vec3 c=b*2.64+v*1.51+u*.79;
+  vec3 t=rnd(c).xyz-.5;
+  float pin=diskNoise(c*2.79+1.71*t,fp*5600.);
+  float vein=u.x+.36*v.x*med+.175*t.x*high+.094*pin;
+  float current=bell((vein-.073)*17.);
+  float edge=bell((v.z+.28*t.y+.14*pin)*9.7);
+  float eddies=1.-abs(v.x*2.+t.z*.92*high);
+  float cell=low*(.52*u.y+.21*current-.042)+med*(.46*v.y+.23*(eddies-.5))
+      +high*(.46*t.z+.21*edge+.22*pin-.047);
+  float jet=low*current*exp2(3.9*u.z)*(med*(.6+edge*3.2)*exp2(3.5*v.y)+.3);
+  return vec2(cell,jet);
+}
+struct Weather {float par; float diffuse; float arches; float low; float knots; float sparks;};
+Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,float rotRay,
+               float clockRate,float footprint){
+  float initialHeight=.011+.012*noise3(vec3(8.*xy,lr*11.));
+  Weather w=Weather(initialHeight/max(.17,mu),1.,0.,0.,0.,0.);
+  float visible=1.-smoothstep(.0045,.017,footprint);
+  if(uDetail==0||visible<=0.||lr<-.06||r>36.)return w;
+  float a=uHole.x;
+  float omega=1./(sqrt(r)*r+a);
+  float cycle=72., phase=time/cycle;
+  float aspect=max(.091,mu);
+  // The fixed-height slab uses the local limit of the separated
+  // equations. Keep it thin at grazing incidence.
+  vec2 scale=g*vec2(dv,-rotRay);
+  float blend=sq(sin(PI*phase));
+  vec2 seed=floor(phase+vec2(0.,.5))+vec2(0.,.5);
+  vec2 age=(phase-seed+vec2(-.5,.5))*cycle;
+  vec2 ca=orbitCoord(lr,xy,omega,age.x);
+  vec2 cb=orbitCoord(lr,xy,omega,age.y);
+  vec2 stretch=1.5*age*omega*(1.-omega*a);
+  float advection=scale.y-omega*clockRate*g;
+  vec2 rayA=vec2(scale.x,advection+stretch.x*scale.x);
+  vec2 rayB=vec2(scale.x,advection+stretch.y*scale.x);
+  float depth=0.,sum=0.,trans=1.;
+  float stepHeight=.0023;
+  // Integrate the opacity from the near face inward. Finite support
+  // in height suppresses both self-intersection and layer popping.
+  for(int k=0;k<min(12,uLimit);k++){
+    float z=.0265-float(k)*stepHeight;
+    float s=z/aspect;
+    float h=mix(heightField(cb+rayB*s,seed.y),heightField(ca+rayA*s,seed.x),blend);
+    float alpha=smoothstep(-.0032,.0041,h-z);
+    sum+=s*alpha*trans;
+    trans*=1.-alpha;
+    if(trans<.001)break;
+  }
+  depth=sum;
+  ca+=rayA*depth;
+  cb+=rayB*depth;
+  float par=depth*aspect;
+  float zenith=mix(heightField(cb,seed.y),heightField(ca,seed.x),blend);
+  float h1=mix(heightField(cb-vec2(.004,0.),seed.y),heightField(ca-vec2(.004,0.),seed.x),blend);
+  float h2=mix(heightField(cb-vec2(.018,0.),seed.y),heightField(ca-vec2(.018,0.),seed.x),blend);
+  float hides=max((h1-zenith)/.004,(h2-zenith)/.018);
+  float shade=clamp(.86+.22*(zenith-.014)/.007-.67*hides,.22,1.45);
+  w.diffuse=mix(1.,shade,visible);
+  w.par=mix(w.par,depth,visible);
+  // Erupting bundles of arched field lines. At each sample, choose
+  // the cell *at that height*, including cells beyond a foreground ridge.
+  // Each arch fits inside its cell, with support fading before the seam.
+  float arc=0.,pedestal=0.;
+  float activeBand=smoothstep(-.012,.085,lr)*(1.-smoothstep(12.,23.,r))*
+      (1.-smoothstep(.0014,.006,footprint))*smoothstep(.056,.23,mu);
+  if(activeBand>0.)for(int event=0;event<min(2,uLimit);event++){
+    float key=seed[event];
+    float present=event==0?blend:1.-blend;
+    if(present<.022)continue;
+    vec2 tangent=event==0?rayA:rayB;
+    vec2 origin=(event==0?ca:cb)-depth*tangent;
+    vec2 size=vec2(6.,22./TAU);
+    vec2 ray=tangent/aspect;
+    const float dz=.0018;
+    float rayLength=length(ray);
+    float strength=0.;
+    for(int k=0;k<min(32,uLimit);k++){
+      float height=dz*(float(k)+4.5);
+      float transmission=smoothstep(-.002,.003,height-par);
+      if(transmission<.001)continue;
+      vec2 field=(origin+ray*height)*size;
+      vec2 cell=floor(field);
+      vec2 code=vec2(cell.x,mod(cell.y,22.));
+      vec4 dice=textureLod(uNoise,(vec3(code,key*2.)+.5)/64.,0.);
+      if(dice.z<.44)continue;
+      vec2 p=(field-cell-(.264+.472*dice.xy))/size;
+      if(dot(p,p)>.006)continue;
+      float reach=.021+.035*dice.w, rise=.012+.029*dice.x;
+      p=rot(.59*(dice.w-.5))*p;
+      if(abs(p.x)>.035)continue;
+      float h=height-.014;
+      float local=present*smoothstep(.44,.69,dice.z)*transmission;
+      vec3 place=vec3(p*169.,h*175.+key*3.);
+      vec3 ruffle=rnd(place*.36).xyz-.5;
+      vec3 plume=rnd(place+ruffle*.7).xyz-.5;
+      vec3 jet=rnd(place*3.4+1.2*plume).xyz-.5;
+      float latitude=atan(h/rise,p.y/reach);
+      float q=(length(vec2(p.y/reach,h/rise))-1.)*rise;
+      float d=p.x-.0065*sin(latitude)-.006*ruffle.y-.0023*plume.z;
+      float braid=latitude*(8.+dice.w*4.)+4.*dice.w+plume.x;
+      vec2 side=vec2(d,q+.0055*ruffle.x+.0023*plume.y+.0007*jet.z);
+      vec2 strand=.0025*vec2(sin(braid),cos(braid));
+      float aa=.24*dz*sqrt(1.+rayLength*rayLength);
+      float width=.00056+aa+.16*footprint;
+      float wire=bell(length(side+strand)/width)+bell(length(side-strand)/width);
+      float glow=bell(length(side)/(.0045+aa));
+      float flick=exp2(3.4*plume.x+jet.y+ruffle.z*2.);
+      float head=fall(h/.004)*bell(p.x/.011)*bell((abs(p.y)-reach)/.012);
+      pedestal+=local*head*.34;
+      strength+=local*flick*(.00093*wire/width+.098*glow);
+    }
+    arc+=strength;
+  }
+  w.arches=arc*activeBand;
+  w.low=pedestal*activeBand;
+  // Nested, storm-sized cells resolved only as the disk approaches.
+  vec3 q=vec3(ca.x*426.,156.*vec2(cos(ca.y),sin(ca.y))+seed.x*13.);
+  vec3 b=vec3(cb.x*426.,156.*vec2(cos(cb.y),sin(cb.y))+seed.y*13.);
+  vec3 curl=mix(rnd(b).yzx,rnd(q).yzx,blend);
+  float grain=mix(diskNoise(b*2.61+curl,footprint*315.),diskNoise(q*2.61+curl,footprint*315.),blend);
+  vec2 convect=mix(plasma(b,footprint),plasma(q,footprint),blend);
+  w.knots=(curl.g-.5+grain*.86)*(1.-smoothstep(.00067,.004,footprint))*.71+convect.x*1.24;
+  w.sparks=convect.y;
+  return w;
+}
+// Advect fine lanes in local frames as well. A longitude of omega * t
+// without a finite lifetime would wind these wisps to sub-pixel widths.
+float crest(vec2 xy,float lr,float om,float phase,float seed,float gas,float footprint) {
+  float age=(fract(phase+seed)-.5)*46.;
+  vec2 co=rot(-age*om)*xy;
+  vec2 key=vec2(4.,13.)*(floor(phase+seed)+seed);
+  float bend=noise3(vec3(co*8.+key,lr*46.))-.5;
+  float shear=lr+.0165*bend+.0083*gas;
+  float folds=diskNoise(vec3(82.*shear,co*7.+key),footprint*23.);
+  float wires=diskNoise(vec3(257.*shear+.91*folds,co*13.+key),footprint*71.);
+  float dust=diskNoise(vec3(747.*shear+1.6*wires,co*21.+key),footprint*184.);
+  return folds*.69+wires*.47+dust*.42;
+}
+vec4 diskRadiance(vec4 event,Constants j,float footprint) {
+  float r=length(event.xy);
+  if(!uDisk || r<.83*uHole.y || r>46.)return vec4(0.);
+  float g=diskShift(r,event.w,j), ri=uHole.z,a=uHole.x;
+  if(g<=.00001)return vec4(0.);
+  vec2 dir=event.xy/r;
+  float time=uHole.w+event.z;
+  float mu=sat(g*sqrt(max(.000001,j.K-sq(j.L-a*j.E)))/r);
+  float lr=log(r/ri);
+  float life=38.;
+  float phase=time/life;
+  // Finite photospheric depth. Evaluate the first corrugation at an
+  // offset along the ray, measured in local scale heights.
+  float rotRay=(a*j.E-j.L-a*ksFactor(1./r,event.w,j))/r+a*event.w*r/(r*r+a*a);
+  float clockRate=j.E*r+2.*ksFactor(1./r,event.w,j);
+  Weather cloud=column(dir,lr,r,time,mu,g,event.w,rotRay,clockRate,footprint);
+  float par=cloud.par;
+  float offset=clamp(event.w*g*par,-.097,.097);
+  vec2 xy=rot(clamp(-par*g*rotRay,-.07,.07))*dir;
+  float logR=lr+offset;
+  vec3 pat=flows(xy,r,logR,phase,life,footprint,0.);
+  vec3 other=flows(xy,r,logR,phase,life,footprint,.5);
+  vec3 gas=mix(other,pat,sq(sin(PI*phase)));
+  // Thin bright braids and cooler absorption lanes survive below the
+  // scale at which individual knots are resolved.
+  float local=time/46.,omega=1./(sqrt(r)*r+a);
+  float thread=mix(crest(xy,logR,omega,local,.5,gas.x,footprint),
+                   crest(xy,logR,omega,local,0.,gas.x,footprint),
+                   sq(sin(PI*local)))+.63*cloud.knots;
+  float inner=lr+gas.z*.025+.011*thread;
+  float dense=smoothstep(-.016,.04,inner)*(1.-smoothstep(12.,29.5,r));
+  // Narrow optically thin streams, advected through the ISCO.
+  float rr=logR-.12*gas.z;
+  vec2 sw=rot(1.48*rr-time/(sqrt(ri)*ri+a))*xy;
+  float plume=pow(sat((noise3(vec3(sw*16.,rr*3.))-.34)*1.69),4.);
+  // Substructure follows the plunge. Filaments nearly tangent to the
+  // velocity field can stay sharp in a magnified primary image.
+  vec3 strandCoord=vec3(sw*154.,rr*7.);
+  float wake=diskNoise(strandCoord,.18*footprint*120.);
+  float wake2=diskNoise(strandCoord*3.4+vec3(.65*wake),.21*footprint*400.);
+  float vort=diskNoise(strandCoord*8.9+.89*wake2,footprint*160.);
+  float hair=bell(27.*(wake+.31*wake2+.098*vort))*(1.-smoothstep(.0006,.006,footprint));
+  float flame=exp2(wake*4.9+wake2*3.4+vort*1.4)*(.14+hair*3.7);
+  float stream=plume*bell((lr+.025)/.285)*.012*flame*smoothstep(.84*uHole.y,uHole.y,r)*(1.-smoothstep(-.02,.14,lr));
+  float clumps=exp2(2.52*gas.x+.95*gas.z+1.24*thread);
+  // The more distant, cooler gas has a lower column density.
+  float opacity=mix(4.8,1.13,smoothstep(3.3,8.7,r));
+  float opaque=(dense*dense*sqrt(clumps)*opacity+stream*clumps*1.60)/max(.23,mu);
+  float alpha=1.-exp2(-opaque);
+  float hot=pow(ri/max(ri,r),.48)*pow(.19+1.65*sqrt(sat(1.-ri/r)),.25);
+  float physical=uTrue?51500.:3710.;
+  float temp=physical*hot*clamp(1.+.21*gas.x+.076*gas.z+.192*thread,.64,1.37);
+  float shadow=exp2(-max(0.,-gas.z-.033)*3.92);
+  float flux=cloud.diffuse*(1.+cloud.low*6.)*shadow*(.85+gas.y*1.14)*exp2(gas.x*1.17+thread*3.31)*(uTrue?1.:4.3);
+  vec3 xyz=planck(g*temp)*flux;
+  xyz+=.045*gas.y*planck(g*temp*1.52);
+  // A hotter, low-column layer has a different radial fall-off. In
+  // particular this illuminates the receding side without a colour ramp.
+  float coronal=pow(ri/max(r,ri),1.18)*(.62+.95*(gas.y+exp2(3.6*thread)*.45));
+  xyz+=planck(g*(uTrue?120000.:8120.)*pow(hot,.28))*(.068*coronal*shadow);
+  // Scattered light from hotter neighbouring inclines. The corona is
+  // optically thin, making subphotospheric filaments visible through it.
+  xyz+=planck(g*(uTrue?63000.:5560.)*pow(hot,.24))*
+     ((.18+.65*smoothstep(7.,18.,r))*coronal*exp2(2.1*thread+gas.x*1.09)*shadow);
+  // Reconnection heats dilute arches above the dense photosphere.
+  xyz+=planck(g*physical*1.92*pow(hot,.46))*(.039*cloud.arches+.028*cloud.low+.00091*cloud.sparks);
+  // Limb darkening in the comoving frame.
+  return vec4(displayGamut(xyz)*(.45+mu*.95)*alpha,alpha);
+}

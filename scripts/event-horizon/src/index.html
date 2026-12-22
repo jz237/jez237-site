@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#06070b">
+  <title>Event Horizon · A fall into a Kerr black hole</title>
+  <meta name="description" content="Follow seven lanterns into a rotating black hole. Turn in any direction, trace a ray of light or try to fly back out. An interactive film in real time.">
+  <link rel="icon" href="./eclipse.svg" type="image/svg+xml">
+  <link rel="preload" href="./garamond.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./fall.css?v=BUILD_ID">
+</head>
+<body data-build="BUILD_ID" class="title loading">
+  <main id="stage">
+    <canvas id="sky" aria-label="A view through curved spacetime. Drag to look in any direction." tabindex="0"></canvas>
+    <div id="shade"></div>
+    <header id="top">
+      <a id="home" class="brand" href="../" title="Return to Interactive 3D Lab"><i data-icon="back"></i> 3D LAB</a>
+      <button id="menu" class="brand" title="Title screen"><img src="./eclipse.svg" width="32" height="28" alt=""> EVENT HORIZON</button>
+      <div id="top-tools">
+        <button id="info" data-open="about">About</button>
+        <button data-open="help" class="icon" aria-label="Controls" title="Controls (?)"><i data-icon="help"></i></button>
+        <button id="full" class="icon" title="Fullscreen (F)" aria-label="Fullscreen"><i data-icon="full"></i></button>
+      </div>
+    </header>
+    <section id="cover" aria-labelledby="heading">
+      <div class="eyebrow"><span></span> AN INTERACTIVE FILM</div>
+      <h1 id="heading">EVENT<br>HORIZON</h1>
+      <p>Seven lanterns fall ahead of you.<br>At the horizon, their light becomes one.</p>
+      <div id="enter">
+        <button id="short" class="primary"><i data-icon="play"></i> The crossing <small>02:00</small></button>
+        <button id="long" class="secondary"><i data-icon="film"></i> Full film <small>12:00</small></button>
+      </div>
+      <div id="audio-choice" role="group" aria-label="Choose playback sound">
+        <button id="audible" aria-pressed="true"><i data-icon="speaker"></i> With sound</button>
+        <span></span>
+        <button id="silent" aria-pressed="false"><i data-icon="mute"></i> Muted</button>
+      </div>
+      <div id="load"><div></div><span>Tracing light</span></div>
+    </section>
+    <footer id="cover-foot">
+      <button id="explore"><i data-icon="compass"></i> Explore freely <i data-icon="forward"></i></button>
+      <div id="spec"><span>74.4 MILLION SOLAR MASSES</span><b></b>SPIN 0.80</div>
+    </footer>
+    <div id="hud" hidden>
+      <div><b id="read-r">1.600</b><small>RADIUS · GM/c²</small></div>
+      <div><b id="read-time">04:00.0</b><small id="clock-label">TO INNER HORIZON</small></div>
+      <div><b id="read-g">0.476×</b><small id="g-label">LIGHT FROM BEHIND</small></div>
+    </div>
+    <div id="crosshair" hidden></div>
+    <div id="marker" hidden></div>
+    <div id="notice" role="status"></div>
+    <div id="directions">
+      <button data-view="in" title="Look inward (1)"><i data-icon="in"></i>In</button>
+      <button data-view="around" title="Look around (2)"><i data-icon="around"></i>Around</button>
+      <button data-view="out" title="Look back (3)"><i data-icon="out"></i>Out</button>
+      <span></span>
+      <button data-view="lamp" title="Lantern 8 (4)"><i data-icon="lamp"></i>8</button>
+      <button data-view="seven" title="The Seven (5)"><i data-icon="points"></i>7</button>
+    </div>
+    <div id="status-line" hidden></div>
+    <div id="return-row" hidden><button id="rejoin" title="Rejoin the film (R)"><i data-icon="return"></i><span>Rejoin film</span></button></div>
+    <div id="drive" hidden>
+      <button data-burn="back" aria-label="Thrust backward"><i data-icon="back"></i></button>
+      <button data-burn="forward"><i data-icon="burn"></i>Thrust</button>
+      <button id="face-out" title="Face outward">Out</button>
+    </div>
+    <section id="deck" aria-label="Playback controls">
+      <div id="timeline">
+        <span id="scrub-label"></span>
+        <div class="rail"><div id="elapsed"></div><div id="divisions"></div></div>
+        <input type="range" min="0" max="1" step="any" value="0" id="scrub" aria-label="Scrub the film">
+      </div>
+      <div class="bar">
+        <button class="icon" id="play" title="Play or pause (Space)" aria-label="Pause"><i data-icon="pause"></i></button>
+        <div class="times"><b id="clock">00:00</b><span id="length"> / 02:00</span></div>
+        <button id="chapter" data-open="chapters" title="Chapters and views (C)"><i data-icon="chapters"></i><span id="chapter-title">The crossing</span></button>
+        <div class="spacer"></div>
+        <button id="light" aria-pressed="false" title="True Light (L)"><i data-icon="sun"></i><span>True Light</span></button>
+        <button id="lab" data-open="instruments" title="Lab and settings (T)"><i data-icon="sliders"></i>Lab</button>
+        <button id="sound" class="icon" aria-label="Mute" title="Mute or unmute (M)"><i data-icon="speaker"></i></button>
+      </div>
+    </section>
+    <section id="finish" hidden>
+      <div class="eyebrow">EVENT HORIZON</div><h2 id="end-title">The crossing</h2>
+      <p id="end-line"></p>
+      <div><button id="more" class="primary"></button><button id="again" class="secondary"><i data-icon="return"></i>Replay</button></div>
+      <button id="exit-film">Title screen</button>
+    </section>
+    <aside id="panel" hidden aria-label="Film menu">
+      <div class="panel-head"><h2 id="panel-heading"></h2><button class="icon" id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+      <div id="chapters" hidden>
+        <section id="jump"></section>
+        <h3>Look around</h3>
+        <div class="choices" id="bookmarks"></div>
+        <button id="link" class="row"><i data-icon="link"></i>Copy link to this view</button>
+        <button id="image" class="row"><i data-icon="camera"></i>Save a clean frame</button>
+      </div>
+      <div id="instruments" hidden>
+        <nav class="tabs"><button data-tab="observe" aria-pressed="true">View</button><button data-tab="travel">Fly</button><button data-tab="physics">Physics</button><button data-tab="mix">Sound</button></nav>
+        <section id="observe">
+          <label>Quality<select id="quality"><option value="auto">Adaptive</option><option value="lite">Low</option><option value="hd">HD · 1080p</option><option value="ultra">Ultra · 4K</option></select></label>
+          <label>Watch speed<select id="rate"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected>Real time</option><option value="2">2×</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+          <label>Readout <input id="readout" type="checkbox" data-bind="readout"></label>
+          <label>Gentle turns <input id="comfort" type="checkbox" data-bind="comfort"></label>
+          <label>Accretion disk <input id="disk" type="checkbox" data-bind="disk" checked></label>
+          <label>Sky grid <input id="grid" type="checkbox" data-bind="grid"></label>
+          <label>Bloom <input id="glow" type="checkbox" data-bind="glow" checked></label>
+          <label>True Light <input id="plain" type="checkbox" data-bind="trueLight"></label>
+          <p class="hint">True Light keeps the ray paths and changes the emitters and exposure. The score and lens glow fall silent.</p>
+        </section>
+        <section id="travel" hidden>
+          <div class="measure" id="travel-stat"></div>
+          <div class="choices" id="frames"><button data-frame="fall">Free fall</button><button data-frame="hover">Hover</button><button data-frame="orbit">Orbit</button><button data-frame="ship">Engine</button></div>
+          <div class="slider"><label for="thrust">Engine power<output id="power"></output></label><input type="range" min=".02" max="5" value="1" step=".02" id="thrust"></div>
+          <button class="row" id="drop"><i data-icon="lamp"></i>Drop a numbered lantern</button>
+          <button class="row" id="escape"><i data-icon="burn"></i>Try to escape</button>
+          <button class="row" id="reset-fly"><i data-icon="return"></i>Return to the film</button>
+          <p id="travel-help" class="hint"></p>
+        </section>
+        <section id="physics" hidden>
+          <div class="slider"><label for="radius">Radius <output id="radius-val"></output></label><input id="radius" type="range" min="0" max="1" step=".00001"></div>
+          <div class="slider"><label for="spin">Spin <output id="spin-val"></output></label><input id="spin" type="range" min="0" max=".99" step=".01" value=".80"></div>
+          <div class="slider"><label for="mass">Mass <output id="mass-val"></output></label><input id="mass" type="range" min="-1" max="1" step=".01" value="0"></div>
+          <div id="measurements" class="measure"></div>
+          <div class="choices"><button id="cross">Outer horizon</button><button id="calibrate">Reset physics</button></div>
+          <label>Probe sky frequency<input id="probe" type="checkbox"></label>
+          <p class="hint">Point at the distant sky to read its frequency ratio. A dash means no light arrives from infinity along that ray.</p>
+        </section>
+        <section id="mix" hidden>
+          <div class="slider"><label for="music">Score</label><input id="music" type="range" min="0" max="1" step=".01" value=".87"></div>
+          <div class="slider"><label for="air">Ambience</label><input id="air" type="range" min="0" max="1" step=".01" value=".62"></div>
+          <div class="slider"><label for="events">Pulsar and lantern</label><input id="events" type="range" min="0" max="1" step=".01" value=".72"></div>
+          <p class="hint">The Unspent Light<br>Original score for analog oscillators, bowed strings and struck glass. The pulsar keeps time behind you.</p>
+        </section>
+      </div>
+      <div id="help" hidden>
+        <p>Drag to look. Scroll or pinch to zoom. You can pause and keep looking, or drag the timeline in either direction.</p>
+        <dl>
+          <dt>In · Around · Out</dt><dd>1 · 2 · 3</dd><dt>Lantern 8 · The Seven</dt><dd>4 · 5</dd>
+          <dt>Play or pause</dt><dd>Space</dd><dt>Rejoin the film</dt><dd>R</dd><dt>Chapters and views</dt><dd>C</dd>
+          <dt>Lab controls</dt><dd>T</dd><dt>True Light</dt><dd>L</dd><dt>Readout</dt><dd>I</dd>
+          <dt>Look</dt><dd>Arrow keys</dd><dt>Step 0.01 s</dt><dd>, · .</dd>
+          <dt>Mute · Fullscreen</dt><dd>M · F</dd><dt>Hide controls</dt><dd>H</dd><dt>Save frame</dt><dd>N</dd>
+        </dl>
+        <h3>Flight</h3><p>Open Lab and choose Fly. In engine mode use W and S for forward and backward thrust, A and D for sideways, and Q and E for down and up. On touch, hold Thrust. Turn with a drag.</p>
+        <h3>Gamepad</h3><p>Use the right stick to look, triggers to zoom and A to pause. B returns to the guided camera. The D-pad picks a direction. In engine mode the left stick controls thrust.</p>
+        <button class="row" data-open="about">Physics and credits <i data-icon="forward"></i></button>
+      </div>
+      <div id="about" hidden>
+        <p class="intro">A fall into a rotating black hole of 74.4 million solar masses.</p>
+        <p>The seven lanterns cross minutes apart on the same generator of the horizon. Each sends light along that generator. At your crossing, all seven rays reach you from the same direction.</p>
+        <p>During the two-minute crossing, a second on the clock is a second on the falling observer’s watch. At the outer horizon the dark region covers about 15% of the sky.</p>
+        <h3>How the light travels</h3>
+        <p>The renderer follows Kerr null geodesics back from a local frame. Disk intersections include travel time. Stellar temperatures and nebula lines shift before conversion through the CIE 1931 observer. The seven images come from solving the past light cone against their moving sources.</p>
+        <h3>Artistic liberties</h3>
+        <p>The disk is cooled into the visible range. The galaxy is unusually crowded, the beacons impossibly powerful. Radiation would destroy the camera and its companion. Exposure adapts, optics scatter light and the opening journey compresses time. There is no sound in space.</p>
+        <p>True Light restores a hotter disk, reduces crowding and beacon output, removes glare and uses a fixed exposure. The chosen scenery, observer survival, finite ray resolution and source models remain.</p>
+        <h3>Credits</h3>
+        <p>Event Horizon and the original score <em>The Unspent Light</em> were made for Jez. Rendered live with Three.js and WebGL 2. Spectral data from the <a href="https://doi.org/10.25039/CIE.DS.xvudnb9b" target="_blank" rel="noopener">CIE 1931 standard observer</a>, adapted under CC BY-SA 4.0.</p>
+        <p><a href="./credits.txt" target="_blank">Licenses</a> · <a href="https://github.com/jz237/jez237-site/tree/main/scripts/event-horizon" target="_blank" rel="noopener">Source and tests</a></p>
+        <small>BUILD BUILD_ID</small>
+      </div>
+    </aside>
+    <div id="diagnostics" hidden></div>
+    <div id="failure" role="alert" hidden><h2>Can’t start the renderer</h2><p id="failure-text"></p><button onclick="location.reload()">Try again</button></div>
+  </main>
+  <script type="module" src="./fall.js?v=BUILD_ID"></script>
+</body></html>

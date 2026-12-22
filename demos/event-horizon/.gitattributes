@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.pcm binary
+*.f64 binary
+*.f32 binary
+*.woff2 binary
+*.csv -text
