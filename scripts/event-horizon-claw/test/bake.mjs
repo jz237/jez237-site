@@ -1,1 +1,0 @@
-import { serve, browser, open } from '../tools/rig.mjs'; const s = await serve(process.cwd()), b = await browser(), { p, log } = await open(b, s.url + 'test/bake.html'); await p.waitForFunction('window.ready'); console.log(await p.evaluate((n) => go(n), +(process.argv[2] || 2048))); console.log(log.slice(0, 3).join('\n')); await b.close(); s.close();

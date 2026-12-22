@@ -1,9 +1,0 @@
-<!doctype html><body style="margin:0;background:#000"><canvas id=c></canvas><script type="module">
-import { GL } from '/src/gl.js'; import { Sky, skyGLSL, starGLSL } from '/src/sky.js'; import { toneGLSL } from '/src/glsl/tone.js'; import { PLACES } from '/src/places.js';
-const c=document.getElementById('c'),gl=c.getContext('webgl2',{preserveDrawingBuffer:true}),G=new GL(gl);const S=new Sky(G);
-const P=G.program(skyGLSL+starGLSL+toneGLSL+`uniform vec3 uF,uR,uU;uniform vec2 uRes;uniform float uTan,uG,uExp;uniform int uMode;out vec4 o;vec3 D(vec2 p){vec2 q=(p*2.-uRes)/uRes.y*uTan;return normalize(uF+q.x*uR+q.y*uU);}
-vec3 E(vec2 p){float a=(p.x/uRes.x-.5)*6.2831853,b=(p.y/uRes.y-.5)*3.1415927;return vec3(cos(b)*cos(-a),cos(b)*sin(-a),sin(b));}
-void main(){vec2 p=gl_FragCoord.xy;vec3 d,x,y;if(uMode==1){d=E(p);x=E(p+vec2(1,0))-d;y=E(p+vec2(0,1))-d;}else{d=D(p);x=D(p+vec2(1,0))-d;y=D(p+vec2(0,1))-d;}float cv;vec3 pr=pair(d,x,y,uG,cv);vec3 s=(sky(d,x,y,uG)+stars(d,x,y,uG,.8))*(1.-cv)+pr;o=vec4(display(s*uExp),1.);}`,'view');
-window.init=async(n)=>{S.tables();S.stars([{d:PLACES.pulsar,T:30000,lum:220}]);await S.galaxy();const t=performance.now();await S.bake(n);gl.finish();return {ms:performance.now()-t,maxCell:S.maxCell,err:gl.getError()}};
-window.view=(w,h,f,fov,g,exp,mode=0)=>{c.width=w;c.height=h;const m=Math.hypot(...f),F=f.map(q=>q/m),X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];let R=X(F,[0,0,1]);const l=Math.hypot(...R);R=R.map(q=>q/l);const U=X(R,F);G.begin();G.draw(P,{...S.uniforms(),uF:F,uR:R,uU:U,uRes:[w,h],uTan:Math.tan(fov*Math.PI/360),uG:g,uExp:exp,uMode:mode,uPulse:1,uTrue:0});gl.finish();return gl.getError()};
-window.ready=1;</script>

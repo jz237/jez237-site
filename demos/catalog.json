@@ -1,39 +1,5 @@
 [
   {
-    "id": "048",
-    "title": "Event Horizon: Claw’s Fall",
-    "category": "Three.js · Interactive film",
-    "description": "Fall into a spinning black hole with your eyes open. Every ray of light is traced through real curved spacetime, and the last four minutes run at the speed of your own watch.",
-    "url": "event-horizon-claw/",
-    "image": "assets/event-horizon-claw.jpg",
-    "imageAlt": "Live frame: a dark black hole framed by a bright cream-coloured disk that crosses its centre and arcs above and below it, against a magenta star field",
-    "imageWidth": 1680,
-    "imageHeight": 1050,
-    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/event-horizon-claw",
-    "features": [
-      "A twelve-minute guided fall you can take over at any moment",
-      "Look in, around and back out, on both sides of the horizon",
-      "A ship with a working engine, lanterns to drop and a star to give away",
-      "True Light: one key removes every artistic liberty, and nothing moves"
-    ],
-    "facts": [
-      "WebGL 2",
-      "Original score, no speech",
-      "12 minutes"
-    ],
-    "note": "Best on a desktop graphics card; quality adapts. Drag to look, scroll or pinch to zoom. Space holds, 1 2 3 look in, around and out, L is True Light, E explores.",
-    "topics": [
-      "films",
-      "simulations"
-    ],
-    "controls": [
-      "touch",
-      "keyboard",
-      "gamepad"
-    ],
-    "summary": "A real-time fall into a spinning black hole. The last four minutes are real."
-  },
-  {
     "id": "047",
     "title": "Event Horizon",
     "category": "Three.js · Interactive film",

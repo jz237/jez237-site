@@ -7,7 +7,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=2224ff30ca22" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=e63b55eaccf6" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -44,7 +44,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 43 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 42 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -52,7 +52,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 1–10 of 43</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 1–10 of 42</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <span aria-current="page" aria-label="Page 1">1</span><a href="page-2#experiments" aria-label="Page 2">2</a><a href="page-3#experiments" aria-label="Page 3">3</a><a href="page-4#experiments" aria-label="Page 4">4</a><a href="page-5#experiments" aria-label="Page 5">5</a>
@@ -62,26 +62,8 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="048">
-  <a class="preview" href="event-horizon-claw/" tabindex="-1"><img src="assets/event-horizon-claw.jpg" width="1680" height="1050" alt="Live frame: a dark black hole framed by a bright cream-coloured disk that crosses its centre and arcs above and below it, against a magenta star field" fetchpriority="high" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Interactive film</span><span aria-hidden="true">№ 048</span></div>
-    <h2>Event Horizon: Claw’s Fall</h2>
-    <p class="description">A real-time fall into a spinning black hole. The last four minutes are real.</p>
-    <p class="requirements">Touch · Keyboard · Gamepad · Best on desktop</p>
-    <div class="actions">
-      <a class="primary" href="event-horizon-claw/" aria-label="Launch Event Horizon: Claw’s Fall">Launch <span aria-hidden="true">→</span></a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Event Horizon: Claw’s Fall</span></summary>
-      <p>Fall into a spinning black hole with your eyes open. Every ray of light is traced through real curved spacetime, and the last four minutes run at the speed of your own watch.</p>
-      <ul><li>A twelve-minute guided fall you can take over at any moment</li><li>Look in, around and back out, on both sides of the horizon</li><li>A ship with a working engine, lanterns to drop and a star to give away</li><li>True Light: one key removes every artistic liberty, and nothing moves</li></ul>
-      <p>Best on a desktop graphics card; quality adapts. Drag to look, scroll or pinch to zoom. Space holds, 1 2 3 look in, around and out, L is True Light, E explores.</p><p>WebGL 2 · Original score, no speech · 12 minutes</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/event-horizon-claw">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="047">
-  <a class="preview" href="event-horizon/" tabindex="-1"><img src="assets/event-horizon.jpg" width="1680" height="1050" alt="A brass lantern reflects the bright rim of a black hole against a curved ribbon of gas and stars." loading="lazy" decoding="async"></a>
+<article class="demo-card featured" data-id="047">
+  <a class="preview" href="event-horizon/" tabindex="-1"><img src="assets/event-horizon.jpg" width="1680" height="1050" alt="A brass lantern reflects the bright rim of a black hole against a curved ribbon of gas and stars." fetchpriority="high" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Interactive film</span><span aria-hidden="true">№ 047</span></div>
     <h2>Event Horizon</h2>
@@ -237,6 +219,23 @@
       <ul><li>Nine movements in 10:50, with an original electronic score</li><li>Walk the block, visit the workbench or ride a streetcar</li><li>Hold the camera still and compare any two years from 1926 to 2126</li><li>Inspect the paint layers and choose the final stroke</li></ul>
       <p>Choose Watch film or Explore the street. Drag to look, walk with WASD or the touch arrows, and press X to switch between the film and the street. Use Smoother in Settings on slower devices.</p><p>WebGL 2 · Web Audio · Two endings</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/scripts/second-coat">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="038">
+  <a class="preview" href="impossible-aquarium/" tabindex="-1"><img src="assets/impossible-aquarium.jpg" width="1680" height="1050" alt="Sunlight passing through a floating ocean above a dark gallery floor, with a living reef and a school of silver fish inside" loading="lazy" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Interactive film</span><span aria-hidden="true">№ 038</span></div>
+    <h2>The Impossible Aquarium</h2>
+    <p class="description">A silver fish swims above a stone floor. Follow it into a twelve-meter sphere of floating seawater, or take the camera and explore the reef.</p>
+    <p class="requirements">Touch · Keyboard</p>
+    <div class="actions">
+      <a class="primary" href="impossible-aquarium/" aria-label="Launch The Impossible Aquarium">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for The Impossible Aquarium</span></summary>
+      <ul><li>A thirty-minute film in eighteen chapters, a ten-minute cut and an open-ended aquarium</li><li>Follow a juvenile silverside to the den of a camouflaged octopus</li><li>Drift in local time, watch a manta pass and catch the evening coral spawn</li><li>Draw with living light, take 4K photographs and share the view</li></ul>
+      <p>Choose Watch, Explore or Drift. Drag to look around, scroll or pinch to swim, and tap a fish to follow. Press N for Field notes, P for Photo mode or Space to resume the film.</p><p>WebGL 2 · Web Audio · Self-contained</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/impossible-aquarium">View source on GitHub ↗</a>
     </details>
   </div>
 </article>

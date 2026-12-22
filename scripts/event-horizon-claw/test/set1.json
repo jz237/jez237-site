@@ -1,1 +1,0 @@
-{"far_in":{"hover":[40,82,-30],"fov":40},"r10_in":{"r":10,"fov":70},"r3_in":{"r":3,"fov":80},"x_in":{"r":1.6,"fov":90},"x_around_spin":{"r":1.6,"yaw":75,"fov":80},"x_around_anti":{"r":1.6,"yaw":-75,"fov":80},"x_out":{"r":1.6,"yaw":180,"fov":75},"r1_in":{"r":1.0,"fov":90},"r05_in":{"r":0.5,"fov":90},"r05_out":{"r":0.5,"yaw":180,"fov":75}}
