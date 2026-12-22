@@ -2,124 +2,162 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <title>Yes — Starship Trooper · The Last Light | Jez237 Multimedia</title>
-  <meta name="description" content="Two flashes, a pause, then two more. A lone pilot follows a distress signal to a city with no water. Her last power cell can bring the city back to life or take her home.">
-  <meta name="theme-color" content="#070a12">
+  <title>Yes — Starship Trooper · Halcyon | Jez237 Multimedia</title>
+  <meta name="description" content="A bluebird made of light is lost to the winter and wakes as a starship. A real-time 3D film for Starship Trooper, drawn live in your browser and cut to 808 measured beats.">
+  <meta name="theme-color" content="#04060d">
   <link rel="canonical" href="https://jez237.com/multimedia/starship-trooper/">
-  <meta property="og:type" content="video.other">
+  <meta property="og:type" content="website">
   <meta property="og:site_name" content="Jez237">
-  <meta property="og:title" content="Yes — Starship Trooper · The Last Light">
-  <meta property="og:description" content="Two flashes, a pause, then two more. A lone pilot follows a distress signal to a city with no water. Her last power cell can bring the city back to life or take her home.">
+  <meta property="og:title" content="Yes — Starship Trooper · Halcyon">
+  <meta property="og:description" content="A bluebird made of light is lost to the winter and wakes as a starship. A real-time 3D film for Starship Trooper, drawn live in your browser and cut to 808 measured beats.">
   <meta property="og:url" content="https://jez237.com/multimedia/starship-trooper/">
-  <meta property="og:image" content="https://jez237.com/multimedia/starship-trooper/og.jpg">
+  <meta property="og:image" content="https://jez237.com/multimedia/starship-trooper/og.jpg?v=halcyon">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A giant spiral-shelled creature rises from the ocean under a ringed planet.">
-  <meta property="og:video" content="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-1080p24-v2.mp4">
-  <meta property="og:video:type" content="video/mp4">
-  <meta property="og:video:width" content="1920">
-  <meta property="og:video:height" content="1080">
+  <meta property="og:image:alt" content="A glowing blue bird made of light in flight.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="../../assets/brand.svg">
+  <link rel="preconnect" href="https://media.jez237.com">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+  <link rel="modulepreload" href="vendor/three.core.min.js">
+  <link rel="modulepreload" href="film/director.js">
+  <link rel="modulepreload" href="film/engine.js">
+  <link rel="modulepreload" href="film/actors.js">
+  <link rel="modulepreload" href="film/glsl.js">
+  <link rel="modulepreload" href="film/score.js">
   <style>
-    :root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; background: #070a12; color: #efe9e2; }
+    :root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; background: #04060d; color: #e8ecf5; --blue: #7fc4ff; --amber: #ffb869; --line: #1c2638; --dim: #a3aec2; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: radial-gradient(ellipse at 50% -10%, rgba(214,150,70,.20), transparent 50%), radial-gradient(ellipse at 50% 110%, rgba(60,110,170,.18), transparent 55%), #070a12; min-height: 100svh; }
-    main { width: min(100% - 2rem, 72rem); margin: 0 auto; padding-bottom: 3rem; }
-    nav, .credit { color: #b4aaa8; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: radial-gradient(ellipse at 50% -10%, rgba(50,110,220,.20), transparent 50%), #04060d; min-height: 100svh; }
+    main { width: min(100% - 2rem, 84rem); margin: 0 auto; padding-bottom: 3rem; }
     a { color: inherit; text-underline-offset: .2em; }
-    a:hover, a:focus-visible { color: #ffc978; }
-    .crumb { display: flex; align-items: center; gap: .65rem; padding: 1.15rem 0; border-bottom: 1px solid #1f2733; font-size: .9rem; }
+    a:hover, a:focus-visible { color: var(--amber); }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .crumb { display: flex; align-items: center; gap: .65rem; padding: 1.15rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; color: var(--dim); }
     .crumb a { text-decoration: none; }
-    .crumb a:first-child { color: #efe9e2; font-weight: 700; }
+    .crumb a:first-child { color: #e8ecf5; font-weight: 700; }
     header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .4rem 2rem; padding: 1.4rem 0 1rem; }
     h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2rem, 5vw, 3.8rem); letter-spacing: -.02em; line-height: 1; margin: .3rem 0; font-weight: 600; }
-    header p, .credit { margin: 0; line-height: 1.5; }
-    .artist { color: #f3b866; }
-    video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 78svh; background: #000; object-fit: contain; border: 1px solid #2b3644; border-radius: .35rem; }
-    .details { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: .8rem 0 1.4rem; color: #b9aea8; font-size: .94rem; }
+    header p { margin: 0; line-height: 1.5; }
+    .artist { color: var(--blue); }
+    .credit { color: var(--dim); }
+    #stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 84svh; background: #000; overflow: hidden; border-radius: .35rem; user-select: none; -webkit-user-select: none; }
+    #stage:fullscreen, #stage.fill { aspect-ratio: auto; max-height: none; width: 100vw; height: 100dvh; border-radius: 0; }
+    #stage.fill { position: fixed; inset: 0; z-index: 50; }
+    #film { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s; }
+    .ready #film { opacity: 1; }
+    .live:not(.show) { cursor: none; }
+    #cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .9rem; text-align: center; padding: 1rem; background: radial-gradient(circle at 50% 50%, rgba(2,5,14,.30), rgba(2,5,14,.62)); }
+    #begin { width: 5.4rem; height: 5.4rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.65); background: rgba(6,14,34,.5); color: #fff; cursor: pointer; display: grid; place-items: center; transition: transform .25s, background .25s, box-shadow .25s; box-shadow: 0 0 3rem rgba(70,150,255,.45); }
+    #begin:hover { transform: scale(1.07); background: rgba(30,80,170,.6); box-shadow: 0 0 4.5rem rgba(90,170,255,.75); }
+    #begin svg { width: 2rem; margin-left: .3rem; }
+    #stage:not(.ready):not(.failed) #begin { visibility: hidden; }
+    #load { width: 9rem; height: 2px; background: rgba(255,255,255,.2); margin-top: -3.6rem; margin-bottom: 2.4rem; }
+    #warm { display: block; height: 100%; background: var(--blue); transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s; }
+    .ready #load, .failed #load { display: none; }
+    #cover p { margin: 0; font-size: .92rem; text-shadow: 0 1px 8px #000; max-width: 30rem; line-height: 1.45; }
+    #err { color: #ffd2a8; } #err:empty { display: none; }
+    #title { position: absolute; left: 0; right: 0; bottom: max(17%, 6.6rem); text-align: center; pointer-events: none; opacity: 0; transition: opacity 1.4s; text-shadow: 0 0 1.6rem rgba(0,0,0,.7); }
+    #title.on { opacity: 1; }
+    #title b { display: block; font: 400 clamp(1.5rem, 4.6vw, 4.2rem)/1.1 Georgia, "Times New Roman", serif; letter-spacing: .22em; margin-right: -.22em; }
+    #title span { display: block; margin-top: .5em; font-size: clamp(.72rem, 1.35vw, 1.15rem); letter-spacing: .12em; color: #d5e2f7; }
+    #wait { position: absolute; top: 1rem; right: 1rem; font-size: .8rem; color: #d5e2f7; background: rgba(2,5,14,.55); padding: .3rem .65rem; border-radius: 1rem; }
+    #ctl { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.6rem .9rem .7rem; background: linear-gradient(transparent, rgba(0,2,8,.78)); display: grid; gap: .35rem; opacity: 0; transition: opacity .35s; }
+    .live.show #ctl, .live #ctl:focus-within { opacity: 1; }
+    .live:not(.show) #ctl:not(:focus-within) { pointer-events: none; }
+    #stage:not(.live) #ctl { display: none; }
+    #bar { height: 1.5rem; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+    #bar i { display: block; width: 100%; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); overflow: hidden; }
+    #fill { display: block; height: 100%; background: linear-gradient(90deg, #3e8dff, var(--amber)); transform-origin: 0 50%; transform: scaleX(0); }
+    .row { display: flex; align-items: center; gap: .3rem; font-size: .86rem; font-variant-numeric: tabular-nums; }
+    .row button { height: 2.6rem; min-width: 2.6rem; padding: 0 .55rem; border: 0; border-radius: .4rem; background: none; color: #fff; cursor: pointer; font: inherit; display: grid; place-items: center; }
+    .row button:hover { background: rgba(255,255,255,.14); }
+    .row svg { width: 1.3rem; height: 1.3rem; display: block; }
+    #play .b, #play.on .a, #mute .b, #mute.on .a { display: none; } #play.on .b, #mute.on .b { display: block; }
+    #chap { color: #c4d4ee; margin-left: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .gap { flex: 1; }
+    #calm[aria-pressed="true"] { background: rgba(127,196,255,.28); }
+    .details { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: .8rem 0 1.4rem; color: var(--dim); font-size: .94rem; }
     .details p { margin: 0; }
-    .synopsis { max-width: 66ch; line-height: 1.55; margin: 0 0 1rem; }
-    blockquote { max-width: 62ch; margin: 0 0 1.2rem; padding: .2rem 0 .2rem 1rem; border-left: 2px solid #c7894a; color: #d8cfc8; font-style: italic; line-height: 1.5; }
-    blockquote footer { font-style: normal; color: #9f9590; font-size: .88rem; margin-top: .3rem; }
-    h2 { font-size: 1rem; margin: 1.4rem 0 .8rem; }
-    .how { max-width: 66ch; margin: 0 0 1.4rem; padding: 0; list-style: none; display: grid; gap: .55rem; color: #b9aea8; font-size: .94rem; line-height: 1.5; }
-    .how li { display: flex; gap: .7rem; align-items: start; }
-    .how li span[aria-hidden] { flex: none; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border: 1px solid #2b3644; border-radius: 50%; background: #0e141d; font-size: 1rem; }
-    .how b { color: #efe9e2; font-weight: 600; }
+    .synopsis { max-width: 66ch; line-height: 1.6; margin: 0 0 1rem; font-size: 1.06rem; }
+    h2 { font-size: 1rem; margin: 1.6rem 0 .8rem; }
+    .how { max-width: 70ch; margin: 0 0 1.4rem; padding: 0; list-style: none; display: grid; gap: .7rem; color: var(--dim); font-size: .95rem; line-height: 1.55; }
+    .how b { color: #e8ecf5; font-weight: 600; }
     ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(15rem,100%),1fr)); gap: .55rem; }
-    ol li a { display: flex; gap: .75rem; align-items: center; padding: .45rem .7rem .45rem .45rem; border: 1px solid #25303c; border-radius: .3rem; text-decoration: none; line-height: 1.3; }
-    ol li a:hover, ol li a:focus-visible { background: #111a24; border-color: #c7894a; }
+    ol a { display: flex; gap: .75rem; align-items: center; padding: .45rem .7rem .45rem .45rem; border: 1px solid var(--line); border-radius: .3rem; text-decoration: none; line-height: 1.3; }
+    ol a:hover, ol a:focus-visible, ol a[aria-current] { background: #0c1424; border-color: #3e6ea8; }
     ol img { flex: none; width: 5.3rem; aspect-ratio: 16 / 9; height: auto; object-fit: cover; border-radius: .2rem; background: #000; }
     ol span { display: grid; gap: .15rem; }
-    time { color: #f3b866; font-variant-numeric: tabular-nums; font-size: .85rem; }
-    .companion { margin-top: 1.6rem; color: #b9aea8; }
+    time { color: var(--amber); font-variant-numeric: tabular-nums; font-size: .85rem; }
+    .companion { margin-top: 1.6rem; color: var(--dim); }
+    @media (max-width: 40rem) { main { width: 100%; } main > :not(#stage) { margin-left: 1rem; margin-right: 1rem; } #stage { border-radius: 0; } #chap, #calm span { display: none; } #begin { width: 4.4rem; height: 4.4rem; } #cover p { font-size: .82rem; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
   <main>
     <nav class="crumb" aria-label="Breadcrumb"><a href="../../">Jez237</a><span aria-hidden="true">/</span><a href="../">Multimedia</a></nav>
     <header>
-      <div><p class="artist">Yes · <cite>The Yes Album</cite> (1971)</p><h1>Starship Trooper · The Last Light</h1></div>
-      <p class="credit">Music video · 9:29 · 1080p</p>
+      <div><p class="artist">Yes · <cite>The Yes Album</cite> (1971)</p><h1>Starship Trooper · Halcyon</h1></div>
+      <p class="credit">Real-time 3D film · 9:29</p>
     </header>
-    <video id="film" controls playsinline preload="metadata" poster="poster.jpg" aria-label="Starship Trooper, a music video for Yes">
-      <source src="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-1080p24-v2.mp4" type='video/mp4; codecs="avc1.640029, mp4a.40.2"'>
-      <track kind="chapters" srclang="en" label="Chapters" src="chapters.vtt">
-      <a href="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-1080p24-v2.mp4">Open the video</a>
-    </video>
+    <div id="stage">
+      <canvas id="film" role="img" aria-label="Halcyon, a real-time 3D film for Starship Trooper by Yes" style="background:#000 url('poster.jpg?v=halcyon') center/cover"></canvas>
+      <div id="title" aria-hidden="true"></div>
+      <div id="wait" role="status" hidden>Loading the music…</div>
+      <div id="ctl">
+        <div id="bar" role="slider" tabindex="0" aria-label="Position in the film" aria-valuemin="0" aria-valuemax="569" aria-valuenow="0"><i><b id="fill"></b></i></div>
+        <div class="row">
+          <button id="play" type="button" aria-label="Play"><svg class="a" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><svg class="b" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+          <span id="time">0:00 / 9:29</span><span id="chap"></span><span class="gap"></span>
+          <button id="calm" type="button" aria-pressed="false" aria-label="Softer flashes" title="Softer flashes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/></svg></button>
+          <button id="mute" type="button" aria-label="Mute"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg><svg class="b" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+          <button id="full" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+      </div>
+      <div id="cover">
+        <button id="begin" type="button" aria-label="Play the film"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l15 9-15 9z"/></svg></button>
+        <div id="load" aria-hidden="true"><i id="warm"></i></div>
+        <p>Contains flashing light. Best full screen, with the sound up.</p>
+        <p id="err" role="alert"></p>
+      </div>
+    </div>
+    <audio id="sound" preload="metadata" playsinline src="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-1080p24-v2.mp4"></audio>
     <div class="details">
       <p>Music by Yes · 2008 remaster</p>
-      <p>48 shots · three movements</p>
+      <p>82 shots · three movements · drawn live by your graphics card</p>
     </div>
-    <p class="synopsis">Two flashes, a pause, then two more. A lone pilot follows a distress signal to a city with no water. Her last power cell can bring the city back to life or take her home.</p>
-    <h2 id="how">How it was made</h2>
+    <p class="synopsis">A bird made of light hatches at sunrise and crosses a world of rivers, clouds and burning gates. Winter takes it. A lone seeker with a lantern finds it asleep inside the ice. Then something enormous begins to move under the glacier, and the bird wakes as a starship.</p>
+    <h2 id="how">How it works</h2>
     <ul class="how" aria-labelledby="how">
-      <li><span aria-hidden="true">✦</span><span><b>Two flashes.</b> A repeated signal becomes a way for the pilot and a tiny hatchling to speak to each other. Nine short flight logs tell her side of the story without interrupting the music.</span></li>
-      <li><span aria-hidden="true">🎬</span><span><b>Keeping the story in motion.</b> The pilot’s orange suit, the hatchling’s blue tail and the amber power cell come from shared reference images. Seven times, the next shot picks up the movement from the previous take.</span></li>
-      <li><span aria-hidden="true">🖥️</span><span><b>Four computers, one film.</b> MiniMax H3 with Pika H3 Flex ran locally. VENGEANCE rendered 29 shots, the two DGX Sparks rendered 16 between them, and Hermes rendered three, including the last view from orbit.</span></li>
-      <li><span aria-hidden="true">✂️</span><span><b>The edit.</b> The switch to acoustic guitar in <em>Disillusion</em> marks the rescue. As the repeating guitar figure in <em>Würm</em> begins, the pilot makes her choice. FFmpeg assembled the 1344 × 768 footage at its native 24 frames per second and scaled it to 1080p. The only sound is the Yes recording.</span></li>
+      <li><span><b>Nothing here is a video.</b> Every frame is calculated on your own device with three.js and WebGL, so it runs at your screen’s own frame rate. It lowers its detail by itself on slower hardware.</span></li>
+      <li><span><b>Cut to the recording.</b> The song was measured first: 808 beats, the strength of every hit and where each sound sits between the speakers. The wings beat, the gates pass and the cuts land on those beats.</span></li>
+      <li><span><b>One guitar, one side.</b> <em>Würm</em> begins with a guitar only in the right speaker, so the light comes only from the right. As the guitar drifts to the middle, so does the light. The colors turn gold, violet and teal with the three repeating chords.</span></li>
+      <li><span><b>Plucked ice.</b> In <em>Disillusion</em> each crystal belongs to a group that lights when its note is picked.</span></li>
     </ul>
     <section aria-labelledby="chapters"><h2 id="chapters">Chapters</h2>
       <ol id="chapter-list">
-        <li><a href="#t=0"><img src="chapters/01.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>0:00</time>A call in the dark</span></a></li>
-        <li><a href="#t=48"><img src="chapters/02.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>0:48</time>The landing</span></a></li>
-        <li><a href="#t=98"><img src="chapters/03.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>1:38</time>Following the signal</span></a></li>
-        <li><a href="#t=147"><img src="chapters/04.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>2:27</time>Someone inside</span></a></li>
-        <li><a href="#t=195.953"><img src="chapters/05.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>3:15</time>The rescue</span></a></li>
-        <li><a href="#t=242"><img src="chapters/06.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>4:02</time>Below the city</span></a></li>
-        <li><a href="#t=290"><img src="chapters/07.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>4:50</time>One way home</span></a></li>
-        <li><a href="#t=337.084"><img src="chapters/08.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>5:37</time>The cost</span></a></li>
-        <li><a href="#t=385"><img src="chapters/09.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>6:25</time>A second heartbeat</span></a></li>
-        <li><a href="#t=430"><img src="chapters/10.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>7:10</time>The river remembers</span></a></li>
-        <li><a href="#t=477"><img src="chapters/11.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>7:57</time>The sleepers</span></a></li>
-        <li><a href="#t=524"><img src="chapters/12.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>8:44</time>An answer</span></a></li>
+        <li><a href="#t=0"><img src="chapters/01.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>0:00</time>First light</span></a></li>
+        <li><a href="#t=46.75"><img src="chapters/02.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>0:46</time>The river country</span></a></li>
+        <li><a href="#t=79.5"><img src="chapters/03.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>1:19</time>Gates of fire</span></a></li>
+        <li><a href="#t=143.9"><img src="chapters/04.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>2:23</time>Among the worlds</span></a></li>
+        <li><a href="#t=198.3"><img src="chapters/05.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>3:18</time>The long winter</span></a></li>
+        <li><a href="#t=254.2"><img src="chapters/06.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>4:14</time>Two voices</span></a></li>
+        <li><a href="#t=271.75"><img src="chapters/07.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>4:31</time>Thaw</span></a></li>
+        <li><a href="#t=337.9"><img src="chapters/08.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>5:37</time>Something under the ice</span></a></li>
+        <li><a href="#t=386.25"><img src="chapters/09.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>6:26</time>The serpent wakes</span></a></li>
+        <li><a href="#t=433.3"><img src="chapters/10.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>7:13</time>Inside</span></a></li>
+        <li><a href="#t=464.5"><img src="chapters/11.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>7:44</time>The engine room</span></a></li>
+        <li><a href="#t=496"><img src="chapters/12.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>8:16</time>Starflight</span></a></li>
+        <li><a href="#t=544"><img src="chapters/13.webp" alt="" width="320" height="180" loading="lazy" decoding="async"><span><time>9:04</time>Home</span></a></li>
       </ol>
     </section>
-    <p class="companion"><a href="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-1080p24-v1.mp4">Watch the original cut (V1)</a></p>
-    <p class="companion"><a href="../siberian-khatru/">More Yes: watch Siberian Khatru</a> · <a href="../wonderous-stories/">Wonderous Stories</a></p>
+    <p class="companion"><a href="../siberian-khatru/">More Yes: watch Siberian Khatru</a> · <a href="../wonderous-stories/">Wonderous Stories</a> · <a href="../south-side-of-the-sky/">South Side of the Sky</a></p>
   </main>
-  <script>
-    const film = document.getElementById("film");
-    const DURATION = 568.87;
-    function seekToFragment(play) {
-      const match = /^#t=(\d+(?:\.\d+)?)$/.exec(location.hash);
-      if (!match) return;
-      film.currentTime = Math.min(Number(match[1]), Number.isFinite(film.duration) ? film.duration : DURATION);
-      if (play) film.play().catch(() => {});
-    }
-    document.getElementById("chapter-list").addEventListener("click", event => {
-      const link = event.target.closest("a");
-      if (!link || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.button !== 0) return;
-      event.preventDefault();
-      history.replaceState(null, "", link.hash);
-      seekToFragment(true);
-    });
-    window.addEventListener("hashchange", () => seekToFragment(false));
-    if (film.readyState >= 1) seekToFragment(false);
-    else film.addEventListener("loadedmetadata", () => seekToFragment(false), { once: true });
-  </script>
+  <script type="module" src="film/main.js"></script>
 </body>
 </html>
