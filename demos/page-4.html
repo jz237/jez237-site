@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=dcd7c8fc9834" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=d0684e46b68a" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -45,7 +45,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 40 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 41 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -53,19 +53,37 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 31–40 of 40</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 31–40 of 41</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <a href="page-3#experiments" rel="prev" aria-label="Previous page">←</a>
-  <a href="./#experiments" aria-label="Page 1">1</a><a href="page-2#experiments" aria-label="Page 2">2</a><a href="page-3#experiments" aria-label="Page 3">3</a><span aria-current="page" aria-label="Page 4">4</span>
-  </nav>
+  <a href="./#experiments" aria-label="Page 1">1</a><a href="page-2#experiments" aria-label="Page 2">2</a><a href="page-3#experiments" aria-label="Page 3">3</a><span aria-current="page" aria-label="Page 4">4</span><a href="page-5#experiments" aria-label="Page 5">5</a>
+  <a href="page-5#experiments" rel="next" aria-label="Next page">→</a></nav>
 <!-- PAGINATION TOP END -->
 </div>
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="016">
-  <a class="preview" href="coastal-village/" tabindex="-1"><img src="assets/coastal-village.jpg" width="1100" height="579" alt="Colorful coastal houses, a bell tower and a rowboat beside a turquoise-water cutaway diorama" fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="015">
+  <a class="preview" href="mechanical-flower-exploded/" tabindex="-1"><img src="assets/mechanical-flower-exploded.jpg" width="1100" height="579" alt="Actual Mechanical Flower demo: on the left the exploded view with enamel petals, brass stamen cage, glowing core and gear ring floating apart on parchment; on the right the assembled flower in bloom on a dark backdrop" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Exploded view</span><span aria-hidden="true">№ 015</span></div>
+    <h2>Mechanical Flower: Exploded View</h2>
+    <p class="description">Move the sliders to pull apart a clockwork flower, from its enamel petals down to the gears and 84 gold screws.</p>
+    <p class="requirements">Touch · Best on desktop</p>
+    <div class="actions">
+      <a class="primary" href="mechanical-flower-exploded/" aria-label="Launch Mechanical Flower: Exploded View">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Mechanical Flower: Exploded View</span></summary>
+      <p>A jeweled-enamel clockwork flower that assembles and comes apart on a 28-second loop. Watch twelve enamel petals, the stamen cage and glowing core, the filigree gear ring, drive gears, braided stem, retention collars and leaf panels fly out to match a ten-callout engineering infographic, then close back into a blooming flower on a dark studio backdrop. Drag the Explode and Bloom sliders to scrub it by hand.</p>
+      <ul><li>28-second explode and bloom cycle</li><li>Ten labelled parts, 84 floating gold screws</li><li>Scrub Explode and Bloom by hand</li><li>Poster and studio looks</li><li>Flashing jewel glints and drifting sparks</li></ul>
+      <p>WebGL 2 · Best on a desktop GPU · Touch supported · Built by an iterating render-and-review loop; a strict independent reviewer scored it 3.8 out of 5 against the photo, short of the 4.5 target: a close match in layout and palette, not an exact one · Preview captured from the running demo</p><p>No image assets · Three.js · WebGL 2 · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/mechanical-flower-exploded">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="016">
+  <a class="preview" href="coastal-village/" tabindex="-1"><img src="assets/coastal-village.jpg" width="1100" height="579" alt="Colorful coastal houses, a bell tower and a rowboat beside a turquoise-water cutaway diorama" loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Coastal miniature</span><span aria-hidden="true">№ 016</span></div>
     <h2>Coastal Village · Beach Diorama</h2>
@@ -224,31 +242,13 @@
     </details>
   </div>
 </article>
-<article class="demo-card" data-id="024">
-  <a class="preview" href="betta-atelier/" tabindex="-1"><img src="assets/betta-atelier-v1-2.png" width="1440" height="1000" alt="The actual Living Silk 3D showcase: an iridescent turquoise Betta with broad translucent crimson fins against dark water" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Living specimen</span><span aria-hidden="true">№ 024</span></div>
-    <h2>Living Silk · Betta Atelier</h2>
-    <p class="description">Orbit a halfmoon betta, magnify the branching rays in its fins and compare eleven color varieties.</p>
-    <p class="requirements">Touch</p>
-    <div class="actions">
-      <a class="primary" href="betta-atelier/" aria-label="Launch Living Silk · Betta Atelier">Launch <span aria-hidden="true">→</span></a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Living Silk · Betta Atelier</span></summary>
-      <p>Look closely at a halfmoon Betta in turquoise and crimson, or in any of ten more varieties from koi marble to black samurai, in five colours of water. Orbit its iridescent scales, follow the rippling fins, and explore the tiny details of its eyes, gills and branching fin rays. An intimate living study built with six GPT-generated reference images, including magnified head, scale and membrane studies.</p>
-      <ul><li>Eleven colour varieties &amp; five water tints</li><li>Magnified head, scale &amp; fin textures</li><li>Natural glides, hovering &amp; full turns</li><li>Four close-up views, slow orbit &amp; photo saving</li></ul>
-      <p>WebGL 2 · Best on a recent GPU · Artistic anatomical study · Preview captured from the running showcase</p><p>Seven separate fins · Interactive 3D · Mouse &amp; touch</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/betta-atelier">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
 <!-- CATALOG END -->
 </div>
 <!-- PAGINATION BOTTOM START -->
 <nav class="pagination" aria-label="Demo pages (bottom)">
   <a href="page-3#experiments" rel="prev" aria-label="Previous page">←</a>
-  <a href="./#experiments" aria-label="Page 1">1</a><a href="page-2#experiments" aria-label="Page 2">2</a><a href="page-3#experiments" aria-label="Page 3">3</a><span aria-current="page" aria-label="Page 4">4</span>
-  </nav>
+  <a href="./#experiments" aria-label="Page 1">1</a><a href="page-2#experiments" aria-label="Page 2">2</a><a href="page-3#experiments" aria-label="Page 3">3</a><span aria-current="page" aria-label="Page 4">4</span><a href="page-5#experiments" aria-label="Page 5">5</a>
+  <a href="page-5#experiments" rel="next" aria-label="Next page">→</a></nav>
 <!-- PAGINATION BOTTOM END -->
 </section>
 <footer><a href="../">← Home</a><a href="#experiments">Back to top ↑</a><a href="https://github.com/jz237/jez237-site/tree/main/demos">GitHub ↗</a></footer>

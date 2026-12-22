@@ -1,0 +1,1 @@
+head=-2.75 bx=6 by=3 pitch=.05 sz=.42 tb=.95 c1=15 ny=-.55 cp=.10 yaw=-.10 dist=74 f=20 tz=15 tx=-10 lens=24 sun=14 env=.6 ev=.4 fog=.003 dew=300 nt=.006 save=1

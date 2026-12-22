@@ -3,7 +3,7 @@
   const base=new URL('motion/',document.currentScript.src);
   const clips=new Set(['v8-engine','model-s-studio','rotatable-aquascape','reef-aquarium',
     'impossible-aquarium','beyond-the-observable-ii','mechanical-flower-exploded',
-    'clockwork-garden','fluid-lab','skyhold','gold-digger','talonfall']);
+    'clockwork-garden','clockwork-garden-film','fluid-lab','skyhold','gold-digger','talonfall']);
   const selector='.demo-card,.game-card,.lab-picks a,.tanks a,#results a';
   let owner,video,resize;
   function stop(){
