@@ -1,0 +1,48 @@
+{
+ "page": "/proj/tools/bake/trees.html",
+ "jobs": [
+  {
+   "out": "fir",
+   "url": "/assets_src/fir_tree_01/fir_tree_01.gltf",
+   "items": [
+    "fir_tree_01_a_LOD0",
+    "fir_tree_01_b_LOD0",
+    "fir_tree_01_c_LOD0"
+   ],
+   "views": 4,
+   "cols": 6,
+   "W": 640,
+   "H": 1600,
+   "h": 19.6
+  },
+  {
+   "out": "sap",
+   "url": "/assets_src/fir_sapling/fir_sapling.gltf",
+   "items": [
+    "fir_sapling_a",
+    "fir_sapling_b",
+    "fir_sapling_c"
+   ],
+   "views": 2,
+   "cols": 3,
+   "W": 640,
+   "H": 640
+  },
+  {
+   "out": "grass",
+   "url": "/assets_src/grass_medium_01/grass_medium_01.gltf",
+   "items": [
+    "grass_medium_01_large_a_LOD0",
+    "grass_medium_01_large_b_LOD0",
+    "grass_medium_01_tall_a_LOD0",
+    "grass_medium_01_tall_b_LOD0",
+    "grass_medium_01_mid_a_LOD0",
+    "grass_medium_01_tall_c_LOD0"
+   ],
+   "views": 1,
+   "cols": 2,
+   "W": 896,
+   "H": 384
+  }
+ ]
+}

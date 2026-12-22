@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The AI Singularity</title>
+<meta name="description" content="What it is, how it could happen, and where it ends. A drive at night, drawn live in your browser.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://jez237.com/demos/the-ai-singularity/">
+<meta property="og:title" content="The AI Singularity"><meta property="og:description" content="A drive at night, drawn live in your browser."><meta property="og:type" content="website"><meta property="og:url" content="https://jez237.com/demos/the-ai-singularity/"><meta property="og:image" content="https://jez237.com/demos/assets/the-ai-singularity.jpg">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="view" aria-label="The film: a road at night, seen from the driver's seat"></canvas>
+<main id="gate">
+  <h1>The AI Singularity</h1>
+  <p id="line">What it is, how it could happen, and where it ends.</p>
+  <button id="begin" disabled><b>Begin</b><i></i></button>
+  <p id="note">11 minutes, no words but the road signs. Best on a big screen with the lights off and the sound up.</p>
+</main>
+<div id="ui" class="off">
+  <div id="track"><div id="bar" role="slider" tabindex="0" aria-label="Position in the film" aria-valuemin="0" aria-valuemax="608"><div id="fill"></div><div id="ticks"></div><div id="knob"></div></div><div id="hint"></div></div>
+  <div id="row">
+    <button id="play" aria-label="Pause"></button><button id="again" aria-label="Play from the beginning"></button>
+    <span id="time">0:00</span>
+    <button id="chap" class="t" aria-haspopup="true" aria-expanded="false">Chapters</button>
+    <span class="gap"></span>
+    <button id="mute" aria-label="Mute"></button><input id="vol" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+    <button id="more" class="t" aria-haspopup="true" aria-expanded="false">Options</button><button id="full" aria-label="Full screen"></button>
+  </div>
+  <div id="chapters" class="pop" hidden></div>
+  <div id="options" class="pop" hidden></div>
+</div>
+<div id="pause" hidden><p></p><button class="t">Go on</button></div>
+<div id="end" hidden><button id="e-again">Watch again</button><button id="e-drive">Drive the road yourself</button><button id="e-credits">Credits and sources</button></div>
+<div id="drive" hidden><div id="dsign"></div><div id="pedals"><button id="brake">Brake</button><button id="gas">Gas</button></div><button id="dout" class="t">Get out here</button><button id="dback" class="t">Back to the film</button><p id="dwarn" hidden>You are outrunning your headlights.</p><p id="dhelp"></p></div>
+<div id="diag" hidden></div>
+<noscript><p style="color:#ddd;font:18px sans-serif;padding:3em">This film is drawn live and needs JavaScript.</p></noscript>
+<script type="module" src="./film.js"></script>
+</body>
+</html>

@@ -1,5 +1,36 @@
 [
   {
+    "id": "050",
+    "title": "The AI Singularity",
+    "category": "Three.js · Interactive film",
+    "description": "A night drive in the rain. The road is history, the needle is how fast things are changing, and there is a light in the mirror.",
+    "url": "the-ai-singularity/",
+    "image": "assets/the-ai-singularity.jpg",
+    "imageAlt": "Two hands grip a steering wheel as a wet two-lane road stretches ahead through a rain-speckled windshield and white light glows in the rearview mirror.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/the-ai-singularity",
+    "features": [
+      "A ten-minute drive with no narrator: road signs are the only words",
+      "Green signs happened, white is today, orange might",
+      "Drag to look around the car at any time",
+      "When it ends, take the wheel and drive the road yourself"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Rendered live",
+      "10 minutes"
+    ],
+    "note": "Best with sound, in the dark, on a recent desktop with a graphics card. Space pauses, the arrow keys move through time, and a gentle-motion version starts by itself if your device asks for less movement.",
+    "topics": [
+      "films"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ]
+  },
+  {
     "id": "049",
     "title": "The Clockwork Garden: Free Flight",
     "category": "WebGL · Free flight",

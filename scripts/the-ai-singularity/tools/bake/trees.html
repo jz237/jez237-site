@@ -1,0 +1,24 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/proj/node_modules/three/build/three.module.js","three/addons/":"/proj/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setPixelRatio(1);r.outputColorSpace=THREE.LinearSRGBColorSpace;
+const load=u=>new Promise((a,b)=>new GLTFLoader().load(u,a,undefined,b));
+const mk=(map,nor,mode)=>new THREE.ShaderMaterial({side:2,uniforms:{map:{value:map},nor:{value:nor},dr:{value:1}},vertexShader:`varying vec2 v;varying vec3 n,p;void main(){v=uv;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1);p=q.xyz;gl_Position=projectionMatrix*q;}`,
+fragmentShader:`uniform sampler2D map,nor;uniform float dr;varying vec2 v;varying vec3 n,p;void main(){vec4 c=texture2D(map,v);if(c.a<.35)discard;vec3 N=normalize(n);vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(v),s1=dFdy(v);vec3 t=normalize(q0*s1.y-q1*s0.y+1e-9);vec3 b=normalize(cross(N,t));if(dot(N,vec3(0,0,1))<0.)N=-N;vec3 m=texture2D(nor,v).xyz*2.-1.;N=normalize(t*m.x+b*m.y+N*max(m.z,.3));
+${mode==='a'?'gl_FragColor=vec4(c.rgb,1.);':'gl_FragColor=vec4(N.xy*.5+.5,clamp(.5+(p.z+100.)/dr,0.,1.),1.);'}}`});
+// item list: {node,views}; every tile is W×H texels covering w×h metres, ground at the bottom edge
+window.bake=async(o)=>{const g=await load(o.url);g.scene.updateMatrixWorld(true);const SS=3,W=o.W,H=o.H,cols=o.cols,rows=Math.ceil(o.items.length*o.views/cols);
+ const out={};const info=[];
+ for(const mode of['a','n']){const C=new OffscreenCanvas(W*cols,H*rows),x=C.getContext('2d');let k=0;
+  for(const name of o.items){const src=g.scene.getObjectByName(name);const s=new THREE.Scene();const q=src.clone(true);q.position.set(0,0,0);q.rotation.set(0,0,0);s.add(q);q.updateMatrixWorld(true);
+   const bb=new THREE.Box3().setFromObject(q);const c=bb.getCenter(new THREE.Vector3());if(o.center===false){c.x=0;c.z=0}
+   const h=o.h||bb.max.y*1.02,w=o.w||h*W/H;const dr=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);
+   q.traverse(m=>{if(m.isMesh){const M=m.material;m.material=mk(M.map,M.normalMap,mode);m.material.uniforms.dr.value=dr}});
+   for(let v=0;v<o.views;v++){const a=v/o.views*Math.PI*2;const cam=new THREE.OrthographicCamera(-w/2,w/2,h,0,.1,200);cam.position.set(c.x+Math.sin(a)*100,0,c.z+Math.cos(a)*100);cam.lookAt(c.x,0,c.z);cam.updateMatrixWorld();
+    r.setSize(W*SS,H*SS,false);r.setClearColor(0,0);r.clear();r.render(s,cam);
+    x.imageSmoothingQuality='high';x.drawImage(r.domElement,k%cols*W,Math.floor(k/cols)*H,W,H);k++;if(mode==='a'&&v===0)info.push([name,w,h,dr]);}
+  }
+  const b=await C.convertToBlob({type:'image/png'});out[mode]=await new Promise(z=>{const f=new FileReader();f.onload=()=>z(f.result.split(',')[1]);f.readAsDataURL(b)});}
+ return{...out,info}};
+window.ready=1;
+</script>
