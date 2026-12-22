@@ -19,9 +19,10 @@ export async function take(dir,shots,defaults={}){
     for (const [id,opts] of Object.entries(shots)){
       if(!/^[\w.-]+$/.test(id))throw Error('Invalid bookmark name')
       const options={...defaults,...opts}
-      const {data,...stats}=await page.evaluate(({mode='crossing',t=420,r,view,light,glow,disk,grid,spin,mass,quality='hd',w=1920,h=1080,frame,...opt})=>{
+      const {data,...stats}=await page.evaluate(async({mode='crossing',t=420,r,view,light,glow,disk,grid,spin,mass,quality='hd',w=1920,h=1080,frame,...opt})=>{
         const a=player,v=a.v
         a.frozen=true
+        if(mode==='tide')await a.prepareGiant()
         v.start(mode,t)
         a.quality=quality
         a.rescale()
@@ -31,7 +32,7 @@ export async function take(dir,shots,defaults={}){
         if(frame)v.fork(frame)
         v.trueLight=!!light
         v.glow=glow!==false
-        v.disk=disk!==false
+        v.disk=mode==='tide'?!!disk:disk!==false
         v.grid=!!grid
         v.aspect=w/h
         if(Array.isArray(view)){

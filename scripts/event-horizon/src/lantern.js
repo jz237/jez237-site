@@ -191,6 +191,11 @@ export class Lantern {
     return z>-.28 && Math.abs(dot(r,aim))<z*sx*aspect+.48*Math.hypot(sx*aspect,1)
       && Math.abs(dot(u,aim))<z*sx+.48*Math.hypot(sx,1)
   }
+  covers(d){
+    const ray=this.ray??=new T.Raycaster()
+    ray.set(vec(0,0,0),world(d))
+    return ray.intersectObject(this.glass,false).length>0||ray.intersectObject(this.metal,false).length>0
+  }
   capture(cfg){
     const {F,trueLight,grid,disk,lamps=[],pulse}=cfg
     const tag=[F.r,F.theta,F.psi,...F.u,Math.round(F.t*33),trueLight,grid,disk,Math.round((pulse||0)*8),lamps.length].join(':')

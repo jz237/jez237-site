@@ -4,7 +4,7 @@ import {track} from './lantern-paths.js'
 // Store local directions, shifts and source coordinate times in geometric
 // units. A table accelerates the default fall, never a screen-space track.
 export function solveFall(a=SPIN,quick=false){
-  const f=makeFall(a), start=f.atRadius(10).tau
+  const f=makeFall(a), start=f.atRadius(54).tau
   const samples=[0], past=[0]
   const tEnd=Math.min(f.duration,f.atRadius(Math.max(.05,f.marks.inner)).tau)
   let step=quick?6:1.5
@@ -50,7 +50,12 @@ export function lookup(rows,tau){
     return a[k]+s*(da+s*(3*(b[k]-a[k])-2*da-db+s*(2*(a[k]-b[k])+da+db)))
   }
   const lamps=[]
-  for(let k=3;k<a.length;k+=7)lamps.push({d:unit([read(k),read(k+1),read(k+2)]),g:read(k+3),em:read(k+4),beam:Math.max(1e-12,read(k+5)),proper:read(k+6)})
+  for(let k=3;k<a.length;k+=7){
+    if(!a[k+3])continue
+    const g=za[k+3]?read(k+3):a[k+3]+s*(b[k+3]-a[k+3])
+    lamps.push({index:(k-3)/7,d:unit([read(k),read(k+1),read(k+2)]),g,em:read(k+4),
+      beam:Math.max(1e-12,read(k+5)),proper:read(k+6)})
+  }
   return {pg:read(1),phase:read(2),lamps}
 }
 export function decodeTable(buffer,stride=52){

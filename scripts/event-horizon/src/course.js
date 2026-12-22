@@ -2,10 +2,11 @@ import {DEG,SPIN,MASS,M_SEC,THETA,clamp,plus,unit,angles,angle,fromEvent,makeFal
 import {lookup,solveFall} from './tables.js'
 import {changeFrameImage,station,skyFactor,flightStep,push,predict,drop,observeDrop} from './dynamics.js'
 import {lamp,shoot} from './lantern-paths.js'
-import {smooth,mix,rad,wrap,blend,curve} from './composition.js'
+import {smooth,mix,rad,wrap,blend,curve,gentle} from './composition.js'
 export {smooth,mix,rad,wrap,blend,curve}
 import {guidedFilm,tourData,preshow,departureOffset} from './film.js'
 import {observerSource} from './station.js'
+import {encounter,watch} from './encounter.js'
 import {pulsar,findStar} from './sight.js'
 export const crossing=[
   [360,-3,1,109,-6],[365,-17,2,96,-5],[373,-68,6,69,-3],[380,-87,6,44,0],
@@ -18,8 +19,10 @@ export const chapterNames=['The Bent Star','The Far Side','Skimming','The Seven'
 export const starts=[0,70,150,220,290,360,420,660]
 export const chapterFor=t=>starts.findLastIndex(s=>t>=s)
 export function timeText(seconds,decimals=0){
-  const m=Math.floor(Math.abs(seconds)/60)
-  const cs=Math.floor((Math.abs(seconds)-60*m)*10**decimals+1e-6)/10**decimals
+  const units=10**decimals
+  const ticks=decimals?Math.round(Math.abs(seconds)*units):Math.floor(Math.abs(seconds)+1e-7)
+  const m=Math.floor(ticks/(60*units))
+  const cs=(ticks%(60*units))/units
   return String(m).padStart(2,'0')+':'+cs.toFixed(decimals).padStart(decimals?decimals+3:2,'0')
 }
 export function pointAt(images,fov){
@@ -69,6 +72,7 @@ export class Voyage {
   }
   get scale(){return this.mass/MASS}
   get range(){
+    if(this.mode==='tide')return [0,watch]
     if(this.mode==='crossing')return [360,480]
     if(this.mode==='lab')return [420+this.fall.atRadius(54).tau*M_SEC,420+this.fall.atRadius(Math.max(this.fall.marks.inner,.05)).tau*M_SEC]
     return [0,720]
@@ -88,18 +92,21 @@ export class Voyage {
   get progress(){return this.fraction(this.t)}
   setSpin(a){
     const F=this.scene().F
-    this.mode='lab'
-    this.free=null
+    if(!this.spinTables)this.spinTables=new Map([[SPIN,this.defaultRows]])
+    if(a!==SPIN&&!this.spinTables.has(a))this.spinTables.set(a,solveFall(a,true))
+    if(this.spinTables.size>5)this.spinTables.delete(this.spinTables.keys().next().value)
     this.spin=a
     this.fall=makeFall(a)
-    this.rows=a===SPIN?this.defaultRows:solveFall(a,true)
+    this.rows=a===SPIN?this.defaultRows:this.spinTables.get(a)
     this.setRadius(Math.max(this.fall.marks.inner+.003,F.r))
   }
   setRadius(r){
-    const E=this.fall.atRadius(Math.max(.05,this.fall.marks.inner+.0001,r))
+    if(this.mode!=='lab')this.anchor={mode:this.mode,t:this.t,playing:this.playing,speed:this.speed}
+    const E=this.fall.atRadius(clamp(r,Math.max(.05,this.fall.marks.inner+.0001),54))
     if(!this.look)this.look={...this.camera}
     this.turn=null
     this.mode='lab'
+    this.follow=null
     this.ended=false
     this.free=null
     this.customDrops=[]
@@ -117,9 +124,17 @@ export class Voyage {
   }
   get inFlight(){return this.free?.mode==='ship'}
   start(mode,t){
+    if(mode==='tide'&&this.mode!=='tide'){
+      this.beforeStar={...this}
+      this.disk=false
+    }else if(mode!=='tide'){
+      if(this.beforeStar)this.disk=this.beforeStar.disk
+      this.beforeStar=null
+    }
+    this.anchor=null
     this.mode=mode
     this.free=null
-    this.look=this.turn=null
+    this.look=this.turn=this.follow=null
     this.customDrops=[]
     if(mode!=='lab'){
       this.spin=SPIN
@@ -127,10 +142,19 @@ export class Voyage {
       this.fall=makeFall()
       this.rows=this.defaultRows
     }
-    this.t=t??(mode==='lab'?420:this.range[0])
+    this.t=clamp(t??(mode==='lab'?420:this.range[0]),...this.range)
     this.playing=true
     this.speed=1
     this.ended=false
+  }
+  closeEncounter(){
+    const saved=this.beforeStar
+    if(saved){
+      const {aspect,trueLight,grid,glow,comfort,readout}=this
+      Object.assign(this,saved,{aspect,trueLight,grid,glow,comfort,readout,beforeStar:null})
+      this.updateLook(0)
+    }
+    else this.start('crossing',420)
   }
   seek(t){
     this.free=null
@@ -139,47 +163,84 @@ export class Voyage {
     this.t=clamp(t,...this.range)
   }
   guide(){
-    const g=this.mode==='film'?guidedFilm(this.t,crossing):rad(...curve(crossing,this.t))
-    if(this.aspect<1.24)g.fov=clamp(g.fov*(1+.38*(1.24-this.aspect)),27,118)
-    if(this.comfort)g.roll=0
+    if(this.mode==='tide'){
+      const g=encounter(this.t).camera
+      if(this.comfort)g.roll=0
+      if(this.aspect<1)g.fov=Math.min(122,2*Math.atan(Math.tan(g.fov*.5*DEG)/this.aspect)/DEG)
+      return g
+    }
+    const sample=t=>this.mode==='film'?guidedFilm(t,crossing):rad(...curve(crossing,t))
+    const cut=this.mode==='film'
+    const g=this.comfort?gentle(sample,this.t,cut?this.t>=660?660:0:360,cut?this.t>=660?720:659.999:480):sample(this.t)
+    if(this.aspect<1.24){
+      // Frame the tiny central alignment for the available width. A
+      // minimum FOV here would make the seven impossible to resolve.
+      const p=1.24-this.aspect
+      g.fov=clamp(g.fov*(1+p*(.46+.49*(1-smooth(g.fov/31)))),.7,122)
+    }
     return g
   }
   view(id){
-    const F=this.scene().F
+    if(this.mode==='tide'&&(id==='lamp'||id==='seven')){this.target();return}
+    const scene=this.scene(),F=scene.F
     const targets={
       in:rad(0,0,clamp(2*Math.atan(3.65/F.r)/DEG*1.17,16,108)),
       around:rad(-71,5,69),out:rad(180,2.8,64),lamp:rad(-86,3.4,47),
-      rim:rad(-40,6,47),seven:pointAt(this.scene().lamps?.slice(0,7)),
+      rim:rad(-40,6,47),seven:pointAt(scene.lamps?.filter(l=>l.index<7)),
       hinge:rad(-92.7,-1,10),plate:rad(-85,-6.7,9)
     }
     if(id==='in'&&F.r>4)targets.in.fov=clamp(2*Math.atan(6.2/F.r)/DEG,14,95)
+    if(id==='lamp'&&scene.companion===false)targets.lamp=pointAt(scene.lamps.filter(l=>l.index===7),20)
     const cam=targets[id]
     if(cam){
       if(this.mode==='film'&&['lamp','plate','hinge'].includes(id))cam.yaw+=preshow(this.t).companionYaw
       if(this.aspect<1 && ['lamp','around','out'].includes(id))cam.fov*=1.18
+      if(this.aspect<1 && id==='seven')cam.fov=Math.min(124,2*Math.atan(Math.tan(.5*cam.fov*DEG)/this.aspect)/DEG)
       this.target(cam)
+      if(id==='seven'||id==='lamp')this.follow=id
     }
   }
+  followTarget(){
+    const scene=this.scene()
+    if(this.follow==='lamp'){
+      return scene.companion===false?pointAt(scene.lamps.filter(l=>l.index===7),20)
+        :rad(-86+(scene.companionYaw??0)/DEG,3.4,this.aspect<1?55.46:47)
+    }
+    const cam=pointAt(scene.lamps.filter(l=>l.index<7))
+    if(this.aspect<1)cam.fov=Math.min(124,2*Math.atan(Math.tan(.5*cam.fov*DEG)/this.aspect)/DEG)
+    return cam
+  }
   target(cam=null,instant=false){
+    this.follow=null
     const from={...this.camera},to=cam||this.guide()
-    if(instant){this.look=cam;this.turn=null;return}
+    if(instant){this.look=cam;this.turn=null;this.camera={...to};return}
     const arc=angle(toDir(from.yaw,from.pitch),toDir(to.yaw,to.pitch))
     this.look={...from}
-    this.turn={from,to,guide:!cam,elapsed:0,duration:(.74+arc*.48)*(this.comfort?2.6:1)}
+    this.turn={from,to,guide:!cam,yaw:from.yaw+wrap(to.yaw-from.yaw),elapsed:0,
+      duration:this.comfort?1.1+arc*2.27:.74+arc*.48}
   }
   move(yaw,pitch,zoom=1){
-    this.turn=null
+    this.follow=this.turn=null
     if(!this.look)this.look={...this.camera}
     this.look.yaw+=yaw
     this.look.pitch=clamp(this.look.pitch+pitch,-1.569,1.569)
-    this.look.fov=clamp(this.look.fov*zoom,.7,125)
+    this.look.fov=clamp(this.look.fov*zoom,.12,125)
   }
   updateLook(dt){
     const turn=this.turn
+    if(this.follow){
+      const to=this.followTarget()
+      if(turn)turn.to=to
+      else this.look=to
+    }
     if(turn){
       turn.elapsed+=dt
       const q=smooth(turn.elapsed/turn.duration)
-      this.look=blend(turn.from,turn.guide?this.guide():turn.to,q)
+      const to=turn.guide?this.guide():turn.to
+      turn.yaw+=wrap(to.yaw-turn.yaw)
+      this.look=blend(turn.from,to,q)
+      this.look.yaw=mix(turn.from.yaw,turn.yaw,q)
+      this.look.fov=Math.exp(mix(Math.log(turn.from.fov),Math.log(to.fov),q))
       if(q>=1){
         if(turn.guide)this.look=null
         this.turn=null
@@ -188,6 +249,7 @@ export class Voyage {
     this.camera=this.look?{...this.look}:this.guide()
   }
   fork(mode){
+    if(this.mode==='tide')throw Error('Leave the experiment to fly or release lanterns.')
     const start=this.scene()
     let F=start.F
     const {outer,isco}=this.fall.marks
@@ -205,8 +267,14 @@ export class Voyage {
       return x
     })
     const seed=this.free?.star?.seed??[Math.PI,0]
+    // A dropped light is still there if the observer changes frames.
+    for(const source of this.customDrops){
+      const obs=observeDrop(start.F,source)
+      if(obs)source.seed=[...angles(changeFrameImage(start.F,F,obs).d),obs.em]
+    }
     const star=findStar(F,pulsar,seed,.039)
     const left=F.r<=outer?predict(F)*M_SEC:null
+    this.follow=null
     this.free={F,mode,elapsed:0,left,at:0,images,sources,star,
       phase:(start.beat-.18)/1.125,pg:star?.g??start.pg,starAt:0,start:start.time}
     this.ended=false
@@ -218,9 +286,10 @@ export class Voyage {
     this.ended=false
   }
   addDrop(){
+    if(this.mode==='tide')throw Error('Leave the experiment to release lanterns.')
+    if(this.scene().F.r<=this.fall.marks.outer)throw Error('Drop a lantern outside the outer horizon.')
     if(!this.free)this.fork('fall')
     const F=this.free.F
-    if(F.r<=this.fall.marks.outer)throw Error('Drop a lantern outside the outer horizon.')
     const source=drop(F,this.serial++)
     this.customDrops.push(source)
     if(this.customDrops.length>4)this.customDrops.shift()
@@ -230,7 +299,7 @@ export class Voyage {
   advance(dt,burn){
     this.updateLook(dt)
     if(!this.playing)return
-    const amount=dt*this.speed/this.scale
+    let amount=dt*this.speed/this.scale
     if(!this.free){
       const [a,b]=this.range
       this.t+=amount
@@ -247,6 +316,7 @@ export class Voyage {
     }else{
       const result=flightStep(F,step,burn?{dir:burn,rate:this.engine*24}:null)
       f.F=result.F
+      amount=result.elapsed*M_SEC
       if(result.ended||f.F.r>63){this.playing=false;this.ended=true}
     }
     f.elapsed+=amount
@@ -257,18 +327,21 @@ export class Voyage {
       f.starAt=f.elapsed
     }
     f.phase+=.5*(old+f.pg)*amount
-    if(f.F.r<=this.fall.marks.outer && (f.elapsed-f.at>.25||f.left==null)){
+    if(this.ended&&f.F.r<=this.fall.marks.outer){
+      f.left=0;f.at=f.elapsed
+    }else if(f.F.r<=this.fall.marks.outer && (f.elapsed-f.at>.25||f.left==null)){
       f.left=predict(f.F)*M_SEC
       f.at=f.elapsed
     }
   }
   scene(){
     const film=this.mode==='film', t=this.t
-    const tour=film?tourData(this.rows,this.tables,t):null
-    const E=tour?.F??this.nominal,reference=tour?.F??fromEvent(E)
+    if(this.mode==='tide')return this.stellarScene(t)
+    const tour=film&&!this.free?tourData(this.rows,this.tables,t):null
+    const E=this.free?.F??tour?.F??this.nominal,reference=this.free?.F??tour?.F??fromEvent(E)
     const free=this.free
     const F=free?.F??reference
-    const light=tour??lookup(this.rows,E.tau)
+    const light=free?null:tour??lookup(this.rows,E.tau)
     let lamps=light?.lamps||[]
     if(free){
       if(free.elapsed<.00001)lamps=free.images.slice()
@@ -284,8 +357,15 @@ export class Voyage {
     const left=free?free.left===null?NaN:(free.left-(free.elapsed-free.at))*this.scale:(tour?.left??(this.fall.duration-E.tau)*M_SEC)*this.scale
     return {F,lamps,time,left,camera:this.camera,exposure:film?1.02+1.15*smooth((t-81)/22)*(1-smooth((t-135)/21)):1.02,bloom:this.glow?1:0,
       trueLight:this.trueLight,disk:this.disk,grid:this.grid,fade:1,...linearPhase(pg,phase),
-      ...(film?{...preshow(t),clock:tour.clock,beat8:tour.beat8}:{}),
-      ...(free?{focus:0,defocus:0,clock:null,fade:1}:{}),behind:skyFactor(F,[0,0,-1])}
+      ...(film?{...preshow(t),clock:tour?.clock,beat8:tour?.beat8}:{}),
+      ...(free?{focus:0,defocus:0,clock:null,fade:this.ended&&F.r<=this.fall.marks.outer?0:1}:{}),behind:skyFactor(F,[0,0,-1])}
+  }
+  stellarScene(t){
+    const {F,hours}=encounter(t)
+    return {F,camera:this.camera,lamps:[],time:t,companion:false,tidal:this.star,
+      exposure:1.05,bloom:this.glow?1:0,fade:1,disk:this.disk,grid:this.grid,
+      trueLight:this.trueLight,clock:'TO END',left:watch-t,hours,
+      ...linearPhase(F.u[3],t*F.u[3]),behind:skyFactor(F,[0,0,-1])}
   }
   liveLamps(F){
     const f=this.free,lamps=f.images
@@ -298,6 +378,7 @@ export class Voyage {
       const res=shoot(F,f.sources[i],seeds[i],{h:.029,limit:8,tol:1e-7})
       if(res){
         seeds[i]=res.seed
+        if(res.em<f.sources[i].launch)continue
         const amp=l.previous?.28+(.5+.5*Math.cos(2*Math.PI*res.proper*4.75))**8:1
         list.push({...res,index:l.index,previous:l.previous,area:l.area,amp})
       }

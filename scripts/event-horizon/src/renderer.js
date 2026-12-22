@@ -7,6 +7,7 @@ import field from './glsl/field.glsl'
 import sky from './glsl/sky.glsl'
 import ridge from './glsl/ridge.glsl'
 import disk from './glsl/disk.glsl'
+import tide from './glsl/tide.glsl'
 import light from './glsl/light.frag'
 import reduce from './glsl/reduce.frag'
 import grade from './glsl/grade.frag'
@@ -18,6 +19,7 @@ const areas=[46,108,294,132,179,210,224,16400]
 export class Universe extends Optics {
   async init(small=false){
     this.lastRayKey=null
+    this.tides=null
     this.firmament=await createSky(this,small)
     const u=this.u, [a,b,c,d]=this.map.textures
     Object.assign(u,this.firmament.uniforms,uniforms({
@@ -36,6 +38,18 @@ export class Universe extends Optics {
     this.grade=material(common+grade,u)
     this.bloom.forEach((t,i)=>u['uB'+i]={value:t.texture})
     u.uScene.value=this.sceneColor.texture
+  }
+  async compilePasses(mats){
+    if(!this.renderer.extensions.has('KHR_parallel_shader_compile'))return
+    const group=new T.Group()
+    for(const mat of mats)group.add(new T.Mesh(this.full.geometry,mat))
+    await this.renderer.compileAsync(group,this.cam)
+  }
+  initTide({atlas,width,height}){
+    const tex=new T.DataTexture(atlas,width,height,T.RGBAFormat,T.FloatType)
+    tex.needsUpdate=true
+    Object.assign(this.u,uniforms({uTissue:tex,uBaseDisk:false}))
+    this.tides=material(['#define TIDAL',common,traceCode,spectrum,field,ridge,sky,disk,tide,light].join('\n'),this.u)
   }
   useMap(rt){
     const [a,b,c,d]=rt.textures,u=this.u
@@ -65,7 +79,13 @@ export class Universe extends Optics {
       u.uLampPower.value[i]=(l.amp??1)*(trueLight?1:weight)/Math.max(l.n?.09:.0001,l.beam??1)
     })
     if(showLamp)this.lamp.capture({...cfg,disk})
-    this.bind(F,camera,w,h,{step,limit,disk})
+    const tidal=!!cfg.tidal
+    if(tidal&&!this.tides)this.initTide(cfg.tidal)
+    if(tidal)u.uBaseDisk.value=disk
+    const traceDisk=disk||tidal
+    const rayStep=tidal?Math.min(.068,step):step
+    const rayLimit=tidal?Math.max(384,limit):limit
+    this.bind(F,camera,w,h,{step:rayStep,limit:rayLimit,disk:traceDisk})
     const stride=cfg.stride??(w*h>450000?2:1)
     const tw=stride>1?Math.ceil(w/stride)+1:w,th=stride>1?Math.ceil(h/stride)+1:h
     u.uTraceSize.value.set(tw,th)
@@ -73,7 +93,7 @@ export class Universe extends Optics {
     // same light paths, including delays, serve both photometric modes.
     // Emission time still changes with the receiver clock in the next pass.
     const rayKey=[w,h,tw,th,F.a,F.r,F.theta,F.psi,...F.u,...F.basis.flat(),
-      camera.yaw,camera.pitch,camera.roll,camera.fov,step,limit,disk].join('|')
+      camera.yaw,camera.pitch,camera.roll,camera.fov,rayStep,rayLimit,traceDisk].join('|')
     if(rayKey!==this.lastRayKey){
       this.trace(tw,th)
       this.lastRayKey=rayKey
@@ -86,7 +106,7 @@ export class Universe extends Optics {
       this.sceneColor.samples=samples
     }
     this.sceneColor.setSize(w,h)
-    this.draw(this.light,this.sceneColor)
+    this.draw(tidal?this.tides:this.light,this.sceneColor)
     if(showLamp)this.lamp.draw(cfg)
     this.finish(w,h)
   }

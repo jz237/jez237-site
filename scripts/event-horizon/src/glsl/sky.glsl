@@ -49,10 +49,19 @@ vec3 twin(vec3 n,float g,vec3 star,float size,float T){
   float r=distance(n,star)/size;
   float mu=sqrt(sat(1.-r*r));
   float surface=.84;
-  if(r<2.)surface=clamp(.82+wisp(n*4100.)*1.17,.32,1.26);
+  float spicules=1.;
+  if(r<2.){
+    vec3 p=(n-star)/size;
+    vec3 q=vec3(p*11.+rnd(n*1240.).xyz);
+    float cell=wisp(q);
+    float thread=wisp(q*4.2+cell*2.);
+    float spot=smoothstep(.18,.4,wisp(p*3.1)+cell*.36);
+    surface=clamp(.84+cell*.69+thread*.47+.35*wisp(n*16020.),.32,1.29)*(1.-.55*spot);
+    spicules=exp2(1.45*cell+1.24*thread);
+  }
   float disk=(1.-smoothstep(.948,1.055,r))*(.21+.79*mu)*surface;
   float corona=.081*exp2(-max(0.,r-1.)*2.1)+.007*exp2(-r*.41);
-  return planck(g*T)*(disk+corona);
+  return planck(g*T)*(disk+corona*mix(1.,spicules,1.-smoothstep(1.38,2.,r)));
 }
 // At r=52 the two equatorial cusps of the primary critical curve
 // map to 169.87128 and 169.87602 degrees. A finite emitter straddles
@@ -103,9 +112,16 @@ vec3 skyLight(vec3 n,float g,vec3 dnX,vec3 dnY){
   float m=sat(dot(v-orange,delta)/dot(delta,delta));
   vec3 gasArc=mix(orange,blue,m)+vec3(0.,.024*m*(1.-m),0.);
   float bridge=exp2(-sq(distance(v,gasArc)/(.0017+.023*sq(m-.52))));
-  if(bridge>.01)bridge*=exp2(3.*wisp(v*vec3(340.,1490.,515.)));
+  if(bridge>.002){
+    vec3 q=v*vec3(340.,1490.,515.);
+    float lane=wisp(q+1.46*rnd(q*.57).xyz);
+    float wire=wisp(q*3.5+lane);
+    bridge*=exp2(3.27*lane+2.13*wire)*(.5+.5*bell((m-.47)*2.6));
+  }
+  float screen=min(distance(v,orange)/.00865,distance(v,blue)/.00496);
+  float background=smoothstep(.95,1.04,screen);
   vec3 binary=twin(v,g,orange,.00865,3810.)*364.+twin(v,g,blue,.00496,18400.)*1.83+
-      planck(g*8400.)*.48*bridge;
+      planck(g*8400.)*.67*bridge*mix(.34,1.,background);
   // A small, hot chromosphere stays visible to a receding observer.
   binary+=planck(g*5990.)*11.*exp2(-sq(distance(v,orange)/.0061));
   float b=length(v.xy);
@@ -113,7 +129,7 @@ vec3 skyLight(vec3 n,float g,vec3 dnX,vec3 dnY){
   vec2 poles=rot(.58)*v.xy;
   float jets=v.z>0.?fall(abs(poles.y)/.0104)*bell(poles.x/(.00038+.042*abs(poles.y))):0.;
   vec3 pulse=planck(g*30500.)*(.033*pulsar*(.086+uPulse)+.058*jets*(.012+uPulse));
-  vec3 xyz=(uTrue?.08:1.)*gas+(uTrue?.21:1.)*stars+binary+pulse+bentStar(n,g,freq);
+  vec3 xyz=background*((uTrue?.08:1.)*gas+(uTrue?.21:1.)*stars+pulse+bentStar(n,g,freq))+binary;
   if(uGrid){
     vec2 grid=st*vec2(24.,12.);
     vec2 width=abs(fract(grid-.5)-.5)/max((abs(gx)+abs(gy))*vec2(24.,12.),vec2(.0002));

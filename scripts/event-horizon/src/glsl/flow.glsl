@@ -67,12 +67,23 @@ RayMap traceKerr(vec3 d) {
       float t0=min(x,end);
       vec4 hit=y+t0*(p+t0*(q+t0*o));
       float w=w1+t0*(2.*w2-.5*w3-1.5*w1+t0*(2./3.)*(w1+w3-2.*w2));
+      // Do not extrapolate the delay across the outer horizon. An
+      // unresolved outgoing photon can straddle the pole within a step.
+      // Re-evaluate the quadrature on the physical part up to the hit.
+      float u=.5*t0;
+      vec4 mid=y+u*(p+u*(q+u*o));
+      float vm=z.w+u*(2.*q.w+3.*u*o.w)/h;
+      float ve=z.w+t0*(2.*q.w+3.*t0*o.w)/h;
+      float wm=ksFactor(mid.w,vm,j),we=ksFactor(hit.w,ve,j);
+      if(x<end)w=(w1+4.*wm+we)/6.;
       float az=phi+h*t0*a*(j.E-w);
       if(x<end && hit.w>1./48. && hit.w<1./(.83*uHole.y) && (hit.w*uHole.y<=1. || !outside) && (outside || !forbidden || hit.w*uHole.y>1.)){
         float r=1./hit.w;
         // The integral of 1/v^2 for a linear v is h/(v0*v1).
-        float delay=dt-h*t0*(j.E*(r/v+a*a*y.z*y.z/3.)+w*(r+1./v));
-        float dv=z.w+t0*(2.*q.w+3.*t0*o.w)/h;
+        float inv2=r/v+2./3.*(1./sq(mid.w)-4./sq(v+hit.w));
+        float polarDelay=a*a*(sq(y.z)+4.*sq(mid.z))/6.;
+        float delay=dt-h*t0*(j.E*(inv2+polarDelay)+(w1/v+4.*wm/mid.w+we*r)/3.);
+        float dv=ve;
         vec4 event=vec4(rot(az+atan(a*hit.w))*normalize(hit.xy)*r,delay,dv);
         if(hits==0)m.front=event;
         else if(hits==1)m.back=event;
@@ -90,7 +101,11 @@ RayMap traceKerr(vec3 d) {
     }
     if(!escape && ((outside && next.w*uHole.y>=1.) || (z.w>0. && v*uHole.y>1.)
        || (!outside && next.w*uHole.y<=1. && 2.*uHole.y*j.E<=uHole.x*j.L)))return m;
-    dt-=h*(j.E*(1./(v*next.w)+a*a*sq(.5*(y.z+next.z)))+avg*(1./v+1./next.w));
+    float midV=v+.5*(p.w+.5*(q.w+.5*o.w));
+    float midZ=y.z+.5*(p.z+.5*(q.z+.5*o.z));
+    float invSquare=1./(v*next.w)+2./3.*(1./sq(midV)-4./sq(v+next.w));
+    dt-=h*(j.E*(invSquare+a*a*(sq(y.z)+4.*sq(midZ)+sq(next.z))/6.)
+      +(w1/v+4.*w2/midV+w3/next.w)/3.);
     phi+=h*a*(j.E-avg);
     outside=outside||next.w*uHole.y<1.;
     y=next;

@@ -1,0 +1,121 @@
+// Run against a local build or the deployed URL. The pad is a standard
+// Gamepad API fixture. It supplies no custom navigation to the application.
+import {openBrowser,evidence} from './browser.mjs'
+import {serve} from './server.mjs'
+import {resolve} from 'node:path'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {setTimeout as wait} from 'node:timers/promises'
+const dir=resolve(evidence,process.argv[2]||'experiment')
+const remote=process.argv[3]
+const s=remote?null:serve(0)
+if(s&&!s.listening)await new Promise(r=>s.once('listening',r))
+const base=remote||'http://127.0.0.1:'+s.address().port+'/'
+mkdirSync(dir,{recursive:true})
+const {browser,page,errors}=await openBrowser({w:1440,h:900})
+const shot=async name=>{await wait(180);await page.screenshot({path:resolve(dir,name+'.png')})}
+const summary={base},start=Date.now()
+const key=k=>page.keyboard.press(k)
+const condition=fn=>page.waitForFunction(fn,undefined,{timeout:60000})
+const read=fn=>page.evaluate(fn)
+const click=selector=>page.locator(selector).click({timeout:15000})
+try{
+  await page.goto(base+'?inspect=1')
+  await condition(()=>window.ready||!document.querySelector('#failure').hidden)
+  summary.initialLoadMs=Date.now()-start
+  summary.build=await read(()=>player.build)
+  console.log(summary)
+  await click('#silent')
+  await click('#long')
+  await condition(()=>player.v.t>.2)
+  await key('Space')
+  // Touch the same app through the Gamepad API.
+  await read(()=>{
+    window.pad={buttons:Array.from({length:17},()=>({value:0,pressed:false})),axes:[0,0,0,0],mapping:'standard'}
+    Object.defineProperty(navigator,'getGamepads',{value:()=>[null,pad]})
+  })
+  await read(()=>{pad.buttons[13].pressed=true})
+  await condition(()=>!!player.v.turn)
+  await read(()=>{pad.buttons[13].pressed=false})
+  await condition(()=>!player.v.turn)
+  assert.ok(Math.cos(await read(()=>player.v.camera.yaw))<-.999)
+  const fov=await read(()=>player.v.camera.fov)
+  await read(()=>{pad.axes[2]=.82;pad.buttons[7].value=.96})
+  await wait(330)
+  await read(()=>{pad.axes[2]=pad.buttons[7].value=0})
+  assert.ok(Math.cos(await read(()=>player.v.camera.yaw))>-.998)
+  assert.ok(await read(()=>player.v.camera.fov)<fov)
+  await read(()=>{pad.buttons[1].pressed=true;pad.buttons[0].pressed=true})
+  await condition(()=>player.v.playing&&player.v.turn)
+  await read(()=>{pad.buttons[1].pressed=false;pad.buttons[0].pressed=false})
+  await condition(()=>!player.v.look)
+  summary.gamepad=['D-pad','right stick','right trigger','A','B']
+  console.log('gamepad OK')
+  await key('t');await click('[data-tab=travel]');await click('[data-frame=orbit]')
+  await key('j')
+  await condition(()=>player.scene.lamps.some(l=>l.n===9))
+  if(await read(()=>player.v.playing))await click('#play')
+  await condition(()=>!player.v.playing)
+  const flight=()=>read(()=>{const v=player.v;return [v.t,v.free?.mode,v.free?.F.t,v.customDrops.length,v.playing,v.camera.yaw,v.mode,v.disk]})
+  await condition(()=>!player.v.turn)
+  const old=await flight()
+  console.log('pre-experiment',old)
+  await key('t');await click('[data-tab=physics]')
+  await shot('lab')
+  const launch=Date.now()
+  await click('#physics [data-giant]')
+  await condition(()=>!player.frozen&&player.v.mode==='tide')
+  summary.experimentLoadMs=Date.now()-launch
+  console.log('saved',await read(()=>[player.v.beforeStar.camera,player.v.beforeStar.look]))
+  await condition(()=>player.v.t>.2)
+  await key('Space')
+  await shot('orange')
+  console.log('giant ready in',summary.experimentLoadMs)
+  await key('t')
+  await shot('about')
+  await click('[data-tidal-time="103"]')
+  await condition(()=>player.v.t>103.12)
+  await key('Space')
+  await key('j')
+  assert.ok(await read(()=>player.v.mode==='tide'&&!player.v.free))
+  await key('1')
+  await condition(()=>!player.v.turn)
+  await click('#follow')
+  await condition(()=>!player.v.look)
+  await key('r')
+  await wait(150)
+  const back=await flight()
+  assert.deepEqual(old,back)
+  summary.restored=back
+  console.log('exact return',back)
+  await key('r')
+  await key('c')
+  await click('#chapters [data-giant]')
+  await condition(()=>player.v.mode==='tide')
+  await page.setViewportSize({width:390,height:844})
+  await wait(280)
+  await shot('handheld')
+  await key('t');await click('[data-tab=physics]');await shot('handheld-lab')
+  await click('[data-tidal-time="103"]')
+  await key('t');await click('[data-tab=observe]');await page.selectOption('#rate','20')
+  await key('Escape')
+  await condition(()=>player.v.ended)
+  await shot('finished')
+  await click('#more')
+  await condition(()=>player.v.mode==='film')
+  await page.setViewportSize({width:1280,height:720})
+  await page.goto(base+'?inspect=1&mode=tide&t=23.4')
+  await condition(()=>window.ready)
+  await shot('direct')
+  assert.ok(await read(()=>player.v.mode==='tide'&&player.v.t===23.4&&!player.v.playing&&!player.v.disk))
+  await key('r')
+  await condition(()=>player.v.mode==='crossing')
+  assert.equal(await read(()=>player.gpu.gl.getError()),0)
+  assert.deepEqual(errors,[])
+  console.log('all encounter checks passed')
+  summary.pass=true
+}catch(e){await shot('failed').catch(()=>{});throw e}
+finally{
+  writeFileSync(resolve(dir,'test.json'),JSON.stringify({...summary,errors},null,2))
+  await browser.close();s?.close()
+}

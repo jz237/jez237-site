@@ -5,6 +5,7 @@ import {decodeTable,lookup} from './tables.js'
 import {Controls} from './controls.js'
 import {fixed} from './station.js'
 import {station} from './dynamics.js'
+import {prepareGiant} from './encounter.js'
 import {Music,bank} from './music.js'
 const params=new URLSearchParams(location.search)
 const inspect=params.has('inspect')
@@ -42,11 +43,13 @@ class Player {
     this.factor=this.constrained?.78:1
     this.rescale()
     window.addEventListener('resize',()=>{this.rescale();this.controls.wake()})
-    document.addEventListener('visibilitychange',()=>{
+    const resetClock=event=>{
       this.last=null
       this.renderNow=true
-      if(document.hidden)this.audio.update(0,false,0,1)
-    })
+      if(document.hidden||event.type==='freeze'||event.type==='pagehide')this.audio.update(0,false,0,1)
+    }
+    for(const name of ['visibilitychange','freeze','resume'])document.addEventListener(name,resetClock)
+    for(const name of ['pagehide','pageshow'])window.addEventListener(name,resetClock)
     canvas.addEventListener('webglcontextlost',e=>{
       e.preventDefault()
       this.lost=true
@@ -140,11 +143,25 @@ class Player {
       canvas.toBlob(b=>b?resolve(b):reject(new Error('Screenshot unavailable')),'image/png')
     })
   }
-  direct(){
+  async prepareGiant(){
+    if(this.v.star)return
+    const data=await (this.giantReady??=prepareGiant(this.build))
+    if(!this.gpu.tides){
+      document.getElementById('star-progress').textContent='Tracing the debris'
+      this.gpu.initTide(data)
+      await this.gpu.compilePasses([this.gpu.tides])
+    }
+    this.v.star=data
+  }
+  async direct(){
     const ch=Number(params.get('chapter'))
-    const mode=['crossing','film','lab'].includes(params.get('mode'))?params.get('mode'):null
+    const mode=['crossing','film','lab','tide'].includes(params.get('mode'))?params.get('mode'):null
     if(!mode && !(ch>=1&&ch<=8&&Number.isInteger(ch)))return
     const t=params.has('t')?Number(params.get('t')):NaN
+    if(mode==='tide'){
+      document.getElementById('load-line').textContent='Tracing the debris'
+      await this.prepareGiant()
+    }
     this.controls.sound(false)
     this.controls.run(mode||'film',Number.isFinite(t)?clamp(t,mode==='crossing'?360:0,mode==='crossing'?480:720):starts[ch-1],false)
     if(mode==='lab'){
@@ -153,22 +170,31 @@ class Player {
       if(params.has('r')&&Number.isFinite(+params.get('r')))this.v.setRadius(clamp(+params.get('r'),.05,54))
     }
     const view=(params.get('view')||'').split(',').map(Number)
-    if(view.length===4&&view.every(Number.isFinite))this.v.target(rad(view[0],clamp(view[1],-89.99,89.99),clamp(view[2],2.5,125),view[3]),true)
+    if(view.length===4&&view.every(Number.isFinite))this.v.target(rad(view[0],clamp(view[1],-89.99,89.99),clamp(view[2],.12,125),view[3]),true)
+    else if(mode==='lab')this.v.target(rad(0,0,104),true)
+    this.v.grid=params.get('grid')==='on'
+    this.v.glow=params.get('glow')!=='off'
     this.v.trueLight=params.get('light')==='true'
-    this.v.disk=params.get('disk')!=='off'
+    this.v.disk=mode==='tide'?params.get('disk')==='on':params.get('disk')!=='off'
     this.v.updateLook(0)
     this.controls.sync()
     this.controls.note('Press play to continue from this view.')
   }
-  async boot(){
-    this.direct()
-    // Also compile the brass and transmission passes behind the curtain.
-    // The companion can swing into view on any frame of the fall.
-    this.draw({...this.v.scene(),camera:rad(-86,3.4,47)})
-    this.draw(this.title?titleScene(this.v.fall,this.v.aspect,0):this.v.scene())
-    // Finish compilation before the first interaction starts the watch.
+  flush(){
     const gl=this.gpu.gl
     gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+  }
+  async boot(){
+    document.getElementById('load-line').textContent='Preparing the lens'
+    await this.gpu.compilePasses([this.gpu.light,this.gpu.tracer,this.gpu.grade,this.gpu.reduce])
+    document.getElementById('load-line').textContent='Focusing the lantern'
+    await this.direct()
+    // Also compile the brass and transmission passes behind the curtain.
+    // The companion can swing into view on any frame of the fall.
+    this.draw({...titleScene(this.v.fall,this.v.aspect,0),camera:rad(-86,3.4,47)})
+    this.draw(this.title?titleScene(this.v.fall,this.v.aspect,0):this.v.scene())
+    // Finish compilation before the first interaction starts the watch.
+    this.flush()
     document.body.classList.remove('loading')
     this.ready=true
     if(inspect){

@@ -108,7 +108,12 @@ void main(){
     for(int layer=0;layer<(uDetail>0?3:2);layer++){
       vec4 e=layer==0?map.front:layer==1?map.back:map.third;
       if(e.xy==vec2(0.)||transmission<.000002)break;
+      #ifdef TIDAL
+      vec4 gas=tdLight(e,j,widths[layer]);
+      if(uBaseDisk)gas+=(1.-gas.a)*diskRadiance(e,j,widths[layer]);
+      #else
       vec4 gas=diskRadiance(e,j,widths[layer]);
+      #endif
       if(tap==0){delay[layer]=e.z;transparency[layer]=1.-gas.a;}
       radiance+=transmission*gas.rgb;
       transmission*=1.-gas.a;

@@ -36,7 +36,7 @@
         <span></span>
         <button id="silent" aria-pressed="false"><i data-icon="mute"></i> Muted</button>
       </div>
-      <div id="load"><div></div><span>Tracing light</span></div>
+      <div id="load" role="status"><div></div><span id="load-line">Tracing light</span></div>
     </section>
     <footer id="cover-foot">
       <button id="explore"><i data-icon="compass"></i> Explore freely <i data-icon="forward"></i></button>
@@ -57,9 +57,10 @@
       <span></span>
       <button data-view="lamp" title="Lantern 8 (4)"><i data-icon="lamp"></i>8</button>
       <button data-view="seven" title="The Seven (5)"><i data-icon="points"></i>7</button>
+      <button id="follow" title="Follow the star (4)"><i data-icon="sun"></i>Follow star</button>
     </div>
     <div id="status-line" hidden></div>
-    <div id="return-row" hidden><button id="rejoin" title="Rejoin the film (R)"><i data-icon="return"></i><span>Rejoin film</span></button></div>
+    <div id="return-row" hidden><button id="rejoin" title="Rejoin the film (R)"><i data-icon="return"></i><span id="return-text">Rejoin film</span></button></div>
     <div id="drive" hidden>
       <button data-burn="back" aria-label="Thrust backward"><i data-icon="back"></i></button>
       <button data-burn="forward"><i data-icon="burn"></i>Thrust</button>
@@ -91,6 +92,7 @@
       <div class="panel-head"><h2 id="panel-heading"></h2><button class="icon" id="close" aria-label="Close"><i data-icon="close"></i></button></div>
       <div id="chapters" hidden>
         <section id="jump"></section>
+        <button class="row star-entry" data-giant><i data-icon="sun"></i>Sacrifice a star <small>02:00</small></button>
         <h3>Look around</h3>
         <div class="choices" id="bookmarks"></div>
         <button id="link" class="row"><i data-icon="link"></i>Copy link to this view</button>
@@ -102,6 +104,7 @@
           <label>Quality<select id="quality"><option value="auto">Adaptive</option><option value="lite">Low</option><option value="hd">HD · 1080p</option><option value="ultra">Ultra · 4K</option></select></label>
           <label>Watch speed<select id="rate"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected>Real time</option><option value="2">2×</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
           <label>Readout <input id="readout" type="checkbox" data-bind="readout"></label>
+          <label>Label lanterns and pulsar <input id="labels" type="checkbox"></label>
           <label>Gentle turns <input id="comfort" type="checkbox" data-bind="comfort"></label>
           <label>Accretion disk <input id="disk" type="checkbox" data-bind="disk" checked></label>
           <label>Sky grid <input id="grid" type="checkbox" data-bind="grid"></label>
@@ -110,6 +113,11 @@
           <p class="hint">True Light keeps the ray paths and changes the emitters and exposure. The score and lens glow fall silent.</p>
         </section>
         <section id="travel" hidden>
+          <div class="star-panel">
+            <p>This experiment uses a fixed observing station. Leave it to fly around the hole or release a lantern.</p>
+            <button class="row" data-return><i data-icon="return"></i>Leave experiment</button>
+          </div>
+          <div class="film-panel">
           <div class="measure" id="travel-stat"></div>
           <div class="choices" id="frames"><button data-frame="fall">Free fall</button><button data-frame="hover">Hover</button><button data-frame="orbit">Orbit</button><button data-frame="ship">Engine</button></div>
           <div class="slider"><label for="thrust">Engine power<output id="power"></output></label><input type="range" min=".02" max="5" value="1" step=".02" id="thrust"></div>
@@ -117,15 +125,26 @@
           <button class="row" id="escape"><i data-icon="burn"></i>Try to escape</button>
           <button class="row" id="reset-fly"><i data-icon="return"></i>Return to the film</button>
           <p id="travel-help" class="hint"></p>
+          </div>
         </section>
         <section id="physics" hidden>
+          <button class="row star-entry" data-giant><i data-icon="sun"></i>Sacrifice a star <small>02:00</small></button>
+          <div class="star-panel">
+            <h3>Tidal disruption</h3>
+            <p>An orange giant as massive as the Sun and ten times its radius begins to unravel at r ≈ 26.6. A Sun-sized star would reach r ≈ 2.7 before tides this strong.</p>
+            <p>From a fixed station at r = 45 you see about 80 hours in two minutes. The streams follow free fall. Where they meet, their relative speed drives an estimate of the light released. The model leaves out pressure and the star’s self-gravity.</p>
+            <div class="choices"><button data-tidal-time="0">Orange giant</button><button data-tidal-time="38">First pass</button><button data-tidal-time="78">Outer crossing</button><button data-tidal-time="103">Inner crossing</button></div>
+            <button class="row" data-return><i data-icon="return"></i>Leave experiment</button>
+          </div>
+          <div class="film-panel">
           <div class="slider"><label for="radius">Radius <output id="radius-val"></output></label><input id="radius" type="range" min="0" max="1" step=".00001"></div>
           <div class="slider"><label for="spin">Spin <output id="spin-val"></output></label><input id="spin" type="range" min="0" max=".99" step=".01" value=".80"></div>
           <div class="slider"><label for="mass">Mass <output id="mass-val"></output></label><input id="mass" type="range" min="-1" max="1" step=".01" value="0"></div>
           <div id="measurements" class="measure"></div>
           <div class="choices"><button id="cross">Outer horizon</button><button id="calibrate">Reset physics</button></div>
-          <label>Probe sky frequency<input id="probe" type="checkbox"></label>
-          <p class="hint">Point at the distant sky to read its frequency ratio. A dash means no light arrives from infinity along that ray.</p>
+          </div>
+          <label>Probe light frequency<input id="probe" type="checkbox"></label>
+          <p class="hint">Point or tap to measure the received frequency divided by the emitted frequency. Labels distinguish the sky, the main disk and the lanterns. A dash means no distant sky light arrives along the ray.</p>
         </section>
         <section id="mix" hidden>
           <div class="slider"><label for="music">Score</label><input id="music" type="range" min="0" max="1" step=".01" value=".87"></div>
@@ -141,9 +160,11 @@
           <dt>Play or pause</dt><dd>Space</dd><dt>Rejoin the film</dt><dd>R</dd><dt>Chapters and views</dt><dd>C</dd>
           <dt>Lab controls</dt><dd>T</dd><dt>True Light</dt><dd>L</dd><dt>Readout</dt><dd>I</dd>
           <dt>Look</dt><dd>Arrow keys</dd><dt>Step 0.01 s</dt><dd>, · .</dd>
+          <dt>Source labels</dt><dd>K</dd><dt>Rim</dt><dd>6</dd><dt>Grid · Bloom</dt><dd>G · B</dd>
           <dt>Mute · Fullscreen</dt><dd>M · F</dd><dt>Hide controls</dt><dd>H</dd><dt>Save frame</dt><dd>N</dd>
         </dl>
         <h3>Flight</h3><p>Open Lab and choose Fly. In engine mode use W and S for forward and backward thrust, A and D for sideways, and Q and E for down and up. On touch, hold Thrust. Turn with a drag.</p>
+        <h3>Tidal disruption</h3><p>Choose Sacrifice a star in Lab → Physics. Watch an orange giant break apart, wind around the hole and collide with its own debris. Return to your previous view at any time.</p>
         <h3>Gamepad</h3><p>Use the right stick to look, triggers to zoom and A to pause. B returns to the guided camera. The D-pad picks a direction. In engine mode the left stick controls thrust.</p>
         <button class="row" data-open="about">Physics and credits <i data-icon="forward"></i></button>
       </div>
@@ -165,5 +186,9 @@
     <div id="diagnostics" hidden></div>
     <div id="failure" role="alert" hidden><h2>Can’t start the renderer</h2><p id="failure-text"></p><button onclick="location.reload()">Try again</button></div>
   </main>
+  <div id="preparing" role="status" hidden>
+    <div></div><span class="eyebrow">Tidal disruption</span><h2 id="star-progress">Releasing the star</h2>
+    <p>Tracing 257 paths through the same rotating spacetime.</p>
+  </div>
   <script type="module" src="./fall.js?v=BUILD_ID"></script>
 </body></html>

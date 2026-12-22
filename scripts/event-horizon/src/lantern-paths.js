@@ -8,7 +8,31 @@ export function lamp(a,n,offset=0) {
   const {omega,outer}=landmarks(a)
   const [D,up,right]=drops[n]
   const F=boost(frame(outer,THETA,-omega*D+offset,a),[right,up,0])
-  return {X:state(F.x,F.m.lower(F.u)),t:-D,a}
+  const X=state(F.x,F.m.lower(F.u))
+  const S={X,t:-D,a}
+  // Very high spins give some of the test particles an apocentre
+  // inside the lab's look-back interval. Start such emitters at rest
+  // radially there, excluding the time-reversed white-hole branch.
+  if(-X[6]<.97){
+    const step=stepper(a)
+    let Y=X,prev=outer
+    for(let k=0;k<365;k++){
+      const next=step(Y,-1,.019,true).Y
+      const r=radius(next,a)
+      if(r<=prev){
+        let lo=-k-1,hi=-k+1
+        for(let j=0;j<25;j++){
+          const t=(lo+hi)*.5,P=step(X,t,.012,true).Y
+          if(dot(metric(P,a).grad,tangent(P,a))>0)lo=t
+          else hi=t
+        }
+        S.launch=S.t+(lo+hi)*.5
+        break
+      }
+      prev=r;Y=next
+    }
+  }
+  return S
 }
 function linear(u,v,w,b){
   const det=dot(u,cross(v,w))
@@ -78,8 +102,14 @@ export function track(times,options={}) {
         const ratio=(tau-prev.tau)/(prev.tau-last.tau)
         seed=plus(seed,plus(seed,last.pt[n].seed,-1),ratio)
       }
-      const res=shoot(F,sources[n],seed,step) || shoot(F,sources[n],seeds[n],step)
+      const source=sources[n]
+      if(prev&&prev.pt[n].g===0&&tau<prev.tau){
+        pt.push(prev.pt[n])
+        continue
+      }
+      const res=shoot(F,source,seed,step) || shoot(F,source,seeds[n],step)
       if(!res)throw new Error('No retarded root for lantern '+(n+1)+' at tau = '+tau*M_SEC+' s, r = '+F.r+' from '+seed)
+      if(res.em<source.launch)res.g=0
       seeds[n]=res.seed
       pt.push(res)
     }

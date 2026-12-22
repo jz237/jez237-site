@@ -8,6 +8,22 @@ export function blend(a,b,s){
 }
 // Shape-preserving Hermite interpolation is only used to compose the camera.
 // Lantern apparent positions are looked up independently of the film.
+// Integrate the director's aim over an interval on the same side of
+// the cut. Work on the unwrapped track so a pan through ±pi stays smooth.
+export function gentle(sample,t,lo,hi){
+  const span=10,center=sample(t)
+  let sum=0,yaw=0,pitch=0,zoom=0,last
+  for(let k=-16;k<=16;k++){
+    const x=k/16,eye=sample(clamp(t+span*x,lo,hi))
+    const w=.09+.91*(1.-x*x)**2
+    const y=last==null?eye.yaw:last+wrap(eye.yaw-last)
+    yaw+=w*y;pitch+=w*eye.pitch;zoom+=w*Math.log(eye.fov);sum+=w
+    last=y
+  }
+  // Preserve the two alignments, where the camera holds a set position.
+  const keep=Math.max(smooth((4-Math.abs(t-28))/3),smooth((12-Math.abs(t-420))/7))
+  return {...blend({yaw:yaw/sum,pitch:pitch/sum,fov:Math.exp(zoom/sum),roll:0},center,keep),roll:0}
+}
 export function curve(keys,t){
   let i=0
   while(i<keys.length-2 && keys[i+1][0]<t)i++

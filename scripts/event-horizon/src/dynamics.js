@@ -44,14 +44,24 @@ export function coast(F,dtau,fast=false){
   return fromState(next.Y,F.t+h,F.a)
 }
 export function flightStep(F,dtau,thrust=null){
-  const stop=Math.max(.02,landmarks(F.a).inner)
-  const start=F
+  const stop=Math.max(.05,landmarks(F.a).inner)
   let remaining=dtau
   for(let k=0;k<1024&&remaining>1e-12&&F.r>stop;k++){
     const step=Math.min(remaining,.0045,F.r*.04/(Math.abs(dot(F.u,F.m.grad))+.1))
-    if(thrust)F=push(F,thrust.dir,step*thrust.rate*.5)
-    F=coast(F,step)
-    if(thrust && F.r>stop)F=push(F,thrust.dir,step*thrust.rate*.5)
+    const drift=h=>coast(thrust?push(F,thrust.dir,h*thrust.rate*.5):F,h)
+    const next=drift(step)
+    if(next.r<=stop){
+      // Locate the stopping event on this actual drift. Do not display
+      // anything to its future, even with high thrust and a slow frame.
+      let lo=0,hi=step
+      for(let i=0;i<34;i++){
+        const h=.5*(hi+lo)
+        if(drift(h).r>stop)lo=h
+        else hi=h
+      }
+      return {F:drift(lo),elapsed:dtau-remaining+lo,ended:true}
+    }
+    F=thrust?push(next,thrust.dir,step*thrust.rate*.5):next
     remaining-=step
   }
   return {F,elapsed:dtau-remaining,ended:F.r<=stop}
@@ -61,7 +71,7 @@ export function flightStep(F,dtau,thrust=null){
 export function predict(F){
   const {inner,outer}=landmarks(F.a)
   if(F.r>outer+1e-9)return Infinity
-  const stop=Math.max(.02,inner)
+  const stop=Math.max(.05,inner)
   let total=0
   const step=stepper(F.a)
   let X=worldState(F)

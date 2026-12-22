@@ -41,7 +41,7 @@ i svg,.icon>svg{display:block;width:1.32rem;height:1.32rem}
 #menu img{width:2.4rem}
 #menu{font-size:.72rem;font-weight:600;letter-spacing:.22em}
 #info{margin-right:.88rem;height:2.65rem}
-body:not(.title) #home,.title #menu,body:not(.title) #cover,body:not(.title) #cover-foot,.title #deck,.title #directions,.title #info+button:disabled,.title #hud,.title #return-row,.title #drive,.title #status-line,.title #marker{display:none!important}
+body:not(.title) #home,.title #menu,body:not(.title) #cover,body:not(.title) #cover-foot,.title #deck,.title #directions,.title #info+button:disabled,.title #hud,.title #return-row,.title #drive,.title #status-line,.title #marker,.title #crosshair,.title #diagnostics{display:none!important}
 #cover{position:absolute;top:49.5%;left:calc(1.82 * var(--pad));transform:translateY(-47%);z-index:1}
 .eyebrow,h3,#spec{font:400 .72rem/1.55 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
 .eyebrow{display:flex;align-items:center;gap:1.1rem}
@@ -68,10 +68,21 @@ body:not(.title) #home,.title #menu,body:not(.title) #cover,body:not(.title) #co
 #spec{display:flex;align-items:center;gap:1.22rem;color:#c0bfbd;font-size:.665rem;letter-spacing:.14em}
 #spec b{width:3px;height:3px;background:var(--gold);border-radius:50%}
 #load{display:none}
+#preparing{position:fixed;inset:0;z-index:40;background:#06070beb;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.9rem;text-align:center;padding:1.3rem}
+#preparing>div{margin-bottom:.7rem}
+#preparing p{color:var(--subtle);font-size:.92rem;max-width:22rem}
+#preparing h2{font:400 2.26rem/1.1 Garamond,serif}
+body:not(.stellar) .star-panel,body:not(.stellar) #follow,.stellar :is(.film-panel,.star-entry,[data-view="lamp"],[data-view="seven"]){display:none}
+.star-entry{color:var(--gold)}
+.star-entry small{margin-left:auto;font:400 .8rem var(--mono)}
+#physics .star-entry{margin-bottom:.78rem}
+.loading #stage{pointer-events:none}
+.loading:not(.title) #stage>*{visibility:hidden}
+.loading:not(.title)::before{content:'Tracing light…';position:fixed;inset:0;display:grid;place-items:center;font:400 1rem var(--mono);color:var(--gold)}
 .loading #sky,.loading #enter,.loading #audio-choice,.loading #cover-foot{opacity:0;pointer-events:none}
 .loading #cover{filter:none}
 .loading #load{display:flex;position:absolute;bottom:3.4rem;align-items:center;gap:1rem;font:400 .75rem var(--mono);color:#dab991;text-transform:uppercase;letter-spacing:.18em}
-#load>div{width:1.26rem;height:1.26rem;border:1px solid #dfbc8d50;border-top-color:var(--gold);border-radius:50%;animation:orbit 1.3s linear infinite}
+#load>div,#preparing>div{width:1.26rem;height:1.26rem;border:1px solid #dfbc8d50;border-top-color:var(--gold);border-radius:50%;animation:orbit 1.3s linear infinite}
 @keyframes orbit{100%{transform:rotate(360deg)}}
 #deck{position:absolute;bottom:var(--bottom);left:var(--pad);right:var(--pad);font-size:.9rem}
 .bar,.times,#directions{display:flex;align-items:center}
@@ -113,7 +124,9 @@ body:not(.title) #home,.title #menu,body:not(.title) #cover,body:not(.title) #co
 #notice.show{opacity:1;transform:translate(-50%,0)}
 #crosshair{position:absolute;width:18px;height:18px;border:1px solid #fff9;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
 #marker{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#marker b{position:absolute;font:400 .77rem var(--mono);padding-left:.74rem;color:#ffdda8;text-shadow:0 1px 5px black}
+#marker b{position:absolute;font:400 .72rem var(--mono);padding-left:.94rem;color:#ffe2b6;transform:translateY(-50%);white-space:nowrap}
+#marker b.flip{padding:0 .94rem 0 0;transform:translate(-100%,-50%)}
+#marker b span{background:#080910b5;border-radius:.29rem;padding:.11rem .31rem;border:1px solid #eed3aa38}
 #top,#deck,#shade,#directions,#return-row{transition:opacity .46s}
 .quiet:not(.title) :is(#top,#deck,#directions,#shade,#return-row){opacity:0;pointer-events:none}
 .quiet:not(.title) #top>*{pointer-events:none}
@@ -180,9 +193,9 @@ dd{font:.84rem var(--mono);color:var(--gold);text-align:right;margin:0}
   #chapter{margin:0;min-width:2.5rem}
   #light{min-width:2.1rem}
   #directions{bottom:calc(6.4rem + var(--bottom));gap:0}
-  #directions button{padding:0 .57rem;height:2.48rem;font-size:.81rem}
+  #directions button{padding:0 .64rem;min-width:2.90rem;height:2.91rem;font-size:.85rem}
   #directions>button:nth-child(-n+3) i{display:none}
-  #return-row{bottom:calc(10rem + var(--bottom))}
+  #return-row{bottom:calc(10.6rem + var(--bottom))}
   #rejoin span{display:inline-block}
   #drive{bottom:calc(13.3rem + var(--bottom))}
   #hud small{font-size:.56rem}
