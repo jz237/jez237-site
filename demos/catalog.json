@@ -1,5 +1,40 @@
 [
   {
+    "id": "047",
+    "title": "Event Horizon",
+    "category": "Three.js · Interactive film",
+    "description": "Seven lanterns fall into a spinning black hole ahead of you. At the horizon their light becomes one point. Turn around to see the sky you left behind, then try to fly back out.",
+    "url": "event-horizon/",
+    "alternateUrl": "event-horizon/?mode=tide",
+    "alternateLabel": "Sacrifice a star",
+    "image": "assets/event-horizon.jpg",
+    "imageAlt": "A brass lantern reflects the bright rim of a black hole against a curved ribbon of gas and stars.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/event-horizon",
+    "features": [
+      "Watch a two-minute crossing or follow the full twelve-minute fall, with four minutes between horizons on your watch",
+      "Turn toward the pulsar, follow the seven lights or inspect the reflection in lantern 8",
+      "Hover, orbit, drop a lantern or fire the engine inside the horizon",
+      "Change mass and spin, measure a ray’s frequency or follow a giant star as it tears into streams"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Original score",
+      "12 minutes"
+    ],
+    "note": "Best on a recent desktop. Choose sound or muted, then drag to look and scroll or pinch to zoom. Press 1, 2 or 3 for In, Around or Out. Space pauses time, L switches to True Light and R rejoins the film. Open Lab for gentle turns, engine controls and the frequency probe.",
+    "topics": [
+      "films",
+      "simulations"
+    ],
+    "controls": [
+      "touch",
+      "keyboard",
+      "gamepad"
+    ]
+  },
+  {
     "id": "046",
     "title": "The Clockwork Garden: The Film",
     "category": "Blender · Short film",

@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=d0684e46b68a" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=e63b55eaccf6" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -45,7 +45,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 41 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 42 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -53,7 +53,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 21–30 of 41</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 21–30 of 42</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <a href="page-2#experiments" rel="prev" aria-label="Previous page">←</a>
@@ -64,8 +64,26 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="005">
-  <a class="preview" href="defender-exhibit/" tabindex="-1"><img src="assets/defender-exhibit.webp" width="1100" height="579" alt="Live exploded Defender exhibit with a detailed cabinet and autonomous space battle on its CRT" fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="004">
+  <a class="preview" href="philadelphia-relief/" tabindex="-1"><img src="assets/philadelphia-city-hall-20261015.webp" width="2141" height="1227" alt="Philadelphia City Hall and the Center City skyline in the map&#39;s photographic 3D view" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Geography</span><span aria-hidden="true">№ 004</span></div>
+    <h2>Philadelphia Relief Diorama</h2>
+    <p class="description">Follow the rivers across the Delaware Valley, then zoom all the way down to street level in photographic 3D.</p>
+    <p class="requirements">Touch · Keyboard</p>
+    <div class="actions">
+      <a class="primary" href="philadelphia-relief/" aria-label="Launch Philadelphia Relief Diorama">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Philadelphia Relief Diorama</span></summary>
+      <p>The Delaware Valley, in miniature. Explore wooded ridges and two rivers, then zoom seamlessly into photographic 3D buildings and streets. One map, from regional relief to neighborhood detail.</p>
+      <ul><li>Diorama to photographic 3D</li><li>Continuous zoom and place search</li><li>Guided tours and saved views</li><li>Historical and flood map layers</li></ul>
+      <p>WebGL 2 · Desktop &amp; mobile · Real elevation and Google photographic 3D via Cesium · Imagery streams on approach</p><p>Real elevation data · Delaware Valley · Mouse &amp; touch</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/philadelphia-relief">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="005">
+  <a class="preview" href="defender-exhibit/" tabindex="-1"><img src="assets/defender-exhibit.webp" width="1100" height="579" alt="Live exploded Defender exhibit with a detailed cabinet and autonomous space battle on its CRT" loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Arcade preservation</span><span aria-hidden="true">№ 005</span></div>
     <h2>Defender, Robotron &amp; Joust — Inside the Arcade</h2>
@@ -224,25 +242,6 @@
       <ul><li>Animated ocean &amp; breaking surf</li><li>Wind-driven coastal vegetation</li><li>Clouds, haze &amp; cinematic lighting</li><li>Procedural surf &amp; wind audio</li></ul>
       <p>WebGL 2 · Best on a desktop GPU · Tap or press Enter after loading · Original: claude-creative-xbmc.vercel.app</p><p>North Stradbroke Island · Three.js · WebGL 2 · Self-hosted scene</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/demos/point-lookout">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="014">
-  <a class="preview" href="clockwork-garden/" tabindex="-1"><img src="assets/clockwork-garden.jpg" width="1100" height="579" alt="Actual Clockwork Garden frame: the yellow-and-black APX-9 mechanical bee with gold-veined glass wings beside an open porcelain flower with glowing brass stamens" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Explorable film</span><span aria-hidden="true">№ 014</span></div>
-    <h2>The Clockwork Garden</h2>
-    <p class="description">Fly a mechanical bee through a Victorian glasshouse. Pollinate porcelain blooms or watch the garden wake up in a 58-second film.</p>
-    <p class="requirements">Touch · Keyboard · Gamepad · Best on desktop</p>
-    <div class="actions">
-      <a class="primary" href="clockwork-garden/" aria-label="Launch The Clockwork Garden">Launch <span aria-hidden="true">→</span></a>
-      <a class="alternate" href="clockwork-garden-film/">Watch the photorealistic film</a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for The Clockwork Garden</span></summary>
-      <p>A forgotten Victorian glasshouse of brass and porcelain, and APX-9, the mechanical bee that tends it. Watch the 58-second film of the garden waking, fly as APX-9 to pollinate blooms, wind the escapement and grow the garden, or follow the bee as it goes about its day.</p>
-      <ul><li>58-second cinematic film</li><li>Fly as APX-9 · pollinate &amp; grow the garden</li><li>Follow mode with orbit camera</li><li>Time of day, photo mode &amp; procedural sound</li></ul>
-      <p>WebGL 2 · Best on a desktop GPU · Touch supported · Sound stays off until you turn it on · Preview captured from the running piece</p><p>No video models · Three.js · WebGL 2 · Keyboard, touch &amp; gamepad</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/demos/clockwork-garden">View source on GitHub ↗</a>
     </details>
   </div>
 </article>

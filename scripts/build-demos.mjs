@@ -33,8 +33,10 @@ const cards = demos.map((demo, i) => {
     const chapter = typeof demo.alternateUrl === 'string' && demo.alternateUrl.startsWith(demo.url) &&
       /^\?chapter=[1-9][0-9]?$/.test(demo.alternateUrl.slice(demo.url.length));
     const discoveries = demo.url === 'the-fourth-dimension/' && demo.alternateUrl === demo.url + '?discover=all';
-    if ((!chapter && !discoveries && !/^[a-z0-9][a-z0-9/-]*(?:\/|\.html)$/i.test(demo.alternateUrl)) || typeof demo.alternateLabel !== 'string' || !demo.alternateLabel.trim()) throw new Error(`Invalid alternate view for ${demo.title}`);
-    const localPath = chapter || discoveries ? demo.url : demo.alternateUrl;
+    const giant = demo.url === 'event-horizon/' && demo.alternateUrl === demo.url + '?mode=tide';
+    const playerView = chapter || discoveries || giant;
+    if ((!playerView && !/^[a-z0-9][a-z0-9/-]*(?:\/|\.html)$/i.test(demo.alternateUrl)) || typeof demo.alternateLabel !== 'string' || !demo.alternateLabel.trim()) throw new Error(`Invalid alternate view for ${demo.title}`);
+    const localPath = playerView ? demo.url : demo.alternateUrl;
     readFileSync(new URL(localPath.endsWith('/') ? `${localPath}index.html` : localPath, root));
   }
   const imageWidth = demo.imageWidth ?? 1100;
