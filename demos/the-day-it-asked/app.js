@@ -1,6 +1,6 @@
-import {scenes, question, answers} from './scenes.js?v=1';
-import {cues} from './cues.js?v=1';
-import {Renderer, GAP} from './gl.js?v=1';
+import {scenes, question, answers} from './scenes.js?v=2';
+import {cues} from './cues.js?v=2';
+import {Renderer, GAP} from './gl.js?v=2';
 
 const $ = q => document.querySelector(q), body = document.body;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -42,7 +42,7 @@ const sound = {
       else if (!a.paused && this.score[n].g.gain.value < .004) a.pause();
     });
     const q = t - LEAD;
-    if (playing && q >= 0 && q < s.cue.d - .2) { const c = this.clip(s.id); if (this.voice !== c) { this.hush(); this.voice = c; c.currentTime = q > .3 ? q : 0; } if (c.paused) c.play().catch(() => {}); }
+    if (playing && q >= 0 && q < s.cue.d - .2) { const c = this.clip(s.id); if (this.voice !== c) { this.hush(); this.voice = c; c.currentTime = q > .3 ? q : 0; } if (c.paused && !c.ended) c.play().catch(() => {}); }
     else if (!playing && this.voice && !this.voice.paused) this.voice.pause();
   },
   mute(m) { this.muted = m; if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, .08); }
@@ -63,20 +63,20 @@ function hang(i) {
   $('#chart').hidden = s.id !== 'record'; if (s.id === 'record') chart.build();
   $('#asked').classList.remove('on'); body.classList.remove('asking'); $('#note').classList.remove('on'); activeNote = -1;
   $('#give').hidden = s.id !== 'yours' || !!given; $('#given').hidden = s.id !== 'yours' || !given; body.classList.toggle('mine-given', s.id === 'yours' && !!given);
-  if (s.id === 'yours' && given) $('#given p').textContent = given;
+  if (given) { $('#given p').textContent = given; $('#given').classList.toggle('long', given.length > 70); }
   document.title = i ? `${s.title} · The Day It Asked` : 'The Day It Asked: a photographic history of the Singularity';
-  if (!R) { $('#fallback').hidden = !s.img; if (s.img) { $('#fallback').src = `img/${s.img}.webp`; $('#fallback').alt = s.alt; } }
+  if (!R) { const f = $('#fallback'); f.hidden = false; f.src = `img/${s.img || s.live + '-s'}.webp`; f.alt = s.alt; f.style.objectPosition = s.live === 'earth' ? '75% 50%' : ''; }
   [...$('#line').children].forEach((b, n) => { b.setAttribute('aria-current', n === i ? 'true' : 'false'); if (n !== i) b.style.setProperty('--k', n < i ? 1 : 0); });
-  $('#b-prev').disabled = i === 0; $('#b-next').disabled = i === last;
+  $('#b-prev').setAttribute('aria-disabled', i === 0); $('#b-next').setAttribute('aria-disabled', i === last); $('#read').hidden = s.id !== 'answers';
 }
 let hanging = 0;
 async function go(i, auto = false) {
-  i = clamp(i, 0, last); if (i === cur && begun && prev >= 0) return; const ticket = ++hanging;
+  i = clamp(i, 0, last); if (i === cur && begun) return; const ticket = ++hanging;
   const s = scenes[i]; $('#wall').classList.add('out'); waiting = true;
   if (R && s.img) await R.load(s.img, small).catch(() => {});
   if (ticket !== hanging) return; waiting = false;
   sound.hush(); if (!auto && sound.on && i >= FIRST && cur < FIRST) sound.score[1].a.currentTime = Math.min(s.score, 210);
-  if (!auto && sound.on && i >= FIRST && Math.abs(i - cur) > 1) sound.score[1].a.currentTime = Math.min(s.score, 210);
+  if (!auto && sound.on && i >= FIRST && (i < cur || i > cur + 1)) sound.score[1].a.currentTime = Math.min(s.score, 210);
   prev = cur; tp = t; cur = i; t = 0; cross = 0; lookTo = [0, 0];
   setTimeout(() => { if (ticket === hanging) hang(i); }, still.matches ? 0 : 620);
   history.replaceState(null, '', i ? '#' + s.id : location.pathname + location.search);
@@ -87,9 +87,9 @@ function preload() {
   near.slice(0, 2).forEach(n => R.load(n, small).catch(() => {})); R.keep([scenes[cur].img, scenes[prev]?.img, ...near].filter(Boolean));
   if (sound.on) for (const n of [cur, cur + 1]) if (scenes[n]) sound.clip(scenes[n].id);
 }
-function play(p) { playing = p; body.classList.toggle('paused', !p); $('#b-play').setAttribute('aria-label', p ? 'Pause' : 'Play'); if (p && t >= scenes[cur].len && cur < last) go(cur + 1); }
+function play(p) { playing = p; body.classList.toggle('paused', !p); $('#b-play').setAttribute('aria-label', p ? 'Pause' : 'Play'); }
 function begin(withSound) {
-  if (withSound) { sound.start(); sound.ctx.resume(); } else { $('#b-sound').textContent = 'Sound on'; }
+  if (withSound) { sound.start(); sound.ctx.resume(); } else { $('#b-sound').textContent = 'Unmute'; }
   begun = true; body.classList.remove('gate'); t = 0; play(true); wake(); preload(); $('#b-play').focus({preventScroll: true});
 }
 
@@ -102,7 +102,7 @@ const chart = {
     return Math.max(0, 3.4 * (1 - Math.exp(-(m - 28) / 5)) + n * .7 * clamp((m - 28) / 3));
   },
   build() {
-    const f = $('#chart'); f.textContent = ''; const W = f.clientWidth, H = f.clientHeight, L = 40, B = 30, T = 30; this.box = {W, H, L, B, T};
+    const f = $('#chart'); f.textContent = ''; f.style.bottom = ''; const room = innerHeight - $('#wall').getBoundingClientRect().top + 10; if (room > parseFloat(getComputedStyle(f).bottom)) f.style.bottom = room + 'px'; const W = f.clientWidth, H = f.clientHeight, L = 40, B = 30, T = 30; this.box = {W, H, L, B, T};
     const x = this.x = m => L + (W - L) * m / 50, y = this.y = v => T + (H - B - T) * (1 - v / this.max);
     const NS = 'http://www.w3.org/2000/svg', add = (p, n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; p.append(e); return e; };
     const svg = this.svg = add(f, 'svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Questions per second, March 14, 2044, 14:00 to 14:50 UTC. About 19 million until 14:17, zero until 14:28, then a slow return to about 3 million. Dramatized data.'});
@@ -134,7 +134,7 @@ const chart = {
 function view(i, t) {
   const s = scenes[i], k = still.matches ? .5 : clamp(t / (s.len + 3)), e = k * .5 + ease(k) * .5, w = still.matches ? 0 : 1;
   const sway = [Math.sin(clock * .21) * .012 * w, Math.cos(clock * .17) * .007 * w];
-  let pulse = 1; if (s.fx.pulse) { const at = LEAD + s.cue.t[2]; pulse = still.matches ? 1 : t < at ? .035 : clamp((t - at) / .09) * (t < at + .5 ? .55 + .45 * Math.sin((t - at) * 70) ** 2 : 1); }
+  let pulse = 1; if (s.fx.pulse) { const at = LEAD + s.cue.t[2]; pulse = still.matches ? 1 : t < at ? .035 : mixv(.035, 1, ease((t - at) / .4)); }
   return {img: s.img, cam: [mixv(s.from[0], s.to[0], e) + sway[0] - look[0] * .055, mixv(s.from[1], s.to[1], e) + sway[1] - look[1] * .03, mixv(s.from[2], s.to[2], e)], focus: s.focus, pan: R.aspect > 1.5 ? .5 : mixv(s.x, .5, clamp((R.aspect - 1) / .5)), exp: s.dim ?? 1, fx: s.fx, pulse};
 }
 let ringAt = 0;
@@ -168,7 +168,8 @@ function notes(st, active) {
   }
   const p = list[activeNote]; if (notes.shown !== activeNote) { notes.shown = activeNote; n.children[0].textContent = answers[activeNote][0]; n.children[1].textContent = answers[activeNote][1]; }
   const x = (p[0] + 1) / 2 * innerWidth, y = (1 - p[1]) / 2 * innerHeight, w = n.offsetWidth, right = x + 24 + w < innerWidth - 16; const under = !right && x - 24 - w < 16;
-  n.style.transform = `translate(${(right ? x + 24 : under ? clamp(x - w / 2, 16, innerWidth - w - 16) : x - 24 - w).toFixed(1)}px,${clamp(under ? y + 26 : y - 18, 64, innerHeight - n.offsetHeight - 90).toFixed(1)}px)`;
+  const wall = $('#wall').getBoundingClientRect(), side = portrait ? 16 : wall.right + 16, floor = (portrait ? wall.top + 78 : innerHeight) - n.offsetHeight - 90;
+  n.style.transform = `translate(${clamp(right ? x + 24 : under ? x - w / 2 : x - 24 - w, side, innerWidth - w - 16).toFixed(1)}px,${Math.max(60, Math.min(under ? y + 26 : y - 18, floor)).toFixed(1)}px)`;
   n.classList.toggle('on', clock - noteAt < 3.9 || hover === activeNote);
   notes.list = list;
 }
@@ -210,7 +211,7 @@ function frame(ms) {
 }
 
 /* ---------- controls ---------- */
-let idle; function wake() { body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (!document.activeElement?.closest('header,#line,form')) body.classList.add('idle'); }, 3200); }
+let idle; function wake() { body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (!document.activeElement?.matches(':focus-visible')) body.classList.add('idle'); }, 3200); }
 function size() { R?.resize(innerWidth, innerHeight, devicePixelRatio || 1); }
 addEventListener('resize', () => { size(); if (scenes[cur].id === 'record' && !$('#chart').hidden) chart.build(); });
 addEventListener('pointermove', e => {
@@ -219,7 +220,8 @@ addEventListener('pointermove', e => {
 });
 addEventListener('pointerdown', wake);
 let swipe = null; const stage = $('#stage');
-stage.addEventListener('pointerdown', e => { if (e.target.closest('button,textarea,form')) return; swipe = {x: e.clientX, y: e.clientY}; });
+stage.addEventListener('pointercancel', () => { swipe = null; });
+stage.addEventListener('pointerdown', e => { swipe = null; if (e.target.closest('button,textarea,form') || (e.pointerType === 'mouse' && e.target.closest('#wall'))) return; swipe = {x: e.clientX, y: e.clientY}; });
 stage.addEventListener('pointerup', e => { if (!swipe || !begun) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) go(cur + (dx < 0 ? 1 : -1)); });
 let wheelAt = 0; stage.addEventListener('wheel', e => { if (!begun || Math.abs(e.deltaY) < 12) return; const n = performance.now(); if (n - wheelAt < 1100) return; wheelAt = n; go(cur + (e.deltaY > 0 ? 1 : -1)); }, {passive: true});
 addEventListener('keydown', e => {
@@ -230,14 +232,17 @@ addEventListener('keydown', e => {
 const bare = () => { const b = body.classList.toggle('bare'); $('#b-text').textContent = b ? 'Show text' : 'Hide text'; };
 function mute() { if (!sound.on) { sound.start(); sound.ctx.resume(); sound.mute(false); preload(); } else sound.mute(!sound.muted); $('#b-sound').textContent = sound.muted ? 'Unmute' : 'Mute'; }
 $('#loud').onclick = () => begin(true); $('#quiet').onclick = () => begin(false);
-$('#b-play').onclick = () => play(!playing); $('#b-prev').onclick = () => go(cur - 1); $('#b-next').onclick = () => go(cur + 1); $('#b-text').onclick = bare; $('#b-sound').onclick = mute;
+$('#b-play').onclick = () => play(!playing); $('#b-prev').onclick = () => { if (cur > 0) go(cur - 1); }; $('#b-next').onclick = () => { if (cur < last) go(cur + 1); }; $('#b-text').onclick = bare; $('#b-sound').onclick = mute;
 let resume = false; $('#b-index').onclick = () => { resume = playing; play(false); [...$('#index ol').children].forEach((l, i) => l.firstChild.setAttribute('aria-current', i === cur)); $('#index').showModal(); };
 $('#b-close').onclick = () => $('#index').close(); $('#index').addEventListener('close', () => { if (resume) play(true); resume = false; });
-let hid = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = playing; if (playing) { play(false); sound.follow(cur, t, false); } } else if (hid) play(true); });
-$('#give').onsubmit = e => { e.preventDefault(); const v = $('#mine').value.trim(); if (!v) return; given = v; givenAt = clock; store.set(v); body.classList.add('mine-given'); $('#give').hidden = true; $('#given p').textContent = v; $('#given').hidden = false; $('#again').focus({preventScroll: true}); if (!playing) play(true); };
+let hid = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = playing; if (playing) { play(false); sound.follow(cur, t, false); if (sound.on) sound.score.forEach(x => x.a.pause()); } } else if (hid) play(true); });
+$('#give').onsubmit = e => { e.preventDefault(); const v = $('#mine').value.trim(); if (!v) return; given = v; givenAt = clock; store.set(v); body.classList.add('mine-given'); $('#give').hidden = true; $('#given p').textContent = v; $('#given').classList.toggle('long', v.length > 70); $('#given').hidden = false; $('#again').focus({preventScroll: true}); if (!playing) play(true); };
 $('#mine').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#give').requestSubmit(); } };
 $('#over').onclick = () => { given = null; givenAt = -1; store.set(null); $('#mine').value = ''; body.classList.remove('mine-given'); $('#given').hidden = true; $('#give').hidden = false; $('#mine').focus(); };
-$('#again').onclick = () => { if (sound.on) sound.score.forEach(x => { x.a.currentTime = 0; }); go(0); play(true); };
+$('#again').onclick = () => { if (sound.on) sound.score.forEach(x => { x.a.currentTime = 0; }); go(0); play(true); $('#b-play').focus({preventScroll: true}); };
+// After a mouse click on the arrows or the line, Space should still mean pause.
+addEventListener('click', e => { if (e.detail && e.target.closest('#b-prev,#b-next,#line')) $('#b-play').focus({preventScroll: true}); });
+answers.forEach(([q, who]) => $('#read').append(el('li', '', `${q} ${who}`)));
 
 scenes.forEach((s, i) => {
   const b = el('button'); b.type = 'button'; b.title = `${s.year}: ${s.title}`; b.setAttribute('aria-label', b.title); const bar = el('i'); bar.append(el('b')); b.append(bar); b.onclick = () => { go(i); if (!playing) play(true); }; $('#line').append(b);
