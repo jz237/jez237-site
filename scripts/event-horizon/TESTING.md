@@ -18,10 +18,12 @@ node tools/tide-check.mjs '{"accurate":true}'
 
 The JavaScript tests check the spacetime, source intersection, a displaced launch point, engine burns, trajectory and controls, star and debris. The long flight sweep prints integration times in milliseconds. Flight checks count lost images separately from sources whose spectra have fallen below the lookup range.
 
-Evidence defaults to `../../../evidence`. Set EVIDENCE to an absolute output directory to override it. For the following PowerShell commands, use a fresh name in place of `review` for each build. Do not reuse frame directories. The build ID is printed by the bundler, visible in About and written to the capture results.
+Evidence defaults to `../../../evidence`. Set EVIDENCE to an absolute output directory to override it. For the following PowerShell commands, use a fresh name in place of `film` for each build. Do not reuse frame directories. The build ID is printed by the bundler, visible in About and written to the capture results.
 
 ```powershell
-$env:EVIDENCE = (New-Item -ItemType Directory -Path ../../../evidence/review).FullName
+$captureRoot = [IO.Path]::GetFullPath((Join-Path (Get-Location) '../../../evidence'))
+$filmDir = (New-Item -ItemType Directory -Path (Join-Path $captureRoot film) -Force).FullName
+$env:EVIDENCE = $filmDir
 python tools/reference.py
 node tools/interpolation.mjs
 node tools/ray-test.mjs 2048
@@ -44,6 +46,7 @@ node tools/frames.mjs 3840
 ## Stills and the blind draw
 
 ```powershell
+$env:EVIDENCE = $captureRoot
 node tools/bookmarks.mjs film 4238950707
 node tools/stills.mjs extra '{"ring":{"mode":"film","t":28},"station":{"mode":"film","t":689},"view":{"r":1.6,"view":[0,0,108,0]}}'
 ```
@@ -57,6 +60,7 @@ Omit the seed for a fresh blind draw. It is written to `film/first-five.json` be
 Run separately to avoid competing for the GPU. These use the actual animation clock. The first three each take twelve minutes plus initial load. The third omits both recording and Windows counter sampling. The last runs for 62 seconds to provide one second of head and tail for accurate trimming.
 
 ```powershell
+$env:EVIDENCE = $captureRoot
 node tools/capture.mjs '{"name":"film/warm","mode":"film","warm":true,"record":true,"every":24,"audio":false}'
 node tools/capture.mjs '{"name":"film/cold","mode":"film","audio":true}'
 node tools/capture.mjs '{"name":"film/isolated","mode":"film","warm":true,"record":false,"audio":false}'
@@ -67,10 +71,18 @@ node tools/timing.mjs film warm cold isolated clip
 
 To repeat the bloom-off review, use a new name and set `"glow":false` in the warm recording command. The screencast option records browser presentations. It does not slow the simulation to wait for frames. Audio is recorded from the same Web Audio graph. The clip follows a single continuous camera move. The observation event always follows the live clock. Muxing keeps the interval from 06:30 to 07:30 and samples the timestamped screen images at 60 Hz without optical flow or generated frames. Raw JPEGs, frame times, audio and playback markers remain in the named directory.
 
-On Windows, run the following in a second terminal just after a capture writes `gpu.pid`, substituting its actual directory. This samples only the isolated browser's GPU process every two seconds. Run it once per capture. The counter may require permission to read performance data.
+On Windows, run the following in a second terminal just after a capture writes `gpu.pid`, substituting its actual directory. This samples only the isolated browser's GPU process every two seconds. Run it once each for the warm and cold captures. The counter may require permission to read performance data.
 
 ```powershell
-./tools/gpu-memory.ps1 -Folder ../../../evidence/review/film/warm
+./tools/gpu-memory.ps1 -Folder ../../../evidence/film/warm
+```
+
+After the captures, point EVIDENCE back to the test output to measure the pulsar in the actual cold recording and write PERFORMANCE.md.
+
+```powershell
+$env:EVIDENCE = $filmDir
+python tools/audio-check.py
+node tools/playback-report.mjs
 ```
 
 The timing report reads the optional memory CSV, the film clock at whole-second boundaries, every RAF interval and the actual drawing buffer size. A stall is a frame over 50.1 ms. A second threshold counts those over 100.1 ms. GPU process memory includes the compositor and driver allocations. JavaScript heap and GPU process values are separate. Load measures navigation to a fully prepared player on the local server.
