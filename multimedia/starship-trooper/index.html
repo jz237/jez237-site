@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Yes — Starship Trooper · Halcyon | Jez237 Multimedia</title>
-  <meta name="description" content="A bluebird made of light is lost to the winter and wakes as a starship. A real-time 3D film for Starship Trooper, drawn live in your browser and cut to 808 measured beats.">
+  <meta name="description" content="A bluebird is lost to the winter and wakes as a starship. A real-time 3D film for Starship Trooper: one unbroken flight, drawn live in your browser and timed to 808 measured beats.">
   <meta name="theme-color" content="#04060d">
   <link rel="canonical" href="https://jez237.com/multimedia/starship-trooper/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Jez237">
   <meta property="og:title" content="Yes — Starship Trooper · Halcyon">
-  <meta property="og:description" content="A bluebird made of light is lost to the winter and wakes as a starship. A real-time 3D film for Starship Trooper, drawn live in your browser and cut to 808 measured beats.">
+  <meta property="og:description" content="A bluebird is lost to the winter and wakes as a starship. A real-time 3D film for Starship Trooper: one unbroken flight, drawn live in your browser and timed to 808 measured beats.">
   <meta property="og:url" content="https://jez237.com/multimedia/starship-trooper/">
-  <meta property="og:image" content="https://jez237.com/multimedia/starship-trooper/og.jpg?v=halcyon">
+  <meta property="og:image" content="https://jez237.com/multimedia/starship-trooper/og.jpg?v=halcyon2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A glowing blue bird made of light in flight.">
+  <meta property="og:image:alt" content="An Eastern bluebird flying above a sea of clouds at sunrise.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="../../assets/brand.svg">
   <link rel="preconnect" href="https://media.jez237.com">
@@ -26,6 +26,7 @@
   <link rel="modulepreload" href="film/director.js">
   <link rel="modulepreload" href="film/engine.js">
   <link rel="modulepreload" href="film/actors.js">
+  <link rel="modulepreload" href="film/bird.js">
   <link rel="modulepreload" href="film/glsl.js">
   <link rel="modulepreload" href="film/score.js">
   <style>
@@ -106,7 +107,7 @@
       <p class="credit">Real-time 3D film · 9:29</p>
     </header>
     <div id="stage">
-      <canvas id="film" role="img" aria-label="Halcyon, a real-time 3D film for Starship Trooper by Yes" style="background:#000 url('poster.jpg?v=halcyon') center/cover"></canvas>
+      <canvas id="film" role="img" aria-label="Halcyon, a real-time 3D film for Starship Trooper by Yes" style="background:#000 url('poster.jpg?v=halcyon2') center/cover"></canvas>
       <div id="title" aria-hidden="true"></div>
       <div id="wait" role="status" hidden>Loading the music…</div>
       <div id="ctl">
@@ -129,13 +130,15 @@
     <audio id="sound" preload="metadata" playsinline src="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-1080p24-v2.mp4"></audio>
     <div class="details">
       <p>Music by Yes · 2008 remaster</p>
-      <p>82 shots · three movements · drawn live by your graphics card</p>
+      <p>one unbroken flight · three movements · drawn live by your graphics card</p>
     </div>
-    <p class="synopsis">A bird made of light hatches at sunrise and crosses a world of rivers, clouds and burning gates. Winter takes it. A lone seeker with a lantern finds it asleep inside the ice. Then something enormous begins to move under the glacier, and the bird wakes as a starship.</p>
+    <p class="synopsis">A bluebird forms out of the first light of a sunrise and crosses a world of rivers, clouds and burning gates. Winter takes it. A lone seeker with a lantern finds it asleep inside the ice. Then something enormous begins to move under the glacier, and the bird wakes as a starship.</p>
     <h2 id="how">How it works</h2>
     <ul class="how" aria-labelledby="how">
       <li><span><b>Nothing here is a video.</b> Every frame is calculated on your own device with three.js and WebGL, so it runs at your screen’s own frame rate. It lowers its detail by itself on slower hardware.</span></li>
-      <li><span><b>Cut to the recording.</b> The song was measured first: 808 beats, the strength of every hit and where each sound sits between the speakers. The wings beat, the gates pass and the cuts land on those beats.</span></li>
+      <li><span><b>Timed to the recording.</b> The song was measured first: 808 beats, the strength of every hit and where each sound sits between the speakers. The wings beat, the gates pass and each new world opens on those beats.</span></li>
+      <li><span><b>A real bluebird.</b> The bird follows the proportions and plumage of an Eastern bluebird. It has about four thousand separate feathers, casts its own shadows and flies the way small birds do, with a burst of quick wingbeats and then a glide.</span></li>
+      <li><span><b>No cuts.</b> The camera glides from one view to the next. Between worlds, both run live at once: the bird holds its place in the frame while the next world opens around it.</span></li>
       <li><span><b>One guitar, one side.</b> <em>Würm</em> begins with a guitar only in the right speaker, so the light comes only from the right. As the guitar drifts to the middle, so does the light. The colors turn gold, violet and teal with the three repeating chords.</span></li>
       <li><span><b>Plucked ice.</b> In <em>Disillusion</em> each crystal belongs to a group that lights when its note is picked.</span></li>
     </ul>

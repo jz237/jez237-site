@@ -66,12 +66,17 @@ export class Finish {
     this.gl = gl; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.sc = new THREE.Scene(); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.sc.add(this.q);
     const M = (fs, u) => new THREE.ShaderMaterial({ vertexShader: QV, fragmentShader: 'varying vec2 vUv;\n' + fs, uniforms: u, depthTest: false, depthWrite: false });
     const t = () => ({ value: null });
-    this.resolve = M(`uniform sampler2D tS,tO,tP,uNoise;uniform float uDis,uFb,uAng,uZm,uKind;uniform vec2 uAsp;
-      void main(){vec3 c=min(texture2D(tS,vUv).rgb,vec3(60.));c=max(c,vec3(0.));
-      if(uDis<1.){vec2 q=(vUv-.5)*uAsp;float n=texture2D(uNoise,vUv*uAsp*.011).x*.5+texture2D(uNoise,vUv*uAsp*.027+.3).x*.3+texture2D(uNoise,vUv*uAsp*.07).x*.2;vec2 k=vUv;if(uKind>1.5)k=(vUv-.5)*(1.-uDis*.45)+.5;vec3 o=min(texture2D(tO,k).rgb,vec3(60.));
-        float m;if(uKind<.5){m=smoothstep(0.,1.,uDis);c=mix(o,c,m);}else{float e=uKind>1.5?length(q)*.75+n*.35:n*.8+dot(o,vec3(.12));float x=uDis*1.9-.25;m=smoothstep(x-.16,x,e);c=mix(c,o,m);c+=vec3(1.,.62,.28)*m*(1.-m)*2.2*(1.-uDis);}}
-      if(uFb>0.){vec2 p=vUv-.5;float a=uAng;p*=uAsp;p=mat2(cos(a),-sin(a),sin(a),cos(a))*p*uZm;p/=uAsp;vec3 f=texture2D(tP,p+.5).rgb;c=max(c,mix(c,f,uFb));}
-      gl_FragColor=vec4(c,1.);}`, { tS: t(), tO: t(), tP: t(), uNoise: t(), uDis: { value: 1 }, uFb: { value: 0 }, uAng: { value: 0 }, uZm: { value: .985 }, uKind: { value: 1 }, uAsp: { value: new THREE.Vector2(1.78, 1) } });
+    // Join two live worlds: the new one opens ahead of the flight and streams past the lens.
+    this.resolve = M(`uniform sampler2D tS,tO,tP,uNoise;uniform float uMix,uFb,uAng,uZm,uFlow;uniform vec2 uAsp,uCe;
+      vec3 hd(sampler2D t,vec2 u){return clamp(texture2D(t,u).rgb,vec3(0.),vec3(60.));}
+      float nz(vec2 p){return texture2D(uNoise,p*.0045).x*.6+texture2D(uNoise,p*.0105+.3).x*.4;}
+      void main(){vec3 c=hd(tS,vUv);
+      if(uMix<1.){vec2 q=(vUv-uCe)*uAsp;float r=length(q);float g=1.55-uMix*.75;vec2 o=vec2(uFlow*.05,-uFlow*.03);
+        vec2 wp=vec2(nz(q*g*3.+o+11.),nz(q*g*3.-o+27.))-.5;float n=nz(q*g*4.2+wp*2.2+o+4.)*.62+nz(q*g*10.+wp*3.+9.)*.26+nz(q*g*24.+wp*4.)*.12;
+        float x=mix(-.75,2.05,uMix);float m=1.-smoothstep(x-.70,x+.42,r*.72+(n-.5)*1.05);
+        vec3 a=hd(tO,vUv);c=mix(sqrt(a),sqrt(c),m);c*=c;}
+      if(uFb>0.){vec2 p=(vUv-.5)*uAsp;float a=uAng;p=mat2(cos(a),-sin(a),sin(a),cos(a))*p*uZm;p/=uAsp;vec3 f=texture2D(tP,p+.5).rgb;c=max(c,mix(c,f,uFb));}
+      gl_FragColor=vec4(c,1.);}`, { tS: t(), tO: t(), tP: t(), uNoise: t(), uMix: { value: 1 }, uFlow: { value: 0 }, uFb: { value: 0 }, uAng: { value: 0 }, uZm: { value: .985 }, uAsp: { value: new THREE.Vector2(1.78, 1) }, uCe: { value: new THREE.Vector2(.5, .5) } });
     this.down = M(`uniform sampler2D tS;uniform vec2 uPx;uniform float uTh;vec3 s(vec2 o){return min(texture2D(tS,vUv+o*uPx).rgb,vec3(40.));}
       void main(){vec3 c=s(vec2(0.))*.125;c+=(s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.125;c+=(s(vec2(-2.,0.))+s(vec2(2.,0.))+s(vec2(0.,-2.))+s(vec2(0.,2.)))*.0625;c+=(s(vec2(-2.,-2.))+s(vec2(2.,-2.))+s(vec2(-2.,2.))+s(vec2(2.,2.)))*.03125;
       if(uTh>0.){float l=max(c.r,max(c.g,c.b));c*=smoothstep(uTh*.45,uTh*1.8,l);c/=1.+l*.035;}gl_FragColor=vec4(c,1.);}`, { tS: t(), uPx: { value: new THREE.Vector2() }, uTh: { value: 0 } });
@@ -100,10 +105,9 @@ export class Finish {
     this.k = mk(w / 8, h / 8); this.fresh = true;
   }
   pass(m, to) { this.q.material = m; this.gl.setRenderTarget(to); this.gl.render(this.sc, this.cam); }
-  cut() { [this.sA, this.sB] = [this.sB, this.sA]; }
-  render(scene, cam, o) {
-    const gl = this.gl; gl.setRenderTarget(this.sA); gl.clear(); gl.render(scene, cam);
-    const R = this.resolve.uniforms; R.tS.value = this.sA.texture; R.tO.value = this.sB.texture; R.tP.value = this.pA.texture; R.uDis.value = o.dis; R.uKind.value = o.kind; R.uFb.value = this.fresh ? 0 : o.fb; R.uAng.value = o.ang; R.uZm.value = o.zm; R.uAsp.value.set(this.w / this.h, 1); this.pass(this.resolve, this.pB); [this.pA, this.pB] = [this.pB, this.pA]; this.fresh = false;
+  shoot(scene, cam, second) { const gl = this.gl; gl.setRenderTarget(second ? this.sB : this.sA); gl.clear(); gl.render(scene, cam); }
+  finish(o) {
+    const R = this.resolve.uniforms; R.tS.value = this.sA.texture; R.tO.value = this.sB.texture; R.tP.value = this.pA.texture; R.uMix.value = o.mix; R.uFlow.value = o.t; R.uFb.value = this.fresh ? 0 : o.fb; R.uAng.value = o.ang; R.uZm.value = o.zm; R.uAsp.value.set(this.w / this.h, 1); this.pass(this.resolve, this.pB); [this.pA, this.pB] = [this.pB, this.pA]; this.fresh = false;
     let s = this.pA; const D = this.down.uniforms;
     this.d.forEach((r, i) => { D.tS.value = s.texture; D.uPx.value.set(1 / s.width, 1 / s.height); D.uTh.value = i ? 0 : o.th; this.pass(this.down, r); s = r; });
     const P = this.up.uniforms; let last = this.d[this.d.length - 1];

@@ -19,10 +19,7 @@ function resize() {
   const lim = mobile ? 1.5e6 : 3.7e6, k = Math.min(1, Math.sqrt(lim / (w * h))); w = Math.round(w * k); h = Math.round(h * k); gl.setPixelRatio(1); if (canvas.width !== w || canvas.height !== h) gl.setSize(w, h, false);
   const lim2 = mobile ? .75e6 : 2.1e6, s = Math.min(1, scale, scale * Math.sqrt(lim2 / (w * h))); const a = Math.round(w * s / 8) * 8, b = Math.round(h * s / 8) * 8; fin.size(a, b, mobile ? 2 : 4); dir.pixels(b); dir.U.uQ.value = quality; dirty = true;
 }
-function draw(time) {
-  const f = dir.frame(time, canvas.width / canvas.height); if (f.cutNow) { fin.cut(); if (!f.seq) f.P.dis = 1; }
-  fin.render(dir.scene, dir.cam, f.P); return f;
-}
+const draw = time => dir.frame(time, canvas.width / canvas.height, fin);
 function govern(dt) { // hold a smooth frame rate by trading resolution first, then ray steps
   if (dt > .25 || document.hidden) return; acc += dt; n++; if (n < 45) return; const ms = acc / n * 1000; acc = n = 0;
   if (ms > 23) { slow++; fast = 0; } else if (ms < 17.6) { fast++; slow = 0; } else slow = fast = 0;
@@ -30,7 +27,7 @@ function govern(dt) { // hold a smooth frame rate by trading resolution first, t
   else if (fast >= 6 && scale < cap - .02) { fast = 0; scale = Math.min(cap, scale * 1.07); quality = Math.min(1, quality + .05); resize(); }
 }
 const ui = { bar: $('#bar'), fill: $('#fill'), time: $('#time'), play: $('#play'), big: $('#begin'), cover: $('#cover'), wait: $('#wait'), chap: $('#chap'), title: $('#title') };
-const CARDS = [[4.6, 12.6, 'Halcyon', 'a film in light for Starship Trooper'], [25.8, 31, 'I', 'Life Seeker'], [200.5, 206.5, 'II', 'Disillusion'], [339.6, 346, 'III', 'Würm'], [559, 567.6, 'Halcyon', 'Music by Yes · The Yes Album, 1971']];
+const CARDS = [[4.6, 12.6, 'Halcyon', 'a flight for Starship Trooper'], [25.8, 31, 'I', 'Life Seeker'], [200.5, 206.5, 'II', 'Disillusion'], [339.6, 346, 'III', 'Würm'], [559, 567.6, 'Halcyon', 'Music by Yes · The Yes Album, 1971']];
 let card = -1, chap = -1;
 function hud() {
   ui.fill.style.transform = `scaleX(${t / DURATION})`; ui.time.textContent = `${fmt(t)} / 9:29`; ui.bar.setAttribute('aria-valuenow', Math.round(t)); ui.bar.setAttribute('aria-valuetext', fmt(t));
@@ -39,7 +36,7 @@ function hud() {
 }
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.5, (now - last) / 1000); last = now; if (!ready) return;
-  if (playing) { const c = audio.currentTime; t += dt; const e = c - t; if (Math.abs(e) > .14) t = c; else t += e * .12; govern(dt); draw(t); hud(); }
+  if (playing) { const c = audio.currentTime; t += dt; const e = c - t; if (Math.abs(e) > .14) t = c; else t += e * .12; const f = draw(t); if (!f.dual) govern(dt); else acc = n = 0; hud(); }
   else if (dirty) { dirty = false; draw(t); hud(); }
 }
 export function seek(s) { s = Math.max(0, Math.min(DURATION - .2, s)); t = s; try { audio.currentTime = s; } catch {} dirty = true; if (ready) hud(); }
@@ -70,16 +67,14 @@ addEventListener('hashchange', frag); addEventListener('resize', resize); docume
 document.addEventListener('visibilitychange', () => { if (!document.hidden && wanted) t = audio.currentTime; });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; pause(); $('#err').textContent = 'The graphics driver reset. Reload the page to carry on.'; ui.cover.hidden = false; });
 
-// Compile and upload everything before the first beat, so no cut ever stalls on a shader.
+// Compile and upload everything before the first beat, so nothing ever stalls on a shader.
 async function warm(note) {
-  const rt = new THREE.WebGLRenderTarget(96, 54, { type: THREE.HalfFloatType }), seen = new Set(), list = dir.shots.filter(q => { const k = q.r + JSON.stringify(Object.keys(q.o)); return !seen.has(k) && seen.add(k); }), rest = () => new Promise(r => setTimeout(r, 0));
-  gl.setRenderTarget(rt); const objs = dir.scene.children, was = objs.map(o => o.visible); let n = 0;
-  await Promise.all(objs.map(async o => { o.visible = true; const p = gl.compileAsync(o, dir.cam, dir.scene); await p; note(++n / objs.length * .7); })); objs.forEach((o, i) => o.visible = was[i]);
-  for (let i = 0; i < list.length; i++) { dir.frame(list[i].t + .5, 16 / 9); gl.setRenderTarget(rt); gl.render(dir.scene, dir.cam); note(.7 + .3 * (i + 1) / list.length); await rest(); }
-  rt.dispose(); gl.setRenderTarget(null);
+  const seen = new Set(), list = dir.shots.filter(q => !seen.has(q.r) && seen.add(q.r)), objs = dir.scene.children, was = objs.map(o => o.visible); let n = 0; fin.size(160, 90, mobile ? 2 : 4); gl.setRenderTarget(fin.sA);
+  await Promise.all(objs.map(async o => { o.visible = true; await gl.compileAsync(o, dir.cam, dir.scene); note(++n / objs.length * .7); })); objs.forEach((o, i) => o.visible = was[i]);
+  for (let i = 0; i < list.length; i++) { dir.frame(list[i].t + 2.5, 16 / 9, fin); note(.7 + .3 * (i + 1) / list.length); await new Promise(r => setTimeout(r, 0)); }
 }
 requestAnimationFrame(() => setTimeout(async () => {
-  try { build(); ready = false; const w = $('#warm'); if (!q.has('still')) await warm(k => { w.style.transform = `scaleX(${k})`; }); ready = true; resize(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) setCalm(true); if (!frag()) t = q.has('t') ? +q.get('t') : 0; if (!t) { dirty = false; draw(83.95); } stage.classList.add('ready'); requestAnimationFrame(loop); }
+  try { build(); ready = false; const w = $('#warm'); if (!q.has('still')) await warm(k => { w.style.transform = `scaleX(${k})`; }); ready = true; resize(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) setCalm(true); if (!frag()) t = q.has('t') ? +q.get('t') : 0; if (!t) { dirty = false; draw(279.6); } stage.classList.add('ready'); requestAnimationFrame(loop); }
   catch (e) { console.error(e); stage.classList.add('failed'); $('#err').textContent = 'This film needs WebGL 2, which this browser does not offer. Try a recent Chrome, Edge, Firefox or Safari.'; }
 }, 30));
 if (q.has('still')) window.halcyon = { at(time, w, h, qual = 1) { if (fin.w !== w || fin.h !== h) { gl.setSize(w, h, false); fin.size(w, h, 4); dir.pixels(h); } dir.U.uQ.value = qual; const f = draw(time); return f.q.r; }, get dir() { return dir; }, get ready() { return ready; } };
