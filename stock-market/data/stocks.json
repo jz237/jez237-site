@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T22:57:13.722Z",
+  "updatedAt": "2026-12-22T02:29:33.268Z",
   "source": "yahoo-finance-chart",
   "stocks": [
     {
@@ -2364,12 +2364,12 @@
         "Global growth data"
       ],
       "kind": "instrument",
-      "price": 106.131,
-      "change": -0.4586,
-      "changeAmount": -0.489,
+      "price": 106.254,
+      "change": -0.3433,
+      "changeAmount": -0.366,
       "prevClose": 106.62,
-      "dayLow": 106.049,
-      "dayHigh": 106.426,
+      "dayLow": 106.139,
+      "dayHigh": 106.281,
       "range52w": [
         95.55,
         106.65
@@ -2378,7 +2378,6 @@
       "currency": "USD",
       "exchange": "ICE Futures",
       "chart": [
-        101.2,
         101.37,
         101.45,
         102.1,
@@ -2437,10 +2436,11 @@
         106.62,
         106.05,
         106.29,
-        106.131
+        106.16,
+        106.254
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-21T22:47:24.000Z",
+      "quoteUpdatedAt": "2026-12-22T02:19:43.000Z",
       "yahooSymbol": "DX-Y.NYB"
     },
     {
@@ -2464,21 +2464,20 @@
         "Dollar/yield moves"
       ],
       "kind": "instrument",
-      "price": 45106.86,
-      "change": 0.7467,
-      "changeAmount": 334.325,
-      "prevClose": 44772.535,
-      "dayLow": 44560.49,
-      "dayHigh": 46405.54,
+      "price": 45295.77,
+      "change": -0.8907,
+      "changeAmount": -407.06,
+      "prevClose": 45702.83,
+      "dayLow": 44798.625,
+      "dayHigh": 45313.11,
       "range52w": [
         40863.93,
         97860.6
       ],
-      "volume": 21460004864,
+      "volume": 20796739584,
       "currency": "USD",
       "exchange": "CCC",
       "chart": [
-        81074.1875,
         80790.8359,
         80024.0078,
         80006.6563,
@@ -2537,10 +2536,11 @@
         45702.8281,
         47046.8398,
         46406.3281,
-        45106.8594
+        45106.8594,
+        45295.7695
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-21T22:57:24.000Z",
+      "quoteUpdatedAt": "2026-12-22T02:29:38.000Z",
       "yahooSymbol": "BTC-USD"
     },
     {
@@ -2565,21 +2565,20 @@
         "Geopolitics"
       ],
       "kind": "instrument",
-      "price": 81.81,
-      "change": 4.4294,
-      "changeAmount": 3.47,
+      "price": 81.45,
+      "change": 3.9699,
+      "changeAmount": 3.11,
       "prevClose": 78.34,
-      "dayLow": 80.19,
-      "dayHigh": 81.97,
+      "dayLow": 81.25,
+      "dayHigh": 81.87,
       "range52w": [
         55.76,
         119.48
       ],
-      "volume": 164377,
+      "volume": 4745,
       "currency": "USD",
       "exchange": "NY Mercantile",
       "chart": [
-        92.6,
         89.38,
         90.42,
         92.87,
@@ -2638,10 +2637,11 @@
         78.34,
         81.51,
         81.25,
-        81.81
+        81.81,
+        81.45
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-21T21:59:58.000Z",
+      "quoteUpdatedAt": "2026-12-22T02:19:30.000Z",
       "yahooSymbol": "CL=F"
     },
     {
@@ -2666,21 +2666,20 @@
         "Geopolitical risk"
       ],
       "kind": "instrument",
-      "price": 3634.6,
-      "change": -0.1154,
-      "changeAmount": -4.2,
+      "price": 3633.5,
+      "change": -0.1457,
+      "changeAmount": -5.3,
       "prevClose": 3638.8,
-      "dayLow": 3629.1,
-      "dayHigh": 3708,
+      "dayLow": 3620.5,
+      "dayHigh": 3646.4,
       "range52w": [
         3425.2,
         5586.2
       ],
-      "volume": 88091,
+      "volume": 10875,
       "currency": "USD",
       "exchange": "COMEX",
       "chart": [
-        4168.3999,
         4179.7002,
         4186.7002,
         4202.2998,
@@ -2739,10 +2738,11 @@
         3638.8,
         3734.6001,
         3677.8999,
-        3634.6001
+        3634.6001,
+        3633.5
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-21T21:59:56.000Z",
+      "quoteUpdatedAt": "2026-12-22T02:19:07.000Z",
       "yahooSymbol": "GC=F"
     }
   ],
