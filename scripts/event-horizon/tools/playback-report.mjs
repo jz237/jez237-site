@@ -35,14 +35,14 @@ const hardware=hd.views.map((v,i)=>{
   assert.equal(u.frames,150)
   return row(shots[v.name],v.t,f(v.fps,2),f(v.p95),f(v.max),f(u.fps,2),f(u.p95),f(u.max),v.stalls50+u.stalls50)
 }).join('\n')
-const stalls=long.map(([name,t])=>'**'+name+'** '+(t.stalls.length?'had long frames at '+t.stalls.map(q=>f(q.t,2)+' s ('+f(q.ms)+' ms)').join(', ')+'.':'had no long frames.')).join('\n\n')
+const stalls=long.map(([name,t])=>'**'+name+'** '+(t.stalls.length?(t.stalls.length===1?'had one long frame at ':'had long frames at ')+t.stalls.map(q=>f(q.t,2)+' s ('+f(q.ms)+' ms)').join(', ')+'.':'had no long frames.')).join('\n\n')
 const lines=`# Event Horizon · Playback report
 
 Build ${build}. Measurements were taken in hardware-accelerated Chrome ${warm.browser} on Windows with **${gpuName}**, WebGL 2 and ANGLE over Direct3D 11. Each run used an isolated headless browser profile. The local web server ran on the same machine. Network load time will vary.
 
 ## Whole film
 
-Each run played the entire twelve minutes at the default mass and speed in HD. The actual drawing buffer stayed at 1920 × 1080. The watch column is elapsed wall time between the first presented animation callbacks at or beyond film times 420 and 660 s. The reference integral is 239.99807 s.
+Each run played the entire twelve minutes at the default mass and speed in HD. The actual drawing buffer stayed at 1920 × 1080. The watch column is elapsed wall time between the first animation callbacks at or beyond film times 420 and 660 s. The reference integral is 239.99807 s.
 
 | Run | Load s | Wall s | Watch s | Frames | FPS | Median ms | P95 ms | P99 ms | Over 50 ms | Over 100 ms | Max ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
