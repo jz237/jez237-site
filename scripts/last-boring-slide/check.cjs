@@ -1,0 +1,237 @@
+// Browser acceptance checks. Provide Playwright on NODE_PATH and a fresh standalone file.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const { resolve } = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+async function check() {
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.LBS_CHROME || undefined,
+    args: ['--enable-unsafe-swiftshader'],
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1060, height: 665 },
+      reducedMotion: 'no-preference',
+    });
+    const issues = [],
+      warnings = [];
+    page.on('pageerror', (e) => {
+      console.error('Page error', e.message.slice(0, 260));
+      issues.push(e.message);
+    });
+    page.on('console', (m) => {
+      if (m.type() === 'error' || m.text().startsWith('music ')) warnings.push(m.text().slice(-320));
+    });
+    page.on('request', (r) => {
+      if (/^https?:/.test(r.url())) issues.push('Network: ' + r.url().slice(0, 70));
+    });
+    await page.context().setOffline(true);
+    const file = pathToFileURL(resolve(process.argv[2] || 'The Last Boring Slide.html')).href;
+    const $ = (s) => page.locator(s);
+    const press = (s) => page.keyboard.press(s);
+    const click = async (s) => {
+      if (s === '[data-act=menu]') await page.mouse.move(800, 640);
+      await $(s).click({ timeout: 10500 });
+    };
+    const current = () => page.evaluate(() => __deck.info().scene + '-' + __deck.info().beat);
+    const seek = async (id, i, t = 0) => {
+      await page.evaluate(
+        ([id, i, t]) => {
+          const el = document.getElementById('seek');
+          el.value = LBS.cues.find((c) => c.id === id && c.i === i).start + t;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+        [id, i, t],
+      );
+      await page.waitForFunction(
+        ([id, i]) =>
+          __deck.info().scene === id &&
+          __deck.info().beat === i &&
+          document.querySelector('#player').dataset.scene === id,
+        [id, i],
+      );
+    };
+    await page.goto(file + '?px=0.65');
+    await page.waitForFunction(() => window.ready);
+    console.log('Ready');
+    assert.deepEqual(
+      await page.evaluate(() => [LBS.scenes.length, LBS.cues.length, LBS.total]),
+      [14, 49, 652],
+    );
+    await click('#beginBtn');
+    await page.waitForFunction(() => window.LBS.engine?.ctx.state === 'running');
+    await page.evaluate(() => {
+      const E = LBS.engine;
+      window.probe = E.ctx.createAnalyser();
+      probe.fftSize = 4096;
+      E.master.connect(probe);
+      window.volume = () => {
+        const buf = new Float32Array(probe.fftSize);
+        probe.getFloatTimeDomainData(buf);
+        return Math.max(...buf.map(Math.abs));
+      };
+    });
+    await page.waitForFunction(() => volume() > 0.00001);
+    console.log('Master output active');
+    await press('m');
+    await page.waitForFunction(() => __deck.muted && volume() < 0.00001);
+    await press('m');
+    await page.waitForFunction(() => !__deck.muted && volume() > 0.00001);
+    console.log('Mute toggle passed');
+    await press('Space');
+    await page.waitForFunction(() => LBS.engine.ctx.state === 'suspended');
+    const before = await page.evaluate(() => __deck.R[0].s.t);
+    await page.waitForTimeout(275);
+    assert.equal(await page.evaluate(() => __deck.R[0].s.t), before);
+    await press('Space');
+    await press('o');
+    await page.waitForFunction(() => LBS.engine.ctx.state === 'suspended');
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('#chapters img')].every((img) => img.naturalWidth > 0),
+    );
+    assert.equal(await $('#chapters button').count(), 14);
+    await click('#chapters button:nth-child(6)');
+    await page.waitForFunction(
+      () => __deck.info().scene === 'tuesday' && LBS.engine.ctx.state === 'running',
+    );
+    await press('c');
+    assert.equal(await $('#sub').getAttribute('aria-pressed'), 'false');
+    await press('c');
+    assert.match(await $('#caption').textContent(), /Mara/);
+    console.log('PASS  offline launch, playback, pause, resume, mute, chapter art, captions');
+    await press('n');
+    assert.match(await $('#ui .notes p').textContent(), /Mara/);
+    await press('n');
+    assert.equal(await $('#ui .notes').count(), 0);
+    await press('p');
+    await page.waitForFunction(() => typeof LBS.presenter === 'function');
+    const pop = page
+      .context()
+      .pages()
+      .find((p) => p !== page);
+    assert(pop, 'Presenter window');
+    assert.match(await pop.locator('#n').textContent(), /Mara/);
+    await pop.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => __deck.info().beat === 1);
+    await pop.close();
+    await page.bringToFront();
+    await click('[data-act=menu]');
+    await click('[data-act=read]');
+    const text = await $('dialog pre').textContent();
+    assert(text.includes('The slide tilts by one degree.') && !text.includes('Say it flatly'));
+    assert.equal((text.match(/\[\d+:\d+\]/g) || []).length, 49);
+    const download = page.waitForEvent('download');
+    await click('#download');
+    assert.equal((await download).suggestedFilename(), 'The Last Boring Slide.txt');
+    await press('Escape');
+    await click('#kind');
+    assert((await $('dialog.sources a').count()) >= 9);
+    await press('Escape');
+    console.log('PASS  notes, separate presenter window, source panel, text download');
+    await seek('boat', 1, 5);
+    await click('[data-act=release]');
+    await page.waitForFunction(() => __deck.info().beat === 2);
+    assert.equal(await $('#mode').inputValue(), 'film');
+    await seek('dominoes', 0, 6);
+    await $('#growth').press('End');
+    assert.equal(await page.evaluate(() => LBS.ratio), 2);
+    assert.match(await $('#tools output').textContent(), /5,369 km/);
+    await click('[data-act=fall]');
+    await page.waitForFunction(() => __deck.info().beat === 1);
+    await seek('dominoes', 1, 16);
+    await $('#growth').press('Home');
+    assert.equal(await page.evaluate(() => LBS.ratio), 1.1);
+    assert.match(await $('#tools output').textContent(), /15.86 cm/);
+    await seek('aim', 0, 6);
+    await $('#angle').press('Home');
+    assert.equal(await page.evaluate(() => LBS.angle), 0.01);
+    await $('#angle').press('End');
+    assert.equal(await page.evaluate(() => LBS.angle), 5);
+    await click('[data-act=fire]');
+    await page.waitForFunction(() => __deck.info().beat === 1);
+    await seek('calendar', 2, 4);
+    for (const v of ['2', '1', '0']) {
+      await $('#path').selectOption(v);
+      assert.equal(await page.evaluate(() => LBS.timeline), +v);
+    }
+    await seek('futures', 2, 12);
+    const rect = await $('#stage').boundingBox();
+    await page.mouse.move(rect.width * 0.5, rect.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(rect.width * 0.75, rect.height * 0.5, { steps: 4 });
+    await page.mouse.up();
+    assert(Math.abs((await page.evaluate(() => LBS.split)) - 0.75) < 0.01);
+    console.log('PASS  anchor, domino range, angle range, three calendar models, drag on the 3D shoreline');
+    await seek('pile', 0, 8);
+    await page.waitForFunction(
+      () => Object.keys(LBS_ASSETS).filter((k) => k.startsWith('reel/')).length === 12,
+    );
+    await page.waitForFunction(() => __deck.info().scene === 'pile' && __deck.R[12].s.since(0) > 9);
+    await click('[data-act=menu]');
+    await $('#motion').check();
+    await $('#rate').selectOption('0.5');
+    await press('Escape');
+    assert.equal(await page.evaluate(() => LBS.rate), 0.5);
+    assert.equal(await page.evaluate(() => __deck.auto), false);
+    await press('ArrowRight');
+    await page.waitForFunction(() => __deck.info().beat === 1);
+    await click('[data-act=menu]');
+    await $('#motion').uncheck();
+    await $('#rate').selectOption('1');
+    await press('Escape');
+    await seek('questions', 2, 9.75);
+    await $('#answer').waitFor({ state: 'visible' });
+    await $('#answer').fill('Keep this completely private.');
+    await page.waitForTimeout(3250);
+    console.log('Ending peak after settling', await page.evaluate(() => volume()));
+    assert((await page.evaluate(() => volume())) < 0.00001);
+    await $('#answer').press('Enter');
+    await $('#finale.reflect').waitFor();
+    assert.equal(await $('#answer').inputValue(), '');
+    assert.equal(
+      await page.evaluate(() =>
+        [location.href, JSON.stringify(localStorage), JSON.stringify(sessionStorage)].some((s) =>
+          s.includes('Keep this'),
+        ),
+      ),
+      false,
+    );
+    assert.match(await $('#reflection').textContent(), /How precisely/);
+    await $('#finale.dark').waitFor();
+    assert.equal(await $('#again').isVisible(), false);
+    await click('#again');
+    await $('#opening').waitFor();
+    assert.equal(await current(), 'office-0');
+    assert.equal(await $('#answer').inputValue(), '');
+    console.log('PASS  wall, speed, reduced motion, silent ending, private response, fade and restart');
+    await $('#pick').selectOption('explore');
+    await click('#beginBtn');
+    await click('#chapters button:nth-child(4)');
+    await page.waitForFunction(() => __deck.info().scene === 'loop');
+    assert.equal(await page.evaluate(() => __deck.auto), false);
+    await $('#mode').selectOption('presenter');
+    await $('#mode').blur();
+    await press('ArrowRight');
+    assert.equal(await current(), 'loop-1');
+    await press('ArrowLeft');
+    await page.waitForFunction(() => __deck.info().beat === 0);
+    await press('b');
+    assert.equal(
+      await page.evaluate(() => document.querySelector('#player').classList.contains('blackout')),
+      true,
+    );
+    await press('b');
+    assert.equal(await page.evaluate(() => __deck.audio._?.err?.message), undefined);
+    assert.deepEqual(issues, []);
+    assert.deepEqual(warnings, []);
+    console.log('PASS  Explore, Presenter, navigation, no network requests or browser errors');
+  } finally {
+    await browser.close();
+  }
+}
+check().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
