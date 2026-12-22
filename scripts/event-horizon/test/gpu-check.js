@@ -14,16 +14,16 @@ void main(){
   transfer=vec4(h.xy,h.z,0.);
   if(length(h.xy)>0.)transfer.w=diskShift(length(h.xy),h.w,invariants(viewRay(uv)));
 }`].join('\n'),gpu.u)
-function reference(F,d) {
+function reference(F,d,refine=1) {
   const step=stepper(F.a)
   const {k,p,g}=photon(F,d)
   if(g<0)return null
   let X=state(F.x,p), t=0, hit=0
   const rh=1+Math.sqrt(1-F.a*F.a)
-  for(let i=0;i<9500;i++){
+  for(let i=0;i<9500*refine;i++){
     const r=radius(X,F.a)
     if(r>1.5e4)return {n:unit(scale(tangent(X,F.a).slice(0,3),-1)),g,hit}
-    const h=-Math.min(r<4?.008*r:.02*r,Math.max(2,.02*r))
+    const h=-Math.min(r<4?.008*r:.02*r,Math.max(2,.02*r))/refine
     const Q=step(X,h,Math.abs(h)).Y
     if(Q[2]*X[2]<0 && !hit) {
       let m=X[2]/(X[2]-Q[2]),H
@@ -51,12 +51,26 @@ globalThis.check=(a,r,w)=>{
   gpu.draw(checkDisk,thermal)
   const disk=gpu.read(thermal)
   const ms=performance.now()-start
-  let black=0, max=0,nan=0
+  let black=0, max=0,nan=0,peak=0
   for(let i=3;i<map.length;i+=4){
     if(map[i]<=0)black++
-    else max=Math.max(map[i],max)
+    else if(map[i]>max){max=map[i];peak=(i-3)/4}
     if(!Number.isFinite(map[i]+map[i-1]+map[i-2]+map[i-3]))nan++
   }
+  // Uniform samples may all miss the narrow blue arc. Check the brightest
+  // pixel of the actual map against a separately integrated light path.
+  const px=peak%w,py=Math.floor(peak/w)
+  const peakDirection=(x=0,y=0)=>toDir(((px+x+.5)/w-.5)*Math.PI*2,Math.asin(2*(py+y+.5)/h-1))
+  const bright=reference(F,peakDirection(),4)
+  const coarser=reference(F,peakDirection(),2)
+  // Probe the local stretching of this light bundle at two subpixel scales.
+  const shifts=bright?[.01,.1].map(d=>{
+    const samples=[[d,0],[-d,0],[0,d],[0,-d]].map(q=>reference(F,peakDirection(...q),2))
+    return {pixels:d,captured:samples.filter(s=>!s).length,sourceAngles:samples.map(s=>s?angle(bright.n,s.n)/DEG:null)}
+  }):[]
+  const peakTest={x:px,y:py,shifts,convergence:bright&&coarser?angle(bright.n,coarser.n)/DEG:null,g:bright?.g??null,observed:max,
+    relative:bright?Math.abs(bright.g-max)/bright.g:null,
+    offset:bright?angle(bright.n,map.subarray(peak*4,peak*4+3))/DEG:null}
   let errors=[],deltaG=[],deltaR=[],delays=[],sourceShift=[],missing=0,mismatch=0,seed=72104
   const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296
   for(let k=0;k<256;k++){
@@ -87,5 +101,5 @@ globalThis.check=(a,r,w)=>{
   gpu.bind(F,{fov:70,yaw:Math.PI},1,1,{step:.15,limit:184,disk:false})
   gpu.trace(1,1)
   const behind=gpu.read()[3]
-  return {a,r,percent:100*black/(w*h),radius:Math.acos(1-2*black/(w*h))/DEG,behind,maxG:max,halfPct:100*half/(w*h),nan,mismatch,medianDeg:pct(errors,.5),p95Deg:pct(errors,.95),worstDeg:pct(errors,.9999),worstG:Math.max(...deltaG),p95Disk:pct(deltaR,.95),maxDisk:pct(deltaR,1.-1e-9),missing,firstHits:deltaR.length,p95Delay:pct(delays,.95),p95DiskG:pct(sourceShift,.95),worstDelay:pct(delays,.99999),worstDiskG:pct(sourceShift,.99999),ms}
+  return {a,r,percent:100*black/(w*h),radius:Math.acos(1-2*black/(w*h))/DEG,behind,maxG:max,halfPct:100*half/(w*h),nan,mismatch,medianDeg:pct(errors,.5),p95Deg:pct(errors,.95),worstDeg:pct(errors,.9999),worstG:Math.max(...deltaG),p95Disk:pct(deltaR,.95),maxDisk:pct(deltaR,1.-1e-9),missing,firstHits:deltaR.length,p95Delay:pct(delays,.95),p95DiskG:pct(sourceShift,.95),worstDelay:pct(delays,.99999),worstDiskG:pct(sourceShift,.99999),ms,peakTest}
 }

@@ -1,0 +1,78 @@
+# Event Horizon
+
+[Play the film on Jez237](https://jez237.com/demos/event-horizon/) · [Enter the lab at the horizon](https://jez237.com/demos/event-horizon/?mode=lab&r=1.6) · [Try the giant star experiment](https://jez237.com/demos/event-horizon/?mode=tide)
+
+A real-time view from a falling camera at a rotating black hole. Seven lanterns cross the horizon at different times. At your own crossing, light from those events reaches you together. The sky stays visible behind you.
+
+**The crossing** starts a minute before the horizon and runs for two minutes. **Full film** includes the approach, the descent from the outer horizon to the inner boundary, and a final view from outside. For the real-time portion, leave mass and watch speed at their defaults. Turn freely at any time.
+
+| Film time | Chapter | What to look for |
+| --- | --- | --- |
+| 00:00 | The Bent Star | The glass reflects the sky. A star opens into a ring. |
+| 01:10 | The Far Side | One surface rises over the hole and curls under it. |
+| 02:30 | Skimming | Look across the ridges for loops over the gas. |
+| 03:40 | The Seven | Watch an earlier release slow and redden. |
+| 04:50 | Letting Go | The accelerated clock settles into proper time. |
+| 06:00 | One Minute | The lanterns converge. The music falls away. |
+| 07:00 | Four Minutes | Look back at the pulsar, follow the spectrum and turn inward. |
+| 11:00 | From the Station | After the black interval, follow the eighth light from outside. |
+
+## Look and fly
+
+Drag, use the arrow keys or move the right stick. Pinch, scroll, press minus or equals, or use the triggers to zoom. Space and the A button pause the clock while leaving the camera free. R or B on a controller returns you to the guide. Gentle turns is in **Lab → View**.
+
+| Keys | Action |
+| --- | --- |
+| 1, 2, 3 | In, around and out |
+| 4, 5, 6 | Follow the brass lantern, follow the seven, turn toward the rim |
+| Space, comma, period | Play or pause, step back 0.01 s, step ahead 0.01 s |
+| C, T, ? | Chapters and named views, lab, control guide |
+| L, G, B | True Light, reference grid, bloom |
+| I, K, H | Small readout, source labels, hide player controls |
+| M, F, N | Mute, fullscreen, clean PNG |
+| J | Release a numbered lantern outside the horizon |
+| W/S, A/D, Q/E | In Engine mode, thrust along the view, sideways or vertically |
+| Backtick | Frame timing, device and render dimensions |
+
+For a controlled comparison, pause, open **Lab → Physics**, choose a radius above the stable orbit, then try **Fly → Hover**, **Orbit** and **Free fall**. Pause between changes or return to the same radius. To test the interior, choose **Try to escape**, point outwards and keep firing. The remaining time is the prediction for coasting from your present state.
+
+The D-pad points up for In, left for Around, down for Out and right for the companion. The left stick supplies thrust in Engine mode. Touch has the same on-screen directions, a scrubber and a hold-to-thrust control.
+
+**Chapters** also contains lens bookmarks, frame export and a shareable link. Links open muted and paused. During a flight, the link saves the point of departure. The piloted trajectory and released lamps stay in memory. Open the separate **Sacrifice a star** experiment from Chapters or Physics. Its worker and shader are prepared on first use. Leaving the experiment restores the previous flight.
+
+## Local launch
+
+Use a recent hardware-accelerated desktop browser with WebGL 2 and floating-point render targets. The checked-in web build lives at [demos/event-horizon](../../demos/event-horizon/). Serve it over HTTP. A direct file URL cannot load all the assets. No application backend, token, or external asset server is required.
+
+From this directory with Node 24 and npm installed, run the following commands.
+
+```sh
+npm ci
+npm run build
+npm test
+npm run dev
+```
+
+Open [127.0.0.1:8781](http://127.0.0.1:8781/). Set the PORT environment variable for another port. The server binds to the loopback interface. An alternative for just the prebuilt player from the repository root is `python -m http.server 8781 --bind 127.0.0.1 --directory demos/event-horizon`.
+
+## Editing the scene
+
+| Location | Responsibility |
+| --- | --- |
+| `src/kerr.js`, `src/hamilton.js` | Metric, observer, local frame, particle and light integration |
+| `src/lantern-paths.js`, `src/station.js`, `src/sight.js`, `src/tables.js` | Retarded light, beam area and pulsar phase |
+| `src/glsl/base.glsl`, `flow.glsl`, `light.frag` | Null invariants, transfer, ray interpolation and local refinement |
+| `src/firmament.js`, `src/glsl/sky.glsl`, `ridge.glsl`, `clouds.frag` | Distant sources, line weights, stars and their lensed footprints |
+| `src/glsl/disk.glsl`, `src/lantern.js`, `src/glsl/lantern.frag` | Accretion flow, local geometry and its live reflections |
+| `src/film.js`, `src/course.js`, `src/dynamics.js` | Tour, clocks and live flight |
+| `src/encounter.js`, `src/tidal.js`, `src/debris.js`, `src/glsl/tide.glsl` | Independent stellar experiment |
+| `src/music.js`, `tools/instruments.py` | Composition, event timing, three mixer buses and PCM bank |
+| `src/main.js`, `src/controls.js`, `src/index.html`, `src/style.css` | Player, input, menus and adaptive quality |
+
+A normal build bundles the worker and application and copies prepared data into the demo folder. It does not run the long numerical and capture tests. Changes to the principal worldlines require `node tools/integrate.mjs` followed by `node tools/approach.mjs`. Changes to the exterior worldline alone require the second command. Changing only the lens direction needs neither command. Use `node tools/tidal-aim.mjs '{"out":true}'` after moving the stellar observer or changing the giant's initial trajectory. Rebuild after regenerating data.
+
+The CIE table and adapted spectra are included. Regenerate the lookup with `node tools/spectrum.mjs`. The original instrument bank can be rebuilt with `python tools/instruments.py` using NumPy and SciPy. `node tools/credits.mjs` assembles the required license notices. License terms are in [credits.txt](assets/credits.txt).
+
+## Evidence
+
+Read the [physics and acceptance results](PHYSICS.md), [playback measurements](PERFORMANCE.md), [ledger of liberties](LEDGER.md), [visual review](REVIEW.md) and [capture instructions](TESTING.md). The review names refer to local evidence directories. The film does not depend on the evidence images, test browser, recording or any generated video.
