@@ -4,6 +4,345 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "currentDate": "2026-12-22",
+      "historicDate": "1986-05-05",
+      "displayDate": "Week of May 5–11, 1986",
+      "edition": "Issue 197 - Weekly 1986 Computer & Culture Chronicle",
+      "visualProfile": {
+        "tone": "Warm aged newsprint, red and blue ink, dense halftone columns",
+        "motifs": [
+          "Arctic tank in period game art",
+          "1986 Amiga and CRT",
+          "floppy disk"
+        ],
+        "layout": "Gaming lead dominates"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Large Arcticfox headline above halftone Arctic tank artwork",
+        "secondaryRail": "Boxed world bulletin and tightly spaced entertainment lists"
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "paper grain and slight ink bleed"
+      },
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 197 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of May 5–11, 1986",
+        "price": "75 cents"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-05-05.jpg",
+        "alt": "Computer Chronicle front page for Week of May 5–11, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "This week’s lead takes the Amiga onto the Arctic ice.",
+      "morningLine": "An Arctic tank, an arena-built car and a bridge between mail services.",
+      "lead": {
+        "headline": "Arcticfox puts Amiga sound and graphics to work",
+        "dek": "Dynamix sends a lone tank into the Arctic, with digitized stereo and fast graphics on the Amiga.",
+        "body": [
+          "The Amiga has a new battlefield: an 18,000-square-mile stretch of Arctic terrain, where one tank stands against an alien force. In May’s Computer Gaming World, Roy Wagner looks at Arcticfox, the Dynamix simulation published by Electronic Arts and advertised in this month’s COMPUTE!",
+          "Wagner singles out the digitized stereo sound and the speed of the graphics. For Amiga owners wondering what a game designed for their machine would look and sound like, Arcticfox makes a better demonstration than a list of specifications.",
+          "New drivers can start with the forgiving beginner setting. Tournament play asks more: slide, friction and acceleration all affect how the tank handles. Wagner finds the tournament scenario selector poorly documented, so finding the right fight may be a nuisance before the driving even begins."
+        ],
+        "confidence": "same-month",
+        "sourceRefs": [
+          1,
+          0
+        ]
+      },
+      "stories": [
+        {
+          "headline": "Car Wars leaves the tabletop in Autoduel",
+          "dek": "A custom car is the reward for surviving the arena and earning your keep.",
+          "body": [
+            "In Origin’s Autoduel, tabletop Car Wars becomes a computer role-playing game with arcade action. Bill Oxner’s May review starts the player on foot in the year 2030 with $2,000 in game money. The arena offers a way to build up enough cash for a custom vehicle.",
+            "Prestige earned from duels and deliveries opens better-paying cargo runs. The driver’s skills are as much a part of the game as the car: driving, marksmanship and mechanical ability develop separately."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "headline": "CompuServe and MCI connect their electronic mail systems",
+          "dek": "Two electronic mail services meet without a new command book.",
+          "body": [
+            "CompuServe subscribers can exchange mail with MCI subscribers, May’s COMPUTE! reports. Both CompuServe mail services, InfoPlex and EasyPlex, take part.",
+            "Subscribers on either side use their existing methods and commands. The report does not announce a new rate or give a day for the connection."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "headline": "TDI brings Wirth’s Modula-2 to the Amiga",
+          "dek": "A native-code compiler brings the Pascal designer’s newer language to the Amiga.",
+          "body": [
+            "TDI’s Modula-2 package brings Niklaus Wirth’s language to the Amiga at suggested prices of $89.95 for the standard edition and $149.95 for the developer edition, according to COMPUTE! Both editions come with a 300-page manual.",
+            "The compiler generates 32-bit native code and supports separate compilation with version control. The package also provides interfaces to the ROM kernel, Intuition and AmigaDOS."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Starpoint Amiga RAM card",
+          "summary": "256K expansion fits behind the front panel, bringing available memory for programs and graphics to 512K; one-year warranty, manual and schematics.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "Deluxe Paint",
+          "detail": "Electronic Arts advertises zoom, split-screen magnification and color cycling for its Amiga paint program.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "name": "TDI Modula-2",
+          "detail": "Native-code Amiga compiler and modular development package.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — May desk selections, not sales ranks",
+          "items": [
+            "Arcticfox",
+            "Autoduel",
+            "Alter Ego",
+            "MicroLeague Baseball",
+            "Nam"
+          ],
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "label": "Top 5 Movies — May 9–11 domestic box office",
+          "items": [
+            "Short Circuit",
+            "Jo Jo Dancer, Your Life Is Calling",
+            "Fire with Fire",
+            "Blue City",
+            "The Money Pit"
+          ],
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Starpoint Amiga RAM card",
+          "price": "$120.00",
+          "note": "Suggested retail",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "TDI Modula-2",
+          "price": "$89.95",
+          "note": "Standard edition suggested retail",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Atari 1030 Direct Connect Modem",
+          "price": "$59.99",
+          "note": "Mail-order ad price",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Commodore 1660 Auto Modem",
+          "price": "$69.99",
+          "note": "Mail-order ad price",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Baseball by the numbers",
+          "summary": "CGW includes the third season of its baseball league, W. E. Peschel on statistical baseball games, and James Trunzo’s MicroLeague Baseball interview.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Stick Around",
+          "artist": "Julian Lennon",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-10",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-10/"
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 2,
+          "title": "Be Good To Yourself",
+          "artist": "Journey",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-10",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-10/"
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 3,
+          "title": "Your Wildest Dreams",
+          "artist": "The Moody Blues",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-10",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-10/"
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 4,
+          "title": "One Hit To The Body",
+          "artist": "The Rolling Stones",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-10",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-10/"
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 5,
+          "title": "Like A Rock",
+          "artist": "Bob Seger",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-10",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-10/"
+          ],
+          "confidence": "exact-date"
+        }
+      ],
+      "periodAd": {
+        "headline": "Software counter: Deluxe Paint",
+        "summary": "Electronic Arts advertises zoom, split-screen magnification and color cycling for its Amiga paint program.",
+        "tagline": "Zoom in, then set the colors cycling.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "market": {
+        "headline": "More memory for the Amiga",
+        "summary": "Starpoint’s $120 suggested-retail RAM card adds 256K behind the Amiga’s front panel, bringing memory available to programs and graphics to 512K.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "worldAnchor": {
+        "headline": "Óscar Arias takes office in Costa Rica",
+        "summary": "Óscar Arias began his first presidential term on May 8, as civil war continued in neighboring Nicaragua.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          4,
+          5
+        ]
+      },
+      "bbsNote": {
+        "headline": "CompuServe and MCI bridge their mail services",
+        "summary": "The May COMPUTE! issue reports interoperability for subscribers and also carries modem mail-order listings.",
+        "posts": [
+          {
+            "topic": "Electronic mail interoperability",
+            "platform": "CompuServe InfoPlex and EasyPlex / MCI",
+            "text": "The magazine reports cross-service messaging with existing commands."
+          },
+          {
+            "topic": "Dial-up price watch",
+            "platform": "Atari 1030 / Commodore 1660",
+            "text": "A mail-order advertisement lists the Atari 1030 at $59.99 and the Commodore 1660 at $69.99."
+          }
+        ]
+      },
+      "curiosity": {
+        "headline": "One nursery rhyme, six computer families",
+        "summary": "Barbara H. Schulak’s type-in teaches children to tell time by showing a digital display beside a clock face.",
+        "detail": "COMPUTE! supplied adaptations for Apple II, IBM PC/PCjr, Amiga, Atari ST and Atari 8-bit machines alongside the Commodore 64 original, which also runs on the 128 in 64 mode.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "May periodical coverage does not establish a release day.",
+          "Game shelf selections are not sales ranks.",
+          "Modem prices are mail-order listings."
+        ]
+      },
+      "sources": [
+        {
+          "title": "COMPUTE! no. 72",
+          "url": "https://archive.org/details/1986-05-compute-magazine",
+          "date": "1986-05"
+        },
+        {
+          "title": "Computer Gaming World no. 28",
+          "url": "https://www.cgwmuseum.org/galleries/issues/cgw_28.pdf",
+          "date": "1986-05"
+        },
+        {
+          "title": "Billboard Mainstream Rock Airplay",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-10/",
+          "date": "1986-05-10"
+        },
+        {
+          "title": "Box Office Mojo domestic weekend 19",
+          "url": "https://www.boxofficemojo.com/weekend/1986W19/",
+          "date": "1986-05-09"
+        },
+        {
+          "title": "Óscar Arias – tenure chronology",
+          "url": "https://en.wikipedia.org/wiki/%C3%93scar_Arias",
+          "date": null
+        },
+        {
+          "title": "Nobel Prize: Oscar Arias Sánchez facts",
+          "url": "https://www.nobelprize.org/prizes/peace/1987/arias/facts/",
+          "date": null
+        }
+      ]
+    },
+    {
       "visualProfile": {
         "tone": "Warm aged newsprint, red and blue ink, dense halftone columns",
         "motifs": [

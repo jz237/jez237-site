@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 21 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 22 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of May 5–11, 1986 — Arcticfox puts Amiga sound and graphics to work</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-05-05</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-05-05</guid>
+      <pubDate>Tue, 22 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Dynamix sends a lone tank into the Arctic, with digitized stereo and fast graphics on the Amiga. The Amiga has a new battlefield: an 18,000-square-mile stretch of Arctic terrain, where one tank stands against an alien force. In May’s Computer Gaming World, Roy Wagner looks at Arcticfox, the Dynamix simulation published by Electronic Arts and advertised in this month’s COMPUTE! Also this week: Car Wars leaves the tabletop in Autoduel · CompuServe and MCI connect their electronic mail systems · TDI brings Wirth’s Modula-2 to the Amiga.</description>
+    </item>
     <item>
       <title>Week of April 28–May 4, 1986 — Epyx brings three games to the Amiga and Atari ST</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-04-28</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-23</guid>
       <pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
       <description>MichTron’s circus game puts a new color computer through its paces in December’s COMPUTE! review. The Atari 520ST has a circus on its screen. Mudpies, MichTron’s $29.95 arcade-style game, sends Arnold through rooms full of clowns with a supply of flying pies. Gregg Keizer’s December COMPUTE! review offers an early look at what the new machine can do for players; this is a holiday software appraisal, not a newly established release this week. Also this week: Wishbringer makes text adventuring less forbidding · A $999 NEC portable puts four applications in ROM · PC Pursuit takes the sting out of long-distance BBS calls.</description>
-    </item>
-    <item>
-      <title>Week of December 16-22, 1985 — Kampfgruppe wins Computer Gaming World’s first annual Game of the Year</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-12-16</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-16</guid>
-      <pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
-      <description>SSI’s tactical simulation takes overall and wargame honors in the Nov–Dec reader ballot. Computer Gaming World’s first annual reader-ballot awards give SSI’s Kampfgruppe both Game of the Year and the wargame honor. The results appear in the November–December issue: a year-end verdict on computer play, not a newly announced release for this December week. Also this week: PC Pursuit puts distant bulletin boards on a flat monthly bill · A $999 NEC portable brings four ROM applications and a modem · Creative Computing reaches its final issue.</description>
     </item>
   </channel>
 </rss>
