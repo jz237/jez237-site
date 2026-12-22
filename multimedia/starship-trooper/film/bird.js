@@ -1,7 +1,7 @@
 // Halcyon: the bluebird. Proportions follow a living Eastern bluebird (18 cm long, 30 cm across the wings).
 // Every flight feather, covert and body feather is its own piece of geometry, lit and shadowed by the scene's sun.
-import * as THREE from 'three';
-import { COMMON, SKY } from './glsl.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { COMMON, SKY } from './glsl.js?v=4cd2b138';
 
 const V3 = THREE.Vector3, { sin, cos, PI, max, min, pow, abs, hypot } = Math;
 const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

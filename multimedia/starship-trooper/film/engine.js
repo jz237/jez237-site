@@ -1,6 +1,6 @@
 // Halcyon: renderer, textures and finishing (bloom, dissolves, grain).
-import * as THREE from 'three';
-import { COMMON, SKY, BG_VERT, TERRAIN, CLOUDS, SPACE, ROSE, FRACTAL, HYPER } from './glsl.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { COMMON, SKY, BG_VERT, TERRAIN, CLOUDS, SPACE, ROSE, FRACTAL, HYPER } from './glsl.js?v=4cd2b138';
 
 const C = (r, g, b) => new THREE.Color(r, g, b), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);

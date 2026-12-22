@@ -1,8 +1,8 @@
 // Halcyon: a real-time film for Starship Trooper. Player, clock and quality control.
-import * as THREE from 'three';
-import { DURATION } from './score.js';
-import { Finish, mobile } from './engine.js';
-import { makeDirector, CHAPTERS } from './director.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { DURATION } from './score.js?v=4cd2b138';
+import { Finish, mobile } from './engine.js?v=4cd2b138';
+import { makeDirector, CHAPTERS } from './director.js?v=4cd2b138';
 
 const $ = s => document.querySelector(s), stage = $('#stage'), canvas = $('#film'), audio = $('#sound'), q = new URLSearchParams(location.search);
 let gl, dir, fin, ready = false, t = 0, playing = false, wanted = false, last = 0, dirty = true;

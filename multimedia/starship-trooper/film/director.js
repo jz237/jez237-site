@@ -1,13 +1,13 @@
 // Halcyon: the flight. There are no cuts. Inside a world the camera glides from one view to the next;
 // between worlds both run live, the traveller holds its place in the frame, and the next world opens around it.
-import * as THREE from 'three';
-import { score, solo, snap, beatIndex, plucks, BEATS, WURM_T, DURATION } from './score.js';
-import { makeUniforms, backdrops, ground, riverX, mobile } from './engine.js';
-import * as A from './actors.js';
-import { makeBird } from './bird.js';
-import { makeShip } from './ship.js';
-import { makeMorph } from './morph.js';
-import { makeForest, makeFalls, makeLantern, makeBranch, makeLegs } from './nature.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { score, solo, snap, beatIndex, plucks, BEATS, WURM_T, DURATION } from './score.js?v=4cd2b138';
+import { makeUniforms, backdrops, ground, riverX, mobile } from './engine.js?v=4cd2b138';
+import * as A from './actors.js?v=4cd2b138';
+import { makeBird } from './bird.js?v=4cd2b138';
+import { makeShip } from './ship.js?v=4cd2b138';
+import { makeMorph } from './morph.js?v=4cd2b138';
+import { makeForest, makeFalls, makeLantern, makeBranch, makeLegs } from './nature.js?v=4cd2b138';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, { sin, cos, PI, min, max, exp, abs, floor, pow, atan2, hypot } = Math;
 const V = (x = 0, y = 0, z = 0) => new V3(x, y, z), sat = x => max(0, min(1, x)), ss = (a, b, x) => { x = sat((x - a) / (b - a)); return x * x * (3 - 2 * x); }, ease = x => { x = sat(x); return x * x * x * (x * (x * 6 - 15) + 10); }, mix = (a, b, x) => a + (b - a) * x, TAU = PI * 2, UP = V(0, 1, 0);

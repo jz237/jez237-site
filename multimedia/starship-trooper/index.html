@@ -20,19 +20,6 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="../../assets/brand.svg">
   <link rel="preconnect" href="https://media.jez237.com">
-  <!-- Browsers keep these modules for hours: change the version everywhere here whenever a file in film/ changes. -->
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./film/score.js":"./film/score.js?v=b34019a7","./film/glsl.js":"./film/glsl.js?v=b34019a7","./film/engine.js":"./film/engine.js?v=b34019a7","./film/actors.js":"./film/actors.js?v=b34019a7","./film/bird.js":"./film/bird.js?v=b34019a7","./film/ship.js":"./film/ship.js?v=b34019a7","./film/morph.js":"./film/morph.js?v=b34019a7","./film/nature.js":"./film/nature.js?v=b34019a7","./film/director.js":"./film/director.js?v=b34019a7"}}</script>
-  <link rel="modulepreload" href="vendor/three.module.min.js">
-  <link rel="modulepreload" href="vendor/three.core.min.js">
-  <link rel="modulepreload" href="film/score.js?v=b34019a7">
-  <link rel="modulepreload" href="film/glsl.js?v=b34019a7">
-  <link rel="modulepreload" href="film/engine.js?v=b34019a7">
-  <link rel="modulepreload" href="film/actors.js?v=b34019a7">
-  <link rel="modulepreload" href="film/bird.js?v=b34019a7">
-  <link rel="modulepreload" href="film/ship.js?v=b34019a7">
-  <link rel="modulepreload" href="film/morph.js?v=b34019a7">
-  <link rel="modulepreload" href="film/nature.js?v=b34019a7">
-  <link rel="modulepreload" href="film/director.js?v=b34019a7">
   <style>
     :root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; background: #04060d; color: #e8ecf5; --blue: #7fc4ff; --amber: #ffb869; --line: #1c2638; --dim: #a3aec2; }
     * { box-sizing: border-box; }
@@ -170,6 +157,8 @@
     </section>
     <p class="companion"><a href="../siberian-khatru/">More Yes: watch Siberian Khatru</a> · <a href="../wonderous-stories/">Wonderous Stories</a> · <a href="../south-side-of-the-sky/">South Side of the Sky</a></p>
   </main>
-  <script type="module" src="film/main.js?v=b34019a7"></script>
+  <!-- No import map and no modulepreload here: Cloudflare sends preload links ahead of the page, and an import map that arrives later is ignored.
+       The film files import each other with ?v=. Browsers keep them for hours, so change that version everywhere when any of them changes. -->
+  <script type="module" src="film/main.js?v=4cd2b138"></script>
 </body>
 </html>

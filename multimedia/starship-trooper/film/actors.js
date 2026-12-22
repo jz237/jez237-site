@@ -1,6 +1,6 @@
 // Halcyon: everything that is real geometry. All motion is a pure function of film time.
-import * as THREE from 'three';
-import { COMMON, SKY } from './glsl.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { COMMON, SKY } from './glsl.js?v=4cd2b138';
 
 const { sin, cos, PI: PI_ } = Math;
 
