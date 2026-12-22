@@ -23,8 +23,10 @@ function coat(z, a, j = 0) { // plumage pattern
 
 export const LIT = COMMON + SKY + /* glsl */`
 uniform sampler2D uShT;uniform mat4 uShM;uniform float uGlow,uShOn,uDiss;uniform vec3 uHot;
+// where feathers give way to metal: a plane sweeping along the body
+uniform vec3 uMC,uMF;uniform float uCutB,uCutS;float seam(vec3 w){return dot(w-uMC,uMF);}
 float shadow(vec3 w,vec3 N){
-  if(uShOn<.5)return 1.;vec4 q=uShM*vec4(w+N*.012*uShOn,1.);vec3 s=q.xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;
+  if(uShOn<=0.)return 1.;vec4 q=uShM*vec4(w+N*.012*uShOn,1.);vec3 s=q.xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;
   float a=h21(gl_FragCoord.xy)*TAU,o=0.;for(float i=0.;i<8.;i++){float r=sqrt((i+.5)/8.)*.0085;vec2 k=vec2(cos(a),sin(a))*r;a+=2.39996;o+=step(s.z-.0055,textureLod(uShT,s.xy+k,0.).r);}return o/8.;
 }
 vec3 shade(vec3 al,vec3 N,vec3 V,vec3 w,float thin,float ao,float gloss){
@@ -36,11 +38,12 @@ vec3 shade(vec3 al,vec3 N,vec3 V,vec3 w,float thin,float ao,float gloss){
   float fr=pow(1.-sat(dot(N,V)),4.);c+=skyLite(reflect(-V,N))*fr*mix(.10,.55,gloss)*ao;return c;
 }
 vec3 born(vec3 c,vec3 w,inout float a,float s){ // the bird condenses out of light
+  float cut=seam(w)-uCutB;if(cut<0.)discard;if(cut<.09)c+=uHot*pow(1.-cut/.09,2.)*3.2;
   if(uDiss<=0.)return c;float n=vol(w*.9+s*.3)*.6+s*.4;float k=uDiss*1.15;a*=smoothstep(k-.10,k-.02,n);return mix(c,uHot*(1.6+2.*uKick),sat(smoothstep(k+.20,k,n)+uDiss*.8));}
 `;
 
 const BONE = /* glsl */`
-uniform float uFlap,uAmpl,uSpread;uniform vec3 uHead;
+uniform float uFlap,uAmpl,uSpread,uPerch;uniform vec3 uHead;
 mat3 rx3(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}mat3 ry3(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}mat3 rz3(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
 void neck(inout vec3 p,inout vec3 n){float w=smoothstep(.20,.36,p.z);if(w<=0.)return;vec3 c=vec3(0.,.035,.27);mat3 M=ry3(uHead.y*w)*rx3(uHead.x*w)*rz3(uHead.z*w);p=M*(p-c)+c;n=M*n;}
 float folded(){return sat(.92*uAmpl*pow(max(0.,cos(uFlap-.25)),1.3)+(1.-uSpread));}
@@ -50,12 +53,13 @@ void bone(float v,out vec3 p,out vec3 d,out vec3 d3){
   vec3 P0=vec3(.095,.058,.205),P1=P0+d1*.20,P2=P1+d2*.29;
   if(v<.3){p=mix(P0,P1,v/.3);d=mix(d1,d2,v/.6);}else if(v<.7){p=mix(P1,P2,(v-.3)/.4);d=mix(mix(d1,d2,.5),d2,sat((v-.3)*4.));d=mix(d,d3,sat((v-.62)*4.)*.4);}else{p=P2+d3*.17*(v-.7)/.3;d=mix(d2,d3,sat(.4+(v-.7)*3.));}
   d=normalize(d);
+  if(uPerch>0.){vec3 a=vec3(.132,.074,.225),b=vec3(.202,.062,.050),c=vec3(.190,.032,.232),e=vec3(.210,.004,.090);vec3 q=v<.3?mix(a,b,v/.3):v<.7?mix(b,c,(v-.3)/.4):mix(c,e,(v-.7)/.3);p=mix(p,q,uPerch);}
 }
 attribute vec4 aF;attribute vec4 aG;
 void feather(vec2 q,out vec3 p,out vec3 nn,out vec3 w,out vec3 dir){
   float kd=aF.z,x=aG.z,y=q.y,F=folded();
   if(kd>4.5&&kd<5.5){
-    float a=aF.y*(.10+.26*uSpread*(1.-.6*uAmpl)+.05*F);dir=normalize(vec3(sin(a),-.045+.05*sin(uFlap-1.2)*uAmpl,-cos(a)));nn=normalize(vec3(-aF.y*.16,1.,0.));w=normalize(cross(nn,dir));
+    float a=aF.y*mix(.10+.26*uSpread*(1.-.6*uAmpl)+.05*F,.055,uPerch);dir=normalize(vec3(sin(a),-.045+.05*sin(uFlap-1.2)*uAmpl,-cos(a)));nn=normalize(vec3(-aF.y*.16,1.,0.));w=normalize(cross(nn,dir));
     p=vec3(aF.y*.022,.028,-.37)+dir*y*aG.x+w*q.x*aG.y*.5+nn*(.010*(1.-abs(aF.y))+.006*(1.-q.x*q.x)+.03*sin(uFlap-2.0)*uAmpl*y*y);return;
   }
   vec3 d,d3;bone(aF.y,p,d,d3);float load=-cos(uFlap-.6)*uAmpl;
@@ -63,16 +67,26 @@ void feather(vec2 q,out vec3 p,out vec3 nn,out vec3 w,out vec3 dir){
   float th;if(kd<.5)th=mix(.20,1.32,pow(x,.9))*(1.-.60*F);else if(kd<1.5)th=mix(-.10,.22,x)*(1.-.5*F);else th=smoothstep(.58,1.02,aF.y)*1.12*(1.-.60*F);
   vec3 ot=normalize(mix(o,o3,smoothstep(.55,.75,aF.y)));dir=normalize(back*cos(th)+ot*sin(th));nn=normalize(cross(ot,back));
   float tw=(kd<.5?.34*F+.10*max(0.,-load):.05);w=normalize(cross(nn,dir));vec3 n2_=normalize(nn*cos(tw)+w*sin(tw));w=normalize(cross(n2_,dir));nn=n2_;
+  if(uPerch>0.){float K=uPerch;vec3 fd=normalize(vec3(-.300,.045-.025*x*step(kd,.5),-1.)),fn=normalize(vec3(1.,.42,-.12));dir=normalize(mix(dir,fd,K));nn=normalize(mix(nn,fn,K));w=normalize(cross(nn,dir));nn=normalize(cross(dir,w));
+    float yo=kd<.5?mix(-.036,-.050,x):kd<1.5?mix(.046,-.030,x):mix(.040,-.034,aF.y);p.y+=K*yo;p.x-=K*max(0.,yo)*.45;p.z+=K*(kd<.5?-.02*(1.-x):kd<1.5?mix(-.03,-.10,smoothstep(.2,1.,x)):0.);load*=1.-K;}
   float under=step(5.5,kd);float lay=kd<.5?0.:kd<1.5?.004:kd<5.5?.007+.0055*(kd-1.):-.011-.006*(kd-6.);
   float bend=(kd<.5?.16+.10*x:.07)*(.35+1.15*load);
   p+=nn*(lay+(under>.5?0.:.0075*(1.-x)*(kd<1.5?1.4:.4)))+dir*(y-.10)*aG.x+w*q.x*aG.y*.5;
   p+=nn*(y*y*aG.x*bend+(.10-.16*step(kd,1.5)*0.)*aG.y*(1.-q.x*q.x)*(under>.5?-1.:1.)-.030*y*y*aG.x*(1.-step(kd,.5)));
-  p+=nn*.006*sin(uT*23.+aF.w*40.+y*4.)*y*y*step(kd,1.5);
+  p+=nn*.006*(1.-uPerch)*sin(uT*23.+aF.w*40.+y*4.)*y*y*step(kd,1.5);
   if(aF.x<0.){p.x=-p.x;nn.x=-nn.x;dir.x=-dir.x;w.x=-w.x;}
 }`;
 
+// ---- the sun's shadow of a model on itself
+export function shadowRig(U, own, o, pair, radius, mobile) {
+  const n = mobile ? 512 : 1024, rt = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); own.uShT.value = rt.texture;
+  const sc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 4), white = new THREE.Color(1, 1, 1), keep = new THREE.Color(); for (const [m] of pair) m.userData.lit = true;
+  return (gl, scene) => { const s = o.scale.x, r = radius * s, u = U.uSun.value, v = abs(u.y) > .95; sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 0; sc.far = 2.7 * r; sc.updateProjectionMatrix(); sc.position.copy(o.position).addScaledVector(u, 1.35 * r); sc.up.set(v ? 1 : 0, v ? 0 : 1, 0); sc.lookAt(o.position); sc.updateMatrixWorld(); own.uShM.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse); own.uShOn.value = s;
+    for (const [m, , c] of pair) { m.material = c; m.layers.enable(1); } sc.layers.set(1); gl.getClearColor(keep); gl.setClearColor(white, 1); gl.setRenderTarget(rt); gl.clear(); gl.render(scene, sc); gl.setClearColor(keep, 1); for (const [m, a] of pair) { m.material = a; m.layers.disable(1); } };
+}
+
 export function makeBird(U, mobile) {
-  const f = v => ({ value: v }), own = { uFlap: f(0), uAmpl: f(.7), uSpread: f(1), uHead: f(new V3()), uGlow: f(1), uDiss: f(0), uHot: f(new THREE.Color(.30, .75, 1.6)), uShT: f(null), uShM: f(new THREE.Matrix4()), uShOn: f(1) };
+  const f = v => ({ value: v }), own = { uFlap: f(0), uAmpl: f(.7), uSpread: f(1), uPerch: f(0), uHead: f(new V3()), uGlow: f(1), uDiss: f(0), uHot: f(new THREE.Color(.30, .75, 1.6)), uShT: f(null), uShM: f(new THREE.Matrix4()), uShOn: f(1) };
   const mk = (vs, fs, defs = {}, o = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { ...own }, defines: defs, side: THREE.DoubleSide, ...o }); for (const k in U) if (!m.uniforms[k]) m.uniforms[k] = U[k]; return m; };
   const DEPTHF = `gl_FragColor=vec4(gl_FragCoord.z,0.,0.,1.);`;
   const o = new THREE.Group(), pair = [], add = (g, vs, fs, opt, cast = true) => { const m = new THREE.Mesh(g, mk(vs, fs, {}, opt)); m.frustumCulled = false; if (!cast) { o.add(m); return m; } const sm = mk(vs, fs, { CASTER: 1 }); pair.push([m, m.material, sm]); o.add(m); return m; };
@@ -104,7 +118,7 @@ export function makeBird(U, mobile) {
       ax+=(fl||tail?.03:.16)*(n2(vec2(br*1.3,sd*31.))-.35)*(fl||tail?1.:smoothstep(.5,1.,y));
       float fw=max(fwidth(ax),.02);float a=smoothstep(1.+fw*.6,1.-fw*.9,ax);
       #ifdef CASTER
-      if(a<.5||uDiss>.5)discard;${DEPTHF}
+      if(a<.5||uDiss>.5||seam(vW)<uCutB)discard;${DEPTHF}
       #else
       if(a<.02)discard;
       vec3 V=normalize(uCamPos-vW),N0=normalize(vN);float top=dot(N0,V)>0.?1.:0.;vec3 S=normalize(vS),D=normalize(vD);
@@ -137,7 +151,7 @@ export function makeBird(U, mobile) {
       for (let j = 0; j < n; j++) { const a = (j + off + (r() - .5) * .5) / n * PI * 2, zz = z + (r() - .5) * L * .4, q = frame(zz, a); const side = abs(sin(a)); { const ey = surf(.424, 1.40), dy = q.p.y - ey.y, dz2 = zz - L * .45 - .424; if (side > .7 && hypot(dy, dz2) < .0225) continue; } const jit = (r() - .5); const c = coat(zz - L * .5, a, jit * 1.5), br = .88 + .24 * r();
         q.d.addScaledVector(new V3(0, -1, 0).cross(q.n), (r() - .5) * .22).normalize(); O.push(q.p.x, q.p.y, q.p.z, L * (.85 + .3 * r())); Nn.push(q.n.x, q.n.y, q.n.z, r()); Dd.push(q.d.x, q.d.y, q.d.z, W); Cc.push(c[0] * br, c[1] * br, c[2] * br); }
       z -= L * (mobile ? .44 : .30); }
-    const b = new THREE.PlaneGeometry(2, 1, 2, 4); b.translate(0, .5, 0); const h = new THREE.InstancedBufferGeometry(); h.index = b.index; h.setAttribute('position', b.attributes.position); const I = (n, a, k) => h.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(a), k)); I('aO', O, 4); I('aNn', Nn, 4); I('aDd', Dd, 4); I('aCc', Cc, 3); h.instanceCount = O.length / 4; o.userData.contour = h.instanceCount;
+    const b = new THREE.PlaneGeometry(2, 1, 2, 4); b.translate(0, .5, 0); const h = new THREE.InstancedBufferGeometry(); h.index = b.index; h.setAttribute('position', b.attributes.position); const I = (n, a, k) => h.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(a), k)); I('aO', O, 4); I('aNn', Nn, 4); I('aDd', Dd, 4); I('aCc', Cc, 3); h.instanceCount = O.length / 4; o.userData.contour = h.instanceCount; o.userData.points = Array.from({ length: h.instanceCount }, (_, i) => ({ p: O.slice(i * 4, i * 4 + 3), n: Nn.slice(i * 4, i * 4 + 3), d: Dd.slice(i * 4, i * 4 + 3), c: Cc.slice(i * 3, i * 3 + 3), l: O[i * 4 + 3] * 1.6 }));
     add(h, HV + /* glsl */`attribute vec4 aO,aNn,aDd;attribute vec3 aCc;varying vec2 vQ;varying vec3 vN,vW,vC;varying float vSd;
     void main(){vec2 q=position.xy;vec3 n=aNn.xyz,d=aDd.xyz,w=normalize(cross(n,d));float ruf=.5+.5*sin(uT*17.+aNn.w*50.+aO.z*20.);
       vec3 p=aO.xyz+d*q.y*aO.w+w*q.x*aDd.w*.5+n*(.0010+aO.w*(.105*q.y-.085*q.y*q.y*q.y+.022*ruf*q.y)-aDd.w*.14*q.x*q.x);vec3 nn=normalize(n+w*q.x*.20-d*(.04-.10*q.y));neck(p,nn);
@@ -163,12 +177,7 @@ export function makeBird(U, mobile) {
       c=born(c,vW,a,.5);if(a<.5)discard;gl_FragColor=vec4(c,1.);\n#endif\n}`);
   }
 
-  // ---- sun shadow of the bird on itself
-  const rt = new THREE.WebGLRenderTarget(mobile ? 512 : 1024, mobile ? 512 : 1024, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); own.uShT.value = rt.texture;
-  const sc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 4), white = new THREE.Color(1, 1, 1), keep = new THREE.Color();
-  o.userData = { ...o.userData, ...own, castShadow(gl, scene) {
-    const s = o.scale.x, r = 1.5 * s; sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 0; sc.far = 4 * s; sc.updateProjectionMatrix(); sc.position.copy(o.position).addScaledVector(U.uSun.value, 2 * s); sc.up.set(abs(U.uSun.value.y) > .95 ? 1 : 0, abs(U.uSun.value.y) > .95 ? 0 : 1, 0); sc.lookAt(o.position); sc.updateMatrixWorld(); own.uShM.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse); own.uShOn.value = max(.001, s) < .5 ? .5 * s + .5 : 1;
-    for (const [m, , c] of pair) { m.material = c; m.layers.enable(1); } sc.layers.set(1); gl.getClearColor(keep); gl.setClearColor(white, 1); gl.setRenderTarget(rt); gl.clear(); gl.render(scene, sc); gl.setClearColor(keep, 1); for (const [m, a] of pair) m.material = a;
-  }, materials: pair };
+  const cast = shadowRig(U, own, o, pair, 1.5, mobile);
+  o.userData = { ...o.userData, ...own, castShadow: cast, materials: pair };
   return o;
 }

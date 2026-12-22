@@ -108,15 +108,24 @@ export const DEPTH = /* glsl */`
 float ndcDepth(float t,vec3 rd){float z=t*dot(rd,-uCamMat[2]);float n=uNF.x,f=uNF.y;return clamp((f+n-2.*n*f/max(z,n))/(f-n)*.5+.5,0.,1.);}
 `;
 
-export const TERRAIN = COMMON + SKY + DEPTH + /* glsl */`
-varying vec3 vDir;
-uniform float uWater,uValley,uAmp,uSnow,uFog,uRip,uFrozen; uniform vec3 uRock,uGrass,uRipC,uWatC,uHero; 
+// The land as numbers, shared by the ground and everything that grows on it.
+export const LANDFN = /* glsl */`
+uniform float uWater,uValley,uAmp,uSnow,uFog,uRip,uFrozen,uForest,uMist;uniform vec3 uRock,uGrass,uRipC,uWatC,uHero;
 float px(float z){return 14.*sin(z*.035)+6.*sin(z*.083);}
 float hgt(vec2 p,float lod){
   float h=textureLod(uHeight,p/64.,lod).x*.86+textureLod(uHeight,p/171.+.37,lod-1.).x*.34;
   float v=smoothstep(1.,uValley,abs(p.x-px(p.y)));
   return (h*mix(.07,1.,v)-.03)*uAmp;
 }
+float woods(vec2 p,float h,float ny){float n=n2(p*.16)*.6+n2(p*.43+9.)*.4;return smoothstep(.36,.56,n)*smoothstep(.50,.72,ny)*smoothstep(uAmp*.60,uAmp*.40,h+n*2.)*smoothstep(uWater+.10,uWater+.45,h);}
+vec3 fogC(vec3 rd){vec3 d=normalize(vec3(rd.x,max(rd.y,.0)*.6+.02,rd.z));return skyLite(d);}
+vec3 applyFog(vec3 c,vec3 ro,vec3 rd,float t){float f=1.-exp(-pow(t*uFog,1.35));vec3 p=ro+rd*t;float lo=exp(-max(p.y,0.)*.32)*(1.-exp(-t*uFog*1.6))*.6;
+  if(uMist>0.){float m=n2(p.xz*.11+vec2(uT*.10,uT*.04))*.6+n2(p.xz*.31-vec2(uT*.07,0.))*.4;lo+=uMist*smoothstep(.40,.78,m)*exp(-pow(max(p.y-uWater,0.)*.95,1.4))*(1.-exp(-t*.10))*.85;}
+  return mix(c,fogC(rd),sat(f+lo));}
+`;
+
+export const TERRAIN = COMMON + SKY + DEPTH + LANDFN + /* glsl */`
+varying vec3 vDir;uniform sampler2D uRef;uniform mat4 uRefM;uniform float uRefOn;
 float hgtD(vec2 p){return hgt(p,0.)+(textureLod(uHeight,p/7.7,0.).x-.5)*.34+(textureLod(uHeight,p/1.9,0.).x-.5)*.07;}
 float march(vec3 ro,vec3 rd,float t0,float tmax,int N,out bool hit){
   float t=t0,pt=t0;hit=false;
@@ -129,7 +138,6 @@ float march(vec3 ro,vec3 rd,float t0,float tmax,int N,out bool hit){
   if(hit){float a=pt,b=t;for(int i=0;i<5;i++){float m=(a+b)*.5;vec3 p=ro+rd*m;if(p.y<hgt(p.xz,0.))b=m;else a=m;}t=b;}
   return t;
 }
-vec3 fogC(vec3 rd){vec3 d=normalize(vec3(rd.x,max(rd.y,.0)*.6+.02,rd.z));return skyLite(d);}
 vec3 ground(vec3 ro,vec3 rd,float t,bool cheap){
   vec3 p=ro+rd*t;float e=max(.012,.0014*t);vec3 n;
   if(cheap){float h0=hgt(p.xz,1.);n=normalize(vec3(h0-hgt(p.xz+vec2(.3,0.),1.),.3,h0-hgt(p.xz+vec2(0.,.3),1.)));}
@@ -142,20 +150,20 @@ vec3 ground(vec3 ro,vec3 rd,float t,bool cheap){
   al=mix(al,uGrass*(.6+cv),smoothstep(.62,.86,n.y)*smoothstep(uAmp*.62,uAmp*.2,p.y));
   float sn=smoothstep(uSnow,uSnow+.16,p.y/uAmp+(cv-.5)*.35)*smoothstep(.45,.75,n.y);
   al=mix(al,vec3(.82,.88,.97),sn);
+  if(uForest>0.){float wd=woods(p.xz,p.y,n.y)*uForest;al=mix(al,mix(vec3(.034,.066,.026),vec3(.070,.105,.034),n2(p.xz*2.3)),wd*.80);}
   float ao=sat(.45+.75*p.y/uAmp);
-  vec3 amb=mix(uHor*.35,uZen*.9+uHor*.25,n.y*.5+.5);
+  vec3 amb=mix(uHor*.62,uZen*1.55+uHor*.55,n.y*.5+.5);
   vec3 c=al*(uSunC*nl*sh*1.15+amb*ao+uSunC*.09*sat(dot(n,normalize(vec3(-uSun.x,.1,-uSun.z)))));
   c+=sn*uSunC*pow(sat(dot(reflect(rd,n),uSun)),18.)*sh*.35;
   // the music runs over the land as rings of light, one per beat, and sits in the contour lines
   float d=length(p.xz-uHero.xz);float ring=0.;
   for(float k=0.;k<4.;k++){float a=fract(uBeat)+k;float r=a*11.;ring+=exp(-pow((d-r)*(1.1-.12*k),2.))*exp(-a*.62);}
   float iso=abs(fract(p.y*1.6)-.5)*2.;float w=fwidth(p.y*1.6);iso=cheap?0.:smoothstep(1.-clamp(w*2.4,.05,.6),1.,iso);
-  c+=uRipC*uRip*(ring*(.28+1.9*iso)*(.45+uKick)+iso*.07*(.2+uMid)*exp(-d*.03));
+  c+=uRipC*uRip*(ring*(.20+1.5*iso*uFrozen)*(.35+uKick)+uFrozen*iso*.05*(.2+uMid)*exp(-d*.03));
   // heroic light falls on the ground beneath
   vec3 hl=uHero-p;float hd=dot(hl,hl);c+=al*uRipC*sat(dot(n,normalize(hl)))*7./(1.+hd*1.4);
   return c;
 }
-vec3 applyFog(vec3 c,vec3 ro,vec3 rd,float t){float f=1.-exp(-pow(t*uFog,1.35));float lo=exp(-max(ro.y+rd.y*t,0.)*.32)*(1.-exp(-t*uFog*1.6))*.6;return mix(c,fogC(rd),sat(f+lo));}
 void main(){
   vec3 ro=uCamPos,rd=normalize(vDir);
   int N=int(mix(56.,126.,uQ));bool hit;float far=150.;
@@ -170,12 +178,13 @@ void main(){
     vec3 rf=reflect(rd,n);rf.y=abs(rf.y)+.002;bool h2;float t2=march(p,rf,.12,70.,int(mix(18.,46.,uQ)),h2);
     vec3 rc=h2?applyFog(ground(p,rf,t2,true),p,rf,t2):sky(rf);
     float fr=.03+.97*pow(1.-sat(dot(n,-rd)),5.);fr=mix(fr,max(fr,.35),uFrozen);
+    vec4 Rf=vec4(0.);if(uRefOn>0.){vec4 q4=uRefM*vec4(p,1.);vec2 u=q4.xy/q4.w*.5+.5+n.xz*vec2(.30,.75)*.35;Rf=textureLod(uRef,clamp(u,0.,1.),0.);Rf.a=sat(Rf.a)*uRefOn;}
     vec3 b=uWatC;
     if(uFrozen>.5){ // black ice: a web of fractures lit from below
       vec2 g=q*.55;vec2 ig=floor(g);float d1=9.,d2=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y);vec2 v=o+h22(ig+o)-fract(g);float e=dot(v,v);if(e<d1){d2=d1;d1=e;}else if(e<d2)d2=e;}
       float cr=smoothstep(.055,.0,sqrt(d2)-sqrt(d1));float bub=pow(fbm(q*1.3),3.);b+=vec3(.12,.32,.42)*(cr*.35+bub*.9)*(.25+.8*exp(-d*.12));b+=uRipC*cr*wv*1.6*uRip;
     } else b+=uRipC*wv*.12*uRip;
-    c=mix(b,rc,sat(fr));
+    c=mix(b,rc,sat(fr));if(Rf.a>0.)c=mix(c,Rf.rgb*.85+b*.3,Rf.a*sat(fr*1.15+.30));
     vec3 hl=uHero-p;c+=uRipC*pow(sat(dot(normalize(hl),rf)),160.)*.55/(1.+dot(hl,hl)*.03);
     c=applyFog(c,ro,rd,tw);dep=ndcDepth(tw,rd);
   } else if(hit){c=applyFog(ground(ro,rd,t,false),ro,rd,t);dep=ndcDepth(t,rd);}

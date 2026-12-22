@@ -13,23 +13,26 @@
   <meta property="og:title" content="Yes — Starship Trooper · Halcyon">
   <meta property="og:description" content="A bluebird is lost to the winter and wakes as a starship. A real-time 3D film for Starship Trooper: one unbroken flight, drawn live in your browser and timed to 808 measured beats.">
   <meta property="og:url" content="https://jez237.com/multimedia/starship-trooper/">
-  <meta property="og:image" content="https://jez237.com/multimedia/starship-trooper/og.jpg?v=halcyon2">
+  <meta property="og:image" content="https://jez237.com/multimedia/starship-trooper/og.jpg?v=halcyon3">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="An Eastern bluebird flying above a sea of clouds at sunrise.">
+  <meta property="og:image:alt" content="An Eastern bluebird in flight over a river valley.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="../../assets/brand.svg">
   <link rel="preconnect" href="https://media.jez237.com">
   <!-- Browsers keep these modules for hours: change the version everywhere here whenever a file in film/ changes. -->
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./film/score.js":"./film/score.js?v=978c1b4a","./film/glsl.js":"./film/glsl.js?v=978c1b4a","./film/engine.js":"./film/engine.js?v=978c1b4a","./film/actors.js":"./film/actors.js?v=978c1b4a","./film/bird.js":"./film/bird.js?v=978c1b4a","./film/director.js":"./film/director.js?v=978c1b4a"}}</script>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./film/score.js":"./film/score.js?v=b34019a7","./film/glsl.js":"./film/glsl.js?v=b34019a7","./film/engine.js":"./film/engine.js?v=b34019a7","./film/actors.js":"./film/actors.js?v=b34019a7","./film/bird.js":"./film/bird.js?v=b34019a7","./film/ship.js":"./film/ship.js?v=b34019a7","./film/morph.js":"./film/morph.js?v=b34019a7","./film/nature.js":"./film/nature.js?v=b34019a7","./film/director.js":"./film/director.js?v=b34019a7"}}</script>
   <link rel="modulepreload" href="vendor/three.module.min.js">
   <link rel="modulepreload" href="vendor/three.core.min.js">
-  <link rel="modulepreload" href="film/director.js?v=978c1b4a">
-  <link rel="modulepreload" href="film/engine.js?v=978c1b4a">
-  <link rel="modulepreload" href="film/actors.js?v=978c1b4a">
-  <link rel="modulepreload" href="film/bird.js?v=978c1b4a">
-  <link rel="modulepreload" href="film/glsl.js?v=978c1b4a">
-  <link rel="modulepreload" href="film/score.js?v=978c1b4a">
+  <link rel="modulepreload" href="film/score.js?v=b34019a7">
+  <link rel="modulepreload" href="film/glsl.js?v=b34019a7">
+  <link rel="modulepreload" href="film/engine.js?v=b34019a7">
+  <link rel="modulepreload" href="film/actors.js?v=b34019a7">
+  <link rel="modulepreload" href="film/bird.js?v=b34019a7">
+  <link rel="modulepreload" href="film/ship.js?v=b34019a7">
+  <link rel="modulepreload" href="film/morph.js?v=b34019a7">
+  <link rel="modulepreload" href="film/nature.js?v=b34019a7">
+  <link rel="modulepreload" href="film/director.js?v=b34019a7">
   <style>
     :root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; background: #04060d; color: #e8ecf5; --blue: #7fc4ff; --amber: #ffb869; --line: #1c2638; --dim: #a3aec2; }
     * { box-sizing: border-box; }
@@ -108,7 +111,7 @@
       <p class="credit">Real-time 3D film · 9:29</p>
     </header>
     <div id="stage">
-      <canvas id="film" role="img" aria-label="Halcyon, a real-time 3D film for Starship Trooper by Yes" style="background:#000 url('poster.jpg?v=halcyon2') center/cover"></canvas>
+      <canvas id="film" role="img" aria-label="Halcyon, a real-time 3D film for Starship Trooper by Yes" style="background:#000 url('poster.jpg?v=halcyon3') center/cover"></canvas>
       <div id="title" aria-hidden="true"></div>
       <div id="wait" role="status" hidden>Loading the music…</div>
       <div id="ctl">
@@ -128,12 +131,16 @@
         <p id="err" role="alert"></p>
       </div>
     </div>
-    <audio id="sound" preload="metadata" playsinline src="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-1080p24-v2.mp4"></audio>
+    <audio id="sound" preload="metadata" playsinline >
+      <!-- The sound alone is a sixteenth of the size. Until that file is in R2 the browser moves on to the soundtrack of the earlier video. -->
+      <source src="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-audio.m4a" type="audio/mp4">
+      <source src="https://media.jez237.com/multimedia/starship-trooper/starship-trooper-1080p24-v2.mp4" type="video/mp4">
+    </audio>
     <div class="details">
       <p>Music by Yes · 2008 remaster</p>
       <p>one unbroken flight · three movements · drawn live by your graphics card</p>
     </div>
-    <p class="synopsis">A bluebird forms out of the first light of a sunrise and crosses a world of rivers, clouds and burning gates. Winter takes it. A lone seeker with a lantern finds it asleep inside the ice. Then something enormous begins to move under the glacier, and the bird wakes as a starship.</p>
+    <p class="synopsis">A bluebird forms out of the first light of a sunrise and crosses a world of rivers, clouds and burning gates. Winter takes it. A lone seeker with a lantern finds it asleep inside the ice. Then something enormous begins to move under the glacier. The bird bursts free, its feathers turn to metal, and it flies on as a starship until it is time to come home.</p>
     <h2 id="how">How it works</h2>
     <ul class="how" aria-labelledby="how">
       <li><span><b>Nothing here is a video.</b> Every frame is calculated on your own device with three.js and WebGL, so it runs at your screen’s own frame rate. It lowers its detail by itself on slower hardware.</span></li>
@@ -141,6 +148,7 @@
       <li><span><b>A real bluebird.</b> The bird follows the proportions and plumage of an Eastern bluebird. It has about four thousand separate feathers, casts its own shadows and flies the way small birds do, with a burst of quick wingbeats and then a glide.</span></li>
       <li><span><b>No cuts.</b> The camera glides from one view to the next. Between worlds, both run live at once: the bird holds its place in the frame while the next world opens around it.</span></li>
       <li><span><b>One guitar, one side.</b> <em>Würm</em> begins with a guitar only in the right speaker, so the light comes only from the right. As the guitar drifts to the middle, so does the light. The colors turn gold, violet and teal with the three repeating chords.</span></li>
+      <li><span><b>Two guitars, two serpents.</b> In the closing solos the guitars trade phrases from speaker to speaker. The gold serpent on the left surges and lights up with the left guitar, the blue one on the right with the right.</span></li>
       <li><span><b>Plucked ice.</b> In <em>Disillusion</em> each crystal belongs to a group that lights when its note is picked.</span></li>
     </ul>
     <section aria-labelledby="chapters"><h2 id="chapters">Chapters</h2>
@@ -162,6 +170,6 @@
     </section>
     <p class="companion"><a href="../siberian-khatru/">More Yes: watch Siberian Khatru</a> · <a href="../wonderous-stories/">Wonderous Stories</a> · <a href="../south-side-of-the-sky/">South Side of the Sky</a></p>
   </main>
-  <script type="module" src="film/main.js?v=978c1b4a"></script>
+  <script type="module" src="film/main.js?v=b34019a7"></script>
 </body>
 </html>

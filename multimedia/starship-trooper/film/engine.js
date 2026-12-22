@@ -44,10 +44,10 @@ export const ground = (U, x, z) => { const h = Hs(x / 64, z / 64) * .86 + Hs(x /
 
 export function makeUniforms() {
   const f = v => ({ value: v }), U = {};
-  for (const [k, v] of Object.entries({ uT: 0, uBeat: 0, uKick: 0, uHat: 0, uLow: 0, uMid: 0, uHigh: 0, uPan: 0, uPulse: 0, uChordHit: 0, uQ: 1, uStars: 0, uAurora: 0, uCirrus: 0, uPlR: 0, uWater: .55, uValley: 12, uAmp: 13, uSnow: .7, uFog: .012, uRip: 1, uFrozen: 0, uBase: 0, uStorm: 0, uPR: 0, uNeb: 0, uDetail: 1, uZoom: 0, uFold: 12, uHueA: 0, uSplit: 0, uS: 1.1, uWarp: 0, uCore: 0, uBurst: 0 })) U[k] = f(v);
+  for (const [k, v] of Object.entries({ uT: 0, uBeat: 0, uKick: 0, uHat: 0, uLow: 0, uMid: 0, uHigh: 0, uPan: 0, uPulse: 0, uChordHit: 0, uQ: 1, uStars: 0, uAurora: 0, uCirrus: 0, uPlR: 0, uWater: .55, uValley: 12, uAmp: 13, uSnow: .7, uFog: .012, uRip: 1, uFrozen: 0, uBase: 0, uStorm: 0, uPR: 0, uNeb: 0, uDetail: 1, uZoom: 0, uFold: 12, uHueA: 0, uSplit: 0, uS: 1.1, uWarp: 0, uCore: 0, uBurst: 0, uCutB: -1e7, uCutS: 1e7, uForest: 0, uMist: 0, uRefOn: 0 })) U[k] = f(v);
   for (const k of ['uChord', 'uSunC', 'uZen', 'uHor', 'uRock', 'uGrass', 'uRipC', 'uWatC', 'uHeroC', 'uAir', 'uSea', 'uLand', 'uNebA', 'uNebB']) U[k] = f(C(1, 1, 1));
-  for (const k of ['uCamPos', 'uSun', 'uPlDir', 'uHero', 'uPC']) U[k] = f(V());
-  U.uCamMat = f(new THREE.Matrix3()); U.uTan = f(new THREE.Vector2(1, 1)); U.uNF = f(new THREE.Vector2(.05, 600));
+  for (const k of ['uCamPos', 'uSun', 'uPlDir', 'uHero', 'uPC', 'uMC', 'uMF']) U[k] = f(V());
+  U.uCamMat = f(new THREE.Matrix3()); U.uTan = f(new THREE.Vector2(1, 1)); U.uNF = f(new THREE.Vector2(.05, 600)); U.uRef = f(null); U.uRefM = f(new THREE.Matrix4());
   U.uNoise = f(noiseTex()); U.uHeight = f(heightTex()); U.uVol = f(volTex(mobile ? 40 : 56));
   return U;
 }

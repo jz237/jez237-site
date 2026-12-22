@@ -27,7 +27,7 @@ function govern(dt) { // hold a smooth frame rate by trading resolution first, t
   else if (fast >= 6 && scale < cap - .02) { fast = 0; scale = Math.min(cap, scale * 1.07); quality = Math.min(1, quality + .05); resize(); }
 }
 const ui = { bar: $('#bar'), fill: $('#fill'), time: $('#time'), play: $('#play'), big: $('#begin'), cover: $('#cover'), wait: $('#wait'), chap: $('#chap'), title: $('#title') };
-const CARDS = [[4.6, 12.6, 'Halcyon', 'a flight for Starship Trooper'], [25.8, 31, 'I', 'Life Seeker'], [200.5, 206.5, 'II', 'Disillusion'], [339.6, 346, 'III', 'Würm'], [559, 567.6, 'Halcyon', 'Music by Yes · The Yes Album, 1971']];
+const CARDS = [[4.6, 12.6, 'Halcyon', 'a flight for Starship Trooper'], [25.8, 31, 'I', 'Life Seeker'], [200.5, 206.5, 'II', 'Disillusion'], [339.6, 346, 'III', 'Würm'], [559.6, 567.2, 'Halcyon', 'Music by Yes · The Yes Album, 1971']];
 let card = -1, chap = -1;
 function hud() {
   ui.fill.style.transform = `scaleX(${t / DURATION})`; ui.time.textContent = `${fmt(t)} / 9:29`; ui.bar.setAttribute('aria-valuenow', Math.round(t)); ui.bar.setAttribute('aria-valuetext', fmt(t));

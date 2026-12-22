@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { COMMON, SKY } from './glsl.js';
 
-const { sin, cos } = Math;
+const { sin, cos, PI: PI_ } = Math;
 
 const V3 = THREE.Vector3;
 const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -29,35 +29,6 @@ function merge(list) {
   o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); o.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
   return o;
-}
-
-// ---------------------------------------------------------------- the starship the bird becomes
-export function makeShip(U) {
-  const own = { uGlow: { value: 1 }, uThrust: { value: 1 } };
-  const pr = [[0, -1.5], [.10, -1.48], [.16, -1.2], [.20, -.6], [.215, 0], [.19, .6], [.13, 1.2], [.065, 1.8], [.02, 2.35], [0, 2.6]].map(p => new THREE.Vector2(...p));
-  const hull = new THREE.LatheGeometry(new THREE.SplineCurve(pr).getPoints(48).map(p => new THREE.Vector2(Math.max(0, p.x), p.y)), 10); hull.rotateX(Math.PI / 2); hull.scale(1, .72, 1);
-  const blade = (pts, th) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); s.bezierCurveTo(...pts[1]); s.bezierCurveTo(...pts[2]); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 2, curveSegments: 24 }); g.translate(0, 0, -th / 2); return g; };
-  const wing = (sd, up, sc, z) => { const g = blade([[.1, .75], [1.1, .55, 1.9, -.4, 2.5, -1.75], [1.6, -.95, .8, -.8, .1, -.75]], .045); g.rotateX(Math.PI / 2); g.scale(sc, 1, sc); g.rotateZ(up); if (sd < 0) g.scale(-1, 1, 1); g.translate(0, 0, z); if (sd < 0) { const p = g.index ? g.toNonIndexed() : g; const a = p.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const x = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = x; } p.computeVertexNormals(); return p; } g.computeVertexNormals(); return g; };
-  const ring = new THREE.TorusGeometry(.52, .045, 10, 64); ring.translate(0, 0, -1.28); const ring2 = new THREE.TorusGeometry(.40, .018, 8, 64); ring2.translate(0, 0, -1.42);
-  const parts = [[hull, 0], [wing(1, .22, 1, 0), 1], [wing(-1, .22, 1, 0), 1], [wing(1, -.32, .55, -.65), 1], [wing(-1, -.32, .55, -.65), 1], [ring, 2], [ring2, 3]];
-  for (let i = 0; i < 4; i++) { const b = new THREE.BoxGeometry(.4, .03, .16); b.translate(.33, 0, -1.28); b.rotateZ(i * Math.PI / 2 + Math.PI / 4); parts.push([b, 0]); }
-  const vs = COMMON + `attribute float aPart;varying vec3 vN,vW,vL;varying float vPt;void main(){vL=position;vPt=aPart;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const hullM = mat(U, vs, ENV + `uniform float uGlow;varying vec3 vN,vW,vL;varying float vPt;
-  void main(){vec3 V=normalize(uCamPos-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=sat(dot(N,V)),fr=.12+.88*pow(1.-nv,5.);
-    vec2 q=vPt<.5?vec2(atan(vL.x,vL.y)*3.2,vL.z*5.):vL.xz*4.6;vec2 c1=floor(q),f=abs(fract(q)-.5);float ln=smoothstep(.465,.49,max(f.x,f.y));float h=h21(c1+vPt*9.);
-    vec3 base=mix(vec3(.03,.13,.42),vec3(.10,.34,.72),step(.6,h)*.6);base=mix(base,vec3(.95,.38,.10),vPt<.5?smoothstep(-.02,-.06,vL.y)*.85:smoothstep(.10,.02,abs(vL.z+.52*vL.x*.72-.30+.10*vL.x*vL.x))*.9);
-    vec3 c=base*(uSunC*sat(dot(N,uSun))*1.1+uZen*.6+uHor*.3*(.5-.5*N.y)+uChord*.25*sat(dot(N,normalize(vec3(-.3,.5,.8)))));
-    vec3 r=reflect(-V,N);c+=env(r)*mix(base,vec3(1.),fr)*(.35+fr)*(.7+.5*h);c*=1.-.75*ln;
-    c+=uSunC*pow(sat(dot(r,uSun)),70.)*2.;
-    float led=0.;if(vPt>.5&&vPt<1.5){float e=abs(fract(vL.x*.5-uBeat*.5)-.5);led=smoothstep(.012,.0,abs(vL.z+.52*vL.x*.72-.30+.10*vL.x*vL.x))*(.35+1.8*smoothstep(.12,0.,e));}
-    if(vPt<.5)led=step(.88,h)*step(abs(f.y),.10)*step(f.x,.3)*step(.0,vL.y)*1.2;
-    c+=mix(uChord,vec3(.5,.85,1.),.6)*led*2.2*uGlow;if(vPt>1.5)c+=mix(vec3(.35,.7,1.),uChord,.35)*(vPt>2.5?3.4:.5)*uGlow*(.6+.9*uKick);
-    gl_FragColor=vec4(c,1.);}`, own, { side: THREE.DoubleSide });
-  const m = new THREE.Mesh(merge(parts), hullM); m.frustumCulled = false;
-  const pg = new THREE.CylinderGeometry(.40, .02, 1, 24, 24, true); pg.rotateX(Math.PI / 2); pg.translate(0, 0, -.5);
-  const plume = new THREE.Mesh(pg, mat(U, COMMON + `uniform float uThrust;varying float vZ;varying vec3 vN,vW;void main(){vZ=-position.z;vec3 p=position;p.z=p.z*(3.2+3.*uKick)*uThrust-1.42;vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
-    COMMON + `uniform float uThrust;varying float vZ;varying vec3 vN,vW;void main(){float nv=abs(dot(normalize(vN),normalize(uCamPos-vW)));float d=.6+.4*sin(vZ*42.-uT*50.);float zz=sat(1.-vZ);float a=pow(nv,1.6)*pow(zz,1.7);gl_FragColor=vec4((mix(vec3(.25,.6,1.),uChord,.35)*a*(1.2+1.2*uKick)*(.7+.3*d)+vec3(1.)*pow(nv,6.)*pow(zz,5.)*1.6)*uThrust,1.);}`, own, { ...ADD, side: THREE.DoubleSide }));
-  plume.frustumCulled = false; const o = new THREE.Group(); o.add(m, plume); o.userData = own; return o;
 }
 
 // ---------------------------------------------------------------- light trails drawn from the flight path
@@ -163,17 +134,49 @@ export function makeCrystals(U, n, place, plucks, clear) {
   m.frustumCulled = false; m.renderOrder = clear ? 3 : 0; m.userData = own; return m;
 }
 
-// ---------------------------------------------------------------- the seeker: a small cloak and a lantern
-export function makeSeeker(U) {
-  const pr = [[.30, 0], [.27, .18], [.20, .55], [.15, .85], [.165, .95], [.12, 1.08], [.13, 1.18], [.10, 1.30], [.02, 1.38], [0, 1.385]].map(p => new THREE.Vector2(...p));
-  const cl = new THREE.LatheGeometry(new THREE.SplineCurve(pr).getPoints(40).map(p => new THREE.Vector2(Math.max(0, p.x), p.y)), 40);
-  const arm = new THREE.CylinderGeometry(.03, .05, .42, 8); arm.rotateZ(-1.15); arm.translate(.30, .92, .05);
-  const pole = new THREE.CylinderGeometry(.008, .008, .3, 6); pole.translate(.5, .87, .05);
-  const own = { uStep: { value: 0 } };
-  const m = new THREE.Mesh(merge([[cl, 0], [arm, 0], [pole, 1]]), mat(U, COMMON + `attribute float aPart;uniform float uStep;varying vec3 vN,vW,vL;void main(){vec3 p=position;float lo=1.-sat(p.y);if(aPart<.5&&p.x<.32){float a=atan(p.x,p.z);p.xz*=1.+lo*(.16*sin(a*7.+1.)+.09*sin(a*13.));p.z-=lo*lo*(.22+.10*sin(uT*2.3+p.y*4.));p.x+=lo*.06*sin(uStep);}p.y+=.03*abs(sin(uStep));vL=p;vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
-  ENV + `varying vec3 vN,vW,vL;void main(){vec3 V=normalize(uCamPos-vW),N=normalize(vN);vec3 b=mix(vec3(.10,.05,.05),vec3(.30,.07,.05),n2(vL.xy*vec2(9.,4.)+vL.z*6.));vec3 c=b*(uZen*1.2+uHor*.5+uSunC*.4*sat(dot(N,uSun)));vec3 l=vec3(.5,.70,.05)-vL;c+=b*vec3(1.,.5,.18)*(sat(dot(N,normalize(l)))+.15)*2.2/(.25+dot(l,l)*1.4);c+=(uHor+vec3(.1,.5,.4)*uAurora)*pow(1.-sat(dot(N,V)),3.)*.5;gl_FragColor=vec4(c,1.);}`, own));
-  const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), mat(U, `varying vec2 vUv;void main(){vUv=uv*2.-1.;vec4 v=modelViewMatrix*vec4(0.,0.,0.,1.);v.xy+=position.xy;gl_Position=projectionMatrix*v;}`, `varying vec2 vUv;uniform float uT;void main(){float r=length(vUv);float f=.9+.1*sin(uT*7.)*sin(uT*3.1);gl_FragColor=vec4(vec3(1.,.52,.18)*f*(exp(-r*r*900.)*14.+exp(-r*9.)*.9*smoothstep(1.,.5,r)),1.);}`, {}, ADD));
-  gl.position.set(.5, .70, .05); m.frustumCulled = gl.frustumCulled = false; const o = new THREE.Group(); o.add(m, gl); o.userData = own; return o;
+// ---------------------------------------------------------------- the seeker: wool, wind, a steady walk and a lantern
+export function makeSeeker(U, lantern) {
+  const P = [], N = [], M = [], T = [], put = (g, m) => { g = g.index ? g.toNonIndexed() : g; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); const uv = g.attributes.uv; for (let i = 0; i < g.attributes.position.count; i++) { M.push(m); T.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0); } };
+  const lathe = (pr, n, k = 44) => { const g = new THREE.LatheGeometry(new THREE.SplineCurve(pr.map(p => new THREE.Vector2(...p))).getPoints(k).map(p => new THREE.Vector2(Math.max(.0005, p.x), p.y)), n); return g; };
+  put(lathe([[.335, .10], [.318, .22], [.27, .48], [.215, .78], [.180, .98], [.158, 1.10], [.105, 1.19], [.075, 1.215]], 96, 60), 0);            // cloak
+  put(lathe([[.262, .86], [.250, .92], [.215, 1.02], [.165, 1.12], [.105, 1.195], [.070, 1.21]], 72, 26), 1);                                      // shoulder cape
+  const hood = new THREE.SphereGeometry(.142, 48, 36, PI_ * .5 + .74, PI_ * 2 - 1.48, 0, PI_ * .86); { const a = hood.attributes.position; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); y *= 1.16; z *= 1.10; if (y > .05) z -= (y - .05) * .55; const b = Math.max(0, -z - .06); y -= b * .55; if (z > .05) z += .035; a.setXYZ(i, x * .94, y + 1.325, z); } hood.computeVertexNormals(); } put(hood, 2);
+  const face = new THREE.SphereGeometry(.098, 24, 18); face.scale(.86, 1.12, .92); face.translate(0, 1.305, .008); put(face, 3);
+  for (const s of [-1, 1]) { const b = new THREE.CapsuleGeometry(.050, .10, 6, 14); b.rotateX(PI_ / 2); b.scale(.95, .85, 1); b.translate(s * .085, .046, .035); put(b, s < 0 ? 4 : 5); const l = new THREE.CylinderGeometry(.052, .056, .20, 14); l.translate(s * .085, .145, -.012); put(l, s < 0 ? 4 : 5); }
+  const sl = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[.115, 1.06, .02], [.215, .955, .05], [.285, .90, .14], [.325, .915, .225]].map(p => new V3(...p))), 24, .058, 18); { const a = sl.attributes.position; for (let i = 0; i < a.count; i++) { const k = Math.floor(i / 19) / 24; if (k > .7) { const y = a.getY(i); a.setY(i, y - (k - .7) * .20 * (y < .92 ? 1 : 0)); } } sl.computeVertexNormals(); } put(sl, 6);
+  const hand = new THREE.SphereGeometry(.034, 16, 12); hand.scale(.85, .95, 1.2); hand.translate(.332, .925, .255); put(hand, 7);
+  const rib = new THREE.PlaneGeometry(1, 1, 30, 3); rib.translate(.5, 0, 0); put(rib, 8);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(M, 1)); g.setAttribute('aUV', new THREE.Float32BufferAttribute(T, 2));
+  const own = { uStep: { value: 0 }, uGo: { value: 1 }, uLan: { value: new V3() }, uLit: { value: 1 } };
+  const m = new THREE.Mesh(g, mat(U, COMMON + /* glsl */`attribute float aM;attribute vec2 aUV;uniform float uStep,uGo;varying vec3 vN,vW,vL;varying float vM;varying vec2 vU;
+    float sw(vec3 p){return n2(vec2(p.y*2.3+uT*.9,atan(p.x,p.z)*1.4+uT*.5))-.5;}
+    vec3 cloth(vec3 p){float lo=sat((1.08-p.y)/1.0);float a=atan(p.x,p.z);
+      float f=sin(a*9.+1.3+.8*sin(p.y*3.))*.55+sin(a*17.+p.y*2.)*.25+sin(a*5.-.7)*.4;p.xz*=1.+lo*lo*.115*f;
+      p.z-=lo*lo*(.13*uGo+.05)+lo*.055*sw(p)*2.;p.x+=lo*lo*.05*sin(uT*1.3+p.y*3.);
+      float st=sin(uStep);p.z+=uGo*lo*lo*.10*st*sign(p.x)*smoothstep(0.,.12,abs(p.x))*smoothstep(-.05,.2,p.z);p.y+=lo*lo*.012*f;return p;}
+    void main(){vM=aM;vU=aUV;vec3 p=position,n=normal;float bob=.022*uGo*abs(cos(uStep));
+      if(aM<1.5){vec3 q=cloth(p);float e=.012;vec3 t=normalize(cross(vec3(0.,1.,0.),vec3(n.x,0.,n.z)+1e-4)),b=vec3(0.,1.,0.);vec3 pa=p+t*e,pb=p+b*e-vec3(n.x,0.,n.z)*0.;n=normalize(cross(cloth(pb)-q,cloth(pa)-q));if(dot(n,normal)<0.)n=-n;p=q;if(aM>.5)p.xz*=1.02;p.y+=bob;}
+      else if(aM>3.5&&aM<5.5){float ph=uStep+(aM<4.5?0.:PI);float s=sin(ph);p.z+=uGo*.155*s;float li=max(0.,cos(ph));p.y+=uGo*.062*li;p.yz=mix(p.yz,rot(-.55*li*uGo)*(p.yz-vec2(.05,.155*s))+vec2(.05,.155*s),step(.01,li));}
+      else if(aM>7.5){float x=aUV.x;float w=aUV.y-.5;p=vec3(-.055+.05*sin(x*5.+uT*2.1)*x,1.165-.10*x*x+.055*sin(x*8.-uT*5.)*x,-.085-x*.44);p+=vec3(.012,1.,.1)*w*.066*(1.-.25*x)+vec3(.035*sin(x*11.-uT*6.+w*2.)*x,0.,0.);n=normalize(vec3(1.,.15*cos(x*8.-uT*5.),.35*cos(x*11.-uT*6.)));p.y+=bob;}
+      else p.y+=bob;
+      vL=p;mat3 M=mat3(modelMatrix);vN=M*n/length(M[0]);vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    ENV + /* glsl */`uniform vec3 uLan;uniform float uLit;varying vec3 vN,vW,vL;varying float vM;varying vec2 vU;void main(){vec3 V=normalize(uCamPos-vW),N=normalize(vN);bool bk=dot(N,V)<0.;if(bk)N=-N;float nv=sat(dot(N,V));
+      vec2 q=vM<1.5?vec2(atan(vL.x,vL.z)*26.,vL.y*92.):vL.xy*90.+vL.z*40.;float wv=.5+.5*sin(q.x*3.)*sin(q.y*1.7);float det=smoothstep(1.2,.2,fwidth(q.y));float nap=n2(q*.33)*.6+n2(q*.09+7.)*.4;
+      vec3 al=vM<2.5||vM>5.5&&vM<6.5?mix(vec3(.105,.030,.022),vec3(.235,.066,.040),nap):vM<3.5?vec3(.006):vM<5.5?vec3(.040,.026,.018):vM<7.5?vec3(.055,.036,.026):mix(vec3(.022,.07,.22),vec3(.04,.13,.36),nap);
+      if(vM<.5){float hem=smoothstep(.20,.13,vL.y);al=mix(al,vec3(.42,.44,.48),hem*smoothstep(.35,.65,nap)*.6);}if(vM>.5&&vM<1.5)al*=smoothstep(.862,.885,vL.y)*.35+.72;al*=1.-.25*det*wv;if(bk)al*=.35;
+      float ao=vM<.5?mix(1.,.45,smoothstep(.80,.96,vL.y)*smoothstep(1.03,.95,vL.y)):1.;
+      vec3 c=al*(uSunC*sat(dot(N,uSun)*.85+.15)+mix(uHor*.4,uZen*1.6+uHor*.4,N.y*.5+.5)*ao*1.3+vec3(.05,.42,.30)*uAurora*.20*sat(N.y*.6+.4));
+      vec3 l=uLan-vW;float d=length(l);c+=al*vec3(1.,.50,.17)*uLit*(sat(dot(N,l/d))*.95+.10)*.42/(d*d+.035);
+      c+=(uHor*1.2+vec3(.06,.34,.28)*uAurora+uSunC*.25*sat(dot(-V,uSun)))*pow(1.-nv,3.5)*(vM>2.5&&vM<3.5?0.:.28);gl_FragColor=vec4(c,1.);}`, own, { side: THREE.DoubleSide }));
+  m.frustumCulled = false; const o = new THREE.Group(); o.add(m, lantern); lantern.scale.setScalar(1.55); lantern.position.set(.334, .70, .262); o.userData = own; return o;
+}
+
+// ---------------------------------------------------------------- the trail left behind: one print for each step on the snow-dusted ice
+export function makePrints(U, list) {
+  const b = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(list.flat()), 4)); g.setAttribute('aY', new THREE.InstancedBufferAttribute(new Float32Array(list.map(p => p[4])), 1)); g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(list.map(p => p.slice(0, 4)).flat()), 4)); g.instanceCount = list.length;
+  const m = new THREE.Mesh(g, mat(U, COMMON + `attribute vec4 aP;attribute float aY;varying vec2 vQ;varying float vA;varying vec3 vW;void main(){vQ=position.xy*2.;vA=uT-aP.w;float c=cos(aY),s=sin(aY);vec2 q=position.xy*vec2(.125,.24);vec3 w=aP.xyz+vec3(q.x*c+q.y*s,0.,-q.x*s+q.y*c);vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    COMMON + `varying vec2 vQ;varying float vA;varying vec3 vW;void main(){if(vA<0.)discard;vec2 q=vQ;float sole=length((q-vec2(0.,.30))/vec2(.62,.62)),heel=length((q-vec2(0.,-.55))/vec2(.50,.38));float d=min(sole,heel)+(n2(vW.xz*60.)-.5)*.22;float in_=smoothstep(1.,.82,d),rim=smoothstep(1.45,1.05,d)*(1.-in_);float tr=.5+.5*sin(q.y*26.);vec3 c=mix(vec3(.50,.62,.74)*.30,vec3(.030,.055,.085)*(.8+.4*tr),in_)+vec3(1.,.45,.14)*exp(-vA*.7)*.10;gl_FragColor=vec4(c,sat(in_*.80+rim*.55)*smoothstep(0.,.25,vA));}`, {}, { transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  m.frustumCulled = false; m.renderOrder = 1; return m;
 }
 
 // ---------------------------------------------------------------- the glacier: columns lifted by something passing underneath
@@ -214,12 +217,12 @@ export function makeWyrm(U, rings, plates) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(E, 1));
   const I = new Float32Array(rings * plates * 3); let k = 0; const r = rng(3); for (let i = 0; i < rings; i++) for (let j = 0; j < plates; j++) { I[k++] = i; I[k++] = (j + (i & 1) * .5) / plates; I[k++] = r(); }
   g.setAttribute('aI', new THREE.InstancedBufferAttribute(I, 3)); g.instanceCount = rings * plates;
-  const own = { uMode: { value: 0 }, uHead: { value: 0 }, uRad: { value: 1.1 }, uGap: { value: .17 }, uOpen: { value: .2 }, uN: { value: rings }, uPlN: { value: plates }, uTone: { value: new THREE.Color(.5, .55, .65) }, uCol: { value: new THREE.Color(1, .5, .1) }, uColMix: { value: 0 }, uPh: { value: 0 } };
-  const m = new THREE.Mesh(g, mat(U, COMMON + /* glsl */`attribute float aE;attribute vec3 aI;uniform int uMode;uniform float uHead,uRad,uGap,uOpen,uN,uPlN,uPh;varying vec3 vN,vW;varying vec4 vI;varying float vE;varying vec2 vQ;
+  const own = { uMode: { value: 0 }, uHead: { value: 0 }, uRad: { value: 1.1 }, uGap: { value: .17 }, uOpen: { value: .2 }, uN: { value: rings }, uPlN: { value: plates }, uTone: { value: new THREE.Color(.5, .55, .65) }, uCol: { value: new THREE.Color(1, .5, .1) }, uColMix: { value: 0 }, uPh: { value: 0 }, uSolo: { value: 0 } };
+  const m = new THREE.Mesh(g, mat(U, COMMON + /* glsl */`attribute float aE;attribute vec3 aI;uniform int uMode;uniform float uHead,uRad,uGap,uOpen,uN,uPlN,uPh,uSolo;varying vec3 vN,vW;varying vec4 vI;varying float vE;varying vec2 vQ;
   vec3 C(float a){
     if(uMode==0)return vec3(17.*sin(a*.11)+3.2*sin(a*.29),8.*sin(a*.17+1.)+1.3*cos(a*.37),17.*cos(a*.11)+3.2*cos(a*.23));
     if(uMode==1)return vec3(9.*sin(a*.043)+3.*sin(a*.097),6.*cos(a*.051)+2.*sin(a*.117),a);
-    float R=3.4+1.5*sin(a*.09+uT*.2);float w=a*.16+uPh-uT*.25;return vec3(cos(w)*R*1.35,sin(w)*R,a);
+    float R=3.5+1.3*sin(a*.11+uT*.2+uPh);float w=(a-uHead)*.050*(uPh>1.6?-1.:1.)+.20*sin(a*.21-uT*.9)+uPh;return vec3(cos(w)*R*1.35,sin(w)*R,a);
   }
   void main(){
     float i=aI.x,a,u=i/uN,rad=uRad;
@@ -229,14 +232,14 @@ export function makeWyrm(U, rings, plates) {
     float an=aI.y*TAU;vec3 od=s*cos(an)+n*sin(an),td=-s*sin(an)+n*cos(an);
     float prof=1.;if(uMode!=1){prof=smoothstep(0.,.045,u)*(.72+.28*smoothstep(.0,.02,u))*pow(1.-u,.55)*(1.+.35*exp(-pow((u-.045)*38.,2.)));prof*=1.+.07*sin(i*.35-uBeat*PI);}
     float pul=exp(-pow(fract(u*2.2-uBeat*.25+.5)-.5,2.)*90.);
-    float op=uOpen+.38*uKick*step(.55,aI.z)+.5*pul;
+    float sol=uSolo*exp(-u*7.);float op=uOpen+.38*uKick*step(.55,aI.z)+.5*pul+sol*(.55+.35*sin(i*.7-uT*26.));prof*=1.+.16*sol*sin(i*.55-uT*22.);
     float dorsal=pow(max(0.,sin(an)),14.);if(uMode==1)dorsal=0.;
     vec3 q=position;float w=TAU*rad*prof/uPlN*.92;float l=uGap*length(C(a+.5)-C(a-.5))*1.9*(uMode==1?1.:mix(.6,1.,prof));
     float tl=(uMode==1)?-1.:1.;
     vec3 fw=normalize(-t*cos(op)+od*sin(op)*tl),up=normalize(od*cos(op)*tl+t*sin(op));
     vec3 p=c+od*rad*prof+td*q.x*w+fw*(q.y+.6)*l*(1.+dorsal*1.8)*.62+up*q.z*w*1.1+od*dorsal*(q.y+1.)*rad*.42*prof;
     vE=aE;vQ=position.xy;vI=vec4(u,pul,aI.z,rp);vW=p;vN=vec3(0.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  ENV + /* glsl */`uniform vec3 uTone,uCol;uniform float uColMix;uniform int uMode;varying vec3 vN,vW;varying vec4 vI;varying float vE;varying vec2 vQ;
+  ENV + /* glsl */`uniform vec3 uTone,uCol;uniform float uColMix,uSolo;uniform int uMode;varying vec3 vN,vW;varying vec4 vI;varying float vE;varying vec2 vQ;
   void main(){vec3 N=normalize(cross(dFdx(vW),dFdy(vW)));vec3 V=normalize(uCamPos-vW);if(dot(N,V)<0.)N=-N;float nv=sat(dot(N,V)),fr=.10+.90*pow(1.-nv,5.);
     vec3 ch=mix(uChord,uCol,uColMix);vec3 R=reflect(-V,N);
     vec3 base=uTone*(.5+.7*vI.z);vec3 iri=.5+.5*cos(TAU*(nv*.9+vI.x*3.+vec3(0.,.33,.67)));base=mix(base,iri*.8,.30);
@@ -245,6 +248,7 @@ export function makeWyrm(U, rings, plates) {
     float run=vI.y;c+=ch*seam*(.28+2.4*run+.9*uKick*step(.6,vI.z));c+=mix(ch,vec3(1.),.35)*run*run*.55*vE;
     if(uMode==1){float ba=exp(-pow(mod(vI.w-uBeat*8.,32.)-8.,2.)*.12);c+=ch*(seam*2.6+.25)*ba*2.4;c+=ch*seam*.35+uTone*ch*.35*(.4+uMid)/(1.+.02*pow(length(uCamPos-vW),2.));vec3 al=mix(vec3(1.,.5,.14),vec3(.18,.45,1.),sat(ch.r*1.25-.15));c+=al*step(.955,vI.z)*(.15+1.5*uKick)*(.25+vE)*smoothstep(2.,9.,length(uCamPos-vW));}
     float d=length(uCamPos-vW);if(uMode==1)c=mix(ch*.05,c,exp(-pow(d*.022,1.5)));
+    if(uSolo>0.){float w_=exp(-vI.x*9.);c+=ch*seam*uSolo*w_*(3.2+2.*sin(vI.x*160.-uT*24.));c+=ch*uSolo*w_*.35;}
     if(uMode!=1&&vI.x<.03)c+=mix(ch,vec3(1.,.9,.7),.4)*smoothstep(.03,0.,vI.x)*2.2;
     gl_FragColor=vec4(c,1.);}`, own, { side: THREE.DoubleSide }));
   m.frustumCulled = false; m.userData = own; return m;
