@@ -7,7 +7,13 @@ class V8Sound extends AudioWorkletProcessor {
     this.state = { rpm: 750, throttle: 0, pan: 0, depth: 0, volume: 0, build: 'injection' };
     this.port.onmessage = ({ data }) => {
       if (data.start) {
-        this.start = 0;
+        this.start = data.cranking ? 2 : 0;
+        if (data.cranking) {
+          this.rpm = 0;
+          this.bass.fill(0);
+          this.snap.fill(0);
+          for (const m of this.modes) m.x = m.y = 0;
+        }
         this.phase = 0;
         this.event = -1;
       }
@@ -71,7 +77,10 @@ class V8Sound extends AudioWorkletProcessor {
         continue;
       }
       this.start += dt;
-      const starter = Math.min(1, Math.max(0, (0.73 - t) / 0.15));
+      const cranking = s.mode === 'starting';
+      const starter = cranking
+        ? s.pinion * Math.min(1, this.rpm / 90)
+        : Math.min(1, Math.max(0, (0.73 - t) / 0.15));
       const target =
         t < 0.53 ? 172 + 31 * Math.sin(62 * t) : s.rpm + 290 * Math.max(0, 1 - (t - 0.53) * 2);
       this.rpm += (target - this.rpm) * dt * 45;
@@ -83,7 +92,7 @@ class V8Sound extends AudioWorkletProcessor {
           k = n & 1;
         const kick = 0.91 + this.random() * 0.066 + (n % 3) * 0.05;
         this.tick = 0.11;
-        if (t > 0.51) {
+        if (t > 0.51 && (s.ignition ?? 1) > 0) {
           this.bass[k] += kick * (coast ? 0.24 : 0.57 + 0.42 * this.load);
           this.snap[k] += (0.46 + this.load * 0.95) * kick;
           if (coast && this.random() > 0.77) {
@@ -106,11 +115,13 @@ class V8Sound extends AudioWorkletProcessor {
           ? 0.05 * this.load * Math.sin(2 * Math.PI * this.whine) +
             (s.build === 'turbo' ? air * 0.32 : 0)
           : 0;
+      const solenoid = cranking ? noise * 0.28 * Math.exp(-Math.abs(s.seconds - 0.33) * 46) : 0;
       const center =
         gear +
+        solenoid +
         (air + compressor) * (1 + 0.55 * this.depth) +
         (this.tick + this.burble) * noise +
-        0.05 * Math.sin(crank * 2);
+        0.05 * Math.sin(crank * 2) * Math.min(1, this.rpm / 180);
       this.tick *= this.fast;
       this.burble *= this.decay;
       const spread = (a - b) * this.pan * 0.44;

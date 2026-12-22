@@ -3,30 +3,30 @@ import { cylinderState, ORDER, mod } from './mechanics';
 export const LESSONS = [
   {
     title: 'Power',
-    text: 'Ignition starts the burn near top dead center. Expanding gas pushes the piston down while both valves stay closed.',
-    cue: 'Both valves closed · piston descends',
+    text: 'Ignition starts a burn near top dead center. Expanding gas pushes the piston down. The exhaust valve can begin opening before the bottom of the stroke.',
+    cue: 'Expanding gas · piston descends',
   },
   {
     title: 'Exhaust',
-    text: 'The exhaust valve opens. The rising piston pushes spent gas out through the exhaust port.',
+    text: 'The rising piston pushes spent gas out through the exhaust port. With overlap enabled, the intake starts opening near the end of this stroke.',
     cue: 'Exhaust open · gas leaves',
   },
   {
     title: 'Intake',
-    text: 'The intake valve opens as the piston descends. Fresh fuel–air charge enters the growing space above the piston.',
+    text: 'The descending piston draws fresh charge through the intake valve. With overlap enabled, the exhaust finishes closing early in this stroke.',
     cue: 'Intake open · fresh charge enters',
   },
   {
     title: 'Compression',
-    text: 'Both valves close. The rising piston squeezes the trapped charge into a smaller volume, ready for ignition.',
-    cue: 'Both valves closed · charge compresses',
+    text: 'Once the intake valve closes, the rising piston squeezes the trapped charge. Spark advance lets ignition begin before the piston reaches the top.',
+    cue: 'Piston rises · charge compresses',
   },
 ];
 export const TOUR = [
   {
     title: 'One synchronized machine',
     part: 'Cross-plane crankshaft',
-    text: 'Eight cylinders share one crankshaft. Each cylinder completes its four strokes in 720°; a different cylinder fires every 90°.',
+    text: 'Eight cylinders share one crankshaft. Each cylinder completes its four strokes in 720°. A different cylinder fires every 90°.',
     view: 'assembled',
   },
   {
@@ -56,7 +56,7 @@ export const TOUR = [
   {
     title: 'Valves, springs, and rockers',
     part: 'Rocker arm 1',
-    text: 'A cam lobe lifts a follower and pushrod. The rocker opens the valve; the spring closes it. Use the cycle buttons to compare intake and exhaust.',
+    text: 'A cam lobe lifts a follower and pushrod. The rocker opens the valve and the spring closes it. Use the cycle buttons to compare intake and exhaust.',
     view: 'cutaway',
   },
   {
@@ -69,13 +69,20 @@ export const TOUR = [
 export function lessonAngle(id: number, stroke: number) {
   return mod(ORDER.indexOf(id) * 90 + stroke * 180 + 90);
 }
-export function chargeState(id: number, angle: number) {
-  const s = cylinderState(id, angle);
+export function chargeState(id: number, angle: number, overlap: boolean, advance: number) {
+  const s = cylinderState(id, angle, overlap, advance);
   return {
     ...s,
     crown: s.distance + 0.23,
     height: Math.max(0.015, 2.46 - s.distance - 0.23),
-    flow: s.intake > 0.001 ? 'in' : s.exhaust > 0.001 ? 'out' : 'closed',
-    burn: s.cycle < 65 ? 1 - s.cycle / 65 : 0,
+    flow:
+      s.intake > 0 && s.exhaust > 0
+        ? 'overlap'
+        : s.intake > 0
+          ? 'in'
+          : s.exhaust > 0
+            ? 'out'
+            : 'closed',
+    burn: s.sparkPhase < 65 ? 1 - s.sparkPhase / 65 : 0,
   };
 }

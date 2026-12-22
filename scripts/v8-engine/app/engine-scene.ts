@@ -22,7 +22,13 @@ import {
   REVEAL_MIN,
   REVEAL_MAX,
 } from './inspection-windows';
-import { borePose, moviePose } from './cinema';
+import { fitTrim, heatFinish } from './surface-detail';
+import { buildCell } from './dyno-cell';
+import { testStand, condensate } from './test-stand';
+import { inspectionMaterials } from './inspection-materials';
+import { fitDrive, toothGeometry } from './drive-hardware';
+import { ringTeeth, rootRadius } from '@/lib/starter';
+import { borePose, moviePose, startPose, macroPose } from './cinema';
 import { createCombustion } from './combustion';
 import { createFluids } from './fluids';
 import { batchHardware } from './batching';
@@ -31,8 +37,9 @@ import { createTimingChain, timingPath } from './timing-chain';
 import { createStudio } from './studio';
 import { finishes } from './workshop-finishes';
 import { addPlug, addServiceParts, thread } from './service-parts';
+import { detailInternals, journalGeometry } from './engine-internals';
 import { createInduction } from './induction';
-import { showcase, type Session } from '@/lib/dyno';
+import { showcase, exhaustShot, fired, type Session } from '@/lib/dyno';
 import { OpeningSequence } from '@/lib/opening';
 import {
   cylinderState,
@@ -85,6 +92,7 @@ export function createEngineScene(
   onPick: (p: Part) => void,
   onSection: (x: number) => void,
   onFollowing: (value: boolean) => void = () => {},
+  onTrace: (value: string) => void = () => {},
 ) {
   let following = false,
     followCenter: T.Vector3 | undefined;
@@ -155,10 +163,10 @@ export function createEngineScene(
   controls.maxDistance = 26;
   controls.maxPolarAngle = Math.PI * 0.91;
   const cameraTarget = V(9.4, 4.8, 7.2);
-  const orbitTarget = V(0, 1.25, 0);
+  const orbitTarget = V(0, 1.04, 0);
   let cameraTransition = false;
   camera.position.copy(cameraTarget);
-  controls.target.set(0, 1.25, 0);
+  controls.target.set(0, 1.04, 0);
   controls.addEventListener('start', () => {
     cameraTransition = false;
     following = false;
@@ -226,16 +234,20 @@ export function createEngineScene(
     rubberTexture = surfaceTexture('rubber');
   for (const material of [blockMat, headMat]) {
     material.bumpMap = castTexture;
-    material.bumpScale = 0.008;
+    material.bumpScale = 0.024;
+    material.roughnessMap = finish.maps.grain;
+    material.map = finish.maps.grain;
     material.userData.finish = 'casting';
-    material.roughness = material === blockMat ? 0.54 : 0.42;
+    material.roughness = material === blockMat ? 0.655 : 0.565;
   }
   aluminum.bumpMap = brushedTexture;
   aluminum.bumpScale = 0.0015;
-  aluminum.roughness = 0.34;
+  aluminum.roughness = 0.395;
+  aluminum.roughnessMap = finish.maps.handling;
   steel.bumpMap = brushedTexture;
   steel.bumpScale = 0.001;
-  steel.roughness = 0.24;
+  steel.roughness = 0.31;
+  steel.roughnessMap = finish.maps.handling;
   steel.clearcoat = 0.16;
   steel.clearcoatRoughness = 0.22;
   black.bumpMap = rubberTexture;
@@ -244,7 +256,10 @@ export function createEngineScene(
   black.metalness = 0.05;
   coverMat.bumpMap = finish.maps.paint;
   coverMat.bumpScale = 0.002;
-  coverMat.clearcoat = 0.71;
+  coverMat.clearcoat = 0.79;
+  coverMat.clearcoatRoughnessMap = finish.maps.handling;
+  coverMat.roughnessMap = finish.maps.grain;
+  coverMat.roughness = 0.43;
   coverMat.clearcoatRoughness = 0.2;
   coverMat.userData.finish = 'cover';
   steel.userData.finish = 'steel';
@@ -424,7 +439,12 @@ export function createEngineScene(
   );
   for (let j = 0; j < 5; j++) {
     const z = 2.6 - j * 1.3;
-    axisCylinder(0.19, 0.56, finish.journal, crank, V(0, 0, z), crankInfo);
+    mesh(journalGeometry(0.19, 0.56), finish.journal, crank, V(0, 0, z), crankInfo).rotation.set(
+      Math.PI / 2,
+      0,
+      j * 1.4,
+      'ZXY',
+    );
     const bearing = new T.Group();
     block.add(bearing);
     box(
@@ -442,7 +462,12 @@ export function createEngineScene(
     const z = 1.95 - j * 1.3,
       x = R * Math.sin(phase * RAD),
       y = R * Math.cos(phase * RAD);
-    axisCylinder(0.16, 0.74, finish.journal, crank, V(x, y, z), crankInfo);
+    mesh(journalGeometry(0.16, 0.74), finish.journal, crank, V(x, y, z), crankInfo).rotation.set(
+      Math.PI / 2,
+      0,
+      -phase * RAD,
+      'ZXY',
+    );
     [-0.43, 0.43].forEach((dz) => {
       const web = box(0.34, 1, 0.16, dark, crank, V(), crankInfo);
       link(web, V(-x * 0.82, -y * 0.82, z + dz), V(x, y, z + dz));
@@ -472,7 +497,7 @@ export function createEngineScene(
     });
   });
   axisCylinder(
-    0.78,
+    rootRadius(ringTeeth),
     0.16,
     dark,
     crank,
@@ -480,15 +505,14 @@ export function createEngineScene(
     part('Flywheel', 'Stores rotational energy between power strokes to smooth crankshaft speed.'),
   );
   ring(0.69, 0.035, steel, crank, V(0, 0, -3.13));
-  for (let k = 0; k < 60; k++) {
-    const a = (k * Math.PI) / 30,
-      tooth = box(
-        0.055,
-        0.075,
-        0.18,
+  const flywheelTooth = toothGeometry(ringTeeth, 0.168);
+  for (let k = 0; k < ringTeeth; k++) {
+    const a = (k * Math.PI * 2) / ringTeeth,
+      tooth = mesh(
+        flywheelTooth,
         steel,
         crank,
-        V(0.79 * Math.sin(a), 0.79 * Math.cos(a), -3.03),
+        V(0, 0, -3.03),
         part(
           'Flywheel ring-gear tooth',
           'The starter motor engages this gear to turn the engine during starting.',
@@ -496,19 +520,33 @@ export function createEngineScene(
       );
     tooth.rotation.z = -a;
   }
+  const damper = new T.Group();
+  crank.add(damper);
   axisCylinder(
     0.45,
     0.25,
     black,
-    crank,
+    damper,
     V(0, 0, 3.1),
     part(
       'Crank pulley',
       'Rotates with the crankshaft; the adjacent timing sprocket drives the camshaft at half speed.',
     ),
   );
-  [2.99, 3.1, 3.21].forEach((z) => ring(0.45, 0.024, steel, crank, V(0, 0, z)));
-  axisCylinder(0.17, 0.6, steel, crank, V(0, 0, 2.85), crankInfo);
+  [2.99, 3.1, 3.21].forEach((z) => ring(0.45, 0.024, steel, damper, V(0, 0, z)));
+  axisCylinder(0.171, 0.274, steel, crank, V(0, 0, 2.658), crankInfo);
+  axisCylinder(0.093, 0.367, steel, crank, V(0, 0, 2.964), crankInfo);
+  cyl(0.068, 0.054, dark, crank, V(0, 0, 3.156), crankInfo, 6).rotation.x = Math.PI / 2;
+  axisCylinder(0.031, 0.006, black, crank, V(0, 0, 3.186), crankInfo);
+  box(
+    0.028,
+    0.022,
+    0.163,
+    steel,
+    crank,
+    V(0, 0.091, 3.06),
+    part('Crankshaft key', 'The key locates the drive hub on the crankshaft snout.'),
+  );
   axisCylinder(0.17, 0.6, steel, crank, V(0, 0, -2.85), crankInfo);
   const banks: {
     sign: number;
@@ -592,6 +630,20 @@ export function createEngineScene(
         shape.holes.push(hole);
       }
     }
+    // Leave actual water spaces through the web between adjacent cylinders.
+    // The same void is cut through block, gasket and head so the stencil
+    // section shows the wall thickness, even with two inspection windows.
+    for (let j = 0; j < 3; j++) {
+      const center = 1.3 - j * 1.3 + sign * 0.14;
+      const port = new T.Path();
+      port.absellipse(0, center, 0.325, top > 2.6 ? 0.111 : 0.091, 0, Math.PI * 2, true, 0);
+      shape.holes.push(port);
+      for (const side of [-1, 1]) {
+        const drain = new T.Path();
+        drain.absarc(side * 0.428, center, 0.038, 0, Math.PI * 2, true);
+        shape.holes.push(drain);
+      }
+    }
     const slab = mesh(
       new T.ExtrudeGeometry(shape, {
         depth: height,
@@ -623,6 +675,36 @@ export function createEngineScene(
     valveGroup.add(valve);
     slabWithBores(bank, blockMat, 2.48, 1.27, sign);
     slabWithBores(head, headMat, 2.79, 0.29, sign);
+    // Cast roofs separate the water spaces from the oiled rocker floor.
+    for (let j = 0; j < 3; j++) {
+      const z = 1.3 - j * 1.3 + sign * 0.14;
+      const boss = cyl(
+        0.136,
+        0.062,
+        headMat,
+        head,
+        V(0, 2.781, z),
+        part(
+          'Water-jacket roof',
+          'The cylinder head casting separates the oil return holes from the coolant jacket.',
+        ),
+        32,
+      );
+      boss.scale.x = 2.63;
+      for (const side of [-1, 1])
+        ring(
+          0.049,
+          0.007,
+          dark,
+          head,
+          V(side * 0.428, 2.801, z),
+          true,
+          part(
+            'Oil drain passage',
+            'Oil returns from the rocker area to the crankcase through this drilling.',
+          ),
+        );
+    }
     for (const side of [-1, 1]) {
       for (const y of [1.3, 2.32])
         box(
@@ -668,10 +750,8 @@ export function createEngineScene(
     }
     const covers: T.Object3D[] = [];
     covers.push(
-      box(
-        1.48,
-        0.22,
-        5.18,
+      mesh(
+        new RoundedBoxGeometry(1.48, 0.22, 5.18, 5, 0.085),
         coverMat,
         head,
         V(-sign * 0.16, 3.58, 0),
@@ -704,7 +784,7 @@ export function createEngineScene(
         s = cylinderState(id, 0),
         z = s.z;
       mesh(
-        new T.CylinderGeometry(0.49, 0.49, 1.25, 128, 1, true),
+        new T.CylinderGeometry(0.49, 0.49, 1.25, 96, 1, true),
         finish.liner,
         bank,
         V(0, 1.86, z),
@@ -714,6 +794,23 @@ export function createEngineScene(
           id,
         ),
       );
+      const sleeve = new T.Shape();
+      sleeve.absarc(0, 0, 0.503, 0, 2 * Math.PI, false);
+      const voidPath = new T.Path();
+      voidPath.absarc(0, 0, 0.4905, 0, 2 * Math.PI, true);
+      sleeve.holes.push(voidPath);
+      const shell = mesh(
+        new T.ExtrudeGeometry(sleeve, { depth: 1.25, curveSegments: 42, bevelEnabled: false }),
+        dark,
+        bank,
+        V(0, 2.485, z),
+        part(
+          'Liner wall',
+          'A replaceable steel sleeve separates the honed surface from the block casting.',
+          id,
+        ),
+      );
+      shell.rotation.x = Math.PI / 2;
       const piston = new T.Group();
       pistonGroup.add(piston);
       piston.rotation.z = -s.beta;
@@ -877,11 +974,30 @@ export function createEngineScene(
         const vi = part(
           `${type === 'intake' ? 'Intake' : 'Exhaust'} valve · ${id}`,
           type === 'intake'
-            ? 'Opens during the intake stroke to admit fresh charge. Idealized timing: 360–540° after firing.'
-            : 'Opens during the exhaust stroke to release spent gas. Idealized timing: 180–360° after firing.',
+            ? 'Admits fresh charge. Street timing spans 348° to 584° from compression TDC. Teaching timing spans 360° to 540°.'
+            : 'Releases spent gas. Street timing spans 136° to 372° from compression TDC. Teaching timing spans 180° to 360°.',
           id,
         );
-        cyl(0.17, 0.045, steel, moving, V(0, 2.51, 0), vi);
+        mesh(
+          new T.LatheGeometry(
+            [
+              [0, 2.483],
+              [0.151, 2.483],
+              [0.17, 2.491],
+              [0.17, 2.504],
+              [0.149, 2.522],
+              [0.083, 2.535],
+              [0.05, 2.55],
+              [0.031, 2.603],
+              [0, 2.604],
+            ].map(([x, y]) => new T.Vector2(x, y)),
+            32,
+          ),
+          steel,
+          moving,
+          V(),
+          vi,
+        );
         cyl(0.032, 0.69, steel, moving, V(0, 2.88, 0), vi);
         cyl(0.105, 0.045, brass, moving, V(0, 3.2, 0), vi);
         const pts = [];
@@ -904,19 +1020,6 @@ export function createEngineScene(
         const rocker = new T.Group();
         rocker.position.set(-sign * 0.36, 3.23, valveZ);
         valve.add(rocker);
-        box(
-          0.72,
-          0.075,
-          0.105,
-          brass,
-          rocker,
-          V(),
-          part(
-            `Rocker arm ${id}`,
-            'A pivoting rocker transfers pushrod movement to the valve stem.',
-            id,
-          ),
-        );
         const pushrod = cyl(
           0.023,
           1,
@@ -949,6 +1052,7 @@ export function createEngineScene(
           V(-sign * 0.36, 3.04, valveZ),
           part(`Rocker stud · ${id}`, 'Supports the rocker fulcrum above the cylinder head.', id),
         );
+        for (const movingPart of [follower, spring, pushrod]) movingPart.userData.dynamic = true;
         valves.push({
           id,
           type,
@@ -972,23 +1076,27 @@ export function createEngineScene(
     'Rotates once for every two crankshaft revolutions. Sixteen phased lobes actuate the intake and exhaust valves.',
   );
   axisCylinder(0.105, 5.6, steel, cam, V(), camInfo);
-  valves.forEach(({ id, type, z }) => {
-    const profile = new T.Shape();
-    for (let i = 0; i <= 256; i++) {
-      const phi = (i / 256) * Math.PI * 2,
-        r = camRadius(id, phi, type);
-      if (i === 0) profile.moveTo(r * Math.sin(phi), r * Math.cos(phi));
-      else profile.lineTo(r * Math.sin(phi), r * Math.cos(phi));
-    }
-    profile.closePath();
-    mesh(
-      new T.ExtrudeGeometry(profile, { depth: 0.1, bevelEnabled: false }),
-      dark,
-      cam,
-      V(0, 0, z - 0.05),
-      camInfo,
-    );
-  });
+  const camProfiles = [new T.Group(), new T.Group()];
+  cam.add(...camProfiles);
+  camProfiles.forEach((lobes, mode) =>
+    valves.forEach(({ id, type, z }) => {
+      const profile = new T.Shape();
+      for (let i = 0; i <= 256; i++) {
+        const phi = (i / 256) * Math.PI * 2,
+          r = camRadius(id, phi, type, mode === 0);
+        if (i === 0) profile.moveTo(r * Math.sin(phi), r * Math.cos(phi));
+        else profile.lineTo(r * Math.sin(phi), r * Math.cos(phi));
+      }
+      profile.closePath();
+      mesh(
+        new T.ExtrudeGeometry(profile, { depth: 0.1, bevelEnabled: false }),
+        dark,
+        lobes,
+        V(0, 0, z - 0.05),
+        camInfo,
+      );
+    }),
+  );
   function sprocket(radius: number, teeth: number, parent: T.Group, y: number) {
     const g = new T.Group();
     g.position.set(0, y, 2.88);
@@ -996,7 +1104,7 @@ export function createEngineScene(
     axisCylinder(
       radius - 0.035,
       0.11,
-      dark,
+      aluminum,
       g,
       V(),
       part(
@@ -1090,6 +1198,19 @@ export function createEngineScene(
   ) {
     const geometry = new T.TubeGeometry(new T.CatmullRomCurve3(points), 40, radius, 20, false);
     if (info.name.startsWith('Exhaust header')) {
+      const uv = geometry.attributes.uv;
+      const seed = info.cylinder! * 2.39;
+      for (let i = 0; i < uv.count; i++) {
+        const t = uv.getX(i);
+        uv.setX(
+          i,
+          t +
+            Math.sin(Math.PI * t) *
+              (0.112 * Math.sin(seed) +
+                0.035 * Math.sin(8 * t + seed) +
+                0.014 * Math.cos(uv.getY(i) * Math.PI * 2)),
+        );
+      }
       const header = mesh(geometry, finish.header, parent, V(), info);
       headerList.push({
         id: info.cylinder!,
@@ -1108,6 +1229,7 @@ export function createEngineScene(
     banks,
     block,
     crank,
+    damper,
     pan,
     lower,
     upper,
@@ -1250,13 +1372,22 @@ export function createEngineScene(
       );
     }
     for (const z of [-2.25, 2.25])
-      for (const x of [-0.48, 0.48]) {
+      for (const side of [-1, 1]) {
+        const x = side * 0.586 - sign * 0.16;
+        const boss = part(
+          'Valve-cover bolt pocket',
+          'The machined counterbore and washer spread the clamping load on the painted cover.',
+        );
+        covers.push(cyl(0.099, 0.034, coverMat, head, V(x, 3.699, z), boss, 26));
+        covers.push(ring(0.081, 0.012, aluminum, head, V(x, 3.713, z), true, boss));
+        covers.push(cyl(0.072, 0.005, dark, head, V(x, 3.717, z), boss, 24));
+        covers.push(cyl(0.023, 0.006, black, head, V(x, 3.772, z), boss, 6));
         const screw = cyl(
           0.055,
           0.06,
           steel,
           head,
-          V(x, 3.72, z),
+          V(x, 3.74, z),
           part('Valve-cover screw', 'Secures the protective cover over the rocker mechanism.'),
           6,
         );
@@ -1369,7 +1500,7 @@ export function createEngineScene(
         id,
       ),
     );
-    bolt(rocker, V(0, 0.075, 0));
+
     ring(
       0.077,
       0.011,
@@ -1404,12 +1535,13 @@ export function createEngineScene(
     part('Oil drain plug', 'Removed during servicing to drain oil from the sump.'),
     6,
   );
-  for (const z of [-3.14, 3.25]) {
+  for (const z of [-3.14, 3.315]) {
+    const hub = z > 0 ? damper : crank;
     axisCylinder(
       0.16,
       0.07,
       steel,
-      crank,
+      hub,
       V(0, 0, z),
       part(
         'Crankshaft hub',
@@ -1422,7 +1554,7 @@ export function createEngineScene(
         0.045,
         0.045,
         steel,
-        crank,
+        hub,
         V(0.26 * Math.sin(a), 0.26 * Math.cos(a), z),
         part('Hub bolt', 'Secures the rotating flange to the crankshaft.'),
         6,
@@ -1675,7 +1807,7 @@ export function createEngineScene(
     V(0, 1.85, 3.05),
     part(
       'Water-pump housing',
-      'The crank-driven accessory belt turns this pump at 1.40625 times crank speed. Coolant flow is illustrative; the radiator is outside the exhibit.',
+      'The crank-driven accessory belt turns this pump at 1.40625 times crank speed. The large hoses connect to the radiator on the far side of the cradle.',
     ),
   );
   tube(
@@ -1685,7 +1817,7 @@ export function createEngineScene(
     block,
     part(
       'Coolant outlet hose',
-      'Connects the pump housing to the cooling circuit; the radiator is outside this exhibit.',
+      'Connects the water pump to the coolant crossover and radiator circuit.',
     ),
   );
   const filter = cyl(
@@ -1700,6 +1832,11 @@ export function createEngineScene(
     ),
   );
   addExhibitDetails(contextParts);
+  const updateRollers = detailInternals(contextParts, valves, finish.maps.stain);
+  const stand = testStand(contextParts, scene);
+  const vapor = condensate(engine);
+  const driveHardware = fitDrive(contextParts);
+  const updateTrim = fitTrim(contextParts, headerList);
   const service = addServiceParts(contextParts, filter);
   const roofs = banks.map((bank) => {
     const roof = new T.Group();
@@ -1755,6 +1892,7 @@ export function createEngineScene(
     }
   // The teaching overlay uses the same crank angle and cylinder coordinates.
   const charge = new T.Group();
+  charge.userData.effect = true;
   engine.add(charge);
   const chargePositions = new Float32Array(72 * 3);
   const chargeGeo = new T.BufferGeometry();
@@ -1805,16 +1943,14 @@ export function createEngineScene(
   caps.forEach((c) =>
     c.special.forEach((m, i) => windowClipping(m.material as T.Material, i === 2)),
   );
+  const updateHeat = heatFinish(headerList);
   const combustion = createCombustion(engine, headerList);
   const fluids = createFluids(engine);
   let cinematic = false;
   const housings = new Set<T.Material>(castingMaterials.filter((m) => !m.userData.exterior));
   const sectionMaterials = sectionEngine(engine, cutPlane, housings);
-  const roofMaterials = sectionEngine(
-    engine,
-    coverPlane,
-    new Set([...coverSet].map((o) => (o as T.Mesh).material as T.Material)),
-  );
+  const coverMaterials = new Set([...coverSet].map((o) => (o as T.Mesh).material as T.Material));
+  const roofMaterials = sectionEngine(engine, coverPlane, coverMaterials);
   roofMaterials.forEach((m) => sectionMaterials.add(m));
   host.dataset.sectionMaterials = String(sectionMaterials.size);
   const target = new T.WebGLRenderTarget(1, 1, {
@@ -1881,17 +2017,24 @@ export function createEngineScene(
     previousView: View | undefined,
     previousTransparent: boolean | undefined;
   const raycaster = new T.Raycaster();
+  let cell: ReturnType<typeof buildCell> | undefined;
+
   const setBatching = batchHardware(
     [
       block,
       crank,
+      damper,
       pan,
       lower,
       upper,
-      cam,
+      ...camProfiles,
+      ...driveHardware.batches,
+      ...induction.batches,
+      ...stand.batches,
       ...roofs,
       plumbing,
       ...banks.flatMap((b) => [b.head, b.block]),
+      ...banks.map((b) => b.valve),
       ...valves.flatMap((v) => [v.rocker, v.moving]),
       ...pistons.flatMap((p) => [p.piston, p.big]),
     ],
@@ -1903,17 +2046,9 @@ export function createEngineScene(
   host.appendChild(hoverLabel);
   let activeObject: T.Object3D | undefined;
   let hoveredObject: T.Object3D | undefined;
-  const ghostMaterials = new Map<
-    T.Mesh,
-    { original: T.Material | T.Material[]; ghost: T.Material }
-  >();
-  function restoreGhosts() {
-    ghostMaterials.forEach(({ original, ghost }, object) => {
-      if (object.material === ghost) object.material = original;
-    });
-  }
+  const inspection = inspectionMaterials(engine, castingMaterials, coverMaterials);
   function selectObject(object: T.Object3D) {
-    restoreGhosts();
+    inspection.restore();
     clearSelection();
     leave();
     activeObject = object;
@@ -2017,7 +2152,14 @@ export function createEngineScene(
   // Bound the combined HDR colour, depth and postprocessing targets on
   // high-DPI or very large screens. The still renderer has its own dimensions.
   let desiredRatio = 1;
+  let disposed = false,
+    capturing = false,
+    tracing = false,
+    loadFailed = false;
+  let ray: import('./ray-photo').RayPhoto | undefined;
+  let traceLoad: Promise<void> | undefined;
   function resize() {
+    if (capturing || disposed) return;
     const w = host.clientWidth,
       h = host.clientHeight;
     if (!w || !h) return;
@@ -2052,9 +2194,11 @@ export function createEngineScene(
       tall * (narrow ? 1.24 : 1),
       (build === 'turbo' ? 1.42 : 1.21) / camera.aspect,
     );
-    camera.fov = (2 * Math.atan(Math.tan(16.6 * RAD) * scale)) / RAD;
-    if (narrow) camera.setViewOffset(w, h, 0, 21, w, h);
-    else camera.clearViewOffset();
+    camera.fov = (2 * Math.atan(Math.tan(17.8 * RAD) * scale)) / RAD;
+    if (narrow || (build === 'roots' && !full)) {
+      const offset = build === 'roots' ? (narrow ? -5 : -h * 0.038) : 21;
+      camera.setViewOffset(w, h, 0, offset, w, h);
+    } else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   const observer = new ResizeObserver(resize);
@@ -2067,7 +2211,9 @@ export function createEngineScene(
   let previousQuality = '';
   let previousLighting = '';
   function render(settings: Settings, dt: number) {
-    const sequence = settings.showTime === null ? null : showcase(settings.showTime);
+    if (capturing || disposed) return;
+    const sequence =
+      settings.showTime === null ? null : showcase(settings.showTime, settings.advance);
     const lamp = settings.room + '-' + settings.lighting;
     if (previousLighting !== lamp) {
       const style = settings.lighting;
@@ -2136,50 +2282,88 @@ export function createEngineScene(
       frameCount = 0;
       sampleStart = performance.now();
     }
-    restoreGhosts();
+    inspection.restore();
     const { angle, layers, transparent, colors } = settings;
     const intro = opening.sample(performance.now());
     if (openingWasActive && !intro.active) cutProgress = 1;
     openingWasActive = intro.active;
     const bore = settings.chamber ? settings.selectedCylinder : sequence?.shot === 4 ? 1 : 0;
-    const view: View = bore
-      ? 'assembled'
-      : sequence
-        ? sequence.shot === 5
-          ? 'exploded'
-          : sequence.shot === 3
-            ? 'cutaway'
-            : 'assembled'
-        : intro.assembled
-          ? 'assembled'
-          : settings.view;
-    const directed = !!sequence || !!bore;
+    const starting = settings.drive.mode === 'starting' && !reducedMotion.matches;
+    const firing =
+      starting && settings.drive.seconds >= 1.87 && settings.drive.seconds < exhaustShot;
+    const view: View = firing
+      ? 'cutaway'
+      : bore
+        ? 'assembled'
+        : sequence
+          ? sequence.shot === 5
+            ? 'exploded'
+            : sequence.shot === 3
+              ? 'cutaway'
+              : 'assembled'
+          : intro.assembled
+            ? 'assembled'
+            : settings.view;
+    const directed = !!sequence || !!bore || starting;
     if (cinematic && !directed) {
       camera.near = 0.1;
       camera.up.set(0, 1, 0);
-      camera.position.copy(view === 'exploded' ? V(10, 7.2, 12.5) : V(9.4, 4.8, 7.2));
-      controls.target.set(0, 1.25, 0);
+      const cellView = settings.room === 'cell' && view !== 'exploded';
+      camera.position.copy(
+        view === 'exploded' ? V(10, 7.2, 12.5) : cellView ? V(13.86, 5.53, 6.79) : V(9.4, 4.8, 7.2),
+      );
+      controls.target.set(0, cellView ? 1.06 : 1.04, cellView ? -1.678 : 0);
       controls.update();
       cameraTransition = false;
       camera.updateProjectionMatrix();
     }
     cinematic = directed;
-    host.dataset.camera = bore
-      ? 'chamber'
-      : sequence
-        ? 'showcase'
-        : settings.presentation
-          ? 'showroom'
-          : 'orbit';
+    host.dataset.camera = starting
+      ? 'cold-start'
+      : bore
+        ? 'chamber'
+        : sequence
+          ? 'showcase'
+          : settings.presentation
+            ? 'showroom'
+            : 'orbit';
     host.dataset.build = settings.build;
+    host.dataset.motor = settings.drive.mode;
+    host.dataset.macro = settings.macro;
+    host.dataset.timing = settings.overlap ? 'street' : 'teaching';
+    host.dataset.advance = String(settings.advance);
+    if (
+      settings.room !== host.dataset.room &&
+      host.dataset.room !== undefined &&
+      !directed &&
+      settings.macro === 'none' &&
+      !settings.service &&
+      (settings.room === 'cell' || host.dataset.room === 'cell')
+    ) {
+      const enter = settings.room === 'cell';
+      cameraTarget.copy(enter ? V(13.86, 5.53, 6.79) : V(9.4, 4.8, 7.2));
+      orbitTarget.copy(enter ? V(0, 1.06, -1.678) : V(0, 1.04, 0));
+      cameraTransition = true;
+    }
     host.dataset.room = settings.room;
     inspectionWindows.value =
       !directed && settings.windows && view === 'cutaway' && !transparent ? 1 : 0;
     host.dataset.opening = intro.active ? 'running' : 'complete';
     finish.update(settings.build);
-    accessories.update(angle, settings.drive.throttle);
+    updateHeat(settings);
+    const detached = settings.service === 'timing' || settings.macro === 'drive';
+    damper.visible = !detached;
+    accessories.update(angle, settings.drive.throttle, detached);
     service.update(angle, explosion, settings.service, dt);
-    induction.update(settings.build, angle, settings.drive, view === 'cutaway', explosion);
+    induction.update(
+      settings.build,
+      angle,
+      settings.drive,
+      view === 'cutaway',
+      explosion,
+      settings.effects.heat,
+      detached,
+    );
     if (previousView !== view || previousTransparent !== transparent) {
       clearSelection();
       following = false;
@@ -2195,7 +2379,11 @@ export function createEngineScene(
       cutPlane.constant = transparent ? 6 : 6 - (6 - reveal) * cutProgress;
     }
     // Keep the full crest on the retained half as the outer wall peels away.
-    if (sequence) {
+    if (starting) {
+      explosion = 0;
+      cutProgress = firing ? 1 : 0;
+      cutPlane.constant = firing ? -0.26 : 6;
+    } else if (sequence) {
       explosion = sequence.explode;
       cutProgress = sequence.reveal;
       cutPlane.constant = bore ? 6 : 6 - 6.29 * cutProgress;
@@ -2204,58 +2392,56 @@ export function createEngineScene(
       cutPlane.constant = 6;
     }
     coverPlane.constant = Math.max(0.124, cutPlane.constant);
+    const lidTravel = driveHardware.update(
+      settings,
+      view === 'cutaway' || sequence?.shot === 1 || settings.macro === 'drive',
+      explosion,
+      dt,
+    );
     block.visible = layers.block;
     heads.visible = layers.heads;
-    plumbing.visible = !(sequence?.shot === 3 || (settings.clearBank && view === 'cutaway'));
+    plumbing.visible = !(
+      firing ||
+      sequence?.shot === 3 ||
+      (settings.clearBank && view === 'cutaway')
+    );
     host.dataset.headers = plumbing.visible ? 'visible' : 'far-bank';
     crank.visible = layers.crankshaft;
     pistonGroup.visible = layers.pistons;
     valveGroup.visible = layers.valvetrain;
     if (previousView !== view && (view === 'exploded' || previousView === 'exploded')) {
-      orbitTarget.set(0, view === 'exploded' ? 1.5 : 1.25, 0);
+      orbitTarget.set(0, view === 'exploded' ? 1.5 : 1.04, 0);
       cameraTarget.copy(view === 'exploded' ? V(10, 7.2, 12.5) : V(9.4, 4.8, 7.2));
       cameraTransition = true;
     }
-    if (previousTransparent !== transparent) {
-      castingMaterials.forEach((m) => {
-        m.clippingPlanes = sectionMaterials.has(m) ? [cutPlane] : [];
-        m.clipShadows = true;
-        m.transparent = transparent;
-        m.opacity = transparent ? 0.16 : 1;
-        m.depthWrite = !transparent;
-        m.side = T.DoubleSide;
-        m.needsUpdate = true;
-      });
-      previousTransparent = transparent;
-    }
+    previousTransparent = transparent;
     previousView = view;
     coverAlpha = T.MathUtils.damp(coverAlpha, transparent ? 0 : 1, 8, dt);
     banks.forEach((b) =>
-      b.covers.forEach((c) => {
-        const alpha = coverAlpha;
-        c.visible = alpha > 0.01;
-        const m = (c as T.Mesh).material as T.MeshStandardMaterial;
-        m.clippingPlanes = [coverPlane];
-        m.transparent = alpha < 0.999;
-        m.opacity = alpha;
-        m.depthWrite = alpha > 0.95;
+      b.covers.forEach((o) => {
+        o.visible = coverAlpha > 0.01;
       }),
     );
+    updateTrim(settings, coverAlpha);
     roofs.forEach((roof, i) => {
-      const lift = (sequence?.lift ?? 0) * 1.17;
+      const lift = (sequence?.lift ?? (settings.macro === 'rockers' ? 1 : 0)) * 1.17;
       roof.position.set(-banks[i].sign * lift, explosion * 0.52 + lift, 0);
     });
     crank.rotation.z = -angle * RAD;
     const shaking =
       settings.effects.vibration && !reducedMotion.matches && !bore && view !== 'exploded';
-    const vibration = shaking ? 0.0045 + 0.006 * settings.drive.throttle : 0;
-    engine.rotation.z = vibration * 0.27 * Math.sin(4 * RAD * angle + 0.32);
+    const vibration =
+      shaking && settings.drive.rpm > 0 ? 0.0045 + 0.006 * settings.drive.throttle : 0;
+    engine.rotation.z =
+      (shaking ? settings.drive.rock : 0) + vibration * 0.27 * Math.sin(4 * RAD * angle + 0.32);
     engine.position.set(
       vibration * Math.sin(angle * RAD * 2),
       vibration * Math.cos(angle * RAD * 4),
       0,
     );
     cam.rotation.z = (-angle * RAD) / 2;
+    camProfiles[0].visible = settings.overlap;
+    camProfiles[1].visible = !settings.overlap;
     lower.rotation.z = -angle * RAD;
     upper.rotation.z = (-angle * RAD) / 2;
     chain(angle);
@@ -2266,11 +2452,11 @@ export function createEngineScene(
     });
     pan.position.y = -0.85 - explosion * 0.7;
     intakeAssembly.position.y = explosion * 1.65;
-    platform.position.y = -1.19 - explosion * 0.8;
-    platformRim.position.y = -1.14 - explosion * 0.8;
-    contact.position.y = -1.144 - explosion * 0.8;
+    platform.position.y = -1.6 - explosion * 0.8;
+    platformRim.position.y = -1.55 - explosion * 0.8;
+    contact.position.y = -1.554 - explosion * 0.8;
     pistons.forEach((p) => {
-      const s = cylinderState(p.id, angle),
+      const s = cylinderState(p.id, angle, settings.overlap, settings.advance),
         pin = V(s.pinX, s.pinY, s.z),
         wrist = V(s.x, s.y, s.z);
       p.piston.position.copy(wrist);
@@ -2280,7 +2466,19 @@ export function createEngineScene(
       p.small.position.copy(wrist);
       p.material.color.set(colors ? COLORS[s.stroke] : 0xd2d7d7);
       p.material.emissive.set(colors ? COLORS[s.stroke] : 0x000000);
-      p.material.emissiveIntensity = colors ? 0.08 : 0;
+      // A small, warm secondary bounce from the flame remains visible on
+      // the oily crown in the bore camera, including during spark advance.
+      if (
+        !colors &&
+        settings.combustion &&
+        s.sparkPhase < 112 &&
+        fired(settings.drive, angle, settings.advance, s.sparkPhase)
+      ) {
+        const glow =
+          Math.sin(Math.PI * Math.pow(s.sparkPhase / 112, 0.62)) * settings.drive.ignition;
+        p.material.emissive.set(0xff7939);
+        p.material.emissiveIntensity = glow * (bore ? 0.28 : 0.064);
+      } else p.material.emissiveIntensity = colors ? 0.08 : 0;
       const crown = s.distance + 0.23,
         top = 2.46,
         h = Math.max(0.015, top - crown);
@@ -2295,7 +2493,7 @@ export function createEngineScene(
       (p.glow.material as T.MeshBasicMaterial).color.set(COLORS[s.stroke]);
     });
     valves.forEach((v) => {
-      const motion = valvetrainState(v.id, angle, v.type),
+      const motion = valvetrainState(v.id, angle, v.type, settings.overlap),
         { lift } = motion;
       v.moving.position.y = -lift;
       v.spring.scale.y = 0.36 - lift;
@@ -2303,9 +2501,10 @@ export function createEngineScene(
       link(v.pushrod, V(motion.lowerX, motion.lowerY, v.z), V(motion.upperX, motion.upperY, v.z));
       v.follower.position.set(motion.lowerX, motion.lowerY - 0.07, v.z);
     });
+    updateRollers();
     charge.visible = settings.teaching && layers.pistons;
     if (charge.visible) {
-      const s = chargeState(settings.selectedCylinder, angle);
+      const s = chargeState(settings.selectedCylinder, angle, settings.overlap, settings.advance);
       charge.position.set(0, 0, s.z);
       charge.rotation.z = -s.beta;
       chargeMat.color.set(COLORS[s.stroke]);
@@ -2320,92 +2519,29 @@ export function createEngineScene(
       molecules.visible = true;
       flame.position.set(0, s.crown + s.height / 2, 0);
       flame.scale.set(2.1, (s.height * 0.45) / 0.15, 2.1);
-      (flame.material as T.MeshBasicMaterial).opacity = s.burn * 0.85;
+      (flame.material as T.MeshBasicMaterial).opacity = s.burn * 0.85 * settings.drive.ignition;
       flowBeads.forEach((bead, i) => {
         bead.visible = s.flow !== 'closed';
         let t = (((angle / 90 + i / 12) % 1) + 1) % 1;
-        if (s.flow === 'in') t = 1 - t;
-        const side = s.flow === 'in' ? -s.bank : s.bank;
-        bead.position.set(side * t * 0.85, 2.43 + t * 0.45, s.flow === 'in' ? -0.21 : 0.21);
+        const inward = s.flow === 'in' || (s.flow === 'overlap' && i % 2 === 0);
+        if (inward) t = 1 - t;
+        const side = inward ? -s.bank : s.bank;
+        bead.position.set(side * t * 0.85, 2.43 + t * 0.45, inward ? -0.21 : 0.21);
         bead.quaternion.setFromUnitVectors(
           V(0, 1, 0),
           V(side * 0.85, 0.45, 0)
             .normalize()
-            .multiplyScalar(s.flow === 'in' ? -1 : 1),
+            .multiplyScalar(inward ? -1 : 1),
         );
-        (bead.material as T.MeshBasicMaterial).color.set(s.flow === 'in' ? COLORS[2] : COLORS[1]);
+        (bead.material as T.MeshBasicMaterial).color.set(inward ? COLORS[2] : COLORS[1]);
       });
     }
     const ghosted = !!((settings.isolate || settings.connected) && activeObject);
     setBatching(activeObject, hoveredObject, ghosted);
-    if (ghosted && activeObject) {
-      const name = activeObject.userData.part?.name;
-      const root =
-        name === 'Cross-plane crankshaft'
-          ? crank
-          : name?.startsWith('Piston ') || name?.startsWith('Rocker arm ')
-            ? activeObject.parent
-            : activeObject;
-      engine.traverse((o) => {
-        if (
-          !(o instanceof T.Mesh) ||
-          o.parent === charge ||
-          o.userData.batched ||
-          o.userData.sectionHelper ||
-          o.userData.effect ||
-          o.parent?.userData.effect ||
-          o.parent?.parent?.userData.effect
-        )
-          return;
-        let cached = ghostMaterials.get(o);
-        if (!cached) {
-          const material = Array.isArray(o.material) ? o.material[0] : o.material;
-          cached = { original: o.material, ghost: material.clone() };
-          ghostMaterials.set(o, cached);
-        }
-        cached.original = o.material;
-        const original = Array.isArray(o.material) ? o.material[0] : o.material;
-        cached.ghost.copy(original);
-        let ancestor: T.Object3D | null = o;
-        let inAssembly = false;
-        while (ancestor) {
-          if (ancestor === root) inAssembly = true;
-          ancestor = ancestor.parent;
-        }
-        const id = activeObject?.userData.part?.cylinder;
-        let related = false,
-          candidate: T.Object3D | null = o;
-        while (candidate && candidate !== engine) {
-          const p = candidate.userData.part;
-          if (
-            settings.connected &&
-            (id
-              ? p?.cylinder === id || /crankshaft|camshaft|timing chain/i.test(p?.name || '')
-              : candidate === activeObject?.parent)
-          )
-            related = true;
-          candidate = candidate.parent;
-        }
-        const chosen = inAssembly || o.userData.part?.name === name || related;
-        cached.ghost.transparent = !chosen;
-        cached.ghost.opacity = chosen ? 1 : 0.025;
-        cached.ghost.depthWrite = chosen;
-        if (!chosen && cached.ghost instanceof T.MeshStandardMaterial) {
-          cached.ghost.color.set(0x66828e);
-          cached.ghost.metalness = 0;
-          cached.ghost.roughness = 1;
-          cached.ghost.side = T.FrontSide;
-          cached.ghost.bumpMap = null;
-          cached.ghost.map = null;
-          cached.ghost.envMapIntensity = 0;
-        }
-        if (chosen && cached.ghost instanceof T.MeshStandardMaterial)
-          cached.ghost.clippingPlanes = [];
-        o.material = cached.ghost;
-      });
-    }
+    if (ghosted) cutPlane.constant = coverPlane.constant = 6;
     if (settings.service && host.dataset.service !== settings.service) {
       const serviceViews = {
+        timing: [V(1.33, 1.514, 7.076), V(0.416, 0.737, 3.081)],
         filter: [V(-3.19, -0.53, 4.48), V(-0.966, -0.24, 2.48)],
         dipstick: [V(3.2, 2.38, 5.14), V(1.72, 2.32, 2.82)],
         cap: [V(4.29, 3.11, -3.55), V(2.75, 2.91, -1.83)],
@@ -2450,9 +2586,11 @@ export function createEngineScene(
     controls.autoRotateSpeed = 0.35;
     if (directed) {
       controls.enabled = false;
-      const pose = sequence
-        ? moviePose(settings.showTime!, angle, camera.aspect, settings.build)
-        : borePose(bore, angle, camera.aspect);
+      const pose = starting
+        ? startPose(settings.drive.seconds, camera.aspect, settings.build)
+        : sequence
+          ? moviePose(settings.showTime!, angle, camera.aspect, settings.build)
+          : borePose(bore, angle, camera.aspect);
       camera.near = bore ? 0.0035 : 0.1;
       camera.fov = pose.fov;
       camera.clearViewOffset();
@@ -2468,6 +2606,21 @@ export function createEngineScene(
       controls.update(dt);
       camera.updateMatrixWorld();
     }
+    const fanTime = settings.trace && !settings.playing ? 0 : dt;
+    stand.update(settings, view, explosion, fanTime, bore, ghosted ? activeObject : undefined);
+    if (settings.room === 'cell' && !cell) cell = buildCell(contextParts, scene, raycaster);
+    cell?.update(settings, camera, activeObject, hoveredObject, fanTime, bore);
+    inspection.update(
+      ghosted ? activeObject : undefined,
+      crank,
+      settings.connected,
+      transparent,
+      coverAlpha,
+      stand.external,
+      cell?.root,
+    );
+
+    vapor.update(settings, renderer.domElement.height);
     fluids.update(settings, !!bore || view === 'exploded');
     combustion.update(settings, camera, bore, view === 'exploded');
     overlays.update(
@@ -2498,13 +2651,14 @@ export function createEngineScene(
     bokeh.enabled =
       settings.depthOfField &&
       settings.quality !== 'performance' &&
-      !settings.playing &&
+      !bore &&
       view === 'assembled' &&
       !transparent &&
       !settings.isolate;
-    (bokeh.uniforms as Record<string, T.IUniform>).focus.value = camera.position.distanceTo(
-      controls.target,
-    );
+    const lens = bokeh.uniforms as Record<string, T.IUniform>;
+    lens.focus.value = Math.max(0.16, camera.position.distanceTo(controls.target) + settings.focus);
+    lens.aperture.value = 0.00022 + (0.00265 * settings.aperture) / 100;
+    lens.maxblur.value = 0.002 + (0.016 * settings.aperture) / 100;
     if (activeObject && selectionVisible) {
       const center = new T.Box3().setFromObject(activeObject).getCenter(V()).project(camera);
       const w = host.clientWidth,
@@ -2529,7 +2683,12 @@ export function createEngineScene(
       settings.isolate,
       service.lid.position.y.toFixed(3),
       filter.position.y.toFixed(3),
+      lidTravel.toFixed(3),
       settings.build,
+      settings.overlap,
+      settings.macro,
+      settings.service,
+      settings.room,
       plumbing.visible,
       angle.toFixed(2),
       explosion.toFixed(3),
@@ -2542,6 +2701,59 @@ export function createEngineScene(
       renderer.shadowMap.needsUpdate = true;
       shadowState = nextShadowState;
     }
+    const wantPhoto =
+      settings.trace && !settings.playing && !directed && !settings.presentation && !intro.active;
+    if (wantPhoto && !tracing) {
+      tracing = true;
+      onTrace('Loading ray tracer…');
+      traceLoad = import('./ray-photo')
+        .then(({ createRayPhoto }) => {
+          if (disposed || !tracing || ray) return;
+          ray = createRayPhoto(scene, camera, (s) => {
+            host.dataset.trace = s;
+            onTrace(s);
+          });
+        })
+        .catch(() => {
+          loadFailed = true;
+          onTrace('Ray tracing unavailable. Standard 4K export still works.');
+        })
+        .finally(() => {
+          traceLoad = undefined;
+        });
+    } else if (!wantPhoto && tracing) {
+      ray?.dispose();
+      ray = undefined;
+      tracing = loadFailed = false;
+      delete host.dataset.trace;
+      onTrace('');
+    }
+    if (ray && !cameraTransition) {
+      const geometry = [
+        nextShadowState,
+        view,
+        settings.colors,
+        settings.clearBank,
+        settings.selectedCylinder,
+        settings.drive.mode,
+        settings.drive.throttle.toFixed(3),
+        activeObject?.id,
+      ].join(':');
+      ray.prepare(
+        geometry,
+        !!inspectionWindows.value,
+        [
+          lamp,
+          settings.quality,
+          settings.advance,
+          settings.combustion,
+          settings.effects.gases,
+          settings.effects.heat,
+        ].join(':'),
+        settings.build === 'chrome' ? 0.98 : settings.build === 'patina' ? 0.17 : 0.57,
+      );
+    }
+    studio.lens(settings, cameraTransition ? undefined : ray?.draw);
     studio.update(
       settings.room,
       settings.quality,
@@ -2562,36 +2774,56 @@ export function createEngineScene(
     }
   }
   return {
+    refining: () =>
+      capturing ||
+      (tracing && !loadFailed && (!!traceLoad || cameraTransition || !!ray?.refining())),
     render,
     prepare() {
       for (const m of castingMaterials) m.side = T.DoubleSide;
       return warmUpMaterials(renderer, target, scene, camera);
     },
-    async capture() {
+    async capture(signal?: AbortSignal) {
+      if (capturing || disposed) throw Error('Capture unavailable');
+      const photo = tracing && !cameraTransition && ray?.ready() ? ray : undefined;
+      if (tracing && !loadFailed && !photo && (cameraTransition || traceLoad || ray?.refining()))
+        throw Error('Waiting for geometry');
       const size = renderer.getSize(new T.Vector2()),
         ratio = renderer.getPixelRatio();
-      const width = Math.round(Math.min(3840, (3840 * size.x) / size.y)),
-        height = Math.round((width * size.y) / size.x);
+      const width = Math.max(1, Math.round((3840 * size.x) / Math.max(size.x, size.y))),
+        height = Math.max(1, Math.round((3840 * size.y) / Math.max(size.x, size.y)));
+      capturing = true;
       try {
+        photo?.setExport(true);
         renderer.setPixelRatio(1);
         composer.setPixelRatio(1);
         renderer.setSize(width, height, false);
         composer.setSize(width, height);
-        composer.render(0);
+        do {
+          if (photo) await new Promise(requestAnimationFrame);
+          if (disposed || signal?.aborted)
+            throw new DOMException('Capture cancelled', 'AbortError');
+          composer.render(0);
+          if (renderer.getContext().isContextLost()) throw Error('WebGL context lost');
+        } while (photo?.refining());
+        if (photo && !photo.ready()) throw Error('Tracing failed');
         const blobPromise = new Promise<Blob>((resolve, reject) =>
           renderer.domElement.toBlob(
             (b) => (b ? resolve(b) : reject(new Error('Image export failed'))),
             'image/png',
           ),
         );
-        // toBlob snapshots the canvas synchronously. Restore dimensions
-        // before the next animation frame while the PNG is being encoded.
+        // toBlob snapshots synchronously so we can restore the viewport while it encodes.
         return blobPromise;
       } finally {
-        renderer.setSize(size.x, size.y);
-        composer.setSize(size.x, size.y);
-        renderer.setPixelRatio(ratio);
-        composer.setPixelRatio(ratio);
+        capturing = false;
+        if (!disposed) {
+          photo?.setExport(false);
+          renderer.setSize(size.x, size.y);
+          composer.setSize(size.x, size.y);
+          renderer.setPixelRatio(ratio);
+          composer.setPixelRatio(ratio);
+          resize();
+        }
       }
     },
     focus: focusObject,
@@ -2616,6 +2848,7 @@ export function createEngineScene(
       following = false;
       followCenter = undefined;
       onFollowing(false);
+      if (name === 'perspective' && host.dataset.room === 'cell') name = 'cell';
       const presets: Record<string, T.Vector3> = {
         perspective: V(9.4, 4.8, 7.2),
         front: V(0, 2, 15),
@@ -2623,15 +2856,30 @@ export function createEngineScene(
         top: V(0, 16, 0.01),
       };
       const spread = previousView === 'exploded';
+      if (name === 'cell') {
+        cameraTarget.set(13.86, 5.53, 6.79);
+        orbitTarget.set(0, 1.06, -1.678);
+        cameraTransition = true;
+        return;
+      }
+      const macro = macroPose(name);
+      if (macro) {
+        cameraTarget.copy(macro.eye);
+        orbitTarget.copy(macro.target);
+        cameraTransition = true;
+        return;
+      }
       cameraTarget.copy(presets[name] || presets.perspective);
       if (spread) {
         if (name === 'perspective') cameraTarget.set(10, 7.2, 12.5);
         else cameraTarget.multiplyScalar(1.2);
       }
-      orbitTarget.set(0, spread ? 1.5 : 1.25, 0);
+      orbitTarget.set(0, spread ? 1.5 : 1.04, 0);
       cameraTransition = true;
     },
     dispose() {
+      disposed = true;
+      ray?.dispose();
       window.removeEventListener('pointerdown', cancelIntro, { capture: true });
       window.removeEventListener('keydown', cancelIntro, { capture: true });
       reducedMotion.removeEventListener('change', motionPreference);
@@ -2639,6 +2887,8 @@ export function createEngineScene(
       contactTexture.dispose();
       overlays.dispose();
       studio.dispose();
+      vapor.dispose();
+      cell?.dispose();
       combustion.dispose();
       selectedLabel.remove();
       labelLine.remove();
@@ -2647,8 +2897,7 @@ export function createEngineScene(
       finish.dispose();
       brushedTexture.dispose();
       rubberTexture.dispose();
-      restoreGhosts();
-      ghostMaterials.forEach(({ ghost }) => ghost.dispose());
+      inspection.dispose();
       chargeGeo.dispose();
       chargeMat.dispose();
       clearSelection();

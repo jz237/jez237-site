@@ -1,21 +1,23 @@
 'use client';
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- The SVG trace is itself the visual slider; it supports keyboard, pointer, and ARIA range semantics. */
 import { useMemo } from 'react';
-import { cylinderState, R, L, ORDER } from '@/lib/mechanics';
+import { cylinderState, R, L, sparkAngle } from '@/lib/mechanics';
 
 export function MotionChart({
   cylinder,
+  overlap,
+  advance,
   angle,
   onScrub,
 }: {
   cylinder: number;
+  overlap: boolean;
+  advance: number;
   angle: number;
   onScrub: (angle: number) => void;
 }) {
   const curves = useMemo(() => {
-    const samples = Array.from({ length: 361 }, (_, i) =>
-      cylinderState(cylinder, i * 2),
-    );
+    const samples = Array.from({ length: 361 }, (_, i) => cylinderState(cylinder, i * 2, overlap));
     return [
       {
         name: 'Piston travel',
@@ -39,25 +41,18 @@ export function MotionChart({
         values: samples.map((s) => s.exhaust * 100),
       },
     ];
-  }, [cylinder]);
-  const s = cylinderState(cylinder, angle);
-  const readings = [
-    (R + L - s.distance) * 100,
-    s.intake * 100,
-    s.exhaust * 100,
-  ];
+  }, [cylinder, overlap]);
+  const s = cylinderState(cylinder, angle, overlap);
+  const readings = [(R + L - s.distance) * 100, s.intake * 100, s.exhaust * 100];
   return (
-    <section
-      className="motion-charts"
-      aria-label={`Cylinder ${cylinder} motion charts`}
-    >
+    <section className="motion-charts" aria-label={`Cylinder ${cylinder} motion charts`}>
       <div className="section-label">
         <h2>Cylinder {cylinder} · motion traces</h2>
-        <span className="subtle">Fires at {ORDER.indexOf(cylinder) * 90}°</span>
+        <span className="subtle">Spark at {sparkAngle(cylinder, advance)}°</span>
       </div>
       <p className="subtle">
-        Shared crank angle · click or drag a trace to pause and scrub. Piston
-        travel is measured down from top dead center.
+        Shared crank angle · click or drag a trace to pause and scrub. Piston travel is measured
+        down from top dead center.
       </p>
       <div className="chart-grid">
         {curves.map((c, i) => (
@@ -78,9 +73,7 @@ export function MotionChart({
               aria-valuenow={Math.round(angle)}
               aria-valuetext={`${Math.round(angle)} degrees; ${readings[i].toFixed(1)} millimeters`}
               onKeyDown={(e) => {
-                if (
-                  ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)
-                ) {
+                if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
                   e.preventDefault();
                   onScrub(
                     e.key === 'Home'
@@ -91,9 +84,7 @@ export function MotionChart({
                             0,
                             Math.min(
                               720,
-                              angle +
-                                (e.key === 'ArrowRight' ? 1 : -1) *
-                                  (e.shiftKey ? 10 : 1),
+                              angle + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1),
                             ),
                           ),
                   );
@@ -105,11 +96,7 @@ export function MotionChart({
                 onScrub(
                   Math.max(
                     0,
-                    Math.min(
-                      720,
-                      ((((e.clientX - r.left) / r.width) * 400 - 28) / 360) *
-                        720,
-                    ),
+                    Math.min(720, ((((e.clientX - r.left) / r.width) * 400 - 28) / 360) * 720),
                   ),
                 );
               }}
@@ -119,11 +106,7 @@ export function MotionChart({
                   onScrub(
                     Math.max(
                       0,
-                      Math.min(
-                        720,
-                        ((((e.clientX - r.left) / r.width) * 400 - 28) / 360) *
-                          720,
-                      ),
+                      Math.min(720, ((((e.clientX - r.left) / r.width) * 400 - 28) / 360) * 720),
                     ),
                   );
                 }
@@ -137,6 +120,11 @@ export function MotionChart({
                   </text>
                 </g>
               ))}
+              <path
+                d={`M${28 + sparkAngle(cylinder, advance) / 2} 8V88`}
+                stroke="#ff945e"
+                strokeDasharray="3 2"
+              />
               <text x="1" y="15">
                 {c.max}
               </text>
@@ -145,20 +133,13 @@ export function MotionChart({
               </text>
               <path
                 d={c.values
-                  .map(
-                    (v, k) =>
-                      `${k ? 'L' : 'M'}${28 + k},${88 - (v / c.max) * 76}`,
-                  )
+                  .map((v, k) => `${k ? 'L' : 'M'}${28 + k},${88 - (v / c.max) * 76}`)
                   .join(' ')}
                 fill="none"
                 stroke={c.color}
                 strokeWidth="2"
               />
-              <path
-                d={`M${28 + angle / 2} 6V89`}
-                stroke="#fff"
-                strokeWidth="1"
-              />
+              <path d={`M${28 + angle / 2} 6V89`} stroke="#fff" strokeWidth="1" />
               <circle
                 cx={28 + angle / 2}
                 cy={88 - (readings[i] / c.max) * 76}

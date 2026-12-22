@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { optics } from './optics';
+import type { Settings } from './engine-scene';
 import type { Room } from '@/lib/dyno';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -118,11 +120,12 @@ uniform sampler2D tDiffuse, tDepth;
 uniform vec2 pixel, clip;
 uniform vec3 vents[8];
 uniform float heat, phase, ao;
-uniform bool blueprint;
+uniform bool blueprint,cell;
 float zAt(vec2 uv){
-  float d=texture2D(tDepth,uv).x;
+  float d=textureLod(tDepth,uv,.0).x;
   return (clip.x*clip.y)/(clip.y-d*(clip.y-clip.x));
 }
+${optics}
 float occ(float dz,float radius) {
   return clamp((dz-.0015)/(radius*.48),-1.,1.)*(1.-smoothstep(radius*.3,radius*2.,abs(dz)));
 }
@@ -141,7 +144,17 @@ void main(){
     uv.x+=min(1.,plume)*heat*.0029*(sin(uv.y*177.-phase+sin(uv.x*31.))*sin(uv.y*81.+phase*.49));
   }
   vec3 rgb=texture2D(tDiffuse,uv).rgb;
+  vec3 world=worldAt(uv);
+  vec3 norms=cross(dFdx(world),dFdy(world));
+  vec3 n=norms*inversesqrt(max(1e-16,dot(norms,norms)));
   if(z<clip.y*.99){
+    if(rayPhoto){
+      vec4 traced=textureLod(indirect,uv,.0);
+      rgb=rgb*(1.-traced.a)+traced.rgb;
+    } else if(polish>.01 && world.y> -1.42 && length(world)<5.85 && dot(n,n)>.8) {
+      rgb=nearby(uv,world,n,rgb);
+    }
+    if(shutter>.008)rgb=exposure(uv,world,rgb,z);
     float occlusion=0., edge=0.;
     float r=clamp(111./max(z,.1),4.,18.);
     float radius=max(.024,z*.016);
@@ -154,6 +167,7 @@ void main(){
       dir=mat2(.5,.866025,-.866025,.5)*dir;
     }
     rgb*=1.-min(.57,ao*occlusion/9.);
+    if(cell)rgb=mix(rgb,vec3(.028,.046,.072),.55*smoothstep(15.,30.,z));
     if(blueprint){
       float luma=dot(rgb,vec3(.2126,.7152,.0722));
       rgb=mix(vec3(.013,.06,.155),vec3(.09,.36,.66),min(1.,luma));
@@ -233,23 +247,45 @@ export function createStudio(
     uniforms: {
       tDiffuse: { value: null },
       tDepth: { value: null },
+      worldFromNdc: { value: new T.Matrix4() },
+      ndcFromWorld: { value: new T.Matrix4() },
+      eyePosition: { value: V() },
+      shutter: { value: 0 },
+      spool: { value: 0 },
+      polish: { value: 0 },
+      hasTurbo: { value: false },
+      hasBlower: { value: false },
+      indirect: { value: null },
+      rayPhoto: { value: false },
       pixel: { value: new T.Vector2() },
       clip: { value: new T.Vector2() },
       heat: { value: 0 },
       phase: { value: 0 },
       vents: { value: vents },
       blueprint: { value: false },
+      cell: { value: false },
       ao: { value: 1 },
     },
     vertexShader:
       'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: imageShader,
   });
+  type Trace = (gl: T.WebGLRenderer, source: T.WebGLRenderTarget) => T.Texture | null;
+  let trace: Trace | undefined;
   const render = post.render.bind(post);
   post.render = (gl, write, read, dt, mask) => {
     post.uniforms.tDepth.value = read.depthTexture;
     post.uniforms.pixel.value.set(1 / read.width, 1 / read.height);
     post.uniforms.clip.value.set(camera.near, camera.far);
+    post.uniforms.ndcFromWorld.value.multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    );
+    post.uniforms.worldFromNdc.value.copy(post.uniforms.ndcFromWorld.value).invert();
+    post.uniforms.eyePosition.value.copy(camera.position);
+    const result = trace?.(gl, read) ?? null;
+    post.uniforms.indirect.value = result;
+    post.uniforms.rayPhoto.value = Boolean(result);
     render(gl, write, read, dt, mask);
   };
   let prev = '',
@@ -257,6 +293,35 @@ export function createStudio(
     clock = 0;
   return {
     post,
+    lens(settings: Settings, photo?: Trace) {
+      trace = photo;
+      const u = post.uniforms;
+      const speed =
+        settings.realTime ||
+        settings.drive.mode === 'starting' ||
+        settings.drive.mode === 'stopping'
+          ? 1
+          : settings.speed / 60;
+      u.shutter.value =
+        settings.motionBlur &&
+        settings.playing &&
+        settings.showTime === null &&
+        settings.quality !== 'performance' &&
+        settings.view !== 'exploded'
+          ? Math.min(0.56, (settings.drive.rpm * speed * Math.PI) / 30 / 320)
+          : 0;
+      u.hasTurbo.value = settings.build === 'turbo';
+      u.hasBlower.value = settings.build === 'roots';
+      u.spool.value = 4.7 + 12 * settings.drive.boost;
+      u.polish.value =
+        settings.quality === 'performance' ||
+        settings.room === 'blueprint' ||
+        settings.transparent ||
+        settings.isolate
+          ? 0
+          : (settings.build === 'chrome' ? 1.1 : settings.build === 'patina' ? 0.13 : 0.58) *
+            (settings.quality === 'ultra' ? 1 : 0.72);
+    },
     update(
       room: Room,
       quality: string,
@@ -269,7 +334,9 @@ export function createStudio(
       const light = room === 'lab',
         blueprint = room === 'blueprint';
       if (prev !== room) {
-        bg.uniforms.room.value = ['studio', 'garage', 'lab', 'dyno', 'blueprint'].indexOf(room);
+        bg.uniforms.room.value = ['studio', 'garage', 'lab', 'dyno', 'blueprint', 'cell'].indexOf(
+          room,
+        );
         if (room === 'garage' && !bg.uniforms.garage.value)
           bg.uniforms.garage.value = garagePanorama();
         floor.color.set(
@@ -283,8 +350,9 @@ export function createStudio(
       bg.uniforms.yaw.value = (Math.atan2(view.x, view.z) / Math.PI) * 0.5;
       bg.uniforms.elevation.value = view.y;
       bg.uniforms.aspect.value = camera.aspect;
-      post.enabled = quality !== 'performance' || blueprint;
+      post.enabled = quality !== 'performance' || blueprint || Boolean(trace);
       post.uniforms.blueprint.value = blueprint;
+      post.uniforms.cell.value = room === 'cell';
       post.uniforms.ao.value = quality === 'ultra' ? 1.28 : 0.96;
       post.uniforms.heat.value = chamber ? 0 : heat;
       post.uniforms.phase.value = clock += dt * 9;
@@ -299,7 +367,7 @@ export function createStudio(
           point.z = depth;
         });
       }
-      const show = !chamber && camera.position.y > platform.position.y + 0.05;
+      const show = room !== 'cell' && !chamber && camera.position.y > platform.position.y + 0.05;
       platform.visible = contact.visible = rim.visible = show;
       mirror.visible = show && !blueprint && quality !== 'performance';
       if (!mirror.visible) return;

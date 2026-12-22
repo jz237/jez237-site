@@ -34,8 +34,8 @@ export class EngineAudio {
       throw error;
     }
   }
-  start() {
-    this.node?.port.postMessage({ start: true });
+  start(cranking = false) {
+    this.node?.port.postMessage({ start: true, cranking });
   }
   setVolume(value: number) {
     this.volume = value;
@@ -53,6 +53,10 @@ export class EngineAudio {
       step: {
         ...position,
         rpm: drive.rpm,
+        pinion: drive.pinion,
+        ignition: drive.ignition,
+        mode: drive.mode,
+        seconds: drive.seconds,
         throttle: drive.throttle,
         build,
         volume: playing && !document.hidden ? this.volume : 0,

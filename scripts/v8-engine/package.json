@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "test": "tsc --noEmit && node --experimental-strip-types lib/features.test.mjs && node --experimental-strip-types lib/exhibit.test.mjs",
+    "test": "tsc --noEmit && node --experimental-strip-types lib/features.test.mjs && node --experimental-strip-types lib/exhibit.test.mjs && node --experimental-strip-types lib/realism.test.mjs",
     "build": "vite build"
   },
   "dependencies": {
@@ -16,7 +16,8 @@
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "tailwind-merge": "3.6.0",
-    "three": "0.185.1"
+    "three": "0.185.1",
+    "three-mesh-bvh": "0.10.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.2.1",

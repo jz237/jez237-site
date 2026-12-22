@@ -54,13 +54,54 @@ export function addPlug(
   );
   ring(0.065, 0.008, black, plug, V(0, length + 0.218, 0), true, info);
   cyl(0.053, length - 0.13, steel, plug, V(0, length * 0.5, 0), info);
+  // A threaded counterbore in the aluminum head hides all but the first
+  // crest. In section, the threads remain visible on the exposed plug.
   mesh(thread(0.053, 0.024, 20), steel, plug, V(0, 0.074, 0), info);
+  const seatInfo = part(
+    'Threaded spark-plug seat',
+    'The plug screws into the machined head boss. Only its firing tip projects into the chamber.',
+    id,
+  );
+  const seat = new T.Group();
+  head.add(seat);
+  seat.position.copy(plug.position);
+  seat.quaternion.copy(plug.quaternion);
+  const insert = mesh(
+    new T.LatheGeometry(
+      [
+        [0.061, 0.094],
+        [0.085, 0.094],
+        [0.107, 0.126],
+        [0.107, 0.255],
+        [0.061, 0.26],
+        [0.061, 0.094],
+      ].map(([x, y]) => new T.Vector2(x, y)),
+      40,
+    ),
+    c.headMat,
+    seat,
+    V(),
+    seatInfo,
+  );
+  insert.castShadow = false;
+  ring(0.066, 0.004, c.dark, seat, V(0, 0.094, 0), true, seatInfo);
+  const fired = new T.MeshPhysicalMaterial({
+    color: 0x928476,
+    metalness: 0.86,
+    roughness: 0.36,
+    bumpMap: steel.bumpMap,
+    bumpScale: 0.001,
+    clearcoat: 0.14,
+  });
+  fired.name = 'Heat-discolored nickel alloy';
+  ring(0.047, 0.007, fired, plug, V(0, 0.071, 0), true, info);
   cyl(0.033, 0.066, ceramic, plug, V(0, 0.058, 0), info);
-  cyl(0.011, 0.045, steel, plug, V(0, 0.03, 0), info);
+  cyl(0.011, 0.045, fired, plug, V(0, 0.03, 0), info);
+  cyl(0.007, 0.004, steel, plug, V(0, 0.007, 0), info);
   tube(
     [V(0.04, 0.08, 0), V(0.04, 0.012, 0), V(0.03, -0.014, 0), V(0, -0.014, 0)],
     0.008,
-    steel,
+    fired,
     plug,
     info,
   );

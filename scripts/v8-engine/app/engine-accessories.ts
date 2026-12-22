@@ -324,7 +324,8 @@ export function createAccessories(
     'A light seam makes belt travel visible at slowed playback speed.',
   );
   return {
-    update(angle: number, load = 0) {
+    update(angle: number, load = 0, detached = false) {
+      root.visible = pulleys[0].visible = !detached;
       pivot.rotation.z = (0.003 + 0.009 * load) * Math.sin((angle * Math.PI) / 45);
       idler.rotation.z = (((angle * Math.PI) / 180) * 0.45) / 0.186 - pivot.rotation.z;
       pulleys.forEach(

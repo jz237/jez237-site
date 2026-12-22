@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { DetailContext } from './engine-details';
 import type { Build, Drive } from '@/lib/dyno';
 import { turbineStep } from '@/lib/dyno';
+import { detailInduction, compressorVane, scrollHeat } from './induction-detail';
 import { RAD } from '@/lib/mechanics';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -37,12 +38,21 @@ export function createInduction(c: DetailContext, intake: T.Group, plenum: T.Gro
     clearcoat: 0.22,
   });
   alloy.name = 'Polished aluminum';
+  const vaneFinish = new T.MeshPhysicalMaterial({
+    color: 0xd9e1eb,
+    metalness: 0.81,
+    roughness: 0.32,
+    clearcoat: 0.25,
+  });
+  vaneFinish.name = 'Milled compressor alloy';
   const injected = group(intake);
   const classic = group(intake);
   const blower = group(intake);
   const belt = group(c.block);
   const turbo = group(intake);
   const blades: T.Group[] = [];
+  const hotHousings: T.Mesh[] = [];
+  const details = detailInduction(c, injected, classic, turbo);
   const shutters: T.Mesh[] = [];
   const flared = part(
     'Throttle inlet',
@@ -291,7 +301,7 @@ export function createInduction(c: DetailContext, intake: T.Group, plenum: T.Gro
   );
   const charge = part(
     'Charge pipe',
-    'The two compressor outlets meet ahead of the throttle. The intercooler is omitted.',
+    'Two finned charge coolers reduce the air temperature before the compressor outlets meet ahead of the throttle.',
   );
   for (const side of [-1, 1]) {
     const center = V(side * 3.04, 0.49, 2.33);
@@ -310,15 +320,26 @@ export function createInduction(c: DetailContext, intake: T.Group, plenum: T.Gro
       turbo,
       turbine,
     );
+    const heatMap = scrollHeat(side);
+    c.markingTextures.push(heatMap);
     const hot = mesh(
       new T.TorusGeometry(0.415, 0.19, 18, 64),
-      copper,
+      new T.MeshPhysicalMaterial({
+        color: 0x846047,
+        metalness: 0.75,
+        roughness: 0.49,
+        emissive: 0xff4204,
+        emissiveMap: heatMap,
+        emissiveIntensity: 0,
+      }),
       turboUnit,
       V(0, 0, -0.285),
       turbine,
     );
+    hotHousings.push(hot);
     ring(0.44, 0.024, steel, hot, V(0, 0, 0.171), false, turbine);
-    axisCylinder(0.263, 0.73, dark, turboUnit, V(), turbine);
+    axisCylinder(0.185, 0.453, dark, turboUnit, V(0, 0, -0.048), turbine);
+    axisCylinder(0.071, 0.72, steel, bladesGroup, V(0, 0, -0.093), turbine);
     tube(
       [V(0, 0, -0.3), V(0, 0, -0.89), V(side * 0.19, -0.3, -1.29), V(side * 0.19, -0.45, -2.9)],
       0.22,
@@ -326,37 +347,99 @@ export function createInduction(c: DetailContext, intake: T.Group, plenum: T.Gro
       turboUnit,
       turbine,
     );
+    const outlet = part(
+      'Turbine downpipe outlet',
+      'A rolled exit lip surrounds the carbon-darkened inner wall of the downpipe.',
+    );
+    ring(0.219, 0.009, steel, turboUnit, V(side * 0.19, -0.45, -2.9), false, outlet);
+    const deposits = mesh(
+      new T.CylinderGeometry(0.204, 0.215, 0.37, 36, 1, true),
+      new T.MeshStandardMaterial({ color: 0x161411, roughness: 0.954, side: T.DoubleSide }),
+      turboUnit,
+      V(side * 0.19, -0.433, -2.717),
+      outlet,
+    );
+    deposits.rotation.x = Math.PI * 0.47;
     const spiral: T.Vector3[] = [];
     for (let i = 0; i <= 48; i++) {
       const t = i / 48,
         a = t * turn;
-      spiral.push(V(side * Math.cos(a) * (0.34 + 0.18 * t), Math.sin(a) * (0.34 + 0.18 * t), 0.21));
+      spiral.push(
+        V(side * Math.cos(a) * (0.431 + 0.089 * t), Math.sin(a) * (0.431 + 0.089 * t), 0.21),
+      );
     }
     tube(spiral, 0.148, alloy, turboUnit, compressor);
-    axisCylinder(0.345, 0.15, black, turboUnit, V(0, 0, 0.232), compressor);
+    axisCylinder(0.345, 0.117, black, turboUnit, V(0, 0, 0.164), compressor);
     ring(0.303, 0.043, alloy, turboUnit, V(0, 0, 0.373), false, compressor);
-    for (const z of [0.344, -0.575]) {
-      const hub = axisCylinder(0.074, 0.152, steel, bladesGroup, V(0, 0, z), compressor);
-      for (let i = 0; i < 11; i++) {
-        const a = (i * turn) / 11;
-        const fin = box(
-          0.026,
-          0.213,
-          0.094,
-          z > 0 ? alloy : dark,
-          bladesGroup,
-          V(0.161 * Math.sin(a), 0.161 * Math.cos(a), z),
-          z > 0 ? compressor : turbine,
-        );
-        fin.rotation.set(0.18, 0.58, -a - 0.29, 'ZXY');
-      }
-      hub.scale.y = 1.3;
+    const mouth = [
+      [0.306, 0.408],
+      [0.282, 0.401],
+      [0.261, 0.37],
+      [0.263, 0.321],
+      [0.286, 0.266],
+      [0.302, 0.236],
+      [0.328, 0.239],
+      [0.348, 0.367],
+      [0.306, 0.408],
+    ];
+    mesh(
+      new T.LatheGeometry(
+        mouth.map(([x, y]) => new T.Vector2(x, y)),
+        56,
+      ),
+      alloy,
+      turboUnit,
+      V(),
+      compressor,
+    ).rotation.x = Math.PI / 2;
+    axisCylinder(0.281, 0.017, dark, turboUnit, V(0, 0, 0.231), compressor);
+    ring(0.324, 0.006, steel, turboUnit, V(0, 0, 0.412), false, compressor);
+    const hub = [
+      [0, 0.235],
+      [0.21, 0.235],
+      [0.185, 0.255],
+      [0.117, 0.303],
+      [0.069, 0.377],
+      [0.054, 0.45],
+      [0.053, 0.482],
+      [0, 0.483],
+    ];
+    mesh(
+      new T.LatheGeometry(
+        hub.map(([x, y]) => new T.Vector2(x, y)),
+        32,
+      ),
+      vaneFinish,
+      bladesGroup,
+      V(),
+      compressor,
+    ).rotation.x = Math.PI / 2;
+    cyl(0.042, 0.041, dark, bladesGroup, V(0, 0, 0.5), compressor, 6).rotation.x = Math.PI / 2;
+    axisCylinder(0.022, 0.012, steel, bladesGroup, V(0, 0, 0.52), compressor);
+    axisCylinder(0.011, 0.003, black, bladesGroup, V(0, 0, 0.527), compressor);
+    const mount = part(
+      'Compressor backplate',
+      'The diffuser and backplate bolt to the bearing housing behind the rotating wheel.',
+    );
+    for (let i = 0; i < 8; i++) {
+      const a = (i * turn) / 8;
+      const x = 0.522 * Math.cos(a),
+        y = 0.522 * Math.sin(a);
+      axisCylinder(0.045, 0.052, dark, turboUnit, V(x, y, 0.34), mount);
+      cyl(0.032, 0.032, steel, turboUnit, V(x, y, 0.37), mount, 6).rotation.x = Math.PI / 2;
     }
+    for (let i = 0; i < 14; i++) {
+      const blade = mesh(compressorVane(side, !!(i % 2)), vaneFinish, bladesGroup, V(), compressor);
+      blade.rotation.z = (turn * i) / 14;
+      const wheel = mesh(compressorVane(-side, false), dark, bladesGroup, V(0, 0, -0.061), turbine);
+      wheel.rotation.set(Math.PI, 0, (turn * i) / 14);
+    }
+    tube([V(side * 3.56, 0.49, 2.54), V(side * 3.56, 0.86, 2.565)], 0.15, alloy, turbo, charge);
     tube(
       [
-        V(side * 3.56, 0.49, 2.54),
-        V(side * 3.56, 1.35, 2.6),
-        V(side * 2.72, 2.55, 2.8),
+        V(side * 3.56, 2.012, 2.565),
+        V(side * 3.54, 2.274, 2.585),
+        V(side * 2.72, 2.78, 2.8),
         V(side * 1.66, 3.03, 2.93),
         V(side * 0.52, 3.19, 2.93),
         V(0, 3.2, 2.8),
@@ -366,19 +449,42 @@ export function createInduction(c: DetailContext, intake: T.Group, plenum: T.Gro
       turbo,
       charge,
     );
-    for (const y of [0.75, 1.06])
-      ring(0.157, 0.019, gold, turbo, V(side * 3.56, y, 2.565), true, charge);
   }
   axisCylinder(0.267, 0.31, steel, turbo, V(0, 3.2, 2.811), charge);
   ring(0.264, 0.018, red, turbo, V(0, 3.2, 2.847), false, charge);
   let previousAngle = 0,
     spoolAngle = 0;
+  const batches: T.Object3D[] = [];
+  for (const assembly of [injected, classic, turbo])
+    assembly.traverse((o) => {
+      if (o instanceof T.Group) batches.push(o);
+    });
+  for (const o of shutters) o.userData.dynamic = true;
   return {
-    update(build: Build, angle: number, drive: Drive, cut: boolean, explosion: number) {
+    batches,
+    update(
+      build: Build,
+      angle: number,
+      drive: Drive,
+      cut: boolean,
+      explosion: number,
+      heat: boolean,
+      detached = false,
+    ) {
       const rootsOn = build === 'roots';
       classic.visible = build === 'classic' || build === 'patina';
-      blower.visible = belt.visible = rootsOn;
+      blower.visible = rootsOn;
+      belt.visible = rootsOn && !detached;
       turbo.visible = build === 'turbo';
+      if (turbo.visible) {
+        details.update(drive);
+        for (const hot of hotHousings) {
+          const m = hot.material as T.MeshPhysicalMaterial;
+          m.emissiveIntensity = heat
+            ? T.MathUtils.smoothstep(drive.turbineHeat, 0.27, 0.94) * 2.15
+            : 0;
+        }
+      }
       injected.visible = !classic.visible;
       plenum.visible = !classic.visible && !rootsOn;
       const open = 0.14 + 1.34 * drive.throttle;

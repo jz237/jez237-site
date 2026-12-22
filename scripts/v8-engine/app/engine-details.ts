@@ -18,6 +18,7 @@ export type DetailContext = Record<Materials, Three.MeshPhysicalMaterial> & {
   banks: { sign: number; block: Three.Group; head: Three.Group; covers: Three.Object3D[] }[];
   block: Three.Group;
   crank: Three.Group;
+  damper: Three.Group;
   pan: Three.Mesh;
   lower: Three.Group;
   upper: Three.Group;
@@ -80,7 +81,7 @@ export function addExhibitDetails(c: DetailContext) {
     T,
     banks,
     block,
-    crank,
+    damper,
     pan,
     lower,
     upper,
@@ -322,22 +323,6 @@ export function addExhibitDetails(c: DetailContext) {
         V(sign * 1.77, 1.54, z - 0.3),
         V(sign * 1.53, 1.1, z - 0.42),
       ]);
-      for (const t of [0.17, 0.53, 0.88]) {
-        const weld = ring(
-          0.171,
-          0.011,
-          copper,
-          head,
-          path.getPoint(t),
-          false,
-          part(
-            `Header weld · cylinder ${id}`,
-            'A circumferential weld joins the formed stainless primary pipe sections.',
-            id,
-          ),
-        );
-        weld.quaternion.setFromUnitVectors(V(0, 0, 1), path.getTangent(t));
-      }
       const outlet = ring(
         0.17,
         0.018,
@@ -432,6 +417,28 @@ export function addExhibitDetails(c: DetailContext) {
   }
   for (const gear of [lower, upper]) {
     const r = gear === upper ? 0.27 : 0.12;
+    const mark = part(
+      'Timing index mark',
+      'The two brass marks face each other once per two crank revolutions, at 0° on this model’s timeline.',
+    );
+    const timingIndex = gear === upper ? -0.325 : 0.143;
+    axisCylinder(0.018, 0.012, copper, gear, V(0, timingIndex, 0.067), mark);
+    const hardware = part(
+      'Cam sprocket fixing',
+      'Three high-strength bolts fasten the driven sprocket to the camshaft flange.',
+    );
+    if (gear === upper) {
+      ring(0.161, 0.008, steel, gear, V(0, 0, 0.061), false, hardware);
+      ring(0.22, 0.005, dark, gear, V(0, 0, 0.061), false, hardware);
+      for (let i = 0; i < 3; i++) {
+        const a = ((i * 2 + 1) * Math.PI) / 3,
+          x = 0.125 * Math.sin(a),
+          y = 0.125 * Math.cos(a);
+        axisCylinder(0.041, 0.012, steel, gear, V(x, y, 0.067), hardware);
+        cyl(0.032, 0.035, dark, gear, V(x, y, 0.081), hardware, 6).rotation.x = Math.PI / 2;
+        cyl(0.017, 0.002, black, gear, V(x, y, 0.099), hardware, 6).rotation.x = Math.PI / 2;
+      }
+    }
     for (let n = 0; n < 6; n++) {
       const a = (n * Math.PI) / 3;
       axisCylinder(
@@ -534,6 +541,9 @@ export function addExhibitDetails(c: DetailContext) {
     'Harmonic-damper face',
     'Concentric machined faces and an elastomer ring help identify the crankshaft vibration damper.',
   );
-  // Concentric details remain on the crankshaft's single animated transform.
-  for (const r of [0.34, 0.39, 0.44]) ring(r, 0.013, dark, crank, V(0, 0, 3.31), false, pulleyInfo);
+  // Hide the face and the elastomer insert together during timing inspection.
+  axisCylinder(0.439, 0.079, dark, damper, V(0, 0, 3.243), pulleyInfo);
+  axisCylinder(0.436, 0.027, steel, damper, V(0, 0, 3.295), pulleyInfo);
+  for (const r of [0.34, 0.39, 0.44])
+    ring(r, 0.013, dark, damper, V(0, 0, 3.31), false, pulleyInfo);
 }

@@ -1,0 +1,256 @@
+.ignition-actions,
+.lab .inspection-actions.service-actions,
+.lab .inspection-actions.timing-actions,
+.macro-cameras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.ignition-actions {
+  margin: 0 0 9px;
+  grid-template-columns: 1.18fr 1fr;
+}
+.ignition-actions button,
+.brake-data button,
+.macro-cameras button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 6px;
+  line-height: 1.24;
+  border: 1px solid #39434d;
+  background: #1a222a;
+  color: #d6e1e9;
+  border-radius: 6px;
+  min-height: 35px;
+  padding: 5px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.ignition-actions button:first-child {
+  background: #1d323f;
+  color: #bde4fa;
+  border-color: #376884;
+}
+.ignition-actions button svg {
+  flex: none;
+}
+.ignition-actions button:hover,
+.brake-data button:hover,
+.macro-cameras button:hover {
+  background: #33414c;
+  color: white;
+}
+.ignition-actions button:disabled {
+  opacity: 0.42;
+}
+.ignition-actions button:focus-visible,
+.brake-data button:focus-visible,
+.macro-cameras button:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+.brake-data {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin: 13px 0 9px;
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.brake-data span {
+  font-size: 11px;
+  color: #aab6c1;
+}
+.brake-data output {
+  display: block;
+  color: #f1f4f7;
+  font-size: 18px;
+  font-weight: 570;
+  font-variant-numeric: tabular-nums;
+}
+.brake-data small {
+  font-size: 11px;
+  color: #bdccd8;
+  font-weight: 400;
+}
+.brake-data button {
+  padding-inline: 11px;
+}
+.brake-data button[aria-pressed='true'],
+.macro-cameras button[aria-pressed='true'] {
+  background: #3b2b24;
+  border-color: #f0864c;
+  color: #ffcbab;
+}
+.room-options .swatch-cell i {
+  background: linear-gradient(164deg, #a0bbc9, #3a4958 55%, #ed943a 56% 65%, #283445 66%);
+}
+.lab .timing-actions {
+  margin-top: 13px;
+}
+.lab .inspection-actions.timing-actions button {
+  white-space: normal;
+  line-height: 1.35;
+  padding: 7px 4px;
+}
+.macro-cameras {
+  margin-bottom: 14px;
+}
+.lab .photo-controls .range-label {
+  margin-top: 9px;
+}
+.lab .photo-controls h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.lab .photo-controls h2 svg {
+  color: var(--orange);
+}
+.lab .photo-controls output {
+  font-variant-numeric: tabular-nums;
+}
+.lab .photo-controls .subtle {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.lab .photo-controls .learning-toggle {
+  margin: 10px 0;
+}
+.lab .control-section input[type='range'] {
+  accent-color: var(--orange);
+}
+.lab .photo-controls .learning-button {
+  margin-top: 12px;
+}
+.starting-order {
+  position: absolute;
+  z-index: 31;
+  left: 50%;
+  bottom: max(30px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 0.7vw, 9px);
+  padding: 11px;
+  color: #bcccd8;
+  background: #10171fe6;
+  border: 1px solid #455260;
+  border-radius: 11px;
+  font-size: clamp(11px, 2.85vw, 14px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.starting-order span {
+  margin-right: 0.4em;
+}
+.starting-order b {
+  display: grid;
+  place-items: center;
+  border: 1px solid #475768;
+  border-radius: 4px;
+  width: clamp(20px, 6vw, 33px);
+  height: clamp(26px, 7vw, 36px);
+  font-variant-numeric: tabular-nums;
+}
+.starting-order b.lit {
+  background: #e87836;
+  color: #14110d;
+  border-color: #f3a770;
+  box-shadow: 0 0 13px #ff982340;
+}
+.lab .photo-switch {
+  margin-top: 19px;
+}
+.photo-export {
+  margin: auto;
+  padding: 24px;
+  width: min(90vw, 350px);
+  border: 1px solid #46535f;
+  border-radius: 12px;
+  box-shadow: 0 18px 100px #0009;
+  color: #eff6fa;
+  background: #131b24;
+}
+.photo-export::backdrop {
+  background: #060b11b3;
+}
+.photo-export h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.photo-export p {
+  font-size: 13px;
+  margin: 8px 0;
+  color: #b5c8d7;
+}
+.photo-export progress {
+  width: 100%;
+  accent-color: var(--orange);
+  margin-bottom: 16px;
+}
+.photo-export button {
+  font-size: 14px;
+  padding: 9px 14px;
+  border-radius: 6px;
+  background: #324252;
+}
+@media (max-width: 850px) {
+  .drive-instruments {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(119px, 38%, 164px);
+    align-items: center;
+    gap: 14px;
+    margin: 4px 0 11px;
+  }
+  .lab .drive-instruments .tach {
+    max-width: 187px;
+    margin: 0 auto;
+  }
+  .drive-instruments .ignition-actions {
+    margin: 0;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .drive-instruments .ignition-actions button {
+    min-height: 43px;
+  }
+  .lab .drive-controls .tach-value {
+    font-size: 23px;
+  }
+}
+@media (max-width: 590px) and (max-height: 710px) {
+  .lab .drive-instruments .tach {
+    max-width: 126px;
+  }
+  .lab .drive-controls .tach-value {
+    font-size: 19px;
+  }
+  .drive-instruments {
+    margin: 0 0 6px;
+  }
+  .lab .drive-controls.control-section:first-child {
+    padding-top: 7px;
+  }
+}
+@media (max-width: 590px) and (max-height: 650px) {
+  .lab .drive-controls {
+    display: flex;
+    flex-direction: column;
+  }
+  .lab .drive-controls .drive-row {
+    order: -1;
+    margin: 2px 0 12px;
+  }
+}
+@media (pointer: coarse) {
+  .ignition-actions button,
+  .brake-data button,
+  .macro-cameras button,
+  .lab .inspection-actions.service-actions button {
+    min-height: 44px;
+  }
+}

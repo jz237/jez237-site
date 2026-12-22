@@ -31,7 +31,11 @@ export function Tachometer({ drive, playing }: { drive: Drive; playing: boolean 
   const rpm = Math.round(drive.rpm);
   const tip = polar(rpm / 8000, 93);
   return (
-    <div className="tach" role="img" aria-label={`${rpm} RPM, ${playing ? 'running' : 'paused'}`}>
+    <div
+      className="tach"
+      role="img"
+      aria-label={`${rpm} RPM, ${drive.mode === 'off' ? 'off' : !playing ? 'paused' : drive.mode}`}
+    >
       <svg viewBox="0 0 280 153" fill="none" textAnchor="middle" aria-hidden>
         <defs>
           <linearGradient id={id}>

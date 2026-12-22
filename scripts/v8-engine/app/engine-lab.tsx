@@ -12,6 +12,9 @@ import {
   MoveUpRight,
   Info,
   Gauge,
+  Power,
+  Snowflake,
+  Camera,
   Wrench,
   BookOpen,
   SlidersHorizontal,
@@ -32,7 +35,7 @@ import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ORDER, cylinderState, STROKES, COLORS, mod } from '@/lib/mechanics';
+import { ORDER, cylinderState, sparkAngle, STROKES, COLORS, mod } from '@/lib/mechanics';
 import { LESSONS, TOUR, lessonAngle } from '@/lib/learning';
 import type { createEngineScene, Layers, Part, View } from './engine-scene';
 import type { FlowMode } from './engine-overlays';
@@ -43,6 +46,15 @@ import {
   builds,
   rooms,
   initialDrive,
+  coldStart,
+  shutDown,
+  runEngine,
+  startAngle,
+  startLength,
+  startStage,
+  startStages,
+  instruments,
+  type Macro,
   advanceDrive,
   showcase,
   shots,
@@ -93,6 +105,15 @@ export default function EngineLab() {
     [isolate, setIsolate] = useState(false),
     [tour, setTour] = useState(-1);
   const [depthOfField, setDepthOfField] = useState(false);
+  const [overlap, setOverlap] = useState(true);
+  const [advance, setAdvance] = useState(12);
+  const [macro, setMacro] = useState<Macro>('none');
+  const [focus, setFocus] = useState(0);
+  const [aperture, setAperture] = useState(46);
+  const captureDialog = useRef<HTMLDialogElement>(null);
+  const captureAbort = useRef<AbortController | null>(null);
+  const [trace, setTrace] = useState(false);
+  const [traceProgress, setTraceProgress] = useState('');
   const [windows, setWindows] = useState(false),
     [combustion, setCombustion] = useState(true),
     [following, setFollowing] = useState(false);
@@ -110,6 +131,10 @@ export default function EngineLab() {
         : 'balanced';
     }),
     [exportStatus, setExportStatus] = useState('');
+  const [motionBlur, setMotionBlur] = useState(
+    () =>
+      quality !== 'performance' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   const [service, setService] = useState<Service | null>(null);
   const [build, setBuild] = useState<Build>('injection');
   const [room, setRoom] = useState<Room>('studio');
@@ -139,7 +164,12 @@ export default function EngineLab() {
   const audio = useRef(new EngineAudio());
   const dock = useRef<HTMLElement>(null);
   const showing = showTime !== null;
-  const immersive = showing || presentation || chamber;
+  const starting = telemetry.mode === 'starting';
+  const stopped = telemetry.mode === 'off';
+  const immersive = showing || presentation || chamber || starting;
+  const tracing = trace && !playing && !immersive;
+  const waiting = tracing && !/^(Refined|Tracing ·|Ray tracing unavailable)/.test(traceProgress);
+  const readings = instruments(telemetry, build);
   const showStage = () => {
     const stage = host.current;
     if (
@@ -177,6 +207,10 @@ export default function EngineLab() {
     }
   };
   const exitImmersive = () => {
+    if (state.current.drive.mode === 'starting') {
+      runEngine(state.current.drive);
+      setTelemetry({ ...state.current.drive });
+    }
     setShowTime(null);
     setPresentation(false);
     setChamber(false);
@@ -187,6 +221,13 @@ export default function EngineLab() {
   const state = useRef({
     showTime: null as number | null,
     drive: { ...initialDrive },
+    overlap,
+    advance,
+    macro,
+    focus,
+    aperture,
+    motionBlur,
+    trace,
     room,
     build,
     throttle,
@@ -220,6 +261,13 @@ export default function EngineLab() {
   useEffect(() => {
     lastInteraction.current = performance.now();
     Object.assign(state.current, {
+      overlap,
+      advance,
+      macro,
+      focus,
+      aperture,
+      motionBlur,
+      trace,
       room,
       build,
       throttle,
@@ -250,6 +298,13 @@ export default function EngineLab() {
       combustion,
     });
   }, [
+    overlap,
+    advance,
+    macro,
+    focus,
+    aperture,
+    motionBlur,
+    trace,
     room,
     build,
     throttle,
@@ -281,6 +336,7 @@ export default function EngineLab() {
   ]);
   useEffect(() => {
     state.current.showTime = showing ? 0 : null;
+    if (showing && state.current.drive.mode !== 'running') runEngine(state.current.drive);
   }, [showing]);
   useEffect(() => {
     if (service && playing) {
@@ -373,6 +429,7 @@ export default function EngineLab() {
             setSection(x);
           },
           setFollowing,
+          setTraceProgress,
         );
         try {
           await engine.prepare();
@@ -424,6 +481,8 @@ export default function EngineLab() {
             (!firstFrame &&
               !s.playing &&
               !s.presentation &&
+              !(!s.trace && s.drive.mode === 'off' && s.drive.turbineHeat > 0.005) &&
+              !engine.refining() &&
               s.showTime === null &&
               host.current?.dataset.opening === 'complete' &&
               time - lastInteraction.current > 2200 &&
@@ -437,7 +496,7 @@ export default function EngineLab() {
           // display wraps, so non-integer accessory ratios cannot jump at 720°.
           if (s.showTime !== null) {
             s.showTime = Math.min(showcaseLength, s.showTime + Math.min(elapsed, 0.5));
-            const show = showcase(s.showTime);
+            const show = showcase(s.showTime, s.advance);
             s.angle = show.angle;
             advanceDrive(s.drive, show.throttle, dt);
             if (s.showTime >= showcaseLength) {
@@ -446,12 +505,28 @@ export default function EngineLab() {
               setView('exploded');
             }
           } else if (s.playing) {
+            if (s.drive.mode === 'off') runEngine(s.drive);
+            const wasStarting = s.drive.mode === 'starting';
+            const wasStopping = s.drive.mode === 'stopping';
+            const previousRpm = s.drive.rpm;
             advanceDrive(s.drive, s.pedal ? 1 : s.throttle, dt);
-            if (s.chamber) {
+            if (wasStarting) {
+              const time = s.drive.mode === 'starting' ? s.drive.seconds : startLength;
+              s.angle = startAngle(time, s.advance, s.realTime ? 1 : s.speed / 60);
+            } else if (wasStopping) {
+              s.angle += dt * 3 * (previousRpm + s.drive.rpm);
+              if (s.drive.rpm === 0) {
+                s.playing = false;
+                setPlaying(false);
+                setTelemetry({ ...s.drive });
+              }
+            } else if (s.chamber) {
               // Keep ignition visible in real seconds even at full throttle.
-              const a = cylinderState(s.selectedCylinder, s.angle).cycle;
+              const a = cylinderState(s.selectedCylinder, s.angle, s.overlap, s.advance).sparkPhase;
               s.angle += dt * (a < 85 || a > 685 ? 14 : 84);
             } else s.angle += dt * s.drive.rpm * 6 * (s.realTime ? 1 : s.speed / 60);
+          } else if (s.drive.mode === 'off' && !s.trace) {
+            advanceDrive(s.drive, 0, Math.min(0.5, elapsed));
           }
           try {
             engine.render(s, dt);
@@ -468,7 +543,12 @@ export default function EngineLab() {
           if (time - lastUI > 80) {
             setAngle(mod(s.angle));
             if (s.showTime !== null) setShowTime(s.showTime);
-            if (s.playing || s.showTime !== null) setTelemetry({ ...s.drive });
+            if (
+              s.playing ||
+              s.showTime !== null ||
+              (s.drive.mode === 'off' && s.drive.turbineHeat > 0.0001)
+            )
+              setTelemetry({ ...s.drive });
             lastUI = time;
           }
           frame = requestAnimationFrame(animate);
@@ -485,6 +565,12 @@ export default function EngineLab() {
   }, []);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (captureDialog.current?.open) return;
+      if (state.current.drive.mode === 'starting' && ['Escape', 'Space'].includes(e.code)) {
+        e.preventDefault();
+        exitImmersive();
+        return;
+      }
       if (state.current.showTime !== null && !['Tab', 'Shift'].includes(e.key)) {
         setShowTime(null);
         return;
@@ -511,7 +597,7 @@ export default function EngineLab() {
     setAngle(a);
     setPlaying(false);
   };
-  const current = cylinderState(selected, angle);
+  const current = cylinderState(selected, angle, overlap, advance);
   const chooseCylinder = (id: number) => {
     if (service) preset('perspective');
     setIsolate(false);
@@ -520,12 +606,13 @@ export default function EngineLab() {
     setSelected(id);
     setPart({
       name: `Cylinder ${id}`,
-      description: `${id % 2 ? 'Left' : 'Right'} bank · ${Math.floor((id - 1) / 2) + 1} from the front. Fires at ${ORDER.indexOf(id) * 90}° in the shared 720° cycle.`,
+      description: `${id % 2 ? 'Left' : 'Right'} bank · ${Math.floor((id - 1) / 2) + 1} from the front. Compression TDC at ${ORDER.indexOf(id) * 90}° in the shared cycle.`,
       cylinder: id,
       material: 'Aluminum piston · steel rod and valves',
     });
   };
   const preset = (name: string) => {
+    setMacro('none');
     setService(null);
     setCamera(name);
     scene.current?.preset(name);
@@ -611,6 +698,7 @@ export default function EngineLab() {
     setHint(false);
     setPlaying(true);
     setPedal(false);
+    if (state.current.drive.mode !== 'running') runEngine(state.current.drive);
     if (mode === 'show') {
       setShowTime(0);
       setView('assembled');
@@ -622,7 +710,7 @@ export default function EngineLab() {
     } else {
       setCombustion(true);
       setEffects((e) => ({ ...e, gases: true }));
-      state.current.angle = ORDER.indexOf(selected) * 90 + 696;
+      state.current.angle = ORDER.indexOf(selected) * 90 + 696 - advance;
       setChamber(true);
     }
     preset('perspective');
@@ -654,17 +742,61 @@ export default function EngineLab() {
       setCamera('service');
     }
   };
+  const startEngine = () => {
+    changeBuild(build);
+    setWindows(false);
+    setColors(false);
+    setHint(false);
+    setTrace(false);
+    setThrottle(0);
+    setPedal(false);
+    setPlaying(true);
+    state.current.angle = startAngle(0, advance, 1);
+    coldStart(state.current.drive);
+    setTelemetry({ ...state.current.drive });
+    if (sound) audio.current.start(true);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const stopEngine = () => {
+    setThrottle(0);
+    setPedal(false);
+    setPlaying(true);
+    shutDown(state.current.drive);
+    setTelemetry({ ...state.current.drive });
+  };
+  const selectMacro = (key: Macro) => {
+    const next = macro === key ? 'none' : key;
+    changeBuild(next === 'turbo' ? 'turbo' : build);
+    if (next === 'none') return;
+    if (next === 'brake') setRoom('cell');
+    setMacro(next);
+    setHint(false);
+    setCamera(next);
+    setFocus(0);
+    if (next === 'rockers') {
+      setRealTime(false);
+      setSpeed(0.5);
+      setPlaying(true);
+      setSelected(1);
+      state.current.angle = 267;
+    }
+    scene.current?.preset(next);
+  };
   const jumpToSpark = () => {
-    state.current.angle = ORDER.indexOf(selected) * 90 + 696;
+    state.current.angle = ORDER.indexOf(selected) * 90 + 696 - advance;
     setPlaying(true);
   };
   const exportImage = async () => {
-    if (!scene.current || exportStatus === 'Rendering image…') return;
+    if (!scene.current || waiting || captureAbort.current) return;
+    const controller = new AbortController();
+    captureAbort.current = controller;
+    if (tracing && !traceProgress.startsWith('Ray tracing unavailable'))
+      captureDialog.current?.showModal();
     setExportStatus('Rendering image…');
     const label = chamber ? 'cylinder-' + selected : view;
     const capturedAngle = Math.round(mod(state.current.angle)) % 720;
     try {
-      const blob = await scene.current.capture(),
+      const blob = await scene.current.capture(controller.signal),
         url = URL.createObjectURL(blob),
         a = document.createElement('a');
       a.href = url;
@@ -672,17 +804,67 @@ export default function EngineLab() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       setExportStatus('PNG downloaded · 3840 px longest edge');
-    } catch {
-      setExportStatus('Export failed. Try Balanced quality and export again.');
+    } catch (e) {
+      setExportStatus(
+        controller.signal.aborted
+          ? 'Export cancelled.'
+          : e instanceof Error && e.message === 'Waiting for geometry'
+            ? 'Let the camera settle and try again.'
+            : 'Export failed. Try Balanced quality with ray tracing off.',
+      );
+    } finally {
+      captureAbort.current = null;
+      captureDialog.current?.close();
     }
   };
   return (
     <main
       className={`lab dark room-${room} ${immersive ? 'presentation' : ''} ${collapsed ? 'wide' : ''}`}
     >
+      <dialog
+        className="photo-export"
+        ref={captureDialog}
+        aria-label="Render 4K image"
+        onCancel={(e) => {
+          e.preventDefault();
+          captureAbort.current?.abort();
+        }}
+      >
+        <h2>Rendering 4K photo</h2>
+        <p>Tracing reflections and contact shadows.</p>
+        <progress
+          aria-label="Ray tracing progress"
+          max={16}
+          value={Number(/Rendering 4K · (\d+)/.exec(traceProgress)?.[1] || 0)}
+        />
+        <button onClick={() => captureAbort.current?.abort()}>Cancel export</button>
+      </dialog>
+      {starting && startStage(telemetry.seconds) === 2 && (
+        <div className="starting-order" aria-label="First firing cycle in slow motion">
+          <span>Slow motion</span>
+          {ORDER.map((id, i) => (
+            <b
+              key={id}
+              className={
+                startAngle(telemetry.seconds, advance, 1) + advance >= 1440 + i * 90 ? 'lit' : ''
+              }
+            >
+              {id}
+            </b>
+          ))}
+        </div>
+      )}
       {immersive && (
         <div className={`presentation-toolbar ${toolbar ? '' : 'quiet'}`}>
-          {showing ? (
+          {starting ? (
+            <>
+              <span>Cold start　/　{startStages[startStage(telemetry.seconds)]}</span>
+              <div className="film-progress">
+                <i style={{ width: (telemetry.seconds / startLength) * 100 + '%' }} />
+              </div>
+              <span>{Math.round(telemetry.rpm)} RPM</span>
+            </>
+          ) : showing ? (
             <>
               <span>
                 0{showcase(showTime).shot + 1} / 06　{shots[showcase(showTime).shot]}
@@ -702,15 +884,22 @@ export default function EngineLab() {
           ) : (
             <span>JEZ237　/　{builds[build][0]}</span>
           )}
-          {!showing && (
+          {!showing && !starting && (
             <button onClick={exportImage} disabled={exportStatus === 'Rendering image…'}>
               Save 4K image
             </button>
           )}
           <button onClick={exitImmersive}>
-            {showing ? 'End showcase' : chamber ? 'Exit cylinder' : 'Exit showroom'} · Esc
+            {starting
+              ? 'Skip start'
+              : showing
+                ? 'End showcase'
+                : chamber
+                  ? 'Exit cylinder'
+                  : 'Exit showroom'}{' '}
+            · Esc
           </button>
-          {exportStatus && !showing && <output>{exportStatus}</output>}
+          {exportStatus && !showing && !starting && <output>{exportStatus}</output>}
           {chamber && (
             <div className="bore-slider">
               <span>Slow motion</span>
@@ -804,7 +993,7 @@ export default function EngineLab() {
             <Tabs
               value={view}
               onValueChange={(v) => {
-                if (service) preset('perspective');
+                if (service || macro !== 'none') preset('perspective');
                 setView(v as View);
                 setShowReveal(false);
                 setHint(false);
@@ -1004,10 +1193,31 @@ export default function EngineLab() {
               <div className="section-label">
                 <h2>Engine speed</h2>
                 <span className={playing ? 'live-tag' : 'paused-tag'}>
-                  {playing ? 'RUNNING' : 'PAUSED'}
+                  {stopped
+                    ? 'OFF'
+                    : telemetry.mode === 'stopping'
+                      ? 'COASTING'
+                      : playing
+                        ? 'RUNNING'
+                        : 'PAUSED'}
                 </span>
               </div>
-              <Tachometer drive={telemetry} playing={playing} />
+              <div className="drive-instruments">
+                <Tachometer drive={telemetry} playing={playing} />
+                <div className="ignition-actions">
+                  <button disabled={!ready} onClick={startEngine}>
+                    <Snowflake size={14} />
+                    Start engine
+                  </button>
+                  <button
+                    disabled={!ready || stopped || telemetry.mode === 'stopping'}
+                    onClick={stopEngine}
+                  >
+                    <Power size={14} />
+                    Shut down
+                  </button>
+                </div>
+              </div>
               <div className="drive-row">
                 <button
                   className="play-button"
@@ -1096,16 +1306,46 @@ export default function EngineLab() {
               />
               <div className="load-line">
                 <span>
-                  {build === 'turbo'
-                    ? 'Spool ' + Math.round(telemetry.boost * 100) + '%'
-                    : telemetry.rpm > 850
-                      ? 'Under load'
-                      : 'Idle'}
+                  {stopped
+                    ? telemetry.heat > 0.01
+                      ? 'Cooling'
+                      : 'Engine off'
+                    : build === 'turbo'
+                      ? 'Spool ' + Math.round(telemetry.boost * 100) + '%'
+                      : telemetry.rpm > 850
+                        ? 'Under load'
+                        : 'Idle'}
                 </span>
                 <span>
                   <Flame size={13} /> Header heat　{Math.round(telemetry.heat * 100)}%
                 </span>
               </div>
+              <div className="brake-data" aria-label="Simulated dyno readings">
+                <span>
+                  Torque{' '}
+                  <output>
+                    {Math.round(readings.torque)} <small>lb-ft</small>
+                  </output>
+                </span>
+                <span>
+                  Power{' '}
+                  <output>
+                    {Math.round(readings.power)} <small>hp</small>
+                  </output>
+                </span>
+                <button
+                  aria-pressed={room === 'cell'}
+                  onClick={() => {
+                    setRoom(room === 'cell' ? 'studio' : 'cell');
+                    changeBuild(build);
+                  }}
+                >
+                  Dyno cell
+                </button>
+              </div>
+              <p className="subtle">
+                Simulated brake output. Use Start engine to replay a cold start.
+              </p>
             </section>
             <section className="control-section playback">
               <div className="section-label">
@@ -1178,6 +1418,7 @@ export default function EngineLab() {
                     ['dipstick', 'Dipstick'],
                     ['filter', 'Oil filter'],
                     ['cap', 'Filler cap'],
+                    ['timing', 'Timing cover'],
                   ] as const
                 ).map(([key, label]) => (
                   <button
@@ -1191,10 +1432,57 @@ export default function EngineLab() {
                 ))}
               </div>
               <p className="subtle">
-                {service
-                  ? 'Select again to refit the part and return to the engine.'
-                  : 'Pause and open a component for a closer look.'}
+                {service === 'timing'
+                  ? 'Front accessories removed for access. Refit the cover to restore the drive.'
+                  : service
+                    ? 'Select again to refit the part and return to the engine.'
+                    : 'Pause and open a component for a closer look.'}
               </p>
+            </section>
+            <section className="control-section">
+              <h2>Valve & spark timing</h2>
+              <label className="learning-toggle">
+                <span>Valve overlap</span>
+                <Switch aria-label="Valve overlap" checked={overlap} onCheckedChange={setOverlap} />
+              </label>
+              <p className="subtle">
+                {overlap
+                  ? 'Street cam · Both valves open for 24° around exhaust TDC.'
+                  : 'Teaching cam · One valve opens per intake or exhaust stroke.'}
+              </p>
+              <label className="range-label" htmlFor="spark-lead">
+                Ignition advance <output>{advance}° BTDC</output>
+              </label>
+              <input
+                className="throttle"
+                id="spark-lead"
+                type="range"
+                min="0"
+                max="36"
+                step="1"
+                value={advance}
+                onChange={(e) => setAdvance(+e.target.value)}
+              />
+              <p className="subtle">
+                Cylinder {selected} sparks at {sparkAngle(selected, advance)}° on the timeline. BTDC
+                means before top dead center.
+              </p>
+              <div className="inspection-actions timing-actions">
+                <button
+                  onClick={() => {
+                    setView('cutaway');
+                    setClearBank(true);
+                    preset('perspective');
+                    setTransparent(false);
+                    clearPart();
+                    showStage();
+                    scrub(mod(360 + 90 * ORDER.indexOf(selected)));
+                  }}
+                >
+                  At valve change
+                </button>
+                <button onClick={() => startFeature('chamber')}>Replay ignition</button>
+              </div>
             </section>
             <section className="control-section">
               <h2>Working details</h2>
@@ -1267,7 +1555,7 @@ export default function EngineLab() {
                   </div>
                   <p className="subtle">
                     The selected cylinder and its drive components stay visible. Arrows show gas
-                    direction; traces below follow the same crank angle.
+                    direction. The curves below follow the same crank angle.
                   </p>
                 </div>
               )}
@@ -1367,8 +1655,7 @@ export default function EngineLab() {
                   />
                 </label>
                 <p className="subtle">
-                  Switches to a paused, assembled view with soft background focus. Play restores
-                  sharp motion.
+                  Pause on the assembled engine. Adjust the focus and aperture under Display.
                 </p>
                 <label htmlFor="transparent-toggle">
                   <span>Transparent castings</span>
@@ -1518,6 +1805,7 @@ export default function EngineLab() {
                     className={'swatch-' + key}
                     aria-pressed={room === key}
                     onClick={() => {
+                      if (key === 'cell' || room === 'cell') changeBuild(build);
                       setRoom(key);
                       showStage();
                     }}
@@ -1527,6 +1815,122 @@ export default function EngineLab() {
                   </button>
                 ))}
               </div>
+            </section>
+            <section className="control-section photo-controls">
+              <h2>
+                <Camera size={16} /> Macro cameras
+              </h2>
+              <div className="macro-cameras">
+                {(
+                  [
+                    ['drive', 'Timing drive'],
+                    ['rockers', 'Slow rockers'],
+                    ['plugs', 'Ignition leads'],
+                    ['induction', 'Induction'],
+                    ['starter', 'Flywheel'],
+                    ['brake', 'Water brake'],
+                    ['fans', 'Cooling fans'],
+                    ['turbo', 'Turbo inlet'],
+                  ] as const
+                ).map(([key, title]) => (
+                  <button
+                    key={key}
+                    disabled={!ready}
+                    aria-pressed={macro === key}
+                    onClick={() => selectMacro(key)}
+                  >
+                    {title}
+                  </button>
+                ))}
+              </div>
+              <p className="subtle">
+                {macro === 'rockers'
+                  ? 'Follow the valve train in slow motion. Choose 3D to refit the cover.'
+                  : macro === 'drive'
+                    ? 'Front accessories removed. Watch the two timing marks meet at 0°.'
+                    : macro === 'fans'
+                      ? 'The radiator fans speed up under load and run on after a hot shutdown.'
+                      : macro === 'turbo'
+                        ? 'Twin turbo selected. Rev the engine to spin up the compressor and move the wastegate.'
+                        : macro === 'brake'
+                          ? 'The dyno cell couples the crankshaft to a water brake. Use Drive to apply load.'
+                          : 'Choose a camera again to return to the full engine.'}
+              </p>
+              <label className="learning-toggle">
+                <span>Depth of field</span>
+                <Switch
+                  aria-label="Depth of field"
+                  checked={depthOfField}
+                  onCheckedChange={(v) => {
+                    setDepthOfField(v);
+                    if (v) {
+                      if (quality === 'performance') setQuality('balanced');
+                      setView('assembled');
+                      setTransparent(false);
+                      setConnected(false);
+                      setIsolate(false);
+                      setTeaching(false);
+                      setWalkthrough(false);
+                    }
+                  }}
+                />
+              </label>
+              {depthOfField && (
+                <>
+                  <label className="range-label" htmlFor="photo-focus">
+                    Focus offset{' '}
+                    <output>
+                      {focus > 0 ? '+' : ''}
+                      {Math.round(focus * 100)} mm
+                    </output>
+                  </label>
+                  <input
+                    type="range"
+                    id="photo-focus"
+                    className="throttle"
+                    min="-4"
+                    max="4"
+                    step=".01"
+                    value={focus}
+                    onChange={(e) => setFocus(+e.target.value)}
+                  />
+                  <label className="range-label" htmlFor="photo-aperture">
+                    Aperture <output>{aperture}%</output>
+                  </label>
+                  <input
+                    type="range"
+                    id="photo-aperture"
+                    className="throttle"
+                    min="0"
+                    max="100"
+                    value={aperture}
+                    onChange={(e) => setAperture(+e.target.value)}
+                  />
+                  <button
+                    className="toggle-rate"
+                    onClick={() => {
+                      setFocus(0);
+                      setAperture(46);
+                    }}
+                  >
+                    Reset lens
+                  </button>
+                </>
+              )}
+              <label className="learning-toggle">
+                <span>Motion blur</span>
+                <Switch
+                  aria-label="Motion blur"
+                  checked={motionBlur}
+                  onCheckedChange={(v) => {
+                    setMotionBlur(v);
+                    if (v && quality === 'performance') setQuality('balanced');
+                  }}
+                />
+              </label>
+              <p className="subtle">
+                Short exposure on the fastest moving parts. Pausing keeps every detail sharp.
+              </p>
             </section>
             <section className="control-section">
               <h2>Lighting & quality</h2>
@@ -1544,7 +1948,16 @@ export default function EngineLab() {
                     ? 'Deep shadows with a stronger rim light.'
                     : 'Soft studio reflections with controlled highlights.'}
               </p>
-              <Tabs value={quality} onValueChange={(v) => setQuality(v as typeof quality)}>
+              <Tabs
+                value={quality}
+                onValueChange={(v) => {
+                  setQuality(v as typeof quality);
+                  if (v === 'performance') {
+                    setDepthOfField(false);
+                    setMotionBlur(false);
+                  }
+                }}
+              >
                 <TabsList aria-label="Graphics quality">
                   <TabsTrigger value="performance">Performance</TabsTrigger>
                   <TabsTrigger value="balanced">Balanced</TabsTrigger>
@@ -1565,16 +1978,40 @@ export default function EngineLab() {
               >
                 Fullscreen showroom
               </button>
+              <label className="learning-toggle photo-switch">
+                <span>Progressive ray tracing</span>
+                <Switch
+                  aria-label="Progressive ray tracing"
+                  checked={trace}
+                  disabled={!ready}
+                  onCheckedChange={(v) => {
+                    setTrace(v);
+                    setExportStatus('');
+                    if (v) {
+                      setPlaying(false);
+                      setPedal(false);
+                      setTraceProgress('');
+                    }
+                  }}
+                />
+              </label>
+              <p className="subtle">
+                {trace
+                  ? tracing
+                    ? traceProgress || 'Preparing still…'
+                    : 'Pause to refine this view.'
+                  : 'Pause and trace reflections and soft shadows. Best on a desktop GPU.'}
+              </p>
               <button
                 className="learning-button"
-                disabled={!ready || exportStatus === 'Rendering image…'}
+                disabled={!ready || waiting || exportStatus === 'Rendering image…'}
                 onClick={exportImage}
               >
                 Save 4K engine image
               </button>
               <output className="subtle">
                 {exportStatus ||
-                  'Exports the engine view as a PNG with a 3840 px longest edge, without controls.'}
+                  'Save the view without controls as a PNG, 3840 px on the longest edge.'}
               </output>
             </section>
           </div>
@@ -1621,13 +2058,13 @@ export default function EngineLab() {
           </div>
           <div className="firing-order">
             {ORDER.map((id) => {
-              const s = cylinderState(id, angle);
+              const s = cylinderState(id, angle, overlap, advance);
               return (
                 <button
                   key={id}
                   aria-label={`Inspect cylinder ${id}`}
                   aria-pressed={selected === id}
-                  className={`${selected === id ? 'selected ' : ''}${s.cycle < 90 ? 'firing' : ''}`}
+                  className={`${selected === id ? 'selected ' : ''}${s.sparkPhase < 90 && telemetry.ignition > 0 ? 'firing' : ''}`}
                   style={
                     {
                       '--stroke-color': COLORS[s.stroke],
@@ -1668,28 +2105,36 @@ export default function EngineLab() {
           <div className="valve-readout">
             <span>
               Intake{' '}
-              <b className={current.intake > 0.001 ? 'open' : ''}>
-                {current.intake > 0.001 ? 'OPEN' : 'CLOSED'}
+              <b className={current.intake > 0 ? 'open' : ''}>
+                {current.intake > 0 ? 'OPEN' : 'CLOSED'}
               </b>
             </span>
             <span>
               Exhaust{' '}
-              <b className={current.exhaust > 0.001 ? 'open' : ''}>
-                {current.exhaust > 0.001 ? 'OPEN' : 'CLOSED'}
+              <b className={current.exhaust > 0 ? 'open' : ''}>
+                {current.exhaust > 0 ? 'OPEN' : 'CLOSED'}
               </b>
             </span>
           </div>
           <p className="subtle">
-            {current.cycle.toFixed(0)}° since firing · Piston travel{' '}
+            {Math.floor(current.sparkPhase)}° from spark · Piston travel{' '}
             {((2.08 - current.distance) * 100).toFixed(1)} mm
           </p>
         </div>
       </section>
-      {charts && <MotionChart cylinder={selected} angle={angle} onScrub={scrub} />}
+      {charts && (
+        <MotionChart
+          cylinder={selected}
+          overlap={overlap}
+          advance={advance}
+          angle={angle}
+          onScrub={scrub}
+        />
+      )}
       <footer className="bottom-bar">
         <span>PROCEDURAL ENGINE STUDY</span>
         <span>
-          Idealized valve timing <i /> Geometry-driven motion{' '}
+          {overlap ? 'Street cam' : 'Teaching cam'} <i /> {advance}° BTDC{' '}
           <button onClick={() => setInfo(true)}>
             Read model notes <ChevronRight size={12} />
           </button>
@@ -1701,47 +2146,62 @@ export default function EngineLab() {
           <DialogTitle>Inside this V8</DialogTitle>
           <DialogDescription>
             A geometric teaching model inspired by the traditional Chevrolet small-block firing
-            arrangement. This is a working kinematic exhibit, not a manufacturing or thermodynamic
-            simulation.
+            arrangement. It illustrates how the moving parts work together.
           </DialogDescription>
           <dl>
             <dt>Layout</dt>
             <dd>90° V8 · cross-plane crank · shared pins · 16 valves</dd>
             <dt>Numbering</dt>
             <dd>
-              Left bank: 1–3–5–7. Right bank: 2–4–6–8, front to rear. Left/right as viewed from the
-              flywheel toward the front pulley.
+              Viewed from the flywheel toward the front pulley, cylinders 1–3–5–7 are on the left
+              and 2–4–6–8 on the right. Both banks are numbered from front to rear.
             </dd>
             <dt>Firing order</dt>
-            <dd>1–8–4–3–6–5–7–2 at 90° intervals, starting with cylinder 1 at 0°.</dd>
+            <dd>1–8–4–3–6–5–7–2 at 90° intervals. Cylinder 1 reaches compression TDC at 0°.</dd>
             <dt>Geometry</dt>
             <dd>
-              98 mm bore · 92 mm stroke · 162 mm rod · 5.55 L nominal displacement. Dimensions are
-              illustrative, not a production engine specification.
+              98 mm bore · 92 mm stroke · 162 mm rod · 5.55 L nominal displacement. These dimensions
+              are illustrative.
             </dd>
             <dt>Crankpins</dt>
             <dd>
-              Front to rear: 45°, 135°, 315°, 225° at cycle zero, measured clockwise from vertical
-              looking from the front.
+              At cycle zero the crankpins sit at 45°, 135°, 315° and 225° from front to rear. Angles
+              are measured clockwise from vertical as seen from the front.
             </dd>
             <dt>Valve timing</dt>
             <dd>
-              Relative to each cylinder’s firing: exhaust 180–360°, intake 360–540°. Smooth 16 mm
-              peak lift, no overlap or timing advance. Camshaft rotates at half crank speed.
+              The street cam opens the exhaust from 136° to 372° and the intake from 348° to 584°
+              relative to compression TDC. The teaching cam uses 180° to 360° and 360° to 540°. Both
+              use 16 mm peak lift and a half-speed camshaft. Spark advance moves ignition
+              independently.
             </dd>
-            <dt>Simplifications</dt>
+            <dt>Cold start</dt>
             <dd>
-              Radial point followers and sliding rocker tips are idealized; cam profiles and rigid
-              pushrods follow the same valve-lift geometry. Flame, coolant circulation, oil spray
-              and header temperature are crank-driven illustrations. The radiator is omitted. The
-              throttle drives an illustrative engine response from 750 to 7,000 RPM. Synthesized
-              sound follows running RPM even during slow motion. Each configuration keeps the same
-              crank, displacement and firing order. Blower and turbo speeds illustrate their drive
-              systems. Performance figures are not measured. The no-slip accessory belt uses
-              illustrative pitch radii of 45 / 32 / 25 mm for crank, pump, and alternator. Two
-              inspection windows reveal cylinders 1 and 3; disable that option for a continuous
-              longitudinal section. Exploded offsets are for inspection; the core crank linkage
-              remains assembled.
+              The 12-tooth pinion drives a 60-tooth flywheel ring. The first eight ignitions play in
+              slow motion. Sound follows the indicated RPM.
+            </dd>
+            <dt>Dyno test cell</dt>
+            <dd>
+              The water brake shows simulated torque. Power in hp equals torque in lb-ft multiplied
+              by RPM and divided by 5252. The estimates illustrate relative load and boost. They
+              cannot predict real engine performance.
+            </dd>
+            <dt>Drive ratios</dt>
+            <dd>
+              The crank, pump and alternator have belt pitch radii of 45, 32 and 25 mm. The belt
+              runs without slip. The camshaft runs at half crank speed.
+            </dd>
+            <dt>Model limits</dt>
+            <dd>
+              Six builds share one crank and firing order. Heat, oil, coolant, combustion and turbo
+              speed are visual approximations. The section windows open cylinders 1 and 3. Exploded
+              view keeps the crank linkage together.
+            </dd>
+            <dt>Photography</dt>
+            <dd>
+              Display has eight close-up cameras. Progressive ray tracing pauses the engine and
+              refines reflections and contact shadows. It works best on a desktop GPU. The standard
+              PNG option also works with tracing off.
             </dd>
           </dl>
           <a
@@ -1749,7 +2209,7 @@ export default function EngineLab() {
             target="_blank"
             rel="noreferrer"
           >
-            Firing-order reference: Chevrolet ZZ4 guide ↗
+            Chevrolet ZZ4 firing-order guide ↗
           </a>
         </DialogContent>
       </Dialog>
