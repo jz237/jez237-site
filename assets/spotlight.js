@@ -4,7 +4,7 @@
   const features=[
     ['clockwork-garden','Clockwork Garden','Nature in motion','demos/assets/clockwork-garden.jpg'],
     ['rotatable-aquascape','Living Aquascape','Freshwater · Interactive 3D','assets/home-cards/lab-rotatable-aquascape.webp'],
-    ['v8-engine','V8 Engine Lab','Engineering · Interactive 3D','assets/home-cards/lab-v8-engine-cover-20261006.webp'],
+    ['v8-engine','V8 Engine Lab','Engineering · Interactive 3D','assets/home-cards/lab-v8-engine-cover-20261222.webp',null,'assets/motion/v8-engine.mp4?v=20261222'],
     ['impossible-aquarium','Impossible Aquarium','Saltwater · Interactive 3D','assets/home-cards/lab-impossible-aquarium.webp'],
     ['beyond-the-observable-ii','Beyond the Observable II','Space · Interactive 3D','demos/assets/beyond-the-observable-ii.jpg'],
     ['skyhold','Skyhold 2026','Arcade · Planet defense','games/previews/skyhold.webp','games/2026-11-09/skyhold/'],

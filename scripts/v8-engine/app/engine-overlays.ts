@@ -167,8 +167,13 @@ export function createOverlays(
         const r = host.getBoundingClientRect(),
           p = V(section, 1.1, 3.15).applyAxisAngle(V(0,0,1), -Math.PI/4).project(camera);
         handle.hidden = p.z > 1 || p.z < -1;
-        handle.style.left = `${T.MathUtils.clamp(((p.x + 1) * r.width) / 2, 55, r.width - 55)}px`;
-        handle.style.top = `${T.MathUtils.clamp(((-p.y + 1) * r.height) / 2, 40, r.height - 40)}px`;
+        const edge = window.innerWidth <= 700 ? 118 : 86;
+        const y = T.MathUtils.clamp(((-p.y + 1)*r.height)/2,85,r.height-edge);
+        // Avoid putting the draggable handle behind the floating reveal controls.
+        const panel = host.closest('.workspace')?.querySelector('.section-control')?.getBoundingClientRect();
+        const min = panel && panel.top < y+r.top+24 && panel.bottom > y+r.top-24 ? panel.right-r.left+54 : 55;
+        handle.style.left = T.MathUtils.clamp(((p.x+1)*r.width)/2,Math.min(min,r.width-55),r.width-55)+'px';
+        handle.style.top = y+'px';
         handle.setAttribute('aria-valuenow', section.toFixed(2));
         handle.setAttribute(
           'aria-valuetext',

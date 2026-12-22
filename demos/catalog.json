@@ -461,23 +461,23 @@
     "id": "001",
     "title": "V8 Engine Laboratory",
     "category": "3D · Mechanics",
-    "description": "Eight cylinders. One synchronized machine. Slice through a working cross-plane V8 and follow the motion from ignition to crankshaft.",
+    "description": "Rev a cross-plane V8, peel back the block and watch a spark ignite the mixture from inside a cylinder. Try six builds, from a classic carburetor to twin turbos.",
     "url": "v8-engine/",
-    "image": "assets/v8-engine-cover-20261006.webp",
-    "imageAlt": "Illustrated cutaway V8 engine with exposed pistons and crankshaft, metallic finishes and dramatic studio lighting",
+    "image": "assets/v8-engine-cover-20261222.webp",
+    "imageAlt": "A cutaway V8 with a red JEZ237 valve cover, exposed pistons, a glowing combustion chamber and four curved exhaust headers",
     "source": "https://github.com/jz237/jez237-site/tree/main/scripts/v8-engine",
     "features": [
       "Cutaway & exploded views",
-      "Clickable components",
-      "Guided walkthrough",
-      "Motion charts"
+      "Inside-cylinder camera",
+      "Throttle & optional sound",
+      "Guided mechanical tour"
     ],
     "facts": [
       "8 cylinders",
       "16 valves",
       "720° cycle"
     ],
-    "note": "WebGL 2 · Desktop & mobile · Idealized teaching model · Illustrated cover",
+    "note": "WebGL 2 · Desktop & mobile · Idealized teaching model",
     "imageWidth": 1536,
     "imageHeight": 1024,
     "topics": [
@@ -485,8 +485,10 @@
       "simulations"
     ],
     "controls": [
-      "touch"
-    ]
+      "touch",
+      "keyboard"
+    ],
+    "summary": "Rev a V8, look inside a firing cylinder and switch between six engine builds."
   },
   {
     "id": "002",

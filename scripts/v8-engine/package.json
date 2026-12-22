@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "test": "tsc --noEmit && node --experimental-strip-types lib/features.test.mjs && node --experimental-strip-types lib/exhibit.test.mjs",
     "build": "vite build"
   },
   "dependencies": {
