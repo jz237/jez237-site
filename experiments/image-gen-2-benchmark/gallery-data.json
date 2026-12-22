@@ -46253,5 +46253,94 @@
       "imageSha256": "07c210e45da50665156413274af9e77f7b8a81aa90d8847449a3f3f2a326ca79",
       "imageDHash": "8f16370d2d2f1e94"
     }
+  },
+  {
+    "id": "2026-12-22-factual-infographic-factual-infographic-rip-currents-throug",
+    "title": "Factual infographic: Rip currents through sandbar gaps",
+    "tests": "factual_subtype: factual-infographic; ; archive_slot=2026-12-22T00:20; concept=rip-current-sandbar-gap-circulation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a richly detailed scientific oceanographic infographic, finished artwork, not a mockup. Dominant oblique aerial cutaway of a sunlit sandy coastline and turquoise surf, breaking white waves converging around a darker gap in a submerged sandbar. Integrate graceful labeled arrows and open close-ups, never a rigid grid. Explain in readable type: incoming waves push water toward shore; water flows seaward through a sandbar break; the flow can spread and weaken beyond the gap. Show a subtle foam trail moving offshore and a choppy channel, noting that visible clues can be subtle. Explain horizontal flow, not an undertow pulling people under. Include a small naturalistic pier as another location where rip currents can form, and a small seabed cross-section indicating the gap. A field study observed offshore flow in dredged channels, with flow depending on waves and channel geometry. Scientific accuracy, legible typography, translucent water, detailed bathymetry, luminous foam, ample breathing room. No unsourced statistics, no logos or bibliography.",
+    "image": "images/2026-12-22-factual-infographic-factual-infographic-rip-currents-throug.jpg",
+    "thumb": "thumbs/2026-12-22-factual-infographic-factual-infographic-rip-currents-throug.webp",
+    "color": "#7ca5a3",
+    "date": "2026-12-22",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "rip-current-sandbar-gap-circulation",
+      "imageSha256": "b06594f67d7a2446ba5eef50cfef657d7a58b40c286f321e1eadd9a0706bdd5c",
+      "imageDHash": "61bb6c34f37b3d39"
+    },
+    "factualInfographic": {
+      "topic": "How rip currents flow seaward through surf-zone sandbar gaps",
+      "description": "Wave-driven water movement and seaward flow through a sandbar gap.",
+      "sourceNote": "NOAA and USGS describe rip currents and observed surf-zone channel flows: https://www.noaa.gov/jetstream/ocean/rip-currents https://www.usgs.gov/publications/rip-currents-and-alongshore-flows-single-channels-dredged-surf-zone",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-22T13:20:46.067008+00:00",
+        "sources": [
+          {
+            "id": "noaa",
+            "publisher": "NOAA",
+            "title": "Rip Currents",
+            "sourceType": "government-agency",
+            "url": "https://www.noaa.gov/jetstream/ocean/rip-currents"
+          },
+          {
+            "id": "usgs",
+            "publisher": "US Geological Survey",
+            "title": "Rip currents and alongshore flows in single channels dredged in the surf zone",
+            "sourceType": "government-agency",
+            "url": "https://www.usgs.gov/publications/rip-currents-and-alongshore-flows-single-channels-dredged-surf-zone"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Rip currents are channeled currents flowing away from shore through the surf zone, often beyond breaking waves.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "Incoming waves push water toward shore and water can flow seaward through a break in a sandbar.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "The flow can spread and weaken after passing through the gap.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "Rip currents can form near low spots in sandbars and near piers, groins and jetties.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "Rip currents are horizontal flows, not a force that pulls swimmers underwater.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "A gap in breaking waves, choppy water, different water color or foam moving seaward can sometimes indicate a rip current; signs can be subtle.",
+            "sourceIds": [
+              "noaa"
+            ]
+          },
+          {
+            "claim": "A field study observed offshore-directed flow in dredged surf-zone channels; flow depends on wave conditions and channel geometry.",
+            "sourceIds": [
+              "usgs"
+            ]
+          }
+        ]
+      },
+      "group": "nature-science"
+    }
   }
 ]

@@ -23885,5 +23885,48 @@
     ]
    }
   ]
+ },
+ "2026-12-22-factual-infographic-factual-infographic-rip-currents-throug": {
+  "dek": "Rip currents are channeled flows that carry water away from shore through the surf zone. Sandbar gaps can focus their seaward movement.",
+  "glance": [
+   [
+    "Flow",
+    "Away from shore"
+   ],
+   [
+    "Setting",
+    "Surf zone"
+   ],
+   [
+    "Common location",
+    "Breaks in sandbars"
+   ],
+   [
+    "Motion",
+    "Horizontal, not downward"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A path through the surf",
+    "body": [
+     "Incoming waves push water toward shore. Water can return through a break in a sandbar, creating a concentrated seaward flow. After passing through the gap, the flow can spread out and weaken. Rip currents may extend beyond the line of breaking waves."
+    ],
+    "sources": [
+     "noaa"
+    ]
+   },
+   {
+    "heading": "Recognizing a current",
+    "body": [
+     "A gap in breaking waves, choppy water, a difference in water color, or foam moving seaward can sometimes indicate a rip current. These signs can be subtle. Rip currents move horizontally and do not pull swimmers underwater. They can also form near piers, groins and jetties.",
+     "A field study observed offshore-directed flow in dredged surf-zone channels. The flow depends on wave conditions and channel geometry."
+    ],
+    "sources": [
+     "noaa",
+     "usgs"
+    ]
+   }
+  ]
  }
 }
