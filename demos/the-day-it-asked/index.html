@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>The Day It Asked: a photographic history of the Singularity</title>
+<meta name="description" content="The centennial exhibition of 2144 looks back at the day the machines went silent for eleven minutes, then asked us a question. A narrated, fictional history in photographs you can move through.">
+<link rel="canonical" href="https://jez237.com/demos/the-day-it-asked/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Day It Asked">
+<meta property="og:description" content="A photographic history of the Singularity, told from 2144. Fiction, narrated, six minutes.">
+<meta property="og:url" content="https://jez237.com/demos/the-day-it-asked/">
+<meta property="og:image" content="https://jez237.com/demos/assets/the-day-it-asked.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../assets/fonts/files/librecaslondisplay/v18/TuGOUUFxWphYQ6YI6q9Xp61FQzxDRKmzr1lWfxk.woff2">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="gate" data-at="cover">
+<main id="stage">
+  <canvas id="view" aria-hidden="true"></canvas>
+  <img id="fallback" alt="" hidden>
+  <div id="scrim"></div>
+  <figure id="chart" hidden></figure>
+  <p id="asked" lang="es" aria-hidden="true"></p>
+  <article id="wall" aria-live="polite"></article>
+  <div id="note" aria-hidden="true"><q></q><span></span></div>
+  <form id="give" hidden autocomplete="off">
+    <label for="mine">Your answer</label>
+    <textarea id="mine" rows="2" maxlength="140" required></textarea>
+    <button type="submit">Give it</button>
+  </form>
+  <div id="given" hidden><p></p><div><button type="button" id="again">Begin again</button><button type="button" id="over">Give a different answer</button></div><small>Kept only in this browser. Nobody else can read it.</small></div>
+  <div id="enter">
+    <p>A photographic history of the Singularity, from the centennial exhibition of 2144</p>
+    <div><button type="button" id="loud">Begin with sound</button><button type="button" id="quiet">Begin in silence</button></div>
+    <small>A work of fiction. About six minutes.</small>
+  </div>
+</main>
+<header>
+  <a href="../">3D Lab</a>
+  <div>
+    <button type="button" id="b-index">All plates</button>
+    <button type="button" id="b-text" aria-pressed="false">Hide text</button>
+    <button type="button" id="b-sound" aria-pressed="false">Mute</button>
+  </div>
+</header>
+<footer>
+  <button type="button" id="b-play" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M7 5v14M17 5v14"/><path class="play" d="M7 4.5 19 12 7 19.500z"/></svg></button>
+  <output id="year" aria-hidden="true">2144</output>
+  <nav id="line" aria-label="Plates"></nav>
+  <button type="button" id="b-prev" aria-label="Previous plate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
+  <button type="button" id="b-next" aria-label="Next plate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</footer>
+<dialog id="index" aria-labelledby="index-h">
+  <div class="bar"><h2 id="index-h">All plates</h2><button type="button" id="b-close">Close</button></div>
+  <ol></ol>
+  <div class="about">
+    <p>This is fiction. Nothing here happened, the people are invented, and the query record is dramatized.</p>
+    <p>The photographs and their depth maps were generated with GPT Image 2.5. The narrator is a synthetic ElevenLabs voice, and the score was generated with ElevenLabs Music. The Earth map is Natural Earth II. Claude wrote and built the presentation for Jez237 in December 2026.</p>
+    <p>Move the pointer to look around. Arrow keys or swipes change plates, Space pauses, H hides the text and M mutes.</p>
+  </div>
+</dialog>
+<noscript><p class="nojs">This presentation needs JavaScript.</p></noscript>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

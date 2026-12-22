@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=e63b55eaccf6" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=3a2c0192ade2" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -45,7 +45,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 42 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 43 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -53,7 +53,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 31–40 of 42</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 31–40 of 43</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <a href="page-3#experiments" rel="prev" aria-label="Previous page">←</a>
@@ -64,8 +64,26 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="014">
-  <a class="preview" href="clockwork-garden/" tabindex="-1"><img src="assets/clockwork-garden.jpg" width="1100" height="579" alt="Actual Clockwork Garden frame: the yellow-and-black APX-9 mechanical bee with gold-veined glass wings beside an open porcelain flower with glowing brass stamens" fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="013">
+  <a class="preview" href="point-lookout/" tabindex="-1"><img src="assets/point-lookout.jpg" width="1100" height="579" alt="Actual Point Lookout demo showing blue ocean, foaming surf, a curving beach and windswept headland vegetation" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Coastal landscape</span><span aria-hidden="true">№ 013</span></div>
+    <h2>Point Lookout — North Stradbroke Island</h2>
+    <p class="description">Watch waves break below a Queensland headland as clouds drift past and the wind moves through the vegetation.</p>
+    <p class="requirements">Touch · Keyboard · Best on desktop</p>
+    <div class="actions">
+      <a class="primary" href="point-lookout/" aria-label="Launch Point Lookout — North Stradbroke Island">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Point Lookout — North Stradbroke Island</span></summary>
+      <p>Take in the Queensland coast from a windswept headland. Watch rolling ocean swells, foaming breakers and sea spray beneath drifting clouds, with moving coastal vegetation and a procedural surf-and-wind soundscape.</p>
+      <ul><li>Animated ocean &amp; breaking surf</li><li>Wind-driven coastal vegetation</li><li>Clouds, haze &amp; cinematic lighting</li><li>Procedural surf &amp; wind audio</li></ul>
+      <p>WebGL 2 · Best on a desktop GPU · Tap or press Enter after loading · Original: claude-creative-xbmc.vercel.app</p><p>North Stradbroke Island · Three.js · WebGL 2 · Self-hosted scene</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/point-lookout">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="014">
+  <a class="preview" href="clockwork-garden/" tabindex="-1"><img src="assets/clockwork-garden.jpg" width="1100" height="579" alt="Actual Clockwork Garden frame: the yellow-and-black APX-9 mechanical bee with gold-veined glass wings beside an open porcelain flower with glowing brass stamens" loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Explorable film</span><span aria-hidden="true">№ 014</span></div>
     <h2>The Clockwork Garden</h2>
@@ -222,24 +240,6 @@
       <ul><li>Research-based dinosaurs sculpted &amp; baked in Blender</li><li>Walk, sniff, roar, drink &amp; sleep in a den</li><li>Click an animal for its field-guide card</li><li>Follow-cam for close-ups</li></ul>
       <p>WebGL 2 · Best on desktop GPUs · Preview captured from the running demo</p><p>5 species, 9 animals · Three.js · WebGL 2 · Mouse &amp; touch</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/scripts/jurassic-terrarium">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="023">
-  <a class="preview" href="globes/" tabindex="-1"><img src="assets/globes.jpg" width="1120" height="630" alt="A glass globe with turquoise water splashing above a bed of sand, supplied by the original Globes project" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>3D fluid simulation</span><span aria-hidden="true">№ 023</span></div>
-    <h2>Globes · Water in Glass</h2>
-    <p class="description">Tilt a glass globe to send waves across five scenes, from a lone koi to an anemone reef.</p>
-    <p class="requirements">Touch · WebGPU required · Best on desktop</p>
-    <div class="actions">
-      <a class="primary" href="globes/" aria-label="Launch Globes · Water in Glass">Launch <span aria-hidden="true">→</span></a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Globes · Water in Glass</span></summary>
-      <p>Tilt a glass globe and watch water slosh, splash and cast rippling light across the sand. Explore five living scenes: clear water, a swimming koi, swaying kelp, an anemone reef and churning sea foam. Created by Will Waltz.</p>
-      <ul><li>Drag to tilt &amp; stir the water</li><li>Five glass-globe scenes</li><li>Scroll or pinch to zoom</li><li>Right-click to feed the fish</li></ul>
-      <p>Requires WebGPU · Best on a fast desktop GPU · Lighter settings on phones · Preview supplied by the original project</p><p>By Will Waltz · GPU fluid simulation · MIT licensed</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/globes">View source on GitHub ↗</a>
     </details>
   </div>
 </article>
