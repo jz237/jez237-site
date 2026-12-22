@@ -99,8 +99,6 @@ export function createEngineScene(
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const opening = new OpeningSequence(reducedMotion.matches);
   const cancelIntro = () => opening.cancel();
-  const motionPreference = () => opening.setReduced(reducedMotion.matches);
-  reducedMotion.addEventListener('change', motionPreference);
   window.addEventListener('pointerdown', cancelIntro, { capture: true });
   window.addEventListener('keydown', cancelIntro, { capture: true });
   const scene = new T.Scene();
@@ -2284,11 +2282,15 @@ export function createEngineScene(
     }
     inspection.restore();
     const { angle, layers, transparent, colors } = settings;
+    // Read the live preference once for this frame. A media query change event
+    // can arrive after render, including while the opening is being replayed.
+    const reduceMotion = reducedMotion.matches;
+    opening.setReduced(reduceMotion);
     const intro = opening.sample(performance.now());
     if (openingWasActive && !intro.active) cutProgress = 1;
     openingWasActive = intro.active;
     const bore = settings.chamber ? settings.selectedCylinder : sequence?.shot === 4 ? 1 : 0;
-    const starting = settings.drive.mode === 'starting' && !reducedMotion.matches;
+    const starting = settings.drive.mode === 'starting' && !reduceMotion;
     const firing =
       starting && settings.drive.seconds >= 1.87 && settings.drive.seconds < exhaustShot;
     const view: View = firing
@@ -2428,8 +2430,7 @@ export function createEngineScene(
       roof.position.set(-banks[i].sign * lift, explosion * 0.52 + lift, 0);
     });
     crank.rotation.z = -angle * RAD;
-    const shaking =
-      settings.effects.vibration && !reducedMotion.matches && !bore && view !== 'exploded';
+    const shaking = settings.effects.vibration && !reduceMotion && !bore && view !== 'exploded';
     const vibration =
       shaking && settings.drive.rpm > 0 ? 0.0045 + 0.006 * settings.drive.throttle : 0;
     engine.rotation.z =
@@ -2553,7 +2554,7 @@ export function createEngineScene(
     }
     host.dataset.service = settings.service ?? '';
     if (cameraTransition && !directed) {
-      if (reducedMotion.matches) {
+      if (reduceMotion) {
         camera.position.copy(cameraTarget);
         controls.target.copy(orbitTarget);
       }
@@ -2582,7 +2583,7 @@ export function createEngineScene(
       sprite.material.opacity = T.MathUtils.damp(sprite.material.opacity, showLabel ? 1 : 0, 9, dt);
       sprite.visible = sprite.material.opacity > 0.02;
     }
-    controls.autoRotate = settings.presentation && !reducedMotion.matches;
+    controls.autoRotate = settings.presentation && !reduceMotion;
     controls.autoRotateSpeed = 0.35;
     if (directed) {
       controls.enabled = false;
@@ -2882,7 +2883,6 @@ export function createEngineScene(
       ray?.dispose();
       window.removeEventListener('pointerdown', cancelIntro, { capture: true });
       window.removeEventListener('keydown', cancelIntro, { capture: true });
-      reducedMotion.removeEventListener('change', motionPreference);
       markingTextures.forEach((t) => t.dispose());
       contactTexture.dispose();
       overlays.dispose();
@@ -2943,8 +2943,10 @@ export function createEngineScene(
       if (following) focusObject();
     },
     replayIntro() {
+      const reduceMotion = reducedMotion.matches;
+      opening.setReduced(reduceMotion);
       opening.replay();
-      if (!reducedMotion.matches) cutProgress = 0;
+      cutProgress = reduceMotion ? 1 : 0;
     },
   };
 }

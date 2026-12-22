@@ -26,6 +26,16 @@ assert.deepEqual(opening.sample(3300),{active:false,assembled:false,cut:1});
 opening.replay();assert.equal(opening.sample(4000).assembled,true);opening.cancel();assert.equal(opening.sample(4001).active,false);
 const reduced=new OpeningSequence(true);assert.equal(reduced.sample(0).active,false);reduced.replay();assert.equal(reduced.sample(100).active,false);
 opening.replay();opening.setReduced(true);assert.equal(opening.sample(5000).active,false);
+// A live preference change ends a replay. Turning motion back on never
+// restarts the camera until the visitor asks for another replay.
+opening.setReduced(false);
+assert.equal(opening.sample(5016).active,false);
+opening.replay();
+assert.equal(opening.sample(5032).active,true);
+opening.setReduced(true);
+assert.deepEqual(opening.sample(5048),{active:false,assembled:false,cut:1});
+opening.replay();
+assert.equal(opening.sample(5064).active,false);
 for(let a=0;a<=1440;a++)for(let id=1;id<=8;id++){const s=cylinderState(id,a);assert.ok(Math.abs(Math.hypot(s.x-s.pinX,s.y-s.pinY)-L)<1e-10);}
 ORDER.forEach((id,i)=>assert.equal(cylinderState(id,i*90).cycle,0));
 // Registration must include arbitrary future parts and every material slot,
