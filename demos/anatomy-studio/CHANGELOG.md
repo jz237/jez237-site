@@ -2,6 +2,12 @@
 
 Newest first. The README says what the studio does now; this says how it got there.
 
+## 2026-12-22: finer hair, faster muscle view
+
+- **Hair**: single combed strands with a highlight that runs across them, in place of wide strips; the hairline is loose and the lumps of the sculpted shape are smoothed away.
+- **Realistic finish about twice as fast to turn**: pieces that can never be seen from outside the whole body are not drawn there (`scripts/anatomy-studio/bury.mjs` marks them `deep` in the manifest), shadows are drawn again only when something other than the camera moves, the floor reflection is drawn before the picture instead of inside it, and muscle fibres are worked out in a worker.
+- **Links straight to a finish** (`?mode=skin`) start again; Skin failed with "The studio couldn't start".
+
 ## 2026-12-22: closer to the real thing
 
 - **Loading**: the import map is gone; every module imports three.js by its path, so a browser that preloads modules before the map can no longer fail to start.

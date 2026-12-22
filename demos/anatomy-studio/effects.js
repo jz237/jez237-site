@@ -10,7 +10,7 @@
  */
 import * as THREE from './vendor/three.module.min.js';
 import { Reflector } from './vendor/objects/Reflector.js';
-import { enliven } from './materials.js?v=d9d91e8fd4';
+import { enliven } from './materials.js?v=100fb7db42';
 
 const noRaycast = () => {};
 
@@ -154,6 +154,8 @@ export function createFloor(radius = 6) {
  * is the first effect the studio drops when frames get slow. `fresh` is cleared once per frame by the studio:
  * the extra passes (ambient occlusion, depth of field) draw the scene again and must not re-render the mirror.
  */
+/** Lights and pieces large enough to be seen in the floor's reflection of the whole body are on this layer as well. */
+export const MIRROR_LAYER = 3;
 export function createFloorReflection(radius = 1.3) {
   const shader = {
     name: 'FloorReflection',
@@ -190,13 +192,16 @@ export function createFloorReflection(radius = 1.3) {
   mirror.material.transparent = true;
   mirror.material.blending = THREE.AdditiveBlending;   // light added to the dark platform, as a reflection is
   mirror.material.depthWrite = false;
-  mirror.userData.fresh = false;
-  const draw = mirror.onBeforeRender;
-  mirror.onBeforeRender = function (renderer, scene, camera) {
-    if (mirror.userData.fresh) return;
-    mirror.userData.fresh = true;
+  const draw = mirror.onBeforeRender, frustum = new THREE.Frustum(), view = new THREE.Matrix4(); mirror.onBeforeRender = () => {};
+  // Called by the frame loop BEFORE the main picture, never from inside it: three.js keeps separate light state for a nested
+  // render, and going back and forth made it look up the shader of some 480 materials again in every frame.
+  mirror.userData.draw = (renderer, scene, camera, coarse) => {
+    if (!mirror.visible) return;
+    camera.updateMatrixWorld(); mirror.updateMatrixWorld();
+    if (!frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsObject(mirror)) return;
+    mirror.camera.layers.set(coarse ? MIRROR_LAYER : 0);   // from across the room, small pieces are lost in the blur of the reflection
     for (const h of mirrorHidden) h.visible = false;
-    draw.call(this, renderer, scene, camera);
+    draw.call(mirror, renderer, scene, camera);
     for (const h of mirrorHidden) h.visible = true;
   };
   return mirror;

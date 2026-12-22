@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 
-import {fileColors as colors} from './materials.js?v=d9d91e8fd4';
+import {fileColors as colors} from './materials.js?v=100fb7db42';
 const order=Object.keys(colors);
 
 /** A camera-facing, non-overlapping board of independently scaled 3D parts. */

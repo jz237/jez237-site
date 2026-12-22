@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { applyTissue } from './tissue.js?v=1072e284d7';
+import { applyTissue } from './tissue.js?v=e110adb9e4';
 
 function texture(draw, size = 512) { const canvas = document.createElement('canvas'); canvas.width = canvas.height = size; draw(canvas.getContext('2d'), size); const tex = new THREE.CanvasTexture(canvas); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; return tex; }
 let seed = 237; const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -85,7 +85,7 @@ export const lifeUniforms = {time: {value: 0}, gain: {value: 0}, breath: {value:
   wrists: {value: [new THREE.Vector3(.255, .847, -.02), new THREE.Vector3(-.255, .847, -.02)]}, wristTurn: {value: [new THREE.Vector3(), new THREE.Vector3()]},
   jaw: {value: new THREE.Vector4(1.563, -.007, 1.519, 1.487)}, jawTurn: {value: 0}};   // jaw: hinge height, hinge depth, where the lips meet, the chin
 /** Run another shader edit after whatever the material already does, and keep the program cache key distinct. */
-function alsoCompile(mat, tag, edit) {
+export function alsoCompile(mat, tag, edit) {
   const before = mat.onBeforeCompile, key = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey() : 'plain';
   mat.onBeforeCompile = (shader, renderer) => { before.call(mat, shader, renderer); edit(shader); };
   mat.customProgramCacheKey = () => `${key}|${tag}`;

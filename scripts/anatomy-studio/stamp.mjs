@@ -44,7 +44,7 @@ save('manifest.json', manifestBefore, manifestAfter);
 
 // ---- 2. modules, leaves first
 const modules = readdirSync(DEMO).filter(n => n.endsWith('.js'));
-const IMPORT = /(from\s+['"])\.\/([\w-]+\.js)(?:\?v=[\w-]+)?(['"])/g;
+const IMPORT = /((?:from\s+|new URL\()['"])\.\/([\w-]+\.js)(?:\?v=[\w-]+)?(['"])/g;
 const DATA = /(['"`])\.\/(manifest|descriptions)\.json(?:\?v=[\w-]+)?\1/g;
 const text = new Map(modules.map(n => [n, read(n)]));
 const deps = new Map(modules.map(n => [n, [...text.get(n).matchAll(IMPORT)].map(m => m[2]).filter(d => text.has(d))]));

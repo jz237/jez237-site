@@ -8,14 +8,14 @@ import { GTAOPass } from './vendor/postprocessing/GTAOPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
 import { FullScreenQuad } from './vendor/postprocessing/Pass.js';
 import { MeshBVH, acceleratedRaycast } from './vendor/three-mesh-bvh.min.js';
-import { PartsBoard } from './parts-board.js?v=0d6a52a545';
-import { finishMaterial, studioEnvironment, fileLabels, fileColors, modes, organPiece, projectedUV, skinTint, tagLayer, enliven, lifeUniforms } from './materials.js?v=d9d91e8fd4';
+import { PartsBoard } from './parts-board.js?v=d289d4f702';
+import { finishMaterial, studioEnvironment, fileLabels, fileColors, modes, organPiece, projectedUV, skinTint, tagLayer, enliven, lifeUniforms } from './materials.js?v=100fb7db42';
 import { assemblies, bodyLandmarks, assemblyContext, assemblyOffset } from './assemblies.js?v=d84050af3e';
 import { bodyOffset, bodySpread, explodeSchedule } from './explode-rules.js?v=742c72af7e';
 import { layoutLabels, COLUMN_WIDTH } from './labels.js?v=d8108fedef';
-import { growHair } from './hair.js?v=9098a7fe0f';
-import { drawTissueMaps, fibreField } from './tissue.js?v=1072e284d7';
-import { createSection } from './section.js?v=4ba5e6f644';
+import { growHair } from './hair.js?v=b708638645';
+import { drawTissueMaps, combFibres } from './tissue.js?v=e110adb9e4';
+import { createSection } from './section.js?v=3d0390a18b';
 import { createQuiz } from './quiz.js?v=1721c22256';
 import { createTour } from './tour.js?v=37c81856aa';
 import { keyFacts, relatedPieces, summary } from './facts.js?v=12aa155dc7';
@@ -23,12 +23,12 @@ import { readURL, writeURL, cleanPin } from './url-state.js?v=39ee241538';
 import { systemNotes, pieceNotes } from './tour-notes.js?v=bb3933d4cf';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { BokehPass } from './vendor/postprocessing/BokehPass.js';
-import { createOutline, syncSkinDepth, skinDepthMaterial, cavityTint, createFloorReflection, tubePath, createBackdrop, createFloor } from './effects.js?v=7deef297a3';
-import { createLife } from './life.js?v=a9a43396d6';
-import { LESSONS, lessonPlan } from './lessons.js?v=046be62a1f';
+import { createOutline, syncSkinDepth, skinDepthMaterial, cavityTint, createFloorReflection, MIRROR_LAYER, tubePath, createBackdrop, createFloor } from './effects.js?v=4b48cbe6db';
+import { createLife } from './life.js?v=c357f170cc';
+import { LESSONS, lessonPlan } from './lessons.js?v=57302e2fb4';
 import { wordOrigins, sayName, canSay } from './words.js?v=f4a9f131ed';
 import { createMeasure } from './measure.js?v=a8fb322c57';
-import { createVitals } from './vitals.js?v=ffe4e5dd4a';
+import { createVitals } from './vitals.js?v=73049b85e6';
 import { createFlow } from './flow.js?v=f8e287efc7';
 import { searchTerms } from './synonyms.js?v=47fefaf02f';
 
@@ -65,7 +65,7 @@ const tintQueue = [];
 const LAG = { regions:0, muscular:.05, lymphoid:.1, vessels:.12, nerves:.14, joints:.2, visceral:.2, heart:.24, brain:.24, skeletal:.3 }, LAG_SPAN = .7;
 const invalidate = (frames = 3) => { if (frames > renderFrames) renderFrames = frames; };
 // Declared up here because the module awaits loadStudio() below: anything it needs must exist before that line runs.
-let attachQueue = Promise.resolve(), settleSkip = false, occlusionDepth = null, sceneDepth = null, onScreen = true, lastInput = 0, lifeCount = 0;
+let attachQueue = Promise.resolve(), settleSkip = false, shadowSkip = false, shadowOf = '', wasBuried = false, bodyBox = null, occlusionDepth = null, sceneDepth = null, onScreen = true, lastInput = 0, lifeCount = 0;
 const assetURL = entry => `./${entry.path}?v=${entry.v || 2}`;
 /**
  * A model file as an ArrayBuffer, with progress in bytes received. The files are gzipped (scripts/anatomy-studio/pack.mjs:
@@ -127,9 +127,11 @@ const mayStill = () => !verifyQuality && !mobile && !alwaysRender && quality.lev
 function setRatio(r){ if (Math.abs(renderer.getPixelRatio() - r) < .001) return; renderer.setPixelRatio(r); composer.setPixelRatio(r); quality.last = 0; invalidate(2); }
 function watchRatio(){ matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { sharp = false; setRatio(baseRatio()); invalidate(4); watchRatio(); }, { once:true }); }
 
-const fibreQueue = [], fibreAsked = new Set(), wantsFibres = p => p.file === 'muscular' && !!p.mesh.userData.fibreOn; let combing = false;   // see pumpFibres
+const fibreQueue = [], fibreAsked = new Set(), wantsFibres = p => p.file === 'muscular' && !!p.mesh.userData.fibreOn; let combing = 0;   // see pumpFibres
 let strands = null;   // hair, brows and lashes (hair.js)
 let extentKey = '', extentCorners = [];   // see studyExtent
+const SURFACE = p => p.file === 'regions' || (p.file === 'brain' && /^(Cornea|Iris|Sclera|Lens|Anterior chamber of eyeball|Anterior segment of eyeball)$/.test(p.name)) || (p.file === 'skeletal' && /incisor/i.test(p.name)) || (p.file === 'visceral' && p.name === 'Tongue');   // what shows through the parted lips (molars and gums would poke through the cheeks)
+const _v = new THREE.Vector3();
 
 try { init(); await loadStudio(); } catch (error) { fail(error); }
 
@@ -192,14 +194,14 @@ function init(){
  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)), new THREE.LineBasicMaterial({ color:'#64717a', transparent:true, opacity:.32 })));
  bodyCamera = camera; bodyControls = controls; studioFog = scene.fog; studioObjects = scene.children.filter(o => o.isMesh || o.isLineSegments);
  backdrop = createBackdrop(); scene.add(backdrop);
- mirror = createFloorReflection(); mirror.visible = false; scene.add(mirror); outline = createOutline();
+ scene.traverse(o => { if (o.isLight) o.layers.enable(MIRROR_LAYER); }); mirror = createFloorReflection(); mirror.visible = false; scene.add(mirror); outline = createOutline();
  const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); composer.setSize(w, h); invalidate(4); bodyCamera.aspect = w / h; bodyCamera.updateProjectionMatrix(); if (state.ready) { if (state.board) reflowBoard(true); else setView(state.view, true); } }; resizeStage = resize; new ResizeObserver(resize).observe(host); resize(); watchRatio();
  // Scrolled out of sight (a phone reading the inspector below the stage, an embed further down a page): stop drawing altogether.
  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) invalidate(4); }).observe(host);
  MeshoptDecoder.useWorkers(Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)));   // models are unpacked off the main thread, so the page stays responsive while they arrive
  // A lost graphics context usually comes back (driver reset, laptop waking, too many tabs): wait for it before giving up.
  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); $('scene-status').textContent = 'GRAPHICS PAUSED · RESTORING'; clearTimeout(lostTimer); lostTimer = setTimeout(() => fail(new Error('WebGL context lost')), 8000); });
- renderer.domElement.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); $('error').hidden = true; drawTissueMaps(renderer, surfaceSize); scene.environment = studioEnvironment(renderer); updateUI(); invalidate(30); });
+ renderer.domElement.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); $('error').hidden = true; drawTissueMaps(renderer, surfaceSize); scene.environment = studioEnvironment(renderer); shadowOf = ''; updateUI(); invalidate(30); });
  renderer.domElement.addEventListener('pointerdown', e => pointerStart = { x:e.clientX, y:e.clientY });
  renderer.domElement.addEventListener('pointerup', e => { if (state.ready && pointerStart && Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y) < 6) { const hit = pick(e);
    if (measure.active) { const at = hit && !state.board ? raycaster.intersectObject(hit, false).find(h => !section.clips(h.point)) : null; if (at) measure.add(at.point); pointerStart = null; return; }   // measuring: the click marks a point instead of selecting
@@ -217,7 +219,7 @@ function init(){
 }
 
 async function loadStudio(){
- manifest = await (await fetch('./manifest.json?v=a1b9a8d261')).json();
+ manifest = await (await fetch('./manifest.json?v=70957ed712')).json();
  $('piece-total').textContent = manifest.stats.pieces.toLocaleString(); life.setup(manifest); pieceById = new Map(manifest.pieces.map(p => [p.id, p])); pieceOrder = new Map(manifest.pieces.map((p, i) => [p.id, i]));
  model = new THREE.Group(); model.name = 'Human body'; scene.add(model);
  const select = $('system'); select.replaceChildren(new Option('Complete body', 'all'), ...manifest.files.map(f => new Option(fileLabels[f.id] || f.id, f.id)));
@@ -270,7 +272,7 @@ async function loadFiles(ids){
     const part = { id:piece.id, piece, mesh, baseScale:mesh.scale.clone(), lag:LAG[piece.file] ?? .15, file:piece.file, group:piece.file, short:fileLabels[piece.file], name:piece.name, side:piece.side, region:piece.region, path:piece.path, parent:piece.parent, merged:piece.merged, triangles:piece.triangles, index, label:`${sided(piece)} · ${String(index + 1).padStart(4, '0')}`, base:mesh.position.clone(), center:new THREE.Vector3().fromArray(piece.center), size:new THREE.Vector3().fromArray(piece.size), assemblies:Object.keys(assemblies).filter(k => assemblies[k].paired ? (assemblies[k].match(piece, 'L') || assemblies[k].match(piece, 'R')) : (manifest.assemblies[k] || []).includes(piece.id)) };
     part.assembly = part.assemblies[0] || null;
     finishMaterial(mesh, piece, state.mode); captureMaterial(part); part.loGeometry = mesh.geometry; part.lod = 'lo';
-    mesh.castShadow = !mesh.material.transparent; mesh.receiveShadow = true; mesh.raycast = treeRaycast; mesh.userData.part = part; mesh.frustumCulled = true;
+    mesh.castShadow = !mesh.material.transparent; mesh.receiveShadow = true; mesh.raycast = treeRaycast; mesh.userData.part = part; mesh.frustumCulled = true; if (Math.max(...piece.size) > .03) mesh.layers.enable(MIRROR_LAYER); part.layerMask = mesh.layers.mask;
     part.offset = new THREE.Vector3().fromArray(bodyOffset(piece, env)); part.spread = new THREE.Vector3().fromArray(bodySpread(piece, index, part.assemblies.length > 0));
     parts.push(part); partsById.set(part.id, part);
    }
@@ -297,12 +299,10 @@ function pumpPaths(){
  if (tubePath(p.loGeometry, p.mesh.scale.x) && p.mesh.geometry === p.loGeometry) p.mesh.userData.gutPath.value = 1;
  invalidate(); if (pathQueue.length) setTimeout(pumpPaths, 120);
 }
-/** The run of each muscle's fibres (tissue.js), worked out a few at a time between frames: the pieces on screen in a detail tier first. */
-function askFibres(p, g){ if (fibreAsked.has(g)) return; fibreAsked.add(g); fibreQueue.push([p, g]); if (!combing) { combing = true; setTimeout(pumpFibres, 40); } }
+/** The run of each muscle's fibres (tissue.js), worked out in a worker a few at a time: the pieces on screen in a detail tier first. */
+function askFibres(p, g){ if (fibreAsked.has(g)) return; fibreAsked.add(g); fibreQueue.push([p, g]); if (!combing) { combing = 1; setTimeout(pumpFibres, 40); } }
 function pumpFibres(){
- const started = performance.now(), slice = state.loading ? 6 : 14;
- while (fibreQueue.length && performance.now() - started < slice) { const [p, g] = fibreQueue.pop(); if (fibreField(g, p.mesh, p.region !== 'head') && p.mesh.geometry === g && p.mesh.userData.fibreOn) p.mesh.userData.fibreOn.value = 1; }
- if (['realistic', 'skin', 'organs'].includes(state.mode)) invalidate(); if (fibreQueue.length) setTimeout(pumpFibres, 6); else combing = false;
+ combing--; while (combing < 3 && fibreQueue.length) { const [p, g] = fibreQueue.pop(); combing++; combFibres(g, p.mesh, p.region !== 'head', ok => { if (ok && p.mesh.geometry === g && p.mesh.userData.fibreOn) p.mesh.userData.fibreOn.value = 1; if (['realistic', 'skin', 'organs'].includes(state.mode)) invalidate(); setTimeout(pumpFibres, 0); }); }
 }
 function pumpTints(){
  const started = performance.now();
@@ -442,7 +442,7 @@ function renderFacts(part, text){
 function updateVisibility(){
  const skinOnlyNow = skinOnly();
  const lifelike = ['skin', 'realistic', 'organs'].includes(state.mode); strands?.show(lifelike);
- for (const p of parts) { const selected = p === state.selected, mat = p.mesh.material, member = isMember(p); if (p.strands === 'instead') mat.visible = !lifelike; if (p.strands === 'over' && lifelike) { mat.color.set('#170e0a'); mat.roughness = 1; mat.sheen = mat.anisotropy = mat.clearcoat = 0; mat.specularIntensity = .25; }
+ for (const p of parts) { const selected = p === state.selected, mat = p.mesh.material, member = isMember(p); if (p.strands === 'instead') mat.visible = !lifelike;
   p.mesh.visible = member && !state.hidden.has(p.id) && !state.off.has(p.file) && (state.system === 'all' || p.file === state.system) && (!state.isolated || selected) && (!skinOnlyNow || SURFACE(p)) && !(state.mode === 'organs' && state.system === 'all' && !state.isolated && !organPiece(p));   // Organs & vessels leaves out skin, muscles, fasciae and ligaments, unless one system or one piece was asked for
   const o = state.assembly && p.assemblyLayer?.opacity != null && state.amount > .05 ? p.assemblyLayer.opacity : null;
   const closedEye = p.file === 'brain' && state.amount < .02 && !state.isolated && lifelike;   // a closed eye: the clear parts behind the cornea would only veil the iris, and the lens is seen as the dark of the pupil
@@ -491,7 +491,6 @@ function focusSelected(pad = 1.2){   // pad > 1.2 leaves more of the surrounding
 }
 
 // ---------------------------------------------------------------- nested assemblies
-const SURFACE = p => p.file === 'regions' || (p.file === 'brain' && /^(Cornea|Iris|Sclera|Lens|Anterior chamber of eyeball|Anterior segment of eyeball)$/.test(p.name)) || (p.file === 'skeletal' && /incisor/i.test(p.name)) || (p.file === 'visceral' && p.name === 'Tongue');   // what shows through the parted lips (molars and gums would poke through the cheeks)
 function skinOnly(){ return state.mode === 'skin' && !state.assembly && !state.isolated && state.system === 'all' && state.amount < .02; }
 function isMember(p){ if (!state.assembly) return true; const a = assemblies[state.assembly]; return p.assemblies.includes(state.assembly) && (!a.paired || p.side === state.assemblySide); }
 function assemblyMembers(id, side = state.assemblySide){ const a = assemblies[id]; return parts.filter(p => p.assemblies.includes(id) && (!a.paired || p.side === side)); }
@@ -506,6 +505,8 @@ function assemblyDistance(dir){
  for (const c of studyCorners()) { v.copy(c).sub(target); const near = v.dot(dir); distance = Math.max(distance, near + Math.abs(v.dot(side)) / w, near + Math.abs(v.dot(up)) / h); }
  return distance * Math.max(1, (a.padding || 1.1) / 1.1);
 }
+/** The assembled body's box and a hand's breadth round it. */
+function outerBox(){ if (!bodyBox) { bodyBox = new THREE.Box3(); for (const p of manifest.pieces) { const c = new THREE.Vector3().fromArray(p.center), h = new THREE.Vector3().fromArray(p.size).multiplyScalar(.5); bodyBox.expandByPoint(c.clone().add(h)).expandByPoint(c.sub(h)); } bodyBox.expandByScalar(.06); } return bodyBox; }
 /** Left and right edge of the open study on screen, in pixels: the label columns stand just outside them. */
 function studyExtent(W){
  const key = `${state.assembly}|${state.assemblySide}|${state.target}`; if (key !== extentKey) { extentKey = key; extentCorners = studyCorners(); }
@@ -557,7 +558,6 @@ function buildAllLabels(){
 // ---------------------------------------------------------------- zoom-level detail: full-resolution geometry streamed per system
 function swapGeometry(p, g){ invalidate(); if (p.mesh.userData.fibreOn) p.mesh.userData.fibreOn.value = g.attributes.fibre ? 1 : 0; if (p.mesh.userData.lifeLayer) tagLayer(g, p.mesh.userData.lifeLayer); if (p.mesh.userData.gutPath) p.mesh.userData.gutPath.value = g.attributes.gutPath ? 1 : 0; for (const child of p.mesh.children) if (child.userData.follow) child.geometry = g; if (p.mesh.material.vertexColors && !g.attributes.color && p.mesh.userData.uvWorld) skinTint(g, p.mesh.userData.uvWorld); p.mesh.geometry = g; }
 function setDetail(on){ state.detail = !!on; $('lod-toggle').setAttribute('aria-pressed', state.detail); if (!state.detail) for (const p of parts) if (p.lod === 'hi') { swapGeometry(p, p.loGeometry); p.lod = 'lo'; } else lodPass(); }
-const _v = new THREE.Vector3();
 function projectedRadiusPx(p){ const dist = _v.copy(p.mesh.position).sub(camera.position).length(); const fovScale = renderer.domElement.clientHeight / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return (p.size.length() / 2) / Math.max(dist, .001) * fovScale; }
 function lodPass(){
  const want = new Map();
@@ -812,11 +812,20 @@ function tick(now){
  // While only the living body moves (a breath, a heartbeat: millimetres) and the camera is still, the shadow map and the floor
  // reflection are redrawn every other frame; anything else (a turn of the camera, a click, an explosion) redraws them every frame.
  const settle = alive > 0 && !busy && (settleSkip = !settleSkip);
- renderer.shadowMap.needsUpdate = !settle;
+ // Whole, in the Realistic finish and seen from outside, a third of the pieces cannot be seen at all (scripts/anatomy-studio/bury.mjs):
+ // leave those undrawn. Anything that could uncover one, or a camera inside the body, brings them all back in the same frame.
+ const buried = state.mode === 'realistic' && state.stage === 'detail' && !state.loading && state.amount < .0005 && state.system === 'all' && !state.assembly && !state.board && !state.compare && !state.isolated && !state.hidden.size && !state.off.size && !section.active && !outerBox().containsPoint(camera.position);
+ if (buried || wasBuried) for (const p of parts) if (p.piece.deep) p.mesh.layers.mask = buried && p !== state.selected ? 0 : p.layerMask; wasBuried = buried;
+ // Turning the camera does not move a shadow: the map is drawn again only for a change in what stands in the light, and for the living
+ // body every other frame. It is half of all the draws of a frame.
+ let casters = 0; for (const p of parts) if (p.mesh.visible && p.mesh.castShadow) casters = (casters * 31 + p.index * 7 + p.mesh.geometry.id) | 0;
+ const shadowNow = `${casters}|${state.amount}|${state.assembly}|${state.assemblySide}|${state.only}|${state.board}|${keyLight.castShadow}|${buried}`, cast = shadowNow !== shadowOf || (repose && (shadowSkip = !shadowSkip)); shadowOf = shadowNow;
  vitals.frame(dt, alive); flow?.update(dt * life.getState().speed * (life.getState().scrub === null ? 1 : 0), life.signals, flowOn && alive > 0 && state.mode === 'xray' && !state.board, THREE.MathUtils.clamp(life.getState().bpm / 70, .6, 2));   // the blood moves faster when the heart does
- const mirrorWas = mirror.visible; mirror.visible = fx && !section.active && camera.position.y > -.1; mirror.userData.fresh = settle && mirrorWas;   // fresh: keep last frame's reflection   // a section's cap quads need a stencil buffer the mirror does not have
+ const mirrorWas = mirror.visible; mirror.visible = fx && !section.active && camera.position.y > -.1; const reflect = mirror.visible && !(settle && mirrorWas);   // else keep last frame's reflection   // a section's cap quads need a stencil buffer the mirror does not have
  gtaoPass.enabled = state.ao; bloomPass.enabled = fx; bokehPass.enabled = fx && state.dof && !!state.selected && !section.active;
  if (bokehPass.enabled) { const p = state.selected; bokehPass.camera = camera; bokehPass.uniforms.focus.value = _v.copy(p.center).add(p.mesh.position).sub(p.base).distanceTo(camera.position); }
+ renderer.shadowMap.needsUpdate = false; if (reflect && !dryRun) mirror.userData.draw(renderer, scene, camera, !state.assembly && camera.position.distanceTo(controls.target) > 1.6);
+ renderer.shadowMap.needsUpdate = cast; if (cast && dryRun) shadowOf = '';
  if (dryRun) { /* fast-forwarding: everything above has been advanced, the picture is not needed */ } else if (state.compare && !state.board) {
   // the same view twice, each clipped to its side of the divider; the second pass swaps in the other finish
   const x = Math.round(W * state.compareX);

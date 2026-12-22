@@ -42,7 +42,7 @@
  * This is an illustration of the motion, not a measurement of it.
  */
 import * as THREE from './vendor/three.module.min.js';
-import { lifeUniforms, layerOf } from './materials.js?v=d9d91e8fd4';
+import { lifeUniforms, layerOf } from './materials.js?v=100fb7db42';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const smoother = t => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); };

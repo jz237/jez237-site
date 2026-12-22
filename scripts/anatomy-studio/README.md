@@ -11,6 +11,7 @@ bash run-exports.sh                  # eight headless Blender exports in paralle
 node prepare.mjs                     # compress to ../../demos/anatomy-studio/assets/*.glb, write manifest.json + descriptions.json
 node pack.mjs                        # octahedral normals + gzip: assets/*.glb -> assets/*.glb.gz (what the studio loads), about half the bytes
 node bake.mjs                        # shading, heart fat and smoother vessels, face and hands, written into the packed files; run once after pack.mjs (skips files already baked)
+node bury.mjs                        # mark the pieces that are never seen from outside (`deep` in manifest.json), which the Realistic finish leaves undrawn; needs the site served
 node check-assemblies.mjs            # prove the four nested assemblies resolve against real piece names
 node stamp.mjs                       # content-hash every ?v= (imports, CSS, JSON, models) and write index.html's preload hints; run after pack.mjs and after any edit to the demo
 node stamp.mjs --check               # exit 1 if any stamp is stale (also run by .github/workflows/anatomy-studio-stamps.yml)
