@@ -76,6 +76,25 @@
     }
   },
   {
+    "id": "2026-12-21-lost-prog-album-lost-prog-album-gilt-antenna-instructions-f",
+    "title": "Lost Prog Album: Gilt Antenna — Instructions for the Afterglow",
+    "tests": "Imaginary Australian psychedelic-prog release; period sleeve and secondhand shop presentation.; archive_slot=2026-12-21T21:20; concept=gilt-antenna-fluorescent-lotus-foil-record-shop-bin; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Gilt Antenna — Instructions for the Afterglow; cover_artist_style: Martin Sharp",
+    "prompt": "Create one finished documentary still life of an entirely invented 1968 Australian psychedelic-progressive LP discovered in a secondhand record-shop bin. Take the picture from a shopper’s off-axis viewpoint just above the divider tabs: the featured 12-inch square sleeve is pulled forward and leans diagonally toward the camera, its complete design readable, with anonymous matte cardboard sleeves fanning out behind it and dropping into dusty brown-green shadow. A warm strip of shop-window light skims across raised foil and the pale fibers of the raw card edge. The cover should command the frame; no turntable, no person, no overlay, no grid, no duplicated cover. On the sleeve itself, build a handmade psychedelic screenprint collage on dark plum ink: whirling fluorescent vermilion and electric chartreuse lotus petals cut from slightly misregistered paper, flowing Art Nouveau tendrils, a tiny clipped black-and-white photograph of two invented musicians in profile repeating at different scales like a reflection, and one crumpled crescent of amber metallic foil cradling the whole design. Ink halftones and scissors nicks should be apparent up close. The petal spiral deliberately opens into a quiet plum pocket for the title; give the eye room to rest. The only prominent lettering is the invented band name \"GILT ANTENNA\" in custom sinuous display letters, with \"INSTRUCTIONS FOR THE AFTERGLOW\" set as two smaller legible lines below. Include one tiny imaginary label imprint \"PAPER SUNBIRD • PSB-014\" along the bottom edge. Worn matte laminated board, one softly blunted corner, a faint ring rubbed into the dark ink, short seam split, subtle glassless shop reflections only on the metallic foil. Deep perspective but enough depth of field to show the printed textures. No existing logos, album covers, signage or trademarks.",
+    "image": "images/2026-12-21-lost-prog-album-lost-prog-album-gilt-antenna-instructions-f.jpg",
+    "thumb": "thumbs/2026-12-21-lost-prog-album-lost-prog-album-gilt-antenna-instructions-f.webp",
+    "color": "#834f2b",
+    "date": "2026-12-21",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1312x1199",
+    "dedup": {
+      "conceptKey": "gilt-antenna-fluorescent-lotus-foil-record-shop-bin",
+      "imageSha256": "07c210e45da50665156413274af9e77f7b8a81aa90d8847449a3f3f2a326ca79",
+      "imageDHash": "8f16370d2d2f1e94"
+    }
+  },
+  {
     "id": "2026-12-21-ghost-sign-ghost-sign-kestrel-net-twine-bergen",
     "title": "Ghost Sign: Kestrel Net Twine, Bergen",
     "tests": "; archive_slot=2026-12-21T00:20; concept=kestrel-net-twine-bergen-harbor-chandlery-limewash; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Kestrel Net Twine, Bergen",
