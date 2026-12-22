@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Event Horizon · Jez</title>
+<meta name="description" content="Fall into a spinning black hole with your eyes open. Real-time light, traced through real spacetime.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://jez237.com/demos/event-horizon-claw/">
+<meta property="og:title" content="Event Horizon"><meta property="og:description" content="Fall into a spinning black hole with your eyes open."><meta property="og:image" content="https://jez237.com/demos/assets/event-horizon-claw.jpg"><meta property="og:type" content="website">
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Live view from a camera falling into a black hole"></canvas>
+<div id="slate" role="dialog" aria-labelledby="title">
+  <div class="slate-in">
+    <h1 id="title">Event Horizon</h1>
+    <p class="line">One fall. Twelve minutes. The last four are real.</p>
+    <div class="go"><button id="start" class="main" disabled>Begin with sound</button><button id="startMuted" disabled>Begin muted</button></div>
+    <p id="load" role="status">Making the sky</p><div class="bar"><i id="loadBar"></i></div>
+    <p class="hint" id="hint">Look anywhere, any time. Drag, or use the arrow keys.</p>
+  </div>
+</div>
+<div id="cap" aria-live="polite"></div>
+<div id="readout" hidden><span id="rR"></span><span id="rT"></span><span id="rG"></span></div>
+<div id="cursorG" hidden></div>
+<div id="ui" class="idle">
+  <div id="looks" role="group" aria-label="Look"><button data-look="in" title="Look in (1)">In</button><button data-look="around" title="Look around (2)">Around</button><button data-look="out" title="Look out (3)">Out</button><button id="rejoin" hidden title="Return to the guided camera (R)">Guide me</button></div>
+  <div id="deck">
+    <button id="play" title="Play or hold (Space)" aria-label="Play or hold"></button>
+    <div id="track"><input id="scrub" type="range" min="0" max="720" step="0.01" value="0" aria-label="Time"><div id="ticks"></div></div>
+    <output id="clock">00:00</output>
+    <button id="bChap" title="Chapters (C)">Chapters</button><button id="bExplore" title="Explore (E)">Explore</button><button id="bSound" title="Sound (M)">Sound</button><button id="bMore" title="Options (O)">Options</button><button id="bFull" title="Fullscreen (F)" aria-label="Fullscreen">Fullscreen</button>
+  </div>
+</div>
+<section id="chapters" class="panel" hidden aria-label="Chapters"></section>
+<section id="more" class="panel" hidden aria-label="Options">
+  <label><input type="checkbox" id="oTrue"> True light <kbd>L</kbd></label>
+  <label><input type="checkbox" id="oRead"> Readout <kbd>I</kbd></label>
+  <label><input type="checkbox" id="oGentle"> Gentle turning</label>
+  <label>Quality <select id="oQ"><option value="auto">Auto</option><option value="ultra">Ultra (4K)</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+  <label>Volume <input type="range" id="oVol" min="0" max="1" step="0.01" value="0.85"></label>
+  <button id="bLab">Lab controls</button><button id="bCredits">Credits and liberties</button>
+</section>
+<section id="ship" class="panel" hidden aria-label="Explore">
+  <div class="row" id="modes"><button data-mode="hover">Hover</button><button data-mode="orbit">Orbit</button><button data-mode="fall">Fall</button></div>
+  <p id="shipSay"></p>
+  <p class="lbl">Fire the engine: press and hold</p><div class="row" id="engine"><button data-push="out">Outward</button><button data-push="in">Inward</button><button data-push="up">Up</button><button data-push="down">Down</button><button data-push="spin">With the spin</button><button data-push="anti">Against it</button></div>
+  <label id="powerL">Engine power <input type="range" id="power" min="0" max="1" step="0.01" value="0.4"><output id="powerO"></output></label>
+  <label>Speed of time <input type="range" id="rate" min="-1" max="4.6" step="0.05" value="0"><output id="rateO">1×</output></label>
+  <div class="row"><button id="bDrop">Drop a lantern</button><button id="bStar">Offer a star</button><button id="bBack">Return to the film</button></div>
+</section>
+<section id="lab" class="panel" hidden aria-label="Lab controls">
+  <label>Spin <input type="range" id="lSpin" min="0" max="0.99" step="0.01" value="0.8"><output id="lSpinO">0.80</output></label>
+  <label>Mass <input type="range" id="lMass" min="5" max="10" step="0.01" value="7.8716"><output id="lMassO"></output></label>
+  <label><input type="checkbox" id="lDisk" checked> Disk</label><label><input type="checkbox" id="lGrid"> Sky grid <kbd>G</kbd></label><label><input type="checkbox" id="lCur"> Shift under the cursor</label>
+  <p id="labSay"></p><button id="lReset">Reset the hole</button>
+</section>
+<section id="credits" class="panel tall" hidden aria-label="Credits and liberties"></section>
+<script type="module" src="app/film.js"></script>
+</body>
+</html>

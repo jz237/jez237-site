@@ -1,0 +1,19 @@
+{
+  "name": "event-horizon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node tools/dev.mjs",
+    "physics": "python3 -I tools/reference.py 3000 && node test/physics.mjs",
+    "ui": "node test/ui.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0"
+  }
+}

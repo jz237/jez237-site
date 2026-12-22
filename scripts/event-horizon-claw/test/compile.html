@@ -1,0 +1,5 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><script type="module">
+import { ALL } from '/src/engine.js'; import { GL } from '/src/gl.js'; import { voxelGLSL, shadowGLSL } from '/src/glsl/skybake.js'; import { galaxyGLSL } from '/src/glsl/galaxy.js'; import { skyA, skyB, skyC } from '/src/sky.js';
+window.names=Object.keys(ALL).concat(['voxel','shadow','skyA','skyB','skyC','galaxy']); const src={...ALL,voxel:voxelGLSL,shadow:shadowGLSL,galaxy:galaxyGLSL,skyA,skyB,skyC};
+const G=new GL(document.createElement('canvas').getContext('webgl2')); window.one=async(n)=>{const t=performance.now(),o=G.program(src[n],n);while(!G.gl.getProgramParameter(o.p,G.par.COMPLETION_STATUS_KHR)){await new Promise(r=>setTimeout(r,20));if(performance.now()-t>150000)return 'over 150 s'}try{G.check(o)}catch(e){return e.message.slice(0,400)}return ((performance.now()-t)/1000).toFixed(2)+' s'};window.ready=1;
+</script>
