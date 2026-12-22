@@ -322,6 +322,7 @@ export class Controls {
       $('divisions').innerHTML=marks.map(t=>'<span style="left:'+100*v.fraction(t)+'%"></span>').join('')
     }
     if(this.panel==='chapters'){
+      text('link-label',v.free?'Copy link to departure':'Copy link to this view')
       for(const el of all('[data-chapter]'))el.classList.toggle('current',!stellar&&+el.dataset.chapter===chapterFor(v.t))
     }
   }
@@ -360,7 +361,7 @@ export class Controls {
   }
   async copyLink(){
     const url=new URL(location.pathname,location.href)
-    const v=this.v,c=v.camera
+    const v=this.v,departure=v.free?.departure,c=departure?.camera??v.camera
     url.searchParams.set('mode',v.mode)
     url.searchParams.set('t',v.t.toFixed(3))
     url.searchParams.set('view',[c.yaw/DEG,c.pitch/DEG,c.fov,c.roll/DEG].map(a=>a.toFixed(4)).join(','))
@@ -370,11 +371,11 @@ export class Controls {
     if(v.grid)url.searchParams.set('grid','on')
     if(!v.glow)url.searchParams.set('glow','off')
     if(v.mode==='lab'){
-      url.searchParams.set('r',v.scene().F.r.toFixed(6))
+      url.searchParams.set('r',(departure?.r??v.scene().F.r).toFixed(7))
       url.searchParams.set('spin',v.spin)
-      url.searchParams.set('mass',v.mass)
     }
-    try{await navigator.clipboard.writeText(url.href);this.note('View link copied')}
+    if(v.mode!=='tide'&&v.mass!==MASS)url.searchParams.set('mass',v.mass)
+    try{await navigator.clipboard.writeText(url.href);this.note(departure?'Departure copied. Flight and drops stay local.':'View link copied')}
     catch{window.prompt('Copy this link',url.href)}
   }
   input(){
@@ -493,7 +494,7 @@ export class Controls {
     const v=this.v,F=scene.F,camera=v.camera
     if(this.title)return
     if(this.marks!==v.mode+'-'+v.spin)this.sync()
-    const quiet=!this.panel&&(this.hidden||!this.pointers.size&&!this.seeking&&now-this.activeAt>(v.playing?this.touch?3500:3000:5500))
+    const quiet=!this.panel&&(this.hidden||(v.playing||scene.fade>.1)&&!this.pointers.size&&!this.seeking&&now-this.activeAt>(v.playing?this.touch?3500:3000:5500))
     document.body.classList.toggle('quiet',quiet)
     show('hud',v.readout||this.probe)
     const tidal=v.mode==='tide'

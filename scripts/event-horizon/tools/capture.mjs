@@ -1,10 +1,23 @@
-import {openBrowser,evidence,dist} from './browser.mjs'
+import {openBrowser,evidence} from './browser.mjs'
+import {curve} from '../src/composition.js'
 import {serve} from './server.mjs'
-import {mkdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs'
+import {mkdirSync,writeFileSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 const cfg=JSON.parse(process.argv[2]||'{}')
-const {w=1920,h=1080,name='crossing',clip=false,record=false,audio=true,mode='crossing',stop=clip?450:mode==='film'?720:480,start=clip?390:mode==='film'?0:360}=cfg
+const {w=1920,h=1080,name='crossing',clip=false,record=false,audio=true,mode='crossing',stop=clip?451:mode==='film'?720:480,start=clip?389:mode==='film'?0:360}=cfg
+// A continuous move of the eye only. No change to the simulated observer,
+// emitter tables, retarded times, handedness, lensing or clock. Capture
+// one second of extra screen time on either end for accurate muxing.
+const moves=[
+  [389,0,1,106,-6],[391,0,1,106,-6],[395,-70,5,87,-3],[399,-166,4,68,0],
+  [401,-180,2.8,64,0],[404,-180,2.8,64,0],[408,-86,5,80,-2],[412,-25,1,36,0],
+  [414,-18.2,-1.25,11,0],[416,-17.25,-1.39,4.4,0],[418,-17.05,-1.385,2.15,0],
+  [419,-16.95,-1.382,1.83,0],[421,-16.748,-1.376,1.83,0],[425,-16.34,-1.366,2.6,0],
+  [429,-15.92,-1.35,5.1,0],[433,-14,-1.1,16,0],[440,-6,-.5,72,-3],
+  [445,0,1,103,-5],[451,5,2,107,-6]
+]
+const guide=clip?Array.from({length:Math.ceil((stop-start)*60)+2},(_,i)=>curve(moves,start+i/60)):null
 const root=resolve(evidence,name),path=x=>resolve(root,x)
 mkdirSync(root,{recursive:true})
 const server=cfg.url?null:serve(0)
@@ -14,6 +27,9 @@ const {browser,page,errors}=await openBrowser({w,h,extra:['--autoplay-policy=no-
 const bootTime=Date.now()
 try{
   const client=await page.context().newCDPSession(page)
+  const system=await browser.newBrowserCDPSession()
+  const gpuPid=(await system.send('SystemInfo.getProcessInfo')).processInfo.find(p=>p.type==='GPU')?.id
+  if(gpuPid)writeFileSync(path('gpu.pid'),String(gpuPid))
   await client.send('Network.setCacheDisabled',{cacheDisabled:true})
   await client.send('Performance.enable')
   await page.goto(base+'?inspect=1')
@@ -64,7 +80,7 @@ try{
     })
     await client.send('Page.startScreencast',{format:'jpeg',quality:95,maxWidth:w,maxHeight:h,everyNthFrame:cfg.every||1})
   }
-  const t0=await page.evaluate(({mode,start,stop,clip,cfg})=>{
+  const t0=await page.evaluate(({mode,start,stop,clip,cfg,guide})=>{
     const a=player,v=a.v
     a.controls.run(mode,start,false)
     a.quality=cfg.quality||'hd'
@@ -78,17 +94,10 @@ try{
     a.last=null
     const marks=window.marks=[]
     if(clip){
-      const timeline=[[390,-1,1,104,-6],[392,-7,2,98,-5],[397,-87,6,81,-2],[402,-176,3,67,0],[404,-180,3,65,0],[410,-92,5,78,-2],[415,-31,2,43,0],[418,-20,-1.3,19,0],[421,-19,-1.4,16,0],[427,-16,-1,23,0],[433,-12,-1.5,30,0],[442,-43,4,63,-3],[450,-71,4,74,-4]]
       v.guide=()=>{
-        const t=v.t
-        let i=0
-        while(i<timeline.length-2&&t>timeline[i+1][0])i++
-        const a=timeline[i],b=timeline[i+1],x=Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0])))
-        const [yaw,pitch,fov,roll]=a.slice(1).map((v,j)=>{
-          const m=j+1,p=timeline[i-1]||a,q=timeline[i+2]||b,h=b[0]-a[0]
-          const da=h*(b[m]-p[m])/(b[0]-p[0]),db=h*(q[m]-a[m])/(q[0]-a[0])
-          return v+(b[m]-v)*x*x*(3-2*x)+x*(1-x)*((1-x)*da-x*db)
-        })
+        const t=Math.min(guide.length-1.001,Math.max(0,60*(v.t-start)))
+        const i=Math.floor(t)
+        const [yaw,pitch,fov,roll]=guide[i].map((x,j)=>x+(guide[i+1][j]-x)*(t-i))
         return {yaw:yaw*Math.PI/180,pitch:pitch*Math.PI/180,fov,roll:roll*Math.PI/180}
       }
     }
@@ -98,7 +107,8 @@ try{
     const gl=a.gpu.gl
     gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
     return new Promise(resolve=>{
-      requestAnimationFrame(now=>{
+      // Let the actual player chrome finish fading before the clock runs.
+      setTimeout(()=>requestAnimationFrame(now=>{
         const t0=performance.timeOrigin+now
         window.startTime=t0
         if(window.recorder)window.recorder.start(1000)
@@ -124,9 +134,9 @@ try{
         }
         requestAnimationFrame(measure)
         resolve(t0)
-      })
+      }),850)
     })
-  },{mode,start,stop,clip,cfg})
+  },{mode,start,stop,clip,cfg,guide})
   console.log('Starting live run',name,start,stop)
   const readings=[]
   for(;;){
@@ -151,11 +161,12 @@ try{
     const v=values.slice().sort((a,b)=>a-b)
     return {count:v.length,p50:v[Math.floor(v.length*.5)],p95:v[Math.floor(v.length*.95)],p99:v[Math.floor(v.length*.99)],stalls50:v.filter(x=>x>50.1).length,stalls100:v.filter(x=>x>100.1).length,max:v.at(-1)}
   }
-  const result={...data,version:browser.version(),config:cfg,source:base,start,stop,load,t0,wall:details.endTime-t0,stats:stats(details.samples),readings,errors,...details}
+  const result={...data,gpuPid,version:browser.version(),config:cfg,source:base,start,stop,load,t0,wall:details.endTime-t0,stats:stats(details.samples),readings,errors,...details}
   writeFileSync(path('run.json'),JSON.stringify(result,null,2))
   console.log('Complete',result.wall,result.stats,errors)
   if(record){
     writeFileSync(path('frames.json'),JSON.stringify(frames))
+    if(clip)writeFileSync(path('camera.json'),JSON.stringify(moves))
     const valid=frames.filter(f=>f.time*1000>=t0-8&&f.time*1000<result.endTime+8)
     const lines=['ffconcat version 1.0']
     valid.forEach((f,i)=>{

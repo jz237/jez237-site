@@ -1,6 +1,6 @@
 import {DEG,SPIN,MASS,M_SEC,THETA,clamp,plus,unit,angles,angle,fromEvent,makeFall,toDir,dot,scale,frame,photon,landmarks,position} from './kerr.js'
 import {lookup,solveFall} from './tables.js'
-import {changeFrameImage,station,skyFactor,flightStep,push,predict,drop,observeDrop} from './dynamics.js'
+import {changeFrameImage,station,skyFactor,flightStep,push,predict,drop,observeDrop,liveRoot} from './dynamics.js'
 import {lamp,shoot} from './lantern-paths.js'
 import {smooth,mix,rad,wrap,blend,curve,gentle} from './composition.js'
 export {smooth,mix,rad,wrap,blend,curve}
@@ -267,15 +267,16 @@ export class Voyage {
       return x
     })
     const seed=this.free?.star?.seed??[Math.PI,0]
-    // A dropped light is still there if the observer changes frames.
-    for(const source of this.customDrops){
-      const obs=observeDrop(start.F,source)
-      if(obs)source.seed=[...angles(changeFrameImage(start.F,F,obs).d),obs.em]
-    }
+    // Persist dropped sources across frame switches. Their seeds
+    // always refer to the same local rain tetrad at the event.
+    const O=mode==='ship'||mode==='fall'?fromEvent(F):F
+    const initial=images.map(l=>[...angles(changeFrameImage(F,O,l).d),l.em])
+    for(const [i,source] of sources.entries())source.lastRoot={F:O,t:O.t,seed:initial[i]}
     const star=findStar(F,pulsar,seed,.039)
     const left=F.r<=outer?predict(F)*M_SEC:null
     this.follow=null
-    this.free={F,mode,elapsed:0,left,at:0,images,sources,star,
+    const departure=this.free?.departure??{r:F.r,camera:{...this.camera}}
+    this.free={F,mode,departure,elapsed:0,left,at:0,images,sources,initial,star,
       phase:(start.beat-.18)/1.125,pg:star?.g??start.pg,starAt:0,start:start.time}
     this.ended=false
   }
@@ -372,15 +373,16 @@ export class Voyage {
     if(!lamps.length)return []
     if(f.snaps&&f.snaps.frame===F)return f.snaps.list.slice()
     const list=[]
-    const seeds=f.snaps?.seeds||lamps.map(l=>[...angles(l.d),l.em])
+    const seeds=f.snaps?.seeds||f.initial
+    const O=f.mode==='ship'||f.mode==='fall'?fromEvent(F):F
     for(let i=0;i<lamps.length;i++){
       const l=lamps[i]
-      const res=shoot(F,f.sources[i],seeds[i],{h:.029,limit:8,tol:1e-7})
+      const res=liveRoot(O,f.sources[i],seeds[i],{h:.029,limit:12,tol:1e-7},F)
       if(res){
         seeds[i]=res.seed
         if(res.em<f.sources[i].launch)continue
         const amp=l.previous?.28+(.5+.5*Math.cos(2*Math.PI*res.proper*4.75))**8:1
-        list.push({...res,index:l.index,previous:l.previous,area:l.area,amp})
+        list.push({...changeFrameImage(O,F,res),index:l.index,previous:l.previous,area:l.area,amp})
       }
     }
     f.snaps={frame:F,list,seeds}

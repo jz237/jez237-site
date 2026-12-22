@@ -1,7 +1,19 @@
-import {Optics} from '../src/gpu.js'
+import {Optics,common,traceCode,material,target} from '../src/gpu.js'
+import {emitterVelocity} from '../src/probe.js'
+import diskCode from '../src/glsl/disk.glsl'
 import {makeFall,fromEvent,photon,toDir,angle,DEG,unit,plus,scale,pair,dot,radius} from '../src/kerr.js'
 import {state,stepper,tangent,norm2} from '../src/hamilton.js'
 const gpu=new Optics(document.querySelector('canvas'))
+const thermal=target(2,2)
+gpu.u.uFirstHit={value:gpu.map.textures[1]}
+const checkDisk=material([common,traceCode,diskCode.slice(0,diskCode.indexOf('float diskNoise')),`
+uniform sampler2D uFirstHit;
+layout(location=0) out vec4 transfer;
+void main(){
+  vec4 h=texelFetch(uFirstHit,ivec2(gl_FragCoord.xy),0);
+  transfer=vec4(h.xy,h.z,0.);
+  if(length(h.xy)>0.)transfer.w=diskShift(length(h.xy),h.w,invariants(viewRay(uv)));
+}`].join('\n'),gpu.u)
 function reference(F,d) {
   const step=stepper(F.a)
   const {k,p,g}=photon(F,d)
@@ -21,7 +33,7 @@ function reference(F,d) {
         m-=H[2]*u[3]/(h*u[2])
       }
       const rr=radius(H,F.a)
-      if(rr>.83*rh && rr<48)hit=rr
+      if(rr>.83*rh && rr<48 && (F.r<rh||rr>=rh))hit={r:rr,delay:t+h*m,g:-1/pair(H.slice(3),emitterVelocity(H,F.a))}
     }
     if(i>20 && Math.abs(r-rh)<.00002 && Math.abs(radius(Q,F.a)-rh)<Math.abs(r-rh))return null
     X=Q
@@ -31,10 +43,13 @@ function reference(F,d) {
 }
 globalThis.check=(a,r,w)=>{
   const h=w/2, fall=makeFall(a), F=fromEvent(fall.atRadius(r))
-  gpu.bind(F,{fov:70},w,h,{mode:1,step:.14,limit:192,disk:true})
+  gpu.bind(F,{fov:70},w,h,{mode:1,step:.15,limit:184,disk:true})
   const start=performance.now()
   gpu.trace(w,h)
-  const map=gpu.read(),disk=gpu.read(gpu.map,1)
+  const map=gpu.read()
+  thermal.setSize(w,h)
+  gpu.draw(checkDisk,thermal)
+  const disk=gpu.read(thermal)
   const ms=performance.now()-start
   let black=0, max=0,nan=0
   for(let i=3;i<map.length;i+=4){
@@ -42,7 +57,7 @@ globalThis.check=(a,r,w)=>{
     else max=Math.max(map[i],max)
     if(!Number.isFinite(map[i]+map[i-1]+map[i-2]+map[i-3]))nan++
   }
-  let errors=[],deltaG=[],deltaR=[],mismatch=0,seed=72104
+  let errors=[],deltaG=[],deltaR=[],delays=[],sourceShift=[],missing=0,mismatch=0,seed=72104
   const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296
   for(let k=0;k<256;k++){
     const x=Math.floor(rand()*w),y=Math.floor(rand()*h),idx=4*(x+w*y)
@@ -52,7 +67,12 @@ globalThis.check=(a,r,w)=>{
     if(!ref || !map[idx+3])continue
     errors.push(angle(ref.n,map.subarray(idx,idx+3))/DEG)
     deltaG.push(Math.abs(ref.g-map[idx+3]))
-    if(ref.hit)deltaR.push(Math.abs(ref.hit-Math.hypot(disk[idx],disk[idx+1])))
+    if(ref.hit){
+      if(disk[idx+3]<=0){missing++;continue}
+      deltaR.push(Math.abs(ref.hit.r-Math.hypot(disk[idx],disk[idx+1])))
+      delays.push(Math.abs(ref.hit.delay-disk[idx+2]))
+      sourceShift.push(Math.abs(ref.hit.g-disk[idx+3]))
+    }
   }
   const pct=(v,x)=>v.sort((a,b)=>a-b)[Math.floor(v.length*x)]
   const order=[]
@@ -64,6 +84,8 @@ globalThis.check=(a,r,w)=>{
   order.sort((x,y)=>y-x)
   let half=0
   while(intensity>0)intensity-=2*order[half++]
-  const i0=4*(w*(h/2))
-  return {a,r,percent:100*black/(w*h),radius:Math.acos(1-2*black/(w*h))/DEG,behind:map[i0+3],maxG:max,halfPct:100*half/(w*h),nan,mismatch,medianDeg:pct(errors,.5),p95Deg:pct(errors,.95),worstDeg:pct(errors,.9999),worstG:Math.max(...deltaG),p95Disk:pct(deltaR,.95),maxDisk:pct(deltaR,1.-1e-9),ms}
+  gpu.bind(F,{fov:70,yaw:Math.PI},1,1,{step:.15,limit:184,disk:false})
+  gpu.trace(1,1)
+  const behind=gpu.read()[3]
+  return {a,r,percent:100*black/(w*h),radius:Math.acos(1-2*black/(w*h))/DEG,behind,maxG:max,halfPct:100*half/(w*h),nan,mismatch,medianDeg:pct(errors,.5),p95Deg:pct(errors,.95),worstDeg:pct(errors,.9999),worstG:Math.max(...deltaG),p95Disk:pct(deltaR,.95),maxDisk:pct(deltaR,1.-1e-9),missing,firstHits:deltaR.length,p95Delay:pct(delays,.95),p95DiskG:pct(sourceShift,.95),worstDelay:pct(delays,.99999),worstDiskG:pct(sourceShift,.99999),ms}
 }

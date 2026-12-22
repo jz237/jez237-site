@@ -25,13 +25,14 @@ export function derivative(X,a,out) {
 export function state(x,p){return [...x,...p]}
 export function tangent(X,a){return metric(X,a).raise(X.slice(3))}
 export function norm2(X,a){return pair(X.slice(3),tangent(X,a))}
+export class StepLimit extends Error {}
 export function stepper(a) {
   const k1=new Float64Array(7), k2=k1.slice(), k3=k1.slice(), k4=k1.slice(), tmp=k1.slice()
   return function integrate(X,dt,hmax=.04,adaptive=false) {
     const Y=X.slice()
     let left=Math.abs(dt), h=Math.sign(dt)*hmax, proper=0
     for(let count=0;left>1e-13;count++) {
-      if(count>30000)throw new Error('KS step budget exceeded')
+      if(count>30000)throw new StepLimit('KS step budget exceeded')
       // The oblate KS radius stays real even where |x| < a. That
       // region is reachable near the inner horizon for inclined rays.
       if(adaptive)h=Math.sign(dt)*hmax*Math.max(.004,radius(Y,a))

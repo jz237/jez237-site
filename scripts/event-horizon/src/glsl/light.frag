@@ -73,7 +73,7 @@ vec3 lamps(vec3 d,vec3 delay,vec3 transmission){
     vec3 occlusion=mix(vec3(1.),transmission,step(vec3(uLampEmission[i]),delay));
     float power=psf*sq(.00134/w)*uLampPower[i]*occlusion.x*occlusion.y*occlusion.z;
     vec3 source=uTrue?planck(lamp.w*2450.)*1.82e-18:
-      planck(lamp.w*11300.)+.0025*planck(lamp.w*52000.)+.000045*planck(lamp.w*95000.)
+      planck(lamp.w*11300.)+.014*planck(lamp.w*33900.)
       +84.*planck(lamp.w*3100.)+1.58e6*planck(lamp.w*1390.);
     xyz+=source*power;
   }

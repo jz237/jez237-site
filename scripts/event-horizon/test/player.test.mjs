@@ -92,6 +92,26 @@ test('entering flight preserves every solved lamp at the handoff',()=>{
     assert.equal(v.scene().lamps.length,s.lamps.length)
   }
 })
+test('piloting across a pole and late redshift of a dropped lantern',()=>{
+  for(const [r,dir,frames] of [[2.2,[0,1,0],5],[10,[1,0,0],116]]){
+    const v=new Voyage(rows,tables)
+    v.start('lab')
+    v.setMass(7.44)
+    v.setRadius(r)
+    v.fork('ship')
+    v.speed=60
+    v.engine=5
+    v.addDrop()
+    for(let step=0;step<frames&&!v.ended;step++){
+      v.advance(1/60,dir)
+      const scene=v.scene()
+      const retired=v.free.sources.concat(v.customDrops).filter(x=>x.exhausted)
+      assert.equal(scene.lamps.length,8-retired.length,'r='+r+' step '+step)
+      if(step<72)assert.equal(retired.length,0)
+      for(const l of retired)assert.ok(l.lastRoot.image.g<.00015)
+    }
+  }
+})
 test('maximum sustained thrust ends on the inner boundary',()=>{
   const f=makeFall()
   for(const r of [1.59,1.31,.83,.46])for(const yaw of [0,1.57,Math.PI,4.85]){

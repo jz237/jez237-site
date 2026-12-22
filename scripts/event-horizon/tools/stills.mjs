@@ -15,6 +15,16 @@ export async function take(dir,shots,defaults={}){
     await page.waitForFunction(()=>window.ready||!document.querySelector('#failure').hidden,undefined,{timeout:60000})
     const summary=await page.evaluate(()=>({build:player.build,device:player.device,browser:navigator.userAgent}))
     console.log(summary)
+    if(defaults.diagnostic==='corona'){
+      await page.evaluate(()=>{
+        const mat=universe.light
+        const marker='float par=cloud.par;'
+        if(!mat.fragmentShader.includes(marker))throw Error('Missing diagnostics marker')
+        mat.fragmentShader=mat.fragmentShader.replace(marker,
+          'return vec4(vec3(.03*cloud.diffuse,.02*cloud.diffuse,0.)+vec3(1.,.37,.08)*cloud.arches+.57*cloud.low,1.);'+marker)
+        mat.needsUpdate=true
+      })
+    }
     const results=[]
     for (const [id,opts] of Object.entries(shots)){
       if(!/^[\w.-]+$/.test(id))throw Error('Invalid bookmark name')

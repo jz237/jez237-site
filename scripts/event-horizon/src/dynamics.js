@@ -1,5 +1,5 @@
-import {frame,fromEvent,boost,velocityIn,scale,plus,pair,dot,clamp,unit,landmarks,radius,angles,photon,direction,M_SEC,THETA} from './kerr.js'
-import {state,tangent,stepper} from './hamilton.js'
+import {frame,fromEvent,boost,velocityIn,scale,plus,pair,dot,clamp,unit,landmarks,radius,angles,photon,direction,toDir,M_SEC,THETA} from './kerr.js'
+import {state,tangent,stepper,StepLimit} from './hamilton.js'
 import {shoot} from './lantern-paths.js'
 // Constant-r frames. Static hovering is replaced inside the stationary
 // limit by a locally nonrotating observer (a zero angular momentum observer).
@@ -95,16 +95,112 @@ export function drop(F,n){
   const kick=boost(F,[.035*Math.cos(n*2.4),.02*Math.sin(n*2.4),.20])
   return {a:F.a,t:F.t,X:worldState(kick),n,seed:[0,0,F.t]}
 }
-// The same retarded-time solver used for the seven also tracks user drops.
+// Live solves are continued in a rain tetrad for a piloted observer.
+// Large changes of velocity then affect only the transformation back to
+// the moving eye. The horizon-penetrating coordinates never change.
+function halfFrame(A,B){
+  // Used as a continuation parameter only. Both intermediate and final
+  // images still come from full null boundary-value solves.
+  const d=B.psi-A.psi
+  const psi=A.psi+.5*Math.atan2(Math.sin(d),Math.cos(d))
+  const t=.5*(A.t+B.t)
+  if(B.omega==null&&A.omega==null){
+    const x=scale(plus(A.x,B.x),.5)
+    const r=radius(x,B.a)
+    if(r>Math.max(.05,landmarks(B.a).inner)){
+      return fromEvent({r,theta:Math.acos(clamp(x[2]/r,-.999999999,.999999999)),psi:Math.atan2(x[1],x[0]),a:B.a,t})
+    }
+  }
+  const O=fromEvent({r:.5*(A.r+B.r),theta:.5*(A.theta+B.theta),psi,a:B.a,t})
+  if(B.omega!=null&&A.omega!=null){
+    const w=B.omega,orbit=Math.abs(1/(B.r**1.5+B.a)-w)<1e-9
+    return station(O,orbit?'orbit':'hover')
+  }
+  return O
+}
+function extrapolate(first,last,dt){
+  const k=clamp(dt/(last.t-first.t),0,1.14)
+  return last.seed.map((v,i)=>v+k*(v-first.seed[i]))
+}
+function continueRoot(F,source,seed,options,budget){
+  const last=source.lastRoot,old=source.prevRoot
+  if(last?.t===F.t)return last.image
+  const dt=last?F.t-last.t:0
+  const prior=old&&dt>0&&last.t>old.t&&dt<4?extrapolate(old,last,dt):seed
+  let image=shoot(F,source,prior,options)
+  if(!image&&prior!==seed)image=shoot(F,source,seed,options)
+  if(!image&&last&&dt>0){
+    // Near the rotation axis even a short flight can swing the local
+    // meridian by half a turn. Project the previous Cartesian tangent
+    // onto the new spatial axes to seed that continuation.
+    const [az,el,em]=last.seed
+    const k=photon(last.F,toDir(az,el)).k
+    const d=F.basis.map(e=>-F.m.inner(k,e))
+    image=shoot(F,source,[...angles(d),em],options)
+  }
+  if(!image&&budget&&dt>.0001&&dt<=4&&last){
+    const mid=continueRoot(halfFrame(last.F,F),source,last.seed,options,budget-1)
+    if(mid)image=continueRoot(F,source,mid.seed,options,budget-1)
+    return image
+  }
+  if(image){
+    source.prevRoot=last
+    source.lastRoot={F,t:F.t,seed:image.seed,image}
+  }
+  return image
+}
+export function liveRoot(F,source,seed,options,eye=F){
+  if(source.exhausted)return null
+  try{
+    const weak=source.lastRoot?.image
+    const budget=weak&&weak.g<.001&&F.r>landmarks(F.a).outer?0:3
+    const image=continueRoot(F,source,seed,options,budget)
+    // A captured source seen from outside asymptotes to the horizon.
+    // Retire its outgoing tail only after both a large redshift in
+    // the solve frame and a temperature below the 400 K spectral floor
+    // for the hottest component in the pilot's actual frame.
+    const outer=landmarks(F.a).outer
+    if(image&&F.r>outer&&image.g<.00015&&Math.abs(image.r-outer)<.0018&&
+       changeFrameImage(F,eye,image).g*33900<400){
+      source.exhausted=true
+      return null
+    }
+    return image
+  }catch(error){
+    if(error instanceof StepLimit)return null
+    throw error
+  }
+}
+// Use the tangent line of the source to seed the initial light cone of
+// a fresh drop. This remains well-conditioned even in a fast ship.
+function nearby(F,source){
+  const step=stepper(F.a)
+  const now=step(source.X,F.t-source.t,.016,true).Y
+  const delta=[...plus(now.slice(0,3),F.x,-1),0]
+  const u=tangent(now,F.a),b=F.m.inner(u,delta)
+  const dt=b-Math.sqrt(Math.max(0,b*b+F.m.inner(delta,delta)))
+  const d=direction(F,scale(plus(delta,u,dt),-1))
+  return [...angles(d),F.t+dt*u[3]]
+}
 export function observeDrop(F,source){
-  if(F.t<=source.t)return null
+  if(F.t<=source.t||source.exhausted)return null
+  const O=fromEvent(F)
   let seed=source.seed
   const age=F.t-source.t
-  if(seed[2]<=source.t+1e-9 || seed[2]>=F.t)seed=[0,0,source.t+age*.7]
-  const res=shoot(F,source,seed,{h:.026,limit:7,tol:2e-8})
-  if(res && res.em>source.t){
+  const h={h:.026,limit:10,tol:2e-8}
+  if(seed[2]<=source.t+1e-9||seed[2]>=F.t)seed=age<.22?nearby(O,source):[0,0,source.t+age*.7]
+  if(!source.lastRoot&&age>=.22&&F.omega!=null){
+    const direct=shoot(F,source,[0,0,source.t+age*.7],h)
+    if(direct&&direct.em>source.t){
+      const img=changeFrameImage(F,O,direct)
+      seed=[...angles(img.d),img.em]
+    }
+  }
+  let res=liveRoot(O,source,seed,h,F)
+  if(!res&&age<.22)res=liveRoot(O,source,nearby(O,source),h,F)
+  if(res&&res.em>source.t){
     source.seed=res.seed
-    return {...res,n:source.n}
+    return {...changeFrameImage(O,F,res),n:source.n}
   }
   return null
 }

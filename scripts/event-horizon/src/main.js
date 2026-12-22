@@ -165,12 +165,12 @@ class Player {
     this.controls.sound(false)
     this.controls.run(mode||'film',Number.isFinite(t)?clamp(t,mode==='crossing'?360:0,mode==='crossing'?480:720):starts[ch-1],false)
     if(mode==='lab'){
-      if(params.has('spin')&&Number.isFinite(+params.get('spin')))this.v.setSpin(clamp(+params.get('spin'),0,.99))
-      if(params.has('mass')&&Number.isFinite(+params.get('mass')))this.v.setMass(clamp(+params.get('mass'),7.44,744))
+      if(params.has('spin')&&Number.isFinite(+params.get('spin')))this.v.setSpin(Math.round(100*clamp(+params.get('spin'),0,.99))/100)
       if(params.has('r')&&Number.isFinite(+params.get('r')))this.v.setRadius(clamp(+params.get('r'),.05,54))
     }
+    if(mode!=='tide'&&params.has('mass')&&Number.isFinite(+params.get('mass')))this.v.setMass(clamp(+params.get('mass'),7.44,744))
     const view=(params.get('view')||'').split(',').map(Number)
-    if(view.length===4&&view.every(Number.isFinite))this.v.target(rad(view[0],clamp(view[1],-89.99,89.99),clamp(view[2],.12,125),view[3]),true)
+    if(view.length===4&&view.every(Number.isFinite))this.v.target(rad(view[0]%360,clamp(view[1],-89.99,89.99),clamp(view[2],.12,125),view[3]%360),true)
     else if(mode==='lab')this.v.target(rad(0,0,104),true)
     this.v.grid=params.get('grid')==='on'
     this.v.glow=params.get('glow')!=='off'

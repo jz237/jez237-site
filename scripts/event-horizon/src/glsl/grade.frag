@@ -53,6 +53,10 @@ void main(){
     float broad=1.+1.31*pow(max(.0,surround),.81);
     float eye=exp2(localStops*.95);
     q*=1./max(broad,eye*1.41-.49);
+    // Adapt to the faint end too. The same monotone response applies
+    // at every location and time. An unilluminated ray still gives zero.
+    float dim=2.15/(1.+32.*dot(q,vec3(.2126,.7152,.0722)));
+    q*=1.+dim/(1.+54.*localStops+13.*surround);
     q*=1.-.14*dot(p,p);
     float l=dot(q,vec3(.2126,.7152,.0722));
     vec3 compressed=q/(1.+.082*q);
