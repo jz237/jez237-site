@@ -269,4 +269,4 @@ def s8():
         v = at(t + .03) - at(max(TL, t - .03)); k = S(TL, TL + .8, t); W = Matrix.LocRotScale(at(t), (F @ W0).to_quaternion().slerp(flight(at(t), v, 0, .25).to_quaternion(), k), None); P = Pose(W); alive(P, t); P.flap = 1.0; P.spread = 1.0; plant(P, st, F); return tuck(P, t, S(TL + .03, TL + .45, t))
     nod = lambda t: (lambda u: (.085 * math.exp(-2 * u) * math.sin(8.2 * u), -.03 * math.exp(-2 * u) * math.sin(7 * u)))(t - TL) if t > TL else (0, 0); c, g = still_cam(st)
     cam = lambda t: (lambda k: (catmull([c, c + Vector((-.02, -.12, .05)), (-.02, -.55, 1.24), (.10, -1.15, 1.42)], k), g.lerp(Vector((.62, 7, 1.52)), k ** 1.3 * .985 if k < 1 else .985), mixf(24, 23, k), mixf(1.2, 3.0, k), (BP + Vector((.006, .001, .016))).lerp(Vector((.35, 1.0, 1.1)), S(.55, 1, k))))(S(1.4, 8.0, t)); run(st, rig, 8.0, bee, cam, nod, clear_n=14, tan=.62, reach=None, fly=[at(TL + 6.4 * k / 60) for k in range(61)])
-globals()[SHOT]()
+if __name__ == '__main__': globals()[SHOT]()

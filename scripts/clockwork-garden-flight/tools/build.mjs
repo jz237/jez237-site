@@ -1,0 +1,8 @@
+// The page as the site serves it: node tools/build.mjs → demos/clockwork-garden-flight/
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const H = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), O = path.join(H, '../../demos/clockwork-garden-flight'), U = 'https://jez237.com/demos/clockwork-garden-flight/'; let n = 0, size = 0;
+const copy = (a, b) => { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(a, b); const s = fs.statSync(b).size; if (s > 25 * 2 ** 20) throw new Error(b + ' is over 25 MiB'); n++; size += s; };
+for (const d of ['src', 'public', 'public/tex']) for (const f of fs.readdirSync(path.join(H, d), { withFileTypes: true })) if (f.isFile() && f.name !== 'debug.js') copy(path.join(H, d, f.name), path.join(O, d, f.name));
+copy(path.join(H, 'og.jpg'), path.join(O, 'og.jpg'));
+const D = 'Fly a clockwork bee through a sunlit glasshouse in your browser, and land on any open flower.', T = 'The Clockwork Garden: free flight', head = `<link rel="canonical" href="${U}" />\n  <meta property="og:type" content="website" />\n  <meta property="og:title" content="${T}" />\n  <meta property="og:description" content="${D}" />\n  <meta property="og:url" content="${U}" />\n  <meta property="og:image" content="${U}og.jpg" />\n  <meta name="twitter:card" content="summary_large_image" />`;
+const src = fs.readFileSync(path.join(H, 'index.html'), 'utf8'), out = src.replace('<meta name="robots" content="noindex" />', head); if (out === src) throw new Error('no robots line to replace'); fs.writeFileSync(path.join(O, 'index.html'), out); console.log(n + 1, 'files,', (size / 1e6).toFixed(1), 'MB →', O);
