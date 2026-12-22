@@ -1,5 +1,34 @@
 [
   {
+    "id": "049",
+    "title": "The Clockwork Garden: Free Flight",
+    "category": "WebGL · Free flight",
+    "description": "Fly a mechanical bee through the photorealistic glasshouse from the film. Leaves sway, bend and push back when you fly into them. Land on any of 114 flowers to gather pollen, among butterflies and other clockwork bees.",
+    "url": "clockwork-garden-flight/",
+    "image": "assets/clockwork-garden-flight.jpg",
+    "imageAlt": "Frame from the running piece: a brass and blue mechanical bee flying over a flower bed in a sunlit Victorian glasshouse, with pink anemones around it",
+    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/clockwork-garden-flight",
+    "features": [
+      "The film's whole glasshouse, open to explore",
+      "Leaves that sway, bend and block the way",
+      "114 flowers to gather pollen from",
+      "Butterflies, other bees and drifting pollen"
+    ],
+    "facts": [
+      "No video models",
+      "Its own WebGL 2 renderer",
+      "Scanned plants from Poly Haven"
+    ],
+    "note": "24 MB download · Best on a desktop GPU · Touch supported · Sound stays off until you turn it on",
+    "topics": [
+      "engineering",
+      "nature"
+    ],
+    "summary": "Fly a mechanical bee through a photorealistic glasshouse and gather pollen from 114 flowers.",
+    "alternateUrl": "clockwork-garden-film/",
+    "alternateLabel": "Watch the film"
+  },
+  {
     "id": "048",
     "title": "The Day It Asked",
     "category": "WebGL · Narrated future history",
@@ -92,7 +121,9 @@
       "films",
       "nature"
     ],
-    "summary": "Watch a mechanical bee wake, fly and feed in a photorealistic 41-second film."
+    "summary": "Watch a mechanical bee wake, fly and feed in a photorealistic 41-second film.",
+    "alternateUrl": "clockwork-garden-flight/",
+    "alternateLabel": "Fly through this glasshouse"
   },
   {
     "id": "045",
@@ -956,8 +987,8 @@
       "films"
     ],
     "summary": "Fly a mechanical bee through a Victorian glasshouse. Pollinate porcelain blooms or watch the garden wake up in a 58-second film.",
-    "alternateUrl": "clockwork-garden-film/",
-    "alternateLabel": "Watch the photorealistic film"
+    "alternateUrl": "clockwork-garden-flight/",
+    "alternateLabel": "Fly the photorealistic glasshouse"
   },
   {
     "id": "015",

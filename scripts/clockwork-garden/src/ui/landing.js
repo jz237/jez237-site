@@ -14,6 +14,7 @@ export function showLanding({ onChoose, reducedMotion = false, touch = false }) 
         <button data-mode="fly"><b>Fly as APX-9</b><span>${touch ? 'joystick and touch' : 'mouse, keys or gamepad'} · indoors and out</span></button>
         <button data-mode="follow"><b>Follow APX-9</b><span>watch it go about its day</span></button>
       </div>
+      <p class="note">There is also a photorealistic glasshouse: <a href="/demos/clockwork-garden-flight/">fly through it</a> or <a href="/demos/clockwork-garden-film/">watch its film</a>.</p>
       <p class="note">Sound stays off until you turn it on.${reducedMotion ? ' Your system asks for reduced motion: cameras will move gently (change this in the menu).' : ''}</p>
     </div>`;
   document.body.appendChild(el);
