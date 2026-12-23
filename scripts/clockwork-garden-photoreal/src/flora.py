@@ -1,7 +1,7 @@
 """The plants no scan was to be had of. Each returns (Skin, spots): spots are where a bee can stand, [dict(p, n, x, to?, sp)], in the plant's own frame."""
 from organic import *
 G = lambda a, b, k: lerp(a, b, k)
-Z = Vector((0, 0, 1))
+Z = Vector((0, 0, 1)); FINE = True        # smooth-edged bells for the film's close views; the flight's stage turns this off, or its far plants lose their leaves to the bells
 def leafcol(a, b, vein=(.16, .22, .07), n=9, seed=0):
     def f(u, s): v = math.exp(-(s / .045) ** 2) * .8 + .45 * max(0, 1 - abs(((u * n + abs(s) * n * .55) % 1) - .5) / .07) * (1 - abs(s)); return lerp(lerp(a, b, .5 + .5 * nz(u * 5 + seed, s * 3, seed)), vein, min(.7, v))
     return f
@@ -25,11 +25,11 @@ def foxglove(seed=1, h=1.08, det=1.0, hue=0):
                     if low > .22 and .25 < u < .97: col = lerp(col, (.95, .90, .92), .8 * S(.52, .36, m)); col = lerp(col, (.20, .012, .07), S(.33, .22, m))
                 return p, col
             return fn
-        s.sheet(shell(0, 0), int(24 * det) + 3, int(80 * det) + 4, ro=.95, wrap=True)
-        if not bud and det > .3: s.sheet(shell(.0007, 1), int(26 * det) + 2, int(80 * det) + 4, ro=.9, wrap=True)
+        s.sheet(shell(0, 0), int((24 if FINE else 18) * det) + 3, int((80 if FINE else 46) * det) + 4, ro=.95, wrap=True)
+        if not bud and det > .3: s.sheet(shell(.0007, 1), int(26 * det) + 2, int((80 if FINE else 60) * det) + 4, ro=.9, wrap=True)
         for j in range(5 if det > .5 else 3): q = j * 2 * math.pi / 5; s.sheet(blade(.014 * f, .010 * f, LANCE, .5, .1, .3, 0, j, lambda u, v: (.12, .20, .05)), 3, 2, M=Matrix.Translation(b - d * .002) @ (Matrix((e1, e2, d)).transposed().to_4x4() @ Matrix.Rotation(q, 4, 'Z') @ Matrix.Rotation(.9, 4, 'X')))
         if det > .5 and not bud:
-            for sg in (-1, 1): s.tube([b + e2 * rad(.2) * .6 + e1 * sg * .002, b + d * L * .5 + e2 * rad(.5) * .78 + e1 * sg * .003, b + d * L * .74 + e2 * rad(.72) * .68 + e1 * sg * .003], .0006, (.86, .82, .70), 6); s.ball(b + d * L * .74 + e2 * rad(.72) * .68 + e1 * sg * .003, (.0021, .0014, .0012), (.80, .58, .18), 16, 10)
+            for sg in (-1, 1): s.tube([b + e2 * rad(.2) * .6 + e1 * sg * .002, b + d * L * .5 + e2 * rad(.5) * .78 + e1 * sg * .003, b + d * L * .74 + e2 * rad(.72) * .68 + e1 * sg * .003], .0006, (.86, .82, .70), 6 if FINE else 4); s.ball(b + d * L * .74 + e2 * rad(.72) * .68 + e1 * sg * .003, (.0021, .0014, .0012), (.80, .58, .18), *((16, 10) if FINE else (6, 4)))
         if not bud and k < 17:
             low = lambda u: b + d * (u * L * (1 + .20 * u * u)) - e2 * (rad(u) + .10 * L * u * u - .0007); m = (low(1.0) - low(.4)).normalized(); up = (e2 - m * e2.dot(m)).normalized(); spots.append(dict(p=low(.90), n=up, x=-m, to=low(.60), sp='foxglove'))
     for k in range(9): t = .93 + .07 * k / 9; a = k * 2.4; s.ball(ax(t) + Vector((math.cos(a), math.sin(a), 0)) * .006, (.0035, .0035, .006 - .0003 * k), (.22, .28, .08), 6, 5)
@@ -94,7 +94,7 @@ def lily(seed=6, det=1.0, hue=0):
     for ring, n, L, up in ((0, 8, .064, .30), (1, 8, .060, .62), (2, 7, .052, .92), (3, 6, .042, 1.18)):
         for k in range(n): a = 2 * math.pi * (k + .5 * (ring % 2)) / n + r.uniform(-.06, .06); col = lambda u, v, k=k: lerp(lerp((.90, .84, .62), A[0], S(0, .3, u)), A[1], S(.35, .95, u) * .8 + .2 * nz(u * 4, v * 9, k)); s.sheet(blade(L * r.uniform(.95, 1.05), L * .42, LANCE, up + .2, up - .18, .45, .04, seed + k + ring * 9, col), int(12 * det) + 3, int(8 * det) + 2, ro=.42, M=Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((0, .006, .004 + .002 * ring)))
     for k in range(int(70 * det)): a = k * 2.4; f = math.sqrt(k / 70 / det); q = .0015 + .0048 * f; z = .014 + .009 * f; s.sheet(blade(z, .0026, LANCE, 1.50 - .34 * f, 1.75, .4, 0, k, lambda u, v: lerp((.88, .66, .10), (.90, .48, .03), u)), 4, 2, M=Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((0, q, .0088)))
-    s.lathe([(-.055, .0030), (-.012, .0034), (-.005, .0058), (.001, .0080), (.0085, .0072), (.0098, .0040), (.0100, .0001)], (0, 0, 0), (0, 0, 1), lambda p: lerp((.20, .26, .07), (.85, .62, .10), S(.002, .0075, p.z)), 24); [s.sheet(blade(.056, .021, LANCE, .30, .10, .45, .04, seed + 90 + k, lambda u, v: lerp((.22, .30, .09), (.52, .40, .20), S(.3, 1, u))), 12, 6, ro=.45, M=Matrix.Rotation(math.pi / 2 * k + .4, 4, 'Z') @ Matrix.Translation((0, .005, .0012))) for k in range(4)]; return s, [dict(any=[dict(p=Vector((math.cos(a) * .016, math.sin(a) * .016, .028)), n=Vector((0, 0, 1)), x=Vector((-math.cos(a), -math.sin(a), 0)), sp='lily') for a in [k * math.pi / 3 for k in range(6)]], sp='lily')]
+    s.lathe([(-.34, .0030), (-.20, .0030), (-.11, .0030), (-.055, .0030), (-.012, .0034), (-.005, .0058), (.001, .0080), (.0085, .0072), (.0098, .0040), (.0100, .0001)], (0, 0, 0), (0, 0, 1), lambda p: lerp(lerp((.20, .26, .07), (.045, .060, .022), S(-.002, -.10, p.z)), (.85, .62, .10), S(.002, .0075, p.z)), 24); [s.sheet(blade(.056, .021, LANCE, .30, .10, .45, .04, seed + 90 + k, lambda u, v: lerp((.22, .30, .09), (.52, .40, .20), S(.3, 1, u))), 12, 6, ro=.45, M=Matrix.Rotation(math.pi / 2 * k + .4, 4, 'Z') @ Matrix.Translation((0, .005, .0012))) for k in range(4)]; return s, [dict(any=[dict(p=Vector((math.cos(a) * .016, math.sin(a) * .016, .028)), n=Vector((0, 0, 1)), x=Vector((-math.cos(a), -math.sin(a), 0)), sp='lily') for a in [k * math.pi / 3 for k in range(6)]], sp='lily')]
 def pad(seed=7, R=.13, det=1.0):
     r = random.Random(seed); s = Skin(); red = r.random() * .5; nu, nv = int(16 * det) + 4, int(64 * det) + 12
     def fn(u, v): th = .16 + (2 * math.pi - .32) * v; q = R * u * (1 + .025 * math.sin(th * 5 + seed)); rib = math.exp(-((((v * 19) % 1) - .5) / .07) ** 2) * S(.05, .3, u) * (1 - S(.8, 1, u)); z = .0016 * nz(math.cos(th) * u * 4, math.sin(th) * u * 4, seed) + .004 * S(.82, 1, u) * (.5 + .5 * nz(th * 1.2, seed)) + .0006 * rib; c = lerp((.075, .15, .028), (.13, .22, .05), .5 + .5 * nz(math.cos(th) * u * 7, math.sin(th) * u * 7, seed)); c = lerp(c, (.17, .25, .08), .6 * rib); c = lerp(c, (.26, .09, .05), red * S(.75, 1, u) + .5 * S(.965, 1, u)); return Vector((math.cos(th) * q, math.sin(th) * q, z + .0015)), c

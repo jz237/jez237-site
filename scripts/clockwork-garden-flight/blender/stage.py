@@ -5,7 +5,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); FILM = os.path.join(HERE, '..
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
-import film, flower, house, bee_rig
+import film, flower, house, bee_rig, flora
+flora.FINE = False
 from lib import *
 L = lambda m: [list(r) for r in m]
 got = {}
