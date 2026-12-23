@@ -19,7 +19,7 @@ export const U = {
   uWet: u(1), uRain: u(1), uWind: u(0), uLean: u(0),
   uSpot: u(v4(0, 0, 0, 0)), uSpotC: u(v3()),          // one local practical lamp (garage door, porch, window)
   uSpot2: u(v4(0, 0, 0, 0)), uSpot2C: u(v3()), uClear: u(v4(1e5, 1e5, 1e5, 1e5)), uCarSh: u(v4(LANE, 0, 0, 1)), uCarSrc: u(v4(0, 0, 0, 0)),
-  uNoise: u(null), uNoise3: u(null)
+  uNoise: u(null), uNoise3: u(null), uSweep: u(v4(0, 0, 0, 0))
 };
 
 export const NOISE = /* glsl */`
@@ -28,7 +28,7 @@ float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return f
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 vec4 h41(float p){vec4 q=fract(vec4(p)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
 `;
 
@@ -38,27 +38,28 @@ uniform vec3 uCam,uHeadP,uHeadD,uHeadI,uLDir,uLCol,uAmb,uFogC,uSpotC,uSpot2C;
 uniform vec4 uFog,uSpot,uSpot2;uniform float uLSoft,uEnvI,uWet,uT,uClock;
 uniform highp sampler2D uHeadS,uLS;uniform mat4 uHeadVP,uLVP;uniform samplerCube uEnv;
 float sTap(highp sampler2D m,vec3 c,float b){vec2 r=vec2(textureSize(m,0));vec2 q=c.xy*r-.5,f=fract(q);vec2 o=(floor(q)+.5)/r,e=1./r;
- vec4 d=vec4(textureLod(m,o,0.).r,textureLod(m,o+vec2(e.x,0),0.).r,textureLod(m,o+vec2(0,e.y),0.).r,textureLod(m,o+e,0.).r);
+ vec4 d=vec4(textureLod(m,o,0.).r,textureLod(m,o+vec2(e.x,0.),0.).r,textureLod(m,o+vec2(0.,e.y),0.).r,textureLod(m,o+e,0.).r);
  vec4 s=step(vec4(c.z-b),d);return mix(mix(s.x,s.y,f.x),mix(s.z,s.w,f.x),f.y);}
-float headShadow(vec3 P){vec4 c=uHeadVP*vec4(P,1);if(c.w<.4)return 1.;vec3 q=c.xyz/c.w*.5+.5;
+float headShadow(vec3 P){vec4 c=uHeadVP*vec4(P,1.);if(c.w<.4)return 1.;vec3 q=c.xyz/c.w*.5+.5;
  if(q.x<.002||q.x>.998||q.y<.002||q.y>.998||q.z>1.)return 1.;return sTap(uHeadS,q,.00035);}
 // our own car, exactly: a body and a cabin, tested along the ray so the shadow stays true a mile out
 uniform vec4 uCarSh,uCarSrc;float rbox(vec3 o,vec3 d,vec3 c,vec3 h){vec3 m=1./(d+vec3(1e-6)),n=m*(o-c),k=abs(m)*h;vec3 a=-n-k,b=-n+k;float t0=max(max(a.x,a.y),a.z),t1=min(min(b.x,b.y),b.z);return step(t0,t1)*step(0.,t1);}
-float carShadow(vec3 P,float j){if(uCarSh.w<.5||abs(uLDir.y)>.8||(P.y>.45&&length(P-uCarSh.xyz)<8.))return 1.;vec3 c=uCarSh.xyz;if(abs(P.x-c.x)<.95&&abs(P.z-c.z)<2.45)return .15;float s=0.;for(int i=0;i<4;i++){float a=(j+float(i))*1.5708;vec3 d=uCarSrc.w>.5?normalize(uCarSrc.xyz+vec3(cos(a),sin(a),0.)*.045*fract(j*7.+float(i)*.37)-P):normalize(uLDir+vec3(cos(a),sin(a)*.5,sin(a))*.016*uLSoft*(.4+.6*fract(j*7.+float(i)*.37)));float cab=rbox(P,d,c+vec3(0,1.14,.28),vec3(.70,.28,1.15));if(cab>.5&&d.z>.80){float t=(c.z+.45-P.z)/d.z;vec2 q=P.xy+d.xy*t-c.xy;float tr=(c.z+1.4-P.z)/d.z;vec2 w=P.xy+d.xy*tr-c.xy;float op=step(abs(q.x),.565)*step(.96,q.y)*step(q.y,1.325)*step(abs(w.x),.55)*step(.96,w.y)*step(w.y,1.32);vec2 h=(q-vec2(-.37,1.165))*vec2(1.2,.94);float hd=step(length(h),.122);hd=max(hd,step(abs(q.x+.37),.052)*step(q.y,1.10));hd=max(hd,step(length((q-vec2(-.37,.83))*vec2(.68,1.)),.205));cab=1.-op*(1.-hd);}s+=max(rbox(P,d,c+vec3(0,.62,0),vec3(.90,.34,2.42)),cab);}return 1.-s*.25;}
-float lightShadow(vec3 P,float j){vec3 q=(uLVP*vec4(P,1)).xyz*.5+.5;
- if(q.x<.004||q.x>.996||q.y<.004||q.y>.996||q.z>1.||q.z<0.)return carShadow(P,j);
+float carShadow(vec3 P,float j){if(uCarSh.w<.5||abs(uLDir.y)>.8||(P.y>.45&&length(P-uCarSh.xyz)<8.))return 1.;vec3 c=uCarSh.xyz;if(abs(P.x-c.x)<.95&&abs(P.z-c.z)<2.45)return .15;float s=0.;for(int i=0;i<4;i++){float a=(j+float(i))*1.5708;vec3 d=uCarSrc.w>.5?normalize(uCarSrc.xyz+vec3(cos(a),sin(a),0.)*.045*fract(j*7.+float(i)*.37)-P):normalize(uLDir+vec3(cos(a),sin(a)*.5,sin(a))*.016*uLSoft*(.4+.6*fract(j*7.+float(i)*.37)));float cab=rbox(P,d,c+vec3(0.,1.14,.28),vec3(.70,.28,1.15));if(cab>.5&&d.z>.80){float t=(c.z+.45-P.z)/d.z;vec2 q=P.xy+d.xy*t-c.xy;float tr=(c.z+1.4-P.z)/d.z;vec2 w=P.xy+d.xy*tr-c.xy;float op=step(abs(q.x),.565)*step(.96,q.y)*step(q.y,1.325)*step(abs(w.x),.55)*step(.96,w.y)*step(w.y,1.32);vec2 h=(q-vec2(-.37,1.165))*vec2(1.2,.94);float hd=step(length(h),.122);hd=max(hd,step(abs(q.x+.37),.052)*step(q.y,1.10));hd=max(hd,step(length((q-vec2(-.37,.83))*vec2(.68,1.)),.205));cab=1.-op*(1.-hd);}s+=max(rbox(P,d,c+vec3(0.,.62,0.),vec3(.90,.34,2.42)),cab);}return 1.-s*.25;}
+uniform vec4 uSweep;float sweep(vec3 P){if(uSweep.x<=0.)return 1.;vec2 q=P.xz*vec2(.0036,.0062)-uSweep.yz;float n=vn(q)*.6+vn(q*2.7+3.)*.28+vn(q*7.1)*.12;return mix(1.,.16+1.9*smoothstep(.36,.68,n),uSweep.x);}
+float lightShadow(vec3 P,float j){vec3 q=(uLVP*vec4(P,1.)).xyz*.5+.5;
+ if(q.x<.004||q.x>.996||q.y<.004||q.y>.996||q.z>1.||q.z<0.)return carShadow(P,j)*sweep(P);
  vec2 e=uLSoft/vec2(textureSize(uLS,0));float a=j*6.283,s=0.;
  for(int i=0;i<4;i++){float k=a+float(i)*1.5708;s+=sTap(uLS,q+vec3(vec2(cos(k),sin(k))*e*(.6+.6*float(i&1)),0),.0009);}
- return s*.25*carShadow(P,j);}
+ return s*.25*carShadow(P,j)*sweep(P);}
 // Old sealed-beam pattern: a hot low centre, a wide spill, a soft cutoff that lifts on the kerb side.
-float beam(vec3 d){vec3 f=normalize(uHeadD);vec3 r=normalize(cross(f,vec3(0,1,0)));vec3 up=cross(r,f);
+float beam(vec3 d){vec3 f=normalize(uHeadD);vec3 r=normalize(cross(f,vec3(0.,1.,0.)));vec3 up=cross(r,f);
  float z=dot(d,f);if(z<.02)return 0.;float ax=dot(d,r)/z,ay=dot(d,up)/z;
  float hot=exp(-(ax*ax/.018+(ay+.012)*(ay+.012)/.0011));float mid=exp(-(ax*ax/.11+(ay+.045)*(ay+.045)/.0075))*.42;
  float wide=exp(-(ax*ax/.75+(ay+.05)*(ay+.05)/.055))*.10;
  float cut=smoothstep(.075+.05*smoothstep(-.1,.5,ax),-.01,ay);
  float flute=1.+.10*sin(ax*61.)*exp(-ay*ay*60.);
  return (hot+mid)*mix(.16,1.,cut)*flute+wide*mix(.55,1.,cut);}
-vec3 headAt(vec3 P,out vec3 L){vec3 a=P-uHeadP-vec3(-.62,0,0),b=P-uHeadP-vec3(.62,0,0);float ra=dot(a,a),rb=dot(b,b);
+vec3 headAt(vec3 P,out vec3 L){vec3 a=P-uHeadP-vec3(-.62,0.,0.),b=P-uHeadP-vec3(.62,0.,0.);float ra=dot(a,a),rb=dot(b,b);
  float ia=beam(a)/(ra+.6),ib=beam(b)/(rb+.6);L=-normalize(a/ra+b/rb);return uHeadI*(ia+ib);}
 float D_(float a2,float nh){float d=nh*nh*(a2-1.)+1.;return a2/(3.14159*d*d+1e-7);}
 float V_(float a,float nl,float nv){float k=a*.5;return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k)+1e-4);}
@@ -84,7 +85,7 @@ vec3 shade(Surf s,vec3 P,vec3 V,float j){vec3 L;vec3 o=s.em;
  return o;}
 float fogAmt(vec3 P){vec3 d=P-uCam;float l=length(d);float h=uFog.y;float y0=max(uCam.y,0.),dy=d.y;
  float k=abs(dy)>.01?(1.-exp(-h*dy))/(h*dy):1.;return 1.-exp(-uFog.x*exp(-h*y0)*k*l);}
-vec3 fogColor(vec3 dir){float c=max(dot(dir,uLDir),0.);return uFogC+textureLod(uEnv,normalize(dir+vec3(0,.12,0)),4.5).rgb*uEnvI*.35+uLCol*(pow(c,10.)*.022+pow(c,3.)*.008+.0015);}
+vec3 fogColor(vec3 dir){float c=max(dot(dir,uLDir),0.);return uFogC+textureLod(uEnv,normalize(dir+vec3(0.,.12,0.)),4.5).rgb*uEnvI*.35+uLCol*(pow(c,10.)*.022+pow(c,3.)*.008+.0015);}
 vec3 fogged(vec3 c,vec3 P){float f=fogAmt(P);return mix(c,fogColor(normalize(P-uCam)),f);}
 `;
 
@@ -108,20 +109,20 @@ export function mat(o) {
   const vertexShader = `${o.head || ''}
 ${NOISE}${VERT_HEAD}${o.uni || ''}
 attribute vec4 tangent;${attr}
-void main(){vUv=uv;vC=vec4(0);
+void main(){vUv=uv;vC=vec4(0.);
  mat4 M=modelMatrix;
 #ifdef USE_INSTANCING
  M=modelMatrix*instanceMatrix;
 #endif
- vec3 P=(M*vec4(position,1)).xyz;vec3 N=mat3(M)*normal;vec3 T=mat3(M)*tangent.xyz;
+ vec3 P=(M*vec4(position,1.)).xyz;vec3 N=mat3(M)*normal;vec3 T=mat3(M)*tangent.xyz;
  ${o.vert || ''}
  vP=P;vN=N;vTg=T;
 #ifdef SHADOW
- gl_Position=projectionMatrix*viewMatrix*vec4(P,1);
+ gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 #else
  vec3 W=P;W.y*=uFlip;
  ${o.noBend ? '' : 'W=bend(W);'}
- gl_Position=projectionMatrix*viewMatrix*vec4(W,1);if(uFlip<0.)gl_Position.x*=-1.;
+ gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);if(uFlip<0.)gl_Position.x*=-1.;
 #endif
 }`;
   const frag = sh => `precision highp float;precision highp int;
@@ -132,21 +133,23 @@ vec3 frameT(vec3 n){vec3 q0=dFdx(vP),q1=dFdy(vP);vec2 s0=dFdx(vUv),s1=dFdy(vUv);
 ${o.fn || ''}
 void main(){
  if(uFlip<0.&&vP.y<-.01)discard;
- vec3 V=normalize(uCam*vec3(1,uFlip,1)-vP);
- Surf s;s.al=vec3(.5);s.n=normalize(vN);if(!gl_FrontFacing)s.n=-s.n;s.r=.8;s.m=0.;s.ao=1.;s.em=vec3(0);s.a=1.;s.tr=0.;s.cl=0.;
+ vec3 V=normalize(uCam*vec3(1.,uFlip,1.)-vP);
+ Surf s;s.al=vec3(.5);s.n=normalize(vN);if(!gl_FrontFacing)s.n=-s.n;s.r=.8;s.m=0.;s.ao=1.;s.em=vec3(0.);s.a=1.;s.tr=0.;s.cl=0.;
  float jit=h21(gl_FragCoord.xy);
  {${o.surf || ''}}
  ${sh ? 'gl_FragColor=vec4(gl_FragCoord.z);' : `
  vec3 c=shade(s,vP,V,jit);
  ${o.post || ''}
- ${o.noFog ? '' : 'c=fogged(c,vP*vec3(1,uFlip,1));'}
+ ${o.noFog ? '' : 'c=fogged(c,vP*vec3(1.,uFlip,1.));'}
  gl_FragColor=vec4(min(c,vec3(400.)),s.a${o.still ? '*8.' : ''});`}
 }`;
   const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader: frag(false), uniforms, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: { ...(o.defines || {}) } });
   if (o.a2c) m.alphaToCoverage = true;
   if (o.blending) m.blending = o.blending;
   if (o.noShadow !== true) {
-    m.userData.shadow = new THREE.ShaderMaterial({ vertexShader, fragmentShader: frag(true), uniforms, side: o.shadowSide ?? THREE.DoubleSide, defines: { ...(o.defines || {}), SHADOW: 1 } });
+    // a solid thing's shadow needs only its shape: no lighting code, and one shared program for everything that does not move its own vertices
+    const holes = /discard/.test((o.surf || '') + (o.fn || '')); const vs = holes || o.vert ? vertexShader : vertexShader.replace(o.uni || '\u0000', '').replace(o.attr || '\u0000', '').replace(o.head || '\u0000', '');
+    m.userData.shadow = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: holes ? frag(true) : 'precision highp float;void main(){gl_FragColor=vec4(gl_FragCoord.z);}', uniforms, side: o.shadowSide ?? THREE.DoubleSide, defines: { ...(o.defines || {}), SHADOW: 1 } });
   }
   return m;
 }

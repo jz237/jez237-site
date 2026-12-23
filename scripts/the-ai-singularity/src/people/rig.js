@@ -1,0 +1,56 @@
+// A small pose engine. Every bone is turned about axes of the standing figure (x: its left, y: up, z: forward), in the frame of its parent,
+// so a pose reads the same on every body whatever its skeleton's own axes are. Feet and hands are placed with two-bone IK. Nothing is allocated after construction.
+const mulq = (o, i, a, j, b, k) => { const ax = a[j], ay = a[j + 1], az = a[j + 2], aw = a[j + 3], bx = b[k], by = b[k + 1], bz = b[k + 2], bw = b[k + 3]; o[i] = aw * bx + ax * bw + ay * bz - az * by; o[i + 1] = aw * by - ax * bz + ay * bw + az * bx; o[i + 2] = aw * bz + ax * by - ay * bx + az * bw; o[i + 3] = aw * bw - ax * bx - ay * by - az * bz; };
+const rotv = (o, i, q, j, x, y, z) => { const a = q[j], b = q[j + 1], c = q[j + 2], w = q[j + 3], tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); o[i] = x + w * tx + b * tz - c * ty; o[i + 1] = y + w * ty + c * tx - a * tz; o[i + 2] = z + w * tz + a * ty - b * tx; };
+const T1 = new Float64Array(4), T2 = new Float64Array(4), VA = new Float64Array(3), VB = new Float64Array(3), VC = new Float64Array(3), VD = new Float64Array(3);
+const eul = (o, i, x, y, z) => { const a = Math.sin(x / 2), b = Math.cos(x / 2), c = Math.sin(y / 2), d = Math.cos(y / 2), e = Math.sin(z / 2), f = Math.cos(z / 2); o[i] = a * d * f + b * c * e; o[i + 1] = b * c * f - a * d * e; o[i + 2] = b * d * e - a * c * f; o[i + 3] = b * d * f + a * c * e; }; // YXZ
+const fromTo = (o, a, b) => { let x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2], z = a[0] * b[1] - a[1] * b[0], w = 1 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; if (w < 1e-6) { x = 1; y = z = w = 0; } const l = 1 / Math.hypot(x, y, z, w); o[0] = x * l; o[1] = y * l; o[2] = z * l; o[3] = w * l; };
+const nrm = (v) => { const l = 1 / (Math.hypot(v[0], v[1], v[2]) || 1); v[0] *= l; v[1] *= l; v[2] *= l; };
+export const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+export class Rig {
+  constructor(THREE, skeleton) {
+    this.skeleton = skeleton; const B = (this.bones = skeleton.bones), n = (this.n = B.length); this.ix = {}; B.forEach((b, i) => (this.ix[b.name.replace('mixamorig', '').replace(':', '')] = i));
+    this.order = [...B.keys()].sort((a, b) => depth(B[a]) - depth(B[b])); function depth(b) { let d = 0; while ((b = b.parent)) d++; return d; }
+    this.par = B.map((b) => B.indexOf(b.parent)); const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); this.R = new Float64Array(n * 4); this.r = new Float64Array(n * 3);
+    B.forEach((b, i) => { m.copy(skeleton.boneInverses[i]).invert().decompose(p, q, s); this.R.set([q.x, q.y, q.z, q.w], i * 4); this.r.set([p.x, p.y, p.z], i * 3); });
+    this.D = new Float64Array(n * 4); this.G = new Float64Array(n * 4); this.O = new Float64Array(n * 4); this.ov = new Uint8Array(n); this.P = new Float64Array(n * 3); this.k = new Float64Array(n).fill(1); this.root = new Float64Array(3); this.scale = 1;
+    // figure root inverse: the bones hang under an armature node which may itself be turned
+    this.arm = B.find((b, i) => this.par[i] < 0).parent; this.begin();
+  }
+  begin() { for (let i = 0; i < this.n; i++) { this.D[i * 4] = this.D[i * 4 + 1] = this.D[i * 4 + 2] = 0; this.D[i * 4 + 3] = 1; this.ov[i] = 0; } this.root[0] = this.root[1] = this.root[2] = 0; }
+  rot(name, x = 0, y = 0, z = 0) { const i = this.ix[name]; if (i === undefined) return; eul(T1, 0, x, y, z); const D = this.D, j = i * 4; T2[0] = D[j]; T2[1] = D[j + 1]; T2[2] = D[j + 2]; T2[3] = D[j + 3]; mulq(D, j, T2, 0, T1, 0); }
+  fk() {
+    const { P, r, G, D, O, k } = this; for (const i of this.order) { const p = this.par[i], a = i * 3, g = i * 4; if (p < 0) { P[a] = r[a] + this.root[0]; P[a + 1] = r[a + 1] + this.root[1]; P[a + 2] = r[a + 2] + this.root[2]; if (this.ov[i]) for (let j = 0; j < 4; j++) G[g + j] = O[g + j]; else for (let j = 0; j < 4; j++) G[g + j] = D[g + j]; continue; }
+      const b = p * 3, s = k[p]; rotv(P, a, G, p * 4, (r[a] - r[b]) * s, (r[a + 1] - r[b + 1]) * s, (r[a + 2] - r[b + 2]) * s); P[a] += P[b]; P[a + 1] += P[b + 1]; P[a + 2] += P[b + 2]; if (this.ov[i]) for (let j = 0; j < 4; j++) G[g + j] = O[g + j]; else mulq(G, g, G, p * 4, D, g); }
+  }
+  // place the end bone c at (x,y,z) by bending a and b; the joint points toward the pole; w blends from the free pose
+  ik(A, Bn, Cn, x, y, z, px, py, pz, w = 1) {
+    const a = this.ix[A], b = this.ix[Bn], c = this.ix[Cn]; if (w <= 0 || a === undefined) return; const { P, r, G, O } = this, pa = this.par[a];
+    const l1 = Math.hypot(r[b * 3] - r[a * 3], r[b * 3 + 1] - r[a * 3 + 1], r[b * 3 + 2] - r[a * 3 + 2]) * this.k[a], l2 = Math.hypot(r[c * 3] - r[b * 3], r[c * 3 + 1] - r[b * 3 + 1], r[c * 3 + 2] - r[b * 3 + 2]) * this.k[b];
+    x = P[c * 3] + (x - P[c * 3]) * w; y = P[c * 3 + 1] + (y - P[c * 3 + 1]) * w; z = P[c * 3 + 2] + (z - P[c * 3 + 2]) * w;
+    VA[0] = x - P[a * 3]; VA[1] = y - P[a * 3 + 1]; VA[2] = z - P[a * 3 + 2]; let d = Math.hypot(VA[0], VA[1], VA[2]); const mx = (l1 + l2) * 0.9995; if (d > mx) d = mx; if (d < Math.abs(l1 - l2) * 1.01) d = Math.abs(l1 - l2) * 1.01; nrm(VA);
+    // current joint direction keeps the free pose's own elbow when the pole is only partly weighted
+    VB[0] = px * w + (P[b * 3] - P[a * 3]) * (1 - w) * 3; VB[1] = py * w + (P[b * 3 + 1] - P[a * 3 + 1]) * (1 - w) * 3; VB[2] = pz * w + (P[b * 3 + 2] - P[a * 3 + 2]) * (1 - w) * 3; const t = VB[0] * VA[0] + VB[1] * VA[1] + VB[2] * VA[2]; VB[0] -= VA[0] * t; VB[1] -= VA[1] * t; VB[2] -= VA[2] * t; nrm(VB);
+    const ca = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))), sa = Math.sqrt(1 - ca * ca), ex = VA[0] * ca + VB[0] * sa, ey = VA[1] * ca + VB[1] * sa, ez = VA[2] * ca + VB[2] * sa;
+    const gx = VA[0] * d - ex * l1, gy = VA[1] * d - ey * l1, gz = VA[2] * d - ez * l1; this.aim(a, pa, b, ex, ey, ez, G); this.aim(b, a, c, gx, gy, gz, O);
+  }
+  aim(a, pa, b, x, y, z, base) { const { r, O } = this; mulq(T2, 0, pa < 0 ? ID : base === O ? O : this.G, pa < 0 ? 0 : pa * 4, this.D, a * 4); rotv(VC, 0, T2, 0, r[b * 3] - r[a * 3], r[b * 3 + 1] - r[a * 3 + 1], r[b * 3 + 2] - r[a * 3 + 2]); nrm(VC); VD[0] = x; VD[1] = y; VD[2] = z; nrm(VD); fromTo(T1, VC, VD); mulq(O, a * 4, T1, 0, T2, 0); this.ov[a] = 1; }
+  // turn a bone so that its resting directions a (fingers) and b (palm) point along A and B, in the figure's frame
+  orient(name, a, b, A, B, w = 1) { const i = this.ix[name]; if (i === undefined) return; basis(a, b, M1); basis(A, B, M2); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) M3[r * 3 + c] = M2[r] * M1[c] + M2[3 + r] * M1[3 + c] + M2[6 + r] * M1[6 + c]; const m = M3, tr = m[0] + m[4] + m[8]; if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; T1[3] = s / 4; T1[0] = (m[7] - m[5]) / s; T1[1] = (m[2] - m[6]) / s; T1[2] = (m[3] - m[1]) / s; } else if (m[0] > m[4] && m[0] > m[8]) { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; T1[3] = (m[7] - m[5]) / s; T1[0] = s / 4; T1[1] = (m[1] + m[3]) / s; T1[2] = (m[2] + m[6]) / s; } else if (m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; T1[3] = (m[2] - m[6]) / s; T1[0] = (m[1] + m[3]) / s; T1[1] = s / 4; T1[2] = (m[5] + m[7]) / s; } else { const s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; T1[3] = (m[3] - m[1]) / s; T1[0] = (m[2] + m[6]) / s; T1[1] = (m[5] + m[7]) / s; T1[2] = s / 4; } this.hold(i, w); }
+  hold(i, w) { const g = this.G, O = this.O; if (w >= 1) O.set(T1, i * 4); else { const s = T1[0] * g[i * 4] + T1[1] * g[i * 4 + 1] + T1[2] * g[i * 4 + 2] + T1[3] * g[i * 4 + 3] < 0 ? -1 : 1; let l = 0; for (let j = 0; j < 4; j++) { O[i * 4 + j] = g[i * 4 + j] * (1 - w) + T1[j] * w * s; l += O[i * 4 + j] ** 2; } l = 1 / Math.sqrt(l); for (let j = 0; j < 4; j++) O[i * 4 + j] *= l; } this.ov[i] = 1; }
+  // hold a bone at a fixed attitude in the figure's own frame (planted feet, a level hand)
+  fix(name, x, y, z, w = 1) { const i = this.ix[name]; if (i === undefined) return; eul(T1, 0, x, y, z); const g = this.G, O = this.O; if (w >= 1) { O.set(T1, i * 4); } else { let s = T1[0] * g[i * 4] + T1[1] * g[i * 4 + 1] + T1[2] * g[i * 4 + 2] + T1[3] * g[i * 4 + 3] < 0 ? -1 : 1, l = 0; for (let j = 0; j < 4; j++) { O[i * 4 + j] = g[i * 4 + j] * (1 - w) + T1[j] * w * s; l += O[i * 4 + j] ** 2; } l = 1 / Math.sqrt(l); for (let j = 0; j < 4; j++) O[i * 4 + j] *= l; } this.ov[i] = 1; }
+  curl(side, a, thumb = a * 0.5, index = a) { const s = side === 'Left' ? -1 : 1; for (let f = 0; f < 5; f++) { const v = f === 0 ? thumb : f === 1 ? index : a * (1 + 0.06 * (f - 2)); for (let j = 1; j < 4; j++) if (f) this.rot(side + 'Hand' + FINGERS[f] + j, 0, 0, s * v * (j === 1 ? 0.8 : j === 2 ? 1.1 : 0.7)); else this.rot(side + 'HandThumb' + j, 0.12 * v, 0, s * v * 0.45); } }
+  // write to the bones
+  apply() { const { G, R, P, par, bones } = this, W = this.W || (this.W = new Float64Array(this.n * 4)); for (const i of this.order) { const b = bones[i], p = par[i]; mulq(W, i * 4, G, i * 4, R, i * 4); if (p < 0) { b.quaternion.set(W[i * 4], W[i * 4 + 1], W[i * 4 + 2], W[i * 4 + 3]); b.position.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); } else { T1[0] = -W[p * 4]; T1[1] = -W[p * 4 + 1]; T1[2] = -W[p * 4 + 2]; T1[3] = W[p * 4 + 3]; mulq(T2, 0, T1, 0, W, i * 4); b.quaternion.set(T2[0], T2[1], T2[2], T2[3]); rotv(VA, 0, T1, 0, P[i * 3] - P[p * 3], P[i * 3 + 1] - P[p * 3 + 1], P[i * 3 + 2] - P[p * 3 + 2]); const s = 1 / (this.k[p] || 1); b.position.set(VA[0] * s, VA[1] * s, VA[2] * s); } const k = this.k[i]; b.scale.set(k, k, k); } }
+  // skinning matrix of bone i into a float array (for baked crowds)
+  mat(THREE, i, out, o, m, m2, q, p, s) { const { G, R, P } = this; mulq(T1, 0, G, i * 4, R, i * 4); q.set(T1[0], T1[1], T1[2], T1[3]); p.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); s.setScalar(this.k[i]); m.compose(p, q, s).multiply(m2.copy(this.skeleton.boneInverses[i])); const e = m.elements; for (let c = 0; c < 4; c++) { out[o + c] = e[c * 4]; out[o + 4 + c] = e[c * 4 + 1]; out[o + 8 + c] = e[c * 4 + 2]; } }
+  at(name, o) { const i = this.ix[name] * 3; o[0] = this.P[i]; o[1] = this.P[i + 1]; o[2] = this.P[i + 2]; return o; }
+  // a point fixed to a bone, given in the resting figure
+  point(name, x, y, z, o) { const i = this.ix[name], r = this.r, k = this.k[i]; rotv(o, 0, this.G, i * 4, (x - r[i * 3]) * k, (y - r[i * 3 + 1]) * k, (z - r[i * 3 + 2]) * k); o[0] += this.P[i * 3]; o[1] += this.P[i * 3 + 1]; o[2] += this.P[i * 3 + 2]; return o; }
+}
+const ID = new Float64Array([0, 0, 0, 1]), M1 = new Float64Array(9), M2 = new Float64Array(9), M3 = new Float64Array(9);
+const basis = (a, b, m) => { let l = 1 / Math.hypot(a[0], a[1], a[2]); const x = a[0] * l, y = a[1] * l, z = a[2] * l, d = b[0] * x + b[1] * y + b[2] * z; let u = b[0] - x * d, v = b[1] - y * d, w = b[2] - z * d; l = 1 / (Math.hypot(u, v, w) || 1); u *= l; v *= l; w *= l; m[0] = x; m[1] = y; m[2] = z; m[3] = u; m[4] = v; m[5] = w; m[6] = y * w - z * v; m[7] = z * u - x * w; m[8] = x * v - y * u; };
+export const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const mix = (a, b, t) => a + (b - a) * t;
+export const wob = (t, k) => 0.5 * Math.sin(t * 0.73 + k * 2.1) + 0.3 * Math.sin(t * 1.31 + k * 4.7) + 0.2 * Math.sin(t * 2.17 + k * 1.3); // slow, never quite repeating, -1..1

@@ -29,8 +29,8 @@ export class Film {
     const v = this.over ? this.over.v : speedAt(T), s = this.over ? this.over.s : distAt(T); this.s = s; this.v = v;
     U.uT.value = T; U.uClock.value = clock % 3600; U.uS.value = s % WRAP; W.uTex.value = s % 64; U.uSpeed.value = v * rate; this.rate = rate; this.R = clock;
     // ---------- defaults, then each chapter's say
-    f.exposure = 1; f.bloom = .11; f.vignette = .42; f.grain = .030; f.black = 0; f.cabin = 1; f.glass = 1; f.farMesh = 0; f.near = 1; f.refl = 1; f.sat = 1; f.tint = [1, 1, 1]; f.shutter = .55; f.air = 1; f.mirror = 1;
-    U.uBend.value.set(0, 0); W.uOpen.value.set(1e5, 1e5); W.uOpen.value.x = -1e5; W.uOpen.value.y = -1e5; W.uDensity.value = .92; W.uCliff.value = 0; W.uLines.value = 1; W.uDirt.value = 0; W.uPole.value = 1; W.uPoleZ.value = 1e5; W.uClearX.value.set(12, 19, 26, 17); W.uPuddle.value = 1; W.uRoadEnd.value.set(1e5, -1e5);
+    f.exposure = 1; f.bloom = .11; f.vignette = .42; f.grain = .030; f.black = 0; f.cabin = 1; f.glass = 1; f.farMesh = 0; f.near = 1; f.refl = 1; P.lamp = null; f.dof = 0; f.cloud = null; U.uSweep.value.set(0, 0, 0, 0); this.world.forest.visible = false; this.world.field.visible = T >= 448 && T < 492; f.focus = 5; f.sat = 1; f.tint = [1, 1, 1]; f.shutter = .55; f.air = 1; f.mirror = 1;
+    U.uBend.value.set(0, 0); W.uOpen.value.set(1e5, 1e5); W.uOpen.value.x = -1e5; W.uOpen.value.y = -1e5; W.uDensity.value = .92; W.uCliff.value = 0; W.uLines.value = 1; W.uDirt.value = 0; W.uPole.value = 1; W.uPoleZ.value = 1e5; W.uClearX.value.set(12, 19, 26, 17); W.uPuddle.value = 1; W.uRoadEnd.value.set(1e5, -1e5); W.uTown.value.set(1e5, -1e5);
     U.uWet.value = 1; U.uRain.value = .55; U.uWind.value = .25; U.uLean.value = 0; U.uAmb.value.set(.0035, .0052, .0085); U.uFog.value.set(.0065, .16, 0, 0); U.uFogC.value.set(.0022, .0032, .0050); U.uEnvI.value = 1; U.uSpot.value.w = 0; U.uSpot2.value.w = 0; U.uLSoft.value = 1.4;
     U.uHeadI.value.set(1, .84, .62).multiplyScalar(3400); C.uHeadsOn.value = 1; C.uTail.value = .9; C.uDash.value.set(1, .62, .28).multiplyScalar(.55); C.uPhone.value.set(0, 0, 0); C.uMirOn.value = 1;
     sky.u.uStars.value = 0; sky.u.uCloud.value = .75; sky.u.uDay.value = 0; sky.u.uWall.value.set(0, 60, 46, 0); sky.u.uWall2.value.set(0, 1, 0, 0); sky.u.uGlow.value.set(.03, 0, 1, 0); sky.u.uLight.value.set(1, .86, .66); sky.u.uSkyHi.value.set(.0011, .0018, .0036); sky.u.uSkyLo.value.set(.0032, .0046, .0072);
@@ -38,7 +38,7 @@ export class Film {
     for (const [g, d, x, r] of this.place) { const z = -(d - s); g.visible = z > -900 && z < 30; g.position.set(x, 0, z); g.rotation.y = r; }
     this.place.forEach(([, d], i) => U.uClear.value.setComponent(i, -(d - s))); signs.S.light.visible = false; signs.S.bylight.visible = false; const cam = this.cam = { x: LANE + EYE.x, y: EYE.y, z: EYE.z, yaw: 0, pitch: -.035, roll: 0, fov: 54, out: 0 };
     for (const q of ['trees', 'saps', 'grass', 'poles', 'wires', 'posts', 'ground', 'farm', 'rain']) this.world[q].visible = true;
-    if (this.town && !this.over) this.town.g.children.forEach(c => { c.visible = true; }); this.world.group.visible = true; car.exterior.visible = true; U.uCarSh.value.w = 1; U.uCarSrc.value.w = 0; f.veil = [0, 0, 0, 0]; if (car.wheel) car.wheel.visible = true; this.headP = null; for (const k in signs.S) if (!this.place.some(q => q[0] === signs.S[k])) { signs.S[k].visible = false; signs.S[k].scale.setScalar(1); }
+    if (this.town && !this.over) this.town.g.children.forEach(c => { c.visible = true; }); this.world.group.visible = true; car.exterior.visible = true; U.uCarSh.value.w = 1; U.uCarSrc.value.w = 0; f.veil = [0, 0, 0, 0]; car.wheel.visible = true; car.rim.visible = true; this.headP = null; for (const k in signs.S) if (!this.place.some(q => q[0] === signs.S[k])) { signs.S[k].visible = false; signs.S[k].scale.setScalar(1); }
     // the Light, behind us from Chapter 2 on
     this.mirrorLight(T);
     if (T >= 415 && T < 510) this.passing(T, clock); else if (T >= 510 && T < 540) this.dark(T, clock); 
@@ -47,7 +47,7 @@ export class Film {
     // ---------- car body: road shake, needle, wheel
     const out = cam.out, g = this.gentle ? .25 : 1; const sh = g * clamp(v / 60, 0, 1.2); const n = (a, b) => Math.sin(clock * a + b) * .6 + Math.sin(clock * a * 2.37 + b * 3.1) * .4;
     if (!out && !cam.still) { cam.y += .0045 * sh * n(9.1, 0) + .0012 * n(1.3, 2); cam.x += .003 * sh * n(6.3, 1); cam.pitch += .0022 * sh * n(7.7, 4); cam.roll += .0022 * sh * n(5.1, 2); }
-    car.move(this.needle ?? clamp(Math.pow(v / 88, .62) * .98, 0, 1.06)); if (car.wheel) car.wheel.rotation.z = .02 * n(1.1, 0) * clamp(v / 10, 0, 1); this.needle = undefined;
+    car.move(this.needle ?? clamp(Math.pow(v / 88, .62) * .98, 0, 1.06)); if (!out && f.cabin) car.pose(this.turn ?? (.050 * n(1.1, 0) + .022 * n(3.7, 1)) * clamp(v / 10, 0, 1) + .006 * n(.6, 3), clock, this.turn === undefined ? clamp((1.5 - v) / 1.3, 0, 1) : 0); this.turn = undefined; this.needle = undefined;
     // ---------- lens
     const c = e.cam; c.fov = cam.fov * (this.fovK || 1); if (c.aspect < 1.2) c.fov = Math.min(96, c.fov * (1 + (1.2 - c.aspect) * .62));
     c.position.set(cam.x, cam.y, cam.z); this.eu.set(cam.pitch + this.look.pitch, cam.yaw + this.look.yaw, cam.roll); c.quaternion.setFromEuler(this.eu); c.near = cam.near || (out ? .1 : .05); c.far = cam.far || 1100;
@@ -60,7 +60,7 @@ export class Film {
     return cam;
   }
   mirrorLight(T) {
-    const g = this.sky.u.uGlow.value; if (T < 138) return; const k = this.sky.u; // angular radius and brightness grow without a jump, all the way to Chapter 6
+    const g = this.sky.u.uGlow.value; if (T < 138) { g.set(.03, 0, 1, 0); const m = key(T, [0, .02], [9, .05], [56, .05], [60, .30], [103, .30], [106, .12], [130, .10], [137.9, .0]); U.uLDir.value.set(.42, .62, -.66).normalize(); U.uLCol.value.set(.62, .74, 1).multiplyScalar(m); U.uLSoft.value = 1.6; return; } const k = this.sky.u; // angular radius and brightness grow without a jump, all the way to Chapter 6
     const r = Math.exp(key(T, [138, -6.4], [190, -5.3], [265, -3.9], [335, -3.2], [415, -2.35], [440, -1.35], [446, -.05], [452, .2])); const b = key(T, [138, 0], [142, .25], [190, .55], [265, 1.0], [335, 1.25], [415, 1.8], [440, 3.2], [445, 5.5], [450, 2.0], [455, 0]);
     g.set(r, b, 1, 0); U.uLDir.value.set(-.06, clamp(.035 + r * .55, 0, .16), 1).normalize(); const I = key(T, [138, 0], [190, .004], [265, .10], [335, .28], [415, .9], [436, 2.6]); U.uLCol.value.set(1, .74, .46).multiplyScalar(I);
   }
@@ -73,7 +73,7 @@ export class Film {
     const L = key(x, [415, [-.06, .085, 1]], [440, [-.05, .10, 1]], [446.5, [-.07, .10, 1]], [450.5, [-.50, .17, .85]], [455, [-.95, .30, .42]], [463, [-1, .40, -.02]], [474, [-.95, .36, -.42]], [484, [-.55, .20, -.85]], [491, [-.18, .09, -1]]); U.uLDir.value.set(...L).normalize();
     const I = key(x, [415, .9], [432, 2.4], [440, 8], [445, 22], [450, 15], [455, 9.5], [462, 8.5], [474, 7.5], [484, 6], [488, 5], [491.5, 3]); U.uLCol.value.set(1, .73, .45).multiplyScalar(I);
     k.uLight.value.set(1, .84, .62).multiplyScalar(key(x, [415, 1], [445, 1.15], [458, 1.0], [484, 1.1], [492, .8])); U.uFog.value.set(key(x, [415, .0065], [450, .0085], [490, .007]), .10, 0, 0); U.uLSoft.value = key(x, [440, 1.2], [455, 3.4], [486, 1.4]);
-    k.uCloud.value = lerp(.75, .35, smooth(438, 452, x)); k.uStars.value = .25 * smooth(444, 456, x);
+    U.uSweep.value.set(.85 * smooth(446, 456, x) * (1 - smooth(486, 491, x)), 0, clock * -.055 + this.s * -.0, 0); k.uCloud.value = lerp(.75, .35, smooth(438, 452, x)); k.uStars.value = .25 * smooth(444, 456, x);
     f.exposure = key(x, [415, 1], [441, .92], [452, .76], [464, .72], [482, .80], [491, 1.0]); f.shutter = .62;
     // eyes: road, mirror, road, window, up, up; then out to see how small we are; then back
     cam.yaw = key(x, [437, 0], [439.2, -.30], [441.8, -.30], [444, 0], [448.5, 0], [454, 1.28], [460, 1.42], [466, 1.50], [478, 1.18], [483.5, .25], [485.5, .06], [492, 0]);
@@ -88,5 +88,5 @@ export class Film {
     }
   }
   // black. Then, very faintly, the road is still moving under us
-  dark(T) { const f = this.e.fx, k = this.sky.u; if (T < 528.5) { f.black = 1; return; } U.uHeadI.value.multiplyScalar(.020 * smooth(529, 536, T)); C.uHeadsOn.value = 0; C.uTail.value = 0; C.uDash.value.set(0, 0, 0); U.uLCol.value.set(0, 0, 0); k.uGlow.value.y = 0; k.uCloud.value = 0; k.uStars.value = 0; k.uSkyHi.value.set(0, 0, 0); k.uSkyLo.value.set(0, 0, 0); U.uAmb.value.set(0, 0, 0); U.uFogC.value.set(0, 0, 0); f.grain = .012; f.exposure = 1.4; f.mirror = 0; C.uMirOn.value = 0; }
+  dark(T) { const f = this.e.fx, k = this.sky.u; if (T < 528.5) { f.black = 1; return; } U.uHeadI.value.multiplyScalar(.060 * smooth(529, 536, T)); C.uHeadsOn.value = 0; C.uTail.value = 0; C.uDash.value.set(0, 0, 0); U.uLCol.value.set(0, 0, 0); k.uGlow.value.y = 0; k.uCloud.value = 0; k.uStars.value = 0; k.uSkyHi.value.set(0, 0, 0); k.uSkyLo.value.set(0, 0, 0); U.uAmb.value.set(0, 0, 0); U.uFogC.value.set(0, 0, 0); f.grain = .012; f.exposure = 1.4; f.mirror = 0; C.uMirOn.value = 0; }
 }

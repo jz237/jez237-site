@@ -31,14 +31,14 @@ void main(){float w=(texture(N,vec3(vUv.x*1.,vUv.y*1.,.13)).r-.5)*.10+(texture(N
 const SKY = /* glsl */`
 uniform highp sampler3D uNoise3;uniform vec3 uLDir,uLCol,uSkyHi,uSkyLo,uLight;uniform vec4 uGlow,uWall,uWall2;uniform float uClock,uStars,uCloud,uDay,uHalo;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-vec3 stars(vec3 d){vec3 o=vec3(0);for(int k=0;k<2;k++){float s=k==0?210.:420.;vec3 a=abs(d);vec2 q=a.x>a.y&&a.x>a.z?d.yz/d.x:a.y>a.z?d.xz/d.y:d.xy/d.z;q*=s;vec2 i=floor(q);float r=h(i+float(k)*7.+floor(d.x*2.)*3.);if(r>.982){vec2 f=fract(q)-.5-(vec2(h(i+3.),h(i+9.))-.5)*.6;float b=(r-.982)/.018;o+=mix(vec3(1.,.82,.65),vec3(.7,.85,1.),h(i+1.))*exp(-dot(f,f)*55.)*b*b*(k==0?1.:.4);}}return o;}
+vec3 stars(vec3 d){vec3 o=vec3(0.);for(int k=0;k<2;k++){float s=k==0?210.:420.;vec3 a=abs(d);vec2 q=a.x>a.y&&a.x>a.z?d.yz/d.x:a.y>a.z?d.xz/d.y:d.xy/d.z;q*=s;vec2 i=floor(q);float r=h(i+float(k)*7.+floor(d.x*2.)*3.);if(r>.982){vec2 f=fract(q)-.5-(vec2(h(i+3.),h(i+9.))-.5)*.6;float b=(r-.982)/.018;o+=mix(vec3(1.,.82,.65),vec3(.7,.85,1.),h(i+1.))*exp(-dot(f,f)*55.)*b*b*(k==0?1.:.4);}}return o;}
 // The Light seen from far away: veils round a core, never a disc
-vec3 farLight(vec3 d){float R=uGlow.x;if(uGlow.y<=0.)return vec3(0);vec3 f=uLDir;vec3 r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);float z=dot(d,f);if(z<-.2&&R<.5)return vec3(0);vec2 q=vec2(dot(d,r),dot(d,u))/max(z,.05);
+vec3 farLight(vec3 d){float R=uGlow.x;if(uGlow.y<=0.)return vec3(0.);vec3 f=uLDir;vec3 r=normalize(cross(f,vec3(0.,1.,0.))),u=cross(r,f);float z=dot(d,f);if(z<-.2&&R<.5)return vec3(0.);vec2 q=vec2(dot(d,r),dot(d,u))/max(z,.05);
  vec2 p=q/R;float l=length(p*vec2(1.,.72));
  float ang=atan(p.y,p.x);vec3 n=vec3(p*.21,uClock*.010);float w=texture(uNoise3,n).r;float s1=texture(uNoise3,vec3(p.x*.55+w*.5,p.y*.075+w*.2,uClock*.006+.3)).g;float s2=texture(uNoise3,vec3(p.x*1.7+w*.9,p.y*.16,uClock*.009+.7)).g;
  float core=exp(-l*l*5.);float body=exp(-l*l*1.05);float veil=body*(.22+1.25*s1*s1+.55*s2*s2*s1);
- float halo=.030/(1.+l*l*3.2)+.0055/(1.+l*l*.12);
- vec3 c=uLight*(core*2.4+veil*.85*mix(vec3(1),vec3(1.12,.9,.66),smoothstep(0.,1.6,l)))+uLight*vec3(1.05,.84,.62)*halo*uGlow.z;return c*uGlow.y*smoothstep(-.2,.15,z);}
+ veil*=1.-.62*uDay;float halo=.030/(1.+l*l*3.2)+.0055/(1.+l*l*.12);
+ vec3 c=uLight*(core*2.4+veil*.85*mix(vec3(1.),vec3(1.12,.9,.66),smoothstep(0.,1.6,l)))+uLight*vec3(1.05,.84,.62)*halo*uGlow.z;return c*uGlow.y*smoothstep(-.2,.15,z);}
 // The passing. Kilometres; z>0 is behind us. Eight folded sheets hang one behind another, met exactly by each
 // ray like cloth, so nothing is ever sampled as dust. Where a fold turns edge-on the light piles up into a seam.
 uniform sampler2D uThread;
@@ -48,12 +48,12 @@ float fold(float a,float z,float id){return (texture(uNoise3,vec3(a*.040+id*.37,
 vec2 flow(vec2 q,float id){float an=.20+.44*sin(id*2.1+.9);float bow=(.010+.008*sin(id*1.7))*(q.y-21.)*(q.y-21.);float y=q.x+bow*sin(id*2.9+1.1)+2.2*sin(q.y*.13+id*1.9);float c=cos(an),s=sin(an);return vec2(y*c+q.y*s,q.y*c-y*s);}
 float cloth(vec2 q,float id){vec2 f=flow(q,id);return fold(f.x,f.y,id);}
 float deck(vec3 p,float cov){vec3 q=vec3(p.x,p.y*1.5,p.z-uClock*.02);float n=texture(uNoise3,q*.055).r*.62+texture(uNoise3,q*.17+.4).b*.30+texture(uNoise3,q*.52+.1).r*.16;return clamp((n-cov)*5.5,0.,1.);}
-vec4 clouds(vec3 d,float lo,float hi,float cov,float J,vec3 lit){if(d.y<.004)return vec4(0,0,0,1);float t0=lo/d.y,t1=min(hi/d.y,40.);if(t0>34.)return vec4(0,0,0,1);vec3 o=vec3(0);float T=1.;const float N=7.;float dt=(t1-t0)/N;
+vec4 clouds(vec3 d,float lo,float hi,float cov,float J,vec3 lit){if(d.y<.004)return vec4(0.,0.,0.,1.);float t0=lo/d.y,t1=min(hi/d.y,40.);if(t0>34.)return vec4(0.,0.,0.,1.);vec3 o=vec3(0.);float T=1.;const float N=7.;float dt=(t1-t0)/N;
  for(float i=0.;i<N;i++){float t=t0+dt*(i+J);vec3 p=d*t;float y=(p.y-lo)/(hi-lo);float c=deck(p,cov)*smoothstep(0.,.18,y)*smoothstep(1.,.45,y);if(c<=0.)continue;float k=c*1.5*min(dt,1.2);float a=1.-exp(-k);
   float rim=exp(-c*3.6);o+=T*a*lit*(.010+.42*rim)*(.55+.45*y);T*=1.-a;}
  float f=exp(-t0*.030);return vec4(o*f,mix(1.,T,f));}
 vec3 passing(vec3 d,vec3 bg,float J){
- float A=uWall.x;if(A<=0.)return bg;vec3 o=vec3(0);float T=1.;const float SL=.115;
+ float A=uWall.x;if(A<=0.)return bg;vec3 o=vec3(0.);float T=1.;const float SL=.115;
  float zm=uWall.y+uWall.z*.42;vec3 toC=normalize(vec3(-6.5,3.4,clamp(0.,uWall.y+4.,uWall.y+uWall.z-10.)));float near_=max(dot(d,toC),0.);
  // ordinary weather, in front, black against it
  float lead=env(clamp((clamp(d.z/max(-d.x,.08)*6.,-40.,40.)-uWall.y)/uWall.z,0.,1.));vec3 lit=uLight*vec3(1.,.58,.28)*lead*(.35+.9*pow(near_,3.));
@@ -68,17 +68,21 @@ vec3 passing(vec3 d,vec3 bg,float J){
   for(int k=0;k<4;k++){q=vec2(d.y,d.z)*t;float z=q.y-uWall.y;h=cloth(vec2(q.x,z),id);float bx=-D-min(0.,0.)+(q.y<-6.?SL*(-q.y-6.):0.)+h;t+=.75*(bx-d.x*t)/dn; t=clamp(t,1.2,170.);}
   q=vec2(d.y,d.z)*t;float z=q.y-uWall.y;float u=z/uWall.z;if(u<=0.||u>=1.||q.x<-.3)continue;float e=env(u);vec2 fl=flow(vec2(q.x,z),id);a=fl.x;
   // edge-on folds: slope of the cloth against the ray
-  float g=.34;vec2 Q=vec2(q.x,z);float hy=(cloth(Q+vec2(g,0),id)-cloth(Q-vec2(g,0),id))/(2.*g),hz=(cloth(Q+vec2(0,g),id)-cloth(Q-vec2(0,g),id))/(2.*g);vec3 n=normalize(vec3(1.,-hy,-hz+(q.y<-6.?SL:0.)));float nv=abs(dot(n,d));
+  float g=.34;vec2 Q=vec2(q.x,z);float hy=(cloth(Q+vec2(g,0.),id)-cloth(Q-vec2(g,0.),id))/(2.*g),hz=(cloth(Q+vec2(0.,g),id)-cloth(Q-vec2(0.,g),id))/(2.*g);vec3 n=normalize(vec3(1.,-hy,-hz+(q.y<-6.?SL:0.)));float nv=abs(dot(n,d));
   // threads run along the cloth; the sampler filters them, so far ones melt instead of sparkling
   vec2 uv=vec2(a*.074+id*.31+h*.02,fl.y*.0165+id*.17);vec4 th=texture2D(uThread,uv);vec4 t2=texture2D(uThread,uv*vec2(5.3,3.1)+.37);vec4 t3=texture2D(uThread,uv*vec2(23.,9.)+.11);
   float reach=smoothstep(.49,.72,texture(uNoise3,vec3(a*.030+id*.41,fl.y*.0110,id*.27)).r+.07*sin(id*2.4));       // some reaches blaze, some are nearly out
-  float th_=.10+th.g*.55+th.r*t2.g*1.5+t2.r*t3.r*.85*smoothstep(60.,10.,t);
+  float shp=smoothstep(34.,6.,t);float th_=.10+mix(th.b*.42,th.g*.55,.35+.65*shp)+th.r*t2.g*1.5*mix(.10,1.,shp)+t2.r*t3.r*.95*smoothstep(22.,5.,t);
   float edge=1./(nv+.115);float top=mix(1.5,27.,e)*(.65+.8*texture(uNoise3,vec3(z*.011,id*.31,.7)).r);float cap=smoothstep(top*1.05,top*.45,q.x+2.*(th.g-.5));
   float body=e*cap*smoothstep(-.3,.25,q.x);
   float deep=id/7.;float em=body*reach*th_*(.026+.125*pow(edge*.34,2.1))*(1.+.9*deep);
   float al=1.-exp(-body*(.05+.34*(1.-reach)*th.b+.30*th.g)*min(edge,5.)*.55);
   float hot=clamp(em*1.9+deep*.25,0.,1.);vec3 col=mix(vec3(1.,.40,.13),mix(vec3(1.,.68,.36),vec3(1.,.93,.80),smoothstep(.30,.95,hot)),smoothstep(0.,.30,hot));
-  float ex=exp(-t*.013);o+=T*uLight*(col*em*6.4*ex+vec3(1.,.52,.22)*(1.-ex)*al*.060*e);T*=1.-al*mix(.55,1.,ex);}
+  float ex=exp(-t*.022);
+  // between one curtain and the next: rain and cloud, lit through, hiding what is behind; and where it stands on the land, spray
+  {vec3 hq=vec3(q.x*.085+id*.27,(q.y-uWall.y*.6)*.031,id*.19+uClock*.004);float h1=texture(uNoise3,hq).r,h2=texture(uNoise3,hq*3.3+.4).b,h3=texture(uNoise3,hq*vec3(9.,11.,9.)+.7).r;float hz=smoothstep(.50,.80,h1*.62+h2*.30+h3*.16)*e*cap*smoothstep(-.3,.6,q.x);float lt=.35+.9*h2;float ft=e*exp(-max(q.x,0.)*(.55+.8*h1))*(.35+1.1*h1)*smoothstep(-.5,.1,q.x);
+   float ha=1.-exp(-(hz*1.5+ft*1.1));o+=T*uLight*mix(vec3(1.,.46,.17),vec3(1.,.74,.46),lt*.6+ft*.3)*(hz*lt*.050+ft*.085)*ex;T*=1.-ha*.62;}
+  o+=T*uLight*(col*em*6.4*ex+vec3(1.,.52,.22)*(1.-ex)*al*.060*e);T*=1.-al*mix(.55,1.,ex);}
  vec3 halo=uLight*vec3(1.,.62,.32)*(.020*pow(near_,5.)+.007*pow(near_*.5+.5,4.))*exp(-max(d.y,0.)*1.1)*uWall2.y;
  return bg*mix(1.,T,A)+(o+halo)*A;}
 vec3 sky(vec3 d,float J){float y=max(d.y,-.05);vec3 c=mix(uSkyLo,uSkyHi,pow(clamp(y*1.6+.02,0.,1.),.45));
@@ -99,9 +103,9 @@ export class Sky {
     const s = v => ({ value: v });
     this.u = { uNoise3: U.uNoise3, uLDir: U.uLDir, uLCol: U.uLCol, uClock: U.uClock, uSkyHi: s(v3(.0012, .0020, .0042)), uSkyLo: s(v3(.0035, .0050, .0080)), uLight: s(v3(1, .86, .66)), uGlow: s(v4(.05, 0, 1, 0)), uWall: s(v4(0, 60, 46, 0)), uWall2: s(v4(0, 1, 0, 0)), uStars: s(0), uCloud: s(.6), uThread: s(null), uDay: s(0), uHalo: s(0) };
     const ray = `uniform mat4 iVP;uniform vec3 eye;uniform float flip;`;
-    this.p = new Pass(SKY + ray + `void main(){vec2 q=vUv*2.-1.;if(flip<0.)q.x=-q.x;vec4 p=iVP*vec4(q,1,1);vec3 d=normalize(p.xyz/p.w-eye);if(flip<0.)d.y=-d.y;gl_FragColor=vec4(min(sky(d,h(gl_FragCoord.xy+fract(uClock*3.)*91.)),vec3(120.)),1);}`, { ...this.u, iVP: s(new THREE.Matrix4()), eye: s(v3()), flip: s(1) });
+    this.p = new Pass(SKY + ray + `void main(){vec2 q=vUv*2.-1.;if(flip<0.)q.x=-q.x;vec4 p=iVP*vec4(q,1.,1.);vec3 d=normalize(p.xyz/p.w-eye);if(flip<0.)d.y=-d.y;gl_FragColor=vec4(min(sky(d,h(gl_FragCoord.xy+fract(uClock*3.)*91.)),vec3(120.)),1);}`, { ...this.u, iVP: s(new THREE.Matrix4()), eye: s(v3()), flip: s(1) });
     this.c = new Pass(SKY + `uniform vec3 X,Y,Z;void main(){vec2 q=vUv*2.-1.;vec3 d=normalize(Z+X*q.x+Y*q.y);gl_FragColor=vec4(min(sky(d,.5),vec3(60.)),1);}`, { ...this.u, X: s(v3()), Y: s(v3()), Z: s(v3()) });
-    this.r = new Pass(`uniform samplerCube uEnv;uniform float uEnvI;` + ray + `void main(){vec2 q=vUv*2.-1.;q.x=-q.x;vec4 p=iVP*vec4(q,1,1);vec3 d=normalize(p.xyz/p.w-eye);d.y=abs(d.y);gl_FragColor=vec4(textureLod(uEnv,d,.6).rgb*uEnvI,1);}`, { uEnv: U.uEnv, uEnvI: U.uEnvI, iVP: s(new THREE.Matrix4()), eye: s(v3()), flip: s(1) });
+    this.r = new Pass(`uniform samplerCube uEnv;uniform float uEnvI;` + ray + `void main(){vec2 q=vUv*2.-1.;q.x=-q.x;vec4 p=iVP*vec4(q,1.,1.);vec3 d=normalize(p.xyz/p.w-eye);d.y=abs(d.y);gl_FragColor=vec4(textureLod(uEnv,d,.6).rgb*uEnvI,1.);}`, { uEnv: U.uEnv, uEnvI: U.uEnvI, iVP: s(new THREE.Matrix4()), eye: s(v3()), flip: s(1) });
     this.F = [[[0, 0, -1], [0, -1, 0], [1, 0, 0]], [[0, 0, 1], [0, -1, 0], [-1, 0, 0]], [[1, 0, 0], [0, 0, 1], [0, 1, 0]], [[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[1, 0, 0], [0, -1, 0], [0, 0, 1]], [[-1, 0, 0], [0, -1, 0], [0, 0, -1]]];
     this.m = new THREE.Matrix4();
   }
