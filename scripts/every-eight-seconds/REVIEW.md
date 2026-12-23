@@ -27,7 +27,7 @@ The whole ten minutes, played in real time from a cold start: median 17.6 ms, p9
 That screen refreshes about 56 times a second, so 17.7 ms is every refresh. The work itself takes 4 to 9 ms a frame at 1080p and 8 to 14 ms at 4K. The first load takes about 26 s there while the shaders compile. Not measured on the RTX 5090: that computer was in use.
 
 ## The live page
-Opened fresh from the Demos page and from the direct link, with no cache, at 1920x1080 and at phone size: ready in 9 to 12 s, played 3:40 to 4:40 and 6:00 to the end with sound, the line between the bays dragged, the beat stepped (one beat back from the end leaves 50% of the Earth), no missing files and no console errors. Every published file matches the build byte for byte.
+Opened fresh from the Demos page and from the direct link, with no cache, at 1920x1080 and at phone size: ready in 9 to 12 s, played 3:40 to 4:40 and 6:00 to the end with sound, the line between the bays dragged, the beat stepped (one beat back from the end leaves 50% of the Earth), no missing files and no console errors. Every published file matches the build byte for byte except the page itself, to which the site adds its usual analytics tag and Cloudflare script.
 
 ## Borrowed ideas and what happened to them
 The loop (chapter 1), the anchor (4:18), nobody has read it (3:44), how far you can see (4:28), aim (2:23, then 5:05), select all (6:40), two aims (6:56), you are here (9:41). None uses a slide, chart or picture from the other film.
