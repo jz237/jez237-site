@@ -32,9 +32,12 @@ export const rt = (w, h, fmts, depth) => { const c = fmts.map((f) => tex({ w, h,
 export const depthTex = (w, h, i) => tex({ w, h, i: i || gl.DEPTH_COMPONENT32F, near: true });
 export function bind(r, w, h) { gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.fb : null); gl.viewport(0, 0, w ?? r.w, h ?? r.h); }
 let empty; export function full(p) { empty ||= gl.createVertexArray(); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+// a file, asked for again if the connection drops on the way (what was counted of it is taken back)
+async function bring(url, onBytes) {
+  for (let k = 0; ; k++) { let n = 0; try { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(url + ' ' + r.status), { gone: r.status < 500 }); const rd = r.body.getReader(), ch = []; for (;;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; onBytes?.(value.length); } return new Blob(ch, { type: r.headers.get('content-type') || '' }); } catch (e) { onBytes?.(-n); if (e.gone || k > 1) throw e; await new Promise((t) => setTimeout(t, 1000 + 2000 * k)); } }
+}
 export async function pack(url, onBytes) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); let raw; const rd = r.body.getReader(), ch = []; for (;;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); onBytes?.(value.length); }
-  let blob = new Blob(ch); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 31 && h[1] === 139) raw = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); else raw = await blob.arrayBuffer();     // (a server may already have unzipped it)
+  let raw, blob = await bring(url, onBytes); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] === 31 && h[1] === 139) raw = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); else raw = await blob.arrayBuffer();     // (a server may already have unzipped it)
   const n = new Uint32Array(raw, 0, 1)[0], J = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n))), T = { float32: Float32Array, float16: Uint16Array, uint32: Uint32Array, uint16: Uint16Array, uint8: Uint8Array, int8: Int8Array }; J.arr = (a) => {
     if (!a.k) return new T[a.t](raw, 4 + n + a.o, a.n); const m = a.n / a.k, s = new Uint8Array(raw, 4 + n + a.o, a.n * a.b), o = new T[a.t](a.n), w = o.BYTES_PER_ELEMENT, u = new [0, Uint8Array, Uint16Array, 0, Uint32Array][w](o.buffer);      // (blender/pack.py writes these: running differences, byte by byte)
     for (let c = 0, q = 0; c < a.k; c++, q += m * a.b) { let v = 0; for (let i = 0, j = c; i < m; i++, j += a.k) { let d = s[q + i]; for (let b = 1; b < a.b; b++) d |= s[q + i + b * m] << 8 * b; v = v + d; if (w === 4 && a.b === 3) v &= 0xffffff; u[j] = v; v = u[j]; } }
@@ -51,7 +54,7 @@ export class Mesh {
 // Pictures go to the graphics card a few at a time as they arrive; big ones at half size where memory is short (its own second level, which keeps the colour under the cut-outs).
 let busy = 0; const line = []; const turn = async () => { if (busy >= 3) await new Promise((r) => line.push(r)); busy++; }, over = () => { busy--; line.shift()?.(); };
 export async function image(url, onBytes, half, { big = 1024, ...o } = {}) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.blob(); onBytes?.(b.size); await turn();
+  const b = await bring(url, onBytes); await turn();
   try {
     const m = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), F = { i: gl.RGBA8, fmt: gl.RGBA, type: gl.UNSIGNED_BYTE, mips: true, repeat: true, ...o }; let t = tex({ ...F, w: m.width, h: m.height, data: m }); m.close();
     if (half && F.mips && t.w > big) {

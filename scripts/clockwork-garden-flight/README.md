@@ -36,4 +36,4 @@ With the repository served at `localhost:3000`, and a browser and an empty profi
 
 ## Publishing
 
-`node tools/build.mjs` writes `demos/clockwork-garden-flight/`. `scripts/` itself is not published.
+`node tools/build.mjs` writes `demos/clockwork-garden-flight/`, with the scripts and data in a folder named after their contents (`r` and eight figures): browsers keep files for hours, and a new page must never meet old data. `scripts/` itself is not published.

@@ -20,6 +20,11 @@ export class Solid {
   // from a to b, sliding along what it meets; vel loses what went into it
   move(a, b, vel, r = .0125) {
     const D = sub(b, a), l = len(D), n = Math.min(24, Math.max(1, Math.ceil(l / .005))), st = mul(D, 1 / n); let p = a; this.met = 0; for (let i = 0; i < n; i++) { let q = add(p, st), ok = false; for (let k = 0; k < 5; k++) { const h = this.touch(q, r); if (!h) { ok = true; break; } const [d, N] = h; q = add(q, N, r - d + 1e-5); const v = dot(vel, N); if (v < 0) { this.met = Math.max(this.met, -v); for (let j = 0; j < 3; j++) vel[j] -= N[j] * v * 1.1; } } if (!ok && this.hits(q, r * .7)) break; p = q; } return p; }
+  // can a body of radius r get from a to b, or at least a metre away, through open air? (feeling its way, nearest to b first)
+  open(a, b, r, st = .02) {
+    if (this.hits(a, r)) return false; const seen = new Set(['0,0,0']), Q = [[0, 0, 0]], D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], at = (q) => [a[0] + q[0] * st, a[1] + q[1] * st, a[2] + q[2] * st], far = (q) => len(sub(at(q), b));
+    for (let n = 0; Q.length && n < 30000; n++) { const q = Q.pop(); if (Math.hypot(...q) * st > 1 || far(q) < .06) return true; for (const d of D.map((d) => [q[0] + d[0], q[1] + d[1], q[2] + d[2]]).sort((x, y) => far(y) - far(x))) { const k = d.join(); if (seen.has(k)) continue; seen.add(k); if (!this.hits(at(d), r)) Q.push(d); } }
+    return false; }
   // straight on from o along d (a unit): how far to the first thing, and its facing
   ray(o, d, far) {
     const { T, at, L, lo, n: N, c } = this; let last = -1; for (let s = 0; s <= far + c; s += c * .45) {

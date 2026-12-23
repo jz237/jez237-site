@@ -1,6 +1,6 @@
 // logic checks in the page, no drawing: <exe> <prof> <file with an expression>
 import { spawn } from 'node:child_process'; import fs from 'node:fs';
-const [exe, prof, file, q = ''] = process.argv.slice(2), port = 9400 + Math.floor(Math.random() * 290), W = (ms) => new Promise((r) => setTimeout(r, ms));
+const [exe, prof, file, q = ''] = process.argv.slice(2), port = 11500 + Math.floor(Math.random() * 2000), W = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--use-angle=d3d11', '--no-first-run', '--disable-extensions', '--window-size=640,360', 'about:blank'], { stdio: 'ignore' });
 try { let t; for (let i = 0; i < 50 && !t; i++) { await W(200); try { t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === 'page'); } catch {} }
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r)); let id = 0; const wait = new Map(); ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') console.log('PAGE', m.params.exceptionDetails.exception?.description?.slice(0, 900)); else if (m.method === 'Runtime.consoleAPICalled') console.log('LOG', m.params.args.map((a) => a.value || a.description).join(' ').slice(0, 900)); };
