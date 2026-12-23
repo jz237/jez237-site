@@ -46342,5 +46342,24 @@
       },
       "group": "nature-science"
     }
+  },
+  {
+    "id": "2026-12-23-retro-tech-ad-retro-ad-drone-delivery-1913",
+    "title": "Retro Ad: Drone Delivery (1913)",
+    "tests": "; archive_slot=2026-12-23T00:20; concept=thimblewing-parcel-aeroplane-lowers-groceries-over-rowhouse-stoop; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: drone delivery — Thimblewing",
+    "prompt": "Create the finished face of a fictional American neighborhood grocer's letterpress handbill from 1913, transposed to advertise drone delivery as a perfectly ordinary new convenience. Portrait, edge to edge cream laid paper, straight-on as a beautifully preserved printed artifact; the image IS the handbill, not a framed sheet on a desk or a modern poster pretending to be old. Use only dense blue-black and warm brick-red ink on cream. The neighborhood grocer's printed name is the fictional mark \"THIMBLEWING\" in large sturdy Tuscan wood type, with a little arched baseline; immediately below it, in a compact condensed serif, \"THE PARCEL AEROPLANE\". Nothing else competes with those two lines.\n\nThe centerpiece is a generous, slightly asymmetrical wood-engraving vignette, cut as one scene, not panels. Seen from just above the near sidewalk, a tiny unmanned parcel aeroplane with four spinning propellers balances over a rowhouse stoop. Its compact skeleton is ash, brass and wire, with fabric-covered rotor arms, twin wicker skids, a tiny mechanical governor and NO cockpit, pilot, passengers, wings or jet engines. Render its hovering motion through pale cut-away rings and closely banked curved hatch marks. A fine unbroken lowering cord from its center descends to a single grocer's brown-paper parcel wrapped in intersecting twine, just a handbreadth above an enamel tray on the top step. The geometry of the suspension and shadows must read instantly. One woman in a striped apron holds the open door from inside, pausing with her ledger, and a small child watches through the front window; their gestures are matter-of-fact rather than theatrical. Cut dense graver lines into the brick bond, worn sandstone nosings, lace half-curtain and rain-dark ironwork, then leave a clear patch of light paper behind the silhouetted parcel and cable. A period street recedes in the lower left behind the stoop, with a horse cart tucked far down the block, never a second focal point. No contemporary screens, delivery logos, vehicles or hardware.\n\nBelow the cut, a small complementary red typeset slab says \"FROM SHOP TO STOOP\" and a simple double-rule offer reads \"5 CENTS A PARCEL\". One discreet line beneath, \"Give your order to the grocer.\" Keep all quoted lettering spelled exactly, set with genuine breathing room, and add no pseudo-text, real marks or other words. A plain double-rule frame may break a little around the engraving, with restrained printer's fleurons in the bottom corners. Tangible letterpress impression, minor ink spread on a few large letters, a hairline shift where the red pass touches the vignette, and fine wood-grain-like interruptions only in large inked regions. Unlike artificial sepia, keep the highlights warm and clean and the inks crisp. The joke is the composure of a penny-paper announcement for a startlingly modern service; no wink, steam fantasy, exaggerated distress, infographic layout, presentation mockup or contemporary graphic effects.",
+    "image": "images/2026-12-23-retro-tech-ad-retro-ad-drone-delivery-1913.jpg",
+    "thumb": "thumbs/2026-12-23-retro-tech-ad-retro-ad-drone-delivery-1913.webp",
+    "color": "#b09c8b",
+    "date": "2026-12-23",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1103x1426",
+    "dedup": {
+      "conceptKey": "thimblewing-parcel-aeroplane-lowers-groceries-over-rowhouse-stoop",
+      "imageSha256": "deb46839e3b5c15186fd2df2f214b84895ef0334bd20bbc649489098b2a1134f",
+      "imageDHash": "ae52366c4dcec6ec"
+    }
   }
 ]
