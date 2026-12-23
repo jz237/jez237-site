@@ -1,11 +1,10 @@
 """The darkroom and the cutting table: grades every frame, sets the title, joins the shots and the sound.
-  python cut.py film ../renders/clockwork-garden-film.mp4     (reads renders/film/s1 … s8)"""
+  python cut.py film ../renders/clockwork-garden-film.mp4     (reads renders/film, in the order order.py gives)"""
 import sys, os, glob, subprocess, shutil, numpy as np
 from multiprocessing import Pool
-HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, '..', 'renders'); SHOTS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8']; FPS = 24
-LEN = {'s1': 144, 's2': 96, 's3': 110, 's4': 84, 's5': 120, 's6': 144, 's7': 101, 's8': 192}
+HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, '..', 'renders'); from order import SHOTS, LEN, FPS
 # per shot: exposure (stops), warmth, bloom
-LOOK = {'s1': (.10, 1.02, 1.3), 's2': (.0, 1.0, .8), 's3': (.05, 1.0, .8), 's4': (.05, 1.01, 1.0), 's5': (.05, 1.02, 1.1), 's6': (.08, 1.01, 1.0), 's7': (.0, 1.0, .8), 's8': (.05, 1.02, 1.3)}
+LOOK = {'s1': (.10, 1.02, 1.3), 's2': (.0, 1.0, .8), 's3': (.05, 1.0, .8), 's4': (.05, 1.01, 1.0), 's5': (.05, 1.02, 1.1), 's6': (.08, 1.01, 1.0), 's7': (.0, 1.0, .8), 's8': (.05, 1.02, 1.3), 'log': (.55, 1.0, .7), 'grotto': (.32, 1.0, .9), 'bench': (.15, 1.01, 1.0)}
 FF = shutil.which('ffmpeg') or glob.glob(os.path.expanduser('~/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe'))[0]
 def small(x): h, w = x.shape[0] // 4 * 4, x.shape[1] // 4 * 4; return x[:h, :w].reshape(h // 4, 4, w // 4, 4, 3).mean((1, 3))
 def big(x, h, w):
@@ -24,7 +23,7 @@ def title(w, h):
     for c in t: d.text((x, y), c, font=font, fill=255); x += d.textlength(c, font=font) + tr
     a = np.asarray(im, np.float32) / 255; sh = np.asarray(im.filter(ImageFilter.GaussianBlur(h * .012)), np.float32) / 255; sh2 = np.asarray(im.filter(ImageFilter.GaussianBlur(h * .05)), np.float32) / 255; return a, np.clip(sh * .55 + sh2 * 1.1, 0, .62)
 def grade(p, shot, k, n, g, T):
-    from scipy.ndimage import gaussian_filter as gf; ev, warm, bl = LOOK[shot]; lin = p ** 2.2 * 2 ** ev; h, w = lin.shape[:2]; q = small(lin); L = q.max(2, keepdims=True); hot = q * np.clip((L - .5) / .5, 0, 1)
+    from scipy.ndimage import gaussian_filter as gf; ev, warm, bl = LOOK.get(shot, (.05, 1.01, 1.0)); lin = p ** 2.2 * 2 ** ev; h, w = lin.shape[:2]; q = small(lin); L = q.max(2, keepdims=True); hot = q * np.clip((L - .5) / .5, 0, 1)
     glow = sum(c * gf(hot, (s * w / 1920, s * w / 1920, 0), truncate=3) for c, s in ((.18, 2.2), (.11, 8), (.10, 28))) * bl; lin = lin + big(glow.astype(np.float32), h, w)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); r2 = ((xx / w - .5) * 2) ** 2 + ((yy / h - .5) * 2) ** 2; lin *= (1 - .15 * np.clip(r2 - .3, 0, 2) ** 1.1)[..., None]; o = np.clip(lin, 0, 1) ** (1 / 2.2); o = o + .15 * (o * o * (3 - 2 * o) - o); m = o.mean(2, keepdims=True); o = m + (o - m) * 1.06; o *= np.array([warm, 1, 2 - warm - .012], np.float32)
     rg = np.random.default_rng(g); gr = gf(rg.normal(0, 1, (h, w)).astype(np.float32), .62 * w / 1920 + .1, truncate=3); gr /= gr.std(); o += (gr * .006)[..., None] * (1 - .6 * m)

@@ -124,7 +124,7 @@ def ground(c):
     w = Build()
     for c0, sz in (((-9.0, 2, 1.45), (.4, 68, 3.1)), ((10.5, 2, 1.45), (.4, 68, 3.1)), ((.7, -31, 1.45), (20, .4, 3.1)), ((.7, 35.5, 1.45), (20, .4, 3.1))): box(w, 'brick', c0, sz); box(w, 'stone', (c0[0], c0[1], 3.05), (sz[0] + .16, sz[1] + .1, .12))
     for k, (V, F, S) in w.parts.items(): mesh_obj('wall_' + k, V, F, M[k], c, smooth=False, mm=False)
-    lawn = Mat('lawn'); g = lawn.n('NewGeometry').outputs['Position']; mesh_obj('lawn', [(-60, -60, -.12), (60, -60, -.12), (60, 90, -.12), (-60, 90, -.12)], [(0, 1, 2, 3)], lawn.done(lawn.n('BsdfDiffuse', {'Color': lawn.mix(lawn.noise(g, 1.5), (.018, .034, .008), (.045, .060, .016))})), c, mm=False)
+    lawn = Mat('lawn'); g = lawn.n('NewGeometry').outputs['Position']; mesh_obj('lawn', [(-60, -60, -.12), (60, -60, -.12), (60, 90, -.12), (-60, 90, -.12)], [(0, 1, 2, 3)], lawn.done(lawn.n('BsdfDiffuse', {'Color': lawn.mix(lawn.ramp(lawn.noise(g, 38), [(.36, (1, 1, 1)), (.62, (0, 0, 0))]), lawn.mix(lawn.noise(g, 1.5), (.018, .034, .008), (.045, .060, .016)), (.008, .014, .004))})), c, mm=False)
 
 def leaf_fix(mat):
     """The scans' leaves ship opaque or nearly so: let light through them."""

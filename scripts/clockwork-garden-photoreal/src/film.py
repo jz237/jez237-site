@@ -9,7 +9,7 @@ from bpy_extras import anim_utils
 from lib import *; import render_setup as rs, flower, bee_rig, house
 A = sys.argv[sys.argv.index('--') + 1:]; pos = [a for a in A if '=' not in a]; K = dict(a.split('=') for a in A if '=' in a); num = lambda k, d: float(K.get(k, d))
 SHOT = pos[0]; FPS = 24; BP = Vector((0, 0, 1.02)); SUN = Vector((-.61, .71, .36)).normalized(); Z = Vector((0, 0, 1))
-FOG = {'s1': .006, 's4': .003, 's5': .005, 's6': .003, 's8': .0045}
+FOG = {'arch': .005, 'fox': .003, 'pool': .003, 'frog': .002, 'rim': .002, 'grotto': .010, 'web': .004, 'bench': .003, 'work': .002, 'hive': .003, 'log': .004, 'wild': .005, 'nest': .002, 's1': .006, 's4': .003, 's5': .005, 's6': .003, 's8': .0045}
 S = lambda a, b, t: (lambda x: x * x * (3 - 2 * x))(min(1.0, max(0.0, (t - a) / (b - a))))
 mixf = lambda a, b, k: a + (b - a) * k
 wob = lambda t, s, f=1.0: noise.noise((t * f, s * 7.31, s * 1.7))         # a slow hand: -1..1 or so
@@ -34,7 +34,7 @@ class Stage:
             mw = o.matrix_world.copy(); o.parent = self.sway; o.matrix_parent_inverse = Matrix.Translation(-self.pivot); o.matrix_basis = mw
         self._neighbours(); house.shell(coll('shell')); house.ground(coll('ground')); self.pl = coll('planting'); house.planting(self.pl); rr = random.Random(2); lv = house.LIB['nettle_plant'] + house.LIB['shrub_01'][:4]
         for k in range(70): x, y = rr.uniform(-.55, .5), rr.uniform(.07, .85); house.put(self.pl, rr.choice(lv), (x, y, rr.uniform(.52, .72) + .10 * min(1, y)), rr.uniform(0, 6.28), rr.uniform(.8, 1.35), (rr.gauss(0, .15), rr.gauss(0, .15)))
-        self._light()
+        import places; places.build(self); self._light()
     def bvh(self, objs):
         V, F = [], []
         for o in objs: e = o.evaluated_get(self.dg); me = e.to_mesh(); n = len(V); mw = e.matrix_world.copy(); V += [mw @ v.co for v in me.vertices]; F += [tuple(i + n for i in p.vertices) for p in me.polygons]; e.to_mesh_clear()
@@ -150,22 +150,29 @@ def bake(ob, times, mats=None, extra=None):
         for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
         fc.update()
 
+def turf(st, n=110000):
+    """Blades of grass on the lawn beyond the far glass, thinning with distance"""
+    r = np.random.default_rng(4); T = st.places.rays(); x, y = r.uniform(-3.6, 5.2, n), 21.15 + 9 * r.random(n) ** 1.7; gx, gy = np.meshgrid(np.arange(-3.6, 5.3, .05), np.arange(21.1, 30.3, .05), indexing='ij'); bare = np.array([[(lambda h: h is not None and h.z > -.115)(T.ray_cast(Vector((a, b, .6)), Vector((0, 0, -1)), 1)[0]) for b in gy[0]] for a in gx[:, 0]]); ok = ~bare[((x + 3.6) / .05).round().astype(int), ((y - 21.1) / .05).round().astype(int)]; x, y = x[ok], y[ok]; n = len(x)
+    a, b = r.uniform(0, 2 * np.pi, n), r.uniform(0, 2 * np.pi, n); h = r.uniform(.035, .085, n) * (1 + .5 * np.sin(x * 2.3 + 1) * np.sin(y * 1.9)); w = r.uniform(.0014, .0026, n) * (1 + .12 * (y - 21)); l = h * r.uniform(.15, .8, n); O = np.c_[x, y, np.full(n, -.122)]; s = np.c_[np.cos(a), np.sin(a), a * 0] * w[:, None]; d = np.c_[np.cos(b), np.sin(b), b * 0] * l[:, None]; up = np.c_[a * 0, a * 0, h]
+    V = np.stack([O - s, O + s, O + up * .6 + d * .35 + s * .7, O + up * .6 + d * .35 - s * .7, O + up + d], 1).reshape(-1, 3); i = np.arange(n) * 5; m = Mat('turf'); g = m.n('NewGeometry').outputs['Position']; c = m.mix(m.noise(g, 60), m.mix(m.noise(g, 1.5), (.035, .070, .014), (.075, .105, .026)), (.13, .13, .05)); m = m.done(m.n('MixShader', {0: .42, 1: m.n('BsdfDiffuse', {'Color': c}).outputs[0], 2: m.n('BsdfTranslucent', {'Color': c}).outputs[0]}))
+    me = bpy.data.meshes.new('turf'); me.from_pydata(V.tolist(), [], np.c_[i, i + 1, i + 2, i + 3].tolist() + np.c_[i + 3, i + 2, i + 4].tolist()); me.materials.append(m); st.root.objects.link(bpy.data.objects.new('turf', me))
+
 def sway_rot(ax, ay): return (Matrix.Rotation(ax, 4, 'X') @ Matrix.Rotation(ay, 4, 'Y'))
 
 def run(st, rig, dur, bee, cam, nod=lambda t: (0, 0), clear_n=9, tan=None, reach=None, nave=True, fly=()):
     """bee(t, F) → Pose or None (F: the flower's sway, a world matrix); cam(t) → (pos, target, lens, aperture mm, focus point)"""
-    N = int(round(dur * FPS)); sc = st.sc; sc.frame_start, sc.frame_end = 1, N; ts = list(range(0, N + 2)); sec = lambda f: (f - 1) / FPS
+    turf(st); N = int(round(dur * FPS)); sc = st.sc; sc.frame_start, sc.frame_end = 1, N; ts = list(range(0, N + 2)); sec = lambda f: (f - 1) / FPS
     cams = []
     for k in range(clear_n):
         p, g, l, ap, fo = cam(dur * k / (clear_n - 1)); cams.append((p, g, (reach or ((Vector(fo) - Vector(p)).length + .05)), tan or 18 / l * 1.12))
-    st.clear(cams, fly, nave)
+    st.clear(cams + getattr(st, 'also', []), list(fly) + getattr(st, 'also_fly', []), nave)
     F = {}
     for f in ts: a, b = nod(sec(f)); a += .010 * wob(sec(f), 3, .5); b += .012 * wob(sec(f), 4, .4); F[f] = Matrix.Translation(st.pivot) @ sway_rot(a, b)
     bake(st.sway, ts, [F[f] for f in ts])
     for k, e in enumerate(st.near): l = e.location.copy(); bake(e, ts, [Matrix.Translation(l) @ sway_rot(.022 * wob(sec(f), 11 + k, .45), .026 * wob(sec(f), 31 + k, .4)) for f in ts])
     rr = random.Random(8)
     for e in st.pl.objects:                  # the leaves near the lens breathe
-        if min((e.matrix_world.translation - Vector(c[0])).length for c in cams) < 2.2 and e.matrix_world.translation.y < 4: l, q, s = e.matrix_world.decompose(); k = rr.uniform(0, 90); e.rotation_mode = 'QUATERNION'; bake(e, ts, [Matrix.LocRotScale(l, (sway_rot(.02 * wob(sec(f), k, .5), .024 * wob(sec(f), k + 5, .45)).to_quaternion() @ q), None) for f in ts])
+        if min((e.matrix_world.translation - Vector(c[0])).length for c in cams) < 2.2 and e.matrix_world.translation.y < getattr(st, 'leaf_y', 4): l, q, s = e.matrix_world.decompose(); k = rr.uniform(0, 90); e.rotation_mode = 'QUATERNION'; bake(e, ts, [Matrix.LocRotScale(l, (sway_rot(.02 * wob(sec(f), k, .5), .024 * wob(sec(f), k + 5, .45)).to_quaternion() @ q), None) for f in ts])
     if rig:
         G = {}; SUB = 16; wt, wm = [], {}
         for f in ts:
@@ -179,19 +186,25 @@ def run(st, rig, dur, bee, cam, nod=lambda t: (0, 0), clear_n=9, tan=None, reach
         for g, m in wm.items(): bake(rig.E[g], wt, m)
         for o in rig.coll.objects:
             if o.parent and o.parent.name.split('.')[-1][:4] in ('fore', 'hind'): o.cycles.motion_steps = 5
+    for r2, fn in getattr(st, 'mates', ()):
+        G = {}
+        for f in ts:
+            P = fn(sec(f))
+            for g, m in {**solve(r2, P, sec(f)), **wings(r2, P, 0)}.items(): G.setdefault(g, []).append(m)
+        for g, m in G.items(): bake(r2.E[g], ts, m)
     cd = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cd); st.root.objects.link(co); sc.camera = co; co.rotation_mode = 'QUATERNION'; cd.clip_start = .002; cd.clip_end = 400; cd.sensor_width = 36; cd.dof.use_dof = True; cd.dof.aperture_blades = 9; cd.dof.aperture_rotation = .3; C = []; X = {'lens': [], 'dof.focus_distance': [], 'dof.aperture_fstop': []}
     for f in ts:
-        t = sec(f); p, g, l, ap, fo = cam(t); p, g = Vector(p), Vector(g); d = (g - p).length; h = d * .0035; p = p + Vector((wob(t, 51, .7), wob(t, 52, .6), wob(t, 53, .8))) * h; g = g + Vector((wob(t, 61, .9), wob(t, 62, .8), wob(t, 63, 1.0))) * h * 1.2; q = (g - p).to_track_quat('-Z', 'Y'); C.append(Matrix.LocRotScale(p, q, None)); X['lens'].append(l); X['dof.focus_distance'].append((Vector(fo) - p).dot((g - p).normalized())); X['dof.aperture_fstop'].append(l / ap)
+        t = sec(f); p, g, l, ap, fo = cam(t); p, g = Vector(p), Vector(g); d = (g - p).length; h = d * .0035; p = p + Vector((wob(t, 51, .7), wob(t, 52, .6), wob(t, 53, .8))) * h; g = g + Vector((wob(t, 61, .9), wob(t, 62, .8), wob(t, 63, 1.0))) * h * 1.2; q = (g - p).to_track_quat('-Z', 'Y'); C.append(Matrix.LocRotScale(p, q, None)); X['lens'].append(l); fd = (Vector(fo) - p).dot((g - p).normalized()); X['dof.focus_distance'].append(mixf((g - p).length, fd, S(.07, .16, fd)) if getattr(st, 'soft', False) else fd); X['dof.aperture_fstop'].append(l / (ap * num('ap', .72)))
     bake(co, ts, C); bake(cd, ts, None, X); print('LEG STRETCH over reach, mm: %.2f' % WORST[0])
-    f0, f1, step = (int(pos[1]), min(N, int(pos[2])), int(pos[3]) if len(pos) > 3 else 1) if len(pos) > 2 else (1, N, 1); rs.cycles(1920, 1080, int(num('spp', 96)), noise_thr=num('nt', .02)); r = sc.render; r.resolution_percentage = int(num('scale', 100)); r.use_motion_blur = True; r.motion_blur_shutter = .5; r.use_persistent_data = True; r.fps = FPS; sc.cycles.seed = 0; sc.cycles.use_animated_seed = True; sc.view_settings.exposure = num('ev', EV.get(SHOT, .4)); sc.cycles.volume_bounces = 0
+    f0, f1, step = (int(pos[1]), min(N, int(pos[2])), int(pos[3]) if len(pos) > 3 else 1) if len(pos) > 2 else (1, N, 1); rs.cycles(1920, 1080, int(num('spp', 96)), noise_thr=num('nt', .02)); r = sc.render; r.resolution_percentage = int(num('scale', 100)); r.use_motion_blur = True; r.motion_blur_shutter = num('shutter', .30); r.use_persistent_data = True; r.fps = FPS; sc.cycles.seed = 0; sc.cycles.use_animated_seed = True; sc.view_settings.exposure = num('ev', EV.get(SHOT, .4)); sc.cycles.volume_bounces = 0
     out = os.path.join(rs.HERE, '..', 'renders', K.get('out', 'film'), SHOT); os.makedirs(out, exist_ok=True); print('FRAMES', N, 'BUILD %.1fs' % (time.time() - T0)); r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16' if K.get('out', 'film') == 'film' else '8'; r.image_settings.compression = 30
     for f in range(f0, f1 + 1, step):
         fn = os.path.join(out, f'f{f:04d}.png')
         if os.path.exists(fn) and os.path.getsize(fn) > 1000: continue
-        t0 = time.time(); sc.frame_set(f); r.filepath = fn; bpy.ops.render.render(write_still=True); print('FRAME %d %.1fs' % (f, time.time() - t0), flush=True)
+        t0 = time.time(); sc.frame_set(f); [h(sec(f)) for h in getattr(st, 'each', ())]; r.filepath = fn; bpy.ops.render.render(write_still=True); print('FRAME %d %.1fs' % (f, time.time() - t0), flush=True)
 
 # ---- what the bee does ----------------------------------------------------------------------------------
-EV = {'s1': .5, 's5': .85}
+EV = {'s1': .5, 's5': .85, 'arch': .9, 'fox': .55, 'pool': .6, 'frog': .6, 'rim': .6, 'grotto': 2.5, 'web': .8, 'bench': 1.6, 'work': .5, 'hive': .8, 'log': 2.4, 'wild': .9, 'nest': .7}
 def alive(P, t, k=1.0):
     """Never quite still: breathing, antennae, the odd shift of the head; and the movement in its back."""
     P.abd = (.035 * k * math.sin(t * 7.0) + .02 * wob(t, 1), .03 * wob(t, 2, .7)); P.head = (.10 * k * wob(t, 5, .9), .05 * k * wob(t, 6, 1.1), .05 * k * wob(t, 7, .8))
@@ -254,6 +267,7 @@ def s6():
         if t > TD + .3: P.head = tuple(mixf(a, b, S(TD + .7, TD + 1.3, t)) for a, b in zip(P.head, feed(Pose(W), t).head))
         plant(P, st, F); return tuck(P, t, 1 - S(TD - .55, TD - .02, t)) if t < TD else P
     nod = lambda t: (lambda u: (-.075 * math.exp(-1.9 * u) * math.sin(8 * u) * 1.0 - .012 * S(0, .4, u), .03 * math.exp(-2 * u) * math.sin(6.5 * u)))(t - TD) if t > TD else (0, 0)
+    st.also, st.also_fly = pull_back(st)
     c, g = still_cam(st); cam = lambda t: (c + Vector((-.012 * (1 - S(0, 6, t)), -.018 * (1 - S(0, 6, t)), .004 * (1 - S(0, 6, t)))), g + Vector((.012, 0, .006)) * (1 - S(1.5, 4.5, t)), 24, 1.2, BP + Vector((.006, .001, .016))); run(st, rig, 6.0, bee, cam, nod, fly=[at(TD * k / 50) for k in range(51)])
 def s7():
     st, rig, W0 = perch(3, **STILL); o = st.org; R = st.R3
@@ -262,11 +276,20 @@ def s7():
         for L, ph in (('01', 0), ('0-1', 2.2)): P.feet[L] = Vector(P.feet[L]) + Vector((.8 * math.sin(t * 6 + ph), 0, .7 * max(0, math.cos(t * 6 + ph))))
         return P
     f = o + R @ Vector((4.5, 0, 0)) * MM; cam = lambda t: (f + Vector((math.sin(mixf(-.55, -.12, S(-.5, 4.6, t))) * .9, -math.cos(mixf(-.55, -.12, S(-.5, 4.6, t))) * .9, .43)).normalized() * mixf(86, 78, S(0, 4, t)) * MM, f + Vector((.0035, 0, -.0005)), 60, 1.7, o + R @ Vector((5.6, 1.2, .3)) * MM); run(st, rig, 4.2, bee, cam)
+TL8 = 2.3
+def away(o): pts = [tuple(o), tuple(o + Vector((-.012, -.004, .035))), (-.02, .06, 1.17), (.10, .42, 1.27), (.48, 1.7, 1.45), (.95, 4.6, 1.58), (1.16, 7.6, 1.42), (1.16, 12.5, 1.15)]; return lambda t: catmull(pts, max(0, (t - TL8) / 6.6) ** 1.2)
+def back_cam(st):
+    c, g = still_cam(st); return lambda t: (lambda k: (catmull([c, c + Vector((-.02, -.12, .05)), (-.02, -.55, 1.24), (.10, -1.15, 1.42)], k), g.lerp(Vector((.62, 7, 1.52)), k ** 1.3 * .985 if k < 1 else .985), mixf(24, 23, k), mixf(1.2, 3.0, k), (BP + Vector((.006, .001, .016))).lerp(Vector((.35, 1.0, 1.1)), S(.55, 1, k))))(S(1.4, 8.0, t))
+def pull_back(st):
+    """What s8 clears for its longer look back, so that s6, from the same place, shows the same bed"""
+    cam, at = back_cam(st), away(st.org); C = [cam(8.0 * k / 13) for k in range(14)]; return [(p, g, (Vector(fo) - Vector(p)).length + .05, .62) for p, g, l, ap, fo in C], [at(TL8 + 6.4 * k / 60) for k in range(61)]
 def s8():
-    st, rig, W0 = perch(3, **STILL); o = st.org; X = st.R3.col[0]; TL = 2.3; pts = [tuple(o), tuple(o + Vector((-.012, -.004, .035))), (-.02, .06, 1.17), (.10, .42, 1.27), (.48, 1.7, 1.45), (.95, 4.6, 1.75), (1.05, 9.5, 2.05), (1.0, 17, 2.3)]; at = lambda t: catmull(pts, max(0, (t - TL) / 6.6) ** 1.2)
+    st, rig, W0 = perch(3, **STILL); o = st.org; X = st.R3.col[0]; TL = TL8; at = away(o)
     def bee(t, F):
         if t <= TL: P = Pose(F @ W0); feed(P, t); P.spread = S(1.2, 1.8, t); P.flap = S(1.7, 2.2, t) if t > 1.7 else 0.0; return plant(P, st, F)
         v = at(t + .03) - at(max(TL, t - .03)); k = S(TL, TL + .8, t); W = Matrix.LocRotScale(at(t), (F @ W0).to_quaternion().slerp(flight(at(t), v, 0, .25).to_quaternion(), k), None); P = Pose(W); alive(P, t); P.flap = 1.0; P.spread = 1.0; plant(P, st, F); return tuck(P, t, S(TL + .03, TL + .45, t))
-    nod = lambda t: (lambda u: (.085 * math.exp(-2 * u) * math.sin(8.2 * u), -.03 * math.exp(-2 * u) * math.sin(7 * u)))(t - TL) if t > TL else (0, 0); c, g = still_cam(st)
-    cam = lambda t: (lambda k: (catmull([c, c + Vector((-.02, -.12, .05)), (-.02, -.55, 1.24), (.10, -1.15, 1.42)], k), g.lerp(Vector((.62, 7, 1.52)), k ** 1.3 * .985 if k < 1 else .985), mixf(24, 23, k), mixf(1.2, 3.0, k), (BP + Vector((.006, .001, .016))).lerp(Vector((.35, 1.0, 1.1)), S(.55, 1, k))))(S(1.4, 8.0, t)); run(st, rig, 8.0, bee, cam, nod, clear_n=14, tan=.62, reach=None, fly=[at(TL + 6.4 * k / 60) for k in range(61)])
-if __name__ == '__main__': globals()[SHOT]()
+    nod = lambda t: (lambda u: (.085 * math.exp(-2 * u) * math.sin(8.2 * u), -.03 * math.exp(-2 * u) * math.sin(7 * u)))(t - TL) if t > TL else (0, 0); cam = back_cam(st); run(st, rig, 8.0, bee, cam, nod, clear_n=14, tan=.62, reach=None, fly=[at(TL + 6.4 * k / 60) for k in range(61)])
+if __name__ == '__main__':
+    sys.modules['film'] = sys.modules['__main__']
+    if SHOT in globals(): globals()[SHOT]()
+    else: import more; more.SHOTS[SHOT]()

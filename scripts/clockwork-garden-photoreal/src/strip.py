@@ -1,14 +1,6 @@
-"""python strip.py folder out.png "s5:1,10,20 s7:…" [width]"""
-import sys
-from PIL import Image, ImageDraw
-w=int(sys.argv[4]) if len(sys.argv)>4 else 400; rows=[]
-for part in sys.argv[3].split():
-    s,_,fs=part.partition(':'); r=[]
-    for f in fs.split(','):
-        i=Image.open(f'../renders/{sys.argv[1]}/{s}/f{int(f):04d}.png').convert('RGB'); i=i.resize((w,int(i.height*w/i.width))); ImageDraw.Draw(i).text((4,3),f'{s} {f}',fill=(255,255,0)); r.append(i)
-    rows.append(r)
-S=Image.new('RGB',(max(len(r) for r in rows)*w,sum(r[0].height for r in rows))); y=0
-for r in rows:
-    for k,i in enumerate(r): S.paste(i,(k*w,y))
-    y+=r[0].height
-S.save(sys.argv[2])
+"""One sheet from quick looks: python strip.py out.jpg cols shot shot …  (reads renders/prev)"""
+import sys, glob, os
+from PIL import Image
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'renders', 'prev'); n = int(sys.argv[2]); W = 1920 // n; f = [x for s in sys.argv[3:] for x in sorted(glob.glob(f'{R}/{s}/f*.png'))]; H = W * 9 // 16; o = Image.new('RGB', (W * n, H * -(-len(f) // n)))
+for i, x in enumerate(f): o.paste(Image.open(x).convert('RGB').resize((W, H)), (i % n * W, i // n * H))
+o.save(sys.argv[1], quality=88)

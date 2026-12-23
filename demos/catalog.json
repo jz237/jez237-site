@@ -99,15 +99,15 @@
     "id": "046",
     "title": "The Clockwork Garden: The Film",
     "category": "Blender · Short film",
-    "description": "A photorealistic short film of a mechanical bee in a forgotten Victorian glasshouse. The watch movement in its back starts, it cleans an antenna, takes flight down the beds and lands on a pink anemone to feed.",
+    "description": "A photorealistic short film of a mechanical bee in a forgotten Victorian glasshouse. The watch movement in its back starts, it cleans an antenna, flies the length of the house over the lily pool and past the waterfall, and brings its pollen home to a brass hive.",
     "url": "clockwork-garden-film/",
     "image": "assets/clockwork-garden-film.jpg",
     "imageAlt": "Frame from the film: a brass and blued-steel mechanical bee with golden bristles feeding on a pink flower, a watch movement under crystal in its back",
     "source": "https://github.com/jz237/jez237-site/tree/main/scripts/clockwork-garden-photoreal",
     "features": [
-      "41-second film in eight shots",
+      "102-second film in 21 shots",
       "Every frame path traced in Blender",
-      "Bee, flowers and glasshouse modeled in code",
+      "Bee, flowers, wildlife and glasshouse modeled in code",
       "Synthesized sound and music box"
     ],
     "facts": [
@@ -121,7 +121,7 @@
       "films",
       "nature"
     ],
-    "summary": "Watch a mechanical bee wake, fly and feed in a photorealistic 41-second film.",
+    "summary": "Watch a mechanical bee wake, fly and feed in a photorealistic 102-second film.",
     "alternateUrl": "clockwork-garden-flight/",
     "alternateLabel": "Fly through this glasshouse"
   },
