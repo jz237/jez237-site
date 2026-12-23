@@ -38,6 +38,25 @@
     }
   },
   {
+    "id": "2026-12-23-retro-tech-ad-retro-ad-desktop-3d-printing-1982",
+    "title": "Retro Ad: Desktop 3D Printing (1982)",
+    "tests": "Fictional 1982 local television commercial; one live-action workbench shot with broadcast lettering.; archive_slot=2026-12-23T16:20; concept=form-ferry-extrudes-railroad-station-canopy-on-workbench; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: desktop 3D printer — Form Ferry",
+    "prompt": "Create the finished, full-bleed 4:3 broadcast picture of a fictional local-TV commercial from 1982, paused on its big product-demonstration shot. It fills the entire image. No television cabinet, screen bezel, poster mockup, border, montage or second frame. Build one coherent scene in a modest model-railroad club workshop dressed by a local station for a sincerely enthusiastic Saturday spot.\n\nA stocky, middle-aged Black woman in a rust-brown corduroy work shirt and period clear-framed glasses leans in from the left, proud of the little train station she has just assembled from parts. A teenage girl with cropped hair and a yellow-striped ringer tee looks down at the printer nozzle as the canopy takes shape. Use natural hands, credible eye-lines and the warmth of two hobbyists who have spent a lot of time together at this workbench. In the near foreground, a cream-and-bronze desktop filament printer dominates the right half at a three-quarter angle: a high open window in its speckled molded shell shows guide rods, a moving brass nozzle, a visible feed filament and the low rust-red ribbed canopy being laid down layer by layer on the print bed. Show one bent filament strand in its guide and a recessed seam where the cover meets the casing. A single square amber pilot light glows over chunky mechanical switches. Keep the technology's function visually clear without drawing explanatory arrows. Down left on the workbench, the tiny depot is ready for its new canopy: just a short length of ballasted track, honey-colored boarding planks, a bench, and a paper tree casting a delicate shadow. Useful scale contrast between tiny depot, hands and printer. No modern display, interface, logos or consumer electronics.\n\nPhotoreal live-action set, low workbench-height camera, slightly wide old studio zoom lens, slight analog edge softness. An amber practical grazes the printer's open chamber, a cool blue shadow falls across soft focus pegboard and dark wood paneling behind, and the warmth of the rust-red plastic ties the shot together. Real cloth, painted model parts, scuffed Formica, low-saturation warm cream and smoke-blue, restrained 1982 local-broadcast character: slight chroma bleed in saturated reds, soft highlight bloom, almost invisible scan texture, no exaggerated VHS tears or smeary filter. Keep the nozzle, model and expressions legible at a glance. A strong diagonal from the woman's gaze to the canopy to the foreground depot should lead the viewer through the commercial's little reveal.\n\nOnly two on-screen lines, laid in with a period character generator in the dark lower-safe area, where they do not cover the printer opening, people or model. Letter them exactly: \"FORM FERRY\" in wide cream block capitals with a one-pixel warm-brown shadow, and \"PRINT YOUR OWN PARTS\" smaller on the line beneath. No other legible text, dates, logos or watermarks. The sales pitch is completely straight-faced; the joke is that a desktop 3D printer is being sold as the newest tool for a 1982 hobby room.",
+    "image": "images/2026-12-23-retro-tech-ad-retro-ad-desktop-3d-printing-1982.jpg",
+    "thumb": "thumbs/2026-12-23-retro-tech-ad-retro-ad-desktop-3d-printing-1982.webp",
+    "color": "#785444",
+    "date": "2026-12-23",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1448x1086",
+    "dedup": {
+      "conceptKey": "form-ferry-extrudes-railroad-station-canopy-on-workbench",
+      "imageSha256": "b94daa82e86395109b3367411a7872dc93fb7f7b822841aece1ecc72cafd26f1",
+      "imageDHash": "c02e2888e86c9e96"
+    }
+  },
+  {
     "id": "2026-12-23-lost-prog-album-lost-prog-album-kiln-argument-a-chorus-of-m",
     "title": "Lost Prog Album: Kiln Argument — A Chorus of Misprints",
     "tests": "; archive_slot=2026-12-23T12:20; concept=kiln-argument-printing-press-conducts-misprint-chorus; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Kiln Argument — A Chorus of Misprints; cover_artist_style: Cal Schenkel",
