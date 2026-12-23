@@ -11,7 +11,7 @@ def big(x, h, w):
     v, u = np.clip((np.arange(h) + .5) / 4 - .5, 0, x.shape[0] - 1.001), np.clip((np.arange(w) + .5) / 4 - .5, 0, x.shape[1] - 1.001); i, j = v.astype(int), u.astype(int); fv, fu = (v - i)[:, None, None].astype(np.float32), (u - j)[None, :, None].astype(np.float32); y = x[i] * (1 - fv) + x[i + 1] * fv; return y[:, j] * (1 - fu) + y[:, j + 1] * fu
 def title(w, h):
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
-    f = [x for x in glob.glob(os.path.join(HERE, '..', '..', '..', 'demos', 'clockwork-garden', 'assets', 'fonts', '*')) if x.lower().endswith(('.ttf', '.otf', '.woff2', '.woff')) and 'italic' not in x.lower()]; s = int(h * .078); font = None
+    f = [x for x in glob.glob(os.path.join(HERE, '..', 'fonts', '*')) if x.lower().endswith(('.ttf', '.otf', '.woff2', '.woff')) and 'italic' not in x.lower()]; s = int(h * .078); font = None
     for x in f + ['C:/Windows/Fonts/GARA.TTF', 'C:/Windows/Fonts/georgia.ttf']:
         try:
             font = ImageFont.truetype(x, s)

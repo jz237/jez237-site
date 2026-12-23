@@ -3,13 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <link rel="canonical" href="https://jez237.com/demos/clockwork-garden-flight/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="The Clockwork Garden: free flight" />
-  <meta property="og:description" content="Fly a clockwork bee through a sunlit glasshouse in your browser. Gather pollen, fill the hive and find thirteen hidden places." />
-  <meta property="og:url" content="https://jez237.com/demos/clockwork-garden-flight/" />
-  <meta property="og:image" content="https://jez237.com/demos/clockwork-garden-flight/og.jpg" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="robots" content="noindex" />
   <title>The Clockwork Garden: free flight</title>
   <meta name="description" content="Fly a clockwork bee through a sunlit glasshouse in your browser, gather pollen, fill the hive and find thirteen hidden places." />
   <link rel="icon" href="data:," />
@@ -22,6 +16,7 @@
     dl { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 22px 0 0; font-size: 14px; color: #cfc5b0; } dl div { display: flex; gap: 7px; } dt { color: #f3ead9; } dd { margin: 0; }
     #hint { position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); translate: -50% 0; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 8px #000, 0 0 2px #000; pointer-events: none; white-space: nowrap; } .flying #hint.on { opacity: 1; } #hint b { font-weight: 400; color: #f2cd80; } #stats { position: fixed; top: 48px; left: 10px; font: 12px/1.4 ui-monospace, monospace; text-shadow: 0 1px 2px #000; pointer-events: none; }
     #load a { color: #f2cd80; margin-left: 14px; } #card p { margin: 0 0 16px; } #snd { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); padding: 8px 14px; font-size: 14px; color: #f3ead9; background: rgb(12 14 9 / .5); } #snd:hover { background: rgb(12 14 9 / .75); }
+    #out { position: fixed; top: max(12px, env(safe-area-inset-top)); right: calc(max(14px, env(safe-area-inset-right)) + 112px); padding: 8px 14px; font-size: 14px; border-radius: 4px; color: #f3ead9; background: rgb(12 14 9 / .5); text-decoration: none; } #out:hover { background: rgb(12 14 9 / .75); } #out:focus-visible { outline: 2px solid #fff; outline-offset: 3px; } .flying #out:not(:hover, :focus-visible), .flying #snd:not(:hover, :focus-visible) { opacity: .75; } .failed #out { right: max(14px, env(safe-area-inset-right)); }
     #count { position: fixed; top: max(16px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); font-size: 15px; opacity: 0; transition: opacity .5s; text-shadow: 0 1px 8px #000, 0 0 2px #000; pointer-events: none; } #count b { font-weight: 400; font-size: 20px; color: #f2cd80; transition: color .4s; } .flying #count { opacity: .8; } .flying #count.new { opacity: 1; } #count.new b { color: #fff; }
     #count #finds { display: block; font-size: 13px; color: #d9cfba; } #tell { position: fixed; left: 50%; top: max(64px, 11vh); translate: -50% 0; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; opacity: 0; transition: opacity .6s; text-shadow: 0 1px 10px #000, 0 0 2px #000; pointer-events: none; } #tell.on { opacity: 1; } #tell b { display: block; font-weight: 400; font-size: 22px; color: #f2cd80; }
     #load #back { margin: 18px 0 0; font-size: 14px; } #again { font-size: 14px; padding: 0; margin-left: 8px; color: #f2cd80; background: none; text-decoration: underline; } #again:hover { background: none; color: #fff; }
@@ -42,9 +37,9 @@
     <p id="back" hidden><span id="back0"></span> <button id="again" type="button">Start over</button></p>
     <dl><div><dt>Mouse</dt><dd>look</dd></div><div><dt>W A S D</dt><dd>fly</dd></div><div><dt>Space / Q</dt><dd>up, down</dd></div><div><dt>Shift</dt><dd>faster</dd></div><div><dt>E</dt><dd>land</dd></div><div><dt>M</dt><dd>sound</dd></div></dl>
     <p id="thumbs">Left thumb flies, right thumb looks round. Use the buttons to rise, sink and land.</p>
-    <div id="card" hidden><p id="note"></p><button onclick="location.reload()">Reload</button> <a href="/demos/clockwork-garden-film/">Watch the film instead</a></div>
+    <div id="card" hidden><p id="note"></p><button onclick="location.reload()">Reload</button> <a href="/demos/clockwork-garden/#film" target="_top">Watch the film instead</a></div>
   </div>
-  <div id="hint" role="status"></div><div id="stats"></div><div id="count" role="status"><b id="n">0</b> <span id="of"></span><span id="finds"></span></div><div id="tell" role="status"></div><button id="snd" aria-pressed="false">Sound off</button>
+  <div id="hint" role="status"></div><div id="stats"></div><div id="count" role="status"><b id="n">0</b> <span id="of"></span><span id="finds"></span></div><div id="tell" role="status"></div><a id="out" href="/demos/clockwork-garden/" target="_top">Leave</a><button id="snd" aria-pressed="false">Sound off</button>
   <div id="pad"><div id="ring"><div id="nub"></div></div></div>
   <div id="keys"><button id="act" disabled></button><button id="up" aria-label="Rise">▲</button><button id="down" aria-label="Sink">▼</button></div>
 </body>

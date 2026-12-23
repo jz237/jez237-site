@@ -1,6 +1,6 @@
 // Plays the sharp copy of the film (hd/, cut into pieces small enough to host) where the browser can; otherwise the page's own <source> files play.
 (() => {
-  const v = document.querySelector('video'), MS = window.ManagedMediaSource || window.MediaSource, TYPE = 'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"', net = navigator.connection;
+  const HD = new URL('hd/', document.currentScript.src), v = document.querySelector('video'), MS = window.ManagedMediaSource || window.MediaSource, TYPE = 'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"', net = navigator.connection;
   if (!v || !MS || !MS.isTypeSupported(TYPE) || (net && (net.saveData || /2g|3g/.test(net.effectiveType)))) return;
   const AHEAD = 24, nap = (ms) => new Promise((r) => setTimeout(r, ms)); let ms, sb, url, list = [], total = 0, on = false, busy = false, off = false, stalls = 0, dog = 0, cur = null, ctl = null;
   const has = (t) => { for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= t && v.buffered.end(i) >= t) return true; return false; };
@@ -8,7 +8,7 @@
   const left = () => { for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + .1 && v.buffered.end(i) >= v.currentTime) return v.buffered.end(i) - v.currentTime; return 0; };
   // the first piece not all here, from the place being watched on (what has been watched may have been let go)
   const next = () => { const t = Math.min(v.currentTime, total - .05); return list.find((s) => { const b = s.at + s.len - .3, a = Math.min(Math.max(t, s.at + .3), b); return s.at + s.len > t && s.at < t + AHEAD && !(has(a) && has(b)); }); };
-  const get = async (name, signal) => { const r = await fetch('hd/' + name, { signal }); if (!r.ok) throw Object.assign(new Error(name + ' ' + r.status), { gone: true }); return r.arrayBuffer(); };
+  const get = async (name, signal) => { const r = await fetch(new URL(name, HD), { signal }); if (!r.ok) throw Object.assign(new Error(name + ' ' + r.status), { gone: true }); return r.arrayBuffer(); };
   const idle = (act) => new Promise((ok, no) => { const done = (f) => (e) => { sb.removeEventListener('updateend', y); sb.removeEventListener('error', n); f(e); }, y = done(ok), n = done(no); sb.addEventListener('updateend', y); sb.addEventListener('error', n); try { act(); } catch (e) { done(no)(e); } });
   const add = async (data) => {
     try { await idle(() => sb.appendBuffer(data)); } catch (e) { if (e.name !== 'QuotaExceededError' || v.currentTime < 12) throw e; await idle(() => sb.remove(0, v.currentTime - 8)); await idle(() => sb.appendBuffer(data)); }

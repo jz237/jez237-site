@@ -2,7 +2,7 @@
   const link=document.querySelector('.walk-cover'), panel=link.parentElement;
   const controls=panel.querySelector('.reel-controls'), play=controls.querySelector('#play');
   const features=[
-    ['clockwork-garden','Clockwork Garden','Nature in motion','demos/assets/clockwork-garden.jpg'],
+    ['clockwork-garden','The Clockwork Garden','Fly a mechanical bee · Interactive 3D','demos/assets/clockwork-garden-film.jpg',null,'assets/motion/clockwork-garden.mp4?v=20261223'],
     ['rotatable-aquascape','Living Aquascape','Freshwater · Interactive 3D','assets/home-cards/lab-rotatable-aquascape.webp'],
     ['v8-engine','V8 Engine Lab','Engineering · Interactive 3D','assets/home-cards/lab-v8-engine-cover-20261222.webp',null,'assets/motion/v8-engine.mp4?v=20261222'],
     ['impossible-aquarium','Impossible Aquarium','Saltwater · Interactive 3D','assets/home-cards/lab-impossible-aquarium.webp'],

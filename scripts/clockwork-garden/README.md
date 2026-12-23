@@ -1,4 +1,10 @@
-# The Clockwork Garden: source
+# The Clockwork Garden: source of the first version
+
+This version was taken off the site on 2026-12-23, when the film and the free
+flight took over `demos/clockwork-garden/`. The published files this tree links
+to (the build, scans, fonts and the long README) are in Git history: the last
+commit that has them is `48a31d680a`. Do not run `bundle.mjs --publish`: it
+would overwrite the new page. What follows describes it as it was.
 
 The editable source of `demos/clockwork-garden/` (the page that is published).
 What the piece is, how each part is made, its controls and its credits are in

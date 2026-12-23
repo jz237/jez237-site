@@ -82,3 +82,16 @@ https://www.jez237.com/* https://jez237.com/:splat 301
 /demos/assets/every-eight-seconds.jpg /demos/ 302
 /demos/event-horizon-claw/* /demos/ 302
 /demos/assets/event-horizon-claw.jpg /demos/ 302
+
+# The Clockwork Garden: film and flight share one page, which replaced the first garden (Jez, Dec 23 2026).
+/demos/clockwork-garden-film /demos/clockwork-garden/#film 301
+/demos/clockwork-garden-film/ /demos/clockwork-garden/#film 301
+/demos/clockwork-garden-film/index.html /demos/clockwork-garden/#film 301
+/demos/clockwork-garden-film/og.jpg /demos/clockwork-garden/og.jpg 301
+/demos/clockwork-garden-film/* /demos/clockwork-garden/film/:splat 301
+/demos/clockwork-garden-flight/og.jpg /demos/clockwork-garden/og.jpg 301
+/demos/clockwork-garden-flight/r4983f68d/* /demos/clockwork-garden/flight/r4983f68d/:splat 301
+/demos/clockwork-garden-flight/* /demos/clockwork-garden/#fly 301
+/demos/clockwork-garden/assets/og.jpg /demos/clockwork-garden/og.jpg 301
+/demos/assets/clockwork-garden.jpg /demos/assets/clockwork-garden-film.jpg 301
+/demos/assets/clockwork-garden-flight.jpg /demos/assets/clockwork-garden-film.jpg 301

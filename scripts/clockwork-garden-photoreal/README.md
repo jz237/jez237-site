@@ -1,7 +1,7 @@
 # The Clockwork Garden, photoreal
 
 A from-scratch rebuild of the garden's idea (a forgotten Victorian glasshouse and its mechanical bee) as a
-path-traced Blender scene. One still and a short film, shown at https://jez237.com/demos/clockwork-garden-film/.
+path-traced Blender scene. One still and a short film, shown at https://jez237.com/demos/clockwork-garden/.
 It shares nothing with the interactive garden in `scripts/clockwork-garden`.
 
 Needs Blender 5.2 and an OptiX graphics card; Node 18+ for the downloads. From `src/`:

@@ -4,7 +4,7 @@ import sys, os, shutil, subprocess, tempfile
 from PIL import Image
 from cut import FF
 from order import SECS, START
-SRC = os.path.abspath(sys.argv[1]); HERE = os.path.dirname(os.path.abspath(__file__)); DEMOS = os.path.abspath(os.path.join(HERE, '..', '..', '..', 'demos')); OUT = os.path.join(DEMOS, 'clockwork-garden-film'); MOTION = os.path.abspath(os.path.join(DEMOS, '..', 'assets', 'motion'))
+SRC = os.path.abspath(sys.argv[1]); HERE = os.path.dirname(os.path.abspath(__file__)); DEMOS = os.path.abspath(os.path.join(HERE, '..', '..', '..', 'demos')); OUT = os.path.join(DEMOS, 'clockwork-garden', 'film'); MOTION = os.path.abspath(os.path.join(DEMOS, '..', 'assets', 'motion'))
 run = lambda *a, cwd=None: subprocess.run([FF, '-y', '-loglevel', 'error', *a], check=True, cwd=cwd); LIMIT = 25 * 1024 * 1024; AUDIO = 160
 which = sys.argv[2:] or ['stills', 'h264', 'av1', 'hd', 'loop']
 if 'h264' in which:
@@ -18,7 +18,7 @@ def frame(sec):
     p = os.path.join(tempfile.gettempdir(), 'cgfilm_frame.png'); run('-ss', str(sec), '-i', SRC, '-frames:v', '1', p); return Image.open(p).convert('RGB').copy()
 def fill(im, w, h, cx=.5, cy=.5): k = max(w / im.width, h / im.height); i = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); x, y = int((i.width - w) * cx), int((i.height - h) * cy); return i.crop((x, y, x + w, y + h))
 if 'stills' in which:
-    hero = frame(START['s6'] + 5.4); hero.save(os.path.join(OUT, 'poster.jpg'), quality=86, optimize=True, progressive=True); fill(hero, 1200, 630).save(os.path.join(OUT, 'og.jpg'), quality=86, optimize=True); fill(hero, 1100, 579).save(os.path.join(DEMOS, 'assets', 'clockwork-garden-film.jpg'), quality=85, optimize=True, progressive=True); frame(8.8).save(os.path.join(OUT, 'movement.jpg'), quality=86, optimize=True, progressive=True)
-if 'loop' in which: run('-ss', str(START['pool'] + 1.2), '-t', '4', '-i', SRC, '-an', '-vf', 'scale=640:-2', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '27', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', os.path.join(MOTION, 'clockwork-garden-film.mp4'))
+    hero = frame(START['s6'] + 5.4); hero.save(os.path.join(OUT, 'poster.jpg'), quality=86, optimize=True, progressive=True); fill(hero, 1200, 630).save(os.path.join(OUT, '..', 'og.jpg'), quality=86, optimize=True); fill(hero, 1100, 579).save(os.path.join(DEMOS, 'assets', 'clockwork-garden-film.jpg'), quality=85, optimize=True, progressive=True); frame(8.8).save(os.path.join(OUT, 'movement.jpg'), quality=86, optimize=True, progressive=True)
+if 'loop' in which: run('-ss', str(START['pool'] + 1.2), '-t', '4', '-i', SRC, '-an', '-vf', 'scale=640:-2', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '27', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', os.path.join(MOTION, 'clockwork-garden.mp4'))
 for d, _, fs in os.walk(OUT):
     for f in fs: n = os.path.getsize(os.path.join(d, f)); print(f'{f:16} {n / 1e6:6.2f} MB', 'TOO BIG' if n > LIMIT else '')

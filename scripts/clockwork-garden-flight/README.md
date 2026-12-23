@@ -1,10 +1,10 @@
 # The Clockwork Garden: free flight
 
 The glasshouse of the path-traced film (`scripts/clockwork-garden-photoreal`), to fly through in a browser. Its own WebGL 2 renderer, no libraries.
-The older three.js garden (`demos/clockwork-garden`) is separate and unchanged.
+It is shown over the garden's one page, `demos/clockwork-garden/index.html` (written by hand), which also has the film. The first, three.js garden was taken off the site on 2026-12-23; its source is in `scripts/clockwork-garden`.
 
 - `index.html`, `src/` – the page as served in development (`/scripts/clockwork-garden-flight/`). `flight.js` flies and lands, `scene.js` and `engine.js` draw, `sound.js` makes the sound, `touch.js` the thumbs, `plants.js` makes the leaves solid and springy, `life.js` the butterflies and the other bees. The second half loads while the first is flying: `places.js` brings it in and keeps the hidden places, the hive and the workbench bees; `wild.js` is the rest of the wildlife; `solid.js` is what the bee cannot fly through.
-- `blender/` – turns the film's scene into data. `tools/` – packs it, tests it, builds the published copy.
+- `blender/` – turns the film's scene into data. `tools/` – packs it, tests it, builds the published copy; `page.mjs` tests the one page around it.
 - `public/` – what the page downloads (about 27 MB before the flight starts, then 18 MB more in the background). `work/` – large intermediate files, not kept in Git.
 
 Address options: `?q=high|medium|low` (touch screens start at low), `?stats`, `?scale=.8`, `?debug`, `?notimer`, `?first` (without the second half).
@@ -36,4 +36,4 @@ With the repository served at `localhost:3000`, and a browser and an empty profi
 
 ## Publishing
 
-`node tools/build.mjs` writes `demos/clockwork-garden-flight/`, with the scripts and data in a folder named after their contents (`r` and eight figures): browsers keep files for hours, and a new page must never meet old data. `scripts/` itself is not published.
+`node tools/build.mjs` writes `demos/clockwork-garden/flight/`, with the scripts and data in a folder named after their contents (`r` and eight figures): browsers keep files for hours, and a new page must never meet old data. `scripts/` itself is not published.

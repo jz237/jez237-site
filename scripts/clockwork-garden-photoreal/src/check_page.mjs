@@ -1,7 +1,7 @@
 // Plays the film's page in a headless browser: the sharp copy, seeking, the end, and the plain file when the sharp copy fails.
 //   node check_page.mjs <browser.exe> <profile dir> [page address] [plain | end | missing | drop | dead | hop | slow]
 import { spawn } from 'node:child_process';
-const [exe, prof, url = 'http://localhost:3000/demos/clockwork-garden-film/'] = process.argv.slice(2), port = 9400 + Math.floor(Math.random() * 2000), W = (ms) => new Promise((r) => setTimeout(r, ms));
+const [exe, prof, url = 'http://localhost:3000/demos/clockwork-garden/'] = process.argv.slice(2), port = 9400 + Math.floor(Math.random() * 2000), W = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--disable-extensions', '--mute-audio', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
 try {
   let t; for (let i = 0; i < 50 && !t; i++) { await W(200); try { t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === 'page'); } catch { /* not up yet */ } }

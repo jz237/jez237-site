@@ -32,32 +32,35 @@
   },
   {
     "id": "049",
-    "title": "The Clockwork Garden: Free Flight",
-    "category": "WebGL · Free flight",
-    "description": "Fly a mechanical bee through the photorealistic glasshouse from the film. Leaves sway, bend and push back when you fly into them. Gather pollen from 167 flowers, fill the brass hive, and look for thirteen hidden places by the lily pool, the grotto, the workbench and the wild end.",
-    "url": "clockwork-garden-flight/",
-    "image": "assets/clockwork-garden-flight.jpg",
-    "imageAlt": "Frame from the running piece: a brass and blue mechanical bee over a lily pool in a sunlit Victorian glasshouse, with a blue butterfly resting on a lily pad and goldfish below",
+    "title": "The Clockwork Garden",
+    "category": "WebGL · Free flight & film",
+    "description": "A mechanical bee lives in a forgotten Victorian glasshouse. Fly it yourself through the photorealistic garden: gather pollen from 167 flowers, fill the brass hive and look for thirteen hidden places. Or watch the 102-second film, in which it wakes on a flower and flies the length of the house.",
+    "url": "clockwork-garden/",
+    "image": "assets/clockwork-garden-film.jpg",
+    "imageAlt": "Frame from the film: a brass and blued-steel mechanical bee with golden bristles feeding on a pink flower, a watch movement under crystal in its back",
     "source": "https://github.com/jz237/jez237-site/tree/main/scripts/clockwork-garden-flight",
     "features": [
-      "The film's whole glasshouse, with 13 hidden places",
+      "Fly the bee through the whole glasshouse",
       "Leaves that sway, bend and block the way",
-      "167 flowers to gather pollen from",
-      "Eight kinds of butterfly and moth, dragonflies, fish, a frog and a robin"
+      "13 hidden places and 167 flowers",
+      "102-second film, path traced in Blender"
     ],
     "facts": [
       "No video models",
       "Its own WebGL 2 renderer",
       "Scanned plants from Poly Haven"
     ],
-    "note": "27 MB to start, 18 MB more in flight · Best on a desktop GPU · Touch supported · Sound stays off until you turn it on",
+    "note": "Flight: 27 MB to start, 18 MB more in the air · Best on a desktop GPU · Touch supported · Film has sound, no speech",
     "topics": [
       "engineering",
+      "films",
       "nature"
     ],
-    "summary": "Fly a mechanical bee through a photorealistic glasshouse and find what is hidden in it.",
-    "alternateUrl": "clockwork-garden-film/",
-    "alternateLabel": "Watch the film"
+    "controls": [
+      "touch",
+      "keyboard"
+    ],
+    "summary": "Fly a mechanical bee through a photorealistic glasshouse, or watch its 102-second film."
   },
   {
     "id": "047",
@@ -94,36 +97,6 @@
       "keyboard",
       "gamepad"
     ]
-  },
-  {
-    "id": "046",
-    "title": "The Clockwork Garden: The Film",
-    "category": "Blender · Short film",
-    "description": "A photorealistic short film of a mechanical bee in a forgotten Victorian glasshouse. The watch movement in its back starts, it cleans an antenna, flies the length of the house over the lily pool and past the waterfall, and brings its pollen home to a brass hive.",
-    "url": "clockwork-garden-film/",
-    "image": "assets/clockwork-garden-film.jpg",
-    "imageAlt": "Frame from the film: a brass and blued-steel mechanical bee with golden bristles feeding on a pink flower, a watch movement under crystal in its back",
-    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/clockwork-garden-photoreal",
-    "features": [
-      "102-second film in 21 shots",
-      "Every frame path traced in Blender",
-      "Bee, flowers, wildlife and glasshouse modeled in code",
-      "Synthesized sound and music box"
-    ],
-    "facts": [
-      "No video models",
-      "1080p · 24 fps",
-      "Scanned plants from Poly Haven"
-    ],
-    "note": "Plays in any modern browser · Has sound, no speech",
-    "topics": [
-      "engineering",
-      "films",
-      "nature"
-    ],
-    "summary": "Watch a mechanical bee wake, fly and feed in a photorealistic 102-second film.",
-    "alternateUrl": "clockwork-garden-flight/",
-    "alternateLabel": "Fly through this glasshouse"
   },
   {
     "id": "045",
@@ -961,35 +934,6 @@
       "keyboard"
     ],
     "summary": "Watch waves break below a Queensland headland as clouds drift past and the wind moves through the vegetation."
-  },
-  {
-    "id": "014",
-    "title": "The Clockwork Garden",
-    "category": "3D · Explorable film",
-    "description": "A forgotten Victorian glasshouse of brass and porcelain, and APX-9, the mechanical bee that tends it. Watch the 58-second film of the garden waking, fly as APX-9 to pollinate blooms, wind the escapement and grow the garden, or follow the bee as it goes about its day.",
-    "url": "clockwork-garden/",
-    "image": "assets/clockwork-garden.jpg",
-    "imageAlt": "Actual Clockwork Garden frame: the yellow-and-black APX-9 mechanical bee with gold-veined glass wings beside an open porcelain flower with glowing brass stamens",
-    "source": "https://github.com/jz237/jez237-site/tree/main/demos/clockwork-garden",
-    "features": [
-      "58-second cinematic film",
-      "Fly as APX-9 · pollinate & grow the garden",
-      "Follow mode with orbit camera",
-      "Time of day, photo mode & procedural sound"
-    ],
-    "facts": [
-      "No video models",
-      "Three.js · WebGL 2",
-      "Keyboard, touch & gamepad"
-    ],
-    "note": "WebGL 2 · Best on a desktop GPU · Touch supported · Sound stays off until you turn it on · Preview captured from the running piece",
-    "topics": [
-      "engineering",
-      "films"
-    ],
-    "summary": "Fly a mechanical bee through a Victorian glasshouse. Pollinate porcelain blooms or watch the garden wake up in a 58-second film.",
-    "alternateUrl": "clockwork-garden-flight/",
-    "alternateLabel": "Fly the photorealistic glasshouse"
   },
   {
     "id": "015",
