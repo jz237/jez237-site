@@ -2,6 +2,21 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-23",
+      "historicDate": "1986-05-12",
+      "displayDate": "Week of May 12–18, 1986",
+      "edition": "Issue 198 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Arctic armor, homemade graphics and a quarrel on the dial-up lines.",
+      "leadHeadline": "Electronic Arts puts an Arctic tank on the Amiga shelf",
+      "storyHeadlines": [
+        "Print Shop add-on lets home publishers remix their artwork",
+        "Amiga and Atari ST arguments clog the boards"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-05-12.jpg",
+      "thumb": "media/thumbs/1986-05-12.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-22",
       "historicDate": "1986-05-05",
       "displayDate": "Week of May 5–11, 1986",

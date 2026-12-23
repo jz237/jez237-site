@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 22 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of May 12–18, 1986 — Electronic Arts puts an Arctic tank on the Amiga shelf</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-05-12</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-05-12</guid>
+      <pubDate>Wed, 23 Dec 2026 12:00:00 GMT</pubDate>
+      <description>A May advertising spread gives Arcticfox top billing alongside tools for drawing and household finance. Electronic Arts is selling the Amiga as a machine that can take you from a drawing table to a tank cockpit. In the company’s May COMPUTE! spread, Arcticfox promises a “completely three-dimensional Arctic battlefield,” a pitch that asks readers to imagine looking out across the terrain instead of down on a game board. Also this week: Print Shop add-on lets home publishers remix their artwork · Amiga and Atari ST arguments clog the boards.</description>
+    </item>
     <item>
       <title>Week of May 5–11, 1986 — Arcticfox puts Amiga sound and graphics to work</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-05-05</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-30</guid>
       <pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
       <description>Scorpia’s January–February Computer Gaming World review finds a different purpose for the computer adventure. A familiar fantasy journey has acquired an unfamiliar destination. Ultima IV asks the player to seek Avatarhood, not simply hunt down one great enemy. Scorpia’s review in the January–February Computer Gaming World provides our period look at this ambitious change in role-playing; its cover date does not establish a release during this holiday week. Also this week: The home computer joins the MIDI band · Online conferences acquire talking faces · A small newsroom fits on a home-computer disk.</description>
-    </item>
-    <item>
-      <title>Week of December 23-29, 1985 — Mudpies gives the Atari 520ST an early arcade test</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-12-23</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-23</guid>
-      <pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
-      <description>MichTron’s circus game puts a new color computer through its paces in December’s COMPUTE! review. The Atari 520ST has a circus on its screen. Mudpies, MichTron’s $29.95 arcade-style game, sends Arnold through rooms full of clowns with a supply of flying pies. Gregg Keizer’s December COMPUTE! review offers an early look at what the new machine can do for players; this is a holiday software appraisal, not a newly established release this week. Also this week: Wishbringer makes text adventuring less forbidding · A $999 NEC portable puts four applications in ROM · PC Pursuit takes the sting out of long-distance BBS calls.</description>
     </item>
   </channel>
 </rss>

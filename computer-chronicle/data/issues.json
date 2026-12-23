@@ -4,6 +4,330 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "currentDate": "2026-12-23",
+      "historicDate": "1986-05-12",
+      "displayDate": "Week of May 12–18, 1986",
+      "edition": "Issue 198 - Weekly 1986 Computer & Culture Chronicle",
+      "visualProfile": {
+        "tone": "Warm ivory newsprint with brick-red and deep blue ink",
+        "motifs": [
+          "Arcticfox tank shown through a period CRT",
+          "Amiga floppy disks",
+          "1986 mail-order catalog typography"
+        ],
+        "layout": "Wide gaming lead with narrow boxed sidebars"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Dominant halftone of an Arcticfox tank crossing a white plain under the masthead",
+        "secondaryRail": "Two features and tight music, movie and game listings; small world bulletin"
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "royal blue",
+        "texture": "paper grain and slight ink bleed"
+      },
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 198 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of May 12–18, 1986",
+        "price": "75 cents"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-05-12.jpg",
+        "alt": "Newspaper-style Computer Chronicle front page for Week of May 12–18, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "On the Amiga shelf this month, a tank game shares space with a paint program and a household finance package.",
+      "morningLine": "Arctic armor, homemade graphics and a quarrel on the dial-up lines.",
+      "lead": {
+        "headline": "Electronic Arts puts an Arctic tank on the Amiga shelf",
+        "dek": "A May advertising spread gives Arcticfox top billing alongside tools for drawing and household finance.",
+        "body": [
+          "Electronic Arts is selling the Amiga as a machine that can take you from a drawing table to a tank cockpit. In the company’s May COMPUTE! spread, Arcticfox promises a “completely three-dimensional Arctic battlefield,” a pitch that asks readers to imagine looking out across the terrain instead of down on a game board.",
+          "The advertiser’s inventory is short and sharp: heavy cannon, missiles and mines. A single screenshot may sell the look of the snow, but the copy sells the decisions. Different weapons are part of the attraction, not merely decoration for the computer’s graphics.",
+          "The other programs in the spread put those graphics to work in a different way. DeluxePaint advertises zoom, palette mixing and color cycling. Financial Cookbook makes the case that the same machine belongs on a desk where the household keeps its accounts. The three pitches share a page, but they address quite different reasons for buying a computer."
+        ],
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "stories": [
+        {
+          "headline": "Print Shop add-on lets home publishers remix their artwork",
+          "dek": "A new kit for outfitting cards and banners with your own art.",
+          "body": [
+            "Graphics Expander Volume 1 gives Print Shop users more than 300 graphics to work with, according to its May advertisement. A stock picture need not stay stock: the tools let you flip or magnify it, or draw over it with pens, fills and automatic shapes.",
+            "The advertisement also offers a way to bring in part of a standard high-resolution picture, including artwork made with a Koala Pad or a digitizer. A home publisher can start with the library, borrow a piece of an existing drawing and finish a sign or card without starting from an empty screen."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "headline": "Amiga and Atari ST arguments clog the boards",
+          "dek": "The quarrel over what to buy follows owners onto dial-up services.",
+          "body": [
+            "Arlan R. Levitan reports in his May telecomputing column that arguments over the Amiga and Atari ST are spilling onto public bulletin boards and commercial information services. For callers who remember the Atari 800 versus Commodore 64 quarrels, the brand names have changed more than the conduct.",
+            "The teams are not as neatly divided as their partisans might like. Levitan points out that Jay Miner worked on custom graphics hardware for Atari’s earlier machines as well as on the Amiga, while Jack Tramiel and his sons are behind the ST. His advice for callers is simpler: remember who runs the board before turning a discussion into a fight."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Amiga",
+          "summary": "Electronic Arts’ May ad cites a palette gamut of 4,096 colors; not a new hardware release.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "title": "US Robotics 2400",
+          "summary": "Listed in a May COMPUTE! mail-order advertisement.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "DeluxePaint",
+          "detail": "Electronic Arts advertises color cycling, zoom, custom palette mixing and 640 × 400 high-resolution operation; palette gamut is not a simultaneous on-screen color count.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "name": "Graphics Expander Volume 1",
+          "detail": "May ad for an add-on compatible with The Print Shop and its Graphics Library.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "name": "Financial Cookbook",
+          "detail": "Household finance software in the May Electronic Arts Amiga spread.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — May desk selections, not sales ranks",
+          "items": [
+            "Arcticfox",
+            "Autoduel",
+            "Alter Ego",
+            "MicroLeague Baseball",
+            "Nam"
+          ],
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "label": "Top 5 Movies — May 16–18 domestic box office",
+          "items": [
+            "Top Gun",
+            "Short Circuit",
+            "Sweet Liberty",
+            "Jo Jo Dancer, Your Life is Calling",
+            "Fire with Fire"
+          ],
+          "sourceRefs": [
+            2
+          ]
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "US Robotics 2400",
+          "price": "$469.00",
+          "note": "May COMPUTE! mail-order advertisement, not MSRP",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Flight Simulator II",
+          "price": "$34.95",
+          "note": "May COMPUTE! mail-order listing, not MSRP",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Home publishing on the software charts",
+          "summary": "May COMPUTE! reprints Billboard’s March 8 home-management data, with Print Shop first and The Newsroom second. These are not May sales ranks.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Like A Rock",
+          "artist": "Bob Seger",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-17",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-17/"
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 2,
+          "title": "Your Wildest Dreams",
+          "artist": "The Moody Blues",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-17",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-17/"
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 3,
+          "title": "One Hit To The Body",
+          "artist": "The Rolling Stones",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-17",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-17/"
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 4,
+          "title": "Be Good To Yourself",
+          "artist": "Journey",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-17",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-17/"
+          ],
+          "confidence": "exact-date"
+        },
+        {
+          "rank": 5,
+          "title": "Like No Other Night",
+          "artist": "Thirty Eight Special",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-05-17",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-17/"
+          ],
+          "confidence": "exact-date"
+        }
+      ],
+      "periodAd": {
+        "headline": "Three reasons to boot up an Amiga",
+        "summary": "Electronic Arts advertises Arcticfox, DeluxePaint and Financial Cookbook in May COMPUTE!.",
+        "tagline": "From the battlefield to the drawing table",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "market": {
+        "headline": "Games and drawing tools share the Amiga pitch",
+        "summary": "The May Electronic Arts spread markets the same machine for tank combat, artwork and household finance. The spread records an advertising pitch, not sales figures.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "worldAnchor": {
+        "headline": "Gorbachev addresses Soviet viewers on Chernobyl",
+        "summary": "On May 14, Mikhail Gorbachev addressed Soviet television viewers on the Chernobyl nuclear accident. UPI carried the official Tass English translation.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          4
+        ]
+      },
+      "bbsNote": {
+        "headline": "Dial-up manners, from game spoilers to platform wars",
+        "summary": "Levitan’s May column frames a BBS as the sysop’s electronic house and asks callers not to monopolize access or derail conversation.",
+        "posts": [
+          {
+            "topic": "Adventure spoilers",
+            "platform": "Public BBSs (column paraphrase)",
+            "text": "Posting solutions publicly spoils the game for others; ask privately instead."
+          },
+          {
+            "topic": "Platform wars",
+            "platform": "Public BBSs and commercial services (column paraphrase)",
+            "text": "Amiga and Atari ST shouting matches are crowding discussions."
+          }
+        ]
+      },
+      "curiosity": {
+        "headline": "A columnist’s unlikely source of BBS aliases",
+        "summary": "Levitan jokingly favors the names of former Liechtenstein postal ministers when a board allows aliases.",
+        "detail": "The joke follows his advice to use a real name when the sysop asks for one; the column does not identify any actual caller using such an alias.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "Computing coverage comes from the May issue of COMPUTE!, not a release calendar.",
+          "Game shelf selections are not sales ranks.",
+          "Prices are May mail-order listings, not MSRP.",
+          "The March 8 home-management sales chart is identified as a reprint."
+        ]
+      },
+      "sources": [
+        {
+          "title": "COMPUTE! issue 72, May 1986",
+          "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20(Clean)/Compute_Issue_072_1986_May.pdf",
+          "date": "1986-05"
+        },
+        {
+          "title": "Billboard rock airplay chart",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-17/",
+          "date": "1986-05-17"
+        },
+        {
+          "title": "Box Office History: May 16–18 weekend",
+          "url": "https://boxofficehistory.com/weekend/1986-20",
+          "date": "1986-05-16"
+        },
+        {
+          "title": "Los Angeles Times: Top Gun tops at box office",
+          "url": "https://www.latimes.com/archives/la-xpm-1986-05-20-ca-6785-story.html",
+          "date": "1986-05-20"
+        },
+        {
+          "title": "UPI: Gorbachev’s speech text",
+          "url": "https://www.upi.com/Archives/1986/05/14/Gorbachevs-speech-text/3819516427200/",
+          "date": "1986-05-14"
+        },
+        {
+          "title": "Computer Gaming World no. 28",
+          "url": "https://www.cgwmuseum.org/galleries/issues/cgw_28.pdf",
+          "date": "1986-05"
+        }
+      ]
+    },
+    {
       "currentDate": "2026-12-22",
       "historicDate": "1986-05-05",
       "displayDate": "Week of May 5–11, 1986",
