@@ -1,11 +1,235 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-18",
+  "updated": "2026-12-23",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-18",
+  "coverageEnd": "2026-12-23",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "An ensemble of four Faster R-CNN image detectors with ResNet-50 and Swin-T backbones ranked candidates.",
+      "sources": [
+        "https://arxiv.org/abs/2612.28964",
+        "https://doi.org/10.5281/zenodo.25328976"
+      ],
+      "status": "December 17 preprint; the authors confirmed both objects with telescope measurements. Not yet peer-reviewed.",
+      "takeaway": "An AI trained on Hubble images of the Andromeda galaxy picked out two bright clouds in another galaxy, Triangulum, that earlier surveys had missed. Both are planetary nebulae: glowing shells of gas shed by dying stars. Astronomers adapted the search for Triangulum and confirmed what the clouds were by measuring their light with two ground-based telescopes. It shows that a detector trained on one galaxy can help search another without collecting new training examples there.",
+      "title": "AI helps spot two bright clouds left by dying stars",
+      "id": "d-1585315357797781547-ai-finds-two-nebulae-in-triangulum",
+      "coveredOn": "2026-12-23",
+      "context": "🔬 **AI Discovery Watch · December 23, 2026**\n\n**AI helps spot two bright clouds left by dying stars**\nAn AI trained on Hubble images of the Andromeda galaxy picked out two bright clouds in another galaxy, Triangulum, that earlier surveys had missed. Both are planetary nebulae: glowing shells of gas shed by dying stars. Astronomers adapted the search for Triangulum and confirmed what the clouds were by measuring their light with two ground-based telescopes. It shows that a detector trained on one galaxy can help search another without collecting new training examples there.\n\n**AI used:** An ensemble of four Faster R-CNN image detectors with ResNet-50 and Swin-T backbones ranked candidates.\n**Evidence:** December 17 preprint; the authors confirmed both objects with telescope measurements. Not yet peer-reviewed.\nOriginal source: <https://arxiv.org/abs/2612.28964>\nSupporting source: <https://doi.org/10.5281/zenodo.25328976>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "demo",
+      "modelNote": "GPT-6.3-Astra wrote and refined the placement and wiring software.",
+      "sources": [
+        "https://arxiv.org/abs/2612.35488"
+      ],
+      "status": "December 21 preprint; author-run computer benchmarks, not independently confirmed.",
+      "takeaway": "An AI wrote software that decides where parts go on a chip and how to connect them. The researchers provided the chip designs and the checks used to score the layouts; the AI wrote and revised the layout code. On seven processor designs tested at two manufacturing scales, the authors reported better scores for speed, power use and space than their comparison tools. The layouts passed computer checks in those tests, but that does not tell us how manufactured chips would perform.",
+      "title": "AI writes chip-layout software that beats benchmarks",
+      "id": "d-1585315766964584622-ai-writes-chip-layout-tools",
+      "coveredOn": "2026-12-23",
+      "context": "🔬 **AI Discovery Watch · December 23, 2026**\n\n**AI writes chip-layout software that beats benchmarks**\nAn AI wrote software that decides where parts go on a chip and how to connect them. The researchers provided the chip designs and the checks used to score the layouts; the AI wrote and revised the layout code. On seven processor designs tested at two manufacturing scales, the authors reported better scores for speed, power use and space than their comparison tools. The layouts passed computer checks in those tests, but that does not tell us how manufactured chips would perform.\n\n**AI used:** GPT-6.3-Astra wrote and refined the placement and wiring software.\n**Evidence:** December 21 preprint; author-run computer benchmarks, not independently confirmed.\nOriginal source: <https://arxiv.org/abs/2612.35488>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "followup",
+      "modelNote": "Anthropic’s Claude ran the original image search; the report does not name the version.",
+      "sources": [
+        "https://skydex.org/tess-decam-dtn0002",
+        "https://github.com/macrogrants/skydex/blob/main/findings/followups/tess-decam-dtn0002/dtn0002-sdss-2002-ps1-2011-2014-precovery.md"
+      ],
+      "status": "December 18 follow-up to the December 11 discovery report. A separate group found supporting observations; the reports are not peer-reviewed.",
+      "takeaway": "Claude picked out a faint moving point in archived space-telescope images while working with Danielius Stasiulis, who reported the candidate and its measured positions. A separate group found the same object and then looked for it in older images where its orbit said it should be. That stretched the record from six years to 23, giving researchers a better idea of its path. It is still a candidate without an official designation.",
+      "title": "Older telescope images strengthen an AI-found object candidate",
+      "id": "d-1585316077351731273-older-images-strengthen-claude-object-candidate",
+      "coveredOn": "2026-12-23",
+      "context": "🔬 **AI Discovery Watch · December 23, 2026**\n\n**Older telescope images strengthen an AI-found object candidate**\nClaude picked out a faint moving point in archived space-telescope images while working with Danielius Stasiulis, who reported the candidate and its measured positions. A separate group found the same object and then looked for it in older images where its orbit said it should be. That stretched the record from six years to 23, giving researchers a better idea of its path. It is still a candidate without an official designation.\n\n**AI used:** Anthropic’s Claude ran the original image search; the report does not name the version.\n**Evidence:** December 18 follow-up to the December 11 discovery report. A separate group found supporting observations; the reports are not peer-reviewed.\nOriginal source: <https://skydex.org/tess-decam-dtn0002>\nSupporting source: <https://github.com/macrogrants/skydex/blob/main/findings/followups/tess-decam-dtn0002/dtn0002-sdss-2002-ps1-2011-2014-precovery.md>"
+    },
+    {
+      "category": "Medicine & biology",
+      "evidenceKind": "early",
+      "modelNote": "DiSCoTME, a deep-learning model that combines tissue images, gene activity and location.",
+      "sources": [
+        "https://doi.org/10.1158/0008-5472.CAN-26-2170",
+        "https://pubmed.ncbi.nlm.nih.gov/43130434/"
+      ],
+      "status": "Peer-reviewed Cancer Research study published December 3. Evidence comes from tissue samples, not a clinical trial.",
+      "takeaway": "Researchers built an AI that reads microscope images alongside measurements of which genes are active in the same tissue. Across 50 tissue slices from five cancer types, it picked out patterns that analyses of either source alone missed. In one sample of bowel cancer that had spread to the liver, it distinguished different signs of immune activity at the tumor’s edge and in areas of dead tissue. That gives researchers a more detailed map to study, but it does not show that the tool improves diagnosis or treatment.",
+      "title": "AI finds patterns missed when tumor data is examined separately",
+      "id": "d-1585316331547398257-ai-maps-hidden-patterns-in-tumor-tissue",
+      "coveredOn": "2026-12-23",
+      "context": "🔬 **AI Discovery Watch · December 23, 2026**\n\n**AI finds patterns missed when tumor data is examined separately**\nResearchers built an AI that reads microscope images alongside measurements of which genes are active in the same tissue. Across 50 tissue slices from five cancer types, it picked out patterns that analyses of either source alone missed. In one sample of bowel cancer that had spread to the liver, it distinguished different signs of immune activity at the tumor’s edge and in areas of dead tissue. That gives researchers a more detailed map to study, but it does not show that the tool improves diagnosis or treatment.\n\n**AI used:** DiSCoTME, a deep-learning model that combines tissue images, gene activity and location.\n**Evidence:** Peer-reviewed Cancer Research study published December 3. Evidence comes from tissue samples, not a clinical trial.\nOriginal source: <https://doi.org/10.1158/0008-5472.CAN-26-2170>\nSupporting source: <https://pubmed.ncbi.nlm.nih.gov/43130434/>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "GLM-5.2 with reasoning ran the live test through Sandia’s Atlas system. Other models were compared only in simulation.",
+      "sources": [
+        "https://arxiv.org/abs/2612.35516",
+        "https://arxiv.org/html/2612.35516#S3.SS4"
+      ],
+      "status": "Lab demonstration on one instrument — early preprint, not independently replicated",
+      "takeaway": "In a December 21 preprint, a Sandia team asked an AI agent whether aluminum piles up around a tiny dent and skews the hardness reading. A person approved the plan, then the agent ran the test, imaged the raised rim, and wrote code to adjust the reading. It also flagged that the metal still appeared less stiff than expected. The lab demo shows how an agent can follow up on a suspect measurement, but it didn’t resolve the discrepancy or discover a new property of aluminum.",
+      "title": "An AI lab agent checked what threw off a hardness test",
+      "id": "d-1584952952878137446-ai-checks-hardness-test-measurement-error",
+      "coveredOn": "2026-12-22",
+      "context": "🔬 **AI Discovery Watch · December 22, 2026**\n\n**An AI lab agent checked what threw off a hardness test**\nIn a December 21 preprint, a Sandia team asked an AI agent whether aluminum piles up around a tiny dent and skews the hardness reading. A person approved the plan, then the agent ran the test, imaged the raised rim, and wrote code to adjust the reading. It also flagged that the metal still appeared less stiff than expected. The lab demo shows how an agent can follow up on a suspect measurement, but it didn’t resolve the discrepancy or discover a new property of aluminum.\n\n**AI used:** GLM-5.2 with reasoning ran the live test through Sandia’s Atlas system. Other models were compared only in simulation.\n**Evidence:** Lab demonstration on one instrument — early preprint, not independently replicated\nOriginal source: <https://arxiv.org/abs/2612.35516>\nSupporting source: <https://arxiv.org/html/2612.35516#S3.SS4>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "Four custom-trained DenseNet-121 image models ranked the galaxies; the astronomers graded the candidates.",
+      "sources": [
+        "https://arxiv.org/abs/2612.33956",
+        "https://doi.org/10.5281/zenodo.25469161"
+      ],
+      "status": "Early preprint — candidate catalog, not confirmed lenses",
+      "takeaway": "A December 21 preprint reports 728 possible cosmic lenses in early images from the Roman Space Telescope. AI ranked about 920,000 galaxies across seven fields, and two astronomers inspected the top images and picked 621 candidates; they found another 107 while preparing the training data. In all, 362 candidates sit in a strip of sky the Euclid wide survey skips. Real lenses can magnify distant galaxies, but these candidates still need follow-up to sort real lenses from look-alikes.",
+      "title": "AI helped find possible cosmic magnifiers in Roman’s first public images",
+      "id": "d-1584953354575028225-roman-ai-cosmic-magnifying-glass-candidates",
+      "coveredOn": "2026-12-22",
+      "context": "🔬 **AI Discovery Watch · December 22, 2026**\n\n**AI helped find possible cosmic magnifiers in Roman’s first public images**\nA December 21 preprint reports 728 possible cosmic lenses in early images from the Roman Space Telescope. AI ranked about 920,000 galaxies across seven fields, and two astronomers inspected the top images and picked 621 candidates; they found another 107 while preparing the training data. In all, 362 candidates sit in a strip of sky the Euclid wide survey skips. Real lenses can magnify distant galaxies, but these candidates still need follow-up to sort real lenses from look-alikes.\n\n**AI used:** Four custom-trained DenseNet-121 image models ranked the galaxies; the astronomers graded the candidates.\n**Evidence:** Early preprint — candidate catalog, not confirmed lenses\nOriginal source: <https://arxiv.org/abs/2612.33956>\nSupporting source: <https://doi.org/10.5281/zenodo.25469161>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "AlphaEvolve used Gemini (version not specified). A smaller OpenEvolve run used gpt-oss-20b.",
+      "sources": [
+        "https://arxiv.org/abs/2612.20719",
+        "https://arxiv.org/html/2612.20719v1#S4"
+      ],
+      "status": "Early preprint — author-checked constructions, not proofs of the minimum",
+      "takeaway": "Draw dots on a page and connect every pair with a straight line: how few crossings can you get? A December 13 preprint reports better layouts for 55 of 72 open cases with up to 100 dots. AI found 54 of those improvements directly, and the researchers found one more by trimming an AI-generated layout. The authors checked the crossing counts with a separate program. The drawings show that fewer crossings are possible, not that nobody can do better.",
+      "title": "AI found better ways to draw tangled networks",
+      "id": "d-1584953743059984508-ai-layouts-reduce-straight-line-crossings",
+      "coveredOn": "2026-12-22",
+      "context": "🔬 **AI Discovery Watch · December 22, 2026**\n\n**AI found better ways to draw tangled networks**\nDraw dots on a page and connect every pair with a straight line: how few crossings can you get? A December 13 preprint reports better layouts for 55 of 72 open cases with up to 100 dots. AI found 54 of those improvements directly, and the researchers found one more by trimming an AI-generated layout. The authors checked the crossing counts with a separate program. The drawings show that fewer crossings are possible, not that nobody can do better.\n\n**AI used:** AlphaEvolve used Gemini (version not specified). A smaller OpenEvolve run used gpt-oss-20b.\n**Evidence:** Early preprint — author-checked constructions, not proofs of the minimum\nOriginal source: <https://arxiv.org/abs/2612.20719>\nSupporting source: <https://arxiv.org/html/2612.20719v1#S4>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "OpenAI Codex and Anthropic Claude Code agents helped run the study; the paper does not specify underlying model versions.",
+      "sources": [
+        "https://arxiv.org/abs/2612.11592"
+      ],
+      "status": "Early result — tested in simulations by the authors",
+      "takeaway": "In a December 7 preprint, AI agents improved a shortcut that treats each water molecule like a single bead. They changed how each bead responds to its neighbors, so simulated water squeezed under pressure much more like real water. Researchers chose the direction of the project, approved runs, and caught errors. The authors’ tests also predicted the density of ice more accurately, but the model still melted ice about 20°C too warm. It improves a useful shortcut without fixing all of its trade-offs.",
+      "title": "AI agents made a simple water simulation more realistic",
+      "id": "d-1584590717878280394-ai-agents-refine-water-simulation",
+      "coveredOn": "2026-12-21",
+      "context": "🔬 **AI Discovery Watch · December 21, 2026**\n\n**AI agents made a simple water simulation more realistic**\nIn a December 7 preprint, AI agents improved a shortcut that treats each water molecule like a single bead. They changed how each bead responds to its neighbors, so simulated water squeezed under pressure much more like real water. Researchers chose the direction of the project, approved runs, and caught errors. The authors’ tests also predicted the density of ice more accurately, but the model still melted ice about 20°C too warm. It improves a useful shortcut without fixing all of its trade-offs.\n\n**AI used:** OpenAI Codex and Anthropic Claude Code agents helped run the study; the paper does not specify underlying model versions.\n**Evidence:** Early result — tested in simulations by the authors\nOriginal source: <https://arxiv.org/abs/2612.11592>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Qwen2.5-72B-Instruct planned and coordinated; Qwen2.5-VL-72B-Instruct interpreted images. Claude helped edit the paper only.",
+      "sources": [
+        "https://arxiv.org/abs/2612.11787"
+      ],
+      "status": "Lab demonstration — reported by the research team",
+      "takeaway": "A preprint first submitted November 22 shows AI agents running an instrument that presses a tiny tip into a material to measure hardness and stiffness. A person approved the goal, safety limits and first round; fixed software rules controlled when the machine could act. In one run on a thin metal film, the AI chose test spots and finished nine more rounds without asking for approval each time. The team showed that an existing lab instrument could run an adaptive experiment, not that it had discovered a better material.",
+      "title": "AI agents ran hardness tests on a commercial lab instrument",
+      "id": "d-1584591106367033364-ai-agents-run-material-hardness-tests",
+      "coveredOn": "2026-12-21",
+      "context": "🔬 **AI Discovery Watch · December 21, 2026**\n\n**AI agents ran hardness tests on a commercial lab instrument**\nA preprint first submitted November 22 shows AI agents running an instrument that presses a tiny tip into a material to measure hardness and stiffness. A person approved the goal, safety limits and first round; fixed software rules controlled when the machine could act. In one run on a thin metal film, the AI chose test spots and finished nine more rounds without asking for approval each time. The team showed that an existing lab instrument could run an adaptive experiment, not that it had discovered a better material.\n\n**AI used:** Qwen2.5-72B-Instruct planned and coordinated; Qwen2.5-VL-72B-Instruct interpreted images. Claude helped edit the paper only.\n**Evidence:** Lab demonstration — reported by the research team\nOriginal source: <https://arxiv.org/abs/2612.11787>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "The team trained custom image and catalog-ranking models for Euclid; no general-purpose chatbot was involved in the reported search.",
+      "sources": [
+        "https://arxiv.org/abs/2612.10219",
+        "https://cosviewer.com/datasets/euclid-dr1"
+      ],
+      "status": "Early result — candidate catalog, not confirmed lenses",
+      "takeaway": "A December 7 preprint reports 4,432 places where a galaxy may bend and magnify light from another object behind it. Custom AI models sifted more than 320 million detections from the Euclid space telescope and ranked images for people to inspect. The reviewers rated 980 candidates probable and 3,452 possible. The search went fainter than the earlier one, giving astronomers more targets for studying distant galaxies. Follow-up observations are needed to tell real lenses from look-alikes.",
+      "title": "AI helped spot thousands of possible cosmic magnifying glasses",
+      "id": "d-1584591325347586119-euclid-ai-faint-gravitational-lens-candidates",
+      "coveredOn": "2026-12-21",
+      "context": "🔬 **AI Discovery Watch · December 21, 2026**\n\n**AI helped spot thousands of possible cosmic magnifying glasses**\nA December 7 preprint reports 4,432 places where a galaxy may bend and magnify light from another object behind it. Custom AI models sifted more than 320 million detections from the Euclid space telescope and ranked images for people to inspect. The reviewers rated 980 candidates probable and 3,452 possible. The search went fainter than the earlier one, giving astronomers more targets for studying distant galaxies. Follow-up observations are needed to tell real lenses from look-alikes.\n\n**AI used:** The team trained custom image and catalog-ranking models for Euclid; no general-purpose chatbot was involved in the reported search.\n**Evidence:** Early result — candidate catalog, not confirmed lenses\nOriginal source: <https://arxiv.org/abs/2612.10219>\nSupporting source: <https://cosviewer.com/datasets/euclid-dr1>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "OpenAI Codex agents derived and checked the result; ChatGPT Pro supported exploration and framing. The paper does not specify the underlying model versions.",
+      "sources": [
+        "https://arxiv.org/abs/2612.27063",
+        "https://arxiv.org/html/2612.27063v1"
+      ],
+      "status": "Author-reported theoretical derivation with computational cross-checks in a preprint; no independent verification established.",
+      "takeaway": "In a December 16 preprint, a team of AI agents found one formula for a family of interactions among particles of light in a simplified expanding universe. It works for any even number of those particles in one specific arrangement, so each case no longer needs a separate calculation. Physicist Jiajie Mei chose the question and judged the result; the agents worked out the formula, explained why it works, and checked it against calculations done another way. This is a result about a mathematical model, not a measurement of the universe.",
+      "title": "AI agents found a shortcut for calculating how light interacts",
+      "id": "d-1584228318285267197-codex-light-interactions-expanding-universe",
+      "coveredOn": "2026-12-20",
+      "context": "🔬 **AI Discovery Watch · December 20, 2026**\n\n**AI agents found a shortcut for calculating how light interacts**\nIn a December 16 preprint, a team of AI agents found one formula for a family of interactions among particles of light in a simplified expanding universe. It works for any even number of those particles in one specific arrangement, so each case no longer needs a separate calculation. Physicist Jiajie Mei chose the question and judged the result; the agents worked out the formula, explained why it works, and checked it against calculations done another way. This is a result about a mathematical model, not a measurement of the universe.\n\n**AI used:** OpenAI Codex agents derived and checked the result; ChatGPT Pro supported exploration and framing. The paper does not specify the underlying model versions.\n**Evidence:** Author-reported theoretical derivation with computational cross-checks in a preprint; no independent verification established.\nOriginal source: <https://arxiv.org/abs/2612.27063>\nSupporting source: <https://arxiv.org/html/2612.27063v1>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Baig’s non-language systems S-2 and S-4 found the rule and reused it, respectively. An unnamed language model, labeled A-1, formalized and scaled the first search.",
+      "sources": [
+        "https://zenodo.org/records/24447195",
+        "https://zenodo.org/records/24473807",
+        "https://github.com/chrispbsmolen/ca-tools/pull/84"
+      ],
+      "status": "Two preprints; the public covering-array table’s verifier checked both constructions exhaustively. The discovery software was not released.",
+      "takeaway": "Two November 22–23 reports describe shorter test lists that still cover every required combination, like checking every mix of three settings without testing every possible setup. For one task, AI cut the best known list from 960 tests to 848, improving a mark that stood since 2002. Researcher Abdullah Baig set up and supervised the first study; his AI systems found the key rule and adapted it to a second task. A separate maintainer checked both lists, which together improve seven published bounds without proving they are the shortest possible.",
+      "title": "AI found ways to check every combination with fewer tests",
+      "id": "d-1584228608266993791-baig-ai-covering-arrays-seven-bounds",
+      "coveredOn": "2026-12-20",
+      "context": "🔬 **AI Discovery Watch · December 20, 2026**\n\n**AI found ways to check every combination with fewer tests**\nTwo November 22–23 reports describe shorter test lists that still cover every required combination, like checking every mix of three settings without testing every possible setup. For one task, AI cut the best known list from 960 tests to 848, improving a mark that stood since 2002. Researcher Abdullah Baig set up and supervised the first study; his AI systems found the key rule and adapted it to a second task. A separate maintainer checked both lists, which together improve seven published bounds without proving they are the shortest possible.\n\n**AI used:** Baig’s non-language systems S-2 and S-4 found the rule and reused it, respectively. An unnamed language model, labeled A-1, formalized and scaled the first search.\n**Evidence:** Two preprints; the public covering-array table’s verifier checked both constructions exhaustively. The discovery software was not released.\nOriginal source: <https://zenodo.org/records/24447195>\nSupporting source: <https://zenodo.org/records/24473807>\nSupporting source: <https://github.com/chrispbsmolen/ca-tools/pull/84>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "demo",
+      "modelNote": "Claude Code used Claude Opus 5.5 for most development responses, with smaller Claude models also used.",
+      "sources": [
+        "https://arxiv.org/html/2612.00427"
+      ],
+      "status": "Author-reported engineering demonstration in a preprint; performance was measured on four specific platforms and has not been independently replicated.",
+      "takeaway": "In a November 30 preprint, Tobias Knopp reports that Claude Code designed and built a library for separating signals into their component frequencies, a basic step in sound and image processing. The agent measured where its code lagged and fixed many of those gaps. Knopp set the goals, chose comparisons and checked the work, and outside developers helped improve the tested version. It beat the fastest comparison library in most tests on two processors and an Apple graphics chip, but not on the NVIDIA chip. This was one team’s benchmark, not a new mathematical transform.",
+      "title": "Claude built a signal-processing library that beat established tools in many tests",
+      "id": "d-1583865913852305430-fftl-claude-agent-engineering",
+      "coveredOn": "2026-12-19",
+      "context": "🔬 **AI Discovery Watch · December 19, 2026**\n\n**Claude built a signal-processing library that beat established tools in many tests**\nIn a November 30 preprint, Tobias Knopp reports that Claude Code designed and built a library for separating signals into their component frequencies, a basic step in sound and image processing. The agent measured where its code lagged and fixed many of those gaps. Knopp set the goals, chose comparisons and checked the work, and outside developers helped improve the tested version. It beat the fastest comparison library in most tests on two processors and an Apple graphics chip, but not on the NVIDIA chip. This was one team’s benchmark, not a new mathematical transform.\n\n**AI used:** Claude Code used Claude Opus 5.5 for most development responses, with smaller Claude models also used.\n**Evidence:** Author-reported engineering demonstration in a preprint; performance was measured on four specific platforms and has not been independently replicated.\nOriginal source: <https://arxiv.org/html/2612.00427>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "early",
+      "modelNote": "Liam Price credits GPT-6.3 Astra in Codex with the proposed result and manuscript.",
+      "sources": [
+        "https://hexagonmath.org/abs/2612.03581",
+        "https://hexagonmath.org/pdf/2612.03581v1",
+        "https://arxiv.org/abs/1011.4105"
+      ],
+      "status": "Preliminary proof claim with a public manuscript. No independent verification, formal check or peer review was established.",
+      "takeaway": "Put a set of dots on paper and count how many different lengths you can measure between pairs. A December 18 manuscript claims that, as the number of dots grows, no arrangement beats a square grid by more than a constant factor. If correct, this would close a gap in a geometry problem Erdős posed in 1946. Liam Price submitted the manuscript and takes responsibility for it, but credits GPT-6.3 Astra with the result and write-up. The submission says no part is marked as understood by a human.",
+      "title": "AI claims a square grid gives the fewest distance patterns",
+      "id": "d-1583866467621798009-price-planar-distinct-distances-claim",
+      "coveredOn": "2026-12-19",
+      "context": "🔬 **AI Discovery Watch · December 19, 2026**\n\n**AI claims a square grid gives the fewest distance patterns**\nPut a set of dots on paper and count how many different lengths you can measure between pairs. A December 18 manuscript claims that, as the number of dots grows, no arrangement beats a square grid by more than a constant factor. If correct, this would close a gap in a geometry problem Erdős posed in 1946. Liam Price submitted the manuscript and takes responsibility for it, but credits GPT-6.3 Astra with the result and write-up. The submission says no part is marked as understood by a human.\n\n**AI used:** Liam Price credits GPT-6.3 Astra in Codex with the proposed result and manuscript.\n**Evidence:** Preliminary proof claim with a public manuscript. No independent verification, formal check or peer review was established.\nOriginal source: <https://hexagonmath.org/abs/2612.03581>\nSupporting source: <https://hexagonmath.org/pdf/2612.03581v1>\nSupporting source: <https://arxiv.org/abs/1011.4105>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "demo",
+      "modelNote": "COHERE used GPT-6.3 Astra to plan, act, write and review tools; Claude Haiku 5.5 recommended existing skills.",
+      "sources": [
+        "https://arxiv.org/abs/2612.27471",
+        "https://arxiv.org/html/2612.27471",
+        "https://hydrofoooil.github.io/COHERE/"
+      ],
+      "status": "Author-reported physical robot demonstration in a preprint; limited to predefined tabletop tasks and two-armed grippers.",
+      "takeaway": "In a December 16 preprint, five two-armed robots practiced tabletop tasks and reset their own workspaces between attempts. The AI turned useful moves from those attempts into tools other robots could reuse. Researchers set the tasks and built the system, then reported 311 episodes with no human intervention during the runs. In a separate ten-task test, fresh agents completed all ten with the shared library, versus two with the starter library. That’s evidence for sharing skills across these robots, not for learning arbitrary tasks in the wild.",
+      "title": "Five robots practiced without manual resets and shared what worked",
+      "id": "d-1583866759981695079-cohere-robots-share-practice",
+      "coveredOn": "2026-12-19",
+      "context": "🔬 **AI Discovery Watch · December 19, 2026**\n\n**Five robots practiced without manual resets and shared what worked**\nIn a December 16 preprint, five two-armed robots practiced tabletop tasks and reset their own workspaces between attempts. The AI turned useful moves from those attempts into tools other robots could reuse. Researchers set the tasks and built the system, then reported 311 episodes with no human intervention during the runs. In a separate ten-task test, fresh agents completed all ten with the shared library, versus two with the starter library. That’s evidence for sharing skills across these robots, not for learning arbitrary tasks in the wild.\n\n**AI used:** COHERE used GPT-6.3 Astra to plan, act, write and review tools; Claude Haiku 5.5 recommended existing skills.\n**Evidence:** Author-reported physical robot demonstration in a preprint; limited to predefined tabletop tasks and two-armed grippers.\nOriginal source: <https://arxiv.org/abs/2612.27471>\nSupporting source: <https://arxiv.org/html/2612.27471>\nSupporting source: <https://hydrofoooil.github.io/COHERE/>"
+    },
     {
       "category": "Research in action",
       "evidenceKind": "demo",
