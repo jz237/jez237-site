@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T21:24:06.593Z",
+  "updatedAt": "2026-12-23T00:54:30.983Z",
   "source": "yahoo-finance-chart",
   "stocks": [
     {
@@ -35,7 +35,7 @@
         100.02,
         452.7
       ],
-      "volume": 5440682,
+      "volume": 5444515,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -137,7 +137,7 @@
         278,
         495
       ],
-      "volume": 24186922,
+      "volume": 24454247,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -239,7 +239,7 @@
         37.4,
         138.25
       ],
-      "volume": 32630310,
+      "volume": 32878181,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -341,7 +341,7 @@
         255.825,
         404.47
       ],
-      "volume": 13347370,
+      "volume": 13385606,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -444,7 +444,7 @@
         34.95,
         142.35
       ],
-      "volume": 86120062,
+      "volume": 86968741,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -546,7 +546,7 @@
         520.26,
         779.82
       ],
-      "volume": 11785991,
+      "volume": 11948904,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -648,7 +648,7 @@
         349.2,
         559.15
       ],
-      "volume": 16920682,
+      "volume": 18166443,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -750,7 +750,7 @@
         118.25,
         243.37
       ],
-      "volume": 198927672,
+      "volume": 203071043,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -852,7 +852,7 @@
         121.99,
         259.92
       ],
-      "volume": 9559195,
+      "volume": 10286942,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -954,7 +954,7 @@
         158.77,
         379.935
       ],
-      "volume": 5828916,
+      "volume": 5864103,
       "currency": "USD",
       "exchange": "NYSE",
       "chart": [
@@ -1056,7 +1056,7 @@
         196,
         287.2
       ],
-      "volume": 36600218,
+      "volume": 39931937,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -1158,7 +1158,7 @@
         292.2,
         487.47
       ],
-      "volume": 10408528,
+      "volume": 10445459,
       "currency": "USD",
       "exchange": "NYSE",
       "chart": [
@@ -1260,7 +1260,7 @@
         106.37,
         212.94
       ],
-      "volume": 17149173,
+      "volume": 17981165,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -1362,7 +1362,7 @@
         5.83,
         34.17
       ],
-      "volume": 8675810,
+      "volume": 8717098,
       "currency": "USD",
       "exchange": "NasdaqGM",
       "chart": [
@@ -1459,12 +1459,12 @@
       "changeAmount": 9.74,
       "prevClose": 108.32,
       "dayLow": 116.132,
-      "dayHigh": 118.88,
+      "dayHigh": 118.853,
       "range52w": [
         92.27,
         250.25
       ],
-      "volume": 22212093,
+      "volume": 25936442,
       "currency": "USD",
       "exchange": "NYSE",
       "chart": [
@@ -1566,7 +1566,7 @@
         2.24,
         12.31
       ],
-      "volume": 17165433,
+      "volume": 17215224,
       "currency": "USD",
       "exchange": "NasdaqGM",
       "chart": [
@@ -1668,7 +1668,7 @@
         147.97,
         254.35
       ],
-      "volume": 5470075,
+      "volume": 6231697,
       "currency": "USD",
       "exchange": "NYSE",
       "chart": [
@@ -1770,7 +1770,7 @@
         243.42,
         360.83
       ],
-      "volume": 32176324,
+      "volume": 32482204,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
@@ -1861,9 +1861,9 @@
         "Index flows"
       ],
       "kind": "instrument",
-      "price": 7318.07,
-      "change": 6.1596,
-      "changeAmount": 424.61,
+      "price": 7349.16,
+      "change": 6.6106,
+      "changeAmount": 455.7,
       "prevClose": 6893.46,
       "dayLow": 7277.36,
       "dayHigh": 7322.54,
@@ -1871,7 +1871,7 @@
         6316.91,
         7844.52
       ],
-      "volume": 2670043000,
+      "volume": 2678926000,
       "currency": "USD",
       "exchange": "SNP",
       "chart": [
@@ -1937,7 +1937,7 @@
         7318.0698
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-22T21:20:01.000Z",
+      "quoteUpdatedAt": "2026-12-21T21:00:00.000Z",
       "yahooSymbol": "^GSPC"
     },
     {
@@ -1972,7 +1972,7 @@
         20690.25,
         27722.75
       ],
-      "volume": 6825254000,
+      "volume": 7031039000,
       "currency": "USD",
       "exchange": "Nasdaq GIDS",
       "chart": [
@@ -2038,7 +2038,7 @@
         24745.9805
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-22T21:24:11.000Z",
+      "quoteUpdatedAt": "2026-12-22T22:15:59.000Z",
       "yahooSymbol": "^IXIC"
     },
     {
@@ -2062,9 +2062,9 @@
         "Bank/healthcare moves"
       ],
       "kind": "instrument",
-      "price": 49781.23,
-      "change": 4.3336,
-      "changeAmount": 2067.72,
+      "price": 49799.8,
+      "change": 4.3725,
+      "changeAmount": 2086.29,
       "prevClose": 47713.51,
       "dayLow": 49585.4,
       "dayHigh": 49907.04,
@@ -2072,7 +2072,7 @@
         45057.28,
         54744.33
       ],
-      "volume": 491890926,
+      "volume": 493496960,
       "currency": "USD",
       "exchange": "DJI",
       "chart": [
@@ -2138,7 +2138,7 @@
         49781.2305
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-22T21:20:01.000Z",
+      "quoteUpdatedAt": "2026-12-21T21:00:00.000Z",
       "yahooSymbol": "^DJI"
     },
     {
@@ -2163,9 +2163,9 @@
         "Earnings events"
       ],
       "kind": "instrument",
-      "price": 17.34,
-      "change": -27.0509,
-      "changeAmount": -6.43,
+      "price": 17.35,
+      "change": -27.0088,
+      "changeAmount": -6.42,
       "prevClose": 23.77,
       "dayLow": 17.08,
       "dayHigh": 18.22,
@@ -2236,10 +2236,10 @@
         20.38,
         17.39,
         17,
-        17.34
+        17.35
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-22T21:09:16.000Z",
+      "quoteUpdatedAt": "2026-12-22T21:15:01.000Z",
       "yahooSymbol": "^VIX"
     },
     {
@@ -2364,9 +2364,9 @@
         "Global growth data"
       ],
       "kind": "instrument",
-      "price": 106.12,
-      "change": 0.066,
-      "changeAmount": 0.07,
+      "price": 106.126,
+      "change": 0.0717,
+      "changeAmount": 0.076,
       "prevClose": 106.05,
       "dayLow": 106.003,
       "dayHigh": 106.351,
@@ -2437,10 +2437,10 @@
         106.05,
         106.29,
         106.16,
-        106.12
+        106.126
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-22T21:14:16.000Z",
+      "quoteUpdatedAt": "2026-12-22T23:04:56.000Z",
       "yahooSymbol": "DX-Y.NYB"
     },
     {
@@ -2464,21 +2464,20 @@
         "Dollar/yield moves"
       ],
       "kind": "instrument",
-      "price": 47518.76,
-      "change": 3.9733,
-      "changeAmount": 1815.93,
-      "prevClose": 45702.83,
-      "dayLow": 44684.35,
-      "dayHigh": 47554.613,
+      "price": 47429.76,
+      "change": 0.8139,
+      "changeAmount": 382.92,
+      "prevClose": 47046.84,
+      "dayLow": 47329.85,
+      "dayHigh": 47973.51,
       "range52w": [
         40863.93,
         97860.6
       ],
-      "volume": 24224409600,
+      "volume": 31772884992,
       "currency": "USD",
       "exchange": "CCC",
       "chart": [
-        80790.8359,
         80024.0078,
         80006.6563,
         80805.0781,
@@ -2537,10 +2536,11 @@
         47046.8398,
         46406.3281,
         44984.3203,
-        47518.7617
+        47518.7617,
+        47429.7617
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-22T21:24:17.000Z",
+      "quoteUpdatedAt": "2026-12-23T00:54:38.000Z",
       "yahooSymbol": "BTC-USD"
     },
     {
@@ -2565,21 +2565,20 @@
         "Geopolitics"
       ],
       "kind": "instrument",
-      "price": 84.51,
-      "change": 3.6805,
-      "changeAmount": 3,
+      "price": 84.32,
+      "change": 3.4474,
+      "changeAmount": 2.81,
       "prevClose": 81.51,
-      "dayLow": 81.18,
-      "dayHigh": 85.08,
+      "dayLow": 84.25,
+      "dayHigh": 84.49,
       "range52w": [
         55.76,
         119.48
       ],
-      "volume": 192601,
+      "volume": 1865,
       "currency": "USD",
       "exchange": "NY Mercantile",
       "chart": [
-        89.38,
         90.42,
         92.87,
         91.11,
@@ -2638,10 +2637,11 @@
         81.51,
         81.25,
         81.94,
-        84.51
+        84.51,
+        84.32
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-22T21:13:58.000Z",
+      "quoteUpdatedAt": "2026-12-23T00:44:36.000Z",
       "yahooSymbol": "CL=F"
     },
     {
@@ -2666,21 +2666,20 @@
         "Geopolitical risk"
       ],
       "kind": "instrument",
-      "price": 3615.9,
-      "change": -3.1784,
-      "changeAmount": -118.7,
+      "price": 3618.1,
+      "change": -3.1195,
+      "changeAmount": -116.5,
       "prevClose": 3734.6,
-      "dayLow": 3583.9,
-      "dayHigh": 3646.4,
+      "dayLow": 3614,
+      "dayHigh": 3622.6,
       "range52w": [
         3425.2,
         5586.2
       ],
-      "volume": 100599,
+      "volume": 2897,
       "currency": "USD",
       "exchange": "COMEX",
       "chart": [
-        4179.7002,
         4186.7002,
         4202.2998,
         4162.2998,
@@ -2739,10 +2738,11 @@
         3734.6001,
         3677.8999,
         3635.8999,
-        3615.8999
+        3615.8999,
+        3618.1001
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-22T21:14:12.000Z",
+      "quoteUpdatedAt": "2026-12-23T00:44:08.000Z",
       "yahooSymbol": "GC=F"
     }
   ],
