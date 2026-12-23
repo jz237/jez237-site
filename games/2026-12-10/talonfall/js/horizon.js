@@ -37,7 +37,7 @@ export function createHorizon(config){
   const a={horizon:true,config,mode,wing,seed,loop,combat,phase:'run',s:0,x:0,y:0,z:0,vx:0,vy:0,bank:0,pitch:0,
     branch:0,speed:32,time:0,ticks:0,score:0,hp:max,max,inv:3,pulse:3,pulseCd:0,rings:0,kills:0,wave:0,
     eye:0,top:0,side:0,view:'auto',wanted:'chase',lock:null,rear:0,hit:0,flash:0,hoops:[],hazards:[],enemies:[],shots:[],targets:[],fx:[],
-    ttl:0,message:'',rescued:0,convoy:5,aceWins:0,miss:0,secret:false,wingman:null,crash:0,slow:0,scars:[],sub:0,landing:false,
+    ttl:0,message:'',rescued:0,convoy:5,aceWins:0,miss:0,secret: false, wingman:null,crash:0,slow:0,scars:[],sub:0,landing:false,
     brake:false,record:[],ghost:[],hits:0,fireCount:0,damage:0};
   resetFlight(a);
   let ring=135,n=0,wave=245,danger=327,gun=0,support=0,salvo=0,cool=0;
