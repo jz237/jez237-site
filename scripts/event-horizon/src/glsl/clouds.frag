@@ -52,7 +52,17 @@ void main(){
   float shade=exp2(-opaque*(2.6+2.*fog)-max(0.,folds.x+.07)*5.);
   float lip=bell((dust-.507-.25*ridge)*43.);
   float light=shade*envelope*thread;
-  float ion=light*(.085*fog+.45*shell+1.26*front+.41*shell*wisps+.58*fog*lip+.16*fog*tendril);
+  // A scalloped shell, split into an ionized skin and an outer ridge.
+  // The same material is present when its strongest line leaves the eye.
+  vec3 knot=normalize(vec3(.106,-.092,1.));
+  float arc=distance(n,knot);
+  vec3 lace=rnd(n*53.+23.).xyz-.5;
+  float corrugation=arc+.010*lace.x+.005*grains+.021*folds.z;
+  float cavity=1.-smoothstep(.053,.093,corrugation);
+  float shroud=fall((corrugation-.080)/.0036)+.57*fall((corrugation-.065)/.0049);
+  float lip2=shade*exp2(3.45*lace.y+4.8*grains)*shroud;
+  light*=1.-.47*cavity;
+  float ion=light*(.085*fog+.45*shell+1.26*front+.41*shell*wisps+.58*fog*lip+.16*fog*tendril)+.47*lip2;
   float veil=light*fog*exp2(folds.y*6.)*(.13+.28*wisps);
   float warm=smoothstep(.22,.64,fBm(.85*base+3.2*folds));
   float cold=smoothstep(.28,.65,fBm(1.42*base+3.2*folds.zxy));
@@ -65,8 +75,8 @@ void main(){
     .58*galaxy(n,normalize(vec3(-1.,.31,-.42)),.10,.64);
   optical=vec4(.18+warm,.06+cold,.12+cold*.34,.11+warm*.3)*ion+
     vec4(.82,.07,.14,.54)*veil;
-  float mg=ion*(.36+1.4*warm)+veil*(1.2+.4*cold)+.8*m*thread;
-  float carbon=ion*(.18+1.3*cold)+veil*1.55;
+  float mg=ion*(.36+1.4*warm)+veil*(1.2+.4*cold)+.8*m*thread+.32*lip2;
+  float carbon=ion*(.18+1.3*cold)+veil*1.55+1.8*lip2;
   float orange=.22*milky+.13*drift+ion*warm*.08+.025*fog*envelope+.018*fBm(base);
   float blue=(.014+.06*fog+.36*cold*shell)*shade*thread+.07*milky+.08*drift+.54*veil+.07*m*thread;
   ultraviolet=vec4(mg,carbon,orange+spiral.x*7.,blue+spiral.y*3.7);

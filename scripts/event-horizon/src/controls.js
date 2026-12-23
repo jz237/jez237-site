@@ -6,11 +6,10 @@ import {experimentStage} from './encounter.js'
 import {icon,initIcons} from './icons.js'
 import {chapterFor,chapterNames,starts,timeText,rad,pointAt} from './course.js'
 
-const $=id=>document.getElementById(id)
-const all=selector=>Array.from(document.querySelectorAll(selector))
-const text=(id,val)=>{if($(id).textContent!==val)$(id).textContent=val}
-const show=(id,on)=>{if($(id).hidden===on)$(id).hidden=!on}
-const pressed=(el,v)=>{if(el.getAttribute('aria-pressed')!==String(v))el.setAttribute('aria-pressed',String(v))}
+import {$,all,text,show,pressed} from './dom.js'
+import {TrialControls} from './trial-controls.js'
+import {identify,tags} from './constellation-labels.js'
+import {isTrial,names as trials,dualCrossing,dualEnd,stacked,outward} from './experiments.js'
 const setIcon=(id,key,title)=>{
   if($(id).dataset.current===key)return
   $(id).dataset.current=key
@@ -19,7 +18,7 @@ const setIcon=(id,key,title)=>{
 }
 const setWidth=(el,f)=>{el.style.width=(f*100)+'%'}
 const label=(name,value)=>'<div><span>'+name+'</span>'+value+'</div>'
-const names={about:'About the fall',help:'Controls',instruments:'Lab',chapters:'Chapters'}
+const names={experiments:'Experiments',about:'About the fall',help:'Controls',instruments:'Lab',chapters:'Chapters'}
 export class Controls {
   constructor(app){
     this.app=app
@@ -40,6 +39,7 @@ export class Controls {
     this.burn=0
     this.touch=false
     const v=this.v
+    this.trials=new TrialControls(this)
     v.comfort=matchMedia('(prefers-reduced-motion: reduce)').matches
     $('comfort').checked=v.comfort
     const click=(id,fn)=>$(id).addEventListener('click',e=>{this.wake();fn(e);e.currentTarget.blur()})
@@ -55,11 +55,12 @@ export class Controls {
     })
     click('exit-film',()=>this.home())
     click('again',()=>{
-      if(v.free||v.mode==='lab')this.rejoin()
+      if(v.mode==='escape')this.run('escape',undefined,false)
+      else if(v.free||v.mode==='lab')this.rejoin()
       else this.run(v.mode,v.range[0])
     })
     click('more',()=>{
-      if(v.free||v.mode==='lab'||v.mode==='tide')this.rejoin()
+      if(v.free||v.mode==='lab'||v.special)this.rejoin()
       else if(v.mode==='crossing')this.run('film',480)
       else this.run('crossing')
     })
@@ -71,7 +72,7 @@ export class Controls {
     click('sound',()=>this.sound(this.audio.muted))
     click('close',()=>this.open(null))
     click('rejoin',()=>this.rejoin())
-    click('face-out',()=>v.view('out'))
+    click('face-out',()=>{v.view('out');this.wake()})
     click('drop',()=>this.drop())
     click('follow',()=>v.target())
     for(const el of all('[data-giant]'))el.onclick=()=>this.beginGiant()
@@ -89,8 +90,15 @@ export class Controls {
     for(const el of all('[data-bind]'))el.onchange=()=>this.change(el.dataset.bind,el.checked)
     for(const el of all('[data-frame]'))el.onclick=()=>this.travel(el.dataset.frame)
     for(const el of all('[data-burn]')){
-      el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);this.burn=el.dataset.burn==='forward'?1:-1;v.playing=true}
-      el.onpointerup=el.onlostpointercapture=el.onpointercancel=()=>{this.burn=0}
+      const fire=()=>{
+        if(v.ended||!v.inFlight)return
+        if(v.mode==='escape'){this.trials.stop();this.trials.ignite()}
+        this.burn=el.dataset.burn==='forward'?1:-1;v.playing=true
+      }
+      el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);fire()}
+      el.onpointerup=el.onlostpointercapture=el.onpointercancel=el.onblur=()=>{this.burn=0}
+      el.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();fire()}}
+      el.onkeyup=e=>{if(e.key===' '||e.key==='Enter')this.burn=0}
     }
     input('quality',q=>{app.quality=q;app.rescale()})
     input('rate',q=>{v.speed=+q})
@@ -131,6 +139,16 @@ export class Controls {
   }
   wake(){this.activeAt=performance.now();this.hidden=false;document.body.classList.remove('quiet');this.app.renderNow=true}
   run(mode,t,play=true){
+    clearTimeout(this.messageTimer)
+    $('notice').classList.remove('show')
+    if(!this.v.special){
+      this.returnTitle=this.app.title
+      this.returnLabels=this.labels
+    }
+    if(mode==='alignment'&&this.v.mode!==mode)this.labels=$('labels').checked=true
+    if(this.v.mode==='alignment'&&mode!=='alignment')this.labels=$('labels').checked=!!this.returnLabels
+    this.trials.stop()
+    if(isTrial(mode))this.tabTo('observe')
     if(!this.audio.muted)this.audio.start().catch(()=>this.sound(false))
     this.wake()
     this.open(null)
@@ -144,6 +162,7 @@ export class Controls {
     this.sync()
     this.app.renderNow=true
     this.app.rescale()
+    this.v.updateLook(0)
     $('sky').focus({preventScroll:true})
   }
   async beginGiant(){
@@ -185,7 +204,9 @@ export class Controls {
   }
   home(){
     this.open(null)
-    if(this.v.mode==='tide')this.v.closeEncounter()
+    this.trials.stop()
+    if(this.v.mode==='alignment')this.labels=$('labels').checked=!!this.returnLabels
+    if(this.v.special)this.v.closeEncounter()
     this.v.playing=this.v.ended=false
     this.sync()
     this.audio.update(0,false,0,1)
@@ -198,7 +219,10 @@ export class Controls {
   rejoin(){
     this.open(null)
     const v=this.v
-    if(v.mode==='tide'){
+    if(v.special){
+      this.trials.stop()
+      if(v.mode==='alignment')this.labels=$('labels').checked=!!this.returnLabels
+      if(this.returnTitle&&isTrial(v.mode)){this.home();return}
       v.closeEncounter()
       this.audio.reset()
       this.app.last=null
@@ -217,11 +241,13 @@ export class Controls {
   toggle(){
     if(this.title){this.run('crossing');return}
     if(this.v.ended){
-      if(this.v.free||this.v.mode==='lab')this.rejoin()
-      else this.run(this.v.mode)
+      if(this.v.mode==='escape')this.run('escape',undefined,false)
+      else if(this.v.free||this.v.mode==='lab')this.rejoin()
+      else this.run(this.v.mode,this.v.range[0])
       return
     }
     this.v.playing=!this.v.playing
+    if(!this.v.playing&&this.v.mode==='escape')this.trials.stop()
     if(!this.audio.muted&&this.v.playing)this.audio.start().catch(()=>this.sound(false))
     this.wake()
   }
@@ -252,15 +278,7 @@ export class Controls {
     }catch(e){this.note(e.message)}
   }
   escape(){
-    const v=this.v
-    if(!v.free||v.free.F.r>v.fall.marks.outer){
-      if(v.scene().F.r>v.fall.marks.outer-.005){
-        v.setRadius(v.fall.marks.outer-.24*(v.fall.marks.outer-v.fall.marks.inner))
-      }
-    }
-    this.travel('ship')
-    v.view('out')
-    this.note('Face out. Hold Thrust and watch the radius.')
+    this.run('escape',undefined,false)
   }
   drop(){
     try{
@@ -271,6 +289,7 @@ export class Controls {
     }catch(e){this.note(e.message)}
   }
   open(name){
+    if(name&&this.v.mode==='escape'){this.trials.stop();this.v.playing=false}
     this.wake()
     this.panel=name
     show('panel',!!name)
@@ -295,6 +314,7 @@ export class Controls {
   }
   sync(){
     const v=this.v
+    this.trials.sync()
     for(const el of all('[data-bind]'))el.checked=!!v[el.dataset.bind]
     for(const el of all('[data-frame]'))pressed(el,v.free?.mode===el.dataset.frame)
     pressed($('light'),v.trueLight)
@@ -304,9 +324,10 @@ export class Controls {
     setIcon('full',document.fullscreenElement?'collapse':'full','Fullscreen (F)')
     const stellar=v.mode==='tide'
     document.body.classList.toggle('stellar',stellar)
-    text('return-text',stellar?'Leave experiment':'Rejoin film')
-    $('rejoin').title=stellar?'Leave experiment (R)':'Rejoin the film (R)'
+    text('return-text',v.special?'Leave experiment':'Rejoin film')
+    $('rejoin').title=v.special?'Leave experiment (R)':'Rejoin the film (R)'
     $('glow').disabled=v.trueLight
+    $('thrust').value=v.engine
     $('spin').value=v.spin
     $('mass').value=Math.log10(v.scale)
     $('rate').value=String(v.speed).replace(/^0\./,'.')
@@ -318,12 +339,12 @@ export class Controls {
     if(this.marks!==key){
       this.marks=key
       const [a,b]=v.range
-      const marks=stellar?[38,78,103]:v.mode==='crossing'?[420]:v.mode==='film'?starts.slice(1):[420]
+      const marks=v.mode==='dual'?[dualCrossing,dualEnd,79]:v.mode==='escape'?[]:stellar?[38,78,103]:v.mode==='crossing'?[420]:v.mode==='film'?starts.slice(1):[420]
       $('divisions').innerHTML=marks.map(t=>'<span style="left:'+100*v.fraction(t)+'%"></span>').join('')
     }
     if(this.panel==='chapters'){
       text('link-label',v.free?'Copy link to departure':'Copy link to this view')
-      for(const el of all('[data-chapter]'))el.classList.toggle('current',!stellar&&+el.dataset.chapter===chapterFor(v.t))
+      for(const el of all('[data-chapter]'))el.classList.toggle('current',!v.special&&+el.dataset.chapter===chapterFor(v.t))
     }
   }
   makeBookmarks(){
@@ -335,7 +356,10 @@ export class Controls {
       ['Disk off',420,'in'],['Star cluster',420,rad(-108,11,15)],
       ['Bent star',28],['The far side',116],['Warm magnesium',420,rad(184,1.7,29)],
       ['Carbon violet',654,rad(180,2,58)],['The last light',674],['At release',290],
-      ['Binary stars',420,rad(154,9,16)],['Dust lanes',463,rad(218,12,19)]]
+      ['Binary stars',420,rad(154.12,9.35,11)],['Dust lanes',463,rad(217.095,12.515,19)],
+      ['Stellar eclipse',56,rad(172.865,14.765,6)],['Supernova',65.25,rad(192.829,4.482,12)],
+      ['Galaxy jets',66,rad(203.609,15.257,17)],['Second pair',420,rad(122.377,-7.986,5)],
+      ['Afterglow',420,rad(166.705,-8.256,7)],['Last ember',686],['Magnetic loops',171],['The return',713]]
     for(const [name,t,view] of choices){
       const b=document.createElement('button')
       b.textContent=name
@@ -364,7 +388,11 @@ export class Controls {
     const v=this.v,departure=v.free?.departure,c=departure?.camera??v.camera
     url.searchParams.set('mode',v.mode)
     url.searchParams.set('t',v.t.toFixed(3))
-    url.searchParams.set('view',[c.yaw/DEG,c.pitch/DEG,c.fov,c.roll/DEG].map(a=>a.toFixed(4)).join(','))
+    if(v.mode==='alignment'){
+      url.searchParams.set('angles',v.test.delta.join(','))
+      url.searchParams.set('lamp',String(v.test.selected+1))
+    }
+    if(!isTrial(v.mode)||v.look)url.searchParams.set('view',[c.yaw/DEG,c.pitch/DEG,c.fov,c.roll/DEG].map(a=>a.toFixed(4)).join(','))
     if(v.trueLight)url.searchParams.set('light','true')
     if(v.mode==='tide'){if(v.disk)url.searchParams.set('disk','on')}
     else if(!v.disk)url.searchParams.set('disk','off')
@@ -374,7 +402,7 @@ export class Controls {
       url.searchParams.set('r',(departure?.r??v.scene().F.r).toFixed(7))
       url.searchParams.set('spin',v.spin)
     }
-    if(v.mode!=='tide'&&v.mass!==MASS)url.searchParams.set('mass',v.mass)
+    if(!v.special&&v.mass!==MASS)url.searchParams.set('mass',v.mass)
     try{await navigator.clipboard.writeText(url.href);this.note(departure?'Departure copied. Flight and drops stay local.':'View link copied')}
     catch{window.prompt('Copy this link',url.href)}
   }
@@ -401,7 +429,7 @@ export class Controls {
       if(!this.pointers.has(e.pointerId))return
       this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
       const current=midpoint(),old=this.lastPointer
-      const gain=Math.tan(.5*v.camera.fov*DEG)*2/innerHeight
+      const gain=Math.tan(.5*v.camera.fov*DEG)*2/innerHeight*(v.mode==='dual'&&stacked(v.aspect)?2:1)
       v.move((old.x-current.x)*gain,(current.y-old.y)*gain,current.r>2&&old.r>2?old.r/current.r:1)
       this.lastPointer=current
     })
@@ -419,9 +447,10 @@ export class Controls {
     document.addEventListener('fullscreenchange',()=>this.sync())
     document.addEventListener('keydown',e=>{
       const key=e.key.toLowerCase()
-      if(this.app.frozen||e.metaKey||e.altKey||e.ctrlKey)return
+      if(!this.app.ready||this.app.frozen||e.metaKey||e.altKey||e.ctrlKey)return
       if(key==='escape'){
         if(this.panel)this.open(null)
+        else if(isTrial(v.mode))this.rejoin()
         else if(v.ended)this.home()
         else if(!this.title)this.wake()
         return
@@ -438,14 +467,15 @@ export class Controls {
       this.wake()
       this.keys.add(key)
       if(e.repeat&&!['.',','].includes(key))return
+      if(key==='x')this.open(this.panel==='experiments'?null:'experiments')
       if(key==='?')this.open(this.panel==='help'?null:'help')
       if(key==='f')this.fullscreen()
       if(key==='m')this.sound(this.audio.muted)
       if(key===' ')this.toggle()
-      if(this.title||v.ended)return
+      if(this.title||v.ended&&!isTrial(v.mode))return
       const views={1:'in',2:'around',3:'out',4:'lamp',5:'seven',6:'rim'}
       if(views[key])v.view(views[key])
-      if(key==='r')this.rejoin()
+      if(key==='r'){this.rejoin();return}
       if(key==='l')this.change('trueLight')
       if(key==='g')this.change('grid')
       if(key==='b')this.change('glow')
@@ -456,10 +486,16 @@ export class Controls {
       if(key==='n')this.save()
       if(key==='j')this.drop()
       if(key==='`')this.stats=!this.stats
-      if(key===','||key==='.'){v.playing=false;v.seek(v.t+(key==='.'?.01:-.01))}
+      if(v.mode!=='escape'&&(key===','||key==='.')){v.playing=false;v.seek(v.t+(key==='.'?.01:-.01))}
     })
     document.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()))
-    window.addEventListener('blur',()=>{this.keys.clear();this.pointers.clear();this.burn=0})
+    const release=()=>{
+      this.keys.clear();this.pointers.clear();this.trials.stop()
+      if(v.mode==='escape'){v.playing=false;this.app.renderNow=true}
+    }
+    window.addEventListener('blur',release)
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
+    el.addEventListener('webglcontextlost',release)
   }
   inputStep(dt){
     const v=this.v
@@ -483,8 +519,11 @@ export class Controls {
     const dx=k('arrowright')-k('arrowleft')+px,dy=k('arrowup')-k('arrowdown')-py
     z+=k('-')-k('=')
     if(dx||dy||z){v.move(dx*gain,dy*gain,Math.exp(dt*z));this.wake()}
+    if(v.mode==='escape'&&this.panel)return
+    if(v.mode==='escape'&&this.trials.locked&&v.playing&&!v.ended)return outward
     const movement=[k('d')-k('a')+gx,k('e')-k('q'),k('w')-k('s')+this.burn-gy]
     if(movement.some(Boolean)&&v.inFlight&&!v.ended){
+      if(!v.playing)this.trials.ignite()
       if(!v.playing)v.playing=true
       this.wake()
       return unit(movement.reduce((dir,amount,i)=>plus(dir,viewBasis(v.camera)[i],amount),[0,0,0]))
@@ -494,14 +533,22 @@ export class Controls {
     const v=this.v,F=scene.F,camera=v.camera
     if(this.title)return
     if(this.marks!==v.mode+'-'+v.spin)this.sync()
-    const quiet=!this.panel&&(this.hidden||(v.playing||scene.fade>.1)&&!this.pointers.size&&!this.seeking&&now-this.activeAt>(v.playing?this.touch?3500:3000:5500))
+    const trial=isTrial(v.mode)
+    const quiet=!this.panel&&(this.hidden||!trial&&(v.playing||scene.fade>.1)&&!this.pointers.size&&!this.seeking&&now-this.activeAt>(v.playing?this.touch?3500:3000:5500))
     document.body.classList.toggle('quiet',quiet)
-    show('hud',v.readout||this.probe)
+    show('hud',!trial&&(v.readout||this.probe))
+    if(trial)this.trials.update(scene)
     const tidal=v.mode==='tide'
-    show('return-row',tidal||!!v.look||!!v.free||v.mode==='lab')
+    show('return-row',!trial&&(tidal||!!v.look||!!v.free||v.mode==='lab'))
     show('drive',!!v.inFlight&&!this.panel)
-    show('finish',v.ended)
-    if(v.ended){
+    const end=v.ended&&(!trial||v.mode==='escape')
+    show('finish',end)
+    show('flight-log',end&&v.mode==='escape')
+    if(end&&v.mode==='escape'){
+      text('end-title','Inner horizon')
+      text('more','Leave experiment')
+      show('again',true)
+    }else if(end){
       text('end-title',tidal?'Tidal disruption':v.free?'End of flight':v.mode==='crossing'?'One minute inside':v.mode==='lab'?'Inner horizon':'From the Station')
       text('end-line',v.free?'Your film is still waiting.':v.mode==='crossing'?'Three minutes remain on your watch.':'')
       text('more',tidal?'Leave experiment':v.free||v.mode==='lab'?'Rejoin film':v.mode==='crossing'?'Continue the fall':'Watch the crossing')
@@ -511,15 +558,16 @@ export class Controls {
     if(!this.seeking)$('scrub').value=v.progress
     $('scrub').setAttribute('aria-valuetext',timeText(v.t-a))
     setWidth($('elapsed'),v.progress)
-    text('clock',timeText(v.mode==='lab'?Math.max(0,(b-v.t)*v.scale):v.t-a))
-    text('length',v.mode==='lab'?' left':' / '+timeText(b-a))
-    text('chapter-title',tidal?experimentStage(v.t):v.mode==='film'?chapterNames[chapterFor(v.t)]:v.mode==='lab'?'Free look':'The crossing')
-    setIcon('play',v.playing?'pause':'play',v.playing?'Pause (Space)':'Play (Space)')
+    text('clock',timeText(v.mode==='escape'?v.free.elapsed:v.mode==='lab'?Math.max(0,(b-v.t)*v.scale):v.t-a))
+    text('length',v.mode==='escape'?' aboard':v.mode==='lab'?' left':' / '+timeText(b-a))
+    text('chapter-title',trial?trials[v.mode]:tidal?experimentStage(v.t):v.mode==='film'?chapterNames[chapterFor(v.t)]:v.mode==='lab'?'Free look':'The crossing')
+    if(v.ended&&trial)setIcon('play','return','Replay (Space)')
+    else setIcon('play',v.playing?'pause':'play',v.playing?'Pause (Space)':'Play (Space)')
     const state=[tidal?'GIANT  ·  '+scene.hours.toFixed(1)+' h':'',v.trueLight?'TRUE LIGHT':'',v.free?({ship:'ENGINE',orbit:'ORBIT',hover:'HOVER',fall:'FREE FALL'})[v.free.mode]:'',v.speed!==1?v.speed+'×':''].filter(Boolean).join('   ·   ')
-    show('status-line',!!state);text('status-line',state)
+    show('status-line',!trial&&!!state);text('status-line',state)
     const view=asView(camera,v.aspect)
-    show('crosshair',this.probe&&!this.panel)
-    if(v.readout||this.probe){
+    show('crosshair',!trial&&this.probe&&!this.panel)
+    if(!trial&&(v.readout||this.probe)){
       text('read-r',F.r.toFixed(4))
       let g=scene.behind,where='LIGHT FROM BEHIND'
       if(this.probe){
@@ -543,7 +591,7 @@ export class Controls {
       text('clock-label',v.inFlight?'COAST TO INNER':scene.clock||'TO INNER HORIZON')
     }
     const sources=scene.lamps.filter(l=>l.n||this.labels).map(l=>({...l,name:l.n??(l.previous?'EARLY':l.index+1)}))
-    if(this.labels&&!v.ended){
+    if(this.labels&&!v.ended&&!trial){
       const star=findStar(F,pulsar,this.starSeed??[Math.PI,0],.036)
       if(star){
         this.starSeed=star.seed
@@ -553,12 +601,13 @@ export class Controls {
     show('marker',sources.length>0)
     if(sources.length){
       const [right,up,fw]=view.basis
-      const groups=[]
+      const groups=[],lights=[]
       for(const l of sources){
         const z=dot(fw,l.d)
         if(z<=0)continue
         const x=.5*(1+dot(l.d,right)/(z*view.sx)),y=.5*(1-dot(l.d,up)/(z*view.sy))
         if(x<0||x>1||y<0||y>1)continue
+        if(v.mode==='alignment'){lights.push({x,y,id:l.index+1});continue}
         const prev=groups.find(p=>!l.star&&Math.abs(p.x-x)*innerWidth<41&&Math.abs(p.y-y)*innerHeight<30)
         if(prev){
           prev.x+=(x-prev.x)/(prev.names.length+1)
@@ -566,10 +615,17 @@ export class Controls {
           prev.names.push(l.name)
         }else groups.push({x,y,names:[l.name]})
       }
+      if(v.mode==='alignment'){
+        const box=v.cutout
+        const content=tags(identify(lights,innerWidth,innerHeight,box?.top??0,box?.bottom??innerHeight,box?.font??11,v.test.selected+1))
+        if(this.lastLabels!==content){$('marker').innerHTML=content;this.lastLabels=content}
+      }else{
+      this.lastLabels=null
       $('marker').innerHTML=groups.map(p=>{
         const label=p.names.join('·')==='1·2·3·4·5·6·7'?'1–7':p.names.join('·')
         return '<b class="'+(p.x>.7?'flip':'')+'" style="left:'+100*p.x+'%;top:'+100*p.y+'%"><span>'+label+'</span></b>'
       }).join('')
+      }
     }
     if(this.panel==='instruments'){
       const {inner,outer,isco}=v.fall.marks

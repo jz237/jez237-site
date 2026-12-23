@@ -8,11 +8,24 @@ const load=f=>JSON.parse(readFileSync(resolve(evidence,f+'.json')))
 const {warm,cold,isolated,clip}=load('timing')
 const {timing,probed}=load('clip/recording')
 const controls=load('controls/interaction'),giant=load('giant/test'),tabs=load('visibility')
+const trials=load('trials/trials'),layout=load('screens/layout'),models=load('experiments')
+const tests=name=>trials.checks.filter(x=>x.name===name).map(x=>x.data)
+const powered=tests('outward thrust at 2x')
+const edits=tests('launch 1 +5 degrees')
+const comparisons=tests('at the shared KS time')
+const sizes=Array.from(new Set(layout.report.map(x=>x.width+' × '+x.height)))
+const states=Array.from(new Set(layout.report.map(x=>x.name)))
+assert.equal(layout.report.length,sizes.length*states.length)
+assert.ok(layout.report.every(entry=>entry.clipped.length===0))
+for(const key of [edits,powered,comparisons])assert.equal(key.length,2)
+assert(powered.every(x=>x.high.r<x.cut.r&&x.end.r<x.high.r&&!x.end.playing&&Math.abs(x.end.r-.4)<1e-6))
+assert(edits.every(x=>Math.abs(x.gap-10.716431)<.00001))
+assert(comparisons.every(x=>Math.abs(x.seen-5.26545)<.00002))
 const hd=load('frames-1920'),ultra=load('frames-3840')
 const build=warm.build
 const audio=probed.streams.find(s=>s.codec_type==='audio')
 const signals=load('audio')
-for(const t of [cold,clip,isolated,timing,signals,controls,giant,tabs,hd,ultra].filter(Boolean))assert.equal(build,t.build)
+for(const t of [cold,clip,isolated,timing,signals,controls,giant,tabs,hd,ultra,trials,layout,models].filter(Boolean))assert.equal(build,t.build)
 const long=[['Warm, muted capture',warm],['Cold, sound',cold]]
 if(isolated)long.push(['Playback only',isolated])
 for(const [,t] of long){
@@ -81,6 +94,18 @@ Ultra was measured only in these short trials. The full-length runs were HD. The
 * A piloted outward burn went from r = ${f(thrust[0],5)} to ${f(thrust[1],5)}. An emulated phone at 390 × 844 CSS pixels used touch drag, pinch and held thrust. Its radius went from ${f(touch[0],5)} to ${f(touch[1],5)} under thrust. The controller test used a standard Gamepad API fixture for ${giant.gamepad.join(', ')}. Physical touch and gamepad hardware were not used.
 * Forced WebGL context loss and recovery. A separate tab switch held film time at ${f(tabs.start.t,4)} s while hidden and resumed to ${f(tabs.resumed.t,4)} s on return. The restored context reported no WebGL error.
 * First use of the optional star experiment added ${f(giant.experimentLoadMs*.001,2)} s in its test. On return the saved observer, paused time, orientation, numbered drop and mode all matched.
+
+## Experiments and screen sizes
+
+Desktop and emulated touch sessions each entered Two clocks, Move the seven and Try to escape through the player. Both could return to the previous paused view. The checks also opened a link with two modified launches and the fourth lantern selected.
+
+| Input | Emission radius at crossing | Spread with +5° | Peak speed relative to local free fall | Time to inner horizon with Max outward |
+| --- | ---: | ---: | ---: | ---: |
+${powered.map((x,i)=>row(i?'Touch':'Desktop',f(comparisons[i].seen,5),f(edits[i].gap,5)+'°',f(100*x.end.beta,2)+'% of c',f(x.end.t,4)+' s')).join('\n')}
+
+The last column gives the simulated watch reading from r = 1.312. This interaction test ran at twice normal playback speed. The [physics report](PHYSICS.md) includes independent comparisons across the clock sequence and a separate set of engine cutoffs.
+
+I checked ${layout.report.length} layouts covering ${states.length} states at ${sizes.length} viewport sizes. They span the title, experiment selector, both clocks, alignment, powered flight and their end states. The viewports in CSS pixels were ${sizes.join(', ')}.
 
 ## Listening to the clock
 

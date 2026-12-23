@@ -11,7 +11,7 @@ export function blend(a,b,s){
 // Integrate the director's aim over an interval on the same side of
 // the cut. Work on the unwrapped track so a pan through ±pi stays smooth.
 export function gentle(sample,t,lo,hi){
-  const span=10,center=sample(t)
+  const span=t>=660?11.8:12.5,center=sample(t)
   let sum=0,yaw=0,pitch=0,zoom=0,last
   for(let k=-16;k<=16;k++){
     const x=k/16,eye=sample(clamp(t+span*x,lo,hi))
@@ -21,7 +21,7 @@ export function gentle(sample,t,lo,hi){
     last=y
   }
   // Preserve the two alignments, where the camera holds a set position.
-  const keep=Math.max(smooth((4-Math.abs(t-28))/3),smooth((12-Math.abs(t-420))/7))
+  const keep=Math.max(smooth((4-Math.abs(t-28))/3),smooth((25-Math.abs(t-416))/11),smooth((t-707)/8))
   return {...blend({yaw:yaw/sum,pitch:pitch/sum,fov:Math.exp(zoom/sum),roll:0},center,keep),roll:0}
 }
 export function curve(keys,t){

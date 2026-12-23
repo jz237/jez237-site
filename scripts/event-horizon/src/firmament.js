@@ -33,6 +33,39 @@ function stars(renderer,w){
   const rt=sphereTarget(w)
   const rand=random(270223),normal=()=>Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand())
   const positions=[],flux=[]
+  // The longitude atlas is singular at its poles. Keep two conformal
+  // stereographic caps for those views, sampled from the very same
+  // population. This chart has no hole or convergence of meridians.
+  const capSpan=1.1,capWidth=160,capPixels=w/4
+  const capPositions=[],capFlux=[],capTables=[]
+  // Index by chart, but store one chart-independent unit direction.
+  // Octahedral encoding keeps all three components in two float slots.
+  function centroid([x,y,z]){
+    const scale=1/(Math.abs(x)+Math.abs(y)+Math.abs(z))
+    const u=x*scale,v=z*scale
+    return y>=0?[u,v]:[(1-Math.abs(v))*(u<0?-1:1),(1-Math.abs(u))*(v<0?-1:1)]
+  }
+  function cap(n,power,which,sigma,cluster){
+    const k=2/(1+Math.abs(n[1]))
+    const x=n[0]*k/capSpan,y=n[2]*k/capSpan
+    if(Math.hypot(x,y)>.494)return
+    const tx=x+(n[1]>0?.5:-.5),ty=2*y
+    const size=Math.PI*.5/capSpan*k
+    const energy=[0,0,0,0]
+    energy[which]=power*(size*w/4096)**2
+    capPositions.push(tx,ty,2*Math.ceil(sigma*2.6*size)+1)
+    capFlux.push(...energy)
+    if(cluster)return
+    const s=.5*tx+.5,t=.5*ty+.5
+    const idx=4*(Math.floor(s*2*capWidth)+2*capWidth*Math.floor(t*capWidth))
+    // Multiple stars can occupy a cap cell. Pack additional layers in
+    // rows of the same texture and mark the preceding entry with +4.
+    for(let i=0;;i++){
+      const layer=capTables[i]??=new Float32Array(8*capWidth*capWidth)
+      if(!layer[idx+2]){layer.set([...centroid(n),power,which],idx);break}
+      if(layer[idx+3]<4)layer[idx+3]+=4
+    }
+  }
   // A sparse bright-star list supplies actual centroids when the lens
   // magnifies a catalogue texel. Unresolved members remain in the atlas.
   const W=896,H=448
@@ -45,8 +78,9 @@ function stars(renderer,w){
     const id=4*(tx+ty*W)
     if(!cluster){
       if(table[id+2]>0)return
-      table.set([x*.5+.5,y*.5+.5,power,which],id)
+      table.set([...centroid(n),power,which],id)
     }
+    if(Math.abs(n[1])>.85)cap(n,power,which,sigma,cluster)
     const row=[0,0,0,0]
     row[which]=power/Math.max(.12,Math.sqrt(1-n[1]*n[1]))*Math.pow(w/4096,2)
     const radius=2*Math.ceil(sigma*2.6)+1
@@ -127,13 +161,27 @@ function stars(renderer,w){
   renderer.render(points,new T.Camera())
   renderer.setRenderTarget(null)
   geo.dispose()
+  const caps=sphereTarget(2*capPixels)
+  const poles=new T.BufferGeometry()
+  poles.setAttribute('position',new T.Float32BufferAttribute(capPositions,3))
+  poles.setAttribute('flux',new T.Float32BufferAttribute(capFlux,4))
+  points.geometry=poles
+  renderer.setRenderTarget(caps)
+  renderer.render(points,new T.Camera())
+  renderer.setRenderTarget(null)
+  poles.dispose()
   shader.dispose()
-  return {rt,lookup,diffuse,centers}
+  const data=new Float32Array(capTables.length*capTables[0].length)
+  capTables.forEach((layer,i)=>data.set(layer,i*layer.length))
+  const polar=new T.DataTexture(data,capWidth*2,capTables.length*capWidth,T.RGBAFormat,T.FloatType)
+  polar.needsUpdate=true
+  return {rt,lookup,diffuse,centers,caps,polar,capSpan,capWidth,slots:capTables.length}
 }
 export async function createSky(optics,small=false){
   const data=await (await fetch('./spectra.f32')).arrayBuffer()
   const table=new T.DataTexture(new Float32Array(data),2048,2,T.RGBAFormat,T.FloatType)
-  table.minFilter=table.magFilter=T.NearestFilter
+  const linear=optics.renderer.extensions.has('OES_texture_float_linear')
+  table.minFilter=table.magFilter=linear?T.LinearFilter:T.NearestFilter
   table.needsUpdate=true
   const noise=noiseVolume()
   const nebula=sphereTarget(small?1536:3072,2)
@@ -142,6 +190,8 @@ export async function createSky(optics,small=false){
   gas.dispose()
   const atlas=stars(optics.renderer,small?2048:4096)
   const frame=new T.Matrix3().set(...east,...north,...pulsar)
-  return {nebula,atlas,uniforms:uniforms({uSpectra:table,uNoise:noise,uField:nebula.textures[0],
-    uUV:nebula.textures[1],uCatalog:atlas.rt.texture,uUnresolved:atlas.diffuse.texture,uStars:atlas.lookup,uCenters:atlas.centers,uPatch:frame})}
+  return {nebula,atlas,linear,uniforms:uniforms({uSpectra:table,uNoise:noise,uField:nebula.textures[0],
+    uUV:nebula.textures[1],uCatalog:atlas.rt.texture,uUnresolved:atlas.diffuse.texture,uStars:atlas.lookup,
+    uCaps:atlas.caps.texture,uPolar:atlas.polar,uCapWidth:atlas.capWidth,uCapSpan:atlas.capSpan,
+    uSlots:atlas.slots,uCenters:atlas.centers,uPatch:frame})}
 }

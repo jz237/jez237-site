@@ -49,7 +49,7 @@ export class Optics {
     this.full.frustumCulled=false
     this.cam=new T.Camera()
     this.u=uniforms({uK:null,uP:null,uEye:new T.Vector4(),uHole:new T.Vector4(),uSpan:new T.Vector2(),
-      uTraceSize:new T.Vector2(),uView:new T.Matrix3(),uSize:new T.Vector2(),uMode:0,uDisk:true,uStep:.18,uLimit:150})
+      uTraceSize:new T.Vector2(),uView:new T.Matrix3(),uSize:new T.Vector2(),uMode:0,uSkyTime:false,uDisk:true,uStep:.18,uLimit:150})
     this.tracer=material([base,flow,trace].join('\n'),this.u)
     this.map=target(2,2,{count:4})
   }
@@ -58,9 +58,10 @@ export class Optics {
     this.renderer.setRenderTarget(rt)
     this.renderer.render(this.full,this.cam)
   }
-  bind(F,camera,w,h,{mode=0,step=.18,limit=150,disk=true}={}){
+  bind(F,camera,w,h,{mode=0,step=.18,limit=150,disk=true,timed=false}={}){
     const u=this.u, {outer,isco}=landmarks(F.a)
     u.uMode.value=mode
+    u.uSkyTime.value=timed
     u.uEye.value.set(F.r,Math.cos(F.theta),Math.sin(F.theta),F.psi)
     u.uHole.value.set(F.a,outer,isco,F.t||0)
     u.uK.value=matrixFor(F)

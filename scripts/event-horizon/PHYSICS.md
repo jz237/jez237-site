@@ -1,6 +1,6 @@
 # Event Horizon · Physics check
 
-Build 41b3d2d0820f. The measurements below use the released viewing code or its HD tracing shader. Tests that change the scenery are named explicitly. Hardware, real-time clock readings, memory and the recording method are in [the playback report](PERFORMANCE.md).
+Build 615020afa1e3. The measurements below use the released viewing code or its HD tracing shader. Tests that change the scenery are named explicitly. Hardware, real-time clock readings, memory and the recording method are in [the playback report](PERFORMANCE.md).
 
 ## The clock
 
@@ -38,7 +38,7 @@ For the nonrotating limit, the GPU gave **42.103° at r = 2** and **24.206° at 
 | 0.5 | 114.404 | 0.00367 |
 | 0.42 | 532.424 | 0.00014 |
 
-This last comparison uses a uniform bolometric sky with weights g⁴. The peak is a sample, especially close to the inner boundary. It is not a bound over all possible directions. The film instead integrates visible light from a nonuniform sky. At r = 1.6 a 279.8 nm line directly behind would arrive at 587.3 nm. At r = 0.42 the 154.9 nm line there would arrive at 427.2 nm.
+This last comparison uses a uniform bolometric sky with weights g⁴. The peak is a sample, especially close to the inner boundary. The film integrates visible light from a nonuniform sky. At r = 1.6 a 279.8 nm line directly behind would arrive at 587.3 nm. At r = 0.42 the 154.9 nm line there would arrive at 427.2 nm.
 
 ## Independent checks on the light paths
 
@@ -79,6 +79,23 @@ The angles below measure disagreement at the **distant source**, where a tiny ch
 
 At the outer horizon the peak ray's source direction differed by 0.868°. Moving one hundredth of a map pixel in four cardinal directions gave a change up to 77.12° among the escaping rays. The shadow captured 1 of those four rays. The largest source discrepancy in this targeted test was 27.28°. Thus the frequency and silhouette can be accurate while a particular star within an unresolved thin image is uncertain. The player uses footprint filtering and multiple samples at these gradients. It cannot reconstruct arbitrarily thin copies.
 
+### Higher images and source clocks
+
+A separate 2048-pixel-wide probe targets rays with four or five equatorial crossings. The GPU uses the same fine step as the detailed rendering pass. A double-precision Cartesian tracer follows the same directions independently. Position error is the distance between equatorial hit positions divided by the reference radius. The delay is in units of GM/c³.
+
+| Observer r | Hit | Compared / sampled | Median position error | Largest position error | Median delay error | Median absolute g error |
+| ---:|---:|---:|---:|---:|---:|---: |
+| 24 | 4 | 18 / 18 | 0.070% | 1.594% | 0.003256 | 0.000118 |
+| 24 | 5 | 18 / 18 | 0.545% | 22.234% | 0.018661 | 0.001487 |
+| 8 | 4 | 18 / 18 | 0.058% | 0.707% | 0.001731 | 0.000114 |
+| 8 | 5 | 18 / 18 | 0.307% | 12.801% | 0.015911 | 0.001289 |
+
+The error grows in the narrowest images. The worst fifth hit differs by 22.23% of the reference radius. That number describes the source on a highly wound ray. It does not measure the position of the shadow boundary. The low setting stops at three disk intersections.
+
+For variable stars and jets we compare the finite limit of tKS + r along each incoming ray. The reference tracer uses three remote cutoffs and extrapolates the leading inverse-distance term. Its final extrapolations differ by at most 0.0000062 M. Across 163 escaping directions the median absolute epoch error was 0.001035 s, the 95th percentile 0.134788 s and the maximum 0.365004 s. On the 50 targeted landmark rays the maximum was 0.016357 s. These are single-ray tests. Filtering still averages subpixel variation.
+
+At the poles we use two overlapping stereographic charts. Both catalogue sizes matched all 11788 common star positions, powers and temperature classes in the test region. Across three angular footprints, two caps and both sizes the largest sum of absolute differences in filtered flux was 0.152% of the reference flux.
+
 ## Seven independent emission events
 
 At each prescribed horizon event, we boost the local falling frame by the stated vertical and spinward velocity, then integrate a massive source in both directions. The light-cone solve varies two incoming angles and emission time until the past photon and source positions coincide. The table stores local directions, emitted times, beam areas and shifts. Turning the lens cannot make the seven rays coincide.
@@ -109,15 +126,48 @@ The independent solution placed the coincident image 16.90362° from straight in
 
 At 101 projection times we also compared 724 interpolated images with fresh, finer Cartesian solves. The largest pointing difference was 0.006428° and the largest absolute g difference was 0.0001263. The largest emission-time difference was 0.006238 M near the change to the stationary platform. The 95th percentile of that difference was 9.778e-6 M.
 
+## Experiments and camera
+
+**Two clocks.** At equal Kerr–Schild coordinate time the two watches report different proper times since departure. The station stays fixed at r = 8.65. Its image comes from an earlier emission on the same world line. At 00:40 in the demonstration the falling observer reaches r = 1.6. The station still receives light sent at r = 5.26545 with g = 0.437979.
+
+| Elapsed film s | Falling watch s | Station watch s | Watch at emission s | Radius at emission | g |
+| ---:|---:|---:|---:|---:|---: |
+| 40 | 3977.451 | 4373.853 | 2291.848 | 5.26545 | 0.437979 |
+| 56 | 4217.449 | 4783.840 | 2467.157 | 4.96273 | 0.416975 |
+| 79 | 4217.449 | 9959.940 | 3766.152 | 2.23624 | 0.088737 |
+| 90 | 4217.449 | 12445.955 | 3894.486 | 1.86639 | 0.027663 |
+
+The left watch holds its last modeled value after the inner horizon at 00:56. For 180 instants we solved the station image again with a smaller step. The largest differences were 0.00001895 s on the emission watch and 1.221e-8 in g.
+
+A separate DOP853 run integrated the falling world line from the horizon, located the station and measured its clock from the metric. It used the player’s coordinate times and perturbed station images to select a light path. Across 21 observations the largest differences were 7.285e-9 s on the station watch, 1.179e-8 s on the falling watch and 12.49 microseconds on the delayed signal. The largest pointing difference was 7.605e-7°.
+
+**Move the seven.** Each control rotates one source world line around the spin axis and solves again for the light that arrives at the camera. The table gives the angular diameter at the horizon with only one launch changed at a time.
+
+| Lantern | −5° | +5° |
+| ---:|---:|---: |
+| 1 | 10.59015° | 10.71643° |
+| 2 | 6.52758° | 6.89830° |
+| 3 | 4.86687° | 5.26232° |
+| 4 | 3.99556° | 4.33561° |
+| 5 | 3.46949° | 3.73796° |
+| 6 | 3.11732° | 3.32789° |
+| 7 | 2.84805° | 3.05067° |
+
+The independent solver started each lamp on the exact horizon generator and followed its image in 0.1° launch steps to both ends of the slider, without using the player’s angle as a guess. Across 707 settings the largest differences were 5.034e-8° in direction, 2.100e-8° in spread and 2.688e-10 in g. These are seven separate sweeps with the other six launches fixed.
+
+**Try to escape.** At r = 1.312 the unpowered watch has 160.46085 s left. A separate integration of the unpowered trajectory gave 160.46085 s. With the maximum outward command held to the end it lasts 26.66698 s. Cutting that same command after 2.3 s leaves 234.97220 s of coasting. The display continually estimates what would happen after an immediate cutoff. In 12 cutoff tests the largest difference from subsequently flying to the stopping event was 0.0000097 s. Speed is limited to 0.9995 c relative to the local frame falling from rest at infinity. The results apply to this engine model.
+
+**Camera.** At 60 samples per second the seven remain in frame and their screen diameter decreases strictly until 07:00 and increases afterwards throughout the 06:42–07:10 lens hold. The automated check covers both edits, two motion settings and three aspect ratios. The peak turn rate of the final station view is 12.222°/s. Both the pulsar and the centre of the main binary return to within 0.01 pixels of their 01:06 positions in a 1920 × 1080 projection. The view holds still from 11:53 through the fade.
+
 ## Continuity, controls and invariance
 
 Each heading used 1920 × 1080 frames every 0.01 s from −0.12 through +0.12 s. The difference is mean absolute change per 8-bit RGB channel against the preceding frame. Pixel motion around the rim can be large even during a small step.
 
 | Heading | Mean change into crossing | Largest mean change | Largest % of pixels changing by 24 or more |
 | ---|---:|---:|---: |
-| IN | 0.11440 | 0.11950 | 0.00188 |
-| AROUND | 0.07035 | 0.07434 | 0.00984 |
-| OUT | 0.01949 | 0.02135 | 0.00005 |
+| IN | 0.12018 | 0.12539 | 0.00588 |
+| AROUND | 0.07498 | 0.07786 | 0.01196 |
+| OUT | 0.02032 | 0.02235 | 0.00014 |
 
 With mass multiplied by ten, 8 of 8 rendered images were bit-identical and remaining watch times scaled by ten. With True Light toggled, 8 of 8 comparisons had identical ray attachments, poses and beacon directions. Their final colours differed.
 

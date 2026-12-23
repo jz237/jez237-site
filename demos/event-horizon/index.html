@@ -5,19 +5,22 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#06070b">
   <title>Event Horizon · A fall into a Kerr black hole</title>
-  <meta name="description" content="Follow seven lanterns into a rotating black hole. Turn in any direction, trace a ray of light or try to fly back out. An interactive film in real time.">
+  <meta name="description" content="Fall into a rotating black hole with seven lanterns. Compare two clocks, change the launches or try to fly back out in this interactive film.">
   <link rel="icon" href="./eclipse.svg" type="image/svg+xml">
   <link rel="preload" href="./garamond.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./fall.css?v=41b3d2d0820f">
+  <link rel="stylesheet" href="./fall.css?v=615020afa1e3">
 </head>
-<body data-build="41b3d2d0820f" class="title loading">
+<body data-build="615020afa1e3" class="title loading">
   <main id="stage">
-    <canvas id="sky" aria-label="A view through curved spacetime. Drag to look in any direction." tabindex="0"></canvas>
+    <canvas id="sky" inert aria-label="A view through curved spacetime. Drag to look in any direction." tabindex="0"></canvas>
     <div id="shade"></div>
     <header id="top">
       <a id="home" class="brand" href="../" title="Return to Interactive 3D Lab"><i data-icon="back"></i> 3D LAB</a>
       <button id="menu" class="brand" title="Title screen"><img src="./eclipse.svg" width="32" height="28" alt=""> EVENT HORIZON</button>
+      <button id="leave-trial" class="brand" data-return title="Leave experiment (R)"><i data-icon="back"></i>Leave</button>
+      <button id="trial-name" data-open="help" title="How this experiment works"></button>
       <div id="top-tools">
+        <button id="switcher" data-open="experiments" title="Experiments (X)" aria-label="Experiments"><i data-icon="lab"></i><span>Experiments</span></button>
         <button id="info" data-open="about">About</button>
         <button data-open="help" class="icon" aria-label="Controls" title="Controls (?)"><i data-icon="help"></i></button>
         <button id="full" class="icon" title="Fullscreen (F)" aria-label="Fullscreen"><i data-icon="full"></i></button>
@@ -39,9 +42,86 @@
       <div id="load" role="status"><div></div><span id="load-line">Tracing light</span></div>
     </section>
     <footer id="cover-foot">
-      <button id="explore"><i data-icon="compass"></i> Explore freely <i data-icon="forward"></i></button>
+      <div class="entry-links">
+        <button id="explore"><i data-icon="compass"></i> Explore freely <i data-icon="forward"></i></button>
+        <button id="try" data-open="experiments"><i data-icon="lab"></i> Experiments <i data-icon="forward"></i></button>
+      </div>
       <div id="spec"><span>74.4 MILLION SOLAR MASSES</span><b></b>SPIN 0.80</div>
     </footer>
+
+    <section id="pair" class="trial-display" aria-label="Two clocks and the light from lantern 8" hidden>
+      <section class="pair-eye falling">
+        <div class="watch">
+          <h3>Falling with 8</h3>
+          <time id="fall-time"></time>
+          <p id="fall-r"></p>
+        </div>
+        <div id="after-fall" hidden>
+          <h2>Inner horizon</h2>
+          <p>The model ends here for the falling observer.</p>
+          <div class="track-key"><span>Lantern’s path</span><span>Light reaching the station</span></div>
+          <svg viewBox="0 0 352 142" role="img" aria-label="Radius falls to the inner horizon while the received image remains outside">
+            <path class="graticule" d="M8 10H332 M8 62H332 M8 127H332"/>
+            <path class="horizon-line" d="M8 109H332"/>
+            <path id="path-local"/><path id="path-signal"/>
+            <circle id="signal-dot" r="3.5"/><text x="330" y="104" text-anchor="end">r = 1.60</text>
+            <text x="330" y="141" text-anchor="end">STATION TIME →</text>
+          </svg>
+          <p class="later">The station still receives light sent before the crossing.</p>
+        </div>
+      </section>
+      <section class="pair-eye station">
+        <div class="watch">
+          <h3>Station · r 8.65</h3>
+          <time id="station-time"></time>
+          <p id="station-g"></p>
+        </div>
+        <div class="transmission">
+          <h3>Light from 8</h3>
+          <p>Sent at <time id="sent-time"></time><span id="sent-r"></span></p>
+        </div>
+      </section>
+      <div id="dual-actions" class="experiment-actions">
+        <button data-clock="0" aria-label="Replay from the start" title="Replay"><i data-icon="return"></i></button>
+        <button data-clock="40">Crossing</button>
+        <button data-clock="56">Last reading</button>
+        <button data-clock="79">Redshift</button>
+      </div>
+    </section>
+    <section id="alignment" class="trial-display" aria-label="Seven lantern launches" hidden>
+      <div class="instrument-strip">
+        <div><h3>Spread now</h3><b id="gap"></b></div>
+        <div><h3>Horizon</h3><b id="until"></b></div>
+        <div><h3>At crossing</h3><b id="meeting-gap"></b></div>
+      </div>
+      <div id="angle-scale" aria-label="Angular scale"><span></span></div>
+      <div class="editor">
+        <div id="lantern-picker" role="group" aria-label="Choose a lantern"></div>
+        <div id="launch-range">
+          <div><label for="offset" id="launch-label">Launch 1</label><output for="offset" id="delta"></output></div>
+          <input type="range" id="offset" min="-5" max="5" step=".1" value="0" aria-label="Change launch azimuth in degrees">
+        </div>
+        <div class="action-set">
+          <button id="five" title="Turn the selected launch by five degrees">+5°</button>
+          <button id="zero" title="Restore all seven trajectories">Reset all</button>
+          <button id="meet">Crossing</button>
+          <button id="approach"><i data-icon="play"></i>Replay</button>
+        </div>
+      </div>
+    </section>
+    <section id="flight" class="trial-display" aria-label="Interior flight telemetry" hidden>
+      <div class="instrument-strip">
+        <div><h3>Local speed</h3><b id="beta"></b></div>
+        <div><h3>Radius</h3><b id="ship-r"></b></div>
+        <div><h3>If you coast</h3><b id="cutoff"></b></div>
+      </div>
+      <div id="inward">
+        <span id="thrust-label">Engines idle</span>
+        <span id="radial-rate"></span>
+      </div>
+      <div id="speed-track"><span></span></div>
+      <button id="reset-engine" class="icon" aria-label="Restart flight" title="Restart flight"><i data-icon="return"></i></button>
+    </section>
     <div id="hud" hidden>
       <div><b id="read-r">1.600</b><small>RADIUS · GM/c²</small></div>
       <div><b id="read-time">04:00.0</b><small id="clock-label">TO INNER HORIZON</small></div>
@@ -62,8 +142,9 @@
     <div id="status-line" hidden></div>
     <div id="return-row" hidden><button id="rejoin" title="Rejoin the film (R)"><i data-icon="return"></i><span id="return-text">Rejoin film</span></button></div>
     <div id="drive" hidden>
+      <button id="sustain" aria-pressed="false"><i data-icon="lock"></i><span id="sustain-text">Max outward</span></button>
       <button data-burn="back" aria-label="Thrust backward"><i data-icon="back"></i></button>
-      <button data-burn="forward"><i data-icon="burn"></i>Thrust</button>
+      <button data-burn="forward"><i data-icon="burn"></i><span id="burn-text">Thrust</span></button>
       <button id="face-out" title="Face outward">Out</button>
     </div>
     <section id="deck" aria-label="Playback controls">
@@ -85,12 +166,30 @@
     <section id="finish" hidden>
       <div class="eyebrow">EVENT HORIZON</div><h2 id="end-title">The crossing</h2>
       <p id="end-line"></p>
+      <section id="flight-log" hidden>
+        <div class="track-key"><span>Your flight</span><span>Free fall</span></div>
+        <svg viewBox="0 0 360 117" role="img" aria-label="Radius over elapsed watch time">
+          <path class="graticule" d="M5 9H353 M5 57H353 M5 105H353"/>
+          <path id="flight-free"/><path id="flight-actual"/>
+        </svg>
+        <p id="comparison"></p>
+      </section>
       <div><button id="more" class="primary"></button><button id="again" class="secondary"><i data-icon="return"></i>Replay</button></div>
       <button id="exit-film">Title screen</button>
     </section>
     <aside id="panel" hidden aria-label="Film menu">
       <div class="panel-head"><h2 id="panel-heading"></h2><button class="icon" id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+
+      <div id="experiments" hidden>
+        <p class="intro">Four ways to change the fall.</p>
+        <button class="trial-choice" data-trial="dual"><i data-icon="clocks"></i><span><strong>Two clocks</strong>Ride beside lantern 8 while a station watches it fall.</span><small>01:30</small></button>
+        <button class="trial-choice" data-trial="escape"><i data-icon="burn"></i><span><strong>Try to escape</strong>Fire the engines inside the horizon. Watch your radius.</span><small>FLY</small></button>
+        <button class="trial-choice" data-trial="alignment"><i data-icon="points"></i><span><strong>Move the seven</strong>Turn any launch by up to five degrees and replay the crossing.</span><small>01:00</small></button>
+        <button class="trial-choice" data-giant><i data-icon="sun"></i><span><strong>Sacrifice a star</strong>Follow an orange giant as tides tear it apart.</span><small>02:00</small></button>
+        <button class="row" data-open="help"><i data-icon="help"></i> How the experiments work</button>
+      </div>
       <div id="chapters" hidden>
+        <button class="row" data-open="experiments"><i data-icon="lab"></i>Experiments</button>
         <section id="jump"></section>
         <button class="row star-entry" data-giant><i data-icon="sun"></i>Sacrifice a star <small>02:00</small></button>
         <h3>Look around</h3>
@@ -99,12 +198,13 @@
         <button id="image" class="row"><i data-icon="camera"></i>Save a clean frame</button>
       </div>
       <div id="instruments" hidden>
+        <div id="trial-note" hidden><p id="trial-desc"></p><button class="row" data-open="help"><i data-icon="help"></i>How it works</button></div>
         <nav class="tabs"><button data-tab="observe" aria-pressed="true">View</button><button data-tab="travel">Fly</button><button data-tab="physics">Physics</button><button data-tab="mix">Sound</button></nav>
         <section id="observe">
           <label>Quality<select id="quality"><option value="auto">Adaptive</option><option value="lite">Low</option><option value="hd">HD · 1080p</option><option value="ultra">Ultra · 4K</option></select></label>
-          <label>Watch speed<select id="rate"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected>Real time</option><option value="2">2×</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+          <label>Watch speed<select id="rate"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected id="normal-rate">Real time</option><option value="2">2×</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
           <label>Readout <input id="readout" type="checkbox" data-bind="readout"></label>
-          <label>Label lanterns and pulsar <input id="labels" type="checkbox"></label>
+          <label><span id="label-option">Label lanterns and pulsar</span> <input id="labels" type="checkbox"></label>
           <label>Gentle turns <input id="comfort" type="checkbox" data-bind="comfort"></label>
           <label>Accretion disk <input id="disk" type="checkbox" data-bind="disk" checked></label>
           <label>Sky grid <input id="grid" type="checkbox" data-bind="grid"></label>
@@ -154,11 +254,28 @@
         </section>
       </div>
       <div id="help" hidden>
+        <section id="trial-help">
+          <div data-details="dual"><h3>Two clocks · time lapse</h3>
+            <p>Both watches started when lantern 8 passed the station. The views share a Kerr–Schild time coordinate. Each clock counts the time its own observer experiences.</p>
+            <p>The station receives light from an earlier point in the fall. “Sent at” is the time on the lantern’s watch when that light left it. If the lantern sends a pulse every second, a reading of 40% means the station receives one about every 2.5 seconds. The station never sees a crossing.</p>
+            <p>Drag to look around while falling. The second camera tracks the unresolved light of 8 on the same trajectory. Select Crossing or Last reading to compare the clocks. The model ends at the inner horizon.</p>
+          </div>
+          <div data-details="alignment"><h3>Move the seven</h3>
+            <p>Choose a number and turn its launch using the slider. A turn rotates the whole trajectory about the spin axis. The program solves for the earlier emission that reaches you now.</p>
+            <p>Spread is the angle between the two most widely separated lights. Try +5° on lantern 1, replay, then reset all seven. The numbered tags follow the lights. Hide them in Lab → View or press K.</p>
+          </div>
+          <div data-details="escape"><h3>Try to escape</h3>
+            <p>You start at r = 1.312, already inside. Hold Thrust or W to fire where you look. Max outward keeps maximum thrust pointing away from the centre while you look around. Cut power to coast.</p>
+            <p>Speed is measured against nearby observers falling from rest at infinity. The engine is limited to 99.95% of light speed in this frame. The countdown integrates your remaining watch time to the inner horizon if you cut power now. A burn can buy time or cost it.</p>
+            <p>The bright patch ahead is the outside sky. At high speed, aberration squeezes the stars into a small part of your view.</p>
+            <p>Radius is measured in GM/c². Its rate is per second on your watch. Restart with the curved arrow to try a different burn.</p>
+          </div>
+        </section>
         <p>Drag to look. Scroll or pinch to zoom. You can pause and keep looking, or drag the timeline in either direction.</p>
         <dl>
           <dt>In · Around · Out</dt><dd>1 · 2 · 3</dd><dt>Lantern 8 · The Seven</dt><dd>4 · 5</dd>
           <dt>Play or pause</dt><dd>Space</dd><dt>Rejoin the film</dt><dd>R</dd><dt>Chapters and views</dt><dd>C</dd>
-          <dt>Lab controls</dt><dd>T</dd><dt>True Light</dt><dd>L</dd><dt>Readout</dt><dd>I</dd>
+          <dt>Experiments</dt><dd>X</dd><dt>Lab controls</dt><dd>T</dd><dt>True Light</dt><dd>L</dd><dt>Readout</dt><dd>I</dd>
           <dt>Look</dt><dd>Arrow keys</dd><dt>Step 0.01 s</dt><dd>, · .</dd>
           <dt>Source labels</dt><dd>K</dd><dt>Rim</dt><dd>6</dd><dt>Grid · Bloom</dt><dd>G · B</dd>
           <dt>Mute · Fullscreen</dt><dd>M · F</dd><dt>Hide controls</dt><dd>H</dd><dt>Save frame</dt><dd>N</dd>
@@ -174,13 +291,14 @@
         <p>During the two-minute crossing, a second on the clock is a second on the falling observer’s watch. At the outer horizon the dark region covers about 15% of the sky.</p>
         <h3>How the light travels</h3>
         <p>The renderer follows Kerr null geodesics back from a local frame. Disk intersections include travel time. Stellar temperatures and nebula lines shift before conversion through the CIE 1931 observer. The seven images come from solving the past light cone against their moving sources.</p>
+        <p>Delayed starlight carries the changing faces of two eclipsing pairs, stellar outbursts and galaxy jets. Magnetic loops and rising gas are animated emission models. Disk depth and shadow use local samples along each ray. The detailed renderer follows up to five crossings of the disk.</p>
         <h3>Artistic liberties</h3>
         <p>The disk is cooled into the visible range. The galaxy is unusually crowded, the beacons impossibly powerful. Radiation would destroy the camera and its companion. Exposure adapts, optics scatter light and the opening journey compresses time. There is no sound in space.</p>
         <p>True Light restores a hotter disk, reduces crowding and beacon output, removes glare and uses a fixed exposure. The chosen scenery, observer survival, finite ray resolution and source models remain.</p>
         <h3>Credits</h3>
         <p>Event Horizon and the original score <em>The Unspent Light</em> were made for Jez. Rendered live with Three.js and WebGL 2. Spectral data from the <a href="https://doi.org/10.25039/CIE.DS.xvudnb9b" target="_blank" rel="noopener">CIE 1931 standard observer</a>, adapted under CC BY-SA 4.0.</p>
         <p><a href="./credits.txt" target="_blank">Licenses</a> · <a href="https://github.com/jz237/jez237-site/tree/main/scripts/event-horizon" target="_blank" rel="noopener">Source and tests</a></p>
-        <small>BUILD 41b3d2d0820f</small>
+        <small>BUILD 615020afa1e3</small>
       </div>
     </aside>
     <div id="diagnostics" hidden></div>
@@ -190,5 +308,5 @@
     <div></div><span class="eyebrow">Tidal disruption</span><h2 id="star-progress">Releasing the star</h2>
     <p>Tracing 257 paths through the same rotating spacetime.</p>
   </div>
-  <script type="module" src="./fall.js?v=41b3d2d0820f"></script>
+  <script type="module" src="./fall.js?v=615020afa1e3"></script>
 </body></html>

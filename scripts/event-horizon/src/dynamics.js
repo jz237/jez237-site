@@ -46,8 +46,11 @@ export function coast(F,dtau,fast=false){
 export function flightStep(F,dtau,thrust=null){
   const stop=Math.max(.05,landmarks(F.a).inner)
   let remaining=dtau
-  for(let k=0;k<1024&&remaining>1e-12&&F.r>stop;k++){
-    const step=Math.min(remaining,.0045,F.r*.04/(Math.abs(dot(F.u,F.m.grad))+.1))
+  // Bound each impulse as well as the drift. Slow frames and accelerated
+  // playback should give the same result when the engine is near its cap.
+  const impulse=thrust?.rate>0?.006/thrust.rate:.0045
+  for(let k=0;k<4096&&remaining>1e-12&&F.r>stop;k++){
+    const step=Math.min(remaining,.0045,impulse,F.r*.04/(Math.abs(dot(F.u,F.m.grad))+.1))
     const drift=h=>coast(thrust?push(F,thrust.dir,h*thrust.rate*.5):F,h)
     const next=drift(step)
     if(next.r<=stop){
@@ -59,7 +62,8 @@ export function flightStep(F,dtau,thrust=null){
         if(drift(h).r>stop)lo=h
         else hi=h
       }
-      return {F:drift(lo),elapsed:dtau-remaining+lo,ended:true}
+      const last=drift(lo)
+      return {F:thrust?push(last,thrust.dir,lo*thrust.rate*.5):last,elapsed:dtau-remaining+lo,ended:true}
     }
     F=thrust?push(next,thrust.dir,step*thrust.rate*.5):next
     remaining-=step
@@ -82,7 +86,16 @@ export function predict(F){
     const {Y,proper}=step(X,h,.025,true)
     const delta=r-radius(Y,F.a)
     if(!isFinite(delta)||delta<=1e-10)break
-    total+=proper*Math.min(1,(r-stop)/delta)
+    if(radius(Y,F.a)<=stop){
+      let lo=0,hi=h
+      for(let n=0;n<18;n++){
+        const mid=(lo+hi)/2
+        if(radius(step(X,mid,.016,true).Y,F.a)>stop)lo=mid
+        else hi=mid
+      }
+      return total+step(X,lo,.016,true).proper
+    }
+    total+=proper
     X=Y
   }
   return total

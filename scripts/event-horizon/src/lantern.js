@@ -201,7 +201,7 @@ export class Lantern {
     const tag=[F.r,F.theta,F.psi,...F.u,Math.round(F.t*33),trueLight,grid,disk,Math.round((pulse||0)*8),lamps.length].join(':')
     if(tag===this.lastCapture)return
     const e=this.engine,t=this.env
-    e.bind(F,companion,t.width,t.height,{mode:2,step:.215,limit:103,disk})
+    e.bind(F,companion,t.width,t.height,{mode:2,step:.215,limit:103,disk,timed:true})
     e.u.uTraceSize.value.set(t.width,t.height)
     e.trace(t.width,t.height,this.traceMap)
     e.useMap(this.traceMap)

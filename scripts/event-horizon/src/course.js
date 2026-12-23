@@ -8,12 +8,19 @@ import {guidedFilm,tourData,preshow,departureOffset} from './film.js'
 import {observerSource} from './station.js'
 import {encounter,watch} from './encounter.js'
 import {pulsar,findStar} from './sight.js'
+import {isTrial,dualLength,dualView,launchWindow,Alignment,escapeRadius,escapeData} from './experiments.js'
 export const crossing=[
   [360,-3,1,109,-6],[365,-17,2,96,-5],[373,-68,6,69,-3],[380,-87,6,44,0],
-  [385,-86,4,35,0],[392,-53,4,53,2],[398,-26,.6,34,2],[402,-22,0,24,1],
-  [407,-18.3,-1.25,9.4,0],[411,-17.745,-1.41,4.1,0],[415,-17.352,-1.394,2.18,0],
-  [419,-16.95,-1.382,1.83,0],[421,-16.748,-1.376,1.83,0],[425,-16.34,-1.366,2.6,0],
-  [429,-15.92,-1.35,5.1,0],[434,-15,-1.4,17,0],[440,-7,-1,61,-1],[450,61,5,85,-3],[458,125,7,77,-3],[468,176,2,68,0],[480,181,2,59,0]
+  [383,-86,4,35,0],[388,-56,4,53,2],[392,-28,.4,37,1],[395,-20,-1.1,17,0],
+  [398,-19.04,-1.44,6.05,0],[400,-18.81,-1.43,2.81,0],
+  [402,-18.62,-1.428,1.83,0],[406,-18.236,-1.419,1.83,0],
+  // Let the seven close and open at one magnification for 28 seconds.
+  // Only the optical axis moves. Image formation is independent of the guide.
+  [410,-17.842,-1.411,1.83,0],[415,-17.352,-1.394,1.83,0],
+  [419,-16.95,-1.382,1.83,0],[421,-16.748,-1.376,1.83,0],
+  [425,-16.34,-1.366,1.83,0],[430,-15.816,-1.345,1.83,0],
+  [433,-15.5,-1.31,3.7,0],[436,-15,-1.1,9.5,0],[440,-9,-.6,29,0],
+  [445,13,2,69,-1],[450,61,5,85,-3],[458,125,7,77,-3],[468,176,2,68,0],[480,181,2,59,0]
 ]
 export const chapterNames=['The Bent Star','The Far Side','Skimming','The Seven','Letting Go','One Minute','Four Minutes','From the Station']
 export const starts=[0,70,150,220,290,360,420,660]
@@ -71,7 +78,11 @@ export class Voyage {
     this.elapsed=0
   }
   get scale(){return this.mass/MASS}
+  get special(){return this.mode==='tide'||isTrial(this.mode)}
   get range(){
+    if(this.mode==='dual')return [0,dualLength]
+    if(this.mode==='alignment')return [420-launchWindow,420+launchWindow]
+    if(this.mode==='escape')return [420+this.fall.atRadius(escapeRadius).tau*M_SEC,420+this.fall.duration*M_SEC]
     if(this.mode==='tide')return [0,watch]
     if(this.mode==='crossing')return [360,480]
     if(this.mode==='lab')return [420+this.fall.atRadius(54).tau*M_SEC,420+this.fall.atRadius(Math.max(this.fall.marks.inner,.05)).tau*M_SEC]
@@ -101,6 +112,7 @@ export class Voyage {
     this.setRadius(Math.max(this.fall.marks.inner+.003,F.r))
   }
   setRadius(r){
+    if(this.special)this.closeEncounter()
     if(this.mode!=='lab')this.anchor={mode:this.mode,t:this.t,playing:this.playing,speed:this.speed}
     const E=this.fall.atRadius(clamp(r,Math.max(.05,this.fall.marks.inner+.0001),54))
     if(!this.look)this.look={...this.camera}
@@ -124,13 +136,17 @@ export class Voyage {
   }
   get inFlight(){return this.free?.mode==='ship'}
   start(mode,t){
-    if(mode==='tide'&&this.mode!=='tide'){
-      this.beforeStar={...this}
-      this.disk=false
-    }else if(mode!=='tide'){
-      if(this.beforeStar)this.disk=this.beforeStar.disk
+    if(mode==='tide'||isTrial(mode)){
+      if(!this.special)this.beforeStar={...this}
+      if(mode!==this.mode)this.disk=mode!=='tide'
+    }else{
+      if(this.beforeStar){
+        this.disk=this.beforeStar.disk
+        this.engine=this.beforeStar.engine
+      }
       this.beforeStar=null
     }
+    this.test=mode==='alignment'?(this.mode===mode?this.test:new Alignment()):{}
     this.anchor=null
     this.mode=mode
     this.free=null
@@ -142,13 +158,23 @@ export class Voyage {
       this.fall=makeFall()
       this.rows=this.defaultRows
     }
-    this.t=clamp(t??(mode==='lab'?420:this.range[0]),...this.range)
+    this.t=clamp(t??(mode==='lab'||mode==='alignment'?420:this.range[0]),...this.range)
     this.playing=true
     this.speed=1
     this.ended=false
+    if(mode==='escape'){
+      this.t=this.range[0]
+      this.camera=this.guide()
+      this.engine=5
+      this.fork('ship')
+      const f=this.free
+      this.test={baseline:(this.fall.duration-this.proper)*M_SEC,peak:0,
+        firing:false,burnTime:0,trace:[[0,f.F.r]],initial:f.F.r}
+    }
   }
   closeEncounter(){
     const saved=this.beforeStar
+    this.test=null
     if(saved){
       const {aspect,trueLight,grid,glow,comfort,readout}=this
       Object.assign(this,saved,{aspect,trueLight,grid,glow,comfort,readout,beforeStar:null})
@@ -157,12 +183,16 @@ export class Voyage {
     else this.start('crossing',420)
   }
   seek(t){
+    if(this.mode==='escape')return
     this.free=null
     this.customDrops=[]
     this.ended=false
     this.t=clamp(t,...this.range)
   }
   guide(){
+    if(this.mode==='dual')return dualView(this).camera
+    if(this.mode==='alignment')return this.test.view(this).camera
+    if(this.mode==='escape')return rad(180,0,this.aspect<1?82:68)
     if(this.mode==='tide'){
       const g=encounter(this.t).camera
       if(this.comfort)g.roll=0
@@ -176,11 +206,12 @@ export class Voyage {
       // Frame the tiny central alignment for the available width. A
       // minimum FOV here would make the seven impossible to resolve.
       const p=1.24-this.aspect
-      g.fov=clamp(g.fov*(1+p*(.46+.49*(1-smooth(g.fov/31)))),.7,122)
+      g.fov=clamp(g.fov*(1+p*(.46+.49*(1-smooth(g.fov/31)))),Math.min(122,1.44/this.aspect),122)
     }
     return g
   }
   view(id){
+    if(this.mode==='alignment'&&id==='seven'||this.mode==='dual'&&id==='lamp'||this.mode==='escape'&&(id==='lamp'||id==='out')){this.target();return}
     if(this.mode==='tide'&&(id==='lamp'||id==='seven')){this.target();return}
     const scene=this.scene(),F=scene.F
     const targets={
@@ -249,7 +280,7 @@ export class Voyage {
     this.camera=this.look?{...this.look}:this.guide()
   }
   fork(mode){
-    if(this.mode==='tide')throw Error('Leave the experiment to fly or release lanterns.')
+    if(this.special&&!(this.mode==='escape'&&mode==='ship'&&!this.free))throw Error('Leave this experiment first.')
     const start=this.scene()
     let F=start.F
     const {outer,isco}=this.fall.marks
@@ -287,7 +318,7 @@ export class Voyage {
     this.ended=false
   }
   addDrop(){
-    if(this.mode==='tide')throw Error('Leave the experiment to release lanterns.')
+    if(this.special)throw Error('Leave this experiment to release lanterns.')
     if(this.scene().F.r<=this.fall.marks.outer)throw Error('Drop a lantern outside the outer horizon.')
     if(!this.free)this.fork('fall')
     const F=this.free.F
@@ -321,6 +352,14 @@ export class Voyage {
       if(result.ended||f.F.r>63){this.playing=false;this.ended=true}
     }
     f.elapsed+=amount
+    if(this.mode==='escape'){
+      const trial=this.test
+      trial.firing=!!burn&&!this.ended
+      if(burn)trial.burnTime+=amount
+      trial.peak=Math.max(trial.peak,f.F.speed??0)
+      const last=trial.trace.at(-1)
+      if(this.ended||f.elapsed-last[0]>.25||Math.abs(f.F.r-last[1])>.018)trial.trace.push([f.elapsed,f.F.r])
+    }
     const old=f.pg
     if(f.elapsed-f.starAt>.18||burn){
       const star=findStar(f.F,pulsar,f.star?.seed??[Math.PI,0],.039)
@@ -330,7 +369,7 @@ export class Voyage {
     f.phase+=.5*(old+f.pg)*amount
     if(this.ended&&f.F.r<=this.fall.marks.outer){
       f.left=0;f.at=f.elapsed
-    }else if(f.F.r<=this.fall.marks.outer && (f.elapsed-f.at>.25||f.left==null)){
+    }else if(f.F.r<=this.fall.marks.outer && (burn||f.elapsed-f.at>.25||f.left==null)){
       f.left=predict(f.F)*M_SEC
       f.at=f.elapsed
     }
@@ -338,6 +377,8 @@ export class Voyage {
   scene(){
     const film=this.mode==='film', t=this.t
     if(this.mode==='tide')return this.stellarScene(t)
+    if(this.mode==='dual')return this.comparison()
+    if(this.mode==='alignment')return this.constellation()
     const tour=film&&!this.free?tourData(this.rows,this.tables,t):null
     const E=this.free?.F??tour?.F??this.nominal,reference=this.free?.F??tour?.F??fromEvent(E)
     const free=this.free
@@ -359,7 +400,29 @@ export class Voyage {
     return {F,lamps,time,left,camera:this.camera,exposure:film?1.02+1.15*smooth((t-81)/22)*(1-smooth((t-135)/21)):1.02,bloom:this.glow?1:0,
       trueLight:this.trueLight,disk:this.disk,grid:this.grid,fade:1,...linearPhase(pg,phase),
       ...(film?{...preshow(t),clock:tour?.clock,beat8:tour?.beat8}:{}),
-      ...(free?{focus:0,defocus:0,clock:null,fade:this.ended&&F.r<=this.fall.marks.outer?0:1}:{}),behind:skyFactor(F,[0,0,-1])}
+      ...(free?{focus:0,defocus:0,clock:null,fade:this.ended&&F.r<=this.fall.marks.outer?0:1}:{}),
+      ...(this.mode==='escape'&&free?{companion:false,flight:escapeData(F,this.test.baseline)}:{}),
+      behind:skyFactor(F,[0,0,-1])}
+  }
+  constellation(){
+    const s=this.test.view(this)
+    return {F:s.F,lamps:s.lamps,time:this.t,camera:this.camera,angles:s,companion:true,
+      left:(this.fall.duration-s.F.tau)*M_SEC,exposure:.98,bloom:this.glow?1:0,fade:1,
+      trueLight:this.trueLight,disk:this.disk,grid:this.grid,...linearPhase(s.base.pg,s.base.phase*M_SEC),
+      behind:skyFactor(s.F,[0,0,-1])}
+  }
+  comparison(){
+    const {F,station,clock,camera,remote}=dualView(this)
+    const {light,ended}=clock
+    const common={time:560+this.t,bloom:this.glow?1:0,trueLight:this.trueLight,
+      disk:this.disk,grid:this.grid,lamps:[],pulse:.106}
+    // Project a long exposure of the pulsar's rapid beat in this time
+    // lapse. The slow code on lantern 8 uses the retarded watch.
+    return {...common,F,compare:clock,camera:this.camera,exposure:1.02,companion:!ended,
+      pg:1,beat:0,beat8:light.proper*4.75,left:Math.max(0,(this.fall.duration-F.tau)*M_SEC),
+      behind:skyFactor(F,[0,0,-1]),fade:ended?0:1,
+      remote:{...common,F:station,camera:remote,companion:false,lamps:[light],fade:1,exposure:1.06}}
+
   }
   stellarScene(t){
     const {F,hours}=encounter(t)

@@ -177,12 +177,12 @@ vec4 tdLight(vec4 hit,Constants j,float footprint) {
   if(deform>0.){
     for(int g=0;g<min(4,uLimit);g++){
       if(!tdInside(403+g,row,xy,pad))continue;
-      for(int h=g*4;h<g*4+4;h++){
+      for(int h=g*4;h<g*4+min(4,uLimit);h++){
         if(!tdInside(387+h,row,xy,pad))continue;
-        for(int k=h*4;k<h*4+4;k++){
+        for(int k=h*4;k<h*4+min(4,uLimit);k++){
           if(!tdInside(323+k,row,xy,pad))continue;
           vec4 a=tdParcel(k*4,row,s);
-          for(int i=k*4;i<k*4+4;i++){
+          for(int i=k*4;i<k*4+min(4,uLimit);i++){
             vec4 b=tdParcel(i+1,row,s);
             tdPiece(i,i+1,a,b,m,xy,row,s,fp,closest);
             a=b;

@@ -144,8 +144,8 @@ export class Music {
     if(Math.abs(t-(this.lastT??t))>.44)this.reset()
     this.lastT=t
     const energy=shape(t,[[0,.19],[15,.6],[66,.95],[100,.82],[186,1.12],[254,.57],[308,.93],[358,.72],[385,.51],
-      [409,.22],[419,.094],[422,.094],[447,.57],[511,.72],[573,.61],[622,.4],[649,.19],[659,0],[662,0],[676,.72],[705,.51],[720,0]])
-    const quiet=sm((Math.abs(t-420)-1.4)/17)*sm(Math.abs(t-660)/4)
+      [409,.22],[419,.094],[422,.094],[447,.57],[511,.72],[573,.61],[622,.4],[649,.19],[659,0],[662,0],[676,.72],[686,.38],[691,.055],[696,.07],[704,.47],[713,.17],[718,0],[720,0]])
+    const quiet=sm((Math.abs(t-420)-1.4)/17)*sm(Math.abs(t-660)/4)*(.055+.945*sm((Math.abs(t-692)-1.4)/7))
     this.buses[0].gain.setTargetAtTime(energy*this.levels[0],now,.09)
     this.buses[1].gain.setTargetAtTime(.165*quiet*this.levels[1],now,.15)
     this.buses[2].gain.setTargetAtTime(this.levels[2],now,.07)
@@ -172,7 +172,7 @@ export class Music {
     }
     const cycle=Math.floor(beat), tick=Math.floor(t*1.02)
     if(this.lastBeat!==undefined && cycle!==this.lastBeat && quiet>.01)this.voice(5,2,clamp(pg,.03,18),.11,.114*quiet)
-    if(this.lastTick!==undefined && tick!==this.lastTick && Math.abs(t-420)>.6)this.voice(6,2,.88,-.28,.011*(1.-.6*quiet))
+    if(this.lastTick!==undefined && tick!==this.lastTick && Math.abs(t-420)>.6 && t<660)this.voice(6,2,.88,-.28,.011*(1.-.6*quiet))
     const n=beacon==null?null:Math.floor(beacon)
     if(n!=null&&this.lastBeacon!=null&&n!==this.lastBeacon)this.voice(6,2,.63,.38,.052)
     this.lastBeacon=n

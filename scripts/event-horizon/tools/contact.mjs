@@ -1,6 +1,6 @@
 // Build the review sheets from the stored frames, never from the live DOM.
-// A prior screenshot is an explicit input. The later view uses the same
-// projection time and screen dimensions after the observer was repositioned.
+// The previous release is an explicit input. The disk comparison uses
+// the same camera pose, projection time, field of view and image size.
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createHash} from 'node:crypto'
@@ -13,20 +13,23 @@ const frames=resolve(folder,'views')
 const meta=JSON.parse(readFileSync(resolve(frames,'bookmarks.json')))
 const build=meta.build
 const {seed}=JSON.parse(readFileSync(resolve(folder,'first-five.json')))
-const before=resolve(folder,'early-wide.png')
+const before=resolve(folder,'previous-disk.png')
+const old='41b3d2d0820f'
 if(!existsSync(before)){
-  const src=resolve(evidence,process.argv[3]||'cut1/f128.png')
+  const src=resolve(evidence,process.argv[3]||old+'/views/skim.png')
   copyFileSync(src,before)
 }
+const draw=meta.results.find(x=>x.id==='draw-3')
+const stamp=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
 const refs=[
  ['r1.6-in','IN','07:00','At the crossing the shadow covers 15% of the sky.'],
  ['r1.6-around','AROUND','07:00','The disk turns into a ribbon beside the lantern.'],
  ['r1.6-out','OUT','07:00','Light from straight behind arrives at 0.476× its emitted frequency.'],
  ['macro','LANTERN 8','MACRO','The stamp, brass collar and reflection in the lower glass.'],
- ['../early-wide','THE FAR SIDE  /  BEFORE','02:08','The first approach hid the underside of the disk.'],
- ['after','THE FAR SIDE  /  AFTER','02:08','Moving the observer closer to the equator reveals both arcs.'],
- ['draw-4','BLIND VIEW  04 / 05','10:23','The weakest draw. The receding disk is almost dark at r = 0.714.'],
- ['tide','ORANGE GIANT','LAB  01:43','A separate experiment follows the returning stream.']
+ ['../previous-disk','DISK  /  BEFORE','02:49','Fine filaments wrap around the disk in the first release.'],
+ ['skim','DISK  /  AFTER','02:49','Raised ridges cast shadows beneath two twisting arches.'],
+ ['draw-3','BLIND VIEW  03 / 05',stamp(draw.t),'The weakest draw. The receding disk is faint at r = '+draw.r.toFixed(3)+'.'],
+ ['clocks','TWO CLOCKS','00:40','The station still sees light sent well outside the horizon.']
 ]
 const file=id=>resolve(frames,id+'.png')
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex')
@@ -70,7 +73,7 @@ footer{border-top:1px solid #494542;margin-top:46px;padding-top:30px}
 </style><header><h1>EVENT HORIZON</h1>
 <aside><b>LIGHT AT THE HORIZON</b><br>74.4 MILLION SOLAR MASSES &nbsp; / &nbsp; SPIN 0.8</aside></header>
 <main>${cards.join('')}</main>
-<footer><span>JEZ237 &nbsp; / &nbsp; WEBGL 2 &nbsp; / &nbsp; BUILD ${build}</span><span>EARLY WIDE &nbsp; 58452bc65813 &nbsp; · &nbsp; BLIND SEED &nbsp; ${seed}</span></footer></html>`
+<footer><span>JEZ237 &nbsp; / &nbsp; WEBGL 2 &nbsp; / &nbsp; BUILD ${build}</span><span>BEFORE &nbsp; ${old} &nbsp; · &nbsp; BLIND SEED &nbsp; ${seed}</span></footer></html>`
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,args:['--disable-gpu']})
 try{
   const page=await browser.newPage({viewport:{width:2500,height:1200}})
@@ -81,7 +84,7 @@ try{
   const shot=await page.screenshot({fullPage:true})
   await sharp(shot).jpeg({quality:97,chromaSubsampling:'4:4:4'}).toFile(resolve(folder,'Event Horizon - Contact sheet.jpg'))
   await sharp(shot).resize(1040).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toFile(resolve(folder,'sheet-preview.jpg'))
-  const manifest={build,seed,content,crops,frames:refs.map(([id,label,time])=>({id,label,time,build:id==='../early-wide'?'58452bc65813':build,sha256:hash(file(id))}))}
+  const manifest={build,seed,content,crops,frames:refs.map(([id,label,time])=>({id,label,time,build:id==='../previous-disk'?old:build,sha256:hash(file(id))}))}
   writeFileSync(resolve(folder,'contact.json'),JSON.stringify(manifest,null,2))
   console.log(content)
 }finally{await browser.close()}

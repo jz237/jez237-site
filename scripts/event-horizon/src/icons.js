@@ -1,4 +1,7 @@
 const draw={
+  lab:'M9 3h6 M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3 M7 14h10 M10 17h.1m4-1h.1',
+  clocks:'M13 6A8 8 0 1 0 9 20 M9 7v5l2 2 M22 15a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M16 12v3l2 1',
+  lock:'M5 10h14v11H5z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3',
   back:'M20 12H4 M11 5l-7 7 7 7',
   forward:'M4 12h16 M13 5l7 7-7 7',
   play:'M6 3.5 L20 12 6 20.5 Z',

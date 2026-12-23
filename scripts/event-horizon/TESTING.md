@@ -26,11 +26,19 @@ $filmDir = (New-Item -ItemType Directory -Path (Join-Path $captureRoot film) -Fo
 $env:EVIDENCE = $filmDir
 python tools/reference.py
 node tools/interpolation.mjs
+node tools/experiment-check.mjs
+node tools/lantern-sweep.mjs
+python -B tools/trial-reference.py
 node tools/ray-test.mjs 2048
+node tools/ring-check.mjs 2048
+node tools/sky-check.mjs
+node tools/caps.mjs
 node tools/continuity.mjs 1920
 node tools/report.mjs
 node tools/interact.mjs controls
 node tools/encounter-test.mjs giant
+node tools/trials.mjs trials
+node tools/layout.mjs screens '[[320,568],[390,844],[430,932],[568,320],[844,390],[1024,768],[768,1024],[1440,900],[1920,1080],[2560,1080]]'
 node tools/visibility.mjs
 node tools/frames.mjs 1920
 node tools/frames.mjs 3840
@@ -39,21 +47,25 @@ node tools/frames.mjs 3840
 * The independent SciPy calculation integrates the observer in proper time. It uses a numerical gradient of the Hamiltonian and solves the seven retarded roots from slightly perturbed seeds. This preserves the image branch while independently computing where each ray comes from.
 * The interpolation check compares the image used during playback with a fresh retarded solution at 101 instants. The report tool combines these outputs with the independent and GPU measurements in PHYSICS.md.
 * The GPU test draws equal-solid-angle maps with the live HD tracing shader and separately integrates sampled directions using the double-precision Cartesian Hamiltonian. It compares escape classification, angular error, frequency and first disk events. Its extra one-pixel view points exactly behind the observer. At the brightest pixel of each map the test checks the light path again with a finer reference step. Offset probes at 0.01 and 0.1 map pixel measure how much of the source sky fits inside that pixel.
+* The lantern sweep saves all 101 launch angles per lamp at the crossing, as well as 21 station observations. The trial reference independently integrates an eye in proper time, finds the observing platform and solves the two-clock observations with DOP853. For each launch it starts with the exact null generator and continues the independent solutions to ±5° in steps of 0.1°. It writes the worst errors to `trial-reference.json`.
+* The experiment sweep uses the shipped controls to record launch offsets, predicted and flown lifetimes and camera motion. It solves 180 retarded station images again at a smaller step. The unit tests also check every 1/60 s during the fixed lens interval on three screen shapes with both guides and both turn settings.
+* The ring check isolates fourth and fifth events on the GPU. The reference uses a double-precision Cartesian Hamiltonian trace. The sky check compares the time assigned to each distant source against extrapolations at three increasing cutoffs. The caps test verifies positions, powers and spectral classes around both poles and compares the two chart choices over the same overlap at three angular pixel widths.
 * Continuity reads back 25 frames at each of three headings. The mass test hashes full images. True Light compares floating-point ray attachments, local source positions and lens angles at eight views.
 * The input checks use the real player, simulated touch events and a standard gamepad fixture. The visibility check opens a second tab using an isolated profile and an inherited pipe. It checks that the hidden film's clock stands still and then resumes. The frame tests warm up for 15 frames at each view and measure 150 more.
-* To check an existing publication, supply its complete URL, including the trailing slash, as a second argument to `interact.mjs` or `encounter-test.mjs`.
+* Trial checks cover mouse, keyboard and emulated touch, both clock views, power cutoff, restart, modifying two launches, copying a link, resetting all seven and returning to a paused view. The layout run saves ten UI states at every supplied size. To profile first-load shader compilation on a fresh profile, use `node tools/startup.mjs tide`. Set STUDY_WIDTH to 390 or 1440 to capture the opening chart.
+* To check an existing publication, supply its complete URL, including the trailing slash, as a second argument to `interact.mjs`, `trials.mjs` or `encounter-test.mjs`.
 
 ## Stills and the blind draw
 
 ```powershell
 $env:EVIDENCE = $captureRoot
-node tools/bookmarks.mjs film 4238950707
+node tools/bookmarks.mjs film 3631370284
 node tools/stills.mjs extra '{"ring":{"mode":"film","t":28},"station":{"mode":"film","t":689},"view":{"r":1.6,"view":[0,0,108,0]}}'
 ```
 
-Omit the seed for a fresh blind draw. It is written to `film/first-five.json` before Chrome starts. An existing file is reused even after an interrupted capture. The views use independent uniform times on the 12-minute film and isotropic directions with a 66° vertical field. The tool retains all five. Each image in `film/views` has a matching record in `bookmarks.json` with camera pose, observation event, remaining time and beacon directions.
+Use the release seed above to reproduce version 2. For an additional comparison set, pass the relative path of another first-five.json as the third argument after the output folder and seed. The release includes the original directions from seed 4238950707 as prior-draw-1 through prior-draw-5. Omit the seed for a fresh blind draw. It is written to `film/first-five.json` before Chrome starts. An existing file is reused even after an interrupted capture. The views use independent uniform times on the 12-minute film and isotropic directions with a 66° vertical field. The tool retains all five. Each image in `film/views` has a matching record in `bookmarks.json` with camera pose, observation event, remaining time and beacon directions.
 
-`node tools/contact.mjs film cut1/f128.png` builds the labelled sheets and lossless native-pixel crops when the historical 02:08 screenshot from early build 58452bc65813 is available under the evidence root. The pre-release comparison frame is part of the local evidence. The rest of the contact frames are reproducible from the current source. The general sheet utility takes a directory, panel width and column count, for example `node tools/sheet.mjs film/views 480 3`.
+`node tools/contact.mjs film 41b3d2d0820f/views/skim.png` builds the labelled sheets and lossless native-pixel crops using a 02:49 screenshot from the previous release as the first comparison image. The local review kit includes that frame as previous-disk.png. Copy it directly to the film output folder to reproduce the sheet without the old directory. The remaining frames are reproducible from the current source. The general sheet utility takes a directory, panel width and column count, for example `node tools/sheet.mjs film/views 480 3`.
 
 ## Uninterrupted runs and the screen recording
 

@@ -2,7 +2,22 @@
 
 [Play the film on Jez237](https://jez237.com/demos/event-horizon/) · [Enter the lab at the horizon](https://jez237.com/demos/event-horizon/?mode=lab&r=1.6) · [Try the giant star experiment](https://jez237.com/demos/event-horizon/?mode=tide)
 
-A real-time view from a falling camera at a rotating black hole. Seven lanterns cross the horizon at different times. At your own crossing, light from those events reaches you together. The sky stays visible behind you.
+Fall beside a brass lantern into a rotating black hole. Seven more lanterns cross the horizon at different times. At your own crossing, the light they sent at those seven moments reaches you all at once. Turn around to see the pulsar behind you.
+
+## Try the experiments
+
+Open **Experiments** on the title screen or press **X**. The links below open paused with sound off. Press Space or tap Play to continue.
+
+| Experiment | What to try |
+| --- | --- |
+| [Two clocks](https://jez237.com/demos/event-horizon/?mode=dual&t=40) | Compare the two watches at the crossing. Check the time on the light the station is still receiving. Select **Last reading** and **Redshift** to follow it to the end. |
+| [Move the seven](https://jez237.com/demos/event-horizon/?mode=alignment) | Select lantern 1 and **+5°**. The seven now span 10.72° at the crossing. Replay, edit any other lantern, or press **Reset all**. [Open this example](https://jez237.com/demos/event-horizon/?mode=alignment&angles=5,0,0,0,0,0,0&lamp=1). |
+| [Try to escape](https://jez237.com/demos/event-horizon/?mode=escape) | Try **Max outward** all the way down. Then restart, fire for just over two seconds and cut power. The watch estimates the time left if you coast. Drag and hold Thrust to choose your own direction. |
+| [Sacrifice a star](https://jez237.com/demos/event-horizon/?mode=tide) | Follow the long return of a torn orange giant and watch the debris cross its own path. |
+
+**Leave** returns to the previous view. A shared alignment link keeps all seven launch angles. The station stays at r = 8.65 in the clock experiment. Both displays compare events at the same Kerr–Schild coordinate time, and the signal arriving at the station was emitted earlier.
+
+## Watch the fall
 
 **The crossing** starts a minute before the horizon and runs for two minutes. **Full film** includes the approach, the descent from the outer horizon to the inner boundary, and a final view from outside. For the real-time portion, leave mass and watch speed at their defaults. Turn freely at any time.
 
@@ -13,9 +28,11 @@ A real-time view from a falling camera at a rotating black hole. Seven lanterns 
 | 02:30 | Skimming | Look across the ridges for loops over the gas. |
 | 03:40 | The Seven | Watch an earlier release slow and redden. |
 | 04:50 | Letting Go | The accelerated clock settles into proper time. |
-| 06:00 | One Minute | The lanterns converge. The music falls away. |
+| 06:00 | One Minute | The lens settles at 06:42. The lanterns converge as the music falls away. |
 | 07:00 | Four Minutes | Look back at the pulsar, follow the spectrum and turn inward. |
 | 11:00 | From the Station | After the black interval, follow the eighth light from outside. |
+
+The lens stays at one magnification through **07:10**. For a closer look, start at [06:42](https://jez237.com/demos/event-horizon/?mode=film&t=402). Open **Chapters** for the stellar eclipse, supernova, galaxy jets, magnetic loops, last ember and returning sky. Compare [01:06](https://jez237.com/demos/event-horizon/?mode=film&t=66) and [11:53](https://jez237.com/demos/event-horizon/?mode=film&t=713) to find the pulsar and pair again.
 
 ## Look and fly
 
@@ -26,7 +43,7 @@ Drag, use the arrow keys or move the right stick. Pinch, scroll, press minus or 
 | 1, 2, 3 | In, around and out |
 | 4, 5, 6 | Follow the brass lantern, follow the seven, turn toward the rim |
 | Space, comma, period | Play or pause, step back 0.01 s, step ahead 0.01 s |
-| C, T, ? | Chapters and named views, lab, control guide |
+| C, T, X, ? | Chapters and named views, lab, experiments, control guide |
 | L, G, B | True Light, reference grid, bloom |
 | I, K, H | Small readout, source labels, hide player controls |
 | M, F, N | Mute, fullscreen, clean PNG |
@@ -62,9 +79,11 @@ Open [127.0.0.1:8781](http://127.0.0.1:8781/). Set the PORT environment variable
 | `src/kerr.js`, `src/hamilton.js` | Metric, observer, local frame, particle and light integration |
 | `src/lantern-paths.js`, `src/station.js`, `src/sight.js`, `src/tables.js` | Retarded light, beam area and pulsar phase |
 | `src/glsl/base.glsl`, `flow.glsl`, `light.frag` | Null invariants, transfer, ray interpolation and local refinement |
-| `src/firmament.js`, `src/glsl/sky.glsl`, `ridge.glsl`, `clouds.frag` | Distant sources, line weights, stars and their lensed footprints |
-| `src/glsl/disk.glsl`, `src/lantern.js`, `src/glsl/lantern.frag` | Accretion flow, local geometry and its live reflections |
+| `src/firmament.js`, `src/glsl/sky.glsl`, `ridge.glsl`, `variable.glsl`, `clouds.frag` | Distant sources, line weights, stars and their lensed footprints |
+| `src/glsl/disk.glsl`, `arcade.glsl`, `src/lantern.js`, `src/glsl/lantern.frag` | Accretion flow, local geometry and its live reflections |
 | `src/film.js`, `src/course.js`, `src/dynamics.js` | Tour, clocks and live flight |
+| `src/experiments.js`, `src/trial-controls.js`, `src/constellation-labels.js` | Two watches, editable launches, escape telemetry and projection of labels |
+| `src/renderer.js`, `src/gpu.js`, `src/glsl/study.frag` | Shared context, split views and the loading chart of the title rays |
 | `src/encounter.js`, `src/tidal.js`, `src/debris.js`, `src/glsl/tide.glsl` | Independent stellar experiment |
 | `src/music.js`, `tools/instruments.py` | Composition, event timing, three mixer buses and PCM bank |
 | `src/main.js`, `src/controls.js`, `src/index.html`, `src/style.css` | Player, input, menus and adaptive quality |

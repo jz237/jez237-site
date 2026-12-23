@@ -10,7 +10,8 @@ const folder=resolve(evidence,name)
 mkdirSync(folder,{recursive:true})
 const file=resolve(folder,'first-five.json')
 if(!existsSync(file)){
-  const seed=process.argv[3]?Number(process.argv[3]):randomInt(1,2**32)
+  const seed=process.argv[3]&&process.argv[3]!=='auto'?Number(process.argv[3]):randomInt(1,2**32)
+  if(!Number.isInteger(seed)||seed<1||seed>=2**32)throw Error('Use a nonzero 32-bit seed.')
   let state=seed>>>0
   function draw(){
     state^=state<<13;state^=state>>>17;state^=state<<5
@@ -36,5 +37,23 @@ Object.assign(shots,{companion:{r:1.6,view:'lamp'},macro:{r:1.6,view:[-85.03,-5.
   shadowHero:{r:1.6,view:[-12,3,107,-9],w:1680,h:1050},
   propHero:{r:1.19,view:[-71,4,58,-4],w:1680,h:1050},
   clockHero:{mode:'film',t:28,w:1680,h:1050},
-  tide:{mode:'tide',t:103},...choices})
+  tide:{mode:'tide',t:103},
+  beforeEclipse:{mode:'film',t:53,view:[172.865,14.765,6]},
+  eclipse:{mode:'film',t:59,view:[172.865,14.765,6]},
+  afterEclipse:{mode:'film',t:66,view:[172.865,14.765,6]},
+  supernova:{mode:'film',t:65.25,view:[192.829,4.482,12]},
+  jet:{mode:'film',t:465,view:[216,12,23]},binary:{mode:'film',t:420,view:[122.377,-7.986,5]},
+  firstSky:{mode:'film',t:66},returnSky:{mode:'film',t:713},
+  arches:{mode:'film',t:171},reconnect:{mode:'film',t:179},
+  firstFix:{mode:'film',t:402},inbound:{mode:'film',t:410},
+  gathered:{mode:'film',t:419},reopen:{mode:'film',t:421},lastFix:{mode:'film',t:430},
+  clocks:{mode:'dual',t:40},redshift:{mode:'dual',t:76},
+  thrust:{mode:'escape',burn:9},changed:{mode:'alignment',t:420,offsets:[5]},
+  ember:{mode:'film',t:688},...choices})
+// Optional second set for direct comparisons to a prior blind draw.
+// The primary five above always come from this build's recorded seed.
+if(process.argv[4]){
+  const reference=JSON.parse(readFileSync(resolve(evidence,process.argv[4])))
+  for(const [key,item] of Object.entries(reference.choices))shots['prior-'+key]=item
+}
 await take(name+'/views',shots,{w:1920,h:1080,quality:'hd'})

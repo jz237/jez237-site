@@ -28,7 +28,7 @@ export async function take(dir,shots,defaults={}){
     const results=[]
     for (const [id,opts] of Object.entries(shots)){
       if(!/^[\w.-]+$/.test(id))throw Error('Invalid bookmark name')
-      const options={...defaults,...opts}
+      const options={w:1920,h:1080,...defaults,...opts}
       const {data,...stats}=await page.evaluate(async({mode='crossing',t=420,r,view,light,glow,disk,grid,spin,mass,quality='hd',w=1920,h=1080,frame,...opt})=>{
         const a=player,v=a.v
         a.frozen=true
@@ -36,6 +36,12 @@ export async function take(dir,shots,defaults={}){
         v.start(mode,t)
         a.quality=quality
         a.rescale()
+        if(mode==='alignment')v.test.reset()
+        if(mode==='alignment'&&opt.offsets)opt.offsets.forEach((delta,i)=>v.test.adjust(i,delta))
+        if(mode==='escape'&&opt.burn){
+          v.playing=true
+          for(let i=0;i<Math.round(opt.burn*30)&&!v.ended;i++)v.advance(1/30,[0,0,-1])
+        }
         if(spin!=null)v.setSpin(spin)
         if(r!=null)v.setRadius(r)
         if(mass!=null)v.setMass(mass)
@@ -56,6 +62,7 @@ export async function take(dir,shots,defaults={}){
         const {yaw,pitch,roll,fov}=v.camera
         const data=document.getElementById('sky').toDataURL('image/png')
         return {r:F.r,t:v.t,ks:F.t,theta:F.theta*rad,psi:F.psi*rad,watch:s.left,pg:s.pg,
+          ...(s.compare?{clocks:s.compare}:{}),...(s.angles?{gap:s.angles.angle}:{}),...(s.flight?{flight:s.flight}:{}),
           view:[yaw*rad,pitch*rad,fov,roll*rad],lamps:s.lamps.map(o=>[...o.d,o.g]),gl:a.gpu.gl.getError(),data}
       },options)
       if(errors.length||stats.gl)throw Error('Render failure '+JSON.stringify(errors))

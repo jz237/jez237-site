@@ -17,7 +17,7 @@ for(const [i,src] of data.entries()){
   for(const [j,frame] of ref.entries()){
     const b=src.results.find(b=>b.t===frame.t)
     const [az,el,fov,roll]=b.view.map(x=>x*DEG)
-    const d=b.lamps[7],{w:width,h:height}=b.options
+    const d=b.lamps[7],{w:width=1920,h:height=1080}=b.options
     const f=toDir(az,el),r=[Math.cos(az),0,-Math.sin(az)]
     const right=plus(scale(r,Math.cos(roll)),cross(f,r),Math.sin(roll))
     const size=height*.5/(Math.tan(fov*.5)*dot(f,d))

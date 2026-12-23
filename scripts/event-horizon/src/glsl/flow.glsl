@@ -23,12 +23,25 @@ float ksFactor(float v,float dv,Constants j) {
   if(delta<0.)return (w+dv)/min(-1.e-10,delta);
   return max(0.,w+dv)/max(1.e-10,delta);
 }
-struct RayMap {vec4 sky; vec4 front; vec4 back; vec4 third;};
-RayMap traceKerr(vec3 d) {
-  RayMap m=RayMap(vec4(0),vec4(0),vec4(0),vec4(0));
+// A clock for a source at infinity. The common radial flight time is
+// infinite. Along the past ray t_KS + r has a finite limit. Evaluate
+// -(d/dchi)(t_KS+r), rationalising E+dv when v tends to zero, so the
+// direct and wound images can show different phases of the same event.
+float distantRate(float v,float dv,float c,float ks,Constants j){
+  float radial=dv<0. ? (j.B-v*(2.*j.K+j.C*v))/max(1.e-15,j.E-dv)
+                     : (j.E+dv)/max(1.e-15,v*v);
+  float w=2.*ks/max(1.e-12,v);
+  return radial+w+j.E*sq(uHole.x*c);
+}
+// In the thin higher images use a finer interval than the full-frame
+// direction field. Keep this factor in one place for the GPU checks.
+const float ringInterval=.53;
+struct RayMap {vec4 sky; vec4 front; vec4 back; vec4 third; vec4 fourth; vec4 fifth; float skyTime;};
+void traceKerr(vec3 d,float interval,out RayMap m) {
+  m=RayMap(vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),uEye.x);
   Constants j=invariants(d);
   bool escape=escapeCone(j);
-  if(!escape && !uDisk)return m;
+  if(!escape && !uDisk)return;
   float a=uHole.x, ae2=sq(a*j.E), c=uEye.y,s=uEye.z;
   vec4 y=vec4(s,0.,c,1./uEye.x);
   vec4 z=vec4(-c*j.pTheta,-j.L/s,s*j.pTheta,j.dv);
@@ -36,11 +49,12 @@ RayMap traceKerr(vec3 d) {
   int hits=0;
   float freq=max(max(abs(j.B)+ae2,j.K*.25),.0001);
   // Tighten the step as the infaller approaches the inner horizon.
-  float spacing=uStep*mix(.48,1.,smoothstep(.02,.88,uEye.x-(2.-uHole.y)));
+  float spacing=interval*uStep*mix(.48,1.,smoothstep(.02,.88,uEye.x-(2.-uHole.y)));
   float hScale=spacing*inversesqrt(freq);
   bool outside=uEye.x>=uHole.y;
   bool forbidden=2.*uHole.y*j.E<=a*j.L;
-  for(int i=0;i<uLimit;i++){
+  int count=int(float(uLimit)/interval);
+  for(int i=0;i<count;i++){
     float v=y.w;
     // Resolve the steep inner radial potential and critical whirls.
     float h=min(hScale,spacing*inversesqrt(max(.0001,abs(-j.B+6.*v*(j.K+j.C*v)))));
@@ -52,16 +66,22 @@ RayMap traceKerr(vec3 d) {
     vec4 k3=accel(y+h*(z+.5*h*k2),j,ae2);
     vec4 next=y+h*(z+(h/6.)*(k1+2.*k2));
     vec4 vel=z+(h/6.)*(k1+4.*k2+k3);
-    if(!outside && forbidden && (next.w*uHole.y<=1. || vel.w>0.))return m;
+    if(!outside && forbidden && (next.w*uHole.y<=1. || vel.w>0.))return;
     bool far=next.w<=0.;
     bool polar=uDisk && (y.z>0.)!=(next.z>0.);
     float end=far?rootFraction(v,next.w,h*z.w,h*vel.w):1.;
     float x=polar?rootFraction(y.z,next.z,h*z.z,h*vel.z):2.;
     vec4 p=h*z,q=3.*(next-y)-h*(2.*z+vel),o=h*(z+vel)+2.*(y-next);
     float w1=ksFactor(v,z.w,j);
-    float w2=ksFactor(v+.5*(p.w+.5*(q.w+.5*o.w)),z.w+(q.w+.75*o.w)/h,j);
+    vec4 halfStep=y+.5*(p+.5*(q+.5*o));
+    float halfVel=z.w+(q.w+.75*o.w)/h;
+    float w2=ksFactor(halfStep.w,halfVel,j);
     float w3=ksFactor(next.w,vel.w,j);
     float avg=(w1+4.*w2+w3)/6.;
+    if(escape && !far){
+      m.skyTime-=h*(distantRate(v,z.w,y.z,w1,j)+4.*distantRate(halfStep.w,halfVel,halfStep.z,w2,j)
+          +distantRate(next.w,vel.w,next.z,w3,j))/6.;
+    }
     // Integral of the interpolating quadratic at the event.
     if(x<end || far) {
       float t0=min(x,end);
@@ -88,19 +108,26 @@ RayMap traceKerr(vec3 d) {
         if(hits==0)m.front=event;
         else if(hits==1)m.back=event;
         else if(hits==2)m.third=event;
+        else if(hits==3)m.fourth=event;
+        else if(hits==4)m.fifth=event;
         hits++;
       }
     }
     if(far) {
       if(escape){
         vec3 n=y.xyz+end*(p.xyz+end*(q.xyz+end*o.xyz));
+        float s0=.5*end;
+        vec4 center=y+s0*(p+s0*(q+s0*o));
+        float velocity=z.w+s0*(2.*q.w+3.*s0*o.w)/h;
+        m.skyTime-=h*end*(distantRate(v,z.w,y.z,w1,j)+4.*distantRate(center.w,velocity,center.z,ksFactor(center.w,velocity,j),j)
+            +distantRate(0.,-j.E,n.z,0.,j))/6.;
         float w=w1+end*(2.*w2-.5*w3-1.5*w1+end*(2./3.)*(w1+w3-2.*w2));
         m.sky=vec4(normalize(vec3(rot(phi+h*end*a*(j.E-w))*n.xy,n.z)),1./j.E);
       }
-      return m;
+      return;
     }
     if(!escape && ((outside && next.w*uHole.y>=1.) || (z.w>0. && v*uHole.y>1.)
-       || (!outside && next.w*uHole.y<=1. && 2.*uHole.y*j.E<=uHole.x*j.L)))return m;
+       || (!outside && next.w*uHole.y<=1. && 2.*uHole.y*j.E<=uHole.x*j.L)))return;
     float midV=v+.5*(p.w+.5*(q.w+.5*o.w));
     float midZ=y.z+.5*(p.z+.5*(q.z+.5*o.z));
     float invSquare=1./(v*next.w)+2./3.*(1./sq(midV)-4./sq(v+next.w));
@@ -113,5 +140,5 @@ RayMap traceKerr(vec3 d) {
   }
   // Only the unresolved sub-pixel critical tail can reach the iteration cap.
   if(escape)m.sky=vec4(normalize(vec3(rot(phi)*y.xy,y.z)),1./j.E);
-  return m;
+  return;
 }

@@ -1,5 +1,6 @@
 import {openBrowser,evidence} from './browser.mjs'
 import {curve} from '../src/composition.js'
+import {crossing} from '../src/course.js'
 import {serve} from './server.mjs'
 import {mkdirSync,writeFileSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
@@ -10,11 +11,9 @@ const {w=1920,h=1080,name='crossing',clip=false,record=false,audio=true,mode='cr
 // emitter tables, retarded times, handedness, lensing or clock. Capture
 // one second of extra screen time on either end for accurate muxing.
 const moves=[
-  [389,0,1,106,-6],[391,0,1,106,-6],[395,-70,5,87,-3],[399,-166,4,68,0],
-  [401,-180,2.8,64,0],[404,-180,2.8,64,0],[408,-86,5,80,-2],[412,-25,1,36,0],
-  [414,-18.2,-1.25,11,0],[416,-17.25,-1.39,4.4,0],[418,-17.05,-1.385,2.15,0],
-  [419,-16.95,-1.382,1.83,0],[421,-16.748,-1.376,1.83,0],[425,-16.34,-1.366,2.6,0],
-  [429,-15.92,-1.35,5.1,0],[433,-14,-1.1,16,0],[440,-6,-.5,72,-3],
+  [389,0,1,106,-6],[390,0,1,106,-6],[394,-78,5,87,-3],[397,-166,4,68,0],
+  [399,-180,2.8,64,0],[400,-180,2.8,64,0],[403,-87,5,82,-2],[405.5,-25,.8,31,0],
+  [407.5,-18.14,-1.33,5.4,0],...crossing.filter(k=>k[0]>=410&&k[0]<=440),
   [445,0,1,103,-5],[451,5,2,107,-6]
 ]
 const guide=clip?Array.from({length:Math.ceil((stop-start)*60)+2},(_,i)=>curve(moves,start+i/60)):null

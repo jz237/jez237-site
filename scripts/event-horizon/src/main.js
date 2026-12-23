@@ -3,6 +3,7 @@ import {MASS,SPIN,M_SEC,DEG,clamp,fromEvent,makeFall} from './kerr.js'
 import {Voyage,rad,titleScene,starts} from './course.js'
 import {decodeTable,lookup} from './tables.js'
 import {Controls} from './controls.js'
+import {isTrial} from './experiments.js'
 import {fixed} from './station.js'
 import {station} from './dynamics.js'
 import {prepareGiant} from './encounter.js'
@@ -11,7 +12,8 @@ const params=new URLSearchParams(location.search)
 const inspect=params.has('inspect')
 const canvas=document.getElementById('sky')
 const fail=e=>{
-  document.body.classList.remove('loading')
+  canvas.inert=false
+  document.body.classList.remove('loading','chart')
   document.getElementById('failure-text').textContent=e.message||'WebGL 2 with hardware acceleration is required.'
   document.getElementById('failure').hidden=false
   console.error(e)
@@ -67,6 +69,7 @@ class Player {
   rescale(){
     const aspect=innerWidth/Math.max(1,innerHeight)
     this.v.aspect=aspect
+    this.controls.trials.resize()
     const q=this.quality
     const height={lite:640,hd:1080,ultra:2160,auto:this.constrained?780:1080}[q]
     const px=q==='auto'?Math.min(devicePixelRatio,2)*this.factor:1
@@ -155,7 +158,7 @@ class Player {
   }
   async direct(){
     const ch=Number(params.get('chapter'))
-    const mode=['crossing','film','lab','tide'].includes(params.get('mode'))?params.get('mode'):null
+    const mode=['crossing','film','lab','tide','dual','alignment','escape'].includes(params.get('mode'))?params.get('mode'):null
     if(!mode && !(ch>=1&&ch<=8&&Number.isInteger(ch)))return
     const t=params.has('t')?Number(params.get('t')):NaN
     if(mode==='tide'){
@@ -164,11 +167,17 @@ class Player {
     }
     this.controls.sound(false)
     this.controls.run(mode||'film',Number.isFinite(t)?clamp(t,mode==='crossing'?360:0,mode==='crossing'?480:720):starts[ch-1],false)
+    if(mode==='alignment'){
+      const delta=(params.get('angles')||'').split(',').slice(0,7)
+      delta.forEach((a,i)=>this.v.test.adjust(i,Number(a)))
+      const chosen=Number(params.get('lamp'))-1
+      if(Number.isInteger(chosen)&&chosen>=0&&chosen<7)this.v.test.selected=chosen
+    }
     if(mode==='lab'){
       if(params.has('spin')&&Number.isFinite(+params.get('spin')))this.v.setSpin(Math.round(100*clamp(+params.get('spin'),0,.99))/100)
       if(params.has('r')&&Number.isFinite(+params.get('r')))this.v.setRadius(clamp(+params.get('r'),.05,54))
     }
-    if(mode!=='tide'&&params.has('mass')&&Number.isFinite(+params.get('mass')))this.v.setMass(clamp(+params.get('mass'),7.44,744))
+    if(!this.v.special&&params.has('mass')&&Number.isFinite(+params.get('mass')))this.v.setMass(clamp(+params.get('mass'),7.44,744))
     const view=(params.get('view')||'').split(',').map(Number)
     if(view.length===4&&view.every(Number.isFinite))this.v.target(rad(view[0]%360,clamp(view[1],-89.99,89.99),clamp(view[2],.12,125),view[3]%360),true)
     else if(mode==='lab')this.v.target(rad(0,0,104),true)
@@ -178,7 +187,7 @@ class Player {
     this.v.disk=mode==='tide'?params.get('disk')==='on':params.get('disk')!=='off'
     this.v.updateLook(0)
     this.controls.sync()
-    this.controls.note('Press play to continue from this view.')
+    if(!isTrial(mode))this.controls.note('Press play to continue from this view.')
   }
   flush(){
     const gl=this.gpu.gl
@@ -195,7 +204,8 @@ class Player {
     this.draw(this.title?titleScene(this.v.fall,this.v.aspect,0):this.v.scene())
     // Finish compilation before the first interaction starts the watch.
     this.flush()
-    document.body.classList.remove('loading')
+    document.body.classList.remove('loading','chart')
+    canvas.inert=false
     this.ready=true
     if(inspect){
       window.player=this
@@ -217,6 +227,12 @@ class Player {
 }
 async function main(){
   const gpu=new Universe(canvas)
+  const aspect=innerWidth/Math.max(1,innerHeight)
+  const h=Math.max(2,Math.round(Math.min(innerHeight*devicePixelRatio,1600/aspect,1440,
+    Math.sqrt((innerWidth<630?620000:1440000)/aspect))))
+  gpu.chart(titleScene(makeFall(),aspect,0),Math.max(2,Math.round(h*aspect)),h)
+  document.body.classList.add('chart')
+  document.getElementById('load-line').textContent='Mapping the stars'
   const [table,pcm,approach,station]=await Promise.all([
     fetch('./geodesics.f64').then(r=>r.arrayBuffer()).then(decodeTable),
     bank(),fetch('./approach.f64').then(r=>r.arrayBuffer()).then(decodeTable),

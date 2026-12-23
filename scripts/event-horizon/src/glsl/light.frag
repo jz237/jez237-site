@@ -17,11 +17,16 @@ vec4 interpolateCell(sampler2D tex,ivec2 cell,vec2 f,bool sky,inout bool refine)
   }
   return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);
 }
-void sampleRays(vec3 d,Constants j,out RayMap dst){
-  dst=RayMap(vec4(0),vec4(0),vec4(0),vec4(0));
+void sampleRays(Constants j,out RayMap dst,out float stepSize){
+  stepSize=0.;
+  dst=RayMap(vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),0.);
   if(uSize==uTraceSize){
     ivec2 p=ivec2(gl_FragCoord.xy);
-    dst=RayMap(texelFetch(uSkyMap,p,0),texelFetch(uHit1,p,0),texelFetch(uHit2,p,0),texelFetch(uHit3,p,0));
+    vec4 sky=texelFetch(uSkyMap,p,0);
+    float delay=sky.w;
+    sky.w=dot(sky.xyz,sky.xyz)>.5 && j.E>0.?1./j.E:0.;
+    dst=RayMap(sky,texelFetch(uHit1,p,0),texelFetch(uHit2,p,0),texelFetch(uHit3,p,0),vec4(0.),vec4(0.),delay);
+    if(uDetail>0 && dst.third.xy!=vec2(0.))stepSize=ringInterval;
     return;
   }
   bool escape=escapeCone(j);
@@ -30,26 +35,30 @@ void sampleRays(vec3 d,Constants j,out RayMap dst){
   ivec2 p=ivec2(st);
   vec2 f=fract(st);
   vec4 sky=interpolateCell(uSkyMap,p,f,true,refine);
-  if(escape!=(sky.w>0.))refine=true;
+  float delay=sky.w;
+  if(escape!=(dot(sky.xyz,sky.xyz)>.5))refine=true;
   vec4 a=interpolateCell(uHit1,p,f,false,refine);
   vec4 b=interpolateCell(uHit2,p,f,false,refine);
   vec4 c=interpolateCell(uHit3,p,f,false,refine);
   sky.w=escape?1./j.E:0.;
-  RayMap rays=RayMap(sky,a,b,c);
-  if(refine)rays=traceKerr(d);
-  dst=rays;
+  // The four guaranteed MRT slots hold the sky and the first three
+  // crossings. More distant orders are sparse. Recover these in place
+  // with a smaller step, keeping the full path lengths on the ray.
+  dst=RayMap(sky,a,b,c,vec4(0.),vec4(0.),delay);
+  if(uDetail>0 && c.xy!=vec2(0.))stepSize=ringInterval;
+  else if(refine)stepSize=uDetail>0?.72:1.;
 }
 uniform vec4 uLamps[12];
 uniform float uLampPower[12],uLampEmission[12];
-uniform bool uLampsOn;
+uniform int uLampCount,uLayers;
 layout(location=0) out vec4 color;
 float fp(vec4 h){
   return min(1.,1.85*max(length(dFdx(h.xy)),length(dFdy(h.xy)))/max(.001,length(h.xy)));
 }
-vec3 lamps(vec3 d,vec3 delay,vec3 transmission){
-  if(!uLampsOn)return vec3(0.);
+vec3 lamps(vec3 d,vec3 delay,vec3 transmission,vec2 farTime,vec2 farThrough){
+  if(uLampCount==0)return vec3(0.);
   vec3 xyz=vec3(0.);
-  for(int i=0;i<12;i++){
+  for(int i=0;i<uLampCount;i++){
     vec4 lamp=uLamps[i];
     if(lamp.w<.000001)continue;
     float px=uMode==0?2.*uSpan.y/uSize.y:PI/uSize.y;
@@ -71,7 +80,8 @@ vec3 lamps(vec3 d,vec3 delay,vec3 transmission){
           +.000091*spike*exp2(-q*.428);
     }
     vec3 occlusion=mix(vec3(1.),transmission,step(vec3(uLampEmission[i]),delay));
-    float power=psf*sq(.00134/w)*uLampPower[i]*occlusion.x*occlusion.y*occlusion.z;
+    vec2 rear=mix(vec2(1.),farThrough,step(vec2(uLampEmission[i]),farTime));
+    float power=psf*sq(.00134/w)*uLampPower[i]*occlusion.x*occlusion.y*occlusion.z*rear.x*rear.y;
     vec3 source=uTrue?planck(lamp.w*2450.)*1.82e-18:
       planck(lamp.w*11300.)+.014*planck(lamp.w*33900.)
       +84.*planck(lamp.w*3100.)+1.58e6*planck(lamp.w*1390.);
@@ -83,43 +93,58 @@ void main(){
   vec3 d=viewRay(uv);
   Constants j=invariants(d);
   RayMap map;
-  sampleRays(d,j,map);
+  float retrace;
+  sampleRays(j,map,retrace);
+  if(retrace>0.)traceKerr(d,retrace,map);
   vec3 dx=dFdx(map.sky.xyz),dy=dFdy(map.sky.xyz);
   vec3 widths=vec3(fp(map.front),fp(map.back),fp(map.third));
-  // Stratify only pixels whose projection covers a large piece of the
-  // source sky or crosses a lensed disk edge. Use the unperturbed
-  // differential to filter the sky at *every* tap, including at the rim.
+  vec2 rearWidth=vec2(fp(map.fourth),fp(map.fifth));
+  // Subdivide only regions of strong angular compression and fine
+  // disk images. Keep the two footprint axes for the source filters.
   float span=max(length(dx),length(dy));
   float steep=max(widths.x,max(widths.y,widths.z));
-  int samples=(uDetail>0 && uMode==0 && (span>.068 || steep>.24)) ? 5 : 1;
+  int samples=1;
+  if(uDetail>0 && uMode==0){
+    if(span>.043 || steep>.15)samples=5;
+    if(span>.192 || steep>.55 || map.fourth.xy!=vec2(0.))samples=9;
+  }
+  float cone=inversesqrt(float(samples));
   vec3 radiance=vec3(0.);
   vec3 delay=vec3(-1.e10), transparency=vec3(1.);
-  const vec2 taps[4]=vec2[4](vec2(.3,.15),vec2(-.15,.3),vec2(-.3,-.15),vec2(.15,-.3));
+  vec2 farTime=vec2(-1.e10), farThrough=vec2(1.);
+  const vec2 taps[8]=vec2[8](vec2(.32,.112),vec2(-.112,.32),vec2(-.32,-.112),vec2(.112,-.32),
+      vec2(.43,-.277),vec2(.277,.43),vec2(-.43,.277),vec2(-.277,-.43));
   for(int tap=0;tap<samples;tap++){
     if(tap>0) {
       vec3 ray=viewRay(uv+taps[tap-1]/uSize);
-      map=traceKerr(ray);
+      traceKerr(ray,samples==9?ringInterval:.72,map);
       j=invariants(ray);
     }
     vec4 sky=map.sky;
     vec3 bg=vec3(0.);
-    if(sky.w>0.)bg=skyLight(normalize(sky.xyz),sky.w,dx,dy);
+    if(sky.w>0.)bg=skyLight(normalize(sky.xyz),sky.w,cone*dx,cone*dy,uHole.w+map.skyTime);
     float transmission=1.;
-    for(int layer=0;layer<(uDetail>0?3:2);layer++){
-      vec4 e=layer==0?map.front:layer==1?map.back:map.third;
+    for(int layer=0;layer<uLayers;layer++){
+      vec4 e=layer==0?map.front:layer==1?map.back:layer==2?map.third:layer==3?map.fourth:map.fifth;
+      float footprint=layer<3?widths[layer]:rearWidth[layer-3];
+      if(layer>=3)footprint=max(.021,footprint);
+      footprint*=max(.46,cone);
       if(e.xy==vec2(0.)||transmission<.000002)break;
       #ifdef TIDAL
-      vec4 gas=tdLight(e,j,widths[layer]);
-      if(uBaseDisk)gas+=(1.-gas.a)*diskRadiance(e,j,widths[layer]);
+      vec4 gas=tdLight(e,j,footprint);
+      if(uBaseDisk)gas+=(1.-gas.a)*diskRadiance(e,j,footprint);
       #else
-      vec4 gas=diskRadiance(e,j,widths[layer]);
+      vec4 gas=diskRadiance(e,j,footprint);
       #endif
-      if(tap==0){delay[layer]=e.z;transparency[layer]=1.-gas.a;}
+      if(tap==0){
+        if(layer<3){delay[layer]=e.z;transparency[layer]=1.-gas.a;}
+        else{farTime[layer-3]=e.z;farThrough[layer-3]=1.-gas.a;}
+      }
       radiance+=transmission*gas.rgb;
       transmission*=1.-gas.a;
     }
     radiance+=transmission*bg;
   }
-  vec3 col=radiance/float(samples)+lamps(d,delay,transparency);
+  vec3 col=radiance/float(samples)+lamps(d,delay,transparency,farTime,farThrough);
   color=vec4(clamp(col,0.,20000.),1.);
 }

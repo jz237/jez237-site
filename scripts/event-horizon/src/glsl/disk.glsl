@@ -58,14 +58,20 @@ vec3 flows(vec2 dir,float r,float lr,float phase,float life,float footprint,floa
 vec2 orbitCoord(float lr,vec2 xy,float omega,float t) {
   return vec2(lr,atan(xy.y,xy.x)-omega*t);
 }
-float heightField(vec2 p, float key) {
+float heightField(vec2 p,float key,vec3 band) {
   vec2 axis=vec2(cos(p.y),sin(p.y));
   vec3 q=vec3(p.x*54.,axis*23.+key*vec2(12.,17.));
   vec3 w=rnd(q).rgb;
+  w=(w-.5)*band.x+.5;
   float low=w.r-.5;
-  float hill=noise3(q*2.47+w.zxy*.64)-.5;
-  float crag=noise3(q*vec3(7.9,5.1,5.1)+1.03*hill+.9*w)-.5;
-  return .0138+.016*low+.0082*hill+.0036*crag;
+  float hill=(noise3(q*2.47+w.zxy*.64)-.5)*band.y;
+  float crag=(noise3(q*vec3(7.9,5.1,5.1)+1.03*hill+.9*w)-.5)*band.z;
+  // Long tilted ridges carry finer convective ridges on both faces.
+  vec3 ring=vec3(p.x*14.7,axis*9.3+key*vec2(32.,9.));
+  float floorLevel=noise3(ring+.28*w)-.5;
+  float fold=1.-abs(2.*noise3(ring*vec3(2.12,1.58,1.58)+hill*.54)-1.);
+  float cusp=mix(.28,pow(fold,3.),.26+.74*band.x)*smoothstep(-.44,.37,floorLevel+low*.64);
+  return clamp(.0178+.018*floorLevel+.017*low+.0077*hill+.0037*crag+.016*cusp,.003,.052);
 }
 // The resolved layer extends down to a few times 10^-5 r. A hierarchy
 // of distorted sheet coordinates gives filaments within convection cells.
@@ -99,13 +105,14 @@ float rope(vec2 delta,vec2 deriv,float dz,float width){
   vec2 closest=delta+h*deriv;
   return exp2(-dot(closest,closest)/sq(width))*min(1.,width*1.44/(dz*sqrt(l2)));
 }
-struct Weather {float par; float diffuse; float arches; float low; float knots; float sparks;};
+// Insert arcade model
+struct Weather {float par; float diffuse; float arches; float low; float knots; float sparks; vec3 eruption;};
 Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,float rotRay,
                float clockRate,float footprint){
-  float initialHeight=.011+.012*noise3(vec3(8.*xy,lr*11.));
-  Weather w=Weather(initialHeight/max(.17,mu),1.,0.,0.,0.,0.);
+  float initialHeight=.012+.014*noise3(vec3(8.*xy,lr*11.));
+  Weather w=Weather(initialHeight/max(.17,mu),1.,0.,0.,0.,0.,vec3(0.));
   float visible=1.-smoothstep(.0045,.017,footprint);
-  if(uDetail==0||visible<=0.||lr<-.06||r>36.)return w;
+  if(visible<=0.||lr<-.06||r>36.)return w;
   float a=uHole.x;
   float omega=1./(sqrt(r)*r+a);
   float cycle=72., phase=time/cycle;
@@ -126,15 +133,25 @@ Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,flo
   vec2 rayA=vec2(scale.x,advection+stretch.x*scale.x);
   vec2 rayB=vec2(scale.x,advection+stretch.y*scale.x);
   float depth=0.,sum=0.,trans=1.;
-  float stepHeight=.0023;
+  // Grazing rays cross many narrow ridges at once. Low-pass their
+  // heights before composing opacity to avoid sampling terraces.
+  float width=max(footprint,.00126*max(length(rayA),length(rayB))/aspect);
+  vec3 band=vec3(1.)-smoothstep(vec3(.0047,.00175,.00046),vec3(.019,.0094,.0038),vec3(width));
+  // At low resolution integrate the same column with fewer, broader
+  // samples. Keep its relief, occlusion and the large reconnection sites.
+  int slices=uDetail>0?24:8, shadows=uDetail>0?5:3;
+  float stepHeight=.05232/float(slices);
+  float feather=(uDetail>0?.0042:.0069)+.35*min(.019,width);
+  float meanSquare=0.;
   // Integrate the opacity from the near face inward. Finite support
   // in height suppresses both self-intersection and layer popping.
-  for(int k=0;k<min(12,uLimit);k++){
-    float z=.0265-float(k)*stepHeight;
+  for(int k=0;k<slices;k++){
+    float z=.0523-float(k)*stepHeight;
     float s=z/aspect;
     if(s>nearest)continue;
-    float h=mix(heightField(cb+rayB*s,seed.y),heightField(ca+rayA*s,seed.x),blend);
-    float alpha=smoothstep(-.0032,.0041,h-z);
+    float h=mix(heightField(cb+rayB*s,seed.y,band),heightField(ca+rayA*s,seed.x,band),blend);
+    float alpha=smoothstep(-feather,1.29*feather,h-z)*smoothstep(0.,stepHeight,(nearest-s)*aspect);
+    meanSquare+=alpha*trans*s*s;
     sum+=s*alpha*trans;
     trans*=1.-alpha;
     if(trans<.001)break;
@@ -143,12 +160,27 @@ Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,flo
   ca+=rayA*depth;
   cb+=rayB*depth;
   float par=depth*aspect;
-  float zenith=mix(heightField(cb,seed.y),heightField(ca,seed.x),blend);
-  float h1=mix(heightField(cb-vec2(.004,0.),seed.y),heightField(ca-vec2(.004,0.),seed.x),blend);
-  float h2=mix(heightField(cb-vec2(.018,0.),seed.y),heightField(ca-vec2(.018,0.),seed.x),blend);
-  float hides=max((h1-zenith)/.004,(h2-zenith)/.018);
-  float shade=clamp(.83+.31*(zenith-.014)/.007-.92*hides,.115,1.54);
-  w.diffuse=mix(1.,shade,visible);
+  float zenith=mix(heightField(cb,seed.y,band),heightField(ca,seed.x,band),blend);
+  // Sample the horizon of the central illumination over two widening
+  // cones. A high ridge interrupts inward light. Eddies on the far face
+  // still receive scattered light from less obscured neighbours.
+  float horizon=-1.8, cavity=0.;
+  vec2 radial=vec2(-1.,.126);
+  for(int k=0;k<shadows;k++){
+    float l=(.0032+.4*width)*exp2((float(k)*4./float(shadows-1))*(1.18-21.*min(.017,width)));
+    vec2 side=vec2(0.,l*(k%2==0?.079:-.117));
+    vec2 toA=radial*l+side-vec2(0.,l*stretch.x);
+    vec2 toB=radial*l+side-vec2(0.,l*stretch.y);
+    float z=mix(heightField(cb+toB,seed.y,band),heightField(ca+toA,seed.x,band),blend);
+    horizon=max(horizon,(z-zenith)/l);
+    cavity+=sat((z-zenith+.001)/(.011+.24*l))/float(shadows);
+  }
+  float shadow=smoothstep(-.40,.84,horizon);
+  float exposure=smoothstep(.003,.047,zenith);
+  float spread=sqrt(max(.0,meanSquare-depth*depth))*aspect;
+  float shade=(.49+1.58*exposure)*(1.22-.94*shadow)*(1.-.65*cavity);
+  shade+=.15*sat(spread*212.);
+  w.diffuse=mix(1.,clamp(shade,.089,2.29),visible*(.75+.25*band.x));
   w.par=mix(w.par,depth,visible);
   // Erupting bundles of arched field lines. At each sample, choose
   // the cell *at that height*, including cells beyond a foreground ridge.
@@ -156,7 +188,7 @@ Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,flo
   float arc=0.,pedestal=0.;
   float activeBand=smoothstep(-.012,.085,lr)*(1.-smoothstep(12.,23.,r))*
       (1.-smoothstep(.00155,.009,footprint))*smoothstep(.056,.23,mu);
-  if(activeBand>0.)for(int event=0;event<min(2,uLimit);event++){
+  if(uDetail>0 && activeBand>0.)for(int event=0;event<min(2,uLimit);event++){
     float key=seed[event];
     float present=event==0?blend:1.-blend;
     if(present<.022)continue;
@@ -178,11 +210,13 @@ Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,flo
       if(dice.z<.482)continue;
       vec2 p=(field-cell-(.337+.326*dice.xy))/size;
       if(dot(p,p)>.0026)continue;
-      float reach=.010+.025*dice.w, rise=.007+.029*dice.x;
+      float pulse=sat(.5+(phase-seed[event]-(event==0?.5:-.5))*1.69+.33*(dice.w-.52));
+      float growth=sq(sin(PI*pulse));
+      float reach=.009+.024*dice.w, rise=.006+(.010+.024*dice.x)*growth;
       mat2 orient=rot(1.18*(dice.y-.5));
       p=orient*p;
       if(abs(p.x)>.024)continue;
-      float h=height-.014;
+      float h=height-.017;
       float local=present*smoothstep(.482,.94,dice.z)*transmission;
       local*=1.-smoothstep(.015,.023,abs(p.x));
       vec3 place=vec3(p*169.,h*175.+key*3.);
@@ -198,7 +232,7 @@ Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,flo
       float lean=.003+.011*(.5-dice.x);
       float d=p.x-lean*sin(latitude)-.0041*ruffle.y-.00105*plume.z;
       float turns=1.34+3.5*dice.w;
-      float braid=latitude*turns+4.*dice.w+plume.x*.57;
+      float braid=latitude*turns+4.*dice.w+plume.x*.57+6.3*pulse;
       vec2 side=vec2(d,q+.004*ruffle.x+.0014*plume.y+.00036*jet.z);
       vec2 slope=vec2(rayP.x-lean*cos(latitude)*da,dot(normalize(radius),dr));
       float breadth=.00074+.00189*dice.y;
@@ -220,7 +254,11 @@ Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,flo
     arc+=strength;
   }
   w.arches=arc*activeBand;
+  if(mu>.045 && footprint<.015 && r<19. && r>3.8)
+     w.eruption=arcade(xy,lr,r,time,par,nearest*aspect,footprint,scale/aspect,clockRate*g/aspect)
+        *smoothstep(.045,.103,mu)*visible;
   w.low=pedestal*activeBand;
+  if(uDetail==0)return w;
   // Nested, storm-sized cells resolved only as the disk approaches.
   vec3 q=vec3(ca.x*426.,156.*vec2(cos(ca.y),sin(ca.y))+seed.x*13.);
   vec3 b=vec3(cb.x*426.,156.*vec2(cos(cb.y),sin(cb.y))+seed.y*13.);
@@ -294,10 +332,10 @@ vec4 diskRadiance(vec4 event,Constants j,float footprint) {
   float opaque=(dense*dense*sqrt(clumps)*opacity+stream*clumps*1.60)/max(.23,mu);
   float alpha=1.-exp2(-opaque);
   float hot=pow(ri/max(ri,r),.48)*pow(.19+1.65*sqrt(sat(1.-ri/r)),.25);
-  float physical=uTrue?51500.:3530.;
+  float physical=uTrue?51500.:3450.;
   float temp=physical*hot*clamp(1.+.21*gas.x+.076*gas.z+.192*thread,.64,1.37);
   float shadow=exp2(-max(0.,-gas.z-.033)*3.92);
-  float flux=cloud.diffuse*(1.+cloud.low*1.76)*shadow*(.85+gas.y*1.14)*exp2(gas.x*1.17+thread*3.31)*(uTrue?1.:4.9);
+  float flux=(.89+.55*smoothstep(.95,1.85,cloud.diffuse))*cloud.diffuse*(1.+cloud.low*1.76)*shadow*(.85+gas.y*1.14)*exp2(gas.x*1.17+thread*3.31)*(uTrue?1.:4.9);
   vec3 xyz=planck(g*temp)*flux;
   xyz+=.045*gas.y*planck(g*temp*1.52);
   // A hotter, low-column layer has a different radial fall-off. In
@@ -308,10 +346,28 @@ vec4 diskRadiance(vec4 event,Constants j,float footprint) {
   // optically thin, making subphotospheric filaments visible through it.
   xyz+=planck(g*(uTrue?63000.:4710.)*pow(hot,.24))*
      ((.196+.58*smoothstep(7.,18.,r))*coronal*exp2(2.61*thread+gas.x*1.48)*shadow*mix(.58,1.12,cloud.diffuse));
+  xyz*=mix(.084,1.28,smoothstep(.10,1.62,cloud.diffuse));
   // Reconnection heats dilute arches above the dense photosphere.
   xyz+=planck(g*physical*1.89*pow(hot,.46))*(.014*cloud.low+.0059*cloud.sparks);
-  xyz+=planck(g*physical*2.27*pow(hot,.47))*.125*cloud.arches;
+  xyz+=planck(g*physical*2.27*pow(hot,.47))*.157*cloud.arches;
   xyz+=planck(g*physical*1.15*pow(hot,.35))*.73*sqrt(cloud.arches);
+  // A sparse, hot skin. In redshifted directions the main thermal
+  // surface can drop entirely below the visible band. This layer has
+  // the same footprint, surface shadow and Doppler factor as the gas.
+  float scatter=exp2(clamp(2.47*gas.x+3.33*thread,-5.,3.5));
+  float lace=.23+.52*scatter*shadow+.28*sqrt(max(.0,gas.y));
+  // The slant path through an optically thin corona is longer at
+  // grazing incidence. Cap it at a finite horizontal extent.
+  float slant=1.-exp(-.022/max(mu,.016));
+  float skin=(.00016+.0052*slant)*pow(ri/max(ri,r),.72)*lace*(.27+.72*cloud.diffuse);
+  xyz+=planck(g*(uTrue?153000.:20700.)*pow(hot,.105))*skin;
+  // A low density ionized skin also radiates in two strong UV lines.
+  // A drop in frequency may put these inside the visible interval.
+  xyz+=sq(sq(g))*lace*((1.39+1.7*slant)*lineXYZ(154.9,g)+.058*lineXYZ(279.8,g));
+  vec3 heat=cloud.eruption;
+  float veil=exp2(-.88*heat.y-.22*heat.x);
+  xyz=xyz*veil+planck(g*physical*1.7*pow(hot,.31))*(heat.y*.20+heat.x*.13)
+       +planck(g*physical*2.51*pow(hot,.46))*(heat.x*.079+heat.z*.42);
   // Limb darkening in the comoving frame.
   return vec4(displayGamut(xyz)*(.45+mu*.95)*alpha,alpha);
 }

@@ -7,9 +7,13 @@ vec3 rgb(vec3 xyz){
 // Manual linear interpolation also works on phones that lack
 // OES_texture_float_linear. Both rows store uncompressed XYZ.
 vec3 cie(float x,int row){
+  #ifdef LINEAR_XYZ
+  return textureLod(uSpectra,(vec2(x,float(row))+.5)/vec2(2048.,2.),0.).rgb;
+  #else
   int i=int(floor(x));
   return mix(texelFetch(uSpectra,ivec2(i,row),0).rgb,
              texelFetch(uSpectra,ivec2(min(2047,i+1),row),0).rgb,fract(x));
+  #endif
 }
 vec3 planck(float kelvin){
   float s=log(clamp(kelvin/400.,1.,12500.))/log(12500.);

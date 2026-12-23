@@ -11,6 +11,15 @@ const gpu=file('gpu-physics'),continuity=file('continuity'),ref=file('independen
 const build=gpu.build,fall=makeFall(),m=landmarks(.8)
 assert.equal(build,continuity.build)
 assert.equal(build,ret.build)
+const rings=file('rings'),source=file('sky-time'),caps=file('caps'),exp=file('experiments')
+const independentTrials=file('trial-reference')
+const {editor,station}=independentTrials
+assert.equal(editor.count,707)
+assert.equal(station.count,21)
+for(const data of [rings,source,caps,exp,independentTrials])assert.equal(data.build,build)
+const sky=source.summary,dual=exp.readings[0]
+const capError=Math.max(...caps.results.flatMap(r=>r.compare.flatMap(c=>c.plate.map(x=>x.error))))
+const coast=exp.flight[0],cut=exp.flight.find(q=>q.burn===2.3),powered=exp.flight.at(-1)
 const rows=gpu.table.filter(p=>p.a===.8)
 const at=r=>rows.find(p=>p.r===r)
 const ss=gpu.table.filter(p=>p.a===0)
@@ -75,7 +84,7 @@ For the nonrotating limit, the GPU gave **${fixed(ss[0].radius,3)}° at r = 2** 
 | ---: | ---: | ---: |
 ${[1.6,.9,.5,.42].map(r=>[r,fixed(at(r).maxG,3),fixed(at(r).halfPct,5)].join(' | ')).join('\n')}
 
-This last comparison uses a uniform bolometric sky with weights g⁴. The peak is a sample, especially close to the inner boundary. It is not a bound over all possible directions. The film instead integrates visible light from a nonuniform sky. At r = 1.6 a 279.8 nm line directly behind would arrive at ${fixed(279.8/at(1.6).behind,1)} nm. At r = 0.42 the 154.9 nm line there would arrive at ${fixed(154.9/at(.42).behind,1)} nm.
+This last comparison uses a uniform bolometric sky with weights g⁴. The peak is a sample, especially close to the inner boundary. The film integrates visible light from a nonuniform sky. At r = 1.6 a 279.8 nm line directly behind would arrive at ${fixed(279.8/at(1.6).behind,1)} nm. At r = 0.42 the 154.9 nm line there would arrive at ${fixed(154.9/at(.42).behind,1)} nm.
 
 ## Independent checks on the light paths
 
@@ -104,6 +113,20 @@ ${gpu.table.map(({a,r,maxG,peakTest:p})=>[a,r,fixed(maxG,5),fixed(p.g,5),fixed(p
 
 At the outer horizon the peak ray's source direction differed by ${fixed(rim.offset,3)}°. Moving one hundredth of a map pixel in four cardinal directions gave a change up to ${fixed(Math.max(...probe.sourceAngles),2)}° among the escaping rays. The shadow captured ${probe.captured} of those four rays. The largest source discrepancy in this targeted test was ${fixed(peakWorst('offset'),2)}°. Thus the frequency and silhouette can be accurate while a particular star within an unresolved thin image is uncertain. The player uses footprint filtering and multiple samples at these gradients. It cannot reconstruct arbitrarily thin copies.
 
+### Higher images and source clocks
+
+A separate ${rings.w}-pixel-wide probe targets rays with four or five equatorial crossings. The GPU uses the same fine step as the detailed rendering pass. A double-precision Cartesian tracer follows the same directions independently. Position error is the distance between equatorial hit positions divided by the reference radius. The delay is in units of GM/c³.
+
+Observer r | Hit | Compared / sampled | Median position error | Largest position error | Median delay error | Median absolute g error
+---:|---:|---:|---:|---:|---:|---:
+${rings.rows.map(({r,layer,summary:q})=>[r,layer,q.found+' / '+q.n,fixed(q.medPosition*100,3)+'%',fixed(q.worstPosition*100,3)+'%',fixed(q.medDelay,6),fixed(q.medG,6)].join(' | ')).join('\n')}
+
+The error grows in the narrowest images. The worst fifth hit differs by ${fixed(100*Math.max(...rings.rows.map(row=>row.summary.worstPosition)),2)}% of the reference radius. That number describes the source on a highly wound ray. It does not measure the position of the shadow boundary. The low setting stops at three disk intersections.
+
+For variable stars and jets we compare the finite limit of tKS + r along each incoming ray. The reference tracer uses three remote cutoffs and extrapolates the leading inverse-distance term. Its final extrapolations differ by at most ${fixed(sky.convergence,7)} M. Across ${sky.all.n} escaping directions the median absolute epoch error was ${fixed(sky.all.median,6)} s, the 95th percentile ${fixed(sky.all.p95,6)} s and the maximum ${fixed(sky.all.max,6)} s. On the ${sky.sources.n} targeted landmark rays the maximum was ${fixed(sky.sources.max,6)} s. These are single-ray tests. Filtering still averages subpixel variation.
+
+At the poles we use two overlapping stereographic charts. Both catalogue sizes matched all ${caps.results[0].count.reduce((a,b)=>a+b)} common star positions, powers and temperature classes in the test region. Across three angular footprints, two caps and both sizes the largest sum of absolute differences in filtered flux was ${fixed(capError*100,3)}% of the reference flux.
+
 ## Seven independent emission events
 
 At each prescribed horizon event, we boost the local falling frame by the stated vertical and spinward velocity, then integrate a massive source in both directions. The light-cone solve varies two incoming angles and emission time until the past photon and source positions coincide. The table stores local directions, emitted times, beam areas and shifts. Turning the lens cannot make the seven rays coincide.
@@ -124,6 +147,30 @@ Target g | 0.86 | 0.72 | 0.57 | 0.46 | 0.42 | 0.41 | 0.37
 Computed g | ${zero.g.map(g=>fixed(g,5)).join(' | ')}
 
 At ${ret.events} projection times we also compared ${ret.images} interpolated images with fresh, finer Cartesian solves. The largest pointing difference was ${fixed(inter.deg.max,6)}° and the largest absolute g difference was ${fixed(inter.g.max,7)}. The largest emission-time difference was ${fixed(inter.time.max,6)} M near the change to the stationary platform. The 95th percentile of that difference was ${inter.time.p95.toExponential(3)} M.
+
+## Experiments and camera
+
+**Two clocks.** At equal Kerr–Schild coordinate time the two watches report different proper times since departure. The station stays fixed at r = 8.65. Its image comes from an earlier emission on the same world line. At 00:40 in the demonstration the falling observer reaches r = 1.6. The station still receives light sent at r = ${fixed(dual.emissionRadius,5)} with g = ${fixed(dual.g,6)}.
+
+Elapsed film s | Falling watch s | Station watch s | Watch at emission s | Radius at emission | g
+---:|---:|---:|---:|---:|---:
+${exp.readings.map(q=>[q.t,fixed(q.falling,3),fixed(q.station,3),fixed(q.signal,3),fixed(q.emissionRadius,5),fixed(q.g,6)].join(' | ')).join('\n')}
+
+The left watch holds its last modeled value after the inner horizon at 00:56. For 180 instants we solved the station image again with a smaller step. The largest differences were ${fixed(exp.clockError,8)} s on the emission watch and ${exp.frequencyError.toExponential(3)} in g.
+
+A separate DOP853 run integrated the falling world line from the horizon, located the station and measured its clock from the metric. It used the player’s coordinate times and perturbed station images to select a light path. Across ${station.count} observations the largest differences were ${station.max.stationSeconds.toExponential(3)} s on the station watch, ${station.max.fallingSeconds.toExponential(3)} s on the falling watch and ${fixed(station.max.sentSeconds*1e6,2)} microseconds on the delayed signal. The largest pointing difference was ${station.max.directionDeg.toExponential(3)}°.
+
+**Move the seven.** Each control rotates one source world line around the spin axis and solves again for the light that arrives at the camera. The table gives the angular diameter at the horizon with only one launch changed at a time.
+
+Lantern | −5° | +5°
+---:|---:|---:
+${exp.offsets.map(([a,b],i)=>[i+1,fixed(a.angle,5)+'°',fixed(b.angle,5)+'°'].join(' | ')).join('\n')}
+
+The independent solver started each lamp on the exact horizon generator and followed its image in 0.1° launch steps to both ends of the slider, without using the player’s angle as a guess. Across ${editor.count} settings the largest differences were ${editor.max.directionDeg.toExponential(3)}° in direction, ${editor.max.spreadDeg.toExponential(3)}° in spread and ${editor.max.frequency.toExponential(3)} in g. These are seven separate sweeps with the other six launches fixed.
+
+**Try to escape.** At r = 1.312 the unpowered watch has ${fixed(coast.elapsed,5)} s left. A separate integration of the unpowered trajectory gave ${fixed(station.coast,5)} s. With the maximum outward command held to the end it lasts ${fixed(powered.elapsed,5)} s. Cutting that same command after 2.3 s leaves ${fixed(cut.coast,5)} s of coasting. The display continually estimates what would happen after an immediate cutoff. In ${exp.flight.length-1} cutoff tests the largest difference from subsequently flying to the stopping event was ${fixed(Math.max(...exp.flight.map(x=>x.error)),7)} s. Speed is limited to 0.9995 c relative to the local frame falling from rest at infinity. The results apply to this engine model.
+
+**Camera.** At 60 samples per second the seven remain in frame and their screen diameter decreases strictly until 07:00 and increases afterwards throughout the 06:42–07:10 lens hold. The automated check covers both edits, two motion settings and three aspect ratios. The peak turn rate of the final station view is ${fixed(exp.peak,3)}°/s. Both the pulsar and the centre of the main binary return to within 0.01 pixels of their 01:06 positions in a 1920 × 1080 projection. The view holds still from 11:53 through the fade.
 
 ## Continuity, controls and invariance
 
