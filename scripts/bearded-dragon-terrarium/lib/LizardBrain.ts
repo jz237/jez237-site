@@ -110,6 +110,19 @@ export class LizardBrain {
   private pivotRecovery:{direction:number;remaining:number;time:number;depart?:number}|null=null;
   private climbBacking=false;
   private lateralRequest=0;
+  /** How far it still means to turn (rad), and whether the tail is on its way over. */
+  private turnAhead=0;
+  private tailCrossing=false;
+  /** The lift of the tail to its new side: once begun it is seen through, and
+   * the tail is laid down there. */
+  private flick:{side:number;time:number;across:boolean;down:boolean}|null=null;
+  /** The flank it chose to lay the tail on while backing out of the hide, and
+   * for how long (s) it has been bound the other way since. */
+  private exitSide=0;
+  private exitDoubt=0;
+  /** Smoothed rate at which the body has really been turning (rad/s). */
+  private turned=0;
+  private headingWas=0;
   private lateralSpeed=0;
   private turnStallT = 0;
   private caveApproach = false;
@@ -679,6 +692,8 @@ export class LizardBrain {
     I.tailTwitch = damp(I.tailTwitch, twitch, 6, dt);
     let targetSpeed = 0, targetTurn = 0;
     this.lateralRequest=0;
+    this.turnAhead=0;I.tailSteer=I.tailAside=I.tailLift=0;
+    this.turned=damp(this.turned,wrap(I.heading-this.headingWas)/Math.max(dt,1e-4),8,dt);this.headingWas=I.heading;
     // Thermoregulation: the body follows its surroundings slowly; colour and
     // posture follow the body. A storm keeps it on edge.
     this.bodyTemp += (this.envTemp - this.bodyTemp) * (1 - Math.exp(-dt / 32));
@@ -987,6 +1002,9 @@ export class LizardBrain {
     I.lateralSpeed=this.lateralSpeed;
     I.speed = this.speed;
     I.turnRate = this.turn;
+    if(!this.caveExit)this.exitSide=this.exitDoubt=0;
+    if(I.tailSteer||this.surface.heightAt(I.x,I.z)>.12){this.tailCrossing=false;this.flick=null;}
+    else this.swingTail(dt);
     const oldHeading=I.heading;
     I.heading = wrap(I.heading + this.turn * dt);
     const oldX = I.x, oldZ = I.z;
@@ -1111,8 +1129,68 @@ export class LizardBrain {
   }
 
   private turnToward(h: number) {
-    const e = this.clearTurnError(h);
+    const e = this.turnAhead = this.clearTurnError(h);
     return Math.abs(e) < 0.06 ? 0 : clamp(e * 3.2, -1.25, 1.25);
+  }
+
+  /** Room for the tail between the hips and the front pane. */
+  private get roomBehind(){return TANK.d/2-.009-this.rig.spinePoints()[5].z;}
+
+  /** Whether turning by e swings the tail past the point where it would aim
+   * straight at the pane, with less room there than it is long. */
+  private tailMeetsGlass(e:number){
+    if(this.roomBehind>.26)return false;
+    const to=wrap(Math.PI/2-this.rig.inputs.heading);
+    return e>0?to>0&&to<e:to<0&&to>e;
+  }
+
+  /** How far past straight at the pane the hips already aim the tail, toward a
+   * flank (+1 = right), in rad. */
+  private hipsPastPane(side:number){const h=this.rig.inputs.heading;return Math.atan2(-Math.cos(h)*side,Math.sin(h));}
+
+  /** Draws the tail toward one flank, just far enough to lie clear of the glass,
+   * so that the turn cannot double it up. */
+  private steerTail(side:number,effort:number){
+    const I=this.rig.inputs,length=this.rig.tailLength,room=this.roomBehind-.03;
+    if(room>length||Math.sin(I.heading)<=0)return;
+    // Clear of the front pane, but not on into the side one.
+    const beside=TANK.w/2-.029-side*this.rig.spinePoints()[5].x;
+    const clear=Math.min(Math.acos(clamp(room/length,-1,1)),beside<length?Math.asin(Math.max(0,beside/length)):Math.PI);
+    // Once the hips alone keep it clear, it goes slack and trails.
+    const bend=clear-this.hipsPastPane(side);
+    I.tailAside=side*clamp(bend,0,1.5);I.tailSteer=effort*clamp(bend/.2,0,1);
+  }
+
+  /** Coming about beside the pane, the tail lies along the glass until the hips
+   * are about to square up to it, then is flicked over to the other side and
+   * laid down there, instead of being dragged round doubled up. */
+  private swingTail(dt:number){
+    const I=this.rig.inputs,length=this.rig.tailLength,room=this.roomBehind-.015;
+    const turning=Math.abs(this.turnAhead)>=(this.tailCrossing?.2:.5)&&this.turn*this.turnAhead>0;
+    const flick=this.flick,side=flick?.side??Math.sign(this.turnAhead);
+    const over=(this.rig.tailPoint(10).x-this.rig.spinePoints()[5].x)*side;
+    if(flick){
+      flick.time+=dt;
+      if(!flick.down&&over>.07){flick.down=true;flick.time=0;this.tailCrossing=false;}
+      // Only turning back the other way before the hips are round calls it off.
+      const back=this.turnAhead*side<-.2;
+      if(room>length||flick.time>(flick.down?.5:1.2)||(flick.down?back:flick.across?back&&this.hipsPastPane(side)<0:!turning)){
+        this.flick=null;this.tailCrossing=false;return;
+      }
+      if(flick.down){this.steerTail(side,1);return;}
+    }else{
+      if(room>length||!turning){this.tailCrossing=false;return;}
+      if(over>(this.tailCrossing?.07:0)){this.tailCrossing=false;this.steerTail(side,1);return;}
+      if(this.tailMeetsGlass(this.turnAhead))this.tailCrossing=true;
+      if(!this.tailCrossing)return;
+    }
+    // Near enough, and soon at the rate the body really comes round: up first,
+    // then across. It turns in jerks, step by step, so neither is taken back.
+    const left=-this.hipsPastPane(side),due=left/Math.max(.05,this.turned*side);
+    if(left<.35&&due<.6)this.flick??={side,time:0,across:false,down:false};
+    if(this.flick&&(left<.3&&due<.2||this.flick.time>.4))this.flick.across=true;
+    this.steerTail(this.flick?.across?side:-side,this.flick?.across?1:.8);
+    if(this.flick)I.tailLift=.75*clamp((length/Math.max(room,.02)-1)/.3,0,1);
   }
 
   /** A short turn through the front pane is not a usable turn. Compare the
@@ -1435,8 +1513,19 @@ export class LizardBrain {
         && this.nav.walkable(I.x,I.z) && !this.rig.motion.transferring;
       if(I.z<(behind?.305:.28) && !clearOfMouth){
         // Backing out, the hips lead a little to the far side of where it will
-        // go next, so the tail bends that way and the turn draws it out straight.
+        // go next and the tail is drawn that way too, already lying behind it
+        // when it turns, not folded between the hips and the glass.
         const lead=this.caveExit<0&&next?behind?.11:-clamp((next.x-DEN.x)*.5,-.08,.08):0;
+        // Carried just high enough to pass over the rim of the dish.
+        // Prey running to and fro must not swing it about: only a lasting change
+        // of direction makes it choose the other side.
+        if(this.caveExit<0&&next){
+          const side=lead>=0?1:-1;
+          this.exitDoubt=side===-this.exitSide&&Math.abs(lead)>.015?this.exitDoubt+dt:0;
+          if(this.exitDoubt>.6)this.exitSide=this.exitDoubt=0;
+          this.steerTail(this.exitSide||side,1);I.tailLift=.15;
+          if(I.tailSteer)this.exitSide=Math.sign(I.tailAside??0);
+        }
         const want=Math.atan2(-((behind?.36:.32)-I.z),DEN.x+lead-I.x)+(this.caveExit<0?Math.PI:0),err=wrap(want-I.heading);
         return {speed:Math.abs(err)<.35 ? (this.caveExit<0?-.045:.035) : 0,turn:clamp(err*3,-.6,.6)};
       }
@@ -1548,6 +1637,7 @@ export class LizardBrain {
         return {speed: open && this.leadT <= 0 ? this.cruise * .4 * Math.max(0, Math.cos(slant)) : 0, turn: clamp(slant * 3, -.7, .7)};
       }
     }
+    this.turnAhead = err;
     if (this.leadT > 0) {
       this.leadT -= dt;
       return {speed: 0, turn: Math.abs(err) > 1.2 ? Math.sign(err) * 1.1 : 0};
@@ -1574,7 +1664,7 @@ export class LizardBrain {
     const maxTurn = this.mode === 'startle' ? 2.0 : this.mode==='hunt' ? 1.8 : 1.15;
     const turn = clamp(err * 3.3, -maxTurn, maxTurn);
     this.burstLeft -= this.speed * dt;
-    if (this.burstLeft <= 0 && this.mode !== 'startle' && !this.hurry && remaining > 0.08) {
+    if (this.burstLeft <= 0 && !this.tailCrossing && this.mode !== 'startle' && !this.hurry && remaining > 0.08) {
       this.pauseT = rnd() < 0.25 ? 1.2 + rnd() * 2.5 : 0.25 + rnd() * 0.7;
     }
     return {speed:backing?-speed:speed, turn};
@@ -1736,7 +1826,7 @@ export class LizardBrain {
             if(mouthD>.06){I.look=null;this.poseGoal.headPitch=.1;}
             return {speed:I.z>.225&&Math.abs(angle)<.15?.025:0,turn:clamp(angle*3,-.8,.8)};
           }
-          if (Math.abs(err) > 0.3) return {speed: 0, turn: clamp(err * 5, -2.5, 2.5)};
+          if (Math.abs(err) > 0.3) {this.turnAhead = err; return {speed: 0, turn: clamp(err * 5, -2.5, 2.5)};}
           if (this.preyVisible && !c.airborne && mouthD < .040-Math.min(this.misses,3)*.004) {this.huntPhase = 'fix'; this.phaseT = 0; return {speed: 0, turn: 0};}
           const ax=I.x+Math.cos(I.heading)*.02,az=I.z-Math.sin(I.heading)*.02;
           const doorway=Math.abs(ax-.475)<.14&&az<.26&&this.surface.heightAt(ax,az)<.12;

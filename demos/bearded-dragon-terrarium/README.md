@@ -53,6 +53,24 @@ The independent head solver checks an envelope of the actual head, neck and jaw 
 
 The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet and limbs in addition to controller targets. Separate tests cover lift-off continuity, different fore/hind duty factors, physical capture, gaze singularities, needs, tail stability and varied display cadence. `node --import tsx tools/measure-gait.ts` reports actual distance, cadence and support ratios on level ground; those values are simulation measurements, not additional biological evidence.
 
+### The tail in a tight turn, 23 December 2026
+
+The strip of sand along the front glass is about as wide as the tail is long. After backing out of the hide, the tail tip used to lie against the glass on the very side the hips were about to swing to, so the turn dragged it round in a curl for a second or more.
+
+- **Leaving the hide.** While it backs out, the dragon draws its tail to the flank it will end up on, only as far as needed to lie clear of the glass, and just high enough to pass over the rim of the water dish. It then lies behind the turn.
+- **Coming about beside the glass.** The tail rests along the pane until the hips are nearly square to it, then is flicked over to the other side in about half a second and laid down again. Once begun, the flick is finished whatever the feet do, unless the dragon really turns back.
+
+The dragon's path, steps and timing are unchanged; only the tail moves differently. The same movements with the same random seeds, on the previous release and on this one:
+
+| Tail beside the front glass | Before | Now |
+| --- | --- | --- |
+| Curled per exit from the hide (tip less than three quarters of a tail's length from the hips), mean / longest of 35 | 1.84 s / 4.33 s | 0.01 s / 0.30 s |
+| Smallest hip-to-tip distance in those exits | 43% | 71% |
+| Curled in 42 minutes of free behaviour | 78.2 s | 25.6 s |
+| Doubled up (less than 60%) in the same 42 minutes | 21.5 s | 6.1 s |
+
+In a turn on the narrowest strip it can still bend to about 60% for a few tenths of a second as it goes over. All **127 regression tests** pass and all **180 journeys** of the habitat tours arrived. Three unscripted ten-minute runs had **no flagged issues**. One can be replayed from its [report](references/validation/soak-2026-12-23-tail.json); see also the [summary](references/validation/summary-2026-12-23-tail.json).
+
 ### Into the hide head first, 23 December 2026
 
 The dragon used to stop at the hide's doorway, turn its nose to the front glass and back in. Its tail was still lying along the driftwood, so the hips pulled it round the doorpost in a hairpin. It now walks in head first, as a lizard does, and the tail follows it. It rests with its nose short of the back wall, its hips inside the mouth and the tail out on the sand. To leave, it backs onto open sand while the tail bends aside along the glass, then turns away.
@@ -68,7 +86,7 @@ The same 24 visits, with 20 seconds of rest each, were run on the previous relea
 | Largest bend at one tail joint while resting | 61° | 22° |
 | Mean time to go in / come out | 18.2 s / 12.4 s | 11.8 s / 13.2 s |
 
-Turning away beside the glass still sweeps the tail round in one curve for a second or so. All **121 regression tests** pass and all **180 journeys** of the habitat tours arrived. Three unscripted ten-minute runs had **no flagged issues**, with 14 crickets caught and 28.4 m walked. One can be replayed from its [report](references/validation/soak-2026-12-23.json); see also the [summary](references/validation/summary-2026-12-23.json).
+All **121 regression tests** pass and all **180 journeys** of the habitat tours arrived. Three unscripted ten-minute runs had **no flagged issues**, with 14 crickets caught and 28.4 m walked. One can be replayed from its [report](references/validation/soak-2026-12-23.json); see also the [summary](references/validation/summary-2026-12-23.json).
 
 ### A real lizard's walk, 22 December 2026
 

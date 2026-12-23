@@ -44,7 +44,7 @@ export class TailDynamics {
     for (let i = 0; i < this.points.length; i++) this.previous[i].copy(this.points[i]);
   }
 
-  update(dt: number, root: THREE.Vector3, back: THREE.Vector3, twitch: number, carry = 0, raise = 0) {
+  update(dt: number, root: THREE.Vector3, back: THREE.Vector3, twitch: number, carry = 0, raise = 0, aside = 0, steer = 0, lift = 0) {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     // A fixed physics clock keeps muscle/contact equilibrium independent of
     // render timing. Variable substeps made a resting tail repeatedly resettle.
@@ -82,7 +82,7 @@ export class TailDynamics {
       for (let pass = 0; pass < 12; pass++) {
         // The thick base follows the hips; the thinner end has more freedom to sag.
         this.points[0].lerp(this.baseTarget, .12);
-        if (this.tone > .001 || this.lifted > .001) this.hold(this.tone, this.lifted);
+        if (this.tone > .001 || this.lifted > .001 || steer > .001) this.hold(this.tone, this.lifted, aside, steer, lift);
         for (let i = 0; i < this.points.length; i++) this.lengthConstraint(i);
         for (let i = this.points.length - 1; i >= 0; i--) this.lengthConstraint(i);
         for (let i = 0; i < this.points.length - 1; i++) {
@@ -135,8 +135,9 @@ export class TailDynamics {
 
   /** Muscle tone in a moving tail: strong at the base, none near the tip until
    * a fast run raises the whole length. An alert tail curves upward to its tip
-   * instead. It adds no force at rest. */
-  private hold(carry: number, raise: number) {
+   * instead. It adds no force at rest. In a tight turn it steers: drawn `aside`
+   * (radians, + = toward the right flank) and pitched up by `lift` (radians). */
+  private hold(carry: number, raise: number, aside: number, steer: number, lift: number) {
     this.heldPoint.copy(this.anchor);
     const count = this.points.length, active = count * (.35 + .65 * carry);
     for (let i = 0; i < count; i++) {
@@ -145,8 +146,15 @@ export class TailDynamics {
       // Up from the hips, over a shallow arch, then level again toward the end.
       const arch = carry * (.30 - .62 * along + .22 * along * along);
       this.heldDirection.y += arch + (.12 + .55 * along - arch) * raise;
+      if (steer > .001) {
+        // Bent in its thick base, straight beyond, and carried just off the sand.
+        const yaw = -aside * steer * Math.min(1, (i + 1) / 5), c = Math.cos(yaw), s = Math.sin(yaw), {x, y, z} = this.heldDirection;
+        this.heldDirection.set(x * c - z * s, y * (1 - steer) + steer * Math.max(.2 * (1 - along), Math.tan(lift)), x * s + z * c);
+      }
       this.heldPoint.addScaledVector(this.heldDirection.normalize(), this.lengths[i]);
-      const tone = Math.max(Math.min(1, Math.max(0, 1 - i / active)) * carry, .6 * raise);
+      // Steering is gentle, so that glass and rock can still bend it; a lift takes strength.
+      const effort = steer * (.4 + .4 * Math.min(1, Math.max(0, lift - .25) / .25));
+      const tone = Math.max(Math.min(1, Math.max(0, 1 - i / active)) * carry, .6 * raise, effort);
       // Muscles pull no faster than a tail can swing, wherever it starts from,
       // and slack ones cannot hold it up against its own weight.
       this.delta.subVectors(this.heldPoint, this.points[i]).multiplyScalar(.16 * tone).clampLength(0, .8 * Math.min(1, tone * 1.2) / 1440);

@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-23",
+  "simulationFingerprint": "80bb1bae8872ff3e9cd4a180c54504cae4ff294f288c47e6f18e09395de80023",
+  "revisionNote": "The run revision records the pre-commit checkout base; the simulation fingerprint identifies the tested working source included in this release.",
+  "tailBesideTheGlass": {
+    "note": "Same starts and random seeds on the previous release and on this one; the body's path was identical in every frame. Reach is the straight distance from hips to tail tip as a share of the tail's length; curled means below 0.75, doubled up below 0.6.",
+    "hideExits": {
+      "exits": 35,
+      "before": {
+        "meanSecondsCurled": 1.84,
+        "longestSecondsCurled": 4.33,
+        "smallestReach": 0.43
+      },
+      "now": {
+        "meanSecondsCurled": 0.01,
+        "longestSecondsCurled": 0.3,
+        "smallestReach": 0.71
+      }
+    },
+    "freeBehaviour": {
+      "seeds": 21,
+      "minutes": 42,
+      "before": {
+        "secondsCurled": 78.2,
+        "secondsDoubledUp": 21.5
+      },
+      "now": {
+        "secondsCurled": 25.6,
+        "secondsDoubledUp": 6.1,
+        "longestTailHeldUpSeconds": 0.98
+      }
+    }
+  },
+  "tours": {
+    "seeds": 18,
+    "journeys": 180,
+    "arrived": 180,
+    "seconds": {
+      "descent": {
+        "mean": 14.5,
+        "longest": 17.9
+      },
+      "hide": {
+        "mean": 11.6,
+        "longest": 15.3
+      },
+      "water": {
+        "mean": 9.5,
+        "longest": 10.9
+      },
+      "food": {
+        "mean": 15.6,
+        "longest": 20.2
+      },
+      "ascent": {
+        "mean": 28.4,
+        "longest": 36.9
+      }
+    }
+  },
+  "unscriptedRuns": [
+    {
+      "seed": 20261030,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 3,
+      "travelMetres": 8.58,
+      "longestSwingSeconds": 1.2,
+      "longestStillWhileTravellingSeconds": 4.02
+    },
+    {
+      "seed": 20261222,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 5,
+      "travelMetres": 9.51,
+      "longestSwingSeconds": 0.93,
+      "longestStillWhileTravellingSeconds": 4.28
+    },
+    {
+      "seed": 77,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 6,
+      "travelMetres": 10.34,
+      "longestSwingSeconds": 0.92,
+      "longestStillWhileTravellingSeconds": 6.18
+    }
+  ],
+  "tests": {
+    "passed": 127,
+    "failed": 0
+  }
+}

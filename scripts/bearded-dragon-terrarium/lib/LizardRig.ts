@@ -157,6 +157,9 @@ export interface RigInputs {
   wave: number; // 0..1 arm-wave amount (left front limb)
   sideLean: number; // body roll, radians
   headTilt: number; // head roll, radians (positive: the left eye turns up)
+  tailSteer?: number; // 0..1 effort holding the tail as the next two ask, during a tight turn
+  tailAside?: number; // rad, drawn toward the right flank (negative: left)
+  tailLift?: number; // rad, pitched up clear of the ground
   tailTwitch: number; // 0..1 predatory flicking of the tail tip
   shake: number; // 0..1 thrashing the head side to side (subduing prey)
   swallow: number; // 0..1 a gulp: the throat bulges and the head lifts
@@ -1316,6 +1319,8 @@ export class LizardRig {
     if(bestPitch>original)this.headPitchFloor=Math.max(this.headPitchFloor,bestPitch);
   }
 
+  /** From the hips to the tip of the outstretched tail. */
+  get tailLength() {return this.tailLen.reduce((sum, length) => sum + length, 0);}
   /** A point along the tail (0 = base). */
   tailPoint(i: number) {return this.tailPts[Math.min(i, this.tailPts.length - 1)] ?? this.spinePos[5];}
 
@@ -1432,6 +1437,9 @@ export class LizardRig {
 
   private tailCarry = 0;
   private tailRaised = 0;
+  private tailSteer = 0;
+  private tailAside = 0;
+  private tailLift = 0;
   private updateTail(dt: number, _speedCm: number) {
     const pelvis = this.spinePos[5];
     const back = new THREE.Vector3().subVectors(pelvis, this.spinePos[4]).normalize();
@@ -1442,7 +1450,12 @@ export class LizardRig {
       ? Math.max(smooth(clamp(travel / .07, 0, 1)) * .55 + smooth(clamp((travel - .15) / .13, 0, 1)) * .45) : 0, this.moving ? 3 : 1.6, dt);
     // An alert tail stays up through the short pauses of a trip.
     this.tailRaised = damp(this.tailRaised, this.climbing ? 0 : this.inputs.tailRaise ?? 0, 1.8, dt);
-    this.tailDynamics.update(dt, pelvis, back, this.inputs.tailTwitch, this.tailCarry, this.tailRaised);
+    this.tailSteer = damp(this.tailSteer, this.inputs.tailSteer ?? 0, 5, dt);
+    this.tailAside = damp(this.tailAside, this.inputs.tailAside ?? 0, 5, dt);
+    // Up in a flick, laid down again more gently.
+    const lift = this.inputs.tailLift ?? 0;
+    this.tailLift = damp(this.tailLift, lift, lift > this.tailLift ? 7 : 3, dt);
+    this.tailDynamics.update(dt, pelvis, back, this.inputs.tailTwitch, this.tailCarry, this.tailRaised, this.tailAside, this.tailSteer, this.tailLift);
   }
   private minimumTransferReach(leg:Leg){
     // A withdrawing hind knee can flex farther than a load-bearing stance.
