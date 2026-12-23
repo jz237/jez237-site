@@ -39,6 +39,7 @@ node tools/interact.mjs controls
 node tools/encounter-test.mjs giant
 node tools/trials.mjs trials
 node tools/layout.mjs screens '[[320,568],[390,844],[430,932],[568,320],[844,390],[1024,768],[768,1024],[1440,900],[1920,1080],[2560,1080]]'
+node tools/mixed-launches.mjs
 node tools/visibility.mjs
 node tools/frames.mjs 1920
 node tools/frames.mjs 3840
@@ -49,6 +50,7 @@ node tools/trial-frames.mjs
 * The interpolation check compares the image used during playback with a fresh retarded solution at 101 instants. The report tool combines these outputs with the independent and GPU measurements in PHYSICS.md.
 * The GPU test draws equal-solid-angle maps with the live HD tracing shader and separately integrates sampled directions using the double-precision Cartesian Hamiltonian. It compares escape classification, angular error, frequency and first disk events. Its extra one-pixel view points exactly behind the observer. At the brightest pixel of each map the test checks the light path again with a finer reference step. Offset probes at 0.01 and 0.1 map pixel measure how much of the source sky fits inside that pixel.
 * The lantern sweep saves all 101 launch angles per lamp at the crossing, as well as 21 station observations. The trial reference independently integrates an eye in proper time, finds the observing platform and solves the two-clock observations with DOP853. For each launch it starts with the exact null generator and continues the independent solutions to ±5° in steps of 0.1°. It writes the worst errors to `trial-reference.json`.
+* The mixed launch check takes the control positions measured by the layout run above. It tries all 2,187 ways to set each of the seven launches to −5°, 0° or +5°, solving for the light every five seconds from 06:30 to 07:30. It projects the centres into each layout and checks their clearance from the controls and the screen edges. The layout file rounds edges to the nearest CSS pixel. The check allows two pixels for this uncertainty. These are geometric tests. The full screenshots are from the separate layout run.
 * The experiment sweep uses the shipped controls to record launch offsets, predicted and flown lifetimes and camera motion. It solves 180 retarded station images again at a smaller step. The unit tests also check every 1/60 s during the fixed lens interval on three screen shapes with both guides and both turn settings.
 * The ring check isolates fourth and fifth events on the GPU. The reference uses a double-precision Cartesian Hamiltonian trace. The sky check compares the time assigned to each distant source against extrapolations at three increasing cutoffs. The caps test verifies positions, powers and spectral classes around both poles and compares the two chart choices over the same overlap at three angular pixel widths.
 * Continuity reads back 25 frames at each of three headings. The mass test hashes full images. True Light compares floating-point ray attachments, local source positions and lens angles at eight views.

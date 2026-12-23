@@ -21,16 +21,20 @@ samples = np.frombuffer(subprocess.check_output([
 ]), dtype="<f4")
 assert samples.size >= 719 * sample_rate and np.all(np.isfinite(samples))
 
-# Detect local energy peaks in the band of the instrument's upper partial.
+# Detect the attack in a fixed band of the mixed signal. Onsets rise much
+# faster than the accompaniment. Subtract the envelope 50 ms earlier so
+# a slowly swelling chord cannot mask a strike during its decaying tail.
 # No timing or pitch predictions are used to find the candidate peaks.
 band = signal.butter(6, [808, 1250], fs=sample_rate, btype="bandpass", output="sos")
 high = signal.sosfiltfilt(band, samples)
 power = signal.fftconvolve(high ** 2, signal.windows.hann(384), mode="same")[::12]
-envelope = np.sqrt(np.maximum(0, power))
+level = np.sqrt(np.maximum(0, power))
+rise = np.maximum(0., level - np.pad(level, (25, 0))[:len(level)])
+envelope = np.sqrt(rise * level)
 # Suppress duplicate peaks within one note for half a second. A longer
 # exclusion can let an intervening string attack suppress both of the
 # neighbouring pulsar beats. Verify pitch independently after matching.
-peaks, _ = signal.find_peaks(envelope, distance=250, height=1.24 * np.median(envelope))
+peaks, _ = signal.find_peaks(envelope, distance=250, height=1.24 * np.median(envelope[envelope > 0]))
 observed = peaks * 12 / sample_rate
 
 # Locate expected integral cycle crossings in the ray table. The two clear
@@ -80,3 +84,4 @@ pulses = [dict(t=float(t), peak=float(p), predictedG=float(pred),
                measuredG=float(meas)) for t, p, pred, meas in zip(ticks, seen, expected, tones)]
 (out / "audio.json").write_text(json.dumps(dict(**summary, pulses=pulses), indent=2), encoding="utf-8")
 assert summary["worstLagMs"] < 160 and summary["p95Error"] < .002
+assert summary["maxError"] < .002, "An attack may be from another instrument"
