@@ -1,7 +1,0 @@
-import * as THREE from 'three'; import { U } from './engine.js';
-// One light, close enough to touch: the one that rests on the post, moves on to her finger, and is held up to be looked at.
-export function createHero() {
-  const g = new THREE.PlaneGeometry(2, 2), u = { uLight: U.uLight, uP: { value: new THREE.Vector3() }, uS: { value: 0.05 }, uI: { value: 0 }, uFT: U.uFT };
-  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'uniform vec3 uP; uniform float uS; out vec2 q; void main(){ q=position.xy; vec4 v=viewMatrix*vec4(uP,1.); v.xy+=position.xy*uS; gl_Position=projectionMatrix*v; }', fragmentShader: 'uniform vec3 uLight; uniform float uI,uFT; in vec2 q; layout(location=0) out vec4 oC; void main(){ float r=length(q); if(r>1.) discard; float c=1.-smoothstep(.055,.10,r); float g=.020/(r*r+.012)*(1.-r)*(1.-r); float a=atan(q.y,q.x); float w=0.; for(int i=0;i<4;i++){ float k=float(i); float e=length(q*mat2(cos(k*.8+uFT*.23),sin(k*.8+uFT*.23),-sin(k*.8+uFT*.23),cos(k*.8+uFT*.23))*vec2(1.,2.1+k*.5)); w+=(1.-smoothstep(.0,.012,abs(e-(.20+.05*k)))); } oC=vec4((uLight*(c*26.+g)+uLight*w*.35*(1.-r))*uI,1.); }' });
-  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.visible = false; return { mesh: o, set(p, i, s = 0.05) { o.visible = i > 0; u.uI.value = i; u.uS.value = s; if (p) { u.uP.value.set(...p); U.uHeroP.value.set(...p); } U.uHeroI.value = i * 0.06; } };
-}

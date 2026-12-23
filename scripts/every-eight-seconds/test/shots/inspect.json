@@ -1,6 +1,0 @@
-{"back":{"f":240,"on":"girl","dist":2.6,"day":1,"boost":2.2,"grass":false},
-"head":{"f":240,"on":[0.9,214.0,-5.2],"dist":1.3,"h":0.95,"up":0.62,"day":1,"boost":2.2,"grass":false},
-"headside":{"f":240,"on":[0.9,214.0,-5.2],"dist":1.3,"az":80,"h":0.85,"up":0.62,"day":1,"boost":2.2,"grass":false},
-"headgust":{"f":264.9,"on":[0.9,214.0,-5.2],"dist":1.6,"az":40,"h":0.95,"up":0.62,"day":1,"boost":1.4,"grass":false},
-"dogday":{"f":240,"on":"dog","dist":1.5,"az":60,"h":0.6,"up":0.32,"day":1,"boost":2.2,"grass":false},
-"fatherday":{"f":240,"on":"father","dist":3,"az":30,"day":1,"boost":2.2,"grass":false}}
