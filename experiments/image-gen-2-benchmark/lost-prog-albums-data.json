@@ -150,5 +150,24 @@
       "imageSha256": "07c210e45da50665156413274af9e77f7b8a81aa90d8847449a3f3f2a326ca79",
       "imageDHash": "8f16370d2d2f1e94"
     }
+  },
+  {
+    "id": "2026-12-23-lost-prog-album-lost-prog-album-kiln-argument-a-chorus-of-m",
+    "title": "Lost Prog Album: Kiln Argument — A Chorus of Misprints",
+    "tests": "; archive_slot=2026-12-23T12:20; concept=kiln-argument-printing-press-conducts-misprint-chorus; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Kiln Argument — A Chorus of Misprints; cover_artist_style: Cal Schenkel",
+    "prompt": "A single finished collectible object: the BACK of the worn 12-inch LP sleeve for the invented American avant-prog band Kiln Argument, a privately pressed 1972 record. Photograph it almost straight down on a faded tomato-red record-store counter, turned five degrees counterclockwise, with the entire square and all corners comfortably inside frame. Sleeve occupies about 90 percent of the image area; one thin seam shadow, no hands, no other records, no front cover or comparison mockup. Read as genuine thrift-store cardboard under broad soft window light, with worn cream fibers on the bottom edge, a tiny corner cut-out at upper right, faint circular ring wear and a short split along the opening. Keep the principal lettering legible and the printed paper surface matte.\n\nThe actual back-cover graphic is a scrappy, deliberately handmade early-1970s American underground assemblage made of magazine halftones, physical cut paper, crooked paste-up lettering and scratchy cartoon ink. Large warm newsprint ground, asphalt black and mismatched spot inks of bruised aubergine and mustard, seen through dot gain and gritty offset texture. The main satirical tableau: a hulking antique letterpress with a ridiculous hand-inked conductor's elbow and a crooked ruler for a baton, directing a chorus of squat lead type blocks on three shallow, sloping risers. Give the blocks expressive little paper mouths, eyebrows and elbows; one disgruntled lowercase letter sits facing the wrong way. Build the letterpress from mismatched black-and-white photo scraps of plumbing elbows, a wooden shop drawer, foot pedals and the sprocket drive of a linotype; curl paper streamers through the mechanism with one repeated, neatly printed black comma chasing itself into a jam. A tiny invented shop steward in a patched smock watches from a hatch with a teacup. Include cutout edge seams, ruler scratches, stray crop marks, a faint smear of glue on a torn edge, slightly offset ink shadows, and precise engraved textures in the machinery. These are marks reproduced in the battered vintage print, not disembodied 3D collage pieces floating above the sleeve. Asymmetric and densely funny, with strong silhouette, not a rigid grid; leave open cream around text.\n\nExact big crooked cut-paper masthead at upper left: \"KILN ARGUMENT\". Directly beneath it, a strip of clean black hand-lettering: \"A CHORUS OF MISPRINTS\". Set a readable small letterpress track list as two off-square scraps pasted below the picture, with these exact lines. Left scrap: \"SIDE A\", \"I. The Compositor\", \"II. Wrong Sort\", \"III. The Bent Galley\", \"20:16\". Right scrap: \"SIDE B\", \"I. The Proofreader Sleeps\", \"II. Choir of Lead\", \"III. Last Impression\", \"19:43\". Small colophon in the lower margin: \"SPOILED STOCK RECORDS\" and \"SSR 207 · 1972\". One tiny doodled broken ink roller beside the colophon, no real brand marks. The finish should feel like a witty, lovingly designed oddity discovered at the back of a used bin, not an actual existing release, a pristine modern poster, or a digital promotional layout.",
+    "image": "images/2026-12-23-lost-prog-album-lost-prog-album-kiln-argument-a-chorus-of-m.jpg",
+    "thumb": "thumbs/2026-12-23-lost-prog-album-lost-prog-album-kiln-argument-a-chorus-of-m.webp",
+    "color": "#a2836b",
+    "date": "2026-12-23",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1247x1261",
+    "dedup": {
+      "conceptKey": "kiln-argument-printing-press-conducts-misprint-chorus",
+      "imageSha256": "9cb68c9a1e3af25a4839d9190513904b02a8b434983f4b4c6df8758d7794ffe0",
+      "imageDHash": "b6a68f0cc94a096d"
+    }
   }
 ]
