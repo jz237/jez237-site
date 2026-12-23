@@ -1,0 +1,13 @@
+// Plants the woods and hedgerows where the ground shader paints them. Output: assets/core/trees.bin (x,z int16 in quarter-metres*? see below)
+import { writeFileSync } from 'node:fs'; import { height, bay, riverDist } from '../src/terrain.js'; import { hs, vn, fb } from '../src/noise.js';
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, out = [], R = 4600, G = 8.5; let w = 0, h = 0;
+for (let j = -Math.ceil(R / G); j <= R / G; j++) for (let i = -Math.ceil(R / G); i <= R / G; i++) {
+  const x = (i + hs(i, j + 900) * 0.9) * G, z = (j + hs(i + 700, j) * 0.9) * G, r = Math.hypot(x, z); if (r > R || r < 70) continue; if (bay(x, z) > -30) continue; const y = height(x, z); if (y < 5) continue;
+  const big = fb(x / 520, z / 520, 3), mid = fb(x / 61 + 7, z / 61 + 7, 3), e = 6, gx = (height(x + e, z) - y) / e, gz = (height(x, z + e) - y) / e, sl = 1 - 1 / Math.hypot(gx, 1, gz);
+  if (x > -1250 && x < 1250 && z < -900 && z > -2500) continue; if (riverDist(x, z) < 34) continue; if ([-95.25, -94.25].some((d) => { const q = (d * Math.PI) / 180, u = [Math.sin(q), -Math.cos(q)], X = x + 15.6, Z = z + 9.05, l = X * u[0] + Z * u[1]; return l > 10 && Math.abs(X * u[1] - Z * u[0]) < 46; })) continue; // the machines cleared their line
+  const wood = ss(0.02, 0.22, mid * 0.6 + big * 0.8 + 0.1 * sl) * ss(12, 40, y) * (1 - ss(620, 900, y + 160 * mid)) * ss(260, 700, r); let k = 0;
+  if (wood > 0.35 + 0.5 * hs(i + 31, j + 77)) { k = 5 + 5.5 * hs(i + 5, j + 3) + 2 * wood; w++; if (r > 3000 && hs(i + 9, j + 1) < 0.45) continue; if (r > 3000) k *= 1.25; }
+  else { const f = ss(1500, 2300, Math.abs(x - 300)) * ss(80, 20, y) * (z > -6000 ? 1 : 0); if (f > 0.5) { const a = (0.94 * x - 0.34 * z) / 230, b = (0.34 * x + 0.94 * z) / 160, q = Math.max(Math.abs(a - Math.floor(a) - 0.5), Math.abs(b - Math.floor(b) - 0.5)); if (q > 0.462 && hs(i + 3, j + 8) < 0.8) { k = 2.2 + 5 * hs(i + 1, j + 4) ** 3; h++; } } else if (z > 30 && r < 800 && vn(x / 58 + 3, z / 58) > 0.30 + 0.35 * hs(i + 2, j + 6) && Math.abs(x) + 0.4 * z > 40) k = 2.5 + 6 * hs(i + 1, j + 4); else if (r > 420 && hs(i + 51, j + 13) < 0.006) k = 6 + 5 * hs(i, j); }
+  if (k) out.push([x, y, z, k, hs(i + 17, j + 23)]);
+}
+const N = out.length, buf = new Int16Array(N * 5); out.sort((a, b) => Math.hypot(a[0], a[2]) - Math.hypot(b[0], b[2])); out.forEach((t, i) => buf.set([Math.round(t[0] * 6), Math.round(t[1] * 20), Math.round(t[2] * 6), Math.round(t[3] * 100), Math.round(t[4] * 30000)], i * 5)); writeFileSync('assets/core/trees.bin', new Uint8Array(buf.buffer)); console.log(N, 'trees', w, 'wood', h, 'hedge', (buf.byteLength / 1024) | 0, 'KB', 'near<1000:', out.filter((t) => Math.hypot(t[0], t[2]) < 1000).length);

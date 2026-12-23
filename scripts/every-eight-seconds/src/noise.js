@@ -1,0 +1,5 @@
+// The shader's noise, bit for bit, in JavaScript: what the ground paints, the trees can stand on.
+const uh = (x, y) => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; y = (Math.imul(y, 1664525) + 1013904223) >>> 0; x = (x + Math.imul(y, 1664525)) >>> 0; y = (y + Math.imul(x, 1664525)) >>> 0; x ^= x >>> 16; y ^= y >>> 16; x = (x + Math.imul(y, 1664525)) >>> 0; y = (y + Math.imul(x, 1664525)) >>> 0; return (x ^ (x >>> 16)) >>> 0; };
+export const hs = (x, y) => uh((Math.floor(x) + 1048576) >>> 0, (Math.floor(y) + 1048576) >>> 0) / 4294967295;
+export const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * f * (f * (f * 6 - 15) + 10), v = g * g * g * (g * (g * 6 - 15) + 10); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return (a + (b - a) * u + (c - a + (a - b - c + d) * u) * v) * 2 - 1; };
+export const fb = (x, y, n) => { let a = 0.5, s = 0; for (let i = 0; i < n; i++) { s += a * vn(x, y); [x, y] = [1.6 * x + 1.2 * y + 13.7, -1.2 * x + 1.6 * y + 13.7]; a *= 0.5; } return s; };

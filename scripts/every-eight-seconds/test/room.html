@@ -1,0 +1,10 @@
+<!doctype html><body style="margin:0;background:#000;overflow:hidden"><canvas id=c style="display:block;width:100vw;height:100vh"></canvas><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><script type="module">
+import * as THREE from 'three'; import { Engine, U, patch } from '/src/engine.js'; import { createGround, createSea } from '/src/ground.js'; import * as C from '/src/clock.js'; import * as F from '/src/film.js'; import { height } from '/src/terrain.js'; import { createRoom } from '/src/room.js';
+const Q=new URLSearchParams(location.search), E=new Engine(document.getElementById('c')); const g=await createGround('/assets/core/'), s=createSea(); E.scene.add(g.group,s.group); const t0=performance.now(); const room=await createRoom(THREE,{base:'/assets/room/',quality:+(Q.get('quality')??2),patch,height}); const load=performance.now()-t0; E.scene.add(room.group); U.uSprites.value=0; E.f.u.uVeil?.value.set(0,0,0,0);
+const S={f:0,t:0,dt:0,camera:E.camera,quality:2}; const V=new THREE.Vector3(); window.X={E,U,room,S,THREE,C,F,load,g,s};
+window.pose=(c)=>{ const k=E.camera; k.position.set(...c.p); k.up.set(0,1,0); V.set(...c.look); k.lookAt(V); if(k.fov!==c.fov){k.fov=c.fov;k.updateProjectionMatrix();} };
+// draw film second f; o.pos/o.look/o.fov in local metres override the camera
+window.draw=(f,o={})=>{ const t=o.t??f; S.f=f; S.t=t; E.setWorld(t,f,{sun:-5.2,z:0}); let c=room.cam(f); if(o.pos){ const G=room.group.position; c={...c,p:o.pos.map((v,i)=>v+[G.x,G.y,G.z][i]),look:o.look.map((v,i)=>v+[G.x,G.y,G.z][i]),fov:o.fov||40}; S.free=true; } else S.free=false; pose(c); room.update(S); E.exposure=F.expAt(f)*c.exp*(o.exp||1); E.fade=1; E.render(); return c; };
+window.shot=(f,o={})=>{ const w=o.w||1920,h=o.h||1080; E.size(w,h); draw(f,o); draw(f,o); const gl=E.R.getContext(); return {err:gl.getError(),calls:E.R.info.render.calls,tris:E.R.info.render.triangles,img:document.getElementById('c').toDataURL('image/jpeg',.93)}; };
+window.ready=1;
+</script>

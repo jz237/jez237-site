@@ -1,5 +1,36 @@
 [
   {
+    "id": "051",
+    "title": "Every Eight Seconds",
+    "category": "Three.js · Interactive film",
+    "description": "A small bay on an ordinary evening. Far out on the horizon, one light is a little whiter than the others.",
+    "url": "every-eight-seconds/",
+    "image": "assets/every-eight-seconds.jpg",
+    "imageAlt": "Two people and a small dog stand by a wooden fence above a coastal town at dusk, a red kite overhead and a pale band of light along the horizon.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/every-eight-seconds",
+    "features": [
+      "A ten-minute film with no voices, drawn live as you watch",
+      "One rule, and it never changes",
+      "Drag to look around at any time",
+      "When it ends, take hold of the beat yourself"
+    ],
+    "facts": [
+      "WebGL 2",
+      "Rendered live",
+      "10 minutes"
+    ],
+    "note": "Best with sound, in the dark, on a recent desktop with a graphics card. Space pauses and the arrow keys move through time. A gentle-motion version is on the start screen. It works by touch on a recent phone. The first visit downloads about 70 MB.",
+    "topics": [
+      "films"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ]
+  },
+  {
     "id": "050",
     "title": "The AI Singularity",
     "category": "Three.js · Interactive film",
