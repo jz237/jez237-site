@@ -1,5 +1,5 @@
 // Build the review sheets from the stored frames, never from the live DOM.
-// The previous release is an explicit input. The disk comparison uses
+// Earlier releases are explicit inputs. The disk comparison uses
 // the same camera pose, projection time, field of view and image size.
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
@@ -35,7 +35,7 @@ const second='5d0edbb3b7e8'
 const previous=resolve(folder,'previous-underside.png')
 if(process.argv[4])copyFileSync(resolve(evidence,process.argv[4]),previous)
 if(existsSync(previous)){
-  refs.push(['../previous-underside','UNDERSIDE  /  BEFORE','10:10.58','In the previous build, the third draw showed isolated stripes.'],
+  refs.push(['../previous-underside','UNDERSIDE  /  BEFORE','10:10.58','The third random view in the second edition showed isolated stripes.'],
     ['underside','UNDERSIDE  /  AFTER','10:10.58','At the same angle the lower surface resolves into folds.'])
 }
 const images=resolve(folder,'images/images.json')

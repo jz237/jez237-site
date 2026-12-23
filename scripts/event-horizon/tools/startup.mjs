@@ -5,7 +5,7 @@ import {openBrowser,evidence} from './browser.mjs'
 import {serve} from './server.mjs'
 const server=serve(0)
 const w=+process.env.STUDY_WIDTH||1280
-const {page,browser,errors}=await openBrowser({w,h:w<630?844:Math.round(w*9/16)})
+const {page,browser,errors}=await openBrowser({w,h:+process.env.STUDY_HEIGHT||(w<630?844:Math.round(w*9/16))})
 try{
  const base='http://127.0.0.1:'+server.address().port+'/'
  await page.addInitScript(()=>{
@@ -18,7 +18,9 @@ try{
      gl[key]=function(...args){
        let [p,q]=args
        if(key==='shaderSource'&&q.includes('out vec4')){
-         const id=q.includes('uLampPower')?(q.includes('#define TIDAL')?'star+disk':'disk'):q.includes('skyMap=')?'trace':q.includes('uFade')?'grade':q.includes('uGlass')?'glass':'pass'
+         const id=q.includes('uLampPower')?(q.includes('#define TIDAL')?'star+disk':'disk'):
+           q.includes('skyMap=')?'trace':q.includes('uFade')?'grade':q.includes('uOpaque')?'brass':
+           q.includes('out vec4 spread')?'gather':q.includes('uFirstSum')?'compose':q.includes('skyLight(')?'sky':'pass'
          map.set(p,id+' '+q.length)
        }
        if(key==='attachShader'&&map.has(q))names.set(p,map.get(q))

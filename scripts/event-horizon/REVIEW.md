@@ -2,6 +2,44 @@
 
 The task is to deliver a live, explorable fall on jez237.com. The original brief is preserved privately one level above the site checkout, alongside the full-resolution evidence. Only the demo, build source, licenses and findings are intended for the public repository.
 
+## Faster startup · e0a19da75852
+
+The title used to appear well before the controls worked. In one fresh profile the combined shader alone took over 19 seconds to link. Changing the loading caption could not shorten that wait. I timed the ordinary title page through the final GPU readback, then clicked **The crossing** and timed the next completed draw. The setup and reproduction steps are in [TESTING.md](TESTING.md).
+
+I alternated the order of two builds on a local server, using a fresh Chrome 159.0.8154.113 process for every visit and disabling HTTP caching. The renderer was ANGLE over D3D11 on an NVIDIA GeForce RTX 5090. With the normal controls at 1920 × 1080, median time to playable fell 80.8%. The chart appeared at about the same time. Three visits per build gave the following results.
+
+| Build | Time to playable in each run (s) | Median (s) | Median click to draw (ms) | Longest of the next 90 intervals, all runs (ms) |
+| --- | --- | ---: | ---: | ---: |
+| 97714602ce8b | 18.844, 18.579, 18.529 | 18.579 | 72 | 73.5 |
+| e0a19da75852 | 3.609, 3.567, 3.567 | 3.567 | 25 | 17.5 |
+
+In a separate pair of visits at 390 × 844 CSS pixels on the same GPU, I limited the connection to 5 Mbit/s down and 1 Mbit/s up with 80 ms latency. The wait fell from 26.21 to 4.73 seconds. Single local visits to the paused underside and fifth image took 3.49 and 3.57 seconds, down from 19.10 and 18.96. The direct star experiment took 8.40 seconds, down from 47.41. Operating system and driver caches can persist between browser launches. All these measurements are local.
+
+### What changed
+
+* On WebGL 2 devices that can write eight floating-point outputs at once, the driver can compile the geodesics, sky filtering and emission calculations independently. Compilation starts alongside the table download. The separate giant experiment joins that work only when requested.
+* Each ray retains the original integration steps, emission time, disk crossings, spectral filters and one, five or nine samples. The grouped path keeps intermediate results in 32-bit floating point until the original scene buffer. It works through strips of the image to limit scratch space. Devices with fewer outputs keep the original combined shader. They still get the smaller download when decompression is available.
+* The five physics, color and audio resources total 3,485,384 bytes. The new file is 1,212,201 bytes. Unpacking produced a byte-for-byte match on all five. I also interrupted the download, disabled decompression, disabled parallel shader linking and simulated a browser that requires a click to create the audio context. Each case reached playback. No sound plays on arrival.
+* The first click used to construct the entire audio graph. A visible title can now prepare it silently in a suspended state. The loading indicator also uses the same backdrop blur and small glow as the playback controls, which gives the browser a chance to prepare those effects before the clock starts.
+
+### Picture checks
+
+A first version of the strip renderer moved samples at odd edges. A viewport shift had also changed the last bit of some ray directions. The renderer now saves the full viewport coordinates and the missing neighbour of an odd edge before computing gradients. I rechecked eleven pairs including 615 × 333, 389 × 845, 640 × 359, a brass close-up, True Light and an Ultra crossing. The largest per-frame mean difference between the two rendering paths was below 0.0005 of one 8-bit level.
+
+At 10:10.58 the dark folds remain distinct along the underside. At 0.12° the fifth image still separates from its neighbour across a black gap. Compared with 97714602ce8b, the maximum change in either of those two HD images was one level out of 255. The fifth line held on every row of the centre crop at all 33 positions on both tested canvases. The standard 648 fifth crossings still matched the independent tracer to within 0.00294% of source radius.
+
+I compared 65 bookmarks and 26 additional views with the previous build. Of 557,467,488 RGB channel values, 99.9891% agreed exactly. Floating-point grouping changes a small number of results. The largest difference was 29 levels in one channel in a side view of the disk. Only 56 pixels differed by more than five levels in any channel. None touched another such pixel, including diagonally. I checked native-size crops of the four largest differences. The gas texture, bright filaments and lens outline looked continuous.
+
+Both releases showed occasional one-level changes on a repeated draw with a fixed camera. A paused redraw now reuses the finished frame until a visual input changes. All 300 repeated draws in the three stress runs stayed identical. The regression check also changed ten visual inputs and confirmed that each forced a fresh exposure. The separate fifth-crossing comparison always renders both images afresh.
+
+### The complete film
+
+Both uninterrupted HD runs lasted 720.008 seconds and measured 240.003 seconds between the two horizons. Neither produced a frame longer than 17.6 ms. In the muted recording I checked the glass reflection, the grazing ridges, convergence and separation of the seven lights, the turn towards the galaxy and the exterior return. The only exact frame repetitions among 1,800 compositor samples were in the blackout after 11:00. The separate dark interval at the station was present in the previous build as well.
+
+### Remaining limits
+
+The faster renderer uses more temporary GPU memory. At the crossing, Chrome’s GPU process in the muted capture used 951 MiB compared with 725 MiB in the previous release. The cold run with sound used 938 MiB at that point. [PERFORMANCE.md](PERFORMANCE.md) includes the measured peak, whole-film pacing and short 4K trials. Physical phone performance and GPUs outside the test system remain unmeasured. A slow driver can still spend several seconds compiling, especially when it needs the combined shader. The next useful comparison is on a physical phone or integrated GPU with its native driver.
+
 ## Disk optics · 97714602ce8b
 
 Open **Chapters** and select **Disk underside** or **Fifth image**. Both pause the player at the observation used for the comparison. The [player guide](README.md) links to those views.

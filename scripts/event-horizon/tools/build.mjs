@@ -3,6 +3,7 @@ import {resolve} from 'node:path'
 import {copyFileSync,readFileSync,writeFileSync,readdirSync,existsSync,mkdirSync} from 'node:fs'
 import {loader,project,dist} from './browser.mjs'
 import {createHash} from 'node:crypto'
+import {packData} from './pack-data.mjs'
 const path=p=>resolve(project,p)
 mkdirSync(dist,{recursive:true})
 const worker=await build({absWorkingDir:project,entryPoints:['src/stellar-worker.js'],bundle:true,
@@ -16,8 +17,10 @@ const digest=createHash('sha256')
 for(const p of [...readdirSync(path('assets')).sort().map(x=>'assets/'+x),'src/index.html','src/style.css']) {
   digest.update(readFileSync(path(p)))
 }
-const id=digest.update(physics).update(code).digest('hex').slice(0,12)
+const flight=packData(path('assets'))
+const id=digest.update(flight).update(physics).update(code).digest('hex').slice(0,12)
 for(const key of readdirSync(path('assets')))copyFileSync(path('assets/'+key),resolve(dist,key))
+writeFileSync(resolve(dist,'flight.bin'),flight)
 writeFileSync(resolve(dist,'stellar.js'),physics)
 writeFileSync(resolve(dist,'fall.js'),code)
 writeFileSync(resolve(dist,'fall.css'),readFileSync(path('src/style.css')))

@@ -30,7 +30,7 @@ try{
             if(mat===gpu.light)gpu.u.uLayers.value=4
             return draw.call(this,mat,rt)
           }
-          try{a.draw(v.scene())}finally{gpu.draw=draw}
+          try{a.draw(v.scene(),false)}finally{gpu.draw=draw}
           if(gpu.u.uLayers.value!==(diagnostic?4:5))throw Error('Unexpected number of crossings')
           const data=new Uint8Array(n*n*4)
           gl.readPixels((a.w-n)/2,(a.h-n)/2,n,n,gl.RGBA,gl.UNSIGNED_BYTE,data)

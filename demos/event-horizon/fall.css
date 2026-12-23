@@ -84,7 +84,9 @@ body:not(.stellar) .star-panel,body:not(.stellar) #follow,.stellar :is(.film-pan
 .loading #sky,.loading #enter,.loading #audio-choice,.loading #cover-foot{opacity:0;pointer-events:none}
 .loading #cover{filter:none}
 .loading.chart #sky{opacity:.87}
-.loading #load{display:flex;position:absolute;bottom:3.4rem;align-items:center;gap:1rem;font:400 .75rem var(--mono);color:#dab991;text-transform:uppercase;letter-spacing:.18em}
+.loading #load{display:flex;position:absolute;bottom:3.4rem;align-items:center;gap:.78rem;font:400 .75rem var(--mono);color:#dab991;text-transform:uppercase;letter-spacing:.18em;max-width:100%;padding:.75rem 1.1rem;background:var(--chrome);backdrop-filter:blur(17px);border:1px solid var(--rule);border-radius:2.8rem}
+#load>div{position:relative;flex:none}
+#load>div:after{content:"";position:absolute;top:0;left:50%;width:.35rem;height:.35rem;border-radius:50%;transform:translate(-50%,-50%);background:#f5e4cc;box-shadow:0 0 9px #ebbe8750}
 #load>div,#preparing>div{width:1.26rem;height:1.26rem;border:1px solid #dfbc8d50;border-top-color:var(--gold);border-radius:50%;animation:orbit 1.3s linear infinite}
 @keyframes orbit{100%{transform:rotate(360deg)}}
 #deck{position:absolute;bottom:var(--bottom);left:var(--pad);right:var(--pad);font-size:.9rem}

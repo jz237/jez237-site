@@ -6,7 +6,7 @@ Fall beside a brass lantern into a rotating black hole. Seven more lanterns cros
 
 ## Inspect the underside and the fifth image
 
-Open **Chapters** with **C** or use these links. Both views start paused. On a first visit the star chart appears while the graphics driver prepares the lens. Allow about half a minute on first load. Startup time varies with the browser and hardware.
+Open **Chapters** with **C** or use these links. Both views start paused. On a first visit the star chart appears while the graphics driver prepares the lens. The player opens once it has drawn the full view and the reflective lantern. Startup time depends on the browser, GPU and network.
 
 * [Disk underside](https://jez237.com/demos/event-horizon/?mode=film&t=610.5838351137936&view=-126.4508406445384,-48.45782651757175,66,0) looks up at the receding gas at 10:10.58. Follow the warm, folded band from the lower left toward the brighter right edge. Toggle **L** to compare the film and True Light with the same light paths.
 * [Fifth image](https://jez237.com/demos/event-horizon/?mode=lab&r=8&spin=0.8&view=-10.759842079032298,10.437476799841626,0.12,0) opens a 0.12° field at r = 8. Look at the very thin bright line next to the black region, just beyond a dark gap. The light crosses the equator four times in the sparse inner flow before meeting the brighter disk. At this magnification even a tiny camera movement can carry the image away.
@@ -85,17 +85,20 @@ Open [127.0.0.1:8781](http://127.0.0.1:8781/). Set the PORT environment variable
 | --- | --- |
 | `src/kerr.js`, `src/hamilton.js` | Metric, observer, local frame, particle and light integration |
 | `src/lantern-paths.js`, `src/station.js`, `src/sight.js`, `src/tables.js` | Retarded light, beam area and pulsar phase |
-| `src/glsl/base.glsl`, `critical.glsl`, `flow.glsl`, `light.frag` | Null invariants, precision near the critical curve, ray integration and subpixel sampling |
+| `src/glsl/base.glsl`, `critical.glsl`, `flow.glsl`, `transport.glsl` | Null invariants, precision near the critical curve, ray integration and light paths |
 | `src/firmament.js`, `src/glsl/sky.glsl`, `ridge.glsl`, `variable.glsl`, `clouds.frag` | Distant sources, line weights, stars and their lensed footprints |
 | `src/glsl/disk.glsl`, `arcade.glsl`, `src/lantern.js`, `src/glsl/lantern.frag` | Accretion flow, local geometry and its live reflections |
 | `src/film.js`, `src/course.js`, `src/dynamics.js` | Tour, clocks and live flight |
 | `src/experiments.js`, `src/trial-controls.js`, `src/constellation-labels.js` | Two watches, editable launches, escape telemetry and projection of labels |
 | `src/renderer.js`, `src/gpu.js`, `src/glsl/study.frag` | Shared context, split views and the loading chart of the title rays |
+| `src/pipeline.js`, `src/glsl/gather.frag`, `background.frag`, `illuminate.frag`, `compose.frag` | Parallel shader compilation, ray events, sky, gas and final sample average |
+| `src/glsl/sampling.glsl`, `layers.glsl`, `light.frag` | Shared sampling, transfer and the original path for GPUs with fewer outputs |
+| `tools/pack-data.mjs`, `src/data.js` | Lossless transport for the original physics, spectra and audio files |
 | `src/encounter.js`, `src/tidal.js`, `src/debris.js`, `src/glsl/tide.glsl` | Independent stellar experiment |
 | `src/music.js`, `tools/instruments.py` | Composition, event timing, three mixer buses and PCM bank |
 | `src/main.js`, `src/controls.js`, `src/index.html`, `src/style.css` | Player, input, menus and adaptive quality |
 
-A normal build bundles the worker and application and copies prepared data into the demo folder. It does not run the long numerical and capture tests. Changes to the principal worldlines require `node tools/integrate.mjs` followed by `node tools/approach.mjs`. Changes to the exterior worldline alone require the second command. Changing only the lens direction needs neither command. Use `node tools/tidal-aim.mjs '{"out":true}'` after moving the stellar observer or changing the giant's initial trajectory. Rebuild after regenerating data.
+A normal build bundles the worker and application, creates `flight.bin` and copies the five original data files into the demo folder. The player requests those originals if the browser cannot unpack the compressed file. It does not run the long numerical and capture tests. Changes to the principal worldlines require `node tools/integrate.mjs` followed by `node tools/approach.mjs`. Changes to the exterior worldline alone require the second command. Changing only the lens direction needs neither command. Use `node tools/tidal-aim.mjs '{"out":true}'` after moving the stellar observer or changing the giant's initial trajectory. Rebuild after regenerating data.
 
 The CIE table and adapted spectra are included. Regenerate the lookup with `node tools/spectrum.mjs`. The original instrument bank can be rebuilt with `python tools/instruments.py` using NumPy and SciPy. `node tools/credits.mjs` assembles the required license notices. License terms are in [credits.txt](assets/credits.txt).
 

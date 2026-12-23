@@ -4,15 +4,14 @@
 import {Optics,common,traceCode,material,target,uniforms,viewBasis} from '../src/gpu.js'
 import {emitterVelocity} from '../src/probe.js'
 import diskCode from '../src/glsl/disk.glsl'
-import light from '../src/glsl/light.frag'
+import sampling from '../src/glsl/sampling.glsl'
 import {makeFall,fromEvent,photon,unit,pair,radius,plus,landmarks} from '../src/kerr.js'
 import {state,stepper} from '../src/hamilton.js'
 const gpu=new Optics(document.querySelector('canvas'))
 const [uSkyMap,uHit1,uHit2,uHit3]=gpu.map.textures
 Object.assign(gpu.u,uniforms({uDetail:1,uSkyMap,uHit1,uHit2,uHit3,uTap:0}))
 const readout=material([common,traceCode,diskCode.slice(0,diskCode.indexOf('float diskNoise')),
-  light.slice(0,light.indexOf('uniform vec4 uLamps')),
-  light.slice(light.indexOf('float fp('),light.indexOf('vec3 lamps(')),`
+  sampling,`
 uniform int uTap;
 layout(location=0) out vec4 hit4;
 layout(location=1) out vec4 hit5;

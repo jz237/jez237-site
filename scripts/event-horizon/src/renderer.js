@@ -1,6 +1,7 @@
 import * as T from 'three'
+import {Pipeline} from './pipeline.js'
 import {common,traceCode,material,target,uniforms,Optics} from './gpu.js'
-import {createSky} from './firmament.js'
+import {createSky,spectralTexture} from './firmament.js'
 import {Lantern} from './lantern.js'
 import {stacked} from './experiments.js'
 import spectrum from './glsl/spectrum.glsl'
@@ -11,6 +12,8 @@ import ridge from './glsl/ridge.glsl'
 import diskSource from './glsl/disk.glsl'
 import arcade from './glsl/arcade.glsl'
 import tide from './glsl/tide.glsl'
+import sampling from './glsl/sampling.glsl'
+import layers from './glsl/layers.glsl'
 import light from './glsl/light.frag'
 import study from './glsl/study.frag'
 import reduce from './glsl/reduce.frag'
@@ -33,28 +36,52 @@ export class Universe extends Optics {
     this.draw(pen)
     pen.dispose()
   }
-  async init(small=false){
+  prepare(){
     this.lastRayKey=null
+    this.stillKey=null
     this.tides=null
-    this.firmament=await createSky(this,small)
+    const linear=this.linear=this.renderer.extensions.has('OES_texture_float_linear')
     const u=this.u, [a,b,c,d]=this.map.textures
-    Object.assign(u,this.firmament.uniforms,uniforms({
+    Object.assign(u,uniforms({
       uSkyMap:a,uHit1:b,uHit2:c,uHit3:d,
       uTrue:false,uGrid:false,uPulse:1,uDetail:1,uLayers:5,uLampCount:0,uLampPower:new Float32Array(12),uLampEmission:new Float32Array(12),uLamps:Array.from({length:12},()=>new T.Vector4(0,0,0,0)),
       uScene:null,uExposure:1,uBloom:1,uFade:1,uFocus:new T.Vector2(),uFirst:true,uImage:null,uPixel:new T.Vector2()
     }))
-    this.spectrum=(this.firmament.linear?'#define LINEAR_XYZ\n':'')+spectrum
-    this.light=material([common,traceCode,this.spectrum,field,ridge,variable,sky,disk,light].join('\n'),u)
+    this.spectrum=(linear?'#define LINEAR_XYZ\n':'')+spectrum
+    this.pipeline=Pipeline.supported(this)?
+      new Pipeline(this,{spectrum:this.spectrum,field,ridge,variable,sky,disk,tide}):null
+    this.light=this.pipeline?.illuminate??material([common,traceCode,this.spectrum,field,ridge,variable,sky,disk,sampling,layers,light].join('\n'),u)
     const opts={type:T.HalfFloatType,filter:T.LinearFilter}
     this.baseColor=target(2,2,opts)
     this.sceneColor=this.baseColor
     this.lampColor=target(2,2,{...opts,depthBuffer:true})
-    this.lamp=new Lantern(this,small)
     this.bloom=Array.from({length:6},()=>target(2,2,opts))
     this.reduce=material(common+reduce,u)
     this.grade=material(common+grade,u)
+    // Keep a paused exposure in the same eight-bit format as the canvas.
+    // Repainting the controls or changing only the clock scale must not
+    // repeat the floating-point integration or the display transform.
+    this.still=target(2,2,{type:T.UnsignedByteType})
+    u.uStill={value:this.still.texture}
+    this.present=material(common+`
+      uniform sampler2D uStill;
+      layout(location=0) out vec4 pixel;
+      void main(){pixel=texelFetch(uStill,ivec2(gl_FragCoord.xy),0);}`,u)
     this.bloom.forEach((t,i)=>u['uB'+i]={value:t.texture})
     u.uScene.value=this.sceneColor.texture
+    return this.compilePasses([...(this.pipeline?.shaders??[this.light]),this.tracer,this.grade,this.reduce,this.present])
+  }
+  async init(small=false,data=null,passes=this.prepare(),onSky){
+    await new Promise(resolve=>setTimeout(resolve,0))
+    this.firmament=createSky(this,small)
+    Object.assign(this.u,this.firmament.uniforms)
+    this.lamp=new Lantern(this,small)
+    const lampReady=this.compilePasses([this.lamp.metal.material])
+    if(this.pipeline&&data)this.pipeline.warm()
+    onSky?.()
+    const [files]=await Promise.all([data,passes,lampReady])
+    if(files)this.spectrumData=files['spectra.f32']
+    this.u.uSpectra.value=spectralTexture(this.spectrumData,this.linear)
   }
   async compilePasses(mats){
     if(!this.renderer.extensions.has('KHR_parallel_shader_compile'))return
@@ -63,10 +90,15 @@ export class Universe extends Optics {
     await this.renderer.compileAsync(group,this.cam)
   }
   initTide({atlas,width,height}){
+    this.stillKey=null
     const tex=new T.DataTexture(atlas,width,height,T.RGBAFormat,T.FloatType)
     tex.needsUpdate=true
     Object.assign(this.u,uniforms({uTissue:tex,uBaseDisk:false}))
-    this.tides=material(['#define TIDAL',common,traceCode,this.spectrum,field,ridge,variable,sky,disk,tide,light].join('\n'),this.u)
+    this.tides=this.pipeline?.tidal()??material(['#define TIDAL',common,traceCode,this.spectrum,field,ridge,variable,sky,disk,tide,sampling,layers,light].join('\n'),this.u)
+  }
+  illuminate(mat,rt){
+    if(this.pipeline)this.pipeline.draw(mat,rt)
+    else this.draw(mat,rt)
   }
   useMap(rt){
     const [a,b,c,d]=rt.textures,u=this.u
@@ -123,6 +155,19 @@ export class Universe extends Optics {
     // Emission time still changes with the receiver clock in the next pass.
     const rayKey=[w,h,tw,th,F.a,F.r,F.theta,F.psi,...F.u,...F.basis.flat(),
       camera.yaw,camera.pitch,camera.roll,camera.fov,rayStep,rayLimit,traceDisk].join('|')
+    // Include every lighting and presentation input, including the lamp
+    // phases. Elapsed proper time and mass only change the clock readout
+    // at a fixed event. The two clock views share offscreen buffers.
+    const stillKey=cfg.still&&!cfg.viewport?JSON.stringify([
+      rayKey,F.t,tidal,disk,trueLight,grid,detail,pulse,exposure,bloom,fade,
+      cfg.focus,cfg.defocus,showLamp,showLamp&&[cfg.time,cfg.companionYaw],
+      u.uLampCount.value,u.uLampPower.value,u.uLampEmission.value,u.uLamps.value
+    ]):null
+    if(stillKey&&this.stillKey===stillKey){
+      this.draw(this.present)
+      return
+    }
+    this.stillKey=null
     if(rayKey!==this.lastRayKey){
       this.trace(tw,th)
       this.lastRayKey=rayKey
@@ -135,11 +180,16 @@ export class Universe extends Optics {
       this.sceneColor.samples=samples
     }
     this.sceneColor.setSize(w,h)
-    this.draw(tidal?this.tides:this.light,this.sceneColor)
+    this.illuminate(tidal?this.tides:this.light,this.sceneColor)
     if(showLamp)this.lamp.draw(cfg)
-    this.finish(w,h,cfg.viewport)
+    if(stillKey){
+      this.still.setSize(w,h)
+      this.finish(w,h,null,this.still)
+      this.stillKey=stillKey
+      this.draw(this.present)
+    }else this.finish(w,h,cfg.viewport)
   }
-  finish(w,h,viewport){
+  finish(w,h,viewport,output=null){
     const u=this.u
     if(!u.uTrue.value){
       let last=this.sceneColor
@@ -161,6 +211,6 @@ export class Universe extends Optics {
       this.draw(this.grade)
       r.setScissorTest(false)
       r.setViewport(0,0,r.domElement.width,r.domElement.height)
-    }else this.draw(this.grade)
+    }else this.draw(this.grade,output)
   }
 }

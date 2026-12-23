@@ -45,7 +45,7 @@ float quotient(vec2 a,vec2 b){
 }
 void detectorForms(vec2 tap,out vec2 len2,out vec2 norm,
                    out vec2 energy,out vec2 b,out vec2 polar,out vec2 l){
-  vec2 h=gl_FragCoord.xy-.5*uSize;
+  vec2 h=sensorPosition()-.5*uSize;
   vec2 x=combine(h.x,tap.x),y=combine(h.y,tap.y);
   len2=add2(vec2(1.,0.),mul2(uRayScale.xy,add2(mul2(x,x),mul2(y,y))));
   norm=vec2(sqrt(len2.x),0.);

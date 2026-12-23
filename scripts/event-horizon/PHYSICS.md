@@ -1,6 +1,6 @@
 # Event Horizon · Physics check
 
-Build 97714602ce8b. The measurements below use the released viewing code or its HD tracing shader. Tests that change the scenery are named explicitly. Hardware, real-time clock readings, memory and the recording method are in [the playback report](PERFORMANCE.md).
+Build e0a19da75852. The measurements below use the released viewing code or its HD tracing shader. Tests that change the scenery are named explicitly. Hardware, real-time clock readings, memory and the recording method are in [the playback report](PERFORMANCE.md).
 
 ## The clock
 
@@ -189,8 +189,8 @@ Each heading used 1920 × 1080 frames every 0.01 s from −0.12 through +0.12 s.
 
 | Heading | Mean change into crossing | Largest mean change | Largest % of pixels changing by 24 or more |
 | ---|---:|---:|---: |
-| IN | 0.11629 | 0.12117 | 0.00506 |
-| AROUND | 0.08248 | 0.08559 | 0.01186 |
+| IN | 0.11628 | 0.12118 | 0.00506 |
+| AROUND | 0.08248 | 0.08556 | 0.01186 |
 | OUT | 0.02541 | 0.02752 | 0.00014 |
 
 With mass multiplied by ten, 8 of 8 rendered images were bit-identical and remaining watch times scaled by ten. With True Light toggled, 8 of 8 comparisons had identical ray attachments, poses and beacon directions. Their final colours differed.

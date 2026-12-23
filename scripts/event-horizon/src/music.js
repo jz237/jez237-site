@@ -44,10 +44,8 @@ function notes(){
   return rows
 }
 export const score=notes()
-export async function bank(){
-  const response=await fetch('./instrument.pcm')
-  if(!response.ok)throw new Error('Instrument bank unavailable')
-  const bytes=new Int16Array(await response.arrayBuffer())
+export function bank(buffer){
+  const bytes=new Int16Array(buffer)
   if(bytes.length!==24000*47)throw new Error('Instrument bank incomplete')
   return bytes
 }
@@ -59,20 +57,22 @@ export class Music {
     this.tracks=new Map()
     this.events=new Set()
   }
-  async start(){
+  // No voices are created here. Keep the output suspended until a
+  // gesture starts playback. Some browsers require that gesture even
+  // for construction, so the same setup can run on first play.
+  prepare(suspended=false){
     if(!this.ctx){
       const ctx=this.ctx=new AudioContext({latencyHint:'interactive'})
+      if(suspended&&ctx.state==='running')ctx.suspend().catch(()=>{})
       this.master=ctx.createGain()
       this.master.gain.value=0
-      this.audioTap=ctx.createMediaStreamDestination()
-      const guard=ctx.createDynamicsCompressor()
+      const guard=this.guard=ctx.createDynamicsCompressor()
       guard.threshold.value=-7
       guard.ratio.value=5
       guard.attack.value=.006
       guard.release.value=.35
       this.master.connect(guard)
       guard.connect(ctx.destination)
-      guard.connect(this.audioTap)
       const convolver=this.room=ctx.createConvolver()
       const dur=ctx.sampleRate*3
       const room=ctx.createBuffer(2,dur,ctx.sampleRate)
@@ -103,6 +103,16 @@ export class Music {
         return buffer
       })
     }
+  }
+  get audioTap(){
+    if(!this.tap){
+      this.tap=this.ctx.createMediaStreamDestination()
+      this.guard.connect(this.tap)
+    }
+    return this.tap
+  }
+  async start(){
+    this.prepare()
     if(this.ctx.state!=='running')await this.ctx.resume()
   }
   voice(i,bus,rate,pan,amount,at=0,loop=false){

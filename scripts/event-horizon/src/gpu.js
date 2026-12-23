@@ -1,14 +1,24 @@
 import * as T from 'three'
 import base from './glsl/base.glsl'
+import sensor from './glsl/sensor.glsl'
+import transport from './glsl/transport.glsl'
 import critical from './glsl/critical.glsl'
 import flow from './glsl/flow.glsl'
 import trace from './glsl/trace.frag'
 import {landmarks,angles,toDir,scale,plus,cross,dot,unit,DEG} from './kerr.js'
 const vertexShader=`precision highp float;
 out vec2 uv;
+#ifdef GROUPED
+uniform highp int uTap;
+#endif
 void main(){
   uv=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
-  gl_Position=vec4(uv*2.-1.,0.,1.);
+  float z=0.;
+  #ifdef GROUPED
+  // The depth mask admits all centres, then four or eight extra rays.
+  z=uTap==0?-1.:uTap>4?.5:-.5;
+  #endif
+  gl_Position=vec4(uv*2.-1.,z,1.);
 }`
 export function material(fragmentShader,uniforms={}) {
   return new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms,vertexShader,fragmentShader,
@@ -62,7 +72,7 @@ function detector(u,F,basis,pitch){
   u.uRayCos.value.set(c,tail(c))
   u.uRayScale.value.set(pitch*pitch,tail(pitch*pitch),a*a,tail(a*a))
 }
-export const common=base, traceCode=critical+'\n'+flow
+export const common=base, traceCode=[sensor,transport,critical,flow].join('\n')
 export class Optics {
   constructor(canvas) {
     const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:false,stencil:false,depth:false,preserveDrawingBuffer:false})

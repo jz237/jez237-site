@@ -205,7 +205,7 @@ export class Lantern {
     e.u.uTraceSize.value.set(t.width,t.height)
     e.trace(t.width,t.height,this.traceMap)
     e.useMap(this.traceMap)
-    e.draw(e.light,t)
+    e.illuminate(e.light,t)
     e.useMap(e.map)
     e.renderer.setRenderTarget(null)
     this.lastCapture=tag

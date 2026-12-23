@@ -10,7 +10,7 @@ for(const shot of [{r:1.6,yaw:0},{r:1.6,yaw:-40,fov:55},{r:1.6,yaw:180},{r:16,ya
  player.frozen=true
  const u=window.universe,gl=u.gl,ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
  window.shot({...setting,w:1920,h:1080,...options})
- const tasks=[()=>u.trace(u.map.width,u.map.height),()=>u.draw(u.light,u.sceneColor),()=>u.finish(u.sceneColor.width,u.sceneColor.height)]
+ const tasks=[()=>u.trace(u.map.width,u.map.height),()=>u.illuminate(u.light,u.sceneColor),()=>u.finish(u.sceneColor.width,u.sceneColor.height)]
  const stat=[[],[],[],[]]
  const step=()=>new Promise(r=>requestAnimationFrame(r))
  const proc=(f)=>{

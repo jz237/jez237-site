@@ -8,6 +8,7 @@ import {fixed} from './station.js'
 import {station} from './dynamics.js'
 import {prepareGiant} from './encounter.js'
 import {Music,bank} from './music.js'
+import {loadData} from './data.js'
 const params=new URLSearchParams(location.search)
 const inspect=params.has('inspect')
 const canvas=document.getElementById('sky')
@@ -19,9 +20,9 @@ const fail=e=>{
   console.error(e)
 }
 class Player {
-  constructor(rows,pcm,universe,tables){
+  constructor(rows,audio,universe,tables){
     this.v=new Voyage(rows,tables)
-    this.audio=new Music(pcm)
+    this.audio=audio
     this.gpu=universe
     this.build=document.body.dataset.build
     this.stats=[]
@@ -101,8 +102,9 @@ class Player {
     return {w:this.w,h:this.h,detail:small?0:1,limit:small?100:184,
       step:this.quality==='ultra'?.115:small?.219:.15}
   }
-  draw(scene){
-    this.gpu.render({...scene,...this.config()})
+  draw(scene,allowReuse=true){
+    const still=allowReuse&&!this.v.playing&&!this.v.turn&&!this.controls.seeking
+    this.gpu.render({...scene,...this.config(),still})
     this.scene=scene
     this.renderNow=false
     this.lastRender=performance.now()
@@ -124,7 +126,7 @@ class Player {
       const burn=u.inputStep(Math.min(dt,.12))
       this.seconds+=dt
       if(this.title){
-        if(this.renderNow||(!v.comfort&&now-this.lastRender>=55))this.draw(titleScene(v.fall,v.aspect,this.seconds))
+        if(this.renderNow||(!v.comfort&&now-this.lastRender>=55))this.draw(titleScene(v.fall,v.aspect,this.seconds),false)
       }else{
         if(dt>0&&v.playing&&!u.seeking){
           if(inspect||u.stats)this.stats.push(dt*1000)
@@ -198,14 +200,13 @@ class Player {
     gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
   }
   async boot(){
-    document.getElementById('load-line').textContent='Preparing the lens'
-    await this.gpu.compilePasses([this.gpu.light,this.gpu.tracer,this.gpu.grade,this.gpu.reduce])
     document.getElementById('load-line').textContent='Focusing the lantern'
     await this.direct()
     // Also compile the brass and transmission passes behind the curtain.
     // The companion can swing into view on any frame of the fall.
-    this.draw({...titleScene(this.v.fall,this.v.aspect,0),camera:rad(-86,3.4,47)})
-    this.draw(this.title?titleScene(this.v.fall,this.v.aspect,0):this.v.scene())
+    this.draw({...titleScene(this.v.fall,this.v.aspect,0),camera:rad(-86,3.4,47)},false)
+    if(this.title)this.draw(titleScene(this.v.fall,this.v.aspect,0),false)
+    else this.draw(this.v.scene())
     // Finish compilation before the first interaction starts the watch.
     this.flush()
     document.body.classList.remove('loading','chart')
@@ -230,19 +231,39 @@ class Player {
   }
 }
 async function main(){
+  const build=document.body.dataset.build
+  const data=loadData(build)
   const gpu=new Universe(canvas)
+  const passes=gpu.prepare()
+  const star=params.get('mode')==='tide'?prepareGiant(build):null
+  const debris=star?.then(async model=>{
+    gpu.initTide(model)
+    await gpu.compilePasses([gpu.tides])
+    return model
+  })
   const aspect=innerWidth/Math.max(1,innerHeight)
   const h=Math.max(2,Math.round(Math.min(innerHeight*devicePixelRatio,1600/aspect,1440,
     Math.sqrt((innerWidth<630?620000:1440000)/aspect))))
   gpu.chart(titleScene(makeFall(),aspect,0),Math.max(2,Math.round(h*aspect)),h)
   document.body.classList.add('chart')
   document.getElementById('load-line').textContent='Mapping the stars'
-  const [table,pcm,approach,station]=await Promise.all([
-    fetch('./geodesics.f64').then(r=>r.arrayBuffer()).then(decodeTable),
-    bank(),fetch('./approach.f64').then(r=>r.arrayBuffer()).then(decodeTable),
-    fetch('./station.f64').then(r=>r.arrayBuffer()).then(b=>decodeTable(b,59)),gpu.init(innerWidth<630||navigator.deviceMemory<4)
+  const music=data.then(files=>{
+    const audio=new Music(bank(files['instrument.pcm']))
+    if(!params.has('mode')&&!params.has('chapter')&&!document.hidden){
+      try{audio.prepare(true)}
+      catch{audio.ctx?.close().catch(()=>{});audio.ctx=null}
+    }
+    return audio
+  })
+  const [files,giant,audio]=await Promise.all([
+    data,debris,music,gpu.init(innerWidth<630||navigator.deviceMemory<4,data,passes,()=>{
+      document.getElementById('load-line').textContent='Preparing the lens'
+    })
   ])
-  const app=new Player(table,pcm,gpu,{approach,station})
+  const app=new Player(decodeTable(files['geodesics.f64']),audio,gpu,{
+    approach:decodeTable(files['approach.f64']),station:decodeTable(files['station.f64'],59)
+  })
+  if(giant)app.v.star=giant
   await app.boot()
 }
 main().catch(fail)

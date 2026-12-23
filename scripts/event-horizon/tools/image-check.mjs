@@ -79,7 +79,7 @@ async function device(mobile){
             if(mat===gpu.light)gpu.u.uLayers.value=4
             return draw.call(this,mat,rt)
           }
-          a.draw(v.scene())
+          a.draw(v.scene(),false) // Recompute both sides of the layer comparison.
           const image=new Uint8Array(a.w*a.h*4)
           gl.readPixels(0,0,a.w,a.h,gl.RGBA,gl.UNSIGNED_BYTE,image)
           if(!auto)photos.push(document.getElementById('sky').toDataURL('image/png'))

@@ -14,15 +14,6 @@ float rootFraction(float l,float r,float dl,float dr) {
   x=sat(x-(l+x*(dl+x*(c+x*d)))/(dl+x*(2.*c+3.*x*d)));
   return x;
 }
-// (P - dr/dchi)/Delta = K/(P + dr/dchi). Use the form with no
-// cancellation at the horizon for the rays that traverse it.
-float ksFactor(float v,float dv,Constants j) {
-  float a=uHole.x,w=j.E+j.b*v*v;
-  float delta=1.-2.*v+a*a*v*v;
-  if(w>=0. && dv<=0.)return j.K*v*v/max(1.e-12,w-dv);
-  if(delta<0.)return (w+dv)/min(-1.e-10,delta);
-  return max(0.,w+dv)/max(1.e-10,delta);
-}
 // Approaching the outer horizon from outside along a captured ray,
 // w = K v²/(E + b v² + dv) + 2 dv/Delta. Integrate the smooth first
 // term numerically and add the two logarithms of the second only at
@@ -50,7 +41,6 @@ float distantRate(float v,float dv,float c,float ks,Constants j){
 // In the thin higher images use a finer interval than the full-frame
 // direction field. Keep this factor in one place for the GPU checks.
 const float ringInterval=.53;
-struct RayMap {vec4 sky; vec4 front; vec4 back; vec4 third; vec4 fourth; vec4 fifth; float skyTime; vec2 pole;};
 // Correct only the last near-horizon hit. Keeping this outside the
 // propagation loop allows all detector taps to share one calculation.
 void refineTerminal(inout RayMap m,vec2 tap){

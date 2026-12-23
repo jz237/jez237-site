@@ -4,6 +4,16 @@ Run these commands in `scripts/event-horizon` after `npm ci` and `npm run build`
 
 Each browser gets a new profile. The test server binds only to 127.0.0.1. Browser inspection hooks are opt-in with `?inspect=1`. Only the test harness invokes the capture APIs.
 
+## Startup and visual comparison
+
+`node tools/load-time.mjs local 5 .` runs the regular title page in five fresh Chrome processes with the HTTP cache disabled. It measures navigation to the first chart request, navigation to enabled playback after the GPU readback, and the time from a click on The crossing to the next animation callback with a completed GPU draw. It also records 90 subsequent intervals, resource sizes, browser and GPU. The chart timestamp is the class change that requests presentation. Screen capture and inspection mode stay off during this test.
+
+To compare releases on the same device, append the path to a second built player directory. The harness alternates their order each round. Append a query to a local path to time a shared view, for example `'.?mode=tide'`. Replace the dot with the public URL to measure the deployment. Set STUDY_WIDTH to 390 for a touch viewport or THROTTLE_MBPS to 5 for a network limit of 5 Mbit/s down, 1 Mbit/s up and 80 ms latency. Those settings emulate parts of a phone visit on the host GPU.
+
+`node tools/startup-check.mjs` exercises both the eight-output renderer with compressed data and a simulated four-output limit with streaming decompression disabled. It checks what was actually fetched. Compare the eleven PNG pairs at native size, including the odd viewport edges, two disk images, True Light and an Ultra crossing. The JSON records average and peak absolute differences on the 0–255 scale, the number of changed channels and the number differing by more than five levels. After capturing matching bookmarks, run `node tools/compare-frames.mjs <previous-evidence-folder> views` to compare a separate build. Append more matching capture directories as needed.
+
+The pause test repeats the same observation while alternating the mass by a factor of ten. It requires identical display pixels, no repeated lighting pass, a fresh render for each change to a visual input and continuous drawing during playback. The two fifth-image diagnostics explicitly recompute both the full and four-layer versions.
+
 ## Physics and the player
 
 ```sh
@@ -24,6 +34,9 @@ Evidence defaults to `../../../evidence`. Set EVIDENCE to an absolute output dir
 $captureRoot = [IO.Path]::GetFullPath((Join-Path (Get-Location) '../../../evidence'))
 $filmDir = (New-Item -ItemType Directory -Path (Join-Path $captureRoot film) -Force).FullName
 $env:EVIDENCE = $filmDir
+node tools/load-time.mjs local 5 .
+node tools/startup-check.mjs
+node tools/paused.mjs
 python tools/reference.py
 node tools/interpolation.mjs
 node tools/experiment-check.mjs

@@ -1,6 +1,5 @@
 // A shearing sheet. Density is advected in overlapping local orbit
 // intervals. Renewal bounds the shear without resetting the material.
-uniform int uDetail;
 float diskShift(float r,float dv,Constants j){
   float a=uHole.x, ri=uHole.z, w=sqrt(max(r,ri));
   float den=sqrt(max(.000001,w*w*w*(w*w*w-3.*w+2.*a)));

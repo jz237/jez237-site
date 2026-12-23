@@ -177,12 +177,14 @@ function stars(renderer,w){
   polar.needsUpdate=true
   return {rt,lookup,diffuse,centers,caps,polar,capSpan,capWidth,slots:capTables.length}
 }
-export async function createSky(optics,small=false){
-  const data=await (await fetch('./spectra.f32?v=3')).arrayBuffer()
+export function spectralTexture(data,linear){
+  if(data.byteLength!==2048*3*16)throw Error('Incomplete spectra')
   const table=new T.DataTexture(new Float32Array(data),2048,3,T.RGBAFormat,T.FloatType)
-  const linear=optics.renderer.extensions.has('OES_texture_float_linear')
   table.minFilter=table.magFilter=linear?T.LinearFilter:T.NearestFilter
   table.needsUpdate=true
+  return table
+}
+export function createSky(optics,small=false){
   const noise=noiseVolume()
   const nebula=sphereTarget(small?1536:3072,2)
   const gas=material([common,field,clouds].join('\n'),uniforms({uNoise:noise}))
@@ -190,7 +192,7 @@ export async function createSky(optics,small=false){
   gas.dispose()
   const atlas=stars(optics.renderer,small?2048:4096)
   const frame=new T.Matrix3().set(...east,...north,...pulsar)
-  return {nebula,atlas,linear,uniforms:uniforms({uSpectra:table,uNoise:noise,uField:nebula.textures[0],
+  return {nebula,atlas,uniforms:uniforms({uSpectra:null,uNoise:noise,uField:nebula.textures[0],
     uUV:nebula.textures[1],uCatalog:atlas.rt.texture,uUnresolved:atlas.diffuse.texture,uStars:atlas.lookup,
     uCaps:atlas.caps.texture,uPolar:atlas.polar,uCapWidth:atlas.capWidth,uCapSpan:atlas.capSpan,
     uSlots:atlas.slots,uCenters:atlas.centers,uPatch:frame})}
