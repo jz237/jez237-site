@@ -6,9 +6,7 @@
     swarm: [0, 3, 13, 'agent'],
     loop: [3, 6, 16, 'workshop'],
     lamp: [2, 12, 22, 'valley'],
-    selectall: [0, 4, 17, 'factory'],
-    orbit: [1, 1, 13, 'orbit'],
-    futures: [2, 4, 24, 'bay'],
+    futures: [2, 4, 37.7, 'bay'],
   };
   const films = new Map();
   // A filmstrip per chapter avoids replaying twelve WebGL scenes in the last shot.
@@ -45,10 +43,14 @@
   L.render = (ctx, row, out) => {
     const s = row.s,
       id = row.def.id;
+    if (id === 'questions' && L.coda) return L.spaceFrame(ctx, out, 90 + L.coda.time, L.coda);
     const high = id === 'dominoes' && L.ratio >= 1.78 && s.beat > 0;
-    const item = high
-      ? [s.beat, s.beat === 1 ? 12 : -1, 1e9, 'scale']
-      : cuts[id === 'selectall' && s.beat === 1 ? 'orbit' : id];
+    const street = id === 'dominoes' && s.beat === 2 && 0.01 * L.ratio ** 29 >= 100;
+    const item = street
+      ? [2, 0.38, 1e9, 'street']
+      : high
+        ? [s.beat, s.beat === 1 ? 12 : -1, 1e9, 'scale']
+        : cuts[id];
     if (!item || item[0] !== s.beat || ctx.audio.quiet || !L.insert) {
       row.inst.render(out, s);
       return;
@@ -62,7 +64,7 @@
       return;
     }
     const { gfx } = ctx;
-    const layer = L.insert(ctx, key);
+    const layer = key === 'street' ? (ctx.street ??= L.street(ctx)) : L.insert(ctx, key);
     if (mix === 1) {
       layer.draw(out, s, t);
       return;
@@ -496,6 +498,7 @@
           g.fillStyle = '#142333';
           g.font = 'bold 46px Arial';
           g.fillText(['Design a bridge', 'Test the load', 'Report the fault'][i], 40, 117);
+          const fixed = i === 2 && t >= 8.13;
           const q = ease((t - i * 2.7 - 0.35) / 2);
           g.lineWidth = 2;
           for (let j = 0; j < 10; j++) {
@@ -507,7 +510,7 @@
               y = 309 + Math.sin((j * PI) / 15) * q * (i ? 59 : 0);
             const x2 = x + 36,
               y2 = 309 + Math.sin(((j + 1) * PI) / 15) * q * (i ? 59 : 0);
-            g.strokeStyle = i && j === 7 ? '#ce431c' : '#166c69';
+            g.strokeStyle = i && j === 7 && !fixed ? '#ce431c' : '#166c69';
             g.lineWidth = i === 2 && j === 7 ? 7 : 3;
             g.beginPath();
             g.moveTo(x, y);
@@ -527,10 +530,36 @@
               g.lineTo(x + 18, 226 + q * 47);
               g.stroke();
             }
-            if (i === 2 && j === 7) {
+            if (i === 2 && j === 7 && !fixed) {
               g.beginPath();
               g.arc(x + 18, y - 39, 60, 0, q * TAU);
               g.stroke();
+            }
+          }
+          if (i === 2 && t > 6.18) {
+            const drag = ease((t - 7.06) / 1.07),
+              x = 540 - 224 * drag,
+              y = 192 + 139 * drag - 44 * sin(PI * drag);
+            g.save();
+            g.translate(x, y);
+            g.rotate((1 - drag) * 0.74);
+            g.lineWidth = 12;
+            g.strokeStyle = '#138a67';
+            g.beginPath();
+            g.moveTo(0, -38);
+            g.lineTo(0, 38);
+            g.stroke();
+            g.fillStyle = '#ecbd33';
+            for (const yy of [-35, 35]) {
+              g.beginPath();
+              g.arc(0, yy, 4, 0, TAU);
+              g.fill();
+            }
+            g.restore();
+            if (t < 8.72 && L.pointer) {
+              const q = ease((t - 6.18) / 0.77),
+                v = ease((t - 8.14) / 0.58);
+              L.pointer(g, x + 180 * (1 - q) + 125 * v, y + 84 * (1 - q) - 178 * v, 0.96, t - 7.06);
             }
           }
           g.font = 'bold 23px monospace';
@@ -539,7 +568,7 @@
             [
               Math.round(q * 15) + ' of 15 spans',
               'Load   ' + Math.round(q * 84) + ' kN',
-              q > 0.5 ? 'Span 8 needs a brace' : 'Checking joints…',
+              fixed ? 'Span 8 braced' : q > 0.5 ? 'Span 8 needs a brace' : 'Checking joints…',
             ][i],
             40,
             431,
@@ -1174,6 +1203,73 @@
           0.023,
         ).rotation.y = j;
     }
+    // The pair share the same marks on the dock in both shots. The split can run through either face.
+    const family = group(scene, -2.5, 0.32, -0.25);
+    if (industrial) {
+      const fill = new T.PointLight(0xffcfaf, 4.5, 3.8, 1.7);
+      fill.position.set(0, 1.91, 1.32);
+      family.add(fill);
+    }
+    const mother = human(
+      family,
+      -0.315,
+      0,
+      -0.06,
+      0.65,
+      industrial ? 0x983e31 : 0xd4522c,
+      0xb86c47,
+      true,
+      0x796a69,
+    );
+    const son = human(family, 0.307, 0, -0.12, 0.707, industrial ? 0x374657 : 0xe9b32b, 0xc8835d);
+    for (const [j, person] of [mother, son].entries()) {
+      const { head, torso } = person;
+      for (const side of [-1, 1]) {
+        if (j === 0) {
+          oval(head, 0xbdb1a2, side * 0.158, 0.054, 0.061, 0.028, 0.066, 0.045);
+          ring(head, 0x462c32, side * 0.072, 0.009, 0.19, 0.054, 0.006);
+          rod(head, 0x462c32, [side * 0.12, 0.014, 0.19], [side * 0.182, 0.026, 0.02], 0.005);
+        } else {
+          oval(head, 0x2d2123, side * 0.071, 0.059, 0.15, 0.047, 0.009, 0.012);
+          oval(head, 0x452d24, side * 0.046, -0.058, 0.157, 0.055, 0.011, 0.012);
+        }
+      }
+      if (!j) rod(head, 0x462c32, [-0.021, 0.012, 0.193], [0.021, 0.012, 0.193], 0.005);
+      if (industrial) {
+        const mask = oval(head, 0x444e58, 0, -0.076, 0.138, 0.166, 0.111, 0.11);
+        for (const side of [-1, 1]) {
+          cyl(mask, 0xe9b32b, 0.64 * side, -0.13, 0.79, 0.33, 0.38).rotation.x = PI * 0.5;
+          rod(head, 0x343238, [side * 0.1, -0.064, 0.166], [side * 0.169, -0.01, 0], 0.01);
+        }
+        if (j) {
+          oval(head, 0xe9b32b, 0, 0.153, 0, 0.223, 0.159, 0.241);
+          oval(head, 0xfaac21, 0, 0.095, 0.04, 0.24, 0.03, 0.28);
+          for (const side of [-1, 1]) block(torso, 0xf1b12b, 0.145 * side, 0.35, 0.133, 0.055, 0.41, 0.035);
+          block(torso, 0xffdd82, 0, 0.22, 0.157, 0.398, 0.067, 0.03);
+        }
+      } else {
+        const scarf = cyl(torso, j ? 0x134d56 : 0xeeb748, 0, 0.62, 0, 0.144, 0.078, 1.15);
+        scarf.scale.z *= 0.87;
+        const badge = oval(torso, j ? 0xd4522c : 0xffe385, 0.122, 0.481, 0.148, 0.033, 0.033, 0.011);
+      }
+    }
+    const heirloom = boat(family, -0.075, 0.665, 0.135, 0.097);
+    const rail = group(family, 0, 0, -0.6);
+    if (industrial) {
+      for (let j = -4; j <= 4; j++) rod(rail, 0x4c4940, [j * 0.33, 0, 0], [j * 0.33, 1.53, 0], 0.011);
+      for (let j = 0; j < 11; j++) rod(rail, 0x645e52, [-1.42, 0.13 * j, 0], [1.42, 0.13 * j, 0], 0.006);
+      block(rail, 0xa83a25, -0.2, 1.29, -0.04, 2.41, 0.046, 0.048);
+      sign(rail, 'PIER  04', '#171f28', '#e5a12b', -1.06, 1.04, 0.021, 0.61, 0.28);
+    } else {
+      for (let j of [-1, 1]) block(rail, 0x784829, j * 0.67, 0.26, 0, 0.06, 0.51, 0.08);
+      block(rail, 0xa66a37, 0, 0.5, 0, 1.46, 0.061, 0.071);
+      for (let i = 0; i < 32; i++) {
+        const x = sin(i) * 0.68,
+          h = 0.12 + 0.22 * cos(i * 23) ** 2;
+        rod(rail, 0x36673e, [x, 0.05, 0], [x, h, 0.062], 0.009);
+        oval(rail, [0xffcc57, 0xf47053, 0xf8e4d3][i % 3], x, h, 0.062, 0.039);
+      }
+    }
     const paper = boat(scene, 0, 0, 1.29, 0.48);
     const cloud = group(scene);
     for (let i = 0; i < 22; i++)
@@ -1205,6 +1301,24 @@
         industrial ? -0.47 : 0.19 * sin(t * 1.4),
         industrial ? -0.16 : 0.074 * sin(t * 2.8),
       );
+      const meet = ease((t - 15.8) / 8.45),
+        talk = ease((t - 24) / 4),
+        share = ease((t - 28) / 4);
+      family.visible = !fly;
+      mother.body.rotation.y = 0.21 + 0.34 * talk;
+      son.body.rotation.y = -0.21 - 0.23 * talk;
+      mother.head.rotation.y = 0.16 * sin(0.72 * t) + talk * 0.36;
+      son.head.rotation.y = -0.14 * cos(0.64 * t) - talk * 0.27;
+      mother.head.rotation.x = industrial ? 0.27 : 0.13 - 0.28 * share;
+      son.head.rotation.x = industrial ? 0.35 : 0.19 + 0.11 * sin(t);
+      mother.arms[1][0].rotation.x = industrial ? -0.25 : -0.85;
+      mother.arms[1][1].rotation.x = industrial ? -0.36 : -0.82;
+      son.arms[0][0].rotation.x = -0.13 - 0.82 * share;
+      son.arms[0][1].rotation.x = -0.18 - 0.36 * share;
+      heirloom.visible = !industrial;
+      heirloom.position.set(-0.14 + 0.26 * share, 0.876 + 0.031 * sin(share * PI), 0.26);
+      heirloom.rotation.y = -0.33 + 0.54 * share;
+      family.position.y = 0.32 + sin(t * 2.2) * 0.003;
       cloud.position.x = t * 0.25;
       ripples.uniforms.time.value = dt;
       swing.rotation.x = industrial ? 0.035 * sin(t * 1.47) : 0.48 * sin(t * 2.53);
@@ -1238,14 +1352,15 @@
         let v = ease(t / 10);
         camera(5 + 3 * v, 1.7 + 9 * v, 10 + 5 * v, 1, 1.5, -2 - 6 * v, 49 + v * 6);
       } else {
+        const blend = (a, b) => a + (b - a) * meet;
         camera(
-          -2.08 + 3 * p,
-          3.25 - 2.58 * p,
-          10.9 - 7.19 * p,
-          0.15,
-          2.24 - 1.88 * p,
-          -4.8 + 5.4 * p,
-          45 + 3 * u,
+          blend(-2.08 + 3 * p, -2.47 + 0.23 * sin(t * 0.44)),
+          blend(3.25 - 2.58 * p, 1.312) + 0.43 * sin(meet * PI),
+          blend(10.9 - 7.19 * p, 1.44 - 0.35 * talk + 0.22 * share),
+          blend(0.15, -2.5),
+          blend(2.24 - 1.88 * p, 1.219 + 0.045 * talk),
+          blend(-4.8 + 5.4 * p, -0.21),
+          blend(45 + 3 * u, 38.2 - 1.95 * talk),
         );
       }
       draw(out, dt, {

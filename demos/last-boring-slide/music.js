@@ -6,7 +6,7 @@
 // recorded track is playing. Sound effects, transitions and the wind/water ambience are left alone.
 //
 // Open the deck with ?score=original to hear the synthesised score instead.
-// The original tracks came from scripts/last-boring-slide/gen_music.py. The instrumental for Tuesday is synthesized by tuesday.py.
+// The original tracks came from scripts/last-boring-slide/gen_music.py. The three new instrumentals use tuesday.py and orchestra.py.
 (() => {
   const qs = new URLSearchParams(location.search);
   if (qs.has('headless')) return;
@@ -131,7 +131,7 @@
     if (deck.cur < 0) return;
     const now = deck.info().scene;
     if (now && (now !== scene || scrubbed)) {
-      change(now, scrubbed ? 0.24 : SCENE_FADE);
+      change(now, scrubbed ? 0.24 : now === 'questions' ? 0.65 : SCENE_FADE);
       scrubbed = false;
       return;
     }
@@ -148,6 +148,7 @@
     LBS.engine = engine;
     bus = engine.ctx.createGain();
     bus.connect(engine.master); // after the effects compressor, before the deck's mute
+    LBS.dropMusic = (on) => ramp(bus.gain, on ? 0 : 1, on ? 0.45 : 0.26);
     setInterval(tick, 120);
   };
 })();
@@ -207,6 +208,72 @@
       if (!j) v.onended = () => spatial.disconnect();
     });
   }
+  // A short filtered noise burst and a falling sine make the crack, rush of air and impact.
+  // Schedule against the audio clock. All effects run through the same mute and pause controls.
+  function air(c, delay, from, to, level, length, pan, strike = 0.012) {
+    const time = c.currentTime + delay;
+    const b = c.createBuffer(1, Math.ceil(length * c.sampleRate), c.sampleRate);
+    let seed = 1953;
+    const data = b.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      data[i] = seed / 2147483648 - 1;
+    }
+    const n = c.createBufferSource(),
+      f = c.createBiquadFilter(),
+      v = c.createGain(),
+      st = c.createStereoPanner();
+    n.buffer = b;
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(from, time);
+    f.frequency.exponentialRampToValueAtTime(to, time + length);
+    v.gain.setValueAtTime(0.00001, time);
+    v.gain.linearRampToValueAtTime(level, time + strike);
+    v.gain.exponentialRampToValueAtTime(0.00001, time + length);
+    st.pan.value = pan;
+    n.connect(f).connect(v).connect(st).connect(bus);
+    n.start(time);
+    n.onended = () => st.disconnect();
+  }
+  function thump(c, level, from, delay = 0, length = 2.5) {
+    const time = c.currentTime + delay,
+      o = c.createOscillator(),
+      v = c.createGain();
+    o.frequency.setValueAtTime(from, time);
+    o.frequency.exponentialRampToValueAtTime(32, time + length * 0.34);
+    o.frequency.exponentialRampToValueAtTime(26, time + length);
+    v.gain.setValueAtTime(0.00001, time);
+    v.gain.linearRampToValueAtTime(level, time + 0.022);
+    v.gain.exponentialRampToValueAtTime(0.00001, time + length);
+    o.connect(v).connect(bus);
+    o.start(time);
+    o.stop(time + length);
+    o.onended = () => v.disconnect();
+  }
+  let dropping = false,
+    still = false;
+  L.mixImpact = (cue, t, muted) => {
+    const E = L.engine;
+    if (!E) return;
+    const city = cue.id === 'dominoes' && cue.i === 2 && 0.01 * L.ratio ** 29 >= 100;
+    const drop = city && t >= 9.12;
+    if (drop !== dropping) {
+      L.dropMusic?.(drop);
+      dropping = drop;
+    }
+    const silence = drop && t < 12.25;
+    if (silence !== still || (silence && E.master.gain.value > 0 && t >= 10.13)) {
+      const g = E.master.gain,
+        time = E.ctx.currentTime;
+      g.cancelScheduledValues(time);
+      g.setValueAtTime(g.value, time);
+      g.linearRampToValueAtTime(
+        silence || muted ? 0 : 1,
+        time + (silence ? Math.max(0.01, 10.06 - t) : 0.012),
+      );
+      still = silence;
+    }
+  };
   L.soundtrack = (cue, t) => {
     const E = L.engine;
     if (!E || E.ctx.state !== 'running' || !window.__deck || (__deck.trans && __deck.trans.p < 0.32))
@@ -246,6 +313,31 @@
     if (scene === 'boat' && i === 1)
       for (const hit of [2.1, 3.7, 5.1])
         if (at(hit)) __deck.audio.hit('creak', { gain: 0.56, pitch: 0.85 });
+    if (scene === 'tower' && i === 0 && at(1.15)) {
+      air(c, 0, 6800, 770, 0.14, 0.51, -0.2);
+      thump(c, 0.17, 121, 0, 1.18);
+      for (let j = 0; j < 7; j++)
+        air(c, 0.11 + j * 0.08, 3500 + 310 * j, 1350, 0.04, 0.29, Math.sin(j * 4) * 0.82);
+      air(c, 0.42, 550, 1850, 0.11, 1.72, 0.2, 0.47);
+    }
+    if (scene === 'selectall' && i === 0) {
+      if (at(4.4)) {
+        air(c, 0, 4500, 770, 0.099, 0.55, 0.1);
+        thump(c, 0.106, 144, 0, 0.7);
+      }
+      if (at(6.1)) air(c, 0.05, 164, 1870, 0.092, 3.21, -0.37, 0.68);
+      if (at(9.6)) air(c, 0, 320, 1650, 0.12, 7, -0.12, 1.9);
+    }
+    if (scene === 'selectall' && ((i === 1 && at(12)) || (i === 2 && at(14.5))))
+      __deck.audio.hit('click', { gain: 0.53 });
+    if (scene === 'dominoes' && i === 0 && at(5.84)) __deck.audio.hit('type', { gain: 0.54 });
+    if (scene === 'dominoes' && i === 2 && 0.01 * L.ratio ** 29 >= 100 && at(12.25)) {
+      thump(c, 0.43, 101);
+      air(c, 0, 7500, 178, 0.41, 1.46, 0.02);
+      air(c, 0.06, 630, 84, 0.59, 3.53, -0.37);
+      thump(c, 0.21, 62, 0.28, 2.74);
+      air(c, 0.4, 1050, 84, 0.4, 2.86, 0.47);
+    }
     if (scene === 'dominoes' && i === 1 && at(13.8)) note(c, 43, 0.075, 3, 0);
     if (scene === 'calendar' && i === 3 && at(0.21)) __deck.audio.hit('paper', { gain: 0.75 });
     if (scene === 'tuesday' && i === 3 && t < 7) cyc(0.625, () => note(c, 810, 0.024, 0.33, 0.12));
@@ -275,7 +367,7 @@
       const end = scene === 'questions';
       interval.forEach((x, n) => {
         if (
-          at((end ? 0.45 : scene === 'office' ? 9.35 : 2) + x * (end ? 1 : scene === 'loop' ? 0.65 : 1.18))
+          at((end ? 1.2 : scene === 'office' ? 9.35 : 2) + x * (end ? 1 : scene === 'loop' ? 0.65 : 1.18))
         )
           note(
             c,

@@ -22,6 +22,10 @@ for (const directory of ['assets', 'music', 'reel']) {
     assets[path] = 'data:' + type + ';base64,' + readFileSync(join(folder, path)).toString('base64');
   }
 }
+for (const name of ['earth-blue-marble.jpg', 'earth-night.jpg']) {
+  const key = '../../experiments/blueforest-globe/textures/' + name;
+  assets[key] = 'data:image/jpeg;base64,' + readFileSync(join(folder, key)).toString('base64');
+}
 let count = 0;
 const out = read('index.html')
   .replace(
@@ -37,7 +41,7 @@ const out = read('index.html')
     count++;
     return '<script>\n' + read(file).replace(/<\/script/gi, '<\\/script') + '\n</script>';
   });
-if (count !== 5 || !out.includes('window.LBS_ASSETS=') || /<script src=|<link rel="stylesheet"/.test(out))
+if (count !== 7 || !out.includes('window.LBS_ASSETS=') || /<script src=|<link rel="stylesheet"/.test(out))
   throw Error('Review the updated HTML dependencies.');
 mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, out);

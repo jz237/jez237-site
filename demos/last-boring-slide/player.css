@@ -1204,3 +1204,112 @@ body.idle:has(#player:focus-within) {
   font: inherit;
   margin-top: 2em;
 }
+
+/* The last selection belongs to the viewer. The painted pointer never intercepts input. */
+#actor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+#player[data-scene='futures'] #timeplace {
+  padding: 6px 14px;
+  background: #122331d6;
+  border-radius: 4px;
+}
+#player.closing #stage {
+  visibility: visible;
+}
+#player #finale {
+  outline: none;
+}
+#player #finale.universe {
+  background: transparent;
+}
+#player #finale.universe.chosen {
+  animation: blackoutReality 2.4s both;
+}
+@keyframes blackoutReality {
+  0%,
+  55% {
+    background: transparent;
+  }
+  95%,
+  100% {
+    background: black;
+  }
+}
+#player #reality {
+  background: #fafbfd;
+  color: #1a1e28;
+  font:
+    500 clamp(17px, 1.55vw, 25px) / 1.35 'Segoe UI',
+    sans-serif;
+  width: min(18em, 84vw);
+  box-shadow:
+    0 18px 60px #0009,
+    0 0 0 1px #0e152a52;
+  border-radius: 10px;
+  overflow: hidden;
+  animation: openReality 0.23s both;
+}
+#player #reality p {
+  padding: 1.35em 1em;
+  text-align: center;
+}
+#reality div {
+  display: flex;
+  justify-content: flex-end;
+  background: #eff1f7;
+  padding: 0.77em 1.05em;
+  gap: 0.63em;
+  border-top: 1px solid #dfe2eb;
+}
+#player #reality button {
+  min-height: 2.45em;
+  min-width: 6em;
+  box-shadow: 0 1px 2px #151e2c1c;
+  background: white;
+  border: 1px solid #ced2de;
+  font-size: max(15px, 0.83em);
+}
+#player #reality #apply {
+  color: white;
+  background: #2758ee;
+  border-color: #224bd6;
+}
+#player #reality button:hover {
+  filter: brightness(0.92);
+}
+#player #reality button:active {
+  transform: translateY(1px);
+}
+@keyframes openReality {
+  from {
+    opacity: 0;
+    transform: scale(0.93);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+#player.reduced :is(#reality, #finale.universe.chosen) {
+  animation: none;
+}
+#player.reduced #finale.universe.chosen {
+  background: black;
+}
+@media (orientation: portrait) {
+  #player #finale.universe #reality {
+    align-self: end;
+    margin-bottom: 14dvh;
+  }
+  #player[data-scene='futures'] #timeplace {
+    font-size: 13px;
+    top: 4%;
+    left: 3%;
+  }
+}

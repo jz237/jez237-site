@@ -433,7 +433,7 @@
     "id": "035",
     "title": "The Last Boring Slide",
     "category": "WebGL · Animated presentation",
-    "description": "Watch the 10-minute, 52-second film or explore it one scene at a time. Change how fast thirty dominoes grow, compare three versions of 2027 and drag a divider across two futures for the same waterfront.",
+    "description": "Watch the 11-minute, 45-second film or explore one scene at a time. Tip the first domino, follow a solar panel into orbit and slide between two futures for the same family.",
     "url": "last-boring-slide/",
     "image": "assets/last-boring-slide.jpg",
     "imageAlt": "A chart titled How long a task AI can finish on its own, standing like a billboard on a pale salt flat under a dusk sky",
@@ -451,7 +451,7 @@
       "WebGL 2",
       "14 chapters"
     ],
-    "note": "Adapted from a public Claude artifact by an unnamed author. The original music tracks were generated with ElevenLabs. Tuesday, 2030 has a new instrumental score.",
+    "note": "Adapted from a public Claude artifact by an unnamed author. The original music tracks were generated with ElevenLabs. Three new instrumental pieces carry the piano theme from an ordinary Tuesday into space and back.",
     "topics": [
       "films"
     ],
@@ -459,7 +459,7 @@
       "touch",
       "keyboard"
     ],
-    "summary": "Explore 14 chapters about AI, from a chart that outgrows its slide to an ordinary Tuesday in 2030.",
+    "summary": "A chart breaks through its slide. Follow a runaway cursor from an ordinary Tuesday in 2030 to the edge of the universe.",
     "notice": "Adapted from a public Claude artifact by an unnamed author."
   },
   {

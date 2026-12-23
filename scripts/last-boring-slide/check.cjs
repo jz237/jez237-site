@@ -58,7 +58,7 @@ async function check() {
     console.log('Ready');
     assert.deepEqual(
       await page.evaluate(() => [LBS.scenes.length, LBS.cues.length, LBS.total]),
-      [14, 49, 652],
+      [14, 50, 705],
     );
     await click('#beginBtn');
     await page.waitForFunction(() => window.LBS.engine?.ctx.state === 'running');
@@ -121,7 +121,7 @@ async function check() {
     await click('[data-act=read]');
     const text = await $('dialog pre').textContent();
     assert(text.includes('The slide tilts by one degree.') && !text.includes('Say it flatly'));
-    assert.equal((text.match(/\[\d+:\d+\]/g) || []).length, 49);
+    assert.equal((text.match(/\[\d+:\d+\]/g) || []).length, 50);
     const download = page.waitForEvent('download');
     await click('#download');
     assert.equal((await download).suggestedFilename(), 'The Last Boring Slide.txt');
@@ -144,6 +144,22 @@ async function check() {
     await $('#growth').press('Home');
     assert.equal(await page.evaluate(() => LBS.ratio), 1.1);
     assert.match(await $('#tools output').textContent(), /15.86 cm/);
+    await $('#growth').evaluate((el) => {
+      el.value = '1.5';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await seek('dominoes', 2, 9);
+    await page.waitForFunction(
+      () => __deck.R[6].s.since(2) > 10.6 && __deck.R[6].s.since(2) < 12 && volume() === 0,
+    );
+    await page.waitForFunction(() => __deck.R[6].s.since(2) > 12.25 && volume() > 0.01);
+    await seek('selectall', 1, 12.4);
+    await page.waitForFunction(() => LBS.earthBounds?.every(Number.isFinite));
+    await seek('selectall', 2, 15);
+    await page.waitForFunction(() => LBS.musicTime > 53);
+    await seek('selectall', 3, 23);
+    await page.waitForFunction(() => LBS.musicTime > 79);
+    console.log('PASS  silent street, impact, continuous flight and artificial mind');
     await seek('aim', 0, 6);
     await $('#angle').press('Home');
     assert.equal(await page.evaluate(() => LBS.angle), 0.01);
@@ -188,6 +204,15 @@ async function check() {
     console.log('Ending peak after settling', await page.evaluate(() => volume()));
     assert((await page.evaluate(() => volume())) < 0.00001);
     await $('#answer').press('Enter');
+    await $('#reality').waitFor();
+    assert.equal(await $('#answer').inputValue(), '');
+    assert.equal(await $('#promptReality').textContent(), 'Apply changes to reality?');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'cancel');
+    assert.equal(await page.evaluate(() => LBS.engine.ctx.state), 'suspended');
+    await press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'apply');
+    await press('Enter');
+    assert.equal(await page.evaluate(() => LBS.coda.choice), 'apply');
     await $('#finale.reflect').waitFor();
     assert.equal(await $('#answer').inputValue(), '');
     assert.equal(
@@ -223,6 +248,13 @@ async function check() {
       true,
     );
     await press('b');
+    await seek('questions', 2, 10);
+    await click('[data-act=skip]');
+    await $('#reality').waitFor();
+    await press('Escape');
+    assert.equal(await page.evaluate(() => LBS.coda.choice), 'cancel');
+    await $('#finale.reflect').waitFor();
+    console.log('PASS  both outcomes of the reality dialog, including keyboard and no-answer path');
     assert.equal(await page.evaluate(() => __deck.audio._?.err?.message), undefined);
     assert.deepEqual(issues, []);
     assert.deepEqual(warnings, []);

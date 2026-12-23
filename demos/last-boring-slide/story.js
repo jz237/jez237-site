@@ -65,7 +65,7 @@
       [
         15,
         'Illustration',
-        'Follow one agent as it works through a problem./It tests a design, checks the result and sends the error back.',
+        'Follow one agent as it works through a problem./It tests a design, finds a weak span and adds a brace.',
       ],
       [
         12,
@@ -126,7 +126,7 @@
         'Illustration',
         'The first piece is one centimetre tall./Watch the surroundings change as the pieces grow./The multiplier stays constant. The size of each step changes.',
       ],
-      [10, 'Illustration', 'The size of the last domino depends on a choice we made at the first one.'],
+      [16, 'Illustration', 'Every step used the same multiplier. Only the scale has changed.'],
     ],
     calendar: [
       [10, 'Scenario', 'Here is one possible 2027. All 365 days start the same size.'],
@@ -157,19 +157,24 @@
     ],
     selectall: [
       [
-        19,
+        20,
         'Speculation',
-        'Now give that intelligence hands. A machine assembles a part for the next machine./Can the factory build a copy of itself?',
+        'Imagine a factory that can build another factory./Follow one solar panel as it leaves the assembly line./Where would you put a power station if you could build it anywhere?',
       ],
       [
-        14,
+        18,
         'Speculation',
-        'Imagine factories spreading from Earth into orbit./This assumes enough materials, energy and time. Real shortages could slow every step.',
+        'Above the weather, each panel joins a fleet./Building on this scale would take materials, energy and time./Watch our planet slip out of view.',
       ],
       [
-        15,
+        18,
         'Speculation',
-        'A civilization could try to collect a larger share of the Sun’s energy./Who decides what to build with it?',
+        'Imagine millions of collectors circling the Sun./The same pointer that edited a slide can now select the whole solar system.',
+      ],
+      [
+        26,
+        'Speculation',
+        'Our Sun becomes a single point in the Milky Way./Imagine civilizations lighting up the filaments between galaxies./What if all these lights carried signals for a single artificial mind?',
       ],
     ],
     aim: [
@@ -202,9 +207,9 @@
         'The AI Futures Project has called for labs to slow development. Others disagree about the timing.',
       ],
       [
-        25,
+        38,
         'Scenario',
-        'Walk down to the water. The old landing is still here./Look for the paper boat. What did each version of the city make room for?/Which instructions would you give the builders?',
+        'Twenty years have passed. Mara’s bridge still stands./Look for the paper boat. What did each version of the city make room for?/Her son is an adult now. Drag the line across the two of them./Same family. Same afternoon. Which instructions would you give the builders?',
       ],
     ],
     pile: [
@@ -222,7 +227,7 @@
     office: [
       'A plain white slide reads “The Future of AI” and “An Overview”.',
       'Five familiar agenda items appear beside a confident straight line that runs to 2070.',
-      'A pointer takes over. It deletes the agenda, types “This slide is bad.” and then “I can fix it.” The chart breaks out of the slide.',
+      'A pointer takes over. It deletes the agenda, types “This slide is bad.” and then “I can fix it.” The chart buckles. Pieces of the slide tumble past as the camera flies through it.',
     ],
     questions: [
       'We are back in the white template. “Any questions?” Four piano notes fade away.',
@@ -238,18 +243,30 @@
     'boat-1': 'The camera slips below the surface. A chain connects the wet paper boat to an anchor.',
     'boat-2': 'The chain falls away and the boat sails into sunlight.',
     'loop-3': 'Mechanical arms assemble a succession of machines on a moving production line.',
-    'swarm-0': 'Three screens follow a bridge from design to a load test. The eighth span needs a brace.',
+    'swarm-0':
+      'Three screens follow a bridge from design to a load test. A pointer drags a brace into the eighth span.',
     'swarm-2':
       'The examples are Navier–Stokes and the Riemann hypothesis. A formal check and a prize decision are separate steps.',
+    'dominoes-0':
+      'The cursor corrects the exponent to 29. Thirty dominoes have twenty-nine gaps between them.',
     'dominoes-2':
-      'With the default factor of 1.50, the last piece measures about 1.28 kilometres. At 2.00 it would span about 5,369 kilometres.',
+      'With the default factor of 1.50, the last piece measures about 1.28 kilometres. At 2.00 it would span about 5,369 kilometres. At street level, people look up and birds scatter. A shadow passes over the street. The windows rattle. Everything falls silent before the impact.',
     'calendar-2':
       'In this example, April 12 marks the point when AI outperforms the best human researchers. July 1 marks superintelligence.',
+    'selectall-0': 'An assembly arm seats a blue solar panel on a carrier. The roof opens above it.',
+    'selectall-1':
+      'The camera follows the carrier through a bank of clouds. The horizon curves and Earth falls away.',
+    'selectall-2':
+      'Collectors spread into rings around the Sun. Selection handles appear around the planets.',
+    'selectall-3':
+      'The galaxy recedes. Signals cross a web of light inside the outline of a head. This is a visual metaphor.',
     'aim-1': 'The default error of one degree places the endpoint about 17.5 centimetres from the target.',
     'aim-2':
       'With a one-degree error, the gap is about 6,710 kilometres at the Moon and 4,680 astronomical units at the nearest star.',
     'futures-2':
-      'The same bridge spans both shores. On the industrial side the paper boat is stranded. On the other it floats past the landing.',
+      'Tuesday, 2050. The same bridge spans both shores. On the industrial side the paper boat is stranded and the family wears protective masks. On the other side the boat floats past the landing, where Mara and her grown son are watching.',
+    'questions-2':
+      'A cursor draws a selection around the universe. A dialog asks “Apply changes to reality?” The pointer hesitates over Apply and moves away. Either choice stays inside this presentation.',
     'pile-1': 'The twelve earlier scenes are still moving on a rising wall of screens.',
   };
   const research = [
@@ -322,7 +339,7 @@
     research,
     descriptions,
     visuals,
-    asset: (path) => window.LBS_ASSETS?.[path] || path,
+    asset: (path) => window.LBS_ASSETS?.[path] || path + '?v=3',
     ratio: 1.5,
     angle: 1,
     timeline: 0,
@@ -410,16 +427,25 @@
       });
       L.scenes = scenes;
       const scene = (id) => scenes.find((s) => s.id === id);
+      const voyage = scene('selectall');
+      voyage.create = L.voyage;
+      voyage.beats = data.selectall.map(([dur]) => ({ dur, page: ' ' }));
+      voyage.notes = [
+        'We are following one panel from the last stage of assembly through the roof. The machines that make these panels could one day make copies of themselves.',
+        'The camera is compressing time and distance here. Building and launching a fleet would face real energy and resource constraints.',
+        'See how small the Sun becomes in the selection frame. The pointer now has a whole solar system to work with.',
+        'The cosmic web turning into a mind is a metaphor. Imagine a single system coordinating all that activity. What do we want it to do?',
+      ];
       scene('tower').notes[0] =
         'The benchmark groups software tasks by how long a human expert needs. Find the task length where the model succeeds half of the time. Early points are hard to see on this linear scale.';
       scene('swarm').notes[2] =
         'OpenAI reported using about ten thousand agents over 88 hours on Navier–Stokes. In November 2026, Levent Alpöge and Claude announced a formally checked proof of the Riemann hypothesis. A formal check, human understanding and a Millennium Prize are three different things.';
       scene('questions').notes[2] =
-        'The slide will tilt by one degree. Give the room time to think. Anyone can continue without typing an answer.';
+        'The slide will tilt by one degree. Give the room time to think. Anyone can continue without typing an answer. Let the viewer choose Cancel or Apply when the pointer steps aside.';
       scene('futures').notes[1] =
         'The AI Futures Project has proposed slowing parts of AI development. What would you want to know before choosing a pace?';
       scene('futures').notes[2] =
-        'Follow the bridge from Mara’s model to the landing. Slide the divider to compare what happened to the park and the paper boat.';
+        'It is 2050. Find Mara in red and her grown son in yellow. Slide the divider across them to compare their lives at the same landing.';
       L.refreshNotes();
       L.cues = [];
       let start = 0;

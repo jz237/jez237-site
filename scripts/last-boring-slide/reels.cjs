@@ -15,12 +15,12 @@ const range = {
   boat: [2, 2.1, 4.6],
   loop: [3, 2.6, 3.6],
   swarm: [1, 1.2, 5.1],
-  dominoes: [1, 5, 6],
+  dominoes: [2, 1.9, 9.5],
   calendar: [1, 1.2, 4.6],
   lamp: [2, 4, 6],
   selectall: [2, 3, 7],
   aim: [2, 6, 4.5],
-  futures: [0, 2.4, 4],
+  futures: [2, 24.5, 9],
   tuesday: [4, 1, 8],
 };
 async function render() {

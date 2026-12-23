@@ -11,10 +11,12 @@ The file embeds the player, fonts, chapter art, wall animations and instrumental
 ## Editing
 
 - `index.html` contains the original bundled Three.js renderer, transitions, scene definitions and procedural sounds. It connects the player to the scene update and render loop.
-- `story.js` contains the chapter timings, captions, text descriptions, evidence and dynamic speaker notes. The 49 cue lengths sum to 652 seconds. The final question waits for the viewer.
+- `story.js` contains the chapter timings, captions, text descriptions, evidence and dynamic speaker notes. The 50 cues total 705 seconds. Playback waits for a private response and a choice in the last scene.
 - `player.js` and `player.css` handle the playback modes, controls, reduced motion, sharing, reading view and ending.
 - `scenery.js` and `worlds.js` create the extra 3D scenes and animated wall. They share the original WebGL renderer.
-- `music.js` handles instrumental playback, ambience and musical cues. Run `python scripts/last-boring-slide/tuesday.py` with NumPy and FFmpeg available to regenerate the Tuesday recording locally. All other required recordings are already in the repository.
+- `effects.js` animates the slide fracture, the final domino from street level and the pointer. The pointer draws on a transparent layer and cannot interact with the real controls.
+- `journey.js` follows the assembly line into orbit, the solar system, the Milky Way and a network inside the artificial mind. Earth reuses two existing maps in `experiments/blueforest-globe/textures/`. The portable version embeds both.
+- `music.js` handles instrumental playback, ambience, effects and silence. Run `python scripts/last-boring-slide/tuesday.py` to regenerate the Tuesday recording, or `python scripts/last-boring-slide/orchestra.py` to render the two orchestral pieces. These local renderers use NumPy, SciPy and FFmpeg. All required recordings are already in the repository.
 
 ## Checks
 

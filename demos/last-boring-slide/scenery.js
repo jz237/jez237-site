@@ -210,11 +210,10 @@
       b.scale.setScalar(s);
       return b;
     }
-    function human(p, x, y, z, size = 1, coat = 0xb8452b, skin = 0xac6447, bun = false) {
+    function human(p, x, y, z, size = 1, coat = 0xb8452b, skin = 0xac6447, bun = false, hair = 0x302634) {
       const body = group(p, x, y, z);
       body.scale.setScalar(size);
-      const hair = 0x302634,
-        pants = 0x2b4052,
+      const pants = 0x2b4052,
         torso = group(body, 0, 0.86, 0);
       oval(torso, coat, 0, 0.3, 0, 0.246, 0.38, 0.163);
       cyl(torso, coat, 0, 0.22, 0, 0.225, 0.38, 1.08).scale.z *= 0.72;

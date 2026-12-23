@@ -127,12 +127,15 @@
             'boat-1': 5,
             'aim-2': 8,
             'dominoes-1': 13.5,
+            'dominoes-2': 4.5,
             'lamp-2': 16,
             'loop-3': 11,
             'swarm-0': 6,
-            'selectall-0': 11,
-            'selectall-1': 8,
-            'futures-2': 13,
+            'selectall-0': 6.4,
+            'selectall-1': 10.5,
+            'selectall-2': 13.5,
+            'selectall-3': 22.7,
+            'futures-2': 31,
             'questions-2': 9,
           };
           at =
@@ -214,6 +217,26 @@
     else step(1);
   };
   L.frame = (ms, d) => {
+    if (ended && L.coda && !document.hidden) {
+      const e = L.coda;
+      if (!dirty && !e.choice && (reduced || e.time >= 11.2)) return -1;
+      dirty = false;
+      const dt = clamp(ms / 1000, 0, 0.2);
+      if (!reduced) e.time += dt;
+      if (e.choice) {
+        e.elapsed += dt;
+        if (e.elapsed >= (reduced ? 0.35 : 2.4)) {
+          reflect();
+          return -1;
+        }
+      } else if (e.time >= 3.86 && $('#reality').hidden) {
+        $('#reality').hidden = false;
+        $('#cancel').focus({ preventScroll: true });
+      }
+      if (e.choice) L.clearActor();
+      else L.selectReality(e, reduced);
+      return 0;
+    }
     if (!started || busy || document.hidden || modal || ended || paused) {
       if (dirty && !busy) {
         dirty = false;
@@ -379,7 +402,9 @@
               '" aria-current="' +
               (i === now.index) +
               '"><img alt="" src="' +
-              deck.ctx.asset('thumb-' + s.id + '.jpg') +
+              (['dominoes', 'selectall', 'futures'].includes(s.id)
+                ? L.asset('assets/thumb-' + s.id + '.jpg')
+                : deck.ctx.asset('thumb-' + s.id + '.jpg')) +
               '"><span>' +
               s.title +
               '</span><small>' +
@@ -564,6 +589,13 @@
         closePanel();
         started = false;
         ended = false;
+        L.coda = null;
+        L.clearActor();
+        $('#reality').hidden = true;
+        $('#bar').inert = false;
+        $('#words').inert = false;
+        $('#tools').inert = false;
+        setEnding(false);
         paused = true;
         sync();
         $('#finale').hidden = true;
@@ -597,6 +629,9 @@
       case 'release':
         deck.audio.hit('creak', { gain: 0.75 });
         return place(L.cues.find((c) => c.id === 'boat' && c.i === 2));
+      case 'apply':
+      case 'cancel':
+        return decide(name);
       case 'skip':
         return finish();
       default:
@@ -629,6 +664,20 @@
   function key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     let k = e.key.toLowerCase();
+    if (ended && L.coda) {
+      e.stopImmediatePropagation();
+      if (!$('#reality').hidden) {
+        if (k === 'escape') {
+          e.preventDefault();
+          decide('cancel');
+        }
+        if (['tab', 'arrowleft', 'arrowright'].includes(k)) {
+          e.preventDefault();
+          (document.activeElement === $('#cancel') ? $('#apply') : $('#cancel')).focus();
+        }
+      }
+      return;
+    }
     if (e.target === $('#answer') && k === 'enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -767,8 +816,29 @@
     root.classList.add('closing');
     const el = $('#finale');
     el.hidden = false;
-    el.className = 'reflect';
     $('#answer').value = '';
+    el.className = 'universe';
+    stage.inert = true;
+    $('#bar').inert = true;
+    $('#words').inert = true;
+    $('#tools').inert = true;
+    el.focus({ preventScroll: true });
+    L.coda = { time: reduced ? 8 : 0, choice: null, elapsed: 0 };
+    dirty = true;
+  }
+  function decide(which) {
+    if (!ended || !L.coda || L.coda.choice || $('#reality').hidden) return;
+    L.coda.choice = which;
+    $('#reality').hidden = true;
+    $('#finale').classList.add('chosen');
+    $('#finale').focus({ preventScroll: true });
+    dirty = true;
+  }
+  function reflect() {
+    L.coda = null;
+    L.clearActor();
+    const el = $('#finale');
+    el.className = 'reflect';
     $('#reflection').focus({ preventScroll: true });
     setTimeout(
       () => {
@@ -920,7 +990,7 @@
       if (started && mode !== 'film') wake();
     }
     const shore =
-      c.id === 'futures' && c.i === 2 && state.since(2) >= 4.5 && (L.keepShore || state.since(2) < 23.6);
+      c.id === 'futures' && c.i === 2 && state.since(2) >= 4.5 && (L.keepShore || state.since(2) < 37.3);
     root.classList.toggle('shore', shore);
     if ($('#shore')) $('#tools').hidden = !shore;
     const city = $('#city');
@@ -948,7 +1018,9 @@
             '16:30   The bridge',
             '19:10   The empty shift',
           ][c.i]
-        : '';
+        : shore && state.since(2) < 13.5
+          ? '19:10   Tuesday, 2050'
+          : '';
     set($('#timeplace'), title);
     const note = $('#evidence');
     if (c.id === 'tower' && c.i === 2 && t > 5) {
@@ -967,6 +1039,9 @@
           : '',
       );
     L.accents?.(c, t, reduced);
+    if (started) L.perform(c, t, reduced);
+    else L.clearActor();
+    L.mixImpact?.(c, t, muted);
     if (L.audioActive && !quietEnding) L.soundtrack?.(c, t);
     setEnding(started && c.id === 'questions' && c.i === 2 && t >= 9.5);
     if (quietEnding && $('#finale').hidden) {
@@ -998,7 +1073,11 @@
     root.innerHTML = `
       <div id="frame"><canvas id="accents" aria-hidden="true"></canvas>
         <div id="timeplace"></div><aside id="evidence"></aside>
-        <section id="finale" hidden>
+        <section id="finale" tabindex="-1" hidden>
+          <div id="reality" role="dialog" aria-modal="true" aria-labelledby="promptReality" hidden>
+            <p id="promptReality">Apply changes to reality?</p>
+            <div><button type="button" id="cancel" data-act="cancel">Cancel</button><button type="button" id="apply" data-act="apply">Apply</button></div>
+          </div>
           <form id="question" autocomplete="off">
             <label for="answer">What do you want?</label>
             <textarea id="answer" maxlength="500" rows="2" placeholder="Write your answer here…" spellcheck="false"></textarea>
@@ -1008,6 +1087,7 @@
           <p tabindex="-1" id="reflection">How precisely would you have to explain that to something more intelligent than you?</p>
           <button id="again" data-act="restart">${icon('replay')} Watch again</button>
         </section>
+        <canvas id="actor" aria-hidden="true"></canvas>
       </div>
       <section id="opening">
         <header><span class="mark"><i></i>The Last Boring Slide</span><span>${time(L.total)} &nbsp; / &nbsp; 14 chapters</span></header>
