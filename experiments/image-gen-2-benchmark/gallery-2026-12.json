@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2026-12-23-ghost-sign-ghost-sign-button-moon-shoe-repair-glasgow",
+    "title": "Ghost Sign: Button Moon Shoe Repair, Glasgow",
+    "tests": "; archive_slot=2026-12-23T04:20; concept=button-moon-cobbler-lettering-through-tenement-stair; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Button Moon Shoe Repair, Glasgow",
+    "prompt": "Make one finished, photorealistic Ghost Signs artwork: an exact viewpoint match of the same fictional Glasgow tenement court today and in 1903. Use two wide exposures stacked edge to edge, present above and 1903 below; no border, time labels, title overlay, captions, or inset pictures. Let the matched shapes make the jump in time legible. Frame both from standing eye height, just inside the shelter of a black cast-iron exterior stair: one silhouetted newel at the extreme left and the thin stair stringer slicing diagonally through the upper-left corner, never across the sign. Beyond the railing, the court opens onto a pale celadon glazed-brick return wall; a low sandstone arch on the right leads out to the street. Fix the lens, framing, vanishing point, arch keystone, drainpipe elbow, wall setback, exact sign position, and cobble gutter across both exposures. The wall takes up most of each frame and its lettering is the clear subject. Near-dark iron, rain-glazed sea-green brick, a pink sandstone edge and a soft silver rectangle of overcast sky make a cool rainy palette, with old ochre and plum paint as warm accents. Give the surface real texture at the scale of a single brick: fine glaze crazing, brush marks, rivets in wet iron, a thin stream finding the low side of the cobbles. Intimate enclosed court, not a broad street.\n\nIn the upper, present-day exposure, chalky plum shadows and pale ochre islands let us recover the words \"BUTTON MOON\" above \"SHOE REPAIR\" from the old layout. Remnants collect under the projecting course and where the painter's brush originally loaded the tiny glaze pits. The bottom near the splash zone is almost gone; a later pale mortar repair interrupts the last few letters; exposed brick glints in the drizzle. A modern drain collar and one small galvanized conduit, off to the side, quietly date the scene. Leave the courtyard empty. Reflections stay muted on the sooty cobbles rather than glossy like polished stone.\n\nIn the lower exposure the exact same sign is newly painted in 1903. Spell the two large lines exactly: \"BUTTON MOON\" and \"SHOE REPAIR\". The first is broad hand-drawn Roman capitals with subtly flared serifs, warm cream faces, and tight plum drop shades that fall down and right; the second is a smaller one-stroke block Gothic between two red-ochre rules. A tiny ochre crescent with four dark buttonholes sits above the words, centered in the same spot where its outline survives today. On the fresh sign only, a small third line \"HEELS & SOLES\" fits below the rule. A sign painter at the very edge, in shirtsleeves and a dark wool waistcoat, sits on a low plank rinsing a lettering brush in a tin. Their chalk-pounced guide is visible only at the end of the bottom rule. A warm cobbler's window under the arch picks out a wooden shoe last and the brass bowl of a hanging lamp. Cool rain light on the new wet strokes, no sepia filter. Both exposures look like tactile photographs of a plausible place; the 1903 scene is a fictional reconstruction, not a real historical claim. No real brands, decorative filler lettering or typography outside the wall advertisement.",
+    "image": "images/2026-12-23-ghost-sign-ghost-sign-button-moon-shoe-repair-glasgow.jpg",
+    "thumb": "thumbs/2026-12-23-ghost-sign-ghost-sign-button-moon-shoe-repair-glasgow.webp",
+    "color": "#605c52",
+    "date": "2026-12-23",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "button-moon-cobbler-lettering-through-tenement-stair",
+      "imageSha256": "bb4c07046740af6e2b9fd0a943d9fca6917e615c75e57582ed5f7e624aa8ba5d",
+      "imageDHash": "1606420216164616"
+    }
+  },
+  {
     "id": "2026-12-22-factual-infographic-factual-infographic-rip-currents-throug",
     "title": "Factual infographic: Rip currents through sandbar gaps",
     "tests": "factual_subtype: factual-infographic; ; archive_slot=2026-12-22T00:20; concept=rip-current-sandbar-gap-circulation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
