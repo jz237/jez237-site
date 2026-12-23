@@ -27,7 +27,10 @@ band = signal.butter(6, [808, 1250], fs=sample_rate, btype="bandpass", output="s
 high = signal.sosfiltfilt(band, samples)
 power = signal.fftconvolve(high ** 2, signal.windows.hann(384), mode="same")[::12]
 envelope = np.sqrt(np.maximum(0, power))
-peaks, _ = signal.find_peaks(envelope, distance=700, height=1.24 * np.median(envelope))
+# Suppress duplicate peaks within one note for half a second. A longer
+# exclusion can let an intervening string attack suppress both of the
+# neighbouring pulsar beats. Verify pitch independently after matching.
+peaks, _ = signal.find_peaks(envelope, distance=250, height=1.24 * np.median(envelope))
 observed = peaks * 12 / sample_rate
 
 # Locate expected integral cycle crossings in the ray table. The two clear

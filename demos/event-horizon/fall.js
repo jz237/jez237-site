@@ -6096,6 +6096,12 @@ vec3 delay=vec3(-1.e10), transparency=vec3(1.);
 vec2 farTime=vec2(-1.e10), farThrough=vec2(1.);
 const vec2 taps[8]=vec2[8](vec2(.32,.112),vec2(-.112,.32),vec2(-.32,-.112),vec2(.112,-.32),
 vec2(.43,-.277),vec2(.277,.43),vec2(-.43,.277),vec2(-.277,-.43));
+// The first column is already filtered over its own pixel. Keep
+// it stable when a much more distant image needs extra samples.
+// Only share a footprint on the same continuous piece of gas.
+vec4 primary=vec4(0.);
+vec2 centre=map.front.xy;
+float reuse=1.-smoothstep(.03,.052,widths.x);
 for(int tap=0;tap<samples;tap++){
 if(tap>0) {
 vec3 ray=viewRay(uv+taps[tap-1]/uSize);
@@ -6110,13 +6116,18 @@ for(int layer=0;layer<uLayers;layer++){
 vec4 e=layer==0?map.front:layer==1?map.back:layer==2?map.third:layer==3?map.fourth:map.fifth;
 float footprint=layer<3?widths[layer]:rearWidth[layer-3];
 if(layer>=3)footprint=max(.021,footprint);
-footprint*=max(.46,cone);
+// A highly wound background does not increase the resolving
+// power of the detector on a smooth foreground sheet.
+footprint*=mix(1.,max(.46,cone),smoothstep(.04,.15,footprint));
 if(e.xy==vec2(0.)||transmission<.000002)break;
 #ifdef TIDAL
 vec4 gas=tdLight(e,j,footprint);
 if(uBaseDisk)gas+=(1.-gas.a)*diskRadiance(e,j,footprint);
 #else
-vec4 gas=diskRadiance(e,j,footprint);
+float share=layer==0 && tap>0 && dot(e.xy-centre,e.xy-centre)<.0025*dot(centre,centre)?reuse:0.;
+vec4 gas=primary;
+if(share<1.)gas=mix(diskRadiance(e,j,footprint),primary,share);
+if(layer==0 && tap==0)primary=gas;
 #endif
 if(tap==0){
 if(layer<3){delay[layer]=e.z;transparency[layer]=1.-gas.a;}

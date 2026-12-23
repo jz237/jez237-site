@@ -42,6 +42,7 @@ node tools/layout.mjs screens '[[320,568],[390,844],[430,932],[568,320],[844,390
 node tools/visibility.mjs
 node tools/frames.mjs 1920
 node tools/frames.mjs 3840
+node tools/trial-frames.mjs
 ```
 
 * The independent SciPy calculation integrates the observer in proper time. It uses a numerical gradient of the Hamiltonian and solves the seven retarded roots from slightly perturbed seeds. This preserves the image branch while independently computing where each ray comes from.
@@ -51,7 +52,7 @@ node tools/frames.mjs 3840
 * The experiment sweep uses the shipped controls to record launch offsets, predicted and flown lifetimes and camera motion. It solves 180 retarded station images again at a smaller step. The unit tests also check every 1/60 s during the fixed lens interval on three screen shapes with both guides and both turn settings.
 * The ring check isolates fourth and fifth events on the GPU. The reference uses a double-precision Cartesian Hamiltonian trace. The sky check compares the time assigned to each distant source against extrapolations at three increasing cutoffs. The caps test verifies positions, powers and spectral classes around both poles and compares the two chart choices over the same overlap at three angular pixel widths.
 * Continuity reads back 25 frames at each of three headings. The mass test hashes full images. True Light compares floating-point ray attachments, local source positions and lens angles at eight views.
-* The input checks use the real player, simulated touch events and a standard gamepad fixture. The visibility check opens a second tab using an isolated profile and an inherited pipe. It checks that the hidden film's clock stands still and then resumes. The frame tests warm up for 15 frames at each view and measure 150 more.
+* The input checks use the real player, simulated touch events and a standard gamepad fixture. The visibility check opens a second tab using an isolated profile and an inherited pipe. It checks that the hidden film's clock stands still and then resumes. The film tests warm up for 15 frames at each view and measure 150 more. The experiment frame test warms up for 20, then measures 150 with the controls visible for two split-screen views, all seven launches edited, and maximum outward thrust.
 * Trial checks cover mouse, keyboard and emulated touch, both clock views, power cutoff, restart, modifying two launches, copying a link, resetting all seven and returning to a paused view. The layout run saves ten UI states at every supplied size. To profile first-load shader compilation on a fresh profile, use `node tools/startup.mjs tide`. Set STUDY_WIDTH to 390 or 1440 to capture the opening chart.
 * To check an existing publication, supply its complete URL, including the trailing slash, as a second argument to `interact.mjs`, `trials.mjs` or `encounter-test.mjs`.
 

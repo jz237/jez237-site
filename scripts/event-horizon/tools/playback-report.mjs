@@ -8,6 +8,7 @@ const load=f=>JSON.parse(readFileSync(resolve(evidence,f+'.json')))
 const {warm,cold,isolated,clip}=load('timing')
 const {timing,probed}=load('clip/recording')
 const controls=load('controls/interaction'),giant=load('giant/test'),tabs=load('visibility')
+const trialFrames=load('trial-frames')
 const trials=load('trials/trials'),layout=load('screens/layout'),models=load('experiments')
 const tests=name=>trials.checks.filter(x=>x.name===name).map(x=>x.data)
 const powered=tests('outward thrust at 2x')
@@ -25,7 +26,7 @@ const hd=load('frames-1920'),ultra=load('frames-3840')
 const build=warm.build
 const audio=probed.streams.find(s=>s.codec_type==='audio')
 const signals=load('audio')
-for(const t of [cold,clip,isolated,timing,signals,controls,giant,tabs,hd,ultra,trials,layout,models].filter(Boolean))assert.equal(build,t.build)
+for(const t of [cold,clip,isolated,timing,signals,controls,giant,tabs,hd,ultra,trials,layout,models,trialFrames].filter(Boolean))assert.equal(build,t.build)
 const long=[['Warm, muted capture',warm],['Cold, sound',cold]]
 if(isolated)long.push(['Playback only',isolated])
 for(const [,t] of long){
@@ -97,6 +98,12 @@ Ultra was measured only in these short trials. The full-length runs were HD. The
 
 ## Experiments and screen sizes
 
+These runs measured 150 frames each at 1920 × 1080 with the controls visible. All seven launches were changed together for the editor run. Max outward stayed engaged for the engine measurement.
+
+| Experiment | FPS | Median ms | P95 ms | Max ms | Over 50 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+${trialFrames.views.map(q=>row(q.name,f(q.fps,2),f(q.p50),f(q.p95),f(q.max),q.stalls50)).join('\n')}
+
 Desktop and emulated touch sessions each entered Two clocks, Move the seven and Try to escape through the player. Both could return to the previous paused view. The checks also opened a link with two modified launches and the fourth lantern selected.
 
 | Input | Emission radius at crossing | Spread with +5° | Peak speed relative to local free fall | Time to inner horizon with Max outward |
@@ -109,7 +116,7 @@ I checked ${layout.report.length} layouts covering ${states.length} states at ${
 
 ## Listening to the clock
 
-A signal check used the recorded stereo mix from the cold run, downmixed to mono. The prepared pulsar has a 395 Hz fundamental and an upper partial at 6.3 times that frequency. I located energy peaks in a fixed band and estimated pitch from the strongest new component between 850 and 1240 Hz relative to the preceding spectrum. The measurement has no access to the individual mixer channels.
+A signal check used the recorded stereo mix from the cold run, downmixed to mono. The prepared pulsar has a 395 Hz fundamental and an upper partial at 6.3 times that frequency. I located energy peaks in a fixed band with 0.5 s between candidates. I associated each predicted beat with the nearest peak and verified that no two beats used the same peak. I estimated pitch from the strongest new component between 850 and 1240 Hz relative to the preceding spectrum. The measurement has no access to the individual mixer channels.
 
 There were ${signals.count} matched pulses over the intervals 360–402 s and 439–655 s. This excludes the deliberate rest near the outer horizon and the final withdrawal of sound near the inner horizon. The median of the first five measured intervals was ${f(signals.firstSpacing,3)} s. The last five had a median of ${f(signals.lastSpacing,3)} s. The 95th percentile absolute difference from expected spacing was ${f(signals.p95SpacingErrorMs,2)} ms. The envelope peaks trailed the calculated beat by a median of ${f(signals.peakLagMs,2)} ms, including the attack and recording delay.
 
