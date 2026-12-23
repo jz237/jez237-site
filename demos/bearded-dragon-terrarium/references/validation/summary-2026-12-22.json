@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-22",
+  "simulationFingerprint": "7b456da1a68a1810a55e8546cb760358fb81b3a9e7fa1bcaefc28e89eb104072",
+  "revisionNote": "The run revision records the pre-commit checkout base; the simulation fingerprint identifies the tested working source included in this release.",
+  "tours": {
+    "seeds": 18,
+    "journeys": 180,
+    "arrived": 180,
+    "seconds": {
+      "descent": {
+        "mean": 14.5,
+        "longest": 17.0
+      },
+      "hide": {
+        "mean": 18.3,
+        "longest": 21.5
+      },
+      "water": {
+        "mean": 9.2,
+        "longest": 10.9
+      },
+      "food": {
+        "mean": 17.4,
+        "longest": 23.4
+      },
+      "ascent": {
+        "mean": 28.9,
+        "longest": 37.7
+      }
+    },
+    "note": "Run before the final tail changes, which do not affect the body's movement."
+  },
+  "unscriptedRuns": [
+    {
+      "seed": 20261030,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 3,
+      "travelMetres": 7.37,
+      "plantedFootDrift": 0,
+      "longestSwingSeconds": 0.72,
+      "longestStillWhileTravellingSeconds": 6.0,
+      "largestBodyStep": 0.00526,
+      "largestHeadStep": 0.00979
+    },
+    {
+      "seed": 20261222,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 4,
+      "travelMetres": 11.8,
+      "plantedFootDrift": 0,
+      "longestSwingSeconds": 1.25,
+      "longestStillWhileTravellingSeconds": 3.95,
+      "largestBodyStep": 0.00563,
+      "largestHeadStep": 0.01005
+    },
+    {
+      "seed": 77,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 6,
+      "travelMetres": 11.19,
+      "plantedFootDrift": 0,
+      "longestSwingSeconds": 1.57,
+      "longestStillWhileTravellingSeconds": 3.92,
+      "largestBodyStep": 0.0058,
+      "largestHeadStep": 0.00965
+    }
+  ],
+  "tests": {
+    "passed": 117,
+    "failed": 0
+  }
+}

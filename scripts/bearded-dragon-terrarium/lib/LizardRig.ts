@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {LizardModel, LIZARD_SCALE, LizardLimbData} from './LizardModel';
 import {TANK} from './Case';
+import {Breathing} from './Breathing';
 import {TailDynamics} from './TailDynamics';
 import {Footholds, type Foothold} from './Footholds';
 import {footTransfer,transferTiming} from './FootTransfer';
@@ -81,8 +82,23 @@ interface Leg {
   supportArc?:THREE.Vector3[]|null;
   swingPitch?: number;
   swingArc?: number;
+  /** This swing follows even ground, level or sloping, without a raised arc. */
+  even?: boolean;
+  /** Expected shoulder travel during this stride (m). */
+  lead?: number;
+  planLead?: number;
+  /** Found no way forward while stretched: keeps looking until then as the weight rocks back. */
+  seekUntil?: number;
+  /** height the shoulder gains while this paw crosses onto a shelf */
+  shoulderRise?: number;
+  /** shoulder rise assumed by the foothold search in progress */
+  planRise?: {lift:number; rising:number};
+  /** until when the splayed toes are turned forward to fit beside a face */
+  toesForwardUntil?: number;
   avoiding: boolean;
   returning: boolean;
+  /** a rejected step with no landing below it: the paw is drawing back the way it came */
+  withdrawing?: boolean;
   settling: boolean;
   failedStep: THREE.Vector3 | null;
   failedUntil: number;
@@ -95,6 +111,7 @@ interface Leg {
   heel: number; // 0 flat .. 1 heel raised (late stance)
   homeLocal: THREE.Vector3; // hand origin in the body frame (sculpt cm)
   lastPhase: number;
+  lastDuty: number;
   liftScale: number;
   wristAbove: number; // wrist height above the hand origin (cm)
   digitRel: THREE.Matrix4[];
@@ -132,6 +149,9 @@ export interface RigInputs {
   display: number; // 0..1 beard puff
   lid: number; // 1 open .. 0 closed (combined with blinks)
   breath: number; // breathing depth multiplier
+  temperature?: number; // body temperature, degrees Celsius: sets the breathing rate
+  alarm?: number; // 0..1 fright, which quickens the breath
+  tailRaise?: number; // 0..1 the tail carried in an upward curve while alert on the move
   lunge: number; // 0..1 forward thrust of head and chest
   bob: number; // head-bob offset in cm (push-ups)
   wave: number; // 0..1 arm-wave amount (left front limb)
@@ -186,11 +206,15 @@ export class LizardRig {
   private blinkT = 2;
   private blink = 0;
   private time = 0;
-  private gularT = 0;
+  readonly breathing = new Breathing();
   private eyeDirection = new THREE.Vector3();
   private eyeToHead = new THREE.Matrix4();
-  private eyeGoal = new THREE.Euler();
+  /** Each eye wanders on its own; only some saccades move both together. */
+  private eyeGoals = [new THREE.Vector2(), new THREE.Vector2()];
   private eyeHold = 0;
+  private blinkSide = 0;
+  private lidStir = 0;
+  private asleep = 0;
   readonly rootX = 4.1; // sculpt x of the body centre
   /** World position of the snout tip, updated each frame. */
   readonly snout = new THREE.Vector3();
@@ -214,6 +238,19 @@ export class LizardRig {
   blocked = false;
   private climbing = false;
   private carefulTurn=false;
+  /** Room underfoot for an ordinary overlapping gait, including while turning. */
+  private openFooting=false;
+  private slope=0;
+  private hemmedUntil=0;
+  /** Height the body still has to gain over a crest (m). */
+  private riseWanted=0;
+  /** Seconds between lift-off and the middle of the following stance. */
+  private stepLead=.3;
+  private girdleWave=0;
+  private startedMoving=-1;
+  /** Sideways travel of the girdles per radian of trunk bend (sculpt cm). */
+  private girdleOffset=0;
+  private steerBend=0;
   private rebalancePoint:THREE.Vector2|null=null;
   private nextComfortStep=0;
   private nextTransferTime=0;
@@ -224,6 +261,8 @@ export class LizardRig {
   private headPitchFloor=-1.15;
   private headSkin:{bone:number;patches:{center:THREE.Vector3;radius:number;points:THREE.Vector3[]}[]}[]=[];
   get placingFoot() {return this.climbing && this.legs.some(l => l.swing);}
+  /** On a riser or a ramp: finish it before answering a new goal. */
+  get traversing(){return this.maneuver==='climb'||this.slope>.25;}
   get canRedirect(){return !this.legs.some(l=>l.swing)&&Math.abs(this.bodyPitch)<.20
     &&Math.max(...this.legs.map(l=>l.planted.y))-Math.min(...this.legs.map(l=>l.planted.y))<.012;}
   get needsRecovery(){return this.legs.some(l=>l.swing&&l.returning&&(l.swingElapsed??0)>.8);}
@@ -249,6 +288,43 @@ export class LizardRig {
       this.composeBody();this.solveSpine(0);
       return this.supportError(.0001,undefined,undefined,leg)<=.0001?this.shoulder(leg):null;
     }finally{I.x=x;I.z=z;this.composeBody();this.solveSpine(0);}
+  }
+  /** Slow the body as a planted leg runs out of reach, so it flows into the
+   * next step instead of stopping dead against a straight limb. */
+  /** Weight still to be rocked back off a paw that found no way forward (m). */
+  private easeBack = 0;
+  private eased = 0;
+  private easedAt = new THREE.Vector3();
+  private easeToward = new THREE.Vector2();
+  private yieldToReach(dt: number) {
+    const I = this.inputs, old = this.accepted;
+    if (!old || !this.hasPose) return;
+    // Straddling an edge, a straight leg cannot be lifted over it. Lizards rock
+    // a centimetre or two toward that paw, replace it, then press on.
+    if (Math.hypot(I.x - this.easedAt.x, I.z - this.easedAt.z) > .035) this.eased = 0;
+    if (!this.moving || this.confined()) this.easeBack = 0;
+    if (this.easeBack > 0) {
+      const step = Math.min(this.easeBack, .045 * dt);
+      I.heading = old.heading; I.x = old.x + this.easeToward.x * step; I.z = old.z + this.easeToward.y * step;
+      this.easeBack -= step;
+    }
+    const dx = I.x - old.x, dz = I.z - old.z, turn = wrapAngle(I.heading - old.heading);
+    if (Math.hypot(dx, dz) < 1e-6 && Math.abs(turn) < 1e-6) return;
+    let share = 1;
+    for (const leg of this.legs) {
+      if (leg.swing) continue;
+      const S = this.shoulder(leg), rx = S.x - old.x, rz = S.z - old.z;
+      const W = tmpV.copy(leg.planted).addScaledVector(leg.normal, (.12 + leg.wristAbove) * K);
+      const now = S.distanceTo(W);
+      // (a positive heading change turns toward -Z)
+      S.x += dx + turn * rz; S.z += dz - turn * rx;
+      const stretch = S.distanceTo(W) - now;
+      if (stretch <= 1e-7) continue;
+      const room = Math.max(0, leg.reach * .956 - now);
+      share = Math.min(share, Math.max(.04, room * (1 - Math.exp(-dt / .028)) / stretch));
+    }
+    if (share >= 1) return;
+    I.x = old.x + dx * share; I.z = old.z + dz * share; I.heading = old.heading + turn * share;
   }
   /** The contact solver owns the final root pose; behavior consumes this feedback. */
   readonly motion = {speed:0,turnRate:0,blocked:false,transferring:false};
@@ -327,6 +403,9 @@ export class LizardRig {
     }
     this.spineBindX = this.spineIdx.map((i) => d.bones[i].origin[0]);
     this.spineBindY = this.spineIdx.map((i) => d.bones[i].origin[1]);
+    const X = this.spineBindX;
+    this.girdleOffset = ((Math.abs(X[3] - this.rootX) * .26 + Math.abs(X[2] - X[3]) * .60)
+      + (Math.abs(X[4] - this.rootX) * .42 + Math.abs(X[5] - X[4]) * 1.02)) / 2;
     this.tailIdx = Array.from({length: 10}, (_, i) => model.bone(`tail${i + 1}`));
     this.tailBind = this.tailIdx.map((i) => new THREE.Vector3(...(d.bones[i].origin as [number, number, number])));
     // tail tip beyond the last bone
@@ -365,7 +444,10 @@ export class LizardRig {
     };
     this.tailDynamics = new TailDynamics(this.tailLen, this.tailRadius, collision);
 
-    const offsets: Record<string, number> = {'front-1': 0.0, 'hind1': 0.06, 'front1': 0.5, 'hind-1': 0.56};
+    // A walking P. vitticeps sets each forefoot down 48% of a stride after the
+    // hind foot on its own side: almost a trot (PMC5599235, table 1,
+    // one animal). Touchdown is at phase zero of each limb.
+    const offsets: Record<string, number> = {'front-1': 0, 'hind1': .98, 'front1': .5, 'hind-1': .48};
     for (const limb of d.limbs) {
       const handBind = model.bind[limb.bones.hand];
       const front = limb.kind === 'front';
@@ -375,7 +457,7 @@ export class LizardRig {
         swing: false, swingT: 0, swingDur: 0.2, swingStall:0, avoiding:false, returning:false, settling:false, failedStep:null, failedUntil:0, from: new THREE.Vector3(), to: new THREE.Vector3(), fromYaw: 0, toYaw: 0, toNormal: new THREE.Vector3(0, 1, 0), fromNormal:new THREE.Vector3(0,1,0),
         heel: 0,
         homeLocal: new THREE.Vector3(limb.wrist[0] + limb.forward[0] * 0.05, 0, limb.wrist[2] * 1.02),
-        lastPhase: 0, liftScale: front ? 0.55 : 0.75, wristAbove: limb.wrist[1] - 0.13,
+        lastPhase: 0, lastDuty: 1, liftScale: front ? 0.55 : 0.75, wristAbove: limb.wrist[1] - 0.13,
         digitRel: limb.bones.digits.map((b) => handBind.clone().invert().multiply(model.bind[b])),
         handBindInv: handBind.clone().invert(),
         bindUpper: model.bind[limb.bones.upper].clone(),
@@ -433,6 +515,11 @@ export class LizardRig {
     return out.set((p.x - this.rootX) * K, p.y * K, p.z * K).applyMatrix4(this.body);
   }
 
+  /** How much nearer the shoulder will be to its landing by touchdown. */
+  private landingAllowance(leg:Leg){
+    return leg.swing&&!leg.returning&&!leg.settling&&!leg.supportArc&&leg.lead ? leg.lead*(1-leg.swingT) : 0;
+  }
+
   private footSupport(x: number, z: number, out = {y: 0, normal: new THREE.Vector3()}) {
     const hit = this.footholds.support(x, z, this.bodyY + .055);
     out.y = hit.y; out.normal.copy(hit.normal); return out;
@@ -441,7 +528,7 @@ export class LizardRig {
   private shoulder(leg: Leg) {
     const k = leg.front ? 2 : 5;
     const origin = this.model.data.bones[this.spineIdx[k]].origin;
-    const flank=1+.035*(Math.sin(this.time*Math.PI*2/2.6)*.5+.5)*this.inputs.breath;
+    const flank=1+.035*this.breathing.air*this.inputs.breath;
     const flat=this.inputs.flatten*(k===5?.5:1);
     const sy=(k===2?1+(flank-1)*.6:1)*(1-.14*flat),sz=(k===2?flank:1)*(1+.17*flat);
     return new THREE.Vector3(leg.data.root[0] - origin[0], leg.data.root[1] - origin[1], leg.data.root[2] - origin[2])
@@ -455,11 +542,26 @@ export class LizardRig {
     const sideHeight=this.ground.heightAt(sideX,sideZ),kind=this.ground.kindAt?.(I.x,I.z);
     const besideFace=floor<.12 && sideHeight>floor+.03;
     const narrowPerch=(kind===1||kind===2)&&sideHeight<floor-.025;
-    const nearGlass=Math.min(TANK.w/2-Math.abs(I.x),TANK.d/2-Math.abs(I.z))<.12;
+    // Only the flank facing the pane tucks its paws in, not the whole stance.
+    const nearGlass=Math.min(TANK.w/2-Math.abs(I.x),TANK.d/2-Math.abs(I.z))<.12
+      &&Math.min(TANK.w/2-Math.abs(sideX),TANK.d/2-Math.abs(sideZ))<.045;
     const inHide=!!this.ground.kindAt&&Math.abs(I.x-.475)<.11&&I.z<.18&&floor<.12;
-    const width=nearGlass||inHide||narrowPerch ? .55 : besideFace ? .70 : 1-.15*this.walkExtension;
+    let width=nearGlass||inHide||narrowPerch ? .55 : besideFace ? .70 : 1-.15*this.walkExtension;
+    // Walking past the foot of a rock, the paws on that flank are drawn in just
+    // far enough to keep to the level ground instead of reaching for its edge.
+    if(this.moving&&!this.climbing&&floor<.12){
+      const along=(h.x-this.rootX)*K+ahead,fx=I.x+this.bodyFwd.x*along,fz=I.z+this.bodyFwd.z*along;
+      const raised=(w:number)=>{const s=h.z*K*w+Math.sign(h.z)*.012;return this.ground.heightAt(fx+this.bodyRight.x*s,fz+this.bodyRight.z*s)>floor+.0055;};
+      if(raised(width))for(const w of [.8,.68,.55])if(w<width&&!raised(w)){width=w;break;}
+    }
     out.copy(this.bodyFwd).multiplyScalar((h.x - this.rootX) * K + ahead)
       .addScaledVector(this.bodyRight, h.z * K * width * (1 - this.walkExtension * .045));
+    if(this.moving&&this.openFooting){
+      // In a turn the paws of the outer flank sweep outward through stance, and
+      // those of the inner flank fold. Centre both sweeps inside their reach.
+      const curve=clamp(I.turnRate,-1.5,1.5)*(leg.front?.0062:-.0045);
+      out.addScaledVector(this.bodyRight,-curve);
+    }
     out.applyAxisAngle(UP,this.turnLead());
     out.x += this.inputs.x; out.z += this.inputs.z;
     insideGlass(out, .028);
@@ -471,13 +573,24 @@ export class LizardRig {
     // Prepare a short support step for the requested turn before asking the
     // constrained torso to rotate. Targets based only on the accepted heading
     // can stay unchanged precisely when the planted feet prevent that turn.
-    return this.carefulTurn||this.climbing?clamp(this.inputs.turnRate*.18,-.18,.18):0;
+    if(this.carefulTurn||this.climbing)return clamp(this.inputs.turnRate*.18,-.18,.18);
+    // Walking round a bend, each paw lands where the turning body will be at
+    // the middle of its next stance, so all four share the arc.
+    return this.moving?clamp(this.inputs.turnRate*this.stepLead,-.42,.42):0;
+  }
+
+  /** Pressed against the glass or inside the hide: no room for the full sprawl. */
+  private confined(){
+    const I=this.inputs;
+    return Math.min(TANK.w/2-Math.abs(I.x),TANK.d/2-Math.abs(I.z))<.075
+      ||(!!this.ground.kindAt&&Math.abs(I.x-.475)<.11&&I.z<.18&&this.ground.heightAt(I.x,I.z)<.12);
   }
 
   private footYaw(leg:Leg){
     const I=this.inputs;
-    const narrow=Math.min(TANK.w/2-Math.abs(I.x),TANK.d/2-Math.abs(I.z))<.12
-      ||(!!this.ground.kindAt&&Math.abs(I.x-.475)<.11&&I.z<.18&&this.ground.heightAt(I.x,I.z)<.12)
+    const sideX=I.x+this.bodyRight.x*leg.homeLocal.z*K,sideZ=I.z+this.bodyRight.z*leg.homeLocal.z*K;
+    const paneRoom=(x:number,z:number)=>Math.min(TANK.w/2-Math.abs(x),TANK.d/2-Math.abs(z));
+    const narrow=this.confined()||this.time<(leg.toesForwardUntil??0)||paneRoom(leg.planted.x,leg.planted.z)<.045||paneRoom(sideX,sideZ)<.05
       ||this.ground.kindAt?.(I.x,I.z)===1||this.ground.kindAt?.(I.x,I.z)===2;
     // Turn the toe fan forward in a tight passage instead of spreading it
     // sideways into the wall. This orientation is chosen before lift-off.
@@ -495,8 +608,11 @@ export class LizardRig {
     const I = this.inputs;
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.bodyRoll, I.heading, this.bodyPitch, 'YZX'));
     const thrust = I.lunge * 1.6 * K;
-    this.body.compose(new THREE.Vector3(I.x + Math.cos(I.heading) * thrust, this.bodyY - this.spineBindYAt(this.rootX) * K,
-      I.z - Math.sin(I.heading) * thrust), q, new THREE.Vector3(1, 1, 1));
+    // The bending trunk has its nodes at the girdles: its middle swings aside
+    // while the shoulders and hips stay over their own line of travel.
+    const sway = this.bend * this.girdleOffset * K;
+    this.body.compose(new THREE.Vector3(I.x + Math.cos(I.heading) * thrust + Math.sin(I.heading) * sway, this.bodyY - this.spineBindYAt(this.rootX) * K,
+      I.z - Math.sin(I.heading) * thrust + Math.cos(I.heading) * sway), q, new THREE.Vector3(1, 1, 1));
     this.bodyFwd.set(1, 0, 0).applyQuaternion(q); this.bodyUp.set(0, 1, 0).applyQuaternion(q);
     this.bodyRight.set(0, 0, 1).applyQuaternion(q);
   }
@@ -527,13 +643,21 @@ export class LizardRig {
       const S=this.shoulder(leg),distance=S.distanceTo(wrist);
       // Reach is a hard constraint. A pre-existing soft skin contact must never
       // give the optimizer permission to stretch a different planted limb.
-      const maximum=recovering?(leg.data.upperLength+leg.data.lowerLength)*K*.999:leg.reach*(leg.swing?.94:.96);
+      // The shoulder is still travelling toward a stride's landing. Allow the
+      // distance it will cover before touchdown, shrinking to none by contact.
+      const maximum=recovering?(leg.data.upperLength+leg.data.lowerLength)*K*.999:leg.reach*(leg.swing?.94:.96)+(leg.swing?this.landingAllowance(leg):0);
       const minimum=recovering&&!leg.front?this.minimumTransferReach(leg):leg.reach*(leg.front?.40:.30);
       let reachError=Math.max(100*(distance-maximum),100*(minimum-distance));
       // Keep a committed climbing arc reachable, including its withdrawal
       // path. Moving the shoulder over a lifted paw can make the return arc
       // fold through the elbow even while the final landing remains reachable.
-      if(leg.swing&&leg.supportArc)for(const point of leg.supportArc){
+      if(leg.swing&&leg.supportArc)for(const [k,point] of leg.supportArc.entries()){
+        // The chest is rising with this paw: only what lies ahead must stay in
+        // reach, and it unfolds as the shoulder comes up.
+        if(leg.shoulderRise&&!leg.returning){
+          if(k/16>=leg.swingT)reachError=Math.max(reachError,100*(S.distanceTo(point)-leg.reach*.98));
+          continue;
+        }
         const d=S.distanceTo(point);
         reachError=Math.max(reachError,100*(d-leg.reach*.98),100*(this.minimumTransferReach(leg)-d));
       }
@@ -634,14 +758,27 @@ export class LizardRig {
       this.bodyY=p.y; this.bodyPitch=p.pitch; this.bodyRoll=p.roll; this.bend=p.bend;
       this.composeBody(); this.solveSpine(0);
     };
-    // Elevated transfers are planned as complete clear arcs. Preserve that
-    // supported torso while the paw crosses the edge; translating the hip
-    // midway can invalidate the shin clearance near touchdown. The ordinary
-    // fitter remains available for an already blocked recovery or a changed
-    // head/body contact. Weight shifts resume as soon as the paw is planted.
+    // Elevated transfers are planned as complete clear arcs. The body keeps
+    // flowing over its three planted feet while the paw crosses the edge, but
+    // only as far as the rest of that arc stays clear and reachable from the
+    // moved hip. It waits only when no part of the shift can be supported. The
+    // ordinary fitter handles a blocked recovery or a changed contact.
     if(this.legs.some(l=>l.swing&&l.supportArc)&&!this.legs.some(l=>l.swing&&(l.returning||l.swingStall>.05))){
+      const arcs=this.legs.filter(l=>l.swing&&l.supportArc);
+      const obstruction=(l:Leg,phase:number,limit=Infinity)=>{const p=this.transferPose(l,phase);
+        return p.distance>l.reach*.985||p.distance<this.minimumTransferReach(l)?Infinity:this.limbObstruction(l,p.S,p.W,p.plane,limit);};
+      const phases=(l:Leg)=>[.2,.45,.7,1].map(k=>l.swingT+(1-l.swingT)*k);
       set(old);
-      if(errorAt(.0001)<=.0001){this.accepted=this.poseState();return;}
+      const allowed=arcs.map(l=>phases(l).map(phase=>Math.max(LIMB_CONTACT_MARGIN,obstruction(l,phase))+.0001));
+      const between=(k:number)=>({x:old.x+(wanted.x-old.x)*k,z:old.z+(wanted.z-old.z)*k,heading:old.heading+wrapAngle(wanted.heading-old.heading)*k,
+        y:old.y+(wanted.y-old.y)*k,pitch:old.pitch+(wanted.pitch-old.pitch)*k,roll:old.roll+(wanted.roll-old.roll)*k,
+        bend:old.bend+(wanted.bend-old.bend)*k,lift:old.lift+(wanted.lift-old.lift)*k,lunge:old.lunge});
+      for(const share of [1,.6,.3,0]){
+        set(between(share));
+        if(errorAt(.0001)>.0001)continue;
+        if(share&&arcs.some((l,i)=>phases(l).some((phase,j)=>obstruction(l,phase,allowed[i][j])>allowed[i][j])))continue;
+        this.accepted=this.poseState();return;
+      }
       set(wanted);
     }
     // A snap may wait for a foot to lift. When that support releases, advance
@@ -666,7 +803,10 @@ export class LizardRig {
     const fit = () => {
       let best=this.poseState(), error=scoreAt();
       const start={...best};
-      const ranges = [['y', .085], ['pitch', .9], ['roll', .65]] as const;
+      // A brisk stride already carries the trunk several millimetres a tick:
+      // heave and tilt less then, and let the advance wait for the support.
+      const share=1-.45*THREE.MathUtils.smoothstep(Math.abs(this.motion.speed),.08,.14);
+      const ranges = [['y', .085*share], ['pitch', .9*share], ['roll', .65*share]] as const;
       // A knee beside a rim may need a lateral weight shift before lowering.
       // Height and pitch alone cannot provide that clearance. These small
       // shifts retain every planted anchor and pass the same whole-body checks.
@@ -675,7 +815,7 @@ export class LizardRig {
         this.rebalancePoint=new THREE.Vector2(old.x,old.z);
       if(this.rebalancePoint&&Math.hypot(this.inputs.x-this.rebalancePoint.x,this.inputs.z-this.rebalancePoint.y)>.10)this.rebalancePoint=null;
       const groundShift=this.moving&&levelSupports&&this.rebalancePoint!==null;
-      const shifts=waiting.length||groundShift?[['x',.03],['z',.03]] as const:[];
+      const shifts=waiting.length||groundShift?[['x',.03*share],['z',.03*share]] as const:[];
       // On level supports, a small weight shift can release a folded limb
       // without rolling the trunk farther onto its side. These bounded shifts
       // preserve all anchors and pass the same mesh and reach constraints.
@@ -695,12 +835,13 @@ export class LizardRig {
         // together: either adjustment alone can worsen another planted leg.
         // Search coupled weight shifts only after the cheap axial fit fails.
         const base={...best};
+        const heave=.085*this.poseDt*share,tip=.9*this.poseDt*share,lean=.65*this.poseDt*share;
         for(const dy of [-1,0,1])for(const dp of [-1,0,1])for(const dr of [-1,0,1]){
           if(Number(dy!==0)+Number(dp!==0)+Number(dr!==0)<2)continue;
           const candidate={...base,
-            y:clamp(base.y+dy*.085*this.poseDt,old.y-.085*this.poseDt,old.y+.085*this.poseDt),
-            pitch:clamp(base.pitch+dp*.9*this.poseDt,old.pitch-.9*this.poseDt,old.pitch+.9*this.poseDt),
-            roll:clamp(base.roll+dr*.65*this.poseDt,old.roll-.65*this.poseDt,old.roll+.65*this.poseDt)};
+            y:clamp(base.y+dy*heave,old.y-heave,old.y+heave),
+            pitch:clamp(base.pitch+dp*tip,old.pitch-tip,old.pitch+tip),
+            roll:clamp(base.roll+dr*lean,old.roll-lean,old.roll+lean)};
           set(candidate);const e=scoreAt();
           if(e<error-1e-7){error=e;best=candidate;}
         }
@@ -714,7 +855,7 @@ export class LizardRig {
         // coupled correction, then verify it against the actual meshes.
         // The same per-tick movement bounds still apply; this never releases
         // an anchor or accepts a linear approximation without a full check.
-        const axes=[['x',.03],['z',.03],['y',.085],['pitch',.9],['roll',.65]] as const;
+        const axes=[['x',.03],['z',.03],['y',.085*share],['pitch',.9*share],['roll',.65*share]] as const;
         const base={...best};
         const sample=()=>{
           const values:number[]=[];this.supportError(Infinity,undefined,values);
@@ -840,7 +981,7 @@ export class LizardRig {
       leg.plantedYaw = I.heading;
       leg.swing = false;
       leg.swingStall=0;leg.swingElapsed=0;leg.avoiding=false;leg.returning=false;leg.supportArc=null;
-      leg.failedStep=null;leg.failedUntil=0;leg.settling=false;
+      leg.failedStep=null;leg.failedUntil=0;leg.settling=false;leg.even=false;
       leg.stepDue = false;
       leg.nextPlanTime = 0;
       leg.bendDirection.set(0, 0, 0); leg.wristDirection.set(0, 0, 0);
@@ -870,6 +1011,11 @@ export class LizardRig {
     for (const along of [-.055, -.035, -.015, .015, .035, .055]) {
       y = Math.max(y, H(along) + .018 - along * Math.sin(pitch));
     }
+    // Coming over a crest, carry both shoulders above the shelf they will reach
+    // across. A chest skimming the rim leaves no room to place a forepaw on it.
+    if (this.moving && this.slope > .15) for (const side of [-.03, .03])
+      y = Math.max(y, H(.07, side) + .030 - .07 * Math.sin(pitch) - side * Math.sin(roll));
+    this.riseWanted = this.moving && (this.slope > .15 || this.climbing) ? clamp(y - this.bodyY, 0, .03) : 0;
     if (snap) {this.bodyY = y; this.bodyPitch = pitch; this.bodyRoll = roll;}
     else {
       const old = this.accepted;
@@ -908,6 +1054,20 @@ export class LizardRig {
     return prof[i][4];
   }
 
+  /** How far the ground under the sprawling stance departs from one plane, and
+   * how steep that plane is. Pebbles, ripples and an even slope are walked over;
+   * a ledge needs deliberate placements. */
+  private footingShape(x: number, z: number, heading: number) {
+    const c = Math.cos(heading), s = Math.sin(heading), along = [-.07, 0, .075], across = [-.055, 0, .055];
+    const h = along.map(a => across.map(b => this.ground.heightAt(x + c * a + s * b, z - s * a + c * b)));
+    const pitch = along.map((_, i) => (h[i][0] + h[i][1] + h[i][2]) / 3), roll = across.map((_, j) => (h[0][j] + h[1][j] + h[2][j]) / 3);
+    const gradA = (pitch[2] - pitch[0]) / .145, gradB = (roll[2] - roll[0]) / .11;
+    const mean = (pitch[0] + pitch[1] + pitch[2]) / 3 - gradA * (.005 / 3);
+    let relief = 0;
+    along.forEach((a, i) => across.forEach((b, j) => {relief = Math.max(relief, Math.abs(h[i][j] - mean - gradA * a - gradB * b));}));
+    return {relief, slope: Math.hypot(gradA, gradB)};
+  }
+
   /** A broad, level rock can carry a walking stride. Probe the space swept
    * by the next pair of feet so the slow edge gait starts before a drop. */
   private hasLevelFooting(x: number, z: number, heading: number) {
@@ -943,15 +1103,31 @@ export class LizardRig {
     const rockEdge = kindHere === 1 && !this.walkingOnRock;
     this.climbing = rockEdge || kindHere === 2 || (!!this.ground.kindAt&&Math.abs(I.x-.475)<.11&&I.z<.18&&this.ground.heightAt(I.x,I.z)<.12) || Math.max(...heights) - Math.min(...heights) > .009
       || Math.abs(this.ground.heightAt(I.x + Math.cos(I.heading) * .06, I.z - Math.sin(I.heading) * .06) - this.ground.heightAt(I.x, I.z)) > .008;
+    // An even ramp is walked, body tilted to it, not climbed one paw at a time.
+    const shape=this.footingShape(I.x,I.z,I.heading);
+    this.slope=shape.slope;
+    if(this.climbing&&kindHere!==2&&!this.confined()&&shape.relief<.009&&shape.slope<.75)this.climbing=false;
     const wasMoving=this.moving;
     this.moving = speedCm > 0.45 || Math.abs(I.turnRate) > 0.12;
+    if(this.moving&&!wasMoving){
+      // A standing lizard sets off with the forefoot that has least reach left;
+      // the stride clock starts at that foot's lift-off.
+      const reachLeft=(leg:Leg)=>this.shoulder(leg).addScaledVector(this.bodyFwd,.02*Math.sign(I.speed||1)).distanceTo(leg.planted);
+      const [first]=this.legs.filter(leg=>leg.front).sort((a,b)=>reachLeft(b)-reachLeft(a));
+      this.phase=(1.74-first.offset)%1;this.startedMoving=this.time;
+      for(const leg of this.legs)leg.lastPhase=(this.phase+leg.offset)%1;
+    }
     if(this.moving&&!wasMoving)for(const leg of this.legs){
       // A failed cosmetic adjustment waits at rest, but that long cooldown
       // must not pin a planted limb when a deliberate walk begins.
       if(!leg.swing)leg.nextPlanTime=Math.min(leg.nextPlanTime,this.time);
       leg.failedUntil=Math.min(leg.failedUntil,this.time+1);
     }
-    this.carefulTurn=(Math.abs(I.turnRate)>.55&&Math.abs(I.speed)<.04)||Math.abs(I.lateralSpeed??0)>.002;
+    // Beside a tray or stone that has just refused a paw, go back to short,
+    // one-at-a-time steps until clear of it.
+    const hemmed=this.slope<.15&&this.time<this.hemmedUntil;
+    this.openFooting=!this.climbing&&!this.confined()&&!hemmed&&shape.relief<.009;
+    this.carefulTurn=(Math.abs(I.turnRate)>.55&&Math.abs(I.speed)<.04&&!this.openFooting)||Math.abs(I.lateralSpeed??0)>.002;
     this.maneuver=this.climbing?'climb':this.carefulTurn?'turn':'walk';
     this.sprint = damp(this.sprint, smooth(clamp((speedCm - 12) / 14, 0, 1)), 6, dt);
     this.walkExtension = damp(this.walkExtension, this.moving ? 1 : 0, 5, dt);
@@ -959,16 +1135,26 @@ export class LizardRig {
     // and uneven stone use slightly shorter steps, with smoothly changing timing.
     const kind = this.ground.kindAt?.(I.x, I.z);
     const shortSteps = kind === 0 ? 1.03 : kind === 1 ? 1.07 : 1;
-    const targetHz = clamp((0.60 + speedCm / 6.6 + Math.max(0, speedCm - 7.5) * 0.04 + (speedCm < 2 ? Math.abs(I.turnRate) * 0.55 : 0)) * shortSteps, 0.65, 5);
-    this.strideHz = damp(this.strideHz, targetHz, 8, dt);
+    // Turning carries the outer paws along an arc even when the trunk stays put.
+    // Cadence and support follow how fast the paws must travel, not the root alone.
+    const pawCm = speedCm + (this.openFooting ? Math.min(3, Math.abs(I.turnRate)) * .11 / K : 0);
+    // Stride length grows with speed as well as cadence (Dipsosaurus,
+    // doi:10.1242/jeb.201.4.609), from about 0.4 to 0.6 of snout-vent length at a walk.
+    const walkHz = pawCm * K / (.058 + .17 * pawCm * K);
+    const carefulHz = 0.60 + pawCm / 6.6 + Math.max(0, pawCm - 7.5) * 0.04 + (speedCm < 2 ? Math.abs(I.turnRate) * 0.55 : 0);
+    const targetHz = clamp((this.openFooting ? walkHz : carefulHz) * shortSteps * (1 + this.slope * .35), 0.65, 5);
+    // The first paws swing as quickly as those of the walk they begin.
+    this.strideHz = this.openFooting && this.moving && this.time - this.startedMoving < .3
+      ? Math.max(this.strideHz, targetHz * 1.12) : damp(this.strideHz, targetHz, 8, dt);
     const freq = this.strideHz;
     // P. vitticeps walking measurements average 63% forefoot and 74% hindfoot
     // stance at 0.30 m/s (Bonnan et al., doi:10.1002/ar.25588). Slower creeping
     // keeps more support; sand adds stance time. These are separate limb timings.
-    const pace = clamp(speedCm / 18.75, 0, 1);
+    const pace = clamp(pawCm / 18.75, 0, 1);
     const extraSupport = kind === 0 ? 0.02 : 0;
     const frontDuty = 0.77 - 0.14 * pace + extraSupport;
     const hindDuty = 0.83 - 0.09 * pace + extraSupport;
+    this.stepLead = (frontDuty * .5 + 1 - frontDuty) / freq;
     if (this.moving) this.phase = (this.phase + dt * freq) % 1;
     if (this.accepted) {
       const dx = I.x - this.accepted.x, dz = I.z - this.accepted.z, distance = Math.hypot(dx, dz);
@@ -976,13 +1162,15 @@ export class LizardRig {
       // Three planted feet can support a small weight shift while the fourth
       // clears a riser. Freezing the torso here can trap a descending hind shin
       // against the edge even though a few millimetres forward would clear it.
-      const maximum = (placingFoot ? .045 : this.climbing ? .08 : .36) * dt;
+      // Rear up to a ledge before pressing on across it.
+      const maximum = (1 - .75 * smooth(clamp((this.riseWanted - .006) / .012, 0, 1))) * (placingFoot ? .06 : this.climbing ? .08 : .36 / (1 + this.slope * 2.2)) * dt;
       if (distance > maximum) {I.x = this.accepted.x + dx * maximum / distance; I.z = this.accepted.z + dz * maximum / distance;}
       // Keep the support frame aligned during a committed climbing transfer.
       // Re-aiming the torso midway through that arc can trap the shin even
       // though both the original lift and landing were clear.
       const turn = placingFoot ? 0 : this.climbing ? .8 : 2.2;
       I.heading = this.accepted.heading + clamp(wrapAngle(I.heading - this.accepted.heading), -turn * dt, turn * dt);
+      this.yieldToReach(dt);
     }
     this.computeBodyFrame(dt);
 
@@ -990,9 +1178,18 @@ export class LizardRig {
     // a sprawling lizard swings its shoulders and hips to lengthen each stride.
     // The body wave follows accepted travel, not the brain's requested speed.
     // A waiting foot must not make the torso paddle and bob against its supports.
-    const amp = this.moving ? clamp(0.035 + speedCm / 160, 0.035, 0.18) * smooth(clamp(this.motionSpeed/.04,0,1)) : 0;
-    const steer = clamp(I.turnRate * 0.09, -0.18, 0.18);
-    this.bend = damp(this.bend, -amp * Math.cos(this.phase * Math.PI * 2) + steer, 14, dt);
+    // Pelvic yaw totals about 36 degrees per stride in a similar-sized iguanian
+    // and hardly changes with speed (Dipsosaurus, doi:10.1242/jeb.201.4.609), so the
+    // wave belongs to walking itself and is not scaled up only for running.
+    const undulation = this.moving && !this.climbing && !this.carefulTurn ? .31 : .10;
+    this.girdleWave = damp(this.girdleWave, this.moving ? undulation * smooth(clamp(this.motionSpeed/.04,0,1)) : 0, 6, dt);
+    // The trunk curves into a bend ahead of the hips, up to a clear C on the spot.
+    const steer = clamp(I.turnRate * (this.openFooting ? .30 : .09), this.openFooting ? -.36 : -.18, this.openFooting ? .36 : .18);
+    this.steerBend = damp(this.steerBend, steer, 9, dt);
+    // (A change of stride can shift the wave's phase; the trunk still swings through.
+    // The rate limit also trims the wave by about a quarter at chasing speed.)
+    const bend = damp(this.bend, -this.girdleWave * Math.cos(this.phase * Math.PI * 2) + this.steerBend, 30, dt);
+    this.bend = clamp(bend, this.bend - 3 * dt, this.bend + 3 * dt);
 
     this.updateHead(dt);
     this.solveSpine(dt);
@@ -1010,6 +1207,7 @@ export class LizardRig {
     this.motion.blocked=this.blocked;this.motion.transferring=this.legs.some(l=>l.swing);
     this.updateTail(dt, speedCm);
     this.updateFace(dt);
+    this.breathing.update(dt, I.temperature ?? 33, Math.abs(this.motionSpeed), I.alarm ?? 0);
     this.commit();
   }
 
@@ -1018,13 +1216,16 @@ export class LizardRig {
     // Lizards move the head in quick saccades, then hold it still.
     let goalYaw = 0, goalPitch = 0;
     if (I.look) {
-      const chestWorld = this.bodyToWorld(new THREE.Vector3(9.4, 2.6, 0), new THREE.Vector3());
+      // The girdles keep to the line of travel while the trunk's middle swings, and
+      // the neck undoes the shoulders' yaw: the gaze does not follow the wave.
+      const chestWorld = this.bodyToWorld(new THREE.Vector3(9.4, 2.6, 0), new THREE.Vector3())
+        .addScaledVector(this.bodyRight, -this.bend * this.girdleOffset * K);
       const d = I.look.clone().sub(chestWorld);
       const local = new THREE.Vector3(d.dot(this.bodyFwd), d.dot(this.bodyUp), d.dot(this.bodyRight));
       // A target passing behind the short neck must not flip atan2 from one
       // extreme to the other. The body turns toward it; the head keeps a bounded
       // forward gaze, including when a path target crosses a ramp edge.
-      goalYaw = clamp(-Math.atan2(local.z, Math.max(.025,local.x)) - this.bend * 0.6, -1.1, 1.1);
+      goalYaw = clamp(-Math.atan2(local.z, Math.max(.025,local.x)), -1.1, 1.1);
       goalPitch = clamp(Math.atan2(local.y, Math.max(.03,Math.hypot(local.x, local.z))), -0.6, 0.6);
       if(I.tracking&&this.hasPose){
         const near=I.look.clone().sub(this.mouth),distance=near.length();
@@ -1055,8 +1256,13 @@ export class LizardRig {
     }
     // fast, critically damped approach = a crisp, bird-like head flick
     const yawRate=this.moving?4:8,pitchRate=this.moving?3:6;
-    this.headYaw = clamp(damp(this.headYaw, this.headGoalYaw, 16, dt),this.headYaw-yawRate*dt,this.headYaw+yawRate*dt);
-    this.headPitchCur = clamp(damp(this.headPitchCur, this.headGoalPitch + I.swallow * 0.35, 14, dt),this.headPitchCur-pitchRate*dt,this.headPitchCur+pitchRate*dt);
+    const nextYaw = clamp(damp(this.headYaw, this.headGoalYaw, 16, dt),this.headYaw-yawRate*dt,this.headYaw+yawRate*dt);
+    const nextPitch = clamp(damp(this.headPitchCur, this.headGoalPitch + I.swallow * 0.35, 14, dt),this.headPitchCur-pitchRate*dt,this.headPitchCur+pitchRate*dt);
+    // turning and nodding at once is still one flick, no faster than turning alone
+    const flick = Math.hypot(nextYaw - this.headYaw, nextPitch - this.headPitchCur);
+    const share = Math.min(1, yawRate * .9 * dt / Math.max(1e-6, flick));
+    this.headYaw += (nextYaw - this.headYaw) * share;
+    this.headPitchCur += (nextPitch - this.headPitchCur) * share;
     // a slow, deliberate tilt, held, as it turns one eye up to watch something
     this.headRollCur = damp(this.headRollCur, I.headTilt, 4, dt);
     // thrashing prey: quick, wide side-to-side snaps of the head
@@ -1096,7 +1302,7 @@ export class LizardRig {
     // Solve pitch and yaw together. Rearing through a large angle before trying
     // a small sideways motion caused a five-centimetre head pop at the glass.
     // Every contact correction shares the normal angular-speed limits.
-    const yawStep=4*this.poseDt,pitchStep=3*this.poseDt;
+    const yawStep=3.6*this.poseDt,pitchStep=2.7*this.poseDt;
     this.headYaw=this.previousHead.yaw;this.headPitchCur=this.previousHead.pitch;this.solveSpine(0);
     const retained=this.headContactDepth();
     if(retained<bestDepth){bestDepth=retained;bestYaw=this.headYaw;bestPitch=this.headPitchCur;}
@@ -1128,13 +1334,13 @@ export class LizardRig {
     // Order matches spineNames: head, neck, chest, spine2, spine1, pelvis.
     const lift = I.chestLift;
     const chestPitch = Math.atan2(lift * 0.9, 4.5) + I.lunge * 0.05;
-    const neckYaw = this.headYaw * 0.45 - b * 0.55;
-    const headYaw = this.headYaw * 0.55 - b * 0.25;
+    const neckYaw = this.headYaw * 0.45 - b * 0.44;
+    const headYaw = this.headYaw * 0.55 - b * 0.14;
     const neckPitch = this.headPitchCur * 0.45 - chestPitch * 0.7;
     const headPitch = this.headPitchCur * 0.55 - chestPitch * 0.25;
-    const fwdYaw = [b * 0.32, b * 0.34, neckYaw, headYaw];
+    const fwdYaw = [b * 0.26, b * 0.34, neckYaw, headYaw];
     const fwdPitch = [chestPitch * 0.5, chestPitch * 0.5, neckPitch, headPitch];
-    const backYaw = [b * 0.4, b * 0.4];
+    const backYaw = [b * 0.42, b * 0.60];
     const backPitch = [0, 0];
     // forward chain: root -> spine2 -> chest -> neck -> head
     const root = this.bodyToWorld(new THREE.Vector3(this.rootX, this.spineBindYAt(this.rootX), 0), new THREE.Vector3());
@@ -1224,10 +1430,19 @@ export class LizardRig {
     }
   }
 
+  private tailCarry = 0;
+  private tailRaised = 0;
   private updateTail(dt: number, _speedCm: number) {
     const pelvis = this.spinePos[5];
     const back = new THREE.Vector3().subVectors(pelvis, this.spinePos[4]).normalize();
-    this.tailDynamics.update(dt, pelvis, back, this.inputs.tailTwitch);
+    // Walking muscles hold the base up and pass the hips' swing down the tail;
+    // the end still drags. A run lifts it clear. At rest it lies where it fell.
+    const travel = Math.abs(this.motionSpeed) * smooth(clamp(this.strideHz, 0, 1));
+    this.tailCarry = damp(this.tailCarry, this.moving && !this.climbing
+      ? Math.max(smooth(clamp(travel / .07, 0, 1)) * .55 + smooth(clamp((travel - .15) / .13, 0, 1)) * .45) : 0, this.moving ? 3 : 1.6, dt);
+    // An alert tail stays up through the short pauses of a trip.
+    this.tailRaised = damp(this.tailRaised, this.climbing ? 0 : this.inputs.tailRaise ?? 0, 1.8, dt);
+    this.tailDynamics.update(dt, pelvis, back, this.inputs.tailTwitch, this.tailCarry, this.tailRaised);
   }
   private minimumTransferReach(leg:Leg){
     // A withdrawing hind knee can flex farther than a load-bearing stance.
@@ -1246,12 +1461,23 @@ export class LizardRig {
     // front-to-back order can repeatedly move the front feet and starve a hind step.
     const serial=this.climbing||this.carefulTurn||this.legs.some(l=>l.swing&&l.supportArc);
     const order=serial ? [...this.legs].sort((a,b)=>Number(b.swing)-Number(a.swing)||need(b)-need(a)) : this.legs;
+    // A leg close to its limit steps before any other: starting a different
+    // foot first would leave the body waiting against the one straight limb.
+    let urgent:Leg|null=null,most=.925;
+    if(this.moving&&!serial)for(const leg of this.legs){
+      if(leg.swing||this.time<leg.nextPlanTime&&this.stepSearch?.leg!==leg)continue;
+      const ratio=this.shoulder(leg).addScaledVector(UP,this.riseWanted*.7).distanceTo(leg.planted.clone().addScaledVector(leg.normal,(.12+leg.wristAbove)*K))/leg.reach;
+      if(ratio>most){most=ratio;urgent=leg;}
+    }
+    if(urgent&&this.stepSearch&&this.stepSearch.leg!==urgent)this.stepSearch=null;
     for (const leg of order) {
       const duty = leg.front ? frontDuty : hindDuty, ph = (this.phase + leg.offset) % 1;
       leg.avoiding=false;
       if (leg.swing) {
         leg.swingElapsed=(leg.swingElapsed??0)+dt;
-        const previous=leg.swingT,next=Math.min(1,previous+dt/leg.swingDur);
+        const previous=leg.swingT,stuck=leg.returning&&!leg.settling;
+        if(!stuck)leg.withdrawing=false;
+        const next=clamp(previous+(leg.withdrawing?-.6:1)*dt/leg.swingDur,0,1);
         leg.swingT=next;
         if(this.collision && leg.bendDirection.lengthSq()>.5){
           const before=this.transferPose(leg,previous);
@@ -1269,7 +1495,7 @@ export class LizardRig {
               .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(ahead.direction,now.direction));
             if(this.limbObstruction(leg,now.S,now.W,prepared)<=allowed){leg.bendDirection.copy(prepared);leg.wristDirection.copy(now.direction);}
           }
-          leg.swingStall=leg.swingT-previous<dt/leg.swingDur*.1 ? leg.swingStall+dt : 0;
+          leg.swingStall=Math.abs(leg.swingT-previous)<dt/leg.swingDur*.1 ? leg.swingStall+dt : 0;
           if((leg.swingStall>.25||leg.swingElapsed>.65)&&!leg.returning){
             // Retrace the same clear arc to the old support. Starting a fresh
             // raised arc from mid-air made a blocked hind foot pump up and down.
@@ -1292,8 +1518,20 @@ export class LizardRig {
           // A verified lowering keeps its clock while it makes progress. The total
           // airborne age includes the rejected arc; using it here restarted a
           // healthy recovery every 300 ms and could keep the paw up forever.
-          if(leg.returning&&leg.swingStall>.25&&this.time>=leg.nextPlanTime){
-            this.settleBlockedFoot(leg);leg.nextPlanTime=this.time+.3;
+          if(leg.returning&&(leg.swingStall>.25||leg.withdrawing)&&this.time>=leg.nextPlanTime){
+            this.settleBlockedFoot(leg);leg.nextPlanTime=this.time+(leg.withdrawing?.1:.3);
+            // Nothing below can take the paw, and pressing on only folds the
+            // knee harder against the stone. Draw it back along the arc it
+            // came by, looking for a place to put it down on the way.
+            if(!leg.settling&&leg.swingStall>.25){leg.withdrawing=!leg.withdrawing;leg.swingStall=0;}
+          }
+          // Drawn all the way back, it stands on the print it left.
+          if(leg.withdrawing&&!leg.settling&&leg.swingT<=0&&leg.from.distanceToSquared(leg.planted)<1e-12
+            &&this.shoulder(leg).distanceTo(leg.planted.clone().addScaledVector(leg.normal,(.12+leg.wristAbove)*K))<=leg.reach*.955){
+            leg.swing=false;leg.returning=false;leg.withdrawing=false;leg.supportArc=null;leg.swingStall=0;leg.heel=0;
+            leg.nextPlanTime=this.time+(this.moving?1:12);
+            if(serial)this.nextTransferTime=this.time+.06;
+            leg.lastPhase=ph;leg.lastDuty=duty;continue;
           }
         }
         if (leg.swingT >= 1) {
@@ -1308,13 +1546,15 @@ export class LizardRig {
             if (hold) {
               leg.fromNormal.lerp(leg.toNormal,smooth(leg.swingT)).normalize();
               leg.from.copy(current); leg.to.copy(hold.point); leg.toNormal.copy(hold.normal);
-              leg.stepTop = hold.top; leg.swingT = 0; leg.swingDur = .24; leg.fromYaw = leg.toYaw;
+              leg.stepTop = hold.top; leg.even = false; leg.swingT = 0; leg.swingDur = .24; leg.fromYaw = leg.toYaw;
               if(leg.supportArc)this.cacheTransferReach(leg);
             } else leg.swingT = .98;
-            leg.lastPhase = ph; continue;
+            leg.lastPhase = ph; leg.lastDuty = duty; continue;
           }
           leg.swing = false;leg.supportArc=null; leg.planted.copy(leg.to); leg.plantedYaw = leg.toYaw;
           if(leg.returning){leg.nextPlanTime=this.time+(this.moving?1:12);leg.returning=false;}
+          // At rest one adjustment is enough, even if the ideal spot is taken.
+          else if(!this.moving)leg.nextPlanTime=this.time+5;
           leg.normal.copy(leg.toNormal); leg.heel = 0;
           if(serial)this.nextTransferTime=this.time+.06;
           this.onFootDown?.(leg.planted, leg.front);
@@ -1324,14 +1564,20 @@ export class LizardRig {
         const footYaw=this.footYaw(leg);
         const drift = home.distanceTo(leg.planted), yawErr = Math.abs(wrapAngle(footYaw - leg.plantedYaw));
         const wrist = leg.planted.clone().addScaledVector(leg.normal, (.12 + leg.wristAbove) * K);
-        const extension=this.shoulder(leg).distanceTo(wrist)/leg.reach;
+        const extension=this.shoulder(leg).addScaledVector(UP,this.riseWanted*.7).distanceTo(wrist)/leg.reach;
         // Reposition before a limb reaches the hard support limit. Waiting
         // until it is nearly straight can leave no room to lift over an edge
         // or to reverse direction after backing into the hide.
         const folded=leg.front?(this.moving?.50:.40):(this.moving?.40:.31);
-        const strained = extension > (this.climbing ? (this.moving ? .86 : .90) : .955) || extension<folded || yawErr > (this.climbing ? .32 : .65);
+        // The outer paws tire first in a turn: step them before they stop it.
+        const sweeping=this.openFooting&&this.moving&&(Math.abs(I.turnRate)>.35||this.slope>.2);
+        // From a stand all four soles start at mid-stance; the first round of steps
+        // comes quickly so the body can lean straight into the walk.
+        const setting=this.openFooting&&this.moving&&this.time-this.startedMoving<.7;
+        const strained = this.time < (leg.seekUntil ?? 0) && extension > .74 || extension > (setting ? .865 : sweeping ? .90 : this.climbing ? (this.moving ? .86 : .90) : .955) || extension<folded || yawErr > (this.climbing ? .32 : .65);
         if (!this.moving || this.climbing) leg.stepDue = false;
-        else if (ph >= duty && leg.lastPhase < duty) leg.stepDue = true;
+        // The duty shrinks while speed builds: compare each phase with its own tick's.
+        else if (ph >= duty && leg.lastPhase < leg.lastDuty) leg.stepDue = true;
         // Attention to nearby prey is a deliberate supported hold. Starting
         // cosmetic resting steps here delayed a well-aimed pickup until the
         // cricket escaped. Required reach corrections still take priority.
@@ -1346,16 +1592,29 @@ export class LizardRig {
         const recoveryPartner=this.legs.some(other=>other.swing&&other.returning&&(other.swingElapsed??0)>.8
           &&other!==leg&&(strained||other.front!==leg.front&&other.side!==leg.side));
         const supports=comfort?4:serial&&!recoveryPartner?4:3;
-        if ((leg.stepDue || strained || settle || comfort || recoveryPartner || (this.blocked && this.moving && this.climbing) || this.stepSearch?.leg===leg) && free >= supports && (!serial||this.time>=this.nextTransferTime) && (this.stepSearch?.leg===leg || this.time >= leg.nextPlanTime)) {
+        // Only a diagonal pair may share the air; two paws of one girdle or one
+        // flank would leave the trunk unsupported on that side.
+        const paired=!this.openFooting||!this.moving||this.legs.every(l=>!l.swing||l===leg||l.returning||l.front!==leg.front&&l.side!==leg.side);
+        if (paired && (leg.stepDue || strained || settle || comfort || recoveryPartner || (this.blocked && this.moving && this.climbing) || this.stepSearch?.leg===leg) && free >= supports && (!urgent||urgent===leg) && (!serial||this.time>=this.nextTransferTime) && (this.stepSearch?.leg===leg || this.time >= leg.nextPlanTime)) {
           const swingDur = (1 - duty) / freq;
-          const ahead = this.moving ? this.climbing ? Math.sign(I.speed || 1) * .022 : clamp(I.speed * (duty / freq * .5 + swingDur),-.07,.07) : 0;
+          const ahead = this.moving ? this.climbing ? Math.sign(I.speed || 1) * .022 : clamp(I.speed * (duty / freq * .5 + swingDur),-.10,.10) : 0;
           this.homeWorld(leg, home, ahead);
           if(I.lateralSpeed){
             const lead=clamp(I.lateralSpeed*(duty/freq*.5+swingDur),-.025,.025);
             home.x+=Math.sin(I.heading)*lead;home.z+=Math.cos(I.heading)*lead;
             home.y=this.footSupport(home.x,home.z).y;
           }
-          const predicted = this.shoulder(leg);
+          // A paw at the foot of a lip can hold its own shoulder too low to reach
+          // over it. Lifting that paw is what frees the chest, so plan the reach
+          // and the push-up as one movement instead of waiting for either.
+          const rising=leg.front&&this.moving&&this.slope>.25&&this.time<(leg.seekUntil??0)&&this.riseWanted>.008?Math.min(.018,this.riseWanted*.95):0;
+          const predicted = this.shoulder(leg).addScaledVector(UP,rising||Math.min(.010,this.riseWanted*.7));
+          const during=(phase:number)=>rising?predicted.clone().addScaledVector(UP,-rising*(1-smooth(clamp(phase/.55,0,1)))):predicted;
+          // A stride is planned for the shoulder's position at touchdown: carried
+          // forward by the body and swung ahead by its own girdle.
+          const lead=this.openFooting&&this.moving?clamp(Math.min(Math.abs(I.speed),this.motionSpeed)*swingDur*.95,0,.05):0;
+          leg.planLead=lead;
+          if(lead)predicted.addScaledVector(this.bodyFwd,lead*Math.sign(I.speed));
           if(!this.climbing){
             // Size a level stride to this limb's actual lateral/vertical reach.
             // Asking for an unreachable lead forced a broad search every step,
@@ -1363,15 +1622,19 @@ export class LizardRig {
             const wrist=home.clone().addScaledVector(UP,(.12+leg.wristAbove)*K);
             const delta=wrist.sub(predicted),along=delta.dot(this.bodyFwd);
             const lateralSq=Math.max(0,delta.lengthSq()-along*along);
-            const extent=Math.sqrt(Math.max(0,(leg.reach*.88)**2-lateralSq));
+            const extent=Math.sqrt(Math.max(0,(leg.reach*(this.openFooting?.91:.88))**2-lateralSq));
             home.addScaledVector(this.bodyFwd,clamp(along,-extent,extent)-along);
             home.y=this.footSupport(home.x,home.z).y;
           }
           // Walking beside a ledge is different from climbing toward it. Keep
           // the lateral feet on the sand when the trunk's route remains level.
           const floor=this.ground.heightAt(I.x,I.z),forward=this.ground.heightAt(I.x+Math.cos(I.heading)*.09,I.z-Math.sin(I.heading)*.09);
-          const maximumHeight=floor<.12 && forward<floor+.025 ? floor+.012 : Infinity;
+          // (A stretched leg with nowhere else to go may still use a low rim.)
+          const maximumHeight=this.time>=(leg.seekUntil??0) && this.slope<.15 && floor<.12 && forward<floor+.025 ? floor+.012 : Infinity;
+          // Boxed in, a paw may also be set down close under its own shoulder.
+          const tight=this.time<(leg.seekUntil??0)&&!this.openFooting;
           const hold = this.planStep(leg,()=>{
+            leg.planRise={lift:rising||Math.min(.010,this.riseWanted*.7),rising};
             // A future shoulder is useful only if the rest of the stance can
             // support that torso shift. Checking an isolated translated hip
             // otherwise approves an arc that the other planted feet prevent.
@@ -1381,13 +1644,19 @@ export class LizardRig {
             // useful alternative can win. Rejecting only the winning result
             // repeatedly selected the old support and starved the other feet.
             if(h.point.distanceTo(leg.planted)<=(this.climbing?.009:.004)&&yawErr<=.2)return false;
+            // A landing already stretched out behind its shoulder buys no travel
+            // and pins the body down where it most needs to rise, at a crest.
+            if(this.moving&&Math.abs(I.speed)>.02){
+              const away=h.point.clone().addScaledVector(h.normal,(.12+leg.wristAbove)*K).sub(predicted);
+              if(away.dot(this.bodyFwd)*Math.sign(I.speed)<0&&away.length()>leg.reach*.80)return false;
+            }
             if(leg.failedStep&&this.time<leg.failedUntil&&h.point.distanceTo(leg.failedStep)<.016)return false;
             if(!this.collision||leg.bendDirection.lengthSq()<.5)return true;
             const W=h.point.clone().addScaledVector(h.normal,(.12+leg.wristAbove)*K),direction=W.clone().sub(predicted).normalize(),plane=leg.bendDirection.clone();
             // Leave room for the torso's supported shift during the transfer.
             // A forepaw tucked almost under its shoulder forces the elbow
             // through a folded singularity when backing into the hide.
-            if(leg.front&&W.distanceTo(predicted)<leg.reach*.50)return false;
+            if(leg.front&&W.distanceTo(predicted)<leg.reach*(tight?.42:.50))return false;
             if(leg.wristDirection.lengthSq()>.5)plane.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(leg.wristDirection,direction));
             plane.addScaledVector(direction,-plane.dot(direction)).normalize();
             this.boundLimbPlane(leg,direction,plane);
@@ -1398,10 +1667,11 @@ export class LizardRig {
             if(this.limbObstruction(leg,predicted,W,plane,clearance)>=clearance)return false;
             // Check the lifted shin/elbow too, before giving up a sound support.
             // Endpoint-only planning started arcs that immediately hit a riser.
-            const initial=this.transferPoseFor(leg,leg.planted,leg.normal,predicted);
-            const allowed=Math.max(clearance,this.limbObstruction(leg,predicted,initial.W,initial.plane)+.0001);
+            const initial=this.transferPoseFor(leg,leg.planted,leg.normal,during(0));
+            const allowed=Math.max(clearance,this.limbObstruction(leg,during(0),initial.W,initial.plane)+.0001);
             const elevated=this.ground.heightAt(I.x,I.z)>.12||this.legs.some(l=>l.planted.y>.12)||h.point.y>.12;
-            const raised=transferTiming(leg.planted.y,h.point.y,h.top).raised;
+            const even=this.openFooting&&!!h.even;
+            const raised=transferTiming(leg.planted.y,h.point.y,h.top,even).raised;
             const completeArc=this.climbing?elevated:raised;
             if(completeArc&&this.legs.some(l=>l!==leg&&l.swing))return false;
             if(completeArc){
@@ -1411,18 +1681,18 @@ export class LizardRig {
               const preview={...leg,bendDirection:initial.plane.clone(),wristDirection:initial.direction.clone()};
               const duration=Math.max(swingDur,transferTiming(leg.planted.y,h.point.y,h.top).duration);
               for(let sample=1;sample<=16;sample++){
-                const phase=sample/16,p=footTransfer(leg.planted,h.point,h.top,phase,leg.liftScale*K);
+                const phase=sample/16,p=footTransfer(leg.planted,h.point,h.top,phase,leg.liftScale*K,false,undefined,even);
                 const normal=leg.normal.clone().lerp(h.normal,smooth(phase)).normalize();
-                const path=this.transferPoseFor(preview,p,normal,predicted);
+                const S=during(phase),path=this.transferPoseFor(preview,p,normal,S);
                 if(path.distance>=leg.reach*.98||path.distance<=leg.reach*.40)return false;
-                const plane=this.clearLimbPlane(preview,predicted,path.W,path.plane,3*duration/16);
-                if(this.limbObstruction(leg,predicted,path.W,plane,allowed)>allowed)return false;
+                const plane=this.clearLimbPlane(preview,S,path.W,path.plane,3*duration/16);
+                if(this.limbObstruction(leg,S,path.W,plane,allowed)>allowed)return false;
                 preview.bendDirection.copy(plane);preview.wristDirection.copy(path.direction);
               }
               return true;
             }
             for(const [index,phase] of [.25,.5,.75].entries()){
-              const p=footTransfer(leg.planted,h.point,h.top,phase,leg.liftScale*K);
+              const p=footTransfer(leg.planted,h.point,h.top,phase,leg.liftScale*K,false,undefined,even);
               const normal=leg.normal.clone().lerp(h.normal,smooth(phase)).normalize();
               // A supported torso advances during the transfer. Check both the
               // current shoulder and that small forecast weight shift; requiring
@@ -1439,15 +1709,16 @@ export class LizardRig {
               if(!feasible)return false;
             }
             return true;
-          },.025,.055,leg.liftScale*K);
+          },.025,.055,leg.liftScale*K,tight?-.006:.009);
           });
           if (hold && (hold.point.distanceTo(leg.planted) > (this.climbing ? .009 : .004) || yawErr > .2)) {
-            const climbing = Math.abs(hold.point.y - leg.planted.y) > .008 || hold.top > Math.min(hold.point.y, leg.planted.y) + .008;
+            const even=this.openFooting&&!!hold.even;
+            const climbing = !even && (Math.abs(hold.point.y - leg.planted.y) > .008 || hold.top > Math.min(hold.point.y, leg.planted.y) + .008);
             if (!climbing || free >= 3) {
               // The phase oscillator requests a step; it never owns its progress.
               // A delayed lift starts at the planted sole, not partway along an
               // airborne arc. Skipping even 15% produced a visible foot pop.
-              leg.swing = true; leg.swingT = 0; leg.stepDue = false;
+              leg.swing = true; leg.swingT = 0; leg.stepDue = false; leg.seekUntil = 0; leg.shoulderRise = leg.planRise?.rising??0; leg.lead = lead; leg.even = even;
               leg.swingStall=0;leg.swingElapsed=0;
               leg.returning=false;leg.settling=false;
               // Lift-off is rendered at phase zero for one physics tick. Include
@@ -1463,7 +1734,7 @@ export class LizardRig {
               // forecast; elevated climbs and raised ground strides reserve
               // their complete arc before lifting off.
               const elevated=this.ground.heightAt(I.x,I.z)>.12||this.legs.some(l=>l.planted.y>.12)||hold.point.y>.12;
-              if(this.climbing?elevated:transferTiming(leg.from.y,leg.to.y,leg.stepTop).raised)this.cacheTransferReach(leg);else leg.supportArc=null;
+              if(this.climbing?elevated:transferTiming(leg.from.y,leg.to.y,leg.stepTop,even).raised)this.cacheTransferReach(leg);else leg.supportArc=null;
               leg.swingPitch = this.freeSwingPitch(leg);
               leg.swingArc = leg.swingPitch
                 ? Math.min(leg.front ? .007 : .009, leg.from.distanceTo(leg.to) * .14) : 0;
@@ -1472,10 +1743,18 @@ export class LizardRig {
           }
         }
       }
-      leg.lastPhase = ph;
+      leg.lastPhase = ph; leg.lastDuty = duty;
       // A fixed sole in stance; toes articulate only after lift-off.
       leg.heel = 0;
     }
+  }
+
+  /** The body may have shifted while the search ran: test its result once more,
+   * with the shoulder rise that the step was planned for. */
+  private landingFits(leg:Leg,hold:Foothold){
+    const S=this.shoulder(leg).addScaledVector(UP,leg.planRise?.lift??0),p=this.transferPoseFor(leg,hold.point,hold.normal,S);
+    if(p.distance>leg.reach*.94+(leg.planLead??0)||p.distance<leg.reach*.30)return false;
+    return !this.collision||this.limbObstruction(leg,S,p.W,p.plane,.0015)<=.0015;
   }
 
   private planStep(leg:Leg,create:()=>Generator<void,Foothold|null,unknown>){
@@ -1489,11 +1768,25 @@ export class LizardRig {
       const result=job.search.next();
       if(!result.done)continue;
       this.stepSearch=null;leg.nextPlanTime=this.time+.12;
-      const hold=result.value;if(!hold)return null;
-      const S=this.shoulder(leg),p=this.transferPoseFor(leg,hold.point,hold.normal,S);
-      if(p.distance>leg.reach*.94||p.distance<leg.reach*.30)return null;
-      if(this.collision&&this.limbObstruction(leg,S,p.W,p.plane,.0015)>.0015)return null;
-      return hold;
+      const hold=result.value;
+      if(!hold){
+        const reach=this.shoulder(leg).distanceTo(leg.planted.clone().addScaledVector(leg.normal,(.12+leg.wristAbove)*K))/leg.reach;
+        if(this.moving&&reach>.925){
+          // The long outer toes of a sprawled foot may be all that does not
+          // fit beside a rock. If a first search failed, turn them forward.
+          if(this.time<(leg.seekUntil??0)&&this.slope<.15&&this.ground.heightAt(this.inputs.x,this.inputs.z)<.12)leg.toesForwardUntil=this.time+6;
+          leg.seekUntil=this.time+2.5;this.hemmedUntil=this.time+4;}
+        if(this.moving&&reach>.925&&this.easeBack<=0&&this.eased<.028){
+          // Back off the way it came; turning or sidling, lean toward the paw.
+          const S=this.shoulder(leg),along=-Math.sign(I.speed);
+          if(Math.abs(I.speed)>.02)this.easeToward.set(this.bodyFwd.x*along,this.bodyFwd.z*along).normalize();
+          else this.easeToward.set(leg.planted.x-S.x,leg.planted.z-S.z).normalize();
+          if(!this.eased)this.easedAt.set(I.x,0,I.z);
+          this.easeBack=.012;this.eased+=.012;leg.nextPlanTime=this.time+.2;
+        }
+        return null;
+      }
+      return this.landingFits(leg,hold)?hold:null;
     }
     return null;
   }
@@ -1504,21 +1797,34 @@ export class LizardRig {
     this.blinkT -= dt;
     if (this.blinkT < 0) {
       this.blink = 1;
-      this.blinkT = 2.5 + Math.random() * 6;
+      // mostly both lids together, now and then a single eye
+      this.blinkSide = Math.random() < .22 ? (Math.random() < .5 ? -1 : 1) : 0;
+      this.blinkT = this.moving ? 2.5 + Math.random() * 6 : 5 + Math.random() * 13;
     }
-    this.blink = Math.max(0, this.blink - dt * 4.5);
+    this.blink = Math.max(0, this.blink - dt * 4.2);
     const b = this.blink > 0 ? Math.sin(this.blink * Math.PI) : 0;
-    const open = clamp(I.lid * (1 - b), 0, 1);
-    for (const e of this.model.eyes) e.open.value = open;
-    // eyes make their own small saccades
+    // Asleep, dragons alternate about every 40 s between still slow-wave sleep
+    // and a phase in which the eyes flicker beneath the closed lids.
+    this.asleep = I.lid < .05 ? this.asleep + dt : 0;
+    if (this.asleep % 80 > 42 && Math.random() < dt * 1.3) this.lidStir = .5 + .5 * Math.random();
+    this.lidStir = Math.max(0, this.lidStir - dt * 5);
+    for (const e of this.model.eyes) {
+      const shut = this.blinkSide === 0 || this.blinkSide === e.side ? b : 0;
+      e.open.value = clamp(I.lid * (1 - shut) + Math.sin(this.lidStir * Math.PI) * .05, 0, 1);
+    }
+    // Quick flicks between long fixations. With the head still, about half of
+    // them move one eye only.
     this.eyeHold -= dt;
     if (this.eyeHold < 0) {
-      this.eyeGoal.set((Math.random() - 0.5) * 0.25, 0, (Math.random() - 0.5) * 0.35);
-      this.eyeHold = 0.6 + Math.random() * 2;
+      const both = this.moving || Math.random() < .5, only = Math.random() < .5 ? 0 : 1;
+      for (const k of [0, 1]) if (both || k === only) this.eyeGoals[k].set((Math.random() - .5) * .30, (Math.random() - .5) * .42);
+      const stare = !this.moving && !I.tracking && Math.random() < .14;
+      this.eyeHold = this.moving ? .2 + Math.random() * .5 : stare ? 7 + Math.random() * 16 : .8 + Math.random() * 2.4;
     }
-    for (const eye of this.model.eyes) {
-      let pitch = this.eyeGoal.x;
-      let turn = this.eyeGoal.z * eye.side;
+    for (const [index, eye] of this.model.eyes.entries()) {
+      const goal = this.eyeGoals[index & 1];
+      let pitch = goal.x;
+      let turn = goal.y * eye.side;
       if (I.look && this.hasPose) {
         // In the eye socket's own frame the pupil faces +Y and +X is forward.
         // Blend into fixation only as a target comes into that eye's view.
@@ -1529,10 +1835,9 @@ export class LizardRig {
         pitch = THREE.MathUtils.lerp(pitch, clamp(Math.atan2(direction.z, outward), -.24, .24), visible);
         turn = THREE.MathUtils.lerp(turn, clamp(-Math.atan2(direction.x, outward), -.37, .37), visible);
       }
-      eye.look.x = damp(eye.look.x, pitch, 20, dt);
-      eye.look.z = damp(eye.look.z, turn, 20, dt);
+      eye.look.x = damp(eye.look.x, pitch, 34, dt);
+      eye.look.z = damp(eye.look.z, turn, 34, dt);
     }
-    this.gularT += dt;
   }
 
   // ---------------------------------------------------------------------------
@@ -1546,7 +1851,7 @@ export class LizardRig {
   }
 
   private spineScale(k:number,out=new THREE.Vector3()){
-    const I=this.inputs,breathe=Math.sin(this.time*Math.PI*2/2.6)*.5+.5,flank=1+.035*breathe*I.breath;
+    const I=this.inputs,breathe=this.breathing.air,flank=1+.035*breathe*I.breath;
     const flat=k>=2?I.flatten*(k===5?.5:1):0;
     const sy=(k===2||k===3?1+(flank-1)*.6:1)*(1-.14*flat);
     const sz=(k===2||k===3||k===4?flank:1)*(1+.17*flat);
@@ -1589,7 +1894,7 @@ export class LizardRig {
     model.bones[jawIdx].matrix.copy(jawM);
     this.boneWorld[jawIdx].copy(jawM);
     const nb = model.data.bones[neck].origin, gb = model.data.bones[gIdx].origin;
-    const gular = Math.sin(this.gularT * Math.PI * 2 / 1.7) * 0.5 + 0.5;
+    const gular = this.breathing.throat;
     const puff = 1 + I.display * 0.55 + gular * 0.05 * I.breath + I.swallow * 0.3;
     const gM = this.boneWorld[neck].clone().multiply(tmpM.makeTranslation(gb[0] - nb[0], gb[1] - nb[1], gb[2] - nb[2])).multiply(tmpM2.makeScale(1, puff, 1 + I.display * 0.35));
     model.bones[gIdx].matrix.copy(gM);
@@ -1613,7 +1918,7 @@ export class LizardRig {
 
   private footPosition(leg: Leg, phase = leg.swingT) {
     if (!leg.swing) return leg.planted.clone();
-    const foot=footTransfer(leg.from,leg.to,leg.stepTop,phase,leg.liftScale*K,leg.settling);
+    const foot=footTransfer(leg.from,leg.to,leg.stepTop,phase,leg.liftScale*K,leg.settling,undefined,leg.even);
     // A turning paw sweeps a wider arc than either endpoint. Keep the complete
     // toe fan inside the glass throughout the transfer, not only at touchdown.
     const yaw=leg.fromYaw+wrapAngle(leg.toYaw-leg.fromYaw)*smooth(phase),c=Math.cos(yaw),s=Math.sin(yaw);

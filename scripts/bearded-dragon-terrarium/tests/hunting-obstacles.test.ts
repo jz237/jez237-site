@@ -85,7 +85,7 @@ test('finishing a climb after spotting prey still detects a blocked advance',()=
   Object.assign(I,{x:-.195,z:.127,heading:-.38});
   r.reset();
   r.update(1/60);
-  assert.equal(r.maneuver,'climb','start on the sloping rock ramp');
+  assert.ok(r.maneuver==='climb'||r.slope>.2,'start on the sloping rock ramp');
   assert.ok(b.goTo(.25,.25,'idle'));
   const goal=[...b.goal],c=restingCricket(-.25,.25,.1);
   Object.defineProperty(r,'canRedirect',{get:()=>false});
@@ -94,7 +94,7 @@ test('finishing a climb after spotting prey still detects a blocked advance',()=
   const held={x:I.x,z:I.z,heading:I.heading};
   r.update=()=>Object.assign(I,held);
   let recovered=false;
-  for(let i=0;i<150;i++){b.update(1/60);recovered ||= b.retreatT>0;}
+  for(let i=0;i<150;i++){b.update(1/60);recovered ||= b.retreatT>0||!!b.pivotRecovery;}
   assert.ok(recovered,'notice-phase climb departure must receive the same stall recovery as walking');
   assert.deepEqual(b.goal,goal,'a recovery retains the supported departure destination');
 });

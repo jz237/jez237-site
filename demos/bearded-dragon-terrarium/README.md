@@ -35,6 +35,9 @@ The animal represents a central bearded dragon, *Pogona vitticeps*. The baked sc
 | [Bonnan et al., 2025](https://anatomypubs.onlinelibrary.wiley.com/doi/full/10.1002/ar.25588), XROMM and treadmill observations: mean speed 0.30 m/s; forelimb stance 63%, hindlimb stance 74% across 13 trials. | Separate fore/hind support timing, with more support during slower movement. The forearm may rotate while the palm stays oriented toward its support. Published joint angles use anatomical coordinate systems and are not copied directly into this rig. |
 | [Abdala et al., 2009](https://anatomypubs.onlinelibrary.wiley.com/doi/full/10.1002/ar.20909): flat-substrate stance/swing 0.49/0.14 s; broad-dowel 0.57/0.20 s, from two animals. | These imply approximately 1.6 and 1.3 cycles/s in those trials. Narrow surfaces require deliberate transfers and room for the stiff, splayed hand; the feet do not wrap like a chameleon's. |
 | [Barringham, 2021](https://pure.manchester.ac.uk/ws/portalfiles/portal/216118204/FULL_TEXT.PDF): five juveniles filmed at 500 fps on sand, gravel and slopes from −15° to +15°. Sand increased support duty; slope responses varied between individuals. | Terrain changes step length, speed and support requirements. Juvenile size-normalized regressions are not copied as adult speeds. These shallow-track trials do not validate climbing over large rock edges. |
+| [PMC5599235](https://pmc.ncbi.nlm.nih.gov/articles/PMC5599235/), table 1: a walking *Pogona* kept each foot down for 78% of the stride, with the forefoot following the hind foot of the same side by 48% of a stride. One animal. | Diagonal pairs step together, slightly out of time, and a slow walk keeps each foot down for over three quarters of the stride. |
+| [*Dipsosaurus* hindlimb kinematics](https://doi.org/10.1242/jeb.201.4.609): the pelvis turns through about 36° per stride, hardly changing with speed. | The trunk swings as a standing wave at every walking speed, hips against shoulders, while the head stays steady. A different iguanian species, used for scale only; the dragon's amplitude is set a little lower. |
+| [Head and eye movements of *Pogona*](https://pmc.ncbi.nlm.nih.gov/articles/PMC13754232/): quiet bouts with a median near a minute, active ones near 15 s, and about half of the eye movements made with a still head involving one eye. | Rests are long and uneven, the head flicks and then holds, and the eyes can look about separately. Quiet bouts here are about half as long as in the wild, so that a visitor sees something happen. |
 | [Zghikh et al., 2014](https://onlinelibrary.wiley.com/doi/full/10.1111/joa.12224): muscular tongue protrusion and substantially faster retraction. | A short, aimed pickup with faster retraction. Its excursion and timing are model-scale approximations, not a ballistic chameleon tongue. |
 | [Australian Museum](https://australian.museum/learn/animals/reptiles/central-bearded-dragon/) and [Taronga Zoo / NSW Education footage](https://nswdoe-prod65-04.adobecqms.net/teaching-and-learning/animals-in-schools/animals-in-schools-resources/videos-animal-care-and-management/bearded-dragon-videos). | Daytime basking, resting, shelter, shade and omnivorous feeding. Random head-bob/arm-wave performances are disabled for this solitary animal. |
 
@@ -49,6 +52,30 @@ The independent head solver checks an envelope of the actual head, neck and jaw 
 `DragonNeeds` tracks illustrative satiety, thirst and fatigue. Feeding and drinking change those drives; supported rest reduces fatigue. Temperature and environmental light retain their existing role. The simulation now runs in real seconds rather than applying a global 1.5× multiplier to physiology, behavior and gait together. Render interpolation remains separate from the 60 Hz contact solver and 120 Hz tail solver.
 
 The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet and limbs in addition to controller targets. Separate tests cover lift-off continuity, different fore/hind duty factors, physical capture, gaze singularities, needs, tail stability and varied display cadence. `node --import tsx tools/measure-gait.ts` reports actual distance, cadence and support ratios on level ground; those values are simulation measurements, not additional biological evidence.
+
+### A real lizard's walk, 22 December 2026
+
+The gait was rebuilt around how a sprawling lizard carries itself.
+
+- **Walking.** Diagonal feet swing together while the body keeps moving over the planted ones. Shoulders and hips swing against each other in a lateral wave, the head holds its aim, and the hips' swing travels down the tail. A walk starts with the forefoot that has the least reach left. Smooth slopes, including the sandstone ramp, use the same continuous walk; only edges and narrow perches are climbed one foot at a time.
+- **Finding the next step.** Short changes of line are taken on a slant or sidestepped instead of turning to face them. A straight leg at an edge makes the body rock a centimetre back, replace the foot and continue. A paw below a lip raises the chest with it. A paw with nowhere to land draws back along its own arc.
+- **Tail.** The base is carried while walking and the end drags; a run lifts the whole length. An alert or stalking dragon carries the tail in an upward curve. It resists sharp alternating bends, so against rock or glass it bows into one curve instead of crumpling. Its muscles slacken on contact and take the tail up again gradually.
+- **Breathing.** Breaths are short with a held pause between them. Their rate follows body temperature and rises after exertion, with an occasional throat pump. The rates come from [measurements on *Pogona*](https://www.slideshare.net/slideshow/49-bearded-dragon-thermo-respiration-hnd/55116683): 1.548·e^(0.06T) breaths per minute undisturbed and 6.594·e^(0.034T) after handling, the latter used here for exertion and alarm.
+- **Behaviour.** A cool dragon walks more slowly. Gaping opens slowly near 37 °C and closes when it leaves the lamp. Prey is rushed across open ground and approached carefully at the end, then chewed with about twenty quick bites. Drinking is about twenty uneven laps with pauses to swallow.
+
+The same journeys were run on the version published before this change and on this one, with the same starting poses and random seeds.
+
+| Journey (simulated seconds) | Before, mean | Now, mean / longest of 36 |
+| --- | --- | --- |
+| Perch to sand | about 33 | 14.5 / 17.0 |
+| Sand to perch | about 55 | 28.9 / 37.7 |
+| Share of a sand crossing spent standing still | 0.32 to 0.38 | 0.08 to 0.09 |
+| Largest head movement in one tick on these journeys | 12.2 mm | 5.1 mm |
+| Largest tail movement in one tick, slipping off a stone | 265 mm | 13 mm |
+
+The earlier means come from 14 of the 18 seeds. All **117 regression tests** pass, and all **180 journeys** of that comparison arrived. Three unscripted runs of ten simulated minutes each, 108,000 fixed physics steps in total, had **no flagged issues**: planted feet did not slide, 13 crickets were caught and the dragon walked 30.4 m. One of them can be replayed from its [report](references/validation/soak-2026-12-22.json); see also the [summary](references/validation/summary-2026-12-22.json). On the machine used for both, climbing to the perch cost 7.5 to 9.1 ms per tick (9.5 to 10.9 before), with the slowest single tick at 103 ms (233 ms before).
+
+These gait figures come from few animals and, in part, from related species, and climbing over rock edges has no published measurements to compare with. The result is a closer likeness, not a validated model of the living animal. `node --import tsx tools/measure-motion.ts` reports the trunk, tail, speed and per-tick cost figures.
 
 ### Walking off the basking shelf, 17 November 2026
 
@@ -107,7 +134,7 @@ node --import tsx tools/soak.ts --replay /absolute/path/soak-report.json --out /
 
 The run does not prescribe a tour: the brain chooses its activities and routes while seeded visitor events feed crickets, refill greens and change the lamps. Reports include the event sequence, source fingerprint, pose digest, measured contacts and the twelve seconds of bone poses preceding the first instance of each detected glitch. Checks cover planted-foot drift, sole gaps, limb lengths, body discontinuities, inverted forepaws, suspended transfers, stalled navigation and sampled skin penetration. Replay requires the matching simulation source. A `--cadence` JSON array can exercise uneven display intervals without changing the physics timestep.
 
-### Validation, 31 October 2026
+### Validation of the earlier controller, 31 October 2026
 
 All **106 regression tests** passed. Six repeated tours from three seeds completed all **30 destinations**, alongside a separate continuous five-destination skin audit. All five stationary obstacle hunts captured by contact. 6 of six varied open-ground moving-prey trials captured; escaped insects were left after bounded pursuits with real progress toward their observed locations.
 

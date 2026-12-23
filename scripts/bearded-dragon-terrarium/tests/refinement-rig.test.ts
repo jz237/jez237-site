@@ -67,6 +67,11 @@ for(const [name,fixture,gx,gz,walkingClearance] of [
     Object.assign(r,JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${fixture}-recovery-pose.json.gz`,import.meta.url))).toString(),
       (_key,v)=>v?.$type?new (THREE as any)[v.$type]().fromArray(v.v):v));
     const I=r.inputs;for(const leg of r.legs)leg.digitHand=null;
+    // These poses were saved when a bend turned the girdles about a fixed trunk.
+    // Now the girdles hold their line and the trunk swings between them: move the
+    // saved root by that swing, so hips and shoulders keep their recorded places.
+    for(const p of [I,r.accepted]){const sway=p===I?r.bend:p.bend;
+      p.x-=Math.sin(p.heading)*sway*r.girdleOffset*.016;p.z-=Math.cos(p.heading)*sway*r.girdleOffset*.016;}
     r.tailDynamics.reset(r.tailPts[0],r.bodyFwd.clone().negate());
     b.pose={clearance:walkingClearance??I.clearance-(Math.abs(I.speed)>.02?.2:0),chestLift:I.chestLift,headPitch:I.headPitch,lid:I.lid,breath:I.breath};
     b.boredom=1e6;assert.ok(b.goTo(gx,gz,'idle'));b.hurry=true;

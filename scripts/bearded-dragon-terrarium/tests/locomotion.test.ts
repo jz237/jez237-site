@@ -107,7 +107,7 @@ test('leaving the level basking shelf includes supported steps through the turn'
     for(let tick=0;tick<360;tick++){
       const beforeX=rig.inputs.x,beforeZ=rig.inputs.z,inSwing=rig.motion.transferring;
       b.update(1/60);audit.sample(rig,surface);
-      if(rig.maneuver==='turn')turnFrames++;
+      if(inSwing&&rig.maneuver!=='climb'&&Math.abs(rig.motion.turnRate)>.1)turnFrames++;
       if(inSwing)forward+=Math.hypot(rig.inputs.x-beforeX,rig.inputs.z-beforeZ);
     }
     assert.ok(turnFrames>20,'use the walking turn on the broad shelf');

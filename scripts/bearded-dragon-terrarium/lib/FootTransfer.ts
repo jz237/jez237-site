@@ -10,9 +10,10 @@ export const transferEase = (t:number) => {
  * Directional timings mirror each other so a blocked step retraces its exact arc.
  * The proportions are animation estimates; published level/dowel trials do not
  * measure an adult descending this habitat's large sandstone edges. */
-export function transferTiming(fromY:number,toY:number,top:number) {
+export function transferTiming(fromY:number,toY:number,top:number,even=false) {
   const rise=toY-fromY;
-  const raised=Math.abs(rise)>.008||top>Math.min(fromY,toY)+.008;
+  // An even slope between both soles needs only an ordinary swing along it.
+  const raised=!even&&(Math.abs(rise)>.008||top>Math.min(fromY,toY)+.008);
   return {raised, liftEnd:rise>.008?.32:rise<-.008?.20:.28,
     lowerStart:rise>.008?.80:rise<-.008?.68:.72,
     duration:rise<-.008?.38:raised?.34:0};
@@ -20,8 +21,8 @@ export function transferTiming(fromY:number,toY:number,top:number) {
 
 /** A committed transfer has its own clock; gait phase only requests lift-off. */
 export function footTransfer(from:THREE.Vector3,to:THREE.Vector3,top:number,
-  phase:number,lift:number,settling=false,out=new THREE.Vector3()) {
-  const timing=transferTiming(from.y,to.y,top),climbing=!settling&&timing.raised;
+  phase:number,lift:number,settling=false,out=new THREE.Vector3(),even=false) {
+  const timing=transferTiming(from.y,to.y,top,even),climbing=!settling&&timing.raised;
   const {liftEnd,lowerStart}=timing;
   // A descending paw retracts while it lifts. A strictly vertical lift can
   // overextend an already straight limb before it is allowed to move inward.

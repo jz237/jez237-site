@@ -31,6 +31,9 @@ const smoothstep01 = (t: number) => {t = clamp(t, 0, 1); return t * t * (3 - 2 *
 
 interface Pose {clearance: number; chestLift: number; headPitch: number; lid: number; breath: number}
 
+/** Scratch point further along a route; the steering aim keeps its own. */
+const AHEAD: [number, number] = [0, 0];
+
 export class LizardBrain {
   readonly needs=new DragonNeeds();
   readonly restTransition=new RestTransition();
@@ -78,6 +81,11 @@ export class LizardBrain {
   private standTries = 0;
   private misses = 0;
   private gapeT = 0;
+  private gape = 0;
+  /** Tongue strokes while drinking: progress through one, its length and depth, and a pause to swallow. */
+  private lap = {phase: 0, period: .56, reach: 1, left: 7, pause: 0};
+  private chew = {rate: 13, time: 3.2};
+  private chewNod = 0;
   private displayKind: 'bob' | 'wave' = 'bob';
   private boredom = 0;
   private goal: [number, number] | null = null;
@@ -207,10 +215,12 @@ export class LizardBrain {
     this.modeT = 0;
     this.status = status;
     // A bearded dragon is a sit-and-wait lizard: once settled it stays put for
-    // tens of seconds to minutes, watching, before it moves on.
-    if (m === 'idle') this.holdFor = Math.min(70, 8 + -Math.log(1 - rnd() * 0.98) * 16);
+    // tens of seconds to minutes, watching, before it moves on. (Quiet bouts in
+    // the wild have a median near one minute; these are about half as long.)
+    if (m === 'idle') this.holdFor = clamp(30 * Math.exp((rnd() + rnd() + rnd() - 1.5) * 1.15), 12, 110);
   }
   private holdFor = 20;
+  private tailUp = 0;
   private tmpTilt = new THREE.Vector3();
 
   /** At lights-out, finish a mouthful and move to the shaded shelter. */
@@ -236,7 +246,7 @@ export class LizardBrain {
 
   /** Plans a route; returns false if there is no way there. */
   // A normal walk between pauses; prey pursuit and startles still use bursts.
-  private goTo(x: number, z: number, then: Mode, cruise = 0.12) {
+  private goTo(x: number, z: number, then: Mode, cruise = 0.16) {
     const I = this.rig.inputs;
     const path = this.nav.path(I.x, I.z, x, z);
     if (!path || path.length < 2) return false;
@@ -253,8 +263,7 @@ export class LizardBrain {
       ? {x:I.x-Math.cos(I.heading)*.075,z:I.z+Math.sin(I.heading)*.075,heading:I.heading,time:0} : this.dishWithdrawal(x,z);
     // Leave the greens dish along the approach corridor before attempting a
     // half-turn between its rim, the steps and the front glass.
-    this.foodExit=I.x>-.5&&I.x<-.34&&I.z>.29&&Math.cos(I.heading)<-.25
-      && (x>-.35||this.surface.heightAt(x,z)>.15);
+    this.foodExit=this.noseInDishCorner() && (x>-.35||this.surface.heightAt(x,z)>.15);
     if(this.foodExit)this.path=this.nav.path(I.x,I.z,.18,.365)??path;
     this.replans = 0;
     this.replanOrigin.set(I.x,I.z);
@@ -265,13 +274,29 @@ export class LizardBrain {
     this.travelNoProgress=0;this.travelProgressAt.set(I.x,I.z,I.heading);
     this.after = then;
     this.hurry = false;
-    this.cruise = cruise * (0.85 + rnd() * 0.3);
+    // Muscles work faster when warm: a cool dragon walks at little over half pace.
+    const warmth = 0.55 + 0.45 * smoothstep01((this.bodyTemp - 0.05) / 0.45);
+    this.cruise = cruise * (0.85 + rnd() * 0.3) * (then === 'shelter' ? 1 : warmth);
+    // Now and then a wary animal carries its tail in an upward curve all the way.
+    this.tailUp = rnd() < 0.28 + this.stress * 0.5 ? 0.7 + rnd() * 0.3 : 0;
     this.burstLeft = 0.12 + rnd() * 0.3;
     this.pauseT = 0;
     this.leadT = 0.2;
     this.setMode('travel', then === 'drink' ? 'Heading to the water' : then === 'bask' ? 'Returning to the basking ledge' : then === 'sleep' ? 'Looking for a place to sleep' : then === 'soak' ? 'Wading into the shallows' : then === 'shelter' ? 'Heading for the cave' : then === 'graze' ? 'Off to the greens dish' : then === 'sip' ? 'Off to lick the wet leaves' : 'Exploring');
     this.posePreset('walk');
     return true;
+  }
+
+  /** On a slope, whether it is climbing foot by foot or walking an even ramp. */
+  private get onSlope(){
+    const I=this.rig.inputs;
+    return this.rig.maneuver==='climb'||this.rig.traversing&&this.surface.normalAt(I.x,I.z).y<.97;
+  }
+  /** Between the dish, the end glass and the steps, facing in: too tight to
+   * swing round, so it has to back out the way it came. */
+  private noseInDishCorner(){
+    const I=this.rig.inputs;
+    return I.x<-.34&&I.z>(I.x>-.5?.29:.235)&&Math.cos(I.heading)<-.25&&this.surface.heightAt(I.x,I.z)<.12;
   }
 
   /** A chase can approach the tray from a side other than the grazing route. */
@@ -519,7 +544,7 @@ export class LizardBrain {
 
   startHunt(c: Cricket) {
     if (this.prey?.caught && !this.prey.eaten) return; // one mouthful at a time
-    const finishClimb=this.mode==='travel'&&this.rig.maneuver==='climb'&&!this.rig.canRedirect&&this.pathI<this.path.length;
+    const finishClimb=this.mode==='travel'&&this.rig.traversing&&!this.rig.canRedirect&&this.pathI<this.path.length;
     this.huntDeparture=finishClimb;
     this.prey = c;
     this.observation.reset();this.observation.update(.1,c.pos,true);this.sightT=0;this.preyVisible=true;
@@ -541,7 +566,7 @@ export class LizardBrain {
       ? (Math.sin(I.heading)>0?-1:1):0;
     this.bowlExit=I.x>.43&&I.x<.52&&I.z>.30&&c.pos.x<.40
       ? {x:I.x-Math.cos(I.heading)*.075,z:I.z+Math.sin(I.heading)*.075,heading:I.heading,time:0}:this.dishWithdrawal(c.pos.x,c.pos.z);
-    this.foodExit=I.x>-.5&&I.x<-.34&&I.z>.29&&Math.cos(I.heading)<-.25
+    this.foodExit=this.noseInDishCorner()
       && (c.pos.x>-.35||this.surface.heightAt(c.pos.x,c.pos.z)>.15);
     if(this.foodExit){this.path=this.nav.path(I.x,I.z,.18,.365)??[];this.pathI=1;this.goal=null;}
     this.stallRef.set(I.x,I.z);this.stallHeading=I.heading;
@@ -620,6 +645,12 @@ export class LizardBrain {
     I.swallow = damp(I.swallow, 0, 3, dt);
     I.bob = damp(I.bob, 0, 20, dt);
     I.wave = damp(I.wave, 0, 3, dt);
+    this.chewNod = 0;
+    if (this.mode !== 'bask') {
+      // Leaving the lamp ends a gape; the mouth closes as slowly as it opened.
+      this.gape = damp(this.gape, 0, 2.2, dt); this.gapeT = Math.min(this.gapeT, 0);
+      if (this.mode === 'travel' || this.mode === 'idle') I.jaw = Math.max(I.jaw, this.gape);
+    }
     I.display = damp(I.display, 0, 1.5, dt);
     // No evidence for a continuous cat-like predatory tail flick in Pogona.
     const twitch = 0;
@@ -693,8 +724,12 @@ export class LizardBrain {
         this.status = this.bodyTemp < 0.42 ? 'Warming up under the lamp' : this.bodyTemp > 0.78 ? 'Hot: gaping to cool off' : 'Basking under the lamp';
         // Gaping (mouth held open) is how agamids shed excess heat.
         this.gapeT -= dt;
-        if (this.gapeT < -14 - rnd() * 20 && this.bodyTemp > 0.7) this.gapeT = 4 + rnd() * 6;
-        if (this.gapeT > 0) I.jaw = damp(I.jaw, 0.38, 4, dt);
+        // Half of them gape by 36.9 C, wider as the body warms; it opens slowly.
+        const hot = smoothstep01((this.bodyTemp - 0.64) / 0.16);
+        if (hot <= 0) this.gapeT = Math.min(this.gapeT, 0);
+        if (this.gapeT < -12 && rnd() < dt * 0.35 * hot) this.gapeT = 8 + rnd() * 18;
+        if (this.gapeT > 0) this.gape = damp(this.gape, 0.16 + 0.34 * hot, 0.9, dt); else this.gape = damp(this.gape, 0, 2.2, dt);
+        I.jaw = Math.max(I.jaw, this.gape);
         this.poseGoal.lid = this.gapeT > 0 ? 0.7 : 0.85;
         this.idleLook(dt, 0.35);
         // a cold dragon stays put until it has warmed; a hot one soon moves off to cool
@@ -740,21 +775,32 @@ export class LizardBrain {
         this.status = 'Drinking';
         this.rig.inputs.look = null;
         // lower the head until the mouth meets the water
-        this.drinkPitch = clamp(this.drinkPitch - (this.rig.mouth.y - (WATER_LEVEL + 0.002)) * 22 * dt, -1.1, 0.2);
+        const lap = this.lap;
+        if (lap.pause <= 0) this.drinkPitch = clamp(this.drinkPitch - (this.rig.mouth.y - (WATER_LEVEL + 0.002)) * 22 * dt, -1.1, 0.2);
         this.poseGoal.headPitch = this.drinkPitch;
-        const lapT = this.modeT - 0.8;
-        if (lapT > 0) {
-          const ph = (lapT * 1.8) % 1;
-          I.tongue = ph < 0.35 ? Math.sin((ph / 0.35) * Math.PI) : 0;
-          I.jaw = Math.max(I.jaw, I.tongue * 0.18);
-          const lap = Math.floor(lapT * 1.8);
-          if (lap > this.lapCount && ph > 0.15) {
-            this.lapCount = lap;
-            this.needs.drink(.08);
-            this.onLap?.(this.rig.mouth.clone());
+        if (this.modeT > 0.8) {
+          if (lap.pause > 0) {
+            // tongue in, the throat works the water down
+            lap.pause -= dt;
+            I.swallow = Math.max(I.swallow, 0.22);
+          } else {
+            const before = lap.phase;
+            lap.phase += dt / lap.period;
+            I.tongue = lap.phase < 0.35 ? Math.sin((lap.phase / 0.35) * Math.PI) * lap.reach : 0;
+            I.jaw = Math.max(I.jaw, I.tongue * 0.18);
+            if (before <= 0.15 && lap.phase > 0.15) {
+              this.needs.drink(.03);
+              this.onLap?.(this.rig.mouth.clone());
+            }
+            if (lap.phase >= 1) {
+              // No two strokes are alike, and after several it stops to swallow.
+              lap.phase = 0; lap.period = 0.5 * (0.8 + 0.4 * rnd()); lap.reach = 0.75 + 0.25 * rnd();
+              if (--lap.left <= 0) {lap.left = 5 + Math.floor(rnd() * 5); lap.pause = 0.6 + rnd() * 0.8;}
+            }
           }
         }
-        if (this.modeT > 6 + rnd() * 50 * dt) {this.lapCount = 0; this.drinkPitch = -0.55; this.setMode('idle', 'Watching');}
+        // A visit is about twenty laps with the head held still.
+        if (this.modeT > 13 + rnd() * 90 * dt) {this.drinkPitch = -0.55; this.setMode('idle', 'Watching');}
         break;
       }
       case 'soak': {
@@ -830,7 +876,7 @@ export class LizardBrain {
         if (this.grazePhase === 'reach') {
           I.lunge = Math.max(I.lunge, Math.min(1, this.grazeT / 0.4) * 0.35);
           I.jaw = Math.max(I.jaw, Math.min(1, this.grazeT / 0.4) * 0.38);
-          if (this.grazeT > 0.45) {this.grazePhase = 'bite'; this.grazeT = 0;}
+          if (this.grazeT > 0.45) {this.grazePhase = 'bite'; this.grazeT = 0; this.chew = {rate: 11 + rnd() * 4, time: 2.6 + rnd() * 1.2};}
         } else if (this.grazePhase === 'bite') {
           I.jaw = 0.04;
           if (this.grazeT > 0.08 && d.take(this.rig.mouth)) {
@@ -841,9 +887,10 @@ export class LizardBrain {
         } else {
           this.poseGoal.headPitch = 0.05;
           I.look = null;
-          I.jaw = 0.06 + 0.14 * Math.max(0, Math.sin(this.grazeT * 17));
-          if (this.grazeT > 1.1 && this.grazeT < 1.5) I.tongue = Math.max(I.tongue, Math.sin((this.grazeT - 1.1) / 0.4 * Math.PI) * 0.5);
-          if (this.grazeT > 1.7) {this.grazePhase = 'reach'; this.grazeT = 0;}
+          I.jaw = 0.06 + 0.14 * Math.max(0, Math.sin(this.grazeT * this.chew.rate));
+          const lick = this.grazeT - (this.chew.time - 0.6);
+          if (lick > 0 && lick < 0.4) I.tongue = Math.max(I.tongue, Math.sin(lick / 0.4 * Math.PI) * 0.5);
+          if (this.grazeT > this.chew.time) {this.grazePhase = 'reach'; this.grazeT = 0;}
         }
         break;
       }
@@ -959,9 +1006,15 @@ export class LizardBrain {
     p.breath = damp(p.breath, g.breath, transition.breathRate, dt);
     I.clearance = p.clearance + (Math.abs(this.speed) > 0.02 ? 0.2 : 0);
     I.chestLift = p.chestLift;
-    I.headPitch = p.headPitch;
+    I.headPitch = p.headPitch + this.chewNod;
     I.lid = p.lid;
     I.breath = p.breath;
+    // 0..1 body temperature spans 20 to 44 degrees; it gapes near 37 and seeks shade above.
+    I.temperature = 20 + this.bodyTemp * 24;
+    I.alarm = this.stress;
+    I.tailRaise = this.mode === 'travel' ? this.tailUp : this.mode === 'startle' ? 1
+      // A dragon that has spotted prey stalks it with the tail curved up.
+      : this.mode === 'hunt' && (this.huntPhase === 'notice' || this.huntPhase === 'approach' || this.huntPhase === 'fix') ? .7 : 0;
     I.tracking=this.mode==='hunt';
     const previousMouth=this.rig.mouth.clone(),previousTongue=this.rig.model.tongueTip.clone();
     this.rig.update(dt);
@@ -1097,6 +1150,7 @@ export class LizardBrain {
     if (this.after === 'graze') {this.grazePhase = 'face'; this.grazeBites = 0; this.grazeT = 0; this.lastGraze = this.t;}
     if (this.after === 'bask') this.posePreset('bask');
     if (this.after === 'sip') {this.sipPitch = 0; this.lapCount = 0;}
+    if (this.after === 'drink') {this.drinkPitch = -0.55; this.lap = {phase: 0, period: .56, reach: 1, left: 6 + Math.floor(rnd() * 4), pause: 0};}
   }
 
   /** The route ahead: a point `ahead` metres further along the path from the lizard. */
@@ -1170,7 +1224,7 @@ export class LizardBrain {
     // Keep sight and recovery aligned with the passage while crossing it.
     const inDoorway = (this.caveExit !== 0 || this.caveBacking) && I.z < .23
       && Math.abs(I.x-.485) < .08 && this.surface.heightAt(I.x,I.z) < .12;
-    const onRiser = this.rig.maneuver === 'climb' && !inDoorway;
+    const onRiser = this.onSlope && !inDoorway;
     if (inDoorway) { I.look = null; this.poseGoal.headPitch = .1; }
     if(this.pivotRecovery){
       const p=this.pivotRecovery;p.time-=dt;
@@ -1205,7 +1259,7 @@ export class LizardBrain {
       // A foot settling on a riser does not make the supported climb route
       // impassable. Marking it blocked diverted pursuit around the step's tall
       // side, repeatedly abandoning a usable path during contact recovery.
-      if(this.mode==='hunt'&&this.rig.maneuver!=='climb'&&!this.caveExit&&!this.bowlExit){this.nav.avoidApproach(I.x,I.z,I.heading);this.replan();}
+      if(this.mode==='hunt'&&!this.onSlope&&!this.caveExit&&!this.bowlExit){this.nav.avoidApproach(I.x,I.z,I.heading);this.replan();}
       this.retreatSign=-Math.sign(this.speed||1);this.retreatLeft=.025;this.retreatT=2;this.retreatReversed=false;this.retreatSide=0;
       if(onRiser&&!this.rig.motion.transferring){
         // A diagonal stance across two stair heights may block both forward
@@ -1314,7 +1368,9 @@ export class LizardBrain {
         if(exit.side)this.lateralRequest=Math.abs(err)<.3?.025*exit.side:0;
         return {speed:!exit.side&&Math.abs(err)<.3 ? -.05 : 0,turn:clamp(err*3,-.6,.6)};
       }
-      if(exit.unload&&I.x>-.5&&I.x<-.34&&I.z>.29&&Math.cos(I.heading)<-.25)this.foodExit=true;
+      const target:[number,number]|null=this.mode==='hunt'&&this.prey?[this.prey.pos.x,this.prey.pos.z]:this.goal;
+      if((exit.unload||exit.side)&&this.noseInDishCorner()
+        &&(!target||target[0]>-.35||this.surface.heightAt(target[0],target[1])>.15))this.foodExit=true;
       this.bowlExit=null;this.posePreset('walk');this.replan();
     }
     // The hide is wide enough to rest in, but not to turn the full animal
@@ -1423,7 +1479,34 @@ export class LizardBrain {
     const backing=this.foodExit||this.climbBacking;
     if(this.climbBacking){I.look=null;this.poseGoal.headPitch=.1;}
     const want = Math.atan2(-(aim[1] - I.z), aim[0] - I.x)+(backing?Math.PI:0);
-    const err = this.clearTurnError(want);
+    let err = this.clearTurnError(want);
+    // A route often opens with a short sidestep onto a clearer line. Rather than
+    // wheeling round for it, set off on a slant toward a point further along.
+    const level = !backing && this.surface.heightAt(I.x, I.z) < .12;
+    if (level && Math.abs(err) > .5) for (const ahead of [.26, .20, .15, .10]) {
+      if (ahead > remaining) continue;
+      const far = this.pathPoint(ahead, AHEAD);
+      if (!this.nav.lineClear(I.x, I.z, far[0], far[1], Infinity)) continue;
+      const slant = this.clearTurnError(Math.atan2(-(far[1] - I.z), far[0] - I.x));
+      if (Math.abs(slant) < Math.abs(err) - .15) {err = slant; break;}
+    }
+    // Between stone and glass the line may shift by less than a body's width while
+    // still running the way the animal already faces. It steps across, sidling
+    // and slanting, instead of turning its nose to the pane for so short a way.
+    if (level && remaining > .10) {
+      const far = this.pathPoint(Math.min(.20, remaining), AHEAD), along = Math.atan2(-(far[1] - I.z), far[0] - I.x);
+      const off = wrap(want - along);
+      if (Math.abs(off) > .6 && Math.abs(wrap(along - I.heading)) < 1.9) {
+        const near = this.pathPoint(Math.min(.045, remaining), AHEAD);
+        const across = (near[0] - I.x) * Math.sin(along) + (near[1] - I.z) * Math.cos(along);
+        const slant = wrap(along + clamp(off, -.4, .4) - I.heading);
+        const c = Math.cos(I.heading), s = Math.sin(I.heading);
+        const open = this.nav.lineClear(I.x, I.z, I.x + c * .03, I.z - s * .03, Infinity);
+        if (Math.abs(across) > (open ? .006 : .001) && Math.abs(wrap(along - I.heading)) < 1.1) this.lateralRequest = .045 * Math.sign(across);
+        this.leadT = Math.max(0, this.leadT - dt);
+        return {speed: open && this.leadT <= 0 ? this.cruise * .4 * Math.max(0, Math.cos(slant)) : 0, turn: clamp(slant * 3, -.7, .7)};
+      }
+    }
     if (this.leadT > 0) {
       this.leadT -= dt;
       return {speed: 0, turn: Math.abs(err) > 1.2 ? Math.sign(err) * 1.1 : 0};
@@ -1542,7 +1625,7 @@ export class LizardBrain {
         // end-of-route creep bypassed travel(), so a blocked ledge approach
         // could keep pushing forever without withdrawing or choosing a new side.
         if(this.retreatT>0||this.stallT>1.5||this.rig.needsRecovery){
-          if(this.retreatT<=0&&this.rig.maneuver!=='climb'){this.standTries++;this.huntPrey=null;this.huntReplanT=0;}
+          if(this.retreatT<=0&&!this.onSlope){this.standTries++;this.huntPrey=null;this.huntReplanT=0;}
           return this.travel(dt);
         }
         // Keep closing during a hop, aiming at the reachable landing area.
@@ -1570,11 +1653,12 @@ export class LizardBrain {
         // reach than fleeing prey. Keep making progress; the separate 4 s
         // stall and 45 s moving-prey limits still end futile pursuits early.
         if (this.huntElapsed > 90) {this.ignorePrey.set(c, this.t + 10); this.prey = null; this.boredom = 6; this.setMode('idle', 'Lost interest'); return {speed: 0, turn: 0};}
-        this.cruise=flat>.20?.24:flat>.09?.18:.10;
+        // Rush across open ground, then close the last stretch at a careful walk.
+        this.cruise=flat>.30?.30:flat>.20?.24:flat>.09?.17:.10;
         this.huntReplanT=Math.max(0,this.huntReplanT-dt);
         // Plan a route to a stand-off spot near the prey; replan if it moves.
         const moved = !this.huntPrey || Math.hypot(this.huntPrey[0] - target.x, this.huntPrey[1] - target.z) > 0.03;
-        const committedClimb=this.pathI<this.path.length&&this.rig.maneuver==='climb'&&!this.rig.canRedirect;
+        const committedClimb=this.pathI<this.path.length&&this.rig.traversing&&!this.rig.canRedirect;
         if ((moved || !this.path.length) && this.huntReplanT<=0&&!committedClimb) {
           this.huntReplanT=.20;
           const stand = this.standPoint(c,target);
@@ -1627,7 +1711,7 @@ export class LizardBrain {
         // Across a riser the neck follows the next supported step. Holding
         // the head sideways toward prey behind the rock can pin the jaw on
         // the edge and prevent the shoulders from completing the climb.
-        if(this.rig.maneuver!=='climb'||mouthD<.05){
+        if(!this.onSlope||mouthD<.05){
           this.lookPoint.copy(seen);this.lookPoint.y+=.006;
           I.look = this.lookPoint;
         }
@@ -1705,11 +1789,10 @@ export class LizardBrain {
         return {speed: k < 0.1 ? 0.32*this.strikeScale : 0, turn: 0};
       }
       case 'grip': {
-        // clamp down and thrash the head to subdue it
+        // clamp down; a cricket is too small to need thrashing
         this.status = 'Caught it!';
         I.look = null;
         I.jaw = 0.12;
-        I.shake = this.phaseT < 0.55 ? 1 : 0;
         c.struggle = 1;
         if (this.phaseT > 0.4 && this.phaseT - dt <= 0.4) this.onCrunch?.(this.rig.mouth, 0.7);
         if (this.phaseT > 0.75) {this.huntPhase = 'chew'; this.phaseT = 0; this.bites = 0; this.biteT = 0;}
@@ -1719,22 +1802,21 @@ export class LizardBrain {
         // bite after bite: open, snap shut with a crunch, work it further in
         this.status = 'Eating';
         I.look = null;
-        this.poseGoal.headPitch = 0.18;
         this.biteT += dt;
-        const dur = 0.42 + 0.08 * Math.sin(this.bites * 1.7);
+        // Quick, even chews, three or four a second, with a slight nod to each.
+        const dur = 0.29 + 0.05 * Math.sin(this.bites * 1.7);
+        this.poseGoal.headPitch = 0.12;
+        this.chewNod = 0.05 * Math.sin(this.biteT / dur * Math.PI * 2);
         const k = this.biteT / dur;
         I.jaw = k < 0.45 ? 0.12 + 0.3 * Math.sin((k / 0.45) * Math.PI * 0.5) : 0.42 * Math.max(0, 1 - (k - 0.45) / 0.12) + 0.08;
-        I.lunge = Math.max(I.lunge, k > 0.4 && k < 0.6 ? 0.18 : 0);
-        c.struggle = Math.max(0.05, 1 - this.bites * 0.22);
+        c.struggle = Math.max(0.05, 1 - this.bites * 0.12);
         if (k >= 1) {
           this.biteT = 0;
           this.bites++;
-          c.consumed = Math.min(0.85, c.consumed + 0.16);
-          this.onCrunch?.(this.rig.mouth, 1 - this.bites * 0.1);
-          // now and then a re-grip with a quick shake
-          if (this.bites === 2) I.shake = 0.6;
+          c.consumed = Math.min(0.85, c.consumed + 0.045);
+          if (this.bites % 3 === 1) this.onCrunch?.(this.rig.mouth, Math.max(0.35, 1 - this.bites * 0.05));
         }
-        if (this.bites >= 5) {this.huntPhase = 'swallow'; this.phaseT = 0;}
+        if (this.bites >= 20) {this.huntPhase = 'swallow'; this.phaseT = 0;}
         return {speed: 0, turn: 0};
       }
       case 'swallow': {
