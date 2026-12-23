@@ -17,16 +17,28 @@ vec4 interpolateCell(sampler2D tex,ivec2 cell,vec2 f,bool sky,inout bool refine)
   }
   return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);
 }
-void sampleRays(Constants j,out RayMap dst,out float stepSize){
+// A ray through the centre can miss the entire fifth image while a
+// corner of the same pixel crosses it. Test the radial minimum over
+// the detector footprint before consulting the coarser direction map.
+bool nearRing(Constants j){
+  if(uMode!=0 || uDetail==0 || !uDisk)return false;
+  float disc=9.*j.K*j.K+8.*j.C*j.B;
+  float v=2.*j.B/max(1.e-18,3.*j.K+sqrt(max(0.,disc)));
+  float f=sq(j.E)+sq(v)*(-j.B+v*(2.*j.K+v*j.C));
+  float width=fwidth(f);
+  return j.E>0. && v>0. && v*uHole.y<1. && disc>0. && (1.-uEye.x*v)*j.dv<=0.
+      && abs(f)<.84*width+.00015*sq(j.E);
+}
+void sampleRays(Constants j,bool ring,out RayMap dst,out float stepSize){
   stepSize=0.;
-  dst=RayMap(vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),0.);
+  dst=RayMap(vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),0.,vec2(0.));
   if(uSize==uTraceSize){
     ivec2 p=ivec2(gl_FragCoord.xy);
     vec4 sky=texelFetch(uSkyMap,p,0);
     float delay=sky.w;
     sky.w=dot(sky.xyz,sky.xyz)>.5 && j.E>0.?1./j.E:0.;
-    dst=RayMap(sky,texelFetch(uHit1,p,0),texelFetch(uHit2,p,0),texelFetch(uHit3,p,0),vec4(0.),vec4(0.),delay);
-    if(uDetail>0 && dst.third.xy!=vec2(0.))stepSize=ringInterval;
+    dst=RayMap(sky,texelFetch(uHit1,p,0),texelFetch(uHit2,p,0),texelFetch(uHit3,p,0),vec4(0.),vec4(0.),delay,vec2(0.));
+    if(ring || (uDetail>0 && dst.third.xy!=vec2(0.)))stepSize=ringInterval;
     return;
   }
   bool escape=escapeCone(j);
@@ -44,9 +56,23 @@ void sampleRays(Constants j,out RayMap dst,out float stepSize){
   // The four guaranteed MRT slots hold the sky and the first three
   // crossings. More distant orders are sparse. Recover these in place
   // with a smaller step, keeping the full path lengths on the ray.
-  dst=RayMap(sky,a,b,c,vec4(0.),vec4(0.),delay);
-  if(uDetail>0 && c.xy!=vec2(0.))stepSize=ringInterval;
+  dst=RayMap(sky,a,b,c,vec4(0.),vec4(0.),delay,vec2(0.));
+  if(ring || (uDetail>0 && c.xy!=vec2(0.)))stepSize=ringInterval;
   else if(refine)stepSize=uDetail>0?.72:1.;
+}
+const vec2 taps[8]=vec2[8](vec2(.32,.112),vec2(-.112,.32),vec2(-.32,-.112),vec2(.112,-.32),
+      vec2(.43,-.277),vec2(.277,.43),vec2(-.43,.277),vec2(-.277,-.43));
+int sampleCount(bool ring,RayMap map,vec3 widths,vec3 dx,vec3 dy){
+  // Subdivide only regions of strong angular compression and fine
+  // disk images. Keep the two footprint axes for the source filters.
+  float span=max(length(dx),length(dy));
+  float steep=max(widths.x,max(widths.y,widths.z));
+  int samples=1;
+  if(uDetail>0 && uMode==0){
+    if(span>.043 || steep>.15)samples=5;
+    if(ring || span>.192 || steep>.55 || map.fourth.xy!=vec2(0.))samples=9;
+  }
+  return samples;
 }
 uniform vec4 uLamps[12];
 uniform float uLampPower[12],uLampEmission[12];
@@ -54,6 +80,14 @@ uniform int uLampCount,uLayers;
 layout(location=0) out vec4 color;
 float fp(vec4 h){
   return min(1.,1.85*max(length(dFdx(h.xy)),length(dFdy(h.xy)))/max(.001,length(h.xy)));
+}
+// The narrow diameter of the projected foreground pixel. The area
+// divided by the long diameter keeps vertical wisps visible on a
+// grazing ray without aliasing them in an unresolved image.
+float transverse(vec4 h){
+  vec2 dx=dFdx(h.xy),dy=dFdy(h.xy);
+  float span=length(h.xy)*max(length(dx),length(dy));
+  return min(1.,1.85*abs(dx.x*dy.y-dx.y*dy.x)/max(1.e-15,span));
 }
 vec3 lamps(vec3 d,vec3 delay,vec3 transmission,vec2 farTime,vec2 farThrough){
   if(uLampCount==0)return vec3(0.);
@@ -94,26 +128,18 @@ void main(){
   Constants j=invariants(d);
   RayMap map;
   float retrace;
-  sampleRays(j,map,retrace);
-  if(retrace>0.)traceKerr(d,retrace,map);
+  bool ring=nearRing(j);
+  sampleRays(j,ring,map,retrace);
+  if(retrace>0.)traceKerr(d,retrace,vec2(0.),map);
   vec3 dx=dFdx(map.sky.xyz),dy=dFdy(map.sky.xyz);
   vec3 widths=vec3(fp(map.front),fp(map.back),fp(map.third));
+  float shortAxis=transverse(map.front);
   vec2 rearWidth=vec2(fp(map.fourth),fp(map.fifth));
-  // Subdivide only regions of strong angular compression and fine
-  // disk images. Keep the two footprint axes for the source filters.
-  float span=max(length(dx),length(dy));
-  float steep=max(widths.x,max(widths.y,widths.z));
-  int samples=1;
-  if(uDetail>0 && uMode==0){
-    if(span>.043 || steep>.15)samples=5;
-    if(span>.192 || steep>.55 || map.fourth.xy!=vec2(0.))samples=9;
-  }
+  int samples=sampleCount(ring,map,widths,dx,dy);
   float cone=inversesqrt(float(samples));
   vec3 radiance=vec3(0.);
   vec3 delay=vec3(-1.e10), transparency=vec3(1.);
   vec2 farTime=vec2(-1.e10), farThrough=vec2(1.);
-  const vec2 taps[8]=vec2[8](vec2(.32,.112),vec2(-.112,.32),vec2(-.32,-.112),vec2(.112,-.32),
-      vec2(.43,-.277),vec2(.277,.43),vec2(-.43,.277),vec2(-.277,-.43));
   // The first column is already filtered over its own pixel. Keep
   // it stable when a much more distant image needs extra samples.
   // Only share a footprint on the same continuous piece of gas.
@@ -123,9 +149,10 @@ void main(){
   for(int tap=0;tap<samples;tap++){
     if(tap>0) {
       vec3 ray=viewRay(uv+taps[tap-1]/uSize);
-      traceKerr(ray,samples==9?ringInterval:.72,map);
+      traceKerr(ray,samples==9?ringInterval:.72,taps[tap-1],map);
       j=invariants(ray);
     }
+    refineTerminal(map,tap==0?vec2(0.):taps[tap-1]);
     vec4 sky=map.sky;
     vec3 bg=vec3(0.);
     if(sky.w>0.)bg=skyLight(normalize(sky.xyz),sky.w,cone*dx,cone*dy,uHole.w+map.skyTime);
@@ -138,13 +165,14 @@ void main(){
       // power of the detector on a smooth foreground sheet.
       footprint*=mix(1.,max(.46,cone),smoothstep(.04,.15,footprint));
       if(e.xy==vec2(0.)||transmission<.000002)break;
+      float angular=layer==0?shortAxis:footprint;
       #ifdef TIDAL
       vec4 gas=tdLight(e,j,footprint);
-      if(uBaseDisk)gas+=(1.-gas.a)*diskRadiance(e,j,footprint);
+      if(uBaseDisk)gas+=(1.-gas.a)*diskRadiance(e,j,footprint,angular);
       #else
       float share=layer==0 && tap>0 && dot(e.xy-centre,e.xy-centre)<.0025*dot(centre,centre)?reuse:0.;
       vec4 gas=primary;
-      if(share<1.)gas=mix(diskRadiance(e,j,footprint),primary,share);
+      if(share<1.)gas=mix(diskRadiance(e,j,footprint,angular),primary,share);
       if(layer==0 && tap==0)primary=gas;
       #endif
       if(tap==0){

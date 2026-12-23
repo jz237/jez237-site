@@ -49,6 +49,8 @@ Object.assign(shots,{companion:{r:1.6,view:'lamp'},macro:{r:1.6,view:[-85.03,-5.
   gathered:{mode:'film',t:419},reopen:{mode:'film',t:421},lastFix:{mode:'film',t:430},
   clocks:{mode:'dual',t:40},redshift:{mode:'dual',t:76},
   thrust:{mode:'escape',burn:9},changed:{mode:'alignment',t:420,offsets:[5]},
+  underside:{mode:'film',t:610.5838351137936,view:[-126.4508406445384,-48.45782651757175,66,0]},
+  fifth:{r:8,view:[-10.759842079032298,10.437476799841626,.12,0]},
   ember:{mode:'film',t:688},...choices})
 // Optional second set for direct comparisons to a prior blind draw.
 // The primary five above always come from this build's recorded seed.

@@ -4,6 +4,13 @@
 
 Fall beside a brass lantern into a rotating black hole. Seven more lanterns cross the horizon at different times. At your own crossing, the light they sent at those seven moments reaches you all at once. Turn around to see the pulsar behind you.
 
+## Inspect the underside and the fifth image
+
+Open **Chapters** with **C** or use these links. Both views start paused. On a first visit the star chart appears while the graphics driver prepares the lens. Allow about half a minute on first load. Startup time varies with the browser and hardware.
+
+* [Disk underside](https://jez237.com/demos/event-horizon/?mode=film&t=610.5838351137936&view=-126.4508406445384,-48.45782651757175,66,0) looks up at the receding gas at 10:10.58. Follow the warm, folded band from the lower left toward the brighter right edge. Toggle **L** to compare the film and True Light with the same light paths.
+* [Fifth image](https://jez237.com/demos/event-horizon/?mode=lab&r=8&spin=0.8&view=-10.759842079032298,10.437476799841626,0.12,0) opens a 0.12° field at r = 8. Look at the very thin bright line next to the black region, just beyond a dark gap. The light crosses the equator four times in the sparse inner flow before meeting the brighter disk. At this magnification even a tiny camera movement can carry the image away.
+
 ## Try the experiments
 
 Open **Experiments** on the title screen or press **X**. The links below open paused with sound off. Press Space or tap Play to continue.
@@ -78,7 +85,7 @@ Open [127.0.0.1:8781](http://127.0.0.1:8781/). Set the PORT environment variable
 | --- | --- |
 | `src/kerr.js`, `src/hamilton.js` | Metric, observer, local frame, particle and light integration |
 | `src/lantern-paths.js`, `src/station.js`, `src/sight.js`, `src/tables.js` | Retarded light, beam area and pulsar phase |
-| `src/glsl/base.glsl`, `flow.glsl`, `light.frag` | Null invariants, transfer, ray interpolation and local refinement |
+| `src/glsl/base.glsl`, `critical.glsl`, `flow.glsl`, `light.frag` | Null invariants, precision near the critical curve, ray integration and subpixel sampling |
 | `src/firmament.js`, `src/glsl/sky.glsl`, `ridge.glsl`, `variable.glsl`, `clouds.frag` | Distant sources, line weights, stars and their lensed footprints |
 | `src/glsl/disk.glsl`, `arcade.glsl`, `src/lantern.js`, `src/glsl/lantern.frag` | Accretion flow, local geometry and its live reflections |
 | `src/film.js`, `src/course.js`, `src/dynamics.js` | Tour, clocks and live flight |

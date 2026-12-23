@@ -359,16 +359,21 @@ export class Controls {
       ['Binary stars',420,rad(154.12,9.35,11)],['Dust lanes',463,rad(217.095,12.515,19)],
       ['Stellar eclipse',56,rad(172.865,14.765,6)],['Supernova',65.25,rad(192.829,4.482,12)],
       ['Galaxy jets',66,rad(203.609,15.257,17)],['Second pair',420,rad(122.377,-7.986,5)],
-      ['Afterglow',420,rad(166.705,-8.256,7)],['Last ember',686],['Magnetic loops',171],['The return',713]]
-    for(const [name,t,view] of choices){
+      ['Afterglow',420,rad(166.705,-8.256,7)],['Last ember',686],['Magnetic loops',171],['The return',713],
+      ['Disk underside',610.5838351137936,rad(-126.4508406445384,-48.45782651757175,66)],
+      // From r=8 the near four events cross the thin plunge. The fifth
+      // reaches the bright gas just beyond the innermost stable orbit.
+      ['Fifth image',420,rad(-10.759842079032298,10.437476799841626,0.12),8]]
+    for(const [name,t,view,radius] of choices){
       const b=document.createElement('button')
       b.textContent=name
       b.onclick=()=>{
         const v=this.v
         this.run(t>=360&&t<=480?'crossing':'film',t,false)
+        if(radius!=null)v.setRadius(radius)
         v.disk=name!=='Disk off'
         if(typeof view==='string')v.view(view)
-        else if(view)v.target(view)
+        else if(view)v.target(view,radius!=null)
         this.sync()
       }
       $('bookmarks').append(b)
@@ -392,7 +397,7 @@ export class Controls {
       url.searchParams.set('angles',v.test.delta.join(','))
       url.searchParams.set('lamp',String(v.test.selected+1))
     }
-    if(!isTrial(v.mode)||v.look)url.searchParams.set('view',[c.yaw/DEG,c.pitch/DEG,c.fov,c.roll/DEG].map(a=>a.toFixed(4)).join(','))
+    if(!isTrial(v.mode)||v.look)url.searchParams.set('view',[c.yaw/DEG,c.pitch/DEG,c.fov,c.roll/DEG].map(a=>a.toFixed(c.fov<1?8:4)).join(','))
     if(v.trueLight)url.searchParams.set('light','true')
     if(v.mode==='tide'){if(v.disk)url.searchParams.set('disk','on')}
     else if(!v.disk)url.searchParams.set('disk','off')

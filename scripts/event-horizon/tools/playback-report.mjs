@@ -41,7 +41,7 @@ const thrust=outcome('outward burn'),touch=outcome('touch thruster')
 const f=(x,d=1)=>x.toFixed(d)
 const row=(...values)=>'| '+values.join(' | ')+' |'
 const gpuName=warm.gpu.match(/NVIDIA GeForce RTX [\d]+(?: Ti)?/)?.[0]||warm.gpu
-const shots={wide:'Far side',disk:'Skimming',in:'In',around:'Around',out:'Out',rim:'Blue rim',meeting:'Seven',lantern:'Brass close-up',inside:'Deep inside'}
+const shots={wide:'Far side',disk:'Skimming',in:'In',around:'Around',out:'Out',rim:'Blue rim',meeting:'Seven',lantern:'Brass close-up',underside:'Disk underside',inside:'Deep inside'}
 const hardware=hd.views.map((v,i)=>{
   const u=ultra.views[i]
   assert.equal(v.name,u.name)

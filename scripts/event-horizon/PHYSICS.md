@@ -1,6 +1,6 @@
 # Event Horizon · Physics check
 
-Build 5d0edbb3b7e8. The measurements below use the released viewing code or its HD tracing shader. Tests that change the scenery are named explicitly. Hardware, real-time clock readings, memory and the recording method are in [the playback report](PERFORMANCE.md).
+Build 97714602ce8b. The measurements below use the released viewing code or its HD tracing shader. Tests that change the scenery are named explicitly. Hardware, real-time clock readings, memory and the recording method are in [the playback report](PERFORMANCE.md).
 
 ## The clock
 
@@ -81,16 +81,40 @@ At the outer horizon the peak ray's source direction differed by 0.868°. Moving
 
 ### Higher images and source clocks
 
-A separate 2048-pixel-wide probe targets rays with four or five equatorial crossings. The GPU uses the same fine step as the detailed rendering pass. A double-precision Cartesian tracer follows the same directions independently. Position error is the distance between equatorial hit positions divided by the reference radius. The delay is in units of GM/c³.
+We sampled the detailed player at 2048 × 1024, looking inward from radii 24 and 8. At the centre of each pixel the first pass looks up three images on the reduced grid. The player retraces steep gradients, rays with a third crossing and pixels whose footprint reaches the critical curve. At the curve it traces the centre and eight off-centre directions.
 
-| Observer r | Hit | Compared / sampled | Median position error | Largest position error | Median delay error | Median absolute g error |
+A double-precision Cartesian Hamiltonian tracer follows the same detector coordinates. The first table includes every fourth and fifth crossing detected at pixel centres. Position error is the distance between the two source locations divided by the reference radius. Delay is in units of GM/c³.
+
+| Observer r | Hit | Compared / detected | Median position error | Largest position error | Median delay error | Median absolute g error |
 | ---:|---:|---:|---:|---:|---:|---: |
-| 24 | 4 | 18 / 18 | 0.070% | 1.594% | 0.003256 | 0.000118 |
-| 24 | 5 | 18 / 18 | 0.545% | 22.234% | 0.018661 | 0.001487 |
-| 8 | 4 | 18 / 18 | 0.058% | 0.707% | 0.001731 | 0.000114 |
-| 8 | 5 | 18 / 18 | 0.307% | 12.801% | 0.015911 | 0.001289 |
+| 24 | 4 | 825 / 825 | 0.00086% | 0.00466% | 0.001085 | 0.000001 |
+| 24 | 5 | 45 / 45 | 0.00071% | 0.00197% | 0.000718 | 0.000000 |
+| 8 | 4 | 376 / 376 | 0.00086% | 0.00364% | 0.000038 | 0.000001 |
+| 8 | 5 | 22 / 22 | 0.00151% | 0.00211% | 0.000032 | 0.000000 |
 
-The error grows in the narrowest images. The worst fifth hit differs by 22.23% of the reference radius. That number describes the source on a highly wound ray. It does not measure the position of the shadow boundary. The low setting stops at three disk intersections.
+The earlier check sampled 18 rays per row. The following comparison uses the saved GPU positions and the new ones at those same detector coordinates, both against the finer reference.
+
+| Observer r | Hit | Earlier worst pixel (x, y) | Previous error | Same ray now | Largest error among the original 18 |
+| ---:|---:|---|---:|---:|---: |
+| 24 | 4 | 761, 535 | 1.594% | 0.00169% | 0.00169% |
+| 24 | 5 | 1410, 822 | 22.234% | 0.00071% | 0.00197% |
+| 8 | 4 | 1357, 710 | 0.707% | 0.00051% | 0.00243% |
+| 8 | 5 | 1388, 664 | 12.801% | 0.00038% | 0.00211% |
+
+The independent search traced 6,936 directions in a narrow band around the critical curve, including directions with no GPU hit. It found 0 missing fourth or fifth events there. Separately, every one of the 648 fifth hits (67 centres and 581 offset samples) was selected by the renderer and matched a reference hit. The largest source position error was 0.00294%. Halving the reference step changed those reference positions by at most 0.000245%. These are finite tests of source positions. They do not establish a bound at every spin or a minimum apparent width for a ring. A nearer opaque crossing can hide the fifth completely. Lite normally stops at three images. A paused lab close-up at 0.2° or below can use all five.
+
+I repeated the check with a tilted camera and different fields of view. Both HD views and the 1365 × 767 view used a reduced tracing grid. The 923 × 483 view used the full grid. All 942 fifth-image hits in these four views matched and the largest position error was 0.00784%.
+
+The lab test changes the spin and recomputes the observer, horizon and disk for each run. At spins 0 to 0.95 the test compares pixel centres. At 0.99 it adds all eight offsets for the fifth crossing and up to 18 samples per offset for the fourth. Each maximum refers only to the stated sample.
+
+| Spin | Observer r | Frame | Fourth samples | Max fourth error | Fifth samples | Max fifth error |
+| ---:|---:|---:|---:|---:|---:|---: |
+| 0.00 | 8 | 1280 × 720 | 116 | 0.00246% | 8 | 0.00035% |
+| 0.50 | 8 | 1280 × 720 | 115 | 0.00256% | 8 | 0.00065% |
+| 0.90 | 8 | 1280 × 720 | 253 | 0.00293% | 16 | 0.00203% |
+| 0.95 | 8 | 1280 × 720 | 326 | 0.00256% | 22 | 0.00219% |
+| 0.99 | 8 | 1280 × 720 | 627 | 0.01332% | 507 | 0.01277% |
+| 0.99 | 24 | 1440 × 810 | 1450 | 0.02829% | 1257 | 0.01748% |
 
 For variable stars and jets we compare the finite limit of tKS + r along each incoming ray. The reference tracer uses three remote cutoffs and extrapolates the leading inverse-distance term. Its final extrapolations differ by at most 0.0000062 M. Across 163 escaping directions the median absolute epoch error was 0.001035 s, the 95th percentile 0.134788 s and the maximum 0.365004 s. On the 50 targeted landmark rays the maximum was 0.016357 s. These are single-ray tests. Filtering still averages subpixel variation.
 
@@ -165,9 +189,9 @@ Each heading used 1920 × 1080 frames every 0.01 s from −0.12 through +0.12 s.
 
 | Heading | Mean change into crossing | Largest mean change | Largest % of pixels changing by 24 or more |
 | ---|---:|---:|---: |
-| IN | 0.11848 | 0.12313 | 0.00502 |
-| AROUND | 0.07396 | 0.07655 | 0.01182 |
-| OUT | 0.02032 | 0.02235 | 0.00014 |
+| IN | 0.11629 | 0.12117 | 0.00506 |
+| AROUND | 0.08248 | 0.08559 | 0.01186 |
+| OUT | 0.02541 | 0.02752 | 0.00014 |
 
 With mass multiplied by ten, 8 of 8 rendered images were bit-identical and remaining watch times scaled by ten. With True Light toggled, 8 of 8 comparisons had identical ray attachments, poses and beacon directions. Their final colours differed.
 

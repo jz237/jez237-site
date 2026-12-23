@@ -19,7 +19,7 @@ if(!existsSync(before)){
   const src=resolve(evidence,process.argv[3]||old+'/views/skim.png')
   copyFileSync(src,before)
 }
-const draw=meta.results.find(x=>x.id==='draw-3')
+const draw=meta.results.find(x=>x.id==='draw-2')
 const stamp=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
 const refs=[
  ['r1.6-in','IN','07:00','At the crossing the shadow covers 15% of the sky.'],
@@ -28,9 +28,22 @@ const refs=[
  ['macro','LANTERN 8','MACRO','The stamp, brass collar and reflection in the lower glass.'],
  ['../previous-disk','DISK  /  BEFORE','02:49','Fine filaments wrap around the disk in the first release.'],
  ['skim','DISK  /  AFTER','02:49','Raised ridges cast shadows beneath two twisting arches.'],
- ['draw-3','BLIND VIEW  03 / 05',stamp(draw.t),'The weakest draw. The receding disk is faint at r = '+draw.r.toFixed(3)+'.'],
+ ['draw-2','BLIND VIEW  02 / 05',stamp(draw.t),'The sparsest view looks across the stellar pole at r = '+draw.r.toFixed(2)+'.'],
  ['clocks','TWO CLOCKS','00:40','The station still sees light sent well outside the horizon.']
 ]
+const second='5d0edbb3b7e8'
+const previous=resolve(folder,'previous-underside.png')
+if(process.argv[4])copyFileSync(resolve(evidence,process.argv[4]),previous)
+if(existsSync(previous)){
+  refs.push(['../previous-underside','UNDERSIDE  /  BEFORE','10:10.58','In the previous build, the third draw showed isolated stripes.'],
+    ['underside','UNDERSIDE  /  AFTER','10:10.58','At the same angle the lower surface resolves into folds.'])
+}
+const images=resolve(folder,'images/images.json')
+if(existsSync(images)){
+  if(JSON.parse(readFileSync(images)).build!==build)throw Error('Mismatched optics build')
+  refs.push(['../images/fifth-four','FOUR CROSSINGS','CENTRE CROP','Diagnostic with only the first four crossings.'],
+    ['../images/fifth','FIVE CROSSINGS','CENTRE CROP','A thin line separates from the bright edge at the centre.'])
+}
 const file=id=>resolve(frames,id+'.png')
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex')
 const crops={
@@ -50,7 +63,10 @@ await sheet(folder,[1,2,3,4,5].map(n=>{
 const font=(name,file)=>'@font-face{font-family:'+name+';src:url(data:font/woff2;base64,'+readFileSync(resolve(project,'assets',file+'.woff2')).toString('base64')+') format("woff2")}'
 const cards=[]
 for(const [id,label,time,caption] of refs){
-  const img=await sharp(file(id)).resize(1152,648,{fit:'contain'}).png().toBuffer()
+  const image=sharp(file(id))
+  const img=await (id.startsWith('../images/fifth')?
+    image.extract({left:864,top:486,width:192,height:108}).resize(1152,648,{kernel:'nearest'}):
+    image.resize(1152,648,{fit:'contain'})).png().toBuffer()
   cards.push('<figure><img width="1152" height="648" src="data:image/png;base64,'+img.toString('base64')+'"><figcaption><strong>'+label+'</strong><time>'+time+'</time></figcaption><p>'+caption+'</p></figure>')
 }
 const html=`<!doctype html><html lang="en"><meta charset="utf-8"><style>
@@ -73,7 +89,7 @@ footer{border-top:1px solid #494542;margin-top:46px;padding-top:30px}
 </style><header><h1>EVENT HORIZON</h1>
 <aside><b>LIGHT AT THE HORIZON</b><br>74.4 MILLION SOLAR MASSES &nbsp; / &nbsp; SPIN 0.8</aside></header>
 <main>${cards.join('')}</main>
-<footer><span>JEZ237 &nbsp; / &nbsp; WEBGL 2 &nbsp; / &nbsp; BUILD ${build}</span><span>BEFORE &nbsp; ${old} &nbsp; · &nbsp; BLIND SEED &nbsp; ${seed}</span></footer></html>`
+<footer><span>JEZ237 &nbsp; / &nbsp; WEBGL 2 &nbsp; / &nbsp; BUILD ${build}</span><span>BEFORE &nbsp; ${old}${existsSync(previous)?' &nbsp; / &nbsp; '+second:''} &nbsp; · &nbsp; SEED &nbsp; ${seed}</span></footer></html>`
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,args:['--disable-gpu']})
 try{
   const page=await browser.newPage({viewport:{width:2500,height:1200}})
@@ -84,7 +100,7 @@ try{
   const shot=await page.screenshot({fullPage:true})
   await sharp(shot).jpeg({quality:97,chromaSubsampling:'4:4:4'}).toFile(resolve(folder,'Event Horizon - Contact sheet.jpg'))
   await sharp(shot).resize(1040).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toFile(resolve(folder,'sheet-preview.jpg'))
-  const manifest={build,seed,content,crops,frames:refs.map(([id,label,time])=>({id,label,time,build:id==='../previous-disk'?old:build,sha256:hash(file(id))}))}
+  const manifest={build,seed,content,crops,frames:refs.map(([id,label,time])=>({id,label,time,build:id==='../previous-disk'?old:id==='../previous-underside'?second:build,sha256:hash(file(id))}))}
   writeFileSync(resolve(folder,'contact.json'),JSON.stringify(manifest,null,2))
   console.log(content)
 }finally{await browser.close()}

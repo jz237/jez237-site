@@ -1,6 +1,6 @@
 // Convert measurements to the accompanying physics report. This is a
 // private evidence output until the rendered report is reviewed for release.
-import {readFileSync,writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {evidence} from './browser.mjs'
 import {makeFall,M_SEC,MASS,landmarks} from '../src/kerr.js'
@@ -56,6 +56,51 @@ assert.ok(extremes.every(x=>x.g>0&&x.convergence<.02))
 const peakWorst=key=>Math.max(...extremes.map(t=>t[key]))
 const rim=at(1.6).peakTest
 const probe=rim.shifts[0]
+let spinText=''
+if(existsSync(resolve(evidence,'ring-spins.json'))){
+  const sweep=file('ring-spins')
+  assert.equal(sweep.build,build)
+  const groups=sweep.rows.filter(q=>q.layer===5).map(centre=>{
+    const hits=[...sweep.rows,...sweep.offsets].filter(q=>q.r===centre.r&&q.spin===centre.spin)
+    assert.ok(hits.every(q=>q.invalid===0&&!q.absent.length&&!q.missed))
+    const checked=k=>hits.filter(q=>q.layer===k).flatMap(q=>q.checks)
+    const fourth=checked(4),fifth=checked(5)
+    const maximum=list=>fixed(100*Math.max(...list.map(s=>s.err.position)),5)+'%'
+    assert.ok(fifth.length>0&&fifth.every(s=>s.convergence&&s.selected))
+    return [fixed(centre.spin),centre.r,centre.w+' × '+centre.h,fourth.length,maximum(fourth),fifth.length,maximum(fifth)].join(' | ')
+  })
+  assert.equal(groups.length,6)
+  spinText=[
+    'The lab test changes the spin and recomputes the observer, horizon and disk for each run. At spins 0 to 0.95 the test compares pixel centres. At 0.99 it adds all eight offsets for the fifth crossing and up to 18 samples per offset for the fourth. Each maximum refers only to the stated sample.',
+    '',
+    'Spin | Observer r | Frame | Fourth samples | Max fourth error | Fifth samples | Max fifth error',
+    '---:|---:|---:|---:|---:|---:|---:',
+    ...groups,'',''
+  ].join('\n')
+}
+let rotatedText=''
+if(existsSync(resolve(evidence,'ring-rotated.json'))){
+  const rotated=file('ring-rotated')
+  assert.equal(rotated.build,build)
+  const rows=[...rotated.rows,...rotated.offsets]
+  assert.ok(rows.every(q=>!q.invalid&&!q.missed&&!q.absent.length))
+  const centres=rotated.rows.filter(q=>q.layer===5)
+  assert.ok(centres.length===4&&centres.every(q=>q.count>0))
+  const hits=rows.filter(q=>q.layer===5).flatMap(q=>q.checks)
+  assert.ok(hits.every(q=>q.selected&&q.err&&q.convergence))
+  const maximum=fixed(100*Math.max(...hits.map(q=>q.err.position)),5)
+  rotatedText=`I repeated the check with a tilted camera and different fields of view. Both HD views and the 1365 × 767 view used a reduced tracing grid. The 923 × 483 view used the full grid. All ${hits.length} fifth-image hits in these four views matched and the largest position error was ${maximum}%.\n\n`
+}
+const allRays=[...rings.rows,...rings.offsets]
+const fifthRows=allRays.filter(row=>row.layer===5)
+const fifths=fifthRows.flatMap(row=>row.checks)
+const centres=rings.rows.filter(row=>row.layer===5).reduce((s,row)=>s+row.count,0)
+const guarded=fifthRows.reduce((s,row)=>s+row.guarded,0)
+const absent=allRays.reduce((s,row)=>s+row.absent.length,0)
+assert.ok(fifths.every(p=>p.selected&&p.err&&p.convergence))
+assert.ok(guarded>0&&absent===0&&rings.paired.length===4)
+const maxFifth=Math.max(...fifths.map(t=>t.err.position))
+const refFifth=Math.max(...fifths.map(t=>t.convergence.position))
 const lines=`# Event Horizon · Physics check
 
 Build ${build}. The measurements below use the released viewing code or its HD tracing shader. Tests that change the scenery are named explicitly. Hardware, real-time clock readings, memory and the recording method are in [the playback report](PERFORMANCE.md).
@@ -115,15 +160,23 @@ At the outer horizon the peak ray's source direction differed by ${fixed(rim.off
 
 ### Higher images and source clocks
 
-A separate ${rings.w}-pixel-wide probe targets rays with four or five equatorial crossings. The GPU uses the same fine step as the detailed rendering pass. A double-precision Cartesian tracer follows the same directions independently. Position error is the distance between equatorial hit positions divided by the reference radius. The delay is in units of GM/c³.
+We sampled the detailed player at ${rings.w} × ${rings.w/2}, looking inward from radii 24 and 8. At the centre of each pixel the first pass looks up three images on the reduced grid. The player retraces steep gradients, rays with a third crossing and pixels whose footprint reaches the critical curve. At the curve it traces the centre and eight off-centre directions.
 
-Observer r | Hit | Compared / sampled | Median position error | Largest position error | Median delay error | Median absolute g error
+A double-precision Cartesian Hamiltonian tracer follows the same detector coordinates. The first table includes every fourth and fifth crossing detected at pixel centres. Position error is the distance between the two source locations divided by the reference radius. Delay is in units of GM/c³.
+
+Observer r | Hit | Compared / detected | Median position error | Largest position error | Median delay error | Median absolute g error
 ---:|---:|---:|---:|---:|---:|---:
-${rings.rows.map(({r,layer,summary:q})=>[r,layer,q.found+' / '+q.n,fixed(q.medPosition*100,3)+'%',fixed(q.worstPosition*100,3)+'%',fixed(q.medDelay,6),fixed(q.medG,6)].join(' | ')).join('\n')}
+${rings.rows.map(({r,layer,summary:q})=>[r,layer,q.found+' / '+q.n,fixed(q.medPosition*100,5)+'%',fixed(q.worstPosition*100,5)+'%',fixed(q.medDelay,6),fixed(q.medG,6)].join(' | ')).join('\n')}
 
-The error grows in the narrowest images. The worst fifth hit differs by ${fixed(100*Math.max(...rings.rows.map(row=>row.summary.worstPosition)),2)}% of the reference radius. That number describes the source on a highly wound ray. It does not measure the position of the shadow boundary. The low setting stops at three disk intersections.
+The earlier check sampled 18 rays per row. The following comparison uses the saved GPU positions and the new ones at those same detector coordinates, both against the finer reference.
 
-For variable stars and jets we compare the finite limit of tKS + r along each incoming ray. The reference tracer uses three remote cutoffs and extrapolates the leading inverse-distance term. Its final extrapolations differ by at most ${fixed(sky.convergence,7)} M. Across ${sky.all.n} escaping directions the median absolute epoch error was ${fixed(sky.all.median,6)} s, the 95th percentile ${fixed(sky.all.p95,6)} s and the maximum ${fixed(sky.all.max,6)} s. On the ${sky.sources.n} targeted landmark rays the maximum was ${fixed(sky.sources.max,6)} s. These are single-ray tests. Filtering still averages subpixel variation.
+Observer r | Hit | Earlier worst pixel (x, y) | Previous error | Same ray now | Largest error among the original 18
+---:|---:|---|---:|---:|---:
+${rings.paired.map(({r,layer,worst:p,afterMax})=>[r,layer,[p.x,p.y].join(', '),fixed(p.before*100,3)+'%',fixed(p.after*100,5)+'%',fixed(afterMax*100,5)+'%'].join(' | ')).join('\n')}
+
+The independent search traced ${guarded.toLocaleString('en-US')} directions in a narrow band around the critical curve, including directions with no GPU hit. It found ${absent} missing fourth or fifth events there. Separately, every one of the ${fifths.length} fifth hits (${centres} centres and ${fifths.length-centres} offset samples) was selected by the renderer and matched a reference hit. The largest source position error was ${fixed(maxFifth*100,5)}%. Halving the reference step changed those reference positions by at most ${fixed(refFifth*100,6)}%. These are finite tests of source positions. They do not establish a bound at every spin or a minimum apparent width for a ring. A nearer opaque crossing can hide the fifth completely. Lite normally stops at three images. A paused lab close-up at 0.2° or below can use all five.
+
+${rotatedText}${spinText}For variable stars and jets we compare the finite limit of tKS + r along each incoming ray. The reference tracer uses three remote cutoffs and extrapolates the leading inverse-distance term. Its final extrapolations differ by at most ${fixed(sky.convergence,7)} M. Across ${sky.all.n} escaping directions the median absolute epoch error was ${fixed(sky.all.median,6)} s, the 95th percentile ${fixed(sky.all.p95,6)} s and the maximum ${fixed(sky.all.max,6)} s. On the ${sky.sources.n} targeted landmark rays the maximum was ${fixed(sky.sources.max,6)} s. These are single-ray tests. Filtering still averages subpixel variation.
 
 At the poles we use two overlapping stereographic charts. Both catalogue sizes matched all ${caps.results[0].count.reduce((a,b)=>a+b)} common star positions, powers and temperature classes in the test region. Across three angular footprints, two caps and both sizes the largest sum of absolute differences in filtered flux was ${fixed(capError*100,3)}% of the reference flux.
 

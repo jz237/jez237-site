@@ -93,7 +93,11 @@ class Player {
     if(old!==this.factor)this.rescale()
   }
   config(){
-    const small=this.quality==='lite'||(this.quality==='auto'&&this.factor<.85)
+    // Allow all five crossings in a paused, highly magnified lab view,
+    // even on a small canvas. Keep the selected resolution and restore
+    // the normal real-time budget when the observer starts moving.
+    const inspectRing=this.v.mode==='lab' && !this.v.playing && this.v.camera.fov<=.2
+    const small=!inspectRing&&(this.quality==='lite'||(this.quality==='auto'&&this.factor<.85))
     return {w:this.w,h:this.h,detail:small?0:1,limit:small?100:184,
       step:this.quality==='ultra'?.115:small?.219:.15}
   }

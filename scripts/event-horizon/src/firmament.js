@@ -178,8 +178,8 @@ function stars(renderer,w){
   return {rt,lookup,diffuse,centers,caps,polar,capSpan,capWidth,slots:capTables.length}
 }
 export async function createSky(optics,small=false){
-  const data=await (await fetch('./spectra.f32')).arrayBuffer()
-  const table=new T.DataTexture(new Float32Array(data),2048,2,T.RGBAFormat,T.FloatType)
+  const data=await (await fetch('./spectra.f32?v=3')).arrayBuffer()
+  const table=new T.DataTexture(new Float32Array(data),2048,3,T.RGBAFormat,T.FloatType)
   const linear=optics.renderer.extensions.has('OES_texture_float_linear')
   table.minFilter=table.magFilter=linear?T.LinearFilter:T.NearestFilter
   table.needsUpdate=true

@@ -1,6 +1,6 @@
 # Event Horizon · Playback report
 
-Build 5d0edbb3b7e8. Measurements were taken in hardware-accelerated Chrome 159.0.8154.113 on Windows with **NVIDIA GeForce RTX 5090**, WebGL 2 and ANGLE over Direct3D 11. Each run used an isolated headless browser profile. The local web server ran on the same machine. Network load time will vary.
+Build 97714602ce8b. Measurements were taken in hardware-accelerated Chrome 159.0.8154.113 on Windows with **NVIDIA GeForce RTX 5090**, WebGL 2 and ANGLE over Direct3D 11. Each run used an isolated headless browser profile. The local web server ran on the same machine. Network load time will vary.
 
 ## Whole film
 
@@ -8,8 +8,8 @@ Each run played the entire twelve minutes at the default mass and speed in HD. T
 
 | Run | Load s | Wall s | Watch s | Frames | FPS | Median ms | P95 ms | P99 ms | Over 50 ms | Over 100 ms | Max ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Warm, muted capture | 11.71 | 720.0081 | 240.0028 | 43197 | 59.995 | 16.7 | 16.8 | 16.8 | 0 | 0 | 17.7 |
-| Cold, sound | 12.86 | 720.0078 | 240.0024 | 43187 | 59.981 | 16.7 | 16.8 | 16.8 | 2 | 1 | 150.0 |
+| Warm, muted capture | 31.62 | 720.0088 | 240.0026 | 43197 | 59.995 | 16.7 | 16.8 | 16.8 | 0 | 0 | 17.2 |
+| Cold, sound | 33.93 | 720.0084 | 240.0027 | 43197 | 59.995 | 16.7 | 16.8 | 16.8 | 0 | 0 | 17.3 |
 
 Times are differences between animation frame timestamps, including scheduling delays. They measure pacing at a 60 Hz target. They cannot distinguish shader cost from a browser or system stall. The raw thresholds are greater than 50.1 and 100.1 ms, before decimal rounding. Load is from navigation to ready, before warm-up.
 
@@ -17,7 +17,7 @@ The warm run rendered five views before playback and recorded one compositor fra
 
 **Warm, muted capture** had no long frames.
 
-**Cold, sound** had long frames at 63.69 s (50.1 ms), 66.61 s (150.0 ms).
+**Cold, sound** had no long frames.
 
 ## Memory
 
@@ -25,8 +25,8 @@ Windows sampled the Chrome GPU process about every two seconds. Dedicated memory
 
 | Run | GPU peak | At rim, 374 s | At crossing, 420 s | Slowest window | Mean ms there | GPU there | Peak JS heap |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Warm, muted capture | 735.4 | 726.5 | 726.9 | 195–200 s | 16.67 | 725.8 | 60.6 |
-| Cold, sound | 771.9 | 723.8 | 723.7 | 65–70 s | 17.12 | 711.9 | 69.1 |
+| Warm, muted capture | 792.2 | 724.6 | 725.2 | 65–70 s | 16.67 | 723.0 | 42.3 |
+| Cold, sound | 779.4 | 723.3 | 723.8 | 460–465 s | 16.67 | 726.0 | 47.7 |
 
 ## Demanding views
 
@@ -34,24 +34,25 @@ Each view was played twice, once in HD and once in Ultra at 3840 × 2160. Timing
 
 | View | Start s | HD FPS | HD P95 ms | HD max ms | Ultra FPS | Ultra P95 ms | Ultra max ms | Stalls |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Far side | 116 | 60.00 | 16.8 | 16.8 | 60.00 | 16.8 | 16.9 | 0 |
+| Far side | 116 | 60.00 | 16.8 | 17.0 | 60.00 | 16.7 | 16.9 | 0 |
 | Skimming | 169 | 60.00 | 16.8 | 16.8 | 60.00 | 16.8 | 16.8 | 0 |
-| In | 418 | 60.00 | 16.8 | 16.8 | 60.00 | 16.8 | 16.8 | 0 |
-| Around | 418 | 59.99 | 16.8 | 16.8 | 60.00 | 16.8 | 16.8 | 0 |
-| Out | 418 | 60.00 | 16.8 | 16.8 | 60.00 | 16.8 | 16.8 | 0 |
-| Blue rim | 418 | 60.00 | 16.8 | 16.9 | 60.00 | 16.7 | 16.8 | 0 |
-| Seven | 418 | 60.00 | 16.8 | 16.8 | 60.00 | 16.8 | 16.8 | 0 |
-| Brass close-up | 568 | 60.00 | 16.8 | 16.9 | 59.99 | 16.8 | 16.8 | 0 |
-| Deep inside | 651 | 60.00 | 16.8 | 16.9 | 60.00 | 16.8 | 16.8 | 0 |
+| In | 418 | 59.99 | 16.8 | 16.8 | 60.00 | 16.8 | 16.9 | 0 |
+| Around | 418 | 60.00 | 16.8 | 16.8 | 60.00 | 16.8 | 17.1 | 0 |
+| Out | 418 | 59.99 | 16.8 | 16.8 | 60.00 | 16.8 | 16.8 | 0 |
+| Blue rim | 418 | 60.00 | 16.8 | 16.8 | 60.00 | 16.8 | 16.9 | 0 |
+| Seven | 418 | 59.99 | 16.8 | 16.9 | 59.99 | 16.8 | 16.8 | 0 |
+| Brass close-up | 568 | 60.00 | 16.8 | 16.8 | 60.00 | 16.8 | 16.8 | 0 |
+| Disk underside | 610.5838351137936 | 60.00 | 16.8 | 16.9 | 60.00 | 16.8 | 17.1 | 0 |
+| Deep inside | 651 | 59.99 | 16.8 | 16.8 | 59.99 | 16.8 | 16.8 | 0 |
 
 Ultra was measured only in these short trials. The full-length runs were HD. These results are specific to this computer. Performance on a physical phone, a television, an integrated GPU and other browser engines is unmeasured. Auto mode can lower resolution and reduce the number of disk intersections and sampling taps.
 
 ## Player and recovery
 
 * Checked the sound switch, pause, resume, chapter changes, scrubbing in both directions, takeover, the frequency probe, resize, fullscreen, PNG export, flight links, direct views and return to a paused chapter. The first pixel of takeover turned the view by 0.160°. The probe straight behind at crossing read 0.47643×.
-* A piloted outward burn went from r = 1.31200 to 1.30916. An emulated phone at 390 × 844 CSS pixels used touch drag, pinch and held thrust. Its radius went from 1.31200 to 1.31013 under thrust. The controller test used a standard Gamepad API fixture for D-pad, right stick, right trigger, A, B. Physical touch and gamepad hardware were not used.
-* Forced WebGL context loss and recovery. A separate tab switch held film time at 411.4334 s while hidden and resumed to 411.7502 s on return. The restored context reported no WebGL error.
-* First use of the optional star experiment added 16.09 s in its test. On return the saved observer, paused time, orientation, numbered drop and mode all matched.
+* A piloted outward burn went from r = 1.31200 to 1.30910. An emulated phone at 390 × 844 CSS pixels used touch drag, pinch and held thrust. Its radius went from 1.31200 to 1.31013 under thrust. The controller test used a standard Gamepad API fixture for D-pad, right stick, right trigger, A, B. Physical touch and gamepad hardware were not used.
+* Forced WebGL context loss and recovery. A separate tab switch held film time at 411.3998 s while hidden and resumed to 411.7166 s on return. The restored context reported no WebGL error.
+* First use of the optional star experiment added 44.46 s in its test. On return the saved observer, paused time, orientation, numbered drop and mode all matched.
 
 ## Experiments and screen sizes
 
@@ -59,10 +60,10 @@ These runs measured 150 frames each at 1920 × 1080 with the controls visible. A
 
 | Experiment | FPS | Median ms | P95 ms | Max ms | Over 50 ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Two clocks at the crossing | 59.99 | 16.7 | 16.8 | 16.8 | 0 |
+| Two clocks at the crossing | 60.00 | 16.7 | 16.8 | 17.1 | 0 |
 | Station and clock graph | 59.99 | 16.7 | 16.8 | 16.9 | 0 |
 | Seven altered launches | 60.00 | 16.7 | 16.8 | 16.8 | 0 |
-| Maximum outward thrust | 59.99 | 16.7 | 16.8 | 16.9 | 0 |
+| Maximum outward thrust | 60.00 | 16.7 | 16.8 | 16.8 | 0 |
 
 Desktop and emulated touch sessions each entered Two clocks, Move the seven and Try to escape through the player. Both could return to the previous paused view. The checks also opened a link with two modified launches and the fourth lantern selected.
 
@@ -79,14 +80,14 @@ I checked 100 layouts covering 10 states at 10 viewport sizes. They span the tit
 
 A signal check used the recorded stereo mix from the cold run, downmixed to mono. The prepared pulsar has a 395 Hz fundamental and an upper partial at 6.3 times that frequency. I used a fixed 808–1250 Hz band and compared its envelope with the level 50 ms earlier. I measured the geometric mean of the current level and any positive rise, keeping candidate peaks at least 0.5 s apart. This distinguishes the sharp attack of a pulsar note from a slowly swelling string note. I associated each predicted beat with the nearest peak and verified that no two beats used the same peak. I estimated pitch from the strongest new component between 850 and 1240 Hz relative to the preceding spectrum. The measurement has no access to the individual mixer channels.
 
-There were 128 matched pulses over the intervals 360–402 s and 439–655 s. This excludes the deliberate rest near the outer horizon and the final withdrawal of sound near the inner horizon. The median of the first five measured intervals was 1.820 s. The last five had a median of 2.378 s. The 95th percentile absolute difference from expected spacing was 15.84 ms. The measured attacks trailed the calculated beat by a median of 35.21 ms, including the attack and recording delay.
+There were 128 matched pulses over the intervals 360–402 s and 439–655 s. This excludes the deliberate rest near the outer horizon and the final withdrawal of sound near the inner horizon. The median of the first five measured intervals was 1.818 s. The last five had a median of 2.390 s. The 95th percentile absolute difference from expected spacing was 15.36 ms. The measured attacks trailed the calculated beat by a median of 37.80 ms, including the attack and recording delay.
 
-Pitch-derived g fell from 0.48983 to 0.36805. The 95th percentile absolute difference from the tracked pulsar's g was 0.000122 and the largest was 0.000321. This checks audio playback against the ray table. It is separate from the independent light-path test.
+Pitch-derived g fell from 0.48964 to 0.36805. The 95th percentile absolute difference from the tracked pulsar's g was 0.000142 and the largest was 0.000285. This checks audio playback against the ray table. It is separate from the independent light-path test.
 
 ## Sixty-second recording
 
 The recording uses one continuous take of the player. A scripted turn of the lens follows In, Out and the seven lanterns. A one-second margin on each end gives the interval **06:30–07:30**. The camera uses the normal fall, clocks, lamp solutions, audio graph and display. The clock stays visible.
 
-The compositor supplied 3600 timestamp intervals overlapping the minute with a longest interval of 17.33 ms. Encoding uses these times to sample the screen at 60 Hz without generated in-between images. The result has 3600 frames at 1920 × 1080, 60.000 s of H.264 video and 60.000 s of stereo AAC audio at 48000 Hz. The original 62 s acquisition had 0 animation intervals above the stall threshold.
+The compositor supplied 3601 timestamp intervals overlapping the minute with a longest interval of 16.94 ms. Encoding uses these times to sample the screen at 60 Hz without generated in-between images. The result has 3600 frames at 1920 × 1080, 60.000 s of H.264 video and 60.000 s of stereo AAC audio at 48000 Hz. The original 62 s acquisition had 0 animation intervals above the stall threshold.
 
 See [the visual and listening notes](REVIEW.md), [physics results](PHYSICS.md) and [reproduction steps](TESTING.md).

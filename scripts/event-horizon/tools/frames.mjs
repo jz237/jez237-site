@@ -28,12 +28,16 @@ try{
   data.version=browser.version()
   data.views=[]
   for(const [name,t,v] of [['wide',116],['disk',169],['in',418,'in'],['around',418,'around'],
-     ['out',418,'out'],['rim',418,'rim'],['meeting',418],['lantern',568],['inside',651,'in']]){
+     ['out',418,'out'],['rim',418,'rim'],['meeting',418],['lantern',568],
+     ['underside',610.5838351137936,[-126.4508406445384,-48.45782651757175,66,0]],['inside',651,'in']]){
     const trial=await page.evaluate(([t,view])=>new Promise(resolve=>{
       const a=player,v=a.v
       a.controls.run('film',t,false)
       a.controls.hidden=true
-      if(view)v.view(view)
+      if(Array.isArray(view)){
+        const [y,p,fov,r]=view,rad=Math.PI/180
+        v.target({yaw:y*rad,pitch:p*rad,fov,roll:r*rad},true)
+      }else if(view)v.view(view)
       v.updateLook(10)
       a.draw(v.scene())
       a.flush()

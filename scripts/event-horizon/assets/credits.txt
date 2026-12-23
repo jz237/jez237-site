@@ -10,11 +10,16 @@ International Commission on Illumination, Vienna.
 https://doi.org/10.25039/CIE.DS.xvudnb9b
 Source table https://files.cie.co.at/Publications-datasets/CIE_xyz_1931_2deg.csv
 The source table and the lookup adapted from it (spectra.f32, including
-integrals of Planck spectra) are licensed under Creative Commons
+integrals of Planck and Balmer spectra) are licensed under Creative Commons
 Attribution-ShareAlike 4.0 International.
 https://creativecommons.org/licenses/by-sa/4.0/
 The conversion tool and unchanged CSV are provided with the source.
 This credit implies no endorsement.
+
+The film's illustrative UV continuum uses the spectral form in
+Dietrich, Appenzeller, Vestergaard & Wagner, section 3.2.
+https://arxiv.org/pdf/astro-ph/0109208#page=7
+Its optical depth and the distribution of glowing gas are artistic choices.
 
 Third-party software and type licenses follow.
 

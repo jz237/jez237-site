@@ -282,7 +282,60 @@ float crest(vec2 xy,float lr,float om,float phase,float seed,float gas,float foo
   float dust=diskNoise(vec3(747.*shear+1.6*wires,co*21.+key),footprint*184.);
   return folds*.69+wires*.47+dust*.42;
 }
-vec4 diskRadiance(vec4 event,Constants j,float footprint) {
+// Hot gas on the illuminated sides of the ridges. A nearly tangent
+// ray sees through several shearing structures. Integrate through
+// cylindrical shells, so the narrow dimension of a feature is height
+// above the disk, independent of the large radial pixel footprint.
+vec2 curtain(vec2 dir,float lr,float om,float time,float h,float seed,float span){
+  float phase=time/12.+seed;
+  float age=12.*(fract(phase)-.5);
+  vec2 s=rot(.19*lr-om*age+1.35*h)*dir;
+  vec2 key=(floor(phase)+seed)*vec2(21.,39.);
+  vec3 broad=vec3(62.*s+key,lr*9.+h*157.);
+  vec3 warp=rnd(broad).xyz-.5;
+  vec3 q=vec3(208.*s+key,lr*11.+h*504.)+2.63*warp;
+  vec3 swell=rnd(q).xyz-.5;
+  vec3 plume=vec3(0.),cloud=vec3(0.);
+  if(uDetail>0){
+    plume=rnd(q*2.37+swell*2.27+warp*1.42).xyz-.5;
+    cloud=rnd(q*6.21+2.4*plume+swell).xyz-.5;
+  }
+  float low=1.-smoothstep(.0011,.0062,span);
+  float mid=uDetail>0?1.-smoothstep(.00041,.0026,span):0.;
+  float fine=1.-smoothstep(.00011,.00099,span);
+  float field=warp.x*.72+low*swell.x*.87+mid*plume.z*.45+fine*cloud.y*.29;
+  float arc=bell((.09+field)*9.5)*low+.71*bell((swell.z+.27*plume.y)*9.)*mid;
+  return (1.-smoothstep(.0025,.011,span))*vec2(field,arc);
+}
+vec2 rimGas(vec2 dir,float r,float lr,float time,float mu,float g,float dv,
+            float rotation,float clockRate,float fp,float angular){
+  float phase=floor(lr*16.);
+  float slope=max(.14,-dv*g);
+  vec2 light=vec2(0.);
+  float total=.062;
+  float width=max(angular,fp*(mu/slope+.005));
+  if(width>=.011)return light;
+  for(int k=0;k<6;k++){
+    float l=(phase-float(k))*.0625;
+    float ratio=exp(l-lr);
+    float s=(1.-ratio)/slope;
+    float h=mu*s/ratio;
+    float weight=smoothstep(.0,.0029,h)*(1.-smoothstep(.0068,.0143,h))
+        *(1.-smoothstep(.18,.36,s))*smoothstep(-.07,.06,l);
+    float dt=s*g*clockRate;
+    weight*=smoothstep(0.,.03,uHole.w-time-dt)*(1.-smoothstep(.25,.375,lr-l));
+    if(weight<.001)continue;
+    float R=r*ratio;
+    vec2 xy=rot(-s*g*rotation/ratio)*dir;
+    float om=1./(sqrt(R)*R+uHole.x);
+    float t=time+dt;
+    vec2 knots=mix(curtain(xy,l,om,t,h,.5,width),curtain(xy,l,om,t,h,.0,width),sq(sin(PI*t/12.)));
+    light+=weight*knots;
+    total+=weight;
+  }
+  return light/total;
+}
+vec4 diskRadiance(vec4 event,Constants j,float footprint,float angular) {
   float r=length(event.xy);
   if(!uDisk || r<.83*uHole.y || r>46.)return vec4(0.);
   float g=diskShift(r,event.w,j), ri=uHole.z,a=uHole.x;
@@ -361,9 +414,27 @@ vec4 diskRadiance(vec4 event,Constants j,float footprint) {
   float slant=1.-exp(-.022/max(mu,.016));
   float skin=(.00016+.0052*slant)*pow(ri/max(ri,r),.72)*lace*(.27+.72*cloud.diffuse);
   xyz+=planck(g*(uTrue?153000.:20700.)*pow(hot,.105))*skin;
+  // Finite grazing column of ionized material above the film
+  // photosphere. The exposed, inward-facing ridges radiate into
+  // the open cavity. Both continua move with the gas.
+  if(!uTrue){
+    float angle=1.-exp(-.024/sqrt(sq(mu)+.00015));
+    float inward=smoothstep(.10,.8,-event.w*g);
+    float coverage=2.98*angle*angle*exp(-16.*mu)*pow(ri/max(ri,r),1.51)*(.001+.999*inward);
+    vec2 structure=vec2(0.);
+    if(coverage>.0009 && inward>0. && footprint<.15)
+      structure=rimGas(dir,r,lr,time,mu,g,event.w,rotRay,clockRate,footprint,angular)*
+        smoothstep(.0009,.009,coverage)*inward*(1.-smoothstep(.04,.15,footprint));
+    float variation=.18+exp2(.77*gas.x+1.02*thread+.61*gas.z)*sqrt(shadow);
+    float ridges=(.61+.36*cloud.diffuse)*(.90+gas.y*.51);
+    float heat=clamp(5.31*structure.x,-3.82,2.64);
+    float turbulent=exp2(heat)*(.49+1.14*structure.y)+.17;
+    vec3 source=.27*balmer(g)+.89*planck(g*(13000.+684.*heat));
+    xyz+=source*coverage*variation*ridges*turbulent;
+  }
   // A low density ionized skin also radiates in two strong UV lines.
   // A drop in frequency may put these inside the visible interval.
-  xyz+=sq(sq(g))*lace*((1.39+1.7*slant)*lineXYZ(154.9,g)+.058*lineXYZ(279.8,g));
+  xyz+=(uTrue?1.:.18)*sq(sq(g))*lace*((1.39+1.7*slant)*lineXYZ(154.9,g)+.058*lineXYZ(279.8,g));
   vec3 heat=cloud.eruption;
   float veil=exp2(-.88*heat.y-.22*heat.x);
   xyz=xyz*veil+planck(g*physical*1.7*pow(hot,.31))*(heat.y*.20+heat.x*.13)

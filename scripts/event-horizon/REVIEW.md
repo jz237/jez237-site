@@ -2,7 +2,47 @@
 
 The task is to deliver a live, explorable fall on jez237.com. The original brief is preserved privately one level above the site checkout, alongside the full-resolution evidence. Only the demo, build source, licenses and findings are intended for the public repository.
 
+## Disk optics · 97714602ce8b
+
+Open **Chapters** and select **Disk underside** or **Fifth image**. Both pause the player at the observation used for the comparison. The [player guide](README.md) links to those views.
+
+### The receding face
+
+The second edition’s third blind view at 10:10.58 showed separate coloured streaks, with almost no relief between them. At this angle the path through the glowing surface is long and the projected gas is very narrow. The new rendering samples folds at six heights, limits how far each ray can travel through a fold, and filters the narrow dimension separately. The film gives the gas a broader spectrum. True Light keeps its original temperature and emission model. The [ledger](LEDGER.md) explains the assumptions.
+
+I kept the same 1920 × 1080 camera, exposure and pixel selection across builds. At 10:10.58 I selected 265,612 rays with a first disk crossing at 3.02 ≤ r < 23 and g > 0.01. Their median display luma rose from 11 to 74 on a scale of 0 to 255. The middle 80% went from 6–22 to 24–150. No selected pixel reached 250. At 02:49 the median for the same range of radii rose from 87 to 88. The change is concentrated in the faint grazing view.
+
+I also replayed the first release’s fourth draw at 10:23.20, a tighter view and an earlier pass. The repeatable check in [TESTING.md](TESTING.md) uses the player’s trace grid to select a narrower interval of radii. In that check, the 10:10.58 median was 76 in HD, 76 with bloom off and 68 with Lite. All four views passed 24 one-frame steps and 24 small camera turns.
+
+### The fifth crossing
+
+At extreme magnification, rounding the starting direction moved the simulated source as the light turned near the unstable orbit. Computing the minimum of the radial potential from the detector position in two parts preserves the small difference that determines the path. The tracing shader now follows the radial motion relative to that minimum and corrects the accumulated phase. Near the edge the player samples the pixel centre and eight offsets.
+
+In the earlier r = 24 view, pixel (1410, 822) missed its reference position by 22.23% of the source radius. The same ray now misses by 0.00071%. At r = 8 the earlier worst fifth crossing improved from 12.80% to 0.00038%. The [independent comparison](PHYSICS.md#higher-images-and-source-clocks) covers all 648 fifth-image samples in the two views. The largest error among those was 0.00294%.
+
+The new 0.12° bookmark looks through the thin plunging gas at a brighter patch of the disk. I first recorded the normal player, then capped the same camera and foreground at four crossings. The fifth changed 2,028 pixels by more than 18/255 in mean absolute RGB at HD and 1,258 in a 390 × 844 emulated touch view. It can be only one or two pixels wide near the centre. Lite uses the detailed trace at this paused magnification. At ordinary fields of view the ring can be narrower than a pixel or be covered by nearer gas.
+
+With Auto selected, the same test changed 630 pixels on a 250 × 443 canvas, 897 on a 304 × 658 canvas and 372 on a 658 × 304 canvas. It crossed the centre row in all three. These were phone-sized Chrome emulations on the desktop GPU. They check positioning and the quality settings. Mobile graphics performance will vary by device.
+
+I then panned across the line in eighth-pixel steps. All 160 rows of the centre crop retained a signal in all 33 positions at both sizes. The average location of the line followed the camera motion to within 0.007 pixels in HD and 0.009 pixels in the smaller view. The difference in total signal between the strongest and weakest frames was under 2% in each run. This test uses the paused lab view and varies only the camera.
+
+### High spin in the lab
+
+At a spin of 0.99 the fourth image extended beyond the range that received the most accurate calculation. Widening that range and taking smaller steps helped, but one fifth crossing was only 0.000055 in radius above the outer horizon. A rounded inverse radius can corrupt the longitude there. I calculated the remaining distance separately from the radial and polar parts of the light path. At pixel (599, 583) in the 1440 × 810 test, the position error fell from 2.22% on the intermediate build to 0.00302% on this build.
+
+I also increased the time available to the independent Cartesian calculation for rays that pass close to a rapidly rotating hole. Running out of steps now stops the test explicitly. The spin sweep checked 1,764 fifth-image samples at 0.99 and 54 more at spins 0, 0.5, 0.9 and 0.95. The largest position error across this sweep was 0.01748%.
+
+Putting the calculation inside the path integration loop substantially slowed first load in Chrome. The updated player applies the correction once at the last eligible crossing and shares the calculation across the sampling code. The [playback report](PERFORMANCE.md) records startup and frame times for the resulting player.
+
+### Playback and remaining limits
+
+I reviewed samples every ten seconds through the full muted film and at two-second intervals through the disk pass at 02:46–03:00. The nearer arches move over the ridges without obscuring the narrow horizon-side band. The stationary 10:10.58 comparison above uses a separate look direction from the guided film.
+
+Both 1920 × 1080 playbacks averaged 59.995 fps on the tested RTX 5090 with no frame longer than 17.3 ms. First load in fresh Chrome profiles took 31.62 s and 33.93 s, up from 11.71 s and 12.86 s in the earlier release tests on this computer. The separate crossing capture was ready in 18.35 s. It did not run the GPU memory counter. The opening star chart is visible while the lens prepares. The thin fifth image is easiest to inspect in its paused view, especially on a small display.
+
 ## Second edition · 5d0edbb3b7e8
+
+The entries below record the earlier releases. The underside and higher-image limitations noted there refer to those builds.
 
 ### What changed on screen
 
