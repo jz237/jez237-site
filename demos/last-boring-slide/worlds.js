@@ -9,31 +9,76 @@
     futures: [2, 0, 1e9, 'bay'],
   };
   const films = new Map();
-  // The calendar and its incoming print effect are two expensive shader programs.
-  // Let the driver link them while the current chapter keeps drawing and sounding.
-  L.prepare = async (ctx, row, warm, transition, target) => {
-    if (row.def.id !== 'calendar' || !ctx.gfx.r.extensions.has('KHR_parallel_shader_compile'))
-      return warm(row);
-    if (row._warm || row.preparing || row.i === ctx.deck.cur || row.i === ctx.deck.trans?.to) return;
+  // Run the offscreen rehearsal twice on drivers that support asynchronous
+  // program linking. The first pass asks Three.js to compile the materials.
+  // The second performs the real draws into the scene's render targets.
+  async function link(ctx, visit) {
+    const r = ctx.gfx.r,
+      render = r.render,
+      old = r.getRenderTarget();
+    const waiting = [],
+      visited = new WeakSet();
+    const quiet = ctx.audio.quiet;
+    // This interception is strictly synchronous. Restore drawing and sound
+    // before yielding to a frame of the chapter currently on screen.
+    try {
+      ctx.audio.quiet = true;
+      r.render = (scene, camera) => {
+        if (visited.has(scene)) return;
+        visited.add(scene);
+        waiting.push(r.compileAsync(scene, camera));
+      };
+      visit();
+    } finally {
+      r.render = render;
+      r.setRenderTarget(old);
+      ctx.audio.quiet = quiet;
+    }
+    await Promise.all(waiting);
+  }
+  // Some scenes also draw into textures during init. Their resources already
+  // exist when this hook is reached. Only the scheduled warmup needs a preview.
+  L.linkTextures = (ctx, visit) =>
+    ctx.gfx.owner?.preparing
+      ? link(ctx, visit).catch((error) => console.warn('Using synchronous drawing', error.message))
+      : null;
+  L.drawTextures = async (ctx, draw) => {
+    const pending = L.linkTextures(ctx, draw);
+    if (pending) await pending;
+    draw();
+  };
+  L.prepare = async (ctx, row, warm, transition, target, output) => {
+    const current = () => row._warm || row.i === ctx.deck.cur || row.i === ctx.deck.trans?.to;
+    if (current() || row.preparing) return;
+    if (!ctx.gfx.r.extensions.has('KHR_parallel_shader_compile')) return warm(row);
     row.preparing = true;
     try {
       await row.init();
-      const renderer = ctx.gfx.r,
-        old = renderer.getRenderTarget();
-      let linked;
-      try {
-        renderer.setRenderTarget(target);
-        linked = Promise.all([row.inst.compile(), transition(row.def.enterWith).inst.compile()]);
-      } finally {
-        renderer.setRenderTarget(old);
-      }
-      await linked;
+      if (current()) return;
+      row.park(false);
+      const s = row.s,
+        cut = transition(row.def.enterWith || 'fade').inst;
+      await link(ctx, () => {
+        for (let i = 0; i < s.n; i++) {
+          row.reset(i, true);
+          s.p[i] = 0.5;
+          if (!i) row.inst.enter?.(s);
+          row.step(0.0001);
+          row.render(target);
+        }
+        row.reset(0);
+        s.enter = 0.5;
+        row.step(0.0001);
+        cut.start?.();
+        cut.render({ A: target, B: target, p: 0.5, out: output, a: row, b: row, sa: s, sb: s, time: 0 });
+        row.reset(0);
+      });
     } catch (error) {
-      console.warn('Calendar shader warmup', error.message);
+      console.warn('Preparing ' + row.def.id, error.message);
     } finally {
       row.preparing = false;
     }
-    return warm(row);
+    if (!current()) return warm(row);
   };
   // A filmstrip per chapter avoids replaying twelve WebGL scenes in the last shot.
   L.wall = (ctx, id) => {

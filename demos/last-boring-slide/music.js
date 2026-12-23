@@ -133,6 +133,16 @@
     scrubbed = true;
     wanted++;
   };
+  // A suspended audio clock stays aligned, but shader compilation or a busy tab
+  // can hold a picture longer than a single frame. Recover only sustained drift,
+  // and only in automatic playback. A presenter can stay on one slide indefinitely.
+  function outOfSync(item, position) {
+    if (!item || !window.__deck.auto) return false;
+    const sound = (engine.ctx.currentTime - item.startedAt) * item.speed;
+    const off = Math.abs(sound - position) > 0.18 * item.speed + 0.05;
+    item.missed = off ? (item.missed || 0) + 1 : 0;
+    return item.missed >= 2;
+  }
   // Carry one recording of the keys and rain over the change of chapter. It has
   // its own clock so pausing, seeking and replaying cannot duplicate the storm.
   function weatherAt(id, jumped) {
@@ -148,7 +158,7 @@
     }
     const damp = inRange && weatherBuffer ? Math.max(0, Math.min(1, (time - 5) / 4, (22 - time) / 4)) : 0;
     songs.gain.setTargetAtTime(1 - 0.76 * damp, ctx.currentTime, 0.087);
-    if (weather && (jumped || !inRange || weather.rate !== LBS.rate)) {
+    if (weather && (jumped || !inRange || weather.speed !== LBS.rate || outOfSync(weather, time))) {
       stop(weather, 0.045);
       weather = null;
     }
@@ -161,7 +171,7 @@
       source.connect(gain).connect(bus);
       source.start(0, time);
       ramp(gain.gain, 0.478, 0.075);
-      weather = { source, gain, rate: LBS.rate };
+      weather = { source, gain, speed: LBS.rate, startedAt: ctx.currentTime - time / LBS.rate };
     }
     if (weatherBuffer && id !== 'swarm' && id !== 'tuesday') {
       weatherBuffer = null;
@@ -177,6 +187,16 @@
     if (now && (now !== scene || scrubbed)) {
       change(now, scrubbed ? 0.24 : now === 'questions' ? 0.65 : SCENE_FADE);
       scrubbed = false;
+      return;
+    }
+    if (
+      track?.scene === now &&
+      (now === 'selectall' || now === 'tuesday') &&
+      outOfSync(track, LBS.musicTime)
+    ) {
+      const old = track;
+      track = start(now, old.buffer, 0.14, LBS.musicTime);
+      stop(old, 0.14);
       return;
     }
     if (

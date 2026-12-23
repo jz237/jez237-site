@@ -65,7 +65,11 @@ async function check() {
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
         if (this.buffer?.duration > 24)
-          cueAudio.push({ length: this.buffer.duration, offset: args[1] || 0 });
+          cueAudio.push({
+            length: this.buffer.duration,
+            offset: args[1] || 0,
+            startedAt: this.context.currentTime,
+          });
         return start.apply(this, args);
       };
     });
@@ -182,11 +186,29 @@ async function check() {
     await page.waitForFunction(() => __deck.R[6].s.since(2) > 12.25 && volume() > 0.01);
     await seek('selectall', 1, 12.4);
     await page.waitForFunction(() => LBS.earthBounds?.every(Number.isFinite));
-    await seek('selectall', 2, 7.15);
+    await seek('selectall', 2, 4.2);
+    await page.waitForFunction(() => cueAudio.some((a) => Math.abs(a.length - 96) < 0.15 && a.offset > 41));
+    // Hold the picture while the audio clock advances. The next organ attack
+    // must still hit the first bright frame, even if the device was busy.
+    await page.evaluate(() => {
+      const frame = LBS.frame,
+        resume = performance.now() + 740;
+      LBS.frame = (ms, d) => {
+        if (performance.now() < resume) return -1;
+        LBS.frame = frame;
+        return frame(ms, d);
+      };
+    });
     await page.waitForFunction(
       () => LBS.musicTime > 45 && document.querySelector('#caption').textContent === '',
     );
-    await page.waitForFunction(() => cueAudio.some((a) => Math.abs(a.length - 96) < 0.15));
+    await page.waitForFunction(() => LBS.musicTime >= 46);
+    const errorAtOrgan = await page.evaluate(() => {
+      const score = cueAudio.findLast((a) => Math.abs(a.length - 96) < 0.15);
+      return Math.abs(LBS.engine.ctx.currentTime - score.startedAt + score.offset - LBS.musicTime);
+    });
+    assert(errorAtOrgan < 0.25, 'Organ timing error in seconds ' + errorAtOrgan);
+    console.log('PASS  organ synchronisation after a delayed frame', errorAtOrgan.toFixed(3));
     await seek('selectall', 2, 15);
     await page.waitForFunction(() => LBS.musicTime > 53);
     await seek('selectall', 3, 23);
