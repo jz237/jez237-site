@@ -18,7 +18,7 @@ Locomotion uses anchored stance feet, planned individual steps, a flexible trunk
 
 Before lifting a foot, the controller finds a reachable surface patch for its sole and splayed toes and sweeps the complete toe fan along the step. Stance soles stay fixed in world space. Body movement, height and tilt are fitted to those contacts before the pose is committed, and the airborne foot's landing remains reachable. Climbs transfer one foot at a time, allowing a small weight shift on the three planted feet; level walking retains separate forelimb and hindlimb stance timing. A transfer waits for its elbow or knee to clear a surface before advancing farther. Broad collision capsules lead to a detailed check against an envelope sampled from the original leg mesh, including the rounded shoulder and hip joints. Feet lift before crossing a riser and approach the landing orientation during swing. Carried knee and hand frames avoid IK singularity spins, and toes conform individually to curved wood and stone.
 
-Navigation preserves usable corners and reserves turning clearance for the whole stance. A broad worn sandstone incline, using the existing stone photograph, replaces the narrow stair corners between the ledge and the sand. The dragon backs into the hide with its head facing out. The water dish sits slightly farther toward the front-right corner to clear the hide entrance, and small decorative stones sit outside the walking corridor. Stance width and toe orientation adjust on narrow perches, in the hide and beside the glass. A blocked approach can back away and replan; it never relocates the animal to a waypoint. Support rays distinguish the top of a solid from its underside and from a genuinely overhead branch. Forepaws remain outside their shoulders, with collision-aware elbows and knees. Looking around and lifting the head cannot rotate the shoulder girdle away from the planted forefeet.
+Navigation preserves usable corners and reserves turning clearance for the whole stance. A broad worn sandstone incline, using the existing stone photograph, replaces the narrow stair corners between the ledge and the sand. The dragon walks into the hide head first and backs out onto open sand before turning. The water dish sits slightly farther toward the front-right corner to clear the hide entrance, and small decorative stones sit outside the walking corridor. Stance width and toe orientation adjust on narrow perches, in the hide and beside the glass. A blocked approach can back away and replan; it never relocates the animal to a waypoint. Support rays distinguish the top of a solid from its underside and from a genuinely overhead branch. Forepaws remain outside their shoulders, with collision-aware elbows and knees. Looking around and lifting the head cannot rotate the shoulder girdle away from the planted forefeet.
 
 Run `npm test` for the regression suite. In addition to cadence, limb lengths, tail contacts, plant pressure and dish tests, the locomotion suite replays a continuous tour against an export of the actual habitat collision meshes, including both bowls. It measures stance sliding, rendered foot anchors, support gaps, limb lengths and body displacement on every simulation tick, and samples skinned-limb penetration at 10 Hz. The fixture contains geometry only; the dragon's sculpt and textures are unchanged.
 
@@ -52,6 +52,23 @@ The independent head solver checks an envelope of the actual head, neck and jaw 
 `DragonNeeds` tracks illustrative satiety, thirst and fatigue. Feeding and drinking change those drives; supported rest reduces fatigue. Temperature and environmental light retain their existing role. The simulation now runs in real seconds rather than applying a global 1.5× multiplier to physiology, behavior and gait together. Render interpolation remains separate from the 60 Hz contact solver and 120 Hz tail solver.
 
 The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet and limbs in addition to controller targets. Separate tests cover lift-off continuity, different fore/hind duty factors, physical capture, gaze singularities, needs, tail stability and varied display cadence. `node --import tsx tools/measure-gait.ts` reports actual distance, cadence and support ratios on level ground; those values are simulation measurements, not additional biological evidence.
+
+### Into the hide head first, 23 December 2026
+
+The dragon used to stop at the hide's doorway, turn its nose to the front glass and back in. Its tail was still lying along the driftwood, so the hips pulled it round the doorpost in a hairpin. It now walks in head first, as a lizard does, and the tail follows it. It rests with its nose short of the back wall, its hips inside the mouth and the tail out on the sand. To leave, it backs onto open sand while the tail bends aside along the glass, then turns away.
+
+From any side it first walks to the open sand in front of the mouth and lines up. Resting inside, it stays put when startled. A cricket dropped with the Feed button while it is in there lands on the sand outside.
+
+The same 24 visits, with 20 seconds of rest each, were run on the previous release and on this one:
+
+| Hide visits | Before | Now |
+| --- | --- | --- |
+| Time resting with the tail bunched up (tip less than half a tail's length from the hips) | 100% | 0% |
+| Same, walking in / coming out | 11% / 17% | 0% / 0.1% |
+| Largest bend at one tail joint while resting | 61° | 22° |
+| Mean time to go in / come out | 18.2 s / 12.4 s | 11.8 s / 13.2 s |
+
+Turning away beside the glass still sweeps the tail round in one curve for a second or so. All **121 regression tests** pass and all **180 journeys** of the habitat tours arrived. Three unscripted ten-minute runs had **no flagged issues**, with 14 crickets caught and 28.4 m walked. One can be replayed from its [report](references/validation/soak-2026-12-23.json); see also the [summary](references/validation/summary-2026-12-23.json).
 
 ### A real lizard's walk, 22 December 2026
 

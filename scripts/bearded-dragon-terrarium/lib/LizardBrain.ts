@@ -22,6 +22,11 @@ import {PreyObservation} from './PreyObservation';
 type Mode = 'bask' | 'idle' | 'travel' | 'drink' | 'hunt' | 'sleep' | 'display' | 'startle' | 'petted' | 'soak' | 'shelter' | 'graze' | 'sip';
 /** Facing straight out of the cave mouth (towards the glass). */
 const FACE_OUT = -Math.PI / 2;
+/** Where the chest rests in the hide: nose just short of the back wall, hips
+ * inside the mouth and the tail trailing out over the sand. */
+const DEN = {x: .485, z: .03};
+/** Open sand in front of the hide, where it lines up to go in. */
+const DEN_GATE = {x: .485, z: .28};
 
 const rnd = () => Math.random();
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -108,7 +113,7 @@ export class LizardBrain {
   private lateralSpeed=0;
   private turnStallT = 0;
   private caveApproach = false;
-  private caveBacking = false;
+  private caveEntering = false;
   private caveExit = 0;
   private bowlExit: {x:number;z:number;heading:number;time:number;side?:number;unload?:boolean}|null=null;
   private foodExit=false;
@@ -163,7 +168,7 @@ export class LizardBrain {
   pointer: THREE.Vector3 | null = null;
   private pointerPrev = new THREE.Vector3();
   private baskSpot: [number, number, number] = [-0.4, 0.085, 0];
-  private sleepSpot: [number, number, number] = [0.475, -0.018, -Math.PI / 2];
+  private sleepSpot: [number, number, number] = [0.475, DEN.z, Math.PI / 2];
   onLap?: (p: THREE.Vector3) => void;
   /** Each bite through a cricket's shell. */
   onCrunch?: (p: THREE.Vector3, strength: number) => void;
@@ -256,9 +261,15 @@ export class LizardBrain {
     this.retreatT=0;this.retreatLeft=0;this.retreatSide=0;this.pivotRecovery=null;
     this.turnStallT=0;
     this.caveApproach=Math.abs(x-.475)<.11 && z<.11 && this.surface.heightAt(x,z)<.12;
-    this.caveBacking=false;
-    this.caveExit=!this.caveApproach && Math.abs(I.x-.475)<.11 && I.z<.11 && this.surface.heightAt(I.x,I.z)<.12
-      ? (Math.sin(I.heading)>0 ? -1 : 1) : 0;
+    // Already inside, it settles where it is instead of going out and in again.
+    this.caveEntering=this.caveApproach && this.inDen;
+    if(this.caveApproach){
+      // Wherever in the hide it was headed, this is as deep as the body fits.
+      // From any side, it first walks to the open sand in front of the mouth.
+      this.goal=[DEN.x,Math.max(z,DEN.z)];
+      if(!this.caveEntering)this.path=this.nav.path(I.x,I.z,DEN_GATE.x,DEN_GATE.z)??path;
+    }
+    this.caveExit=!this.caveApproach && this.inDen ? (Math.sin(I.heading)>0 ? -1 : 1) : 0;
     this.bowlExit=I.x>.43&&I.x<.52&&I.z>.30&&x<.40
       ? {x:I.x-Math.cos(I.heading)*.075,z:I.z+Math.sin(I.heading)*.075,heading:I.heading,time:0} : this.dishWithdrawal(x,z);
     // Leave the greens dish along the approach corridor before attempting a
@@ -560,9 +571,10 @@ export class LizardBrain {
     this.pauseT=0;this.leadT=0;this.lickT=0;this.hurry=true;
     this.blockedT=0;this.stallT=0;this.pushedT=0;this.turnStallT=0;
     this.retreatT=0;this.retreatLeft=0;this.retreatSide=0;this.pivotRecovery=null;this.foodExit=false;
-    this.caveApproach=false;this.caveBacking=false;this.bowlExit=null;
+    this.caveApproach=false;this.caveEntering=false;this.bowlExit=null;
     const I=this.rig.inputs;
-    this.caveExit=Math.abs(I.x-.475)<.11&&I.z<.24&&this.surface.heightAt(I.x,I.z)<.12
+    this.faceHeading=null;
+    this.caveExit=this.inDen||Math.abs(I.x-.475)<.11&&I.z<.24&&this.surface.heightAt(I.x,I.z)<.12
       ? (Math.sin(I.heading)>0?-1:1):0;
     this.bowlExit=I.x>.43&&I.x<.52&&I.z>.30&&c.pos.x<.40
       ? {x:I.x-Math.cos(I.heading)*.075,z:I.z+Math.sin(I.heading)*.075,heading:I.heading,time:0}:this.dishWithdrawal(c.pos.x,c.pos.z);
@@ -577,6 +589,16 @@ export class LizardBrain {
     this.posePreset('alert');
   }
 
+  /** Inside the hide, or nose first in its doorway, where there is no room to turn. */
+  private get inDen() {
+    const I = this.rig.inputs;
+    const noseIn = Math.sin(I.heading) > .7;
+    return Math.abs(I.x-.475)<.11 && I.z<(noseIn ? Math.abs(I.x-DEN.x)<.06 ? .26 : .20 : .11) && this.surface.heightAt(I.x,I.z)<.12;
+  }
+
+  /** The way it settles to rest: as it lies in the hide, otherwise facing the room. */
+  private get restHeading() {return this.inDen ? Math.sign(Math.sin(this.rig.inputs.heading))*Math.PI/2 : FACE_OUT;}
+
   /** On its way to the cave, or in it. */
   get sheltering() {return this.mode === 'shelter' || (this.hurry && this.after === 'shelter' && (this.mode === 'travel' || this.mode === 'startle'));}
 
@@ -587,7 +609,7 @@ export class LizardBrain {
     if (!this.goTo(CAVE.den.x, CAVE.den.z, 'shelter', urgent ? 0.22 : 0.15)) return false;
     this.hurry = true;
     this.prey = null;
-    this.faceHeading = FACE_OUT;
+    this.faceHeading = null;
     this.status = urgent ? 'Bolting for the cave' : 'Heading for the cave';
     this.posePreset('walk');
     return true;
@@ -818,8 +840,8 @@ export class LizardBrain {
         break;
       }
       case 'sleep': {
-        if (this.modeT < 5 && Math.abs(wrap(FACE_OUT - I.heading)) > 0.12) {
-          targetTurn = this.turnToward(FACE_OUT);
+        if (this.modeT < 5 && Math.abs(wrap(this.restHeading - I.heading)) > 0.12) {
+          targetTurn = this.turnToward(this.restHeading);
           this.posePreset('rest');
           I.look = null;
           break;
@@ -836,9 +858,9 @@ export class LizardBrain {
         break;
       }
       case 'shelter': {
-        // turn round to face out of the mouth, then settle low and watch the storm
-        if (this.modeT < 3 && Math.abs(wrap(FACE_OUT - I.heading)) > 0.15) {
-          targetTurn = this.turnToward(FACE_OUT);
+        // straighten up in the shelter, then settle low until the storm passes
+        if (this.modeT < 3 && Math.abs(wrap(this.restHeading - I.heading)) > 0.15) {
+          targetTurn = this.turnToward(this.restHeading);
           this.posePreset('alert');
           break;
         }
@@ -850,7 +872,7 @@ export class LizardBrain {
           this.posePreset('rest');
           this.poseGoal.headPitch = 0.1;
           this.poseGoal.lid = 0.8;
-          this.status = this.storm > 0.2 || this.raining ? 'Sheltering in the cave' : 'Peering out of the cave';
+          this.status = this.storm > 0.2 || this.raining ? 'Sheltering in the cave' : 'Resting in the cave';
           this.idleLook(dt, 0.45);
         }
         // out again once the weather has been clear for a little while (in daylight)
@@ -974,13 +996,13 @@ export class LizardBrain {
     // Its aligned forward/backward motion is still checked by actual body and
     // foot contacts; an inflated navigation cell must not stop it in the doorway.
     // Permit the small lateral correction from the staging stance. A 25 mm
-    // navigation strip could reject the first backward step before the body
+    // navigation strip could reject the first step before the body
     // converged to the centreline, causing endless forward/backward retries.
     // Actual mesh, limb and toe clearance still approve every accepted pose.
     const enteringForPrey=this.mode==='hunt'&&this.huntPhase==='approach'&&this.preyVisible
       &&this.observation.position.z<.15&&Math.abs(this.observation.position.x-.475)<.11
       &&Math.abs(wrap(I.heading-Math.PI/2))<.15&&nz>.215;
-    const alignedHide=(this.caveBacking||this.caveExit!==0||enteringForPrey)&&Math.abs(nx-.485)<.06&&nz>-.10&&nz<.31&&this.surface.heightAt(nx,nz)<.12;
+    const alignedHide=(this.caveEntering||this.caveExit!==0||enteringForPrey)&&Math.abs(nx-.485)<.06&&nz>-.10&&nz<.31&&this.surface.heightAt(nx,nz)<.12;
     const huntDoorway=this.mode==='hunt'&&!this.caveExit&&!alignedHide&&Math.abs(nx-.475)<.14&&nz<.26
       &&nz<I.z&&this.surface.heightAt(nx,nz)<.12;
     // A 25 mm recovery can cross the grid's inflated turning margin while
@@ -1038,7 +1060,7 @@ export class LizardBrain {
     const travelling=this.mode==='travel'||this.mode==='startle'||(this.mode==='hunt'&&(this.huntPhase==='approach'||this.huntDeparture));
     // Direct cave/bowl approaches run before the route's pause/head-lead
     // timers. Those dormant timers must not suppress their stall detection.
-    const directApproach=this.caveExit!==0||this.caveBacking||this.bowlExit!==null;
+    const directApproach=this.caveExit!==0||this.caveEntering||this.bowlExit!==null;
     if(travelling && (directApproach||(this.pauseT<=0&&this.leadT<=0)) && this.retreatT<=0){
       this.stallT+=dt;
       if(Math.hypot(I.x-this.stallRef.x,I.z-this.stallRef.y)>.004 || Math.abs(wrap(I.heading-this.stallHeading))>.06){
@@ -1109,6 +1131,8 @@ export class LizardBrain {
   private idleLook(dt: number, cameraBias: number) {
     this.lookT -= dt;
     const I = this.rig.inputs;
+    // Nose to the back wall there is nothing to turn to; only the eyes move.
+    if (this.inDen && Math.sin(I.heading) > 0) {this.looking = false; I.look = null; return;}
     if (this.lookT < 0) {
       this.lookT = this.restTransition.settled>2?2.5+rnd()*5:0.8 + rnd() * 3;
       const r = rnd();
@@ -1130,6 +1154,8 @@ export class LizardBrain {
   private startle(from: THREE.Vector3) {
     const I = this.rig.inputs;
     this.stress = Math.min(1, this.stress + 0.35);
+    // Already in its refuge, it flinches and stays put.
+    if (this.inDen && Math.sin(I.heading) > 0) {this.pose.lid = 0.1; this.pose.headPitch -= 0.15; return;}
     const away = Math.atan2(-(I.z - from.z), I.x - from.x);
     const dist = 0.1 + rnd() * 0.08;
     const tx = I.x + Math.cos(away) * dist, tz = I.z - Math.sin(away) * dist;
@@ -1181,7 +1207,7 @@ export class LizardBrain {
   /** Re-plans to the end of the current route; false once it keeps failing. */
   private replan() {
     const I = this.rig.inputs;
-    const end = this.foodExit ? [.18,.365] : this.goal ?? this.path[this.path.length - 1];
+    const end = this.foodExit ? [.18,.365] : this.caveApproach && !this.caveEntering ? [DEN_GATE.x,DEN_GATE.z] : this.goal ?? this.path[this.path.length - 1];
     if (!end) return false;
     // Count repeated attempts at the same obstruction, not successful route
     // corrections accumulated over a long withdrawal and climb.
@@ -1222,7 +1248,7 @@ export class LizardBrain {
     const I = this.rig.inputs;
     // The doorway needs single-foot placement, but its floor is level.
     // Keep sight and recovery aligned with the passage while crossing it.
-    const inDoorway = (this.caveExit !== 0 || this.caveBacking) && I.z < .23
+    const inDoorway = (this.caveExit !== 0 || this.caveEntering) && I.z < .23
       && Math.abs(I.x-.485) < .08 && this.surface.heightAt(I.x,I.z) < .12;
     const onRiser = this.onSlope && !inDoorway;
     if (inDoorway) { I.look = null; this.poseGoal.headPitch = .1; }
@@ -1374,30 +1400,45 @@ export class LizardBrain {
       this.bowlExit=null;this.posePreset('walk');this.replan();
     }
     // The hide is wide enough to rest in, but not to turn the full animal
-    // sideways. Turn on the open sand, then back in with the head facing out.
-    if(this.caveApproach && (this.caveBacking || Math.hypot(I.x-.485,I.z-.28)<.025)){
-      this.caveBacking=true;
-      const dz=I.z-this.goal![1];
-      if(dz<.014){this.caveApproach=false;this.faceHeading=-Math.PI/2;this.arrive();return {speed:0,turn:0};}
-      const want=Math.atan2(dz,.485-I.x)+Math.PI;
-      const err=wrap(want-I.heading);
+    // sideways. It walks in head first, as a lizard does, so the tail simply
+    // follows; backed in, the tail was dragged round the doorpost in a hairpin.
+    if(this.caveApproach && (this.caveEntering || Math.hypot(I.x-DEN_GATE.x,I.z-DEN_GATE.z)<.045)){
+      this.caveEntering=true;
+      // Held against a planted foot while lining up: ease back and step again.
+      if(this.pushedT>1.5&&this.retreatT<=0&&I.z>.24){
+        this.retreatSide=0;this.retreatSign=-1;this.retreatLeft=.025;this.retreatT=2;this.pushedT=0;this.stallT=0;
+        return {speed:-.025,turn:0};
+      }
+      const ahead=I.z-this.goal![1];
+      if(ahead<.010||(I.z<.11&&Math.sin(I.heading)<0)){
+        this.caveApproach=this.caveEntering=false;
+        this.faceHeading=this.restHeading;this.arrive();return {speed:0,turn:0};
+      }
+      const err=wrap(Math.atan2(.09,DEN.x-I.x)-I.heading);
       this.posePreset('walk');
-      // Back into the narrow shelter with the head facing the opening. A gaze
-      // toward the destination behind the body twists the jaw into the arch.
-      // Align on the open approach before committing the shoulders to it.
-      I.look=null;this.poseGoal.headPitch=.1;
-      return {speed:Math.abs(err)<.10 ? -.035 : 0,turn:clamp(err*3,-.8,.8)};
+      // Line up on the open approach before committing the shoulders to it.
+      I.look=null;this.poseGoal.headPitch=0;
+      return {speed:.06*clamp(1-Math.abs(err)/.6,0,1),turn:clamp(err*3,-.8,.8)};
     }
     if(this.caveExit){
       // Once the trailing girdle is past the mouth, the legs can resume the
       // ordinary sand gait. Marching the root to a fixed staging point can
       // carry a foreleg into the bowl before the dragon starts its turn.
       const trailing = this.rig.spinePoints()[this.caveExit > 0 ? 5 : 2];
-      const clearOfMouth = I.z > .19 && trailing.z > CAVE.mouth.z + CAVE.mouth.rz
+      // Backing out, it needs the open sand before the head can swing past the
+      // driftwood; the tail bends aside along the glass meanwhile.
+      const next = this.mode==='hunt'&&this.prey ? this.prey.pos : this.goal ? {x:this.goal[0],z:this.goal[1]} : null;
+      // Bound for the sand right behind it (the drinking spot), it must come
+      // almost completely about, so it backs out farther and angled for that.
+      const behind = this.caveExit < 0 && !!next && Math.abs(next.x-DEN.x)<.06 && next.z>.28;
+      const clearOfMouth = I.z > (this.caveExit < 0 ? behind ? .285 : .255 : .19) && trailing.z > CAVE.mouth.z + CAVE.mouth.rz
         && this.nav.walkable(I.x,I.z) && !this.rig.motion.transferring;
-      if(I.z<.28 && !clearOfMouth){
-        const want=Math.atan2(-(.32-I.z),.485-I.x)+(this.caveExit<0?Math.PI:0),err=wrap(want-I.heading);
-        return {speed:Math.abs(err)<.35 ? .035*this.caveExit : 0,turn:clamp(err*3,-.6,.6)};
+      if(I.z<(behind?.305:.28) && !clearOfMouth){
+        // Backing out, the hips lead a little to the far side of where it will
+        // go next, so the tail bends that way and the turn draws it out straight.
+        const lead=this.caveExit<0&&next?behind?.11:-clamp((next.x-DEN.x)*.5,-.08,.08):0;
+        const want=Math.atan2(-((behind?.36:.32)-I.z),DEN.x+lead-I.x)+(this.caveExit<0?Math.PI:0),err=wrap(want-I.heading);
+        return {speed:Math.abs(err)<.35 ? (this.caveExit<0?-.045:.035) : 0,turn:clamp(err*3,-.6,.6)};
       }
       this.caveExit=0;
       if(this.mode==='hunt'){this.path=[];this.huntGoal=null;this.huntPrey=null;this.goal=null;return {speed:0,turn:0};}

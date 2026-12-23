@@ -47,15 +47,45 @@ test('a nearby cricket cannot interrupt the straight exit from the hide',()=>{
   assert.ok(Math.abs(movement.turn)<.05,'retain the doorway alignment');
 });
 
-test('backing into the hide aligns first and releases the rearward destination gaze',()=>{
+test('the hide is entered head first, lined up before the shoulders reach the doorway',()=>{
   const a=habitat(),b=a.brain as any,I=a.rig.inputs;
-  Object.assign(I,{x:.485,z:.28,heading:-Math.PI/2+.2,look:new THREE.Vector3(.485,.1,-.035)});a.rig.reset();
-  Object.assign(b,{caveApproach:true,caveBacking:true,goal:[.485,-.035]});
+  Object.assign(I,{x:.485,z:.28,heading:0,look:new THREE.Vector3(.485,.1,-.035)});a.rig.reset();
+  Object.assign(b,{caveApproach:true,caveEntering:true,goal:[.485,.03]});
   const turn=b.travel(1/60);
-  assert.equal(turn.speed,0,'align outside before backing under the arch');
-  assert.equal(I.look,null,'keep the head facing the opening');
-  I.heading=-Math.PI/2;
-  assert.ok(b.travel(1/60).speed<0,'back in once aligned');
+  assert.equal(turn.speed,0,'line up outside before walking under the arch');
+  assert.ok(turn.turn>0,'turn the nose, not the tail, to the opening');
+  assert.equal(I.look,null,'keep the head in line with the passage');
+  I.heading=Math.PI/2;
+  assert.ok(b.travel(1/60).speed>0,'walk in once lined up');
+  // Settled inside, a new wish to rest there does not send it out and in again.
+  Object.assign(I,{x:.485,z:.036,heading:Math.PI/2});a.rig.reset();
+  assert.ok(b.goTo(.475,.03,'sleep'));
+  for(let i=0;i<30&&b.mode==='travel';i++)b.update(1/60);
+  assert.equal(b.mode,'sleep');assert.ok(Math.hypot(I.x-.485,I.z-.036)<.01);
+});
+
+test('from the water dish it still goes round to the front of the hide and stops clear of the back wall',()=>{
+  for(const [x,z,heading] of [[.466,.337,0],[.55,.27,Math.PI/2]]){
+    const a=habitat(),b=a.brain as any,r=a.rig,I=r.inputs;
+    b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
+    Object.assign(I,{x:.25,z:.30,heading:0,clearance:.35,chestLift:.9});r.reset();
+    assert.ok(b.goTo(x,z,'idle'));b.hurry=true;for(let i=0;i<40*60&&b.mode==='travel';i++)b.update(1/60);
+    assert.ok(b.goTo(.46,-.04,'idle'));b.hurry=true;let nose=9,turned=0;
+    for(let i=0;i<45*60&&b.mode==='travel';i++){const h=I.heading;b.update(1/60);nose=Math.min(nose,r.snout.z);if(I.z<.12)turned+=Math.abs(I.heading-h);}
+    assert.ok(Math.hypot(I.x-.485,I.z-.04)<.03,`settles inside (${I.x}, ${I.z})`);
+    assert.ok(nose>-.125,`nose reached ${nose}`);assert.ok(turned<.5,`turned ${turned} rad inside`);
+  }
+});
+
+test('resting in the hide it stays put when startled, and does not turn back to the wall after a hunt',()=>{
+  const a=habitat(),b=a.brain as any,I=a.rig.inputs;
+  Object.assign(I,{x:.485,z:.036,heading:Math.PI/2});a.rig.reset();
+  b.setMode('idle','Resting in the cave');b.faceHeading=Math.PI/2;b.boredom=1e6;
+  b.startle(new THREE.Vector3(I.x,0,I.z-.12));
+  assert.equal(b.mode,'idle','it is already in its refuge');
+  const cricket={state:'ground',pos:new THREE.Vector3(.3,.02,.3),vel:new THREE.Vector3(),alive:true};
+  b.startHunt(cricket);
+  assert.equal(b.caveExit,-1,'back out first');assert.equal(b.faceHeading,null);
 });
 
 test('searching beyond a ledge retains the stationary-prey budget and still ends',()=>{
@@ -201,7 +231,7 @@ test('hunts around the hide, log and ledges retain contact and upright forelegs'
         b.update(1/60);
         if(process.env.OBSTACLE_REPORT&&i%300===0)writeFileSync(process.env.OBSTACLE_REPORT,JSON.stringify({results,current:{name:'enter hide before hunt',seconds:i/60,root:[I.x,I.z,I.heading],status:b.status,pathI:b.pathI,path:b.path,pose:r.poseState(),error:r.supportError(),legs:r.legs.map((l:any)=>({front:l.front,side:l.side,swing:l.swing,phase:l.swingT,returning:l.returning,settling:l.settling,stall:l.swingStall,anchor:l.planted.toArray(),target:l.to.toArray()}))}},null,2));
       }
-      assert.ok(Math.abs(I.x-.485)<.04&&I.z<.02,'begin from a physically reached cave rest');
+      assert.ok(Math.abs(I.x-.485)<.04&&I.z<.05,'begin from a physically reached cave rest');
     }else if(scenario.walkIn){
       // A walkable root cell does not imply that an arbitrary heading has a
       // valid four-foot stance. Reach this uneven edge through actual steps,

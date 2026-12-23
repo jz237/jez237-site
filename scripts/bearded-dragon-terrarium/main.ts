@@ -176,7 +176,9 @@ export class DesertTerrarium {
   }
   private updateUI(){const day=this.brain.heat,warm=22+19*day,cool=21+3*day,rh=34+(1-day)*3;this.habitat.drawReadout(warm,cool,rh);$('warm').textContent=`${warm.toFixed(0)}°C`;$('cool').textContent=`${cool.toFixed(0)}°C`;$('rh').textContent=`${rh.toFixed(0)}%`;$('behavior').textContent=this.brain.status;const h=Math.floor(this.hours),m=Math.floor((this.hours-h)*60);$('time').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;($('hours') as HTMLInputElement).value=String(this.hours);}
   setFollow(on:boolean){this.follow=on;$('follow').setAttribute('aria-pressed',String(on));if(on)this.say('Following the dragon · drag to look around · scroll for a closer view');}
-  feed(at?:THREE.Vector3|null){const c=this.insects.release();const target=at??new THREE.Vector3(this.rig.snout.x+.09,this.rig.snout.y,this.rig.snout.z+.065);const p=this.nav.nearestWalkable(target.x,target.z,this.nav.mainRegion);if(p){c.pos.x=p[0];c.pos.z=p[1];}this.say('A cricket drops in. Watch the dragon notice, stalk and strike.');return c;}
+  feed(at?:THREE.Vector3|null){const c=this.insects.release();const s=this.rig.snout;
+    // Beside its head; while it lies in the hide, out on the sand where both can be seen.
+    const target=at??(this.surface.roofed(s.x,s.z)?new THREE.Vector3(.36,s.y,.30):new THREE.Vector3(s.x+.09,s.y,s.z+.065));const p=this.nav.nearestWalkable(target.x,target.z,this.nav.mainRegion);if(p){c.pos.x=p[0];c.pos.z=p[1];}this.say('A cricket drops in. Watch the dragon notice, stalk and strike.');return c;}
   private bind(){
     $('follow').onclick=()=>this.setFollow(!this.follow);
     $('reset').onclick=()=>{this.setFollow(false);this.camera.position.copy(this.home);this.controls.target.copy(this.homeTarget);this.controls.update();};

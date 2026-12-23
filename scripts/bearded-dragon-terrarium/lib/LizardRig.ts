@@ -1567,7 +1567,7 @@ export class LizardRig {
         const extension=this.shoulder(leg).addScaledVector(UP,this.riseWanted*.7).distanceTo(wrist)/leg.reach;
         // Reposition before a limb reaches the hard support limit. Waiting
         // until it is nearly straight can leave no room to lift over an edge
-        // or to reverse direction after backing into the hide.
+        // or to reverse direction when backing out of the hide.
         const folded=leg.front?(this.moving?.50:.40):(this.moving?.40:.31);
         // The outer paws tire first in a turn: step them before they stop it.
         const sweeping=this.openFooting&&this.moving&&(Math.abs(I.turnRate)>.35||this.slope>.2);
@@ -1655,7 +1655,7 @@ export class LizardRig {
             const W=h.point.clone().addScaledVector(h.normal,(.12+leg.wristAbove)*K),direction=W.clone().sub(predicted).normalize(),plane=leg.bendDirection.clone();
             // Leave room for the torso's supported shift during the transfer.
             // A forepaw tucked almost under its shoulder forces the elbow
-            // through a folded singularity when backing into the hide.
+            // through a folded singularity when backing out of the hide.
             if(leg.front&&W.distanceTo(predicted)<leg.reach*(tight?.42:.50))return false;
             if(leg.wristDirection.lengthSq()>.5)plane.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(leg.wristDirection,direction));
             plane.addScaledVector(direction,-plane.dot(direction)).normalize();

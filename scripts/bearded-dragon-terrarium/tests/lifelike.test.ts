@@ -66,7 +66,7 @@ test('among rock, hide and glass the tail bends in smooth curves and never jumps
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics;
   b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
   let before=t.points.map((p:THREE.Vector3)=>p.clone()),jump=0,crumpled=0,n=0;
-  for(const [x,z] of [[.25,.25],[.46,-.04],[.0,.355]]){
+  for(const [x,z] of [[.25,.25],[.485,.03],[.0,.355]]){
     assert.ok(b.goTo(x,z,'idle'));b.hurry=true;
     for(let i=0;i<40*60&&b.mode==='travel';i++){
       b.update(1/60);n++;
@@ -83,6 +83,47 @@ test('among rock, hide and glass the tail bends in smooth curves and never jumps
   assert.ok(jump<.018,`the tail moves ${jump} m in one tick`);
   assert.ok(crumpled/n<.12,`crumpled for ${crumpled/n} of the way`);
 }));
+
+test('the tail trails into the hide and out again without folding back or bunching up',()=>withSeed(7919,()=>{
+  const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics;
+  b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
+  const full=t.lengths.reduce((s:number,v:number)=>s+v,0);
+  // How far the tip is from the hips, as a share of the tail's length, and how
+  // far the tail as a whole points away from straight behind.
+  const shape=()=>{
+    const tip=t.points.at(-1),back=yaw(r.bodyFwd.clone().negate(),new THREE.Vector3());
+    return {reach:tip.distanceTo(t.anchor)/full,aside:Math.abs(wrap(yaw(tip,t.anchor)-back))};
+  };
+  Object.assign(I,{x:.25,z:.27,heading:0,clearance:.35,chestLift:.9});r.reset();
+  for(const visit of [0,1]){
+    assert.ok(b.goTo(.46,-.04,'idle'));b.hurry=visit===0;
+    let reach=1,aside=0,i=0;
+    for(;i<45*60&&b.mode==='travel';i++){b.update(1/60);if(I.z<.2&&I.x>.4){const s=shape();reach=Math.min(reach,s.reach);aside=Math.max(aside,s.aside);}}
+    assert.ok(Math.abs(I.x-.485)<.03&&I.z<.06,`visit ${visit} settles inside (${I.x}, ${I.z})`);
+    for(let k=0;k<20*60;k++){b.update(1/60);const s=shape();reach=Math.min(reach,s.reach);aside=Math.max(aside,s.aside);}
+    // Backed in, the tail was pulled round the doorpost: .38 of its length and 2.4 rad aside.
+    assert.ok(reach>.7,`visit ${visit}: bunched up to ${reach} of its length`);
+    assert.ok(aside<.9,`visit ${visit}: folded ${aside} rad aside`);
+    assert.ok(r.snout.z>-.125,'the nose stays clear of the back wall');
+    assert.ok(b.goTo(.25,.27,'idle'));b.hurry=true;reach=1;let curled=0;
+    for(i=0;i<45*60&&b.mode==='travel';i++){b.update(1/60);const s=shape().reach;reach=Math.min(reach,s);if(s<.6)curled+=1/60;}
+    assert.ok(Math.hypot(I.x-.25,I.z-.27)<.06,'leaves again');
+    // Turning away beside the glass sweeps the tail round once, briefly.
+    assert.ok(reach>.48&&curled<2,`visit ${visit}: curled to ${reach} of its length, ${curled} s, on the way out`);
+  }
+}));
+
+test('from the hide to the drinking spot right behind it, it backs clear and comes about without dithering',()=>{
+  for(const seed of [7919,11,222])withSeed(seed,()=>{
+    const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics,full=t.lengths.reduce((s:number,v:number)=>s+v,0);
+    b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
+    Object.assign(I,{x:.485,z:.036,heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();
+    const spot=b.drinkSpot();assert.ok(b.goTo(spot[0],spot[1],'idle'));b.hurry=true;
+    let i=0,curled=0;for(;i<45*60&&b.mode==='travel';i++){b.update(1/60);if(t.points.at(-1).distanceTo(t.anchor)<.6*full)curled+=1/60;}
+    assert.ok(Math.hypot(I.x-spot[0],I.z-spot[1])<.04,'reaches the water');
+    assert.ok(i/60<16,`seed ${seed}: took ${i/60} s`);assert.ok(curled<2.5,`seed ${seed}: tail curled for ${curled} s`);
+  });
+});
 
 test('crossing open sand and turning round is one continuous movement, not a series of stalls',()=>withSeed(7919,()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,audit=new Audit();
