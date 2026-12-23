@@ -564,6 +564,7 @@ body {
   color: white;
 }
 #question,
+#afterTitle,
 #reflection,
 #player #again {
   display: none;
@@ -612,21 +613,52 @@ body {
   line-height: 1.16;
   text-align: center;
   outline: none;
-  animation: contemplate 8s both;
+}
+#finale.return #afterTitle {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  outline: none;
+  color: #000;
+  font:
+    min(5vw, 8.889dvh) / 1 Arial,
+    sans-serif;
+  text-align: center;
+}
+#afterTitle :is(h1, p) {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - min(4.6875vw, 8.333dvh));
+  margin: 0;
+  transform: translate(-50%, -50%);
+  font: inherit;
+  white-space: nowrap;
+}
+#afterTitle p {
+  color: #7f7f7f;
+  top: calc(50% + min(2.604vw, 4.63dvh));
+  font-size: 0.458333em;
+}
+#afterTitle.blink h1::after {
+  content: '';
+  position: absolute;
+  top: 0.03em;
+  right: -0.08em;
+  width: max(1px, 0.026em);
+  height: 0.94em;
+  background: currentColor;
 }
 #player #finale.again #again {
   display: flex;
-  color: white;
+  position: absolute;
+  bottom: 8%;
+  padding: 0.63em 1em;
+  background: #eef2f9;
+  color: #234379;
 }
-@keyframes contemplate {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  18%,
-  77% {
-    opacity: 1;
-  }
+#player #finale.again #again:hover {
+  background: #dfe8fa;
 }
 .reduced *,
 .reduced *:before,
@@ -1228,19 +1260,6 @@ body.idle:has(#player:focus-within) {
 #player #finale.universe {
   background: transparent;
 }
-#player #finale.universe.chosen {
-  animation: blackoutReality 2.4s both;
-}
-@keyframes blackoutReality {
-  0%,
-  55% {
-    background: transparent;
-  }
-  95%,
-  100% {
-    background: black;
-  }
-}
 #player #reality {
   background: #fafbfd;
   color: #1a1e28;
@@ -1299,9 +1318,6 @@ body.idle:has(#player:focus-within) {
 #player.reduced :is(#reality, #finale.universe.chosen) {
   animation: none;
 }
-#player.reduced #finale.universe.chosen {
-  background: black;
-}
 @media (orientation: portrait) {
   #player #finale.universe #reality {
     align-self: end;
@@ -1312,4 +1328,55 @@ body.idle:has(#player:focus-within) {
     top: 4%;
     left: 3%;
   }
+}
+
+/* These handles surround the frame and the transport. Real controls remain accessible. */
+#observer {
+  --diameter: clamp(11px, 1.16vw, 22px);
+  --outer: calc(var(--diameter) * -0.5 - 1px);
+  position: absolute;
+  inset: calc(3px + var(--diameter) * 0.5);
+  border: 2px solid #437eff;
+  box-shadow:
+    0 0 0 1px #0005,
+    inset 0 0 0 1px #0307106b;
+  pointer-events: none;
+  z-index: 18;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#player.selected #observer {
+  opacity: 1;
+  transition: opacity 42ms;
+}
+#player.selected #bar {
+  opacity: 1;
+  pointer-events: auto;
+}
+#observer i {
+  position: absolute;
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  border: 2px solid #356eff;
+  background: white;
+  box-shadow: 0 1px 5px #0714297a;
+}
+#observer i:nth-child(-n + 3) {
+  top: var(--outer);
+}
+#observer i:nth-child(n + 6) {
+  bottom: var(--outer);
+}
+#observer i:is(:nth-child(1), :nth-child(4), :nth-child(6)) {
+  left: var(--outer);
+}
+#observer i:is(:nth-child(3), :nth-child(5), :nth-child(8)) {
+  right: var(--outer);
+}
+#observer i:is(:nth-child(2), :nth-child(7)) {
+  left: calc(50% - var(--diameter) * 0.5);
+}
+#observer i:is(:nth-child(4), :nth-child(5)) {
+  top: calc(50% - var(--diameter) * 0.5);
 }

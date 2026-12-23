@@ -197,15 +197,35 @@
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));
         g.computeVertexNormals();
-        const m = mat(colors[i]);
+        if (i < 2) {
+          const facing = pts.find((v) => v[2] !== 0)?.[2] > 0 ? 1 : -1;
+          g.setAttribute(
+            'uv',
+            new T.Float32BufferAttribute(
+              pts.flatMap(([x, y]) => [0.5 + x * 0.5 * facing, y * 1.79 + 0.126]),
+              2,
+            ),
+          );
+        }
+        const m = i < 2 ? L.printedStock(T) : mat(colors[i]);
         m.side = T.DoubleSide;
         mesh(b, g, m);
       }
       for (let k of [-1, 1]) {
-        face(0, [-1, 0.5, 0], [-0.53, 0, 0.25 * k], [0.53, 0, 0.25 * k]);
-        face(1, [-1, 0.5, 0], [0.53, 0, 0.25 * k], [1, 0.5, 0]);
-        face(2, [0, 1, 0], [-0.56, 0.25, 0], [0, 0.3, 0.24 * k]);
-        face(3, [0, 1, 0], [0.56, 0.25, 0], [0, 0.3, 0.24 * k]);
+        const bow = [-1, 0.527, 0],
+          stern = [1, 0.527, 0],
+          rim = [0, 0.411, 0.38 * k];
+        const left = [-0.535, 0.009, 0.045 * k],
+          right = [0.535, 0.009, 0.045 * k],
+          keel = [0, 0, 0.164 * k];
+        face(0, bow, left, rim);
+        face(0, left, keel, rim);
+        face(1, keel, right, rim);
+        face(1, right, stern, rim);
+        face(2, [0, 1, 0], [-0.621, 0.191, 0], [0, 0.17, 0.158 * k]);
+        face(3, [0, 1, 0], [0.621, 0.191, 0], [0, 0.17, 0.158 * k]);
+        face(3, bow, rim, [0, 0.36, 0.312 * k]);
+        face(2, stern, [0, 0.36, 0.312 * k], rim);
       }
       b.scale.setScalar(s);
       return b;

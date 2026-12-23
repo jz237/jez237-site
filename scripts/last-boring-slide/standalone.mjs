@@ -41,7 +41,7 @@ const out = read('index.html')
     count++;
     return '<script>\n' + read(file).replace(/<\/script/gi, '<\\/script') + '\n</script>';
   });
-if (count !== 7 || !out.includes('window.LBS_ASSETS=') || /<script src=|<link rel="stylesheet"/.test(out))
+if (count !== 10 || !out.includes('window.LBS_ASSETS=') || /<script src=|<link rel="stylesheet"/.test(out))
   throw Error('Review the updated HTML dependencies.');
 mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, out);

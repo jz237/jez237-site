@@ -18,10 +18,10 @@ const range = {
   dominoes: [2, 1.9, 9.5],
   calendar: [1, 1.2, 4.6],
   lamp: [2, 4, 6],
-  selectall: [2, 3, 7],
+  selectall: [2, 8.4, 5.8],
   aim: [2, 6, 4.5],
-  futures: [2, 24.5, 9],
-  tuesday: [4, 1, 8],
+  futures: [2, 33.1, 9],
+  tuesday: [1, 7.9, 12],
 };
 async function render() {
   fs.mkdirSync(out, { recursive: true });

@@ -6,7 +6,8 @@
 // recorded track is playing. Sound effects, transitions and the wind/water ambience are left alone.
 //
 // Open the deck with ?score=original to hear the synthesised score instead.
-// The original tracks came from scripts/last-boring-slide/gen_music.py. The three new instrumentals use tuesday.py and orchestra.py.
+// The original tracks came from scripts/last-boring-slide/gen_music.py. Instrumentals use
+// tuesday.py and orchestra.py. The keyboard and storm bridge comes from weather.py.
 (() => {
   const qs = new URLSearchParams(location.search);
   if (qs.has('headless')) return;
@@ -39,7 +40,11 @@
   const LOOP_FADE = 4; // seconds, a track's end into its own start
 
   let engine = null;
-  let bus = null;
+  let bus = null,
+    songs,
+    weather,
+    weatherBuffer,
+    weatherLoading = false;
   let scene = '';
   let track = null; // the track now playing: { scene, buffer, source, gain, startedAt }
   let wanted = 0; // counts scene changes, so a slow download cannot start a stale track
@@ -97,13 +102,16 @@
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
     source.buffer = buffer;
+    // These two cues are scored to the drawing and to the instant the Sun reappears.
+    const speed = id === 'selectall' || id === 'tuesday' ? LBS.rate : 1;
+    source.playbackRate.value = speed;
     gain.gain.value = 0;
     source.connect(gain);
-    gain.connect(bus);
+    gain.connect(songs);
     const position = Math.max(0, offset) % Math.max(1, buffer.duration - LOOP_FADE);
     source.start(0, position);
     ramp(gain.gain, LEVEL * (SCENE_LEVEL[id] ?? 1), fade);
-    return { scene: id, buffer, source, gain, startedAt: ctx.currentTime - position };
+    return { scene: id, buffer, source, gain, speed, startedAt: ctx.currentTime - position / speed };
   };
 
   const change = async (id, fade = SCENE_FADE) => {
@@ -125,20 +133,59 @@
     scrubbed = true;
     wanted++;
   };
+  // Carry one recording of the keys and rain over the change of chapter. It has
+  // its own clock so pausing, seeking and replaying cannot duplicate the storm.
+  function weatherAt(id, jumped) {
+    const ctx = engine.ctx;
+    const time = id === 'swarm' ? LBS.musicTime - 41 : id === 'tuesday' ? 17 + LBS.musicTime : -1;
+    const inRange = time >= 0 && time < 26.9;
+    if ((id === 'swarm' || inRange) && !weatherBuffer && !weatherLoading) {
+      weatherLoading = true;
+      load('weather').then((b) => {
+        weatherBuffer = b;
+        buffers.delete('weather');
+      });
+    }
+    const damp = inRange && weatherBuffer ? Math.max(0, Math.min(1, (time - 5) / 4, (22 - time) / 4)) : 0;
+    songs.gain.setTargetAtTime(1 - 0.76 * damp, ctx.currentTime, 0.087);
+    if (weather && (jumped || !inRange || weather.rate !== LBS.rate)) {
+      stop(weather, 0.045);
+      weather = null;
+    }
+    if (!weather && weatherBuffer && inRange) {
+      const source = ctx.createBufferSource(),
+        gain = ctx.createGain();
+      source.buffer = weatherBuffer;
+      gain.gain.value = 0;
+      source.playbackRate.value = LBS.rate;
+      source.connect(gain).connect(bus);
+      source.start(0, time);
+      ramp(gain.gain, 0.478, 0.075);
+      weather = { source, gain, rate: LBS.rate };
+    }
+    if (weatherBuffer && id !== 'swarm' && id !== 'tuesday') {
+      weatherBuffer = null;
+      weatherLoading = false;
+    }
+  }
   const tick = () => {
     const deck = window.__deck;
     if (!engine || !deck || !LBS.audioActive || engine.ctx.state !== 'running') return;
     if (deck.cur < 0) return;
     const now = deck.info().scene;
+    weatherAt(now, scrubbed);
     if (now && (now !== scene || scrubbed)) {
       change(now, scrubbed ? 0.24 : now === 'questions' ? 0.65 : SCENE_FADE);
       scrubbed = false;
       return;
     }
-    if (track && engine.ctx.currentTime > track.startedAt + track.buffer.duration - LOOP_FADE) {
+    if (
+      track &&
+      (engine.ctx.currentTime - track.startedAt) * track.speed > track.buffer.duration - LOOP_FADE
+    ) {
       const old = track;
-      track = start(old.scene, old.buffer, LOOP_FADE);
-      stop(old, LOOP_FADE);
+      track = start(old.scene, old.buffer, LOOP_FADE / old.speed);
+      stop(old, LOOP_FADE / old.speed);
     }
   };
 
@@ -147,6 +194,8 @@
     engine = audioEngine;
     LBS.engine = engine;
     bus = engine.ctx.createGain();
+    songs = engine.ctx.createGain();
+    songs.connect(bus);
     bus.connect(engine.master); // after the effects compressor, before the deck's mute
     LBS.dropMusic = (on) => ramp(bus.gain, on ? 0 : 1, on ? 0.45 : 0.26);
     setInterval(tick, 120);
@@ -297,7 +346,7 @@
     const i = cue.i;
     const volume =
       scene === 'swarm'
-        ? 0.007 * (i + 1)
+        ? 0.007 * (i + 1) * (i === 3 ? Math.max(0, 1 - t / 12) : 1)
         : scene === 'selectall' && i === 0
           ? 0.008
           : scene === 'futures' && i === 2
@@ -320,6 +369,8 @@
         air(c, 0.11 + j * 0.08, 3500 + 310 * j, 1350, 0.04, 0.29, Math.sin(j * 4) * 0.82);
       air(c, 0.42, 550, 1850, 0.11, 1.72, 0.2, 0.47);
     }
+    if (scene === 'tower' && ((i === 0 && at(2.16)) || (i === 3 && at(12.81))))
+      __deck.audio.hit('paper', { gain: 0.48, pitch: 1.15 });
     if (scene === 'selectall' && i === 0) {
       if (at(4.4)) {
         air(c, 0, 4500, 770, 0.099, 0.55, 0.1);
@@ -330,6 +381,8 @@
     }
     if (scene === 'selectall' && ((i === 1 && at(12)) || (i === 2 && at(14.5))))
       __deck.audio.hit('click', { gain: 0.53 });
+    if (scene === 'selectall' && i === 3 && at(30.24))
+      __deck.audio.hit('click', { gain: 0.91, pitch: 0.82 });
     if (scene === 'dominoes' && i === 0 && at(5.84)) __deck.audio.hit('type', { gain: 0.54 });
     if (scene === 'dominoes' && i === 2 && 0.01 * L.ratio ** 29 >= 100 && at(12.25)) {
       thump(c, 0.43, 101);
@@ -340,6 +393,27 @@
     }
     if (scene === 'dominoes' && i === 1 && at(13.8)) note(c, 43, 0.075, 3, 0);
     if (scene === 'calendar' && i === 3 && at(0.21)) __deck.audio.hit('paper', { gain: 0.75 });
+    if (scene === 'tuesday' && i === 1) {
+      if (at(12.23) || at(17.97)) __deck.audio.hit('click', { gain: 0.51, pitch: 1.12 });
+      if ((t > 7.88 && t < 11.12) || (t > 13.72 && t < 16.29))
+        cyc(0.146, (n) =>
+          air(
+            c,
+            0,
+            1640 + 470 * Math.sin(n * 1.73),
+            850,
+            0.024 + 0.008 * Math.sin(n * 0.603),
+            0.214,
+            0.29 * Math.sin(t * 2),
+            0.062,
+          ),
+        );
+      if (at(18.67)) note(c, 659.25, 0.024, 1.98, -0.13);
+    }
+    if (scene === 'futures' && i === 2) {
+      if (at(3.65)) note(c, 220, 0.049, 3.4, -0.08);
+      if (at(5.17)) __deck.audio.hit('paper', { gain: 0.34, pitch: 1.21 });
+    }
     if (scene === 'tuesday' && i === 3 && t < 7) cyc(0.625, () => note(c, 810, 0.024, 0.33, 0.12));
     if (scene === 'lamp' && i === 2 && t >= 5 && t < 15)
       cyc(0.86, (n) => {
@@ -354,7 +428,7 @@
             true,
           );
       });
-    if (scene === 'futures' && i === 2 && t > 5 && t < 18)
+    if (scene === 'futures' && i === 2 && t > 12 && t < 25)
       cyc(1.73, (n) => {
         if (n % 3) note(c, n % 2 ? 1174 : 1318, 0.014 * L.split, 0.34, 0.6);
       });

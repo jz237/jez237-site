@@ -22,7 +22,7 @@ async function check() {
       issues.push(e.message);
     });
     page.on('console', (m) => {
-      if (m.type() === 'error' || m.text().startsWith('music ')) warnings.push(m.text().slice(-320));
+      if (m.type() === 'error' || m.text().startsWith('music ')) warnings.push(m.text().slice(0, 460));
     });
     page.on('request', (r) => {
       if (/^https?:/.test(r.url())) issues.push('Network: ' + r.url().slice(0, 70));
@@ -58,8 +58,17 @@ async function check() {
     console.log('Ready');
     assert.deepEqual(
       await page.evaluate(() => [LBS.scenes.length, LBS.cues.length, LBS.total]),
-      [14, 50, 705],
+      [14, 50, 735],
     );
+    await page.evaluate(() => {
+      window.cueAudio = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer?.duration > 24)
+          cueAudio.push({ length: this.buffer.duration, offset: args[1] || 0 });
+        return start.apply(this, args);
+      };
+    });
     await click('#beginBtn');
     await page.waitForFunction(() => window.LBS.engine?.ctx.state === 'running');
     await page.evaluate(() => {
@@ -121,6 +130,13 @@ async function check() {
     await click('[data-act=read]');
     const text = await $('dialog pre').textContent();
     assert(text.includes('The slide tilts by one degree.') && !text.includes('Say it flatly'));
+    for (const phrase of [
+      'Thirty thousand computer clicks',
+      'original drawing',
+      '4,096 identical paper boats',
+      'The Future of Humanity',
+    ])
+      assert(text.includes(phrase));
     assert.equal((text.match(/\[\d+:\d+\]/g) || []).length, 50);
     const download = page.waitForEvent('download');
     await click('#download');
@@ -134,6 +150,17 @@ async function check() {
     await click('[data-act=release]');
     await page.waitForFunction(() => __deck.info().beat === 2);
     assert.equal(await $('#mode').inputValue(), 'film');
+    await seek('swarm', 3, 12);
+    await page.waitForFunction(() =>
+      cueAudio.some((a) => Math.abs(a.length - 27) < 0.1 && a.offset >= 11.9 && a.offset < 17),
+    );
+    await seek('tuesday', 0, 2);
+    await page.waitForFunction(() =>
+      cueAudio.some((a) => Math.abs(a.length - 27) < 0.1 && a.offset >= 18.9),
+    );
+    await seek('tuesday', 1, 15);
+    await page.waitForFunction(() => LBS.musicTime >= 29 && volume() > 0.001);
+    console.log('PASS  rain recording on both sides of the kitchen window, drawing lesson');
     await seek('dominoes', 0, 6);
     await $('#growth').press('End');
     assert.equal(await page.evaluate(() => LBS.ratio), 2);
@@ -155,11 +182,24 @@ async function check() {
     await page.waitForFunction(() => __deck.R[6].s.since(2) > 12.25 && volume() > 0.01);
     await seek('selectall', 1, 12.4);
     await page.waitForFunction(() => LBS.earthBounds?.every(Number.isFinite));
+    await seek('selectall', 2, 7.15);
+    await page.waitForFunction(
+      () => LBS.musicTime > 45 && document.querySelector('#caption').textContent === '',
+    );
+    await page.waitForFunction(() => cueAudio.some((a) => Math.abs(a.length - 96) < 0.15));
     await seek('selectall', 2, 15);
     await page.waitForFunction(() => LBS.musicTime > 53);
     await seek('selectall', 3, 23);
     await page.waitForFunction(() => LBS.musicTime > 79);
-    console.log('PASS  silent street, impact, continuous flight and artificial mind');
+    await seek('selectall', 3, 30.7);
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#player.selected') &&
+        getComputedStyle(document.querySelector('#observer')).opacity === '1',
+    );
+    assert.equal(await $('#observer i').count(), 8);
+    assert.equal(await $('#observer').evaluate((el) => getComputedStyle(el).pointerEvents), 'none');
+    console.log('PASS  silent street, impact, eclipse, artificial mind and full-frame selection');
     await seek('aim', 0, 6);
     await $('#angle').press('Home');
     assert.equal(await page.evaluate(() => LBS.angle), 0.01);
@@ -172,7 +212,11 @@ async function check() {
       await $('#path').selectOption(v);
       assert.equal(await page.evaluate(() => LBS.timeline), +v);
     }
-    await seek('futures', 2, 12);
+    await seek('futures', 2, 2);
+    await page.waitForFunction(() => document.querySelector('#timeplace').textContent.includes('2030'));
+    await page.waitForFunction(() => document.querySelector('#timeplace').textContent.includes('2050'));
+    assert.equal(await $('#shore').isVisible(), false);
+    await seek('futures', 2, 39);
     const rect = await $('#stage').boundingBox();
     await page.mouse.move(rect.width * 0.5, rect.height * 0.5);
     await page.mouse.down();
@@ -213,6 +257,9 @@ async function check() {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'apply');
     await press('Enter');
     assert.equal(await page.evaluate(() => LBS.coda.choice), 'apply');
+    await page.waitForFunction(() => LBS.coda?.elapsed >= 6 && __deck.ctx.riverEnding);
+    assert.match(await $('#choiceDescription').textContent(), /formation/);
+    assert.equal(await page.evaluate(() => LBS.engine.ctx.state), 'suspended');
     await $('#finale.reflect').waitFor();
     assert.equal(await $('#answer').inputValue(), '');
     assert.equal(
@@ -226,6 +273,12 @@ async function check() {
     assert.match(await $('#reflection').textContent(), /How precisely/);
     await $('#finale.dark').waitFor();
     assert.equal(await $('#again').isVisible(), false);
+    await $('#afterTitle.blink').waitFor();
+    assert.equal(await $('#afterTitle h1').textContent(), 'The Future of Humanity');
+    assert.equal(await $('#afterTitle p').textContent(), 'An Overview');
+    assert.equal(await $('#again').isVisible(), false);
+    await $('#again').waitFor();
+    assert.equal(await $('#afterTitle.blink').count(), 0);
     await click('#again');
     await $('#opening').waitFor();
     assert.equal(await current(), 'office-0');
@@ -253,6 +306,8 @@ async function check() {
     await $('#reality').waitFor();
     await press('Escape');
     assert.equal(await page.evaluate(() => LBS.coda.choice), 'cancel');
+    await page.waitForFunction(() => LBS.coda?.elapsed >= 6);
+    assert.match(await $('#choiceDescription').textContent(), /One unevenly folded/);
     await $('#finale.reflect').waitFor();
     console.log('PASS  both outcomes of the reality dialog, including keyboard and no-answer path');
     assert.equal(await page.evaluate(() => __deck.audio._?.err?.message), undefined);

@@ -605,7 +605,8 @@
       system?.(t, px);
       stars?.(t, px, end);
       draw(out, t, {
-        bloom: 0.23 + 0.21 * ramp(18, 35, t),
+        bloom: 0.23 + 0.21 * ramp(18, 35, t) + 0.12 * ramp(45.91, 46.33, t) * (1 - ramp(48, 50, t)),
+        fade: ramp(43.62, 44.85, t) * (1 - ramp(45.99, 46.41, t)),
         threshold: 0.78,
         contrast: 1.034,
         exposure: 1.07,
@@ -660,7 +661,8 @@
        float s=pow(.5+.5*sin(a*154.+sin(a*67.)*9.),6.);
        vec3 col=vec3(1.39,.41,.045)*halo*(.28+s*.14+jets*.68)+vec3(1.8,.91,.1)*rim*1.42;
        col+=vec3(1.,.26,.028)*.054*exp(-.5*d);
-       gl_FragColor=vec4(col*(1.-smoothstep(3.35,4.,d)),1.);
+       float eclipse=smoothstep(40.3,44.16,t)*(1.-smoothstep(47.5,50.,t));
+       gl_FragColor=vec4(col*(1.-smoothstep(3.35,4.,d))*(1.-eclipse),1.);
      }`,
       { t: 0 },
       { transparent: true, depthWrite: false, blending: T.AdditiveBlending },
@@ -668,6 +670,55 @@
     const flare = mesh(sun, new T.PlaneGeometry(8, 8), flareMat);
     flare.renderOrder = 1;
     flare.castShadow = false;
+    // A tiled geodesic shell builds from the two poles. Larger bays close in
+    // sequence while the nested cells are filtered at distance to avoid shimmer.
+    const veilMat = shader(
+      k,
+      globeVertex,
+      `
+      uniform float time;
+      varying vec3 v,n,dir;
+      float randomBay(vec2 p){vec3 h=fract(vec3(p.xyx)*vec3(.1327,.1859,.1221));h+=dot(h,h.yxz+34.31);return fract((h.x+h.y)*h.z);}
+      void main(){
+        vec3 N=normalize(v);
+        float latitude=asin(clamp(N.y,-1.,1.));
+        float longitude=atan(N.x,N.z);
+        vec2 tile=vec2(longitude,latitude)*36./3.14159265;
+        tile.x+=.5*mod(floor(tile.y),2.);
+        vec2 id=floor(tile),uv=fract(tile);
+        float salt=randomBay(id);
+        float edge=1.-max(abs(uv.x-.5),abs(uv.y-.5))*2.;
+        float center=1.-abs(id.y+.5)/18.;
+        float lock=40.34+3.73*center+.25*sin(id.x*.63)+.32*salt;
+        float seat=smoothstep(lock-.34,lock+.03,time);
+        float open=smoothstep(47.62+.83*salt,49.68+.28*salt,time);
+        if(2.*abs(uv.y-.5)>(seat*(1.-open)))discard;
+        float seams=1.-smoothstep(.002,.085,edge);
+        vec2 fine=uv*vec2(24.,36.);
+        vec2 dots=abs(fract(fine)-.5);
+        float cells=(1.-smoothstep(.38,.49,max(dots.x,dots.y)))*(1.-smoothstep(.16,.65,length(fwidth(fine))));
+        vec3 eye=normalize(dir),normal=normalize(n);
+        float rim=1.-max(0.,dot(eye,normal));
+        vec3 panel=vec3(.007,.012,.026)*(.19+salt*1.84+cells*.28);
+        panel+=vec3(.052,.069,.093)*seams;
+        panel+=vec3(1.52,.48,.063)*pow(rim,3.)*(1.-smoothstep(43.3,44.8,time));
+        panel+=vec3(2.28,.67,.037)*exp(-abs(time-lock)*4.)*(.19+.81*seams);
+        // The new wave ignites on the front of the closed sphere, propagating
+        // along the curved surface and out to the independent orbital ribbons.
+        float arc=acos(clamp(normal.z,-1.,1.));
+        float dt=time-46.02-arc*.99-salt*.054;
+        float ring=exp(-abs(dt)*8.5);
+        float afterglow=smoothstep(-.12,.01,dt)*exp(-max(0.,dt)*.67);
+        panel+=vec3(4.84,2.18,.14)*ring*(.43+1.13*salt+2.*seams);
+        panel+=vec3(1.44,.49,.031)*afterglow*(.38+.53*salt+1.7*seams);
+        gl_FragColor=vec4(panel,1.);
+      }`,
+      { time: 0 },
+    );
+    const eclipse = mesh(sun, new T.SphereGeometry(1, 134, 94), veilMat);
+    eclipse.scale.setScalar(1.088);
+    eclipse.rotation.z = 0.46;
+    eclipse.castShadow = false;
     const collectors = group(system);
     const mat = shader(
       k,
@@ -691,7 +742,13 @@
         float shine=pow(max(0.,1.-abs(front+.19)),8.);
         color=mix(vec3(.003,.007,.013),vec3(.92,.33,.026)*metal.x,(1.-smoothstep(-.38,-.04,front)));
         color+=vec3(1.28,.49,.07)*shine;
-        factor=metal.x;
+        float delay=47.04+(r-1.45)*2.3+(1.-front)*.53;
+        float strike=t-delay;
+        float surge=exp(-abs(strike)*5.4)+.36*smoothstep(-.12,.04,strike)*exp(-max(0.,strike)*.78);
+        float night=smoothstep(40.8,44.37,t)*(1.-smoothstep(47.51,51.2,t));
+        color*=1.-.971*night;
+        color+=vec3(4.73,1.96,.092)*surge*metal.x;
+        factor=metal.x*(1.-.89*night+surge*3.4);
         gl_Position=projectionMatrix*eye;
       }`,
       `
@@ -792,12 +849,17 @@
       surf.uniforms.time.value = t;
       flareMat.uniforms.t.value = t;
       flare.quaternion.copy(cam.quaternion);
+      eclipse.visible = t > 39.62 && t < 50.01;
+      eclipse.rotation.y = t * 0.175;
+      veilMat.uniforms.time.value = t;
       collectors.rotation.set(0.33 * sin(t * 0.19), 0.34 * t, 0.38 * sin(t * 0.13));
       mat.uniforms.t.value = t;
-      mat.uniforms.spread.value = ramp(36.6, 48.2, t);
+      mat.uniforms.spread.value = ramp(36.6, 45.1, t);
       planets.visible = t > 38.5;
       planets.rotation.set(0.38 + 0.13 * back, 0.06, 0.135);
-      orbitMat.opacity = 0.48 * ramp(38, 46, t);
+      orbitMat.opacity = 0.46 * ramp(38, 46, t) * (1 - 0.95 * ramp(41.5, 44, t) * (1 - ramp(49, 51, t)));
+      const glint = ramp(49, 50.3, t) * (1 - ramp(50.3, 52.2, t));
+      orbitMat.color.setRGB(0.24 + 0.97 * glint, 0.47 + 0.189 * glint, 0.92 - 0.81 * glint);
       for (const { globe, r, j } of worlds) {
         const a = start[j] + ((t - 51) * 0.66) / r ** 1.07;
         globe.position.set(cos(a) * r, 0, sin(a) * r);
@@ -946,17 +1008,35 @@
         }
       }
     }
-    const params = { age: 0, fade: 0, zoom: 0, px: 1, ignite: 0, action: 0 };
+    // Every point in the web has an address in the perfectly regular structure.
+    const lattice = new Float32Array(points.length);
+    const divs = 10,
+      slots = divs ** 3,
+      edge = 2.74 / (divs - 1);
+    for (let i = 0; i < points.length / 3; i++) {
+      const axis = i % 3,
+        n = Math.floor(i / 3),
+        u = Math.floor(n / slots) / Math.ceil(points.length / (9 * slots));
+      const coord = [n % divs, Math.floor(n / divs) % divs, Math.floor(n / (divs * divs)) % divs];
+      if (coord[axis] < divs - 1) coord[axis] += u;
+      for (let j = 0; j < 3; j++)
+        lattice[i * 3 + j] = (coord[j] - (divs - 1) * 0.5) * edge + [-0.24, 1.01, 0][j];
+    }
+    const params = { age: 0, fade: 0, zoom: 0, px: 1, ignite: 0, action: 0, release: 0 };
     const sparks = pointCloud(
       k,
       web,
-      { position: [points, 3], info: [dust, 4] },
+      { position: [points, 3], info: [dust, 4], settled: [lattice, 3] },
       `
-      attribute vec4 info;
-      uniform float age,fade,zoom,px,ignite,action;
+      attribute vec4 info;attribute vec3 settled;
+      uniform float age,fade,zoom,px,ignite,action,release;
       varying vec3 col;varying float shape;
       void main(){
-        vec4 eye=modelViewMatrix*vec4(position,1.);
+        float agreement=smoothstep(.24*info.w,.7+.3*info.w,action);
+        vec3 p=mix(position,settled,agreement);
+        p+=sin(position.yzx*3.+info.w+age*.07)*sin(agreement*3.141593)*.18;
+        p+=(p-vec3(-.24,1.01,0.))*release*(1.42+info.w*1.93);
+        vec4 eye=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*eye;
         float alpha=fade*smoothstep(.15,2.,-eye.z);
         float scale=pow(zoom*10./max(-eye.z,.25),.68);
@@ -970,8 +1050,12 @@
         color=mix(color,vec3(.93,.44,.13),action);
         col=color*(.094+.49*info.z+1.75*star+.48*burst)*alpha;
         col*=mix(1.,.065,halo);
-        shape=halo+star*2.;
+        shape=(halo+star*2.)*(1.-agreement);
         float r=.53+.97*info.w+halo*(6.+info.z*9.)+star*(7.+5.*burst);
+        float axis=length(sin(3.141593*((settled-vec3(-.24,1.01,0.))/.304444+.5)));
+        float node=1.-smoothstep(.001,.096,axis);
+        col=mix(col,vec3(1.,.556,.112)*(.25+.53*node)*alpha,agreement);
+        r=mix(r,.86+node*1.21,agreement);
         gl_PointSize=clamp(r*scale*px,.92,47.);
       }`,
       `
@@ -1017,16 +1101,20 @@
       web.scale.setScalar(zoom);
       web.position.set(0.24 * (zoom - 1), -(zoom - 1) * 1.01 - (end ? 1.01 : 0), 0);
       const ignite = end ? 1.1 : 1.11 * ramp(67.5, 76.9, t);
-      const action = end?.choice === 'apply' ? ramp(0, 1.74, end.elapsed) : 0;
+      const action = end?.choice === 'apply' ? ramp(0.15, 2.37, end.elapsed) : 0;
+      const release = end?.choice === 'cancel' ? ramp(0.2, 3.4, end.elapsed) : 0;
       for (const mat of [sparks.material, plasma]) {
         const u = mat.uniforms;
         u.age.value = t;
         const res = px * Math.min(1, k.cam.aspect / 1.35);
-        u.fade.value = f * mix(0.28, 1, ramp(0.16, 0.62, res));
+        u.fade.value =
+          f * mix(0.28, 1, ramp(0.16, 0.62, res)) * (end ? 1 : 1 - 0.74 * ramp(81.55, 85.44, t));
         u.px.value = res;
         u.zoom.value = zoom;
         u.ignite.value = ignite;
         u.action.value = action;
+        u.release.value = release;
+        if (mat === plasma) u.fade.value *= 1 - ramp(0.1, 0.75, Math.max(action, release));
       }
     };
   }
@@ -1144,7 +1232,11 @@
        c+=vec3(.14,.43,.98)*(thin+plates*.35)*(.5+.5*scan);
        c+=vec3(.24,.75,1.49)*rim;
        c+=vec3(.97,.36,.075)*rim*smoothstep(-.18,1.66,p.x);
-       float alpha=clamp(.91-.79*mask+rim*.89,0.,1.);
+       float awareness=smoothstep(81.1,85.7,time);
+       mask=mix(mask,smoothstep(.52,1.55,p.y)*.71,awareness);
+       float lip=exp(-pow(abs(p.y+1.137)*32.,2.))*exp(-pow(abs(p.z)*2.63,6.))*step(1.32,p.x);
+       c*=1.-.93*lip;
+       float alpha=clamp(.91-.79*mask+rim*.89+.084*awareness,0.,1.);
        gl_FragColor=vec4(c,fade*alpha*smoothstep(-3.49,-2.45,p.y));
      }`,
       { fade: 0, time: 0 },
@@ -1165,14 +1257,27 @@
     const metal = surface(0x315783, 0.78),
       edge = surface(0x79d8ff, 1.7),
       amber = surface(0xffba5c, 3.5);
-    for (const side of [1]) {
+    const lenses = [];
+    const obsidian = surface(0x030915),
+      white = surface(0xfffae8, 2.6);
+    for (const side of [1, -1]) {
       const eye = group(shell, 1.219, 0.213, 0.615 * side);
       eye.rotation.y = side < 0 ? 2.04 : 1.1;
-      oval(eye, metal, 0, 0, 0, 0.283, 0.126, 0.098);
-      oval(eye, edge, 0, 0, 0.081, 0.237, 0.036, 0.036);
-      oval(eye, amber, 0, 0, 0.103, 0.093, 0.058, 0.036);
+      const eyelid = group(eye);
+      oval(eyelid, obsidian, 0, 0, 0, 0.337, 0.153, 0.113, 34);
+      const rim = ring(eyelid, edge, 0, 0, 0.051, 0.268, 0.009);
+      rim.scale.set(1.148, 0.431, 0.93);
+      const lens = group(eyelid, 0, 0, 0.129);
+      const plate = oval(lens, amber, 0, 0, 0, 0.115, 0.115, 0.022, 28);
+      ring(lens, white, 0, 0, 0.011, 0.1, 0.006);
+      const pupil = oval(lens, obsidian, 0, 0, 0.022, 0.062, 0.062, 0.009, 26);
+      ring(lens, edge, 0, 0, 0.029, 0.053, 0.004);
+      const glint = oval(lens, white, -0.026, 0.035, 0.038, 0.014);
+      lenses.push({ side, eye, eyelid, lens, pupil });
+      const sidePanel = group(shell);
+      lenses.at(-1).sidePanel = sidePanel;
       cable(
-        shell,
+        sidePanel,
         edge,
         [
           [1.49, 0.491, 0.259 * side],
@@ -1182,7 +1287,9 @@
         ],
         0.012,
       );
-      const ear = group(shell, -0.34, -0.115, 1.56 * side);
+      const ear = group(sidePanel, -0.34, -0.115, 1.56 * side);
+      lenses.at(-1).ear = ear;
+      ear.rotation.y = side < 0 ? PI : 0;
       for (const a of [0.34, 0.42, 0.49]) ring(ear, a === 0.42 ? edge : metal, 0, 0, 0, a, 0.012);
       ring(ear, amber, 0, 0, 0, 0.141, 0.011);
       for (let n = 0; n < 26; n++) {
@@ -1202,7 +1309,7 @@
       for (let j = 0; j < 8; j++) {
         const x = -0.84 + j * 0.119;
         cable(
-          shell,
+          sidePanel,
           j % 3 === 1 ? edge : metal,
           [
             [x - 0.12, -2.88, side * (1.03 + j * 0.014)],
@@ -1215,6 +1322,35 @@
         );
       }
     }
+    const lips = group(shell);
+    cable(
+      lips,
+      obsidian,
+      [
+        [1.39, -1.15, -0.44],
+        [1.556, -1.157, -0.25],
+        [1.66, -1.146, -0.061],
+        [1.665, -1.155, 0],
+        [1.66, -1.146, 0.061],
+        [1.556, -1.157, 0.25],
+        [1.39, -1.15, 0.44],
+      ],
+      0.014,
+    );
+    for (const side of [-1, 1]) {
+      oval(lips, obsidian, 1.717, -0.668, 0.139 * side, 0.026, 0.024, 0.046);
+      cable(
+        lips,
+        metal,
+        [
+          [1.27, -0.42, 0.96 * side],
+          [1.164, -0.548, 1.12 * side],
+          [0.874, -0.873, 1.19 * side],
+          [0.84, -1.14, 1.14 * side],
+        ],
+        0.01,
+      );
+    }
     shell.traverse((o) => {
       if (o.isMesh && o !== face) o.renderOrder = 5;
     });
@@ -1224,6 +1360,21 @@
       mat.uniforms.fade.value = f;
       mat.uniforms.time.value = t;
       parts.forEach((m) => (m.opacity = f));
+      const focus = ramp(81, 85.37, t);
+      lips.visible = focus > 0.33;
+      for (const { side, eye, eyelid, lens, pupil, sidePanel, ear } of lenses) {
+        ear.scale.setScalar(side > 0 ? 1 : ramp(0.906, 0.995, focus));
+        const near = side > 0 ? 1 : ramp(81.35, 83.6, t);
+        eye.visible = near > 0.01;
+        sidePanel.visible = side > 0 || focus > 0.877;
+        eye.scale.setScalar(near);
+        sidePanel.scale.setScalar(side > 0 ? 1 : 0.958 + 0.042 * ramp(0.87, 0.97, focus));
+        eye.rotation.y = PI / 2 - side * (0.47 - 0.328 * focus);
+        eyelid.scale.y = 0.44 + 0.56 * focus - 0.41 * Math.exp(-((t - 83.65) ** 2) / 0.018);
+        lens.position.x = side * (0.085 - 0.067 * focus) + 0.014 * sin(t * 3) * (1 - focus);
+        const aperture = 0.84 + 0.32 * ramp(84.55, 85.94, t) - 0.43 * ramp(86, 86.33, t);
+        pupil.scale.set(0.062 * aperture, 0.062 * aperture, 0.009);
+      }
     };
   }
   L.universe = (k) => {
@@ -1236,14 +1387,20 @@
       galaxy(t, px);
       root.visible = t > 63.4;
       const reveal = ramp(69, 78, t);
-      const spin = end ? end.time * 0.026 : (t - 71) * 0.033;
+      const order = end?.choice === 'apply' ? ramp(0.25, 3.01, end.elapsed) : 0;
+      const spin = end ? mix(end.time * 0.026, 0.5236, order) : (t - 71) * 0.033;
       const portrait = end ? ramp(1.12, 0.58, k.cam.aspect) : 0;
-      root.scale.setScalar(1 + portrait * 0.4);
-      root.position.set(end ? 0 : 1.21 * reveal, end ? 0.03 + portrait * 2.85 : 0.06 * reveal, 0);
+      const turn = end ? 0 : ramp(81.08, 85.76, t);
+      root.scale.setScalar(1 + portrait * 0.4 + 0.156 * turn);
+      root.position.set(
+        end ? 0 : 1.21 * reveal * (1 - turn),
+        end ? 0.03 + portrait * 2.85 : 0.06 * reveal - 0.28 * turn,
+        0,
+      );
       root.rotation.set(
-        0.078 * (1 - reveal),
-        end ? spin : 0.26 * sin((t - 71) * 0.32) - 0.54 * reveal,
-        end ? 0.086 : 0,
+        0.078 * (1 - reveal) + order * 0.326,
+        end ? spin : mix(0.26 * sin((Math.min(t, 81.3) - 71) * 0.32) - 0.54 * reveal, -PI / 2, turn),
+        end ? 0.086 * (1 - order) : 0,
       );
       signals(t, px, end);
       person(t, end);

@@ -4,7 +4,7 @@ import subprocess
 import numpy as np
 
 rate = 44100
-out = np.zeros((rate * 71, 2), dtype=np.float32)
+out = np.zeros((rate * 86, 2), dtype=np.float32)
 rng = np.random.default_rng(2030)
 
 def note(start, pitch, duration=3.3, gain=.14, pan=0, bowed=False):
@@ -30,20 +30,21 @@ def note(start, pitch, duration=3.3, gain=.14, pan=0, bowed=False):
 plan=[(45,52,60,64),(41,48,57,60),(48,55,64,67),(43,50,59,62),
       (38,45,53,60),(41,48,57,64),(45,52,60,64),(43,50,57,62),
       (41,48,57,60),(48,55,64,67),(38,45,53,60),(41,48,57,64),(45,52,60,64)]
+plan[3:3]=[(41,48,57,60),(43,50,59,62),(48,55,64,67)]
 for bar,chord in enumerate(plan):
     base=bar*5+.26
     for j,key in enumerate(chord[:3]):
         note(base+j*.12,key,5.8,.055,(-1)**j*.24,True)
     for j,k in enumerate([0,1,2,3,1,3,2,1]):
-        if bar>=10 and j%2: continue
+        if bar>=13 and j%2: continue
         note(base+j*.625,chord[k],3,.09 if j else .16,(k-2)*.18)
-    if bar in (0,2,4,6,8,10,12):
+    if bar in (0,3,5,7,9,11,13,15):
         for j,key in enumerate([69,76,71,72]):
-            note(base+.42+[0,.84,1.61,3.14][j],key+(0 if bar!=12 else -12),3.3,.113,.13)
+            note(base+.42+[0,.84,1.61,3.14][j],key+(0 if bar!=15 else -12),3.3,.113,.13)
 for delay,level in [(.041,.18),(.113,.14),(.235,.1),(.482,.095)]:
     d=int(delay*rate)
     out[d:] += out[:-d,::-1]*level
 out /= max(.1,np.max(np.abs(out)))
 path=Path(__file__).resolve().parents[2]/'demos/last-boring-slide/music/tuesday.mp3'
 subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(rate),'-ac','2','-i','-',
- '-af','loudnorm=I=-18:TP=-2:LRA=10,afade=t=out:st=64:d=5','-ar','44100','-b:a','160k',str(path)],input=out.tobytes(),check=True)
+ '-af','loudnorm=I=-18:TP=-2:LRA=10,afade=t=out:st=79:d=5','-ar','44100','-b:a','160k',str(path)],input=out.tobytes(),check=True)

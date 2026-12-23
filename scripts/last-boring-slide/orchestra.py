@@ -130,6 +130,11 @@ class Hall:
             wet=signal.fftconvolve(self.mix[:,ch]*.73+self.mix[:,1-ch]*.27,ir)
             recording[:,ch]+=wet[:len(self.mix)]
         recording=signal.sosfilt(signal.butter(2,27,fs=RATE,btype="highpass",output="sos"),recording,axis=0)
+        if filename == 'selectall':
+            t = clock(self.duration)
+            # The organ opens out of the eclipse and the bass falls away on eye contact.
+            recording *= (1-.996*ease((t-43.25)/1.46)*(1-ease((t-45.95)/.17)))[:, None]
+            recording *= (1-.75*ease((t-86.15)/.92))[:, None]
         recording=np.tanh(recording*.62)
         data=(recording/max(.1,np.max(np.abs(recording)))).astype('<f4')
         print(filename,len(data)//RATE,'seconds',flush=True)
@@ -188,7 +193,7 @@ def bar(hall,i,key,scale,section):
 
 
 def ascent():
-    h=Hall(88)
+    h=Hall(96)
     plan="aafcgaafcg"+"afcgdfgsa"+"afcgafsga"+"afcgdafgafsa"
     assert len(plan)==40
     for i,chord in enumerate(plan):
@@ -210,6 +215,15 @@ def ascent():
         h.hit("skin",at,.89*gain,37)
     for p in [33,45,52,60,64]:
         h.play("organ",77.99,p,3.51,.102)
+    for j,p in enumerate([33,40,45,52,57,60,64,69,76,81]):
+        h.play('organ',45.96+j*.04,p,4.0-j*.09,.206/(1+.097*j),(-1)**j*.28)
+    h.hit('skin',46,.88,37)
+    h.hit('crash',46.08,.163,pan=-.18,duration=3.43)
+    h.hit('roll',47,.13,duration=2.93)
+    for j,p in enumerate([33,45,52,59,60]):
+        h.play('strings',80+j*.39,p,6.4-j*.37,.105,(-1)**j*.31)
+    h.phrase(81.98,'keys',0,.093)
+    h.hit('skin',85.99,.48,42)
     h.render("selectall")
 
 

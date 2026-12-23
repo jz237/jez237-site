@@ -140,6 +140,7 @@
   L.fracture = (ctx, A, B, out, t) => {
     ctx.broken ??= paper(ctx);
     ctx.broken(A, B, out, t);
+    L.sheet(ctx, out, t * 3.2);
   };
 })(window.LBS);
 
@@ -620,7 +621,7 @@
   L.perform = (c, time, still) => {
     const id = c.id,
       i = c.i;
-    const t = still && id === 'selectall' ? [6.4, 12.4, 15.1, 24][i] : time;
+    const t = still && id === 'selectall' ? [6.4, 12.4, 15.1, 31.72][i] : time;
     const learn = id === 'dominoes' && i === 0 && t > 1.9 && t <= c.length;
     const first = (id === 'boat' && i === 1) || (id === 'aim' && i === 0);
     const select =

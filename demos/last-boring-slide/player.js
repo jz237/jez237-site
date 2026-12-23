@@ -45,6 +45,7 @@
     busy = false,
     modal = false,
     ended = false,
+    afterTime = null,
     mode = 'film',
     started = false,
     cc = true,
@@ -134,8 +135,9 @@
             'selectall-0': 6.4,
             'selectall-1': 10.5,
             'selectall-2': 13.5,
-            'selectall-3': 22.7,
-            'futures-2': 31,
+            'selectall-3': 31.72,
+            'tuesday-1': 19.2,
+            'futures-2': 38,
             'questions-2': 9,
           };
           at =
@@ -217,6 +219,11 @@
     else step(1);
   };
   L.frame = (ms, d) => {
+    if (ended && afterTime !== null && !document.hidden) {
+      afterTime += clamp(ms / 1000, 0, 0.2);
+      advanceTitle(afterTime);
+      return -1;
+    }
     if (ended && L.coda && !document.hidden) {
       const e = L.coda;
       if (!dirty && !e.choice && (reduced || e.time >= 11.2)) return -1;
@@ -225,7 +232,7 @@
       if (!reduced) e.time += dt;
       if (e.choice) {
         e.elapsed += dt;
-        if (e.elapsed >= (reduced ? 0.35 : 2.4)) {
+        if (e.elapsed >= (reduced ? 4.5 : 13.65)) {
           reflect();
           return -1;
         }
@@ -332,7 +339,7 @@
                   '] ' +
                   (c.kind ? c.kind + '  ' : '') +
                   [
-                    c.text ? c.text.replaceAll('/', ' ') : L.descriptions[c.id][c.i],
+                    c.text ? c.text.replaceAll('/', ' ').trim() : L.descriptions[c.id][c.i],
                     L.visuals[c.id + '-' + c.i],
                   ]
                     .filter(Boolean)
@@ -342,7 +349,7 @@
           );
         })
         .join('\n\n') +
-      '\n\nHow precisely would you have to explain that to something more intelligent than you?\n\nSOURCES\n' +
+      '\n\nHow precisely would you have to explain that to something more intelligent than you?\n\nAfter several seconds of darkness, the original white slide returns. It reads “The Future of Humanity” and “An Overview”. The cursor blinks once and disappears.\n\nSOURCES\n' +
       L.research
         .map(([title, text, links]) => [title, text, ...links.map((a) => a.join('  '))].join('\n'))
         .join('\n\n')
@@ -589,6 +596,7 @@
         closePanel();
         started = false;
         ended = false;
+        afterTime = null;
         L.coda = null;
         L.clearActor();
         $('#reality').hidden = true;
@@ -793,6 +801,7 @@
         break;
       case 'rate':
         L.rate = n;
+        if (now?.id === 'selectall' || now?.id === 'tuesday') L.rescore?.();
         break;
       case 'mode':
         toggleMode(el.value);
@@ -823,7 +832,8 @@
     $('#words').inert = true;
     $('#tools').inert = true;
     el.focus({ preventScroll: true });
-    L.coda = { time: reduced ? 8 : 0, choice: null, elapsed: 0 };
+    L.coda = { time: reduced ? 8 : 0, choice: null, elapsed: 0, still: reduced };
+    $('#choiceDescription').textContent = '';
     dirty = true;
   }
   function decide(which) {
@@ -831,6 +841,10 @@
     L.coda.choice = which;
     $('#reality').hidden = true;
     $('#finale').classList.add('chosen');
+    $('#choiceDescription').textContent =
+      which === 'apply'
+        ? 'The universe snaps into a grid. Thousands of identical paper boats sail in formation.'
+        : 'The stars scatter. One unevenly folded paper boat drifts down the river.';
     $('#finale').focus({ preventScroll: true });
     dirty = true;
   }
@@ -839,22 +853,37 @@
     L.clearActor();
     const el = $('#finale');
     el.className = 'reflect';
+    afterTime = 0;
+    advanceTitle(0);
     $('#reflection').focus({ preventScroll: true });
-    setTimeout(
-      () => {
-        if (ended) el.className = 'dark';
-      },
-      reduced ? 6000 : 8200,
-    );
-    setTimeout(
-      () => {
-        if (ended) {
-          el.className = 'again';
-          $('#again').focus({ preventScroll: true });
-        }
-      },
-      reduced ? 9300 : 12600,
-    );
+  }
+  // Count visible frames only. Switching tabs must not make the viewer miss the return.
+  function advanceTitle(t) {
+    const el = $('#finale'),
+      duration = reduced ? 7 : 8.2;
+    if (t < duration) {
+      $('#reflection').style.opacity = reduced
+        ? 1
+        : Math.min(clamp(t / 1.36), clamp((duration - t) / 1.83));
+      return;
+    }
+    const delta = t - duration - 4.2;
+    if (delta < 0) {
+      if (el.className !== 'dark') el.className = 'dark';
+      return;
+    }
+    if (el.className !== 'return') {
+      el.className = 'return';
+      $('#afterTitle').focus({ preventScroll: true });
+    }
+    const title = $('#afterTitle');
+    title.style.opacity = reduced ? 1 : clamp(delta / 1.05);
+    title.classList.toggle('blink', !reduced && delta >= 1.94 && delta < 2.54);
+    if (delta >= 4.1) {
+      afterTime = null;
+      el.classList.add('again');
+      $('#again').focus({ preventScroll: true });
+    }
   }
   function bind() {
     L.key = key;
@@ -989,8 +1018,7 @@
       $('#finale').hidden = true;
       if (started && mode !== 'film') wake();
     }
-    const shore =
-      c.id === 'futures' && c.i === 2 && state.since(2) >= 4.5 && (L.keepShore || state.since(2) < 37.3);
+    const shore = c.id === 'futures' && c.i === 2 && state.since(2) >= 11.44;
     root.classList.toggle('shore', shore);
     if ($('#shore')) $('#tools').hidden = !shore;
     const city = $('#city');
@@ -998,7 +1026,12 @@
     if (!dragging) rail(c);
     const cards = captionText(c).split('/');
     const cap = cards[clamp(Math.floor((t / c.length) * cards.length), 0, cards.length - 1)];
-    const visible = cc && started && !(d.trans?.p < 0.52) && !$('#ui .notes');
+    const eclipse = c.id === 'selectall' && c.i === 2 && t > 6.29 && t < 8.46 && !reduced;
+    const watching = c.id === 'selectall' && c.i === 3 && t >= 30.24 && t < 33.61 && started;
+    root.classList.toggle('selected', watching);
+    const gesture =
+      (c.id === 'futures' && c.i === 2 && t < 7.15) || (c.id === 'tuesday' && c.i === 5 && t >= 10.35);
+    const visible = cc && started && !(d.trans?.p < 0.52) && !$('#ui .notes') && !eclipse && !gesture;
     const line = visible ? cap : '';
     if (line !== lastCaption) {
       $('#caption').textContent = line;
@@ -1007,19 +1040,21 @@
     root.classList.toggle('reading', !!line);
     $('#sub').setAttribute('aria-pressed', String(cc));
     const kind = c.id === 'calendar' && L.timeline ? 'Illustration' : c.kind;
-    set($('#kind'), kind);
+    set($('#kind'), eclipse || gesture || (c.id === 'selectall' && c.i === 3 && t > 25.45) ? '' : kind);
     const title =
       c.id === 'tuesday'
         ? [
             '06:15   Tuesday, 2030',
-            '07:40   Fractions',
+            t > 7.2 ? '07:43   The river bend' : '07:40   Fractions',
             '10:25   A second look',
             '13:05   The leak',
             '16:30   The bridge',
             '19:10   The empty shift',
           ][c.i]
-        : shore && state.since(2) < 13.5
-          ? '19:10   Tuesday, 2050'
+        : c.id === 'futures' && c.i === 2 && state.since(2) < 10.36
+          ? state.since(2) < 3.65
+            ? '19:10   Tuesday, 2030'
+            : '19:10   Tuesday, 2050'
           : '';
     set($('#timeplace'), title);
     const note = $('#evidence');
@@ -1085,6 +1120,8 @@
             <div><button type="button" data-act="skip">Think it over</button><button type="submit">Continue</button></div>
           </form>
           <p tabindex="-1" id="reflection">How precisely would you have to explain that to something more intelligent than you?</p>
+          <span class="sr" id="choiceDescription" role="status"></span>
+          <div tabindex="-1" id="afterTitle"><h1>The Future of Humanity</h1><p>An Overview</p></div>
           <button id="again" data-act="restart">${icon('replay')} Watch again</button>
         </section>
         <canvas id="actor" aria-hidden="true"></canvas>
@@ -1112,6 +1149,7 @@
         </div>
       </nav>
       <div id="notice" role="status"></div>
+      <div id="observer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <dialog aria-labelledby="panelTitle"></dialog>`;
     panel = root.querySelector('dialog');
     $('#frame').prepend(stage);

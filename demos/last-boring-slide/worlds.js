@@ -6,9 +6,35 @@
     swarm: [0, 3, 13, 'agent'],
     loop: [3, 6, 16, 'workshop'],
     lamp: [2, 12, 22, 'valley'],
-    futures: [2, 4, 37.7, 'bay'],
+    futures: [2, 0, 1e9, 'bay'],
   };
   const films = new Map();
+  // The calendar and its incoming print effect are two expensive shader programs.
+  // Let the driver link them while the current chapter keeps drawing and sounding.
+  L.prepare = async (ctx, row, warm, transition, target) => {
+    if (row.def.id !== 'calendar' || !ctx.gfx.r.extensions.has('KHR_parallel_shader_compile'))
+      return warm(row);
+    if (row._warm || row.preparing || row.i === ctx.deck.cur || row.i === ctx.deck.trans?.to) return;
+    row.preparing = true;
+    try {
+      await row.init();
+      const renderer = ctx.gfx.r,
+        old = renderer.getRenderTarget();
+      let linked;
+      try {
+        renderer.setRenderTarget(target);
+        linked = Promise.all([row.inst.compile(), transition(row.def.enterWith).inst.compile()]);
+      } finally {
+        renderer.setRenderTarget(old);
+      }
+      await linked;
+    } catch (error) {
+      console.warn('Calendar shader warmup', error.message);
+    } finally {
+      row.preparing = false;
+    }
+    return warm(row);
+  };
   // A filmstrip per chapter avoids replaying twelve WebGL scenes in the last shot.
   L.wall = (ctx, id) => {
     if (L.headless && !window.captureWall) return;
@@ -35,6 +61,12 @@
     return {
       update() {},
       render(out, s) {
+        if (s.beat === 5 && s.since(5) > 10.35)
+          return L.dockMemory(ctx, out, s, Math.min(3.649, s.since(5) - 10.35));
+        if (s.beat === 1 && s.since(1) >= 7.2) {
+          ctx.lesson ??= L.lesson(ctx);
+          return ctx.lesson(out, s.since(1) - 7.2);
+        }
         shot ??= L.day(ctx);
         shot.draw(out, s);
       },
@@ -43,7 +75,7 @@
   L.render = (ctx, row, out) => {
     const s = row.s,
       id = row.def.id;
-    if (id === 'questions' && L.coda) return L.spaceFrame(ctx, out, 90 + L.coda.time, L.coda);
+    if (id === 'questions' && L.coda) return L.endShot(ctx, out, L.coda);
     const high = id === 'dominoes' && L.ratio >= 1.78 && s.beat > 0;
     const street = id === 'dominoes' && s.beat === 2 && 0.01 * L.ratio ** 29 >= 100;
     const item = street
@@ -53,6 +85,9 @@
         : cuts[id];
     if (!item || item[0] !== s.beat || ctx.audio.quiet || !L.insert) {
       row.inst.render(out, s);
+      if (!ctx.audio.quiet && id === 'tower') L.atTower(ctx, s, out);
+      if (!ctx.audio.quiet && id === 'swarm' && s.beat === 3) L.rain(ctx, out, s.since(3) - 17);
+      if (!ctx.audio.quiet && id === 'tuesday' && s.beat === 0) L.rain(ctx, out, s.since(0));
       return;
     }
     const [, begin, end, key] = item,
@@ -434,7 +469,16 @@
         scene.fog.density = b === 2 ? 0.04 : 0.062;
         shade.intensity = warm ? 0.68 : 1.55;
         sun.intensity = warm ? 1.7 : 3.6;
-        camera(x + 0.34 * (p - 0.5), y + 0.04 * sin(t * 0.59), z - 0.32 * p, tx, ty, tz, fov);
+        const enter = b === 0 ? 1 - ease(t / 5.6) : 0;
+        camera(
+          x + 0.34 * (p - 0.5) - 0.16 * enter,
+          y + 0.04 * sin(t * 0.59) + 0.31 * enter,
+          z - 0.32 * p + 0.86 * enter,
+          tx,
+          ty,
+          tz,
+          fov,
+        );
         draw(out, t, { fade: 1 - ease(t / 0.58), bloom: 0.24 });
       },
     };
@@ -1253,6 +1297,7 @@
         const badge = oval(torso, j ? 0xd4522c : 0xffe385, 0.122, 0.481, 0.148, 0.033, 0.033, 0.011);
       }
     }
+    const handoff = industrial ? null : L.handoff(k, family, mother, son);
     const heirloom = boat(family, -0.075, 0.665, 0.135, 0.097);
     const rail = group(family, 0, 0, -0.6);
     if (industrial) {
@@ -1287,7 +1332,7 @@
     bake(cloud);
     bake(flat);
     bake(train);
-    return (out, s, t, fly) => {
+    return (out, s, t, fly, clock = 100) => {
       const p = ease(t / 14),
         u = sin(0.4 * t),
         dt = s.t;
@@ -1315,7 +1360,16 @@
       mother.arms[1][1].rotation.x = industrial ? -0.36 : -0.82;
       son.arms[0][0].rotation.x = -0.13 - 0.82 * share;
       son.arms[0][1].rotation.x = -0.18 - 0.36 * share;
-      heirloom.visible = !industrial;
+      const transfer = clock < 16 && !industrial && !fly;
+      const closeUp = handoff?.(clock, transfer);
+      heirloom.visible = !industrial && !transfer;
+      if (transfer) {
+        mother.head.rotation.x = 0.21;
+        mother.arms[1][0].rotation.x = -0.22;
+        mother.arms[1][1].rotation.x = -0.19;
+        son.head.rotation.x = 0.25;
+        son.head.rotation.y = -0.24;
+      }
       heirloom.position.set(-0.14 + 0.26 * share, 0.876 + 0.031 * sin(share * PI), 0.26);
       heirloom.rotation.y = -0.33 + 0.54 * share;
       family.position.y = 0.32 + sin(t * 2.2) * 0.003;
@@ -1363,6 +1417,20 @@
           blend(45 + 3 * u, 38.2 - 1.95 * talk),
         );
       }
+      if (!fly && clock < 15.4) {
+        const z = ease((clock - 10.5) / 4.9);
+        const pose = closeUp || [-2.29, 1.361, 1.474, -2.5, 1.203, -0.205, 38];
+        const wide = [
+          -2.08 + 3 * p,
+          3.25 - 2.58 * p,
+          10.9 - 7.19 * p,
+          0.15,
+          2.24 - 1.88 * p,
+          -4.8 + 5.4 * p,
+          45 + 3 * u,
+        ];
+        camera(...pose.map((v, i) => v + (wide[i] - v) * z));
+      }
       draw(out, dt, {
         exposure: industrial ? 0.87 : 1.13,
         bloom: industrial ? 0.32 : 0.14,
@@ -1371,6 +1439,10 @@
     };
   }
   let good, bad;
+  L.dockMemory = (ctx, out, s, time) => {
+    good ??= coast(ctx, false);
+    good(out, s, 0, false, time);
+  };
   L.estuary = (ctx, name) => {
     good ??= coast(ctx, false);
     if (name === 'valley') return { draw: (out, s, t) => good(out, s, t, true) };
@@ -1392,9 +1464,11 @@
     );
     return {
       draw(out, s, t) {
-        bad(a, s, t, false);
-        good(b, s, t, false);
-        join.u.split.value = L.split;
+        if (t < 10.35) return good(out, s, 0, false, t);
+        const shore = Math.max(0, t - 11);
+        bad(a, s, shore, false, t);
+        good(b, s, shore, false, t);
+        join.u.split.value = -0.04 + (0.04 + L.split) * ease((t - 10.35) / 1.09);
         join.render(out);
       },
     };

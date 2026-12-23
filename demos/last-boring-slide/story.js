@@ -85,14 +85,14 @@
     ],
     tuesday: [
       [
-        10,
+        14,
         'Scenario',
         'Mara used to take the first bus to the shipyard. This morning she has time for breakfast.',
       ],
       [
-        10,
+        21,
         'Scenario',
-        'Her son gets stuck on fractions. His tutor turns a bridge into a number line and lets him move the supports.',
+        'His tutor turns a bridge into a number line. He moves the support to three quarters./Then he draws the river as he remembers it./The tutor straightens the bend. He puts it back.',
       ],
       [
         10,
@@ -169,12 +169,12 @@
       [
         18,
         'Speculation',
-        'Imagine millions of collectors circling the Sun./The same pointer that edited a slide can now select the whole solar system.',
+        'Imagine millions of collectors circling the Sun./Each one catches a little of its light./The same pointer that edited a slide can now select the whole solar system.',
       ],
       [
-        26,
+        34,
         'Speculation',
-        'Our Sun becomes a single point in the Milky Way./Imagine civilizations lighting up the filaments between galaxies./What if all these lights carried signals for a single artificial mind?',
+        'Our Sun becomes a single point in the Milky Way./Imagine civilizations lighting up the filaments between galaxies./What if all these lights carried signals for a single artificial mind?/',
       ],
     ],
     aim: [
@@ -207,9 +207,9 @@
         'The AI Futures Project has called for labs to slow development. Others disagree about the timing.',
       ],
       [
-        38,
+        45,
         'Scenario',
-        'Twenty years have passed. Mara’s bridge still stands./Look for the paper boat. What did each version of the city make room for?/Her son is an adult now. Drag the line across the two of them./Same family. Same afternoon. Which instructions would you give the builders?',
+        'Twenty years have passed. Mara’s bridge still stands./Drag the line across the landing to compare the two futures./Look for the boat. What did each version of the city make room for?/Her son is an adult now. Drag the divider across their faces. Which instructions would you give the builders?',
       ],
     ],
     pile: [
@@ -227,7 +227,7 @@
     office: [
       'A plain white slide reads “The Future of AI” and “An Overview”.',
       'Five familiar agenda items appear beside a confident straight line that runs to 2070.',
-      'A pointer takes over. It deletes the agenda, types “This slide is bad.” and then “I can fix it.” The chart buckles. Pieces of the slide tumble past as the camera flies through it.',
+      'A pointer takes over. It deletes the agenda, types “This slide is bad.” and then “I can fix it.” The chart buckles. Pieces of the slide tumble past. One printed sheet slips through the opening.',
     ],
     questions: [
       'We are back in the white template. “Any questions?” Four piano notes fade away.',
@@ -240,9 +240,16 @@
     'tower-2':
       'The graph climbs through clouds. A plane passes the tower. METR’s last estimate is 40 hours with a 95% interval of 13 to 2,645 hours.',
     'tower-3': 'Continuing that trend gives roughly 200 hours in July 2027.',
+    'boat-0':
+      'The sheet from the opening slide folds into a boat. “The Future of AI” is still legible across the hull.',
     'boat-1': 'The camera slips below the surface. A chain connects the wet paper boat to an anchor.',
     'boat-2': 'The chain falls away and the boat sails into sunlight.',
     'loop-3': 'Mechanical arms assemble a succession of machines on a moving production line.',
+    'swarm-3':
+      'Thirty thousand computer clicks gradually turn into a rainstorm. The camera passes through a rain-streaked kitchen window.',
+    'tuesday-1':
+      'The boy draws a crooked river. When he puts the bend back, the pointer hesitates, then restores his original drawing.',
+    'tuesday-5': 'On the landing, Mara’s son reaches toward the paper boat.',
     'swarm-0':
       'Three screens follow a bridge from design to a load test. A pointer drags a brace into the eighth span.',
     'swarm-2':
@@ -257,16 +264,16 @@
     'selectall-1':
       'The camera follows the carrier through a bank of clouds. The horizon curves and Earth falls away.',
     'selectall-2':
-      'Collectors spread into rings around the Sun. Selection handles appear around the planets.',
+      'Collectors eclipse the Sun. For a moment the screen goes dark. A golden wave lights the panels as an organ swells. Selection handles appear around the planets.',
     'selectall-3':
-      'The galaxy recedes. Signals cross a web of light inside the outline of a head. This is a visual metaphor.',
+      'The galaxy recedes. A web of light takes the shape of an enormous head. It turns to face us. Blue selection handles surround the entire player, including the controls.',
     'aim-1': 'The default error of one degree places the endpoint about 17.5 centimetres from the target.',
     'aim-2':
       'With a one-degree error, the gap is about 6,710 kilometres at the Moon and 4,680 astronomical units at the nearest star.',
     'futures-2':
-      'Tuesday, 2050. The same bridge spans both shores. On the industrial side the paper boat is stranded and the family wears protective masks. On the other side the boat floats past the landing, where Mara and her grown son are watching.',
+      'The boy begins to reach in 2030. His adult hand finishes the movement in 2050. The camera draws back to reveal Mara beside him, twenty years older. The same bridge spans both shores. On the industrial side the paper boat is stranded and the family wears protective masks. On the other side the boat floats past the landing, where Mara and her grown son are watching.',
     'questions-2':
-      'A cursor draws a selection around the universe. A dialog asks “Apply changes to reality?” The pointer hesitates over Apply and moves away. Either choice stays inside this presentation.',
+      'A cursor draws a selection around the universe. A dialog asks “Apply changes to reality?” The pointer hesitates over Apply and moves away. Apply arranges the stars into a lattice. On the river, 4,096 identical paper boats sail in formation. Cancel lets the stars scatter. A single handmade boat floats downstream. The choice stays inside this presentation.',
     'pile-1': 'The twelve earlier scenes are still moving on a rising wall of screens.',
   };
   const research = [
@@ -339,7 +346,7 @@
     research,
     descriptions,
     visuals,
-    asset: (path) => window.LBS_ASSETS?.[path] || path + '?v=3',
+    asset: (path) => window.LBS_ASSETS?.[path] || path + '?v=4',
     ratio: 1.5,
     angle: 1,
     timeline: 0,
@@ -433,19 +440,25 @@
       voyage.notes = [
         'We are following one panel from the last stage of assembly through the roof. The machines that make these panels could one day make copies of themselves.',
         'The camera is compressing time and distance here. Building and launching a fleet would face real energy and resource constraints.',
-        'See how small the Sun becomes in the selection frame. The pointer now has a whole solar system to work with.',
-        'The cosmic web turning into a mind is a metaphor. Imagine a single system coordinating all that activity. What do we want it to do?',
+        'Let the eclipse and the organ play through. As the lights come back, notice how small the Sun looks in the selection frame.',
+        'The cosmic web turning into a mind is a metaphor. Imagine one system coordinating all that activity. Pause when it turns toward the audience.',
       ];
       scene('tower').notes[0] =
         'The benchmark groups software tasks by how long a human expert needs. Find the task length where the model succeeds half of the time. Early points are hard to see on this linear scale.';
       scene('swarm').notes[2] =
         'OpenAI reported using about ten thousand agents over 88 hours on Navier–Stokes. In November 2026, Levent Alpöge and Claude announced a formally checked proof of the Riemann hypothesis. A formal check, human understanding and a Millennium Prize are three different things.';
+      scene('swarm').notes[3] =
+        'Listen for the last click you can pick out of the crowd. By the time we reach the kitchen the sound has become rain.';
+      scene('tuesday').notes[1] =
+        'Watch what the tutor does the second time Mara’s son draws the river. What did it learn from him?';
+      scene('tuesday').notes[5] =
+        'Watch his hand as he reaches for the paper boat. Remember where it stops.';
       scene('questions').notes[2] =
-        'The slide will tilt by one degree. Give the room time to think. Anyone can continue without typing an answer. Let the viewer choose Cancel or Apply when the pointer steps aside.';
+        'The slide will tilt by one degree. Give the room time to think. Anyone can continue without typing an answer. Let the viewer choose Cancel or Apply when the pointer steps aside. Leave time for the river, the question and the return of the white slide.';
       scene('futures').notes[1] =
         'The AI Futures Project has proposed slowing parts of AI development. What would you want to know before choosing a pace?';
       scene('futures').notes[2] =
-        'It is 2050. Find Mara in red and her grown son in yellow. Slide the divider across them to compare their lives at the same landing.';
+        'The same reach takes twenty years to finish. Find Mara in red and her grown son in yellow. Slide the divider across them to compare their lives at the same landing.';
       L.refreshNotes();
       L.cues = [];
       let start = 0;
