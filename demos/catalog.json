@@ -60,38 +60,6 @@
     "alternateLabel": "Watch the film"
   },
   {
-    "id": "048",
-    "title": "The Day It Asked",
-    "category": "WebGL · Narrated future history",
-    "description": "A photographic history of the Singularity, told from an exhibition in 2144. For decades we asked it questions. Then every screen on Earth went white for eleven minutes, and it asked us one.",
-    "url": "the-day-it-asked/",
-    "image": "assets/the-day-it-asked.jpg",
-    "imageAlt": "A rain-wet city crossing at night. Every billboard is blank white, and hundreds of people have stopped to look up.",
-    "imageWidth": 1600,
-    "imageHeight": 842,
-    "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-day-it-asked",
-    "features": [
-      "Move through thirteen photographs in depth, from reindeer warming themselves beside a data hall in 2031 to a child waving from Enceladus in 2117",
-      "Watch 64,000 lights answer as morning crosses the Earth, then drift among them and read a few",
-      "See eleven minutes of silence on the query record",
-      "Give your own answer and close the ring"
-    ],
-    "facts": [
-      "WebGL 2",
-      "Narration and original score",
-      "Six minutes"
-    ],
-    "note": "Fiction. The photographs, voice and music were made with AI. Begin with sound or in silence. Arrow keys, swipe or scroll change plates, Space pauses, H hides the text and M mutes. Your answer stays in your browser.",
-    "topics": [
-      "films",
-      "places"
-    ],
-    "controls": [
-      "touch",
-      "keyboard"
-    ]
-  },
-  {
     "id": "047",
     "title": "Event Horizon",
     "category": "Three.js · Interactive film",
