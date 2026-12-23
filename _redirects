@@ -89,6 +89,7 @@ https://www.jez237.com/* https://jez237.com/:splat 301
 /demos/clockwork-garden-film/index.html /demos/clockwork-garden/#film 301
 /demos/clockwork-garden-film/og.jpg /demos/clockwork-garden/og.jpg 301
 /demos/clockwork-garden-film/* /demos/clockwork-garden/film/:splat 301
+/demos/clockwork-garden-flight /demos/clockwork-garden/#fly 301
 /demos/clockwork-garden-flight/og.jpg /demos/clockwork-garden/og.jpg 301
 /demos/clockwork-garden-flight/r4983f68d/* /demos/clockwork-garden/flight/r4983f68d/:splat 301
 /demos/clockwork-garden-flight/* /demos/clockwork-garden/#fly 301

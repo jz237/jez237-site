@@ -58,7 +58,7 @@
     footer { max-width: 44rem; margin: 3rem auto 0; padding: 0 1.25rem 4rem; color: var(--dim); font-size: 1.1rem; }
     /* the flight, over the page */
     .aloft { overflow: hidden; }
-    iframe { position: fixed; z-index: 10; border: 0; background: var(--ground); top: 0; bottom: 0; left: env(safe-area-inset-left); width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right)); height: 100%; box-shadow: 0 0 0 100vmax var(--ground); }
+    #flight { position: fixed; z-index: 10; border: 0; background: var(--ground); top: 0; bottom: 0; left: env(safe-area-inset-left); width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right)); height: 100%; box-shadow: 0 0 0 100vmax var(--ground); }
     /* upright: the bee above, the words on the dark below */
     @media (max-aspect-ratio: 1/1) {
       .hero > img { height: 62%; object-position: 61% 50%; }
@@ -133,7 +133,7 @@
       function route() {
         const on = location.hash === '#fly'; if (on === !!frame) return;
         if (on) {
-          film.pause(); frame = Object.assign(document.createElement('iframe'), { src: 'flight/', title: 'Fly the bee', allow: 'autoplay; fullscreen; gamepad' });
+          film.pause(); frame = Object.assign(document.createElement('iframe'), { id: 'flight', src: 'flight/', title: 'Fly the bee', allow: 'autoplay; fullscreen; gamepad' });
           frame.addEventListener('load', () => { frame?.contentDocument?.getElementById('out')?.addEventListener('click', (e) => { e.preventDefault(); close(); }); frame?.contentDocument?.querySelector('#card a')?.addEventListener('click', () => (from = null)); frame?.contentWindow?.focus(); });
           document.body.append(frame);
         } else { frame.remove(); frame = null; }
