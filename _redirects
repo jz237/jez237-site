@@ -78,3 +78,7 @@ https://www.jez237.com/* https://jez237.com/:splat 301
 # Removed page: Cloudflare keeps serving stored copies for up to a week, so send its old addresses to the 3D Lab.
 /demos/the-day-it-asked/* /demos/ 302
 /demos/assets/the-day-it-asked.jpg /demos/ 302
+/demos/every-eight-seconds/* /demos/ 302
+/demos/assets/every-eight-seconds.jpg /demos/ 302
+/demos/event-horizon-claw/* /demos/ 302
+/demos/assets/event-horizon-claw.jpg /demos/ 302
