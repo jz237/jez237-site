@@ -9,7 +9,7 @@ bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK, 'stage.blend')); S = json.l
 # ---- the house and the ground: as they are
 def solid(name, objs, mat): m = join([arrays(o, dg, o.matrix_world) for o in objs]); K.mesh(name, m, mat=mat); say(name, len(m['p']), len(m['idx']) // 3)
 sh, gr, pl = C['shell'].objects, C['ground'].objects, C['planting'].objects
-solid('long', [bpy.data.objects['iron.001']], 'iron'); solid('iron', [o for o in sh if o.name in ('iron', 'iron_near')] + [o for o in pl if o.type == 'MESH' and o.name.startswith('basket')], 'iron'); solid('panes', [o for o in sh if o.name.startswith('panes')], 'pane')
+solid('long', [bpy.data.objects['iron.001']], 'iron'); solid('iron', [o for o in sh if o.name in ('iron', 'iron_near')] + [o for o in pl if o.type == 'MESH' and o.name.startswith('basket')], 'iron'); solid('panes', [o for o in sh if o.name.startswith('panes')] + [bpy.data.objects['panes_shards']], 'pane')
 for k, pre, mat in (('brick', ('g_brick', 'wall_brick'), 'brick'), ('stone', ('g_stone', 'wall_stone'), 'stone'), ('soil', ('soil',), 'soil'), ('lawn', ('lawn',), 'lawn')): solid(k, [o for o in gr if o.name.startswith(pre)], mat)
 # ---- plants: each scan once per level of detail, and a list of where they stand
 def lod(o, tris):
@@ -24,8 +24,8 @@ def lod(o, tris):
 def lib(asset, names):
     with bpy.data.libraries.load(os.path.join(FILM, '..', 'assets', asset, asset + '.blend'), link=False) as (s, d): d.objects = [n for n in s.objects if n in names]
     return {o.name.split('.0')[0]: o for o in d.objects if o}
-ASSETS = ['fern_02', 'anthurium_botany_01', 'calathea_orbifolia_01', 'nettle_plant', 'shrub_01', 'shrub_04', 'weed_plant_02', 'shrub_sorrel_01', 'celandine_01', 'pachira_aquatica_01', 'planter_pot_clay', 'potted_plant_01', 'potted_plant_02']
-BUD = {'fern_02': (1500, 420), 'anthurium_botany_01': (2200, 500), 'calathea_orbifolia_01': (3800, 700), 'nettle_plant': (4200, 700), 'shrub_01': (4800, 700), 'shrub_04': (3600, 700), 'weed_plant_02': (1500, 260), 'shrub_sorrel_01': (900, 260), 'celandine_01': (900, 220), 'pachira_aquatica_01': (12000, 2600), 'potted_plant_01': (14000, 3000), 'potted_plant_02': (9000, 2400), 'planter_pot_clay': (2000, 500)}
+ASSETS = ['fern_02', 'anthurium_botany_01', 'calathea_orbifolia_01', 'nettle_plant', 'shrub_01', 'shrub_04', 'weed_plant_02', 'shrub_sorrel_01', 'celandine_01', 'pachira_aquatica_01', 'planter_pot_clay', 'potted_plant_01', 'potted_plant_02', 'periwinkle_plant', 'flower_gazania', 'dandelion_01']
+BUD = {'fern_02': (1500, 420), 'anthurium_botany_01': (2200, 500), 'calathea_orbifolia_01': (3800, 700), 'nettle_plant': (4200, 700), 'shrub_01': (4800, 700), 'shrub_04': (3600, 700), 'weed_plant_02': (1500, 260), 'shrub_sorrel_01': (900, 260), 'celandine_01': (900, 220), 'pachira_aquatica_01': (12000, 2600), 'potted_plant_01': (14000, 3000), 'potted_plant_02': (9000, 2400), 'planter_pot_clay': (2000, 500), 'periwinkle_plant': (1800, 350), 'flower_gazania': (2600, 500), 'dandelion_01': (2200, 450)}
 used = {}
 for e in pl:
     if e.instance_collection: used.setdefault(e.instance_collection.name, []).append(e)

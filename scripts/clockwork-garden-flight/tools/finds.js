@@ -1,0 +1,11 @@
+(async()=>{CG.hold=1;const f=CG.flight,H=CG.places.hard,out=[];f.on=true;const D=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+// a way in, found on a fine lattice through open air, then flown with the keys the player has
+for(const g of CG.scene.cogs){const F=g.find,st=.012,R=.0135,key=(p)=>p.map(v=>Math.round(v/st)).join();const free=(p)=>!H.touch(p,R)&&(f.pl.gather(p),f.pl.growth(p)<1.2)&&(()=>{const q=[...p],v=f.vel;f.vel=[0,0,0];f.hold(q,.022);f.vel=v;return D(p,q)<.003})();
+ // start: nearest open place by the gear
+ let s0=null;for(let r=0;r<.06&&!s0;r+=.004)for(let k=0;k<60&&!s0;k++){const z=1-2*(k+.5)/60,a=k*2.4,q=Math.sqrt(1-z*z),p=[F.gear[0]+r*q*Math.cos(a),F.gear[1]+r*q*Math.sin(a),F.gear[2]+r*z];if(free(p))s0=p;}
+ if(!s0){out.push(F.key+' NO ROOM');continue;}const h0=D(s0,F.gear),Q=[s0.map(v=>Math.round(v/st)*st)],from=new Map([[key(Q[0]),null]]);let end=null,i=0;for(;i<Q.length&&i<160000&&!end;i++){const p=Q[i];if(D(p,F.gear)>.36&&(()=>{for(const d of [[0,0,1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]]){if(!H.ray(p,d,.5))return true}return false})()){end=p;break;}for(const d of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const q=p.map((v,k)=>v+d[k]*st),k=key(q);if(from.has(k)||D(q,F.gear)>.9)continue;if(!free(q)&&i>3)continue;from.set(k,p);Q.push(q);}if(i%20000===0)await new Promise(r=>setTimeout(r));}
+ if(!end){out.push(F.key+' CLOSED after '+i);continue;}const path=[];for(let p=end;p;p=from.get(key(p)))path.push(p);
+ // fly it
+ f.mode='fly';f.pos=path[0];f.vel=[0,0,0];f.key.clear();let w=0,t=0;for(;t<60*25&&!g.got;t++){while(w<path.length-1&&D(f.pos,path[w])<.03)w++;const d=path[w].map((v,k)=>v-f.pos[k]);f.yaw=Math.atan2(d[1],d[0]);f.pit=Math.max(-1.2,Math.min(1.05,Math.atan2(d[2],Math.hypot(d[0],d[1]))));const l=Math.hypot(...f.vel);f.key.clear();if(l<.18)f.key.add('KeyW');CG.scene.sway(t/60,1/60);f.update(t/60,1/60);CG.places.update(t/60,1/60);}
+ out.push(F.key+(g.got?' found in '+(t/60).toFixed(1)+' s':' MISSED '+D(f.pos,F.gear).toFixed(3)+' at '+w+'/'+path.length)+' room '+h0.toFixed(3)+' away '+(g.got&&D(f.pos,F.gear).toFixed(3)));}
+out.push(JSON.stringify(CG.places.cleared));return out.join('\n')+'\n'+document.getElementById('finds').textContent+' | '+CG.life.bees.length})()

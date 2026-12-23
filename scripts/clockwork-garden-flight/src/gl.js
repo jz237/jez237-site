@@ -50,11 +50,11 @@ export class Mesh {
 }
 // Pictures go to the graphics card a few at a time as they arrive; big ones at half size where memory is short (its own second level, which keeps the colour under the cut-outs).
 let busy = 0; const line = []; const turn = async () => { if (busy >= 3) await new Promise((r) => line.push(r)); busy++; }, over = () => { busy--; line.shift()?.(); };
-export async function image(url, onBytes, half, o = {}) {
+export async function image(url, onBytes, half, { big = 1024, ...o } = {}) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.blob(); onBytes?.(b.size); await turn();
   try {
     const m = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), F = { i: gl.RGBA8, fmt: gl.RGBA, type: gl.UNSIGNED_BYTE, mips: true, repeat: true, ...o }; let t = tex({ ...F, w: m.width, h: m.height, data: m }); m.close();
-    if (half && F.mips && t.w > 1024) {
+    if (half && F.mips && t.w > big) {
       const s = tex({ ...F, w: t.w >> 1, h: t.h >> 1 }), [a, c] = [gl.createFramebuffer(), gl.createFramebuffer()]; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.t, 1); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, c); gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, s.t, 0);
       gl.blitFramebuffer(0, 0, s.w, s.h, 0, 0, s.w, s.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(a); gl.deleteFramebuffer(c); gl.deleteTexture(t.t); gl.bindTexture(gl.TEXTURE_2D, s.t); gl.generateMipmap(gl.TEXTURE_2D); t = s;
     } return t;

@@ -15,7 +15,7 @@ def spread(a):
 for _ in range(6): F, W = spread(f), spread(w); m = (w < .5) & (W > 0); f[m] = (F / np.maximum(W, 1e-6)[..., None, None])[m]; w[m] = 1
 f = f * .55 + spread(f) / np.maximum(spread(w), 1e-6)[..., None, None] * .45; put('grid', rgb9e5(f.transpose(3, 0, 1, 2, 4)), dim=[nx, ny, nz], lo=[-2.2, -4.1, .06], step=[.2, .2, .16])
 # ---- views, folded onto an octahedron, one layer per roughness
-R = [.06, .16, .30, .48, .70, 1.0]; S = 128; nv = 8
+R = [.06, .16, .30, .48, .70, 1.0]; S = 128; nv = 12
 def octdirs(n):
     i = (np.arange(n) - 1 + .5) / (n - 2) * 2 - 1; u, v = np.meshgrid(i, i); a = np.stack([u, v], -1)
     o = np.abs(a) > 1; b = a.copy(); b[..., 0] = np.where(o[..., 1], -a[..., 0], a[..., 0]); b[..., 1] = np.where(o[..., 1], np.sign(a[..., 1]) * 2 - a[..., 1], a[..., 1]); a = b.copy(); b[..., 1] = np.where(o[..., 0], -a[..., 1], a[..., 1]); b[..., 0] = np.where(o[..., 0], np.sign(a[..., 0]) * 2 - a[..., 0], a[..., 0]); a = b
@@ -36,7 +36,7 @@ for v in range(nv):
         c = c.reshape(n, n, 3)
         if n != S: t = (np.arange(S) - .5) / (S - 2) * (n - 2) + .5; t = np.clip(t, 0, n - 1.001); i = t.astype(int); fr = (t - i); c = c[i] * (1 - fr)[:, None, None] + c[i + 1] * fr[:, None, None]; c = c[:, i] * (1 - fr)[None, :, None] + c[:, i + 1] * fr[None, :, None]
         out[v * len(R) + r] = rgb9e5(c)
-put('views', out, size=S, rough=R, at=[(-.01, -.05, 1.12), (-.75, 1.4, 1.35), (.9, .8, 1.5), (1.1, 3.5, 1.5), (-.7, 5.0, 1.5), (1.1, 7.5, 1.6), (.9, 12.5, 1.7), (1.0, -2.0, 1.5)])
+put('views', out, size=S, rough=R, at=[(-.01, -.05, 1.12), (-.75, 1.4, 1.35), (.9, .8, 1.5), (1.1, 3.5, 1.5), (1.0, -2.0, 1.5), (-.6, 8.3, .9), (1.2, 8.2, 1.5), (1.15, 12.1, 1.0), (.2, 12.2, .7), (1.6, 15.2, 1.3), (0, 15.4, 1.3), (1.0, 19.2, 1.5)])
 l = L('lut'); l = l.reshape(48, 48, 48, 3).transpose(1, 0, 2, 3).astype(np.float16); put('lut', np.concatenate([l, np.ones((48, 48, 48, 1), np.float16)], 3), size=48)
 s = L('sky0')[::-1]; Image.fromarray((np.sqrt(np.clip(s / 12.6, 0, 1)) * 255 + .5).astype(np.uint8)).save(os.path.join(H, 'public', 'tex', 'sky.webp'), quality=92)
 j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); p = os.path.join(H, 'public', 'light.bin.gz'); open(p, 'wb').write(gzip.compress(np.uint32(len(j)).tobytes() + j + b''.join(B), 9, mtime=0)); print('light', os.path.getsize(p) / 1e6, 'MB'); os.path.getsize(p)

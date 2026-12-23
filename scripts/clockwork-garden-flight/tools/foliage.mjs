@@ -15,6 +15,6 @@ try {
   let t; for (let i = 0; i < 50 && !t; i++) { await W(200); try { t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === 'page'); } catch { /* not up yet */ } }
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r)); let id = 0; const wait = new Map(); ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); };
   const S = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), ev = async (x) => { const r = await S('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); return r.result.exceptionDetails ? 'ERR ' + r.result.exceptionDetails.exception?.description : r.result.result.value; };
-  await S('Page.enable'); await S('Page.navigate', { url: 'http://localhost:3000/scripts/clockwork-garden-flight/?debug' + q }); for (let i = 0; i < 80; i++) { if ((await ev(`document.getElementById('start')?.textContent`)) === 'Fly') break; await W(200); }
+  await S('Page.enable'); await S('Page.navigate', { url: 'http://localhost:3000/scripts/clockwork-garden-flight/?debug' + q }); for (let i = 0; i < 250; i++) { if (await ev(`!!window.CG && CG.places.on`)) break; await W(200); }
   console.log(await ev(`(${test})()`)); console.log('getting the plants ready:', await ev(`(()=>{const t=performance.now();new CG.flight.pl.constructor(CG.scene);return Math.round(performance.now()-t)+' ms'})()`)); await S('Browser.close');
 } finally { await W(200); b.kill(); }

@@ -6,12 +6,12 @@
   <link rel="canonical" href="https://jez237.com/demos/clockwork-garden-flight/" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="The Clockwork Garden: free flight" />
-  <meta property="og:description" content="Fly a clockwork bee through a sunlit glasshouse in your browser, and land on any open flower." />
+  <meta property="og:description" content="Fly a clockwork bee through a sunlit glasshouse in your browser. Gather pollen, fill the hive and find thirteen hidden places." />
   <meta property="og:url" content="https://jez237.com/demos/clockwork-garden-flight/" />
   <meta property="og:image" content="https://jez237.com/demos/clockwork-garden-flight/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <title>The Clockwork Garden: free flight</title>
-  <meta name="description" content="Fly a clockwork bee through a sunlit glasshouse in your browser, and land on any open flower." />
+  <meta name="description" content="Fly a clockwork bee through a sunlit glasshouse in your browser, gather pollen, fill the hive and find thirteen hidden places." />
   <link rel="icon" href="data:," />
   <style>
     :root { color-scheme: dark; font: 400 16px/1.5 Georgia, "Times New Roman", serif; color: #f3ead9; background: #0b0d09; }
@@ -23,19 +23,20 @@
     #hint { position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); translate: -50% 0; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 8px #000, 0 0 2px #000; pointer-events: none; white-space: nowrap; } .flying #hint.on { opacity: 1; } #hint b { font-weight: 400; color: #f2cd80; } #stats { position: fixed; top: 48px; left: 10px; font: 12px/1.4 ui-monospace, monospace; text-shadow: 0 1px 2px #000; pointer-events: none; }
     #load a { color: #f2cd80; margin-left: 14px; } #card p { margin: 0 0 16px; } #snd { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); padding: 8px 14px; font-size: 14px; color: #f3ead9; background: rgb(12 14 9 / .5); } #snd:hover { background: rgb(12 14 9 / .75); }
     #count { position: fixed; top: max(16px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); font-size: 15px; opacity: 0; transition: opacity .5s; text-shadow: 0 1px 8px #000, 0 0 2px #000; pointer-events: none; } #count b { font-weight: 400; font-size: 20px; color: #f2cd80; transition: color .4s; } .flying #count { opacity: .8; } .flying #count.new { opacity: 1; } #count.new b { color: #fff; }
+    #count #finds { display: block; font-size: 13px; color: #d9cfba; } #tell { position: fixed; left: 50%; top: max(64px, 11vh); translate: -50% 0; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; opacity: 0; transition: opacity .6s; text-shadow: 0 1px 10px #000, 0 0 2px #000; pointer-events: none; } #tell.on { opacity: 1; } #tell b { display: block; font-weight: 400; font-size: 22px; color: #f2cd80; }
     #load #back { margin: 18px 0 0; font-size: 14px; } #again { font-size: 14px; padding: 0; margin-left: 8px; color: #f2cd80; background: none; text-decoration: underline; } #again:hover { background: none; color: #fff; }
     .failed #back, .failed #count, .failed #load dl, .failed #snd, .failed.touch #load #thumbs, .failed #track { display: none; }
     #pad, #keys, #thumbs { display: none; } .touch #load dl { display: none; } .touch #thumbs { display: block; margin: 20px 0 0; font-size: 14px; } .touch.flying #pad { display: block; position: fixed; left: 0; bottom: 0; width: 42vw; height: min(46vh, 320px); touch-action: none; }
     #ring { position: absolute; left: calc(max(20px, env(safe-area-inset-left)) + 62px); top: calc(100% - max(24px, env(safe-area-inset-bottom)) - 62px); width: 108px; height: 108px; margin: -54px; border-radius: 50%; border: 1px solid rgb(243 234 217 / .45); background: rgb(12 14 9 / .22); display: grid; place-items: center; opacity: .75; } #ring.on { opacity: 1; } #nub { width: 46px; height: 46px; border-radius: 50%; background: rgb(243 234 217 / .6); }
     .touch.flying #keys { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); display: grid; gap: 10px; justify-items: end; } #keys button { min-width: 58px; height: 54px; padding: 0 16px; color: #f3ead9; background: rgb(12 14 9 / .5); touch-action: none; user-select: none; -webkit-user-select: none; } #keys #act { color: #17130a; background: #e6bd6a; font-size: 16px; } #keys #act:disabled { visibility: hidden; }
   </style>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./r2a9e30c8/src/main.js"></script>
 </head>
 <body>
   <canvas id="view" aria-label="A bee's flight through a glasshouse garden"></canvas>
   <div id="load">
     <h1>The Clockwork Garden</h1>
-    <p>Fly a clockwork bee the length of a sunlit glasshouse, and gather pollen from every flower.</p>
+    <p>Fly a clockwork bee the length of a sunlit glasshouse. Gather pollen from the flowers, leave it at the hive, and look for thirteen small brass wheels in places only a bee can reach.</p>
     <div id="track"><div id="bar"></div></div>
     <button id="start" disabled>Loading</button>
     <p id="back" hidden><span id="back0"></span> <button id="again" type="button">Start over</button></p>
@@ -43,7 +44,7 @@
     <p id="thumbs">Left thumb flies, right thumb looks round. Use the buttons to rise, sink and land.</p>
     <div id="card" hidden><p id="note"></p><button onclick="location.reload()">Reload</button> <a href="/demos/clockwork-garden-film/">Watch the film instead</a></div>
   </div>
-  <div id="hint" role="status"></div><div id="stats"></div><div id="count" role="status"><b id="n">0</b> <span id="of"></span></div><button id="snd" aria-pressed="false">Sound off</button>
+  <div id="hint" role="status"></div><div id="stats"></div><div id="count" role="status"><b id="n">0</b> <span id="of"></span><span id="finds"></span></div><div id="tell" role="status"></div><button id="snd" aria-pressed="false">Sound off</button>
   <div id="pad"><div id="ring"><div id="nub"></div></div></div>
   <div id="keys"><button id="act" disabled></button><button id="up" aria-label="Rise">▲</button><button id="down" aria-label="Sink">▼</button></div>
 </body>

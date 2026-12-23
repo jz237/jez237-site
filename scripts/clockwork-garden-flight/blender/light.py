@@ -32,6 +32,6 @@ else:
         for o in list(sc.objects): 
             if o is not co: o.hide_render = True
         P = [(0, 0, 1)]; sc.render.resolution_x, sc.render.resolution_y = 2048, 1024; sc.cycles.samples = 16; sc.cycles.use_denoising = False
-    else: P = [(-.01, -.05, 1.12), (-.75, 1.4, 1.35), (.9, .8, 1.5), (1.1, 3.5, 1.5), (-.7, 5.0, 1.5), (1.1, 7.5, 1.6), (.9, 12.5, 1.7), (1.0, -2.0, 1.5)]
+    else: P = [(-.01, -.05, 1.12), (-.75, 1.4, 1.35), (.9, .8, 1.5), (1.1, 3.5, 1.5), (1.0, -2.0, 1.5), (-.6, 8.3, .9), (1.2, 8.2, 1.5), (1.15, 12.1, 1.0), (.2, 12.2, .7), (1.6, 15.2, 1.3), (0, 15.4, 1.3), (1.0, 19.2, 1.5)]
     for i, p in enumerate(P):
         co.location = p; f = os.path.join(OUT, f'{what}{i}.exr'); sc.render.filepath = f; bpy.ops.render.render(write_still=True); q = bpy.data.images.load(f); r = save_img(q, f'{what}{i}.npy'); j = np.unravel_index(r.sum(2).argmax(), r.shape[:2]); print('VIEW', what, i, '%.1fs' % (time.time() - T0), r.mean((0, 1)), 'max', r.max(), 'bright at u,v', (j[1] + .5) / r.shape[1], (j[0] + .5) / r.shape[0], flush=True)
