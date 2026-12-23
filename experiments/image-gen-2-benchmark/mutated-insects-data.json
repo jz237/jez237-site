@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-22-mutated-insects-cellular-juniper-bellowsback-doubledeck-thorax-silverfish",
+  "title": "Bellowsback Silverfish",
+  "description": "A fictional mutant with a second thorax stacked above the first, two tiers of jaws, and three ballooned abdominal sacs; the inset shows horseshoe-shaped cells with clustered nuclei and dark corkscrew inclusions.",
+  "prompt": "Make a portrait-format photorealistic macro wildlife photograph of exactly one living, fictional mutated silverfish (Zygentoma) on the fibrous underside of a strip of bark peeled from a sun-split juniper trunk. The animal is unmistakably and shockingly malformed in silhouette, not a normal silverfish with fancy colors. Show the complete animal head to tail in a low three-quarter view that reveals its facial profile, the underside of its arched trunk, and all the points of contact with the bark. Render three large, easy-to-read structural abnormalities on this same continuous body: (1) a fully formed SECOND THORAX stacked vertically on the first, a raised row of ridged chitin plates with its own pair of long, jointed walking legs that reach out like high outriggers and brace against the bark; it is part of the same insect and has no second head. (2) TWO SEPARATE TIERS OF MANDIBLES on the one head: an upper pair and a distinctly separated lower pair, both spread sideways so all four hooked jaw tips are visible. The head is entirely insectoid, with chitin faceplates, beadlike insect eyes and whip antennae, no human facial features. (3) Three HUGE contiguous translucent amber abdominal sacs balloon out of successive trunk segments into an arched belly, each sac as wide as the entire thorax, bloated like living bellows, with fine pale tracheal strands visible through the intact cuticle; keep the three silverfish tail filaments clearly visible beyond the swollen abdomen. Make each alteration legible at thumbnail size. The legs bear weight and bend at convincing joints; show epidermal continuity and seam-free integration between the two homologous thoraces, moving chitin plates, scales thinning into flexible stretched cuticle, and fine scratches from molting. Unsettling, alive and nongory. Cool blue twilight grazes silver-gray scales; warm transmitted light catches the amber sacs and raw ocher fibers, a few resin beads and wood dust anchor it in an actual microhabitat. Macro field documentary still, soft oblique light, realistic depth of field with head, stacked thorax and sacs all sharp against a dark receding background. The whole creature dominates the photograph. Place a SMALL, clearly separate microscope-style inset in an unobstructed bottom-right corner with a thin dark border and no labels, showing fictional abdominal cells from this same insect: dramatically misshapen horseshoe-shaped cells with clusters of several round nuclei jammed into one tip of each horseshoe and dark blue corkscrew inclusions gathered at the opposite tip, on a pale peach microscopy field. The inset stays small enough not to cover any part of the animal. No text, lettering, watermark, extra animals or fantasy illustration.",
+  "image": "images/mutated-insects/2026-12-22-bellowsback-silverfish-c5989777.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-22-bellowsback-silverfish-c5989777.jpg",
+  "date": "2026-12-22",
+  "slot": "2026-12-22T19:30",
+  "size": "1086x1448",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1585092686438858762"
+ },
+ {
   "id": "2026-12-21-mutated-insects-cellular-horsetail-keelback-four-dorsal-eyes-caddisfly",
   "title": "Keelback Caddisfly",
   "description": "A fictional mutant with a blade-shaped abdomen, four compound eyes on its back, and both wing pairs rooted on one side; the inset shows fused cells with crescent nuclei crowded around giant off-center vacuoles.",
