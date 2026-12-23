@@ -55,5 +55,24 @@
       "imageSha256": "c381f7acc5499a2aa51d42ee7b503635fabcba3b8b93f399a93126ba396a6cef",
       "imageDHash": "795c1d1c8485cf8f"
     }
+  },
+  {
+    "id": "2026-12-23-worlds-fair-world-s-fairs-that-never-were-the-night-mail-ca",
+    "title": "World’s Fairs That Never Were: The Night Mail Carousel",
+    "tests": "; archive_slot=2026-12-23T08:20; concept=night-mail-carousel-sorts-postcards-beneath-perforated-canopy; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Night Mail Carousel — rotating pneumatic post hall",
+    "prompt": "Make one richly detailed, unframed period color photograph from a wholly invented fair: the 1958 Accra International Exhibition at dusk, showing its signature attraction, the Night Mail Carousel, an open-air rotating pneumatic post hall. One place, one moment, one continuous camera view. This is Accra imagining its own future, not an imported space-age theme park. Frame the view in a generous horizontal composition from a visitor's eye level at the entrance to the circular pavilion, a slightly wide 35 mm field of view. In the near left foreground, a young Black Ghanaian boy in a pale short-sleeved shirt stretches up to hand an ochre postcard to a female postal attendant in an indigo work blouse. The story continues visibly across the middle distance: the attendant is beside a brass intake cradle connected to a glass-sided section of tube; inside is a single pale amber dispatch capsule holding folded postcards. Beyond it a giant waist-high carousel on a recessed circular track turns slowly, its copper pipes curving toward different canvas sorting sacks hung on a luminous ring. Give the mechanism readable physical logic, with two or three clear paths, clamps, gasket joints and a real point of entry. The carousel and its inhabited canopy are the unmistakable centerpiece, with all secondary detail serving it.\nAbove, a shallow, scalloped roof of punched aluminum, slung on cream-painted steel ribs and tapered columns, glitters from warm electric light passing through thousands of tiny perforations. On the right, a technician in khaki checks a brass gauge array beside the track; a grandmother in a crisp patterned wrap, visitors in neatly tailored 1950s shirts, skirts and trousers, and another uniformed clerk wait briefly or follow the capsule's path with their eyes. Make individuals distinctive and unposed, with varied ages, body types, expressions and period-appropriate hair. Use soft reflections from a recent shower, scuffed terrazzo with the track cut flush, a brushed blue enamel counter, ceramic insulators, bolt heads, paper ticket stubs, worn tool handles and woven canvas. Through one side of the pavilion see a sliver of dark palms and a wet courtyard at blue hour. Deep indigo, faded ultramarine, dull brass, honey light and small vermilion accents. Expose like a well-preserved late-1950s color transparency: small halation at electric bulbs, fine natural grain, realistic shadow detail and faces, crisp near surfaces and glass, gently softer at the outer edge. Arrest people and fittings; at most a subtle hint of motion along the ring. Use just one integrated sign, an enamel lettering band above the counter that reads exactly “NIGHT MAIL CAROUSEL”. No other readable lettering, no captions or overlay. No real pavilion or brands, no modern displays, domes, rockets or flying cars; no montage, timeline, before-and-after, comparison grid, schematic or poster layout. Make the pavilion feel used and ordinary to its staff, extraordinary to its visitors.",
+    "image": "images/2026-12-23-worlds-fair-world-s-fairs-that-never-were-the-night-mail-ca.jpg",
+    "thumb": "thumbs/2026-12-23-worlds-fair-world-s-fairs-that-never-were-the-night-mail-ca.webp",
+    "color": "#846654",
+    "date": "2026-12-23",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "night-mail-carousel-sorts-postcards-beneath-perforated-canopy",
+      "imageSha256": "dd451537fa4dc34bee32fe2a9a3f96fab14905f622ae88dfaf21b6b8754bbc3f",
+      "imageDHash": "13456d849511c7c7"
+    }
   }
 ]
