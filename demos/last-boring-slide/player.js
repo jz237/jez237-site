@@ -74,7 +74,8 @@
   const set = (el, value) => {
     if (el.textContent !== value) el.textContent = value;
   };
-  let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Cinematic plays on every system. Keep a deliberate motion choice available before and during playback.
+  let reduced = new URLSearchParams(location.search).get('motion') === 'reduce';
   const cueOf = () =>
     L.cues.find((c) => c.index === (deck.trans?.to ?? deck.cur) && c.i === deck.info().beat);
   const target = (c) => deck.R[c.index].s;
@@ -137,7 +138,7 @@
             'selectall-2': 13.5,
             'selectall-3': 31.72,
             'tuesday-1': 19.2,
-            'futures-2': 38,
+            'futures-2': 43,
             'questions-2': 9,
           };
           at =
@@ -166,7 +167,7 @@
       });
   }
   function jumpTo(t, run = !paused) {
-    const c = L.cues.findLast((c) => c.start <= t) || L.cues[0];
+    const c = L.lastMatching(L.cues, (c) => c.start <= t) || L.cues[0];
     return place(c, clamp(t - c.start, 0, c.length - 0.05), run);
   }
   const active = () => started && !paused && !modal && !document.hidden && !ended;
@@ -175,6 +176,7 @@
     const auto = L.audioActive && mode === 'film' && !reduced;
     L.keepShore = mode !== 'film' || comparing !== null;
     if (deck.auto !== auto) deck.setAuto(auto);
+    if (!L.audioActive || reduced) L.freezeMovies?.();
     const ctx = L.engine?.ctx;
     if (ctx && ctx.state !== 'closed') {
       // Queue the desired state even if an earlier resume or suspend is still pending.
@@ -202,11 +204,18 @@
       place(now);
       return;
     }
-    if (dir > 0 && !reduced && !deck.trans && mode === 'presenter' && !paused && now !== L.cues.at(-1)) {
+    if (
+      dir > 0 &&
+      !reduced &&
+      !deck.trans &&
+      mode === 'presenter' &&
+      !paused &&
+      now !== L.cues[L.cues.length - 1]
+    ) {
       deck.advance();
       return;
     }
-    if (dir > 0 && now === L.cues.at(-1)) {
+    if (dir > 0 && now === L.cues[L.cues.length - 1]) {
       place(now, 10);
       return;
     }
@@ -232,7 +241,8 @@
       if (!reduced) e.time += dt;
       if (e.choice) {
         e.elapsed += dt;
-        if (e.elapsed >= (reduced ? 4.5 : 13.65)) {
+        L.homeward?.($('#route'), e);
+        if (e.elapsed >= (reduced ? 6.5 : 23.55)) {
           reflect();
           return -1;
         }
@@ -255,7 +265,7 @@
     L.bend += ([1, 0, 0.45][L.timeline] - L.bend) * (1 - Math.exp(-5 * dt));
     if (reduced) {
       staticTime += dt;
-      if (staticTime >= now.length && mode === 'film' && now !== L.cues.at(-1)) {
+      if (staticTime >= now.length && mode === 'film' && now !== L.cues[L.cues.length - 1]) {
         step(1);
         return -1;
       }
@@ -349,7 +359,7 @@
           );
         })
         .join('\n\n') +
-      '\n\nHow precisely would you have to explain that to something more intelligent than you?\n\nAfter several seconds of darkness, the original white slide returns. It reads “The Future of Humanity” and “An Overview”. The cursor blinks once and disappears.\n\nSOURCES\n' +
+      '\n\nHow precisely would you have to explain that to something more intelligent than you?\n\nAfter several seconds of darkness, the original white slide returns. It reads “The Future of Humanity” and “An Overview”. The river from the drawing underlines “Humanity” in blue. A pointer approaches the bend. A straight guide appears and then fades. The pointer moves away. The line stays crooked.\n\nSOURCES\n' +
       L.research
         .map(([title, text, links]) => [title, text, ...links.map((a) => a.join('  '))].join('\n'))
         .join('\n\n')
@@ -364,8 +374,7 @@
       link = document.createElement('a'),
       content = document.createElement('pre');
     title.textContent = 'The Last Boring Slide';
-    note.textContent =
-      'The animated presentation needs WebGL 2. You can still read the complete transcript and sources here.';
+    note.textContent = 'The full text, visual descriptions and sources follow.';
     content.textContent = transcript();
     link.textContent = 'Download transcript';
     link.download = 'The Last Boring Slide.txt';
@@ -376,7 +385,8 @@
   function closePanel() {
     if (!modal) return;
     modal = false;
-    panel.close();
+    if (panel.close) panel.close();
+    else panel.removeAttribute('open');
     panel.replaceChildren();
     sync();
     wake();
@@ -387,7 +397,8 @@
       restoreFocus = document.activeElement;
       modal = true;
       sync();
-      panel.showModal();
+      if (panel.showModal) panel.showModal();
+      else panel.setAttribute('open', '');
     }
     const title = {
       chapters: 'Chapters',
@@ -463,6 +474,7 @@
     if (type === 'settings')
       body = `<label>Playback speed <select id="rate">${[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((x) => '<option ' + (x === L.rate ? 'selected' : '') + ' value="' + x + '">' + x + '×</option>').join('')}</select></label>
       <label>Reduced motion <input type="checkbox" id="motion" ${reduced ? 'checked' : ''}></label>
+      ${deck.compatible ? '<p>Compatibility playback is active.</p>' : '<button data-act="compatible">Use compatibility playback</button>'}
       <label>Captions <input type="checkbox" id="subtitles" ${cc ? 'checked' : ''}></label>
       <button data-act="sources">Evidence and assumptions</button>
       <button data-act="read">Read or download transcript</button>
@@ -549,6 +561,7 @@
   }
   function updateMotion(on) {
     reduced = on;
+    $('#openingMotion').checked = on;
     root.classList.toggle('reduced', on);
     L.bend = [1, 0, 0.45][L.timeline];
     place(now, filmTime - now.start, false);
@@ -558,6 +571,9 @@
     switch (name) {
       case 'start':
         return start($('#pick').value);
+      case 'compatible':
+        closePanel();
+        return L.recover();
       case 'menu':
         return openPanel('settings');
       case 'pause':
@@ -611,6 +627,9 @@
         $('#opening').hidden = false;
         root.classList.remove('running', 'closing', 'idle', 'blackout');
         stage.inert = true;
+        L.river.reset();
+        $('#route').hidden = true;
+        L.dropLandscape?.();
         L.ratio = 1.5;
         L.angle = 1;
         L.timeline = 0;
@@ -790,8 +809,9 @@
       case 'seek':
         dragging = true;
         $('#counter').textContent = time(n) + ' / ' + time(L.total);
-        $('#where').textContent = L.scenes[L.cues.findLast((c) => c.start <= n).index].title;
+        $('#where').textContent = L.scenes[L.lastMatching(L.cues, (c) => c.start <= n).index].title;
         break;
+      case 'openingMotion':
       case 'motion':
         updateMotion(el.checked);
         break;
@@ -843,12 +863,13 @@
     $('#finale').classList.add('chosen');
     $('#choiceDescription').textContent =
       which === 'apply'
-        ? 'The universe snaps into a grid. Thousands of identical paper boats sail in formation.'
-        : 'The stars scatter. One unevenly folded paper boat drifts down the river.';
+        ? 'The universe snaps into a grid. Thousands of identical boats fill a straight canal. Mara’s bridge stands over the dry bed of the old river.'
+        : 'The stars scatter. One handmade paper boat follows the bends of the drawing and slips beneath Mara’s bridge.';
     $('#finale').focus({ preventScroll: true });
     dirty = true;
   }
   function reflect() {
+    $('#route').hidden = true;
     L.coda = null;
     L.clearActor();
     const el = $('#finale');
@@ -879,7 +900,8 @@
     const title = $('#afterTitle');
     title.style.opacity = reduced ? 1 : clamp(delta / 1.05);
     title.classList.toggle('blink', !reduced && delta >= 1.94 && delta < 2.54);
-    if (delta >= 4.1) {
+    L.signOff($('#lastStroke'), delta, reduced);
+    if (delta >= (reduced ? 4.1 : 8.62)) {
       afterTime = null;
       el.classList.add('again');
       $('#again').focus({ preventScroll: true });
@@ -938,10 +960,13 @@
       dirty = true;
     });
     // CSS can resize just the stage, for instance on rotation or when the answer box opens.
-    new ResizeObserver(() => {
-      deck.test.resize();
-      dirty = true;
-    }).observe(stage);
+    if (window.ResizeObserver)
+      new ResizeObserver(() => {
+        deck.test.resize();
+        dirty = true;
+      }).observe(stage);
+    L.attachPencil(stage, root, active, play);
+    L.watchPointer(stage);
     const divide = (e) => {
       if (e.pointerId !== comparing) return;
       e.stopImmediatePropagation();
@@ -985,8 +1010,7 @@
     });
     stage.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      play(false);
-      tell('Graphics paused. Reload this page to restart.');
+      L.recover();
     });
   }
   function rail(c) {
@@ -1018,16 +1042,28 @@
       $('#finale').hidden = true;
       if (started && mode !== 'film') wake();
     }
-    const shore = c.id === 'futures' && c.i === 2 && state.since(2) >= 11.44;
+    const shore = c.id === 'futures' && c.i === 2 && state.since(2) >= 16.44;
     root.classList.toggle('shore', shore);
     if ($('#shore')) $('#tools').hidden = !shore;
     const city = $('#city');
     if (city && L.city == null) city.value = L.cityPosition ?? 0.5;
     if (!dragging) rail(c);
     const cards = captionText(c).split('/');
-    const cap = cards[clamp(Math.floor((t / c.length) * cards.length), 0, cards.length - 1)];
+    const starts = {
+      'tuesday-0': [8.48],
+      'tuesday-1': [7.2, 11.2, 20.55],
+      'futures-2': [9.48, 16.44, 25.3, 38.5],
+    }[c.id + '-' + c.i];
+    const part = starts ? starts.filter((at) => at <= t).length : Math.floor((t / c.length) * cards.length);
+    const cap = cards[clamp(part, 0, cards.length - 1)];
+    const pencil = started && c.id === 'tuesday' && c.i === 1 && (reduced || (t >= 11.2 && t < 20.15));
+    root.classList.toggle('sketching', pencil);
+    $('#drawHint').hidden = !pencil || !!L.river.drawing || L.river.changed;
+    L.memoryShot($('#memory'), !reduced && c.id === 'futures' && c.i === 2 ? t : -1);
     const eclipse = c.id === 'selectall' && c.i === 2 && t > 6.29 && t < 8.46 && !reduced;
     const watching = c.id === 'selectall' && c.i === 3 && t >= 30.24 && t < 33.61 && started;
+    L.tracking = !reduced && started && c.id === 'selectall' && c.i === 3 && t >= 26.45 && t < 33.61;
+    if (!L.tracking) L.gaze();
     root.classList.toggle('selected', watching);
     const gesture =
       (c.id === 'futures' && c.i === 2 && t < 7.15) || (c.id === 'tuesday' && c.i === 5 && t >= 10.35);
@@ -1051,7 +1087,7 @@
             '16:30   The bridge',
             '19:10   The empty shift',
           ][c.i]
-        : c.id === 'futures' && c.i === 2 && state.since(2) < 10.36
+        : c.id === 'futures' && c.i === 2 && state.since(2) < 15.36
           ? state.since(2) < 3.65
             ? '19:10   Tuesday, 2030'
             : '19:10   Tuesday, 2050'
@@ -1084,6 +1120,23 @@
       $('#finale').hidden = false;
     }
   };
+  // Retain the clock, audio context, controls, pencil line and private answer.
+  L.recover = () => {
+    if (!deck || deck.compatible) return;
+    const c = now || cueOf();
+    ++serial;
+    busy = false;
+    const old = deck;
+    const at = reduced ? target(c).since(c.i) : Math.max(0, filmTime - c.start);
+    deck = L.startMovie({ index: c.index, i: c.i, at }, old);
+    deck.on('move', () => {
+      if (!busy) L.display(deck);
+    });
+    deck.mute(muted || quietEnding);
+    sync();
+    dirty = true;
+    if (started && !ended) tell('Continuing in compatibility playback.');
+  };
   L.mount = (d) => {
     deck = d;
     stage = $('#stage');
@@ -1107,6 +1160,8 @@
     document.body.append(root);
     root.innerHTML = `
       <div id="frame"><canvas id="accents" aria-hidden="true"></canvas>
+ <canvas id="route" aria-hidden="true" hidden></canvas>
+ <canvas id="memory" aria-hidden="true" hidden></canvas><div id="drawHint" hidden>Drag to shape the river, or let him draw.</div>
         <div id="timeplace"></div><aside id="evidence"></aside>
         <section id="finale" tabindex="-1" hidden>
           <div id="reality" role="dialog" aria-modal="true" aria-labelledby="promptReality" hidden>
@@ -1121,7 +1176,7 @@
           </form>
           <p tabindex="-1" id="reflection">How precisely would you have to explain that to something more intelligent than you?</p>
           <span class="sr" id="choiceDescription" role="status"></span>
-          <div tabindex="-1" id="afterTitle"><h1>The Future of Humanity</h1><p>An Overview</p></div>
+          <div tabindex="-1" id="afterTitle"><h1>The Future of <span id="humanity">Humanity</span></h1><p>An Overview</p><canvas id="lastStroke" aria-hidden="true"></canvas></div>
           <button id="again" data-act="restart">${icon('replay')} Watch again</button>
         </section>
         <canvas id="actor" aria-hidden="true"></canvas>
@@ -1132,6 +1187,7 @@
           <button data-act="start" id="beginBtn">${icon('play')}<span id="begin">Play presentation</span></button>
           ${btn('sound', 'Music and sound effects')}
         </div>
+        <div id="startOptions"><label><input type="checkbox" id="openingMotion" ${reduced ? 'checked' : ''}> Reduced motion</label><button type="button" data-act="compatible">Compatibility playback</button></div>
         <div class="orientation">Turn your phone sideways for a larger view.</div>
       </section>
       <div id="tools"></div>

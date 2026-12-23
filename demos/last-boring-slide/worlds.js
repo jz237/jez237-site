@@ -132,7 +132,11 @@
       row.inst.render(out, s);
       if (!ctx.audio.quiet && id === 'tower') L.atTower(ctx, s, out);
       if (!ctx.audio.quiet && id === 'swarm' && s.beat === 3) L.rain(ctx, out, s.since(3) - 17);
-      if (!ctx.audio.quiet && id === 'tuesday' && s.beat === 0) L.rain(ctx, out, s.since(0));
+      if (!ctx.audio.quiet && id === 'tuesday' && s.beat === 0) {
+        const time = s.since(0);
+        L.rain(ctx, out, L.weatherTime(time));
+        L.timeDrop?.(ctx, out, time);
+      }
       return;
     }
     const [, begin, end, key] = item,
@@ -471,7 +475,7 @@
     return {
       draw(out, s) {
         const b = s.beat,
-          t = s.since(b),
+          t = b === 0 ? L.weatherTime(s.since(0)) : s.since(b),
           p = s.p[b];
         home.visible = b !== 2 && b !== 5;
         clinic.visible = b === 2;
@@ -1476,6 +1480,13 @@
         ];
         camera(...pose.map((v, i) => v + (wide[i] - v) * z));
       }
+      if (!industrial && !fly && clock >= 8 && clock <= 11) {
+        k.cam.updateMatrixWorld();
+        L.familyScreen = [mother, son].map((person) => {
+          const p = person.head.getWorldPosition(k.V()).project(k.cam);
+          return [(p.x + 1) / 2, (1 - p.y) / 2];
+        });
+      }
       draw(out, dt, {
         exposure: industrial ? 0.87 : 1.13,
         bloom: industrial ? 0.32 : 0.14,
@@ -1509,6 +1520,7 @@
     );
     return {
       draw(out, s, t) {
+        t = t < 10.1 ? t : t < 15.1 ? 10.1 : t - 5;
         if (t < 10.35) return good(out, s, 0, false, t);
         const shore = Math.max(0, t - 11);
         bad(a, s, shore, false, t);

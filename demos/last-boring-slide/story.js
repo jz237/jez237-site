@@ -85,14 +85,14 @@
     ],
     tuesday: [
       [
-        14,
+        20,
         'Scenario',
-        'Mara used to take the first bus to the shipyard. This morning she has time for breakfast.',
+        'Before one raindrop hits Mara’s window, machines design, test and rebuild a city./Mara used to take the first bus to the shipyard. This morning she has time for breakfast.',
       ],
       [
-        21,
+        30,
         'Scenario',
-        'His tutor turns a bridge into a number line. He moves the support to three quarters./Then he draws the river as he remembers it./The tutor straightens the bend. He puts it back.',
+        'His tutor turns a bridge into a number line. He moves the support to three quarters./He draws himself and his mother beside the bridge./Then he draws the river as he remembers it./The tutor straightens the bend. He puts it back.',
       ],
       [
         10,
@@ -207,9 +207,9 @@
         'The AI Futures Project has called for labs to slow development. Others disagree about the timing.',
       ],
       [
-        45,
+        50,
         'Scenario',
-        'Twenty years have passed. Mara’s bridge still stands./Drag the line across the landing to compare the two futures./Look for the boat. What did each version of the city make room for?/Her son is an adult now. Drag the divider across their faces. Which instructions would you give the builders?',
+        'Twenty years have passed. Mara’s bridge still stands./He got the colours right./Drag the line across the landing to compare the two futures./Look for the boat. What did each version of the city make room for?/Her son is an adult now. Drag the divider across their faces. Which instructions would you give the builders?',
       ],
     ],
     pile: [
@@ -247,8 +247,10 @@
     'loop-3': 'Mechanical arms assemble a succession of machines on a moving production line.',
     'swarm-3':
       'Thirty thousand computer clicks gradually turn into a rainstorm. The camera passes through a rain-streaked kitchen window.',
+    'tuesday-0':
+      'A single drop hangs in the air. In its reflection cranes raise a skyline, water overwhelms the streets, and machines rebuild the city. The drop hits the kitchen window.',
     'tuesday-1':
-      'The boy draws a crooked river. When he puts the bend back, the pointer hesitates, then restores his original drawing.',
+      'The boy draws two figures in red and yellow beside the bridge, then a crooked river. Drag to shape the river or let him draw it. When he puts the bend back, the pointer hesitates, then restores his original drawing.',
     'tuesday-5': 'On the landing, Mara’s son reaches toward the paper boat.',
     'swarm-0':
       'Three screens follow a bridge from design to a load test. A pointer drags a brace into the eighth span.',
@@ -264,16 +266,16 @@
     'selectall-1':
       'The camera follows the carrier through a bank of clouds. The horizon curves and Earth falls away.',
     'selectall-2':
-      'Collectors eclipse the Sun. For a moment the screen goes dark. A golden wave lights the panels as an organ swells. Selection handles appear around the planets.',
+      'Collectors eclipse the Sun. Back at the bridge the streetlights turn on one by one. The last fleck of sunlight fades on the paper boat. For a moment the screen goes dark. A golden wave lights the panels as an organ swells. Selection handles appear around the planets.',
     'selectall-3':
-      'The galaxy recedes. A web of light takes the shape of an enormous head. It turns to face us. Blue selection handles surround the entire player, including the controls.',
+      'The galaxy recedes. A web of light takes the shape of an enormous head. It turns to face us. Its eyes follow the pointer, then look straight ahead when it stops. Blue selection handles surround the entire player, including the controls.',
     'aim-1': 'The default error of one degree places the endpoint about 17.5 centimetres from the target.',
     'aim-2':
       'With a one-degree error, the gap is about 6,710 kilometres at the Moon and 4,680 astronomical units at the nearest star.',
     'futures-2':
-      'The boy begins to reach in 2030. His adult hand finishes the movement in 2050. The camera draws back to reveal Mara beside him, twenty years older. The same bridge spans both shores. On the industrial side the paper boat is stranded and the family wears protective masks. On the other side the boat floats past the landing, where Mara and her grown son are watching.',
+      'The boy begins to reach in 2030. His adult hand finishes the movement in 2050. The camera draws back to reveal Mara beside him, twenty years older. The figures in his childhood drawing dissolve into the two people on the landing. As the divider moves, steel hammers and machinery give way to birds, flowing water, wind and a bicycle bell. The same bridge spans both shores. On the industrial side the paper boat is stranded and the family wears protective masks. On the other side the boat floats past the landing, where Mara and her grown son are watching.',
     'questions-2':
-      'A cursor draws a selection around the universe. A dialog asks “Apply changes to reality?” The pointer hesitates over Apply and moves away. Apply arranges the stars into a lattice. On the river, 4,096 identical paper boats sail in formation. Cancel lets the stars scatter. A single handmade boat floats downstream. The choice stays inside this presentation.',
+      'A cursor draws a selection around the universe. A dialog asks “Apply changes to reality?” The pointer hesitates over Apply and moves away. Apply arranges the stars into a lattice. On the river, 4,096 identical paper boats sail in formation. The river becomes a ruler-straight canal and the bridge stands over dry ground. Cancel lets the stars scatter. A single handmade boat follows the curve of the drawing and passes under the bridge. The choice stays inside this presentation.',
     'pile-1': 'The twelve earlier scenes are still moving on a rising wall of screens.',
   };
   const research = [
@@ -346,7 +348,7 @@
     research,
     descriptions,
     visuals,
-    asset: (path) => window.LBS_ASSETS?.[path] || path + '?v=4',
+    asset: (path) => window.LBS_ASSETS?.[path] || path + '?v=6',
     ratio: 1.5,
     angle: 1,
     timeline: 0,
@@ -355,6 +357,9 @@
     rate: 1,
     limit(id, n) {
       return Math.max(0, Math.min(data[id]?.length - 1 || 0, n || 0));
+    },
+    lastMatching(items, match) {
+      for (let j = items.length - 1; j >= 0; j--) if (match(items[j])) return items[j];
     },
     length(def, i) {
       return data[def.id][i][0];

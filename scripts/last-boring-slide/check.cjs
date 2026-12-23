@@ -53,12 +53,12 @@ async function check() {
         [id, i],
       );
     };
-    await page.goto(file + '?px=0.65');
+    await page.goto(file + '?px=0.65', { timeout: 90000 });
     await page.waitForFunction(() => window.ready);
     console.log('Ready');
     assert.deepEqual(
       await page.evaluate(() => [LBS.scenes.length, LBS.cues.length, LBS.total]),
-      [14, 50, 735],
+      [14, 50, 755],
     );
     await page.evaluate(() => {
       window.cueAudio = [];
@@ -112,7 +112,7 @@ async function check() {
     await press('c');
     assert.equal(await $('#sub').getAttribute('aria-pressed'), 'false');
     await press('c');
-    assert.match(await $('#caption').textContent(), /Mara/);
+    assert.match(await $('#caption').textContent(), /raindrop hits Mara/);
     console.log('PASS  offline launch, playback, pause, resume, mute, chapter art, captions');
     await press('n');
     assert.match(await $('#ui .notes p').textContent(), /Mara/);
@@ -163,7 +163,7 @@ async function check() {
       cueAudio.some((a) => Math.abs(a.length - 27) < 0.1 && a.offset >= 18.9),
     );
     await seek('tuesday', 1, 15);
-    await page.waitForFunction(() => LBS.musicTime >= 29 && volume() > 0.001);
+    await page.waitForFunction(() => LBS.musicTime >= 35 && volume() > 0.001);
     console.log('PASS  rain recording on both sides of the kitchen window, drawing lesson');
     await seek('dominoes', 0, 6);
     await $('#growth').press('End');
@@ -238,7 +238,7 @@ async function check() {
     await page.waitForFunction(() => document.querySelector('#timeplace').textContent.includes('2030'));
     await page.waitForFunction(() => document.querySelector('#timeplace').textContent.includes('2050'));
     assert.equal(await $('#shore').isVisible(), false);
-    await seek('futures', 2, 39);
+    await seek('futures', 2, 44);
     const rect = await $('#stage').boundingBox();
     await page.mouse.move(rect.width * 0.5, rect.height * 0.5);
     await page.mouse.down();
@@ -280,9 +280,9 @@ async function check() {
     await press('Enter');
     assert.equal(await page.evaluate(() => LBS.coda.choice), 'apply');
     await page.waitForFunction(() => LBS.coda?.elapsed >= 6 && __deck.ctx.riverEnding);
-    assert.match(await $('#choiceDescription').textContent(), /formation/);
+    assert.match(await $('#choiceDescription').textContent(), /straight canal/);
     assert.equal(await page.evaluate(() => LBS.engine.ctx.state), 'suspended');
-    await $('#finale.reflect').waitFor();
+    await $('#finale.reflect').waitFor({ timeout: 55000 });
     assert.equal(await $('#answer').inputValue(), '');
     assert.equal(
       await page.evaluate(() =>
@@ -329,8 +329,8 @@ async function check() {
     await press('Escape');
     assert.equal(await page.evaluate(() => LBS.coda.choice), 'cancel');
     await page.waitForFunction(() => LBS.coda?.elapsed >= 6);
-    assert.match(await $('#choiceDescription').textContent(), /One unevenly folded/);
-    await $('#finale.reflect').waitFor();
+    assert.match(await $('#choiceDescription').textContent(), /One handmade/);
+    await $('#finale.reflect').waitFor({ timeout: 55000 });
     console.log('PASS  both outcomes of the reality dialog, including keyboard and no-answer path');
     assert.equal(await page.evaluate(() => __deck.audio._?.err?.message), undefined);
     assert.deepEqual(issues, []);

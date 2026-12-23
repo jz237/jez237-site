@@ -157,7 +157,7 @@
         [54.9, 0, 0, 1, 0, 2 * PI, 0],
       ];
       const j = path.findIndex((v) => v[0] > t);
-      const a = j < 0 ? path.at(-1) : path[Math.max(0, j - 1)],
+      const a = j < 0 ? path[path.length - 1] : path[Math.max(0, j - 1)],
         b = j < 0 ? a : path[j],
         f = j < 0 ? 1 : ramp(a[0], b[0], t);
       const [, x, y, size, roll, yaw, bend] = a.map((v, i) => mix(v, b[i], f));

@@ -29,7 +29,10 @@
     const { scene, group, oval, rod } = k;
     const h = group(scene),
       tool = pencil(k, h, teal);
-    tool.rotation.set(0.21, 0.06, -0.45);
+    const pencils = [tool, pencil(k, h, 0xcf4022), pencil(k, h, 0xf3ad18)];
+    for (const pen of pencils) pen.rotation.set(0.21, 0.06, -0.45);
+    h.crayon = (which) => pencils.forEach((pen, j) => (pen.visible = j === which));
+    h.crayon(0);
     const fist = group(h, 0.116, 0.225, 0.053);
     oval(fist, skin, 0.246, -0.045, 0.15, 0.236, 0.149, 0.193, 22).rotation.z = -0.26;
     // Thumb and index wrap around the shaft. Three fingertips curl against the page.
@@ -88,12 +91,7 @@
     k.bake(fist);
     return h;
   }
-  // The boy redraws a particular bend, drawn twice in a different hand, never
-  // inferred from the viewer. The pointer restores the original pencil stroke.
-  const path = (u, mode = 0) => {
-    const bend = -89 * sin(2.45 * PI * u - 0.62) + 59 * sin(4.4 * PI * u + 0.44) + 10 * sin(14.5 * PI * u);
-    return [127 + u * 1026, 508 + bend + (mode ? 9 * sin(19 * PI * u) + 15 * cos(5 * PI * u) : 0)];
-  };
+  const path = (u, version) => L.river.path(u, version);
   function sketch(t) {
     const canvas = document.createElement('canvas');
     canvas.width = 1280;
@@ -347,6 +345,62 @@
     k.bake(pencils);
   }
 
+  let outline;
+  L.drawPaper = (g, raw, models) => {
+    outline ??= sketch();
+    g.drawImage(outline, 0, 0);
+    const t = L.river.local(raw);
+    L.river.drawFigures(g, raw, models);
+
+    const river = (version, done, straight, alpha, color) => {
+      const count = Math.ceil(done * 161);
+      if (!count || alpha < 0.002) return;
+      const rnd = rng(714 + version);
+      g.save();
+      g.lineCap = g.lineJoin = 'round';
+      for (let i = 0; i < 9; i++) {
+        g.lineWidth = i === 0 ? 22 : i < 5 ? 6 : 3;
+        g.strokeStyle = i % 3 ? color : '#4ca0c1';
+        g.globalAlpha = alpha * (i ? 0.44 : 0.87);
+        g.beginPath();
+        for (let j = 0; j <= count; j++) {
+          const [x, y] = path(Math.min(done, j / 161), version);
+          g.lineTo(x, lerp(y + (i ? 8 * sin(j * 0.07 + i) + 7 * rnd() - 4 : 0), 520, straight));
+        }
+        g.stroke();
+      }
+      g.restore();
+    };
+    const one = L.river.changed && raw >= 4 ? 1 : smooth(0.61, 3.92, t),
+      two = smooth(6.49, 9.13, t),
+      undo = smooth(10.79, 11.54, t);
+    const edit = smooth(5.03, 5.8, t) * (1 - undo);
+    river(0, one, edit, 1 - 0.3 * two * (1 - undo), '#0a6994');
+    river(1, two, 0, 1 - undo, '#0a588a');
+    if (t >= 4.1 && t < 12.75) {
+      const click = smooth(4.1, 5.04, t),
+        pick = smooth(5.94, 6.51, t),
+        watch = smooth(8.8, 10.33, t),
+        away = smooth(11.76, 12.75, t);
+      const x = 1314 - 473 * click + 192 * pick - 159 * watch + 553 * away;
+      const y = 76 + 336 * click - 238 * pick + 193 * watch - 213 * away + sin(PI * watch) * 38;
+      const tilt = -0.13 * sin(PI * watch);
+      g.save();
+      if ((t > 4.97 && t < 5.78) || (t > 10.77 && t < 11.58)) {
+        g.strokeStyle = '#2a78f9';
+        g.lineWidth = 3;
+        g.setLineDash([11, 5]);
+        g.strokeRect(88, 389, 1102, 250);
+      }
+      g.restore();
+      g.save();
+      g.translate(x, y);
+      g.rotate(tilt);
+      L.pointer(g, 0, 0, 1.43, t - (t > 9.8 ? 10.77 : 5.03));
+      g.restore();
+    }
+  };
+
   L.lesson = (ctx) => {
     const k = L.kit(ctx, 0x7c634d, 0xfff3d9, 0xffe3be),
       { T, scene, group, cam, screen, sun, shade, camera, draw } = k;
@@ -354,7 +408,7 @@
     const hand = drawingHand(k);
     const sheet = group(scene, 0, 0.027, 0.016);
     sheet.rotation.y = -0.059;
-    const outline = sketch();
+
     const w = 3.54,
       h = w * 0.6;
     const card = screen(
@@ -364,55 +418,8 @@
       0,
       w,
       h,
-      (g, width, height, t) => {
-        g.drawImage(outline, 0, 0);
-        const river = (version, done, straight, alpha, color) => {
-          const count = Math.ceil(done * 161);
-          if (!count || alpha < 0.002) return;
-          const rnd = rng(714 + version);
-          g.save();
-          g.lineCap = g.lineJoin = 'round';
-          for (let i = 0; i < 9; i++) {
-            g.lineWidth = i === 0 ? 22 : i < 5 ? 6 : 3;
-            g.strokeStyle = i % 3 ? color : '#4ca0c1';
-            g.globalAlpha = alpha * (i ? 0.44 : 0.87);
-            g.beginPath();
-            for (let j = 0; j <= count; j++) {
-              const [x, y] = path(Math.min(done, j / 161), version);
-              g.lineTo(x, lerp(y + (i ? 8 * sin(j * 0.07 + i) + 7 * rnd() - 4 : 0), 520, straight));
-            }
-            g.stroke();
-          }
-          g.restore();
-        };
-        const one = smooth(0.61, 3.92, t),
-          two = smooth(6.49, 9.13, t),
-          undo = smooth(10.79, 11.54, t);
-        const edit = smooth(5.03, 5.8, t) * (1 - undo);
-        river(0, one, edit, 1 - 0.3 * two * (1 - undo), '#0a6994');
-        river(1, two, 0, 1 - undo, '#0a588a');
-        if (t >= 4.1 && t < 12.75) {
-          const click = smooth(4.1, 5.04, t),
-            pick = smooth(5.94, 6.51, t),
-            watch = smooth(8.8, 10.33, t),
-            away = smooth(11.76, 12.75, t);
-          const x = 1314 - 473 * click + 192 * pick - 159 * watch + 553 * away;
-          const y = 76 + 336 * click - 238 * pick + 193 * watch - 213 * away + sin(PI * watch) * 38;
-          const tilt = -0.13 * sin(PI * watch);
-          g.save();
-          if ((t > 4.97 && t < 5.78) || (t > 10.77 && t < 11.58)) {
-            g.strokeStyle = '#2a78f9';
-            g.lineWidth = 3;
-            g.setLineDash([11, 5]);
-            g.strokeRect(88, 389, 1102, 250);
-          }
-          g.restore();
-          g.save();
-          g.translate(x, y);
-          g.rotate(tilt);
-          L.pointer(g, 0, 0, 1.43, t - (t > 9.8 ? 10.77 : 5.03));
-          g.restore();
-        }
+      (g, width, height, raw) => {
+        L.drawPaper(g, raw);
       },
       1280,
     );
@@ -426,21 +433,37 @@
     Object.assign(shadows, { left: -2.8, right: 2.8, top: 2.8, bottom: -2.8 });
     shadows.updateProjectionMatrix();
     sun.shadow.normalBias = 0.002;
-    return (out, t) => {
+    const ray = new T.Raycaster();
+    const pick = (nx, ny) => {
+      cam.updateMatrixWorld();
+      card.updateWorldMatrix(true, false);
+      ray.setFromCamera({ x: nx * 2 - 1, y: 1 - ny * 2 }, cam);
+      const uv = ray.intersectObject(card, false)[0]?.uv;
+      return uv ? [uv.x * 1280, (1 - uv.y) * 768] : null;
+    };
+    return (out, raw) => {
+      const t = L.river.local(raw);
       const redo = t >= 5.62;
       const u = redo ? smooth(6.49, 9.13, t) : smooth(0.61, 3.92, t);
       const leave = redo ? smooth(9.14, 10.07, t) : smooth(3.93, 4.89, t);
       const enter = redo ? 1 - smooth(5.62, 6.49, t) : 1 - smooth(0, 0.59, t);
-      const [x, y] = path(u, redo ? 1 : 0);
+      const figures = raw < 4;
+      const [x, y] = figures ? L.river.drawFigures(null, raw) : path(u, redo ? 1 : 0);
+      hand.crayon(figures ? (raw < 1.92 ? 1 : 2) : 0);
       const pose = sheet.localToWorld(k.V((x / 1280 - 0.5) * w, 0, (y / 768 - 0.5) * h));
       hand.position.copy(pose);
-      hand.position.x += 0.94 * leave;
-      hand.position.y += 0.009 + 0.17 * (enter + leave);
-      hand.position.z += (enter + leave) * 1.02;
+      const lift = figures
+        ? 1 - smooth(0.02, 0.2, raw) + 0.3 * sin(PI * smooth(1.82, 2.04, raw)) + smooth(3.63, 3.98, raw)
+        : enter + leave;
+      hand.position.x += 0.94 * (figures ? 0 : leave);
+      hand.position.y += 0.009 + 0.17 * lift;
+      hand.position.z += lift * 1.02;
       hand.rotation.y = 0.09 + 0.2 * sin(u * 8.2);
       hand.rotation.z = 0.08 * sin(u * 26.7);
-      hand.visible = enter + leave < 0.997;
-      card.refresh(t);
+      hand.visible =
+        lift < 0.997 && (raw < 8.24 || raw > 13.35) && !(L.river.changed && raw >= 4 && raw < 13.1);
+      card.refresh(raw);
+      L.river.hit = pick;
       camera(
         0.25 - 0.24 * smooth(0, 12, t),
         3.315 - 0.26 * smooth(3, 11, t),
@@ -455,7 +478,7 @@
         vignette: 0.21,
         grain: 0.018,
         exposure: 1.01,
-        fade: 1 - smooth(0, 0.29, t),
+        fade: 1 - smooth(0, 0.29, raw),
       });
     };
   };

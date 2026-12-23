@@ -1380,3 +1380,176 @@ body.idle:has(#player:focus-within) {
 #observer i:is(:nth-child(4), :nth-child(5)) {
   top: calc(50% - var(--diameter) * 0.5);
 }
+
+#memory,
+#route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#player.sketching #stage {
+  cursor: crosshair;
+  touch-action: none;
+}
+#drawHint {
+  position: absolute;
+  top: 6%;
+  right: 4%;
+  max-width: 48%;
+  border-radius: 6px;
+  padding: 0.58em 0.98em;
+  color: white;
+  background: rgba(11, 36, 53, 0.89);
+  font:
+    500 clamp(11px, 1.35vw, 23px) / 1.3 system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+#lastStroke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#route {
+  z-index: 1;
+}
+#player #afterTitle h1 {
+  width: max-content;
+}
+
+.filmBuffer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0.001;
+  pointer-events: none;
+  z-index: -1;
+}
+#movie {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#player.compatible #frame {
+  width: min(100vw, 177.7778dvh);
+  height: min(56.25vw, 100dvh);
+}
+#player.compatible #stage {
+  touch-action: none;
+}
+#player.compatible #startOptions [data-act='compatible'] {
+  display: none;
+}
+#startOptions {
+  position: absolute;
+  bottom: 6.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 13px;
+  pointer-events: auto;
+  white-space: nowrap;
+  color: #4d5866;
+}
+#startOptions label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+#startOptions [type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+#startOptions button {
+  background: none;
+  color: inherit;
+  border: none;
+  font: inherit;
+  min-height: 28px;
+  cursor: pointer;
+  padding: 2px;
+}
+#startOptions button:hover {
+  text-decoration: underline;
+}
+#opening.deep #startOptions {
+  background: #ffffffeb;
+  border-radius: 7px;
+  padding: 5px 12px;
+}
+@media (orientation: portrait) {
+  #player.compatible #frame {
+    top: 32%;
+    bottom: auto;
+  }
+  #player.compatible.closing #frame {
+    inset: 0;
+    height: 100dvh;
+    margin: auto;
+    background: #000;
+  }
+  #player.compatible.closing :is(#stage, #movie) {
+    height: min(112vw, 62dvh);
+    top: 9%;
+    bottom: auto;
+    margin: auto;
+    object-fit: cover;
+    background: #000;
+  }
+  #player.compatible.closing #frame:has(#finale.chosen) :is(#stage, #movie) {
+    inset: 0;
+    object-fit: contain;
+    height: 100%;
+  }
+  #player.compatible.closing #finale.universe #reality {
+    align-self: end;
+    margin: 0 auto 12dvh;
+  }
+  #startOptions {
+    gap: 10px;
+    font-size: 12px;
+    bottom: 8.3%;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #startOptions {
+    bottom: 1.5%;
+    font-size: 12px;
+  }
+}
+
+#startOptions {
+  color-scheme: light;
+}
+
+#player #route {
+  object-fit: contain;
+  background: #030a10;
+}
+@media (orientation: portrait) {
+  #player #route {
+    width: min(100vw, 56.25dvh);
+    height: min(177.7778vw, 100dvh);
+    margin: auto;
+  }
+  #player.closing #frame:has(#route:not([hidden])) {
+    background: #030a10;
+  }
+  #player.closing #frame:has(#route:not([hidden])) :is(#stage, #movie) {
+    object-fit: contain;
+    background: #030a10;
+  }
+}

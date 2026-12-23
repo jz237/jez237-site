@@ -6,13 +6,19 @@
     mix = (a, b, t) => a + (b - a) * t;
   L.endShot = (ctx, out, e) => {
     const t = e.still ? 9 : e.elapsed;
+    if (e.choice && (e.still || t >= 12.65)) return;
     if (!e.choice || t < 2.64) return L.spaceFrame(ctx, out, 90 + e.time, e);
     ctx.riverEnding ??= river(ctx);
     ctx.riverEnding(out, e, t);
   };
+  L.viewFromEarth = (ctx, out, t) => {
+    if (t <= 40.19 || t >= 47.88) return;
+    ctx.riverEnding ??= river(ctx);
+    ctx.riverEnding(out, { shadow: true }, t);
+  };
   const clouds = `
     varying vec3 dir;
-    uniform float clock;
+    uniform float clock,night,flare;
     float hash(vec2 q){vec3 a=fract(q.xyx*vec3(.1031,.11369,.13787));a+=dot(a,a.yzx+19.19);return fract((a.x+a.y)*a.z);}
     float noise(vec2 p){
       vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
@@ -27,13 +33,29 @@
       col=mix(col,vec3(.62,.26,.21)+vec3(.92,.52,.36)*n,.68*smoothstep(.46,.73,n)*smoothstep(.04,.17,h));
       float r=distance(d,normalize(vec3(-.16,.113,-1.)));
       col+=vec3(1.,.68,.30)*(.06/(.02+r*r*3.1)+6.*(1.-smoothstep(.034,.036,r)));
+
+      // A moving shadow eclipses the low sun. The same collector grid that
+      // lights up in orbit becomes visible from the water on the organ attack.
+      float front=smoothstep(-.28,.28,night*2.36-1.18-d.x);
+      col=mix(col,vec3(.001,.004,.019)+vec3(.009,.022,.054)*(n+max(.0,.36-h)),front);
+      if(flare>.0){
+        vec2 uv=vec2(atan(d.x,-d.z)*2.8,asin(d.y)*2.3);
+        uv.y-=.13*uv.x*uv.x;
+        vec2 net=(uv-vec2(-.34,.43))*vec2(15.,28.);
+        vec2 cell=abs(fract(net)-.5);
+        float tile=1.-smoothstep(.406,.49,max(cell.x,cell.y));
+        float band=smoothstep(.15,.22,uv.y)*(1.-smoothstep(.64,.73,uv.y));
+        float power=smoothstep(-.09,.09,flare*2.-length(uv-vec2(-.34,.41)));
+        col+=vec3(2.56,1.21,.28)*band*power*(.21+tile*(.68+hash(floor(net))));
+        col+=vec3(1.,.48,.12)*(.042/(.007+r*r*4.))*flare;
+      }
       gl_FragColor=vec4(col,1.);
     }`;
   const surface = `
     uniform sampler2D mirror;
     uniform vec2 res;
     uniform vec3 hull;
-    uniform float clock,order;
+    uniform float clock,order,night,flare;
     varying vec3 at;
     void main(){
       vec3 v=normalize(cameraPosition-at);
@@ -53,10 +75,10 @@
       vec3 reflected=texture2D(mirror,clamp(uv+shift,.001,.999)).rgb;
       float low=pow(1.-max(0.,dot(v,n)),3.);
       vec3 deep=mix(vec3(.013,.083,.102),vec3(.042,.215,.26),.47+.26*sw.y);
-      vec3 col=mix(deep,reflected,.23+low*.59);
+      vec3 col=mix(deep*(1.-night*.976),reflected,.23+low*.59);
       vec3 h=normalize(v+normalize(vec3(-.16,.113,-1.)));
       float spark=pow(max(0.,dot(h,n)),1100.);
-      col+=vec3(1.,.57,.212)*(3.6*spark+.18*pow(max(0.,dot(h,n)),76.));
+      col+=(1.-night+flare)*vec3(1.,.57,.212)*(3.6*spark+.18*pow(max(0.,dot(h,n)),76.));
       vec2 off=p-hull.xz;
       if(order>.5){
         vec2 pitch=vec2(2.14,1.49);
@@ -66,7 +88,7 @@
       vec2 q=vec2(dot(off,vec2(cos(hull.y),-sin(hull.y))),dot(off,vec2(sin(hull.y),cos(hull.y))));
       float r=length(q*vec2(1.58,4.65));
       col*=.42+.58*smoothstep(.27,1.42,r);
-      col+=vec3(.72,.66,.43)*(.034+.041*cos(r*24.-clock*3.+curl*2.))*smoothstep(.41,.88,r)*(1.-smoothstep(.76,2.58,r))*(1.-.69*order);
+      col+=(1.-night+flare)*vec3(.72,.66,.43)*(.034+.041*cos(r*24.-clock*3.+curl*2.))*smoothstep(.41,.88,r)*(1.-smoothstep(.76,2.58,r))*(1.-.69*order);
       gl_FragColor=vec4(mix(col,vec3(.64,.32,.2),smoothstep(52.,151.,dist)*.22),1.);
     }`;
   function river(ctx) {
@@ -93,7 +115,9 @@
     sun.castShadow = false;
     shade.intensity = 1.63;
     scene.fog = new T.FogExp2(0xffba94, 0.024);
-    const clock = { value: 0 },
+    const night = { value: 0 },
+      flare = { value: 0 },
+      clock = { value: 0 },
       res = { value: new T.Vector2() },
       order = { value: 0 },
       hull = { value: V() };
@@ -103,7 +127,7 @@
       new T.ShaderMaterial({
         side: T.BackSide,
         depthWrite: false,
-        uniforms: { clock },
+        uniforms: { clock, night, flare },
         vertexShader: `
         varying vec3 dir;
         void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -118,7 +142,7 @@
       scene,
       new T.PlaneGeometry(320, 320, 214, 181),
       new T.ShaderMaterial({
-        uniforms: { clock, order, res, mirror: { value: mirrored.texture }, hull },
+        uniforms: { clock, night, flare, order, res, mirror: { value: mirrored.texture }, hull },
         vertexShader: `
         uniform float clock,order;
         varying vec3 at;
@@ -150,7 +174,29 @@
       g.computeVertexNormals();
     });
     let fleet;
+    const daylight = new T.Color(0xffba94),
+      blue = new T.Color(0x08152e);
+    const sunbeam = new T.PointLight(0xffbe60, 0, 1.9, 2);
+    world.add(sunbeam);
+    const lamps = shore.userData.lights;
+    function lightLanding(e, t) {
+      const on = e.shadow;
+      night.value = on ? ramp(40.87, 44.09, t) : 0;
+      flare.value = on ? ramp(45.99, 47.04, t) : 0;
+      const glow = 1 - night.value;
+      sun.intensity = 2.8 * glow + 0.006 + 2.8 * flare.value;
+      shade.intensity = 1.61 * glow + (on ? 0.023 : 0.02) + 0.61 * flare.value;
+      scene.fog.color.copy(daylight).lerp(blue, night.value - 0.38 * flare.value);
+      for (const lamp of lamps) {
+        const { x, y, z } = lamp.position;
+        const amount = on ? ramp(41.49 + (x + 16) * 0.058, 41.74 + (x + 16) * 0.058, t) : 1;
+        lamp.visible = amount > 0.012;
+        if (lamp.visible) lamp.scale.setScalar(lamp.userData.radius * (0.11 + 0.89 * amount));
+      }
+      sunbeam.intensity = on ? 0.44 * ramp(41.14, 43.42, t) * (1 - ramp(43.74, 44.67, t)) : 0;
+    }
     function expose(out, e, t) {
+      lightLanding(e, t);
       const apply = e.choice === 'apply',
         f = ramp(3.87, 12.67, t);
       order.value = apply ? 1 : 0;
@@ -160,7 +206,26 @@
       if (apply && !fleet) fleet = armada(k, world);
       if (fleet) fleet.visible = apply;
       scene.fog.density = apply ? 0.009 : 0.026;
-      if (apply) {
+      if (e.shadow) {
+        const close = ramp(42.03, 44.48, t),
+          up = ramp(45.63, 47.82, t);
+        const x = -0.29 + 0.075 * (t - 40.6),
+          z = -0.083 * (t - 41);
+        single.position.set(x, -0.02 + 0.009 * sin(t * 2), z);
+        single.rotation.set(0.031 * sin(t * 2.26), 0.32 + 0.18 * sin(t * 0.83), 0.032 * cos(1.35 * t));
+        hull.value.set(x, single.rotation.y, z);
+        sunbeam.position.set(x - 0.48 + 0.77 * ramp(42.1, 44.81, t), 0.39, z + 0.11);
+        scene.fog.density = 0.017;
+        k.camera(
+          0.7 - 0.56 * close,
+          0.87 - 0.48 * close + 0.18 * up,
+          z + 4.22 - 2.1 * close + 1.76 * up,
+          x,
+          0.61 - 0.42 * close + 0.94 * up,
+          z,
+          42 - close * 9 + up * 14,
+        );
+      } else if (apply) {
         const d = 1.34 * (t - 4);
         fleet.position.set(0, -0.024, d);
         hull.value.set(0, -0.36, d);
@@ -210,10 +275,19 @@
         threshold: 0.91,
         grain: 0.014,
         vignette: 0.26,
-        fade: ramp(12.03, 13.6, t),
+        fade: e.shadow ? ramp(44.61, 45.28, t) * (1 - ramp(45.99, 46.47, t)) : 0,
       });
     }
     return (out, e, t) => {
+      if (e.shadow) {
+        const blend = ramp(40.19, 40.58, t) * (1 - ramp(47.04, 47.88, t));
+        if (blend >= 1) return expose(out, e, t);
+        gfx.copy(out, skyFrame);
+        expose(waterFrame, e, t);
+        lap.u.ratio.value = blend;
+        lap.render(out);
+        return;
+      }
       const f = ramp(2.64, 4.57, t);
       if (f >= 1) return expose(out, e, t);
       L.spaceFrame(ctx, skyFrame, 90 + e.time, e);
@@ -275,7 +349,7 @@
     for (let i = -8; i <= 8; i++) {
       const x = i * 2;
       cyl(shore, rail, x, 2.46, -24.8, 0.023, 0.96);
-      oval(shore, lamp, x, 2.94, -24.8, 0.076);
+      oval(shore, lamp, x, 2.94, -24.8, 0.102);
     }
     for (const side of [-1, 1]) {
       block(shore, 0x4f3332, side * 12, 0.94, -25.4, 1.7, 2.24, 2);
@@ -297,7 +371,7 @@
             1,
             6,
           );
-        if (i % 5 === 0) oval(shore, lamp, x - side * 0.99, 0.58, z, 0.052);
+        if (i % 5 === 0) oval(shore, lamp, x - side * 0.99, 0.58, z, 0.068);
       }
     }
     for (let i = 0; i < 54; i++) {
@@ -306,7 +380,22 @@
         h = rand() * 7 + 2.4;
       block(shore, 0x5a4050, x, h / 2, z, 1.4 + rand() * 1.7, h, 2.1);
       if (i % 4 === 1) cyl(shore, 0x532d34, x, h + 0.62, z, 0.041, 1.48);
+      for (let j = 0; j < 4; j++)
+        if ((i + 2 * j) % 3 !== 0)
+          oval(
+            shore,
+            lamp,
+            x + (((i + j) % 2) - 0.5) * 0.62,
+            h * (0.31 + 0.19 * j),
+            z + 1.08,
+            0.078,
+            0.092,
+            0.05,
+            6,
+          );
     }
+    shore.userData.lights = shore.children.filter((obj) => obj.material === lamp);
+    for (const l of shore.userData.lights) l.userData.radius = l.scale.x;
     bake(shore);
     return shore;
   }

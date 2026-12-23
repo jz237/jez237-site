@@ -521,7 +521,7 @@
     g.restore();
   };
   function along(path, time) {
-    const a = path.findLast((p) => p[0] <= time) || path[0],
+    const a = L.lastMatching(path, (p) => p[0] <= time) || path[0],
       b = path[path.indexOf(a) + 1];
     if (!b) return a.slice(1);
     const f = ramp(a[0], b[0], time);
@@ -644,7 +644,8 @@
       g.globalAlpha = ramp(1.9, 2.6, t) * (1 - ramp(7.6, 8.4, t));
       g.fillStyle = '#fffdf4f5';
       g.beginPath();
-      g.roundRect(0, 0, 480, 162, 6);
+      if (g.roundRect) g.roundRect(0, 0, 480, 162, 6);
+      else g.rect(0, 0, 480, 162);
       g.fill();
       g.fillStyle = '#233041';
       g.font = '500 57px "Segoe UI",sans-serif';

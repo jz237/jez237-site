@@ -555,6 +555,7 @@
   L.spaceFrame = (ctx, out, t, ending = null) => {
     if (!ctx.voyage) ctx.voyage = director(ctx);
     ctx.voyage(out, t, ending);
+    if (!ending) L.viewFromEarth(ctx, out, t);
   };
   function director(ctx) {
     const k = L.kit(ctx, 0x030817, 0xffdbb1, 0x95bcff);
@@ -1179,7 +1180,7 @@
           ),
         );
     }
-    contour.push(profile.at(-1));
+    contour.push(profile[profile.length - 1]);
     const coords = [],
       tex = [],
       indices = [],
@@ -1275,7 +1276,7 @@
       const glint = oval(lens, white, -0.026, 0.035, 0.038, 0.014);
       lenses.push({ side, eye, eyelid, lens, pupil });
       const sidePanel = group(shell);
-      lenses.at(-1).sidePanel = sidePanel;
+      lenses[lenses.length - 1].sidePanel = sidePanel;
       cable(
         sidePanel,
         edge,
@@ -1288,7 +1289,7 @@
         0.012,
       );
       const ear = group(sidePanel, -0.34, -0.115, 1.56 * side);
-      lenses.at(-1).ear = ear;
+      lenses[lenses.length - 1].ear = ear;
       ear.rotation.y = side < 0 ? PI : 0;
       for (const a of [0.34, 0.42, 0.49]) ring(ear, a === 0.42 ? edge : metal, 0, 0, 0, a, 0.012);
       ring(ear, amber, 0, 0, 0, 0.141, 0.011);
@@ -1360,18 +1361,21 @@
       mat.uniforms.fade.value = f;
       mat.uniforms.time.value = t;
       parts.forEach((m) => (m.opacity = f));
-      const focus = ramp(81, 85.37, t);
+      const focus = ramp(79.13, 83.37, t);
+      const [gazeX, gazeY] = L.gaze();
       lips.visible = focus > 0.33;
       for (const { side, eye, eyelid, lens, pupil, sidePanel, ear } of lenses) {
         ear.scale.setScalar(side > 0 ? 1 : ramp(0.906, 0.995, focus));
-        const near = side > 0 ? 1 : ramp(81.35, 83.6, t);
+        const near = side > 0 ? 1 : ramp(79.62, 82.23, t);
         eye.visible = near > 0.01;
         sidePanel.visible = side > 0 || focus > 0.877;
         eye.scale.setScalar(near);
         sidePanel.scale.setScalar(side > 0 ? 1 : 0.958 + 0.042 * ramp(0.87, 0.97, focus));
         eye.rotation.y = PI / 2 - side * (0.47 - 0.328 * focus);
-        eyelid.scale.y = 0.44 + 0.56 * focus - 0.41 * Math.exp(-((t - 83.65) ** 2) / 0.018);
-        lens.position.x = side * (0.085 - 0.067 * focus) + 0.014 * sin(t * 3) * (1 - focus);
+        eyelid.scale.y = 0.44 + 0.56 * focus - 0.41 * Math.exp(-((t - 82.05) ** 2) / 0.018);
+        lens.position.x =
+          side * (0.085 - 0.067 * focus) + 0.014 * sin(t * 3) * (1 - focus) + 0.153 * gazeX * focus;
+        lens.position.y = 0.052 * gazeY * focus;
         const aperture = 0.84 + 0.32 * ramp(84.55, 85.94, t) - 0.43 * ramp(86, 86.33, t);
         pupil.scale.set(0.062 * aperture, 0.062 * aperture, 0.009);
       }
@@ -1390,7 +1394,7 @@
       const order = end?.choice === 'apply' ? ramp(0.25, 3.01, end.elapsed) : 0;
       const spin = end ? mix(end.time * 0.026, 0.5236, order) : (t - 71) * 0.033;
       const portrait = end ? ramp(1.12, 0.58, k.cam.aspect) : 0;
-      const turn = end ? 0 : ramp(81.08, 85.76, t);
+      const turn = end ? 0 : ramp(79.26, 83.57, t);
       root.scale.setScalar(1 + portrait * 0.4 + 0.156 * turn);
       root.position.set(
         end ? 0 : 1.21 * reveal * (1 - turn),
@@ -1399,7 +1403,7 @@
       );
       root.rotation.set(
         0.078 * (1 - reveal) + order * 0.326,
-        end ? spin : mix(0.26 * sin((Math.min(t, 81.3) - 71) * 0.32) - 0.54 * reveal, -PI / 2, turn),
+        end ? spin : mix(0.26 * sin((Math.min(t, 79.35) - 71) * 0.32) - 0.54 * reveal, -PI / 2, turn),
         end ? 0.086 * (1 - order) : 0,
       );
       signals(t, px, end);

@@ -178,12 +178,55 @@
       weatherLoading = false;
     }
   }
+  // Both loops share a start time. Moving the divider never restarts them.
+  let banks = null,
+    bankTicket = 0;
+  function dockMix(deck) {
+    const { scene, beat } = deck.info();
+    const current = deck.R[deck.trans?.to ?? deck.cur]?.s;
+    const compare = scene === 'futures' && (beat === 0 || (beat === 2 && current?.since(2) >= 15.35));
+    if (!compare) {
+      if (banks) {
+        bankTicket++;
+        for (const part of banks) stop(part, 0.41);
+        banks = null;
+      }
+      return;
+    }
+    const ctx = engine.ctx;
+    if (!banks) {
+      const ticket = ++bankTicket;
+      banks = [];
+      Promise.all([load('foundry'), load('riverbank')]).then((buffers) => {
+        if (ticket !== bankTicket || !banks) return;
+        const entry = ctx.currentTime + 0.025;
+        buffers.forEach((buffer, i) => {
+          if (!buffer) return;
+          const source = ctx.createBufferSource(),
+            gain = ctx.createGain();
+          source.buffer = buffer;
+          source.loop = true;
+          gain.gain.value = 0;
+          source.connect(gain).connect(bus);
+          source.start(entry, Math.max(0, LBS.musicTime) % buffer.duration);
+          banks.push({ source, gain, i });
+        });
+        dockMix(deck);
+      });
+    }
+    const fraction = beat === 0 ? (LBS.cityPosition ?? 0.5) : LBS.split;
+    const angle = (Math.min(1, Math.max(0, fraction)) * Math.PI) / 2;
+    for (const { gain, i } of banks)
+      gain.gain.setTargetAtTime(0.53 * (i ? Math.cos(angle) : Math.sin(angle)), ctx.currentTime, 0.087);
+    songs.gain.setTargetAtTime(0.5, ctx.currentTime, 0.15);
+  }
   const tick = () => {
     const deck = window.__deck;
     if (!engine || !deck || !LBS.audioActive || engine.ctx.state !== 'running') return;
     if (deck.cur < 0) return;
     const now = deck.info().scene;
     weatherAt(now, scrubbed);
+    dockMix(deck);
     if (now && (now !== scene || scrubbed)) {
       change(now, scrubbed ? 0.24 : now === 'questions' ? 0.65 : SCENE_FADE);
       scrubbed = false;
@@ -258,6 +301,7 @@
     }
   }
   function note(ctx, f, gain, decay, pan, pad = false) {
+    if (!(gain > 0.00001)) return;
     const a = ctx.currentTime;
     const spatial = ctx.createStereoPanner();
     spatial.pan.value = pan;
@@ -370,7 +414,7 @@
         : scene === 'selectall' && i === 0
           ? 0.008
           : scene === 'futures' && i === 2
-            ? 0.02 * (1 - L.split)
+            ? 0.013 * L.split
             : 0.00001;
     hum.gain.setTargetAtTime(volume, c.currentTime, 0.37);
     if (scene === 'office' && i === 2)
@@ -413,9 +457,30 @@
     }
     if (scene === 'dominoes' && i === 1 && at(13.8)) note(c, 43, 0.075, 3, 0);
     if (scene === 'calendar' && i === 3 && at(0.21)) __deck.audio.hit('paper', { gain: 0.75 });
+    if (scene === 'tuesday' && i === 0) {
+      if (at(1.38)) {
+        air(c, 0, 3200, 560, 0.06, 0.96, 0.06);
+        note(c, 1174.66, 0.055, 3.86, 0);
+      }
+      if (at(3.58)) {
+        thump(c, 0.18, 86, 0, 1.15);
+        air(c, 0, 200, 1820, 0.066, 1.4, -0.24);
+      }
+      if (t > 1.7 && t < 6.52)
+        cyc(0.218, (n) => note(c, [880, 1318.51, 659.25, 987.77][n % 4], 0.019, 0.25, 0.42 * Math.sin(n)));
+      if (at(7.93)) {
+        note(c, 1760, 0.052, 0.62, 0.08);
+        air(c, 0, 3000, 170, 0.12, 0.34, 0.08);
+        thump(c, 0.076, 161);
+      }
+    }
     if (scene === 'tuesday' && i === 1) {
-      if (at(12.23) || at(17.97)) __deck.audio.hit('click', { gain: 0.51, pitch: 1.12 });
-      if ((t > 7.88 && t < 11.12) || (t > 13.72 && t < 16.29))
+      if (at(21.23) || at(26.97)) __deck.audio.hit('click', { gain: 0.51, pitch: 1.12 });
+      if (
+        (t > 7.45 && t < 10.85) ||
+        (t > 11.88 && t < 15.12 && !L.river.changed) ||
+        (t > 22.72 && t < 25.29)
+      )
         cyc(0.146, (n) =>
           air(
             c,
@@ -428,10 +493,14 @@
             0.062,
           ),
         );
-      if (at(18.67)) note(c, 659.25, 0.024, 1.98, -0.13);
+      if (at(27.67)) note(c, 659.25, 0.024, 1.98, -0.13);
     }
     if (scene === 'futures' && i === 2) {
       if (at(3.65)) note(c, 220, 0.049, 3.4, -0.08);
+      if (at(13.86)) {
+        note(c, 329.63, 0.05, 3.6, -0.13);
+        note(c, 493.88, 0.036, 3.2, 0.16);
+      }
       if (at(5.17)) __deck.audio.hit('paper', { gain: 0.34, pitch: 1.21 });
     }
     if (scene === 'tuesday' && i === 3 && t < 7) cyc(0.625, () => note(c, 810, 0.024, 0.33, 0.12));
@@ -448,9 +517,9 @@
             true,
           );
       });
-    if (scene === 'futures' && i === 2 && t > 12 && t < 25)
+    if (scene === 'futures' && i === 2 && t > 17 && t < 30)
       cyc(1.73, (n) => {
-        if (n % 3) note(c, n % 2 ? 1174 : 1318, 0.014 * L.split, 0.34, 0.6);
+        if (n % 3) note(c, n % 2 ? 1174 : 1318, 0.014 * (1 - L.split), 0.34, 0.6);
       });
     if (
       (scene === 'office' && i === 2) ||

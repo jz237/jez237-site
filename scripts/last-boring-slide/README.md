@@ -6,19 +6,21 @@ The public player lives under `demos/last-boring-slide/`. The site serves that d
 node scripts/last-boring-slide/standalone.mjs "D:/Projects/The Last Boring Slide.html"
 ```
 
-The file embeds the player, fonts, chapter art, wall animations and instrumental music. It makes no network requests during playback. Opening an external reference or the lab link requires a connection. If WebGL 2 is unavailable, the player offers a readable transcript. The optional final answer is held in the text box and cleared on completion or restart.
+The file embeds the player, fonts, chapter art, wall animations and instrumental music. It makes no network requests during playback. Opening an external reference or the lab link requires a connection. If WebGL 2 is unavailable, the player uses silent 24 fps chapter videos with the same live score and controls. A timed sequence of JPEG frames covers missing H.264 support. The optional answer is cleared on completion or restart. The pencil line stays in memory until restart or the tab closes.
 
 ## Editing
 
 - `index.html` contains the original bundled Three.js renderer, transitions, scene definitions and procedural sounds. It connects the player to the scene update and render loop.
-- `story.js` contains the chapter timings, captions, text descriptions, evidence and dynamic speaker notes. The 50 cues total 735 seconds (12 minutes 15 seconds). The optional response and closing choice are untimed. After a choice, the river, question and silent title return run for about 30 seconds at the default motion setting.
-- `player.js` and `player.css` handle the playback modes, controls, reduced motion, sharing, reading view and ending.
+- `story.js` contains the chapter timings, captions, text descriptions, evidence and dynamic speaker notes. The 50 cues total 755 seconds (12 minutes 35 seconds). The optional response and closing choice are untimed. After a choice, the river, question and silent title return run for about 45 seconds at the default motion setting.
+- `player.js` and `player.css` handle the playback modes, controls, reduced motion, sharing, reading view and ending. Animation starts by default. Select Reduced motion on the opening screen or in Settings to use stills. Links can request this explicitly with `?motion=reduce`.
+- `compatible.js` preserves the clock, drawing and choice on graphics failure. Use `?compat=1` to start with movies, `?compat=frames` for image sequences or `?transcript=1` for the text view. The two video angles for Futures remain synchronized as the divider moves. User-adjusted scale, aiming and calendar diagrams are painted live on the 2D canvas.
+- `river.js` holds a single line for the lesson and matches the drawing to the family in 2050. `landfall.js` draws the two possible routes, the crossing and the underline. `atmosphere.js` renders the city under glass and reads pointer movements over the stage for the gaze. No video or audio input is used.
 - `scenery.js` and `worlds.js` create the extra 3D scenes and animated wall. They share the original WebGL renderer. On browsers supporting parallel shader compilation, each upcoming scene and its transition link in the background. The renderer and sound state are restored before yielding to the current frame.
 - `echo.js` carries the printed slide into the origami fold, supplies the boat texture and refracts the scene through rain. `hands.js` draws the lesson and matches the hand movement across 2030 and 2050.
 - `wake.js` dissolves the rearranged or dispersing stars into two river scenes. The fleet uses three instanced meshes for 4,096 boats. The single boat has asymmetric folds. Both use the same river and the title slide on the hull.
 - `effects.js` animates the slide fracture, the final domino from street level and the pointer. The pointer draws on a transparent layer and cannot interact with the real controls.
 - `journey.js` follows the assembly line into orbit, the solar system, the Milky Way and a network inside the artificial mind. The eclipse completes just before the organ enters at 46 seconds. The head turns before the selection surrounds the player. Earth reuses two existing maps in `experiments/blueforest-globe/textures/`. The portable version embeds both.
-- `music.js` handles instrumental playback, ambience, effects and silence. In Cinematic, the storm and the two scores timed to the picture crossfade back into sync if a slow frame leaves the audio clock ahead. Run `python scripts/last-boring-slide/tuesday.py` to regenerate the Tuesday recording, or `python scripts/last-boring-slide/orchestra.py` to render the two orchestral pieces. `python scripts/last-boring-slide/weather.py` renders 30,000 key clicks that turn into rain across the transition into the kitchen. These local renderers use NumPy, SciPy and FFmpeg. All required recordings are already in the repository.
+- `music.js` handles instrumental playback, ambience, effects and silence. In Cinematic, the storm and the two scores timed to the picture crossfade back into sync if a slow frame leaves the audio clock ahead. Run `python scripts/last-boring-slide/tuesday.py` to regenerate the Tuesday recording, or `python scripts/last-boring-slide/orchestra.py` to render the two orchestral pieces. `python scripts/last-boring-slide/weather.py` renders 30,000 key clicks that turn into rain across the transition into the kitchen. The two 24-second stereo loops in `banks.py` crossfade with the city divider. These local renderers use NumPy, SciPy and FFmpeg. All required recordings are already in the repository.
 
 ## Checks
 
@@ -26,6 +28,7 @@ The browser checks use Playwright with Chromium. You can set `LBS_CHROME` to an 
 
 ```powershell
 node scripts/last-boring-slide/check.cjs "D:/Projects/The Last Boring Slide.html"
+node scripts/last-boring-slide/compatibility.cjs "D:/Projects/The Last Boring Slide.html"
 ```
 
 To refresh the filmstrips, the renderer also needs Sharp. Pass one or more scene IDs after the output directory, or omit them for all twelve scenes.
@@ -35,3 +38,14 @@ node scripts/last-boring-slide/reels.cjs "D:/Projects/The Last Boring Slide.html
 ```
 
 Each strip holds 20 frames in five columns and four rows. Review the output, copy the desired WebP files to `demos/last-boring-slide/reel/` and rebuild the portable file. Keep that file out of the site. It exceeds the size limit for a single Pages asset.
+
+## Refreshing the compatibility footage
+
+After changing a camera, shader or timing, rebuild the affected silent clips from a portable build. The previous scene supplies the incoming transition, so check the next chapter too. Regenerate the moving wall before rendering the final two chapters. Run the following commands with FFmpeg and Playwright available, using empty review folders. Omit chapter IDs for a full render.
+
+```powershell
+node scripts/last-boring-slide/cinema.cjs "D:/Projects/The Last Boring Slide.html" "D:/Projects/.tmp/slide-movies" tuesday dominoes
+node scripts/last-boring-slide/sheets.cjs "D:/Projects/.tmp/slide-movies" "D:/Projects/.tmp/slide-frames"
+```
+
+Review the results. Copy the MP4 files into `demos/last-boring-slide/cinema/` and the JPEG files into `demos/last-boring-slide/frames/`. Remove obsolete sheets for any shortened clip. The second angle for `futures` is `riverbank`. The extra closing shots are `skies`, `cancel` and `apply`. Each sheet contains eight seconds at four frames per second in four columns and eight rows. Rebuild the portable file after replacing media and run both checks. The compatibility test disables WebGL, requests reduced motion at the OS level, verifies actual picture changes, then repeats with video decoding disabled.
