@@ -63,7 +63,7 @@
     "id": "047",
     "title": "Event Horizon",
     "category": "Three.js · Interactive film",
-    "description": "Seven lanterns fall into a spinning black hole ahead of you. At the horizon their light becomes one point. Turn around to see the sky you left behind, then try to fly back out.",
+    "description": "At the horizon, seven lanterns become one point of light. Fall beside them, see what a distant station sees, or change one launch and watch the lights miss.",
     "url": "event-horizon/",
     "alternateUrl": "event-horizon/?mode=tide",
     "alternateLabel": "Sacrifice a star",
@@ -74,16 +74,17 @@
     "source": "https://github.com/jz237/jez237-site/tree/main/scripts/event-horizon",
     "features": [
       "Watch a two-minute crossing or follow the full twelve-minute fall, with four minutes between horizons on your watch",
-      "Turn toward the pulsar, follow the seven lights or inspect the reflection in lantern 8",
-      "Hover, orbit, drop a lantern or fire the engine inside the horizon",
-      "Change mass and spin, measure a ray’s frequency or follow a giant star as it tears into streams"
+      "Compare two clocks as the station sees lantern 8 fade, then rotate any of the seven launches and replay the crossing",
+      "Fire the engine outward inside the horizon and compare your remaining time with free fall",
+      "Skim the disk’s magnetic arches, find an eclipsing binary or turn back toward the pulsar",
+      "Change mass and spin, probe the light or follow a giant star as it tears into streams"
     ],
     "facts": [
       "WebGL 2",
       "Original score",
       "12 minutes"
     ],
-    "note": "Best on a recent desktop. Choose sound or muted, then drag to look and scroll or pinch to zoom. Press 1, 2 or 3 for In, Around or Out. Space pauses time, L switches to True Light and R rejoins the film. Open Lab for gentle turns, engine controls and the frequency probe.",
+    "note": "Best on a recent desktop. Choose sound or muted, then drag to look and scroll or pinch to zoom. Press 1, 2 or 3 for In, Around or Out. Space pauses, X opens Experiments, L switches to True Light and R returns. Open Lab for gentle turns or the frequency probe.",
     "topics": [
       "films",
       "simulations"
