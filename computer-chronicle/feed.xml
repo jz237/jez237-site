@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 23 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of May 19–25, 1986 — MicroLeague Baseball plans a box score and stat compiler</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-05-19</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-05-19</guid>
+      <pubDate>Thu, 24 Dec 2026 12:00:00 GMT</pubDate>
+      <description>The makers of MicroLeague Baseball want the home diamond to keep a record of the game. MicroLeague Baseball already puts the action on a computer screen. Now the people behind it want to do more with what happens after a pitch is thrown. In the May issue of Computer Gaming World, James Trunzo talks with MicroLeague Sports Association president Barry Morstain about plans for a separate disk to compile statistics and produce box scores. Also this week: Grolier puts 20 volumes on one CD-ROM · Kenbak-1 wins Boston museum&apos;s early personal computer contest · AtariWriter Plus brings a spelling checker to the eight-bit desk.</description>
+    </item>
     <item>
       <title>Week of May 12–18, 1986 — Electronic Arts puts an Arctic tank on the Amiga shelf</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-05-12</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-06</guid>
       <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
       <description>Winter CES revives the console campaign, with March shipment promised and a smaller 2600 alongside. Atari is returning to the television game contest. At Winter CES in Las Vegas, January 9-12, the company reintroduces the 7800 and presents the smaller 2600jr to the American market. The message is a renewed commitment to consoles, not merely another computer announcement. Also this week: A megabyte ST breaks the $1,000 line · Twenty encyclopedia volumes fit on a disc · BASIC XE reaches into the 130XE memory bank.</description>
-    </item>
-    <item>
-      <title>Week of December 30, 1985-January 5, 1986 — Ultima IV makes character—not a final villain—the quest</title>
-      <link>https://jez237.com/computer-chronicle/?date=1985-12-30</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1985-12-30</guid>
-      <pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
-      <description>Scorpia’s January–February Computer Gaming World review finds a different purpose for the computer adventure. A familiar fantasy journey has acquired an unfamiliar destination. Ultima IV asks the player to seek Avatarhood, not simply hunt down one great enemy. Scorpia’s review in the January–February Computer Gaming World provides our period look at this ambitious change in role-playing; its cover date does not establish a release during this holiday week. Also this week: The home computer joins the MIDI band · Online conferences acquire talking faces · A small newsroom fits on a home-computer disk.</description>
     </item>
   </channel>
 </rss>

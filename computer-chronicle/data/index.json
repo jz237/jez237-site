@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-24",
+      "historicDate": "1986-05-19",
+      "displayDate": "Week of May 19–25, 1986",
+      "edition": "Issue 199 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Box scores on deck, an encyclopedia on disc and eight lights in Boston.",
+      "leadHeadline": "MicroLeague Baseball plans a box score and stat compiler",
+      "storyHeadlines": [
+        "Grolier puts 20 volumes on one CD-ROM",
+        "Kenbak-1 wins Boston museum's early personal computer contest",
+        "AtariWriter Plus brings a spelling checker to the eight-bit desk"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-05-19.jpg",
+      "thumb": "media/thumbs/1986-05-19.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-23",
       "historicDate": "1986-05-12",
       "displayDate": "Week of May 12–18, 1986",

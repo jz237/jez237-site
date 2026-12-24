@@ -1,0 +1,401 @@
+{
+  "currentDate": "2026-12-24",
+  "historicDate": "1986-05-19",
+  "displayDate": "Week of May 19–25, 1986",
+  "edition": "Issue 199 - Weekly 1986 Computer & Culture Chronicle",
+  "sources": [
+    {
+      "url": "https://www.cgwmuseum.org/galleries/issues/cgw_28.pdf",
+      "title": "Computer Gaming World no. 28",
+      "date": "1986-05"
+    },
+    {
+      "url": "https://archive.org/stream/computerworld2020unse/computerworld2020unse_djvu.txt",
+      "title": "Computerworld vol. XX no. 20",
+      "date": "1986-05-19"
+    },
+    {
+      "url": "https://www.atarimagazines.com/compute/issue72/review_philips_cdrom.php",
+      "title": "COMPUTE!: Philips CD-ROM and The Electronic Encyclopedia for IBM",
+      "date": "1986-05"
+    },
+    {
+      "url": "https://www.atarimagazines.com/compute/issue72/review_atariwriter_plus.php",
+      "title": "COMPUTE!: AtariWriter Plus",
+      "date": "1986-05"
+    },
+    {
+      "url": "https://www.atarimagazines.com/compute/issue72/review_one_on_one.php",
+      "title": "COMPUTE!: One-on-One for Amiga",
+      "date": "1986-05"
+    },
+    {
+      "url": "https://www.atarimagazines.com/compute/issue72/telecomputing_today.php",
+      "title": "COMPUTE!: Online Etiquette",
+      "date": "1986-05"
+    },
+    {
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-24/",
+      "title": "Billboard rock chart",
+      "date": "1986-05-24"
+    },
+    {
+      "url": "https://boxofficehistory.com/weekend/1986-21a",
+      "title": "Box Office History: Memorial Day domestic weekend",
+      "date": "1986-05-23"
+    },
+    {
+      "url": "https://usaforafrica.org/hands-across-america/",
+      "title": "USA for Africa: Hands Across America (retrospective; event date)",
+      "date": "1986-05-25"
+    },
+    {
+      "url": "https://www.history.com/articles/remembering-hands-across-america",
+      "title": "HISTORY: Remembering Hands Across America (retrospective; event date)",
+      "date": "1986-05-25"
+    },
+    {
+      "title": "COMPUTE! issue 72, May 1986 — Electronic Arts advertisement",
+      "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20(Clean)/Compute_Issue_072_1986_May.pdf",
+      "date": "1986-05"
+    }
+  ],
+  "visualProfile": {
+    "tone": "Warm ivory newsprint with brick-red and deep blue ink",
+    "motifs": [
+      "1986 CRT showing a pixel baseball diamond",
+      "scored baseball card and pencil",
+      "5.25-inch floppy disk"
+    ],
+    "layout": "Broad baseball lead with tightly boxed chart columns"
+  },
+  "layoutPlan": {
+    "leadPlacement": "Dominant halftone of a period computer baseball diamond on a CRT; small paper scorecard in foreground",
+    "secondaryRail": "Optical encyclopedia, Boston museum, AtariWriter, and small world bulletin"
+  },
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "paper grain and slight ink bleed"
+  },
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 199 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of May 19–25, 1986",
+    "price": "75 cents"
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-05-19.jpg",
+    "alt": "Computer Chronicle newspaper front page for Week of May 19–25, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "editorNote": "This May, a baseball diamond fits on a monitor and twenty reference volumes fit on a disc.",
+  "morningLine": "Box scores on deck, an encyclopedia on disc and eight lights in Boston.",
+  "lead": {
+    "headline": "MicroLeague Baseball plans a box score and stat compiler",
+    "dek": "The makers of MicroLeague Baseball want the home diamond to keep a record of the game.",
+    "body": [
+      "MicroLeague Baseball already puts the action on a computer screen. Now the people behind it want to do more with what happens after a pitch is thrown. In the May issue of Computer Gaming World, James Trunzo talks with MicroLeague Sports Association president Barry Morstain about plans for a separate disk to compile statistics and produce box scores.",
+      "Morstain says development took three years, from devising the calculations that decide the outcome of a play to setting up the company. The original game gave graphics priority over record keeping. The General Manager disk already extends the game; the proposed compiler would add a different tool for players who want a record of the action.",
+      "Morstain puts the compiler early in the 1986 season, but the interview offers a timetable rather than a shipping notice. He also says the season-data disk is timed around the World Series so replay players can follow along. The aim is to give the player more than a final score: a game worth keeping in the books."
+    ],
+    "confidence": "same-month",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "stories": [
+    {
+      "headline": "Grolier puts 20 volumes on one CD-ROM",
+      "dek": "A $1,495 drive brings searchable reference books to the IBM PC.",
+      "body": [
+        "The Philips CM100 puts Grolier’s Electronic Encyclopedia on an IBM PC. Tony Roberts reports in May COMPUTE! that more than 30,000 articles fit on the single disc. The drive lists for $1,495; the encyclopedia alone adds $199.",
+        "Roberts tried searching for “information” and “age.” Both words appeared in 117 articles, but an exact-phrase search narrowed the result to one. The program can highlight matches and let readers print or save text. Grolier says it plans annual updates at $24.95."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "headline": "Kenbak-1 wins Boston museum's early personal computer contest",
+      "dek": "A 256-byte machine takes the honors in an early-computer contest.",
+      "body": [
+        "The Kenbak-1 won the Boston Computer Museum’s contest for early personal computers, Computerworld reports on May 19. The contest took place the preceding week. Steve Wozniak was among the judges, and the museum drew more than 320 entries from 13 countries.",
+        "John Blankenbaker designed the 1971 machine with education in mind. Its eight data buttons and eight output lights did the work of a keyboard and display. It originally sold for $750, and Computerworld reports that 40 machines sold over two years."
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "headline": "AtariWriter Plus brings a spelling checker to the eight-bit desk",
+      "dek": "The $49.95 upgrade adds a spelling checker and mail merge.",
+      "body": [
+        "AtariWriter Plus brings three jobs to the Atari eight-bit disk drive: writing, proofreading and form letters. In May COMPUTE!, Tom R. Halfhill reports that the editor scrolls sideways across lines up to 249 columns and that the Proofreader uses a 36,000-word dictionary plus a personal word list.",
+        "Halfhill’s 3,000-word test took 15 minutes on a 130XE with a 1050 drive. For letters and labels, the mail-merge tools handle up to 255 records."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Philips CM100",
+      "summary": "$1,495 CD-ROM drive in the May review.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Kenbak-1",
+      "summary": "1971 machine discussed in the May 19 museum report, not a 1986 release.",
+      "confidence": "exact-date",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "AtariWriter Plus",
+      "detail": "Word processor, spelling checker and mail merge.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "name": "The Electronic Encyclopedia",
+      "detail": "Grolier searchable reference for the Philips CD-ROM setup on IBM.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — May desk selections, not sales ranks",
+      "items": [
+        "MicroLeague Baseball",
+        "One-on-One for Amiga",
+        "Autoduel",
+        "Alter Ego",
+        "Computer Baseball"
+      ],
+      "sourceRefs": [
+        0,
+        4
+      ]
+    },
+    {
+      "label": "Top 5 Movies — May 23–26 domestic holiday box office",
+      "items": [
+        "Cobra",
+        "Poltergeist II: The Other Side",
+        "Top Gun",
+        "Short Circuit",
+        "Sweet Liberty"
+      ],
+      "sourceRefs": [
+        7
+      ]
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Philips CM100",
+      "price": "$1,495.00",
+      "note": "Listed in May coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "item": "The Electronic Encyclopedia without drive",
+      "price": "$199.00",
+      "note": "Listed in May coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "item": "AtariWriter Plus",
+      "price": "$49.95",
+      "note": "Listed in May coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "item": "One-on-One for Amiga",
+      "price": "$39.95",
+      "note": "Listed in May coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        4
+      ]
+    },
+    {
+      "item": "Alter Ego",
+      "price": "$39.95",
+      "note": "Listed in May coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "The magazine runs its own baseball league",
+      "summary": "CGW describes an Apple version of SSI’s Computer Baseball using actual player statistics and supporting printed team standings.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "Like A Rock",
+      "artist": "Bob Seger",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-24",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-24/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "Sledgehammer",
+      "artist": "Peter Gabriel",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-24",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-24/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "One Hit To The Body",
+      "artist": "The Rolling Stones",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-24",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-24/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    },
+    {
+      "rank": 4,
+      "title": "Your Wildest Dreams",
+      "artist": "The Moody Blues",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-24",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-24/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    },
+    {
+      "rank": 5,
+      "title": "Like No Other Night",
+      "artist": "Thirty Eight Special",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-24",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-24/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    }
+  ],
+  "periodAd": {
+    "headline": "Electronic Arts pitches three sides of the Amiga",
+    "summary": "The May COMPUTE! spread advertises Arcticfox, DeluxePaint and Financial Cookbook.",
+    "tagline": "Tank battles, drawings and household accounts",
+    "sourceRefs": [
+      10
+    ]
+  },
+  "market": {
+    "headline": "Baseball goes beyond the game disk",
+    "summary": "MicroLeague’s General Manager disk and its plans for separate statistics software show how an add-on can give the same game a second job.",
+    "confidence": "same-month",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "worldAnchor": {
+    "headline": "Hands Across America",
+    "summary": "On May 25, millions joined a human-chain fundraiser to combat hunger and homelessness in the United States.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      8,
+      9
+    ]
+  },
+  "bbsNote": {
+    "headline": "Dial-up manners for the Amiga–Atari ST era",
+    "summary": "In May COMPUTE!, Arlan R. Levitan asks callers to respect sysop rules and reports Amiga-versus-Atari ST arguments across both public boards and commercial services. Entries below summarize the column, not recovered posts.",
+    "posts": [
+      {
+        "topic": "Shared line time",
+        "platform": "Dial-up bulletin boards",
+        "text": "Choose downloads selectively; monopolizing a board prevents others from using it."
+      },
+      {
+        "topic": "Adventure spoilers",
+        "platform": "BBS public message sections",
+        "text": "Levitan objects to posting puzzle solutions in public, comparing it to giving away a movie ending."
+      }
+    ],
+    "sourceRefs": [
+      5
+    ]
+  },
+  "curiosity": {
+    "headline": "Eight lights, eight buttons, $750",
+    "summary": "The museum contest winner made do without a conventional display or keyboard interface.",
+    "detail": "Computerworld describes the vintage Kenbak-1 as using eight data buttons for input and eight lights for output, with only 256 bytes of memory. The $750 is its original retail price.",
+    "sourceRefs": [
+      1
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "May magazine coverage does not establish first-sale dates.",
+      "The MicroLeague compiler is planned, not confirmed shipped.",
+      "The movie list covers four holiday days, including Monday May 26.",
+      "The computer-game list is a desk selection, not a sales ranking.",
+      "The Kenbak-1 price is its original retail price."
+    ]
+  }
+}
