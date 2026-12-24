@@ -46,6 +46,7 @@
   // There are two independent sources in the split shot and one elsewhere.
   // Keep a short lookahead and release old decoders at chapter boundaries.
   const pool = new Map();
+  const unusablePictures = new Set();
   function release(id) {
     const entry = pool.get(id);
     if (!entry) return;
@@ -79,7 +80,7 @@
       first: performance.now(),
     };
     pool.set(id, o);
-    if (sheetOnly || !v.canPlayType('video/mp4; codecs="avc1.42E01E"')) {
+    if (sheetOnly || unusablePictures.size >= 2 || !v.canPlayType('video/mp4; codecs="avc1.42E01E"')) {
       o.failed = true;
       return o;
     }
@@ -133,6 +134,13 @@
   function pixels(o, time, duration, running, rate) {
     const v = o.video,
       t = Math.min(duration - 1 / 24, Math.max(0, time));
+    // Some WebKit video backends report successful playback but supply only
+    // one pixel. Once two different clips fail, skip the remaining downloads.
+    // The smallest usable alternative is already a 416 by 234 image.
+    if (v && !o.failed && v.readyState >= 2 && !v.seeking && (v.videoWidth < 416 || v.videoHeight < 234)) {
+      unusablePictures.add(o.id);
+      o.fail();
+    }
     // Some decoders advance currentTime while repeatedly returning the very
     // same picture. Measure presented frames independently of the media clock.
     if (v && !o.failed && typeof v.getVideoPlaybackQuality === 'function') {

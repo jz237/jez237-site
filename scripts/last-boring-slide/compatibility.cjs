@@ -96,6 +96,22 @@ async function test(mode) {
       await p.keyboard.press('Space');
       assert.notEqual(await p.evaluate(() => document.querySelector('#stage').toDataURL()), first);
       console.log('PASS decoder stall recovered through timed pictures');
+      await visit('tower', 1, 6);
+      await p.evaluate(() => {
+        const v = [...document.querySelectorAll('video')].find((v) => v.readyState >= 2 && v.currentTime > 1);
+        if (!v) throw Error('Missing tower decoder');
+        Object.defineProperties(v, { videoWidth: { value: 1 }, videoHeight: { value: 1 } });
+        LBS.redraw();
+      });
+      await p.waitForFunction(() => __deck.media?.path === 'frames' && __deck.media.ready, null, {
+        timeout: 6200,
+      });
+      const colors = await p.evaluate(() => {
+        const g = document.querySelector('#stage').getContext('2d');
+        return new Set(g.getImageData(259, 122, 512, 280).data).size;
+      });
+      assert(colors > 30, 'Missing picture detail after a one-pixel placeholder');
+      console.log('PASS single-pixel decoder output replaced by a complete picture');
     }
     await visit('tuesday', 4, 17.1);
     await visit('selectall', 2, 19.46);
