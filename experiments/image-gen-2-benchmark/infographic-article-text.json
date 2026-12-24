@@ -24116,5 +24116,69 @@
     ]
    }
   ]
+ },
+ "2026-12-24-factual-infographic-factual-infographic-hallux-valgus-how-a": {
+  "dek": "In hallux valgus, the big toe leans toward the second toe and the joint at its base forms a bump called a bunion. Less pressure can ease discomfort without correcting the alignment.",
+  "glance": [
+   [
+    "Affected joint",
+    "First metatarsophalangeal joint, at the base of the big toe"
+   ],
+   [
+    "Bone alignment",
+    "The first metatarsal shifts inward as the big toe leans toward the second toe"
+   ],
+   [
+    "Symptom relief",
+    "Roomy shoes and protective pads can reduce pressure on the bump"
+   ],
+   [
+    "Assessment",
+    "A foot exam and standing X-ray can help assess alignment"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "How the forefoot changes",
+    "body": [
+     "The first metatarsophalangeal joint, or MTP joint, is where the first metatarsal meets the first bone of the big toe. In hallux valgus, the metatarsal shifts toward the inner edge of the foot and the big toe angles toward the second toe. The joint protrudes on the inner edge, forming the bunion."
+    ],
+    "sources": [
+     "aaos",
+     "nlm"
+    ]
+   },
+   {
+    "heading": "Why it can hurt",
+    "body": [
+     "Bunions usually develop slowly. Inherited foot shape can increase susceptibility. Narrow, pointed shoes may contribute and may press on the bump, making it tender or painful. A stiff big toe can make walking harder.",
+     "A foot exam considers symptoms and the shape of the foot. A standing X-ray can show how the bones sit out of alignment."
+    ],
+    "sources": [
+     "aaos",
+     "nlm"
+    ]
+   },
+   {
+    "heading": "Relieving pressure and correcting alignment",
+    "body": [
+     "Shoes with room for the toes can take pressure off the bump, and protective pads can cushion it. These approaches may ease symptoms but do not reverse the alignment change. A painless bunion may not need treatment.",
+     "If pain and difficulty walking persist despite nonsurgical care, surgery may be considered to realign the joint and relieve pain. It does not relieve pain in everyone."
+    ],
+    "sources": [
+     "aaos",
+     "nlm"
+    ]
+   },
+   {
+    "heading": "When a foot problem needs assessment",
+    "body": [
+     "Pain that persists despite self-care or limits usual activities warrants assessment. Possible signs of infection, such as redness or swelling, warrant prompt medical contact, especially in someone with diabetes."
+    ],
+    "sources": [
+     "nlm"
+    ]
+   }
+  ]
  }
 }

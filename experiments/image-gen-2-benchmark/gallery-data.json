@@ -46816,5 +46816,98 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-24-factual-infographic-factual-infographic-hallux-valgus-how-a",
+    "title": "Factual infographic: Hallux valgus — How a bunion forms",
+    "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-24T14:20; concept=hallux-valgus-forefoot-alignment-bunion-shoe-pressure; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished, opaque medical-atlas infographic itself, not a photograph of a poster. A refined landscape composition on an uninterrupted soft midnight-petrol field: luminous bone ivory, russet-rose at the pressure point, and mint-blue traced alignment axes. Use dramatically lit anatomical gouache with fine copperplate-style linework, skin with a soft satin surface, subtle paper tooth, and crisp high-contrast ivory lettering. Reserve natural pockets for readable text. No card grid, boxed borders, source text, brand, decorative glyphs, unrelated bones, or fabricated angle values.\n\nAt top left print “HALLUX VALGUS” and directly below “How a bunion forms”. The enormous central study is a dorsal, lightly oblique view of a single adult left forefoot, with toes toward the upper right. Make the skin intact, fading optically into a clean anatomical teaching cutaway around the first ray; no incision, wound, or gore. Show five toes, two phalanges in the big toe, the first metatarsal and the proximal phalanx actually meeting at the MTP joint. The first metatarsal head shifts medially, toward the inside edge of the foot, while the big toe angles laterally toward the second toe. The bony prominence is at the inner edge of the base of the big toe, not a separate growth or a lump on the toe tip. Pick it out in russet and never depict the toe pointing toward the medial bump. Terminate hairline leaders exactly on “First metatarsal”, “First MTP joint”, and “Bunion”. Bend the type pathway around the dominant forefoot without distorting the words.\n\nNest a pale normal-alignment ghost study just behind the first-ray edge, oriented the same way and visibly separated so it never reads as extra toes. Label its paired lines “Usual alignment” and “Hallux valgus”. Make the change legible without degrees or an inevitable progression arrow. Anatomy copy: “The first metatarsal shifts toward the inner edge. The big toe angles toward the second toe. The joint at its base sticks out.” Place a plain-English anchor near the leader: “MTP joint: where the long foot bone meets the big toe.”\n\nFlow down from the inner bump into a ghosted contour study of a pointed shoe touching that bump, then a roomier forefoot silhouette with visible clearance and a small cushioning-pad study. The shoe is an explanatory contour, not a product or cure. Use these open annotations: “Bunions usually develop slowly. Inherited foot shape can raise risk; narrow shoes may contribute or irritate the bump.” “Shoe pressure may hurt. Stiffness can make walking harder.” “Roomy shoes and pads can ease pressure. They do not correct alignment.” Keep airy separation between these lines rather than shrinking them.\n\nAt the right edge, fade into a clearly schematic monochrome standing X-ray study aligned with the same forefoot, with no numeric measures, and print “A foot exam and standing X-ray can help assess alignment.” Along the bottom right sweep, use readable compact open copy: “A painless bunion may not need treatment. If pain still limits walking despite nonsurgical care, surgery may be considered to realign the joint. Pain relief is not guaranteed.” Set apart “When to get care” with small but conspicuous rust type and print “Persistent or activity-limiting pain warrants assessment. Possible infection signs, such as redness or swelling, warrant prompt medical contact, especially with diabetes.” Close in plain type with “General education, not a diagnosis.” Use only this supplied factual text. Prioritize exact spelling, no typography over the crowded joint, and a vivid full-size anatomical hero.",
+    "image": "images/2026-12-24-factual-infographic-factual-infographic-hallux-valgus-how-a.jpg",
+    "thumb": "thumbs/2026-12-24-factual-infographic-factual-infographic-hallux-valgus-how-a.webp",
+    "color": "#545447",
+    "date": "2026-12-24",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "hallux-valgus-forefoot-alignment-bunion-shoe-pressure",
+      "imageSha256": "e091f50ce9cb44ae789015dd9f7bec0fdf72d7f4ca945e7793dd4b2f2c2ff9ea",
+      "imageDHash": "3664058d8d9999b9"
+    },
+    "factualInfographic": {
+      "topic": "Hallux valgus",
+      "description": "A forefoot anatomy study shows how the big toe and first metatarsal shift in hallux valgus, why shoes can irritate the bunion, and how symptom relief differs from surgical realignment.",
+      "sourceNote": "AAOS OrthoInfo: https://orthoinfo.aaos.org/en/diseases--conditions/bunions/ and National Library of Medicine MedlinePlus Medical Encyclopedia (A.D.A.M.): https://medlineplus.gov/ency/article/001231.htm. These sources document forefoot alignment, symptoms, risk factors, examination, and treatment and care context.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-24T19:21:24.055796+00:00",
+        "sources": [
+          {
+            "id": "aaos",
+            "publisher": "American Academy of Orthopaedic Surgeons",
+            "title": "Bunions",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://orthoinfo.aaos.org/en/diseases--conditions/bunions/"
+          },
+          {
+            "id": "nlm",
+            "publisher": "National Library of Medicine, MedlinePlus",
+            "title": "Bunions",
+            "sourceType": "government-agency",
+            "url": "https://medlineplus.gov/ency/article/001231.htm"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Hallux valgus is an alignment change in which the big toe drifts toward the second toe. The first metatarsal shifts toward the inner edge of the foot and the first metatarsophalangeal (MTP) joint protrudes at the base of the big toe, forming the bunion. The MTP joint is where the first metatarsal meets the first bone of the big toe.",
+            "sourceIds": [
+              "aaos",
+              "nlm"
+            ]
+          },
+          {
+            "claim": "Bunions usually develop slowly. Inherited foot shape can increase susceptibility. Narrow, pointed shoes may contribute and may irritate the bump.",
+            "sourceIds": [
+              "aaos",
+              "nlm"
+            ]
+          },
+          {
+            "claim": "The bump may be tender or painful, particularly when shoes press on it. Big toe stiffness may make walking harder.",
+            "sourceIds": [
+              "aaos",
+              "nlm"
+            ]
+          },
+          {
+            "claim": "A foot exam checks symptoms and the shape of the foot. A standing X-ray can show the changed bone alignment.",
+            "sourceIds": [
+              "aaos"
+            ]
+          },
+          {
+            "claim": "Shoes with a roomy toe box can reduce pressure; protective pads can cushion the bump. These measures may ease symptoms but do not reverse the alignment change. A painless bunion may not need treatment.",
+            "sourceIds": [
+              "aaos"
+            ]
+          },
+          {
+            "claim": "If pain and difficulty walking persist despite nonsurgical care, surgery may be considered to realign the joint and relieve pain. It does not relieve pain in everyone.",
+            "sourceIds": [
+              "aaos",
+              "nlm"
+            ]
+          },
+          {
+            "claim": "Persistent pain despite self-care or pain that limits usual activities warrants medical assessment. Possible signs of infection such as redness or swelling warrant prompt medical contact, especially in someone with diabetes.",
+            "sourceIds": [
+              "nlm"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]
