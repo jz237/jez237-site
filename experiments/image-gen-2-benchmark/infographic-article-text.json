@@ -23928,5 +23928,60 @@
     ]
    }
   ]
+ },
+ "2026-12-24-factual-infographic-factual-infographic-otosclerosis-when-t": {
+  "dek": "Otosclerosis can fix the stapes in place. When this small middle-ear bone cannot vibrate normally, it passes less sound to the inner ear.",
+  "glance": [
+   [
+    "Affected bone",
+    "Stapes"
+   ],
+   [
+    "Typical onset",
+    "Gradual hearing loss in one or both ears"
+   ],
+   [
+    "Management options",
+    "Hearing aids or stapes surgery"
+   ],
+   [
+    "Urgent warning",
+    "Sudden hearing loss requires immediate assessment"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Where the vibration slows",
+    "body": [
+     "Sound travels down the ear canal and vibrates the eardrum. The malleus, incus, and stapes relay the vibration toward the fluid-filled cochlea. In otosclerosis, abnormal bone remodeling can fix the stapes in place. Less sound reaches the inner ear, causing conductive hearing loss. Why otosclerosis starts is unclear, but it can run in families."
+    ],
+    "sources": [
+     "nidcd",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "What people may notice",
+    "body": [
+     "Hearing loss is usually gradual and can affect one or both ears. Low-pitched sounds may become harder to hear. Some people also notice tinnitus, such as ringing or buzzing. Sudden hearing loss is a medical emergency that requires immediate assessment rather than being assumed to be otosclerosis."
+    ],
+    "sources": [
+     "nidcd",
+     "nhs",
+     "sudden"
+    ]
+   },
+   {
+    "heading": "Hearing tests and treatment options",
+    "body": [
+     "A hearing specialist checks for other causes. An audiogram measures hearing sensitivity, while tympanometry assesses how the middle ear conducts sound. A CT scan is sometimes used.",
+     "Hearing aids amplify sound and can help with hearing, but they do not stop the condition from progressing. Stapes surgery can use a small prosthesis to bypass the fixed bone and improve sound transmission. Some hearing loss can persist, and surgery rarely worsens it."
+    ],
+    "sources": [
+     "nidcd",
+     "nhs"
+    ]
+   }
+  ]
  }
 }

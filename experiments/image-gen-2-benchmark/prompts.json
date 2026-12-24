@@ -46456,5 +46456,115 @@
       "imageSha256": "a5f894517f140133091b691c541fbbe754cc1374be7c27b5cac296b6a748cdc0",
       "imageDHash": "f3c6d3d7d9c6cec7"
     }
+  },
+  {
+    "id": "2026-12-24-factual-infographic-factual-infographic-otosclerosis-when-t",
+    "title": "Factual infographic: Otosclerosis — When the Stapes Stops Moving",
+    "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-24T02:20; concept=otosclerosis-stapes-fixation-middle-ear-sound-transmission; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished medical museum infographic directly on the canvas, not a photographed print, device screen or mockup. Headline exactly “OTOSCLEROSIS” with subtitle “When the stapes stops moving.” Rich asymmetrical anatomical atlas in fine pen and luminous layered gouache, with warm ivory temporal bone, muted copper flesh, deep ink-blue negative space and pinpoint turquoise vibration marks. Main illustration occupies the center and sweeps diagonally from a gently lit ear canal at upper left to a pearly, fluid-filled cochlea at lower right. Expose only the anatomy needed for the sound path. Give the eardrum a delicate translucent sheen; use tactile surface texture and light on the three articulating ivory bones, with the little stirrup-shaped stapes distinct at the inner-ear end. Label precisely “Ear canal,” “Eardrum,” “Malleus,” “Incus,” “Stapes,” and “Cochlea,” in that anatomical order; no duplicate bones. Make the precise point of fixation the visual focus. No gore, branding, citations, logos, or decorative fake anatomy.\n\nFollow a genuine sound path, not air arrows through the bones. A turquoise wave reaches the eardrum and transitions into small motion ticks over the ossicle chain; in the affected ear the marks weaken across the stapes-to-inner-ear boundary, not a total cutoff. Nest a clearly labeled “Normal motion” magnification above the hero stapes so the reader can contrast the same bone at the same angle with the affected “Fixed stapes” region in the main study. Use restrained roughened bone immediately around the fixed stapes base only; no blockage in the ear canal and no pathology inside the cochlea. Write the following copy along the relevant studies, with dark-on-light or ivory-on-ink high contrast and an unboxed path of curved leaders. Use sentences once, exactly, and do not add copy or clinical numbers.\n\nAt the sweeping sound path: “The eardrum vibrates. Three small bones carry that motion toward the fluid-filled cochlea.”\nAt the stapes comparison: “Abnormal bone remodeling can fix the stapes. Less sound reaches the inner ear: conductive hearing loss.”\nBelow that comparison: “Why it starts is unclear. It can run in families.”\nIn the open margin beside the sound path: “Hearing usually fades gradually in one or both ears. Low pitches may be harder to hear. Ringing or buzzing can occur.”\nOn the opposite curve, a spare open note headed “How it is evaluated”: “A specialist checks for other causes. An audiogram measures hearing sensitivity; tympanometry checks middle-ear sound conduction. CT is sometimes used.”\nAlong the bottom, a branching type pathway, not two bordered boxes, headed “Two ways to help”: “Hearing aids amplify sound but do not stop progression.” and “Stapes surgery can use a small prosthesis to improve sound transmission. Hearing loss can persist and rarely worsens.”\nEnd with a single high-contrast, readable footer: “Sudden hearing loss needs immediate medical assessment.” Below, smaller: “General education, not a diagnosis.”\n\nUse the full canvas, keep the clinical text readable at zoom, integrate each description with the artwork, and leave enough quiet negative space around precise labels and short paragraphs. Keep the fixed-stapes comparison the clear central takeaway, never a rigid grid or a wall of medical prose.",
+    "image": "images/2026-12-24-factual-infographic-factual-infographic-otosclerosis-when-t.jpg",
+    "thumb": "thumbs/2026-12-24-factual-infographic-factual-infographic-otosclerosis-when-t.webp",
+    "color": "#44494a",
+    "date": "2026-12-24",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "otosclerosis-stapes-fixation-middle-ear-sound-transmission",
+      "imageSha256": "295ae2e6b4b69d29d5d7fda4ccde7b188b781005f178713a06c58b10119fbda7",
+      "imageDHash": "8ce7336343692707"
+    },
+    "factualInfographic": {
+      "topic": "How otosclerosis fixes the stapes, reduces sound transmission to the inner ear, and is evaluated and managed",
+      "description": "An anatomical cutaway traces sound through the middle ear, compares moving and fixed stapes, and explains symptoms, hearing tests, treatment and the urgent distinction from sudden hearing loss.",
+      "sourceNote": "NIH NIDCD: https://www.nidcd.nih.gov/health/otosclerosis and NHS: https://www.nhs.uk/conditions/otosclerosis/ cover the mechanics, symptoms, testing and management. NIH NIDCD: https://www.nidcd.nih.gov/health/sudden-deafness supports the urgent distinction.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-24T07:21:30.545587+00:00",
+        "sources": [
+          {
+            "id": "nidcd",
+            "publisher": "NIH National Institute on Deafness and Other Communication Disorders",
+            "title": "Otosclerosis",
+            "sourceType": "government-agency",
+            "url": "https://www.nidcd.nih.gov/health/otosclerosis"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Otosclerosis",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/otosclerosis/"
+          },
+          {
+            "id": "sudden",
+            "publisher": "NIH National Institute on Deafness and Other Communication Disorders",
+            "title": "Sudden Deafness",
+            "sourceType": "government-agency",
+            "url": "https://www.nidcd.nih.gov/health/sudden-deafness"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Sound travels down the ear canal and vibrates the eardrum. The malleus, incus, and stapes relay the vibrations toward the fluid-filled cochlea in the inner ear.",
+            "sourceIds": [
+              "nidcd"
+            ]
+          },
+          {
+            "claim": "Abnormal bone remodeling in the middle ear can fix the stapes in place. When the stapes cannot vibrate normally, less sound reaches the inner ear. This is a mechanical, conductive form of hearing loss.",
+            "sourceIds": [
+              "nidcd",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Why otosclerosis starts is unclear, but it can run in families.",
+            "sourceIds": [
+              "nidcd",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Hearing loss is usually gradual and may affect one or both ears. Low-pitched sounds can be harder to hear. Tinnitus (such as ringing or buzzing) may occur.",
+            "sourceIds": [
+              "nidcd",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "A hearing specialist checks for other causes. An audiogram measures hearing sensitivity, and tympanometry assesses middle-ear sound conduction. CT is sometimes used.",
+            "sourceIds": [
+              "nidcd",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Hearing aids amplify sound. They can help with hearing but do not stop the condition from progressing.",
+            "sourceIds": [
+              "nidcd",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Stapes surgery may use a small prosthesis to bypass the fixed bone and improve sound transmission. Hearing loss can persist, and surgery can rarely worsen it.",
+            "sourceIds": [
+              "nidcd",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Sudden hearing loss is a medical emergency requiring immediate assessment; it should not be assumed to be the gradual hearing loss associated with otosclerosis.",
+            "sourceIds": [
+              "sudden",
+              "nidcd",
+              "nhs"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]
