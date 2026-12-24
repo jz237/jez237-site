@@ -3,6 +3,7 @@
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const ease = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
   const cuts = {
+    boat: [1, 2.85, 19.66, 'depths'],
     swarm: [0, 3, 13, 'agent'],
     loop: [3, 6, 16, 'workshop'],
     lamp: [2, 12, 22, 'valley'],
@@ -106,6 +107,7 @@
     return {
       update() {},
       render(out, s) {
+        if (s.beat === 4 && s.since(4) >= 11) return (ctx.beamRun ??= L.foundry(ctx))(out, s.since(4) - 11);
         if (s.beat === 5 && s.since(5) > 10.35)
           return L.dockMemory(ctx, out, s, Math.min(3.649, s.since(5) - 10.35));
         if (s.beat === 1 && s.since(1) >= 7.2) {
@@ -141,7 +143,7 @@
     }
     const [, begin, end, key] = item,
       t = s.since(s.beat) - begin;
-    const stay = id === 'futures' && L.keepShore;
+    const stay = id === 'futures';
     const mix = ease((stay ? t : Math.min(t, end - begin - t)) / 0.85);
     if (mix <= 0) {
       row.inst.render(out, s);
@@ -312,7 +314,7 @@
       cyl(p, 0x583427, x, 1.074, z, 0.073, 0.003);
       ring(p, c, x + 0.088, 0.985, z, 0.05, 0.014);
     };
-    mug(room, -1.12, 0.17, teal);
+
     mug(room, 1.18, -0.09, cream);
     for (let j = 0; j < 2; j++) {
       const a = j ? -0.59 : 0.68;
@@ -330,6 +332,8 @@
     const adult = human(home, -0.6, 0, -0.94, 1.12, rust, 0xb86c47, true);
     const kid = human(home, 0.66, 0, -0.85, 0.85, 0xe9b32b, 0xc8835d);
     adult.body.rotation.y = 0.3;
+    const breakfastCopy = group(home);
+    const liftCup = L.breakfast(k, breakfastCopy, adult, teal, rust);
     kid.body.rotation.y = -0.42;
     const pad = group(books, 0.4, 0.875, 0.03);
     pad.rotation.x = -0.52;
@@ -434,6 +438,7 @@
     block(blue, 0x2b6085, 0, 0.01, 0, 2, 0.02, 1.15);
     for (let j = -4; j <= 4; j++) block(blue, 0x95bcbf, 0, 0.024, j * 0.12, 1.92, 0.004, 0.004);
     const model = bridge(blue, 0, 0.03, 0, 0.52);
+    const moveBay = L.modifyModel(k, desk, adult);
     const pen = group(desk);
     cyl(pen, slate, 0, 0, 0, 0.018, 0.38).rotation.z = 1.21;
     cyl(pen, gold, 0.198, -0.076, 0, 0.018, 0.053, 0.08).rotation.z = -1.93;
@@ -481,6 +486,9 @@
         clinic.visible = b === 2;
         evening.visible = b === 5;
         breakfast.visible = b === 0;
+        breakfastCopy.visible = b === 0;
+        const cupShot = liftCup(b, t);
+        const designZoom = moveBay(b, t);
         books.visible = b === 1;
         plumbing.visible = b === 3;
         desk.visible = b === 4;
@@ -528,6 +536,26 @@
           tz,
           fov,
         );
+        if (designZoom > 0) {
+          const q = ease((t - 5.35) / 3.5),
+            close = [1.126 - 0.67 * q, 1.638, 1.269, 0.476 - 0.38 * q, 1.165, 0.217, 39];
+          const far = [x + 0.34 * (p - 0.5), y + 0.04 * sin(t * 0.59), z - 0.32 * p, tx, ty, tz, fov];
+          camera(...far.map((a, i) => a + (close[i] - a) * designZoom));
+        }
+        if (cupShot > 0) {
+          const x0 = -0.9 + 0.07 * ease((t - 5) / 6);
+          const close = [x0, 1.795, 0.765, -0.88, 0.88, 0.292, 36];
+          const wide = [
+            x + 0.34 * (p - 0.5) - 0.16 * enter,
+            y + 0.04 * sin(t * 0.59) + 0.31 * enter,
+            z - 0.32 * p + 0.86 * enter,
+            tx,
+            ty,
+            tz,
+            fov,
+          ];
+          camera(...wide.map((a, i) => a + (close[i] - a) * cupShot));
+        }
         draw(out, t, { fade: 1 - ease(t / 0.58), bloom: 0.24 });
       },
     };
@@ -542,10 +570,16 @@
     if (!cache.has(name))
       cache.set(
         name,
-        { agent, workshop: factory, factory, orbit, scale: orbit, bay: L.estuary, valley: L.estuary }[name](
-          ctx,
-          name,
-        ),
+        {
+          depths: L.seabed,
+          agent,
+          workshop: factory,
+          factory,
+          orbit,
+          scale: orbit,
+          bay: L.estuary,
+          valley: L.estuary,
+        }[name](ctx, name),
       );
     return cache.get(name);
   };
@@ -637,7 +671,7 @@
             g.translate(x, y);
             g.rotate((1 - drag) * 0.74);
             g.lineWidth = 12;
-            g.strokeStyle = '#138a67';
+            g.strokeStyle = '#d73317';
             g.beginPath();
             g.moveTo(0, -38);
             g.lineTo(0, 38);
@@ -1520,6 +1554,13 @@
     );
     return {
       draw(out, s, t) {
+        if (t >= 50) {
+          (ctx.worksRoad ??= L.twilight(ctx, true))(a, t - 50);
+          (ctx.sunsetRoad ??= L.twilight(ctx, false))(b, t - 50);
+          join.u.split.value = L.split;
+          join.render(out);
+          return;
+        }
         t = t < 10.1 ? t : t < 15.1 ? 10.1 : t - 5;
         if (t < 10.35) return good(out, s, 0, false, t);
         const shore = Math.max(0, t - 11);

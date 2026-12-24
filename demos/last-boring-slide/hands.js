@@ -576,13 +576,7 @@
       const cuff = rod(arm, older ? 0x135664 : 0xffce57, [0, 0, 0], [0, 1, 0], 0.053, 1.06, 24);
       const wrist = rod(arm, skin, [0, 0, 0], [0, 1, 0], 0.037, 1.12, 18);
       const elbow = oval(arm, ochre, 0, 0, 0, 0.058, 0.06, 0.058, 18);
-      const watch = group(arm);
-      if (older) {
-        cyl(watch, 0xe2b879, 0, 0.054, 0, 0.032, 0.015, 1, 22);
-        cyl(watch, 0x102232, 0, 0.064, 0, 0.027, 0.007, 1, 22);
-        rod(watch, 0xf4d78e, [0, 0.068, 0], [-0.012, 0.068, 0.013], 0.00175);
-        rod(watch, 0xf4d78e, [0, 0.068, 0], [0.012, 0.068, 0.001], 0.0014);
-      }
+      const watch = older ? L.wristwatch(k, arm) : group(arm);
       const up = V(0, 1, 0);
       function span(tube, a, b) {
         const axis = b.clone().sub(a);

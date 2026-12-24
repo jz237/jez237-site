@@ -34,8 +34,10 @@
       stalled = 0;
       return false;
     }
-    stalled = ms > 228 && ms < 2500 ? stalled + 1 : Math.max(0, stalled - 3);
-    if (stalled >= 19) {
+    // Allow a slow shader compile. Sustained sub-6-fps rendering, including
+    // drivers that return only every few seconds, should switch automatically.
+    stalled = ms > 169 ? stalled + Math.min(ms, 515) : Math.max(0, stalled - 173);
+    if (stalled >= 2850) {
       L.recover?.();
       return true;
     }
@@ -70,7 +72,9 @@
       video: null,
       failed: false,
       waiting: false,
-      anchor: 0,
+      presented: -1,
+      videoAt: 0,
+      sampledAt: 0,
       lastDraw: 0,
       first: performance.now(),
     };
@@ -129,6 +133,25 @@
   function pixels(o, time, duration, running, rate) {
     const v = o.video,
       t = Math.min(duration - 1 / 24, Math.max(0, time));
+    // Some decoders advance currentTime while repeatedly returning the very
+    // same picture. Measure presented frames independently of the media clock.
+    if (v && !o.failed && typeof v.getVideoPlaybackQuality === 'function') {
+      const stamp = performance.now();
+      if (!running || document.hidden || v.ended || t >= duration - 0.55) {
+        o.videoAt = 0;
+        o.sampledAt = 0;
+      } else if (stamp - o.sampledAt >= 265) {
+        o.sampledAt = stamp;
+        try {
+          const quality = v.getVideoPlaybackQuality();
+          const seen = quality.totalVideoFrames - quality.droppedVideoFrames;
+          if (!o.videoAt || seen !== o.presented) {
+            o.presented = seen;
+            o.videoAt = stamp;
+          } else if (stamp - o.videoAt > 1740 && v.readyState >= 2 && !v.seeking) o.fail();
+        } catch {}
+      }
+    }
     if (v && !o.failed) {
       if (v.readyState >= 1) {
         const delta = Math.abs(v.currentTime - t);
@@ -407,12 +430,17 @@
         i = row.s.beat,
         t = row.s.since(i);
       const c = L.coda;
-      if (c?.choice && (c.still || c.elapsed >= 12.64)) {
+      const theater = c?.choice === 'theater';
+      if (c?.choice && !theater && (c.still || c.elapsed > 19)) {
+        const final = medium('theater');
+        if (final.failed) frameAt(final, c.still ? 14.35 : 0, 16);
+      }
+      if (c?.choice && !theater && (c.still || c.elapsed >= 12.64)) {
         freeze();
         return;
       }
       const id = c ? c.choice || 'skies' : row.def.id;
-      const seconds = c ? (c.choice ? 13 : 12) : duration[d.cur];
+      const seconds = theater ? 16 : c ? (c.choice ? 13 : 12) : duration[d.cur];
       const time = c
         ? c.choice
           ? c.elapsed
@@ -483,7 +511,8 @@
             g.fill();
           }
         }
-        if (id === 'selectall' && i === 3 && t > 27.54 && L.tracking) look(g, t);
+        if (theater) L.deskDrawing(g, frame[0]?.currentTime ?? Math.floor(time * 4) / 4);
+        if (id === 'selectall' && i === 3 && t > 33.54 && L.tracking) look(g, t - 6);
       }
       if (id === 'tuesday' && i === 1 && t >= 11.04) drawPage(g, t);
       experiment(g, id, i, t);
@@ -499,6 +528,7 @@
         g.font = '23.5px Arial';
         g.fillStyle = '#7f7f7f';
         g.fillText('An Overview', 512, 323);
+        L.coffee(g, 0.275);
         g.textAlign = 'start';
         g.font = '12px Arial';
         g.fillText('1', 986, 549);

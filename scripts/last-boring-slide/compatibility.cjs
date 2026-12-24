@@ -79,7 +79,28 @@ async function test(mode) {
     await p.mouse.up();
     const ink = await p.evaluate(() => LBS.river.at(0.5));
     assert(await p.evaluate(() => LBS.river.changed && !__deck.auto));
-    await visit('selectall', 3, 31);
+    await visit('boat', 1, 13);
+    if (mode === 'film') {
+      // Emulate a driver reporting a moving clock with no new pictures.
+      await p.evaluate(() => {
+        const v = [...document.querySelectorAll('video')].find((v) => v.currentTime > 21);
+        if (!v) throw Error('Missing boat decoder');
+        v.getVideoPlaybackQuality = () => ({ totalVideoFrames: 38, droppedVideoFrames: 0 });
+      });
+      await p.keyboard.press('Space');
+      await p.waitForFunction(() => __deck.media?.path === 'frames' && __deck.media.ready, null, {
+        timeout: 6200,
+      });
+      const first = await p.evaluate(() => document.querySelector('#stage').toDataURL());
+      await p.waitForTimeout(760);
+      await p.keyboard.press('Space');
+      assert.notEqual(await p.evaluate(() => document.querySelector('#stage').toDataURL()), first);
+      console.log('PASS decoder stall recovered through timed pictures');
+    }
+    await visit('tuesday', 4, 17.1);
+    await visit('selectall', 2, 19.46);
+    await visit('selectall', 3, 22.35);
+    await visit('selectall', 3, 37);
     await p.mouse.move(22, 302);
     await p.waitForTimeout(155);
     assert(await p.evaluate(() => LBS.gaze()[0] < -0.5));
@@ -93,6 +114,8 @@ async function test(mode) {
     await p.mouse.move(stage.width * 0.73, stage.height / 2);
     await p.mouse.up();
     assert(Math.abs((await p.evaluate(() => LBS.split)) - 0.73) < 0.01);
+    await visit('futures', 2, 55);
+    await visit('futures', 2, 69);
     console.log(mode, 'drawing, gaze, remembered river and draggable shoreline');
     await visit('questions', 2, 10);
     await p.click('[data-act=skip]');
@@ -105,6 +128,22 @@ async function test(mode) {
     await p.waitForSelector('#route:not([hidden])');
     assert.equal(await p.evaluate(() => LBS.river.at(0.5)), ink);
     assert.equal(await p.evaluate(() => LBS.engine.ctx.state), 'suspended');
+    await p.evaluate(() => {
+      LBS.coda.elapsed = 23.45;
+      LBS.redraw();
+    });
+    await p.waitForFunction(
+      (mode) =>
+        __deck.media?.id === 'theater' &&
+        __deck.media.path === mode &&
+        __deck.media.ready &&
+        __deck.media.time > 13.6,
+      mode,
+      { timeout: 42000 },
+    );
+    assert.equal(await p.evaluate(() => LBS.river.at(0.5)), ink);
+    assert.equal(await p.evaluate(() => LBS.engine.ctx.state), 'suspended');
+    await p.waitForSelector('#again');
     assert.deepEqual(issues, []);
     console.log(mode, 'silent animated ending and offline asset checks passed');
   } finally {

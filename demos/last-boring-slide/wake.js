@@ -5,6 +5,7 @@
   const ramp = (a, b, t) => ease((t - a) / (b - a)),
     mix = (a, b, t) => a + (b - a) * t;
   L.endShot = (ctx, out, e) => {
+    if (e.choice === 'theater') return (ctx.booth ??= L.auditorium(ctx))(out, e.elapsed);
     const t = e.still ? 9 : e.elapsed;
     if (e.choice && (e.still || t >= 12.65)) return;
     if (!e.choice || t < 2.64) return L.spaceFrame(ctx, out, 90 + e.time, e);

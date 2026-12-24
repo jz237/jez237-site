@@ -136,7 +136,7 @@
             'selectall-0': 6.4,
             'selectall-1': 10.5,
             'selectall-2': 13.5,
-            'selectall-3': 31.72,
+            'selectall-3': 37.72,
             'tuesday-1': 19.2,
             'futures-2': 43,
             'questions-2': 9,
@@ -231,7 +231,7 @@
     if (ended && afterTime !== null && !document.hidden) {
       afterTime += clamp(ms / 1000, 0, 0.2);
       advanceTitle(afterTime);
-      return -1;
+      return L.coda?.choice === 'theater' ? 0 : -1;
     }
     if (ended && L.coda && !document.hidden) {
       const e = L.coda;
@@ -888,7 +888,23 @@
         : Math.min(clamp(t / 1.36), clamp((duration - t) / 1.83));
       return;
     }
-    const delta = t - duration - 4.2;
+    const show = t - duration,
+      seconds = reduced ? 5 : 16;
+    if (show < seconds) {
+      if (el.className !== 'universe chosen theater') {
+        el.className = 'universe chosen theater';
+        L.coda = { choice: 'theater', elapsed: 0, time: 0, still: reduced };
+        $('#choiceDescription').textContent = '';
+      }
+      L.coda.elapsed = reduced ? 14.35 : show;
+      L.coda.time = L.coda.elapsed;
+      if (L.coda.elapsed >= 13.46 && !$('#choiceDescription').textContent)
+        $('#choiceDescription').textContent =
+          'A hand reaches for the mouse beside the childhood drawing. The gold watch and yellow sleeve belong to Mara’s grown son. He has been giving the presentation.';
+      return;
+    }
+    L.coda = null;
+    const delta = show - seconds - 0.86;
     if (delta < 0) {
       if (el.className !== 'dark') el.className = 'dark';
       return;
@@ -1052,7 +1068,11 @@
     const starts = {
       'tuesday-0': [8.48],
       'tuesday-1': [7.2, 11.2, 20.55],
-      'futures-2': [9.48, 16.44, 25.3, 38.5],
+      'tuesday-4': [5.16, 11, 16.09],
+      'selectall-2': [10.5, 17.45, 25.12],
+      'selectall-3': [7.2, 14.4, 20],
+      'boat-1': [5.76, 14.94],
+      'futures-2': [9.48, 16.44, 25.3, 38.5, 50, 59.75, 65.21],
     }[c.id + '-' + c.i];
     const part = starts ? starts.filter((at) => at <= t).length : Math.floor((t / c.length) * cards.length);
     const cap = cards[clamp(part, 0, cards.length - 1)];
@@ -1061,8 +1081,8 @@
     $('#drawHint').hidden = !pencil || !!L.river.drawing || L.river.changed;
     L.memoryShot($('#memory'), !reduced && c.id === 'futures' && c.i === 2 ? t : -1);
     const eclipse = c.id === 'selectall' && c.i === 2 && t > 6.29 && t < 8.46 && !reduced;
-    const watching = c.id === 'selectall' && c.i === 3 && t >= 30.24 && t < 33.61 && started;
-    L.tracking = !reduced && started && c.id === 'selectall' && c.i === 3 && t >= 26.45 && t < 33.61;
+    const watching = c.id === 'selectall' && c.i === 3 && t >= 36.24 && t < 39.61 && started;
+    L.tracking = !reduced && started && c.id === 'selectall' && c.i === 3 && t >= 32.45 && t < 39.61;
     if (!L.tracking) L.gaze();
     root.classList.toggle('selected', watching);
     const gesture =
@@ -1076,7 +1096,10 @@
     root.classList.toggle('reading', !!line);
     $('#sub').setAttribute('aria-pressed', String(cc));
     const kind = c.id === 'calendar' && L.timeline ? 'Illustration' : c.kind;
-    set($('#kind'), eclipse || gesture || (c.id === 'selectall' && c.i === 3 && t > 25.45) ? '' : kind);
+    set(
+      $('#kind'),
+      eclipse || gesture || (c.id === 'selectall' && (!cap || (c.i === 3 && t > 19.75))) ? '' : kind,
+    );
     const title =
       c.id === 'tuesday'
         ? [
@@ -1084,7 +1107,7 @@
             t > 7.2 ? '07:43   The river bend' : '07:40   Fractions',
             '10:25   A second look',
             '13:05   The leak',
-            '16:30   The bridge',
+            t > 11 ? 'The eighth span' : '16:30   The bridge',
             '19:10   The empty shift',
           ][c.i]
         : c.id === 'futures' && c.i === 2 && state.since(2) < 15.36

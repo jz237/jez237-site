@@ -48,8 +48,13 @@ const motion = async () => {
         : [c],
     );
     const last = chapters.at(-1).j;
-    for (const ending of ['skies', 'apply', 'cancel'])
-      variants.push({ id: ending, ending, j: last, seconds: ending === 'skies' ? 12 : 13 });
+    for (const ending of ['skies', 'apply', 'cancel', 'theater'])
+      variants.push({
+        id: ending,
+        ending,
+        j: last,
+        seconds: ending === 'theater' ? 16 : ending === 'skies' ? 12 : 13,
+      });
     for (const { id, j, seconds, side, ending } of variants) {
       if (choose.length && !choose.includes(id)) continue;
       const start = Date.now(),

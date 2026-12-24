@@ -621,7 +621,18 @@
   L.perform = (c, time, still) => {
     const id = c.id,
       i = c.i;
-    const t = still && id === 'selectall' ? [6.4, 12.4, 15.1, 31.72][i] : time;
+    const t =
+      id !== 'selectall'
+        ? time
+        : still
+          ? [6.4, 12.4, 9, 31.72][i]
+          : i === 2
+            ? time > 24
+              ? time - 14
+              : Math.min(10, time)
+            : i === 3
+              ? Math.max(0, time - 6)
+              : time;
     const learn = id === 'dominoes' && i === 0 && t > 1.9 && t <= c.length;
     const first = (id === 'boat' && i === 1) || (id === 'aim' && i === 0);
     const select =

@@ -33,9 +33,9 @@
     boat: [
       [10, 'Illustration', 'A calm morning makes it easy to imagine a calm afternoon.'],
       [
-        12,
+        20,
         'Illustration',
-        'The water rises. Our first guess about the future holds us in place./The chain pulls tighter.',
+        'Our first guess about the future holds us in place./Look at what we once thought would happen by now./How many of those predictions would we still defend?',
       ],
       [12, 'Illustration', 'What would make you change your mind?'],
     ],
@@ -105,9 +105,9 @@
         'Back home, a small robot tracks down a leak. Mara still knows exactly where the spare washer is.',
       ],
       [
-        11,
+        31,
         'Scenario',
-        'She draws a footbridge for the old ferry landing. By supper she has a model that a whole design office once took weeks to build.',
+        'Mara designs a footbridge for the old ferry landing./She adds a place to stop halfway across./Remember the brace in span eight?/Follow that piece of steel all the way to the river.',
       ],
       [
         14,
@@ -167,12 +167,12 @@
         'Above the weather, each panel joins a fleet./Building on this scale would take materials, energy and time./Watch our planet slip out of view.',
       ],
       [
-        18,
+        32,
         'Speculation',
-        'Imagine millions of collectors circling the Sun./Each one catches a little of its light./The same pointer that edited a slide can now select the whole solar system.',
+        'Imagine millions of collectors circling the Sun./Inside, whole rows turn to catch the light.//The same pointer that edited a slide can now select the whole solar system.',
       ],
       [
-        34,
+        40,
         'Speculation',
         'Our Sun becomes a single point in the Milky Way./Imagine civilizations lighting up the filaments between galaxies./What if all these lights carried signals for a single artificial mind?/',
       ],
@@ -207,9 +207,9 @@
         'The AI Futures Project has called for labs to slow development. Others disagree about the timing.',
       ],
       [
-        50,
+        72,
         'Scenario',
-        'Twenty years have passed. Mara’s bridge still stands./He got the colours right./Drag the line across the landing to compare the two futures./Look for the boat. What did each version of the city make room for?/Her son is an adult now. Drag the divider across their faces. Which instructions would you give the builders?',
+        'Twenty years have passed. Mara’s bridge still stands./He got the colours right./Drag the line across the landing to compare the two futures./Look for the boat. What did each version of the city make room for?/Her son is an adult now. Drag the divider across their faces. Which instructions would you give the builders?/Watch the rider cross the line./Remember the extra piece Mara added to the bridge?/On one side they saved the steel. On the other, she saved him a seat.',
       ],
     ],
     pile: [
@@ -225,7 +225,7 @@
   // Slides with deliberate silence still have a description in the text version.
   const descriptions = {
     office: [
-      'A plain white slide reads “The Future of AI” and “An Overview”.',
+      'A faint coffee ring stains a white title slide that reads “The Future of AI” and “An Overview”.',
       'Five familiar agenda items appear beside a confident straight line that runs to 2070.',
       'A pointer takes over. It deletes the agenda, types “This slide is bad.” and then “I can fix it.” The chart buckles. Pieces of the slide tumble past. One printed sheet slips through the opening.',
     ],
@@ -241,19 +241,23 @@
       'The graph climbs through clouds. A plane passes the tower. METR’s last estimate is 40 hours with a 95% interval of 13 to 2,645 hours.',
     'tower-3': 'Continuing that trend gives roughly 200 hours in July 2027.',
     'boat-0':
-      'The sheet from the opening slide folds into a boat. “The Future of AI” is still legible across the hull.',
-    'boat-1': 'The camera slips below the surface. A chain connects the wet paper boat to an anchor.',
-    'boat-2': 'The chain falls away and the boat sails into sunlight.',
+      'The title slide folds into a boat. Its hull still carries the coffee ring and “The Future of AI”.',
+    'boat-1':
+      'The camera follows the anchor chain down past thousands of sunken paper boats. Their imaginary headlines promise flying cars by 1980 and moon hotels by 2000.',
+    'boat-2':
+      'Only the boat with the coffee stain breaks free. The chain falls away as it sails into sunlight.',
     'loop-3': 'Mechanical arms assemble a succession of machines on a moving production line.',
     'swarm-3':
       'Thirty thousand computer clicks gradually turn into a rainstorm. The camera passes through a rain-streaked kitchen window.',
     'tuesday-0':
-      'A single drop hangs in the air. In its reflection cranes raise a skyline, water overwhelms the streets, and machines rebuild the city. The drop hits the kitchen window.',
+      'A single drop hangs in the air. In its reflection cranes raise a skyline, water overwhelms the streets, and machines rebuild the city. The drop hits the kitchen window. Mara lifts her mug and reveals the coffee ring on a printout of the opening slide.',
     'tuesday-1':
       'The boy draws two figures in red and yellow beside the bridge, then a crooked river. Drag to shape the river or let him draw it. When he puts the bend back, the pointer hesitates, then restores his original drawing.',
+    'tuesday-4':
+      'Mara adds a little platform to the bridge model. The red brace on the agent’s screen becomes steel. Robots weld it, a truck carries it to the river and a crane fits it into the eighth span.',
     'tuesday-5': 'On the landing, Mara’s son reaches toward the paper boat.',
     'swarm-0':
-      'Three screens follow a bridge from design to a load test. A pointer drags a brace into the eighth span.',
+      'Three screens follow a bridge from design to a load test. A pointer drags a red brace into the eighth span.',
     'swarm-2':
       'The examples are Navier–Stokes and the Riemann hypothesis. A formal check and a prize decision are separate steps.',
     'dominoes-0':
@@ -266,16 +270,16 @@
     'selectall-1':
       'The camera follows the carrier through a bank of clouds. The horizon curves and Earth falls away.',
     'selectall-2':
-      'Collectors eclipse the Sun. Back at the bridge the streetlights turn on one by one. The last fleck of sunlight fades on the paper boat. For a moment the screen goes dark. A golden wave lights the panels as an organ swells. Selection handles appear around the planets.',
+      'Collectors eclipse the Sun. Back at the bridge the streetlights turn on one by one. The last fleck of sunlight fades on the paper boat. For a moment the screen goes dark. The camera flies between towering rows of rotating panels. A golden wave lights one row after another as the pipe organ swells. Selection handles appear around the planets.',
     'selectall-3':
-      'The galaxy recedes. A web of light takes the shape of an enormous head. It turns to face us. Its eyes follow the pointer, then look straight ahead when it stops. Blue selection handles surround the entire player, including the controls.',
+      'The galaxy recedes into a web of light. The golden solar array appears again, this time reflected in the eye of an artificial mind. It blinks and turns to face us. Its eyes follow the pointer, then look straight ahead when it stops. Blue selection handles surround the entire player, including the controls.',
     'aim-1': 'The default error of one degree places the endpoint about 17.5 centimetres from the target.',
     'aim-2':
       'With a one-degree error, the gap is about 6,710 kilometres at the Moon and 4,680 astronomical units at the nearest star.',
     'futures-2':
-      'The boy begins to reach in 2030. His adult hand finishes the movement in 2050. The camera draws back to reveal Mara beside him, twenty years older. The figures in his childhood drawing dissolve into the two people on the landing. As the divider moves, steel hammers and machinery give way to birds, flowing water, wind and a bicycle bell. The same bridge spans both shores. On the industrial side the paper boat is stranded and the family wears protective masks. On the other side the boat floats past the landing, where Mara and her grown son are watching.',
+      'The boy begins to reach in 2030. His adult hand finishes the movement in 2050. The camera draws back to reveal Mara beside him, twenty years older. The figures in his childhood drawing dissolve into the two people on the landing. As the divider moves, steel hammers and machinery give way to birds, flowing water, wind and a bicycle bell. The same bridge spans both shores. On the industrial side the paper boat is stranded and the family wears protective masks. On the other side the boat floats past the landing, where Mara and her grown son are watching. A cyclist crosses the divider and becomes a delivery driver in protective clothing. The little bay Mara added to the bridge holds a bench. She and her son sit together in the sunset. A barrier fills that space in the industrial city.',
     'questions-2':
-      'A cursor draws a selection around the universe. A dialog asks “Apply changes to reality?” The pointer hesitates over Apply and moves away. Apply arranges the stars into a lattice. On the river, 4,096 identical paper boats sail in formation. The river becomes a ruler-straight canal and the bridge stands over dry ground. Cancel lets the stars scatter. A single handmade boat follows the curve of the drawing and passes under the bridge. The choice stays inside this presentation.',
+      'A cursor draws a selection around the universe. A dialog asks “Apply changes to reality?” The pointer hesitates over Apply and moves away. Apply arranges the stars into a lattice. On the river, 4,096 identical paper boats sail in formation. The river becomes a ruler-straight canal and the bridge stands over dry ground. Cancel lets the stars scatter. A single handmade boat follows the curve of the drawing and passes under the bridge. The choice stays inside this presentation. After the question, the camera pulls back through a projector beam. The first slide is open on a laptop beside the boy’s drawing. A hand with the familiar gold watch reaches for the mouse. Mara’s grown son has been giving the presentation. The last white slide reads “The Future of Humanity”. The blue underline follows the shape of his river.',
     'pile-1': 'The twelve earlier scenes are still moving on a rising wall of screens.',
   };
   const research = [
@@ -348,7 +352,7 @@
     research,
     descriptions,
     visuals,
-    asset: (path) => window.LBS_ASSETS?.[path] || path + '?v=6',
+    asset: (path) => window.LBS_ASSETS?.[path] || path + '?v=7',
     ratio: 1.5,
     angle: 1,
     timeline: 0,
@@ -459,7 +463,7 @@
       scene('tuesday').notes[5] =
         'Watch his hand as he reaches for the paper boat. Remember where it stops.';
       scene('questions').notes[2] =
-        'The slide will tilt by one degree. Give the room time to think. Anyone can continue without typing an answer. Let the viewer choose Cancel or Apply when the pointer steps aside. Leave time for the river, the question and the return of the white slide.';
+        'The slide will tilt by one degree. Give the room time to think. Anyone can continue without typing an answer. Let the viewer choose Cancel or Apply when the pointer steps aside. Let the question hang. Watch for the gold watch beside the drawing before the last white slide returns.';
       scene('futures').notes[1] =
         'The AI Futures Project has proposed slowing parts of AI development. What would you want to know before choosing a pace?';
       scene('futures').notes[2] =

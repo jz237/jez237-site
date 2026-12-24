@@ -545,7 +545,7 @@
     };
   }
 
-  L.flightTime = (s) => [0, 20, 38, 56][s.beat] + Math.min(s.since(s.beat), L.data.selectall[s.beat][0]);
+  L.flightTime = (s) => [0, 20, 38, 70][s.beat] + Math.min(s.since(s.beat), L.data.selectall[s.beat][0]);
   L.voyage = (ctx) => ({
     update() {},
     render(out, s) {
@@ -554,8 +554,8 @@
   });
   L.spaceFrame = (ctx, out, t, ending = null) => {
     if (!ctx.voyage) ctx.voyage = director(ctx);
-    ctx.voyage(out, t, ending);
-    if (!ending) L.viewFromEarth(ctx, out, t);
+    if (ending) return ctx.voyage(out, t, ending);
+    return L.flight(ctx, out, t);
   };
   function director(ctx) {
     const k = L.kit(ctx, 0x030817, 0xffdbb1, 0x95bcff);
@@ -605,6 +605,7 @@
       if (t >= 51) stars ??= L.universe?.(k);
       system?.(t, px);
       stars?.(t, px, end);
+      L.eyeCamera(k);
       draw(out, t, {
         bloom: 0.23 + 0.21 * ramp(18, 35, t) + 0.12 * ramp(45.91, 46.33, t) * (1 - ramp(48, 50, t)),
         fade: ramp(43.62, 44.85, t) * (1 - ramp(45.99, 46.41, t)),
@@ -1274,6 +1275,7 @@
       const pupil = oval(lens, obsidian, 0, 0, 0.022, 0.062, 0.062, 0.009, 26);
       ring(lens, edge, 0, 0, 0.029, 0.053, 0.004);
       const glint = oval(lens, white, -0.026, 0.035, 0.038, 0.014);
+      if (side > 0) L.eyeGlass(k, lens);
       lenses.push({ side, eye, eyelid, lens, pupil });
       const sidePanel = group(shell);
       lenses[lenses.length - 1].sidePanel = sidePanel;
@@ -1372,7 +1374,11 @@
         eye.scale.setScalar(near);
         sidePanel.scale.setScalar(side > 0 ? 1 : 0.958 + 0.042 * ramp(0.87, 0.97, focus));
         eye.rotation.y = PI / 2 - side * (0.47 - 0.328 * focus);
-        eyelid.scale.y = 0.44 + 0.56 * focus - 0.41 * Math.exp(-((t - 82.05) ** 2) / 0.018);
+        const open = 0.44 + 0.56 * focus;
+        const closure = L.eyeShot ? Math.exp(-((L.eyeShot.time - 28.63) ** 2) / 0.047) : 0;
+        eyelid.scale.y =
+          (open + (1 - open) * (L.eyeShot ? 1 - ramp(26.48, 31.48, L.eyeShot.time) : 0)) *
+          (1 - 0.992 * closure);
         lens.position.x =
           side * (0.085 - 0.067 * focus) + 0.014 * sin(t * 3) * (1 - focus) + 0.153 * gazeX * focus;
         lens.position.y = 0.052 * gazeY * focus;

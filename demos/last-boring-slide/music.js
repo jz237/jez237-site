@@ -443,9 +443,9 @@
       if (at(6.1)) air(c, 0.05, 164, 1870, 0.092, 3.21, -0.37, 0.68);
       if (at(9.6)) air(c, 0, 320, 1650, 0.12, 7, -0.12, 1.9);
     }
-    if (scene === 'selectall' && ((i === 1 && at(12)) || (i === 2 && at(14.5))))
+    if (scene === 'selectall' && ((i === 1 && at(12)) || (i === 2 && at(28.5))))
       __deck.audio.hit('click', { gain: 0.53 });
-    if (scene === 'selectall' && i === 3 && at(30.24))
+    if (scene === 'selectall' && i === 3 && at(36.24))
       __deck.audio.hit('click', { gain: 0.91, pitch: 0.82 });
     if (scene === 'dominoes' && i === 0 && at(5.84)) __deck.audio.hit('type', { gain: 0.54 });
     if (scene === 'dominoes' && i === 2 && 0.01 * L.ratio ** 29 >= 100 && at(12.25)) {

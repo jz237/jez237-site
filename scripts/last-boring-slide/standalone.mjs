@@ -15,6 +15,7 @@ const read = (name) => readFileSync(join(folder, name), 'utf8').replace(/^\uFEFF
 const assets = {};
 const mime = { '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 for (const directory of ['assets', 'music', 'reel', 'cinema', 'frames']) {
+  if (process.env.LBS_RENDER_SOURCE === '1' && ['cinema', 'frames'].includes(directory)) continue;
   for (const name of readdirSync(join(folder, directory)).sort()) {
     const type = mime[extname(name)];
     if (!type || name === 'questions.mp3') continue; // the closing cue is live piano followed by silence
@@ -41,7 +42,7 @@ const out = read('index.html')
     count++;
     return '<script>\n' + read(file).replace(/<\/script/gi, '<\\/script') + '\n</script>';
   });
-if (count !== 14 || !out.includes('window.LBS_ASSETS=') || /<script src=|<link rel="stylesheet"/.test(out))
+if (count !== 17 || !out.includes('window.LBS_ASSETS=') || /<script src=|<link rel="stylesheet"/.test(out))
   throw Error('Review the updated HTML dependencies.');
 mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, out);

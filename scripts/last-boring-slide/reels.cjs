@@ -12,16 +12,16 @@ if (!source || !out) throw Error('Specify a standalone HTML file and a directory
 const range = {
   office: [2, 9.2, 4.3],
   tower: [2, 2, 4.8],
-  boat: [2, 2.1, 4.6],
+  boat: [1, 10.36, 8.08],
   loop: [3, 2.6, 3.6],
   swarm: [1, 1.2, 5.1],
   dominoes: [2, 1.9, 9.5],
   calendar: [1, 1.2, 4.6],
   lamp: [2, 4, 6],
-  selectall: [2, 8.24, 6.1],
+  selectall: [2, 14.13, 9.24],
   aim: [2, 6, 4.5],
-  futures: [2, 38.1, 9],
-  tuesday: [1, 10.6, 17.9],
+  futures: [2, 61.67, 9.29],
+  tuesday: [4, 14.42, 16.51],
 };
 async function render() {
   fs.mkdirSync(out, { recursive: true });

@@ -33,6 +33,7 @@
     g.fillRect(0, 0, 1024, 576);
     g.globalCompositeOperation = 'lighter';
     mark(g, '#00f', '#0f0');
+    L.coffee(g, 1.9, '#00f7a2', 0.208, 0.39, 0.077);
     g.restore();
     return paper;
   };
@@ -46,6 +47,7 @@
     g.fillStyle = '#fff8e7';
     g.fillRect(0, 0, 1024, 576);
     mark(g, '#48576b', '#d25735');
+    L.coffee(g, 0.81, '#934114', 0.208, 0.466, 0.078);
     const tex = new T.CanvasTexture(page);
     tex.anisotropy = 4;
     tex.colorSpace = T.SRGBColorSpace;
@@ -70,6 +72,7 @@
     pen.fillStyle = '#7f7f7f';
     pen.font = '44px Arial';
     pen.fillText('An Overview', 960, 590);
+    L.coffee(pen, 0.5);
     pen.strokeStyle = '#cb4b2b';
     pen.lineWidth = 7;
     pen.beginPath();

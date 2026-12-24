@@ -58,7 +58,7 @@ async function check() {
     console.log('Ready');
     assert.deepEqual(
       await page.evaluate(() => [LBS.scenes.length, LBS.cues.length, LBS.total]),
-      [14, 50, 755],
+      [14, 50, 825],
     );
     await page.evaluate(() => {
       window.cueAudio = [];
@@ -138,6 +138,14 @@ async function check() {
       'Thirty thousand computer clicks',
       'original drawing',
       '4,096 identical paper boats',
+      'coffee ring',
+      'sunken paper boats',
+      'Robots weld it',
+      'rotating panels',
+      'reflected in the eye',
+      'delivery driver',
+      'a bench',
+      'projector beam',
       'The Future of Humanity',
     ])
       assert(text.includes(phrase));
@@ -187,7 +195,9 @@ async function check() {
     await seek('selectall', 1, 12.4);
     await page.waitForFunction(() => LBS.earthBounds?.every(Number.isFinite));
     await seek('selectall', 2, 4.2);
-    await page.waitForFunction(() => cueAudio.some((a) => Math.abs(a.length - 96) < 0.15 && a.offset > 41));
+    await page.waitForFunction(() =>
+      cueAudio.some((a) => Math.abs(a.length - 116) < 0.15 && a.offset > 41),
+    );
     // Hold the picture while the audio clock advances. The next organ attack
     // must still hit the first bright frame, even if the device was busy.
     await page.evaluate(() => {
@@ -204,7 +214,7 @@ async function check() {
     );
     await page.waitForFunction(() => LBS.musicTime >= 46);
     const errorAtOrgan = await page.evaluate(() => {
-      const score = cueAudio.findLast((a) => Math.abs(a.length - 96) < 0.15);
+      const score = cueAudio.findLast((a) => Math.abs(a.length - 116) < 0.15);
       return Math.abs(LBS.engine.ctx.currentTime - score.startedAt + score.offset - LBS.musicTime);
     });
     assert(errorAtOrgan < 0.25, 'Organ timing error in seconds ' + errorAtOrgan);
@@ -212,8 +222,8 @@ async function check() {
     await seek('selectall', 2, 15);
     await page.waitForFunction(() => LBS.musicTime > 53);
     await seek('selectall', 3, 23);
-    await page.waitForFunction(() => LBS.musicTime > 79);
-    await seek('selectall', 3, 30.7);
+    await page.waitForFunction(() => LBS.musicTime > 93);
+    await seek('selectall', 3, 36.7);
     await page.waitForFunction(
       () =>
         document.querySelector('#player.selected') &&
@@ -293,6 +303,10 @@ async function check() {
       false,
     );
     assert.match(await $('#reflection').textContent(), /How precisely/);
+    await $('#finale.theater').waitFor({ timeout: 23000 });
+    await page.waitForFunction(() => LBS.coda?.choice === 'theater' && LBS.coda.elapsed >= 13.65);
+    assert.equal(await page.evaluate(() => LBS.engine.ctx.state), 'suspended');
+    assert.match(await $('#choiceDescription').textContent(), /grown son/);
     await $('#finale.dark').waitFor();
     assert.equal(await $('#again').isVisible(), false);
     await $('#afterTitle.blink').waitFor();
