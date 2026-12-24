@@ -46566,5 +46566,131 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-24-factual-infographic-factual-infographic-normal-pressure-hyd",
+    "title": "Factual infographic: Normal-pressure hydrocephalus — When the ventricles enlarge",
+    "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-24T05:20; concept=normal-pressure-hydrocephalus-ventricular-enlargement-gait-shunt; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished tall museum medical infographic directly, no frame or mockup. The exact headline at top is “Normal-pressure hydrocephalus” and directly below it set “When fluid-filled spaces in the brain enlarge”. Build a dramatic full-height anatomical atlas plate in layered ink, colored pencil and luminous mineral washes on deep blue-black, with warm ivory typography and pale turquoise CSF. A large sculptural coronal cutaway of the brain floats slightly right of center, a slight translucency at the pale cut surface but realistic cortical folds and fine white-matter texture. Keep the enlarged bilateral lateral ventricles as continuous, anatomically credible mirror cavities occupying the proper central location, not separate balloons or glowing lesions; reserve the brightest cyan for the CSF. A smaller aligned coronal slice at the same scale and plane shows typical smaller lateral ventricles. Fade its tissue edge into the background so the comparison remains an open diptych, weighted toward the enlarged example. Exact labels: “Typical lateral ventricles”, “Enlarged lateral ventricles”, “Cerebrospinal fluid (CSF)”. Delicate physical leader lines resolve into the cavities, never into cortex. Set the text beside this comparison: “Extra fluid enlarges the ventricles, even though measured fluid pressure is usually normal.” Beneath it: “Usually gradual in older adults. Often no clear cause; it can follow brain injury, bleeding or infection.”\n\nGuide the eye down and across using the architecture of the cutaway, unboxed type, and a staggered trail of subtle floor-level shoe impressions with two short steps. At lower left, paint a dignified fictional older dark-skinned man with a stocky build, closely cropped silver hair and rust-colored cardigan, seen at three-quarter angle taking a small step on a softly lit floor. Place nearby succinct, clearly legible symptoms under “What can change”: “Walking: trouble starting, short shuffling steps.” “Thinking: slower thinking or reduced attention.” “Bladder: urgency or loss of control.” Add “Walking changes often come first. Not everyone has all three.” No clinical checklist or boxed icons.\n\nAlong the right edge below the anatomy, in unboxed negative space, set “How clinicians assess it” then “Symptoms and gait are assessed with MRI or CT. Enlarged ventricles alone do not establish a diagnosis; brain tissue loss can also enlarge them.” Set a small second line cluster with “Lumbar tap test” and “Some CSF is removed from the lower back. Walking is compared before and after; improvement can suggest a shunt may help.” Use a modest two-mark gait trace as a visual anchor, no implied guaranteed improvement.\n\nAt the lower right, blend the edge of the main study into a small translucent head-to-abdomen side silhouette showing the shunt schematically: a single thin line starting in a lateral ventricle, running through a small valve just beneath the scalp and then down under the skin to the abdomen, with one turquoise direction arrow pointing toward the abdomen. Labels “Ventricle”, “Valve”, “Abdomen”. Heading “A shunt redirects fluid”. Copy: “In selected patients, a shunt drains excess CSF to the abdomen, where it is absorbed. Walking is most likely to improve, but benefit varies. Shunts can block or become infected.” Finish along the bottom margin with one clearly legible ochre safety note, “Sudden mental-status change is an emergency, not the usual gradual pattern.” and a small “For education, not diagnosis.” Keep text at generous reading size, restrained, fully rendered and accurate. Use no other lettering, diagrams, numerical measurements, citations, logos, or reference arrows implying a proven causal pathway beyond those described. This is original schematic educational art, not actual patient imagery, and not to be styled as a medical scan record.",
+    "image": "images/2026-12-24-factual-infographic-factual-infographic-normal-pressure-hyd.jpg",
+    "thumb": "thumbs/2026-12-24-factual-infographic-factual-infographic-normal-pressure-hyd.webp",
+    "color": "#444948",
+    "date": "2026-12-24",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "normal-pressure-hydrocephalus-ventricular-enlargement-gait-shunt",
+      "imageSha256": "c60834d2a1b86d5f24a514d2504de8b1ec76f735c47137a7348ca14ba695f321",
+      "imageDHash": "674b4b653425653d"
+    },
+    "factualInfographic": {
+      "topic": "How normal-pressure hydrocephalus enlarges the brain ventricles, affects gait, thinking and bladder control, and is evaluated and treated",
+      "description": "An anatomical comparison of typical and enlarged lateral ventricles, with the gradual symptom pattern, clinical assessment, a lumbar tap test and a schematic of a shunt.",
+      "sourceNote": "MedlinePlus and Continuum verify the ventricular changes, clinical evaluation and treatment; NHS supports the symptom timeline, causes and shunt context. https://medlineplus.gov/ency/article/000752.htm https://pmc.ncbi.nlm.nih.gov/articles/PMC5390935/ https://www.nhs.uk/conditions/hydrocephalus/symptoms/ https://www.nhs.uk/conditions/hydrocephalus/causes/ https://www.nhs.uk/conditions/hydrocephalus/treatment/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-24T10:21:40.522272+00:00",
+        "sources": [
+          {
+            "id": "med",
+            "publisher": "MedlinePlus, U.S. National Library of Medicine",
+            "title": "Normal pressure hydrocephalus",
+            "sourceType": "government-agency",
+            "url": "https://medlineplus.gov/ency/article/000752.htm"
+          },
+          {
+            "id": "neu",
+            "publisher": "Continuum (American Academy of Neurology)",
+            "title": "Diagnosis and Treatment of Idiopathic Normal Pressure Hydrocephalus",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5390935/"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Hydrocephalus: Symptoms",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/hydrocephalus/symptoms/"
+          },
+          {
+            "id": "cause",
+            "publisher": "NHS",
+            "title": "Hydrocephalus: Causes",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/hydrocephalus/causes/"
+          },
+          {
+            "id": "tx",
+            "publisher": "NHS",
+            "title": "Hydrocephalus: Treatment",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/hydrocephalus/treatment/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "In normal-pressure hydrocephalus (NPH), excess cerebrospinal fluid (CSF) enlarges the ventricles, the fluid-filled chambers within the brain, even though measured fluid pressure is usually normal. An illustrative comparison can show the paired lateral ventricles at the same scale.",
+            "sourceIds": [
+              "med",
+              "neu"
+            ]
+          },
+          {
+            "claim": "NPH usually affects older adults and tends to develop gradually. Often there is no clear cause; NPH can also follow brain injury, bleeding in the brain or infection.",
+            "sourceIds": [
+              "nhs",
+              "cause"
+            ]
+          },
+          {
+            "claim": "Walking changes are often the first noticeable symptom: starting a step can be difficult and steps may become short and shuffling.",
+            "sourceIds": [
+              "nhs",
+              "neu"
+            ]
+          },
+          {
+            "claim": "Thinking may slow and attention may worsen. Bladder symptoms may include urgency or loss of bladder control. Not everyone has all three groups of symptoms.",
+            "sourceIds": [
+              "nhs",
+              "neu",
+              "med"
+            ]
+          },
+          {
+            "claim": "Clinicians assess symptoms and gait and look for enlarged ventricles on brain MRI or CT. Enlarged ventricles on a scan alone do not establish NPH because they can also occur with brain tissue loss.",
+            "sourceIds": [
+              "neu",
+              "med"
+            ]
+          },
+          {
+            "claim": "A lumbar tap test removes some CSF through the lower back and compares walking before and after. Improvement can indicate a greater likelihood of benefit from a shunt.",
+            "sourceIds": [
+              "neu",
+              "med"
+            ]
+          },
+          {
+            "claim": "For selected patients, a ventriculoperitoneal shunt uses a valve and tubing to route excess CSF from a lateral ventricle to the abdomen, where it is absorbed. Walking is the symptom most likely to improve, but not everyone benefits. The shunt can become blocked or infected.",
+            "sourceIds": [
+              "neu",
+              "tx",
+              "med"
+            ]
+          },
+          {
+            "claim": "A sudden change in mental status is an emergency and may signal another condition, rather than the usual gradual course of NPH.",
+            "sourceIds": [
+              "med",
+              "nhs"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

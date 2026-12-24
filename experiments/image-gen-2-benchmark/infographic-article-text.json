@@ -23983,5 +23983,73 @@
     ]
    }
   ]
+ },
+ "2026-12-24-factual-infographic-factual-infographic-normal-pressure-hyd": {
+  "dek": "In normal-pressure hydrocephalus, excess cerebrospinal fluid enlarges the fluid-filled spaces inside the brain even though measured fluid pressure is usually normal.",
+  "glance": [
+   [
+    "Anatomy",
+    "Enlarged brain ventricles"
+   ],
+   [
+    "Typical course",
+    "Gradual changes, usually in older adults"
+   ],
+   [
+    "Common early sign",
+    "Trouble starting to walk or short, shuffling steps"
+   ],
+   [
+    "Treatment",
+    "A shunt can help selected patients"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "What happens inside the brain",
+    "body": [
+     "Cerebrospinal fluid fills spaces in the brain called ventricles. In normal-pressure hydrocephalus, extra fluid enlarges those spaces. Often there is no clear cause, though the condition can follow a brain injury, bleeding in the brain, or infection."
+    ],
+    "sources": [
+     "med",
+     "neu",
+     "cause"
+    ]
+   },
+   {
+    "heading": "Changes in everyday life",
+    "body": [
+     "Walking changes are often noticed first. Starting a step can be difficult, and steps may become short and shuffling. Thinking may slow and attention may worsen. Bladder symptoms can include a sudden urge to urinate or loss of bladder control. Not everyone has all three groups of symptoms.",
+     "These changes usually develop gradually in older adults. A sudden change in mental status is an emergency and may signal another condition."
+    ],
+    "sources": [
+     "nhs",
+     "neu",
+     "med"
+    ]
+   },
+   {
+    "heading": "How clinicians assess it",
+    "body": [
+     "Clinicians consider the symptoms and assess the way a person walks. MRI or CT can show enlarged ventricles, but a scan alone cannot establish the diagnosis: brain tissue loss can also enlarge these spaces.",
+     "A lumbar tap test removes some fluid through the lower back. Clinicians compare walking before and after. Improvement can indicate that a shunt is more likely to help."
+    ],
+    "sources": [
+     "neu",
+     "med"
+    ]
+   },
+   {
+    "heading": "What a shunt does",
+    "body": [
+     "For selected patients, a ventriculoperitoneal shunt uses a valve and tubing to carry extra fluid from a lateral ventricle to the abdomen, where it is absorbed. Walking is the symptom most likely to improve, but not everyone benefits. Shunts can become blocked or infected."
+    ],
+    "sources": [
+     "neu",
+     "tx",
+     "med"
+    ]
+   }
+  ]
  }
 }
