@@ -4,13 +4,13 @@ import { U, key, smooth, smoother, clamp, lerp, v3, LANE } from './common.js';
 import { W, WRAP } from './world.js';
 import { C, EYE } from './car.js';
 
-export const END = 810;
+export const END = 766;
 export const CH = [
   { n: 0, t: 0, name: 'The AI Singularity' }, { n: 1, t: 60, name: 'The Slow Miles' }, { n: 2, t: 135, name: 'Machines That Follow Orders' }, { n: 3, t: 190, name: 'Machines That Learn' }, { n: 4, t: 265, name: 'Today' },
   { n: 5, t: 335, name: 'The Loop' }, { n: 6, t: 415, name: 'As Smart As…' }, { n: 7, t: 510, name: 'The End of the Map' }, { n: 8, t: 540, name: 'By Its Light' }, { n: 9, t: 625, name: 'Nobody Knows' }, { n: 10, t: 690, name: 'The End of the Road' }, { n: 11, t: 740, name: 'Today' }];
 
 // metres a second; the needle on the dial is a picture of this, not a reading of it
-export const SPEED = [[0, 0], [4.5, 0], [8, 9], [23, 10], [28.5, 3], [37, 3], [43, 9], [57, 12], [58.6, 2], [87, 2], [89, 3.4], [95, 4.2], [97, 8], [103, 11], [106, 12], [110, 22], [120, 26], [135, 22], [156, 15], [161, 6], [166, 1.7], [186, 1.4], [189.5, 8], [196, 12], [203, 7], [206, 3.2], [222, 3], [226, 6], [238, 8], [246, 13], [256, 12], [266.5, 0], [320.5, 0], [326, 9], [335, 13], [341, 9], [347.4, 0], [409.6, 0], [413, 6], [419, 15], [426, 27], [434, 38], [438, 52], [444, 80], [450, 92], [470, 88], [486, 80], [492, 66], [505, 36], [512, 22], [536, 13], [548.5, 0], [625, 0], [627.5, 6], [634.4, 0], [644.6, 0], [647, 8], [657, 9], [659.6, 0], [END, 0]];
+export const SPEED = [[0, 0], [2.6, 0], [6, 9], [9, 8.5], [12.5, 2.0], [23.5, 2.0], [27.5, 9], [47, 9.5], [50.5, 5.5], [54, 5.5], [57, 10], [58.6, 2], [87, 2], [89, 3.4], [95, 4.2], [97, 8], [103, 11], [106, 12], [110, 22], [120, 26], [135, 22], [156, 15], [161, 6], [166, 1.7], [186, 1.4], [189.5, 8], [196, 12], [203, 7], [206, 3.2], [222, 3], [226, 6], [238, 8], [246, 13], [256, 12], [266.5, 0], [320.5, 0], [326, 9], [335, 13], [341, 9], [347.4, 0], [409.6, 0], [413, 6], [419, 15], [426, 27], [434, 38], [438, 52], [444, 80], [450, 92], [470, 88], [486, 80], [492, 66], [505, 36], [512, 22], [536, 13], [548.5, 0], [625, 0], [627.5, 6], [634.4, 0], [644.6, 0], [647, 8], [657, 9], [659.6, 0], [END, 0]];
 const N = 8, S_ = new Float64Array(END * N + 2); for (let i = 1; i < S_.length; i++) S_[i] = S_[i - 1] + key((i - .5) / N, ...SPEED) / N;
 export const speedAt = t => key(t, ...SPEED);
 export const distAt = t => { const x = clamp(t, 0, END) * N, i = Math.floor(x), f = x - i; const a = S_[i], b = S_[Math.min(i + 1, S_.length - 1)]; return a + (b - a) * f; };
@@ -34,7 +34,7 @@ export class Film {
     U.uWet.value = 1; U.uRain.value = .55; U.uWind.value = .25; U.uLean.value = 0; U.uAmb.value.set(.0035, .0052, .0085); U.uFog.value.set(.0065, .16, 0, 0); U.uFogC.value.set(.0022, .0032, .0050); U.uEnvI.value = 1; U.uSpot.value.w = 0; U.uSpot2.value.w = 0; U.uLSoft.value = 1.4;
     U.uHeadI.value.set(1, .84, .62).multiplyScalar(3400); C.uHeadsOn.value = 1; C.uTail.value = .9; C.uDash.value.set(1, .62, .28).multiplyScalar(.55); C.uPhone.value.set(0, 0, 0); C.uMirOn.value = 1;
     sky.u.uStars.value = 0; sky.u.uCloud.value = .75; sky.u.uDay.value = 0; sky.u.uWall.value.set(0, 60, 46, 0); sky.u.uWall2.value.set(0, 1, 0, 0); sky.u.uGlow.value.set(.03, 0, 1, 0); sky.u.uLight.value.set(1, .86, .66); sky.u.uSkyHi.value.set(.0011, .0018, .0036); sky.u.uSkyLo.value.set(.0032, .0046, .0072);
-    this.world.uFall.value = clock * 8.2; this.world.uMoth.value = v < 9 ? 22 : 0;
+    this.world.uFall.value = clock * 8.2; this.world.uHeavy.value = 0; this.world.uMoth.value = v < 9 ? 22 : 0;
     for (const [g, d, x, r] of this.place) { const z = -(d - s); g.visible = z > -900 && z < 30; g.position.set(x, 0, z); g.rotation.y = r; }
     this.place.forEach(([, d], i) => U.uClear.value.setComponent(i, -(d - s))); signs.S.light.visible = false; signs.S.bylight.visible = false; const cam = this.cam = { x: LANE + EYE.x, y: EYE.y, z: EYE.z, yaw: 0, pitch: -.035, roll: 0, fov: 54, out: 0 };
     for (const q of ['trees', 'saps', 'grass', 'poles', 'wires', 'posts', 'ground', 'farm', 'rain']) this.world[q].visible = true;

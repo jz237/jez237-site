@@ -82,9 +82,9 @@ if __name__=='__main__':
     neon('neon',2048,704,[('MACHINES',.29,.36,.05,H,250),('THAT LEARN',.72,.36,.05,H,250)])
     # ---------- the small signs, read one after another as you drive (no narrator)
     def two(n,a,b=None,w=1280,h=460,pa=.30,pb=.30): make(n,w,h,[(a,.30,pa,.035,H,700),(b,.70,pb,.035,H,700)] if b else [(a,.5,.42,.035,H,700)],(.026,.056),r=.07)
-    two('d1','MACHINES THAT','BUILD MACHINES');two('d2','EACH ONE','BETTER');two('d3','EACH ONE','FASTER');two('d4','UNTIL WE CANNOT','SEE AHEAD')
+    two('d1','MACHINES THAT','BUILD MACHINES');two('d2','EACH ONE','BETTER, FASTER');two('d4','UNTIL WE CANNOT','SEE AHEAD')
     two('y1','3,000,000','YEARS AGO',pa=.36,pb=.24);two('y2','5,000','YEARS AGO',pa=.40,pb=.24);two('y3','600','YEARS AGO',pa=.42,pb=.24);make('y4',900,460,[('1903',.5,.52,.04,H,700)],(.026,.056),r=.07);make('y5',900,460,[('1969',.5,.52,.04,H,700)],(.026,.056),r=.07)
-    two('l1','NOBODY WROTE','ITS RULES');two('l2','THEN WE GAVE IT','OUR WORDS');two('t1','AI WRITES','SOFTWARE');two('t2','AI IS','SOFTWARE');two('o1','IF NOTHING','SLOWS IT DOWN');two('n1','IT HAS NOT','HAPPENED YET');two('s1','IT STARTED','WITH THIS',pa=.32,pb=.32);two('s2','TRILLIONS OF YEARS','FROM NOW',w=1536,h=460,pa=.27,pb=.27)
+    two('l1','NOBODY WROTE','ITS RULES');two('l2','THEN WE GAVE IT','OUR WORDS');two('t1','AI WRITES','SOFTWARE');two('t2','AI IS','SOFTWARE');two('o1','IF NOTHING','SLOWS IT DOWN');two('q1','HOW LIFE','BEGAN',h=540,pa=.32,pb=.36);two('q2','ARE WE','ALONE?',h=540,pa=.32,pb=.36);two('q3','WHY IS THERE','ANYTHING?',h=540,pa=.30,pb=.34);two('n1','IT HAS NOT','HAPPENED YET');two('s1','IT STARTED','WITH THIS',pa=.32,pb=.32);two('s2','TRILLIONS OF YEARS','FROM NOW',w=1536,h=460,pa=.27,pb=.27)
     two('k1','GREEN','IT HAPPENED',pa=.24,pb=.30);two('k2','WHITE','TODAY',pa=.24,pb=.34);two('k3','ORANGE','IT MIGHT',pa=.24,pb=.34)
     def dest(A,D,w,h):
         import math

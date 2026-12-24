@@ -14,7 +14,7 @@ export async function loadAll(base, r, onP) {
   const tex = { sign: {} }, glb = {}; const w = [];
   for (const k of ['asphalt', 'mud', 'forest', 'grass', 'rock', 'wood', 'bench', 'floor', 'block', 'leather', 'cloth']) w.push(set(k).then(o => { tex[k] = o; }));
   w.push(pair('fir').then(o => { tex.fir = o; }), pair('sap').then(o => { tex.sap = o; }), pair('grass').then(o => { tex.grassC = o; }));
-  for (const k of ['loop', 'person', 'city', 'every', 'light', 'bylight', 'blank', 'title', 'stone', 'wood', 'orders', 'good', 'neon', 'today', 'nobody', 'theend', 'd1', 'd2', 'd3', 'd4', 'y1', 'y2', 'y3', 'y4', 'y5', 'l1', 'l2', 't1', 't2', 'o1', 'n1', 's1', 's2', 'k1', 'k2', 'k3']) w.push(T(`sign_${k}.webp`, { clamp: 1 }).then(t => { tex.sign[k] = t; }));
+  for (const k of ['loop', 'person', 'city', 'every', 'light', 'bylight', 'blank', 'title', 'stone', 'wood', 'orders', 'good', 'neon', 'today', 'nobody', 'theend', 'd1', 'd2', 'd4', 'y1', 'y2', 'y3', 'y4', 'y5', 'l1', 'l2', 't1', 't2', 'o1', 'q1', 'q2', 'q3', 'n1', 's1', 's2', 'k1', 'k2', 'k3']) w.push(T(`sign_${k}.webp`, { clamp: 1 }).then(t => { tex.sign[k] = t; }));
   w.push(T('moon.webp', { clamp: 1 }).then(t => { tex.moon = t; }), T('earth_day.webp', { clamp: 1 }).then(t => { tex.earthDay = t; }), T('earth_cn.webp', { clamp: 1 }).then(t => { tex.earthCN = t; }), T('pics.webp', { clamp: 1 }).then(t => { tex.pics = t; }), T('pages.webp', { clamp: 1 }).then(t => { tex.pages = t; }));
   w.push(T('terrain_f.webp').then(t => { tex.terF = t; }));
   // 16-bit heights, split over two channels; decoded without colour management

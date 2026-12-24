@@ -7,6 +7,7 @@ import { build, W } from './world.js';
 import { buildCar, fit, C } from './car.js';
 import { buildSigns } from './signs.js';
 import { Film, END } from './film.js';
+import { when } from './warp.js';
 import { Reveal } from './reveal.js';
 import { Garage } from './garage.js';
 import { Eras } from './eras.js';
@@ -24,5 +25,5 @@ export async function start({ canvas, base = './assets/', onProgress, tier }) {
   film.reveal = new Reveal({ e, tex, glb }); film.garage = new Garage({ e, tex, glb }); const app = { e, tex, glb, film, world, signs, kit: new Street(tex.streetData) }; film.eras = new Eras(app); film.town = new Town(app); film.roads = new Roads(app); film.space = new Space(app);
   const resize = (w = innerWidth, h = innerHeight, d = devicePixelRatio) => { if (e.size(w, h, d, tier || e.tierName, film.drs || 1)) { W.uRefl.value = e.refl.texture; C.uMir.value = e.mirror.texture; } };
   resize(); addEventListener('resize', () => resize());
-  return { THREE, e, film, world, car, signs, sky, resize, U, W, C, setTier(t) { tier = t; resize(); }, end: END };
+  return { THREE, e, film, world, car, signs, sky, resize, U, W, C, setTier(t) { tier = t; resize(); }, end: END, when };
 }
