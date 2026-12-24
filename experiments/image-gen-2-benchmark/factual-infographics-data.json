@@ -35998,5 +35998,129 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-24-factual-infographic-factual-infographic-hereditary-hemochro",
+    "title": "Factual infographic: Hereditary hemochromatosis — When iron builds up",
+    "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-24T11:20; concept=hereditary-hemochromatosis-intestinal-iron-absorption-liver-overload; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished editorial medical atlas infographic directly on canvas, an opaque warm gray ivory ground with a faint dry gouache tooth, not a photographed poster, bordered cards, a book, or a dashboard. Airy vertical arrangement with strong contrast and substantial but carefully spaced typography. Use a broad sienna and oxblood human liver, accurately shaped and viewed from the front, beneath a lightly sketched lower rib margin in the upper middle. Fine stipple and translucent pigment suggest its volume. A restrained lens fading into the right lobe uses fine ocher speckling as a SYMBOLIC overlay for stored iron, not visible filings or an actual microscopic stain. A loosely painted fold of small intestine below left leads into an unboxed, clearly schematic arrow rising to the liver. Use that path to carry the story of absorption and storage; labels only for “Small intestine” and “Liver”. Along the liver rim, draw one small open tonal study of an irregular scarred liver, explicitly a possible later complication rather than showing it on every liver. Elsewhere add a small blood-sample tube study near the test copy and a quiet clinical collection bag silhouette near the care copy. No random arrows, no fake lab values, no claim that a schematic maps exact blood vessels, no treatment setup instructions, no bibliographies or logos.\n\nSet the following exact headline and supporting copy. Heading at top, in confident deep-plum serif: “Hereditary hemochromatosis”. Subtitle immediately below: “When the body absorbs too much iron”. Arrange these exact open, unboxed explanatory groups around the living anatomy, with polished humanist body type and ample clean ground behind the ink. Clinical body copy should remain readable at a glance; use short deliberate line breaks instead of tiny microprint.\n\nBeside the ascending intestinal pathway: “From food to storage” / “Inherited gene changes, often in HFE, can increase iron absorption. The excess builds up over time, especially in the liver.”\nNear the liver and scar study: “Often silent at first” / “Some people have no symptoms. Fatigue and joint pain can occur. Untreated overload can scar the liver and lead to cirrhosis. Severe overload can also lead to diabetes or heart failure.”\nAlongside the blood tube: “Testing for overload” / “Blood tests check transferrin saturation and ferritin. High ferritin alone is not diagnostic. HFE genetic testing can help clarify the cause; MRI can assess liver iron in selected cases.”\nNear the collection bag: “Treatment lowers iron stores” / “Therapeutic phlebotomy is supervised blood removal. Blood tests guide treatment. Removing excess iron early can prevent complications, but may not reverse advanced damage.”\nAs an understated but highly legible red footnote, separate from the early symptom copy: “With diagnosed cirrhosis, vomiting blood or passing very dark or black stools warrants emergency care.” Finish with “General education, not a diagnosis.” No other medical claims or invented text.",
+    "image": "images/2026-12-24-factual-infographic-factual-infographic-hereditary-hemochro.jpg",
+    "thumb": "thumbs/2026-12-24-factual-infographic-factual-infographic-hereditary-hemochro.webp",
+    "color": "#d9bbae",
+    "date": "2026-12-24",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1145x1374",
+    "dedup": {
+      "conceptKey": "hereditary-hemochromatosis-intestinal-iron-absorption-liver-overload",
+      "imageSha256": "4cfdbfca93840a85907696adbf1204321e257e7ab1d2ae312aff4bb5885ce7dd",
+      "imageDHash": "e8f47142cacc1a31"
+    },
+    "factualInfographic": {
+      "topic": "How hereditary hemochromatosis increases intestinal iron absorption, overloads the liver, and is detected and treated",
+      "description": "A liver-led anatomical atlas follows increased iron absorption from the intestine to liver iron overload, then explains variable symptoms, blood tests, and supervised blood removal.",
+      "sourceNote": "NIDDK (absorption, symptoms, lab tests and treatment), Frontline Gastroenterology (EASL guideline review: diagnostic caveats, liver risk, and management), and NHS (emergency signs in diagnosed cirrhosis): https://www.niddk.nih.gov/health-information/liver-disease/hemochromatosis/symptoms-causes ; https://www.niddk.nih.gov/health-information/liver-disease/hemochromatosis/diagnosis ; https://www.niddk.nih.gov/health-information/liver-disease/hemochromatosis/treatment ; https://pmc.ncbi.nlm.nih.gov/articles/PMC11138169/ ; https://www.nhs.uk/conditions/cirrhosis/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-24T16:21:36.083151+00:00",
+        "sources": [
+          {
+            "id": "causes",
+            "publisher": "NIDDK",
+            "title": "Symptoms & Causes of Hemochromatosis",
+            "sourceType": "government-agency",
+            "url": "https://www.niddk.nih.gov/health-information/liver-disease/hemochromatosis/symptoms-causes"
+          },
+          {
+            "id": "tests",
+            "publisher": "NIDDK",
+            "title": "Diagnosis of Hemochromatosis",
+            "sourceType": "government-agency",
+            "url": "https://www.niddk.nih.gov/health-information/liver-disease/hemochromatosis/diagnosis"
+          },
+          {
+            "id": "care",
+            "publisher": "NIDDK",
+            "title": "Treatment of Hemochromatosis",
+            "sourceType": "government-agency",
+            "url": "https://www.niddk.nih.gov/health-information/liver-disease/hemochromatosis/treatment"
+          },
+          {
+            "id": "review",
+            "publisher": "Frontline Gastroenterology (BMJ)",
+            "title": "European Association for Study of the Liver (EASL) clinical practice guidelines on haemochromatosis",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11138169/"
+          },
+          {
+            "id": "urgent",
+            "publisher": "National Health Service (UK)",
+            "title": "Cirrhosis",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/cirrhosis/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Inherited gene changes, commonly in HFE, can make the intestine absorb too much iron from food. Excess iron builds up over time, especially in the liver. Rare inherited forms involve other genes.",
+            "sourceIds": [
+              "causes",
+              "review"
+            ]
+          },
+          {
+            "claim": "Not everyone with hereditary hemochromatosis develops symptoms. Fatigue and joint pain can occur but are not specific to this condition.",
+            "sourceIds": [
+              "causes",
+              "review"
+            ]
+          },
+          {
+            "claim": "Untreated iron overload can scar the liver and lead to cirrhosis. Severe overload can also affect other organs, with complications such as diabetes and heart failure.",
+            "sourceIds": [
+              "causes",
+              "review"
+            ]
+          },
+          {
+            "claim": "Blood tests check transferrin saturation and ferritin. Transferrin carries iron in the blood; ferritin reflects iron stores but can also rise for reasons other than iron overload. High ferritin alone does not establish the diagnosis.",
+            "sourceIds": [
+              "tests",
+              "review"
+            ]
+          },
+          {
+            "claim": "HFE genetic testing can help clarify the diagnosis. MRI can help assess liver iron in selected cases.",
+            "sourceIds": [
+              "tests",
+              "review"
+            ]
+          },
+          {
+            "claim": "Therapeutic phlebotomy, a supervised blood draw, is first-line treatment. Regular blood removal lowers the body’s iron stores. Blood tests guide treatment, and draws usually become less frequent once excess iron has been removed.",
+            "sourceIds": [
+              "care",
+              "review"
+            ]
+          },
+          {
+            "claim": "Early treatment can prevent complications but may not reverse damage that is already advanced.",
+            "sourceIds": [
+              "care",
+              "review"
+            ]
+          },
+          {
+            "claim": "In people with diagnosed cirrhosis, vomiting blood or passing very dark or black stools warrants emergency care. These are warnings for advanced liver disease, not typical early symptoms of hemochromatosis.",
+            "sourceIds": [
+              "causes",
+              "urgent"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]

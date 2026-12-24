@@ -24051,5 +24051,70 @@
     ]
    }
   ]
+ },
+ "2026-12-24-factual-infographic-factual-infographic-hereditary-hemochro": {
+  "dek": "Hereditary hemochromatosis causes the body to absorb too much iron from food. Excess iron can build up in the liver long before symptoms appear.",
+  "glance": [
+   [
+    "Cause",
+    "Inherited gene changes, commonly in HFE"
+   ],
+   [
+    "Main organ affected",
+    "Liver"
+   ],
+   [
+    "Initial blood tests",
+    "Transferrin saturation and ferritin"
+   ],
+   [
+    "First-line treatment",
+    "Therapeutic phlebotomy, or supervised blood removal"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Where the iron builds up",
+    "body": [
+     "Inherited gene changes can make the intestine absorb too much iron from food. The changes commonly involve HFE, although rare inherited forms involve other genes. Over time excess iron accumulates, especially in the liver."
+    ],
+    "sources": [
+     "causes",
+     "review"
+    ]
+   },
+   {
+    "heading": "Symptoms and complications",
+    "body": [
+     "Some people have no symptoms. Fatigue and joint pain can occur, but neither is specific to this condition. Untreated overload can scar the liver and lead to cirrhosis. Severe overload can also cause complications such as diabetes and heart failure.",
+     "In people with diagnosed cirrhosis, vomiting blood or passing very dark or black stools warrants emergency care. These are not typical early signs of hemochromatosis."
+    ],
+    "sources": [
+     "causes",
+     "review",
+     "urgent"
+    ]
+   },
+   {
+    "heading": "What the tests tell clinicians",
+    "body": [
+     "Blood tests check transferrin saturation and ferritin. Transferrin carries iron in the blood. Ferritin reflects iron stores, but it can also rise for other reasons, so a high result alone does not establish the diagnosis. HFE genetic testing can help clarify the diagnosis, and MRI can assess liver iron in selected cases."
+    ],
+    "sources": [
+     "tests",
+     "review"
+    ]
+   },
+   {
+    "heading": "How blood removal lowers iron",
+    "body": [
+     "The first-line treatment is therapeutic phlebotomy, a supervised blood draw. Regular blood removal lowers iron stores. Blood tests guide treatment, and draws usually become less frequent once excess iron has been removed. Early treatment can prevent complications, but it may not reverse damage that is already advanced."
+    ],
+    "sources": [
+     "care",
+     "review"
+    ]
+   }
+  ]
  }
 }
